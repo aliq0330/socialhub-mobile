@@ -249,7 +249,7 @@ export default {
       description: 'Yanardağın içinde camdan bir köprü. Sahte camı bul, ejderhanın ateşinden kaç, altın yumurtanın yuvasına ilk sen var ve yerini koru.',
       rule1: 'Her sırada üç camdan ikisi sağlam, biri sahtedir. Sahte cam kırılır, düşen baştan başlar.',
       rule2: 'Belli aralıklarla bütün camlar geri gelir ve sahte olanlar yeniden rastgele dağılır.',
-      rule3: 'Zıplayarak ilerle, önündekini iterek düşür. Ejderha önce kükrer: kızaran camdan kaç, kuyruk gelince zıpla.',
+      rule3: 'Zıplayarak ilerle; düğmeyi basılı tutarsan süzülür, havada yön değiştirirsin. Önündekini iterek düşür. Ejderha önce kükrer: kızaran camdan kaç, kuyruk gelince zıpla.',
       rule4: 'Yuvaya varış sırası dereceni belirler. Yuvadan itilen yerini kaybeder ve baştan başlar.',
     },
     starship: {

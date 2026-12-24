@@ -7,7 +7,7 @@ import type { BotLevel, Input } from '../../../kit/arena/types.ts';
 import { seeded } from '../../../referee/__tests__/support.ts';
 import { COLS, EYRIE, LEDGE, NOTHING, TILES, groundAt, nestEdge, nestMid, startOf, tileX, tileZ } from '../engine/course.ts';
 import { EYE, LANE, REST, TAIL, WALL, burns, frontZ, lasts, marks, aims } from '../engine/drakes.ts';
-import { BTN, GLASS, HZ, POINTS, PUSH, TIME, dragonSim as sim, type State } from '../engine/sim.ts';
+import { BTN, GLASS, HZ, POINTS, PUSH, SPEED, TIME, dragonSim as sim, drive, type Man, type State } from '../engine/sim.ts';
 
 const idle: Input = [0, 0, 0];
 const all = (s: State, i: Input = idle): Input[] => s.men.map(() => i);
@@ -116,6 +116,48 @@ describe('dragon: the rules', () => {
       assert.equal(s.men[0]!.drops, hit ? 1 : 0);
     }
     assert.ok(PUSH.reach < 1.5);
+  });
+  it('the button held glides: longer in the air, easily to another column, never over a whole row', () => {
+    const body = (n: number, z: number): Man => ({ x: tileX(n), z, y: 0, vx: 0, vz: -SPEED.run, vy: 0, r: Math.PI, m: 1, b: 0, g: TILES + n, off: 0, want: 0, cp: 0, stun: 0, safe: 0, out: 0 });
+    /** Steps in the air and how far to the side, over nothing at all. */
+    const leap = (held: boolean, side: number) => {
+      const p = body(10, tileZ(10) - 0.9);
+      let steps = 0;
+      do { drive(p, [steps < 4 ? 0 : side, -100, held || steps === 0 ? BTN.jump : 0], 12, () => (steps < 1 ? GLASS.whole : GLASS.gone), false); steps += 1; } while (p.y > 0);
+      return { steps, x: p.x - tileX(10) };
+    };
+    assert.ok(leap(true, 0).steps >= leap(false, 0).steps + 5, 'gliding lasts longer');
+    assert.ok(leap(true, 100).x > 1.8 && leap(true, 100).x > leap(false, 100).x + 0.3, 'and carries over to the next column');
+    let most = 0;
+    for (let at = 0; at < 30; at += 1) for (let hold = 0; hold < 45; hold += 3) {
+      const p = body(10, tileZ(10) + 0.9);
+      for (let k = 0; k < 90 && p.out === 0; k += 1) {
+        const jumped = k > at + 3;
+        drive(p, [0, -100, k >= at && k - at <= hold ? BTN.jump : 0], 12, () => GLASS.whole, false);
+        if (jumped && p.g >= TILES) { most = Math.max(most, Math.floor((p.g - TILES) / COLS) - 3); if (p.off === 0) break; }
+      }
+    }
+    assert.equal(most, 1, 'the next row, not the one behind it');
+  });
+  it('who is pushed shoots backwards, facing the one who pushed', () => {
+    const s = ready();
+    Object.assign(s.men[0]!, { x: 0, z: 5, r: Math.PI }); Object.assign(s.men[1]!, { x: 0, z: 4.2, safe: 0, r: Math.PI });
+    for (const i of [2, 3]) s.men[i]!.x = 3.5;
+    const from = s.men[1]!.z;
+    for (let i = 0; i < 30; i += 1) sim.step(s, s.men.map((_, k) => (k === 0 ? [0, 0, BTN.push] : idle)));
+    assert.ok(Math.cos(s.men[1]!.r) > 0.9, 'looks at who pushed');
+    assert.ok(s.men[1]!.z < from - 1.5 && s.men[1]!.falls === 0, `far: ${from - s.men[1]!.z}`);
+  });
+  it('a fall lasts long enough to be seen, and does not carry anybody away', () => {
+    const s = ready();
+    Object.assign(s.men[0]!, { x: 0, z: -0.45, y: -0.3, vx: 0, vz: -PUSH.power, g: NOTHING, off: 9 });
+    let deep = 0;
+    let far = 0;
+    let steps = 0;
+    do { sim.step(s, all(s)); steps += 1; if (s.men[0]!.out > 0) { deep = Math.min(deep, s.men[0]!.y); far = Math.min(far, s.men[0]!.z); } } while (s.men[0]!.out > 0 || steps < 9);
+    assert.ok(deep < -13, `down to the lake: ${deep}`);
+    assert.ok(far > -6.5, `not far away: ${far}`);
+    assert.equal(s.men[0]!.g, LEDGE);
   });
   it('places are the order of arrival of who stands in the nest at the end; who is thrown out loses theirs', () => {
     const s = ready();

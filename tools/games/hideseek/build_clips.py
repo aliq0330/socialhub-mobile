@@ -20,8 +20,9 @@ A, OUT = 'animations/', ROOT / 'assets' / 'games' / 'hideseek'
 CLIPS = {
     'Idle': (A + 'idle/general/male-standing-idle-01', {}),
     'Alert': (A + 'idle/alert-scan/nervously-looking-around-left-to-right-loop', {}),
-    'Run': ({'girl': A + 'locomotion/run/female-run-forward', 'boy': A + 'locomotion/run/standard-running'}, {}),
-    'Flee': (A + 'expressions/fear-surprise/feminine-scared-cartoon-like-goofy-run', {}),
+    'Walk': ({'girl': A + 'locomotion/walk/female-normal-walk', 'boy': A + 'locomotion/walk/male-walk-forward-01'}, {}),
+    # an easy run whose own pace is the game's: the feet neither hurry nor hang
+    'Run': (A + 'locomotion/run/slow-run-forward', {}),
     'Touch': (A + 'locomotion/run/running-to-tackle', {'start': .55, 'end': 1.12, 'loop': False, 'place': 'lock'}),
     'Dizzy': (A + 'expressions/altered-state/rocking-back-and-forth-as-if-dizzy', {}),
     'Strike': (A + 'magic/casting/casting-a-magic-spell-wide-with-two-arms', {'loop': False, 'speed': 1.6}),
@@ -33,14 +34,17 @@ CLIPS = {
     'Dance2': (A + 'dance/club-world/doing-the-shuffling-dance', {'end': 8}),
     'Dance3': (A + 'dance/general/dancing-the-macarena', {'end': 8}),
 }
-PACED = ('Run', 'Flee')
+PACED = ('Walk', 'Run')
 
 
 def one(job):
     source, who, name = job
     file, o = CLIPS[name]
     path = Path(source) / f'{file[who] if isinstance(file, dict) else file}.fbx'
-    return who, name, R.retarget(R.load_fbx(path), R.Skeleton(OUT / f'{who}.glb'), **o)
+    sk = R.Skeleton(OUT / f'{who}.glb')
+    made = R.retarget(R.load_fbx(path), sk, **o)
+    # both begin with the same foot in front: one becomes the other in the middle of a step (`kit/stage/mover.ts`)
+    return who, name, R.left_first(sk, made) if name in PACED else made
 
 
 def main():

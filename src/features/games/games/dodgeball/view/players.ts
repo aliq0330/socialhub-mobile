@@ -4,6 +4,7 @@ import { createRigFor, type CreatorAvatarRig } from '@/features/avatar';
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
 import { loadClips, loadModel, packed } from '../../../kit/stage/assets';
+import { over, soft } from '../../../kit/stage/soft';
 import { thinFigure } from '../../../kit/stage/thin';
 import { FLAG, wrap, type Move } from '../engine/sim';
 import { TEAMS } from '../skins';
@@ -188,6 +189,8 @@ export async function loadPlayers(quality: { detail: number }): Promise<Players>
       };
       const base = new Map<Loop, number>();
       let whole: { name: Whole; a: THREE.AnimationAction; w: number; left: number } | null = null;
+      /** Movements that give way to the next one. */
+      let going: { a: THREE.AnimationAction; w: number }[] = [];
       const arm: Record<Arms, number> = { Throw: 0, Pass: 0, Catch: 0, Hold: 0 }; // i18n-ignore: clip names
       let throwing = 0;
       let passing = 0;
@@ -197,9 +200,10 @@ export async function loadPlayers(quality: { detail: number }): Promise<Players>
       const start = (name: Whole, at: number, rate: number, left: number) => {
         const a = action(name);
         if (!a) return;
-        if (whole && whole.name !== name) whole.a.stop();
+        if (whole && whole.name !== name) going.push({ a: whole.a, w: whole.w });
+        going = going.filter((g) => g.a !== a);
         a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.time = at; a.timeScale = rate; a.play();
-        whole = { name, a, w: whole ? whole.w : 0, left };
+        whole = { name, a, w: whole && whole.name === name ? whole.w : 0, left };
       };
       const palms = [new THREE.Vector3(), new THREE.Vector3()] as const;
       return {
@@ -232,11 +236,15 @@ export async function loadPlayers(quality: { detail: number }): Promise<Players>
           if (whole) {
             const w = whole as { a: THREE.AnimationAction; w: number; left: number };
             w.left -= dt;
-            const up = w.left > 0.15 ? 1 : Math.max(0, w.left / 0.15);
-            w.w += (up - w.w) * Math.min(1, dt * (d.m === 4 ? 30 : 18));
-            w.a.setEffectiveWeight(Math.max(1e-4, w.w * 400));
-            if (w.left <= 0) { w.a.stop(); whole = null; }
+            const up = w.left > 0.15 ? 1 : 0;
+            w.w += Math.max(-dt * 6.5, Math.min(dt * (d.m === 4 ? 14 : 9), up - w.w));
+            if (w.left <= 0.15 && w.w <= 0) { w.a.stop(); whole = null; }
           }
+          going = going.filter((g) => { g.w -= dt * 8; if (g.w <= 0) g.a.stop(); return g.w > 0; });
+          // what is seen of them grows and goes evenly: no picture in which the body is suddenly somewhere else
+          const layers = whole ? [whole as { a: THREE.AnimationAction; w: number }, ...going] : going;
+          const all = layers.reduce((n, l) => n + soft(l.w), 0);
+          for (const l of layers) l.a.setEffectiveWeight(Math.max(1e-4, (over(Math.min(1, all)) * soft(l.w)) / Math.max(1e-4, all)));
           // ---- the feet: by where the body goes, seen from where it looks
           const speed = Math.hypot(d.vx, d.vz);
           const a = speed > 0.3 ? wrap(Math.atan2(d.vx, d.vz) - d.r) : 0;
@@ -285,7 +293,7 @@ export async function loadPlayers(quality: { detail: number }): Promise<Players>
             else act.timeScale = n === 'Pass' ? 1.5 : 1; // i18n-ignore: clip name
             const w1 = Math.max(0, Math.min(1, w0 + (want[n] ? dt * 14 : -dt * 7)));
             arm[n] = w1;
-            act.setEffectiveWeight(Math.max(1e-4, w1 * w1 * (n === 'Hold' ? 26 : 60))); // i18n-ignore: clip name
+            act.setEffectiveWeight(Math.max(1e-4, Math.min(n === 'Hold' ? 26 : 60, over(soft(w1))))); // i18n-ignore: clip name
             if (w1 === 0) act.stop();
           }
           mixer.update(dt);

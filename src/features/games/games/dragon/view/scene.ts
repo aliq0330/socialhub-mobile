@@ -19,7 +19,7 @@ import { createFire } from './fire';
 import { createFlight, type Flight } from './flight';
 import { createBridge } from './glass';
 import { createPeople, type Shown } from './people';
-import { loadVolcano } from './volcano';
+import { LAKE, loadVolcano } from './volcano';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const DRAGON = packed('dragon', 'dragon.glb');
@@ -116,7 +116,7 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
   const none = new THREE.Matrix4().makeScale(0, 0, 0);
 
   /* ------------------------------------------------ play */
-  const seen = Array.from({ length: TAGS }, () => ({ x: 0, z: 0, y: 0, v: 0, lost: false, x2: 0, z2: 0, vy: 0, pushed: 0, burnt: 0, hurt: 0 }));
+  const seen = Array.from({ length: TAGS }, () => ({ x: 0, z: 0, y: 0, v: 0, lost: false, sunk: false, burnt: 0 }));
   const list: (Shown | null)[] = [];
   const tags: number[] = [];
   const light = new THREE.Color();
@@ -137,6 +137,9 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
   const wantEye = new THREE.Vector3();
   const wantAim = new THREE.Vector3();
   const shot = new THREE.Vector3();
+  /** From where the camera looks at the player who falls. */
+  const from = new THREE.Vector3();
+  let fell = false;
   const size = style.camera === 'near' ? 0.84 : style.camera === 'far' ? 1.24 : 1;
 
   const happened = (e: Happened, v: View) => {
@@ -145,10 +148,8 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
     if (kind === 'crack') burst(5, p?.x ?? x, 0.1, p?.z ?? z, 1.4, 0.12, '#FFD27A');
     else if (kind === 'break') burst(8, tileX(x), 0, tileZ(x), 2.2, 0.16, pick(GLASSES, style.glass).hot);
     else if (kind === 'proven') burst(6, x, 0.08, z, 1.2, 0.12, pick(GLASSES, style.glass).hot);
-    else if (kind === 'fell') { burst(14, x, -6.4, z, 3.6, 0.42, lava.core); }
     else if (kind === 'burnt') { if (p) p.burnt = 1; burst(16, x, 0.8, z, 2.6, 0.26, '#FFA040'); if (style.shake && seat === v.me) jolt = 1; }
-    else if (kind === 'push') { if (p) p.pushed = 1; }
-    else if (kind === 'hit' || kind === 'swept') { if (p) p.hurt = 1; burst(9, x, 0.9, z, 2, 0.2, '#FFF0C8'); if (style.shake && seat === v.me) jolt = 0.8; }
+    else if (kind === 'hit' || kind === 'swept') { burst(12, x, 0.9, z, 2, 0.2, '#FFF0C8'); if (style.shake && seat === v.me) jolt = 0.8; }
     else if (kind === 'arrive') { if (style.motion) paper.burst(x, 1.6, z, 0.055, seat === v.me ? 5 : 3.4); }
     else if (kind === 'renew') bridge.wave();
     else if (kind === 'blow' && style.shake) jolt = Math.max(jolt, 0.55);
@@ -234,26 +235,29 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
         const [x, z, r] = at;
         const flags = m.f;
         const lost = !over && (own ? own.out > 0 : (flags & FLAG.out) !== 0);
-        const y = over ? 0 : own ? own.y : m.y;
+        // the height glides between the steps of the game like the place does
+        p.y = over ? 0 : (at[3] ?? m.y);
         const moved = Math.hypot(x - p.x, z - p.z) / Math.max(dt, 1e-3);
         const quick = own && !over ? Math.hypot(own.vx, own.vz) : moved > 14 ? 0 : moved;
-        p.v += (quick - p.v) * Math.min(1, dt * 12);
-        // who falls is only told as lost: the scene lets it drop into the lake
-        if (lost) { p.vy -= 11 * dt; p.y += p.vy * dt; if (!p.lost) p.vy = Math.min(0, p.vy); } else { const before = p.y; p.y = p.lost || Math.abs(p.y - y) > 1.5 ? y : p.y + (y - p.y) * Math.min(1, dt * 22); p.vy = (p.y - before) / Math.max(dt, 1e-3); }
+        p.v += (quick - p.v) * (1 - Math.exp(-dt * 12));
         p.lost = lost; p.x = x; p.z = z;
-        p.pushed = Math.max(0, p.pushed - dt * 3.4); p.hurt = Math.max(0, p.hurt - dt * 1.9); p.burnt = lost ? p.burnt : Math.max(0, p.burnt - dt * 2);
+        p.burnt = lost ? p.burnt : Math.max(0, p.burnt - dt * 2);
         const air = !over && !lost && (own ? own.m === 2 : m.m === 2);
-        const show = p.y > -7.6;
-        const s = (list[i] ??= { x: 0, y: 0, z: 0, r: 0, speed: 0, air: false, lost: false, hurt: false, push: 0, burnt: 0, safe: false, full: false });
-        Object.assign(s, { x, y: Math.max(-8, p.y), z, r, speed: over || v.ph === 'intro' ? 0 : p.v, air, lost, hurt: p.hurt > 0.15 && !over, push: over ? 0 : Math.min(1, p.pushed * 1.7), burnt: p.burnt, safe: !over && style.motion && v.ph === 'play' && (own ? own.safe > 0 : (flags & FLAG.safe) !== 0), clip, full: over || (style.camera === 'near' && i === v.me) });
+        const show = p.y > LAKE - 0.8;
+        // into the lava: where it goes under, when it goes under
+        if (lost && !p.sunk && p.y < LAKE + 0.6) { p.sunk = true; burst(18, x, LAKE + 0.3, z, 5.4, 0.8, lava.core); } else if (!lost) p.sunk = false;
+        const flung = !over && ((own ? own.stun > 0 : (flags & FLAG.stun) !== 0) || (lost && p.burnt > 0.5));
+        const push = !over && !lost && (own ? own.cp > TIME.pushAgain - 6 : (flags & FLAG.push) !== 0);
+        const s = (list[i] ??= { x: 0, y: 0, z: 0, r: 0, speed: 0, air: false, lost: false, flung: false, push: false, burnt: 0, safe: false, full: false });
+        Object.assign(s, { x, y: p.y, z, r, speed: over || v.ph === 'intro' ? 0 : p.v, air, lost, flung, push, burnt: p.burnt, safe: !over && style.motion && v.ph === 'play' && (own ? own.safe > 0 : (flags & FLAG.safe) !== 0), clip, full: over || (i === v.me && (style.camera === 'near' || lost)) });
         if (!show) list[i] = null;
-        if (show && !lost && groundAt(x, z, rows) !== NOTHING) shadows.set(i, x, 0.022, z, 0.4 * Math.max(0.5, 1 - p.y * 0.35)); else shadows.hide(i);
+        if (show && !lost && groundAt(x, z, rows) !== NOTHING) shadows.set(i, x, 0.022, z, 0.4 * Math.max(0.5, 1 - Math.max(0, p.y) * 0.35)); else shadows.hide(i);
       }
       people.update(dt, time, list, light);
 
       /* ---- the camera */
       const tall = Math.max(0, Math.min(1, (1.25 - aspect) / 0.75));
-      camera.fov = 50 + tall * 13;
+      let zoom = 50 + tall * 13;
       let speed = 9;
       const me = v.me >= 0 && seen[v.me] && v.men[v.me] ? seen[v.me]! : null;
       if (over) {
@@ -270,14 +274,34 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
         const lead = me ?? seen[v.order[0] ?? v.way.indexOf(Math.max(...v.way))] ?? seen[0]!;
         const reach = (6.0 + tall * 1.1) * size;
         const high = 3.7 * size + tall * 0.5 + tilt * 3.4;
-        const low = lead.lost ? Math.max(-1.2, lead.y * 0.25) : Math.max(0, lead.y) * 0.35;
-        wantAim.set(lead.x * 0.86 - Math.sin(turn) * 2.7, 0.75 + low - tilt * 1.4, lead.z - Math.cos(turn) * 2.7);
-        wantEye.set(lead.x * 0.86 + Math.sin(turn) * reach, high + low, lead.z + Math.cos(turn) * reach);
-        // back at the start after a fall: a short ride, not a jump
-        speed = eye.distanceTo(wantEye) > 7 ? 5 : 10;
+        if (lead.lost) {
+          // who falls is watched all the way down: the camera dives after them, close by and from the side, and stays above the lava
+          const deep = Math.max(LAKE, lead.y);
+          if (!fell) {
+            fell = true;
+            const [ox, oz] = [lead.x, lead.z - middle];
+            const l = Math.hypot(ox, oz) || 1;
+            // off the nest: from outside, away from its rock; between the glasses: along the gap, towards the middle
+            if (lead.z < nestEdge(rows) + 0.2) from.set(ox / l, 0, oz / l); else from.set(lead.x > 0.3 ? -1 : lead.x < -0.3 ? 1 : v.k % 2 ? 1 : -1, 0, 0.3);
+          }
+          const near = 2.5 + tall * 0.5;
+          wantAim.set(lead.x, deep + 0.75, lead.z);
+          wantEye.set(lead.x + from.x * near, Math.max(LAKE + 2.4, deep + 2.0), lead.z + from.z * near);
+          if (from.z === 0.3) wantEye.z = THREE.MathUtils.clamp(wantEye.z, nestEdge(rows) + 0.5, -0.5);
+          zoom = 46 + tall * 8;
+          speed = 8;
+        } else {
+          fell = false;
+          const low = Math.max(0, lead.y) * 0.35;
+          wantAim.set(lead.x * 0.86 - Math.sin(turn) * 2.7, 0.75 + low - tilt * 1.4, lead.z - Math.cos(turn) * 2.7);
+          wantEye.set(lead.x * 0.86 + Math.sin(turn) * reach, high + low, lead.z + Math.cos(turn) * reach);
+          // back at the start after a fall: a short ride, not a jump
+          speed = eye.distanceTo(wantEye) > 7 ? 5 : 10;
+        }
       }
       const k = cut || !style.motion ? 1 : 1 - Math.exp(-dt * speed);
-      eye.lerp(wantEye, k); aim.lerp(wantAim, k);
+      eye.lerp(wantEye, k); aim.lerp(wantAim, fell && !cut ? Math.max(k, 1 - Math.exp(-dt * 11)) : k);
+      camera.fov = cut ? zoom : camera.fov + (zoom - camera.fov) * (1 - Math.exp(-dt * 6));
       cut = false;
       jolt = Math.max(0, jolt - dt * 2.4);
       const j = jolt * jolt * 0.13;

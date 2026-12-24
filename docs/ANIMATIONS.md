@@ -10,6 +10,7 @@ people of Körebe. NIGHTFALL's soldiers keep their own movements (`docs/NIGHTFAL
 | Yakan Top, both avatars (24 clips) | `tools/games/dodgeball/build_clips.py` | `assets/games/dodgeball/clips.glb` |
 | Körebe, girl and boy (21 clips each) | `tools/games/korebe/build_clips.py` | `assets/games/korebe/{girl,boy}_clips.glb` |
 | Hangisi Sahte?, woman and man | `tools/games/hideseek/build_clips.py` | `assets/games/hideseek/{girl,boy}_clips.glb` |
+| Ejderha Geçidi, both avatars (12 clips) | `tools/games/dragon/build_clips.py` | `assets/games/dragon/clips.glb` |
 
 ## How a clip reaches our skeleton
 `retarget.py` reads the FBX, measures every bone's turn in the world from the clip's own T-pose and puts it on the same bone of our model. Limbs that rest in
@@ -17,6 +18,26 @@ another direction (an arm that hangs lower in the bind pose) are first swung to 
 lengths stay the model's own. Clips that travel are made "in place", their speed is written down so that the feet do not slide (`view/pace.ts`), and loops are closed.
 
 Look at the result before using it: `node tools/animations/sheet.mjs` draws a contact sheet of a file's clips.
+
+## Yumuşak hareket: how bodies flow (2026-12-24)
+The owner's wish: characters move "like water". One design for every game, in `src/features/games/kit/stage/`:
+
+- `soft.ts` (pure, tested): `ease` (by time, not by picture), `soft`, `over` (weight a layer needs to be seen by a given share), `gait` (standing, walking and running as shares of one, from the speed),
+  `Turner` (a body turns softly, leans into bends, forwards when it starts and back when it stops).
+- `mover.ts`: `createMover` plays clips in three layers: the feet, the whole body (a jump, a fall), the arms alone (a push, a touch) while the legs run on. `Softener` takes the edge off poses worked out in code.
+- **What is seen of a movement always starts from where it is now** and the shares always make one. No fixed big weight (`w * 400` threw the body into the next pose with the first picture), no switch at a speed.
+- **Every clip that walks begins with the left foot in front** (`left_first` in `retarget.py`), so walking and running can be seen half and half without crossed legs.
+- The game's own rules are not touched by any of this: `Turner` turns the picture, never the body the server knows.
+
+| Uses | Where |
+| --- | --- |
+| mover + `Turner` | Ejderha Geçidi, Hangisi Sahte? |
+| eased layers of its own + `Turner` | Yakan Top, Körebe |
+| `Softener` + `Turner` | Dev Top (hook, swing, glide, tumble are poses in code) |
+| avatar rig (`avatarRig.ts`, eased shares) | rooms of the world, homes, Gemideki Hain (+ `Turner`), Dev Top on the ground |
+| eased joints | Kafa Topu (`figure.ts`) |
+| eased shares over the aiming upper body | NIGHTFALL (`render/characters.ts`) |
+| already damped, unchanged | Rüzgâr Kuryeleri, ENKAZ |
 
 ## Adding or changing a clip
 1. Download the FBX into a folder outside the repository. **The FBX files are never committed** (this repository is public).

@@ -90,6 +90,7 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
   const eye = new THREE.Vector3(0, 30, 60);
   const aim = new THREE.Vector3(0, 12, 0);
   const wantEye = new THREE.Vector3();
+  const mid = new THREE.Vector3();
   const wantAim = new THREE.Vector3();
   const head = new THREE.Vector3(0, 2, 0);
   const shot = new THREE.Vector3();
@@ -303,6 +304,9 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
         const [hx, hy, hz] = me ? [me.x - Math.sin(me.r) * 9, me.y + 4.4, me.z - Math.cos(me.r) * 9] : [0, 12, -40];
         const p = 1 - s;
         wantEye.set(hx * s + Math.sin(s * 3.6) * 17 * p, hy * s + (34 - s * 8) * p, hz * s + side * (66 - s * 40) * p);
+        // round the ball, never through it
+        mid.set(b.x, b.y, b.z); wantEye.sub(mid); const off = wantEye.length(); if (off < BALL_R + 12) wantEye.multiplyScalar((BALL_R + 12) / Math.max(1, off)); wantEye.add(mid);
+        if (wantEye.y < hy) wantEye.y = hy;
         wantAim.set((me ? me.x : 0) * s * 0.4, 13 - s * 3, -side * 20 * p * (1 - s));
         wantFov = portrait ? 78 : 66;
       } else if (v.ph === 'goal' && since > 0.55 && style.motion) {

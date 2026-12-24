@@ -57,7 +57,10 @@ def one(job):
         if times > 1:
             clip = R.tile(clip, times)
         clip = R.overlay(clip, R.load_fbx(path(other)), ARMS, 'Spine2', start, end, share)
-    return who, name, R.retarget(clip, R.Skeleton(OUT / f'{who}.glb'), **o)
+    sk = R.Skeleton(OUT / f'{who}.glb')
+    made = R.retarget(clip, sk, **o)
+    # all of them begin with the same foot in front: one becomes the other in the middle of a step (`view/people.ts`)
+    return who, name, R.left_first(sk, made) if name in PACED else made
 
 
 def main():

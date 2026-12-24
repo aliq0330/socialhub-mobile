@@ -223,8 +223,7 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
         const real = i === v.me && v.own && !over ? Math.hypot(v.own.vx, v.own.vz) : moved > 12 ? 0 : moved;
         q.v += (real - q.v) * Math.min(1, dt * 12);
         q.x = x; q.z = z;
-        p.root.position.set(x, 0, z);
-        p.root.rotation.y = r;
+        p.place(x, z, r, over ? 0 : q.v, dt);
         p.root.visible = true;
         const isEbe = i === v.ebe && !over;
         if (!over && g && g.seat === i && v.ph === 'guess') loop = 'Shock'; // i18n-ignore: clip names

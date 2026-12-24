@@ -18,10 +18,15 @@ const T = (seconds: number): number => Math.round(seconds * HZ);
 export const MOST = 8;
 export const BTN = { jump: 1, push: 2 } as const;
 const BUTTONS = 3;
-export const SPEED = { run: 4.3, air: 0.16, jump: 4.75, fall: 14 } as const;
+/**
+ * `air`: how well a body steers in the air, at most `float` fast. Every jump hangs for a moment at its top (`hang`); who keeps the button glides: down at
+ * `sink`, along the bridge at `glide`, across it as quickly as ever. So another column is easily reached, and no row can be flown over (a test measures it).
+ */
+export const SPEED = { run: 4.3, float: 3.9, air: 0.26, jump: 4.75, fall: 14, hang: 0.72, glide: 1.7, sink: 1.5, drop: 9.5 } as const;
 export const TIME = {
-  intro: T(4), quiet: T(12), brawl: T(12), two: T(60), warnGlass: T(3), crack: T(0.24), pushAgain: T(1.15), pushAt: T(0.1), stun: T(0.36), safe: T(1.6), arrive: T(1.8), back: T(1.5), late: T(0.12), early: T(0.13), blame: T(2.6),
+  intro: T(4), quiet: T(12), brawl: T(12), two: T(60), warnGlass: T(3), crack: T(0.24), pushAgain: T(1.15), pushAt: T(0.1), stun: T(0.36), safe: T(1.6), arrive: T(1.8), back: T(2.3), late: T(0.12), early: T(0.13), blame: T(2.6),
 } as const;
+/** Who is pushed turns towards the one who pushed and shoots backwards, on the ground, so that the next edge is the end of it (the scene shows a throw). */
 export const PUSH = { reach: 1.35, power: 8.2, air: 6.2, wide: 0.25 } as const;
 /** Points of who stands in the nest at the end, by place; the others have the share of the way they have come, 0..99. */
 export const POINTS = [200, 170, 150, 135, 120, 112, 106, 101] as const;
@@ -97,6 +102,9 @@ const down = (v: number): number => (v > 0 ? v - 1 : 0);
 const wrap = (a: number): number => { let v = a; while (v > 3.141592653589793) v -= 6.283185307179586; while (v < -3.141592653589793) v += 6.283185307179586; return v; };
 const r2 = (v: number): number => Math.round(v * 100) / 100;
 
+/** On the way down with the button held: arms out, slowly. Below the glass nothing carries any more. */
+export const glides = (p: Pick<Man, 'g' | 'vy' | 'y'>, buttons: number): boolean => p.g === NOTHING && (buttons & BTN.jump) !== 0 && p.vy < 0 && p.y > -0.1;
+
 /** One step of one body: the same on the server and, ahead of it, on its own phone. `glass(n)` tells how a glass stands. */
 export function drive(p: Man, i: Input, rows: number, glass: (n: number) => number, held: boolean): void {
   const buttons = i[2]! & BUTTONS;
@@ -105,7 +113,9 @@ export function drive(p: Man, i: Input, rows: number, glass: (n: number) => numb
   p.cp = down(p.cp); p.stun = down(p.stun); p.safe = down(p.safe);
   if (p.out > 0) {
     p.out += 1;
-    p.vy -= SPEED.fall * DT; p.x += p.vx * DT; p.z += p.vz * DT; p.y += p.vy * DT;
+    // the way down is long: the throw dies away, the fall does not grow for ever
+    p.vx *= 0.955; p.vz *= 0.955;
+    p.vy = Math.max(-SPEED.drop, p.vy - SPEED.fall * DT); p.x += p.vx * DT; p.z += p.vz * DT; p.y += p.vy * DT;
     p.m = 2; p.g = NOTHING;
     return;
   }
@@ -123,10 +133,12 @@ export function drive(p: Man, i: Input, rows: number, glass: (n: number) => numb
   const stands = p.g !== NOTHING;
   if (free) {
     const k = stands ? 0.38 : SPEED.air;
+    const top = stands ? SPEED.run : SPEED.float;
+    const along = glides(p, buttons) ? SPEED.glide : top;
     const quick = push < 0.12 ? 0 : Math.max(0.45, push);
     const n = push > 1e-6 && len > 0 ? 1 / Math.max(1e-6, length(dx, dz)) : 0;
-    p.vx += (dx * n * quick * SPEED.run - p.vx) * k;
-    p.vz += (dz * n * quick * SPEED.run - p.vz) * k;
+    p.vx += (dx * n * quick * top - p.vx) * k;
+    p.vz += (dz * n * quick * along - p.vz) * k;
     if (quick > 0) p.r = wrap(p.r + clamp(wrap(heading(dx, dz) - p.r), -0.45, 0.45));
   } else if (stands) { p.vx *= 0.88; p.vz *= 0.88; }
   if (length(p.vx, p.vz) < 0.03) { p.vx = 0; p.vz = 0; }
@@ -145,7 +157,8 @@ export function drive(p: Man, i: Input, rows: number, glass: (n: number) => numb
     p.off += 1;
     // a gap cannot be run over: whoever has sunk below the glass does not find hold on the next one
     const above = p.y > -0.02;
-    p.vy -= SPEED.fall * DT;
+    p.vy -= SPEED.fall * DT * (Math.abs(p.vy) < 1.1 && p.y > 0.3 ? SPEED.hang : 1);
+    if (free && glides(p, buttons)) p.vy = Math.max(-SPEED.sink, p.vy);
     p.y += p.vy * DT;
     if (p.vy <= 0 && p.y <= 0 && above && holds) { p.g = under; p.y = 0; p.vy = 0; p.off = 0; }
     if (p.y < -0.45) { p.out = 1; }
@@ -279,7 +292,7 @@ export function step(s: State, inputs: readonly Input[]): void {
       if (d > PUSH.reach || (d > 0.35 && (dx * fx + dz * fz) / d < PUSH.wide)) continue;
       const power = q.g === NOTHING ? PUSH.air : PUSH.power;
       const [ax, az] = d > 1e-6 ? [(dx / d) * 0.45 + fx * 0.55, (dz / d) * 0.45 + fz * 0.55] : [fx, fz];
-      Object.assign(q, { vx: ax * power, vz: az * power, stun: TIME.stun, by: i, byAt: s.k, want: 0 });
+      Object.assign(q, { vx: ax * power, vz: az * power, r: heading(-ax, -az), stun: TIME.stun, by: i, byAt: s.k, want: 0 });
       say(s, 'hit', j, q.x, q.z, i);
     }
   }
@@ -363,7 +376,7 @@ export const dragonSim: PartySim<State, View> = {
   bot: (s, seat, level, memory, rand) => botInput(s, seat, level, memory, rand),
   view,
   predict(v, i) { if (v.own) drive(v.own, i, v.rows, (n) => (n >= 0 && n < v.glass.length ? v.glass.charCodeAt(n) - 48 : GLASS.gone), v.ph !== 'play'); },
-  places: (v) => v.men.map((p, i) => { const q = i === v.me && v.own ? v.own : p; return [q.x, q.z, q.r] as const; }),
+  places: (v) => v.men.map((p, i) => { const q = i === v.me && v.own ? v.own : p; return [q.x, q.z, q.r, q.y] as const; }),
   over: (s) => s.ph === 'over',
   result,
 };

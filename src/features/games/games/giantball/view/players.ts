@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { createRigFor, type CreatorAvatarRig } from '@/features/avatar';
 import { clipPace, type AvatarCreatorConfig } from '@/features/avatar/public';
 
+import { Softener } from '../../../kit/stage/mover';
+import { Turner } from '../../../kit/stage/soft';
 import { thinFigure } from '../../../kit/stage/thin';
 import { MID } from '../engine/body';
 import { FLAG } from '../engine/sim';
@@ -25,6 +27,7 @@ export interface PlayerStyle { rope: string | null; glider: readonly [string | n
 interface Man {
   rig: CreatorAvatarRig | null; thin: ReturnType<typeof thinFigure> | null; config: AvatarCreatorConfig; paint: Map<THREE.MeshStandardMaterial, THREE.Color>; bones: Partial<Record<Part, THREE.Object3D>>;
   ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; mark: THREE.Mesh; wing: THREE.Group; rope: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; claw: THREE.Mesh; doll: THREE.Mesh; clip: string; up: THREE.Vector3; roll: number; far: number; shoot: number; tone: THREE.Color;
+  /** Takes the edge off every change between running, flying, swinging and falling. */ ease: Softener | null; pose: string; turn: Turner;
 }
 const PARTS = ['RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightUpLeg', 'RightLeg', 'RightFoot', 'LeftUpLeg', 'LeftLeg', 'LeftFoot'] as const; // i18n-ignore: names of bones
 type Part = typeof PARTS[number];
@@ -67,7 +70,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
     ring.name = `ring${i}`; wing.name = `wing${i}`; rope.name = `rope${i}`; // i18n-ignore: names for the store's photographs
     for (const o of [ring, mark, wing, rope, claw, doll]) { o.visible = false; o.frustumCulled = false; scene.add(o); }
     rope.layers.enable(MIRRORED); doll.layers.enable(MIRRORED);
-    return { rig: null, thin: null, config, paint: new Map(), bones: {}, ring, mark, wing, rope, claw, doll, clip: '', up: new THREE.Vector3(0, 1, 0), roll: 0, far: 0, shoot: 0, tone: new THREE.Color(1, 1, 1) };
+    return { rig: null, thin: null, config, paint: new Map(), bones: {}, ring, mark, wing, rope, claw, doll, clip: '', up: new THREE.Vector3(0, 1, 0), roll: 0, far: 0, shoot: 0, tone: new THREE.Color(1, 1, 1), ease: null, pose: '', turn: new Turner() };
   });
   const dress = (m: Man, i: number, t: number) => {
     const own = i === mine;
@@ -102,6 +105,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
     scene.add(rig.root);
     rig.root.updateMatrixWorld(true);
     m.thin = thinFigure(rig.root, 0.03, 0.014);
+    m.ease = new Softener(PARTS.map((n) => m.bones[n]).filter((o): o is THREE.Object3D => !!o));
     rig.play('Idle'); // i18n-ignore: clip name
     rig.update(0.01 + i * 0.37, 0);
     m.rig = rig;
@@ -153,7 +157,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
         if (rig) rig.root.visible = !!s;
         m.doll.visible = !!s && !rig;
         for (const o of [m.ring, m.mark, m.wing, m.rope, m.claw]) o.visible = false;
-        if (!s) return;
+        if (!s) { m.turn.reset(); return; }
         if (dressed[i] !== s.team) { dressed[i] = s.team; dress(m, i, s.team); }
         const has = (f: number) => (s.flags & f) !== 0;
         const down = has(FLAG.down);
@@ -174,7 +178,8 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
         goal.normalize();
         m.up.lerp(goal, 1 - Math.exp(-dt * (has(FLAG.charge) ? 30 : 11))).normalize();
         up.copy(m.up);
-        front.set(Math.sin(s.r), 0, Math.cos(s.r));
+        const yaw = m.turn.step(s.r, 0, dt, air ? 10 : 15).yaw;
+        front.set(Math.sin(yaw), 0, Math.cos(yaw));
         if (Math.abs(up.dot(front)) > 0.96) front.y -= 0.5;
         side.crossVectors(up, front).normalize(); front.crossVectors(side, up).normalize();
         // thrown: over and over in the air
@@ -196,6 +201,8 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
           if (!s.clip && m.far < 90) {
             rig.root.updateMatrixWorld(true);
             const wave = Math.sin(time * 5 + i * 2);
+            const pose = has(FLAG.charge) ? 'charge' : has(FLAG.swing) && s.hook ? 'swing' : has(FLAG.pull) && s.hook ? (air ? 'tug' : 'pull') : down ? 'down' : has(FLAG.glide) ? 'glide' : air ? 'air' : 'feet'; // i18n-ignore: states, never shown
+            if (pose !== m.pose) { m.ease?.change(pose === 'charge' ? 0.14 : 0.28); m.pose = pose; }
             if (has(FLAG.charge)) {
               point(m, 'RightArm', 'RightForeArm', local(-0.15, 1, 0.1), 1); point(m, 'RightForeArm', 'RightHand', local(0, 1, 0), 1); // i18n-ignore: names in the model
               point(m, 'LeftArm', 'LeftForeArm', local(0.5, -0.9, -0.2), 1); point(m, 'LeftUpLeg', 'LeftLeg', local(0.08, -1, 0.55), 1); point(m, 'LeftLeg', 'LeftFoot', local(0, -0.7, -0.7), 1); point(m, 'RightUpLeg', 'RightLeg', local(-0.06, -1, -0.08), 1); // i18n-ignore: names in the model
@@ -219,6 +226,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
               point(m, 'RightArm', 'RightForeArm', local(-0.9, 0.25 - rise * 0.6 + wave * 0.1, 0.25), 0.9); point(m, 'LeftArm', 'LeftForeArm', local(0.9, 0.25 - rise * 0.6 - wave * 0.1, 0.25), 0.9); // i18n-ignore: names in the model
               point(m, 'LeftUpLeg', 'LeftLeg', local(0.12, -0.8, 0.7 + rise * 0.2), 0.9); point(m, 'LeftLeg', 'LeftFoot', local(0, -1, -0.45), 0.9); point(m, 'RightUpLeg', 'RightLeg', local(-0.12, -1, -0.15), 0.9); point(m, 'RightLeg', 'RightFoot', local(0, -0.8, -0.6), 0.9); // i18n-ignore: names in the model
             }
+            m.ease?.settle(dt);
           }
           m.tone.copy(s.light);
           if (has(FLAG.power)) m.tone.lerp(burning, 0.55);

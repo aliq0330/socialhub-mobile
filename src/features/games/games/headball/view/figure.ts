@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { BOOTS, EYES, HAIR, FLESH, HAT, SHIRT, SHORTS } from '../skins';
 import { HEAD, KICK, NECK, headSize, type Man } from '../engine/sim';
 
+import { ease } from '../../../kit/stage/soft';
+
 import { mouthAt, mouthPlace, type MouthPlace } from './face';
 
 export const RIVAL_SHIRT = 'blue';
@@ -173,6 +175,8 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number, models: 
   const top = (HAT[look.head] ?? 0) + 1.86;
   const warm = new THREE.Color('#FF5A10');
   let [stride, joy, grim, blink, grown, land, was] = [0, 0, 0, 2, 1, 0, 0];
+  // What the body is doing, as shares that grow and fade: in the air, kicking, glad; and its own speed. Nothing jumps from one pose to another.
+  let [fly, shot, low, glad, drift] = [0, 0, 0, 0, 0];
   let feel = { open: 0, smile: 0.2, angry: marks.angry, lift: 0 };
   trunk.rotation.y = side === 1 ? -0.18 : Math.PI + 0.18;
 
@@ -186,27 +190,35 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number, models: 
       was = y;
       land = Math.max(0, land - dt * 5);
       grown += (headSize(m) / HEAD - grown) * Math.min(1, dt * 8);
-      const run = Math.min(1, Math.abs(vx) / 4);
+      drift = ease(drift, vx, 13, dt);
+      fly = ease(fly, air ? 1 : 0, air ? 13 : 17, dt);
+      glad = ease(glad, joy > 0 ? 1 : 0, 9, dt);
+      const run = Math.min(1, Math.abs(drift) / 4);
       stride += dt * vx * side * 3.2;
-      const bob = air ? 0 : Math.abs(Math.sin(stride)) * 0.05 * run;
+      const bob = (1 - fly) * Math.abs(Math.sin(stride)) * 0.05 * run;
       const idle = motion ? Math.sin(time * 2.6 + side) * 0.012 : 0;
       // Squash on landing, stretch in the air.
       const soft = motion ? land * 0.09 * Math.sin(land * 3) : 0;
       head.scale.set(grown * (1 + soft), grown * (1 - soft), grown * (1 + soft));
-      head.position.y = NECK + (grown - 1) * 0.45 + bob + idle - soft * 0.5 + (joy > 0 && motion ? Math.abs(Math.sin(time * 9)) * 0.1 : 0);
-      const flat = m.flat === 1;
-      const kick = m.kick > 0 ? Math.sin(Math.min(1, m.kick / KICK) * Math.PI) : 0;
-      head.rotation.z = -vx * 0.035 + (air ? Math.sin(time * 9) * 0.03 : 0) + side * kick * (flat ? -0.08 : 0.14);
-      trunk.rotation.z = -vx * 0.03 + side * kick * (flat ? 0.06 : 0.22);
+      head.position.y = NECK + (grown - 1) * 0.45 + bob + idle - soft * 0.5 + (motion ? glad * Math.abs(Math.sin(time * 9)) * 0.1 : 0);
+      if (m.kick > 0) low = ease(low, m.flat === 1 ? 1 : 0, 40, dt);
+      const by = (high: number, flat: number) => high + (flat - high) * low;
+      // the shot goes out at once and comes back in its own time
+      const kicks = m.kick > 0 ? Math.sin(Math.min(1, m.kick / KICK) * Math.PI) : 0;
+      shot = ease(shot, kicks, kicks > shot ? 45 : 16, dt);
+      const kick = shot;
+      head.rotation.z = -drift * 0.035 + fly * Math.sin(time * 9) * 0.03 + side * kick * by(0.14, -0.08);
+      trunk.rotation.z = -drift * 0.03 + side * kick * by(0.22, 0.06);
       const swing = Math.sin(stride) * 0.85 * run;
       // The low shot sweeps along the grass, the high one lifts the whole leg.
-      legs[0]!.rotation.z = m.kick > 0 ? kick * (flat ? 0.95 : 1.75) : air ? 0.55 : swing;
-      legs[0]!.position.x = kick * (flat ? 0.2 : 0.12);
-      legs[1]!.rotation.z = m.kick > 0 ? -0.25 * kick : air ? -0.4 : -swing;
+      const stands = 1 - Math.min(1, kick * 1.6);
+      legs[0]!.rotation.z = kick * by(1.75, 0.95) + stands * (swing * (1 - fly) + 0.55 * fly);
+      legs[0]!.position.x = kick * by(0.12, 0.2);
+      legs[1]!.rotation.z = -0.25 * kick + stands * (-swing * (1 - fly) - 0.4 * fly);
       arms.forEach((a, i) => {
         const s = i ? -1 : 1;
         a.rotation.z = s * -swing * 0.8 - kick * 0.5 * s;
-        a.rotation.x = -s * (joy > 0 ? 2.5 + (motion ? Math.sin(time * 14) * 0.25 : 0) : 0.42 + (air ? 0.75 : 0) + kick * 0.5);
+        a.rotation.x = -s * (glad * (2.5 + (motion ? Math.sin(time * 14) * 0.25 : 0)) + (1 - glad) * (0.42 + fly * 0.75 + kick * 0.5));
       });
 
       // The eyes follow the ball.

@@ -160,9 +160,9 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
   const cloud = (x: number, z: number, mine: boolean) => { const tones = mine ? puff : PUFFS.white!; clouds.burst(weak ? 9 : 16, x, 0.45, z, 2.6, 0.75, tones, 0.62, -0.6); sparks.burst(8, x, 0.6, z, 2.6, 0.13, tones, 0.7, 3); };
 
   /* ------------------------------------------------ play */
-  const before = Array.from({ length: SEATS }, () => ({ x: 0, z: 0, v: 0, rest: 0 }));
+  const before = Array.from({ length: SEATS }, () => ({ x: 0, z: 0, v: 0, rest: 0, hid: true }));
   const fallen: { x: number; z: number; r: number; age: number }[] = [];
-  const ghostAt = Array.from({ length: SEATS }, () => ({ x: 0, z: 0, r: 0, on: 0 }));
+  const ghostAt = Array.from({ length: SEATS }, () => ({ x: 0, z: 0, r: 0, on: 0, go: 0 }));
   let told = -1;
   let time = 0;
   let picture = 0;
@@ -399,26 +399,26 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
         } else if (!m || (v.dead[i] && !over)) place = null;
         if (style.trying && i !== v.me) place = null; // the fitting room is for one
         const form = over || !place || fallen[i] ? -1 : i === v.me && own ? own.form : (m?.form ?? -1);
-        if (!place || fade <= 0) { p.root.visible = false; ring.visible = tip.visible = false; things.noPerson(i); q.v = 0; continue; }
+        if (!place || fade <= 0) { p.root.visible = false; ring.visible = tip.visible = false; things.noPerson(i); q.v = 0; q.hid = true; continue; }
         const [x, z, r] = place;
         if (form >= 0) things.person(i, form, x, z, r, dt); else things.noPerson(i);
         const moved = Math.hypot(x - q.x, z - q.z) / Math.max(dt, 1e-3);
         const real = i === v.me && own && !over ? Math.hypot(own.vx, own.vz) : moved > 12 ? 0 : moved;
-        q.v += (real - q.v) * Math.min(1, dt * 12);
+        q.v += (real - q.v) * (1 - Math.exp(-dt * 12));
         q.x = x; q.z = z;
         const side = v.side[i]!;
         const friend = v.me < 0 || side === v.side[v.me];
         const state = i === v.me && own ? own.m : (m?.m ?? 0);
         p.root.visible = form < 0 && wanted(x, z, 0.6);
         if (form < 0) {
-          p.root.position.set(x, 0, z);
-          p.root.rotation.y = r;
+          p.place(x, z, r, over ? 0 : q.v, dt, q.hid);
+          q.hid = false;
           lit(p, x, z);
           // whoever stands right at the camera is not in the way: the own figure, and a friend walking past or standing between
           const far = i === who ? near + 0.12 : over || blind || who < 0 ? 9 : aside(x, z) + 0.25;
           p.fade(Math.min(fade, Math.max(0, Math.min(1, (far - 0.5) / 0.5))));
           const fleeing = side === 0 && v.ph === 'seek';
-          if (!over && !fallen[i]) loop = state === 3 ? 'Dizzy' : q.v > 0.5 ? (q.v > 2.6 ? 'Run' : 'Flee') : v.ph === 'hide' && side === 1 ? 'Count' : v.ph === 'end' || v.ph === 'swap' ? ((v.won === 0) === (side === 0) ? 'Cheer' : 'Sad') : fleeing ? 'Alert' : 'Idle'; // i18n-ignore: clip names
+          if (!over && !fallen[i]) loop = state === 3 ? 'Dizzy' : v.ph === 'hide' && side === 1 ? 'Count' : v.ph === 'end' || v.ph === 'swap' ? ((v.won === 0) === (side === 0) ? 'Cheer' : 'Sad') : fleeing ? 'Alert' : 'Idle'; // i18n-ignore: clip names
           q.rest += dt;
           if (!weakStep || i === v.me) { p.update(loop, q.v, q.rest); q.rest = 0; }
           if (shades < 112) { shadows.set(shades, x, 0.02, z, 0.4); shades += 1; }
@@ -426,7 +426,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
             const a = time * 5 + k * 1.571;
             o.position.set(x + Math.cos(a) * 0.32, 1.86 + Math.sin(time * 7 + k) * 0.04, z + Math.sin(a) * 0.32); o.quaternion.copy(camera.quaternion); o.scale.setScalar(0.09); o.updateMatrix(); stars.setMatrixAt(dizzy, o.matrix); dizzy += 1;
           }
-        } else q.rest = 0;
+        } else { q.rest = 0; q.hid = true; }
         const mine = i === v.me;
         ring.visible = !over && fade === 1 && (style.marks || mine) && friend;
         ring.position.x = x; ring.position.z = z;
@@ -453,15 +453,15 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
         const g = ghostAt[i]!;
         const r = over ? undefined : v.red.find((x) => x[0] === i);
         g.on += ((r ? 1 : 0) - g.on) * Math.min(1, dt * 7);
-        if (r) { const far = Math.hypot(r[1] - g.x, r[2] - g.z) > 2; const k = far ? 1 : Math.min(1, dt * 13); g.x += (r[1] - g.x) * k; g.z += (r[2] - g.z) * k; g.r = r[3]; }
+        if (r) { const far = Math.hypot(r[1] - g.x, r[2] - g.z) > 2; const k = far ? 1 : Math.min(1, dt * 13); const [ox, oz] = [g.x, g.z]; g.x += (r[1] - g.x) * k; g.z += (r[2] - g.z) * k; g.r = r[3]; g.go += ((far ? 0 : Math.min(6, Math.hypot(g.x - ox, g.z - oz) / Math.max(dt, 1e-3))) - g.go) * Math.min(1, dt * 6); }
         const show = g.on > 0.03;
         const p = ghosts[i]!;
         p.root.visible = beams[i]!.visible = show;
         arrows[i]!.visible = false;
         if (!show) continue;
-        p.root.position.set(g.x, 0, g.z); p.root.rotation.y = g.r;
+        p.place(g.x, g.z, g.r, g.go, dt, false);
         p.fade(g.on * (0.62 + Math.sin(time * 9) * 0.16));
-        p.update('Idle', 0, dt); // i18n-ignore: clip names
+        p.update('Idle', g.go, dt); // i18n-ignore: clip names
         beams[i]!.position.set(g.x, 0, g.z); beams[i]!.material.opacity = g.on * 0.26;
         onScreen.set(g.x, 0.9, g.z).project(camera);
         if (!at || (onScreen.z < 1 && Math.abs(onScreen.x) < 0.96 && Math.abs(onScreen.y) < 0.96)) continue;
