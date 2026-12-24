@@ -314,11 +314,11 @@ export const giantballSim: PartySim<State, View> = {
   result(s) {
     const won = s.score[0] === s.score[1] ? -1 : s.score[0] > s.score[1] ? 0 : 1;
     const seats = s.men.map((_, i) => i);
-    const side = won === -1 ? null : seats.filter((i) => s.men[i]!.team === won);
-    const best = side ? [...side].sort((a, b) => s.men[b]!.points - s.men[a]!.points || a - b)[0]! : -1;
+    const side = won === -1 ? [] : seats.filter((i) => s.men[i]!.team === won);
+    const best = [...side].sort((a, b) => s.men[b]!.points - s.men[a]!.points || a - b)[0] ?? -1;
     const of = (f: (p: Player) => number): number[] => s.men.map(f);
     return {
-      score: of((p) => p.points), won: best, ...(side ? { side } : {}),
+      score: of((p) => p.points), won: best, side,
       stats: { goals: of((p) => p.goals), assists: of((p) => p.assists), saves: of((p) => p.saves), tackles: of((p) => p.tackles), team: of((p) => p.team), total: of((p) => s.score[p.team]) },
     };
   },

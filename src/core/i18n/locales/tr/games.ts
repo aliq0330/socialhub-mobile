@@ -234,6 +234,15 @@ export default {
       rule3: 'Kendi şehrine her gelişinde bir kat daha çıkarsın. Bölgenin tamamı seninse kira iki katıdır.',
       rule4: 'İki bölgeyi ya da dört gezi yerini tamamlayan hemen kazanır. Yoksa turlar bitince en zengin olan kazanır.',
     },
+    giantball: {
+      name: 'Dev Top',
+      tagline: 'Dörde dört, ev kadar bir top',
+      description: 'Neon ışıklı bir sokakta dörde dört maç. Top on metre: kancanı at, topu çek, binalardan savrul ve bütün gücünle vur.',
+      rule1: 'Topu rakip kaleye sokan takım gol atar. Süre bitince önde olan kazanır; eşitlikte altın gol oynanır ve top alev alır.',
+      rule2: 'Kancan evlere de topa da takılır: evden savrulursun, topu kendine çekersin. İki kişi birlikte çekerse top çok hızlanır.',
+      rule3: 'Topa doğru atılıp vur. Hızın ne kadar yüksekse şut o kadar sert olur; atıldığın rakip yere düşer.',
+      rule4: 'Kimse elenmez. Top üstünden geçerse iki saniyede ayaktasın. Ateş kürelerini alan bir süre alevli vurur.',
+    },
     starship: {
       name: 'Gemideki Hain',
       tagline: 'Aranızdan biri hain',

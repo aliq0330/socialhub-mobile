@@ -69,6 +69,7 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
     case 'storm':
     case 'megaphone':
     case 'starship':
+    case 'giantball':
     case 'skyline':
     case 'tulip':
     case 'discs':
@@ -347,6 +348,22 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
           <Circle cx={300} cy={100} r={31} fill={c.ground} stroke={c.onHeader} strokeWidth={4} />
           <Path d="M306 76L287 103H298L294 126L314 95H302Z" fill={c.accent} />
           {([[188, 40, -18, '#3FA9FF'], [398, 168, 16, '#FF5A4A'], [196, 164, 14, '#FFCB2E']] as const).map(([x, y, r, k]) => <G key={x} transform={`translate(${x} ${y}) rotate(${r})`}><Rect x={-17} y={-25} width={34} height={50} rx={6} fill={k} stroke={c.onHeader} strokeWidth={4} /><Circle r={8} fill={c.onHeader} opacity={0.9} /></G>)}
+        </>
+      );
+    case 'giantball':
+      return (
+        <>
+          {[[0, 70, 56], [52, 40, 46], [94, 92, 40], [262, 84, 44], [302, 30, 50], [348, 62, 56]].map(([x, y, w], i) => (
+            <G key={i}><Path d={`M${x} 180V${y}h${w}V180Z`} fill={c.surface} opacity={0.55} />{[0, 1, 2, 3, 4].flatMap((r) => [0, 1, 2].map((k) => ((r * 3 + k + i) % 3 ? null : <Path key={`${r}${k}`} d={`M${x! + 8 + k * 14} ${y! + 10 + r * 17}h7v9h-7Z`} fill={i % 2 ? c.warning : c.accent} opacity={0.6} />)))}</G>
+          ))}
+          <Path d="M0 164L400 164" stroke={c.accent} strokeWidth={3} opacity={0.7} />
+          <Path d="M196 164C176 150 126 132 60 150" stroke={c.accent} strokeWidth={6} strokeLinecap="round" fill="none" opacity={0.35} />
+          <G transform="translate(86 0)">
+            <Circle cx={216} cy={102} r={56} fill={c.onHeader} /><Circle cx={216} cy={102} r={56} fill="none" stroke={c.accent} strokeWidth={4} />
+            <Path d="M216 80L237 95L229 120H203L195 95Z" fill={c.header} />
+            <Path d="M216 80V50M237 95L267 86M229 120L246 146M203 120L186 146M195 95L165 86" stroke={c.header} strokeWidth={5} />
+            <Path d="M250 58L318 8" stroke={c.warning} strokeWidth={4} strokeLinecap="round" /><Circle cx={322} cy={6} r={6} fill={c.warning} />
+          </G>
         </>
       );
     case 'starship':

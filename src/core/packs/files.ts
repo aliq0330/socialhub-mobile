@@ -83,6 +83,13 @@ export const HEADBALL_PACKS: readonly PackRef[] = [
   require('../../../assets/packs/headball.bin'),
 ];
 
+/** Games whose files travel together (assets/games/<game>) */
+export const GAME_PACKS = {
+  giantball: require('../../../assets/packs/giantball.bin'),
+  korebe: require('../../../assets/packs/korebe.bin'),
+  starship: require('../../../assets/packs/starship.bin'),
+} as const satisfies Readonly<Record<string, PackRef>>;
+
 /** assets/nightfall: models, surfaces and maps (sounds and the pictures of the menu are ordinary files) */
 export const NIGHTFALL_PACKS: readonly PackRef[] = [
   require('../../../assets/packs/nightfall.bin'),

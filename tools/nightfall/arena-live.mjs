@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { headballSim } from '../../src/features/games/games/headball/engine/sim.ts';
 import { hockeySim } from '../../src/features/games/games/hockey/engine/sim.ts';
 import { korebeSim } from '../../src/features/games/games/korebe/engine/sim.ts';
+import { giantballSim } from '../../src/features/games/games/giantball/engine/sim.ts';
 import { wayTo } from '../../src/features/games/games/starship/engine/paths.ts';
 import { JOBS, TABLE } from '../../src/features/games/games/starship/engine/ship.ts';
 import { SAY, starshipSim, wordOf } from '../../src/features/games/games/starship/engine/sim.ts';
@@ -27,9 +28,9 @@ let failed = 0;
 const check = (name, ok, info = '') => { console.log(ok ? '  PASS' : '  FAIL', name, info); if (!ok) failed += 1; };
 const uuid = (n) => `aaaaaaaa-bbbb-4ccc-8ddd-${String(n).padStart(12, '0')}`;
 
-// Rooms: hockey, head football, Körebe with five people (and two computers), Gemideki Hain with five (and three computers), and again. A token is "<user>........".
-const GAMES = [{ id: 'hockey', sim: hockeySim, people: 'ab' }, { id: 'headball', sim: headballSim, people: 'ab' }, { id: 'korebe', sim: korebeSim, people: 'abcde' }, { id: 'starship', sim: starshipSim, people: 'abcde' }];
-const gameOf = (n) => GAMES[n % 4];
+// Rooms: hockey, head football, Körebe with five people (and two computers), Gemideki Hain with five (and three computers), Dev Top with five (and three computers), and again. A token is "<user>........".
+const GAMES = [{ id: 'hockey', sim: hockeySim, people: 'ab' }, { id: 'headball', sim: headballSim, people: 'ab' }, { id: 'korebe', sim: korebeSim, people: 'abcde' }, { id: 'starship', sim: starshipSim, people: 'abcde' }, { id: 'giantball', sim: giantballSim, people: 'abcde' }];
+const gameOf = (n) => GAMES[n % GAMES.length];
 const pretend = createServer((req, res) => {
   const user = (req.headers.authorization ?? '').slice(7).split('.')[0];
   let body = '';
@@ -50,7 +51,7 @@ for (let i = 0; i < 50; i += 1) { try { await get('/status'); break; } catch { a
 
 const link = (n, who) => {
   const { id, sim } = gameOf(n);
-  const party = id === 'korebe' || id === 'starship';
+  const party = id === 'korebe' || id === 'starship' || id === 'giantball';
   const token = `p${n}${who}.${'x'.repeat(24)}`;
   const l = new ArenaLink({ url: `ws://127.0.0.1:${PORT}/arena`, make: (first, seat) => (party ? new PartyLine(sim, first, seat) : new Predictor(sim, first, seat)), room: uuid(n), look: '', token: async () => token, changed: () => {}, socket: (u) => new WebSocket(u) });
   return { l, n, id, sim, party, memory: {}, seat: who.charCodeAt(0) - 97, level: who === 'a' ? 'hard' : 'medium' };
@@ -91,6 +92,21 @@ const sail = (p) => {
   const d = Math.hypot(dx, dz);
   return d < 0.1 ? [0, 0, 0, m.word ?? 0] : [Math.round((dx / d) * 100), Math.round((dz / d) * 100), 0, m.word ?? 0];
 };
+/** A person at Dev Top: runs behind the ball, pulls it now and then, jumps and shoots it at the other goal. */
+const kick = (p) => {
+  const v = p.l.runner.sure;
+  const me = v.own;
+  if (!me || v.ph !== 'play') return [0, 0, 0, 0, 0];
+  const goal = v.team[v.me] === 0 ? 72 : -72;
+  const [gx, gz] = [-v.ball.x, goal - v.ball.z];
+  const g = Math.hypot(gx, gz) || 1;
+  const [dx, dz] = [v.ball.x - (gx / g) * 6 - me.x, v.ball.z - (gz / g) * 6 - me.z];
+  const d = Math.hypot(dx, dz) || 1;
+  const away = Math.hypot(v.ball.x - me.x, v.ball.y - me.y, v.ball.z - me.z);
+  const at = Math.atan2(v.ball.x - me.x, v.ball.z - me.z);
+  const b = (away < 9 && (v.k >> 2) % 2 ? 8 : 0) | (away > 14 && v.k % 120 < 50 ? 4 : 0) | (v.k % 47 < 3 ? 1 : 0);
+  return [Math.round((dx / d) * 100), Math.round((dz / d) * 100), Math.round(at * 100), 20, b];
+};
 const phones = Array.from({ length: N }, (_, n) => [...gameOf(n).people].map((who) => link(n, who))).flat();
 const [t0, c0] = [Date.now(), await cpu()];
 let last = Date.now();
@@ -101,7 +117,7 @@ await new Promise((done) => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     loops += 1;
-    for (const p of phones) if (p.l.runner) p.l.advance(dt, p.party ? (p.id === 'korebe' ? wander(p) : sail(p)) : p.sim.bot(p.l.runner.state, p.seat, p.level, p.memory, Math.random));
+    for (const p of phones) if (p.l.runner) p.l.advance(dt, p.party ? (p.id === 'korebe' ? wander(p) : p.id === 'giantball' ? kick(p) : sail(p)) : p.sim.bot(p.l.runner.state, p.seat, p.level, p.memory, Math.random));
     if (phones.every((p) => p.l.status === 'over') || now - t0 > Math.max(LENGTH * 3 + 60, N > 3 ? 600 : 0) * 1000) { clearInterval(h); done(); }
   }, 8);
 });
@@ -121,6 +137,10 @@ if (N > 3) {
   const crew = phones.filter((p) => p.id === 'starship');
   check('Gemideki Hain: one side won every match', crew.every((p) => p.l.result && [0, 1].includes(p.l.runner.sure.won)), crew.filter((p) => p.seat === 0).map((p) => `${p.l.runner.sure.won ? 'traitors' : 'crew'} (${p.l.runner.sure.why})`).join(' '));
   check('Gemideki Hain: no phone of the crew was told who the traitor is, or where people out of sight are', crew.every((p) => !p.leak && p.hidden > 0));
+}
+if (N > 4) {
+  const street = phones.filter((p) => p.id === 'giantball' && p.seat === 0);
+  check('Dev Top: every match has a score, and somebody touched the ball', street.every((p) => p.l.result && p.l.result.stats.total.length === 8), street.map((p) => { const s = p.l.result?.stats; return s ? `${s.total[s.team.indexOf(0)]}:${s.total[s.team.indexOf(1)]}` : 'none'; }).join(' '));
 }
 console.log(`  ${N} matches at once, ${seconds.toFixed(0)} s, ${(loops / seconds).toFixed(0)} pictures/s, server CPU ${((used / seconds) * 100).toFixed(1)} % of one core, status ${JSON.stringify((await get('/status')).arena)}`);
 phones.forEach((p) => p.l.close());

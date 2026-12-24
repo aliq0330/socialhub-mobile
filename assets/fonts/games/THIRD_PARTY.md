@@ -40,3 +40,4 @@ Every file was checked to contain the Turkish letters (ç ğ ı İ ö ş ü).
 | King | `AbrilFatface_400Regular.ttf` | `OFL-abril-fatface.txt` | @expo-google-fonts/abril-fatface 0.4.1 |
 | 51 | `FjallaOne_400Regular.ttf` | `OFL-fjalla-one.txt` | @expo-google-fonts/fjalla-one 0.4.1 |
 | Blöf | `Pacifico_400Regular.ttf` | `OFL-pacifico.txt` | @expo-google-fonts/pacifico 0.4.1 |
+| Dev Top | `Kanit_900Black_Italic.ttf` | `OFL-kanit.txt` | @expo-google-fonts/kanit 0.4.1 |

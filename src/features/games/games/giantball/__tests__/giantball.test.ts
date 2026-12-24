@@ -187,7 +187,7 @@ describe('giant ball: the rules', () => {
     assert.ok(sim.over(s));
     assert.equal(sim.result(s).won !== -1, true);
     run(t, TIME.golden + TIME.end + 5);
-    assert.ok(sim.over(t) && sim.result(t).won === -1 && sim.result(t).side === undefined);
+    assert.ok(sim.over(t) && sim.result(t).won === -1 && sim.result(t).side?.length === 0);
   });
   it('so many goals end the match early', () => {
     const s = ready({ ...RULES, goals: 1 });
@@ -249,5 +249,15 @@ describe('giant ball: on the line', () => {
     assert.equal(giantballEngine.id, 'giantball');
     const start = giantballEngine.init(['a', 'b'], { minutes: 4 }, { now: 0 } as never);
     assert.equal(start.deadline, (4 * 60 + 480 + 150) * 1000);
+  });
+  it('names the side that won together, and in a draw nobody', () => {
+    const start = giantballEngine.init(['a', 'b', 'c'], { minutes: 4 }, { now: 0 } as never);
+    const book = (score: number[], side: number[], won: number, gone: string[] = []) => giantballEngine.act({ ...start.state, gone }, 'a', { type: 'report' }, { now: 1, report: { over: true, score, won, how: 'played', stats: {}, side } } as never);
+    const win = book([40, 90, 10, 0, 0, 0, 0, 0], [0, 2, 4, 6], 0);
+    assert.deepEqual(win.winners, ['a', 'c']);
+    assert.deepEqual(win.scores, { a: 40, b: 90, c: 10 });
+    const draw = book([40, 90, 10, 0, 0, 0, 0, 0], [], -1, ['c']);
+    assert.equal(draw.winners, undefined);
+    assert.deepEqual(draw.scores, { a: 90, b: 90, c: 0 });
   });
 });
