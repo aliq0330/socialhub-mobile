@@ -1,7 +1,7 @@
 # Oda sunucusu: mekanlarda yürüme Cloudflare'da (2026-12-23)
 
 3D mekanlarda **hareket, ifade, "odada kim var" ve oda ipuçları** artık Supabase Realtime yerine Cloudflare'dan geçer. Neden: Supabase her alıcıyı ayrı mesaj
-sayar; Cloudflare giden mesajdan ücret almaz (`docs/COST-PLAN.md`). **Sohbet, oda kaydı, üyelik ve yetki Supabase'de kalır.**
+sayar; Cloudflare giden mesajdan ücret almaz (`docs/COST-PLAN.md`). **Mesajların kendisi, oda kaydı, üyelik ve yetki Supabase'de kalır.**
 
 | Parça | Yer |
 | --- | --- |
@@ -32,8 +32,32 @@ Aynı Worker'da ikinci bir oda türü: `/topic/<konu>` (`server/rooms/src/topic.
 | `game:<oda>:draw:<çizen>` (Çiz ve Tahmin Et) | yalnız çizen | odadakiler | `can_use_draw_topic` |
 
 - Sonucu etkilemez: yarışı doğrulayıcı, çizim oyununu hakem yönetir. Hat koparsa oyun sürer; hat kendiliğinden geri gelir (0,5 sn'den 15 sn'ye uzayan aralıklarla).
-- Sınırlar: hayalet paketi 4 KB, çizim 200 KB, saniyede 25 çerçeve (patlama 60), konuda 120 bağlantı, kişi başı 3. İzin 5 dakikada bir yeniden sorulur.
+- Sınırlar: hayalet paketi 4 KB, çizim 200 KB, saniyede 25 çerçeve (patlama 60), konuda 120 bağlantı, kişi başı 3. Jeton yalnız yenilenince gönderilir. İzin 5 dakikada bir yeniden sorulur.
 - Geri dönüş: `EXPO_PUBLIC_GAMES_LIVE_PROVIDER=supabase` + güncelleme (mekanlardan bağımsız). Aynı yarışta herkes aynı yolda olmalıdır; eski sürümdeki telefonun hayaleti görünmez.
+
+## Canlı haberler: sohbet, "yazıyor…", gelen kutusu, sıra tabanlı oyunlar (2026-12-24)
+"Yeni mesaj var", "oyun değişti" gibi haberleri **veritabanı yazar**; Cloudflare yalnız taşır. Mesajın kendisi Supabase'de kayıtlıdır, haber kaybolsa da mesaj kaybolmaz.
+
+| Konu | İçerik | Kim dinler (Supabase'e sorulan) |
+| --- | --- | --- |
+| `chat:<sohbet>` | mesaj, tepki, okundu, üyelik, "yazıyor…" | üyeler (`can_use_chat_topic`) |
+| `inbox:<kullanıcı>` | sohbet listesi, rozet, zil | yalnız sahibi (`can_use_chat_topic`) |
+| `game:<oda>` | "oyun değişti" (durum her zaman `game_state` ile alınır) | odadakiler (`can_use_game_topic`) |
+| `room:<oda>:chat` | mekan sohbeti: yeni ve silinen mesaj | odadakiler (`can_use_room_channel`) |
+
+1. Tetikleyiciler eskisi gibi `_emit` çağırır. Haberler `live_outbox`'ta toplanır; işlem tamamlanınca **tek istekle** (`pg_net`) Worker'ın `/push` adresine gider. İşlem geri alınırsa hiçbir şey gitmez.
+   Buradaki hiçbir hata mesajın kaydını bozmaz.
+2. `/push` yalnız ortak sırla açılır (`live_link.secret` = Worker'daki `LIVE_PUSH_SECRET`). Telefon bu konulara yalnız "yazıyor…" gönderebilir, o da kendi adıyla. Sahte mesaj uyduramaz.
+3. Gruptan çıkarılanın bağlantısı hemen kesilir. Mekan sohbetinde birbirini engelleyenlere haber gitmez (`x` alanı; telefona hiç iletilmez).
+4. **Yedek:** Worker'a 4 saniye ulaşılamazsa (yeniden başlama, günlük hak bitmesi, bağlantı kurulmamış) telefon Supabase Realtime'dan dinler, Cloudflare dönünce kendiliğinden geri geçer (`src/core/relay/live.ts`).
+   Bunun için veritabanı şimdilik haberi iki yere de verir; eski sürümler de çalışmaya devam eder. Herkes yeni sürüme geçince `update live_link set supabase = false` Supabase tarafını kapatır (yedek de kapanır).
+5. Açık sohbet ayrıca dakikada bir eksik mesaj var mı diye bakar.
+
+**Bağlantının kurulması:** yayın akışındaki `tools/workers/link-live.mjs` sırrı üretir, iki tarafa yazar, veritabanına bir deneme isteği attırır ve ancak 200 gelirse açar. Olmazsa sırrı Worker'dan siler; telefonlar Supabase'de kalır.
+Sır hiçbir yerde görünmez. Değiştirmek için Worker'daki `LIVE_PUSH_SECRET` silinip yayın yeniden çalıştırılır.
+
+**Geri dönüş:** güncellemesiz, tek SQL: `update public.live_link set enabled = false` ve Worker'daki `LIVE_PUSH_SECRET`'i silmek (yalnız ilki yapılırsa telefonlar Cloudflare'a bağlı kalır ve haber gelmez).
+Ya da `EXPO_PUBLIC_HINTS_PROVIDER=supabase` + güncelleme.
 
 ## Yükleme (deploy)
 **Otomatik:** `main`'e birleştirmede `.github/workflows/deploy.yml` içindeki `rooms` işi, **yalnız sunucunun kodu değiştiyse** yükler (`tools/workers/deploy.mjs`: `/health` çalışan
@@ -59,4 +83,6 @@ verir. Aynı hak hesaptaki diğer Worker'larla (Promptly) paylaşılır.
 ## Denemeler
 - `npm test`: protokol ve bağlantı birim testleri.
 - `node tools/rooms/relay-check.mjs`: gerçek Worker (`wrangler dev`) + sahte Supabase + gerçek WebSocket, 24 kontrol (mekan 13, hayalet ve çizim 11; sunucu yeniden başlayınca geri bağlanma dahil).
+- `node tools/rooms/live-check.mjs <boş yerel veritabanı>`: gerçek Postgres (bütün migration'lar) → gerçek Worker → uygulamanın kendi servisleri, 31 kontrol. Tek taklit parça `pg_net`'in taşımasıdır; gerçeği yayında denenir.
+- `supabase/verification/local_live_hints.py`: migration, yetkiler, geri alma (42 kontrol, CI'da da çalışır).
 - Mekanlar: sahip iki kişinin birbirini gördüğünü bildirdi (2026-12-24). **Doğrulanmadı:** hayaletler ve çizim gerçek telefonlarda.

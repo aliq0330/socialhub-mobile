@@ -29,6 +29,17 @@ export const roomAccess = (env: AccessEnv, token: string, roomId: string): Promi
 
 /** The drawer is asked about as a sender; everybody else in a drawing only receives. */
 export function topicAccess(env: AccessEnv, token: string, name: string, topic: Topic, userId: string): Promise<Access> {
-  if (topic.kind === 'ghost') return ask(env, token, 'can_use_subway_ghost', { topic: name });
-  return ask(env, token, 'can_use_draw_topic', { topic: name, sending: topic.drawer === userId });
+  switch (topic.kind) {
+    case 'ghost':
+      return ask(env, token, 'can_use_subway_ghost', { topic: name });
+    case 'chat':
+    case 'inbox':
+      return ask(env, token, 'can_use_chat_topic', { topic: name });
+    case 'game':
+      return ask(env, token, 'can_use_game_topic', { topic: name });
+    case 'venue':
+      return roomAccess(env, token, topic.room);
+    case 'draw':
+      return ask(env, token, 'can_use_draw_topic', { topic: name, sending: topic.drawer === userId });
+  }
 }

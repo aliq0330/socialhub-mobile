@@ -1,4 +1,5 @@
 import { gamesLiveProvider, isSupabaseConfigured, roomsUrl, supabaseConfig } from '@/core/config';
+import { createLive } from '@/core/relay/openLive';
 import { TopicLine } from '@/core/relay/topicLine';
 import { supabase } from '@/services/supabase/client';
 import { newId } from '@/shared/utils/id';
@@ -19,7 +20,7 @@ const throughRelay: LivePictures = <P extends object>(topic: string, onPacket: (
 
 /** The one place that chooses the backend. No backend means no games, never made-up ones. */
 function createService(): GamesService {
-  if (isSupabaseConfigured && supabase && supabaseConfig.configured) return new SupabaseGamesService(supabase, gamesLiveProvider === 'cloudflare' ? throughRelay : null);
+  if (isSupabaseConfigured && supabase && supabaseConfig.configured) return new SupabaseGamesService(supabase, gamesLiveProvider === 'cloudflare' ? throughRelay : null, createLive(supabase));
   return unavailableGamesService;
 }
 

@@ -1882,8 +1882,17 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Testler:** tsc ve dört sunucunun tip kontrolü temiz; `npm test` 2864/2864; i18n temiz; değişen dosyalarda lint 0 hata; canlı maç sonuçları `docs/GAMES-SERVER.md` içinde.
 - **Canlı durum:** `socialhub-games` elle bir kez yüklendi (PR'dan önce, deneme için); uygulama birleştirmeye kadar onu kullanmaz. Girişsiz ve sahte jetonlu bağlantılar arena ve Okey'de reddedildi.
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED`; NIGHTFALL gerçek Cloudflare'da test programlarıyla oynandı. **Doğrulanmadı:** telefon, gerçek hesaplarla arena ve Okey, fişli masa, `OKEY_BANK_SECRET`'in yayında kurulması.
+- **Yayın:** PR #201 birleşti (`5cb0becd`), bütün işler başarılı; canlı sunucu `248254cd6910a2e7`, `/okey/status` → `chips: true` (ortak sır kuruldu). Telefonda denenmesi bekleniyor.
 - **1. adım:** PR #200 birleşti (`a713177f`), yayın başarılı, canlı sürüm `6abd0250c93cdc61`; telefonda denenmesi bekleniyor.
 - **Açık iş:** 3. adım (sohbet ve oyun bildirimleri), 4. adım (sohbet dosyaları, önce R2). Render en son, sahibin onayıyla kapatılır. Workers Paid gerçek kullanıcılardan önce alınır (sahip şimdilik ücretsiz planla denemeyi sordu).
+
+## 10ex. Cloudflare 3. adım: sohbet, "yazıyor…", gelen kutusu, sıra tabanlı oyun haberleri, mekan sohbeti (2026-12-24, dal `claude/sharp-volta-h26tyl`)
+- **Yapılan:** veritabanının canlı haberleri `socialhub-rooms` üzerinden gider (`/push`, yeni konular `chat:`, `inbox:`, `game:`, `room:<id>:chat`). Migration `20270201000000_live_hints.sql` (`live_link`, `live_outbox`, `_live`; `_emit` artık iki yere verir). Telefon tarafı `src/core/relay/{hints,live,openLive}.ts`. Belge: `docs/ROOMS-SERVER.md` "Canlı haberler".
+- **Yedek:** Cloudflare'a 4 sn ulaşılamazsa telefon Supabase Realtime'dan dinler, sonra kendiliğinden döner. Veritabanı şimdilik iki yere de yazar (eski sürümler ve yedek için).
+- **İyileşen:** gruptan çıkarılan hemen kesilir (Supabase'de yeniden bağlanana kadar dinleyebiliyordu); telefon sahte mesaj haberi gönderemez; mekan sohbetinde silinen mesaj hemen kaybolur (45 sn'ye kadar sürüyordu).
+- **Testler:** tsc temiz; `npm test` 2872/2872; lint 0 hata; i18n temiz; migration kontrolü 64/63; `local_live_hints.py` 42/42; `tools/rooms/live-check.mjs` 31/31 (gerçek Postgres + gerçek Worker + uygulamanın servisleri, `pg_net` taklit); `relay-check.mjs` 24/24; `tools/workers/link-live.mjs` sahte servislerle dört durumda denendi.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED`. **Doğrulanmadı:** canlı Supabase'de `pg_net` (yayın akışı kendi deneme isteğiyle doğrular; olmazsa telefonlar Supabase'de kalır), gerçek gecikme, telefon.
+- **Açık iş:** 4. adım (sohbet dosyaları R2'ye; sahip panelden R2'yi açar). Herkes yeni sürüme geçince Supabase tarafı `live_link.supabase = false` ile kapatılabilir.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-24 (doksan birinci kayıt)

@@ -5,6 +5,7 @@ export {
   isSupabaseConfigured,
   movementProviderRequest,
   gamesLiveProvider,
+  hintsProvider,
   roomsUrl,
   supabaseConfig,
   supabaseUrlRequest,

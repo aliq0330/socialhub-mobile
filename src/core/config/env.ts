@@ -12,6 +12,7 @@ const rawAssetBaseUrl = process.env.EXPO_PUBLIC_ASSET_BASE_URL?.trim() ?? '';
 const rawMovementProvider = process.env.EXPO_PUBLIC_MOVEMENT_PROVIDER?.trim() ?? '';
 const rawRoomsUrl = process.env.EXPO_PUBLIC_ROOMS_URL?.trim() ?? '';
 const rawGamesLiveProvider = process.env.EXPO_PUBLIC_GAMES_LIVE_PROVIDER?.trim() ?? '';
+const rawHintsProvider = process.env.EXPO_PUBLIC_HINTS_PROVIDER?.trim() ?? '';
 const rawErrorReportingDsn = process.env.EXPO_PUBLIC_ERROR_REPORTING_DSN?.trim() ?? '';
 const rawAppEnv = process.env.EXPO_PUBLIC_APP_ENV?.trim() ?? '';
 
@@ -73,6 +74,12 @@ export const roomsUrl: string = /^wss:\/\/[^\s/]+/i.test(rawRoomsUrl) ? rawRooms
 
 /** Who carries the live pictures of the games (ghosts of a race, a live drawing): the relay above, or `supabase` as the way back. */
 export const gamesLiveProvider: 'cloudflare' | 'supabase' = rawGamesLiveProvider.toLowerCase() === 'supabase' ? 'supabase' : 'cloudflare';
+
+/**
+ * Who brings the database's hints (new message, typing, a game changed: `src/core/relay/live.ts`): the relay above with Supabase Realtime
+ * as its stand-in, or `supabase` alone.
+ */
+export const hintsProvider: 'cloudflare' | 'supabase' = rawHintsProvider.toLowerCase() === 'supabase' ? 'supabase' : 'cloudflare';
 
 /** DSN of the error-reporting service (a public identifier, not a secret). Empty = none; reports then only go to the start-up trail. */
 export const errorReportingDsn: string | null = /^https:\/\/[^\s/]+/i.test(rawErrorReportingDsn) ? rawErrorReportingDsn : null;

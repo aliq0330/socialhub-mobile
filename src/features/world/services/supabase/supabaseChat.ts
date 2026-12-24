@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import type { LiveClient, OpenLive } from '../../../../core/relay/live.ts';
 import type { RoomResult } from '../../engine/ports.ts';
 import type { RoomId } from '../../engine/types.ts';
 import type { ChatMessage, ChatStatus, RoomChatService } from '../types.ts';
@@ -7,7 +8,7 @@ import type { ChatMessage, ChatStatus, RoomChatService } from '../types.ts';
 import { failure, success } from './errors.ts';
 import { translate } from '../../../../core/i18n/translate.ts';
 
-type ChatClient = Pick<SupabaseClient, 'rpc' | 'from' | 'channel' | 'removeChannel'>;
+type ChatClient = LiveClient & Pick<SupabaseClient, 'rpc' | 'from'>;
 
 interface MessageRow {
   id: number | string;
@@ -23,16 +24,42 @@ const toMessage = (r: MessageRow): ChatMessage => ({ id: String(r.id), roomId: r
 export const MAX_MESSAGE_LENGTH = 500;
 
 /**
- * In-room chat on the real backend. Sending goes through `post_message` (membership, mute and rate limits
- * are checked server-side). New messages arrive through Postgres Changes: low-frequency, RLS-filtered, so
- * blocked users' messages never reach you. Deletions are not delivered by Postgres Changes (the row stops
- * matching the select policy), so moderators also broadcast `message_removed` and clients re-sync history.
+ * The chat of a venue through Postgres Changes of Supabase: RLS-filtered, so blocked users' messages never reach you. Deletions are not
+ * delivered this way (the row stops matching the select policy). Listens while the relay is away.
+ */
+export function postgresChanges(client: Pick<LiveClient, 'channel' | 'removeChannel'>): OpenLive {
+  return (topic, handlers) => {
+    const roomId = topic.split(':')[1] ?? '';
+    let closed = false;
+    const ch = client
+      .channel(`chat:${roomId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'room_messages', filter: `room_id=eq.${roomId}` }, (p) => {
+        if (!closed) handlers.onEvent('message', p.new as Record<string, unknown>);
+      })
+      .subscribe((status) => {
+        if (!closed) handlers.onStatus(status === 'SUBSCRIBED' ? 'connected' : status === 'CLOSED' ? 'closed' : 'reconnecting');
+      });
+    return {
+      send: () => undefined,
+      close: () => {
+        closed = true;
+        void client.removeChannel(ch);
+      },
+    };
+  };
+}
+
+/**
+ * In-room chat on the real backend. Sending goes through `post_message` (membership, mute and rate limits are checked server-side). The
+ * database tells the topic `room:<id>:chat` about new and removed messages, and leaves out people who blocked the writer (or are blocked).
  */
 export class SupabaseChatService implements RoomChatService {
   private readonly client: ChatClient;
+  private readonly open: OpenLive;
 
-  constructor(client: ChatClient) {
+  constructor(client: ChatClient, open: OpenLive = postgresChanges(client)) {
     this.client = client;
+    this.open = open;
   }
 
   async history(roomId: RoomId, limit = 50): Promise<RoomResult<ChatMessage[]>> {
@@ -72,16 +99,18 @@ export class SupabaseChatService implements RoomChatService {
   }
 
   subscribe(roomId: RoomId, handlers: { onMessage(m: ChatMessage): void; onRemoved(id: string): void; onStatus?(s: ChatStatus): void }): () => void {
-    const ch = this.client
-      .channel(`chat:${roomId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'room_messages', filter: `room_id=eq.${roomId}` }, (p) => {
-        handlers.onMessage(toMessage(p.new as MessageRow));
-      })
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') handlers.onStatus?.('subscribed');
-        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') handlers.onStatus?.('error');
-        else if (status === 'CLOSED') handlers.onStatus?.('closed');
-      });
-    return () => void this.client.removeChannel(ch);
+    const channel = this.open(`room:${roomId}:chat`, {
+      events: ['message', 'removed'],
+      onEvent: (event, p) => {
+        if (event === 'removed') handlers.onRemoved(String(p.id));
+        else handlers.onMessage(toMessage(p as unknown as MessageRow));
+      },
+      onStatus: (status) => {
+        if (status === 'connected') handlers.onStatus?.('subscribed');
+        else if (status === 'closed') handlers.onStatus?.('closed');
+        else handlers.onStatus?.('error');
+      },
+    });
+    return () => channel.close();
   }
 }
