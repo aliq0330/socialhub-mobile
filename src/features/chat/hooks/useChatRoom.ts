@@ -16,6 +16,7 @@ export type RoomLoad = 'loading' | 'ready' | 'error';
 
 const PAGE = 30;
 const TYPING_IDLE_MS = 3000;
+const SAFETY_NET_MS = 60_000;
 const noReceipts: Receipts = { readUpTo: {}, deliveredUpTo: {} };
 
 export interface SendInput {
@@ -172,8 +173,14 @@ export function useChatRoom(conversationId: string) {
       }
     });
 
+    // Safety net: a hint can get lost on its way without the connection noticing.
+    const net = setInterval(() => {
+      if (AppState.currentState === 'active') void catchUp();
+    }, SAFETY_NET_MS);
+
     return () => {
       alive.current = false;
+      clearInterval(net);
       appState.remove();
       if (typingStop.current) clearTimeout(typingStop.current);
       if (lastTypingSent.current !== null) sub.sendTyping(false);

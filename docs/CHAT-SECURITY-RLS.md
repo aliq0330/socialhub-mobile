@@ -25,7 +25,7 @@ outsider are refused; emoji outside the set, empty and over-long messages are re
 a non-member gets only the minimal card of a private community.
 
 ## Known gaps
-- Open Realtime subscription of a removed member continues until reconnect (measured). Mitigation planned: clients drop the channel on the `membership` event;
+- Through the relay a removed member is disconnected at once (`docs/ROOMS-SERVER.md`). On the stand-in (Supabase Realtime): open subscription of a removed member continues until reconnect (measured). Mitigation planned: clients drop the channel on the `membership` event;
   a hostile client can ignore it.
 - Typing payloads can name another user (cosmetic).
 - Rate limits are per user, not per IP; account creation limits are Supabase Auth's.

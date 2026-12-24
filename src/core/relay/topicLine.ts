@@ -1,4 +1,4 @@
-import { PING, PONG, RELAY_SUBPROTOCOL, readPair } from './wire.ts';
+import { CLOSE_EXTRA_SESSION, CLOSE_NOT_MEMBER, PING, PONG, RELAY_SUBPROTOCOL, readPair } from './wire.ts';
 
 /** The part of `WebSocket` a line uses (React Native, the browser and Node all have it). */
 export interface LineSocket {
@@ -8,7 +8,7 @@ export interface LineSocket {
   onopen: ((e: unknown) => void) | null;
   onmessage: ((e: { data: unknown }) => void) | null;
   onerror: ((e: unknown) => void) | null;
-  onclose: ((e: unknown) => void) | null;
+  onclose: ((e: { code?: number }) => void) | null;
 }
 
 export interface TopicLineOptions {
@@ -17,6 +17,10 @@ export interface TopicLineOptions {
   topic: string;
   getAccessToken: () => Promise<string | null>;
   onPacket: (raw: unknown) => void;
+  /** The line is open and the relay said yes. */
+  onOpen?: () => void;
+  /** The line was lost, or an attempt failed. It keeps trying by itself. */
+  onLost?: () => void;
   /** Packets kept while the line is not open yet (a drawing); 0 = they are dropped, because an old one is worthless (a racing car). */
   hold?: number;
   createSocket?: (url: string, protocols: string[]) => LineSocket;
@@ -30,9 +34,13 @@ const PING_MS = 10_000;
 const JOIN_TIMEOUT_MS = 10_000;
 /** No frame and no pong for this long = the line is dead (also the first thing noticed after the phone slept). */
 const SILENT_MS = 25_000;
-const TOKEN_MS = 5 * 60_000;
+/** How often the line looks whether the phone has a new access token; only a new one is sent. */
+const TOKEN_MS = 60_000;
 const FIRST_RETRY_MS = 500;
 const LAST_RETRY_MS = 15_000;
+/** After this many failures in a row the relay is down, or says no: ask rarely. */
+const MANY_FAILURES = 8;
+const RARE_RETRY_MS = 60_000;
 /** A line that lived this long was a good one: the next retry starts from the beginning. */
 const GOOD_MS = 5000;
 const HOLD_MS = 5000;
@@ -49,6 +57,7 @@ export class TopicLine<P extends object> {
   private heard = 0;
   private pinged = 0;
   private tokenAt = 0;
+  private sentToken = '';
   private held: { text: string; at: number }[] = [];
   private retry: ReturnType<typeof setTimeout> | null = null;
   private readonly beat: ReturnType<typeof setInterval>;
@@ -99,6 +108,7 @@ export class TopicLine<P extends object> {
       return this.again();
     }
     this.ws = ws;
+    this.sentToken = token;
     this.since = this.heard = this.pinged = this.tokenAt = this.now();
     ws.onopen = () => {
       if (this.ws !== ws) return;
@@ -107,6 +117,7 @@ export class TopicLine<P extends object> {
       const fresh = this.held.filter((h) => this.now() - h.at <= HOLD_MS);
       this.held = [];
       for (const h of fresh) this.raw(h.text);
+      this.o.onOpen?.();
     };
     ws.onmessage = (e) => {
       if (this.ws !== ws || typeof e.data !== 'string') return;
@@ -116,7 +127,7 @@ export class TopicLine<P extends object> {
       if (pair?.[0] === 'x') this.o.onPacket(pair[1]);
     };
     ws.onerror = () => this.lost(ws);
-    ws.onclose = () => this.lost(ws);
+    ws.onclose = (e) => this.lost(ws, e.code);
   }
 
   private tick(): void {
@@ -132,21 +143,25 @@ export class TopicLine<P extends object> {
     if (now - this.tokenAt >= TOKEN_MS) {
       this.tokenAt = now;
       void this.token().then((fresh) => {
-        if (fresh && this.ws === ws) this.raw(JSON.stringify(['a', fresh]));
+        if (!fresh || fresh === this.sentToken || this.ws !== ws) return;
+        this.sentToken = fresh;
+        this.raw(JSON.stringify(['a', fresh]));
       });
     }
   }
 
-  private lost(ws: LineSocket): void {
+  private lost(ws: LineSocket, code?: number): void {
     if (this.ws !== ws) return;
-    if (this.open && this.now() - this.since >= GOOD_MS) this.attempts = 0;
+    if (code === CLOSE_NOT_MEMBER || code === CLOSE_EXTRA_SESSION) this.attempts = MANY_FAILURES;
+    else if (this.open && this.now() - this.since >= GOOD_MS) this.attempts = 0;
     this.drop();
     this.again();
+    this.o.onLost?.();
   }
 
   private again(): void {
     if (this.closed || this.retry) return;
-    const wait = Math.min(LAST_RETRY_MS, FIRST_RETRY_MS * 2 ** this.attempts) * (0.75 + (this.o.random ?? Math.random)() * 0.5);
+    const wait = Math.min(this.attempts >= MANY_FAILURES ? RARE_RETRY_MS : LAST_RETRY_MS, FIRST_RETRY_MS * 2 ** this.attempts) * (0.75 + (this.o.random ?? Math.random)() * 0.5);
     this.attempts = Math.min(this.attempts + 1, 10);
     this.retry = setTimeout(() => void this.connect(), wait);
   }

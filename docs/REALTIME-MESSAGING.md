@@ -1,6 +1,7 @@
 # Realtime messaging
 
 Postgres is the source of truth. Realtime only says "something changed"; anything missed is fetched again.
+Since 2026-12-24 the app listens to these topics through the relay on Cloudflare, with Supabase Realtime as the stand-in: `docs/ROOMS-SERVER.md`, "Canlı haberler".
 
 | Channel | Direction | Events |
 | --- | --- | --- |

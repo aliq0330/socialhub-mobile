@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, movementProviderRequest, roomsUrl } from '@/core/config';
+import { createLive } from '@/core/relay/openLive';
 import { supabase } from '@/services/supabase/client';
 
 import { MOCK_PLAYER, MockRoomService } from '../engine/mock.ts';
@@ -7,7 +8,7 @@ import { createBuiltInLayoutRegistry } from '../engine/registry.ts';
 
 import { CloudflareRelayTransport } from './cloudflare/relayTransport.ts';
 import { DemoAdminService, DemoChatService, DemoEventsService, DemoExtrasService, DemoWorld } from './mock/demoWorld';
-import { RoomAvatarCache, SupabaseChatService, SupabaseEventsService, SupabaseRealtimeTransport, SupabaseRoomService } from './supabase';
+import { postgresChanges, RoomAvatarCache, SupabaseChatService, SupabaseEventsService, SupabaseRealtimeTransport, SupabaseRoomService } from './supabase';
 import { selectMovementProvider } from './transportProvider.ts';
 import type { RoomAdminService, RoomChatService, RoomExtrasService, WorldEventsService } from './types';
 
@@ -65,7 +66,7 @@ export function getWorldServices(mode: WorldMode, userId: string): WorldServices
       rooms,
       admin: rooms,
       extras: rooms,
-      chat: new SupabaseChatService(client),
+      chat: new SupabaseChatService(client, createLive(client, postgresChanges(client))),
       events: new SupabaseEventsService(client),
       avatars: new RoomAvatarCache(client),
       createTransport: () => createLiveTransport(client),

@@ -12,7 +12,7 @@ describe('topics of the relay', () => {
   it('knows the names the database decides about, and nothing else', () => {
     assert.deepEqual(parseTopic(`game:${ROOM}:ghost`), { kind: 'ghost', room: ROOM });
     assert.deepEqual(parseTopic(`game:${ROOM}:draw:${ME}`), { kind: 'draw', room: ROOM, drawer: ME });
-    for (const bad of ['', 'game', `game:${ROOM}`, `game:${ROOM}:draw`, `game:${ROOM}:draw:x`, `game:${ROOM}:ghost:${ME}`, `game:x:ghost`, `game:${ROOM}:draw:${ME}:x`, `room:${ROOM}`]) assert.equal(parseTopic(bad), null, bad);
+    for (const bad of ['', 'game', `game:${ROOM}:draw`, `game:${ROOM}:draw:x`, `game:${ROOM}:ghost:${ME}`, `game:x:ghost`, `game:${ROOM}:draw:${ME}:x`, `room:${ROOM}`]) assert.equal(parseTopic(bad), null, bad);
   });
 
   it('takes a ghost only in the sender’s own name, and lines only from the drawer', () => {
@@ -47,7 +47,8 @@ class FakeSocket implements LineSocket {
   accept() { this.readyState = 1; this.onopen?.({}); }
 }
 
-function setup(hold = 0, token: string | null = 'h.p.s') {
+function setup(hold = 0, first: string | null = 'h.p.s') {
+  let token = first;
   const sockets: FakeSocket[] = [];
   const got: unknown[] = [];
   const asked: { url: string; protocols: string[] }[] = [];
@@ -61,7 +62,7 @@ function setup(hold = 0, token: string | null = 'h.p.s') {
   const pass = async (ms: number) => {
     for (let t = 0; t < ms; t += 250) { time += 250; mock.timers.tick(250); for (let i = 0; i < 5; i += 1) await Promise.resolve(); }
   };
-  return { line, sockets, got, asked, pass };
+  return { line, sockets, got, asked, pass, renew: (next: string) => { token = next; } };
 }
 
 describe('TopicLine', () => {
@@ -136,8 +137,13 @@ describe('TopicLine', () => {
     const t = setup();
     await t.pass(250);
     t.sockets[0]!.accept();
-    for (let i = 0; i < 31; i += 1) { t.sockets[0]!.onmessage?.({ data: 'pong' }); await t.pass(10_000); }
-    assert.ok(t.sockets[0]!.sent.includes('["a","h.p.s"]'));
+    const minutes = async (n: number) => { for (let i = 0; i < n * 6; i += 1) { t.sockets[0]!.onmessage?.({ data: 'pong' }); await t.pass(10_000); } };
+    const tokens = () => t.sockets[0]!.sent.filter((x) => x.startsWith('["a"'));
+    await minutes(5);
+    assert.deepEqual(tokens(), [], 'the relay has this one already');
+    t.renew('h.p.t');
+    await minutes(3);
+    assert.deepEqual(tokens(), ['["a","h.p.t"]'], 'a new one is sent once');
     t.line.close();
     t.sockets[0]!.onclose?.({});
     t.sockets[0]!.onmessage?.({ data: '["x",{}]' });

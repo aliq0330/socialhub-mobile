@@ -2,7 +2,9 @@
  * SocialHub room relay. A phone opens `wss://…/room/<room id>?e=<epoch>` offering the protocols `sh1, <Supabase access token>`.
  * The Worker checks the membership and hands the socket to the room's Durable Object, which relays movement, emotes and control
  * hints between the members and tells them who is here. Nothing is stored except each socket's token while it is open.
- * `/topic/<name>` is the smaller sibling for the live pictures of games: ghosts of a race, a live drawing (`topic.ts`).
+ * `/topic/<name>` is the smaller sibling (`topic.ts`): the live pictures of games, and the hints of the database (a new message, a changed
+ * game). The database posts its hints to `/push` with a secret both sides know; without that secret the hint topics are closed (503) and
+ * the app listens on Supabase Realtime instead.
  */
 import {
   CLOSE_EXTRA_SESSION,
@@ -20,7 +22,8 @@ import {
   tokenFromProtocols,
   userIdOfToken,
 } from '../../../src/features/world/engine/relayProtocol.ts';
-import { parseTopic } from '../../../src/core/relay/topics.ts';
+import { MAX_PUSH_BYTES, readHints, type Hint } from '../../../src/core/relay/hints.ts';
+import { isHintTopic, parseTopic } from '../../../src/core/relay/topics.ts';
 import type { ControlEvent } from '../../../src/features/world/engine/ports.ts';
 
 import { roomAccess, topicAccess, type AccessEnv } from './access.ts';
@@ -33,6 +36,8 @@ export interface Env extends AccessEnv {
   TOPICS: DurableObjectNamespace;
   /** Set by the deploy: the fingerprint of the code. */
   BUILD?: string;
+  /** Shared with the database (`tools/workers/link-live.mjs`). Missing = the database is not connected yet. */
+  LIVE_PUSH_SECRET?: string;
 }
 
 /** Sockets one room takes (the database caps a room at 200 people). */
@@ -65,15 +70,44 @@ interface Meta {
 /** What the Worker says when the database did not say yes. */
 const REFUSED = { no: ['forbidden', 403], expired: ['unauthorized', 401], unknown: ['try again', 503] } as const;
 
+const digest = (text: string): Promise<ArrayBuffer> => crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+
+/** The database's hints: checked, sorted by topic and handed to the topics. */
+async function push(request: Request, env: Env): Promise<Response> {
+  const secret = env.LIVE_PUSH_SECRET;
+  if (!secret) return new Response('not connected', { status: 503 });
+  const given = request.headers.get('Authorization') ?? '';
+  if (!crypto.subtle.timingSafeEqual(await digest(given), await digest(`Bearer ${secret}`))) return new Response('unauthorized', { status: 401 });
+  if (Number(request.headers.get('Content-Length') ?? 0) > MAX_PUSH_BYTES) return new Response('too large', { status: 413 });
+  const hints = readHints(await request.text());
+  if (!hints) return new Response('bad request', { status: 400 });
+  const byTopic = new Map<string, Hint[]>();
+  for (const h of hints) {
+    const topic = parseTopic(h.t);
+    if (!topic || !isHintTopic(topic)) continue;
+    const list = byTopic.get(h.t);
+    if (list) list.push(h);
+    else byTopic.set(h.t, [h]);
+  }
+  const hand = (name: string, list: Hint[]) => env.TOPICS.get(env.TOPICS.idFromName(name)).fetch('https://topic/push', { method: 'POST', body: JSON.stringify(list) });
+  // An object that is just restarting fails once; the second try reaches the new one.
+  const done = await Promise.allSettled([...byTopic].map(([name, list]) => hand(name, list).catch(() => hand(name, list))));
+  const failed = done.filter((d) => d.status === 'rejected').length;
+  return new Response(failed ? `${failed} of ${done.length} topics failed` : 'ok', { status: failed ? 500 : 200 });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     // The build is what `tools/workers/deploy.mjs` compares, so that an unchanged server is not deployed again.
     if (url.pathname === '/health') return new Response(`ok ${env.BUILD ?? 'dev'}`);
+    if (url.pathname === '/push') return request.method === 'POST' ? push(request, env) : new Response('not found', { status: 404 });
     const [, kind, name = '', ...rest] = url.pathname.split('/');
     const topic = kind === 'topic' ? parseTopic(name) : null;
     if (rest.length > 0 || !(topic || (kind === 'room' && isRoomId(name)))) return new Response('not found', { status: 404 });
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('expected websocket', { status: 426 });
+
+    if (topic && isHintTopic(topic) && !env.LIVE_PUSH_SECRET) return new Response('not connected', { status: 503 });
 
     const token = tokenFromProtocols(request.headers.get('Sec-WebSocket-Protocol'));
     const userId = token && userIdOfToken(token);

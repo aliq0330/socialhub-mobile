@@ -1,5 +1,6 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 
+import { supabaseLive, type OpenLive } from '../../../../core/relay/live.ts';
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import {
   list, mapActResult, mapCatalogEntry, mapChatInvite, mapFriendPlaying, mapGameReward, mapHistoryEntry, mapInvitation, mapLeaderboardRow, mapMatchWait, mapQueue, mapRoom, mapRoomMessage, mapSnapshot,
@@ -30,8 +31,6 @@ async function functionErrorCode(error: unknown): Promise<string> {
   return '';
 }
 
-const toStatus = (status: string): RealtimeStatus => (status === 'SUBSCRIBED' ? 'connected' : status === 'CLOSED' ? 'closed' : 'reconnecting');
-
 /** Opens a private topic between the phones of a game room (`game:<room>:ghost`, `game:<room>:draw:<drawer>`). */
 export type LivePictures = <P extends object>(topic: string, onPacket: (raw: unknown) => void) => { send(packet: P): void; close(): void };
 
@@ -39,11 +38,13 @@ export class SupabaseGamesService implements GamesService {
   readonly source = 'supabase' as const;
   private readonly client: GamesClient;
   private readonly live: LivePictures | null;
+  private readonly hints: OpenLive;
 
-  /** `live` carries the ghosts and drawings (the relay on Cloudflare); without it they go through Supabase Realtime. */
-  constructor(client: GamesClient, live: LivePictures | null = null) {
+  /** `live` carries the ghosts and drawings, `hints` the news of a room (the relay on Cloudflare); without them both go through Supabase Realtime. */
+  constructor(client: GamesClient, live: LivePictures | null = null, hints: OpenLive = supabaseLive(client)) {
     this.client = client;
     this.live = live;
+    this.hints = hints;
   }
 
   private async rpc<T>(name: string, args: Record<string, unknown>, map: (raw: unknown) => T): Promise<ServiceResult<T>> {
@@ -344,32 +345,12 @@ export class SupabaseGamesService implements GamesService {
   }
 
   /**
-   * Private Broadcast topic written only by the database. It carries no game data, only "changed": the snapshot is always
-   * fetched with game_state (which applies the viewer's redaction). Subscribing is not authorisation: realtime.messages
-   * policies call can_use_game_topic on the server.
+   * `game:<room>` is written only by the database. It carries no game data, only "changed": the snapshot is always fetched with game_state
+   * (which applies the viewer's redaction). Subscribing is not authorisation: the server asks can_use_game_topic.
    */
   subscribeRoom(roomId: string, handlers: { onChange(): void; onStatus(status: RealtimeStatus): void }) {
-    let channel: RealtimeChannel | null = null;
-    let closed = false;
     handlers.onStatus('connecting');
-    void (async () => {
-      try {
-        const token = (await this.client.auth.getSession()).data.session?.access_token;
-        if (token) await this.client.realtime.setAuth(token);
-      } catch {
-        // No token refresh: the channel will report an error and the screen falls back to polling.
-      }
-      if (closed) return;
-      const ch = this.client.channel(`game:${roomId}`, { config: { private: true, broadcast: { self: false, ack: false } } });
-      ch.on('broadcast', { event: 'changed' }, () => handlers.onChange()).subscribe((status) => {
-        if (!closed) handlers.onStatus(toStatus(status));
-      });
-      channel = ch;
-    })();
-    return () => {
-      closed = true;
-      if (channel) void this.client.removeChannel(channel);
-      channel = null;
-    };
+    const channel = this.hints(`game:${roomId}`, { events: ['changed'], onEvent: () => handlers.onChange(), onStatus: handlers.onStatus });
+    return () => channel.close();
   }
 }
