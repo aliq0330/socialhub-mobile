@@ -243,6 +243,15 @@ export default {
       rule3: 'Whoever finds a frozen player reports it, and the alarm button calls everybody to the table. There you talk and vote.',
       rule4: 'The frozen become holograms: they cannot speak, but they finish their jobs and help their team.',
     },
+    hideseek: {
+      name: 'Spot the Fake',
+      tagline: 'Turn into a thing, hide, do not get caught',
+      description: 'Four against four hide and seek in a villa with a garden. One team turns into chairs, vases and boxes; the other must find out which ones are fake.',
+      rule1: 'Hiders turn into the thing next to them and can walk about as that thing. Turning works at once the first time, then after 3, 6, 9 seconds.',
+      rule2: 'When a seeker touches a fake, that person appears and runs. Whoever is caught is out and watches the rest of the team.',
+      rule3: 'The counter-attack dazes a seeker nearby: at once the first time, then after 10, 20, 30 seconds. Once a minute the radar shows the other team in red, even behind walls.',
+      rule4: 'If one hider is still in when the time is up, the hiders win. If all are caught, the seekers win.',
+    },
     korebe: {
       name: 'Blind Man\'s Buff',
       tagline: 'Eyes covered, ears open',

@@ -9,7 +9,7 @@ import { withAlpha } from './glass.ts';
  * Pure data (`node --test` checks that every text colour is readable on its surfaces). Each game keeps its look in its own folder
  * (`games/<id>/look.ts`, `okey/look.ts`). Rules and the list: docs/GAME-LOOKS.md.
  */
-export type LookArtId = 'curtain' | 'tiles' | 'chalkboard' | 'wind' | 'checkers' | 'felt' | 'scope' | 'fleet' | 'cross' | 'notebook' | 'knight' | 'points' | 'pile' | 'spade' | 'village' | 'easel' | 'balls' | 'links' | 'hoop' | 'rink' | 'pitch' | 'blindfold' | 'lane' | 'storm' | 'megaphone' | 'starship' | 'skyline' | 'crown' | 'steamer' | 'mask' | 'tulip' | 'discs' | 'hollows' | 'dominoes';
+export type LookArtId = 'curtain' | 'tiles' | 'chalkboard' | 'wind' | 'checkers' | 'felt' | 'scope' | 'fleet' | 'cross' | 'notebook' | 'knight' | 'points' | 'pile' | 'spade' | 'village' | 'easel' | 'balls' | 'links' | 'hoop' | 'rink' | 'pitch' | 'blindfold' | 'lane' | 'storm' | 'megaphone' | 'starship' | 'disguise' | 'skyline' | 'crown' | 'steamer' | 'mask' | 'tulip' | 'discs' | 'hollows' | 'dominoes';
 
 export type LookFont =
   | 'Righteous_400Regular'
@@ -28,7 +28,7 @@ export type LookFont =
   | 'Limelight_400Regular' | 'GrenzeGotisch_700Bold' | 'CaveatBrush_400Regular'
   | 'CarterOne_400Regular' | 'PaytoneOne_400Regular' | 'BebasNeue_400Regular'
   | 'Audiowide_400Regular' | 'Lalezar_400Regular' | 'BerkshireSwash_400Regular'
-  | 'Lobster_400Regular' | 'Bungee_400Regular' | 'Anton_400Regular' | 'DynaPuff_700Bold' | 'AbrilFatface_400Regular' | 'FjallaOne_400Regular' | 'Pacifico_400Regular' | 'Philosopher_700Bold' | 'AlfaSlabOne_400Regular' | 'Marmelad_400Regular' | 'Oswald_700Bold' | 'ChakraPetch_700Bold';
+  | 'Lobster_400Regular' | 'Bungee_400Regular' | 'Anton_400Regular' | 'DynaPuff_700Bold' | 'AbrilFatface_400Regular' | 'FjallaOne_400Regular' | 'Pacifico_400Regular' | 'Philosopher_700Bold' | 'AlfaSlabOne_400Regular' | 'Marmelad_400Regular' | 'Oswald_700Bold' | 'ChakraPetch_700Bold' | 'Coiny_400Regular';
 
 /** Typefaces whose small letters are drawn as capitals: their "i" has no dot. */
 const CAPITALS: ReadonlySet<string> = new Set<LookFont>(['Bangers_400Regular', 'BebasNeue_400Regular', 'Bungee_400Regular']);

@@ -83,6 +83,14 @@ export const HEADBALL_PACKS: readonly PackRef[] = [
   require('../../../assets/packs/headball.bin'),
 ];
 
+/** assets/games/hideseek and assets/games/korebe: everything of the game but its sounds */
+export const HIDESEEK_PACKS: readonly PackRef[] = [
+  require('../../../assets/packs/hideseek.bin'),
+];
+export const KOREBE_PACKS: readonly PackRef[] = [
+  require('../../../assets/packs/korebe.bin'),
+];
+
 /** assets/nightfall: models, surfaces and maps (sounds and the pictures of the menu are ordinary files) */
 export const NIGHTFALL_PACKS: readonly PackRef[] = [
   require('../../../assets/packs/nightfall.bin'),

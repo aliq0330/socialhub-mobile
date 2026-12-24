@@ -574,6 +574,35 @@ def starship():
     return s.finish(0.36, 2.2, 9000)
 
 
+def hideseek():
+    """On tiptoe through a sunny house: plucked strings and a walking bass in A minor, swung, snaps on two and four, a whistled answer from the garden in C. 126 bpm, 32 bars."""
+    s = Track(126, 32)
+    low = {'Am': ('A1', 'E2', 'G2', 'E2'), 'Dm': ('D2', 'A2', 'C3', 'A2'), 'E': ('E2', 'B2', 'D3', 'G#2'), 'F': ('F2', 'C3', 'A2', 'C3'), 'C': ('C2', 'G2', 'E2', 'G2'), 'G': ('G1', 'D2', 'B1', 'D2')}
+    tri = {'Am': ['A4', 'C5', 'E5'], 'Dm': ['A4', 'D5', 'F5'], 'E': ['G#4', 'D5', 'E5'], 'F': ['A4', 'C5', 'F5'], 'C': ['G4', 'C5', 'E5'], 'G': ['G4', 'B4', 'D5']}
+    prog = ['Am', 'Am', 'Dm', 'E', 'Am', 'Dm', 'E', 'Am'] * 2 + ['C', 'G', 'F', 'C', 'Dm', 'C', 'G', 'E'] + ['Am', 'Am', 'Dm', 'E', 'Am', 'F', 'E', 'Am']
+    for i, c in enumerate(prog):
+        at = i * 4
+        sun = 16 <= i < 24
+        for k, n in enumerate(low[c]): s.add(upright(n, 0.36, (.95, .7, .85, .7)[k]), at + k, 0.85)
+        for e in ((1, 3) if not sun else (0.5, 1.5, 2.5, 3.5)):
+            for k, n in enumerate(tri[c]): s.add(pluck(n, 0.09, 0.62, 0.7), at + e + (0.08 if e % 1 else 0) + k * 0.01, 0.36, -0.3, 0.3)
+        s.add(clap(0.5), at + 1, 0.26, 0.25, 0.35); s.add(clap(0.55), at + 3, 0.28, 0.25, 0.35)
+        s.beatline(brush, 'x.xx', 1, at, gain=0.3, pan=0.35) if not sun else s.beatline(shaker, 'xoxoxoxo', 0.5, at, gain=0.3, pan=0.35, swing=0.09)
+        s.add(kick(0.55), at, 0.34); s.add(kick(0.4), at + 2, 0.3)
+        if i % 4 == 3: s.add(woodblock(.8, 1100), at + 3.33, 0.35, 0.5, 0.4); s.add(woodblock(.8, 760), at + 3.66, 0.35, 0.5, 0.4)
+        if sun:
+            for n, p in zip(tri[c], (-.4, .1, .4)): s.add(pad(midi(n) - 12, 4 * s.beat, 0.6, 1500), at, 0.42, p, 0.5)
+    A = 'A4:.5 -:.5 C5:.5 -:.5 E5:.5 D#5:.5 E5:1 A5:.5 -:.5 E5:1 -:2 D5:.5 -:.5 F5:.5 -:.5 A5:.5 G#5:.5 A5:1 G#5:.5 F5:.5 E5:.5 D5:.5 B4:1 -:1 '
+    B = 'C5:.5 -:.5 E5:.5 -:.5 A5:.5 G5:.5 E5:1 F5:.5 D5:.5 A4:1 D5:1 -:1 E5:.5 G#5:.5 B5:1 D6:.5 B5:.5 G#5:1 A5:1 E5:.5 C5:.5 A4:1 -:1 '
+    s.line(pluck, A + B, 0, 0.85, 0.05, 0.3, bright=0.55, swing=0.07)
+    s.line(lambda n, d, v: mallet(n, d, v), A + B, 32, 0.75, 0.15, 0.3, swing=0.07)
+    s.line(pluck, A + B, 32, 0.4, -0.2, 0.3, bright=0.5, swing=0.07)
+    s.line(whistle, 'G5:1.5 E5:.5 C5:1 E5:1 D5:1.5 B4:.5 G4:1 B4:1 A4:1 C5:1 F5:1 A5:1 G5:3 E5:1 F5:1.5 E5:.5 D5:1 F5:1 E5:1.5 D5:.5 C5:1 G5:1 F5:1 D5:1 B4:1 G4:1 G#4:2 B4:1 -:1', 64, 0.5, 0.12, 0.5)
+    s.line(lambda n, d, v: mallet(n, d, v, False), A + B, 96, 0.7, 0.15, 0.35, swing=0.07)
+    s.line(pluck, 'A4:.5 -:.5 C5:.5 -:.5 E5:2 -:4 D5:.5 -:.5 F5:.5 -:.5 A5:2 -:4 C5:.5 -:.5 E5:.5 -:.5 A5:2 -:4 E5:.5 -:.5 G#5:.5 -:.5 B5:2 A5:1 -:3', 96, 0.45, -0.3, 0.4, bright=0.6)
+    return s.finish(0.28, 1.3, 10500)
+
+
 def estate():
     """Off around the country with the windows down: oud and mandolin over a maksum on the darbuka, walking bass, whistle and strings when the sea comes in sight. D, 118 bpm, 32 bars."""
     s = Track(118, 32)
@@ -989,7 +1018,7 @@ def wind_volcano():
     return s.finish(.3, 1.7, 9000)
 
 
-PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, estate, checkers, fourup, mangala, domino, king, rummy51, bluff, wind_reef, wind_canyon, wind_bosphorus, wind_glacier, wind_volcano)}
+PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, hideseek, estate, checkers, fourup, mangala, domino, king, rummy51, bluff, wind_reef, wind_canyon, wind_bosphorus, wind_glacier, wind_volcano)}
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

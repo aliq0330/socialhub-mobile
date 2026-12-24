@@ -1,16 +1,20 @@
 import * as THREE from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
+import { KOREBE_PACKS } from '@/core/packs';
+
 import { loadClips, loadModel, loadPicture } from '../../../kit/stage/assets';
 import { FLAG, SPEED, type SeenMan } from '../engine/sim';
 
 import { PACE } from './pace';
 import { BANDS } from '../skins';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+/** The game's files travel in one pack (tools/packs.mjs). */
+const packed = (name: string) => ({ packs: KOREBE_PACKS, name });
+
 const FILES = {
-  girl: { model: require('../../../../../../assets/games/korebe/girl.glb') as number, low: require('../../../../../../assets/games/korebe/girl_low.glb') as number, skin: require('../../../../../../assets/games/korebe/girl.jpg') as number, dye: require('../../../../../../assets/games/korebe/girl_dye.jpg') as number, clips: require('../../../../../../assets/games/korebe/girl_clips.glb') as number },
-  boy: { model: require('../../../../../../assets/games/korebe/boy.glb') as number, low: require('../../../../../../assets/games/korebe/boy_low.glb') as number, skin: require('../../../../../../assets/games/korebe/boy.jpg') as number, dye: require('../../../../../../assets/games/korebe/boy_dye.jpg') as number, clips: require('../../../../../../assets/games/korebe/boy_clips.glb') as number },
+  girl: { model: packed('girl.glb'), low: packed('girl_low.glb'), skin: packed('girl.jpg'), dye: packed('girl_dye.jpg'), clips: packed('girl_clips.glb') },
+  boy: { model: packed('boy.glb'), low: packed('boy_low.glb'), skin: packed('boy.jpg'), dye: packed('boy_dye.jpg'), clips: packed('boy_clips.glb') },
 };
 type Kind = keyof typeof FILES;
 /** Each seat's colour: its clothes, its ring on the floor, its name. Seven that stay apart from each other, also in the evening light. */

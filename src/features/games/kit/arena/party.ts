@@ -20,6 +20,8 @@ export interface PartySim<S = unknown, V extends PartyView = PartyView> {
   bot(s: S, seat: number, level: BotLevel, memory: Record<string, number>, rand: () => number): Input;
   /** What this seat may know; -1 = a spectator. */
   view(s: S, seat: number): V;
+  /** Send only what changed since the last picture (`thin`): these parts of the view are lists of rows whose first value is their number. */
+  rows?: readonly string[];
   /** Moves my own body in what I know, as the server will. */
   predict(v: V, input: Input): void;
   /** Where everything stands that is smoothed: x, z and direction of each seat, `null` for who cannot be seen. */
@@ -50,9 +52,43 @@ const QUEUE = 6;
 /** Spectators see everything, so they see it late: a friend's second phone must not help the blindfolded. */
 export const LATE_STEPS = 5 * PARTY_HZ;
 
-interface Chair { id: string | null; send: Send | null; look: string; queue: { q: number; i: Input }[]; ack: number; last: Input; goneAt: number; /** Steps without a line from a phone that is connected. */ dry: number; memory: Record<string, number> }
+interface Chair { id: string | null; send: Send | null; look: string; queue: { q: number; i: Input }[]; ack: number; last: Input; goneAt: number; /** Steps without a line from a phone that is connected. */ dry: number; memory: Record<string, number>; /** What this phone was told last. */ told: PartyView | null }
 
 const short = (_: string, v: unknown): unknown => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1e3) / 1e3 : v);
+
+type Row = readonly [number, ...unknown[]];
+/** A picture without what the phone was told in the last one; lists of rows shrink to the new, the changed and the gone ones (`~name`). */
+export function thin<V extends PartyView>(now: V, last: PartyView, rows: readonly string[]): Record<string, unknown> {
+  const out: Record<string, unknown> = { k: now.k, '~': 1 };
+  const before = last as unknown as Record<string, unknown>;
+  for (const [key, value] of Object.entries(now)) {
+    const text = JSON.stringify(value, short);
+    if (key === 'k' || text === JSON.stringify(before[key], short)) continue;
+    if (!rows.includes(key)) { out[key] = value; continue; }
+    const old = new Map((before[key] as Row[]).map((r) => [r[0], JSON.stringify(r, short)]));
+    const list = value as Row[];
+    const changed = list.filter((r) => old.get(r[0]) !== JSON.stringify(r, short));
+    for (const r of list) old.delete(r[0]);
+    out[`~${key}`] = [changed, [...old.keys()]];
+  }
+  return out;
+}
+/** The whole picture again; anything but a thinned one is returned as it is. */
+export function whole<V extends PartyView>(got: V, last: V | null): V {
+  const raw = got as unknown as Record<string, unknown>;
+  if (raw['~'] !== 1 || !last) return got;
+  const out = { ...last } as unknown as Record<string, unknown>;
+  for (const [key, value] of Object.entries(raw)) {
+    if (key === '~') continue;
+    if (!key.startsWith('~')) { out[key] = value; continue; }
+    const [changed, gone] = value as [Row[], number[]];
+    const put = new Map(changed.map((r) => [r[0], r]));
+    const name = key.slice(1);
+    const kept = (out[name] as Row[]).filter((r) => !gone.includes(r[0])).map((r) => { const n = put.get(r[0]); put.delete(r[0]); return n ?? r; });
+    out[name] = [...kept, ...put.values()];
+  }
+  return out as unknown as V;
+}
 
 export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements ArenaMatchLike {
   readonly players: readonly string[];
@@ -79,7 +115,7 @@ export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements
     this.level = settings.bots === 'easy' || settings.bots === 'hard' ? settings.bots : 'medium';
     const n = sim.seats(settings, players.length);
     this.state = sim.create(settings, n, seed);
-    this.chairs = Array.from({ length: n }, (_, i) => ({ id: players[i] ?? null, send: null, look: '', queue: [], ack: 0, last: sim.rest, goneAt: now, dry: 0, memory: {} }));
+    this.chairs = Array.from({ length: n }, (_, i) => ({ id: players[i] ?? null, send: null, look: '', queue: [], ack: 0, last: sim.rest, goneAt: now, dry: 0, memory: {}, told: null }));
   }
 
   private get people(): Chair[] { return this.chairs.filter((c) => c.id !== null); }
@@ -88,7 +124,7 @@ export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements
     const n = this.players.indexOf(player);
     const c = this.chairs[n];
     if (c) {
-      Object.assign(c, { send, look, queue: [], ack: 0, dry: 0, last: this.sim.rest });
+      Object.assign(c, { send, look, queue: [], ack: 0, dry: 0, last: this.sim.rest, told: null });
       if (look) this.sim.look?.(this.state, n, look);
     } else this.watchers.add(send);
     send(JSON.stringify({ t: 'hello', seat: n, looks: this.looks() }));
@@ -160,7 +196,11 @@ export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements
 
   private picture(n: number): void {
     const c = this.chairs[n]!;
-    if (c.send) c.send(`{"t":"s","a":${c.ack},"s":${JSON.stringify(this.sim.view(this.state, n), short)}}`);
+    if (!c.send) return;
+    const v = this.sim.view(this.state, n);
+    const gone = c.send(`{"t":"s","a":${c.ack},"s":${JSON.stringify(this.sim.rows && c.told ? thin(v, c.told, this.sim.rows) : v, short)}}`);
+    // a picture that was left out was not told: the next one carries its changes too
+    if (this.sim.rows && gone !== false) c.told = structured(v);
   }
   private forWatchers(): void {
     this.late.push(`{"t":"s","a":0,"s":${JSON.stringify(this.sim.view(this.state, -1), short)}}`);
@@ -255,8 +295,9 @@ export class PartyLine<S, V extends PartyView> implements PartyRunner<V> {
     this.error = [this.error[0] * fade, this.error[1] * fade];
   }
 
-  correct(state: V, ack: number): void {
+  correct(got: V, ack: number): void {
     const seen = this.me();
+    const state = whole(got, this.sure);
     this.sure = state;
     this.film.push({ k: state.k, at: this.sim.places(state) });
     if (this.film.length > 12) this.film.shift();

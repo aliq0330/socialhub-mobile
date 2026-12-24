@@ -69,6 +69,7 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
     case 'storm':
     case 'megaphone':
     case 'starship':
+    case 'disguise':
     case 'skyline':
     case 'tulip':
     case 'discs':
@@ -362,6 +363,25 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
             <Path d="M56 -12C78 -10 92 -4 100 2C92 6 78 8 56 9Z" fill={c.accent} opacity={0.85} />
             {[-46, -22, 2, 26].map((x) => <Rect key={x} x={x} y={-6} width={13} height={10} rx={2} fill={c.accent} opacity={0.6} />)}
           </G>
+        </>
+      );
+    case 'disguise':
+      // a row of vases: one of them has eyes and feet
+      return (
+        <>
+          <Circle cx={318} cy={84} r={78} fill={c.accent} opacity={0.16} />
+          {[70, 168, 266, 364].map((x, i) => {
+            const fake = i === 2;
+            return (
+              <G key={x} transform={`translate(${x} 168) rotate(${fake ? -7 : 0})`}>
+                <Path d="M-14 -96H14L11 -80C42 -66 40 -14 17 0H-17C-40 -14 -42 -66 -11 -80Z" fill={fake ? c.accent : c.raised} stroke={fake ? c.onHeader : c.lineStrong} strokeWidth={3} strokeLinejoin="round" />
+                <Path d="M-31 -46L-16 -34L0 -46L16 -34L31 -46" stroke={fake ? c.onAccent : c.lineStrong} strokeWidth={3} fill="none" opacity={fake ? 0.35 : 1} />
+                <Path d="M0 -96C-4 -116 -22 -122 -30 -138M0 -96C2 -120 18 -122 24 -142M0 -96V-140" stroke={c.success} strokeWidth={4} strokeLinecap="round" fill="none" />
+                {fake ? <><Ellipse cx={-10} cy={-58} rx={8} ry={10} fill={c.onHeader} /><Ellipse cx={11} cy={-58} rx={8} ry={10} fill={c.onHeader} /><Circle cx={-7} cy={-57} r={4.4} fill={c.ground} /><Circle cx={14} cy={-57} r={4.4} fill={c.ground} /><Path d="M-13 0V13H-25M12 0V13H25" stroke={c.onHeader} strokeWidth={6} strokeLinecap="round" strokeLinejoin="round" fill="none" /></> : null}
+              </G>
+            );
+          })}
+          <Circle cx={208} cy={56} r={30} fill={c.info} opacity={0.22} stroke={c.onHeader} strokeWidth={6} /><Path d="M186 78L162 104" stroke={c.onHeader} strokeWidth={10} strokeLinecap="round" />
         </>
       );
     case 'tulip':

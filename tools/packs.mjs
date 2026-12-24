@@ -2,10 +2,11 @@
  * Packs many small bundled files into a few, because one Expo update may hold at most 1000 files (EAS refuses it only while publishing, after the merge).
  *   node tools/packs.mjs        (runs by itself after `npm install` / `npm ci`; run it again after adding, changing or removing one of these files)
  *
- * Packed: the 3D venues, the clothes, the racing game, the homes, the players of head football and NIGHTFALL. The files themselves stay where they are; assets/packs/ is made here and is not in git.
+ * Packed: the 3D venues, the clothes, the racing game, the homes, the players of head football, Körebe, Hangisi Sahte and NIGHTFALL. The files themselves stay where they are; assets/packs/ is made here and is not in git.
  *   venue-<venue>.bin                      the building, its light and mirror picture, and the furniture only this venue has
  *   homes-pictures.bin                     the small pictures of the home builder's lists
  *   headball.bin                           the sculpted players of head football
+ *   hideseek.bin, korebe.bin               the place and the people of Hangisi Sahte and of Körebe
  *   nightfall.bin, nightfall-<map>.bin     NIGHTFALL: what every map uses, and what only a later map uses
  *   venues-<n>, clothes-<n>, racing-<n>, homes-<n>    everything else of the group. A file's content decides its pack: a new file changes one pack, not all of them,
  *                                          and the same picture under two names is stored once.
@@ -95,6 +96,8 @@ const homes = spread('homes', 'homes', [...files('homes', 'models'), ...files('h
 write('homes-pictures', 'homes', files('homes', 'thumbs'));
 
 write('headball', 'games/headball', ['body.glb', ...files('games/headball', 'heads')]);
+// Games of which every match needs every file: one pack each.
+for (const id of ['hideseek', 'korebe']) write(id, `games/${id}`, fs.readdirSync(path.join(ASSETS, 'games', id)).filter((f) => /\.(glb|jpg|png)$/.test(f)).sort());
 
 // ---------------------------------------------------------------- NIGHTFALL
 write('nightfall', 'nightfall', ['models/soldiers', 'models/props', 'models/weapons', 'textures'].flatMap((d) => files('nightfall', d)));
@@ -137,6 +140,10 @@ export const HOMES_PICTURES: readonly PackRef[] = ${list(['homes-pictures'])};
 
 /** assets/games/headball: the body and the heads (the ball is an ordinary file) */
 export const HEADBALL_PACKS: readonly PackRef[] = ${list(['headball'])};
+
+/** assets/games/hideseek and assets/games/korebe: everything of the game but its sounds */
+export const HIDESEEK_PACKS: readonly PackRef[] = ${list(['hideseek'])};
+export const KOREBE_PACKS: readonly PackRef[] = ${list(['korebe'])};
 
 /** assets/nightfall: models, surfaces and maps (sounds and the pictures of the menu are ordinary files) */
 export const NIGHTFALL_PACKS: readonly PackRef[] = ${list(nightfall)};

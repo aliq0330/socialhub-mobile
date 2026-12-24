@@ -14,7 +14,7 @@ import { FLAG, TIME, spotOf, usable, ventNear, type Happened, type View } from '
 import { createCrew, type Shown } from './crew';
 import { goalOf } from './hud';
 import { loadShip } from './ship';
-import { createSight } from './sight';
+import { SHIP_LINES, createSight } from './sight';
 import { createPod, createSpace } from './space';
 
 export interface StarshipStyle {
@@ -49,7 +49,7 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
   const camera = new THREE.PerspectiveCamera(42, 1, 0.3, 160);
   const ship = await loadShip(quality, { light: style.light, screens: style.screens });
   scene.add(ship.group);
-  const sight = createSight(renderer);
+  const sight = createSight(renderer, SHIP_LINES);
   const space = createSpace(style.space, quality.detail);
   scene.add(space.mesh);
   // only people and the pod are lit by lamps; the ship brings its own light
