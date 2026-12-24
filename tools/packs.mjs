@@ -5,7 +5,7 @@
  * Packed: the 3D venues, the clothes, the racing game, the homes, the players of head football and NIGHTFALL. The files themselves stay where they are; assets/packs/ is made here and is not in git.
  *   venue-<venue>.bin                      the building, its light and mirror picture, and the furniture only this venue has
  *   homes-pictures.bin                     the small pictures of the home builder's lists
- *   game-<game>.bin                        everything of one arcade game (chess, dragon, giantball, korebe, starship), and the places around the tables (rooms), and the surfaces every game shares (textures)
+ *   game-<game>.bin                        everything of one arcade game (chess, dragon, giantball, hideseek, korebe, starship), and the places around the tables (rooms), the surfaces every game shares (textures) and the sheets of the 3D cards (cards)
  *   headball.bin                           the sculpted players of head football
  *   nightfall.bin, nightfall-<map>.bin     NIGHTFALL: what every map uses, and what only a later map uses
  *   venues-<n>, clothes-<n>, racing-<n>, homes-<n>    everything else of the group. A file's content decides its pack: a new file changes one pack, not all of them,
@@ -97,7 +97,7 @@ write('homes-pictures', 'homes', files('homes', 'thumbs'));
 
 write('headball', 'games/headball', ['body.glb', ...files('games/headball', 'heads')]);
 // games whose scene always needs its files: one pack each
-const games = ['chess', 'dragon', 'giantball', 'korebe', 'rooms', 'starship', 'textures'];
+const games = ['cards', 'chess', 'dragon', 'giantball', 'hideseek', 'korebe', 'rooms', 'starship', 'textures'];
 for (const g of games) write(`game-${g}`, `games/${g}`, files(`games/${g}`, '.').map((f) => f.slice(2)));
 
 // ---------------------------------------------------------------- NIGHTFALL

@@ -180,6 +180,7 @@ const GAME_CARDS: Readonly<Record<string, CardTone>> = {
   giantball: { top: '#FF6A3D', bottom: '#5A1FA8', edge: '#2A0E5C' },
   dragon: { top: '#9A4BD6', bottom: '#3A1258', edge: '#200A34' },
   starship: { top: '#3E7BFF', bottom: '#1B1F6E', edge: '#10124A' },
+  hideseek: { top: '#25C7A4', bottom: '#1F4FB8', edge: '#12307A' },
   estate: { top: '#18A0B8', bottom: '#0B5470', edge: '#073A4F' },
   king: { top: '#B3243F', bottom: '#5C1024', edge: '#3A0815' },
   rummy51: { top: '#2E6BC4', bottom: '#123A7A', edge: '#0A2450' },

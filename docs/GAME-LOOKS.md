@@ -20,6 +20,7 @@ colours in `colors.gameCards`, picture and name size in `components/coverArt.ts`
 | Gemideki Hain (The Traitor Aboard) | Space ship at night: ice blue on deep navy, warning orange and red | Chakra Petch Bold | `starship` |
 | Dev Top (Giant Ball) | Street at night before kick-off: neon turquoise and warm red on violet blue | Kanit Black Italic | `giantball` |
 | Ejderha Geçidi (Dragon Pass) | Inside a volcano: ember orange on plum black, violet rock | Metamorphous | `flames` |
+| Hangisi Sahte? (Spot the Fake) | Sunny villa by the pool: deep blue, sea green, sun yellow | Coiny | `disguise` |
 | Dama (Checkers) | Old inn: walnut, brass, tulip inlay | Philosopher Bold | `tulip` |
 | Dörtle (Four Up) | Seaside at night: royal blue, red and yellow discs | Alfa Slab One | `discs` |
 | Mangala | Garden table: leaf green, carved wood, coloured glass | Marmelad | `hollows` |

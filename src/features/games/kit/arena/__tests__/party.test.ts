@@ -7,7 +7,7 @@ import { BTN, korebeSim, type State, type View } from '../../../games/korebe/eng
 import { createLocalMatch } from '../../../referee/local.ts';
 import { makeMatch, seeded } from '../../../referee/__tests__/support.ts';
 import { ArenaLink } from '../link.ts';
-import { LATE_STEPS, PARTY_GONE_MS, PARTY_WAIT_MS, PartyLine, PartyMatch, PartySolo } from '../party.ts';
+import { LATE_STEPS, PARTY_GONE_MS, PARTY_WAIT_MS, PartyLine, PartyMatch, PartySolo, thin, whole } from '../party.ts';
 import { readResult } from '../referee.ts';
 import type { Input } from '../types.ts';
 
@@ -193,5 +193,39 @@ describe('party: the referee', () => {
     const snap = m.snapshot();
     assert.equal(snap.room.status, 'completed');
     assert.equal(snap.results[0]!.userId, 'b2');
+  });
+});
+
+describe('party games: only what changed travels', () => {
+  type Pic = { k: number; me: number; ph: string; rows: [number, string][]; deep: { a: number } };
+  const pic = (k: number, rows: [number, string][], ph = 'play', a = 1) => ({ k, me: 0, ph, rows, deep: { a } }) as unknown as View & Pic;
+  it('leaves out what is the same, and sends new, changed and gone rows', () => {
+    const [a, b] = [pic(1, [[1, 'x'], [2, 'y'], [3, 'z']]), pic(3, [[1, 'x'], [2, 'Y'], [4, 'w']])];
+    const wire = JSON.parse(JSON.stringify(thin(b, a, ['rows'])));
+    assert.deepEqual(wire, { k: 3, '~': 1, '~rows': [[[2, 'Y'], [4, 'w']], [3]] });
+    assert.deepEqual(whole(wire, a), b);
+  });
+  it('a whole picture stays what it is', () => { const a = pic(1, []); assert.equal(whole(a, null), a); assert.equal(whole(a, pic(0, [[1, 'x']])), a); });
+  it('a picture the line dropped is not counted as told', () => {
+    const m = new PartyMatch({ ...korebeSim, rows: [] }, SETTINGS, ['a', 'b'], 4, 0, seeded(1));
+    let last: View | null = null;
+    let n = 0;
+    m.join('a', 'girl', (text) => {
+      const msg = JSON.parse(text) as { t: string; s?: View };
+      if (msg.t !== 's' || !msg.s) return true;
+      n += 1;
+      if (n > 5 && n % 3 === 0) return false;
+      last = whole(msg.s, last);
+      return true;
+    }, 0);
+    m.join('b', 'boy', () => true, 0);
+    for (let i = 1; i < 900; i += 1) {
+      m.tick(i * 34);
+      if (i % 30 || !last) continue;
+      const seen: View = last;
+      assert.deepEqual(Object.keys(seen).sort(), Object.keys(korebeSim.view(m.state, 0)).sort());
+      assert.ok(m.state.k - seen.k <= 4);
+    }
+    assert.ok(n > 200);
   });
 });

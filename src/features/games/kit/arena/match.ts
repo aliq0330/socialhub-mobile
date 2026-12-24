@@ -8,7 +8,8 @@ const EVERY = 2;
 /** Inputs that may wait. More only means a phone whose clock runs fast. */
 const QUEUE = 8;
 
-export type Send = (text: string) => void;
+/** `false` = left out, because the phone cannot keep up. */
+export type Send = (text: string) => boolean | void;
 interface Seat { send: Send | null; look: string; queue: { q: number; i: Input }[]; ack: number; last: Input; goneAt: number | null; /** Fewest inputs that waited in this window. */ spare: number }
 /** Steps after which inputs that only wait (a phone that sent a burst) are skipped, so the hand is not late for the rest of the match. */
 const WINDOW = 30;
