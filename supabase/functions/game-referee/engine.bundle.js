@@ -2412,17 +2412,18 @@ function partyReferee(id, seconds) {
     return r && r.score.length >= s.players.length ? r : null;
   };
   const zero = (s) => Object.fromEntries(s.players.map((p) => [p, 0]));
+  const drawn = (s, r) => r?.side?.length === 0 ? Math.max(1, ...s.players.map((p, i) => s.gone?.includes(p) ? 0 : r.score[i])) : null;
   const finish10 = (s, result, how) => ({
     // Who stayed to the end has at least one point: somebody who left has none and ranks behind them.
     state: { ...s, result, how },
     phase: "done",
     round: 1,
-    scores: Object.fromEntries(s.players.map((p, i) => [p, result && !s.gone?.includes(p) ? Math.max(1, result.score[i]) : 0])),
+    scores: Object.fromEntries(s.players.map((p, i) => [p, result && !s.gone?.includes(p) ? drawn(s, result) ?? Math.max(1, result.score[i]) : 0])),
     event: "MATCH_OVER",
     deadline: null,
     done: true,
     // sides win together; who left early wins with nobody
-    ...result?.side ? { winners: s.players.filter((p, i) => result.side.includes(i) && !s.gone?.includes(p)) } : {}
+    ...result?.side?.length ? { winners: s.players.filter((p, i) => result.side.includes(i) && !s.gone?.includes(p)) } : {}
   });
   const going = (s, event, deadline) => ({ state: s, phase: "play", round: 1, scores: zero(s), event, deadline });
   return {
@@ -3865,6 +3866,9 @@ function rank(clues, lang) {
 
 // src/features/games/games/korebe/engine/engine.ts
 var korebeEngine = partyReferee("korebe", (s) => (Number(s.minutes) || 4) * 60);
+
+// src/features/games/games/giantball/engine/engine.ts
+var giantballEngine = partyReferee("giantball", (s) => (Number(s.minutes) || 4) * 60 + 480);
 
 // src/features/games/games/hideseek/engine/engine.ts
 var hideseekEngine = partyReferee("hideseek", (s) => (Number(s.halves) === 2 ? 2 : 1) * ((Number(s.minutes) || 3) * 60 + (Number(s.hide) || 25) + 10));
@@ -7894,7 +7898,7 @@ var ludoEngine = {
 };
 
 // src/features/games/games/referees.ts
-var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine, korebeEngine, bowlingEngine, colorstormEngine, forbiddenEngine, starshipEngine, hideseekEngine, estateEngine, kingEngine, rummy51Engine, bluffEngine, checkersEngine, fourupEngine, mangalaEngine, dominoEngine, dragonEngine, dodgeballEngine];
+var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine, korebeEngine, bowlingEngine, colorstormEngine, forbiddenEngine, starshipEngine, hideseekEngine, estateEngine, kingEngine, rummy51Engine, bluffEngine, checkersEngine, fourupEngine, mangalaEngine, dominoEngine, giantballEngine, dragonEngine, dodgeballEngine];
 var BY_ID2 = new Map(REFEREE_GAMES.map((g) => [g.id, g]));
 var refereeGame = (id) => BY_ID2.get(id) ?? null;
 

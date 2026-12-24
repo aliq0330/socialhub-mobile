@@ -14,10 +14,9 @@ import { guideOf } from './guide';
 
 import { CLOTHS, CUES, WOODS } from '../skins';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
-const BALLS = require('../../../../../../assets/games/pool/balls.jpg') as number;
-const STOOL = require('../../../../../../assets/games/pool/stool.jpg') as number;
-const MODEL = require('../../../../../../assets/games/pool/pool.glb') as number;
+const BALLS = packed('small', 'pool/balls.jpg');
+const STOOL = packed('small', 'pool/stool.jpg');
+const MODEL = packed('small', 'pool/pool.glb');
 const PARQUET = { map: packed('textures', 'parquet.jpg'), normal: packed('textures', 'parquet_n.jpg') };
 const FELT = { map: packed('textures', 'felt.jpg'), normal: packed('textures', 'velvet_n.jpg') };
 

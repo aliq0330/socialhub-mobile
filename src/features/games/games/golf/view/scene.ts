@@ -15,8 +15,7 @@ import { LAWN, boardGeometry, grassGeometry, patchGeometry } from './ground';
 
 import { BALLS, BOARDS, TIMES } from '../skins';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
-const MODEL = require('../../../../../../assets/games/golf/golf.glb') as number;
+const MODEL = packed('small', 'golf/golf.glb');
 const TURF = packed('textures', 'turf.jpg');
 const FELT = packed('textures', 'felt.jpg');
 

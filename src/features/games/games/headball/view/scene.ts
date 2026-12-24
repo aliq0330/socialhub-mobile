@@ -4,7 +4,7 @@ import { HEADBALL_PACKS, packedBytes } from '@/core/packs';
 
 import type { Frame } from '../../../kit/arena/useArena';
 import type { Input } from '../../../kit/arena/types';
-import { loadModel, loadPicture, meshGeometry, parseModel, packed } from '../../../kit/stage/assets';
+import { loadModel, loadPicture, meshGeometry, packed, parseModel } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { drawn, skyPicture } from '../../../kit/stage/pictures';
 import { createCrowd } from '../../../kit/stage/crowd';

@@ -25,7 +25,7 @@ export const dodgeballLook: GameLook = {
     onHeader: '#FFFFFF',
     onHeaderDim: '#FFDCE4',
   },
-  font: 'Kanit_900Black_Italic',
+  font: 'RacingSansOne_400Regular',
   fontScale: 0.96,
   corners: 'round',
   art: 'dodgeball',

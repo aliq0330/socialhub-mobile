@@ -56,6 +56,11 @@ export const VICTORIES: Readonly<Record<string, Readonly<Record<string, VictoryS
     stamps: { shape: 'cross', motion: 'rain', colours: ['#D3202A', '#E0483A', '#1B57C4'] },
     headline: { shape: 'star', motion: 'orbit', colours: ['#FFD43A', '#FFFFFF', '#D3202A'] },
   },
+  giantball: {
+    footballs: { shape: 'football', motion: 'rain', colours: ['#FFFFFF', '#59E6FF', '#FF9A80'] },
+    fireballs: { shape: 'flame', motion: 'burst', colours: ['#FF7A1A', '#FFD23F', '#FF3D2E'] },
+    champions: { shape: 'trophy', motion: 'orbit', colours: ['#FFD23F', '#FFF3B0', '#2F9BFF'] },
+  },
   starship: {
     snow: { shape: 'snow', motion: 'rain', colours: ['#7CD8FF', '#FFFFFF', '#B8ECFF'] },
     launch: { shape: 'rocket', motion: 'rise', colours: ['#FFFFFF', '#FF7A2A', '#6FE3FF'] },

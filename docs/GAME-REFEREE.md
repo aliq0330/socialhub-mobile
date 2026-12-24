@@ -40,14 +40,14 @@ The function checks the deadline by the server's clock, so an early tick does no
   are run again by the referee (240 steps a second). The lane is drawn shorter than it is (`SHORT` in `view/scene.ts`), so scene places are not engine places.
 
 ## Sides
-A game with sides names the winners in its last step (`Step.winners`: Batak in pairs, Vampir Köylü, Yasak Kelime, Gemideki Hain, Yakan Top). They reach the database as `state.winners` and `_game_finish`
+A game with sides names the winners in its last step (`Step.winners`: Batak in pairs, Vampir Köylü, Yasak Kelime, Gemideki Hain, Dev Top, Yakan Top). They reach the database as `state.winners` and `_game_finish`
 (migration `20270107000000_team_wins.sql`) writes `win` for each of them, `loss` for the others. Without the list the best score wins and an equal best score is a `draw`.
 Before this every side that won together was recorded as a draw, so its "win" missions never moved.
 
 ## Names of events
 `Step.event` must match `^[A-Z_]{3,40}$` (check of `game_events.type`): any other name makes the database refuse the move. `referee/__tests__/events.test.ts` plays every game and looks.
 
-## Games of reflexes (Hava Hokeyi, Kafa Topu, Körebe, Gemideki Hain, Yakan Top, Hangisi Sahte?)
+## Games of reflexes (Hava Hokeyi, Kafa Topu, Körebe, Gemideki Hain, Hangisi Sahte?, Dev Top, Yakan Top)
 They run on the arena server (docs/ARENA.md). Their referee game has `arena: true`: it starts the match and later books the result, which the function fetches from the arena itself
 (`ctx.report`) when a phone says the match is over, when the time is up or when somebody left. The phones' own numbers are never used.
 

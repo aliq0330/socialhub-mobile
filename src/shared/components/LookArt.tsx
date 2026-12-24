@@ -70,6 +70,7 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
     case 'megaphone':
     case 'starship':
     case 'dodgeball':
+    case 'giantball':
     case 'disguise':
     case 'flames':
     case 'skyline':
@@ -365,6 +366,22 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
           {[-62, -28, 6, 40, 74].map((r) => <Path key={r} d="M52 -4L78 0L52 4Z" fill={c.accent} transform={`translate(290 74) rotate(${r})`} />)}
           <Circle cx={290} cy={74} r={40} fill="#FF6A1A" stroke={c.onHeader} strokeWidth={4} />
           <Path d="M250 74H330M290 34V114M262 46C278 60 278 88 262 102M318 46C302 60 302 88 318 102" stroke={c.onHeader} strokeWidth={3.4} fill="none" opacity={0.95} />
+        </>
+      );
+    case 'giantball':
+      return (
+        <>
+          {[[0, 70, 56], [52, 40, 46], [94, 92, 40], [262, 84, 44], [302, 30, 50], [348, 62, 56]].map(([x, y, w], i) => (
+            <G key={i}><Path d={`M${x} 180V${y}h${w}V180Z`} fill={c.surface} opacity={0.55} />{[0, 1, 2, 3, 4].flatMap((r) => [0, 1, 2].map((k) => ((r * 3 + k + i) % 3 ? null : <Path key={`${r}${k}`} d={`M${x! + 8 + k * 14} ${y! + 10 + r * 17}h7v9h-7Z`} fill={i % 2 ? c.warning : c.accent} opacity={0.6} />)))}</G>
+          ))}
+          <Path d="M0 164L400 164" stroke={c.accent} strokeWidth={3} opacity={0.7} />
+          <Path d="M196 164C176 150 126 132 60 150" stroke={c.accent} strokeWidth={6} strokeLinecap="round" fill="none" opacity={0.35} />
+          <G transform="translate(86 0)">
+            <Circle cx={216} cy={102} r={56} fill={c.onHeader} /><Circle cx={216} cy={102} r={56} fill="none" stroke={c.accent} strokeWidth={4} />
+            <Path d="M216 80L237 95L229 120H203L195 95Z" fill={c.header} />
+            <Path d="M216 80V50M237 95L267 86M229 120L246 146M203 120L186 146M195 95L165 86" stroke={c.header} strokeWidth={5} />
+            <Path d="M250 58L318 8" stroke={c.warning} strokeWidth={4} strokeLinecap="round" /><Circle cx={322} cy={6} r={6} fill={c.warning} />
+          </G>
         </>
       );
     case 'flames':

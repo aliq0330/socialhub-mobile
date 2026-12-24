@@ -17,7 +17,7 @@ import { RACK_AWAY, bounds, handSpots, layout, still, type HandSpot, type Placed
 
  
 const MARBLE = packed('textures', 'marble.jpg');
-const ROSETTE = require('../../../../../../assets/games/ornaments/rosette.png') as number;
+const ROSETTE = packed('small', 'ornaments/rosette.png');
 
 export interface DominoScene extends StageScene {
   /** The chain, my hand, what I may play now, and the tile that lies ready. */

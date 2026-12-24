@@ -16,7 +16,7 @@ export const packed = (game: keyof typeof GAME_PACKS, file: string): FileRef => 
 export async function loadPicture(ref: FileRef, opts: { color?: boolean; repeat?: number; flipY?: boolean } = {}): Promise<THREE.Texture> {
   let tex: THREE.Texture;
   if (typeof ref === 'object' && 'game' in ref) {
-    const source = await packedPicture(GAME_PACKS[ref.game], `${ref.game}/${ref.file}`);
+    const source = await packedPicture(GAME_PACKS[ref.game], ref.file);
     if (Platform.OS === 'web') tex = await new THREE.TextureLoader().loadAsync(source.uri).finally(source.release);
     else tex = fromFile({ localUri: source.uri }, source.width, source.height);
   } else {
@@ -53,7 +53,7 @@ export const loadModel = async (module: FileRef): Promise<THREE.Object3D> => (aw
 export const loadClips = async (module: FileRef): Promise<THREE.AnimationClip[]> => (await loadFile(module)).animations;
 
 async function loadFile(module: FileRef): Promise<{ scene: THREE.Object3D; animations: THREE.AnimationClip[] }> {
-  if (typeof module === 'object' && 'game' in module) return parseModel(await packedBytes(GAME_PACKS[module.game], `${module.game}/${module.file}`));
+  if (typeof module === 'object' && 'game' in module) return parseModel(await packedBytes(GAME_PACKS[module.game], module.file));
   const asset = Asset.fromModule(module);
   await asset.downloadAsync();
   const res = await fetch(asset.localUri ?? asset.uri);

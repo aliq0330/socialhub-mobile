@@ -4,7 +4,6 @@ import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
 import { spotTexture } from '../../../kit/stage/studio';
 import { COLUMNS } from '../engine/hall';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 const MODEL = packed('korebe', 'hall.glb');
 const PICTURE = packed('korebe', 'hall.jpg');
 const PARQUET = packed('textures', 'parquet.jpg');

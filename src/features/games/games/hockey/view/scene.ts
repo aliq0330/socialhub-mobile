@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 import type { Frame } from '../../../kit/arena/useArena';
 import type { Input } from '../../../kit/arena/types';
-import { loadModel, meshGeometry } from '../../../kit/stage/assets';
+import { loadModel, meshGeometry, packed } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { eyeAt, fitDistance } from '../../../kit/stage/frame';
 import { drawn, skyPicture } from '../../../kit/stage/pictures';
@@ -14,8 +14,7 @@ import { GOAL, HALF, MALLET, PUCK, goalHalf, malletSize, type HockeyState } from
 
 import { MALLETS, MOODS, PAINT } from '../skins';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
-const ARCADE = require('../../../../../../assets/games/hockey/arcade.glb') as number;
+const ARCADE = packed('small', 'hockey/arcade.glb');
 
 /** What the other one plays with when nobody chose, or both chose the same. */
 export const RIVAL = 'blue';

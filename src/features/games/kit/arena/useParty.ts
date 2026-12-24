@@ -59,7 +59,7 @@ export function useParty<S, V extends PartyView, H>(sim: PartySim<S, V>, { snaps
     if (local) {
       const first = Object.values(levels ?? {});
       const seats = sim.seats(settings, people);
-      const state = sim.create(settings, seats, Math.floor(Math.random() * 2 ** 32));
+      const state = sim.create(settings, seats, Math.floor(Math.random() * 2 ** 32), 1);
       if (mounted.current) sim.look?.(state, 0, mounted.current);
       solo.current = new PartySolo(sim, state, Array.from({ length: seats - 1 }, (_, i) => first[i] ?? first[0] ?? 'medium'), Math.random);
       now.current();

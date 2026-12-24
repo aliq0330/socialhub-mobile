@@ -234,6 +234,15 @@ export default {
       rule3: 'Every time you visit your own city you may build one step higher. Rent doubles when the whole region is yours.',
       rule4: 'Two whole regions or all four sights win at once. Otherwise the richest player wins after the last round.',
     },
+    giantball: {
+      name: 'Giant Ball',
+      tagline: 'Four against four, a ball as big as a house',
+      description: 'A four against four match in a neon street. The ball is ten metres high: throw your hook, pull the ball, swing from the houses and hit it with all you have.',
+      rule1: 'The team that gets the ball into the other goal scores. Whoever leads when time is up wins; a draw means a golden goal and a burning ball.',
+      rule2: 'Your hook holds on to houses and to the ball: swing from a house, or pull the ball to you. Two who pull together make it very fast.',
+      rule3: 'Dash into the ball to shoot. The faster you are, the harder the shot; a rival you dash into falls over.',
+      rule4: 'Nobody is ever out. If the ball rolls over you, you are up again in two seconds. A sphere of fire makes your shots burn for a while.',
+    },
     dragon: {
       name: 'Dragon Pass',
       tagline: 'A bridge of glass, lava and a golden egg',

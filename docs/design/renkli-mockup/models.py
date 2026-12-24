@@ -385,6 +385,22 @@ def starship():
     for x,z,h,t,r in((-1.5,-.35,1.15,-9,.34),(-1.02,-.5,.75,14,.25),(-1.95,-.52,.68,-24,.23)):
         grp([lathe([(.0001,-.5*h),(r,-.42*h),(r*1.05,.32*h),(.0001,.62*h)],ice,n=6)],(x,-.75,z+.25),(0,t,10))
     for x,z,r,c in((1.75,2.75,.2,YEL),(-.7,3.0,.14,W),(1.95,.3,.15,CYAN)): extr(soft(star(r*1.4)),.16,M(c,.12),(x,-.5,z),bevel=.05)
+@art(rim='#FF8A5C',yaw=-12,pitch=6)
+def giantball():
+    # a football as big as the houses it is squeezed between, and the hook that pulls it
+    lit=M('#FFE27A',.2,emit=2.4); cool=M('#7FF6FF',.2,emit=2.2)
+    def house(x,y,w,h,c,k):
+        o=[box((w,.9,h),M(c,.3),(0,0,h/2),bevel=.09),box((w+.12,1.0,.16),M('#2A1A5E',.3),(0,0,h),bevel=.05)]
+        n=max(2,round(w/.36)); m=round((h-.3)/.42)
+        for i in range(n):
+            for j in range(m): o.append(box((.17,.06,.23),lit if (i*3+j*5+k)%4 else cool,((i-(n-1)/2)*w/n*.92,-.45,.36+j*.42),bevel=.02))
+        return grp(o,(x,y,-.55))
+    house(-1.62,.75,1.0,3.1,'#7A3DFF',0); house(1.72,.8,1.0,2.6,'#FF5A3C',1); house(-.62,1.25,.86,3.75,'#2F6BFF',2); house(.72,1.3,.9,3.4,'#FF4FA3',3)
+    football(1.42,(0,-.55,.72),(14,-12,18))
+    for r,z in((1.62,-.62),): tor(r,.05,M('#4DF0E0',.2,emit=2.6),(0,-.55,z))
+    rope=M('#4DF0E0',.2,emit=2.4); steel=M('#E8ECFF',.14,.85)
+    tube([(.62,-1.95,1.42),(1.2,-1.7,2.1),(1.8,-1.3,2.95)],.075,rope)
+    grp([sph(.17,M('#FFC01A',.16,.4),(0,0,0))]+[grp([tube([(0,0,0),(0,0,.34),(.2,0,.5),(.36,0,.32)],.065,steel)],(0,0,0),(0,0,a)) for a in(20,140,260)],(.62,-1.95,1.36),(150,30,0),1.75)
 def town():
     # the pieces of the game itself (assets/games/estate/estate.glb): name -> function that puts one there, in a colour
     p=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../assets/games/estate/estate.glb')
