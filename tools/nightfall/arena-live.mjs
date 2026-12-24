@@ -1,13 +1,16 @@
 /**
  * The arena end to end on this machine: the BUILT server process (server/nightfall/dist/server.js), a pretend Supabase that only knows the
  * players, and real WebSocket phones (ArenaLink, the same code as in the app) with bots at the controls.
- * node tools/nightfall/arena-live.mjs [matches=8] [seconds a match=60]      Needs: (cd server/nightfall && npm ci && npm run build)
+ * node tools/nightfall/arena-live.mjs [matches=10] [seconds a match=60]      Needs: (cd server/nightfall && npm ci && npm run build)
  */
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
+import { botInput } from '../../src/features/games/games/dragon/engine/bot.ts';
+import { groundAt } from '../../src/features/games/games/dragon/engine/course.ts';
+import { dragonSim } from '../../src/features/games/games/dragon/engine/sim.ts';
 import { headballSim } from '../../src/features/games/games/headball/engine/sim.ts';
 import { hockeySim } from '../../src/features/games/games/hockey/engine/sim.ts';
 import { korebeSim } from '../../src/features/games/games/korebe/engine/sim.ts';
@@ -18,7 +21,7 @@ import { ArenaLink } from '../../src/features/games/kit/arena/link.ts';
 import { PartyLine } from '../../src/features/games/kit/arena/party.ts';
 import { Predictor } from '../../src/features/games/kit/arena/predict.ts';
 
-const N = Number(process.argv[2] ?? 8);
+const N = Number(process.argv[2] ?? 10);
 const LENGTH = Number(process.argv[3] ?? 60);
 const DIR = fileURLToPath(new URL('../../server/nightfall/', import.meta.url));
 const WebSocket = createRequire(`${DIR}package.json`)('ws');
@@ -27,9 +30,9 @@ let failed = 0;
 const check = (name, ok, info = '') => { console.log(ok ? '  PASS' : '  FAIL', name, info); if (!ok) failed += 1; };
 const uuid = (n) => `aaaaaaaa-bbbb-4ccc-8ddd-${String(n).padStart(12, '0')}`;
 
-// Rooms: hockey, head football, Körebe with five people (and two computers), Gemideki Hain with five (and three computers), and again. A token is "<user>........".
-const GAMES = [{ id: 'hockey', sim: hockeySim, people: 'ab' }, { id: 'headball', sim: headballSim, people: 'ab' }, { id: 'korebe', sim: korebeSim, people: 'abcde' }, { id: 'starship', sim: starshipSim, people: 'abcde' }];
-const gameOf = (n) => GAMES[n % 4];
+// Rooms: hockey, head football, Körebe with five people (and two computers), Gemideki Hain with five (and three computers), Ejderha Geçidi with five (and three computers), and again. A token is "<user>........".
+const GAMES = [{ id: 'hockey', sim: hockeySim, people: 'ab' }, { id: 'headball', sim: headballSim, people: 'ab' }, { id: 'korebe', sim: korebeSim, people: 'abcde' }, { id: 'starship', sim: starshipSim, people: 'abcde' }, { id: 'dragon', sim: dragonSim, people: 'abcde' }];
+const gameOf = (n) => GAMES[n % 5];
 const pretend = createServer((req, res) => {
   const user = (req.headers.authorization ?? '').slice(7).split('.')[0];
   let body = '';
@@ -40,7 +43,7 @@ const pretend = createServer((req, res) => {
     const n = Number(JSON.parse(body).room.slice(-12));
     const players = [...gameOf(n).people].map((c) => `p${n}${c}`);
     if (!players.includes(user)) { res.statusCode = 400; res.end('{"message":"room_not_found"}'); return; }
-    res.end(JSON.stringify({ room: { game_id: gameOf(n).id, settings: { length: LENGTH, goals: n % 4 ? 0 : 10, minutes: Math.max(1, Math.round(LENGTH / 60)), company: 8, traitors: 2, cold: 'fast', talk: 15 } }, session: { id: `s${n}`, status: 'in_progress', players: players.map((id) => ({ id })) } }));
+    res.end(JSON.stringify({ room: { game_id: gameOf(n).id, settings: { length: LENGTH, goals: n % 5 ? 0 : 10, minutes: Math.max(1, Math.round(LENGTH / 60)), company: 8, traitors: 2, cold: 'fast', talk: 15 } }, session: { id: `s${n}`, status: 'in_progress', players: players.map((id) => ({ id })) } }));
   });
 }).listen(DB);
 const server = spawn('node', ['dist/server.js'], { cwd: DIR, env: { PATH: process.env.PATH, PORT: String(PORT), SUPABASE_URL: `http://127.0.0.1:${DB}`, SUPABASE_ANON_KEY: 'anon' }, stdio: ['ignore', 'ignore', 'inherit'] });
@@ -50,7 +53,7 @@ for (let i = 0; i < 50; i += 1) { try { await get('/status'); break; } catch { a
 
 const link = (n, who) => {
   const { id, sim } = gameOf(n);
-  const party = id === 'korebe' || id === 'starship';
+  const party = id === 'korebe' || id === 'starship' || id === 'dragon';
   const token = `p${n}${who}.${'x'.repeat(24)}`;
   const l = new ArenaLink({ url: `ws://127.0.0.1:${PORT}/arena`, make: (first, seat) => (party ? new PartyLine(sim, first, seat) : new Predictor(sim, first, seat)), room: uuid(n), look: '', token: async () => token, changed: () => {}, socket: (u) => new WebSocket(u) });
   return { l, n, id, sim, party, memory: {}, seat: who.charCodeAt(0) - 97, level: who === 'a' ? 'hard' : 'medium' };
@@ -91,6 +94,15 @@ const sail = (p) => {
   const d = Math.hypot(dx, dz);
   return d < 0.1 ? [0, 0, 0, m.word ?? 0] : [Math.round((dx / d) * 100), Math.round((dz / d) * 100), 0, m.word ?? 0];
 };
+/** A person at Ejderha Geçidi: the computer's play, fed with nothing but what the own phone was told. */
+const cross = (p) => {
+  const v = p.l.runner.sure;
+  if (!v.own) return [0, 0, 0];
+  if ('fake' in v) p.leak = true;
+  const men = v.men.map((q, i) => (i === v.me ? v.own : { ...q, g: groundAt(q.x, q.z, v.rows), out: q.f & 4 ? 1 : 0, safe: q.f & 1 ? 1 : 0, stun: 0, cp: 0 }));
+  return botInput({ ...v, men, glass: [...v.glass].map(Number) }, v.me, 'hard', p.memory, Math.random);
+};
+const PLAY = { korebe: wander, starship: sail, dragon: cross };
 const phones = Array.from({ length: N }, (_, n) => [...gameOf(n).people].map((who) => link(n, who))).flat();
 const [t0, c0] = [Date.now(), await cpu()];
 let last = Date.now();
@@ -101,7 +113,7 @@ await new Promise((done) => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     loops += 1;
-    for (const p of phones) if (p.l.runner) p.l.advance(dt, p.party ? (p.id === 'korebe' ? wander(p) : sail(p)) : p.sim.bot(p.l.runner.state, p.seat, p.level, p.memory, Math.random));
+    for (const p of phones) if (p.l.runner) p.l.advance(dt, p.party ? PLAY[p.id](p) : p.sim.bot(p.l.runner.state, p.seat, p.level, p.memory, Math.random));
     if (phones.every((p) => p.l.status === 'over') || now - t0 > Math.max(LENGTH * 3 + 60, N > 3 ? 600 : 0) * 1000) { clearInterval(h); done(); }
   }, 8);
 });
@@ -121,6 +133,11 @@ if (N > 3) {
   const crew = phones.filter((p) => p.id === 'starship');
   check('Gemideki Hain: one side won every match', crew.every((p) => p.l.result && [0, 1].includes(p.l.runner.sure.won)), crew.filter((p) => p.seat === 0).map((p) => `${p.l.runner.sure.won ? 'traitors' : 'crew'} (${p.l.runner.sure.why})`).join(' '));
   check('Gemideki Hain: no phone of the crew was told who the traitor is, or where people out of sight are', crew.every((p) => !p.leak && p.hidden > 0));
+}
+if (N > 4) {
+  const bridge = phones.filter((p) => p.id === 'dragon');
+  check('Ejderha Geçidi: people reached the nest in every match', bridge.every((p) => p.l.result?.stats.nest.some((x) => x > 0)), bridge.filter((p) => p.seat === 0).map((p) => `${p.l.result?.stats.nest.filter((x) => x > 0).length} of 8`).join(' '));
+  check('Ejderha Geçidi: no phone was told which glass is false', bridge.every((p) => !p.leak));
 }
 console.log(`  ${N} matches at once, ${seconds.toFixed(0)} s, ${(loops / seconds).toFixed(0)} pictures/s, server CPU ${((used / seconds) * 100).toFixed(1)} % of one core, status ${JSON.stringify((await get('/status')).arena)}`);
 phones.forEach((p) => p.l.close());

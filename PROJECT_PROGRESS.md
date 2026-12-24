@@ -1799,7 +1799,24 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Durum:** arayüz `UI_ONLY`; veritabanı kısmı yalnız yerelde sınandı. **Denenmedi:** telefonda hiçbir şey (gerçek fotoğraf ızgarası, HEIC çevirme, sürükleme hissi, desenli zeminde kaydırma hızı), gerçek Supabase'de iki kullanıcı. Android Expo Go fotoğraf ızgarasını göstermez (düğmeler çalışır); eski APK için yeni derleme gerekir.
 - **Dışarıda kalan:** konum, kişi, anket, etkinlik ekleri ve sayfadaki şarkı (yeni mesaj türü ister); Instagram'daki "Kısıtla" (bizde sessize alma, arşivleme ve engelleme var).
 
+## 10ep. Yeni oyun: Ejderha Geçidi (2026-12-24, dal `claude/funny-davinci-fba7wr`, sahibin isteği ve birleştirme onayı: "hepsini premium bir şekilde yap ve merge et iyi optimize et ki telefonlar kasmasin ama kalitedende ödün vermeyelim"; "Yatay modda olmalı oyunda")
+- **Oyun:** yanardağın içinde, lavın üstünde cam köprü; 2-8 kişi, boş yerleri bilgisayar oynar. Her sırada üç camdan biri sahte; kırılan yerine delik kalır, 30 saniyede bir bütün camlar yenilenir ve sahteler değişir. Zıpla ve İt var; varış ejderhanın yuvası, sıra yuvada kalanların varış sırası. Ejderha dört çeşit saldırır, hepsini önceden haber verir; son dakikada ikinci ejderha gelir. Eleme yok. 4 dakika, herkes varırsa erken biter.
+- **Yatay ekran:** maç telefonu kendisi yan çevirir (ayar `hold`: Yan / Dik, varsayılan Yan).
+- **Sunucu:** arena sunucusunda (`server/nightfall`), sahte camın hangisi olduğu hiçbir telefona gönderilmez.
+- **Yapım:** ejderha, yanardağ, yumurta, ışık, müzik ve sesler bu depoda kodla yapıldı (`tools/games/dragon/`, `music.py`, `effects.py`); ücretli üretim yok. Oyuncular kendi avatarlarıyla oynar.
+- **Hız:** tarayıcıda ölçüldü: tam kalitede 57-70 çizim, 145-175 bin üçgen; düşükte 43-50 çizim, 82-105 bin üçgen. Gölge haritası yok, ışık önceden hesaplı, maç sırasında yeni gölgelendirici derlenmez.
+- **Mağaza:** 22 tezgâh malı (cam, ejderha, lav, yumurta, halka) ve ötekilerle toplam 31 ürün, görevler, başarımlar: `20270128000000_games_wave12.sql`.
+- **1000 dosya sınırı:** yeni oyunla bir güncelleme sınırı aşıyordu; satranç, Körebe, Gemideki Hain ve Ejderha Geçidi'nin dosyaları oyun başına tek pakete alındı (`tools/packs.mjs`, `packed()` `kit/stage/assets.ts`).
+- **Sınama:** tsc temiz; `npm test` 2751 geçti; yerel Postgres: mağazalar 161, teklifler 46, fişler 134, hakem 63 + 56; gerçek sunucu süreciyle beş bağlantılı maç (`arena-live.mjs 5 60`) geçti; web derlemesinde 390x844, 844x390 ve 667x375, Türkçe ve İngilizce, ayarlar, maç içinde kalite değiştirme, deneme odası. `npm run lint`: yalnız `enkaz/` paketleri bu makinede kurulu olmadığı için hata, bu işten değil.
+- **Durum:** `CODE_COMPLETE`. **Denenmedi:** telefonda hiçbir şey (hız, dönüş, parmak hissi, ses), gerçek kullanıcılarla çevrim içi maç.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-24 (seksen altıncı kayıt)
+- **Görev:** Yeni oyun Ejderha Geçidi (bölüm 10ep).
+- **Önemli dosyalar:** `src/features/games/games/dragon/`, `tools/games/dragon/`, `assets/games/dragon/`, `server/nightfall/src/arena.ts`, `tools/packs.mjs`, `src/features/games/kit/stage/assets.ts`, `supabase/migrations/20270128000000_games_wave12.sql`, `docs/DRAGON.md`.
+- **Son durum:** bölüm 10ep; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (seksen beşinci kayıt)
 - **Görev:** Mesajlaşma: "+" paneli, iki kişinin sayfası, sohbet rengi ve deseni, paylaşılanlar (bölüm 10eo).
 - **Önemli dosyalar:** `src/features/chat/components/{AttachPanel,ChatWall,ChatLookSheet,SharedContent}.tsx`, `src/features/chat/screens/{ChatInfoScreen,DirectInfoScreen}.tsx`, `src/features/chat/domain/{chatLook,wallpaper,shared,attachPanel}.ts`, `src/core/theme/chatGround.ts`, `supabase/migrations/20270127000000_chat_together.sql`, `docs/CHAT-ARCHITECTURE.md`.

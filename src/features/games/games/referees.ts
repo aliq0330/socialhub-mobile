@@ -14,6 +14,7 @@ import { colorstormEngine } from './colorstorm/engine/engine.ts';
 import { forbiddenEngine } from './forbidden/engine/engine.ts';
 import { korebeEngine } from './korebe/engine/engine.ts';
 import { starshipEngine } from './starship/engine/engine.ts';
+import { dragonEngine } from './dragon/engine/engine.ts';
 import { estateEngine } from './estate/engine/engine.ts';
 import { kingEngine } from './king/engine/engine.ts';
 import { rummy51Engine } from './rummy51/engine/engine.ts';
@@ -29,7 +30,7 @@ import { sketchEngine } from './sketch/engine/engine.ts';
 import { ludoEngine } from './ludo/engine/engine.ts';
 
 /** The ONE list of games judged by the referee (docs/GAME-REFEREE.md). Pure: the Edge Function bundle, the local matches and the tests load it. */
-export const REFEREE_GAMES: readonly RefereeGame[] = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine, korebeEngine, bowlingEngine, colorstormEngine, forbiddenEngine, starshipEngine, estateEngine, kingEngine, rummy51Engine, bluffEngine, checkersEngine, fourupEngine, mangalaEngine, dominoEngine];
+export const REFEREE_GAMES: readonly RefereeGame[] = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine, korebeEngine, bowlingEngine, colorstormEngine, forbiddenEngine, starshipEngine, estateEngine, kingEngine, rummy51Engine, bluffEngine, checkersEngine, fourupEngine, mangalaEngine, dominoEngine, dragonEngine];
 
 const BY_ID = new Map(REFEREE_GAMES.map((g) => [g.id, g]));
 

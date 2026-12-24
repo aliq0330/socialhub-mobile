@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-import { loadModel, loadPicture } from '../../../kit/stage/assets';
+import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
 import { spotTexture } from '../../../kit/stage/studio';
 import { CORE, DISH, DOORS, GENERATOR, PODS, SHIP, TABLE, VALVES } from '../engine/ship';
 
@@ -8,10 +8,10 @@ import { SHINE } from './shine';
 import type { Sight } from './sight';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
-const MODEL = require('../../../../../../assets/games/starship/ship.glb') as number;
-const TILES = require('../../../../../../assets/games/starship/tiles.jpg') as number;
-const LIGHT = require('../../../../../../assets/games/starship/light.jpg') as number;
-const SCREENS = require('../../../../../../assets/games/starship/screens.jpg') as number;
+const MODEL = packed('starship', 'ship.glb');
+const TILES = packed('starship', 'tiles.jpg');
+const LIGHT = packed('starship', 'light.jpg');
+const SCREENS = packed('starship', 'screens.jpg');
 /** The brightest value of the light picture, and how much brighter than its picture a colour may make a surface (`tools/games/starship/finish.py`). */
 const RANGE = 3;
 const TINT = 3;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-import { loadModel, loadPicture, meshGeometry } from '../../../kit/stage/assets';
+import { loadModel, loadPicture, meshGeometry, packed } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { eyeAt, fitDistance, type Point } from '../../../kit/stage/frame';
 import { createOrbit } from '../../../kit/stage/orbit';
@@ -15,12 +15,12 @@ import { menOf, playMen, sameBoard, type Man, type Played } from './men';
 import { BOARDS, SETS } from '../skins';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
-const MODEL = require('../../../../../../assets/games/chess/chess.glb') as number;
+const MODEL = packed('chess', 'chess.glb');
 const PIECES = {
-  w: { map: require('../../../../../../assets/games/chess/pieces_white.jpg') as number, normal: require('../../../../../../assets/games/chess/pieces_white_n.jpg') as number },
-  b: { map: require('../../../../../../assets/games/chess/pieces_black.jpg') as number, normal: require('../../../../../../assets/games/chess/pieces_black_n.jpg') as number },
+  w: { map: packed('chess', 'pieces_white.jpg'), normal: packed('chess', 'pieces_white_n.jpg') },
+  b: { map: packed('chess', 'pieces_black.jpg'), normal: packed('chess', 'pieces_black_n.jpg') },
 };
-const MARBLE = { map: require('../../../../../../assets/games/chess/board.jpg') as number, normal: require('../../../../../../assets/games/chess/board_n.jpg') as number };
+const MARBLE = { map: packed('chess', 'board.jpg'), normal: packed('chess', 'board_n.jpg') };
 
 const KINDS = ['p', 'n', 'b', 'r', 'q', 'k'] as const;
 /** Height of each piece (squares), for the finger and the shadow. */
