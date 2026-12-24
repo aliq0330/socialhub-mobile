@@ -26,6 +26,7 @@ Oyun kuralları burada yazılı değildir. Aynı ortak kod çalışır: `src/fea
 ## Okey'in fişleri ve sonuçları
 Supabase yönetici anahtarı (`service_role`) Cloudflare'a **konmaz**. Okey, `okey-bank` Edge Function'ına sorar; o yalnız beş iş yapar (fiş kontrolü, giriş alma, iade, sonuç yazma, hamle kaydı).
 İki tarafın ortak sırrı `OKEY_BANK_SECRET`'i yayın akışı bir kez üretir ve iki tarafa koyar (`tools/workers/share-secret.mjs`); kimse görmez, hiçbir yere yazılmaz.
+Yayın akışındaki Supabase jetonunun buna yetkisi yoksa yayın durmaz, uyarı yazar: Okey oynanır ama fişli masa açılmaz ve sonuçlar kaydedilmez (`/okey/status` → `chips: false`).
 Yazılamayan sonuç nesnede saklanır, 30 saniyede bir yeniden denenir (veritabanı aynı sonucu iki kez saymaz).
 
 ## Yükleme ve geri dönüş

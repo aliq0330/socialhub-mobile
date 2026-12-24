@@ -198,7 +198,11 @@ jobs:
           fi
           npm ci --prefix server/games
           node tools/workers/deploy.mjs server/games https://socialhub-games.aliq0330.workers.dev
-          node tools/workers/share-secret.mjs server/games OKEY_BANK_SECRET "$SUPABASE_PROJECT_REF"
+      - name: The secret between Okey and its bank
+        # Made once and set on both sides, never shown. If the token may not do that, Okey still plays, without chip tables and saved results.
+        run: |
+          node tools/workers/share-secret.mjs server/games OKEY_BANK_SECRET "$SUPABASE_PROJECT_REF" \
+            || echo "::warning::OKEY_BANK_SECRET could not be set on both sides: Okey plays without chip tables and saved results (docs/GAMES-SERVER.md)."
 
   app:
     needs: [database-plan, database, rooms, games, functions]
