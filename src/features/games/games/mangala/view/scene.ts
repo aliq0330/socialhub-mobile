@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-import { loadPicture } from '../../../kit/stage/assets';
+import { loadPicture, packed } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { makeFinish } from '../../../kit/stage/finish';
 import { lightRoom } from '../../../kit/stage/room';
@@ -16,7 +16,7 @@ import { BOARDS, STONES } from '../skins';
 import { FLAT, STONE, pile, type Bowl, type Spot } from './piles';
 
  
-const MARBLE = require('../../../../../../assets/games/textures/marble.jpg') as number;
+const MARBLE = packed('textures', 'marble.jpg');
 const COUNTS = require('../../../../../../assets/games/ornaments/counts.png') as number;
 const BORDER = require('../../../../../../assets/games/ornaments/border.png') as number;
 const ROSETTE = require('../../../../../../assets/games/ornaments/rosette.png') as number;

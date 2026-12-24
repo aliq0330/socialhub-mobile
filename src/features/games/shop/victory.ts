@@ -66,6 +66,11 @@ export const VICTORIES: Readonly<Record<string, Readonly<Record<string, VictoryS
     comets: { shape: 'flame', motion: 'rise', colours: ['#FFD21F', '#FF6A1A', '#FFFFFF'] },
     champion: { shape: 'trophy', motion: 'orbit', colours: ['#FFD23F', '#FFF0B0', '#8FC0FF'] },
   },
+  hideseek: {
+    questions: { shape: 'question', motion: 'rain', colours: ['#2FE0A2', '#FFC93C', '#FF6FA8'] },
+    balloons: { shape: 'balloon', motion: 'rise', colours: ['#FF6FA8', '#5AC8FF', '#FFC93C', '#2FE0A2'] },
+    searchlights: { shape: 'eye', motion: 'orbit', colours: ['#FFC93C', '#5AC8FF', '#FFFFFF'] },
+  },
   dragon: {
     embers: { shape: 'flame', motion: 'rise', colours: ['#FF7A2E', '#FFD23F', '#FF4D3A'] },
     eggs: { shape: 'egg', motion: 'rain', colours: ['#FFC23D', '#FFE7A3', '#F08A24'] },

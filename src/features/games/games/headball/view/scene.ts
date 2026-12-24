@@ -4,7 +4,7 @@ import { HEADBALL_PACKS, packedBytes } from '@/core/packs';
 
 import type { Frame } from '../../../kit/arena/useArena';
 import type { Input } from '../../../kit/arena/types';
-import { loadModel, loadPicture, meshGeometry, parseModel } from '../../../kit/stage/assets';
+import { loadModel, loadPicture, meshGeometry, parseModel, packed } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { drawn, skyPicture } from '../../../kit/stage/pictures';
 import { createCrowd } from '../../../kit/stage/crowd';
@@ -20,7 +20,7 @@ import { DAYS, HAIR, SHIRT } from '../skins';
 /* eslint-disable @typescript-eslint/no-require-imports */
 const BALL_MODEL = require('../../../../../../assets/games/headball/ball.glb') as number;
 const BALL_SKIN = require('../../../../../../assets/games/headball/ball.jpg') as number;
-const TURF = require('../../../../../../assets/games/textures/turf.jpg') as number;
+const TURF = packed('textures', 'turf.jpg');
 
 /** The players travel in one pack (tools/packs.mjs); a match reads the body and the two heads it needs. */
 const player = async (name: string): Promise<THREE.Object3D> => (await parseModel(await packedBytes(HEADBALL_PACKS, name))).scene;

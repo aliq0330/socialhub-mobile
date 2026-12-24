@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-import { loadPicture } from '../../../kit/stage/assets';
+import { loadPicture, packed } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { drawn, skyPicture } from '../../../kit/stage/pictures';
 import { createCrowd, type Seat } from '../../../kit/stage/crowd';
@@ -12,9 +12,8 @@ import { BALL, GLASS, HAND_Y, RING, RING_Y, launch, placeOf, ringX, step, type A
 
 import { BALL_GLOW, COURTS, METAL_NETS, NETS, SKINS } from '../skins';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
-const PARQUET = require('../../../../../../assets/games/textures/parquet.jpg') as number;
-const FELT = require('../../../../../../assets/games/textures/felt.jpg') as number;
+const PARQUET = packed('textures', 'parquet.jpg');
+const FELT = packed('textures', 'felt.jpg');
 
 const GOLD = '#FFC93A';
 const FANS = ['#E4572E', '#F3A712', '#29A19C', '#3C6FD8', '#C94F9B', '#E9E4D8', '#7CB518'];

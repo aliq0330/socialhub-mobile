@@ -40,7 +40,7 @@ An app that is newer than its database gets "no such function" and shows no chip
 
 ## Coins
 - **By length of the match** (taking part / winning / per person behind you): short 8 / 12 / 4, medium 14 / 20 / 5, long 25 / 35 / 8, Racing 10 / 15 / 5.
-  - Short: Bowling, Dörtle, Kafa Topu, Hava Hokeyi, Basket, Körebe, Hafıza, Metro, Trivia.
+  - Short: Bowling, Dörtle, Kafa Topu, Hava Hokeyi, Basket, Körebe, Hangisi Sahte?, Hafıza, Metro, Trivia.
   - Medium: Amiral Battı, Mini Golf, Kelime Zinciri, Bilardo, Mangala, Renk Fırtınası, Pişti, Domino, Dama, Blöf, İsim Şehir, Çiz ve Tahmin Et, Yasak Kelime, Gemideki Hain.
   - Long: Tavla, Kızma Birader, Vampir Köylü, Batak, King, 51, Satranç, Şehrin Sahibi, Okey (new: a full match of four people without computers now gives coins).
 - A long match under 5 minutes and a medium one under 3 pays the coins of a short one; XP in full.

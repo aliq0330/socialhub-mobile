@@ -41,6 +41,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 | Gemideki Hain | 55 / 294 / 815 | 57 / 315 / 828 | 40 / 97 / 554 |
 | Yakan Top (new, 2026-12-24) | - | 67 / 145 / - | 70 / 95 / - |
 | Körebe | 26 / 122 / 289 | 34 / 173 / 317 | 16 / 54 / 142 |
+| Hangisi Sahte? (hideseek, phone on its side) | new | 38 / 147 / - | 14 / 80 / - |
 | Racing | 59 / 419 / 380 | 59 / 419 / 380 | 42 / 250 / - (Very low) |
 | ENKAZ | 135 / 606 / - (Medium) | - | 72 / 276 / - (Very low) |
 

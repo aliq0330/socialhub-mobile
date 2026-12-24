@@ -36,6 +36,7 @@ export const COVER_ART: Readonly<Record<string, CoverArt>> = {
   dragon: { picture: require('../../../../assets/art/covers/dragon.webp') as ImageSourcePropType, size: 24 },
   starship: { picture: require('../../../../assets/art/covers/starship.webp') as ImageSourcePropType, size: 24 },
   dodgeball: { picture: require('../../../../assets/art/covers/dodgeball.webp') as ImageSourcePropType, size: 21 },
+  hideseek: { picture: require('../../../../assets/art/covers/hideseek.webp') as ImageSourcePropType, size: 22 },
   estate: { picture: require('../../../../assets/art/covers/estate.webp') as ImageSourcePropType, size: 20 },
   king: { picture: require('../../../../assets/art/covers/king.webp') as ImageSourcePropType, size: 20 },
   rummy51: { picture: require('../../../../assets/art/covers/rummy51.webp') as ImageSourcePropType, size: 20 },

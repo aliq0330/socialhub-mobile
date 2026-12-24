@@ -51,11 +51,11 @@ describe('game manifests and registry', () => {
   it('registers, rejects duplicates and invalid manifests, enables and disables', () => {
     const reg = createGameRegistry<string>();
     for (const m of GAME_MANIFESTS) reg.register(m, m.id);
-    assert.equal(reg.list().length, 34);
+    assert.equal(reg.list().length, 35);
     assert.throws(() => reg.register(base, 'again'), /duplicate_game:trivia/);
     assert.throws(() => reg.register({ ...base, id: 'x y' }, 'bad'), /invalid_manifest/);
     reg.setEnabled('memory', false);
-    assert.deepEqual(reg.list().map((g) => g.manifest.id), ['trivia', 'word_chain', 'subway', 'racing', 'battleship', 'ludo', 'categories', 'chess', 'backgammon', 'pisti', 'batak', 'vampire', 'sketch', 'pool', 'golf', 'hoops', 'hockey', 'headball', 'korebe', 'bowling', 'colorstorm', 'forbidden', 'starship', 'estate', 'checkers', 'fourup', 'mangala', 'domino', 'king', 'rummy51', 'bluff', 'dragon', 'dodgeball']);
+    assert.deepEqual(reg.list().map((g) => g.manifest.id), ['trivia', 'word_chain', 'subway', 'racing', 'battleship', 'ludo', 'categories', 'chess', 'backgammon', 'pisti', 'batak', 'vampire', 'sketch', 'pool', 'golf', 'hoops', 'hockey', 'headball', 'korebe', 'bowling', 'colorstorm', 'forbidden', 'starship', 'hideseek', 'estate', 'checkers', 'fourup', 'mangala', 'domino', 'king', 'rummy51', 'bluff', 'dragon', 'dodgeball']);
     assert.equal(reg.get('memory'), undefined, 'a disabled game is not offered');
     assert.equal(reg.has('memory'), false);
     reg.setEnabled('memory', true);

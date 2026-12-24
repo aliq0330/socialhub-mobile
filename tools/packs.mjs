@@ -5,8 +5,8 @@
  * Packed: the 3D venues, the clothes, the racing game, the homes, the players of head football, some arcade games and NIGHTFALL. The files themselves stay where they are; assets/packs/ is made here and is not in git.
  *   venue-<venue>.bin                      the building, its light and mirror picture, and the furniture only this venue has
  *   homes-pictures.bin                     the small pictures of the home builder's lists
- *   game-<game>.bin                        everything of one arcade game (dragon, korebe, starship)
- *   game-small.bin                         several small ones together (chess, dodgeball, and rooms: the pictures of the places round the tables)
+ *   game-<game>.bin                        everything of one arcade game (dragon, hideseek, korebe)
+ *   game-small.bin                         several small ones together (chess, dodgeball, starship; rooms: the pictures of the places round the tables; textures: wood, cloth and stone the games share)
  *   headball.bin                           the sculpted players of head football
  *   nightfall.bin, nightfall-<map>.bin     NIGHTFALL: what every map uses, and what only a later map uses
  *   venues-<n>, clothes-<n>, racing-<n>, homes-<n>    everything else of the group. A file's content decides its pack: a new file changes one pack, not all of them,
@@ -98,7 +98,7 @@ write('homes-pictures', 'homes', files('homes', 'thumbs'));
 
 write('headball', 'games/headball', ['body.glb', ...files('games/headball', 'heads')]);
 // folders of assets/games whose files are always needed together: pack -> folders. The names in the pack begin with the folder.
-const games = { dragon: ['dragon'], korebe: ['korebe'], small: ['chess', 'dodgeball', 'rooms'], starship: ['starship'] };
+const games = { dragon: ['dragon'], hideseek: ['hideseek'], korebe: ['korebe'], small: ['chess', 'dodgeball', 'rooms', 'starship', 'textures'] };
 for (const [pack, dirs] of Object.entries(games)) write(`game-${pack}`, 'games', dirs.flatMap((d) => files('games', d)));
 
 // ---------------------------------------------------------------- NIGHTFALL

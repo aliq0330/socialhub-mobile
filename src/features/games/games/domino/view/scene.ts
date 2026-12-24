@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-import { loadPicture } from '../../../kit/stage/assets';
+import { loadPicture, packed } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { makeFinish } from '../../../kit/stage/finish';
 import { lightRoom } from '../../../kit/stage/room';
@@ -16,7 +16,7 @@ import { GLOWING, TILE_LOOKS } from '../skins';
 import { RACK_AWAY, bounds, handSpots, layout, still, type HandSpot, type Placed, type StillSpot } from './layout';
 
  
-const MARBLE = require('../../../../../../assets/games/textures/marble.jpg') as number;
+const MARBLE = packed('textures', 'marble.jpg');
 const ROSETTE = require('../../../../../../assets/games/ornaments/rosette.png') as number;
 
 export interface DominoScene extends StageScene {

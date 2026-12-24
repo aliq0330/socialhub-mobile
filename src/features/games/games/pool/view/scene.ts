@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-import { loadModel, loadPicture, meshGeometry } from '../../../kit/stage/assets';
+import { loadModel, loadPicture, meshGeometry, packed } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { eyeAt, fitDistance, type Point } from '../../../kit/stage/frame';
 import type { StageScene } from '../../../kit/stage/Stage3D';
@@ -18,8 +18,8 @@ import { CLOTHS, CUES, WOODS } from '../skins';
 const BALLS = require('../../../../../../assets/games/pool/balls.jpg') as number;
 const STOOL = require('../../../../../../assets/games/pool/stool.jpg') as number;
 const MODEL = require('../../../../../../assets/games/pool/pool.glb') as number;
-const PARQUET = { map: require('../../../../../../assets/games/textures/parquet.jpg') as number, normal: require('../../../../../../assets/games/textures/parquet_n.jpg') as number };
-const FELT = { map: require('../../../../../../assets/games/textures/felt.jpg') as number, normal: require('../../../../../../assets/games/textures/velvet_n.jpg') as number };
+const PARQUET = { map: packed('textures', 'parquet.jpg'), normal: packed('textures', 'parquet_n.jpg') };
+const FELT = { map: packed('textures', 'felt.jpg'), normal: packed('textures', 'velvet_n.jpg') };
 
 
 export interface PoolStyle { cloth: string; wood: string; cue: string; guide: string; motion: boolean; aim: number }

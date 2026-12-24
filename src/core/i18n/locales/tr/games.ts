@@ -252,6 +252,15 @@ export default {
       rule3: 'Donmuş birini bulan haber verir, alarm düğmesine basan herkesi masaya çağırır. Orada konuşulur ve oy verilir.',
       rule4: 'Donanlar hologram olur: konuşamazlar ama görevlerini bitirip takımlarına yardım ederler.',
     },
+    hideseek: {
+      name: 'Hangisi Sahte?',
+      tagline: 'Eşyaya dönüş, saklan, yakalanma',
+      description: 'Bahçeli bir villada dörde dört saklambaç. Bir takım sandalye, vazo ya da kutu olur; öbür takım hangisinin sahte olduğunu bulmaya çalışır.',
+      rule1: 'Saklanan, yanındaki eşyaya dönüşür ve eşyayken de yürüyebilir. Dönüş ilk seferde hemen, sonra 3, 6, 9 saniye bekleyerek kullanılır.',
+      rule2: 'Arayan bir sahteye dokununca o kişi ortaya çıkıp koşar. Yakalanan oyundan çıkar ve takım arkadaşlarını izler.',
+      rule3: 'Karşı saldırı yakındaki arayanı sersemletir: ilk seferde hemen, sonra 10, 20, 30 saniye bekleyerek. Radar dakikada bir kez rakip takımı duvarın arkasında da kırmızı gösterir.',
+      rule4: 'Süre bitince ayakta bir saklanan bile varsa saklananlar kazanır. Hepsi yakalanırsa arayanlar kazanır.',
+    },
     korebe: {
       name: 'Körebe',
       tagline: 'Gözler bağlı, kulaklar açık',

@@ -5,6 +5,7 @@ import * as okey from '@/features/okey/public';
 
 import * as golf from '../games/golf/skins';
 import * as headball from '../games/headball/skins';
+import * as hideseek from '../games/hideseek/skins';
 import * as hockey from '../games/hockey/skins';
 import * as hoops from '../games/hoops/skins';
 import * as korebe from '../games/korebe/skins';
@@ -128,6 +129,12 @@ const lantern: Draw = (v) => {
   return <><Rect width={120} height={90} fill="#171334" /><Path d="M0 90V30C20 26 30 8 60 0C90 8 100 26 120 30V90Z" fill="#241C4A" />{one(26, 50, 0.72)}{one(94, 46, 0.72)}{one(60, 56, 1.12)}</>;
 };
 
+// ---- Hide and seek --------------------------------------------------------------------------------------------------------------
+const puff: Draw = (v) => { const [a, b] = hideseek.PUFFS[v] ?? hideseek.PUFFS.white!; return <><Sky top="#2C62B8" low="#58C6A4" /><Shadow y={80} w={34} /><Path d="M48 78L42 44H78L72 78Z" fill="#E2744B" /><Path d="M39 38H81V46H39Z" fill="#F08F63" />{[[30, 60, 15], [90, 58, 16], [44, 70, 13], [76, 72, 14], [60, 30, 15], [36, 38, 11], [86, 36, 12]].map(([x, y, r], i) => <Circle key={i} cx={x} cy={y} r={r} fill={i % 2 ? b : a} opacity={0.92} />)}</>; };
+const wave: Draw = (v) => { const c = hideseek.WAVES[v] ?? hideseek.WAVES.sun!; return <><Sky top="#17306A" low="#2A5FA8" />{[46, 34, 22].map((r, i) => <Ellipse key={r} cx={60} cy={56} rx={r} ry={r * 0.52} fill="none" stroke={c} strokeWidth={6 - i} opacity={0.5 + i * 0.25} />)}<Path d="M66 12L42 54H57L52 80L80 38H64Z" fill={c} stroke={LIGHT} strokeWidth={2.4} strokeLinejoin="round" /></>; };
+const mark: Draw = (v) => { const c = hideseek.MARKS[v] ?? '#2FE0A2'; return <><Sky top="#4FAE74" low="#2F7F56" /><Ellipse cx={60} cy={68} rx={40} ry={15} fill={c} opacity={0.25} /><Ellipse cx={60} cy={68} rx={33} ry={12} fill="none" stroke={c} strokeWidth={5} /><Path d="M46 66C46 46 42 44 50 34H70C78 44 74 46 74 66Z" fill="#3A8FD8" /><Path d="M51 20H69L60 30Z" fill={c} /></>; };
+const villaSky: Draw = (v) => { const s = hideseek.SKIES[v] ?? hideseek.SKIES.noon!; return <><Rect width={120} height={90} fill={s.sky} /><Path d="M0 62H120V90H0Z" fill="#5AA84E" /><Path d="M20 34H84V68H20Z" fill="#FFF6E4" /><Path d="M14 34L52 14L90 34Z" fill="#E2744B" /><Path d="M28 44H42V56H28ZM62 44H76V56H62Z" fill="#7CC8F0" /><Path d="M46 46H58V68H46Z" fill="#8A5A3A" /><Ellipse cx={92} cy={76} rx={22} ry={7} fill="#5AD0E8" /><Rect width={120} height={90} fill={s.light} opacity={v === 'moon' ? 0.38 : 0.22} /></>; };
+
 // ---- Vampire village ------------------------------------------------------------------------------------------------------------
 const moon: Draw = (v) => {
   const [face, spots, glow] = vampire.MOONS[v] ?? vampire.MOONS.silver!;
@@ -203,6 +210,7 @@ export const ARENA_DRAWS: Readonly<Record<string, Draw>> = {
   headball_head: headgear, headball_shirt: shirt, headball_stadium: stadium,
   hoops_court: court, hoops_ball: (v) => { const [a, b] = hoops.SKINS[v] ?? hoops.SKINS.classic!; return <><Shadow y={82} w={26} />{hoops.BALL_GLOW[v] ? <Circle cx={60} cy={44} r={41} fill={b} opacity={0.22} /> : null}{ball(a, b, 60, 45, 34)}</>; }, hoops_net: (v) => hoop(hoops.NETS[v] ?? hoops.NETS.white!, hoops.METAL_NETS.includes(v)),
   golf_time: (v) => course(golf.TIMES[v] ?? golf.TIMES.day!, golf.BOARDS.wood!, <Circle cx={44} cy={78} r={4} fill={LIGHT} />), golf_wall: (v) => course(golf.TIMES.day!, golf.BOARDS[v] ?? golf.BOARDS.wood!, <Circle cx={44} cy={78} r={4} fill={LIGHT} />), golf_ball: golfBall,
+  hideseek_puff: puff, hideseek_wave: wave, hideseek_mark: mark, hideseek_sky: villaSky,
   korebe_band: band, korebe_ring: ring, korebe_lantern: lantern, vampire_moon: moon,
   racing_wheels: (v) => <G transform="translate(60 45)"><Circle r={41} fill="#14161C" /><Circle r={30} fill={lin(racing.WHEELS[v] ?? [0.4, 0.42, 0.46])} />{range(5).map((i) => <Path key={i} d="M-5 -6L-9 -29A30 30 0 0 1 9 -29L5 -6Z" fill="#14161C" opacity={0.88} transform={`rotate(${i * 72 + 36})`} />)}<Circle r={30} fill="none" stroke={LIGHT} strokeWidth={1.6} opacity={0.6} /><Circle r={7} fill={lin(racing.WHEELS[v] ?? [0.4, 0.42, 0.46])} stroke="#14161C" strokeWidth={2} /><Path d="M-24 -18A30 30 0 0 1 -4 -29" stroke={LIGHT} strokeWidth={3.4} strokeLinecap="round" fill="none" opacity={0.7} /></G>,
   racing_livery: livery, racing_neon: (v) => <><Sky top="#0A0E1C" low="#1C2236" />{car('#2A3040', null, null, racing.NEONS[v] ? lin(racing.NEONS[v]!) : null)}</>,

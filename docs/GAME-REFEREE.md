@@ -47,7 +47,7 @@ Before this every side that won together was recorded as a draw, so its "win" mi
 ## Names of events
 `Step.event` must match `^[A-Z_]{3,40}$` (check of `game_events.type`): any other name makes the database refuse the move. `referee/__tests__/events.test.ts` plays every game and looks.
 
-## Games of reflexes (Hava Hokeyi, Kafa Topu, Körebe, Gemideki Hain, Yakan Top)
+## Games of reflexes (Hava Hokeyi, Kafa Topu, Körebe, Gemideki Hain, Yakan Top, Hangisi Sahte?)
 They run on the arena server (docs/ARENA.md). Their referee game has `arena: true`: it starts the match and later books the result, which the function fetches from the arena itself
 (`ctx.report`) when a phone says the match is over, when the time is up or when somebody left. The phones' own numbers are never used.
 

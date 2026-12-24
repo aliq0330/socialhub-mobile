@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-import { loadPicture } from '../../../kit/stage/assets';
+import { loadPicture, packed } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { makeFinish } from '../../../kit/stage/finish';
 import { lightRoom } from '../../../kit/stage/room';
@@ -23,7 +23,7 @@ const INLAY = {
   border: require('../../../../../../assets/games/ornaments/border.png') as number,
   corner: require('../../../../../../assets/games/ornaments/corner.png') as number,
 };
-const MARBLE = require('../../../../../../assets/games/textures/marble.jpg') as number;
+const MARBLE = packed('textures', 'marble.jpg');
 
 export interface CheckersScene extends StageScene {
   sync(board: readonly string[]): void;

@@ -7,7 +7,7 @@ import { COLUMNS } from '../engine/hall';
 /* eslint-disable @typescript-eslint/no-require-imports */
 const MODEL = packed('korebe', 'hall.glb');
 const PICTURE = packed('korebe', 'hall.jpg');
-const PARQUET = require('../../../../../../assets/games/textures/parquet.jpg') as number;
+const PARQUET = packed('textures', 'parquet.jpg');
 const LIGHT = {
   day: { hall: packed('korebe', 'light_hall_day.jpg'), floor: packed('korebe', 'light_floor_day.jpg') },
   night: { hall: packed('korebe', 'light_hall_night.jpg'), floor: packed('korebe', 'light_floor_night.jpg') },

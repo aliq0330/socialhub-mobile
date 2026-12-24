@@ -18,7 +18,7 @@ const GROUPS: ReadonlyArray<{ pack: RegExp; root: string; asked: Set<string>; le
   { pack: /^racing-/, root: 'racing', asked: names('features/games/games/racing/rendering/assetFiles.ts', /'((?:cars|world)\/[^']+)'/g) },
   { pack: /^headball/, root: 'games/headball', asked: new Set(['body.glb', ...[...src('features/games/games/headball/skins.ts').split('export const HAIR')[1]!.split('};')[0]!.matchAll(/(\w+): '#/g)].map((m) => `heads/${m[1]!}.glb`)]), least: 11 },
   { pack: /^nightfall/, root: 'nightfall', asked: names('features/games/games/nightfall/render/assetFiles.ts', /'((?:models|textures|maps)\/[^']+)'/g) },
-  { pack: /^game-/, root: 'games', asked: new Set(['kit/stage/room.ts', ...['chess', 'dodgeball', 'dragon', 'korebe', 'starship'].flatMap((g) => readdirSync(join(ROOT, 'src/features/games/games', g, 'view')).filter((f) => f.endsWith('.ts')).map((f) => `games/${g}/view/${f}`))]
+  { pack: /^game-/, root: 'games', asked: new Set((readdirSync(join(ROOT, 'src/features/games'), { recursive: true }) as string[]).filter((f) => f.endsWith('.ts') && !f.includes('__tests__'))
     .flatMap((f) => [...src(`features/games/${f}`).matchAll(/packed\('([a-z]+)', '([^']+)'\)/g)].map((m) => `${m[1]!}/${m[2]!}`))), least: 30 },
 ];
 const bytes = (f: string) => {
