@@ -14,7 +14,7 @@ const stub = {
     b.onLoad({ filter: /\.(glb|jpg|png|m4a|bin)$/ }, (a) => ({ contents: `module.exports = ${JSON.stringify(a.path)};`, loader: 'js' }));
   },
 };
-exports.bundle = async (entry) => (await esbuild.build({ entryPoints: [entry], bundle: true, write: false, format: 'iife', plugins: [stub], define: { __DEV__: 'true' } })).outputFiles[0].text;
+exports.bundle = async (entry) => (await esbuild.build({ entryPoints: [entry], bundle: true, write: false, format: 'iife', plugins: [stub], define: { __DEV__: 'true', 'process.env': '{}' } })).outputFiles[0].text;
 exports.serve = (http, js) =>
   http
     .createServer((q, s) => {

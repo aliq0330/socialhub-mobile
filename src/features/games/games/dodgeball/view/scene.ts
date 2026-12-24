@@ -6,6 +6,7 @@ import type { PartyScene } from '../../../kit/arena/useParty';
 import type { Input } from '../../../kit/arena/types';
 import { createConfetti } from '../../../kit/stage/confetti';
 import type { StageScene } from '../../../kit/stage/Stage3D';
+import { Turner } from '../../../kit/stage/soft';
 import { createShadows, disposeScene, spotTexture } from '../../../kit/stage/studio';
 import { BALL, half } from '../engine/court';
 import { FLAG, THROW, TIME, standing, target, type Ball, type Happened, type View } from '../engine/sim';
@@ -99,6 +100,7 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
   const seen = men.map(() => ({ x: 0, z: 0, y: 0, vx: 0, vz: 0, known: false, cheer: 0, sad: 0 }));
   const flying = Array.from({ length: 6 }, () => ({ at: new THREE.Vector3(0, -5, 0), turn: new THREE.Quaternion(), axis: new THREE.Vector3(1, 0, 0), known: false, last: new THREE.Vector3(), since: 0, n: -1, s: -1 }));
   const rest: number[] = men.map(() => 0);
+  const turns = men.map(() => new Turner());
   let told = -1;
   let time = 0;
   let picture = 0;
@@ -265,7 +267,9 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
         s.x = x; s.z = z;
         p.root.visible = true;
         p.root.position.set(x, over ? 0 : s.y, z);
-        p.root.rotation.y = r;
+        const turn = turns[i]!;
+        turn.step(r, over || m.m >= 4 ? 0 : Math.max(0, doing.vx * Math.sin(r) + doing.vz * Math.cos(r)), dt, 18);
+        p.root.rotation.set(turn.pitch, turn.yaw, turn.lean, 'YXZ'); // i18n-ignore: order of the axes
         p.whole(over && winners!.includes(i) && !weak);
         const safe = !over && (m.f & FLAG.safe) !== 0;
         p.fade(safe && style.motion && Math.sin(time * 30) > 0.45 ? 0 : 1);

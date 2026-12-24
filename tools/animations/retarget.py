@@ -254,6 +254,45 @@ def retarget(clip, sk, fingers=True, start=0.0, end=None, loop=True, place='tren
 
 
 # ---- the file
+def left_ahead(sk, made):
+    """How far the left foot stands in front of the right one, picture by picture."""
+    n = len(made['hips'])
+    world, pos = {}, {}
+
+    def go(i):
+        if i in pos:
+            return
+        node = sk.nodes[i]
+        q = made['rot'].get(i, np.broadcast_to(np.array(node.get('rotation', [0, 0, 0, 1]), float), (n, 4)))
+        t = np.broadcast_to(np.array(node.get('translation', [0, 0, 0]), float), (n, 3))
+        p = sk.parent.get(i)
+        if p is None:
+            world[i], pos[i] = q, t
+            return
+        go(p)
+        world[i] = norm(qmul(world[p], q))
+        pos[i] = pos[p] + qrot(world[p], t * sk.scale[p])
+
+    for f in ('LeftFoot', 'RightFoot'):
+        go(sk.by[f])
+    return pos[sk.by['LeftFoot']][:, 2] - pos[sk.by['RightFoot']][:, 2]
+
+
+def left_first(sk, made):
+    """A walk or a run that begins with the left foot furthest in front: clips made this way can take over from each other in the middle of a step."""
+    k = int(np.argmax(left_ahead(sk, made)[:-1]))
+
+    def turned(a):
+        return np.concatenate([a[k:-1], a[:k], a[k:k + 1]])
+
+    rot = {i: turned(q) for i, q in made['rot'].items()}
+    for q in rot.values():
+        for j in range(1, len(q)):
+            if np.dot(q[j], q[j - 1]) < 0:
+                q[j] = -q[j]
+    return {**made, 'rot': rot, 'hips': turned(made['hips'])}
+
+
 def thin(times, values, limit):
     """Leaves out keys that lie on the line between their neighbours. `limit` in the value's own unit."""
     keep = [0]

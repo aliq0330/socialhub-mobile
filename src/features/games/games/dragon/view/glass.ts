@@ -96,8 +96,9 @@ export function createBridge(rows: number, look: Glass, heat: THREE.Texture, qua
   const box = new THREE.BoxGeometry(1, 1, 1);
   const iron = new THREE.InstancedMesh(box, new THREE.ShaderMaterial({
     uniforms: u,
+    defines: { DEEP: LAKE.toFixed(1) },
     vertexShader: 'varying float y; varying vec3 n; void main() { vec4 w = instanceMatrix * vec4(position, 1.0); y = w.y; n = normal; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform vec3 body; varying float y; varying vec3 n; void main() { float k = clamp((y + 7.0) / 7.0, 0.0, 1.0); vec3 c = mix(body * 0.55, vec3(0.055, 0.045, 0.065), smoothstep(0.0, 0.75, k)) * (0.7 + 0.5 * max(0.0, n.y) + 0.25 * abs(n.x)) + body * max(0.0, -n.y) * 0.3; gl_FragColor = vec4(c, 1.0);
+    fragmentShader: `uniform vec3 body; varying float y; varying vec3 n; void main() { float k = clamp(1.0 - y / DEEP, 0.0, 1.0); vec3 c = mix(body * 0.55, vec3(0.055, 0.045, 0.065), smoothstep(0.0, 0.75, k)) * (0.7 + 0.5 * max(0.0, n.y) + 0.25 * abs(n.x)) + body * max(0.0, -n.y) * 0.3; gl_FragColor = vec4(c, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,

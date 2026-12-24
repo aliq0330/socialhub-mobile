@@ -54,7 +54,7 @@ export function botInput(s: State, seat: number, level: BotLevel, m: Memory, ran
   const to = m.to ?? -1;
   // pushing on the way, if somebody is right there
   let buttons = 0;
-  if (p.cp === 0 && rand() < k.push / 30) { const q = victim(s, p, seat, 1.15); if (q) return go(q.x - p.x, q.z - p.z, 0.5, BTN.push); }
+  if (p.cp === 0 && p.g !== LEDGE && rand() < k.push / 30) { const q = victim(s, p, seat, 1.15); if (q) return go(q.x - p.x, q.z - p.z, 0.5, BTN.push); }
   if (to < 0) {
     // waiting: on the ledge behind the glass one wants, on glass in its middle
     const [wx, wz] = row < 0 ? [tileX(m.want ?? 1), 1.1 + (seat % 3) * 0.5] : [tileX(p.g - TILES), rowZ(row)];

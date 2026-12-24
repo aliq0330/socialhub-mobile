@@ -12,10 +12,13 @@ const FAR_PICTURE = packed('dragon', 'far.jpg');
 const HEAT = packed('dragon', 'heat.jpg');
 /** The brightest light the pictures hold (`tools/games/dragon/volcano.py`). */
 const RANGE = 1.6;
-export const LAKE = -7;
+export const LAKE = -13;
+/** The crater was lit with its lake at -7: everything below `KNEE` is drawn longer, down to where the lake lies now. */
+const [BAKED, KNEE] = [-7, -1.6];
+const DEEPER = (LAKE - KNEE) / (BAKED - KNEE);
 /** Where lava runs down the wall: angle round the crater and half its width (the same numbers as in `volcano.py`). */
 const FALLS = [[-0.62, 1.7], [0.5, 1.9], [2.45, 2.0], [3.75, 1.7]] as const;
-const RUN = [[8.0, 14.1], [4.6, 13.5], [3.5, 12.9], [3.1, 11.0], [2.9, 7.0], [2.8, 2.0], [2.7, -3.0], [2.5, LAKE + 0.05]] as const;
+const RUN = [[8.0, 14.1], [4.6, 13.5], [3.5, 12.9], [3.1, 11.0], [2.9, 7.0], [2.8, 2.0], [2.7, -3.0], [2.6, -7.5], [2.5, LAKE + 0.05]] as const;
 
 export interface Volcano {
   group: THREE.Group;
@@ -31,6 +34,8 @@ const OUT = /* i18n-ignore: shader code */ `
   #include <tonemapping_fragment>
   #include <colorspace_fragment>`;
 
+const STONE = /* i18n-ignore: shader code */ `varying vec2 u; varying float far; void main() { u = uv; vec4 w = modelMatrix * vec4(position, 1.0); if (w.y < ${KNEE.toFixed(1)}) w.y = ${KNEE.toFixed(1)} + (w.y - ${KNEE.toFixed(1)}) * ${DEEPER.toFixed(4)}; vec4 p = viewMatrix * w; far = -p.z; gl_Position = projectionMatrix * p; }`;
+
 /** The crater: everything that stands was lit in Blender and is drawn with one look into a picture; only lava, haze and flashes live. */
 export async function loadVolcano(rows: number, style: Lava, quality: { detail: number }): Promise<Volcano> {
   const [near, far, nearPicture, farPicture, heat] = await Promise.all([loadModel(NEAR), loadModel(FAR), loadPicture(NEAR_PICTURE), loadPicture(FAR_PICTURE), loadPicture(HEAT, { color: false, repeat: 1 })]);
@@ -42,7 +47,7 @@ export async function loadVolcano(rows: number, style: Lava, quality: { detail: 
   const tint = new THREE.Color(style.glow).lerp(new THREE.Color('#F0420A'), 0.0);
   const strange = style.glow === '#F0420A' ? 0 : 1; // i18n-ignore: a colour
   const stone = (map: THREE.Texture, shade: THREE.Color) => new THREE.ShaderMaterial({
-    uniforms: { ...shared, map: { value: map }, shade: { value: shade }, tint: { value: tint }, strange: { value: strange } }, vertexShader: VERTEX,
+    uniforms: { ...shared, map: { value: map }, shade: { value: shade }, tint: { value: tint }, strange: { value: strange } }, vertexShader: STONE,
     fragmentShader: /* i18n-ignore: shader code */ `
       uniform sampler2D map; uniform vec3 shade; uniform float flash; uniform vec3 air; uniform vec3 tint; uniform float strange; varying vec2 u; varying float far;
       void main() {
@@ -149,7 +154,7 @@ export async function loadVolcano(rows: number, style: Lava, quality: { detail: 
   const MANY = quality.detail < 1 ? 70 : 170;
   const at = new Float32Array(MANY * 3);
   const seed = new Float32Array(MANY);
-  for (let i = 0; i < MANY; i += 1) { at[i * 3] = (Math.random() - 0.5) * 30; at[i * 3 + 1] = Math.random() * 20; at[i * 3 + 2] = 10 - Math.random() * 62; seed[i] = Math.random(); }
+  for (let i = 0; i < MANY; i += 1) { at[i * 3] = (Math.random() - 0.5) * 30; at[i * 3 + 1] = Math.random() * 26; at[i * 3 + 2] = 10 - Math.random() * 62; seed[i] = Math.random(); }
   const dots = new THREE.BufferGeometry();
   dots.setAttribute('position', new THREE.BufferAttribute(at, 3));
   dots.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
@@ -158,9 +163,9 @@ export async function loadVolcano(rows: number, style: Lava, quality: { detail: 
     vertexShader: /* i18n-ignore: shader code */ `
       attribute float seed; uniform float time; uniform float tall; varying float k;
       void main() {
-        float y = mod(position.y + time * (0.7 + seed * 1.3), 20.0);
+        float y = mod(position.y + time * (0.7 + seed * 1.3), 26.0);
         vec3 p = vec3(position.x + sin(time * (0.5 + seed) + seed * 40.0) * 0.9, ${LAKE.toFixed(1)} + y, position.z + cos(time * 0.4 + seed * 20.0) * 0.6);
-        k = smoothstep(0.0, 1.5, y) * smoothstep(20.0, 8.0, y) * (0.55 + 0.45 * sin(time * (5.0 + seed * 9.0) + seed * 60.0));
+        k = smoothstep(0.0, 1.5, y) * smoothstep(26.0, 11.0, y) * (0.55 + 0.45 * sin(time * (5.0 + seed * 9.0) + seed * 60.0));
         vec4 q = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * q; gl_PointSize = clamp((0.045 + seed * 0.05) * tall / -q.z, 1.5, 13.0);
       }`,
     fragmentShader: /* i18n-ignore: shader code */ 'uniform vec3 glow; uniform vec3 core; varying float k; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = max(0.0, 1.0 - d); gl_FragColor = vec4(mix(glow, core, a) * a * k * 1.3, 1.0); }',

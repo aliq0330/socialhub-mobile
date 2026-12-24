@@ -74,7 +74,9 @@ def one(job):
     if 'pose' in o:
         path, sides = o.pop('pose')
         clip = R.overlay(clip, R.load_fbx(Path(source) / f'{path}.fbx'), [s + b for s in sides for b in ARM], SPINE)
-    return name, R.retarget(clip, sk, **o)
+    made = R.retarget(clip, sk, **o)
+    # walking and running begin with the same foot: the app lets one become the other in the middle of a step (`avatarRig.ts`)
+    return name, R.left_first(sk, made) if name.split('.')[0] in ('Walk', 'Run') else made
 
 
 def main():

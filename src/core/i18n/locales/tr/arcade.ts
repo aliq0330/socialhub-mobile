@@ -1745,7 +1745,7 @@ export default {
     inNest: '{{n}}. sıradasın',
     watch: 'Maçı izliyorsun',
     hintStart: 'Her sırada iki cam sağlam, biri sahte',
-    hint: 'Sağlam camı bul, zıplayarak ilerle',
+    hint: 'Sağlam camı bul. Zıpla düğmesini basılı tut, süzül',
     hintOut: 'Kırık camlar 30 saniyede bir geri gelir',
     hintNest: 'Yuvada kal, seni itmelerine izin verme',
     others: 'Oyuncular',

@@ -35,8 +35,10 @@ export interface AvatarRig {
   /** What this rig draws (`rigKeyOf` of the config it was built for): the sex, the face model, the garments and the wings. */
   readonly key: string;
   readonly root: THREE.Group;
-  /** Plays a clip by name (a name of `AVATAR_CLIPS`); an unknown name is ignored. */
+  /** Plays a clip by name (a name of `AVATAR_CLIPS`); an unknown name is ignored. It glides in from whatever is seen now. */
   play(clip: string): void;
+  /** One of its clips, for a game that moves the body with its own mixer (`games/kit/stage/mover.ts`); such a game never calls `play`. */
+  clip(name: string): THREE.AnimationClip | null;
   /** How fast the clip plays (1 = as recorded): keeps walking feet on the floor (`clipPace`). */
   pace(rate: number): void;
   /** The face settings (eyes, brows, mouth, shape, colours); cheap when they did not change, so it can be called every frame. */
@@ -97,6 +99,9 @@ function clipsFor(sex: Sex, gltf: Awaited<ReturnType<typeof parseGlb>>, hipsY: n
 }
 
 const tmp = new THREE.Vector3();
+/** How fast one clip gives way to the next: about a third of a second. */
+const GLIDE = 9;
+const STEP_CLIPS: ReadonlySet<string> = new Set(['Walk', 'Run']); // i18n-ignore: clip names
 
 function findHips(root: THREE.Object3D): THREE.Object3D | null {
   let hips: THREE.Object3D | null = null;
@@ -323,6 +328,8 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
   const mixer = new THREE.AnimationMixer(root);
   let action: THREE.AnimationAction | null = null;
   let currentClip = '';
+  /** How much of each clip is seen. Every change starts from what is on the screen, also one in the middle of another change: nothing jumps. */
+  const shares = new Map<THREE.AnimationAction, number>();
 
   const rig: AvatarRig = {
     sex,
@@ -333,11 +340,16 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
       const c = clips.get(clip);
       if (!c) return;
       const next = mixer.clipAction(c);
-      next.reset();
+      if (!shares.has(next)) {
+        // a walk becomes a run in the middle of the step (both clips begin with the same foot, `STEP_CLIPS`)
+        const step = action && STEP_CLIPS.has(clip) && STEP_CLIPS.has(currentClip) ? action.time / action.getClip().duration : 0;
+        next.reset();
+        next.setLoop(THREE.LoopRepeat, Infinity);
+        next.play();
+        next.time = step * c.duration;
+        shares.set(next, action ? 0 : 1);
+      }
       next.timeScale = 1;
-      next.setLoop(THREE.LoopRepeat, Infinity);
-      next.play();
-      if (action) action.crossFadeTo(next, 0.3, false);
       action = next;
       currentClip = clip;
       wings?.setMotion(wingMotionFor(clip));
@@ -348,7 +360,26 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
     applyLook(next) {
       face.apply(next);
     },
+    clip: (name) => clips.get(name) ?? null,
     update(dt, time) {
+      if (action && shares.size > 1) {
+        let sum = 0;
+        for (const [a, was] of shares) {
+          const share = was + ((a === action ? 1 : 0) - was) * (1 - Math.exp(-GLIDE * dt));
+          if (a !== action && share < 0.01) {
+            a.stop();
+            shares.delete(a);
+          } else {
+            shares.set(a, share);
+            sum += share;
+          }
+        }
+        const steps = STEP_CLIPS.has(currentClip);
+        for (const [a, share] of shares) {
+          a.setEffectiveWeight(shares.size === 1 ? 1 : share / sum);
+          if (steps && a !== action && STEP_CLIPS.has(a.getClip().name)) a.time = (action.time / action.getClip().duration) * a.getClip().duration;
+        }
+      }
       mixer.update(dt);
       face.blink(blinker(dt));
       wings?.update(time);

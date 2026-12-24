@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
+import { ease } from '../../../kit/stage/soft.ts';
 import type { GraphicsSettings } from '../client/settingsModel.ts';
 import type { Team } from '../engine/map.ts';
 import type { RemoteView } from '../engine/netclient.ts';
@@ -96,6 +97,9 @@ interface Soldier {
   rig: Rig;
   mixer: THREE.AnimationMixer;
   actions: Map<string, THREE.AnimationAction>;
+  /** How much of each movement is seen now, and how fast that changes. */
+  shares: Map<THREE.AnimationAction, number>;
+  glide: number;
   current: Clip | null;
   bones: Record<string, THREE.Object3D | undefined>;
   arms: { L: Arm | null; R: Arm | null };
@@ -277,7 +281,7 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
     shadow.renderOrder = 1;
     group.add(root, shadow, mark);
     return {
-      id, root, rig: makeRig(root, [bones.Head, bones.LeftHand, bones.RightHand]), mixer, actions, current: null, bones, arms, upright,
+      id, root, rig: makeRig(root, [bones.Head, bones.LeftHand, bones.RightHand]), mixer, actions, shares: new Map(), glide: 10, current: null, bones, arms, upright,
       lod: [root.getObjectByName('lod0'), root.getObjectByName('lod1')],
       weapon: null, weaponId: null, weaponHeld: -1, drop: null, mark, shadow,
       seen: true, unseen: 0, dead: false, legYaw: 0, ready: 1, flinch: 0, flinchSide: 0, recoil: 0, wasFire: false,
@@ -294,20 +298,34 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
     for (const l of s.lod) (l as THREE.SkinnedMesh | undefined)?.skeleton.dispose();
   }
 
-  function play(s: Soldier, clip: Clip, fade = 0.2): void {
+  function play(s: Soldier, clip: Clip, glide = 10): void {
+    s.glide = glide;
     if (s.current === clip) return;
     const next = s.actions.get(clip);
     if (!next) return;
     const prev = s.current ? s.actions.get(s.current) : null;
-    // Steps stay in step when walking turns into running.
-    const phase = prev && CLIP_SPEED[clip] && s.current && CLIP_SPEED[s.current] ? prev.time / Math.max(0.01, prev.getClip().duration) : 0;
-    next.reset();
-    next.time = phase * next.getClip().duration;
-    next.enabled = true;
-    next.setEffectiveWeight(1);
-    next.play();
-    if (prev) prev.crossFadeTo(next, fade, false);
+    // One that is still seen a little (walking, running, walking again) goes on from where it is.
+    if (!s.shares.has(next)) {
+      // Steps stay in step when walking turns into running.
+      const phase = prev && CLIP_SPEED[clip] && s.current && CLIP_SPEED[s.current] ? prev.time / Math.max(0.01, prev.getClip().duration) : 0;
+      next.reset();
+      next.time = phase * next.getClip().duration;
+      next.enabled = true;
+      next.play();
+      s.shares.set(next, prev ? 0 : 1);
+    }
     s.current = clip;
+  }
+
+  /** The movements glide into each other as shares of one, whatever was going on when a new one began. */
+  function blend(s: Soldier, dt: number): void {
+    const now = s.current ? s.actions.get(s.current) : null;
+    let sum = 0;
+    for (const [a, was] of s.shares) {
+      const share = ease(was, a === now ? 1 : 0, s.glide, dt);
+      if (a !== now && share < 0.01) { a.stop(); s.shares.delete(a); } else { s.shares.set(a, share); sum += share; }
+    }
+    for (const [a, share] of s.shares) a.setEffectiveWeight(share / Math.max(1e-3, sum));
   }
 
   function setWeapon(s: Soldier, held: number): void {
@@ -376,7 +394,7 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
     if (!alive) {
       if (!s.dead) {
         s.dead = true;
-        play(s, (id + Math.round(v.x * 10)) % 2 ? 'DeathBack' : 'DeathFront', 0.12);
+        play(s, (id + Math.round(v.x * 10)) % 2 ? 'DeathBack' : 'DeathFront', 16);
         const a = s.current ? s.actions.get(s.current) : null;
         if (a) a.timeScale = 1.35;
       }
@@ -434,6 +452,7 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
     }
     s.waited = 0;
     s.posedAt.copy(s.root.position);
+    blend(s, s.owed);
     s.rig.animate(s.mixer, s.owed);
     s.owed = 0;
     fwd.set(-Math.sin(v.yaw), 0, -Math.cos(v.yaw));

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createRigFor, type CreatorAvatarRig } from '@/features/avatar';
 import { clipPace, type AvatarCreatorConfig } from '@/features/avatar/public';
 
+import { Turner } from '../../../kit/stage/soft';
 import { thinFigure } from '../../../kit/stage/thin';
 import { spotTexture } from '../../../kit/stage/studio';
 import { SEAT_COLORS } from '../skins';
@@ -21,7 +22,7 @@ export interface Shown {
 }
 interface Man {
   rig: CreatorAvatarRig | null; thin: ReturnType<typeof thinFigure> | null; config: AvatarCreatorConfig;
-  /** Materials of the figure with their own colours (skin, lips): the light of the place is laid over them. */ paint: Map<THREE.MeshStandardMaterial, THREE.Color>; ghost: THREE.Group; ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; ice: THREE.Mesh; clip: string; still: boolean; tone: THREE.Color; age: number;
+  /** Materials of the figure with their own colours (skin, lips): the light of the place is laid over them. */ paint: Map<THREE.MeshStandardMaterial, THREE.Color>; ghost: THREE.Group; ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; ice: THREE.Mesh; clip: string; still: boolean; tone: THREE.Color; age: number; turn: Turner;
 }
 
 export interface CrewStyle { ice: string; ring: string | null }
@@ -66,7 +67,7 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
     ice.renderOrder = 6;
     ring.name = `ring${i}`; ice.name = `ice${i}`; // i18n-ignore: names for the store's photographs
     for (const o of [ghost, ring, ice]) { o.visible = false; scene.add(o); }
-    return { rig: null, thin: null, config, paint: new Map(), ghost, ring, ice, clip: '', still: false, tone: new THREE.Color(1, 1, 1), age: 0 };
+    return { rig: null, thin: null, config, paint: new Map(), ghost, ring, ice, clip: '', still: false, tone: new THREE.Color(1, 1, 1), age: 0, turn: new Turner() };
   });
 
   /** One avatar after the other, one's own first; on a weak phone only some, the others stay holograms. */
@@ -114,7 +115,7 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
         m.ring.visible = !!ring;
         m.ice.visible = frost[i]!.visible = s?.as === 'ice';
         if (rig) rig.root.visible = !!s;
-        if (!s && !g) { m.age = 0; return; }
+        if (!s && !g) { m.age = 0; m.turn.reset(); return; }
         m.age += dt;
         // somebody who steps out of the dark does not jump into the picture
         const k = Math.min(1, m.age * 5) * (s ?? g)!.seen;
@@ -126,7 +127,8 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
         }
         if (!rig || !s) return;
         rig.root.position.set(s.x, s.y ?? 0, s.z);
-        rig.root.rotation.y = s.r;
+        m.turn.step(s.r, s.speed, dt);
+        if (s.as === 'ice') rig.root.rotation.set(0, s.r, 0); else rig.root.rotation.set(m.turn.pitch, m.turn.yaw, m.turn.lean, 'YXZ'); // i18n-ignore: order of the axes
         // on an old phone only one's own figure is whole when the camera comes close
         m.thin?.show(!near || (quality.detail < 1 && i !== mine));
         const frozen = s.as === 'ice';

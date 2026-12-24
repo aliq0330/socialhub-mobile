@@ -1745,7 +1745,7 @@ export default {
     inNest: 'You are number {{n}}',
     watch: 'You are watching',
     hintStart: 'In every row two tiles hold, one is false',
-    hint: 'Find the glass that holds and jump on',
+    hint: 'Find the glass that holds. Hold Jump to glide',
     hintOut: 'Broken glass comes back again and again',
     hintNest: 'Stay in the nest, do not get pushed out',
     others: 'The players',
