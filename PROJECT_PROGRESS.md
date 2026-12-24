@@ -1885,6 +1885,16 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **1. adım:** PR #200 birleşti (`a713177f`), yayın başarılı, canlı sürüm `6abd0250c93cdc61`; telefonda denenmesi bekleniyor.
 - **Açık iş:** 3. adım (sohbet ve oyun bildirimleri), 4. adım (sohbet dosyaları, önce R2). Render en son, sahibin onayıyla kapatılır. Workers Paid gerçek kullanıcılardan önce alınır (sahip şimdilik ücretsiz planla denemeyi sordu).
 
+## 10ex. Soru: uygulamada eksik, yanlış, mantıksız ne var? (2026-12-24, dal `claude/hopeful-curie-yohg1v`, yalnız inceleme; kod değişmedi)
+- **Yöntem:** üç kök belge, ilgili kod ve belgeler okundu; web derlemesi yerelde telefon boyutunda, sunucusuz demo kipinde gezildi. Canlı veritabanı okunamadı (yönetim API'si "JWT could not be decoded"); gerçek kullanıcı sayısı ve gerçek hesapla görünüm **doğrulanmadı**.
+- **Testler:** tsc temiz; `npm test` 2864/2864; web dışa aktarma başarılı.
+- **Bulgu, yanlış:** ana sayfadaki "Sesli odalar" kartı örnek veriyi "5 kişi konuşuyor" + "Katıl" ile, demo yazısı olmadan gösteriyor (RULES C.4'e aykırı); sonunda düğme çalışmıyor. Kayıt ekranı "kullanım koşullarını" kabul ettiriyor ama koşulların metni yok, gizlilik metnine de bağlantı yok; yaş sorulmuyor.
+- **Bulgu, mantıksız:** "Hızlı eşleşme" her zaman sıradaki ilk oyunu (Bil Bakalım) açıyor; rakip çıkmazsa 5 dakika sonra bitiyor ve bilgisayara karşı oynamayı önermiyor. Oyunlar sayfasında arama, açık odalar ve kodla katılma 35 kartın altında. Ayarlar > Özellikler herkese modül kapatma ve derleme bilgisi gösteriyor. Profilde "Evim" ile "Odam" iki ayrı ev. `/venues`, `/venue/[id]`, `/venue-room/[roomId]` uygulamanın hiçbir yerinden açılmayan, hâlâ simüle kişi gösteren eski ekranlar.
+- **Bulgu, eksik (en acil):** kayıt onay e-postaları Supabase'in hazır göndericisinden gidiyor; belgeye göre saatte yaklaşık 2 e-posta ve yalnız kuruluş üyelerine (`docs/PHASE-2-AUTH-PROFILES.md`, `docs/SUPABASE-SETUP.md`). Özel SMTP kurulmadıysa yabancı biri kayıt olamaz; canlıda onay zorunlu (`mailer_autoconfirm: false`, herkese açık ayar adresinden okundu); SMTP kurulu mu **Doğrulanması gerekiyor**.
+- **Bulgu, eksik:** telefona bildirim, sesli sohbet, Apple/Google ile giriş, mağaza yayını hazırlığı (PR #151 APK işi açık), gerçek telefon ve çok kişili deneme kayıtları.
+- **Eski belge:** `docs/KNOWN_LIMITATIONS.md` 2026-12-18 durumunu anlatıyor.
+- **Açık:** hiçbiri düzeltilmedi; sıra sahibin kararı.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-24 (doksan birinci kayıt)
 - **Görev:** Hangisi Sahte? baştan: gece vakti eski okul, omuz arkası kamera (bölüm 10eu).
