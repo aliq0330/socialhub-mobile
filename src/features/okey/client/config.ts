@@ -1,9 +1,11 @@
+import { GAMES_URL } from '../../../core/relay/addresses.ts';
+
 /**
  * Where the Okey game server runs. The address is public (like the Supabase URL); the server checks the Supabase login of every
  * connection itself. Order: the address the person saved in the lobby > `EXPO_PUBLIC_OKEY_SERVER_URL` of the build > the default
- * (docs/OKEY.md: the default is only a guess until the server is deployed under that name).
+ * (docs/OKEY.md).
  */
-export const DEFAULT_SERVER_URL = 'wss://okey-server.onrender.com/ws';
+export const DEFAULT_SERVER_URL = `${GAMES_URL}/okey`;
 
 let saved: string | null = null;
 
@@ -18,8 +20,8 @@ export function setSavedServerUrl(v: string | null): void {
 }
 export function savedServerUrl(): string | null { return saved; }
 
-/** The address someone actually set (on this phone or in the build); null while only the guessed default is left. */
-export function configuredServerUrl(): string | null {
+/** The address someone set (on this phone or in the build); null = the default. */
+function configuredServerUrl(): string | null {
   if (saved) return saved;
   const env = process.env.EXPO_PUBLIC_OKEY_SERVER_URL?.trim();
   return env && isServerUrl(env) ? env : null;

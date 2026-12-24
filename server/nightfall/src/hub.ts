@@ -52,8 +52,11 @@ export class Hub {
   private readonly rejoins = new Map<string, { code: string; id: number }>();
   private readonly verify: Verifier | null;
   private readonly log: (msg: string) => void;
+  private readonly oneRoom: boolean;
 
-  constructor(seed: number, verify: Verifier | null, log: (msg: string) => void = () => undefined) {
+  /** `oneRoom`: rooms are opened by the lobby (`server/games/`), a connection can only join. */
+  constructor(seed: number, verify: Verifier | null, log: (msg: string) => void = () => undefined, oneRoom = false) {
+    this.oneRoom = oneRoom;
     this.verify = verify;
     this.log = log;
     this.mm = new Matchmaker(seed, (code) => (id, msg) => this.deliver(code, id, msg));
@@ -126,7 +129,7 @@ export class Hub {
       return;
     }
     if (msg.t === 'hello') return this.hello(c, msg);
-    if (!c.name) return this.err(c, 'not_in_room');
+    if (!c.name || (this.oneRoom && (msg.t === 'quick' || msg.t === 'create' || msg.t === 'solo'))) return this.err(c, 'not_in_room');
     switch (msg.t) {
       case 'quick':
         return this.enter(c, this.mm.quick(msg.size, msg.map, c.maps));

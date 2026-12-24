@@ -1,12 +1,15 @@
 /**
  * The arena end to end on this machine: the BUILT server process (server/nightfall/dist/server.js), a pretend Supabase that only knows the
  * players, and real WebSocket phones (ArenaLink, the same code as in the app) with bots at the controls.
+ * CLOUDFLARE=1 runs the Cloudflare server (server/games) instead.
  * node tools/nightfall/arena-live.mjs [matches=12] [seconds a match=60] [only these games, with commas]      Needs: (cd server/nightfall && npm ci && npm run build)
  */
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+
+import { startWorker } from '../games/worker.mjs';
 
 import { dodgeballSim } from '../../src/features/games/games/dodgeball/engine/sim.ts';
 import { botInput } from '../../src/features/games/games/dragon/engine/bot.ts';
@@ -51,16 +54,17 @@ const pretend = createServer((req, res) => {
     res.end(JSON.stringify({ room: { game_id: gameOf(n).id, settings: { length: LENGTH, goals: gameOf(n).id === 'hockey' ? 10 : 0, minutes: Math.max(1, Math.round(LENGTH / 60)), hide: 15, company: 8, traitors: 2, cold: 'fast', talk: 15, size: 4, wins: 1, seconds: 60 } }, session: { id: `s${n}`, status: 'in_progress', players: players.map((id) => ({ id })) } }));
   });
 }).listen(DB);
-const server = spawn('node', ['dist/server.js'], { cwd: DIR, env: { PATH: process.env.PATH, PORT: String(PORT), SUPABASE_URL: `http://127.0.0.1:${DB}`, SUPABASE_ANON_KEY: 'anon' }, stdio: ['ignore', 'ignore', 'inherit'] });
-const cpu = async () => { const { readFileSync } = await import('node:fs'); const f = readFileSync(`/proc/${server.pid}/stat`, 'utf8').split(' '); return (Number(f[13]) + Number(f[14])) / 100; };
+const worker = process.env.CLOUDFLARE ? await startWorker(PORT, { SUPABASE_URL: `http://127.0.0.1:${DB}`, SUPABASE_ANON_KEY: 'anon' }) : null;
+const server = worker ? null : spawn('node', ['dist/server.js'], { cwd: DIR, env: { PATH: process.env.PATH, PORT: String(PORT), SUPABASE_URL: `http://127.0.0.1:${DB}`, SUPABASE_ANON_KEY: 'anon' }, stdio: ['ignore', 'ignore', 'inherit'] });
+const cpu = async () => { if (worker) return worker.cpu(); const { readFileSync } = await import('node:fs'); const f = readFileSync(`/proc/${server.pid}/stat`, 'utf8').split(' '); return (Number(f[13]) + Number(f[14])) / 100; };
 const get = async (path) => (await fetch(`http://127.0.0.1:${PORT}${path}`)).json();
-for (let i = 0; i < 50; i += 1) { try { await get('/status'); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
+for (let i = 0; server && i < 50; i += 1) { try { await get('/status'); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
 
 const link = (n, who) => {
   const { id, sim } = gameOf(n);
   const party = 'view' in sim;
-  const token = `p${n}${who}.${'x'.repeat(24)}`;
-  const l = new ArenaLink({ url: `ws://127.0.0.1:${PORT}/arena`, make: (first, seat) => (party ? new PartyLine(sim, first, seat) : new Predictor(sim, first, seat)), room: uuid(n), look: '', token: async () => token, changed: () => {}, socket: (u) => new WebSocket(u) });
+  const token = `p${n}${who}.${'x'.repeat(24)}.x`;
+  const l = new ArenaLink({ url: `ws://127.0.0.1:${PORT}/arena`, make: (first, seat) => (party ? new PartyLine(sim, first, seat) : new Predictor(sim, first, seat)), room: uuid(n), look: '', token: async () => token, changed: () => {}, socket: (u, p) => new WebSocket(u, p) });
   return { l, n, id, sim, party, memory: {}, seat: who.charCodeAt(0) - 97, level: who === 'a' ? 'hard' : 'medium' };
 };
 /** A person at Körebe who only knows what the own phone was told: walks about and claps; blindfolded, goes to the last sound and grabs who is near. */
@@ -182,7 +186,7 @@ const seconds = (Date.now() - t0) / 1000;
 const used = (await cpu()) - c0;
 check('every match ended on both phones', phones.every((p) => p.l.status === 'over'), phones.map((p) => p.l.status).filter((s) => s !== 'over').join());
 let same = true;
-for (let n = 0; n < N; n += 1) { const r = JSON.stringify(await get(`/arena/result?session=s${n}`)); if (phones.some((p) => p.n === n && JSON.stringify(p.l.result) !== r)) same = false; }
+for (let n = 0; n < N; n += 1) { const r = JSON.stringify(await get(`/arena/result?room=${uuid(n)}&session=s${n}`)); if (phones.some((p) => p.n === n && JSON.stringify(p.l.result) !== r)) same = false; }
 check('phones and server agree on every result', same);
 if (phones.some((p) => !p.party)) check('goals were scored', phones.some((p) => !p.party && p.l.result && p.l.result.score[0] + p.l.result.score[1] > 0), phones.filter((p) => p.seat === 0).map((p) => p.l.result?.score.join(':')).join(' '));
 const party = phones.filter((p) => p.id === 'korebe');
@@ -212,8 +216,9 @@ if (house.length > 0) {
   check('Hangisi Sahte: no seeker was told which thing is false', house.every((p) => !p.leak));
   check('Hangisi Sahte: everybody was shown the house', house.every((p) => p.most > 0), `${Math.min(...house.map((p) => p.most))} to ${Math.max(...house.map((p) => p.most))} things`);
 }
-console.log(`  ${N} matches at once, ${seconds.toFixed(0)} s, ${(loops / seconds).toFixed(0)} pictures/s, server CPU ${((used / seconds) * 100).toFixed(1)} % of one core, status ${JSON.stringify((await get('/status')).arena)}`);
+console.log(`  ${N} matches at once, ${seconds.toFixed(0)} s, ${(loops / seconds).toFixed(0)} pictures/s, server CPU ${((used / seconds) * 100).toFixed(1)} % of one core, status ${worker ? 'cloudflare' : JSON.stringify((await get('/status')).arena)}`);
 phones.forEach((p) => p.l.close());
-server.kill();
+server?.kill();
+if (worker) { const wrong = worker.output().split('\n').filter((l) => /error|exception/i.test(l)); if (wrong.length) console.log(wrong.slice(0, 15).join('\n')); worker.stop(); }
 pretend.close();
 process.exit(failed ? 1 : 0);

@@ -1,0 +1,18 @@
+{
+  "name": "socialhub-games",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Real-time game servers of SocialHub on Cloudflare: arena, NIGHTFALL, Okey; one Durable Object per match (docs/GAMES-SERVER.md).",
+  "license": "UNLICENSED",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "@types/node": "^22.10.0",
+    "typescript": "~5.8.0",
+    "wrangler": "^4.177.0"
+  }
+}

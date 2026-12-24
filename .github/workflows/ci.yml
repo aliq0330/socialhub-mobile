@@ -33,6 +33,9 @@ jobs:
         run: npm ci --prefix enkaz && npm run check --prefix enkaz && npm run build --prefix enkaz
       - name: Type check (room relay on Cloudflare)
         run: npm ci --prefix server/rooms && npm run typecheck --prefix server/rooms
+      - name: Type check (real-time games on Cloudflare, and the Node servers they share code with)
+        run: |
+          for x in games nightfall okey; do npm ci --prefix server/$x && npm run typecheck --prefix server/$x; done
       - name: Lint
         run: npm run lint
       - name: Unit tests

@@ -1,3 +1,5 @@
+import { GAMES_URL } from '../../../../core/relay/addresses.ts';
+import { RELAY_SUBPROTOCOL } from '../../../../core/relay/wire.ts';
 import type { ArenaResult, Input } from './types.ts';
 
 /**
@@ -24,11 +26,10 @@ export interface LinkOptions<S, R extends LineRunner<S>> {
   token(): Promise<string | null>;
   /** Something other than a position changed. */
   changed(): void;
-  socket?: (url: string) => WebSocket;
+  socket?: (url: string, protocols: string[]) => WebSocket;
 }
 
-/** The arena runs in the same process as NIGHTFALL (docs/NIGHTFALL-SERVER.md). The address is public. */
-export const ARENA_URL = 'wss://nightfall-server-73fm.onrender.com/arena';
+export const ARENA_URL = `${GAMES_URL}/arena`;
 const PAUSES = [500, 1200, 2500, 4000];
 const PING_MS = 3000;
 /** Without a word for this long the line counts as broken. */
@@ -67,7 +68,7 @@ export class ArenaLink<S, R extends LineRunner<S>> {
     if (!token) return this.again();
     let ws: WebSocket;
     try {
-      ws = (this.o.socket ?? ((u) => new WebSocket(u)))(this.o.url);
+      ws = (this.o.socket ?? ((u, p) => new WebSocket(u, p)))(`${this.o.url}?room=${this.o.room}`, [RELAY_SUBPROTOCOL, token]);
     } catch {
       return this.again();
     }

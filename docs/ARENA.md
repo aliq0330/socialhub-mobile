@@ -50,8 +50,8 @@ NIGHTFALL server process (`server/nightfall/src/arena.ts`; WebSocket `/arena`). 
   (`how: 'lost'`), the referee stops waiting about 3 minutes after the time that the match could have taken.
 
 ## Hosting
-The Render service of NIGHTFALL (`render.yaml`, `autoDeploy` from `main`); nothing to set up. The free plan sleeps after 15 minutes without visitors: the first match shows
-"the server is waking up" for up to a minute. Addresses: app `EXPO_PUBLIC_ARENA_URL`, function `ARENA_URL`; both have the deployed server as their default.
+**The app plays on Cloudflare (`docs/GAMES-SERVER.md`): one object per game room, no limit of 16 matches, no waking up, results kept for 30 minutes.** The way back is the Render service of NIGHTFALL (`render.yaml`, `autoDeploy` from `main`). Its free plan sleeps after 15 minutes without visitors: the first match shows
+"the server is waking up" for up to a minute. Addresses: app `EXPO_PUBLIC_GAMES_URL` (all games) or `EXPO_PUBLIC_ARENA_URL`, function `ARENA_URL`; the defaults are the Cloudflare server.
 `/status` shows `arena: { matches, connections }`.
 
 ## Tests

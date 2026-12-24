@@ -2,6 +2,7 @@
  * NIGHTFALL settings: the model, the quality presets and the checks applied to anything read back from storage. Pure (no React,
  * no storage) so `node --test` covers it; settingsStore.ts keeps it on the phone.
  */
+import { GAMES_URL } from '../../../../../core/relay/addresses.ts';
 import { MAP_IDS, type MapChoice } from '../engine/map.ts';
 import { BOT_LEVELS, type BotLevel } from '../engine/protocol.ts';
 import { LAYOUT_SLOTS, cleanLayouts, type HudLayout } from './layout.ts';
@@ -132,7 +133,9 @@ export function devicePreset(platform: string, screenPixels: number, phone: 'wea
   return phone === 'weak' ? 'verylow' : phone === 'middle' ? 'low' : 'medium';
 }
 
-export const DEFAULT_SERVER_URL = 'wss://nightfall-server-73fm.onrender.com/ws';
+export const DEFAULT_SERVER_URL = `${GAMES_URL}/ws`;
+/** The default of earlier versions, which is saved on many phones although nobody chose it. */
+const OLD_DEFAULT = 'wss://nightfall-server-73fm.onrender.com/ws';
 
 export function defaultSettings(platform = 'ios', screenPixels = 1_000_000): NightfallSettings {
   const preset = devicePreset(platform, screenPixels);
@@ -179,7 +182,7 @@ export function sanitizeSettings(raw: unknown, base: NightfallSettings = default
   const bg = base.graphics;
   const bc = base.controls;
   const name = typeof r.name === 'string' ? r.name.slice(0, 16) : base.name;
-  const url = typeof r.serverUrl === 'string' && isServerUrl(r.serverUrl) ? r.serverUrl.trim() : base.serverUrl;
+  const url = typeof r.serverUrl === 'string' && isServerUrl(r.serverUrl) && r.serverUrl.trim() !== OLD_DEFAULT ? r.serverUrl.trim() : base.serverUrl;
   return {
     version: 1,
     name,

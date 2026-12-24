@@ -63,6 +63,8 @@ const stats = {
 let ws: WebSocket;
 let rejoin: string | null = null;
 let myId = 0;
+/** The room the Cloudflare server sent me to. */
+let room: string | null = null;
 let roster: RosterEntry[] = [];
 let snap: Snapshot | null = null;
 let lastSnapAt = 0;
@@ -88,15 +90,16 @@ function send(msg: object): void {
 }
 
 function connect(): void {
-  ws = new WebSocket(url);
+  ws = new WebSocket(room ? `${url}?room=${room}` : url);
   ws.onopen = () => send({ t: 'hello', v: PROTOCOL_VERSION, name, token: null, rejoin, maps: MAP_IDS });
   ws.onmessage = (ev) => {
     const raw = String(ev.data);
     stats.bytes += raw.length;
     onMessage(JSON.parse(raw) as ServerMsg);
   };
+  const mine = ws;
   ws.onclose = () => {
-    if (!reconnecting && !done) finish('socket closed');
+    if (mine === ws && !reconnecting && !done) finish('socket closed');
   };
   ws.onerror = () => stats.errors.push('socket error');
 }
@@ -109,7 +112,7 @@ function onMessage(m: ServerMsg): void {
   switch (m.t) {
     case 'welcome':
       rejoin = m.rejoin;
-      if (m.id === 0) send({ t: 'quick', size: SIZE, map: want });
+      if (m.id === 0) send(room ? { t: 'join', code: room } : { t: 'quick', size: SIZE, map: want });
       else {
         if (reconnecting) {
           stats.reconnectOk = m.id === myId;
@@ -118,6 +121,10 @@ function onMessage(m: ServerMsg): void {
         myId = m.id;
         stats.id = m.id;
       }
+      return;
+    case 'go':
+      room = m.code;
+      connect();
       return;
     case 'lobby':
       if ((m.room.phase === 'lobby' || m.room.phase === 'countdown') && !ready && !stats.over) {

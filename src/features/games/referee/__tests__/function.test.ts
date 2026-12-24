@@ -97,7 +97,7 @@ describe('game-referee function', () => {
     };
     const real = { over: true, score: [2, 7], won: 1, how: 'played', stats: { hits: [3, 4] } };
     const good = await run(real);
-    assert.deepEqual(good.asked, ['https://arena/result?session=dddddddd-bbbb-4ccc-8ddd-eeeeeeeeeeee']);
+    assert.deepEqual(good.asked, [`https://arena/result?room=${ROOM}&session=dddddddd-bbbb-4ccc-8ddd-eeeeeeeeeeee`]);
     assert.ok(good.step && JSON.stringify(good.step).includes('"score":[2,7]') && !JSON.stringify(good.step).includes('[9,0]'));
     for (const early of [{ over: false }, 'down']) assert.equal((await run(early)).error, 'wrong_phase');
     assert.equal((await run(real, {}, null)).asked.length, 0, 'an ordinary look does not bother the arena');

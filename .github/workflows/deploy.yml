@@ -2,10 +2,11 @@ name: Deploy
 
 # On every merge to main:
 #   1. database  - apply pending Supabase migrations (after a plan you can read, and an optional approval)
-#   2. functions - deploy the Supabase Edge Functions in supabase/functions (today: subway-verify, racing-verify, game-referee, account-delete)
+#   2. functions - deploy the Supabase Edge Functions in supabase/functions (today: subway-verify, racing-verify, game-referee, okey-bank, account-delete)
 #   3. rooms     - deploy the room relay (server/rooms) to Cloudflare Workers (docs/ROOMS-SERVER.md)
-#   4. app       - publish the JavaScript bundle to the Expo "preview" channel (what Expo Go loads)
-# The functions, rooms and app jobs wait for the database job, so none ships before the schema it needs; the app also waits for rooms.
+#   4. games     - deploy the real-time games (server/games) to Cloudflare Workers (docs/GAMES-SERVER.md)
+#   5. app       - publish the JavaScript bundle to the Expo "preview" channel (what Expo Go loads)
+# The functions, rooms and app jobs wait for the database job, so none ships before the schema it needs; the functions also wait for games, the app for all of them.
 #
 # Secrets to create (Settings > Secrets and variables > Actions): SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, EXPO_TOKEN,
 # CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
@@ -115,7 +116,7 @@ jobs:
         run: supabase db push --remote --yes
 
   functions:
-    needs: [database-plan, database]
+    needs: [database-plan, database, games]
     # Same rule as the app: after the database job succeeded or had nothing to do; never after a failure.
     if: ${{ !cancelled() && !failure() && github.event.inputs.plan_only != 'true' }}
     runs-on: ubuntu-latest
@@ -137,6 +138,9 @@ jobs:
       - name: Deploy game-referee
         # The rules of the turn-based games (docs/GAME-REFEREE.md). Checks the caller's session itself.
         run: supabase functions deploy game-referee --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
+      - name: Deploy okey-bank
+        # The five things an Okey table on Cloudflare may ask the database (docs/OKEY.md). It checks a secret of its own (job `games`).
+        run: supabase functions deploy okey-bank --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
       - name: Deploy account-delete
         # Server-side account deletion (docs/SECURITY_HARDENING.md). Checks the caller's session itself; the service key it uses is set by
         # the Edge runtime on Supabase and never exists in the app or the repository.
@@ -167,8 +171,41 @@ jobs:
           npm ci --prefix server/rooms
           node tools/workers/deploy.mjs server/rooms https://socialhub-rooms.aliq0330.workers.dev
 
+  games:
+    needs: [database-plan, database]
+    if: ${{ !cancelled() && !failure() && github.event.inputs.plan_only != 'true' && github.event.inputs.fresh_project != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      WRANGLER_SEND_METRICS: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - name: Deploy the real-time games
+        # Only when their code changed: a deploy ends every running match. The referee and the app wait for this job, because they point here.
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are not set: the games server cannot be deployed (docs/GAMES-SERVER.md)."
+            exit 1
+          fi
+          npm ci --prefix server/games
+          node tools/workers/deploy.mjs server/games https://socialhub-games.aliq0330.workers.dev
+      - name: The secret between Okey and its bank
+        # Made once and set on both sides, never shown. If the token may not do that, Okey still plays, without chip tables and saved results.
+        run: |
+          node tools/workers/share-secret.mjs server/games OKEY_BANK_SECRET "$SUPABASE_PROJECT_REF" \
+            || echo "::warning::OKEY_BANK_SECRET could not be set on both sides: Okey plays without chip tables and saved results (docs/GAMES-SERVER.md)."
+
   app:
-    needs: [database-plan, database, rooms]
+    needs: [database-plan, database, rooms, games, functions]
     # Run when the database job succeeded OR was skipped because nothing was pending; never after a failure.
     if: ${{ !cancelled() && !failure() && github.event.inputs.plan_only != 'true' && github.event.inputs.fresh_project != 'true' }}
     runs-on: ubuntu-latest
