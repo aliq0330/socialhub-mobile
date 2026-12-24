@@ -138,7 +138,7 @@ await new Promise((done) => {
     last = now;
     loops += 1;
     for (const p of phones) if (p.l.runner) p.l.advance(dt, p.party ? DRIVE[p.id](p) : p.sim.bot(p.l.runner.state, p.seat, p.level, p.memory, Math.random));
-    if (phones.every((p) => p.l.status === 'over') || now - t0 > Math.max(LENGTH * 3 + 60, N > 3 && !process.argv[4] ? 600 : 0) * 1000) { clearInterval(h); done(); }
+    if (phones.every((p) => p.l.status === 'over') || now - t0 > Math.max(LENGTH * 3 + 60, phones.some((p) => p.id === 'starship' || p.id === 'dragon') ? 600 : 0) * 1000) { clearInterval(h); done(); }
   }, 8);
 });
 const seconds = (Date.now() - t0) / 1000;
