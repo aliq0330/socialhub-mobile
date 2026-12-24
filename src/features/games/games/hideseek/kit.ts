@@ -1,0 +1,42 @@
+import type { KitSpec } from '../../kit/useMatchKit';
+
+export type HideSound = 'tap' | 'tick' | 'bad' | 'win' | 'lose' | 'cheer' | 'bump' | 'whoosh' | 'gong' | 'heart' | 'footstep' | 'seized' | 'good' | 'poof' | 'sonar' | 'dazed' | 'shock';
+
+export const hideseekKit: KitSpec<HideSound> = {
+  id: 'hideseek',
+  is3d: true,
+  without: ['speed', 'confirm'],
+  options: [
+    { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'wide' },
+    { key: 'figure', kind: 'choice', options: ['mine', 'girl', 'boy'], default: 'mine' },
+    { key: 'side', kind: 'choice', options: ['any', 'hide', 'seek'], default: 'any' },
+    { key: 'camera', kind: 'choice', options: ['near', 'wide', 'far'], default: 'wide' },
+    { key: 'stick', kind: 'choice', options: ['free', 'fixed'], default: 'free' },
+    { key: 'buttons', kind: 'choice', options: ['normal', 'large'], default: 'normal' },
+    { key: 'swap', kind: 'toggle', default: false },
+    { key: 'marks', kind: 'toggle', default: true },
+    { key: 'shake', kind: 'toggle', default: true },
+  ],
+  sounds: {
+    music: require('../../../../../assets/games/audio/hideseek.m4a') as number,
+    effects: {
+      tap: require('../../../../../assets/games/audio/fx_tap.m4a') as number,
+      tick: require('../../../../../assets/games/audio/fx_tick.m4a') as number,
+      good: require('../../../../../assets/games/audio/fx_good.m4a') as number,
+      bad: require('../../../../../assets/games/audio/fx_bad.m4a') as number,
+      win: require('../../../../../assets/games/audio/fx_win.m4a') as number,
+      lose: require('../../../../../assets/games/audio/fx_lose.m4a') as number,
+      cheer: require('../../../../../assets/games/audio/fx_cheer.m4a') as number,
+      bump: require('../../../../../assets/games/audio/fx_bump.m4a') as number,
+      whoosh: require('../../../../../assets/games/audio/fx_whoosh.m4a') as number,
+      gong: require('../../../../../assets/games/audio/fx_gong.m4a') as number,
+      heart: require('../../../../../assets/games/audio/fx_heart.m4a') as number,
+      footstep: require('../../../../../assets/games/audio/fx_footstep.m4a') as number,
+      seized: require('../../../../../assets/games/audio/fx_seized.m4a') as number,
+      poof: require('../../../../../assets/games/audio/fx_poof.m4a') as number,
+      sonar: require('../../../../../assets/games/audio/fx_sonar.m4a') as number,
+      dazed: require('../../../../../assets/games/audio/fx_dazed.m4a') as number,
+      shock: require('../../../../../assets/games/audio/fx_shock.m4a') as number,
+    },
+  },
+};

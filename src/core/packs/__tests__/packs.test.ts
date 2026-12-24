@@ -18,7 +18,7 @@ const GROUPS: ReadonlyArray<{ pack: RegExp; root: string; asked: Set<string>; le
   { pack: /^racing-/, root: 'racing', asked: names('features/games/games/racing/rendering/assetFiles.ts', /'((?:cars|world)\/[^']+)'/g) },
   { pack: /^headball/, root: 'games/headball', asked: new Set(['body.glb', ...[...src('features/games/games/headball/skins.ts').split('export const HAIR')[1]!.split('};')[0]!.matchAll(/(\w+): '#/g)].map((m) => `heads/${m[1]!}.glb`)]), least: 11 },
   { pack: /^nightfall/, root: 'nightfall', asked: names('features/games/games/nightfall/render/assetFiles.ts', /'((?:models|textures|maps)\/[^']+)'/g) },
-  ...['chess', 'dragon', 'korebe', 'starship'].map((g) => ({ pack: new RegExp(`^game-${g}`), root: `games/${g}`, asked: new Set(readdirSync(join(ROOT, 'src/features/games/games', g, 'view')).filter((f) => f.endsWith('.ts')).flatMap((f) => [...src(`features/games/games/${g}/view/${f}`).matchAll(new RegExp(`packed\\('${g}', '([^']+)'\\)`, 'g'))].map((m) => m[1]!))), least: 3 })),
+  ...['chess', 'dragon', 'hideseek', 'korebe', 'starship'].map((g) => ({ pack: new RegExp(`^game-${g}`), root: `games/${g}`, asked: new Set(readdirSync(join(ROOT, 'src/features/games/games', g, 'view')).filter((f) => f.endsWith('.ts')).flatMap((f) => [...src(`features/games/games/${g}/view/${f}`).matchAll(new RegExp(`packed\\('${g}', '([^']+)'\\)`, 'g'))].map((m) => m[1]!))), least: 3 })),
 ];
 const bytes = (f: string) => {
   const b = readFileSync(f);
@@ -29,7 +29,7 @@ describe('packs of bundled files (npm install makes them: tools/packs.mjs)', () 
   it('the list the app reads names exactly the packs that are there', () => {
     const listed = [...LIST.matchAll(/assets\/packs\/([^']+)'/g)].map((m) => m[1]!);
     assert.deepEqual([...listed].sort(), readdirSync(PACKS).sort());
-    assert.ok(listed.length < 60, `${listed.length} packs`);
+    assert.ok(listed.length < 64, `${listed.length} packs`); // one more per game; the real limit, 1000 files in an update, is in core/__tests__/assetCount.test.ts
   });
 
   for (const g of GROUPS) {

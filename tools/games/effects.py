@@ -789,6 +789,32 @@ def wind_go(): return room(fade(mix((mallet('A5', .3, .9, False)[:30000] * np.li
 def wind_finish(): return room(mix(*[(brass(n, d, .8), at) for n, d, at in (('D5', .16, 0), ('F#5', .16, .16), ('A5', .16, .32), ('D6', .8, .48), ('A5', .8, .48), ('F#5', .8, .48))], *[(bell(n, 1, .5)[:50000] * np.linspace(1, 0, 50000), .48 + i * .07) for i, n in enumerate(('D6', 'A6', 'D7'))], (sweep(1.0, 700, 5200, .5) * .5, .1)), .32, .9)
 
 
+def poof():
+    """Somebody becomes a thing: a soft burst of air and a wink of small bells."""
+    d = .5
+    t = t_(d)
+    air = (bandpass(noise(d), 300, 1500) * np.exp(-t * 9) + lowpass(noise(d), 300) * np.exp(-t * 14) * 1.3) * np.clip(t / .012, 0, 1)
+    pop = np.sin(2 * np.pi * np.cumsum(520 * np.exp(-t * 9) + 130) / SR) * np.exp(-t * 15) * .7
+    return room(fade(mix((air + pop, 0), *[(mallet(n, .1, .45 - i * .06, False)[:14000] * np.linspace(1, 0, 14000), .09 + i * .05) for i, n in enumerate(['E6', 'G#6', 'B6'])]), .002, .1), .25, .5)
+
+
+def shock():
+    """The counter-attack: a wave runs outwards."""
+    d = .8
+    t = t_(d)
+    wave = np.sin(2 * np.pi * np.cumsum(620 * np.exp(-t * 7) + 60) / SR) * np.exp(-t * 6)
+    crack = bandpass(noise(d), 1200, 7000) * np.exp(-t * 26) * .7
+    return room(fade(mix((wave + crack, 0), (ring(.5, (988, .4, 9), (1480, .3, 12), (2217, .2, 16)), .02), (kick(1, 170, 44, .3), 0)), .001, .15), .3, .7)
+
+
+def dazed():
+    """Stars around the head: small bells that go round and get tired."""
+    d = 1.5
+    t = t_(d)
+    wob = np.sin(2 * np.pi * np.cumsum(420 + 60 * np.sin(2 * np.pi * 5.5 * t) - 90 * t / d) / SR) * np.exp(-t * 2.2) * .28
+    return room(fade(mix((wob, 0), *[(bell(n, .3, .38 * (1 - i * .09))[:20000] * np.linspace(1, 0, 20000), i * .16) for i, n in enumerate(['E6', 'C#6', 'F#6', 'D6', 'E6', 'C6', 'D#6'])]), .002, .2), .35, .9)
+
+
 def dragonroar():
     """Ejderha Geçidi: a big animal, not a monster: a throat that rattles, two formants that open and close, and the cave answers."""
     d = 1.9; t = t_(d); g = np.random.default_rng(41)
@@ -838,7 +864,7 @@ def sizzle():
     return room(fade(plop + hiss + bub, .003, .15), .2, .7)
 
 
-ALL = [dragonroar, dragonfire, glasscrack, shatter, glasschime, sizzle, wind_jump, wind_land, wind_near, wind_bead, wind_turbo, wind_fall, wind_back, wind_rail, wind_flip, wind_count, wind_go, wind_finish, crown, disc, spill, line, pebble, store, scoop, domino, knock, build, landmark, coins, cash, plane, freeze, klaxon, vent, jobdone, meeting, launch, vote, door, blackout, reveal, steam, lane, clack, pins, gutter, machine, strike, spare, gust, whirl, hail, thunder, last, caught, slam, buzz, steal, handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
+ALL = [poof, shock, dazed, dragonroar, dragonfire, glasscrack, shatter, glasschime, sizzle, wind_jump, wind_land, wind_near, wind_bead, wind_turbo, wind_fall, wind_back, wind_rail, wind_flip, wind_count, wind_go, wind_finish, crown, disc, spill, line, pebble, store, scoop, domino, knock, build, landmark, coins, cash, plane, freeze, klaxon, vent, jobdone, meeting, launch, vote, door, blackout, reveal, steam, lane, clack, pins, gutter, machine, strike, spare, gust, whirl, hail, thunder, last, caught, slam, buzz, steal, handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

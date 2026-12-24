@@ -19,10 +19,11 @@ NIGHTFALL server process (`server/nightfall/src/arena.ts`; WebSocket `/arena`). 
 - **`link.ts`** `ArenaLink`: the connection with reconnecting; **`useArena.ts`**: the hook for a screen (`hud` for React, `frame()` for the 3D scene);
   **`ArenaCards.tsx`**, **`HoldButton.tsx`**: clock, waiting card, statistics, big buttons that work with several fingers.
 
-## Matches for more than two (`party.ts`; Körebe, `docs/KOREBE.md`; Gemideki Hain, `docs/STARSHIP.md`; Ejderha Geçidi, `docs/DRAGON.md`)
+## Matches for more than two (`party.ts`; Körebe, `docs/KOREBE.md`; Gemideki Hain, `docs/STARSHIP.md`; Ejderha Geçidi, `docs/DRAGON.md`; Hangisi Sahte?, `docs/HIDE-SEEK.md`)
 - **`PartySim`**: like `ArenaSim`, but with as many seats as the rules want and **a view per seat**: `view(state, seat)` is all that a phone is ever sent. Hidden things are not in the message.
 - **`PartyMatch`**: 30 steps and 15 pictures a second. The computer plays the empty seats and takes over, after 5 seconds, the seat of a person whose line broke, until they are back; the match never
   pauses. It starts when everybody is there, 25 seconds after the first at the latest, and ends when fewer than two people are left. Spectators get the picture five seconds late.
+- **Only what changed travels**: a value that is the same as in the last picture is left out (`thin`, put back by `whole`); lists named in `rows` of the simulation (each row starts with its number) send only the rows that changed. `Send` answers `false` when the hub dropped a picture for a slow phone; the next one is then measured against the last picture that really went out.
 - **`PartyLine`**: the phone moves only its own body ahead of the server and smooths the others; **`PartySolo`**: the same match against the computer, on the phone. **`useParty.ts`** is the hook,
   **`Joystick.tsx`** the stick.
 - **`partyReferee`** (`referee.ts`) books the result; who left early gets no points.
@@ -55,6 +56,6 @@ The Render service of NIGHTFALL (`render.yaml`, `autoDeploy` from `main`); nothi
 ## Tests
 - `src/features/games/kit/arena/__tests__/arena.test.ts`: simulations, matches, prediction with a 120 ms line, two phones and the hub with a broken line, who may join, the referee.
 - `src/features/games/games/headball/__tests__/headball.test.ts`: the two shots, the strip on every screen size, every head with its parts and size.
-- `party.test.ts` (same folder) and `games/{korebe,dragon}/__tests__/*.test.ts`: seven seats, computers taking over, what each seat is told, late spectators, the referee.
-- `node tools/nightfall/arena-live.mjs 10 60`: the built server process, a pretend Supabase, real WebSockets, ten matches at once (in turn hockey, head football, Körebe, Gemideki Hain and Ejderha Geçidi, five people in the last three); prints the server's CPU. A match of Gemideki Hain needs up to ten minutes; `3 60` leaves it and Ejderha Geçidi out.
-- `supabase/verification/local_referee.sh hockey headball korebe starship dragon`: result, double reports and rewards in a real Postgres.
+- `party.test.ts` (same folder) and `games/{korebe,dragon,hideseek}/__tests__/*.test.ts`: seven seats, computers taking over, what each seat is told, late spectators, the referee.
+- `node tools/nightfall/arena-live.mjs 12 60` (a third word = only that game, e.g. `3 30 hideseek`): the built server process, a pretend Supabase, real WebSockets, twelve matches at once (the six games in turn, five or six people in the last four); prints the server's CPU. A match of Gemideki Hain needs up to ten minutes; `3 60` leaves the later games out.
+- `supabase/verification/local_referee.sh hockey headball korebe starship dragon hideseek`: result, double reports and rewards in a real Postgres.

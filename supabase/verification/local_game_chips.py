@@ -478,5 +478,14 @@ e = apply(COINS) + apply(CHIPS)
 check("both apply again", "ERROR" not in e, e)
 check("... and the numbers are back", run("select coin_participation from public.game_reward_configs where game_id = 'chess' and is_active")[0] == "25" and bal(A, "chess") == 1000)
 
+print("== games that came after the chips")
+LATER = {"20270128000000_games_wave12": {"dragon": (8, 12, 4)}, "20270129000000_games_wave13": {"hideseek": (8, 12, 4)}}
+for name, games in LATER.items():
+    e = apply(name)
+    check(f"{name} applies", "ERROR" not in e, e)
+    cfg = {r["game_id"]: r for r in js("select jsonb_agg(to_jsonb(c)) from public.game_reward_configs c where is_active")[0]}
+    check(f"{name}: coins by the length of the match", all(nums(g) == n for g, n in games.items()), {g: nums(g) for g in games})
+    check(f"{name}: its daily missions pay 20", js("select jsonb_agg(distinct reward_coins) from public.missions where period = 'daily'")[0] == [20])
+
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

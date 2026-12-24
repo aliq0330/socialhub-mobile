@@ -1,5 +1,6 @@
 import { headballSim } from '../../../src/features/games/games/headball/engine/sim.ts';
 import { hockeySim } from '../../../src/features/games/games/hockey/engine/sim.ts';
+import { hideseekSim } from '../../../src/features/games/games/hideseek/engine/sim.ts';
 import { korebeSim } from '../../../src/features/games/games/korebe/engine/sim.ts';
 import { dragonSim } from '../../../src/features/games/games/dragon/engine/sim.ts';
 import { starshipSim } from '../../../src/features/games/games/starship/engine/sim.ts';
@@ -8,12 +9,12 @@ import { PartyMatch, type PartySim } from '../../../src/features/games/kit/arena
 import type { ArenaMatchLike, ArenaResult, ArenaSettings, ArenaSim } from '../../../src/features/games/kit/arena/types.ts';
 
 /**
- * The arena (docs/ARENA.md): the platform's games of reflexes, Hava Hokeyi, Kafa Topu and Körebe. The clock beats 60 times a second. A phone joins with its
+ * The arena (docs/ARENA.md): the platform's games of reflexes, Hava Hokeyi, Kafa Topu, Körebe, Gemideki Hain and Hangisi Sahte. The clock beats 60 times a second. A phone joins with its
  * Supabase login and its room; the database says who may play and by which rules, never the phone. The `game-referee` function asks for the result.
  */
 const SIMS: Readonly<Record<string, ArenaSim>> = { hockey: hockeySim as unknown as ArenaSim, headball: headballSim as unknown as ArenaSim };
 /** Games with more than two seats; the computer plays the empty ones (docs/ARENA.md). */
-const PARTIES: Readonly<Record<string, { sim: PartySim; most: number }>> = { korebe: { sim: korebeSim as unknown as PartySim, most: 7 }, starship: { sim: starshipSim as unknown as PartySim, most: 8 }, dragon: { sim: dragonSim as unknown as PartySim, most: 8 } };
+const PARTIES: Readonly<Record<string, { sim: PartySim; most: number }>> = { korebe: { sim: korebeSim as unknown as PartySim, most: 7 }, starship: { sim: starshipSim as unknown as PartySim, most: 8 }, dragon: { sim: dragonSim as unknown as PartySim, most: 8 }, hideseek: { sim: hideseekSim as unknown as PartySim, most: 8 } };
 
 /** What the database says about a person in a room. */
 export interface Ticket { user: string; session: string; game: string; players: string[]; settings: ArenaSettings; live: boolean }
@@ -31,7 +32,7 @@ const MAX_LIST = 60;
 const KEEP_OVER_MS = 15 * 60_000;
 const KEEP_EMPTY_MS = 90_000;
 
-export interface Wire { send: Send; close(code: number, reason: string): void; buffered(): number }
+export interface Wire { send(text: string): void; close(code: number, reason: string): void; buffered(): number }
 interface Conn { wire: Wire; send: Send; match: ArenaMatchLike | null; seat: number; joining: boolean; tokens: number; seen: number; since: number }
 
 export class ArenaHub {
@@ -51,7 +52,7 @@ export class ArenaHub {
     const c: Conn = {
       wire, match: null, seat: -1, joining: false, tokens: RATE * 3, seen: now, since: now,
       // A phone that cannot keep up gets fewer pictures, never an ever longer queue.
-      send: (text) => { if (wire.buffered() < 64_000 || !text.startsWith('{"t":"s"')) wire.send(text); },
+      send: (text) => { if (wire.buffered() >= 64_000 && text.startsWith('{"t":"s"')) return false; wire.send(text); return true; },
     };
     this.conns.add(c);
     return c;

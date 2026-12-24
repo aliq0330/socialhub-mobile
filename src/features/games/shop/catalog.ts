@@ -180,6 +180,16 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
     set: ['space_royal', 'ice_gold', 'pod_candy'],
     earned: { ice_emerald: 'level', pod_candy: 'achievement' },
   },
+  hideseek: {
+    slots: [
+      { slot: 'puff', icon: 'cloud', items: { mint: 'common', candy: 'rare', fire: 'rare', magic: 'epic', gold: 'legendary' } },
+      { slot: 'wave', icon: 'flash', items: { ice: 'common', rose: 'common', lime: 'rare', violet: 'rare', ruby: 'epic' } },
+      { slot: 'mark', icon: 'disc', items: { white: 'common', lime: 'common', cyan: 'rare', pink: 'epic', gold: 'epic' } },
+      { slot: 'sky', icon: 'sun', items: { morning: 'common', sunset: 'rare', cherry: 'rare', lilac: 'epic', moon: 'legendary' } },
+    ],
+    set: ['puff_gold', 'mark_gold', 'sky_moon'],
+    earned: { wave_violet: 'level', mark_pink: 'achievement' },
+  },
   dragon: {
     slots: [
       { slot: 'glass', icon: 'cube-outline', items: { rose: 'common', jade: 'common', amethyst: 'rare', ice: 'rare', obsidian: 'epic', sun: 'legendary' } },

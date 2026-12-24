@@ -346,6 +346,24 @@ def forbidden():
     for i,(w,z) in enumerate(((1.45,.2),(1.0,-.2))): g.append(extr(rrect(w,.17,.08),.06,M(INK,.3),((w-1.45)/2,-.09,z),bevel=.02))
     g.append(extr(rrect(2.35,.19,.09),.1,M(RED,.12),(0,-.17,.02),(90,-19,0),bevel=.04)); grp(g,(1.05,-.95,.15),(-8,-9,18))
     for x,z,ry,c in((1.35,2.75,-58,YEL),(1.95,2.15,-80,YEL),(.65,3.1,-34,YEL)): extr(rrect(.62,.16,.08),.16,M(c,.12),(x,-.3,z),(90,ry,0),bevel=.05)
+@art(rim='#8CFFD8',yaw=-10,pitch=5)
+def hideseek():
+    # a vase that only pretends: eyes, a grin, two feet, and the glass that looks for it
+    V=M('#19B7A0',.16); Y=M('#FFD23F',.2); w=M(W,.12); k=M('#132043',.12)
+    prof=[(0,-1.2),(.62,-1.2),(.7,-1.1),(1.02,-.55),(1.12,-.05),(1.0,.45),(.62,.86),(.5,1.02),(.56,1.18),(.76,1.3),(.7,1.36),(.46,1.24),(0,1.1)]
+    o=[slathe(prof,V),tor(1.075,.05,Y,(0,0,-.38)),tor(.93,.05,Y,(0,0,-.72)),tor(.7,.075,Y,(0,0,1.31))]
+    for s,z in((-1,.28),(1,.33)): o+=[sph(.35,w,(s*.4,-.93,z),(1,.5,1.18)),sph(.18,k,(s*.4+.09,-1.09,z+.02),(1,.45,1.1)),sph(.06,M('#FFFFFF',.05,emit=1),(s*.4+.03,-1.18,z+.12),(1,.5,1))]
+    o.append(tube([(-.34,-1.05,-.14),(-.12,-1.13,-.25),(.14,-1.13,-.25),(.38,-1.03,-.1)],.05,k))
+    for a,c,l in((-24,'#FF6FA8',1.0),(4,'#FFC93C',1.25),(28,'#FF7A45',.95)):
+        t=math.radians(a); x,z=math.sin(t)*l,1.2+math.cos(t)*l; o.append(tube([(0,0,1.1),(x*.45,0,1.2+(z-1.2)*.55),(x,-.04,z)],.055,M(GRN)))
+        for i in range(6): b=math.pi*i/3; o.append(sph(.2,M(c,.25),(x+.2*math.cos(b),-.1,z+.2*math.sin(b)),(1,.5,1)))
+        o.append(sph(.15,M('#FFF3C4',.2),(x,-.2,z),(1,.7,1)))
+    for s in(-1,1): o+=[tube([(s*.36,-.05,-1.1),(s*.42,-.05,-1.45),(s*.4,-.08,-1.72)],.1,k),sph(.3,M('#FF7A45',.18),(s*.46,-.24,-1.8),(1,1.45,.6))]
+    grp(o,(-.3,.1,1.35),(0,-7,-6),.98)
+    g=[tor(.72,.13,M('#FFC93C',.12,.5),(0,0,0),(90,0,0)),extr(circ(.68,48),.05,M('#BDEBFF',.05,0,1),(0,0,0),bevel=.01),tube([(.52,0,-.52),(.86,0,-.86)],.12,M('#C9D6EA',.1,.8)),tube([(.86,0,-.86),(1.42,0,-1.42)],.17,M('#E2463A',.18))]
+    g.append(extr(soft([(-.4,.12),(-.12,.42),(.0,.36),(-.3,.05)],2),.03,M(W,.05,emit=.5),(0,-.05,.06),bevel=.01))
+    grp(g,(1.12,-1.25,.62),(4,-6,12),.86)
+    for x,z,r,c in((-1.85,2.6,.24,'#FFC93C'),(1.85,2.7,.28,'#FF6FA8'),(-1.95,-.1,.18,'#5AC8FF')): extr(soft(star(r*1.35)),.16,M(c),(x,-.3,z),bevel=.05)
 @art(rim='#7FE3FF',yaw=-16,pitch=8)
 def starship():
     # a fat little ship with somebody behind its window whose eyes glow, a planet and a crystal of ice

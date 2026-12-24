@@ -87,6 +87,7 @@ export const HEADBALL_PACKS: readonly PackRef[] = [
 export const GAME_PACKS = {
   chess: [require('../../../assets/packs/game-chess.bin')],
   dragon: [require('../../../assets/packs/game-dragon.bin')],
+  hideseek: [require('../../../assets/packs/game-hideseek.bin')],
   korebe: [require('../../../assets/packs/game-korebe.bin')],
   starship: [require('../../../assets/packs/game-starship.bin')],
 } satisfies Readonly<Record<string, readonly PackRef[]>>;
