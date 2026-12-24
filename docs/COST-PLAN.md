@@ -72,3 +72,26 @@ Bedeli: veritabanı baştan yazılır (D1, SQLite tabanlı; RLS yok, tüm yetki 
 kurulur (e-posta gönderimi ayrıca); D1 veritabanı başına 10 GB (büyükte yüzden fazla veritabanına bölmek gerekir), hesap başına 1 TB (artırma istenir), her
 veritabanı tek iş parçacıklı. Kaynak: [Workers](https://developers.cloudflare.com/workers/platform/pricing/) ·
 [D1 fiyat](https://developers.cloudflare.com/d1/platform/pricing/) · [D1 sınırlar](https://developers.cloudflare.com/d1/platform/limits/).
+
+## 8. Dört adım bitince ve sesli konuşma da eklenince (2026-12-24, sahibin sorusu; hesap, ölçüm değil)
+**Cloudflare'da:** mekanlar; yarış hayaletleri ve canlı çizim; NIGHTFALL, Okey ve 8 arena oyunu; sohbet ve oyun bildirimleri; sohbet dosyaları; sesli konuşma (yapılırsa).
+**Supabase'de:** giriş ve hesaplar, veritabanı, mesajların kendisi, mağaza, oyun hakemi, profil ve gönderi resimleri.
+
+| Kalem (ABD doları / ay) | Ayda 100 bin aktif | Ayda 1 milyon aktif | Aynı anda 100 bin | Aynı anda 1 milyon |
+| --- | --- | --- | --- | --- |
+| Mekanlar | 170 | 1.700 | 8.100 | 81.000 |
+| Hayaletler ve çizim | 120 | 1.200 | 5.600 | 56.000 |
+| Canlı oyunlar | 340 | 3.400 | 16.100 | 161.000 |
+| Bildirimler | 90 | 900 | 4.100 | 41.000 |
+| Sesli konuşma | 290 | 3.300 | 16.000 | 161.000 |
+| Sohbet dosyaları (1. yılın sonu) | 200 | 2.000 | 9.600 | 96.000 |
+| **Cloudflare** | **1.200** | **12.500** | **60.000** | **600.000** |
+| Supabase: plan, sunucu, aktif kullanıcı | 140 | 3.900 | 19.000 | 184.000 |
+| Supabase: hakem ve veri çıkışı | 280 | 3.000 | 14.500 | 146.000 |
+| **Toplam** | **1.600** | **19.400** | **93.000** | **930.000** |
+
+- §4 varsayımları + günde 10 dakika canlı oyun (maç başına 4 kişi, saniyede 30 mesaj) + 5 dakika hayalet/çizim. "Aynı anda", günlük aktifin %7'si sayıldı: 100 bin eşzamanlı ≈ günde
+  1,4 milyon, ayda 4,8 milyon kişi; 1 milyon eşzamanlı ≈ ayda 48 milyon kişi. O ölçekte liste fiyatı ve tek Supabase veritabanı varsayımı geçerli değildir (bölme ve özel anlaşma gerekir).
+- Canlı oyun kalemi §3'teki kaba tahminden (150 / 1.500) yüksek: bu kez kodun gerçek mesaj hızıyla hesaplandı. R2 fiyatı 2027-01-01'den sonraki 0,0185 $/GB-ay.
+- Ses: Cloudflare Realtime SFU, kişi başına günde 10 dakika. Yerel ses modülü gerektirir: Expo Go'da çalışmaz, kendi derlememiz gerekir.
+- Bugün: 1. adım ücretsiz plana sığar; canlı oyunlar için Workers Paid (5 $/ay) gerekir.

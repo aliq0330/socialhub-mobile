@@ -282,3 +282,15 @@ describe('racing calls', () => {
     g.close();
   });
 });
+
+describe('live pictures of the games', () => {
+  it('go through the relay when there is one, under the names the database decides about', () => {
+    const opened: string[] = [];
+    const client = { channel: () => assert.fail('Supabase Realtime is not used') } as never;
+    const service = new SupabaseGamesService(client, (topic) => { opened.push(topic); return { send: () => undefined, close: () => undefined }; });
+    service.subwayGhosts('r1', () => undefined).close();
+    service.racingGhosts('r1', () => undefined).close();
+    service.drawing('r1', 'u1', () => undefined).close();
+    assert.deepEqual(opened, ['game:r1:ghost', 'game:r1:ghost', 'game:r1:draw:u1']);
+  });
+});

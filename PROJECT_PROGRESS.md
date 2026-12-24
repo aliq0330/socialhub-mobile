@@ -1867,6 +1867,14 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulama:** `tsc` temiz (uygulama, sunucu); `main` alındıktan sonra `npm test` 2848 test geçti; lint 0 hata; `i18n:check`, `check-migrations` geçti; yerel Postgres'te hakem 66/66; derlenmiş sunucuda gerçek WebSocket'lerle aynı anda 2 maç bitti (hiçbir arayana sahte eşya söylenmedi); web derlemesinde 844x390 ve 390x844 ekranlarda saklanan, arayan, izleyen ve radar görüldü.
 - **Durum:** `LOCAL_TESTED`, birleştirilmedi (sahibin onayı bekleniyor). **Denenmedi:** telefon (hız, ısınma, dokunma hissi) ve gerçek kişilerle maç.
 
+## 10ev. Cloudflare 1. adım: yarış hayaletleri ve canlı çizim (2026-12-24, dal `claude/sharp-volta-h26tyl`, sahibin isteği: kalanların hepsi sırayla)
+- **Sahibin planı (4 adım, 4 PR):** (1) hayaletler + canlı çizim, (2) NIGHTFALL, Okey, 8 arena oyunu (önce Workers Paid 5 $/ay ve Okey için yönetici anahtarı izni), (3) sohbet ve oyun bildirimleri, (4) sohbet dosyaları (önce R2 açılacak). Supabase'de kalanlar: giriş, hesaplar, veritabanı, mesajların kendisi, mağaza, hakem.
+- **Yapılan:** `server/rooms` içine ikinci oda türü (`topic.ts`, `/topic/<konu>`); ortak kod `src/core/relay/` (`wire`, `topics`, kendiliğinden yeniden bağlanan `TopicLine`); oyun servisi hattı `games/services/index.ts` içinde seçer (`EXPO_PUBLIC_GAMES_LIVE_PROVIDER=supabase` geri dönüş). Sunucu artık yalnız kodu değişince yüklenir (`tools/workers/deploy.mjs`). Maliyet: `docs/COST-PLAN.md` §8.
+- **Testler:** tsc temiz; `npm test` 2857/2857; lint 0 hata; `tools/rooms/relay-check.mjs` 24/24 (gerçek Worker yerelde, gerçek WebSocket; bir kez, arka planda paket kurulurken "flood" kontrolü kaldı, yük yokken iki kez 24/24); canlı Supabase'de iki izin fonksiyonu var ve girişsiz çağrıyı reddediyor.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED`; yerel uçtan uca denendi. **Doğrulanmadı:** gerçek hesaplarla yarış ve çizim, telefon.
+- **Mekanlar:** sahip iki kişinin birbirini gördüğünü bildirdi (2026-12-24).
+- **Bulgu:** `okey-server.onrender.com` 404 (Okey çevrim içi çalışmıyor); `nightfall-server-73fm.onrender.com` uykudan 46 sn'de uyandı.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-24 (doksan birinci kayıt)
 - **Görev:** Hangisi Sahte? baştan: gece vakti eski okul, omuz arkası kamera (bölüm 10eu).

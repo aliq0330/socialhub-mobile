@@ -11,6 +11,7 @@ const rawSupabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? 
 const rawAssetBaseUrl = process.env.EXPO_PUBLIC_ASSET_BASE_URL?.trim() ?? '';
 const rawMovementProvider = process.env.EXPO_PUBLIC_MOVEMENT_PROVIDER?.trim() ?? '';
 const rawRoomsUrl = process.env.EXPO_PUBLIC_ROOMS_URL?.trim() ?? '';
+const rawGamesLiveProvider = process.env.EXPO_PUBLIC_GAMES_LIVE_PROVIDER?.trim() ?? '';
 const rawErrorReportingDsn = process.env.EXPO_PUBLIC_ERROR_REPORTING_DSN?.trim() ?? '';
 const rawAppEnv = process.env.EXPO_PUBLIC_APP_ENV?.trim() ?? '';
 
@@ -69,6 +70,9 @@ export const movementProviderRequest: string = rawMovementProvider;
 
 /** Address of the room relay on Cloudflare (`server/rooms/`). Public; only `wss` is accepted, anything else means the deployed one. */
 export const roomsUrl: string = /^wss:\/\/[^\s/]+/i.test(rawRoomsUrl) ? rawRoomsUrl : 'wss://socialhub-rooms.aliq0330.workers.dev';
+
+/** Who carries the live pictures of the games (ghosts of a race, a live drawing): the relay above, or `supabase` as the way back. */
+export const gamesLiveProvider: 'cloudflare' | 'supabase' = rawGamesLiveProvider.toLowerCase() === 'supabase' ? 'supabase' : 'cloudflare';
 
 /** DSN of the error-reporting service (a public identifier, not a secret). Empty = none; reports then only go to the start-up trail. */
 export const errorReportingDsn: string | null = /^https:\/\/[^\s/]+/i.test(rawErrorReportingDsn) ? rawErrorReportingDsn : null;

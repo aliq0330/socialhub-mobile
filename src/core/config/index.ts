@@ -4,6 +4,7 @@ export {
   errorReportingDsn,
   isSupabaseConfigured,
   movementProviderRequest,
+  gamesLiveProvider,
   roomsUrl,
   supabaseConfig,
   supabaseUrlRequest,
