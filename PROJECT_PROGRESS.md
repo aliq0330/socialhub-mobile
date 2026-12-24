@@ -1844,12 +1844,13 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Açık:** `arena-live.mjs 5 40` koşusunda Gemideki Hain maçı 600 saniyelik sınırda hâlâ sürüyordu (bu oyunda bir maç 8 dakika ve üstüne toplantılarla en çok 12 dakika sürebilir; oyunun kuralları bu işte değişmedi), bu yüzden o koşunun üç denetimi geçmedi. Yakan Top ayrı koşuldu.
 - **Görüldü, bu işten değil:** Gemideki Hain'de kalite maç içinde kendiliğinden düşünce rol kartındaki avatarın gözleri beyaz çiziliyor (tarayıcı, yazılım WebGL; avatar ve oyun kodu bu işte değişmedi). Bakılmalı.
 - **Denenmedi:** telefon (kare hızı, dokunma hissi, ses, titreşim), gerçek insanlarla maç, gerçek ağ gecikmesi.
+- **Durum:** **MERGED** (PR [#196](https://github.com/aliq0330/socialhub-mobile/pull/196)). Birleşme sonrası CI, Web ve Deploy yeşil: `20270131000000_games_wave15.sql` uygulandı, `game-referee` yayımlandı, EAS `preview` güncellendi, arena sunucusu yeni sürümle yeniden başladı.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-24 (seksen dokuzuncu kayıt)
 - **Görev:** Yeni oyun Yakan Top 4'e 4 (bölüm 10es).
 - **Önemli dosyalar:** `src/features/games/games/dodgeball/`, `src/features/games/kit/arena/AimButton.tsx`, `tools/games/dodgeball/`, `tools/packs.mjs`, `src/features/games/kit/stage/assets.ts`, `supabase/migrations/20270131000000_games_wave15.sql`, `docs/DODGEBALL.md`.
-- **Son durum:** bölüm 10es; PR açılıyor, birleştirme onayı görevle verildi; telefonda denenmedi.
+- **Son durum:** bölüm 10es; PR #196 birleşti ve yayında; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-24 (seksen sekizinci kayıt)
