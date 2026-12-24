@@ -1808,13 +1808,14 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Mağaza:** 22 tezgâh malı (cam, ejderha, lav, yumurta, halka) ve ötekilerle toplam 31 ürün, görevler, başarımlar: `20270128000000_games_wave12.sql`.
 - **1000 dosya sınırı:** yeni oyunla bir güncelleme sınırı aşıyordu; satranç, Körebe, Gemideki Hain ve Ejderha Geçidi'nin dosyaları oyun başına tek pakete alındı (`tools/packs.mjs`, `packed()` `kit/stage/assets.ts`).
 - **Sınama:** tsc temiz; `npm test` 2751 geçti; yerel Postgres: mağazalar 161, teklifler 46, fişler 134, hakem 63 + 56; gerçek sunucu süreciyle beş bağlantılı maç (`arena-live.mjs 5 60`) geçti; web derlemesinde 390x844, 844x390 ve 667x375, Türkçe ve İngilizce, ayarlar, maç içinde kalite değiştirme, deneme odası. `npm run lint`: yalnız `enkaz/` paketleri bu makinede kurulu olmadığı için hata, bu işten değil.
-- **Durum:** `CODE_COMPLETE`. **Denenmedi:** telefonda hiçbir şey (hız, dönüş, parmak hissi, ses), gerçek kullanıcılarla çevrim içi maç.
+- **Durum:** **MERGED** (PR [#192](https://github.com/aliq0330/socialhub-mobile/pull/192)); birleşme sonrası CI, Web ve Deploy yeşil (migration uygulandı, `game-referee` yayımlandı, EAS `preview` güncellendi), arena sunucusu yeniden başladı ve yanıt veriyor. **Denenmedi:** telefonda hiçbir şey (hız, dönüş, parmak hissi, ses), gerçek kullanıcılarla çevrim içi maç.
+- **Yeni kalıcı kural (sahibin onayı: "Evet, kuralı ekle"):** RULES.md J.18, yeni 3D aksiyon oyunları yatay başlar, ayardan dik seçilebilir.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-24 (seksen altıncı kayıt)
 - **Görev:** Yeni oyun Ejderha Geçidi (bölüm 10ep).
 - **Önemli dosyalar:** `src/features/games/games/dragon/`, `tools/games/dragon/`, `assets/games/dragon/`, `server/nightfall/src/arena.ts`, `tools/packs.mjs`, `src/features/games/kit/stage/assets.ts`, `supabase/migrations/20270128000000_games_wave12.sql`, `docs/DRAGON.md`.
-- **Son durum:** bölüm 10ep; telefonda denenmedi.
+- **Son durum:** bölüm 10ep; PR #192 birleşti ve yayında; RULES.md J.18 eklendi; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (seksen beşinci kayıt)
