@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-import { loadModel, loadPicture, meshGeometry } from '../../../kit/stage/assets';
+import { loadModel, loadPicture, meshGeometry, packed } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { eyeAt, fitDistance, type Point } from '../../../kit/stage/frame';
 import { createOrbit } from '../../../kit/stage/orbit';
@@ -17,8 +17,8 @@ import { BALLS, BOARDS, TIMES } from '../skins';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const MODEL = require('../../../../../../assets/games/golf/golf.glb') as number;
-const TURF = require('../../../../../../assets/games/textures/turf.jpg') as number;
-const FELT = require('../../../../../../assets/games/textures/felt.jpg') as number;
+const TURF = packed('textures', 'turf.jpg');
+const FELT = packed('textures', 'felt.jpg');
 
 
 /** The ball is drawn a little larger than it is: easier to see on a phone. */

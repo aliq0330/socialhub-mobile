@@ -18,6 +18,7 @@ const GROUPS: ReadonlyArray<{ pack: RegExp; root: string; asked: Set<string>; le
   { pack: /^racing-/, root: 'racing', asked: names('features/games/games/racing/rendering/assetFiles.ts', /'((?:cars|world)\/[^']+)'/g) },
   { pack: /^headball/, root: 'games/headball', asked: new Set(['body.glb', ...[...src('features/games/games/headball/skins.ts').split('export const HAIR')[1]!.split('};')[0]!.matchAll(/(\w+): '#/g)].map((m) => `heads/${m[1]!}.glb`)]), least: 11 },
   { pack: /^nightfall/, root: 'nightfall', asked: names('features/games/games/nightfall/render/assetFiles.ts', /'((?:models|textures|maps)\/[^']+)'/g) },
+  { pack: /^game-textures/, root: 'games/textures', asked: new Set(['features/games/kit/stage/table.ts', ...['checkers', 'domino', 'golf', 'headball', 'hoops', 'mangala', 'pool'].map((g) => `features/games/games/${g}/view/scene.ts`), 'features/games/games/korebe/view/hall.ts'].flatMap((f) => [...names(f, /packed\('textures', '([^']+)'\)/g)])), least: 14 },
   { pack: /^game-rooms/, root: 'games/rooms', asked: names('features/games/kit/stage/room.ts', /packed\('rooms', '([^']+)'\)/g), least: 9 },
   ...['chess', 'dragon', 'giantball', 'korebe', 'starship'].map((g) => ({ pack: new RegExp(`^game-${g}`), root: `games/${g}`, asked: new Set(readdirSync(join(ROOT, 'src/features/games/games', g, 'view')).filter((f) => f.endsWith('.ts')).flatMap((f) => [...src(`features/games/games/${g}/view/${f}`).matchAll(new RegExp(`packed\\('${g}', '([^']+)'\\)`, 'g'))].map((m) => m[1]!))), least: 3 })),
 ];

@@ -6,10 +6,10 @@ import { describe, it } from 'node:test';
 
 /**
  * EAS Update refuses an update with more than 1000 files, and only says so while publishing, after the merge (it happened on 2026-12-22 with 1722).
- * This counts the files the app's code bundles; Expo, the icon fonts and Expo Router add about 50 more.
+ * This counts the files the app's code bundles; Expo, the icon fonts and Expo Router add 56 more (counted in an export of 2026-12-24).
  */
 const LIMIT = 1000;
-const FRAMEWORK = 50;
+const FRAMEWORK = 60;
 const ROOT = resolve(import.meta.dirname, '../../..');
 
 function bundled(): number {
