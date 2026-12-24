@@ -1,0 +1,369 @@
+import type { PartySim } from '../../../kit/arena/party.ts';
+import type { ArenaSettings, Input } from '../../../kit/arena/types.ts';
+import { draw } from '../../../kit/arena/types.ts';
+import { clamp, cos, heading, length, sin } from '../../../kit/physics/num.ts';
+
+import { botInput } from './bot.ts';
+import { BODY, COLS, EYRIE, LEDGE, NEST, NOTHING, TILE, TILES, groundAt, keepOnLedge, nestEdge, nestMid, startOf, wayDone } from './course.ts';
+import { EYE, HZ, LANE, REST, TAIL, TAIL_TOP, WAIT, WALL, WARN, burns, frontZ, lasts, type Drake } from './drakes.ts';
+
+/**
+ * Ejderha Geçidi (docs/DRAGON.md): over glass to the dragon's nest. In every row one of three glasses is false; every half minute all of them come back and the
+ * false ones move. Dragons burn and sweep the bridge, everybody may push everybody, and who falls starts again. The order at the end is the order of those who
+ * stand in the nest then. Phones never hear which glass is false.
+ */
+export { HZ } from './drakes.ts';
+const DT = 1 / HZ;
+const T = (seconds: number): number => Math.round(seconds * HZ);
+export const MOST = 8;
+export const BTN = { jump: 1, push: 2 } as const;
+const BUTTONS = 3;
+export const SPEED = { run: 4.3, air: 0.16, jump: 4.75, fall: 14 } as const;
+export const TIME = {
+  intro: T(4), quiet: T(12), brawl: T(12), two: T(60), warnGlass: T(3), crack: T(0.24), pushAgain: T(1.15), pushAt: T(0.1), stun: T(0.36), safe: T(1.6), arrive: T(1.8), back: T(1.5), late: T(0.12), early: T(0.13), blame: T(2.6),
+} as const;
+export const PUSH = { reach: 1.35, power: 8.2, air: 6.2, wide: 0.25 } as const;
+/** Points of who stands in the nest at the end, by place; the others have the share of the way they have come, 0..99. */
+export const POINTS = [200, 170, 150, 135, 120, 112, 106, 101] as const;
+
+/** A glass as everybody sees it. */
+export const GLASS = { whole: 0, proven: 1, cracking: 2, gone: 3 } as const;
+export const FLAG = { safe: 1, stun: 2, out: 4, burnt: 8, push: 16, nest: 32 } as const;
+
+/** One body. Everything `drive` needs is in here, so that a phone can move its own ahead of the server. */
+export interface Man {
+  x: number; z: number; y: number; vx: number; vz: number; vy: number;
+  /** Direction: 0 = towards +z, growing towards +x. */
+  r: number;
+  /** 0 stands, 1 runs, 2 in the air. */
+  m: 0 | 1 | 2;
+  /** Buttons in the last step. */
+  b: number;
+  /** What it stands on (`course.ts`). */
+  g: number;
+  /** Steps since it last stood; steps for which a jump pressed too early still counts. */
+  off: number; want: number;
+  /** Steps until pushing works again; steps without control; steps in which nothing can happen to it. */
+  cp: number; stun: number; safe: number;
+  /** Steps since it was lost (fell or burnt); 0 = playing. */
+  out: number;
+}
+interface Person extends Man {
+  /** When it reached the nest it stands in; 0 = not there. */
+  there: number;
+  burnt: boolean;
+  falls: number; drops: number;
+  /** Who pushed last, and when. */
+  by: number; byAt: number;
+  /** First arrival, in seconds. */
+  secs: number;
+}
+export type Happened = readonly [k: number, kind: string, seat: number, x: number, z: number, n: number];
+export type Phase = 'intro' | 'play' | 'over';
+
+export interface State {
+  k: number; rng: number; ph: Phase; t: number; left: number;
+  rows: number; renew: number; every: number;
+  /** Everybody stands in the nest: steps until the match ends early; 0 = not everybody is there. */
+  brawl: number;
+  prints: boolean; temper: string;
+  men: Person[];
+  glass: number[]; crack: number[];
+  /** Column of the false glass in each row, -1 = none. Never sent. */
+  fake: number[];
+  drakes: Drake[];
+  ev: Happened[];
+}
+export interface SeenMan { x: number; z: number; y: number; r: number; m: Man['m']; f: number }
+export interface View {
+  k: number; me: number; ph: Phase; t: number; left: number; rows: number;
+  /** Steps until the glass comes back. */
+  renew: number;
+  /** Everybody is in the nest: steps left of the last brawl, else 0. */
+  brawl: number;
+  /** A figure per glass (GLASS), as one word. */
+  glass: string;
+  men: SeenMan[];
+  own: Man | null;
+  drakes: Drake[];
+  /** Seats in the nest, first come first. */
+  order: number[];
+  /** Share of the way, 0..99, by seat. */
+  way: number[];
+  ev: Happened[];
+}
+
+const down = (v: number): number => (v > 0 ? v - 1 : 0);
+const wrap = (a: number): number => { let v = a; while (v > 3.141592653589793) v -= 6.283185307179586; while (v < -3.141592653589793) v += 6.283185307179586; return v; };
+const r2 = (v: number): number => Math.round(v * 100) / 100;
+
+/** One step of one body: the same on the server and, ahead of it, on its own phone. `glass(n)` tells how a glass stands. */
+export function drive(p: Man, i: Input, rows: number, glass: (n: number) => number, held: boolean): void {
+  const buttons = i[2]! & BUTTONS;
+  const pressed = buttons & ~p.b;
+  p.b = buttons;
+  p.cp = down(p.cp); p.stun = down(p.stun); p.safe = down(p.safe);
+  if (p.out > 0) {
+    p.out += 1;
+    p.vy -= SPEED.fall * DT; p.x += p.vx * DT; p.z += p.vz * DT; p.y += p.vy * DT;
+    p.m = 2; p.g = NOTHING;
+    return;
+  }
+  let [dx, dz] = [i[0]! / 100, i[1]! / 100];
+  const len = length(dx, dz);
+  if (len > 1) { dx /= len; dz /= len; }
+  if (held) { dx = 0; dz = 0; }
+  const push = Math.min(1, len);
+  const free = !held && p.stun === 0;
+  if (pressed & BTN.jump && free) p.want = TIME.early; else p.want = down(p.want);
+  if (pressed & BTN.push && free && p.cp === 0) p.cp = TIME.pushAgain;
+  // cracking glass gives no hold: nobody jumps off it
+  const slips = p.g >= TILES && glass(p.g - TILES) >= GLASS.cracking;
+  if (p.want > 0 && free && !slips && (p.g !== NOTHING || p.off < TIME.late)) { p.vy = SPEED.jump; p.g = NOTHING; p.off = TIME.late; p.want = 0; }
+  const stands = p.g !== NOTHING;
+  if (free) {
+    const k = stands ? 0.38 : SPEED.air;
+    const quick = push < 0.12 ? 0 : Math.max(0.45, push);
+    const n = push > 1e-6 && len > 0 ? 1 / Math.max(1e-6, length(dx, dz)) : 0;
+    p.vx += (dx * n * quick * SPEED.run - p.vx) * k;
+    p.vz += (dz * n * quick * SPEED.run - p.vz) * k;
+    if (quick > 0) p.r = wrap(p.r + clamp(wrap(heading(dx, dz) - p.r), -0.45, 0.45));
+  } else if (stands) { p.vx *= 0.88; p.vz *= 0.88; }
+  if (length(p.vx, p.vz) < 0.03) { p.vx = 0; p.vz = 0; }
+  p.x += p.vx * DT;
+  p.z += p.vz * DT;
+  if (p.y > -0.02) keepOnLedge(p);
+  // the egg stands in the middle of the nest
+  const [ex, ez] = [p.x, p.z - nestMid(rows)];
+  const e = length(ex, ez);
+  if (e < NEST.egg + BODY && p.y < 1.2) { const k = e > 1e-6 ? (NEST.egg + BODY) / e : 1; p.x = e > 1e-6 ? ex * k : NEST.egg + BODY; p.z = nestMid(rows) + (e > 1e-6 ? ez * k : 0); }
+  const under = groundAt(p.x, p.z, rows);
+  const holds = under !== NOTHING && (under < TILES || glass(under - TILES) !== GLASS.gone);
+  if (stands) {
+    if (holds) { p.g = under; p.off = 0; p.y = 0; p.vy = 0; } else { p.off = p.g >= TILES && glass(p.g - TILES) >= GLASS.cracking ? TIME.late : 1; p.g = NOTHING; p.vy = 0; }
+  } else {
+    p.off += 1;
+    // a gap cannot be run over: whoever has sunk below the glass does not find hold on the next one
+    const above = p.y > -0.02;
+    p.vy -= SPEED.fall * DT;
+    p.y += p.vy * DT;
+    if (p.vy <= 0 && p.y <= 0 && above && holds) { p.g = under; p.y = 0; p.vy = 0; p.off = 0; }
+    if (p.y < -0.45) { p.out = 1; }
+  }
+  p.m = p.g === NOTHING ? 2 : length(p.vx, p.vz) > 0.25 ? 1 : 0;
+}
+
+const say = (s: State, kind: string, seat: number, x: number, z: number, n = 0): void => {
+  s.ev.push([s.k, kind, seat, r2(x), r2(z), r2(n)]);
+  if (s.ev.length > 14) s.ev.splice(0, s.ev.length - 14);
+};
+const between = (s: State, lo: number, hi: number): number => lo + Math.floor(draw(s) * (hi - lo + 1));
+
+/** New glass everywhere. Nobody loses the glass they stand on: it is never the false one. */
+function lay(s: State): void {
+  const busy = new Set(s.men.filter((p) => p.out === 0 && p.g >= TILES).map((p) => p.g - TILES));
+  for (let row = 0; row < s.rows; row += 1) {
+    const free = [0, 1, 2].filter((c) => !busy.has(row * COLS + c));
+    s.fake[row] = free.length ? free[between(s, 0, free.length - 1)]! : -1;
+  }
+  s.glass = s.glass.map((_, n) => (busy.has(n) ? GLASS.proven : GLASS.whole));
+  s.crack = s.crack.map(() => 0);
+}
+
+/** Those who stand in the nest, first come first. */
+export const inNest = (s: State): number[] => s.men.map((_, i) => i).filter((i) => s.men[i]!.there > 0).sort((a, b) => s.men[a]!.there - s.men[b]!.there || a - b);
+
+function lose(s: State, p: Person, seat: number, burnt: boolean): void {
+  if (p.out === 0) p.out = 1;
+  p.burnt = burnt;
+  p.falls += 1;
+  const lost = p.there > 0 ? 1 : 0;
+  p.there = 0;
+  p.g = NOTHING;
+  if (p.by >= 0 && p.by !== seat && s.k - p.byAt < TIME.blame) { s.men[p.by]!.drops += 1; say(s, 'drop', p.by, p.x, p.z, seat); }
+  p.by = -1;
+  say(s, burnt ? 'burnt' : 'fell', seat, p.x, p.z, lost);
+}
+
+function dragons(s: State): void {
+  const played = s.k - TIME.intro;
+  if (s.drakes.length === 1 && s.left <= TIME.two) { s.drakes.push({ kind: REST, a: 0, side: -s.drakes[0]!.side || 1, t: T(2), warn: WARN[s.temper]! }); say(s, 'second', -1, 0, 0); }
+  s.drakes.forEach((d, n) => {
+    if (d.kind === REST) {
+      const other = s.drakes[1 - n];
+      if (played < TIME.quiet || (d.t = down(d.t)) > 0 || (other && other.kind !== REST && other.t < T(1.2))) return;
+      const nest = inNest(s).length;
+      const out = s.men.filter((p) => p.g >= TILES).length;
+      const roll = draw(s);
+      const kind = nest > 0 && roll < Math.min(0.45, 0.16 + nest * 0.07) ? EYE : out === 0 ? (nest > 0 ? EYE : TAIL) : draw(s) < 0.36 ? TAIL : draw(s) < 0.55 ? LANE : WALL;
+      let a = 0;
+      if (kind === LANE) {
+        // rather a column somebody is on
+        const on = s.men.filter((p) => p.g >= TILES).map((p) => (p.g - TILES) % COLS);
+        a = on.length && draw(s) < 0.7 ? on[between(s, 0, on.length - 1)]! : between(s, 0, 2);
+      } else if (kind === WALL) {
+        const on = s.men.filter((p) => p.g >= TILES).map((p) => Math.floor((p.g - TILES) / COLS));
+        a = clamp(on.length ? on[between(s, 0, on.length - 1)]! - between(s, 0, 1) : between(s, 0, s.rows - 2), 0, s.rows - 2);
+      } else if (kind === EYE) a = draw(s) < 0.5 ? -1 : 1;
+      if (other && other.kind === kind && kind !== LANE) { d.t = T(1); return; }
+      Object.assign(d, { kind, a, side: draw(s) < 0.5 ? -1 : 1, t: 0 });
+      say(s, 'roar', -1, n, kind, a);
+      return;
+    }
+    d.t += 1;
+    const at = d.t - d.warn;
+    if (at === 0) say(s, 'blow', -1, n, d.kind, d.a);
+    if (at >= lasts(d.kind, s.rows)) { Object.assign(d, { kind: REST, t: Math.round(WAIT[s.temper]! * (0.75 + draw(s) * 0.5) * (s.left < TIME.two ? 0.8 : 1)) }); return; }
+    if (at < 0) return;
+    s.men.forEach((p, i) => {
+      if (p.out > 0 || p.safe > 0) return;
+      if (d.kind === TAIL) {
+        const now = frontZ(TAIL, at, s.rows);
+        const was = frontZ(TAIL, at - 1, s.rows);
+        if (p.z > now + 0.2 || p.z < was - 0.2 || p.y > TAIL_TOP || p.z > 0.3 || p.z < nestEdge(s.rows)) return;
+        Object.assign(p, { vx: p.vx * 0.3 + (draw(s) - 0.5) * 2, vz: 6.4, vy: 3.3, g: NOTHING, off: TIME.late, stun: TIME.stun + 6, safe: 12, want: 0 });
+        say(s, 'swept', i, p.x, p.z);
+        return;
+      }
+      if (p.y < -0.2 || !burns(d, at, p.x, p.z, s.rows)) return;
+      // blown off: over the bridge into the nearest gap, in the nest outwards over its rim
+      if (d.kind === EYE) { const x = p.x; const z = p.z - nestMid(s.rows); const l = length(x, z) || 1; Object.assign(p, { vx: (x / l) * 7.5 + d.a * 3, vz: (z / l) * 6.5, vy: 6 }); } else { const gap = p.x > 0 ? TILE.stepX / 2 : -TILE.stepX / 2; Object.assign(p, { vx: (gap - p.x) / 0.62, vz: 0.6, vy: 5 }); }
+      lose(s, p, i, true);
+    });
+  });
+}
+
+export function step(s: State, inputs: readonly Input[]): void {
+  s.k += 1;
+  const held = s.ph !== 'play';
+  if (s.ph === 'intro') { if ((s.t -= 1) <= 0) { s.ph = 'play'; say(s, 'go', -1, 0, 0); } } else if (s.ph === 'play') s.left -= 1;
+  const glass = (n: number): number => s.glass[n] ?? GLASS.gone;
+  s.men.forEach((p, i) => {
+    const was = { g: p.g, out: p.out };
+    drive(p, inputs[i]!, s.rows, glass, held);
+    if (p.out === 1 && was.out === 0) lose(s, p, i, false);
+    if (p.out > 0) {
+      if (p.out > TIME.back) { const [x, z] = startOf(i, s.men.length); Object.assign(p, { x, z, y: 0, vx: 0, vz: 0, vy: 0, r: 3.141592653589793, g: LEDGE, m: 0, out: 0, off: 0, stun: 0, safe: TIME.safe, want: 0, cp: 0, burnt: false }); say(s, 'back', i, x, z); }
+      return;
+    }
+    if (p.g >= TILES) {
+      const n = p.g - TILES;
+      if (s.glass[n] === GLASS.whole) {
+        if (s.fake[Math.floor(n / COLS)] === n % COLS) { s.glass[n] = GLASS.cracking; s.crack[n] = TIME.crack; say(s, 'crack', i, p.x, p.z, n); } else { s.glass[n] = GLASS.proven; say(s, 'proven', i, p.x, p.z, n); }
+      }
+      if (was.g !== p.g) say(s, 'land', i, p.x, p.z, n);
+    } else if (p.g === EYRIE && p.there === 0) {
+      p.there = s.k;
+      p.safe = Math.max(p.safe, TIME.arrive);
+      if (p.secs === 0) p.secs = Math.max(1, Math.round((s.k - TIME.intro) / HZ));
+      say(s, 'arrive', i, p.x, p.z, inNest(s).indexOf(i) + 1);
+    }
+  });
+
+  // glass that breaks, and all of it new
+  for (let n = 0; n < s.glass.length; n += 1) if (s.crack[n]! > 0 && (s.crack[n]! -= 1) === 0) { s.glass[n] = GLASS.gone; say(s, 'break', -1, n, 0); }
+  if (s.ph === 'play' && (s.renew -= 1) <= 0) { s.renew = s.every; lay(s); say(s, 'renew', -1, 0, 0); }
+
+  // pushing: a moment after the button, everybody in front of the hands
+  const n = s.men.length;
+  for (let i = 0; i < n; i += 1) {
+    const p = s.men[i]!;
+    if (p.out > 0 || p.cp !== TIME.pushAgain - TIME.pushAt) continue;
+    say(s, 'push', i, p.x, p.z);
+    const [fx, fz] = [sin(p.r), cos(p.r)];
+    for (let j = 0; j < n; j += 1) {
+      const q = s.men[j]!;
+      if (j === i || q.out > 0 || q.safe > 0 || Math.abs(q.y - p.y) > 0.9) continue;
+      const [dx, dz] = [q.x - p.x, q.z - p.z];
+      const d = length(dx, dz);
+      if (d > PUSH.reach || (d > 0.35 && (dx * fx + dz * fz) / d < PUSH.wide)) continue;
+      const power = q.g === NOTHING ? PUSH.air : PUSH.power;
+      const [ax, az] = d > 1e-6 ? [(dx / d) * 0.45 + fx * 0.55, (dz / d) * 0.45 + fz * 0.55] : [fx, fz];
+      Object.assign(q, { vx: ax * power, vz: az * power, stun: TIME.stun, by: i, byAt: s.k, want: 0 });
+      say(s, 'hit', j, q.x, q.z, i);
+    }
+  }
+  // nobody stands inside somebody else
+  for (let i = 0; i < n; i += 1) for (let j = i + 1; j < n; j += 1) {
+    const [a, b] = [s.men[i]!, s.men[j]!];
+    if (a.out > 0 || b.out > 0 || Math.abs(a.y - b.y) > 0.8) continue;
+    const d = length(a.x - b.x, a.z - b.z);
+    if (d > BODY * 1.8) continue;
+    const k = d > 1e-6 ? ((BODY * 1.8 - d) / d) * 0.2 : 0.05;
+    const [ox, oz] = d > 1e-6 ? [(a.x - b.x) * k, (a.z - b.z) * k] : [k, 0];
+    a.x += ox; a.z += oz; b.x -= ox; b.z -= oz;
+  }
+  if (s.ph !== 'play') return;
+  dragons(s);
+  // everybody has arrived: one last brawl for the places, and it is over early
+  if (s.men.every((p) => p.there > 0 && p.out === 0)) { if (s.brawl === 0) { s.brawl = TIME.brawl; say(s, 'brawl', -1, 0, 0); } else s.brawl -= 1; if (s.brawl === 1) s.left = 0; } else s.brawl = 0;
+  if (s.left <= 0) { s.ph = 'over'; say(s, 'end', -1, 0, 0); }
+}
+
+const REST_INPUT: Input = [0, 0, 0];
+const pick = <V>(v: unknown, list: readonly V[], other: V): V => (list.includes(v as V) ? (v as V) : other);
+
+function create(settings: ArenaSettings, seats: number, seed: number): State {
+  const rows = pick(Number(settings.rows), [10, 12, 15], 12);
+  const every = T(pick(Number(settings.renew), [20, 30, 45], 30));
+  const temper = pick(String(settings.temper), ['calm', 'normal', 'wild'], 'normal');
+  const s: State = {
+    k: 0, rng: seed >>> 0, ph: 'intro', t: TIME.intro, left: T(pick(Number(settings.minutes), [3, 4, 5, 6], 4) * 60), rows, renew: every, every, brawl: 0, prints: settings.prints !== 'off', temper,
+    men: Array.from({ length: seats }, (_, i) => {
+      const [x, z] = startOf(i, seats);
+      return { x, z, y: 0, vx: 0, vz: 0, vy: 0, r: 3.141592653589793, m: 0 as const, b: 0, g: LEDGE, off: 0, want: 0, cp: 0, stun: 0, safe: 0, out: 0, there: 0, burnt: false, falls: 0, drops: 0, by: -1, byAt: 0, secs: 0 };
+    }),
+    glass: Array.from({ length: rows * COLS }, () => GLASS.whole), crack: Array.from({ length: rows * COLS }, () => 0), fake: Array.from({ length: rows }, () => -1), drakes: [], ev: [],
+  };
+  s.drakes = [{ kind: REST, a: 0, side: draw(s) < 0.5 ? -1 : 1, t: 0, warn: WARN[temper]! }];
+  lay(s);
+  return s;
+}
+
+function clean(raw: unknown): Input | null {
+  if (!Array.isArray(raw) || raw.length !== 3) return null;
+  const [x, z, b] = raw as unknown[];
+  if (!Number.isInteger(x) || !Number.isInteger(z) || !Number.isInteger(b)) return null;
+  if (Math.abs(x as number) > 100 || Math.abs(z as number) > 100 || (b as number) < 0 || (b as number) > BUTTONS) return null;
+  return [x as number, z as number, b as number];
+}
+
+const body = (p: Man): Man => ({ x: p.x, z: p.z, y: p.y, vx: p.vx, vz: p.vz, vy: p.vy, r: p.r, m: p.m, b: p.b, g: p.g, off: p.off, want: p.want, cp: p.cp, stun: p.stun, safe: p.safe, out: p.out });
+const way = (p: Person, rows: number): number => (p.there > 0 ? 99 : Math.min(98, Math.floor(wayDone(p.out > 0 ? 0 : p.z, rows) * 99)));
+
+function view(s: State, seat: number): View {
+  const me = s.men[seat];
+  return {
+    k: s.k, me: me ? seat : -1, ph: s.ph, t: s.t, left: s.left, rows: s.rows, renew: s.renew, brawl: s.brawl,
+    // footprints are a rule of the room: without them nobody is told which glass has held
+    glass: s.glass.map((g) => (g === GLASS.proven && !s.prints ? GLASS.whole : g)).join(''),
+    men: s.men.map((p) => ({ x: p.x, z: p.z, y: p.y, r: p.r, m: p.m, f: (p.safe > 0 ? FLAG.safe : 0) + (p.stun > 0 ? FLAG.stun : 0) + (p.out > 0 ? FLAG.out : 0) + (p.burnt ? FLAG.burnt : 0) + (p.cp > TIME.pushAgain - T(0.4) ? FLAG.push : 0) + (p.there > 0 ? FLAG.nest : 0) })),
+    own: me ? body(me) : null,
+    drakes: s.drakes.map((d) => ({ ...d })),
+    order: inNest(s),
+    way: s.men.map((p) => way(p, s.rows)),
+    // without footprints a proof is not told either
+    ev: s.prints ? [...s.ev] : s.ev.filter((e) => e[1] !== 'proven'),
+  };
+}
+
+function result(s: State): { score: number[]; won: number; stats: Record<string, number[]> } {
+  const order = inNest(s);
+  const score = s.men.map((p, i) => { const n = order.indexOf(i); return n >= 0 ? POINTS[n]! : way(p, s.rows); });
+  const top = Math.max(...score);
+  const first = score.indexOf(top);
+  return { score, won: score.indexOf(top, first + 1) === -1 ? first : -1, stats: { nest: s.men.map((_, i) => order.indexOf(i) + 1), falls: s.men.map((p) => p.falls), drops: s.men.map((p) => p.drops), secs: s.men.map((p) => p.secs) } };
+}
+
+export const dragonSim: PartySim<State, View> = {
+  id: 'dragon',
+  seats: (settings, people) => clamp(Math.max(people, pick(Number(settings.company), [4, 5, 6, 7, 8], MOST)), 2, MOST),
+  create, clean, step,
+  rest: REST_INPUT,
+  bot: (s, seat, level, memory, rand) => botInput(s, seat, level, memory, rand),
+  view,
+  predict(v, i) { if (v.own) drive(v.own, i, v.rows, (n) => (n >= 0 && n < v.glass.length ? v.glass.charCodeAt(n) - 48 : GLASS.gone), v.ph !== 'play'); },
+  places: (v) => v.men.map((p, i) => { const q = i === v.me && v.own ? v.own : p; return [q.x, q.z, q.r] as const; }),
+  over: (s) => s.ph === 'over',
+  result,
+};

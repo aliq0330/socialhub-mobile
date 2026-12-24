@@ -867,6 +867,49 @@ def bluff():
 
 
 # ---- Rüzgâr Kuryeleri: one piece per world (loops of about half a minute) ----
+def dragon():
+    """The bridge over the fire: drums of a mountain people in twelve eight, low horns, a choir without words and a horn call that climbs with the players.
+    F sharp minor with a raised sixth, 104 dotted beats, 32 bars."""
+    s = Track(104, 32, 4)
+    prog = ['F#m', 'F#m', 'E', 'B', 'F#m', 'A', 'E', 'F#m'] * 4
+    low = {'F#m': 'F#1', 'E': 'E1', 'B': 'B1', 'A': 'A1'}
+    ch = {'F#m': ['F#3', 'C#4', 'F#4', 'A4'], 'E': ['E3', 'B3', 'E4', 'G#4'], 'B': ['F#3', 'B3', 'D#4', 'F#4'], 'A': ['E3', 'A3', 'C#4', 'E4']}
+    third = 1 / 3
+    for i, c in enumerate(prog):
+        at = i * 4; part = i // 8; calm = part == 2
+        for b in range(4):
+            s.add(bass(midi(low[c]) + 12, .26, 1 if b % 2 == 0 else .7, .5), at + b, .62)
+            if not calm: s.add(bass(midi(low[c]) + 12 + (7 if b == 3 else 0), .12, .6, .5), at + b + 2 * third, .5)
+        # big drums: one ... and-a two ...
+        for e, n, v in ((0, 'F#1', 1), (1 + 2 * third, 'F#1', .7), (2, 'F#1', .95), (3, 'C#2', .7), (3 + third, 'C#2', .55), (3 + 2 * third, 'F#2', .75)):
+            if not calm or e in (0, 2): s.add(tom(n, v), at + e, .95, -.12, .35)
+        if part in (1, 3):
+            for b in range(4):
+                for k, v in ((0, .7), (1, .35), (2, .55)): s.add(tek(v), at + b + k * third, .3, .35, .2)
+        for q, n in enumerate(ch[c]): s.add(pad(n, 4 * s.beat, 1, 950 if part == 0 else 1500), at, .46, (-.6, -.2, .2, .6)[q], .55)
+        # the choir: an open vowel, two voices to a note
+        if part >= 1:
+            for q, n in enumerate(ch[c][1:]):
+                w = pad(midi(n) + 12, 4 * s.beat, 1, 1900); s.add(bandpass(w, 480, 1150) * 1.8 + w * .2, at, .34 if not calm else .5, (.5, -.5, 0)[q], .8)
+        if part in (1, 3):
+            for e, d, v in ((0, .5, 1), (1 + 2 * third, .22, .7), (2, .5, .85)):
+                for n in ch[c][:2]: s.add(brass(midi(n) - 12 if part == 3 else n, d * s.beat, v), at + e, .32, -.3, .4)
+        # sparks
+        if calm or part == 0:
+            for k in range(6): s.add(bell(midi(ch[c][(0, 2, 3, 1, 3, 2)[k]]) + 24, .3, .5 if k % 3 else .8), at + k * 2 * third, .15, .6 * np.sin(k * 1.7 + i), .8)
+    s.beatline(kick, 'x...x...x...x...', .25, 32, 24, gain=.6)
+    s.beatline(kick, 'x...x...x...x...', .25, 96, 32, gain=.7)
+    s.beatline(clap, '....x.......x...', .25, 96, 32, gain=.34, wet=.5)
+    # the call: a horn that climbs a step with every bar, then falls back like somebody on false glass
+    call = 'F#4:1 C#5:2 B4:1 A4:1 B4:1 C#5:2 E5:2 D#5:1 B4:1 D#5:3 -:1 F#4:1 C#5:2 E5:1 C#5:1 A4:1 E5:2 G#5:2 F#5:1 E5:1 F#5:3 -:1 '
+    s.line(brass, call, 32, .62, -.05, .55)
+    s.line(bow, 'C#6:3 A5:1 F#5:2 A5:2 B5:3 G#5:1 F#5:4 C#6:3 E6:1 C#6:2 A5:2 G#5:2 B5:2 F#5:4 ', 64, .5, .15, .8)
+    s.line(brass, call, 96, .6, -.05, .5)
+    s.line(lambda n, d, v: brass(midi(n) - 12, d, v), call, 96, .42, .3, .5)
+    s.line(bow, 'F#5:4 A5:4 G#5:4 F#5:2 D#5:2 F#5:4 E5:2 C#5:2 B4:2 E5:2 F#5:4 ', 96, .4, .4, .7)
+    return s.finish(.32, 2.2, 9500)
+
+
 def wind_reef():
     """The drowned city: marimba and harp over a warm swell, a glass bell like a bubble rising. F lydian, 112 bpm, 16 bars."""
     s = Track(112, 16)
@@ -989,7 +1032,7 @@ def wind_volcano():
     return s.finish(.3, 1.7, 9000)
 
 
-PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, estate, checkers, fourup, mangala, domino, king, rummy51, bluff, wind_reef, wind_canyon, wind_bosphorus, wind_glacier, wind_volcano)}
+PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, estate, checkers, fourup, mangala, domino, king, rummy51, bluff, dragon, wind_reef, wind_canyon, wind_bosphorus, wind_glacier, wind_volcano)}
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

@@ -3,19 +3,27 @@ import { Platform } from 'react-native';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
+import { GAME_PACKS, packedBytes, packedPicture } from '@/core/packs';
+
+/** A bundled file: what Metro gives for it, or its name in the pack of a game (tools/packs.mjs). */
+export type FileRef = number | { game: keyof typeof GAME_PACKS; file: string };
+export const packed = (game: keyof typeof GAME_PACKS, file: string): FileRef => ({ game, file });
+
 /**
  * Bundled pictures and models of the 3D games (`assets/games/`, built by `tools/games/`). React Native has no decoder for pictures inside a
  * GLB, so models are geometry only and their pictures are separate JPEGs; on phones expo-gl uploads a picture from the Expo asset itself.
  */
-export async function loadPicture(module: number, opts: { color?: boolean; repeat?: number; flipY?: boolean } = {}): Promise<THREE.Texture> {
-  const asset = Asset.fromModule(module);
-  await asset.downloadAsync();
+export async function loadPicture(ref: FileRef, opts: { color?: boolean; repeat?: number; flipY?: boolean } = {}): Promise<THREE.Texture> {
   let tex: THREE.Texture;
-  if (Platform.OS === 'web') tex = await new THREE.TextureLoader().loadAsync(asset.localUri ?? asset.uri);
-  else {
-    tex = new THREE.Texture();
-    (tex as unknown as { isDataTexture: boolean }).isDataTexture = true;
-    (tex as unknown as { image: unknown }).image = { data: asset, width: asset.width ?? 1024, height: asset.height ?? 1024 };
+  if (typeof ref === 'object' && 'game' in ref) {
+    const source = await packedPicture(GAME_PACKS[ref.game], ref.file);
+    if (Platform.OS === 'web') tex = await new THREE.TextureLoader().loadAsync(source.uri).finally(source.release);
+    else tex = fromFile({ localUri: source.uri }, source.width, source.height);
+  } else {
+    const asset = Asset.fromModule(ref);
+    await asset.downloadAsync();
+    if (Platform.OS === 'web') tex = await new THREE.TextureLoader().loadAsync(asset.localUri ?? asset.uri);
+    else tex = fromFile(asset, asset.width ?? 1024, asset.height ?? 1024);
   }
   tex.flipY = opts.flipY ?? false;
   tex.colorSpace = opts.color === false ? THREE.NoColorSpace : THREE.SRGBColorSpace;
@@ -32,11 +40,20 @@ export async function loadPicture(module: number, opts: { color?: boolean; repea
   return tex;
 }
 
-export const loadModel = async (module: number): Promise<THREE.Object3D> => (await loadFile(module)).scene;
-/** The movements of a file that holds nothing else. */
-export const loadClips = async (module: number): Promise<THREE.AnimationClip[]> => (await loadFile(module)).animations;
+/** expo-gl decodes the picture itself from its file. */
+function fromFile(data: { localUri: string | null }, width: number, height: number): THREE.Texture {
+  const tex = new THREE.Texture();
+  (tex as unknown as { isDataTexture: boolean }).isDataTexture = true;
+  (tex as unknown as { image: unknown }).image = { data, width, height };
+  return tex;
+}
 
-async function loadFile(module: number): Promise<{ scene: THREE.Object3D; animations: THREE.AnimationClip[] }> {
+export const loadModel = async (module: FileRef): Promise<THREE.Object3D> => (await loadFile(module)).scene;
+/** The movements of a file that holds nothing else. */
+export const loadClips = async (module: FileRef): Promise<THREE.AnimationClip[]> => (await loadFile(module)).animations;
+
+async function loadFile(module: FileRef): Promise<{ scene: THREE.Object3D; animations: THREE.AnimationClip[] }> {
+  if (typeof module === 'object' && 'game' in module) return parseModel(await packedBytes(GAME_PACKS[module.game], module.file));
   const asset = Asset.fromModule(module);
   await asset.downloadAsync();
   const res = await fetch(asset.localUri ?? asset.uri);

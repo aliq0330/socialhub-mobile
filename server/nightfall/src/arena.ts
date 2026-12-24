@@ -1,6 +1,7 @@
 import { headballSim } from '../../../src/features/games/games/headball/engine/sim.ts';
 import { hockeySim } from '../../../src/features/games/games/hockey/engine/sim.ts';
 import { korebeSim } from '../../../src/features/games/games/korebe/engine/sim.ts';
+import { dragonSim } from '../../../src/features/games/games/dragon/engine/sim.ts';
 import { starshipSim } from '../../../src/features/games/games/starship/engine/sim.ts';
 import { ArenaMatch, type Send } from '../../../src/features/games/kit/arena/match.ts';
 import { PartyMatch, type PartySim } from '../../../src/features/games/kit/arena/party.ts';
@@ -12,7 +13,7 @@ import type { ArenaMatchLike, ArenaResult, ArenaSettings, ArenaSim } from '../..
  */
 const SIMS: Readonly<Record<string, ArenaSim>> = { hockey: hockeySim as unknown as ArenaSim, headball: headballSim as unknown as ArenaSim };
 /** Games with more than two seats; the computer plays the empty ones (docs/ARENA.md). */
-const PARTIES: Readonly<Record<string, { sim: PartySim; most: number }>> = { korebe: { sim: korebeSim as unknown as PartySim, most: 7 }, starship: { sim: starshipSim as unknown as PartySim, most: 8 } };
+const PARTIES: Readonly<Record<string, { sim: PartySim; most: number }>> = { korebe: { sim: korebeSim as unknown as PartySim, most: 7 }, starship: { sim: starshipSim as unknown as PartySim, most: 8 }, dragon: { sim: dragonSim as unknown as PartySim, most: 8 } };
 
 /** What the database says about a person in a room. */
 export interface Ticket { user: string; session: string; game: string; players: string[]; settings: ArenaSettings; live: boolean }

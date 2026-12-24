@@ -5,6 +5,7 @@
  * Packed: the 3D venues, the clothes, the racing game, the homes, the players of head football and NIGHTFALL. The files themselves stay where they are; assets/packs/ is made here and is not in git.
  *   venue-<venue>.bin                      the building, its light and mirror picture, and the furniture only this venue has
  *   homes-pictures.bin                     the small pictures of the home builder's lists
+ *   game-<game>.bin                        everything of one arcade game (chess, dragon, korebe, starship)
  *   headball.bin                           the sculpted players of head football
  *   nightfall.bin, nightfall-<map>.bin     NIGHTFALL: what every map uses, and what only a later map uses
  *   venues-<n>, clothes-<n>, racing-<n>, homes-<n>    everything else of the group. A file's content decides its pack: a new file changes one pack, not all of them,
@@ -95,6 +96,9 @@ const homes = spread('homes', 'homes', [...files('homes', 'models'), ...files('h
 write('homes-pictures', 'homes', files('homes', 'thumbs'));
 
 write('headball', 'games/headball', ['body.glb', ...files('games/headball', 'heads')]);
+// games whose scene always needs its files: one pack each
+const games = ['chess', 'dragon', 'korebe', 'starship'];
+for (const g of games) write(`game-${g}`, `games/${g}`, files(`games/${g}`, '.').map((f) => f.slice(2)));
 
 // ---------------------------------------------------------------- NIGHTFALL
 write('nightfall', 'nightfall', ['models/soldiers', 'models/props', 'models/weapons', 'textures'].flatMap((d) => files('nightfall', d)));
@@ -137,6 +141,11 @@ export const HOMES_PICTURES: readonly PackRef[] = ${list(['homes-pictures'])};
 
 /** assets/games/headball: the body and the heads (the ball is an ordinary file) */
 export const HEADBALL_PACKS: readonly PackRef[] = ${list(['headball'])};
+
+/** assets/games/<game>: everything of the game but its sounds */
+export const GAME_PACKS = {
+${games.map((g) => `  ${g}: ${list([`game-${g}`]).replace(/\n/g, '').replace(/ +/g, ' ').replace(',]', ']').replace('[ ', '[')},`).join('\n')}
+} satisfies Readonly<Record<string, readonly PackRef[]>>;
 
 /** assets/nightfall: models, surfaces and maps (sounds and the pictures of the menu are ordinary files) */
 export const NIGHTFALL_PACKS: readonly PackRef[] = ${list(nightfall)};
