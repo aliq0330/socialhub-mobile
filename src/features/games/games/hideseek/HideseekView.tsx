@@ -311,7 +311,7 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
       ) : (
         <View style={styles.top} pointerEvents="box-none">
           <View style={{ backgroundColor: withAlpha(colors.background, 0.72) }}><MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={clock} /></View>
-          {g ? <View style={styles.sides} pointerEvents="none"><Side g={g} me={seat} name={name} side={0} /><Side g={g} me={seat} name={name} side={1} /></View> : null}
+          {g ? <View style={styles.sides} pointerEvents="none"><Side g={g} me={seat} name={name} side={0} small={win.width < 360} /><Side g={g} me={seat} name={name} side={1} small={win.width < 360} /></View> : null}
           <View pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over} /></View>
         </View>
       )}
@@ -338,15 +338,15 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
 }
 
 /** One side: who of it is still in the game. */
-function Side({ g, me, name, side: s }: { g: HideHud; me: number; name(n: number): string; side: 0 | 1 }) {
+function Side({ g, me, name, side: s, small }: { g: HideHud; me: number; name(n: number): string; side: 0 | 1; /** A narrow phone held upright. */ small?: boolean }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   return (
-    <View style={[styles.side, { borderColor: SIDE_COLORS[s] }]}>
+    <View style={[styles.side, { borderColor: SIDE_COLORS[s] }, small ? { gap: 2, paddingHorizontal: 5 } : null]}>
       <Icon name={s === 0 ? 'cube' : 'search'} size={16} color={SIDE_COLORS[s]} />
       {g.side.map((q, i) => (q !== s ? null : (
-        <View key={i} style={[styles.face, { backgroundColor: g.dead[i] ? colors.surface : SIDE_COLORS[s], borderColor: i === me ? colors.text : 'transparent', opacity: g.dead[i] ? 0.55 : 1 }]} accessible accessibilityLabel={`${name(i)}, ${t(s === 0 ? (g.dead[i] ? 'arcade.hideseek.stateOut' : 'arcade.hideseek.stateHides') : 'arcade.hideseek.stateSeeks')}`}>
+        <View key={i} style={[styles.face, small ? { width: 24, height: 24 } : null, { backgroundColor: g.dead[i] ? colors.surface : SIDE_COLORS[s], borderColor: i === me ? colors.text : 'transparent', opacity: g.dead[i] ? 0.55 : 1 }]} accessible accessibilityLabel={`${name(i)}, ${t(s === 0 ? (g.dead[i] ? 'arcade.hideseek.stateOut' : 'arcade.hideseek.stateHides') : 'arcade.hideseek.stateSeeks')}`}>
           <Icon name={g.dead[i] ? 'close' : g.girl[i] ? 'woman' : 'man'} size={16} color={g.dead[i] ? colors.danger : colors.background} />
         </View>
       )))}

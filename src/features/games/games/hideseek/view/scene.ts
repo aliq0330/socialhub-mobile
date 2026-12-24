@@ -71,6 +71,11 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
   const tipGeo = new THREE.ConeGeometry(0.13, 0.2, 4).rotateX(Math.PI);
   const tips = Array.from({ length: SEATS }, () => { const m = new THREE.Mesh(tipGeo, paint(SIDE_COLORS[0], 0.95, false)); m.renderOrder = 41; m.visible = false; scene.add(m); return m; });
   const beamGeo = new THREE.CylinderGeometry(0.16, 0.34, 5, 14, 1, true).translate(0, 2.5, 0);
+  // Whom the radar shows outside the picture: an arrow on the ground around the player points there.
+  const arrow = new THREE.Shape([new THREE.Vector2(-0.34, 0), new THREE.Vector2(0, 0.62), new THREE.Vector2(0.34, 0), new THREE.Vector2(0, 0.16)]);
+  const arrowGeo = new THREE.ShapeGeometry(arrow).rotateX(-Math.PI / 2);
+  const arrows = Array.from({ length: SEATS }, (_, n) => { const m = new THREE.Mesh(arrowGeo, paint('#FF4B4B', 0, false)); m.renderOrder = 39; m.visible = false; m.name = `arrow${n}`; scene.add(m); return m; });
+  const onScreen = new THREE.Vector3();
   const beams = Array.from({ length: SEATS }, () => { const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: '#FF2A2A', transparent: true, opacity: 0.24, depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending })); m.renderOrder = 39; m.visible = false; scene.add(m); return m; });
   const target = new THREE.Mesh(flat(new THREE.RingGeometry(0.86, 1, 40)), paint('#FFE27A', 0.9));
   target.position.y = 0.032; target.renderOrder = 2; target.visible = false;
@@ -98,7 +103,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
     let next = 0;
     return {
       burst(n: number, x: number, y: number, z: number, power: number, size: number, tones: readonly string[], span = 0.7, fall = 5) {
-        if (!style.motion) return;
+        if (!style.motion && !style.trying) return; // in the fitting room they are what one came to see
         for (let i = 0; i < n; i += 1) {
           const a = Math.random() * 6.283;
           const h = Math.sqrt(Math.random());
@@ -288,6 +293,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
           place = [d.x, d.z, d.r];
           fade = Math.max(0, Math.min(1, (3 - d.age) / 0.8));
         } else if (!m || (v.dead[i] && !over)) place = null;
+        if (style.trying && i !== v.me) place = null; // the fitting room is for one
         const form = over || !place || fallen[i] ? -1 : i === v.me && own ? own.form : (m?.form ?? -1);
         if (!place || fade <= 0) { p.root.visible = false; ring.visible = tip.visible = false; things.noPerson(i); q.v = 0; continue; }
         const [x, z, r] = place;
@@ -345,11 +351,17 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
         const show = g.on > 0.03;
         const p = ghosts[i]!;
         p.root.visible = beams[i]!.visible = show;
+        arrows[i]!.visible = false;
         if (!show) continue;
         p.root.position.set(g.x, 0, g.z); p.root.rotation.y = g.r;
         p.fade(g.on * (0.62 + Math.sin(time * 9) * 0.16));
         p.update('Idle', 0, dt); // i18n-ignore: clip names
         beams[i]!.position.set(g.x, 0, g.z); beams[i]!.material.opacity = g.on * 0.26;
+        onScreen.set(g.x, 0.9, g.z).project(camera);
+        if (!at || (onScreen.z < 1 && Math.abs(onScreen.x) < 0.96 && Math.abs(onScreen.y) < 0.96)) continue;
+        const way = Math.atan2(-(g.x - lx), -(g.z - lz));
+        const out = 1.25 + (style.motion ? Math.sin(time * 9) * 0.08 : 0);
+        arrows[i]!.visible = true; arrows[i]!.position.set(lx - Math.sin(way) * out, 0.06, lz - Math.cos(way) * out); arrows[i]!.rotation.y = way; arrows[i]!.material.opacity = g.on * 0.95;
       }
 
       /* ---- things */

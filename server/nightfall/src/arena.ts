@@ -31,7 +31,7 @@ const MAX_LIST = 60;
 const KEEP_OVER_MS = 15 * 60_000;
 const KEEP_EMPTY_MS = 90_000;
 
-export interface Wire { send: Send; close(code: number, reason: string): void; buffered(): number }
+export interface Wire { send(text: string): void; close(code: number, reason: string): void; buffered(): number }
 interface Conn { wire: Wire; send: Send; match: ArenaMatchLike | null; seat: number; joining: boolean; tokens: number; seen: number; since: number }
 
 export class ArenaHub {

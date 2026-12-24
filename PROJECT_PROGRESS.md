@@ -1799,7 +1799,24 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Durum:** arayüz `UI_ONLY`; veritabanı kısmı yalnız yerelde sınandı. **Denenmedi:** telefonda hiçbir şey (gerçek fotoğraf ızgarası, HEIC çevirme, sürükleme hissi, desenli zeminde kaydırma hızı), gerçek Supabase'de iki kullanıcı. Android Expo Go fotoğraf ızgarasını göstermez (düğmeler çalışır); eski APK için yeni derleme gerekir.
 - **Dışarıda kalan:** konum, kişi, anket, etkinlik ekleri ve sayfadaki şarkı (yeni mesaj türü ister); Instagram'daki "Kısıtla" (bizde sessize alma, arşivleme ve engelleme var).
 
+## 10ep. Hangisi Sahte? (`hideseek`): eşyaya dönüşmeli saklambaç, 4'e 4 (2026-12-24, dal `claude/awesome-davinci-akbg4v`, sahibin isteği ve birleştirme onayı: "8 kişi … 4 v 4 takım olur eşyaya dönüşür", "hepsini komple yap ve merge et", "oyunun asıl varsayılan modu yatay olacak")
+- **Oyun:** bahçeli, havuzlu renkli bir villa; 4 kişi saklanır, 4 kişi arar, 3 dakika. Saklanan yakınındaki eşyaya **Dönüş** ile dönüşür (ilki hemen, sonra 3, 6, 9 … sn), eşyayken de yürür. Arayan dokunursa karaktere döner ve kaçar; yakalanırsa elenir ve takım arkadaşlarını izler. **Karşılık** arayanı 3 sn sersemletir (ilki hemen, sonra 10, 20, 30 … sn). **Radar** iki takımda da dakikada bir, rakibi duvar arkasından kırmızı gösterir. Yanlış eşyaya dokunmanın cezası yok.
+- **Yatay:** varsayılan yan ekran (`useTurned`), Ayarlar → Ekran → Dik ile değişir; web'de pencerenin biçimi belirler.
+- **Sorulmadan seçilen varsayılanlar:** boş yerleri bilgisayar doldurur (en az 2 kişi), tek devre (ayarda 2 devre: takımlar değişir), arayanların ilk radarı 60. saniyede.
+- **Karakterler:** Meshy'de yapılan genç erkek ve genç kadın, aynı iskelet; oyuncunun avatarı kadınsa kadın, erkekse erkek başlar (RULES.md M.6: oyunun karakteridir, avatar değildir).
+- **Görüntü:** ışığı Blender'da pişirilmiş tek villa, oyuncunun görüş alanı dışı soluk, araya giren duvar ve ağaç açılır. Tarayıcıda bir karede 38 çizim / 147 bin üçgen (Otomatik), 14 / 80 bin (Düşük).
+- **Sunucu:** arena sunucusu (`server/nightfall/`), görülmeyen kişi ve sahte eşya telefona yollanmaz; hakem Edge Function sonucu yeniden oynatır. Görev, mağaza (4 raf), çip, müzik, kapak ve tr/en metinler var; `hideseek` ve `korebe` dosyaları paketle iner (EAS 1000 dosya sınırı).
+- **Belge:** `docs/HIDE-SEEK.md`.
+- **Doğrulama:** `tsc` temiz (uygulama ve sunucu); `npm test` 2711 test geçti; `i18n:check` ve `check-migrations` geçti; yerel Postgres 16'da hakem, mağaza, teklif ve çip betikleri geçti; derlenmiş sunucuda gerçek WebSocket'lerle aynı anda 2 maç bitti (telefonlar ve sunucu sonuçta aynı, hiçbir arayana sahte eşya söylenmedi, bir çekirdeğin %7,5'i); web derlemesinde 844x390, 390x844 ve 320x568 ekranlarda saklanan, arayan, izleyen, radar ve maç sonu görüldü.
+- **Durum:** `LOCAL_TESTED`. **Denenmedi:** telefonda hiçbir şey (hız, ısınma, yan dönme, dokunma hissi) ve gerçek kişilerle canlı maç.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-24 (seksen altıncı kayıt)
+- **Görev:** Hangisi Sahte? (`hideseek`): eşyaya dönüşmeli saklambaç, 4'e 4, yatay (bölüm 10ep).
+- **Önemli dosyalar:** `src/features/games/games/hideseek/*`, `tools/games/hideseek/*`, `assets/games/hideseek/`, `src/core/packs/`, `server/nightfall/src/arena.ts`, `docs/HIDE-SEEK.md`.
+- **Son durum:** bölüm 10ep; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (seksen beşinci kayıt)
 - **Görev:** Mesajlaşma: "+" paneli, iki kişinin sayfası, sohbet rengi ve deseni, paylaşılanlar (bölüm 10eo).
 - **Önemli dosyalar:** `src/features/chat/components/{AttachPanel,ChatWall,ChatLookSheet,SharedContent}.tsx`, `src/features/chat/screens/{ChatInfoScreen,DirectInfoScreen}.tsx`, `src/features/chat/domain/{chatLook,wallpaper,shared,attachPanel}.ts`, `src/core/theme/chatGround.ts`, `supabase/migrations/20270127000000_chat_together.sql`, `docs/CHAT-ARCHITECTURE.md`.

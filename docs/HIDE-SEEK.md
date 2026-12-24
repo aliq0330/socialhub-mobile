@@ -20,6 +20,8 @@ Four hide as furniture, four search, in a sunny villa with a garden and a pool. 
 
 All numbers: `TIME`, `SPEED`, `REACH`, `POINTS` in `games/hideseek/engine/sim.ts`.
 
+The radar draws whoever is outside the picture as a red arrow on the ground around the player, pointing to them.
+
 ## On its side
 The owner's rule (2026-12-24): the match is played with the phone **on its side**. It turns by itself (`useTurned`) and back after the match; the 3D view is built once, after the turn. Settings → Screen has "Upright"
 for those who want it. On its side all words stand on one row at the top, the thumbs have the lower corners. The fitting room leaves the phone as it is; a browser cannot be turned, there the window's shape decides.
