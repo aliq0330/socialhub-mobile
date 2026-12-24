@@ -78,7 +78,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Karakterler su gibi (2026-12-24, bölüm 10ey):** bütün oyunların hareketleri; `CODE_COMPLETE`, PR sahibin onayını bekliyor; telefonda denenmesi gerekiyor.
+- **Karakterler su gibi (2026-12-24, bölüm 10ey):** bütün oyunların hareketleri; `CODE_COMPLETE`, PR #203, sahip birleştirmeyi onayladı (2026-12-24); telefonda denenmesi gerekiyor.
 - **Android dokunma düzeltmesi (2026-12-24, bölüm 10et):** joystick ve Kafa Topu düğmeleri; `CODE_COMPLETE`, PR sahibin onayını bekliyor; Android telefonda denenmesi gerekiyor.
 - **ENKAZ (2026-12-22, bölüm 10dr):** ilk adım web'de; sahibin telefonda bağlantıyı açıp bakması bekleniyor (köşedeki fps önemli). Sıradaki: gerçek oyuncular için sunucu, canavar olarak oynama, mağaza ve görevler.
 - **Yeni oyun listesi (2026-12-23, bölüm 10dq, 10dt, 10dx):** 1. dalga (Bowling, Renk Fırtınası, Yasak Kelime) ve 2. dalga (Gemideki Hain, Şehrin Sahibi) bitti. 3. dalga (Dama, Dörtle, Mangala, Domino: 10ee; King, 51, Blöf: 10ef) bitti. Sırada bekleyen adaylar: kelime tahtası, 5 harfli kelime düellosu, "Ben kimim?", iki doğru bir yalan; dart, masa tenisi, penaltı, engelli parkur, bomba kimde, saklambaç; tek kişilik blok bulmaca, 2048, sudoku. Marka adı ve tasarımı kullanılmaz.
@@ -252,6 +252,7 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 - **Araç:** `tools/nightfall/preview/serve.cjs` açılmıyordu (`process` yok); düzeltildi.
 - **Testler:** tsc temiz; `npm test` 2879/2879; `i18n:check` temiz; lint 0 hata (ENKAZ paketleri kurulunca).
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED`. Tarayıcıda dik ekranda görüldü: Ejderha Geçidi, Hangisi Sahte?, Körebe, Yakan Top, Dev Top, Gemideki Hain, Kafa Topu; NIGHTFALL yalnız duruş çizimleriyle. **Doğrulanmadı:** telefon (akıcılık hissi, hız, ısınma), yatay ekran ve düşük kalitede yeni düşüş kamerası, gerçek kişilerle maç, dünya odaları ve evlerin görünümü.
+- **Kural:** sahibin onayıyla RULES.md J.18 eklendi: yeni her oyunda karakterler bu ortak yumuşak hareket sistemini kullanır.
 - **Yayın notu:** Ejderha Geçidi'nin kuralları sunucuda da değişir; birleşmeden sonra uygulamayı güncellemeyen telefonda kendi karakteri kısa süre sıçrayabilir.
 
 ## 9. Git ve PR geçmişi
@@ -1909,7 +1910,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Tarih:** 2026-12-24 (doksan ikinci kayıt)
 - **Görev:** Bütün oyunlarda yumuşak karakter hareketi, Ejderha Geçidi'nde süzülme, savrulma, düşüş kamerası, derin lav (bölüm 10ey).
 - **Önemli dosyalar:** `src/features/games/kit/stage/{soft,mover}.ts`, `src/features/games/games/dragon/`, `src/features/avatar/creator3d/runtime/avatarRig.ts`, `tools/games/{dragon,hideseek,korebe}/build_clips.py`, `docs/ANIMATIONS.md`, `docs/DRAGON.md`.
-- **Son durum:** bölüm 10ey; sahibin onayı bekleniyor, birleştirilmedi; telefonda denenmedi.
+- **Son durum:** bölüm 10ey; PR #203, sahip birleştirmeyi onayladı; yeni kalıcı kural RULES.md J.18; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-24 (doksan birinci kayıt)
