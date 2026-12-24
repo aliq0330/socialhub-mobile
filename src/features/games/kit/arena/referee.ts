@@ -67,11 +67,13 @@ export function arenaReferee(id: string, seconds: (settings: Settings) => number
 export function partyReferee(id: string, seconds: (settings: Settings) => number): RefereeGame<ArenaMatchState> {
   const read = (ctx: RefereeContext, s: ArenaMatchState): ArenaResult | null => { const r = readResult(ctx.report, 8, 99_999); return r && r.score.length >= s.players.length ? r : null; };
   const zero = (s: ArenaMatchState) => Object.fromEntries(s.players.map((p) => [p, 0]));
+  // Sides that drew: everybody who stayed gets the same score, otherwise the platform would name the best of them as the winner.
+  const drawn = (s: ArenaMatchState, r: ArenaResult | null): number | null => (r?.side?.length === 0 ? Math.max(1, ...s.players.map((p, i) => (s.gone?.includes(p) ? 0 : r.score[i]!))) : null);
   const finish = (s: ArenaMatchState, result: ArenaResult | null, how: ArenaMatchState['how']): Step<ArenaMatchState> => ({
     // Who stayed to the end has at least one point: somebody who left has none and ranks behind them.
-    state: { ...s, result, how }, phase: 'done', round: 1, scores: Object.fromEntries(s.players.map((p, i) => [p, result && !s.gone?.includes(p) ? Math.max(1, result.score[i]!) : 0])), event: 'MATCH_OVER', deadline: null, done: true,
+    state: { ...s, result, how }, phase: 'done', round: 1, scores: Object.fromEntries(s.players.map((p, i) => [p, result && !s.gone?.includes(p) ? drawn(s, result) ?? Math.max(1, result.score[i]!) : 0])), event: 'MATCH_OVER', deadline: null, done: true,
     // sides win together; who left early wins with nobody
-    ...(result?.side ? { winners: s.players.filter((p, i) => result.side!.includes(i) && !s.gone?.includes(p)) } : {}),
+    ...(result?.side?.length ? { winners: s.players.filter((p, i) => result.side!.includes(i) && !s.gone?.includes(p)) } : {}),
   });
   const going = (s: ArenaMatchState, event: string, deadline: number | null): Step<ArenaMatchState> => ({ state: s, phase: 'play', round: 1, scores: zero(s), event, deadline });
   return {

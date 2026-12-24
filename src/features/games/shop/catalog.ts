@@ -168,6 +168,17 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
     set: ['poster_gold', 'stamp_sheriff', 'stage_moon'],
     earned: { stage_beach: 'level', stamp_royal: 'achievement' },
   },
+  giantball: {
+    slots: [
+      { slot: 'ball', icon: 'football', items: { beach: 'common', lava: 'rare', toxic: 'rare', mars: 'rare', candy: 'epic', disco: 'epic', planet: 'epic', gold: 'legendary' } },
+      { slot: 'rope', icon: 'link', items: { white: 'common', acid: 'common', ember: 'rare', plasma: 'epic', gold: 'legendary' } },
+      { slot: 'glider', icon: 'airplane', items: { night: 'common', mint: 'common', tiger: 'rare', rose: 'rare', royal: 'legendary' } },
+      { slot: 'sky', icon: 'moon', items: { sunset: 'rare', storm: 'rare', aurora: 'epic', cherry: 'epic' } },
+      { slot: 'boom', icon: 'sparkles', items: { ice: 'common', gold: 'rare', neon: 'epic', rainbow: 'legendary' } },
+    ],
+    set: ['ball_gold', 'glider_royal', 'boom_rainbow'],
+    earned: { ball_lava: 'level', ball_planet: 'achievement' },
+  },
   starship: {
     slots: [
       { slot: 'light', icon: 'bulb', items: { sunset: 'common', aurora: 'rare', violet: 'epic', gold: 'legendary' } },

@@ -1,20 +1,19 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-import { loadPicture } from './assets';
+import { loadPicture, packed, type FileRef } from './assets';
 import { TABLE_LOOKS, type TableBase } from './tables';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 /** The table under a 3D game (`table` in its settings): Poly Haven CC0 pictures, tinted. */
-const PICTURES: Readonly<Record<TableBase, { map: number | null; normal: number | null; repeat: number }>> = {
-  felt: { map: null, normal: require('../../../../../assets/games/textures/velvet_n.jpg') as number, repeat: 6 },
-  darkwood: { map: require('../../../../../assets/games/textures/darkwood.jpg') as number, normal: require('../../../../../assets/games/textures/darkwood_n.jpg') as number, repeat: 3 },
-  velvet: { map: require('../../../../../assets/games/textures/velvet.jpg') as number, normal: require('../../../../../assets/games/textures/velvet_n.jpg') as number, repeat: 6 },
-  oak: { map: require('../../../../../assets/games/textures/oak.jpg') as number, normal: require('../../../../../assets/games/textures/oak_n.jpg') as number, repeat: 3 },
-  marble: { map: require('../../../../../assets/games/textures/marble.jpg') as number, normal: null, repeat: 2 },
-  leather: { map: require('../../../../../assets/games/textures/leather.jpg') as number, normal: require('../../../../../assets/games/textures/leather_n.jpg') as number, repeat: 5 },
+const PICTURES: Readonly<Record<TableBase, { map: FileRef | null; normal: FileRef | null; repeat: number }>> = {
+  felt: { map: null, normal: packed('textures', 'velvet_n.jpg'), repeat: 6 },
+  darkwood: { map: packed('textures', 'darkwood.jpg'), normal: packed('textures', 'darkwood_n.jpg'), repeat: 3 },
+  velvet: { map: packed('textures', 'velvet.jpg'), normal: packed('textures', 'velvet_n.jpg'), repeat: 6 },
+  oak: { map: packed('textures', 'oak.jpg'), normal: packed('textures', 'oak_n.jpg'), repeat: 3 },
+  marble: { map: packed('textures', 'marble.jpg'), normal: null, repeat: 2 },
+  leather: { map: packed('textures', 'leather.jpg'), normal: packed('textures', 'leather_n.jpg'), repeat: 5 },
 };
-export const WALNUT = { map: require('../../../../../assets/games/textures/walnut.jpg') as number, normal: require('../../../../../assets/games/textures/walnut_n.jpg') as number };
+export const WALNUT = { map: packed('textures', 'walnut.jpg'), normal: packed('textures', 'walnut_n.jpg') };
 
 /** A disc that fades into the dark by vertex colours, so the table has no edge. */
 export async function createTable(kind: string, radius = 22, y = 0): Promise<THREE.Mesh> {

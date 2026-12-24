@@ -37,5 +37,6 @@ export const GAME_FONTS: Readonly<Record<LookFont, number>> = {
   FjallaOne_400Regular: require('../../../assets/fonts/games/FjallaOne_400Regular.ttf') as number,
   Pacifico_400Regular: require('../../../assets/fonts/games/Pacifico_400Regular.ttf') as number,
   DynaPuff_700Bold: require('../../../assets/fonts/games/DynaPuff_700Bold.ttf') as number,
+  Kanit_900Black_Italic: require('../../../assets/fonts/games/Kanit_900Black_Italic.ttf') as number,
   Anton_400Regular: require('../../../assets/fonts/games/Anton_400Regular.ttf') as number,
 };

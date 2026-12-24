@@ -574,6 +574,41 @@ def starship():
     return s.finish(0.36, 2.2, 9000)
 
 
+def giantball():
+    """The street before kick-off: a broken beat at 164, a growling bass that slides, neon chords and a tune for four voices to shout. F minor, 48 bars."""
+    s = Track(164, 48)
+    prog = ['Fm', 'Fm', 'Db', 'Eb', 'Fm', 'Ab', 'Db', 'C'] * 6
+    low = {'Fm': 'F1', 'Db': 'Db2', 'Eb': 'Eb2', 'Ab': 'Ab1', 'C': 'C2'}
+    tri = {'Fm': ['Ab4', 'C5', 'F5'], 'Db': ['Ab4', 'Db5', 'F5'], 'Eb': ['G4', 'Bb4', 'Eb5'], 'Ab': ['Ab4', 'C5', 'Eb5'], 'C': ['G4', 'C5', 'E5']}
+    for i, c in enumerate(prog):
+        at = i * 4; part = i // 8  # 0 opening, 1 beat, 2 tune, 3 breath, 4 tune, 5 everything
+        n = low[c]
+        if part != 3:
+            for e, up, v in ((0, 0, 1), (.75, 0, .7), (1.5, 12, .75), (2.5, 0, .95), (3.25, 7, .7)): s.add(bass(midi(n) + up, .3, v, .75), at + e, .62, 0, .06)
+        else:
+            s.add(sub808(n, 3.6 * s.beat, .8), at, .6)
+        for k, m in enumerate(tri[c]):
+            for e in ((.5, 1.25, 2, 3.5) if part % 2 else (0, 1.5, 3)): s.add(saw(m, .16 if part != 3 else .5, .6, 3000 if part > 1 else 1700), at + e, .2, (-.5, .1, .5)[k], .45)
+            s.add(pad(midi(m) - 12, 4 * s.beat, .7, 1500), at, .32, (.4, 0, -.4)[k], .6)
+        if part in (1, 2, 4, 5):
+            for e in (0, 2.5): s.add(kick(1.0, 150, 46, .26), at + e, .85, 0, .05)
+            if i % 2: s.add(kick(.8, 150, 46, .22), at + 1.75, .7, 0, .05)
+            for e in (1, 3): s.add(snare(1.0, .17), at + e, .55, .05, .22); s.add(clap(.6), at + e, .3, -.1, .3)
+        elif part == 0:
+            s.add(kick(.9, 150, 46, .26), at, .7); s.add(tom('F2', .9), at + 2.5, .5, .2, .3)
+        if i % 8 == 7:
+            for k in range(8): s.add(snare(.3 + .08 * k, .1), at + 2 + k * .25, .45, 0, .2)
+        if i % 8 == 0: s.add(bell('F6', 2.5, .5), at, .2, .3, .8)
+    s.beatline(hat, 'x.xox.xxx.xox.xo', .25, 32, 64, gain=.34, pan=.3)
+    s.beatline(hat, 'x.xox.xxx.xox.xo', .25, 128, 64, gain=.36, pan=.3)
+    s.beatline(shaker, 'x.x.x.x.', .5, 0, 192, gain=.3, pan=-.4)
+    a = 'F5:1.5 Ab5:.5 C6:1 Bb5:1 Ab5:1.5 F5:.5 G5:1 Ab5:1 F5:1.5 Ab5:.5 Db6:1 C6:1 Bb5:1.5 G5:.5 Eb5:2 F5:1.5 Ab5:.5 C6:1 Eb6:1 C6:1.5 Bb5:.5 Ab5:2 Db6:1 C6:1 Bb5:1 Ab5:1 G5:1 E5:1 C5:2'
+    for at, g in ((64, .42), (128, .42), (160, .46)): s.line(lead, a, at, g, .1, .4)
+    s.line(brass, 'C5:1.5 F5:.5 Ab5:1 G5:1 F5:1.5 C5:.5 Eb5:1 F5:1 Db5:1.5 F5:.5 Ab5:1 Ab5:1 G5:1.5 Eb5:.5 Bb4:2 C5:1.5 F5:.5 Ab5:1 C6:1 Ab5:1.5 G5:.5 Eb5:2 F5:1 Ab5:1 Db5:1 F5:1 E5:1 C5:1 G4:2', 160, .4, -.25, .35)
+    s.line(lambda n, d, v: mallet(n, d, v, False), 'C6:.5 F6:.5 C6:.5 Ab5:.5 C6:2 -:2 Ab5:.5 C6:.5 F6:1 Db6:.5 F6:.5 Db6:.5 Ab5:.5 Db6:2 Bb5:.5 Eb6:.5 Bb5:.5 G5:.5 Bb5:2 C6:.5 F6:.5 C6:.5 Ab5:.5 F6:2 Ab5:.5 C6:.5 Eb6:.5 C6:.5 Ab5:2 F6:1 Db6:1 Ab5:2 G5:.5 C6:.5 E6:.5 G6:.5 C6:2', 96, .4, 0, .6)
+    return s.finish(.24, 1.1, 13500)
+
+
 def hideseek():
     """On tiptoe through a sunny house: plucked strings and a walking bass in A minor, swung, snaps on two and four, a whistled answer from the garden in C. 126 bpm, 32 bars."""
     s = Track(126, 32)
@@ -1061,7 +1096,7 @@ def wind_volcano():
     return s.finish(.3, 1.7, 9000)
 
 
-PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, hideseek, estate, checkers, fourup, mangala, domino, king, rummy51, bluff, dragon, wind_reef, wind_canyon, wind_bosphorus, wind_glacier, wind_volcano)}
+PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, giantball, hideseek, estate, checkers, fourup, mangala, domino, king, rummy51, bluff, dragon, wind_reef, wind_canyon, wind_bosphorus, wind_glacier, wind_volcano)}
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

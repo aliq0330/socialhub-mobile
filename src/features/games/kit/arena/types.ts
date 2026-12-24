@@ -47,7 +47,7 @@ export const HZ = 60;
 export const DT = 1 / HZ;
 
 /** What the arena says about a session, once it is over. */
-export interface ArenaResult { over: true; /** By seat. */ score: number[]; /** The winner's seat, -1 = a draw. */ won: number; how: 'played' | 'walkover'; stats: Record<string, number[]>; /** Seats that won together, in a game of sides. */ side?: number[] }
+export interface ArenaResult { over: true; /** By seat. */ score: number[]; /** The winner's seat, -1 = a draw. */ won: number; how: 'played' | 'walkover'; stats: Record<string, number[]>; /** Seats that won together, in a game of sides; an empty list = the sides drew. */ side?: number[] }
 
 /** What the server needs of a running match, whatever the number of seats. */
 export interface ArenaMatchLike {

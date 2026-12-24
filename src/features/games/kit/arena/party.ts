@@ -9,7 +9,8 @@ export interface PartySim<S = unknown, V extends PartyView = PartyView> {
   id: string;
   /** Seats of a match by these rules; at least as many as there are people. */
   seats(settings: ArenaSettings, people: number): number;
-  create(settings: ArenaSettings, seats: number, seed: number): S;
+  /** `people`: how many of the seats (the first ones) belong to a person. */
+  create(settings: ArenaSettings, seats: number, seed: number, people?: number): S;
   /** How a person's figure looks (their own words, checked here). */
   look?(s: S, seat: number, look: string): void;
   clean(raw: unknown): Input | null;
@@ -24,12 +25,19 @@ export interface PartySim<S = unknown, V extends PartyView = PartyView> {
   rows?: readonly string[];
   /** Moves my own body in what I know, as the server will. */
   predict(v: V, input: Input): void;
-  /** Where everything stands that is smoothed: x, z and direction of each seat, `null` for who cannot be seen. */
-  places(v: V): (readonly [number, number, number] | null)[];
+  /** Where everything stands that is smoothed: x, z, direction and, in a game that leaves the ground, height of each seat; `null` for who cannot be seen. */
+  places(v: V): Place[];
+  /** Other things that `predict` moves too, like a ball: numbers that are smoothed as they are. */
+  things?(v: V): readonly (readonly number[])[];
+  /** A move or a correction larger than this (metres) is shown at once. Without it: 1.6, a walking pace. */
+  jump?: number;
   over(s: S): boolean;
   /** The count so far. */
   result(s: S): Omit<ArenaResult, 'over' | 'how'>;
 }
+
+/** x, z, direction and perhaps height. */
+export type Place = readonly [number, number, number, number?] | null;
 
 export interface PartyView {
   /** Steps so far. */
@@ -114,7 +122,7 @@ export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements
     this.rand = rand;
     this.level = settings.bots === 'easy' || settings.bots === 'hard' ? settings.bots : 'medium';
     const n = sim.seats(settings, players.length);
-    this.state = sim.create(settings, n, seed);
+    this.state = sim.create(settings, n, seed, players.length);
     this.chairs = Array.from({ length: n }, (_, i) => ({ id: players[i] ?? null, send: null, look: '', queue: [], ack: 0, last: sim.rest, goneAt: now, dry: 0, memory: {}, told: null }));
   }
 
@@ -225,7 +233,7 @@ export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements
 }
 
 /** What a scene draws in one picture. */
-export interface PartyFrame<V> { v: V; at: (readonly [number, number, number] | null)[] }
+export interface PartyFrame<V> { v: V; at: Place[]; /** `PartySim.things`, smoothed. */ things: number[][] }
 
 /** What the screen plays, online or against the computer. */
 export interface PartyRunner<V extends PartyView> {
@@ -237,13 +245,17 @@ export interface PartyRunner<V extends PartyView> {
 }
 
 const turned = (a: number, b: number, t: number): number => { let d = (b - a) % 6.283185307179586; if (d > 3.141592653589793) d -= 6.283185307179586; if (d < -3.141592653589793) d += 6.283185307179586; return a + d * t; };
-type Place = readonly [number, number, number] | null;
+const WALK = 1.6;
 /** Between two places; a jump (a new round, somebody who was hidden) is shown at once. */
-function between(a: Place | undefined, b: Place | undefined, t: number): Place {
+function between(a: Place | undefined, b: Place | undefined, t: number, jump: number): Place {
   if (!b) return null;
-  if (!a || Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) > 1.6) return b;
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, turned(a[2], b[2], t)];
+  if (!a || Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs((a[3] ?? 0) - (b[3] ?? 0)) > jump) return b;
+  const [x, z, r] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, turned(a[2], b[2], t)];
+  return b[3] === undefined ? [x, z, r] : [x, z, r, (a[3] ?? 0) + (b[3] - (a[3] ?? 0)) * t];
 }
+type Things = readonly (readonly number[])[];
+const farOff = (a: readonly number[], b: readonly number[]): number => b.reduce((n, v, i) => n + Math.abs(v - (a[i] ?? v)), 0);
+const mixed = (a: Things | undefined, b: Things, t: number, jump: number): number[][] => b.map((q, n) => { const p = a?.[n]; return p && farOff(p, q) <= jump ? q.map((v, i) => p[i]! + (v - p[i]!) * t) : [...q]; });
 
 /** Others are shown this many steps late, so that there is always a next picture to move towards. */
 const DELAY = 4;
@@ -256,25 +268,33 @@ export class PartyLine<S, V extends PartyView> implements PartyRunner<V> {
   private readonly sim: PartySim<S, V>;
   private mine: V;
   private before: Place;
-  private error: [number, number] = [0, 0];
+  private error: [number, number, number] = [0, 0, 0];
+  private readonly jump: number;
+  /** The other things as they were a step ago, and what is still wrong about them on the screen. */
+  private were: Things;
+  private slip: number[][] = [];
   private pending: { q: number; i: Input }[] = [];
   private outbox: Input[] = [];
   private q = 0;
   private left = 0;
-  private readonly film: { k: number; at: Place[] }[] = [];
+  private readonly film: { k: number; at: Place[]; things: Things }[] = [];
   private clock: number;
 
   constructor(sim: PartySim<S, V>, start: V, seat: number) {
     this.sim = sim;
     this.seat = seat;
     this.sure = start;
+    this.jump = sim.jump ?? WALK;
     this.mine = structured(start);
     this.before = this.own();
+    this.were = this.all();
     this.clock = start.k - DELAY;
-    this.film.push({ k: start.k, at: sim.places(start) });
+    this.film.push({ k: start.k, at: sim.places(start), things: this.were });
   }
 
   private own(): Place { return this.seat < 0 ? null : (this.sim.places(this.mine)[this.seat] ?? null); }
+  private all(): Things { return this.sim.things?.(this.mine) ?? []; }
+  private note(): void { this.before = this.own(); this.were = this.all(); }
 
   advance(dt: number, mine: Input): void {
     this.left = Math.min(this.left + dt, 0.2);
@@ -284,7 +304,7 @@ export class PartyLine<S, V extends PartyView> implements PartyRunner<V> {
     this.clock = Math.abs(off) > 15 ? newest - DELAY : Math.min(newest, this.clock + dt * PARTY_HZ * (1 + Math.max(-0.12, Math.min(0.12, off * 0.04))));
     while (this.left >= PARTY_DT) {
       this.left -= PARTY_DT;
-      this.before = this.own();
+      this.note();
       if (this.seat < 0 || this.pending.length >= MOST_AHEAD) continue;
       this.q += 1;
       this.pending.push({ q: this.q, i: mine });
@@ -292,32 +312,40 @@ export class PartyLine<S, V extends PartyView> implements PartyRunner<V> {
       this.sim.predict(this.mine, mine);
     }
     const fade = Math.exp(-dt / 0.09);
-    this.error = [this.error[0] * fade, this.error[1] * fade];
+    this.error = [this.error[0] * fade, this.error[1] * fade, this.error[2] * fade];
+    for (const e of this.slip) for (let i = 0; i < e.length; i += 1) e[i]! *= fade;
   }
 
   correct(got: V, ack: number): void {
     const seen = this.me();
+    const saw = this.moved();
     const state = whole(got, this.sure);
     this.sure = state;
-    this.film.push({ k: state.k, at: this.sim.places(state) });
+    this.film.push({ k: state.k, at: this.sim.places(state), things: this.sim.things?.(state) ?? [] });
     if (this.film.length > 12) this.film.shift();
     if (this.seat < 0) return;
     this.pending = this.pending.filter((p) => p.q > ack);
     this.mine = structured(state);
     for (let i = 0; i < this.pending.length; i += 1) {
-      if (i === this.pending.length - 1) this.before = this.own();
+      if (i === this.pending.length - 1) this.note();
       this.sim.predict(this.mine, this.pending[i]!.i);
     }
-    if (this.pending.length === 0) this.before = this.own();
-    this.error = [0, 0];
+    if (this.pending.length === 0) this.note();
+    this.error = [0, 0, 0];
+    this.slip = [];
     const now = this.me();
-    if (seen && now) { const e: [number, number] = [seen[0] - now[0], seen[1] - now[1]]; if (Math.abs(e[0]) + Math.abs(e[1]) < 1.2) this.error = e; }
+    if (seen && now) { const e: [number, number, number] = [seen[0] - now[0], seen[1] - now[1], (seen[3] ?? 0) - (now[3] ?? 0)]; if (Math.abs(e[0]) + Math.abs(e[1]) + Math.abs(e[2]) < this.jump * 0.75) this.error = e; }
+    this.slip = this.moved().map((q, n) => (saw[n] && farOff(saw[n]!, q) < this.jump * 0.75 ? q.map((v, i) => saw[n]![i]! - v) : q.map(() => 0)));
   }
 
   private me(): Place {
-    const p = between(this.before, this.own(), Math.min(1, this.left / PARTY_DT));
-    return p ? [p[0] + this.error[0], p[1] + this.error[1], p[2]] : null;
+    const p = between(this.before, this.own(), Math.min(1, this.left / PARTY_DT), this.jump);
+    if (!p) return null;
+    const [x, z] = [p[0] + this.error[0], p[1] + this.error[1]];
+    return p[3] === undefined ? [x, z, p[2]] : [x, z, p[2], p[3] + this.error[2]];
   }
+  /** Things that move ahead of the server with my own body. */
+  private moved(): number[][] { return mixed(this.were, this.all(), Math.min(1, this.left / PARTY_DT), this.jump).map((q, n) => q.map((v, i) => v + (this.slip[n]?.[i] ?? 0))); }
 
   shown(): PartyFrame<V> {
     let i = this.film.length - 1;
@@ -325,8 +353,8 @@ export class PartyLine<S, V extends PartyView> implements PartyRunner<V> {
     const b = this.film[i]!;
     const a = this.film[i - 1] ?? b;
     const t = b.k > a.k ? Math.max(0, Math.min(1, (this.clock - a.k) / (b.k - a.k))) : 1;
-    const at = b.at.map((p, n) => (n === this.seat ? this.me() : between(a.at[n], p, t)));
-    return { v: this.seat < 0 ? this.sure : this.mine, at };
+    const at = b.at.map((p, n) => (n === this.seat ? this.me() : between(a.at[n], p, t, this.jump)));
+    return { v: this.seat < 0 ? this.sure : this.mine, at, things: this.seat < 0 ? mixed(a.things, b.things, t, this.jump) : this.moved() };
   }
 
   send(): { from: number; list: Input[] } {
@@ -350,6 +378,7 @@ export class PartySolo<S, V extends PartyView> implements PartyRunner<V> {
   private readonly rand: () => number;
   private readonly memory: Record<string, number>[];
   private before: Place[];
+  private were: Things;
   private left = 0;
 
   constructor(sim: PartySim<S, V>, state: S, levels: readonly BotLevel[], rand: () => number) {
@@ -360,6 +389,7 @@ export class PartySolo<S, V extends PartyView> implements PartyRunner<V> {
     this.memory = levels.map(() => ({}));
     this.sure = sim.view(state, 0);
     this.before = sim.places(this.sure);
+    this.were = sim.things?.(this.sure) ?? [];
   }
 
   advance(dt: number, mine: Input): void {
@@ -367,6 +397,7 @@ export class PartySolo<S, V extends PartyView> implements PartyRunner<V> {
     while (this.left >= PARTY_DT) {
       this.left -= PARTY_DT;
       this.before = this.sim.places(this.sure);
+      this.were = this.sim.things?.(this.sure) ?? [];
       if (this.sim.over(this.state)) continue;
       this.sim.step(this.state, [mine, ...this.levels.map((l, i) => this.sim.bot(this.state, i + 1, l, this.memory[i]!, this.rand))]);
       this.sure = this.sim.view(this.state, 0);
@@ -375,6 +406,7 @@ export class PartySolo<S, V extends PartyView> implements PartyRunner<V> {
 
   shown(): PartyFrame<V> {
     const t = Math.min(1, this.left / PARTY_DT);
-    return { v: this.sure, at: this.sim.places(this.sure).map((p, i) => between(this.before[i], p, t)) };
+    const jump = this.sim.jump ?? WALK;
+    return { v: this.sure, at: this.sim.places(this.sure).map((p, i) => between(this.before[i], p, t, jump)), things: mixed(this.were, this.sim.things?.(this.sure) ?? [], t, jump) };
   }
 }

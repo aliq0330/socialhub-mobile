@@ -40,6 +40,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 | Bilardo | 60 / 63 / 291 | 32 / 62 / 175 | 37 / 49 / 179 |
 | Gemideki Hain | 55 / 294 / 815 | 57 / 315 / 828 | 40 / 97 / 554 |
 | Körebe | 26 / 122 / 289 | 34 / 173 / 317 | 16 / 54 / 142 |
+| Dev Top (High: every second picture draws the wet ground's mirror as well, counted in) | - | 82 / 154 / 1020 | 61 / 94 / 664 |
 | Hangisi Sahte? (hideseek, phone on its side) | new | 38 / 147 / - | 14 / 80 / - |
 | Racing | 59 / 419 / 380 | 59 / 419 / 380 | 42 / 250 / - (Very low) |
 | ENKAZ | 135 / 606 / - (Medium) | - | 72 / 276 / - (Very low) |
