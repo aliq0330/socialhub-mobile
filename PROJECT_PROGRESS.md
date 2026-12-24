@@ -1875,6 +1875,16 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Mekanlar:** sahip iki kişinin birbirini gördüğünü bildirdi (2026-12-24).
 - **Bulgu:** `okey-server.onrender.com` 404 (Okey çevrim içi çalışmıyor); `nightfall-server-73fm.onrender.com` uykudan 46 sn'de uyandı.
 
+## 10ew. Cloudflare 2. adım: NIGHTFALL, sekiz arena oyunu ve Okey (2026-12-24, dal `claude/sharp-volta-h26tyl`)
+- **Yapılan:** yeni Worker `server/games` (`socialhub-games`): arena odası ve NIGHTFALL odası başına bir nesne, Okey masaları tek nesnede. Kurallar ve merkezler Node sunucularıyla ortak. Telefon (`src/core/relay/addresses.ts`) ve hakem oraya bakar; hakem sonuç bulamazsa eski sunucuya da sorar. Belge: `docs/GAMES-SERVER.md`.
+- **Okey:** yönetici anahtarı Supabase'den çıkmıyor; dar `okey-bank` Edge Function'ı ve yayın akışının ürettiği ortak sır. Yazılamayan sonuç saklanıp yeniden denenir.
+- **Bulunan hata:** yeni lobide gelen oyuncular iki kez sayılıyordu (8. oyuncu başka odaya düşüyordu); düzeltildi ve gerçek Cloudflare'da 8 kişi aynı maçta bitirdi.
+- **Testler:** tsc ve dört sunucunun tip kontrolü temiz; `npm test` 2864/2864; i18n temiz; değişen dosyalarda lint 0 hata; canlı maç sonuçları `docs/GAMES-SERVER.md` içinde.
+- **Canlı durum:** `socialhub-games` elle bir kez yüklendi (PR'dan önce, deneme için); uygulama birleştirmeye kadar onu kullanmaz. Girişsiz ve sahte jetonlu bağlantılar arena ve Okey'de reddedildi.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED`; NIGHTFALL gerçek Cloudflare'da test programlarıyla oynandı. **Doğrulanmadı:** telefon, gerçek hesaplarla arena ve Okey, fişli masa, `OKEY_BANK_SECRET`'in yayında kurulması.
+- **1. adım:** PR #200 birleşti (`a713177f`), yayın başarılı, canlı sürüm `6abd0250c93cdc61`; telefonda denenmesi bekleniyor.
+- **Açık iş:** 3. adım (sohbet ve oyun bildirimleri), 4. adım (sohbet dosyaları, önce R2). Render en son, sahibin onayıyla kapatılır. Workers Paid gerçek kullanıcılardan önce alınır (sahip şimdilik ücretsiz planla denemeyi sordu).
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-24 (doksan birinci kayıt)
 - **Görev:** Hangisi Sahte? baştan: gece vakti eski okul, omuz arkası kamera (bölüm 10eu).
