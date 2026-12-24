@@ -5,8 +5,9 @@
  * Packed: the 3D venues, the clothes, the racing game, the homes, the players of head football, some arcade games and NIGHTFALL. The files themselves stay where they are; assets/packs/ is made here and is not in git.
  *   venue-<venue>.bin                      the building, its light and mirror picture, and the furniture only this venue has
  *   homes-pictures.bin                     the small pictures of the home builder's lists
+ *   game-<game>.bin                        everything of one arcade game (dragon, korebe, starship)
+ *   game-small.bin                         several small ones together (chess, dodgeball, and rooms: the pictures of the places round the tables)
  *   headball.bin                           the sculpted players of head football
- *   game-<name>.bin                        everything of one arcade game with its own place or people (and rooms: the pictures of the rooms the board and card games are in)
  *   nightfall.bin, nightfall-<map>.bin     NIGHTFALL: what every map uses, and what only a later map uses
  *   venues-<n>, clothes-<n>, racing-<n>, homes-<n>    everything else of the group. A file's content decides its pack: a new file changes one pack, not all of them,
  *                                          and the same picture under two names is stored once.
@@ -96,10 +97,9 @@ const homes = spread('homes', 'homes', [...files('homes', 'models'), ...files('h
 write('homes-pictures', 'homes', files('homes', 'thumbs'));
 
 write('headball', 'games/headball', ['body.glb', ...files('games/headball', 'heads')]);
-
-// ---------------------------------------------------------------- arcade games that bring many files
-const games = ['dodgeball', 'korebe', 'rooms', 'starship'];
-for (const g of games) write(`game-${g}`, `games/${g}`, files('games', g).map((f) => f.slice(g.length + 1)));
+// folders of assets/games whose files are always needed together: pack -> folders. The names in the pack begin with the folder.
+const games = { dragon: ['dragon'], korebe: ['korebe'], small: ['chess', 'dodgeball', 'rooms'], starship: ['starship'] };
+for (const [pack, dirs] of Object.entries(games)) write(`game-${pack}`, 'games', dirs.flatMap((d) => files('games', d)));
 
 // ---------------------------------------------------------------- NIGHTFALL
 write('nightfall', 'nightfall', ['models/soldiers', 'models/props', 'models/weapons', 'textures'].flatMap((d) => files('nightfall', d)));
@@ -143,10 +143,10 @@ export const HOMES_PICTURES: readonly PackRef[] = ${list(['homes-pictures'])};
 /** assets/games/headball: the body and the heads (the ball is an ordinary file) */
 export const HEADBALL_PACKS: readonly PackRef[] = ${list(['headball'])};
 
-/** assets/games/<name>: everything of that game (packed() in games/kit/stage/assets.ts reads them) */
+/** assets/games/<game>: everything of the game but its sounds */
 export const GAME_PACKS = {
-${games.map((g) => `  ${g}: [${req(`game-${g}`)} as PackRef],`).join('\n')}
-} as const;
+${Object.entries(games).flatMap(([pack, dirs]) => dirs.map((g) => [g, pack])).sort().map(([g, pack]) => `  ${g}: ${list([`game-${pack}`]).replace(/\n/g, '').replace(/ +/g, ' ').replace(',]', ']').replace('[ ', '[')},`).join('\n')}
+} satisfies Readonly<Record<string, readonly PackRef[]>>;
 
 /** assets/nightfall: models, surfaces and maps (sounds and the pictures of the menu are ordinary files) */
 export const NIGHTFALL_PACKS: readonly PackRef[] = ${list(nightfall)};

@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 
-import { loadPicture, packed, type GameFile } from './assets';
+import { loadPicture, packed, type FileRef } from './assets';
 import { ROOMS } from './rooms';
 
-const PICTURES: Readonly<Record<string, GameFile>> = {
+const PICTURES: Readonly<Record<string, FileRef>> = {
   tavern: packed('rooms', 'tavern.jpg'),
   ballroom: packed('rooms', 'ballroom.jpg'),
   market: packed('rooms', 'market.jpg'),

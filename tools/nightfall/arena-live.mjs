@@ -9,6 +9,9 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 import { dodgeballSim } from '../../src/features/games/games/dodgeball/engine/sim.ts';
+import { botInput } from '../../src/features/games/games/dragon/engine/bot.ts';
+import { groundAt } from '../../src/features/games/games/dragon/engine/course.ts';
+import { dragonSim } from '../../src/features/games/games/dragon/engine/sim.ts';
 import { headballSim } from '../../src/features/games/games/headball/engine/sim.ts';
 import { hockeySim } from '../../src/features/games/games/hockey/engine/sim.ts';
 import { korebeSim } from '../../src/features/games/games/korebe/engine/sim.ts';
@@ -28,8 +31,8 @@ let failed = 0;
 const check = (name, ok, info = '') => { console.log(ok ? '  PASS' : '  FAIL', name, info); if (!ok) failed += 1; };
 const uuid = (n) => `aaaaaaaa-bbbb-4ccc-8ddd-${String(n).padStart(12, '0')}`;
 
-// Rooms: hockey, head football, Körebe with five people (and two computers), Gemideki Hain with five (and three computers), Yakan Top with five (and three computers), and again. A token is "<user>........".
-const GAMES = [{ id: 'hockey', sim: hockeySim, people: 'ab' }, { id: 'headball', sim: headballSim, people: 'ab' }, { id: 'korebe', sim: korebeSim, people: 'abcde' }, { id: 'starship', sim: starshipSim, people: 'abcde' }, { id: 'dodgeball', sim: dodgeballSim, people: 'abcde' }]
+// Rooms: hockey, head football, Körebe with five people (and two computers), Gemideki Hain with five (and three computers), Ejderha Geçidi and Yakan Top with five (and three computers), and again. A token is "<user>........".
+const GAMES = [{ id: 'hockey', sim: hockeySim, people: 'ab' }, { id: 'headball', sim: headballSim, people: 'ab' }, { id: 'korebe', sim: korebeSim, people: 'abcde' }, { id: 'starship', sim: starshipSim, people: 'abcde' }, { id: 'dragon', sim: dragonSim, people: 'abcde' }, { id: 'dodgeball', sim: dodgeballSim, people: 'abcde' }]
   .filter((g) => !process.argv[4] || process.argv[4].split(',').includes(g.id));
 const gameOf = (n) => GAMES[n % GAMES.length];
 const pretend = createServer((req, res) => {
@@ -113,7 +116,15 @@ const fling = (p) => {
   const d = Math.hypot(dx, dz) || 1;
   return [Math.round((dx / d) * 100), Math.round((dz / d) * 100), 0, 0, 0];
 };
-const PEOPLE = { korebe: wander, starship: sail, dodgeball: fling };
+/** A person at Ejderha Geçidi: the computer's play, fed with nothing but what the own phone was told. */
+const cross = (p) => {
+  const v = p.l.runner.sure;
+  if (!v.own) return [0, 0, 0];
+  if ('fake' in v) p.leak = true;
+  const men = v.men.map((q, i) => (i === v.me ? v.own : { ...q, g: groundAt(q.x, q.z, v.rows), out: q.f & 4 ? 1 : 0, safe: q.f & 1 ? 1 : 0, stun: 0, cp: 0 }));
+  return botInput({ ...v, men, glass: [...v.glass].map(Number) }, v.me, 'hard', p.memory, Math.random);
+};
+const PLAY = { korebe: wander, starship: sail, dragon: cross, dodgeball: fling };
 const phones = Array.from({ length: N }, (_, n) => [...gameOf(n).people].map((who) => link(n, who))).flat();
 const [t0, c0] = [Date.now(), await cpu()];
 let last = Date.now();
@@ -124,8 +135,8 @@ await new Promise((done) => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     loops += 1;
-    for (const p of phones) if (p.l.runner) p.l.advance(dt, p.party ? PEOPLE[p.id](p) : p.sim.bot(p.l.runner.state, p.seat, p.level, p.memory, Math.random));
-    if (phones.every((p) => p.l.status === 'over') || now - t0 > Math.max(LENGTH * 3 + 60, phones.some((p) => p.id === 'starship') ? 600 : 0) * 1000) { clearInterval(h); done(); }
+    for (const p of phones) if (p.l.runner) p.l.advance(dt, p.party ? PLAY[p.id](p) : p.sim.bot(p.l.runner.state, p.seat, p.level, p.memory, Math.random));
+    if (phones.every((p) => p.l.status === 'over') || now - t0 > Math.max(LENGTH * 3 + 60, phones.some((p) => p.id === 'starship' || p.id === 'dragon') ? 600 : 0) * 1000) { clearInterval(h); done(); }
   }, 8);
 });
 const seconds = (Date.now() - t0) / 1000;
@@ -148,6 +159,11 @@ if (phones.some((p) => p.id === 'starship')) {
 if (phones.some((p) => p.id === 'dodgeball')) {
   const court = phones.filter((p) => p.id === 'dodgeball');
   check('Yakan Top: people were hit and one team won every match', court.every((p) => p.l.result && p.l.result.side?.length === 4 && p.l.result.stats.hits.reduce((a, b) => a + b, 0) > 0), court.filter((p) => p.seat === 0).map((p) => `${p.l.result?.stats.hits.reduce((a, b) => a + b, 0)} hits, ${p.l.result?.stats.catches.reduce((a, b) => a + b, 0)} catches`).join(', '));
+}
+if (phones.some((p) => p.id === 'dragon')) {
+  const bridge = phones.filter((p) => p.id === 'dragon');
+  check('Ejderha Geçidi: people reached the nest in every match', bridge.every((p) => p.l.result?.stats.nest.some((x) => x > 0)), bridge.filter((p) => p.seat === 0).map((p) => `${p.l.result?.stats.nest.filter((x) => x > 0).length} of 8`).join(' '));
+  check('Ejderha Geçidi: no phone was told which glass is false', bridge.every((p) => !p.leak));
 }
 console.log(`  ${N} matches at once, ${seconds.toFixed(0)} s, ${(loops / seconds).toFixed(0)} pictures/s, server CPU ${((used / seconds) * 100).toFixed(1)} % of one core, status ${JSON.stringify((await get('/status')).arena)}`);
 phones.forEach((p) => p.l.close());

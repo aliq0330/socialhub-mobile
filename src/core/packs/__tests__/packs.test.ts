@@ -17,9 +17,9 @@ const GROUPS: ReadonlyArray<{ pack: RegExp; root: string; asked: Set<string>; le
   { pack: /^clothes-/, root: 'avatars', asked: names('features/avatar/creator3d/runtime/avatarAssets.ts', /[: ]'(clothes\/[^']+)'/g) },
   { pack: /^racing-/, root: 'racing', asked: names('features/games/games/racing/rendering/assetFiles.ts', /'((?:cars|world)\/[^']+)'/g) },
   { pack: /^headball/, root: 'games/headball', asked: new Set(['body.glb', ...[...src('features/games/games/headball/skins.ts').split('export const HAIR')[1]!.split('};')[0]!.matchAll(/(\w+): '#/g)].map((m) => `heads/${m[1]!}.glb`)]), least: 11 },
-  ...([['dodgeball', ['games/dodgeball/view/hall.ts', 'games/dodgeball/view/players.ts']], ['korebe', ['games/korebe/view/hall.ts', 'games/korebe/view/people.ts']], ['rooms', ['kit/stage/room.ts']], ['starship', ['games/starship/view/ship.ts']]] as const).map(([game, files]) => (
-    { pack: new RegExp(`^game-${game}`), root: `games/${game}`, asked: new Set(files.flatMap((f) => [...names(`features/games/${f}`, new RegExp(`packed\\('${game}', '([^']+)'\\)`, 'g'))])), least: 3 })),
   { pack: /^nightfall/, root: 'nightfall', asked: names('features/games/games/nightfall/render/assetFiles.ts', /'((?:models|textures|maps)\/[^']+)'/g) },
+  { pack: /^game-/, root: 'games', asked: new Set(['kit/stage/room.ts', ...['chess', 'dodgeball', 'dragon', 'korebe', 'starship'].flatMap((g) => readdirSync(join(ROOT, 'src/features/games/games', g, 'view')).filter((f) => f.endsWith('.ts')).map((f) => `games/${g}/view/${f}`))]
+    .flatMap((f) => [...src(`features/games/${f}`).matchAll(/packed\('([a-z]+)', '([^']+)'\)/g)].map((m) => `${m[1]!}/${m[2]!}`))), least: 30 },
 ];
 const bytes = (f: string) => {
   const b = readFileSync(f);
@@ -28,7 +28,7 @@ const bytes = (f: string) => {
 
 describe('packs of bundled files (npm install makes them: tools/packs.mjs)', () => {
   it('the list the app reads names exactly the packs that are there', () => {
-    const listed = [...LIST.matchAll(/assets\/packs\/([^']+)'/g)].map((m) => m[1]!);
+    const listed = [...new Set([...LIST.matchAll(/assets\/packs\/([^']+)'/g)].map((m) => m[1]!))]; // a pack may hold several games
     assert.deepEqual([...listed].sort(), readdirSync(PACKS).sort());
     assert.ok(listed.length < 60, `${listed.length} packs`);
   });

@@ -25,6 +25,7 @@ export const GAME_FONTS: Readonly<Record<LookFont, number>> = {
   CaveatBrush_400Regular: require('../../../assets/fonts/games/CaveatBrush_400Regular.ttf') as number,
   SairaStencilOne_400Regular: require('../../../assets/fonts/games/SairaStencilOne_400Regular.ttf') as number,
   Lobster_400Regular: require('../../../assets/fonts/games/Lobster_400Regular.ttf') as number,
+  Metamorphous_400Regular: require('../../../assets/fonts/games/Metamorphous_400Regular.ttf') as number,
   Bungee_400Regular: require('../../../assets/fonts/games/Bungee_400Regular.ttf') as number,
   ChakraPetch_700Bold: require('../../../assets/fonts/games/ChakraPetch_700Bold.ttf') as number,
   Kanit_900Black_Italic: require('../../../assets/fonts/games/Kanit_900Black_Italic.ttf') as number,

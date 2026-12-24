@@ -8,9 +8,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = sys.argv[1] if len(sys.argv) > 1 else "so"
 PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
 NEW, DOWN = "20270105000000_store_offers.sql", "20270105000000_store_offers.down.sql"
-LATER = ["20270106000000_games_wave7.sql", "20270109000000_games_wave8.sql", "20270111000000_games_wave9.sql", "20270120000000_games_wave10.sql", "20270121000000_games_wave11.sql", "20270128000000_games_wave12.sql"]
+LATER = ["20270106000000_games_wave7.sql", "20270109000000_games_wave8.sql", "20270111000000_games_wave9.sql", "20270120000000_games_wave10.sql", "20270121000000_games_wave11.sql", "20270128000000_games_wave12.sql", "20270129000000_games_wave13.sql"]
 JUDGED = ("chess backgammon ludo hockey headball hoops pool golf korebe battleship categories sketch vampire pisti batak trivia memory "
-          "word_chain subway racing bowling colorstorm forbidden starship estate checkers fourup mangala domino king rummy51 bluff dodgeball").split()
+          "word_chain subway racing bowling colorstorm forbidden starship estate checkers fourup mangala domino king rummy51 bluff dragon dodgeball").split()
 STORE_ONLY = ["okey", "nightfall"]
 passed = failed = 0
 

@@ -83,13 +83,15 @@ export const HEADBALL_PACKS: readonly PackRef[] = [
   require('../../../assets/packs/headball.bin'),
 ];
 
-/** assets/games/<name>: everything of that game (packed() in games/kit/stage/assets.ts reads them) */
+/** assets/games/<game>: everything of the game but its sounds */
 export const GAME_PACKS = {
-  dodgeball: [require('../../../assets/packs/game-dodgeball.bin') as PackRef],
-  korebe: [require('../../../assets/packs/game-korebe.bin') as PackRef],
-  rooms: [require('../../../assets/packs/game-rooms.bin') as PackRef],
-  starship: [require('../../../assets/packs/game-starship.bin') as PackRef],
-} as const;
+  chess: [require('../../../assets/packs/game-small.bin')],
+  dodgeball: [require('../../../assets/packs/game-small.bin')],
+  dragon: [require('../../../assets/packs/game-dragon.bin')],
+  korebe: [require('../../../assets/packs/game-korebe.bin')],
+  rooms: [require('../../../assets/packs/game-small.bin')],
+  starship: [require('../../../assets/packs/game-starship.bin')],
+} satisfies Readonly<Record<string, readonly PackRef[]>>;
 
 /** assets/nightfall: models, surfaces and maps (sounds and the pictures of the menu are ordinary files) */
 export const NIGHTFALL_PACKS: readonly PackRef[] = [
