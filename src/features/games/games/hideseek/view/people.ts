@@ -1,18 +1,15 @@
 import * as THREE from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-import { HIDESEEK_PACKS } from '@/core/packs';
 
-import { loadClips, loadModel, loadPicture } from '../../../kit/stage/assets';
+import { loadClips, loadModel, loadPicture, packed } from '../../../kit/stage/assets';
 
 import { PACE } from './pace';
 
 /** The game's files travel in one pack (tools/packs.mjs). */
-const packed = (name: string) => ({ packs: HIDESEEK_PACKS, name });
-
 const FILES = {
-  girl: { model: packed('girl.glb'), low: packed('girl_low.glb'), skin: packed('girl.jpg'), clips: packed('girl_clips.glb') },
-  boy: { model: packed('boy.glb'), low: packed('boy_low.glb'), skin: packed('boy.jpg'), clips: packed('boy_clips.glb') },
+  girl: { model: packed('hideseek', 'girl.glb'), low: packed('hideseek', 'girl_low.glb'), skin: packed('hideseek', 'girl.jpg'), clips: packed('hideseek', 'girl_clips.glb') },
+  boy: { model: packed('hideseek', 'boy.glb'), low: packed('hideseek', 'boy_low.glb'), skin: packed('hideseek', 'boy.jpg'), clips: packed('hideseek', 'boy_clips.glb') },
 };
 export type Kind = keyof typeof FILES;
 export type Loop = 'Idle' | 'Alert' | 'Run' | 'Flee' | 'Dizzy' | 'Count' | 'Cheer' | 'Sad' | 'Dance1' | 'Dance2' | 'Dance3'; // i18n-ignore: clip names

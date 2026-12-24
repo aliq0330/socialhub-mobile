@@ -1,20 +1,16 @@
 import * as THREE from 'three';
 
-import { HIDESEEK_PACKS } from '@/core/packs';
-
-import { loadModel, loadPicture } from '../../../kit/stage/assets';
+import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
 import type { SightLine } from '../../../kit/stage/sight';
 import { LINES, PLACE, POOL } from '../engine/villa';
 
 import { SHINE } from './shine';
 
 /** The game's files travel in one pack (tools/packs.mjs). */
-const packed = (name: string) => ({ packs: HIDESEEK_PACKS, name });
-
-const MODEL = packed('villa.glb');
-const TILES = packed('tiles.jpg');
-const LIGHT = packed('light.jpg');
-const STUFF = packed('stuff.jpg');
+const MODEL = packed('hideseek', 'villa.glb');
+const TILES = packed('hideseek', 'tiles.jpg');
+const LIGHT = packed('hideseek', 'light.jpg');
+const STUFF = packed('hideseek', 'stuff.jpg');
 /** The brightest value of the light picture, and how much brighter than its picture a colour may make a surface (`tools/games/hideseek/finish.py`). */
 const RANGE = 2.4;
 const TINT = 2;

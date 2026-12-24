@@ -1799,21 +1799,39 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Durum:** arayüz `UI_ONLY`; veritabanı kısmı yalnız yerelde sınandı. **Denenmedi:** telefonda hiçbir şey (gerçek fotoğraf ızgarası, HEIC çevirme, sürükleme hissi, desenli zeminde kaydırma hızı), gerçek Supabase'de iki kullanıcı. Android Expo Go fotoğraf ızgarasını göstermez (düğmeler çalışır); eski APK için yeni derleme gerekir.
 - **Dışarıda kalan:** konum, kişi, anket, etkinlik ekleri ve sayfadaki şarkı (yeni mesaj türü ister); Instagram'daki "Kısıtla" (bizde sessize alma, arşivleme ve engelleme var).
 
-## 10ep. Hangisi Sahte? (`hideseek`): eşyaya dönüşmeli saklambaç, 4'e 4 (2026-12-24, dal `claude/awesome-davinci-akbg4v`, sahibin isteği ve birleştirme onayı: "8 kişi … 4 v 4 takım olur eşyaya dönüşür", "hepsini komple yap ve merge et", "oyunun asıl varsayılan modu yatay olacak")
+## 10ep. Yeni oyun: Ejderha Geçidi (2026-12-24, dal `claude/funny-davinci-fba7wr`, sahibin isteği ve birleştirme onayı: "hepsini premium bir şekilde yap ve merge et iyi optimize et ki telefonlar kasmasin ama kalitedende ödün vermeyelim"; "Yatay modda olmalı oyunda")
+- **Oyun:** yanardağın içinde, lavın üstünde cam köprü; 2-8 kişi, boş yerleri bilgisayar oynar. Her sırada üç camdan biri sahte; kırılan yerine delik kalır, 30 saniyede bir bütün camlar yenilenir ve sahteler değişir. Zıpla ve İt var; varış ejderhanın yuvası, sıra yuvada kalanların varış sırası. Ejderha dört çeşit saldırır, hepsini önceden haber verir; son dakikada ikinci ejderha gelir. Eleme yok. 4 dakika, herkes varırsa erken biter.
+- **Yatay ekran:** maç telefonu kendisi yan çevirir (ayar `hold`: Yan / Dik, varsayılan Yan).
+- **Sunucu:** arena sunucusunda (`server/nightfall`), sahte camın hangisi olduğu hiçbir telefona gönderilmez.
+- **Yapım:** ejderha, yanardağ, yumurta, ışık, müzik ve sesler bu depoda kodla yapıldı (`tools/games/dragon/`, `music.py`, `effects.py`); ücretli üretim yok. Oyuncular kendi avatarlarıyla oynar.
+- **Hız:** tarayıcıda ölçüldü: tam kalitede 57-70 çizim, 145-175 bin üçgen; düşükte 43-50 çizim, 82-105 bin üçgen. Gölge haritası yok, ışık önceden hesaplı, maç sırasında yeni gölgelendirici derlenmez.
+- **Mağaza:** 22 tezgâh malı (cam, ejderha, lav, yumurta, halka) ve ötekilerle toplam 31 ürün, görevler, başarımlar: `20270128000000_games_wave12.sql`.
+- **1000 dosya sınırı:** yeni oyunla bir güncelleme sınırı aşıyordu; satranç, Körebe, Gemideki Hain ve Ejderha Geçidi'nin dosyaları oyun başına tek pakete alındı (`tools/packs.mjs`, `packed()` `kit/stage/assets.ts`).
+- **Sınama:** tsc temiz; `npm test` 2751 geçti; yerel Postgres: mağazalar 161, teklifler 46, fişler 134, hakem 63 + 56; gerçek sunucu süreciyle beş bağlantılı maç (`arena-live.mjs 5 60`) geçti; web derlemesinde 390x844, 844x390 ve 667x375, Türkçe ve İngilizce, ayarlar, maç içinde kalite değiştirme, deneme odası. `npm run lint`: yalnız `enkaz/` paketleri bu makinede kurulu olmadığı için hata, bu işten değil.
+- **Durum:** `CODE_COMPLETE`. **Denenmedi:** telefonda hiçbir şey (hız, dönüş, parmak hissi, ses), gerçek kullanıcılarla çevrim içi maç.
+
+## 10eq. Hangisi Sahte? (`hideseek`): eşyaya dönüşmeli saklambaç, 4'e 4 (2026-12-24, dal `claude/awesome-davinci-akbg4v`, sahibin isteği ve birleştirme onayı: "8 kişi … 4 v 4 takım olur eşyaya dönüşür", "hepsini komple yap ve merge et", "oyunun asıl varsayılan modu yatay olacak")
 - **Oyun:** bahçeli, havuzlu renkli bir villa; 4 kişi saklanır, 4 kişi arar, 3 dakika. Saklanan yakınındaki eşyaya **Dönüş** ile dönüşür (ilki hemen, sonra 3, 6, 9 … sn), eşyayken de yürür. Arayan dokunursa karaktere döner ve kaçar; yakalanırsa elenir ve takım arkadaşlarını izler. **Karşılık** arayanı 3 sn sersemletir (ilki hemen, sonra 10, 20, 30 … sn). **Radar** iki takımda da dakikada bir, rakibi duvar arkasından kırmızı gösterir. Yanlış eşyaya dokunmanın cezası yok.
 - **Yatay:** varsayılan yan ekran (`useTurned`), Ayarlar → Ekran → Dik ile değişir; web'de pencerenin biçimi belirler.
 - **Sorulmadan seçilen varsayılanlar:** boş yerleri bilgisayar doldurur (en az 2 kişi), tek devre (ayarda 2 devre: takımlar değişir), arayanların ilk radarı 60. saniyede.
 - **Karakterler:** Meshy'de yapılan genç erkek ve genç kadın, aynı iskelet; oyuncunun avatarı kadınsa kadın, erkekse erkek başlar (RULES.md M.6: oyunun karakteridir, avatar değildir).
 - **Görüntü:** ışığı Blender'da pişirilmiş tek villa, oyuncunun görüş alanı dışı soluk, araya giren duvar ve ağaç açılır. Tarayıcıda bir karede 38 çizim / 147 bin üçgen (Otomatik), 14 / 80 bin (Düşük).
 - **Sunucu:** arena sunucusu (`server/nightfall/`), görülmeyen kişi ve sahte eşya telefona yollanmaz; hakem Edge Function sonucu yeniden oynatır. Görev, mağaza (4 raf), çip, müzik, kapak ve tr/en metinler var; `hideseek` ve `korebe` dosyaları paketle iner (EAS 1000 dosya sınırı).
+- **`main` ile birleştirme:** Ejderha Geçidi aynı göç numarasını kullanıyordu; bu oyununki `20270129000000_games_wave13.sql` oldu. İki oyun birlikte iki sınıra dayandı: paket sayısı testi 60'tan 64'e çıkarıldı (asıl sınır olan 1000 dosyanın testi değişmedi, geçiyor); kapak resimleri 700 KB'ın altında kalsın diye dört kapak yeniden sıkıştırıldı.
 - **Belge:** `docs/HIDE-SEEK.md`.
-- **Doğrulama:** `tsc` temiz (uygulama ve sunucu); `npm test` 2711 test geçti; `i18n:check` ve `check-migrations` geçti; yerel Postgres 16'da hakem, mağaza, teklif ve çip betikleri geçti; derlenmiş sunucuda gerçek WebSocket'lerle aynı anda 2 maç bitti (telefonlar ve sunucu sonuçta aynı, hiçbir arayana sahte eşya söylenmedi, bir çekirdeğin %7,5'i); web derlemesinde 844x390, 390x844 ve 320x568 ekranlarda saklanan, arayan, izleyen, radar ve maç sonu görüldü.
+- **Doğrulama:** `tsc` temiz (uygulama ve sunucu); `main` (Ejderha Geçidi) alındıktan sonra `npm test` 2743 test geçti; `i18n:check` ve `check-migrations` geçti; yerel Postgres 16'da hakem, mağaza, teklif ve çip betikleri geçti; derlenmiş sunucuda gerçek WebSocket'lerle aynı anda 2 maç bitti (telefonlar ve sunucu sonuçta aynı, hiçbir arayana sahte eşya söylenmedi, bir çekirdeğin %7,5'i); web derlemesinde 844x390, 390x844 ve 320x568 ekranlarda saklanan, arayan, izleyen, radar ve maç sonu görüldü.
 - **Durum:** `LOCAL_TESTED`. **Denenmedi:** telefonda hiçbir şey (hız, ısınma, yan dönme, dokunma hissi) ve gerçek kişilerle canlı maç.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-24 (seksen altıncı kayıt)
-- **Görev:** Hangisi Sahte? (`hideseek`): eşyaya dönüşmeli saklambaç, 4'e 4, yatay (bölüm 10ep).
+- **Tarih:** 2026-12-24 (seksen yedinci kayıt)
+- **Görev:** Hangisi Sahte? (`hideseek`): eşyaya dönüşmeli saklambaç, 4'e 4, yatay (bölüm 10eq).
 - **Önemli dosyalar:** `src/features/games/games/hideseek/*`, `tools/games/hideseek/*`, `assets/games/hideseek/`, `src/core/packs/`, `server/nightfall/src/arena.ts`, `docs/HIDE-SEEK.md`.
+- **Son durum:** bölüm 10eq; PR #193; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-24 (seksen altıncı kayıt)
+- **Görev:** Yeni oyun Ejderha Geçidi (bölüm 10ep).
+- **Önemli dosyalar:** `src/features/games/games/dragon/`, `tools/games/dragon/`, `assets/games/dragon/`, `server/nightfall/src/arena.ts`, `tools/packs.mjs`, `src/features/games/kit/stage/assets.ts`, `supabase/migrations/20270128000000_games_wave12.sql`, `docs/DRAGON.md`.
 - **Son durum:** bölüm 10ep; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**

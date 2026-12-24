@@ -66,6 +66,11 @@ export const VICTORIES: Readonly<Record<string, Readonly<Record<string, VictoryS
     balloons: { shape: 'balloon', motion: 'rise', colours: ['#FF6FA8', '#5AC8FF', '#FFC93C', '#2FE0A2'] },
     searchlights: { shape: 'eye', motion: 'orbit', colours: ['#FFC93C', '#5AC8FF', '#FFFFFF'] },
   },
+  dragon: {
+    embers: { shape: 'flame', motion: 'rise', colours: ['#FF7A2E', '#FFD23F', '#FF4D3A'] },
+    eggs: { shape: 'egg', motion: 'rain', colours: ['#FFC23D', '#FFE7A3', '#F08A24'] },
+    crowns: { shape: 'crown', motion: 'orbit', colours: ['#FFD23F', '#FFFFFF', '#FF7A2E'] },
+  },
   estate: {
     keys: { shape: 'key', motion: 'burst', colours: ['#FFC23D', '#FFE7A3', '#F08A24'] },
     skyline: { shape: 'tower', motion: 'rise', colours: ['#FFFFFF', '#E2343B', '#2BC4D8'] },

@@ -83,13 +83,14 @@ export const HEADBALL_PACKS: readonly PackRef[] = [
   require('../../../assets/packs/headball.bin'),
 ];
 
-/** assets/games/hideseek and assets/games/korebe: everything of the game but its sounds */
-export const HIDESEEK_PACKS: readonly PackRef[] = [
-  require('../../../assets/packs/hideseek.bin'),
-];
-export const KOREBE_PACKS: readonly PackRef[] = [
-  require('../../../assets/packs/korebe.bin'),
-];
+/** assets/games/<game>: everything of the game but its sounds */
+export const GAME_PACKS = {
+  chess: [require('../../../assets/packs/game-chess.bin')],
+  dragon: [require('../../../assets/packs/game-dragon.bin')],
+  hideseek: [require('../../../assets/packs/game-hideseek.bin')],
+  korebe: [require('../../../assets/packs/game-korebe.bin')],
+  starship: [require('../../../assets/packs/game-starship.bin')],
+} satisfies Readonly<Record<string, readonly PackRef[]>>;
 
 /** assets/nightfall: models, surfaces and maps (sounds and the pictures of the menu are ordinary files) */
 export const NIGHTFALL_PACKS: readonly PackRef[] = [

@@ -479,7 +479,7 @@ check("both apply again", "ERROR" not in e, e)
 check("... and the numbers are back", run("select coin_participation from public.game_reward_configs where game_id = 'chess' and is_active")[0] == "25" and bal(A, "chess") == 1000)
 
 print("== games that came after the chips")
-LATER = {"20270128000000_games_wave12": {"hideseek": (8, 12, 4)}}
+LATER = {"20270128000000_games_wave12": {"dragon": (8, 12, 4)}, "20270129000000_games_wave13": {"hideseek": (8, 12, 4)}}
 for name, games in LATER.items():
     e = apply(name)
     check(f"{name} applies", "ERROR" not in e, e)

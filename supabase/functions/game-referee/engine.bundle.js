@@ -3872,6 +3872,9 @@ var hideseekEngine = partyReferee("hideseek", (s) => (Number(s.halves) === 2 ? 2
 // src/features/games/games/starship/engine/engine.ts
 var starshipEngine = partyReferee("starship", (s) => (Number(s.minutes) || 8) * 60 + 600);
 
+// src/features/games/games/dragon/engine/engine.ts
+var dragonEngine = partyReferee("dragon", (s) => (Number(s.minutes) || 4) * 60);
+
 // src/features/games/games/estate/engine/board.ts
 var REGIONS = ["southeast", "east", "blacksea", "central", "south", "aegean", "marmara"];
 var city = (id, region, price) => ({ kind: "city", id, region, price });
@@ -7888,7 +7891,7 @@ var ludoEngine = {
 };
 
 // src/features/games/games/referees.ts
-var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine, korebeEngine, bowlingEngine, colorstormEngine, forbiddenEngine, starshipEngine, hideseekEngine, estateEngine, kingEngine, rummy51Engine, bluffEngine, checkersEngine, fourupEngine, mangalaEngine, dominoEngine];
+var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine, korebeEngine, bowlingEngine, colorstormEngine, forbiddenEngine, starshipEngine, hideseekEngine, estateEngine, kingEngine, rummy51Engine, bluffEngine, checkersEngine, fourupEngine, mangalaEngine, dominoEngine, dragonEngine];
 var BY_ID2 = new Map(REFEREE_GAMES.map((g) => [g.id, g]));
 var refereeGame = (id) => BY_ID2.get(id) ?? null;
 

@@ -1,18 +1,14 @@
 import * as THREE from 'three';
 
-import { HIDESEEK_PACKS } from '@/core/packs';
-
-import { loadModel, loadPicture, meshGeometry } from '../../../kit/stage/assets';
+import { loadModel, loadPicture, meshGeometry, packed } from '../../../kit/stage/assets';
 import type { Seen } from '../engine/sim';
 import { SPOTS, THINGS } from '../engine/villa';
 
 import { SEEN, type Shared, type Villa } from './villa';
 
 /** The game's files travel in one pack (tools/packs.mjs). */
-const packed = (name: string) => ({ packs: HIDESEEK_PACKS, name });
-
-const MODEL = packed('things.glb');
-const SKIN = packed('things.jpg');
+const MODEL = packed('hideseek', 'things.glb');
+const SKIN = packed('hideseek', 'things.jpg');
 
 /** One thing as it is drawn: it glides, jumps up when it appears, shakes when somebody touches it. */
 interface Shown { kind: number; x: number; z: number; r: number; age: number; shake: number; /** Seconds without a word about it. */ silent: number; dim: number }
