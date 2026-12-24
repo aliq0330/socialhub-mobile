@@ -348,22 +348,22 @@ def forbidden():
     for x,z,ry,c in((1.35,2.75,-58,YEL),(1.95,2.15,-80,YEL),(.65,3.1,-34,YEL)): extr(rrect(.62,.16,.08),.16,M(c,.12),(x,-.3,z),(90,ry,0),bevel=.05)
 @art(rim='#8CFFD8',yaw=-10,pitch=5)
 def hideseek():
-    # a vase that only pretends: eyes, a grin, two feet, and the glass that looks for it
-    V=M('#19B7A0',.16); Y=M('#FFD23F',.2); w=M(W,.12); k=M('#132043',.12)
-    prof=[(0,-1.2),(.62,-1.2),(.7,-1.1),(1.02,-.55),(1.12,-.05),(1.0,.45),(.62,.86),(.5,1.02),(.56,1.18),(.76,1.3),(.7,1.36),(.46,1.24),(0,1.1)]
-    o=[slathe(prof,V),tor(1.075,.05,Y,(0,0,-.38)),tor(.93,.05,Y,(0,0,-.72)),tor(.7,.075,Y,(0,0,1.31))]
-    for s,z in((-1,.28),(1,.33)): o+=[sph(.35,w,(s*.4,-.93,z),(1,.5,1.18)),sph(.18,k,(s*.4+.09,-1.09,z+.02),(1,.45,1.1)),sph(.06,M('#FFFFFF',.05,emit=1),(s*.4+.03,-1.18,z+.12),(1,.5,1))]
-    o.append(tube([(-.34,-1.05,-.14),(-.12,-1.13,-.25),(.14,-1.13,-.25),(.38,-1.03,-.1)],.05,k))
-    for a,c,l in((-24,'#FF6FA8',1.0),(4,'#FFC93C',1.25),(28,'#FF7A45',.95)):
-        t=math.radians(a); x,z=math.sin(t)*l,1.2+math.cos(t)*l; o.append(tube([(0,0,1.1),(x*.45,0,1.2+(z-1.2)*.55),(x,-.04,z)],.055,M(GRN)))
-        for i in range(6): b=math.pi*i/3; o.append(sph(.2,M(c,.25),(x+.2*math.cos(b),-.1,z+.2*math.sin(b)),(1,.5,1)))
-        o.append(sph(.15,M('#FFF3C4',.2),(x,-.2,z),(1,.7,1)))
-    for s in(-1,1): o+=[tube([(s*.36,-.05,-1.1),(s*.42,-.05,-1.45),(s*.4,-.08,-1.72)],.1,k),sph(.3,M('#FF7A45',.18),(s*.46,-.24,-1.8),(1,1.45,.6))]
-    grp(o,(-.3,.1,1.35),(0,-7,-6),.98)
-    g=[tor(.72,.13,M('#FFC93C',.12,.5),(0,0,0),(90,0,0)),extr(circ(.68,48),.05,M('#BDEBFF',.05,0,1),(0,0,0),bevel=.01),tube([(.52,0,-.52),(.86,0,-.86)],.12,M('#C9D6EA',.1,.8)),tube([(.86,0,-.86),(1.42,0,-1.42)],.17,M('#E2463A',.18))]
-    g.append(extr(soft([(-.4,.12),(-.12,.42),(.0,.36),(-.3,.05)],2),.03,M(W,.05,emit=.5),(0,-.05,.06),bevel=.01))
-    grp(g,(1.12,-1.25,.62),(4,-6,12),.86)
-    for x,z,r,c in((-1.85,2.6,.24,'#FFC93C'),(1.85,2.7,.28,'#FF6FA8'),(-1.95,-.1,.18,'#5AC8FF')): extr(soft(star(r*1.35)),.16,M(c),(x,-.3,z),bevel=.05)
+    # a school locker that only pretends: eyes in the dark behind its half open door, two feet, and the torch that looks for it, under the moon
+    T=M('#1FA79A',.16); D=M('#127F78',.2); w=M(W,.12); k=M('#132043',.12); Y=M('#FFD23F',.2)
+    o=[box((1.7,1.0,2.9),T,(0,0,0),bevel=.12),box((1.42,.12,2.62),M('#0B1733',.4),(0,-.47,0),bevel=.05),box((1.84,1.12,.2),D,(0,0,1.48),bevel=.07),box((1.84,1.12,.2),D,(0,0,-1.48),bevel=.07)]
+    for s,z in((-1,.5),(1,.55)): o+=[sph(.33,w,(s*.35,-.6,z),(1,.5,1.18)),sph(.17,k,(s*.35+.1,-.75,z-.02),(1,.45,1.1)),sph(.06,M('#FFFFFF',.05,emit=1),(s*.35+.04,-.84,z+.08),(1,.5,1))]
+    o.append(tube([(.03+.33*math.sin(math.radians(b)),-.66,.22-.36*math.cos(math.radians(b))) for b in range(-62,63,8)],.05,M(W,.1,emit=.6)))
+    door=[box((1.42,.1,2.62),T,(-.71,0,0),bevel=.05)]
+    for z in(.95,.77,.59): door.append(box((.8,.06,.08),D,(-.71,-.06,z),bevel=.02))
+    door+=[box((.5,.05,.3),M('#FFF3C4',.3),(-.71,-.06,.1),bevel=.02),cyl(.09,.16,Y,(-1.22,-.1,-.25),(90,0,0),bevel=.03)]
+    o.append(grp(door,(-.72,-.52,0),(0,0,62)))
+    for s in(-1,1): o+=[tube([(s*.42,0,-1.5),(s*.46,-.02,-1.72),(s*.45,-.05,-1.9)],.1,k),sph(.3,M('#FF7A45',.18),(s*.5,-.22,-1.98),(1,1.45,.6))]
+    grp(o,(.1,.1,1.5),(0,-5,-8),.92)
+    t=[slathe([(0,-.95),(.2,-.95),(.24,-.88),(.24,.3),(.42,.62),(.42,.86),(.0,.86)],M('#E2463A',.18)),tor(.42,.06,M('#FFC93C',.12,.5),(0,0,.86)),cyl(.36,.06,M('#FFF6C8',.1,emit=3),(0,0,.88)),sph(.08,Y,(0,-.25,.1))]
+    grp(t,(1.35,-1.3,.15),(-20,-52,0),.95)
+    moon=[(.62*math.cos(a),.62*math.sin(a)) for a in (math.radians(55+250*n/28) for n in range(29))]+[(.27+.5*math.cos(a),.5*math.sin(a)) for a in (math.radians(275-190*n/20) for n in range(21))]
+    grp([extr(moon,.2,M('#FFE27A',.2,emit=.5),(0,0,0),bevel=.06)],(1.6,.2,2.7),(0,-24,0),1.05)
+    for x,z,r,c in((-1.9,2.75,.2,'#FFF3C4'),(-1.95,.2,.17,'#5AC8FF'),(1.95,1.6,.15,'#8CFFD8')): extr(soft(star(r*1.35)),.16,M(c),(x,-.3,z),bevel=.05)
 @art(rim='#7FE3FF',yaw=-16,pitch=8)
 def starship():
     # a fat little ship with somebody behind its window whose eyes glow, a planet and a crystal of ice

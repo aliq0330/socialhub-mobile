@@ -5,6 +5,7 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { loadClips, loadModel, loadPicture, packed } from '../../../kit/stage/assets';
 
 import { PACE } from './pace';
+import { BEAMS, torchCode, type Shared } from './school';
 
 /** The game's files travel in one pack (tools/packs.mjs). */
 const FILES = {
@@ -41,12 +42,12 @@ async function body(kind: Kind, low: boolean): Promise<Body> {
   return { root: low ? light : await loadModel(f.model), low: light, skin, clips: new Map(list.map((c) => [c.name, c])) };
 }
 
-export async function loadPeople(low: boolean): Promise<People> {
+export async function loadPeople(low: boolean, shared: Shared): Promise<People> {
   const [girl, boy] = await Promise.all([body('girl', low), body('boy', low)]);
   const bodies = { girl, boy };
   const made: { mixer: THREE.AnimationMixer; root: THREE.Object3D; mat: THREE.Material }[] = [];
 
-  const build = (kind: Kind, phase: number, model: THREE.Object3D, mat: THREE.MeshLambertMaterial | THREE.MeshBasicMaterial): Figure => {
+  const build = (kind: Kind, phase: number, model: THREE.Object3D, mat: THREE.MeshLambertMaterial | THREE.MeshBasicMaterial, here?: THREE.Color): Figure => {
     const b = bodies[kind];
     const inner = clone(model);
     const root = new THREE.Group();
@@ -98,7 +99,7 @@ export async function loadPeople(low: boolean): Promise<People> {
         one = { name: k, left: SHOTS[k].hold, age: 0 };
       },
       up() { if (one && SHOTS[one.name].stay) { action(one.name)?.stop(); one = null; } },
-      light(color) { mat.color.copy(color); },
+      light(color) { here?.copy(color); },
       fade(alpha) { mat.opacity = alpha; root.visible = alpha > 0.02; },
     };
   };
@@ -106,14 +107,19 @@ export async function loadPeople(low: boolean): Promise<People> {
     make(kind, phase) {
       const m = new THREE.MeshLambertMaterial({ map: bodies[kind].skin, transparent: true });
       m.forceSinglePass = true;
-      // a soft light along the edges lifts the figure off the floor
+      // no lamps in the scene: the light of the place where they stand, and the torches
+      const here = new THREE.Color(0.3, 0.3, 0.35);
       m.onBeforeCompile = (s) => {
-        s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `float edge = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0);
-          outgoingLight += diffuseColor.rgb * edge * 0.5 + vec3(0.05, 0.05, 0.045) * edge;
+        Object.assign(s.uniforms, shared, { here: { value: here } });
+        s.fragmentShader = s.fragmentShader
+          .replace('void main() {', /* i18n-ignore: shader code */ `uniform vec3 here; ${torchCode(low ? 2 : BEAMS)}\nvoid main() {`)
+          .replace('#include <opaque_fragment>', `vec3 wn = normalize((vec4(normalize(vNormal), 0.0) * viewMatrix).xyz); vec3 wp = cameraPosition + (vec4(-vViewPosition, 0.0) * viewMatrix).xyz;
+          float edge = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0);
+          outgoingLight = eye(diffuseColor.rgb * (here * (0.8 + 0.35 * wn.y) + fill * 1.6 + torches(wp, wn)) + (here * 0.18 + vec3(0.012, 0.02, 0.036)) * edge, wp);
           #include <opaque_fragment>`);
       };
       m.customProgramCacheKey = () => 'hideseek-people';
-      return build(kind, phase, bodies[kind].root, m);
+      return build(kind, phase, bodies[kind].root, m, here);
     },
     ghost(kind, phase) {
       const m = new THREE.MeshBasicMaterial({ color: '#FF2A2A', transparent: true, opacity: 0.75, depthTest: false, depthWrite: false, toneMapped: false });

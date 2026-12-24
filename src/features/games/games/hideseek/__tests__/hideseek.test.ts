@@ -5,8 +5,10 @@ import { PARTY_HZ, PartyLine, PartyMatch, thin, whole } from '../../../kit/arena
 import type { Input } from '../../../kit/arena/types.ts';
 import { hideseekDefinition } from '../definition.ts';
 import { BTN, HZ, POINTS, SEATS, TIME, create, hideseekSim as sim, listed, sees, step, view, type State } from '../engine/sim.ts';
-import { BODY, HIDE_FROM, SEEK_FROM, SPOTS, THINGS, clear, free, settle, thing } from '../engine/villa.ts';
+import { BODY, HIDE_FROM, HIGH, PLACE, ROOMS, SEEK_FROM, SPOTS, THINGS, clear, free, reach, roomAt, settle, thing } from '../engine/school.ts';
 import { digest, watched } from '../view/hud.ts';
+import { inView, roomsInView } from '../view/rooms.ts';
+import { SHINE } from '../view/shine.ts';
 
 const REST: Input = [0, 0, 0];
 const press = (b: number): Input => [0, 0, b];
@@ -15,26 +17,61 @@ const until = (s: State, ph: State['ph'], most = 60 * HZ): void => { for (let i 
 /** One press: down for a step, then up. */
 const tap = (s: State, seat: number, b: number): void => { every(s, { [seat]: press(b) }); every(s); };
 const side = (s: State, n: 0 | 1): number[] => s.men.flatMap((p, i) => (p.side === n ? [i] : []));
-/** A place in the open garden with nothing near it, and everybody else far away. */
-const SPOT = { x: 13, z: 17.5 };
+/** A place in the middle of the gym with nothing near it, and everybody else far away. */
+const SPOT = { x: 7.2, z: 17.5 };
+const NEAREST = SPOTS.map((p, i) => [Math.hypot(p.x - SPOT.x, p.z - SPOT.z), i] as const).sort((a, b) => a[0] - b[0])[0]![1];
 function stage(settings = {}): { s: State; h: number; q: number } {
   const s = create(settings, SEATS, 7);
   until(s, 'seek');
   s.things = [];
-  for (const [i, p] of s.men.entries()) { p.x = 2 + i * 0.8; p.z = 16; p.vx = 0; p.vz = 0; }
+  // what the tests put down stands beside the nearest real place
+  s.spots = s.spots.map(() => NEAREST);
+  for (const [i, p] of s.men.entries()) { p.x = 2 + i * 0.8; p.z = 12.4; p.vx = 0; p.vz = 0; }
   const [h, q] = [side(s, 0)[0]!, side(s, 1)[0]!];
   Object.assign(s.men[h]!, SPOT);
-  Object.assign(s.men[q]!, { x: SPOT.x, z: SPOT.z + 0.9, r: Math.PI });
+  Object.assign(s.men[q]!, { x: SPOT.x, z: SPOT.z + 0.9, r: Math.PI, a: Math.PI });
   return { s, h, q };
 }
 
-describe('Hangisi Sahte: the villa', () => {
+describe('Hangisi Sahte: the school', () => {
   it('has a free place for every thing and every start', () => {
     for (const spot of SPOTS) for (const id of spot.k) { const t = THINGS[thing(id)]!; const p = { x: spot.x, z: spot.z }; settle(p, t.r); assert.ok(Math.hypot(p.x - spot.x, p.z - spot.z) < 0.45, `${id} at ${spot.x}/${spot.z}`); }
     for (const [x, z] of [[HIDE_FROM.x, HIDE_FROM.z] as const, ...SEEK_FROM]) assert.ok(free(x, z, BODY));
     assert.equal(new Set(THINGS.map((t) => t.id)).size, THINGS.length);
   });
-  it('walls stop the eye, doors do not', () => { assert.equal(clear(3, 3, 8.5, 3), false); assert.equal(clear(SPOT.x, SPOT.z, SPOT.x + 2, SPOT.z), true); });
+  it('has rooms with walls all round, light in each of them, and a camera that stays inside', () => {
+    assert.equal(ROOMS.length, 11);
+    for (const s of SPOTS) assert.notEqual(roomAt(s.x, s.z), '');
+    for (const r of ROOMS) {
+      const [x, z] = [(r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2];
+      const lit = SHINE.slice(Math.floor(r.z0 * 2), Math.ceil(r.z1 * 2)).map((row) => row.slice(Math.floor(r.x0 * 2) * 4, Math.ceil(r.x1 * 2) * 4)).join('');
+      assert.ok([...lit].some((c) => c > '4'), `${r.id} is not black`);
+      // the camera hangs behind the shoulder: from everywhere, in every direction, it ends in front of the wall
+      for (let a = 0; a < 32; a += 1) { const [dx, dz] = [Math.sin((a * Math.PI) / 16), Math.cos((a * Math.PI) / 16)]; const l = reach(x, z, dx, dz, 2.3, HIGH, 0.14); assert.ok(l >= 0 && l <= 2.3); const [ex, ez] = [x + dx * l, z + dz * l]; assert.ok(ex > 0 && ex < PLACE.w && ez > 0 && ez < PLACE.h); }
+    }
+  });
+  it('draws the rooms in sight and never leaves out something that can be seen', () => {
+    // along the corridor: not the gym behind the wall of classrooms
+    const v = roomsInView(1.5, 9, Math.PI / 2, 0.9);
+    assert.ok(v.parts.has('corridor'));
+    assert.ok(v.parts.size < ROOMS.length);
+    let [left, all] = [0, 0];
+    for (let n = 0; n < 400; n += 1) {
+      const from = SPOTS[Math.floor(rand() * SPOTS.length)]!;
+      const yaw = rand() * 6.283;
+      const view1 = roomsInView(from.x, from.z, yaw, 0.95);
+      for (const s of SPOTS) {
+        const a = Math.atan2(s.x - from.x, s.z - from.z) - yaw;
+        all += 1;
+        if (!inView(view1, s.x, s.z, 0.3)) left += 1;
+        else continue;
+        const seen = Math.cos(a) > Math.cos(0.95) && clear(from.x, from.z, s.x, s.z);
+        assert.ok(!seen, `${from.x}/${from.z} looks at ${s.x}/${s.z}`);
+      }
+    }
+    assert.ok(left > all * 0.75, `most of the school is left out: ${left} of ${all}`);
+  });
+  it('walls stop the eye, doors do not', () => { assert.equal(clear(6, 4, 11, 4), false); assert.equal(clear(SPOT.x, SPOT.z, SPOT.x + 2, SPOT.z), true); });
 });
 
 describe('Hangisi Sahte: rules', () => {
@@ -49,9 +86,9 @@ describe('Hangisi Sahte: rules', () => {
   });
   it('turns into the nearest thing: at once, then after 3, 6 and 9 seconds', () => {
     const { s, h, q } = stage();
-    s.men[q]!.x = 24;
+    s.men[q]!.x = 30;
     const put = (kind: string) => { s.things = [[901, thing(kind), SPOT.x + 0.9, SPOT.z, 0]]; };
-    const kinds = ['chair-wood', 'vase-tall', 'carton', 'cone', 'barrel'];
+    const kinds = ['chair', 'skeleton', 'carton', 'cone', 'barrel'];
     for (const [n, kind] of kinds.slice(0, 4).entries()) {
       put(kind);
       tap(s, h, BTN.main);
@@ -66,7 +103,7 @@ describe('Hangisi Sahte: rules', () => {
   });
   it('walks as a thing, slower than on foot, and never turns into nothing', () => {
     const { s, h, q } = stage();
-    s.men[q]!.x = 24;
+    s.men[q]!.x = 30;
     tap(s, h, BTN.main);
     assert.equal(s.men[h]!.form, -1);
     assert.equal(s.men[h]!.cm, 0, 'a press beside nothing costs nothing');
@@ -91,7 +128,7 @@ describe('Hangisi Sahte: rules', () => {
     tap(s, q, BTN.main);
     assert.equal(s.men[h]!.dead, 0, 'a head start');
     for (let i = 0; i < TIME.safe + TIME.swing; i += 1) every(s);
-    Object.assign(s.men[q]!, { x: s.men[h]!.x, z: s.men[h]!.z + 0.8, r: Math.PI, vx: 0, vz: 0 });
+    Object.assign(s.men[q]!, { x: s.men[h]!.x, z: s.men[h]!.z + 0.8, r: Math.PI, a: Math.PI, vx: 0, vz: 0 });
     tap(s, q, BTN.main);
     assert.equal(s.men[h]!.dead, 1);
     assert.equal(s.men[q]!.caught, 1);
@@ -102,9 +139,39 @@ describe('Hangisi Sahte: rules', () => {
     assert.notEqual(watched(v, 1), friend);
     assert.equal(watched(v, 3), friend, 'three friends go round');
   });
+  it('the hand follows the look: what is behind the back is not touched, what is looked at is copied', () => {
+    const { s, h, q } = stage();
+    s.men[h]!.x = 3;
+    s.things = [[901, thing('carton'), SPOT.x, SPOT.z + 1.8, 0]];
+    tap(s, q, BTN.main);
+    assert.ok(!s.ev.some(({ e }) => e[1] === 'tap'), 'behind the back');
+    for (let i = 0; i < TIME.swing; i += 1) every(s);
+    Object.assign(s.men[q]!, { x: SPOT.x, z: SPOT.z + 0.9, vx: 0, vz: 0 });
+    every(s, { [q]: [0, 0, 0, 0] });
+    every(s, { [q]: [0, 0, BTN.main, 0] });
+    assert.ok(s.ev.some(({ e }) => e[1] === 'tap'), 'turned round');
+    const b = stage();
+    b.s.men[b.q]!.x = 30;
+    b.s.things = [[901, thing('carton'), SPOT.x + 0.9, SPOT.z, 0], [902, thing('cone'), SPOT.x - 0.9, SPOT.z, 0]];
+    every(b.s, { [b.h]: [0, 0, 0, 270] });
+    every(b.s, { [b.h]: [0, 0, BTN.main, 270] });
+    assert.equal(THINGS[b.s.men[b.h]!.form]!.id, 'cone');
+  });
+  it('a thing turns while a button is held', () => {
+    const { s, h, q } = stage();
+    s.men[q]!.x = 30;
+    s.things = [[901, thing('carton'), SPOT.x + 0.8, SPOT.z, 0]];
+    tap(s, h, BTN.main);
+    const r0 = s.men[h]!.r;
+    for (let i = 0; i < 15; i += 1) every(s, { [h]: press(BTN.right) });
+    const turned = s.men[h]!.r - r0;
+    assert.ok(Math.abs(turned) > 1 && Math.abs(turned) < 1.6, String(turned));
+    for (let i = 0; i < 15; i += 1) every(s, { [h]: press(BTN.left) });
+    assert.ok(Math.abs(Math.sin(s.men[h]!.r - r0)) < 0.01);
+  });
   it('a real thing costs a seeker nothing', () => {
     const { s, h, q } = stage();
-    s.men[h]!.x = 4;
+    s.men[h]!.x = 3;
     s.things = [[901, thing('carton'), SPOT.x, SPOT.z, 0]];
     const before = { ...s.men[q]! };
     tap(s, q, BTN.main);
@@ -130,7 +197,7 @@ describe('Hangisi Sahte: rules', () => {
       assert.equal(s.men[q]!.stun, 0, 'not yet');
       for (let i = 0; i < n * TIME.strike; i += 1) every(s);
     }
-    Object.assign(s.men[q]!, { x: 24 });
+    Object.assign(s.men[q]!, { x: 30 });
     const free0 = s.men[h]!.cs;
     tap(s, h, BTN.strike);
     assert.equal(s.men[h]!.cs, free0, 'nobody near: the attack is kept');
@@ -213,7 +280,8 @@ describe('Hangisi Sahte: what a phone is told', () => {
     const all = s.things.length;
     const told = listed(s, q);
     assert.ok(told.length < all && told.every((t) => sees(s, q, t[2], t[3], 0.6)));
-    assert.equal(view(s, side(s, 0)[0]!).things.length, all, 'who hides sees the whole house');
+    const h = side(s, 0)[0]!;
+    assert.equal(view(s, h).things.length, all, 'who hides knows every real thing');
   });
   it('pictures shrink to what changed and come out whole', () => {
     const s = create({}, SEATS, 9);
@@ -268,7 +336,7 @@ describe('Hangisi Sahte: on the line', () => {
     assert.equal(m.state.men[0]!.girl, 1);
     assert.equal(m.state.men[1]!.girl, 0);
   });
-  it('refuses inputs that are no inputs', () => { for (const bad of [null, [1, 2], [0, 0, 99], [101, 0, 0], [0.5, 0, 0], 'x']) assert.equal(sim.clean(bad), null); assert.deepEqual(sim.clean([100, -100, 15]), [100, -100, 15]); });
+  it('refuses inputs that are no inputs', () => { for (const bad of [null, [1, 2], [0, 0, 99], [101, 0, 0], [0.5, 0, 0], [0, 0, 0, 360], [0, 0, 0, -1], [0, 0, 0, 1.5], [0, 0, 0, 0, 0], 'x']) assert.equal(sim.clean(bad), null); assert.deepEqual(sim.clean([100, -100, 15]), [100, -100, 15]); assert.deepEqual(sim.clean([0, 0, 31, 359]), [0, 0, 31, 359]); });
   it('the words around the picture say how long each button waits', () => {
     const { s, h, q } = stage();
     s.things = [[901, thing('carton'), SPOT.x + 0.8, SPOT.z, 0]];

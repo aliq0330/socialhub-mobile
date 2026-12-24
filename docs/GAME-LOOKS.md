@@ -21,7 +21,7 @@ colours in `colors.gameCards`, picture and name size in `components/coverArt.ts`
 | Yakan Top (Dodgeball) | Sports hall in the evening: cherry red and royal blue on deep navy, sun yellow | Racing Sans One | `dodgeball` |
 | Dev Top (Giant Ball) | Street at night before kick-off: neon turquoise and warm red on violet blue | Kanit Black Italic | `giantball` |
 | Ejderha Geçidi (Dragon Pass) | Inside a volcano: ember orange on plum black, violet rock | Metamorphous | `flames` |
-| Hangisi Sahte? (Spot the Fake) | Sunny villa by the pool: deep blue, sea green, sun yellow | Coiny | `disguise` |
+| Hangisi Sahte? (Spot the Fake) | An old school at night: ink blue, blackboard green, the warm yellow of a torch | Coiny | `disguise` |
 | Dama (Checkers) | Old inn: walnut, brass, tulip inlay | Philosopher Bold | `tulip` |
 | Dörtle (Four Up) | Seaside at night: royal blue, red and yellow discs | Alfa Slab One | `discs` |
 | Mangala | Garden table: leaf green, carved wood, coloured glass | Marmelad | `hollows` |

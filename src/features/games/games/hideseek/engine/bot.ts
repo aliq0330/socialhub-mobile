@@ -1,9 +1,9 @@
 import { createWays } from '../../../kit/arena/ways.ts';
 import type { BotLevel, Input } from '../../../kit/arena/types.ts';
-import { cos, length, sin } from '../../../kit/physics/num.ts';
+import { cos, heading, length, sin } from '../../../kit/physics/num.ts';
 
-import { BTN, REACH, copyable, listed, sees, type State } from './sim.ts';
-import { BODY, HIDE_FROM, PLACE, SPOTS, THINGS, free, thing } from './villa.ts';
+import { BTN, REACH, copyable, listed, looksAt, type State } from './sim.ts';
+import { BODY, HIDE_FROM, PLACE, SPOTS, THINGS, free, thing } from './school.ts';
 
 /**
  * The computer's players. They know what a person in their place knows: a seeker the things in sight (without knowing which is false) and what moved since
@@ -21,7 +21,8 @@ export const ways = createWays({ w: PLACE.w, h: PLACE.h, cell: 0.4, from: [HIDE_
 
 type Memory = Record<string, number>;
 const NONE: Input = [0, 0, 0];
-const stick = (dx: number, dz: number, push: number, b: number): Input => { const l = Math.max(1e-6, length(dx, dz)); return [Math.round((dx / l) * push * 100), Math.round((dz / l) * push * 100), b]; };
+const facing = (dx: number, dz: number): number => ((Math.round((heading(dx, dz) / 3.141592653589793) * 180) % 360) + 360) % 360;
+const stick = (dx: number, dz: number, push: number, b: number): Input => { const l = Math.max(1e-6, length(dx, dz)); return [Math.round((dx / l) * push * 100), Math.round((dz / l) * push * 100), b, facing(dx, dz)]; };
 function go(p: { x: number; z: number }, gx: number, gz: number, push: number, b: number, straight = 0.9): Input {
   const d = length(gx - p.x, gz - p.z);
   if (d < 0.12) return [0, 0, b];
@@ -36,7 +37,7 @@ function unstick(s: State, seat: number, m: Memory, i: Input, rand: () => number
     if ((i[0] !== 0 || i[1] !== 0) && moved < 0.12 && p.stun === 0) { m.aside = s.k + 12; m.way = rand() < 0.5 ? 1 : -1; m.stuck = (m.stuck ?? 0) + 1; } else m.stuck = 0;
     m.lx = p.x; m.lz = p.z; m.lookAt = s.k + 12;
   }
-  if ((m.aside ?? 0) > s.k) return [Math.max(-100, Math.min(100, Math.round(i[0]! * 0.3 - i[1]! * m.way!))), Math.max(-100, Math.min(100, Math.round(i[1]! * 0.3 + i[0]! * m.way!))), i[2]!];
+  if ((m.aside ?? 0) > s.k) return [Math.max(-100, Math.min(100, Math.round(i[0]! * 0.3 - i[1]! * m.way!))), Math.max(-100, Math.min(100, Math.round(i[1]! * 0.3 + i[0]! * m.way!))), i[2]!, ...i.slice(3)];
   return i;
 }
 
@@ -57,7 +58,7 @@ function hider(s: State, seat: number, level: BotLevel, m: Memory, rand: () => n
   let seen = false;
   for (let i = 0; i < s.men.length; i += 1) {
     const q = s.men[i]!;
-    if (q.side !== 1 || !sees(s, seat, q.x, q.z)) continue;
+    if (q.side !== 1 || !looksAt(p, q.x, q.z)) continue;
     seen = true;
     const d = length(q.x - p.x, q.z - p.z);
     if (d < near) { near = d; foe = i; }
@@ -123,7 +124,7 @@ function seeker(s: State, seat: number, level: BotLevel, m: Memory, rand: () => 
   let prey = -1;
   for (let i = 0; i < s.men.length; i += 1) {
     const q = s.men[i]!;
-    if (q.side === 1 || q.dead || q.form >= 0 || !sees(s, seat, q.x, q.z)) continue;
+    if (q.side === 1 || q.dead || q.form >= 0 || !looksAt(p, q.x, q.z)) continue;
     const d = length(q.x - p.x, q.z - p.z) + (m.prey === i ? -1.5 : 0);
     if (d < near) { near = d; prey = i; }
   }
@@ -162,7 +163,7 @@ function seeker(s: State, seat: number, level: BotLevel, m: Memory, rand: () => 
       if (m[`d${id}`] === undefined) m[`d${id}`] = rand();
       const told = (m.rt ?? 0) > s.k && length(m.rx! - x, m.rz! - z) < 1.6;
       if (!odd && !told && m[`d${id}`]! > k.doubt) continue;
-      const v = (odd ? 12 : 0) + (told ? 9 : 0) - d - (sees(s, seat, x, z) ? 0 : 4) + (before === id ? 1.5 : 0) - THINGS[kind]!.r;
+      const v = (odd ? 12 : 0) + (told ? 9 : 0) - d - (looksAt(p, x, z) ? 0 : 4) + (before === id ? 1.5 : 0) - THINGS[kind]!.r;
       if (v > best) { best = v; goal = id; m.gx = x; m.gz = z; m.gr = THINGS[kind]!.r; }
     }
     if (goal >= 0) m.goal = goal; else delete m.goal;
@@ -172,10 +173,11 @@ function seeker(s: State, seat: number, level: BotLevel, m: Memory, rand: () => 
     const d = length(m.gx! - p.x, m.gz! - p.z);
     const gap = d - m.gr! - BODY;
     if (gap < REACH.touch * 0.7) {
-      const ahead = ((m.gx! - p.x) * sin(p.r) + (m.gz! - p.z) * cos(p.r)) / Math.max(d, 1e-6);
-      if (ahead < 0.7) return stick(m.gx! - p.x, m.gz! - p.z, 0.25, b);
-      if (p.cm === 0 && rand() < 5 / k.think) { m[`t${m.goal}`] = s.k; delete m.goal; m.scan = s.k + Math.floor(k.think * (0.6 + rand())); return [0, 0, b | pressable(BTN.main)]; }
-      return [0, 0, b];
+      const at = facing(m.gx! - p.x, m.gz! - p.z);
+      const ahead = ((m.gx! - p.x) * sin(p.a) + (m.gz! - p.z) * cos(p.a)) / Math.max(d, 1e-6);
+      if (ahead < 0.7) return [0, 0, b, at];
+      if (p.cm === 0 && rand() < 5 / k.think) { m[`t${m.goal}`] = s.k; delete m.goal; m.scan = s.k + Math.floor(k.think * (0.6 + rand())); return [0, 0, b | pressable(BTN.main), at]; }
+      return [0, 0, b, at];
     }
     return go(p, m.gx!, m.gz!, k.speed, b, 1.2);
   }
