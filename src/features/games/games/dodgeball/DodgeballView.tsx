@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
@@ -24,6 +25,7 @@ import { MatchTop } from '../../kit/MatchTop';
 import { Pop } from '../../kit/Pop';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
 import { useOptionsRead } from '../../kit/useGameOptions';
+import { useTurned } from '../../kit/orientation';
 import { useMatchKit } from '../../kit/useMatchKit';
 import { personName } from '../../labels';
 import type { GameViewProps } from '../types';
@@ -155,7 +157,7 @@ function showing(f: PartyScene<SimView> | null, slot: string): PartyScene<SimVie
   return { ...f, v: { ...v, ph: 'play', balls: [ball, ...v.balls.slice(1)], ev: slot === 'burst' && s > 1 ? [[v.k + 1e6 + k, 'hit', -1, 0.2, 1.2, -4.5, 0.8, me]] : v.ev.map((e) => e) } };
 }
 
-function Match({ snapshot, session, me, playing, act, onLeave, connection }: GameViewProps) {
+function Match({ snapshot, session, me, playing, act, onLeave, connection, fitting = false }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -166,8 +168,11 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection }: Gam
   const win = space ?? screen;
   const wide = win.width > win.height;
   const trying = useTryingSlot('dodgeball');
-  const kit = useMatchKit(dodgeballKit);
+  // on its side the settings are a view over the match, never a window of their own (kit/OverSheet.tsx)
+  const kit = useMatchKit(dodgeballKit, { inline: wide && !fitting });
   const { options, audio, feel, motion } = kit;
+  // the match turns the phone on its side; the picture is built once it has turned
+  const settled = useTurned(options.hold === 'wide' && !fitting);
   const mineLook = lookOf(options.trail ?? 'team', options.burst ?? 'team');
   const { hud, frame, seats } = useParty(dodgeballSim, { snapshot, session, playing, act }, mineLook, digest);
   const seat = me ? session.players.findIndex((p) => p.id === me) : -1;
@@ -305,8 +310,9 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection }: Gam
   return (
     <View style={styles.root} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setSpace((s) => (s?.width === width && s.height === height ? s : { width, height })); }}>
       <View style={styles.fill}>
-        {crew ? <Stage3D key={shape} ref={stage} build={build} options={options} label={t('arcade.dodgeball.sceneLabel')} onReady={onReady} lively /> : null}
+        {crew && settled ? <Stage3D key={shape} ref={stage} build={build} options={options} label={t('arcade.dodgeball.sceneLabel')} onReady={onReady} lively /> : null}
       </View>
+      {fitting ? null : <StatusBar hidden={wide} />}
       {options.names && g && !over ? <View style={styles.fill} pointerEvents="none">{Array.from({ length: seats }, (_, i) => <Tag key={i} i={i} text={name(i)} color={i === seat ? colors.text : TEAM_INK[team[i] === 1 ? 1 : 0]} places={places} w={win.width} h={win.height} />)}</View> : null}
       {buttons ? (
         <View style={[styles.bottom, flip ? { flexDirection: 'row-reverse' } : null, { paddingHorizontal: side, paddingBottom: bottom }]} pointerEvents="box-none">
@@ -315,9 +321,9 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection }: Gam
         </View>
       ) : null}
       <View style={[styles.top, wide ? { paddingHorizontal: Math.max(insets.left, insets.right) } : null]} pointerEvents="box-none">
-        <View style={{ backgroundColor: withAlpha(colors.background, 0.7) }}><MatchTop title={title} line={wide ? null : line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over || !g || g.ph !== 'play' ? undefined : g.left > 0 ? <ArenaClock hud={{ left: g.left }} /> : <Text variant="captionStrong" style={{ color: colors.warning }}>{t('arcade.dodgeball.extraShort')}</Text>} /></View>
-        {g ? <View style={wide ? { position: 'absolute', left: win.width * 0.3, right: win.width * 0.22, top: insets.top + 12 } : null} pointerEvents="none"><Sides g={g} name={teamName} own={seat === -1 ? -1 : myTeam} /></View> : null}
-        {wide && line ? <View style={styles.strip} pointerEvents="none"><Text variant="caption" style={styles.hint} numberOfLines={1}>{line}</Text></View> : null}
+        <View style={{ backgroundColor: withAlpha(colors.background, 0.7) }}><MatchTop title={!wide ? title : over ? t('arcade.arena.finished') : g ? t('arcade.dodgeball.roundShort', { n: g.round }) : title} line={wide ? null : line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over || !g || g.ph !== 'play' ? undefined : g.left > 0 ? <ArenaClock hud={{ left: g.left }} /> : <Text variant="captionStrong" style={{ color: colors.warning }}>{t('arcade.dodgeball.extraShort')}</Text>} /></View>
+        {g ? <View style={wide ? { position: 'absolute', left: side + 146, right: side + 132, top: insets.top + 12 } : null} pointerEvents="none"><Sides g={g} small={wide && win.width - side * 2 < 700} name={teamName} own={seat === -1 ? -1 : myTeam} /></View> : null}
+        {wide && (over || line) ? <View style={styles.strip} pointerEvents="none"><Text variant={over ? 'heading' : 'caption'} style={styles.hint} numberOfLines={1}>{over ? title : line}</Text></View> : null}
         <View pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over && seat === -1} /></View>
       </View>
       <ArenaWait hud={{ status: hud.status, count, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.dodgeball.others')} motion={motion} />
@@ -342,7 +348,7 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection }: Gam
 }
 
 /** Both teams: who still stands, and the rounds won. */
-function Sides({ g, name, own }: { g: DodgeballHud; name(n: number): string; own: number }) {
+function Sides({ g, name, own, small }: { g: DodgeballHud; name(n: number): string; own: number; small: boolean }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -355,8 +361,8 @@ function Sides({ g, name, own }: { g: DodgeballHud; name(n: number): string; own
         return (
           <View key={n} style={[styles.side, { borderColor: TEAMS[n as 0 | 1] }, n === 1 ? { flexDirection: 'row-reverse' } : null]} accessible accessibilityLabel={`${name(n)}, ${t('arcade.dodgeball.standing', { count: left })}, ${t('arcade.dodgeball.rounds', { count: wins })}`}>
             <Text variant="captionStrong" numberOfLines={1} style={{ color: TEAM_INK[n as 0 | 1], textDecorationLine: own === n ? 'underline' : 'none' }}>{name(n)}</Text>
-            <View style={[styles.dots, n === 1 ? { flexDirection: 'row-reverse' } : null]}>{men.map((_, i) => <View key={i} style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: i < left ? TEAM_INK[n as 0 | 1] : withAlpha(colors.text, 0.35), backgroundColor: i < left ? TEAMS[n as 0 | 1] : 'transparent' }} />)}</View>
-            <View style={styles.wins}>{Array.from({ length: g.need }, (_, i) => <Icon key={i} name={i < wins ? 'star' : 'star-outline'} size={16} color={i < wins ? colors.primary : withAlpha(colors.text, 0.45)} />)}</View>
+            <View style={[styles.dots, n === 1 ? { flexDirection: 'row-reverse' } : null]}>{men.map((_, i) => <View key={i} style={{ width: small ? 9 : 12, height: small ? 9 : 12, borderRadius: 6, borderWidth: 2, borderColor: i < left ? TEAM_INK[n as 0 | 1] : withAlpha(colors.text, 0.35), backgroundColor: i < left ? TEAMS[n as 0 | 1] : 'transparent' }} />)}</View>
+            <View style={styles.wins}>{Array.from({ length: g.need }, (_, i) => <Icon key={i} name={i < wins ? 'star' : 'star-outline'} size={small ? 12 : 16} color={i < wins ? colors.primary : withAlpha(colors.text, 0.45)} />)}</View>
           </View>
         );
       })}

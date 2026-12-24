@@ -7,6 +7,7 @@ export const dodgeballKit: KitSpec<DodgeballSound> = {
   is3d: true,
   without: ['speed', 'confirm'],
   options: [
+    { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'wide' },
     { key: 'camera', kind: 'choice', options: ['near', 'normal', 'high'], default: 'normal' },
     { key: 'timing', kind: 'toggle', default: true },
     { key: 'names', kind: 'toggle', default: true },

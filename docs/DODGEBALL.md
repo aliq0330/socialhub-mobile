@@ -27,6 +27,7 @@ Game id `dodgeball`, on the arena server (`docs/ARENA.md`).
 The ball flies by gravity and bounces off floor and boards; the server decides every hit and catch. A phone moves the own player at once and lets the ball wait at a body until the server says what became of it.
 
 ## Look and speed
+- **On its side.** The match turns the phone itself (`useTurned`, setting `hold`, default `wide`), like Kafa Topu and Ejderha Geçidi; the settings then open as a view over the match. Upright works as well.
 - **Light without lamps.** `light_hall.jpg` and `light_court.jpg` hold three baked lights in their three colours: the lamps, the neon of the blue half, the neon of the red half. The shader adds them up, so the
   hall lights up in a team's colour at a hit and changes its mood (goods "Işık") for the price of one picture. No shadow maps.
 - The players are the app's two avatars in the registered clothes, coloured per team in the shader, with a number. Far players use the light model, close ones the full one.
