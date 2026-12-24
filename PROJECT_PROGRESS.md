@@ -1864,6 +1864,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Kapak ve mağaza:** kapak okul dolabı + el feneri + hilal (`docs/design/renkli-mockup/models.py`), 20 mağaza fotoğrafı yeni okulda çekildi.
 - **Doğrulama:** `tsc` temiz (uygulama, sunucu); `main` alındıktan sonra `npm test` 2848 test geçti; lint 0 hata; `i18n:check`, `check-migrations` geçti; yerel Postgres'te hakem 66/66; derlenmiş sunucuda gerçek WebSocket'lerle aynı anda 2 maç bitti (hiçbir arayana sahte eşya söylenmedi); web derlemesinde 844x390 ve 390x844 ekranlarda saklanan, arayan, izleyen ve radar görüldü.
 - **Durum:** `LOCAL_TESTED`; PR #198 sahibin onayıyla ("Merge et") 2026-12-24'te birleşti. Dağıtım başarılı: EAS `preview`, web sitesi, Edge Function'lar; Render'daki arena sunucusu yeni sürümle açıldı (`d0049be5`). **Denenmedi:** telefon (hız, ısınma, dokunma hissi) ve gerçek kişilerle maç.
+- **Sonradan (2026-12-24, sahibin "Evet ekle" cevabı):** yangın tüpünün Korece tabelası ve kontrol kartı Türkçe yapıldı (`finish.py` içinde `turkish`; oyunda görüldü), beş dalga fotoğrafı yeniden çekildi. `RULES.md` J.19 eklendi: yeni bir 3D oyunun mekânından önce sahibine örnek görüntü gösterilir (J.18, açık PR #195'te).
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-24 (doksan birinci kayıt)

@@ -2,7 +2,7 @@
 Usage: python finish.py <work folder of school.py and props.py> <repository>  ->  assets/games/hideseek/{school.glb, things.glb, tiles.jpg, light.jpg, flicker.jpg, still.jpg, things.jpg}, view/shine.ts"""
 import json, pathlib, struct, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import distance_transform_edt, gaussian_filter
 W, REPO = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]); OUT = REPO / 'assets/games/hideseek'
 RANGE = 2.0  # the brightest light the pictures can hold; `RANGE` in view/school.ts
@@ -36,12 +36,30 @@ def tidy(a):
         out[y - 1:y + h + 1, x - 1:x + w + 1] = np.pad(q, ((1, 1), (1, 1), (0, 0)), 'edge')
     return out
 PATCHES = np.load(W / 'school.npz')['patches'].astype(int)
+def turkish(im):
+    """The free model of the fire extinguisher comes with Korean writing: its sign and its inspection card are written again in Turkish (the 256-point squares at 1536/1280 and 1792/1280)."""
+    K = 8; font = lambda n, size: ImageFont.truetype(str(REPO / 'assets/fonts/games' / n), round(size * K)); bold, hand = 'Oswald_700Bold.ttf', 'PatrickHand_400Regular.ttf'
+    def lay(x0, y0, x1, y1, base):
+        """A sheet eight times as fine over that rectangle; put back when it is written."""
+        big = base.resize(((x1 - x0) * K, (y1 - y0) * K), Image.BICUBIC); d = ImageDraw.Draw(big)
+        return d, (lambda: im.paste(big.resize((x1 - x0, y1 - y0), Image.LANCZOS), (x0, y0)))
+    x, y = 1536, 1280; plain = im.crop((x + 10, y + 96, x + 90, y + 125)).resize((80, 29)); dark = Image.new('RGB', (80, 29), (112, 20, 20))
+    d, done = lay(x + 3, y + 3, x + 83, y + 32, Image.blend(plain, dark, .8))
+    d.text((38 * K, 14.5 * K), 'YANGIN TÜPÜ', (232, 226, 218), font(bold, 13), 'mm'); [d.rectangle((3 * K, t * K, 73 * K, (t + 1.2) * K), fill=(214, 200, 192)) for t in (2, 24)]; done()
+    x = 1792; paper = im.crop((x + 136, y + 104, x + 234, y + 246)); d, done = lay(x + 14, y + 18, x + 112, y + 160, paper); red, ink, pen = (196, 52, 52), (60, 56, 54), (38, 46, 92)
+    d.rectangle((0, 0, 98 * K - 1, 142 * K - 1), outline=red, width=3 * K); d.rectangle((0, 0, 98 * K, 19 * K), fill=red); d.text((49 * K, 10 * K), 'KONTROL KARTI', (244, 240, 234), font(bold, 12), 'mm')
+    rows = [('TARİH', 'KONTROL', 'SONUÇ'), *[(f'{n}.{m}.19', who, 'uygun') for n, m, who in ((4, 3, 'Ayla'), (2, 4, 'Kemal'), (6, 5, 'Ayla'), (5, 6, 'Suna'), (3, 9, 'Kemal'), (8, 10, 'Ayla'))], ('', '', ''), ('', '', '')]
+    for n, row in enumerate(rows):
+        t = 19 + n * 13; d.line((3 * K, (t + 13) * K, 95 * K, (t + 13) * K), fill=ink, width=K // 2)
+        for cx, word in zip((18, 50, 80), row): d.text((cx * K, (t + 6.8) * K), word, pen if n else ink, font(hand if n else bold, 10.5 if n else 8), 'mm')
+    for cx in (34, 65): d.line((cx * K, 19 * K, cx * K, 136 * K), fill=ink, width=K // 2)
+    done(); return im
 def srgb(x): x = np.clip(x, 0, 1); return np.where(x <= .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055)
 def eight(x): rg = np.random.default_rng(1); return np.clip(srgb(x) * 255 + rg.random((*x.shape[:2], *[1] * (x.ndim - 2))), 0, 255).astype(np.uint8)  # a little noise: no steps in the dark
 S_, F_ = [tidy(np.load(W / f'{k}.npy').astype(np.float32)) for k in ('steady', 'flicker')]
 Image.fromarray(eight(S_ / RANGE)).save(OUT / 'light.jpg', quality=88, optimize=True, subsampling=0)
 grey = F_.mean(-1); Image.fromarray(eight(grey / RANGE)).save(OUT / 'flicker.jpg', quality=78, optimize=True)
-Image.open(W / 'tiles.png').convert('RGB').save(OUT / 'tiles.jpg', quality=85, optimize=True); Image.open(W / 'props/things.png').convert('RGB').save(OUT / 'things.jpg', quality=85, optimize=True); Image.open(W / 'props/decor.png').convert('RGB').save(OUT / 'still.jpg', quality=82, optimize=True)
+Image.open(W / 'tiles.png').convert('RGB').save(OUT / 'tiles.jpg', quality=85, optimize=True); turkish(Image.open(W / 'props/things.png').convert('RGB')).save(OUT / 'things.jpg', quality=85, optimize=True); Image.open(W / 'props/decor.png').convert('RGB').save(OUT / 'still.jpg', quality=82, optimize=True)
 
 class Glb:
     def __init__(s): s.out = bytearray(); s.views, s.accs, s.nodes, s.meshes, s.tris = [], [], [], [], 0

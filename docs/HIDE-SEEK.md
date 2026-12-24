@@ -70,6 +70,7 @@ python tools/games/hideseek/people.py ...                       # the two Meshy 
 python tools/games/hideseek/build_clips.py ...                  # movements on their skeletons (docs/ANIMATIONS.md)
 python tools/games/music.py hideseek && python tools/games/effects.py poof shock dazed
 ```
+The free fire extinguisher came with Korean writing; `turkish` in `finish.py` writes its sign and its card again.
 Licences: `assets/games/THIRD_PARTY.md`.
 
 ## Tests
