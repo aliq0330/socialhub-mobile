@@ -610,32 +610,31 @@ def giantball():
 
 
 def hideseek():
-    """On tiptoe through a sunny house: plucked strings and a walking bass in A minor, swung, snaps on two and four, a whistled answer from the garden in C. 126 bpm, 32 bars."""
-    s = Track(126, 32)
-    low = {'Am': ('A1', 'E2', 'G2', 'E2'), 'Dm': ('D2', 'A2', 'C3', 'A2'), 'E': ('E2', 'B2', 'D3', 'G#2'), 'F': ('F2', 'C3', 'A2', 'C3'), 'C': ('C2', 'G2', 'E2', 'G2'), 'G': ('G1', 'D2', 'B1', 'D2')}
-    tri = {'Am': ['A4', 'C5', 'E5'], 'Dm': ['A4', 'D5', 'F5'], 'E': ['G#4', 'D5', 'E5'], 'F': ['A4', 'C5', 'F5'], 'C': ['G4', 'C5', 'E5'], 'G': ['G4', 'B4', 'D5']}
-    prog = ['Am', 'Am', 'Dm', 'E', 'Am', 'Dm', 'E', 'Am'] * 2 + ['C', 'G', 'F', 'C', 'Dm', 'C', 'G', 'E'] + ['Am', 'Am', 'Dm', 'E', 'Am', 'F', 'E', 'Am']
+    """An old school at midnight: a music box in E minor over a walking bass on tiptoe, a clock that ticks, low strings that hold their breath, an owl far away. 96 bpm, 28 bars."""
+    s = Track(96, 28)
+    low = {'Em': ('E2', 'B2', 'G2', 'B2'), 'Am': ('A1', 'E2', 'C2', 'E2'), 'B': ('B1', 'F#2', 'D#2', 'F#2'), 'C': ('C2', 'G2', 'E2', 'G2'), 'F': ('F2', 'C2', 'A1', 'C2')}
+    tri = {'Em': ['E3', 'G3', 'B3'], 'Am': ['E3', 'A3', 'C4'], 'B': ['F#3', 'A3', 'D#4'], 'C': ['E3', 'G3', 'C4'], 'F': ['F3', 'A3', 'C4']}
+    prog = ['Em', 'Em', 'C', 'B', 'Em', 'Am', 'F', 'B'] * 2 + ['Am', 'Am', 'Em', 'Em', 'F', 'F', 'B', 'B'] + ['Em', 'C', 'F', 'B']
     for i, c in enumerate(prog):
         at = i * 4
-        sun = 16 <= i < 24
-        for k, n in enumerate(low[c]): s.add(upright(n, 0.36, (.95, .7, .85, .7)[k]), at + k, 0.85)
-        for e in ((1, 3) if not sun else (0.5, 1.5, 2.5, 3.5)):
-            for k, n in enumerate(tri[c]): s.add(pluck(n, 0.09, 0.62, 0.7), at + e + (0.08 if e % 1 else 0) + k * 0.01, 0.36, -0.3, 0.3)
-        s.add(clap(0.5), at + 1, 0.26, 0.25, 0.35); s.add(clap(0.55), at + 3, 0.28, 0.25, 0.35)
-        s.beatline(brush, 'x.xx', 1, at, gain=0.3, pan=0.35) if not sun else s.beatline(shaker, 'xoxoxoxo', 0.5, at, gain=0.3, pan=0.35, swing=0.09)
-        s.add(kick(0.55), at, 0.34); s.add(kick(0.4), at + 2, 0.3)
-        if i % 4 == 3: s.add(woodblock(.8, 1100), at + 3.33, 0.35, 0.5, 0.4); s.add(woodblock(.8, 760), at + 3.66, 0.35, 0.5, 0.4)
-        if sun:
-            for n, p in zip(tri[c], (-.4, .1, .4)): s.add(pad(midi(n) - 12, 4 * s.beat, 0.6, 1500), at, 0.42, p, 0.5)
-    A = 'A4:.5 -:.5 C5:.5 -:.5 E5:.5 D#5:.5 E5:1 A5:.5 -:.5 E5:1 -:2 D5:.5 -:.5 F5:.5 -:.5 A5:.5 G#5:.5 A5:1 G#5:.5 F5:.5 E5:.5 D5:.5 B4:1 -:1 '
-    B = 'C5:.5 -:.5 E5:.5 -:.5 A5:.5 G5:.5 E5:1 F5:.5 D5:.5 A4:1 D5:1 -:1 E5:.5 G#5:.5 B5:1 D6:.5 B5:.5 G#5:1 A5:1 E5:.5 C5:.5 A4:1 -:1 '
-    s.line(pluck, A + B, 0, 0.85, 0.05, 0.3, bright=0.55, swing=0.07)
-    s.line(lambda n, d, v: mallet(n, d, v), A + B, 32, 0.75, 0.15, 0.3, swing=0.07)
-    s.line(pluck, A + B, 32, 0.4, -0.2, 0.3, bright=0.5, swing=0.07)
-    s.line(whistle, 'G5:1.5 E5:.5 C5:1 E5:1 D5:1.5 B4:.5 G4:1 B4:1 A4:1 C5:1 F5:1 A5:1 G5:3 E5:1 F5:1.5 E5:.5 D5:1 F5:1 E5:1.5 D5:.5 C5:1 G5:1 F5:1 D5:1 B4:1 G4:1 G#4:2 B4:1 -:1', 64, 0.5, 0.12, 0.5)
-    s.line(lambda n, d, v: mallet(n, d, v, False), A + B, 96, 0.7, 0.15, 0.35, swing=0.07)
-    s.line(pluck, 'A4:.5 -:.5 C5:.5 -:.5 E5:2 -:4 D5:.5 -:.5 F5:.5 -:.5 A5:2 -:4 C5:.5 -:.5 E5:.5 -:.5 A5:2 -:4 E5:.5 -:.5 G#5:.5 -:.5 B5:2 A5:1 -:3', 96, 0.45, -0.3, 0.4, bright=0.6)
-    return s.finish(0.28, 1.3, 10500)
+        calm = 16 <= i < 24
+        for n, p in zip(tri[c], (-.5, 0, .5)): s.add(pad(n, 4.2 * s.beat, 0.7, 700 if not calm else 950), at, 0.5, p, 0.7)
+        if calm: s.add(upright(low[c][0], 0.9, .8), at, 0.75); s.add(upright(low[c][1], 0.5, .55), at + 2.5, 0.7)
+        else:
+            for k, n in enumerate(low[c]): s.add(upright(n, 0.3, (.9, .55, .75, .55)[k]), at + k, 0.8)
+        for e in range(8): s.add(woodblock(.5 if e % 2 else .8, 1650 if e % 2 else 2050), at + e * .5, 0.1 if e % 2 else 0.14, 0.55, 0.45)
+        if i % 4 == 3: s.add(tom('E2', 0.5), at + 3, 0.35, -0.2, 0.8)
+        if i % 8 == 5: s.line(whistle, 'E4:.75 -:.25 E4:1.4', at + 1, 0.16, 0.7, 1.4)
+        if not calm: s.beatline(brush, '..x...x.', 0.5, at, gain=0.16, pan=0.3)
+    A = 'B5:.5 G5:.5 E5:1 F#5:.5 G5:.5 B5:1 A5:.5 G5:.5 F#5:.5 E5:.5 B4:2 C6:.5 B5:.5 G5:1 E5:1 G5:1 F#5:.5 A5:.5 D#6:1 B5:2 '
+    B = 'B5:.5 G5:.5 E5:1 B5:.5 D6:.5 E6:1 C6:.5 B5:.5 A5:1 E5:1 -:1 F5:.5 A5:.5 C6:1 A5:.5 F5:.5 C5:1 D#5:.5 F#5:.5 B5:1 F#5:1 -:1 '
+    s.line(lambda n, d, v: mallet(n, d, v, False), A + B, 0, 0.62, 0.12, 0.7)
+    s.line(lambda n, d, v: mallet(n, d, v, False), A + B, 32, 0.5, 0.12, 0.7)
+    s.line(pluck, A + B, 32, 0.34, -0.3, 0.5, bright=0.35)
+    s.line(bow, 'A3:3 B3:1 C4:3 A3:1 G3:3 F#3:1 E3:4 F3:3 G3:1 A3:3 C4:1 B3:3 A3:1 F#3:4', 64, 0.42, -0.15, 0.8)
+    s.line(lambda n, d, v: mallet(n, d, v, False), 'E6:.5 -:1.5 C6:.5 -:1.5 -:4 B5:.5 -:1.5 G5:.5 -:1.5 -:4 C6:.5 -:1.5 A5:.5 -:1.5 -:4 D#6:.5 -:1.5 B5:.5 -:1.5 -:4', 64, 0.4, 0.35, 1.0)
+    s.line(lambda n, d, v: mallet(n, d, v, False), 'E5:.5 G5:.5 B5:1 -:2 E5:.5 G5:.5 C6:1 -:2 F5:.5 A5:.5 C6:1 -:2 F#5:.5 A5:.5 D#6:1 -:2', 96, 0.5, 0.12, 0.8)
+    return s.finish(0.4, 2.4, 6500)
 
 
 def estate():

@@ -264,7 +264,7 @@ export default {
     hideseek: {
       name: 'Spot the Fake',
       tagline: 'Turn into a thing, hide, do not get caught',
-      description: 'Four against four hide and seek in a villa with a garden. One team turns into chairs, vases and boxes; the other must find out which ones are fake.',
+      description: 'Four against four hide and seek in an old school at night. One team turns into desks, lockers and model skeletons; the other looks for the fakes with torches.',
       rule1: 'Hiders turn into the thing next to them and can walk about as that thing. Turning works at once the first time, then after 3, 6, 9 seconds.',
       rule2: 'When a seeker touches a fake, that person appears and runs. Whoever is caught is out and watches the rest of the team.',
       rule3: 'The counter-attack dazes a seeker nearby: at once the first time, then after 10, 20, 30 seconds. Once a minute the radar shows the other team in red, even behind walls.',

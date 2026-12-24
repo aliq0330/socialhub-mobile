@@ -1,0 +1,49 @@
+import { LINES, ROOMS, roomAt } from '../engine/school.ts';
+
+/** A door: where it is, the rooms on both sides. */
+interface Gap { ax: number; az: number; bx: number; bz: number; one: string; two: string }
+const GAPS: readonly Gap[] = LINES.flatMap((l) => l.open.map(([a, b]): Gap => {
+  const m = (a + b) / 2;
+  return l.across ? { ax: a, az: l.at, bx: b, bz: l.at, one: roomAt(m, l.at - 0.5), two: roomAt(m, l.at + 0.5) } : { ax: l.at, az: a, bx: l.at, bz: b, one: roomAt(l.at - 0.5, m), two: roomAt(l.at + 0.5, m) };
+}));
+const turn = (a: number): number => { const d = a % (Math.PI * 2); return d > Math.PI ? d - Math.PI * 2 : d < -Math.PI ? d + Math.PI * 2 : d; };
+/** From where one looks, in which direction, and of every room in the picture the part of the view (angles from the middle) in which it can be seen. */
+export interface InView { x: number; z: number; yaw: number; parts: ReadonlyMap<string, readonly [lo: number, hi: number]> }
+/** Rooms that can be in a picture taken from x/z in the direction `yaw`, `half` of it to each side: from room to room through the doors that lie in what is left of the view. */
+export function roomsInView(x: number, z: number, yaw: number, half: number): InView {
+  const start = roomAt(x, z);
+  const seen = new Map<string, [number, number]>();
+  if (!start) return { x, z, yaw, parts: new Map(ROOMS.map((r) => [r.id, [-half, half]])) };
+  const walk = (room: string, lo: number, hi: number, from: Gap | null, deep: number): void => {
+    const was = seen.get(room);
+    if (was) { was[0] = Math.min(was[0], lo); was[1] = Math.max(was[1], hi); } else seen.set(room, [lo, hi]);
+    if (deep > 7) return;
+    for (const g of GAPS) {
+      if (g === from || (g.one !== room && g.two !== room)) continue;
+      const next = g.one === room ? g.two : g.one;
+      // standing in the door: everything beyond may be in the picture
+      const [cx, cz] = [Math.max(Math.min(g.ax, g.bx), Math.min(Math.max(g.ax, g.bx), x)), Math.max(Math.min(g.az, g.bz), Math.min(Math.max(g.az, g.bz), z))];
+      if (Math.hypot(cx - x, cz - z) < 0.7) { walk(next, lo, hi, g, deep + 1); continue; }
+      const middle = turn(Math.atan2((g.ax + g.bx) / 2 - x, (g.az + g.bz) / 2 - z) - yaw);
+      const [p, q] = [turn(Math.atan2(g.ax - x, g.az - z) - yaw - middle), turn(Math.atan2(g.bx - x, g.bz - z) - yaw - middle)];
+      const [a, b] = [middle + Math.min(p, q) - 0.05, middle + Math.max(p, q) + 0.05];
+      const [l, h] = [Math.max(lo, a), Math.min(hi, b)];
+      if (l < h) walk(next, l, h, g, deep + 1);
+    }
+  };
+  walk(start, -half, half, null, 0);
+  return { x, z, yaw, parts: seen };
+}
+/** Can something `wide` metres round at x/z be in that picture? */
+export function inView(v: InView, x: number, z: number, wide: number): boolean {
+  const d = Math.hypot(x - v.x, z - v.z);
+  if (d < wide + 0.5) return true;
+  const a = turn(Math.atan2(x - v.x, z - v.z) - v.yaw);
+  const more = Math.asin(Math.min(1, wide / d)) + 0.02;
+  // standing in a door it belongs to both rooms
+  for (const room of new Set([roomAt(x, z), roomAt(x + wide, z), roomAt(x - wide, z), roomAt(x, z + wide), roomAt(x, z - wide)])) {
+    const p = v.parts.get(room);
+    if (p && a > p[0] - more && a < p[1] + more) return true;
+  }
+  return false;
+}

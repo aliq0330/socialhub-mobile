@@ -3,22 +3,21 @@ import * as THREE from 'three';
 import type { Input } from '../../../kit/arena/types';
 import type { PartyScene } from '../../../kit/arena/useParty';
 import { createConfetti } from '../../../kit/stage/confetti';
-import { createSight } from '../../../kit/stage/sight';
 import type { StageScene } from '../../../kit/stage/Stage3D';
 import { createShadows, disposeScene, spotTexture } from '../../../kit/stage/studio';
+import { HIGH, THINGS, WALLS, ceiling, clear, reach, roomAt } from '../engine/school';
 import { REACH, TIME, copyable, reachable, type Happened, type View } from '../engine/sim';
-import { PLACE, clear } from '../engine/villa';
 import { MARKS, PUFFS, SKIES, WAVES } from '../skins';
 
 import { SIDE_COLORS, seenPeople, watched } from './hud';
 import { loadPeople, type Figure, type Loop } from './people';
+import { BEAMS, loadSchool, sharedOf } from './school';
 import { loadThings } from './things';
-import { SIGHT_LINES, loadVilla, sharedOf } from './villa';
 
-export interface HideStyle { camera: string; shake: boolean; marks: boolean; motion: boolean; puff: string; wave: string; mark: string; sky: string; /** The counter of the store one stands at in the fitting room: its goods show themselves again and again. */ trying: string }
+export interface HideStyle { camera: string; shake: boolean; marks: boolean; motion: boolean; /** How fast the picture turns under the finger. */ turn: string; puff: string; wave: string; mark: string; sky: string; /** The counter of the store one stands at in the fitting room: its goods show themselves again and again. */ trying: string }
 export interface Moment { v: View; seat: number; running: boolean; fresh: Happened[]; /** Where I look from. */ at: readonly [number, number] }
 export interface HideScene extends StageScene {
-  /** The end: the winners dance in the garden, the others stand behind them. */
+  /** The end: the winners dance in the gym, the others stand behind them. */
   finale(order: readonly number[], won: readonly number[]): void;
   /** Whom somebody who is out watches; +1 = the next friend. */
   next(by: number): void;
@@ -27,7 +26,7 @@ export interface HideScene extends StageScene {
 const DANCES: readonly Loop[] = ['Dance1', 'Dance2', 'Dance3']; // i18n-ignore: clip names
 const SEATS = 8;
 /** Where the winners dance. */
-const STAGE = { x: 20.4, z: 19.2 };
+const STAGE = { x: 7.2, z: 16.4 };
 
 export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }, style: HideStyle, on: { frame(dt: number, mine: Input): PartyScene<View> | null; input(): Input; moment(m: Moment): void }): Promise<HideScene> {
   renderer.toneMapping = THREE.NoToneMapping;
@@ -35,19 +34,11 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
   const sky = SKIES[style.sky] ?? SKIES.noon!;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(sky.sky);
-  const camera = new THREE.PerspectiveCamera(56, 1, 0.3, 70);
+  const camera = new THREE.PerspectiveCamera(58, 1, 0.07, 60);
   const shared = sharedOf(sky.light);
-  const sight = createSight(renderer, SIGHT_LINES, { span: 30, size: quality.detail < 1 ? 256 : 384 });
-  shared.sight.value = sight.texture;
-  shared.frame.value = sight.frame;
-  const villa = await loadVilla(quality, shared);
-  const [people, things] = await Promise.all([loadPeople(quality.detail < 1), loadThings(villa, shared)]);
-  scene.add(villa.group, things.group);
-  // only the people are lit by lamps; everything else brings its own light
-  scene.add(new THREE.HemisphereLight('#FFFFFF', '#C9B79A', 2.1));
-  const key = new THREE.DirectionalLight('#FFF4DC', 1.7);
-  key.position.set(-4, 7, 3);
-  scene.add(key);
+  const school = await loadSchool(quality, shared, sky.sky);
+  const [people, things] = await Promise.all([loadPeople(quality.detail < 1, shared), loadThings(school, shared, quality.detail < 1)]);
+  scene.add(school.group, things.group);
 
   let weak = quality.detail < 1;
   const figures: Figure[] = [];
@@ -58,7 +49,6 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
   const spot = spotTexture(64, 1.4);
   const c = new THREE.Color();
   const light = new THREE.Color();
-  const mood = new THREE.Color(sky.light);
   const o = new THREE.Object3D();
   const none = new THREE.Matrix4().makeScale(0, 0, 0);
 
@@ -90,6 +80,28 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
     w.age = 0; w.span = span; w.size = size; w.power = power;
     w.m.position.set(x, 0.06, z); w.m.material.color.set(color);
   };
+
+  /* ------------------------------------------------ torches: the cone in the dusty air, the lamp itself */
+  const rayGeo = new THREE.ConeGeometry(1, 1, 20, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2);
+  const rays = Array.from({ length: BEAMS }, () => {
+    const m = new THREE.Mesh(rayGeo, new THREE.ShaderMaterial({
+      uniforms: { power: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: /* i18n-ignore: shader code */ `varying float l; varying vec3 n; varying vec3 v; void main() { l = position.z; vec4 p = modelViewMatrix * vec4(position, 1.0); v = p.xyz; n = normalMatrix * normal; gl_Position = projectionMatrix * p; }`,
+      fragmentShader: /* i18n-ignore: shader code */ `uniform float power; varying float l; varying vec3 n; varying vec3 v; void main() { float e = abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(vec3(1.0, 0.92, 0.74) * power * (1.0 - l) * (1.0 - l) * e * smoothstep(0.15, 0.7, length(v)), 1.0); }`,
+    }));
+    m.renderOrder = 5; m.visible = false; scene.add(m);
+    const lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: spot, color: '#FFE9BE', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    lamp.renderOrder = 6; lamp.visible = false; scene.add(lamp);
+    return { m, lamp, far: 6 };
+  });
+  /** Dark corners of the picture; they turn red when a seeker is close to who hides. */
+  const edge = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: { red: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false,
+    vertexShader: /* i18n-ignore: shader code */ `varying vec2 u; void main() { u = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+    fragmentShader: /* i18n-ignore: shader code */ `varying vec2 u; uniform float red; void main() { float d = dot(u, u) * 0.5; gl_FragColor = vec4(vec3(0.32 * red, 0.0, 0.0), smoothstep(0.32, 1.05, d) * (0.62 + red * 0.2)); }`,
+  }));
+  edge.frustumCulled = false; edge.renderOrder = 30;
+  if (quality.detail >= 1) scene.add(edge);
 
   /* ------------------------------------------------ sparks, clouds, paper, stars around a dazed head */
   const quad = new THREE.PlaneGeometry(1, 1);
@@ -163,28 +175,56 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
   let turn = 0;
   let half = 0;
   let phase: View['ph'] | '' = '';
-  let shade = 0;
   let sweep = 0;
   let display = 0;
-  const eye = new THREE.Vector3(10, 14, 30);
-  const aim = new THREE.Vector3(12, 0, 10);
+  const eye = new THREE.Vector3(2, 1.5, 9);
+  const aim = new THREE.Vector3(12, 1.2, 9);
   const wantEye = new THREE.Vector3();
   const wantAim = new THREE.Vector3();
   const shot = new THREE.Vector3();
-  // the player's own turn of the camera: one finger on the free part of the picture
-  const HOME = 0.86;
-  const look = { yaw: 0, pitch: HOME, zoom: 1, y0: 0, p0: 0, z0: 1 };
+  let followed = -9;
+  let shows = -1;
+  let red = 0;
+  // the player's own look: one finger on the free part of the picture. `a` as in the engine (0 = towards +z, growing towards +x), `p` > 0 = down.
+  const look = { a: Math.PI, p: 0.1, a0: 0, p0: 0 };
+  const quick = style.turn === 'slow' ? 0.62 : style.turn === 'fast' ? 1.5 : 1;
   const orbit = {
-    begin() { look.y0 = look.yaw; look.p0 = look.pitch; look.z0 = look.zoom; },
-    drag(dx: number, dy: number) { look.yaw = look.y0 - dx * 4.2; look.pitch = Math.max(0.5, Math.min(1.25, look.p0 + dy * 1.8)); },
-    pinch(s: number) { look.zoom = Math.max(0.72, Math.min(1.3, look.z0 / Math.max(0.2, s))); },
+    begin() { look.a0 = look.a; look.p0 = look.p; },
+    drag(dx: number, dy: number) { look.a = look.a0 - dx * 4.6 * quick * Math.min(1, aspect / 1.4); look.p = Math.max(-0.55, Math.min(0.95, look.p0 + dy * 1.7 * quick)); },
+    pinch() {},
     step: () => false,
   } as unknown as NonNullable<StageScene['orbit']>;
-  /** The stick points where the picture points. */
+  /** The stick walks where the picture looks; the look goes along in whole degrees. */
   const steer = (raw: Input): Input => {
     const [x = 0, z = 0, b = 0] = raw;
-    const [s, k] = [Math.sin(look.yaw), Math.cos(look.yaw)];
-    return [Math.max(-100, Math.min(100, Math.round(x * k + z * s))), Math.max(-100, Math.min(100, Math.round(z * k - x * s))), b];
+    const [s, k] = [Math.sin(look.a), Math.cos(look.a)];
+    const keep = (v: number) => Math.max(-100, Math.min(100, Math.round(v)));
+    return [keep(-x * k - z * s), keep(x * s - z * k), b, ((Math.round((look.a * 180) / Math.PI) % 360) + 360) % 360];
+  };
+  /** How far behind the shoulder the camera hangs, how much of the figure is shown. */
+  let away = 2;
+  let near = 1;
+  let height = 1.42;
+  /** The camera behind somebody (or something `tall` metres high), never in a wall. */
+  const behind = (x: number, z: number, tall: number, dt: number, down: number) => {
+    const thing = tall > 0;
+    const [s, k] = [Math.sin(look.a), Math.cos(look.a)];
+    height += ((thing ? Math.max(0.62, Math.min(1.5, tall * 0.8 + 0.3)) : 1.42) - height) * (cut ? 1 : Math.min(1, dt * 7));
+    const out = Math.max(0, reach(x, z, -k, s, thing ? 0.16 : 0.36, HIGH, 0.13));
+    const [px, pz] = [x - k * out, z + s * out];
+    const p = Math.min(0.95, look.p + (thing ? 0.16 : 0) + down); // `down`: a watcher has buttons in the lower middle, the friend belongs above them
+    const cp = Math.cos(p);
+    let want = (style.camera === 'near' ? 1.6 : style.camera === 'far' ? 2.3 : 1.95) * (thing ? 0.86 + Math.min(0.3, tall * 0.15) : 1);
+    if (p > 0.05) want = Math.min(want, (2.12 - height) / Math.sin(p)); // under the frame of a door
+    if (p < -0.05) want = Math.min(want, (height - 0.16) / -Math.sin(p));
+    const free = Math.max(0.05, reach(px, pz, -s, -k, want * cp, HIGH, 0.14) / cp);
+    want = Math.min(want, free);
+    away += (want - away) * (cut || want < away ? 1 : Math.min(1, dt * 5));
+    near = away;
+    // with something right behind the back the camera rises and looks over the head
+    const lift = thing ? 0 : Math.max(0, 1.1 - away) * 0.55;
+    wantEye.set(px - s * cp * away, Math.min(2.1, height + Math.sin(p) * away + lift), pz - k * cp * away);
+    wantAim.set(px + s * cp * 4, height - Math.sin(p) * 4 - lift * 3, pz + k * cp * 4);
   };
 
   const ensure = (girl: readonly number[]) => {
@@ -228,7 +268,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
     else if (kind === 'radar') { sweep = 1; const tone = '#FF5A5A'; for (let i = 0; i < 3; i += 1) { wave(x, z, 9 + i * 4, 1.1 + i * 0.25, tone, 0.75); } }
     if (kind === 'found' && n >= 0) figures[n]?.shot('Touch'); // i18n-ignore: clip names
   };
-  const lit = (f: Figure, x: number, z: number) => { villa.lightAt(x, z, light); f.light(light.setRGB(0.52 + light.r * 0.34, 0.52 + light.g * 0.34, 0.54 + light.b * 0.34).multiply(mood)); };
+  const lit = (f: Figure, x: number, z: number) => { school.lightAt(x, z, light); f.light(light); };
 
   return {
     scene, camera, orbit,
@@ -238,22 +278,26 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
     update(dt) {
       time += dt; since += dt; picture += 1;
       shared.time.value = time;
+      // tired tubes: they dim and come back, never faster than twice a second
+      const beat = time % 9;
+      const flick = !style.motion ? 1 : beat < 0.35 ? 0.25 : beat < 0.9 ? 1 : beat < 1.35 ? 0.12 : beat > 6 && beat < 6.5 ? 0.45 : 0.94 + Math.sin(time * 3) * 0.06;
+      shared.flick.value += (flick - shared.flick.value) * Math.min(1, dt * 22);
       const f = on.frame(dt, steer(on.input()));
       if (!f) {
         for (const p of [...figures, ...ghosts]) p.root.visible = false;
         for (const m of [...rings, ...tips, ...beams]) m.visible = false;
-        const a = time * 0.06;
-        camera.fov = 46; camera.aspect = aspect; camera.updateProjectionMatrix();
-        camera.position.set(12 + Math.sin(a) * 17, 13, 11 + Math.cos(a) * 17); camera.lookAt(12.5, 0, 10); eye.copy(camera.position); aim.set(12.5, 0, 10);
-        shared.shade.value = 0; shared.focus.value.set(0, -50, 0);
-        things.draw(time, null, style.motion, () => {});
+        camera.fov = 58; camera.aspect = aspect; camera.updateProjectionMatrix();
+        eye.set(2.2 + Math.sin(time * 0.1) * 0.8, 1.55, 9.1); aim.set(16, 1.2, 9 + Math.sin(time * 0.17) * 0.8);
+        camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
+        school.show(camera);
+        things.draw(time, null, style.motion, -1, () => false, () => {});
         return true;
       }
       const v = f.v;
       ensure(v.girl);
       const over = order !== null;
       if (v.half !== half) { half = v.half; things.clear(); fallen.length = 0; for (const p of figures) p.up(); }
-      if (v.ph !== phase) { phase = v.ph; since = over ? since : 0; if (v.ph === 'hide' || v.ph === 'meet') turn = 0; }
+      if (v.ph !== phase) { phase = v.ph; since = over ? since : 0; if (v.ph === 'hide' || v.ph === 'meet') turn = 0; const hides = v.me < 0 || v.side[v.me] === 0; if (v.ph === 'meet' || v.ph === 'hide') { look.a = hides ? (v.me % 2 ? Math.PI / 2 : -Math.PI / 2) : 0; look.p = 0.1; cut = true; } if (v.ph === 'seek' && !hides) { look.a = Math.PI; cut = true; } }
       const fresh = told < 0 ? [] : v.ev.filter((e) => e[0] > told);
       told = Math.max(told, v.ev.at(-1)?.[0] ?? 0, 0);
       for (const e of fresh) happened(e, v);
@@ -264,7 +308,67 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
       const blind = !over && v.me >= 0 && !hidesMe && (v.ph === 'hide' || (v.ph === 'meet' && v.t < TIME.meet * 0.55));
       const who = over ? -1 : own ? v.me : watched(v, turn);
       const at = who >= 0 ? f.at[who] ?? null : null;
-      const [lx, lz] = at ? [at[0], at[1]] : fallen[v.me] ? [fallen[v.me]!.x, fallen[v.me]!.z] : [aim.x, aim.z];
+      const [lx, lz] = at ? [at[0], at[1]] : fallen[v.me] ? [fallen[v.me]!.x, fallen[v.me]!.z] : [eye.x, eye.z];
+
+      /* ---- camera: behind the shoulder, inside the rooms */
+      const tall = Math.max(0, Math.min(1, (1.25 - aspect) / 0.8));
+      let speed = 30;
+      let lens = (style.camera === 'near' ? 54 : style.camera === 'far' ? 64 : 59) + tall * 12;
+      near = 9;
+      /** Around a place, as far as the walls let it. */
+      const round = (x: number, z: number, a: number, d: number, up: number, y: number) => { const l = Math.max(0.5, reach(x, z, Math.sin(a), Math.cos(a), d, HIGH, 0.2)); wantAim.set(x, y, z); wantEye.set(x + Math.sin(a) * l, y + up * (l / d), z + Math.cos(a) * l); };
+      if (over) { const a = Math.sin(since * 0.3) * 0.4; const d = 4.6 + tall * 3; wantAim.set(STAGE.x, 0.95 - tall * 0.2, STAGE.z + 0.4); wantEye.set(STAGE.x + Math.sin(a) * d, 1.7 + tall * 0.9, STAGE.z + 0.4 + Math.cos(a) * d); speed = 3; lens = 48 + tall * 8; }
+      else if (v.ph === 'meet' && v.t > TIME.meet * 0.5) { const k = 1 - (v.t / TIME.meet - 0.5) / 0.5; wantAim.set(20, 1.15, 9); wantEye.set(2.4 + k * 5, 1.75 - k * 0.2, 9.1); lens = 56 + tall * 8; }
+      else if (v.ph === 'end' || v.ph === 'swap') {
+        // what was it? one after the other of those who were never found
+        const left = v.side.flatMap((s, i) => (s === 0 && !v.dead[i] && f.at[i] ? [i] : []));
+        const n = left.length > 0 ? Math.floor(since / 1.6) % left.length : 0;
+        const show = left.length > 0 ? f.at[left[n]!]! : ([lx, lz, 0] as const);
+        if (n !== shows) { shows = n; cut = true; }
+        round(show[0], show[1], 0.5 + n * 1.9 + since * 0.22, 2.3 + tall * 0.6, 0.75, 0.75); lens = 56 + tall * 8;
+      } else if (blind) { round(lx, lz, Math.PI + Math.sin(time * 0.4) * 0.3, 2.6 + tall * 0.6, 0.35, 1.25); speed = 4; lens = 52 + tall * 8; }
+      else {
+        const form = own ? own.form : (v.men[who]?.form ?? -1);
+        // watching a friend: from the side with the most room, theirs if it has enough
+        if (who !== followed || (!own && who >= 0 && away < 0.9)) {
+          if (who !== followed) cut = true;
+          followed = who;
+          if (!own && who >= 0) {
+            const a0 = v.men[who]?.a ?? look.a;
+            let most = 0;
+            for (let n = 0; n < 8; n += 1) {
+              const a = a0 + n * 0.7854;
+              const room = reach(lx, lz, -Math.sin(a), -Math.cos(a), 2, HIGH, 0.2);
+              if (room > most + 0.05) { most = room; look.a = a; }
+            }
+          }
+        }
+        behind(lx, lz, form >= 0 ? THINGS[form]!.h : 0, dt, own ? 0 : 0.3);
+      }
+      if (eye.distanceToSquared(wantEye) > 9) cut = true;
+      const k = cut || !style.motion ? 1 : 1 - Math.exp(-dt * speed);
+      eye.lerp(wantEye, k); aim.lerp(wantAim, k);
+      camera.fov += (lens - camera.fov) * (cut ? 1 : Math.min(1, dt * 6));
+      camera.aspect = aspect;
+      cut = false;
+      jolt = Math.max(0, jolt - dt * 2.4);
+      const j = jolt * jolt * 0.12;
+      const room = roomAt(eye.x, eye.z);
+      eye.y = Math.max(0.14, Math.min(room ? ceiling(room) - 0.14 : 2.1, eye.y));
+      camera.position.copy(eye).add(shot.set((Math.random() - 0.5) * j, (Math.random() - 0.5) * j, 0));
+      camera.lookAt(aim);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      const wanted = school.show(camera);
+      /** How far a place is from the line between the camera and the one it follows. */
+      const aside = (x: number, z: number): number => {
+        const [dx, dz] = [lx - eye.x, lz - eye.z];
+        const long = Math.max(0.01, Math.hypot(dx, dz));
+        const along = Math.max(0, Math.min(long - 0.55, ((x - eye.x) * dx + (z - eye.z) * dz) / long));
+        return Math.hypot(x - eye.x - (dx / long) * along, z - eye.z - (dz / long) * along);
+      };
+      /** Something high right at the camera, or on that line, would fill the screen: it is left out as long as it stands there. */
+      const inTheWay = (x: number, z: number, wide: number, tall: number): boolean => tall >= eye.y * 0.6 && aside(x, z) < wide + 0.12;
 
       /* ---- people */
       let shades = 0;
@@ -305,12 +409,14 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
         const side = v.side[i]!;
         const friend = v.me < 0 || side === v.side[v.me];
         const state = i === v.me && own ? own.m : (m?.m ?? 0);
-        p.root.visible = form < 0;
+        p.root.visible = form < 0 && wanted(x, z, 0.6);
         if (form < 0) {
           p.root.position.set(x, 0, z);
           p.root.rotation.y = r;
           lit(p, x, z);
-          p.fade(fade);
+          // whoever stands right at the camera is not in the way: the own figure, and a friend walking past or standing between
+          const far = i === who ? near + 0.12 : over || blind || who < 0 ? 9 : aside(x, z) + 0.25;
+          p.fade(Math.min(fade, Math.max(0, Math.min(1, (far - 0.5) / 0.5))));
           const fleeing = side === 0 && v.ph === 'seek';
           if (!over && !fallen[i]) loop = state === 3 ? 'Dizzy' : q.v > 0.5 ? (q.v > 2.6 ? 'Run' : 'Flee') : v.ph === 'hide' && side === 1 ? 'Count' : v.ph === 'end' || v.ph === 'swap' ? ((v.won === 0) === (side === 0) ? 'Cheer' : 'Sad') : fleeing ? 'Alert' : 'Idle'; // i18n-ignore: clip names
           q.rest += dt;
@@ -328,7 +434,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
         ring.material.opacity = mine ? 1 : 0.6;
         ring.material.color.set((mine ? MARKS[style.mark] : null) ?? SIDE_COLORS[side]);
         tip.visible = ring.visible && form >= 0 && !blind;
-        tip.position.set(x, (mine ? 1.75 : 1.6) + (style.motion ? Math.sin(time * 3.4 + i) * 0.08 : 0), z);
+        tip.position.set(x, (form >= 0 ? THINGS[form]!.h + 0.34 : 1.7) + (style.motion ? Math.sin(time * 3.4 + i) * 0.08 : 0), z);
         tip.rotation.y = time * 1.6;
         tip.scale.setScalar(mine ? 1 : 0.7);
         tip.material.color.copy(ring.material.color);
@@ -365,16 +471,54 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
       }
 
       /* ---- things */
-      const looks = v.me >= 0 && !hidesMe && v.ph === 'seek' && at ? (x: number, z: number) => Math.hypot(x - lx, z - lz) < 1.2 || (clear(lx, lz, x, z) && clear(lx, lz, x + 0.2, z) && clear(lx, lz, x, z + 0.2)) : null;
+      const looks = at ? (x: number, z: number) => Math.hypot(x - lx, z - lz) < 1.2 || (clear(lx, lz, x, z) && clear(lx, lz, x + 0.2, z) && clear(lx, lz, x, z + 0.2)) : null;
       if (blind) things.clear(); else things.told(v.things, dt, looks);
       const thing = own && playing && !blind && own.cm === 0 && own.stun === 0 ? (hidesMe ? copyable(own, v.things) : (() => { const r = reachable(own, v.things, seenPeople(v)); return r?.at ?? null; })()) : null;
       const prey = own && !hidesMe && v.ph === 'seek' ? reachable(own, [], seenPeople(v)) : null;
-      things.draw(time, thing?.[0] ?? null, style.motion, (x, z, r) => { if (shades < 112) { shadows.set(shades, x, 0.018, z, r); shades += 1; } });
+      things.draw(time, thing?.[0] ?? null, style.motion, who, over ? (x, z, wide) => Math.hypot(x - STAGE.x, z - STAGE.z) > 4.6 && wanted(x, z, wide) : (x, z, wide, tall) => wanted(x, z, wide) && !inTheWay(x, z, wide, tall), (x, z, r) => { if (shades < 112) { shadows.set(shades, x, 0.018, z, r); shades += 1; } });
       for (let i = shades; i < 112; i += 1) shadows.hide(i);
       const m = prey ? v.men[prey.seat] : null;
       target.visible = !!thing || !!m;
       if (m) { target.position.x = m.x; target.position.z = m.z; target.scale.setScalar(0.55); target.material.color.set('#FF5A5A'); }
       else if (thing) { target.position.x = thing[2]; target.position.z = thing[3]; target.scale.setScalar(0.5 + (style.motion ? Math.sin(time * 6) * 0.03 : 0)); target.material.color.set(hidesMe ? '#FFE27A' : '#FFFFFF'); }
+
+      /* ---- torches of the seekers; at the end two of them light the dance */
+      let lamps = 0;
+      const shine = (x: number, y: number, z: number, a: number, p: number, mine: boolean) => {
+        if (lamps >= BEAMS) return;
+        const [dx, dz] = [Math.sin(a), Math.cos(a)];
+        let far = 0;
+        for (const t of [-0.3, 0, 0.3]) far = Math.max(far, reach(x, z, Math.sin(a + t), Math.cos(a + t), 13, WALLS, 0));
+        const b = rays[lamps]!;
+        b.far += (far + 0.5 - b.far) * Math.min(1, dt * 14);
+        shared.beamAt.value[lamps]!.set(x, y, z, far + 0.7);
+        shared.beamTo.value[lamps]!.set(dx * Math.cos(p), -Math.sin(p), dz * Math.cos(p));
+        const long = Math.min(5.5, b.far);
+        b.m.visible = b.lamp.visible = wanted(x, z, 0.3) || wanted(x + dx * 2.5, z + dz * 2.5, 1);
+        b.lamp.visible = b.m.visible && !mine;
+        b.m.position.set(x, y, z); b.m.scale.set(long * 0.3, long * 0.3, long); b.m.rotation.set(p, a, 0, 'YXZ');
+        (b.m.material as THREE.ShaderMaterial).uniforms.power!.value = mine ? 0.05 : 0.2;
+        b.lamp.position.set(x + dx * 0.06, y, z + dz * 0.06); b.lamp.quaternion.copy(camera.quaternion);
+        lamps += 1;
+      };
+      if (over) { shine(STAGE.x - 3.4, 3.6, STAGE.z + 3, 2.3, 0.6, false); shine(STAGE.x + 3.4, 3.6, STAGE.z + 3, -2.3, 0.6, false); }
+      else {
+        const torch = (i: number) => {
+          const m = v.men[i];
+          const place = f.at[i];
+          if (v.side[i] !== 1 || v.dead[i] || !m || !place || blind || (v.ph !== 'seek' && v.ph !== 'meet' && v.ph !== 'end') || m.m === 3) return;
+          const mine = i === v.me;
+          const a = mine ? look.a : m.a;
+          shine(place[0] - Math.cos(a) * 0.2 + Math.sin(a) * 0.3, 1.18, place[1] + Math.sin(a) * 0.2 + Math.cos(a) * 0.3, a, mine ? Math.min(0.5, look.p * 0.8) + 0.04 : 0.08, mine);
+        };
+        if (who >= 0) torch(who);
+        for (let i = 0; i < SEATS; i += 1) if (i !== who) torch(i);
+      }
+      for (; lamps < BEAMS; lamps += 1) { shared.beamAt.value[lamps]!.w = 0; rays[lamps]!.m.visible = rays[lamps]!.lamp.visible = false; }
+      let danger = 0;
+      if (own && hidesMe && v.ph === 'seek') v.men.forEach((m, i) => { if (m && v.side[i] === 1) danger = Math.max(danger, 1 - Math.hypot(m.x - lx, m.z - lz) / 4.5); });
+      red += (danger - red) * Math.min(1, dt * 4);
+      (edge.material as THREE.ShaderMaterial).uniforms.red!.value = red * (style.motion ? 0.8 + Math.sin(time * 7) * 0.2 : 0.9);
 
       /* ---- rings that run outwards, sparks, paper */
       for (const w of waves) {
@@ -388,52 +532,10 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
       clouds.step(dt, true);
       paper.step(dt, 3.4);
 
-      /* ---- camera: raised behind the player, wide, turned by the player's finger */
-      const tall = Math.max(0, Math.min(1, (1.25 - aspect) / 0.8));
-      let speed = 9;
-      let lens = 54 + tall * 10;
-      if (over) { const a = Math.sin(since * 0.3) * 0.4; const d = 5.2 + tall * 3.4; wantAim.set(STAGE.x, 0.95 - tall * 0.2, STAGE.z + 0.4); wantEye.set(STAGE.x + Math.sin(a) * d, 2 + tall * 0.9, STAGE.z + 0.4 + Math.cos(a) * d); speed = 3; lens = 46; }
-      else if (v.ph === 'meet' && v.t > TIME.meet * 0.55) { const k = 1 - (v.t / TIME.meet - 0.55) / 0.45; const a = 0.5 - k * 0.45; wantAim.set(12.5, 0, 9.5 + tall); const d = 17 + tall * 13 - k * 3; wantEye.set(12.5 + Math.sin(a) * d, 13 + tall * 9, 10 + Math.cos(a) * d); speed = 4; lens = 50; }
-      else if (v.ph === 'end' || v.ph === 'swap') {
-        // what was it? one after the other of those who were never found
-        const left = v.side.flatMap((s, i) => (s === 0 && !v.dead[i] && f.at[i] ? [i] : []));
-        const show = left.length > 0 ? f.at[left[Math.floor(since / 1.6) % left.length]!]! : ([lx, lz, 0] as const);
-        const a = 0.5 + since * 0.18;
-        const d = 3.6 + tall * 1.8;
-        wantAim.set(show[0], 0.6, show[1]); wantEye.set(show[0] + Math.sin(a) * d, 3.1 + tall, show[1] + Math.cos(a) * d); speed = 4.5; lens = 50;
-      } else if (blind) { const d = 3.1 + tall * 1.2; const a = Math.sin(time * 0.4) * 0.3; wantAim.set(lx, 1.05, lz); wantEye.set(lx + Math.sin(a + Math.PI) * d, 1.7, lz + Math.cos(a + Math.PI) * d); speed = 4; lens = 48; }
-      else {
-        const zoom = (style.camera === 'near' ? 0.82 : style.camera === 'far' ? 1.2 : 1) * look.zoom;
-        const d = (7.4 + tall * 1.7) * zoom;
-        const [x, z] = [Math.max(1.5, Math.min(PLACE.w - 1.5, lx)), Math.max(1, Math.min(PLACE.h - 1, lz))];
-        // upright, the thumbs lie on the lower third: the player stands a little higher in the picture
-        const low = tall * 1.05;
-        const [s, k] = [Math.sin(look.yaw), Math.cos(look.yaw)];
-        wantAim.set(x + s * low, 0.55, z + k * low);
-        wantEye.set(x + s * (low + Math.cos(look.pitch) * d), 0.55 + Math.sin(look.pitch) * d, z + k * (low + Math.cos(look.pitch) * d));
-      }
-      const k = cut || !style.motion ? 1 : 1 - Math.exp(-dt * speed);
-      eye.lerp(wantEye, k); aim.lerp(wantAim, k);
-      camera.fov += (lens - camera.fov) * k;
-      camera.aspect = aspect;
-      cut = false;
-      jolt = Math.max(0, jolt - dt * 2.4);
-      const j = jolt * jolt * 0.2;
-      camera.position.copy(eye).add(shot.set((Math.random() - 0.5) * j, (Math.random() - 0.5) * j, 0));
-      camera.lookAt(aim);
-      camera.updateProjectionMatrix();
-      camera.updateMatrixWorld();
-
-      /* ---- what I can see */
-      const wants = over || !at || !playing ? 0 : hidesMe || v.me < 0 ? (v.ph === 'hide' ? 0.25 : 0.7) : 1;
-      shade += (wants - shade) * Math.min(1, dt * 4);
-      shared.shade.value = shade;
-      if (at && playing) sight.update(lx, lz, 20, 0);
-      if (at && playing && !blind) shared.focus.value.set(lx, 0.75, lz); else shared.focus.value.set(0, -50, 0);
       on.moment({ v, seat: f.seat, running: f.running, fresh, at: [lx, lz] });
       return true;
     },
     lighten() { weak = true; },
-    dispose() { people.dispose(); things.dispose(); villa.dispose(); sight.dispose(); shadows.dispose(); spot.dispose(); puffPicture.dispose(); disposeScene(scene); },
+    dispose() { people.dispose(); things.dispose(); school.dispose(); shadows.dispose(); spot.dispose(); puffPicture.dispose(); disposeScene(scene); },
   };
 }

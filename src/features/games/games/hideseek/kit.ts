@@ -1,6 +1,6 @@
 import type { KitSpec } from '../../kit/useMatchKit';
 
-export type HideSound = 'tap' | 'tick' | 'bad' | 'win' | 'lose' | 'cheer' | 'bump' | 'whoosh' | 'gong' | 'heart' | 'footstep' | 'seized' | 'good' | 'poof' | 'sonar' | 'dazed' | 'shock';
+export type HideSound = 'tap' | 'tick' | 'bad' | 'win' | 'lose' | 'cheer' | 'bump' | 'whoosh' | 'gong' | 'heart' | 'footstep' | 'seized' | 'good' | 'poof' | 'sonar' | 'dazed' | 'shock' | 'boards' | 'gust' | 'howl' | 'schoolbell';
 
 export const hideseekKit: KitSpec<HideSound> = {
   id: 'hideseek',
@@ -10,6 +10,7 @@ export const hideseekKit: KitSpec<HideSound> = {
     { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'wide' },
     { key: 'figure', kind: 'choice', options: ['mine', 'girl', 'boy'], default: 'mine' },
     { key: 'side', kind: 'choice', options: ['any', 'hide', 'seek'], default: 'any' },
+    { key: 'turn', kind: 'choice', options: ['slow', 'normal', 'fast'], default: 'normal' },
     { key: 'camera', kind: 'choice', options: ['near', 'wide', 'far'], default: 'wide' },
     { key: 'stick', kind: 'choice', options: ['free', 'fixed'], default: 'free' },
     { key: 'buttons', kind: 'choice', options: ['normal', 'large'], default: 'normal' },
@@ -36,6 +37,10 @@ export const hideseekKit: KitSpec<HideSound> = {
       poof: require('../../../../../assets/games/audio/fx_poof.m4a') as number,
       sonar: require('../../../../../assets/games/audio/fx_sonar.m4a') as number,
       dazed: require('../../../../../assets/games/audio/fx_dazed.m4a') as number,
+      boards: require('../../../../../assets/games/audio/fx_boards.m4a') as number,
+      gust: require('../../../../../assets/games/audio/fx_gust.m4a') as number,
+      howl: require('../../../../../assets/games/audio/fx_howl.m4a') as number,
+      schoolbell: require('../../../../../assets/games/audio/fx_schoolbell.m4a') as number,
       shock: require('../../../../../assets/games/audio/fx_shock.m4a') as number,
     },
   },

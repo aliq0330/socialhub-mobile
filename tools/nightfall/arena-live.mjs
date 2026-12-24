@@ -15,7 +15,7 @@ import { dragonSim } from '../../src/features/games/games/dragon/engine/sim.ts';
 import { headballSim } from '../../src/features/games/games/headball/engine/sim.ts';
 import { ways } from '../../src/features/games/games/hideseek/engine/bot.ts';
 import { hideseekSim } from '../../src/features/games/games/hideseek/engine/sim.ts';
-import { SPOTS } from '../../src/features/games/games/hideseek/engine/villa.ts';
+import { SPOTS } from '../../src/features/games/games/hideseek/engine/school.ts';
 import { hockeySim } from '../../src/features/games/games/hockey/engine/sim.ts';
 import { korebeSim } from '../../src/features/games/games/korebe/engine/sim.ts';
 import { giantballSim } from '../../src/features/games/games/giantball/engine/sim.ts';

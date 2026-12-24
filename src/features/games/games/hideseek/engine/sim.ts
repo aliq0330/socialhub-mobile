@@ -4,25 +4,29 @@ import type { PartySim } from '../../../kit/arena/party.ts';
 import { clamp, cos, heading, length, sin } from '../../../kit/physics/num.ts';
 
 import { botInput } from './bot.ts';
-import { BODY, HIDE_FROM, SEEK_FROM, SPOTS, THINGS, away, clear, settle, thing } from './villa.ts';
+import { BODY, HIDE_FROM, SEEK_FROM, SPOTS, THINGS, WALLS, away, clear, reach, settle, thing } from './school.ts';
 
 /**
  * Hangisi Sahte (Saklambaç): four hide, four seek. Who hides copies the nearest thing and may walk about as that thing; touched by a seeker they are a
  * person again and must run; caught, they are out and watch their friends. A seeker's phone is never told which thing is a person: real and false
  * things come in one list, only those in sight, under numbers that say nothing.
+ * One plays from behind the figure's shoulder: where the player LOOKS travels with every input (`a`); the hand and the torch follow it.
  */
 export const HZ = 30;
 const DT = 1 / HZ;
 export const SEATS = 8;
 export const SIDE = 4;
-export const BTN = { main: 1, strike: 2, radar: 4, turn: 8 } as const;
-const BUTTONS = 15;
+/** `left`, `right`: a thing turns while they are held. */
+export const BTN = { main: 1, strike: 2, radar: 4, left: 8, right: 16 } as const;
+const BUTTONS = 31;
 const T = (seconds: number): number => Math.round(seconds * HZ);
 /** `turn`, `strike`: the wait grows by this much with every use. */
 export const TIME = {
   meet: T(4), swap: T(5), end: T(6), turn: T(3), strike: T(10), radar: T(60), look: T(3), stun: T(3), awake: T(1.4), flee: T(2.8), safe: T(1.4), lock: T(2.5), swing: T(0.42), swingFor: T(0.22), burst: T(0.35), idle: T(0.2),
 } as const;
 export const SPEED = { hide: 3.5, flee: 4.5, seek: 3.75, thing: 1.75, lunge: 5.2 } as const;
+/** How fast a thing turns (radians a second). */
+const SPIN = 2.6;
 export const REACH = { copy: 1.75, touch: 0.62, catch: 1.0, strike: 2.6, near: 1.5 } as const;
 export const POINTS = { found: 15, caught: 60, stun: 15, alive: 40, tenth: 4, win: 50 } as const;
 /** How many of the places have something standing on them. */
@@ -33,6 +37,8 @@ export interface Man {
   x: number; z: number; vx: number; vz: number;
   /** Direction: 0 = towards +z, growing towards +x. */
   r: number;
+  /** Where the player looks, in the same measure. */
+  a: number;
   /** 0 stands, 1 runs, 2 reaches out, 3 is dazed, 4 strikes back. */
   m: 0 | 1 | 2 | 3 | 4;
   /** The thing this person is, -1 = themselves. */
@@ -75,6 +81,8 @@ export interface State {
   men: Person[];
   /** The real things of this half. */
   things: [id: number, kind: number, x: number, z: number, r: number][];
+  /** On which spot each of them stands. */
+  spots: number[];
   /** Numbers nobody has had yet in this half. */
   ids: number[];
   /** Halves: who won (0 hiders, 1 seekers), how many were left, for how long they hid altogether. */
@@ -87,7 +95,7 @@ export interface View {
   k: number; me: number;
   ph: Phase; t: number; half: number; halves: number; radar: 0 | 1;
   /** Where a person can be seen; who hides as a thing is only told to their own side. */
-  men: ({ x: number; z: number; r: number; m: Man['m']; form: number } | null)[];
+  men: ({ x: number; z: number; r: number; a: number; m: Man['m']; form: number } | null)[];
   side: (0 | 1)[]; dead: (0 | 1)[]; girl: (0 | 1)[];
   own: (Man & { look: number; safe: number }) | null;
   things: Seen[];
@@ -104,6 +112,11 @@ const say = (s: State, kind: string, seat: number, x: number, z: number, n = 0, 
   if (s.ev.length > 14) s.ev.splice(0, s.ev.length - 14);
 };
 const down = (n: number): number => (n > 0 ? n - 1 : 0);
+/** The short way from one direction to another. */
+const between = (from: number, to: number): number => {
+  const d = (to - from) % 6.283185307179586;
+  return d > 3.141592653589793 ? d - 6.283185307179586 : d < -3.141592653589793 ? d + 6.283185307179586 : d;
+};
 
 /** Walks one body for one step. `things` = what stands around (a phone knows only those in sight). */
 export function drive(p: Man, input: Input, things: readonly Seen[], still: boolean): void {
@@ -121,13 +134,10 @@ export function drive(p: Man, input: Input, things: readonly Seen[], still: bool
   p.vx += (wx * top - p.vx) * grip;
   p.vz += (wz * top - p.vz) * grip;
   if (Math.abs(p.vx) + Math.abs(p.vz) < 0.02) { p.vx = 0; p.vz = 0; }
-  // a thing keeps the side it shows; a person looks where they go
-  if (p.form < 0 && l > 0.08 && !still && p.stun === 0 && p.swing === 0) {
-    let d = (heading(wx, wz) - p.r) % 6.283185307179586;
-    if (d > 3.141592653589793) d -= 6.283185307179586;
-    if (d < -3.141592653589793) d += 6.283185307179586;
-    p.r += clamp(d, -0.42, 0.42);
-  }
+  const look = input[3];
+  if (look !== undefined && !still) p.a = (look / 180) * 3.141592653589793;
+  // a thing keeps the side it shows; a person faces where they go, a seeker who stands still where they look
+  if (p.form < 0 && !still && p.stun === 0 && p.swing === 0 && (l > 0.08 || p.side === 1)) p.r += clamp(between(p.r, l > 0.08 ? heading(wx, wz) : p.a), -0.42, 0.42);
   p.x += p.vx * DT;
   p.z += p.vz * DT;
   const r = radiusOf(p.form);
@@ -135,24 +145,27 @@ export function drive(p: Man, input: Input, things: readonly Seen[], still: bool
   settle(p, r);
   p.m = p.stun > 0 ? 3 : p.swing > 0 ? (p.side === 1 ? 2 : 4) : length(p.vx, p.vz) > 0.35 ? 1 : 0;
   // turning a thing on the spot is the same on the phone and on the server
-  if (p.form >= 0 && b & BTN.turn && !(p.b & BTN.turn) && !still) p.r = (p.r + 0.7853981633974483) % 6.283185307179586;
+  if (p.form >= 0 && !still && b & (BTN.left | BTN.right)) p.r = (p.r + (b & BTN.left ? -SPIN : SPIN) * DT + 6.283185307179586) % 6.283185307179586;
 }
 
-/** The thing the button would copy: the nearest one of another kind. */
-export function copyable(p: { x: number; z: number; form: number }, things: readonly Seen[]): Seen | null {
+/** The thing the button would copy: of another kind, near, and rather one that the player looks at. */
+export function copyable(p: { x: number; z: number; a: number; form: number }, things: readonly Seen[]): Seen | null {
   let best: Seen | null = null;
   let near = 1e9;
   const mine = radiusOf(p.form);
   for (const t of things) {
     if (t[1] === p.form) continue;
-    const d = length(t[2] - p.x, t[3] - p.z) - THINGS[t[1]]!.r - mine;
-    if (d < REACH.copy - BODY && d < near) { near = d; best = t; }
+    const l = length(t[2] - p.x, t[3] - p.z);
+    const d = l - THINGS[t[1]]!.r - mine;
+    if (d >= REACH.copy - BODY) continue;
+    const v = d - (l < 1e-6 ? 1 : ((t[2] - p.x) * sin(p.a) + (t[3] - p.z) * cos(p.a)) / l) * 0.7;
+    if (v < near) { near = v; best = t; }
   }
   return best;
 }
 /** What a seeker's hand reaches: a person before a thing, what is ahead before what is beside. */
 export function reachable(p: Man, things: readonly Seen[], people: readonly (readonly [seat: number, x: number, z: number])[]): { seat: number; at: Seen | null } | null {
-  const ahead = (x: number, z: number, d: number) => (d < 1e-6 ? 1 : ((x - p.x) * sin(p.r) + (z - p.z) * cos(p.r)) / d);
+  const ahead = (x: number, z: number, d: number) => (d < 1e-6 ? 1 : ((x - p.x) * sin(p.a) + (z - p.z) * cos(p.a)) / d);
   let seat = -1;
   let near: number = REACH.catch;
   for (const [i, x, z] of people) { const d = length(x - p.x, z - p.z); if (d < near && (d < 0.6 || ahead(x, z, d) > 0.1)) { near = d; seat = i; } }
@@ -176,23 +189,57 @@ function eyes(s: State, seat: number): readonly Person[] {
   const me = s.men[seat]!;
   return me.dead ? alive(s) : [me];
 }
-/** Can this seat see that place? A thing is wide: one of its sides is enough. */
+/** Something wide at a place: is one of its sides in sight from there? */
+function open(ax: number, az: number, x: number, z: number, wide: number): boolean {
+  if (clear(ax, az, x, z)) return true;
+  if (wide === 0) return false;
+  const [dx, dz] = [x - ax, z - az];
+  const d = length(dx, dz);
+  if (d < 1e-6) return true;
+  const [ox, oz] = [(-dz / d) * wide, (dx / d) * wide];
+  return clear(ax, az, x + ox, z + oz) || clear(ax, az, x - ox, z - oz);
+}
+/** The camera hangs behind the shoulder and swings round the figure: whatever is in sight from one of these places may be in the picture. */
+const LENS = 2.3;
+const ROUND = Array.from({ length: 8 }, (_, i) => [sin((i * 3.141592653589793) / 4), cos((i * 3.141592653589793) / 4)] as const);
+/** The places a camera can have around somebody, on a grid of half a metre: they hardly ever change, so they and what is seen from them are kept. */
+const CELL = 0.5;
+interface Eye { at: readonly (readonly [number, number])[]; /** For every spot of the school: 0 = not looked yet, 1 = hidden, 2 = in sight. */ spots: Uint8Array }
+const EYES = new Map<number, Eye>();
+function eyeOf(x: number, z: number): Eye {
+  const [cx, cz] = [Math.floor(x / CELL), Math.floor(z / CELL)];
+  const key = cz * 512 + cx;
+  let e = EYES.get(key);
+  if (!e) {
+    // the middle of the cell may lie in a wall: then from the place itself
+    const p = { x: (cx + 0.5) * CELL, z: (cz + 0.5) * CELL };
+    settle(p, BODY);
+    e = { at: [[p.x, p.z], ...ROUND.map(([dx, dz]) => { const l = Math.max(0, reach(p.x, p.z, dx, dz, LENS, WALLS, 0.12)); return [p.x + dx * l, p.z + dz * l] as const; })], spots: new Uint8Array(SPOTS.length) };
+    EYES.set(key, e);
+  }
+  return e;
+}
+/** Can this seat's picture show that place? */
 export function sees(s: State, seat: number, x: number, z: number, wide = 0): boolean {
+  return eyes(s, seat).some((p) => length(x - p.x, z - p.z) < REACH.near || clear(p.x, p.z, x, z) || eyeOf(p.x, p.z).at.some(([ax, az]) => open(ax, az, x, z, wide)));
+}
+/** The same for a real thing, which stands on its spot. */
+function seesSpot(s: State, seat: number, i: number): boolean {
+  const spot = SPOTS[i]!;
   return eyes(s, seat).some((p) => {
-    const dx = x - p.x;
-    const dz = z - p.z;
-    const d = length(dx, dz);
-    if (d < REACH.near || clear(p.x, p.z, x, z)) return true;
-    if (wide === 0) return false;
-    const [ox, oz] = [(-dz / d) * wide, (dx / d) * wide];
-    return clear(p.x, p.z, x + ox, z + oz) || clear(p.x, p.z, x - ox, z - oz);
+    if (length(spot.x - p.x, spot.z - p.z) < REACH.near) return true;
+    const e = eyeOf(p.x, p.z);
+    if (!e.spots[i]) e.spots[i] = clear(p.x, p.z, spot.x, spot.z) || e.at.some(([ax, az]) => open(ax, az, spot.x, spot.z, 0.3)) ? 2 : 1;
+    return e.spots[i] === 2;
   });
 }
+/** Somebody's own eyes, without the camera: the computer's players use nothing else. */
+export const looksAt = (p: { x: number; z: number }, x: number, z: number): boolean => length(x - p.x, z - p.z) < REACH.near || clear(p.x, p.z, x, z);
 /** Every thing that stands about, false ones too, in no order that says anything. */
 export function listed(s: State, seat: number): Seen[] {
   const out: Seen[] = [];
-  for (const t of s.things) if (sees(s, seat, t[2], t[3], THINGS[t[1]]!.r * 0.8)) out.push(t);
-  for (const p of s.men) if (p.form >= 0 && p.dead === 0 && sees(s, seat, p.x, p.z, THINGS[p.form]!.r * 0.8)) out.push([p.id, p.form, p.x, p.z, p.r]);
+  s.things.forEach((t, i) => { if (seesSpot(s, seat, s.spots[i]!)) out.push(t); });
+  for (const p of s.men) if (p.form >= 0 && p.dead === 0 && sees(s, seat, p.x, p.z, 0.3)) out.push([p.id, p.form, p.x, p.z, p.r]);
   return out.sort((a, b) => a[0] - b[0]);
 }
 
@@ -209,18 +256,20 @@ const freshId = (s: State): number => {
 function setOut(s: State): void {
   s.ids = shuffle(s, Array.from({ length: 900 }, (_, i) => i + 1));
   s.things = [];
-  for (const spot of SPOTS) {
+  s.spots = [];
+  for (const [i, spot] of SPOTS.entries()) {
     if (draw(s) >= s.full) continue;
     const kind = thing(spot.k[Math.floor(draw(s) * spot.k.length)]!);
     const p = { x: spot.x, z: spot.z };
     settle(p, THINGS[kind]!.r);
     if (s.things.some((t) => length(t[2] - p.x, t[3] - p.z) < (THINGS[t[1]]!.r + THINGS[kind]!.r) * 0.95)) continue;
-    s.things.push([freshId(s), kind, Math.round(p.x * 1000) / 1000, Math.round(p.z * 1000) / 1000, Math.round(((spot.r + (draw(s) - 0.5) * 14) / 180) * 3141.59) / 1000]);
+    s.spots.push(i);
+    s.things.push([freshId(s), kind, Math.round(p.x * 1000) / 1000, Math.round(p.z * 1000) / 1000, Math.round(((spot.r + (draw(s) - 0.5) * 16) / 180) * 3141.59) / 1000]);
   }
   let [h, q] = [0, 0];
   for (const p of s.men) {
-    const [x, z] = p.side === 1 ? SEEK_FROM[q++]! : [HIDE_FROM.x + (h % 2 === 0 ? -0.55 : 0.55), HIDE_FROM.z + (h++ < 2 ? -0.4 : 0.55)];
-    Object.assign(p, { x, z, vx: 0, vz: 0, r: p.side === 1 ? 3.1416 : 0, m: 0, form: -1, id: 0, dead: 0, stun: 0, flee: 0, swing: 0, cm: 0, cs: 0, cr: 0, turns: 0, strikes: 0, look: 0, safe: 0, awake: 0, life: 0 });
+    const [x, z] = p.side === 1 ? SEEK_FROM[q++]! : [HIDE_FROM.x + (h % 2 === 0 ? -0.6 : 0.6), HIDE_FROM.z + (h++ < 2 ? -0.45 : 0.6)];
+    Object.assign(p, { x, z, vx: 0, vz: 0, r: p.side === 1 ? 0 : 3.1416, a: p.side === 1 ? 0 : 3.1416, m: 0, form: -1, id: 0, dead: 0, stun: 0, flee: 0, swing: 0, cm: 0, cs: 0, cr: 0, turns: 0, strikes: 0, look: 0, safe: 0, awake: 0, life: 0 });
     settle(p, BODY);
   }
 }
@@ -258,6 +307,7 @@ function press(s: State, i: number, was: number, b: number): void {
   const people = s.men.flatMap((q, n) => (q.side === 0 && !q.dead && q.form < 0 && q.safe === 0 && clear(p.x, p.z, q.x, q.z) ? [[n, q.x, q.z] as const] : []));
   const all: Seen[] = [...s.things, ...s.men.flatMap((q): Seen[] => (q.form >= 0 && !q.dead ? [[q.id, q.form, q.x, q.z, q.r]] : []))].filter((t) => length(t[2] - p.x, t[3] - p.z) < 2.2 && clear(p.x, p.z, t[2], t[3]));
   const at = reachable(p, all, people);
+  p.r = p.a;
   if (!at) { say(s, 'swing', i, p.x, p.z); return; }
   if (at.seat >= 0) {
     const q = s.men[at.seat]!;
@@ -331,19 +381,20 @@ export function step(s: State, inputs: readonly Input[]): void {
   s.ph = 'over';
   say(s, 'over', -1, 0, 0);
 }
+/** Nobody's hand: the look stays where it was. */
 const REST: Input = [0, 0, 0];
 
 export function create(settings: ArenaSettings, seats: number, seed: number): State {
   const s: State = {
     k: 0, rng: seed >>> 0, ph: 'meet', t: TIME.meet, hide: T(clamp(Number(settings.hide) || 25, 10, 60)), seek: T(clamp(Number(settings.minutes) || 3, 1, 6) * 60), half: 1, halves: Number(settings.halves) === 2 ? 2 : 1,
-    full: FULL[String(settings.things)] ?? FULL.normal!, radar: settings.radar === 'off' ? 0 : 1, men: [], things: [], ids: [], sheet: [], won: [], ev: [],
+    full: FULL[String(settings.things)] ?? FULL.normal!, radar: settings.radar === 'off' ? 0 : 1, men: [], things: [], spots: [], ids: [], sheet: [], won: [], ev: [],
   };
   const sides = shuffle(s, Array.from({ length: seats }, (_, i): 0 | 1 => (i < SIDE ? 0 : 1)));
   // against the computer one may wish for a side; the server's rules have no such word
   const wish = settings.wish === 'hide' ? 0 : settings.wish === 'seek' ? 1 : -1;
   if (wish >= 0 && sides[0] !== wish) { const n = sides.lastIndexOf(wish as 0 | 1); [sides[0], sides[n]] = [sides[n]!, sides[0]!]; }
   for (let i = 0; i < seats; i += 1) {
-    s.men.push({ x: 0, z: 0, vx: 0, vz: 0, r: 0, m: 0, form: -1, side: sides[i]!, stun: 0, flee: 0, swing: 0, cm: 0, cs: 0, cr: 0, b: 0, id: 0, dead: 0, turns: 0, strikes: 0, look: 0, safe: 0, awake: 0, girl: draw(s) < 0.5 ? 1 : 0, found: 0, caught: 0, stuns: 0, life: 0, lived: 0, was: 0 });
+    s.men.push({ x: 0, z: 0, vx: 0, vz: 0, r: 0, a: 0, m: 0, form: -1, side: sides[i]!, stun: 0, flee: 0, swing: 0, cm: 0, cs: 0, cr: 0, b: 0, id: 0, dead: 0, turns: 0, strikes: 0, look: 0, safe: 0, awake: 0, girl: draw(s) < 0.5 ? 1 : 0, found: 0, caught: 0, stuns: 0, life: 0, lived: 0, was: 0 });
   }
   setOut(s);
   return s;
@@ -358,7 +409,7 @@ export function view(s: State, seat: number): View {
     if (p.dead || (blind && i !== seat && p.side === 0)) return null;
     const told = open || i === seat || p.side === me.side;
     if (!told && (p.form >= 0 || !sees(s, seat, p.x, p.z, BODY))) return null;
-    return { x: p.x, z: p.z, r: p.r, m: p.m, form: p.form };
+    return { x: p.x, z: p.z, r: p.r, a: p.a, m: p.m, form: p.form };
   });
   const things = blind ? [] : open || me.side === 0 ? s.things : listed(s, seat);
   const red = me && me.look > 0 ? s.men.flatMap((p, i) => (p.side !== me.side && !p.dead ? [[i, p.x, p.z, p.r] as const] : [])) : [];
@@ -366,7 +417,7 @@ export function view(s: State, seat: number): View {
   return {
     k: s.k, me: seat, ph: s.ph, t: s.t, half: s.half, halves: s.halves, radar: s.radar,
     men, side: s.men.map((p) => p.side), dead: s.men.map((p) => p.dead), girl: s.men.map((p) => p.girl),
-    own: me && !me.dead ? { x: me.x, z: me.z, vx: me.vx, vz: me.vz, r: me.r, m: me.m, form: me.form, side: me.side, stun: me.stun, flee: me.flee, swing: me.swing, cm: me.cm, cs: me.cs, cr: me.cr, b: me.b, look: me.look, safe: me.safe } : null,
+    own: me && !me.dead ? { x: me.x, z: me.z, vx: me.vx, vz: me.vz, r: me.r, a: me.a, m: me.m, form: me.form, side: me.side, stun: me.stun, flee: me.flee, swing: me.swing, cm: me.cm, cs: me.cs, cr: me.cr, b: me.b, look: me.look, safe: me.safe } : null,
     things, red,
     won: (s.ph === 'swap' || s.ph === 'end' || s.ph === 'over') && last ? last.won : -1,
     sheet: s.sheet,
@@ -389,9 +440,10 @@ export const hideseekSim: PartySim<State, View> = {
   rest: REST,
   rows: ['things'],
   clean(raw) {
-    if (!Array.isArray(raw) || raw.length !== 3 || !raw.every((v) => Number.isInteger(v))) return null;
-    const [x, z, b] = raw as [number, number, number];
-    return Math.abs(x) > 100 || Math.abs(z) > 100 || b < 0 || b > BUTTONS ? null : [x, z, b];
+    if (!Array.isArray(raw) || raw.length < 3 || raw.length > 4 || !raw.every((v) => Number.isInteger(v))) return null;
+    const [x, z, b, a] = raw as [number, number, number, number?];
+    if (Math.abs(x) > 100 || Math.abs(z) > 100 || b < 0 || b > BUTTONS || (a !== undefined && (a < 0 || a > 359))) return null;
+    return a === undefined ? [x, z, b] : [x, z, b, a];
   },
   step,
   bot: (s, seat, level: BotLevel, memory, rand) => botInput(s, seat, level, memory, rand),

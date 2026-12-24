@@ -26,8 +26,8 @@ import { useMatchKit } from '../../kit/useMatchKit';
 import { personName } from '../../labels';
 import type { GameViewProps } from '../types';
 
+import { THINGS } from './engine/school';
 import { BTN, hideseekSim } from './engine/sim';
-import { THINGS } from './engine/villa';
 import { hideseekKit } from './kit';
 import { SIDE_COLORS, digest, ranking, type HideHud } from './view/hud';
 import { buildHideseek, type HideScene, type Moment } from './view/scene';
@@ -47,6 +47,7 @@ const createStyles = (t: Theme) => ({
   bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const },
   keys: { alignItems: 'flex-end' as const, gap: 10 },
   row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 10 },
+  spin: { position: 'absolute' as const, left: 0, right: 0, flexDirection: 'row' as const, justifyContent: 'center' as const, gap: 18 },
   watch: { position: 'absolute' as const, left: 14, right: 14, alignItems: 'center' as const },
   watchCard: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, padding: 8, borderRadius: 30, borderWidth: 2, borderColor: SIDE_COLORS[0], backgroundColor: withAlpha(t.colors.background, 0.9) },
   arrow: { width: 48, height: 48, borderRadius: 24, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.surfaceRaised },
@@ -84,10 +85,10 @@ function useControls(on: boolean) {
     }
     return [Math.round(x * 100), Math.round(z * 100), b];
   }, []);
-  // With a keyboard: arrows or WASD, space becomes a thing or touches, E strikes back, Q radar, R turns the thing.
+  // With a keyboard: arrows or WASD, space becomes a thing or touches, E strikes back, Q radar, Z and X turn the thing.
   useEffect(() => {
     if (Platform.OS !== 'web' || !on) return;
-    const map: Record<string, number> = { Space: BTN.main, KeyE: BTN.strike, KeyQ: BTN.radar, KeyR: BTN.turn };
+    const map: Record<string, number> = { Space: BTN.main, KeyE: BTN.strike, KeyQ: BTN.radar, KeyZ: BTN.left, KeyX: BTN.right };
     const move = /^(Arrow|Key[WASD]$)/;
     const key = (down: boolean) => (e: KeyboardEvent) => {
       const k = ref.current;
@@ -149,6 +150,8 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
   const [call, setCall] = useState<{ k: string; text: string; line?: string; color: string; hold: number } | null>(null);
   const steps = useRef(0);
   const beat = useRef(0);
+  /** When the next creak, gust or far howl comes. */
+  const night = useRef(0);
 
   const moment = ({ v, fresh, at }: Moment) => {
     const near = (x: number, z: number) => Math.max(0.1, 1 - Math.hypot(x - at[0], z - at[1]) / 13);
@@ -168,14 +171,16 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
       else if (kind === 'tap') { audio.play('bump', { volume: mine ? 0.7 : near(x, z) * 0.4, rate: 1.25 }); if (mine) feel('tap'); }
       else if (kind === 'swing') audio.play('whoosh', { volume: mine ? 0.5 : near(x, z) * 0.3, rate: 1.2 });
       else if (kind === 'radar') { audio.play('sonar'); feel('pick'); }
-      else if (kind === 'hide') { audio.play('gong', { volume: 0.6 }); const h = v.me >= 0 && v.side[v.me] === 0; if (v.me >= 0) setCall({ k: `h${k}`, text: t(h ? 'arcade.hideseek.hideNow' : 'arcade.hideseek.count'), line: t(h ? 'arcade.hideseek.hideNowLine' : 'arcade.hideseek.countLine'), color: h ? SIDE_COLORS[0] : SIDE_COLORS[1], hold: 2200 }); }
-      else if (kind === 'seek') { audio.play('cheer', { volume: 0.5 }); feel('hit'); const h = v.me >= 0 && v.side[v.me] === 0; setCall({ k: `g${k}`, text: t('arcade.hideseek.seekNow'), line: v.me < 0 ? undefined : t(h ? 'arcade.hideseek.seekNowHide' : 'arcade.hideseek.seekNowSeek'), color: SIDE_COLORS[1], hold: 1900 }); }
+      else if (kind === 'hide') { audio.play('schoolbell', { volume: 0.55, rate: 0.9 }); const h = v.me >= 0 && v.side[v.me] === 0; if (v.me >= 0) setCall({ k: `h${k}`, text: t(h ? 'arcade.hideseek.hideNow' : 'arcade.hideseek.count'), line: t(h ? 'arcade.hideseek.hideNowLine' : 'arcade.hideseek.countLine'), color: h ? SIDE_COLORS[0] : SIDE_COLORS[1], hold: 2200 }); }
+      else if (kind === 'seek') { audio.play('schoolbell', { volume: 0.7 }); feel('hit'); const h = v.me >= 0 && v.side[v.me] === 0; setCall({ k: `g${k}`, text: t('arcade.hideseek.seekNow'), line: v.me < 0 ? undefined : t(h ? 'arcade.hideseek.seekNowHide' : 'arcade.hideseek.seekNowSeek'), color: SIDE_COLORS[1], hold: 1900 }); }
       else if (kind === 'end') { audio.play('gong'); setCall({ k: `e${k}`, text: t(n === 1 ? 'arcade.hideseek.seekersWin' : 'arcade.hideseek.hidersWin'), line: t(n === 1 ? 'arcade.hideseek.seekersWinLine' : 'arcade.hideseek.hidersWinLine'), color: SIDE_COLORS[n === 1 ? 1 : 0], hold: 3400 }); }
     }
     const own = v.own;
     if (!own || (v.ph !== 'seek' && v.ph !== 'hide')) return;
     if (v.k < beat.current) beat.current = v.k;
     if (v.k < steps.current) steps.current = v.k;
+    // the old house makes its own noises
+    if (Date.now() > night.current) { if (night.current) { const i = Math.floor(Math.random() * 3); audio.play((['boards', 'gust', 'howl'] as const)[i]!, { volume: i === 2 ? 0.1 : 0.16 + Math.random() * 0.16, rate: 0.85 + Math.random() * 0.3 }); } night.current = Date.now() + 7000 + Math.random() * 11000; }
     // the heart of who hides beats when a seeker comes close
     if (own.side === 0 && v.ph === 'seek') {
       let d = 9;
@@ -211,10 +216,10 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
   const shown = useRef({ order, winners });
   shown.current = { order, winners };
   const onReady = useCallback((s: StageScene) => { scene.current = s as HideScene; if (shown.current.order) scene.current.finale(shown.current.order, shown.current.winners); stage.current?.wake(); }, []);
-  const shape = [options.camera, options.shake, options.marks, options.puff ?? 'white', options.wave ?? 'sun', options.mark ?? 'side', options.sky ?? 'noon', motion, trying].map(String).join('|');
+  const shape = [options.camera, options.shake, options.marks, options.puff ?? 'white', options.wave ?? 'sun', options.mark ?? 'side', options.sky ?? 'noon', options.turn, motion, trying].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [camera, shake, marks, puff, wave, mark, sky, , trying] = shape.split('|') as [string, string, string, string, string, string, string, string, string];
-    return buildHideseek(renderer, quality, { camera, shake: shake === 'true', marks: marks === 'true', puff, wave, mark, sky, motion, trying },
+    const [camera, shake, marks, puff, wave, mark, sky, turn, , trying] = shape.split('|') as [string, string, string, string, string, string, string, string, string, string];
+    return buildHideseek(renderer, quality, { camera, shake: shake === 'true', marks: marks === 'true', puff, wave, mark, sky, turn, motion, trying },
       { frame: (dt, input) => live.current.frame(dt, input), input: () => live.current.read(), moment: (m) => live.current.moment(m) });
   }, [shape, motion]);
 
@@ -245,7 +250,7 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
   const side = Math.max(insets.left, insets.right, 14);
   const clock = over || !g || g.ph === 'end' || g.ph === 'swap' ? undefined : <ArenaClock hud={{ left: Math.max(1, g.left) }} />;
   /** A button with its waiting time: the seconds stand on it, and it is bright when it can be used. */
-  const pad = (icon: IconName, key: 'turn' | 'touch' | 'strike' | 'radar' | 'spin', bit: number, wait: number, ready: boolean, tone: string, ink: string, size: number, fill?: number) => (
+  const pad = (icon: IconName, key: 'turn' | 'touch' | 'strike' | 'radar', bit: number, wait: number, ready: boolean, tone: string, ink: string, size: number, fill?: number) => (
     <HoldButton
       icon={icon} label={wait > 0 ? t('arcade.hideseek.wait', { n: wait }) : t(`arcade.hideseek.${key}`)} name={wait > 0 ? `${t(`arcade.hideseek.${key}Name`)}, ${t('arcade.hideseek.wait', { n: wait })}` : t(`arcade.hideseek.${key}Name`)}
       size={{ w: size, h: size }} color={ready ? tone : colors.surfaceRaised} ink={ready ? ink : colors.text} fill={fill} dim={!ready} onChange={(d) => controls.press(bit, d)}
@@ -265,7 +270,6 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
           <Joystick size={Math.round(u * 2)} area={{ w: padW, h: padH }} fixed={options.stick === 'fixed'} half={false} label={t('arcade.hideseek.stick')} onChange={controls.stick} />
           <View style={[styles.keys, options.swap ? { alignItems: 'flex-start' } : null]} pointerEvents="box-none">
             <View style={[styles.row, flip]}>
-              {hider && own.form >= 0 ? pad('refresh', 'spin', BTN.turn, 0, true, colors.surfaceRaised, colors.text, Math.round(u * 0.86)) : null}
               {g?.ph === 'seek' && own.radar >= 0 && snapshot.room.settings.radar !== 'off' ? pad('radio', 'radar', BTN.radar, own.radar, own.radar === 0, colors.danger, colors.background, u, own.radar > 0 ? own.radarFill : undefined) : null}
             </View>
             <View style={[styles.row, flip]}>
@@ -275,6 +279,14 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
                 : pad('hand-left', 'touch', BTN.main, 0, own.can && !own.stun, SIDE_COLORS[1], colors.background, Math.round(u * 1.28))}
             </View>
           </View>
+        </View>
+      ) : null}
+      {pads && own && hider && own.form >= 0 ? (
+        <View style={[styles.spin, { bottom: wide ? bottom : bottom + padH + 10 }]} pointerEvents="box-none">
+          {(['left', 'right'] as const).map((way) => (
+            <HoldButton key={way} icon={way === 'left' ? 'arrow-undo' : 'arrow-redo'} label={t('arcade.hideseek.spin')} name={t(way === 'left' ? 'arcade.hideseek.spinLeft' : 'arcade.hideseek.spinRight')}
+              size={{ w: Math.round(u * 0.9), h: Math.round(u * 0.9) }} color={colors.surfaceRaised} ink={colors.text} onChange={(d) => controls.press(BTN[way], d)} />
+          ))}
         </View>
       ) : null}
       {g && !over && (out || seat === -1) && (g.ph === 'seek' || g.ph === 'hide') ? (
@@ -319,7 +331,7 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
       {g?.ph === 'hide' && mySide === 1 && !over ? (
         <View style={[styles.blind, { bottom: wide ? '8%' : '16%' }]} pointerEvents="none">
           <Text variant="display" style={{ fontSize: wide ? 76 : 112, lineHeight: wide ? 90 : 130, color: SIDE_COLORS[1], fontVariant: ['tabular-nums'] }}>{g.left}</Text>
-          <View style={styles.sign}><Text variant="body" style={styles.center}>{t('arcade.hideseek.countLine')}</Text></View>
+          <View style={[styles.sign, { borderColor: SIDE_COLORS[1] }]}><Text variant="body" style={styles.center}>{t('arcade.hideseek.countLine')}</Text></View>
         </View>
       ) : null}
       {call && !over ? (
