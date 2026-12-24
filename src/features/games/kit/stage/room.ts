@@ -1,20 +1,19 @@
 import * as THREE from 'three';
 
-import { loadPicture } from './assets';
+import { loadPicture, packed, type GameFile } from './assets';
 import { ROOMS } from './rooms';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
-const PICTURES: Readonly<Record<string, number>> = {
-  tavern: require('../../../../../assets/games/rooms/tavern.jpg') as number,
-  ballroom: require('../../../../../assets/games/rooms/ballroom.jpg') as number,
-  market: require('../../../../../assets/games/rooms/market.jpg') as number,
-  garden: require('../../../../../assets/games/rooms/garden.jpg') as number,
-  harbour: require('../../../../../assets/games/rooms/harbour.jpg') as number,
-  concert: require('../../../../../assets/games/rooms/concert.jpg') as number,
-  arena: require('../../../../../assets/games/rooms/arena.jpg') as number,
-  umbrellas: require('../../../../../assets/games/rooms/umbrellas.jpg') as number,
-  lounge: require('../../../../../assets/games/rooms/lounge.jpg') as number,
-  fireside: require('../../../../../assets/games/rooms/fireside.jpg') as number,
+const PICTURES: Readonly<Record<string, GameFile>> = {
+  tavern: packed('rooms', 'tavern.jpg'),
+  ballroom: packed('rooms', 'ballroom.jpg'),
+  market: packed('rooms', 'market.jpg'),
+  garden: packed('rooms', 'garden.jpg'),
+  harbour: packed('rooms', 'harbour.jpg'),
+  concert: packed('rooms', 'concert.jpg'),
+  arena: packed('rooms', 'arena.jpg'),
+  umbrellas: packed('rooms', 'umbrellas.jpg'),
+  lounge: packed('rooms', 'lounge.jpg'),
+  fireside: packed('rooms', 'fireside.jpg'),
 };
 
 /** The stored curve is 1 - exp(-light), then gamma: back to light. */

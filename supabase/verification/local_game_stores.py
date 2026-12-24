@@ -10,7 +10,7 @@ PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v
 NEW, DOWN = "20270104000000_game_stores.sql", "20270104000000_game_stores.down.sql"
 # later games, each with its own migration of the same kind: file and its games
 LATER = [("20270106000000_games_wave7", ["bowling", "colorstorm", "forbidden"]), ("20270109000000_games_wave8", ["starship"]), ("20270111000000_games_wave9", ["estate"]), ("20270120000000_games_wave10", ["checkers", "fourup", "mangala", "domino"]),
-         ("20270121000000_games_wave11", ["king", "rummy51", "bluff"])]
+         ("20270121000000_games_wave11", ["king", "rummy51", "bluff"]), ("20270128000000_games_wave12", ["dodgeball"])]
 ADDED = [g for _, games in LATER for g in games]
 JUDGED = ("chess backgammon ludo hockey headball hoops pool golf korebe battleship categories sketch vampire pisti batak trivia memory "
           "word_chain subway racing").split() + ADDED

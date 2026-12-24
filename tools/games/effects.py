@@ -789,7 +789,35 @@ def wind_go(): return room(fade(mix((mallet('A5', .3, .9, False)[:30000] * np.li
 def wind_finish(): return room(mix(*[(brass(n, d, .8), at) for n, d, at in (('D5', .16, 0), ('F#5', .16, .16), ('A5', .16, .32), ('D6', .8, .48), ('A5', .8, .48), ('F#5', .8, .48))], *[(bell(n, 1, .5)[:50000] * np.linspace(1, 0, 50000), .48 + i * .07) for i, n in enumerate(('D6', 'A6', 'D7'))], (sweep(1.0, 700, 5200, .5) * .5, .1)), .32, .9)
 
 
-ALL = [wind_jump, wind_land, wind_near, wind_bead, wind_turbo, wind_fall, wind_back, wind_rail, wind_flip, wind_count, wind_go, wind_finish, crown, disc, spill, line, pebble, store, scoop, domino, knock, build, landmark, coins, cash, plane, freeze, klaxon, vent, jobdone, meeting, launch, vote, door, blackout, reveal, steam, lane, clack, pins, gutter, machine, strike, spare, gust, whirl, hail, thunder, last, caught, slam, buzz, steal, handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
+# Yakan Top (docs/DODGEBALL.md)
+def energy():
+    """A hard throw: the arm, then a charged ball tearing through the air."""
+    t = t_(.62)
+    hum = np.sin(2 * np.pi * np.cumsum(120 + 520 * np.exp(-t * 5)) / SR + 3 * np.sin(2 * np.pi * 61 * t) * np.exp(-t * 4)) * np.exp(-t * 5.5) * np.minimum(1, t / .02)
+    return room(fade(mix((sweep(.5, 600, 5200, .16, .5), 0), (hum * .55, .02), (kick(.7, 180, 60, .16), 0), (sweep(.34, 5200, 1500, .1, .3) * .4, .1))), .22, .5)
+def smack():
+    """A ball on a body: a flat slap, a short low punch, a spark on top."""
+    t = t_(.2)
+    slap = bandpass(noise(.2), 900, 4200) * np.exp(-t * 52) * 1.1
+    return room(fade(mix((slap, 0), (kick(1, 210, 58, .26), 0), (ring(.34, (1480, .28, 16), (2960, .16, 24), (4440, .1, 30)), .004), (sweep(.32, 3600, 500, .04, .4) * .4, .01))), .3, .6)
+def grab():
+    t = t_(.12)
+    return room(fade(mix((bandpass(noise(.12), 400, 2400) * np.exp(-t * 60), 0), (kick(.55, 240, 110, .1), 0), (mallet('E5', .1, .4, False)[:9000] * np.linspace(1, 0, 9000), .02))), .14, .25)
+def perfect():
+    """The special sound of a perfect catch: the thump of the hands, then light opening upwards."""
+    return room(mix((grab(), 0), *[(bell(n, .9, .55)[:46000] * np.linspace(1, 0, 46000) ** 1.4, .03 + i * .055) for i, n in enumerate(('A5', 'D6', 'F#6', 'A6'))], (sweep(.7, 900, 6400, .35) * .4, .03), (kick(.8, 120, 46, .3), .02)), .32, .9)
+def flyby():
+    """A ball that just missed the ear."""
+    t = t_(.34)
+    return fade(sweep(.34, 4200, 700, .4, .45) * .9 + np.sin(2 * np.pi * np.cumsum(620 - 900 * t) / SR) * np.exp(-((t - .13) / .06) ** 2) * .22)
+def skid():
+    """Rubber soles sliding on parquet."""
+    t = t_(.42)
+    squeak = np.sin(2 * np.pi * np.cumsum(1750 - 900 * t + 60 * np.sin(2 * np.pi * 38 * t)) / SR) * np.sin(np.pi * np.minimum(1, t / .3)) * .16
+    return room(fade(mix((sweep(.42, 1800, 600, .2, .6) * .6, 0), (squeak * (t < .3), .02))), .16, .3)
+
+
+ALL = [wind_jump, wind_land, wind_near, wind_bead, wind_turbo, wind_fall, wind_back, wind_rail, wind_flip, wind_count, wind_go, wind_finish, crown, disc, spill, line, pebble, store, scoop, domino, knock, build, landmark, coins, cash, plane, freeze, klaxon, vent, jobdone, meeting, launch, vote, door, blackout, reveal, steam, lane, clack, pins, gutter, machine, strike, spare, gust, whirl, hail, thunder, last, caught, slam, buzz, steal, handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin, energy, smack, grab, perfect, flyby, skid]
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

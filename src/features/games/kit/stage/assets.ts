@@ -3,19 +3,26 @@ import { Platform } from 'react-native';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
+import { GAME_PACKS, packedBytes, packedPicture } from '@/core/packs';
+
+/** A file of its own (`require`), or one out of the pack of its game (tools/packs.mjs). */
+export type GameFile = number | { game: keyof typeof GAME_PACKS; name: string };
+/** On the web `require` gives an object too, so the kind of value alone does not say which of the two it is. */
+const isPacked = (file: GameFile): file is Exclude<GameFile, number> => typeof file === 'object' && 'game' in file;
+export const packed = (game: keyof typeof GAME_PACKS, name: string): GameFile => ({ game, name });
+
 /**
  * Bundled pictures and models of the 3D games (`assets/games/`, built by `tools/games/`). React Native has no decoder for pictures inside a
  * GLB, so models are geometry only and their pictures are separate JPEGs; on phones expo-gl uploads a picture from the Expo asset itself.
  */
-export async function loadPicture(module: number, opts: { color?: boolean; repeat?: number; flipY?: boolean } = {}): Promise<THREE.Texture> {
-  const asset = Asset.fromModule(module);
-  await asset.downloadAsync();
+export async function loadPicture(file: GameFile, opts: { color?: boolean; repeat?: number; flipY?: boolean } = {}): Promise<THREE.Texture> {
   let tex: THREE.Texture;
-  if (Platform.OS === 'web') tex = await new THREE.TextureLoader().loadAsync(asset.localUri ?? asset.uri);
+  const from = await pictureOf(file);
+  if (Platform.OS === 'web') tex = await new THREE.TextureLoader().loadAsync(from.uri).finally(from.release);
   else {
     tex = new THREE.Texture();
     (tex as unknown as { isDataTexture: boolean }).isDataTexture = true;
-    (tex as unknown as { image: unknown }).image = { data: asset, width: asset.width ?? 1024, height: asset.height ?? 1024 };
+    (tex as unknown as { image: unknown }).image = { data: from.data, width: from.width, height: from.height };
   }
   tex.flipY = opts.flipY ?? false;
   tex.colorSpace = opts.color === false ? THREE.NoColorSpace : THREE.SRGBColorSpace;
@@ -32,12 +39,23 @@ export async function loadPicture(module: number, opts: { color?: boolean; repea
   return tex;
 }
 
-export const loadModel = async (module: number): Promise<THREE.Object3D> => (await loadFile(module)).scene;
-/** The movements of a file that holds nothing else. */
-export const loadClips = async (module: number): Promise<THREE.AnimationClip[]> => (await loadFile(module)).animations;
+async function pictureOf(file: GameFile): Promise<{ uri: string; data: unknown; width: number; height: number; release(): void }> {
+  if (isPacked(file)) {
+    const p = await packedPicture(GAME_PACKS[file.game], file.name);
+    return { uri: p.uri, data: { localUri: p.uri }, width: p.width, height: p.height, release: p.release };
+  }
+  const asset = Asset.fromModule(file);
+  await asset.downloadAsync();
+  return { uri: asset.localUri ?? asset.uri, data: asset, width: asset.width ?? 1024, height: asset.height ?? 1024, release: () => undefined };
+}
 
-async function loadFile(module: number): Promise<{ scene: THREE.Object3D; animations: THREE.AnimationClip[] }> {
-  const asset = Asset.fromModule(module);
+export const loadModel = async (file: GameFile): Promise<THREE.Object3D> => (await loadFile(file)).scene;
+/** The movements of a file that holds nothing else. */
+export const loadClips = async (file: GameFile): Promise<THREE.AnimationClip[]> => (await loadFile(file)).animations;
+
+async function loadFile(file: GameFile): Promise<{ scene: THREE.Object3D; animations: THREE.AnimationClip[] }> {
+  if (isPacked(file)) return parseModel(await packedBytes(GAME_PACKS[file.game], file.name));
+  const asset = Asset.fromModule(file);
   await asset.downloadAsync();
   const res = await fetch(asset.localUri ?? asset.uri);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);

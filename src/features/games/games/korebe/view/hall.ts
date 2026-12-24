@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 
-import { loadModel, loadPicture } from '../../../kit/stage/assets';
+import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
 import { spotTexture } from '../../../kit/stage/studio';
 import { COLUMNS } from '../engine/hall';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
-const MODEL = require('../../../../../../assets/games/korebe/hall.glb') as number;
-const PICTURE = require('../../../../../../assets/games/korebe/hall.jpg') as number;
+const MODEL = packed('korebe', 'hall.glb');
+const PICTURE = packed('korebe', 'hall.jpg');
 const PARQUET = require('../../../../../../assets/games/textures/parquet.jpg') as number;
 const LIGHT = {
-  day: { hall: require('../../../../../../assets/games/korebe/light_hall_day.jpg') as number, floor: require('../../../../../../assets/games/korebe/light_floor_day.jpg') as number },
-  night: { hall: require('../../../../../../assets/games/korebe/light_hall_night.jpg') as number, floor: require('../../../../../../assets/games/korebe/light_floor_night.jpg') as number },
+  day: { hall: packed('korebe', 'light_hall_day.jpg'), floor: packed('korebe', 'light_floor_day.jpg') },
+  night: { hall: packed('korebe', 'light_hall_night.jpg'), floor: packed('korebe', 'light_floor_night.jpg') },
 };
 /** The brightest value of the light pictures (`tools/games/korebe/finish.py`). */
 const RANGE = 2.6;

@@ -69,6 +69,7 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
     case 'storm':
     case 'megaphone':
     case 'starship':
+    case 'dodgeball':
     case 'skyline':
     case 'tulip':
     case 'discs':
@@ -347,6 +348,21 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
           <Circle cx={300} cy={100} r={31} fill={c.ground} stroke={c.onHeader} strokeWidth={4} />
           <Path d="M306 76L287 103H298L294 126L314 95H302Z" fill={c.accent} />
           {([[188, 40, -18, '#3FA9FF'], [398, 168, 16, '#FF5A4A'], [196, 164, 14, '#FFCB2E']] as const).map(([x, y, r, k]) => <G key={x} transform={`translate(${x} ${y}) rotate(${r})`}><Rect x={-17} y={-25} width={34} height={50} rx={6} fill={k} stroke={c.onHeader} strokeWidth={4} /><Circle r={8} fill={c.onHeader} opacity={0.9} /></G>)}
+        </>
+      );
+    case 'dodgeball':
+      // two corners of a court, a ball with its tail of light, and the ring of a hit
+      return (
+        <>
+          <Path d="M0 0H232L176 200H0Z" fill="#2F7BFF" opacity={0.4} /><Path d="M244 0H400V200H188Z" fill="#FF3350" opacity={0.4} />
+          <Path d="M238 0L182 200" stroke={c.onHeader} strokeWidth={6} opacity={0.85} />
+          <Path d="M14 176C104 164 190 138 262 88" stroke={c.accent} strokeWidth={34} strokeLinecap="round" fill="none" opacity={0.28} />
+          <Path d="M60 168C130 154 200 130 262 88" stroke={c.accent} strokeWidth={17} strokeLinecap="round" fill="none" opacity={0.6} />
+          <Path d="M130 148C180 134 222 114 262 88" stroke={c.onHeader} strokeWidth={7} strokeLinecap="round" fill="none" opacity={0.95} />
+          <Circle cx={290} cy={74} r={70} fill="none" stroke={c.accent} strokeWidth={4} opacity={0.55} /><Circle cx={290} cy={74} r={92} fill="none" stroke={c.onHeader} strokeWidth={2} opacity={0.3} />
+          {[-62, -28, 6, 40, 74].map((r) => <Path key={r} d="M52 -4L78 0L52 4Z" fill={c.accent} transform={`translate(290 74) rotate(${r})`} />)}
+          <Circle cx={290} cy={74} r={40} fill="#FF6A1A" stroke={c.onHeader} strokeWidth={4} />
+          <Path d="M250 74H330M290 34V114M262 46C278 60 278 88 262 102M318 46C302 60 302 88 318 102" stroke={c.onHeader} strokeWidth={3.4} fill="none" opacity={0.95} />
         </>
       );
     case 'starship':

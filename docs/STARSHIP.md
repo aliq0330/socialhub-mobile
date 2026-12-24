@@ -43,5 +43,5 @@ The head of each script says what it reads. If a wall, door or console moves in 
 
 ## Checks
 - `node --test src/features/games/games/starship/__tests__/*.test.ts`
-- `node tools/nightfall/arena-live.mjs 5 60`: the built server with real connections; every fourth match is this one with five people and three computers.
+- `node tools/nightfall/arena-live.mjs 5 60`: the built server with real connections; every fifth match is this one with five people and three computers.
 - `sh supabase/verification/local_referee.sh starship`: result and rewards in a real Postgres.

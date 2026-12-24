@@ -1,0 +1,5 @@
+import type { GameClient } from '../types';
+
+import { DodgeballResults, DodgeballView } from './DodgeballView';
+
+export const dodgeballClient = { id: 'dodgeball', room: { View: DodgeballView, fullScreen: true, finaleMs: 8500, practice: { least: 7, opponents: 7, without: ['sides', 'bots'] }, Results: DodgeballResults } } satisfies GameClient;

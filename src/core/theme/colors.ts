@@ -178,6 +178,7 @@ const GAME_CARDS: Readonly<Record<string, CardTone>> = {
   nightfall: { top: '#4C6AA6', bottom: '#16233F', edge: '#0B1428' },
   enkaz: { top: '#F2682A', bottom: '#4A1A12', edge: '#220A08' },
   starship: { top: '#3E7BFF', bottom: '#1B1F6E', edge: '#10124A' },
+  dodgeball: { top: '#FF3D6E', bottom: '#2B2FC4', edge: '#1B1C82' },
   estate: { top: '#18A0B8', bottom: '#0B5470', edge: '#073A4F' },
   king: { top: '#B3243F', bottom: '#5C1024', edge: '#3A0815' },
   rummy51: { top: '#2E6BC4', bottom: '#123A7A', edge: '#0A2450' },

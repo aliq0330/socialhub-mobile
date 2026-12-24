@@ -252,6 +252,15 @@ export default {
       rule3: 'Clapping, touching the seeker, staying close and picking up Turkish delight earn points.',
       rule4: 'Whoever is caught must be named. If the name is right, the blindfold moves on to them.',
     },
+    dodgeball: {
+      name: 'Dodgeball',
+      tagline: 'Dodge, catch, throw',
+      description: 'Four against four in a big sports hall. Grab a ball, hit a rival, catch what comes at you or slide under it.',
+      rule1: 'The teams wait on their own halves. At the whistle everybody runs for the balls in the middle.',
+      rule2: 'Whoever is hit is out. Catch the ball in time and you stay, while the thrower goes out.',
+      rule3: 'Jump, slide or step aside to get away. You may also pass the ball to a teammate.',
+      rule4: 'A round is over when a whole team is out. The first team with two rounds wins the match.',
+    },
     bowling: {
       name: 'Bowling',
       tagline: 'Neon hall, ten pins',

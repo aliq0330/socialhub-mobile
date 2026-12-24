@@ -7,6 +7,7 @@ people of Körebe. NIGHTFALL's soldiers keep their own movements (`docs/NIGHTFAL
 | Who | Built by | File |
 | --- | --- | --- |
 | The avatars (32 clips) | `tools/avatars/build_clips.py` | `assets/avatars/clips.glb` |
+| Yakan Top, both avatars (24 clips) | `tools/games/dodgeball/build_clips.py` | `assets/games/dodgeball/clips.glb` |
 | Körebe, girl and boy (21 clips each) | `tools/games/korebe/build_clips.py` | `assets/games/korebe/{girl,boy}_clips.glb` |
 
 ## How a clip reaches our skeleton

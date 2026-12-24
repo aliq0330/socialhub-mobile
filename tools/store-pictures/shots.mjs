@@ -4,7 +4,8 @@
  * button of the game pressed first (the dice must lie on the board); `wait` = seconds until the picture is worth taking;
  * `clicks` = points tapped first, 2.6 s apart;
  * `near` = the camera stands beside something that moves (`turned`: seen from its own axes); `drag` = a finger on the picture first (the cue
- * appears while aiming); `light` = more or less exposure.
+ * appears while aiming); `beat` = the fitting room repeats something every so many ms: taken between these two of them;
+ * `moving` = with movement (trails and bursts are not drawn without it); `light` = more or less exposure.
  */
 /** Taps on the picture before it is taken (points of a 390 x 844 screen): discs into the frame, tiles on to the table. */
 const FOUR = [[195, 300], [155, 300], [235, 300], [115, 300], [195, 300]];
@@ -69,6 +70,12 @@ export const SHOTS = {
   korebe_band: { near: 'blindfold', turned: true, pos: [0.5, 1.62, 1.35], at: [0, 1.38, 0], fov: 30 },
   korebe_ring: { near: 'seat0', pos: [-0.9, 1.8, 2.2], at: [0, 0.4, 0], fov: 38 },
   korebe_lantern: { pos: [0.9, 2.35, 1.5], at: [1.75, 2.95, -1.15], fov: 36 },
+  dodgeball_ball: { pos: [1.05, 1.55, 7.3], at: [0.5, 1.35, 6.4], fov: 32 },
+  dodgeball_trail: { pos: [2.1, 2.7, 8.6], at: [0.45, 1.05, 1.2], fov: 34, beat: [1600, 520, 760], moving: true },
+  dodgeball_burst: { pos: [0.9, 2.3, -0.6], at: [0.2, 1.1, -4.5], fov: 44, beat: [1600, 1270, 1480], moving: true },
+  dodgeball_floor: { pos: [0, 9.5, 12.5], at: [0, 0, 0.6], fov: 46 },
+  dodgeball_light: { pos: [4.4, 3.6, 12.2], at: [-1.2, 2.5, -4], fov: 62 },
+  dodgeball_ring: { near: 'player0', pos: [-1.0, 1.9, 2.4], at: [0, 0.5, 0], fov: 38 },
   starship_light: { pos: [18, 11.5, 15.5], at: [18, 0, 5.6], fov: 40, wait: 30 },
   starship_screen: { show: [{ name: 'crew3', hide: true }, { name: 'crew4', hide: true }, { name: 'ring3', hide: true }, { name: 'ring4', hide: true }, { name: 'crew5', hide: true }], pos: [17.0, 1.95, 2.9], at: [17.3, 1.4, 0.3], fov: 46, wait: 30 },
   starship_ice: { show: [{ name: 'crew0', pos: [22.4, 0, 5.2], turn: [0, -0.6, 0] }, { name: 'ice0', pos: [22.4, 0, 5.2] }], pos: [20.2, 2.0, 7.2], at: [22.4, 0.95, 5.2], fov: 42, wait: 30 },

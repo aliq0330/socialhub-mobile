@@ -252,6 +252,15 @@ export default {
       rule3: 'Alkışlamak, ebeye dokunmak, yanında dolaşmak ve lokum toplamak puan getirir.',
       rule4: 'Ebe birini yakalayınca kim olduğunu bilmelidir. Bilirse gözler yakalanana bağlanır.',
     },
+    dodgeball: {
+      name: 'Yakan Top',
+      tagline: 'Kaç, tut, vur',
+      description: 'Büyük bir spor salonunda dörde dört yakan top. Topu kap, rakibini vur, gelen topu yakala ya da altından kay.',
+      rule1: 'Takımlar kendi yarısında bekler. Düdükle birlikte herkes ortadaki toplara koşar.',
+      rule2: 'Topla vurulan oyundan çıkar. Gelen topu tam zamanında tutarsan sen kalırsın, atan çıkar.',
+      rule3: 'Zıplayarak, kayarak ya da yana kaçarak kurtul. Topu takım arkadaşına pas da verebilirsin.',
+      rule4: 'Bir takımın hepsi çıkınca raunt biter. İki raunt alan takım maçı kazanır.',
+    },
     bowling: {
       name: 'Bowling',
       tagline: 'Neon salon, on lobut',
