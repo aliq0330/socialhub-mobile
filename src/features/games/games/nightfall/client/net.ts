@@ -100,6 +100,10 @@ export class NightfallClient {
   private token: string | null = null;
   private rejoin: string | null = null;
   private intent: Intent | null = null;
+  /** The room the server sent me to (`go`), and whether I ever sat in it. */
+  private room: string | null = null;
+  private seated = false;
+  private moves = 0;
   private seq = 0;
   private closedByUs = false;
   private lostAt = 0;
@@ -113,16 +117,20 @@ export class NightfallClient {
     this.name = name;
     this.token = token;
     this.intent = intent;
+    this.room = null;
+    this.moves = 0;
     this.closedByUs = false;
     set({ status: 'connecting', error: null, over: null, lobby: null, match: null, feed: [], scores: [] });
     this.open();
   }
 
   private open(): void {
-    this.ws?.close();
+    const old = this.ws;
+    this.ws = null;
+    old?.close();
     let ws: WebSocket;
     try {
-      ws = new WebSocket(this.url);
+      ws = new WebSocket(this.room ? `${this.url}?room=${this.room}` : this.url);
     } catch {
       set({ status: 'error', error: 'connect' });
       return;
@@ -153,6 +161,14 @@ export class NightfallClient {
     };
   }
 
+  /** On to the room I was sent to, or (null) back to the door to ask for another one. */
+  private elsewhere(room: string | null): void {
+    this.moves += 1;
+    this.room = room;
+    this.seated = false;
+    this.open();
+  }
+
   send(msg: object): void {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
   }
@@ -168,6 +184,7 @@ export class NightfallClient {
     this.ws?.close();
     this.ws = null;
     this.rejoin = null;
+    this.room = null;
     this.latest = null;
     this.interp.clear();
     set({ status: 'idle', lobby: null, match: null, over: null });
@@ -236,7 +253,9 @@ export class NightfallClient {
         if (m.id === 0) {
           // Fresh connection: do what the player asked for.
           const i = this.intent;
-          if (!i) set({ status: 'menu' });
+          if (this.room && !this.seated) this.send({ t: 'join', code: this.room });
+          else if (this.room) this.elsewhere(null);
+          else if (!i) set({ status: 'menu' });
           else if (i.kind === 'quick') this.send({ t: 'quick', size: i.size, map: i.map });
           else if (i.kind === 'solo') this.send({ t: 'solo', mode: i.mode, level: i.level, size: i.size, map: i.map });
           else if (i.kind === 'create') this.send({ t: 'create', size: i.size, map: i.map });
@@ -244,10 +263,16 @@ export class NightfallClient {
         } else {
           this.myId = m.id;
           this.lostAt = 0;
+          this.seated = true;
           set({ myId: m.id });
         }
         return;
+      case 'go':
+        this.elsewhere(m.code);
+        return;
       case 'err':
+        // The last place of a quick match went to somebody else: ask again.
+        if (m.code === 'full' && this.room && this.intent?.kind === 'quick' && this.moves < 6) return this.elsewhere(null);
         set({ error: m.code });
         if (m.code === 'not_found' || m.code === 'full' || m.code === 'version') {
           this.close();

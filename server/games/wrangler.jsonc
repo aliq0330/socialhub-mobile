@@ -1,0 +1,26 @@
+// Real-time games of SocialHub (docs/GAMES-SERVER.md): arena, NIGHTFALL, Okey. Nothing secret here: the Supabase URL and the publishable key
+// are public by design. The one secret (OKEY_BANK_SECRET) is made by the deploy workflow and never written down.
+// Its own Worker beside `socialhub-rooms`, so that a change of a game never ends the connections of the venues.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "socialhub-games",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [
+      { "name": "ARENA", "class_name": "Arena" },
+      { "name": "NIGHTFALL", "class_name": "NightfallMatch" },
+      { "name": "NIGHTFALL_LOBBY", "class_name": "NightfallLobby" },
+      { "name": "OKEY", "class_name": "Okey" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Arena", "NightfallMatch", "NightfallLobby", "Okey"] }],
+  "ratelimits": [{ "name": "DOOR", "namespace_id": "4101", "simple": { "limit": 120, "period": 60 } }],
+  "vars": {
+    "SUPABASE_URL": "https://utidpxgtiqmxdxtbkojc.supabase.co",
+    "SUPABASE_ANON_KEY": "sb_publishable_zysbwF7zi7S_57WH-2FuaA_G7Zxlw_F"
+  }
+}

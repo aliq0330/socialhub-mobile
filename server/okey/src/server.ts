@@ -5,9 +5,9 @@ import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
 
 import { RoomManager } from '../../../src/features/okey/room/manager.ts';
-import type { Conn, Env, Identity } from '../../../src/features/okey/room/manager.ts';
-import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION, parseClientMsg } from '../../../src/features/okey/room/protocol.ts';
-import type { ServerMsg } from '../../../src/features/okey/room/protocol.ts';
+import type { Env } from '../../../src/features/okey/room/manager.ts';
+import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION } from '../../../src/features/okey/room/protocol.ts';
+import { connect } from './connect.ts';
 import { SupabasePersistence } from './persistence.ts';
 
 /**
@@ -40,34 +40,6 @@ const timing = quick ? { turnMs: 8000, graceOfflineMs: 3000, graceAwayMs: 8000, 
 const store = SUPABASE_URL && SERVICE ? new SupabasePersistence(SUPABASE_URL, SERVICE, log) : null;
 const mgr = new RoomManager(env, timing, store, store);
 
-async function verify(token: string): Promise<Identity | null> {
-  if (!SUPABASE_URL || !ANON) return null;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 5000);
-  try {
-    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: ANON, Authorization: `Bearer ${token}` }, signal: ctrl.signal });
-    if (!r.ok) return null;
-    const u = (await r.json()) as { id?: unknown };
-    if (typeof u.id !== 'string') return null;
-    let name = 'Player';
-    let avatar: string | null = null;
-    try {
-      const p = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${u.id}&select=username,display_name,avatar_url`, { headers: { apikey: ANON, Authorization: `Bearer ${token}` }, signal: ctrl.signal });
-      if (p.ok) {
-        const rows = (await p.json()) as { username?: string; display_name?: string | null; avatar_url?: string | null }[];
-        const row = rows[0];
-        if (row) { name = (row.display_name || row.username || name).slice(0, 30); avatar = typeof row.avatar_url === 'string' ? row.avatar_url : null; }
-      }
-    } catch { /* the name stays generic */ }
-    return { userId: u.id, name, avatar };
-  } catch { return null; } finally { clearTimeout(timer); }
-}
-
-function cleanName(n: string | null): string {
-  const s = (n ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24);
-  return s.length >= 2 ? s : 'Guest';
-}
-
 const http = createServer((req, res) => {
   const url = (req.url ?? '/').split('?')[0];
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -82,42 +54,16 @@ const http = createServer((req, res) => {
 
 const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: MAX_MESSAGE_BYTES, perMessageDeflate: false });
 const alive = new WeakMap<WebSocket, boolean>();
-let seq = 0;
 
 wss.on('connection', (ws) => {
   alive.set(ws, true);
-  const conn: Conn = {
-    id: `c${++seq}`,
-    send: (m: ServerMsg) => { if (ws.readyState === ws.OPEN) { if (ws.bufferedAmount > 1_000_000) { ws.terminate(); return; } ws.send(JSON.stringify(m)); } },
-    close: () => ws.close(1000, 'bye'),
-  };
-  let ready = false;
-  let hello = false;
-  let bad = 0;
-  ws.on('pong', () => alive.set(ws, true));
-  ws.on('message', (data, isBinary) => {
-    if (isBinary) return;
-    const msg = parseClientMsg(data.toString());
-    if (!msg) { if (++bad > 20) ws.close(1008, 'bad messages'); if (ready) conn.send({ t: 'err', code: 'bad_message' }); return; }
-    if (!ready) {
-      if (msg.t !== 'hello' || hello) return;
-      hello = true;
-      if (msg.v !== PROTOCOL_VERSION) { conn.send({ t: 'err', code: 'bad_version' }); ws.close(1008, 'version'); return; }
-      void (async () => {
-        let id: Identity | null = null;
-        if (msg.token) id = await verify(msg.token);
-        else if (GUESTS && !SERVICE) id = { userId: `guest-${cleanName(msg.name)}`, name: cleanName(msg.name), avatar: null }; // test only: the name is the identity, so a client can come back
-        if (!id) { conn.send({ t: 'err', code: 'auth_required' }); ws.close(1008, 'auth'); return; }
-        if (ws.readyState !== ws.OPEN) return;
-        ready = true;
-        mgr.attach(conn, id);
-      })();
-      return;
-    }
-    if (msg.t === 'hello') return;
-    mgr.receive(conn, msg);
+  const { message, gone } = connect(mgr, { url: SUPABASE_URL, anon: ANON, guests: GUESTS && !SERVICE }, {
+    get open() { return ws.readyState === ws.OPEN; },
+    send: (text) => { if (ws.bufferedAmount > 1_000_000) ws.terminate(); else ws.send(text); },
+    close: (code, reason) => ws.close(code, reason),
   });
-  const gone = () => { if (ready) mgr.detach(conn); ready = false; };
+  ws.on('pong', () => alive.set(ws, true));
+  ws.on('message', (data, isBinary) => { if (!isBinary) message(data.toString()); });
   ws.on('close', gone);
   ws.on('error', gone);
 });

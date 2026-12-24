@@ -332,6 +332,8 @@ export type ServerMsg =
   | { t: 'err'; code: ErrCode }
   | { t: 'lobby'; room: LobbyState }
   | { t: 'left' }
+  /** Your room is at `?room=CODE` of the same address (the server on Cloudflare: every room is a place of its own). */
+  | { t: 'go'; code: string }
   | { t: 'match'; map: string; you: number; size: number; maxRounds: number; winRounds: number; tick: number; roster: RosterEntry[]; mode?: RoomMode }
   | { t: 'roster'; roster: RosterEntry[] }
   | Snapshot

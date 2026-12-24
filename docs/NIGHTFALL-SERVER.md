@@ -1,5 +1,7 @@
 # NIGHTFALL game server
 
+**The app plays on Cloudflare: `docs/GAMES-SERVER.md`** (same rules and hub, one object per room). This page describes the shared code and the Node server on Render, which stays as the way back.
+
 NIGHTFALL plays on its own real-time server, not on Supabase: shooting needs a fixed 30 Hz simulation that decides every shot, hit,
 plant and defuse, so the game runs as one small Node process with WebSockets (`server/nightfall/`). Supabase is only asked, optionally,
 whether a player's session token is valid (the name then shows as verified).

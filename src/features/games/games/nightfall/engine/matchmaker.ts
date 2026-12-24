@@ -3,7 +3,7 @@ import type { MapChoice, MapId } from './map.ts';
 import { MAP_IDS } from './map.ts';
 import type { Rng } from './math.ts';
 import { createRng } from './math.ts';
-import type { Outbox } from './room.ts';
+import type { Outbox, RoomOptions } from './room.ts';
 import { NightfallRoom } from './room.ts';
 
 /**
@@ -12,6 +12,36 @@ import { NightfallRoom } from './room.ts';
  */
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const MAX_ROOMS = 200;
+
+/** What choosing a room needs to know about it. */
+export interface OpenRoom { priv: boolean; size: number; mapId: MapId; phase: string; playerCount: number; space: boolean }
+
+/** The best public room for a quick match: same team size, a map this player wants and has, space; a lobby first (fullest), then a running match with a free slot. */
+export function bestRoom<R extends OpenRoom>(rooms: Iterable<R>, size: number, map: MapChoice, known: readonly MapId[]): R | null {
+  let best: R | null = null;
+  let bestScore = -1;
+  for (const r of rooms) {
+    if (r.priv || r.size !== size || !r.space || !known.includes(r.mapId)) continue;
+    if (map !== 'any' && r.mapId !== map) continue;
+    const score = (r.phase === 'lobby' || r.phase === 'countdown' ? 1000 : 0) + r.playerCount;
+    if (score > bestScore) { best = r; bestScore = score; }
+  }
+  return best;
+}
+
+/** Five letters nobody mistakes for others; `random` gives numbers from 0 to 1. */
+export function roomCode(random: () => number): string {
+  let c = '';
+  for (let i = 0; i < 5; i++) c += CODE_CHARS[Math.floor(random() * CODE_CHARS.length)];
+  return c;
+}
+export const isRoomCode = (c: string): boolean => c.length === 5 && [...c].every((x) => CODE_CHARS.includes(x));
+
+/** The asked map; for "any" one of those the player's app has. */
+export function chooseMap(choice: MapChoice, known: readonly MapId[], random: () => number): MapId {
+  if (choice !== 'any' && known.includes(choice)) return choice;
+  return known[Math.floor(random() * known.length)] ?? 'industrial';
+}
 
 export class Matchmaker {
   readonly rooms = new Map<string, NightfallRoom>();
@@ -25,49 +55,33 @@ export class Matchmaker {
 
   private newCode(): string {
     for (;;) {
-      let c = '';
-      for (let i = 0; i < 5; i++) c += CODE_CHARS[Math.floor(this.rng.next() * CODE_CHARS.length)];
+      const c = roomCode(() => this.rng.next());
       if (!this.rooms.has(c)) return c;
     }
   }
 
-  /** The asked map; for "any" one of those the player's app has. */
-  private pickMap(choice: MapChoice, known: readonly MapId[]): MapId {
-    if (choice !== 'any' && known.includes(choice)) return choice;
-    return known[Math.floor(this.rng.next() * known.length)] ?? 'industrial';
+  /** Opens the room somebody else already gave a code (the lobby of the Cloudflare server, `server/games/`). */
+  open(opts: Omit<RoomOptions, 'seed'>): NightfallRoom {
+    const room = new NightfallRoom({ ...opts, seed: Math.floor(this.rng.next() * 2 ** 31) }, this.out(opts.code));
+    this.rooms.set(opts.code, room);
+    return room;
   }
 
   create(size: number, priv: boolean, map: MapChoice = 'industrial', known: readonly MapId[] = MAP_IDS): NightfallRoom | null {
     if (this.rooms.size >= MAX_ROOMS) return null;
-    const code = this.newCode();
-    const room = new NightfallRoom({ code, priv, size, seed: Math.floor(this.rng.next() * 2 ** 31), mapId: this.pickMap(map, known) }, this.out(code));
-    this.rooms.set(code, room);
-    return room;
+    return this.open({ code: this.newCode(), priv, size, mapId: chooseMap(map, known, () => this.rng.next()) });
   }
 
   /** A private room for one person: a match against computer players, or the shooting range. */
   createSolo(mode: 'bots' | 'training', level: BotLevel, size: number, map: MapChoice = 'industrial', known: readonly MapId[] = MAP_IDS): NightfallRoom | null {
     if (this.rooms.size >= MAX_ROOMS) return null;
-    const code = this.newCode();
-    const room = new NightfallRoom({ code, priv: true, size, seed: Math.floor(this.rng.next() * 2 ** 31), mode, level, mapId: this.pickMap(map, known) }, this.out(code));
-    this.rooms.set(code, room);
-    return room;
+    return this.open({ code: this.newCode(), priv: true, size, mode, level, mapId: chooseMap(map, known, () => this.rng.next()) });
   }
 
-  /** The best public room for a quick match: same team size, a map this player wants and has, space; a lobby first (fullest), then a running match with a free slot. */
+  /** A public room that suits (`bestRoom`), else a new one. */
   quick(size: number, map: MapChoice = 'industrial', known: readonly MapId[] = MAP_IDS): NightfallRoom | null {
-    let best: NightfallRoom | null = null;
-    let bestScore = -1;
-    for (const r of this.rooms.values()) {
-      if (r.priv || r.size !== size || !r.hasRoom() || !known.includes(r.mapId)) continue;
-      if (map !== 'any' && r.mapId !== map) continue;
-      const score = (r.phase === 'lobby' || r.phase === 'countdown' ? 1000 : 0) + r.playerCount;
-      if (score > bestScore) {
-        best = r;
-        bestScore = score;
-      }
-    }
-    return best ?? this.create(size, false, map, known);
+    const all = [...this.rooms.values()].map((room) => ({ room, priv: room.priv, size: room.size, mapId: room.mapId, phase: room.phase, playerCount: room.playerCount, space: room.hasRoom() }));
+    return bestRoom(all, size, map, known)?.room ?? this.create(size, false, map, known);
   }
 
   get(code: string): NightfallRoom | null {

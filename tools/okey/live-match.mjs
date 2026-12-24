@@ -1,4 +1,5 @@
 // Live multiplayer test of the Okey server with FOUR INDEPENDENT CLIENT PROCESSES (own WebSocket each, public protocol only).
+//   CLOUDFLARE=1 runs the Cloudflare server (server/games) instead.
 //   node tools/okey/live-match.mjs            (builds nothing: run `npm --prefix server/okey run build` first)
 // Scenarios run in one real match:
 //   P1 plays normally. P2 loses its connection for 1 s (inside the grace time) and returns: no bot may take the seat.
@@ -10,18 +11,21 @@ import { createServer } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
+import { startWorker } from '../games/worker.mjs';
+
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
 const free = () => new Promise((res) => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
 const port = await free();
-const server = spawn('node', [join(root, 'server/okey/dist/server.js')], { env: { ...process.env, PORT: String(port), OKEY_FAST: '1', OKEY_ALLOW_GUESTS: '1', SUPABASE_URL: '', SUPABASE_ANON_KEY: '', SUPABASE_SERVICE_ROLE_KEY: '' }, stdio: ['ignore', 'pipe', 'pipe'] });
+const worker = process.env.CLOUDFLARE ? await startWorker(port, { OKEY_FAST: '1', OKEY_ALLOW_GUESTS: '1', SUPABASE_URL: '' }) : null;
+const server = worker ? null : spawn('node', [join(root, 'server/okey/dist/server.js')], { env: { ...process.env, PORT: String(port), OKEY_FAST: '1', OKEY_ALLOW_GUESTS: '1', SUPABASE_URL: '', SUPABASE_ANON_KEY: '', SUPABASE_SERVICE_ROLE_KEY: '' }, stdio: ['ignore', 'pipe', 'pipe'] });
 let serverLog = '';
-server.stdout.on('data', (d) => { serverLog += d; });
-server.stderr.on('data', (d) => { serverLog += d; });
+server?.stdout.on('data', (d) => { serverLog += d; });
+server?.stderr.on('data', (d) => { serverLog += d; });
 await new Promise((r) => setTimeout(r, 800));
 
 const game = { mode: process.env.OKEY_LIVE_MODE === 'e101' ? 'e101' : 'classic', team: false, fold: false, assisted: false, hands: 3 };
-const url = `ws://127.0.0.1:${port}/ws`;
+const url = `ws://127.0.0.1:${port}/${worker ? 'okey' : 'ws'}`;
 const plans = [{}, { dropAfterMoves: 2, offlineMs: 1000 }, { dropAfterMoves: 2, offlineMs: 5000 }, { quitAfterMoves: 3 }];
 const reports = [];
 const clients = plans.map((p, i) => new Promise((resolve) => {
@@ -31,10 +35,11 @@ const clients = plans.map((p, i) => new Promise((resolve) => {
   child.stderr.on('data', (d) => { out += d; });
   child.on('close', () => { const l = out.split('\n').find((x) => x.startsWith('REPORT ')); resolve(l ? JSON.parse(l.slice(7)) : { name: `P${i + 1}`, crashed: out.slice(0, 400) }); });
 }));
-const status = await fetch(`http://127.0.0.1:${port}/status`).then((r) => r.json()).catch(() => null);
+const status = await fetch(`http://127.0.0.1:${port}${worker ? '/okey' : ''}/status`).then((r) => r.json()).catch(() => null);
 for (const c of await Promise.all(clients)) reports.push(c);
-const after = await fetch(`http://127.0.0.1:${port}/status`).then((r) => r.json()).catch(() => null);
-server.kill('SIGTERM');
+const after = await fetch(`http://127.0.0.1:${port}${worker ? '/okey' : ''}/status`).then((r) => r.json()).catch(() => null);
+server?.kill('SIGTERM');
+if (worker) { serverLog = worker.output(); worker.stop(); }
 
 let pass = 0; let fail = 0;
 const check = (name, ok, detail = '') => { if (ok) pass += 1; else { fail += 1; console.log(`FAIL: ${name} ${detail}`); } };

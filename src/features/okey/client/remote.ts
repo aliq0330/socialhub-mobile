@@ -30,6 +30,8 @@ export interface RemoteOptions {
   clearTimer?: (h: unknown) => void;
 }
 
+const PING_MS = 8000;
+
 /**
  * The phone's side of a table on the Okey server. It reconnects by itself (1, 2, 4, 8 s, then every 15 s) with the same account, which
  * puts the player back on their own seat; the state then comes from the server again, so nothing of the table is kept on the phone
@@ -47,6 +49,8 @@ export class RemoteSession implements OkeySession {
   private aid = 0;
   private queue: ClientMsg[] = [];
   private wantQuick: ClientMsg | null = null;
+  /** A word every few seconds, so the server knows this phone is still there. */
+  private beat: unknown = null;
 
   constructor(opts: RemoteOptions) {
     this.opts = { backoff: [1000, 2000, 4000, 8000, 15000], ...opts };
@@ -70,13 +74,26 @@ export class RemoteSession implements OkeySession {
     ws.onopen = () => {
       this.attempt = 0;
       ws.send(JSON.stringify({ t: 'hello', v: PROTOCOL_VERSION, token, name: this.opts.name } satisfies ClientMsg));
+      this.greet();
     };
     ws.onmessage = (ev) => { try { this.onMessage(JSON.parse(String(ev.data)) as ServerMsg); } catch { /* ignore a broken frame */ } };
     ws.onclose = () => { if (this.ws === ws) this.onClosed(); };
     ws.onerror = () => undefined;
   }
 
+  private greet(): void {
+    this.rest();
+    const set = this.opts.setTimer ?? ((fn: () => void, ms: number) => setTimeout(fn, ms));
+    this.beat = set(() => { this.send({ t: 'ping', at: Math.max(0, Math.round(this.now())) }); this.greet(); }, PING_MS);
+  }
+
+  private rest(): void {
+    if (this.beat !== null) (this.opts.clearTimer ?? ((h: unknown) => clearTimeout(h as ReturnType<typeof setTimeout>)))(this.beat);
+    this.beat = null;
+  }
+
   private onClosed(): void {
+    this.rest();
     this.ws = null;
     if (this.disposed) return;
     const s = this.store.get();
@@ -148,7 +165,7 @@ export class RemoteSession implements OkeySession {
     else if (m.t !== 'move' && m.t !== 'ping' && m.t !== 'rack') this.queue.push(m); // moves are never replayed after a reconnect: the state decides
   }
 
-  private disposeSocket(): void { const w = this.ws; this.ws = null; try { w?.close(); } catch { /* closed */ } }
+  private disposeSocket(): void { this.rest(); const w = this.ws; this.ws = null; try { w?.close(); } catch { /* closed */ } }
 
   create(settings: RoomSettings): void { this.send({ t: 'create', settings }); }
   quick(game: GameConfig, stake = 0): void {

@@ -126,7 +126,11 @@ before a person sits, takes the four entries when the game starts and only then 
 and the table closes (`chips_off`). A seat that a computer still plays at the end counts as left (`absent`): the entry is lost, no coins. Chip tables need `SUPABASE_SERVICE_ROLE_KEY`; without it `welcome.chips` is false.
 Since the same migration a finished match of four people without a computer at the table also gives coins and XP like the other long games.
 
-## Deploying the server (owner steps, once)
+## Where it runs
+
+On Cloudflare (`docs/GAMES-SERVER.md`): nothing for the owner to do, no service key outside Supabase. The Node server below was never deployed and stays as another way to run it.
+
+## Deploying the Node server on Render (not needed)
 
 1. Render dashboard -> New -> Blueprint -> this repository. `render.yaml` now has `okey-server` next to `nightfall-server`.
 2. When asked for `SUPABASE_SERVICE_ROLE_KEY`, paste it **in the Render dashboard only** (Supabase -> Project Settings -> API -> `service_role`). It is never written to the repository.

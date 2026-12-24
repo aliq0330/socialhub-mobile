@@ -6,11 +6,14 @@
  *   npm --prefix server/nightfall run build
  *   node tools/nightfall/live-match.mjs [players=8] [teamSize=4] [maxMinutes=25] [url]
  *
+ * CLOUDFLARE=1 plays on the Cloudflare server (server/games), run on this machine by wrangler.
  * NF_MAP=bazaar plays another map, NF_PORT=8788 lets two of these run side by side.
  * With a url (e.g. wss://<your-service>.onrender.com/ws) it plays against that server instead of starting a local one.
  */
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+
+import { startWorker } from '../games/worker.mjs';
 
 const [playersArg = '8', sizeArg = '4', minutesArg = '25', remote = ''] = process.argv.slice(2);
 const PLAYERS = Number(playersArg);
@@ -38,7 +41,8 @@ async function waitHealth() {
 async function main() {
   let server = null;
   const serverLog = [];
-  if (!remote) {
+  const worker = process.env.CLOUDFLARE && !remote ? await startWorker(PORT, { SUPABASE_URL: 'http://127.0.0.1:9' }) : null;
+  if (!remote && !worker) {
     server = spawn(process.execPath, ['server/nightfall/dist/server.js'], { cwd: root, env: { ...process.env, PORT: String(PORT) } });
     server.stdout?.on('data', (d) => serverLog.push(...d.toString().trim().split('\n')));
     server.stderr?.on('data', (d) => serverLog.push(...d.toString().trim().split('\n')));
@@ -47,6 +51,7 @@ async function main() {
   const results = [];
   const clients = [];
   const t0 = Date.now();
+  const c0 = worker?.cpu() ?? 0;
   await Promise.all(
     Array.from({ length: PLAYERS }, (_, i) => {
       const name = NAMES[i % NAMES.length];
@@ -76,7 +81,13 @@ async function main() {
     }),
   );
   let status = null;
-  if (!remote) {
+  if (worker) {
+    console.log(`workerd used ${(((worker.cpu() - c0) / ((Date.now() - t0) / 1000)) * 100).toFixed(1)} % of one core`);
+    worker.stop();
+    const wrong = worker.output().split('\n').filter((l) => /error|exception/i.test(l));
+    if (wrong.length) console.log(`worker said:\n${wrong.slice(0, 15).join('\n')}`);
+  }
+  if (server) {
     status = await fetch(`http://127.0.0.1:${PORT}/status`)
       .then((r) => r.json())
       .catch(() => null);
