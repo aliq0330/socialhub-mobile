@@ -7,7 +7,6 @@ import { CORE, DISH, DOORS, GENERATOR, PODS, SHIP, TABLE, VALVES } from '../engi
 import { SHINE } from './shine';
 import type { Sight } from './sight';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 const MODEL = packed('starship', 'ship.glb');
 const TILES = packed('starship', 'tiles.jpg');
 const LIGHT = packed('starship', 'light.jpg');

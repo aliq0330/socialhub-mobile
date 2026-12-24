@@ -48,5 +48,5 @@ If a wall, column or table moves in `hall.py`, move it in `engine/hall.ts` too. 
 
 ## Checks
 - `node --test src/features/games/games/korebe/__tests__/*.test.ts src/features/games/kit/arena/__tests__/party.test.ts`
-- `node tools/nightfall/arena-live.mjs 9 40`: the built server with real connections, every third match is Körebe with five people and two computers.
+- `node tools/nightfall/arena-live.mjs 9 40`: the built server with real connections, every fifth match is Körebe with five people and two computers.
 - `sh supabase/verification/local_referee.sh korebe`: result and rewards in a real Postgres.

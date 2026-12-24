@@ -87,6 +87,7 @@ export const HEADBALL_PACKS: readonly PackRef[] = [
 export const GAME_PACKS = {
   cards: [require('../../../assets/packs/game-cards.bin')],
   chess: [require('../../../assets/packs/game-chess.bin')],
+  dodgeball: [require('../../../assets/packs/game-dodgeball.bin')],
   dragon: [require('../../../assets/packs/game-dragon.bin')],
   giantball: [require('../../../assets/packs/game-giantball.bin')],
   hideseek: [require('../../../assets/packs/game-hideseek.bin')],
@@ -94,6 +95,7 @@ export const GAME_PACKS = {
   rooms: [require('../../../assets/packs/game-rooms.bin')],
   starship: [require('../../../assets/packs/game-starship.bin')],
   textures: [require('../../../assets/packs/game-textures.bin')],
+  small: [require('../../../assets/packs/game-small.bin')],
 } satisfies Readonly<Record<string, readonly PackRef[]>>;
 
 /** assets/nightfall: models, surfaces and maps (sounds and the pictures of the menu are ordinary files) */

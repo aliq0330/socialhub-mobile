@@ -66,6 +66,11 @@ export const VICTORIES: Readonly<Record<string, Readonly<Record<string, VictoryS
     launch: { shape: 'rocket', motion: 'rise', colours: ['#FFFFFF', '#FF7A2A', '#6FE3FF'] },
     galaxy: { shape: 'planet', motion: 'orbit', colours: ['#B07CFF', '#6FE3FF', '#FFD23F'] },
   },
+  dodgeball: {
+    balls: { shape: 'dodgeball', motion: 'rain', colours: ['#FF6A1A', '#2F7BFF', '#FF3350', '#FFD21F'] },
+    comets: { shape: 'flame', motion: 'rise', colours: ['#FFD21F', '#FF6A1A', '#FFFFFF'] },
+    champion: { shape: 'trophy', motion: 'orbit', colours: ['#FFD23F', '#FFF0B0', '#8FC0FF'] },
+  },
   hideseek: {
     questions: { shape: 'question', motion: 'rain', colours: ['#2FE0A2', '#FFC93C', '#FF6FA8'] },
     balloons: { shape: 'balloon', motion: 'rise', colours: ['#FF6FA8', '#5AC8FF', '#FFC93C', '#2FE0A2'] },

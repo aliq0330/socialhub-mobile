@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-import { loadModel, loadPicture } from '../../../kit/stage/assets';
+import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { createDie, dieGeometry } from '../../../kit/stage/dice';
 import { DICE } from '../../../kit/stage/diceLooks';
@@ -18,9 +18,8 @@ import { createBits } from './bits';
 import { CORNER, HALF, MAP_AT, ON_MAP, TRAY, fieldAt, isCorner, sideOf, siteOf, spotOf, standOn, wayTo, yawOf } from './places';
 import { createSea } from './sea';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
-const MODEL = require('../../../../../../assets/games/estate/estate.glb') as number;
-const PRINT = require('../../../../../../assets/games/estate/board.png') as number;
+const MODEL = packed('small', 'estate/estate.glb');
+const PRINT = packed('small', 'estate/board.png');
 
 /** Height of the fields' faces; the sea lies lower. */
 const TOP = 0.42;

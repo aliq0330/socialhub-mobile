@@ -29,7 +29,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 async function take({ game, slot, id }) {
   const shot = SHOTS[`${game}_${slot}`];
   // No movement (the stand does not turn) and the same luck every time: the same hole, the same seats.
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'tr-TR', reducedMotion: 'reduce' });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'tr-TR', reducedMotion: shot.moving ? 'no-preference' : 'reduce' });
   await context.addInitScript(() => { let a = 7; Math.random = () => { a = (a * 1664525 + 1013904223) % 4294967296; return a / 4294967296; }; });
   // Without a session it browses as a guest; cars and paints are not on a guest's shelf: STORE_SESSION is a saved local session ({"<storage key>": "<value>"}) of a test account.
   if (process.env.STORE_SESSION) await context.addInitScript((all) => { for (const [k, v] of Object.entries(all)) localStorage.setItem(k, v); }, JSON.parse(process.env.STORE_SESSION));
@@ -54,6 +54,7 @@ async function take({ game, slot, id }) {
       await page.mouse.up();
       await page.waitForTimeout(1500);
     }
+    if (shot.beat) await page.waitForFunction(([every, from, to]) => { const s = Date.now() % every; return s >= from && s < to; }, shot.beat, { timeout: 30000 });
     const url = await page.evaluate(photograph, { ...shot, tap: undefined });
     writeFileSync(new URL(`${id}.webp`, OUT), Buffer.from(url.split(',')[1], 'base64'));
   } catch (e) {

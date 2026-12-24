@@ -1096,7 +1096,31 @@ def wind_volcano():
     return s.finish(.3, 1.7, 9000)
 
 
-PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, giantball, hideseek, estate, checkers, fourup, mangala, domino, king, rummy51, bluff, dragon, wind_reef, wind_canyon, wind_bosphorus, wind_glacier, wind_volcano)}
+def dodgeball():
+    """The hall before a final: stomps and claps, a rubbery bass in E minor, brass shouts, a whistle tune the stands could sing. 132 bpm, 32 bars."""
+    s = Track(132, 32)
+    prog = ['Em', 'Em', 'C', 'D', 'Em', 'Em', 'Am', 'B'] * 2 + ['C', 'D', 'Em', 'Em', 'C', 'D', 'G', 'B'] + ['Em', 'G', 'C', 'D', 'Em', 'G', 'Am', 'B']
+    low = {'Em': 'E2', 'C': 'C2', 'D': 'D2', 'Am': 'A1', 'B': 'B1', 'G': 'G1'}
+    tri = {'Em': ['G4', 'B4', 'E5'], 'C': ['G4', 'C5', 'E5'], 'D': ['F#4', 'A4', 'D5'], 'Am': ['A4', 'C5', 'E5'], 'B': ['F#4', 'B4', 'D#5'], 'G': ['G4', 'B4', 'D5']}
+    for i, c in enumerate(prog):
+        at = i * 4; full = i >= 8; chorus = 16 <= i < 24
+        # stomp, stomp, clap
+        for e, v in ((0, 1), (.5, .8), (2, 1), (2.5, .8)): s.add(kick(v), at + e, .62)
+        for e in (1, 3): s.add(clap(.9), at + e, .5, .12, .35)
+        if full: s.beatline(hat, 'xoxoxoxoxoxoxoxo', .25, at, gain=.24, pan=-.3)
+        for e, o, v in ((0, 0, 1), (.75, 0, .7), (1.5, 12, .75), (2, 0, .9), (2.75, 7, .6), (3.5, 12, .7)): s.add(bass(midi(low[c]) + o, .2, v, .7), at + e, .6, 0, .08)
+        for n, p in zip(tri[c], (-.5, .1, .5)): s.add(pad(midi(n) - 12, 4 * s.beat, .7, 1000), at, .4, p, .4)
+        for e in ((1.5, 3.5) if not chorus else (0, .75, 1.5, 2.5, 3)):
+            for n in tri[c]: s.add(brass(n, .14, .85), at + e, .26, -.2, .3)
+        if i % 8 == 7:
+            for k in range(8): s.add(tom('E2' if k > 3 else 'B2', .5 + .06 * k), at + 2 + k * .25, .5, .3 - k * .08, .25)
+    s.line(whistle, '-:1 E5:.5 G5:.5 B5:1 A5:.5 G5:.5 E5:2 -:1 D5:.5 E5:.5 G5:1.5 E5:.5 D5:1 E5:1 F#5:3 -:1 -:1 E5:.5 G5:.5 B5:1 A5:.5 G5:.5 E5:2 -:1 G5:.5 A5:.5 C6:1.5 B5:.5 A5:1 G5:1 F#5:1 A5:1 B5:2', 32, .42, .15, .4)
+    s.line(lead, 'E5:1.5 E5:.5 G5:1 E5:1 F#5:1.5 F#5:.5 A5:1 F#5:1 G5:1.5 B5:.5 E6:2 D6:1 B5:1 G5:2 E5:1.5 E5:.5 G5:1 C6:1 A5:1.5 F#5:.5 A5:1 D6:1 B5:2 D6:1 B5:1 D#6:2 B5:1 -:1', 64, .32, -.1, .4)
+    s.line(whistle, 'E6:1 D6:.5 B5:.5 G5:2 B5:1 A5:.5 G5:.5 D5:2 E5:1 G5:1 C6:1 B5:1 A5:2 F#5:2 E6:1 D6:.5 B5:.5 G5:2 B5:1 A5:.5 G5:.5 D5:2 E5:1 A5:1 C6:1 E6:1 D#6:2 B5:1 -:1', 96, .42, .15, .4)
+    return s.finish(.3, 1.6, 9500)
+
+
+PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, giantball, hideseek, estate, checkers, fourup, mangala, domino, king, rummy51, bluff, dragon, dodgeball, wind_reef, wind_canyon, wind_bosphorus, wind_glacier, wind_volcano)}
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

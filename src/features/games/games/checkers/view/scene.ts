@@ -18,10 +18,10 @@ import { menOf, playMen, sameBoard, type Man, type Played } from './men';
 
  
 const INLAY = {
-  rosette: require('../../../../../../assets/games/ornaments/rosette.png') as number,
-  star: require('../../../../../../assets/games/ornaments/star.png') as number,
-  border: require('../../../../../../assets/games/ornaments/border.png') as number,
-  corner: require('../../../../../../assets/games/ornaments/corner.png') as number,
+  rosette: packed('small', 'ornaments/rosette.png'),
+  star: packed('small', 'ornaments/star.png'),
+  border: packed('small', 'ornaments/border.png'),
+  corner: packed('small', 'ornaments/corner.png'),
 };
 const MARBLE = packed('textures', 'marble.jpg');
 

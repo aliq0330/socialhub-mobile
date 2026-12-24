@@ -39,6 +39,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 | Basket Atışı | 64 / 92 / 327 | 28 / 91 / 178 | 28 / 61 / 148 |
 | Bilardo | 60 / 63 / 291 | 32 / 62 / 175 | 37 / 49 / 179 |
 | Gemideki Hain | 55 / 294 / 815 | 57 / 315 / 828 | 40 / 97 / 554 |
+| Yakan Top (new, 2026-12-24) | - | 67 / 145 / - | 70 / 95 / - |
 | Körebe | 26 / 122 / 289 | 34 / 173 / 317 | 16 / 54 / 142 |
 | Dev Top (High: every second picture draws the wet ground's mirror as well, counted in) | - | 82 / 154 / 1020 | 61 / 94 / 664 |
 | Hangisi Sahte? (hideseek, phone on its side) | new | 38 / 147 / - | 14 / 80 / - |

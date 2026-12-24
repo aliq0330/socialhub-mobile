@@ -29,6 +29,7 @@ export const GAME_FONTS: Readonly<Record<LookFont, number>> = {
   Bungee_400Regular: require('../../../assets/fonts/games/Bungee_400Regular.ttf') as number,
   Coiny_400Regular: require('../../../assets/fonts/games/Coiny_400Regular.ttf') as number,
   ChakraPetch_700Bold: require('../../../assets/fonts/games/ChakraPetch_700Bold.ttf') as number,
+  RacingSansOne_400Regular: require('../../../assets/fonts/games/RacingSansOne_400Regular.ttf') as number,
   Philosopher_700Bold: require('../../../assets/fonts/games/Philosopher_700Bold.ttf') as number,
   AlfaSlabOne_400Regular: require('../../../assets/fonts/games/AlfaSlabOne_400Regular.ttf') as number,
   Marmelad_400Regular: require('../../../assets/fonts/games/Marmelad_400Regular.ttf') as number,

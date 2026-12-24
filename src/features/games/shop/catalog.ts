@@ -191,6 +191,18 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
     set: ['space_royal', 'ice_gold', 'pod_candy'],
     earned: { ice_emerald: 'level', pod_candy: 'achievement' },
   },
+  dodgeball: {
+    slots: [
+      { slot: 'ball', icon: 'basketball', items: { lemon: 'common', mint: 'rare', berry: 'rare', lava: 'epic', galaxy: 'epic', royal: 'legendary' } },
+      { slot: 'trail', icon: 'sparkles', items: { ice: 'common', toxic: 'rare', fire: 'epic', violet: 'epic', gold: 'legendary' } },
+      { slot: 'burst', icon: 'flash', items: { aqua: 'common', rose: 'rare', lime: 'rare', sun: 'epic' } },
+      { slot: 'floor', icon: 'grid', items: { walnut: 'common', ocean: 'rare', candy: 'epic', night: 'legendary' } },
+      { slot: 'light', icon: 'bulb', items: { sunset: 'common', aurora: 'rare', midnight: 'epic' } },
+      { slot: 'ring', icon: 'disc', items: { white: 'common', lime: 'rare', cyan: 'rare', gold: 'epic' } },
+    ],
+    set: ['trail_gold', 'ball_lava', 'floor_night'],
+    earned: { ring_lime: 'level', ball_lava: 'achievement' },
+  },
   hideseek: {
     slots: [
       { slot: 'puff', icon: 'cloud', items: { mint: 'common', candy: 'rare', fire: 'rare', magic: 'epic', gold: 'legendary' } },

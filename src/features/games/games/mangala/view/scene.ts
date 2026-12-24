@@ -17,9 +17,9 @@ import { FLAT, STONE, pile, type Bowl, type Spot } from './piles';
 
  
 const MARBLE = packed('textures', 'marble.jpg');
-const COUNTS = require('../../../../../../assets/games/ornaments/counts.png') as number;
-const BORDER = require('../../../../../../assets/games/ornaments/border.png') as number;
-const ROSETTE = require('../../../../../../assets/games/ornaments/rosette.png') as number;
+const COUNTS = packed('small', 'ornaments/counts.png');
+const BORDER = packed('small', 'ornaments/border.png');
+const ROSETTE = packed('small', 'ornaments/rosette.png');
 
 export interface Sowing { pit: number; path: readonly number[]; from?: readonly number[]; won?: number; side: 0 | 1; sweep?: { by: 0 | 1; won: number } | null }
 export interface MangalaScene extends StageScene {

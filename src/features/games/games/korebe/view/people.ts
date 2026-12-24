@@ -7,7 +7,6 @@ import { FLAG, SPEED, type SeenMan } from '../engine/sim';
 import { PACE } from './pace';
 import { BANDS } from '../skins';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 const FILES = {
   girl: { model: packed('korebe', 'girl.glb'), low: packed('korebe', 'girl_low.glb'), skin: packed('korebe', 'girl.jpg'), dye: packed('korebe', 'girl_dye.jpg'), clips: packed('korebe', 'girl_clips.glb') },
   boy: { model: packed('korebe', 'boy.glb'), low: packed('korebe', 'boy_low.glb'), skin: packed('korebe', 'boy.jpg'), dye: packed('korebe', 'boy_dye.jpg'), clips: packed('korebe', 'boy_clips.glb') },

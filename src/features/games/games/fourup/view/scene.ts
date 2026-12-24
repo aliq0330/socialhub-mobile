@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-import { loadPicture } from '../../../kit/stage/assets';
+import { loadPicture, packed } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { makeFinish } from '../../../kit/stage/finish';
 import { lightRoom } from '../../../kit/stage/room';
@@ -14,7 +14,7 @@ import { WALNUT, createRoundTable } from '../../../kit/stage/table';
 import { DISCS, FRAMES } from '../skins';
 
  
-const INLAY = { a: require('../../../../../../assets/games/ornaments/star.png') as number, b: require('../../../../../../assets/games/ornaments/rosette.png') as number };
+const INLAY = { a: packed('small', 'ornaments/star.png'), b: packed('small', 'ornaments/rosette.png') };
 
 export interface FourScene extends StageScene {
   sync(cells: readonly number[]): void;

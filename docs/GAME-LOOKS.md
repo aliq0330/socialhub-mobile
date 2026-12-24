@@ -18,6 +18,7 @@ colours in `colors.gameCards`, picture and name size in `components/coverArt.ts`
 | Renk Fırtınası (Color Storm) | Night sky over a round table, a pinwheel of four elements | Bungee | `storm` |
 | Şehrin Sahibi (City Tycoon) | Seaside at sunset: turquoise header, golden sun, deep blue ground, coral roofs | DynaPuff Bold | `skyline` |
 | Gemideki Hain (The Traitor Aboard) | Space ship at night: ice blue on deep navy, warning orange and red | Chakra Petch Bold | `starship` |
+| Yakan Top (Dodgeball) | Sports hall in the evening: cherry red and royal blue on deep navy, sun yellow | Racing Sans One | `dodgeball` |
 | Dev Top (Giant Ball) | Street at night before kick-off: neon turquoise and warm red on violet blue | Kanit Black Italic | `giantball` |
 | Ejderha Geçidi (Dragon Pass) | Inside a volcano: ember orange on plum black, violet rock | Metamorphous | `flames` |
 | Hangisi Sahte? (Spot the Fake) | Sunny villa by the pool: deep blue, sea green, sun yellow | Coiny | `disguise` |
