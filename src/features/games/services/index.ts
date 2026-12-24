@@ -1,14 +1,25 @@
-import { isSupabaseConfigured, supabaseConfig } from '@/core/config';
+import { gamesLiveProvider, isSupabaseConfigured, roomsUrl, supabaseConfig } from '@/core/config';
+import { TopicLine } from '@/core/relay/topicLine';
 import { supabase } from '@/services/supabase/client';
 import { newId } from '@/shared/utils/id';
 
 import type { GamesService } from './gamesService';
-import { SupabaseGamesService } from './supabase/supabaseGamesService';
+import { SupabaseGamesService, type LivePictures } from './supabase/supabaseGamesService';
 import { unavailableGamesService } from './unavailableGamesService';
+
+/** Ghosts and drawings through the relay on Cloudflare (docs/ROOMS-SERVER.md). A stroke waits for the line, an old car is worthless. */
+const throughRelay: LivePictures = <P extends object>(topic: string, onPacket: (raw: unknown) => void) =>
+  new TopicLine<P>({
+    url: roomsUrl,
+    topic,
+    onPacket,
+    hold: topic.endsWith(':ghost') ? 0 : 64,
+    getAccessToken: async () => (await supabase?.auth.getSession())?.data.session?.access_token ?? null,
+  });
 
 /** The one place that chooses the backend. No backend means no games, never made-up ones. */
 function createService(): GamesService {
-  if (isSupabaseConfigured && supabase && supabaseConfig.configured) return new SupabaseGamesService(supabase);
+  if (isSupabaseConfigured && supabase && supabaseConfig.configured) return new SupabaseGamesService(supabase, gamesLiveProvider === 'cloudflare' ? throughRelay : null);
   return unavailableGamesService;
 }
 

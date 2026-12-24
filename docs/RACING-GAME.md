@@ -105,7 +105,7 @@ starts, and the verifier replays with it. A driver without a lobby choice (an ap
   the screen says "Waiting for the green light".
 - **Grid slot:** a driver's slot is their place in the room's player list (`_racing_view` → `runs[].slot`); the phone and the verifier both
   read it from the server.
-- **Ghosts:** each phone sends its pose 5 times a second (`GHOST_HZ`) on the room's private Broadcast topic `game:<room>:ghost`
+- **Ghosts:** each phone sends its pose 5 times a second (`GHOST_HZ`) on the room's private topic `game:<room>:ghost` (since 2026-12-24 carried by the relay on Cloudflare, same topic name and same database permission: `docs/ROOMS-SERVER.md`; the Supabase numbers below are for the way back)
   (`can_use_subway_ghost` lets only the room's joined players use it, and only while the room is open). A packet is ~120 bytes
   (`racing/engine/ghost.ts`: user, car, paint, status, race time, position, heading, velocity, distance, lap) and is validated on receipt
   (sender must be another player of the room, known car, every number in range). The receiver draws each ghost 0.48 s in the past

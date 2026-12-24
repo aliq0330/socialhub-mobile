@@ -88,7 +88,7 @@ time that comes out:
   place; points (n − place + 1) × 100; the usual game results (rank, win for place 1) are written once.
 
 ### Ghosts (other riders on the track)
-Private Realtime topic `game:<room>:ghost`, event `pose`, allowed only for joined players of a waiting or running subway room
+Private topic `game:<room>:ghost` (since 2026-12-24 carried by the relay on Cloudflare, same topic name and same database permission: `docs/ROOMS-SERVER.md`; the Supabase numbers below are for the way back), event `pose`, allowed only for joined players of a waiting or running subway room
 (`can_use_subway_ghost`, two `realtime.messages` policies). Each phone samples its pose 10 times a second and sends a packet every
 max(0.7 s, 0.2 s × riders); others draw it `ghostDelay` seconds in the past with interpolation (`engine/ghost.ts`, `GhostTrack`). Packets are
 validated on receipt (size, numbers, known rider). Ghosts are only a picture: they decide nothing.

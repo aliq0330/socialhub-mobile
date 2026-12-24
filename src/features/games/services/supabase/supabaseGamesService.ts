@@ -32,12 +32,18 @@ async function functionErrorCode(error: unknown): Promise<string> {
 
 const toStatus = (status: string): RealtimeStatus => (status === 'SUBSCRIBED' ? 'connected' : status === 'CLOSED' ? 'closed' : 'reconnecting');
 
+/** Opens a private topic between the phones of a game room (`game:<room>:ghost`, `game:<room>:draw:<drawer>`). */
+export type LivePictures = <P extends object>(topic: string, onPacket: (raw: unknown) => void) => { send(packet: P): void; close(): void };
+
 export class SupabaseGamesService implements GamesService {
   readonly source = 'supabase' as const;
   private readonly client: GamesClient;
+  private readonly live: LivePictures | null;
 
-  constructor(client: GamesClient) {
+  /** `live` carries the ghosts and drawings (the relay on Cloudflare); without it they go through Supabase Realtime. */
+  constructor(client: GamesClient, live: LivePictures | null = null) {
     this.client = client;
+    this.live = live;
   }
 
   private async rpc<T>(name: string, args: Record<string, unknown>, map: (raw: unknown) => T): Promise<ServiceResult<T>> {
@@ -266,7 +272,7 @@ export class SupabaseGamesService implements GamesService {
 
   /**
    * The riders of a race send their poses here (`game:<room id>:ghost`); realtime.messages policies (can_use_subway_ghost) let
-   * only the room's joined riders send and receive, and only while the race room is open.
+   * only the room's joined riders send and receive, and only while the race room is open. The relay asks the same function.
    */
   subwayGhosts(roomId: string, onPacket: (raw: unknown) => void) {
     return this.pictures<GhostPacket>(`game:${roomId}:ghost`, 'pose', onPacket);
@@ -309,7 +315,8 @@ export class SupabaseGamesService implements GamesService {
   }
 
   /** A private broadcast topic between phones: ghosts of a race, a live drawing. The server decides who may send and receive. */
-  private pictures<P extends object>(topic: string, event: string, onPacket: (raw: unknown) => void) {
+  private pictures<P extends object>(topic: string, event: string, onPacket: (raw: unknown) => void): { send(packet: P): void; close(): void } {
+    if (this.live) return this.live(topic, onPacket);
     let channel: RealtimeChannel | null = null;
     let closed = false;
     void (async () => {

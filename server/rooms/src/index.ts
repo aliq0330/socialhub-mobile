@@ -2,6 +2,7 @@
  * SocialHub room relay. A phone opens `wss://…/room/<room id>?e=<epoch>` offering the protocols `sh1, <Supabase access token>`.
  * The Worker checks the membership and hands the socket to the room's Durable Object, which relays movement, emotes and control
  * hints between the members and tells them who is here. Nothing is stored except each socket's token while it is open.
+ * `/topic/<name>` is the smaller sibling for the live pictures of games: ghosts of a race, a live drawing (`topic.ts`).
  */
 import {
   CLOSE_EXTRA_SESSION,
@@ -19,12 +20,19 @@ import {
   tokenFromProtocols,
   userIdOfToken,
 } from '../../../src/features/world/engine/relayProtocol.ts';
+import { parseTopic } from '../../../src/core/relay/topics.ts';
 import type { ControlEvent } from '../../../src/features/world/engine/ports.ts';
 
-import { roomAccess, type AccessEnv } from './access.ts';
+import { roomAccess, topicAccess, type AccessEnv } from './access.ts';
+import { take, type Buckets } from './limits.ts';
+
+export { Topic } from './topic.ts';
 
 export interface Env extends AccessEnv {
   ROOMS: DurableObjectNamespace;
+  TOPICS: DurableObjectNamespace;
+  /** Set by the deploy: the fingerprint of the code. */
+  BUILD?: string;
 }
 
 /** Sockets one room takes (the database caps a room at 200 people). */
@@ -54,37 +62,35 @@ interface Meta {
   c: number;
 }
 
-function take(buckets: Map<string, { tokens: number; at: number }>, id: string, perSecond: number, burst: number): boolean {
-  const now = Date.now();
-  const b = buckets.get(id) ?? { tokens: burst, at: now };
-  b.tokens = Math.min(burst, b.tokens + ((now - b.at) / 1000) * perSecond);
-  b.at = now;
-  buckets.set(id, b);
-  if (b.tokens < 1) return false;
-  b.tokens -= 1;
-  return true;
-}
+/** What the Worker says when the database did not say yes. */
+const REFUSED = { no: ['forbidden', 403], expired: ['unauthorized', 401], unknown: ['try again', 503] } as const;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === '/health') return new Response('ok');
-    const roomId = url.pathname.match(/^\/room\/([^/]+)$/)?.[1] ?? '';
-    if (!isRoomId(roomId)) return new Response('not found', { status: 404 });
+    // The build is what `tools/workers/deploy.mjs` compares, so that an unchanged server is not deployed again.
+    if (url.pathname === '/health') return new Response(`ok ${env.BUILD ?? 'dev'}`);
+    const [, kind, name = '', ...rest] = url.pathname.split('/');
+    const topic = kind === 'topic' ? parseTopic(name) : null;
+    if (rest.length > 0 || !(topic || (kind === 'room' && isRoomId(name)))) return new Response('not found', { status: 404 });
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('expected websocket', { status: 426 });
 
     const token = tokenFromProtocols(request.headers.get('Sec-WebSocket-Protocol'));
-    if (!token) return new Response('unauthorized', { status: 401 });
-    const access = await roomAccess(env, token, roomId);
-    if (access === 'expired') return new Response('unauthorized', { status: 401 });
-    if (access === 'no') return new Response('forbidden', { status: 403 });
-    if (access === 'unknown') return new Response('try again', { status: 503 });
-    const userId = userIdOfToken(token);
-    if (!userId) return new Response('unauthorized', { status: 401 });
+    const userId = token && userIdOfToken(token);
+    if (!token || !userId) return new Response('unauthorized', { status: 401 });
+    // The user id is only believed because Supabase accepts the same token here.
+    const access = topic ? await topicAccess(env, token, name, topic, userId) : await roomAccess(env, token, name);
+    if (access !== 'yes') return new Response(REFUSED[access][0], { status: REFUSED[access][1] });
 
-    // Only this Worker can reach a room object, so the object trusts these headers.
-    const headers = new Headers({ Upgrade: 'websocket', 'x-user': userId, 'x-room': roomId, 'x-token': token, 'x-epoch': url.searchParams.get('e') ?? '0' });
-    return env.ROOMS.get(env.ROOMS.idFromName(roomId)).fetch('https://room/join', { headers });
+    // Only this Worker can reach the objects, so they trust these headers.
+    const headers = new Headers({ Upgrade: 'websocket', 'x-user': userId, 'x-token': token });
+    if (topic) {
+      headers.set('x-topic', name);
+      return env.TOPICS.get(env.TOPICS.idFromName(name)).fetch('https://topic/join', { headers });
+    }
+    headers.set('x-room', name);
+    headers.set('x-epoch', url.searchParams.get('e') ?? '0');
+    return env.ROOMS.get(env.ROOMS.idFromName(name)).fetch('https://room/join', { headers });
   },
 };
 
@@ -92,8 +98,8 @@ export class Room implements DurableObject {
   private readonly ctx: DurableObjectState;
   private readonly env: Env;
   /** Token buckets per socket. Lost when the object sleeps, which only happens when nobody is sending. */
-  private readonly buckets = new Map<string, { tokens: number; at: number }>();
-  private readonly asks = new Map<string, { tokens: number; at: number }>();
+  private readonly buckets: Buckets = new Map();
+  private readonly asks: Buckets = new Map();
 
   constructor(ctx: DurableObjectState, env: Env) {
     this.ctx = ctx;
@@ -114,9 +120,10 @@ export class Room implements DurableObject {
     const now = Date.now();
     const epoch = Number(h.get('x-epoch'));
     const meta: Meta = { id: crypto.randomUUID(), u: userId, room: h.get('x-room') ?? '', e: Number.isSafeInteger(epoch) ? epoch : 0, j: now, c: now };
-    await this.ctx.storage.put(`t:${meta.id}`, h.get('x-token') ?? '');
+    // Accepted before anything is awaited: a sweep that runs meanwhile sees the socket and does not clear the storage.
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment(meta);
+    await this.ctx.storage.put(`t:${meta.id}`, h.get('x-token') ?? '');
     this.announce();
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(now + SWEEP_MS);
     return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': RELAY_SUBPROTOCOL } });

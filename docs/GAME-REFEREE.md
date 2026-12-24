@@ -23,7 +23,7 @@ The function checks the deadline by the server's clock, so an early tick does no
 
 ## Empty chairs and live pictures
 - `cpu:n` ids inside a state are chairs played by the engine itself (Batak, Vampir Köylü): the engine moves them on `timeout`, so any phone's tick keeps them going.
-- **Live drawing (Çiz ve Tahmin Et):** the lines never go through the referee. The one who draws broadcasts on the private topic `game:<room>:draw:<their id>`
+- **Live drawing (Çiz ve Tahmin Et):** the lines never go through the referee. The one who draws broadcasts on the private topic `game:<room>:draw:<their id>` through the relay on Cloudflare (`docs/ROOMS-SERVER.md`)
   (`gamesService.drawing`; policy `can_use_draw_topic`: only that person sends, only the room receives), in packets of new points every 110 ms and the whole sheet every
   4 s for late joiners and lost packets. `view/ink.ts` checks everything that arrives. The word, the guesses and the points are the referee's alone.
 - Against the computer the phone looks at the drawing with a small network (`view/recognise.ts`, trained by `tools/games/sketch/`); nothing is sent anywhere.

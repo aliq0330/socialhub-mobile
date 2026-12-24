@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["@cloudflare/workers-types"]
   },
-  "include": ["src/**/*.ts", "../../src/features/world/engine/relayProtocol.ts"]
+  "include": ["src/**/*.ts", "../../src/features/world/engine/relayProtocol.ts", "../../src/core/relay/topics.ts"]
 }

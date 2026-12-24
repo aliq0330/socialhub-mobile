@@ -13,7 +13,7 @@ merge to main  ──►  .github/workflows/deploy.yml
                       3. database          supabase db push             (only if something is pending; waits for approval if you set reviewers)
                       4. app               eas update --branch preview  (only after the database and rooms jobs)
                       5. functions         supabase functions deploy subway-verify --no-verify-jwt --use-api --yes  (same condition as app)
-                      6. rooms             wrangler deploy of server/rooms to Cloudflare (same condition; needs CLOUDFLARE_API_TOKEN and
+                      6. rooms             wrangler deploy of server/rooms to Cloudflare, only when its code changed (same condition; needs CLOUDFLARE_API_TOKEN and
                                            CLOUDFLARE_ACCOUNT_ID, otherwise it warns and skips: docs/ROOMS-SERVER.md)
 ```
 The Edge Function checks the user itself (`/auth/v1/user`), so JWT verification at the gateway is off. It reads `SUPABASE_URL` and

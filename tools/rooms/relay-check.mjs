@@ -7,6 +7,9 @@ import { spawn } from 'node:child_process';
 import http from 'node:http';
 import path from 'node:path';
 
+import { TopicLine } from '../../src/core/relay/topicLine.ts';
+import { decodeGhost, encodeGhost } from '../../src/features/games/games/racing/engine/ghost.ts';
+import { readPacket } from '../../src/features/games/games/sketch/view/ink.ts';
 import { CloudflareRelayTransport } from '../../src/features/world/services/cloudflare/relayTransport.ts';
 import { frame } from '../../src/features/world/engine/relayProtocol.ts';
 
@@ -24,18 +27,28 @@ const supabase = http.createServer((req, res) => {
   req.on('end', () => {
     const sub = JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')).sub;
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify(req.url === '/rest/v1/rpc/can_use_room_channel' && JSON.parse(body).topic === `room:${ROOM}` && members.has(sub)));
+    const { topic, sending } = JSON.parse(body);
+    const allowed = {
+      '/rest/v1/rpc/can_use_room_channel': () => topic === `room:${ROOM}`,
+      '/rest/v1/rpc/can_use_subway_ghost': () => topic === `game:${ROOM}:ghost`,
+      '/rest/v1/rpc/can_use_draw_topic': () => topic.startsWith(`game:${ROOM}:draw:`) && (!sending || topic.endsWith(sub)),
+    }[req.url];
+    res.end(JSON.stringify(!!allowed?.() && members.has(sub)));
   });
 });
 await new Promise((done) => supabase.listen(0, '127.0.0.1', done));
 
-const wrangler = spawn(
-  'npx',
-  ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--var', `SUPABASE_URL:http://127.0.0.1:${supabase.address().port}`],
-  { cwd: path.join(ROOT, 'server/rooms'), stdio: ['ignore', 'pipe', 'pipe'], detached: true },
-);
 let output = '';
-for (const stream of [wrangler.stdout, wrangler.stderr]) stream.on('data', (d) => (output += d));
+const startServer = () => {
+  const w = spawn(
+    'npx',
+    ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--var', `SUPABASE_URL:http://127.0.0.1:${supabase.address().port}`],
+    { cwd: path.join(ROOT, 'server/rooms'), stdio: ['ignore', 'pipe', 'pipe'], detached: true },
+  );
+  for (const stream of [w.stdout, w.stderr]) stream.on('data', (d) => (output += d));
+  return w;
+};
+let wrangler = startServer();
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 let failed = 0;
@@ -135,6 +148,71 @@ try {
   check('a flood closes the socket', (await until(() => c.code !== null)) && c.code === 4429);
   check('and the others are told it left', await until(() => a.members.length === 1));
   await a.t.close();
+
+  // ---- live pictures of the games: ghosts of a race, a live drawing ----
+  members.add(uid(2));
+  const line = (n, topic, hold = 0) => {
+    const l = { got: [] };
+    l.t = new TopicLine({ url: URL_WS, topic, hold, getAccessToken: async () => token(n), onPacket: (p) => l.got.push(p) });
+    return l;
+  };
+  const rawTopic = (n, topic) => new Promise((done) => {
+    const ws = new WebSocket(`${URL_WS}/topic/${topic}`, ['sh1', token(n)]);
+    ws.code = null;
+    ws.onopen = () => done(ws);
+    ws.onclose = (e) => { ws.code = e.code; done(ws); };
+  });
+  const GHOST = `game:${ROOM}:ghost`;
+  const pose = (t) => ({ t, x: t * 10, y: 0, z: 0, heading: 0, vx: 10, vz: 0, d: t * 10, lap: 0 });
+  const car = (n, t) => encodeGhost(uid(n), 'aurora_gt', 1, 'driving', pose(t));
+  const racers = [1, 2, 3].map((n) => line(n, GHOST));
+  let beat = 0;
+  const driving = setInterval(() => { beat += 1; racers.forEach((r, i) => r.t.send(car(i + 1, beat / 5))); }, 200);
+  check('three racers see each other’s ghosts', await until(() => racers.every((r) => new Set(r.got.map((p) => p.u)).size === 2), 6000));
+  await sleep(2000);
+  clearInterval(driving);
+  await sleep(300);
+  check('nobody gets their own ghost back, and the packets arrive in order', racers.every((r, i) => r.got.every((p) => p.u !== uid(i + 1)) && [1, 2, 3].every((n) => { const t = r.got.filter((p) => p.u === uid(n)).map((p) => p.q[0]); return t.every((x, k) => k === 0 || x > t[k - 1]); })));
+  check('the game accepts what arrives', racers[0].got.length > 10 && racers[0].got.every((p) => decodeGhost(p, [uid(2), uid(3)]) !== null));
+
+  const before = racers[1].got.length;
+  const cheat = await rawTopic(3, GHOST);
+  cheat.send(JSON.stringify(['x', car(1, 99)]));
+  cheat.send(JSON.stringify(['x', { ...car(3, 99), pad: 'x'.repeat(5000) }]));
+  cheat.send('garbage');
+  await sleep(400);
+  check('a ghost in somebody else’s name, an oversized one and garbage are dropped', racers[1].got.length === before);
+  check('a person outside the race is refused', (await rawTopic(9, GHOST)).code !== null);
+  check('a topic that does not exist is refused', (await rawTopic(1, `game:${ROOM}:chat`)).code !== null);
+  for (let i = 0; i < 200; i += 1) cheat.send(JSON.stringify(['x', car(3, i)]));
+  check('a flood closes the socket', (await until(() => cheat.code !== null)) && cheat.code === 4429);
+  racers.forEach((r) => r.t.close());
+
+  const DRAW = `game:${ROOM}:draw:${uid(1)}`;
+  const viewer = line(2, DRAW);
+  await sleep(500);
+  const drawer = line(1, DRAW, 64);
+  drawer.t.send({ turn: 1, k: 'pts', id: 1, c: 0, w: 1, at: 0, p: [10, 10, 20, 20] });
+  check('the first stroke arrives although the line was not open yet', await until(() => viewer.got.length === 1, 6000));
+  viewer.t.send({ turn: 1, k: 'clear' });
+  const strokes = Array.from({ length: 500 }, (_, i) => ({ id: i, c: 15, w: 3, p: Array(60).fill(1000) }));
+  drawer.t.send({ turn: 1, k: 'all', paper: 3, strokes });
+  check('the biggest sheet arrives whole and the game accepts it', (await until(() => viewer.got.length === 2)) && readPacket(viewer.got[1])?.strokes.length === 500);
+  await sleep(300);
+  check('a viewer cannot draw', drawer.got.length === 0);
+
+  // The server goes away and comes back: the line must return without anybody's help.
+  const port = PORT;
+  process.kill(-wrangler.pid, 'SIGTERM');
+  await sleep(1500);
+  wrangler = startServer();
+  for (let i = 0; i < 60 && !(await fetch(`http://127.0.0.1:${port}/health`).then((r) => r.ok, () => false)); i += 1) await sleep(250);
+  const count = viewer.got.length;
+  const pen = setInterval(() => drawer.t.send({ turn: 1, k: 'undo' }), 200);
+  check('after a restart of the server both sides come back by themselves', await until(() => viewer.got.length > count, 25_000));
+  clearInterval(pen);
+  drawer.t.close();
+  viewer.t.close();
 } finally {
   process.kill(-wrangler.pid, 'SIGTERM');
   supabase.close();
