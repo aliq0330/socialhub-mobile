@@ -87,7 +87,7 @@ function prepareCache(): void {
   cacheReady = true;
   const dir = cacheDir();
   dir.create({ intermediates: true, idempotent: true });
-  const current = new Set([...Object.values(VENUE_PACKS), ...SHARED_VENUE_PACKS, ...CLOTHES_PACKS, ...Object.values(GAME_PACKS), ...RACING_PACKS, ...HOMES_PACKS, ...HOMES_PICTURES, ...NIGHTFALL_PACKS].map((ref) => Asset.fromModule(ref).hash));
+  const current = new Set([...Object.values(VENUE_PACKS), ...SHARED_VENUE_PACKS, ...CLOTHES_PACKS, ...RACING_PACKS, ...HOMES_PACKS, ...HOMES_PICTURES, ...NIGHTFALL_PACKS, ...Object.values(GAME_PACKS).flat()].map((ref) => Asset.fromModule(ref).hash));
   for (const f of dir.list()) if (f instanceof File && !current.has(f.name.split('-')[0]!)) f.delete();
 }
 

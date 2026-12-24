@@ -243,6 +243,15 @@ export default {
       rule3: 'Dash into the ball to shoot. The faster you are, the harder the shot; a rival you dash into falls over.',
       rule4: 'Nobody is ever out. If the ball rolls over you, you are up again in two seconds. A sphere of fire makes your shots burn for a while.',
     },
+    dragon: {
+      name: 'Dragon Pass',
+      tagline: 'A bridge of glass, lava and a golden egg',
+      description: 'A bridge of glass inside a volcano. Find the false tile, dodge the dragon’s fire, be the first in the nest of the golden egg and hold your place.',
+      rule1: 'In every row two of three tiles hold and one is false. False glass breaks, and whoever falls starts again.',
+      rule2: 'Every so often all the glass comes back, and the false tiles are dealt out anew.',
+      rule3: 'Jump from tile to tile and push whoever is in your way. The dragon roars first: leave the red tiles, and jump over its tail.',
+      rule4: 'The order in which you reach the nest is your place. Whoever is pushed out loses it and starts again.',
+    },
     starship: {
       name: 'Traitor on Board',
       tagline: 'One of you is a traitor',

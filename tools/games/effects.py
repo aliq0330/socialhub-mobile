@@ -821,7 +821,56 @@ def tackle():
     return room(fade(mix((kick(.9, 150, 52, .22), 0), (bandpass(noise(.2), 500, 2600) * np.exp(-t_(.2) * 20) * .8, 0), (glide(.34, 640, 210, 5, (1, .3)) * .32, .03))), .18, .3)
 
 
-ALL = [thump, bigkick, grapple, crash, glove, tackle, wind_jump, wind_land, wind_near, wind_bead, wind_turbo, wind_fall, wind_back, wind_rail, wind_flip, wind_count, wind_go, wind_finish, crown, disc, spill, line, pebble, store, scoop, domino, knock, build, landmark, coins, cash, plane, freeze, klaxon, vent, jobdone, meeting, launch, vote, door, blackout, reveal, steam, lane, clack, pins, gutter, machine, strike, spare, gust, whirl, hail, thunder, last, caught, slam, buzz, steal, handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
+def dragonroar():
+    """Ejderha Geçidi: a big animal, not a monster: a throat that rattles, two formants that open and close, and the cave answers."""
+    d = 1.9; t = t_(d); g = np.random.default_rng(41)
+    f = 74 + 58 * np.sin(np.pi * np.clip(t / 1.25, 0, 1)) ** 1.4 + 5 * np.sin(2 * np.pi * 5.1 * t)
+    ph = 2 * np.pi * np.cumsum(f * (1 + .012 * np.convolve(g.normal(size=len(t)), np.ones(400) / 400, 'same') * 20)) / SR
+    throat = sum(np.sin(ph * k + k * .7) / k ** .75 for k in range(1, 22)) * (.62 + .38 * np.sign(np.sin(ph * .5)) * np.clip(t / .3, 0, 1)); air = noise(d) * (.55 + .45 * np.sin(ph))
+    x = throat * .5 + air * .9
+    a = np.clip((t - .05) / .35, 0, 1) * np.clip((1.5 - t) / .5, 0, 1)
+    x = lowpass(x, 420) * .8 + bandpass(x, 420, 900) * (.6 + a) + bandpass(x, 950, 1900) * .9 * a + highpass(x, 2400) * .16 * a
+    return room(fade(np.tanh(x * 1.1) * np.clip(t / .09, 0, 1) * np.clip((d - t) / .75, 0, 1) ** 1.3, .01, .1), .42, 1.7)
+
+
+def dragonfire():
+    """Ejderha Geçidi: a breath of fire: it catches, rushes and flutters out."""
+    d = 1.7; t = t_(d); g = np.random.default_rng(42)
+    slow = np.interp(t, np.linspace(0, d, 44), g.uniform(.55, 1, 44)); body = lowpass(noise(d), 520) * 1.9 + bandpass(noise(d), 500, 1500) * .9 * slow + highpass(noise(d), 3200) * .2 * slow
+    catch = np.sin(2 * np.pi * np.cumsum(48 + 120 * np.exp(-t * 16)) / SR) * np.exp(-t * 6) * 1.1
+    pops = np.zeros(len(t)); [pops.__setitem__(int(q * SR), g.uniform(.4, 1)) for q in g.uniform(.2, 1.4, 26)]
+    return room(fade((body * np.clip(t / .07, 0, 1) * np.clip((d - t) / .95, 0, 1) ** 1.5 + catch + np.convolve(pops, np.exp(-np.arange(500) / 60), 'same') * .5), .004, .15), .25, 1.0)
+
+
+def glasscrack():
+    """Ejderha Geçidi: false glass gives: three ticks that run across it."""
+    g = np.random.default_rng(43); x = lambda v, f: fade(ring(.13, (f, .8, 55), (f * 1.52, .55, 75), (f * 2.31, .4, 95)) * v + highpass(noise(.13), 4200) * np.exp(-t_(.13) * 150) * v * .9)
+    return room(mix(*[(x(v, f), at) for at, v, f in ((0, 1, 2350), (.055, .7, 3100), (.09, .5, 2750), (.15, .85, 3600), (.2, .45, 4300), (.235, .6, 3300))]), .22, .6)
+
+
+def shatter():
+    """Ejderha Geçidi: a sheet of glass falls to pieces, and the pieces fall into the fire."""
+    g = np.random.default_rng(44); d = .5; t = t_(d); hit = fade(highpass(noise(d), 1800) * np.exp(-t * 17) * 1.1 + bandpass(noise(d), 300, 900) * np.exp(-t * 34) * .9)
+    bits = [(ring(.3, (f, .5, g.uniform(16, 34)), (f * 1.47, .3, 40), (f * 2.6, .2, 60)) * g.uniform(.18, .55), float(q)) for f, q in zip(g.uniform(1700, 6200, 26), np.sort(g.uniform(.01, .62, 26) ** 1.25))]
+    return room(mix((hit, 0), *bits), .3, .9)
+
+
+def glasschime():
+    """Ejderha Geçidi: sound glass under a foot: one warm glass note, and its fifth."""
+    d = .75; t = t_(d)
+    return room(fade(ring(d, (740, .8, 7), (1110, .4, 9), (1482, .3, 12), (2226, .16, 17), (3334, .08, 26)) * np.clip(t / .004, 0, 1), .002, .1), .4, 1.2)
+
+
+def sizzle():
+    """Ejderha Geçidi: into the lava, the cartoon way: a plop and a long hiss."""
+    d = 1.3; t = t_(d); g = np.random.default_rng(45)
+    plop = np.sin(2 * np.pi * np.cumsum(130 + 380 * np.clip((t - .03) / .1, 0, 1) ** 2) / SR) * np.exp(-((t - .08) / .05) ** 2) * .9
+    hiss = highpass(noise(d), 2600) * np.interp(t, np.linspace(0, d, 60), g.uniform(.4, 1, 60)) * np.clip((t - .09) / .05, 0, 1) * np.exp(-t * 2.9) * .75
+    bub = sum(np.sin(2 * np.pi * np.cumsum(f * (1 + 2.2 * np.clip(t - q, 0, 1))) / SR) * np.exp(-((t - q - .03) / .022) ** 2) * .3 for f, q in zip(g.uniform(150, 330, 7), g.uniform(.2, .95, 7)))
+    return room(fade(plop + hiss + bub, .003, .15), .2, .7)
+
+
+ALL = [thump, bigkick, grapple, crash, glove, tackle, dragonroar, dragonfire, glasscrack, shatter, glasschime, sizzle, wind_jump, wind_land, wind_near, wind_bead, wind_turbo, wind_fall, wind_back, wind_rail, wind_flip, wind_count, wind_go, wind_finish, crown, disc, spill, line, pebble, store, scoop, domino, knock, build, landmark, coins, cash, plane, freeze, klaxon, vent, jobdone, meeting, launch, vote, door, blackout, reveal, steam, lane, clack, pins, gutter, machine, strike, spare, gust, whirl, hail, thunder, last, caught, slam, buzz, steal, handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

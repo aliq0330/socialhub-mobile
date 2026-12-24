@@ -243,6 +243,15 @@ export default {
       rule3: 'Topa doğru atılıp vur. Hızın ne kadar yüksekse şut o kadar sert olur; atıldığın rakip yere düşer.',
       rule4: 'Kimse elenmez. Top üstünden geçerse iki saniyede ayaktasın. Ateş kürelerini alan bir süre alevli vurur.',
     },
+    dragon: {
+      name: 'Ejderha Geçidi',
+      tagline: 'Cam köprü, lav ve altın yumurta',
+      description: 'Yanardağın içinde camdan bir köprü. Sahte camı bul, ejderhanın ateşinden kaç, altın yumurtanın yuvasına ilk sen var ve yerini koru.',
+      rule1: 'Her sırada üç camdan ikisi sağlam, biri sahtedir. Sahte cam kırılır, düşen baştan başlar.',
+      rule2: 'Belli aralıklarla bütün camlar geri gelir ve sahte olanlar yeniden rastgele dağılır.',
+      rule3: 'Zıplayarak ilerle, önündekini iterek düşür. Ejderha önce kükrer: kızaran camdan kaç, kuyruk gelince zıpla.',
+      rule4: 'Yuvaya varış sırası dereceni belirler. Yuvadan itilen yerini kaybeder ve baştan başlar.',
+    },
     starship: {
       name: 'Gemideki Hain',
       tagline: 'Aranızdan biri hain',

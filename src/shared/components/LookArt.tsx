@@ -70,6 +70,7 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
     case 'megaphone':
     case 'starship':
     case 'giantball':
+    case 'flames':
     case 'skyline':
     case 'tulip':
     case 'discs':
@@ -364,6 +365,22 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
             <Path d="M216 80V50M237 95L267 86M229 120L246 146M203 120L186 146M195 95L165 86" stroke={c.header} strokeWidth={5} />
             <Path d="M250 58L318 8" stroke={c.warning} strokeWidth={4} strokeLinecap="round" /><Circle cx={322} cy={6} r={6} fill={c.warning} />
           </G>
+        </>
+      );
+    case 'flames':
+      // a dragon's head above burning rock, the golden egg and a glass that breaks
+      return (
+        <>
+          <Circle cx={316} cy={92} r={92} fill={c.danger} opacity={0.22} /><Circle cx={316} cy={96} r={62} fill={c.accent} opacity={0.28} />
+          <Path d="M150 210L196 128L222 156L262 96L300 150L344 104L372 146L412 86V210Z" fill={c.ground} />
+          <Path d="M240 60C262 26 312 14 352 30C346 40 338 46 330 48C356 56 370 78 368 104C360 96 352 92 344 92C346 112 334 130 314 138C318 126 316 118 310 112C290 122 262 118 238 106L198 98C194 90 200 80 210 78C218 66 228 62 240 60Z" fill="#E4452F" />
+          <Path d="M300 36C322 22 350 -2 392 0C372 12 356 30 342 48ZM318 44C346 40 376 34 402 44C378 50 356 62 336 66Z" fill={c.warning} />
+          <Path d="M258 66L284 72C280 84 264 84 258 66Z" fill={c.warning} /><Path d="M270 68L274 80" stroke={c.ground} strokeWidth={3.4} strokeLinecap="round" />
+          <Path d="M206 98L212 112L218 100L226 116L232 103L242 118L246 106" fill={c.onHeader} />
+          <G opacity={0.5}><Path d="M196 104C168 98 140 112 112 100C122 116 92 120 74 114C88 128 118 134 136 128C126 140 150 144 164 134C180 134 194 122 202 114Z" fill={c.accent} /><Path d="M192 107C172 104 152 116 128 112C142 124 172 128 194 112Z" fill={c.warning} /></G>
+          <Path d="M58 210V188H104V210ZM118 210V180H164V210Z" fill={c.accent} opacity={0.75} /><Path d="M58 188H104M118 180H164" stroke={c.warning} strokeWidth={4} /><Path d="M136 180L142 194L134 210M142 194L156 200" stroke={c.onHeader} strokeWidth={2} fill="none" />
+          <Path transform="translate(330 40)" d="M24 160C10 160 6 146 10 132C14 118 20 110 24 110C28 110 34 118 38 132C42 146 38 160 24 160Z" fill={c.warning} />
+          {[[60, 40], [96, 66], [150, 34], [178, 60], [40, 82], [386, 118], [120, 156]].map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={i % 2 ? 2 : 3} fill={c.accent} opacity={0.85} />)}
         </>
       );
     case 'starship':
