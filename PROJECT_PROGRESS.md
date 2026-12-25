@@ -1952,7 +1952,29 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED`. **Doğrulanmadı:** canlı Supabase'de `pg_net` (yayın akışı kendi deneme isteğiyle doğrular; olmazsa telefonlar Supabase'de kalır), gerçek gecikme, telefon.
 - **Açık iş:** 4. adım (sohbet dosyaları R2'ye; sahip panelden R2'yi açar). Herkes yeni sürüme geçince Supabase tarafı `live_link.supabase = false` ile kapatılabilir.
 
+## 10fe. Bekleme odası ekran düzeni: mockup (2026-12-25, dal `claude/vibrant-dirac-96hble`, sahibin isteği: "oyun bekleme odalarindaki buton yerleşimi mesaj akışı vs için bi düzen kuralım hem yatay hem dikey için örnek mockuplar göster")
+- **Yalnız tasarım, uygulama kodu değişmedi.** Tuval: https://claude.ai/artifact/HuqCMfduiwyzEYrsyVPRwD (öneri A: 12 ekran, B ve C seçenekleri, bugünkü ekran). Arka planlar uygulamanın kendi 3D odalarından, masaüstü Chromium'da örnek kişilerle alındı.
+- **Bugünkü ekranda görülen kusurlar:** yatayda isim etiketleri üst düğmelerin altında kalıyor; dikeyde kendi avatarı odanın çoğunu kapatıyor; mesajlar 6 saniyelik tek satır, gerisi alt sayfada.
+- **Öneri A:** üstte yalnız bilgi (çık, kod, kişiler ve hazır sayısı, "Diğer" menüsü), orta boş, solda yürüme, sağda hareket + mesaj + Hazırım, son 2-3 mesaj ekranda akar; yatayda sohbet yan panel. Dikeyde kamera daha geride başlar.
+- **A2 (sahibin isteği: "a gibi olsa ama sag alt kısım boş olsa"):** Hazırım üstte kişilerin yanında, hareket ve mesaj düğmeleri yürüme kolunun yanında, sağ alt boş (dans çemberi açıkken yatayda orada açılır). Tuvalde ilk sayfa.
+- **Açık iş:** sahibin A2 onayı bekleniyor; seçilince `LobbyHallView.tsx` ve mekân odaları (`WorldScreen.tsx`, RULES.md C.9) için uygulanır.
+
+## 10ff. Oda ekranı düzeni "A2": bekleme odaları ve mekân odaları (2026-12-25, dal `claude/vibrant-dirac-96hble`, sahibin isteği ve birleştirme onayı: "Taamm a2 yap merge et")
+
+- **Yapılan:** altı oyunun bekleme odası ve bütün mekân odaları (evler dahil) aynı ekran düzenini kullanıyor: `src/shared/venue/RoomHud.tsx` + `hudLayout.ts`. Üstte çıkış, oda, kişiler, Hazırım/Başlat ve "Diğer"; solda çubuk, yanında ifade ve sohbet; son mesajlar ekranda kalıyor (6 saniyelik pencere kalktı); sağ alt boş. Sohbet dikeyde alttan, yatayda soldan açılıyor ve oda kullanılabilir kalıyor. İfade çarkı yatayda sağda. Bekleme odasında "Hazır mısınız? / Bekleyin / Başlayalım" hazır satırları.
+- **Düzelen hatalar:** yatayda isimler üst düğmelerin altında kalıyordu; dikeyde kendi avatarı ekranı kaplıyordu (kamera artık daha geriden başlıyor, 2. ve 3. kişi karşıda duruyor).
+- **Mekân odalarında sağ alt:** sürekli düğme yok; yalnız o anda yapılabilen şey (otur/kalk, yakındaki kişi, oyun masası, evdeki eşya) görünür.
+- **Doğrulama:** `src/shared/venue/__tests__/hudLayout.test.ts` (dört telefon, iki yön); gerçek ekranlar sahte kişi ve mesajlarla Chromium'da dikey, yatay, 360x640 ve 667x375 bakıldı (sohbet, çark, menü, taklit klavye, sağ alttan kamera sürükleme; dokunma olaylarıyla aynı anda iki parmak: yürürken kamera dönüyor).
+- **Doğrulanmayan:** telefon, gerçek klavye, gerçek kişilerle oda.
+- **Durum:** `IMPLEMENTED`, `WEB_TESTED` (sahte veriyle); `DEVICE_TESTED` değil.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-25 (doksan yedinci kayıt)
+- **Görev:** Oda ekranı düzeni "A2", bekleme odaları ve mekân odaları (bölüm 10ff; mockuplar 10fe).
+- **Önemli dosyalar:** `src/shared/venue/{RoomHud,ChatPanel}.tsx`, `src/shared/venue/hudLayout.ts`, `src/features/games/kit/lobby/LobbyHallView.tsx`, `src/features/world/screens/WorldScreen.tsx`
+- **Son durum:** bölüm 10ff; sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-25 (doksan altıncı kayıt)
 - **Görev:** Sekiz oyuna yatay mod; avatarlı oyunlar ve bekleme salonları yan açılır (bölüm 10fd).
 - **Önemli dosyalar:** `src/features/games/kit/{orientation.ts,MatchFrame.tsx}`, `src/shared/utils/turnPhone.ts`, `src/shared/venue/orientation.ts`
