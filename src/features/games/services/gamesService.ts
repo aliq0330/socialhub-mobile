@@ -102,7 +102,7 @@ export interface GamesService {
   joinFromChat(messageId: string): Promise<ServiceResult<string>>;
 
   /**
-   * Sends the input tape of a finished Subway run to the `subway-verify` Edge Function, which replays it and records the time it
+   * Sends the input tape of a finished Subway run to the judge of the races (docs/GAMES-SERVER.md), which replays it and records the time it
    * finds (never a time the phone claims). `race` needs the room id, and the server then takes the course, level and seed
    * from the room; alone they are the player's own (`setup`).
    */
@@ -116,8 +116,8 @@ export interface GamesService {
   subwayGhosts(roomId: string, onPacket: (raw: unknown) => void): { send(packet: GhostPacket): void; close(): void };
 
   /**
-   * Sends the tape of a finished SocialHub Racing race (inputs + state snapshots) and the car driven to the `racing-verify` Edge
-   * Function. It replays the tape on the room's circuit, laps, mode and my grid slot (all read from the database) and records the
+   * Sends the tape of a finished SocialHub Racing race (inputs + state snapshots) and the car driven to the judge of the races.
+   * It replays the tape on the room's circuit, laps, mode and my grid slot (all read from the database) and records the
    * time, best lap and drift score of the replay; a time the phone claims is never sent.
    */
   submitRacing(input: { roomId: string; car: { vehicleId: string; paint: number }; tape: RaceTape }): Promise<ServiceResult<RacingSubmitResult>>;

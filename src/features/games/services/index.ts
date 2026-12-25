@@ -21,7 +21,7 @@ const throughRelay: LivePictures = <P extends object>(topic: string, onPacket: (
 
 /** The one place that chooses the backend. No backend means no games, never made-up ones. */
 function createService(): GamesService {
-  if (isSupabaseConfigured && supabase && supabaseConfig.configured) return new SupabaseGamesService(supabase, gamesLiveProvider === 'cloudflare' ? throughRelay : null, createLive(supabase), `${GAMES_URL}/table`);
+  if (isSupabaseConfigured && supabase && supabaseConfig.configured) return new SupabaseGamesService(supabase, gamesLiveProvider === 'cloudflare' ? throughRelay : null, createLive(supabase), `${GAMES_URL}/table`, `${GAMES_URL.replace(/^ws/, 'http')}/race`);
   return unavailableGamesService;
 }
 

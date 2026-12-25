@@ -205,6 +205,35 @@ describe('subway calls', () => {
   });
 });
 
+describe('the judge of the races on Cloudflare', () => {
+  const tape = { v: 1, inputs: 'AA', ticks: 2, snaps: '' };
+  const play = async (answer: () => Promise<Response>, token: string | null = 'login') => {
+    const asked: string[] = [];
+    const before = globalThis.fetch;
+    globalThis.fetch = (async (url: string, init: RequestInit) => { asked.push(`${url} ${new Headers(init.headers).get('authorization')}`); return answer(); }) as unknown as typeof fetch;
+    const client = {
+      auth: { getSession: () => Promise.resolve({ data: { session: token ? { access_token: token } : null } }) },
+      functions: { invoke: (name: string) => { asked.push(name); return Promise.resolve({ data: { ok: true, time_ms: 2 }, error: null }); } },
+    } as unknown as ConstructorParameters<typeof SupabaseGamesService>[0];
+    try {
+      const r = await new SupabaseGamesService(client, null, undefined, null, 'https://g/race').submitRacing({ roomId: 'r1', car: { vehicleId: 'aurora_gt', paint: 0 }, tape });
+      return { asked, r };
+    } finally { globalThis.fetch = before; }
+  };
+
+  it('is asked first; its refusal is final; the Edge Function only stands in when it cannot be reached', async () => {
+    const good = await play(async () => Response.json({ ok: true, time_ms: 7 }));
+    assert.ok(good.r.ok && good.r.value.timeMs === 7);
+    assert.deepEqual(good.asked, ['https://g/race?game=racing Bearer login']);
+    const no = await play(async () => Response.json({ error: 'too_fast' }, { status: 409 }));
+    assert.ok(!no.r.ok && no.r.error.code === 'too_fast' && no.asked.length === 1);
+    const down = await play(() => Promise.reject(new TypeError('Network request failed')));
+    assert.ok(down.r.ok && down.r.value.timeMs === 2);
+    assert.equal(down.asked[1], 'racing-verify');
+    assert.deepEqual((await play(async () => Response.json({}), null)).asked, ['racing-verify']);
+  });
+});
+
 describe('racing calls', () => {
   function withFunctions(answer: { data?: unknown; error?: unknown }) {
     const invoked: { name: string; body: unknown }[] = [];

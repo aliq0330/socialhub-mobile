@@ -4,6 +4,7 @@ export interface Env {
   NIGHTFALL_LOBBY: DurableObjectNamespace;
   OKEY: DurableObjectNamespace;
   TABLES: DurableObjectNamespace;
+  RACES: DurableObjectNamespace;
   /** Connections a minute from one address, before anything is woken up. */
   DOOR: RateLimit;
   SUPABASE_URL: string;
