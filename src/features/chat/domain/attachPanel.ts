@@ -38,12 +38,3 @@ export function clipLength(ms: number): string {
   const m = Math.floor(s / 60) % 60;
   return h > 0 ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
 }
-
-/** The longest side a photo from the grid is sent with. */
-export const MAX_PHOTO_SIDE = 2560;
-
-/** The side to shrink, or null when the photo is small enough. */
-export function shrinkTo(width: number, height: number, max = MAX_PHOTO_SIDE): { width: number } | { height: number } | null {
-  if (Math.max(width, height) <= max) return null;
-  return width >= height ? { width: max } : { height: max };
-}

@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Image, Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { formatDate, useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
-import { Button, ErrorState, Icon, ListGroup, ListRow, LoadingState, Tabs, Text } from '@/shared/components';
+import { Button, ErrorState, Icon, ListGroup, ListRow, LoadingState, Photo, Tabs, Text } from '@/shared/components';
 
 import { linksOf } from '../domain/shared';
 import { useShared } from '../hooks/chatQueries';
@@ -22,7 +22,7 @@ export function SharedContent({ conversationId, onLeave }: { conversationId: str
   const messages = useMemo(() => shared.data?.pages.flat() ?? [], [shared.data]);
   const files = useMemo(() => (kind === 'links' ? [] : messages.flatMap((m) => m.attachments.map((a) => ({ file: a, at: m.createdAt, sender: m.sender?.displayName ?? m.sender?.username ?? null })))), [kind, messages]);
   const links = useMemo(() => (kind === 'links' ? linksOf(messages) : []), [kind, messages]);
-  const urls = useAttachmentUrls(useMemo(() => files.map((f) => f.file), [files]));
+  const urls = useAttachmentUrls(files.map((f) => f.file), true);
   const empty = { media: t('messages.shared.noMedia'), links: t('messages.shared.noLinks'), files: t('messages.shared.noFiles') }[kind];
   const line = (parts: Array<string | null>) => parts.filter(Boolean).join(' · ');
 
@@ -87,7 +87,7 @@ function MediaGrid({ files, urls, onLeave }: { files: readonly Attachment[]; url
                 }}
                 style={{ flex: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceSecondary }}
               >
-                {video ? <Icon name="play" size={26} color={colors.text} /> : url ? <Image source={{ uri: url }} resizeMode="cover" style={{ width: '100%', height: '100%' }} /> : null}
+                {video ? <Icon name="play" size={26} color={colors.text} /> : url ? <Photo source={{ uri: url }} style={{ width: '100%', height: '100%' }} /> : null}
               </Pressable>
             );
           })}

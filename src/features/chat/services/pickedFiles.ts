@@ -1,6 +1,8 @@
 import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
 
+import { preparePhoto } from '@/shared/media';
+
 import { messageTypeForMime, validateFile } from '../domain/validation';
 import { chatError } from '../errors';
 import type { PickedFile } from '../types';
@@ -40,9 +42,10 @@ export async function sizeOfUri(uri: string): Promise<number> {
   }
 }
 
-/** Fills in a missing size, then checks the file against the same type and size rules the server enforces. */
+/** Fills in a missing size, makes a photo light enough to send, then checks the file against the same type and size rules the server enforces. */
 export async function acceptFile(picked: PickedFile): Promise<PickResult> {
-  const file = picked.size > 0 ? picked : { ...picked, size: await sizeOfUri(picked.uri) };
+  const known = picked.size > 0 ? picked : { ...picked, size: await sizeOfUri(picked.uri) };
+  const file = known.mime.startsWith('image/') ? await preparePhoto(known) : known;
   const type = messageTypeForMime(file.mime);
   if (!type) return { ok: false, message: chatError('unsupported_type').message };
   const problem = validateFile(type, file);

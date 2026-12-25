@@ -61,10 +61,11 @@ export function validateOutgoing(type: MessageType, content: string | null | und
 
 /** Safe storage file name: keeps the extension, drops everything else. */
 export function storageExtension(name: string, mime: string): string {
-  const fromName = /\.([A-Za-z0-9]{1,5})$/.exec(name)?.[1]?.toLowerCase();
-  if (fromName) return fromName;
   const map: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'audio/mp4': 'm4a', 'audio/aac': 'aac', 'audio/mpeg': 'mp3', 'application/pdf': 'pdf' };
-  return map[mime.toLowerCase()] ?? 'bin';
+  // The kind of a photo decides: its name may say something older (a HEIC written again as JPEG).
+  const known = map[mime.toLowerCase()];
+  if (known && mime.toLowerCase().startsWith('image/')) return known;
+  return /\.([A-Za-z0-9]{1,5})$/.exec(name)?.[1]?.toLowerCase() ?? known ?? 'bin';
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

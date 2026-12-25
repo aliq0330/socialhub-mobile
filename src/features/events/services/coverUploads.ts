@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { publicAssetUrl } from '@/core/assets/publicUrl';
 import { assetBaseUrl } from '@/core/config';
 import { xhrUploadTransport } from '@/features/account/public';
+import { KEEP_HEADER } from '@/shared/media';
 
 import type { CoverUploads } from './supabase/supabaseEventsService';
 
@@ -19,7 +20,7 @@ export function supabaseCoverUploads(client: SupabaseClient, url: string, anonKe
       const path = `${userId}/event-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extension}`;
       const response = await xhrUploadTransport({
         url: `${url.replace(/\/+$/, '')}/storage/v1/object/${BUCKET}/${path}`,
-        headers: { apikey: anonKey, Authorization: `Bearer ${token}`, 'x-upsert': 'false' },
+        headers: { apikey: anonKey, Authorization: `Bearer ${token}`, 'x-upsert': 'false', ...KEEP_HEADER },
         file: image,
       });
       return response.status >= 200 && response.status < 300 ? publicAssetUrl({ supabaseUrl: url, assetBaseUrl }, BUCKET, path) : null;

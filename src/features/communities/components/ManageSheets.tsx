@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { formatDate, useT, useTDynamic } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
-import { Button, Chip, Icon, IconButton, ListGroup, ListRow, Segmented, Sheet, Text, TextField, Toggle } from '@/shared/components';
+import { Button, Chip, Icon, IconButton, ListGroup, ListRow, Photo, Segmented, Sheet, Text, TextField, Toggle } from '@/shared/components';
 
 import { CATEGORY_VENUES } from '../domain/mappers';
 import { communityService } from '../services';
@@ -100,16 +100,14 @@ export function EditCommunitySheet({ visible, community, coverUrl, logoUrl, busy
     <Sheet visible={visible} title={t('communities.manage.edit')} onClose={onClose}>
       <Body>
         <Pressable accessibilityRole="button" accessibilityLabel={t('communities.manage.changeCover')} onPress={() => void pick([16, 9], setCover)}>
-          <Image
+          <Photo
             source={cover ? { uri: cover.uri } : coverUrl ? { uri: coverUrl } : venueCardArt(CATEGORY_VENUES[community.category])}
-            resizeMode="cover"
-            accessibilityIgnoresInvertColors
             style={{ width: '100%', height: 120, borderRadius: 24 }}
           />
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={t('communities.create.logo')} onPress={() => void pick([1, 1], setLogo)} style={{ alignSelf: 'center', width: 72, height: 72, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}>
           {logo || logoUrl ? (
-            <Image source={{ uri: logo?.uri ?? logoUrl }} accessibilityIgnoresInvertColors style={{ width: 72, height: 72 }} />
+            <Photo source={{ uri: logo?.uri ?? logoUrl }} style={{ width: 72, height: 72 }} />
           ) : (
             <Icon name="image" size={24} color={colors.textSecondary} />
           )}

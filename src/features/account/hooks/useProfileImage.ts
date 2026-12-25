@@ -1,6 +1,8 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useState } from 'react';
 
+import { PHOTO_SIDE, preparePhoto } from '@/shared/media';
+
 import { accountServices } from '../services';
 import type { ImageKind, PickedImage, Profile } from '../types';
 import { validateImage } from '../validation';
@@ -45,11 +47,9 @@ export function useProfileImage(kind: ImageKind) {
       if (result.canceled) return;
       const asset = result.assets[0];
       if (!asset) return;
-      const image: PickedImage = {
-        uri: asset.uri,
-        mimeType: asset.mimeType ?? guessMimeType(asset.uri),
-        sizeBytes: asset.fileSize ?? null,
-      };
+      const mime = asset.mimeType ?? guessMimeType(asset.uri);
+      const made = mime ? await preparePhoto({ uri: asset.uri, mime, size: asset.fileSize ?? 0, width: asset.width, height: asset.height }, kind === 'avatar' ? PHOTO_SIDE.face : PHOTO_SIDE.cover) : null;
+      const image: PickedImage = { uri: made?.uri ?? asset.uri, mimeType: made?.mime ?? null, sizeBytes: made?.size || asset.fileSize || null };
       const problem = validateImage(image, kind);
       if (problem) {
         setPicked(null);

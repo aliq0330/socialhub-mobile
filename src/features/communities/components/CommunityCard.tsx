@@ -1,10 +1,10 @@
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { isDemoId } from '@/core/demo';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
-import { Button, Text } from '@/shared/components';
+import { Button, Photo, Text } from '@/shared/components';
 import { formatCount } from '@/shared/utils';
 
 import { CATEGORY_VENUES } from '../domain/mappers';
@@ -40,7 +40,7 @@ export function CommunityCard({ community, coverUrl, busy, onPress, onJoin }: Pr
   return (
     <View style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: colors.surface }}>
       <Pressable accessibilityRole="button" accessibilityLabel={community.name} onPress={onPress}>
-        <Image source={coverUrl ? { uri: coverUrl } : venueCardArt(CATEGORY_VENUES[community.category])} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: '100%', height: 120 }} />
+        <Photo source={coverUrl ? { uri: coverUrl } : venueCardArt(CATEGORY_VENUES[community.category])} style={{ width: '100%', height: 120 }} />
       </Pressable>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12 }}>
         <Pressable accessible={false} onPress={onPress} style={{ flex: 1, minWidth: 0 }}>

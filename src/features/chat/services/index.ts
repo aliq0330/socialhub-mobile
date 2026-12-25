@@ -2,6 +2,7 @@ import { isSupabaseConfigured, supabaseConfig } from '@/core/config';
 import { createLive } from '@/core/relay/openLive';
 import { xhrUploadTransport } from '@/features/account/public';
 import { supabase } from '@/services/supabase/client';
+import { smallCopy } from '@/shared/media';
 import { newId } from '@/shared/utils/id';
 
 import type { ChatServices } from './chatService';
@@ -22,6 +23,7 @@ function createServices(): ChatServices {
       anonKey: supabaseConfig.anonKey,
       transport: xhrUploadTransport,
       randomId,
+      smallCopy,
     });
     return {
       chat: new SupabaseChatService(client, attachments, async () => (await client.auth.getSession()).data.session?.user.id ?? null),

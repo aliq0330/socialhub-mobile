@@ -1,7 +1,8 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { DEMO_USER_ID, useCurrentUserId } from '@/features/account/public';
+import { SignedUrls, fileKey, ofAccount, smallPathOf, useSignedUrls } from '@/shared/media';
 import type { ServiceResult } from '@/shared/utils/result';
 
 import { nextCursor, nextOffset, patchCommentInPages, patchPostInPages, prependPost, removePostFromPages, withLike } from '../domain/cache';
@@ -275,48 +276,18 @@ export function useDeleteComment(postId: string) {
 
 // ---------------------------------------------------------------- files
 
-interface Cached {
-  url: string;
-  expiresAt: number;
-}
-const urlCache = new Map<string, Cached>();
-const keyOf = (m: Pick<PostMedia, 'bucket' | 'path'>) => `${m.bucket}/${m.path}`;
-const SIGNED_LIFETIME_MS = 55 * 60_000;
+const urls = ofAccount(new SignedUrls({ sign: (files) => postsService.signedUrls(files), lifetime: 55 * 60_000 }));
 
-/** Signed URLs of a post's files, cached until shortly before they expire. A file that cannot be signed has no entry. */
-export function useMediaUrls(media: ReadonlyArray<Pick<PostMedia, 'bucket' | 'path'>>): Record<string, string> {
-  const [urls, setUrls] = useState<Record<string, string>>({});
-  const signature = useMemo(() => media.map(keyOf).join('|'), [media]);
+type FileOf = Pick<PostMedia, 'bucket' | 'path'>;
 
-  useEffect(() => {
-    let live = true;
-    const now = Date.now();
-    const known: Record<string, string> = {};
-    const missing: Array<Pick<PostMedia, 'bucket' | 'path'>> = [];
-    for (const m of media) {
-      const hit = urlCache.get(keyOf(m));
-      if (hit && hit.expiresAt > now) known[keyOf(m)] = hit.url;
-      else missing.push(m);
-    }
-    setUrls(known);
-    if (missing.length === 0) return undefined;
-    void postsService.signedUrls(missing).then((fresh) => {
-      if (!live) return;
-      const expiresAt = Date.now() + SIGNED_LIFETIME_MS;
-      for (const [k, url] of Object.entries(fresh)) urlCache.set(k, { url, expiresAt });
-      setUrls((cur) => ({ ...cur, ...fresh }));
-    });
-    return () => {
-      live = false;
-    };
-    // `signature` stands for the list of files.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signature]);
-
-  return urls;
+/** Signed URLs of files, by `mediaKey` of the file. `small`: the copy for lists (the photo itself when it has none). */
+export function useMediaUrls(media: readonly FileOf[], small = false): Record<string, string> {
+  const found = useSignedUrls(urls, small ? media.map((m) => ({ bucket: m.bucket, path: smallPathOf(m.path) })) : media);
+  if (!small) return found;
+  return Object.fromEntries(media.flatMap((m) => { const url = found[fileKey({ bucket: m.bucket, path: smallPathOf(m.path) })]; return url ? [[fileKey(m), url]] : []; }));
 }
 
-export const mediaKey = keyOf;
+export const mediaKey = (m: FileOf): string => fileKey(m);
 
 /** Refresh helper for pull-to-refresh on the feed. */
 export function useRefreshPosts(): () => Promise<void> {

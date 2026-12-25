@@ -1,51 +1,23 @@
-import { useEffect, useMemo, useState } from 'react';
+import { SignedUrls, fileKey, ofAccount, smallPathOf, useSignedUrls } from '@/shared/media';
 
 import { SIGNED_URL_SECONDS } from '../services/supabase/supabaseAttachments';
 import { chatServices } from '../services';
 import type { Attachment } from '../types';
 
-interface Cached {
-  url: string;
-  expiresAt: number;
-}
-const cache = new Map<string, Cached>();
-const keyOf = (a: Pick<Attachment, 'bucket' | 'path'>) => `${a.bucket}/${a.path}`;
+type FileOf = Pick<Attachment, 'bucket' | 'path'>;
+
+const urls = ofAccount(new SignedUrls({ sign: (files) => chatServices.attachments.signedUrls(files), lifetime: (SIGNED_URL_SECONDS - 120) * 1000 }));
+
+export const attachmentKey = (a: FileOf): string => fileKey(a);
 
 /**
- * Short-lived signed URLs for private files, cached until shortly before they expire. Files still being sent
- * (no bucket yet) are shown from their local URI instead. A file that cannot be signed has no entry.
+ * Short-lived signed URLs for private files, by `attachmentKey`. Files still being sent (no bucket yet) are shown from their local URI
+ * instead. A file that cannot be signed has no entry. `small`: the copy for bubbles and lists (the photo itself when it has none).
  */
-export function useAttachmentUrls(attachments: readonly Attachment[]): Record<string, string> {
-  const [urls, setUrls] = useState<Record<string, string>>({});
-  const wanted = useMemo(() => attachments.filter((a) => a.bucket !== ''), [attachments]);
-  const signature = wanted.map(keyOf).join('|');
-
-  useEffect(() => {
-    let live = true;
-    const now = Date.now();
-    const known: Record<string, string> = {};
-    const missing: Attachment[] = [];
-    for (const a of wanted) {
-      const hit = cache.get(keyOf(a));
-      if (hit && hit.expiresAt > now) known[keyOf(a)] = hit.url;
-      else missing.push(a);
-    }
-    setUrls(known);
-    if (missing.length === 0) return undefined;
-    void chatServices.attachments.signedUrls(missing).then((fresh) => {
-      if (!live) return;
-      const expiresAt = Date.now() + (SIGNED_URL_SECONDS - 120) * 1000;
-      for (const [k, url] of Object.entries(fresh)) cache.set(k, { url, expiresAt });
-      setUrls((cur) => ({ ...cur, ...fresh }));
-    });
-    return () => {
-      live = false;
-    };
-    // `signature` stands for the list of files.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signature]);
-
-  return urls;
+export function useAttachmentUrls(attachments: readonly FileOf[], small = false): Record<string, string> {
+  const wanted = attachments.filter((a) => a.bucket !== '');
+  const at = (a: FileOf) => ({ bucket: a.bucket, path: small ? smallPathOf(a.path) : a.path });
+  const found = useSignedUrls(urls, wanted.map(at));
+  if (!small) return found;
+  return Object.fromEntries(wanted.flatMap((a) => { const url = found[fileKey(at(a))]; return url ? [[fileKey(a), url]] : []; }));
 }
-
-export const attachmentKey = keyOf;

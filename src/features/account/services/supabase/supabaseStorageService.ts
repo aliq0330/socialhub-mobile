@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
+import { KEEP_HEADER } from '../../../../shared/media/photoRules.ts';
 import { mapUploadStatus } from '../../errors.ts';
 import type { ImageKind, UploadedImage } from '../../types/index.ts';
 import { extensionForMime, validateImage } from '../../validation.ts';
@@ -63,7 +64,7 @@ export class SupabaseStorageService implements StorageService {
     try {
       const response = await this.deps.transport({
         url: `${base}/storage/v1/object/${bucket}/${path}`,
-        headers: { apikey: this.deps.anonKey, Authorization: `Bearer ${token}`, 'x-upsert': 'false' },
+        headers: { apikey: this.deps.anonKey, Authorization: `Bearer ${token}`, 'x-upsert': 'false', ...KEEP_HEADER },
         file: { uri: image.uri, mimeType },
         onProgress,
       });

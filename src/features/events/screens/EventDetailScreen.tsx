@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, RefreshControl, ScrollView, Share, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCurrentUserId } from '@/features/account/public';
@@ -12,7 +12,7 @@ import { formatDate, formatTime, getActiveLanguage, INTL_LOCALES, useT } from '@
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
 import { useVenueTypes } from '@/features/venues';
-import { Avatar, Badge, Button, Card, EmptyState, FaceStack, Icon, IconButton, ListGroup, ListRow, Notice, Screen, Text } from '@/shared/components';
+import { Avatar, Badge, Button, Card, EmptyState, FaceStack, Icon, IconButton, ListGroup, ListRow, Notice, Photo, Screen, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { clockDiffers, clockInZone, deviceTimeZone } from '../engine/time';
@@ -118,7 +118,7 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
 
   return (
     <View style={styles.root}>
-      <Image source={event.coverImage ? { uri: event.coverImage } : venueCardArt(event.venueId)} resizeMode="cover" style={styles.picture} accessibilityLabel={venue} accessible />
+      <Photo source={event.coverImage ? { uri: event.coverImage } : venueCardArt(event.venueId)} style={styles.picture} accessibilityLabel={venue} accessible />
       <View style={[styles.floating, { top: insets.top + 4 }]}>
         <IconButton icon="chevron-left" variant="glass" label={t('common.shared.back')} onPress={back} />
         <IconButton icon="send" variant="glass" label={t('events.detail.share')} onPress={share} />

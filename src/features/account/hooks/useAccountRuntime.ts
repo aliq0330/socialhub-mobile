@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { reconcileLanguage, useLanguageStore } from '@/core/i18n';
+import { forgetPhotos } from '@/shared/media';
 import { useCurrentUserStore } from '@/store/currentUserStore';
 import { useSettingsStore } from '@/store/settingsStore';
 
@@ -14,7 +15,10 @@ function useForgetPreviousAccount(): void {
   const queryClient = useQueryClient();
   const last = useRef<string | null>(null);
   useEffect(() => {
-    if (last.current !== null && last.current !== userId) queryClient.clear();
+    if (last.current !== null && last.current !== userId) {
+      queryClient.clear();
+      forgetPhotos();
+    }
     last.current = userId;
   }, [userId, queryClient]);
 }
