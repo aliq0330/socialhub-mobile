@@ -118,7 +118,7 @@ const fine = (reports) => reports.every((x) => !x.crashed && x.status === 'compl
 
 // Settings and number of players of each game.
 const GROUPS = {
-  cards: { pisti: [{ target: 51 }, 2], batak: [{}, 4], king: [{}, 4], rummy51: [{}, 3], bluff: [{}, 2], colorstorm: [{}, 4] },
+  cards: { pisti: [{ target: 51 }, 2], batak: [{}, 4], king: [{}, 4], rummy51: [{}, 3], bluff: [{}, 2], colorstorm: [{}, 4], okey: [{ mode: 'e101' }, 4] },
   board: { chess: [{}, 2], backgammon: [{}, 2], checkers: [{}, 2], fourup: [{}, 2], mangala: [{}, 2], domino: [{}, 3], ludo: [{}, 3], battleship: [{}, 2], estate: [{}, 3] },
   words: { categories: [{}, 3], forbidden: [{}, 4], sketch: [{}, 3], vampire: [{}, 5] },
   sport: { pool: [{}, 2], golf: [{}, 3], hoops: [{}, 3], bowling: [{}, 3] },

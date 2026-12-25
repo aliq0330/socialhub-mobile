@@ -20,7 +20,7 @@ const createStyles = (t: Theme) => ({
 });
 
 /**
- * "Play on your phone": the games that run without a room (ENKAZ, Subway, Racing, Nightfall against bots, Okey against bots). Their
+ * "Play on your phone": the games that run without a room (ENKAZ, Subway, Racing, Nightfall against bots, every table game against the computer). Their
  * times never leave the phone and never count for a ranking (RULES.md J.1); the note at the bottom points to the server race.
  */
 export function SoloGamesScreen() {
@@ -34,7 +34,6 @@ export function SoloGamesScreen() {
     { id: 'subway', name: t('games.home.tileSubway'), text: t('games.local.subwayText'), pill: t('games.home.stars', { count: stars, total: all }), open: () => router.push(ROUTES.gameSolo('subway')) },
     { id: 'racing', name: t('games.racing.name'), text: t('games.local.racingText'), pill: t('games.home.tracks', { count: RACING_TRACKS.length }), open: () => router.push(ROUTES.gameSolo('racing')) },
     { id: 'nightfall', name: t('games.home.tileNightfall'), text: t('games.local.nightfallText'), pill: t('games.home.teams', { size: DEFAULT_TEAM_SIZE }), open: () => router.push(ROUTES.gameSolo('nightfall')) },
-    { id: 'okey', name: t('okey.title'), text: t('games.local.okeyText'), pill: t('games.local.okeyModes'), open: () => router.push(ROUTES.okey) },
     ...GAME_MANIFESTS.filter((m) => m.referee && !m.onlineOnly).map((m) => {
       const x = gameTexts(m.id);
       const range = m.minPlayers === m.maxPlayers ? String(m.minPlayers) : `${m.minPlayers}–${m.maxPlayers}`;

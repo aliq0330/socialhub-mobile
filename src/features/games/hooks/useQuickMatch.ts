@@ -11,10 +11,10 @@ export type QuickMatchState =
   | { phase: 'error'; message: string };
 
 /**
- * Joins the quick-match queue for a game (at the chip table of `stake`; 0 = a friendly one) and asks for the status every 2.5 s (each ask also retries matching on the server).
+ * Joins the quick-match queue for a game (at the chip table of `stake`; 0 = a friendly one; `choice`: the game's `quickBy` setting) and asks for the status every 2.5 s (each ask also retries matching on the server).
  * Leaving the screen before a match leaves the queue.
  */
-export function useQuickMatch(gameId: string, stake = 0) {
+export function useQuickMatch(gameId: string, stake = 0, choice?: string) {
   const [state, setState] = useState<QuickMatchState>({ phase: 'joining' });
   const matched = useRef(false);
 
@@ -30,10 +30,10 @@ export function useQuickMatch(gameId: string, stake = 0) {
 
   const join = useCallback(async () => {
     setState({ phase: 'joining' });
-    const r = await gamesService.queueJoin(gameId, stake);
+    const r = await gamesService.queueJoin(gameId, stake, choice);
     if (r.ok) apply(r.value);
     else setState({ phase: 'error', message: r.error.message });
-  }, [gameId, stake, apply]);
+  }, [gameId, stake, choice, apply]);
 
   useEffect(() => {
     matched.current = false;

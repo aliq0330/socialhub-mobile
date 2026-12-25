@@ -47,6 +47,8 @@ export class SupabaseGamesService implements GamesService {
   private readonly hints: OpenLive;
   /** Address of the table server (docs/TABLE-SERVER.md). */
   private readonly tables: string | null;
+  /** The line of the match I am in. */
+  private line: TableLink | null = null;
   /** Address of the judge of the races (docs/GAMES-SERVER.md). */
   private readonly races: string | null;
 
@@ -181,7 +183,8 @@ export class SupabaseGamesService implements GamesService {
     return this.rpc('game_respond_invite', { invitation: invitationId, accept }, (raw) => (typeof raw === 'string' ? raw : null));
   }
 
-  queueJoin(gameId: string, stake = 0) {
+  queueJoin(gameId: string, stake = 0, choice?: string) {
+    if (choice !== undefined) return this.rpc('game_queue_join_as', { game: gameId, stake, choice }, mapQueue);
     return stake > 0 ? this.rpc('game_queue_join_table', { game: gameId, stake }, mapQueue) : this.rpc('game_queue_join', { game: gameId }, mapQueue);
   }
   queueStatus() {
@@ -221,8 +224,11 @@ export class SupabaseGamesService implements GamesService {
     return this.rpc('game_room_chat', { room: roomId, after_id: after }, (raw) => list(raw).map(mapRoomMessage));
   }
 
-  say(roomId: string, body: string, clientId: string) {
-    return this.rpc('game_room_say', { room: roomId, body, client_id: clientId }, Number);
+  async say(roomId: string, body: string, clientId: string) {
+    const r = await this.rpc('game_room_say', { room: roomId, body, client_id: clientId }, Number);
+    // During a match the others hear of it over the table's line and fetch it; nobody asks the database again and again.
+    if (r.ok && this.line?.room === roomId) this.line.said();
+    return r;
   }
 
   matchWait() {
@@ -324,9 +330,10 @@ export class SupabaseGamesService implements GamesService {
   }
 
   /** Only through the relay: Supabase has no rule for this topic. */
-  table(roomId: string, changed: () => void) {
+  table(roomId: string, changed: () => void, said?: () => void) {
     if (!this.tables) return null;
-    return new TableLink({ url: this.tables, room: roomId, changed, token: async () => (await this.client.auth.getSession()).data.session?.access_token ?? null });
+    this.line = new TableLink({ url: this.tables, room: roomId, changed, said, token: async () => (await this.client.auth.getSession()).data.session?.access_token ?? null });
+    return this.line;
   }
 
   lobby(roomId: string, onPacket: (raw: unknown) => void) {

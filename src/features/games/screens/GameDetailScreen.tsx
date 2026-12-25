@@ -8,16 +8,17 @@ import { ART } from '@/core/art';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Avatar, Button, EmptyState, ListGroup, ListRow, Notice, Screen, SectionHeader, Sheet, StatCell, Text } from '@/shared/components';
+import { Avatar, Button, EmptyState, ListGroup, ListRow, Notice, Screen, SectionHeader, Segmented, Sheet, StatCell, Text } from '@/shared/components';
 
 import { ChipsCard } from '../chips/ChipsCard';
 import { TablePicker } from '../chips/TablePicker';
 import { useChips, useTableChoice } from '../chips/useChips';
 import { GameHero } from '../components/GameHero';
 import { RoomRow } from '../components/RoomRow';
+import { gameRegistry } from '../games/registry';
 import { useGameAction, useGameCatalog, useLeaderboard, useOpenRooms } from '../hooks/gameQueries';
-import { GAME_MANIFESTS } from '../engine/catalog';
-import { gameTexts, personName } from '../labels';
+import { GAME_MANIFESTS, quickField } from '../engine/catalog';
+import { gameTexts, personName, settingLabel, settingValueLabel } from '../labels';
 import { gamesService } from '../services';
 import { ShopEntry } from '../shop/ShopEntry';
 
@@ -43,9 +44,12 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
   const chips = useChips(gameId);
   const { stake, choose } = useTableChoice(gameId);
   const [error, setError] = useState<string | null>(null);
+  const kind = quickField(gameId);
+  const [choice, setChoice] = useState(() => (kind ? String(kind.default) : undefined));
   const [showRooms, setShowRooms] = useState(false);
   const game = catalog.data?.find((g) => g.id === gameId);
   const texts = gameTexts(gameId);
+  const Own = gameRegistry.get(gameId)?.module.Detail;
   const referee = GAME_MANIFESTS.some((m) => m.id === gameId && m.referee && !m.onlineOnly);
 
   if (gamesService.source === 'unavailable') return <Screen><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
@@ -92,9 +96,9 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
       onRefresh={() => void Promise.all([catalog.refetch(), open.refetch(), top.refetch(), career.refetch(), chips.refetch()])}
       footer={
         <>
-          {multi ? <Button label={stake > 0 ? `${t('games.detail.quickPlay')} · ${t('chips.amount', { n: formatNumber(stake) })}` : t('games.detail.quickPlay')} icon="play" height={60} onPress={() => router.push(ROUTES.gameMatch(gameId, stake))} /> : null}
+          {multi ? <Button label={stake > 0 ? `${t('games.detail.quickPlay')} · ${t('chips.amount', { n: formatNumber(stake) })}` : t('games.detail.quickPlay')} icon="play" height={60} onPress={() => router.push(ROUTES.gameMatch(gameId, stake, choice))} /> : null}
           <View style={styles.footer}>
-            <Button label={t('games.detail.shortCreate')} variant="secondary" height={50} flex onPress={() => router.push(ROUTES.gameNew(gameId, undefined, stake))} />
+            <Button label={t('games.detail.shortCreate')} variant="secondary" height={50} flex onPress={() => router.push(ROUTES.gameNew(gameId, undefined, stake, choice))} />
             {alone[0] ? <Button label={alone[0].label} variant="inverse" height={50} flex loading={action.isPending} onPress={alone[0].onPress} /> : null}
           </View>
         </>
@@ -109,6 +113,7 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
       </View>
       {error ? <Notice tone="error" message={error} /> : null}
       <Text variant="body">{texts.description}</Text>
+      {kind && choice ? <Segmented options={kind.options.map((v) => ({ value: String(v), label: settingValueLabel(kind.key, v, gameId) }))} value={choice} onChange={setChoice} accessibilityLabel={settingLabel(kind.key, gameId)} /> : null}
       {alone.slice(1).map((x) => <Button key={x.label} label={x.label} variant="secondary" loading={action.isPending} onPress={x.onPress} />)}
 
       {chips.data ? (
@@ -120,6 +125,7 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
       ) : null}
 
       <ShopEntry gameId={gameId} />
+      {Own ? <Own me={me} /> : null}
 
       <SectionHeader flush title={t('games.detail.rules')} />
       <View style={{ gap: 14 }}>
@@ -148,7 +154,7 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
           <SectionHeader flush title={t('games.detail.topPlayers')} />
           <ListGroup>
             {(top.data ?? []).slice(0, 3).map((r) => (
-              <ListRow key={r.userId} leading={<Avatar name={personName(r.user)} uri={r.user?.avatarUrl ?? null} userId={r.userId} size={40} />} title={personName(r.user)} subtitle={t('games.results.points', { count: r.totalScore })} />
+              <ListRow key={r.userId} leading={<Avatar name={personName(r.user)} uri={r.user?.avatarUrl ?? null} userId={r.userId} size={40} />} title={personName(r.user)} subtitle={gameId === 'okey' ? t('games.detail.winsCount', { count: r.wins }) : t('games.results.points', { count: r.totalScore })} />
             ))}
           </ListGroup>
         </>

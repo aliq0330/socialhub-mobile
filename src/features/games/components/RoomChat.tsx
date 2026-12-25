@@ -4,7 +4,7 @@ import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-nati
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { ReportSheet } from '@/features/moderation';
-import { Avatar, IconButton, Notice, Text, TextField } from '@/shared/components';
+import { Avatar, Chip, IconButton, Notice, Text, TextField } from '@/shared/components';
 
 import type { RoomMessage } from '../engine/types';
 import { useRoomChat } from '../hooks/gameQueries';
@@ -20,10 +20,11 @@ const createStyles = (t: Theme) => ({
   bubbleMine: { backgroundColor: t.colors.primary },
   composer: { flexDirection: 'row' as const, gap: 8, alignItems: 'flex-end' as const },
   grow: { flex: 1, minWidth: 0 },
+  quick: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
 });
 
 /** The chat of one game room (lobby and match): text lines, only between the people in the room (server: game_room_chat). */
-export function RoomChat({ roomId, onSaid }: { roomId: string; /** A line was written and kept. */ onSaid?: () => void }) {
+export function RoomChat({ roomId, onSaid, quick }: { roomId: string; /** A line was written and kept. */ onSaid?: () => void; /** Lines that one tap sends. */ quick?: readonly string[] }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const chat = useRoomChat(roomId, true);
@@ -35,9 +36,10 @@ export function RoomChat({ roomId, onSaid }: { roomId: string; /** A line was wr
   // One id per line being written: pressing send again after a lost answer never posts it twice.
   const clientId = useRef<string | null>(null);
 
-  const send = async () => {
-    const body = draft.trim();
+  const send = async (line?: string) => {
+    const body = (line ?? draft).trim();
     if (!body || busy) return;
+    if (line !== undefined) clientId.current = null;
     clientId.current ??= newActionId();
     setBusy(true);
     setError(null);
@@ -45,7 +47,7 @@ export function RoomChat({ roomId, onSaid }: { roomId: string; /** A line was wr
     setBusy(false);
     if (!r.ok) return setError(r.error.message);
     clientId.current = null;
-    setDraft('');
+    if (line === undefined) setDraft('');
     void chat.refetch();
     onSaid?.();
   };
@@ -69,6 +71,7 @@ export function RoomChat({ roomId, onSaid }: { roomId: string; /** A line was wr
       </ScrollView>
       {chat.isError ? <Notice tone="error" message={chat.error.message} /> : null}
       {error ? <Notice tone="error" message={error} /> : null}
+      {quick ? <View style={styles.quick}>{quick.map((x) => <Chip key={x} label={x} onPress={busy ? undefined : () => void send(x)} />)}</View> : null}
       <View style={styles.composer}>
         <View style={styles.grow}>
           <TextField label={t('games.chat.field')} value={draft} onChangeText={(v) => { setDraft(v); clientId.current = null; }} maxLength={300} returnKeyType="send" onSubmitEditing={() => void send()} />

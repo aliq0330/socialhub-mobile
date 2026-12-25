@@ -37,3 +37,13 @@ export function sanitizeSettings(gameId: string, input: Record<string, unknown>)
   }
   return out;
 }
+
+/** The fields that mean something with these settings, in the order of the form. */
+export const shownSettings = (gameId: string, value: Record<string, unknown>): SettingField[] => (GAME_SETTINGS[gameId] ?? []).filter((f) => !f.only || value[f.only.key] === f.only.is);
+
+/** The setting people choose before a quick match, if the game has one. */
+export function quickField(gameId: string): Extract<SettingField, { kind: 'choice' }> | null {
+  const by = GAME_MANIFESTS.find((m) => m.id === gameId)?.quickBy;
+  const f = by ? (GAME_SETTINGS[gameId] ?? []).find((x) => x.key === by) : undefined;
+  return f?.kind === 'choice' ? f : null;
+}

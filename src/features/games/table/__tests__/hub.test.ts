@@ -131,6 +131,16 @@ describe('the table server', () => {
     assert.equal(a.last!.t, 'over');
   });
 
+  it('who has written in the chat says so, and only the others are told', async () => {
+    const t = makeTable('pisti', ['a', 'b', 'c']);
+    const [a, b, c] = [await t.sit('a'), await t.sit('b'), await t.sit('c')];
+    const heard = (p: typeof a) => p.got.filter((x) => x.t === 'said').length;
+    t.box.hub.message(a.line, '{"t":"said"}');
+    assert.deepEqual([heard(a), heard(b), heard(c)], [0, 1, 1]);
+    for (let i = 0; i < 200; i += 1) t.box.hub.message(a.line, '{"t":"said"}');
+    assert.ok(heard(b) < 60, 'and not without end');
+  });
+
   it('with nobody there the match goes back to the database, and whoever returns goes on with it', async () => {
     const t = makeTable('batak', ['a', 'b', 'c']);
     const seats = [await t.sit('a'), await t.sit('b'), await t.sit('c')];

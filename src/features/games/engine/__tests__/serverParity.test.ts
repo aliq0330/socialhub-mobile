@@ -29,7 +29,7 @@ const RACING = readFileSync(new URL('../../../../../supabase/migrations/20261212
 const RACING_WORLDS = readFileSync(new URL('../../../../../supabase/migrations/20270202000000_racing_worlds.sql', import.meta.url), 'utf8');
 /** Every migration that seeds referee games (docs/GAME-REFEREE.md). */
 const MIGRATIONS = new URL('../../../../../supabase/migrations/', import.meta.url);
-const REFEREE = readdirSync(MIGRATIONS).filter((f) => /_games_wave\d+\.sql$/.test(f)).map((f) => readFileSync(new URL(f, MIGRATIONS), 'utf8')).join('\n');
+const REFEREE = readdirSync(MIGRATIONS).filter((f) => /_(games_wave\d+|rooms)\.sql$/.test(f)).map((f) => readFileSync(new URL(f, MIGRATIONS), 'utf8')).join('\n');
 
 describe('client mirrors match the migration', () => {
   it('seeds the same games (id, category, version, seats, minutes, icon) as GAME_MANIFESTS', () => {

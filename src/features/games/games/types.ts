@@ -37,6 +37,8 @@ export interface GameClientModule {
   Lobby?: ComponentType<{ snapshot: RoomSnapshot; me: string | null }>;
   /** The 3D room people wait in (docs/GAME-LOBBY.md); without it the lobby is the list. */
   Hall?: LobbyHall;
+  /** The game's own part of its page, above the rules (Okey: my numbers by kinds of tables). */
+  Detail?: ComponentType<{ me: string | null }>;
   /** A short line under a player's name in the lobby list, e.g. the car a driver chose. */
   PlayerTag?: ComponentType<{ snapshot: RoomSnapshot; userId: string }>;
 }

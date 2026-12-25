@@ -223,6 +223,10 @@ export class TableHub {
       m.askAt ??= Math.max(now, m.askedAt + LOOK_EVERY_MS);
       return;
     }
+    if (x?.t === 'said') {
+      if (line.tokens >= 0) for (const l of m.lines) if (l.user !== line.user) this.send(l, { t: 'said' });
+      return;
+    }
     if (x?.t !== 'act' || typeof x.id !== 'string' || !UUID.test(x.id)) return;
     const id = x.id;
     const answer = (e: string | null) => this.send(line, { t: 'ack', id, e });

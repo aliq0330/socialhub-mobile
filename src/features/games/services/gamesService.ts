@@ -63,14 +63,14 @@ export interface GamesService {
   referee(roomId: string, move: { actionId: string; action: GameAction } | null): Promise<ServiceResult<ActResult>>;
 
   /** The line to the table server for the running match of a room (docs/TABLE-SERVER.md); null = there is none, the referee function judges. */
-  table(roomId: string, changed: () => void): TableLink | null;
+  table(roomId: string, changed: () => void, said?: () => void): TableLink | null;
 
   invite(roomId: string, userId: string): Promise<ServiceResult<string>>;
   myInvites(): Promise<ServiceResult<Invitation[]>>;
   respondInvite(invitationId: string, accept: boolean): Promise<ServiceResult<string | null>>;
 
-  /** `stake`: the chip table to look at; 0 = a friendly one. */
-  queueJoin(gameId: string, stake?: number): Promise<ServiceResult<QueueEntry | null>>;
+  /** `stake`: the chip table to look at; 0 = a friendly one. `choice`: the value of the game's `quickBy` setting (Okey: classic or 101). */
+  queueJoin(gameId: string, stake?: number, choice?: string): Promise<ServiceResult<QueueEntry | null>>;
   queueStatus(): Promise<ServiceResult<QueueEntry | null>>;
   queueLeave(): Promise<ServiceResult<true>>;
 

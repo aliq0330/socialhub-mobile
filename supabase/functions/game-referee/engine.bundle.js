@@ -234,10 +234,10 @@ function shoot(s, actor, kind, cells, ctx) {
   const before = s.shots[foe] ?? [];
   const fresh = cells.filter((c) => !before.includes(c));
   const hits2 = fresh.filter((c) => target.has(c));
-  const after3 = [...before, ...fresh];
-  const sunk = sunkShips(ships, after3).filter((i) => !sunkShips(ships, before).includes(i));
-  const next6 = push({ ...s, shots: { ...s.shots, [foe]: after3 }, idle: { ...s.idle, [actor]: 0 } }, { by: actor, kind, cells: fresh, hits: hits2, sunk });
-  if (sunkShips(ships, after3).length === FLEET.length) return finish(next6, actor);
+  const after4 = [...before, ...fresh];
+  const sunk = sunkShips(ships, after4).filter((i) => !sunkShips(ships, before).includes(i));
+  const next6 = push({ ...s, shots: { ...s.shots, [foe]: after4 }, idle: { ...s.idle, [actor]: 0 } }, { by: actor, kind, cells: fresh, hits: hits2, sunk });
+  if (sunkShips(ships, after4).length === FLEET.length) return finish(next6, actor);
   const keep = s.again && s.mode !== "salvo" && hits2.length > 0;
   return battle({ ...next6, turn: keep ? actor : foe }, ctx, "SHOT");
 }
@@ -1758,13 +1758,13 @@ var batakEngine = {
   },
   timeout(s, ctx) {
     if (s.phase === "break") return step7(begin3(s, ctx), ctx, "NEXT_HAND");
-    const computer = away(s, s.turn);
-    const idle = s.idle + (computer ? 0 : 1);
+    const computer2 = away(s, s.turn);
+    const idle = s.idle + (computer2 ? 0 : 1);
     if (idle > IDLE_TURNS3 * s.players.length) return step7({ ...s, idle, phase: "done" }, ctx, "ABANDONED");
     const actor = s.turn;
-    const action = !computer && s.phase === "bid" ? { type: "bid", value: 0 } : batakEngine.bot(batakEngine.view(s, actor), actor, "medium", ctx.rand);
+    const action = !computer2 && s.phase === "bid" ? { type: "bid", value: 0 } : batakEngine.bot(batakEngine.view(s, actor), actor, "medium", ctx.rand);
     const out2 = batakEngine.act(s, actor, action, ctx);
-    return { ...out2, state: { ...out2.state, idle }, event: computer ? out2.event : "TURN_TIMEOUT" };
+    return { ...out2, state: { ...out2.state, idle }, event: computer2 ? out2.event : "TURN_TIMEOUT" };
   },
   leave(s, actor, ctx) {
     const gone = [...s.gone, actor];
@@ -1794,6 +1794,1252 @@ var batakEngine = {
   }
 };
 
+// src/features/okey/engine/types.ts
+var DEFAULT_HANDS = 3;
+var OPEN_POINTS = 101;
+var OPEN_PAIRS = 5;
+var UNOPENED_PENALTY = 202;
+var DEAL_101 = 22;
+var WRONG_MOVE_PENALTY = 101;
+var TURN_MS = 6e4;
+var partnerOf = (seat) => (seat + 2) % 4;
+var nextSeat = (seat) => (seat + 1) % 4;
+var prevSeat = (seat) => (seat + 3) % 4;
+
+// src/features/okey/engine/config.ts
+function configError(c) {
+  if (c.mode !== "classic" && c.mode !== "e101") return "bad_mode";
+  if (c.mode === "classic" && c.fold) return "fold_not_in_classic";
+  if (!Number.isInteger(c.hands) || c.hands < 1 || c.hands > 9) return "bad_hands";
+  return null;
+}
+function makeConfig(mode, opts = {}) {
+  return { mode, team: opts.team ?? false, fold: mode === "e101" ? opts.fold ?? false : false, assisted: opts.assisted ?? false, hands: opts.hands ?? DEFAULT_HANDS };
+}
+
+// src/features/okey/engine/tiles.ts
+var COLOR_IDS = [0, 1, 2, 3];
+var TILE_COUNT = 106;
+function isFalseOkey(id) {
+  return id >= 104;
+}
+function tileColor(id) {
+  return Math.floor(id % 52 / 13);
+}
+function tileValue(id) {
+  return id % 13 + 1;
+}
+function printedFace(id) {
+  return isFalseOkey(id) ? null : { color: tileColor(id), value: tileValue(id) };
+}
+function okeyFor(indicator) {
+  const f = printedFace(indicator);
+  if (!f) throw new Error("a false okey cannot be the indicator");
+  return { color: f.color, value: f.value === 13 ? 1 : f.value + 1 };
+}
+function isWild(id, okey) {
+  if (isFalseOkey(id)) return false;
+  return tileColor(id) === okey.color && tileValue(id) === okey.value;
+}
+function faceOf(id, okey) {
+  if (isFalseOkey(id)) return { color: okey.color, value: okey.value };
+  if (isWild(id, okey)) return null;
+  return { color: tileColor(id), value: tileValue(id) };
+}
+function leftoverPoints(id, okey) {
+  if (isWild(id, okey)) return okey.value;
+  const f = faceOf(id, okey);
+  return f ? f.value : 0;
+}
+function fullDeck() {
+  const d = [];
+  for (let i = 0; i < TILE_COUNT; i++) d.push(i);
+  return d;
+}
+function shuffle(items, rng) {
+  const a = items.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const t = a[i];
+    a[i] = a[j];
+    a[j] = t;
+  }
+  return a;
+}
+function deal(rng, starter, players = 4, starterTiles = 15) {
+  const deck = shuffle(fullDeck(), rng);
+  const at = deck.findIndex((id) => !isFalseOkey(id));
+  const indicator = deck.splice(at, 1)[0];
+  const hands = [];
+  for (let p = 0; p < players; p++) hands.push(deck.splice(0, p === starter ? starterTiles : starterTiles - 1));
+  return { hands, pile: deck, indicator, okey: okeyFor(indicator) };
+}
+
+// src/features/okey/engine/melds.ts
+var MAX_RUN = 13;
+var posValue = (p) => p === 14 ? 1 : p;
+var maxPosition = (okey) => okey.runWrap === false ? 13 : 14;
+function meldPoints(m) {
+  let s = 0;
+  for (const t of m.tiles) s += t.value;
+  return s;
+}
+function slotOf(id, face, okey) {
+  return { id, color: face.color, value: face.value, wild: isWild(id, okey) };
+}
+function readSet(ids, okey) {
+  if (ids.length < 3 || ids.length > 4) return null;
+  const fixed = [];
+  const wilds = [];
+  for (const id of ids) {
+    const f = faceOf(id, okey);
+    if (f) fixed.push({ id, f });
+    else wilds.push(id);
+  }
+  if (fixed.length === 0) return null;
+  const value = fixed[0].f.value;
+  const used3 = /* @__PURE__ */ new Set();
+  for (const x of fixed) {
+    if (x.f.value !== value || used3.has(x.f.color)) return null;
+    used3.add(x.f.color);
+  }
+  const free = COLOR_IDS.filter((c) => !used3.has(c));
+  if (wilds.length > free.length) return null;
+  const tiles = fixed.map((x) => slotOf(x.id, x.f, okey));
+  wilds.forEach((id, i) => tiles.push(slotOf(id, { color: free[i], value }, okey)));
+  tiles.sort((a, b) => a.color - b.color);
+  return { kind: "set", value, tiles };
+}
+function readRuns(ids, okey) {
+  const n = ids.length;
+  if (n < 3 || n > MAX_RUN) return [];
+  const fixed = [];
+  const wilds = [];
+  for (const id of ids) {
+    const f = faceOf(id, okey);
+    if (f) fixed.push({ id, f });
+    else wilds.push(id);
+  }
+  if (fixed.length === 0) return [];
+  const color = fixed[0].f.color;
+  if (fixed.some((x) => x.f.color !== color)) return [];
+  const out2 = [];
+  const ones2 = fixed.filter((x) => x.f.value === 1);
+  const others2 = fixed.filter((x) => x.f.value !== 1);
+  const top = maxPosition(okey);
+  for (let mask = 0; mask < (top === 14 ? 1 << ones2.length : 1); mask++) {
+    const at = /* @__PURE__ */ new Map();
+    let clash = false;
+    for (const x of others2) {
+      if (at.has(x.f.value)) clash = true;
+      at.set(x.f.value, x.id);
+    }
+    ones2.forEach((x, i) => {
+      const p = mask & 1 << i ? 14 : 1;
+      if (at.has(p)) clash = true;
+      at.set(p, x.id);
+    });
+    if (clash) continue;
+    const ps = [...at.keys()];
+    const lo = Math.min(...ps);
+    const hi = Math.max(...ps);
+    for (let s = Math.max(1, hi - n + 1); s <= Math.min(lo, top + 1 - n); s++) {
+      const need = n - at.size;
+      if (need !== wilds.length) continue;
+      const slots = [];
+      let w = 0;
+      for (let p = s; p < s + n; p++) {
+        const id = at.get(p);
+        if (id !== void 0) slots.push(slotOf(id, { color, value: posValue(p) }, okey));
+        else slots.push(slotOf(wilds[w++], { color, value: posValue(p) }, okey));
+      }
+      out2.push({ kind: "run", color, start: s, tiles: slots });
+    }
+  }
+  return out2;
+}
+function readMeld(ids, okey) {
+  let best2 = null;
+  const consider = (m) => {
+    if (m && (!best2 || meldPoints(m) > meldPoints(best2))) best2 = m;
+  };
+  consider(readSet(ids, okey));
+  for (const r of readRuns(ids, okey)) consider(r);
+  return best2;
+}
+function readPair(ids, okey) {
+  if (ids.length !== 2) return null;
+  const a = ids[0];
+  const b = ids[1];
+  const fa = faceOf(a, okey);
+  const fb = faceOf(b, okey);
+  if (!fa && !fb) return { kind: "pair", tiles: [slotOf(a, { color: 0, value: 1 }, okey), slotOf(b, { color: 0, value: 1 }, okey)] };
+  const f = fa ?? fb;
+  if (fa && fb && (fa.color !== fb.color || fa.value !== fb.value)) return null;
+  return { kind: "pair", tiles: [slotOf(a, f, okey), slotOf(b, f, okey)] };
+}
+function runEnds(m, top = 14) {
+  const len = m.tiles.length;
+  const low = m.start > 1 ? { color: m.color, value: posValue(m.start - 1) } : null;
+  const endPos = m.start + len - 1;
+  const high = endPos < top && len < MAX_RUN ? { color: m.color, value: posValue(endPos + 1) } : null;
+  return { low, high };
+}
+function extendMeld(m, id, okey) {
+  if (m.kind === "pair") return null;
+  const wild = isWild(id, okey);
+  const f = faceOf(id, okey);
+  if (m.kind === "set") {
+    if (m.tiles.length >= 4) return null;
+    const free = COLOR_IDS.filter((c) => !m.tiles.some((t) => t.color === c));
+    if (wild) return { kind: "set", value: m.value, tiles: [...m.tiles, slotOf(id, { color: free[0], value: m.value }, okey)].sort((a, b) => a.color - b.color) };
+    if (!f || f.value !== m.value || !free.includes(f.color)) return null;
+    return { kind: "set", value: m.value, tiles: [...m.tiles, slotOf(id, f, okey)].sort((a, b) => a.color - b.color) };
+  }
+  const { low, high } = runEnds(m, maxPosition(okey));
+  const fits5 = (want) => !!want && (wild || !!f && f.color === want.color && f.value === want.value);
+  if (fits5(high)) return { kind: "run", color: m.color, start: m.start, tiles: [...m.tiles, slotOf(id, high, okey)] };
+  if (fits5(low)) return { kind: "run", color: m.color, start: m.start - 1, tiles: [slotOf(id, low, okey), ...m.tiles] };
+  return null;
+}
+
+// src/features/okey/engine/solver.ts
+var RUN_CAP = 5;
+function combos(items, size) {
+  const out2 = [];
+  const rec = (start2, cur) => {
+    if (cur.length === size) {
+      out2.push(cur.slice());
+      return;
+    }
+    for (let i = start2; i < items.length; i++) {
+      cur.push(items[i]);
+      rec(i + 1, cur);
+      cur.pop();
+    }
+  };
+  rec(0, []);
+  return out2;
+}
+function candidates(hand, okey) {
+  const wildIdx = [];
+  const byFace = /* @__PURE__ */ new Map();
+  hand.forEach((id, i) => {
+    if (isWild(id, okey)) {
+      wildIdx.push(i);
+      return;
+    }
+    const f = faceOf(id, okey);
+    const k = f.color * 14 + f.value;
+    const list = byFace.get(k);
+    if (list) list.push(i);
+    else byFace.set(k, [i]);
+  });
+  const best2 = /* @__PURE__ */ new Map();
+  const push3 = (idx) => {
+    const ids = idx.map((i) => hand[i]);
+    const meld = readMeld(ids, okey);
+    if (!meld) return;
+    let mask = 0;
+    for (const i of idx) mask |= 1 << i;
+    const points2 = meldPoints(meld);
+    const old = best2.get(mask);
+    if (!old || old.points < points2) best2.set(mask, { mask, points: points2, meld, ids });
+  };
+  const product = (lists) => lists.reduce((acc, l) => acc.flatMap((a) => l.map((x) => [...a, x])), [[]]);
+  for (let v = 1; v <= 13; v++) {
+    const present2 = COLOR_IDS.filter((c) => byFace.has(c * 14 + v));
+    for (let k = 1; k <= Math.min(4, present2.length); k++) {
+      for (const cs of combos(present2, k)) {
+        for (let w = Math.max(0, 3 - k); w <= Math.min(wildIdx.length, 4 - k); w++) {
+          for (const pick of product(cs.map((c) => byFace.get(c * 14 + v)))) {
+            for (const ws of combos(wildIdx, w)) push3([...pick, ...ws]);
+          }
+        }
+      }
+    }
+  }
+  const top = maxPosition(okey);
+  for (const c of COLOR_IDS) {
+    for (let len = 3; len <= RUN_CAP; len++) {
+      for (let s = 1; s + len - 1 <= top; s++) {
+        const slots = [];
+        let gaps = 0;
+        let live2 = 0;
+        for (let p = s; p < s + len; p++) {
+          const list = byFace.get(c * 14 + (p === 14 ? 1 : p));
+          if (list) {
+            slots.push(list);
+            live2++;
+          } else {
+            slots.push([]);
+            gaps++;
+          }
+        }
+        if (gaps > wildIdx.length || live2 === 0) continue;
+        const lists = slots.map((l) => l.length ? l : [-1]);
+        for (const pick of product(lists)) {
+          const real = pick.filter((x) => x >= 0);
+          for (const ws of combos(wildIdx, gaps)) push3([...real, ...ws]);
+        }
+      }
+    }
+  }
+  return [...best2.values()];
+}
+function bestPacking(n, cands, by = "points") {
+  const lowest = /* @__PURE__ */ new Map();
+  for (const c of cands) {
+    const i = 31 - Math.clz32(c.mask & -c.mask);
+    const l = lowest.get(i);
+    if (l) l.push(c);
+    else lowest.set(i, [c]);
+  }
+  const memo = /* @__PURE__ */ new Map();
+  const weight = (c) => by === "points" ? c.points * 100 + ones(c.mask) : ones(c.mask) * 1e3 + c.points;
+  const solve2 = (free) => {
+    if (free === 0) return { score: 0, pick: [] };
+    const hit = memo.get(free);
+    if (hit) return hit;
+    const i = 31 - Math.clz32(free & -free);
+    let top = solve2(free & ~(1 << i));
+    for (const c of lowest.get(i) ?? []) {
+      if ((c.mask & free) !== c.mask) continue;
+      const rest2 = solve2(free & ~c.mask);
+      const score = rest2.score + weight(c);
+      if (score > top.score) top = { score, pick: [c, ...rest2.pick] };
+    }
+    memo.set(free, top);
+    return top;
+  };
+  const all = n >= 31 ? -1 : (1 << n) - 1;
+  const res = solve2(all);
+  let used3 = 0;
+  for (const c of res.pick) used3 |= c.mask;
+  const leftover = [];
+  for (let i = 0; i < n; i++) if (!(used3 & 1 << i)) leftover.push(i);
+  return { melds: res.pick, points: res.pick.reduce((s, c) => s + c.points, 0), covered: n - leftover.length, leftover };
+}
+function ones(m) {
+  let c = 0;
+  while (m) {
+    m &= m - 1;
+    c++;
+  }
+  return c;
+}
+function bestPairs(hand, okey) {
+  const groups = /* @__PURE__ */ new Map();
+  const wilds = [];
+  for (const id of hand) {
+    if (isWild(id, okey)) {
+      wilds.push(id);
+      continue;
+    }
+    const f = faceOf(id, okey);
+    const k = f.color * 14 + f.value;
+    const l = groups.get(k);
+    if (l) l.push(id);
+    else groups.set(k, [id]);
+  }
+  const pairs = [];
+  const singles = [];
+  for (const [, l] of [...groups.entries()].sort((a, b) => a[0] - b[0])) {
+    let i = 0;
+    for (; i + 1 < l.length; i += 2) pairs.push([l[i], l[i + 1]]);
+    if (i < l.length) singles.push(l[i]);
+  }
+  while (wilds.length && singles.length) pairs.push([singles.shift(), wilds.shift()]);
+  while (wilds.length >= 2) pairs.push([wilds.shift(), wilds.shift()]);
+  return { pairs, singles: [...singles, ...wilds] };
+}
+function findFinish(hand15, okey) {
+  const out2 = [];
+  const seen = /* @__PURE__ */ new Set();
+  hand15.forEach((d, i) => {
+    const rest2 = hand15.filter((_, j) => j !== i);
+    const key = `${d}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    const cands = candidates(rest2, okey);
+    const pack = bestPacking(rest2.length, cands, "covered");
+    if (pack.leftover.length === 0) {
+      out2.push({ discard: d, groups: pack.melds.map((c) => c.ids), byPairs: false });
+      return;
+    }
+    const pr = bestPairs(rest2, okey);
+    if (rest2.length === 14 && pr.pairs.length === 7) out2.push({ discard: d, groups: pr.pairs.map((p) => [p[0], p[1]]), byPairs: true });
+  });
+  return out2;
+}
+
+// src/features/okey/engine/view.ts
+function viewFor(g, seat) {
+  const hs = g.hand;
+  return {
+    config: g.config,
+    seat,
+    handNo: g.handNo,
+    status: g.status,
+    version: g.version,
+    scores: g.scores.slice(),
+    history: g.history.map((h) => ({ ...h, hands: h.hands.map((x) => x.slice()) })),
+    hand: hs.hands[seat].slice(),
+    counts: hs.hands.map((h) => h.length),
+    pileCount: hs.pile.length,
+    indicator: hs.indicator,
+    okey: { ...hs.okey },
+    discards: hs.discards.map((d) => d.slice()),
+    taken: hs.taken.map((d) => d.slice()),
+    melds: JSON.parse(JSON.stringify(hs.melds)),
+    turn: hs.turn,
+    phase: hs.phase,
+    starter: hs.starter,
+    opened: hs.opened.slice(),
+    openedByPairs: hs.openedByPairs.slice(),
+    limit: { ...hs.limit },
+    extra: hs.extra.slice(),
+    laid: hs.undo !== null,
+    fromGround: hs.turn === seat ? hs.fromGround : null,
+    over: hs.over ? { ...hs.over, hands: hs.over.hands.map((x) => x.slice()) } : null
+  };
+}
+function groundTile(v) {
+  const from = (v.seat + 3) % 4;
+  const d = v.discards[from];
+  return d.length ? d[d.length - 1] : null;
+}
+
+// src/features/okey/engine/bots.ts
+function unseenCounts(v) {
+  const seen = /* @__PURE__ */ new Map();
+  const note = (id) => {
+    const f = printedFace(id);
+    if (!f) return;
+    const k = f.color * 14 + f.value;
+    seen.set(k, (seen.get(k) ?? 0) + 1);
+  };
+  v.hand.forEach(note);
+  v.discards.forEach((d) => d.forEach(note));
+  v.melds.forEach((m) => m.meld.tiles.forEach((t) => note(t.id)));
+  note(v.indicator);
+  const out2 = /* @__PURE__ */ new Map();
+  for (const c of COLOR_IDS) for (let n = 1; n <= 13; n++) out2.set(c * 14 + n, Math.max(0, 2 - (seen.get(c * 14 + n) ?? 0)));
+  return out2;
+}
+function evaluate2(hand, okey, level, unseen, mode) {
+  const pack = bestPacking(hand.length, candidates(hand, okey), "covered");
+  const left2 = pack.leftover.map((i) => hand[i]);
+  let score = pack.covered * 10 + (mode === "e101" ? pack.points / 20 : 0);
+  if (level === "easy") return { covered: pack.covered, score };
+  const fs = left2.map((id) => ({ id, f: faceOf(id, okey) }));
+  const used3 = /* @__PURE__ */ new Set();
+  const outsFor = (want) => unseen ? want.reduce((s, w) => s + (unseen.get(w.color * 14 + w.value) ?? 0), 0) : 4;
+  for (let i = 0; i < fs.length; i++) {
+    const a = fs[i];
+    if (!a.f) {
+      score += 7;
+      used3.add(i);
+      continue;
+    }
+    if (used3.has(i)) continue;
+    let bestJ = -1;
+    let bestV = 0;
+    for (let j = i + 1; j < fs.length; j++) {
+      const b = fs[j];
+      if (!b.f || used3.has(j)) continue;
+      let v = 0;
+      if (a.f.value === b.f.value && a.f.color !== b.f.color) {
+        const miss = COLOR_IDS.filter((c) => c !== a.f.color && c !== b.f.color).map((c) => ({ color: c, value: a.f.value }));
+        v = 3 + Math.min(outsFor(miss), 4) * 0.5;
+      } else if (a.f.color === b.f.color && Math.abs(a.f.value - b.f.value) <= 2 && a.f.value !== b.f.value) {
+        const lo = Math.min(a.f.value, b.f.value);
+        const hi = Math.max(a.f.value, b.f.value);
+        const miss = hi - lo === 1 ? [] : [{ color: a.f.color, value: lo + 1 }];
+        if (hi - lo === 1) {
+          if (lo > 1) miss.push({ color: a.f.color, value: lo - 1 });
+          if (hi < 13) miss.push({ color: a.f.color, value: hi + 1 });
+          if (lo === 12) miss.push({ color: a.f.color, value: 1 });
+        }
+        v = 3 + Math.min(outsFor(miss), 4) * 0.5 - (hi - lo === 1 && (lo === 1 || hi === 13) ? 1 : 0);
+      } else if (a.f.value === b.f.value && a.f.color === b.f.color) {
+        v = 2.5;
+      }
+      if (v > bestV) {
+        bestV = v;
+        bestJ = j;
+      }
+    }
+    if (bestJ >= 0) {
+      score += bestV;
+      used3.add(i);
+      used3.add(bestJ);
+    }
+  }
+  const pr = bestPairs(hand, okey);
+  if (pr.pairs.length >= 4) score += (pr.pairs.length - 3) * 2;
+  if (mode === "e101") for (const id of left2) {
+    const f = faceOf(id, okey);
+    if (f) score -= f.value / 30;
+  }
+  return { covered: pack.covered, score };
+}
+function chooseDiscard(v, hand, level, rng, forbid) {
+  const unseen = level === "hard" ? unseenCounts(v) : null;
+  const scored = [];
+  const seenFace = /* @__PURE__ */ new Set();
+  for (let i = 0; i < hand.length; i++) {
+    const id = hand[i];
+    if (id === forbid) continue;
+    const key = `${faceOf(id, v.okey)?.color}-${faceOf(id, v.okey)?.value}-${isWild(id, v.okey)}`;
+    if (seenFace.has(key)) {
+      const prev = scored.find((x) => `${faceOf(x.id, v.okey)?.color}-${faceOf(x.id, v.okey)?.value}-${isWild(x.id, v.okey)}` === key);
+      if (prev) {
+        scored.push({ id, s: prev.s });
+        continue;
+      }
+    }
+    seenFace.add(key);
+    const rest2 = hand.filter((_, j) => j !== i);
+    let s = evaluate2(rest2, v.okey, level, unseen, v.config.mode).score;
+    if (isWild(id, v.okey)) s -= 6;
+    if (level === "hard") s -= danger(v, id);
+    if (level === "easy") s += (rng() - 0.5) * 14;
+    scored.push({ id, s });
+  }
+  scored.sort((a, b) => b.s - a.s);
+  if (level === "easy" && scored.length > 2 && rng() < 0.2) return scored[1].id;
+  return scored[0].id;
+}
+function danger(v, id) {
+  const f = faceOf(id, v.okey);
+  if (!f) return 3;
+  const next6 = nextSeat(v.seat);
+  let d = 0;
+  for (const t of v.taken[next6]) {
+    const g = faceOf(t, v.okey);
+    if (!g) continue;
+    if (g.color === f.color && Math.abs(g.value - f.value) <= 2) d += 1.5;
+    if (g.value === f.value) d += 1;
+  }
+  if (v.config.mode === "e101") {
+    const fakeOkey = v.okey;
+    for (const m of v.melds) if (v.opened[m.owner] && m.owner !== v.seat && extendMeld(m.meld, id, fakeOkey)) d += 2;
+  }
+  return d;
+}
+function wantsGround(v, level, rng) {
+  const top = groundTile(v);
+  if (top === null) return false;
+  const unseen = level === "hard" ? unseenCounts(v) : null;
+  const base = evaluate2(v.hand, v.okey, level, unseen, v.config.mode);
+  const withTop = [...v.hand, top];
+  if (v.config.mode === "classic" && findFinish(withTop, v.okey).length > 0) return true;
+  if (v.config.mode === "e101" && !v.opened[v.seat]) {
+    const pack = bestPacking(withTop.length, candidates(withTop, v.okey), "points");
+    const inUse = pack.melds.some((c) => c.ids.includes(top));
+    if (pack.points >= v.limit.points && inUse && withTop.length - pack.covered >= 1) return true;
+    const pr = bestPairs(withTop, v.okey);
+    return pr.pairs.length >= v.limit.pairs && pr.pairs.some((p) => p.includes(top)) && withTop.length - pr.pairs.length * 2 >= 1;
+  }
+  if (v.config.mode === "e101" && v.opened[v.seat]) {
+    if (v.openedByPairs[v.seat]) return v.hand.some((h) => readPair([h, top], v.okey) !== null) && v.hand.length >= 2;
+    if (!v.melds.some((m) => m.meld.kind !== "pair" && extendMeld(m.meld, top, v.okey))) return false;
+  }
+  if (level === "easy") return rng() < 0.25 && evaluate2(withTop, v.okey, level, null, v.config.mode).covered > base.covered;
+  let bestAfter = -Infinity;
+  for (let i = 0; i < withTop.length; i++) {
+    if (withTop[i] === top) continue;
+    const s = evaluate2(withTop.filter((_, j) => j !== i), v.okey, level, unseen, v.config.mode).score;
+    if (s > bestAfter) bestAfter = s;
+  }
+  return bestAfter > base.score + (level === "hard" ? 1.5 : 2.5);
+}
+function openPlanFor(v) {
+  const hand = v.hand;
+  const need = v.limit.points;
+  const pack = bestPacking(hand.length, candidates(hand, v.okey), "points");
+  let melds = pack.melds.map((c) => ({ ids: c.ids.slice(), points: c.points }));
+  const total = (m) => m.reduce((s, x) => s + x.points, 0);
+  const tilesIn = (m) => m.reduce((s, x) => s + x.ids.length, 0);
+  const takenOk = (m) => v.fromGround === null || m.some((x) => x.ids.includes(v.fromGround));
+  if (total(melds) >= need && takenOk(melds)) {
+    if (hand.length - tilesIn(melds) < 1) {
+      let fixed = false;
+      for (const m of melds.slice().sort((a, b) => b.ids.length - a.ids.length)) {
+        if (m.ids.length >= 4) {
+          for (let k = 0; k < m.ids.length && !fixed; k++) {
+            const without3 = m.ids.filter((_, j) => j !== k);
+            const trial = melds.map((x) => x === m ? { ids: without3, points: m.points } : x);
+            const pk = bestPacking(without3.length, candidates(without3, v.okey), "points");
+            if (pk.melds.length === 1 && pk.covered === without3.length) {
+              const t2 = trial.map((x) => x.ids === without3 ? { ids: without3, points: pk.points } : x);
+              if (total(t2) >= need && takenOk(t2)) {
+                melds = t2;
+                fixed = true;
+              }
+            }
+          }
+        }
+        if (fixed) break;
+      }
+      if (!fixed) return null;
+    }
+    return { t: "open", groups: melds.map((m) => m.ids) };
+  }
+  const pr = bestPairs(hand, v.okey);
+  if (pr.pairs.length >= v.limit.pairs) {
+    let pairs = pr.pairs.map((p) => [p[0], p[1]]);
+    if (v.fromGround !== null && !pairs.flat().includes(v.fromGround)) return null;
+    if (hand.length - pairs.length * 2 < 1) pairs = pairs.slice(0, pairs.length - 1);
+    if (pairs.length < v.limit.pairs) return null;
+    return { t: "openPairs", pairs };
+  }
+  return null;
+}
+function botAction(v, level, rng) {
+  if (v.turn !== v.seat) throw new Error("not this bot's turn");
+  if (v.phase === "draw") {
+    return { t: "draw", from: wantsGround(v, level, rng) ? "discard" : "pile" };
+  }
+  const hand = v.hand;
+  if (v.config.mode === "classic") {
+    const wins = findFinish(hand, v.okey);
+    if (wins.length > 0 && (level !== "easy" || rng() < 0.85)) {
+      const best2 = wins.slice().sort((a, b) => Number(isWild(b.discard, v.okey)) - Number(isWild(a.discard, v.okey)) || Number(a.byPairs) - Number(b.byPairs))[0];
+      return { t: "finish", tile: best2.discard };
+    }
+    return { t: "discard", tile: chooseDiscard(v, hand, level, rng, null) };
+  }
+  if (!v.opened[v.seat]) {
+    const taken = v.fromGround !== null && hand.includes(v.fromGround);
+    if (level === "easy" && rng() < 0.15) return taken ? { t: "takeBack" } : { t: "discard", tile: chooseDiscard(v, hand, level, rng, v.fromGround) };
+    const plan3 = openPlanFor(v);
+    if (plan3) return plan3;
+    return taken ? { t: "takeBack" } : { t: "discard", tile: chooseDiscard(v, hand, level, rng, v.fromGround) };
+  }
+  if (v.fromGround !== null && hand.includes(v.fromGround)) {
+    const g = v.fromGround;
+    if (!v.openedByPairs[v.seat]) {
+      for (const m of v.melds) if (m.meld.kind !== "pair" && hand.length >= 2 && extendMeld(m.meld, g, v.okey)) return { t: "add", tile: g, meld: m.id };
+    } else {
+      for (const h of hand) if (h !== g && hand.length >= 3 && readPair([h, g], v.okey)) return { t: "openPairs", pairs: [[h, g]] };
+    }
+    return { t: "takeBack" };
+  }
+  if (!v.openedByPairs[v.seat]) {
+    if (hand.length >= 2 && (level !== "easy" || rng() < 0.6)) {
+      for (const id of hand) {
+        for (const m of v.melds) {
+          if (m.meld.kind === "pair") continue;
+          if (isWild(id, v.okey) && level !== "hard") continue;
+          if (extendMeld(m.meld, id, v.okey)) return { t: "add", tile: id, meld: m.id };
+        }
+      }
+      if (hand.length >= 4) {
+        const pk = bestPacking(hand.length, candidates(hand, v.okey), "covered");
+        const room = pk.melds.filter((c) => !c.ids.some((id) => isWild(id, v.okey)));
+        const used3 = room.reduce((s, c) => s + c.ids.length, 0);
+        if (room.length > 0 && hand.length - used3 >= 1) return { t: "open", groups: room.map((c) => c.ids) };
+      }
+    }
+  } else if (hand.length >= 3) {
+    const pr = bestPairs(hand, v.okey);
+    if (pr.pairs.length > 0 && hand.length - 2 >= 1) return { t: "openPairs", pairs: [pr.pairs[0]] };
+  }
+  return { t: "discard", tile: chooseDiscard(v, hand, level, rng, v.fromGround) };
+}
+function thinkTime(level, rng) {
+  const base = level === "easy" ? 1100 : level === "medium" ? 1400 : 1700;
+  return Math.round(base + rng() * 1300);
+}
+
+// src/features/okey/room/protocol.ts
+var isInt = (x, lo, hi) => typeof x === "number" && Number.isInteger(x) && x >= lo && x <= hi;
+var isTile = (x) => isInt(x, 0, 105);
+function isObj(x) {
+  return typeof x === "object" && x !== null && !Array.isArray(x);
+}
+function tileList(x, max) {
+  if (!Array.isArray(x) || x.length > max) return null;
+  for (const t of x) if (!isTile(t)) return null;
+  return x;
+}
+function parseAction(x) {
+  if (!isObj(x)) return null;
+  switch (x.t) {
+    case "draw":
+      return x.from === "pile" || x.from === "discard" ? { t: "draw", from: x.from } : null;
+    case "discard":
+      return isTile(x.tile) ? { t: "discard", tile: x.tile } : null;
+    case "finish":
+      return isTile(x.tile) ? { t: "finish", tile: x.tile } : null;
+    case "takeBack":
+      return { t: "takeBack" };
+    case "add":
+      return isTile(x.tile) && isInt(x.meld, 1, 1e3) ? { t: "add", tile: x.tile, meld: x.meld } : null;
+    case "open": {
+      if (!Array.isArray(x.groups) || x.groups.length < 1 || x.groups.length > 8) return null;
+      const groups = [];
+      for (const g of x.groups) {
+        const l = tileList(g, 13);
+        if (!l || l.length < 3) return null;
+        groups.push(l);
+      }
+      return { t: "open", groups };
+    }
+    case "openPairs": {
+      if (!Array.isArray(x.pairs) || x.pairs.length < 1 || x.pairs.length > 7) return null;
+      const pairs = [];
+      for (const g of x.pairs) {
+        const l = tileList(g, 2);
+        if (!l || l.length !== 2) return null;
+        pairs.push(l);
+      }
+      return { t: "openPairs", pairs };
+    }
+    default:
+      return null;
+  }
+}
+
+// src/features/okey/engine/classic.ts
+var CLASSIC_BASE_POINTS = 2;
+function checkClassicFinish(hs, seat, tile) {
+  const hand = hs.hands[seat];
+  if (hand.length !== 15) return "wrong_phase";
+  if (!hand.includes(tile)) return "tile_not_in_hand";
+  const wins = findFinish(hand, hs.okey).filter((f) => f.discard === tile);
+  if (wins.length === 0) return "not_winning";
+  const byPairs = wins.every((w) => w.byPairs);
+  const okeyThrow = isWild(tile, hs.okey);
+  const kind = okeyThrow ? byPairs ? "okey_pairs" : "okey" : byPairs ? "pairs" : "normal";
+  return { kind, multiplier: (okeyThrow ? 2 : 1) * (byPairs ? 2 : 1) };
+}
+function classicDeltas(config, finisher, multiplier) {
+  const p = CLASSIC_BASE_POINTS * multiplier;
+  const d = [0, 0, 0, 0];
+  for (let s = 0; s < 4; s++) {
+    if (s === finisher) d[s] = config.team ? p : 3 * p;
+    else if (config.team && s === partnerOf(finisher)) d[s] = p;
+    else d[s] = -p;
+  }
+  return d;
+}
+
+// src/features/okey/engine/e101.ts
+var WINNER_BONUS = 101;
+function newLimits() {
+  return { points: OPEN_POINTS, pairs: OPEN_PAIRS };
+}
+function uniqueInHand(hs, seat, ids) {
+  const hand = hs.hands[seat];
+  const seen = /* @__PURE__ */ new Set();
+  for (const id of ids) {
+    if (seen.has(id)) return "duplicate_tile";
+    seen.add(id);
+    if (!hand.includes(id)) return "tile_not_in_hand";
+  }
+  return null;
+}
+function planOpen(hs, config, seat, groups) {
+  if (hs.openedByPairs[seat]) return "already_opened_by_pairs";
+  if (groups.length === 0) return "bad_action";
+  const all = groups.flat();
+  const bad = uniqueInHand(hs, seat, all);
+  if (bad) return bad;
+  const melds = [];
+  for (const g of groups) {
+    const m = readMeld(g, hs.okey);
+    if (!m) return "invalid_group";
+    melds.push(m);
+  }
+  const total = melds.reduce((s, m) => s + meldPoints(m), 0);
+  const first = !hs.opened[seat];
+  if (first) {
+    if (total < hs.limit.points) return "below_limit";
+    if (hs.fromGround !== null && !all.includes(hs.fromGround)) return "must_open_with_taken_tile";
+  }
+  if (hs.hands[seat].length - all.length < 1) return "keep_one_tile";
+  void config;
+  return { melds, total, pairs: false, first };
+}
+function planOpenPairs(hs, config, seat, pairs) {
+  if (hs.opened[seat] && !hs.openedByPairs[seat] && !hs.melds.some((m) => m.meld.kind === "pair")) return "bad_action";
+  if (pairs.length === 0) return "bad_action";
+  const all = pairs.flat();
+  const bad = uniqueInHand(hs, seat, all);
+  if (bad) return bad;
+  const melds = [];
+  for (const p of pairs) {
+    const m = readPair(p, hs.okey);
+    if (!m) return "invalid_group";
+    melds.push(m);
+  }
+  const first = !hs.opened[seat];
+  if (first) {
+    if (melds.length < hs.limit.pairs) return "pairs_below_limit";
+    if (hs.fromGround !== null && !all.includes(hs.fromGround)) return "must_open_with_taken_tile";
+  }
+  if (hs.hands[seat].length - all.length < 1) return "keep_one_tile";
+  void config;
+  return { melds, total: melds.length, pairs: true, first };
+}
+function applyOpen(hs, config, seat, plan3, ids) {
+  const hand = hs.hands[seat];
+  for (const id of ids) hand.splice(hand.indexOf(id), 1);
+  const placed = plan3.melds.map((meld) => ({ id: hs.nextMeldId++, owner: seat, meld }));
+  hs.melds.push(...placed);
+  if (plan3.first) {
+    hs.opened[seat] = true;
+    hs.openedByPairs[seat] = plan3.pairs;
+    if (config.fold) {
+      if (plan3.pairs) hs.limit.pairs = Math.max(hs.limit.pairs, plan3.total + 1);
+      else hs.limit.points = Math.max(hs.limit.points, plan3.total + 1);
+    }
+  }
+  return placed;
+}
+function planAdd(hs, seat, tile, meldId) {
+  if (!hs.opened[seat]) return "not_opened";
+  if (hs.openedByPairs[seat]) return "pair_opener";
+  const hand = hs.hands[seat];
+  if (!hand.includes(tile)) return "tile_not_in_hand";
+  if (hand.length < 2) return "keep_one_tile";
+  const index2 = hs.melds.findIndex((m) => m.id === meldId);
+  if (index2 < 0) return "cannot_add";
+  const next6 = extendMeld(hs.melds[index2].meld, tile, hs.okey);
+  if (!next6) return "cannot_add";
+  return { index: index2, next: next6 };
+}
+function penalties101(config, hs, finisher, thrown, elden = false) {
+  const pairs = finisher !== null && hs.openedByPairs[finisher];
+  const okeyThrow = thrown !== null && isWild(thrown, hs.okey);
+  const multiplier = finisher === null ? 1 : (okeyThrow ? 2 : 1) * (pairs ? 2 : 1) * (elden ? 2 : 1);
+  const deltas = [0, 0, 0, 0];
+  for (let s = 0; s < 4; s++) {
+    const extra = hs.extra[s] ?? 0;
+    if (finisher !== null && s === finisher) {
+      deltas[s] = -WINNER_BONUS * multiplier + extra;
+      continue;
+    }
+    if (finisher !== null && config.team && s === partnerOf(finisher)) continue;
+    const hand = hs.hands[s];
+    let base;
+    if (hs.opened[s]) {
+      const okeys = hand.filter((id) => isWild(id, hs.okey)).length;
+      base = hand.reduce((sum, id) => sum + leftoverPoints(id, hs.okey), 0) * multiplier + okeys * WRONG_MOVE_PENALTY;
+    } else base = UNOPENED_PENALTY * multiplier;
+    deltas[s] = base + extra;
+  }
+  return { multiplier, deltas };
+}
+
+// src/features/okey/engine/game.ts
+function newHandState(rng, starter, mode = "classic") {
+  const e101 = mode === "e101";
+  const d = deal(rng, starter, 4, e101 ? DEAL_101 : 15);
+  const okey = e101 ? { ...d.okey, runWrap: false } : d.okey;
+  return {
+    hands: d.hands,
+    pile: d.pile,
+    indicator: d.indicator,
+    okey,
+    discards: [[], [], [], []],
+    taken: [[], [], [], []],
+    melds: [],
+    nextMeldId: 1,
+    turn: starter,
+    turnNo: 0,
+    phase: "act",
+    starter,
+    opened: [false, false, false, false],
+    openedByPairs: [false, false, false, false],
+    limit: newLimits(),
+    fromGround: null,
+    extra: [0, 0, 0, 0],
+    undo: null,
+    over: null
+  };
+}
+function newGame(config, rng, firstStarter = 0) {
+  const bad = configError(config);
+  if (bad) throw new Error(`invalid table rules: ${bad}`);
+  return { config, handNo: 1, scores: [0, 0, 0, 0], history: [], hand: newHandState(rng, firstStarter, config.mode), status: "playing", version: 0 };
+}
+function startNextHand(g, rng) {
+  if (g.status !== "handOver") return [];
+  g.handNo += 1;
+  g.hand = newHandState(rng, nextSeat(g.hand.starter), g.config.mode);
+  g.status = "playing";
+  g.version += 1;
+  return [{ e: "handStart", handNo: g.handNo }];
+}
+function endHand2(g, finisher, kind, thrown, events, elden = false) {
+  const hs = g.hand;
+  let deltas;
+  let multiplier = 1;
+  if (g.config.mode === "classic") {
+    if (finisher === null) deltas = [0, 0, 0, 0];
+    else {
+      multiplier = kind === "okey_pairs" ? 4 : kind === "okey" || kind === "pairs" ? 2 : 1;
+      deltas = classicDeltas(g.config, finisher, multiplier);
+    }
+  } else {
+    const p = penalties101(g.config, hs, finisher, thrown, elden);
+    deltas = p.deltas;
+    multiplier = p.multiplier;
+  }
+  const summary = { handNo: g.handNo, finisher, kind, multiplier, ...elden ? { elden: true } : {}, deltas, hands: hs.hands.map((h) => h.slice()) };
+  hs.over = summary;
+  g.history.push(summary);
+  for (let s = 0; s < 4; s++) g.scores[s] = g.scores[s] + deltas[s];
+  events.push({ e: "handOver", summary });
+  if (g.handNo >= g.config.hands) {
+    g.status = "gameOver";
+    events.push({ e: "gameOver" });
+  } else g.status = "handOver";
+}
+function pass101Kind(hs, finisher, thrown) {
+  const okey = isWild(thrown, hs.okey);
+  const pairs = hs.openedByPairs[finisher];
+  return okey && pairs ? "okey_pairs" : okey ? "okey" : pairs ? "pairs" : "normal";
+}
+var WRONG_OPEN = /* @__PURE__ */ new Set(["invalid_group", "below_limit", "pairs_below_limit", "must_open_with_taken_tile", "already_opened_by_pairs"]);
+function penalise(hs, seat, reason, events) {
+  hs.extra[seat] = (hs.extra[seat] ?? 0) + WRONG_MOVE_PENALTY;
+  events.push({ e: "penalty", seat, points: WRONG_MOVE_PENALTY, reason });
+}
+function markUndo(hs, seat) {
+  if (hs.undo) return;
+  hs.undo = {
+    seat,
+    hand: hs.hands[seat].slice(),
+    melds: JSON.parse(JSON.stringify(hs.melds)),
+    nextMeldId: hs.nextMeldId,
+    opened: hs.opened[seat],
+    openedByPairs: hs.openedByPairs[seat],
+    limit: { ...hs.limit }
+  };
+}
+function applyAction(g, seat, action) {
+  if (g.status !== "playing") return { ok: false, error: "game_over" };
+  const hs = g.hand;
+  if (hs.turn !== seat) return { ok: false, error: "not_your_turn" };
+  const events = [];
+  const hand = hs.hands[seat];
+  const fail = (error) => ({ ok: false, error });
+  const mode = g.config.mode;
+  switch (action.t) {
+    case "draw": {
+      if (hs.phase !== "draw") return fail("wrong_phase");
+      if (action.from === "pile") {
+        const tile = hs.pile.pop();
+        if (tile === void 0) return fail("pile_empty");
+        hand.push(tile);
+        events.push({ e: "draw", seat, from: "pile" });
+      } else {
+        const from = prevSeat(seat);
+        const tile = hs.discards[from].pop();
+        if (tile === void 0) return fail("no_discard");
+        hand.push(tile);
+        hs.taken[seat].push(tile);
+        hs.fromGround = tile;
+        events.push({ e: "draw", seat, from: "discard", tile });
+      }
+      hs.phase = "act";
+      break;
+    }
+    case "discard": {
+      if (hs.phase !== "act") return fail("wrong_phase");
+      if (!hand.includes(action.tile)) return fail("tile_not_in_hand");
+      if (mode === "e101" && hs.fromGround !== null && hand.includes(hs.fromGround)) {
+        return fail(hs.opened[seat] ? "must_use_taken_tile" : "must_open_with_taken_tile");
+      }
+      const elden = mode === "e101" && hs.undo !== null && !hs.undo.opened && hs.opened[seat];
+      hand.splice(hand.indexOf(action.tile), 1);
+      hs.discards[seat].push(action.tile);
+      events.push({ e: "discard", seat, tile: action.tile });
+      hs.fromGround = null;
+      hs.undo = null;
+      if (mode === "e101" && hand.length === 0) {
+        endHand2(g, seat, pass101Kind(hs, seat, action.tile), action.tile, events, elden);
+        break;
+      }
+      hs.turn = nextSeat(seat);
+      hs.turnNo += 1;
+      hs.phase = "draw";
+      if (hs.pile.length === 0) endHand2(g, null, "draw", null, events);
+      break;
+    }
+    case "finish": {
+      if (mode !== "classic") return fail("not_allowed_in_mode");
+      if (hs.phase !== "act") return fail("wrong_phase");
+      const r = checkClassicFinish(hs, seat, action.tile);
+      if (typeof r === "string") return fail(r);
+      hand.splice(hand.indexOf(action.tile), 1);
+      hs.discards[seat].push(action.tile);
+      events.push({ e: "discard", seat, tile: action.tile });
+      endHand2(g, seat, r.kind, action.tile, events);
+      break;
+    }
+    case "open":
+    case "openPairs": {
+      if (mode !== "e101") return fail("not_allowed_in_mode");
+      if (hs.phase !== "act") return fail("wrong_phase");
+      const groups = action.t === "open" ? action.groups : action.pairs;
+      const plan3 = action.t === "open" ? planOpen(hs, g.config, seat, groups) : planOpenPairs(hs, g.config, seat, groups);
+      if (typeof plan3 === "string") {
+        if (WRONG_OPEN.has(plan3)) {
+          penalise(hs, seat, "wrong_open", events);
+          break;
+        }
+        return fail(plan3);
+      }
+      markUndo(hs, seat);
+      const placed = applyOpen(hs, g.config, seat, plan3, groups.flat());
+      events.push({ e: "open", seat, melds: placed, total: plan3.total, pairs: plan3.pairs });
+      break;
+    }
+    case "add": {
+      if (mode !== "e101") return fail("not_allowed_in_mode");
+      if (hs.phase !== "act") return fail("wrong_phase");
+      const plan3 = planAdd(hs, seat, action.tile, action.meld);
+      if (typeof plan3 === "string") {
+        if (plan3 === "cannot_add") {
+          penalise(hs, seat, "wrong_add", events);
+          break;
+        }
+        return fail(plan3);
+      }
+      markUndo(hs, seat);
+      hand.splice(hand.indexOf(action.tile), 1);
+      const target = hs.melds[plan3.index];
+      if (target) target.meld = plan3.next;
+      events.push({ e: "add", seat, tile: action.tile, meld: action.meld });
+      break;
+    }
+    case "takeBack": {
+      if (mode !== "e101") return fail("not_allowed_in_mode");
+      if (hs.phase !== "act") return fail("wrong_phase");
+      if (hs.undo) {
+        const u = hs.undo;
+        hs.hands[seat] = u.hand.slice();
+        hs.melds = JSON.parse(JSON.stringify(u.melds));
+        hs.nextMeldId = u.nextMeldId;
+        hs.opened[seat] = u.opened;
+        hs.openedByPairs[seat] = u.openedByPairs;
+        hs.limit = { ...u.limit };
+        hs.undo = null;
+        events.push({ e: "takeBack", seat, ground: false });
+        penalise(hs, seat, "take_back", events);
+        break;
+      }
+      const gt = hs.fromGround;
+      if (gt !== null && hand.includes(gt)) {
+        hand.splice(hand.indexOf(gt), 1);
+        hs.discards[prevSeat(seat)].push(gt);
+        const tk = hs.taken[seat];
+        const at = tk.lastIndexOf(gt);
+        if (at >= 0) tk.splice(at, 1);
+        hs.fromGround = null;
+        hs.phase = "draw";
+        events.push({ e: "takeBack", seat, ground: true });
+        break;
+      }
+      return fail("nothing_to_take_back");
+    }
+    default:
+      return fail("bad_action");
+  }
+  g.version += 1;
+  return { ok: true, events };
+}
+function teamTotals(g) {
+  const s = g.scores;
+  return [s[0] + s[2], s[1] + s[3]];
+}
+function gameWinners(g) {
+  const better = g.config.mode === "classic" ? (a, b) => a > b : (a, b) => a < b;
+  if (g.config.team) {
+    const [a, b] = teamTotals(g);
+    if (a === b) return [0, 1, 2, 3];
+    const winTeam = better(a, b) ? 0 : 1;
+    return [0, 1, 2, 3].filter((s) => s % 2 === winTeam);
+  }
+  let best2 = g.scores[0];
+  for (const x of g.scores) if (better(x, best2)) best2 = x;
+  return [0, 1, 2, 3].filter((s) => g.scores[s] === best2);
+}
+function safeMove(game, seat) {
+  const hs = game.hand;
+  if (hs.phase === "draw") return { t: "draw", from: "pile" };
+  const hand = hs.hands[seat];
+  if (game.config.mode === "e101" && hs.fromGround !== null && hand.includes(hs.fromGround)) return { t: "takeBack" };
+  const pick = [...hand].reverse().find((t) => t !== hs.fromGround) ?? hand[hand.length - 1];
+  return { t: "discard", tile: pick };
+}
+
+// src/features/games/games/okey/engine/engine.ts
+var BREAK_MS4 = 14e3;
+var MISSES = 2;
+var isCpu2 = (id) => id.startsWith("cpu:");
+var auto = (s, id) => isCpu2(id) || s.gone.includes(id) || s.asleep.includes(id);
+var levelOf = (s, id) => isCpu2(id) ? s.bots : "medium";
+var copy = (g) => JSON.parse(JSON.stringify(g));
+var TOLD = /* @__PURE__ */ new Set(["penalty", "takeBack"]);
+function scoresOf(s) {
+  const { game: g } = s;
+  const teams = teamTotals(g);
+  const mine2 = (id) => {
+    const seat = s.seats.indexOf(id);
+    const n = g.config.team ? teams[seat % 2] : g.scores[seat];
+    return g.config.mode === "e101" ? -n || 0 : n;
+  };
+  const all = Object.fromEntries(s.players.map((p) => [p, mine2(p)]));
+  if (s.walkover) {
+    const side = sideOf4(s, s.walkover);
+    const top = Math.max(...Object.values(all)) + 1;
+    for (const p of side) if (p in all) all[p] = top;
+  }
+  return all;
+}
+var sideOf4 = (s, id) => {
+  const i = s.seats.indexOf(id);
+  return s.game.config.team ? [s.seats[i], s.seats[(i + 2) % 4]] : [id];
+};
+function winnersOf(s) {
+  if (s.walkover) return sideOf4(s, s.walkover);
+  return s.game.status === "gameOver" ? gameWinners(s.game).map((i) => s.seats[i]) : [];
+}
+function clocked(s, now) {
+  const hs = s.game.hand;
+  const id = s.seats[hs.turn];
+  if (s.phase !== "play" || auto(s, id)) return { ...s, clock: null };
+  const opened = hs.opened[hs.turn] === true;
+  const c = s.clock;
+  if (!c || c.hand !== s.game.handNo || c.turn !== hs.turnNo) return { ...s, clock: { hand: s.game.handNo, turn: hs.turnNo, endsAt: now + TURN_MS, fresh: opened } };
+  return !c.fresh && opened ? { ...s, clock: { ...c, endsAt: now + TURN_MS, fresh: true } } : s;
+}
+function step8(old, ctx, event) {
+  const s = { ...clocked(old, ctx.now), until: old.phase === "break" ? old.until ?? ctx.now + BREAK_MS4 : null };
+  const over3 = s.phase === "done";
+  const all = over3 ? winnersOf(s) : [];
+  const winners = over3 && s.game.config.team && all.length < 4 ? all.filter((p) => s.players.includes(p)) : void 0;
+  const turn3 = s.seats[s.game.hand.turn];
+  return {
+    state: s,
+    phase: s.phase,
+    round: s.game.handNo,
+    scores: scoresOf(s),
+    winners,
+    event,
+    done: over3,
+    deadline: over3 ? null : s.phase === "break" ? s.until : s.clock ? s.clock.endsAt : ctx.now + thinkTime(levelOf(s, turn3), ctx.rand)
+  };
+}
+var phaseOf = (g) => g.status === "gameOver" ? "done" : g.status === "handOver" ? "break" : "play";
+var told = (s, events) => {
+  let { seq } = s;
+  const log20 = [...s.log, ...events.filter((e) => TOLD.has(e.e)).map((e) => ({ seq: seq += 1, e }))].slice(-12);
+  return { ...s, log: log20, seq };
+};
+var after = (s, game, events) => told({ ...s, game, phase: phaseOf(game), ready: [] }, events);
+function nextHand(s, ctx) {
+  const game = copy(s.game);
+  startNextHand(game, ctx.rand);
+  return step8({ ...s, game, phase: phaseOf(game), ready: [], clock: null }, ctx, "NEXT_HAND");
+}
+function computer(game, level, rand) {
+  const seat = game.hand.turn;
+  let r = applyAction(game, seat, botAction(viewFor(game, seat), level, rand));
+  if (!r.ok) r = applyAction(game, seat, safeMove(game, seat));
+  if (!r.ok) throw new Error(`okey: no legal move (${r.error})`);
+  return r.events;
+}
+var awake = (s, id) => ({ ...s, asleep: s.asleep.filter((x) => x !== id), misses: { ...s.misses, [id]: 0 } });
+var okeyEngine = {
+  id: "okey",
+  init(players, settings, ctx) {
+    const cpus = Array.from({ length: 4 - players.length }, (_, i) => `cpu:${i + 1}`);
+    const seats = players.length === 2 ? [players[0], cpus[0], players[1], cpus[1]] : [...players, ...cpus];
+    const config = makeConfig(settings.mode === "e101" ? "e101" : "classic", {
+      team: settings.sides === "pairs",
+      fold: settings.fold === "on",
+      assisted: settings.assist === "on",
+      hands: Number(settings.hands) || 3
+    });
+    const game = newGame(config, ctx.rand, Math.floor(ctx.rand() * 4));
+    const bots = settings.bots === "easy" || settings.bots === "hard" ? settings.bots : "medium";
+    return step8({ players: [...players], seats, game, bots, phase: "play", clock: null, until: null, misses: {}, asleep: [], gone: [], ready: [], walkover: null, log: [], seq: 0 }, ctx, "DEALT");
+  },
+  act(old, actor, a, ctx) {
+    const s = awake(old, actor);
+    if (a.type === "back") {
+      if (!old.asleep.includes(actor)) throw new RuleError("wrong_phase");
+      return step8(s, ctx, "PLAYER_BACK");
+    }
+    if (a.type === "next") {
+      if (s.phase !== "break") throw new RuleError("wrong_phase");
+      const ready = s.ready.includes(actor) ? s.ready : [...s.ready, actor];
+      if (s.players.every((p) => ready.includes(p) || auto(s, p))) return nextHand(s, ctx);
+      return step8({ ...s, ready }, ctx, "READY");
+    }
+    if (a.type !== "move") throw new RuleError("invalid_action");
+    const move2 = parseAction(a.move);
+    if (!move2) throw new RuleError("invalid_action");
+    if (s.phase !== "play") throw new RuleError("wrong_phase");
+    const game = copy(s.game);
+    const r = applyAction(game, s.seats.indexOf(actor), move2);
+    if (!r.ok) throw new RuleError(r.error);
+    return step8(after(s, game, r.events), ctx, "MOVE");
+  },
+  timeout(s, ctx) {
+    if (s.phase === "break") return nextHand(s, ctx);
+    const seat = s.game.hand.turn;
+    const id = s.seats[seat];
+    const game = copy(s.game);
+    if (auto(s, id)) return step8(after(s, game, computer(game, levelOf(s, id), ctx.rand)), ctx, "MOVE");
+    const events = [];
+    for (let i = 0; i < 40 && game.status === "playing" && game.hand.turn === seat; i += 1) events.push(...computer(game, "medium", ctx.rand));
+    const missed = (s.misses[id] ?? 0) + 1;
+    const n = { ...s, misses: { ...s.misses, [id]: missed }, asleep: missed >= MISSES ? [...s.asleep, id] : s.asleep };
+    return step8(after(n, game, events), ctx, "TURN_TIMEOUT");
+  },
+  leave(s, actor, ctx) {
+    const gone = [...s.gone, actor];
+    const left2 = s.players.filter((p) => !gone.includes(p));
+    const n = { ...s, gone, asleep: s.asleep.filter((x) => x !== actor) };
+    const alone = left2.length === 1 && s.players.some((p) => !sideOf4(s, left2[0]).includes(p));
+    if (left2.length === 0 || alone) return step8({ ...n, phase: "done", walkover: left2[0] ?? null }, ctx, "PLAYER_OUT");
+    return step8(n, ctx, "PLAYER_OUT");
+  },
+  view(s, viewer) {
+    const at = viewer ? s.seats.indexOf(viewer) : -1;
+    const table = viewFor(s.game, at < 0 ? 0 : at);
+    return {
+      table: at < 0 ? { ...table, hand: [] } : table,
+      seat: at < 0 ? null : at,
+      seats: s.seats,
+      bots: s.bots,
+      phase: s.phase,
+      turnEndsAt: s.clock?.endsAt ?? null,
+      asleep: s.asleep,
+      gone: s.gone,
+      ready: s.ready,
+      log: s.log,
+      winners: s.phase === "done" ? winnersOf(s) : []
+    };
+  },
+  think: (_view, _me, level, rand) => thinkTime(level, rand),
+  bot(raw, me, level, rand) {
+    const v = raw;
+    if (v.phase === "break") return v.ready.includes(me) ? null : { type: "next" };
+    if (v.phase === "done" || v.seat === null || v.seats[v.table.turn] !== me) return null;
+    return { type: "move", move: botAction(v.table, level, rand) };
+  }
+};
+
 // src/features/games/games/vampire/engine/engine.ts
 var DEAL_MS = 11e3;
 var DAWN_MS = 8e3;
@@ -1803,10 +3049,10 @@ var ROLES = ["villager", "vampire", "seer", "doctor", "hunter", "jester"];
 var SAYS = ["accuse", "trust", "villager", "seer", "doctor", "found", "cleared", "quiet", "nonsense", "please"];
 var ABOUT = ["accuse", "trust", "found", "cleared", "quiet"];
 var SAYS_PER_DAY = 6;
-var isCpu2 = (id) => id.startsWith("cpu:");
+var isCpu3 = (id) => id.startsWith("cpu:");
 var alive = (s) => s.seats.filter((p) => !s.dead[p]);
 var log4 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-60) });
-var played = (s, id) => isCpu2(id) || s.gone.includes(id);
+var played = (s, id) => isCpu3(id) || s.gone.includes(id);
 function rolesFor(n, extra) {
   const out2 = Array.from({ length: n <= 6 ? 1 : n <= 9 ? 2 : 3 }, () => "vampire");
   out2.push("seer");
@@ -1816,7 +3062,7 @@ function rolesFor(n, extra) {
   while (out2.length < n) out2.push("villager");
   return out2;
 }
-function step8(s, event) {
+function step9(s, event) {
   const won = (p) => {
     const r = s.roles[p];
     return s.winner !== null && (s.winner === "jester" ? r === "jester" : s.winner === "vampires" ? r === "vampire" : r !== "vampire" && r !== "jester");
@@ -1832,7 +3078,7 @@ function over(s) {
 }
 var finish3 = (s, winner) => log4({ ...s, winner, phase: "done" }, { kind: "end" });
 var nightTurn = (s, ctx) => log4({ ...s, phase: "night", day: s.day + 1, night: {}, votes: {}, ready: [], hunter: null, until: ctx.now + 3e4 }, { kind: "night" });
-var awake = (s) => alive(s).filter((p) => !played(s, p) && !s.night[p]);
+var awake2 = (s) => alive(s).filter((p) => !played(s, p) && !s.night[p]);
 function mayTarget(s, p, t) {
   if (s.dead[t] || !s.seats.includes(t)) return false;
   const r = s.roles[p];
@@ -1992,7 +3238,7 @@ var vampireEngine = {
       log: [],
       seq: 0
     };
-    return step8(log4(s, { kind: "deal" }), "DEALT");
+    return step9(log4(s, { kind: "deal" }), "DEALT");
   },
   act(s0, actor, a, ctx) {
     const s = { ...s0, idle: 0 };
@@ -2004,24 +3250,24 @@ var vampireEngine = {
       if (s.phase !== "shot" || s.hunter !== actor) throw new RuleError("wrong_phase");
       const t = a.target === null ? null : target();
       if (t && (s.dead[t] || t === actor)) throw new RuleError("illegal_move");
-      return step8(shoot2(s, t, ctx), "SHOT");
+      return step9(shoot2(s, t, ctx), "SHOT");
     }
     if (s.dead[actor]) throw new RuleError("not_your_turn");
     if (a.type === "ready") {
       if (s.phase !== "deal" && s.phase !== "day") throw new RuleError("wrong_phase");
       const n = { ...s, ready: s.ready.includes(actor) ? s.ready : [...s.ready, actor] };
       const all = alive(n).filter((p) => !played(n, p)).every((p) => n.ready.includes(p));
-      if (!all) return step8(n, "READY");
+      if (!all) return step9(n, "READY");
       const last = n.phase === "day" ? Math.max(0, ...n.log.map((e) => e.kind === "say" ? e.at ?? 0 : 0)) + 1200 : 0;
-      if (last > ctx.now) return step8({ ...n, until: Math.min(n.until, last) }, "READY");
-      return step8(n.phase === "deal" ? nightTurn(n, ctx) : voteTurn(n, ctx), "PHASE");
+      if (last > ctx.now) return step9({ ...n, until: Math.min(n.until, last) }, "READY");
+      return step9(n.phase === "deal" ? nightTurn(n, ctx) : voteTurn(n, ctx), "PHASE");
     }
     if (a.type === "night") {
       if (s.phase !== "night") throw new RuleError("wrong_phase");
       const t = target();
       if (!mayTarget(s, actor, t)) throw new RuleError("illegal_move");
       const n = { ...s, night: { ...s.night, [actor]: t } };
-      return awake(n).length === 0 ? step8(dawn(n, ctx), "DAWN") : step8(n, "NIGHT_MOVE");
+      return awake2(n).length === 0 ? step9(dawn(n, ctx), "DAWN") : step9(n, "NIGHT_MOVE");
     }
     if (a.type === "say") {
       if (s.phase !== "day") throw new RuleError("wrong_phase");
@@ -2030,7 +3276,7 @@ var vampireEngine = {
       const about = ABOUT.includes(a.say);
       const t = about ? target() : null;
       if (t && (s.dead[t] || t === actor)) throw new RuleError("illegal_move");
-      return step8(say(s, actor, a.say, t), "SAY");
+      return step9(say(s, actor, a.say, t), "SAY");
     }
     if (a.type === "vote") {
       if (s.phase !== "vote") throw new RuleError("wrong_phase");
@@ -2038,42 +3284,42 @@ var vampireEngine = {
       if (t && (s.dead[t] || t === actor)) throw new RuleError("illegal_move");
       const n = log4({ ...s, votes: { ...s.votes, [actor]: t } }, { kind: "vote", by: actor, target: t });
       const waiting = alive(n).filter((p) => !played(n, p) && n.votes[p] === void 0);
-      return waiting.length === 0 ? step8(verdict(n, ctx), "VERDICT") : step8(n, "VOTE");
+      return waiting.length === 0 ? step9(verdict(n, ctx), "VERDICT") : step9(n, "VOTE");
     }
     throw new RuleError("invalid_action");
   },
   timeout(s, ctx) {
     switch (s.phase) {
       case "deal":
-        return step8(nightTurn(s, ctx), "PHASE");
+        return step9(nightTurn(s, ctx), "PHASE");
       case "night": {
         const idle = s.idle + 1;
-        if (idle > 4) return step8({ ...s, idle, phase: "done" }, "ABANDONED");
-        return step8(dawn({ ...s, idle }, ctx), "DAWN");
+        if (idle > 4) return step9({ ...s, idle, phase: "done" }, "ABANDONED");
+        return step9(dawn({ ...s, idle }, ctx), "DAWN");
       }
       case "dawn":
       case "verdict":
-        if (s.hunter) return step8({ ...s, phase: "shot", until: ctx.now + (played(s, s.hunter) ? 3e3 : SHOT_MS) }, "PHASE");
-        return step8(s.phase === "dawn" ? dayTurn(s, ctx) : nightTurn(s, ctx), "PHASE");
+        if (s.hunter) return step9({ ...s, phase: "shot", until: ctx.now + (played(s, s.hunter) ? 3e3 : SHOT_MS) }, "PHASE");
+        return step9(s.phase === "dawn" ? dayTurn(s, ctx) : nightTurn(s, ctx), "PHASE");
       case "day":
-        return step8(voteTurn(s, ctx), "PHASE");
+        return step9(voteTurn(s, ctx), "PHASE");
       case "vote":
-        return step8(verdict(s, ctx), "VERDICT");
+        return step9(verdict(s, ctx), "VERDICT");
       default:
-        return step8(shoot2(s, played(s, s.hunter) ? rated(headOf(s, s.hunter), s.hunter, 2, ctx.rand)[0]?.p ?? null : null, ctx), "SHOT");
+        return step9(shoot2(s, played(s, s.hunter) ? rated(headOf(s, s.hunter), s.hunter, 2, ctx.rand)[0]?.p ?? null : null, ctx), "SHOT");
     }
   },
   /** Whoever leaves is out of the village; their role is shown. */
   leave(s0, actor, ctx) {
     let s = { ...s0, gone: [...s0.gone, actor] };
-    if (s.players.every((p) => s.gone.includes(p))) return step8({ ...s, phase: "done" }, "PLAYER_OUT");
-    if (s.dead[actor]) return step8(s, "PLAYER_OUT");
+    if (s.players.every((p) => s.gone.includes(p))) return step9({ ...s, phase: "done" }, "PLAYER_OUT");
+    if (s.dead[actor]) return step9(s, "PLAYER_OUT");
     s = log4({ ...s, dead: { ...s.dead, [actor]: "left" } }, { kind: "left", by: actor, ...s.reveal ? { role: s.roles[actor] } : {} });
     const w = over(s);
-    if (w) return step8(finish3(s, w), "PLAYER_OUT");
-    if (s.phase === "night" && awake(s).length === 0) return step8(dawn(s, ctx), "DAWN");
-    if (s.phase === "vote" && alive(s).every((p) => played(s, p) || s.votes[p] !== void 0)) return step8(verdict(s, ctx), "VERDICT");
-    return step8(s, "PLAYER_OUT");
+    if (w) return step9(finish3(s, w), "PLAYER_OUT");
+    if (s.phase === "night" && awake2(s).length === 0) return step9(dawn(s, ctx), "DAWN");
+    if (s.phase === "vote" && alive(s).every((p) => played(s, p) || s.votes[p] !== void 0)) return step9(verdict(s, ctx), "VERDICT");
+    return step9(s, "PLAYER_OUT");
   },
   view(s, viewer) {
     const role = viewer ? s.roles[viewer] ?? null : null;
@@ -2249,7 +3495,7 @@ function push2(b, px, pz, reach2, bounce2, kind, mx = 0, mz = 0) {
   if (-vn > 0.12) b.bangs.push({ t: b.t, kind, speed: -vn });
   return true;
 }
-function step9(h, b, tick) {
+function step10(h, b, tick) {
   if (b.out || b.t >= LONGEST) return false;
   const speed = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
   const dt = Math.min(1 / 120, 0.045 / Math.max(0.1, speed));
@@ -2345,7 +3591,7 @@ function step9(h, b, tick) {
 var round = (x) => Math.round(x * 1e4) / 1e4;
 function roll2(h, from, putt) {
   const b = setBall(from, putt);
-  while (step9(h, b, putt.tick)) ;
+  while (step10(h, b, putt.tick)) ;
   return { at: [round(b.x), round(b.z)], out: b.out, time: b.t, bangs: b.bangs };
 }
 function sees(h, a, b) {
@@ -2885,7 +4131,7 @@ function pinBall(a, b) {
   }
   return best2;
 }
-function step10(r) {
+function step11(r) {
   if (r.done) return false;
   r.t += STEP;
   ballStep(r);
@@ -2940,7 +4186,7 @@ function step10(r) {
 }
 function roll3(w, mask, oil, rails) {
   const r = launch(w, mask, oil, rails);
-  while (step10(r)) ;
+  while (step11(r)) ;
   return resultOf(r, mask);
 }
 function resultOf(r, mask) {
@@ -3155,16 +4401,16 @@ var worth2 = (card2) => {
   const v = valueOf(card2);
   return v < 10 ? v : v < STORM ? 20 : 50;
 };
-var isWild = (card2) => card2 >= 100;
+var isWild2 = (card2) => card2 >= 100;
 var debtOf = (card2) => {
   const v = valueOf(card2);
   return v === HAIL ? 2 : v === HURRICANE ? 4 : 0;
 };
-var inOrder = (a, b) => (isWild(a) ? 9 : colorOf(a)) - (isWild(b) ? 9 : colorOf(b)) || valueOf(a) - valueOf(b) || a - b;
+var inOrder = (a, b) => (isWild2(a) ? 9 : colorOf(a)) - (isWild2(b) ? 9 : colorOf(b)) || valueOf(a) - valueOf(b) || a - b;
 
 // src/features/games/games/colorstorm/engine/engine.ts
 var HAND = 7;
-var BREAK_MS4 = 12e3;
+var BREAK_MS5 = 12e3;
 var ASLEEP2 = 3;
 var CAUGHT = 2;
 var PLACES = [20, 10];
@@ -3172,9 +4418,9 @@ var log7 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq
 var here = (s) => s.players.filter((p) => !s.gone.includes(p));
 function fits2(card2, top, color, debt, stack) {
   if (debt > 0) return stack && debtOf(card2) > 0 && (valueOf(card2) === HURRICANE || valueOf(top) === HAIL);
-  return isWild(card2) || colorOf(card2) === color || !isWild(top) && valueOf(card2) === valueOf(top);
+  return isWild2(card2) || colorOf(card2) === color || !isWild2(top) && valueOf(card2) === valueOf(top);
 }
-function after(s, from, steps = 1) {
+function after2(s, from, steps = 1) {
   const n = s.players.length;
   let i = s.players.indexOf(from);
   for (let k = 0; k < steps; k += 1) do
@@ -3183,8 +4429,8 @@ function after(s, from, steps = 1) {
   return s.players[i];
 }
 var same = (s, event) => ({ state: s, phase: s.phase, round: s.round, scores: { ...s.points }, event, done: s.phase === "done", deadline: s.phase === "done" ? null : s.due });
-function step11(s, ctx, event) {
-  const ms = s.phase === "break" ? BREAK_MS4 : s.idle > 0 ? Math.min(s.seconds, 10) * 1e3 : s.seconds * 1e3;
+function step12(s, ctx, event) {
+  const ms = s.phase === "break" ? BREAK_MS5 : s.idle > 0 ? Math.min(s.seconds, 10) * 1e3 : s.seconds * 1e3;
   return same({ ...s, due: ctx.now + ms }, event);
 }
 function take(s, who, n, ctx) {
@@ -3203,7 +4449,7 @@ function take(s, who, n, ctx) {
   }
   return { cards, state: { ...next6, deck, pile, hands: { ...next6.hands, [who]: [...next6.hands[who], ...cards] }, called: cards.length ? next6.called.filter((p) => p !== who) : next6.called } };
 }
-function deal(s, round4, ctx) {
+function deal2(s, round4, ctx) {
   const deck = shuffled(Array.from({ length: CARDS }, (_, i) => i), ctx.rand);
   const hands = {};
   for (const p of s.players) hands[p] = s.gone.includes(p) ? [] : deck.splice(0, HAND);
@@ -3225,18 +4471,18 @@ function finish4(s, winner) {
   const points2 = Object.fromEntries(s.players.map((p) => [p, s.points[p] + gain[p]]));
   return log7({ ...s, points: points2, tally: { left: left2, gain }, winner, phase: s.round >= s.rounds ? "done" : "break", debt: 0, drawn: null, open: null }, { kind: "round", by: winner });
 }
-var pass3 = (s) => ({ ...s, turn: after(s, s.turn), drawn: null, open: null });
+var pass3 = (s) => ({ ...s, turn: after2(s, s.turn), drawn: null, open: null });
 function play5(s, card2, color, called, ctx) {
   const me = s.turn;
   const hand = s.hands[me].filter((c) => c !== card2);
   const v = valueOf(card2);
   const said = called && hand.length === 1;
-  let n = { ...s, hands: { ...s.hands, [me]: hand }, pile: [...s.pile, card2], color: isWild(card2) ? color : colorOf(card2), drawn: null, open: null, debt: s.debt + debtOf(card2), dir: v === WHIRL ? s.dir === 1 ? -1 : 1 : s.dir, idle: 0 };
+  let n = { ...s, hands: { ...s.hands, [me]: hand }, pile: [...s.pile, card2], color: isWild2(card2) ? color : colorOf(card2), drawn: null, open: null, debt: s.debt + debtOf(card2), dir: v === WHIRL ? s.dir === 1 ? -1 : 1 : s.dir, idle: 0 };
   n = log7(n, { kind: "card", by: me, card: card2, color: n.color, dir: n.dir });
   if (said && !n.called.includes(me)) n = log7({ ...n, called: [...n.called, me] }, { kind: "last", by: me });
   if (hand.length === 0) {
     if (n.debt > 0) {
-      const to = after(n, me);
+      const to = after2(n, me);
       const got = take(n, to, n.debt, ctx);
       n = log7(got.state, { kind: "draw", by: to, count: got.cards.length, why: "debt" });
     }
@@ -3245,8 +4491,8 @@ function play5(s, card2, color, called, ctx) {
   if (hand.length === 1 && !n.called.includes(me)) n = { ...n, open: me };
   const two = here(n).length === 2;
   const skip = v === GUST || v === WHIRL && two;
-  if (skip) n = log7(n, { kind: "skip", by: after(n, me) });
-  return { ...n, turn: after(n, me, skip ? 2 : 1) };
+  if (skip) n = log7(n, { kind: "skip", by: after2(n, me) });
+  return { ...n, turn: after2(n, me, skip ? 2 : 1) };
 }
 function draw(s, ctx, mayPlay) {
   const me = s.turn;
@@ -3301,7 +4547,7 @@ var colorstormEngine = {
       log: [],
       seq: 0
     };
-    return step11(deal(s, 1, ctx), ctx, "DEAL");
+    return step12(deal2(s, 1, ctx), ctx, "DEAL");
   },
   act(s, actor, a, ctx) {
     if (!s.players.includes(actor) || s.gone.includes(actor)) throw new RuleError("wrong_phase");
@@ -3309,7 +4555,7 @@ var colorstormEngine = {
       if (s.phase !== "break") throw new RuleError("wrong_phase");
       if (s.ready.includes(actor)) throw new RuleError("duplicate");
       const ready = [...s.ready, actor];
-      if (here(s).every((p) => ready.includes(p))) return step11(deal(s, s.round + 1, ctx), ctx, "DEAL");
+      if (here(s).every((p) => ready.includes(p))) return step12(deal2(s, s.round + 1, ctx), ctx, "DEAL");
       return same({ ...s, ready }, "READY");
     }
     if (s.phase !== "play") throw new RuleError("wrong_phase");
@@ -3331,24 +4577,24 @@ var colorstormEngine = {
       if (!s.hands[actor].includes(card2)) throw new RuleError("invalid_action");
       if (s.drawn !== null && card2 !== s.drawn) throw new RuleError("illegal_move");
       if (!fits2(card2, s.pile.at(-1), s.color, s.debt, s.stack)) throw new RuleError("illegal_move");
-      const n = play5(s, card2, isWild(card2) ? int(a.color, 0, 3) : 0, a.last === true, ctx);
-      return step11(n, ctx, n.phase === "play" ? "CARD" : "ROUND");
+      const n = play5(s, card2, isWild2(card2) ? int(a.color, 0, 3) : 0, a.last === true, ctx);
+      return step12(n, ctx, n.phase === "play" ? "CARD" : "ROUND");
     }
     if (a.type === "draw") {
       if (s.drawn !== null) throw new RuleError("duplicate");
-      return step11({ ...draw(s, ctx, true), idle: 0 }, ctx, "DRAW");
+      return step12({ ...draw(s, ctx, true), idle: 0 }, ctx, "DRAW");
     }
     if (a.type === "pass") {
       if (s.drawn === null) throw new RuleError("illegal_move");
-      return step11(pass3(s), ctx, "PASS");
+      return step12(pass3(s), ctx, "PASS");
     }
     throw new RuleError("invalid_action");
   },
   timeout(s, ctx) {
-    if (s.phase === "break") return step11(deal(s, s.round + 1, ctx), ctx, "DEAL");
+    if (s.phase === "break") return step12(deal2(s, s.round + 1, ctx), ctx, "DEAL");
     const idle = s.idle + 1;
-    if (idle >= ASLEEP2 * here(s).length) return step11({ ...s, phase: "done" }, ctx, "ABANDONED");
-    return step11({ ...s.drawn !== null ? pass3(s) : draw(s, ctx, false), idle }, ctx, "TIME");
+    if (idle >= ASLEEP2 * here(s).length) return step12({ ...s, phase: "done" }, ctx, "ABANDONED");
+    return step12({ ...s.drawn !== null ? pass3(s) : draw(s, ctx, false), idle }, ctx, "TIME");
   },
   leave(s, actor, ctx) {
     const mine2 = s.hands[actor] ?? [];
@@ -3356,12 +4602,12 @@ var colorstormEngine = {
     if (here(n).length < 2) {
       const last = here(n)[0];
       const top = Math.max(...Object.values(s.points));
-      return step11({ ...n, points: last ? { ...n.points, [last]: Math.max(n.points[last], top + (n.points[last] < top || top === 0 ? 1 : 0)) } : n.points, phase: "done" }, ctx, "PLAYER_OUT");
+      return step12({ ...n, points: last ? { ...n.points, [last]: Math.max(n.points[last], top + (n.points[last] < top || top === 0 ? 1 : 0)) } : n.points, phase: "done" }, ctx, "PLAYER_OUT");
     }
-    if (n.phase === "break") return here(n).every((p) => n.ready.includes(p)) ? step11(deal(n, n.round + 1, ctx), ctx, "DEAL") : same(n, "PLAYER_OUT");
+    if (n.phase === "break") return here(n).every((p) => n.ready.includes(p)) ? step12(deal2(n, n.round + 1, ctx), ctx, "DEAL") : same(n, "PLAYER_OUT");
     const turned = n.turn === actor;
-    n = { ...n, deck: [...n.deck, ...shuffled(mine2, ctx.rand)], hands: { ...n.hands, [actor]: [] }, ...turned ? { turn: after(n, actor), debt: 0, drawn: null } : {} };
-    return turned ? step11(n, ctx, "PLAYER_OUT") : same(n, "PLAYER_OUT");
+    n = { ...n, deck: [...n.deck, ...shuffled(mine2, ctx.rand)], hands: { ...n.hands, [actor]: [] }, ...turned ? { turn: after2(n, actor), debt: 0, drawn: null } : {} };
+    return turned ? step12(n, ctx, "PLAYER_OUT") : same(n, "PLAYER_OUT");
   },
   view({ hands, deck, drawn, ...s }, viewer) {
     return {
@@ -3393,25 +4639,25 @@ var colorstormEngine = {
     if (can.length === 0) return v.drawn !== null ? { type: "pass" } : { type: "draw" };
     const card2 = choose2(v, me, can, level, rand);
     const last = v.mine.length === 2 && rand() > (level === "easy" ? 0.4 : level === "medium" ? 0.15 : 0.03);
-    return { type: "card", card: card2, ...isWild(card2) ? { color: bestColor(v.mine.filter((c) => c !== card2), level, rand) } : {}, last };
+    return { type: "card", card: card2, ...isWild2(card2) ? { color: bestColor(v.mine.filter((c) => c !== card2), level, rand) } : {}, last };
   }
 };
 function bestColor(hand, level, rand) {
   if (level === "easy" && rand() < 0.5) return Math.floor(rand() * 4);
   const n = [0, 0, 0, 0];
-  for (const c of hand) if (!isWild(c)) n[colorOf(c)] += 1 + worth2(c) / 40;
+  for (const c of hand) if (!isWild2(c)) n[colorOf(c)] += 1 + worth2(c) / 40;
   return n.indexOf(Math.max(...n));
 }
 function choose2(v, me, can, level, rand) {
   if (level === "easy") return can[Math.floor(rand() * can.length)];
-  const next6 = after(v, me);
-  const danger2 = v.counts[next6] <= 2;
+  const next6 = after2(v, me);
+  const danger3 = v.counts[next6] <= 2;
   const rate2 = (c) => {
     const val = valueOf(c);
-    const same2 = v.mine.filter((x) => x !== c && !isWild(x) && (isWild(c) || colorOf(x) === colorOf(c))).length;
+    const same2 = v.mine.filter((x) => x !== c && !isWild2(x) && (isWild2(c) || colorOf(x) === colorOf(c))).length;
     let r = worth2(c) * 0.5 + same2 * (level === "hard" ? 4 : 2) + rand() * (level === "hard" ? 1 : 8);
-    if (isWild(c)) r -= v.mine.length > 2 && !danger2 ? 60 : 18;
-    if (danger2 && level === "hard" && (debtOf(c) > 0 || val === GUST || val === WHIRL)) r += 45;
+    if (isWild2(c)) r -= v.mine.length > 2 && !danger3 ? 60 : 18;
+    if (danger3 && level === "hard" && (debtOf(c) > 0 || val === GUST || val === WHIRL)) r += 45;
     return r;
   };
   return can.map((c) => ({ c, r: rate2(c) })).sort((a, b) => b.r - a.r)[0].c;
@@ -3790,7 +5036,7 @@ var CARDS2 = { tr: read(CARDS_TR), en: read(CARDS_EN) };
 var teamOf = (s, p) => s.teams[0].includes(p) ? 0 : 1;
 var log8 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-36) });
 var live = (s, team) => s.teams[team].filter((p) => !s.gone.includes(p));
-var step12 = (s, event) => ({
+var step13 = (s, event) => ({
   state: s,
   phase: s.phase,
   round: Math.min(s.turns, s.turn + 1),
@@ -3869,7 +5115,7 @@ var forbiddenEngine = {
       log: [],
       seq: 0
     };
-    return step12(begin6(s, 0, ctx), "TURN");
+    return step13(begin6(s, 0, ctx), "TURN");
   },
   act(s, actor, a, ctx) {
     if (!s.players.includes(actor) || s.gone.includes(actor)) throw new RuleError("wrong_phase");
@@ -3878,7 +5124,7 @@ var forbiddenEngine = {
     if (a.type === "go") {
       if (s.phase !== "ready") throw new RuleError("wrong_phase");
       if (actor !== s.speaker) throw new RuleError("not_your_turn");
-      return step12(go(s, ctx), "BEGIN");
+      return step13(go(s, ctx), "BEGIN");
     }
     if (a.type === "clue") {
       if (s.phase !== "play") throw new RuleError("wrong_phase");
@@ -3886,32 +5132,32 @@ var forbiddenEngine = {
       const clue = text(a.text, MAX_CLUE);
       const { word: word2, banned } = wordNow(s);
       const bad = foul(clue, word2, banned, s.lang);
-      if (bad === null) return step12(log8({ ...s, clues: s.clues + 1, busy: true }, { kind: "clue", by: actor, text: clue }), "CLUE");
+      if (bad === null) return step13(log8({ ...s, clues: s.clues + 1, busy: true }, { kind: "clue", by: actor, text: clue }), "CLUE");
       const n2 = log8({ ...s, busy: true, points: point(s, team, -1), played: [...s.played, { word: word2, how: "foul", by: actor }] }, { kind: "foul", by: actor, text: bad, word: word2 });
-      return step12(open(n2, ctx), "FOUL");
+      return step13(open(n2, ctx), "FOUL");
     }
     if (a.type === "pass") {
       if (s.phase !== "play") throw new RuleError("wrong_phase");
       if (actor !== s.speaker) throw new RuleError("not_your_turn");
       if (s.passes <= 0) throw new RuleError("illegal_move");
       const { word: word2 } = wordNow(s);
-      return step12(open(log8({ ...s, busy: true, passes: s.passes - 1, played: [...s.played, { word: word2, how: "pass", by: actor }] }, { kind: "pass", by: actor, word: word2 }), ctx), "PASS");
+      return step13(open(log8({ ...s, busy: true, passes: s.passes - 1, played: [...s.played, { word: word2, how: "pass", by: actor }] }, { kind: "pass", by: actor, word: word2 }), ctx), "PASS");
     }
     if (a.type !== "guess") throw new RuleError("invalid_action");
     const { word } = wordNow(s);
     if (s.phase === "play" ? mine2 !== team || actor === s.speaker : s.phase !== "steal" || mine2 === team) throw new RuleError(s.phase === "play" || s.phase === "steal" ? "not_your_turn" : "wrong_phase");
     const guess2 = text(a.text, MAX_GUESS);
-    if (!hits(guess2, word, s.lang) || s.clues === 0) return step12(log8(s, { kind: "guess", by: actor, text: guess2 }), "GUESS");
+    if (!hits(guess2, word, s.lang) || s.clues === 0) return step13(log8(s, { kind: "guess", by: actor, text: guess2 }), "GUESS");
     const n = { ...s, busy: true, points: point(s, mine2, 1), found: plus2(s.found, actor) };
-    if (s.phase === "steal") return step12(recap(log8({ ...n, played: [...n.played, { word, how: "stolen", by: actor }] }, { kind: "stolen", by: actor, word }), ctx), "STOLEN");
-    return step12(open(log8({ ...n, explained: plus2(n.explained, s.speaker), played: [...n.played, { word, how: "found", by: actor }] }, { kind: "found", by: actor, word }), ctx), "FOUND");
+    if (s.phase === "steal") return step13(recap(log8({ ...n, played: [...n.played, { word, how: "stolen", by: actor }] }, { kind: "stolen", by: actor, word }), ctx), "STOLEN");
+    return step13(open(log8({ ...n, explained: plus2(n.explained, s.speaker), played: [...n.played, { word, how: "found", by: actor }] }, { kind: "found", by: actor, word }), ctx), "FOUND");
   },
   timeout(s, ctx) {
-    if (s.phase === "ready") return step12(go(s, ctx), "BEGIN");
-    if (s.phase === "play" && s.clues > 0) return step12(log8({ ...s, phase: "steal", until: ctx.now + STEAL_MS }, { kind: "steal", by: s.speaker }), "STEAL");
-    if (s.phase === "play" || s.phase === "steal") return step12(recap({ ...s, played: [...s.played, { word: wordNow(s).word, how: "open", by: s.speaker }] }, ctx), "END");
+    if (s.phase === "ready") return step13(go(s, ctx), "BEGIN");
+    if (s.phase === "play" && s.clues > 0) return step13(log8({ ...s, phase: "steal", until: ctx.now + STEAL_MS }, { kind: "steal", by: s.speaker }), "STEAL");
+    if (s.phase === "play" || s.phase === "steal") return step13(recap({ ...s, played: [...s.played, { word: wordNow(s).word, how: "open", by: s.speaker }] }, ctx), "END");
     const n = begin6(s, s.turn + 1, ctx);
-    return step12(n, n.phase === "done" ? "FINISHED" : "TURN");
+    return step13(n, n.phase === "done" ? "FINISHED" : "TURN");
   },
   leave(s, actor, ctx) {
     let n = { ...s, gone: [...s.gone, actor] };
@@ -3919,14 +5165,14 @@ var forbiddenEngine = {
     const other6 = 1 - short;
     if (live(n, short).length < 2) {
       const lend = live(n, other6).filter((p) => p !== n.speaker);
-      if (live(n, other6).length < 3) return step12({ ...n, phase: "done" }, "PLAYER_OUT");
+      if (live(n, other6).length < 3) return step13({ ...n, phase: "done" }, "PLAYER_OUT");
       const who = lend.at(-1);
       const teams = [n.teams[0].filter((p) => p !== who), n.teams[1].filter((p) => p !== who)];
       teams[short].push(who);
       n = { ...n, teams };
     }
-    if (actor === s.speaker && (s.phase === "ready" || s.phase === "play")) return step12(recap(n, ctx), "PLAYER_OUT");
-    return step12(n, "PLAYER_OUT");
+    if (actor === s.speaker && (s.phase === "ready" || s.phase === "play")) return step13(recap(n, ctx), "PLAYER_OUT");
+    return step13(n, "PLAYER_OUT");
   },
   view({ order: _o, next: next6, card: card2, silent: _s, busy: _b, ...s }, viewer) {
     const c = CARDS2[s.lang][card2];
@@ -4103,7 +5349,7 @@ function lengthOf(e) {
 var lengthSince = (log20, seq) => log20.reduce((a, e) => e.seq > seq ? a + lengthOf(e) : a, 0);
 
 // src/features/games/games/estate/engine/think.ts
-function danger(v, me) {
+function danger2(v, me) {
   let worst2 = 0;
   let sum = 0;
   for (let d = 2; d <= 12; d += 1) {
@@ -4130,11 +5376,11 @@ function think(v, me, level, rand) {
   const cash = v.cash[me];
   const i = v.at[me];
   const wild = level === "easy" ? 0.7 : level === "medium" ? 0.25 : 0;
-  const keep = danger(v, me) * (level === "easy" ? 1.2 : level === "medium" ? 0.7 : 0.35);
+  const keep = danger2(v, me) * (level === "easy" ? 1.2 : level === "medium" ? 0.7 : 0.35);
   const lapsLeft = (v.rounds - v.round) * 8 / FIELDS;
   switch (v.phase) {
     case "roll":
-      if (v.storm[me] > 0 && cash > STORM_FEE * 4 && rand() > wild && danger(v, me) < 160) return { type: "shelter" };
+      if (v.storm[me] > 0 && cash > STORM_FEE * 4 && rand() > wild && danger2(v, me) < 160) return { type: "shelter" };
       return { type: "roll" };
     case "buy": {
       const w = wish(v, me, i);
@@ -4227,7 +5473,7 @@ function scores2(s) {
   const top = Math.max(0, ...playing(s).map((p) => wealth(s, p)));
   return Object.fromEntries(s.players.map((p) => [p, s.out.includes(p) ? s.out.indexOf(p) : s.won?.by === p && s.won.why !== "rich" ? Math.max(wealth(s, p), top + 100) : Math.max(10, wealth(s, p))]));
 }
-function step13(s, ctx, event) {
+function step14(s, ctx, event) {
   const over3 = s.phase === "done";
   const best2 = scores2(s);
   const top = Math.max(...Object.values(best2));
@@ -4279,12 +5525,12 @@ function clear(s, p) {
   const land2 = Object.fromEntries(Object.entries(s.land).filter(([, o]) => o.by !== p));
   return { ...s, land: land2, festival: s.festival !== null && !land2[s.festival] ? null : s.festival, cash: { ...s.cash, [p]: 0 }, out: [...s.out, p] };
 }
-function charge(s, p, debt, after3) {
+function charge(s, p, debt, after4) {
   const { amount, to, kind, tile } = debt;
   const what = { by: p, amount, ...to ? { other: to } : {}, ...tile === void 0 ? {} : { tile } };
   if (s.cash[p] >= amount) {
     const paid = give(s, p, -amount);
-    return after3(log9(to ? give(paid, to, amount) : paid, { kind, ...what }));
+    return after4(log9(to ? give(paid, to, amount) : paid, { kind, ...what }));
   }
   const all = landOf(s, p).reduce((a, i) => a + sellPrice(s, i), s.cash[p]);
   const owing = log9(s, { kind: "owe", ...what });
@@ -4432,7 +5678,7 @@ var estateEngine = {
     const first = Math.floor(ctx.rand() * players.length);
     const each = (v) => Object.fromEntries(players.map((p) => [p, v]));
     const rounds = Number(settings.rounds);
-    return step13({
+    return step14({
       players: [...players],
       cash: each(cash),
       at: each(START3),
@@ -4471,12 +5717,12 @@ var estateEngine = {
     switch (a.type) {
       case "roll":
         need("roll");
-        return step13(check(roll4(s, ctx)), ctx, "ROLLED");
+        return step14(check(roll4(s, ctx)), ctx, "ROLLED");
       case "shelter": {
         need("roll");
         if (s.storm[actor] === 0) throw new RuleError("wrong_phase");
         if (s.cash[actor] < STORM_FEE) throw new RuleError("illegal_move");
-        return step13(log9({ ...give(s, actor, -STORM_FEE), storm: { ...s.storm, [actor]: 0 } }, { kind: "free", by: actor, amount: STORM_FEE }), ctx, "FREED");
+        return step14(log9({ ...give(s, actor, -STORM_FEE), storm: { ...s.storm, [actor]: 0 } }, { kind: "free", by: actor, amount: STORM_FEE }), ctx, "FREED");
       }
       case "buy": {
         need("buy");
@@ -4485,14 +5731,14 @@ var estateEngine = {
         if (s.cash[actor] < price) throw new RuleError("illegal_move");
         const used3 = s.coupon[actor] > 0 ? { coupon: { ...s.coupon, [actor]: s.coupon[actor] - 1 } } : {};
         const got = log9({ ...give(s, actor, -price), ...used3, land: { ...s.land, [i]: { by: actor, level } } }, { kind: "buy", by: actor, tile: i, level, amount: price });
-        return step13(next2(check(mine(got, actor, i))), ctx, "BOUGHT");
+        return step14(next2(check(mine(got, actor, i))), ctx, "BOUGHT");
       }
       case "build": {
         need("build");
         const level = s.land[i].level + 1;
         const price = buildCost(i, level);
         if (s.cash[actor] < price) throw new RuleError("illegal_move");
-        return step13(next2(built(s, actor, i, level, price)), ctx, "BUILT");
+        return step14(next2(built(s, actor, i, level, price)), ctx, "BUILT");
       }
       case "take": {
         need("take");
@@ -4500,47 +5746,47 @@ var estateEngine = {
         const o = s.land[i];
         const price = takePrice(s, i);
         const got = log9({ ...give(give(s, actor, -price), o.by, price), land: { ...s.land, [i]: { by: actor, level: o.level } } }, { kind: "take", by: actor, tile: i, other: o.by, amount: price, level: o.level });
-        return step13(next2(check(mine(got, actor, i))), ctx, "TAKEN");
+        return step14(next2(check(mine(got, actor, i))), ctx, "TAKEN");
       }
       case "festival": {
         need("festival");
         const tile = int(a.tile, 0, FIELDS - 1);
         if (!owns(s, actor, tile)) throw new RuleError("illegal_move");
-        return step13(next2(log9({ ...s, festival: tile }, { kind: "festival", by: actor, tile })), ctx, "FESTIVAL");
+        return step14(next2(log9({ ...s, festival: tile }, { kind: "festival", by: actor, tile })), ctx, "FESTIVAL");
       }
       case "fly": {
         need("fly");
         const tile = int(a.tile, 0, FIELDS - 1);
         if (tile === AIRPORT || tile === STORM2) throw new RuleError("illegal_move");
-        return step13(check(land(travel(log9(give(s, actor, -FLIGHT_FEE), { kind: "pay", by: actor, tile: AIRPORT, amount: FLIGHT_FEE }), actor, tile, "fly"), actor, ctx)), ctx, "FLOWN");
+        return step14(check(land(travel(log9(give(s, actor, -FLIGHT_FEE), { kind: "pay", by: actor, tile: AIRPORT, amount: FLIGHT_FEE }), actor, tile, "fly"), actor, ctx)), ctx, "FLOWN");
       }
       case "sell": {
         need("debt");
         const tile = int(a.tile, 0, FIELDS - 1);
         if (!owns(s, actor, tile)) throw new RuleError("illegal_move");
-        return step13(check(sell(s, tile)), ctx, "SOLD");
+        return step14(check(sell(s, tile)), ctx, "SOLD");
       }
       case "pass":
         if (!["buy", "build", "take", "festival", "fly"].includes(s.phase)) throw new RuleError("wrong_phase");
-        return step13(next2(s), ctx, "PASSED");
+        return step14(next2(s), ctx, "PASSED");
       default:
         throw new RuleError("invalid_action");
     }
   },
   timeout(s0, ctx) {
     const idle = s0.idle + 1;
-    if (idle > IDLE_ROUNDS * 2 * playing(s0).length) return step13(finish5({ ...s0, idle }, richest(s0), "rich"), ctx, "ABANDONED");
+    if (idle > IDLE_ROUNDS * 2 * playing(s0).length) return step14(finish5({ ...s0, idle }, richest(s0), "rich"), ctx, "ABANDONED");
     let s = { ...s0, idle, fresh: s0.seq };
     if (s.phase === "roll") s = check(roll4(s, ctx));
     else if (s.phase === "debt") while (s.phase === "debt" && s.turn === s0.turn) s = check(sell(s, cheapest(s, s.turn)));
     else s = next2(s);
-    return step13(s, ctx, "TURN_TIMEOUT");
+    return step14(s, ctx, "TURN_TIMEOUT");
   },
   leave(s0, actor, ctx) {
     const s = { ...s0, fresh: s0.seq };
-    if (s.out.includes(actor)) return step13(s, ctx, "PLAYER_OUT");
+    if (s.out.includes(actor)) return step14(s, ctx, "PLAYER_OUT");
     const gone = check(log9(clear(s, actor), { kind: "bankrupt", by: actor, amount: 0 }));
-    return step13(gone.phase !== "done" && s.turn === actor ? next2({ ...gone, again: false }) : gone, ctx, "PLAYER_OUT");
+    return step14(gone.phase !== "done" && s.turn === actor ? next2({ ...gone, again: false }) : gone, ctx, "PLAYER_OUT");
   },
   view(s) {
     const { deck: _deck, idle: _idle, first: _first, ...rest2 } = s;
@@ -4737,10 +5983,10 @@ function chooseContract(v, open2, level, rand) {
 }
 
 // src/features/games/games/king/engine/engine.ts
-var BREAK_MS5 = 12e3;
+var BREAK_MS6 = 12e3;
 var IDLE_TURNS4 = 5;
-var isCpu3 = (id) => id.startsWith("cpu:");
-var away2 = (s, id) => isCpu3(id) || s.gone.includes(id);
+var isCpu4 = (id) => id.startsWith("cpu:");
+var away2 = (s, id) => isCpu4(id) || s.gone.includes(id);
 var next3 = (s, p) => s.seats[(s.seats.indexOf(p) + 1) % 4];
 var log10 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-16) });
 var handsOf = (plan3) => 4 * (PLANS[plan3].penalties + PLANS[plan3].trumps);
@@ -4753,10 +5999,10 @@ function openContracts(s) {
   if (trumps < plan3.trumps) list.push(0, 1, 2, 3);
   return list;
 }
-function step14(s, ctx, event, keep = false) {
+function step15(s, ctx, event, keep = false) {
   const over3 = s.phase === "done";
   const pause = s.trick.length === 0 && s.phase === "play" ? 1500 : 0;
-  const deadline = keep ? s.deadline : ctx.now + (s.phase === "break" ? BREAK_MS5 : away2(s, s.turn) ? (s.phase === "choose" ? 2200 : 1100) + pause : s.seconds * 1e3 + pause);
+  const deadline = keep ? s.deadline : ctx.now + (s.phase === "break" ? BREAK_MS6 : away2(s, s.turn) ? (s.phase === "choose" ? 2200 : 1100) + pause : s.seconds * 1e3 + pause);
   return { state: { ...s, deadline }, phase: s.phase, round: s.hand, scores: Object.fromEntries(s.players.map((p) => [p, s.points[p]])), event, done: over3, deadline: over3 ? null : deadline };
 }
 function begin7(s, ctx) {
@@ -4852,15 +6098,15 @@ var kingEngine = {
       log: [],
       seq: 0
     };
-    return step14(begin7(s, ctx), ctx, "DEALT");
+    return step15(begin7(s, ctx), ctx, "DEALT");
   },
   act(old, actor, a, ctx) {
     const s = { ...old, idle: 0 };
     if (a.type === "next") {
       if (s.phase !== "break") throw new RuleError("wrong_phase");
       const ready = s.ready.includes(actor) ? s.ready : [...s.ready, actor];
-      if (s.players.every((p) => ready.includes(p) || s.gone.includes(p))) return step14(begin7(s, ctx), ctx, "NEXT_HAND");
-      return step14({ ...s, ready }, ctx, "READY", true);
+      if (s.players.every((p) => ready.includes(p) || s.gone.includes(p))) return step15(begin7(s, ctx), ctx, "NEXT_HAND");
+      return step15({ ...s, ready }, ctx, "READY", true);
     }
     if (s.phase === "break" || s.phase === "done") throw new RuleError("wrong_phase");
     if (s.turn !== actor) throw new RuleError("not_your_turn");
@@ -4868,30 +6114,30 @@ var kingEngine = {
       if (s.phase !== "choose") throw new RuleError("wrong_phase");
       const contract = readContract(a.contract);
       if (!openContracts(s).includes(contract)) throw new RuleError("illegal_move");
-      return step14(log10({ ...s, contract, phase: "play" }, { kind: "choose", by: actor, contract }), ctx, "CHOSEN");
+      return step15(log10({ ...s, contract, phase: "play" }, { kind: "choose", by: actor, contract }), ctx, "CHOSEN");
     }
     if (a.type !== "card") throw new RuleError("invalid_action");
     if (s.phase !== "play") throw new RuleError("wrong_phase");
     const c = int(a.card, 0, 51);
     if (!legalCards2(s.hands[actor], s.trick, s.contract, s.broken).includes(c)) throw new RuleError("illegal_move");
-    return step14(play6(s, c), ctx, "CARD_PLAYED");
+    return step15(play6(s, c), ctx, "CARD_PLAYED");
   },
   timeout(s, ctx) {
-    if (s.phase === "break") return step14(begin7(s, ctx), ctx, "NEXT_HAND");
-    const computer = away2(s, s.turn);
-    const idle = s.idle + (computer ? 0 : 1);
-    if (idle > IDLE_TURNS4 * s.players.length) return step14({ ...s, idle, phase: "done" }, ctx, "ABANDONED");
+    if (s.phase === "break") return step15(begin7(s, ctx), ctx, "NEXT_HAND");
+    const computer2 = away2(s, s.turn);
+    const idle = s.idle + (computer2 ? 0 : 1);
+    if (idle > IDLE_TURNS4 * s.players.length) return step15({ ...s, idle, phase: "done" }, ctx, "ABANDONED");
     const actor = s.turn;
     const out2 = kingEngine.act(s, actor, kingEngine.bot(kingEngine.view(s, actor), actor, "medium", ctx.rand), ctx);
-    return { ...out2, state: { ...out2.state, idle }, event: computer ? out2.event : "TURN_TIMEOUT" };
+    return { ...out2, state: { ...out2.state, idle }, event: computer2 ? out2.event : "TURN_TIMEOUT" };
   },
   leave(s, actor, ctx) {
     const gone = [...s.gone, actor];
     const left2 = s.players.filter((p) => !gone.includes(p));
-    if (left2.length > 1) return step14({ ...s, gone }, ctx, "PLAYER_OUT");
+    if (left2.length > 1) return step15({ ...s, gone }, ctx, "PLAYER_OUT");
     const last = left2[0] ?? actor;
     const top = Math.max(...Object.values(s.points));
-    return step14({ ...s, gone, phase: "done", points: { ...s.points, [last]: Math.max(s.points[last], top + 1) } }, ctx, "PLAYER_OUT");
+    return step15({ ...s, gone, phase: "done", points: { ...s.points, [last]: Math.max(s.points[last], top + 1) } }, ctx, "PLAYER_OUT");
   },
   view(s, viewer) {
     const { hands, idle: _i, deadline: _d, ...open2 } = s;
@@ -4911,7 +6157,7 @@ var kingEngine = {
   },
   bot(raw, me, level, rand) {
     const v = raw;
-    if (v.phase === "break") return v.ready.includes(me) || isCpu3(me) ? null : { type: "next" };
+    if (v.phase === "break") return v.ready.includes(me) || isCpu4(me) ? null : { type: "next" };
     if (v.phase === "done" || v.turn !== me) return null;
     const seen = { seats: v.seats, me, mine: v.mine, counts: v.counts, trick: v.trick, played: v.played, voids: v.voids, contract: v.contract, broken: v.broken, tricksPlayed: Object.values(v.tricks).reduce((a, b) => a + b, 0) };
     if (v.phase === "choose") return { type: "choose", contract: chooseContract(seen, v.open, level, rand) };
@@ -4922,14 +6168,14 @@ var kingEngine = {
 // src/features/games/games/rummy51/engine/melds.ts
 var DECK = Array.from({ length: 106 }, (_, i) => i);
 var isJoker = (c) => c > 103;
-var faceOf = (c) => isJoker(c) ? 52 : c % 52;
-var suit = (c) => suitOf(faceOf(c));
-var rank2 = (c) => rankOf(faceOf(c));
+var faceOf2 = (c) => isJoker(c) ? 52 : c % 52;
+var suit = (c) => suitOf(faceOf2(c));
+var rank2 = (c) => rankOf(faceOf2(c));
 var JOKER_POINTS = 25;
 var placePoints = (place) => place === 13 ? 11 : place >= 9 ? 10 : place + 1;
 var handPoints = (c) => isJoker(c) ? JOKER_POINTS : rank2(c) === 0 ? 11 : placePoints(rank2(c));
 var pointsOf2 = (m) => m.kind === "set" ? m.cards.length * (m.rank === 0 ? 11 : placePoints(m.rank)) : m.cards.reduce((n, _, i) => n + placePoints(m.from + i), 0);
-var standsFor = (m, i) => m.kind === "run" ? m.suit * 13 + (m.from + i) % 13 : isJoker(m.cards[i]) ? null : faceOf(m.cards[i]);
+var standsFor = (m, i) => m.kind === "run" ? m.suit * 13 + (m.from + i) % 13 : isJoker(m.cards[i]) ? null : faceOf2(m.cards[i]);
 function arrange(cards) {
   const plain3 = cards.filter((c) => !isJoker(c));
   const jokers = cards.filter(isJoker);
@@ -4971,17 +6217,17 @@ function extend(m, c) {
 }
 function swapJoker(m, c) {
   if (isJoker(c)) return null;
-  const i = m.cards.findIndex((x, k) => isJoker(x) && (m.kind === "run" ? standsFor(m, k) === faceOf(c) : rank2(c) === m.rank && m.cards.every((y) => isJoker(y) || suit(y) !== suit(c))));
+  const i = m.cards.findIndex((x, k) => isJoker(x) && (m.kind === "run" ? standsFor(m, k) === faceOf2(c) : rank2(c) === m.rank && m.cards.every((y) => isJoker(y) || suit(y) !== suit(c))));
   return i < 0 ? null : { meld: { ...m, cards: m.cards.map((x, k) => k === i ? c : x) }, joker: m.cards[i] };
 }
 function solve(hand, o) {
-  const cards = [...hand].sort((a, b) => faceOf(a) - faceOf(b) || a - b);
+  const cards = [...hand].sort((a, b) => faceOf2(a) - faceOf2(b) || a - b);
   const n = cards.length;
   const jokers = cards.map((c, i) => isJoker(c) ? i : -1).filter((i) => i >= 0);
   const keep = o.keep ?? 1;
   const spots = /* @__PURE__ */ new Map();
   cards.forEach((c, i) => {
-    if (!isJoker(c)) spots.set(faceOf(c), [...spots.get(faceOf(c)) ?? [], i]);
+    if (!isJoker(c)) spots.set(faceOf2(c), [...spots.get(faceOf2(c)) ?? [], i]);
   });
   const value = (idx, points2) => (o.goal === "points" ? points2 : idx.reduce((a, i) => a + (isJoker(cards[i]) ? 6 : handPoints(cards[i])), 0)) - idx.filter((i) => isJoker(cards[i])).length * (o.goal === "points" ? 0.5 : 0) + (o.must != null && idx.some((i) => cards[i] === o.must) ? 1e4 : 0);
   const memo = /* @__PURE__ */ new Map();
@@ -5048,11 +6294,11 @@ function solve(hand, o) {
 var OPEN = 51;
 function hope(c, rest2) {
   if (isJoker(c)) return 99;
-  const [s, r] = [Math.floor(faceOf(c) / 13), faceOf(c) % 13];
+  const [s, r] = [Math.floor(faceOf2(c) / 13), faceOf2(c) % 13];
   let n = 0;
   for (const x of rest2) {
     if (x === c || isJoker(x)) continue;
-    const [s2, r2] = [Math.floor(faceOf(x) / 13), faceOf(x) % 13];
+    const [s2, r2] = [Math.floor(faceOf2(x) / 13), faceOf2(x) % 13];
     if (r2 === r && s2 !== s) n += 2.2;
     const far = Math.min(Math.abs(r - r2), r === 0 ? 13 - r2 : 99, r2 === 0 ? 13 - r : 99);
     if (s2 === s && far === 1) n += 2.4;
@@ -5106,7 +6352,7 @@ function decide(v, me, level, rand) {
 var OPEN2 = 51;
 var HAND2 = 14;
 var CLOSED = 100;
-var BREAK_MS6 = 14e3;
+var BREAK_MS7 = 14e3;
 var IDLE_TURNS5 = 3;
 var log11 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-16) });
 var there = (s) => s.seats.filter((p) => !s.gone.includes(p));
@@ -5117,9 +6363,9 @@ function next4(s, p) {
   while (s.gone.includes(s.seats[i]));
   return s.seats[i];
 }
-function step15(s, ctx, event, keep = false) {
+function step16(s, ctx, event, keep = false) {
   const over3 = s.phase === "done";
-  const deadline = keep ? s.deadline : ctx.now + (s.phase === "break" ? BREAK_MS6 : s.seconds * 1e3 + (s.log.at(-1)?.kind === "deal" ? 3e3 : 600));
+  const deadline = keep ? s.deadline : ctx.now + (s.phase === "break" ? BREAK_MS7 : s.seconds * 1e3 + (s.log.at(-1)?.kind === "deal" ? 3e3 : 600));
   return { state: { ...s, deadline }, phase: s.phase, round: s.round, scores: Object.fromEntries(s.seats.map((p) => [p, -s.points[p] || 0])), event, done: over3, deadline: over3 ? null : deadline };
 }
 function begin8(s, ctx) {
@@ -5200,34 +6446,34 @@ var rummy51Engine = {
       seq: 0,
       made: 0
     };
-    return step15(begin8(s, ctx), ctx, "DEALT");
+    return step16(begin8(s, ctx), ctx, "DEALT");
   },
   act(old, actor, a, ctx) {
     const s = { ...old, idle: 0 };
     if (a.type === "next") {
       if (s.phase !== "break") throw new RuleError("wrong_phase");
       const ready = s.ready.includes(actor) ? s.ready : [...s.ready, actor];
-      if (there(s).every((p) => ready.includes(p))) return step15(begin8(s, ctx), ctx, "NEXT_ROUND");
-      return step15({ ...s, ready }, ctx, "READY", true);
+      if (there(s).every((p) => ready.includes(p))) return step16(begin8(s, ctx), ctx, "NEXT_ROUND");
+      return step16({ ...s, ready }, ctx, "READY", true);
     }
     if (s.phase === "break" || s.phase === "done") throw new RuleError("wrong_phase");
     if (s.turn !== actor) throw new RuleError("not_your_turn");
     const hand = s.hands[actor];
     if (a.type === "draw") {
       if (s.phase !== "draw") throw new RuleError("wrong_phase");
-      return step15(draw3(s, actor), ctx, "DRAWN", true);
+      return step16(draw3(s, actor), ctx, "DRAWN", true);
     }
     if (a.type === "take") {
       if (s.phase !== "draw") throw new RuleError("wrong_phase");
       const card3 = s.thrown.at(-1);
       if (card3 === void 0) throw new RuleError("illegal_move");
       if (!usable(hand, card3, s.opened.includes(actor), s.melds)) throw new RuleError("not_usable");
-      return step15(log11({ ...s, hands: { ...s.hands, [actor]: [...hand, card3] }, thrown: s.thrown.slice(0, -1), taken: card3, phase: "play" }, { kind: "take", by: actor, card: card3 }), ctx, "TAKEN", true);
+      return step16(log11({ ...s, hands: { ...s.hands, [actor]: [...hand, card3] }, thrown: s.thrown.slice(0, -1), taken: card3, phase: "play" }, { kind: "take", by: actor, card: card3 }), ctx, "TAKEN", true);
     }
     if (s.phase !== "play") throw new RuleError("wrong_phase");
     if (a.type === "back") {
       if (s.taken === null) throw new RuleError("illegal_move");
-      return step15(giveBack(s, actor), ctx, "GIVEN_BACK", true);
+      return step16(giveBack(s, actor), ctx, "GIVEN_BACK", true);
     }
     if (a.type === "open" || a.type === "meld") {
       const opened = s.opened.includes(actor);
@@ -5242,7 +6488,7 @@ var rummy51Engine = {
       const points2 = melds.reduce((n, m) => n + pointsOf2(m), 0);
       if (!opened && points2 < OPEN2) throw new RuleError("too_few_points");
       const ids = melds.map((_, i) => s.made + i);
-      return step15(log11(used({
+      return step16(log11(used({
         ...s,
         hands: { ...s.hands, [actor]: without2(hand, all) },
         melds: [...s.melds, ...melds.map((meld, i) => ({ id: ids[i], by: actor, meld }))],
@@ -5254,7 +6500,7 @@ var rummy51Engine = {
     if (!hand.includes(card2)) throw new RuleError("illegal_move");
     if (a.type === "throw") {
       if (s.taken !== null) throw new RuleError("use_taken");
-      return step15(throwCard(s, actor, card2, ctx), ctx, "THROWN");
+      return step16(throwCard(s, actor, card2, ctx), ctx, "THROWN");
     }
     if (a.type !== "add" && a.type !== "swap") throw new RuleError("invalid_action");
     if (!s.opened.includes(actor)) throw new RuleError("not_opened");
@@ -5265,20 +6511,20 @@ var rummy51Engine = {
       if (hand.length < 2) throw new RuleError("illegal_move");
       const meld = extend(target.meld, card2);
       if (!meld) throw new RuleError("not_a_meld");
-      return step15(log11(used({ ...s, hands: { ...s.hands, [actor]: without2(hand, [card2]) }, melds: put(meld) }, [card2]), { kind: "add", by: actor, card: card2, melds: [target.id] }), ctx, "ADDED", true);
+      return step16(log11(used({ ...s, hands: { ...s.hands, [actor]: without2(hand, [card2]) }, melds: put(meld) }, [card2]), { kind: "add", by: actor, card: card2, melds: [target.id] }), ctx, "ADDED", true);
     }
     const out2 = swapJoker(target.meld, card2);
     if (!out2) throw new RuleError("not_a_meld");
-    return step15(log11(used({ ...s, hands: { ...s.hands, [actor]: [...without2(hand, [card2]), out2.joker] }, melds: put(out2.meld) }, [card2]), { kind: "swap", by: actor, card: card2, melds: [target.id] }), ctx, "SWAPPED", true);
+    return step16(log11(used({ ...s, hands: { ...s.hands, [actor]: [...without2(hand, [card2]), out2.joker] }, melds: put(out2.meld) }, [card2]), { kind: "swap", by: actor, card: card2, melds: [target.id] }), ctx, "SWAPPED", true);
   },
   timeout(s, ctx) {
-    if (s.phase === "break") return step15(begin8(s, ctx), ctx, "NEXT_ROUND");
+    if (s.phase === "break") return step16(begin8(s, ctx), ctx, "NEXT_ROUND");
     const idle = s.idle + 1;
-    if (idle > IDLE_TURNS5 * there(s).length) return step15({ ...s, idle, phase: "done" }, ctx, "ABANDONED");
+    if (idle > IDLE_TURNS5 * there(s).length) return step16({ ...s, idle, phase: "done" }, ctx, "ABANDONED");
     let n = s.taken !== null ? giveBack(s, s.turn) : s;
     if (n.phase === "draw") n = draw3(n, n.turn);
     n = throwCard(n, n.turn, worst(n.hands[n.turn], n.melds.map((m) => m.meld), "medium"), ctx);
-    const out2 = step15(n, ctx, "TURN_TIMEOUT");
+    const out2 = step16(n, ctx, "TURN_TIMEOUT");
     return { ...out2, state: { ...out2.state, idle } };
   },
   leave(s, actor, ctx) {
@@ -5286,13 +6532,13 @@ var rummy51Engine = {
     const left2 = s.seats.filter((p) => !gone.includes(p));
     if (left2.length < 2) {
       const last = left2[0] ?? actor;
-      return step15({ ...s, gone, phase: "done", points: { ...s.points, [last]: Math.min(s.points[last], Math.min(...Object.values(s.points)) - 1) } }, ctx, "PLAYER_OUT");
+      return step16({ ...s, gone, phase: "done", points: { ...s.points, [last]: Math.min(s.points[last], Math.min(...Object.values(s.points)) - 1) } }, ctx, "PLAYER_OUT");
     }
-    if (s.phase === "break") return left2.every((p) => s.ready.includes(p)) ? step15(begin8({ ...s, gone }, ctx), ctx, "PLAYER_OUT") : step15({ ...s, gone }, ctx, "PLAYER_OUT", true);
+    if (s.phase === "break") return left2.every((p) => s.ready.includes(p)) ? step16(begin8({ ...s, gone }, ctx), ctx, "PLAYER_OUT") : step16({ ...s, gone }, ctx, "PLAYER_OUT", true);
     let n = { ...s, gone, stock: [...s.stock, ...shuffled(s.hands[actor], ctx.rand)], hands: { ...s.hands, [actor]: [] } };
-    if (s.turn !== actor) return step15(n, ctx, "PLAYER_OUT", true);
+    if (s.turn !== actor) return step16(n, ctx, "PLAYER_OUT", true);
     n = { ...n, turn: next4(n, actor), phase: "draw", taken: null };
-    return step15(n, ctx, "PLAYER_OUT");
+    return step16(n, ctx, "PLAYER_OUT");
   },
   view(s, viewer) {
     const { hands, stock, idle: _i, deadline: _d, thrown, ...open2 } = s;
@@ -5390,7 +6636,7 @@ var lonely = (list, groups) => list.reduce((a, b) => groups[rankOf(b)].length < 
 // src/features/games/games/bluff/engine/engine.ts
 var DECK2 = Array.from({ length: 54 }, (_, i) => i);
 var isJoker3 = (c) => c > 51;
-var BREAK_MS7 = 1e4;
+var BREAK_MS8 = 1e4;
 var GUARD_MS = 2200;
 var LAST_MS = 7e3;
 var IDLE_TURNS6 = 4;
@@ -5407,10 +6653,10 @@ function next5(s, p) {
 }
 var lastLaid = (s) => s.laid.at(-1) ?? null;
 var fits3 = (c, rank3) => isJoker3(c) || rankOf(c) === rank3;
-function step16(s, ctx, event, keep = false) {
+function step17(s, ctx, event, keep = false) {
   const over3 = s.phase === "done";
   const pause = s.log.at(-1)?.kind === "call" ? 3200 : s.log.at(-1)?.kind === "burn" ? 1200 : 0;
-  const deadline = keep ? s.deadline : ctx.now + (s.phase === "break" ? BREAK_MS7 : s.phase === "last" ? LAST_MS : s.seconds * 1e3 + pause);
+  const deadline = keep ? s.deadline : ctx.now + (s.phase === "break" ? BREAK_MS8 : s.phase === "last" ? LAST_MS : s.seconds * 1e3 + pause);
   return { state: { ...s, deadline }, phase: s.phase, round: s.round, scores: { ...s.points }, event, done: over3, deadline: over3 ? null : deadline };
 }
 function begin9(s, ctx) {
@@ -5514,33 +6760,33 @@ var bluffEngine = {
       log: [],
       seq: 0
     };
-    return step16(begin9(s, ctx), ctx, "DEALT");
+    return step17(begin9(s, ctx), ctx, "DEALT");
   },
   act(old, actor, a, ctx) {
     const s = { ...old, idle: 0 };
     if (a.type === "next") {
       if (s.phase !== "break") throw new RuleError("wrong_phase");
       const ready = s.ready.includes(actor) ? s.ready : [...s.ready, actor];
-      if (there2(s).every((p) => ready.includes(p))) return step16(begin9(s, ctx), ctx, "NEXT_ROUND");
-      return step16({ ...s, ready }, ctx, "READY", true);
+      if (there2(s).every((p) => ready.includes(p))) return step17(begin9(s, ctx), ctx, "NEXT_ROUND");
+      return step17({ ...s, ready }, ctx, "READY", true);
     }
     if (s.phase === "break" || s.phase === "done") throw new RuleError("wrong_phase");
     const last = lastLaid(s);
     if (a.type === "call") {
       if (!last || last.by === actor) throw new RuleError("illegal_move");
-      return step16(call(s, actor), ctx, "CALLED");
+      return step17(call(s, actor), ctx, "CALLED");
     }
     if (a.type === "trust") {
       if (s.phase !== "last" || last.by === actor) throw new RuleError("wrong_phase");
       const trust = s.trust.includes(actor) ? s.trust : [...s.trust, actor];
-      if (there2(s).every((p) => p === last.by || trust.includes(p))) return step16(finishRound2({ ...s, trust }, last.by), ctx, "OUT");
-      return step16({ ...s, trust }, ctx, "TRUSTED", true);
+      if (there2(s).every((p) => p === last.by || trust.includes(p))) return step17(finishRound2({ ...s, trust }, last.by), ctx, "OUT");
+      return step17({ ...s, trust }, ctx, "TRUSTED", true);
     }
     if (s.phase === "last") throw new RuleError("wrong_phase");
     if (s.turn !== actor) throw new RuleError("not_your_turn");
     if (a.type === "pass") {
       if (s.rank === null) throw new RuleError("illegal_move");
-      return step16(pass4(s), ctx, "PASSED");
+      return step17(pass4(s), ctx, "PASSED");
     }
     if (a.type !== "lay") throw new RuleError("invalid_action");
     if (ctx.now < s.guard - 150) throw new RuleError("too_early");
@@ -5548,16 +6794,16 @@ var bluffEngine = {
     const cards = a.cards.map((c) => int(c, 0, 53));
     if (new Set(cards).size !== cards.length || cards.some((c) => !s.hands[actor].includes(c))) throw new RuleError("illegal_move");
     const rank3 = s.rank ?? int(a.rank, 0, 12);
-    return step16(lay(s, cards, rank3, ctx), ctx, "LAID");
+    return step17(lay(s, cards, rank3, ctx), ctx, "LAID");
   },
   timeout(s, ctx) {
-    if (s.phase === "break") return step16(begin9(s, ctx), ctx, "NEXT_ROUND");
-    if (s.phase === "last") return step16(finishRound2(s, lastLaid(s).by), ctx, "OUT");
+    if (s.phase === "break") return step17(begin9(s, ctx), ctx, "NEXT_ROUND");
+    if (s.phase === "last") return step17(finishRound2(s, lastLaid(s).by), ctx, "OUT");
     const idle = s.idle + 1;
-    if (idle > IDLE_TURNS6 * there2(s).length) return step16({ ...s, idle, phase: "done" }, ctx, "ABANDONED");
+    if (idle > IDLE_TURNS6 * there2(s).length) return step17({ ...s, idle, phase: "done" }, ctx, "ABANDONED");
     const hand = s.hands[s.turn];
     const n = s.rank !== null ? pass4(s) : lay(s, [hand[0]], isJoker3(hand[0]) ? 0 : rankOf(hand[0]), ctx);
-    const out2 = step16(n, ctx, "TURN_TIMEOUT");
+    const out2 = step17(n, ctx, "TURN_TIMEOUT");
     return { ...out2, state: { ...out2.state, idle } };
   },
   leave(s, actor, ctx) {
@@ -5566,16 +6812,16 @@ var bluffEngine = {
     let n = { ...s, gone };
     if (left2.length < 2) {
       const last2 = left2[0] ?? actor;
-      return step16({ ...n, phase: "done", points: { ...s.points, [last2]: Math.max(s.points[last2], Math.max(...Object.values(s.points)) + 1) } }, ctx, "PLAYER_OUT");
+      return step17({ ...n, phase: "done", points: { ...s.points, [last2]: Math.max(s.points[last2], Math.max(...Object.values(s.points)) + 1) } }, ctx, "PLAYER_OUT");
     }
     n = { ...n, hands: { ...n.hands, [actor]: [] }, burned: n.burned + n.hands[actor].length };
     const last = lastLaid(s);
-    if (n.phase === "break" && left2.every((p) => n.ready.includes(p))) return step16(begin9(n, ctx), ctx, "PLAYER_OUT");
+    if (n.phase === "break" && left2.every((p) => n.ready.includes(p))) return step17(begin9(n, ctx), ctx, "PLAYER_OUT");
     if (n.phase === "last" && last.by === actor) n = log12({ ...n, phase: "play", burned: n.burned + n.pile.length, pile: [], laid: [], rank: null, passes: 0, turn: next5(n, actor) }, { kind: "burn", by: next5(n, actor), n: s.pile.length });
-    else if (n.phase === "last" && left2.every((p) => p === last.by || n.trust.includes(p))) return step16(finishRound2(n, last.by), ctx, "PLAYER_OUT");
+    else if (n.phase === "last" && left2.every((p) => p === last.by || n.trust.includes(p))) return step17(finishRound2(n, last.by), ctx, "PLAYER_OUT");
     else if (n.phase === "play" && n.turn === actor) n = { ...n, turn: next5(n, actor) };
     if (n.phase === "play" && last && n.rank !== null && n.turn === last.by) n = log12({ ...n, burned: n.burned + n.pile.length, pile: [], laid: [], rank: null, passes: 0 }, { kind: "burn", by: n.turn, n: s.pile.length });
-    return step16(n, ctx, "PLAYER_OUT");
+    return step17(n, ctx, "PLAYER_OUT");
   },
   view(s, viewer) {
     const { hands, pile, idle: _i, deadline: _d, ...open2 } = s;
@@ -5600,7 +6846,7 @@ var bluffEngine = {
 
 // src/features/games/games/checkers/engine/board.ts
 var other3 = (s) => s === "w" ? "b" : "w";
-var sideOf4 = (c) => c === "." ? null : c === "w" || c === "W" ? "w" : "b";
+var sideOf5 = (c) => c === "." ? null : c === "w" || c === "W" ? "w" : "b";
 var isKing = (c) => c === "W" || c === "B";
 var STRAIGHT = [[1, 0], [0, 1], [0, -1], [-1, 0]];
 var DIAGONAL = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -5629,7 +6875,7 @@ function legalMoves2(board, turn3, rules) {
   let out2 = [];
   const path = [];
   const takes = [];
-  const foe = (c) => c !== "." && c !== "x" && sideOf4(c) !== turn3;
+  const foe = (c) => c !== "." && c !== "x" && sideOf5(c) !== turn3;
   const hunt = (from, at, king, came) => {
     let more = false;
     for (const d of king ? [0, 1, 2, 3] : TAKE[rules][turn3]) {
@@ -5661,7 +6907,7 @@ function legalMoves2(board, turn3, rules) {
   };
   for (let i = 0; i < 64; i += 1) {
     const c = board[i];
-    if (sideOf4(c) !== turn3) continue;
+    if (sideOf5(c) !== turn3) continue;
     b[i] = ".";
     hunt(i, i, isKing(c), -1);
     b[i] = c;
@@ -5669,7 +6915,7 @@ function legalMoves2(board, turn3, rules) {
   if (most > 0) return out2;
   for (let i = 0; i < 64; i += 1) {
     const c = board[i];
-    if (sideOf4(c) !== turn3) continue;
+    if (sideOf5(c) !== turn3) continue;
     const king = isKing(c);
     for (const d of king ? [0, 1, 2, 3] : GO[rules][turn3]) {
       for (const to of rays[i][d]) {
@@ -5691,13 +6937,13 @@ function apply2(board, m) {
   b[to] = crowns(c, to) ? c.toUpperCase() : c;
   return b;
 }
-var count3 = (board, side) => board.reduce((a, c) => sideOf4(c) !== side ? a : isKing(c) ? { ...a, kings: a.kings + 1 } : { ...a, men: a.men + 1 }, { men: 0, kings: 0 });
+var count3 = (board, side) => board.reduce((a, c) => sideOf5(c) !== side ? a : isKing(c) ? { ...a, kings: a.kings + 1 } : { ...a, men: a.men + 1 }, { men: 0, kings: 0 });
 
 // src/features/games/games/checkers/engine/think.ts
 var MAN = 100;
 var KING2 = { turkish: 420, diagonal: 310 };
 var WIN = 1e5;
-function evaluate2(b, turn3, rules) {
+function evaluate3(b, turn3, rules) {
   let sum = 0;
   let men = 0;
   for (let i = 0; i < 64; i += 1) {
@@ -5718,7 +6964,7 @@ function search2(b, turn3, depth, alpha, beta, s, ply) {
   s.left -= 1;
   const moves = legalMoves2(b, turn3, s.rules);
   if (moves.length === 0) return ply - WIN;
-  if (depth <= 0 && moves[0].takes.length === 0 || s.left <= 0 || ply > 24) return evaluate2(b, turn3, s.rules);
+  if (depth <= 0 && moves[0].takes.length === 0 || s.left <= 0 || ply > 24) return evaluate3(b, turn3, s.rules);
   let best2 = -Infinity;
   for (const m of moves) {
     const v = -search2(apply2(b, m), other3(turn3), depth - 1, -beta, -alpha, s, ply + 1);
@@ -5764,7 +7010,7 @@ var QUIET = 60;
 var mover2 = (s) => s.turn === "w" ? s.white : s.black;
 var rival3 = (s, p) => p === s.white ? s.black : s.white;
 var keyOf2 = (board, turn3) => board.join("") + turn3;
-function step17(s, event) {
+function step18(s, event) {
   const over3 = s.ending !== null;
   const points2 = (p) => !over3 ? 0 : s.winner === null ? 1 : s.winner === p ? 2 : 0;
   return {
@@ -5778,7 +7024,7 @@ function step17(s, event) {
     done: over3
   };
 }
-var finish7 = (s, ending, winner, event = "GAME_OVER") => step17({ ...s, ending, winner, offer: null }, event);
+var finish7 = (s, ending, winner, event = "GAME_OVER") => step18({ ...s, ending, winner, offer: null }, event);
 function play7(s, m, ctx) {
   const by = mover2(s);
   const piece = s.board[m.from];
@@ -5806,7 +7052,7 @@ function play7(s, m, ctx) {
   if (left2.men + left2.kings === 1 && mine2.men + mine2.kings === 1 && answers[0].takes.length === 0 && (s.rules === "turkish" || left2.men + mine2.men === 0)) return finish7(next6, "kings", null);
   if (next6.seen.filter((k) => k === key).length >= 3) return finish7(next6, "repetition", null);
   if (next6.quiet >= QUIET) return finish7(next6, "quiet", null);
-  return step17(next6, "MOVED");
+  return step18(next6, "MOVED");
 }
 var checkersEngine = {
   id: "checkers",
@@ -5815,7 +7061,7 @@ var checkersEngine = {
     const rules = oneOf(settings.rules, ["turkish", "diagonal"], "turkish");
     const seconds = secondsOf(settings);
     const board = startBoard(rules);
-    return step17({
+    return step18({
       white,
       black,
       rules,
@@ -5838,11 +7084,11 @@ var checkersEngine = {
     if (a.type === "offer") {
       if (s.offer === rival3(s, actor)) return finish7(s, "agreed", null);
       if (s.offer === actor || s.offered[actor] === s.log.length) throw new RuleError("too_soon");
-      return step17({ ...s, offer: actor, offered: { ...s.offered, [actor]: s.log.length } }, "DRAW_OFFER");
+      return step18({ ...s, offer: actor, offered: { ...s.offered, [actor]: s.log.length } }, "DRAW_OFFER");
     }
     if (a.type === "decline") {
       if (s.offer !== rival3(s, actor)) throw new RuleError("wrong_phase");
-      return step17({ ...s, offer: null }, "DRAW_DECLINED");
+      return step18({ ...s, offer: null }, "DRAW_DECLINED");
     }
     if (a.type !== "move") throw new RuleError("invalid_action");
     if (mover2(s) !== actor) throw new RuleError("not_your_turn");
@@ -5994,16 +7240,16 @@ function chooseCol(cells, g, me, level, rand) {
 }
 
 // src/features/games/games/fourup/engine/engine.ts
-var BREAK_MS8 = 7e3;
+var BREAK_MS9 = 7e3;
 var rival4 = (s, p) => s.players[0] === p ? s.players[1] : s.players[0];
 var discOf = (s, p) => s.players[0] === p ? 1 : 2;
 var log13 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-12) });
-function step18(s, event) {
+function step19(s, event) {
   const over3 = s.phase === "done";
   const winners = over3 && s.winner ? [s.winner] : void 0;
   return { state: s, phase: s.phase, deadline: over3 ? null : s.deadline, round: s.round, scores: { ...s.wins }, winners, event, payload: s.ending ? { ending: s.ending } : void 0, done: over3 };
 }
-var finish8 = (s, ending, winner, event = "GAME_OVER") => step18({ ...s, phase: "done", ending, winner }, event);
+var finish8 = (s, ending, winner, event = "GAME_OVER") => step19({ ...s, phase: "done", ending, winner }, event);
 function drop(s, col, ctx) {
   const g = GRIDS[s.cols];
   const r = rest(s.cells, g, col);
@@ -6014,17 +7260,17 @@ function drop(s, col, ctx) {
   cells[at] = discOf(s, by);
   let n = log13({ ...s, cells, turn: rival4(s, by), deadline: ctx.now + s.seconds * 1e3 + 900 }, { kind: "drop", by, cell: at });
   const line = winning(cells, g, at);
-  if (line.length === 0 && openCols(cells, g).length > 0) return step18(n, "DROPPED");
+  if (line.length === 0 && openCols(cells, g).length > 0) return step19(n, "DROPPED");
   const won = line.length > 0 ? by : null;
   n = log13({ ...n, line, last: won, wins: won ? { ...n.wins, [won]: n.wins[won] + 1 } : n.wins }, { kind: "round", by: won ?? "", line });
   const [a, b] = s.players.map((p) => n.wins[p]);
   const rest_ = n.rounds - n.round;
   if (Math.abs(a - b) > rest_ || rest_ === 0) return finish8(n, "rounds", a === b ? null : a > b ? s.players[0] : s.players[1]);
-  return step18({ ...n, phase: "break", ready: [], deadline: ctx.now + BREAK_MS8 }, "ROUND_OVER");
+  return step19({ ...n, phase: "break", ready: [], deadline: ctx.now + BREAK_MS9 }, "ROUND_OVER");
 }
 function again(s, ctx) {
   const starter = s.last ? rival4(s, s.last) : rival4(s, s.starter);
-  return step18(log13({ ...s, cells: emptyCells(GRIDS[s.cols]), line: [], phase: "move", round: s.round + 1, starter, turn: starter, ready: [], deadline: ctx.now + s.seconds * 1e3 + 1800 }, { kind: "clear", by: starter }), "NEXT_ROUND");
+  return step19(log13({ ...s, cells: emptyCells(GRIDS[s.cols]), line: [], phase: "move", round: s.round + 1, starter, turn: starter, ready: [], deadline: ctx.now + s.seconds * 1e3 + 1800 }, { kind: "clear", by: starter }), "NEXT_ROUND");
 }
 var fourupEngine = {
   id: "fourup",
@@ -6032,7 +7278,7 @@ var fourupEngine = {
     const pair = drawLots(players, ctx);
     const cols = oneOf(settings.columns, [7, 8, 9], 7);
     const seconds = secondsOf(settings);
-    return step18({
+    return step19({
       players: pair,
       cols,
       cells: emptyCells(GRIDS[cols]),
@@ -6059,7 +7305,7 @@ var fourupEngine = {
     if (a.type === "next") {
       if (s.phase !== "break") throw new RuleError("wrong_phase");
       const ready = s.ready.includes(actor) ? s.ready : [...s.ready, actor];
-      return ready.length === 2 ? again(s, ctx) : step18({ ...s, ready }, "READY");
+      return ready.length === 2 ? again(s, ctx) : step19({ ...s, ready }, "READY");
     }
     if (a.type !== "drop") throw new RuleError("invalid_action");
     if (s.phase !== "move") throw new RuleError("wrong_phase");
@@ -6181,24 +7427,24 @@ function choosePit(b, me, level, rand) {
 }
 
 // src/features/games/games/mangala/engine/engine.ts
-var BREAK_MS9 = 9e3;
+var BREAK_MS10 = 9e3;
 var rival5 = (s, p) => s.players[0] === p ? s.players[1] : s.players[0];
-var sideOf5 = (s, p) => s.players[0] === p ? 0 : 1;
+var sideOf6 = (s, p) => s.players[0] === p ? 0 : 1;
 var log14 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-12) });
 var sowMs = (e) => 500 + (e.path?.length ?? 0) * 190 + (e.won ? 900 : 0) + (e.sweep ? 1100 : 0);
-function step19(s, event) {
+function step20(s, event) {
   const over3 = s.phase === "done";
   return { state: s, phase: s.phase, deadline: over3 ? null : s.deadline, round: s.set, scores: { ...s.points }, winners: over3 && s.winner ? [s.winner] : void 0, event, payload: s.ending ? { ending: s.ending } : void 0, done: over3 };
 }
-var finish9 = (s, ending, winner, event = "GAME_OVER") => step19({ ...s, phase: "done", ending, winner }, event);
+var finish9 = (s, ending, winner, event = "GAME_OVER") => step20({ ...s, phase: "done", ending, winner }, event);
 function play8(s, pit, ctx) {
   const by = s.turn;
-  const side = sideOf5(s, by);
+  const side = sideOf6(s, by);
   if (!mineOf(side, pit) || s.board[pit] === 0) throw new RuleError("illegal_move");
   const { board, ...out2 } = sow(s.board, side, pit);
   const more = out2.end === "again" && !out2.sweep;
   let n = log14({ ...s, board, turn: more ? by : rival5(s, by), deadline: ctx.now + s.seconds * 1e3 + sowMs(out2) }, { kind: "sow", by, pit, ...out2 });
-  if (!out2.sweep) return step19(n, "SOWN");
+  if (!out2.sweep) return step20(n, "SOWN");
   const stones = [board[storeOf(0)], board[storeOf(1)]];
   const best2 = stones[0] === stones[1] ? null : stones[0] > stones[1] ? s.players[0] : s.players[1];
   const points2 = Object.fromEntries(s.players.map((p) => [p, n.points[p] + (best2 === null ? 1 : best2 === p ? 2 : 0)]));
@@ -6206,18 +7452,18 @@ function play8(s, pit, ctx) {
   const [a, b] = s.players.map((p) => points2[p]);
   const open2 = (n.sets - n.set) * 2;
   if (open2 === 0 || Math.abs(a - b) > open2) return finish9(n, "sets", a === b ? null : a > b ? s.players[0] : s.players[1]);
-  return step19({ ...n, phase: "break", ready: [], deadline: ctx.now + BREAK_MS9 + sowMs(out2) }, "SET_OVER");
+  return step20({ ...n, phase: "break", ready: [], deadline: ctx.now + BREAK_MS10 + sowMs(out2) }, "SET_OVER");
 }
 var again2 = (s, ctx) => {
   const starter = rival5(s, s.starter);
-  return step19(log14({ ...s, board: startBoard2(), phase: "move", set: s.set + 1, starter, turn: starter, ready: [], deadline: ctx.now + s.seconds * 1e3 + 2200 }, { kind: "deal", by: starter }), "NEXT_SET");
+  return step20(log14({ ...s, board: startBoard2(), phase: "move", set: s.set + 1, starter, turn: starter, ready: [], deadline: ctx.now + s.seconds * 1e3 + 2200 }, { kind: "deal", by: starter }), "NEXT_SET");
 };
 var mangalaEngine = {
   id: "mangala",
   init(players, settings, ctx) {
     const pair = drawLots(players, ctx);
     const seconds = secondsOf(settings);
-    return step19({
+    return step20({
       players: pair,
       board: startBoard2(),
       turn: pair[0],
@@ -6242,7 +7488,7 @@ var mangalaEngine = {
     if (a.type === "next") {
       if (s.phase !== "break") throw new RuleError("wrong_phase");
       const ready = s.ready.includes(actor) ? s.ready : [...s.ready, actor];
-      return ready.length === 2 ? again2(s, ctx) : step19({ ...s, ready }, "READY");
+      return ready.length === 2 ? again2(s, ctx) : step20({ ...s, ready }, "READY");
     }
     if (a.type !== "sow") throw new RuleError("invalid_action");
     if (s.phase !== "move") throw new RuleError("wrong_phase");
@@ -6253,7 +7499,7 @@ var mangalaEngine = {
     if (s.phase === "break") return again2(s, ctx);
     const slept = (s.sleeps[s.turn] ?? 0) + 1;
     if (slept > SLEEPS) return finish9(s, "asleep", rival5(s, s.turn));
-    const out2 = play8({ ...s, sleeps: { ...s.sleeps, [s.turn]: slept } }, choosePit(s.board, sideOf5(s, s.turn), "medium", ctx.rand), ctx);
+    const out2 = play8({ ...s, sleeps: { ...s.sleeps, [s.turn]: slept } }, choosePit(s.board, sideOf6(s, s.turn), "medium", ctx.rand), ctx);
     return { ...out2, event: "TURN_TIMEOUT" };
   },
   leave: (s, actor) => finish9(s, "left", rival5(s, actor), "PLAYER_OUT"),
@@ -6270,7 +7516,7 @@ var mangalaEngine = {
     const v = raw;
     if (v.phase === "break") return v.ready.includes(me) ? null : { type: "next" };
     if (v.phase === "done" || v.turn !== me) return null;
-    return { type: "sow", pit: choosePit(v.board, sideOf5(v, me), level, rand) };
+    return { type: "sow", pit: choosePit(v.board, sideOf6(v, me), level, rand) };
   }
 };
 
@@ -6280,10 +7526,10 @@ var pipsOf = (tile) => TILES2[tile][0] + TILES2[tile][1];
 var isDouble = (tile) => TILES2[tile][0] === TILES2[tile][1];
 var has = (tile, n) => TILES2[tile][0] === n || TILES2[tile][1] === n;
 var HAND3 = 7;
-var BREAK_MS10 = 1e4;
-var sideOf6 = (s, p) => s.sides.findIndex((x) => x.includes(p));
+var BREAK_MS11 = 1e4;
+var sideOf7 = (s, p) => s.sides.findIndex((x) => x.includes(p));
 var log15 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-40) });
-var after2 = (s, p) => {
+var after3 = (s, p) => {
   let i = s.players.indexOf(p);
   do
     i = (i + 1) % s.players.length;
@@ -6294,21 +7540,21 @@ function movesOf(hand, ends, opener) {
   if (!ends) return hand.filter((t) => opener === null || t === opener).map((tile) => ({ tile, side: "r" }));
   return hand.flatMap((tile) => [...has(tile, ends[0]) ? [{ tile, side: "l" }] : [], ...has(tile, ends[1]) && (ends[0] !== ends[1] || !has(tile, ends[0])) ? [{ tile, side: "r" }] : []]);
 }
-function step20(s, event) {
+function step21(s, event) {
   const over3 = s.phase === "done";
   return {
     state: s,
     phase: s.phase,
     deadline: over3 ? null : s.deadline,
     round: s.hand,
-    scores: Object.fromEntries(s.players.map((p) => [p, s.points[sideOf6(s, p)]])),
+    scores: Object.fromEntries(s.players.map((p) => [p, s.points[sideOf7(s, p)]])),
     winners: over3 && s.winner !== null ? s.sides[s.winner] : void 0,
     event,
     payload: s.ending ? { ending: s.ending } : void 0,
     done: over3
   };
 }
-function deal2(s, ctx, starter) {
+function deal3(s, ctx, starter) {
   const pack = shuffled(TILES2.map((_, i) => i), ctx.rand);
   const seats = s.players.filter((p) => !s.gone.includes(p));
   const hands = Object.fromEntries(s.players.map((p) => [p, seats.includes(p) ? pack.splice(0, HAND3) : []]));
@@ -6339,7 +7585,7 @@ function deal2(s, ctx, starter) {
 function finishHand2(s, out2, ctx) {
   const sums = s.sides.map((x) => x.reduce((a, p) => a + s.hands[p].reduce((n, t) => n + pipsOf(t), 0), 0));
   let by;
-  if (out2) by = sideOf6(s, out2);
+  if (out2) by = sideOf7(s, out2);
   else {
     const low = Math.min(...sums.filter((_, i) => !s.sides[i].every((p) => s.gone.includes(p))));
     const best2 = sums.flatMap((n, i) => n === low && !s.sides[i].every((p) => s.gone.includes(p)) ? [i] : []);
@@ -6355,7 +7601,7 @@ function finishHand2(s, out2, ctx) {
     winner: over3 ? by : null,
     ending: over3 ? "target" : null,
     result: { by, blocked: !out2, points: points2, left: s.hands },
-    deadline: ctx.now + BREAK_MS10 + 1200
+    deadline: ctx.now + BREAK_MS11 + 1200
   }, { kind: "hand", by: by < 0 ? "" : out2 ?? s.sides[by][0], blocked: !out2, points: points2 });
 }
 function pass5(s, ctx) {
@@ -6366,7 +7612,7 @@ function pass5(s, ctx) {
     if (movesOf(n.hands[n.turn], n.ends, n.opener).length > 0 || n.stock.length > 0) return n;
     n = log15({ ...n, passes: n.passes + 1, lacks: { ...n.lacks, [n.turn]: [.../* @__PURE__ */ new Set([...n.lacks[n.turn], ...n.ends ?? []])] } }, { kind: "pass", by: n.turn });
     if (n.passes >= live2) return finishHand2(n, null, ctx);
-    n = { ...n, turn: after2(n, n.turn) };
+    n = { ...n, turn: after3(n, n.turn) };
   }
 }
 function lay2(s, tile, side, ctx) {
@@ -6386,10 +7632,10 @@ function lay2(s, tile, side, ctx) {
   const n = log15({ ...s, hands: { ...s.hands, [by]: s.hands[by].filter((t) => t !== tile) }, chain: [...s.chain, { tile, side: s.ends ? side : "r", by, out: out2 }], ends, opener: null, passes: 0 }, { kind: "lay", by, tile, side });
   if (n.hands[by].length === 0) {
     const e2 = finishHand2(n, by, ctx);
-    return step20(e2, e2.phase === "done" ? "GAME_OVER" : "HAND_OVER");
+    return step21(e2, e2.phase === "done" ? "GAME_OVER" : "HAND_OVER");
   }
-  const e = pass5({ ...n, turn: after2(n, by) }, ctx);
-  return step20(e, e.phase === "move" ? "LAID" : e.phase === "done" ? "GAME_OVER" : "HAND_OVER");
+  const e = pass5({ ...n, turn: after3(n, by) }, ctx);
+  return step21(e, e.phase === "move" ? "LAID" : e.phase === "done" ? "GAME_OVER" : "HAND_OVER");
 }
 function draw4(s, ctx) {
   const by = s.turn;
@@ -6399,7 +7645,7 @@ function draw4(s, ctx) {
 }
 function best(v, me, level, rand) {
   if (level === "easy" && rand() < 0.5) return v.moves[Math.floor(rand() * v.moves.length)];
-  const mates = v.sides[sideOf6(v, me)];
+  const mates = v.sides[sideOf7(v, me)];
   const next6 = v.players[(v.players.indexOf(me) + 1) % v.players.length];
   const rate2 = (m) => {
     const [a, b] = TILES2[m.tile];
@@ -6450,44 +7696,44 @@ var dominoEngine = {
       log: [],
       seq: 0
     };
-    return step20(deal2(s, ctx, null), "DEALT");
+    return step21(deal3(s, ctx, null), "DEALT");
   },
   act(old, actor, a, ctx) {
     const s = { ...old, sleeps: { ...old.sleeps, [actor]: 0 } };
     if (a.type === "next") {
       if (s.phase !== "break") throw new RuleError("wrong_phase");
       const ready = s.ready.includes(actor) ? s.ready : [...s.ready, actor];
-      return s.players.every((p) => ready.includes(p) || s.gone.includes(p)) ? step20(again3(s, ctx), "NEXT_HAND") : step20({ ...s, ready }, "READY");
+      return s.players.every((p) => ready.includes(p) || s.gone.includes(p)) ? step21(again3(s, ctx), "NEXT_HAND") : step21({ ...s, ready }, "READY");
     }
     if (s.phase !== "move") throw new RuleError("wrong_phase");
     if (s.turn !== actor) throw new RuleError("not_your_turn");
     if (a.type === "draw") {
       if (s.stock.length === 0 || movesOf(s.hands[actor], s.ends, s.opener).length > 0) throw new RuleError("illegal_move");
       const n = draw4(s, ctx);
-      return step20(n, n.phase === "move" ? "DRAWN" : n.phase === "done" ? "GAME_OVER" : "HAND_OVER");
+      return step21(n, n.phase === "move" ? "DRAWN" : n.phase === "done" ? "GAME_OVER" : "HAND_OVER");
     }
     if (a.type !== "lay") throw new RuleError("invalid_action");
     return lay2(s, int(a.tile, 0, 27), a.side === "l" ? "l" : "r", ctx);
   },
   timeout(s, ctx) {
-    if (s.phase === "break") return step20(again3(s, ctx), "NEXT_HAND");
+    if (s.phase === "break") return step21(again3(s, ctx), "NEXT_HAND");
     const who = s.turn;
     const slept = (s.sleeps[who] ?? 0) + 1;
     const base = { ...s, sleeps: { ...s.sleeps, [who]: slept } };
-    if (slept > SLEEPS && !s.players.some((p) => p !== who && (s.sleeps[p] ?? 0) <= SLEEPS && !s.gone.includes(p))) return step20({ ...base, phase: "done", ending: "asleep", winner: null }, "ABANDONED");
+    if (slept > SLEEPS && !s.players.some((p) => p !== who && (s.sleeps[p] ?? 0) <= SLEEPS && !s.gone.includes(p))) return step21({ ...base, phase: "done", ending: "asleep", winner: null }, "ABANDONED");
     let n = base;
     while (n.phase === "move" && n.turn === who && movesOf(n.hands[who], n.ends, n.opener).length === 0 && n.stock.length > 0) n = draw4(n, ctx);
-    if (n.phase !== "move" || n.turn !== who) return step20(n, "TURN_TIMEOUT");
+    if (n.phase !== "move" || n.turn !== who) return step21(n, "TURN_TIMEOUT");
     const m = best(dominoEngine.view(n, who), who, "medium", ctx.rand);
     return { ...lay2(n, m.tile, m.side, ctx), event: "TURN_TIMEOUT" };
   },
   leave(s, actor, ctx) {
     const gone = [...s.gone, actor];
     const sides = s.sides.flatMap((x, i) => x.some((p) => !gone.includes(p)) ? [i] : []);
-    if (sides.length <= 1) return step20({ ...s, gone, phase: "done", ending: "left", winner: sides[0] ?? null }, "PLAYER_OUT");
+    if (sides.length <= 1) return step21({ ...s, gone, phase: "done", ending: "left", winner: sides[0] ?? null }, "PLAYER_OUT");
     let n = { ...s, gone, stock: s.mode === "draw" ? [...s.stock, ...s.hands[actor]] : [], hands: { ...s.hands, [actor]: [] } };
-    if (n.phase === "move" && n.turn === actor) n = pass5({ ...n, opener: null, turn: after2(n, actor) }, ctx);
-    return step20(n, "PLAYER_OUT");
+    if (n.phase === "move" && n.turn === actor) n = pass5({ ...n, opener: null, turn: after3(n, actor) }, ctx);
+    return step21(n, "PLAYER_OUT");
   },
   view(s, viewer) {
     const { hands, stock, sleeps: _, ...open2 } = s;
@@ -6516,7 +7762,7 @@ var dominoEngine = {
 function again3(s, ctx) {
   const first = s.result && s.result.by >= 0 ? s.sides[s.result.by].find((p) => !s.gone.includes(p)) : void 0;
   const out2 = s.log.filter((e) => e.kind === "hand").at(-1)?.by;
-  return deal2(s, ctx, (out2 && !s.gone.includes(out2) ? out2 : first) ?? after2(s, s.turn));
+  return deal3(s, ctx, (out2 && !s.gone.includes(out2) ? out2 : first) ?? after3(s, s.turn));
 }
 
 // src/features/games/games/hockey/engine/engine.ts
@@ -6587,7 +7833,7 @@ function bounce(f, px, py, pz, reach2, give2, kind, mx) {
   if (-vn > 0.35) f.bangs.push({ t: f.t, kind, speed: -vn });
   return true;
 }
-function step21(f, w, moving2) {
+function step22(f, w, moving2) {
   if (f.t > 4.5 || f.floors >= 3) return false;
   f.t += STEP3;
   const at = w.t / 1e3 + f.t;
@@ -6634,7 +7880,7 @@ function step21(f, w, moving2) {
 }
 function fly(spot, w, moving2, aid) {
   const f = launch2(spot, w, aid, moving2);
-  while (!f.in && f.floors === 0 && step21(f, w, moving2)) ;
+  while (!f.in && f.floors === 0 && step22(f, w, moving2)) ;
   return { in: f.in, clean: f.in && f.clean, time: f.t };
 }
 
@@ -6783,7 +8029,7 @@ var speedOf3 = (power2) => {
 };
 function setTable(layout) {
   const balls = layout.map((p, id) => ({ id, x: p?.[0] ?? 0, z: p?.[1] ?? 0, vx: 0, vz: 0, rx: 0, rz: 0, s: 0, on: p !== null }));
-  const table = { balls, t: 0, hits: [], step: () => step22(table) };
+  const table = { balls, t: 0, hits: [], step: () => step23(table) };
   return table;
 }
 function strike(table, shot) {
@@ -6798,7 +8044,7 @@ function strike(table, shot) {
   c.s = v * 1.25 * (shot.side / 100);
 }
 var moving = (b) => b.on && (b.vx !== 0 || b.vz !== 0 || b.rx !== 0 || b.rz !== 0);
-function step22(table) {
+function step23(table) {
   const { balls } = table;
   let fast = 0;
   for (const b of balls) if (b.on) {
@@ -7012,7 +8258,7 @@ function rack(mode, rand) {
   return layout;
 }
 var start = (s, ctx) => log17({ ...s, frame: s.frame + 1, phase: "break", turn: s.players[(s.breaker + s.frame) % 2], layout: rack(s.mode, ctx.rand), hand: true, groups: null, winner: null, rolled: 0 }, { kind: "rack", by: s.players[(s.breaker + s.frame) % 2] });
-function step23(s, ctx, event) {
+function step24(s, ctx, event) {
   const wait = s.rolled * 1e3 + (s.phase === "rack" ? RACK_MS : s.seconds * 1e3 + 600);
   return { state: s, phase: s.phase, round: s.frame, scores: { ...s.wins }, event, deadline: s.phase === "done" ? null : ctx.now + wait, done: s.phase === "done" };
 }
@@ -7089,7 +8335,7 @@ var poolEngine = {
       log: [],
       seq: 0
     };
-    return step23(start(s, ctx), ctx, "RACK");
+    return step24(start(s, ctx), ctx, "RACK");
   },
   act(s, actor, a, ctx) {
     if (a.type !== "shoot") throw new RuleError("invalid_action");
@@ -7106,18 +8352,18 @@ var poolEngine = {
       before = s.layout.map((p, i) => i === 0 ? [x, z] : p);
     }
     const n = judge2(s, actor, shot, before, a.pocket === void 0 ? null : int(a.pocket, 0, 5));
-    return step23(n, ctx, n.phase === "rack" || n.phase === "done" ? "FRAME" : "SHOT");
+    return step24(n, ctx, n.phase === "rack" || n.phase === "done" ? "FRAME" : "SHOT");
   },
   timeout(s, ctx) {
-    if (s.phase === "rack") return step23(start(s, ctx), ctx, "RACK");
+    if (s.phase === "rack") return step24(start(s, ctx), ctx, "RACK");
     const idle = s.idle + 1;
-    if (idle >= 6) return step23({ ...s, idle, phase: "done" }, ctx, "ABANDONED");
+    if (idle >= 6) return step24({ ...s, idle, phase: "done" }, ctx, "ABANDONED");
     const n = log17({ ...s, idle, rolled: 0, hand: true, turn: other5(s, s.turn) }, { kind: "time", by: s.turn, foul: "time" });
-    return step23(n, ctx, "TIME");
+    return step24(n, ctx, "TIME");
   },
   leave(s, actor, ctx) {
     const p = other5(s, actor);
-    return step23({ ...log17({ ...s, gone: [...s.gone, actor], rolled: 0, winner: p }, { kind: "frame", by: p, why: "left" }), wins: { ...s.wins, [p]: Math.max(s.wins[p], s.wins[actor] + 1) }, phase: "done" }, ctx, "PLAYER_OUT");
+    return step24({ ...log17({ ...s, gone: [...s.gone, actor], rolled: 0, winner: p }, { kind: "frame", by: p, why: "left" }), wins: { ...s.wins, [p]: Math.max(s.wins[p], s.wins[actor] + 1) }, phase: "done" }, ctx, "PLAYER_OUT");
   },
   view: (s) => s,
   // The balls are still rolling on the screen when the turn changes.
@@ -7643,7 +8889,7 @@ function nearly2(a, b) {
 }
 var log18 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-40) });
 var here2 = (s) => s.players.filter((p) => !s.gone.includes(p));
-function step24(s, ctx, event) {
+function step25(s, ctx, event) {
   const hintAt = s.hints < 2 ? s.from + (s.until - s.from) * (s.hints === 0 ? 0.45 : 0.72) : s.until;
   return {
     state: s,
@@ -7720,18 +8966,18 @@ var sketchEngine = {
       log: [],
       seq: 0
     };
-    return step24(turn2(s, ctx), ctx, "TURN");
+    return step25(turn2(s, ctx), ctx, "TURN");
   },
   act(s, actor, a, ctx) {
     if (a.type === "pick") {
       if (s.phase !== "pick") throw new RuleError("wrong_phase");
       if (actor !== s.drawer) throw new RuleError("not_your_turn");
-      return step24(choose4(s, int(a.index, 0, s.options.length - 1), ctx), ctx, "WORD");
+      return step25(choose4(s, int(a.index, 0, s.options.length - 1), ctx), ctx, "WORD");
     }
     if (a.type === "like") {
       if (s.phase === "pick" || s.phase === "done" || actor === s.drawer) throw new RuleError("wrong_phase");
       if (s.likes.includes(actor)) throw new RuleError("duplicate");
-      return step24(log18({ ...s, likes: [...s.likes, actor] }, { kind: "like", by: actor }), ctx, "LIKE");
+      return step25(log18({ ...s, likes: [...s.likes, actor] }, { kind: "like", by: actor }), ctx, "LIKE");
     }
     if (a.type !== "guess") throw new RuleError("invalid_action");
     if (s.phase !== "draw") throw new RuleError("wrong_phase");
@@ -7741,32 +8987,32 @@ var sketchEngine = {
     const mine2 = plain2(text2);
     if (mine2.length === 0) throw new RuleError("invalid_action");
     const word = plain2(wordOf(s.word, s.lang));
-    if (mine2 !== word) return step24(log18(s, nearly2(mine2, word) ? { kind: "close", by: actor, text: text2 } : { kind: "guess", by: actor, text: text2 }), ctx, "GUESS");
+    if (mine2 !== word) return step25(log18(s, nearly2(mine2, word) ? { kind: "close", by: actor, text: text2 } : { kind: "guess", by: actor, text: text2 }), ctx, "GUESS");
     const left2 = Math.max(0, (s.until - ctx.now) / (s.until - s.from));
     const points2 = Math.round((50 + 200 * left2 + (s.solved.length === 0 ? 30 : 0)) / 5) * 5;
     let n = log18({ ...s, solved: [...s.solved, { by: actor, points: points2, left: left2 }], points: { ...s.points, [actor]: s.points[actor] + points2 } }, { kind: "solved", by: actor, points: points2, place: s.solved.length + 1 });
     if (allFound(n)) n = reveal(n, ctx);
-    return step24(n, ctx, "SOLVED");
+    return step25(n, ctx, "SOLVED");
   },
   timeout(s, ctx) {
-    if (s.phase === "pick") return step24(choose4(s, 0, ctx), ctx, "WORD");
+    if (s.phase === "pick") return step25(choose4(s, 0, ctx), ctx, "WORD");
     if (s.phase === "reveal") {
-      if (s.silent > s.order.length) return step24({ ...s, phase: "done" }, ctx, "ABANDONED");
+      if (s.silent > s.order.length) return step25({ ...s, phase: "done" }, ctx, "ABANDONED");
       const n = turn2(s, ctx);
-      return step24(n, ctx, n.phase === "done" ? "FINISHED" : "TURN");
+      return step25(n, ctx, n.phase === "done" ? "FINISHED" : "TURN");
     }
-    if (s.hints >= 2 || ctx.now >= s.until) return step24(reveal(s, ctx), ctx, "REVEAL");
+    if (s.hints >= 2 || ctx.now >= s.until) return step25(reveal(s, ctx), ctx, "REVEAL");
     const all = letters(wordOf(s.word, s.lang));
     const hidden = all.filter((i) => !s.open.includes(i));
     const open2 = s.open.length + 1 <= Math.floor(all.length / 2) ? [...s.open, hidden[Math.floor(ctx.rand() * hidden.length)]] : s.open;
-    return step24({ ...s, hints: s.hints + 1, open: open2 }, ctx, "HINT");
+    return step25({ ...s, hints: s.hints + 1, open: open2 }, ctx, "HINT");
   },
   leave(s, actor, ctx) {
     const n = { ...s, gone: [...s.gone, actor] };
-    if (here2(n).length < 2) return step24({ ...n, phase: "done" }, ctx, "PLAYER_OUT");
-    if (n.phase === "pick" && n.drawer === actor) return step24(turn2(n, ctx), ctx, "TURN");
-    if (n.phase === "draw" && (n.drawer === actor || allFound(n))) return step24(reveal(n, ctx), ctx, "REVEAL");
-    return step24(n, ctx, "PLAYER_OUT");
+    if (here2(n).length < 2) return step25({ ...n, phase: "done" }, ctx, "PLAYER_OUT");
+    if (n.phase === "pick" && n.drawer === actor) return step25(turn2(n, ctx), ctx, "TURN");
+    if (n.phase === "draw" && (n.drawer === actor || allFound(n))) return step25(reveal(n, ctx), ctx, "REVEAL");
+    return step25(n, ctx, "PLAYER_OUT");
   },
   view(s, viewer) {
     const word = s.word === null ? "" : wordOf(s.word, s.lang);
@@ -7882,7 +9128,7 @@ function scores3(s) {
   }));
 }
 var log19 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-14) });
-function step25(s, ctx, event) {
+function step26(s, ctx, event) {
   const over3 = racing(s).length <= 1;
   return {
     state: s,
@@ -7922,7 +9168,7 @@ function rateMove(s, player, pawn, dice) {
   const from = s.pawns[player][pawn];
   const to = from === YARD ? 0 : from + dice;
   const hit = victim(s, player, to);
-  const danger2 = (progress) => {
+  const danger3 = (progress) => {
     const field = fieldOf(s.color[player], progress);
     if (field === null) return 0;
     let n = 0;
@@ -7942,7 +9188,7 @@ function rateMove(s, player, pawn, dice) {
   if (from === YARD) v += 22;
   if (to >= TRACK) v += 30;
   if (from === 0) v += 6;
-  v += danger2(from) * (from * 0.3 + 5) - danger2(to) * (to * 0.3 + 5);
+  v += danger3(from) * (from * 0.3 + 5) - danger3(to) * (to * 0.3 + 5);
   return v;
 }
 var ludoEngine = {
@@ -7964,33 +9210,33 @@ var ludoEngine = {
       log: [],
       seq: 0
     };
-    return step25(s, ctx, "DEALT");
+    return step26(s, ctx, "DEALT");
   },
   act(s, actor, a, ctx) {
     if (s.turn !== actor) throw new RuleError("not_your_turn");
-    const awake2 = { ...s, idle: 0 };
+    const awake3 = { ...s, idle: 0 };
     if (a.type === "roll") {
       if (s.dice !== null) throw new RuleError("wrong_phase");
-      return step25(roll5(awake2, ctx), ctx, "ROLLED");
+      return step26(roll5(awake3, ctx), ctx, "ROLLED");
     }
     if (a.type === "move") {
       if (s.dice === null) throw new RuleError("wrong_phase");
       const pawn = int(a.pawn, 0, 3);
       if (!legalMoves3(s, actor, s.dice).includes(pawn)) throw new RuleError("illegal_move");
-      return step25(move(awake2, pawn), ctx, "MOVED");
+      return step26(move(awake3, pawn), ctx, "MOVED");
     }
     throw new RuleError("invalid_action");
   },
   timeout(s, ctx) {
     const idle = s.idle + 1;
-    if (idle > IDLE_ROUNDS2 * 2 * racing(s).length) return { ...step25({ ...s, idle }, ctx, "ABANDONED"), phase: "done", deadline: null, done: true };
+    if (idle > IDLE_ROUNDS2 * 2 * racing(s).length) return { ...step26({ ...s, idle }, ctx, "ABANDONED"), phase: "done", deadline: null, done: true };
     let next6 = { ...s, idle };
     if (next6.dice === null) next6 = roll5(next6, ctx);
     if (next6.dice !== null && next6.turn === s.turn) {
       const best2 = legalMoves3(next6, next6.turn, next6.dice).sort((x, y) => rateMove(next6, next6.turn, y, next6.dice) - rateMove(next6, next6.turn, x, next6.dice))[0];
       next6 = move(next6, best2);
     }
-    return step25(next6, ctx, "TURN_TIMEOUT");
+    return step26(next6, ctx, "TURN_TIMEOUT");
   },
   leave(s, actor, ctx) {
     const gone = [...s.gone, actor];
@@ -7999,7 +9245,7 @@ var ludoEngine = {
       const last = racing(next6)[0];
       next6 = { ...next6, finished: [...next6.finished, last] };
     } else if (next6.turn === actor) next6 = pass7(next6);
-    return step25(next6, ctx, "PLAYER_OUT");
+    return step26(next6, ctx, "PLAYER_OUT");
   },
   view(s) {
     const { players, color, pawns, seconds, turn: turn3, dice, finished: finished2, seq, gone } = s;
@@ -8018,7 +9264,7 @@ var ludoEngine = {
 };
 
 // src/features/games/games/referees.ts
-var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine, korebeEngine, bowlingEngine, colorstormEngine, forbiddenEngine, starshipEngine, hideseekEngine, estateEngine, kingEngine, rummy51Engine, bluffEngine, checkersEngine, fourupEngine, mangalaEngine, dominoEngine, giantballEngine, dragonEngine, dodgeballEngine];
+var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, okeyEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine, korebeEngine, bowlingEngine, colorstormEngine, forbiddenEngine, starshipEngine, hideseekEngine, estateEngine, kingEngine, rummy51Engine, bluffEngine, checkersEngine, fourupEngine, mangalaEngine, dominoEngine, giantballEngine, dragonEngine, dodgeballEngine];
 var BY_ID2 = new Map(REFEREE_GAMES.map((g) => [g.id, g]));
 
 // src/features/games/games/trivia/rules.ts
@@ -8123,7 +9369,7 @@ var QUESTIONS = [
 
 // src/features/games/games/trivia/engine/engine.ts
 var shown = (s, m, of) => s.phase === "question" ? Object.fromEntries(Object.entries(m).map(([p, n]) => [p, n - of(s.answers[p]?.pts ?? 0)])) : m;
-var step26 = (s, event) => ({
+var step27 = (s, event) => ({
   state: s,
   phase: s.phase,
   round: s.i + 1,
@@ -8155,7 +9401,7 @@ var triviaEngine = {
       scores: zeroScores(players),
       correct: zeroScores(players)
     };
-    return step26(ask(s, 0, ctx), "ROUND_STARTED");
+    return step27(ask(s, 0, ctx), "ROUND_STARTED");
   },
   act(s, actor, a, ctx) {
     if (a.type !== "answer") throw new RuleError("invalid_action");
@@ -8166,16 +9412,16 @@ var triviaEngine = {
     const ok = s.perms[s.i][c] === QUESTIONS[s.asked[s.i]][1];
     const pts = triviaPoints(ok, ctx.now - s.from, s.seconds);
     const n = { ...s, answers: { ...s.answers, [actor]: { c, pts } }, scores: { ...s.scores, [actor]: s.scores[actor] + pts }, correct: { ...s.correct, [actor]: s.correct[actor] + (ok ? 1 : 0) } };
-    return allIn(n) ? step26(reveal2(n, ctx), "ROUND_ENDED") : step26(n, "ANSWER_SUBMITTED");
+    return allIn(n) ? step27(reveal2(n, ctx), "ROUND_ENDED") : step27(n, "ANSWER_SUBMITTED");
   },
   timeout(s, ctx) {
-    if (s.phase === "question") return step26(reveal2(s, ctx), "ROUND_ENDED");
-    if (s.i + 1 >= s.asked.length) return step26({ ...s, phase: "done" }, "ROUNDS_FINISHED");
-    return step26(ask(s, s.i + 1, ctx), "ROUND_STARTED");
+    if (s.phase === "question") return step27(reveal2(s, ctx), "ROUND_ENDED");
+    if (s.i + 1 >= s.asked.length) return step27({ ...s, phase: "done" }, "ROUNDS_FINISHED");
+    return step27(ask(s, s.i + 1, ctx), "ROUND_STARTED");
   },
   leave(s, actor, ctx) {
     const n = { ...s, gone: [...s.gone, actor] };
-    return n.phase === "question" && allIn(n) ? step26(reveal2(n, ctx), "ROUND_ENDED") : step26(n, "PLAYER_LEFT");
+    return n.phase === "question" && allIn(n) ? step27(reveal2(n, ctx), "ROUND_ENDED") : step27(n, "PLAYER_LEFT");
   },
   view(s, viewer) {
     const [category, answer2, tr, en, choicesTr, choicesEn] = QUESTIONS[s.asked[s.i]];
@@ -8255,7 +9501,7 @@ var anyLetter = (s) => {
   return !WORDS2[s.lang].some((w) => w.startsWith(s.required) && !u.has(w));
 };
 var alive2 = (s) => s.order.filter((p) => !s.gone.includes(p) && s.lives[p] > 0);
-var step27 = (s, event) => ({ state: s, phase: s.phase, round: s.round, scores: s.scores, event, done: s.phase === "done", deadline: s.phase === "done" ? null : s.until });
+var step28 = (s, event) => ({ state: s, phase: s.phase, round: s.round, scores: s.scores, event, done: s.phase === "done", deadline: s.phase === "done" ? null : s.until });
 function pass8(s, ctx) {
   const from = s.order.indexOf(s.current);
   const next6 = s.order.map((_, i) => s.order[(from + 1 + i) % s.order.length]).find((p) => alive2(s).includes(p));
@@ -8275,7 +9521,7 @@ var wordChainEngine = {
     const first = start2[Math.floor(ctx.rand() * start2.length)];
     const order2 = shuffled(players, ctx.rand);
     const seconds = Number(settings.seconds) || 25;
-    return step27({
+    return step28({
       lang,
       seconds,
       max: Number(settings.max_words) || 30,
@@ -8303,15 +9549,15 @@ var wordChainEngine = {
     if (used2(s).has(w)) throw new RuleError("word_used");
     if (!DICTIONARY[s.lang].has(w)) throw new RuleError("unknown_word");
     const n = { ...s, words: [...s.words, { w, by: actor }], required: nextLetter(s.lang, w), scores: { ...s.scores, [actor]: s.scores[actor] + wordPoints(w) }, idle: 0 };
-    return step27(n.words.length > n.max ? { ...n, phase: "done" } : pass8(n, ctx), "WORD_PLAYED");
+    return step28(n.words.length > n.max ? { ...n, phase: "done" } : pass8(n, ctx), "WORD_PLAYED");
   },
   timeout(s, ctx) {
     const n = { ...s, lives: { ...s.lives, [s.current]: Math.max(0, s.lives[s.current] - 1) }, idle: s.idle + 1 };
-    return step27(over2(n) ?? pass8(n, ctx), "TURN_TIMEOUT");
+    return step28(over2(n) ?? pass8(n, ctx), "TURN_TIMEOUT");
   },
   leave(s, actor, ctx) {
     const n = { ...s, gone: [...s.gone, actor], lives: { ...s.lives, [actor]: 0 } };
-    return step27(alive2(n).length <= 1 ? over2(n) : s.current === actor ? pass8(n, ctx) : n, "PLAYER_LEFT");
+    return step28(alive2(n).length <= 1 ? over2(n) : s.current === actor ? pass8(n, ctx) : n, "PLAYER_LEFT");
   },
   view(s) {
     return {
@@ -8350,15 +9596,15 @@ var MAX_OVERDUE = 60;
 function referee(game, match, move2, ctx) {
   const settings = match.state.settings ?? {};
   const gone = [...match.state.gone ?? []];
-  let step28 = null;
+  let step29 = null;
   let changed = false;
   const take2 = (s2) => {
-    step28 = s2;
+    step29 = s2;
     changed = true;
   };
   if (match.state.engine === void 0) take2(game.init(match.players, settings, ctx));
-  else step28 = { state: match.state.engine, phase: match.phase, deadline: match.deadline, round: match.round, scores: match.state.scores ?? {}, event: "STATE_CHANGED" };
-  const current = () => step28;
+  else step29 = { state: match.state.engine, phase: match.phase, deadline: match.deadline, round: match.round, scores: match.state.scores ?? {}, event: "STATE_CHANGED" };
+  const current = () => step29;
   for (const p of match.players) {
     if (current().done) break;
     if (match.active.includes(p) || gone.includes(p)) continue;

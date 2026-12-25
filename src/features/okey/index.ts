@@ -1,16 +1,15 @@
-import { withModuleGate, type FeatureModule } from '@/core/modules';
-import { withGameLook } from '@/core/theme';
+import type { FeatureModule } from '@/core/modules';
 
-import { okeyLook } from './look';
 import { manifest } from './manifest';
-import { OkeyLobbyScreen as OkeyLobbyScreenBase } from './screens/OkeyLobbyScreen';
-import { OkeyTableScreen as OkeyTableScreenBase } from './screens/OkeyTableScreen';
 
+/**
+ * The Okey table: its rules (`public.ts`), its 2D and 3D picture and what opens over it. Rooms, invitations, chat, chips and the clock are the games
+ * platform's like for every other game: the game itself is `games/games/okey` (docs/OKEY.md).
+ */
 export const okeyModule: FeatureModule = { manifest };
 
-export const OkeyLobbyScreen = withModuleGate(manifest.id, withGameLook(okeyLook, OkeyLobbyScreenBase));
-export const OkeyTableScreen = withModuleGate(manifest.id, withGameLook(okeyLook, OkeyTableScreenBase));
-
-/** The table to look at, for the fitting room of the game store. */
 export { OkeyDisplay } from './components/OkeyDisplay';
-export { useOkeyWaiting } from './hooks/useOkeyWaiting';
+export { OkeyTable, type OkeyTableProps } from './components/OkeyTable';
+export type { TableHand, TableSeat, TableState } from './client/table.ts';
+export { useRack } from './client/useRack.ts';
+export { StatsCard } from './components/StatsCard';

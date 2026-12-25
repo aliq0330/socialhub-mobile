@@ -53,6 +53,8 @@ export interface GameManifest {
   referee?: boolean;
   /** A referee game whose questions or words stay on the server: no match against the computer, no settings page of its own. */
   onlineOnly?: boolean;
+  /** A room setting that people choose before a quick match: only those with the same choice meet, and their room has it (Okey: classic or 101). */
+  quickBy?: string;
   /** Platforms the client module runs on. */
   platforms: readonly ('ios' | 'android' | 'web')[];
 }

@@ -5,7 +5,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { useT } from '@/core/i18n';
 import { Icon, Text } from '@/shared/components';
 
-import type { SessionState } from '../client/session.ts';
+import type { TableState } from '../client/table.ts';
 import type { Seat } from '../engine/types.ts';
 import { MELD_OWNER, SCORE_ART } from './art.ts';
 
@@ -18,7 +18,7 @@ const TOTAL_W = 64;
  * Every seat, every hand of the game (also before the first hand is over) and the total; the leader's total is circled in red pen.
  * Lowest wins in 101, highest in classic. Tapping outside the card or the close button puts it away.
  */
-export function ScoreBoard({ visible, onClose, state }: { visible: boolean; onClose: () => void; state: SessionState }) {
+export function ScoreBoard({ visible, onClose, state }: { visible: boolean; onClose: () => void; state: TableState }) {
   const t = useT();
   const { width, height } = useWindowDimensions();
   const reduce = useReducedMotion();
@@ -30,8 +30,7 @@ export function ScoreBoard({ visible, onClose, state }: { visible: boolean; onCl
   }, [visible, reduce, pop]);
 
   const v = state.view;
-  const room = state.room;
-  if (!visible || !v || !room) return null;
+  if (!visible) return null;
   const classic = v.config.mode === 'classic';
   const hands = Math.max(v.config.hands, v.history.length, v.handNo);
   const seats = [0, 1, 2, 3] as Seat[];
@@ -72,7 +71,7 @@ export function ScoreBoard({ visible, onClose, state }: { visible: boolean; onCl
                     <View key={s} style={styles.row}>
                       <View style={styles.name}>
                         <View style={[styles.dot, { backgroundColor: MELD_OWNER[s] ?? MELD_OWNER[0] }]} />
-                        <Text variant={s === v.seat ? 'bodyStrong' : 'body'} numberOfLines={1} style={styles.ink}>{room.seats[s]?.name ?? ''}</Text>
+                        <Text variant={s === v.seat ? 'bodyStrong' : 'body'} numberOfLines={1} style={styles.ink}>{state.seats[s]?.name ?? ''}</Text>
                       </View>
                       {Array.from({ length: hands }, (_, h) => {
                         const d = v.history[h]?.deltas[s];

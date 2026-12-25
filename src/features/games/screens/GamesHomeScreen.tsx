@@ -77,10 +77,7 @@ export function GamesHomeScreen() {
   }, [searching]);
 
   const people = (g: Listed) => t('games.home.people', { range: g.minPlayers === g.maxPlayers ? String(g.minPlayers) : `${g.minPlayers}–${g.maxPlayers}` });
-  const tiles = [
-    { id: 'okey', title: t('okey.card.title'), subtitle: t('games.home.okeyModes'), onPress: () => router.push(ROUTES.okey) },
-    ...together.map((g) => ({ id: g.id, title: gameName(g.id), subtitle: people(g), onPress: () => router.push(ROUTES.gameDetail(g.id)) })),
-  ];
+  const tiles = together.map((g) => ({ id: g.id, title: gameName(g.id), subtitle: people(g), onPress: () => router.push(ROUTES.gameDetail(g.id)) }));
   const rows = Array.from({ length: Math.ceil(tiles.length / 2) }, (_, i) => tiles.slice(i * 2, i * 2 + 2));
 
   const run = async (call: () => ReturnType<typeof gamesService.joinRoom>) => {

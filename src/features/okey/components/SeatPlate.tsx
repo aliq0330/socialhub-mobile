@@ -4,12 +4,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useT } from '@/core/i18n';
 import { Avatar, Icon, Text } from '@/shared/components';
 
-import type { SeatInfo } from '../room/protocol.ts';
+import type { TableSeat } from '../client/table.ts';
 import { TABLE_ART } from './art.ts';
 import { TurnRing } from './TurnRing.tsx';
 
 interface Props {
-  seat: SeatInfo | undefined;
+  seat: TableSeat | undefined;
   score: number;
   tiles: number | null;
   active: boolean;
@@ -29,9 +29,8 @@ interface Props {
 function SeatPlateBase({ seat, score, tiles, active, clock, opened, tint, width, height, compact, bubble, onPress }: Props) {
   const t = useT();
   const name = seat?.name ?? t('okey.table.emptySeat');
-  const bot = seat?.controller === 'bot';
-  const presenceLabel = seat?.presence === 'offline' ? t('okey.seat.offline') : seat?.presence === 'away' ? t('okey.seat.away') : null;
-  const sub = bot ? (seat?.isBot ? t('okey.seat.bot') : t('okey.seat.botTakeover')) : presenceLabel;
+  const bot = seat?.computer === true;
+  const sub = bot ? (seat?.isBot ? t('okey.seat.bot') : t('okey.seat.botTakeover')) : null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -42,7 +41,7 @@ function SeatPlateBase({ seat, score, tiles, active, clock, opened, tint, width,
       <View style={[styles.tint, { backgroundColor: tint }]} />
       {compact ? (
         <View style={styles.colCompact}>
-          <Avatar name={name} size={22} uri={seat?.avatar ?? null} online={seat?.presence === 'online' && !bot} />
+          <Avatar name={name} size={22} uri={seat?.avatar ?? null} userId={seat?.userId ?? undefined} />
           <View style={styles.rotBox}>
             <View style={[styles.rotInner, { width: Math.max(30, height - 56) }]}>
               <Text variant="caption" numberOfLines={1} style={[styles.name, styles.center]}>{name}</Text>
@@ -56,7 +55,7 @@ function SeatPlateBase({ seat, score, tiles, active, clock, opened, tint, width,
         </View>
       ) : (
         <View style={styles.row}>
-          <Avatar name={name} size={28} uri={seat?.avatar ?? null} online={seat?.presence === 'online' && !bot} />
+          <Avatar name={name} size={28} uri={seat?.avatar ?? null} userId={seat?.userId ?? undefined} />
           <View style={styles.texts}>
             <Text variant="caption" numberOfLines={1} style={styles.name}>{name}</Text>
             <Text variant="caption" numberOfLines={1} style={styles.sub}>

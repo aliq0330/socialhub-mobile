@@ -13,9 +13,10 @@ import { useMyProfile } from '@/features/account/public';
 import { Avatar, Button, GlassBackdrop, IconButton, Lettering, Notice, Rays, Text } from '@/shared/components';
 
 import { StakeTag } from '../chips/StakeBanner';
+import { quickField } from '../engine/catalog';
 import { formatClock } from '../engine/sync';
 import { useQuickMatch } from '../hooks/useQuickMatch';
-import { gameName } from '../labels';
+import { gameName, settingValueLabel } from '../labels';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
@@ -51,7 +52,7 @@ function Side({ tone, name, line, art, hidden, avatar }: { tone: CardTone; name:
 }
 
 /** Quick match: the server pairs people of similar skill (tolerance grows with waiting time) and opens a room. */
-export function QuickMatchScreen({ gameId, stake: wanted }: { gameId: string; /** The chip table, from the address; nothing = a friendly one. */ stake?: string }) {
+export function QuickMatchScreen({ gameId, stake: wanted, choice }: { gameId: string; /** The value of the game's `quickBy` setting. */ choice?: string; /** The chip table, from the address; nothing = a friendly one. */ stake?: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -59,7 +60,8 @@ export function QuickMatchScreen({ gameId, stake: wanted }: { gameId: string; /*
   const reduce = useReducedMotion();
   const me = useMyProfile().data;
   const stake = Math.max(0, Math.trunc(Number(wanted)) || 0);
-  const { state, retry, cancel } = useQuickMatch(gameId, stake);
+  const { state, retry, cancel } = useQuickMatch(gameId, stake, choice);
+  const kind = quickField(gameId);
   const [now, setNow] = useState(() => Date.now());
   const searching = state.phase === 'joining' || state.phase === 'waiting';
 
@@ -110,6 +112,7 @@ export function QuickMatchScreen({ gameId, stake: wanted }: { gameId: string; /*
       <View style={[styles.foot, { paddingTop: 88, paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
         <View accessibilityLiveRegion="polite" style={{ gap: 4 }}>
           {stake > 0 ? <View style={{ alignSelf: 'center' }}><StakeTag gameId={gameId} stake={stake} /></View> : null}
+          {kind && choice ? <Text variant="bodyStrong" tone="accent" style={{ textAlign: 'center' }}>{settingValueLabel(kind.key, choice, gameId)}</Text> : null}
           {status ? <Text variant="heading" style={{ textAlign: 'center' }}>{status}</Text> : null}
           {searching ? <Text variant="body" tone="secondary" style={{ textAlign: 'center' }}>{t('games.match.hint')}</Text> : null}
         </View>
@@ -118,7 +121,7 @@ export function QuickMatchScreen({ gameId, stake: wanted }: { gameId: string; /*
         {state.phase === 'expired' || state.phase === 'error' ? (
           <>
             <Button label={t('games.match.retry')} icon="refresh" onPress={() => void retry()} />
-            <Button label={t('games.detail.shortCreate')} variant="secondary" onPress={() => router.replace(ROUTES.gameNew(gameId, undefined, stake))} />
+            <Button label={t('games.detail.shortCreate')} variant="secondary" onPress={() => router.replace(ROUTES.gameNew(gameId, undefined, stake, choice))} />
           </>
         ) : null}
       </View>

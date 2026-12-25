@@ -443,6 +443,16 @@ export default {
       glow: 'Alan kart yükselsin',
     },
   },
+  okey: {
+    room: {
+      mode: 'Oyun', mode_classic: 'Klasik okey', mode_e101: '101 okey',
+      sides: 'Oyuncu düzeni', sides_single: 'Herkes tek', sides_pairs: 'Eşli',
+      fold: 'Katlama', fold_off: 'Katlamasız', fold_on: 'Katlamalı: her açılış sınırı yükseltir',
+      assist: 'Taş yardımcısı', assist_off: 'Yok', assist_on: 'Dizer ve sayar',
+      hands: 'El sayısı', hands_1: '1 el', hands_3: '3 el', hands_5: '5 el',
+      bots: 'Boş sandalyedeki bilgisayar', bots_easy: 'Kolay', bots_medium: 'Orta', bots_hard: 'Zor',
+    },
+  },
   batak: {
     trumpIs: 'Koz {{suit}}',
     made: 'İhale tuttu!',
