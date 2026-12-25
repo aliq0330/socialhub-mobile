@@ -1948,7 +1948,8 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Yalnız tasarım, uygulama kodu değişmedi.** Tuval: https://claude.ai/artifact/HuqCMfduiwyzEYrsyVPRwD (öneri A: 12 ekran, B ve C seçenekleri, bugünkü ekran). Arka planlar uygulamanın kendi 3D odalarından, masaüstü Chromium'da örnek kişilerle alındı.
 - **Bugünkü ekranda görülen kusurlar:** yatayda isim etiketleri üst düğmelerin altında kalıyor; dikeyde kendi avatarı odanın çoğunu kapatıyor; mesajlar 6 saniyelik tek satır, gerisi alt sayfada.
 - **Öneri A:** üstte yalnız bilgi (çık, kod, kişiler ve hazır sayısı, "Diğer" menüsü), orta boş, solda yürüme, sağda hareket + mesaj + Hazırım, son 2-3 mesaj ekranda akar; yatayda sohbet yan panel. Dikeyde kamera daha geride başlar.
-- **Açık iş:** sahibin seçimi (A, B ya da C) bekleniyor; seçilince `LobbyHallView.tsx` ve mekân odaları (`WorldScreen.tsx`, RULES.md C.9) için uygulanır.
+- **A2 (sahibin isteği: "a gibi olsa ama sag alt kısım boş olsa"):** Hazırım üstte kişilerin yanında, hareket ve mesaj düğmeleri yürüme kolunun yanında, sağ alt boş (dans çemberi açıkken yatayda orada açılır). Tuvalde ilk sayfa.
+- **Açık iş:** sahibin A2 onayı bekleniyor; seçilince `LobbyHallView.tsx` ve mekân odaları (`WorldScreen.tsx`, RULES.md C.9) için uygulanır.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-25 (doksan beşinci kayıt)
