@@ -1,35 +1,58 @@
-# The 3D room people wait in
+# The 3D rooms people wait in
 
-In a game for more than two, the lobby can be a place: everybody walks about as their own avatar, waves, dances and writes while waiting. So far: Gemideki Hain
-(the departure hall of the ship). Planned on the same base: Ejderha Geçidi, Hangisi Sahte?, Dev Top, Yakan Top, Körebe.
+In a game for more than two, the lobby is a place: everybody walks about as their own avatar, waves, dances and writes while waiting. Six games have one:
+
+| Game | Room | What lives in it |
+| --- | --- | --- |
+| Gemideki Hain | departure hall of the ship | space and planet behind the window, the ship as a hologram, a pod flying by |
+| Ejderha Geçidi | the dragon keepers' hall in the volcano | the egg that stirs in its nest, lava under glass, fire, the dragon circling behind the window |
+| Hangisi Sahte? | a classroom at night | the thing on the carpet that turns into another every nine seconds, moonlight |
+| Dev Top | a neon arcade beside the street | one's own giant ball turning over its stand, an old sign that flickers |
+| Yakan Top | the changing room beside the court | one's own ball jumping on the rack, changing sides with every bounce |
+| Körebe (seven) | the fountain court of the palace | running water, swinging lanterns, day or night by the game's setting |
 
 The list view stays. One tap changes between the two; the choice is kept on the phone for every game (`useLobbyView.ts`). Ready, start, invite, chat, stakes and
 the host's menu are the same code in both (`components/LobbyView.tsx`).
+
+**Same as in the venue rooms (owner, 2026-12-25):** round wheel with emoji, moves and dances, a picture above the head, chat panel, unread count, joystick with running,
+places of the buttons. The parts are the very same files (`src/shared/venue/`), so a change there reaches both.
+
+**Nobody sees outside.** Four walls and a ceiling; the camera of the venue rooms stays inside (`space.ts`, tested for every place, direction, tilt and zoom). Windows show
+only what belongs there.
 
 ## Where things are (`src/features/games/kit/lobby/`)
 | Part | File |
 | --- | --- |
 | Walking, walls, what travels, how others are drawn from it; pure, tested | `walk.ts` |
+| What keeps the camera inside; pure, tested | `space.ts` |
 | People, rings, camera | `scene.ts` |
-| Screen: stick, moves, names, speech bubbles | `LobbyHallView.tsx` |
+| Screen: stick, wheel, chat, names, speech bubbles | `LobbyHallView.tsx` |
+| A room with baked light (surfaces, light, what shines), lamps for "everybody is ready" | `room.ts` |
+| Flames, dust and embers, water | `live.ts` |
 | What a game brings (`GameClientModule.Hall`) | `types.ts` |
-| Gemideki Hain | `games/starship/lobby/{plan,shine,hall}.ts`, `assets/games/starship/lobby.glb`, `lobby_light.jpg` |
+| A game's room | `games/<id>/lobby/{plan,shine,hall}.ts`, `assets/games/<id>/lobby.glb`, `lobby_light.jpg` (some with `lobby_tiles.jpg`, `lobby_glow.jpg`) |
 
 ## What travels
-- Topic `game:<room>:lobby` on the relay (`docs/ROOMS-SERVER.md`): place, direction, speed, number of the move. About 8 a second while walking, one every 5 s while
-  standing, one when something changes. Nothing is stored and nothing decides about the match.
-- Who is here, who is ready and who is the host come from the room's snapshot. Somebody in the list view, or on an older version, stands at their place.
+- Topic `game:<room>:lobby` on the relay (`docs/ROOMS-SERVER.md`): place, direction, speed, the emote's id, the picture above the head. About 8 a second while walking,
+  one every 5 s while standing, one when something changes. Nothing is stored and nothing decides about the match.
+- Who is here, who is ready and who is the host come from the room's snapshot. Somebody in the list view stands at their place. The first version of the rooms
+  (numbers instead of emote ids) sees people walk, not dance.
 - Words never travel here: a packet only says "I wrote", the others then read the chat from the database (and look every 20 s for lines written in the list view).
 - Without the relay (`EXPO_PUBLIC_GAMES_LIVE_PROVIDER=supabase`) nobody sees others walk; everything else works.
 - Spectators see the room without a body in it.
 
-## Making the hall of Gemideki Hain
-Python with `bpy`, `numpy`, `pillow`; first `tiles.py` (docs/STARSHIP.md). `python tools/games/starship/lobby.py <work> . bake` (about two minutes), then
-`python tools/games/starship/finish.py <work> . lobby`, then `node tools/packs.mjs`. If a thing moves in `lobby.py`, move it in `lobby/plan.ts` too.
+## Making a hall (`tools/games/lobby/`)
+Python with `bpy`, `numpy`, `pillow`. A hall is one file in `halls/`; sizes and places come from the game's `lobby/plan.ts`, so a thing is moved there.
+1. Pictures, only if they change: `surfaces.py <work>/dragon` (Ejderha Geçidi, saved as `lobby_tiles.jpg`), `changing_room.py .` (Yakan Top), `glows.py . <game>`
+   (what shines: dragon, hideseek, dodgeball). The ship needs `tiles.py` first (`docs/STARSHIP.md`).
+2. `python tools/games/lobby/build.py <work> . <game> preview <eye x y z> <target x y z> <name>` draws a picture in seconds.
+3. `python tools/games/lobby/build.py <work> . <game> bake` (six to nine minutes), `python tools/games/lobby/finish.py <work> . <game>`, `node tools/packs.mjs`.
+
+The preview draws both sides of a face, the phone only the front: a face seen from behind is missing or black there. Look at the room in the app too.
 
 ## Adding a game
-A plan with eight free places (add it to `PLANS` in `kit/__tests__/lobby.test.ts`), a `build` that returns a `LobbyRoom`, and `Hall` in the game's `client.ts`.
-The front of the room (large z) stays open: the camera looks in from there.
+A plan with eight free places (add it to `PLANS` in `kit/__tests__/lobby.test.ts`; no gaps narrower than a body, or somebody gets stuck), a hall for `build.py`, a `build`
+that returns `loadRoom(...)` with what lives in it, `Hall` in the game's `client.ts`, a row in `assets/games/THIRD_PARTY.md`. On weak phones `lighten()` takes the dust away.
 
 ## Checks
 `node --test src/features/games/kit/__tests__/lobby.test.ts` · `node tools/rooms/relay-check.mjs` (the real Worker, three people in a lobby).

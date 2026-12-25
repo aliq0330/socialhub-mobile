@@ -61,3 +61,6 @@ Glass, dragon, lava, egg and ring (22 goods), victory show with the egg, mission
 ## What is proven
 Rules, computer players and result: `__tests__/dragon.test.ts`. Real server process with five connections a match: `node tools/nightfall/arena-live.mjs 5 60`. Look: browser, upright and long, both languages.
 **Not on a phone yet**: speed, the feel of stick and buttons, sound.
+
+## The room people wait in
+A 3D room of its own, from the same kit as the other games: `lobby/`, `docs/GAME-LOBBY.md`.

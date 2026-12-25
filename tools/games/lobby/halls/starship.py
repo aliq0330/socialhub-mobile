@@ -1,16 +1,8 @@
-"""
-Gemideki Hain: the departure hall, the room people wait in before a match (docs/GAME-LOBBY.md). Same surfaces, screens and light as the ship.
-  python tools/games/starship/lobby.py <work folder with tiles.png> <repository> preview [x y z  tx ty tz  name] | bake [size]
-  python tools/games/starship/finish.py <work folder> <repository> lobby
-The plan comes from `starship/lobby/plan.ts`. The building kit (box, lathe, screen, plants, materials, baking) is that of `ship.py`: its marked parts run here.
-"""
-import pathlib, sys
-SHIP = (pathlib.Path(__file__).parent / 'ship.py').read_text()
-def part(a, b): i = SHIP.index(a); return SHIP[i:SHIP.index(b, i)] if b else SHIP[i:]
-exec(part('import bpy', '# ------------------------------------------------------------------ floors'))
-exec(part('def plant(', 'B = {}'))
-L = json.loads(subprocess.run(['node', '--no-warnings', '-e', f"import('{REPO}/src/features/games/games/starship/lobby/plan.ts').then(s=>console.log(JSON.stringify(s)))"], capture_output=True, text=True, check=True).stdout)
-XW, ZW, H = L['HALL']['w'], L['HALL']['h'], 3.3
+"""Gemideki Hain: the departure hall. Same surfaces, screens and light as the ship; space behind the window is drawn by the app."""
+TILES.update(sheet(['plate', 'light', 'grate', 'soft', 'wall', 'slots', 'ribs', 'skirt', 'white', 'dark', 'steel', 'hazard', 'crate', 'door', 'keys', 'roof']))
+GLOWS.update(sheet(['radar', 'route', 'graph', 'code', 'body', 'cells', 'power', 'map', 'switches', 'stars', 'warm', 'bars', 'target', 'wave', 'lock', 'plain']))
+TILE_PIC, GLOW_PIC = f'{ASSETS}/starship/tiles.jpg', f'{ASSETS}/starship/screens.jpg'
+AIR = ((.35, .5, 1), .12)
 ICE, WARM, RED, GREEN = (.45, .8, 1), (1, .66, .3), (1, .3, .2), (.3, 1, .55)
 
 # ---- floor: dark plates, a light way from the airlock to the window, soft tiles around the table
@@ -32,13 +24,8 @@ def hazard(x0, z0, x1, z1):
 hazard(.95, 2.1, 1.17, 4.5); hazard(11.1, 1.5, 11.32, 4.5)
 disc('glow', (tx, .009, tz), 2.02, 'plain', ICE, 64, 1.96); disc('glow', (tx, .009, tz), 1.3, 'plain', tuple(c * .6 for c in ICE), 56, 1.27)
 for x in (1.35, 2.35, 3.35, 9.0, 10.0): glow([(x, .007, 3.53), (x + .6, .007, 3.53), (x + .6, .007, 3.47), (x, .007, 3.47)], 'plain', ICE, .8)
-# the edge towards the viewer
-for x in range(XW):
-    quad('solid', [(x, -.34, ZW), (x + 1, -.34, ZW), (x + 1, 0, ZW), (x, 0, ZW)], 'skirt', (0, 0, 1, .4), (.9, .95, 1.1)); glow([(x, -.12, ZW + .004), (x + 1, -.12, ZW + .004), (x + 1, -.08, ZW + .004), (x, -.08, ZW + .004)], 'plain', ICE, .8)
-
 # ---- walls
 PAINT = (.8, .89, 1.02)
-def panel(p, a, b, y0, y1, name, tint=PAINT, r=None, o=0.0): quad('solid', [p(a, y0, o), p(b, y0, o), p(b, y1, o), p(a, y1, o)], name, r or (0, 0, min(1, b - a), min(1, y1 - y0)), tint)
 def column(p, a, w=.26, d=.16, c=ICE):
     """An upright beam with a line of light."""
     q = [p(a - w / 2, 0, 0), p(a + w / 2, 0, d)]; lo = (min(q[0][0], q[1][0]), 0, min(q[0][2], q[1][2])); hi = (max(q[0][0], q[1][0]), H + .06, max(q[0][2], q[1][2])); box('solid', lo, hi, 'steel', (.5, .57, .7), .035)
@@ -48,19 +35,17 @@ def wall(p, n, rows, skip=lambda i: False):
         panel(p, i, i + 1, 0, .16, 'skirt', (.9, .95, 1.1), (0, 0, 1, .3), .03); panel(p, i, i + 1, H - .22, H, 'dark', (1.6, 1.75, 2.1), (0, 0, 1, .2), .02)
         glow([p(i, H - .27, .026), p(i + 1, H - .27, .026), p(i + 1, H - .225, .026), p(i, H - .225, .026)], 'plain', ICE, .9)
         if skip(i): continue
-        for y0, y1, k in rows: panel(p, i, i + 1, y0, y1, k[i % len(k)])
-    a, b = p(0, H, 0), p(n, H, -.24); quad('solid', [p(0, H, 0), p(n, H, 0), p(n, H, -.24), p(0, H, -.24)], 'dark', (.1, .1, .9, .9), (1.9, 2.05, 2.5))
-ROWS = [(.16, 1.1, ('wall', 'slots', 'wall', 'ribs')), (1.1, 2.1, ('ribs', 'wall', 'wall', 'slots')), (2.1, H - .22, ('white',))]
-back = lambda t, y, o=0.0: (t, y, o); left = lambda t, y, o=0.0: (o, y, ZW - t); right = lambda t, y, o=0.0: (XW - o, y, t)
+        for y0, y1, k in rows: panel(p, i, i + 1, y0, y1, k[i % len(k)], PAINT)
+ROWS = [(.16, 1.1, ('wall', 'slots', 'wall', 'ribs')), (1.1, 2.1, ('ribs', 'wall', 'wall', 'slots')), (2.1, 3.1, ('white', 'wall')), (3.1, H - .22, ('slots',))]
 W0, W1, WL, WH = (L['WINDOW'][k] for k in ('from', 'to', 'low', 'high'))
 cuts = sorted({0, W0, W1, XW, *range(XW + 1)})
 for a, b in zip(cuts, cuts[1:]):  # the back wall leaves the window open: what is behind it is the sky of the app
     if b - a < .01: continue
     panel(back, a, b, 0, .16, 'skirt', (.9, .95, 1.1), (0, 0, 1, .3), .03); glow([back(a, H - .27, .026), back(b, H - .27, .026), back(b, H - .225, .026), back(a, H - .225, .026)], 'plain', ICE, .9)
-    panel(back, a, b, H - .22, H, 'dark', (1.6, 1.75, 2.1), (0, 0, 1, .2), .02); quad('solid', [back(a, H, 0), back(b, H, 0), back(b, H, -.24), back(a, H, -.24)], 'dark', (.1, .1, .9, .9), (1.9, 2.05, 2.5))
-    if W0 <= (a + b) / 2 <= W1: panel(back, a, b, .16, WL, 'slots', PAINT, (0, 0, min(1, b - a), .6)); panel(back, a, b, WH, H - .22, 'white')
-    else: [panel(back, a, b, y0, y1, k[int(a) % len(k)]) for y0, y1, k in ROWS]
-wall(right, ZW, ROWS); D0, D1 = L['AIRLOCK']['from'], L['AIRLOCK']['to']; wall(left, ZW, ROWS)
+    panel(back, a, b, H - .22, H, 'dark', (1.6, 1.75, 2.1), (0, 0, 1, .2), .02)
+    if W0 <= (a + b) / 2 <= W1: panel(back, a, b, .16, WL, 'slots', PAINT, (0, 0, min(1, b - a), .6)); panel(back, a, b, WH, H - .22, 'white', PAINT)
+    else: [panel(back, a, b, y0, y1, k[int(a) % len(k)], PAINT) for y0, y1, k in ROWS]
+wall(right, ZW, ROWS); wall(front, XW, ROWS); D0, D1 = L['AIRLOCK']['from'], L['AIRLOCK']['to']; wall(left, ZW, ROWS)
 # window: a deep frame with rounded corners, three posts, a sill
 box('solid', (W0 - .16, WL - .14, -.2), (W1 + .16, WL, .2), 'white', (.82, .9, 1.02), .04); box('solid', (W0 - .16, WH, -.2), (W1 + .16, WH + .14, .12), 'white', (.82, .9, 1.02), .04, bottom=True)
 for a in (W0 - .16, W1): box('solid', (a, WL, -.2), (a + .16, WH, .12), 'white', (.82, .9, 1.02), .04)
@@ -118,13 +103,29 @@ for b, c in zip(L['CRATES'], ((.98, .56, .2), (.36, .62, .82))):
 n = ('crate', (0, 0, 1, 1), (.86, .88, .92)); box('solid', (11.6, 1.0, 6.95), (12.3, 1.6, 7.65), 'crate', (.9, .9, .9), .035, faces=dict(front=n, left=n, right=n, top=n, back=n))
 screen(XW - .05, 1.5, 6.9, 1.5, .84, 'power', -math.pi / 2)
 
-exec(part('# ------------------------------------------------------------------ to Blender', 'WHITE = dict('))
-for x in (2.2, 6.5, 10.8):
-    for z in (1.9, 5.0, 7.6): lamp('AREA', 62, (.8, .89, 1) if x == 6.5 else (1, .86, .72) if x > 6.5 else (.72, .85, 1), (x, 3.2, z), shape='DISK', size=.7, spread=math.radians(125))
-lamp('AREA', 60, (.35, .6, 1), (6.5, 2.0, -.6), shape='RECTANGLE', size=7.6, size_y=2, spread=math.radians(150)).rotation_euler = (math.radians(75), 0, 0)
-lamp('POINT', 26, (.25, .8, 1), (tx, 1.25, tz), shadow_soft_size=.4); lamp('POINT', 14, (1, .55, .2), (11.6, 1.0, 3.0), shadow_soft_size=.4); lamp('POINT', 8, (.4, 1, .6), (11.7, .9, 1.1), shadow_soft_size=.3)
-exec(part("scene.render.engine = 'CYCLES'", '# ------------------------------------------------------------------ bake'))
-if len(sys.argv) < 5: sys.argv.append('1024')
-bake = part('# ------------------------------------------------------------------ bake', None)
-# there is no hull here
-cut = bake.index('# the hull is large'); exec(bake[:cut] + bake[bake.index("bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in obs]", cut):])
+# ---- front wall: a closed gate with the lines of the hangar, lockers, screens
+def fr(a, b, y0, y1, d, n, t, r=None): block(front, a, b, y0, y1, d, n, t, .03, faces=dict(back=(n, r, t)))
+gx = XW / 2; g0, g1 = gx - 1.5, gx + 1.5
+for a, u in ((g0, 0), (gx, .5)): panel(front, a, a + 1.5, .02, 2.7, 'door', (1.05, 1.1, 1.28), (u, 0, u + .5, 1), .06)
+panel(front, g0, g1, .02, .3, 'hazard', (1, 1, 1), (0, 0, 1, .15), .07)
+fr(g0 - .22, g0, 0, 2.9, .3, 'white', (.82, .9, 1.02)); fr(g1, g1 + .22, 0, 2.9, .3, 'white', (.82, .9, 1.02)); block(front, g0 - .22, g1 + .22, 2.7, 3.0, .34, 'white', (.82, .9, 1.02), .05, bottom=True)
+shine(front, g0 + .2, g1 - .2, 2.8, 2.86, 'plain', ICE, 1, .345); [shine(front, a, a + .05, .4, 2.5, 'plain', ICE, .9, .305) for a in (g0 - .135, g1 + .085)]
+b = L['LOCKERS']
+for i in range(5): a = XW - b['x1'] + i * .6; block(front, a + .01, a + .59, .1, 2.05, .5, 'steel', [(.7, .82, 1.0), (.95, .6, .3)][i == 2], .03); panel(front, a + .06, a + .54, .2, 1.95, 'ribs', [(.62, .74, .95), (.9, .55, .25)][i == 2], (0, 0, .5, 1), .505); shine(front, a + .4, a + .5, 1.5, 1.56, 'plain', GREEN if i % 2 else RED, 1, .51)
+block(front, XW - b['x1'] - .02, XW - b['x0'] + .02, 0, .1, .54, 'dark', (1.4, 1.6, 2), .02)
+for a, n in ((.9, 'code'), (2.55, 'cells')): x, _, z = front(a + .65, 0, .05); screen(x, 1.5, z, 1.4, .84, n, math.pi)
+block(front, .3, 3.5, .5, .62, .5, 'white', (.2, .42, .8), .05, bottom=True); shine(front, .35, 3.45, .46, .5, 'plain', ICE, .9, .4)
+for a in (.12, 3.75, 4.55, 8.4, XW - .12): column(front, a)
+
+# ---- ceiling: plates between ribs, long lamps
+ceiling(lambda x, z: ('dark', (0, 0, 1, 1), (1.0, 1.1, 1.35)) if (x + z) % 3 else ('slots', (0, 0, 1, 1), (.5, .58, .74)))
+for x in (.0, 3.25, 6.5, 9.75, XW): beam((x, 0), (x, ZW), .34, .2, 'steel', (.42, .48, .62))
+for z in (1.6, 4.5, 7.4):
+    beam((0, z), (XW, z), .22, .14, 'steel', (.36, .42, .55))
+    for x in (1.62, 4.87, 8.12, 11.37): box('solid', (x - 1.0, H - .12, z - .75), (x + 1.0, H - .02, z - .35), 'white', (.7, .8, .95), .03, bottom=True); flat('glow', x - .9, z - .68, x + .9, z - .42, H - .125, 'plain', (.75, .9, 1.1), (.1, .1, .9, .9), True)
+
+for x in (1.62, 4.87, 8.12, 11.37):
+    for z in (1.05, 3.95, 6.85): down(x, z, 40, (.8, .89, 1) if 3 < x < 10 else (1, .86, .72) if x > 6.5 else (.72, .85, 1), H - .1)
+light('AREA', 60, (.35, .6, 1), (6.5, 2.0, -.6), shape='RECTANGLE', size=7.6, size_y=2.3, spread=math.radians(150), turn=(math.radians(75), 0, 0))
+light('POINT', 26, (.25, .8, 1), (tx, 1.25, tz), shadow_soft_size=.4); light('POINT', 14, (1, .55, .2), (11.6, 1.0, 3.0), shadow_soft_size=.4); light('POINT', 8, (.4, 1, .6), (11.7, .9, 1.1), shadow_soft_size=.3)
+light('POINT', 16, (.5, .8, 1), (gx, 2.4, ZW - .8), shadow_soft_size=.3)

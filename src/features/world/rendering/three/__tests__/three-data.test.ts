@@ -1,10 +1,10 @@
+import type { PlayerAnimation } from '../../../../../shared/venue/emotes.ts';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { AVATAR_CLIPS, AVATAR_HEIGHT_CM } from '../../../../avatar/public.ts';
 import { BUILT_IN_LAYOUTS } from '../../../engine/layouts/index.ts';
-import type { PlayerAnimation } from '../../../engine/types.ts';
-import { FULL_DETAIL_COUNT, MAX_PITCH, MAX_ZOOM, MIN_PITCH, MIN_ZOOM, chooseDetail, computeCamera, dragCamera, pinchZoom, toScene } from '../camera.ts';
+import { FULL_DETAIL_COUNT, MAX_PITCH, MAX_ZOOM, MIN_PITCH, MIN_ZOOM, chooseDetail, computeCamera, dragCamera, pinchZoom, toScene } from '../../../../../shared/venue/camera.ts';
 import { disposeStandIns, standInGeometry } from '../standIn.ts';
 import { TAG_HEIGHT, arrangeTags, tagAt, type TagSpot } from '../labelHit.ts';
 import { avatarHeightM, clipFor, defaultAvatarFor, sceneYaw, standInColors } from '../roomAvatars.ts';

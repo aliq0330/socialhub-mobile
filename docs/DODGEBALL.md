@@ -51,3 +51,6 @@ The files of the hall and the movements reach the phone in one pack (`game-dodge
 - `node --test src/features/games/games/dodgeball/__tests__/*.test.ts`
 - `node tools/nightfall/arena-live.mjs 5 60`: the built server with real connections; every fifth match is this one with five people and three computers.
 - `sh supabase/verification/local_referee.sh dodgeball`: result and rewards in a real Postgres.
+
+## The room people wait in
+A 3D room of its own, from the same kit as the other games: `lobby/`, `docs/GAME-LOBBY.md`.

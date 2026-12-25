@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { sprintZone, SPRINT_LOCK_PULL, SPRINT_LOCK_SIDE, SPRINT_SHOW_PULL } from '../sprintLock.ts';
+import { sprintZone, SPRINT_LOCK_PULL, SPRINT_LOCK_SIDE, SPRINT_SHOW_PULL } from '../../../../shared/venue/sprintLock.ts';
 
 describe('sprint lock zones', () => {
   it('a resting or small movement shows nothing', () => {

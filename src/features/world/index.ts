@@ -51,4 +51,4 @@ export { useWorldContext } from './hooks';
 export { useLiveVenues } from './hooks/useLiveVenues';
 export type { LiveVenue } from './services/liveVenues';
 export { GraphicsMenu } from './components/GraphicsMenu';
-export { Joystick } from './components/Joystick';
+export { Joystick } from '@/shared/venue/Joystick';
