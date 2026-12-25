@@ -2051,12 +2051,13 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulanmadı:** Cloudflare'ın gerçek SFU'su (jetona izin gerekiyor), gerçek telefon, iPhone'da hoparlör/kulaklık yönü, TURN gerektiren ağlar, kalabalık yük.
 - **Sahibin yapacağı:** (1) Cloudflare jetonuna **Account → Realtime → Edit** izni, sonra Deploy bir kez daha; o zamana kadar düğme görünmez. (2) iPhone uygulamasında ses için ücretli Apple geliştirici hesabı ve kendi derlememiz (Expo Go'da ses yok). Web sürümü izinden sonra hemen çalışır.
 - **Yapılmadı:** mekânlarda yakınlığa göre sesli sohbet.
+- **Yayın (2026-12-25, PR #215, `cbdaebff`):** Deploy günlüğünde üç migration, `socialhub-voice`, oyun sunucusunun `VOICE` bağlantısı ve uygulama güncellemesi görüldü; web sitesi de yayınlandı. Ses sunucusu ayakta ama SFU'ya **bağlı değil**: `/status` → `ready: false` (jetonda Realtime izni yok, 403). Düğme o yüzden henüz görünmez.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-25 (yüz üçüncü kayıt)
 - **Görev:** Okey ve NIGHTFALL ortak odalarda, bütün oyunlarda sesli sohbet (bölüm 10fl, 10fm).
 - **Önemli dosyalar:** `src/features/voice/{talk,live}/`, `server/voice/`, `tools/voice/`, `tools/workers/link-sfu.mjs`, `supabase/migrations/202702{08,09,10}000000_*.sql`, `docs/VOICE.md`
-- **Son durum:** bölüm 10fm; telefonda denenmedi.
+- **Son durum:** bölüm 10fm; PR #215 birleşti ve yayında; ses için Cloudflare izni bekleniyor; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-25 (yüz ikinci kayıt)
