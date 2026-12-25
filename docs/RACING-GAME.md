@@ -1,6 +1,6 @@
 # SocialHub Racing
 
-Real-time multiplayer 3D arcade racing (nitro, drift, three circuits) inside the games module. This document is the architecture report
+Real-time multiplayer 3D arcade racing (nitro, drift, six circuits in six worlds) inside the games module. This document is the architecture report
 asked for before Phase 1, the plan for the remaining phases, and the record of what is and is not proven.
 
 **Status (2026-12-12, Phase 2):** practice mode on one phone (`UI_ONLY` + local personal bests) and **ghost multiplayer races in game
@@ -472,3 +472,51 @@ Engine rules, physics and the server are unchanged; only `engine/{quality,tracks
   that is silent for a moment keeps running unheard, because starting and stopping costs more.
 - Fixed on the way: messages such as "last lap" were compared with the wrong clock and never showed.
 - **Not checked:** any phone.
+
+## 15. Six worlds (2026-12-25, owner's request: complete world rebuild)
+
+Physics, modes, cars and the layout of the three old circuits are unchanged. Their surroundings were thrown away and made anew, and three circuits
+were added: `neo_city` (2300 m, an elevated road at 18 m, a tunnel), `canyon_rise` (2395 m, from 8 to 54 m, two bridges, a tunnel) and
+`desert_mirage` (3311 m, a bridge, a tunnel). The server knows them since `20270202000000_racing_worlds.sql`.
+
+| World (`look.kind`) | Circuit | What it has |
+| --- | --- | --- |
+| `city` | City Night | streets beside the road with crossings, parked and moving cars, shops with neon, towers with lit windows, wet mirror |
+| `coast` | Coastal Highway | turquoise sea with foam, beach and boardwalk, palms, marina and yachts, villas, hotels, islands, lighthouse |
+| `forest` | Mountain Pass | mixed forest with undergrowth, lake, stream, waterfalls, cabins, watchtowers, hikers, sun shafts, mist |
+| `neo` | Neon Metropolis | giant towers, holograms, light bands, flying cars, skyways, wet mirror |
+| `canyon` | Red Canyon | mesas, arches, river, waterfalls, cable bridges, snow peaks far away, storm with lightning |
+| `desert` | Desert Mirage | dunes, solar fields, domes, reactors, wind turbines, space port, dust and heat haze |
+
+- **Where:** `rendering/environment.ts` puts a world together from `rendering/scenery/`: `ground.ts` (the shape of the land; it never stands above the
+  road), `surfaces.ts` (sky, land, water, streets, air), `kit.ts` (`Herd`: one instanced mesh per model that picks near, far and hidden by the
+  camera; people, plants, signs, holograms, glows, mist, waterfalls), `blocks.ts` (glass towers), `worlds.ts` (what stands where), `weather.ts`.
+- **People** stand, talk and walk by a vertex shader with a baked rig (`_RIG`), steps tied to the distance walked (RULES.md J.18). They stay behind the barrier.
+- **Weather** comes from the race's number (`weatherOf`): online from the session id, so everybody has the same; alone at random. Only what is seen and
+  heard changes, never the grip.
+- **Camera:** chase, close, cinematic, bonnet (`CAMERA_MODES`); a button in the race and a choice in the settings, kept on the phone.
+- **Quality:** Ultra was added (never chosen by Auto). Each level sets people, plants, reach, change to the far models and the weather (`engine/quality.ts`).
+- **Sound:** a loop for each world, waterfall near by, rain, thunder 1.4 s after the lightning, a tunnel that shuts the world out (`audio/mix.ts`).
+  Levels fade, they do not switch. Apart from the engine the sounds travel in the packs (`packedSound`), because an update may hold only 1000 files.
+- **Loading:** one pack per world (`racing-<world>.bin`, 3.5 to 5.5 MB) plus `racing-worlds.bin` (what several use); only the chosen world is read and all of it
+  is let go afterwards.
+- **Making the files again** (Blender as a Python module, sources from mint.gg, Poly Haven and ambientCG, all CC0, `assets/racing/THIRD_PARTY.md`):
+  `build_models.py` (list: `models.json`), `build_cards.py` → `build_plants.py`, `build_skyline.py` + `build_panorama.py` → `build_sky.py` → `build_env.mjs`,
+  `make_ambience.py`; then `node tools/packs.mjs`.
+- **Looking at it without a phone:** `node tools/racing/preview/run.cjs <out> <circuit> <level[@weather number]> 844x390 <what>...` (`tour` = all worlds in one renderer).
+
+Measured in desktop Chromium with software GL (this is a simulation; it counts work, it says nothing about a phone's frame rate). Mean / most of a lap:
+
+| World | High: draw calls | High: thousand triangles | Low: draw calls | Low: thousand triangles |
+| --- | --- | --- | --- | --- |
+| City Night | 137 / 152 | 499 / 596 | 86 / 97 | 247 / 319 |
+| Coastal Highway | 101 / 124 | 337 / 481 | 63 / 82 | 200 / 263 |
+| Mountain Pass | 108 / 117 | 267 / 322 | 73 / 83 | 164 / 198 |
+| Neon Metropolis | 116 / 129 | 317 / 395 | 58 / 65 | 165 / 182 |
+| Red Canyon | 102 / 114 | 309 / 339 | 69 / 76 | 189 / 201 |
+| Desert Mirage | 95 / 108 | 346 / 396 | 56 / 63 | 220 / 239 |
+
+Before (2026-12-22, High): city 69-75 calls / 212-254, coast 57 / 435, mountain 54 / 226. Memory after leaving: 0 geometries, 0 textures, 0 shader programs in each of
+the six worlds, one after the other in the same renderer.
+
+**Not checked:** any phone (frame rate, heat, memory, how the sounds sound), an online race on the new circuits with real people.

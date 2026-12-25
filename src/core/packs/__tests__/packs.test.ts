@@ -15,7 +15,7 @@ const names = (file: string, re: RegExp) => new Set([...src(file).matchAll(re)].
 const GROUPS: ReadonlyArray<{ pack: RegExp; root: string; asked: Set<string>; least?: number }> = [
   { pack: /^venues?-/, root: 'venues', asked: names('features/world/rendering/three/venue/assets.ts', /'([^'/]+\/[^'/]+\.(?:glb|jpg))'/g) },
   { pack: /^clothes-/, root: 'avatars', asked: names('features/avatar/creator3d/runtime/avatarAssets.ts', /[: ]'(clothes\/[^']+)'/g) },
-  { pack: /^racing-/, root: 'racing', asked: names('features/games/games/racing/rendering/assetFiles.ts', /'((?:cars|world)\/[^']+)'/g) },
+  { pack: /^racing-/, root: 'racing', asked: names('features/games/games/racing/rendering/assetFiles.ts', /'((?:cars|world|sounds)\/[^']+)'/g) },
   { pack: /^headball/, root: 'games/headball', asked: new Set(['body.glb', ...[...src('features/games/games/headball/skins.ts').split('export const HAIR')[1]!.split('};')[0]!.matchAll(/(\w+): '#/g)].map((m) => `heads/${m[1]!}.glb`)]), least: 11 },
   { pack: /^nightfall/, root: 'nightfall', asked: names('features/games/games/nightfall/render/assetFiles.ts', /'((?:models|textures|maps)\/[^']+)'/g) },
   { pack: /^game-textures/, root: 'games/textures', asked: new Set(['features/games/kit/stage/table.ts', ...['checkers', 'domino', 'golf', 'headball', 'hoops', 'mangala', 'pool'].map((g) => `features/games/games/${g}/view/scene.ts`), 'features/games/games/korebe/view/hall.ts'].flatMap((f) => [...names(f, /packed\('textures', '([^']+)'\)/g)])), least: 14 },
@@ -47,7 +47,7 @@ describe('packs of bundled files (npm install makes them: tools/packs.mjs)', () 
           where.set(name, p);
           assert.equal(e.offset % 4, 0, name);
           assert.ok(readFileSync(join(ROOT, 'assets', g.root, name)).equals(b.subarray(e.offset, e.offset + e.bytes)), `${name}: the packs are old, run node tools/packs.mjs`);
-          assert.equal(e.width > 0 && e.height > 0, !name.endsWith('.glb'), name);
+          assert.equal(e.width > 0 && e.height > 0, !/\.(glb|m4a)$/.test(name), name);
         }
       }
       assert.ok(g.asked.size > (g.least ?? 50), `${g.asked.size} names`);

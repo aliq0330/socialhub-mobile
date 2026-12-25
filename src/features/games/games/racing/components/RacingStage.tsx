@@ -18,6 +18,7 @@ import { ghostSettings } from '../engine/verify';
 import { loadRacingAssets, type RacingAssets } from '../rendering/assets';
 import { useWorn } from '@/features/rewards';
 import { PLAIN_CAR } from '../skins';
+import type { CameraMode } from '../rendering/chaseCamera';
 import { createRacingView, type RacingView } from '../rendering/racingView';
 import { gearbox } from '../audio/mix';
 import { useRacingSound } from '../audio/useRacingSound';
@@ -71,6 +72,8 @@ export interface MyLiveCar {
 export interface OnlineRace {
   /** The cars the other drivers chose in the lobby: loaded before the race, so that no file arrives during it. */
   vehicles: readonly string[];
+  /** The race's number: the same weather for everybody (rendering/scenery/weather.ts). */
+  weather: number;
   /** Grid slot of this driver (its place in the room's player list). */
   slot: number;
   /** Server race clock: seconds since the green light (negative before it), null while unknown. */
@@ -106,6 +109,8 @@ interface Props {
   attempt: number;
   /** Race sounds on (the player's choice; default on). */
   sound?: boolean;
+  /** Where the camera is (the player's choice); changes glide, also in the middle of a race. */
+  camera?: CameraMode;
 }
 
 /**
@@ -113,7 +118,7 @@ interface Props {
  * steps (an accumulator, at most MAX_STEPS_PER_FRAME per frame); the view draws between the last two steps. Touch buttons are
  * read from `held` every physics step; the HUD gets a snapshot ten times a second.
  */
-export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function RacingStage({ setup, online, quality, resolution, held, sensitivity, onHud, onFinish, onStatus, onProgress, attempt, sound = true }, ref) {
+export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function RacingStage({ setup, online, quality, resolution, held, sensitivity, onHud, onFinish, onStatus, onProgress, attempt, sound = true, camera = 'chase' }, ref) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   // The quality now in use: a phone that cannot carry the chosen one starts lower. `fit`: what this phone can carry of its sharpness;
   // `eased`: the steps taken while racing where there is no finishing pass to take them (Low).
@@ -139,7 +144,9 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
   const skins = useWorn('racing');
   const worn = useRef(skins);
   worn.current = skins;
-  const audio = useRacingSound(sound);
+  const audio = useRacingSound(sound, getTrackDef(setup.settings.trackId).look.kind);
+  const cameraRef = useRef(camera);
+  cameraRef.current = camera;
   const audioRef = useRef(audio);
   audioRef.current = audio;
   const paused = useRef(false);
@@ -292,8 +299,9 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
         bufW = buffer.w;
         bufH = buffer.h;
         renderer.setSize(bufW, bufH, false);
-        view = createRacingView(renderer, bufW, bufH, race, PLAYER, using, assets, { ...PLAIN_CAR, ...worn.current });
+        view = createRacingView(renderer, bufW, bufH, race, PLAYER, using, assets, { ...PLAIN_CAR, ...worn.current }, net ? net.weather : Math.floor(Math.random() * 1000));
         view.camera.intro = 1;
+        view.camera.mode = cameraRef.current;
         warm();
         if (old) {
           old.dispose();
@@ -444,6 +452,7 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
             bufH = buffer.h;
             if (bufW > 1 && bufH > 1) view.resize(bufW, bufH);
           }
+          view.camera.mode = cameraRef.current;
           const waited = queue.wait();
           view.draw(alpha, Math.min(dtMs, 100) / 1000, pending);
           // Small steps that cost nothing: the scene is never built again in the middle of a race.
@@ -465,8 +474,12 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
             braking: me.braking,
             grounded: me.grounded,
             nitroOn: me.nitroOn,
+            tunnel: view.heard.tunnel,
+            water: view.heard.water,
+            rain: view.weather.air === 'rain',
             live: started && mine.progress.finishTick === null && !(net?.stopped.current === true),
           });
+          audioRef.current.flash(view.heard.flash);
           pending.length = 0;
           gl.endFrameEXP();
           if (race.phase === 'finished' && !finished) {

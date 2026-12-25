@@ -21,6 +21,10 @@ export interface SoundSample {
   vehicleId?: string;
   /** False while the race is paused, over or not shown: everything silent. */
   live: boolean;
+  /** The place (rendering `heard` and the weather), 0..1 each; left out: none of it. */
+  tunnel?: number;
+  water?: number;
+  rain?: boolean;
 }
 
 export interface LayerMix {
@@ -35,6 +39,11 @@ export interface SoundMix {
   skidVolume: number;
   windVolume: number;
   nitroVolume: number;
+  /** The world around the road: its own sound, a waterfall near by, rain, the hollow sound of a tunnel. */
+  worldVolume: number;
+  waterVolume: number;
+  rainVolume: number;
+  tunnelVolume: number;
   /** Gear 1..6, so that the player hears a shift. */
   gear: number;
 }
@@ -54,7 +63,7 @@ const VOICE: Readonly<Record<string, { pitch: number; electric?: boolean }>> = {
 };
 
 const OFF: LayerMix = { rate: 1, volume: 0 };
-export const SILENT: SoundMix = { engine: ENGINE_LAYERS.map(() => OFF), motor: OFF, skidVolume: 0, windVolume: 0, nitroVolume: 0, gear: 1 };
+export const SILENT: SoundMix = { engine: ENGINE_LAYERS.map(() => OFF), motor: OFF, skidVolume: 0, windVolume: 0, nitroVolume: 0, worldVolume: 0, waterVolume: 0, rainVolume: 0, tunnelVolume: 0, gear: 1 };
 
 /** Upper end of each gear as a share of the top speed. */
 const GEARS = [0.16, 0.32, 0.5, 0.7, 0.9, 1.25] as const;
@@ -106,6 +115,8 @@ export function mixSound(s: SoundSample): SoundMix {
   const voice = VOICE[s.vehicleId ?? ''] ?? VOICE.aurora_gt!;
   const load = 0.42 + 0.33 * gas + (s.nitroOn ? 0.12 : 0);
   const hz = (IDLE_HZ + (RED_HZ - IDLE_HZ) * r) * voice.pitch * (s.nitroOn ? 1.05 : 1);
+  const inside = clamp01(s.tunnel ?? 0);
+  const open = 1 - 0.88 * inside;
   const fast = clamp01((speed - 6) / 14);
   const sliding = s.grounded ? Math.max(s.drifting ? 0.75 : 0, clamp01((Math.abs(s.slip) - 0.12) / 0.35), s.braking ? 0.5 * clamp01((speed - 15) / 10) : 0) : 0;
   return {
@@ -114,6 +125,11 @@ export function mixSound(s: SoundSample): SoundMix {
     skidVolume: Math.min(1, sliding * fast) * 0.8,
     windVolume: 0.55 * clamp01((speed - 22) / 50) ** 1.5,
     nitroVolume: s.nitroOn ? 0.7 : 0,
+    // The world is loudest at the start line; at speed the wind and the engine cover it, under a roof it stays outside.
+    worldVolume: (0.62 - 0.34 * clamp01(share)) * open,
+    waterVolume: 0.75 * clamp01(s.water ?? 0) ** 1.6 * open,
+    rainVolume: s.rain ? 0.5 * open : 0,
+    tunnelVolume: 0.6 * inside * (0.35 + 0.65 * clamp01(share * 1.4)),
     gear: box.gear,
   };
 }

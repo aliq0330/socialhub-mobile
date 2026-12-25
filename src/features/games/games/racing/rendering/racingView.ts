@@ -4,6 +4,7 @@ import { clamp, damp, mix, smooth, wrapAngle } from '../engine/math';
 import { QUALITY, type QualityLevel, type QualityProfile } from '../engine/quality';
 import type { RaceEvent, RaceState } from '../engine/race';
 import type { GhostCar } from '../engine/ghost';
+import type { EnvironmentKind, TrackDef } from '../engine/tracks';
 import { pointAt, project } from '../engine/trackGeometry';
 import { getVehicle, paintOf } from '../engine/vehicles';
 import type { CarStyle } from '../skins';
@@ -11,7 +12,8 @@ import { buildCarModel, type CarModel } from './carModel';
 import { createChaseCamera, type ChaseCamera } from './chaseCamera';
 import type { RacingAssets } from './assets';
 import { buildEffects, makeFlameAssets, makeTrail, type Effects, type LightTrail } from './effects';
-import { buildEnvironment, type Environment } from './environment';
+import { buildEnvironment, makeLand, type Environment } from './environment';
+import { lightningAt, underWeather, weatherOf, type Weather } from './scenery/weather';
 import { rgb } from './materials';
 import { createMirror, mirrorUniforms, type Mirror } from './mirror';
 import { showingAll } from '../../../kit/stage/warm';
@@ -49,6 +51,13 @@ export interface RacingView {
   /** The other drivers of a multiplayer race as see-through ghosts (call before draw; missing ids are hidden). */
   setGhosts(ghosts: readonly GhostCar[]): void;
   camera: ChaseCamera;
+  /** The weather of this race (also for the sound). */
+  weather: Weather;
+  /** What the place sounds like at the player's car, 0..1 each: under a roof, near a waterfall, lightning. */
+  heard: { tunnel: number; water: number; flash: number };
+  /** The lens and one more picture without moving anything (tools/racing/preview). */
+  cam: T.PerspectiveCamera;
+  paint(): void;
   /** Draw calls and triangles of the last frame (for the debug overlay and the performance notes). */
   stats(): { calls: number; triangles: number };
   dispose(): void;
@@ -62,19 +71,25 @@ interface CarView {
 }
 
 /** Look of the finished picture per world. */
-const GRADE: Readonly<Record<string, PostGrade & { env: number }>> = {
+const GRADE: Readonly<Record<EnvironmentKind, PostGrade & { env: number }>> = {
   city: { exposure: 1.5, bloom: 0.62, threshold: 0.85, lift: [0.006, 0.008, 0.02], gain: [1.02, 0.99, 1.05], saturation: 1.1, env: 1.0 },
   coast: { exposure: 0.95, bloom: 0.42, threshold: 1.9, lift: [0.012, 0.008, 0.02], gain: [1.05, 1.0, 0.95], saturation: 1.08, env: 0.9 },
-  mountain: { exposure: 1.12, bloom: 0.3, threshold: 2.0, lift: [0.0, 0.006, 0.014], gain: [1.02, 1.0, 0.98], saturation: 1.1, env: 1.0 },
+  neo: { exposure: 1.45, bloom: 0.72, threshold: 0.9, lift: [0.008, 0.004, 0.028], gain: [1.0, 0.98, 1.08], saturation: 1.18, env: 1.0 },
+  forest: { exposure: 1.15, bloom: 0.34, threshold: 1.8, lift: [0.0, 0.008, 0.012], gain: [1.03, 1.02, 0.95], saturation: 1.12, env: 1.0 },
+  canyon: { exposure: 0.98, bloom: 0.42, threshold: 1.8, lift: [0.014, 0.006, 0.022], gain: [1.07, 0.99, 0.94], saturation: 1.12, env: 0.95 },
+  desert: { exposure: 0.86, bloom: 0.44, threshold: 2.0, lift: [0.016, 0.01, 0.012], gain: [1.06, 1.0, 0.92], saturation: 1.06, env: 0.85, heat: 1 },
 };
 /** The cars' physical materials divide light by pi, the scenery shaders do not. */
 const CAR_SUN = 2.4;
 /** Half the side of the sun's shadow box around the followed car (m). */
 const SHADOW_BOX = 34;
 
-export function createRacingView(renderer: T.WebGLRenderer, width: number, height: number, race: RaceState, focusId: string, level: QualityLevel, assets: RacingAssets, style?: CarStyle): RacingView {
+export function createRacingView(renderer: T.WebGLRenderer, width: number, height: number, race: RaceState, focusId: string, level: QualityLevel, assets: RacingAssets, style?: CarStyle, weatherSeed = 1): RacingView {
   let quality: QualityProfile = QUALITY[level];
-  const look = race.def.look;
+  const weather = weatherOf(race.def.look.kind, weatherSeed);
+  const def: TrackDef = { ...race.def, look: underWeather(race.def.look, weather) };
+  const look = def.look;
+  const land = makeLand(def, race.track);
   const grade = GRADE[look.kind]!;
   renderer.setSize(width, height, false);
   renderer.outputColorSpace = T.SRGBColorSpace;
@@ -117,7 +132,7 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
   const nitroLight = new T.PointLight(new T.Color(0.25, 0.5, 1.0), 0, 14, 1.8);
   scene.add(lampLight, nitroLight);
 
-  const uniforms = sceneUniforms(race.def, race.track);
+  const uniforms = sceneUniforms(def, race.track);
   const mirrorU = mirrorUniforms();
   let mirror: Mirror | null = null;
   let post: Post | null = null;
@@ -135,7 +150,7 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
   const applyPasses = () => {
     mirror?.dispose();
     mirror = null;
-    if (look.wet > 0.5 && quality.mirror > 0) mirror = createMirror(mirrorU, part(viewW) * quality.mirror, part(viewH) * quality.mirror, supportsHalfFloat(renderer));
+    if (look.night && quality.mirror > 0) mirror = createMirror(mirrorU, part(viewW) * quality.mirror, part(viewH) * quality.mirror, supportsHalfFloat(renderer), race.track.y[0]!);
     post?.dispose();
     post = quality.post && !postBroken ? createPost(renderer, part(viewW), part(viewH), grade) : null;
     // Straight to the screen there is no grading that holds the lights back.
@@ -145,11 +160,11 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
 
   /** How far the followed car is inside a tunnel (0..1): the lamps there light the walls. */
   const insideU = { value: 0 };
-  const trackMeshes: TrackMeshes = buildTrackMeshes(race.def, race.track, assets, uniforms, mirrorU, casts, insideU);
+  const trackMeshes: TrackMeshes = buildTrackMeshes(def, race.track, assets, uniforms, mirrorU, casts, insideU, land.heightAt);
   scene.add(trackMeshes.group);
-  let environment: Environment = buildEnvironment(race.def, race.track, quality, assets, uniforms);
+  let environment: Environment = buildEnvironment(def, race.track, land, quality, assets, uniforms, weather, height);
   scene.add(environment.group);
-  let dressing: TrackDressing = buildTrackDressing(race.def, race.track, quality, environment.heightAt, assets, uniforms);
+  let dressing: TrackDressing = buildTrackDressing(def, race.track, quality, environment.heightAt, assets, uniforms);
   scene.add(dressing.group);
   let effects: Effects = buildEffects(look, quality);
   scene.add(effects.group);
@@ -197,6 +212,7 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
   for (const t of trails) scene.add(t.mesh);
   const camera = createChaseCamera(cam);
   let time = 0;
+  const heard = { tunnel: 0, water: 0, flash: 0 };
   /** Smoothed 0..1: speed look and nitro look of the finishing pass, brake glow. */
   let fast = 0,
     boost = 0,
@@ -311,7 +327,7 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
           wz = p.z - fx * w.x + fz * w.z;
         effects.skids.mark(v.wheelIds[k]!, wx, p.y, wz, sliding || hardBrake, Math.abs(s.slip) * 2);
         if (sliding && Math.random() < dt * 30) {
-          const g = look.kind === 'city' ? 0.62 : 0.8;
+          const g = look.night ? 0.62 : 0.8;
           effects.smoke.emit(wx, p.y + 0.25, wz, -fx * 2 + (Math.random() - 0.5) * 2, 0.8 + Math.random(), -fz * 2 + (Math.random() - 0.5) * 2, 1.1 + Math.random() * 0.8, 0.5, 2.6, g, g, g * 1.04, 0.5, -0.4, 0.5);
         }
         if (s.drifting && Math.random() < dt * 6) effects.glow.emit(wx, p.y + 0.1, wz, -fx * 6 + (Math.random() - 0.5) * 4, 1.5 + Math.random() * 2, -fz * 6, 0.25, 0.05, 0.01, 2.0, 1.0, 0.3, 1, 14);
@@ -397,6 +413,10 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
       sun.position.copy(sun.target.position).addScaledVector(sunDir, 130);
     }
 
+    heard.flash = weather.lightning ? lightningAt(time) : 0;
+    heard.tunnel = inTunnel;
+    heard.water = environment.waterAt(fp.x, fp.z);
+    uniforms.flash!.value = heard.flash;
     environment.update(time, cam);
   }
 
@@ -419,7 +439,14 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
       paint();
     },
     setGhosts,
+    weather,
+    heard,
     camera,
+    cam,
+    paint() {
+      for (let k = 0; k < 5; k++) environment.update(time, cam);
+      paint();
+    },
     setPicture(k) {
       if (!post) return false;
       if (k !== share) {
@@ -478,11 +505,11 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
       // Props and particle pools are rebuilt at the new density (a one-off cost when the governor steps down).
       scene.remove(environment.group);
       environment.dispose();
-      environment = buildEnvironment(race.def, race.track, quality, assets, uniforms);
+      environment = buildEnvironment(def, race.track, land, quality, assets, uniforms, weather, viewH);
       scene.add(environment.group);
       scene.remove(dressing.group);
       dressing.dispose();
-      dressing = buildTrackDressing(race.def, race.track, quality, environment.heightAt, assets, uniforms);
+      dressing = buildTrackDressing(def, race.track, quality, environment.heightAt, assets, uniforms);
       scene.add(dressing.group);
       scene.remove(effects.group);
       effects.dispose();

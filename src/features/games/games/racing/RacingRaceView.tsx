@@ -24,6 +24,7 @@ import type { RaceTape } from './engine/tape';
 import { raceSettingsOf } from './engine/verify';
 import { RacingControls } from './components/RacingControls';
 import { HudCenter, HudMap, HudSpeed, HudTop, hudLayout } from './components/RacingHud';
+import { CameraToggle } from './components/CameraToggle';
 import { SoundToggle } from './components/SoundToggle';
 import { OrientationToggle } from './components/OrientationToggle';
 import { useRaceOrientation } from './components/orientation';
@@ -196,6 +197,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
     if (!mine || !me) return null;
     return {
       vehicles: [...new Set(othersRef.current.map((id) => carsRef.current[id]?.vehicleId).filter((v): v is string => !!v))],
+      weather: [...sessionId].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7),
       slot: mine.slot,
       raceClock,
       ghosts: (raceTime: number) => ghostCars(tracks.current, raceTime),
@@ -328,6 +330,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
           onProgress={setLoaded}
           attempt={attempt}
           sound={prefs.sound}
+          camera={prefs.camera}
         />
       ) : null}
 
@@ -339,6 +342,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
         <View style={styles.side} pointerEvents="box-none">
           <View style={styles.buttons} pointerEvents="box-none">
             <OrientationToggle landscape={prefs.landscape} onChange={(landscape) => setPrefs({ landscape })} style={styles.round} />
+            <CameraToggle mode={prefs.camera} onChange={(camera) => setPrefs({ camera })} style={styles.round} />
             <SoundToggle on={prefs.sound} onChange={(sound) => setPrefs({ sound })} style={styles.round} />
           </View>
           {status === 'ready' && setup ? (

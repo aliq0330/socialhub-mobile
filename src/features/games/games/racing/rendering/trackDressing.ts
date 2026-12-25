@@ -50,10 +50,10 @@ export function buildTrackDressing(def: TrackDef, track: Track, quality: Quality
   const parts: T.BufferGeometry[] = [];
   const crowd: { m: T.Matrix4; c: RGB }[] = [];
   const boards: { m: T.Matrix4; cell: readonly number[] }[] = [];
-  const concrete: RGB = look.kind === 'mountain' ? [0.33, 0.31, 0.29] : [0.4, 0.4, 0.43];
+  const concrete: RGB = look.kind === 'neo' ? [0.2, 0.21, 0.3] : look.kind === 'city' ? [0.4, 0.4, 0.43] : look.kind === 'canyon' || look.kind === 'desert' ? [0.5, 0.36, 0.26] : [0.38, 0.36, 0.33];
   const steel: RGB = [0.22, 0.23, 0.26];
-  const accent: RGB = look.kind === 'city' ? [0.55, 0.12, 0.6] : look.kind === 'coast' ? [0.05, 0.45, 0.6] : [0.7, 0.25, 0.08];
-  const flagColours: readonly RGB[] = look.kind === 'city' ? [[0.3, 0.03, 0.16], [0.02, 0.2, 0.3], [0.24, 0.24, 0.28]] : [[0.85, 0.12, 0.1], [0.95, 0.95, 0.95], [0.08, 0.35, 0.8]];
+  const accent: RGB = { city: [0.55, 0.12, 0.6], neo: [0.06, 0.4, 0.75], coast: [0.05, 0.45, 0.6], forest: [0.12, 0.38, 0.16], canyon: [0.7, 0.25, 0.08], desert: [0.75, 0.5, 0.1] }[look.kind] as [number, number, number];
+  const flagColours: readonly RGB[] = look.night ? [[0.3, 0.03, 0.16], [0.02, 0.2, 0.3], [0.24, 0.24, 0.28]] : [[0.8, 0.12, 0.1], accent, [0.9, 0.6, 0.12]];
   const ok = (i: number) => !track.tunnel[i] && !track.bridge[i];
   /** A point `lat` metres to the right of the centre line (negative: left) at distance `s`, and the heading there. */
   const at = (s: number, lat: number) => {
@@ -62,6 +62,9 @@ export function buildTrackDressing(def: TrackDef, track: Track, quality: Quality
   };
   const index = (s: number) => ((Math.floor(s / track.spacing) % track.n) + track.n) % track.n;
   const barrier = (half: number) => half + track.shape.shoulder;
+
+  /** Foot of the stand: the ground, on the motorway of the mega city its own thick floor. */
+  const under = (x: number, z: number, y: number) => (look.kind === 'neo' ? y - 2 : Math.min(groundAt(x, z), y) - 0.5);
 
   // ---------- Grandstand after the line, on the side where the ground is lower (not dug into a hillside) ----------
   const seg = 2;
@@ -83,7 +86,7 @@ export function buildTrackDressing(def: TrackDef, track: Track, quality: Quality
       const lat = edge + (r + 0.5) * STAND.rowDepth;
       const p = at(sc, standSide * lat);
       const top = base.y + 0.5 + (r + 1) * STAND.rowRise;
-      const ground = Math.min(groundAt(p.x, p.z), base.y) - 0.5;
+      const ground = under(p.x, p.z, base.y);
       parts.push(box(STAND.rowDepth, top - ground, seg + 0.02, p.x, (top + ground) / 2, p.z, r % 2 ? concrete : [concrete[0] * 0.9, concrete[1] * 0.9, concrete[2] * 0.9], 0, base.yaw));
       // The crowd: one block per seat, some seats empty (fewer people on lower quality).
       for (let k = 0; k < 3; k++) {
@@ -98,7 +101,7 @@ export function buildTrackDressing(def: TrackDef, track: Track, quality: Quality
     // Back wall and a roof on posts every 8 m.
     const back = at(sc, standSide * (edge + STAND.rows * STAND.rowDepth + 0.15));
     const roofY = base.y + 0.5 + STAND.rows * STAND.rowRise + 3.2;
-    const backGround = Math.min(groundAt(back.x, back.z), base.y) - 0.5;
+    const backGround = under(back.x, back.z, base.y);
     parts.push(box(0.3, roofY - backGround, seg + 0.02, back.x, (roofY + backGround) / 2, back.z, concrete, 0, base.yaw));
     const roof = at(sc, standSide * (edge + (STAND.rows * STAND.rowDepth) / 2));
     parts.push(box(STAND.rows * STAND.rowDepth + 1.2, 0.18, seg + 0.02, roof.x, roofY, roof.z, accent, 0, base.yaw));
@@ -138,7 +141,7 @@ export function buildTrackDressing(def: TrackDef, track: Track, quality: Quality
     } else if (Math.abs(curve) < 1 / 250 && Math.round(s) % 36 === 0 && hash01(s * 0.37) < density) {
       for (const side of [-1, 1]) {
         const p = at(s, side * (edge + 1.2));
-        const y0 = Math.min(groundAt(p.x, p.z), p.y);
+        const y0 = look.kind === 'neo' ? p.y - 1 : Math.min(groundAt(p.x, p.z), p.y);
         const c = flagColours[Math.floor(hash01(s * 3.3 + side) * flagColours.length)]!;
         parts.push(box(0.12, p.y + 7 - y0, 0.12, p.x, (p.y + 7 + y0) / 2, p.z, steel, 0, p.yaw));
         // The banner hangs from the pole toward the road, facing along the track.
@@ -154,12 +157,12 @@ export function buildTrackDressing(def: TrackDef, track: Track, quality: Quality
     boards.push({ m: new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromAxisAngle(up, yaw), new T.Vector3(w, h, 1)), cell: [0, (n % 8) / 8, 0.5, 1 / 8] });
   const poles: T.Matrix4[] = [];
   let ad = 0;
-  for (let s = 90; s < track.length - 60; s += look.kind === 'city' ? 210 : 260) {
+  for (let s = 90; s < track.length - 60; s += look.night ? 210 : 260) {
     const i = index(s);
     if (!ok(i) || Math.abs(track.curve[i]!) > 1 / 160) continue;
     const side = ad % 2 ? 1 : -1;
     const p = at(s, side * (barrier(track.width[i]! / 2) + 5.2));
-    const y = Math.max(groundAt(p.x, p.z), p.y - 3) - 0.2;
+    const y = look.kind === 'neo' ? p.y - 1.5 : Math.max(groundAt(p.x, p.z), p.y - 3) - 0.2;
     poles.push(new T.Matrix4().compose(new T.Vector3(p.x, y, p.z), new T.Quaternion().setFromAxisAngle(up, p.yaw + Math.PI + side * 0.35), new T.Vector3(1, 1, 1)));
     const yaw = p.yaw + Math.PI + side * 0.35;
     board(p.x + Math.sin(yaw) * 0.62, y + 8.9, p.z + Math.cos(yaw) * 0.62, yaw, 7.5, 3.4, ad++);
@@ -219,10 +222,10 @@ ${OUTPUT_GLSL} }`,
     own.push(g, mat, mesh);
     triangles += boards.length * 2;
   }
-  const hoarding = assets.props.billboard;
+  const hoarding = assets.models.billboard?.near;
   if (poles.length && hoarding) {
-    const mat = solidMaterial(scene, { map: hoarding.colour, tint: 0.7 });
-    const mesh = new T.InstancedMesh(hoarding.geometry, mat, poles.length);
+    const mat = solidMaterial(scene, { map: assets.colour, tint: 0.7 });
+    const mesh = new T.InstancedMesh(hoarding, mat, poles.length);
     poles.forEach((m, k) => mesh.setMatrixAt(k, m));
     mesh.computeBoundingSphere();
     group.add(mesh);

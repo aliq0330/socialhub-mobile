@@ -1,8 +1,12 @@
 import { useAudioPlayer, type AudioPlayer } from 'expo-audio';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { packedSound, RACING_PACKS } from '@/core/packs';
+
 import { GAME_PLAYER } from '../../../kit/voices';
+import type { EnvironmentKind } from '../engine/tracks';
+import { DRIVE_SOUNDS, WORLD_FILES } from '../rendering/assetFiles';
 import { impactVolume, mixSound, SILENT, type SoundMix, type SoundSample } from './mix';
 
 /**
@@ -10,13 +14,17 @@ import { impactVolume, mixSound, SILENT, type SoundMix, type SoundSample } from 
  * guarded, and the race never waits for or depends on them. The stage calls `sample` every frame; one loop per frame gets a new level,
  * and only when it changed (each call crosses to native code).
  *
- * All made by `tools/racing/make_sounds.py` (the engine from a CC0 recording,
+ * The world has its own sound (one loop per world), with a waterfall, rain, thunder after the lightning and the hollow sound of a tunnel.
+ *
+ * All made by `tools/racing/make_sounds.py` and `make_ambience.py` (the engine from a CC0 recording,
  * src/features/games/games/racing/assets/THIRD_PARTY.md). AAC (.m4a): plays on iOS, Android and the web.
  */
 export interface RacingSoundSink {
   sample(s: SoundSample): void;
   /** A hit at this impact speed (m/s). */
   impact(speed: number): void;
+  /** Lightning 0..1: its thunder follows a moment later. */
+  flash(light: number): void;
   /** Stops every sound now (pause, results, leaving). */
   silence(): void;
 }
@@ -30,6 +38,8 @@ const RATE_STEP = 0.012;
 const VOLUME_STEP = 0.02;
 const REST_AFTER_MS = 2500;
 const IMPACT_GAP_MS = 150;
+/** Thunder comes this long after its lightning. */
+const THUNDER_AFTER_MS = 1400;
 
 function guard(fn: () => void): void {
   try {
@@ -81,29 +91,75 @@ function setLoop(loop: Loop, volume: number, rate: number, now: number): boolean
   return true;
 }
 
-export function useRacingSound(enabled: boolean): RacingSoundSink {
+/** Which of the weather's sounds a world can need. */
+const HEARD_IN: Readonly<Partial<Record<keyof typeof DRIVE_SOUNDS, readonly EnvironmentKind[]>>> = {
+  falls: ['forest', 'canyon'],
+  rain: ['city', 'neo', 'forest', 'canyon'],
+  thunder: ['canyon'],
+};
+type Uris = Partial<Record<keyof typeof DRIVE_SOUNDS | 'around', string>>;
+
+/** Addresses of the sounds in the packs, all at once (null until they are there); a sound that cannot be read stays silent. */
+function usePackedSounds(world: EnvironmentKind): Uris | null {
+  const [uris, setUris] = useState<Uris | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const taken: { release(): void }[] = [];
+    const want = [['around', WORLD_FILES[world].sound] as const, ...(Object.entries(DRIVE_SOUNDS) as [keyof typeof DRIVE_SOUNDS, string][]).filter(([k]) => HEARD_IN[k]?.includes(world) ?? true)];
+    void Promise.all(
+      want.map(async ([k, file]) => {
+        try {
+          const s = await packedSound(RACING_PACKS, file);
+          if (alive) taken.push(s);
+          else s.release();
+          return [k, s.uri] as const;
+        } catch {
+          return null;
+        }
+      }),
+    ).then((list) => {
+      if (alive) setUris(Object.fromEntries(list.filter((x) => x !== null)));
+    });
+    return () => {
+      alive = false;
+      setUris(null);
+      for (const s of taken) s.release();
+    };
+  }, [world]);
+  return uris;
+}
+
+export function useRacingSound(enabled: boolean, world: EnvironmentKind): RacingSoundSink {
   const idle = useAudioPlayer(require('../assets/sounds/engine_idle.m4a'), GAME_PLAYER);
   const low = useAudioPlayer(require('../assets/sounds/engine_low.m4a'), GAME_PLAYER);
   const mid = useAudioPlayer(require('../assets/sounds/engine_mid.m4a'), GAME_PLAYER);
   const high = useAudioPlayer(require('../assets/sounds/engine_high.m4a'), GAME_PLAYER);
   const motor = useAudioPlayer(require('../assets/sounds/motor_ev.m4a'), GAME_PLAYER);
-  const skid = useAudioPlayer(require('../assets/sounds/skid.m4a'), GAME_PLAYER);
-  const wind = useAudioPlayer(require('../assets/sounds/wind.m4a'), GAME_PLAYER);
-  const nitro = useAudioPlayer(require('../assets/sounds/nitro.m4a'), GAME_PLAYER);
-  const nitroStart = useAudioPlayer(require('../assets/sounds/nitro_start.m4a'), GAME_PLAYER);
-  const shift = useAudioPlayer(require('../assets/sounds/shift.m4a'), GAME_PLAYER);
-  const hit = useAudioPlayer(require('../assets/sounds/impact.m4a'), GAME_PLAYER);
+  const uris = usePackedSounds(world);
+  const skid = useAudioPlayer(uris?.skid ?? null, GAME_PLAYER);
+  const wind = useAudioPlayer(uris?.wind ?? null, GAME_PLAYER);
+  const nitro = useAudioPlayer(uris?.nitro ?? null, GAME_PLAYER);
+  const nitroStart = useAudioPlayer(uris?.nitroStart ?? null, GAME_PLAYER);
+  const shift = useAudioPlayer(uris?.shift ?? null, GAME_PLAYER);
+  const hit = useAudioPlayer(uris?.hit ?? null, GAME_PLAYER);
+  const around = useAudioPlayer(uris?.around ?? null, GAME_PLAYER);
+  const falls = useAudioPlayer(uris?.falls ?? null, GAME_PLAYER);
+  const rain = useAudioPlayer(uris?.rain ?? null, GAME_PLAYER);
+  const tunnel = useAudioPlayer(uris?.tunnel ?? null, GAME_PLAYER);
+  const thunder = useAudioPlayer(uris?.thunder ?? null, GAME_PLAYER);
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
 
   const sink = useMemo(() => {
     const engine = [idle, low, mid, high].map(loopOf);
-    const loops = { motor: loopOf(motor), skid: loopOf(skid), wind: loopOf(wind), nitro: loopOf(nitro) };
+    const loops = { motor: loopOf(motor), skid: loopOf(skid), wind: loopOf(wind), nitro: loopOf(nitro), around: loopOf(around), falls: loopOf(falls), rain: loopOf(rain), tunnel: loopOf(tunnel) };
     const all = [...engine, ...Object.values(loops)];
     let sent: SoundMix = SILENT;
     let turn = 0;
     let lastHit = 0;
     let lastShift = 0;
+    let bright = false;
+    let thunderAt = 0;
     for (const l of all) {
       guard(() => {
         l.player.loop = true;
@@ -119,7 +175,7 @@ export function useRacingSound(enabled: boolean): RacingSoundSink {
         player.play();
       });
     const level = (m: SoundMix, i: number): { volume: number; rate: number } =>
-      i < engine.length ? m.engine[i]! : i === engine.length ? m.motor : { volume: [m.skidVolume, m.windVolume, m.nitroVolume][i - engine.length - 1]!, rate: 1 };
+      i < engine.length ? m.engine[i]! : i === engine.length ? m.motor : { volume: [m.skidVolume, m.windVolume, m.nitroVolume, m.worldVolume, m.waterVolume, m.rainVolume, m.tunnelVolume][i - engine.length - 1]!, rate: 1 };
     /** Everything at once (silence). */
     const apply = (m: SoundMix) => {
       sent = m;
@@ -147,6 +203,14 @@ export function useRacingSound(enabled: boolean): RacingSoundSink {
           break;
         }
       },
+      flash(light: number) {
+        const now = Date.now();
+        if (light > 0.4 && !bright) thunderAt = now + THUNDER_AFTER_MS;
+        bright = light > 0.2;
+        if (!thunderAt || now < thunderAt) return;
+        thunderAt = 0;
+        if (enabledRef.current && sent !== SILENT) once(thunder, 0.75);
+      },
       impact(speed: number) {
         const v = impactVolume(speed);
         const now = Date.now();
@@ -155,10 +219,12 @@ export function useRacingSound(enabled: boolean): RacingSoundSink {
         once(hit, v);
       },
       silence() {
+        thunderAt = 0;
+        guard(() => thunder.pause());
         apply(SILENT);
       },
     } satisfies RacingSoundSink;
-  }, [idle, low, mid, high, motor, skid, wind, nitro, nitroStart, shift, hit]);
+  }, [idle, low, mid, high, motor, skid, wind, nitro, nitroStart, shift, hit, around, falls, rain, tunnel, thunder]);
 
   // Turning sound off in the menu silences at once (the next sample would too, but a paused race sends none).
   useEffect(() => {

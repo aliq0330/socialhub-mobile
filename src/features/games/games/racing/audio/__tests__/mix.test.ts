@@ -52,6 +52,18 @@ describe('racing sound mix', () => {
     assert.equal(mixSound({ ...CRUISE, drifting: true, grounded: false }).skidVolume, 0, 'in the air');
   });
 
+  it('the world is heard best at the start line; a tunnel shuts it out and sounds itself; water and rain only where they are', () => {
+    const stand = mixSound({ ...CRUISE, speed: 0 });
+    assert.ok(stand.worldVolume > mixSound({ ...CRUISE, speed: 60 }).worldVolume && mixSound({ ...CRUISE, speed: 60 }).worldVolume > 0.2);
+    assert.deepEqual([stand.waterVolume, stand.rainVolume, stand.tunnelVolume], [0, 0, 0]);
+    const out = mixSound({ ...CRUISE, water: 1, rain: true });
+    const roof = mixSound({ ...CRUISE, water: 1, rain: true, tunnel: 1 });
+    assert.ok(out.waterVolume > 0.5 && out.rainVolume > 0.3);
+    assert.ok(roof.worldVolume < out.worldVolume * 0.2 && roof.waterVolume < 0.1 && roof.rainVolume < 0.1 && roof.tunnelVolume > 0.4);
+    const half = mixSound({ ...CRUISE, tunnel: 0.5 });
+    assert.ok(half.tunnelVolume > 0 && half.tunnelVolume < roof.tunnelVolume, 'fades over, no switch');
+  });
+
   it('nitro has its own loop and lifts the engine', () => {
     assert.equal(mixSound(CRUISE).nitroVolume, 0);
     const n = mixSound({ ...CRUISE, nitroOn: true });

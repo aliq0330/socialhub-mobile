@@ -133,6 +133,9 @@ export function settingValueLabel(key: string, value: string | number, gameId?: 
     switch (value) {
       case 'coastal_highway': return translate('games.racing.tracks.coastal_highway.name');
       case 'mountain_pass': return translate('games.racing.tracks.mountain_pass.name');
+      case 'neo_city': return translate('games.racing.tracks.neo_city.name');
+      case 'canyon_rise': return translate('games.racing.tracks.canyon_rise.name');
+      case 'desert_mirage': return translate('games.racing.tracks.desert_mirage.name');
       default: return translate('games.racing.tracks.city_night.name');
     }
   }

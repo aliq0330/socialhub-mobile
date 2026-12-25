@@ -28,6 +28,7 @@ export default {
     quality_low: 'Low',
     quality_medium: 'Medium',
     quality_high: 'High',
+    quality_ultra: 'Ultra',
     resolution: 'Resolution',
     resolutionHint: 'A lower value plays smoother, the picture gets a little softer',
     fps: 'Frame rate limit',

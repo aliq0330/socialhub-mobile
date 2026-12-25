@@ -93,8 +93,8 @@ function prepareCache(): void {
 
 const writing = new Map<string, Promise<string>>();
 
-/** expo-gl decodes pictures from files only, so a pack's picture becomes a file in the cache; it is written once per version of the pack. */
-function cachedPicture(p: OpenPack, e: PackEntry, type: string): Promise<string> {
+/** expo-gl decodes pictures from files only and the audio player plays files, so such a part of a pack becomes a file in the cache; it is written once per version of the pack. */
+function cachedFile(p: OpenPack, e: PackEntry, type: string): Promise<string> {
   const name = `${p.hash}-${e.offset}.${type}`;
   let job = writing.get(name);
   if (!job) {
@@ -159,5 +159,15 @@ export async function packedPicture(packs: readonly PackRef[], name: string): Pr
     const uri = URL.createObjectURL(new Blob([await pack.read(entry.offset, entry.bytes)], { type: type === 'png' ? 'image/png' : 'image/jpeg' }));
     return { uri, width, height, release: () => URL.revokeObjectURL(uri) };
   }
-  return { uri: await cachedPicture(pack, entry, type), width, height, release: () => undefined };
+  return { uri: await cachedFile(pack, entry, type), width, height, release: () => undefined };
+}
+
+/** A sound (.m4a) of a pack as an address the audio player can play. */
+export async function packedSound(packs: readonly PackRef[], name: string): Promise<{ uri: string; release(): void }> {
+  const { pack, entry } = await find(packs, name);
+  if (Platform.OS === 'web') {
+    const uri = URL.createObjectURL(new Blob([await pack.read(entry.offset, entry.bytes)], { type: 'audio/mp4' }));
+    return { uri, release: () => URL.revokeObjectURL(uri) };
+  }
+  return { uri: await cachedFile(pack, entry, 'm4a'), release: () => undefined };
 }

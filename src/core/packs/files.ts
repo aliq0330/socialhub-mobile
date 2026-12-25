@@ -51,11 +51,13 @@ export const CLOTHES_PACKS: readonly PackRef[] = [
 /** assets/racing (the menu pictures are ordinary files) */
 export const RACING_PACKS: readonly PackRef[] = [
   require('../../../assets/packs/racing-1.bin'),
-  require('../../../assets/packs/racing-2.bin'),
-  require('../../../assets/packs/racing-3.bin'),
-  require('../../../assets/packs/racing-4.bin'),
-  require('../../../assets/packs/racing-5.bin'),
-  require('../../../assets/packs/racing-6.bin'),
+  require('../../../assets/packs/racing-canyon.bin'),
+  require('../../../assets/packs/racing-city.bin'),
+  require('../../../assets/packs/racing-coast.bin'),
+  require('../../../assets/packs/racing-desert.bin'),
+  require('../../../assets/packs/racing-forest.bin'),
+  require('../../../assets/packs/racing-neo.bin'),
+  require('../../../assets/packs/racing-worlds.bin'),
 ];
 
 /** assets/homes: furniture, surfaces and small pictures of the home builder. Some of its furniture is in the venues' packs. */
