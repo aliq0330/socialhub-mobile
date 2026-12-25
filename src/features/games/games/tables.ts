@@ -18,11 +18,14 @@ import { hoopsEngine } from './hoops/engine/engine.ts';
 import { kingEngine } from './king/engine/engine.ts';
 import { ludoEngine } from './ludo/engine/engine.ts';
 import { mangalaEngine } from './mangala/engine/engine.ts';
+import { memoryEngine } from './memory/engine/engine.ts';
 import { pistiEngine } from './pisti/engine/engine.ts';
 import { poolEngine } from './pool/engine/engine.ts';
 import { rummy51Engine } from './rummy51/engine/engine.ts';
 import { sketchEngine } from './sketch/engine/engine.ts';
+import { triviaEngine } from './trivia/engine/engine.ts';
 import { vampireEngine } from './vampire/engine/engine.ts';
+import { wordChainEngine } from './word_chain/engine/engine.ts';
 
 /** The engines the table server on Cloudflare runs (docs/TABLE-SERVER.md); their ids are also in `table/wire.ts` and in `table_games` of the database. */
 const TABLES: Readonly<Record<string, RefereeGame>> = Object.fromEntries(
@@ -31,6 +34,7 @@ const TABLES: Readonly<Record<string, RefereeGame>> = Object.fromEntries(
     chessEngine, backgammonEngine, checkersEngine, fourupEngine, mangalaEngine, dominoEngine, ludoEngine, battleshipEngine, estateEngine,
     categoriesEngine, forbiddenEngine, sketchEngine, vampireEngine,
     poolEngine, golfEngine, hoopsEngine, bowlingEngine,
+    triviaEngine, wordChainEngine, memoryEngine,
   ] as unknown as RefereeGame[]).map((g) => [g.id, g]),
 );
 export const TABLE_ENGINES = Object.keys(TABLES);

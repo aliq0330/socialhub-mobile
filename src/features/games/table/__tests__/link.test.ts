@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, mock } from 'node:test';
 
 import type { RoomSnapshot } from '../../engine/types.ts';
-import { REFEREE_GAMES } from '../../games/referees.ts';
+import { SERVER_GAMES } from '../../games/serverGames.ts';
 import { TABLE_ENGINES, tableEngine } from '../../games/tables.ts';
 import { TableLink, type TableLinkOptions } from '../link.ts';
 import { missing, withTable } from '../overlay.ts';
@@ -177,10 +177,10 @@ describe('the room with a match from the table', () => {
 describe('the list of table games', () => {
   it('is the same on the phone, on the server, in the database and among the referee games', () => {
     assert.deepEqual([...TABLE_ENGINES].sort(), [...TABLE_GAMES].sort());
-    const list = ['20270204000000_game_tables', '20270205000000_more_tables'].flatMap((f) =>
+    const list = ['20270204000000_game_tables', '20270205000000_more_tables', '20270206000000_last_sql_games'].flatMap((f) =>
       /g\.id in \(([^)]+)\)/.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'))![1]!.split(',').map((x) => x.trim().replaceAll("'", '')));
     assert.deepEqual(list.sort(), [...TABLE_GAMES].sort());
-    for (const g of TABLE_ENGINES) { assert.ok(REFEREE_GAMES.some((x) => x.id === g && !x.arena)); assert.ok(tableEngine(g)!.bot, 'the computer can take over'); }
+    for (const g of TABLE_ENGINES) { assert.ok(SERVER_GAMES.some((x) => x.id === g && !x.arena)); assert.ok(tableEngine(g)!.bot, 'the computer can take over'); }
     assert.equal(isTableGame('hockey'), false);
     assert.equal(tableEngine('toString'), null);
   });

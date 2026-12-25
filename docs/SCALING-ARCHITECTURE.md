@@ -27,6 +27,8 @@ Bu tablodan: Supabase Pro'nun saniyelik mesaj sınırı (500/sn, **doğrulanmal�
 ## 2. Kategori × kademe
 
 ### Oyun motoru (sıra tabanlı oyunlar: trivia, kelime zinciri, hafıza…)
+> **2026-12-25:** bu bölüm eskidi. Bu oyunların maçları artık Cloudflare'daki masa sunucusunda (`docs/TABLE-SERVER.md`); veritabanına maçın başında ve sonunda gidilir.
+
 Koddan doğrulandı (`docs/GAME-ENGINE.md`): tek yargıç sunucu (SQL), Broadcast yalnız "değişti" ipucu, ardından `game_state` RPC; hız sınırı SQL'de (`chat_limits`).
 İstemci güvenlik ağı olarak yoklama yapıyor (`useGameRoom` yoklaması; `VenueGameTables` 5 sn, `GameInviteCard` 30 sn).
 | Kademe | Yapılacak |

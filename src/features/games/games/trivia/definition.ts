@@ -7,7 +7,7 @@ export const triviaDefinition: GameDefinition = {
   manifest: {
     id: 'trivia', version: '1.0.0', category: 'trivia', icon: 'help-circle-outline', minPlayers: 2, maxPlayers: 12, estimatedMinutes: 6,
     multiplayer: true, teams: false, spectators: true, requiresRealtime: true, requiresVenue: false, hiddenInformation: true, turnBased: false,
-    platforms: ['ios', 'android', 'web'],
+    referee: true, onlineOnly: true, platforms: ['ios', 'android', 'web'],
   },
   settings: [
     { key: 'category', kind: 'choice', options: ['mixed', ...TRIVIA_CATEGORIES], default: 'mixed' },

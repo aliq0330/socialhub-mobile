@@ -8,7 +8,7 @@ import { settingLabel, settingValueLabel } from '../../labels.ts';
 
 /** The kit files import sound files, which Node cannot load, so they are read as text. */
 const read = (id: string) => readFileSync(new URL(`../../games/${id}/kit.ts`, import.meta.url), 'utf8');
-const GAMES = GAME_DEFINITIONS.filter((d) => d.manifest.referee);
+const GAMES = GAME_DEFINITIONS.filter((d) => d.manifest.referee && !d.manifest.onlineOnly);
 const music = new Map<string, string>();
 
 describe('arcade games: settings, music and texts', () => {

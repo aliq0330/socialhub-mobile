@@ -7,7 +7,7 @@ export const wordChainDefinition: GameDefinition = {
   manifest: {
     id: 'word_chain', version: '1.0.0', category: 'word', icon: 'text-outline', minPlayers: 2, maxPlayers: 8, estimatedMinutes: 8,
     multiplayer: true, teams: false, spectators: true, requiresRealtime: true, requiresVenue: false, hiddenInformation: false, turnBased: true,
-    platforms: ['ios', 'android', 'web'],
+    referee: true, onlineOnly: true, platforms: ['ios', 'android', 'web'],
   },
   settings: [
     { key: 'lang', kind: 'choice', options: ['tr', 'en'], default: 'tr' },

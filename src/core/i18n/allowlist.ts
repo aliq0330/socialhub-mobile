@@ -56,6 +56,7 @@ export const HARDCODED_TEXT_ALLOWLIST: readonly AllowEntry[] = [
   },
   { pattern: /^src\/features\/world\/engine\/mock\.ts$/, reason: 'MOCK demo bots and their chat lines (user-generated content).' },
   { pattern: /^src\/features\/games\/games\/categories\/engine\/book\.ts$/, reason: 'Word lists of the İsim Şehir game, one per word language of a room (data, like a dictionary); the room setting chooses, not the interface language.' },
+  { pattern: /^src\/features\/games\/games\/trivia\/engine\/questions\.ts$/, reason: 'The questions of Bil Bakalım, each row in both languages (data, like the word lists): the screen picks the language of the interface. Server only, so never in locales/, which are part of the app.' },
   { pattern: /^src\/features\/world\/engine\/layout\.ts$/, reason: 'Developer diagnostics of layout validation; never shown to users.' },
   { pattern: /^src\/features\/venues\/engine\/venue-registry\/validate\.ts$/, reason: 'Developer diagnostics of venue definition validation; never shown to users.' },
   { pattern: /^src\/features\/avatar\/domain\/assetManifest\.ts$/, reason: 'Developer diagnostics of the asset-pack manifest check (licences, paths); never shown to users.' },
