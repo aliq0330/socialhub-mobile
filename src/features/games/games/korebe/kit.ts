@@ -7,6 +7,7 @@ export const korebeKit: KitSpec<KorebeSound> = {
   is3d: true,
   without: ['speed', 'confirm'],
   options: [
+    { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'wide' },
     { key: 'figure', kind: 'choice', options: ['girl', 'boy'], default: 'girl' },
     { key: 'hour', kind: 'choice', options: ['day', 'night'], default: 'day' },
     { key: 'camera', kind: 'choice', options: ['wide', 'near'], default: 'wide' },

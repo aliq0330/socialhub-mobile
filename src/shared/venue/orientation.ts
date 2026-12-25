@@ -1,32 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
 
-type OrientationModule = typeof import('expo-screen-orientation');
-
-let mod: OrientationModule | null | undefined;
-/** expo-screen-orientation, or null where its native part is missing; never used on the web (a browser window has the shape it has, and the room follows it). */
-function orientationModule(): OrientationModule | null {
-  if (Platform.OS === 'web') return null;
-  if (mod === undefined) {
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      mod = require('expo-screen-orientation') as OrientationModule;
-    } catch {
-      mod = null;
-    }
-  }
-  return mod;
-}
-
-async function lock(landscape: boolean): Promise<void> {
-  const m = orientationModule();
-  if (!m) return;
-  try {
-    await m.lockAsync(landscape ? m.OrientationLock.LANDSCAPE : m.OrientationLock.PORTRAIT_UP);
-  } catch {
-    // iOS may refuse a lock; the room works in both orientations.
-  }
-}
+import { canTurnPhone, turnPhone, uprightSoon } from '../utils/turnPhone';
 
 /** A screen that closes over the room (a game table) turns the phone back itself; the room waits this long before it takes its own orientation again. */
 const RETURN_MS = 700;
@@ -42,31 +16,40 @@ export interface RoomOrientation {
 
 /**
  * The room can be walked in portrait and in landscape. The rest of the app is portrait (app.json), so the phone is turned with a button in the room and turned
- * back when the room closes. `landscape` is what the screen shows now, `focused` whether the room is the screen on top.
+ * back when the room closes. `landscape` is what the screen shows now, `focused` whether the room is the screen on top, `begin` whether the room opens in
+ * landscape by itself (the waiting rooms of games that are played so).
  */
-export function useRoomOrientation(landscape: boolean, focused: boolean): RoomOrientation {
-  const available = orientationModule() !== null;
-  const [wanted, setWanted] = useState(false);
+export function useRoomOrientation(landscape: boolean, focused: boolean, begin = false): RoomOrientation {
+  const available = canTurnPhone();
+  const [wanted, setWanted] = useState(begin);
   const away = useRef(false);
+  const first = useRef(true);
 
   const toggle = useCallback(() => {
     setWanted(!landscape);
-    void lock(!landscape);
+    void turnPhone(!landscape);
   }, [landscape]);
   const release = useCallback(() => {
     away.current = true;
-    void lock(false);
+    void turnPhone(false);
   }, []);
 
   useEffect(() => {
     if (!focused || !away.current) return undefined;
     const timer = setTimeout(() => {
       away.current = false;
-      if (wanted) void lock(true);
+      if (wanted) void turnPhone(true);
     }, RETURN_MS);
     return () => clearTimeout(timer);
   }, [focused, wanted]);
-  useEffect(() => () => void lock(false), []);
+  useEffect(() => {
+    // how it opens, and again when that setting is changed in the room; otherwise the button decides
+    if (first.current && !begin) { first.current = false; return; }
+    first.current = false;
+    setWanted(begin);
+    void turnPhone(begin);
+  }, [begin]);
+  useEffect(() => uprightSoon, []);
 
   return { available, toggle, release };
 }

@@ -293,6 +293,14 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 - **Testler:** tsc temiz; `npm test` 2928/2928 (`main` ile birleşmiş halde; yeni 7: `kit/__tests__/thin.test.ts`); `i18n:check` temiz; lint 0 hata (`src/features/games`).
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED`. **Doğrulanmadı:** telefon; gerçek kişilerle maçta geç bağlanma; Yakan Top'un maç sonu sahnesi (kural kodda, görülmedi); bekleme salonunun açılışı; Yarış, NIGHTFALL ve Rüzgâr Kuryeleri'nin açılışı (kendi yükleme ekranları var, bu işte bakılmadı).
 
+## 10fd. Bütün büyük 3D oyunlarda yatay mod (2026-12-25, dal `claude/practical-allen-emhxq7`, sahibin isteği ve birleştirme onayı: "Oyunlarda yatay mod olmayanlara yatay mod ekle ve avatarla ve oyunun kendi avatarı ile girilenler varsayılan yatay modda açılsın yap ve merge et")
+- **Yatay mod eklenen sekiz oyun** (ayarlarda "Ekran: Yan / Dik"): Gemideki Hain, Körebe, Rüzgâr Kuryeleri (**artık yan açılır**); Mini Golf, Bowling, Basket Atışı, Şehrin Sahibi, Blöf (avatarsız; dik açılır, ayardan yan çevrilir).
+- **Bekleme salonları** (altı oyun) oyunun ayarına göre, varsayılan yan açılır; salondan maça geçerken telefon geri dönmeden devredilir. Mekan odaları (kafe, park…) değişmedi: dik açılır, düğmeyle döner.
+- **Nasıl:** `kit/orientation.ts` (`useHeld`, `useWide`), `kit/MatchFrame.tsx`, `CardStage wide`, `src/shared/utils/turnPhone.ts`; anlatım `docs/GAME-KIT.md` "Landscape". Golfte yatayda delik soldan sağa uzanır. Yatay ekranda açılan `Sheet` artık yalnız yatayı kabul eder.
+- **Sunucu ve veritabanı:** değişmedi.
+- **Testler:** tsc temiz; testler 2928/2928; `i18n:check` temiz; lint yalnız `enkaz/` paketleri kurulu olmadığı için dört "three/webgpu bulunamadı" hatası verdi (bu işten değil).
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED` (Chromium, yatay 844x390 ve 667x375, dik 390x844; bilgisayara karşı). **Doğrulanmadı:** telefon (gerçek dönme, salondan maça geçiş, klavye); Gemideki Hain'in yatay toplantı ve sohbeti; Rüzgâr Kuryeleri'nin odadaki yarışı; gerçek kişilerle maç.
+
 ## 9. Git ve PR geçmişi
 | PR | Dal | Durum | Özet |
 | --- | --- | --- | --- |
@@ -1952,6 +1960,12 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Açık iş:** sahibin A2 onayı bekleniyor; seçilince `LobbyHallView.tsx` ve mekân odaları (`WorldScreen.tsx`, RULES.md C.9) için uygulanır.
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-25 (doksan altıncı kayıt)
+- **Görev:** Sekiz oyuna yatay mod; avatarlı oyunlar ve bekleme salonları yan açılır (bölüm 10fd).
+- **Önemli dosyalar:** `src/features/games/kit/{orientation.ts,MatchFrame.tsx}`, `src/shared/utils/turnPhone.ts`, `src/shared/venue/orientation.ts`
+- **Son durum:** bölüm 10fd; sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-25 (doksan beşinci kayıt)
 - **Görev:** Yırtık avatarlar ve oyun açılışında donma (bölüm 10fc).
 - **Önemli dosyalar:** `src/features/games/kit/stage/{thin,together}.ts`, `src/features/games/kit/stage/Stage3D.tsx`, `src/features/games/kit/arena/useParty.ts`

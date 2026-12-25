@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
@@ -22,7 +22,7 @@ export function OverSheet({ visible, title, onClose, children }: { visible: bool
   const insets = useSafeAreaInsets();
   if (!visible) return null;
   return (
-    <View style={[styles.scrim, { paddingLeft: insets.left, paddingRight: insets.right, paddingTop: Math.max(insets.top, 10) }]} accessibilityViewIsModal>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.scrim, { paddingLeft: insets.left, paddingRight: insets.right, paddingTop: Math.max(insets.top, 10) }]} accessibilityViewIsModal>
       <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.shared.close')} />
       <View style={[styles.card, { paddingBottom: Math.max(insets.bottom, 10) }]}>
         <View style={styles.head}>
@@ -31,6 +31,6 @@ export function OverSheet({ visible, title, onClose, children }: { visible: bool
         </View>
         {children}
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

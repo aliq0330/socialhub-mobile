@@ -814,6 +814,9 @@ export default {
       course_hard: 'Zor',
     },
     options: {
+      hold: 'Ekran',
+      hold_wide: 'Yan',
+      hold_upright: 'Dik',
       time: 'Günün saati',
       time_day: 'Gündüz',
       time_sunset: 'Gün batımı',
@@ -874,6 +877,9 @@ export default {
       moving_always: 'Hep',
     },
     options: {
+      hold: 'Ekran',
+      hold_wide: 'Yan',
+      hold_upright: 'Dik',
       court: 'Saha',
       court_arena: 'Salon',
       court_street: 'Sokak',
@@ -1491,6 +1497,9 @@ export default {
       seconds_45: '45 sn',
     },
     options: {
+      hold: 'Ekran',
+      hold_wide: 'Yan',
+      hold_upright: 'Dik',
       view: 'Bakış',
       view_seat: 'Karşıdan',
       view_low: 'Alçaktan',
@@ -1633,6 +1642,9 @@ export default {
       takeover: 'Şehir devralma', takeover_on: 'Açık', takeover_off: 'Kapalı',
     },
     options: {
+      hold: 'Ekran',
+      hold_wide: 'Yan',
+      hold_upright: 'Dik',
       view: 'Kamera', view_follow: 'Piyonu izle', view_whole: 'Tüm tahta', view_top: 'Tepeden',
       board: 'Tahta', board_cream: 'Krem', board_night: 'Gece', board_mint: 'Nane',
       sea: 'Deniz', sea_turquoise: 'Turkuaz', sea_deep: 'Lacivert',
@@ -1739,6 +1751,13 @@ export default {
       buttons_large: 'Büyük',
       swap: 'Solak düzen',
       shake: 'Sarsıntı',
+    },
+  },
+  subway: {
+    options: {
+      hold: 'Ekran',
+      hold_wide: 'Yan',
+      hold_upright: 'Dik',
     },
   },
   dragon: {
@@ -2101,6 +2120,9 @@ export default {
       bots_hard: 'Zor',
     },
     options: {
+      hold: 'Ekran',
+      hold_wide: 'Yan',
+      hold_upright: 'Dik',
       side: 'Bilgisayara karşı rolün',
       side_any: 'Rastgele',
       side_crew: 'Mürettebat',
@@ -2215,6 +2237,9 @@ export default {
       bots_hard: 'Zor',
     },
     options: {
+      hold: 'Ekran',
+      hold_wide: 'Yan',
+      hold_upright: 'Dik',
       figure: 'Karakterin',
       figure_girl: 'Kız',
       figure_boy: 'Erkek',
@@ -2579,6 +2604,9 @@ export default {
       rails_on: 'Var, top oluğa düşmez',
     },
     options: {
+      hold: 'Ekran',
+      hold_wide: 'Yan',
+      hold_upright: 'Dik',
       hall: 'Salon',
       hall_neon: 'Neon Gece',
       hall_retro: 'Retro Kulüp',

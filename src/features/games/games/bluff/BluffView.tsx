@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +18,7 @@ import { PlayerPlate } from '../../kit/HudStage';
 import { MatchTop } from '../../kit/MatchTop';
 import { Pop } from '../../kit/Pop';
 import { RoundCard } from '../../kit/RoundCard';
+import { useHeld, useWide } from '../../kit/orientation';
 import { useMatchKit } from '../../kit/useMatchKit';
 import { usePlayback } from '../../kit/usePlayback';
 import { personName } from '../../labels';
@@ -42,12 +44,14 @@ const createStyles = (t: Theme) => ({
 const SIGNS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'] as const;
 const FRAME = { corners: CORNERS, target: TARGET };
 
-export function BluffView({ session, me, playing, offset, act, pending, onLeave, connection }: GameViewProps) {
+export function BluffView({ session, me, playing, offset, act, pending, onLeave, connection, fitting = false }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const kit = useMatchKit(bluffKit);
+  const wide = useWide(fitting);
+  const kit = useMatchKit(bluffKit, { inline: wide });
+  const held = useHeld('bluff', kit.options.hold, fitting);
   const { options, audio, feel, motion, ms } = kit;
   const v = session.view as Match;
   const over = v.phase === 'done';
@@ -150,15 +154,15 @@ export function BluffView({ session, me, playing, offset, act, pending, onLeave,
     const key = (c: number) => (isJoker(c) ? 999 + c : bySuit ? suitOf(c) * 13 + rankOf(c) : rankOf(c) * 4 + suitOf(c));
     return [...mine].sort((a, b) => key(a) - key(b));
   }, [mine, bySuit]);
-  const rows = cardsOfMine.length <= 9 ? 1 : cardsOfMine.length <= 26 ? 2 : 3;
+  const rows = wide ? (cardsOfMine.length <= 16 ? 1 : 2) : cardsOfMine.length <= 9 ? 1 : cardsOfMine.length <= 26 ? 2 : 3;
   const seats = useMemo(() => seatsOf(count - 1), [count]);
   const honest = options.hints && myTurn && v.rank !== null ? v.rank : null;
   const layer = board.last?.by;
   const cards = useCallback((g: Geo): Card3[] => {
     const deck = { place: 'table' as const, x: PILE[0], y: PILE[1], up: false, size: 1 };
     const seatOf = (id: string) => seats[(v.seats.indexOf(id) - at + count) % count - 1] ?? null;
-    const below = { place: 'hand' as const, x: g.w / 2, y: g.strip.top + 70, h: 0, up: true, size: 64 };
-    const spots = handSpots(cardsOfMine.length, g.w, g.strip.top, g.strip.high, { rows });
+    const below = { place: 'hand' as const, x: g.strip.left + g.strip.wide / 2, y: g.strip.top + 70, h: 0, up: true, size: 64 };
+    const spots = handSpots(cardsOfMine.length, g.strip.wide, g.strip.top, g.strip.high, { rows });
     const first = board.pile - (board.open?.length ?? 0);
     const layFrom = layer === undefined || layer === meId ? below : { ...goneSpot(seatOf(layer), 0), size: 0.7 };
     return [
@@ -171,7 +175,7 @@ export function BluffView({ session, me, playing, offset, act, pending, onLeave,
         const s = spots[i]!;
         const on = picked.includes(c);
         return {
-          key: `${board.round}c${c}`, card: Math.min(52, c), place: 'hand', x: s.x, y: s.y - (on ? 20 : honest !== null && fits(c, honest) ? 7 : 0), h: i, yaw: s.lean, up: true, size: s.w,
+          key: `${board.round}c${c}`, card: Math.min(52, c), place: 'hand', x: g.strip.left + s.x, y: s.y - (on ? 20 : honest !== null && fits(c, honest) ? 7 : 0), h: i, yaw: s.lean, up: true, size: s.w,
           from: { ...deck, h: 0.3 + i * 0.012 }, delay: ms(34) * Math.min(i, 14) * 1.5, arc: 0.3, live: seated && playing && !over,
         };
       }),
@@ -234,27 +238,30 @@ export function BluffView({ session, me, playing, offset, act, pending, onLeave,
   }
   const guess = picked.length > 0 && picked.some((c) => !isJoker(c)) ? rankOf(picked.find((c) => !isJoker(c))!) : null;
 
+  // the picture is built once the phone has turned
+  if (!held) return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   return (
     <>
+      {fitting ? null : <StatusBar hidden={wide} />}
       <CardStage
         ref={stage} options={options} style={{ room: String(options.room), table: String(options.table), face: String(options.face), back: String(options.back) }} view={String(options.view)} motion={motion} time={FLY / 1000} most={190}
-        label={t('arcade.bluff.boardLabel')} frame={FRAME} cards={cards} hand={handHigh(2, false)} handLabel={t('arcade.bluff.myCards', { list: cardsOfMine.map((c) => (isJoker(c) ? t('arcade.bluff.joker') : cardName(t, c))).join(', ') })} chairs={chairs} shade={insets.bottom + 84}
+        label={t('arcade.bluff.boardLabel')} frame={FRAME} cards={cards} hand={wide ? 112 : handHigh(2, false)} wide={wide} cardLow={wide && pause} handLabel={t('arcade.bluff.myCards', { list: cardsOfMine.map((c) => (isJoker(c) ? t('arcade.bluff.joker') : cardName(t, c))).join(', ') })} chairs={chairs} shade={wide ? 90 : insets.bottom + 84}
         onTap={(key) => { if (key.includes('c')) pick(cardOf(key)); }} onDrop={(key, p) => drop(key, p.out)} onLand={(s) => audio.play('card', { volume: 0.2 + s * 0.2, rate: 0.8 })}
         top={(
-          <View pointerEvents="box-none" style={{ gap: 6 }}>
-            <MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} />
+          <View pointerEvents="box-none" style={wide ? { width: 216, marginLeft: insets.left, gap: 6 } : { gap: 6 }}>
+            <MatchTop title={title} line={line} big={options.bigText} side={wide} onLeave={onLeave} onSettings={kit.openSettings} />
             <StageNotice error={error} connection={connection} watching={!playing && !over} />
           </View>
         )}
         over={(
-          <View pointerEvents="box-none" style={styles.row}>
-            {canCall && !mustAnswer ? <Button compact flex label={t('arcade.bluff.bluff')} onPress={doCall} /> : null}
-            {myTurn && v.can.pass ? <Button compact flex variant="secondary" label={t('arcade.bluff.pass')} disabled={pending} onPress={() => void send({ type: 'pass' })} /> : null}
-            {myTurn && picked.length > 0 ? <Button compact flex variant="inverse" label={v.rank === null ? t('arcade.bluff.lay', { count: picked.length }) : claim(picked.length, v.rank)} disabled={!free || pending} onPress={() => lay(picked, v.rank)} /> : null}
+          <View pointerEvents="box-none" style={wide ? { gap: 8 } : styles.row}>
+            {canCall && !mustAnswer ? <Button compact flex={!wide} label={t('arcade.bluff.bluff')} onPress={doCall} /> : null}
+            {myTurn && v.can.pass ? <Button compact flex={!wide} variant="secondary" label={t('arcade.bluff.pass')} disabled={pending} onPress={() => void send({ type: 'pass' })} /> : null}
+            {myTurn && picked.length > 0 ? <Button compact flex={!wide} variant="inverse" label={v.rank === null ? t('arcade.bluff.lay', { count: picked.length }) : claim(picked.length, v.rank)} disabled={!free || pending} onPress={() => lay(picked, v.rank)} /> : null}
           </View>
         )}
         under={(
-          <View pointerEvents="box-none" style={{ paddingTop: 4, paddingBottom: insets.bottom + 8 }}>
+          <View pointerEvents="box-none" style={{ paddingTop: 4, paddingBottom: wide ? 8 : insets.bottom + 8 }}>
             <PlayerPlate id={meId} person={session.players.find((p) => p.id === meId)} name={name(meId)} active={v.turn === meId && v.phase === 'play' && !busy} deadline={session.deadline} offset={offset} total={v.seconds} score={String(v.points[meId]!)} line={t('arcade.bluff.cards', { count: cardsOfMine.length })} />
           </View>
         )}

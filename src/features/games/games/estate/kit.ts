@@ -8,6 +8,7 @@ export const estateKit: KitSpec<EstateSound> = {
   // Nothing is done by one touch anyway: a field is chosen first, the button does it.
   without: ['confirm'],
   options: [
+    { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'upright' },
     { key: 'view', kind: 'choice', options: ['follow', 'whole', 'top'], default: 'follow' },
     { key: 'board', kind: 'choice', options: ['cream', 'night', 'mint'], default: 'cream' },
     { key: 'sea', kind: 'choice', options: ['turquoise', 'deep'], default: 'turquoise' },

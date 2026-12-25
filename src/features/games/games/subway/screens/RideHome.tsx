@@ -11,16 +11,17 @@ import { useSyncWorn } from '@/features/rewards';
 import { Button, Icon, Segmented, Sheet, Text, type IconName } from '@/shared/components';
 
 import { OptionsSheet } from '../../../kit/OptionsSheet';
+import { OverSheet } from '../../../kit/OverSheet';
 import type { OptionsHandle } from '../../../kit/useGameOptions';
 import { bestKey } from '../engine/best';
 import { COURSE_IDS, COURSES, LEVEL_IDS, RIDER_IDS, type CourseId, type LevelId, type RiderId } from '../engine/rules';
 import { COURSE_LABEL, COURSE_PLACE, LEVEL_LABEL, RIDER_LABEL, RIDER_LINE } from '../labels';
 import { COURSE_PICTURE, RIDER_PICTURE } from '../pictures';
+import { RIDE_OPTIONS } from '../options';
 import { formatRaceTime } from '../room';
 import { useSubwayBest, type RideChoice } from '../store';
 
 const CARD = 132;
-const NOTHING_OWN = [] as const;
 const WITHOUT = ['speed', 'confirm'] as const;
 
 const createStyles = (t: Theme) => ({
@@ -33,6 +34,9 @@ const createStyles = (t: Theme) => ({
   stars: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5 },
   light: { color: t.colors.onHud, fontWeight: '700' as const },
   panel: { gap: 12 },
+  across: { flexDirection: 'row' as const, alignItems: 'flex-end' as const },
+  stack: { gap: 12 },
+  half: { flex: 1, minWidth: 0, gap: 10 },
   side: { paddingHorizontal: 14 },
   cards: { paddingHorizontal: 14, gap: 10 },
   card: { width: CARD, height: 92, borderRadius: 18, overflow: 'hidden' as const, borderWidth: 2.5, borderColor: t.colors.hudLine, backgroundColor: t.colors.surface, justifyContent: 'flex-end' as const },
@@ -83,7 +87,9 @@ export function RideHome({ choice, choose, handle, onStart, onClose }: Props) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const wide = width > height * 1.05;
+  const edge = wide ? Math.max(insets.left, insets.right) : 0;
   const { table, stars, all } = useSubwayBest();
   // What I wear in this game is read here, before a ride.
   useSyncWorn('subway');
@@ -99,12 +105,15 @@ export function RideHome({ choice, choose, handle, onStart, onClose }: Props) {
   const clear = withAlpha(colors.background, 0);
   const levels = LEVEL_IDS.map((value) => ({ value, label: LEVEL_LABEL[value] }));
 
+  // On its side a sheet is a view over the game, never a window of its own (kit/OverSheet.tsx).
+  const Frame = wide ? OverSheet : Sheet;
+
   return (
     <View style={styles.root} pointerEvents="box-none">
       <LinearGradient pointerEvents="none" colors={[withAlpha(colors.background, 0.72), clear]} style={[styles.shade, { top: 0, height: 230 }]} />
       <LinearGradient pointerEvents="none" colors={[clear, withAlpha(colors.background, 0.8), withAlpha(colors.background, 0.96)]} locations={[0, 0.3, 1]} style={[styles.shade, { bottom: 0, height: Math.min(520, height * 0.68) }]} />
 
-      <View style={{ paddingTop: insets.top + 6, gap: 10 }}>
+      <View style={{ paddingTop: Math.max(insets.top, wide ? 6 : 0) + 6, paddingHorizontal: edge, gap: wide ? 4 : 10 }}>
         <View style={styles.top}>
           <Round icon="chevron-left" label={t('games.solo.subway.close')} onPress={onClose} />
           <View style={styles.tools}>
@@ -123,51 +132,55 @@ export function RideHome({ choice, choose, handle, onStart, onClose }: Props) {
         </View>
       </View>
 
-      <View style={[styles.panel, { paddingBottom: Math.max(insets.bottom, 12) + 4 }]} pointerEvents="box-none">
-        <ScrollView ref={list} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards} style={{ flexGrow: 0 }} accessibilityLabel={t('games.solo.subway.home.courses')}>
-          {COURSE_IDS.map((id: CourseId) => {
-            const on = id === choice.course;
-            const { grade } = COURSES[id];
-            return (
-              <Pressable key={id} style={[styles.card, on && styles.cardOn]} onPress={() => choose({ course: id })} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${COURSE_LABEL[id]}. ${t('games.solo.subway.home.grade', { grade })}`}>
-                <Image source={COURSE_PICTURE[id]} style={styles.picture} accessibilityIgnoresInvertColors />
-                <LinearGradient colors={[clear, withAlpha(colors.background, 0.85)]} style={[styles.shade, { bottom: 0, height: 54 }]} />
-                <View style={styles.grade}>{[1, 2, 3, 4, 5].map((n) => <View key={n} style={[styles.dot, { backgroundColor: n <= grade ? colors.warning : colors.hudSoft }]} />)}</View>
-                <Text style={styles.cardName} numberOfLines={1}>{COURSE_LABEL[id]}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-        <View style={[styles.side, styles.what]}>
-          <View style={styles.grow}>
-            <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit>{COURSE_LABEL[choice.course]}</Text>
-            <Text variant="caption" style={styles.dim} numberOfLines={1}>{COURSE_PLACE[choice.course]}</Text>
-          </View>
-          <View style={{ alignItems: 'flex-end', gap: 3 }}>
-            <Stars count={best?.stars ?? 0} />
-            <Text variant="caption" style={styles.dim}>{best ? t('games.solo.subway.home.best', { time: formatRaceTime(best.time * 1000) }) : t('games.solo.subway.home.noBest')}</Text>
+      <View style={[styles.panel, wide ? styles.across : null, { paddingBottom: Math.max(insets.bottom, 12) + (wide ? 0 : 4), paddingHorizontal: edge }]} pointerEvents="box-none">
+        <View style={wide ? styles.half : styles.stack}>
+          <ScrollView ref={list} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cards} style={{ flexGrow: 0 }} accessibilityLabel={t('games.solo.subway.home.courses')}>
+            {COURSE_IDS.map((id: CourseId) => {
+              const on = id === choice.course;
+              const { grade } = COURSES[id];
+              return (
+                <Pressable key={id} style={[styles.card, on && styles.cardOn]} onPress={() => choose({ course: id })} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${COURSE_LABEL[id]}. ${t('games.solo.subway.home.grade', { grade })}`}>
+                  <Image source={COURSE_PICTURE[id]} style={styles.picture} accessibilityIgnoresInvertColors />
+                  <LinearGradient colors={[clear, withAlpha(colors.background, 0.85)]} style={[styles.shade, { bottom: 0, height: 54 }]} />
+                  <View style={styles.grade}>{[1, 2, 3, 4, 5].map((n) => <View key={n} style={[styles.dot, { backgroundColor: n <= grade ? colors.warning : colors.hudSoft }]} />)}</View>
+                  <Text style={styles.cardName} numberOfLines={1}>{COURSE_LABEL[id]}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          <View style={[styles.side, styles.what]}>
+            <View style={styles.grow}>
+              <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit>{COURSE_LABEL[choice.course]}</Text>
+              <Text variant="caption" style={styles.dim} numberOfLines={1}>{COURSE_PLACE[choice.course]}</Text>
+            </View>
+            <View style={{ alignItems: 'flex-end', gap: 3 }}>
+              <Stars count={best?.stars ?? 0} />
+              <Text variant="caption" style={styles.dim}>{best ? t('games.solo.subway.home.best', { time: formatRaceTime(best.time * 1000) }) : t('games.solo.subway.home.noBest')}</Text>
+            </View>
           </View>
         </View>
-        <View style={styles.side}>
-          <Segmented<LevelId> options={levels} value={choice.level} onChange={(level) => choose({ level })} accessibilityLabel={t('games.solo.subway.home.level')} />
-        </View>
-        <View style={[styles.side, { gap: 6 }]}>
-          <View style={styles.riders} accessibilityLabel={t('games.solo.subway.home.riders')}>
-            {RIDER_IDS.map((id: RiderId) => (
-              <Pressable key={id} style={[styles.rider, id === choice.rider && styles.cardOn]} onPress={() => choose({ rider: id })} accessibilityRole="radio" accessibilityState={{ checked: id === choice.rider }} accessibilityLabel={`${RIDER_LABEL[id]}. ${RIDER_LINE[id]}`}>
-                <Image source={RIDER_PICTURE[id]} style={styles.picture} accessibilityIgnoresInvertColors />
-              </Pressable>
-            ))}
+        <View style={wide ? styles.half : styles.stack}>
+          <View style={styles.side}>
+            <Segmented<LevelId> options={levels} value={choice.level} onChange={(level) => choose({ level })} accessibilityLabel={t('games.solo.subway.home.level')} />
           </View>
-          <Text variant="caption" style={styles.dim} numberOfLines={1}><Text variant="captionStrong" style={styles.light}>{RIDER_LABEL[choice.rider]}</Text>{`  ${RIDER_LINE[choice.rider]}`}</Text>
-        </View>
-        <View style={[styles.side, styles.row]}>
-          <Button label={t('games.solo.subway.home.friends')} icon="people" variant="secondary" flex onPress={() => router.push(ROUTES.gameNew('subway'))} />
-          <View style={{ flex: 1.5 }}><Button label={t('games.solo.subway.home.start')} icon="play" onPress={onStart} fullWidth /></View>
+          <View style={[styles.side, { gap: 6 }]}>
+            <View style={styles.riders} accessibilityLabel={t('games.solo.subway.home.riders')}>
+              {RIDER_IDS.map((id: RiderId) => (
+                <Pressable key={id} style={[styles.rider, wide ? { maxWidth: 56 } : null, id === choice.rider && styles.cardOn]} onPress={() => choose({ rider: id })} accessibilityRole="radio" accessibilityState={{ checked: id === choice.rider }} accessibilityLabel={`${RIDER_LABEL[id]}. ${RIDER_LINE[id]}`}>
+                  <Image source={RIDER_PICTURE[id]} style={styles.picture} accessibilityIgnoresInvertColors />
+                </Pressable>
+              ))}
+            </View>
+            <Text variant="caption" style={styles.dim} numberOfLines={1}><Text variant="captionStrong" style={styles.light}>{RIDER_LABEL[choice.rider]}</Text>{`  ${RIDER_LINE[choice.rider]}`}</Text>
+          </View>
+          <View style={[styles.side, styles.row]}>
+            <Button label={t('games.solo.subway.home.friends')} icon="people" variant="secondary" flex onPress={() => router.push(ROUTES.gameNew('subway'))} />
+            <View style={{ flex: 1.5 }}><Button label={t('games.solo.subway.home.start')} icon="play" onPress={onStart} fullWidth /></View>
+          </View>
         </View>
       </View>
 
-      <Sheet visible={sheet === 'how'} title={t('games.solo.subway.home.how')} onClose={() => setSheet(null)}>
+      <Frame visible={sheet === 'how'} title={t('games.solo.subway.home.how')} onClose={() => setSheet(null)}>
         <ScrollView style={{ maxHeight: height * 0.66 }} contentContainerStyle={{ gap: 10, paddingBottom: 12 }}>
           {[t('games.solo.subway.rules.rule1'), t('games.solo.subway.rules.rule2'), t('games.solo.subway.rules.rule3'), t('games.solo.subway.rules.rule4'), t('games.solo.subway.rules.rule5'), t('games.solo.subway.rules.rule6')].map((rule) => (
             <View key={rule} style={styles.rule}>
@@ -177,8 +190,8 @@ export function RideHome({ choice, choose, handle, onStart, onClose }: Props) {
           ))}
           <Text variant="caption" tone="muted">{t('games.solo.subway.about')}</Text>
         </ScrollView>
-      </Sheet>
-      <OptionsSheet gameId="subway" own={NOTHING_OWN} without={WITHOUT} is3d handle={handle} visible={sheet === 'options'} onClose={() => setSheet(null)} />
+      </Frame>
+      <OptionsSheet gameId="subway" own={RIDE_OPTIONS} inline={wide} without={WITHOUT} is3d handle={handle} visible={sheet === 'options'} onClose={() => setSheet(null)} />
     </View>
   );
 }

@@ -7,6 +7,7 @@ export const starshipKit: KitSpec<StarshipSound> = {
   is3d: true,
   without: ['speed', 'confirm'],
   options: [
+    { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'wide' },
     { key: 'side', kind: 'choice', options: ['any', 'crew', 'traitor'], default: 'any' },
     { key: 'camera', kind: 'choice', options: ['near', 'normal', 'far'], default: 'normal' },
     { key: 'guide', kind: 'toggle', default: true },

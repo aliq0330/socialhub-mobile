@@ -1,22 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Platform } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 
-type OrientationModule = typeof import('expo-screen-orientation');
+import { canTurnPhone, turnPhone, uprightSoon } from '@/shared/utils/turnPhone';
 
-let mod: OrientationModule | null | undefined;
-/** expo-screen-orientation, or null where its native part is missing; never used on the web (browsers lock only in full screen). */
-function orientationModule(): OrientationModule | null {
-  if (Platform.OS === 'web') return null;
-  if (mod === undefined) {
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      mod = require('expo-screen-orientation') as OrientationModule;
-    } catch {
-      mod = null;
-    }
-  }
-  return mod;
-}
+import { useOptionsRead } from './useGameOptions';
 
 /** Time the system needs to turn the screen after a lock, before a 3D view takes its size. */
 const SETTLE_MS = 400;
@@ -28,13 +15,24 @@ const SETTLE_MS = 400;
 export function useTurned(wide: boolean | null): boolean {
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    const m = orientationModule();
     if (wide === null) return;
-    if (!m || !wide) { setReady(true); return; }
+    if (!wide || !canTurnPhone()) { setReady(true); return; }
     let timer: ReturnType<typeof setTimeout> | undefined;
     let here = true;
-    m.lockAsync(m.OrientationLock.LANDSCAPE).catch(() => undefined).finally(() => { if (here) timer = setTimeout(() => setReady(true), SETTLE_MS); });
-    return () => { here = false; clearTimeout(timer); m.lockAsync(m.OrientationLock.PORTRAIT_UP).catch(() => undefined); };
+    void turnPhone(true).then(() => { if (here) timer = setTimeout(() => setReady(true), SETTLE_MS); });
+    return () => { here = false; clearTimeout(timer); uprightSoon(); };
   }, [wide]);
   return ready;
+}
+
+/** Does a match on the whole screen lie on its side now? Not in the store's fitting room, which gives the game only a part of the screen. */
+export function useWide(fitting = false): boolean {
+  const { width, height } = useWindowDimensions();
+  return !fitting && width > height * 1.05;
+}
+
+/** The setting `hold` of a game, as the phone is held: false until its 3D view may be built. */
+export function useHeld(gameId: string, hold: unknown, fitting = false): boolean {
+  const read = useOptionsRead(gameId);
+  return useTurned(!read ? null : hold === 'wide' && !fitting);
 }

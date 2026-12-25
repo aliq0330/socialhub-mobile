@@ -814,6 +814,9 @@ export default {
       course_hard: 'Hard',
     },
     options: {
+      hold: 'Screen',
+      hold_wide: 'Sideways',
+      hold_upright: 'Upright',
       time: 'Time of day',
       time_day: 'Day',
       time_sunset: 'Sunset',
@@ -874,6 +877,9 @@ export default {
       moving_always: 'Always',
     },
     options: {
+      hold: 'Screen',
+      hold_wide: 'Sideways',
+      hold_upright: 'Upright',
       court: 'Court',
       court_arena: 'Hall',
       court_street: 'Street',
@@ -1491,6 +1497,9 @@ export default {
       seconds_45: '45 s',
     },
     options: {
+      hold: 'Screen',
+      hold_wide: 'Sideways',
+      hold_upright: 'Upright',
       view: 'View',
       view_seat: 'From my seat',
       view_low: 'Low',
@@ -1633,6 +1642,9 @@ export default {
       takeover: 'Taking cities over', takeover_on: 'On', takeover_off: 'Off',
     },
     options: {
+      hold: 'Screen',
+      hold_wide: 'Sideways',
+      hold_upright: 'Upright',
       view: 'Camera', view_follow: 'Follow the figure', view_whole: 'Whole board', view_top: 'From above',
       board: 'Board', board_cream: 'Cream', board_night: 'Night', board_mint: 'Mint',
       sea: 'Sea', sea_turquoise: 'Turquoise', sea_deep: 'Deep blue',
@@ -1739,6 +1751,13 @@ export default {
       buttons_large: 'Large',
       swap: 'Left-handed',
       shake: 'Camera shake',
+    },
+  },
+  subway: {
+    options: {
+      hold: 'Screen',
+      hold_wide: 'Sideways',
+      hold_upright: 'Upright',
     },
   },
   dragon: {
@@ -2101,6 +2120,9 @@ export default {
       bots_hard: 'Hard',
     },
     options: {
+      hold: 'Screen',
+      hold_wide: 'Sideways',
+      hold_upright: 'Upright',
       side: 'Your role against the computer',
       side_any: 'Random',
       side_crew: 'Crew',
@@ -2215,6 +2237,9 @@ export default {
       bots_hard: 'Hard',
     },
     options: {
+      hold: 'Screen',
+      hold_wide: 'Sideways',
+      hold_upright: 'Upright',
       figure: 'Your character',
       figure_girl: 'Girl',
       figure_boy: 'Boy',
@@ -2579,6 +2604,9 @@ export default {
       rails_on: 'On, no gutter balls',
     },
     options: {
+      hold: 'Screen',
+      hold_wide: 'Sideways',
+      hold_upright: 'Upright',
       hall: 'Hall',
       hall_neon: 'Neon Night',
       hall_retro: 'Retro Club',

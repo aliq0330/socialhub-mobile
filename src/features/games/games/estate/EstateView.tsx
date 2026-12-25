@@ -9,11 +9,13 @@ import { useTryingSlot } from '@/features/rewards';
 import { Button, Icon, Text, type IconName } from '@/shared/components';
 
 import { StageNotice } from '../../components/StageNotice';
+import { MatchFrame } from '../../kit/MatchFrame';
 import { MatchTop } from '../../kit/MatchTop';
 import { Pop } from '../../kit/Pop';
 import { Seats } from '../../kit/Seats';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
 import { TimeRing } from '../../kit/TimeRing';
+import { useHeld, useWide } from '../../kit/orientation';
 import { useMatchKit } from '../../kit/useMatchKit';
 import { usePlayback } from '../../kit/usePlayback';
 import { personName } from '../../labels';
@@ -32,10 +34,11 @@ import { buildEstate, type EstateScene } from './view/scene';
 import { showcase } from './view/showcase';
 
 const createStyles = (t: Theme) => ({
-  root: { flex: 1, backgroundColor: t.colors.background },
-  stage: { flex: 1, minHeight: 0 },
   foot: { position: 'absolute' as const, bottom: 0, left: 0, right: 0, alignItems: 'center' as const, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: t.colors.background },
   panel: { width: '100%' as const, maxWidth: 560, paddingHorizontal: 12, paddingTop: 12, gap: 8 },
+  beside: { gap: 8 },
+  stacked: { flexDirection: 'column-reverse' as const, gap: 6 },
+  purseTall: { flexDirection: 'column' as const, alignItems: 'stretch' as const, gap: 4 },
   row: { flexDirection: 'row' as const, gap: 8, alignItems: 'center' as const },
   over: { position: 'absolute' as const, left: 12, right: 12, top: 8, alignItems: 'center' as const },
   low: { position: 'absolute' as const, left: 12, right: 12, bottom: 34, alignItems: 'center' as const },
@@ -53,13 +56,15 @@ const CARD_ICONS: Readonly<Record<string, IconName>> = {
 };
 const CALLED = ['rent', 'guest', 'take', 'tax', 'festival', 'storm', 'stay', 'bankrupt', 'region', 'last', 'owe', 'present', 'gain', 'salary'] as const;
 
-export function EstateView({ session, me, playing, offset, act, pending, onLeave, connection }: GameViewProps) {
+export function EstateView({ session, me, playing, offset, act, pending, onLeave, connection, fitting = false }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const money = useMoney();
-  const kit = useMatchKit(estateKit);
+  const wide = useWide(fitting);
+  const kit = useMatchKit(estateKit, { inline: wide });
+  const held = useHeld('estate', kit.options.hold, fitting);
   const { options, audio, feel, motion, ms } = kit;
   const v = session.view as Match;
   const over = session.phase === 'done';
@@ -240,6 +245,8 @@ export function EstateView({ session, me, playing, offset, act, pending, onLeave
   );
   const pass = (label = t('arcade.estate.pass')) => <Button variant="secondary" label={label} onPress={() => void send({ type: 'pass' })} disabled={pending} />;
 
+  // Beside the picture there is no room for two buttons in a row.
+  const buttons = wide ? styles.stacked : styles.row;
   const panel = () => {
     if (!playing || over || !me) return null;
     if (phase === 'roll') {
@@ -247,9 +254,9 @@ export function EstateView({ session, me, playing, offset, act, pending, onLeave
       return (
         <>
           {stuck ? <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>{t('arcade.estate.stormHint', { count: v.storm[me]! })}</Text> : purse}
-          <View style={styles.row}>
-            {stuck ? <Button flex variant="secondary" icon="umbrella-outline" label={t('arcade.estate.shelter', { amount: money(STORM_FEE) })} disabled={cash < STORM_FEE || pending} onPress={() => void send({ type: 'shelter' })} /> : null}
-            <Button flex icon="dice" label={v.doubles > 0 ? t('arcade.estate.again') : t('arcade.estate.roll')} loading={pending} onPress={() => void send({ type: 'roll' })} />
+          <View style={buttons}>
+            {stuck ? <Button flex={!wide} variant="secondary" icon="umbrella-outline" label={t('arcade.estate.shelter', { amount: money(STORM_FEE) })} disabled={cash < STORM_FEE || pending} onPress={() => void send({ type: 'shelter' })} /> : null}
+            <Button flex={!wide} icon="dice" label={v.doubles > 0 ? t('arcade.estate.again') : t('arcade.estate.roll')} loading={pending} onPress={() => void send({ type: 'roll' })} />
           </View>
         </>
       );
@@ -273,7 +280,7 @@ export function EstateView({ session, me, playing, offset, act, pending, onLeave
               </Pressable>
             ))}
           </View>
-          <View style={styles.row}>{pass()}<Button flex icon="home-outline" label={t('arcade.estate.buy', { amount: money(buyPrice(v, me, here, best)) })} loading={pending} disabled={!can(best)} onPress={() => void send({ type: 'buy', level: best })} /></View>
+          <View style={buttons}>{pass()}<Button flex={!wide} icon="home-outline" label={t('arcade.estate.buy', { amount: money(buyPrice(v, me, here, best)) })} loading={pending} disabled={!can(best)} onPress={() => void send({ type: 'buy', level: best })} /></View>
         </>
       );
     }
@@ -293,25 +300,25 @@ export function EstateView({ session, me, playing, offset, act, pending, onLeave
               <Text variant="caption" tone="secondary" numberOfLines={1}>{t('arcade.estate.rentFrom', { from: money(rentOf(v, here)), to: money(rent) })}</Text>
             </View>
           </View>
-          <View style={styles.row}>{pass()}<Button flex icon={phase === 'build' ? 'hammer-outline' : 'swap-horizontal'} label={t(phase === 'build' ? 'arcade.estate.build' : 'arcade.estate.take', { amount: money(price) })} loading={pending} disabled={cash < price} onPress={() => void send({ type: phase })} /></View>
+          <View style={buttons}>{pass()}<Button flex={!wide} icon={phase === 'build' ? 'hammer-outline' : 'swap-horizontal'} label={t(phase === 'build' ? 'arcade.estate.build' : 'arcade.estate.take', { amount: money(price) })} loading={pending} disabled={cash < price} onPress={() => void send({ type: phase })} /></View>
         </>
       );
     }
-    if (phase === 'festival') return <>{chips((i) => t('arcade.estate.rent', { amount: money(rentOf({ ...v, festival: i }, i)) }), t('arcade.estate.festivalTitle'))}<View style={styles.row}>{pass()}<Button flex icon="musical-notes-outline" label={chosen === null ? t('arcade.estate.pickCity') : t('arcade.estate.festivalGo', { place: tileName(chosen) })} disabled={chosen === null || pending} onPress={() => void send({ type: 'festival', tile: chosen })} /></View></>;
-    if (phase === 'fly') return <>{chips((i) => { const o = v.land[i]; const k = TILES[i]!.kind; return o && o.by !== me ? t('arcade.estate.rent', { amount: money(rentOf(v, i)) }) : o ? t('arcade.estate.mine') : k === 'city' || k === 'sight' ? money(buyPrice(v, me, i, 0)) : i === 0 ? `+${money(SALARY)}` : ' '; }, t('arcade.estate.flyTitle'))}<View style={styles.row}>{pass()}<Button flex icon="airplane-outline" label={chosen === null ? t('arcade.estate.pickPlace') : t('arcade.estate.flyGo', { place: tileName(chosen), amount: money(FLIGHT_FEE) })} disabled={chosen === null || pending} onPress={() => void send({ type: 'fly', tile: chosen })} /></View></>;
+    if (phase === 'festival') return <>{chips((i) => t('arcade.estate.rent', { amount: money(rentOf({ ...v, festival: i }, i)) }), t('arcade.estate.festivalTitle'))}<View style={buttons}>{pass()}<Button flex={!wide} icon="musical-notes-outline" label={chosen === null ? t('arcade.estate.pickCity') : t('arcade.estate.festivalGo', { place: tileName(chosen) })} disabled={chosen === null || pending} onPress={() => void send({ type: 'festival', tile: chosen })} /></View></>;
+    if (phase === 'fly') return <>{chips((i) => { const o = v.land[i]; const k = TILES[i]!.kind; return o && o.by !== me ? t('arcade.estate.rent', { amount: money(rentOf(v, i)) }) : o ? t('arcade.estate.mine') : k === 'city' || k === 'sight' ? money(buyPrice(v, me, i, 0)) : i === 0 ? `+${money(SALARY)}` : ' '; }, t('arcade.estate.flyTitle'))}<View style={buttons}>{pass()}<Button flex={!wide} icon="airplane-outline" label={chosen === null ? t('arcade.estate.pickPlace') : t('arcade.estate.flyGo', { place: tileName(chosen), amount: money(FLIGHT_FEE) })} disabled={chosen === null || pending} onPress={() => void send({ type: 'fly', tile: chosen })} /></View></>;
     if (phase === 'debt') return <><Text variant="captionStrong" style={{ textAlign: 'center', color: colors.danger }}>{t('arcade.estate.debt', { amount: money((v.debt?.amount ?? 0) - cash) })}</Text>{chips((i) => money(sellPrice(v, i)), t('arcade.estate.sellTitle'))}<Button icon="cash-outline" label={chosen === null ? t('arcade.estate.pickSell') : t('arcade.estate.sell', { place: tileName(chosen), amount: money(sellPrice(v, chosen)) })} disabled={chosen === null || pending} onPress={() => void send({ type: 'sell', tile: chosen })} /></>;
-    return <>{purse}<Text variant="caption" tone="secondary" style={{ textAlign: 'center' }} numberOfLines={2}>{options.hints ? t('arcade.estate.waitHint') : ' '}</Text></>;
+    return <>{purse}<Text variant="caption" tone="secondary" style={{ textAlign: 'center' }} numberOfLines={wide ? 4 : 2}>{options.hints ? t('arcade.estate.waitHint') : ' '}</Text></>;
   };
   const mineNow = me && shown.cash[me] !== undefined ? landOf(shown, me) : [];
   const purse = me && playing ? (
-    <View style={styles.purse}>
+    <View style={[styles.purse, wide ? styles.purseTall : null]}>
       <View style={{ flexShrink: 0 }}>
         <Text variant="caption" tone="secondary">{t('arcade.estate.purse')}</Text>
         <Text variant="title" style={{ color: colors.primary, fontVariant: ['tabular-nums'] }}>{money(Math.max(0, shown.cash[me] ?? 0))}</Text>
       </View>
-      <View style={{ flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
+      <View style={wide ? null : { flex: 1, minWidth: 0, alignItems: 'flex-end' }}>
         <Text variant="caption" tone="secondary" numberOfLines={1}>{t('arcade.estate.wealth', { amount: money(Math.max(0, wealth(shown, me))) })}</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 3, marginTop: 5, maxHeight: 25, overflow: 'hidden' }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: wide ? 'flex-start' : 'flex-end', gap: 3, marginTop: 5, maxHeight: 25, overflow: 'hidden' }}>
           {mineNow.map((i) => <View key={i} style={{ width: 11, height: 11, borderRadius: 4, backgroundColor: groundInk(i), borderWidth: shown.land[i]!.level === 4 ? 2 : 0, borderColor: colors.warning }} />)}
           {mineNow.length === 0 ? <Text variant="caption" tone="secondary">{t('arcade.estate.noLand')}</Text> : null}
         </View>
@@ -320,39 +327,46 @@ export function EstateView({ session, me, playing, offset, act, pending, onLeave
   ) : null;
 
   return (
-    <View style={styles.root}>
-      <MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={<TimeRing deadline={session.deadline} offset={offset} total={v.seconds} />} />
-      <Seats
-        me={me} motion={motion}
-        seats={v.players.map((id) => ({ person: session.players.find((p) => p.id === id)!, color: ink(id), line: shown.out.includes(id) ? t('arcade.estate.outShort') : count > 4 ? formatNumber(Math.max(0, shown.cash[id]!)) : money(Math.max(0, shown.cash[id]!)), active: v.turn === id && !over, out: shown.out.includes(id) }))}
-      />
-      <View style={{ paddingTop: 4 }}><StageNotice error={error} connection={connection} watching={!playing && !over} /></View>
-      <View style={[styles.stage, { marginBottom: playing && !trying ? 136 + insets.bottom : 0 }]}>
+    <MatchFrame
+      wide={wide} sheet={kit.sheet}
+      top={<MatchTop title={title} line={line} big={options.bigText} side={wide} onLeave={onLeave} onSettings={kit.openSettings} clock={<TimeRing deadline={session.deadline} offset={offset} total={v.seconds} />} />}
+      people={(
+        <>
+          <Seats
+            me={me} motion={motion} side={wide}
+            seats={v.players.map((id) => ({ person: session.players.find((p) => p.id === id)!, color: ink(id), line: shown.out.includes(id) ? t('arcade.estate.outShort') : count > 4 ? formatNumber(Math.max(0, shown.cash[id]!)) : money(Math.max(0, shown.cash[id]!)), active: v.turn === id && !over, out: shown.out.includes(id) }))}
+          />
+          <View style={{ paddingTop: 4 }}><StageNotice error={error} connection={connection} watching={!playing && !over} /></View>
+        </>
+      )}
+      stage={held ? (
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.estate.boardLabel')}
           onReady={(s) => { scene.current = s as EstateScene; setLive((n) => n + 1); }}
         />
-        {call ? (
-          <View style={styles.over} pointerEvents="none" accessibilityLiveRegion="polite">
-            <Pop k={call.k} hold={call.hold} still={!motion}><View style={[styles.call, { borderColor: call.color }]}><Icon name={call.icon} size={22} color={call.color} /><Text variant="captionStrong" style={{ flexShrink: 1, fontSize: options.bigText ? 18 : 15, lineHeight: options.bigText ? 23 : 20 }}>{call.text}</Text></View></Pop>
-          </View>
-        ) : null}
-        {card ? (
-          <View style={[styles.over, { top: 0, bottom: 0, justifyContent: 'center' }]} pointerEvents="none">
-            <Pop k={card.k} hold={ms(2050)} still={!motion}>
-              <View style={[styles.card, { borderColor: colors.primary }]}>
-                <View style={styles.seal}><Icon name={CARD_ICONS[card.id] ?? 'help-circle-outline'} size={34} color={colors.onPrimary} /></View>
-                <Text variant="heading" style={{ textAlign: 'center' }}>{translateDynamic(`arcade.estate.card.${card.id}.title`)}</Text>
-                <Text variant="body" tone="secondary" style={{ textAlign: 'center' }}>{translateDynamic(`arcade.estate.card.${card.id}.text`)}</Text>
-                <Text variant="caption" tone="secondary">{card.name}</Text>
-              </View>
-            </Pop>
-          </View>
-        ) : null}
-        {deed !== null && !busy ? <View style={styles.low} pointerEvents="box-none"><Deed tile={deed} v={v} owner={owner} onClose={() => setDeed(null)} /></View> : null}
-      </View>
-      {playing && !over && !trying ? <View style={styles.foot}><View style={[styles.panel, { minHeight: 142 + insets.bottom, paddingBottom: insets.bottom + 12 }]}>{panel()}</View></View> : null}
-      <View style={{ backgroundColor: colors.background }}>{kit.sheet}</View>
-    </View>
+      ) : null}
+      stageBottom={playing && !trying ? 136 + insets.bottom : 0}
+      foot={playing && !over && !trying ? <View style={styles.foot}><View style={[styles.panel, { minHeight: 142 + insets.bottom, paddingBottom: insets.bottom + 12 }]}>{panel()}</View></View> : null}
+      right={playing && !over && !trying ? <View style={styles.beside}>{panel()}</View> : null}
+    >
+      {call ? (
+        <View style={styles.over} pointerEvents="none" accessibilityLiveRegion="polite">
+          <Pop k={call.k} hold={call.hold} still={!motion}><View style={[styles.call, { borderColor: call.color }]}><Icon name={call.icon} size={22} color={call.color} /><Text variant="captionStrong" style={{ flexShrink: 1, fontSize: options.bigText ? 18 : 15, lineHeight: options.bigText ? 23 : 20 }}>{call.text}</Text></View></Pop>
+        </View>
+      ) : null}
+      {card ? (
+        <View style={[styles.over, { top: 0, bottom: 0, justifyContent: 'center' }]} pointerEvents="none">
+          <Pop k={card.k} hold={ms(2050)} still={!motion}>
+            <View style={[styles.card, { borderColor: colors.primary }]}>
+              <View style={styles.seal}><Icon name={CARD_ICONS[card.id] ?? 'help-circle-outline'} size={34} color={colors.onPrimary} /></View>
+              <Text variant="heading" style={{ textAlign: 'center' }}>{translateDynamic(`arcade.estate.card.${card.id}.title`)}</Text>
+              <Text variant="body" tone="secondary" style={{ textAlign: 'center' }}>{translateDynamic(`arcade.estate.card.${card.id}.text`)}</Text>
+              <Text variant="caption" tone="secondary">{card.name}</Text>
+            </View>
+          </Pop>
+        </View>
+      ) : null}
+      {deed !== null && !busy ? <View style={styles.low} pointerEvents="box-none"><Deed tile={deed} v={v} owner={owner} onClose={() => setDeed(null)} /></View> : null}
+    </MatchFrame>
   );
 }

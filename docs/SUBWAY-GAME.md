@@ -22,6 +22,7 @@ Status: `CODE_COMPLETE`, database `LOCAL_SQL_VERIFIED`. **Never run on a phone.*
 Levels (`engine/rules.ts`): **Kolay** 31 m/s, five spare lives, wide openings, nothing moves, rails at the edges; **Orta** 39 m/s, three lives, obstacles
 move; **Zor** 49 m/s, two lives, open edges, the rival is faster than you. A course adds its own pace and density.
 
+Held on its side by default, home page, ride and race (option `hold` in `options.ts`; the store and the times over it stand upright).
 Controls: hold left / right, one button that jumps (on the rail of light it changes to the other side), turbo from 40 of 100 energy. Beads
 (nazar boncuğu) fill the energy. A fall puts you back 24 m; alone it costs a life, in a race it costs time.
 Stars per course and level: finished, before the rival, without a fall; 45 in all, kept on the phone with the best times.

@@ -13,6 +13,15 @@
   (`docs/GAME-PERFORMANCE.md`): materials, pixels and detail are chosen before the match, small steps while playing. `stage/` also has the light, contact shadows (no shadow maps), camera (`orbit`, `frame`),
   dice and confetti.
 
+**Landscape** (option `hold`: `wide` / `upright`). Every 3D game for more than four people has it. Games played with one's own avatar or the game's character begin on their side
+(`default: 'wide'`: Gemideki Hain, Körebe, Ejderha Geçidi, Hangisi Sahte?, Dev Top (values `wide`/`tall`), Yakan Top, Rüzgâr Kuryeleri; Racing and NIGHTFALL are always so); Mini Golf, Bowling,
+Basket Atışı, Şehrin Sahibi and Blöf begin upright and are turned in their settings.
+- `useHeld(id, options.hold, fitting)` (`kit/orientation.ts`) turns the phone and says when the 3D view may be built; `useWide(fitting)` says what the window is now. The layout follows the window, so a refused lock or a browser works too.
+- `MatchFrame`: a match whose picture lies below its bars. On its side the bars and players become a column on the left, the game's panel (`right`) one on the right; the picture keeps its place in the tree and is not built again.
+- `CardStage wide`: my plate left of my hand, the buttons right of it.
+- No window of its own over a match on its side: `useMatchKit(spec, { inline: wide })` and `OverSheet`. A `Sheet` over any low, wide screen only allows landscape, so it cannot turn the phone.
+- Turning goes only through `src/shared/utils/turnPhone.ts`; a screen that closes calls `uprightSoon`, and the next one that wants landscape within 250 ms cancels it (waiting room → match).
+
 **`<Stage3D lively>`** is for a scene of the kit that never stands still (Körebe): less smoothing. For every scene the shaders are compiled
 and the phone measured behind the loading screen (`stage/warm.ts`, `pictureCost`), and `lighten()` of the scene leaves out mirrors and beams on a phone that cannot carry them.
 

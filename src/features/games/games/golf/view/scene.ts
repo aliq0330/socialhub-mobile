@@ -295,6 +295,8 @@ export async function buildGolf(renderer: THREE.WebGLRenderer, quality: { reflec
 
   /* ------------------------------------------------ camera and hands */
   const home = { yaw: 0, pitch: 0.98, zoom: 1 };
+  /** A hole is long: on a wide picture the whole of it lies across, from the tee on the left to the cup on the right. */
+  let across = 0;
   const orbit = createOrbit(home, { yaw: 1.4, pitchMin: 0.4, pitchMax: 1.5, zoomMin: 0.4, zoomMax: 1.25 });
   let follow = false;
   let top = false;
@@ -321,7 +323,7 @@ export async function buildGolf(renderer: THREE.WebGLRenderer, quality: { reflec
     const { yaw, pitch, zoom } = orbit.now;
     const tall = top ? 1.5 : pitch;
     const ball = mineLast === null ? null : men[mineLast];
-    let want = fitDistance(corners, middle, 0, tall, camera.fov, aspect, 0.05) * zoom;
+    let want = fitDistance(corners, middle, across, tall, camera.fov, aspect, 0.05) * zoom;
     let [tx, ty, tz] = [middle.x, middle.y, middle.z];
     if (follow && ball?.at) { want = 6.6 * zoom; tx = ball.x; ty = heightAt(hole, ball.x, ball.z); tz = ball.z - 1.5; }
     const k = still || fresh ? 1 : 1 - Math.exp(-dt * 6);
@@ -334,6 +336,15 @@ export async function buildGolf(renderer: THREE.WebGLRenderer, quality: { reflec
     camera.lookAt(look);
   };
 
+  const lay = () => {
+    const next = aspect > 1.15 && !follow ? Math.PI / 2 : 0;
+    if (next === across) return;
+    across = next;
+    orbit.home({ ...home, yaw: across });
+    orbit.jump();
+    fresh = true;
+  };
+
   const splash = (x: number, z: number) => {
     spraying = 0.8;
     drops.visible = true;
@@ -343,8 +354,8 @@ export async function buildGolf(renderer: THREE.WebGLRenderer, quality: { reflec
   return {
     scene, camera, orbit,
     course,
-    resize(w, h) { aspect = w / Math.max(1, h); fresh = true; },
-    look(f, t) { follow = f; top = t; dirty = true; },
+    resize(w, h) { aspect = w / Math.max(1, h); fresh = true; lay(); },
+    look(f, t) { follow = f; top = t; lay(); dirty = true; },
     rolling: (who) => (who === undefined ? men.some((m) => m.sim) : !!men[who]?.sim),
     celebrate() { if (hole && style.motion) confetti.burst(hole.cup[0], heightAt(hole, hole.cup[0], hole.cup[1]) + 0.4, hole.cup[1], 0.07, 4.6); dirty = true; },
     ready(who) { me = who; if (who !== null) mineLast = who; else pull = null; dirty = true; },
