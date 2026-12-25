@@ -1893,7 +1893,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Testler:** tsc temiz; `npm test` 2872/2872; lint 0 hata; i18n temiz; migration kontrolü 64/63; `local_live_hints.py` 42/42; `tools/rooms/live-check.mjs` 31/31 (gerçek Postgres + gerçek Worker + uygulamanın servisleri, `pg_net` taklit); `relay-check.mjs` 24/24; `tools/workers/link-live.mjs` sahte servislerle dört durumda denendi.
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED`. **Doğrulanmadı:** gerçek gecikme, telefon.
 - **Yayın:** PR #202 birleşti (`6fcf5424`), bütün işler başarılı; canlı sunucu `a62f8fc68c7fa16e`. Canlı veritabanının deneme isteği Worker'dan 200 aldı, `live_link` açıldı; sırsız `/push` 401.
-- **Açık iş:** 4. adım (sohbet dosyaları R2'ye; sahip panelden R2'yi açar). Herkes yeni sürüme geçince Supabase tarafı `live_link.supabase = false` ile kapatılabilir.
+- **Açık iş:** 4. adım (sohbet dosyaları R2'ye) **sahibin kararıyla ertelendi** (2026-12-25; R2 kart istiyor); maliyet: `docs/COST-PLAN.md` §9. Herkes yeni sürüme geçince Supabase tarafı `live_link.supabase = false` ile kapatılabilir.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-24 (doksan birinci kayıt)

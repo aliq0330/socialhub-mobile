@@ -95,3 +95,19 @@ veritabanı tek iş parçacıklı. Kaynak: [Workers](https://developers.cloudfla
 - Canlı oyun kalemi §3'teki kaba tahminden (150 / 1.500) yüksek: bu kez kodun gerçek mesaj hızıyla hesaplandı. R2 fiyatı 2027-01-01'den sonraki 0,0185 $/GB-ay.
 - Ses: Cloudflare Realtime SFU, kişi başına günde 10 dakika. Yerel ses modülü gerektirir: Expo Go'da çalışmaz, kendi derlememiz gerekir.
 - Bugün: 1. adım ücretsiz plana sığar; canlı oyunlar için Workers Paid (5 $/ay) gerekir.
+
+## 9. Bugünkü durum: ayda 100 bin aktif, sesli konuşma yok (2026-12-25, sahibin sorusu; hesap, ölçüm değil)
+1-3. adımlar yayında, 4. adım (R2) sahibin kararıyla ertelendi. §4 ve §8 varsayımları (günde 30 bin kişi).
+
+| Kalem ($/ay) | Bugün | Bugün nerede | Supabase'de kalsaydı |
+| --- | --- | --- | --- |
+| Mekanlar | 170 | Cloudflare | 137.000 |
+| Hayaletler ve çizim | 120 | Cloudflare | ≈5.000 (yarışta 4 kişi, saniyede 7 paket) |
+| Canlı oyunlar | 340 | Cloudflare | çalışmaz |
+| Bildirimler | 90 | Cloudflare | 480 |
+| Plan, sunucu, aktif kullanıcı | 140 | Supabase | 140 |
+| Hakem ve veri çıkışı | 280 | Supabase | 280 |
+| Sohbet dosyaları (1. yılın sonu, 11 TB; dosya başına 5 indirme) | 640 | Supabase | 640 (R2'de 200) |
+| **Toplam** | **1.780** (R2 ile 1.340) | | **≈143.500**, canlı oyunlar hariç |
+
+Ek: haberler yedek için Supabase Realtime'a da yazılıyor; dinleyen olmasa da gönderim sayılırsa ≈400 $/ay'a kadar çıkabilir. Büyümeden önce `live_link.supabase = false` kararı verilmeli (yedek kapanır).
