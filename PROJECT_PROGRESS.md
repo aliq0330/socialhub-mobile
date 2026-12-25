@@ -1944,6 +1944,12 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED`. **Doğrulanmadı:** canlı Supabase'de `pg_net` (yayın akışı kendi deneme isteğiyle doğrular; olmazsa telefonlar Supabase'de kalır), gerçek gecikme, telefon.
 - **Açık iş:** 4. adım (sohbet dosyaları R2'ye; sahip panelden R2'yi açar). Herkes yeni sürüme geçince Supabase tarafı `live_link.supabase = false` ile kapatılabilir.
 
+## 10fd. Bekleme odası ekran düzeni: mockup (2026-12-25, dal `claude/vibrant-dirac-96hble`, sahibin isteği: "oyun bekleme odalarindaki buton yerleşimi mesaj akışı vs için bi düzen kuralım hem yatay hem dikey için örnek mockuplar göster")
+- **Yalnız tasarım, uygulama kodu değişmedi.** Tuval: https://claude.ai/artifact/HuqCMfduiwyzEYrsyVPRwD (öneri A: 12 ekran, B ve C seçenekleri, bugünkü ekran). Arka planlar uygulamanın kendi 3D odalarından, masaüstü Chromium'da örnek kişilerle alındı.
+- **Bugünkü ekranda görülen kusurlar:** yatayda isim etiketleri üst düğmelerin altında kalıyor; dikeyde kendi avatarı odanın çoğunu kapatıyor; mesajlar 6 saniyelik tek satır, gerisi alt sayfada.
+- **Öneri A:** üstte yalnız bilgi (çık, kod, kişiler ve hazır sayısı, "Diğer" menüsü), orta boş, solda yürüme, sağda hareket + mesaj + Hazırım, son 2-3 mesaj ekranda akar; yatayda sohbet yan panel. Dikeyde kamera daha geride başlar.
+- **Açık iş:** sahibin seçimi (A, B ya da C) bekleniyor; seçilince `LobbyHallView.tsx` ve mekân odaları (`WorldScreen.tsx`, RULES.md C.9) için uygulanır.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-25 (doksan beşinci kayıt)
 - **Görev:** Yırtık avatarlar ve oyun açılışında donma (bölüm 10fc).
