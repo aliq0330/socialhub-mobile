@@ -121,6 +121,25 @@ describe('the inbox service', () => {
     const counts = await svc.inboxCounts();
     assert.deepEqual(counts.ok && counts.value, { conversations: 1, notifications: 1, friendRequests: 0 });
   });
+  it('asks for the next page of chats after the last row, and only for the chats a hint named', async () => {
+    const raw = { id: 'a', type: 'direct', is_pinned: false, sort_at: '2026-12-23T09:00:00.123456+00:00' };
+    const { svc, calls } = service({ conversation_page: () => ({ data: { more: true, items: [raw] } }), conversation_changes: () => ({ data: { at: 't', too_many: false, items: [raw], gone: ['b'] } }) });
+    const first = await svc.conversationPage('all', '', null);
+    assert.ok(first.ok && first.value.next !== null);
+    if (!first.ok) return;
+    await svc.conversationPage('all', ' ece ', first.value.next);
+    assert.deepEqual(calls[1], ['conversation_page', { filter: 'all', search: 'ece', lim: 30, after_pinned: false, after_at: '2026-12-23T09:00:00.123456+00:00', after_id: 'a' }]);
+    const changed = await svc.conversationChanges({ ids: ['a', 'b'] });
+    assert.deepEqual(changed.ok && [changed.value.items.map((c) => c.id), changed.value.gone], [['a'], ['b']]);
+    assert.deepEqual(calls[2], ['conversation_changes', { ids: ['a', 'b'] }]);
+  });
+  it('shows the whole old list as one page while the database has no pages', async () => {
+    const { svc } = service({ list_conversations: () => ({ data: [{ id: 'a', type: 'direct', title: 'Ece' }, { id: 'b', type: 'group', title: 'Okul' }] }) });
+    const page = await svc.conversationPage('all', 'ok', null);
+    assert.deepEqual(page.ok && [page.value.items.map((c) => c.id), page.value.next], [['b'], null]);
+    const changed = await svc.conversationChanges({ ids: ['b'] });
+    assert.deepEqual(changed.ok && changed.value.items.map((c) => c.id), ['b']);
+  });
   it('does not hide a real failure behind the old function', async () => {
     const { svc, calls } = service({ notification_inbox: () => ({ error: { message: 'rate_limited' } }) });
     const r = await svc.listNotifications();

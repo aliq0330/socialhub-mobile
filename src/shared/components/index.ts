@@ -10,6 +10,7 @@ export { Icon, type IconName, type IconTone } from './Icon';
 export { ListItem } from './ListItem';
 export { Notice, type NoticeTone } from './Notice';
 export { QueryBoundary } from './QueryBoundary';
+export { LoadMore } from './LoadMore';
 export { Photo } from './Photo';
 export { ProgressBar } from './ProgressBar';
 export { Screen } from './Screen';

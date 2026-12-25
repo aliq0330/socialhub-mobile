@@ -17,6 +17,7 @@ import { SharedContent } from '../components/SharedContent';
 import { assignableRoles, can, outranks } from '../domain/permissions';
 import { MAX_DESCRIPTION, MAX_GROUP_TITLE } from '../domain/validation';
 import { chatKeys, useConversationDetail, useOverview } from '../hooks/chatQueries';
+import { syncConversations } from '../hooks/conversationSync';
 import { chatServices } from '../services';
 import type { ConversationMember, GroupInvite, GroupRole } from '../types';
 
@@ -44,7 +45,7 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
   const role = data?.myRole ?? null;
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: chatKeys.detail(conversationId) });
-    void queryClient.invalidateQueries({ queryKey: chatKeys.conversationsAll() });
+    void syncConversations(queryClient, [conversationId]);
   };
   const run = async (action: Result, success?: string) => {
     setMessage(null);

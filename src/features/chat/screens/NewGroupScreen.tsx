@@ -10,7 +10,7 @@ import { useFriendsList } from '@/features/friends';
 import { Avatar, Button, Check, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, Notice, Screen, SearchField, Text, TextField } from '@/shared/components';
 
 import { MAX_GROUP_TITLE } from '../domain/validation';
-import { chatKeys } from '../hooks/chatQueries';
+import { syncConversations } from '../hooks/conversationSync';
 import { chatServices } from '../services';
 
 /** Name a group and pick the friends to start it with. The server enforces capacity, privacy and friendship. */
@@ -33,7 +33,7 @@ export function NewGroupScreen() {
     const result = await chatServices.chat.createGroup({ title, description: '', memberIds: picked });
     setBusy(false);
     if (!result.ok) return setError(result.error.message);
-    void queryClient.invalidateQueries({ queryKey: chatKeys.conversationsAll() });
+    void syncConversations(queryClient, [result.value]);
     router.replace(ROUTES.chat(result.value));
     return undefined;
   };

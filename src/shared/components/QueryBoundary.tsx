@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import type { UseQueryResult } from '@tanstack/react-query';
 
 import type { IconName } from './Icon';
 import { EmptyState, ErrorState, LoadingState } from './StateViews';
 
 interface QueryBoundaryProps<T> {
-  query: Pick<UseQueryResult<T[]>, 'data' | 'isPending' | 'isError' | 'refetch'> & { error?: Error | null };
+  /** A `useQuery` of a list, or a `usePaged` one. */
+  query: { data: T[] | undefined; isPending: boolean; isError: boolean; error?: Error | null; refetch(): unknown };
   loadingLayout?: 'row' | 'list';
   loadingCount?: number;
   emptyTitle: string;

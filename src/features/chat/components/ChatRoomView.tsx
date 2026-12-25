@@ -62,7 +62,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
   // The whole window: the wall stays still while the keyboard or the panel comes up.
   const screen = useWindowDimensions();
   const wall = look ? <ChatWall look={look} width={screen.width} height={screen.height} /> : <GlassBackdrop />;
-  const room = useChatRoom(conversationId);
+  const room = useChatRoom(conversationId, channel);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [editing, setEditing] = useState<ChatMessage | null>(null);
   const [selected, setSelected] = useState<{ message: ChatMessage; anchor: MenuAnchor } | null>(null);

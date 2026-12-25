@@ -1,5 +1,6 @@
+import type { Page } from '../../../shared/paging/pages.ts';
 import type { ServiceResult } from '../../../shared/utils/result.ts';
-import type { InvitePreview,
+import type { ConversationChanges, ConversationCursor, ConversationView, InvitePreview,
   ChatMessage,
   ChatNotification,
   Conversation,
@@ -49,6 +50,10 @@ export interface ChatService {
   readonly source: Source;
 
   listConversations(filter: ConversationFilter, includeArchived?: boolean): Promise<ServiceResult<Conversation[]>>;
+  /** One page of my chats, pinned first, then the newest; `cursor` null is the first page. */
+  conversationPage(view: ConversationView, search: string, cursor: ConversationCursor | null): Promise<ServiceResult<Page<Conversation, ConversationCursor>>>;
+  /** Only these chats, or only what changed since a time of the server. */
+  conversationChanges(ask: { ids: string[] } | { since: string }): Promise<ServiceResult<ConversationChanges>>;
   getConversation(conversationId: string): Promise<ServiceResult<ConversationDetail>>;
   /** The one canonical direct conversation with a person (created on first use). */
   startDirect(userId: string): Promise<ServiceResult<string>>;
@@ -70,7 +75,8 @@ export interface ChatService {
   setLook(conversationId: string, look: string | null): Promise<ServiceResult<true>>;
   markDelivered(conversationId: string, upToSeq: number): Promise<ServiceResult<true>>;
   markRead(conversationId: string, upToSeq: number): Promise<ServiceResult<true>>;
-  receipts(conversationId: string): Promise<ServiceResult<Receipts>>;
+  /** Everyone's pointers, or only those of `people`. */
+  receipts(conversationId: string, people?: string[]): Promise<ServiceResult<Receipts>>;
   report(messageId: string, reason: string, details?: string | null): Promise<ServiceResult<true>>;
 
   createGroup(input: { title: string; description?: string | null; memberIds: string[] }): Promise<ServiceResult<string>>;

@@ -2,16 +2,19 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClie
 
 import { useCurrentUserId } from '@/features/account/public';
 
+import { usePaged } from '@/shared/paging';
+
 import { NOTIFICATION_PAGE } from '../domain/inbox';
 import { SHARED_PAGE } from '../domain/shared';
 import { chatServices } from '../services';
 import type { ConversationState } from '../services/chatService';
-import type { ConversationDetail, ConversationFilter, SharedKind } from '../types';
+import type { Conversation, ConversationCursor, ConversationDetail, ConversationView, SharedKind } from '../types';
+import { CONVERSATIONS_KEY, patchConversation, syncConversations } from './conversationSync';
 
 export const chatKeys = {
   all: ['chat'] as const,
-  conversations: (filter: ConversationFilter, archived = false) => [...chatKeys.all, 'conversations', filter, archived] as const,
-  conversationsAll: () => [...chatKeys.all, 'conversations'] as const,
+  conversations: (view: ConversationView, search = '') => [...CONVERSATIONS_KEY, view, search] as const,
+  conversationsAll: () => CONVERSATIONS_KEY,
   detail: (id: string) => [...chatKeys.all, 'detail', id] as const,
   shared: (id: string, kind: SharedKind) => [...chatKeys.all, 'shared', id, kind] as const,
   overview: (id: string) => [...chatKeys.all, 'overview', id] as const,
@@ -25,8 +28,18 @@ export function unwrap<T>(result: { ok: true; value: T } | { ok: false; error: {
   return result.value;
 }
 
-export function useConversations(filter: ConversationFilter = 'all', includeArchived = false) {
-  return useQuery({ queryKey: chatKeys.conversations(filter, includeArchived), queryFn: async () => unwrap(await chatServices.chat.listConversations(filter, includeArchived)) });
+/**
+ * My chats, a page at a time. What changes afterwards is put into the loaded pages by `conversationSync.ts`, so the list is read again only
+ * after some minutes.
+ */
+export function useConversations(view: ConversationView = 'all', search = '') {
+  const term = search.trim();
+  return usePaged<Conversation, ConversationCursor>({
+    queryKey: chatKeys.conversations(view, term),
+    staleTime: 3 * 60_000,
+    load: (cursor) => chatServices.chat.conversationPage(view, term, cursor),
+    idOf: (c) => c.id,
+  });
 }
 
 export function useConversationDetail(id: string) {
@@ -65,6 +78,7 @@ function useDetailChange<T>(id: string, send: (value: T) => Promise<{ ok: true; 
     },
     onSettled: () => {
       void client.invalidateQueries({ queryKey: key });
+      void syncConversations(client, [id]);
       refreshInbox(client);
     },
   });
@@ -96,9 +110,21 @@ export function useInboxCounts() {
   return useQuery({ queryKey: chatKeys.counts(), enabled: me !== null, queryFn: async () => unwrap(await chatServices.chat.inboxCounts()) });
 }
 
-/** After anything that changes what waits for me: the conversation list, the bell list and the numbers. */
+/** I changed something in one chat (read, muted, pinned, archived): shown in the lists at once, then as the server has it. */
+export function chatChanged(queryClient: QueryClient, id: string, change: Partial<Conversation>): void {
+  patchConversation(queryClient, id, change);
+  void syncConversations(queryClient, [id]);
+  refreshInbox(queryClient);
+}
+
+export const stateChange = (state: ConversationState): Partial<Conversation> => ({
+  ...(state.muted === undefined ? {} : { isMuted: state.muted }),
+  ...(state.pinned === undefined ? {} : { isPinned: state.pinned }),
+  ...(state.archived === undefined ? {} : { archivedAt: state.archived ? new Date().toISOString() : null }),
+});
+
+/** After anything that changes what waits for me: the bell list and the numbers. The chat list has its own way (`conversationSync.ts`). */
 export function refreshInbox(queryClient: QueryClient): void {
-  void queryClient.invalidateQueries({ queryKey: chatKeys.conversationsAll() });
   void queryClient.invalidateQueries({ queryKey: chatKeys.notifications() });
   void queryClient.invalidateQueries({ queryKey: chatKeys.counts() });
 }

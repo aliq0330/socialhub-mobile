@@ -1,4 +1,6 @@
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
+import type { Page } from '../../../../shared/paging/pages.ts';
+import { belongsIn, conversationCursor } from '../../domain/conversationList.ts';
 import { chatError } from '../../errors.ts';
 import { mapConversation, mapConversationDetail, mapInboxCounts, mapInvite, mapMessage, mapMessagePage, mapNotification, mapOverview, mapReceipts } from '../../domain/mappers.ts';
 import { SHARED_PAGE } from '../../domain/shared.ts';
@@ -6,8 +8,10 @@ import { unreadConversations } from '../../domain/unread.ts';
 import { NOTIFICATION_PAGE } from '../../domain/inbox.ts';
 import { validateOutgoing } from '../../domain/validation.ts';
 import type { AttachmentService, ChatService, ConversationState, ListMessagesOptions, SearchOptions } from '../chatService.ts';
-import type { ChatMessage, ChatNotification, ConversationFilter, InboxCounts, OutgoingMessage, SharedKind } from '../../types/index.ts';
+import type { ChatMessage, ChatNotification, Conversation, ConversationChanges, ConversationCursor, ConversationFilter, ConversationView, InboxCounts, OutgoingMessage, SharedKind } from '../../types/index.ts';
 import { call, callVoid, mapResult, type RpcClient } from './rpc.ts';
+
+const CONVERSATION_PAGE = 30;
 
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
@@ -33,6 +37,42 @@ export class SupabaseChatService implements ChatService {
       const now = Date.now();
       return list(raw).map((c) => mapConversation(c, now));
     });
+  }
+
+  async conversationPage(view: ConversationView, search: string, cursor: ConversationCursor | null): Promise<ServiceResult<Page<Conversation, ConversationCursor>>> {
+    const page = await mapResult(
+      call<{ more?: unknown; items?: unknown }>(this.client, 'conversation_page', { filter: view, search: search.trim() || null, lim: CONVERSATION_PAGE, after_pinned: cursor?.pinned ?? null, after_at: cursor?.at ?? null, after_id: cursor?.id ?? null }),
+      (raw) => {
+        const now = Date.now();
+        const items = list(raw?.items).map((c) => mapConversation(c, now));
+        return { items, next: raw?.more === true && items.length > 0 ? conversationCursor(items[items.length - 1]!) : null };
+      },
+    );
+    if (page.ok || page.error.code !== 'missing') return page;
+    // Before migration 20270203000000: one list of everything.
+    if (cursor) return ok({ items: [], next: null });
+    const term = search.trim().toLowerCase();
+    return mapResult(this.listConversations(view === 'archived' ? 'all' : view, view === 'archived'), (rows) => ({
+      items: rows.filter((c) => belongsIn(view, c) && (!term || c.title.toLowerCase().includes(term) || (c.lastMessagePreview ?? '').toLowerCase().includes(term))),
+      next: null,
+    }));
+  }
+
+  async conversationChanges(ask: { ids: string[] } | { since: string }): Promise<ServiceResult<ConversationChanges>> {
+    const result = await mapResult(call<Record<string, unknown>>(this.client, 'conversation_changes', 'ids' in ask ? { ids: ask.ids } : { since: ask.since }), (raw) => {
+      const now = Date.now();
+      return {
+        at: typeof raw?.at === 'string' ? raw.at : null,
+        tooMany: raw?.too_many === true,
+        items: list(raw?.items).map((c) => mapConversation(c, now)),
+        gone: list(raw?.gone).filter((id): id is string => typeof id === 'string'),
+      };
+    });
+    if (result.ok || result.error.code !== 'missing') return result;
+    const all = await this.listConversations('all', true);
+    if (!all.ok) return all;
+    if (!('ids' in ask)) return ok({ at: null, tooMany: true, items: [], gone: [] });
+    return ok({ at: null, tooMany: false, items: all.value.filter((c) => ask.ids.includes(c.id)), gone: [] });
   }
 
   getConversation(conversationId: string) {
@@ -153,7 +193,11 @@ export class SupabaseChatService implements ChatService {
     return callVoid(this.client, 'mark_read', { cid: conversationId, up_to_seq: upToSeq });
   }
 
-  receipts(conversationId: string) {
+  async receipts(conversationId: string, people?: string[]) {
+    if (people) {
+      const some = await mapResult(call<unknown>(this.client, 'get_receipts_of', { cid: conversationId, people }), mapReceipts);
+      if (some.ok || some.error.code !== 'missing') return some;
+    }
     return mapResult(call<unknown>(this.client, 'get_receipts', { cid: conversationId }), mapReceipts);
   }
 

@@ -16,6 +16,24 @@ export interface ChatChannelRef {
 
 export type ConversationType = 'direct' | 'group' | 'channel';
 export type ConversationFilter = 'all' | 'unread' | 'direct' | 'groups';
+/** What a list of chats shows; the archived ones are only in their own. */
+export type ConversationView = ConversationFilter | 'archived';
+/** Where the next page of the list starts: the last row shown. */
+export interface ConversationCursor {
+  pinned: boolean;
+  /** As the server wrote it (microseconds). */
+  at: string;
+  id: string;
+}
+export interface ConversationChanges {
+  /** Time of the server, for the next question "since". */
+  at: string | null;
+  /** More changed than fits an answer: read the list again. */
+  tooMany: boolean;
+  items: Conversation[];
+  /** Chats I am no longer in. */
+  gone: string[];
+}
 /** `game_invite` is written by the games module's server function only (a room shared into the chat), never by send_message. */
 export type MessageType = 'text' | 'image' | 'video' | 'audio' | 'file' | 'system' | 'game_invite';
 export type GroupRole = 'owner' | 'admin' | 'moderator' | 'member';
@@ -31,6 +49,8 @@ export interface Conversation {
   otherUserId: string | null;
   otherUsername: string | null;
   lastMessageAt: string | null;
+  /** Last message, or when the chat was made: the order of the list. */
+  sortAt?: string | null;
   lastMessageSeq: number | null;
   lastMessageType: MessageType | null;
   lastMessagePreview: string | null;
