@@ -1,5 +1,8 @@
 # Game engine (Phase 7)
 
+> **2026-12-25:** the rules of trivia, word chain and memory are no longer in SQL for new matches: one TypeScript engine each, judged on the table server
+> (`docs/TABLE-SERVER.md`, `docs/GAME-REFEREE.md`). Rooms, lobby, sync, results and matchmaking below are unchanged.
+
 How games work end to end, and how to add one. Decisions and the audit: `docs/PHASE-7-AUDIT.md`. Status: `docs/PHASE-7-GAMES.md`.
 
 ## 1. Principle: the server is the only judge

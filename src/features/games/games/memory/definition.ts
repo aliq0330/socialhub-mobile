@@ -7,7 +7,7 @@ export const memoryDefinition: GameDefinition = {
   manifest: {
     id: 'memory', version: '1.0.0', category: 'memory', icon: 'grid-outline', minPlayers: 1, maxPlayers: 4, estimatedMinutes: 5,
     multiplayer: true, teams: false, spectators: true, requiresRealtime: true, requiresVenue: false, hiddenInformation: true, turnBased: true,
-    platforms: ['ios', 'android', 'web'],
+    referee: true, onlineOnly: true, platforms: ['ios', 'android', 'web'],
   },
   settings: [
     { key: 'difficulty', kind: 'choice', options: MEMORY_DIFFICULTIES, default: 'medium' },

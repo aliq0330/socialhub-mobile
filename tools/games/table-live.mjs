@@ -2,8 +2,8 @@
  * The table server end to end on this machine (docs/TABLE-SERVER.md): the real Worker in Cloudflare's own runtime (workerd), a real Postgres with
  * every migration, the real Edge Function handlers, and every player an independent process with the app's own line.
  *   createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 tables && node supabase/verification/local_referee.mjs tables none
- *   node tools/games/table-live.mjs [database=tables] [cards|board|words|sport]        Needs: npm ci --prefix server/games
- * The four groups may run at the same time (own ports).
+ *   node tools/games/table-live.mjs [database=tables] [cards|board|words|sport|quiz]        Needs: npm ci --prefix server/games
+ * The five groups may run at the same time (own ports).
  */
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -21,7 +21,7 @@ import { startWorker } from './worker.mjs';
 
 const ARGS = ['-X', '-h', '/tmp', '-p', '5544', '-U', 'postgres', '-d', process.argv[2] ?? 'tables'];
 const GROUP = process.argv[3] ?? 'cards';
-const PORTS = { cards: 18190, board: 18290, words: 18390, sport: 18490 };
+const PORTS = { cards: 18190, board: 18290, words: 18390, sport: 18490, quiz: 18590 };
 const [API, PORT] = [PORTS[GROUP], PORTS[GROUP] + 1];
 const SECRET = 'x'.repeat(48);
 let failed = 0;
@@ -122,13 +122,14 @@ const GROUPS = {
   board: { chess: [{}, 2], backgammon: [{}, 2], checkers: [{}, 2], fourup: [{}, 2], mangala: [{}, 2], domino: [{}, 3], ludo: [{}, 3], battleship: [{}, 2], estate: [{}, 3] },
   words: { categories: [{}, 3], forbidden: [{}, 4], sketch: [{}, 3], vampire: [{}, 5] },
   sport: { pool: [{}, 2], golf: [{}, 3], hoops: [{}, 3], bowling: [{}, 3] },
+  quiz: { trivia: [{}, 4], word_chain: [{}, 3], memory: [{}, 2] },
 };
 const QUICK = GROUPS[GROUP];
 const CARDS = GROUP === 'cards';
 console.log(`== at the same time: ${Object.keys(QUICK).length} whole matches${CARDS ? ' (one with chips)' : ''}, a lost line, somebody who leaves, an old app${CARDS ? ', everybody gone' : ''}`);
 const shortest = async (game) => { // every number at its smallest: a shorter match with the same rules
   const m = JSON.parse(await admin(`select manifest from public.games where id = '${game}';`));
-  return Object.fromEntries(m.settings.filter((f) => (f.key !== 'seconds' || GROUP === 'words' || GROUP === 'sport') && typeof f.default === 'number').map((f) => [f.key, f.kind === 'number' ? f.min : f.options[0]]));
+  return Object.fromEntries(m.settings.filter((f) => (f.key !== 'seconds' || GROUP !== 'cards' && GROUP !== 'board') && typeof f.default === 'number').map((f) => [f.key, f.kind === 'number' ? f.min : f.options[0]]));
 };
 const first = [];
 for (const [game, [s, n]] of Object.entries(QUICK)) first.push(await room(game, await people(n), { ...(await shortest(game)), ...s }, game === 'pisti' ? 50 : 0));
@@ -136,7 +137,7 @@ const t0 = Date.now();
 const cpu0 = worker.cpu();
 const sixRun = Promise.all(first.map((r) => table(r).then((x) => { console.log(`     ${r.game} over after ${((Date.now() - t0) / 1000).toFixed(0)} s`); return x; })));
 // Which game loses a line, loses a player for good, and gets an app without the table line.
-const [LOST, LEFT, OLD] = { cards: [['pisti', 2, 4], ['batak', 4, 30], ['rummy51', 3]], board: [['ludo', 2, 10], ['estate', 4, 8], ['battleship', 2]], words: [['sketch', 3, 2], ['vampire', 6, 2], ['categories', 3]], sport: [['golf', 3, 2], ['bowling', 4, 3], ['pool', 2]] }[GROUP];
+const [LOST, LEFT, OLD] = { cards: [['pisti', 2, 4], ['batak', 4, 30], ['rummy51', 3]], board: [['ludo', 2, 10], ['estate', 4, 8], ['battleship', 2]], words: [['sketch', 3, 2], ['vampire', 6, 2], ['categories', 3]], sport: [['golf', 3, 2], ['bowling', 4, 3], ['pool', 2]], quiz: [['memory', 2, 5], ['trivia', 3, 2], ['word_chain', 3]] }[GROUP];
 const quick = async (game, n) => room(game, await people(n), { ...(await shortest(game)), ...(game === 'pisti' ? { target: 51 } : {}) });
 const [lost, left, old] = [await quick(...LOST), await quick(...LEFT), await quick(...OLD)];
 const [sleepy, plain] = CARDS ? [await quick('king', 4), await quick('colorstorm', 2)] : [];

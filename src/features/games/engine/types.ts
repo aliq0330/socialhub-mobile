@@ -51,6 +51,8 @@ export interface GameManifest {
   autoStart?: boolean;
   /** Its rules are a TypeScript engine judged by the `game-referee` Edge Function (docs/GAME-REFEREE.md); it can also be played against the computer. */
   referee?: boolean;
+  /** A referee game whose questions or words stay on the server: no match against the computer, no settings page of its own. */
+  onlineOnly?: boolean;
   /** Platforms the client module runs on. */
   platforms: readonly ('ios' | 'android' | 'web')[];
 }

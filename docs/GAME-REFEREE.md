@@ -1,6 +1,6 @@
 # Referee games: one rule book for server, phone and tests
 
-Turn-based games made after Phase 7 do not have their rules in SQL. Each has one pure TypeScript engine (`games/<id>/engine/engine.ts`,
+Games without real-time movement do not have their rules in SQL (the three of Phase 7 followed on 2026-12-25: Bil Bakalım, Kelime Zinciri, Hafıza). Each has one pure TypeScript engine (`games/<id>/engine/engine.ts`,
 interface `RefereeGame` in `referee/types.ts`) that is run in three places:
 
 | Where | What runs it |
@@ -11,6 +11,10 @@ interface `RefereeGame` in `referee/types.ts`) that is run in three places:
 
 **All games but the arena ones** run the same engines on a table server with a permanent line (`docs/TABLE-SERVER.md`, 2026-12-25); this function is their way back:
 `referee_open` says who holds a match, and the function takes it back when a phone cannot use the line.
+
+**`onlineOnly`** in a manifest: a referee game without a match against the computer and without a settings page of its own (Bil Bakalım, Kelime Zinciri, Hafıza). Their engines are in
+`games/serverGames.ts`, not in `games/referees.ts`: that list is part of the app, and with the questions in the app anybody could read the answers.
+Content: `tools/games/content.py`, then `npm run referee:build`; add questions at the end of the list (running matches know them by their place).
 
 ## A move
 1. The phone calls the function with the room id and `{ actionId, action }`. The function checks the session itself.

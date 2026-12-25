@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 
 import { handle, MAX_BODY, secureRandom, serviceKeyFrom } from '../../../../../supabase/functions/game-referee/handler.ts';
 import { bundle, OUT } from '../../../../../tools/games/build-referee.mjs';
-import { REFEREE_GAMES } from '../../games/referees.ts';
+import { SERVER_GAMES } from '../../games/serverGames.ts';
 import { GAME_DEFINITIONS } from '../../games/definitions.ts';
 
 const A = '11111111-2222-4333-8444-555555555555';
@@ -43,7 +43,7 @@ describe('game-referee function', () => {
   });
 
   it('judges exactly the games whose manifest says so', () => {
-    assert.deepEqual(GAME_DEFINITIONS.filter((d) => d.manifest.referee).map((d) => d.manifest.id).sort(), REFEREE_GAMES.map((g) => g.id).sort());
+    assert.deepEqual(GAME_DEFINITIONS.filter((d) => d.manifest.referee).map((d) => d.manifest.id).sort(), SERVER_GAMES.map((g) => g.id).sort());
   });
 
   it('refuses bad requests before the database is asked', async () => {

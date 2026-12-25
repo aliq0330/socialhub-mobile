@@ -4,7 +4,8 @@ Eklendi 2026-12-25 (sahibin isteği: "Peki diğer kart oyunlarını da Okey gibi
 Bu oyunların maçı artık Supabase hakeminde değil, açık bir hat üzerinden Cloudflare'da yönetilir:
 - **Kart:** Pişti, Batak, King, 51, Blöf, Renk Fırtınası
 - **Tahta:** Satranç, Tavla, Dama, Dörtle, Mangala, Domino, Kızma Birader, Amiral Battı, Şehrin Sahibi
-- **Kelime ve grup:** İsim Şehir, Yasak Kelime, Çiz ve Tahmin Et, Vampir Köylü
+- **Kelime ve grup:** İsim Şehir, Yasak Kelime, Çiz ve Tahmin Et, Vampir Köylü, Kelime Zinciri
+- **Bilgi ve dikkat:** Bil Bakalım, Hafıza
 - **3D fizik:** Bilardo, Mini Golf, Basket Atışı, Bowling
 
 Odalar, davetler, hızlı eşleşme, fişler, mağaza, ödüller ve hesaplar Supabase'de aynen durur; kurallar ve ekranlar değişmedi.
@@ -21,9 +22,13 @@ başında ve sonunda birer kez gidilir. Telefon da artık her hamleden sonra ver
 | Yedek | `table/ring.ts` |
 | Cloudflare nesnesi | `server/games/src/tables.ts` (`Tables`), Worker `socialhub-games` (`docs/GAMES-SERVER.md`) |
 | Hangi oyunlar | `table/wire.ts` `TABLE_GAMES`, motorlar `games/tables.ts`; veritabanında `table_games` |
-| Veritabanı | `20270204000000_game_tables.sql`: `table_open`, `table_who`, `table_put`, `table_lost`, `referee_open`; `20270205000000_more_tables.sql`: 17 oyun daha |
+| Veritabanı | `20270204000000_game_tables.sql`: `table_open`, `table_who`, `table_put`, `table_lost`, `referee_open`; `20270205000000_more_tables.sql`: 17 oyun daha; `20270206000000_last_sql_games.sql`: Bil Bakalım, Kelime Zinciri, Hafıza |
 
 Kuralları yine oyunun tek motoru uygular (`games/<id>/engine/engine.ts`, `docs/GAME-REFEREE.md`): sunucu, eski hakem, "bilgisayara karşı" ve testler aynı dosyayı çalıştırır.
+
+**Bil Bakalım, Kelime Zinciri, Hafıza** eskiden SQL ile yönetiliyordu; aynı kurallarla motora çevrildiler. Manifestlerinde `onlineOnly` yazar: bilgisayara karşı oynanmazlar.
+Soruların cevapları telefona gitmesin diye soru dosyası yalnız sunucu paketlerindedir (`games/serverGames.ts`, bir test bunu korur). Sorular ve kelimeler: `tools/games/content.py`.
+Eski SQL kuralları veritabanında durur (biten eski maçların sonuç ekranı ve geri alma için).
 
 ## Bir maç
 1. Oda ve maç her zamanki gibi Supabase'de kurulur. Oda ekranı `wss://…/table?room=<oda>` hattını açar; jeton WebSocket protokolünde gelir, Worker kim olduğunu Supabase'e sorar.
@@ -47,6 +52,7 @@ iki yol aynı anda sorarsa tam olarak biri alır.
 - Hattı hiç çalışmayan telefon (ilk görüntü 12 saniyede gelmezse, sonradan 60 saniye koparsa) ve hattı bilmeyen **eski uygulama** hamlesini hakeme gönderir. Hakem maçın masada olduğunu görür,
   masadan geri ister (`POST /table/back`, ortak sır `OKEY_BANK_SECRET`); masa durumu yazar, öbür telefonlara söyler, maç hakemde biter.
 - Masaya 60 saniye ulaşılamazsa `table_lost` maçı son yazılan durumdan hakeme verir. (Maç hiç yazılmadıysa yeniden dağıtılır.)
+- Bil Bakalım, Kelime Zinciri ve Hafıza'yı güncellenmemiş uygulama oynayamaz (hakemi çağırmayı bilmez): uygulama bir kez kapatılıp açılınca güncellenir.
 - **Bir oyunu geri almak:** `update public.table_games set is_on = false where game_id = '…';` Yeni maçlar eski yoldan gider; uygulama güncellemesi gerekmez.
 
 ## Maliyet için alınan kararlar
@@ -66,6 +72,7 @@ node --test "src/features/games/table/__tests__/*.test.ts"
 # yerel Postgres (docs/TESTING_GUIDE.md): bütün migration'lar, sonra
 node supabase/verification/local_referee.mjs tables none
 node supabase/verification/local_game_tables.mjs tables     # kim neyi çağırabilir, tek hakem, geri dönüş (ayrı bir veritabanında: sonunda migration'ı geri alıp yeniden kurar)
-node tools/games/table-live.mjs tables cards                # gerçek workerd + gerçek Postgres + ayrı süreçlerde oyuncular; board, words, sport: öbür oyunlar
-# dördü aynı anda çalışabilir (ayrı portlar), her biri kendi veritabanıyla: createdb -T tables tables2
+node tools/games/table-live.mjs tables cards                # gerçek workerd + gerçek Postgres + ayrı süreçlerde oyuncular; board, words, sport, quiz: öbür oyunlar
+node supabase/verification/local_last_sql_games.mjs last     # Bil Bakalım, Kelime Zinciri, Hafıza: SQL'den motora geçiş, eski maçlar, geri alma
+# beşi aynı anda çalışabilir (ayrı portlar), her biri kendi veritabanıyla: createdb -T tables tables2
 ```

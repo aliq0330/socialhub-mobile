@@ -35,7 +35,7 @@ export function SoloGamesScreen() {
     { id: 'racing', name: t('games.racing.name'), text: t('games.local.racingText'), pill: t('games.home.tracks', { count: RACING_TRACKS.length }), open: () => router.push(ROUTES.gameSolo('racing')) },
     { id: 'nightfall', name: t('games.home.tileNightfall'), text: t('games.local.nightfallText'), pill: t('games.home.teams', { size: DEFAULT_TEAM_SIZE }), open: () => router.push(ROUTES.gameSolo('nightfall')) },
     { id: 'okey', name: t('okey.title'), text: t('games.local.okeyText'), pill: t('games.local.okeyModes'), open: () => router.push(ROUTES.okey) },
-    ...GAME_MANIFESTS.filter((m) => m.referee).map((m) => {
+    ...GAME_MANIFESTS.filter((m) => m.referee && !m.onlineOnly).map((m) => {
       const x = gameTexts(m.id);
       const range = m.minPlayers === m.maxPlayers ? String(m.minPlayers) : `${m.minPlayers}–${m.maxPlayers}`;
       return { id: m.id, name: x.name, text: x.tagline, pill: t('arcade.kit.soloPill', { range }), open: () => router.push(ROUTES.gameSolo(m.id)) };

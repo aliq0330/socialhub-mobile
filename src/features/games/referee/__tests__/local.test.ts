@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import type { Person } from '../../engine/types.ts';
 import { GAME_DEFINITIONS } from '../../games/definitions.ts';
-import { REFEREE_GAMES } from '../../games/referees.ts';
+import { SERVER_GAMES } from '../../games/serverGames.ts';
 import { createLocalMatch } from '../local.ts';
 import { seeded } from './support.ts';
 
@@ -12,7 +12,7 @@ const ME = person('me');
 
 describe('matches against the computer', () => {
   // Games of reflexes run on the arena's own clock: kit/arena/__tests__.
-  for (const game of REFEREE_GAMES.filter((g) => !g.arena)) {
+  for (const game of SERVER_GAMES.filter((g) => !g.arena)) {
     const m = GAME_DEFINITIONS.find((d) => d.manifest.id === game.id)!.manifest;
     it(`${game.id}: runs from the first to the last move and ranks everyone`, () => {
       for (const count of new Set([m.minPlayers, m.maxPlayers])) {

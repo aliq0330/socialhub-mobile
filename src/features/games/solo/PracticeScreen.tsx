@@ -39,7 +39,7 @@ const MOST = 7;
 
 /** A referee game against the computer: choose the opponents and the rules, play, see the ranking. Nothing leaves the phone and nothing is earned. */
 export function PracticeScreen({ gameId }: { gameId: string }) {
-  const manifest = GAME_MANIFESTS.find((m) => m.id === gameId && m.referee);
+  const manifest = GAME_MANIFESTS.find((m) => m.id === gameId && m.referee && !m.onlineOnly);
   const t = useT();
   if (!manifest) return <Screen><EmptyState icon="gamepad" title={t('games.detail.notFound')} actionLabel={t('games.results.backToGames')} onAction={() => router.dismissTo(ROUTES.games)} /></Screen>;
   return (

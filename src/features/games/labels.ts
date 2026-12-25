@@ -77,7 +77,7 @@ const TEXTS: Record<string, () => GameTexts> = {
 };
 
 /** Referee games keep the texts of their own room settings with the game: `arcade.<id>.room.<key>` and `..._<value>`. */
-const REFEREE_IDS: ReadonlySet<string> = new Set(GAME_DEFINITIONS.filter((d) => d.manifest.referee).map((d) => d.manifest.id));
+const REFEREE_IDS: ReadonlySet<string> = new Set(GAME_DEFINITIONS.filter((d) => d.manifest.referee && !d.manifest.onlineOnly).map((d) => d.manifest.id));
 const SHARED_SETTINGS: ReadonlySet<string> = new Set(['rounds', 'seconds', 'lang']);
 
 /** Name, tagline, description and rules of a game, translated by id. An unknown id gets a neutral name, never raw text. */

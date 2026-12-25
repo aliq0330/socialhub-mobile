@@ -11,6 +11,7 @@ export const TABLE_GAMES = [
   'chess', 'backgammon', 'checkers', 'fourup', 'mangala', 'domino', 'ludo', 'battleship', 'estate',
   'categories', 'forbidden', 'sketch', 'vampire',
   'pool', 'golf', 'hoops', 'bowling',
+  'trivia', 'word_chain', 'memory',
 ] as const;
 export const isTableGame = (id: string | undefined): boolean => (TABLE_GAMES as readonly string[]).includes(id ?? '');
 

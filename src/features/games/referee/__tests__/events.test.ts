@@ -2,14 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { defaultSettings, GAME_MANIFESTS } from '../../engine/catalog.ts';
-import { REFEREE_GAMES } from '../../games/referees.ts';
+import { SERVER_GAMES } from '../../games/serverGames.ts';
 import { RuleError, type Step } from '../types.ts';
 import { seeded } from './support.ts';
 
 /** `game_events.type` in the database: an event with another name makes the server refuse the move, in every match. */
 const NAME = /^[A-Z_]{3,40}$/;
 
-for (const g of REFEREE_GAMES) {
+for (const g of SERVER_GAMES) {
   test(`${g.id}: every event of a match has a name the database takes`, () => {
     const m = GAME_MANIFESTS.find((x) => x.id === g.id)!;
     for (const idle of [false, true]) {

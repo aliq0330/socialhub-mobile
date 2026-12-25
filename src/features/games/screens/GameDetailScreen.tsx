@@ -46,7 +46,7 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
   const [showRooms, setShowRooms] = useState(false);
   const game = catalog.data?.find((g) => g.id === gameId);
   const texts = gameTexts(gameId);
-  const referee = GAME_MANIFESTS.some((m) => m.id === gameId && m.referee);
+  const referee = GAME_MANIFESTS.some((m) => m.id === gameId && m.referee && !m.onlineOnly);
 
   if (gamesService.source === 'unavailable') return <Screen><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
   if (!me) return <Screen><Notice tone="info" title={t('games.home.signInTitle')} message={t('games.home.signInMessage')} /></Screen>;

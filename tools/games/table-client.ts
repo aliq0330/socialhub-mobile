@@ -1,4 +1,4 @@
-import { refereeGame } from '../../src/features/games/games/referees.ts';
+import { serverGame } from '../../src/features/games/games/serverGames.ts';
 import { TableLink } from '../../src/features/games/table/link.ts';
 import type { RefAction } from '../../src/features/games/referee/types.ts';
 
@@ -12,7 +12,7 @@ interface Options {
   dropAfter?: number; offlineMs?: number; outAfter?: number; old?: boolean; stopAfter?: number; pause?: number;
 }
 const o = JSON.parse(process.argv[2] ?? '{}') as Options;
-const engine = refereeGame(o.game)!;
+const engine = serverGame(o.game)!;
 const report = { me: o.me, moves: 0, byReferee: 0, refused: [] as string[], cpuSeen: [] as string[], cpuGone: [] as string[], versions: 0, backwards: 0, leaks: 0, picturesAfterDrop: 0, status: '', results: null as unknown, ms: 0, lines: 0 };
 const started = Date.now();
 let link: TableLink | null = null;

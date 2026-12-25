@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { REFEREE_GAMES } from '../../src/features/games/games/referees.ts';
+import { SERVER_GAMES } from '../../src/features/games/games/serverGames.ts';
 import { handle } from '../functions/game-referee/handler.ts';
 import { Session, errCode, lit } from './psql.mjs';
 
@@ -30,7 +30,7 @@ const file = (f, stop = 1) => {
 };
 
 console.log('== migrations');
-const NEW = ['20261227000000_game_referee.sql', ...readdirSync(`${ROOT}migrations`).filter((f) => /_games_wave\d+\.sql$/.test(f)).sort(), '20270204000000_game_tables.sql', '20270205000000_more_tables.sql'];
+const NEW = ['20261227000000_game_referee.sql', ...readdirSync(`${ROOT}migrations`).filter((f) => /_games_wave\d+\.sql$/.test(f)).sort(), '20270204000000_game_tables.sql', '20270205000000_more_tables.sql', '20270206000000_last_sql_games.sql'];
 if (execFileSync('psql', [...ARGS, '-Atc', "select to_regclass('public.games') is null"]).toString().trim() === 't') {
   execFileSync('psql', [...ARGS, '-qc', "do $$ begin if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role bypassrls; end if; end $$"], { stdio: 'ignore' });
   for (const f of ['shim.sql', 'shim_realtime.sql', 'shim_chat.sql']) file(`${ROOT}verification/${f}`, 0); // the roles are shared by every database of the cluster
@@ -100,7 +100,7 @@ for (const fn of ['referee_open(uuid,uuid,uuid,integer)', 'referee_commit(uuid,u
 }
 for (const fn of ['referee_open(uuid,uuid,uuid,integer)', 'referee_commit(uuid,uuid,uuid,integer,uuid,jsonb)']) check(`the function's key can execute ${fn}`, (await admin(`select has_function_privilege('service_role', 'public.${fn}', 'execute');`)) === 't');
 
-const games = REFEREE_GAMES.filter((g) => ONLY.length === 0 || ONLY.includes(g.id));
+const games = SERVER_GAMES.filter((g) => ONLY.length === 0 || ONLY.includes(g.id));
 for (const g of games) {
   console.log(`== ${g.id}`);
   const row = JSON.parse(await admin(`select row_to_json(x) from public.games x where id = '${g.id}';`));
