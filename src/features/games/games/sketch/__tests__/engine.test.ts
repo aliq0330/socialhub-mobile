@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { makeMatch } from '../../../referee/__tests__/support.ts';
-import { nearly, plain, sketchEngine, type State, type View } from '../engine/engine.ts';
+import { eyes, nearly, plain, sketchEngine, type State, type View } from '../engine/engine.ts';
 import { WORDS } from '../engine/words.ts';
 
 const S = { lang: 'tr', words: 'mixed', rounds: 1, seconds: 80 };
@@ -80,7 +80,10 @@ describe('çiz ve tahmin et', () => {
     m.leave(next);
     assert.ok(m.done);
   });
-  it('everybody draws once per lap; computers play to the end', () => {
+  it('everybody draws once per lap; computers that see the paper play to the end', (t) => {
+    // What the recogniser on the phone gives: something of every drawing.
+    eyes.look = () => WORDS.filter((w) => w.art).map((w) => ({ art: w.art!, p: 0.1 }));
+    t.after(() => { eyes.look = null; });
     for (const lang of ['tr', 'en']) for (const words of ['easy', 'mixed', 'hard']) {
       const ids = ['a', 'bot-1', 'bot-2', 'bot-3'];
       const m = makeMatch(sketchEngine, ids, { lang, words, rounds: 2, seconds: 60 }, 11);
@@ -95,6 +98,18 @@ describe('çiz ve tahmin et', () => {
       assert.ok(m.done);
       assert.deepEqual(ids.map((p) => s.history.filter((h) => h.by === p).length), [2, 2, 2, 2]);
     }
+  });
+  it('without eyes (table server) the computer waits for letters and then only guesses what fits', () => {
+    const m = start();
+    while (m.view<View>(null).phase !== 'draw') m.expire();
+    const v = m.view<View>(null);
+    const p = ['a', 'b', 'c'].find((x) => x !== v.drawer)!;
+    assert.equal(sketchEngine.bot!(m.view(p), p, 'medium', m.rand), null);
+    const word = m.view<View>(v.drawer).word!;
+    const open = { ...m.view<View>(p), mask: `${word.slice(0, -1)}${word.endsWith(' ') ? ' ' : '_'}` };
+    const a = sketchEngine.bot!(open, p, 'medium', m.rand) as { type: string; text: string };
+    assert.equal(a.type, 'guess');
+    assert.equal(a.text.slice(0, -1), word.slice(0, -1));
   });
   it('a sleeping room ends by itself', () => {
     const m = start();

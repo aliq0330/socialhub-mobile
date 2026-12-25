@@ -2,7 +2,8 @@
  * The table server end to end on this machine (docs/TABLE-SERVER.md): the real Worker in Cloudflare's own runtime (workerd), a real Postgres with
  * every migration, the real Edge Function handlers, and every player an independent process with the app's own line.
  *   createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 tables && node supabase/verification/local_referee.mjs tables none
- *   node tools/games/table-live.mjs [database=tables]        Needs: npm ci --prefix server/games
+ *   node tools/games/table-live.mjs [database=tables] [cards|board|words|sport]        Needs: npm ci --prefix server/games
+ * The four groups may run at the same time (own ports).
  */
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -19,7 +20,9 @@ import { Session, errCode, lit } from '../../supabase/verification/psql.mjs';
 import { startWorker } from './worker.mjs';
 
 const ARGS = ['-X', '-h', '/tmp', '-p', '5544', '-U', 'postgres', '-d', process.argv[2] ?? 'tables'];
-const [API, PORT] = [18190, 18191];
+const GROUP = process.argv[3] ?? 'cards';
+const PORTS = { cards: 18190, board: 18290, words: 18390, sport: 18490 };
+const [API, PORT] = [PORTS[GROUP], PORTS[GROUP] + 1];
 const SECRET = 'x'.repeat(48);
 let failed = 0;
 let passed = 0;
@@ -96,6 +99,8 @@ async function room(game, players, settings = {}, stake = 0) {
   if (s.error) throw new Error(`${game}: ${s.error}`);
   // Nobody gets a reward for a match of a few seconds.
   await admin(`update public.game_sessions set started_at = now() - interval '15 minutes' where id = '${s.value}';`);
+  // The word games wait for clocks of 45 seconds and more: in this throwaway database a round takes a few.
+  if (GROUP === 'words') await admin(`update public.game_sessions set state = jsonb_set(state, '{settings,seconds}', '${game === 'forbidden' ? 3 : 10}') where id = '${s.value}';`);
   return { id: c.value, session: s.value, game, players };
 }
 const DIR = fileURLToPath(new URL('.', import.meta.url));
@@ -111,33 +116,46 @@ const table = (r, extras = {}) => Promise.all(r.players.map((_, i) => seat(r, i,
 const info = async (r) => JSON.parse(await admin(`select jsonb_build_object('status', s.status, 'judge', s.judge, 'events', (select count(*) from public.game_events e where e.session_id = s.id), 'results', (select count(*) from public.game_results x where x.session_id = s.id), 'rewards', (select count(*) from public.reward_events x where x.session_id = s.id), 'outcomes', (select jsonb_object_agg(x.user_id, x.outcome) from public.game_results x where x.session_id = s.id)) from public.game_sessions s where s.id = '${r.session}';`));
 const fine = (reports) => reports.every((x) => !x.crashed && x.status === 'completed' && x.leaks === 0 && x.backwards === 0);
 
-console.log('== at the same time: six whole matches (one with chips), a lost line, somebody who leaves, an old app, everybody gone');
-const QUICK = { pisti: [{ target: 51 }, 2], batak: [{}, 4], king: [{}, 4], rummy51: [{}, 3], bluff: [{}, 2], colorstorm: [{}, 4] };
+// Settings and number of players of each game.
+const GROUPS = {
+  cards: { pisti: [{ target: 51 }, 2], batak: [{}, 4], king: [{}, 4], rummy51: [{}, 3], bluff: [{}, 2], colorstorm: [{}, 4] },
+  board: { chess: [{}, 2], backgammon: [{}, 2], checkers: [{}, 2], fourup: [{}, 2], mangala: [{}, 2], domino: [{}, 3], ludo: [{}, 3], battleship: [{}, 2], estate: [{}, 3] },
+  words: { categories: [{}, 3], forbidden: [{}, 4], sketch: [{}, 3], vampire: [{}, 5] },
+  sport: { pool: [{}, 2], golf: [{}, 3], hoops: [{}, 3], bowling: [{}, 3] },
+};
+const QUICK = GROUPS[GROUP];
+const CARDS = GROUP === 'cards';
+console.log(`== at the same time: ${Object.keys(QUICK).length} whole matches${CARDS ? ' (one with chips)' : ''}, a lost line, somebody who leaves, an old app${CARDS ? ', everybody gone' : ''}`);
 const shortest = async (game) => { // every number at its smallest: a shorter match with the same rules
   const m = JSON.parse(await admin(`select manifest from public.games where id = '${game}';`));
-  return Object.fromEntries(m.settings.filter((f) => f.key !== 'seconds' && typeof f.default === 'number').map((f) => [f.key, f.kind === 'number' ? f.min : f.options[0]]));
+  return Object.fromEntries(m.settings.filter((f) => (f.key !== 'seconds' || GROUP === 'words' || GROUP === 'sport') && typeof f.default === 'number').map((f) => [f.key, f.kind === 'number' ? f.min : f.options[0]]));
 };
 const first = [];
 for (const [game, [s, n]] of Object.entries(QUICK)) first.push(await room(game, await people(n), { ...(await shortest(game)), ...s }, game === 'pisti' ? 50 : 0));
 const t0 = Date.now();
 const cpu0 = worker.cpu();
 const sixRun = Promise.all(first.map((r) => table(r).then((x) => { console.log(`     ${r.game} over after ${((Date.now() - t0) / 1000).toFixed(0)} s`); return x; })));
-const [lost, left, old, sleepy, plain] = [await room('pisti', await people(2), { target: 51 }), await room('batak', await people(4), await shortest('batak')), await room('rummy51', await people(3), { rounds: 3 }), await room('king', await people(4), await shortest('king')), await room('colorstorm', await people(2), await shortest('colorstorm'))];
-const lostRun = Promise.all([seat(lost, 0, { pause: 120 }), seat(lost, 1, { dropAfter: 4, offlineMs: 6000, pause: 120 })]);
-const leftRun = Promise.all([seat(left, 0), seat(left, 1), seat(left, 2), seat(left, 3, { outAfter: 30 })]);
+// Which game loses a line, loses a player for good, and gets an app without the table line.
+const [LOST, LEFT, OLD] = { cards: [['pisti', 2, 4], ['batak', 4, 30], ['rummy51', 3]], board: [['ludo', 2, 10], ['estate', 4, 8], ['battleship', 2]], words: [['sketch', 3, 2], ['vampire', 6, 2], ['categories', 3]], sport: [['golf', 3, 2], ['bowling', 4, 3], ['pool', 2]] }[GROUP];
+const quick = async (game, n) => room(game, await people(n), { ...(await shortest(game)), ...(game === 'pisti' ? { target: 51 } : {}) });
+const [lost, left, old] = [await quick(...LOST), await quick(...LEFT), await quick(...OLD)];
+const [sleepy, plain] = CARDS ? [await quick('king', 4), await quick('colorstorm', 2)] : [];
+const lostRun = table(lost, { 0: { pause: 120 }, 1: { dropAfter: LOST[2], offlineMs: 6000, pause: 120 } });
+const leftRun = table(left, { [LEFT[1] - 1]: { outAfter: LEFT[2] } });
 const oldRun = (async () => {
-  const two = [seat(old, 0, { pause: 60 }), seat(old, 1, { pause: 60 })];
+  const last = old.players.length - 1;
+  const others = old.players.slice(0, last).map((_, i) => seat(old, i, { pause: 60 }));
   await new Promise((r) => setTimeout(r, 700));
-  return Promise.all([...two, seat(old, 2, { old: true })]);
+  return Promise.all([...others, seat(old, last, { old: true })]);
 })();
-const sleepyRun = (async () => {
+const sleepyRun = !CARDS ? null : (async () => {
   const early = await Promise.all(sleepy.players.map((_, i) => seat(sleepy, i, { stopAfter: 3 + i })));
   for (let i = 0; i < 60 && (await info(sleepy)).judge === 'table'; i += 1) await new Promise((r) => setTimeout(r, 500));
   const judge = (await info(sleepy)).judge;
   return { early, judge, late: await table(sleepy) };
 })();
 const say = (name, p) => p.then((x) => { console.log(`     ${name} done after ${((Date.now() - t0) / 1000).toFixed(0)} s`); return x; });
-const [six, a, b, c, d] = await Promise.all([say('six matches', sixRun), say('lost line', lostRun), say('leaving', leftRun), say('old app', oldRun), say('everybody gone', sleepyRun)]);
+const [six, a, b, c, d] = await Promise.all([say('whole matches', sixRun), say('lost line', lostRun), say('leaving', leftRun), say('old app', oldRun), ...(CARDS ? [say('everybody gone', sleepyRun)] : [])]);
 const seconds = (Date.now() - t0) / 1000;
 const moves = six.flat().reduce((a, x) => a + (x.moves ?? 0), 0);
 for (const [i, r] of first.entries()) {
@@ -148,27 +166,29 @@ for (const [i, r] of first.entries()) {
 }
 console.log(`     ${moves} moves in ${seconds.toFixed(0)} s; processor ${(worker.cpu() - cpu0).toFixed(1)} s; asked: ${JSON.stringify(Object.fromEntries(Object.entries(asked).filter(([k]) => !k.includes(' '))))}`);
 check('the database was asked once at the start and once at the end of each match', first.every((r) => times(r, 'table_open') === 1 && times(r, 'table_put') === 1 && times(r, 'referee_open') === 0), asked);
-{
+if (CARDS) {
   const chips = JSON.parse(await admin(`select jsonb_agg(jsonb_build_object('kind', kind, 'delta', delta)) from public.chip_transactions where match_id = '${first[0].session}';`));
   check('the chips of the table went to the winner', chips.filter((c) => c.kind === 'stake').length === 2 && chips.filter((c) => c.kind === 'payout' || c.kind === 'refund').reduce((a, c) => a + c.delta, 0) === 100, chips);
 }
 
 check('lost line: the match went on and ended for both', fine(a), a);
 check('lost line: the other one saw the computer sit down and get up again', a[0].cpuSeen.includes(lost.players[1]) && a[0].cpuGone.includes(lost.players[1]), a[0]);
-check('lost line: whoever came back played on', a[1].lines === 2 && a[1].picturesAfterDrop > 3 && a[1].moves > 4, a[1]);
+check('lost line: whoever came back played on', a[1].lines === 2 && a[1].picturesAfterDrop > 3 && a[1].moves > LOST[2], a[1]);
 {
   const s = await info(left);
-  check('leaving: the others finished, the one who left has lost', b.slice(0, 3).every((x) => x.status === 'completed') && b[3].status === 'left' && s.outcomes[left.players[3]] === 'loss' && s.results === 4, { b, s });
+  check('leaving: the others finished, the one who left has lost', b.slice(0, -1).every((x) => x.status === 'completed') && b.at(-1).status === 'left' && s.outcomes[left.players.at(-1)] === 'loss' && s.results === left.players.length, { b, s });
 }
 {
   const s = await info(old);
-  check('an app without the line: the match went to the referee function, everybody finished', c.every((x) => x.status === 'completed') && c.every((x) => x.byReferee > 0) && s.judge === 'referee' && s.results === 3, { c, s });
+  check('an app without the line: the match went to the referee function, everybody finished', c.every((x) => x.status === 'completed') && c.every((x) => x.byReferee > 0) && s.judge === 'referee' && s.results === old.players.length, { c, s });
 }
+if (CARDS) {
 check('everybody gone: the match waited in the database', d.judge === 'free', d.judge);
 check('everybody gone: they came back and finished it', fine(d.late), d.late);
+}
 
-console.log('== the server stops in the middle and starts again; the result waits for the database');
-{
+if (CARDS) {
+  console.log('== the server stops in the middle and starts again; the result waits for the database');
   const run = table(plain, { 0: { pause: 150 }, 1: { pause: 150 } });
   await new Promise((r) => setTimeout(r, 4000));
   worker.stop();
@@ -185,7 +205,7 @@ console.log('== the server stops in the middle and starts again; the result wait
 console.log('== the door');
 {
   const get = (u, init) => fetch(`http://127.0.0.1:${PORT}${u}`, init).then((r) => r.status);
-  const s = plain.session;
+  const s = left.session;
   check('taking a match back needs the secret', (await get(`/table/back?session=${s}&at=t0`, { method: 'POST' })) === 401 && (await get(`/table/back?session=${s}&at=t0`, { method: 'POST', headers: { 'x-okey-secret': 'x'.repeat(47) } })) === 401);
   check('only well-formed names', (await get(`/table/back?session=${s}&at=../x`, { method: 'POST', headers: { 'x-okey-secret': SECRET } })) === 404 && (await get(`/table?room=x`)) === 426);
   const st = await fetch(`http://127.0.0.1:${PORT}/table/status`).then((r) => r.json());

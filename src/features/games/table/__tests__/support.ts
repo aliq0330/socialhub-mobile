@@ -1,6 +1,6 @@
 import { referee, type CommittedStep, type StoredMatch } from '../../referee/core.ts';
 import { seeded } from '../../referee/__tests__/support.ts';
-import { TABLE_ENGINES, tableEngine } from '../../games/tables.ts';
+import { TABLE_ENGINES, tableEngine, tableWeight } from '../../games/tables.ts';
 import { TableHub, type PutMode, type SavedMatch, type TableBank, type TableLine } from '../hub.ts';
 import type { FromTable, TablePicture } from '../wire.ts';
 
@@ -42,7 +42,7 @@ export function makeTable(game: string, players: string[], settings: Record<stri
   };
   const saved = new Map<string, SavedMatch | null>();
   const errors: unknown[] = [];
-  const make = () => new TableHub({ games: tableEngine, bank, now: () => t.now, rand, save: (k, m) => saved.set(k, m && (JSON.parse(JSON.stringify(m)) as SavedMatch)), log: (w, e) => { if (!db.down) errors.push([w, e]); }, most: 3 });
+  const make = () => new TableHub({ games: tableEngine, weight: tableWeight, bank, now: () => t.now, rand, save: (k, m) => saved.set(k, m && (JSON.parse(JSON.stringify(m)) as SavedMatch)), log: (w, e) => { if (!db.down) errors.push([w, e]); }, most: 3 });
   const box = { hub: make() };
   const settle = () => new Promise<void>((r) => setImmediate(r));
 

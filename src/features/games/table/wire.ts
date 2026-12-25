@@ -6,7 +6,12 @@
  *         {t:'at', at}  the match is on another object, connect there · {t:'back'}  the referee function judges it from here on
  *         {t:'over'}    the result is written: ask the database · {t:'no', code}  refused for good
  */
-export const TABLE_GAMES = ['pisti', 'batak', 'king', 'rummy51', 'bluff', 'colorstorm'] as const;
+export const TABLE_GAMES = [
+  'pisti', 'batak', 'king', 'rummy51', 'bluff', 'colorstorm',
+  'chess', 'backgammon', 'checkers', 'fourup', 'mangala', 'domino', 'ludo', 'battleship', 'estate',
+  'categories', 'forbidden', 'sketch', 'vampire',
+  'pool', 'golf', 'hoops', 'bowling',
+] as const;
 export const isTableGame = (id: string | undefined): boolean => (TABLE_GAMES as readonly string[]).includes(id ?? '');
 
 export interface TablePicture {

@@ -5,7 +5,8 @@ import { CLOSE_AGAIN, CLOSE_DONE } from '../wire.ts';
 
 import { TABLE_ENGINES, id, makeTable } from './support.ts';
 
-const people = (game: string) => (game === 'king' ? ['a', 'b', 'c', 'd'] : ['a', 'b', 'c']);
+/** Two for the duels, four where four belong together, five vampires, otherwise three. */
+const people = (game: string) => ['a', 'b', 'c', 'd', 'e'].slice(0, ({ king: 4, forbidden: 4, vampire: 5, chess: 2, backgammon: 2, checkers: 2, fourup: 2, mangala: 2, battleship: 2, pool: 2 } as Record<string, number>)[game] ?? 3);
 /** Everybody plays by the computer's advice until the match is over. */
 async function play(t: ReturnType<typeof makeTable>, seats: Awaited<ReturnType<ReturnType<typeof makeTable>['sit']>>[], until = () => false) {
   for (let i = 0; i < 40_000 && t.db.live && !until(); i += 1) {
@@ -206,6 +207,15 @@ describe('the table server', () => {
     assert.deepEqual(p.got, [{ t: 'at', at: 't1' }]);
     assert.equal(p.closed, CLOSE_AGAIN);
     assert.equal(t.box.hub.stats().lines, 0);
+  });
+
+  it('a game with much arithmetic counts for several tables, and gives them back', async () => {
+    const t = makeTable('bowling', ['a', 'b']);
+    const hub = t.box.hub as unknown as { load: number };
+    const seats = [await t.sit('a'), await t.sit('b')];
+    assert.equal(hub.load, 8);
+    await play(t, seats);
+    assert.equal(hub.load, 0);
   });
 
   it('a match that everybody left is dropped', async () => {

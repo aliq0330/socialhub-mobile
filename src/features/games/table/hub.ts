@@ -56,6 +56,8 @@ export interface SavedMatch { session: string; room: string; game: string; versi
 
 export interface TableHubOptions {
   games(id: string): RefereeGame | null;
+  /** How many ordinary matches one of this game counts for (its arithmetic); 1 when missing. */
+  weight?(id: string): number;
   bank: TableBank;
   now(): number;
   rand(): number;
@@ -105,6 +107,8 @@ export class TableHub {
   private readonly timing: TableTiming;
   private readonly most: number;
   private lines = 0;
+  /** The running matches, each with the weight of its game. */
+  private load = 0;
 
   constructor(o: TableHubOptions) {
     this.o = o;
@@ -132,6 +136,7 @@ export class TableHub {
     };
     if (s.row.state.engine !== undefined) this.look(m);
     this.matches.set(s.room, m);
+    this.load += this.o.weight?.(s.game) ?? 1;
     return m;
   }
 
@@ -148,7 +153,7 @@ export class TableHub {
     this.lines += 1;
     let m: Match | { at: string } | null | undefined = this.matches.get(room);
     if (!m) {
-      if (!this.opening.has(room) && this.matches.size + this.opening.size >= this.most) return this.dismiss(line, { t: 'at', at: next }, CLOSE_AGAIN);
+      if (!this.opening.has(room) && this.load + this.opening.size >= this.most) return this.dismiss(line, { t: 'at', at: next }, CLOSE_AGAIN);
       let p = this.opening.get(room);
       if (!p) {
         p = this.open(room).finally(() => this.opening.delete(room));
@@ -325,7 +330,7 @@ export class TableHub {
   }
 
   private end(m: Match, word: FromTable | null): void {
-    this.matches.delete(m.room);
+    if (this.matches.delete(m.room)) this.load -= this.o.weight?.(m.game) ?? 1;
     this.o.save(m.session, null);
     for (const l of [...m.lines]) this.dismiss(l, word, word ? CLOSE_DONE : CLOSE_AGAIN);
   }

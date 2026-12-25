@@ -1,4 +1,4 @@
-import { tableEngine } from '../../../src/features/games/games/tables.ts';
+import { tableEngine, tableWeight } from '../../../src/features/games/games/tables.ts';
 import { TableHub, TABLE_FAST, TABLE_TIMING, type OpenedMatch, type SavedMatch, type TableBank } from '../../../src/features/games/table/hub.ts';
 import { Ring, type RingRow } from '../../../src/features/games/table/ring.ts';
 import { TABLE_SILENCE_MS } from '../../../src/features/games/table/wire.ts';
@@ -73,7 +73,7 @@ export class Tables implements DurableObject {
       },
     };
     this.hub = new TableHub({
-      games: tableEngine, bank, now: () => Date.now(), rand: secureRandom, timing: env.TABLE_FAST === '1' ? TABLE_FAST : TABLE_TIMING,
+      games: tableEngine, weight: tableWeight, bank, now: () => Date.now(), rand: secureRandom, timing: env.TABLE_FAST === '1' ? TABLE_FAST : TABLE_TIMING,
       save: (session, match) => { this.ring.set(session, match); this.write(); },
       log: (what, e, game) => console.error('table', what, game ?? '', String(e)),
     });

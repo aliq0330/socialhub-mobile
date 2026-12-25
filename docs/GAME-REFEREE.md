@@ -9,7 +9,7 @@ interface `RefereeGame` in `referee/types.ts`) that is run in three places:
 | Against the computer | `referee/local.ts` on the phone (`solo/PracticeScreen.tsx`) |
 | Tests | `node --test`, and `supabase/verification/local_referee.sh` against a real Postgres |
 
-**Six card games** (Pişti, Batak, King, 51, Blöf, Renk Fırtınası) run the same engines on a table server with a permanent line (`docs/TABLE-SERVER.md`, 2026-12-25); this function is their way back:
+**All games but the arena ones** run the same engines on a table server with a permanent line (`docs/TABLE-SERVER.md`, 2026-12-25); this function is their way back:
 `referee_open` says who holds a match, and the function takes it back when a phone cannot use the line.
 
 ## A move

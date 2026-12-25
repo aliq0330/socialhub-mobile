@@ -7507,6 +7507,7 @@ var WORDS = LIST.trim().split("\n").map((line) => {
 var PICK_MS = 15e3;
 var REVEAL_MS = 7e3;
 var MAX_GUESS2 = 32;
+var BLIND_GUESSES = 12;
 var letters = (s) => [...s].map((c, i) => c === " " ? -1 : i).filter((i) => i >= 0);
 var wordOf = (i, lang) => WORDS[i][lang];
 function plain2(raw) {
@@ -7694,6 +7695,7 @@ var sketchEngine = {
     if (v.phase !== "draw" || v.drawer === me || v.solved.some((x) => x.by === me)) return null;
     const list = fits4(v, new Set(v.log.filter((e) => e.text).map((e) => plain2(e.text))));
     const seen = eyes.look?.() ?? null;
+    if (!seen && (!v.mask.replaceAll(" ", "").match(/[^_]/) || list.length > BLIND_GUESSES)) return null;
     if (seen && seen.length === 0) return null;
     const word = (seen && !(level === "easy" && rand() < 0.45) ? bestOf(list, seen, level, rand) : null) ?? list[Math.floor(rand() * list.length)];
     return word === void 0 ? null : { type: "guess", text: WORDS[word][v.lang] };

@@ -1,7 +1,7 @@
 # Gerçek zamanlı oyunların sunucusu (Cloudflare)
 
 `server/games/`: adı `socialhub-games` olan Worker. NIGHTFALL, sekiz arena oyunu (Hava Hokeyi, Kafa Topu, Körebe, Gemideki Hain, Yakan Top, Dev Top, Ejderha Geçidi, Hangisi Sahte?)
-Okey ve altı kart oyunu (Pişti, Batak, King, 51, Blöf, Renk Fırtınası: `docs/TABLE-SERVER.md`) burada oynanır. Mekanların sunucusundan (`socialhub-rooms`, `docs/ROOMS-SERVER.md`) ayrıdır: bir oyunun değişmesi mekanlardaki bağlantıları kesmez.
+Okey ve hakemli 23 oyun (kart, tahta, kelime, fizik: `docs/TABLE-SERVER.md`) burada oynanır. Mekanların sunucusundan (`socialhub-rooms`, `docs/ROOMS-SERVER.md`) ayrıdır: bir oyunun değişmesi mekanlardaki bağlantıları kesmez.
 
 Oyun kuralları burada yazılı değildir. Aynı ortak kod çalışır: `src/features/**/engine`, `server/nightfall/src/{hub,arena}.ts`, `server/okey/src/connect.ts`,
 `src/features/okey/room/manager.ts`. Eski Node sunucuları (`server/nightfall`, `server/okey`) aynı dosyaları kullanır ve geri dönüş yolu olarak durur.
@@ -45,7 +45,7 @@ npm run typecheck --prefix server/games
 CLOUDFLARE=1 node tools/nightfall/live-match.mjs 8 4 25     # 8 bağımsız oyuncu, tam NIGHTFALL maçı
 CLOUDFLARE=1 node tools/nightfall/arena-live.mjs 8 60       # sekiz arena oyunundan birer maç
 CLOUDFLARE=1 node tools/okey/live-match.mjs                 # dört oyuncu; kopma, bilgisayarın devralması, geri dönüş
-node tools/games/table-live.mjs tables                      # altı kart oyunu, yerel Postgres ile (docs/TABLE-SERVER.md)
+node tools/games/table-live.mjs tables cards                # ve board, words, sport: ortak masanın oyunları, yerel Postgres ile (docs/TABLE-SERVER.md)
 ```
 `CLOUDFLARE=1`, Worker'ı Cloudflare'ın kendi çalıştırıcısıyla (workerd) bu bilgisayarda açar. Canlı sunucuya karşı: `live-match.mjs 8 4 25 wss://socialhub-games.aliq0330.workers.dev/ws`.
 
