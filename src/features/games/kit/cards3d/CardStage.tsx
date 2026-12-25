@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type * as THREE from 'three';
 
 import { HudStage } from '../HudStage';
@@ -12,7 +13,7 @@ import type { Card3 } from './places';
 import { createCardTable, type CardTable } from './table';
 
 /** The screen as the cards need it: its size and the strip my hand lies in. */
-export interface Geo { w: number; h: number; strip: { top: number; high: number } }
+export interface Geo { w: number; h: number; strip: { top: number; high: number; /** Where it begins from the left, and its width: on a phone on its side it lies between my plate and the buttons. */ left: number; wide: number } }
 export interface Anchor { at: Point; /** The name hangs over the point, or stands under it. */ side: 'over' | 'under'; node: ReactNode; /** Width of the name plate. */ wide?: number; /** Not a name: keeps its width. */ plain?: boolean }
 export interface CardStageHandle { burst(x: number, z: number, color: string, strong?: boolean): void; finale(): void }
 
@@ -50,10 +51,17 @@ interface Props {
   shade?: number;
   most?: number;
   radius?: number;
+  /** A phone on its side: my plate (`under`) to the left of my hand, the buttons (`over`) to the right, one above the other; `top` lies in the left corner and takes no height. */
+  wide?: boolean;
+  /** The card may cover my hand. */
+  cardLow?: boolean;
 }
+/** Widths beside my hand on a phone on its side. */
+const [PLATE, BUTTONS] = [206, 168];
 
 /** A 3D card table with everything around it: the bars, the names at the chairs, my hand (docs/CARD-GAMES.md). The game only says where cards are. */
-export function CardStage({ ref, options, style, view, motion, time, label, frame, cards, hand, handLabel, chairs, onTap, onTable, onCarry, onDrop, onLand, top, over, under, card, children, shade, most, radius }: Props) {
+export function CardStage({ ref, options, style, view, motion, time, label, frame, cards, hand, handLabel, chairs, onTap, onTable, onCarry, onDrop, onLand, top, over, under, card, children, shade, most, radius, wide = false, cardLow }: Props) {
+  const insets = useSafeAreaInsets();
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<CardTable | null>(null);
   const [live, setLive] = useState(0);
@@ -62,7 +70,8 @@ export function CardStage({ ref, options, style, view, motion, time, label, fram
   const [low, setLow] = useState(0);
   const [places, setPlaces] = useState<Readonly<Record<string, { x: number; y: number }>> | null>(null);
   const first = useRef(true);
-  const geo = useMemo<Geo>(() => ({ w: size.w, h: size.h, strip: { top: size.h - low - hand, high: hand } }), [size, low, hand]);
+  const [left, right] = wide ? [insets.left + PLATE, insets.right + BUTTONS] : [0, 0];
+  const geo = useMemo<Geo>(() => ({ w: size.w, h: size.h, strip: { top: size.h - low - hand, high: hand, left, wide: size.w - left - right } }), [size, low, hand, left, right]);
 
   const acts = useRef({ onTap, onTable, onCarry, onDrop, onLand, geo });
   acts.current = { onTap, onTable, onCarry, onDrop, onLand, geo };
@@ -102,15 +111,15 @@ export function CardStage({ ref, options, style, view, motion, time, label, fram
   return (
     <View style={{ flex: 1 }} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setSize((s) => (s.w === width && s.h === height ? s : { w: width, h: height })); }}>
       <HudStage
-        shade={shade} card={card}
-        onPads={(a, b) => setPads((p) => (p.top === a && p.bottom === b ? p : { top: a, bottom: b }))}
+        shade={shade} card={card} cardLow={cardLow}
+        onPads={(a, b) => { const over = wide ? 38 : a; setPads((p) => (p.top === over && p.bottom === b ? p : { top: over, bottom: b })); }}
         stage={<Stage3D key={shape} ref={stage} build={build} options={options} label={label} onReady={(s) => { scene.current = s as CardTable; first.current = true; setLive((n) => n + 1); }} />}
         top={top}
         bottom={(
           <View pointerEvents="box-none">
-            {over}
+            {wide ? null : over}
             {hand > 0 ? <View style={{ height: hand }} pointerEvents="none" accessible accessibilityLabel={handLabel} /> : null}
-            <View pointerEvents="box-none" onLayout={(e) => setLow(Math.round(e.nativeEvent.layout.height))}>{under}</View>
+            <View pointerEvents="box-none" onLayout={(e) => setLow(Math.round(e.nativeEvent.layout.height))}>{wide ? <View style={{ height: Math.max(8, insets.bottom - 6) }} /> : under}</View>
           </View>
         )}
       >
@@ -123,6 +132,12 @@ export function CardStage({ ref, options, style, view, motion, time, label, fram
             return <View key={k} pointerEvents="box-none" style={{ position: 'absolute', left, width: wide, alignItems: 'center', ...(a.side === 'over' ? { bottom: size.h - p.y } : { top: p.y }) }}>{a.node}</View>;
           }) : null}
         </SmallTags.Provider>
+        {wide ? (
+          <>
+            <View pointerEvents="box-none" style={{ position: 'absolute', left: insets.left, bottom: insets.bottom, width: PLATE }}>{under}</View>
+            <View pointerEvents="box-none" style={{ position: 'absolute', right: insets.right + 8, bottom: insets.bottom + 8, width: BUTTONS - 16 }}>{over}</View>
+          </>
+        ) : null}
         {children}
       </HudStage>
     </View>

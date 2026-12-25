@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -20,9 +21,11 @@ import { Joystick } from '../../kit/arena/Joystick';
 import type { ArenaView } from '../../kit/arena/referee';
 import { useParty, type PartyScene } from '../../kit/arena/useParty';
 import { MatchTop } from '../../kit/MatchTop';
+import { OverSheet } from '../../kit/OverSheet';
 import { Pop } from '../../kit/Pop';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
 import { useOptionsRead } from '../../kit/useGameOptions';
+import { useHeld } from '../../kit/orientation';
 import { useMatchKit } from '../../kit/useMatchKit';
 import { personName } from '../../labels';
 import type { GameViewProps } from '../types';
@@ -142,7 +145,7 @@ function showing(f: PartyScene<SimView> | null, slot: string): PartyScene<SimVie
   return { ...f, v: { ...v, men: v.men.map((m, i) => (i === seat ? null : m)), ice: [{ seat, x: v.own.x + 1.3, z: v.own.z - 0.1, r: 0.3 }] }, at: f.at.map((a, i) => (i === seat ? null : a)) };
 }
 
-function Ship({ snapshot: given, session, me, playing, act, onLeave, connection }: GameViewProps) {
+function Ship({ snapshot: given, session, me, playing, act, onLeave, connection, fitting = false }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -153,8 +156,12 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection 
   const win = space ?? screen;
   const trying = useTryingSlot('starship');
   const wide = win.width > win.height * 1.05;
-  const kit = useMatchKit(starshipKit);
+  // on its side the settings and the chat are views over the match, never windows of their own (kit/OverSheet.tsx)
+  const ChatFrame = wide ? OverSheet : Sheet;
+  const kit = useMatchKit(starshipKit, { inline: wide && !fitting });
   const { options, audio, feel, motion } = kit;
+  // the match turns the phone on its side; the picture is built once it has turned
+  const held = useHeld('starship', options.hold, fitting);
   const local = session.id === 'local';
   // against the computer one may choose the side; the server has no such rule
   const [wish] = useState(String(options.side));
@@ -301,9 +308,10 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection 
   return (
     <View style={styles.root} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setSpace((s) => (s?.width === width && s.height === height ? s : { width, height })); }}>
       <View style={styles.fill}>
-        {crew ? <Stage3D key={shape} ref={stage} build={build} options={options} label={g && g.room >= 0 ? t('arcade.starship.sceneLabel', { room: t(`arcade.starship.place.${ROOM_IDS[g.room]!}`) }) : t('arcade.starship.title')} onReady={onReady} lively /> : null}
+        {crew && held ? <Stage3D key={shape} ref={stage} build={build} options={options} label={g && g.room >= 0 ? t('arcade.starship.sceneLabel', { room: t(`arcade.starship.place.${ROOM_IDS[g.room]!}`) }) : t('arcade.starship.title')} onReady={onReady} lively /> : null}
       </View>
       {options.names && g && !over && ph !== 'eject' ? <View style={styles.fill} pointerEvents="none">{Array.from({ length: seats }, (_, i) => <Tag key={i} i={i} text={name(i)} bad={g.mates.includes(i) || (traitor && i === seat)} color={i === seat ? colors.text : SEAT_COLORS[i % 8]!} places={places} w={win.width} h={win.height} />)}</View> : null}
+      {fitting ? null : <StatusBar hidden={wide} />}
       {buttons ? (
         <View style={[styles.bottom, options.swap ? { flexDirection: 'row-reverse' } : null, { paddingHorizontal: side, paddingBottom: bottom }]} pointerEvents="box-none">
           <Joystick size={Math.round(u * 2)} area={{ w: Math.min(win.width * 0.5, 250), h: Math.round(wide ? Math.min(win.height * 0.62, 230) : 210) }} fixed={options.stick === 'fixed'} label={t('arcade.starship.stick')} onChange={controls.stick} />
@@ -345,7 +353,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection 
         </View>
       ) : null}
       <ArenaWait hud={{ status: hud.status, count: 0, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.starship.others')} motion={motion} />
-      <Sheet visible={chat && table} title={t('arcade.starship.chat')} onClose={() => setChat(false)}><RoomChat roomId={snapshot.room.id} /></Sheet>
+      <ChatFrame visible={chat && table} title={t('arcade.starship.chat')} onClose={() => setChat(false)}><RoomChat roomId={snapshot.room.id} /></ChatFrame>
       {kit.sheet}
     </View>
   );

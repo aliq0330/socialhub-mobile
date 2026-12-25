@@ -8,6 +8,7 @@ export const golfKit: KitSpec<GolfSound> = {
   is3d: true,
   without: ['speed', 'confirm'],
   options: [
+    { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'upright' },
     { key: 'time', kind: 'choice', options: ['day', 'sunset', 'night'], default: 'day' },
     { key: 'wall', kind: 'choice', options: ['wood', 'white', 'candy'], default: 'wood' },
     { key: 'view', kind: 'choice', options: ['course', 'follow', 'top'], default: 'course' },

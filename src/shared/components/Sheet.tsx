@@ -14,6 +14,8 @@ import { Text } from './Text';
 
 /** iOS gives a Modal only portrait by default, which turns a landscape screen (the 3D games) while a sheet is open. */
 const SUPPORTED_ORIENTATIONS = ['portrait', 'portrait-upside-down', 'landscape', 'landscape-left', 'landscape-right'] as const;
+/** Over a screen that lies on its side the window has to stay so too: a phone held upright would turn the locked screen under it. */
+const SIDEWAYS = ['landscape', 'landscape-left', 'landscape-right'] as const;
 
 interface SheetProps {
   visible: boolean;
@@ -76,7 +78,7 @@ function DrawnSheet({ visible, title, onClose, children, dim = true, minHeight }
       animationType="slide"
       onRequestClose={onClose}
       statusBarTranslucent
-      supportedOrientations={SUPPORTED_ORIENTATIONS}
+      supportedOrientations={wide ? SIDEWAYS : SUPPORTED_ORIENTATIONS}
     >
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <Pressable

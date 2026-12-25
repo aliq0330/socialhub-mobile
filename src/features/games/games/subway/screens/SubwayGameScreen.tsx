@@ -1,4 +1,5 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -12,8 +13,9 @@ import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { useCurrentUserId } from '@/features/account/public';
 import { Button, Icon, Text } from '@/shared/components';
 
-import { usePictureOptions } from '../../../kit/PictureSheet';
+import { useTurned } from '../../../kit/orientation';
 import { Pop } from '../../../kit/Pop';
+import { useOptionsRead } from '../../../kit/useGameOptions';
 import { gamesService } from '../../../services';
 import { RideClock, RideCount, RideCue, RideLives, RideWay, TurboMeter } from '../components/RideHud';
 import { NO_BUTTONS, SIDE_PADDING, SubwayControls, type HeldButtons, type TapButton } from '../components/SubwayControls';
@@ -24,6 +26,7 @@ import { bestKey } from '../engine/best';
 import { COURSE_IDS, type RunSetup } from '../engine/rules';
 import { freshSeed, type RunResult, type SessionMode } from '../engine/session';
 import { COURSE_LABEL, FALL_HINT, LEVEL_LABEL, RIDER_LABEL } from '../labels';
+import { useRideOptions } from '../options';
 import { RIVAL_OF } from '../riders';
 import { formatRaceTime } from '../room';
 import { recordRun, useRideChoice, useSubwayBest } from '../store';
@@ -42,7 +45,7 @@ const createStyles = (t: Theme) => ({
   light: { color: t.colors.onHud },
   card: { alignSelf: 'stretch' as const, maxWidth: 460, borderRadius: t.radius.xl, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, padding: t.spacing.xl, gap: t.spacing.md },
   result: { position: 'absolute' as const, left: 14, right: 14, alignItems: 'center' as const },
-  resultCard: { alignSelf: 'stretch' as const, borderRadius: t.radius.xxl, backgroundColor: t.colors.hud, borderWidth: 1, borderColor: t.colors.hudHair, padding: 16, gap: 12 },
+  resultCard: { alignSelf: 'center' as const, width: '100%' as const, maxWidth: 520, borderRadius: t.radius.xxl, backgroundColor: t.colors.hud, borderWidth: 1, borderColor: t.colors.hudHair, padding: 16, gap: 12 },
   resultTitle: { color: t.colors.onHud, fontSize: 27, lineHeight: 32, ...displayText(t), textAlign: 'center' as const },
   stars: { flexDirection: 'row' as const, justifyContent: 'center' as const, gap: 14 },
   star: { alignItems: 'center' as const, gap: 2, width: 86 },
@@ -71,8 +74,15 @@ export function SubwayGameScreen() {
   const still = useReducedMotion();
   useNoSwipeBack();
 
-  const handle = usePictureOptions('subway');
+  const handle = useRideOptions();
   const { options } = handle;
+  // The game turns the phone on its side; the store and the times, opened over it, stand upright like the rest of the app.
+  const wide = width > height * 1.05;
+  const focused = useIsFocused();
+  const known = useOptionsRead('subway');
+  const turned = useTurned(!known ? null : options.hold === 'wide' && focused);
+  const edge = wide ? Math.max(insets.left, insets.right) : 0;
+  const head = Math.max(insets.top, wide ? 6 : 0);
   const { choice, read, choose } = useRideChoice();
   const { table } = useSubwayBest();
   const me = useCurrentUserId();
@@ -145,7 +155,8 @@ export function SubwayGameScreen() {
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      {read ? (
+      <StatusBar hidden={wide} />
+      {read && turned ? (
         <SubwayGame
           ref={game} setup={shown} rider={choice.rider} rival={rival} held={held} resting={mode === 'home'} hints={options.hints}
           onMode={setMode} onResult={onResult} onStatus={onStatus} onFrame={sound.frame} onSound={sound.tell} attempt={attempt}
@@ -161,7 +172,7 @@ export function SubwayGameScreen() {
       ) : null}
 
       {riding ? (
-        <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
+        <View style={[styles.top, { top: head + 8, left: 14 + edge, right: 14 + edge }]} pointerEvents="box-none">
           <View style={styles.topRow} pointerEvents="box-none">
             <View style={styles.corner}><RideLives /></View>
             <RideClock />
@@ -176,9 +187,9 @@ export function SubwayGameScreen() {
       ) : null}
       {riding && !paused ? (
         <>
-          <View style={[styles.centre, { top: insets.top + 128 }]} pointerEvents="none"><RideCue /></View>
-          <View style={[styles.centre, { top: height * 0.26 }]} pointerEvents="none"><RideCount still={still} /></View>
-          <View style={[styles.bottom, { paddingBottom: insets.bottom + 14, paddingHorizontal: SIDE_PADDING }]} pointerEvents="box-none">
+          <View style={[styles.centre, { top: wide ? 84 : insets.top + 128 }]} pointerEvents="none"><RideCue /></View>
+          <View style={[styles.centre, { top: height * (wide ? 0.2 : 0.26) }]} pointerEvents="none"><RideCount still={still} /></View>
+          <View style={[styles.bottom, { paddingBottom: insets.bottom + (wide ? 6 : 14), paddingHorizontal: SIDE_PADDING + edge }]} pointerEvents="box-none">
             <View style={{ alignItems: 'flex-end' }}><TurboMeter width={hudWidth} /></View>
             <SubwayControls held={held} onTap={tap} />
           </View>

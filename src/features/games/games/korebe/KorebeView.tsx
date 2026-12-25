@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +18,7 @@ import { useParty } from '../../kit/arena/useParty';
 import { MatchTop } from '../../kit/MatchTop';
 import { Pop } from '../../kit/Pop';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
+import { useHeld } from '../../kit/orientation';
 import { useMatchKit } from '../../kit/useMatchKit';
 import { personName } from '../../labels';
 import type { GameViewProps } from '../types';
@@ -110,15 +112,18 @@ function useControls(on: boolean, toggle: boolean) {
   }), [press, read, running]);
 }
 
-export function KorebeView({ snapshot, session, me, playing, act, onLeave, connection }: GameViewProps) {
+export function KorebeView({ snapshot, session, me, playing, act, onLeave, connection, fitting = false }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const win = useWindowDimensions();
   const wide = win.width > win.height;
-  const kit = useMatchKit(korebeKit);
+  // on its side the settings are a view over the match, never a window of their own (kit/OverSheet.tsx)
+  const kit = useMatchKit(korebeKit, { inline: wide && !fitting });
   const { options, audio, feel, motion } = kit;
+  // the match turns the phone on its side; the picture is built once it has turned
+  const held = useHeld('korebe', options.hold, fitting);
   const { hud, frame, seats } = useParty(korebeSim, { snapshot, session, playing, act }, String(options.figure), digest);
   const seat = me ? session.players.findIndex((p) => p.id === me) : -1;
   const name = useCallback((n: number): string => { const p = session.players[n]; return p ? (p.id === me ? t('games.results.you') : personName(p)) : t(`arcade.korebe.${BOTS[n % 7]!}`); }, [session.players, me, t]);
@@ -253,8 +258,9 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
   return (
     <View style={styles.root}>
       <View style={styles.fill}>
-        <Stage3D key={shape} ref={stage} build={build} options={options} label={g ? t('arcade.korebe.sceneLabel', { name: name(g.ebe) }) : t('arcade.korebe.title')} onReady={onReady} lively />
+        {held ? <Stage3D key={shape} ref={stage} build={build} options={options} label={g ? t('arcade.korebe.sceneLabel', { name: name(g.ebe) }) : t('arcade.korebe.title')} onReady={onReady} lively /> : null}
       </View>
+      {fitting ? null : <StatusBar hidden={wide} />}
       {buttons ? (
         <View style={[styles.bottom, options.swap ? { flexDirection: 'row-reverse' } : null, { paddingHorizontal: Math.max(insets.left, insets.right, 14), paddingBottom: bottom }]} pointerEvents="box-none">
           <Joystick size={Math.round(u * 2)} area={{ w: padW, h: padH }} fixed={options.stick === 'fixed'} half={!blind} label={t('arcade.korebe.stick')} onChange={controls.stick} />

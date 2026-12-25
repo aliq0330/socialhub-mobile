@@ -8,11 +8,13 @@ import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { Icon, Text } from '@/shared/components';
 
 import { StageNotice } from '../../components/StageNotice';
+import { MatchFrame } from '../../kit/MatchFrame';
 import { MatchTop } from '../../kit/MatchTop';
 import { Pop } from '../../kit/Pop';
 import { Seats } from '../../kit/Seats';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
 import { TimeRing } from '../../kit/TimeRing';
+import { useHeld, useWide } from '../../kit/orientation';
 import { useMatchKit } from '../../kit/useMatchKit';
 import { personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
@@ -26,9 +28,7 @@ import { buildBowling, type BowlingScene } from './view/scene';
 import { SHOES, ScoreSheet, SheetRow } from './view/ScoreSheet';
 
 const createStyles = (t: Theme) => ({
-  root: { flex: 1, backgroundColor: t.colors.background },
   sheet: { paddingHorizontal: 12, paddingTop: 7 },
-  stage: { flex: 1, minHeight: 0, marginTop: 7 },
   over: { position: 'absolute' as const, left: 14, right: 14, top: '14%' as const, alignItems: 'center' as const },
   sign: { paddingHorizontal: 28, paddingVertical: 10, borderRadius: 22, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.85), borderWidth: 2.5 },
   deck: { position: 'absolute' as const, right: 12, top: 12, width: 78, height: 70, borderRadius: 14, backgroundColor: withAlpha(t.colors.background, 0.78), borderWidth: 1.5, borderColor: t.colors.border },
@@ -44,12 +44,14 @@ const createStyles = (t: Theme) => ({
 const SPINS = [-900, -450, 0, 450, 900] as const;
 interface Mine { index: number; balls: number[]; deck: number; sent: boolean }
 
-export function BowlingView({ session, me, playing, offset, act, onLeave, connection }: GameViewProps) {
+export function BowlingView({ session, me, playing, offset, act, onLeave, connection, fitting = false }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const kit = useMatchKit(bowlingKit);
+  const wide = useWide(fitting);
+  const kit = useMatchKit(bowlingKit, { inline: wide });
+  const held = useHeld('bowling', kit.options.hold, fitting);
   const { options, audio, feel, motion } = kit;
   const v = session.view as Match;
   const seat = me ? v.players.indexOf(me) : -1;
@@ -232,50 +234,56 @@ export function BowlingView({ session, me, playing, offset, act, onLeave, connec
   const line = over ? t('arcade.bowling.finished') : watching ? t('arcade.bowling.watching', { name: name(hero) }) : done || v.phase !== 'play' ? t('arcade.kit.waitingOthers') : t('arcade.bowling.ball', { n: Math.min(mine.current.balls.length + 1, last ? 3 : 2) });
 
   return (
-    <View style={styles.root}>
-      <MatchTop title={t('arcade.bowling.title', { n: v.index + 1, all: v.frames })} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={v.phase === 'play' && now >= v.begun && now <= v.until ? <TimeRing deadline={new Date(v.until).toISOString()} offset={offset} total={v.seconds} /> : undefined} />
-      <Seats me={me} motion={motion} seats={v.players.map((id, i) => ({ person: session.players.find((p) => p.id === id)!, color: SHOES[i]!, line: v.gone.includes(id) ? t('arcade.bowling.left') : t('arcade.bowling.strikes', { count: strikesOf(id) }), score: String(points(shown(id))), active: v.phase === 'play' && rowOf(shown(id)) >= 2, out: v.gone.includes(id) }))} />
-      <View style={styles.sheet}><SheetRow frames={shown(hero)} color={SHOES[v.players.indexOf(hero)]!} live={over ? -1 : v.index} /></View>
-      <View style={{ paddingTop: 4 }}><StageNotice error={error} connection={connection} watching={!playing && !over} /></View>
-      <View style={styles.stage}>
+    <MatchFrame
+      wide={wide} sheet={kit.sheet}
+      top={<MatchTop title={t('arcade.bowling.title', { n: v.index + 1, all: v.frames })} line={line} big={options.bigText} side={wide} onLeave={onLeave} onSettings={kit.openSettings} clock={v.phase === 'play' && now >= v.begun && now <= v.until ? <TimeRing deadline={new Date(v.until).toISOString()} offset={offset} total={v.seconds} /> : undefined} />}
+      people={(
+        <>
+          <Seats me={me} motion={motion} side={wide} seats={v.players.map((id, i) => ({ person: session.players.find((p) => p.id === id)!, color: SHOES[i]!, line: v.gone.includes(id) ? t('arcade.bowling.left') : t('arcade.bowling.strikes', { count: strikesOf(id) }), score: String(points(shown(id))), active: v.phase === 'play' && rowOf(shown(id)) >= 2, out: v.gone.includes(id) }))} />
+          <View style={wide ? { paddingHorizontal: 10 } : styles.sheet}><SheetRow frames={shown(hero)} color={SHOES[v.players.indexOf(hero)]!} live={over ? -1 : v.index} /></View>
+          <View style={{ paddingTop: 4 }}><StageNotice error={error} connection={connection} watching={!playing && !over} /></View>
+        </>
+      )}
+      stage={held ? (
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.bowling.sceneLabel', { count: count(deckNow) })}
           onReady={(s) => { const b = s as BowlingScene; scene.current = b; moving.current.clear(); order.forEach((p, i) => b.deck(i, i === 0 && !watching ? mine.current.deck : v.deck[p]!)); setLive((n) => n + 1); }}
         />
-        {!showCard ? (
-          <View style={styles.deck} pointerEvents="none" accessible accessibilityLabel={t('arcade.bowling.standing', { count: count(deckNow) })}>
-            {SPOTS.map(([x, z], i) => { const up = (deckNow & (1 << i)) !== 0; return <View key={i} style={{ position: 'absolute', left: 32 + (x / 0.1524) * 9.4, top: 9 + (-z - 18.288) / 0.2639 * -13 + 39, width: 10, height: 10, borderRadius: 5, backgroundColor: up ? colors.text : 'transparent', borderWidth: 1.5, borderColor: up ? colors.text : colors.borderStrong }} />; })}
-          </View>
-        ) : null}
-        {power !== null ? (
-          <View style={styles.meter} pointerEvents="none">
-            <Text variant="captionStrong" style={{ fontVariant: ['tabular-nums'] }}>{t('arcade.bowling.speed', { n: Math.round(speedOf(power) * 3.6) })}</Text>
-            <View style={{ height: 8, borderRadius: 4, backgroundColor: withAlpha(colors.text, 0.18), overflow: 'hidden' }}><View style={{ height: 8, width: `${Math.max(6, power / 10)}%`, backgroundColor: power > 850 ? colors.danger : power > 350 ? colors.success : colors.warning }} /></View>
-          </View>
-        ) : null}
-        {can && options.spin === 'buttons' ? (
-          <View style={styles.spins}>
-            {SPINS.map((s) => (
-              <Pressable key={s} onPress={() => { setSpin(s); audio.play('tap', { volume: 0.5 }); feel('tap'); }} style={[styles.spin, spin === s ? { borderColor: colors.primary, backgroundColor: withAlpha(colors.primary, 0.25) } : null]} accessibilityRole="button" accessibilityState={{ selected: spin === s }} accessibilityLabel={t(s === 0 ? 'arcade.bowling.spinNone' : s < 0 ? 'arcade.bowling.spinLeft' : 'arcade.bowling.spinRight', { n: Math.abs(s) > 500 ? 2 : 1 })}>
-                <Icon name={s === 0 ? 'arrow-up' : s < 0 ? 'return-up-back' : 'return-up-forward'} size={Math.abs(s) > 500 ? 28 : 21} color={spin === s ? colors.primary : colors.text} />
-              </Pressable>
-            ))}
-          </View>
-        ) : can && options.hints && power === null && (v.index === 0 || mine.current.balls.length === 0) ? <View style={styles.hint} pointerEvents="none"><View style={styles.pill}><Text variant="caption" style={{ textAlign: 'center' }}>{t('arcade.bowling.hint')}</Text></View></View> : null}
-        {call && !showCard ? (
-          <View style={styles.over} pointerEvents="none">
-            <Pop k={call.k} hold={SWEEP_MS} still={!motion}>
-              <View style={[styles.sign, { borderColor: call.color }]}>
-                <Text variant="display" style={{ color: call.color, fontSize: 44, lineHeight: 54 }}>{call.text}</Text>
-                {call.line ? <Text variant="bodyStrong">{call.line}</Text> : null}
-              </View>
-            </Pop>
-          </View>
-        ) : null}
-        {counting > 0 ? <View style={styles.count} pointerEvents="none"><Pop k={`c${counting}`} still={!motion}><Text variant="display" style={{ fontSize: 110, lineHeight: 130, color: colors.primary }}>{counting}</Text></Pop></View> : null}
-        {showCard ? <View style={styles.card}><ScoreSheet v={v} name={name} /></View> : null}
-      </View>
-      <View style={{ height: insets.bottom, backgroundColor: colors.background }}>{kit.sheet}</View>
-    </View>
+      ) : null}
+      foot={<View style={{ height: insets.bottom, backgroundColor: colors.background }} />}
+    >
+      {!showCard ? (
+        <View style={styles.deck} pointerEvents="none" accessible accessibilityLabel={t('arcade.bowling.standing', { count: count(deckNow) })}>
+          {SPOTS.map(([x, z], i) => { const up = (deckNow & (1 << i)) !== 0; return <View key={i} style={{ position: 'absolute', left: 32 + (x / 0.1524) * 9.4, top: 9 + (-z - 18.288) / 0.2639 * -13 + 39, width: 10, height: 10, borderRadius: 5, backgroundColor: up ? colors.text : 'transparent', borderWidth: 1.5, borderColor: up ? colors.text : colors.borderStrong }} />; })}
+        </View>
+      ) : null}
+      {power !== null ? (
+        <View style={styles.meter} pointerEvents="none">
+          <Text variant="captionStrong" style={{ fontVariant: ['tabular-nums'] }}>{t('arcade.bowling.speed', { n: Math.round(speedOf(power) * 3.6) })}</Text>
+          <View style={{ height: 8, borderRadius: 4, backgroundColor: withAlpha(colors.text, 0.18), overflow: 'hidden' }}><View style={{ height: 8, width: `${Math.max(6, power / 10)}%`, backgroundColor: power > 850 ? colors.danger : power > 350 ? colors.success : colors.warning }} /></View>
+        </View>
+      ) : null}
+      {can && options.spin === 'buttons' ? (
+        <View style={styles.spins}>
+          {SPINS.map((s) => (
+            <Pressable key={s} onPress={() => { setSpin(s); audio.play('tap', { volume: 0.5 }); feel('tap'); }} style={[styles.spin, spin === s ? { borderColor: colors.primary, backgroundColor: withAlpha(colors.primary, 0.25) } : null]} accessibilityRole="button" accessibilityState={{ selected: spin === s }} accessibilityLabel={t(s === 0 ? 'arcade.bowling.spinNone' : s < 0 ? 'arcade.bowling.spinLeft' : 'arcade.bowling.spinRight', { n: Math.abs(s) > 500 ? 2 : 1 })}>
+              <Icon name={s === 0 ? 'arrow-up' : s < 0 ? 'return-up-back' : 'return-up-forward'} size={Math.abs(s) > 500 ? 28 : 21} color={spin === s ? colors.primary : colors.text} />
+            </Pressable>
+          ))}
+        </View>
+      ) : can && options.hints && power === null && (v.index === 0 || mine.current.balls.length === 0) ? <View style={styles.hint} pointerEvents="none"><View style={styles.pill}><Text variant="caption" style={{ textAlign: 'center' }}>{t('arcade.bowling.hint')}</Text></View></View> : null}
+      {call && !showCard ? (
+        <View style={styles.over} pointerEvents="none">
+          <Pop k={call.k} hold={SWEEP_MS} still={!motion}>
+            <View style={[styles.sign, { borderColor: call.color }]}>
+              <Text variant="display" style={{ color: call.color, fontSize: 44, lineHeight: 54 }}>{call.text}</Text>
+              {call.line ? <Text variant="bodyStrong">{call.line}</Text> : null}
+            </View>
+          </Pop>
+        </View>
+      ) : null}
+      {counting > 0 ? <View style={styles.count} pointerEvents="none"><Pop k={`c${counting}`} still={!motion}><Text variant="display" style={{ fontSize: 110, lineHeight: 130, color: colors.primary }}>{counting}</Text></Pop></View> : null}
+      {showCard ? <View style={styles.card}><ScoreSheet v={v} name={name} wide={wide} /></View> : null}
+    </MatchFrame>
   );
 }

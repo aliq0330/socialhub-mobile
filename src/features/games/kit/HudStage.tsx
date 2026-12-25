@@ -24,7 +24,7 @@ const createStyles = (t: Theme) => ({
  * A 3D picture that fills the whole screen with the match's bars floating on it. `onPads` says how much of the picture the bars cover, so that
  * the scene can keep its table in the free part (`seatCamera.pad`).
  */
-export function HudStage({ stage, top, bottom, card, children, onPads, shade }: { stage: ReactNode; top: ReactNode; bottom: ReactNode; /** How high the darkening behind the lower bar goes, when part of that bar belongs to the picture. */ shade?: number; /** The result of a round, over the lower bar: the picture moves up to stay in sight. */ card?: ReactNode; children?: ReactNode; /** `height` = of the whole picture (less than the screen in the fitting room). */ onPads: (top: number, bottom: number, card: number, height: number) => void }) {
+export function HudStage({ stage, top, bottom, card, cardLow = false, children, onPads, shade }: { /** The result lies over the lower bar too (a phone on its side has no room above it). */ cardLow?: boolean; stage: ReactNode; top: ReactNode; bottom: ReactNode; /** How high the darkening behind the lower bar goes, when part of that bar belongs to the picture. */ shade?: number; /** The result of a round, over the lower bar: the picture moves up to stay in sight. */ card?: ReactNode; children?: ReactNode; /** `height` = of the whole picture (less than the screen in the fitting room). */ onPads: (top: number, bottom: number, card: number, height: number) => void }) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const [pads, setPads] = useState({ top: 0, bottom: 0, card: 0, height: 0 });
@@ -41,7 +41,7 @@ export function HudStage({ stage, top, bottom, card, children, onPads, shade }: 
       <View style={styles.fill} pointerEvents="box-none">{children}</View>
       <View style={styles.top} pointerEvents="box-none" onLayout={(e) => set('top', e.nativeEvent.layout.height)}>{top}</View>
       <View style={styles.bottom} pointerEvents="box-none" onLayout={(e) => set('bottom', e.nativeEvent.layout.height)}><View style={styles.low} pointerEvents="box-none">{bottom}</View></View>
-      {card ? <View style={[styles.bottom, { bottom: pads.bottom + 8 }]} pointerEvents="box-none" onLayout={(e) => set('card', e.nativeEvent.layout.height + 14)}><View style={[styles.low, { paddingHorizontal: 14 }]} pointerEvents="box-none">{card}</View></View> : null}
+      {card ? <View style={[styles.bottom, { bottom: cardLow ? 10 : pads.bottom + 8 }]} pointerEvents="box-none" onLayout={(e) => set('card', e.nativeEvent.layout.height + 14)}><View style={[styles.low, { paddingHorizontal: 14 }]} pointerEvents="box-none">{card}</View></View> : null}
     </View>
   );
 }

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 
 import { useT } from '@/core/i18n';
 import { useStyles, withAlpha, type Theme } from '@/core/theme';
@@ -25,6 +25,7 @@ export function RoundCard({ title, line, rows, children, ready, waiting, onNext,
 }) {
   const t = useT();
   const styles = useStyles(createStyles);
+  const { height } = useWindowDimensions();
   return (
     <Pop k={title} still={still} style={styles.wrap}>
       <View style={styles.card} accessibilityLiveRegion="polite">
@@ -35,7 +36,7 @@ export function RoundCard({ title, line, rows, children, ready, waiting, onNext,
           </View>
           <TimeRing deadline={deadline} offset={offset} total={total} size={42} />
         </View>
-        <ScrollView style={{ maxHeight: 230 }} contentContainerStyle={{ gap: 5 }}>
+        <ScrollView style={{ maxHeight: Math.min(230, height * 0.4) }} contentContainerStyle={{ gap: 5 }}>
           {rows.map((r) => (
             <View key={r.key} style={[styles.row, r.best ? styles.best : null]}>
               <Text variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>{r.name}</Text>
