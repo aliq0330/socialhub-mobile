@@ -37,6 +37,9 @@ export function topicAccess(env: AccessEnv, token: string, name: string, topic: 
       return ask(env, token, 'can_use_chat_topic', { topic: name });
     case 'game':
       return ask(env, token, 'can_use_game_topic', { topic: name });
+    case 'lobby':
+      // whoever may hear the news of a room may stand in its lobby
+      return ask(env, token, 'can_use_game_topic', { topic: `game:${topic.room}` });
     case 'venue':
       return roomAccess(env, token, topic.room);
     case 'draw':

@@ -6,7 +6,7 @@ import { topicAccess, type AccessEnv } from './access.ts';
 import { take, type Buckets } from './limits.ts';
 
 /** People of one game room, spectators included; a channel of a community may have many more readers. */
-const MAX_SOCKETS = { ghost: 120, draw: 120, game: 120, venue: 250, inbox: 5, chat: 1000 } as const;
+const MAX_SOCKETS = { ghost: 120, lobby: 40, draw: 120, game: 120, venue: 250, inbox: 5, chat: 1000 } as const;
 /** Sockets one person keeps (a reconnect leaves a dead one behind for a moment). */
 const MAX_PER_USER = 3;
 /** Ghosts send 5 to 10 packets a second, a pen 9. */
@@ -23,7 +23,7 @@ const STALE_MS = 45_000;
 const SWEEP_MS = 30_000;
 const CHECKS_PER_SWEEP = 20;
 /** How long a permission is believed. The database says at once when somebody is removed from a group (`push`). */
-const RECHECK_MS = { ghost: 5 * 60_000, draw: 5 * 60_000, game: 5 * 60_000, chat: 5 * 60_000, venue: 2 * 60_000, inbox: 15 * 60_000 } as const;
+const RECHECK_MS = { ghost: 5 * 60_000, lobby: 60_000, draw: 5 * 60_000, game: 5 * 60_000, chat: 5 * 60_000, venue: 2 * 60_000, inbox: 15 * 60_000 } as const;
 /** An inbox is open as long as the app is: it wakes only for its permission checks, not every half minute. */
 const sweepOf = (topic: Name): number => (isHintTopic(topic) ? RECHECK_MS[topic.kind] : SWEEP_MS);
 

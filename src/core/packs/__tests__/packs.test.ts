@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
@@ -22,7 +22,7 @@ const GROUPS: ReadonlyArray<{ pack: RegExp; root: string; asked: Set<string>; le
   { pack: /^game-small/, root: 'games', asked: new Set(['checkers', 'domino', 'estate', 'fourup', 'golf', 'hockey', 'mangala', 'pool'].flatMap((g) => [...names(`features/games/games/${g}/view/scene.ts`, /packed\('small', '([^']+)'\)/g)])), least: 11 },
   { pack: /^game-cards/, root: 'games/cards', asked: names('features/games/kit/cards3d/sheets.ts', /packed\('cards', '([^']+)'\)/g), least: 7 },
   { pack: /^game-rooms/, root: 'games/rooms', asked: names('features/games/kit/stage/room.ts', /packed\('rooms', '([^']+)'\)/g), least: 9 },
-  ...['chess', 'dodgeball', 'dragon', 'giantball', 'hideseek', 'korebe', 'starship'].map((g) => ({ pack: new RegExp(`^game-${g}`), root: `games/${g}`, asked: new Set(readdirSync(join(ROOT, 'src/features/games/games', g, 'view')).filter((f) => f.endsWith('.ts')).flatMap((f) => [...src(`features/games/games/${g}/view/${f}`).matchAll(new RegExp(`packed\\('${g}', '([^']+)'\\)`, 'g'))].map((m) => m[1]!))), least: 3 })),
+  ...['chess', 'dodgeball', 'dragon', 'giantball', 'hideseek', 'korebe', 'starship'].map((g) => ({ pack: new RegExp(`^game-${g}`), root: `games/${g}`, asked: new Set(['view', 'lobby'].filter((d) => existsSync(join(ROOT, 'src/features/games/games', g, d))).flatMap((d) => readdirSync(join(ROOT, 'src/features/games/games', g, d)).filter((f) => f.endsWith('.ts')).map((f) => `${d}/${f}`)).flatMap((f) => [...src(`features/games/games/${g}/${f}`).matchAll(new RegExp(`packed\\('${g}', '([^']+)'\\)`, 'g'))].map((m) => m[1]!))), least: 3 })),
 ];
 const bytes = (f: string) => {
   const b = readFileSync(f);

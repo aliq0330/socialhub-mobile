@@ -12,7 +12,8 @@ describe('topics of the relay', () => {
   it('knows the names the database decides about, and nothing else', () => {
     assert.deepEqual(parseTopic(`game:${ROOM}:ghost`), { kind: 'ghost', room: ROOM });
     assert.deepEqual(parseTopic(`game:${ROOM}:draw:${ME}`), { kind: 'draw', room: ROOM, drawer: ME });
-    for (const bad of ['', 'game', `game:${ROOM}:draw`, `game:${ROOM}:draw:x`, `game:${ROOM}:ghost:${ME}`, `game:x:ghost`, `game:${ROOM}:draw:${ME}:x`, `room:${ROOM}`]) assert.equal(parseTopic(bad), null, bad);
+    assert.deepEqual(parseTopic(`game:${ROOM}:lobby`), { kind: 'lobby', room: ROOM });
+    for (const bad of ['', 'game', `game:${ROOM}:lobby:${ME}`, `game:${ROOM}:draw`, `game:${ROOM}:draw:x`, `game:${ROOM}:ghost:${ME}`, `game:x:ghost`, `game:${ROOM}:draw:${ME}:x`, `room:${ROOM}`]) assert.equal(parseTopic(bad), null, bad);
   });
 
   it('takes a ghost only in the sender’s own name, and lines only from the drawer', () => {
@@ -26,6 +27,14 @@ describe('topics of the relay', () => {
     assert.deepEqual(readTopicFrame('["a","h.p.s"]', ghost, ME), { kind: 'a', token: 'h.p.s' });
     for (const bad of ['', '{}', '["x",1]', '["x",[]]', '["y",{}]', '["a","no token"]']) assert.equal(readTopicFrame(bad, draw, ME), null, bad);
     assert.equal(readTopicFrame(x({ u: ME, q: 'y'.repeat(MAX_TOPIC_FRAME.ghost) }), ghost, ME), null, 'too long');
+  });
+
+  it('takes a place in a lobby only from the one who stands there, and only a short one', () => {
+    const lobby = parseTopic(`game:${ROOM}:lobby`)!;
+    const x = (v: unknown) => JSON.stringify(['x', v]);
+    assert.deepEqual(readTopicFrame(x({ u: ME, q: [1, 2, 0, 0, -1] }), lobby, ME), { kind: 'x' });
+    assert.equal(readTopicFrame(x({ u: OTHER, q: [1, 2, 0, 0, -1] }), lobby, ME), null);
+    assert.equal(readTopicFrame(x({ u: ME, q: 'y'.repeat(300) }), lobby, ME), null);
   });
 
   it('has room for the biggest sheet a drawing can be', () => {

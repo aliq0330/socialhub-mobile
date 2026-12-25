@@ -23,7 +23,7 @@ const createStyles = (t: Theme) => ({
 });
 
 /** The chat of one game room (lobby and match): text lines, only between the people in the room (server: game_room_chat). */
-export function RoomChat({ roomId }: { roomId: string }) {
+export function RoomChat({ roomId, onSaid }: { roomId: string; /** A line was written and kept. */ onSaid?: () => void }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const chat = useRoomChat(roomId, true);
@@ -47,6 +47,7 @@ export function RoomChat({ roomId }: { roomId: string }) {
     clientId.current = null;
     setDraft('');
     void chat.refetch();
+    onSaid?.();
   };
 
   return (

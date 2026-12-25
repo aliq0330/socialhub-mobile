@@ -6,6 +6,7 @@ import {
   list, mapActResult, mapCatalogEntry, mapChatInvite, mapFriendPlaying, mapGameReward, mapHistoryEntry, mapInvitation, mapLeaderboardRow, mapMatchWait, mapQueue, mapRoom, mapRoomMessage, mapSnapshot,
 } from '../../engine/mappers.ts';
 import { mapRacingBoard, mapRacingHistory, mapRacingSubmit, type RacingBoardKey, type RacingPeriod, type RacingSubmitResult } from '../../games/racing/room.ts';
+import type { LobbyPacket } from '../../kit/lobby/walk.ts';
 import type { GhostPacket as RacingGhostPacket } from '../../games/racing/engine/ghost.ts';
 import type { RaceTape } from '../../games/racing/engine/tape.ts';
 import { mapSubmitResult, mapSubwayBoard, type SubwayBoardKey, type SubwayMode } from '../../games/subway/room.ts';
@@ -313,6 +314,11 @@ export class SupabaseGamesService implements GamesService {
 
   drawing(roomId: string, drawerId: string, onPacket: (raw: unknown) => void) {
     return this.pictures<object>(`game:${roomId}:draw:${drawerId}`, 'ink', onPacket);
+  }
+
+  /** Only through the relay: Supabase has no rule for this topic. */
+  lobby(roomId: string, onPacket: (raw: unknown) => void) {
+    return this.live ? this.live<LobbyPacket>(`game:${roomId}:lobby`, onPacket) : null;
   }
 
   /** A private broadcast topic between phones: ghosts of a race, a live drawing. The server decides who may send and receive. */

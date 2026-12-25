@@ -8,6 +8,7 @@ import type { SubwayBoard, SubwayBoardKey, SubwayMode, SubwaySubmitResult } from
 import type { RunSetup } from '../games/subway/engine/rules.ts';
 import type { GhostPacket } from '../games/subway/engine/ghost.ts';
 import type { RacingBoard, RacingBoardKey, RacingHistoryItem, RacingPeriod, RacingSubmitResult } from '../games/racing/room.ts';
+import type { LobbyPacket } from '../kit/lobby/walk.ts';
 import type { GhostPacket as RacingGhostPacket } from '../games/racing/engine/ghost.ts';
 import type { RaceTape } from '../games/racing/engine/tape.ts';
 
@@ -130,6 +131,12 @@ export interface GamesService {
    * the room receive (server: can_use_draw_topic). Pictures only, validated on receive by the caller.
    */
   drawing(roomId: string, drawerId: string, onPacket: (raw: unknown) => void): { send(packet: object): void; close(): void };
+
+  /**
+   * Where everybody stands in the 3D lobby of a room (`game:<room id>:lobby`, joined people only; docs/GAME-LOBBY.md). Pictures only, validated on
+   * receive by the caller. null = there is no relay: people then stand at their places.
+   */
+  lobby(roomId: string, onPacket: (raw: unknown) => void): { send(packet: LobbyPacket): void; close(): void } | null;
 
   /** The room's chat, oldest first, only the lines after `after` (server: game_room_chat; joined people only). */
   roomChat(roomId: string, after: number): Promise<ServiceResult<RoomMessage[]>>;
