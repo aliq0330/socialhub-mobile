@@ -28,16 +28,20 @@ export interface CarAssets {
   mask: THREE.Texture;
   normal: THREE.Texture | null;
 }
-export interface PropAssets {
-  geometry: THREE.BufferGeometry;
-  colour: THREE.Texture;
-  lights: THREE.Texture | null;
+/** A model of the scenery: the detailed one and, for what is seen from far away, the plain one. */
+export interface ModelAssets {
+  near: THREE.BufferGeometry;
+  far: THREE.BufferGeometry | null;
 }
 export interface RacingAssets {
   env: THREE.Texture;
-  sky: THREE.Texture | null;
+  sky: THREE.Texture;
   textures: Record<string, THREE.Texture>;
-  props: Record<string, PropAssets>;
+  models: Record<string, ModelAssets>;
+  colour: THREE.Texture;
+  lights: THREE.Texture | null;
+  people: THREE.Texture;
+  plants: THREE.Texture;
   /** The model of a car once it is loaded; null when it has none (the procedural car is drawn). */
   car(vehicleId: string): CarAssets | null;
   /** Loads another car's model (a driver met online); resolves when it can be drawn. */
@@ -56,6 +60,22 @@ interface TextureOptions {
   srgb?: boolean;
   repeat?: boolean;
   mipmaps?: boolean;
+}
+
+/** The files keep whole numbers with a scale on the node (a third of the size); the scenery is placed with plain metres. */
+function inMetres(g: THREE.BufferGeometry, node: THREE.Matrix4): THREE.BufferGeometry {
+  const from = g.getAttribute('position');
+  const e = node.elements;
+  const to = new Float32Array(from.count * 3);
+  for (let i = 0; i < from.count; i++) {
+    to[i * 3] = from.getX(i) * e[0]! + e[12]!;
+    to[i * 3 + 1] = from.getY(i) * e[5]! + e[13]!;
+    to[i * 3 + 2] = from.getZ(i) * e[10]! + e[14]!;
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(to, 3));
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  return g;
 }
 
 async function loadTexture(file: string, { srgb = true, repeat = false, mipmaps = true }: TextureOptions = {}): Promise<THREE.Texture> {
@@ -157,42 +177,49 @@ export async function loadRacingAssets(kind: EnvironmentKind, focusVehicle: stri
     return p;
   };
   const textures: Record<string, THREE.Texture> = {};
-  const props: Record<string, PropAssets> = {};
+  const models: Record<string, ModelAssets> = {};
   const jobs: Promise<unknown>[] = [];
   for (const [name, file] of Object.entries(files.textures)) {
     const data = name === 'asphalt';
-    jobs.push(step(loadTexture(file, { srgb: !data, repeat: !name.startsWith('tree') }).then((t) => void (textures[name] = keep(t)))));
+    jobs.push(step(loadTexture(file, { srgb: !data, repeat: true }).then((t) => void (textures[name] = keep(t)))));
   }
-  for (const [name, f] of Object.entries(files.props)) {
-    jobs.push(
-      step(
-        Promise.all([loadGlb(f.glb), loadTexture(f.colour), f.lights ? loadTexture(f.lights) : null]).then(([g, colour, lights]) => {
-          let geometry: THREE.BufferGeometry | null = null;
-          g.scene.traverse((o) => {
-            if (!geometry && (o as THREE.Mesh).isMesh) geometry = (o as THREE.Mesh).geometry;
-          });
-          if (!geometry) throw new Error(`prop ${name}: no mesh`);
-          keep(colour);
-          if (lights) keep(lights);
-          props[name] = { geometry: keep(geometry as THREE.BufferGeometry), colour, lights };
-        }),
-      ),
-    );
-  }
+  jobs.push(
+    step(
+      loadGlb(files.models).then((g) => {
+        const all: Record<string, THREE.BufferGeometry> = {};
+        g.scene.updateMatrixWorld(true);
+        g.scene.traverse((o) => {
+          if ((o as THREE.Mesh).isMesh) all[o.userData.name ?? o.name] = keep(inMetres((o as THREE.Mesh).geometry, o.matrixWorld));
+        });
+        for (const [name, near] of Object.entries(all)) if (!name.endsWith('.1')) models[name] = { near, far: all[`${name}.1`] ?? null };
+      }),
+    ),
+  );
+  const picture = (file: string) => step(loadTexture(file).then(keep));
   jobs.push(step(addCar(focusVehicle, true)));
   for (const v of new Set(vehicles)) if (v !== focusVehicle) jobs.push(step(addCar(v, false)));
-  const [env, sky] = await Promise.all([step(loadTexture(files.env, { mipmaps: false })), files.sky ? step(loadTexture(files.sky, { srgb: false, mipmaps: false, repeat: true })) : null, ...jobs]);
+  const [env, sky, colour, lights, people, plants] = await Promise.all([
+    step(loadTexture(files.env, { mipmaps: false })),
+    step(loadTexture(files.sky, { srgb: false, mipmaps: false, repeat: true })),
+    picture(files.colour),
+    files.lights ? picture(files.lights) : null,
+    picture(files.people),
+    picture(files.plants),
+    ...jobs,
+  ]);
   env.mapping = THREE.CubeUVReflectionMapping;
   keep(env);
-  if (sky) {
-    sky.wrapT = THREE.ClampToEdgeWrapping;
-    keep(sky);
-  }
+  sky.wrapT = THREE.ClampToEdgeWrapping;
+  keep(sky);
   return {
     env,
     sky,
     textures,
-    props,
+    models,
+    colour,
+    lights,
+    people,
+    plants,
     car: (id) => cars.get(id) ?? null,
     ensureCar: (id) => addCar(id, false),
     dispose() {

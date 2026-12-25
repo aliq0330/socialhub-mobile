@@ -358,7 +358,7 @@ export function buildEffects(look: TrackLook, quality: QualityProfile): Effects 
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
-  const dustCol = look.kind === 'coast' ? [0.75, 0.66, 0.5] : look.kind === 'mountain' ? [0.6, 0.58, 0.52] : [0.45, 0.45, 0.5];
+  const dustCol = look.night ? [0.45, 0.45, 0.5] : look.kind === 'forest' ? [0.5, 0.46, 0.38] : look.kind === 'canyon' ? [0.72, 0.42, 0.3] : look.kind === 'desert' ? [0.85, 0.64, 0.42] : [0.75, 0.66, 0.5];
   return {
     smoke,
     glow,

@@ -1,3 +1,5 @@
+import type { EnvironmentKind } from '../engine/tracks';
+
 /**
  * The files of SocialHub Racing (cars, scenery, skies). Built by `tools/racing/` from licensed models; sources and licences:
  * `assets/racing/THIRD_PARTY.md`. Names in `assets/racing`, as the packs list them
@@ -35,72 +37,152 @@ export const CAR_FILES: Readonly<Record<string, CarFiles>> = {
   },
 };
 
-export interface PropFiles {
-  glb: string;
-  colour: string;
-  /** Lit windows (night circuit). */
-  lights?: string;
-}
+/**
+ * One world: every model of it is in ONE file with one picture (`tools/racing/build_models.py`), so that everything beside the road is
+ * drawn with a single material; the people have their own picture, the plants are cards on a sheet (`build_plants.py`).
+ */
 export interface WorldFiles {
-  sky: string | null;
+  /** What the place sounds like, a loop. */
+  sound: string;
+  sky: string;
   env: string;
+  models: string;
+  colour: string;
+  /** Lit windows and lamps (night worlds). */
+  lights: string | null;
+  people: string;
+  plants: string;
   textures: Record<string, string>;
-  props: Record<string, PropFiles>;
 }
 
-export const WORLD_FILES: Readonly<Record<'city' | 'coast' | 'mountain', WorldFiles>> = {
+/** One world = these files and no others (tools/packs.mjs reads this list: what only one world needs travels in its own pack). */
+export const WORLD_FILES: Readonly<Record<EnvironmentKind, WorldFiles>> = {
   city: {
-    sky: null,
+    sound: 'sounds/amb_city.m4a',
+    sky: 'world/city_sky.jpg',
     env: 'world/city_env.jpg',
+    models: 'world/city.glb',
+    colour: 'world/city_c.jpg',
+    lights: 'world/city_e.jpg',
+    people: 'world/city_p.jpg',
+    plants: 'world/town_plants.png',
     textures: {
-      asphalt: 'world/asphalt.jpg', concrete: 'world/concrete.jpg', signs: 'world/signs.jpg',
-      facade0: 'world/facade0.jpg', facade1: 'world/facade1.jpg', facade2: 'world/facade2.jpg',
-      facade3: 'world/facade3.jpg', facade4: 'world/facade4.jpg', facade5: 'world/facade5.jpg',
+      asphalt: 'world/asphalt.jpg',
+      concrete: 'world/concrete.jpg',
+      signs: 'world/signs.jpg',
+      facade0: 'world/facade0.jpg',
+      facade1: 'world/facade1.jpg',
+      facade2: 'world/facade2.jpg',
+      facade3: 'world/facade3.jpg',
+      facade4: 'world/facade4.jpg',
+      facade5: 'world/facade5.jpg',
     },
-    props: {
-      lamp: { glb: 'world/lamp.glb', colour: 'world/lamp_c.jpg' },
-      billboard: { glb: 'world/billboard.glb', colour: 'world/billboard_c.jpg' },
-      glass: { glb: 'world/glass.glb', colour: 'world/glass_c.jpg', lights: 'world/glass_e.jpg' },
-      office: { glb: 'world/office.glb', colour: 'world/office_c.jpg', lights: 'world/office_e.jpg' },
-      deco: { glb: 'world/deco.glb', colour: 'world/deco_c.jpg', lights: 'world/deco_e.jpg' },
-      hongkong: { glb: 'world/hongkong.glb', colour: 'world/hongkong_c.jpg', lights: 'world/hongkong_e.jpg' },
-      cyber: { glb: 'world/cyber.glb', colour: 'world/cyber_c.jpg', lights: 'world/cyber_e.jpg' },
-      corner: { glb: 'world/corner.glb', colour: 'world/corner_c.jpg', lights: 'world/corner_e.jpg' },
+  },
+  neo: {
+    sound: 'sounds/amb_neo.m4a',
+    sky: 'world/neo_sky.jpg',
+    env: 'world/neo_env.jpg',
+    models: 'world/neo.glb',
+    colour: 'world/neo_c.jpg',
+    lights: 'world/neo_e.jpg',
+    people: 'world/neo_p.jpg',
+    plants: 'world/town_plants.png',
+    textures: {
+      asphalt: 'world/asphalt.jpg',
+      concrete: 'world/concrete.jpg',
+      signs: 'world/signs.jpg',
+      facade0: 'world/facade0.jpg',
+      facade1: 'world/facade1.jpg',
+      facade2: 'world/facade2.jpg',
+      facade3: 'world/facade3.jpg',
+      facade4: 'world/facade4.jpg',
+      facade5: 'world/facade5.jpg',
     },
   },
   coast: {
+    sound: 'sounds/amb_coast.m4a',
     sky: 'world/coast_sky.jpg',
     env: 'world/coast_env.jpg',
+    models: 'world/coast.glb',
+    colour: 'world/coast_c.jpg',
+    lights: null,
+    people: 'world/coast_p.jpg',
+    plants: 'world/coast_plants.png',
     textures: {
-      asphalt: 'world/asphalt.jpg', concrete: 'world/concrete.jpg', signs: 'world/signs.jpg',
-      ground: 'world/grass.jpg', rock: 'world/rock.jpg', sand: 'world/sand.jpg',
-      tree1: 'world/palm1.png', tree2: 'world/palm2.png',
-    },
-    props: {
-      lamp: { glb: 'world/lamp.glb', colour: 'world/lamp_c.jpg' },
-      billboard: { glb: 'world/billboard.glb', colour: 'world/billboard_c.jpg' },
-      villa: { glb: 'world/villa.glb', colour: 'world/villa_c.jpg' },
-      cliffhouse: { glb: 'world/cliffhouse.glb', colour: 'world/cliffhouse_c.jpg' },
-      hotel: { glb: 'world/hotel.glb', colour: 'world/hotel_c.jpg', lights: 'world/hotel_e.jpg' },
-      apartment: { glb: 'world/apartment.glb', colour: 'world/apartment_c.jpg', lights: 'world/apartment_e.jpg' },
-      glassoffice: { glb: 'world/glassoffice.glb', colour: 'world/glassoffice_c.jpg', lights: 'world/glassoffice_e.jpg' },
-      lighthouse: { glb: 'world/lighthouse.glb', colour: 'world/lighthouse_c.jpg' },
-      yacht: { glb: 'world/yacht.glb', colour: 'world/yacht_c.jpg' },
+      asphalt: 'world/asphalt.jpg',
+      concrete: 'world/concrete.jpg',
+      signs: 'world/signs.jpg',
+      ground: 'world/grass.jpg',
+      rock: 'world/rock.jpg',
+      sand: 'world/beach.jpg',
     },
   },
-  mountain: {
-    sky: 'world/mountain_sky.jpg',
-    env: 'world/mountain_env.jpg',
+  forest: {
+    sound: 'sounds/amb_forest.m4a',
+    sky: 'world/forest_sky.jpg',
+    env: 'world/forest_env.jpg',
+    models: 'world/forest.glb',
+    colour: 'world/forest_c.jpg',
+    lights: null,
+    people: 'world/forest_p.jpg',
+    plants: 'world/forest_plants.png',
     textures: {
-      asphalt: 'world/asphalt.jpg', concrete: 'world/concrete.jpg', signs: 'world/signs.jpg',
-      ground: 'world/ground.jpg', rock: 'world/rock.jpg', sand: 'world/grass.jpg',
-      tree1: 'world/fir1.png', tree2: 'world/fir2.png',
+      asphalt: 'world/asphalt.jpg',
+      concrete: 'world/concrete.jpg',
+      signs: 'world/signs.jpg',
+      ground: 'world/moss.jpg',
+      rock: 'world/mossrock.jpg',
+      sand: 'world/leaves.jpg',
     },
-    props: {
-      billboard: { glb: 'world/billboard.glb', colour: 'world/billboard_c.jpg' },
-      chalet: { glb: 'world/chalet.glb', colour: 'world/chalet_c.jpg' },
-      aframe: { glb: 'world/aframe.glb', colour: 'world/aframe_c.jpg' },
-      cliff: { glb: 'world/cliff.glb', colour: 'world/cliff_c.jpg' },
+  },
+  canyon: {
+    sound: 'sounds/amb_canyon.m4a',
+    sky: 'world/canyon_sky.jpg',
+    env: 'world/canyon_env.jpg',
+    models: 'world/canyon.glb',
+    colour: 'world/canyon_c.jpg',
+    lights: null,
+    people: 'world/canyon_p.jpg',
+    plants: 'world/canyon_plants.png',
+    textures: {
+      asphalt: 'world/asphalt.jpg',
+      concrete: 'world/concrete.jpg',
+      signs: 'world/signs.jpg',
+      ground: 'world/redsand.jpg',
+      rock: 'world/redrock.jpg',
+      sand: 'world/drygrass.jpg',
+    },
+  },
+  desert: {
+    sound: 'sounds/amb_desert.m4a',
+    sky: 'world/desert_sky.jpg',
+    env: 'world/desert_env.jpg',
+    models: 'world/desert.glb',
+    colour: 'world/desert_c.jpg',
+    lights: null,
+    people: 'world/desert_p.jpg',
+    plants: 'world/desert_plants.png',
+    textures: {
+      asphalt: 'world/asphalt.jpg',
+      concrete: 'world/concrete.jpg',
+      signs: 'world/signs.jpg',
+      ground: 'world/dune.jpg',
+      rock: 'world/rockface.jpg',
+      sand: 'world/redsand.jpg',
     },
   },
 };
+
+/** Sounds of the drive and of the weather that travel in the packs (the engine's own layers are ordinary files: audio/useRacingSound.ts). */
+export const DRIVE_SOUNDS = {
+  skid: 'sounds/skid.m4a',
+  wind: 'sounds/wind.m4a',
+  nitro: 'sounds/nitro.m4a',
+  nitroStart: 'sounds/nitro_start.m4a',
+  shift: 'sounds/shift.m4a',
+  hit: 'sounds/impact.m4a',
+  falls: 'sounds/waterfall.m4a',
+  rain: 'sounds/rain.m4a',
+  tunnel: 'sounds/tunnel.m4a',
+  thunder: 'sounds/thunder.m4a',
+} as const;

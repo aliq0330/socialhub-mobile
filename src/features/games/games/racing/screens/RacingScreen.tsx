@@ -24,6 +24,7 @@ import { LAP_OPTIONS } from '../engine/config';
 import { NO_CONTROLS, STEER_SENSITIVITY, type HeldControls, type SteerSensitivity } from '../engine/input';
 import { RACE_MODES, getMode } from '../engine/modes';
 import { QUALITY_CHOICES } from '../engine/quality';
+import { CAMERA_MODES } from '../rendering/chaseCamera';
 import { RESOLUTIONS } from '../../../kit/options';
 import { DEFAULT_SETTINGS, type RaceResult } from '../engine/race';
 import { TRACKS } from '../engine/tracks';
@@ -35,6 +36,7 @@ import { setRacingHud } from '../hudStore';
 import { HudCenter, HudMap, HudSpeed, HudTop, hudLayout } from '../components/RacingHud';
 import { RacingLoading } from '../components/RacingLoading';
 import { RacingStage, type RaceSetup, type RacingStageHandle, type StageStatus } from '../components/RacingStage';
+import { CameraToggle } from '../components/CameraToggle';
 import { SoundToggle } from '../components/SoundToggle';
 import { OrientationToggle } from '../components/OrientationToggle';
 import { useRaceOrientation } from '../components/orientation';
@@ -73,7 +75,7 @@ const createStyles = (t: Theme) => ({
   badge: { alignSelf: 'flex-start' as const, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.pill, backgroundColor: t.colors.primarySoft },
 });
 
-const TRACK_ORDER = ['coastal_highway', 'city_night', 'mountain_pass'] as const;
+const TRACK_ORDER = ['coastal_highway', 'city_night', 'mountain_pass', 'neo_city', 'canyon_rise', 'desert_mirage'] as const;
 const clock = (ms: number) => formatClock(ms / 1000).padStart(5, '0');
 
 const SENSITIVITIES = Object.keys(STEER_SENSITIVITY) as SteerSensitivity[];
@@ -286,6 +288,14 @@ export function RacingScreen() {
               </View>
             </View>
             <View style={styles.section}>
+              <Text variant="subheading">{t('games.racing.camera.label')}</Text>
+              <View style={styles.chips}>
+                {CAMERA_MODES.map((c) => (
+                  <Chip key={c} label={t(`games.racing.camera.${c}`)} selected={prefs.camera === c} onPress={() => setPrefs({ camera: c })} />
+                ))}
+              </View>
+            </View>
+            <View style={styles.section}>
               <Text variant="subheading">{t('games.racing.quality')}</Text>
               <View style={styles.chips}>
                 {QUALITY_CHOICES.map((q) => (
@@ -317,7 +327,7 @@ export function RacingScreen() {
   return (
     <GestureHandlerRootView style={styles.root}>
       {orientReady ? (
-        <RacingStage ref={stage} setup={setup} quality={prefs.picture} resolution={prefs.resolution} held={held} sensitivity={sensitivity} onHud={setRacingHud} onFinish={onFinish} onStatus={onStatus} onProgress={setLoaded} attempt={attempt} sound={prefs.sound} />
+        <RacingStage ref={stage} setup={setup} quality={prefs.picture} resolution={prefs.resolution} held={held} sensitivity={sensitivity} onHud={setRacingHud} onFinish={onFinish} onStatus={onStatus} onProgress={setLoaded} attempt={attempt} sound={prefs.sound} camera={prefs.camera} />
       ) : null}
 
       <View style={[styles.top, { top: insets.top + 8, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]} pointerEvents="box-none">
@@ -328,6 +338,7 @@ export function RacingScreen() {
         <View style={styles.side} pointerEvents="box-none">
           <View style={styles.buttons} pointerEvents="box-none">
             <OrientationToggle landscape={prefs.landscape} onChange={(landscape) => setPrefs({ landscape })} style={styles.round} />
+            <CameraToggle mode={prefs.camera} onChange={(camera) => setPrefs({ camera })} style={styles.round} />
             <SoundToggle on={prefs.sound} onChange={(sound) => setPrefs({ sound })} style={styles.round} />
             <Pressable style={styles.round} onPress={() => setPaused(true)} accessibilityRole="button" accessibilityLabel={t('games.racing.pause.button')}>
               <Icon name="pause" size={20} color={colors.onAccent} />

@@ -63,11 +63,26 @@ describe('racing models and pictures', () => {
   }
 
   it('reflection maps have the size the shader expects', () => {
-    for (const k of ['city', 'coast', 'mountain']) assert.deepEqual(size(`world/${k}_env.jpg`), [768, 1024]);
+    for (const k of ['city', 'neo', 'coast', 'forest', 'canyon', 'desert']) assert.deepEqual(size(`world/${k}_env.jpg`), [768, 1024]);
+  });
+
+  it('a world has everything it names: models with a far version, streets with people, and a triangle budget', () => {
+    for (const k of ['city', 'neo', 'coast', 'forest', 'canyon', 'desert']) {
+      const g = glb(`world/${k}.glb`);
+      const near = g.nodes.filter((n) => n.name && !n.name.endsWith('.1') && n.mesh !== undefined).map((n) => n.name!);
+      assert.ok(near.length >= 20, `${k}: ${near.length} models`);
+      for (const n of near) {
+        if (n === 'tv' || triangles(g, n) <= 1100) continue; // small enough as it is: people, furniture
+        assert.ok(g.nodes.some((x) => x.name === `${n}.1`), `${k}: ${n} has no far version`);
+        assert.ok(triangles(g, `${n}.1`) <= triangles(g, n), n);
+        assert.ok(triangles(g, n) <= 9000, `${k}: ${n} ${triangles(g, n)} triangles`);
+      }
+      assert.ok(near.some((n) => /^walk\d/.test(n)) && near.some((n) => /^idle\d/.test(n)), `${k}: people`);
+    }
   });
 
   it('no single file is too big to download on a phone', () => {
     const names = [...TABLE.matchAll(/'((?:cars|world)\/[\w.]+)'/g)].map((m) => m[1]!);
-    for (const n of names) assert.ok(statSync(file(n)).size < 1.6e6, `${n} ${statSync(file(n)).size}`);
+    for (const n of names) assert.ok(statSync(file(n)).size < 2.8e6, `${n} ${statSync(file(n)).size}`);
   });
 });

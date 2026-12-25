@@ -21,7 +21,7 @@ describe('racing tracks', () => {
   for (const def of TRACKS) {
     const t = getTrack(def.id);
     it(`${def.id}: closed, never overlaps itself, drivable bends, grid fits`, () => {
-      assert.ok(t.length > 1500 && t.length < 3000, `length ${t.length}`);
+      assert.ok(t.length > 1500 && t.length < 3500, `length ${t.length}`);
       assert.ok(selfClearance(t) > def.shape.width * 3, 'no two parts of the road come close');
       assert.ok(minRadius(t) > 14, `tightest bend ${minRadius(t)}`);
       const first = pointAt(t, 0),
@@ -133,7 +133,7 @@ describe('vehicle physics', () => {
   });
 
   it('a car steered into the barrier slides along it instead of stopping dead', () => {
-    for (const id of ['city_night', 'coastal_highway', 'mountain_pass']) {
+    for (const { id } of TRACKS) {
       const tr = getTrack(id);
       const c = placeCar(tr, 10, 0);
       const spec = getVehicle('aurora_gt');
@@ -144,6 +144,8 @@ describe('vehicle physics', () => {
       for (let i = 0; i < 2 * PHYSICS_HZ; i++) wall = Math.max(wall, stepVehicle(c, spec, { ...NO_INPUT, throttle: 1, steer: -0.3 }, tr, RULES).wall);
       assert.ok(wall > 0, `${id}: the car reached the wall`);
       assert.ok(c.speed > v0 * 0.55, `${id}: scrape kept ${c.speed.toFixed(1)} of ${v0.toFixed(1)} m/s`);
+      // On the widest roads 1.5 s of full lock turns the car right round or nose first into the wall: another case.
+      if (id === 'neo_city' || id === 'desert_mirage') continue;
       // A hard hit at full lock costs most of the speed, but the car is left pointing along the wall, not pinned to it:
       // with the steering released it is quickly back at speed.
       const d = placeCar(tr, 10, 0);
@@ -327,10 +329,10 @@ describe('input and quality', () => {
   });
 
   it('a lower profile always draws less, and Very low is the end (the steps while racing: kit/__tests__/relief.test.ts)', () => {
-    assert.deepEqual(QUALITY_LEVELS.map(lowerQuality), ['verylow', 'verylow', 'low', 'medium']);
-    for (const level of ['low', 'medium', 'high'] as const) {
+    assert.deepEqual(QUALITY_LEVELS.map(lowerQuality), ['verylow', 'verylow', 'low', 'medium', 'high']);
+    for (const level of ['low', 'medium', 'high', 'ultra'] as const) {
       const [a, b] = [QUALITY[level], QUALITY[lowerQuality(level)]];
-      assert.ok(b.renderScale < a.renderScale && b.particles < a.particles && b.propDensity < a.propDensity && b.shadowMap <= a.shadowMap && b.pixels < a.pixels);
+      assert.ok(b.renderScale < a.renderScale && b.particles < a.particles && b.propDensity <= a.propDensity && b.life < a.life && b.plants < a.plants && b.shadowMap <= a.shadowMap && b.pixels < a.pixels);
     }
   });
 

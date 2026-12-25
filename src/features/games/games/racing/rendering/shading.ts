@@ -18,8 +18,8 @@ export interface LampRow {
   reach: number;
 }
 export function lampRow(look: TrackLook): LampRow | null {
-  if (look.kind === 'mountain') return null;
-  return { step: look.kind === 'city' ? 32 : 46, height: 8.7, reach: 1.9 };
+  if (look.kind === 'forest' || look.kind === 'canyon' || look.kind === 'desert') return null;
+  return { step: look.night ? 32 : 46, height: 8.7, reach: 1.9 };
 }
 /** Lamp number `k`: distance along the lap and lateral offset of its head (m, right positive). */
 export function lampAt(row: LampRow, track: Track, k: number): { s: number; lat: number; side: number } {
@@ -48,13 +48,17 @@ export function sceneUniforms(def: TrackDef, track: Track): SceneUniforms {
     lampCount: { value: lamps ? lampCount(lamps, track) : 0 },
     lampHeight: { value: lamps ? lamps.height : 1 },
     lampInset: { value: lamps ? lamps.reach - track.shape.shoulder : 0 },
-    lampColor: { value: new T.Color(1.0, 0.76, 0.5).multiplyScalar(look.night ? 6 : look.kind === 'coast' ? 0.5 : 0) },
+    lampColor: { value: (look.kind === 'neo' ? new T.Color(0.62, 0.8, 1.0) : new T.Color(1.0, 0.76, 0.5)).multiplyScalar(look.night ? 6 : look.kind === 'coast' ? 0.4 : 0) },
     carPos: { value: new T.Vector3(0, -100, 0) },
     carDir: { value: new T.Vector3(0, 0, 1) },
     carLight: { value: look.night ? 1 : 0 },
     /** Light of the followed car's own flames and brake lamps on the road behind it (0..1). */
     nitroLight: { value: 0 },
     brakeLight: { value: 0 },
+    /** Lightning over the canyon (0..1). */
+    flash: { value: 0 },
+    /** Height of the road where all of it is level (the night cities). */
+    streetY: { value: look.night ? track.y[0]! + 4 : 0 },
     clock: { value: 0 },
     night: { value: look.night ? 1 : 0 },
     ...fogUniforms(look),
@@ -63,7 +67,7 @@ export function sceneUniforms(def: TrackDef, track: Track): SceneUniforms {
 
 export const SCENE_GLSL = `uniform vec3 sunDir; uniform vec3 sunColor; uniform vec3 skyLight; uniform vec3 groundLight;
 uniform float lampStep; uniform float lampCount; uniform float lampHeight; uniform float lampInset; uniform vec3 lampColor;
-uniform vec3 carPos; uniform vec3 carDir; uniform float carLight; uniform float nitroLight; uniform float brakeLight; uniform float clock; uniform float night;
+uniform vec3 carPos; uniform vec3 carDir; uniform float carLight; uniform float nitroLight; uniform float brakeLight; uniform float clock; uniform float night; uniform float flash; uniform float streetY;
 ${NOISE_GLSL}
 ${FOG_GLSL}
 /* Light of the street lamps at (s along the lap, lat to the right, up above the road); hw = half road width. */
@@ -91,7 +95,7 @@ vec3 beamLight(vec3 p){
   float back = exp(-dot(vec2(x, z + 3.6), vec2(x, z + 3.6)) * 0.11) * exp(-abs(d.y) * 0.6);
   return vec3(0.95, 0.97, 1.0) * a * carLight * 1.5 * exp(-abs(d.y) * 0.5) + back * (vec3(0.5, 1.1, 3.2) * nitroLight + vec3(1.6, 0.05, 0.03) * brakeLight);
 }
-vec3 skyAmbient(vec3 n){ return mix(groundLight, skyLight, n.y * 0.5 + 0.5); }
+vec3 skyAmbient(vec3 n){ return mix(groundLight, skyLight, n.y * 0.5 + 0.5) + flash * vec3(0.75, 0.8, 1.0); }
 `;
 /** Last lines of every custom shader: the same tone curve as the built-in materials (skipped by three.js when a post pass does it). */
 export const OUTPUT_GLSL = '#include <tonemapping_fragment>\n#include <colorspace_fragment>';
@@ -107,6 +111,9 @@ export function withScene(scene: SceneUniforms, own: Record<string, T.IUniform>,
 }
 
 const SOLID_VERT = `varying vec3 vW; varying vec3 vN; varying vec2 vUv;
+#ifdef MODELS
+varying vec3 vTone; varying float vFoot;
+#endif
 #ifdef TINTED
 attribute vec3 color; varying vec3 vTint;
 #endif
@@ -121,9 +128,17 @@ void main(){
 #else
   vUv = uv;
 #endif
-  vN = normalize(mat3(m) * normal); vec4 w = m * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
+#ifdef MODELS
+  // No two alike: a slightly different tone for each; darker where it meets the ground.
+  float seed = fract(instanceMatrix[3].x * 0.1373 + instanceMatrix[3].z * 0.2719); vTone = 1.0 + (vec3(fract(seed * 7.0), fract(seed * 13.0), fract(seed * 29.0)) - 0.5) * 0.16 + (seed - 0.5) * 0.12;
+  vFoot = 0.62 + 0.38 * smoothstep(0.0, 1.3, position.y);
+#endif
+  vN = normalize(mat3(m) * normal + vec3(0.0, 0.0001, 0.0)); vec4 w = m * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const SOLID_FRAG = `varying vec3 vW; varying vec3 vN; varying vec2 vUv; uniform vec3 tint; uniform float inside;
+#ifdef MODELS
+varying vec3 vTone; varying float vFoot;
+#endif
 #ifdef TINTED
 varying vec3 vTint;
 #else
@@ -143,11 +158,20 @@ void main(){
 #else
   vec3 c = texture2D(map, vUv).rgb * tint;
 #endif
+#ifdef MODELS
+  c *= vTone * vFoot;
+  // At night the light comes from the street: upper floors fall into the dark, their windows stay.
+  c *= mix(1.0, 0.3 + 0.7 * exp(-max(vW.y - streetY, 0.0) * 0.055), night);
+#endif
   vec3 light = skyAmbient(n) + sunColor * max(dot(n, sunDir), 0.0) * (1.0 - inside) + beamLight(vW) * 0.6;
   // Bounce from the lit street below (night) and from the ground (day): vertical faces are never black.
   light += night * vec3(0.55, 0.36, 0.34) * exp(-max(vW.y, 0.0) * 0.06) * (0.6 + 0.4 * abs(n.y)) + (1.0 - night) * groundLight * 0.45 * (1.0 - abs(n.y));
   light += inside * vec3(1.15, 0.78, 0.42) * (0.75 - 0.35 * n.y);
   vec3 col = c * light;
+#ifdef MODELS
+  // The bright horizon in glass and paint seen at a low angle.
+  float rim = pow(clamp(1.0 - abs(dot(n, normalize(cameraPosition - vW))), 0.0, 1.0), 4.0); col += rim * (fogColor * 0.35 + sunColor * 0.05) * (0.35 + 0.65 * smoothstep(0.0, 0.5, c.b));
+#endif
 #ifdef LIT
   vec3 l = texture2D(lit, vUv).rgb; col += l * l * glow;
 #endif
@@ -155,17 +179,18 @@ void main(){
   ${OUTPUT_GLSL}
 }`;
 /** Material of everything solid in the scenery: a textured model (`map`, optional picture of its lit windows) or vertex colours. */
-export function solidMaterial(scene: SceneUniforms, o: { map?: T.Texture; lit?: T.Texture | null; glow?: number; tint?: number; twoSided?: boolean; inside?: { value: number } }): T.ShaderMaterial {
+export function solidMaterial(scene: SceneUniforms, o: { map?: T.Texture; lit?: T.Texture | null; glow?: number; tint?: number; twoSided?: boolean; inside?: { value: number }; /** Placed models: own tone each, dark foot. */ models?: boolean; vertex?: string; colour?: readonly [number, number, number] }): T.ShaderMaterial {
   const defines: Record<string, string> = {};
   if (!o.map) defines.TINTED = '';
   if (o.lit) defines.LIT = '';
   if (o.twoSided) defines.TWO_SIDED = '';
+  if (o.models) defines.MODELS = '';
   const t = o.tint ?? 1;
   return new T.ShaderMaterial({
-    vertexShader: SOLID_VERT,
+    vertexShader: o.vertex ?? SOLID_VERT,
     fragmentShader: SOLID_FRAG,
     defines,
     side: o.twoSided ? T.DoubleSide : T.FrontSide,
-    uniforms: withScene(scene, { map: { value: o.map ?? null }, lit: { value: o.lit ?? null }, glow: { value: o.glow ?? 0 }, tint: { value: new T.Color(t, t, t) }, inside: o.inside ?? { value: 0 } }),
+    uniforms: withScene(scene, { map: { value: o.map ?? null }, lit: { value: o.lit ?? null }, glow: { value: o.glow ?? 0 }, tint: { value: o.colour ? new T.Color(...o.colour).multiplyScalar(t) : new T.Color(t, t, t) }, inside: o.inside ?? { value: 0 } }),
   });
 }

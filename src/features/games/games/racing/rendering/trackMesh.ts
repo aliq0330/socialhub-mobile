@@ -86,6 +86,8 @@ void main(){
   vec3 ro = texture2D(runoffMap, vWorld.xz / 3.4).rgb * runoff * (0.75 + 0.5 * macro);
   float grime = smoothstep(vHw + 1.6, vHw + 0.9, a) * 0.35;
   c = mix(c, ro * (1.0 - grime), off); rough = mix(rough, 0.9, off);
+  // What the wind and the wheels bring onto the road: sand, red dust, wet leaves; thickest at the edges.
+  if (kind > 0.5) { float drift = smoothstep(0.45, 0.8, vnoise(vec2(vS * 0.06, vLat * 0.35)) * 0.6 + vnoise(vec2(vS * 0.5, vLat * 1.4)) * 0.25 + 0.42 * smoothstep(vHw * 0.55, vHw + 1.5, a)); vec3 dirt = kind < 1.5 ? vec3(0.42, 0.34, 0.24) : kind < 2.5 ? vec3(0.13, 0.11, 0.06) : kind < 3.5 ? vec3(0.36, 0.17, 0.10) : vec3(0.55, 0.38, 0.23); c = mix(c, dirt * (0.7 + 0.5 * macro), drift * (kind > 3.5 ? 0.72 : 0.45)); }
   // Start / finish: chequered band at s = 0.
   float sw = min(vS, trackLength - vS);
   if (sw < 1.6 && a < vHw) { float chk = mod(floor(vLat / 0.8) + floor(vS / 0.8), 2.0); c = mix(vec3(0.03), vec3(0.85), chk) * (0.6 + 0.4 * worn); }
@@ -100,6 +102,8 @@ void main(){
   vec3 n = normalize(vec3(nxy.x, 1.0, nxy.y));
 
   float shade = getShadowMask() * (1.0 - vCover);
+  // Under the crowns of the forest: moving spots of sun, denser towards the edges.
+  if (kind > 1.5 && kind < 2.5) { float leaf = vnoise(vWorld.xz * 0.33 + clock * 0.05) * 0.55 + vnoise(vWorld.xz * 1.15 - clock * 0.09) * 0.45; shade *= mix(1.0, smoothstep(0.36, 0.62, leaf + 0.10), 0.72 * smoothstep(0.36, 0.52, vnoise(vec2(vS * 0.022, 3.0)) + 0.16 * a / vHw)); }
   vec3 lamps = lampLight(vS, vLat, 0.0, vHw);
   // Tunnels: daylight stops at the mouth, a lamp every 12 m on both sides instead.
   float tl = 0.35 + 0.65 * pow(0.5 + 0.5 * cos(vS * 0.5236), 2.0);
@@ -187,13 +191,15 @@ const RAIL: readonly (readonly [number, number, number])[] = [
   [0.1, 0.44, 2], [0.02, 0.5, 2], [0.02, 0.55, 2], [0.09, 0.61, 2], [0.02, 0.67, 2], [0.02, 0.72, 2], [0.1, 0.78, 2],
 ];
 
-export function buildTrackMeshes(def: TrackDef, track: Track, assets: RacingAssets, scene: SceneUniforms, mirror: MirrorUniforms, shadows: boolean, inside: { value: number }): TrackMeshes {
+export function buildTrackMeshes(def: TrackDef, track: Track, assets: RacingAssets, scene: SceneUniforms, mirror: MirrorUniforms, shadows: boolean, inside: { value: number }, groundAt: (x: number, z: number) => number): TrackMeshes {
   const look = def.look;
   const group = new T.Group();
   const n = track.n;
   const rows = n + 1;
   const sh = track.shape;
-  const city = look.kind === 'city';
+  const city = look.night;
+  /** The motorway of the mega city stands on legs all the way. */
+  const raised = look.kind === 'neo';
 
   // ---------- Road ribbon ----------
   const pos = new Float32Array(rows * COLS * 3);
@@ -237,7 +243,7 @@ export function buildTrackMeshes(def: TrackDef, track: Track, assets: RacingAsse
   road.setAttribute('cover', new T.BufferAttribute(coverA, 1));
   road.setIndex(idx);
   road.computeBoundingSphere();
-  const runoff: RGB = city ? [0.5, 0.5, 0.55] : look.kind === 'coast' ? [1.15, 1.05, 0.9] : [1.3, 1.25, 1.1];
+  const runoff: RGB = { city: [0.5, 0.5, 0.55], neo: [0.4, 0.42, 0.52], coast: [1.15, 1.05, 0.9], forest: [1.1, 1.1, 0.98], canyon: [1.35, 1.0, 0.82], desert: [1.5, 1.2, 0.9] }[look.kind] as [number, number, number];
   const roadMat = new T.ShaderMaterial({
     vertexShader: ROAD_VERT,
     fragmentShader: ROAD_FRAG,
@@ -249,7 +255,7 @@ export function buildTrackMeshes(def: TrackDef, track: Track, assets: RacingAsse
         runoff: { value: rgb(runoff) },
         horizon: { value: rgb(look.skyHorizon) },
         wet: { value: look.wet },
-        kind: { value: city ? 0 : look.kind === 'coast' ? 1 : 2 },
+        kind: { value: { city: 0, neo: 0, coast: 1, forest: 2, canyon: 3, desert: 4 }[look.kind] },
         trackLength: { value: track.length },
         asphaltMap: { value: assets.textures.asphalt! },
         runoffMap: { value: look.kind === 'coast' ? assets.textures.sand! : assets.textures.concrete! },
@@ -301,7 +307,10 @@ export function buildTrackMeshes(def: TrackDef, track: Track, assets: RacingAsse
     }
   };
   for (const side of [-1, 1]) {
-    if (city) extrude(JERSEY, 0, n, side);
+    if (city) {
+      extrude(JERSEY, 0, n, side);
+      if (raised) extrude([[0.72, 0, 0], [0.95, -0.35, 0], [0.95, -1.5, 0], [-1.6, -2.3, 0]], 0, n, side);
+    }
     else {
       extrude(RAIL, 0, n, side);
       // A low concrete foot, and the outer face down to below the ground where the road is raised.
@@ -352,8 +361,10 @@ export function buildTrackMeshes(def: TrackDef, track: Track, assets: RacingAsse
   // ---------- Structures: tunnels, bridge piers, finish gantry, grid boxes (one vertex-coloured mesh) ----------
   const parts: T.BufferGeometry[] = [];
   const flat: T.BufferGeometry[] = [];
+  /** What hangs under a raised road (never in its mirror). */
+  const under: T.BufferGeometry[] = [];
   const glow: T.BufferGeometry[] = [];
-  const concrete: RGB = look.kind === 'mountain' ? [0.36, 0.34, 0.31] : [0.42, 0.42, 0.44];
+  const concrete: RGB = { city: [0.42, 0.42, 0.44], neo: [0.2, 0.21, 0.3], coast: [0.5, 0.48, 0.44], forest: [0.36, 0.34, 0.31], canyon: [0.5, 0.31, 0.22], desert: [0.55, 0.43, 0.31] }[look.kind] as [number, number, number];
   for (let i = 0; i < n; i += 2) {
     const p = pointAt(track, i * track.spacing);
     const yaw = Math.atan2(p.tx, p.tz);
@@ -389,7 +400,7 @@ export function buildTrackMeshes(def: TrackDef, track: Track, assets: RacingAsse
           lamp.translate(side * half * 0.62, p.y + 6.05, 0);
           lamp.rotateY(yaw);
           lamp.translate(p.x, 0, p.z);
-          glow.push(colorize(lamp, [4.2, 3.0, 1.6], 1));
+          glow.push(colorize(lamp, raised ? (side > 0 ? [0.6, 2.6, 4.4] : [3.8, 0.8, 3.2]) : [4.2, 3.0, 1.6], 1));
         }
       }
     }
@@ -424,17 +435,31 @@ export function buildTrackMeshes(def: TrackDef, track: Track, assets: RacingAsse
         glow.push(colorize(put(bar), [3.6, 2.4, 1.2], 1));
       }
     }
+    if (raised && i % 18 === 0) {
+      // Legs of the motorway: two slanted pillars under a cross beam with a line of light.
+      for (const side of [-1, 1]) under.push(colorize(new T.BoxGeometry(1.7, p.y - 1.6, 2.4).translate(side * p.width * 0.27, (p.y - 1.6) / 2, 0).rotateY(yaw).translate(p.x, 0, p.z), concrete, 0.9));
+      under.push(colorize(new T.BoxGeometry(half * 1.7, 1.5, 2.8).translate(0, p.y - 2.4, 0).rotateY(yaw).translate(p.x, 0, p.z), concrete, 0.8));
+      under.push(colorize(new T.BoxGeometry(half * 1.72, 0.14, 2.9).translate(0, p.y - 3.0, 0).rotateY(yaw).translate(p.x, 0, p.z), i % 36 ? [0.3, 4, 7] : [6, 0.6, 4.6], 1));
+    }
+    if (raised && i % 6 === 0) under.push(colorize(new T.BoxGeometry(half * 2, 0.5, track.spacing * 6 + 1.5).translate(0, p.y - 1.25, 0).rotateY(yaw).translate(p.x, 0, p.z), concrete, 0.6));
     if (track.bridge[i] && i % 10 === 0) {
       for (const side of [-1, 1]) {
-        const h = p.y + 6;
+        const gx = p.x - p.tz * side * (p.width / 2 - 1),
+          gz = p.z + p.tx * side * (p.width / 2 - 1);
+        const h = Math.max(4, p.y - groundAt(gx, gz) + 3);
         const pier = new T.CylinderGeometry(0.8, 1.0, h, 10, 1, true);
         pier.translate(side * (p.width / 2 - 1), p.y - h / 2 - 0.3, 0);
         pier.rotateY(yaw);
         pier.translate(p.x, 0, p.z);
         parts.push(colorize(pier, concrete, 0.8));
       }
-      const deck = new T.BoxGeometry(half * 2, 0.6, track.spacing * 10);
-      deck.translate(0, p.y - 0.35, 0);
+    }
+    if (track.bridge[i] && i % 2 === 0) {
+      // The deck in short pieces that follow the slope.
+      const q = pointAt(track, (i + 2) * track.spacing);
+      const deck = new T.BoxGeometry(half * 2, 0.7, track.spacing * 2 + 0.3);
+      deck.rotateX(-Math.atan2(q.y - p.y, track.spacing * 2));
+      deck.translate(0, p.y - 0.62, 0);
       deck.rotateY(yaw);
       deck.translate(p.x, 0, p.z);
       parts.push(colorize(deck, concrete, 0.7));
@@ -489,11 +514,17 @@ export function buildTrackMeshes(def: TrackDef, track: Track, assets: RacingAsse
   if (parts.length) group.add(new T.Mesh(merge(parts), structMat));
   const flatMesh = new T.Mesh(merge(flat), structMat);
   group.add(flatMesh);
+  const lying = [roadMesh, flatMesh];
+  if (under.length) {
+    const m = new T.Mesh(merge(under), structMat);
+    group.add(m);
+    lying.push(m);
+  }
   if (glow.length) group.add(new T.Mesh(merge(glow), glowMat));
 
   return {
     group,
-    ground: [roadMesh, flatMesh],
+    ground: lying,
     dispose: () => {
       group.traverse((o) => (o as T.Mesh).geometry?.dispose());
       for (const m of [roadMat, wallMat, structMat, glowMat]) m.dispose();
