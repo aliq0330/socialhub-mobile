@@ -15,7 +15,9 @@ The list view stays. One tap changes between the two; the choice is kept on the 
 the host's menu are the same code in both (`components/LobbyView.tsx`).
 
 **Same as in the venue rooms (owner, 2026-12-25):** round wheel with emoji, moves and dances, a picture above the head, chat panel, unread count, joystick with running,
-places of the buttons. The parts are the very same files (`src/shared/venue/`), so a change there reaches both.
+places of the buttons (layout "A2", RULES.md C.9). The parts are the very same files (`src/shared/venue/`), so a change there reaches both.
+The view starts from further back (`scene.ts`: 0.6 in portrait, 0.75 in landscape), and the second and third place of every plan stand opposite the first, so
+others are in the narrow picture of a phone held upright. Ready-made lines ("Hazır mısınız?") stand above the text box in the waiting rooms only.
 
 **Nobody sees outside.** Four walls and a ceiling; the camera of the venue rooms stays inside (`space.ts`, tested for every place, direction, tilt and zoom). Windows show
 only what belongs there.
@@ -27,6 +29,7 @@ only what belongs there.
 | What keeps the camera inside; pure, tested | `space.ts` |
 | People, rings, camera | `scene.ts` |
 | Screen: stick, wheel, chat, names, speech bubbles | `LobbyHallView.tsx` |
+| Bars, buttons, last chat lines, menu; where each stands | `src/shared/venue/RoomHud.tsx`, `hudLayout.ts` |
 | A room with baked light (surfaces, light, what shines), lamps for "everybody is ready" | `room.ts` |
 | Flames, dust and embers, water | `live.ts` |
 | What a game brings (`GameClientModule.Hall`) | `types.ts` |

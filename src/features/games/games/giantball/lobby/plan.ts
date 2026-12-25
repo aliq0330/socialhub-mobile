@@ -17,5 +17,6 @@ export const PLAN: LobbyPlan = {
   rounds: [{ ...BALL, top: 2.4 }, ...STOOLS],
   // no gap in which a body could get stuck: counter with its stools, corners with their plants
   blocks: [{ ...COUNTER, x1: 2 }, ...PLANTS.map((p) => (p.x < HALL.w / 2 ? { x0: 0, z0: 0, x1: p.x + p.r, z1: p.z + p.r } : { x0: p.x - p.r, z0: 0, x1: HALL.w, z1: p.z + p.r })), MACHINES, ...SOFAS],
-  spots: [{ x: 7, z: 7.1 }, { x: 5.2, z: 6.6 }, { x: 8.8, z: 6.6 }, { x: 4.0, z: 5.2 }, { x: 10, z: 5.2 }, { x: 4.0, z: 3.0 }, { x: 10, z: 3.0 }, { x: 7, z: 8.4 }],
+  // the second and third stand opposite the first, so they are in the narrow picture of a phone held upright
+  spots: [{ x: 7, z: 7.1 }, { x: 5.3, z: 1.9 }, { x: 8.7, z: 1.9 }, { x: 5.2, z: 6.6 }, { x: 8.8, z: 6.6 }, { x: 4.0, z: 5.2 }, { x: 10, z: 5.2 }, { x: 7, z: 8.4 }],
 };

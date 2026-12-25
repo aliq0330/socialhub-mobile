@@ -16,5 +16,6 @@ export const PLAN: LobbyPlan = {
   rounds: [FOUNTAIN],
   // no gap in which a body could get stuck: a table belongs to its divan, an urn to its corner
   blocks: [...DIVANS, ...TABLES.map((t) => ({ x0: t.x - t.r, z0: t.z - t.r, x1: t.x + t.r, z1: t.z + t.r })).map((b) => (b.x0 < HALL.w / 2 ? { ...b, x0: 0 } : { ...b, x1: HALL.w })), ...URNS.map((u) => ({ x0: u.x < HALL.w / 2 ? 0 : u.x - u.r, x1: u.x < HALL.w / 2 ? u.x + u.r : HALL.w, z0: u.z < HALL.h / 2 ? 0 : u.z - u.r, z1: u.z < HALL.h / 2 ? u.z + u.r : HALL.h }))],
-  spots: [{ x: 6.5, z: 7.4 }, { x: 4.7, z: 6.9 }, { x: 8.3, z: 6.9 }, { x: 3.4, z: 5.4 }, { x: 9.6, z: 5.4 }, { x: 3.5, z: 3.5 }, { x: 9.5, z: 3.5 }, { x: 6.5, z: 8.7 }],
+  // the second and third stand opposite the first, so they are in the narrow picture of a phone held upright
+  spots: [{ x: 6.5, z: 7.4 }, { x: 4.95, z: 2.2 }, { x: 8.05, z: 2.2 }, { x: 4.7, z: 6.9 }, { x: 8.3, z: 6.9 }, { x: 3.4, z: 5.4 }, { x: 9.6, z: 5.4 }, { x: 6.5, z: 8.7 }],
 };

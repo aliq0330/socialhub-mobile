@@ -31,6 +31,7 @@ Honest list of what is not done, not verified, or deliberately limited. Keep it 
 - Analytics are accepted only from signed-in sessions (rate-limited per account); events wait on the phone until then.
 - Signed-out error reports: max 20 per install and 2,000 per hour in total.
 - Lists other than chat use server-capped pages instead of virtualised lists (`docs/PERFORMANCE_REPORT.md` §Lists).
+- Photos sent before 2026-12-25 keep their full size, also in lists; only new ones are shrunk and have a small copy (`docs/DATA-USE.md`).
 - Automatic 3D quality never raises itself above MEDIUM; HIGH is a manual choice.
 - An account deletion blanks the person's messages for everyone and hands their groups/communities to the next admin or member.
 

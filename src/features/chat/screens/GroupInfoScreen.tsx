@@ -20,7 +20,7 @@ import { MAX_DESCRIPTION, MAX_GROUP_TITLE } from '../domain/validation';
 import { chatKeys, useConversationDetail, useOverview } from '../hooks/chatQueries';
 import { syncConversations } from '../hooks/conversationSync';
 import { chatServices } from '../services';
-import type { ConversationMember, GroupInvite, GroupRole } from '../types';
+import type { ConversationMember, GroupRole } from '../types';
 
 type Result = Promise<{ ok: true } | { ok: false; error: { message: string } }>;
 type Open = 'look' | 'add' | 'invites' | 'media' | 'edit' | 'report' | null;

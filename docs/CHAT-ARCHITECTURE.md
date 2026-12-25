@@ -26,6 +26,10 @@ src/features/communities/screens/ChannelScreen  ->  ChatRoomView  (from '@/featu
 - **Status** `sending → sent → delivered → read` is derived from pointers (see data model); `failed` is local and offers retry unless the failure is permanent.
 - **Catch-up:** Broadcast is not stored. After connecting or returning from background the client calls `list_messages(after_seq)`.
 
+- **The chat list** comes 30 at a time (`conversation_page`; search and filters are the server's). A hint changes only the row it names
+  (`hooks/conversationSync.ts`, `conversation_changes`), a "read" hint asks for that person's pointers only (`get_receipts_of`), and a channel asks for none
+  (`docs/DATA-USE.md`).
+
 ## Stickers and reactions
 Limo's fifteen stickers are the reactions too (`domain/stickers.ts`, SQL `_reaction_allowed`, a parity test). A sticker is sent with `send_message` as text: the
 content is its emoji, `meta.sticker` its id. `StickerView` steps through a sheet of 16 pictures (`assets/art/stickers/<id>.webp` for messages, `<id>-s.webp`

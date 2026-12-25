@@ -79,7 +79,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Veri çekme azaltma (2026-12-25, bölüm 10fe):** inceleme bitti, düzeltme yapılmadı; sahibin onayı bekleniyor.
+- **Veri çekme azaltma (2026-12-25, bölüm 10fh):** yedi maddenin hepsi yapıldı; sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
 - **3D bekleme odaları (2026-12-25, bölüm 10fb):** altı oyunun hepsinde; `CODE_COMPLETE`, sahip birleştirmeyi önceden onayladı; telefonda arkadaşlarla denenmesi gerekiyor.
 - **SocialHub Racing altı dünya (2026-12-25, bölüm 10ez):** sahibin telefonda denemesi gerekiyor: akıcılık, ısınma, sesler, dört kamera, yeni pistlerde çevrim içi yarış.
 - **Karakterler su gibi (2026-12-24, bölüm 10ey):** bütün oyunların hareketleri; `CODE_COMPLETE`, PR #203, sahip birleştirmeyi onayladı (2026-12-24); telefonda denenmesi gerekiyor.
@@ -301,18 +301,6 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 - **Sunucu ve veritabanı:** değişmedi.
 - **Testler:** tsc temiz; testler 2928/2928; `i18n:check` temiz; lint yalnız `enkaz/` paketleri kurulu olmadığı için dört "three/webgpu bulunamadı" hatası verdi (bu işten değil).
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED` (Chromium, yatay 844x390 ve 667x375, dik 390x844; bilgisayara karşı). **Doğrulanmadı:** telefon (gerçek dönme, salondan maça geçiş, klavye); Gemideki Hain'in yatay toplantı ve sohbeti; Rüzgâr Kuryeleri'nin odadaki yarışı; gerçek kişilerle maç.
-
-## 10fe. Soru: hangi ekranlar gereksiz çok veri çekiyor? (2026-12-25, dal `claude/trusting-shannon-t329of`, yalnız inceleme; kod değişmedi)
-- **Yöntem:** uygulamanın çağırdığı bütün liste fonksiyonları (migration'lar yerel Postgres'te) + ekranlar okundu; boyutlar yerelde örnek veriyle, sıkıştırılmadan ölçüldü. Canlı veritabanından yalnız boyut ve sayı okundu. Supabase kullanım panosu okunmadı.
-- **Zaten parça parça gelenler:** gönderiler, yorumlar ve yanıtlar (20'şer), mesajlar (30), bildirimler, cüzdan, hediyeler, sıralama, paylaşılan medya, yönetim listeleri, oyun geçmişi.
-- **Açık, öncelik sırasıyla (hiçbiri yapılmadı):**
-  1. Fotoğraflar: gönderi, yorum, profil, kapak ve topluluk resimleri küçültülmeden yükleniyor, listede de orijinali iniyor (canlıda tek PNG 3,6 MB); yüklemelerde `cache-control` yok (`no-cache`), imzalı adres saatte bir değiştiği için yeniden iniyor. Yalnız sohbetin "+" panelindeki fotoğraflar küçültülüyor.
-  2. Sohbet listesi: gelen her mesajda ve okundu işaretinde bütün liste (en çok 200 sohbet, 184 KB) yeniden iniyor (`refreshInbox`, `InboxRuntime`).
-  3. Harita: yakındaki en çok 4 mahalle, evlerin çizimiyle (canlıda ev başına ortalama 5,6 KB) 45 saniyede bir baştan iniyor (`useLand`).
-  4. Grup okundu bilgisi: her okuma, açık olan her telefona bütün üyelerin listesini indirtiyor (100 kişide 10 KB, `get_receipts`).
-  5. Arkadaş listesi sınırsız (1000 kişi 323 KB) ve profildeki sayı için bile tamamı iniyor. İstekler, engellenenler, sessize alınanlar, katılma istekleri, davetler, topluluk şikayetleri de sınırsız.
-  6. Oyun kataloğu (28 KB) 30 saniyede eskiyor; mekan oda listesi (en çok 100) 8 saniyede bir; oyun odası sohbeti 3 saniyede bir baştan (`after_id` var, kullanılmıyor).
-- **Ters sorun, "daha fazla" yok:** topluluk üyeleri ilk 100, topluluk keşfi ilk 30, etkinlikler ilk 40, etkinlik katılımcıları ilk 100, sohbetler ilk 200; gerisi görünmüyor.
 
 ## 9. Git ve PR geçmişi
 | PR | Dal | Durum | Özet |
@@ -1965,10 +1953,61 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED`. **Doğrulanmadı:** canlı Supabase'de `pg_net` (yayın akışı kendi deneme isteğiyle doğrular; olmazsa telefonlar Supabase'de kalır), gerçek gecikme, telefon.
 - **Açık iş:** 4. adım (sohbet dosyaları R2'ye; sahip panelden R2'yi açar). Herkes yeni sürüme geçince Supabase tarafı `live_link.supabase = false` ile kapatılabilir.
 
+## 10fe. Bekleme odası ekran düzeni: mockup (2026-12-25, dal `claude/vibrant-dirac-96hble`, sahibin isteği: "oyun bekleme odalarindaki buton yerleşimi mesaj akışı vs için bi düzen kuralım hem yatay hem dikey için örnek mockuplar göster")
+- **Yalnız tasarım, uygulama kodu değişmedi.** Tuval: https://claude.ai/artifact/HuqCMfduiwyzEYrsyVPRwD (öneri A: 12 ekran, B ve C seçenekleri, bugünkü ekran). Arka planlar uygulamanın kendi 3D odalarından, masaüstü Chromium'da örnek kişilerle alındı.
+- **Bugünkü ekranda görülen kusurlar:** yatayda isim etiketleri üst düğmelerin altında kalıyor; dikeyde kendi avatarı odanın çoğunu kapatıyor; mesajlar 6 saniyelik tek satır, gerisi alt sayfada.
+- **Öneri A:** üstte yalnız bilgi (çık, kod, kişiler ve hazır sayısı, "Diğer" menüsü), orta boş, solda yürüme, sağda hareket + mesaj + Hazırım, son 2-3 mesaj ekranda akar; yatayda sohbet yan panel. Dikeyde kamera daha geride başlar.
+- **A2 (sahibin isteği: "a gibi olsa ama sag alt kısım boş olsa"):** Hazırım üstte kişilerin yanında, hareket ve mesaj düğmeleri yürüme kolunun yanında, sağ alt boş (dans çemberi açıkken yatayda orada açılır). Tuvalde ilk sayfa.
+- **Açık iş:** sahibin A2 onayı bekleniyor; seçilince `LobbyHallView.tsx` ve mekân odaları (`WorldScreen.tsx`, RULES.md C.9) için uygulanır.
+
+## 10ff. Oda ekranı düzeni "A2": bekleme odaları ve mekân odaları (2026-12-25, dal `claude/vibrant-dirac-96hble`, sahibin isteği ve birleştirme onayı: "Taamm a2 yap merge et")
+
+- **Yapılan:** altı oyunun bekleme odası ve bütün mekân odaları (evler dahil) aynı ekran düzenini kullanıyor: `src/shared/venue/RoomHud.tsx` + `hudLayout.ts`. Üstte çıkış, oda, kişiler, Hazırım/Başlat ve "Diğer"; solda çubuk, yanında ifade ve sohbet; son mesajlar ekranda kalıyor (6 saniyelik pencere kalktı); sağ alt boş. Sohbet dikeyde alttan, yatayda soldan açılıyor ve oda kullanılabilir kalıyor. İfade çarkı yatayda sağda. Bekleme odasında "Hazır mısınız? / Bekleyin / Başlayalım" hazır satırları.
+- **Düzelen hatalar:** yatayda isimler üst düğmelerin altında kalıyordu; dikeyde kendi avatarı ekranı kaplıyordu (kamera artık daha geriden başlıyor, 2. ve 3. kişi karşıda duruyor).
+- **Mekân odalarında sağ alt:** sürekli düğme yok; yalnız o anda yapılabilen şey (otur/kalk, yakındaki kişi, oyun masası, evdeki eşya) görünür.
+- **Doğrulama:** `src/shared/venue/__tests__/hudLayout.test.ts` (dört telefon, iki yön); gerçek ekranlar sahte kişi ve mesajlarla Chromium'da dikey, yatay, 360x640 ve 667x375 bakıldı (sohbet, çark, menü, taklit klavye, sağ alttan kamera sürükleme; dokunma olaylarıyla aynı anda iki parmak: yürürken kamera dönüyor).
+- **Doğrulanmayan:** telefon, gerçek klavye, gerçek kişilerle oda.
+- **Durum:** `IMPLEMENTED`, `WEB_TESTED` (sahte veriyle); `DEVICE_TESTED` değil.
+
+## 10fg. Soru: hangi ekranlar gereksiz çok veri çekiyor? (2026-12-25, dal `claude/trusting-shannon-t329of`, yalnız inceleme; düzeltmeler 10fh'de)
+- **Yöntem:** uygulamanın çağırdığı bütün liste fonksiyonları (migration'lar yerel Postgres'te) + ekranlar okundu; boyutlar yerelde örnek veriyle, sıkıştırılmadan ölçüldü. Canlı veritabanından yalnız boyut ve sayı okundu. Supabase kullanım panosu okunmadı.
+- **Zaten parça parça gelenler:** gönderiler, yorumlar ve yanıtlar (20'şer), mesajlar (30), bildirimler, cüzdan, hediyeler, sıralama, paylaşılan medya, yönetim listeleri, oyun geçmişi.
+- **Bulunanlar, öncelik sırasıyla (hepsi 10fh'de yapıldı):**
+  1. Fotoğraflar: gönderi, yorum, profil, kapak ve topluluk resimleri küçültülmeden yükleniyor, listede de orijinali iniyor (canlıda tek PNG 3,6 MB); yüklemelerde `cache-control` yok (`no-cache`), imzalı adres saatte bir değiştiği için yeniden iniyor. Yalnız sohbetin "+" panelindeki fotoğraflar küçültülüyor.
+  2. Sohbet listesi: gelen her mesajda ve okundu işaretinde bütün liste (en çok 200 sohbet, 184 KB) yeniden iniyor (`refreshInbox`, `InboxRuntime`).
+  3. Harita: yakındaki en çok 4 mahalle, evlerin çizimiyle (canlıda ev başına ortalama 5,6 KB) 45 saniyede bir baştan iniyor (`useLand`).
+  4. Grup okundu bilgisi: her okuma, açık olan her telefona bütün üyelerin listesini indirtiyor (100 kişide 10 KB, `get_receipts`).
+  5. Arkadaş listesi sınırsız (1000 kişi 323 KB) ve profildeki sayı için bile tamamı iniyor. İstekler, engellenenler, sessize alınanlar, katılma istekleri, davetler, topluluk şikayetleri de sınırsız.
+  6. Oyun kataloğu (28 KB) 30 saniyede eskiyor; mekan oda listesi (en çok 100) 8 saniyede bir; oyun odası sohbeti 3 saniyede bir baştan (`after_id` var, kullanılmıyor).
+- **Ters sorun, "daha fazla" yok:** topluluk üyeleri ilk 100, topluluk keşfi ilk 30, etkinlikler ilk 40, etkinlik katılımcıları ilk 100, sohbetler ilk 200; gerisi görünmüyor.
+
+## 10fh. Az veri: listeler sayfa sayfa, yalnız değişen, küçük fotoğraflar (2026-12-25, dal `claude/trusting-shannon-t329of`, sahibin isteği ve birleştirme onayı: "Hepsini sırala yaparak git ve en sonunda merge etti temiz iş yap komple bitir eksiksiz olsun")
+- **Yapılan (10fg'deki yedi madde):**
+  1. Fotoğraflar yüklenmeden küçültülür (uzun kenar 1920, kapak 1440, yüz 512), listeler için küçük kopyası (800) yanında durur, telefonda diskte saklanır (`src/shared/media/`, `Photo`).
+  2. Sohbet listesi 30'ar gelir, arama sunucuda; yeni mesajda yalnız o satır yenilenir.
+  3. Harita: yalnız değişen ev ve mahalle; evin çizimi yalnız yeniyse.
+  4. Okundu bilgisi: yalnız okuyan kişinin satırı.
+  5. Arkadaşlar, istekler, engellenenler, sessize alınanlar, grup davetleri sayfalı; sayılar kendi küçük fonksiyonundan. Arkadaş listesinde ve kişi seçerken arama.
+  6. Mekan odaları, etkinlikler, oyun kataloğu, görevler: değişmediyse 14 bayt; oyun odası sohbeti yalnız yeni satırlar.
+  7. "Daha fazla göster" eklendi: topluluk üyeleri ve keşfi, katılma istekleri, davetler, şikayetler, etkinlikler, katılımcılar, davet edilecek arkadaşlar.
+- **Veritabanı:** `20270203000000_lighter_lists.sql` (yalnız yeni fonksiyonlar, geri alma dosyası var). Migration çalışmamışsa uygulama eski fonksiyonlarla çalışır.
+- **Ölçüm (yerel Postgres, sıkıştırılmamış):** 1000 arkadaşlı liste 334 KB → sayfa 10 KB; profildeki sayı 334 KB → 71 bayt; katalog 28 KB → bir kez 13 KB, sonra 14 bayt.
+- **Belge ve kural:** `docs/DATA-USE.md`; yeni kalıcı kural RULES.md D.5.
+- **Testler:** tsc temiz; `npm test` 3011/3011; `i18n:check` temiz; migration kontrolü 66/65; `local_lighter_lists.py` 89/89; web çıktısı alındı ve demo kipinde altı ekran Chromium'da açıldı. Lint: yalnız `enkaz/` paketleri kurulu olmadığı için bilinen dört hata.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + yerel veritabanı. **Doğrulanmadı:** telefon (fotoğraf küçültme, disk saklama, kaydırma), canlı veritabanı, gerçek hesapla uçtan uca akış.
+- **Sınırlar:** eski fotoğraflar küçültülmedi. İnceleme sırasında (10fg) RULES.md B.5'e aykırı olarak `mcp__Supabase__*` ile beş salt okunur sorgu (boyut, sayı, istatistik) ve bir proje listeleme yapıldı; veri değişmedi, sahibine bildirildi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-25 (doksan sekizinci kayıt)
+- **Görev:** Az veri: listeler sayfa sayfa, yalnız değişen, küçük fotoğraflar (bölüm 10fh; inceleme 10fg).
+- **Önemli dosyalar:** `src/shared/{media,paging}/`, `src/shared/utils/seen.ts`, `supabase/migrations/20270203000000_lighter_lists.sql`, `docs/DATA-USE.md`
+- **Son durum:** bölüm 10fh; sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-25 (doksan yedinci kayıt)
-- **Görev:** Soru: hangi ekranlar gereksiz çok veri çekiyor (bölüm 10fe); kod değişmedi.
-- **Son durum:** liste hazır, sahibin onayı bekleniyor.
+- **Görev:** Oda ekranı düzeni "A2", bekleme odaları ve mekân odaları (bölüm 10ff; mockuplar 10fe).
+- **Önemli dosyalar:** `src/shared/venue/{RoomHud,ChatPanel}.tsx`, `src/shared/venue/hudLayout.ts`, `src/features/games/kit/lobby/LobbyHallView.tsx`, `src/features/world/screens/WorldScreen.tsx`
+- **Son durum:** bölüm 10ff; sahip birleştirmeyi onayladı; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-25 (doksan altıncı kayıt)

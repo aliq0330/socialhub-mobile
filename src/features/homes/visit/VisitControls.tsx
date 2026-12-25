@@ -13,9 +13,9 @@ import { actName, pieceName } from '../names';
 import { useVisitStore } from './visitStore';
 
 const createStyles = (t: Theme) => ({
-  pill: { height: 48, maxWidth: 220, borderRadius: 24, paddingHorizontal: 18, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, backgroundColor: t.colors.hud },
+  pill: { height: 48, maxWidth: '100%' as const, borderRadius: 24, paddingHorizontal: 18, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, backgroundColor: t.colors.hud },
   text: { color: t.colors.onHud, fontWeight: '700' as const, fontSize: 15, flexShrink: 1 },
-  note: { maxWidth: 220, paddingHorizontal: 14, paddingVertical: 6, borderRadius: t.radius.pill, backgroundColor: t.colors.hud },
+  note: { maxWidth: '100%' as const, paddingHorizontal: 14, paddingVertical: 6, borderRadius: t.radius.pill, backgroundColor: t.colors.hud },
 });
 
 /** What can be used where one stands: "Light on", "TV off" ... */

@@ -37,3 +37,6 @@ Close community (owner). Every action re-checks rank on the server.
 Discover / Mine / Invites tabs with search, category, sort; detail (join, request, cancel, leave, channel list, rules, hidden state); create;
 channel (shared `ChatRoomView`, read-only reason when `canPost` is false); members (role, mute, kick, ban); manage (settings, channels, requests,
 invite links with Share, reports, close); invite-link screen.
+
+Members (with a search by the server), discovery, requests, invites and reports come in pages, the two numbers of the manage page from `community_waiting`
+(`docs/DATA-USE.md`). A channel knows the first 50 members and everybody who wrote one of the loaded messages (`chat/domain/people.ts`): these can be mentioned.

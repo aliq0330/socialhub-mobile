@@ -155,7 +155,7 @@ export async function buildLobby(
     },
     dressed: () => dressing,
     turned: () => yaw,
-    reset() { started = false; pitch = 0; zoom = 1; },
+    reset() { started = false; pitch = 0; },
     orbit: {
       begin() { [dragX, dragY, zoomFrom] = [0, 0, zoom]; },
       drag(x, y) { yaw = turnYaw(yaw, (x - dragX) * width); pitch = tiltPitch(pitch, (y - dragY) * height); [dragX, dragY] = [x, y]; },
@@ -207,8 +207,8 @@ export async function buildLobby(
       /* ---- camera: the one of the venue rooms, behind one's own figure and never outside the hall; who only watches looks at the heart of it */
       const own = style.mine ? poses.get(style.mine) : undefined;
       const me = own ?? { ...plan.heart, r: Math.PI };
-      if (!started) { yaw = Math.PI - me.r; started = !!own || !style.mine; cut = true; }
       const landscape = width > height;
+      if (!started) { yaw = Math.PI - me.r; zoom = landscape ? 0.75 : 0.6; started = !!own || !style.mine; cut = true; } // from further back: the others are in the picture
       const rig = computeCamera({ x: me.x, z: -me.z }, yaw, zoom, pitch, { landscape });
       const free = fitCamera({ x: me.x, z: -me.z }, rig, space);
       reach = cut || !style.motion ? free.distance : easeReach(reach, free.distance, dt);

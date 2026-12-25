@@ -1,6 +1,7 @@
+import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
-import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Platform, View, useWindowDimensions } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type * as THREE from 'three';
@@ -10,15 +11,16 @@ import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { crewCreatorConfig, useCreatorAvatarOf } from '@/features/avatar';
 import { ReportSheet } from '@/features/moderation';
-import { Avatar, Icon, IconButton, Text, type IconName } from '@/shared/components';
+import { Icon, Text, type IconName } from '@/shared/components';
 import { ChatPanel } from '@/shared/venue/ChatPanel';
 import { ReactionArt } from '@/shared/venue/EmoteArt';
 import { EmoteWheel, useEmoteWheel } from '@/shared/venue/EmoteWheel';
 import { Joystick } from '@/shared/venue/Joystick';
+import { ChatFlow, RoomMenu, RoomThumbs, RoomTop, type HudAction } from '@/shared/venue/RoomHud';
 import { ThumbButton } from '@/shared/venue/ThumbButton';
 import { getEmote } from '@/shared/venue/emotes';
+import { arrangeNames, hudLayout } from '@/shared/venue/hudLayout';
 import { useRoomOrientation } from '@/shared/venue/orientation';
-import { wheelGeometry } from '@/shared/venue/wheelShape';
 
 import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
@@ -34,38 +36,15 @@ import { buildLobby, type LobbyGuest, type LobbyMoment, type LobbyScene } from '
 import type { LobbyHall } from './types';
 import { apart, encodeLobby, MOST, Other, over, readLobby, Speaker, spotOf, walk, type LobbyPacket, type Pose } from './walk';
 
-/** The controls stand where they stand in a venue room (`world/screens/WorldScreen.tsx`): the emote wheel opens between them. */
-const TOP_CONTROLS = 114;
-const BOTTOM_CONTROLS = 146;
-const TOP_CONTROLS_WIDE = 64;
-const BOTTOM_CONTROLS_WIDE = 16;
-const EDGE = 12;
-const EDGE_THUMB = 24;
-
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background, overflow: 'hidden' as const },
   fill: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0 },
-  top: { position: 'absolute' as const, left: 0, right: 0, gap: 10 },
-  topRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
-  spread: { justifyContent: 'space-between' as const },
-  group: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, flexShrink: 1 },
-  pill: { height: 48, borderRadius: 24, paddingHorizontal: 16, justifyContent: 'center' as const, backgroundColor: t.colors.hud },
-  pillWide: { flexShrink: 1, minWidth: 0, maxWidth: 260 },
-  grow: { flex: 1, minWidth: 0 },
-  roomName: { color: t.colors.onHud, fontSize: 13, lineHeight: 17 },
-  roomInfo: { color: t.colors.onHud, opacity: 0.75, fontSize: 11, lineHeight: 14 },
   notes: { alignItems: 'center' as const, gap: 8 },
   notesWide: { alignSelf: 'center' as const, width: '50%' as const },
   away: { display: 'none' as const },
   toast: { alignSelf: 'center' as const, maxWidth: '100%' as const, paddingHorizontal: 14, paddingVertical: 6, borderRadius: t.radius.pill, backgroundColor: t.colors.hud },
-  /** In landscape under the room's name: in the middle stands one's own figure with its name. */
-  toastWide: { alignSelf: 'flex-start' as const },
   toastText: { textAlign: 'center' as const, color: t.colors.onHud },
-  peek: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, alignSelf: 'stretch' as const, marginHorizontal: 4, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, backgroundColor: t.colors.hud },
-  peekText: { flex: 1, color: t.colors.onHud, fontSize: 12 },
-  peekName: { color: t.colors.onHud, fontSize: 12 },
-  bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const, gap: 12 },
-  side: { flexShrink: 1, alignItems: 'flex-end' as const, gap: 10, paddingBottom: 28 },
+  stick: { position: 'absolute' as const },
   tag: { position: 'absolute' as const, left: 0, top: 0, width: 170, height: 130, marginLeft: -85, marginTop: -130, alignItems: 'center' as const, justifyContent: 'flex-end' as const, gap: 4 },
   name: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, maxWidth: 120, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 7, backgroundColor: withAlpha(t.colors.background, 0.7) },
   nameText: { fontSize: 12, lineHeight: 16, flexShrink: 1 },
@@ -92,6 +71,7 @@ interface Props {
   said: RefObject<(() => void) | null>;
   onLeave(): void;
   onList(): void;
+  onInvite(): void;
   onPeople(): void;
   onPerson(id: string): void;
 }
@@ -121,7 +101,7 @@ export function LobbyHallView(props: Props) {
   return ready ? <Hall {...props} /> : <View style={styles.root} />;
 }
 
-function Hall({ hall, snapshot, me, line, error, connection, action, said, onLeave, onList, onPeople, onPerson }: Props) {
+function Hall({ hall, snapshot, me, line, error, connection, action, said, onLeave, onList, onInvite, onPeople, onPerson }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -145,6 +125,7 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
     useCreatorAvatarOf(id(4)), useCreatorAvatarOf(id(5)), useCreatorAvatarOf(id(6)), useCreatorAvatarOf(id(7)),
   ];
   const mine = players.some((p) => p.userId === me) ? me : null;
+  const place = hudLayout(win.width, win.height, insets, mine !== null);
   const guests = players.map((p, i): LobbyGuest => ({
     id: p.userId, color: hall.colors[i % hall.colors.length]!, ready: p.isReady || p.userId === room.hostId, away: !p.online && p.userId !== me,
     avatar: looks[i]!.data?.config ?? (looks[i]!.isLoading ? null : crewCreatorConfig(i)),
@@ -202,7 +183,6 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
   /* ------------------------------------------------ what was just said, over the heads */
   const [bubbles, setBubbles] = useState<Record<string, { id: number; text: string }>>({});
   const [unread, setUnread] = useState(0);
-  const [peek, setPeek] = useState<{ id: number; userId: string; name: string; body: string } | null>(null);
   const read = useRef<number | null>(null);
   useEffect(() => {
     if (!chat.data) return;
@@ -212,7 +192,7 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
     if (before === null) return;
     for (const m of chat.data) {
       if (m.id <= before) continue;
-      if (!m.mine && !chatting) { setUnread((n) => n + 1); setPeek({ id: m.id, userId: m.userId, name: personName(m.user), body: m.body }); after(6000, () => setPeek((p) => (p?.id === m.id ? null : p))); }
+      if (!m.mine && !chatting) setUnread((n) => n + 1);
       setBubbles((b) => ({ ...b, [m.userId]: { id: m.id, text: m.body } }));
       after(BUBBLE_MS, () => setBubbles((b) => { if (b[m.userId]?.id !== m.id) return b; const { [m.userId]: _, ...rest } = b; return rest; }));
     }
@@ -245,8 +225,12 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
     map.set(mine, w.me);
     return map;
   };
+  // how wide each name is and what stands over it, so none hides under a button or another name
+  const nameOf = (id: string) => { const p = players.find((q) => q.userId === id); return p ? personName(p.user) : t('multiplayer.chatPanel.someone'); };
+  const half = guests.map((g) => Math.min(60, ((g.id === me ? 3 : nameOf(g.id).length) * 7.5 + (g.ready || g.away ? 32 : 14)) / 2));
+  const above = guests.map((g) => { const said = bubbles[g.id]?.text; return (reactions[g.id] ? 50 : 0) + (said ? 16 + 17 * Math.min(3, Math.ceil(said.length / 22)) : 0); });
   const now = useRef({ step, moment: (_: LobbyMoment) => {}, tap: (_: string | null) => {} });
-  now.current = { step, moment: (m) => { places.value = m.tags; }, tap: (who) => { if (wheel.open) wheel.close(); else if (who) onPerson(who); } };
+  now.current = { step, moment: (m) => { places.value = arrangeNames(m.tags, win.width, win.height, place.topEdge, half, above); }, tap: (who) => { if (chatting) setChatting(false); else if (wheel.open) wheel.close(); else if (who) onPerson(who); } };
 
   const shown = useRef({ guests, allReady });
   shown.current = { guests, allReady };
@@ -267,9 +251,16 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
 
   /* ------------------------------------------------ hands */
   const [run, setRun] = useState(false);
+  const [walking, setWalking] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const letGo = () => { w.stick.x = 0; w.stick.z = 0; w.trial = false; setWalking(false); };
   w.run = run;
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(null), 2500); return () => clearTimeout(timer); }, [toast]);
+  // who or what everybody waits for: said when it changes, then the number of people who are ready is enough
+  const [news, setNews] = useState(true);
+  useEffect(() => { setNews(true); const timer = setTimeout(() => setNews(false), 6000); return () => clearTimeout(timer); }, [line]);
   const [hint, setHint] = useState(true);
   useEffect(() => { const timer = setTimeout(() => setHint(false), 7000); return () => clearTimeout(timer); }, []);
   const sent = useRef({ n: Math.floor(Math.random() * 1e6), at: 0 });
@@ -287,9 +278,8 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
     audio.play('tap');
     feel('pick');
   };
-  const place = wheelGeometry(win.width, win.height, insets.top + (wide ? TOP_CONTROLS_WIDE : TOP_CONTROLS), insets.bottom + (wide ? BOTTOM_CONTROLS_WIDE : BOTTOM_CONTROLS));
-  const wheel = useEmoteWheel(place, pick);
-  const openChat = () => { wheel.close(); setUnread(0); setPeek(null); setChatting(true); };
+  const wheel = useEmoteWheel(place.wheel, pick);
+  const openChat = () => { wheel.close(); setUnread(0); letGo(); setChatting(true); };
   // one id per line being written: sending again after a lost answer never posts it twice
   const writing = useRef<{ body: string; id: string } | null>(null);
   const say = async (body: string): Promise<string | null> => {
@@ -312,73 +302,53 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
     return () => { window.removeEventListener('keydown', d); window.removeEventListener('keyup', u); w.keys.clear(); };
   }, [w, mine]);
 
-  // Emotes, chat, people, camera, turn the phone: as in a venue room, a second row in portrait, part of the one top row in landscape.
-  const buttons = (
-    <>
-      {mine ? (
-        <GestureDetector gesture={wheel.drag}>
-          <View collapsable={false}><IconButton icon="smile" variant="hud" label={t('multiplayer.worldScreen.emotes')} onPress={wheel.toggle} /></View>
-        </GestureDetector>
-      ) : null}
-      <IconButton icon="chatbubble-outline" variant="hud" count={unread} label={t('games.lobby.chat')} onPress={openChat} />
-      <IconButton icon="people" variant="hud" count={players.length} label={t('common.shared.people')} onPress={() => { wheel.close(); onPeople(); }} />
-      <IconButton icon="target" variant="hud" label={t('multiplayer.worldScreen.resetCamera')} onPress={() => { scene.current?.reset(); stage.current?.wake(); }} />
-      {turn.available ? <IconButton icon={wide ? 'turn-portrait' : 'turn-landscape'} variant="hud" label={wide ? t('multiplayer.worldScreen.turnPortrait') : t('multiplayer.worldScreen.turnLandscape')} onPress={turn.toggle} /> : null}
-    </>
-  );
-  const nameOf = (id: string) => { const p = players.find((q) => q.userId === id); return p ? personName(p.user) : t('multiplayer.chatPanel.someone'); };
+  const readyCount = guests.filter((g) => g.ready && !g.away).length;
+  const code = room.code;
+  const items: HudAction[] = [
+    { key: 'invite', icon: 'person-add', label: t('games.lobby.invite'), onPress: onInvite },
+    { key: 'list', icon: 'list', label: t('games.hall.list'), onPress: onList },
+    ...(turn.available ? [{ key: 'turn', icon: wide ? ('turn-portrait' as const) : ('turn-landscape' as const), label: wide ? t('multiplayer.worldScreen.turnPortrait') : t('multiplayer.worldScreen.turnLandscape'), onPress: turn.toggle }] : []),
+    { key: 'camera', icon: 'target', label: t('multiplayer.worldScreen.resetCamera'), onPress: () => { scene.current?.reset(); stage.current?.wake(); } },
+    { key: 'settings', icon: 'gear', label: t('arcade.kit.settings'), onPress: openSettings },
+  ];
+  // the chat at the left in landscape: the picture moves aside, one's own figure stays in the free part
+  const beside = chatting && wide && !typing;
+  const aside = { transform: [{ translateX: beside && place.chatWidth ? Math.round(place.chatWidth / 2) : 0 }] };
   return (
     <GestureHandlerRootView style={styles.root} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setSpace((s) => (s?.width === width && s.height === height ? s : { width, height })); }}>
-      <View style={styles.fill}>
+      <View style={[styles.fill, aside]}>
         <Stage3D key={shape} ref={stage} build={build} options={options} label={t('games.hall.scene', { count: guests.length })} onReady={onReady} lively />
       </View>
-      <View style={styles.fill} pointerEvents="none">
+      <View style={[styles.fill, aside]} pointerEvents="none">
         {players.map((p, i) => <Tag key={p.userId} i={i} name={p.userId === me ? t('games.results.you') : personName(p.user)} color={p.userId === me ? colors.text : guests[i]!.color} ready={guests[i]!.ready} away={guests[i]!.away} text={bubbles[p.userId]?.text ?? null} reaction={reactions[p.userId]?.id ?? null} places={places} w={win.width} h={win.height} />)}
       </View>
 
-      <View style={[styles.top, { top: Math.max(insets.top, wide ? 6 : 0) + 8, paddingLeft: insets.left + EDGE, paddingRight: insets.right + EDGE }]} pointerEvents="box-none">
-        <View style={[styles.topRow, wide && styles.spread]} pointerEvents="box-none">
-          <View style={[styles.group, !wide && styles.grow]} pointerEvents="box-none">
-            <IconButton icon="close" variant="hud" label={t('common.shared.leaveRoom')} onPress={onLeave} />
-            <View style={[styles.pill, wide ? styles.pillWide : styles.grow]}>
-              <Text variant="captionStrong" numberOfLines={1} style={styles.roomName}>{room.name}</Text>
-              <Text variant="caption" numberOfLines={1} selectable style={styles.roomInfo}>{room.code ? `${room.code} · ` : ''}{t('games.hall.people', { count: players.length, max: room.maxPlayers })}</Text>
-            </View>
-          </View>
-          <View style={styles.topRow}>
-            {wide ? buttons : null}
-            <IconButton icon="list-outline" variant="hud" label={t('games.hall.list')} onPress={onList} />
-            <IconButton icon="gear" variant="hud" label={t('arcade.kit.settings')} onPress={openSettings} />
-          </View>
+      {mine && !chatting ? <View style={[styles.stick, { left: place.stickLeft, bottom: place.bottom }]} pointerEvents="box-none"><Joystick sprint={run} onSprintLock={() => setRun(true)} onSprintTrial={(on) => { w.trial = on; }} onSprintStop={() => setRun(false)} onChange={(x, y) => { w.stick.x = x; w.stick.z = y; setWalking(x !== 0 || y !== 0); }} /></View> : null}
+      {chatting || wheel.open ? null : <ChatFlow layout={place} walking={walking} run={run} onPress={openChat} lines={(chat.data ?? []).slice(-3).map((m) => ({ id: String(m.id), name: m.mine ? t('games.results.you') : m.user ? personName(m.user) : nameOf(m.userId), body: m.body, color: guests.find((g) => g.id === m.userId && !m.mine)?.color }))} />}
+      <EmoteWheel wheel={wheel} geometry={place.wheel} />
+      {chatting ? null : <RoomThumbs layout={place} wheel={mine ? wheel : null} unread={unread} onChat={openChat} />}
+      <RoomTop
+        layout={place} insets={insets} wide={wide} beside={beside} title={room.name} onLeave={onLeave} onMenu={() => { wheel.close(); setMenu(true); }}
+        info={code ? `${t('games.lobby.code')}: ${code}` : t('games.hall.people', { count: players.length, max: room.maxPlayers })}
+        copy={code ? { label: t('games.lobby.copyCode'), onPress: () => { void Clipboard.setStringAsync(code).then(() => setToast(t('games.lobby.copied'))); } } : undefined}
+        people={guests.map((g) => ({ id: g.id, name: nameOf(g.id), uri: players.find((p) => p.userId === g.id)?.user?.avatarUrl, ready: g.ready, away: g.away }))}
+        number={`${readyCount}/${guests.length}`} spoken={t('multiplayer.roomHud.peopleReady', { count: guests.length, ready: readyCount })} onPeople={() => { wheel.close(); onPeople(); }}
+        action={action ? <ThumbButton {...action} bar /> : null}
+      >
+        <View style={[styles.notes, wide && styles.notesWide, wide && (wheel.open || chatting) && styles.away]} pointerEvents="none">
+          <StageNotice error={error ?? null} connection={connection} watching={!mine} />
+          {toast || news ? <View style={styles.toast}><Text variant="caption" accessibilityLiveRegion="polite" style={styles.toastText}>{toast ?? line}</Text></View> : null}
+          {hint && !toast ? <View style={styles.toast}><Text variant="caption" style={styles.toastText}>{t('multiplayer.worldScreen.cameraHint')}</Text></View> : null}
         </View>
-        {wide ? null : <View style={styles.topRow} pointerEvents="box-none">{buttons}</View>}
-        <View style={[styles.notes, wide && styles.notesWide, wide && wheel.open && styles.away]} pointerEvents="box-none">
-          <View pointerEvents="none"><StageNotice error={error ?? null} connection={connection} watching={!mine} /></View>
-          {peek && !chatting ? (
-            <Pressable style={styles.peek} onPress={openChat} accessibilityRole="button" accessibilityLabel={t('games.lobby.chat')}>
-              <Avatar name={peek.name} userId={peek.userId} size={32} />
-              <Text variant="caption" numberOfLines={2} style={styles.peekText}><Text variant="captionStrong" style={styles.peekName}>{peek.name}:{' '}</Text>{peek.body}</Text>
-            </Pressable>
-          ) : null}
-          {wide && peek && !chatting && !toast ? null : <View style={[styles.toast, wide && styles.toastWide]} pointerEvents="none"><Text variant="caption" accessibilityLiveRegion="polite" style={styles.toastText}>{toast ?? line}</Text></View>}
-          {hint && !toast ? <View style={[styles.toast, wide && styles.toastWide]} pointerEvents="none"><Text variant="caption" style={styles.toastText}>{t('multiplayer.worldScreen.cameraHint')}</Text></View> : null}
-        </View>
-      </View>
-
-      <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 8) + (wide ? 4 : 12), paddingLeft: insets.left + EDGE_THUMB, paddingRight: insets.right + EDGE_THUMB }]} pointerEvents="box-none">
-        {mine ? <Joystick sprint={run} onSprintLock={() => setRun(true)} onSprintTrial={(on) => { w.trial = on; }} onSprintStop={() => setRun(false)} onChange={(x, y) => { w.stick.x = x; w.stick.z = y; }} /> : <View />}
-        <View style={styles.side} pointerEvents="box-none">
-          {action ? <ThumbButton {...action} /> : null}
-        </View>
-      </View>
-
-      <EmoteWheel wheel={wheel} geometry={place} />
+      </RoomTop>
       <ChatPanel
         visible={chatting} onClose={() => setChatting(false)} meId={me ?? ''} canModerate={false} muted={false} max={300}
         messages={(chat.data ?? []).map((m) => ({ id: String(m.id), userId: m.userId, body: m.body, createdAt: m.createdAt }))}
         players={(chat.data ?? []).map((m) => ({ userId: m.userId, displayName: m.mine ? t('games.results.you') : m.user ? personName(m.user) : nameOf(m.userId), avatarUrl: m.user?.avatarUrl ?? null }))}
+        layout={place} onWriting={setTyping} phrases={mine ? [t('multiplayer.roomHud.phraseReady'), t('multiplayer.roomHud.phraseWait'), t('multiplayer.roomHud.phraseStart')] : undefined}
         onSend={say} onDelete={() => {}} onReport={(id) => { setChatting(false); setReport(id); }}
       />
+      <RoomMenu open={menu} layout={place} insets={insets} items={items} onClose={() => setMenu(false)} />
       {report ? <ReportSheet visible onClose={() => setReport(null)} targetKind="user" targetId={report} /> : null}
       {sheet}
     </GestureHandlerRootView>

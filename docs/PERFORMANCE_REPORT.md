@@ -51,6 +51,8 @@ screens render server-capped lists (at most 50-100 rows per request, "load more"
 Converting those to virtualised lists without a device profile showing a problem would be a rewrite with risk and no measured gain, so
 it was **not** done (rule: no unnecessary rewrites).
 
+Since 2026-12-25 every growing list has pages and "load more" (friends, members, events and the chat list had none): `docs/DATA-USE.md`.
+
 ### Database (`supabase/migrations/20261220000000_release_phase10.sql`)
 A query over `pg_constraint` on the local database with every migration up to Phase 9 found **77 single-column foreign keys without an
 index**. 26 indexes were added (77 → 51, measured again after the migration) for the ones that are walked often or in bulk: the person

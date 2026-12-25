@@ -391,11 +391,17 @@ export default {
     tournament: 'Tournament',
     wedding: 'Wedding',
   },
+  roomHud: {
+    more: 'More',
+    peopleReady: '{{count}} people, {{ready}} ready',
+    phraseReady: 'Ready?',
+    phraseWait: 'Wait',
+    phraseStart: 'Let’s start',
+  },
   worldScreen: {
     backWorld: 'Back to the world',
     bannedRoom: 'Banned from the room',
     cameraHint: 'Drag the view to turn and tilt · pinch to zoom',
-    chat: 'Chat',
     connectingRoom: 'Connecting to the room…',
     emotes: 'Emotes',
     gameTable: 'Play at this table',
