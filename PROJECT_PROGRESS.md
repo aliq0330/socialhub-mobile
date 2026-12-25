@@ -79,6 +79,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **3D bekleme odası (2026-12-25, bölüm 10fa):** Gemideki Hain bitti, `CODE_COMPLETE`, PR #205, sahip birleştirmeyi onayladı; telefonda arkadaşlarla denenmesi gerekiyor, beğenilirse beş oyun daha.
 - **SocialHub Racing altı dünya (2026-12-25, bölüm 10ez):** sahibin telefonda denemesi gerekiyor: akıcılık, ısınma, sesler, dört kamera, yeni pistlerde çevrim içi yarış.
 - **Karakterler su gibi (2026-12-24, bölüm 10ey):** bütün oyunların hareketleri; `CODE_COMPLETE`, PR #203, sahip birleştirmeyi onayladı (2026-12-24); telefonda denenmesi gerekiyor.
 - **Android dokunma düzeltmesi (2026-12-24, bölüm 10et):** joystick ve Kafa Topu düğmeleri; `CODE_COMPLETE`, PR sahibin onayını bekliyor; Android telefonda denenmesi gerekiyor.
@@ -267,6 +268,13 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED`. Tarayıcıda dik ekranda görüldü: Ejderha Geçidi, Hangisi Sahte?, Körebe, Yakan Top, Dev Top, Gemideki Hain, Kafa Topu; NIGHTFALL yalnız duruş çizimleriyle. **Doğrulanmadı:** telefon (akıcılık hissi, hız, ısınma), yatay ekran ve düşük kalitede yeni düşüş kamerası, gerçek kişilerle maç, dünya odaları ve evlerin görünümü.
 - **Kural:** sahibin onayıyla RULES.md J.18 eklendi: yeni her oyunda karakterler bu ortak yumuşak hareket sistemini kullanır.
 - **Yayın notu:** Ejderha Geçidi'nin kuralları sunucuda da değişir; birleşmeden sonra uygulamayı güncellemeyen telefonda kendi karakteri kısa süre sıçrayabilir.
+
+## 10fa. 3D bekleme odası: önce Gemideki Hain (2026-12-25, dal `claude/inspiring-sagan-oqetrm`, sahibin isteği: "diğerlerini beklerken … bi lobi odası olsa ve orada beklesek", "Gemideki Hain lobisiyle başla, kendi avatarlarımız görünsün"; birleştirme onayı: "Evet, PR aç ve birleştir")
+- **Ne var:** geminin kalkış salonu (pencereden gezegen, geçen kapsül, masada geminin ışıktan planı, herkes hazır olunca yeşil yanan kapı). Oyuncular kendi avatarlarıyla joystick'le yürür; 12 hareket ve dans; yazılan mesaj baş üstünde balon olur; hazır olanın çevresinde yeşil halka. Liste görünümü bir dokunuşla geri gelir, seçim telefonda kalır.
+- **Ortak temel:** `src/features/games/kit/lobby/` ve `GameClientModule.Hall`; anlatım `docs/GAME-LOBBY.md`. Diğer beş oyun (Ejderha Geçidi, Hangisi Sahte?, Dev Top, Yakan Top, Körebe) sahibin denemesinden sonra.
+- **Sunucu:** Cloudflare oda sunucusuna `game:<oda>:lobby` konusu; veritabanı değişmedi. Birleşince `deploy.yml` sunucuyu kendisi yayınlar.
+- **Testler:** tsc temiz; `npm test` 2903/2903 (ana dalla birleşmiş halde); `i18n:check` temiz; lint 0 hata; `tools/rooms/relay-check.mjs` 28/28 (gerçek Worker, yerelde: salonda üç kişi, başkasının adıyla yürüme ve yabancı reddedilir).
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED`. Masaüstü Chromium'da görüldü (dik, yatay, Çok düşük kalite; iki sekme arasında yürüme, dans, sohbet, listeye geçiş) ama sahte oda verisi ve sekmeler arası sahte hatla. **Doğrulanmadı:** telefon, gerçek hesaplarla gerçek oda, salondan maça geçiş, Cloudflare'daki yayın.
 
 ## 9. Git ve PR geçmişi
 | PR | Dal | Durum | Özet |
@@ -1920,6 +1928,12 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Açık iş:** 4. adım (sohbet dosyaları R2'ye; sahip panelden R2'yi açar). Herkes yeni sürüme geçince Supabase tarafı `live_link.supabase = false` ile kapatılabilir.
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-25 (doksan üçüncü kayıt)
+- **Görev:** 3D bekleme odası, önce Gemideki Hain (bölüm 10fa).
+- **Önemli dosyalar:** `src/features/games/kit/lobby/`, `src/features/games/games/starship/lobby/`, `src/features/games/components/LobbyView.tsx`, `src/core/relay/topics.ts`, `server/rooms/src/`, `tools/games/starship/lobby.py`, `docs/GAME-LOBBY.md`.
+- **Son durum:** bölüm 10fa; PR #205, sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-24 (doksan ikinci kayıt)
 - **Görev:** Bütün oyunlarda yumuşak karakter hareketi, Ejderha Geçidi'nde süzülme, savrulma, düşüş kamerası, derin lav (bölüm 10ey).
 - **Önemli dosyalar:** `src/features/games/kit/stage/{soft,mover}.ts`, `src/features/games/games/dragon/`, `src/features/avatar/creator3d/runtime/avatarRig.ts`, `tools/games/{dragon,hideseek,korebe}/build_clips.py`, `docs/ANIMATIONS.md`, `docs/DRAGON.md`.

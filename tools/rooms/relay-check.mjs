@@ -8,6 +8,8 @@ import http from 'node:http';
 import path from 'node:path';
 
 import { TopicLine } from '../../src/core/relay/topicLine.ts';
+import { starshipHall } from '../../src/features/games/games/starship/lobby/plan.ts';
+import { encodeLobby, readLobby } from '../../src/features/games/kit/lobby/walk.ts';
 import { decodeGhost, encodeGhost } from '../../src/features/games/games/racing/engine/ghost.ts';
 import { readPacket } from '../../src/features/games/games/sketch/view/ink.ts';
 import { CloudflareRelayTransport } from '../../src/features/world/services/cloudflare/relayTransport.ts';
@@ -31,6 +33,7 @@ const supabase = http.createServer((req, res) => {
     const allowed = {
       '/rest/v1/rpc/can_use_room_channel': () => topic === `room:${ROOM}`,
       '/rest/v1/rpc/can_use_subway_ghost': () => topic === `game:${ROOM}:ghost`,
+      '/rest/v1/rpc/can_use_game_topic': () => topic === `game:${ROOM}`,
       '/rest/v1/rpc/can_use_draw_topic': () => topic.startsWith(`game:${ROOM}:draw:`) && (!sending || topic.endsWith(sub)),
     }[req.url];
     res.end(JSON.stringify(!!allowed?.() && members.has(sub)));
@@ -187,6 +190,26 @@ try {
   for (let i = 0; i < 200; i += 1) cheat.send(JSON.stringify(['x', car(3, i)]));
   check('a flood closes the socket', (await until(() => cheat.code !== null)) && cheat.code === 4429);
   racers.forEach((r) => r.t.close());
+
+  // ---- people waiting in a 3D lobby: the app's own packets and rules ----
+  const LOBBY = `game:${ROOM}:lobby`;
+  const waiting = [1, 2, 3].map((n) => line(n, LOBBY));
+  const stand = (n, x) => encodeLobby(uid(n), { x, z: 5, r: 0, v: 0, e: -1 });
+  let moved = 0;
+  const walking = setInterval(() => { moved += 1; waiting.forEach((r, i) => r.t.send(stand(i + 1, 4 + (moved % 10) / 10))); }, 125);
+  check('three people in a lobby see each other', await until(() => waiting.every((r) => new Set(r.got.map((p) => p.u)).size === 2), 6000));
+  clearInterval(walking);
+  await sleep(300);
+  check('the game accepts what arrives in a lobby', waiting[0].got.every((p) => readLobby(p, (u) => u === uid(2) || u === uid(3), starshipHall) !== null));
+  const heard = waiting[1].got.length;
+  const liar = await rawTopic(3, LOBBY);
+  liar.send(JSON.stringify(['x', stand(1, 2)]));
+  liar.send(JSON.stringify(['x', { ...stand(3, 2), pad: 'x'.repeat(400) }]));
+  await sleep(400);
+  check('nobody walks in somebody else’s name, and long packets are dropped', waiting[1].got.length === heard);
+  check('a person outside the room cannot enter its lobby', (await rawTopic(9, LOBBY)).code !== null);
+  waiting.forEach((r) => r.t.close());
+  liar.close();
 
   const DRAW = `game:${ROOM}:draw:${uid(1)}`;
   const viewer = line(2, DRAW);

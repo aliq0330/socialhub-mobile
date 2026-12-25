@@ -529,6 +529,14 @@ export default {
     leaveShort: 'Leave',
     startShort: 'Start',
   },
+  hall: {
+    open: '3D waiting room',
+    list: 'List view',
+    emotes: 'Moves',
+    stick: 'Walking stick',
+    scene: '3D waiting room, {{count}} people',
+    people: '{{count}}/{{max}} people',
+  },
   venue: {
     empty: 'No game table is open here yet.',
     open: 'Open',

@@ -538,7 +538,7 @@ describe('the old models and animations are gone', () => {
     const found = glbs(join(ROOT, 'assets', 'games'));
     assert.deepEqual(found, ['assets/games/chess/chess.glb', 'assets/games/dodgeball/clips.glb', 'assets/games/dodgeball/hall.glb', ...['clips', 'dragon', 'far', 'near'].map((n) => `assets/games/dragon/${n}.glb`), 'assets/games/estate/estate.glb', 'assets/games/giantball/cars.glb', 'assets/games/giantball/street.glb', 'assets/games/golf/golf.glb', 'assets/games/headball/ball.glb', 'assets/games/headball/body.glb',
       ...['beard', 'bunny', 'cap', 'crown', 'curly', 'mohawk', 'party', 'ponytail', 'robot', 'short', 'viking'].map((n) => `assets/games/headball/heads/${n}.glb`), ...['boy', 'boy_clips', 'boy_low', 'girl', 'girl_clips', 'girl_low', 'school', 'things'].map((n) => `assets/games/hideseek/${n}.glb`), 'assets/games/hockey/arcade.glb',
-      ...['boy', 'boy_clips', 'boy_low', 'girl', 'girl_clips', 'girl_low', 'hall'].map((n) => `assets/games/korebe/${n}.glb`), 'assets/games/pool/pool.glb', 'assets/games/starship/ship.glb']);
+      ...['boy', 'boy_clips', 'boy_low', 'girl', 'girl_clips', 'girl_low', 'hall'].map((n) => `assets/games/korebe/${n}.glb`), 'assets/games/pool/pool.glb', 'assets/games/starship/lobby.glb', 'assets/games/starship/ship.glb']);
     const licence = readFileSync(join(ROOT, 'assets', 'games', 'THIRD_PARTY.md'), 'utf8');
     for (const p of found) assert.ok(licence.includes(`\`${p.replace('assets/games/', '')}\``), `${p} is not in assets/games/THIRD_PARTY.md`);
   });

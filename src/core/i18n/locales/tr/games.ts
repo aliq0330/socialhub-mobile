@@ -529,6 +529,14 @@ export default {
     leaveShort: 'Ayrıl',
     startShort: 'Başlat',
   },
+  hall: {
+    open: '3D bekleme odası',
+    list: 'Liste görünümü',
+    emotes: 'Hareketler',
+    stick: 'Yürüme kolu',
+    scene: '3D bekleme odası, {{count}} kişi',
+    people: '{{count}}/{{max}} kişi',
+  },
   venue: {
     empty: 'Burada henüz açık oyun masası yok.',
     open: 'Aç',

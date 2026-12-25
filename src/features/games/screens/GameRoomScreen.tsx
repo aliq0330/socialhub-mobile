@@ -127,7 +127,7 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
       <>
         <Stack.Screen options={{ headerShown: false }} />
         <GameLookProvider look={look}>
-          <LobbyView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} onLeave={leave} offset={room.offset} Extra={module?.Lobby} PlayerTag={module?.PlayerTag} error={cmd.error} connection={room.realtime} />
+          <LobbyView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} onLeave={leave} offset={room.offset} Extra={module?.Lobby} hall={module?.Hall} PlayerTag={module?.PlayerTag} error={cmd.error} connection={room.realtime} />
         </GameLookProvider>
       </>
     );

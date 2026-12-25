@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 
 import type { GameAction, RoomSnapshot, SessionSnapshot } from '../engine/types';
+import type { LobbyHall } from '../kit/lobby/types';
 import type { RealtimeStatus } from '../services';
 
 /** What every game module's play view receives. A view sends intents with `act`; it never computes scores or outcomes. */
@@ -34,6 +35,8 @@ export interface GameClientModule {
   Results?: ComponentType<{ snapshot: RoomSnapshot; me: string | null }>;
   /** The game's own part of the lobby, e.g. the racing car and paint picker. */
   Lobby?: ComponentType<{ snapshot: RoomSnapshot; me: string | null }>;
+  /** The 3D room people wait in (docs/GAME-LOBBY.md); without it the lobby is the list. */
+  Hall?: LobbyHall;
   /** A short line under a player's name in the lobby list, e.g. the car a driver chose. */
   PlayerTag?: ComponentType<{ snapshot: RoomSnapshot; userId: string }>;
 }

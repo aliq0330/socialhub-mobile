@@ -121,9 +121,10 @@ export function useMatchWait() {
  * The room's chat while its sheet is open. The server sends no text over realtime, so the list is read again every few seconds
  * (the whole list: at most 100 short lines).
  */
-export function useRoomChat(roomId: string, open: boolean) {
+/** `every`: how often it looks for new lines (ms); false = only when told to (the 3D lobby hears from the others). */
+export function useRoomChat(roomId: string, open: boolean, every: number | false = 3000) {
   const enabled = useSignedIn() && open;
-  return useQuery({ queryKey: gameKeys.chat(roomId), queryFn: async () => unwrap(await gamesService.roomChat(roomId, 0)), enabled, refetchInterval: 3000 });
+  return useQuery({ queryKey: gameKeys.chat(roomId), queryFn: async () => unwrap(await gamesService.roomChat(roomId, 0)), enabled, refetchInterval: every });
 }
 
 /** Runs one service call (throws its message on failure) and refreshes the game lists afterwards. */

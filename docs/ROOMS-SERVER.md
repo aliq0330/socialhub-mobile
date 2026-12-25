@@ -29,10 +29,11 @@ Aynı Worker'da ikinci bir oda türü: `/topic/<konu>` (`server/rooms/src/topic.
 | Konu | Kim gönderir | Kim alır | Supabase'e sorulan |
 | --- | --- | --- | --- |
 | `game:<oda>:ghost` (Racing ve Rüzgâr Kuryeleri hayaletleri) | odadaki yarışçılar, yalnız kendi adıyla | aynı yarışçılar | `can_use_subway_ghost` |
+| `game:<oda>:lobby` (3D bekleme odasında yürüme, `docs/GAME-LOBBY.md`) | odadakiler, yalnız kendi adıyla | odadakiler | `can_use_game_topic` (`game:<oda>`) |
 | `game:<oda>:draw:<çizen>` (Çiz ve Tahmin Et) | yalnız çizen | odadakiler | `can_use_draw_topic` |
 
 - Sonucu etkilemez: yarışı doğrulayıcı, çizim oyununu hakem yönetir. Hat koparsa oyun sürer; hat kendiliğinden geri gelir (0,5 sn'den 15 sn'ye uzayan aralıklarla).
-- Sınırlar: hayalet paketi 4 KB, çizim 200 KB, saniyede 25 çerçeve (patlama 60), konuda 120 bağlantı, kişi başı 3. Jeton yalnız yenilenince gönderilir. İzin 5 dakikada bir yeniden sorulur.
+- Sınırlar: hayalet paketi 4 KB, bekleme odası paketi 300 karakter (konuda 40 bağlantı, izin dakikada bir), çizim 200 KB, saniyede 25 çerçeve (patlama 60), konuda 120 bağlantı, kişi başı 3. Jeton yalnız yenilenince gönderilir. İzin 5 dakikada bir yeniden sorulur.
 - Geri dönüş: `EXPO_PUBLIC_GAMES_LIVE_PROVIDER=supabase` + güncelleme (mekanlardan bağımsız). Aynı yarışta herkes aynı yolda olmalıdır; eski sürümdeki telefonun hayaleti görünmez.
 
 ## Canlı haberler: sohbet, "yazıyor…", gelen kutusu, sıra tabanlı oyunlar (2026-12-24)

@@ -21,6 +21,7 @@ talks and votes; who gets the most votes leaves in an escape pod. Added 2026-12-
 | Computer players | `engine/bot.ts` (know only what a person in that seat would) |
 | Booking the result | `engine/engine.ts` (`partyReferee`, `docs/GAME-REFEREE.md`) |
 | Scene and camera | `view/scene.ts`; ship `ship.ts`, people `crew.ts`, stars, pod and planet `space.ts`, what one sees `sight.ts` |
+| The hall people wait in | `lobby/` (`docs/GAME-LOBBY.md`) |
 | Screen | `StarshipView.tsx`; `view/{Jobs,Meeting,ShipMap}.tsx`, words of the screen `view/hud.ts` |
 
 **Nobody can cheat with the phone.** `view(state, seat)` holds only people the player can see (distance, walls, closed doors, darkness), who is frozen only after it was found, and the side of others only

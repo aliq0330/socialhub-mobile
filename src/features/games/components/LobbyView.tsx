@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
-import { useEffect, useState, type ComponentProps, type ComponentType } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ComponentType } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,6 +13,9 @@ import { GAME_MANIFESTS, sanitizeSettings } from '../engine/catalog';
 import { lobbyState } from '../engine/lifecycle';
 import type { Participant, RoomSnapshot } from '../engine/types';
 import { autoStartTexts, gameName, gameTexts, personName, settingLabel, settingValueLabel } from '../labels';
+import { LobbyHallView } from '../kit/lobby/LobbyHallView';
+import type { LobbyHall } from '../kit/lobby/types';
+import { useLobbyView } from '../kit/lobby/useLobbyView';
 import { useCountdown } from '../hooks/useGameRoom';
 import { gamesService } from '../services';
 
@@ -50,7 +53,7 @@ type GamePart<P> = ComponentType<P> | undefined;
  * Waiting room: code, people, ready state, host controls (start, kick, hand over, settings), invitations, and the game's own part
  * (racing: car and paint). A quick-match room of a race game counts down to its own start (server: game_rooms.auto_start_at).
  */
-export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra, PlayerTag, error, connection }: {
+export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra, hall, PlayerTag, error, connection }: {
   snapshot: RoomSnapshot;
   me: string | null;
   run: Run;
@@ -60,6 +63,8 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
   offset?: number;
   Extra?: GamePart<{ snapshot: RoomSnapshot; me: string | null }>;
   PlayerTag?: GamePart<{ snapshot: RoomSnapshot; userId: string }>;
+  /** The game's 3D room to wait in; the list is one tap away. */
+  hall?: LobbyHall;
   /** Last command error, shown above the seats. */
   error?: string | null;
   connection?: ComponentProps<typeof ConnectionBadge>['status'];
@@ -76,6 +81,9 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
   const [showInvite, setShowInvite] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [showChat, setShowChat] = useState(false);
+  const [view, setView] = useLobbyView();
+  const inHall = hall !== undefined && view === 'hall';
+  const saidRef = useRef<(() => void) | null>(null);
   const [showHow, setShowHow] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Record<string, string | number>>(() => sanitizeSettings(room.gameId, room.settings));
@@ -174,10 +182,85 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
     );
   };
 
+  const actions = (
+    <>
+      {myRole === 'player' && !lobby.isHost ? (
+        <Button
+          label={snapshot.me?.isReady ? t('games.lobby.setNotReady') : room.stake > 0 ? t('chips.lobby.ready', { n: formatNumber(room.stake) }) : t('games.lobby.setReady')}
+          variant={snapshot.me?.isReady ? 'secondary' : 'primary'}
+          flex
+          loading={busy}
+          disabled={!snapshot.me?.isReady && me !== null && short.has(me)}
+          onPress={() => void run(() => gamesService.setReady(room.id, !snapshot.me?.isReady))}
+        />
+      ) : null}
+      {lobby.isHost ? (
+        <Button label={room.stake > 0 ? t('chips.lobby.start', { n: formatNumber(room.stake) }) : t('games.lobby.startShort')} flex loading={busy} disabled={!lobby.canStart || short.size > 0} onPress={() => void run(() => gamesService.start(room.id))} />
+      ) : null}
+    </>
+  );
+  const sheets = (
+    <>
+      <Sheet visible={showInvite} title={t('games.lobby.invite')} onClose={() => setShowInvite(false)}>
+        <InvitePanel roomId={room.id} inRoom={new Set(snapshot.participants.map((p) => p.userId))} />
+      </Sheet>
+      <Sheet visible={showShare} title={t('games.lobby.shareToChat')} onClose={() => setShowShare(false)}>
+        <ShareToChatPanel roomId={room.id} />
+      </Sheet>
+      <Sheet visible={showChat} title={t('games.lobby.chat')} onClose={() => setShowChat(false)}>
+        {showChat ? <RoomChat roomId={room.id} onSaid={() => saidRef.current?.()} /> : null}
+      </Sheet>
+      <Sheet visible={showHow} title={t('games.lobby.howTo')} onClose={() => setShowHow(false)}>
+        <View style={styles.inner}>
+          <Text variant="body" tone="secondary">{texts.description}</Text>
+          {texts.rules.map((r) => <Text key={r} variant="body">{r}</Text>)}
+        </View>
+      </Sheet>
+      <Sheet visible={editing} title={t('games.lobby.settings')} onClose={() => setEditing(false)}>
+        <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={styles.inner}>
+          <SettingsForm gameId={room.gameId} value={draft} onChange={setDraft} />
+          <Button label={t('games.lobby.saveSettings')} loading={busy} onPress={() => void save()} />
+        </ScrollView>
+      </Sheet>
+      <ActionMenu
+        visible={seatMenu !== null}
+        title={seatMenu ? personName(seatMenu.user) : undefined}
+        onClose={() => setSeatMenu(null)}
+        actions={seatMenu ? [
+          ...(seatMenu.role === 'player' ? [{ key: 'host', label: t('games.lobby.makeHost'), icon: 'star' as const, onPress: () => makeHost(seatMenu) }] : []),
+          { key: 'kick', label: t('games.lobby.kick'), icon: 'close' as const, danger: true, onPress: () => kick(seatMenu) },
+        ] : []}
+      />
+    </>
+  );
+
+  if (hall && inHall) {
+    return (
+      <View style={styles.root}>
+        <LobbyHallView
+          hall={hall}
+          snapshot={snapshot}
+          me={me}
+          line={short.size > 0 ? t('chips.lobby.shortSeat') : waiting}
+          error={error}
+          connection={connection}
+          actions={actions}
+          said={saidRef}
+          onLeave={onLeave}
+          onList={() => setView('list')}
+          onChat={() => setShowChat(true)}
+          onInvite={() => setShowInvite(true)}
+          onPerson={(id) => { const p = players.find((q) => q.userId === id); if (p && lobby.isHost && id !== me) setSeatMenu(p); }}
+        />
+        {sheets}
+      </View>
+    );
+  }
+
   return (
     <View style={styles.root}>
       <View style={[styles.top, { paddingTop: insets.top }]}>
-        <NavBar title={gameName(room.gameId)} onBack={onLeave} right={<IconButton icon="messages" label={t('games.lobby.chat')} onPress={() => setShowChat(true)} />} />
+        <NavBar title={gameName(room.gameId)} onBack={onLeave} right={<View style={styles.row}>{hall ? <IconButton icon="cube-outline" label={t('games.hall.open')} onPress={() => setView('hall')} /> : null}<IconButton icon="messages" label={t('games.lobby.chat')} onPress={() => setShowChat(true)} /></View>} />
       </View>
 
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
@@ -235,51 +318,10 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
 
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
         <Button label={t('games.lobby.leaveShort')} variant="secondary" onPress={onLeave} />
-        {myRole === 'player' && !lobby.isHost ? (
-          <Button
-            label={snapshot.me?.isReady ? t('games.lobby.setNotReady') : room.stake > 0 ? t('chips.lobby.ready', { n: formatNumber(room.stake) }) : t('games.lobby.setReady')}
-            variant={snapshot.me?.isReady ? 'secondary' : 'primary'}
-            flex
-            loading={busy}
-            disabled={!snapshot.me?.isReady && me !== null && short.has(me)}
-            onPress={() => void run(() => gamesService.setReady(room.id, !snapshot.me?.isReady))}
-          />
-        ) : null}
-        {lobby.isHost ? (
-          <Button label={room.stake > 0 ? t('chips.lobby.start', { n: formatNumber(room.stake) }) : t('games.lobby.startShort')} flex loading={busy} disabled={!lobby.canStart || short.size > 0} onPress={() => void run(() => gamesService.start(room.id))} />
-        ) : null}
+        {actions}
       </View>
 
-      <Sheet visible={showInvite} title={t('games.lobby.invite')} onClose={() => setShowInvite(false)}>
-        <InvitePanel roomId={room.id} inRoom={new Set(snapshot.participants.map((p) => p.userId))} />
-      </Sheet>
-      <Sheet visible={showShare} title={t('games.lobby.shareToChat')} onClose={() => setShowShare(false)}>
-        <ShareToChatPanel roomId={room.id} />
-      </Sheet>
-      <Sheet visible={showChat} title={t('games.lobby.chat')} onClose={() => setShowChat(false)}>
-        {showChat ? <RoomChat roomId={room.id} /> : null}
-      </Sheet>
-      <Sheet visible={showHow} title={t('games.lobby.howTo')} onClose={() => setShowHow(false)}>
-        <View style={styles.inner}>
-          <Text variant="body" tone="secondary">{texts.description}</Text>
-          {texts.rules.map((r) => <Text key={r} variant="body">{r}</Text>)}
-        </View>
-      </Sheet>
-      <Sheet visible={editing} title={t('games.lobby.settings')} onClose={() => setEditing(false)}>
-        <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={styles.inner}>
-          <SettingsForm gameId={room.gameId} value={draft} onChange={setDraft} />
-          <Button label={t('games.lobby.saveSettings')} loading={busy} onPress={() => void save()} />
-        </ScrollView>
-      </Sheet>
-      <ActionMenu
-        visible={seatMenu !== null}
-        title={seatMenu ? personName(seatMenu.user) : undefined}
-        onClose={() => setSeatMenu(null)}
-        actions={seatMenu ? [
-          ...(seatMenu.role === 'player' ? [{ key: 'host', label: t('games.lobby.makeHost'), icon: 'star' as const, onPress: () => makeHost(seatMenu) }] : []),
-          { key: 'kick', label: t('games.lobby.kick'), icon: 'close' as const, danger: true, onPress: () => kick(seatMenu) },
-        ] : []}
-      />
+      {sheets}
     </View>
   );
 }
