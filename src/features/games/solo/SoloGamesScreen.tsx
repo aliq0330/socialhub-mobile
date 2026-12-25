@@ -7,7 +7,7 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Badge, Card, Icon, IconButton, Screen, Text } from '@/shared/components';
 
 import { GameThumb } from '../components/Covers';
-import { DEFAULT_TEAM_SIZE, RACING_TRACKS, useSubwayBest } from '../games/clients';
+import { RACING_TRACKS, useSubwayBest } from '../games/clients';
 import { GAME_MANIFESTS } from '../engine/catalog';
 import { gameTexts } from '../labels';
 
@@ -33,7 +33,6 @@ export function SoloGamesScreen() {
     { id: 'enkaz', name: t('games.enkaz.name'), text: t('games.enkaz.line'), pill: t('games.enkaz.tag'), open: () => router.push(ROUTES.gameSolo('enkaz')) },
     { id: 'subway', name: t('games.home.tileSubway'), text: t('games.local.subwayText'), pill: t('games.home.stars', { count: stars, total: all }), open: () => router.push(ROUTES.gameSolo('subway')) },
     { id: 'racing', name: t('games.racing.name'), text: t('games.local.racingText'), pill: t('games.home.tracks', { count: RACING_TRACKS.length }), open: () => router.push(ROUTES.gameSolo('racing')) },
-    { id: 'nightfall', name: t('games.home.tileNightfall'), text: t('games.local.nightfallText'), pill: t('games.home.teams', { size: DEFAULT_TEAM_SIZE }), open: () => router.push(ROUTES.gameSolo('nightfall')) },
     ...GAME_MANIFESTS.filter((m) => m.referee && !m.onlineOnly).map((m) => {
       const x = gameTexts(m.id);
       const range = m.minPlayers === m.maxPlayers ? String(m.minPlayers) : `${m.minPlayers}–${m.maxPlayers}`;

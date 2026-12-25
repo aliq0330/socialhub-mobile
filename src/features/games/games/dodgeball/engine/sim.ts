@@ -5,6 +5,7 @@ import { clamp, cos, heading, length, sin } from '../../../kit/physics/num.ts';
 
 import { botInput } from './bot.ts';
 import { ATTACK, BALL, BOARDS, BODY, COURT, bench, half, settle } from './court.ts';
+import { inTeams, openTalk } from '../../../../voice/public.ts';
 
 /**
  * Yakan Top: two teams of two to four on a court with balls. Who is hit is out; who catches the ball in time stays in and sends the thrower out; a round
@@ -610,6 +611,8 @@ export const dodgeballSim: PartySim<State, View> = {
   predict,
   places: (v) => v.men.map((m, i) => (i === v.me && v.own && m.m < 4 ? [v.own.x, v.own.z, v.own.r] : [m.x, m.z, m.r])),
   over: (s) => s.ph === 'over',
+  // Only the own team hears what it plans.
+  talk: (s, players) => (s.ph === 'over' ? openTalk(players) : inTeams(players, (_, i) => s.men[i]!.team)),
   result(s) {
     const score = s.men.map((p) => p.score);
     const winner = s.wins[0] !== s.wins[1] ? (s.wins[0] > s.wins[1] ? 0 : 1) : sum(s, 0) !== sum(s, 1) ? (sum(s, 0) > sum(s, 1) ? 0 : 1) : -1;

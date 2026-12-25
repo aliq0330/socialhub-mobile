@@ -64,8 +64,8 @@ export function arenaReferee(id: string, seconds: (settings: Settings) => number
  * A match for more than two (`kit/arena/party.ts`): people sit in the first seats, the computer in the rest. Who leaves is played on by the computer
  * and ranks last; the match only stops here when nobody is left.
  */
-export function partyReferee(id: string, seconds: (settings: Settings) => number): RefereeGame<ArenaMatchState> {
-  const read = (ctx: RefereeContext, s: ArenaMatchState): ArenaResult | null => { const r = readResult(ctx.report, 8, 99_999); return r && r.score.length >= s.players.length ? r : null; };
+export function partyReferee(id: string, seconds: (settings: Settings) => number, most = 8): RefereeGame<ArenaMatchState> {
+  const read = (ctx: RefereeContext, s: ArenaMatchState): ArenaResult | null => { const r = readResult(ctx.report, most, 99_999); return r && r.score.length >= s.players.length ? r : null; };
   const zero = (s: ArenaMatchState) => Object.fromEntries(s.players.map((p) => [p, 0]));
   // Sides that drew: everybody who stayed gets the same score, otherwise the platform would name the best of them as the winner.
   const drawn = (s: ArenaMatchState, r: ArenaResult | null): number | null => (r?.side?.length === 0 ? Math.max(1, ...s.players.map((p, i) => (s.gone?.includes(p) ? 0 : r.score[i]!))) : null);

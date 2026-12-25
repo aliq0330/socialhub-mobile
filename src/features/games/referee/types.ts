@@ -1,3 +1,5 @@
+import type { Talk } from '../../voice/public.ts';
+
 /**
  * The contract of a "referee" game (docs/GAME-REFEREE.md): its rules are ONE pure TypeScript engine. The same code
  *  - judges online matches inside the `game-referee` Edge Function (the server is the only judge, RULES.md J.1/J.13),
@@ -53,6 +55,8 @@ export interface RefereeGame<S = unknown> {
   leave(state: S, actor: string, ctx: RefereeContext): Step<S>;
   /** What one viewer may see (null = a spectator). Hidden information must not be in it. */
   view(state: S, viewer: string | null): unknown;
+  /** Who may talk to whom in the voice chat now (docs/VOICE.md); only in games whose manifest says `voice: 'judged'`. Without it everybody hears everybody. */
+  talk?(state: S): Talk;
   /** How long the computer thinks before this move, ms (matches on the phone). Default: 0.9 to 1.7 s. */
   think?(view: unknown, me: string, level: BotLevel, rand: () => number): number;
   /** The computer's next move, from what that seat may see; null when it has nothing to do now. */

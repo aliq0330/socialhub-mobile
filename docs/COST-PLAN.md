@@ -9,7 +9,7 @@
 | --- | --- | --- | --- |
 | 1 | Mekanlarda yürüme, ifadeler, odada kim var (joystick kalır) | Durable Objects (oda başına bir nesne) | **Şimdi** |
 | 2 | Racing ve Subway hayaletleri, canlı çizim | aynı servis | 1'den hemen sonra |
-| 3 | Sesli konuşma (henüz yapılmadı) | Cloudflare Realtime SFU (RealtimeKit değil: dakika ücretli) | Yapılırken doğrudan |
+| 3 | Sesli konuşma (oyun odalarında yapıldı 2026-12-25, `docs/VOICE.md`) | Cloudflare Realtime SFU (RealtimeKit değil: dakika ücretli) | Yapılırken doğrudan |
 | 4 | Sohbet ve oyunların "bir şey değişti" ipuçları | aynı servis | Binlerce aktif kullanıcıda |
 | 5 | Sohbet fotoğraf ve videoları | R2 | Supabase Pro kotaları aşılmaya yaklaşınca |
 | 6 | NIGHTFALL, Okey, arena sunucuları | Cloudflare (Containers ya da Durable Objects) | Render ücretsiz sınırı yetmeyince |

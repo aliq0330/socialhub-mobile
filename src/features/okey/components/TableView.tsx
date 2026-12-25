@@ -9,7 +9,7 @@ import { Button, Icon, Sheet, Text } from '@/shared/components';
 import { groundTile } from '../engine/view.ts';
 import type { TableHand, TableState } from '../client/table.ts';
 import { addPlans, groupsOfRack, islekTiles, openableGroups, planAutoAdd } from '../client/rackModel.ts';
-import { relOf, tableLayout } from '../client/tableLayout.ts';
+import { tableLayout } from '../client/tableLayout.ts';
 import { turnColor } from '../client/turnColor.ts';
 import type { Rect, Rel } from '../client/tableLayout.ts';
 import type { TileId } from '../engine/tiles.ts';

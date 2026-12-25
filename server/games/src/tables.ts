@@ -5,7 +5,7 @@ import { TABLE_SILENCE_MS } from '../../../src/features/games/table/wire.ts';
 import { RELAY_SUBPROTOCOL } from '../../../src/core/relay/wire.ts';
 
 import { askBank } from './bank.ts';
-import type { Env } from './env.ts';
+import { tellerFor, type Env } from './env.ts';
 import { accept, type Line } from './line.ts';
 
 const FLUSH_MS = 1500;
@@ -75,6 +75,7 @@ export class Tables implements DurableObject {
     this.hub = new TableHub({
       games: tableEngine, weight: tableWeight, bank, now: () => Date.now(), rand: secureRandom, timing: env.TABLE_FAST === '1' ? TABLE_FAST : TABLE_TIMING,
       save: (session, match) => { this.ring.set(session, match); this.write(); },
+      talk: ((teller) => (room: string, session: string, talk) => teller.say(room, session, talk))(tellerFor(env)),
       log: (what, e, game) => console.error('table', what, game ?? '', String(e)),
     });
     void ctx.blockConcurrencyWhile(async () => {
@@ -139,6 +140,7 @@ export class Tables implements DurableObject {
     const now = Date.now();
     if (now - this.looked >= LOOK_MS) {
       this.looked = now;
+      this.hub.speakAgain();
       for (const l of [...this.lines]) if (l.silent() > TABLE_SILENCE_MS) l.close(4008, 'silent');
     }
     this.hub.tick();

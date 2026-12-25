@@ -2,6 +2,7 @@ import { referee, type CommittedStep, type StoredMatch } from '../referee/core.t
 import type { RefAction, RefereeGame } from '../referee/types.ts';
 
 import { CLOSE_AGAIN, CLOSE_DONE, MAX_ACT_BYTES, type FromTable } from './wire.ts';
+import type { Talk } from '../../voice/public.ts';
 
 /**
  * The tables of one object of the table server (docs/TABLE-SERVER.md): running matches of referee games, many at a time, in memory. The rules are the
@@ -66,6 +67,8 @@ export interface TableHubOptions {
   timing?: TableTiming;
   most?: number;
   log?(what: string, e: unknown, game?: string): void;
+  /** Who may talk to whom in the voice chat of a match (null = it is over). Said after every turn, whether it changed or not. */
+  talk?(room: string, session: string, talk: Talk | null): void;
 }
 
 const LINES_EACH = 3;
@@ -292,9 +295,16 @@ export class TableHub {
       if (s.done) { m.done = true; m.retryAt = this.o.now(); }
       this.o.save(m.session, this.saved(m));
       this.show(m);
+      this.speak(m);
     }
     return out.error;
   }
+
+  private speak(m: Match): void {
+    if (m.engine.talk && this.o.talk) this.o.talk(m.room, m.session, m.done ? null : m.engine.talk(m.row.state.engine));
+  }
+  /** Says it again for every running match. */
+  speakAgain(): void { for (const m of this.matches.values()) if (!m.done && !m.broken && m.row.state.engine !== undefined) this.speak(m); }
 
   private picture(m: Match, user: string): FromTable {
     return {

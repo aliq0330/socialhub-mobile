@@ -288,6 +288,15 @@ export default {
       rule3: 'Clapping, touching the seeker, staying close and picking up Turkish delight earn points.',
       rule4: 'Whoever is caught must be named. If the name is right, the blindfold moves on to them.',
     },
+    nightfall: {
+      name: 'NIGHTFALL',
+      tagline: 'Tactical bomb FPS',
+      description: 'Two teams, three maps, one bomb. The attackers try to plant it, the defenders try to stop them. Computers play the empty places.',
+      rule1: 'At the start of every round you buy guns, armour and grenades with the money you earned.',
+      rule2: 'The attackers plant the bomb at site A or B and guard it until it blows. The defenders keep them away or defuse it.',
+      rule3: 'Whoever is hit watches their teammates until the round is over. The sides change at half time.',
+      rule4: 'The first team to reach the chosen number of rounds wins. A computer stands in for a player who drops out, until they are back.',
+    },
     dodgeball: {
       name: 'Dodgeball',
       tagline: 'Dodge, catch, throw',

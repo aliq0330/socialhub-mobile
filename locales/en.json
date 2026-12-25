@@ -1,4 +1,6 @@
 {
   "CFBundleDisplayName": "SocialHub",
-  "NSPhotoLibraryUsageDescription": "SocialHub shows your photos so you can choose a profile picture and a cover photo and send photos in a chat."
+  "NSPhotoLibraryUsageDescription": "SocialHub shows your photos so you can choose a profile picture and a cover photo and send photos in a chat.",
+  "NSMicrophoneUsageDescription": "SocialHub uses the microphone when you talk to other players in a room and when you record a voice message.",
+  "NSCameraUsageDescription": "SocialHub uses the camera when you take a photo or a video for a post or a chat."
 }

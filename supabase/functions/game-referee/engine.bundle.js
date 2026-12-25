@@ -3040,6 +3040,18 @@ var okeyEngine = {
   }
 };
 
+// src/features/voice/talk/ears.ts
+var ALL2 = "a";
+var OPEN = { say: ALL2, hear: [ALL2] };
+var SILENT = { say: null, hear: [ALL2], note: "silent" };
+var talkOf = (people, ears) => Object.fromEntries(people.map((p, i) => [p, ears(p, i)]));
+
+// src/features/voice/talk/teller.ts
+var NOT_SET_UP_MS = 10 * 6e4;
+
+// src/features/voice/engine/grants.ts
+var TOKEN_TTL_SECONDS = 15 * 60;
+
 // src/features/games/games/vampire/engine/engine.ts
 var DEAL_MS = 11e3;
 var DAWN_MS = 8e3;
@@ -3321,6 +3333,13 @@ var vampireEngine = {
     if (s.phase === "vote" && alive(s).every((p) => played(s, p) || s.votes[p] !== void 0)) return step9(verdict(s, ctx), "VERDICT");
     return step9(s, "PLAYER_OUT");
   },
+  // At night the vampires whisper among themselves and the village is still; the dead hear everybody and talk only to the dead.
+  talk: (s) => talkOf(s.players, (p) => {
+    if (s.phase === "done") return OPEN;
+    if (s.dead[p]) return { say: "d", hear: [ALL2, "d"], note: "out" };
+    if (s.phase !== "night") return OPEN;
+    return s.roles[p] === "vampire" ? { say: "v", hear: ["v"], note: "pack" } : SILENT;
+  }),
   view(s, viewer) {
     const role = viewer ? s.roles[viewer] ?? null : null;
     const end = s.phase === "done";
@@ -3770,9 +3789,9 @@ function arenaReferee(id, seconds) {
     bot: () => null
   };
 }
-function partyReferee(id, seconds) {
+function partyReferee(id, seconds, most = 8) {
   const read2 = (ctx, s) => {
-    const r = readResult(ctx.report, 8, 99999);
+    const r = readResult(ctx.report, most, 99999);
     return r && r.score.length >= s.players.length ? r : null;
   };
   const zero = (s) => Object.fromEntries(s.players.map((p) => [p, 0]));
@@ -3852,7 +3871,7 @@ var SPOTS = [
   [1, 3],
   [3, 3]
 ].map(([x, r]) => [x * SIDE, LANE.head - r * ROW]);
-var ALL2 = 1023;
+var ALL3 = 1023;
 var X_MAX = 0.4;
 var speedOf2 = (power2) => 5.4 + power2 / 1e3 * 4.2;
 var slopeOf = (aim3) => aim3 / 1e3 * 0.075;
@@ -4050,15 +4069,15 @@ function pinStep(r, p) {
       deep = Math.max(deep, g - cy + rad);
       touch(p, false, null, false, cx, cy - rad, cz, 0, 1, 0, 0.32, 0.3);
     }
-    const wall = LANE.half + LANE.gutter + 0.03;
-    if (cx > wall - rad) {
-      p.x -= cx - wall + rad;
-      const f = touch(p, false, null, false, wall, cy, cz, -1, 0, 0, 0.5, 0.2);
+    const wall2 = LANE.half + LANE.gutter + 0.03;
+    if (cx > wall2 - rad) {
+      p.x -= cx - wall2 + rad;
+      const f = touch(p, false, null, false, wall2, cy, cz, -1, 0, 0, 0.5, 0.2);
       if (f > 1) r.bangs.push({ t: r.t, kind: "clack", power: Math.min(1, f / 6), x: cx });
     }
-    if (cx < rad - wall) {
-      p.x -= cx + wall - rad;
-      const f = touch(p, false, null, false, -wall, cy, cz, 1, 0, 0, 0.5, 0.2);
+    if (cx < rad - wall2) {
+      p.x -= cx + wall2 - rad;
+      const f = touch(p, false, null, false, -wall2, cy, cz, 1, 0, 0, 0.5, 0.2);
       if (f > 1) r.bangs.push({ t: r.t, kind: "clack", power: Math.min(1, f / 6), x: cx });
     }
     if (cz < LANE.pit + rad) {
@@ -4264,7 +4283,7 @@ var begin5 = (s, index2, ctx) => log6({
   phase: "play",
   begun: ctx.now + (index2 === 0 ? COUNT_MS : 900),
   until: ctx.now + (index2 === 0 ? COUNT_MS : 900) + s.seconds * 1e3 * (index2 === s.frames - 1 ? 1.4 : 1),
-  deck: Object.fromEntries(s.players.map((p) => [p, ALL2])),
+  deck: Object.fromEntries(s.players.map((p) => [p, ALL3])),
   busy: Object.fromEntries(s.players.map((p) => [p, 0]))
 }, { kind: "frame", by: s.players[0] });
 function settle3(s, ctx, event, force = false) {
@@ -4335,16 +4354,16 @@ var bowlingEngine = {
     const r = roll3(w, from, s.oil, s.rails);
     const balls = [...mine2, r.down];
     const last = lastFrame(s);
-    const strike2 = from === ALL2 && r.left === 0;
+    const strike2 = from === ALL3 && r.left === 0;
     const spare = !strike2 && r.left === 0;
-    const what = strike2 ? "strike" : spare ? "spare" : r.gutter && r.down === 0 ? "gutter" : from === ALL2 && isSplit(r.left) ? "split" : void 0;
+    const what = strike2 ? "strike" : spare ? "spare" : r.gutter && r.down === 0 ? "gutter" : from === ALL3 && isSplit(r.left) ? "split" : void 0;
     const ms = Math.round(r.time * 1e3);
     const sheet = { ...s.sheet, [actor]: s.sheet[actor].map((f, i) => i === s.index ? balls : f) };
     const plus3 = (m, on) => on ? { ...m, [actor]: m[actor] + 1 } : m;
     const n = log6({
       ...s,
       sheet,
-      deck: { ...s.deck, [actor]: r.left === 0 && last ? ALL2 : r.left },
+      deck: { ...s.deck, [actor]: r.left === 0 && last ? ALL3 : r.left },
       busy: { ...s.busy, [actor]: Math.max(ctx.now, s.busy[actor], s.begun) + ms + SWEEP_MS },
       // Whoever still has a ball in time gets the time for it.
       until: complete(balls, last) ? s.until : Math.max(s.until, ctx.now + ms + SWEEP_MS + 12e3),
@@ -5174,6 +5193,8 @@ var forbiddenEngine = {
     if (actor === s.speaker && (s.phase === "ready" || s.phase === "play")) return step13(recap(n, ctx), "PLAYER_OUT");
     return step13(n, "PLAYER_OUT");
   },
+  // The clues are written, because the referee reads them: whoever describes cannot be heard until the turn is over.
+  talk: (s) => talkOf(s.players, (p) => p === s.speaker && (s.phase === "ready" || s.phase === "play" || s.phase === "steal") ? { say: null, hear: [ALL2], note: "describing" } : OPEN),
   view({ order: _o, next: next6, card: card2, silent: _s, busy: _b, ...s }, viewer) {
     const c = CARDS2[s.lang][card2];
     return { ...s, team: teamOf(s, s.speaker), number: next6, card: viewer !== null && viewer === s.speaker && (s.phase === "play" || s.phase === "steal" || s.phase === "ready") ? { word: c.word, banned: c.banned } : null };
@@ -5242,6 +5263,875 @@ var starshipEngine = partyReferee("starship", (s) => (Number(s.minutes) || 8) * 
 
 // src/features/games/games/dodgeball/engine/engine.ts
 var dodgeballEngine = partyReferee("dodgeball", (s) => ((Number(s.wins) || 2) * 2 + 1) * ((Number(s.seconds) || 90) + 45));
+
+// src/features/games/games/nightfall/engine/maps/bazaar.props.ts
+var BAZAAR_PROPS = {
+  bz_car: { min: [-0.9, 0, -2.19], max: [0.9, 1.42, 2.19] },
+  bz_crates: { min: [-0.58, 0, -0.3], max: [0.58, 1.26, 0.3] },
+  bz_chest: { min: [-0.61, 0, -0.28], max: [0.61, 0.48, 0.28] },
+  bz_barrel: { min: [-0.43, 0, -0.43], max: [0.43, 0.98, 0.43] },
+  bz_barrels: { min: [-0.86, 0, -0.83], max: [0.86, 0.94, 0.83] },
+  bz_pot: { min: [-0.45, 0, -0.45], max: [0.45, 0.75, 0.45] },
+  bz_pots: { min: [-0.8, 0, -0.52], max: [0.8, 0.75, 0.52] },
+  bz_stand: { min: [-1.15, 0, -0.35], max: [1.15, 1.32, 0.35] },
+  bz_fruit: { min: [-0.75, 0, -0.35], max: [0.75, 0.9, 0.35] },
+  bz_bench: { min: [-0.76, 0, -0.32], max: [0.76, 1.16, 0.32] },
+  bz_sacks: { min: [-0.96, 0, -0.69], max: [0.96, 0.84, 0.69] },
+  bz_sacks_low: { min: [-0.73, 0, -0.36], max: [0.73, 0.67, 0.36] },
+  bz_dresser: { min: [-0.83, 0, -0.36], max: [0.83, 1.41, 0.36] },
+  bz_boulder: { min: [-1.25, 0, -1.24], max: [1.25, 1.88, 1.24] },
+  bz_rocks: { min: [-1.26, 0, -0.61], max: [1.26, 0.84, 0.61] },
+  bz_cannon: { min: [-0.59, 0, -1.45], max: [0.59, 0.99, 1.45] },
+  bz_military: { min: [-0.67, 0.04, -0.31], max: [0.67, 1.31, 0.32] },
+  bz_ladder: { min: [-0.72, 0, -0.37], max: [0.72, 2, 0.37] },
+  bz_lpg: { min: [-0.46, 0, -0.23], max: [0.46, 0.65, 0.23] },
+  bz_bin: { min: [-0.39, 0, -0.27], max: [0.39, 0.91, 0.27] },
+  bz_aircon: { min: [-0.41, 0, -0.18], max: [0.41, 0.6, 0.19] },
+  bz_lamp: { min: [-0.4, 0, -0.22], max: [0.4, 4.45, 0.22] },
+  bz_lantern: { min: [-0.15, 0, -0.32], max: [0.15, 1.34, 0.32] },
+  bz_door: { min: [-1, 0, -0.14], max: [1, 2.97, 0.14] },
+  bz_shutter: { min: [-0.54, 0, -0.15], max: [0.54, 2.4, 0.15] },
+  bz_plant: { min: [-0.68, 0, -0.31], max: [0.68, 0.64, 0.31] }
+};
+
+// src/features/games/games/nightfall/engine/maps/glacier.props.ts
+var GLACIER_PROPS = {
+  gl_car: { min: [-0.9, 0, -2.19], max: [0.9, 1.41, 2.19] },
+  gl_barrel: { min: [-0.3, 0, -0.3], max: [0.3, 0.93, 0.3] },
+  gl_barrels: { min: [-0.67, 0, -0.66], max: [0.67, 0.93, 0.66] },
+  gl_jersey: { min: [-1.94, 0, -0.4], max: [1.94, 1.04, 0.4] },
+  gl_jersey_high: { min: [-1.02, 0, -0.28], max: [1.02, 1.44, 0.28] },
+  gl_generator: { min: [-0.69, 0, -0.48], max: [0.69, 0.97, 0.48] },
+  gl_gas: { min: [-0.53, 0, -0.51], max: [0.53, 0.83, 0.51] },
+  gl_jerry: { min: [-0.25, 0, -0.39], max: [0.25, 0.53, 0.39] },
+  gl_utility: { min: [-0.62, 0, -0.29], max: [0.62, 1.51, 0.29] },
+  gl_utility_small: { min: [-0.35, 0, -0.29], max: [0.35, 1.51, 0.29] },
+  gl_rack: { min: [-0.51, 0, -0.33], max: [0.51, 2.09, 0.33] },
+  gl_compressor: { min: [-0.33, 0, -0.96], max: [0.33, 1.36, 0.96] },
+  gl_truck: { min: [-0.29, 0, -0.35], max: [0.29, 1.4, 0.35] },
+  gl_chest: { min: [-0.64, 0.04, -0.25], max: [0.64, 1.22, 0.25] },
+  gl_boxes: { min: [-0.64, 0, -0.42], max: [0.64, 1.02, 0.42] },
+  gl_crates: { min: [-0.56, 0, -0.78], max: [0.56, 1.16, 0.78] },
+  gl_radio: { min: [-0.57, 0, -0.35], max: [0.57, 1.38, 0.35] },
+  gl_rock: { min: [-0.79, 0, -1.53], max: [0.79, 1.36, 1.53] },
+  gl_rock_big: { min: [-1.26, 0, -2.45], max: [1.26, 1.13, 2.45] },
+  gl_rock_wall: { min: [-2.03, 0, -1.58], max: [2.03, 3.72, 1.58] },
+  gl_flood: { min: [-0.5, 0, -0.49], max: [0.5, 2.33, 0.49] },
+  gl_lamp: { min: [-0.22, 0, -0.11], max: [0.22, 0.68, 0.11] },
+  gl_lamp_hang: { min: [-0.29, 0, -0.28], max: [0.29, 1.67, 0.28] },
+  gl_security: { min: [-0.24, 0, -0.31], max: [0.24, 0.61, 0.31] },
+  gl_power: { min: [-0.38, 0, -0.29], max: [0.38, 0.81, 0.29] },
+  gl_trash: { min: [-0.57, 0, -0.34], max: [0.57, 0.72, 0.34] }
+};
+
+// src/features/games/games/nightfall/engine/mapKit.ts
+var PROP_BOUNDS = {
+  car_wreck: { min: [-1.06, 0, -2.2], max: [1.06, 1.41, 2.2] },
+  apc_wreck: { min: [-2.08, 0, -2.2], max: [2.08, 3.77, 2.2] },
+  barrier: { min: [-1.5, 0, -0.26], max: [1.5, 2.51, 0.26] },
+  barrier_small: { min: [-0.8, 0, -0.28], max: [0.8, 0.53, 0.28] },
+  sandbags: { min: [-1.6, 0, -0.44], max: [1.6, 1.22, 0.44] },
+  sandbags_small: { min: [-0.8, 0, -0.3], max: [0.8, 0.65, 0.3] },
+  street_light: { min: [-0.19, 0, -0.96], max: [0.19, 5.2, 0.96] },
+  pallet: { min: [-0.6, 0, -0.52], max: [0.6, 0.14, 0.52] },
+  pallet_broken: { min: [-0.6, 0, -0.52], max: [0.6, 0.18, 0.52] },
+  water_tower: { min: [-1.38, 0, -2], max: [1.38, 6, 2] },
+  pipes: { min: [-0.47, 0, -2], max: [0.47, 0.9, 2] },
+  dumpster: { min: [-1, 0, -0.53], max: [1, 1.66, 0.53] },
+  tires: { min: [-0.7, 0, -0.46], max: [0.7, 0.87, 0.46] },
+  debris: { min: [-0.97, 0, -1.2], max: [0.97, 0.15, 1.2] },
+  barrel: { min: [-0.36, 0, -0.36], max: [0.36, 0.95, 0.36] },
+  cone: { min: [-0.35, 0, -0.35], max: [0.35, 0.66, 0.35] },
+  fence: { min: [-1.5, 0, -0.05], max: [1.5, 2.43, 0.05] },
+  boxes: { min: [-0.7, 0, -0.52], max: [0.7, 0.73, 0.52] },
+  crate: { min: [-0.55, 0, -0.55], max: [0.55, 1.1, 0.55] },
+  gas_tank: { min: [-0.43, 0, -0.43], max: [0.43, 1.2, 0.43] },
+  ...BAZAAR_PROPS,
+  ...GLACIER_PROPS
+};
+var newBuilder = () => ({ boxes: [], props: [], lights: [], covered: [], facades: [], glass: 0, shades: [] });
+function box(b, x0, y0, z0, x1, y1, z1, s, tag) {
+  b.boxes.push({ min: [Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)], max: [Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)], s, tag });
+  return b.boxes.length - 1;
+}
+function block(b, x0, z0, x1, z1, h, s, windows) {
+  const i = box(b, x0, 0, z0, x1, h, z1, s, "block");
+  b.facades.push({ box: i, windows, seed: b.facades.length * 7 + 3 });
+}
+function wall(b, x0, z0, x1, z1, y0, y1, t, s, openings = []) {
+  const alongX = Math.abs(x1 - x0) >= Math.abs(z1 - z0);
+  const start2 = alongX ? Math.min(x0, x1) : Math.min(z0, z1);
+  const end = alongX ? Math.max(x0, x1) : Math.max(z0, z1);
+  const c = alongX ? z0 : x0;
+  const piece = (a, e, ya, yb, tag = "wall", surf = s) => {
+    if (e - a < 0.01 || yb - ya < 0.01) return -1;
+    return alongX ? box(b, start2 + a, ya, c - t / 2, start2 + e, yb, c + t / 2, surf, tag) : box(b, c - t / 2, ya, start2 + a, c + t / 2, yb, start2 + e, surf, tag);
+  };
+  const ops = [...openings].sort((p, q) => p.from - q.from);
+  let cursor = 0;
+  for (const o of ops) {
+    piece(cursor, o.from, y0, y1);
+    piece(o.from, o.to, y0, o.y0);
+    piece(o.from, o.to, o.y1, y1);
+    if (o.glass) {
+      const gi = alongX ? box(b, start2 + o.from, o.y0, c - 0.03, start2 + o.to, o.y1, c + 0.03, "glass", "glass") : box(b, c - 0.03, o.y0, start2 + o.from, c + 0.03, o.y1, start2 + o.to, "glass", "glass");
+      b.boxes[gi].glass = b.glass++;
+    }
+    cursor = o.to;
+  }
+  piece(cursor, end - start2, y0, y1);
+}
+function container(b, x, z, along, long, y, color) {
+  const l = long ? 12.2 : 6.06;
+  const w = 2.44;
+  const h = 2.6;
+  if (along === "x") box(b, x - l / 2, y, z - w / 2, x + l / 2, y + h, z + w / 2, color, "container");
+  else box(b, x - w / 2, y, z - l / 2, x + w / 2, y + h, z + l / 2, color, "container");
+}
+function prop(b, id, x, z, q = 0, solid = true, y = 0) {
+  b.props.push({ id, x, y, z, q, solid });
+}
+function light(b, kind, x, y, z, color, intensity, range, flicker = 0) {
+  b.lights.push({ x, y, z, color, intensity, range, flicker, kind });
+}
+function stairs(b, x, z, dir, width, n, deep, s, y0 = 0) {
+  const sign = dir.endsWith("+") ? 1 : -1;
+  for (let i = 0; i < n; i++) {
+    const a = sign * deep * i;
+    const c = sign * deep * (i + 1);
+    if (dir.startsWith("x")) box(b, x + a, y0, z, x + c, y0 + 0.3 * (i + 1), z + width, s, "stair");
+    else box(b, x, y0, z + a, x + width, y0 + 0.3 * (i + 1), z + c, s, "stair");
+  }
+}
+
+// src/features/games/games/nightfall/engine/maps/bazaar.ts
+function buildBazaar() {
+  const b = newBuilder();
+  const X = 56;
+  const Z = 46;
+  const ground = (x0, z0, x1, z1, s) => box(b, x0, -4, z0, x1, 0, z1, s, "ground");
+  ground(-X, -Z, -24, -16, "cobble");
+  ground(-24, -Z, 24, -24, "sand");
+  ground(24, -Z, X, -16, "cobble");
+  ground(-X, -16, -44, 24, "sand");
+  ground(-44, -16, -12, -2, "sandstone");
+  ground(-44, -2, -12, 24, "sand");
+  ground(-24, -24, 24, -16, "cobble");
+  ground(-12, -16, 12, 24, "cobble");
+  ground(12, -16, X, 24, "sand");
+  ground(-X, 24, X, Z, "sand");
+  wall(b, -X, -Z, X, -Z, 0, 7.5, 1, "sandstone");
+  wall(b, -X, Z, X, Z, 0, 7.5, 1, "sandstone");
+  wall(b, -X, -Z, -X, Z, 0, 7.5, 1, "sandstone");
+  wall(b, X, -Z, X, Z, 0, 7.5, 1, "sandstone");
+  block(b, -24, -Z, -14, -38, 7, "plaster_ochre", "none");
+  block(b, -24, -32, -14, -16, 6.4, "plaster_white", "none");
+  block(b, 14, -Z, 24, -38, 6.6, "plaster_rose", "none");
+  block(b, 14, -32, 24, -16, 7.4, "plaster_sand", "none");
+  block(b, -14, -30, -4.5, -23, 7.8, "sandstone", "none");
+  block(b, 4.5, -30, 14, -23, 7.8, "sandstone", "none");
+  box(b, -4.5, 4.4, -30, 4.5, 7.8, -23, "sandstone", "roof");
+  b.covered.push({ x0: -4.5, z0: -30, x1: 4.5, z1: -23 });
+  light(b, "hanging", 0, 3.9, -26.5, 16756832, 1.6, 9);
+  prop(b, "bz_military", -9.5, -36);
+  prop(b, "bz_sacks", 5.5, -34.5);
+  prop(b, "bz_sacks", -5, -32.2, 0);
+  prop(b, "bz_barrels", 11.5, -43.5);
+  prop(b, "bz_crates", -12.6, -43.6, 1);
+  prop(b, "bz_lpg", -12.9, -40.6, 1);
+  prop(b, "bz_ladder", 12.4, -39.6, 1, true);
+  prop(b, "bz_crates", -18.4, -37.3);
+  prop(b, "bz_barrels", -20.5, -33.2);
+  prop(b, "bz_crates", 18.6, -32.8);
+  prop(b, "bz_barrels", 20.8, -36.9);
+  box(b, -47.6, 0, -40.6, -34.4, 0.3, -28.4, "sandstone", "floor");
+  box(b, -47, 0.3, -40, -35, 0.6, -29, "sandstone", "floor");
+  for (const x of [-45.2, -36.8]) for (const z of [-38.4, -30.6]) box(b, x - 0.4, 0.6, z - 0.4, x + 0.4, 4.6, z + 0.4, "sandstone", "wall");
+  box(b, -46, 4.6, -39.2, -36, 5.2, -29.8, "sandstone", "roof");
+  b.covered.push({ x0: -46, z0: -39.2, x1: -36, z1: -29.8 });
+  box(b, -42.6, 0.6, -36.4, -39.4, 1.7, -34.8, "sandstone", "cover");
+  prop(b, "bz_military", -46.2, -34.6, 1, true, 0.6);
+  prop(b, "bz_sacks", -36.4, -34.4, 1, true, 0.6);
+  block(b, -29, -30, -24, -20, 5.6, "plaster_blue", "none");
+  block(b, -56, -Z, -50, -36, 6.2, "plaster_rose", "none");
+  prop(b, "bz_car", -52.8, -29, 0);
+  prop(b, "bz_boulder", -50, -22.4);
+  prop(b, "bz_stand", -31, -42.8, 0);
+  prop(b, "bz_fruit", -27, -43.4, 1);
+  prop(b, "bz_barrels", -45.8, -44);
+  prop(b, "bz_crates", -36.5, -24.2, 0);
+  prop(b, "bz_chest", -36.4, -22.8);
+  prop(b, "bz_pots", -40.5, -44.4);
+  prop(b, "bz_cannon", -43.6, -22.2, 1);
+  prop(b, "bz_barrel", -30, -33.6);
+  prop(b, "bz_barrel", -30.1, -32.6);
+  const HH = 4.6;
+  wall(b, -X, -16, -44, -16, 0, 6.5, 0.8, "sandstone", [{ from: 2.4, to: 8.4, y0: 0, y1: 4 }]);
+  wall(b, -44, -16, -24, -16, 0, HH, 0.6, "plaster_white", [{ from: 10, to: 13, y0: 0, y1: 2.8 }]);
+  wall(b, -44, -16, -44, -2, 0, HH, 0.6, "plaster_white", [{ from: 6, to: 8.6, y0: 0, y1: 2.8 }]);
+  wall(b, -44, -2, -12, -2, 0, HH, 0.6, "plaster_white", [{ from: 15, to: 18.6, y0: 0, y1: 2.8 }]);
+  wall(b, -12, -16, -12, -2, 0, HH, 0.6, "plaster_white", [{ from: 4.6, to: 7.8, y0: 0, y1: 2.9 }]);
+  box(b, -44, HH, -16, -33, HH + 0.4, -2, "plaster_white", "roof");
+  box(b, -25, HH, -16, -12, HH + 0.4, -2, "plaster_white", "roof");
+  box(b, -33, HH, -16, -25, HH + 0.4, -12.6, "plaster_white", "roof");
+  box(b, -33, HH, -5.4, -25, HH + 0.4, -2, "plaster_white", "roof");
+  b.covered.push({ x0: -44, z0: -16, x1: -12, z1: -2 });
+  for (const x of [-34, -24]) for (const z of [-13, -5]) box(b, x - 0.45, 0, z - 0.45, x + 0.45, HH, z + 0.45, "sandstone", "wall");
+  box(b, -31, 0, -10.6, -27, 0.9, -7.4, "plaster_blue", "cover");
+  box(b, -21.4, 0, -15.6, -15.4, 0.5, -14.6, "sandstone", "cover");
+  box(b, -43.4, 0, -4.4, -38.4, 0.5, -3.4, "sandstone", "cover");
+  wall(b, -20, -9, -20, -2.4, 0, 2.6, 0.4, "plaster_blue");
+  wall(b, -38.4, -15.6, -38.4, -10.4, 0, 2.6, 0.4, "plaster_blue");
+  prop(b, "bz_pots", -42, -14.4);
+  prop(b, "bz_pots", -14.2, -4, 1);
+  light(b, "hanging", -39.5, 3.7, -8, 16757864, 2, 11);
+  light(b, "hanging", -17, 3.7, -8.5, 16757864, 2, 11);
+  block(b, -44, -2, -30, 24, 7, "plaster_sand", "none");
+  prop(b, "bz_sacks", -47.4, -7, 1);
+  prop(b, "bz_car", -53.2, 2.4, 0);
+  prop(b, "bz_crates", -46.2, 6.6, 1);
+  prop(b, "bz_chest", -45.2, 6.6, 1);
+  box(b, -X, 0, 11, -50.6, 3.2, 12, "bricks", "wall");
+  prop(b, "bz_rocks", -49.4, 12.4);
+  prop(b, "bz_barrels", -46, 19);
+  prop(b, "bz_bench", -45, -12.6, 1);
+  const H = { x0: -24, z0: 4, x1: -12, z1: 20 };
+  const T = 0.3;
+  const HS = "plaster_ochre";
+  block(b, -24, -2, -12, 4, 6.2, "plaster_rose", "none");
+  block(b, -24, 20, -12, 24, 6.2, "plaster_white", "none");
+  wall(b, H.x1, H.z0, H.x1, H.z1, 0, 3.3, T, HS, [{ from: 10, to: 12.4, y0: 0, y1: 2.5 }]);
+  wall(b, H.x1, H.z0, H.x1, H.z1, 3.6, 6.9, T, HS, [{ from: 2, to: 5, y0: 4.5, y1: 6, glass: true }, { from: 10.5, to: 13.5, y0: 4.5, y1: 6, glass: true }]);
+  wall(b, H.x0, H.z0, H.x0, H.z1, 0, 3.3, T, HS, [{ from: 2, to: 4.4, y0: 0, y1: 2.5 }]);
+  wall(b, H.x0, H.z0, H.x0, H.z1, 3.6, 6.9, T, HS, [{ from: 6, to: 8.5, y0: 4.6, y1: 6, glass: true }]);
+  wall(b, H.x0, H.z0, H.x1, H.z0, 0, 6.9, T, HS);
+  wall(b, H.x0, H.z1, H.x1, H.z1, 0, 6.9, T, HS);
+  stairs(b, -13.4, 17, "x-", 2.85, 11, 0.72, "wood");
+  box(b, H.x0, 3.3, H.z0, H.x1, 3.6, 16.8, "wood", "floor");
+  box(b, H.x0, 3.3, 16.8, -21.3, 3.6, H.z1, "wood", "floor");
+  box(b, H.x0, 6.9, H.z0, H.x1, 7.2, H.z1, HS, "roof");
+  b.covered.push({ x0: H.x0, z0: H.z0, x1: H.x1, z1: H.z1 });
+  prop(b, "bz_dresser", -18, 4.65, 0);
+  prop(b, "bz_stand", -19.5, 11.5, 1);
+  prop(b, "bz_military", -14, 12.2, 1, true, 3.6);
+  prop(b, "bz_chest", -22.6, 6, 1, true, 3.6);
+  light(b, "hanging", -18, 2.9, 9, 16757864, 1.6, 8);
+  light(b, "hanging", -18, 6.3, 11, 16757864, 1.4, 8);
+  prop(b, "bz_bin", -29.3, 20);
+  prop(b, "bz_crates", -25, 15, 1);
+  prop(b, "bz_barrel", -29.2, 7.5);
+  prop(b, "bz_pots", -28.8, 1.6, 1);
+  box(b, -3, 0, -3, 3, 0.75, 3, "sandstone", "cover");
+  box(b, -0.7, 0.75, -0.7, 0.7, 2.3, 0.7, "sandstone", "cover");
+  prop(b, "bz_stand", -9.4, -17.4, 1);
+  prop(b, "bz_stand", -9.4, -14.6, 1);
+  prop(b, "bz_stand", 9.2, -11, 1);
+  prop(b, "bz_fruit", 9.2, -8.6, 1);
+  prop(b, "bz_stand", 8.8, 9.6, 1);
+  prop(b, "bz_stand", 8.8, 12.4, 1);
+  prop(b, "bz_fruit", -9.2, 1.2, 1);
+  prop(b, "bz_stand", -9.2, 8.8, 1);
+  prop(b, "bz_sacks", 2.6, -15.4);
+  prop(b, "bz_barrels", -4.6, -18.4);
+  prop(b, "bz_crates", 5.4, 17.6);
+  prop(b, "bz_chest", 5.4, 18.7);
+  prop(b, "bz_car", -4.2, 14.4, 1);
+  prop(b, "bz_pots", 10.8, -19.2, 1);
+  prop(b, "bz_pots", -10.8, 21.6, 1);
+  prop(b, "bz_bench", 6, -2.4, 1);
+  prop(b, "bz_plant", -11, -21.8);
+  block(b, 12, -16, 26, 2, 7.2, "plaster_ochre", "none");
+  block(b, 12, 6.4, 26, 24, 6.6, "plaster_white", "none");
+  box(b, 14, 3.4, 2, 24, 6.4, 6.4, "plaster_rose", "roof");
+  b.covered.push({ x0: 14, z0: 2, x1: 24, z1: 6.4 });
+  prop(b, "bz_barrel", 13.6, 5.7);
+  prop(b, "bz_crates", 22.6, 2.6);
+  block(b, 38, -8, X, 24, 7, "plaster_rose", "none");
+  for (let z = -7.6; z < 23; z += 2.5) box(b, 26, 4.3, z, 38, 4.45, z + 1.75, "wood", "roof");
+  for (const x of [28.9, 35.1]) box(b, x - 0.12, 4.05, -8, x + 0.12, 4.3, 24, "wood", "roof");
+  b.covered.push({ x0: 26, z0: -8, x1: 38, z1: 24 });
+  for (const z of [-7.6, 0, 8.4, 16, 23.6]) for (const x of [28.9, 35.1]) box(b, x - 0.2, 0, z - 0.2, x + 0.2, 4.05, z + 0.2, "wood", "wall");
+  prop(b, "bz_stand", 36.9, 4, 1);
+  prop(b, "bz_stand", 36.9, 12, 1);
+  prop(b, "bz_fruit", 27, 11.6, 1);
+  prop(b, "bz_stand", 27.1, 18.4, 1);
+  prop(b, "bz_dresser", 27.2, -3.4, 1);
+  prop(b, "bz_sacks", 32, 8.8);
+  prop(b, "bz_crates", 33.4, 19.4);
+  prop(b, "bz_barrels", 31.2, -3.4);
+  light(b, "hanging", 32, 3.6, 4, 16756832, 1.6, 9);
+  light(b, "hanging", 32, 3.6, 15, 16756832, 1.6, 9);
+  prop(b, "bz_car", 45.6, -10.2, 1);
+  prop(b, "bz_pots", 54.4, -9.2);
+  prop(b, "bz_bin", 27.4, -14.6);
+  wall(b, 24, -16, X, -16, 0, 6.4, 0.8, "bricks", [{ from: 5.6, to: 11.6, y0: 0, y1: 4.2 }, { from: 24.4, to: 27.4, y0: 0, y1: 2.9 }]);
+  box(b, 24, 3.7, -45.5, 50, 4.2, -41.6, "bricks", "roof");
+  b.covered.push({ x0: 24, z0: -46, x1: 50, z1: -41.6 });
+  for (let x = 26.4; x < 50; x += 4.4) box(b, x - 0.35, 0, -42.3, x + 0.35, 3.7, -41.6, "bricks", "wall");
+  box(b, 50, 3.3, -45.5, 55.5, 3.6, -28, "bricks", "floor");
+  b.covered.push({ x0: 50, z0: -45.5, x1: 55.5, z1: -28 });
+  for (let z = -44.6; z < -28; z += 4.1) box(b, 50, 0, z - 0.35, 50.7, 3.3, z + 0.35, "bricks", "wall");
+  box(b, 49.9, 3.6, -45.5, 50.1, 4.6, -30, "wood", "rail");
+  stairs(b, 52.6, -18.4, "z-", 2.9, 12, 0.8, "bricks");
+  prop(b, "bz_military", 51.6, -40, 1, true, 3.6);
+  box(b, 37.6, 0, -34.6, 40.4, 0.95, -31.8, "sandstone", "cover");
+  prop(b, "bz_military", 44.6, -36.4);
+  prop(b, "bz_military", 44.6, -35.7);
+  prop(b, "bz_sacks", 34.2, -27.6, 1);
+  prop(b, "bz_crates", 43.8, -26.2, 1);
+  prop(b, "bz_chest", 42.8, -26.2, 1);
+  prop(b, "bz_barrels", 31.4, -38.6);
+  prop(b, "bz_car", 27.2, -25.6, 0);
+  prop(b, "bz_boulder", 47.4, -20.4);
+  prop(b, "bz_stand", 36.6, -44.2);
+  prop(b, "bz_dresser", 53.6, -33.4, 1);
+  prop(b, "bz_barrel", 48.6, -40);
+  prop(b, "bz_barrel", 48.4, -39);
+  light(b, "hanging", 52.8, 2.9, -36.5, 16756832, 1.6, 9);
+  light(b, "hanging", 37, 3.2, -43.6, 16756832, 1.4, 8);
+  block(b, -X, 34, -16, Z, 6.4, "plaster_rose", "none");
+  block(b, 16, 34, X, Z, 6.8, "plaster_ochre", "none");
+  prop(b, "bz_car", -36, 29.4, 1);
+  prop(b, "bz_sacks", -20.4, 28.4, 0);
+  prop(b, "bz_boulder", -51.4, 30.6);
+  prop(b, "bz_stand", -28.6, 33.2);
+  prop(b, "bz_crates", 14, 25.4);
+  prop(b, "bz_car", 22.8, 30.2, 0);
+  prop(b, "bz_barrels", 40.6, 27.4);
+  prop(b, "bz_rocks", 50, 31);
+  prop(b, "bz_stand", 31, 33.2);
+  prop(b, "bz_sacks", 0, 29.6);
+  prop(b, "bz_military", -7.6, 38);
+  prop(b, "bz_crates", 9, 37.8, 1);
+  prop(b, "bz_barrels", -13.6, 43.6);
+  prop(b, "bz_ladder", 14.6, 42, 1);
+  prop(b, "bz_lpg", 14.8, 38.4, 1);
+  const on = (id, x, z, q, y = 0) => prop(b, id, x, z, q, false, y);
+  for (const [x, z, q] of [[-13.88, -20.4, 1], [13.9, -27.2, 1], [-20, 34, 0], [-46, 34, 0], [24, 34, 0], [46, 34, 0], [-37, 24.02, 0], [47, 24.02, 0], [12, 15.6, 1], [12, -5.4, 1], [-44, 14, 1], [-24, -24.4, 1], [24, -20.4, 1], [38, -0.6, 1], [-30.02, 11, 1]]) on("bz_door", x, z, q);
+  for (const [x, z, q] of [[-32, 34.05, 0], [-36, 34.05, 0], [36, 34.05, 0], [12.05, -12.6, 1], [12.05, 20.4, 1], [26, -9.8, 1], [26, 14.4, 1], [38, 8, 1], [38, 16.6, 1], [-29, -25, 1], [-29, -23.6, 1]]) on("bz_shutter", x, z, q);
+  for (const [x, z, q, y] of [[-11.65, -11.4, 3, 2.7], [-11.65, 1, 3, 2.7], [11.7, -1.2, 1, 2.7], [11.7, 8.6, 1, 2.7], [-4.2, -22.7, 0, 2.7], [4.2, -22.7, 0, 2.7], [-16.3, 33.7, 2, 2.9], [16.3, 33.7, 2, 2.9], [29.2, -15.3, 0, 2.7], [36.2, -15.3, 0, 2.7], [-54.2, -15.3, 0, 2.7], [-47, -15.3, 0, 2.7]]) on("bz_lantern", x, z, q, y);
+  for (const [x, z, q, y] of [[-11.8, -7, 1, 3.4], [12.22, 11, 1, 3.6], [-24.2, 12, 3, 4.6], [-30, 17.2, 1, 3.2], [25.8, 9, 3, 3.1], [-14, -34.6, 1, 3.4], [22, 33.8, 2, 3.4], [-27, 33.8, 2, 3.3], [43, -7.8, 2, 3.4]]) on("bz_aircon", x, z, q, y);
+  for (const [x, z] of [[-10.8, -4.2], [10.8, 4.6 - 9], [-13.4, 35.6], [13.4, 35.6], [-31, -18], [30, -18]]) prop(b, "bz_pot", x, z);
+  for (const [x, z, q] of [[-10.9, 3.2, 0], [10.9, 16.4, 0], [7.5, 25.6, 0], [-48.6, 24.2, 0], [-33, -26.4, 0], [34.6, -22, 0], [0, 34.6, 0]]) prop(b, "bz_lamp", x, z, q);
+  for (const [x0, z0, x1, z1, y] of [[-12, -13, -2, -9, 5.2], [1, -8, 12, -4.4, 5.4], [-12, 4.6, 0, 8.6, 5], [0.5, 8, 12, 12, 5.3], [-12, 17.4, 12, 20.8, 5.4], [-30, 8, -24, 11.6, 4.9], [-30, 16, -24, 18.6, 5.1], [-36, 24, -30, 33.8, 5.3], [28, 24.4, 34, 33.8, 5.2], [-34, -46, -24, -41, 4.2]])
+    b.shades.push({ min: [x0, y, z0], max: [x1, y + 0.06, z1] });
+  const row = (z, xs, yaw) => xs.map((x) => ({ x, z, yaw }));
+  return {
+    id: "bazaar",
+    bounds: { x0: -X, z0: -Z, x1: X, z1: Z },
+    boxes: b.boxes,
+    props: b.props,
+    lights: b.lights,
+    puddles: [],
+    sites: [
+      { id: "A", x0: -47.6, z0: -40.6, x1: -34.4, z1: -28.4, label: { x: -41, z: -31.6 } },
+      { id: "B", x0: 32, z0: -39, x1: 46.5, z1: -26, label: { x: 39, z: -29.4 } }
+    ],
+    spawns: {
+      defenders: [...row(-42.4, [-6, -2, 2, 6, -9], Math.PI), ...row(-39, [0, -8, 8, -4, 4], Math.PI)],
+      attackers: [...row(42.6, [-6, -2, 2, 6, -10], 0), ...row(39.4, [0, -4, 4, 6.8, -11], 0)]
+    },
+    buyZones: { defenders: { x0: -14, z0: -Z, x1: 14, z1: -31 }, attackers: { x0: -16, z0: 34, x1: 16, z1: Z } },
+    covered: b.covered,
+    facades: b.facades,
+    glassCount: b.glass,
+    // South-west, 33 degrees up: the sun shines along the market street and lights its east side.
+    sun: [-0.4774, 0.5446, 0.6895],
+    shades: b.shades,
+    overview: { x: 0, y: 26, z: 18 }
+  };
+}
+var BAZAAR = buildBazaar();
+
+// src/features/games/games/nightfall/engine/maps/glacier.ts
+var CEIL = -0.6;
+var DEEP = -3.3;
+function buildGlacier() {
+  const b = newBuilder();
+  const X = 56;
+  const Z = 46;
+  const ground = (x0, z0, x1, z1, s, y0 = -4) => box(b, x0, y0, z0, x1, 0, z1, s, "ground");
+  ground(-X, -Z, 22, -28, "snow");
+  ground(22, -Z, X, -18, "concrete");
+  ground(-X, -28, -7, -14.5, "snow");
+  ground(-7, -28, 7, -14.5, "track");
+  ground(7, -28, 22, -18, "snow");
+  ground(7, -18, 22, -14.5, "snow");
+  ground(22, -18, X, -14.5, "track");
+  ground(-X, -14.5, -32, 24.5, "snow");
+  ground(-32, -14.5, -12, 8, "concrete");
+  ground(-32, 8, -12, 24.5, "snow");
+  ground(-12, -14.5, -7, 24.5, "snow");
+  ground(-7, -14.5, 5.5, 24.5, "track");
+  ground(5.5, -14.5, 22, 3, "track");
+  ground(5.5, 7, 22, 24.5, "track");
+  ground(26, -14.5, X, 24.5, "snow");
+  ground(-X, 24.5, X, 31, "track");
+  ground(-X, 31, X, Z, "snow");
+  ground(22, -9, 26, 19, "ice", CEIL);
+  ground(11, 3, 22, 7, "ice", CEIL);
+  box(b, 22, -5, -14.5, 26, DEEP, 24.5, "ice", "floor");
+  box(b, 5.5, -5, 3, 22, DEEP, 7, "ice", "floor");
+  stairs(b, 22, -9, "z-", 4, 10, 0.55, "concrete", DEEP);
+  stairs(b, 22, 19, "z+", 4, 10, 0.55, "concrete", DEEP);
+  stairs(b, 11, 3, "x-", 4, 10, 0.55, "concrete", DEEP);
+  for (const [x0, z0, x1, z1] of [[21.8, -14.5, 22, -8], [26, -14.5, 26.2, -8], [21.8, 18, 22, 24.5], [26, 18, 26.2, 24.5], [5.5, 2.8, 12, 3], [5.5, 7, 12, 7.2]]) box(b, x0, 0, z0, x1, 1, z1, "plate", "rail");
+  box(b, 22, DEEP, 9.4, 23.3, CEIL, 11.4, "ice", "wall");
+  box(b, 24.9, DEEP, -3.6, 26, CEIL, -1.4, "ice", "wall");
+  prop(b, "gl_crates", 25.2, 14, 0, true, DEEP);
+  prop(b, "gl_barrel", 22.5, 1.6, 0, true, DEEP);
+  light(b, "wall", 22.3, -1.3, -5, 10474751, 1.8, 9);
+  light(b, "wall", 25.7, -1.3, 5, 10474751, 2, 10);
+  light(b, "wall", 22.3, -1.3, 14.6, 10474751, 1.8, 9);
+  light(b, "wall", 14, -1.3, 3.3, 10474751, 1.6, 8, 1);
+  wall(b, -X, -Z, X, -Z, 0, 4.2, 1, "concrete");
+  wall(b, -X, Z, X, Z, 0, 4.2, 1, "concrete");
+  wall(b, -X, -Z, -X, Z, 0, 4.2, 1, "concrete");
+  wall(b, X, -Z, X, Z, 0, 4.2, 1, "concrete");
+  block(b, -24, -Z, -14, -38, 5.4, "profile_orange", "office");
+  block(b, -24, -31, -10, -14.5, 6.2, "profile_white", "office");
+  block(b, 14, -Z, 22, -39.4, 5.6, "profile_orange", "office");
+  block(b, 10, -33, 22, -18, 6.8, "profile_dark", "factory");
+  wall(b, -10, -28, 10, -28, 0, 2.8, 0.5, "concrete", [{ from: 5.4, to: 14.6, y0: 0, y1: 2.8 }]);
+  prop(b, "gl_jersey", -1.6, -31.4);
+  prop(b, "gl_crates", -8.4, -36.4);
+  prop(b, "gl_barrels", 11.8, -36.6);
+  prop(b, "gl_generator", -12.6, -32.4, 1);
+  prop(b, "gl_utility", 13.6, -43.8, 1);
+  prop(b, "gl_chest", 9.6, -44.8);
+  prop(b, "gl_flood", -12.6, -44.4);
+  prop(b, "gl_flood", 12.6, -34);
+  prop(b, "gl_crates", -18.6, -36.8, 1);
+  prop(b, "gl_barrels", -20.8, -32);
+  prop(b, "gl_boxes", 17.8, -34);
+  prop(b, "gl_gas", 20, -38.6);
+  light(b, "flood", -12.6, 2.4, -44.2, 16773328, 1.2, 12);
+  light(b, "flood", 12.6, 2.4, -34, 16773328, 1.2, 12);
+  block(b, -44, -37.4, -38, -31.4, 3.2, "concrete", "none");
+  container(b, -50.5, -44, "x", true, 0, "profile_orange");
+  container(b, -50.5, -44, "x", false, 2.6, "profile_white");
+  container(b, -33.4, -42.4, "z", false, 0, "profile_blue");
+  container(b, -54.2, -29.6, "z", true, 0, "container_grey");
+  container(b, -35.8, -23.6, "x", false, 0, "profile_orange");
+  container(b, -47.8, -23.2, "x", false, 0, "profile_blue");
+  prop(b, "gl_jersey", -41, -27.4);
+  prop(b, "gl_jersey", -48.4, -36, 1);
+  prop(b, "gl_crates", -35.4, -32.2, 1);
+  prop(b, "gl_barrels", -45.6, -39.4);
+  prop(b, "gl_generator", -36.2, -38.4);
+  prop(b, "gl_utility", -44.9, -34.6, 1);
+  prop(b, "gl_utility_small", -37.4, -30.8);
+  prop(b, "gl_rock", -28, -26.6);
+  prop(b, "gl_rock_big", -31.6, -18.4, 1);
+  prop(b, "gl_flood", -34.4, -36.6);
+  prop(b, "gl_truck", -31.8, -39.6);
+  light(b, "flood", -34.4, 2.4, -36.6, 16773328, 1.2, 12);
+  light(b, "wall", -41, 2.6, -31.1, 16763024, 1.4, 9);
+  const L = { x0: -32, z0: -11.6, x1: -12, z1: 8 };
+  const T = 0.3;
+  const LS = "profile_white";
+  wall(b, L.x0, L.z0, L.x1, L.z0, 0, 3.5, T, LS, [{ from: 14.4, to: 17, y0: 0, y1: 2.5 }, { from: 5, to: 8.4, y0: 1.2, y1: 2.4, glass: true }]);
+  wall(b, L.x1, L.z0, L.x1, L.z1, 0, 3.5, T, LS, [{ from: 9, to: 11.6, y0: 0, y1: 2.5 }, { from: 2.4, to: 6.4, y0: 1.2, y1: 2.4, glass: true }, { from: 14, to: 18, y0: 1.2, y1: 2.4, glass: true }]);
+  wall(b, L.x0, L.z1, L.x1, L.z1, 0, 3.5, T, LS, [{ from: 9.2, to: 11.8, y0: 0, y1: 2.5 }]);
+  wall(b, L.x0, L.z0, L.x0, L.z1, 0, 3.5, T, LS);
+  wall(b, -24.6, L.z0, -24.6, -1.4, 0, 3.5, 0.24, LS);
+  wall(b, -24.6, 1.2, -24.6, L.z1, 0, 3.5, 0.24, LS);
+  wall(b, -20.4, -1.4, L.x1, -1.4, 0, 3.5, 0.24, LS, [{ from: 4.4, to: 6.8, y0: 0, y1: 2.5 }]);
+  box(b, L.x0 - 0.15, 3.5, L.z0 - 0.15, L.x1 + 0.15, 3.9, L.z1 + 0.15, "concrete", "roof");
+  b.covered.push({ x0: L.x0, z0: L.z0, x1: L.x1, z1: L.z1 });
+  stairs(b, -32, -14.5, "x+", 2.7, 12, 0.74, "plate");
+  box(b, -23.12, 3.6, -14.5, -20.4, 3.9, -11.8, "plate", "floor");
+  box(b, -20.6, 3.9, -14.5, -20.4, 4.9, -11.8, "plate", "rail");
+  wall(b, L.x0, L.z0, -24, L.z0, 3.9, 4.8, T, "concrete");
+  wall(b, -20.4, L.z0, L.x1, L.z0, 3.9, 4.8, T, "concrete");
+  wall(b, L.x1, L.z0, L.x1, L.z1, 3.9, 4.8, T, "concrete", [{ from: 12, to: 14, y0: 3.9, y1: 4.8 }]);
+  wall(b, L.x0, L.z1, L.x1, L.z1, 3.9, 4.8, T, "concrete");
+  wall(b, L.x0, L.z0, L.x0, L.z1, 3.9, 4.8, T, "concrete");
+  box(b, -21, 3.9, -4, -17.4, 5.5, -1.6, "profile_dark", "cover");
+  prop(b, "gl_utility", -26, 3.6, 1, true, 3.9);
+  prop(b, "gl_crates", -15.4, 4.4, 0, true, 3.9);
+  box(b, -31.4, 0, -6, -30.4, 0.95, 3, "plate", "cover");
+  box(b, -18, 0, 2.6, -14.6, 0.95, 3.6, "plate", "cover");
+  prop(b, "gl_rack", -28.4, -11.1);
+  prop(b, "gl_rack", -25.2, 5.4, 1);
+  prop(b, "gl_radio", -29, 7.4);
+  prop(b, "gl_rack", -20, -7, 1);
+  prop(b, "gl_boxes", -13.4, -9.8, 1);
+  prop(b, "gl_chest", -16.6, 7.4);
+  prop(b, "gl_barrels", -27.6, -4.4);
+  light(b, "hanging", -28.4, 3.1, -4, 15266559, 1.8, 10);
+  light(b, "hanging", -28.4, 3.1, 4.4, 15266559, 1.6, 9, 1);
+  light(b, "hanging", -17, 3.1, -6.6, 15266559, 1.8, 10);
+  light(b, "hanging", -17, 3.1, 3.2, 15266559, 1.8, 10);
+  block(b, -44, -14.5, -32, 24.5, 6.4, "rock", "none");
+  block(b, -32, 8.15, -24.4, 24.5, 4.8, "profile_orange", "office");
+  block(b, -18.6, 8.15, -12, 24.5, 5, "profile_blue", "office");
+  prop(b, "gl_rock_wall", -45.4, -4, 1);
+  prop(b, "gl_rock_wall", -45.4, 16, 3);
+  prop(b, "gl_rock_big", -53.8, 3.4);
+  prop(b, "gl_rock", -50.6, 5.4, 1);
+  prop(b, "gl_crates", -54.4, -9.4);
+  prop(b, "gl_jersey_high", -49.4, -11.6);
+  prop(b, "gl_barrels", -46.4, 8.4);
+  prop(b, "gl_car", -52.6, 17.6, 0);
+  prop(b, "gl_gas", -23.6, 11.8);
+  prop(b, "gl_boxes", -19.4, 19.4, 1);
+  prop(b, "gl_car", -4.6, -20.4, 0);
+  prop(b, "gl_jersey", 4, -14.6);
+  prop(b, "gl_jersey", -8, -6, 1);
+  prop(b, "gl_barrels", 9.8, -12.4);
+  container(b, 1.6, -4.6, "x", false, 0, "profile_orange");
+  prop(b, "gl_crates", -2.8, -4.8);
+  prop(b, "gl_jersey_high", 2.2, 1.6, 1);
+  prop(b, "gl_generator", -10.6, 4.8, 1);
+  prop(b, "gl_car", -5, 13.4, 1);
+  prop(b, "gl_jersey", 6.6, 12.2);
+  prop(b, "gl_boxes", 10.8, 16.2, 1);
+  prop(b, "gl_flood", -10.8, 20.6);
+  prop(b, "gl_rock", 9.4, -23.4);
+  light(b, "flood", -10.8, 2.4, 20.6, 16773328, 1.2, 12);
+  block(b, 12, -8, 38, 18, 7, "profile_white", "factory");
+  prop(b, "gl_jersey", 16.6, -13.6, 1);
+  prop(b, "gl_crates", 30, -11.4);
+  prop(b, "gl_barrels", 29, -16.4);
+  prop(b, "gl_car", 48.6, -11.6, 1);
+  box(b, 41, 0, 0, 44.2, 2.7, 8.4, "profile_dark", "cover");
+  prop(b, "gl_gas", 46, 1.4);
+  prop(b, "gl_jersey", 52.4, 5.6);
+  prop(b, "gl_barrels", 40.4, 13.4);
+  prop(b, "gl_rock_big", 53.6, 16.4);
+  prop(b, "gl_jerry", 44.9, 7);
+  prop(b, "gl_utility", 39, -3.4, 1);
+  const HH = 9;
+  const HS = "profile_blue";
+  wall(b, 22, -Z, X, -Z, 0, HH, 0.4, HS);
+  wall(b, 22, -18, X, -18, 0, HH, 0.4, HS, [
+    { from: 2.6, to: 5.2, y0: 0, y1: 2.6 },
+    { from: 7, to: 12, y0: 5.6, y1: 7.6, glass: true },
+    { from: 14, to: 23.4, y0: 0, y1: 5.4 },
+    { from: 26, to: 32, y0: 5.6, y1: 7.6, glass: true }
+  ]);
+  wall(b, 22, -Z, 22, -18, 0, HH, 0.4, HS, [{ from: 7.4, to: 11.6, y0: 0, y1: 3.2 }]);
+  wall(b, X, -Z, X, -18, 0, HH, 0.4, HS);
+  for (const [x0, x1] of [[22, 30], [32.4, 45], [47.4, X]]) box(b, x0, HH, -Z, x1, HH + 0.4, -18, "profile_dark", "roof");
+  for (const x of [30, 45]) {
+    box(b, x, HH, -Z, x + 2.4, HH + 0.4, -42, "profile_dark", "roof");
+    box(b, x, HH, -22, x + 2.4, HH + 0.4, -18, "profile_dark", "roof");
+  }
+  b.covered.push({ x0: 22, z0: -Z, x1: X, z1: -18 });
+  box(b, 29, 3.3, -45.8, 55.8, 3.6, -41.4, "plate", "floor");
+  box(b, 29, 3.6, -41.5, 52.4, 4.6, -41.3, "plate", "rail");
+  box(b, 28.9, 3.6, -45.8, 29.1, 4.6, -41.4, "plate", "rail");
+  stairs(b, 52.6, -31.8, "z-", 3.2, 12, 0.8, "plate");
+  for (const x of [30, 36.6, 43.2, 49.8]) box(b, x - 0.2, 0, -41.8, x + 0.2, 3.3, -41.4, "plate", "wall");
+  container(b, 27.6, -25, "z", false, 0, "profile_orange");
+  container(b, 27.6, -25, "z", false, 2.6, "container_grey");
+  container(b, 49.4, -24.4, "x", false, 0, "container_green");
+  prop(b, "gl_crates", 33.6, -36.6);
+  prop(b, "gl_crates", 34.8, -36.6);
+  prop(b, "gl_car", 41.4, -32, 1);
+  prop(b, "gl_compressor", 47.6, -34.6);
+  prop(b, "gl_barrels", 32.6, -28.4);
+  prop(b, "gl_chest", 45, -27.2, 1);
+  prop(b, "gl_boxes", 38.6, -26);
+  prop(b, "gl_rack", 54.9, -24, 1);
+  prop(b, "gl_rack", 54.9, -22.8, 1);
+  prop(b, "gl_generator", 25.2, -42.6, 1);
+  prop(b, "gl_gas", 47, -44);
+  prop(b, "gl_truck", 24.4, -31.4);
+  prop(b, "gl_crates", 40, -43.6, 1, true, 3.6);
+  for (const [x, z] of [[33.6, -33], [43.4, -33], [38, -24]]) light(b, "hanging", x, 7.4, z, 16770752, 2.4, 15);
+  light(b, "wall", 40, 2.6, -45.5, 16763024, 1.4, 9);
+  block(b, -X, 31, -18, Z, 5.6, "profile_dark", "factory");
+  block(b, 18, 31, 40, Z, 5.2, "profile_orange", "office");
+  block(b, 40, 31, X, Z, 6.8, "rock", "none");
+  prop(b, "gl_jersey", -30, 27.6, 1);
+  prop(b, "gl_crates", -20, 26, 1);
+  prop(b, "gl_rock_big", -47.6, 29);
+  prop(b, "gl_car", 33, 28.6, 1);
+  prop(b, "gl_jersey", 17.4, 27.2, 1);
+  prop(b, "gl_barrels", 44.6, 28.6);
+  prop(b, "gl_rock_wall", 52.6, 29, 2);
+  prop(b, "gl_jersey", 0, 28.2);
+  prop(b, "gl_crates", -14.8, 34.8);
+  prop(b, "gl_barrels", 15.6, 35.2);
+  prop(b, "gl_flood", -16.4, 44);
+  prop(b, "gl_flood", 16.4, 44);
+  prop(b, "gl_jerry", 16.8, 38.6);
+  light(b, "flood", -16.4, 2.4, 44, 16773328, 1.2, 12);
+  light(b, "flood", 16.4, 2.4, 44, 16773328, 1.2, 12);
+  const on = (id, x, z, q, y = 0) => prop(b, id, x, z, q, false, y);
+  for (const [x, z, q, y] of [[-23, -31.1, 2, 2.6], [-9.9, -24, 1, 2.6], [9.9, -28.8, 3, 2.6], [-11.74, -0.6, 1, 2.7], [-14.8, -11.85, 2, 2.7], [11.9, -2, 3, 2.7], [11.9, 10, 3, 2.7], [38.1, 3, 1, 2.7], [21.7, -36.3, 3, 3.3], [34.8, -17.7, 0, 5.5], [46.8, -17.7, 0, 5.5], [-21.5, 8.26, 0, 2.6]]) on("gl_security", x, z, q, y);
+  for (const [x, z, q, y] of [[-9.85, -18.4, 1, 1.1], [11.85, 5.4 + 3.6, 3, 1.1], [-31.6, -12, 0, 1.2], [38.15, -6, 1, 1.1], [30, -17.7, 0, 1.2], [17.2, 30.9, 2, 1.1], [-24, 8.3, 0, 1.2]]) on("gl_power", x, z, q, y);
+  on("gl_trash", 13.2, -41, 0);
+  on("gl_trash", -11.2, 22.6, 0);
+  on("gl_trash", 37, 25, 0);
+  const row = (z, xs, yaw) => xs.map((x) => ({ x, z, yaw }));
+  return {
+    id: "glacier",
+    bounds: { x0: -X, z0: -Z, x1: X, z1: Z },
+    boxes: b.boxes,
+    props: b.props,
+    lights: b.lights,
+    puddles: [],
+    sites: [
+      { id: "A", x0: -47.4, z0: -40.6, x1: -34.6, z1: -28.4, label: { x: -41, z: -29.6 } },
+      { id: "B", x0: 32, z0: -38.6, x1: 46.4, z1: -26, label: { x: 37.4, z: -29.4 } }
+    ],
+    spawns: {
+      defenders: [...row(-42.4, [-6, -2, 2, 6, -9.4], Math.PI), ...row(-39.4, [0, -7, 7.6, -4, 4], Math.PI)],
+      attackers: [...row(42.4, [-6, -2, 2, 6, -10], 0), ...row(38.8, [0, -4, 4, 8, -8], 0)]
+    },
+    buyZones: { defenders: { x0: -14, z0: -Z, x1: 14, z1: -31.8 }, attackers: { x0: -18, z0: 32, x1: 18, z1: Z } },
+    covered: b.covered,
+    facades: b.facades,
+    glassCount: b.glass,
+    // South-east, 24 degrees up: a low morning sun, long blue shadows.
+    sun: [0.5649, 0.4067, 0.7179],
+    shades: b.shades,
+    overview: { x: 0, y: 26, z: 18 }
+  };
+}
+var GLACIER = buildGlacier();
+
+// src/features/games/games/nightfall/engine/maps/industrial.ts
+function buildIndustrialDistrict() {
+  const b = newBuilder();
+  const X0 = -64;
+  const X1 = 64;
+  const Z0 = -52;
+  const Z1 = 52;
+  box(b, X0, -4, Z0, X1, 0, 2, "asphalt", "ground");
+  box(b, X0, -4, 7, X1, 0, Z1, "asphalt", "ground");
+  box(b, X0, -4, 2, 6, 0, 7, "asphalt", "ground");
+  box(b, 36, -4, 2, X1, 0, 7, "asphalt", "ground");
+  box(b, 6, -5, 2, 36, -3, 7, "concrete", "floor");
+  for (let i = 0; i < 8; i++) box(b, 6 + i * 0.75, -3.2, 2, 6 + (i + 1) * 0.75, -0.375 * (i + 1) + 0, 7, "concrete", "stair");
+  for (let i = 0; i < 8; i++) box(b, 30 + i * 0.75, -3.2, 2, 30 + (i + 1) * 0.75, -3 + 0.375 * (i + 1), 7, "concrete", "stair");
+  b.covered.push({ x0: 12, z0: 2, x1: 30, z1: 7 });
+  light(b, "wall", 16, -1.2, 2.3, 16767392, 1.6, 9);
+  light(b, "wall", 25, -1.2, 6.7, 16767392, 1.6, 9, 1);
+  wall(b, X0, Z0, X1, Z0, 0, 7, 1, "brick");
+  wall(b, X0, Z1, X1, Z1, 0, 7, 1, "brick");
+  wall(b, X0, Z0, X0, Z1, 0, 7, 1, "brick");
+  wall(b, X1, Z0, X1, Z1, 0, 7, 1, "brick");
+  block(b, -28, -52, -22, -38, 6, "panel", "office");
+  block(b, -22, -34, -12, -20, 8, "brick", "factory");
+  block(b, 12, -34, 22, -18, 9, "sheet", "factory");
+  block(b, 22, -52, 28, -36, 10, "brick", "factory");
+  block(b, 22, -30, 28, -18, 10, "brick", "factory");
+  const WH = 9;
+  wall(b, 28, -52, 64, -52, 0, WH, 0.4, "sheet");
+  wall(b, 28, -18, 64, -18, 0, WH, 0.4, "sheet", [
+    { from: 4, to: 12, y0: 0, y1: 5 },
+    { from: 18, to: 24, y0: 5.5, y1: 7.5, glass: true }
+  ]);
+  wall(b, 28, -52, 28, -18, 0, WH, 0.4, "sheet", [
+    { from: 17, to: 21, y0: 0, y1: 3.2 },
+    { from: 6, to: 12, y0: 5.5, y1: 7.5, glass: true }
+  ]);
+  box(b, 28, WH, -52, 64, WH + 0.4, -18, "sheet", "roof");
+  b.covered.push({ x0: 28, z0: -52, x1: 64, z1: -18 });
+  box(b, 57, 3.3, -50, 63.6, 3.6, -30, "plate", "floor");
+  for (let i = 0; i < 12; i++) box(b, 57, 0, -20.4 - 0.8 * (i + 1), 60, 0.3 * (i + 1), -20.4 - 0.8 * i, "plate", "stair");
+  box(b, 56.9, 3.6, -50, 57.1, 4.6, -33, "plate", "rail");
+  for (const z of [-48, -40, -32]) box(b, 56.8, 0, z - 0.2, 57.2, 3.3, z + 0.2, "plate", "wall");
+  container(b, 34, -45, "x", false, 0, "container_blue");
+  container(b, 34, -45, "x", false, 2.6, "container_grey");
+  container(b, 50, -24.5, "x", true, 0, "container_red");
+  container(b, 44, -47.5, "z", false, 0, "container_green");
+  box(b, 40, 0, -36, 42.2, 1.1, -33.8, "wood", "cover");
+  box(b, 40.3, 1.1, -35.7, 41.9, 2.2, -34.1, "wood", "cover");
+  box(b, 47, 0, -33, 49.4, 1.6, -31, "plate", "cover");
+  prop(b, "crate", 31, -28);
+  prop(b, "crate", 31, -26.8);
+  prop(b, "crate", 31, -27.4, 0, true, 1.1);
+  prop(b, "pallet", 38, -21);
+  prop(b, "barrel", 52.5, -33);
+  prop(b, "barrel", 53.3, -33.4);
+  prop(b, "gas_tank", 61.5, -20);
+  prop(b, "boxes", 30.5, -38, 1);
+  prop(b, "pipes", 46, -40, 1);
+  light(b, "hanging", 37, 7.6, -40, 16769712, 2.4, 16);
+  light(b, "hanging", 50, 7.6, -40, 16769712, 2.2, 16, 1);
+  light(b, "hanging", 44, 7.6, -26, 16769712, 2, 14);
+  light(b, "wall", 30, 2.8, -33, 16756848, 1.2, 8, 2);
+  container(b, -40, -47.5, "x", true, 0, "container_red");
+  container(b, -40, -47.5, "x", false, 2.6, "container_grey");
+  container(b, -56, -36, "z", true, 0, "container_blue");
+  container(b, -56, -36, "z", false, 2.6, "container_green");
+  container(b, -33, -30, "z", false, 0, "container_grey");
+  container(b, -46, -25, "x", false, 0, "container_green");
+  box(b, -45, 0, -39, -42.6, 1.1, -36.6, "wood", "cover");
+  box(b, -44.7, 1.1, -38.7, -42.9, 2.2, -36.9, "wood", "cover");
+  prop(b, "water_tower", -59, -47);
+  prop(b, "apc_wreck", -50, -31, 1);
+  prop(b, "sandbags", -38.5, -33, 0);
+  prop(b, "sandbags_small", -36, -40.5, 1);
+  prop(b, "barrel", -31, -44);
+  prop(b, "barrel", -31.8, -44.6);
+  prop(b, "pallet_broken", -35, -22);
+  prop(b, "tires", -60.5, -27);
+  prop(b, "street_light", -30, -38);
+  prop(b, "street_light", -60, -22);
+  light(b, "flood", -30, 5, -38, 13623551, 3.2, 22, 1);
+  light(b, "street", -60, 5, -22, 16761466, 2.4, 16);
+  light(b, "fire", -50, 0.8, -28.5, 16742960, 1.6, 7, 2);
+  prop(b, "barrier", -6, -38);
+  prop(b, "barrier", 7, -36.5, 1);
+  prop(b, "dumpster", 16, -46, 1);
+  prop(b, "debris", -16, -44);
+  prop(b, "street_light", -12, -40);
+  prop(b, "street_light", 12, -40);
+  light(b, "street", -12, 5, -40, 16761466, 2.6, 18);
+  light(b, "street", 12, 5, -40, 16761466, 2.6, 18, 1);
+  block(b, -54, -16, -30, 30, 12, "brick", "factory");
+  block(b, -30, -6, -12, 30, 9, "panel", "office");
+  block(b, 12, -18, 30, 30, 11, "sheet", "factory");
+  block(b, 42, -18, 64, 38, 10, "brick", "factory");
+  const CR = { x0: -30, z0: -20, x1: -12, z1: -6 };
+  const T = 0.3;
+  wall(b, CR.x0, CR.z0, CR.x1, CR.z0, 0, 3.3, T, "concrete", [{ from: 6, to: 8.4, y0: 0, y1: 2.4 }]);
+  wall(b, CR.x0, CR.z0, CR.x1, CR.z0, 3.6, 7, T, "concrete", [{ from: 10, to: 15, y0: 4.6, y1: 6.2, glass: true }]);
+  wall(b, CR.x1, CR.z0, CR.x1, CR.z1, 0, 3.3, T, "concrete", [{ from: 6, to: 8.2, y0: 0, y1: 2.4 }]);
+  wall(b, CR.x1, CR.z0, CR.x1, CR.z1, 3.6, 7, T, "concrete", [{ from: 1.5, to: 5.5, y0: 4.6, y1: 6.2, glass: true }, { from: 9, to: 12.5, y0: 4.6, y1: 6.2, glass: true }]);
+  wall(b, CR.x0, CR.z1, CR.x1, CR.z1, 0, 7, T, "concrete");
+  wall(b, CR.x0, CR.z0, CR.x0, CR.z1, 0, 7, T, "concrete");
+  box(b, CR.x0, 3.3, CR.z0, CR.x1, 3.6, -9.6, "concrete", "floor");
+  box(b, CR.x0, 3.3, -9.6, -26.2, 3.6, CR.z1, "concrete", "floor");
+  for (let i = 0; i < 12; i++) box(b, -16.6 - 0.8 * (i + 1), 0, -9.4, -16.6 - 0.8 * i, 0.3 * (i + 1), -6.15, "concrete", "stair");
+  box(b, CR.x0, 7, CR.z0, CR.x1, 7.3, CR.z1, "concrete", "roof");
+  b.covered.push({ x0: CR.x0, z0: CR.z0, x1: CR.x1, z1: CR.z1 });
+  box(b, -27, 0, -18.5, -24, 0.9, -17.7, "plate", "cover");
+  box(b, -20, 3.6, -18.8, -14.5, 4.5, -18, "plate", "cover");
+  light(b, "hanging", -21, 3, -13, 12571903, 1.4, 9, 1);
+  light(b, "hanging", -21, 6.6, -13, 12571903, 1.2, 9);
+  prop(b, "car_wreck", -6, -22, 0);
+  prop(b, "car_wreck", 5, 14, 1);
+  prop(b, "barrier", 0, -8, 0);
+  prop(b, "barrier_small", -8, 6, 1);
+  prop(b, "cone", 3, -14);
+  prop(b, "cone", 4, -13.2);
+  prop(b, "barrel", -10.5, -2);
+  prop(b, "street_light", -11, -26);
+  prop(b, "street_light", 11, -4);
+  prop(b, "street_light", -11, 18);
+  box(b, 5.8, 0, 1.8, 12, 1, 2, "plate", "rail");
+  box(b, 5.8, 0, 7, 12, 1, 7.2, "plate", "rail");
+  light(b, "street", -11, 5, -26, 16761466, 2.6, 18);
+  light(b, "street", 11, 5, -4, 16761466, 2.4, 18, 1);
+  light(b, "street", -11, 5, 18, 16761466, 2.6, 18);
+  prop(b, "dumpster", -61.5, 8, 1);
+  prop(b, "pallet", -57, 14);
+  prop(b, "tires", -56.5, -6);
+  prop(b, "fence", -59, 22, 0, true);
+  prop(b, "boxes", -62.5, -12, 1);
+  prop(b, "street_light", -63, 2);
+  light(b, "wall", -63, 4, 2, 16761466, 2, 14, 1);
+  light(b, "wall", -55, 3.5, 25, 16751706, 1.4, 10, 2);
+  box(b, 30, 5, -12, 42, 5.3, 22, "sheet", "roof");
+  b.covered.push({ x0: 30, z0: -12, x1: 42, z1: 22 });
+  for (const z of [-10, -2, 10, 20]) {
+    box(b, 30, 0, z - 0.3, 30.6, 5, z + 0.3, "concrete", "wall");
+    box(b, 41.4, 0, z - 0.3, 42, 5, z + 0.3, "concrete", "wall");
+  }
+  box(b, 30, 0, -12.3, 30.6, 5, -12, "concrete", "wall");
+  prop(b, "pallet", 39, -6);
+  prop(b, "crate", 32, 14);
+  prop(b, "crate", 33.1, 14);
+  prop(b, "sandbags", 38.5, 12, 1);
+  light(b, "hanging", 36, 4.6, -6, 16769712, 1.6, 10, 1);
+  light(b, "hanging", 36, 4.6, 14, 16769712, 1.6, 10);
+  block(b, -64, 38, -16, 52, 8, "brick", "office");
+  block(b, 16, 38, 42, 52, 9, "panel", "office");
+  block(b, 42, 38, 64, 52, 9, "brick", "factory");
+  prop(b, "car_wreck", -38, 34, 1);
+  prop(b, "sandbags", -20, 33, 0);
+  prop(b, "apc_wreck", 24, 34, 1);
+  prop(b, "barrier", 8, 31, 0);
+  prop(b, "cone", -30, 36.5);
+  prop(b, "pallet_broken", -47, 32);
+  prop(b, "street_light", -28, 37.5);
+  prop(b, "street_light", 0, 37.5);
+  prop(b, "street_light", 28, 31);
+  prop(b, "barrier", -6, 44, 1);
+  prop(b, "barrier", 9, 42);
+  prop(b, "dumpster", -13.5, 48);
+  light(b, "street", -28, 5, 37.5, 16761466, 2.6, 18);
+  light(b, "street", 0, 5, 37.5, 16761466, 2.6, 18);
+  light(b, "street", 28, 5, 31, 16761466, 2.6, 18, 1);
+  light(b, "flood", 0, 6, 50.5, 13623551, 2.6, 20);
+  return {
+    id: "industrial",
+    bounds: { x0: X0, z0: Z0, x1: X1, z1: Z1 },
+    boxes: b.boxes,
+    props: b.props,
+    lights: b.lights,
+    puddles: [
+      { x: -4, z: -28, rx: 2.4, rz: 1.4 },
+      { x: 6, z: -2, rx: 1.6, rz: 2.8 },
+      { x: -5, z: 20, rx: 3, rz: 1.6 },
+      { x: -44, z: 33, rx: 2.6, rz: 1.2 },
+      { x: 14, z: 33.5, rx: 3.4, rz: 1.5 },
+      { x: -58, z: -2, rx: 1.4, rz: 3.2 },
+      { x: -59, z: 18, rx: 1.6, rz: 2.2 },
+      { x: -44, z: -31, rx: 2, rz: 1.5 },
+      { x: -36, z: -44, rx: 1.8, rz: 1.2 },
+      { x: 2, z: -44, rx: 3.2, rz: 1.8 },
+      { x: 18, z: -42, rx: 1.6, rz: 1.1 },
+      { x: 2, z: 46, rx: 2.6, rz: 1.4 },
+      { x: 36, z: 27, rx: 2, rz: 1.4 }
+    ],
+    sites: [
+      { id: "A", x0: -52, z0: -44, x1: -38, z1: -30, label: { x: -45, z: -37 } },
+      { id: "B", x0: 36, z0: -42, x1: 50, z1: -28, label: { x: 43, z: -36 } }
+    ],
+    spawns: {
+      defenders: [
+        { x: -6, z: -47, yaw: Math.PI },
+        { x: -2, z: -47, yaw: Math.PI },
+        { x: 2, z: -47, yaw: Math.PI },
+        { x: 6, z: -47, yaw: Math.PI },
+        { x: 0, z: -43, yaw: Math.PI },
+        { x: -8, z: -43, yaw: Math.PI },
+        { x: 8, z: -43, yaw: Math.PI },
+        { x: -4, z: -43, yaw: Math.PI },
+        { x: 4, z: -43, yaw: Math.PI },
+        { x: -10, z: -47, yaw: Math.PI }
+      ],
+      attackers: [
+        { x: -6, z: 47, yaw: 0 },
+        { x: -2, z: 47, yaw: 0 },
+        { x: 2, z: 47, yaw: 0 },
+        { x: 6, z: 47, yaw: 0 },
+        { x: 0, z: 42.5, yaw: 0 },
+        { x: -8, z: 42.5, yaw: 0 },
+        { x: 8, z: 46, yaw: 0 },
+        { x: -4, z: 42.5, yaw: 0 },
+        { x: 4, z: 42.5, yaw: 0 },
+        { x: -10, z: 47, yaw: 0 }
+      ]
+    },
+    buyZones: {
+      defenders: { x0: -22, z0: -52, x1: 22, z1: -36 },
+      attackers: { x0: -16, z0: 38, x1: 16, z1: 52 }
+    },
+    covered: b.covered,
+    facades: b.facades,
+    glassCount: b.glass,
+    overview: { x: 0, y: 30, z: 20 }
+  };
+}
+var INDUSTRIAL_DISTRICT = buildIndustrialDistrict();
+
+// src/features/games/games/nightfall/engine/seats.ts
+var MAX_PEOPLE = 10;
+var ROUND_S = 12 + 115 + 40 + 6;
+var roundsOf = (wins) => (wins - 1) * 2;
+var secondsOf = (wins) => roundsOf(wins) * ROUND_S + 60;
+
+// src/features/games/games/nightfall/engine/engine.ts
+var nightfallEngine = partyReferee("nightfall", (s) => secondsOf(Number(s.wins) === 4 ? 4 : 7), MAX_PEOPLE);
 
 // src/features/games/games/dragon/engine/engine.ts
 var dragonEngine = partyReferee("dragon", (s) => (Number(s.minutes) || 4) * 60);
@@ -5805,7 +6695,7 @@ var estateEngine = {
 // src/features/games/referee/duel.ts
 var TURN_SECONDS = [20, 30, 45, 90];
 var SLEEPS = 3;
-var secondsOf = (settings, fallback = 30) => TURN_SECONDS.includes(Number(settings.seconds)) ? Number(settings.seconds) : fallback;
+var secondsOf2 = (settings, fallback = 30) => TURN_SECONDS.includes(Number(settings.seconds)) ? Number(settings.seconds) : fallback;
 var oneOf = (v, list, fallback) => list.find((x) => String(x) === String(v)) ?? fallback;
 var drawLots = (players, ctx) => ctx.rand() < 0.5 ? [players[1], players[0]] : [players[0], players[1]];
 
@@ -6291,7 +7181,7 @@ function solve(hand, o) {
 }
 
 // src/features/games/games/rummy51/engine/think.ts
-var OPEN = 51;
+var OPEN2 = 51;
 function hope(c, rest2) {
   if (isJoker(c)) return 99;
   const [s, r] = [Math.floor(faceOf2(c) / 13), faceOf2(c) % 13];
@@ -6330,7 +7220,7 @@ function decide(v, me, level, rand) {
   }
   if (!opened) {
     const plan4 = solve(v.mine, { goal: "points", must: v.taken });
-    const ok = plan4.points >= OPEN && (v.taken === null || !plan4.left.includes(v.taken));
+    const ok = plan4.points >= OPEN2 && (v.taken === null || !plan4.left.includes(v.taken));
     if (ok) return { type: "open", groups: plan4.melds.map((m) => m.cards) };
     if (v.taken !== null) return { type: "back" };
     return { type: "throw", card: worst(v.mine, table, level) };
@@ -6349,7 +7239,7 @@ function decide(v, me, level, rand) {
 }
 
 // src/features/games/games/rummy51/engine/engine.ts
-var OPEN2 = 51;
+var OPEN3 = 51;
 var HAND2 = 14;
 var CLOSED = 100;
 var BREAK_MS7 = 14e3;
@@ -6395,7 +7285,7 @@ function usable(hand, card2, opened, melds) {
   const all = [...hand, card2];
   if (opened && melds.some((m) => extend(m.meld, card2) || swapJoker(m.meld, card2))) return true;
   const plan3 = solve(all, { goal: "points", must: card2 });
-  return plan3.melds.some((m) => m.cards.includes(card2)) && (opened || plan3.points >= OPEN2);
+  return plan3.melds.some((m) => m.cards.includes(card2)) && (opened || plan3.points >= OPEN3);
 }
 var without2 = (hand, cards) => hand.filter((c) => !cards.includes(c));
 var used = (s, cards) => s.taken !== null && cards.includes(s.taken) ? { ...s, taken: null } : s;
@@ -6486,7 +7376,7 @@ var rummy51Engine = {
       const melds = groups.map(arrange);
       if (melds.some((m) => m === null)) throw new RuleError("not_a_meld");
       const points2 = melds.reduce((n, m) => n + pointsOf2(m), 0);
-      if (!opened && points2 < OPEN2) throw new RuleError("too_few_points");
+      if (!opened && points2 < OPEN3) throw new RuleError("too_few_points");
       const ids = melds.map((_, i) => s.made + i);
       return step16(log11(used({
         ...s,
@@ -7059,7 +7949,7 @@ var checkersEngine = {
   init(players, settings, ctx) {
     const [white, black] = drawLots(players, ctx);
     const rules = oneOf(settings.rules, ["turkish", "diagonal"], "turkish");
-    const seconds = secondsOf(settings);
+    const seconds = secondsOf2(settings);
     const board = startBoard(rules);
     return step18({
       white,
@@ -7277,7 +8167,7 @@ var fourupEngine = {
   init(players, settings, ctx) {
     const pair = drawLots(players, ctx);
     const cols = oneOf(settings.columns, [7, 8, 9], 7);
-    const seconds = secondsOf(settings);
+    const seconds = secondsOf2(settings);
     return step19({
       players: pair,
       cols,
@@ -7462,7 +8352,7 @@ var mangalaEngine = {
   id: "mangala",
   init(players, settings, ctx) {
     const pair = drawLots(players, ctx);
-    const seconds = secondsOf(settings);
+    const seconds = secondsOf2(settings);
     return step20({
       players: pair,
       board: startBoard2(),
@@ -7680,7 +8570,7 @@ var dominoEngine = {
       turn: seats[0],
       opener: null,
       phase: "move",
-      seconds: secondsOf(settings),
+      seconds: secondsOf2(settings),
       deadline: 0,
       hand: 0,
       target: oneOf(settings.target, [25, 50, 100, 150], 50),
@@ -9014,6 +9904,11 @@ var sketchEngine = {
     if (n.phase === "draw" && (n.drawer === actor || allFound(n))) return step25(reveal(n, ctx), ctx, "REVEAL");
     return step25(n, ctx, "PLAYER_OUT");
   },
+  // Whoever knows the word is heard only by those who know it too.
+  talk: (s) => talkOf(s.players, (p) => {
+    const secret = s.phase === "pick" ? p === s.drawer : s.phase === "draw" && (p === s.drawer || s.solved.some((x) => x.by === p));
+    return secret ? { say: "k", hear: [ALL2, "k"], note: "secret" } : OPEN;
+  }),
   view(s, viewer) {
     const word = s.word === null ? "" : wordOf(s.word, s.lang);
     const knows = s.phase === "reveal" || s.phase === "done" || viewer !== null && (viewer === s.drawer || s.solved.some((x) => x.by === viewer));
@@ -9264,7 +10159,7 @@ var ludoEngine = {
 };
 
 // src/features/games/games/referees.ts
-var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, okeyEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine, korebeEngine, bowlingEngine, colorstormEngine, forbiddenEngine, starshipEngine, hideseekEngine, estateEngine, kingEngine, rummy51Engine, bluffEngine, checkersEngine, fourupEngine, mangalaEngine, dominoEngine, giantballEngine, dragonEngine, dodgeballEngine];
+var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, okeyEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine, korebeEngine, bowlingEngine, colorstormEngine, forbiddenEngine, starshipEngine, hideseekEngine, estateEngine, kingEngine, rummy51Engine, bluffEngine, checkersEngine, fourupEngine, mangalaEngine, dominoEngine, giantballEngine, dragonEngine, dodgeballEngine, nightfallEngine];
 var BY_ID2 = new Map(REFEREE_GAMES.map((g) => [g.id, g]));
 
 // src/features/games/games/trivia/rules.ts

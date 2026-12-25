@@ -24,6 +24,8 @@
     { "tag": "v2", "new_sqlite_classes": ["Tables"] },
     { "tag": "v3", "new_sqlite_classes": ["Races"] }
   ],
+  // Who may talk in a match is told to the voice server, which has no address for this: only Workers of this account can reach it.
+  "services": [{ "binding": "VOICE", "service": "socialhub-voice", "entrypoint": "TalkRules" }],
   "ratelimits": [{ "name": "DOOR", "namespace_id": "4101", "simple": { "limit": 120, "period": 60 } }],
   "vars": {
     // Over how many objects the tables of the referee games are spread from the start (docs/TABLE-SERVER.md); a full one passes on by itself.

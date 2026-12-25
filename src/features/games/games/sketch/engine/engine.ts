@@ -2,6 +2,7 @@ import { RuleError, int, shuffled } from '../../../referee/types.ts';
 import type { BotLevel, RefAction, RefereeContext, RefereeGame, Settings, Step } from '../../../referee/types.ts';
 
 import { WORDS } from './words.ts';
+import { ALL, OPEN, talkOf } from '../../../../voice/public.ts';
 
 /**
  * Çiz ve Tahmin Et: one draws, the others type what they see. The word never leaves the referee for anybody but the one who draws. The lines
@@ -219,6 +220,11 @@ export const sketchEngine: RefereeGame<State> = {
     return step(n, ctx, 'PLAYER_OUT');
   },
 
+  // Whoever knows the word is heard only by those who know it too.
+  talk: (s) => talkOf(s.players, (p) => {
+    const secret = s.phase === 'pick' ? p === s.drawer : s.phase === 'draw' && (p === s.drawer || s.solved.some((x) => x.by === p));
+    return secret ? { say: 'k', hear: [ALL, 'k'], note: 'secret' } : OPEN;
+  }),
   view(s, viewer): View {
     const word = s.word === null ? '' : wordOf(s.word, s.lang);
     const knows = s.phase === 'reveal' || s.phase === 'done' || (viewer !== null && (viewer === s.drawer || s.solved.some((x) => x.by === viewer)));

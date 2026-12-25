@@ -2277,6 +2277,15 @@ export default {
       shake: 'Screen shake',
     },
   },
+  nightfall: {
+    room: {
+      map: 'Map', map_any: 'Random', map_industrial: 'Industrial', map_bazaar: 'Bazaar', map_glacier: 'Glacier',
+      sides: 'Teams', sides_versus: 'Against each other', sides_together: 'Together against computers',
+      size: 'Players per team', size_1: '1', size_2: '2', size_3: '3', size_4: '4', size_5: '5',
+      wins: 'Rounds to win', wins_4: '4 (short)', wins_7: '7',
+      bots: 'Computer players', bots_easy: 'Easy', bots_medium: 'Medium', bots_hard: 'Hard',
+    },
+  },
   dodgeball: {
     title: 'Dodgeball',
     blue: 'Blue',

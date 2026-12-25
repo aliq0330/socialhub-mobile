@@ -55,6 +55,8 @@ export interface GameManifest {
   onlineOnly?: boolean;
   /** A room setting that people choose before a quick match: only those with the same choice meet, and their room has it (Okey: classic or 101). */
   quickBy?: string;
+  /** Not everybody may hear everybody in the voice chat of a match: the server of the game says who, and nobody talks before it has (docs/VOICE.md). */
+  voice?: 'judged';
   /** Platforms the client module runs on. */
   platforms: readonly ('ios' | 'android' | 'web')[];
 }

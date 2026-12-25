@@ -288,6 +288,15 @@ export default {
       rule3: 'Alkışlamak, ebeye dokunmak, yanında dolaşmak ve lokum toplamak puan getirir.',
       rule4: 'Ebe birini yakalayınca kim olduğunu bilmelidir. Bilirse gözler yakalanana bağlanır.',
     },
+    nightfall: {
+      name: 'NIGHTFALL',
+      tagline: 'Taktik bomba FPS',
+      description: 'İki takım, üç harita, bir bomba. Saldıranlar bombayı kurmaya, savunanlar durdurmaya çalışır. Boş yerlerde bilgisayar oynar.',
+      rule1: 'Her raundun başında kazandığın parayla silah, zırh ve bomba alırsın.',
+      rule2: 'Saldıranlar bombayı A ya da B noktasına kurar ve patlayana kadar korur. Savunanlar kurdurmaz ya da kurulanı imha eder.',
+      rule3: 'Vurulan raundun sonuna kadar takım arkadaşlarını izler. Devre arasında taraflar değişir.',
+      rule4: 'Belirlenen raunt sayısına ilk ulaşan takım kazanır. Düşen oyuncunun yerine bilgisayar geçer, dönünce yerini geri alır.',
+    },
     dodgeball: {
       name: 'Yakan Top',
       tagline: 'Kaç, tut, vur',

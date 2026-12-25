@@ -2277,6 +2277,15 @@ export default {
       shake: 'Ekran sarsıntısı',
     },
   },
+  nightfall: {
+    room: {
+      map: 'Harita', map_any: 'Rastgele', map_industrial: 'Sanayi', map_bazaar: 'Çarşı', map_glacier: 'Buzul',
+      sides: 'Takımlar', sides_versus: 'Birbirimize karşı', sides_together: 'Bilgisayara karşı birlikte',
+      size: 'Takım başına kişi', size_1: '1', size_2: '2', size_3: '3', size_4: '4', size_5: '5',
+      wins: 'Kazanmak için raunt', wins_4: '4 (kısa)', wins_7: '7',
+      bots: 'Bilgisayar oyuncuları', bots_easy: 'Kolay', bots_medium: 'Orta', bots_hard: 'Zor',
+    },
+  },
   dodgeball: {
     title: 'Yakan Top',
     blue: 'Mavi',

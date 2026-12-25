@@ -5,7 +5,7 @@ export const forbiddenDefinition: GameDefinition = {
   manifest: {
     id: 'forbidden', version: '1.0.0', category: 'party', icon: 'megaphone-outline', minPlayers: 4, maxPlayers: 8, estimatedMinutes: 12,
     multiplayer: true, teams: true, spectators: true, requiresRealtime: true, requiresVenue: false, hiddenInformation: true, turnBased: false,
-    referee: true, platforms: ['ios', 'android', 'web'],
+    referee: true, voice: 'judged', platforms: ['ios', 'android', 'web'],
   },
   settings: [
     { key: 'lang', kind: 'choice', options: ['tr', 'en'], default: 'tr' },

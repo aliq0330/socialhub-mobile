@@ -1,7 +1,9 @@
 import { Asset } from 'expo-asset';
-import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
+import { createAudioPlayer } from 'expo-audio';
 import type { AudioPlayer } from 'expo-audio';
 import { Platform } from 'react-native';
+
+import { setAppAudioMode } from '@/core/audio/mode';
 
 import { releasePlayer } from '../../../kit/releasePlayer.ts';
 import { GAME_PLAYER, createVoiceDesk } from '../../../kit/voices.ts';
@@ -110,7 +112,7 @@ function nativeSound(): SoundOut {
   let hearing = 1;
   let disposed = false;
   guard(() => {
-    setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }).catch(() => undefined);
+    setAppAudioMode({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }).catch(() => undefined);
   });
   const player = (key: string, source: number, size: number): AudioPlayer | null => {
     if (disposed) return null;

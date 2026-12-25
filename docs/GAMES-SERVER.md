@@ -11,13 +11,16 @@ Oyun kuralları burada yazılı değildir. Aynı ortak kod çalışır: `src/fea
 | `/arena?room=<oda>` | `Arena`: oyun odası başına bir tane | jeton WebSocket protokolünde gelir; Worker nesneyi uyandırmadan önce Supabase'e sorar (`/auth/v1/user` + `game_state`) |
 | `/arena/result?room=&session=` | aynı nesne | sonuç gizli değildir; hakem (`game-referee`) sorar. Sonuç saklanır, nesne uyusa da 30 dakika durur |
 | `/ws` | kapı (nesne yok) | telefon ne istediğini söyler, `{t:'go', code}` alır |
-| `/ws?room=<KOD>` | `NightfallMatch`: oda başına bir tane | kodu bilen; hesap isteğe bağlı (eskisi gibi) |
+| `/ws?room=<KOD>` | `NightfallMatch`: eski uygulamaların odaları | kodu bilen; hesap isteğe bağlı (eskisi gibi) |
+| `/arena?room=<oda>` (NIGHTFALL odası) | `NightfallMatch`: oyun odası başına bir tane | Supabase girişi + odada olmak; sonucu `/arena/result?…&game=nightfall` ile hakem sorar |
 | `/okey`, `/okey/status` | `Okey`: tek nesne | Supabase girişi |
 | `/table?room=<oda>` | `Tables`: birçok masa bir nesnede (`t0`…) | Supabase girişi + odada olmak |
 | `/table/back`, `/table/status` | aynı nesne | `back`: yalnız hakem, ortak sırla; `status` herkese açık (sayılar) |
 | `/race?game=racing\|subway` | `Races`: istek başına bir tane, hiçbir şey saklamaz | Supabase girişi (POST) |
 | `/health` | | `ok <sürüm parmak izi>` |
 
+- **Okey ve NIGHTFALL artık ortak odalarda** (2026-12-25): Okey `/table`, NIGHTFALL `/arena` üzerinden oynanır. `/okey`, `/ws` ve NIGHTFALL lobisi yalnız güncellenmemiş uygulamalar içindir.
+- **Sesli sohbet:** kuralı olan oyunlarda kimin konuşabileceğini bu sunucu, `VOICE` bağlantısıyla ses sunucusuna söyler (`docs/VOICE.md`).
 - **NIGHTFALL lobisi** (`NightfallLobby`, tek nesne) yalnız herkese açık odaların listesini tutar ve birini göndermeden önce odanın kendisine sorar.
 - **Uyku:** kimse yokken saat durur, nesne uyur, ücret işlemez. Maç sürerken durum bellektedir: **yükleme veya yeniden başlama arena ve NIGHTFALL maçını keser** (eskisi gibi).
   Okey ve kart masaları saklanır ve kaldığı yerden sürer.

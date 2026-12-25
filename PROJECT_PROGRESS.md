@@ -2034,7 +2034,31 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulanmadı:** telefon; canlıda gerçek hesaplarla yarış; gerçek Hermes bandı (eskiden de doğrulanmamıştı).
 - **Supabase'de oyun adına kalan:** odalar, davet, eşleşme, sonuçlar, fişler, mağaza, ödüller; maç hakemliği yalnız geri dönüş yolu olarak.
 
+## 10fl. Okey ve NIGHTFALL ortak odalarda (2026-12-25, dal `claude/friendly-ramanujan-1q7a0w`, sahibin isteği ve birleştirme onayı: "Okeyi ve nightfall i taşı … yap ve merge et")
+- **Okey** artık öbür kart oyunları gibi: oda, davet, hızlı eşleşme, fiş, jeton, görev, başarım ve sonuç ortak platformdan; maç masa sunucusunda (`/table`). Kurallar ve 3D masa aynı. `20270208000000_okey_rooms.sql`.
+- **NIGHTFALL** da ortak odalarda: 2–10 kişi, karşılıklı ya da birlikte bilgisayara karşı; boş yerlere bilgisayar oturur, çıkanın yerine de geçer; sonucu hakem oyun sunucusuna sorar. Antrenman ve tek başına oyun eski ekranda. `20270209000000_nightfall_rooms.sql`. İzleyici yok (iki takımı birden görürdü).
+- **Eski uygulamalar** kendi yollarıyla (`/okey`, `/ws`) oynamayı sürdürür.
+- **Testler:** `local_okey_rooms.mjs` 43/43, `local_nightfall_rooms.mjs` 13/13, `table-live.mjs cards` 36/36, `tools/nightfall/room-live.mjs` 15/15 (iki maç aynı anda, bağımsız istemciler).
+- **Doğrulanmadı:** telefon; canlıda gerçek hesaplarla maç.
+
+## 10fm. Bütün oyun odalarında sesli sohbet (2026-12-25, aynı dal, sahibin isteği: "komple hepsinde ses sistemini cloudflare realtime sfu kur … konuşma olmazsa istek gitmesin herkes zaten kapalı başlasın … her oyunun kuralı farklı")
+- **Ne yapıldı:** ses Cloudflare Realtime SFU'dan geçer; kimin kimi duyacağına yeni Worker `socialhub-voice` karar verir (`server/voice/`, saf kod `src/features/voice/talk/`). Telefon, duymaması gereken sesi hiç almaz. Ayrıntı ve oyun kuralları tablosu: `docs/VOICE.md`.
+- **Herkes kapalı başlar;** kimse açmadıysa bağlantı bile kurulmaz. Açık ama sessizken 2,6 kbit/s, konuşurken 42 kbit/s (yerel ölçüm, zarf dahil). Bir saniyelik kelime 0,14 sn sonra duyuldu.
+- **Kuralı olan oyunlar:** Vampir Köylü, Gemideki Hain, Yasak Kelime, Çiz ve Tahmin Et, Hangisi Sahte?, Dev Top, Yakan Top, NIGHTFALL. Öbürlerinde herkes herkesi duyar.
+- **Ekran:** kenarda sürüklenen küçük mikrofon düğmesi; kişi listesinde susturma, sesi kapatma, şikâyet.
+- **Veritabanı:** `20270210000000_voice.sql` (`voice_access`, manifest işareti), geri alma dosyası var.
+- **Testler:** `npm test` 3128/3128; tsc (uygulama + dört sunucu) temiz; lint 0 hata; i18n temiz; migration kontrolü 73/72; `local_voice.mjs` 15/15; `tools/voice/live.mjs` 20 + 14 + 7 = 41 kontrol hatasız (gerçek workerd, Postgres, Chromium ve WebRTC; SFU'nun yerine yerel taklidi); `tools/voice/app-live.mjs`: uygulama üç telefon ekranında 8/8. iOS paketi derlendi.
+- **Doğrulanmadı:** Cloudflare'ın gerçek SFU'su (jetona izin gerekiyor), gerçek telefon, iPhone'da hoparlör/kulaklık yönü, TURN gerektiren ağlar, kalabalık yük.
+- **Sahibin yapacağı:** (1) Cloudflare jetonuna **Account → Realtime → Edit** izni, sonra Deploy bir kez daha; o zamana kadar düğme görünmez. (2) iPhone uygulamasında ses için ücretli Apple geliştirici hesabı ve kendi derlememiz (Expo Go'da ses yok). Web sürümü izinden sonra hemen çalışır.
+- **Yapılmadı:** mekânlarda yakınlığa göre sesli sohbet.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-25 (yüz üçüncü kayıt)
+- **Görev:** Okey ve NIGHTFALL ortak odalarda, bütün oyunlarda sesli sohbet (bölüm 10fl, 10fm).
+- **Önemli dosyalar:** `src/features/voice/{talk,live}/`, `server/voice/`, `tools/voice/`, `tools/workers/link-sfu.mjs`, `supabase/migrations/202702{08,09,10}000000_*.sql`, `docs/VOICE.md`
+- **Son durum:** bölüm 10fm; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-25 (yüz ikinci kayıt)
 - **Görev:** Yarışların sonuç kontrolü Cloudflare'da (bölüm 10fk).
 - **Önemli dosyalar:** `src/features/games/games/raceJudge.ts`, `src/features/games/services/sendRun.ts`, `server/games/src/races.ts`, `supabase/migrations/20270207000000_race_judge.sql`, `tools/games/race-live.mjs`

@@ -1,3 +1,5 @@
+import type { Talk } from '../../../voice/public.ts';
+
 /**
  * Games of reflexes (Hava Hokeyi, Kafa Topu) are simulated 60 times a second. One pure simulation runs in three places: on the arena server, which
  * decides (`server/nightfall/src/arena.ts`, docs/ARENA.md), on each phone, which shows its own moves at once and is put right by the server (`predict.ts`), and
@@ -59,6 +61,8 @@ export interface ArenaMatchLike {
   drop(send: (text: string) => void, now: number): void;
   input(seat: number, from: number, list: readonly unknown[]): boolean;
   tick(now: number): void;
+  /** Who may talk to whom: `null` = everybody again, the match is over; `undefined` = always everybody. */
+  talk?(): Talk | null | undefined;
 }
 
 /** Keeps a list of events short. */

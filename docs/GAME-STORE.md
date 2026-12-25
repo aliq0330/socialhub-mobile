@@ -13,8 +13,8 @@ Coins are the ones of `docs/PHASE-8-ECONOMY.md`: earned by playing, missions, ac
 | Missions | 9 per judged game | 3 a day, 3 a week, 3 once |
 | Achievements | 10 per judged game | with coins; `wins_10` also gives a look |
 
-Prices: common 100, rare 240, epic 520 (level 3), legendary 1200 (level 6). Okey and NIGHTFALL are not judged by Supabase, so they pay no coins and have no levels: their goods cost
-coins only, and their pages say so. Each store has a **set** of three; owning all three gives the collector's badge (Okey, NIGHTFALL: a look).
+Prices: common 100, rare 240, epic 520 (level 3), legendary 1200 (level 6). Okey and NIGHTFALL joined the shared rooms on 2026-12-25 and pay coins and XP like
+the others since then; their goods still cost coins only, without a level. Each store has a **set** of three; owning all three gives the collector's badge (Okey, NIGHTFALL: a look).
 
 **A look is only a look.** No item changes a rule, a speed or what another player can do. The referee and the arena server never hear of them, except the few looks the other player must
 see (head football's head and shirt, air hockey's mallet), which travel as a short checked string; an app that does not know one draws the classic.

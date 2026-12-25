@@ -1,6 +1,8 @@
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { useEffect, useMemo, useRef } from 'react';
 import { AppState } from 'react-native';
+
+import { setAppAudioMode } from '@/core/audio/mode';
 
 import type { GameOptions } from './options';
 import { releasePlayer } from './releasePlayer';
@@ -42,7 +44,7 @@ export function useGameAudio<K extends string>(sounds: GameSounds<K>, options: P
   useEffect(() => {
     const pool = voices.current;
     open.current = true;
-    guard(() => void setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {}));
+    guard(() => void setAppAudioMode({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {}));
     guard(() => {
       const p = createAudioPlayer(sounds.music);
       p.loop = true;

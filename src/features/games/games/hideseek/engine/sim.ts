@@ -5,6 +5,7 @@ import { clamp, cos, heading, length, sin } from '../../../kit/physics/num.ts';
 
 import { botInput } from './bot.ts';
 import { BODY, HIDE_FROM, SEEK_FROM, SPOTS, THINGS, WALLS, away, clear, reach, settle, thing } from './school.ts';
+import { inTeams, openTalk } from '../../../../voice/public.ts';
 
 /**
  * Hangisi Sahte (Saklambaç): four hide, four seek. Who hides copies the nearest thing and may walk about as that thing; touched by a seeker they are a
@@ -454,6 +455,8 @@ export const hideseekSim: PartySim<State, View> = {
   },
   places: (v) => v.men.map((m, i) => (i === v.me && v.own ? [v.own.x, v.own.z, v.own.r] : m ? [m.x, m.z, m.r] : null)),
   over: (s) => s.ph === 'over',
+  // Only the own team hears what it plans.
+  talk: (s, players) => (s.ph === 'end' || s.ph === 'over' ? openTalk(players) : inTeams(players, (_, i) => s.men[i]!.side)),
   result(s) {
     const life = (p: Person): number => (p.life + p.was) / HZ;
     const score = s.men.map((p, i) => p.found * POINTS.found + p.caught * POINTS.caught + p.stuns * POINTS.stun + p.lived * POINTS.alive + Math.floor(life(p) / 10) * POINTS.tenth + (s.won.includes(i) ? POINTS.win : 0));

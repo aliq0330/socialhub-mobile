@@ -22,6 +22,11 @@ module.exports = defineConfig([
     },
   },
   {
+    // A module of Cloudflare's runtime, not of npm.
+    files: ['server/**/*.ts'],
+    settings: { 'import/core-modules': ['cloudflare:workers'] },
+  },
+  {
     // Node scripts (verification harnesses, build tools) run outside the app.
     files: ['supabase/verification/**/*.{js,mjs}', 'tools/**/*.{js,mjs,cjs}', '*.config.js'],
     languageOptions: { globals: { Buffer: 'readonly', process: 'readonly', console: 'readonly', __dirname: 'readonly', require: 'readonly', module: 'writable' } },

@@ -1,3 +1,5 @@
+import type { Talk } from '../../../voice/public.ts';
+
 import type { ArenaMatchLike, ArenaResult, ArenaSettings, BotLevel, Input } from './types.ts';
 import type { Send } from './match.ts';
 
@@ -32,6 +34,8 @@ export interface PartySim<S = unknown, V extends PartyView = PartyView> {
   /** A move or a correction larger than this (metres) is shown at once. Without it: 1.6, a walking pace. */
   jump?: number;
   over(s: S): boolean;
+  /** Who may talk to whom in the voice chat now (docs/VOICE.md); the players sit on the first seats. Only in games whose manifest says `voice: 'judged'`. */
+  talk?(s: S, players: readonly string[]): Talk;
   /** The count so far. */
   result(s: S): Omit<ArenaResult, 'over' | 'how'>;
 }
@@ -124,6 +128,10 @@ export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements
     const n = sim.seats(settings, players.length);
     this.state = sim.create(settings, n, seed, players.length);
     this.chairs = Array.from({ length: n }, (_, i) => ({ id: players[i] ?? null, send: null, look: '', queue: [], ack: 0, last: sim.rest, goneAt: now, dry: 0, memory: {}, told: null }));
+  }
+
+  talk(): Talk | null | undefined {
+    return this.sim.talk && (this.phase === 'over' ? null : this.sim.talk(this.state, this.players));
   }
 
   private get people(): Chair[] { return this.chairs.filter((c) => c.id !== null); }

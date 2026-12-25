@@ -1,5 +1,6 @@
 import { RuleError, shuffled } from '../../../referee/types.ts';
 import type { BotLevel, RefAction, RefereeContext, RefereeGame, Settings, Step } from '../../../referee/types.ts';
+import { ALL, OPEN, SILENT, talkOf } from '../../../../voice/public.ts';
 
 /**
  * Vampir Köylü: at night the vampires choose a victim while the seer looks and the doctor guards; in the day everybody talks and votes one
@@ -370,6 +371,13 @@ export const vampireEngine: RefereeGame<State> = {
     return step(s, 'PLAYER_OUT');
   },
 
+  // At night the vampires whisper among themselves and the village is still; the dead hear everybody and talk only to the dead.
+  talk: (s) => talkOf(s.players, (p) => {
+    if (s.phase === 'done') return OPEN;
+    if (s.dead[p]) return { say: 'd', hear: [ALL, 'd'], note: 'out' };
+    if (s.phase !== 'night') return OPEN;
+    return s.roles[p] === 'vampire' ? { say: 'v', hear: ['v'], note: 'pack' } : SILENT;
+  }),
   view(s, viewer): View {
     const role = viewer ? (s.roles[viewer] ?? null) : null;
     const end = s.phase === 'done';

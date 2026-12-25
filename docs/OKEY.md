@@ -4,6 +4,8 @@ Status labels (2026-12-19): engine, bots, rooms, takeover, protocol `COMPLETED` 
 client processes, **not** deployed); database `LOCAL_SQL_VERIFIED` (throw-away Postgres 16, **not** applied to the live project); screens `UI_ONLY`
 checked in headless Chromium only. **Nothing was tested on a phone (`DEVICE_TESTED` is not claimed).**
 
+**Since 2026-12-25 Okey is a game of the shared rooms** like every other card game: room, invitations, quick match, chips, coins, missions and results come from the games module (migration `20270208000000_okey_rooms.sql`), the match runs on the table server (`docs/TABLE-SERVER.md`). The rules engine and the table screens are unchanged. What this page says about the separate server, its lobby and its room manager describes the way old apps still play.
+
 The table is drawn in 3D by default (switch to the flat 2D table from the table menu): `docs/OKEY-3D.md`.
 
 ## What it is

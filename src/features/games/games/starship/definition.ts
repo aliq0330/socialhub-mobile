@@ -5,7 +5,7 @@ export const starshipDefinition: GameDefinition = {
   manifest: {
     id: 'starship', version: '1.0.0', category: 'social', icon: 'rocket-outline', minPlayers: 2, maxPlayers: 8, estimatedMinutes: 12,
     multiplayer: true, teams: false, spectators: true, requiresRealtime: true, requiresVenue: false, hiddenInformation: true, turnBased: false,
-    referee: true, platforms: ['ios', 'android', 'web'],
+    referee: true, voice: 'judged', platforms: ['ios', 'android', 'web'],
   },
   settings: [
     { key: 'company', kind: 'choice', options: [5, 6, 7, 8], default: 7 },

@@ -1,6 +1,8 @@
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { AppState } from 'react-native';
+
+import { setAppAudioMode } from '@/core/audio/mode';
 
 import { feel, type Feel } from '../../../kit/feel';
 import type { GameOptions } from '../../../kit/options';
@@ -68,7 +70,7 @@ export function useRideSound(course: CourseId, options: Pick<GameOptions, 'music
 
   useEffect(() => {
     const all = pools.current;
-    guard(() => void setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {}));
+    guard(() => void setAppAudioMode({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {}));
     const jobs = (Object.keys(EFFECTS) as Effect[]).flatMap((e) => Array.from({ length: VOICES[e] ?? 1 }, () => e));
     const making = setInterval(() => {
       const e = jobs.shift();
