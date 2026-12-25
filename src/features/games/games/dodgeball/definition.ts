@@ -5,7 +5,7 @@ export const dodgeballDefinition: GameDefinition = {
   manifest: {
     id: 'dodgeball', version: '1.0.0', category: 'reflex', icon: 'basketball-outline', minPlayers: 2, maxPlayers: 8, estimatedMinutes: 4,
     multiplayer: true, teams: true, spectators: true, requiresRealtime: true, requiresVenue: false, hiddenInformation: false, turnBased: false,
-    referee: true, platforms: ['ios', 'android', 'web'],
+    referee: true, voice: 'judged', platforms: ['ios', 'android', 'web'],
   },
   settings: [
     { key: 'size', kind: 'choice', options: [2, 3, 4], default: 4 },

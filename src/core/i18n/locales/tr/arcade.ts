@@ -443,6 +443,16 @@ export default {
       glow: 'Alan kart yükselsin',
     },
   },
+  okey: {
+    room: {
+      mode: 'Oyun', mode_classic: 'Klasik okey', mode_e101: '101 okey',
+      sides: 'Oyuncu düzeni', sides_single: 'Herkes tek', sides_pairs: 'Eşli',
+      fold: 'Katlama', fold_off: 'Katlamasız', fold_on: 'Katlamalı: her açılış sınırı yükseltir',
+      assist: 'Taş yardımcısı', assist_off: 'Yok', assist_on: 'Dizer ve sayar',
+      hands: 'El sayısı', hands_1: '1 el', hands_3: '3 el', hands_5: '5 el',
+      bots: 'Boş sandalyedeki bilgisayar', bots_easy: 'Kolay', bots_medium: 'Orta', bots_hard: 'Zor',
+    },
+  },
   batak: {
     trumpIs: 'Koz {{suit}}',
     made: 'İhale tuttu!',
@@ -2265,6 +2275,15 @@ export default {
       swap: 'Düğmelerin yerini değiştir',
       rings: 'Ses halkamı göster',
       shake: 'Ekran sarsıntısı',
+    },
+  },
+  nightfall: {
+    room: {
+      map: 'Harita', map_any: 'Rastgele', map_industrial: 'Sanayi', map_bazaar: 'Çarşı', map_glacier: 'Buzul',
+      sides: 'Takımlar', sides_versus: 'Birbirimize karşı', sides_together: 'Bilgisayara karşı birlikte',
+      size: 'Takım başına kişi', size_1: '1', size_2: '2', size_3: '3', size_4: '4', size_5: '5',
+      wins: 'Kazanmak için raunt', wins_4: '4 (kısa)', wins_7: '7',
+      bots: 'Bilgisayar oyuncuları', bots_easy: 'Kolay', bots_medium: 'Orta', bots_hard: 'Zor',
     },
   },
   dodgeball: {

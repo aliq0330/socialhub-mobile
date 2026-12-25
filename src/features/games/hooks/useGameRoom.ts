@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -8,6 +9,8 @@ import { gamesService, newActionId, type RealtimeStatus } from '../services';
 import type { TableLink, TableStatus } from '../table/link';
 import { missing, withTable } from '../table/overlay';
 import { isTableGame, type TablePicture } from '../table/wire';
+
+import { gameKeys } from './gameQueries';
 
 /** Rules of these games run in the game-referee function (docs/GAME-REFEREE.md): moves and overdue phases go there. */
 const REFEREE = new Set(GAME_MANIFESTS.filter((m) => m.referee).map((m) => m.id));
@@ -45,6 +48,7 @@ export function useGameRoom(roomId: string, me: string | null = null): GameRoomS
   const [stored, setSnapshot] = useState<RoomSnapshot | null>(null);
   const [table, setTable] = useState<{ status: TableStatus; picture: TablePicture | null } | null>(null);
   const link = useRef<TableLink | null>(null);
+  const queries = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [realtime, setRealtime] = useState<RealtimeStatus>('connecting');
@@ -120,7 +124,7 @@ export function useGameRoom(roomId: string, me: string | null = null): GameRoomS
       if (link.current !== l || !l) return;
       setTable({ status: l.status, picture: l.picture });
       if (l.status === 'over' || l.status === 'off') void refresh();
-    });
+    }, () => void queries.refetchQueries({ queryKey: gameKeys.chat(roomId), type: 'active' }));
     link.current = l;
     setTable(l ? { status: l.status, picture: null } : { status: 'off', picture: null });
     return () => {
@@ -128,7 +132,7 @@ export function useGameRoom(roomId: string, me: string | null = null): GameRoomS
       l?.close();
       setTable(null);
     };
-  }, [live, roomId, refresh]);
+  }, [live, roomId, refresh, queries]);
   // Until the line has said that this match is not judged there, the referee function is left alone: whoever is asked first is the judge.
   const held = live !== null && table?.status !== 'off';
   const picture = table?.picture ?? null;

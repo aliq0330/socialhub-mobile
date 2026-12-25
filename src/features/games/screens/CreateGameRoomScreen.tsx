@@ -10,7 +10,7 @@ import { ActionMenu, Badge, Button, Chip, EmptyState, IconButton, ListGroup, Lis
 import { TablePicker } from '../chips/TablePicker';
 import { useChips } from '../chips/useChips';
 import { chosenTable, playsInPairs } from '../chips/engine';
-import { defaultSettings, GAME_MANIFESTS, GAME_SETTINGS, type SettingField } from '../engine/catalog';
+import { GAME_MANIFESTS, quickField, sanitizeSettings, shownSettings, type SettingField } from '../engine/catalog';
 import type { Visibility } from '../engine/types';
 import { useGameAction } from '../hooks/gameQueries';
 import { autoStartTexts, gameTexts, settingLabel, settingValueLabel } from '../labels';
@@ -41,7 +41,7 @@ function options(f: SettingField): (string | number)[] {
  * New room for one game. The server validates every field again (name length, seat range, settings).
  * With `venueRoomId` it is a table in that virtual venue room: the server also checks that I am in the venue right now.
  */
-export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, venueRoomId, stake: initialStake }: { gameId: string; visibility?: string; venueRoomId?: string; stake?: string }) {
+export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, venueRoomId, stake: initialStake, choice }: { /** The kind of game chosen on its page (`quickBy`). */ choice?: string; gameId: string; visibility?: string; venueRoomId?: string; stake?: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const manifest = GAME_MANIFESTS.find((m) => m.id === gameId);
@@ -61,7 +61,7 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
   const fewest = Math.max(manifest?.minPlayers ?? 2, stake > 0 ? 2 : 1);
   const maxPlayers = fixedSeats ?? Math.max(fewest, wantedPlayers);
   const [spectators, setSpectators] = useState(true);
-  const [settings, setSettings] = useState(() => defaultSettings(gameId));
+  const [settings, setSettings] = useState(() => sanitizeSettings(gameId, { [quickField(gameId)?.key ?? '']: choice }));
   const [error, setError] = useState<string | null>(null);
   const [picking, setPicking] = useState<string | null>(null);
   const [more, setMore] = useState(false);
@@ -88,7 +88,7 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
     }
   };
 
-  const fields = GAME_SETTINGS[gameId] ?? [];
+  const fields = shownSettings(gameId, settings);
   const topic = fields.find((f) => f.key === 'category' && f.kind === 'choice');
   const rows = fields.filter((f) => f !== topic).sort((a, b) => Number(b.key === 'seconds') - Number(a.key === 'seconds'));
   const openField = rows.find((f) => f.key === picking);

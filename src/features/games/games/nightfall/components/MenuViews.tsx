@@ -1,11 +1,13 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Share, View } from 'react-native';
+import { View } from 'react-native';
 
+import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { useMyProfile } from '@/features/account/public';
 import { ShopEntry } from '../../../shop/ShopEntry';
-import { Button, Icon, IconButton, ListGroup, ListRow, Notice, Segmented, Sheet, StatCell, Text, TextField } from '@/shared/components';
+import { Button, Icon, IconButton, ListGroup, ListRow, Notice, Segmented, StatCell, Text, TextField } from '@/shared/components';
 import { confirmAction } from '@/shared/utils';
 
 import type { NightfallClient, OverInfo } from '../client/net.ts';
@@ -13,18 +15,16 @@ import { useNightfallNet } from '../client/net.ts';
 import { useNightfallSettings } from '../client/settingsStore.ts';
 import { isMapId, type MapChoice, type Team } from '../engine/map.ts';
 import type { BotLevel } from '../engine/protocol.ts';
-import { BOT_LEVELS, MAX_TEAM_SIZE, MIN_TEAM_SIZE, NAME_MAX, cleanCode, cleanName } from '../engine/protocol.ts';
+import { BOT_LEVELS, MAX_TEAM_SIZE, MIN_TEAM_SIZE, NAME_MAX, cleanName } from '../engine/protocol.ts';
 import { MapPicker } from './MapPicker.tsx';
 import { MenuHero } from './MenuHero.tsx';
 
 /**
- * The NIGHTFALL screens around a match: the main menu (name, team size, quick match, private room, join by code), the room lobby
- * (teams, ready, countdown), the match results, the career numbers and the rules. Every action goes to the game server through
- * `NightfallClient`; nothing here decides anything about a match.
+ * The NIGHTFALL screens around a match against computers: the menu, its lobby (team, difficulty, map, ready), the results, the career numbers and the
+ * rules. Every action goes to the game server through `NightfallClient`; nothing here decides anything about a match.
  */
 const createStyles = (t: Theme) => ({
   col: { gap: 12 },
-  pair: { flexDirection: 'row' as const, gap: 10 },
   block: { gap: t.spacing.sm },
   row: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm, alignItems: 'center' as const },
   stepper: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.md },
@@ -37,11 +37,10 @@ const createStyles = (t: Theme) => ({
   stats: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.md },
   stat: { flexBasis: 96, flexGrow: 1 },
   bigTitle: { fontSize: 34, lineHeight: 40, ...displayText(t), letterSpacing: 2 },
-  code: { fontSize: 28, lineHeight: 34, ...displayText(t), letterSpacing: 6 },
   card: { padding: t.spacing.lg, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceSecondary, gap: t.spacing.sm },
 });
 
-export type MenuPage = 'home' | 'practice' | 'loadout' | 'settings' | 'layout' | 'career' | 'howto';
+export type MenuPage = 'home' | 'loadout' | 'settings' | 'layout' | 'career' | 'howto';
 
 // ---------------------------------------------------------------- Main menu
 
@@ -97,78 +96,14 @@ function ConnectionState({ client }: { client: NightfallClient }) {
   );
 }
 
+/** Matches with people are in rooms: the way there, then the shooting range and matches against computers, and the fighter's own pages. */
 export function MenuView({ client, onPage, token }: { client: NightfallClient; onPage: (p: MenuPage) => void; token: string | null }) {
-  const t = useT();
-  const styles = useStyles(createStyles);
-  const settings = useNightfallSettings((s) => s.settings);
-  const status = useNightfallNet((s) => s.status);
-  const [code, setCode] = useState('');
-  const [joining, setJoining] = useState(false);
-  const { name, keepName, field, saved } = useFighterName();
-  const { map, setMap } = useMapChoice();
-  const size = settings.gameplay.teamSize;
-  const busy = status === 'connecting';
-
-  const go = (kind: 'quick' | 'create' | 'join') => {
-    if (!name) return;
-    keepName();
-    const intent = kind === 'join' ? { kind, code: cleanCode(code) ?? '' } : { kind, size, map };
-    client.connect(settings.serverUrl, name, token, intent);
-  };
-  const validCode = cleanCode(code) !== null;
-
-  return (
-    <View style={styles.col}>
-      <MenuHero title={t('nightfall.title')} subtitle={t('nightfall.menu.lead', { size })} />
-      {/* Without a name nobody can join: then the field comes first. */}
-      {!name && !saved ? field : null}
-
-      <ConnectionState client={client} />
-      {busy ? null : (
-        <>
-          <Button label={t('nightfall.menu.quickMatch')} icon="play" disabled={!name} onPress={() => go('quick')} fullWidth />
-          <View style={styles.pair}>
-            <Button label={t('nightfall.menu.createRoom')} variant="secondary" height={52} flex disabled={!name} onPress={() => go('create')} />
-            <Button label={t('nightfall.menu.joinByCode')} variant="secondary" height={52} flex disabled={!name} onPress={() => setJoining(true)} />
-          </View>
-          {status === 'error' ? <Button variant="ghost" icon="refresh" label={t('nightfall.errors.retry')} disabled={!name} onPress={() => go('quick')} /> : null}
-          <MapPicker any value={map} onChange={setMap} />
-        </>
-      )}
-
-      <ListGroup>
-        <ShopEntry gameId="nightfall" bare />
-        <ListRow title={t('nightfall.menu.loadout')} subtitle={t('nightfall.menu.loadoutHint')} icon="target" onPress={() => onPage('loadout')} />
-        <ListRow title={t('nightfall.menu.settings')} icon="gear" onPress={() => onPage('settings')} />
-        <ListRow title={t('nightfall.menu.howToPlay')} icon="smile" onPress={() => onPage('howto')} />
-      </ListGroup>
-
-      <Sheet visible={joining} title={t('nightfall.menu.joinByCode')} onClose={() => setJoining(false)}>
-        <View style={styles.block}>
-          <TextField
-            label={t('nightfall.menu.codeLabel')}
-            value={code}
-            onChangeText={(v) => setCode(v.toUpperCase())}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            maxLength={5}
-            helper={t('nightfall.menu.codeHelper')}
-          />
-          <Button label={t('nightfall.menu.join')} disabled={!name || !validCode} onPress={() => { setJoining(false); go('join'); }} fullWidth />
-        </View>
-      </Sheet>
-    </View>
-  );
-}
-
-/** Name, team size, training and matches against computer players, and my numbers (the gamepad button of the main menu). */
-export function PracticeView({ client, onPage, token }: { client: NightfallClient; onPage: (p: MenuPage) => void; token: string | null }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const settings = useNightfallSettings((s) => s.settings);
   const update = useNightfallSettings((s) => s.update);
   const busy = useNightfallNet((s) => s.status) === 'connecting';
-  const { name, keepName, field } = useFighterName();
+  const { name, keepName, field, saved } = useFighterName();
   const { map, setMap } = useMapChoice();
   const size = settings.gameplay.teamSize;
   const level = settings.gameplay.botLevel;
@@ -183,8 +118,10 @@ export function PracticeView({ client, onPage, token }: { client: NightfallClien
 
   return (
     <View style={styles.col}>
-      {field}
-      <Text variant="caption" tone="muted">{token ? t('nightfall.menu.signedIn') : t('nightfall.menu.guest')}</Text>
+      <MenuHero title={t('nightfall.title')} subtitle={t('nightfall.menu.lead')} />
+      {busy ? null : <Button label={t('nightfall.menu.withPeople')} icon="people" onPress={() => router.push(ROUTES.gameDetail('nightfall'))} fullWidth />}
+      {/* Without a name nobody can play: then the field comes first. */}
+      {!name && !saved ? field : null}
       <ConnectionState client={client} />
 
       <ListGroup>
@@ -200,7 +137,6 @@ export function PracticeView({ client, onPage, token }: { client: NightfallClien
             </View>
           }
         />
-        <ListRow title={t('nightfall.menu.career')} icon="chart" onPress={() => onPage('career')} />
       </ListGroup>
 
       {busy ? null : <MapPicker any value={map} onChange={setMap} />}
@@ -216,6 +152,14 @@ export function PracticeView({ client, onPage, token }: { client: NightfallClien
           <Text variant="caption" tone="secondary">{t('nightfall.menu.vsBotsHint')}</Text>
         </View>
       )}
+      <ListGroup>
+        <ShopEntry gameId="nightfall" bare />
+        <ListRow title={t('nightfall.menu.loadout')} subtitle={t('nightfall.menu.loadoutHint')} icon="target" onPress={() => onPage('loadout')} />
+        <ListRow title={t('nightfall.menu.settings')} icon="gear" onPress={() => onPage('settings')} />
+        <ListRow title={t('nightfall.menu.career')} icon="chart" onPress={() => onPage('career')} />
+        <ListRow title={t('nightfall.menu.howToPlay')} icon="smile" onPress={() => onPage('howto')} />
+      </ListGroup>
+      {name || saved ? field : null}
       <Text variant="caption" tone="muted">{t('nightfall.menu.serverNote')}</Text>
     </View>
   );
@@ -233,7 +177,6 @@ export function LobbyView({ client }: { client: NightfallClient }) {
   if (!lobby) return null;
   const me = lobby.players.find((p) => p.id === myId);
   const running = lobby.phase === 'match' || lobby.phase === 'over';
-  const botRoom = lobby.mode === 'bots';
   const level = lobby.level ?? 'medium';
   // The one who opened the room picks the map, until the countdown.
   const picks = lobby.priv && lobby.phase === 'lobby' && lobby.players[0]?.id === myId;
@@ -259,7 +202,7 @@ export function LobbyView({ client }: { client: NightfallClient }) {
         {Array.from({ length: Math.min(free, 10) }, (_, i) => (
           <View key={`free${i}`} style={styles.player}>
             <Icon name="person-add-outline" size={18} color={colors.textMuted} />
-            <Text variant="caption" tone="muted">{botRoom ? t('nightfall.lobby.botSlot') : t('nightfall.lobby.empty')}</Text>
+            <Text variant="caption" tone="muted">{t('nightfall.lobby.botSlot')}</Text>
           </View>
         ))}
         {me && me.team !== team && !running ? (
@@ -268,23 +211,10 @@ export function LobbyView({ client }: { client: NightfallClient }) {
       </View>
     );
   };
-  const share = () => {
-    void Share.share({ message: t('nightfall.lobby.shareCode', { code: lobby.code }) }).catch(() => undefined);
-  };
   return (
     <View style={styles.col}>
-      <View style={styles.block}>
-        <Text variant="caption" tone="secondary">{botRoom ? t('nightfall.lobby.botRoom') : lobby.priv ? t('nightfall.lobby.private') : t('nightfall.lobby.public')}</Text>
-        <Pressable onPress={share} accessibilityRole="button" accessibilityLabel={t('nightfall.lobby.shareCode', { code: lobby.code })} style={styles.row}>
-          <Text style={styles.code}>{lobby.code}</Text>
-          <Icon name="share-outline" size={22} color={colors.primary} />
-        </Pressable>
-        <Text variant="caption" tone="secondary">{t('nightfall.lobby.shareCode', { code: lobby.code })}</Text>
-        <Text variant="caption" tone="secondary">{t('nightfall.lobby.players', { count: lobby.players.length, max: lobby.size * 2 })}</Text>
-      </View>
       {status === 'reconnecting' ? <Notice tone="warning" message={t('nightfall.menu.reconnecting')} /> : null}
-      {botRoom ? (
-        <View style={styles.card}>
+      <View style={styles.card}>
           <Text variant="bodyStrong">{t('nightfall.lobby.botLevel')}</Text>
           <Segmented
             options={BOT_LEVELS.map((l) => ({ value: l, label: t(`nightfall.menu.levels.${l}`) }))}
@@ -294,8 +224,7 @@ export function LobbyView({ client }: { client: NightfallClient }) {
           />
           <Text variant="caption" tone="secondary">{t(`nightfall.menu.levelHints.${level}`)}</Text>
           <Text variant="caption" tone="muted">{t('nightfall.lobby.botFill')}</Text>
-        </View>
-      ) : null}
+      </View>
       {/* A server from before the maps were added does not say which one it is. */}
       {lobby.map && isMapId(lobby.map) ? <MapPicker value={lobby.map} onChange={picks ? (m) => m !== 'any' && client.setMap(m) : undefined} /> : null}
       {lobby.phase === 'countdown' ? (
@@ -305,7 +234,7 @@ export function LobbyView({ client }: { client: NightfallClient }) {
       ) : running ? (
         <Notice tone="info" message={t('nightfall.lobby.matchRunning')} />
       ) : (
-        <Text variant="caption" tone="secondary">{botRoom ? t('nightfall.lobby.waitingBots') : t('nightfall.lobby.waiting')}</Text>
+        <Text variant="caption" tone="secondary">{t('nightfall.lobby.waitingBots')}</Text>
       )}
       <View style={styles.teams}>
         {list('attackers')}

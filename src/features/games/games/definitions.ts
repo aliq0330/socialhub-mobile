@@ -6,6 +6,8 @@ import { chessDefinition } from './chess/definition.ts';
 import { backgammonDefinition } from './backgammon/definition.ts';
 import { pistiDefinition } from './pisti/definition.ts';
 import { batakDefinition } from './batak/definition.ts';
+import { nightfallDefinition } from './nightfall/definition.ts';
+import { okeyDefinition } from './okey/definition.ts';
 import { vampireDefinition } from './vampire/definition.ts';
 import { golfDefinition } from './golf/definition.ts';
 import { headballDefinition } from './headball/definition.ts';
@@ -44,6 +46,7 @@ import { wordChainDefinition } from './word_chain/definition.ts';
  */
 export const GAME_DEFINITIONS: readonly GameDefinition[] = [
   triviaDefinition,
+  okeyDefinition,
   wordChainDefinition,
   memoryDefinition,
   subwayDefinition,
@@ -79,4 +82,5 @@ export const GAME_DEFINITIONS: readonly GameDefinition[] = [
   bluffDefinition,
   dragonDefinition,
   dodgeballDefinition,
+  nightfallDefinition,
 ];

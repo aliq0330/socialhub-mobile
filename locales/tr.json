@@ -1,4 +1,6 @@
 {
   "CFBundleDisplayName": "SocialHub",
-  "NSPhotoLibraryUsageDescription": "SocialHub, profil ve kapak fotoğrafı seçebilmeniz ve sohbette fotoğraf gönderebilmeniz için fotoğraflarınızı gösterir."
+  "NSPhotoLibraryUsageDescription": "SocialHub, profil ve kapak fotoğrafı seçebilmeniz ve sohbette fotoğraf gönderebilmeniz için fotoğraflarınızı gösterir.",
+  "NSMicrophoneUsageDescription": "SocialHub, bir odada diğer oyuncularla konuştuğunuzda ve sesli mesaj kaydettiğinizde mikrofonu kullanır.",
+  "NSCameraUsageDescription": "SocialHub, bir gönderi veya sohbet için fotoğraf ya da video çektiğinizde kamerayı kullanır."
 }

@@ -5,7 +5,8 @@ name: Deploy
 #   2. functions - deploy the Supabase Edge Functions in supabase/functions (today: subway-verify, racing-verify, game-referee, okey-bank, account-delete)
 #   3. rooms     - deploy the room relay (server/rooms) to Cloudflare Workers (docs/ROOMS-SERVER.md)
 #   4. games     - deploy the real-time games (server/games) to Cloudflare Workers (docs/GAMES-SERVER.md)
-#   5. app       - publish the JavaScript bundle to the Expo "preview" channel (what Expo Go loads)
+#   5. voice     - deploy the voice chat (server/voice) to Cloudflare Workers and connect it with Cloudflare Realtime (docs/VOICE.md)
+#   6. app       - publish the JavaScript bundle to the Expo "preview" channel (what Expo Go loads)
 # The functions, rooms and app jobs wait for the database job, so none ships before the schema it needs; the functions also wait for games, the app for all of them.
 #
 # Secrets to create (Settings > Secrets and variables > Actions): SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, EXPO_TOKEN,
@@ -179,8 +180,38 @@ jobs:
           node tools/workers/link-live.mjs server/rooms https://socialhub-rooms.aliq0330.workers.dev "$SUPABASE_PROJECT_REF" \
             || echo "::warning::The database is not connected to the relay: live hints stay on Supabase Realtime (docs/ROOMS-SERVER.md)."
 
-  games:
+  voice:
     needs: [database-plan, database]
+    if: ${{ !cancelled() && !failure() && github.event.inputs.plan_only != 'true' && github.event.inputs.fresh_project != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy the voice chat
+        # Only when its code changed: a deploy breaks every line for a moment (the voices themselves go on). The games server waits for it, because it
+        # tells this one who may talk (a service binding needs its target).
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are not set: the voice server cannot be deployed (docs/VOICE.md)."
+            exit 1
+          fi
+          npm ci --prefix server/voice
+          node tools/workers/deploy.mjs server/voice https://socialhub-voice.aliq0330.workers.dev
+      - name: Connect it with Cloudflare Realtime
+        # Made once, never shown. The token needs Account > Realtime > Edit; without it the app simply shows no microphone.
+        run: |
+          node tools/workers/link-sfu.mjs server/voice https://socialhub-voice.aliq0330.workers.dev \
+            || echo "::warning::The voice chat is not connected: the Cloudflare token needs the permission Account > Realtime > Edit (docs/VOICE.md §7)."
+
+  games:
+    needs: [database-plan, database, voice]
     if: ${{ !cancelled() && !failure() && github.event.inputs.plan_only != 'true' && github.event.inputs.fresh_project != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -213,7 +244,7 @@ jobs:
             || echo "::warning::OKEY_BANK_SECRET could not be set on both sides: Okey plays without chip tables and saved results (docs/GAMES-SERVER.md)."
 
   app:
-    needs: [database-plan, database, rooms, games, functions]
+    needs: [database-plan, database, rooms, voice, games, functions]
     # Run when the database job succeeded OR was skipped because nothing was pending; never after a failure.
     if: ${{ !cancelled() && !failure() && github.event.inputs.plan_only != 'true' && github.event.inputs.fresh_project != 'true' }}
     runs-on: ubuntu-latest

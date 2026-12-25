@@ -3,7 +3,7 @@ import type { ModuleManifest } from '@/core/modules';
 export const manifest: ModuleManifest = {
   id: 'okey',
   name: 'Okey',
-  description: 'Okey and 101 Okey with real players on a game server, or against computer players on the phone.',
+  description: 'The table of Okey and 101 Okey: rules, computer players, 2D and 3D picture. The game itself is one of the games of the games module.',
   version: '1.0.0',
   category: 'entertainment',
   status: 'active',

@@ -50,7 +50,6 @@ function Shop({ gameId, first }: { gameId: string; first: Tab }) {
   const items = useMemo(() => (live ? (q.data?.items ?? []) : guestShelf(gameId)), [live, q.data, gameId]);
   const level = live ? (q.data?.level ?? 1) : 99;
   const coins = live ? (q.data?.coins ?? me.data?.wallet.balance ?? 0) : 0;
-  const pays = gameId !== 'okey' && gameId !== 'nightfall';
   const open = items.find((i) => i.id === openId) ?? null;
   const pill = live ? (
     <Pressable accessibilityRole="button" accessibilityLabel={t('games.home.coinsLabel', { coins: formatNumber(coins) })} onPress={() => router.push(ROUTES.rewardsWallet)} style={{ height: 44, borderRadius: 22, paddingHorizontal: 12, justifyContent: 'center', backgroundColor: colors.surface }}>
@@ -67,15 +66,14 @@ function Shop({ gameId, first }: { gameId: string; first: Tab }) {
       {live && q.isPending ? <LoadingState layout="list" count={4} /> : null}
       {live && q.isError ? <ErrorState message={q.error.message} onRetry={() => void q.refetch()} /> : null}
       {items.length > 0 && tab === 'shop' ? <Shelves gameId={gameId} items={items} level={level} coins={coins} onOpen={setOpenId} /> : null}
-      {tab !== 'shop' && !pays ? <EmptyState icon="flag" title={t('gameShop.noMissions')} description={t('gameShop.noMissionsLine')} /> : null}
-      {tab !== 'shop' && pays && !live ? <EmptyState icon="login" title={t('rewards.economy.signInTitle')} description={t('rewards.economy.signInHint')} /> : null}
-      {tab === 'missions' && pays && live ? <MissionList scope={gameId} /> : null}
-      {tab === 'road' && pays && live ? <RewardRoad gameId={gameId} items={items} level={level} onOpen={setOpenId} /> : null}
+      {tab !== 'shop' && !live ? <EmptyState icon="login" title={t('rewards.economy.signInTitle')} description={t('rewards.economy.signInHint')} /> : null}
+      {tab === 'missions' && live ? <MissionList scope={gameId} /> : null}
+      {tab === 'road' && live ? <RewardRoad gameId={gameId} items={items} level={level} onOpen={setOpenId} /> : null}
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
         <Icon name="coin" size={24} color={colors.primaryInk} />
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <Text variant="bodyStrong">{t('gameShop.howTitle')}</Text>
-          <Text variant="caption" tone="secondary">{pays ? t('gameShop.howLine') : t('gameShop.noCoinsHere')}</Text>
+          <Text variant="caption" tone="secondary">{t('gameShop.howLine')}</Text>
         </View>
       </Card>
       <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>{t('gameShop.onlyLooks')}</Text>

@@ -159,6 +159,6 @@ See `docs/PHASE-4-REALTIME-WORLD.md`, `MULTIPLAYER-ARCHITECTURE.md`, `ROOM-LIFEC
 
 ## Real-time voice and video
 
-Deliberately **not** in the initial app. Expo Go cannot run WebRTC. `voice` and `video` only define
-`VoiceTransport` / `VideoTransport` interfaces and mark `requires.nativeBuild: true`. A later phase
-adds an implementation behind those interfaces (with an Expo development build) without touching screens.
+Voice chat exists in every game room since 2026-12-25 (`docs/VOICE.md`): Cloudflare Realtime SFU for the sound, a Worker with one object per room
+(`server/voice/`) that decides who hears whom, `react-native-webrtc` in our own builds and the browser's WebRTC on the web. Expo Go cannot run WebRTC, so the
+button is hidden there. The voice *rooms* screens and `video` are still interfaces only (`requires.nativeBuild: true`).

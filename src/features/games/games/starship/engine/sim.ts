@@ -5,6 +5,7 @@ import { clamp, heading, length } from '../../../kit/physics/num.ts';
 import { botInput } from './bot.ts';
 import { newGame, run, touch, type Game } from './jobs.ts';
 import { JOBS, LIGHT_PANEL, MONITOR, ROOM_IDS, TABLE, VALVES, VENTS, clearLine, doorsOf, roomAt, seatAt, settle, type Spot } from './ship.ts';
+import { ALL, OPEN, SILENT, talkOf } from '../../../../voice/public.ts';
 
 /**
  * Gemideki Hain: the crew keeps a ship flying, one or two of them freeze the others. Whoever finds somebody frozen calls everybody to the table; there the
@@ -486,6 +487,12 @@ export const starshipSim: PartySim<State, View> = {
   },
   places: (v) => v.men.map((m, i) => (i === v.me && v.own ? [v.own.x, v.own.z, v.own.r] : m ? [m.x, m.z, m.r] : null)),
   over: (s) => s.ph === 'over',
+  // Talking is for the meetings; whoever is out hears them and talks only to the others who are out.
+  talk: (s, players) => talkOf(players, (_, i) => {
+    if (s.ph === 'end' || s.ph === 'over') return OPEN;
+    if (s.men[i]!.out !== 0) return { say: 'd', hear: [ALL, 'd'], note: 'out' };
+    return s.ph === 'intro' || s.ph === 'play' ? SILENT : OPEN;
+  }),
   result(s) {
     const won = (p: Person): boolean => s.won >= 0 && p.role === s.won;
     const score = s.men.map((p) => p.jobs.reduce((n, j) => n + (p.role === 0 ? j.done * POINTS.job : 0), 0) + p.good * POINTS.vote + p.found * POINTS.find + p.froze * POINTS.freeze + (p.out === 0 ? POINTS.stay : 0) + (won(p) ? POINTS.win : 0));

@@ -1,0 +1,87 @@
+/** A pretend Supabase on this machine for the live tools: the login says who it is, everything else is a real Postgres with every migration. */
+import { randomUUID } from 'node:crypto';
+import { createServer } from 'node:http';
+
+import { Session, errCode, lit } from '../../supabase/verification/psql.mjs';
+
+export const token = (u) => `aaaa.${Buffer.from(JSON.stringify({ sub: u })).toString('base64url')}.${'x'.repeat(20)}`;
+export const userOf = (auth) => { try { return JSON.parse(Buffer.from((auth ?? '').split('.')[1], 'base64url').toString()).sub; } catch { return undefined; } };
+const list = (args) => Object.entries(args).map(([k, v]) => `${k} => ${Array.isArray(v) ? `array[${v.map((x) => lit(x)).join(',')}]::uuid[]` : lit(v)}`).join(', ');
+const rows = (out) => { try { return JSON.parse(out || 'null'); } catch { return out === 't' ? true : out === 'f' ? false : out; } };
+
+/** `functions`: handlers for `/functions/v1/<name>`. */
+export async function liveDb(database, port, functions = {}) {
+  const pool = Array.from({ length: 4 }, () => new Session(['-X', '-h', '/tmp', '-p', '5544', '-U', 'postgres', '-d', database]));
+  let turn = 0;
+  const db = () => pool[(turn += 1) % pool.length];
+  const admin = async (sql) => { const { out, err } = await db().sql(sql); const c = errCode(err); if (c) throw new Error(c); return out; };
+  const call = async (role, uid, fn, args = {}) => {
+    const { out, err } = await db().sql(`begin; set local role ${role}; do $c$ begin perform set_config('request.jwt.claim.sub', '${uid ?? ''}', true); end $c$; select public.${fn}(${list(args)}); commit;`);
+    const code = errCode(err);
+    return code ? { error: code } : { value: rows(out) };
+  };
+  const asked = [];
+  /** Just enough of PostgREST for a screen to open: whole rows of one table by equality, as that person. */
+  const rest = async (uid, req) => {
+    const u = new URL(req.url, 'http://x');
+    const name = u.pathname.split('/').pop();
+    if (req.method !== 'GET' || !/^[a-z_]+$/.test(name)) return Response.json([]);
+    const where = [...u.searchParams].filter(([k, v]) => /^[a-z_]+$/.test(k) && v.startsWith('eq.')).map(([k, v]) => `x.${k}::text = ${lit(v.slice(3))}`);
+    const { out, err } = await db().sql(`begin; set local role authenticated; do $c$ begin perform set_config('request.jwt.claim.sub', '${uid ?? ''}', true); end $c$; select coalesce(jsonb_agg(x), '[]') from (select * from public.${name} x ${where.length ? `where ${where.join(' and ')}` : ''} limit 50) x; commit;`);
+    const list = errCode(err) ? [] : rows(out);
+    return req.headers.accept?.includes('object') ? (list[0] ? Response.json(list[0]) : Response.json({ code: 'PGRST116', message: 'none' }, { status: 406 })) : Response.json(list);
+  };
+  const api = createServer((req, res) => {
+    let body = '';
+    req.on('data', (d) => { body += d; });
+    req.on('end', () => void (async () => {
+      const uid = userOf(req.headers.authorization);
+      const [, fn] = req.url.split('/functions/v1/');
+      if (req.url.startsWith('/auth/v1/') && req.url !== '/auth/v1/user') { res.statusCode = 404; return res.end('{}'); }
+      let r;
+      if (req.method === 'OPTIONS') r = new Response('');
+      else if (req.url === '/auth/v1/user') r = uid ? Response.json({ id: uid, aud: 'authenticated', email: 'l@x.co', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' }) : new Response('{}', { status: 401 });
+      else if (fn) r = functions[fn] ? await functions[fn](new Request(`http://x${req.url}`, { method: req.method, headers: req.headers, body })) : new Response('{}', { status: 404 });
+      else if (req.url.startsWith('/rest/v1/') && !req.url.includes('/rpc/')) r = await rest(uid, req);
+      else {
+        const name = req.url.split('/rpc/')[1];
+        asked.push(name);
+        const c = await call('authenticated', uid, name, JSON.parse(body));
+        r = c.error ? Response.json({ message: c.error }, { status: 400 }) : Response.json(c.value);
+      }
+      res.statusCode = r.status;
+      res.setHeader('Content-Type', 'application/json');
+      for (const [k, v] of [['Origin', '*'], ['Headers', '*, authorization, apikey, content-type, x-client-info, prefer, accept-profile, content-profile, range'], ['Methods', '*']]) res.setHeader(`Access-Control-Allow-${k}`, v);
+      res.end(await r.text());
+    })().catch((e) => { res.statusCode = 500; res.end(JSON.stringify({ message: String(e) })); }));
+  }).listen(port);
+  await admin('grant usage on schema public, auth to service_role;');
+  await admin("update public.chat_limits set max_count = 100000 where action in ('game_action','game_tick','game_room_create','game_join');");
+  const person = async (name = 'T') => {
+    const u = randomUUID();
+    await admin(`insert into auth.users(id,email,raw_user_meta_data) values('${u}','l-${u.slice(0, 13)}@x.co','{"username":"l_${u.slice(0, 8)}${u.slice(9, 13)}","display_name":"${name}"}');`);
+    return u;
+  };
+  const ok = (r) => { if (r.error) throw new Error(r.error); return r.value; };
+  return {
+    url: `http://127.0.0.1:${port}`, admin, call, person, asked,
+    client: (uid, fn, args) => call('authenticated', uid, fn, args),
+    /** The database as an Edge Function sees it. */
+    service: async (input, init) => {
+      const url = String(input);
+      if (url.endsWith('/auth/v1/user')) return Response.json({ id: userOf(init.headers.Authorization) });
+      const r = await call('service_role', null, url.split('/rpc/')[1], JSON.parse(init.body));
+      return r.error ? Response.json({ message: r.error }, { status: 400 }) : Response.json(r.value ?? null);
+    },
+    async room(game, players, settings = {}) {
+      const id = ok(await call('authenticated', players[0], 'game_create_room', { game, room_name: 'T', room_visibility: 'public', room_settings: settings }));
+      for (const p of players.slice(1)) ok(await call('authenticated', p, 'game_join_room', { room: id }));
+      return id;
+    },
+    async start(id, players) {
+      for (const p of players.slice(1)) await call('authenticated', p, 'game_set_ready', { room: id, ready: true });
+      return ok(await call('authenticated', players[0], 'game_start', { room: id }));
+    },
+    stop: () => { api.close(); api.closeAllConnections(); for (const p of pool) p.close?.(); },
+  };
+}

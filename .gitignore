@@ -57,4 +57,4 @@ dist-web/
 # single photographs of the store goods (tools/store-pictures); the app has the sheets in assets/art/store
 /tools/store-pictures/out/
 /tools/homes/.lock
-server/games/.wrangler-live-*/
+server/*/.wrangler-live-*/

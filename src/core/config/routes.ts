@@ -24,22 +24,24 @@ export const ROUTES = {
   eventPeople: (eventId: string) => `/events/${encodeURIComponent(eventId)}/people`,
   games: '/games',
   gameDetail: (gameId: string) => `/games/${encodeURIComponent(gameId)}`,
-  /** `stake`: the chip table chosen on the game's page (docs/GAME-CHIPS.md). */
-  gameNew: (gameId: string, visibility?: 'private' | 'friends', stake?: number) => {
-    const q = [visibility ? `visibility=${visibility}` : '', stake ? `stake=${stake}` : ''].filter(Boolean).join('&');
+  /** `stake`: the chip table, `choice`: the kind of game (`quickBy`, Okey: classic or 101) chosen on the game's page. */
+  gameNew: (gameId: string, visibility?: 'private' | 'friends', stake?: number, choice?: string) => {
+    const q = [visibility ? `visibility=${visibility}` : '', stake ? `stake=${stake}` : '', choice ? `as=${encodeURIComponent(choice)}` : ''].filter(Boolean).join('&');
     return `/games/${encodeURIComponent(gameId)}/new${q ? `?${q}` : ''}`;
   },
   /** New game table inside the virtual venue room the user is in (the server checks that they are in it). */
   gameNewAtVenue: (gameId: string, venueRoomId: string) => `/games/${encodeURIComponent(gameId)}/new?venue=${encodeURIComponent(venueRoomId)}`,
-  gameMatch: (gameId: string, stake?: number) => `/games/${encodeURIComponent(gameId)}/match${stake ? `?stake=${stake}` : ''}`,
+  gameMatch: (gameId: string, stake?: number, choice?: string) => {
+    const q = [stake ? `stake=${stake}` : '', choice ? `as=${encodeURIComponent(choice)}` : ''].filter(Boolean).join('&');
+    return `/games/${encodeURIComponent(gameId)}/match${q ? `?${q}` : ''}`;
+  },
   gameRoom: (roomId: string) => `/games/room/${encodeURIComponent(roomId)}`,
   /** The "play on your phone" page: the games that run on the phone alone. */
   gamesSolo: '/games/solo',
   /** A solo game that runs on the phone alone (no room, no server), by its id. */
+  /** The fighter's own pages: `loadout`, `settings`, `career`. */
+  nightfall: (page: string) => `/games/solo/nightfall?page=${page}`,
   gameSolo: (soloId: string) => `/games/solo/${encodeURIComponent(soloId)}`,
-  /** Okey (Classic and 101): the lobby, and the table of the open session. */
-  okey: '/okey',
-  okeyTable: '/okey/table',
   /** The stores of all games, and the store, missions and reward road of one. */
   gameShops: '/games/shop',
   gameShop: (gameId: string, tab?: 'missions' | 'road') => `/games/shop/${encodeURIComponent(gameId)}${tab ? `?tab=${tab}` : ''}`,

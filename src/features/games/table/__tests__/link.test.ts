@@ -179,6 +179,7 @@ describe('the list of table games', () => {
     assert.deepEqual([...TABLE_ENGINES].sort(), [...TABLE_GAMES].sort());
     const list = ['20270204000000_game_tables', '20270205000000_more_tables', '20270206000000_last_sql_games'].flatMap((f) =>
       /g\.id in \(([^)]+)\)/.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'))![1]!.split(',').map((x) => x.trim().replaceAll("'", '')));
+    list.push(.../table_games \(game_id\) values \('(\w+)'\)/.exec(readFileSync('supabase/migrations/20270208000000_okey_rooms.sql', 'utf8'))!.slice(1));
     assert.deepEqual(list.sort(), [...TABLE_GAMES].sort());
     for (const g of TABLE_ENGINES) { assert.ok(SERVER_GAMES.some((x) => x.id === g && !x.arena)); assert.ok(tableEngine(g)!.bot, 'the computer can take over'); }
     assert.equal(isTableGame('hockey'), false);

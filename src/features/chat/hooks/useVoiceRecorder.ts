@@ -1,5 +1,7 @@
-import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
+import { RecordingPresets, requestRecordingPermissionsAsync, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { useCallback, useState } from 'react';
+
+import { setAppAudioMode } from '@/core/audio/mode';
 
 import { translate } from '../../../core/i18n/translate.ts';
 import type { PickedFile } from '../types';
@@ -26,7 +28,7 @@ export function useVoiceRecorder() {
         setError(message);
         return message;
       }
-      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await setAppAudioMode({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
       recorder.record();
       return null;
@@ -43,7 +45,7 @@ export function useVoiceRecorder() {
       const durationMs = state.durationMillis;
       try {
         await recorder.stop();
-        await setAudioModeAsync({ allowsRecording: false });
+        await setAppAudioMode({ allowsRecording: false });
       } catch {
         return { file: null, message: translate('messages.attach.pickFailed') };
       }

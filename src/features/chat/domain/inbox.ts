@@ -10,7 +10,6 @@ const QUIET: readonly RegExp[] = [
   /^\/venue-room\//,
   /^\/homes(\/|$)/,
   /^\/avatar(\/|$)/,
-  /^\/okey\/table$/,
   /^\/games\/solo\/(?!racing-leaderboard|subway-leaderboard)[^/]+$/,
   /^\/games\/room\//,
   /^\/games\/[^/]+\/match$/,

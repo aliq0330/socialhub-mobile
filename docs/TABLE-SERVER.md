@@ -2,7 +2,7 @@
 
 Eklendi 2026-12-25 (sahibin isteği: "Peki diğer kart oyunlarını da Okey gibi yapmak"). Aynı gün sahibin onayıyla ("Evet 20 oyunu da taşı") öbür hakemli oyunlar da geldi.
 Bu oyunların maçı artık Supabase hakeminde değil, açık bir hat üzerinden Cloudflare'da yönetilir:
-- **Kart:** Pişti, Batak, King, 51, Blöf, Renk Fırtınası
+- **Kart:** Okey (Klasik ve 101), Pişti, Batak, King, 51, Blöf, Renk Fırtınası
 - **Tahta:** Satranç, Tavla, Dama, Dörtle, Mangala, Domino, Kızma Birader, Amiral Battı, Şehrin Sahibi
 - **Kelime ve grup:** İsim Şehir, Yasak Kelime, Çiz ve Tahmin Et, Vampir Köylü, Kelime Zinciri
 - **Bilgi ve dikkat:** Bil Bakalım, Hafıza

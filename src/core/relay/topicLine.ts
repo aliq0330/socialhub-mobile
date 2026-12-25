@@ -15,12 +15,16 @@ export interface TopicLineOptions {
   /** Address of the relay, e.g. `wss://socialhub-rooms.example.workers.dev`. */
   url: string;
   topic: string;
+  /** Another address than `/topic/<topic>` (the voice server). */
+  path?: () => string;
   getAccessToken: () => Promise<string | null>;
   onPacket: (raw: unknown) => void;
+  /** Every frame with its kind, for a server that says more than packets. */
+  onFrame?: (kind: string, value: unknown) => void;
   /** The line is open and the relay said yes. */
   onOpen?: () => void;
   /** The line was lost, or an attempt failed. It keeps trying by itself. */
-  onLost?: () => void;
+  onLost?: (code?: number) => void;
   /** Packets kept while the line is not open yet (a drawing); 0 = they are dropped, because an old one is worthless (a racing car). */
   hold?: number;
   createSocket?: (url: string, protocols: string[]) => LineSocket;
@@ -79,6 +83,13 @@ export class TopicLine<P extends object> {
     if (this.held.length > most) this.held.shift();
   }
 
+  /** A frame of its own kind, only while the line is open. */
+  frame(kind: string, value: unknown): boolean {
+    if (!this.open || this.closed) return false;
+    this.raw(JSON.stringify([kind, value]));
+    return true;
+  }
+
   close(): void {
     this.closed = true;
     clearInterval(this.beat);
@@ -103,7 +114,7 @@ export class TopicLine<P extends object> {
     let ws: LineSocket;
     try {
       const create = this.o.createSocket ?? ((url: string, protocols: string[]) => new WebSocket(url, protocols) as unknown as LineSocket);
-      ws = create(`${this.o.url.replace(/\/+$/, '')}/topic/${this.o.topic}`, [RELAY_SUBPROTOCOL, token]);
+      ws = create(`${this.o.url.replace(/\/+$/, '')}/${this.o.path?.() ?? `topic/${this.o.topic}`}`, [RELAY_SUBPROTOCOL, token]);
     } catch {
       return this.again();
     }
@@ -124,6 +135,7 @@ export class TopicLine<P extends object> {
       this.heard = this.now();
       if (e.data === PONG) return;
       const pair = readPair(e.data);
+      if (pair) this.o.onFrame?.(pair[0], pair[1]);
       if (pair?.[0] === 'x') this.o.onPacket(pair[1]);
     };
     ws.onerror = () => this.lost(ws);
@@ -156,7 +168,7 @@ export class TopicLine<P extends object> {
     else if (this.open && this.now() - this.since >= GOOD_MS) this.attempts = 0;
     this.drop();
     this.again();
-    this.o.onLost?.();
+    this.o.onLost?.(code);
   }
 
   private again(): void {

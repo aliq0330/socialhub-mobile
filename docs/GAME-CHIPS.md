@@ -30,7 +30,7 @@ a test compares the two). Every other game has none and shows nothing of it. A n
 `chips_room`, `chips_match`, `game_queue_join_table`, `game_create_table` and never sends an amount, only which table. Triggers on `game_sessions` and `game_results` take the entries and pay the pot, so every way a match can
 start or end goes through them. `_chips_recover` gives back what a crashed match left on the table when its owner looks at the game again.
 
-Okey runs on its own server (`docs/OKEY.md`): it asks `okey_chips_refusal` before a seat, `okey_chips_hold` at the start, `okey_chips_refund` when nobody knows, and `okey_record_game` pays. A server without the
+Since 2026-12-25 Okey is played in the shared rooms and its chips are held and paid like those of every other game. Only apps that were not updated still use its own server (`docs/OKEY.md`): it asks `okey_chips_refusal` before a seat, `okey_chips_hold` at the start, `okey_chips_refund` when nobody knows, and `okey_record_game` pays. A server without the
 service role key has no bank and says so in its `welcome`; the app then shows friendly tables only.
 
 ## App (`src/features/games/chips/`)
@@ -42,7 +42,7 @@ An app that is newer than its database gets "no such function" and shows no chip
 - **By length of the match** (taking part / winning / per person behind you): short 8 / 12 / 4, medium 14 / 20 / 5, long 25 / 35 / 8, Racing 10 / 15 / 5.
   - Short: Bowling, Dörtle, Kafa Topu, Hava Hokeyi, Basket, Körebe, Hangisi Sahte?, Hafıza, Metro, Trivia.
   - Medium: Amiral Battı, Mini Golf, Kelime Zinciri, Bilardo, Mangala, Renk Fırtınası, Pişti, Domino, Dama, Blöf, İsim Şehir, Çiz ve Tahmin Et, Yasak Kelime, Gemideki Hain.
-  - Long: Tavla, Kızma Birader, Vampir Köylü, Batak, King, 51, Satranç, Şehrin Sahibi, Okey (new: a full match of four people without computers now gives coins).
+  - Long: Tavla, Kızma Birader, Vampir Köylü, Batak, King, 51, Satranç, Şehrin Sahibi, Okey, NIGHTFALL.
 - A long match under 5 minutes and a medium one under 3 pays the coins of a short one; XP in full.
 - **Daily missions:** 20 coins each, five rewards a day over all games together. Weekly and one-time missions are as they were.
 - **The same people again and again:** after ten matches in a day with exactly the same people the coins are halved, never zero; XP in full.

@@ -36,6 +36,8 @@ interface Conn {
   helloPending: boolean;
   /** The maps this phone's app has. */
   maps: MapId[];
+  /** The Worker has already checked who this is and that they belong to the match of this object. */
+  who: { id: string; name: string } | null;
 }
 
 const RATE = 90;
@@ -80,7 +82,8 @@ export class Hub {
     this.sendTo(c, { t: 'err', code });
   }
 
-  open(sock: Sock): Conn {
+  /** `who`: a person of a game room; their place is found by who they are, not by a code. */
+  open(sock: Sock, who: Conn['who'] = null): Conn {
     const c: Conn = {
       sock,
       name: null,
@@ -94,6 +97,7 @@ export class Hub {
       bad: 0,
       helloPending: false,
       maps: ['industrial'],
+      who,
     };
     this.conns.add(c);
     return c;
@@ -129,6 +133,7 @@ export class Hub {
       return;
     }
     if (msg.t === 'hello') return this.hello(c, msg);
+    if (c.who && msg.t === 'join') return;
     if (!c.name || (this.oneRoom && (msg.t === 'quick' || msg.t === 'create' || msg.t === 'solo'))) return this.err(c, 'not_in_room');
     switch (msg.t) {
       case 'quick':
@@ -167,8 +172,9 @@ export class Hub {
     }
     if (c.helloPending) return;
     c.helloPending = true;
-    c.name = msg.name;
+    c.name = c.who?.name ?? msg.name;
     c.maps = msg.maps;
+    if (c.who) return this.takeSeat(c, c.who);
     if (msg.token && this.verify) {
       const uid = await this.verify(msg.token).catch(() => null);
       c.userId = uid;
@@ -200,6 +206,29 @@ export class Hub {
       }
     }
     this.sendTo(c, { t: 'welcome', v: PROTOCOL_VERSION, id: 0, rejoin: c.rejoin, verified: c.verified });
+  }
+
+  /** Straight into the match of the game room: to the player they already have there, or as a new one. */
+  private takeSeat(c: Conn, who: { id: string }): void {
+    c.userId = who.id;
+    c.verified = true;
+    const room = [...this.mm.rooms.values()][0];
+    if (!room) return this.err(c, 'not_found');
+    if (!c.maps.includes(room.mapId)) return this.err(c, 'version');
+    const p = room.findByUser(who.id);
+    if (!p) return this.enter(c, room);
+    const key = `${room.code}:${p.id}`;
+    const old = this.bySeat.get(key);
+    if (old && old !== c) {
+      old.room = null;
+      old.sock.close(4000, 'replaced');
+    }
+    c.room = room.code;
+    c.player = p.id;
+    this.bySeat.set(key, c);
+    this.sendTo(c, { t: 'welcome', v: PROTOCOL_VERSION, id: p.id, rejoin: c.rejoin, verified: true });
+    this.sendTo(c, { t: 'lobby', room: room.lobbyState() });
+    room.reconnect(p.id);
   }
 
   private enter(c: Conn, room: NightfallRoom | null): void {

@@ -22,6 +22,8 @@ export interface TableLinkOptions {
   room: string;
   token(): Promise<string | null>;
   changed(): void;
+  /** Somebody wrote in the room's chat. */
+  said?(): void;
   socket?: (url: string, protocols: string[]) => WebSocket;
 }
 
@@ -54,6 +56,8 @@ export class TableLink {
     this.o = o;
     void this.connect();
   }
+
+  get room(): string { return this.o.room; }
 
   private get ended(): boolean { return this.status === 'off' || this.status === 'over' || this.status === 'closed'; }
 
@@ -143,6 +147,7 @@ export class TableLink {
       this.o.changed();
     } else if (m.t === 'ack') this.answer(m.id, { by: 'table', error: m.e });
     else if (m.t === 'at') { if (isTableName(m.at)) { this.at = m.at; this.tries = 0; } }
+    else if (m.t === 'said') this.o.said?.();
     else if (m.t === 'back' || m.t === 'no') this.finish('off');
     else if (m.t === 'over') this.finish('over');
   }
@@ -174,6 +179,9 @@ export class TableLink {
 
   /** Somebody seems to have left the room: the server asks the database. */
   look(): void { if (this.status === 'on' && this.ws?.readyState === 1) this.ws.send('{"t":"look"}'); }
+
+  /** I have written in the room's chat: the others fetch it. */
+  said(): void { if (this.status === 'on' && this.ws?.readyState === 1) this.ws.send('{"t":"said"}'); }
 
   /** The app is in front again: do not wait for the next try. */
   wake(): void {

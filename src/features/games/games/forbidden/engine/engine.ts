@@ -4,6 +4,7 @@ import type { BotLevel, RefAction, RefereeContext, RefereeGame, Settings, Step }
 import { CARDS_EN } from './cards.en.ts';
 import { CARDS_TR } from './cards.tr.ts';
 import { foul, hits, words, type Lang } from './judge.ts';
+import { ALL, OPEN, talkOf } from '../../../../voice/public.ts';
 
 /**
  * Yasak Kelime: two teams. One describes a word in writing without five forbidden words, the own team guesses; the referee finds every
@@ -170,6 +171,8 @@ export const forbiddenEngine: RefereeGame<State> = {
     return step(n, 'PLAYER_OUT');
   },
 
+  // The clues are written, because the referee reads them: whoever describes cannot be heard until the turn is over.
+  talk: (s) => talkOf(s.players, (p) => (p === s.speaker && (s.phase === 'ready' || s.phase === 'play' || s.phase === 'steal') ? { say: null, hear: [ALL], note: 'describing' } : OPEN)),
   view({ order: _o, next, card, silent: _s, busy: _b, ...s }, viewer): View {
     const c = CARDS[s.lang][card]!;
     return { ...s, team: teamOf(s, s.speaker), number: next, card: viewer !== null && viewer === s.speaker && (s.phase === 'play' || s.phase === 'steal' || s.phase === 'ready') ? { word: c.word, banned: c.banned } : null };

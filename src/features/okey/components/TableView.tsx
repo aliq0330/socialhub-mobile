@@ -7,13 +7,11 @@ import { useT } from '@/core/i18n';
 import { Button, Icon, Sheet, Text } from '@/shared/components';
 
 import { groundTile } from '../engine/view.ts';
-import type { OkeySession, SessionState } from '../client/session.ts';
+import type { TableHand, TableState } from '../client/table.ts';
 import { addPlans, groupsOfRack, islekTiles, openableGroups, planAutoAdd } from '../client/rackModel.ts';
-import { relOf, tableLayout } from '../client/tableLayout.ts';
+import { tableLayout } from '../client/tableLayout.ts';
 import { turnColor } from '../client/turnColor.ts';
 import type { Rect, Rel } from '../client/tableLayout.ts';
-import type { Rack } from '../engine/assist.ts';
-import { rackOf } from '../engine/assist.ts';
 import type { TileId } from '../engine/tiles.ts';
 import { leftoverPoints } from '../engine/tiles.ts';
 import type { Seat } from '../engine/types.ts';
@@ -36,8 +34,8 @@ import { useNow } from './useNow.ts';
 type T = ReturnType<typeof useT>;
 
 interface Props {
-  session: OkeySession;
-  state: SessionState;
+  hand: TableHand;
+  state: TableState;
   onMenu: () => void;
   onChat: () => void;
   onAssist: () => void;
@@ -61,24 +59,21 @@ function Pop({ tileKey, children }: { tileKey: number | string; children: React.
 interface Confirm { title: string; body: string; go: string; run: () => void }
 
 /** The landscape Okey table: felt in two halves, four seats with the corner ground slots, indicator and draw pile, melds and the pairs strip, the rack with its buttons, and (101, my turn) the action column and the turn clock. */
-export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: Props) {
+export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSeat }: Props) {
   const t = useT();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const skin = useOkeySkin();
-  const view = state.view;
-  const room = state.room;
+  const { view, seats, rack } = state;
   const [selected, setSelected] = useState<TileId | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [scoreOpen, setScoreOpen] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   // the action column (101, my turn) is the only thing that needs the room right of the pairs strip: on other turns the felt takes it
-  const actionCol = view !== null && view.config.mode === 'e101' && view.turn === view.seat && view.status === 'playing';
+  const actionCol = !state.watching && view.config.mode === 'e101' && view.turn === view.seat && view.status === 'playing';
   const L = useMemo(() => tableLayout(width, height, insets, actionCol), [width, height, insets, actionCol]);
   const clockOn = state.turnEndsAt > 0;
   const now = useNow(true, clockOn ? 250 : 1000);
-
-  const rack: Rack | null = useMemo(() => (view ? (state.rack && state.rack.length === 30 ? state.rack : rackOf(view.hand, null)) : null), [view, state.rack]);
 
   // 3D table (default) or the flat one; a phone that cannot draw it falls back to 2D for this table
   const mode = useTableView((s) => s.mode);
@@ -93,16 +88,15 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
   const [focus, setFocus] = useState<FocusRel | null>(null);
   const [dragging, setDragging] = useState<TileId | null>(null);
   const frame: SceneFrame = useMemo(() => ({ width, height, bandTop: L.felt.y, bandBottom: L.plate[0].y, rack: L.rack }), [width, height, L]);
-  const model: SceneModel | null = useMemo(() => {
-    if (!view || !rack) return null;
-    const acting3d = view.turn === view.seat && view.status === 'playing' && view.phase === 'act';
+  const model: SceneModel = useMemo(() => {
+    const acting3d = !state.watching && view.turn === view.seat && view.status === 'playing' && view.phase === 'act';
     const canAdd3d = acting3d && selected !== null && view.opened[view.seat] === true && view.openedByPairs[view.seat] !== true && view.config.mode === 'e101';
     return {
       view, rack, selected, hidden: dragging,
       islek: acting3d ? islekTiles(view) : undefined,
       aims: canAdd3d && view.config.assisted && selected !== null ? addPlans(view, selected) : [],
     };
-  }, [view, rack, selected, dragging]);
+  }, [view, rack, selected, dragging, state.watching]);
   const fail3d = useMemo(() => () => {
     useTableView.getState().endIntro();
     setFailed3d(true);
@@ -111,15 +105,14 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
   }, [t]);
 
   // A tile that left the hand (thrown, laid down) cannot stay selected.
-  useEffect(() => { if (selected !== null && view && !view.hand.includes(selected)) setSelected(null); }, [view, selected]);
+  useEffect(() => { if (selected !== null && !view.hand.includes(selected)) setSelected(null); }, [view, selected]);
 
   // A short banner for penalties and a tile put back (everyone at the table sees what happened).
   useEffect(() => {
-    if (!room) return undefined;
     let text: string | null = null;
     for (const e of state.events) {
-      if (e.e === 'penalty') text = t(`okey.toast.penalty.${e.reason}` as 'okey.toast.penalty.wrong_open', { name: room.seats[e.seat]?.name ?? '' });
-      else if (e.e === 'takeBack' && e.ground && e.seat === view?.seat) text = t('okey.toast.groundBack');
+      if (e.e === 'penalty') text = t(`okey.toast.penalty.${e.reason}` as 'okey.toast.penalty.wrong_open', { name: seats[e.seat]?.name ?? '' });
+      else if (e.e === 'takeBack' && e.ground && e.seat === view.seat) text = t('okey.toast.groundBack');
     }
     if (!text) return undefined;
     setBanner(text);
@@ -128,9 +121,8 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.eventSeq]);
 
-  if (!view || !room || !rack) return null;
   const me = view.seat;
-  const mine = view.turn === me && view.status === 'playing';
+  const mine = !state.watching && view.turn === me && view.status === 'playing';
   const drawing = mine && view.phase === 'draw';
   const acting = mine && view.phase === 'act';
   const ground = groundTile(view);
@@ -210,7 +202,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
   const hint = view.status !== 'playing' ? t('okey.table.handOver')
     : drawing ? t('okey.table.hintDraw')
     : acting ? (takenInHand && is101 ? t('okey.table.hintUseTaken') : is101 && !opened ? t('okey.table.hintOpen') : t('okey.table.hintThrow'))
-    : t('okey.table.waiting', { name: room.seats[view.turn]?.name ?? '' });
+    : t('okey.table.waiting', { name: seats[view.turn]?.name ?? '' });
 
   // the flat (2D) table: shown in 2D mode, and once more, untouchable, while it fades out over the 3D picture after a switch
   const flatBoard = () => (<>
@@ -278,7 +270,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
   return (
     <View style={StyleSheet.absoluteFill}>
       <LinearGradient colors={[TABLE_ART.bgA, TABLE_ART.bgB]} style={StyleSheet.absoluteFill} />
-      {use3d && model ? (
+      {use3d ? (
         <Table3D model={model} frame={frame} onHits={setHits} onFailed={fail3d}
           intro={intro !== 0} onIntroStart={startIntro} onIntroEnd={() => useTableView.getState().endIntro()} focus={focused} />
       ) : null}
@@ -294,7 +286,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
         <>
           {/* the other players' meld areas: a tap looks at them closely (not while a lifted tile can be added to melds) */}
           {canAdd ? null : hits.zones.map((z) => (
-            <Pressable key={`z${z.rel}`} accessibilityRole="button" accessibilityLabel={t('okey.table3d.zoom', { name: room.seats[seatOf(z.rel)]?.name ?? '' })} onPress={() => look(z.rel)} style={abs(z.rect)} />
+            <Pressable key={`z${z.rel}`} accessibilityRole="button" accessibilityLabel={t('okey.table3d.zoom', { name: seats[seatOf(z.rel)]?.name ?? '' })} onPress={() => look(z.rel)} style={abs(z.rect)} />
           ))}
           {/* touch targets over the 3D picture: the corner the left player threw to, the draw pile, the melds and the cells where the tile fits */}
           {([0, 1, 2, 3] as Rel[]).map((rel) => {
@@ -331,7 +323,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
           <View style={[styles.focusBar, { top: L.felt.y + 6, left: L.felt.x, width: Math.max(160, L.badges.x - 8 - L.felt.x) }]} pointerEvents="box-none">
             <View style={styles.focusName} pointerEvents="none">
               <View style={[styles.focusDot, { backgroundColor: MELD_OWNER[seatOf(focused)] ?? MELD_OWNER[0] }]} />
-              <Text variant="caption" numberOfLines={1} style={styles.chipText}>{t('okey.table3d.melds', { name: room.seats[seatOf(focused)]?.name ?? '' })}</Text>
+              <Text variant="caption" numberOfLines={1} style={styles.chipText}>{t('okey.table3d.melds', { name: seats[seatOf(focused)]?.name ?? '' })}</Text>
             </View>
             <Chip label={t('okey.table3d.back')} primary onPress={() => look(null)} />
           </View>
@@ -342,8 +334,8 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
       {([0, 1, 2, 3] as Rel[]).map((rel) => {
         if (mine) return null;
         const seat = seatOf(rel);
-        const info = room.seats[seat];
-        const c = tableBubbles(state, seat, now, t);
+        const info = seats[seat];
+        const c = tableBubbles(state, seat, now);
         return (
           <View key={`p${rel}`} style={abs(L.plate[rel])}>
             <SeatPlate
@@ -380,10 +372,10 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
       <View style={[abs(L.top), styles.top]} pointerEvents="box-none">
         <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.menu')} onPress={onMenu} style={styles.topBtn}><Icon name="menu" size={20} color={TABLE_ART.text} /></Pressable>
         <View style={styles.topRight}>
-          {state.local ? null : <Text variant="caption" style={styles.topCode}>{room.code}</Text>}
+          {state.code === null ? null : <Text variant="caption" style={styles.topCode}>{state.code}</Text>}
           <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.scores')} onPress={() => setScoreOpen(true)} style={styles.topBtn}><Icon name="podium-outline" size={20} color={TABLE_ART.text} /></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.chat')} onPress={onChat} style={styles.topBtn}><Icon name="chatbubble-ellipses-outline" size={20} color={TABLE_ART.text} /></Pressable>
-          {state.link !== 'open' ? <View style={styles.topBtn}><Icon name="cloud-offline-outline" size={20} color={TABLE_ART.hurry} /></View> : null}
+          {!state.connected ? <View style={styles.topBtn}><Icon name="cloud-offline-outline" size={20} color={TABLE_ART.hurry} /></View> : null}
         </View>
       </View>
       {mine && clockFrac !== null ? (
@@ -471,20 +463,10 @@ function Chip({ label, onPress, primary }: { label: string; onPress: () => void;
   );
 }
 
-function emoteLabel(t: T, id: string): string {
-  const labels: Record<string, string> = {
-    clap: t('okey.emote.clap'), laugh: t('okey.emote.laugh'), wow: t('okey.emote.wow'), sad: t('okey.emote.sad'),
-    angry: t('okey.emote.angry'), thumb: t('okey.emote.thumb'), fire: t('okey.emote.fire'), gg: t('okey.emote.gg'),
-  };
-  return labels[id] ?? id;
-}
-
-function tableBubbles(state: SessionState, seat: Seat, now: number, t: T): string | null {
+/** What somebody has just written in the room's chat, over their plate. */
+function tableBubbles(state: TableState, seat: Seat, now: number): string | null {
   const nowMs = Math.max(now, Date.now());
-  const e = [...state.emotes].reverse().find((x) => x.seat === seat && nowMs - x.at < 4000);
-  const c = [...state.chat].reverse().find((x) => x.seat === seat && nowMs - x.at < 5000);
-  if (e && (!c || e.at >= c.at)) return emoteLabel(t, e.emote);
-  return c ? c.text : null;
+  return state.said.findLast((x) => x.seat === seat && nowMs - x.at < 6000)?.text ?? null;
 }
 
 function tableBadges(c: { mode: string; team: boolean; fold: boolean; assisted: boolean; hands: number }, t: T, handNo: number) {

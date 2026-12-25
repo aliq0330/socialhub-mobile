@@ -9,6 +9,7 @@ import { starshipSim } from '../../../src/features/games/games/starship/engine/s
 import { ArenaMatch, type Send } from '../../../src/features/games/kit/arena/match.ts';
 import { PartyMatch, type PartySim } from '../../../src/features/games/kit/arena/party.ts';
 import type { ArenaMatchLike, ArenaResult, ArenaSettings, ArenaSim } from '../../../src/features/games/kit/arena/types.ts';
+import type { Talk } from '../../../src/features/voice/public.ts';
 
 /**
  * The arena (docs/ARENA.md): the platform's games of reflexes, Hava Hokeyi, Kafa Topu, Körebe, Gemideki Hain, Yakan Top and Hangisi Sahte. The clock beats 60 times a second. A phone joins with its
@@ -19,7 +20,7 @@ const SIMS: Readonly<Record<string, ArenaSim>> = { hockey: hockeySim as unknown 
 const PARTIES: Readonly<Record<string, { sim: PartySim; most: number }>> = { korebe: { sim: korebeSim as unknown as PartySim, most: 7 }, starship: { sim: starshipSim as unknown as PartySim, most: 8 }, dodgeball: { sim: dodgeballSim as unknown as PartySim, most: 8 }, giantball: { sim: giantballSim as unknown as PartySim, most: 8 }, dragon: { sim: dragonSim as unknown as PartySim, most: 8 }, hideseek: { sim: hideseekSim as unknown as PartySim, most: 8 } };
 
 /** What the database says about a person in a room. */
-export interface Ticket { user: string; session: string; game: string; players: string[]; settings: ArenaSettings; live: boolean }
+export interface Ticket { user: string; session: string; game: string; players: string[]; /** Their names, in the same order. */ names?: string[]; settings: ArenaSettings; live: boolean }
 export type Admit = (token: string, room: string) => Promise<Ticket | null>;
 
 export const MAX_ARENA_MESSAGE = 8192;
@@ -130,6 +131,7 @@ export class ArenaHub {
   }
 
   result(session: string): ArenaResult | { over: false } { return this.matches.get(session)?.result ?? { over: false }; }
+  talk(session: string): Talk | null | undefined { return this.matches.get(session)?.talk?.(); }
   get busy(): boolean { return this.matches.size > 0 || this.conns.size > 0; }
   stats(): { matches: number; connections: number } { return { matches: [...this.matches.values()].filter((m) => m.phase !== 'over').length, connections: this.conns.size }; }
 }
@@ -146,8 +148,8 @@ export function supabaseAdmit(url: string, anon: string, http: typeof fetch = fe
     ]);
     if (!who.ok || !state.ok) return null;
     const user = ((await who.json()) as { id?: unknown }).id;
-    const s = (await state.json()) as { room?: { game_id?: unknown; settings?: ArenaSettings }; session?: { id?: unknown; status?: unknown; players?: { id?: unknown }[]; active?: unknown[] } | null };
+    const s = (await state.json()) as { room?: { game_id?: unknown; settings?: ArenaSettings }; session?: { id?: unknown; status?: unknown; players?: { id?: unknown; display_name?: unknown; username?: unknown }[]; active?: unknown[] } | null };
     if (typeof user !== 'string' || typeof s.session?.id !== 'string' || typeof s.room?.game_id !== 'string') return null;
-    return { user, session: s.session.id, game: s.room.game_id, players: (s.session.players ?? []).map((p) => String(p.id)), settings: s.room.settings ?? {}, live: s.session.status === 'in_progress' };
+    return { user, session: s.session.id, game: s.room.game_id, players: (s.session.players ?? []).map((p) => String(p.id)), names: (s.session.players ?? []).map((p) => String(p.display_name || p.username || 'Player').slice(0, 40)), settings: s.room.settings ?? {}, live: s.session.status === 'in_progress' };
   };
 }

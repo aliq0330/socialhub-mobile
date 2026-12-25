@@ -2,6 +2,7 @@ import type { RefereeGame } from '../referee/types.ts';
 
 import { backgammonEngine } from './backgammon/engine/engine.ts';
 import { batakEngine } from './batak/engine/engine.ts';
+import { okeyEngine } from './okey/engine/engine.ts';
 import { battleshipEngine } from './battleship/engine/engine.ts';
 import { bluffEngine } from './bluff/engine/engine.ts';
 import { bowlingEngine } from './bowling/engine/engine.ts';
@@ -30,7 +31,7 @@ import { wordChainEngine } from './word_chain/engine/engine.ts';
 /** The engines the table server on Cloudflare runs (docs/TABLE-SERVER.md); their ids are also in `table/wire.ts` and in `table_games` of the database. */
 const TABLES: Readonly<Record<string, RefereeGame>> = Object.fromEntries(
   ([
-    pistiEngine, batakEngine, kingEngine, rummy51Engine, bluffEngine, colorstormEngine,
+    pistiEngine, batakEngine, okeyEngine, kingEngine, rummy51Engine, bluffEngine, colorstormEngine,
     chessEngine, backgammonEngine, checkersEngine, fourupEngine, mangalaEngine, dominoEngine, ludoEngine, battleshipEngine, estateEngine,
     categoriesEngine, forbiddenEngine, sketchEngine, vampireEngine,
     poolEngine, golfEngine, hoopsEngine, bowlingEngine,

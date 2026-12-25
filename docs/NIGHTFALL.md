@@ -5,6 +5,8 @@ attackers plant at site A or B and the defenders stop or defuse, money and a buy
 people, on the NIGHTFALL game server (`docs/NIGHTFALL-SERVER.md`). Route: `/games/solo/nightfall` (games home → "Play alone" → NIGHTFALL card;
 the route sits under `solo/` for its place on the games home, the game itself is multiplayer). iOS, Android and the web build share the code.
 
+Since 2026-12-25 matches with people start in the shared game rooms (`/games/room/<id>`, up to 10 people, team or together against computers); the screen below stays for training and playing against computers.
+
 Status labels (2026-12-18, RULES.md J.1): see §8. In short: server, rules and network code are tested with real independent clients
 (`LOCAL_SERVER_VERIFIED`), the app screens were driven in a desktop browser and an emulated phone browser against a real server
 (`WEB_TESTED`, software rendering); **not run on a phone (`DEVICE_TESTED` is not claimed), and the Render server is not deployed yet**.

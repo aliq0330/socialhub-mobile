@@ -8,13 +8,19 @@ import type { ClientMsg, ErrCode, ServerMsg } from '../../../src/features/games/
 import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION, parseClientMsg } from '../../../src/features/games/games/nightfall/engine/protocol.ts';
 import type { NightfallRoom, RoomOptions } from '../../../src/features/games/games/nightfall/engine/room.ts';
 
-import type { Env } from './env.ts';
+import { tellerFor, type Env } from './env.ts';
 import { Clock, accept, type Line } from './line.ts';
 import { userOf } from './supabase.ts';
+import { pickMap, roomRules } from '../../../src/features/games/games/nightfall/engine/seats.ts';
+import { RELAY_SUBPROTOCOL } from '../../../src/core/relay/wire.ts';
+import type { ArenaResult } from '../../../src/features/games/kit/arena/types.ts';
+import type { Ticket } from '../../nightfall/src/arena.ts';
 
 /**
  * NIGHTFALL on Cloudflare (docs/NIGHTFALL-SERVER.md): every room is an object of its own, reached by its code (`/ws?room=CODE`). A phone that has no
  * code yet says hello and what it wants at the door (`/ws`); the lobby picks or opens a room, and the door sends it there (`go`).
+ * The match of a game room of the platform (docs/ROOMS.md) has its own object too, named by its session: `/session`, for the people of the room only,
+ * and `/result` for the referee.
  */
 type Spec = Omit<RoomOptions, 'seed'>;
 const PROBE = '{"t":"ping","s":0}';
@@ -22,6 +28,8 @@ const PROBE_ANSWER = '{"t":"pong","s":0}';
 const PROBE_MS = 8000;
 const GONE_MS = 25_000;
 const DOOR_MS = 20_000;
+/** How long the referee may ask for a result. */
+const KEEP_MS = 30 * 60_000;
 
 // ---------------------------------------------------------------- one room
 export class NightfallMatch implements DurableObject {
@@ -32,9 +40,17 @@ export class NightfallMatch implements DurableObject {
   private room: NightfallRoom | null = null;
   private told = '';
   private beats = 0;
+  private readonly ctx: DurableObjectState;
+  /** The match of a game room. */
+  private session = false;
+  private result: ArenaResult | null = null;
+  private at: { room: string; session: string } | null = null;
+  private readonly teller: ReturnType<typeof tellerFor>;
 
-  constructor(_ctx: DurableObjectState, env: Env) {
+  constructor(ctx: DurableObjectState, env: Env) {
+    this.ctx = ctx;
     this.env = env;
+    this.teller = tellerFor(env);
     this.hub = new Hub(Math.floor(Math.random() * 0x7fffffff), (token) => userOf(env, token), undefined, true);
   }
 
@@ -51,9 +67,19 @@ export class NightfallMatch implements DurableObject {
       return Response.json(stateOf(this.room));
     }
     if (url.pathname === '/state') return this.room ? Response.json(stateOf(this.room)) : new Response('gone', { status: 404 });
+    if (url.pathname === '/result') return Response.json((await this.over()) ?? { over: false });
+    let who: { id: string; name: string } | null = null;
+    if (url.pathname === '/session') {
+      const ticket = JSON.parse(decodeURIComponent(request.headers.get('x-ticket') ?? '')) as Ticket;
+      const seat = ticket.players.indexOf(ticket.user);
+      if (seat === -1 || !ticket.live || (await this.over())) return new Response('gone', { status: 410 });
+      who = { id: ticket.user, name: ticket.names?.[seat] ?? 'Player' };
+      this.openFor(ticket);
+      this.at ??= { room: request.headers.get('x-room') ?? '', session: ticket.session };
+    }
     const { response } = accept((line) => {
       this.lines.add(line);
-      const conn = this.hub.open(line);
+      const conn = this.hub.open(line, who);
       return {
         message: (text) => {
           if (text === PROBE_ANSWER || text.length > MAX_MESSAGE_BYTES) return;
@@ -61,24 +87,50 @@ export class NightfallMatch implements DurableObject {
         },
         gone: () => { this.lines.delete(line); this.hub.close(conn); },
       };
-    });
+    }, who ? RELAY_SUBPROTOCOL : undefined);
     this.clock.start();
     return response;
+  }
+
+  /** The first one here opens the match for everybody, by the rules the database keeps. */
+  private openFor(ticket: Ticket): void {
+    if (this.room) return;
+    this.session = true;
+    const r = roomRules(ticket.settings, ticket.players.length);
+    const mapId = pickMap(r.map, Math.random);
+    this.room = this.hub.mm.open({ code: 'ROOMS', priv: true, size: r.size, mapId, mode: 'room', level: r.level, together: r.together, wins: this.env.NIGHTFALL_FAST ? 2 : r.wins, people: ticket.players.map((id, i) => ({ id, name: ticket.names?.[i] ?? 'Player' })) });
+    getNav(MAPS[mapId]);
+  }
+
+  private async over(): Promise<ArenaResult | null> {
+    return this.result ?? (await this.ctx.storage.get<ArenaResult>('r')) ?? null;
+  }
+
+  async alarm(): Promise<void> {
+    if (this.lines.size > 0) await this.ctx.storage.setAlarm(Date.now() + KEEP_MS);
+    else await this.ctx.storage.deleteAll();
   }
 
   private tick(): void {
     this.hub.step();
     this.beats += 1;
+    if (this.room?.result && !this.result) {
+      this.result = this.room.result;
+      if (this.at) this.teller.say(this.at.room, this.at.session, null);
+      void this.ctx.storage.put('r', this.result);
+      void this.ctx.storage.setAlarm(Date.now() + KEEP_MS);
+    }
     if (this.beats % TICK_HZ !== 0) return;
     for (const l of [...this.lines]) {
       if (l.silent() > GONE_MS) l.close(4008, 'silent');
       else if (l.silent() > PROBE_MS) l.send(PROBE);
     }
     const room = this.room;
+    if (room && this.at && !this.result) this.teller.say(this.at.room, this.at.session, room.talk());
     if (room && !this.hub.mm.get(room.code)) {
       this.room = null;
-      this.tell({ code: room.code, gone: true });
-    } else if (room) {
+      if (!this.session) this.tell({ code: room.code, gone: true });
+    } else if (room && !this.session) {
       const s = stateOf(room);
       const text = JSON.stringify(s);
       if (text !== this.told) { this.told = text; this.tell(s); }
@@ -215,3 +267,6 @@ export function nightfallDoor(request: Request, env: Env, room: string | null): 
   return response;
 }
 
+
+/** The object of a game room's match; its name can be no room code. */
+export const nightfallMatch = (env: Env, session: string): DurableObjectStub => env.NIGHTFALL.get(env.NIGHTFALL.idFromName(`s:${session}`));

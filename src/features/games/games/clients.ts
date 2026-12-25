@@ -6,6 +6,7 @@ import { chessClient } from './chess/client';
 import { backgammonClient } from './backgammon/client';
 import { pistiClient } from './pisti/client';
 import { batakClient } from './batak/client';
+import { okeyClient } from './okey/client';
 import { vampireClient } from './vampire/client';
 import { golfClient } from './golf/client';
 import { headballClient } from './headball/client';
@@ -32,6 +33,7 @@ import { poolClient } from './pool/client';
 import { sketchClient } from './sketch/client';
 import { ludoClient } from './ludo/client';
 import { memoryClient } from './memory/client';
+import { nightfallClient } from './nightfall/client';
 import { nightfallLook } from './nightfall/look';
 import { NightfallScreen as NightfallScreenBase } from './nightfall/screens/NightfallScreen';
 import { racingClient } from './racing/client';
@@ -46,21 +48,17 @@ import { wordChainClient } from './word_chain/client';
  * Nothing else in the platform imports a game's folder.
  */
 export const GAME_CLIENTS: readonly GameClient[] = [triviaClient, wordChainClient, memoryClient, subwayClient, racingClient, battleshipClient, ludoClient, categoriesClient,
-  chessClient, backgammonClient, pistiClient, batakClient, vampireClient, sketchClient, poolClient, golfClient, hoopsClient, hockeyClient, headballClient, korebeClient, bowlingClient, colorstormClient, forbiddenClient, starshipClient, hideseekClient, estateClient, kingClient, rummy51Client, bluffClient, checkersClient, fourupClient, mangalaClient,dominoClient, giantballClient, dragonClient, dodgeballClient];
+  chessClient, backgammonClient, pistiClient, batakClient, okeyClient, vampireClient, sketchClient, poolClient, golfClient, hoopsClient, hockeyClient, headballClient, korebeClient, bowlingClient, colorstormClient, forbiddenClient, starshipClient, hideseekClient, estateClient, kingClient, rummy51Client, bluffClient, checkersClient, fourupClient, mangalaClient,dominoClient, giantballClient, dragonClient, dodgeballClient, nightfallClient];
 
 /** The typed clients of the two games that bring their own routes (their `screens` keep their real prop types). */
 export { racingClient, subwayClient };
 
-/**
- * NIGHTFALL is not a platform room game: it plays on its own real-time game server (docs/NIGHTFALL-SERVER.md) and brings its own
- * route (/games/solo/nightfall), so it has no definition or room view; only its screen is listed here for the module entry.
- */
+/** NIGHTFALL alone: the shooting range, matches against computers, loadout and settings (/games/solo/nightfall). */
 export const NightfallScreen = withGameLook(nightfallLook, NightfallScreenBase);
 
 /** ENKAZ is a web page of its own (docs/ENKAZ.md): this screen shows it. */
 export { EnkazScreen } from './enkaz/EnkazScreen';
 
 /** What the platform's home and "play on your phone" pages say about the games that run on the phone. */
-export { DEFAULT_TEAM_SIZE } from './nightfall/engine/protocol';
 export { TRACKS as RACING_TRACKS } from './racing/engine/tracks';
 export { useSubwayBest } from './subway/store';

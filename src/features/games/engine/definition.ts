@@ -1,9 +1,10 @@
 import type { GameManifest } from './types.ts';
 
 /** One field of a room's settings form. Labels are translated by key (`games.settings.<key>...`). */
-export type SettingField =
+export type SettingField = { /** The field means something only with this value of another one; otherwise the forms leave it out. */ only?: { key: string; is: string | number } } & (
   | { key: string; kind: 'choice'; options: readonly (string | number)[]; default: string | number }
-  | { key: string; kind: 'number'; min: number; max: number; step: number; default: number };
+  | { key: string; kind: 'number'; min: number; max: number; step: number; default: number }
+);
 
 /**
  * Everything the platform needs to know about a game that is NOT a screen: its manifest and its room settings. Each game owns one

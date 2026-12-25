@@ -38,7 +38,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | **Faz 8 (bölüm 10ar2)** | Gelişmiş ilerleme, oyuna özel ekonomi, ödül ekosistemi | **REVIEW** (PR #141; sahibi 2026-12-22'de birleştirmeyi onayladı) — `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` | Küresel + oyuna özel XP/seviye, coin cüzdanı ve defteri, DB'den yönetilen ödül ayarı, envanter/mağaza, görev, başarım, günlük giriş, sıralama, sezon, hediye, vitrin. Yerel Postgres'te 280 kontrol; **canlı proje ve telefonda doğrulanmadı** (`BACKEND_CONNECTED`/`DEVICE_TESTED` DEĞİL). |
 | **Faz 9 (bölüm 10bl)** | Güven, güvenlik ve moderasyon | **REVIEW** (dal `phase-9-trust-safety-moderation`, PR [#105](https://github.com/aliq0330/socialhub-mobile/pull/105) açık, birleştirilmedi) — `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` | Platform ekibi (admin/moderatör, SQL'de), 11 hedef türü için şikayet + sınıflandırma + kanıt + iş akışı, sunucuda uygulanan kısıtlama/askı + itiraz, kişisel susturma, oda/topluluk moderasyon geçmişi, hız sınırları, güvenlik olayları, değiştirilemez denetim kaydı, yönetim paneli (14 ekran). Yerel Postgres 195/195; **canlı projeye uygulanmadı, telefonda denenmedi**. `docs/PHASE-9-TRUST-SAFETY.md` |
 | **Faz 10 (bölüm 10bm)** | Performans, analitik ve yayın hazırlığı | **REVIEW** (dal `phase-10-performance-analytics-release`, PR [#106](https://github.com/aliq0330/socialhub-mobile/pull/106) açık, birleştirilmedi; Faz 9 dalının üstüne kurulu, önce #105 birleşmeli) — `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` | Sunucuda hesap silme (Edge Function `account-delete`), çevrimdışı algılama + bant + yalnız geçici hatada yeniden deneme, gizliliğe saygılı analitik (izin listesi, toplu gönderim, kapatılabilir, kullanıcı kimliği yok), istemci hata raporları (temizlenerek), ortam ayrımı + açılışta doğrulama, 3D kalite LOW/MEDIUM/HIGH + Otomatik, 26 yabancı anahtar indeksi, ESLint + CI genişletmesi, `eas.json`, 8 yayın belgesi. Yerel Postgres 87/87; **canlı projeye uygulanmadı, telefonda denenmedi**. `docs/PHASE-10-PERFORMANCE-RELEASE.md` |
-| **Yarışların sonucu Cloudflare'da kontrol ediliyor (bölüm 10fk)** | Racing ve Rüzgâr Kuryeleri'nin bitiş bandı Supabase fonksiyonu yerine oyun sunucusunda yeniden oynatılır | **REVIEW** (2026-12-25, dal `claude/friendly-ramanujan-1q7a0w`, birleştirme onayı bekliyor) — `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` | **Telefonda denenmedi**; canlıda gerçek hesaplarla yarış yapılmadı. `docs/GAMES-SERVER.md` |
+| **Yarışların sonucu Cloudflare'da kontrol ediliyor (bölüm 10fk)** | Racing ve Rüzgâr Kuryeleri'nin bitiş bandı Supabase fonksiyonu yerine oyun sunucusunda yeniden oynatılır | **MERGED** (2026-12-25, PR #214, `9a15f098`; CI, Web, Deploy yeşil) — `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED`, yayında | **Telefonda denenmedi**; canlıda gerçek hesaplarla yarış yapılmadı. `docs/GAMES-SERVER.md` |
 | **Hakemli bütün oyunlar ortak masa sunucusunda (bölüm 10fj)** | 1. adım: 17 oyun (tahta, kelime, 3D fizik) Supabase hakeminden Cloudflare'a taşındı; 2. adım: Bil Bakalım, Kelime Zinciri, Hafıza SQL kurallarından motora ve masa sunucusuna | **MERGED** (2026-12-25, PR [#212](https://github.com/aliq0330/socialhub-mobile/pull/212) `942ca79` ve [#213](https://github.com/aliq0330/socialhub-mobile/pull/213) `6b26ff1`; CI, Web ve Deploy yeşil, iki migration canlıya uygulandı, `/table/status` hazır) — `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi**; canlıda gerçek hesaplarla maç yapılmadı. `docs/TABLE-SERVER.md` |
 | **Kart oyunları ortak masa sunucusunda (bölüm 10fi)** | Pişti, Batak, King, 51, Blöf, Renk Fırtınası maçları Supabase hakeminden Cloudflare'a taşındı; hattı kopanın yerine bilgisayar oynar | **MERGED** (2026-12-25, PR [#211](https://github.com/aliq0330/socialhub-mobile/pull/211), `34432d7`; CI, Web ve Deploy yeşil) — `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi**; gerçek Cloudflare'da gerçek hesaplarla maç yapılmadı. `docs/TABLE-SERVER.md` |
 | **Okey (bölüm 10bp)** | Klasik Okey + 101 Okey: kural motoru, botlar, yetkili sunucu, oda/koltuk/bot devralma, yardımcı, masa ekranı, lobi, Supabase tabloları | **MERGED** (PR #112; dal `claude/hopeful-pasteur-5jzytp`; sahibin onayı "... komple yazdıklarımı yap ve merge et") — motor/bot/oda `COMPLETED`, sunucu `REALTIME_CONNECTED` (yerel), veritabanı `LOCAL_SQL_VERIFIED`, ekranlar `UI_ONLY` | Render'a kurulmadı, migration `deploy.yml` ile uygulandı (doğrudan sorguyla doğrulanmadı), **telefonda denenmedi**. Ayrıntı: `docs/OKEY.md`. |
@@ -2030,14 +2030,39 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Veritabanı:** `20270207000000_race_judge.sql` yalnız `race_open` ekler (oyuncunun kendi girişiyle; sonucu yazamaz). Sonuç `okey-bank` üzerinden yazılır; izin listesine iki işlev eklendi, telefona yalnız bizim ret kodlarımız döner. Geri alma dosyası var.
 - **Ölçüm (yerel):** bir bandı oynatmak 10–40 ms işlemci.
 - **Testler:** `npm test` 3122/3122; tsc (uygulama + dört sunucu) temiz; lint 0 hata; i18n temiz; migration kontrolü 70/69; `tools/games/race-live.mjs` 29/29 (gerçek workerd + gerçek Postgres: iki oyunda bütün yarışlar, başkasının bandı, erken bitiş, iki kez gönderme, kapalı banka, eski ve yeni hakem aynı yarışta); `table-live.mjs quiz` 18/18.
+- **Yayın (2026-12-25, PR #214, `9a15f098`):** Deploy günlüğünde migration, `RACES` nesnesi, beş Edge Function ve uygulama güncellemesi görüldü; canlıda `/race` girişsiz ve sahte girişle 401, başka oyunla 400 veriyor; `/table/status` hazır.
 - **Doğrulanmadı:** telefon; canlıda gerçek hesaplarla yarış; gerçek Hermes bandı (eskiden de doğrulanmamıştı).
 - **Supabase'de oyun adına kalan:** odalar, davet, eşleşme, sonuçlar, fişler, mağaza, ödüller; maç hakemliği yalnız geri dönüş yolu olarak.
 
+## 10fl. Okey ve NIGHTFALL ortak odalarda (2026-12-25, dal `claude/friendly-ramanujan-1q7a0w`, sahibin isteği ve birleştirme onayı: "Okeyi ve nightfall i taşı … yap ve merge et")
+- **Okey** artık öbür kart oyunları gibi: oda, davet, hızlı eşleşme, fiş, jeton, görev, başarım ve sonuç ortak platformdan; maç masa sunucusunda (`/table`). Kurallar ve 3D masa aynı. `20270208000000_okey_rooms.sql`.
+- **NIGHTFALL** da ortak odalarda: 2–10 kişi, karşılıklı ya da birlikte bilgisayara karşı; boş yerlere bilgisayar oturur, çıkanın yerine de geçer; sonucu hakem oyun sunucusuna sorar. Antrenman ve tek başına oyun eski ekranda. `20270209000000_nightfall_rooms.sql`. İzleyici yok (iki takımı birden görürdü).
+- **Eski uygulamalar** kendi yollarıyla (`/okey`, `/ws`) oynamayı sürdürür.
+- **Testler:** `local_okey_rooms.mjs` 43/43, `local_nightfall_rooms.mjs` 13/13, `table-live.mjs cards` 36/36, `tools/nightfall/room-live.mjs` 15/15 (iki maç aynı anda, bağımsız istemciler).
+- **Doğrulanmadı:** telefon; canlıda gerçek hesaplarla maç.
+
+## 10fm. Bütün oyun odalarında sesli sohbet (2026-12-25, aynı dal, sahibin isteği: "komple hepsinde ses sistemini cloudflare realtime sfu kur … konuşma olmazsa istek gitmesin herkes zaten kapalı başlasın … her oyunun kuralı farklı")
+- **Ne yapıldı:** ses Cloudflare Realtime SFU'dan geçer; kimin kimi duyacağına yeni Worker `socialhub-voice` karar verir (`server/voice/`, saf kod `src/features/voice/talk/`). Telefon, duymaması gereken sesi hiç almaz. Ayrıntı ve oyun kuralları tablosu: `docs/VOICE.md`.
+- **Herkes kapalı başlar;** kimse açmadıysa bağlantı bile kurulmaz. Açık ama sessizken 2,6 kbit/s, konuşurken 42 kbit/s (yerel ölçüm, zarf dahil). Bir saniyelik kelime 0,14 sn sonra duyuldu.
+- **Kuralı olan oyunlar:** Vampir Köylü, Gemideki Hain, Yasak Kelime, Çiz ve Tahmin Et, Hangisi Sahte?, Dev Top, Yakan Top, NIGHTFALL. Öbürlerinde herkes herkesi duyar.
+- **Ekran:** kenarda sürüklenen küçük mikrofon düğmesi; kişi listesinde susturma, sesi kapatma, şikâyet.
+- **Veritabanı:** `20270210000000_voice.sql` (`voice_access`, manifest işareti), geri alma dosyası var.
+- **Testler:** `npm test` 3128/3128; tsc (uygulama + dört sunucu) temiz; lint 0 hata; i18n temiz; migration kontrolü 73/72; `local_voice.mjs` 15/15; `tools/voice/live.mjs` 20 + 14 + 7 = 41 kontrol hatasız (gerçek workerd, Postgres, Chromium ve WebRTC; SFU'nun yerine yerel taklidi); `tools/voice/app-live.mjs`: uygulama üç telefon ekranında 8/8. iOS paketi derlendi.
+- **Doğrulanmadı:** Cloudflare'ın gerçek SFU'su (jetona izin gerekiyor), gerçek telefon, iPhone'da hoparlör/kulaklık yönü, TURN gerektiren ağlar, kalabalık yük.
+- **Sahibin yapacağı:** (1) Cloudflare jetonuna **Account → Realtime → Edit** izni, sonra Deploy bir kez daha; o zamana kadar düğme görünmez. (2) iPhone uygulamasında ses için ücretli Apple geliştirici hesabı ve kendi derlememiz (Expo Go'da ses yok). Web sürümü izinden sonra hemen çalışır.
+- **Yapılmadı:** mekânlarda yakınlığa göre sesli sohbet.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-25 (yüz üçüncü kayıt)
+- **Görev:** Okey ve NIGHTFALL ortak odalarda, bütün oyunlarda sesli sohbet (bölüm 10fl, 10fm).
+- **Önemli dosyalar:** `src/features/voice/{talk,live}/`, `server/voice/`, `tools/voice/`, `tools/workers/link-sfu.mjs`, `supabase/migrations/202702{08,09,10}000000_*.sql`, `docs/VOICE.md`
+- **Son durum:** bölüm 10fm; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-25 (yüz ikinci kayıt)
 - **Görev:** Yarışların sonuç kontrolü Cloudflare'da (bölüm 10fk).
 - **Önemli dosyalar:** `src/features/games/games/raceJudge.ts`, `src/features/games/services/sendRun.ts`, `server/games/src/races.ts`, `supabase/migrations/20270207000000_race_judge.sql`, `tools/games/race-live.mjs`
-- **Son durum:** bölüm 10fk; birleştirme onayı bekliyor; telefonda denenmedi.
+- **Son durum:** bölüm 10fk; PR #214 birleşti ve yayında; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-25 (yüz birinci kayıt)

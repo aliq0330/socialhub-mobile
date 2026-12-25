@@ -5,6 +5,7 @@ import { length } from '../../../kit/physics/num.ts';
 import { DT, HZ, MID, T, TIME, inside, knock, meet, move, newBody, roll, type Ball, type Body, type Car, type World } from './body.ts';
 import { botInput } from './bot.ts';
 import { BALL_R, CARS, GOAL, ORBS, Z, keep } from './field.ts';
+import { inTeams, openTalk } from '../../../../voice/public.ts';
 
 /**
  * Dev Top: four against four in a closed street, with a ball as high as a house. Hooks pull the ball and swing the players from the houses. Nobody is
@@ -311,6 +312,8 @@ export const giantballSim: PartySim<State, View> = {
   things: (v) => [[v.ball.x, v.ball.y, v.ball.z]],
   jump: 9,
   over: (s) => s.ph === 'over',
+  // Only the own team hears what it plans.
+  talk: (s, players) => (s.ph === 'over' ? openTalk(players) : inTeams(players, (_, i) => s.men[i]!.team)),
   result(s) {
     const won = s.score[0] === s.score[1] ? -1 : s.score[0] > s.score[1] ? 0 : 1;
     const seats = s.men.map((_, i) => i);

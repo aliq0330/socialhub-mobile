@@ -5,7 +5,7 @@ export const vampireDefinition: GameDefinition = {
   manifest: {
     id: 'vampire', version: '1.0.0', category: 'social', icon: 'moon-outline', minPlayers: 3, maxPlayers: 12, estimatedMinutes: 15,
     multiplayer: true, teams: false, spectators: true, requiresRealtime: true, requiresVenue: false, hiddenInformation: true, turnBased: false,
-    referee: true, platforms: ['ios', 'android', 'web'],
+    referee: true, voice: 'judged', platforms: ['ios', 'android', 'web'],
   },
   settings: [
     { key: 'seats', kind: 'choice', options: [0, 6, 8, 10, 12], default: 8 },

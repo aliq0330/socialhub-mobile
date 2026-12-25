@@ -6,3 +6,9 @@ export { okeyLook } from './look.ts';
 export { CLOTHS, RACKS, TILE_LOOKS, type RackLook, type TileLook } from './skins.ts';
 /** The entries a table can have (chips: docs/GAME-CHIPS.md). */
 export { STAKES } from './room/protocol.ts';
+/** The rules, for the shared table (`games/games/okey`): one judge for people and computers alike. */
+export { applyAction, gameWinners, newGame, safeMove, startNextHand, teamTotals } from './engine/game.ts';
+export { viewFor, type PlayerView } from './engine/view.ts';
+export { BOT_NAMES, botAction, thinkTime, type BotLevel as OkeyBotLevel } from './engine/bots.ts';
+export { TURN_MS, partnerOf, type Action as OkeyAction, type ApplyResult, type GameState as OkeyGame, type PublicEvent } from './engine/types.ts';
+export { parseAction } from './room/protocol.ts';

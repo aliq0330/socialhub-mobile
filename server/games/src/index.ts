@@ -3,7 +3,7 @@ import { isTableName } from '../../../src/features/games/table/wire.ts';
 import { isUuid, tokenFromProtocols } from '../../../src/core/relay/wire.ts';
 
 import type { Env } from './env.ts';
-import { nightfallDoor } from './nightfall.ts';
+import { nightfallDoor, nightfallMatch } from './nightfall.ts';
 import { raceDoor } from './races.ts';
 import { userOf } from './supabase.ts';
 import { firstTable, sameSecret } from './tables.ts';
@@ -18,7 +18,7 @@ export { Tables } from './tables.ts';
  * The real-time games on Cloudflare (docs/GAMES-SERVER.md). The rules are the shared engines in `src/features`; the hubs are the ones of the Node
  * servers (`server/nightfall`, `server/okey`). This Worker only decides which object a phone talks to:
  *
- *   /arena?room=<uuid>                  one object per game room, after Supabase let the player in
+ *   /arena?room=<uuid>                  one object per game room (NIGHTFALL: per match), after Supabase let the player in
  *   /arena/result?room=<uuid>&session=  how a match ended, for the referee
  *   /ws, /ws?room=<CODE>                NIGHTFALL: the door, a room
  *   /okey, /okey/status                 all Okey tables
@@ -35,6 +35,7 @@ export default {
     if (url.pathname === '/arena/result') {
       const session = url.searchParams.get('session') ?? '';
       if (!room || !isUuid(room) || session.length > 64) return new Response('not found', { status: 404 });
+      if (url.searchParams.get('game') === 'nightfall') return nightfallMatch(env, session).fetch('https://room/result');
       return env.ARENA.get(env.ARENA.idFromName(room)).fetch(`https://arena/result?session=${encodeURIComponent(session)}`);
     }
     const okey = () => env.OKEY.get(env.OKEY.idFromName('tables'));
@@ -64,6 +65,7 @@ export default {
     }
     const ticket = await supabaseAdmit(env.SUPABASE_URL, env.SUPABASE_ANON_KEY, (input, init) => fetch(input, init))(token, room).catch(() => null);
     if (!ticket) return new Response('forbidden', { status: 403 });
-    return env.ARENA.get(env.ARENA.idFromName(room)).fetch('https://arena/join', { headers: { Upgrade: 'websocket', 'x-token': token, 'x-ticket': encodeURIComponent(JSON.stringify(ticket)) } });
+    if (ticket.game === 'nightfall') return nightfallMatch(env, ticket.session).fetch('https://room/session', { headers: { Upgrade: 'websocket', 'x-room': room, 'x-ticket': encodeURIComponent(JSON.stringify(ticket)) } });
+    return env.ARENA.get(env.ARENA.idFromName(room)).fetch('https://arena/join', { headers: { Upgrade: 'websocket', 'x-token': token, 'x-room': room, 'x-ticket': encodeURIComponent(JSON.stringify(ticket)) } });
   },
 };

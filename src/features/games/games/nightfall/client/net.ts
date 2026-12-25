@@ -10,9 +10,10 @@ import { PROTOCOL_VERSION, SLOT, encodeCmd, wireRound } from '../engine/protocol
 import { wrapAngle } from '../engine/math.ts';
 import type { BuyItem } from '../engine/weapons.ts';
 import { WEAPONS, isWeaponId } from '../engine/weapons.ts';
+import { RELAY_SUBPROTOCOL } from '../../../../../core/relay/wire.ts';
 
 /**
- * The phone's side of a NIGHTFALL connection: one WebSocket to the game server, the handshake, quick match / private rooms,
+ * The phone's side of a NIGHTFALL connection: one WebSocket to the game server, the handshake, the match of a game room (`enter`) or practice,
  * automatic reconnection to the same seat (rejoin token, up to 90 s), the clock, prediction and interpolation. The 3D stage reads
  * `client` every frame; React screens read the small `useNightfallNet` store.
  */
@@ -97,6 +98,8 @@ export class NightfallClient {
   private ws: WebSocket | null = null;
   private url = '';
   private name = '';
+  /** The match of a game room: its server lets my login in, and my place there is found by who I am. */
+  private pass: (() => Promise<string | null>) | null = null;
   private token: string | null = null;
   private rejoin: string | null = null;
   private intent: Intent | null = null;
@@ -112,7 +115,9 @@ export class NightfallClient {
   /** Statistics of the current match for the career numbers. */
   matchStats = { kills: 0, deaths: 0, assists: 0, headshots: 0, damage: 0, plants: 0, defuses: 0 };
 
-  connect(url: string, name: string, token: string | null, intent: Intent): void {
+  connect(url: string, name: string, token: string | null, intent: Intent | null): void {
+    this.pass = null;
+    this.lostAt = 0;
     this.url = url;
     this.name = name;
     this.token = token;
@@ -121,6 +126,15 @@ export class NightfallClient {
     this.moves = 0;
     this.closedByUs = false;
     set({ status: 'connecting', error: null, over: null, lobby: null, match: null, feed: [], scores: [] });
+    if (intent) this.open();
+  }
+
+  /** Into the match of a game room (docs/NIGHTFALL-SERVER.md). */
+  enter(url: string, room: string, pass: () => Promise<string | null>): void {
+    // The server knows my name from the room; this one only fills the greeting.
+    this.connect(url, room.slice(0, 8), null, null);
+    this.pass = pass;
+    this.room = room;
     this.open();
   }
 
@@ -128,9 +142,19 @@ export class NightfallClient {
     const old = this.ws;
     this.ws = null;
     old?.close();
+    const pass = this.pass;
+    if (!pass) return this.dial([]);
+    void pass().catch(() => null).then((token) => {
+      if (this.closedByUs || this.pass !== pass || this.ws) return;
+      if (token) this.dial([RELAY_SUBPROTOCOL, token]); else this.lost();
+    });
+  }
+
+  private dial(protocols: string[]): void {
     let ws: WebSocket;
     try {
-      ws = new WebSocket(this.room ? `${this.url}?room=${this.room}` : this.url);
+      const url = this.room ? `${this.url}?room=${this.room}` : this.url;
+      ws = protocols.length > 0 ? new WebSocket(url, protocols) : new WebSocket(url);
     } catch {
       set({ status: 'error', error: 'connect' });
       return;
@@ -144,21 +168,28 @@ export class NightfallClient {
         // a broken message is ignored; the server validates everything anyway
       }
     };
-    ws.onclose = () => {
+    ws.onclose = (ev) => {
       if (this.ws !== ws) return;
       this.ws = null;
-      if (this.closedByUs) return;
-      const st = useNightfallNet.getState().status;
-      if (st === 'lobby' || st === 'match' || st === 'reconnecting') {
-        if (!this.lostAt) this.lostAt = Date.now();
-        if (Date.now() - this.lostAt > RECONNECT_FOR_MS) {
-          set({ status: 'error', error: 'closed' });
-          return;
-        }
-        set({ status: 'reconnecting' });
-        this.retryTimer = setTimeout(() => this.open(), 1500);
-      } else set({ status: 'error', error: st === 'connecting' ? 'connect' : 'closed' });
+      // My second phone took the place over: do not take it back.
+      if (this.pass && ev.code === 4000) set({ status: 'error', error: 'closed' });
+      else this.lost();
     };
+  }
+
+  /** The line broke, or could not be opened: again for a while, to the same place. */
+  private lost(): void {
+    if (this.closedByUs || (this.pass && useNightfallNet.getState().over)) return;
+    const st = useNightfallNet.getState().status;
+    if (this.pass || st === 'lobby' || st === 'match' || st === 'reconnecting') {
+      if (!this.lostAt) this.lostAt = Date.now();
+      if (Date.now() - this.lostAt > RECONNECT_FOR_MS) {
+        set({ status: 'error', error: 'closed' });
+        return;
+      }
+      if (st !== 'connecting') set({ status: 'reconnecting' });
+      this.retryTimer = setTimeout(() => this.open(), 1500);
+    } else set({ status: 'error', error: st === 'connecting' ? 'connect' : 'closed' });
   }
 
   /** On to the room I was sent to, or (null) back to the door to ask for another one. */
@@ -185,6 +216,7 @@ export class NightfallClient {
     this.ws = null;
     this.rejoin = null;
     this.room = null;
+    this.pass = null;
     this.latest = null;
     this.interp.clear();
     set({ status: 'idle', lobby: null, match: null, over: null });
@@ -250,6 +282,7 @@ export class NightfallClient {
       case 'welcome':
         this.rejoin = m.rejoin;
         set({ verified: m.verified });
+        if (m.id === 0 && this.pass) return;
         if (m.id === 0) {
           // Fresh connection: do what the player asked for.
           const i = this.intent;

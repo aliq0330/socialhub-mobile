@@ -142,7 +142,7 @@ export function parseConfig(x: unknown): GameConfig | null {
   return configError(c) === null ? c : null;
 }
 
-function parseAction(x: unknown): Action | null {
+export function parseAction(x: unknown): Action | null {
   if (!isObj(x)) return null;
   switch (x.t) {
     case 'draw': return x.from === 'pile' || x.from === 'discard' ? { t: 'draw', from: x.from } : null;

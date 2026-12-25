@@ -9,7 +9,7 @@ import { ActionMenu, Avatar, Button, Icon, IconButton, ListGroup, ListRow, LookA
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { StakeBanner, useShortOfChips } from '../chips/StakeBanner';
-import { GAME_MANIFESTS, sanitizeSettings } from '../engine/catalog';
+import { GAME_MANIFESTS, sanitizeSettings, shownSettings } from '../engine/catalog';
 import { lobbyState } from '../engine/lifecycle';
 import type { Participant, RoomSnapshot } from '../engine/types';
 import { autoStartTexts, gameName, gameTexts, personName, settingLabel, settingValueLabel } from '../labels';
@@ -145,8 +145,9 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
         : t('games.lobby.waitingForHost');
 
   const settings = sanitizeSettings(room.gameId, room.settings);
-  const summary = Object.entries(settings)
-    .filter(([k]) => k !== 'category')
+  const summary = shownSettings(room.gameId, settings)
+    .filter((f) => f.key !== 'category')
+    .map((f): [string, string | number] => [f.key, settings[f.key]!])
     .map(([k, v]) => (k === 'rounds' ? t(room.gameId === 'trivia' ? 'games.lobby.questions' : 'games.lobby.rounds', { count: Number(v) }) : k === 'seconds' ? settingValueLabel(k, v) : `${settingLabel(k, room.gameId)}: ${settingValueLabel(k, v, room.gameId)}`))
     .join(' · ');
   const topicLine = settings.category === undefined ? t('games.lobby.settings') : t('games.lobby.topicLine', { topic: settingValueLabel('category', settings.category) });

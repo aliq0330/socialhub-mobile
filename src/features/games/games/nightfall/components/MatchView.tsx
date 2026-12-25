@@ -54,7 +54,8 @@ function touchFirst(): boolean {
   return !!mm?.('(pointer: coarse)').matches;
 }
 
-export function MatchView({ client, onLeft }: { client: NightfallClient; onLeft: () => void }) {
+/** `leave`: in a game room the platform asks and lets go. */
+export function MatchView({ client, onLeft, leave: away }: { client: NightfallClient; onLeft: () => void; leave?: () => void }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -136,7 +137,7 @@ export function MatchView({ client, onLeft }: { client: NightfallClient; onLeft:
   };
   const aiming = useCallback(() => useNightfallHud.getState().frame.aim > 0.5, []);
 
-  const leave = () =>
+  const leave = away ?? (() =>
     confirmAction({
       title: t('nightfall.pause.leaveTitle'),
       message: t('nightfall.pause.leaveMessage'),
@@ -148,7 +149,7 @@ export function MatchView({ client, onLeft }: { client: NightfallClient; onLeft:
         client.leave();
         onLeft();
       },
-    });
+    }));
   const openBuy = () => {
     if (useNightfallHud.getState().frame.canBuy) setBuy(true);
   };

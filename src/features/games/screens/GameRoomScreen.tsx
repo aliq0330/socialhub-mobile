@@ -1,8 +1,9 @@
 import { Stack, router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { useCurrentUserId } from '@/features/account/public';
+import { VoiceDock } from '@/features/voice';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { GameLookProvider, useStyles, type Theme } from '@/core/theme';
@@ -24,12 +25,30 @@ import { gamesService } from '../services';
 
 const createStyles = (t: Theme) => ({ dealing: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.lg }, gap: { gap: t.spacing.lg }, row: { flexDirection: 'row' as const, gap: t.spacing.sm, flexWrap: 'wrap' as const } });
 
-/** One game room through its whole life: lobby -> game -> results (-> rematch), or closed. */
+/** One game room through its whole life, with the voice chat over all of it: a conversation goes on from the lobby through the match to the results. */
 export function GameRoomScreen({ roomId }: { roomId: string }) {
-  const t = useT();
-  const styles = useStyles(createStyles);
   const me = useCurrentUserId();
   const room = useGameRoom(roomId, me);
+  const snap = room.snapshot;
+  const people = snap?.participants;
+  const faces = useMemo(() => (people ?? []).map((p) => ({ id: p.userId, name: personName(p.user), avatarUrl: p.user?.avatarUrl })), [people]);
+  const open = snap?.room.status === 'waiting' || snap?.room.status === 'in_progress' || snap?.room.status === 'completed';
+  return (
+    <>
+      <RoomStage room={room} me={me} />
+      {me && snap ? (
+        <GameLookProvider look={gameLook(snap.room.gameId)}>
+          <VoiceDock roomId={roomId} me={me} here={open && snap.me?.status === 'joined'} faces={faces} stamp={`${snap.room.status}:${snap.session?.id ?? ''}:${faces.map((f) => f.id).join()}`} />
+        </GameLookProvider>
+      ) : null}
+    </>
+  );
+}
+
+/** Lobby -> game -> results (-> rematch), or closed. */
+function RoomStage({ room, me }: { room: ReturnType<typeof useGameRoom>; me: string | null }) {
+  const t = useT();
+  const styles = useStyles(createStyles);
   const cmd = useRoomCommand(room.refresh);
   const snap = room.snapshot;
   // The last move and the winner's moment stay on screen for a while before the results (only for who saw the match being played).

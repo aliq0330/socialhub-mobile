@@ -14,5 +14,6 @@ export const voiceModule: FeatureModule = {
 
 export const VoiceRoomsScreen = withModuleGate(manifest.id, VoiceRoomsScreenBase);
 export const RoomDetailsScreen = withModuleGate(manifest.id, RoomDetailsScreenBase);
+export { VoiceDock, type VoiceFace } from './live/VoiceDock';
 export { useActiveRooms, useVoiceRoom } from './hooks/useVoiceRooms';
 export type { VoiceRoom, VoiceTransport } from './types';

@@ -5,6 +5,8 @@
  *
  *   node tools/nightfall/live-client.ts ws://localhost:8787/ws "Name" [size] [reconnectAfterSeconds]
  *
+ * NF_ROOM and NF_TOKEN: the match of a game room (`ws://…/arena`), entered with a login like the app does; NF_LEAVE=<seconds> goes for good after that.
+ *
  * Prints one line `RESULT {json}` at the end. Test tooling only: the game itself has no computer players.
  */
 import { MAP_IDS, isMapId, mapById } from '../../src/features/games/games/nightfall/engine/map.ts';
@@ -22,6 +24,8 @@ const DEBUG = process.env.NF_DEBUG === '1';
 const [url = 'ws://localhost:8787/ws', name = 'Tester', sizeArg = '4', reconnectArg = '0'] = process.argv.slice(2);
 const SIZE = Number(sizeArg);
 const RECONNECT_AFTER = Number(reconnectArg);
+const NF_ROOM = process.env.NF_ROOM;
+const NF_TOKEN = process.env.NF_TOKEN ?? '';
 
 /** The map asked for; the server's word (`match`) must be the same one. */
 const want = isMapId(process.env.NF_MAP) ? process.env.NF_MAP : 'industrial';
@@ -90,7 +94,7 @@ function send(msg: object): void {
 }
 
 function connect(): void {
-  ws = new WebSocket(room ? `${url}?room=${room}` : url);
+  ws = NF_ROOM ? new WebSocket(`${url}?room=${NF_ROOM}`, ['sh1', NF_TOKEN]) : new WebSocket(room ? `${url}?room=${room}` : url);
   ws.onopen = () => send({ t: 'hello', v: PROTOCOL_VERSION, name, token: null, rejoin, maps: MAP_IDS });
   ws.onmessage = (ev) => {
     const raw = String(ev.data);
@@ -112,6 +116,7 @@ function onMessage(m: ServerMsg): void {
   switch (m.t) {
     case 'welcome':
       rejoin = m.rejoin;
+      if (m.id === 0 && NF_ROOM) return;
       if (m.id === 0) send(room ? { t: 'join', code: room } : { t: 'quick', size: SIZE, map: want });
       else {
         if (reconnecting) {
@@ -136,6 +141,7 @@ function onMessage(m: ServerMsg): void {
       myId = m.you;
       roster = m.roster;
       stats.team = myTeam();
+      (stats as unknown as { mode?: string; roster: [string, string, boolean][] }).mode = m.mode;
       if (!stats.matchStart) stats.matchStart = Date.now();
       if (!loop) {
         // Commands are paced on a clock (exactly 30 per second on average), not on the timer, which drifts.
@@ -220,6 +226,7 @@ function onSnapshot(s: Snapshot): void {
     const me = s.sb.find((r) => r[0] === myId);
     if (me) stats.pingMs = me[5];
   }
+  if (process.env.NF_LEAVE && stats.matchStart && now - stats.matchStart > Number(process.env.NF_LEAVE) * 1000) finish('left');
   if (RECONNECT_AFTER > 0 && stats.reconnects === 0 && stats.matchStart && now - stats.matchStart > RECONNECT_AFTER * 1000) {
     stats.reconnects++;
     reconnecting = true;
@@ -407,6 +414,7 @@ function finish(why: string): void {
   const gaps = [...stats.snapshotGaps].sort((a, b) => a - b);
   const out = {
     ...stats,
+    roster: roster.map((r) => [r.name, r.team, r.bot === true]),
     why,
     snapshotGaps: undefined,
     gapP50: gaps[Math.floor(gaps.length * 0.5)] ?? 0,

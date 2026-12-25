@@ -49,7 +49,7 @@ export function LeaderboardScreen() {
         ]}
       />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
-        {boards.map((id) => <Chip key={id} label={id === 'okey' ? t('okey.title') : id === 'word_chain' ? t('games.leaderboard.wordShort') : gameName(id)} selected={gameId === id} onPress={() => setGameId(id)} />)}
+        {boards.map((id) => <Chip key={id} label={id === 'word_chain' ? t('games.leaderboard.wordShort') : gameName(id)} selected={gameId === id} onPress={() => setGameId(id)} />)}
       </ScrollView>
       {query.isPending ? <LoadingState layout="list" /> : null}
       {query.isError ? <Notice tone="error" message={query.error.message} /> : null}

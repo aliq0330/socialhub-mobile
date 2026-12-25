@@ -17,7 +17,7 @@ export const MAX_TEAM_SIZE = 10;
 export const DEFAULT_TEAM_SIZE = 4;
 
 /** How a room is played: with people only, with computer players filling the teams, or alone on the shooting range. */
-export type RoomMode = 'normal' | 'bots' | 'training';
+export type RoomMode = 'normal' | 'bots' | 'training' | 'room';
 export type BotLevel = 'easy' | 'medium' | 'hard';
 export const BOT_LEVELS: readonly BotLevel[] = ['easy', 'medium', 'hard'];
 
@@ -178,6 +178,8 @@ export interface LobbyPlayer {
   ready: boolean;
   connected: boolean;
   verified: boolean;
+  /** Game room: which of its people this is. */
+  seat?: number;
 }
 
 export type RoomPhase = 'lobby' | 'countdown' | 'match' | 'over';

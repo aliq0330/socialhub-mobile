@@ -443,6 +443,16 @@ export default {
       glow: 'Raise the card that takes',
     },
   },
+  okey: {
+    room: {
+      mode: 'Game', mode_classic: 'Classic okey', mode_e101: '101 okey',
+      sides: 'Players', sides_single: 'Everyone alone', sides_pairs: 'In pairs',
+      fold: 'Folding', fold_off: 'No folding', fold_on: 'Folding: each opening raises the limit',
+      assist: 'Tile helper', assist_off: 'None', assist_on: 'Sorts and counts',
+      hands: 'Hands', hands_1: '1 hand', hands_3: '3 hands', hands_5: '5 hands',
+      bots: 'Computer in empty chairs', bots_easy: 'Easy', bots_medium: 'Medium', bots_hard: 'Hard',
+    },
+  },
   batak: {
     trumpIs: 'Trump: {{suit}}',
     made: 'Bid made!',
@@ -2265,6 +2275,15 @@ export default {
       swap: 'Swap the sides of the controls',
       rings: 'Show how far I am heard',
       shake: 'Screen shake',
+    },
+  },
+  nightfall: {
+    room: {
+      map: 'Map', map_any: 'Random', map_industrial: 'Industrial', map_bazaar: 'Bazaar', map_glacier: 'Glacier',
+      sides: 'Teams', sides_versus: 'Against each other', sides_together: 'Together against computers',
+      size: 'Players per team', size_1: '1', size_2: '2', size_3: '3', size_4: '4', size_5: '5',
+      wins: 'Rounds to win', wins_4: '4 (short)', wins_7: '7',
+      bots: 'Computer players', bots_easy: 'Easy', bots_medium: 'Medium', bots_hard: 'Hard',
     },
   },
   dodgeball: {

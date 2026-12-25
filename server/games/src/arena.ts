@@ -1,12 +1,14 @@
 import { ArenaHub, type Ticket } from '../../nightfall/src/arena.ts';
 import { RELAY_SUBPROTOCOL } from '../../../src/core/relay/wire.ts';
 
-import type { Env } from './env.ts';
+import { tellerFor, type Env } from './env.ts';
 import { Clock, accept, type Line } from './line.ts';
 
 /** How long the referee may ask for a result. */
 const KEEP_MS = 30 * 60_000;
 const GONE_MS = 20_000;
+/** Beats between two looks at who may talk: four times a second. */
+const TALK_EVERY = 15;
 
 /**
  * The arena of one room (docs/ARENA.md): the same hub the Node server runs, for one room's matches only. It sleeps when nobody plays; the result
@@ -21,9 +23,12 @@ export class Arena implements DurableObject {
   private readonly hub = new ArenaHub(async (token) => this.tickets.get(token) ?? null);
   private readonly clock = new Clock(60, 6, () => this.tick());
   private beats = 0;
+  private room = '';
+  private readonly teller: ReturnType<typeof tellerFor>;
 
-  constructor(ctx: DurableObjectState, _env: Env) {
+  constructor(ctx: DurableObjectState, env: Env) {
     this.ctx = ctx;
+    this.teller = tellerFor(env);
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -33,6 +38,7 @@ export class Arena implements DurableObject {
       const now = this.hub.result(session);
       return Response.json(now.over ? now : ((await this.ctx.storage.get(`r:${session}`)) ?? now));
     }
+    this.room = request.headers.get('x-room') ?? this.room;
     const ticket = JSON.parse(decodeURIComponent(request.headers.get('x-ticket') ?? '')) as Ticket;
     // A match that is over stays over, also when this object slept in between.
     if (!this.sessions.has(ticket.session) && (await this.ctx.storage.get(`r:${ticket.session}`))) ticket.live = false;
@@ -54,6 +60,7 @@ export class Arena implements DurableObject {
     this.hub.tick();
     this.beats += 1;
     for (const id of this.sessions) {
+      if (this.beats % TALK_EVERY === 0 || this.hub.result(id).over) this.teller.say(this.room, id, this.hub.talk(id));
       const r = this.hub.result(id);
       if (!r.over) continue;
       this.sessions.delete(id);

@@ -1,8 +1,9 @@
-import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
 import { releasePlayer } from '@/features/games/public';
+import { setAppAudioMode } from '@/core/audio/mode';
 
 const LEVEL = 0.5;
 
@@ -16,7 +17,7 @@ export function useHomeMusic(loud: number): void {
   useEffect(() => {
     try {
       if (step > 0 && !player.current) {
-        void setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
+        void setAppAudioMode({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {});
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         player.current = createAudioPlayer(require('../../../../assets/homes/audio/evening.m4a') as number);
         player.current.loop = true;

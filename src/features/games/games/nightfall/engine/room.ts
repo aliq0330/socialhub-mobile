@@ -1,3 +1,4 @@
+import { inTeams, type Talk } from '../../../../voice/public.ts';
 import type { BotBrain, BotEnemy, BotMate, BotSense, BotSound, BotWorld, DummyMode } from './bots.ts';
 import { BOT_NAMES, createBrain, createDummy, thinkBot } from './bots.ts';
 import type { Box, MapDef, SiteId, SpawnPoint, Team } from './map.ts';
@@ -37,6 +38,8 @@ import type {
   WirePlayer,
 } from './protocol.ts';
 import { HELD, PF, SLOT } from './protocol.ts';
+import type { ArenaResult } from '../../../kit/arena/types.ts';
+import { groupOf, matchResult, roundsOf, type Group, type SeatScore } from './seats.ts';
 
 /**
  * One NIGHTFALL room: the lobby (teams, ready, countdown) and the authoritative match simulation. It does no I/O: the server feeds it
@@ -50,10 +53,25 @@ export interface RoomOptions {
   size: number;
   seed: number;
   mapId?: MapId;
-  /** normal: people only; bots: computer players fill the teams; training: one person on the shooting range. */
+  /** normal: people only; bots: computer players fill the teams; training: one person on the shooting range; room: the people of a game room (`people`). */
   mode?: RoomMode;
   /** Difficulty of the computer players. */
   level?: BotLevel;
+  /** Mode `room`: who belongs to the match, in the order of the seats; the computer plays every other place, and theirs while they are away. */
+  people?: readonly { id: string; name: string }[];
+  /** Mode `room`: everybody on one side against computers. */
+  together?: boolean;
+  /** Rounds to win (7). */
+  wins?: number;
+}
+
+/** A person's place in a game room: it outlives their line, their player and the change of sides. */
+interface Seat {
+  id: string;
+  name: string;
+  group: Group;
+  player: number;
+  kept: Pick<RoomPlayer, 'kills' | 'deaths' | 'assists' | 'score' | 'mvps' | 'damage' | 'money'> | null;
 }
 
 export type Outbox = (playerId: number, msg: ServerMsg) => void;
@@ -185,6 +203,10 @@ const MAX_QUEUE = 12;
 const MAX_TOKENS = 8;
 const PER_TICK = 4;
 const ASSIST_DAMAGE = 40;
+/** Mode `room`: so long the start waits for the others, a place is kept from the computer, and an empty match goes on. */
+const ROOM_WAIT_S = 25;
+const ROOM_GRACE_S = 20;
+const ROOM_ALONE_S = 40;
 const PICKUP_R = 1.0;
 const OTHER: Record<Team, Team> = { attackers: 'defenders', defenders: 'attackers' };
 
@@ -329,6 +351,14 @@ export class NightfallRoom {
   private visible = new Map<number, Set<number>>();
   private spotted = new Set<number>();
   matchesPlayed = 0;
+  /** Mode `room`: the match for the referee, once it is over. */
+  result: ArenaResult | null = null;
+  private readonly seats: Seat[];
+  private readonly winRounds: number;
+  private readonly maxRounds: number;
+  /** The second half: the first group defends. */
+  private swapped = false;
+  private aloneSince = 0;
 
   constructor(opts: RoomOptions, out: Outbox) {
     this.code = opts.code;
@@ -347,9 +377,25 @@ export class NightfallRoom {
       out(id, msg);
     };
     this.rng = createRng(opts.seed);
+    this.winRounds = opts.wins ?? RULES.winRounds;
+    this.maxRounds = opts.wins ? roundsOf(opts.wins) : RULES.maxRounds;
+    this.seats = (this.mode === 'room' ? opts.people ?? [] : []).map((p, i) => ({ id: p.id, name: p.name, group: groupOf(i, opts.together ?? false), player: 0, kept: null }));
   }
 
   // ------------------------------------------------------------------ membership
+
+  private sideOf(group: Group): Team {
+    return (group === 0) !== this.swapped ? 'attackers' : 'defenders';
+  }
+
+  private seatOf(playerId: number): Seat | undefined {
+    return this.seats.find((s) => s.player === playerId);
+  }
+
+  /** The running player of a person of this room, if they are in it. */
+  findByUser(userId: string): RoomPlayer | null {
+    return this.players.get(this.seats.find((s) => s.id === userId)?.player ?? 0) ?? null;
+  }
 
   /** People in the room (computer players are not counted). */
   get playerCount(): number {
@@ -383,6 +429,7 @@ export class NightfallRoom {
   /** Can a new player get a place now (lobby, countdown, or a match with a free slot)? */
   hasRoom(): boolean {
     if (this.phase === 'over') return false;
+    if (this.mode === 'room') return true; // `join` only takes the people of the room
     // The shooting range is for one person; in a bot room a person takes the seat of a computer player.
     if (this.mode === 'training') return this.humanCount() === 0;
     if (this.mode === 'bots') return this.humanCount() < this.size * 2;
@@ -391,8 +438,11 @@ export class NightfallRoom {
 
   join(info: JoinInfo): number | null {
     if (!this.hasRoom()) return null;
-    const team: Team =
-      this.mode === 'normal'
+    const seat = this.mode === 'room' ? this.seats.find((s) => s.id === info.userId) : undefined;
+    if (this.mode === 'room' && (!seat || this.players.has(seat.player))) return null;
+    const team: Team = seat
+      ? this.sideOf(seat.group)
+      : this.mode === 'normal'
         ? this.teamCount('attackers') <= this.teamCount('defenders')
           ? 'attackers'
           : 'defenders'
@@ -400,9 +450,10 @@ export class NightfallRoom {
           ? 'attackers'
           : 'defenders';
     // A person who joins a running bot match takes the place of a computer player of their team.
-    if (this.mode === 'bots' && this.phase === 'match') this.removeBot(team);
+    if ((this.mode === 'bots' || seat) && this.phase === 'match') this.removeBot(team);
     const id = this.nextId++;
     const p = freshPlayer(id, info, team);
+    if (seat) { seat.player = id; if (seat.kept) Object.assign(p, seat.kept); }
     this.players.set(id, p);
     this.lobbyDirty = true;
     if (this.mode === 'training') {
@@ -452,9 +503,9 @@ export class NightfallRoom {
     if (pick) this.leave(pick.id);
   }
 
-  /** Bot rooms: both teams are filled up to the team size with computer players. */
+  /** Bot rooms and game rooms: both teams are filled up to the team size with computer players. */
   private fillBots(): void {
-    if (this.mode !== 'bots') return;
+    if (this.mode !== 'bots' && this.mode !== 'room') return;
     for (const t of ['attackers', 'defenders'] as Team[]) while (this.teamCount(t) < this.size) this.addBot(t);
   }
 
@@ -476,6 +527,8 @@ export class NightfallRoom {
     p.goneAt = -1;
     p.queue = [];
     p.tokens = 2;
+    // A phone that started again counts its commands from one.
+    if (this.mode === 'room') p.lastSeq = -1;
     this.lobbyDirty = true;
     if (this.phase === 'match' || this.phase === 'over') {
       this.sendMatchInfo(p);
@@ -509,6 +562,8 @@ export class NightfallRoom {
       this.dropGun(p);
       p.alive = false;
     }
+    const seat = this.seatOf(id);
+    if (seat && this.phase !== 'lobby') seat.kept = { kills: p.kills, deaths: p.deaths, assists: p.assists, score: p.score, mvps: p.mvps, damage: p.damage, money: p.money };
     this.players.delete(id);
     this.visible.delete(id);
     this.lobbyDirty = true;
@@ -516,6 +571,8 @@ export class NightfallRoom {
       this.globalEvents.push({ k: 'leave', p: id });
       this.broadcastRoster();
     }
+    // The computer sits down at once (and waits for the next round), so that a round without anybody else in the team can end.
+    if (this.mode === 'room' && this.phase === 'match' && !p.bot) this.fillBots();
   }
 
   // ------------------------------------------------------------------ messages
@@ -525,7 +582,7 @@ export class NightfallRoom {
     if (!p) return;
     switch (msg.t) {
       case 'team':
-        if (this.phase !== 'lobby' && this.phase !== 'countdown') return;
+        if (this.mode === 'room' || this.phase !== 'lobby' && this.phase !== 'countdown') return;
         this.switchTeam(p, msg.team);
         return;
       case 'ready':
@@ -577,7 +634,7 @@ export class NightfallRoom {
 
   /** Only the first person of a private room, only in the lobby, only a map every phone here has. */
   private setMap(p: RoomPlayer, id: MapId): void {
-    if (!this.priv || this.mode === 'training' || this.phase !== 'lobby' || id === this.mapId) return;
+    if (!this.priv || this.mode === 'training' || this.mode === 'room' || this.phase !== 'lobby' || id === this.mapId) return;
     const people = [...this.players.values()].filter((q) => !q.bot);
     if (people[0] !== p || people.some((q) => !q.maps.includes(id))) return;
     this.mapId = id;
@@ -597,7 +654,7 @@ export class NightfallRoom {
       size: this.size,
       phase: this.phase,
       countdown: this.phase === 'countdown' ? Math.max(0, Math.ceil(this.countdownEnd - this.time)) : 0,
-      players: [...this.players.values()].map((p) => ({ id: p.id, name: p.name, team: p.team, ready: p.ready, connected: p.connected, verified: p.verified })),
+      players: [...this.players.values()].map((p) => ({ id: p.id, name: p.name, team: p.team, ready: p.ready, connected: p.connected, verified: p.verified, ...(this.mode === 'room' ? { seat: this.seats.findIndex((s) => s.player === p.id) } : {}) })),
     };
   }
 
@@ -618,8 +675,8 @@ export class NightfallRoom {
       map: this.map.id,
       you: p.id,
       size: this.size,
-      maxRounds: RULES.maxRounds,
-      winRounds: RULES.winRounds,
+      maxRounds: this.maxRounds,
+      winRounds: this.winRounds,
       tick: this.tick,
       roster: this.roster(),
       mode: this.mode,
@@ -641,9 +698,10 @@ export class NightfallRoom {
     this.flushPendingInfo();
 
     // Players whose socket is gone for too long lose their place.
-    const grace = this.phase === 'match' ? RULES.reconnectGrace : 15;
+    const grace = this.mode === 'room' ? ROOM_GRACE_S : this.phase === 'match' ? RULES.reconnectGrace : 15;
     for (const p of [...this.players.values()]) if (!p.connected && p.goneAt >= 0 && this.time - p.goneAt > grace) this.leave(p.id);
 
+    if (this.mode === 'room') this.stepRoom();
     if (this.phase === 'lobby' || this.phase === 'countdown') this.stepLobby();
     else if (this.phase === 'match' || this.phase === 'over') this.stepMatch();
     if (this.lobbyDirty && this.phase !== 'match') {
@@ -664,7 +722,20 @@ export class NightfallRoom {
     if (any) this.broadcastRoster();
   }
 
+  /** A game room without anybody ends: the referee must not wait for a match nobody plays. */
+  private stepRoom(): void {
+    if (this.phase === 'over') return;
+    if (this.connectedCount() > 0) this.aloneSince = this.time;
+    else if (this.time - this.aloneSince > ROOM_ALONE_S) this.finishMatch(this.score.attackers === this.score.defenders ? null : this.score.attackers > this.score.defenders ? 'attackers' : 'defenders', 'walkover');
+  }
+
   private stepLobby(): void {
+    if (this.mode === 'room') {
+      // Everybody has pressed "ready" in the room already: it starts when all are here, or without the late ones.
+      const here = this.connectedCount();
+      if (here > 0 && (here === this.seats.length || this.time > ROOM_WAIT_S)) this.startMatch();
+      return;
+    }
     // The lobby holds people only (computer players are added when the match starts).
     const ps = [...this.players.values()];
     const ok =
@@ -691,7 +762,7 @@ export class NightfallRoom {
     this.matchesPlayed++;
     // Balance: never more than one player difference.
     const list = [...this.players.values()];
-    for (;;) {
+    while (this.mode !== 'room') {
       const a = list.filter((p) => p.team === 'attackers');
       const d = list.filter((p) => p.team === 'defenders');
       const la = a.at(-1);
@@ -823,13 +894,14 @@ export class NightfallRoom {
 
   private matchWinner(): Team | null | 'none' {
     const played = this.score.attackers + this.score.defenders;
-    if (this.score.attackers >= RULES.winRounds) return 'attackers';
-    if (this.score.defenders >= RULES.winRounds) return 'defenders';
-    if (played >= RULES.maxRounds) return null;
+    if (this.score.attackers >= this.winRounds) return 'attackers';
+    if (this.score.defenders >= this.winRounds) return 'defenders';
+    if (played >= this.maxRounds) return null;
     return 'none';
   }
 
-  private finishMatch(win: Team | null): void {
+  private finishMatch(win: Team | null, how: ArenaResult['how'] = 'played'): void {
+    if (this.mode === 'room') this.result = this.roomResult(how);
     this.roundPhase = 'over';
     this.phase = 'over';
     this.overEnd = this.time + RULES.overPhase;
@@ -841,6 +913,19 @@ export class NightfallRoom {
         mvp = p.id;
       }
     for (const p of this.players.values()) if (p.connected) this.out(p.id, { t: 'over', win, sa: this.score.attackers, sd: this.score.defenders, mvp });
+  }
+
+  /** Voice chat: a team plans among itself; after the match everybody talks to everybody. */
+  talk(): Talk | null {
+    return this.phase === 'over' ? null : inTeams(this.seats.map((s) => s.id), (_, i) => this.seats[i]!.group);
+  }
+
+  /** The people by their seats (also who is gone), then the computers of both groups. */
+  private roomResult(how: ArenaResult['how']): ArenaResult {
+    const row = (group: Group, p: Seat['kept'] | RoomPlayer | null | undefined): SeatScore => ({ group, score: p?.score ?? 0, kills: p?.kills ?? 0, deaths: p?.deaths ?? 0, assists: p?.assists ?? 0 });
+    const people = this.seats.map((s) => row(s.group, this.players.get(s.player) ?? s.kept));
+    const bots = [...this.players.values()].filter((p) => p.bot).map((p) => row(p.team === this.sideOf(0) ? 0 : 1, p));
+    return matchResult([...people, ...bots].slice(0, this.size * 2), [this.score[this.sideOf(0)], this.score[this.sideOf(1)]], how);
   }
 
   private backToLobby(): void {
@@ -863,6 +948,7 @@ export class NightfallRoom {
   }
 
   private swapSides(): void {
+    this.swapped = !this.swapped;
     for (const p of this.players.values()) {
       p.team = OTHER[p.team];
       p.money = RULES.startMoney;
@@ -884,8 +970,8 @@ export class NightfallRoom {
     if (this.phase === 'over') {
       // Players can still walk around and see the result; then back to the lobby for a rematch.
       for (const p of this.players.values()) this.applyCommands(p);
-      if (this.time >= this.overEnd) this.backToLobby();
-      else this.sendSnapshots();
+      if (this.time < this.overEnd) this.sendSnapshots();
+      else if (this.mode !== 'room') this.backToLobby(); // the next match of a game room is another one
       return;
     }
     // Round timers.
@@ -902,7 +988,7 @@ export class NightfallRoom {
         this.sendSnapshots();
         return;
       }
-      if (this.score.attackers + this.score.defenders === RULES.maxRounds / 2) {
+      if (this.score.attackers + this.score.defenders === this.maxRounds / 2) {
         this.roundPhase = 'half';
         this.phaseEnd = this.time + RULES.halfPhase;
         this.swapSides();
@@ -936,7 +1022,7 @@ export class NightfallRoom {
   }
 
   private checkForfeit(): void {
-    if (this.mode === 'training') return;
+    if (this.mode === 'training' || this.mode === 'room') return;
     for (const t of ['attackers', 'defenders'] as Team[]) {
       const n = this.teamCount(t, true);
       if (n > 0) this.emptyTeamSince[t] = -1;
