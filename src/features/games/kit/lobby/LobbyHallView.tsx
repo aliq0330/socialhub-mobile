@@ -26,6 +26,7 @@ import { useRoomChat } from '../../hooks/gameQueries';
 import { personName } from '../../labels';
 import { gamesService, newActionId, type RealtimeStatus } from '../../services';
 import { Stage3D, type StageHandle, type StageScene } from '../stage/Stage3D';
+import { together } from '../stage/together';
 import { useOptionsRead } from '../useGameOptions';
 import { useMatchKit } from '../useMatchKit';
 
@@ -258,6 +259,7 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const built = await buildLobby(renderer, quality, plan, await hall.build(quality, chosen.current), hall.air, { mine, motion }, { poses: (dt) => now.current.step(dt), moment: (m) => now.current.moment(m), tap: (who) => now.current.tap(who) });
     built.guests(shown.current.guests, shown.current.allReady);
+    await together(Promise.resolve(), built.dressed(), 6000);
     return built;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `shape` says when the room looks different
   }, [shape, hall, plan]);

@@ -26,6 +26,12 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 
 - **Simple materials** (`stage/plain.ts`): the scene's materials are changed in place to a cheap light model. Avatars keep theirs (their shader is written into the full material).
 - **Fewer draws** (`stage/still.ts`): `joinStill(root, moving)` joins what never moves; `swarm` draws only living sparks; `crowd.ts` writes only the height of the spectators.
+- **Light figures** (`stage/thin.ts`, `thinFigure`): an avatar that is small on the screen is drawn with a third of its triangles. Points at one place always move together (no tears at the
+  seams of the picture), cloth keeps its outermost points and skin its innermost (skin never comes through), open hems stay straight, the two sides of a finger stay apart. Equal pieces are worked
+  out once. Until 2026-12-25 the points were joined by place and picture alone: arms, shoes and coats were torn. When the camera comes close, show the full figure.
+- **Everybody is there before the opening starts** (`stage/together.ts`): a scene awaits `together(first, all)` in its `build`, at most 9 seconds, and `Stage3D` draws four pictures behind the
+  loading screen. An avatar built while the opening camera flies stops the picture each time (its files, its pictures, its shaders). A group match opens its line to the arena server only when
+  the scene can be drawn (`useParty`, 12 seconds at the latest), so nobody misses the opening; the server waits 25 seconds for everybody.
 - **`sendOnlyTheChange(gl)`** (`core/gl/webgl2.ts`): hands expo-gl only the changed part of an array.
 - **Racing** `engine/quality.ts` (Very low added, pixel limit per level, Auto by class) · **NIGHTFALL** `client/settingsModel.ts` (`byPhone`: the preset follows the phone until the player
   chooses; earlier saved Medium/Low/Very low were set by the app and follow the phone too) · **ENKAZ** `?phone=` in the address, Very low added, resolution row.
@@ -52,5 +58,6 @@ Scenes with people differ with who is in view, so Körebe and Gemideki Hain are 
 - A scene of the kit takes `detail` and `reflections` from `build` and calls `joinStill` at the end; it never asks for the quality itself.
 - `Stage3D` builds the scene again when the player chooses another quality. In `onReady` count up (`setLive((n) => n + 1)`), so that every effect sends the match to the new scene:
   switching a boolean off and on can be joined into one step by React, and then the new board stays empty.
+- Build every figure behind the loading screen (`together`), never while the opening runs.
 - Never step the quality down by itself while playing; only sharpness and `lighten()`.
 - Look at the game on Low and on Auto, and change the quality in the middle of a match.

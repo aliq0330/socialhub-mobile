@@ -61,6 +61,8 @@ interface Props {
 /** Steps of work after the picture itself: leave out what is only beautiful, then 30 even pictures a second instead of 40 uneven ones. */
 const LIGHTER = 1;
 const CALM = 2;
+/** Pictures drawn behind the loading screen before it goes: the first ones are slower than all others. */
+const UNSEEN = 4;
 
 /**
  * The 3D view of a game of the kit. Draws only while something moves (a still table costs nothing) and at most as often as the player's limit. How
@@ -92,6 +94,8 @@ export const Stage3D = memo(function Stage3D({ build, options, onReady, ref, lab
   const live = useRef({ options, size, onReady, scale, lively, fit });
   live.current = { options, size, onReady, scale, lively, fit };
   const buffer = useRef('');
+  /** Pictures still to be drawn behind the loading screen. */
+  const unseen = useRef(UNSEEN);
 
   const loop = useCallback((now: number) => {
     frame.current = null;
@@ -128,6 +132,12 @@ export const Stage3D = memo(function Stage3D({ build, options, onReady, ref, lab
       gl.endFrameEXP();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+      return;
+    }
+    if (unseen.current > 0) {
+      unseen.current = more ? unseen.current - 1 : 0;
+      if (unseen.current === 0) { last.current = 0; setReady(true); }
+      frame.current = requestAnimationFrame(loop);
       return;
     }
     const m = meter.current;
@@ -251,14 +261,18 @@ export const Stage3D = memo(function Stage3D({ build, options, onReady, ref, lab
         calm.current = false;
         const queue = screenQueueOf(gl);
         const relief = createRelief({ fps: () => (calm.current ? 30 : live.current.options.fps === '30' ? 30 : 60), workSteps: CALM, measures: queue.measures });
+        // The view takes its new size while the loading screen still covers it.
+        if (share !== 1) await new Promise((r) => setTimeout(r, 80));
+        if (gone()) { stage.dispose(); renderer.dispose(); return; }
         held.current = { gl, renderer, stage, queue, relief, phone: is };
+        unseen.current = UNSEEN;
         live.current.onReady?.(stage);
-        setReady(true);
+        wake();
       } catch (e) {
         if (!gone()) setError(e instanceof Error ? e.message : String(e));
       }
     })();
-  }, [build]);
+  }, [build, wake]);
 
   const at = (x: number, y: number): THREE.Vector2 => {
     const s = live.current.size;

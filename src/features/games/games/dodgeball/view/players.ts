@@ -33,7 +33,7 @@ export interface Player {
   caught(): void;
   /** The ball leaves the hand now. */
   thrown(pass: boolean): void;
-  /** Close to the camera (the winners): the whole figure. */
+  /** Close to the camera: the whole figure. */
   whole(on: boolean): void;
   fade(on: number): void;
 }
@@ -87,7 +87,7 @@ function kitCloth(old: THREE.MeshStandardMaterial, what: 'top' | 'bottom' | 'sho
           float hem = smoothstep( 0.004, 0.0, abs( vRest.y - 1.0 ) - 0.012 );
           dye = mix( dye, uTrim, hem * 0.9 * step( abs( vRest.x ), 0.3 ) );
         } else if ( uKind < 1.5 ) {
-          float side = smoothstep( 0.55, 0.75, abs( vRestN.x ) ) * smoothstep( 0.05, 0.03, abs( vRest.z ) );
+          float side = smoothstep( 0.55, 0.75, vRestN.x * sign( vRest.x ) ) * smoothstep( 0.05, 0.03, abs( vRest.z ) );
           dye = mix( dye, uTrim, side * 0.9 );
         } else dye = mix( dye, uTrim * ( 0.5 + 0.5 * fold ), smoothstep( 0.06, 0.045, vRest.y ) );
         diffuseColor.rgb = dye;`);
@@ -96,7 +96,7 @@ function kitCloth(old: THREE.MeshStandardMaterial, what: 'top' | 'bottom' | 'sho
   return m;
 }
 
-export interface Players { make(i: number, config: AvatarCreatorConfig, team: number, number: number, mine: boolean): Player; first: Promise<void>; ready(): number; start(): void; dispose(): void }
+export interface Players { make(i: number, config: AvatarCreatorConfig, team: number, number: number, mine: boolean): Player; /** The own avatar; everybody. */ first: Promise<void>; all: Promise<void>; ready(): number; start(): void; dispose(): void }
 
 export async function loadPlayers(quality: { detail: number }): Promise<Players> {
   const [list, bones] = await Promise.all([loadClips(CLIPS), loadModel(CLIPS)]);
@@ -110,6 +110,8 @@ export async function loadPlayers(quality: { detail: number }): Promise<Players>
   const made: (() => void)[] = [];
   let release: () => void = () => {};
   const first = new Promise<void>((r) => { release = r; });
+  let complete: () => void = () => {};
+  const all = new Promise<void>((r) => { complete = r; });
   /** The clips of a body: the woman's hips are lower; arms alone for what is done while running. */
   const sets = new Map<number, Map<string, THREE.AnimationClip>>();
   const clipsOf = (hips: number): Map<string, THREE.AnimationClip> => {
@@ -129,14 +131,14 @@ export async function loadPlayers(quality: { detail: number }): Promise<Players>
   };
 
   return {
-    first,
+    first, all,
     ready: () => count,
     /** One avatar after the other, one's own first. */
     start() {
       void (async () => {
         jobs.sort((a, b) => Number(b.mine) - Number(a.mine));
-        for (const [i, j] of jobs.entries()) { if (closed) return; await j.run().catch(() => undefined); if (i === 0) release(); await new Promise((r) => setTimeout(r, 16)); }
-        release();
+        for (const [i, j] of jobs.entries()) { if (closed) break; await j.run().catch(() => undefined); if (i === 0) release(); await new Promise((r) => setTimeout(r, 16)); }
+        release(); complete();
       })();
     },
     make(i, config, team, number, mine) {
@@ -168,7 +170,7 @@ export async function loadPlayers(quality: { detail: number }): Promise<Players>
           else if (weak && !mine && !mesh.name.startsWith('Head') && old.map) { const m = new THREE.MeshLambertMaterial({ map: old.map, alphaMap: old.alphaMap, alphaTest: old.alphaTest, side: old.side }); mesh.material = m; extra.push(m); }
         });
         r.root.updateMatrixWorld(true);
-        thin = thinFigure(r.root, weak ? 0.034 : 0.022, weak ? 0.015 : 0.01);
+        thin = thinFigure(r.root, quality.detail < 0.7 ? 0.034 : weak ? 0.026 : 0.018, quality.detail < 0.7 ? 0.015 : weak ? 0.012 : 0.009);
         thin.show(!mine || weak);
         set = clipsOf((hips as THREE.Object3D | null)?.position.y ?? from);
         mixer = new THREE.AnimationMixer(r.root);
@@ -301,6 +303,6 @@ export async function loadPlayers(quality: { detail: number }): Promise<Players>
         },
       };
     },
-    dispose() { closed = true; release(); for (const f of made) f(); font.dispose(); },
+    dispose() { closed = true; release(); complete(); for (const f of made) f(); font.dispose(); },
   };
 }

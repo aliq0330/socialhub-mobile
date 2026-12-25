@@ -284,6 +284,15 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 - **Testler:** tsc temiz; `npm test` 2882/2882; `i18n:check`, `studio:check`, `enkaz:check` temiz; lint 0 hata.
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED`. Masaüstü Chromium'da görüldü (sahte oda verisi, iki sekme: kalp, mesaj, okunmamış sayısı, dans, hazır). **Doğrulanmadı:** telefon (hız, ısınma), gerçek hesaplarla gerçek oda, salondan maça geçiş.
 
+## 10fc. Yırtık avatarlar ve açılışta donma (2026-12-25, dal `claude/dazzling-babbage-v4nw5j`, sahibin isteği: "Yakan top … karakterlerin üzerini bir incele", "diğerlerinde de kontrol et", "açılış ekranındaki animasyonun başında donma oluyor"; birleştirme onayı: "Yapınca merge et")
+- **Yırtıkların nedeni:** uzaktaki oyuncular için kullanılan sade kopya (`kit/stage/thin.ts`) noktaları yere ve resme göre birleştiriyordu; resmin dikişinde iki kenar ayrı yere gidiyor (yarık), ten kumaşın dışına çıkıyordu. Yakan Top'ta kazananlar Orta kalitede de sade kalıyor, kendi oyuncusu her karede sade kopyaya dönüyordu. Derinlik tamponu değildi (iPhone'da 24 bit).
+- **Düzeltme:** `thinGeometry` baştan: aynı yerdeki noktalar birlikte gider, kumaş dışa, ten içe yaslanır, açık kenar düz kalır, ince şeylerin iki yüzü ayrı kalır; eşit parçalar bir kez hesaplanır. Aynı hata **Dev Top, Gemideki Hain ve Ejderha Geçidi'nde de vardı**, hepsi düzeldi. Yakan Top'ta kendi oyuncusu her zaman, maç sonunda herkes tam model (Düşük'te yalnız kazananlar); yakın çekimde diğer üç oyunda da Orta kalitede tam model. Şort ve tayt şeridi yalnız bacağın dışında.
+- **Donmanın nedeni:** yalnız kendi avatarı bekleniyor, ötekiler açılış kamerası uçarken kuruluyordu. **Düzeltme:** herkes yükleme ekranının arkasında (`kit/stage/together.ts`, en çok 9 sn; bekleme salonunda 6 sn), ilk dört kare de orada çizilir (`Stage3D`, bütün 3D oyunlar). Grup oyunlarında sunucuya bağlanma sahne hazır olunca (en geç 12 sn): kimse açılışı kaçırmaz (`useParty`).
+- **Ölçüm (masaüstü Chromium, yazılım WebGL, Orta kalite; açılıştan sonraki 6 sn'de en uzun duraklama):** Yakan Top 306 → 75 ms, Dev Top 141 → 62, Ejderha Geçidi 777-852 → 94-134, Gemideki Hain 166-168 → 113-115. Körebe, Hangisi Sahte?, Kafa Topu, Hava Hokeyi, Bowling'de zaten belirgin duraklama yoktu. Yükleme ekranı bu dört oyunda 0,4-2,3 sn daha uzun. **Telefondaki süreyi göstermez.**
+- **Bedeli:** Orta kalitede oyuncu başına üçgen eskisinden fazla; Yüksek'te benzer ya da az.
+- **Testler:** tsc temiz; `npm test` 2928/2928 (`main` ile birleşmiş halde; yeni 7: `kit/__tests__/thin.test.ts`); `i18n:check` temiz; lint 0 hata (`src/features/games`).
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED`. **Doğrulanmadı:** telefon; gerçek kişilerle maçta geç bağlanma; Yakan Top'un maç sonu sahnesi (kural kodda, görülmedi); bekleme salonunun açılışı; Yarış, NIGHTFALL ve Rüzgâr Kuryeleri'nin açılışı (kendi yükleme ekranları var, bu işte bakılmadı).
+
 ## 9. Git ve PR geçmişi
 | PR | Dal | Durum | Özet |
 | --- | --- | --- | --- |
@@ -1936,6 +1945,12 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Açık iş:** 4. adım (sohbet dosyaları R2'ye; sahip panelden R2'yi açar). Herkes yeni sürüme geçince Supabase tarafı `live_link.supabase = false` ile kapatılabilir.
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-25 (doksan beşinci kayıt)
+- **Görev:** Yırtık avatarlar ve oyun açılışında donma (bölüm 10fc).
+- **Önemli dosyalar:** `src/features/games/kit/stage/{thin,together}.ts`, `src/features/games/kit/stage/Stage3D.tsx`, `src/features/games/kit/arena/useParty.ts`
+- **Son durum:** bölüm 10fc; PR #207, sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-25 (doksan dördüncü kayıt)
 - **Görev:** 3D bekleme odaları altı oyunda, mekan odalarının kontrolleriyle (bölüm 10fb).
 - **Önemli dosyalar:** `src/shared/venue/`, `src/features/games/kit/lobby/`, `src/features/games/games/<id>/lobby/`, `tools/games/lobby/`, `docs/GAME-LOBBY.md`.

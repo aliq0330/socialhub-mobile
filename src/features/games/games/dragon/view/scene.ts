@@ -8,6 +8,7 @@ import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import type { StageScene } from '../../../kit/stage/Stage3D';
 import { createShadows, disposeScene, spotTexture } from '../../../kit/stage/studio';
+import { together } from '../../../kit/stage/together';
 import { NEST, NOTHING, groundAt, nestEdge, nestMid, tileX, tileZ } from '../engine/course';
 import { REST, TAIL, frontZ, marks, type Drake } from '../engine/drakes';
 import { FLAG, TIME, type Happened, type View } from '../engine/sim';
@@ -157,6 +158,7 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
     else if (kind === 'land' && seat === v.me) burst(3, x, 0.06, z, 0.9, 0.1, '#FFC080');
   };
 
+  await together(people.first, people.all);
   return {
     scene, camera,
     resize(w, h) { aspect = w / Math.max(1, h); cut = true; },

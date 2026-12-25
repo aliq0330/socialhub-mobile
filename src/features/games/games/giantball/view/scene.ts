@@ -7,6 +7,7 @@ import type { PartyScene } from '../../../kit/arena/useParty';
 import { createConfetti } from '../../../kit/stage/confetti';
 import type { StageScene } from '../../../kit/stage/Stage3D';
 import { disposeScene, spotTexture } from '../../../kit/stage/studio';
+import { together } from '../../../kit/stage/together';
 import { TIME } from '../engine/body';
 import { BALL_R, ORBS, Z, anchor, keep } from '../engine/field';
 import { FLAG, heatOf, type Happened, type View } from '../engine/sim';
@@ -58,7 +59,7 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
   scene.add(ball.group);
   const cars = await loadCars(scene, street.lightAt);
   const players = createPlayers(scene, style.crew, style.mine, quality, { rope: style.rope, glider: style.glider, trails: style.trails });
-  await players.first;
+  await together(players.first, players.all);
   const fx = createFx(quality.detail < 1 ? 150 : 340);
   scene.add(fx.group);
   const paper = createConfetti(style.boom.length ? style.boom : ['#FF5A3C', '#FFFFFF', '#2F9BFF', '#FFD23F'], quality.detail < 1 ? 120 : 260);

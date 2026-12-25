@@ -9,6 +9,9 @@ import { PartyLine, PartySolo, type PartyFrame, type PartyRunner, type PartySim,
 import type { ArenaView } from './referee';
 import type { ArenaResult, ArenaSettings, BotLevel, Input } from './types';
 
+/** Without a picture for so long (the 3D view cannot start) the line is opened all the same. */
+const BLIND_MS = 12_000;
+
 export interface PartyScene<V> extends PartyFrame<V> { seat: number; running: boolean }
 
 /** What the words around the picture need; `game` is the game's own summary, compared as text: put only things in it that change a few times a second. */
@@ -54,6 +57,8 @@ export function useParty<S, V extends PartyView, H>(sim: PartySim<S, V>, { snaps
   now.current = tell;
 
   const mounted = useRef(look);
+  /** Opens the line: the match waits for people who are not there yet, so a phone says it is there once its scene can be drawn and misses nothing of the opening. */
+  const arrive = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (ended) return;
     if (local) {
@@ -65,17 +70,23 @@ export function useParty<S, V extends PartyView, H>(sim: PartySim<S, V>, { snaps
       now.current();
       return () => { solo.current = null; };
     }
-    const l = new ArenaLink<V, PartyLine<S, V>>({
-      url: process.env.EXPO_PUBLIC_ARENA_URL || ARENA_URL, make: (start, seat) => new PartyLine(sim, start, seat), room: snapshot.room.id, look: mounted.current, changed: () => now.current(),
-      token: async () => (await getSupabase().auth.getSession()).data.session?.access_token ?? null,
-    });
-    link.current = l;
-    return () => { l.close(); link.current = null; };
+    const open = () => {
+      clearTimeout(blind);
+      arrive.current = null;
+      link.current = new ArenaLink<V, PartyLine<S, V>>({
+        url: process.env.EXPO_PUBLIC_ARENA_URL || ARENA_URL, make: (start, seat) => new PartyLine(sim, start, seat), room: snapshot.room.id, look: mounted.current, changed: () => now.current(),
+        token: async () => (await getSupabase().auth.getSession()).data.session?.access_token ?? null,
+      });
+    };
+    const blind = setTimeout(open, BLIND_MS);
+    arrive.current = open;
+    return () => { clearTimeout(blind); arrive.current = null; link.current?.close(); link.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one line per match
   }, [session.id]);
 
   const pause = useRef(0);
   const frame = useCallback((dt: number, mine: Input): PartyScene<V> | null => {
+    arrive.current?.();
     const r: PartyRunner<V> | null = solo.current ?? link.current?.runner ?? null;
     if (solo.current) solo.current.advance(dt, mine); else link.current?.advance(dt, mine);
     // the words need no sixty looks a second
