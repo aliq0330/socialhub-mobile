@@ -73,32 +73,58 @@ describe('friendship service (Supabase): calls the server functions and maps ans
     assert.deepEqual(calls[1]?.args, { other: 'user-2' });
   });
 
-  it('maps the friend list, including hidden presence', async () => {
-    const { client } = fakeRpc({
-      list_friends: () => ({
+  it('maps a page of friends, including hidden presence', async () => {
+    const { client, calls } = fakeRpc({
+      friends_page: () => ({
         data: [
           { user_id: 'u2', username: 'bob', display_name: 'Bob', avatar_url: null, since: '2026-01-01', last_seen_at: '2026-01-02', online: true },
           { user_id: 'u3', username: 'cy', display_name: null, avatar_url: null, since: null, last_seen_at: null, online: false },
         ],
       }),
     });
-    const result = await new SupabaseFriendshipService(client).listFriends();
+    const result = await new SupabaseFriendshipService(client).friendsPage(30, ' bo ');
     assert.ok(result.ok);
-    assert.deepEqual(result.ok && result.value.map((f) => [f.userId, f.online, f.lastSeenAt]), [['u2', true, '2026-01-02'], ['u3', false, null]]);
+    assert.deepEqual(calls[0]?.args, { search: 'bo', lim: 30, off: 30 });
+    assert.deepEqual(result.ok && result.value.items.map((f) => [f.userId, f.online, f.lastSeenAt]), [['u2', true, '2026-01-02'], ['u3', false, null]]);
   });
 
   it('empty friend list and request list are empty arrays, not errors', async () => {
-    const { client } = fakeRpc({ list_friends: () => ({ data: null }), list_friend_requests: () => ({ data: [] }) });
+    const { client } = fakeRpc({ friends_page: () => ({ data: null }), friend_requests_page: () => ({ data: [] }) });
     const service = new SupabaseFriendshipService(client);
-    assert.deepEqual(await service.listFriends(), { ok: true, value: [] });
-    assert.deepEqual(await service.listRequests('incoming'), { ok: true, value: [] });
+    assert.deepEqual(await service.friendsPage(null), { ok: true, value: { items: [], next: null } });
+    assert.deepEqual(await service.requestsPage('incoming', null), { ok: true, value: { items: [], next: null } });
   });
 
   it('asks for incoming and outgoing requests with the direction parameter', async () => {
-    const { client, calls } = fakeRpc({ list_friend_requests: () => ({ data: [{ id: 'r1', user_id: 'u2', username: 'bob', display_name: null, avatar_url: null, created_at: 't' }] }) });
-    const result = await new SupabaseFriendshipService(client).listRequests('outgoing');
-    assert.equal(result.ok && result.value[0]?.id, 'r1');
-    assert.deepEqual(calls[0]?.args, { direction: 'outgoing' });
+    const { client, calls } = fakeRpc({ friend_requests_page: () => ({ data: [{ id: 'r1', user_id: 'u2', username: 'bob', display_name: null, avatar_url: null, created_at: 't' }] }) });
+    const result = await new SupabaseFriendshipService(client).requestsPage('outgoing', null);
+    assert.equal(result.ok && result.value.items[0]?.id, 'r1');
+    assert.deepEqual(calls[0]?.args, { direction: 'outgoing', lim: 30, off: 0 });
+  });
+
+  it('asks nothing about nobody, and only about the people on the screen', async () => {
+    const { client, calls } = fakeRpc({ friends_among: () => ({ data: [] }), friend_requests_page: () => ({ data: [] }) });
+    const service = new SupabaseFriendshipService(client);
+    assert.deepEqual([await service.friendsAmong([]), await service.requestsFrom([])], [{ ok: true, value: [] }, { ok: true, value: [] }]);
+    assert.equal(calls.length, 0);
+    await service.friendsAmong(['u2']);
+    await service.requestsFrom(['u3']);
+    assert.deepEqual(calls.map((c) => c.args), [{ people: ['u2'] }, { direction: 'incoming', people: ['u3'], lim: 60, off: 0 }]);
+  });
+
+  it('an older database: the numbers and the few people come from its whole lists', async () => {
+    const none = () => ({ error: { message: 'no function', code: 'PGRST202' } });
+    const row = (id: string, online: boolean) => ({ user_id: id, username: id, display_name: null, avatar_url: null, since: null, last_seen_at: null, online });
+    const { client } = fakeRpc({
+      friends_page: none, friends_among: none, friends_summary: none,
+      list_friends: () => ({ data: [row('u2', true), row('u3', false)] }), list_friend_requests: () => ({ data: [{}, {}, {}] }), list_blocked_users: () => ({ data: [{}] }),
+    });
+    const service = new SupabaseFriendshipService(client);
+    assert.deepEqual(await service.summary(), { ok: true, value: { friends: 2, online: 1, incoming: 3, blocked: 1, muted: null } });
+    const some = await service.friendsAmong(['u3', 'u9']);
+    assert.deepEqual(some.ok && some.value.map((f) => f.userId), ['u3']);
+    const found = await service.friendsPage(null, 'U2');
+    assert.deepEqual(found.ok && [found.value.items.map((f) => f.userId), found.value.next], [['u2'], null]);
   });
 
   it('relationship: unknown values fall back to "none"; friend count hides private profiles', async () => {
@@ -113,8 +139,8 @@ describe('friendship service (Supabase): calls the server functions and maps ans
   });
 
   it('network failures are reported, returned or thrown', async () => {
-    const returned = fakeRpc({ list_friends: () => ({ error: { message: 'TypeError: Network request failed' } }) });
-    assert.equal(codeOf(await new SupabaseFriendshipService(returned.client).listFriends()), 'network');
+    const returned = fakeRpc({ friends_page: () => ({ error: { message: 'TypeError: Network request failed' } }) });
+    assert.equal(codeOf(await new SupabaseFriendshipService(returned.client).friendsPage(null)), 'network');
     const thrown = { rpc: () => Promise.reject(new TypeError('Network request failed')) } as unknown as RpcClient;
     assert.equal(codeOf(await new SupabaseFriendshipService(thrown).sendRequest('u2')), 'network');
   });
@@ -148,13 +174,13 @@ describe('blocking (Supabase)', () => {
     const { client, calls } = fakeRpc({
       block_user: () => ({}),
       unblock_user: () => ({}),
-      list_blocked_users: () => ({ data: [{ user_id: 'u2', username: 'bob', display_name: null, avatar_url: null, blocked_at: 't' }] }),
+      blocked_users_page: () => ({ data: [{ user_id: 'u2', username: 'bob', display_name: null, avatar_url: null, blocked_at: 't' }] }),
     });
     const service = new SupabaseBlockService(client);
     assert.equal((await service.block('u2')).ok, true);
     assert.equal((await service.unblock('u2')).ok, true);
-    const list = await service.listBlocked();
-    assert.equal(list.ok && list.value[0]?.blockedAt, 't');
+    const list = await service.blockedPage(null);
+    assert.equal(list.ok && list.value.items[0]?.blockedAt, 't');
     assert.deepEqual(calls[0]?.args, { target: 'u2' });
   });
   it('blocking yourself is rejected by the server and mapped', async () => {

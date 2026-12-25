@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { JoinedRoom, RoomResult, RoomSummary, WorldRoomService } from '../../engine/ports.ts';
+import { SeenAnswers } from '../../../../shared/utils/seen.ts';
+import type { JoinedRoom, RoomPage, RoomQuery, RoomResult, RoomSummary, WorldRoomService } from '../../engine/ports.ts';
+import { pageOfRooms } from '../../engine/roomPages.ts';
 import type { PlayerInfo, RoomId, UserId } from '../../engine/types.ts';
 import type { RoomAdminService, RoomExtrasService, RoomFace, RoomSettingsInput } from '../types.ts';
 
@@ -71,6 +73,7 @@ export const toPlayerInfo = (p: ParticipantRow): PlayerInfo => ({
 export class SupabaseRoomService implements WorldRoomService, RoomAdminService, RoomExtrasService {
   readonly source = 'supabase' as const;
   private readonly client: RpcClient;
+  private readonly seen = new SeenAnswers();
 
   constructor(client: RpcClient) {
     this.client = client;
@@ -81,6 +84,23 @@ export class SupabaseRoomService implements WorldRoomService, RoomAdminService, 
       const { data, error } = await this.client.rpc('list_rooms', { venue: venueId });
       if (error) return failure(error);
       return success(((data ?? []) as ListRoomRow[]).map(toRoomSummary));
+    } catch (e) {
+      return failure(e);
+    }
+  }
+
+  async roomPage(query: RoomQuery): Promise<RoomResult<RoomPage>> {
+    try {
+      const { data, error } = await this.seen.ask(
+        this.client, 'room_page',
+        { venue: query.venueId, lim: query.limit, search: query.search?.trim() || null, only_: query.only ?? null, room: query.roomId ?? null },
+        { name: 'list_rooms', args: { venue: query.venueId } },
+      );
+      if (error) return failure(error);
+      // An older database answers with the whole list.
+      if (Array.isArray(data)) return success(pageOfRooms((data as ListRoomRow[]).map(toRoomSummary), query));
+      const page = (data ?? {}) as { rooms?: ListRoomRow[]; more?: boolean; total?: number; inside?: number };
+      return success({ rooms: (page.rooms ?? []).map(toRoomSummary), more: page.more === true, total: page.total ?? 0, inside: page.inside ?? 0 });
     } catch (e) {
       return failure(e);
     }
@@ -246,9 +266,9 @@ export class SupabaseRoomService implements WorldRoomService, RoomAdminService, 
     }
   }
 
-  async roomFaces(venueId: string): Promise<RoomResult<Record<RoomId, RoomFace[]>>> {
+  async roomFaces(venueId: string, rooms: readonly RoomId[]): Promise<RoomResult<Record<RoomId, RoomFace[]>>> {
     try {
-      const { data, error } = await this.client.rpc('venue_room_faces', { p_venue: venueId });
+      const { data, error } = await this.seen.ask(this.client, 'room_faces_seen', { venue: venueId, rooms }, { name: 'venue_room_faces', args: { p_venue: venueId } });
       if (error) return failure(error);
       const out: Record<RoomId, RoomFace[]> = {};
       for (const row of (data ?? []) as Array<{ room_id: string; people: Array<{ user_id: string; name: string; avatar_url: string | null; friend: boolean }> }>) {

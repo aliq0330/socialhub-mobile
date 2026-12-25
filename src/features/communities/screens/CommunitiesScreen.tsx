@@ -5,7 +5,8 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { ROUTES } from '@/core/config';
 import { useT, useTDynamic } from '@/core/i18n';
-import { Button, Chip, DemoDataNotice, IconButton, ListGroup, ListRow, Notice, QueryBoundary, Screen, SearchField, SectionHeader, Sheet, Text } from '@/shared/components';
+import { Button, Chip, DemoDataNotice, IconButton, ListGroup, ListRow, LoadMore, Notice, QueryBoundary, Screen, SearchField, SectionHeader, Sheet, Text } from '@/shared/components';
+import { useSettled } from '@/shared/paging';
 
 import { CommunityCard } from '../components/CommunityCard';
 import { communityKeys, useCommunityImages, useDiscoverCommunities, useMyCommunities, useMyCommunityInvites } from '../hooks/communityQueries';
@@ -30,7 +31,7 @@ export function CommunitiesScreen() {
   const [joining, setJoining] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const discover = useDiscoverCommunities(search.trim(), category, sort);
+  const discover = useDiscoverCommunities(useSettled(search).trim(), category, sort);
   const mine = useMyCommunities();
   const invites = useMyCommunityInvites();
   const active = tab === 'discover' ? discover : mine;
@@ -91,6 +92,7 @@ export function CommunitiesScreen() {
           <QueryBoundary query={discover} loadingLayout="list" emptyTitle={t('communities.list.noResults')} emptyDescription={t('communities.list.noResultsText')} emptyIcon="people-circle-outline">
             {cards}
           </QueryBoundary>
+          <LoadMore query={discover} />
           <Pressable accessibilityRole="button" onPress={() => setFilters(true)} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
             <Text variant="bodyStrong" tone="accent">{t('communities.list.filters')}</Text>
           </Pressable>

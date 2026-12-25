@@ -1,6 +1,6 @@
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -10,7 +10,7 @@ import { useTheme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
 import { can } from '@/features/chat/public';
 import { ReportButton } from '@/features/moderation';
-import { Button, DemoDataNotice, EmptyState, ErrorState, IconButton, ListGroup, ListRow, LoadingState, NavBar, Notice, Screen, Segmented, Text, TextField } from '@/shared/components';
+import { Button, DemoDataNotice, EmptyState, ErrorState, IconButton, ListGroup, ListRow, LoadingState, NavBar, Notice, Photo, Screen, Segmented, Text, TextField } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { useCommunityLine } from '../components/CommunityCard';
@@ -103,7 +103,7 @@ export function CommunityScreen({ communityId }: { communityId: string }) {
       <Stack.Screen options={{ headerShown: false }} />
       <Screen gap={0} refreshing={community.isRefetching} onRefresh={() => { void community.refetch(); void previews.refetch(); }} contentContainerStyle={{ paddingHorizontal: 0 }}>
         <View style={{ height: 190 }}>
-          <Image source={coverUrl ? { uri: coverUrl } : venueCardArt(CATEGORY_VENUES[c.category])} resizeMode="cover" accessibilityIgnoresInvertColors accessibilityLabel={t('communities.detail.cover')} style={{ width: '100%', height: 190 }} />
+          <Photo source={coverUrl ? { uri: coverUrl } : venueCardArt(CATEGORY_VENUES[c.category])} accessibilityLabel={t('communities.detail.cover')} style={{ width: '100%', height: 190 }} />
           <View style={{ position: 'absolute', left: 16, right: 16, top: Math.max(insets.top, 44), flexDirection: 'row', justifyContent: 'space-between' }}>
             <IconButton icon="chevron-left" variant="glass" label={t('common.shared.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.communities))} />
             {active && canManage ? <IconButton icon="gear" variant="glass" label={t('communities.detail.manage')} onPress={() => router.push(ROUTES.communityManage(c.id))} /> : null}
@@ -113,7 +113,7 @@ export function CommunityScreen({ communityId }: { communityId: string }) {
         <View style={{ paddingHorizontal: 16, paddingTop: 14, gap: 14 }}>
           {isDemoCommunities ? <DemoDataNotice message={t('communities.communitiesScreen.demoCommunitiesJoiningCreatingChannel')} /> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            {logoUrl ? <Image source={{ uri: logoUrl }} accessibilityIgnoresInvertColors style={{ width: 52, height: 52, borderRadius: 18 }} /> : null}
+            {logoUrl ? <Photo source={{ uri: logoUrl }} style={{ width: 52, height: 52, borderRadius: 18 }} /> : null}
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text variant="title" accessibilityRole="header" style={{ fontSize: 26, lineHeight: 32, letterSpacing: -1.2, fontWeight: '800' }}>{c.name}</Text>
               <Text variant="caption" tone="secondary">{line(c)}</Text>

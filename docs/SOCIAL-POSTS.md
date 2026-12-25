@@ -35,5 +35,8 @@ verification: `supabase/verification/local_social_posts.py`).
 `unavailablePostsService` = answers `not_configured` when Supabase is not configured: **there is no mock post data**) · `hooks/` (TanStack Query, optimistic updates) ·
 `components/` · `screens/`. Public surface: `index.ts` (module with Home/profile sections) and `public.ts` (`TrendingTags`, `useTrendingTags`, `normalizeTag`).
 
+## Pictures
+Shrunk before upload, with a small copy for the lists, kept on the phone: `docs/DATA-USE.md` §3.
+
 ## Status and limits (honest)
 See `PROJECT_PROGRESS.md` section 10bt for the status labels and test results. Known limits are in `docs/KNOWN_LIMITATIONS.md`.

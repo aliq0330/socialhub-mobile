@@ -2,15 +2,15 @@ import { Image, Pressable, ScrollView, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { venueCardArt } from '@/core/venueArt';
-import { useFriendPlaces, useFriendsList } from '@/features/friends';
+import { useFriendPlaces, useFriendsAmong } from '@/features/friends';
 import { useTheme, withAlpha } from '@/core/theme';
 import { Avatar, Text } from '@/shared/components';
 
 /** Above the conversations: the friends who are inside a venue right now, each in the picture of where they are. */
 export function NowRow({ onPress }: { onPress: (userId: string) => void }) {
   const { colors } = useTheme();
-  const friends = useFriendsList();
   const places = useFriendPlaces();
+  const friends = useFriendsAmong(Object.keys(places));
   const here = (friends.data ?? []).filter((f) => places[f.userId]);
   if (here.length === 0) return null;
   return (

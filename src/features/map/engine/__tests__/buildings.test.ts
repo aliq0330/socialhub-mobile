@@ -11,7 +11,7 @@ import { BALCONIES, BUILDING_COLOURS, buildingLook, buildingsOf, MOST_FLOORS, SH
 import { landMapOf, neighboursOf, type AreaState } from '../land.ts';
 import { looksOf } from '../plots.ts';
 
-const sql = readFileSync(new URL('../../../../../supabase/migrations/20270113000000_buildings.sql', import.meta.url), 'utf8');
+const sql = readFileSync(new URL('../../../../../supabase/migrations/20270113000000_buildings.sql', import.meta.url), 'utf8') + readFileSync(new URL('../../../../../supabase/migrations/20270203000000_lighter_lists.sql', import.meta.url), 'utf8');
 const raw = { id: 'b1', area: 'i1-a', no: 3, name: 'Deniz', shape: 1, colour: 2, floors: 3, community: { id: 'c1', name: 'Club', avatar_path: 'x/y.png' }, flats: [[0, 0, 1], [2, 3, 4]] };
 const area: AreaState = { id: 'i1-a', price: 0, frontFrom: null, frontPrice: 0, fresh: false, taken: [3, 5] };
 const person = (no: number, floor: number | null, people = 0) => ({ no, floor, owner_id: `u${floor}`, owner_name: 'U', style: 'cottage', roof: 0, people });

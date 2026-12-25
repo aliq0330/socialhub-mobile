@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useConversations } from '@/features/chat';
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { Avatar, Badge, Button, Card, Notice, Text } from '@/shared/components';
+import { Avatar, Badge, Button, Card, LoadMore, Notice, Text } from '@/shared/components';
 
 import { gamesService, newActionId } from '../services';
 
@@ -42,7 +42,7 @@ export function ShareToChatPanel({ roomId }: { roomId: string }) {
     else setError(r.error.message);
   };
 
-  const list = (conversations.data ?? []).filter((c) => (c.type === 'direct' || c.type === 'group') && !c.blocked).slice(0, 30);
+  const list = (conversations.data ?? []).filter((c) => (c.type === 'direct' || c.type === 'group') && !c.blocked);
   return (
     <Card>
       <View style={styles.wrap}>
@@ -62,6 +62,7 @@ export function ShareToChatPanel({ roomId }: { roomId: string }) {
             )}
           </View>
         ))}
+        <LoadMore query={conversations} compact />
       </View>
     </Card>
   );

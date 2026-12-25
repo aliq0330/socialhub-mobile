@@ -1,15 +1,16 @@
 import * as Linking from 'expo-linking';
 import { Stack, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Share, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { ROUTES } from '@/core/config';
 import { formatDate, useT } from '@/core/i18n';
 import { useCurrentUserId } from '@/features/account/public';
-import { useFriendsList } from '@/features/friends';
+import { useFriends } from '@/features/friends';
 import { ReportSheet } from '@/features/moderation';
-import { ActionMenu, Avatar, Badge, Button, Check, ErrorState, ListGroup, ListRow, LoadingState, Notice, Screen, Sheet, Text, TextField, Toggle, type MenuAction } from '@/shared/components';
+import { ActionMenu, Avatar, Badge, Button, Check, ErrorState, ListGroup, ListRow, LoadingState, LoadMore, Notice, Screen, SearchField, Sheet, Text, TextField, Toggle, type MenuAction } from '@/shared/components';
+import { usePaged, useSettled } from '@/shared/paging';
 
 import { ChatLookSheet } from '../components/ChatLookSheet';
 import { ConversationFace } from '../components/ConversationRow';
@@ -17,8 +18,9 @@ import { SharedContent } from '../components/SharedContent';
 import { assignableRoles, can, outranks } from '../domain/permissions';
 import { MAX_DESCRIPTION, MAX_GROUP_TITLE } from '../domain/validation';
 import { chatKeys, useConversationDetail, useOverview } from '../hooks/chatQueries';
+import { syncConversations } from '../hooks/conversationSync';
 import { chatServices } from '../services';
-import type { ConversationMember, GroupInvite, GroupRole } from '../types';
+import type { ConversationMember, GroupRole } from '../types';
 
 type Result = Promise<{ ok: true } | { ok: false; error: { message: string } }>;
 type Open = 'look' | 'add' | 'invites' | 'media' | 'edit' | 'report' | null;
@@ -30,21 +32,27 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
   const queryClient = useQueryClient();
   const me = useCurrentUserId();
   const detail = useConversationDetail(conversationId);
-  const friends = useFriendsList();
+  const [term, setTerm] = useState('');
+  const friends = useFriends(useSettled(term));
   const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
   const [sheet, setSheet] = useState<Open>(null);
   const [title, setTitle] = useState<string | null>(null);
   const [description, setDescription] = useState<string | null>(null);
   const [adding, setAdding] = useState<string[]>([]);
-  const [invites, setInvites] = useState<GroupInvite[]>([]);
   const [member, setMember] = useState<ConversationMember | null>(null);
   const overview = useOverview(conversationId);
 
   const data = detail.data;
   const role = data?.myRole ?? null;
+  const invites = usePaged({
+    queryKey: chatKeys.invites(conversationId),
+    load: (at) => chatServices.chat.invitesPage(conversationId, at),
+    idOf: (i) => i.id,
+    enabled: sheet === 'invites' && can('group', role, 'manage_invites'),
+  });
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: chatKeys.detail(conversationId) });
-    void queryClient.invalidateQueries({ queryKey: chatKeys.conversationsAll() });
+    void syncConversations(queryClient, [conversationId]);
   };
   const run = async (action: Result, success?: string) => {
     setMessage(null);
@@ -56,17 +64,6 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
     }
     return r.ok;
   };
-
-  const loadInvites = async () => {
-    if (!can('group', role, 'manage_invites')) return;
-    const r = await chatServices.chat.listInvites(conversationId);
-    if (r.ok) setInvites(r.value);
-  };
-  useEffect(() => {
-    void loadInvites();
-    // `role` decides whether invites are visible; everything else is per conversation.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversationId, role]);
 
   if (detail.isPending) return <Screen><LoadingState layout="list" count={4} /></Screen>;
   if (detail.isError || !data) return <Screen><ErrorState message={detail.error?.message} onRetry={() => void detail.refetch()} /></Screen>;
@@ -89,7 +86,7 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
     if (!r.ok) return setMessage({ tone: 'error', text: r.error.message });
     setSheet(null);
     setMessage({ tone: 'success', text: t('messages.group.inviteCreated') });
-    void loadInvites();
+    void queryClient.invalidateQueries({ queryKey: chatKeys.invites(conversationId) });
     // The token exists only now; the server keeps just its hash.
     await Share.share({ message: Linking.createURL(ROUTES.chatJoin(r.value)) });
     return undefined;
@@ -169,8 +166,10 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
       </ListGroup>
 
       <Sheet scroll visible={sheet === 'add'} title={t('messages.group.invite')} onClose={() => setSheet(null)}>
-        {can('group', role, 'add_members') && addable.length > 0 ? (
+        {can('group', role, 'add_members') && (addable.length > 0 || friends.hasNextPage || term !== '') ? (
           <>
+            <SearchField value={term} onChangeText={setTerm} placeholder={t('messages.group.searchPeople')} />
+            {friends.data && addable.length === 0 && !friends.hasNextPage ? <Text tone="muted">{t('messages.group.nobodyFound')}</Text> : null}
             <ListGroup>
               {addable.map((f) => (
                 <ListRow
@@ -183,6 +182,7 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
                 />
               ))}
             </ListGroup>
+            <LoadMore query={friends} compact />
             <Button label={`${t('messages.group.addMembers')} (${adding.length})`} disabled={adding.length === 0} onPress={() => void run(chatServices.chat.addMembers(conversationId, adding)).then((ok) => { if (ok) { setAdding([]); setSheet(null); } })} />
           </>
         ) : null}
@@ -190,18 +190,19 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
       </Sheet>
 
       <Sheet scroll visible={sheet === 'invites'} title={t('messages.group.invites')} onClose={() => setSheet(null)}>
-        {invites.length === 0 ? <Text variant="caption" tone="muted">{t('messages.group.noInvites')}</Text> : (
+        {invites.isPending ? <LoadingState layout="list" count={2} /> : (invites.data ?? []).length === 0 ? <Text variant="caption" tone="muted">{t('messages.group.noInvites')}</Text> : (
           <ListGroup>
-            {invites.map((i) => (
+            {(invites.data ?? []).map((i) => (
               <ListRow
                 key={i.id}
                 title={i.revokedAt ? t('messages.group.inviteRevoked') : t('messages.group.inviteActive')}
                 subtitle={[i.expiresAt ? t('messages.group.inviteExpires', { date: formatDate(i.expiresAt, 'medium') }) : '', i.usesLeft !== null ? t('messages.group.inviteUses', { count: i.usesLeft }) : ''].filter(Boolean).join(' · ')}
-                trailing={i.revokedAt ? undefined : <Button label={t('messages.group.revoke')} compact variant="secondary" onPress={() => void run(chatServices.chat.revokeInvite(i.id)).then(() => loadInvites())} />}
+                trailing={i.revokedAt ? undefined : <Button label={t('messages.group.revoke')} compact variant="secondary" onPress={() => void run(chatServices.chat.revokeInvite(i.id)).then(() => invites.refetch())} />}
               />
             ))}
           </ListGroup>
         )}
+        <LoadMore query={invites} compact />
         <Button label={t('messages.group.createInvite')} icon="link-outline" onPress={() => void createInvite()} />
       </Sheet>
 

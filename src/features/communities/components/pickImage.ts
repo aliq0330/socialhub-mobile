@@ -1,5 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 
+import { PHOTO_SIDE, preparePhoto } from '@/shared/media';
+
 import type { CommunityImage } from '../types';
 
 /** The bucket refuses anything larger. */
@@ -10,7 +12,9 @@ export async function pickCommunityImage(aspect: [number, number]): Promise<Comm
   const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect, quality: 0.8, exif: false });
   const asset = result.canceled ? null : result.assets[0];
   if (!asset) return null;
-  const mimeType = asset.mimeType ?? 'image/jpeg';
-  if ((asset.fileSize ?? 0) > MAX_BYTES || !['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) return 'invalid';
-  return { uri: asset.uri, mimeType };
+  // A logo is as wide as it is high, a cover is not.
+  const max = aspect[0] === aspect[1] ? PHOTO_SIDE.face : PHOTO_SIDE.cover;
+  const { uri, mime: mimeType, size } = await preparePhoto({ uri: asset.uri, mime: asset.mimeType ?? 'image/jpeg', size: asset.fileSize ?? 0, width: asset.width, height: asset.height }, max);
+  if (size > MAX_BYTES || !['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) return 'invalid';
+  return { uri, mimeType };
 }

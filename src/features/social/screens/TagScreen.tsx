@@ -16,7 +16,7 @@ const author = (p: Post) => p.author.displayName ?? p.author.username ?? '';
 /** Posts with a photo as picture tiles: one wide, then two side by side. */
 function PictureTiles({ posts }: { posts: Post[] }) {
   const t = useT();
-  const urls = useMediaUrls(posts.map((p) => p.media[0]!));
+  const urls = useMediaUrls(posts.map((p) => p.media[0]!), true);
   const source = (p: Post): ImageSourcePropType | null => {
     const url = urls[mediaKey(p.media[0]!)];
     return url ? { uri: url } : null;

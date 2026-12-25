@@ -3,8 +3,8 @@ import { ScrollView, View } from 'react-native';
 
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { useFriendsList } from '@/features/friends';
-import { Avatar, Badge, Button, IconButton, ListGroup, ListRow, Notice, Text } from '@/shared/components';
+import { useFriends } from '@/features/friends';
+import { Avatar, Badge, Button, IconButton, ListGroup, ListRow, LoadMore, Notice, Text } from '@/shared/components';
 
 import type { PlayerInfo } from '../engine/types';
 
@@ -35,7 +35,7 @@ export function PlayersSheet({ visible, onClose, players, meId, doing, onSelect,
   const [inviting, setInviting] = useState(false);
   const [sent, setSent] = useState<ReadonlySet<string>>(new Set());
   const [message, setMessage] = useState<string | null>(null);
-  const friends = useFriendsList();
+  const friends = useFriends();
   const here = new Set(players.map((p) => p.userId));
   const DOING = { sitting: t('multiplayer.playersSheet.sitting'), walking: t('multiplayer.playersSheet.walking'), standing: t('multiplayer.playersSheet.standing') };
   const close = () => {
@@ -101,6 +101,7 @@ export function PlayersSheet({ visible, onClose, players, meId, doing, onSelect,
             })}
           </ListGroup>
         )}
+        {inviting ? <LoadMore query={friends} compact /> : null}
         {inviting && friends.data?.length === 0 ? <Text tone="muted">{t('multiplayer.playersSheet.noFriends')}</Text> : null}
       </ScrollView>
       {message ? <Notice tone="info" message={message} /> : null}

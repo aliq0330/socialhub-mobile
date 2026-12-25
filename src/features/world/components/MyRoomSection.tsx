@@ -25,8 +25,8 @@ export function MyRoomSection() {
     if (busy) return;
     setBusy(true);
     setProblem(null);
-    const rooms = await services.rooms.listRooms('home');
-    const mine = rooms.ok ? rooms.value.find((r) => r.hostId === me.userId && r.status !== 'closed') : undefined;
+    const rooms = await services.rooms.roomPage({ venueId: 'home', limit: 5, only: 'mine', me: me.userId });
+    const mine = rooms.ok ? rooms.value.rooms.find((r) => r.hostId === me.userId && r.status !== 'closed') : undefined;
     const result = mine
       ? await services.rooms.joinRoom(mine.id)
       : await services.rooms.createRoom({ venueId: 'home', name: t('multiplayer.myRoom.name', { name: me.displayName }), capacity: layout.capacity.default, access: 'friends', chat: true });

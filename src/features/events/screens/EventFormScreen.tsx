@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useCurrentUserId } from '@/features/account/public';
 
@@ -10,7 +10,8 @@ import { formatDate, formatTime, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useMyCommunities } from '@/features/communities';
 import { useVenueTypes } from '@/features/venues';
-import { ActionMenu, Button, Chip, EmptyState, Icon, Notice, PickerField, Screen, SectionHeader, Segmented, Sheet, Text, TextField } from '@/shared/components';
+import { ActionMenu, Button, Chip, EmptyState, Icon, Notice, Photo, PickerField, Screen, SectionHeader, Segmented, Sheet, Text, TextField } from '@/shared/components';
+import { PHOTO_SIDE, preparePhoto } from '@/shared/media';
 
 import { DateTimeField } from '../components/DateTimeField';
 import { displayCategory, draftPatch, normalizeTags, validateDraft } from '../engine/rules';
@@ -93,9 +94,9 @@ function EventForm({ original }: { original: EventItem | null }) {
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [16, 9], quality: 0.8, exif: false });
     const asset = result.canceled ? null : result.assets[0];
     if (!asset) return;
-    const mimeType = asset.mimeType ?? (/\.png($|\?)/i.test(asset.uri) ? 'image/png' : 'image/jpeg');
-    if ((asset.fileSize ?? 0) > COVER_MAX_BYTES || !['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) return setError(t('events.form.coverInvalid'));
-    setCover({ uri: asset.uri, mimeType });
+    const { uri, mime: mimeType, size } = await preparePhoto({ uri: asset.uri, mime: asset.mimeType ?? (/\.png($|\?)/i.test(asset.uri) ? 'image/png' : 'image/jpeg'), size: asset.fileSize ?? 0, width: asset.width, height: asset.height }, PHOTO_SIDE.cover);
+    if (size > COVER_MAX_BYTES || !['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) return setError(t('events.form.coverInvalid'));
+    setCover({ uri, mimeType });
   };
 
   const build = (): EventDraft => ({
@@ -141,7 +142,7 @@ function EventForm({ original }: { original: EventItem | null }) {
       {locked ? <Notice tone="info" message={t('events.form.lockedNotice')} /> : null}
       <Pressable accessibilityRole="button" accessibilityLabel={coverShown ? t('events.form.changeCover') : t('events.form.cover')} onPress={() => void chooseCover()} style={[styles.cover, coverShown ? styles.coverFilled : null]}>
         {coverShown ? (
-          <Image source={{ uri: coverShown }} resizeMode="cover" style={styles.coverImage} accessibilityIgnoresInvertColors />
+          <Photo source={{ uri: coverShown }} style={styles.coverImage} />
         ) : (
           <>
             <Icon name="image" size={26} color={colors.textSecondary} />

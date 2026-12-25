@@ -1,10 +1,14 @@
-import { chatError } from '../../../../shared/utils/messagingErrors.ts';
+import { nameMatches, readPage } from '../../../../shared/paging/readPage.ts';
+import { chatError, mapChatError } from '../../../../shared/utils/messagingErrors.ts';
 import { call, callVoid, mapResult, type RpcClient } from '../../../../shared/utils/rpc.ts';
-import { fail, ok } from '../../../../shared/utils/result.ts';
+import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import { mapChannel, mapPreview, mapCommunity, mapInvite, mapJoinRequest, mapMember, mapMyInvite, mapReport } from '../../domain/mappers.ts';
 import type { CommunityService } from '../communityService.ts';
-import type { Community, CommunityDraft, CommunityImage } from '../../types/index.ts';
+import type { Community, CommunityDraft, CommunityImage, CommunityWaiting } from '../../types/index.ts';
 import type { CommunityImages } from '../communityImages.ts';
+
+/** A channel takes the names for its mentions from the first page, so it is a little longer than others. */
+const MEMBERS_AT_ONCE = 50;
 
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
@@ -23,11 +27,13 @@ export class SupabaseCommunityService implements CommunityService {
     this.images = images;
   }
 
-  discover(options: { search?: string; category?: string | null; sort?: 'popular' | 'new' }) {
-    return mapResult(
-      call<unknown>(this.client, 'discover_communities', { search: options.search?.trim() || null, cat: options.category ?? null, sort: options.sort ?? 'popular', lim: 30, off: 0 }),
-      (raw) => list(raw).map(mapCommunity),
-    );
+  discover(options: { search?: string; category?: string | null; sort?: 'popular' | 'new'; offset?: number | null; size?: number }) {
+    const args = { search: options.search?.trim() || null, cat: options.category ?? null, sort: options.sort ?? 'popular' };
+    return this.page('discover_communities', args, options.offset ?? null, mapCommunity, { name: 'discover_communities', args }, options.size);
+  }
+
+  private page<T>(name: string, args: Record<string, unknown>, offset: number | null, map: (raw: unknown) => T, old: { name: string; args?: Record<string, unknown>; keep?: (raw: unknown) => boolean }, size?: number) {
+    return readPage<unknown, T>(this.client, { name, args, offset, size, old, map, mapError: mapChatError });
   }
 
   mine() {
@@ -76,19 +82,22 @@ export class SupabaseCommunityService implements CommunityService {
   requestJoin(id: string, note: string | null = null) { return callVoid(this.client, 'request_join', { cid: id, note }); }
   cancelRequest(id: string) { return callVoid(this.client, 'cancel_join_request', { cid: id }); }
   leave(id: string) { return callVoid(this.client, 'leave_community', { cid: id }); }
-  listRequests(id: string) { return mapResult(call<unknown>(this.client, 'list_join_requests', { cid: id }), (raw) => list(raw).map(mapJoinRequest)); }
+  listRequests(id: string, offset: number | null) { return this.page('join_requests_page', { cid: id }, offset, mapJoinRequest, { name: 'list_join_requests', args: { cid: id } }); }
   reviewRequest(requestId: string, approve: boolean) { return callVoid(this.client, 'review_join_request', { request_id: requestId, approve }); }
 
   createInvite(id: string, ttlHours = 72, uses: number | null = null) { return call<string>(this.client, 'create_community_invite', { cid: id, ttl_hours: ttlHours, uses }); }
   revokeInvite(inviteId: string) { return callVoid(this.client, 'revoke_community_invite', { invite_id: inviteId }); }
-  listInvites(id: string) { return mapResult(call<unknown>(this.client, 'list_community_invites', { cid: id }), (raw) => list(raw).map(mapInvite)); }
+  listInvites(id: string, offset: number | null) { return this.page('community_invites_page', { cid: id }, offset, mapInvite, { name: 'list_community_invites', args: { cid: id } }); }
   previewInvite(token: string) { return mapResult(call<unknown>(this.client, 'preview_community_invite', { token }), mapCommunity); }
   joinByInvite(token: string) { return call<string>(this.client, 'join_community_by_invite', { token }); }
   inviteUser(id: string, userId: string) { return callVoid(this.client, 'invite_to_community', { cid: id, target: userId }); }
   myInvites() { return mapResult(call<unknown>(this.client, 'list_my_community_invites'), (raw) => list(raw).map(mapMyInvite)); }
   respondToInvite(inviteId: string, accept: boolean) { return callVoid(this.client, 'respond_community_invite', { invite_id: inviteId, accept }); }
 
-  listMembers(id: string) { return mapResult(call<unknown>(this.client, 'list_community_members', { cid: id, lim: 100, off: 0 }), (raw) => list(raw).map(mapMember)); }
+  listMembers(id: string, offset: number | null, search?: string) {
+    const old = { name: 'list_community_members', args: { cid: id, lim: 100, off: 0 }, keep: (r: unknown) => nameMatches(r as { display_name?: string; username?: string }, search) };
+    return this.page('community_members_page', { cid: id, search: search?.trim() || null }, offset, mapMember, old, MEMBERS_AT_ONCE);
+  }
   setRole(id: string, userId: string, role: string) { return callVoid(this.client, 'set_community_role', { cid: id, target: userId, new_role: role }); }
   kick(id: string, userId: string) { return callVoid(this.client, 'kick_community_member', { cid: id, target: userId }); }
   ban(id: string, userId: string) { return callVoid(this.client, 'ban_community_member', { cid: id, target: userId }); }
@@ -113,6 +122,13 @@ export class SupabaseCommunityService implements CommunityService {
   deleteChannel(channelId: string) { return callVoid(this.client, 'delete_channel', { chid: channelId }); }
   reorderChannels(id: string, orderedIds: string[]) { return callVoid(this.client, 'reorder_channels', { cid: id, ordered_ids: orderedIds }); }
 
-  listReports(id: string) { return mapResult(call<unknown>(this.client, 'list_community_reports', { cid: id, report_status: 'open' }), (raw) => list(raw).map(mapReport)); }
+  listReports(id: string, offset: number | null) { return this.page('community_reports_page', { cid: id }, offset, mapReport, { name: 'list_community_reports', args: { cid: id, report_status: 'open' } }); }
+  async waiting(id: string): Promise<ServiceResult<CommunityWaiting>> {
+    const counts = await call<Partial<CommunityWaiting>>(this.client, 'community_waiting', { cid: id });
+    if (counts.ok) return ok({ requests: counts.value?.requests ?? null, reports: counts.value?.reports ?? null });
+    if (counts.error.code !== 'missing') return counts;
+    const [requests, reports] = await Promise.all([this.listRequests(id, null), this.listReports(id, null)]);
+    return ok({ requests: requests.ok ? requests.value.items.length : null, reports: reports.ok ? reports.value.items.length : null });
+  }
   resolveReport(reportId: string, dismiss: boolean) { return callVoid(this.client, 'resolve_chat_report', { report_id: reportId, dismiss }); }
 }

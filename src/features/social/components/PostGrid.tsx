@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
-import { Button, Icon, Text } from '@/shared/components';
+import { Button, Icon, Photo, Text } from '@/shared/components';
 
 import { mediaKey, useMediaUrls } from '../hooks/postQueries';
 import type { Post } from '../types';
@@ -24,7 +24,7 @@ export function PostGrid({ posts, columns, hasMore, loadingMore, onMore }: PostG
   const { colors } = useTheme();
   const height = columns === 3 ? 110 : 130;
   const photos = posts.map((p) => p.media.find((m) => m.kind === 'image'));
-  const urls = useMediaUrls(photos.filter((m) => m !== undefined));
+  const urls = useMediaUrls(photos.filter((m) => m !== undefined), true);
   const rows: number[][] = [];
   for (let i = 0; i < posts.length; i += columns) rows.push(Array.from({ length: columns }, (_, k) => i + k));
 
@@ -47,7 +47,7 @@ export function PostGrid({ posts, columns, hasMore, loadingMore, onMore }: PostG
                 style={{ flex: 1, height, borderRadius: 18, overflow: 'hidden', backgroundColor: colors.surface }}
               >
                 {url ? (
-                  <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors />
+                  <Photo source={{ uri: url }} style={{ width: '100%', height: '100%' }} />
                 ) : video ? (
                   <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
                     <Icon name="play" size={28} />

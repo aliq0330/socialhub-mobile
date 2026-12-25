@@ -6,7 +6,8 @@ import { ROUTES } from '@/core/config';
 import { formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useCurrentUserId } from '@/features/account/public';
 import { assignableRoles, can, outranks } from '@/features/chat/public';
-import { ActionMenu, Avatar, Badge, EmptyState, IconButton, ListGroup, ListRow, Notice, QueryBoundary, Screen, SearchField, type MenuAction } from '@/shared/components';
+import { ActionMenu, Avatar, Badge, EmptyState, IconButton, ListGroup, ListRow, LoadMore, Notice, QueryBoundary, Screen, SearchField, type MenuAction } from '@/shared/components';
+import { useSettled } from '@/shared/paging';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { communityKeys, useCommunity, useCommunityMembers } from '../hooks/communityQueries';
@@ -21,8 +22,8 @@ export function CommunityMembersScreen({ communityId }: { communityId: string })
   const queryClient = useQueryClient();
   const me = useCurrentUserId();
   const community = useCommunity(communityId);
-  const members = useCommunityMembers(communityId);
   const [search, setSearch] = useState('');
+  const members = useCommunityMembers(communityId, useSettled(search));
   const [selected, setSelected] = useState<CommunityMember | null>(null);
   const [error, setError] = useState<string | null>(null);
   const myRole = community.data?.myRole ?? null;
@@ -66,7 +67,6 @@ export function CommunityMembersScreen({ communityId }: { communityId: string })
     );
   }
 
-  const term = search.trim().toLocaleLowerCase();
   const row = (m: CommunityMember, staff: boolean) => {
     const name = m.displayName ?? m.username;
     return (
@@ -94,10 +94,9 @@ export function CommunityMembersScreen({ communityId }: { communityId: string })
       {error ? <Notice tone="error" message={error} /> : null}
       <QueryBoundary query={members} loadingLayout="list" emptyTitle={t('communities.members.empty')} emptyIcon="people-outline">
         {(items) => {
-          const found = term ? items.filter((m) => `${m.displayName ?? ''} ${m.username}`.toLocaleLowerCase().includes(term)) : items;
-          const staff = found.filter((m) => m.status === 'active' && m.role !== 'member');
-          const others = found.filter((m) => m.status === 'active' && m.role === 'member');
-          const banned = found.filter((m) => m.status === 'banned');
+          const staff = items.filter((m) => m.status === 'active' && m.role !== 'member');
+          const others = items.filter((m) => m.status === 'active' && m.role === 'member');
+          const banned = items.filter((m) => m.status === 'banned');
           const total = community.data?.memberCount ?? items.length;
           return (
             <>
@@ -108,6 +107,7 @@ export function CommunityMembersScreen({ communityId }: { communityId: string })
           );
         }}
       </QueryBoundary>
+      <LoadMore query={members} />
       <ActionMenu visible={selected !== null} title={selected?.displayName ?? selected?.username ?? ''} actions={selected ? actionsFor(selected) : []} onClose={() => setSelected(null)} />
     </Screen>
   );

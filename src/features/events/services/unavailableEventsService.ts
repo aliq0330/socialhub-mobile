@@ -11,5 +11,5 @@ const no = () => {
 export const unavailableEventsService: EventsService = {
   source: 'unavailable',
   discover: no, get: no, create: no, update: no, join: no, leave: no, respondToInvitation: no, respondToRequest: no, invite: no,
-  cancelInvitation: no, remove: no, setRole: no, setStatus: no, start: no, enter: no, participants: no, peopleMeta: no, reminder: no, setReminder: no, uploadCover: no,
+  cancelInvitation: no, remove: no, setRole: no, setStatus: no, start: no, enter: no, people: no, peopleMeta: no, invitedCount: no, friendsToInvite: no, reminder: no, setReminder: no, uploadCover: no,
 };

@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useCurrentUserId } from '@/features/account/public';
 
+import { usePaged } from '@/shared/paging';
+
 import { communityService } from '../services';
 import type { CommunityCategory, DiscoverSort } from '../types';
 
@@ -26,12 +28,12 @@ export function unwrap<T>(result: { ok: true; value: T } | { ok: false; error: {
 }
 
 export function useDiscoverCommunities(search: string, category: CommunityCategory | null, sort: DiscoverSort) {
-  return useQuery({ queryKey: communityKeys.discover(search, category, sort), queryFn: async () => unwrap(await communityService.discover({ search, category, sort })) });
+  return usePaged({ queryKey: communityKeys.discover(search, category, sort), load: (offset) => communityService.discover({ search, category, sort, offset }), idOf: (c) => c.id });
 }
 
 /** The few communities the Home section recommends: the most popular public ones. */
 export function useRecommendedCommunities() {
-  return useQuery({ queryKey: communityKeys.discover('', null, 'popular'), queryFn: async () => unwrap(await communityService.discover({ sort: 'popular' })).slice(0, 5) });
+  return useQuery({ queryKey: [...communityKeys.all, 'recommended'], queryFn: async () => unwrap(await communityService.discover({ sort: 'popular', size: 5 })).items });
 }
 
 export function useMyCommunities() {
@@ -52,8 +54,9 @@ export function useCommunityChannels(id: string, enabled: boolean) {
   return useQuery({ queryKey: communityKeys.channels(id), queryFn: async () => unwrap(await communityService.listChannels(id)), enabled });
 }
 
-export function useCommunityMembers(id: string) {
-  return useQuery({ queryKey: communityKeys.members(id), queryFn: async () => unwrap(await communityService.listMembers(id)) });
+export function useCommunityMembers(id: string, search = '') {
+  const term = search.trim();
+  return usePaged({ queryKey: [...communityKeys.members(id), term], load: (at) => communityService.listMembers(id, at, term), idOf: (m) => m.userId });
 }
 
 export function useChannelPreviews(id: string, enabled: boolean) {

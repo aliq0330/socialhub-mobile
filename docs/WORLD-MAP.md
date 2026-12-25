@@ -54,6 +54,8 @@ Server: `supabase/migrations/20270110000000_land.sql` and `20270112000000_land_c
 | Long away | `land_sweep()` (pg_cron, 02:17 UTC): 90 days without a visit = a notification, 14 days later the plot is free, the home is kept and coming back costs no fee |
 | Without an account | `PhoneLandService`: one free plot kept on the phone, no neighbours |
 
+The app reads `land_map_seen`, `building_get_seen` and `land_area_seen` (`20270203000000_lighter_lists.sql`): only what changed since the last answer, and a house's outline only when it is new (`docs/DATA-USE.md`).
+
 Prices may be changed with SQL (`land_areas`, `land_styles`, `economy_settings`); then change `PRICES` / `STYLE_PRICES` in `engine/land.ts` with a migration, or the test fails.
 Until the migration has run, the neighbourhoods say "Araziler yakında" and nothing else changes.
 

@@ -6,7 +6,7 @@
  *
  * Pure TypeScript (relative imports only, no enums) so `node --test` can load it.
  */
-import type { EconomyItem, ItemContext, LedgerType, Mission, MissionBoard, Rarity, RuleKind, UnlockRule } from '../types/economy.ts';
+import type { EconomyItem, ItemContext, LedgerType, Mission, MissionBoard, MissionsWaiting, Rarity, RuleKind, UnlockRule } from '../types/economy.ts';
 
 export const GLOBAL_SCOPE = 'global';
 
@@ -193,4 +193,11 @@ export function rewardDay(date: Date): string {
 export function readyMissions(board: MissionBoard): Mission[] {
   let left = board.daily ? Math.max(0, board.daily.cap - board.daily.claimed) : Infinity;
   return board.missions.filter((m) => m.completed && !m.claimed && (m.period !== 'daily' || left-- > 0));
+}
+
+/** How many of them wait in each game. */
+export function waitingOf(ready: readonly Mission[]): MissionsWaiting {
+  const by = new Map<string, number>();
+  for (const m of ready) by.set(m.gameId, (by.get(m.gameId) ?? 0) + 1);
+  return [...by].map(([gameId, count]) => ({ gameId, count }));
 }

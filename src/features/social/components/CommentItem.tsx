@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { isDemoId } from '@/core/demo';
 import { formatAge, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { ReportSheet } from '@/features/moderation';
-import { ActionMenu, Avatar, HeartBurst, Icon, Notice, Text, type MenuAction } from '@/shared/components';
+import { ActionMenu, Avatar, HeartBurst, Icon, type MenuAction, Notice, Photo, Text } from '@/shared/components';
 import { useDoubleTap } from '@/shared/hooks';
 import { formatCount } from '@/shared/utils';
 import { confirmAction } from '@/shared/utils/dialog';
@@ -62,7 +62,7 @@ export function CommentItem({ comment, post, threadAuthorId, onReply, onEdit }: 
 
   const reply = comment.parentId !== null;
   const size = reply ? 28 : 36;
-  const urls = useMediaUrls(comment.image ? [comment.image] : []);
+  const urls = useMediaUrls(comment.image ? [comment.image] : [], true);
   const photo = comment.image ? urls[mediaKey(comment.image)] : undefined;
   const name = comment.author ? (comment.author.displayName ?? comment.author.username ?? t('posts.card.unknownAuthor')) : t('posts.comment.deletedAccount');
   const answered = comment.replyTo && comment.replyTo.id !== threadAuthorId ? (comment.replyTo.displayName ?? comment.replyTo.username) : null;
@@ -137,7 +137,7 @@ export function CommentItem({ comment, post, threadAuthorId, onReply, onEdit }: 
           {comment.body ? <RichText text={comment.body} style={styles.text} /> : null}
           {comment.image ? (
             <View style={styles.photo}>
-              {photo ? <Image source={{ uri: photo }} resizeMode="cover" style={{ width: '100%', height: '100%' }} accessibilityLabel={t('posts.comment.photo')} accessibilityIgnoresInvertColors /> : null}
+              {photo ? <Photo source={{ uri: photo }} style={{ width: '100%', height: '100%' }} accessibilityLabel={t('posts.comment.photo')} /> : null}
             </View>
           ) : null}
           <HeartBurst burst={burst} size={44} />

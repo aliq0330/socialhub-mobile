@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { useCurrentUserId } from '@/features/account/public';
+import { usePaged } from '@/shared/paging';
 import type { ServiceError, ServiceResult } from '@/shared/utils';
 
 import type { RequestDirection } from '../types';
@@ -40,19 +41,53 @@ function useMe(): string | null {
   return useCurrentUserId();
 }
 
-export function useFriendsList() {
+const personId = (p: { userId: string }) => p.userId;
+
+/** My friends a page at a time (`LoadMore`), online ones first. The server searches, so hand it a settled text (`useSettled`). */
+export function useFriends(search = '') {
   const me = useMe();
-  return useQuery({ queryKey: friendKeys.list(me ?? 'none'), queryFn: () => unwrap(socialServices.friendship.listFriends()), enabled: me !== null });
+  const term = search.trim();
+  return usePaged({ queryKey: [...friendKeys.list(me ?? 'none'), term], load: (at) => socialServices.friendship.friendsPage(at, term), idOf: personId, enabled: me !== null });
+}
+
+/** Which of these people are my friends, and whether they are online. */
+export function useFriendsAmong(userIds: readonly string[]) {
+  const me = useMe();
+  const ids = [...new Set(userIds)].sort();
+  return useQuery({
+    queryKey: [...friendKeys.all, 'among', me ?? 'none', ids],
+    queryFn: () => unwrap(socialServices.friendship.friendsAmong(ids)),
+    enabled: me !== null && ids.length > 0,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** How many friends, online friends, waiting requests, blocked and muted people: numbers only. */
+export function useFriendsSummary() {
+  const me = useMe();
+  return useQuery({ queryKey: [...friendKeys.all, 'summary', me ?? 'none'], queryFn: () => unwrap(socialServices.friendship.summary()), enabled: me !== null });
 }
 
 export function useFriendRequests(direction: RequestDirection) {
   const me = useMe();
-  return useQuery({ queryKey: friendKeys.requests(me ?? 'none', direction), queryFn: () => unwrap(socialServices.friendship.listRequests(direction)), enabled: me !== null });
+  return usePaged({ queryKey: friendKeys.requests(me ?? 'none', direction), load: (at) => socialServices.friendship.requestsPage(direction, at), idOf: personId, enabled: me !== null });
+}
+
+/** The open requests of these people to me: for the buttons on a notification. */
+export function useRequestsFrom(userIds: readonly string[]) {
+  const me = useMe();
+  const ids = [...new Set(userIds)].sort();
+  return useQuery({
+    queryKey: [...friendKeys.all, 'requestsFrom', me ?? 'none', ids],
+    queryFn: () => unwrap(socialServices.friendship.requestsFrom(ids)),
+    enabled: me !== null && ids.length > 0,
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useBlockedUsers() {
   const me = useMe();
-  return useQuery({ queryKey: friendKeys.blocked(me ?? 'none'), queryFn: () => unwrap(socialServices.blocks.listBlocked()), enabled: me !== null });
+  return usePaged({ queryKey: friendKeys.blocked(me ?? 'none'), load: (at) => socialServices.blocks.blockedPage(at), idOf: personId, enabled: me !== null });
 }
 
 /** Debounced search by username or display name. Terms under 2 characters send nothing. */

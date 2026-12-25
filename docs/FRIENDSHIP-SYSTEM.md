@@ -40,6 +40,10 @@ and a presence heartbeat runs every 60 s while the app is in the foreground.
 
 Other modules extend someone's profile page through the `account.publicProfile` extension point (friends adds count + actions, avatar adds the preview), so `account` never imports them.
 
+Lists come in pages, numbers and single people from their own functions (`friends_page`, `friends_summary`, `friends_among`, `friend_requests_page`,
+`blocked_users_page`; migration `20270203000000_lighter_lists.sql`, `docs/DATA-USE.md`). Hooks: `useFriends(search)`, `useFriendsSummary()`, `useFriendsAmong(ids)`,
+`useRequestsFrom(ids)`. There is no hook that reads every friend.
+
 ## Verification
 
 Local Postgres 81/81, live API 58/58, the app's own service classes live 49/49 (see `supabase/verification/README.md`). Unit tests: `friends.test.ts` (37).

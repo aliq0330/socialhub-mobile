@@ -8,7 +8,8 @@ import { useCurrentUserId, useUserSettings } from '@/features/account/public';
 
 import { isLookingAt, isQuietPlace, newestIncoming, staleAfter } from '../domain/inbox';
 import { notificationRoute } from '../domain/notificationView';
-import { chatKeys, refreshInbox, unwrap } from '../hooks/chatQueries';
+import { refreshInbox } from '../hooks/chatQueries';
+import { catchUpConversations, knownConversation, syncConversations } from '../hooks/conversationSync';
 import { useNotificationText } from '../hooks/useNotificationText';
 import { chatServices } from '../services';
 import type { ChatNotification, Conversation } from '../types';
@@ -45,6 +46,9 @@ export function InboxRuntime() {
     let live = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let conversations = new Map<string, number>();
+    /** Something may have been missed: the first connection, a new one, or the app was in the background. */
+    let away = false;
+    let at: string | null = null;
     let notifications = new Set<string>();
     const shown = new Map<string, number>();
 
@@ -53,7 +57,17 @@ export function InboxRuntime() {
       const [chats, news] = [conversations, notifications];
       conversations = new Map();
       notifications = new Set();
+      const behind = away;
+      away = false;
       refreshInbox(queryClient);
+      if (behind) at = await catchUpConversations(queryClient, at);
+      // Only the chats that were named, and not one whose row says it already (my own message, or read on this phone).
+      const stale = [...chats].filter(([id, seq]) => {
+        const row = knownConversation(queryClient, id);
+        return !row || seq === 0 || (row.lastMessageSeq ?? 0) < seq || row.unreadCount > 0;
+      });
+      const changed = await syncConversations(queryClient, stale.map(([id]) => id));
+      if (!live) return undefined;
       if (AppState.currentState !== 'active' || isQuietPlace(now.current.pathname) || now.current.prefs?.push === false) return;
 
       if (news.size > 0) {
@@ -62,8 +76,7 @@ export function InboxRuntime() {
         if (live && fresh && !isLookingAt(now.current.pathname, notificationRoute(fresh), [ROUTES.chatNotifications])) return setArrived({ kind: 'notification', notification: fresh });
       }
       if (chats.size > 0) {
-        const list = await queryClient.fetchQuery({ queryKey: chatKeys.conversations('all'), queryFn: async () => unwrap(await chatServices.chat.listConversations('all')), staleTime: 0 }).catch(() => []);
-        const next = newestIncoming(list, chats, userId, shown);
+        const next = newestIncoming(changed, chats, userId, shown);
         if (!live || !next) return undefined;
         shown.set(next.id, next.lastMessageSeq ?? 0);
         const wanted = next.type === 'direct' ? now.current.prefs?.messages : now.current.prefs?.groups;
@@ -87,11 +100,15 @@ export function InboxRuntime() {
         soon();
       },
       onStatus: (status) => {
-        if (status === 'connected') soon();
+        if (status !== 'connected') return;
+        away = true;
+        soon();
       },
     });
     const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'active') soon();
+      if (state !== 'active') return;
+      away = true;
+      soon();
     });
     return () => {
       live = false;

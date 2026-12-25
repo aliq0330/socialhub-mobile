@@ -5,18 +5,23 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCurrentUserId } from '@/features/account/public';
 
 import { applyReactionDelta, toggleMine } from '../domain/reactions';
-import { confirmedStatus, highestSeq, lowestSeq, markStatus, mergeMessages } from '../domain/messageList';
+import { confirmedStatus, highestSeq, lowestSeq, markStatus, mergeMessages, mergeReceipts } from '../domain/messageList';
 import { activeTypers, applyTyping, pruneTyping, shouldSendTyping, type TypingState } from '../domain/typing';
 import { chatServices, newMessageId } from '../services';
 import type { RealtimeStatus } from '../services/chatService';
 import type { ChatMessage, DeliveryStatus, OutgoingMessage, Receipts } from '../types';
 import { chatKeys, refreshInbox } from './chatQueries';
+import { knownConversation, patchConversation, syncConversations } from './conversationSync';
 
 export type RoomLoad = 'loading' | 'ready' | 'error';
 
 const PAGE = 30;
 const TYPING_IDLE_MS = 3000;
 const SAFETY_NET_MS = 60_000;
+/** People who read in the same moment are asked for together. */
+const RECEIPT_COALESCE_MS = 800;
+/** How often everybody's pointers are read again without a reason. */
+const RECEIPTS_AGAIN_MS = 10 * 60_000;
 const noReceipts: Receipts = { readUpTo: {}, deliveredUpTo: {} };
 
 export interface SendInput {
@@ -33,7 +38,7 @@ export interface SendInput {
  * reconnect, typing, and read pointers. The server is the source of truth: a message is "sent" only once
  * `send_message` answered, and anything missed while offline is reloaded by `seq` after the channel reconnects.
  */
-export function useChatRoom(conversationId: string) {
+export function useChatRoom(conversationId: string, channel = false) {
   const userId = useCurrentUserId();
   const queryClient = useQueryClient();
   const service = chatServices.chat;
@@ -55,6 +60,9 @@ export function useChatRoom(conversationId: string) {
   const typingStop = useRef<ReturnType<typeof setTimeout> | null>(null);
   const subscription = useRef<{ sendTyping(t: boolean): void; close(): void } | null>(null);
   const catchingUp = useRef(false);
+  const receiptsReadAt = useRef(0);
+  const movedPeople = useRef(new Set<string>());
+  const receiptTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const alive = useRef(true);
 
   const apply = useCallback((update: (current: ChatMessage[]) => ChatMessage[]) => {
@@ -64,9 +72,29 @@ export function useChatRoom(conversationId: string) {
   }, []);
 
   const loadReceipts = useCallback(async () => {
+    // A community channel has no pointers of others and is in no list of chats.
+    if (channel) return;
+    receiptsReadAt.current = Date.now();
     const result = await service.receipts(conversationId);
     if (alive.current && result.ok) setReceipts(result.value);
-  }, [service, conversationId]);
+  }, [service, conversationId, channel]);
+
+  /** Somebody read on: only their pointers are asked for, and everybody who did in the same moment is one question. */
+  const noteReceipt = useCallback(
+    (person: string) => {
+      if (channel || person === '' || person === userId) return;
+      movedPeople.current.add(person);
+      receiptTimer.current ??= setTimeout(() => {
+        receiptTimer.current = null;
+        const people = [...movedPeople.current];
+        movedPeople.current.clear();
+        void service.receipts(conversationId, people).then((result) => {
+          if (alive.current && result.ok) setReceipts((cur) => mergeReceipts(cur, result.value));
+        });
+      }, RECEIPT_COALESCE_MS);
+    },
+    [service, conversationId, userId, channel],
+  );
 
   const markRead = useCallback(() => {
     if (AppState.currentState !== 'active') return;
@@ -75,12 +103,15 @@ export function useChatRoom(conversationId: string) {
     lastRead.current = top;
     void service.markRead(conversationId, top).then((r) => {
       if (!r.ok) lastRead.current = Math.max(0, top - 1);
-      else refreshInbox(queryClient);
+      else {
+        patchConversation(queryClient, conversationId, { unreadCount: 0 });
+        refreshInbox(queryClient);
+      }
     });
   }, [service, conversationId, queryClient]);
 
   /** Loads everything newer than what is on screen. Used after the first connect and after every reconnect. */
-  const catchUp = useCallback(async () => {
+  const catchUp = useCallback(async (missed = true) => {
     if (catchingUp.current) return;
     catchingUp.current = true;
     try {
@@ -93,7 +124,7 @@ export function useChatRoom(conversationId: string) {
         if (!page.value.hasMore) break;
       }
       markRead();
-      void loadReceipts();
+      if (missed || Date.now() - receiptsReadAt.current > RECEIPTS_AGAIN_MS) void loadReceipts();
     } finally {
       catchingUp.current = false;
     }
@@ -150,10 +181,10 @@ export function useChatRoom(conversationId: string) {
         if (e.userId === userId) return;
         apply((cur) => cur.map((m) => (m.id === e.messageId ? { ...m, reactions: applyReactionDelta(m.reactions, e.emoji, e.added) } : m)));
       },
-      onReceipt: () => void loadReceipts(),
+      onReceipt: (e) => noteReceipt(e.userId),
       onMembership: () => {
         void queryClient.invalidateQueries({ queryKey: chatKeys.detail(conversationId) });
-        void queryClient.invalidateQueries({ queryKey: chatKeys.conversationsAll() });
+        if (!channel) void syncConversations(queryClient, [conversationId]);
       },
       onTyping: (e) => setTyping((cur) => applyTyping(cur, e.userId, e.typing, Date.now())),
       onStatus: (status) => {
@@ -175,12 +206,15 @@ export function useChatRoom(conversationId: string) {
 
     // Safety net: a hint can get lost on its way without the connection noticing.
     const net = setInterval(() => {
-      if (AppState.currentState === 'active') void catchUp();
+      if (AppState.currentState === 'active') void catchUp(false);
     }, SAFETY_NET_MS);
 
     return () => {
       alive.current = false;
       clearInterval(net);
+      if (receiptTimer.current) clearTimeout(receiptTimer.current);
+      receiptTimer.current = null;
+      movedPeople.current.clear();
       appState.remove();
       if (typingStop.current) clearTimeout(typingStop.current);
       if (lastTypingSent.current !== null) sub.sendTyping(false);
@@ -232,13 +266,14 @@ export function useChatRoom(conversationId: string) {
           return rest;
         });
         apply((cur) => mergeMessages(cur, [result.value]));
-        void queryClient.invalidateQueries({ queryKey: chatKeys.conversationsAll() });
+        // The database announces it on my inbox topic too (InboxRuntime); this is for a phone that is not connected right now.
+        if (!channel && (knownConversation(queryClient, conversationId)?.lastMessageSeq ?? 0) < (result.value.seq ?? 0)) void syncConversations(queryClient, [conversationId]);
       } else {
         apply((cur) => markStatus(cur, outgoing.clientId, 'failed'));
         setErrors((cur) => ({ ...cur, [outgoing.clientId]: result.error.message }));
       }
     },
-    [service, apply, queryClient],
+    [service, apply, queryClient, conversationId, channel],
   );
 
   /** Shows the message at once as "sending" (this device only); `deliver` confirms it when the server answers. */

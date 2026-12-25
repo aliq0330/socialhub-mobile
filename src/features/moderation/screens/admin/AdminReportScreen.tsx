@@ -1,12 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { formatDateTime, useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
-import { ActionMenu, Avatar, Badge, Button, Card, ErrorState, ListGroup, ListRow, LoadingState, Notice, Screen, Text, TextField } from '@/shared/components';
+import { ActionMenu, Avatar, Badge, Button, Card, ErrorState, ListGroup, ListRow, LoadingState, Notice, Photo, Screen, Text, TextField } from '@/shared/components';
 
 import { AdminGate } from '../../components/AdminGate';
 import { TextPrompt, byLine } from '../../components/Bits';
@@ -59,7 +59,7 @@ function EvidenceMedia({ files }: { files: EvidenceFile[] }) {
       {files.map((f) => {
         const url = urls.data?.[`${f.bucket}/${f.path}`];
         return f.kind === 'image' && url ? (
-          <Image key={f.path} source={{ uri: url }} style={{ width: 96, height: 96, borderRadius: 10 }} resizeMode="cover" accessibilityIgnoresInvertColors />
+          <Photo key={f.path} source={{ uri: url }} style={{ width: 96, height: 96, borderRadius: 10 }} />
         ) : (
           <Text key={f.path} variant="caption" tone="secondary" selectable>{f.kind === 'video' ? t('moderation.admin.report.videoFile') : t('moderation.admin.report.fileMissing')}</Text>
         );

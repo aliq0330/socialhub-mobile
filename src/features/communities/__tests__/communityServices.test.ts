@@ -28,8 +28,24 @@ describe('SupabaseCommunityService', () => {
     const { client, calls } = fakeRpc({ discover_communities: () => ({ data: [{ id: CID, name: 'Pixel', category: 'gaming', visibility: 'public', member_count: 3 }] }) });
     const r = await new SupabaseCommunityService(client).discover({ search: ' pix ', category: 'gaming', sort: 'new' });
     assert.ok(r.ok);
-    if (r.ok) assert.equal(r.value[0]?.name, 'Pixel');
+    if (r.ok) assert.equal(r.value.items[0]?.name, 'Pixel');
     assert.deepEqual(calls[0]?.args, { search: 'pix', cat: 'gaming', sort: 'new', lim: 30, off: 0 });
+  });
+
+  it('asks for members, requests, invites and reports in pages, and for the numbers alone', async () => {
+    const { client, calls } = fakeRpc({
+      community_members_page: () => ({ data: [] }), join_requests_page: () => ({ data: [] }), community_invites_page: () => ({ data: [] }), community_reports_page: () => ({ data: [] }),
+      community_waiting: () => ({ data: { requests: 4, reports: null } }),
+    });
+    const s = new SupabaseCommunityService(client);
+    await s.listMembers(CID, 50, ' ada ');
+    await s.listRequests(CID, 30);
+    await s.listInvites(CID, null);
+    await s.listReports(CID, null);
+    assert.deepEqual(await s.waiting(CID), { ok: true, value: { requests: 4, reports: null } });
+    assert.deepEqual(calls.map((c) => c.args), [
+      { cid: CID, search: 'ada', lim: 50, off: 50 }, { cid: CID, lim: 30, off: 30 }, { cid: CID, lim: 30, off: 0 }, { cid: CID, lim: 30, off: 0 }, { cid: CID },
+    ]);
   });
 
   it('creates a community with a trimmed name and defaults', async () => {
@@ -74,9 +90,9 @@ describe('MockCommunityService', () => {
   it('lists demo communities and refuses everything that needs a server', async () => {
     const service = new MockCommunityService();
     const list = await service.discover({});
-    assert.ok(list.ok && list.value.length > 0);
+    assert.ok(list.ok && list.value.items.length > 0);
     const filtered = await service.discover({ search: 'zzzz-no-match' });
-    assert.ok(filtered.ok && filtered.value.length === 0);
+    assert.ok(filtered.ok && filtered.value.items.length === 0);
     for (const result of [await service.join(CID), await service.createInvite(CID), await service.kick(CID, CID)]) {
       assert.equal(result.ok, false);
       if (!result.ok) assert.equal(result.error.code, 'not_configured');

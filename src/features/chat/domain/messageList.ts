@@ -1,4 +1,4 @@
-import type { ChatMessage, DeliveryStatus } from '../types/index.ts';
+import type { ChatMessage, DeliveryStatus, Receipts } from '../types/index.ts';
 
 /**
  * Pure helpers for the list of messages a chat screen shows. The server order is `seq`; messages that
@@ -87,4 +87,9 @@ export function startsGroup(list: readonly ChatMessage[], index: number): boolea
   if (prev.type === 'system' || m.type === 'system') return true;
   if (prev.sender?.id !== m.sender?.id) return true;
   return new Date(m.createdAt).getTime() - new Date(prev.createdAt).getTime() > 5 * 60 * 1000 || startsNewDay(list, index);
+}
+
+/** The pointers of some people put over the ones known. */
+export function mergeReceipts(current: Receipts, some: Receipts): Receipts {
+  return { readUpTo: { ...current.readUpTo, ...some.readUpTo }, deliveredUpTo: { ...current.deliveredUpTo, ...some.deliveredUpTo } };
 }

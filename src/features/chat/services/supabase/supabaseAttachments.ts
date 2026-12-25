@@ -1,8 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
+import { KEEP_HEADER } from '../../../../shared/media/photoRules.ts';
+import { sendFile } from '../../../../shared/media/upload.ts';
 import { chatError } from '../../errors.ts';
 import { messageTypeForMime, storageExtension, validateFile } from '../../domain/validation.ts';
+import type { PickedFile } from '../../types/index.ts';
 import type { AttachmentService, UploadedAttachment } from '../chatService.ts';
 
 export type AttachmentClient = Pick<SupabaseClient, 'auth' | 'storage'>;
@@ -21,6 +24,8 @@ export interface AttachmentDeps {
   anonKey: string;
   transport: UploadTransport;
   randomId: () => string;
+  /** Makes the small copy of a photo for the bubbles and lists; null when it needs none. */
+  smallCopy?: (photo: PickedFile) => Promise<{ uri: string; mimeType: string } | null>;
 }
 
 const BUCKET_FOR = { image: 'chat-images', video: 'chat-videos', audio: 'chat-audio', file: 'chat-files' } as const;
@@ -49,15 +54,24 @@ export class SupabaseAttachmentService implements AttachmentService {
     if (!token) return fail('not_signed_in', chatError('not_signed_in').message);
 
     const bucket = BUCKET_FOR[type];
-    const path = `${conversationId}/${userId}/${this.deps.randomId()}.${storageExtension(file.name, file.mime)}`;
     const base = this.deps.supabaseUrl.replace(/\/+$/, '');
+    let path: string;
     try {
-      const response = await this.deps.transport({
-        url: `${base}/storage/v1/object/${bucket}/${path}`,
-        headers: { apikey: this.deps.anonKey, Authorization: `Bearer ${token}`, 'x-upsert': 'false' },
+      const { path: sent, answer: response } = await sendFile({
+        name: `${conversationId}/${userId}/${this.deps.randomId()}`,
+        extension: storageExtension(file.name, file.mime),
         file: { uri: file.uri, mimeType: file.mime },
-        onProgress,
+        small: type === 'image' ? ((await this.deps.smallCopy?.(file)) ?? null) : null,
+        send: (to, what, isFile) =>
+          this.deps.transport({
+            url: `${base}/storage/v1/object/${bucket}/${to}`,
+            headers: { apikey: this.deps.anonKey, Authorization: `Bearer ${token}`, 'x-upsert': 'false', ...KEEP_HEADER },
+            file: what,
+            onProgress: isFile ? onProgress : undefined,
+          }),
+        drop: (lost) => this.deps.client.storage.from(bucket).remove([lost]),
       });
+      path = sent;
       if (response.status === 0) return fail('network', chatError('upload_failed').message);
       if (response.status === 401 || response.status === 403) return fail('forbidden', chatError('forbidden').message);
       if (response.status === 413) return fail('file_too_large', chatError('file_too_large').message);

@@ -1,9 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { Image, Pressable, View, type DimensionValue, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, View, type DimensionValue, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme, withAlpha } from '@/core/theme';
 
+import { Photo } from './Photo';
 import { Text } from './Text';
 
 interface ImageTileProps {
@@ -33,7 +34,7 @@ export function ImageTile({ source, height, width, title, subtitle, badge, radiu
       disabled={!onPress}
       style={({ pressed }) => [{ height, width, borderRadius: radius, overflow: 'hidden', backgroundColor: colors.surface, opacity: pressed ? 0.9 : 1 }, style]}
     >
-      <Image source={source} resizeMode="cover" accessibilityIgnoresInvertColors style={{ position: 'absolute', width: '100%', height: '100%' }} />
+      <Photo source={source} style={{ position: 'absolute', width: '100%', height: '100%' }} />
       {title ? (
         <LinearGradient colors={[withAlpha(colors.photoShade, 0), withAlpha(colors.photoShade, 0.9)]} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 40, paddingHorizontal: 14, paddingBottom: 12 }}>
           <Text variant="bodyStrong" numberOfLines={2} style={{ color: colors.onPhoto, fontSize: 15, fontWeight: '700' }}>

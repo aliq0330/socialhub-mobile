@@ -96,6 +96,20 @@ describe('SupabaseRoomService', () => {
     assert.deepEqual(byFn.update_room, { rid: 'r1', new_name: 'N', new_capacity: 5, new_access: null, new_password: null, new_status: 'locked' });
   });
 
+  it('asks for a part of the rooms, and makes the same answer from an older whole list', async () => {
+    const query = { venueId: 'cafe', limit: 1, search: ' ca ', me: 'u1' };
+    const row = (id: string, name: string, n: number) => ({ ...ROOM_ROW, id, name, participant_count: n });
+    const now = fakeClient({ room_page: { data: { hash: 'h', value: { total: 3, inside: 6, more: true, rooms: [row('r1', 'Cafe', 1)] } } } });
+    const a = await new SupabaseRoomService(now as never).roomPage(query);
+    assert.deepEqual(now.calls[0]!.args, { venue: 'cafe', lim: 1, search: 'ca', only_: null, room: null, seen: null });
+    const before = fakeClient({ room_page: { error: { code: 'PGRST202', message: 'x' } }, list_rooms: { data: [row('r1', 'Cafe', 1), row('r2', 'Cats', 2), row('r3', 'Cave', 3)] } });
+    const b = await new SupabaseRoomService(before as never).roomPage(query);
+    assert.ok(a.ok && b.ok);
+    assert.deepEqual(b.value, a.value);
+    const mine = await new SupabaseRoomService(before as never).roomPage({ venueId: 'cafe', limit: 5, only: 'mine', me: 'somebody' });
+    assert.ok(mine.ok && mine.value.rooms.length === 0 && mine.value.total === 3);
+  });
+
   it('a thrown network error becomes a "network" result, never an exception', async () => {
     const c = { rpc: async () => { throw new Error('Network request failed'); }, from: () => ({}) };
     const r = await new SupabaseRoomService(c as never).listRooms('cafe');
@@ -123,7 +137,7 @@ describe('SupabaseChatService', () => {
 describe('SupabaseEventsService', () => {
   it('maps events and returns the room id when starting or entering', async () => {
     const c = fakeClient({
-      list_events: { data: [{ id: 'e1', title: 'T', description: '', event_type: 'concert', venue_id: 'concert-arena', starts_at: 'a', ends_at: 'b', max_participants: 50, access: 'public', status: 'live', room_id: 'r9', owner_id: 'o', owner_username: 'bob', going_count: 4, my_status: 'going' }] },
+      list_events_seen: { data: { hash: 'h', value: [{ id: 'e1', title: 'T', description: '', event_type: 'concert', venue_id: 'concert-arena', starts_at: 'a', ends_at: 'b', max_participants: 50, access: 'public', status: 'live', room_id: 'r9', owner_id: 'o', owner_username: 'bob', going_count: 4, my_status: 'going' }] } },
       start_event: { data: { room_id: 'r9' } }, enter_event: { data: { room_id: 'r9' } },
     });
     const s = new SupabaseEventsService(c as never);

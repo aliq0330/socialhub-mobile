@@ -94,6 +94,7 @@ export default {
     profileFound: 'Profile not found',
     public: 'Public',
     remove: 'Remove',
+    loadMore: 'Show more',
     retry: 'Retry',
     room: 'You are not in this room.',
     roomChat: 'Room chat',

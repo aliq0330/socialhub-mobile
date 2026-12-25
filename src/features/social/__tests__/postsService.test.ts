@@ -17,7 +17,7 @@ interface Fake {
   service: SupabasePostsService;
 }
 
-function fake(opts: { rpc?: (name: string, args?: Record<string, unknown>) => { data?: unknown; error?: { message: string } }; uploadStatus?: number; session?: boolean } = {}): Fake {
+function fake(opts: { rpc?: (name: string, args?: Record<string, unknown>) => { data?: unknown; error?: { message: string } }; uploadStatus?: number; session?: boolean; small?: boolean } = {}): Fake {
   const calls: Fake['calls'] = [];
   const removed: Fake['removed'] = [];
   const uploads: UploadRequest[] = [];
@@ -40,6 +40,7 @@ function fake(opts: { rpc?: (name: string, args?: Record<string, unknown>) => { 
   } as unknown as PostsClient;
   const service = new SupabasePostsService({
     client, supabaseUrl: 'https://x.supabase.co/', anonKey: 'anon', randomId: () => `r${++n}`,
+    smallCopy: opts.small ? async () => ({ uri: 'file:///small.jpg', mimeType: 'image/jpeg' }) : undefined,
     transport: async (req) => {
       uploads.push(req);
       return { status: opts.uploadStatus ?? 200, body: '' };
@@ -79,6 +80,15 @@ describe('SupabasePostsService', () => {
     assert.equal(args.p_community_id, null);
     assert.deepEqual(args.p_media.map((m) => m.path), ['p1/u1/r1.jpg', 'p1/u1/r2.png']);
     assert.equal(args.p_media[0]?.size, 1000);
+  });
+
+  it('a large photo is sent with its small copy, and the post keeps the name that says so', async () => {
+    const f = fake({ small: true, rpc: () => ({ data: postJson('p1') }) });
+    assert.ok((await f.service.publish({ id: 'p1', body: 'x', visibility: 'public', communityId: null, files: [photo] })).ok);
+    assert.deepEqual(f.uploads.map((u) => [u.url.split('/').pop(), u.file.uri, u.headers['cache-control']]), [['r1.jpgs', 'file:///small.jpg', 'max-age=31536000'], ['r1.jpgl', 'file:///a.jpg', 'max-age=31536000']]);
+    assert.equal((f.calls[0]?.args as { p_media: Array<{ path: string }> }).p_media[0]?.path, 'p1/u1/r1.jpgl');
+    await (f.service as unknown as { removeFiles(x: unknown): Promise<void> }).removeFiles([{ bucket: 'post-images', path: 'p1/u1/r1.jpgl' }]);
+    assert.deepEqual(f.removed, [{ bucket: 'post-images', paths: ['p1/u1/r1.jpgl', 'p1/u1/r1.jpgs'] }]);
   });
 
   it('a video goes to the video bucket', async () => {

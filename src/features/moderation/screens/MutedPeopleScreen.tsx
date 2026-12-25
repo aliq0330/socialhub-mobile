@@ -1,5 +1,5 @@
 import { formatDate, useT } from '@/core/i18n';
-import { Avatar, Button, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, Notice, Screen } from '@/shared/components';
+import { Avatar, Button, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, LoadMore, Notice, Screen } from '@/shared/components';
 
 import { LiveOnly } from '../components/Bits';
 import { useMutedPeople, useSetMuted } from '../hooks/useModeration';
@@ -14,6 +14,7 @@ function Body() {
   const setMuted = useSetMuted();
   if (q.isPending) return <LoadingState layout="list" count={3} />;
   if (q.isError) return <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />;
+  const people = q.data ?? [];
   const left = (p: MutedPerson) =>
     p.expiresAt
       ? t('moderation.muted.daysLeft', { count: Math.max(1, Math.ceil((new Date(p.expiresAt).getTime() - Date.now()) / DAY)) })
@@ -21,9 +22,9 @@ function Body() {
   return (
     <>
       {setMuted.isError ? <Notice tone="error" message={setMuted.error.message} /> : null}
-      {q.data.length > 0 ? (
+      {people.length > 0 ? (
         <ListGroup>
-          {q.data.map((p) => (
+          {people.map((p) => (
             <ListRow
               key={p.id}
               leading={<Avatar name={personLabel(p)} uri={p.avatarUrl} userId={p.id} size={44} />}
@@ -34,9 +35,10 @@ function Body() {
           ))}
         </ListGroup>
       ) : null}
+      <LoadMore query={q} />
       <EmptyState
         icon="bell"
-        title={q.data.length === 0 ? t('moderation.muted.empty') : t('moderation.muted.noOneElse')}
+        title={people.length === 0 ? t('moderation.muted.empty') : t('moderation.muted.noOneElse')}
         description={t('moderation.muted.emptyHint')}
       />
     </>

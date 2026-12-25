@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { clipLength, MAX_PICKS, panelSizes, settlePanel, shrinkTo, togglePick } from '../domain/attachPanel.ts';
+import { clipLength, MAX_PICKS, panelSizes, settlePanel, togglePick } from '../domain/attachPanel.ts';
 
 describe('the attachment panel', () => {
   it('photos are sent in the order they were tapped; a second tap lets go of one', () => {
@@ -31,10 +31,5 @@ describe('the attachment panel', () => {
   });
   it('writes the length of a clip', () => {
     assert.deepEqual([0, 7_400, 750_000, 3_723_000, -5].map(clipLength), ['0:00', '0:07', '12:30', '1:02:03', '0:00']);
-  });
-  it('shrinks only the longer side, and only when it is too long', () => {
-    assert.equal(shrinkTo(2560, 1440), null);
-    assert.deepEqual(shrinkTo(4032, 3024), { width: 2560 });
-    assert.deepEqual(shrinkTo(3024, 4032), { height: 2560 });
   });
 });

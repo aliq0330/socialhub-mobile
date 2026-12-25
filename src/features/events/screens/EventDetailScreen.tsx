@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, RefreshControl, ScrollView, Share, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCurrentUserId } from '@/features/account/public';
@@ -12,12 +12,12 @@ import { formatDate, formatTime, getActiveLanguage, INTL_LOCALES, useT } from '@
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
 import { useVenueTypes } from '@/features/venues';
-import { Avatar, Badge, Button, Card, EmptyState, FaceStack, Icon, IconButton, ListGroup, ListRow, Notice, Screen, Text } from '@/shared/components';
+import { Avatar, Badge, Button, Card, EmptyState, FaceStack, Icon, IconButton, ListGroup, ListRow, Notice, Photo, Screen, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { clockDiffers, clockInZone, deviceTimeZone } from '../engine/time';
 import { HOST_ACTION_STATUS, canEdit, displayCategory, hostActions, isHost, isStaff, primaryAction, startsIn, type HostAction } from '../engine/rules';
-import { useEvent, useEventAction, useEventPeople, useEventReminder } from '../hooks/eventQueries';
+import { useEvent, useEventAction, useEventFaces, useEventReminder } from '../hooks/eventQueries';
 import { ACCESS_LABEL, CATEGORY_LABEL, HOST_ACTION_LABEL, JOIN_MODE_LABEL, PRIMARY_ACTION_LABEL, STATUS_LABEL } from '../labels';
 import { eventsService } from '../services';
 
@@ -44,7 +44,7 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
   const query = useEvent(eventId);
   const action = useEventAction();
   const venues = useVenueTypes();
-  const people = useEventPeople(eventId, query.data !== undefined);
+  const people = useEventFaces(eventId, query.data !== undefined);
   const reminder = useEventReminder(eventId);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -111,14 +111,14 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
   const share = () => void Share.share({ message: `${event.title} · ${formatDate(event.startsAt, 'long')} ${formatTime(event.startsAt)}` });
   const decline = event.myStatus === 'invited';
   const venue = venues.find((v) => v.definition.id === event.venueId)?.definition.name ?? event.venueId;
-  const going = (people.data ?? []).filter((p) => p.status === 'going');
+  const going = people.data ?? [];
   const primaryIcon = main === 'enter' || main === 'start' ? 'arrow-right' : main === 'leave' || main === 'withdraw' || main === 'leaveWaitlist' ? 'close' : 'check';
   const quiet = main === 'leave' || main === 'withdraw' || main === 'leaveWaitlist';
   const back = () => (router.canGoBack() ? router.back() : router.replace(ROUTES.events));
 
   return (
     <View style={styles.root}>
-      <Image source={event.coverImage ? { uri: event.coverImage } : venueCardArt(event.venueId)} resizeMode="cover" style={styles.picture} accessibilityLabel={venue} accessible />
+      <Photo source={event.coverImage ? { uri: event.coverImage } : venueCardArt(event.venueId)} style={styles.picture} accessibilityLabel={venue} accessible />
       <View style={[styles.floating, { top: insets.top + 4 }]}>
         <IconButton icon="chevron-left" variant="glass" label={t('common.shared.back')} onPress={back} />
         <IconButton icon="send" variant="glass" label={t('events.detail.share')} onPress={share} />

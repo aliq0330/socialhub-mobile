@@ -1,6 +1,8 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback } from 'react';
 
+import { preparePhoto } from '@/shared/media';
+
 import { translate } from '../../../core/i18n/translate.ts';
 import type { PickedMedia } from '../types';
 
@@ -20,7 +22,7 @@ async function sizeOfUri(uri: string): Promise<number> {
 async function fromAsset(asset: ImagePicker.ImagePickerAsset): Promise<PickedMedia> {
   const video = asset.type === 'video';
   const name = asset.fileName ?? asset.uri.split('/').pop() ?? (video ? 'video.mp4' : 'photo.jpg');
-  return {
+  const file: PickedMedia = {
     uri: asset.uri,
     name,
     mime: asset.mimeType ?? mimeFromName(name) ?? (video ? 'video/mp4' : 'image/jpeg'),
@@ -29,6 +31,7 @@ async function fromAsset(asset: ImagePicker.ImagePickerAsset): Promise<PickedMed
     height: asset.height,
     durationMs: asset.duration ?? undefined,
   };
+  return video ? file : preparePhoto(file);
 }
 
 /** Library and camera for post photos and videos. A refused permission comes back as a readable message. */

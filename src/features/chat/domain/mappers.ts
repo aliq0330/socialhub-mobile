@@ -113,6 +113,7 @@ export function mapConversation(raw: unknown, now: number = Date.now()): Convers
     otherUserId: str(c.other_user_id),
     otherUsername: str(c.other_username),
     lastMessageAt: str(c.last_message_at),
+    sortAt: str(c.sort_at),
     lastMessageSeq: num(c.last_message_seq),
     lastMessageType: c.last_message_type ? mtype(c.last_message_type) : null,
     lastMessagePreview: str(c.last_message_preview),

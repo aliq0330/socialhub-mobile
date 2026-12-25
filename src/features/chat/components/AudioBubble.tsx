@@ -1,4 +1,5 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useT } from '@/core/i18n';
@@ -7,16 +8,21 @@ import { useTheme, withAlpha } from '@/core/theme';
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
-/** Plays one voice message from a signed URL. Not verified on a device yet. */
+/** Plays one voice message from a signed URL; it is downloaded when play is pressed, not when the chat is opened. Not verified on a device yet. */
 export function AudioBubble({ url, durationMs, mine }: { url: string; durationMs: number | null; /** On my lime bubble the controls are dark. */ mine: boolean }) {
   const t = useT();
   const { colors } = useTheme();
   const ink = mine ? colors.onPrimary : colors.primaryInk;
-  const player = useAudioPlayer(url);
+  const [source, setSource] = useState<string | null>(null);
+  const player = useAudioPlayer(source);
+  useEffect(() => {
+    if (source) player.play();
+  }, [source, player]);
   const status = useAudioPlayerStatus(player);
   const total = status.duration > 0 ? status.duration : (durationMs ?? 0) / 1000;
   const toggle = () => {
-    if (status.playing) player.pause();
+    if (!source) setSource(url);
+    else if (status.playing) player.pause();
     else {
       if (status.didJustFinish || (total > 0 && status.currentTime >= total - 0.1)) void player.seekTo(0);
       player.play();

@@ -1,12 +1,12 @@
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
-import { Icon, Text } from '@/shared/components';
+import { Icon, Photo, Text } from '@/shared/components';
 import { useDoubleTap } from '@/shared/hooks';
 
 import { mediaKey, useMediaUrls } from '../hooks/postQueries';
@@ -45,7 +45,7 @@ function PhotoTile({ url, index, total, onOpen, onDoubleTap }: { url: string | u
       accessibilityHint={onOpen ? t('posts.viewer.openHint') : undefined}
     >
       {url && !failed ? (
-        <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" onError={() => setFailed(true)} accessibilityIgnoresInvertColors />
+        <Photo source={{ uri: url }} style={{ width: '100%', height: '100%' }} onError={() => setFailed(true)} />
       ) : (
         <Placeholder failed={failed} />
       )}
@@ -89,7 +89,7 @@ function ActiveVideo({ url }: { url: string }) {
  */
 export function MediaGrid({ media, full = false, postId, height, onDoubleTap }: { media: readonly PostMedia[]; full?: boolean; postId?: string; height?: number; onDoubleTap?: () => void }) {
   const { colors } = useTheme();
-  const urls = useMediaUrls(media);
+  const urls = useMediaUrls(media, !full);
   if (media.length === 0) return null;
   const url = (m: PostMedia) => urls[mediaKey(m)];
   const frame = { overflow: 'hidden' as const, backgroundColor: colors.surfaceSecondary };

@@ -7,6 +7,7 @@ import { useLanguage, useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { queryClient } from '@/services/queryClient';
 import { Button, Card, Icon, LoadingState, Notice, Screen, Text, TextField } from '@/shared/components';
+import { forgetPhotos } from '@/shared/media';
 
 import { useMyProfile } from '../hooks/useAccountData';
 import { useAuthState } from '../hooks/useAuth';
@@ -48,6 +49,7 @@ export function DeleteAccountScreen() {
       return;
     }
     queryClient.clear();
+    forgetPhotos();
     // The session is dead; the app shell returns to the welcome screen on its own.
     await authController.endDeletedAccount();
   };

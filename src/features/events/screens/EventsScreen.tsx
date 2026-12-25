@@ -8,7 +8,7 @@ import { formatDate, formatTime, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { venueHeroArt } from '@/core/venueArt';
 import { useVenueTypes } from '@/features/venues';
-import { ActionMenu, Card, Chip, EmptyState, IconButton, ImageTile, Notice, QueryBoundary, Screen, SectionHeader, Text } from '@/shared/components';
+import { ActionMenu, Card, Chip, EmptyState, IconButton, ImageTile, LoadMore, Notice, QueryBoundary, Screen, SectionHeader, Text } from '@/shared/components';
 
 import { EventRow } from '../components/EventRow';
 import { addDays, dayKey, groupByDay, startOfDay, weekDays } from '../engine/calendar';
@@ -140,6 +140,7 @@ export function EventsScreen() {
           );
         }}
       </QueryBoundary>
+      <LoadMore query={query} />
       <ActionMenu
         visible={picking}
         title={t('events.form.category')}

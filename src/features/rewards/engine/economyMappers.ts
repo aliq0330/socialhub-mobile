@@ -1,7 +1,7 @@
 /** Server JSON (snake_case, untrusted shape) -> typed economy views. Defensive: a missing or unknown field gets a safe default, an older app on a newer server keeps working. */
 import type {
   AchievementEntry, BoardEntry, BoardKind, BoardPeriod, CareerSummary, ClaimResult, DailyLogin, EconomyItem, EconomyMe, GameCareer, GiftDef, GiftEntry,
-  GiftPage, ItemContext, Leaderboard, LedgerEntry, LedgerType, LoginClaim, MissionBoard, MissionPeriod, PersonCardLite, PublicEconomy, PurchaseResult, Rarity,
+  GiftPage, ItemContext, Leaderboard, LedgerEntry, LedgerType, LoginClaim, MissionBoard, MissionPeriod, MissionsWaiting, PersonCardLite, PublicEconomy, PurchaseResult, Rarity,
   RecentGameReward, RewardFeedbackData, RuleKind, ScopeItems, SeasonInfo, StoreOffers, UnlockRule, UsageScope, WalletPage,
 } from '../types/economy.ts';
 
@@ -152,6 +152,10 @@ export function mapScopeItems(raw: unknown): ScopeItems {
     equipped: Object.fromEntries(Object.entries(obj(r.equipped)).filter(([, v]) => typeof v === 'string')) as Record<string, string>,
     items: arr(r.items).map(mapItem).filter((x): x is EconomyItem => x !== null),
   };
+}
+
+export function mapMissionsWaiting(raw: unknown): MissionsWaiting {
+  return arr(raw).filter((x): x is [string, number] => Array.isArray(x) && typeof x[0] === 'string').map(([gameId, count]) => ({ gameId, count: Math.max(0, int(count)) }));
 }
 
 export function mapMissions(raw: unknown): MissionBoard {

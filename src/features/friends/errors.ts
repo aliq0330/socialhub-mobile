@@ -17,6 +17,8 @@ interface ErrorLike {
 export function mapSocialError(error: unknown): ServiceError {
   if (isNetworkError(error)) return NETWORK_ERROR;
   const e: ErrorLike = error && typeof error === 'object' ? (error as ErrorLike) : {};
+  // The function is not there yet (its migration is not applied): callers with an older way to answer look for this code.
+  if (e.code === 'PGRST202' || e.code === '42883') return { code: 'missing', message: translate('common.shared.somethingWentWrongPleaseTry') };
   switch ((e.message ?? '').trim()) {
     case 'self_request':
       return { code: 'self_request', message: translate('friends.errors.cannotDoYourself') };

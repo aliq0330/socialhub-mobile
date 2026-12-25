@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { memo, useRef, useState, type ComponentRef } from 'react';
-import { Image, Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { formatTime, useT, useTDynamic } from '@/core/i18n';
-import { Avatar, Icon, Text, type IconName, type MenuAnchor } from '@/shared/components';
+import { Avatar, Icon, Photo, Text, type IconName, type MenuAnchor } from '@/shared/components';
 import { useDoubleTap } from '@/shared/hooks';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 
@@ -96,7 +96,7 @@ function Body({ text, tone, style }: { text: string; tone?: 'onPrimary' | 'prima
 function Attachments({ items, mine, wide = false }: { items: Attachment[]; mine: boolean; wide?: boolean }) {
   const t = useT();
   const { colors } = useTheme();
-  const urls = useAttachmentUrls(items);
+  const urls = useAttachmentUrls(items, true);
   return (
     <View style={{ gap: 6 }}>
       {items.map((a) => {
@@ -104,7 +104,7 @@ function Attachments({ items, mine, wide = false }: { items: Attachment[]; mine:
         const url = a.bucket === '' ? a.path : urls[attachmentKey(a)];
         if (a.mime.startsWith('image/')) {
           return url ? (
-            <Image key={a.id} source={{ uri: url }} accessibilityLabel={a.name} style={wide ? { width: '100%', height: 170, borderRadius: 20, backgroundColor: colors.border } : { width: 220, aspectRatio: a.width && a.height ? Math.min(Math.max(a.width / a.height, 0.6), 1.8) : 1, borderRadius: 12, backgroundColor: colors.border }} resizeMode="cover" />
+            <Photo key={a.id} source={{ uri: url }} accessibilityLabel={a.name} style={wide ? { width: '100%', height: 170, borderRadius: 20, backgroundColor: colors.border } : { width: 220, aspectRatio: a.width && a.height ? Math.min(Math.max(a.width / a.height, 0.6), 1.8) : 1, borderRadius: 12, backgroundColor: colors.border }} />
           ) : (
             <View key={a.id} style={{ width: 220, height: 140, borderRadius: 12, backgroundColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="image-outline" tone="muted" />

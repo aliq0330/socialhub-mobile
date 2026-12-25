@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { useFriendsList } from '@/features/friends';
+import { useFriends } from '@/features/friends';
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { Avatar, Badge, Button, Card, Notice, Text } from '@/shared/components';
+import { Avatar, Badge, Button, Card, LoadMore, Notice, Text } from '@/shared/components';
 
 import { gamesService } from '../services';
 
@@ -18,7 +18,7 @@ const createStyles = (t: Theme) => ({
 export function InvitePanel({ roomId, inRoom }: { roomId: string; inRoom: ReadonlySet<string> }) {
   const t = useT();
   const styles = useStyles(createStyles);
-  const friends = useFriendsList();
+  const friends = useFriends();
   const [sent, setSent] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +55,7 @@ export function InvitePanel({ roomId, inRoom }: { roomId: string; inRoom: Readon
             </View>
           );
         })}
+        <LoadMore query={friends} compact />
       </View>
     </Card>
   );

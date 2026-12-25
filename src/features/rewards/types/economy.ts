@@ -130,6 +130,9 @@ export interface Mission {
   resetsAt: string | null;
 }
 
+/** Games in which finished missions wait to be taken. */
+export type MissionsWaiting = ReadonlyArray<{ gameId: string; count: number }>;
+
 export interface MissionBoard {
   missions: Mission[];
   /** Rewards of daily missions I took today, of all games together, and how many there are in a day. Null from a server without the limit. */

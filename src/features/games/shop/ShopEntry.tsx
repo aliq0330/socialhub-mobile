@@ -5,7 +5,7 @@ import { ART } from '@/core/art';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { readyMissions } from '@/features/rewards/public';
-import { useEconomyLabels, useMissionList, useSyncWorn } from '@/features/rewards';
+import { useEconomyLabels, useMissionList, useMissionsWaiting, useSyncWorn } from '@/features/rewards';
 import { Badge, ListGroup, ListRow } from '@/shared/components';
 
 import { GameThumb } from '../components/Covers';
@@ -38,13 +38,11 @@ export function ShopEntry({ gameId, bare = false }: { gameId: string; bare?: boo
 export function ReadyMissions({ onLeave, withApp = true }: { onLeave?: () => void; withApp?: boolean }) {
   const t = useT();
   const labels = useEconomyLabels();
-  const missions = useMissionList(null);
-  const by = new Map<string, number>();
-  for (const m of missions.data ? readyMissions(missions.data) : []) if ((withApp || m.gameId !== 'global')) by.set(m.gameId, (by.get(m.gameId) ?? 0) + 1);
-  if (by.size === 0) return null;
+  const waiting = (useMissionsWaiting().data ?? []).filter((w) => w.count > 0 && (withApp || w.gameId !== 'global'));
+  if (waiting.length === 0) return null;
   return (
     <ListGroup title={t('gameShop.ready')}>
-      {[...by].map(([id, n]) => (
+      {waiting.map(({ gameId: id, count: n }) => (
         <ListRow
           key={id}
           leading={SHOPS[id] ? <View><GameThumb gameId={id} size={44} /></View> : undefined}

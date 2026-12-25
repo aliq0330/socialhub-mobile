@@ -4,8 +4,8 @@ import { Image, Pressable, View } from 'react-native';
 import { ART } from '@/core/art';
 import { formatNumber, useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
-import { useFriendsList, type Friend } from '@/features/friends';
-import { Avatar, Button, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, Notice, Screen, Segmented, Sheet, Text } from '@/shared/components';
+import { useFriends, type Friend } from '@/features/friends';
+import { Avatar, Button, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, LoadMore, Notice, Screen, Segmented, Sheet, Text } from '@/shared/components';
 
 import { GiftBurst, type GiftMoment } from '../components/GiftBurst';
 import { dayLabel } from '../components/dayLabel';
@@ -27,7 +27,7 @@ export function GiftsScreen() {
   const { live } = useEconomyUser();
   const me = useEconomyMe();
   const catalog = useGiftCatalog();
-  const friends = useFriendsList();
+  const friends = useFriends();
   const history = useGiftHistory('all');
   const send = useSendGift();
   const accept = useAcceptGift();
@@ -110,6 +110,7 @@ export function GiftsScreen() {
           ))}
         </ListGroup>
       ) : null}
+      <LoadMore query={friends} />
 
       {past.length > 0 ? (
         <ListGroup title={t('rewards.gifts.history')}>

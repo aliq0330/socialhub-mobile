@@ -1,9 +1,11 @@
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
+import type { Page } from '../../../../shared/paging/pages.ts';
+import { belongsIn, compareConversations } from '../../domain/conversationList.ts';
 import { chatError } from '../../errors.ts';
 import { toggleMine } from '../../domain/reactions.ts';
 import { validateOutgoing } from '../../domain/validation.ts';
 import type { AttachmentService, ChatService, ConversationRealtimeHandlers, ConversationSubscription, RealtimeService } from '../chatService.ts';
-import type { ChatMessage, Conversation, ConversationDetail, ConversationFilter, InvitePreview, MessagePage, OutgoingMessage, SharedKind } from '../../types/index.ts';
+import type { ChatMessage, Conversation, ConversationChanges, ConversationCursor, ConversationDetail, ConversationFilter, ConversationView, InvitePreview, MessagePage, OutgoingMessage, SharedKind } from '../../types/index.ts';
 
 /**
  * In-memory DEMO implementation. Nothing here reaches a server, so nothing is delivered to anyone: it exists so
@@ -58,6 +60,17 @@ export class MockChatService implements ChatService {
   async listConversations(filter: ConversationFilter): Promise<ServiceResult<Conversation[]>> {
     const rows = this.conversations.filter((c) => !c.archivedAt && (filter === 'all' || (filter === 'unread' && c.unreadCount > 0) || (filter === 'direct' && c.type === 'direct') || (filter === 'groups' && c.type === 'group')));
     return ok(rows.map(({ detail: _detail, ...c }) => c));
+  }
+
+  async conversationPage(view: ConversationView, search: string): Promise<ServiceResult<Page<Conversation, ConversationCursor>>> {
+    const term = search.trim().toLowerCase();
+    const rows = this.conversations.filter((c) => belongsIn(view, c) && (!term || c.title.toLowerCase().includes(term) || (c.lastMessagePreview ?? '').toLowerCase().includes(term)));
+    return ok({ items: rows.map(({ detail: _detail, ...c }) => c).sort(compareConversations), next: null });
+  }
+
+  async conversationChanges(ask: { ids: string[] } | { since: string }): Promise<ServiceResult<ConversationChanges>> {
+    const rows = 'ids' in ask ? this.conversations.filter((c) => ask.ids.includes(c.id)) : [];
+    return ok({ at: null, tooMany: false, items: rows.map(({ detail: _detail, ...c }) => ({ ...c })), gone: [] });
   }
 
   async getConversation(id: string): Promise<ServiceResult<ConversationDetail>> {
@@ -191,7 +204,7 @@ export class MockChatService implements ChatService {
   async muteMember() { return this.unavailable<true>(); }
   async createInvite() { return this.unavailable<string>(); }
   async revokeInvite() { return this.unavailable<true>(); }
-  async listInvites() { return ok([]); }
+  async invitesPage() { return ok({ items: [], next: null }); }
   async joinByInvite() { return this.unavailable<string>(); }
   async previewInvite() { return this.unavailable<InvitePreview>(); }
   async listNotifications() { return ok([]); }

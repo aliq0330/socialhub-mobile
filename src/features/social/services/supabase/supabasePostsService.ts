@@ -3,6 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { call, mapResult, type RpcClient } from '../../../../shared/utils/rpc.ts';
 import { chatError } from '../../../../shared/utils/messagingErrors.ts';
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
+import { KEEP_HEADER, withSmallCopies } from '../../../../shared/media/photoRules.ts';
+import { sendFile } from '../../../../shared/media/upload.ts';
 import { mapComment, mapComments, mapCommunities, mapDeletedFiles, mapLike, mapPost, mapPosts, mapTagStats, mapTrending } from '../../domain/mappers.ts';
 import { BUCKET_FOR, extensionFor, mediaKind, validateDraft, validateMedia } from '../../domain/validation.ts';
 import type { PickedMedia, Post, PostComment, PostCursor, UploadedMedia } from '../../types/index.ts';
@@ -24,6 +26,8 @@ export interface PostsDeps {
   anonKey: string;
   transport: UploadTransport;
   randomId: () => string;
+  /** Makes the small copy of a photo for the lists; null when it needs none. */
+  smallCopy?: (photo: PickedMedia) => Promise<{ uri: string; mimeType: string } | null>;
 }
 
 export const SIGNED_URL_SECONDS = 60 * 60;
@@ -135,15 +139,24 @@ export class SupabasePostsService implements PostsService {
     const kind = mediaKind(file.mime);
     if (!kind) return failed('unsupported_type');
     const bucket = BUCKET_FOR[kind];
-    const path = `${postId}/${userId}/${this.deps.randomId()}.${extensionFor(file.name, file.mime)}`;
     const base = this.deps.supabaseUrl.replace(/\/+$/, '');
+    let path: string;
     try {
-      const response = await this.deps.transport({
-        url: `${base}/storage/v1/object/${bucket}/${path}`,
-        headers: { apikey: this.deps.anonKey, Authorization: `Bearer ${token}`, 'x-upsert': 'false' },
+      const { path: sent, answer: response } = await sendFile({
+        name: `${postId}/${userId}/${this.deps.randomId()}`,
+        extension: extensionFor(file.name, file.mime),
         file: { uri: file.uri, mimeType: file.mime },
-        onProgress,
+        small: kind === 'image' ? ((await this.deps.smallCopy?.(file)) ?? null) : null,
+        send: (to, what, isFile) =>
+          this.deps.transport({
+            url: `${base}/storage/v1/object/${bucket}/${to}`,
+            headers: { apikey: this.deps.anonKey, Authorization: `Bearer ${token}`, 'x-upsert': 'false', ...KEEP_HEADER },
+            file: what,
+            onProgress: isFile ? onProgress : undefined,
+          }),
+        drop: (lost) => this.deps.client.storage.from(bucket).remove([lost]),
       });
+      path = sent;
       if (response.status === 0) return failed('upload_failed');
       if (response.status === 401 || response.status === 403) return failed('forbidden');
       if (response.status === 413) return failed('file_too_large');
@@ -157,7 +170,7 @@ export class SupabasePostsService implements PostsService {
   /** Best effort: a file that cannot be removed stays as an orphan, which nobody can see (the bucket policies tie reads to a visible post). */
   private async removeFiles(files: ReadonlyArray<{ bucket: string; path: string }>): Promise<void> {
     const byBucket = new Map<string, string[]>();
-    for (const f of files) byBucket.set(f.bucket, [...(byBucket.get(f.bucket) ?? []), f.path]);
+    for (const f of withSmallCopies(files)) byBucket.set(f.bucket, [...(byBucket.get(f.bucket) ?? []), f.path]);
     for (const [bucket, paths] of byBucket) {
       try {
         await this.deps.client.storage.from(bucket).remove(paths);

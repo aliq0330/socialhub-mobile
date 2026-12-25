@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useT } from '@/core/i18n';
-import { useFriendsList } from '@/features/friends';
-import { Avatar, Button, IconButton, ListGroup, ListRow, Notice, Text, TextField } from '@/shared/components';
+import { useFriends } from '@/features/friends';
+import { Avatar, Button, IconButton, ListGroup, ListRow, LoadMore, Notice, Text, TextField } from '@/shared/components';
 
 import type { BuildingDetail } from '../engine/buildingDetail';
 import type { BuildingActions } from '../hooks/useBuilding';
@@ -14,7 +14,7 @@ import { BuildingLooks } from './BuildingLooks';
 export function ManageBuilding({ b, actions }: { b: BuildingDetail; actions: BuildingActions }) {
   const t = useT();
   const { answer, invite, change } = actions;
-  const friends = useFriendsList();
+  const friends = useFriends();
   const [name, setName] = useState(b.ownName ?? '');
   const typed = name.trim();
   const here = new Set([...b.flats.flatMap((f) => f.owner?.id ?? []), ...b.deals.map((d) => d.person.id)]);
@@ -44,7 +44,7 @@ export function ManageBuilding({ b, actions }: { b: BuildingDetail; actions: Bui
       {wrong ? <Notice tone="error" message={wrong.message} /> : null}
       {b.full ? null : others.length > 0 ? (
         <ListGroup title={t('map.building.invite')}>
-          {others.slice(0, 40).map((f) => (
+          {others.map((f) => (
             <ListRow
               key={f.userId}
               leading={<Avatar name={f.displayName ?? f.username} userId={f.userId} uri={f.avatarUrl} size={40} />}
@@ -53,9 +53,10 @@ export function ManageBuilding({ b, actions }: { b: BuildingDetail; actions: Bui
             />
           ))}
         </ListGroup>
-      ) : (
+      ) : friends.hasNextPage ? null : (
         <Text tone="secondary">{t('map.building.nobodyToInvite')}</Text>
       )}
+      {b.full ? null : <LoadMore query={friends} compact />}
       {b.community && !b.full ? (
         <Text variant="caption" tone="secondary">
           {t('map.building.clubAsks')}

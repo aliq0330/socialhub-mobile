@@ -58,6 +58,11 @@ export interface CommunityMember {
   avatarUrl: string | null;
 }
 
+export interface CommunityWaiting {
+  requests: number | null;
+  reports: number | null;
+}
+
 export interface JoinRequest {
   id: string;
   userId: string;

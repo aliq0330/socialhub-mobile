@@ -6,6 +6,7 @@ import { FRAME_ART, FRAME_HOLE, useFrameOf } from '@/core/frames';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 
+import { Photo } from './Photo';
 import { Text } from './Text';
 
 /** Head renders of the app's two avatars (assets/canli, made from assets/avatars). */
@@ -69,7 +70,7 @@ export function Avatar({ name, size: place = 40, online, uri, userId, sex, squar
     <View accessibilityLabel={t('common.avatar.avatarOf', { name })} style={{ width: place, height: place, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ width: size, height: size, borderRadius: r, overflow: 'hidden', backgroundColor: tone, alignItems: 'center', justifyContent: 'center' }}>
         {uri ? (
-          <Image source={{ uri }} accessibilityIgnoresInvertColors style={inner} />
+          <Photo source={{ uri }} style={inner} />
         ) : portrait ? (
           <Image source={portrait} accessibilityIgnoresInvertColors style={inner} />
         ) : face && !square ? (

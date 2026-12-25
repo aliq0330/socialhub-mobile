@@ -56,7 +56,7 @@ export function WorldVenueScreen({ venueId }: { venueId: string }) {
     router.push(ROUTES.worldRoom(r.value.room.id));
   };
 
-  const inside = rooms.data?.reduce((n, r) => n + r.members, 0) ?? 0;
+  const inside = rooms.data?.inside ?? 0;
   const favorite = favorites.includes(venueId);
   const friends = here?.friends ?? [];
   const names = friends.map((f) => f.name.split(/\s+/)[0] ?? f.name);
@@ -105,7 +105,7 @@ export function WorldVenueScreen({ venueId }: { venueId: string }) {
 
           <View style={styles.stats}>
             <StatCell value={rooms.data ? String(inside) : '–'} label={t('multiplayer.worldVenueScreen.inside')} />
-            <StatCell value={rooms.data ? String(rooms.data.length) : '–'} label={t('multiplayer.worldVenueScreen.openRooms')} />
+            <StatCell value={rooms.data ? String(rooms.data.total) : '–'} label={t('multiplayer.worldVenueScreen.openRooms')} />
             <StatCell value={String(layout.capacity.default)} label={t('multiplayer.worldVenueScreen.perRoom')} />
           </View>
 
@@ -128,10 +128,10 @@ export function WorldVenueScreen({ venueId }: { venueId: string }) {
           />
           {rooms.isPending ? <LoadingState layout="list" count={2} /> : null}
           {rooms.isError ? <ErrorState message={rooms.error.message} onRetry={() => void rooms.refetch()} /> : null}
-          {rooms.isSuccess && rooms.data.length === 0 ? <EmptyState icon="globe" title={t('common.shared.roomsYet')} description={t('multiplayer.worldVenueScreen.firstCreateRoomJoinAny')} /> : null}
-          {rooms.data?.length ? (
+          {rooms.isSuccess && rooms.data.total === 0 ? <EmptyState icon="globe" title={t('common.shared.roomsYet')} description={t('multiplayer.worldVenueScreen.firstCreateRoomJoinAny')} /> : null}
+          {rooms.data?.rooms.length ? (
             <ListGroup>
-              {rooms.data.slice(0, 4).map((r, i) => (
+              {rooms.data.rooms.slice(0, 4).map((r, i) => (
                 <ListRow
                   key={r.id}
                   leading={<IconBox icon={r.access === 'invite' || r.access === 'password' ? 'lock' : 'cube-outline'} color={colors.accents[roomTone(i)]} />}

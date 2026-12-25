@@ -68,6 +68,9 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 2. Verify a migration locally (throwaway Postgres) before merge; it is called "applied" only after it was checked against the real database.
 3. The app must keep working if it is deployed before its migration (fallback to the old columns), unless the migration is explicitly breaking and the owner approved.
 4. Never edit production data to make a test pass.
+5. **Lists in pages, changes alone, photos shrunk** (added 2026-12-25, `docs/DATA-USE.md`). A list that can grow has a paged function (`lim`, `off`, a total order, a cap in SQL)
+   and `usePaged` + `LoadMore`, and the server does the searching; a number comes from its own function, never from the length of a list. A hint or a timer fetches only what
+   changed (`..._changes`, `after_id`, `seen`). Photos go through `preparePhoto` / `sendFile` and are shown with `Photo`.
 
 ## E. Tests
 1. `npm test` (includes the translation checks) green; new logic comes with tests; fix the cause of a failing test, never skip, disable or delete it to get green.

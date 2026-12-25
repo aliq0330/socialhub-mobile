@@ -1,5 +1,6 @@
 import type { ServiceResult } from '../../../shared/utils/result.ts';
-import type { BlockedUser, Friend, FriendRequest, RequestDirection, Relationship, FriendSuggestion, SearchResult, ServiceSource } from '../types/index.ts';
+import type { Page } from '../../../shared/paging/pages.ts';
+import type { BlockedUser, Friend, FriendRequest, FriendsSummary, RequestDirection, Relationship, FriendSuggestion, SearchResult, ServiceSource } from '../types/index.ts';
 
 export interface FriendshipService {
   readonly source: ServiceSource;
@@ -8,8 +9,14 @@ export interface FriendshipService {
   respond(requestId: string, accept: boolean): Promise<ServiceResult<'accepted' | 'declined'>>;
   cancel(requestId: string): Promise<ServiceResult<true>>;
   removeFriend(userId: string): Promise<ServiceResult<true>>;
-  listFriends(): Promise<ServiceResult<Friend[]>>;
-  listRequests(direction: RequestDirection): Promise<ServiceResult<FriendRequest[]>>;
+  /** Online friends first, then who was seen last; `search` in the name and the user name. */
+  friendsPage(offset: number | null, search?: string): Promise<ServiceResult<Page<Friend>>>;
+  /** Those of these people who are my friends. */
+  friendsAmong(userIds: readonly string[]): Promise<ServiceResult<Friend[]>>;
+  summary(): Promise<ServiceResult<FriendsSummary>>;
+  requestsPage(direction: RequestDirection, offset: number | null): Promise<ServiceResult<Page<FriendRequest>>>;
+  /** The requests these people sent me. */
+  requestsFrom(userIds: readonly string[]): Promise<ServiceResult<FriendRequest[]>>;
   getRelationship(userId: string): Promise<ServiceResult<Relationship>>;
   /** `null` when you may not see that profile, so private profiles do not leak a number. */
   friendCount(userId: string): Promise<ServiceResult<number | null>>;
@@ -28,7 +35,7 @@ export interface BlockService {
   readonly source: ServiceSource;
   block(userId: string): Promise<ServiceResult<true>>;
   unblock(userId: string): Promise<ServiceResult<true>>;
-  listBlocked(): Promise<ServiceResult<BlockedUser[]>>;
+  blockedPage(offset: number | null): Promise<ServiceResult<Page<BlockedUser>>>;
 }
 
 export interface PresenceService {

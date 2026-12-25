@@ -94,6 +94,7 @@ export default {
     profileFound: 'Profil bulunamadı',
     public: 'Herkese açık',
     remove: 'Kaldır',
+    loadMore: 'Daha fazla göster',
     retry: 'Yeniden dene',
     room: 'Bu odada değilsiniz.',
     roomChat: 'Oda sohbeti',

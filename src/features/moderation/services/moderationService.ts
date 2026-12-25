@@ -10,6 +10,7 @@ import {
   mapMuted, mapMyReports, mapReasons, mapReportDetail, mapReportRows, mapRestrictions, mapRoomDetail, mapRooms, mapSecurityEvents, mapStaff, mapStaffRole,
   mapSubmit, mapUserDetail, mapWalletTxs,
 } from './mappers';
+import { readPage, type Page } from '@/shared/paging';
 import type {
   AccountStatus, AdminAppeal, AdminCommunity, AdminCommunityDetail, AdminReportDetail, AdminReportRow, AdminRoom, AdminRoomDetail, AdminUserDetail,
   AdminUserRow, AuditEntry, DashboardStats, DemoCounts, EconomyOverview, ModerationActionEntry, MutedPerson, MyReport, ReportReason, ReportStatus, ReportTargetKind,
@@ -29,7 +30,7 @@ export interface ModerationService {
   /** `days` = how long; null = until lifted. */
   mute(userId: string, days?: number | null): Promise<ServiceResult<void>>;
   unmute(userId: string): Promise<ServiceResult<void>>;
-  muted(): Promise<MutedPerson[]>;
+  mutedPage(offset: number | null): Promise<ServiceResult<Page<MutedPerson>>>;
   isMuted(userId: string): Promise<boolean>;
   accountStatus(): Promise<AccountStatus>;
   history(): Promise<Restriction[]>;
@@ -132,7 +133,10 @@ export class SupabaseModerationService implements ModerationService {
   myReports = (limit: number, before: string | null) => this.read('my_reports', { lim: limit, before_created: before }, mapMyReports);
   mute = (userId: string, days: number | null = null) => this.act('mute_person', days === null ? { target: userId } : { target: userId, days }, none);
   unmute = (userId: string) => this.act('unmute_person', { target: userId }, none);
-  muted = () => this.read('list_muted_people', undefined, mapMuted);
+  mutedPage = async (offset: number | null) => {
+    const page = await readPage(this.client, { name: 'muted_people_page', offset, old: { name: 'list_muted_people' }, map: (row: unknown) => mapMuted([row]), mapError: mapModerationError });
+    return page.ok ? ok({ items: page.value.items.flat(), next: page.value.next }) : page;
+  };
   isMuted = (userId: string) => this.read('is_muted_by_me', { target: userId }, (raw) => raw === true);
   accountStatus = () => this.read('my_account_status', undefined, mapAccountStatus);
   history = () => this.read('my_moderation_history', { lim: 50 }, mapRestrictions);

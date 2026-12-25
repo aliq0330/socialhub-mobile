@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { formatDate, useT, useTDynamic } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
-import { Button, Chip, Icon, IconButton, ListGroup, ListRow, Segmented, Sheet, Text, TextField, Toggle } from '@/shared/components';
+import { Button, Chip, Icon, IconButton, ListGroup, ListRow, LoadMore, Photo, Segmented, Sheet, Text, TextField, Toggle } from '@/shared/components';
 
 import { CATEGORY_VENUES } from '../domain/mappers';
 import { communityService } from '../services';
@@ -100,16 +100,14 @@ export function EditCommunitySheet({ visible, community, coverUrl, logoUrl, busy
     <Sheet visible={visible} title={t('communities.manage.edit')} onClose={onClose}>
       <Body>
         <Pressable accessibilityRole="button" accessibilityLabel={t('communities.manage.changeCover')} onPress={() => void pick([16, 9], setCover)}>
-          <Image
+          <Photo
             source={cover ? { uri: cover.uri } : coverUrl ? { uri: coverUrl } : venueCardArt(CATEGORY_VENUES[community.category])}
-            resizeMode="cover"
-            accessibilityIgnoresInvertColors
             style={{ width: '100%', height: 120, borderRadius: 24 }}
           />
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel={t('communities.create.logo')} onPress={() => void pick([1, 1], setLogo)} style={{ alignSelf: 'center', width: 72, height: 72, borderRadius: 24, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface }}>
           {logo || logoUrl ? (
-            <Image source={{ uri: logo?.uri ?? logoUrl }} accessibilityIgnoresInvertColors style={{ width: 72, height: 72 }} />
+            <Photo source={{ uri: logo?.uri ?? logoUrl }} style={{ width: 72, height: 72 }} />
           ) : (
             <Icon name="image" size={24} color={colors.textSecondary} />
           )}
@@ -178,10 +176,13 @@ export function ChannelsSheet({ visible, communityId, channels, busy, onClose, r
   );
 }
 
+/** A paged list as these sheets need it (`usePaged`). */
+type MoreOf<T> = { data: readonly T[] | undefined; hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage(): unknown };
+
 /** What each role may do, the way to change one, and the invite links. */
 export function RolesSheet({ visible, invites, canInvite, onClose, onMembers, onCreateInvite, onRevoke }: {
   visible: boolean;
-  invites: readonly CommunityInvite[];
+  invites: MoreOf<CommunityInvite>;
   canInvite: boolean;
   onClose: () => void;
   onMembers: () => void;
@@ -202,10 +203,10 @@ export function RolesSheet({ visible, invites, canInvite, onClose, onMembers, on
         {canInvite ? (
           <>
             <Text variant="bodyStrong" accessibilityRole="header">{t('communities.manage.invites')}</Text>
-            {invites.length === 0 ? <Text tone="secondary">{t('communities.manage.noInvites')}</Text> : null}
-            {invites.length > 0 ? (
+            {invites.data?.length === 0 ? <Text tone="secondary">{t('communities.manage.noInvites')}</Text> : null}
+            {invites.data && invites.data.length > 0 ? (
               <ListGroup>
-                {invites.map((i) => (
+                {invites.data.map((i) => (
                   <ListRow
                     key={i.id}
                     title={i.revokedAt ? t('communities.manage.revoked') : t('communities.manage.active')}
@@ -216,6 +217,7 @@ export function RolesSheet({ visible, invites, canInvite, onClose, onMembers, on
                 ))}
               </ListGroup>
             ) : null}
+            <LoadMore query={invites} compact />
             <Button label={t('communities.manage.createInvite')} fullWidth onPress={onCreateInvite} />
           </>
         ) : null}
@@ -226,7 +228,7 @@ export function RolesSheet({ visible, invites, canInvite, onClose, onMembers, on
 
 export function ReportsSheet({ visible, reports, onClose, onResolve }: {
   visible: boolean;
-  reports: readonly CommunityReport[];
+  reports: MoreOf<CommunityReport>;
   onClose: () => void;
   onResolve: (reportId: string, dismiss: boolean) => void;
 }) {
@@ -235,8 +237,8 @@ export function ReportsSheet({ visible, reports, onClose, onResolve }: {
   return (
     <Sheet visible={visible} title={t('communities.manage.reports')} onClose={onClose}>
       <Body>
-        {reports.length === 0 ? <Text tone="secondary">{t('communities.manage.noReports')}</Text> : null}
-        {reports.map((r) => (
+        {reports.data?.length === 0 ? <Text tone="secondary">{t('communities.manage.noReports')}</Text> : null}
+        {(reports.data ?? []).map((r) => (
           <View key={r.id} style={{ padding: 14, borderRadius: 24, backgroundColor: colors.surface, gap: 8 }}>
             <Text>{t('communities.manage.reportLine', { reporter: r.reporterName ?? '?', sender: r.senderName ?? '?', channel: r.channelName ?? '?', reason: r.reason })}</Text>
             {r.messageContent ? <Text variant="caption" tone="secondary" numberOfLines={3}>{r.messageContent}</Text> : null}
@@ -246,6 +248,7 @@ export function ReportsSheet({ visible, reports, onClose, onResolve }: {
             </View>
           </View>
         ))}
+        <LoadMore query={reports} compact />
       </Body>
     </Sheet>
   );

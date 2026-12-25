@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { xhrUploadTransport } from '@/features/account/public';
 import { newMessageId } from '@/features/chat/public';
+import { KEEP_HEADER } from '@/shared/media';
 
 import type { CommunityImage } from '../types';
 
@@ -30,7 +31,7 @@ export function supabaseCommunityImages(client: SupabaseClient, url: string, ano
       const path = `${communityId}/${newMessageId()}.${extension}`;
       const response = await xhrUploadTransport({
         url: `${url.replace(/\/+$/, '')}/storage/v1/object/${BUCKET}/${path}`,
-        headers: { apikey: anonKey, Authorization: `Bearer ${token}`, 'x-upsert': 'false' },
+        headers: { apikey: anonKey, Authorization: `Bearer ${token}`, 'x-upsert': 'false', ...KEEP_HEADER },
         file: { uri: image.uri, mimeType: image.mimeType },
       });
       return response.status >= 200 && response.status < 300 ? path : null;
