@@ -2,7 +2,7 @@
 
 Added 2026-12-23 (third wave of the owner's list, second part; migration `20270121000000_games_wave11.sql`). Three referee games (`docs/GAME-REFEREE.md`) on the round table of the
 board games (`docs/BOARD-GAMES.md`), where every card, my own hand included, is three-dimensional: it flies, bends in the air and lands with its shadow. (Pişti, Batak and Renk
-Fırtınası are drawn flat and stay so.)
+Fırtınası are drawn flat and stay so.) Since 2026-12-25 the online matches of all six card games run on the table server (`docs/TABLE-SERVER.md`).
 
 | | King (`king`) | 51 (`rummy51`) | Blöf (`bluff`) |
 | --- | --- | --- | --- |

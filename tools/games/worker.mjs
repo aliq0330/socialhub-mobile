@@ -7,11 +7,12 @@ import { fileURLToPath } from 'node:url';
 
 const DIR = fileURLToPath(new URL('../../server/games/', import.meta.url));
 
-export async function startWorker(port, vars = {}) {
+/** `keep`: a folder for what the objects store, so that a second start finds it again (a restart of the server); it stays. */
+export async function startWorker(port, vars = {}, keep = null) {
   // A built copy: a file saved meanwhile must not restart the server under a running match.
   const built = mkdtempSync(path.join(DIR, '.wrangler-live-'));
   // Outside the watched folder, or every write restarts the server.
-  const state = mkdtempSync(path.join(tmpdir(), 'games-state-'));
+  const state = keep ?? mkdtempSync(path.join(tmpdir(), 'games-state-'));
   execFileSync('npx', ['wrangler', 'deploy', '--dry-run', '--outdir', built], { cwd: DIR, stdio: 'ignore' });
   const child = spawn('npx', ['wrangler', 'dev', path.join(built, 'index.js'), '--no-bundle', '--persist-to', state, '--port', String(port), '--ip', '127.0.0.1', '--inspector-port', String(port + 1000), ...Object.entries(vars).flatMap(([k, v]) => ['--var', `${k}:${v}`])], { cwd: DIR, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
   let output = '';
@@ -31,6 +32,6 @@ export async function startWorker(port, vars = {}) {
     /** Seconds of processor time the runtime has used. */
     cpu: () => family().reduce((a, p) => { const f = readFileSync(`/proc/${p}/stat`, 'utf8').split(') ')[1].split(' '); return a + (Number(f[11]) + Number(f[12])) / hz; }, 0),
     output: () => output,
-    stop: () => { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } for (const d of [built, state]) try { rmSync(d, { recursive: true, force: true }); } catch { /* still being written: a temporary folder */ } },
+    stop: () => { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone */ } for (const d of keep ? [built] : [built, state]) try { rmSync(d, { recursive: true, force: true }); } catch { /* still being written: a temporary folder */ } },
   };
 }

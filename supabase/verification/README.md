@@ -43,3 +43,7 @@ email auto-confirm on, create three throwaway users, and delete them (and switch
 Use a token you will revoke afterwards. Run them against a project you own; never against production data.
 
 Storage objects cannot be deleted with SQL (`storage.protect_delete`), so tests remove their own uploads through the Storage API.
+
+## Table server (20270204000000)
+`local_game_tables.mjs <db>`: who may call the `table_*` functions, one judge per match, results, rollback (run it on a copy: it rolls the migration back and applies it again).
+Whole matches against the real Worker: `tools/games/table-live.mjs` (docs/TABLE-SERVER.md). `psql.mjs` is the shared psql session of these tools.

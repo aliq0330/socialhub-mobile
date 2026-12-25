@@ -583,6 +583,8 @@ export default {
     leave: 'Leave game',
     leaveConfirm: 'Leave the game? Your result is recorded as a loss.',
     spectating: 'You are watching',
+    preparing: 'Getting the match ready…',
+    computerFor: 'Disconnected, the computer plays until they are back: {{name}}',
     left: 'left',
     updating: 'Waiting for the server…',
     unsupported: 'This app version cannot show this game. Update the app.',

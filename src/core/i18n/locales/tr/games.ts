@@ -583,6 +583,8 @@ export default {
     leave: 'Oyundan ayrıl',
     leaveConfirm: 'Oyundan ayrılmak istiyor musun? Sonucun yenilgi olarak kaydedilir.',
     spectating: 'İzliyorsun',
+    preparing: 'Maç hazırlanıyor…',
+    computerFor: 'Bağlantısı koptu, dönene kadar bilgisayar oynuyor: {{name}}',
     left: 'ayrıldı',
     updating: 'Sunucu bekleniyor…',
     unsupported: 'Bu uygulama sürümü bu oyunu gösteremiyor. Uygulamayı güncelle.',

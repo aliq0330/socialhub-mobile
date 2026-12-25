@@ -155,6 +155,8 @@ export interface SessionSnapshot {
   scores: Record<string, number>;
   /** Game-specific redacted view (TriviaView, WordView, MemoryView). */
   view: unknown;
+  /** The computer plays for them until their line is back (matches on the table server, docs/TABLE-SERVER.md). */
+  cpu?: string[];
 }
 
 /** One line of a room's chat (`game_room_chat`). */

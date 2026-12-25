@@ -6,22 +6,23 @@ import { useCurrentUserId } from '@/features/account/public';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { GameLookProvider, useStyles, type Theme } from '@/core/theme';
-import { Button, EmptyState, IconButton, NavBar, Notice, Screen, Text } from '@/shared/components';
+import { Button, EmptyState, IconButton, NavBar, Notice, Screen, Spinner, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { StakeIntro } from '../chips/StakeIntro';
 import { ConnectionBadge } from '../components/ConnectionBadge';
+import { ComputerPlaysFor } from '../components/StageNotice';
 import { LobbyView } from '../components/LobbyView';
 import { ResultsView } from '../components/ResultsView';
-import { roomScreen } from '../engine/lifecycle';
+import { isDealt, roomScreen } from '../engine/lifecycle';
 import { gameLook } from '../games/looks';
 import { gameRegistry } from '../games/registry';
 import { useGameRoom } from '../hooks/useGameRoom';
 import { useRoomCommand } from '../hooks/useRoomCommand';
-import { gameName } from '../labels';
+import { gameName, personName } from '../labels';
 import { gamesService } from '../services';
 
-const createStyles = (t: Theme) => ({ gap: { gap: t.spacing.lg }, row: { flexDirection: 'row' as const, gap: t.spacing.sm, flexWrap: 'wrap' as const } });
+const createStyles = (t: Theme) => ({ dealing: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.lg }, gap: { gap: t.spacing.lg }, row: { flexDirection: 'row' as const, gap: t.spacing.sm, flexWrap: 'wrap' as const } });
 
 /** One game room through its whole life: lobby -> game -> results (-> rematch), or closed. */
 export function GameRoomScreen({ roomId }: { roomId: string }) {
@@ -90,10 +91,30 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
   const look = gameLook(snap.room.gameId);
   const module = gameRegistry.get(snap.room.gameId)?.module;
 
+  const away = (session?.cpu ?? []).map((id) => session?.players.find((p) => p.id === id)).filter((p) => p !== undefined).map(personName).join(', ');
+
   // A chip table opens with everybody's entry flying to the middle.
   const pot = !finale && session && session.status === 'in_progress' && snap.room.stake > 0
     ? <StakeIntro key={session.id} gameId={snap.room.gameId} matchId={session.id} stake={snap.room.stake} players={session.players.length} startedAt={session.startedAt} offset={room.offset} />
     : null;
+
+  // The referee has not dealt yet (docs/GAME-REFEREE.md): a moment, or longer on a bad line, so there is a way out.
+  if (screen === 'playing' && session && joined && !isDealt(session.view)) {
+    return (
+      <>
+        <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
+        <GameLookProvider look={look}>
+          <Screen scroll={false}>
+            <View style={styles.dealing}>
+              <Spinner size={36} />
+              <Text variant="heading">{t('games.play.preparing')}</Text>
+              <Button label={t('games.play.leave')} variant="secondary" loading={cmd.busy} onPress={leave} />
+            </View>
+          </Screen>
+        </GameLookProvider>
+      </>
+    );
+  }
 
   // A full-screen game owns the whole screen while it runs: no header, no scroll view around it.
   if (module?.fullScreen && screen === 'playing' && session && joined) {
@@ -101,7 +122,9 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
       <>
         <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
         <GameLookProvider look={look}>
-          <module.View snapshot={snap} session={session} me={me} playing={playing} offset={room.offset} act={room.act} pending={room.pendingAction} onLeave={leave} connection={room.realtime} />
+          <ComputerPlaysFor.Provider value={away}>
+            <module.View snapshot={snap} session={session} me={me} playing={playing} offset={room.offset} act={room.act} pending={room.pendingAction} onLeave={leave} connection={room.realtime} />
+          </ComputerPlaysFor.Provider>
           {pot}
         </GameLookProvider>
       </>
