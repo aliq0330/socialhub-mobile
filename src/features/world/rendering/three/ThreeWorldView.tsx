@@ -8,10 +8,10 @@ import { useTheme } from '@/core/theme';
 import { Button, ProgressBar, Text } from '@/shared/components';
 
 import { clipPace, type AvatarCreatorConfig } from '../../../avatar/public.ts';
-import { ReactionArt } from '../../components/EmoteArt';
+import { ReactionArt } from '@/shared/venue/EmoteArt';
 import type { WorldRendererProps } from '../rendererRegistry';
 
-import { CAMERA_FAR, CAMERA_NEAR, HIDE_SELF_WITHIN, chooseDetail, computeCamera, easeReach, fitCamera, hiddenBehind, nearPlane } from './camera';
+import { CAMERA_FAR, CAMERA_NEAR, HIDE_SELF_WITHIN, chooseDetail, computeCamera, easeReach, fitCamera, hiddenBehind, nearPlane } from '@/shared/venue/camera';
 import { avatarHeightM, clipFor, defaultAvatarFor, sceneYaw, standInColors } from './roomAvatars';
 import { PLAIN_SEAT_HEIGHT, decorFor, groundHeight, signText, type VenueDecor } from './decor/index.ts';
 import { arrangeTags, tagAt } from './labelHit';

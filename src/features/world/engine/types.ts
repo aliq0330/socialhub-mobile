@@ -1,3 +1,4 @@
+import type { PlayerAnimation } from '../../../shared/venue/emotes.ts';
 /**
  * Shared kernel of the Multiplayer World Engine.
  *
@@ -19,25 +20,6 @@ export interface Vec2 {
 export type MovementState = 'idle' | 'walk' | 'run' | 'sit';
 
 /** What a player's body does; `rendering/three/roomAvatars.ts` names the avatar clip of each. */
-export type PlayerAnimation =
-  | 'idle'
-  | 'walk'
-  | 'run'
-  | 'wave'
-  | 'dance'
-  | 'sit'
-  | 'stand'
-  | 'clap'
-  | 'laugh'
-  | 'cry'
-  | 'celebrate'
-  | 'handOnHip'
-  | 'salute'
-  | 'kiss'
-  | DanceAnimation;
-
-/** The dances of the emote wheel's third page. */
-export type DanceAnimation = 'macarena' | 'twist' | 'salsa' | 'robot' | 'samba' | 'belly' | 'shuffle';
 
 export type ConnectionState = 'connected' | 'reconnecting' | 'offline';
 

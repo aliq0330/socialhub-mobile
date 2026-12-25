@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { FULL_DETAIL_COUNT, FULL_DETAIL_RANGE, chooseDetail } from '../camera.ts';
+import { FULL_DETAIL_COUNT, FULL_DETAIL_RANGE, chooseDetail } from '../../../../../shared/venue/camera.ts';
 import { QUALITY_PROFILES, SETTLE_WINDOWS, SLOW_WINDOWS, SMOOTH_WINDOWS, createAutoQuality, profileFor, surfaceScale, surfaceSize, targetFps } from '../quality.ts';
 
 describe('quality profiles', () => {

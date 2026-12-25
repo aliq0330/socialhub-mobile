@@ -46,7 +46,7 @@ The render resolution is not part of the profile: expo-gl draws at the drawing-b
 
 ### Lists
 Audit result: the two unbounded, fast-growing lists (a chat conversation, the room chat) already use `FlatList`
-(`chat/components/ChatRoomView.tsx`, `world/components/ChatPanel.tsx`), and horizontal rails use `HorizontalList`. The other 70-odd
+(`chat/components/ChatRoomView.tsx`, `shared/venue/ChatPanel.tsx`), and horizontal rails use `HorizontalList`. The other 70-odd
 screens render server-capped lists (at most 50-100 rows per request, "load more" cursors for reports, wallet history, admin lists).
 Converting those to virtualised lists without a device profile showing a problem would be a rewrite with risk and no measured gain, so
 it was **not** done (rule: no unnecessary rewrites).

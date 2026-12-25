@@ -1,14 +1,18 @@
 import * as THREE from 'three';
 
 import { createRigFor, type CreatorAvatarRig } from '@/features/avatar';
-import { clipPace, type AvatarCreatorConfig } from '@/features/avatar/public';
+import { clipPace, type AvatarClipId, type AvatarCreatorConfig } from '@/features/avatar/public';
+
+import { computeCamera, easeReach, fitCamera, HIDE_SELF_WITHIN, nearPlane, pinchZoom, tiltPitch, turnYaw } from '@/shared/venue/camera';
+import { EMOTE_CLIP, getEmote } from '@/shared/venue/emotes';
 
 import { ease, Turner } from '../stage/soft';
 import type { StageScene } from '../stage/Stage3D';
 import { createShadows, disposeScene } from '../stage/studio';
 
-import type { LobbyRoom } from './types';
-import { EMOTES, MOST, type LobbyPlan, type Pose } from './walk';
+import type { LobbyHall, LobbyRoom } from './types';
+import { spaceOf } from './space';
+import { MOST, WALK, type LobbyPlan, type Pose } from './walk';
 
 export interface LobbyGuest {
   id: string;
@@ -29,6 +33,8 @@ export interface LobbyScene extends StageScene {
   guests(list: readonly LobbyGuest[], ready: boolean): void;
   /** How far the camera is turned: the stick is turned with it. */
   turned(): number;
+  /** Behind one's own figure again. */
+  reset(): void;
 }
 
 interface Figure {
@@ -47,22 +53,24 @@ interface Figure {
 }
 
 const READY = '#58F09A';
-const MOST_TURN = 0.75;
+/** Clip of an emote (a name inside `clips.glb`). */
+const clipOf = (e: string | null): AvatarClipId => { const d = e ? getEmote(e) : undefined; return (d && EMOTE_CLIP[d.animation]) ?? 'Idle'; }; // i18n-ignore: clip name
 
 /** The room, the people in it as their own avatars, and the camera behind the viewer's own figure. The numbers of everybody come from `poses`. */
 export async function buildLobby(
   renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }, plan: LobbyPlan, room: LobbyRoom,
-  style: { mine: string | null; motion: boolean }, on: { poses(dt: number): ReadonlyMap<string, Pose>; moment(m: LobbyMoment): void; tap(id: string): void },
+  air: LobbyHall['air'],
+  style: { mine: string | null; motion: boolean }, on: { poses(dt: number): ReadonlyMap<string, Pose>; moment(m: LobbyMoment): void; /** Somebody, or nobody, was tapped. */ tap(id: string | null): void },
 ): Promise<LobbyScene> {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#02040A');
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.3, 160);
+  const camera = new THREE.PerspectiveCamera(62, 1, 0.4, 160);
   scene.add(room.group);
-  scene.add(new THREE.HemisphereLight('#F2F6FF', '#6A7488', 1.75));
-  const key = new THREE.DirectionalLight('#FFFFFF', 1.7);
+  scene.add(new THREE.HemisphereLight(air.sky, air.ground, 1.75 * (air.power ?? 1)));
+  const key = new THREE.DirectionalLight(air.key, 1.7 * (air.power ?? 1));
   key.position.set(-3, 7, 6);
   scene.add(key);
   const shadows = createShadows(MOST, 0.6);
@@ -114,12 +122,14 @@ export async function buildLobby(
     } finally { busy = false; }
   };
 
-  const eye = new THREE.Vector3();
-  const aim = new THREE.Vector3();
-  const [wantEye, wantAim, shot] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const space = spaceOf(plan);
+  const [eye, aim, shot] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   const tone = new THREE.Color();
-  let [time, aspect, cut, yaw, yawFrom, yawTo] = [0, 1, true, 0, 0, 0];
-  let [dragging, dragAt] = [false, 0];
+  let [time, width, height, cut] = [0, 1, 1, true];
+  // the camera of the venue rooms: a finger turns and tilts it, two fingers bring it nearer
+  let [yaw, pitch, zoom, reach, near] = [0, 0, 1, Infinity, 5];
+  let [dragX, dragY, zoomFrom] = [0, 0, 1];
+  let started = false;
   let places: { id: string; x: number; y: number }[] = [];
 
   const api: LobbyScene = {
@@ -140,18 +150,20 @@ export async function buildLobby(
       void dress();
     },
     turned: () => yaw,
-    grab: {
-      start: () => { yawFrom = yawTo; return true; },
-      move: (at) => { if (!dragging) { dragging = true; dragAt = at.x; } yawTo = Math.max(-MOST_TURN, Math.min(MOST_TURN, yawFrom - (at.x - dragAt) * 0.7)); },
-      end: () => { dragging = false; },
+    reset() { started = false; pitch = 0; zoom = 1; },
+    orbit: {
+      begin() { [dragX, dragY, zoomFrom] = [0, 0, zoom]; },
+      drag(x, y) { yaw = turnYaw(yaw, (x - dragX) * width); pitch = tiltPitch(pitch, (y - dragY) * height); [dragX, dragY] = [x, y]; },
+      pinch(by) { zoom = pinchZoom(zoomFrom, by); },
+      step: () => false,
     },
     tap(at) {
       let best = 0.2;
       let id = '';
-      for (const p of places) { const d = Math.hypot((p.x - at.x) * aspect, (p.y - at.y) * 0.6); if (d < best) { best = d; id = p.id; } }
-      if (id) on.tap(id);
+      for (const p of places) { const d = Math.hypot((p.x - at.x) * (width / height), (p.y - at.y) * 0.6); if (d < best) { best = d; id = p.id; } }
+      on.tap(id || null);
     },
-    resize(w, h) { aspect = w / Math.max(1, h); cut = true; },
+    resize(w, h) { width = Math.max(1, w); height = Math.max(1, h); cut = true; },
     update(dt) {
       time += dt;
       const still = style.motion ? time : 0;
@@ -178,7 +190,7 @@ export async function buildLobby(
         if (!rig) return;
         rig.root.position.set(p.x, 0, p.z);
         rig.root.rotation.set(f.turn.pitch, f.turn.yaw, f.turn.lean, 'YXZ'); // i18n-ignore: order of the axes
-        const clip = p.v > 2.1 ? 'Run' : p.v > 0.2 ? 'Walk' : p.e >= 0 ? EMOTES[p.e]! : 'Idle'; // i18n-ignore: clip names
+        const clip = p.v > WALK + 0.3 ? 'Run' : p.v > 0.2 ? 'Walk' : clipOf(p.e); // i18n-ignore: clip names
         if (clip !== f.clip) { rig.play(clip); f.clip = clip; }
         rig.pace(p.v > 0.2 ? clipPace(clip, rig.sex, p.v, rig.height()) : 1);
         rig.update(dt, time);
@@ -187,26 +199,28 @@ export async function buildLobby(
       });
       for (let i = list.length; i < MOST; i += 1) shadows.hide(i);
 
-      /* ---- camera: in front of the open side, after one's own figure; a finger turns it a little */
-      yaw = style.motion ? ease(yaw, yawTo, 12, dt) : yawTo;
-      const me = style.mine ? poses.get(style.mine) : undefined;
-      const tall = Math.max(0, Math.min(1, (1.35 - aspect) / 0.85));
-      // upright the width decides: six and a half metres of the room
-      const d = Math.max(8.2, 6.5 / (2 * Math.tan((42 * Math.PI) / 360) * aspect));
-      const down = 0.36 + tall * 0.16;
-      const edge = Math.min(plan.w / 2, 2.6 + (1 - tall) * 1.6);
-      const x = Math.max(edge, Math.min(plan.w - edge, me?.x ?? plan.w / 2));
-      const z = Math.max(plan.h * 0.36, Math.min(plan.h * 0.74, me?.z ?? plan.h / 2));
-      wantAim.set(x, 1.05, z + tall * 0.35);
-      wantEye.set(x + Math.sin(yaw) * Math.cos(down) * d, 1.05 + Math.sin(down) * d, z + tall * 0.35 + Math.cos(yaw) * Math.cos(down) * d);
-      const k = cut || !style.motion ? 1 : 1 - Math.exp(-dt * 7);
-      eye.lerp(wantEye, k); aim.lerp(wantAim, k);
+      /* ---- camera: the one of the venue rooms, behind one's own figure and never outside the hall; who only watches looks at the heart of it */
+      const own = style.mine ? poses.get(style.mine) : undefined;
+      const me = own ?? { ...plan.heart, r: Math.PI };
+      if (!started) { yaw = Math.PI - me.r; started = !!own || !style.mine; cut = true; }
+      const landscape = width > height;
+      const rig = computeCamera({ x: me.x, z: -me.z }, yaw, zoom, pitch, { landscape });
+      const free = fitCamera({ x: me.x, z: -me.z }, rig, space);
+      reach = cut || !style.motion ? free.distance : easeReach(reach, free.distance, dt);
+      const at = fitCamera({ x: me.x, z: -me.z }, rig, space, 0, reach);
+      near = at.distance;
+      const k = cut || !style.motion ? 1 : 1 - Math.exp(-dt * 18);
+      eye.lerp(at.position as THREE.Vector3, k); aim.lerp(rig.target as THREE.Vector3, k);
       cut = false;
       camera.position.copy(eye); camera.lookAt(aim);
-      camera.aspect = aspect;
+      const lens = nearPlane(near);
+      if (camera.fov !== rig.fov || Math.abs(camera.near - lens) > 0.01) { camera.fov = rig.fov; camera.near = lens; }
+      camera.aspect = width / height;
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
-      room.update(dt, { time: still, ready: allReady, camera, aspect, motion: style.motion });
+      // somebody right in front of the lens would fill the picture
+      for (const g of list) { const f = people.get(g.id)!; const p = poses.get(g.id); if (!p) continue; const d = Math.hypot(p.x - eye.x, p.z - eye.z); if (g.id === style.mine ? near < HIDE_SELF_WITHIN : d < 0.75) { f.ghost.visible = false; if (f.rig) f.rig.root.visible = false; } }
+      room.update(dt, { time: still, ready: allReady, camera, aspect: width / height, motion: style.motion });
 
       const tags: number[] = [];
       places = [];
@@ -214,9 +228,9 @@ export async function buildLobby(
         const p = poses.get(g.id);
         if (!p) { tags.push(0, 0, 0); continue; }
         shot.set(p.x, 1.0, p.z).project(camera);
-        places.push({ id: g.id, x: shot.x, y: shot.y });
+        if (shot.z < 1) places.push({ id: g.id, x: shot.x, y: shot.y });
         shot.set(p.x, 2.08, p.z).project(camera);
-        tags.push((shot.x + 1) / 2, (1 - shot.y) / 2, Math.abs(shot.x) < 1.15 && Math.abs(shot.y) < 1.1 ? 1 : 0);
+        tags.push((shot.x + 1) / 2, (1 - shot.y) / 2, shot.z < 1 && Math.abs(shot.x) < 1.15 && Math.abs(shot.y) < 1.1 ? 1 : 0);
       }
       on.moment({ tags, dt });
       return true;

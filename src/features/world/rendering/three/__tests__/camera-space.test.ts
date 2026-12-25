@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { BUILT_IN_LAYOUTS } from '../../../engine/layouts/index.ts';
-import { CAMERA_NEAR, LANDSCAPE_FOV, MAX_PITCH, MAX_ZOOM, MIN_PITCH, MIN_ZOOM, PORTRAIT_FOV, computeCamera, easeReach, fitCamera, hiddenBehind, nearPlane, plainSpace, type CameraBox, type CameraSpace } from '../camera.ts';
+import { CAMERA_NEAR, LANDSCAPE_FOV, MAX_PITCH, MAX_ZOOM, MIN_PITCH, MIN_ZOOM, PORTRAIT_FOV, computeCamera, easeReach, fitCamera, hiddenBehind, nearPlane, plainSpace, type CameraBox, type CameraSpace } from '../../../../../shared/venue/camera.ts';
 import { decorFor, groundHeight } from '../decor/index.ts';
 import { readScene, walkableFromSpawn } from './support.ts';
 

@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { BUILT_IN_VENUES } from '../../../features/venues/engine/venue-types/index.ts';
 import { localizeVenue } from '../../../features/venues/engine/venue-core/localize.ts';
 import { BUILT_IN_LAYOUTS } from '../../../features/world/engine/layouts/index.ts';
-import { EMOTES } from '../../../features/world/engine/interactions.ts';
+import { EMOTES } from '../../../shared/venue/emotes.ts';
 import { eventTimeLabel } from '../../../features/world/engine/worldEvents.ts';
 import { rawMessage, setActiveLanguage, translate } from '../translate.ts';
 import { labelKey, labelOr } from '../keys.ts';

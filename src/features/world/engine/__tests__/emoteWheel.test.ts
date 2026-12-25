@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { AnimationController } from '../animation.ts';
-import { WHEEL_POP, WHEEL_SLICES, slicePath, sliceAngle, wheelGeometry, wheelHit, wheelPoint } from '../emoteWheel.ts';
-import { DANCE_WHEEL, MOVE_WHEEL, REACTION_WHEEL, getEmote } from '../interactions.ts';
+import { WHEEL_POP, WHEEL_SLICES, slicePath, sliceAngle, wheelGeometry, wheelHit, wheelPoint } from '../../../../shared/venue/wheelShape.ts';
+import { DANCE_WHEEL, MOVE_WHEEL, REACTION_WHEEL, getEmote } from '../../../../shared/venue/emotes.ts';
 
 describe('emote wheel', () => {
   it('has three full pages of known emotes: reactions, body moves, dances', () => {

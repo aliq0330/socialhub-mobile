@@ -2,31 +2,35 @@
  * The room people wait in before a match (docs/GAME-LOBBY.md): where one can walk, what a phone tells the others, and how the others are drawn from
  * it. Pure. Nothing here decides anything about the match: a place in the lobby is a picture, like a ghost in a race.
  */
-export interface LobbyBox { x0: number; z0: number; x1: number; z1: number }
+import { getEmote } from '../../../../shared/venue/emotes.ts';
+
+export interface LobbyBox { x0: number; z0: number; x1: number; z1: number; /** Height; what is high enough to hide somebody keeps the camera away too. */ top?: number }
 export interface LobbyPlan {
   /** Size in metres: 0..w to the right, 0..h towards the viewer. */
   w: number; h: number;
-  rounds: readonly { x: number; z: number; r: number }[];
+  /** Height of the ceiling. */
+  height: number;
+  /** What the room is about: people stand around it and look at it. */
+  heart: { x: number; z: number };
+  rounds: readonly { x: number; z: number; r: number; top?: number }[];
   blocks: readonly LobbyBox[];
   /** Where people stand until they walk, by their place in the list. */
   spots: readonly { x: number; z: number }[];
 }
 
 export const BODY = 0.3;
-export const SPEED = 3.4;
+export const WALK = 2.2;
+export const SPEED = 3.9;
 /** People shown at most (the biggest room of these games). */
 export const MOST = 8;
 export const SEND_MS = 125;
 /** Somebody who stands still repeats where, for whoever comes later. */
 export const REST_MS = 5000;
 
-/** What one can do on the spot. The number of an entry travels: only add at the end. */
-export const EMOTES = ['Wave', 'Clap', 'Salute', 'Laugh', 'Celebrate', 'Excited', 'Macarena', 'Hip_hop', 'K_pop', 'Robot', 'Shuffle', 'Samba'] as const; // i18n-ignore: clip names
-/** The first ones are gestures and end by themselves; dances go on until one walks. */
-export const GESTURES = 6;
-export const GESTURE_MS = 3200;
+/** A gesture ends by itself; a dance goes on until one walks. */
+export const over = (e: string | null, ms: number): boolean => { const d = e ? getEmote(e) : undefined; return !!d && !d.loop && ms > d.duration; };
 
-export interface Pose { x: number; z: number; /** Where the face looks: 0 = towards the viewer. */ r: number; /** Metres a second. */ v: number; /** Number of the emote, -1 = none. */ e: number }
+export interface Pose { x: number; z: number; /** Where the face looks: 0 = towards the viewer. */ r: number; /** Metres a second. */ v: number; /** Emote of the venue rooms' wheel (`shared/venue/emotes.ts`), or null. */ e: string | null }
 
 const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
 
@@ -56,15 +60,15 @@ export function settle(p: { x: number; z: number }, plan: LobbyPlan): void {
 
 export function spotOf(plan: LobbyPlan, i: number): Pose {
   const s = plan.spots[i % plan.spots.length]!;
-  return { x: s.x, z: s.z, r: 0, v: 0, e: -1 };
+  return { x: s.x, z: s.z, r: Math.atan2(plan.heart.x - s.x, plan.heart.z - s.z), v: 0, e: null };
 }
 
 /** One step of one's own body; `x`, `z` = the stick, -1..1, already turned with the camera. Walking ends an emote. */
-export function walk(p: Pose, x: number, z: number, dt: number, plan: LobbyPlan): void {
+export function walk(p: Pose, x: number, z: number, dt: number, plan: LobbyPlan, run = false): void {
   const push = Math.min(1, Math.hypot(x, z));
-  const want = push < 0.12 ? 0 : push * SPEED;
+  const want = push < 0.12 ? 0 : push * (run ? SPEED : WALK);
   p.v += (want - p.v) * Math.min(1, dt * 11);
-  if (want === 0) { if (p.v < 0.05) p.v = 0; } else { p.r = Math.atan2(x, z); p.e = -1; }
+  if (want === 0) { if (p.v < 0.05) p.v = 0; } else { p.r = Math.atan2(x, z); p.e = null; }
   if (p.v === 0) return;
   const [ax, az] = [p.x, p.z];
   p.x += Math.sin(p.r) * p.v * dt; p.z += Math.cos(p.r) * p.v * dt;
@@ -89,26 +93,33 @@ export function apart(p: Pose, others: Iterable<Pose>, dt: number, plan: LobbyPl
 /* ------------------------------------------------------------------ what travels (topic `game:<room>:lobby`) */
 export interface LobbyPacket {
   u: string;
-  /** x, z, direction, speed, emote. */
+  /** x, z, direction, speed; the fifth is of an older version (-1). */
   q: number[];
+  /** The emote. */
+  m?: string;
+  /** A picture above the head, and its number (the same one twice is two). */
+  k?: [string, number];
   /** Just came: the others say where they stand. */
   h?: 1;
   /** Wrote a line in the room's chat: look there. The words themselves never travel here. */
   c?: 1;
 }
 const r2 = (v: number): number => Math.round(v * 100) / 100;
-export const encodeLobby = (user: string, p: Pose, extra: { h?: 1; c?: 1 } = {}): LobbyPacket => ({ u: user, q: [r2(p.x), r2(p.z), r2(p.r), r2(p.v), p.e], ...extra });
+export const encodeLobby = (user: string, p: Pose, extra: { h?: 1; c?: 1; k?: [string, number] } = {}): LobbyPacket => ({ u: user, q: [r2(p.x), r2(p.z), r2(p.r), r2(p.v), -1], ...(p.e ? { m: p.e } : {}), ...extra });
 
 /** A packet of somebody of this room, or null. */
-export function readLobby(raw: unknown, known: (id: string) => boolean, plan: LobbyPlan): { u: string; pose: Pose; hello: boolean; said: boolean } | null {
+export function readLobby(raw: unknown, known: (id: string) => boolean, plan: LobbyPlan): { u: string; pose: Pose; hello: boolean; said: boolean; reaction: [string, number] | null } | null {
   if (!raw || typeof raw !== 'object') return null;
-  const { u, q, h, c } = raw as Partial<Record<keyof LobbyPacket, unknown>>;
+  const { u, q, m, k, h, c } = raw as Partial<Record<keyof LobbyPacket, unknown>>;
   if (typeof u !== 'string' || !known(u) || !Array.isArray(q) || q.length !== 5 || !q.every((n) => typeof n === 'number' && Number.isFinite(n))) return null;
-  const [x, z, r, v, e] = q as [number, number, number, number, number];
-  if (Math.abs(r) > 7 || !Number.isInteger(e) || e < -1 || e >= EMOTES.length) return null;
-  const pose = { x, z, r, v: clamp(v, 0, SPEED), e };
+  const [x, z, r, v] = q as [number, number, number, number];
+  if (Math.abs(r) > 7) return null;
+  // an emote this version does not know is left out, the place still counts
+  const def = typeof m === 'string' ? getEmote(m) : undefined;
+  const pose: Pose = { x, z, r, v: clamp(v, 0, SPEED), e: def && def.kind !== 'reaction' ? def.id : null };
   settle(pose, plan);
-  return { u, pose, hello: h === 1, said: c === 1 };
+  const reaction = Array.isArray(k) && k.length === 2 && typeof k[0] === 'string' && getEmote(k[0])?.kind === 'reaction' && Number.isInteger(k[1]) ? (k as [string, number]) : null;
+  return { u, pose, hello: h === 1, said: c === 1, reaction };
 }
 
 /** When to speak: often while moving, at once when something changes, rarely while standing. */
@@ -161,7 +172,7 @@ export class Other {
     s.v += (v - s.v) * Math.min(1, dt * 10);
     if (s.v < 0.06) s.v = 0;
     s.r = g.v > 0 || far < 0.25 ? g.r : Math.atan2(dx, dz);
-    s.e = s.v > 0.4 || (g.e >= 0 && g.e < GESTURES && this.emote > GESTURE_MS) ? -1 : g.e;
+    s.e = s.v > 0.4 || over(g.e, this.emote) ? null : g.e;
     return s;
   }
 }
