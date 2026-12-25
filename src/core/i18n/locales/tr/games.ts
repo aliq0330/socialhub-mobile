@@ -1070,10 +1070,21 @@ export default {
     sound: {
       label: 'Yarış sesleri',
     },
+    camera: {
+      label: 'Kamera',
+      next: 'Kamerayı değiştir: {{name}}',
+      chase: 'Takip',
+      close: 'Yakın',
+      cinematic: 'Sinematik',
+      hood: 'Kaput',
+    },
     tracks: {
       city_night: { name: 'Gece Şehri', tagline: 'Neon, ıslak asfalt, keskin virajlar' },
       coastal_highway: { name: 'Sahil Otoyolu', tagline: 'Gün batımı, uzun düzlükler, köprü ve tünel' },
-      mountain_pass: { name: 'Dağ Geçidi', tagline: 'Tırmanışlar, firkete virajlar ve tüneller' },
+      mountain_pass: { name: 'Dağ Geçidi', tagline: 'Orman, göl ve şelaleler arasında tırmanış, firkete virajlar' },
+      neo_city: { name: 'Neon Metropol', tagline: 'Dev kuleler arasında yükseltilmiş yol, hologramlar, uçan araçlar' },
+      canyon_rise: { name: 'Kızıl Kanyon', tagline: 'Asma köprüler, uçurumlar, günbatımı ve şimşek' },
+      desert_mirage: { name: 'Çöl Serabı', tagline: 'Kumullar, dev yapılar ve en uzun düzlükler' },
     },
     carLocked: '{{car}} kilitli. Garajdan seviye veya jeton ile açın.',
     cars: {
@@ -1155,7 +1166,10 @@ export default {
     tracksShort: {
       coastal_highway: 'Sahil',
       city_night: 'Şehir',
-      mountain_pass: 'Dağ',
+      mountain_pass: 'Orman',
+      neo_city: 'Metropol',
+      canyon_rise: 'Kanyon',
+      desert_mirage: 'Çöl',
     },
     trackRecord: 'Pist rekoru',
     moreSettings: 'Diğer ayarlar',

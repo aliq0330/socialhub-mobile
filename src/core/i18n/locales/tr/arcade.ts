@@ -28,6 +28,7 @@ export default {
     quality_low: 'Düşük',
     quality_medium: 'Orta',
     quality_high: 'Yüksek',
+    quality_ultra: 'Ultra',
     resolution: 'Çözünürlük',
     resolutionHint: 'Düşük değer daha akıcı oynar, resim biraz yumuşar',
     fps: 'Kare hızı sınırı',

@@ -11,6 +11,7 @@ import { QUALITY_CHOICES, type QualityChoice } from './engine/quality';
 import { RESOLUTIONS, type Resolution } from '../../kit/options';
 import { DEFAULT_TRACK_ID, getTrackDef } from './engine/tracks';
 import { DEFAULT_VEHICLE_ID, PAINTS, getVehicle } from './engine/vehicles';
+import { isCameraMode, type CameraMode } from './rendering/chaseCamera';
 
 /** Personal bests (this phone only). Storage failures never matter to the game. */
 export function useRacingBests(): { table: BestTable; record: (key: string, result: RaceResult) => boolean } {
@@ -53,6 +54,8 @@ export interface RacingPrefs {
   sound: boolean;
   /** Race screens in landscape (phase 7); the rest of the app stays portrait. */
   landscape: boolean;
+  /** Where the camera is while driving. */
+  camera: CameraMode;
 }
 
 /** The last choices of the setup screen and the steering sensitivity (this phone only). The third value: the stored choices are read. */
@@ -85,7 +88,7 @@ export function useRacingPrefs(defaults: RacingPrefs): [RacingPrefs, (patch: Par
   return [prefs, update, loaded];
 }
 
-export const DEFAULT_RACING_PREFS: RacingPrefs = { trackId: 'coastal_highway', vehicleId: DEFAULT_VEHICLE_ID, paint: 0, laps: DEFAULT_LAPS, mode: 'classic', picture: 'auto', resolution: 'auto', sensitivity: 'medium', sound: true, landscape: true };
+export const DEFAULT_RACING_PREFS: RacingPrefs = { trackId: 'coastal_highway', vehicleId: DEFAULT_VEHICLE_ID, paint: 0, laps: DEFAULT_LAPS, mode: 'classic', picture: 'auto', resolution: 'auto', sensitivity: 'medium', sound: true, landscape: true, camera: 'chase' };
 const SENSITIVITIES = Object.keys(STEER_SENSITIVITY) as SteerSensitivity[];
 
 /** Stored choices from an older app version or a damaged value are mapped back to valid ones. */
@@ -101,6 +104,7 @@ export function sanitizeRacingPrefs(p: RacingPrefs): RacingPrefs {
     sensitivity: SENSITIVITIES.includes(p.sensitivity) ? p.sensitivity : 'medium',
     sound: typeof p.sound === 'boolean' ? p.sound : true,
     landscape: typeof p.landscape === 'boolean' ? p.landscape : true,
+    camera: isCameraMode(p.camera) ? p.camera : 'chase',
   };
 }
 

@@ -46,6 +46,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | **Yakan Top (bölüm 10es)** | 4'e 4 yakan top: spor salonu, gerçek uçuşlu toplar, yakalama, pas, zıplama, kayma; en iyi üç raunt; mağaza, görev, ödül yolu | **REVIEW** (2026-12-24, dal `claude/vibrant-brahmagupta-26c69p`, birleştirme onayı görevle verildi) — `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi**; gerçek insanlarla canlı maç yapılmadı. `docs/DODGEBALL.md` |
 | **Avatar göz kapakları (bölüm 10dn)** | Kırpma artık boyalı deriyi aşağı çekmiyor: kapak, elle işaretlenmiş göz kenarı boyunca çizilerek iniyor; 10 yüzün göz kenarı ve kapak kabartması yerine oturdu | **REVIEW** (2026-12-22, dal `claude/nifty-cray-s9t8ly`, birleştirme onayı görevle verildi) — `CODE_COMPLETE` | **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **3 yeni oyun, yeni liste 1. dalga (bölüm 10dq)** | Bowling (3D), Renk Fırtınası, Yasak Kelime; her biri mağaza, görev, ödül yoluyla; takım galibiyeti artık galibiyet sayılıyor | **MERGED** (PR [#169](https://github.com/aliq0330/socialhub-mobile/pull/169), `cf58148`; Deploy yeşil, iki migration uygulandı) — `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi**; gerçek insanlarla canlı maç yapılmadı. `docs/GAME-REFEREE.md` |
+| **SocialHub Racing: altı yeni dünya (bölüm 10ez)** | Üç eski pistin çevresi baştan yapıldı, üç yeni pist: gelecek şehri, kanyon, çöl; insanlar, trafik, hava durumu, dört kamera, dünyaya özel sesler, Ultra kalite | **REVIEW** (2026-12-25, dal `claude/charming-pascal-hmpoji`, birleştirme onayı görevle verildi) — `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi**; yeni pistlerde gerçek insanlarla yarış yapılmadı. `docs/RACING-GAME.md` §15 |
 | **Dev Top (bölüm 10er)** | Neon bir sokakta, ev büyüklüğünde bir topla dörde dört 3D maç: kancayla savrul, topu çek, uçup vur; arkadaşlarla, hızlı eşleşmeyle ya da bilgisayara karşı; mağaza, görev, ödül yolu | **REVIEW** (2026-12-24, dal `claude/clever-allen-psxpqz`, birleştirme onayı görevle verildi) — `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi; gerçek insanlarla canlı maç yapılmadı.** `docs/GIANTBALL.md` |
 | **Gemideki Hain, yeni liste 2. dalga (bölüm 10dt)** | Uzay gemisinde 2–8 kişilik 3D hain avı, mağaza, görev, ödül yolu | **MERGED** (2026-12-23, PR #173, `f4388cc`; Deploy ve Web işleri başarılı bitti) — `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi**; gerçek insanlarla canlı maç yapılmadı. `docs/STARSHIP.md` |
 | **Şehrin Sahibi, yeni liste 2. dalga (bölüm 10dx)** | 3D tahtada Türkiye turu: şehir al, simgesini dik, kira topla; 2–6 kişi, mağaza, görev, ödül yolu | **MERGED** (2026-12-23, PR #176, `a58701f`; Deploy ve Web işleri başarılı bitti, `20270111000000_games_wave9` Deploy kaydına göre uygulandı) — `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi**; gerçek insanlarla canlı maç yapılmadı. `docs/ESTATE.md` |
@@ -78,7 +79,8 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **3D bekleme odası (2026-12-25, bölüm 10ez):** Gemideki Hain bitti, `CODE_COMPLETE`, PR açılmadı; sahibin denemesi bekleniyor, beğenilirse beş oyun daha.
+- **3D bekleme odası (2026-12-25, bölüm 10fa):** Gemideki Hain bitti, `CODE_COMPLETE`, PR #205, sahip birleştirmeyi onayladı; telefonda arkadaşlarla denenmesi gerekiyor, beğenilirse beş oyun daha.
+- **SocialHub Racing altı dünya (2026-12-25, bölüm 10ez):** sahibin telefonda denemesi gerekiyor: akıcılık, ısınma, sesler, dört kamera, yeni pistlerde çevrim içi yarış.
 - **Karakterler su gibi (2026-12-24, bölüm 10ey):** bütün oyunların hareketleri; `CODE_COMPLETE`, PR #203, sahip birleştirmeyi onayladı (2026-12-24); telefonda denenmesi gerekiyor.
 - **Android dokunma düzeltmesi (2026-12-24, bölüm 10et):** joystick ve Kafa Topu düğmeleri; `CODE_COMPLETE`, PR sahibin onayını bekliyor; Android telefonda denenmesi gerekiyor.
 - **ENKAZ (2026-12-22, bölüm 10dr):** ilk adım web'de; sahibin telefonda bağlantıyı açıp bakması bekleniyor (köşedeki fps önemli). Sıradaki: gerçek oyuncular için sunucu, canavar olarak oynama, mağaza ve görevler.
@@ -245,6 +247,17 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 | **Gerçek cihaz** | **Hiç yapılmadı.** `DEVICE_TESTED` olan özellik yok. (2026-12-10 ek: sahibinin iPhone ekran görüntüsünde 3D oluşturucu Expo Go'da açılıp çiziliyor; hız, bellek, yükleme süresi ölçülmedi, sistemli test değil, bu yüzden `DEVICE_TESTED` sayılmaz.) |
 | CI | `ci.yml` PR #9 için yeşil |
 
+## 10ez. SocialHub Racing: altı yeni dünya (2026-12-25, dal `claude/charming-pascal-hmpoji`, sahibin isteği ve birleştirme onayı: "Racing oyunu için bu prompt yapınca merge et")
+
+- **Korunan:** fizik, modlar, araçlar ve eski üç pistin yolu. Çevreleri tamamen atıldı ve yeniden yapıldı.
+- **Altı dünya:** Gece Şehri, Sahil, Dağ Ormanı (yenilendi); Neon Metropol, Kızıl Kanyon, Çöl (yeni pist). Yol kenarı dolu: binalar, dükkânlar, ağaçlar, yürüyen insanlar, akan trafik, su, köprü, tünel. Ayrıntı `docs/RACING-GAME.md` §15.
+- **Yeni özellikler:** yarıştan yarışa değişen hava (çevrim içinde herkeste aynı, tutuşu değiştirmez), dört kamera, her dünyanın kendi sesi (şelale, yağmur, gök gürültüsü, tünel), Ultra kalite.
+- **Kaynaklar:** mint.gg, Poly Haven, ambientCG (hepsi CC0) ve kendi ürettiğimiz sesler; liste `assets/racing/THIRD_PARTY.md`. Blender yerelde Python modülü olarak kullanıldı; Blender MCP, Meshy ya da ücretli hizmet kullanılmadı.
+- **Veritabanı:** `20270202000000_racing_worlds.sql` (rollback ve `local_racing_worlds.py` var, 38/38): oda ayarı ve liderlik yeni pistleri tanır.
+- **Ölçüm (benzetim, masaüstü Chromium, yazılım WebGL):** tur ortalaması Yüksek kalitede 95–137 çizim ve 267–499 bin üçgen, Düşük'te 56–86 çizim ve 164–247 bin üçgen. Altı dünya art arda açılıp kapatılınca ekran kartı belleğinde hiçbir şey kalmadı. **Bu, telefondaki hızı göstermez.** Yüksek kalitede çizim sayısı eskisinden fazla.
+- **Düzeltilen:** uzaktaki sade modeller yırtık görünüyordu (ayrıntıları artırıldı), güneş panelleri kodla çiziliyor.
+- **Doğrulanmadı:** hiçbir telefon; sesler kulakla dinlenmedi; yeni pistlerde gerçek insanlarla çevrim içi yarış.
+
 ## 10ey. Karakterler su gibi: bütün oyunlarda yumuşak hareket (2026-12-24, dal `claude/nifty-pasteur-a9138q`, sahibin isteği: "bütün oyunlarda karakterler su gibi aksın", "itilen kişi geriye savrulsun", "düşen kişiye kamera yakınlaşsın", "ateş çukuru daha derinde olsun")
 - **Ortak temel:** `games/kit/stage/soft.ts` + `mover.ts`: ayaklar, bütün gövde ve yalnız kollar ayrı katman; bir hareket her zaman görünen duruştan başlar; dönüşte yana, kalkışta öne yatma. Yürüme ve koşma klipleri aynı ayakla başlar (`left_first`). Belge: `docs/ANIMATIONS.md`, "Yumuşak hareket".
 - **Ejderha Geçidi:** 12 yeni hareket (`assets/games/dragon/clips.glb`). Zıpla basılı tutulunca süzülür, yan sütuna geçmek kolaylaştı; bir sıra atlanamaz (testli). İtilen kişi itene dönük geriye savrulur, 0,36 sn yönetemez. Lav 7 m yerine 13 m aşağıda. Düşenin kamerası yanından peşine iner.
@@ -256,11 +269,11 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 - **Kural:** sahibin onayıyla RULES.md J.18 eklendi: yeni her oyunda karakterler bu ortak yumuşak hareket sistemini kullanır.
 - **Yayın notu:** Ejderha Geçidi'nin kuralları sunucuda da değişir; birleşmeden sonra uygulamayı güncellemeyen telefonda kendi karakteri kısa süre sıçrayabilir.
 
-## 10ez. 3D bekleme odası: önce Gemideki Hain (2026-12-25, dal `claude/inspiring-sagan-oqetrm`, sahibin isteği: "diğerlerini beklerken … bi lobi odası olsa ve orada beklesek", "Gemideki Hain lobisiyle başla, kendi avatarlarımız görünsün")
+## 10fa. 3D bekleme odası: önce Gemideki Hain (2026-12-25, dal `claude/inspiring-sagan-oqetrm`, sahibin isteği: "diğerlerini beklerken … bi lobi odası olsa ve orada beklesek", "Gemideki Hain lobisiyle başla, kendi avatarlarımız görünsün"; birleştirme onayı: "Evet, PR aç ve birleştir")
 - **Ne var:** geminin kalkış salonu (pencereden gezegen, geçen kapsül, masada geminin ışıktan planı, herkes hazır olunca yeşil yanan kapı). Oyuncular kendi avatarlarıyla joystick'le yürür; 12 hareket ve dans; yazılan mesaj baş üstünde balon olur; hazır olanın çevresinde yeşil halka. Liste görünümü bir dokunuşla geri gelir, seçim telefonda kalır.
 - **Ortak temel:** `src/features/games/kit/lobby/` ve `GameClientModule.Hall`; anlatım `docs/GAME-LOBBY.md`. Diğer beş oyun (Ejderha Geçidi, Hangisi Sahte?, Dev Top, Yakan Top, Körebe) sahibin denemesinden sonra.
 - **Sunucu:** Cloudflare oda sunucusuna `game:<oda>:lobby` konusu; veritabanı değişmedi. Birleşince `deploy.yml` sunucuyu kendisi yayınlar.
-- **Testler:** tsc temiz; `npm test` 2892/2892; `i18n:check` temiz; lint 0 hata; `tools/rooms/relay-check.mjs` 28/28 (gerçek Worker, yerelde: salonda üç kişi, başkasının adıyla yürüme ve yabancı reddedilir).
+- **Testler:** tsc temiz; `npm test` 2903/2903 (ana dalla birleşmiş halde); `i18n:check` temiz; lint 0 hata; `tools/rooms/relay-check.mjs` 28/28 (gerçek Worker, yerelde: salonda üç kişi, başkasının adıyla yürüme ve yabancı reddedilir).
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED`. Masaüstü Chromium'da görüldü (dik, yatay, Çok düşük kalite; iki sekme arasında yürüme, dans, sohbet, listeye geçiş) ama sahte oda verisi ve sekmeler arası sahte hatla. **Doğrulanmadı:** telefon, gerçek hesaplarla gerçek oda, salondan maça geçiş, Cloudflare'daki yayın.
 
 ## 9. Git ve PR geçmişi
@@ -1916,9 +1929,15 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-25 (doksan üçüncü kayıt)
-- **Görev:** 3D bekleme odası, önce Gemideki Hain (bölüm 10ez).
+- **Görev:** 3D bekleme odası, önce Gemideki Hain (bölüm 10fa).
 - **Önemli dosyalar:** `src/features/games/kit/lobby/`, `src/features/games/games/starship/lobby/`, `src/features/games/components/LobbyView.tsx`, `src/core/relay/topics.ts`, `server/rooms/src/`, `tools/games/starship/lobby.py`, `docs/GAME-LOBBY.md`.
-- **Son durum:** bölüm 10ez; dal gönderildi, PR açılmadı; telefonda denenmedi.
+- **Son durum:** bölüm 10fa; PR #205, sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-24 (doksan ikinci kayıt)
+- **Görev:** Bütün oyunlarda yumuşak karakter hareketi, Ejderha Geçidi'nde süzülme, savrulma, düşüş kamerası, derin lav (bölüm 10ey).
+- **Önemli dosyalar:** `src/features/games/kit/stage/{soft,mover}.ts`, `src/features/games/games/dragon/`, `src/features/avatar/creator3d/runtime/avatarRig.ts`, `tools/games/{dragon,hideseek,korebe}/build_clips.py`, `docs/ANIMATIONS.md`, `docs/DRAGON.md`.
+- **Son durum:** bölüm 10ey; PR #203, sahip birleştirmeyi onayladı; yeni kalıcı kural RULES.md J.18; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-24 (doksan birinci kayıt)

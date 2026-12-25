@@ -43,7 +43,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 | Körebe | 26 / 122 / 289 | 34 / 173 / 317 | 16 / 54 / 142 |
 | Dev Top (High: every second picture draws the wet ground's mirror as well, counted in) | - | 82 / 154 / 1020 | 61 / 94 / 664 |
 | Hangisi Sahte? (hideseek, phone on its side; the school of 2026-12-24, eleven rooms measured) | - | 25-58 / 90-176 / - (corridor the most) | 30 / 60 / - (corridor) |
-| Racing | 59 / 419 / 380 | 59 / 419 / 380 | 42 / 250 / - (Very low) |
+| Racing (before the six worlds of 2026-12-25; now: `docs/RACING-GAME.md` §15) | 59 / 419 / 380 | 59 / 419 / 380 | 42 / 250 / - (Very low) |
 | ENKAZ | 135 / 606 / - (Medium) | - | 72 / 276 / - (Very low) |
 
 Scenes with people differ with who is in view, so Körebe and Gemideki Hain are not the same moment before and after. King, 51 and Blöf (5 draws, 20-26 thousand triangles; Low 8-11) and the board games were light already (8-24 draws); for them pixels and materials are what counts.

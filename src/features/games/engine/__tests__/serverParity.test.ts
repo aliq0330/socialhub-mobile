@@ -7,6 +7,7 @@ import { ROOM_TRANSITIONS } from '../lifecycle.ts';
 import { AFTER_FIRST, COUNTDOWN_SECONDS, RACE_LIMIT } from '../../games/subway/engine/race.ts';
 import { COURSE_IDS, LEVEL_IDS } from '../../games/subway/engine/rules.ts';
 import { RACE_LIMIT_SECONDS } from '../../games/racing/engine/config.ts';
+import { TRACKS } from '../../games/racing/engine/tracks.ts';
 import { RACING_LAPS, RACING_TRACK_IDS } from '../../games/racing/room.ts';
 import { tolerance } from '../matchmaking.ts';
 import { MEMORY_DIFFICULTIES, MEMORY_SECONDS, boardSize } from '../../games/memory/rules.ts';
@@ -24,6 +25,8 @@ const SQL2 = readFileSync(new URL('../../../../../supabase/migrations/2026100100
 const COURIERS = readFileSync(new URL('../../../../../supabase/migrations/20270126000000_wind_couriers.sql', import.meta.url), 'utf8');
 const SUBWAY = readFileSync(new URL('../../../../../supabase/migrations/20261212000000_subway_race.sql', import.meta.url), 'utf8');
 const RACING = readFileSync(new URL('../../../../../supabase/migrations/20261212100000_racing_race.sql', import.meta.url), 'utf8');
+/** The last migration that says which circuits there are. */
+const RACING_WORLDS = readFileSync(new URL('../../../../../supabase/migrations/20270202000000_racing_worlds.sql', import.meta.url), 'utf8');
 /** Every migration that seeds referee games (docs/GAME-REFEREE.md). */
 const MIGRATIONS = new URL('../../../../../supabase/migrations/', import.meta.url);
 const REFEREE = readdirSync(MIGRATIONS).filter((f) => /_games_wave\d+\.sql$/.test(f)).map((f) => readFileSync(new URL(f, MIGRATIONS), 'utf8')).join('\n');
@@ -134,7 +137,9 @@ describe('client mirrors match the migration', () => {
     const fields = Object.fromEntries((GAME_SETTINGS.racing ?? []).map((f) => [f.key, f]));
     const opts = (k: string) => (fields[k]?.kind === 'choice' ? [...fields[k].options] : []);
     assert.deepEqual(opts('track'), [...RACING_TRACK_IDS]);
-    assert.ok(RACING.includes(`if t not in (${RACING_TRACK_IDS.map((x) => `'${x}'`).join(', ')})`), 'tracks');
+    const tracks = RACING_TRACK_IDS.map((x) => `'${x}'`).join(', ');
+    for (const place of [`if t not in (${tracks})`, `if track not in (${tracks})`, `check (track_id in (${tracks}))`]) assert.ok(RACING_WORLDS.includes(place), place);
+    assert.deepEqual([...RACING_TRACK_IDS], TRACKS.map((x) => x.id), 'the circuits of the engine');
     assert.deepEqual(opts('laps'), [...RACING_LAPS]);
     assert.ok(RACING.includes(`if n not in (${RACING_LAPS.join(', ')})`), 'laps');
     assert.ok(RACING.includes(`coalesce(v->>'mode', 'classic') not in (${opts('mode').map((x) => `'${x}'`).join(', ')})`), 'modes');

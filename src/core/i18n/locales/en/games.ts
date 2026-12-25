@@ -1070,10 +1070,21 @@ export default {
     sound: {
       label: 'Race sounds',
     },
+    camera: {
+      label: 'Camera',
+      next: 'Change camera: {{name}}',
+      chase: 'Chase',
+      close: 'Close',
+      cinematic: 'Cinematic',
+      hood: 'Bonnet',
+    },
     tracks: {
       city_night: { name: 'City Night', tagline: 'Neon, wet asphalt, sharp corners' },
       coastal_highway: { name: 'Coastal Highway', tagline: 'Sunset, long straights, a bridge and a tunnel' },
-      mountain_pass: { name: 'Mountain Pass', tagline: 'Climbs, hairpins and tunnels' },
+      mountain_pass: { name: 'Mountain Pass', tagline: 'Forest, lake and waterfalls, climbs and hairpins' },
+      neo_city: { name: 'Neon Metropolis', tagline: 'An elevated road between giant towers, holograms, flying cars' },
+      canyon_rise: { name: 'Red Canyon', tagline: 'Suspension bridges, cliffs, sunset and lightning' },
+      desert_mirage: { name: 'Desert Mirage', tagline: 'Dunes, megastructures and the longest straights' },
     },
     carLocked: '{{car}} is locked. Unlock it with level or coins in the garage.',
     cars: {
@@ -1155,7 +1166,10 @@ export default {
     tracksShort: {
       coastal_highway: 'Coast',
       city_night: 'City',
-      mountain_pass: 'Mountain',
+      mountain_pass: 'Forest',
+      neo_city: 'Metropolis',
+      canyon_rise: 'Canyon',
+      desert_mirage: 'Desert',
     },
     trackRecord: 'Track record',
     moreSettings: 'More settings',

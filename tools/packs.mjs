@@ -8,6 +8,7 @@
  *   game-<game>.bin                        everything of one arcade game (chess, dodgeball, dragon, giantball, hideseek, korebe, starship), and the places around the tables (rooms), the surfaces every game shares (textures) the sheets of the 3D cards (cards) and the games with only a file or two (small)
  *   headball.bin                           the sculpted players of head football
  *   nightfall.bin, nightfall-<map>.bin     NIGHTFALL: what every map uses, and what only a later map uses
+ *   racing-<world>.bin, racing-worlds.bin   a world of SocialHub Racing; what several of its worlds use
  *   venues-<n>, clothes-<n>, racing-<n>, homes-<n>    everything else of the group. A file's content decides its pack: a new file changes one pack, not all of them,
  *                                          and the same picture under two names is stored once.
  * One pack: 'SHVP', the length of the list (uint32), the list as JSON { name: [offset, bytes, width, height] } (ASCII), then the files, each on a multiple of 4.
@@ -36,8 +37,8 @@ function pictureSize(b, name) {
   throw new Error(`${name}: no picture`);
 }
 
-/** Every .glb, .jpg and .png in a folder of a group (`root` is the group's folder, names are counted from it). */
-const files = (root, dir) => fs.readdirSync(path.join(ASSETS, root, dir)).filter((f) => /\.(glb|jpg|png)$/.test(f)).sort().map((f) => `${dir}/${f}`);
+/** Every .glb, .jpg, .png and .m4a in a folder of a group (`root` is the group's folder, names are counted from it). */
+const files = (root, dir) => fs.readdirSync(path.join(ASSETS, root, dir)).filter((f) => /\.(glb|jpg|png|m4a)$/.test(f)).sort().map((f) => `${dir}/${f}`);
 const read = (root, name) => fs.readFileSync(path.join(ASSETS, root, name));
 const hashOf = (b) => createHash('md5').update(b).digest('hex');
 
@@ -50,7 +51,7 @@ function write(pack, root, names) {
     const b = read(root, name);
     const hash = hashOf(b);
     if (!same.has(hash)) {
-      same.set(hash, [at, b.length, ...(name.endsWith('.glb') ? [0, 0] : pictureSize(b, name))]);
+      same.set(hash, [at, b.length, ...(/\.(glb|m4a)$/.test(name) ? [0, 0] : pictureSize(b, name))]);
       const pad = (4 - (b.length % 4)) % 4;
       parts.push(b, Buffer.alloc(pad));
       at += b.length + pad;
@@ -91,7 +92,17 @@ const shared = spread('venues', 'venues', [...files('venues', 'textures'), ...fi
 
 // ---------------------------------------------------------------- clothes, racing, homes
 const clothes = spread('clothes', 'avatars', files('avatars', 'clothes'), 10);
-const racing = spread('racing', 'racing', [...files('racing', 'cars'), ...files('racing', 'world')], 6);
+// racing: the cars, one pack for each world, and what several worlds use
+const racing = spread('racing', 'racing', files('racing', 'cars'), 1);
+const worldList = fs.readFileSync(path.join(ROOT, 'src/features/games/games/racing/rendering/assetFiles.ts'), 'utf8').split('export const WORLD_FILES')[1];
+// (a sound of no world in the list belongs to every world)
+const worldsOf = new Map([...files('racing', 'world'), ...files('racing', 'sounds')].map((f) => [f, []]));
+for (const [, id, block] of worldList.matchAll(/^  (\w+): \{\n([\s\S]*?)^  \},/gm)) for (const [, f] of block.matchAll(/'((?:world|sounds)\/[^']+)'/g)) worldsOf.get(f)?.push(id);
+const racingWorlds = [...new Set([...worldsOf.values()].filter((w) => w.length === 1).map((w) => w[0]))].sort();
+for (const id of [...racingWorlds, 'worlds']) {
+  write(`racing-${id}`, 'racing', [...worldsOf].filter(([, w]) => (w.length === 1 ? w[0] : 'worlds') === id).map(([f]) => f));
+  racing.push(`racing-${id}`);
+}
 const homes = spread('homes', 'homes', [...files('homes', 'models'), ...files('homes', 'surfaces')], 12);
 write('homes-pictures', 'homes', files('homes', 'thumbs'));
 

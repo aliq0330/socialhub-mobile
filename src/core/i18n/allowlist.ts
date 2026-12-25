@@ -69,7 +69,7 @@ export const HARDCODED_TEXT_ALLOWLIST: readonly AllowEntry[] = [
   { pattern: /\/characters\/(characterSpec|loadCharacter)\.ts$/, reason: 'Mesh and animation clip names inside the GLB files (technical identifiers).' },
   { pattern: /^src\/features\/world\/rendering\/three\/atmosphere\.ts$/, reason: 'GLSL shader source of the sky, sea, sand and gulls (GPU code, not text); never shown to users.' },
   {
-    pattern: /^src\/features\/games\/games\/racing\/rendering\/(environment|trackMesh|trackDressing|effects|materials|racingView|shading|assets)\.ts$/,
+    pattern: /^src\/features\/games\/games\/racing\/rendering\/(environment|trackMesh|trackDressing|effects|materials|racingView|shading|assets|scenery\/(blocks|kit|surfaces))\.ts$/,
     reason: 'GLSL shader source of SocialHub Racing (road, barriers, sky, terrain, sea, buildings, signs, crowd, glows, particles), built with template literals, and a three.js loader platform tag; never shown to users.',
   },
   { pattern: /^src\/features\/games\/games\/subway\/rendering\//, reason: 'GLSL shader source and debug names of the 3D objects of Rüzgâr Kuryeleri; never shown to users.' },

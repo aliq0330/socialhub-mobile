@@ -75,7 +75,7 @@ const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const numOrNull = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const STATUSES: readonly DriverStatus[] = ['racing', 'finished', 'dnf', 'left'];
 const MODES: readonly RacingModeId[] = ['classic', 'nitro', 'drift'];
-export const RACING_TRACK_IDS = ['city_night', 'coastal_highway', 'mountain_pass'] as const;
+export const RACING_TRACK_IDS = ['city_night', 'coastal_highway', 'mountain_pass', 'neo_city', 'canyon_rise', 'desert_mirage'] as const;
 export const RACING_LAPS = [1, 2, 3, 5] as const;
 
 export function racingSettings(raw: unknown): RacingRoomSettings {

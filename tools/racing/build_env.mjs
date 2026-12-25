@@ -41,7 +41,7 @@ await new Promise((r) => server.once('listening', r));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await b.newPage(); p.on('console', (m) => console.log(m.text())); p.on('pageerror', (e) => console.log(e.message));
 await p.goto(`http://127.0.0.1:${server.address().port}/`); await p.waitForFunction('window.ready');
-for (const id of ['city', 'coast', 'mountain']) {
+for (const id of process.argv.slice(4).length ? process.argv.slice(4) : ['city', 'neo', 'coast', 'forest', 'canyon', 'desert']) {
   const r = await p.evaluate(([i, s]) => window.run(i, s), [id, 6]);
   writeFileSync(join(out, `${id}_env.png`), Buffer.from(r.url.split(',')[1], 'base64')); console.log(id, r.W, r.H);
 }
