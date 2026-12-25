@@ -4,6 +4,8 @@ import type { RoomResult } from '../../engine/ports.ts';
 import type { WorldEvent, WorldEventKind } from '../../engine/worldEvents.ts';
 import type { CreateEventInput, WorldEventsService } from '../types.ts';
 
+import { SeenAnswers } from '../../../../shared/utils/seen.ts';
+
 import { failure, success } from './errors.ts';
 
 type EventsClient = Pick<SupabaseClient, 'rpc'>;
@@ -47,6 +49,7 @@ const toEvent = (r: EventRow): WorldEvent => ({
 /** Events (wedding, concert, ...) over the Supabase RPCs. Starting an event creates its room on the backend. */
 export class SupabaseEventsService implements WorldEventsService {
   private readonly client: EventsClient;
+  private readonly seen = new SeenAnswers();
 
   constructor(client: EventsClient) {
     this.client = client;
@@ -54,7 +57,7 @@ export class SupabaseEventsService implements WorldEventsService {
 
   async list(onlyMine = false): Promise<RoomResult<WorldEvent[]>> {
     try {
-      const { data, error } = await this.client.rpc('list_events', { only_mine: onlyMine });
+      const { data, error } = await this.seen.ask(this.client, 'list_events_seen', { only_mine: onlyMine }, { name: 'list_events', args: { only_mine: onlyMine } });
       if (error) return failure(error);
       return success(((data ?? []) as EventRow[]).map(toEvent));
     } catch (e) {

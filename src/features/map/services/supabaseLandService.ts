@@ -2,7 +2,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { translate } from '../../../core/i18n/translate.ts';
 import { isNetworkError } from '../../../shared/utils/netError.ts';
+import { seenAnswers } from '../../../shared/utils/seen.ts';
 import { landMapOf, myLandOf, neighboursOf, type LandMap, type MyLand, type Neighbour, type StyleId } from '../engine/land.ts';
+import { AreaMemory } from './areaMemory.ts';
 import type { LandErrorCode, LandLook, LandResult, LandService } from './landService.ts';
 
 export type Rpc = Pick<SupabaseClient, 'rpc'>;
@@ -48,10 +50,14 @@ export async function callLand<T>(client: Rpc, fn: string, args: Record<string, 
   }
 }
 
+/** The same client, but a list that has not changed since it was read last is not sent again. */
+export const onlyIfChanged = (client: Rpc, seenName: string): Rpc => ({ rpc: ((name: string, args: Record<string, unknown>) => seenAnswers.ask(client, seenName, args, { name, args })) as unknown as Rpc['rpc'] });
+
 /** Land on the server: every rule (one plot, prices, who is shown) is the database's. */
 export class SupabaseLandService implements LandService {
   readonly kind = 'server';
   private readonly client: Rpc;
+  private readonly memory = new AreaMemory();
   constructor(client: Rpc) {
     this.client = client;
   }
@@ -59,9 +65,11 @@ export class SupabaseLandService implements LandService {
     return callLand(this.client, fn, args, read);
   }
   map(): Promise<LandResult<LandMap>> {
-    return this.call('land_map', {}, landMapOf);
+    return callLand(onlyIfChanged(this.client, 'land_map_seen'), 'land_map', {}, landMapOf);
   }
-  area(id: string): Promise<LandResult<Neighbour[]>> {
+  async area(id: string): Promise<LandResult<Neighbour[]>> {
+    const changed = await this.call('land_area_seen', { area: id, known: this.memory.known(id) }, (v) => neighboursOf(this.memory.take(id, v)));
+    if (changed.ok || changed.code !== 'missing') return changed;
     return this.call('land_area', { area: id }, neighboursOf);
   }
   take(area: string, no: number, request: string, expected: number): Promise<LandResult<LandMap>> {

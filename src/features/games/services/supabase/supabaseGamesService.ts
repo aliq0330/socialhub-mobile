@@ -13,6 +13,7 @@ import { mapSubmitResult, mapSubwayBoard, type SubwayBoardKey, type SubwayMode }
 import type { GhostPacket } from '../../games/subway/engine/ghost.ts';
 import type { RunSetup } from '../../games/subway/engine/rules.ts';
 import { mapChipMatch, mapChipRoom, mapChipsMe } from '../../chips/engine.ts';
+import { SeenAnswers } from '../../../../shared/utils/seen.ts';
 import { mapGameError } from '../errors.ts';
 import type { GamesService, RealtimeStatus } from '../gamesService.ts';
 
@@ -38,6 +39,7 @@ export type LivePictures = <P extends object>(topic: string, onPacket: (raw: unk
 export class SupabaseGamesService implements GamesService {
   readonly source = 'supabase' as const;
   private readonly client: GamesClient;
+  private readonly seen = new SeenAnswers();
   private readonly live: LivePictures | null;
   private readonly hints: OpenLive;
 
@@ -48,9 +50,10 @@ export class SupabaseGamesService implements GamesService {
     this.hints = hints;
   }
 
-  private async rpc<T>(name: string, args: Record<string, unknown>, map: (raw: unknown) => T): Promise<ServiceResult<T>> {
+  /** `seenName`: the same function in the form that says "it has not changed" instead of sending a list again. */
+  private async rpc<T>(name: string, args: Record<string, unknown>, map: (raw: unknown) => T, seenName?: string): Promise<ServiceResult<T>> {
     try {
-      const { data, error } = await this.client.rpc(name, args);
+      const { data, error } = seenName ? await this.seen.ask(this.client, seenName, args, { name, args }) : await this.client.rpc(name, args);
       if (error) {
         const e = mapGameError(error);
         return fail<T>(e.code, e.message);
@@ -67,7 +70,7 @@ export class SupabaseGamesService implements GamesService {
   }
 
   catalog() {
-    return this.rpc('game_catalog', {}, (raw) => list(raw).map(mapCatalogEntry));
+    return this.rpc('game_catalog', {}, (raw) => list(raw).map(mapCatalogEntry), 'game_catalog_seen');
   }
   listRooms(gameId: string | null) {
     return this.rpc('game_list_rooms', { game: gameId, lim: 30 }, (raw) => list(raw).map(mapRoom));

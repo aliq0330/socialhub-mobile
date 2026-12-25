@@ -51,7 +51,8 @@ export interface RoomFace {
 export interface RoomExtrasService {
   roomCode(roomId: RoomId): Promise<RoomResult<string | null>>;
   redeemCode(code: string): Promise<RoomResult<RoomId | null>>;
-  roomFaces(venueId: string): Promise<RoomResult<Record<RoomId, RoomFace[]>>>;
+  /** A few people of each of these rooms, friends first. */
+  roomFaces(venueId: string, rooms: readonly RoomId[]): Promise<RoomResult<Record<RoomId, RoomFace[]>>>;
   favorites(): Promise<RoomResult<string[]>>;
   setFavorite(userId: UserId, venueId: string, on: boolean): Promise<RoomResult<true>>;
 }

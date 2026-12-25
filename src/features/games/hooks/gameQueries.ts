@@ -5,7 +5,8 @@ import { useCurrentUserId } from '@/features/account/public';
 
 import type { RacingBoardKey, RacingPeriod } from '../games/racing/room';
 import type { SubwayBoardKey } from '../games/subway/room';
-import type { HistoryEntry, LeaderboardPeriod, LeaderboardScope } from '../engine/types';
+import { addLines, askAfter } from '../engine/roomChat';
+import type { HistoryEntry, LeaderboardPeriod, LeaderboardScope, RoomMessage } from '../engine/types';
 import { gamesService } from '../services';
 
 export const gameKeys = {
@@ -42,7 +43,7 @@ function useSignedIn() {
 
 export function useGameCatalog() {
   const enabled = useSignedIn();
-  return useQuery({ queryKey: gameKeys.catalog(), queryFn: async () => unwrap(await gamesService.catalog()), enabled, staleTime: 30_000 });
+  return useQuery({ queryKey: gameKeys.catalog(), queryFn: async () => unwrap(await gamesService.catalog()), enabled, staleTime: 60_000 });
 }
 
 export function useOpenRooms(gameId: string | null) {
@@ -118,13 +119,21 @@ export function useMatchWait() {
 }
 
 /**
- * The room's chat while its sheet is open. The server sends no text over realtime, so the list is read again every few seconds
- * (the whole list: at most 100 short lines).
- */
-/** `every`: how often it looks for new lines (ms); false = only when told to (the 3D lobby hears from the others). */
+ * The room's chat while its sheet is open. The server sends no text over realtime, so it is asked every few seconds for the lines after the
+ * last one here; the lines before are kept (the newest 100).
+ * `every`: how often it looks for new lines (ms); false = only when told to (the 3D lobby hears from the others). */
 export function useRoomChat(roomId: string, open: boolean, every: number | false = 3000) {
   const enabled = useSignedIn() && open;
-  return useQuery({ queryKey: gameKeys.chat(roomId), queryFn: async () => unwrap(await gamesService.roomChat(roomId, 0)), enabled, refetchInterval: every });
+  const client = useQueryClient();
+  return useQuery({
+    queryKey: gameKeys.chat(roomId),
+    queryFn: async () => {
+      const have = client.getQueryData<RoomMessage[]>(gameKeys.chat(roomId)) ?? [];
+      return addLines(have, unwrap(await gamesService.roomChat(roomId, askAfter(have))));
+    },
+    enabled,
+    refetchInterval: every,
+  });
 }
 
 /** Runs one service call (throws its message on failure) and refreshes the game lists afterwards. */

@@ -1,7 +1,7 @@
 import { buildingDetailOf, type BuildingDetail } from '../engine/buildingDetail.ts';
 import { landMapOf, myLandOf, type LandMap, type MyLand } from '../engine/land.ts';
 import type { BuildingDraft, BuildingService, LandResult } from './landService.ts';
-import { callLand, landFailure, type Rpc } from './supabaseLandService.ts';
+import { callLand, landFailure, onlyIfChanged, type Rpc } from './supabaseLandService.ts';
 
 const nothing = () => null;
 /** An answer that must be there. */
@@ -15,7 +15,7 @@ export class SupabaseBuildingService implements BuildingService {
     this.client = client;
   }
   async get(id: string): Promise<LandResult<BuildingDetail>> {
-    return sure(await callLand(this.client, 'building_get', { building: id }, buildingDetailOf));
+    return sure(await callLand(onlyIfChanged(this.client, 'building_get_seen'), 'building_get', { building: id }, buildingDetailOf));
   }
   async create(d: BuildingDraft, community: string | null): Promise<LandResult<string>> {
     return sure(await callLand(this.client, 'building_create', { new_name: d.name, new_shape: d.shape, new_colour: d.colour, community }, idOf));

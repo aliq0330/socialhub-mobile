@@ -1,5 +1,5 @@
 import type { MovePacket, EmotePacket } from './protocol.ts';
-import type { PlayerInfo, RoomId } from './types.ts';
+import type { PlayerInfo, RoomId, UserId } from './types.ts';
 
 /** A member as the realtime layer sees them (Presence). */
 export interface PresenceMember {
@@ -86,6 +86,27 @@ export interface RoomSummary {
   createdAt: string;
 }
 
+/** What to show of a venue's rooms. */
+export interface RoomQuery {
+  venueId: string;
+  /** How many at most; the list grows when somebody asks for more. */
+  limit: number;
+  search?: string;
+  only?: 'friends' | 'mine';
+  /** Who asks. The server knows it anyway; only a list put together on the phone needs it. */
+  me: UserId;
+  /** Just this one. */
+  roomId?: RoomId;
+}
+export interface RoomPage {
+  rooms: RoomSummary[];
+  /** There are more than `limit`. */
+  more: boolean;
+  /** All open rooms of the venue I may see, and the people in them. */
+  total: number;
+  inside: number;
+}
+
 export interface JoinedRoom {
   room: RoomSummary;
   /** Session token the heartbeat must present; a newer join (other device) invalidates it. */
@@ -100,6 +121,8 @@ export type RoomResult<T> = { ok: true; value: T } | { ok: false; code: RoomErro
 /** Backend room operations (the Supabase RPCs). */
 export interface WorldRoomService {
   listRooms(venueId: string): Promise<RoomResult<RoomSummary[]>>;
+  /** The open rooms of a venue in parts, the newest first. */
+  roomPage(query: RoomQuery): Promise<RoomResult<RoomPage>>;
   createRoom(input: { venueId: string; name: string; capacity: number; access: RoomSummary['access']; password?: string; chat?: boolean }): Promise<RoomResult<JoinedRoom>>;
   joinRoom(roomId: RoomId, password?: string): Promise<RoomResult<JoinedRoom>>;
   quickJoin(venueId: string, capacity: number, newRoomName: string): Promise<RoomResult<JoinedRoom>>;

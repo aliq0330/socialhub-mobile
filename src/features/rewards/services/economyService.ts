@@ -5,13 +5,16 @@ import { supabase } from '@/services/supabase/client';
 import { newId } from '@/shared/utils/id';
 import { fail, ok, type ServiceResult } from '@/shared/utils/result';
 
+import { SeenAnswers } from '@/shared/utils/seen';
+
+import { readyMissions, waitingOf } from '../engine/economy';
 import { mapRewardError } from '../engine/errors';
 import {
-  mapAchievements, mapClaim, mapDailyLogin, mapEconomyMe, mapGameCareer, mapGiftCatalog, mapGiftPage, mapLeaderboard, mapLoginClaim, mapMissions, mapPublicEconomy,
+  mapAchievements, mapClaim, mapDailyLogin, mapEconomyMe, mapGameCareer, mapGiftCatalog, mapGiftPage, mapLeaderboard, mapLoginClaim, mapMissions, mapMissionsWaiting, mapPublicEconomy,
   mapPurchase, mapRewardFeedback, mapScopeItems, mapSeasonInfo, mapStoreOffers, mapWalletPage,
 } from '../engine/economyMappers';
 import type {
-  AchievementEntry, BoardKind, BoardPeriod, ClaimResult, DailyLogin, EconomyMe, GameCareer, GiftDef, GiftPage, Leaderboard, LoginClaim, MissionBoard, PublicEconomy,
+  AchievementEntry, BoardKind, BoardPeriod, ClaimResult, DailyLogin, EconomyMe, GameCareer, GiftDef, GiftPage, Leaderboard, LoginClaim, MissionBoard, MissionsWaiting, PublicEconomy,
   PurchaseResult, RewardFeedbackData, ScopeItems, SeasonInfo, StoreOffers, WalletPage,
 } from '../types/economy';
 
@@ -25,6 +28,8 @@ export interface EconomyService {
   career(gameId: string): Promise<GameCareer>;
   items(scope: string): Promise<ScopeItems>;
   missions(scope: string | null): Promise<MissionBoard>;
+  /** In which games finished missions wait to be taken, and how many. */
+  missionsWaiting(): Promise<MissionsWaiting>;
   achievements(scope: string | null): Promise<AchievementEntry[]>;
   dailyLogin(): Promise<DailyLogin>;
   wallet(limit: number, before: number | null): Promise<WalletPage>;
@@ -52,20 +57,28 @@ type Rpc = Pick<SupabaseClient, 'rpc'>;
 
 export class SupabaseEconomyService implements EconomyService {
   private readonly client: Rpc;
+  private readonly seen = new SeenAnswers();
+  private oldServer = false;
 
   constructor(client: Rpc) {
     this.client = client;
   }
 
-  private async read<T>(fn: string, args: Record<string, unknown> | undefined, map: (raw: unknown) => T): Promise<T> {
+  private async read<T>(fn: string, args: Record<string, unknown> | undefined, map: (raw: unknown) => T, client: Rpc = this.client): Promise<T> {
     let res;
     try {
-      res = await this.client.rpc(fn, args);
+      res = await client.rpc(fn, args);
     } catch (error) {
       throw new Error(mapRewardError(error).message);
     }
     if (res.error) throw new Error(mapRewardError(res.error).message);
     return map(res.data);
+  }
+
+  /** A long list the server sends again only when it has changed (`economy_seen`). */
+  private changed<T>(what: string, old: string, scope: string | null, map: (raw: unknown) => T): Promise<T> {
+    const client = { rpc: () => this.seen.ask(this.client, 'economy_seen', { what, scope }, { name: old, args: { scope } }) } as unknown as Rpc;
+    return this.read(old, { scope }, map, client);
   }
 
   private async act<T>(fn: string, args: Record<string, unknown> | undefined, map: (raw: unknown) => T): Promise<ServiceResult<T>> {
@@ -84,9 +97,19 @@ export class SupabaseEconomyService implements EconomyService {
 
   me = () => this.read('economy_me', undefined, mapEconomyMe);
   career = (gameId: string) => this.read('game_career', { gid: gameId }, mapGameCareer);
-  items = (scope: string) => this.read('economy_items', { scope }, mapScopeItems);
-  missions = (scope: string | null) => this.read('mission_list', { scope }, mapMissions);
-  achievements = (scope: string | null) => this.read('achievement_list', { scope }, mapAchievements);
+  items = (scope: string) => this.changed('items', 'economy_items', scope, mapScopeItems);
+  missions = (scope: string | null) => this.changed('missions', 'mission_list', scope, mapMissions);
+  achievements = (scope: string | null) => this.changed('achievements', 'achievement_list', scope, mapAchievements);
+  missionsWaiting = async (): Promise<MissionsWaiting> => {
+    if (!this.oldServer) {
+      const { data, error } = await Promise.resolve(this.client.rpc('missions_waiting')).catch((e: unknown) => ({ data: null, error: e as { code?: string } }));
+      if (!error) return mapMissionsWaiting(data);
+      if (error.code !== 'PGRST202') throw new Error(mapRewardError(error).message);
+      this.oldServer = true;
+    }
+    // Before migration 20270203000000: counted from the list of every mission.
+    return waitingOf(readyMissions(await this.missions(null)));
+  };
   dailyLogin = () => this.read('daily_login_status', undefined, mapDailyLogin);
   wallet = (limit: number, before: number | null) => this.read('wallet_history', { lim: limit, before }, mapWalletPage);
   leaderboard = (scope: string, board: BoardKind, period: BoardPeriod, limit: number, offset: number) =>

@@ -12,11 +12,14 @@ import type {
   PresenceMember,
   RoomErrorCode,
   RoomResult,
+  RoomPage,
+  RoomQuery,
   RoomSummary,
   TransportHandlers,
   WorldRoomService,
   WorldTransport,
 } from './ports.ts';
+import { pageOfRooms } from './roomPages.ts';
 import type { Scheduler } from './scheduler.ts';
 import type { PlayerInfo, RoomId } from './types.ts';
 import { translate } from '../../../core/i18n/translate.ts';
@@ -312,6 +315,9 @@ export class MockRoomService implements WorldRoomService {
 
   async listRooms(venueId: string): Promise<RoomResult<RoomSummary[]>> {
     return this.net() ?? { ok: true, value: this.backend.list(venueId) };
+  }
+  async roomPage(query: RoomQuery): Promise<RoomResult<RoomPage>> {
+    return this.net() ?? { ok: true, value: pageOfRooms(this.backend.list(query.venueId), query) };
   }
   async createRoom(input: Parameters<WorldRoomService['createRoom']>[0]): Promise<RoomResult<JoinedRoom>> {
     return this.net() ?? this.backend._create(this.me, input);

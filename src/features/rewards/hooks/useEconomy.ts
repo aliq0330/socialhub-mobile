@@ -77,6 +77,12 @@ export function useMissionList(scope: string | null) {
   return useQuery({ queryKey: economyKeys.missions(user, scope), queryFn: () => need().missions(scope), enabled: live, staleTime: STALE });
 }
 
+/** Finished missions that wait to be taken, by game: a few numbers instead of every mission of every game. */
+export function useMissionsWaiting() {
+  const { user, live } = useEconomyUser();
+  return useQuery({ queryKey: [...economyKeys.missions(user, null), 'waiting'], queryFn: () => need().missionsWaiting(), enabled: live, staleTime: STALE });
+}
+
 export function useAchievementProgress(scope: string | null) {
   const { user, live } = useEconomyUser();
   return useQuery({ queryKey: economyKeys.achievements(user, scope), queryFn: () => need().achievements(scope), enabled: live, staleTime: STALE });

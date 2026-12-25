@@ -9,15 +9,15 @@ import type { ChatMessageCardProps } from '@/features/chat/public';
 import { useVenueTypes } from '@/features/venues';
 import { Button, Text } from '@/shared/components';
 
-import { useRooms } from '../hooks/useRooms';
+import { useRoom } from '../hooks/useRooms';
 
 /** A room invite inside a chat: the venue's picture, the room, how full it is, and the way in. `gameId` carries the venue. */
 export function RoomInviteCard({ roomId, gameId: venueId }: ChatMessageCardProps) {
   const t = useT();
   const { colors } = useTheme();
   const venues = useVenueTypes();
-  const rooms = useRooms(venueId);
-  const room = rooms.data?.find((r) => r.id === roomId);
+  const rooms = useRoom(venueId, roomId);
+  const room = rooms.data;
   const venue = venues.find((v) => v.definition.id === venueId)?.definition.name ?? venueId;
   return (
     <View style={{ width: 250, borderRadius: 24, overflow: 'hidden', backgroundColor: colors.surface }}>

@@ -6,11 +6,12 @@ import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useVenueTypes } from '@/features/venues';
-import { Badge, Button, Chip, EmptyState, ErrorState, FaceStack, IconBox, IconButton, LoadingState, Screen, SearchField, Text, type BadgeTone } from '@/shared/components';
+import { Badge, Button, Chip, EmptyState, ErrorState, FaceStack, IconBox, IconButton, LoadingState, LoadMore, Screen, SearchField, Text, type BadgeTone } from '@/shared/components';
+import { useSettled } from '@/shared/paging';
 
 import { roomTone } from '../engine/discoverOrder';
 import type { RoomSummary } from '../engine/ports';
-import { useRoomFaces, useRooms, useWorldContext } from '../hooks';
+import { useRoomFaces, useRooms } from '../hooks';
 
 type Filter = 'open' | 'friends' | 'mine';
 
@@ -27,20 +28,14 @@ export function RoomsListScreen({ venueId }: { venueId: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
-  const { me } = useWorldContext();
   const venue = useVenueTypes().find((x) => x.definition.id === venueId)?.definition.name ?? '';
-  const rooms = useRooms(venueId);
-  const faces = useRoomFaces(venueId);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('open');
+  const rooms = useRooms(venueId, { search: useSettled(query), only: filter === 'open' ? undefined : filter });
+  const shown = rooms.data?.rooms ?? [];
+  const faces = useRoomFaces(venueId, shown.map((r) => r.id));
 
   const inRoom = (id: string) => faces.data?.[id] ?? [];
-  const shown = (rooms.data ?? []).filter((r) => {
-    if (query.trim() && !r.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())) return false;
-    if (filter === 'mine') return r.hostId === me.userId;
-    if (filter === 'friends') return r.access === 'friends' || inRoom(r.id).some((f) => f.friend);
-    return true;
-  });
 
   const state = (r: RoomSummary): { label: string; tone: BadgeTone } => {
     if (r.members >= r.capacity) return { label: t('common.shared.full'), tone: 'danger' };
@@ -104,6 +99,7 @@ export function RoomsListScreen({ venueId }: { venueId: string }) {
           </View>
         </View>
       ))}
+      <LoadMore query={rooms} />
       <Button label={t('common.shared.joinWithCode')} icon="lock" variant="ghost" compact onPress={() => router.push(ROUTES.worldCode)} />
     </Screen>
   );
