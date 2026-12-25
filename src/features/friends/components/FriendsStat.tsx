@@ -5,22 +5,22 @@ import { formatNumber, useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { Badge, ListRow, StatCell } from '@/shared/components';
 
-import { useFriendRequests, useFriendsList } from '../hooks/friendQueries';
+import { useFriendsSummary } from '../hooks/friendQueries';
 
 /** Profile number: how many friends. */
 export function FriendsStat() {
   const t = useT();
-  const friends = useFriendsList();
-  return <StatCell value={friends.data ? formatNumber(friends.data.length) : '–'} label={t('profile.stats.friends')} onPress={() => router.push(ROUTES.friends)} />;
+  const mine = useFriendsSummary().data;
+  return <StatCell value={mine ? formatNumber(mine.friends) : '–'} label={t('profile.stats.friends')} onPress={() => router.push(ROUTES.friends)} />;
 }
 
 /** Profile row: my friends, who is online, and requests that wait for me. */
 export function FriendsRow() {
   const t = useT();
   const { colors } = useTheme();
-  const friends = useFriendsList();
-  const requests = useFriendRequests('incoming').data?.length ?? 0;
-  const online = friends.data?.filter((f) => f.online).length ?? 0;
+  const mine = useFriendsSummary().data;
+  const requests = mine?.incoming ?? 0;
+  const online = mine?.online ?? 0;
   return (
     <ListRow
       icon="people"

@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
-import { useFriendRequests, useRespondToRequest } from '@/features/friends';
+import { useRequestsFrom, useRespondToRequest } from '@/features/friends';
 import { ActionMenu, Button, EmptyState, ErrorState, IconButton, ListGroup, LoadingState, Notice, Screen, type MenuAction } from '@/shared/components';
 import type { ServiceResult } from '@/shared/utils';
 
@@ -24,11 +24,11 @@ export function ChatNotificationsScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const query = useNotifications();
-  const requests = useFriendRequests('incoming').data;
   const respond = useRespondToRequest();
   const [problem, setProblem] = useState<string | null>(null);
   const [menu, setMenu] = useState<'all' | ChatNotification | null>(null);
   const items = useMemo(() => query.data?.pages.flat() ?? [], [query.data]);
+  const requests = useRequestsFrom(items.flatMap((n) => (n.type === 'friend_request_received' && n.actor ? [n.actor.id] : [])).slice(0, 60)).data;
   const fresh = items.filter((n) => n.readAt === null);
   const earlier = items.filter((n) => n.readAt !== null);
 

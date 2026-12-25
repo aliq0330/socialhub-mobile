@@ -15,6 +15,17 @@ export interface Friend extends PersonCard {
   online: boolean;
 }
 
+/** Numbers for the profile and the settings, without the lists behind them. */
+export interface FriendsSummary {
+  friends: number;
+  online: number;
+  /** Requests that wait for my answer. */
+  incoming: number;
+  blocked: number;
+  /** Null from a database without the summary. */
+  muted: number | null;
+}
+
 export interface FriendRequest extends PersonCard {
   id: string;
   createdAt: string;

@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
-import { useFriendsList } from '@/features/friends';
-import { Avatar, Button, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, Notice, Screen, SearchField, Sheet, Text, TextField } from '@/shared/components';
+import { useFriends } from '@/features/friends';
+import { Avatar, Button, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, LoadMore, Notice, Screen, SearchField, Sheet, Text, TextField } from '@/shared/components';
+import { useSettled } from '@/shared/paging';
 
 import { inviteTokenIn } from '../domain/roomInvite';
 import { MAX_GROUP_MEMBERS } from '../domain/validation';
@@ -16,8 +17,9 @@ export function NewChatScreen() {
   const t = useT();
   const router = useRouter();
   const { colors } = useTheme();
-  const friends = useFriendsList();
   const [term, setTerm] = useState('');
+  const needle = useSettled(term).trim();
+  const friends = useFriends(needle);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pasting, setPasting] = useState(false);
@@ -39,8 +41,7 @@ export function NewChatScreen() {
     router.push(ROUTES.chatJoin(token));
   };
 
-  const needle = term.trim().toLowerCase();
-  const list = (friends.data ?? []).filter((f) => !needle || (f.displayName ?? '').toLowerCase().includes(needle) || f.username.toLowerCase().includes(needle));
+  const list = friends.data ?? [];
 
   return (
     <Screen gap={12}>
@@ -52,10 +53,10 @@ export function NewChatScreen() {
       {error ? <Notice tone="error" message={error} /> : null}
       {friends.isPending ? <LoadingState layout="list" count={4} /> : null}
       {friends.isError ? <ErrorState message={friends.error.message} onRetry={() => void friends.refetch()} /> : null}
-      {friends.data && friends.data.length === 0 ? (
+      {friends.data && list.length === 0 && !needle ? (
         <EmptyState icon="people-outline" title={t('messages.newChat.noFriends')} description={t('messages.newChat.noFriendsText')} actionLabel={t('messages.newChat.findPeople')} onAction={() => router.push(ROUTES.findFriends)} />
       ) : null}
-      {friends.data && friends.data.length > 0 && list.length === 0 ? <Text tone="muted">{t('messages.newChat.noMatch')}</Text> : null}
+      {friends.data && list.length === 0 && needle ? <Text tone="muted">{t('messages.newChat.noMatch')}</Text> : null}
       {list.length > 0 ? (
         <ListGroup title={t('common.shared.friends')}>
           {list.map((f) => (
@@ -70,6 +71,7 @@ export function NewChatScreen() {
           ))}
         </ListGroup>
       ) : null}
+      <LoadMore query={friends} />
       <Sheet scroll visible={pasting} title={t('messages.newChat.joinByLink')} onClose={() => setPasting(false)}>
         <TextField label={t('messages.newChat.inviteLink')} value={link} onChangeText={setLink} autoCapitalize="none" autoCorrect={false} />
         <Button label={t('messages.newChat.openInvite')} disabled={inviteTokenIn(link) === null} onPress={follow} />

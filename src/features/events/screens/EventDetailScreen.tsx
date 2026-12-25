@@ -17,7 +17,7 @@ import { confirmAction } from '@/shared/utils/dialog';
 
 import { clockDiffers, clockInZone, deviceTimeZone } from '../engine/time';
 import { HOST_ACTION_STATUS, canEdit, displayCategory, hostActions, isHost, isStaff, primaryAction, startsIn, type HostAction } from '../engine/rules';
-import { useEvent, useEventAction, useEventPeople, useEventReminder } from '../hooks/eventQueries';
+import { useEvent, useEventAction, useEventFaces, useEventReminder } from '../hooks/eventQueries';
 import { ACCESS_LABEL, CATEGORY_LABEL, HOST_ACTION_LABEL, JOIN_MODE_LABEL, PRIMARY_ACTION_LABEL, STATUS_LABEL } from '../labels';
 import { eventsService } from '../services';
 
@@ -44,7 +44,7 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
   const query = useEvent(eventId);
   const action = useEventAction();
   const venues = useVenueTypes();
-  const people = useEventPeople(eventId, query.data !== undefined);
+  const people = useEventFaces(eventId, query.data !== undefined);
   const reminder = useEventReminder(eventId);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -111,7 +111,7 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
   const share = () => void Share.share({ message: `${event.title} · ${formatDate(event.startsAt, 'long')} ${formatTime(event.startsAt)}` });
   const decline = event.myStatus === 'invited';
   const venue = venues.find((v) => v.definition.id === event.venueId)?.definition.name ?? event.venueId;
-  const going = (people.data ?? []).filter((p) => p.status === 'going');
+  const going = people.data ?? [];
   const primaryIcon = main === 'enter' || main === 'start' ? 'arrow-right' : main === 'leave' || main === 'withdraw' || main === 'leaveWaitlist' ? 'close' : 'check';
   const quiet = main === 'leave' || main === 'withdraw' || main === 'leaveWaitlist';
   const back = () => (router.canGoBack() ? router.back() : router.replace(ROUTES.events));

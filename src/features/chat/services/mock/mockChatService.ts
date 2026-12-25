@@ -204,7 +204,7 @@ export class MockChatService implements ChatService {
   async muteMember() { return this.unavailable<true>(); }
   async createInvite() { return this.unavailable<string>(); }
   async revokeInvite() { return this.unavailable<true>(); }
-  async listInvites() { return ok([]); }
+  async invitesPage() { return ok({ items: [], next: null }); }
   async joinByInvite() { return this.unavailable<string>(); }
   async previewInvite() { return this.unavailable<InvitePreview>(); }
   async listNotifications() { return ok([]); }

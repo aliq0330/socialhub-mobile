@@ -1,11 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { nameMatches, readPage } from '../../../../shared/paging/readPage.ts';
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import { mapEvent, mapParticipant } from '../../engine/mappers.ts';
 import { kindForCategory } from '../../engine/rules.ts';
-import type { EventStatus } from '../../engine/types.ts';
+import type { EventParticipant, EventStatus, InvitableFriend, PersonMeta } from '../../engine/types.ts';
 import { mapEventError } from '../errors.ts';
-import type { EventsService, JoinOutcome } from '../eventsService.ts';
+import type { EventsService, JoinOutcome, PeopleView } from '../eventsService.ts';
 
 type Client = Pick<SupabaseClient, 'rpc' | 'from'>;
 
@@ -13,6 +14,22 @@ type Client = Pick<SupabaseClient, 'rpc' | 'from'>;
 export interface CoverUploads {
   send(userId: string, image: { uri: string; mimeType: string }): Promise<string | null>;
 }
+interface PersonRow {
+  user_id: string;
+  username: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  status: string;
+}
+interface MetaRow {
+  user_id: string;
+  friend: boolean;
+  requested: boolean;
+  mutual: number;
+  new_member: boolean;
+}
+const mapMeta = (raw: unknown): Record<string, PersonMeta> =>
+  Object.fromEntries((list(raw) as MetaRow[]).map((r) => [r.user_id, { friend: r.friend, requested: r.requested, mutual: r.mutual, newMember: r.new_member }]));
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 export class SupabaseEventsService implements EventsService {
@@ -44,8 +61,11 @@ export class SupabaseEventsService implements EventsService {
     return this.rpc<true>(name, args, () => true as const);
   }
 
-  discover(tab: string, options: { category?: string | null; search?: string; limit?: number } = {}) {
-    return this.rpc('discover_events', { tab, event_category: options.category ?? null, search: options.search?.trim() || null, lim: options.limit ?? 40 }, (raw) => list(raw).map(mapEvent));
+  discover(tab: string, options: { category?: string | null; search?: string; limit?: number; offset?: number | null } = {}) {
+    const args = { tab, event_category: options.category ?? null, search: options.search?.trim() || null };
+    return readPage(this.client, {
+      name: 'events_page', args, offset: options.offset ?? null, size: options.limit, old: { name: 'discover_events', args: { ...args, lim: options.limit ?? 40 } }, map: mapEvent, mapError: mapEventError,
+    });
   }
 
   async get(id: string) {
@@ -118,15 +138,31 @@ export class SupabaseEventsService implements EventsService {
   enter(id: string) {
     return this.rpc('enter_event', { eid: id }, roomIdOf);
   }
-  participants(id: string) {
-    return this.rpc('list_event_participants', { eid: id, lim: 100, off: 0 }, (raw) => list(raw).map(mapParticipant));
+  people(id: string, view: PeopleView, options: { offset?: number | null; search?: string; limit?: number } = {}) {
+    const shown = view === 'invited' ? ['invited'] : ['requested', 'going', 'waitlisted', 'removed', 'blocked'];
+    return readPage<PersonRow, EventParticipant>(this.client, {
+      name: 'event_people_page', args: { eid: id, view, search: options.search?.trim() || null }, offset: options.offset ?? null, size: options.limit,
+      old: { name: 'list_event_participants', args: { eid: id, lim: 100, off: 0 }, keep: (r) => shown.includes(r.status) && nameMatches(r, options.search) }, map: mapParticipant, mapError: mapEventError,
+    });
   }
 
-  peopleMeta(id: string) {
-    return this.rpc('event_people_meta', { eid: id }, (raw) =>
-      Object.fromEntries(
-        (list(raw) as { user_id: string; friend: boolean; requested: boolean; mutual: number; new_member: boolean }[]).map((r) => [r.user_id, { friend: r.friend, requested: r.requested, mutual: r.mutual, newMember: r.new_member }]),
-      ));
+  async peopleMeta(id: string, userIds: readonly string[]) {
+    const some = await this.rpc('event_people_meta_of', { eid: id, people: userIds }, mapMeta);
+    return some.ok || some.error.code !== 'missing' ? some : this.rpc('event_people_meta', { eid: id }, mapMeta);
+  }
+
+  async invitedCount(id: string): Promise<ServiceResult<number | null>> {
+    const count = await this.rpc('event_invited_count', { eid: id }, (raw) => (typeof raw === 'number' ? raw : null));
+    if (count.ok || count.error.code !== 'missing') return count;
+    const people = await this.people(id, 'invited');
+    return people.ok ? ok(people.value.items.length) : people;
+  }
+
+  friendsToInvite(id: string, offset: number | null, search?: string) {
+    return readPage<PersonRow, InvitableFriend>(this.client, {
+      name: 'event_friends_to_invite', args: { eid: id, search: search?.trim() || null }, offset, old: { name: 'list_friends', keep: (r) => nameMatches(r, search) },
+      map: (r) => ({ userId: r.user_id, username: r.username, displayName: r.display_name, avatarUrl: r.avatar_url }), mapError: mapEventError,
+    });
   }
 
   async reminder(id: string): Promise<ServiceResult<boolean>> {

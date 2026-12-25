@@ -21,9 +21,9 @@ const unavailable = <T>(): Promise<ServiceResult<T>> => Promise.resolve(fail<T>(
 export class MockCommunityService implements CommunityService {
   readonly source = 'mock' as const;
 
-  async discover(options: { search?: string; category?: CommunityCategory | null; sort?: 'popular' | 'new' }) {
+  async discover(options: { search?: string; category?: CommunityCategory | null; sort?: 'popular' | 'new'; size?: number }) {
     const term = (options.search ?? '').trim().toLowerCase();
-    return ok(DEMO.filter((c) => (!options.category || c.category === options.category) && (!term || c.name.toLowerCase().includes(term))));
+    return ok({ items: DEMO.filter((c) => (!options.category || c.category === options.category) && (!term || c.name.toLowerCase().includes(term))).slice(0, options.size), next: null });
   }
   async mine() { return ok([] as Community[]); }
   async get(ref: string) {
@@ -32,12 +32,13 @@ export class MockCommunityService implements CommunityService {
   }
   async myInvites() { return ok([]); }
   async listChannels() { return ok([]); }
-  async listMembers() { return ok([]); }
+  async listMembers() { return ok({ items: [], next: null }); }
   async channelPreviews() { return ok([]); }
   async imageUrls() { return ok({}); }
-  async listRequests() { return ok([]); }
-  async listInvites() { return ok([]); }
-  async listReports() { return ok([]); }
+  async listRequests() { return ok({ items: [], next: null }); }
+  async listInvites() { return ok({ items: [], next: null }); }
+  async listReports() { return ok({ items: [], next: null }); }
+  async waiting() { return ok({ requests: null, reports: null }); }
 
   create() { return unavailable<Community>(); }
   update() { return unavailable<true>(); }

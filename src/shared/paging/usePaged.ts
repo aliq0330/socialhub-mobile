@@ -7,7 +7,7 @@ import { firstPageOnly, flatten, type Loaded, type Page } from './pages.ts';
 interface Options<T, C> {
   queryKey: QueryKey;
   load(cursor: C | null): Promise<ServiceResult<Page<T, C>>>;
-  idOf(item: T): string;
+  idOf(item: NoInfer<T>): string;
   enabled?: boolean;
   staleTime?: number;
   refetchInterval?: number | false;

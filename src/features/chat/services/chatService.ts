@@ -91,7 +91,7 @@ export interface ChatService {
   /** The link token is returned once; only its hash is stored. */
   createInvite(conversationId: string, ttlHours?: number, uses?: number | null): Promise<ServiceResult<string>>;
   revokeInvite(inviteId: string): Promise<ServiceResult<true>>;
-  listInvites(conversationId: string): Promise<ServiceResult<GroupInvite[]>>;
+  invitesPage(conversationId: string, offset: number | null): Promise<ServiceResult<Page<GroupInvite>>>;
   joinByInvite(token: string): Promise<ServiceResult<string>>;
   /** The name and members behind a link that would still work; nothing is used up. */
   previewInvite(token: string): Promise<ServiceResult<InvitePreview>>;

@@ -5,7 +5,7 @@ import { ROUTES } from '@/core/config';
 import { GameLookHeader } from '@/core/navigation';
 import { useCurrentUserId } from '@/features/account/public';
 import { useT } from '@/core/i18n';
-import { useFriendPlaces, useFriendsList } from '@/features/friends';
+import { useFriendPlaces, useFriendsAmong } from '@/features/friends';
 import { ChatGroundProvider, useTheme } from '@/core/theme';
 import { IconButton, LoadingState, ErrorState, Screen, Text } from '@/shared/components';
 
@@ -21,7 +21,8 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
   const me = useCurrentUserId();
   const detail = useConversationDetail(conversationId);
   const data = detail.data;
-  const friends = useFriendsList();
+  const otherId = data?.type === 'direct' ? data.members.find((m) => m.userId !== me)?.userId : undefined;
+  const friends = useFriendsAmong(otherId ? [otherId] : []);
   const places = useFriendPlaces();
   const { colors } = useTheme();
 
@@ -33,7 +34,7 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
   const title = data.title ?? other?.displayName ?? other?.username ?? t('messages.room.title');
   const look = parseLook(data.look);
   const place = other ? places[other.userId] : undefined;
-  const online = other ? friends.data?.find((f) => f.userId === other.userId)?.online === true : false;
+  const online = other ? friends.data?.[0]?.online === true : false;
   const status = isGroup ? t('messages.room.members', { count: data.members.length }) : [place?.here, online ? t('messages.room.online') : null].filter(Boolean).join(' · ');
 
   return (

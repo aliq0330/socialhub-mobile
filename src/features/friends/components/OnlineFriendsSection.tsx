@@ -5,12 +5,12 @@ import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { Avatar, SectionHeader, Text } from '@/shared/components';
 
-import { useFriendsList } from '../hooks/friendQueries';
+import { useFriends } from '../hooks/friendQueries';
 
-/** Home contribution: the friends who are online right now, as a row of avatars (hidden when nobody is). */
+/** Home contribution: the friends who are online right now, as a row of avatars (hidden when nobody is). They stand first in the first page of my friends. */
 export function OnlineFriendsSection() {
   const t = useT();
-  const friends = useFriendsList();
+  const friends = useFriends();
   const online = friends.data?.filter((f) => f.online) ?? [];
   if (online.length === 0) return null;
   return (

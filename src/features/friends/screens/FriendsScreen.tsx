@@ -5,7 +5,8 @@ import { Alert, View } from 'react-native';
 import { ROUTES } from '@/core/config';
 import { formatDate, useT } from '@/core/i18n';
 import { chatServices } from '@/features/chat/public';
-import { Avatar, Button, DemoDataNotice, EmptyState, ErrorState, IconButton, ListGroup, ListRow, LoadingState, Notice, Screen, Segmented } from '@/shared/components';
+import { Avatar, Button, DemoDataNotice, EmptyState, ErrorState, IconButton, ListGroup, ListRow, LoadingState, LoadMore, Notice, Screen, SearchField, Segmented } from '@/shared/components';
+import { useSettled } from '@/shared/paging';
 import { formatRelativeTime } from '@/shared/utils';
 
 import {
@@ -13,7 +14,8 @@ import {
   useBlockedUsers,
   useCancelRequest,
   useFriendRequests,
-  useFriendsList,
+  useFriends,
+  useFriendsSummary,
   useMutualFriends,
   useRespondToRequest,
   useUnblockUser,
@@ -23,6 +25,8 @@ import { isDemoSocial } from '../services';
 import { displayNameOf, type Friend, type FriendRequest, type PersonCard } from '../types';
 
 type Tab = 'friends' | 'requests';
+/** With fewer friends than this the list is read at a glance and needs no search. */
+const SEARCH_FROM = 12;
 
 function Face({ person, ring }: { person: PersonCard; ring?: boolean }) {
   return <Avatar name={displayNameOf(person)} userId={person.userId} uri={person.avatarUrl} size={44} ring={ring} />;
@@ -76,13 +80,11 @@ function Mine({ friends }: { friends: Friend[] }) {
     if (r.ok) router.push(ROUTES.chat(r.value));
     else setError(r.error.message);
   };
-  // Online friends first, then most recently seen.
-  const sorted = [...friends].sort((a, b) => Number(b.online) - Number(a.online) || (b.lastSeenAt ?? '').localeCompare(a.lastSeenAt ?? ''));
   return (
     <View style={{ gap: 8 }}>
       {error ? <Notice tone="error" message={error} /> : null}
       <ListGroup title={t('friends.friendsTab.yourFriends')}>
-        {sorted.map((f) => (
+        {friends.map((f) => (
           <ListRow
             key={f.userId}
             leading={<Face person={f} ring={f.online} />}
@@ -129,6 +131,7 @@ function Blocked() {
   const unblock = useUnblockUser();
   if (blocked.isPending) return <LoadingState layout="list" count={2} />;
   if (blocked.isError) return <ErrorState title={t('friends.blockedTab.couldLoadBlockedPeople')} onRetry={() => void blocked.refetch()} />;
+  const people = blocked.data ?? [];
   const confirm = (id: string, name: string) =>
     Alert.alert(t('friends.blockedTab.unblock', { name }), t('friends.blockedTab.theyAbleFindSendRequest'), [
       { text: t('common.shared.cancel'), style: 'cancel' },
@@ -137,15 +140,16 @@ function Blocked() {
   return (
     <View style={{ gap: 12 }}>
       {unblock.isError ? <Notice tone="error" message={errorMessageOf(unblock.error)} /> : null}
-      {blocked.data.length === 0 ? (
+      {people.length === 0 ? (
         <EmptyState icon="ban" title={t('friends.blockedTab.nobodyBlocked')} description={t('friends.blockedTab.peopleBlockTFindSend')} />
       ) : (
         <ListGroup>
-          {blocked.data.map((b) => (
+          {people.map((b) => (
             <ListRow key={b.userId} leading={<Face person={b} />} title={displayNameOf(b)} subtitle={formatDate(b.blockedAt, 'dayMonth')} chevron={false} trailing={<Button label={t('friends.blockedTab.remove')} compact variant="secondary" onPress={() => confirm(b.userId, displayNameOf(b))} disabled={unblock.isPending} />} />
           ))}
         </ListGroup>
       )}
+      <LoadMore query={blocked} />
       <Notice icon="lock" message={t('friends.blockedTab.note')} />
     </View>
   );
@@ -157,7 +161,10 @@ export function FriendsScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(params.tab === 'requests' ? 'requests' : 'friends');
-  const friends = useFriendsList();
+  const [search, setSearch] = useState('');
+  const term = useSettled(search).trim();
+  const summary = useFriendsSummary();
+  const friends = useFriends(term);
   const incoming = useFriendRequests('incoming');
   const outgoing = useFriendRequests('outgoing');
 
@@ -173,10 +180,11 @@ export function FriendsScreen() {
   const waiting = incoming.data ?? [];
   const mine = friends.data ?? [];
   const failed = friends.isError || incoming.isError;
-  const loading = friends.isPending || incoming.isPending;
+  const loading = (friends.isPending && term === '') || incoming.isPending;
+  const many = (summary.data?.friends ?? 0) > SEARCH_FROM;
 
   return (
-    <Screen gap={12} refreshing={friends.isRefetching} onRefresh={() => { void friends.refetch(); void incoming.refetch(); void outgoing.refetch(); }}>
+    <Screen gap={12} refreshing={friends.isRefetching} onRefresh={() => { void summary.refetch(); void friends.refetch(); void incoming.refetch(); void outgoing.refetch(); }}>
       <Stack.Screen options={{ headerRight: () => <IconButton icon="plus" label={t('common.shared.findPeople')} onPress={() => router.push(ROUTES.findFriends)} /> }} />
       {isDemoSocial ? <DemoDataNotice message={t('friends.friendsScreen.demoPeopleSignRealAccount')} /> : null}
       <Segmented<Tab>
@@ -184,8 +192,8 @@ export function FriendsScreen() {
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'friends', label: t('friends.friendsScreen.friendsCount', { count: mine.length }) },
-          { value: 'requests', label: t('friends.friendsScreen.requestsCount', { count: waiting.length }) },
+          { value: 'friends', label: t('friends.friendsScreen.friendsCount', { count: summary.data?.friends ?? mine.length }) },
+          { value: 'requests', label: t('friends.friendsScreen.requestsCount', { count: summary.data?.incoming ?? waiting.length }) },
         ]}
       />
       {loading ? <LoadingState layout="list" count={4} /> : null}
@@ -193,15 +201,25 @@ export function FriendsScreen() {
       {!loading && !failed ? (
         <>
           <Incoming requests={waiting} />
+          <LoadMore query={incoming} compact />
+          {tab === 'friends' && many ? <SearchField value={search} onChangeText={setSearch} placeholder={t('messages.newChat.searchFriends')} /> : null}
           {tab === 'friends' ? (
-            mine.length === 0 ? (
+            friends.isPending ? (
+              <LoadingState layout="list" count={3} />
+            ) : mine.length === 0 && term !== '' ? (
+              <EmptyState icon="search" title={t('messages.newChat.noMatch')} />
+            ) : mine.length === 0 ? (
               <EmptyState icon="people-outline" title={t('friends.friendsTab.friendsYet')} description={t('friends.friendsTab.searchPeopleKnowSendRequest')} actionLabel={t('common.shared.findPeople')} onAction={() => router.push(ROUTES.findFriends)} />
             ) : (
-              <Mine friends={mine} />
+              <>
+                <Mine friends={mine} />
+                <LoadMore query={friends} />
+              </>
             )
           ) : (
             <>
               <Outgoing requests={outgoing.data ?? []} />
+              <LoadMore query={outgoing} />
               {waiting.length === 0 && (outgoing.data ?? []).length === 0 ? <EmptyState icon="mail-open-outline" title={t('friends.requestsTab.pendingRequests')} description={t('friends.requestsTab.requestsSendReceiveShowUp')} /> : null}
             </>
           )}

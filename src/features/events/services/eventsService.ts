@@ -1,7 +1,10 @@
+import type { Page } from '../../../shared/paging/pages.ts';
 import type { ServiceResult } from '../../../shared/utils/result.ts';
-import type { EventCategory, EventDraft, EventItem, EventParticipant, EventRole, EventStatus, EventTab, PersonMeta } from '../engine/types.ts';
+import type { EventCategory, EventDraft, EventItem, EventParticipant, EventRole, EventStatus, EventTab, InvitableFriend, PersonMeta } from '../engine/types.ts';
 
 export type Source = 'supabase' | 'unavailable';
+/** The two tabs of the people page. */
+export type PeopleView = 'going' | 'invited';
 export type JoinOutcome = 'going' | 'waitlisted' | 'requested';
 
 /**
@@ -11,7 +14,7 @@ export type JoinOutcome = 'going' | 'waitlisted' | 'requested';
 export interface EventsService {
   readonly source: Source;
 
-  discover(tab: EventTab, options?: { category?: EventCategory | null; search?: string; limit?: number }): Promise<ServiceResult<EventItem[]>>;
+  discover(tab: EventTab, options?: { category?: EventCategory | null; search?: string; limit?: number; offset?: number | null }): Promise<ServiceResult<Page<EventItem>>>;
   get(id: string): Promise<ServiceResult<EventItem>>;
   create(draft: EventDraft, asDraft: boolean): Promise<ServiceResult<EventItem>>;
   update(id: string, patch: Record<string, unknown>): Promise<ServiceResult<EventItem>>;
@@ -31,8 +34,14 @@ export interface EventsService {
   start(id: string): Promise<ServiceResult<string>>;
   /** Enters the live event's room. Returns the room id. */
   enter(id: string): Promise<ServiceResult<string>>;
-  participants(id: string): Promise<ServiceResult<EventParticipant[]>>;
-  peopleMeta(id: string): Promise<ServiceResult<Record<string, PersonMeta>>>;
+  /** `going`: who goes, and for whoever runs it first the requests, then the waiting list and the removed. `invited`: only for whoever runs it. */
+  people(id: string, view: PeopleView, options?: { offset?: number | null; search?: string; limit?: number }): Promise<ServiceResult<Page<EventParticipant>>>;
+  /** What I have in common with these people (at most 60 at once). */
+  peopleMeta(id: string, userIds: readonly string[]): Promise<ServiceResult<Record<string, PersonMeta>>>;
+  /** Null when I do not run the event. */
+  invitedCount(id: string): Promise<ServiceResult<number | null>>;
+  /** My friends who have no part in the event yet, for whoever may invite. */
+  friendsToInvite(id: string, offset: number | null, search?: string): Promise<ServiceResult<Page<InvitableFriend>>>;
   /** Whether I rang the bell of this event. */
   reminder(id: string): Promise<ServiceResult<boolean>>;
   setReminder(id: string, on: boolean): Promise<ServiceResult<true>>;

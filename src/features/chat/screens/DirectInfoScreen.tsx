@@ -5,7 +5,7 @@ import { Alert, Pressable, View } from 'react-native';
 import { ROUTES } from '@/core/config';
 import { formatDate, formatNumber, useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
-import { useBlockUser, useFriendPlaces, useFriendsList, useRelationship, useUnblockUser } from '@/features/friends';
+import { useBlockUser, useFriendPlaces, useFriendsAmong, useRelationship, useUnblockUser } from '@/features/friends';
 import { ReportSheet } from '@/features/moderation';
 import { ActionMenu, Icon, IconButton, ListGroup, ListRow, Notice, Screen, StatCell, Text, type IconName, type MenuAction } from '@/shared/components';
 
@@ -35,7 +35,7 @@ export function DirectInfoScreen({ detail, other }: { detail: ConversationDetail
   const { colors } = useTheme();
   const [open, setOpen] = useState<'look' | 'menu' | 'report' | null>(null);
   const overview = useOverview(detail.id);
-  const friends = useFriendsList();
+  const friends = useFriendsAmong([other.userId]);
   const places = useFriendPlaces();
   const relationship = useRelationship(other.userId);
   const block = useBlockUser();
@@ -43,7 +43,7 @@ export function DirectInfoScreen({ detail, other }: { detail: ConversationDetail
   const state = useSetConversationState(detail.id);
 
   const name = other.displayName ?? other.username;
-  const online = friends.data?.find((f) => f.userId === other.userId)?.online === true;
+  const online = friends.data?.[0]?.online === true;
   const here = [places[other.userId]?.here, online ? t('messages.room.online') : null].filter(Boolean).join(' · ');
   const blocked = relationship.data?.relation === 'blocked';
   const o = overview.data;

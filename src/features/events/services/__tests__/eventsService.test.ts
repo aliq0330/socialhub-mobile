@@ -41,10 +41,10 @@ describe('events service calls the right functions with the right argument names
   it('discover trims the search and sends nulls', async () => {
     const { calls, service } = fake(() => ({ data: [{ id: 'a' }, { id: 'b' }] }));
     const r = await service.discover('friends', { search: '  jazz ' });
-    assert.ok(r.ok && r.value.length === 2);
-    assert.deepEqual(calls[0]!.args, { tab: 'friends', event_category: null, search: 'jazz', lim: 40 });
-    await service.discover('live', { category: 'music', search: '   ', limit: 5 });
-    assert.deepEqual(calls[1]!.args, { tab: 'live', event_category: 'music', search: null, lim: 5 });
+    assert.ok(r.ok && r.value.items.length === 2 && r.value.next === null);
+    assert.deepEqual(calls[0]!.args, { tab: 'friends', event_category: null, search: 'jazz', lim: 30, off: 0 });
+    await service.discover('live', { category: 'music', search: '   ', limit: 5, offset: 10 });
+    assert.deepEqual(calls[1]!.args, { tab: 'live', event_category: 'music', search: null, lim: 5, off: 10 });
   });
 
   it('get reads one event by id and reports a missing one', async () => {
@@ -69,9 +69,10 @@ describe('events service calls the right functions with the right argument names
     await service.setStatus('e', 'paused');
     await service.update('e', { title: 'x' });
     await service.leave('e');
-    await service.participants('e');
+    await service.people('e', 'invited', { search: ' al ', offset: 30 });
     assert.deepEqual(calls.map((c) => c.name), ['join_event', 'start_event', 'respond_event_invitation', 'respond_event_request', 'invite_to_event', 'cancel_event_invitation',
-      'remove_event_participant', 'set_event_role', 'set_event_status', 'update_event', 'leave_event', 'list_event_participants']);
+      'remove_event_participant', 'set_event_role', 'set_event_status', 'update_event', 'leave_event', 'event_people_page']);
+    assert.deepEqual(calls[11]!.args, { eid: 'e', view: 'invited', search: 'al', lim: 30, off: 30 });
     assert.deepEqual(calls[2]!.args, { eid: 'e', accept: true });
     assert.deepEqual(calls[3]!.args, { eid: 'e', target: 'u', accept: false });
     assert.deepEqual(calls[6]!.args, { eid: 'e', target: 'u', block: true });

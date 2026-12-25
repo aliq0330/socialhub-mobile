@@ -5,6 +5,8 @@ import { DEMO_USER_ID, useCurrentUserId } from '@/features/account/public';
 import type { ServiceResult } from '@/shared/utils/result';
 
 import { moderationService, type ModerationService } from '../services/moderationService';
+import { usePaged } from '@/shared/paging';
+import { friendKeys } from '@/features/friends';
 import type { ReportTargetKind, SubmitReportInput } from '../types';
 
 export const moderationKeys = {
@@ -72,7 +74,7 @@ export function useMyReports() {
 
 export function useMutedPeople() {
   const { user, live } = useModerationUser();
-  return useQuery({ queryKey: moderationKeys.muted(user), queryFn: () => need().muted(), enabled: live });
+  return usePaged({ queryKey: moderationKeys.muted(user), load: (at) => need().mutedPage(at), idOf: (p) => p.id, enabled: live });
 }
 
 export function useIsMuted(userId: string) {
@@ -82,9 +84,11 @@ export function useIsMuted(userId: string) {
 
 export function useSetMuted() {
   const refresh = useRefreshModeration();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { userId: string; muted: boolean; days?: number | null }) => unwrap(v.muted ? need().mute(v.userId, v.days) : need().unmute(v.userId)),
-    onSettled: () => void refresh(),
+    // The number of muted people stands with the friends' numbers.
+    onSettled: () => void Promise.all([refresh(), qc.invalidateQueries({ queryKey: friendKeys.all })]),
   });
 }
 

@@ -8,6 +8,7 @@ import { Button, EmptyState, ErrorState, GlassBackdrop, IconButton, KeyboardScre
 import { tapFeedback } from '@/shared/utils/haptics';
 
 import type { ChatLook } from '../domain/chatLook';
+import { withSenders } from '../domain/people';
 import { resolveMentions } from '../domain/mentions';
 import { can, type PermissionScope, type Role } from '../domain/permissions';
 import { LIKE_EMOJI } from '../domain/reactions';
@@ -74,10 +75,11 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
   const list = useRef<FlatList<ChatMessage>>(null);
   /** Reading far above the newest message: a button leads back down. */
   const [away, setAway] = useState(false);
-  const others = useMemo(() => (isGroup ? members.filter((m) => m.userId !== room.userId) : []), [isGroup, members, room.userId]);
+  const people = useMemo(() => (channel ? withSenders(members, room.messages) : members), [channel, members, room.messages]);
+  const others = useMemo(() => (isGroup ? people.filter((m) => m.userId !== room.userId) : []), [isGroup, people, room.userId]);
   const toLatest = (animated: boolean) => list.current?.scrollToOffset({ offset: 0, animated });
 
-  const names = useMemo(() => new Map(members.map((m) => [m.userId, m.displayName ?? m.username])), [members]);
+  const names = useMemo(() => new Map(people.map((m) => [m.userId, m.displayName ?? m.username])), [people]);
   const nameOf = useCallback((id: string | null) => (id ? (names.get(id) ?? t('messages.room.senderUnknown')) : t('messages.room.senderUnknown')), [names, t]);
   // Only a hint for which buttons to show: the server checks the role and rank again.
   const canModerate = scope === 'group' ? isGroup && can('group', myRole, 'moderate_messages') : can('community', myRole, 'moderate_messages');

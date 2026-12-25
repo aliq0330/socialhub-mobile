@@ -6,7 +6,7 @@ import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
-import { useFriendsList } from '@/features/friends';
+import { useFriends } from '@/features/friends';
 import { useVenueTypes } from '@/features/venues';
 import { ActionMenu, Button, IconButton, ImageTile, ListGroup, ListRow, Notice, Screen, SectionHeader, Segmented, Text, TextField, Toggle } from '@/shared/components';
 
@@ -33,7 +33,7 @@ export function CreateRoomScreen({ venueId: initialVenue }: { venueId: string })
   const { services, me, live } = useWorldContext();
   const setJoined = useWorldSessionStore((s) => s.setJoined);
   const types = useVenueTypes();
-  const friends = useFriendsList();
+  const friends = useFriends();
   const [venueId, setVenueId] = useState(initialVenue);
   const layout = worldLayouts.get(venueId);
   // Until something is typed the name follows my profile, which may still be loading when the page opens.

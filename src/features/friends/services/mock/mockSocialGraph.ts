@@ -1,3 +1,5 @@
+import { offsetPage } from '../../../../shared/paging/pages.ts';
+import { nameMatches, PAGE_SIZE } from '../../../../shared/paging/readPage.ts';
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import type { BlockedUser, Friend, FriendRequest, Relationship, RequestDirection, SearchResult } from '../../types/index.ts';
 import { cleanSearchTerm, type BlockService, type FriendshipService, type PresenceService, type SocialServices, type UserSearchService } from '../socialServices.ts';
@@ -189,6 +191,7 @@ export class MockSocialGraph {
 
   services(): SocialServices {
     const g = this;
+    const part = <T>(all: T[], offset: number | null) => offsetPage(all.slice(offset ?? 0, (offset ?? 0) + PAGE_SIZE), offset ?? 0, PAGE_SIZE);
     const wrap = <T>(value: T) => Promise.resolve(ok(value));
     const friendship: FriendshipService = {
       source: 'mock',
@@ -196,8 +199,14 @@ export class MockSocialGraph {
       respond: (id, a) => Promise.resolve(g.respond(id, a)),
       cancel: (id) => Promise.resolve(g.cancel(id)),
       removeFriend: (id) => Promise.resolve(g.removeFriend(id)),
-      listFriends: () => wrap(g.listFriends()),
-      listRequests: (d) => wrap(g.listRequests(d)),
+      friendsPage: (offset, search) => wrap(part(g.listFriends().filter((f) => nameMatches({ display_name: f.displayName, username: f.username }, search)), offset)),
+      friendsAmong: (ids) => wrap(g.listFriends().filter((f) => ids.includes(f.userId))),
+      summary: () => {
+        const mine = g.listFriends();
+        return wrap({ friends: mine.length, online: mine.filter((f) => f.online).length, incoming: g.listRequests('incoming').length, blocked: g.listBlocked().length, muted: 0 });
+      },
+      requestsPage: (d, offset) => wrap(part(g.listRequests(d), offset)),
+      requestsFrom: (ids) => wrap(g.listRequests('incoming').filter((r) => ids.includes(r.userId))),
       getRelationship: (id) => wrap(g.relationship(id)),
       friendCount: (id) => wrap(g.friendCount(id)),
     };
@@ -214,7 +223,7 @@ export class MockSocialGraph {
       source: 'mock',
       block: (id) => Promise.resolve(g.block(id)),
       unblock: (id) => Promise.resolve(g.unblock(id)),
-      listBlocked: () => wrap(g.listBlocked()),
+      blockedPage: (offset) => wrap(part(g.listBlocked(), offset)),
     };
     const presence: PresenceService = { source: 'mock', touch: () => wrap(true as const) };
     return { friendship, search, blocks, presence };

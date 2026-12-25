@@ -66,6 +66,13 @@ export interface EventParticipant {
 }
 
 /** How I relate to someone who is coming (the line under their name). */
+export interface InvitableFriend {
+  userId: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+}
+
 export interface PersonMeta {
   friend: boolean;
   /** A friend request between us is waiting for an answer. */

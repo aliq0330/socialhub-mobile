@@ -1,5 +1,7 @@
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import type { Page } from '../../../../shared/paging/pages.ts';
+import { readPage } from '../../../../shared/paging/readPage.ts';
+import { mapChatError } from '../../../../shared/utils/messagingErrors.ts';
 import { belongsIn, conversationCursor } from '../../domain/conversationList.ts';
 import { chatError } from '../../errors.ts';
 import { mapConversation, mapConversationDetail, mapInboxCounts, mapInvite, mapMessage, mapMessagePage, mapNotification, mapOverview, mapReceipts } from '../../domain/mappers.ts';
@@ -255,8 +257,9 @@ export class SupabaseChatService implements ChatService {
     return callVoid(this.client, 'revoke_group_invite', { invite_id: inviteId });
   }
 
-  listInvites(conversationId: string) {
-    return mapResult(call<unknown>(this.client, 'list_group_invites', { cid: conversationId }), (raw) => list(raw).map(mapInvite));
+  invitesPage(conversationId: string, offset: number | null) {
+    const args = { cid: conversationId };
+    return readPage(this.client, { name: 'group_invites_page', args, offset, old: { name: 'list_group_invites', args }, map: mapInvite, mapError: mapChatError });
   }
 
   joinByInvite(token: string) {
