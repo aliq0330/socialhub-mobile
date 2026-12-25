@@ -1,5 +1,5 @@
 /**
- * The only door between the tables on Cloudflare (`server/games/`: Okey, and the table server of the card games) and the database: the few things
+ * The only door between the tables on Cloudflare (`server/games/`: Okey, the table server, the judge of the races) and the database: the few things
  * a table needs, and nothing else. The
  * service key stays inside Supabase; the Worker shows a secret of its own (`OKEY_BANK_SECRET`, made by the deploy workflow and set on both sides).
  * POST `{ fn, args }`. Phones never call this. Platform-neutral: tested with `node --test`.
@@ -12,7 +12,7 @@ export interface Env {
 }
 
 export const MAX_BODY = 512 * 1024;
-const FUNCTIONS = ['okey_chips_refusal', 'okey_chips_hold', 'okey_chips_refund', 'okey_record_game', 'table_open', 'table_who', 'table_put'];
+const FUNCTIONS = ['okey_chips_refusal', 'okey_chips_hold', 'okey_chips_refund', 'okey_record_game', 'table_open', 'table_who', 'table_put', 'racing_submit_record', 'subway_submit_record'];
 /** Rows of a finished game's move log; a second try of the same rows changes nothing. */
 const EVENTS = 'events';
 const COLUMNS = ['game_id', 'seq', 'hand_no', 'seat', 'actor', 'action', 'at'];
@@ -37,6 +37,16 @@ async function same(a: string, b: string): Promise<boolean> {
   return diff === 0;
 }
 
+/** A code our own functions raise (`too_fast`); any other text of the database stays inside. */
+function codeOf(text: string): string | null {
+  try {
+    const m = (JSON.parse(text) as { message?: unknown } | null)?.message;
+    return typeof m === 'string' && /^[a-z_]{3,40}$/.test(m) ? m : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function handle(req: Request, env: Env, http: typeof fetch = fetch): Promise<Response> {
   if (req.method !== 'POST') return reply(405, { error: 'method_not_allowed' });
   // Without a proper secret the door stays shut.
@@ -58,7 +68,7 @@ export async function handle(req: Request, env: Env, http: typeof fetch = fetch)
   }
   if (typeof body?.fn !== 'string' || !FUNCTIONS.includes(body.fn) || !body.args || typeof body.args !== 'object' || Array.isArray(body.args)) return reply(400, { error: 'bad_request' });
   const r = await http(`${env.url}/rest/v1/rpc/${body.fn}`, { method: 'POST', headers, body: JSON.stringify(body.args) });
-  if (!r.ok) return reply(502, { error: 'database', status: r.status });
   const text = await r.text();
+  if (!r.ok) return reply(502, { error: 'database', status: r.status, code: codeOf(text) });
   return reply(200, text ? JSON.parse(text) : null);
 }

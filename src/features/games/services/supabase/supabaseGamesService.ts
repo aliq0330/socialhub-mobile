@@ -14,6 +14,8 @@ import type { GhostPacket } from '../../games/subway/engine/ghost.ts';
 import type { RunSetup } from '../../games/subway/engine/rules.ts';
 import { mapChipMatch, mapChipRoom, mapChipsMe } from '../../chips/engine.ts';
 import { SeenAnswers } from '../../../../shared/utils/seen.ts';
+import type { RaceGame } from '../../games/raceJudge.ts';
+import { sendRun } from '../sendRun.ts';
 import { TableLink } from '../../table/link.ts';
 import { mapGameError } from '../errors.ts';
 import type { GamesService, RealtimeStatus } from '../gamesService.ts';
@@ -45,10 +47,13 @@ export class SupabaseGamesService implements GamesService {
   private readonly hints: OpenLive;
   /** Address of the table server (docs/TABLE-SERVER.md). */
   private readonly tables: string | null;
+  /** Address of the judge of the races (docs/GAMES-SERVER.md). */
+  private readonly races: string | null;
 
   /** `live` carries the ghosts and drawings, `hints` the news of a room (the relay on Cloudflare); without them both go through Supabase Realtime. */
-  constructor(client: GamesClient, live: LivePictures | null = null, hints: OpenLive = supabaseLive(client), tables: string | null = null) {
+  constructor(client: GamesClient, live: LivePictures | null = null, hints: OpenLive = supabaseLive(client), tables: string | null = null, races: string | null = null) {
     this.tables = tables;
+    this.races = races;
     this.client = client;
     this.live = live;
     this.hints = hints;
@@ -260,20 +265,26 @@ export class SupabaseGamesService implements GamesService {
     return this.rpc('game_join_from_chat', { message: messageId }, String);
   }
 
-  async submitSubway(input: { mode: SubwayMode; roomId: string | null; tape: number[]; setup: RunSetup }) {
+  /** A finished run goes to the judge on Cloudflare; when it cannot be reached, to the Edge Function that does the same. */
+  private async judge<T>(game: RaceGame, body: Record<string, unknown>, map: (raw: unknown) => T): Promise<ServiceResult<T>> {
     try {
-      // In a race the server knows the setup from the room and asks nobody.
-      const { data, error } = await this.client.functions.invoke('subway-verify', { body: { mode: input.mode, room: input.roomId, tape: input.tape, ...(input.mode === 'solo' ? { setup: input.setup } : null) } });
-      if (error) {
-        const code = await functionErrorCode(error);
-        const e = mapGameError(code ? { message: code } : error);
-        return fail<ReturnType<typeof mapSubmitResult>>(e.code, e.message);
-      }
-      return ok(mapSubmitResult(data));
+      const token = this.races ? (await this.client.auth.getSession()).data.session?.access_token : null;
+      const answer = this.races && token ? await sendRun(this.races, game, token, body) : null;
+      if (answer && 'data' in answer) return ok(map(answer.data));
+      const { data, error } = answer ? { data: null, error: answer } : await this.client.functions.invoke(`${game}-verify`, { body });
+      if (!error) return ok(map(data));
+      const code = answer ? answer.error : await functionErrorCode(error);
+      const e = mapGameError(code ? { message: code } : error);
+      return fail<T>(e.code, e.message);
     } catch (error) {
       const e = mapGameError(error);
-      return fail<ReturnType<typeof mapSubmitResult>>(e.code, e.message);
+      return fail<T>(e.code, e.message);
     }
+  }
+
+  submitSubway(input: { mode: SubwayMode; roomId: string | null; tape: number[]; setup: RunSetup }) {
+    // In a race the server knows the setup from the room and asks nobody.
+    return this.judge('subway', { mode: input.mode, room: input.roomId, tape: input.tape, ...(input.mode === 'solo' ? { setup: input.setup } : null) }, mapSubmitResult);
   }
   subwayLeaderboard(board: SubwayBoardKey) {
     return this.rpc('subway_leaderboard', { mode: board.mode, period: board.period, lim: 50, course: board.course, level: board.level }, mapSubwayBoard);
@@ -287,19 +298,8 @@ export class SupabaseGamesService implements GamesService {
     return this.pictures<GhostPacket>(`game:${roomId}:ghost`, 'pose', onPacket);
   }
 
-  async submitRacing(input: { roomId: string; car: { vehicleId: string; paint: number }; tape: RaceTape }) {
-    try {
-      const { data, error } = await this.client.functions.invoke('racing-verify', { body: { room: input.roomId, car: input.car, tape: input.tape } });
-      if (error) {
-        const code = await functionErrorCode(error);
-        const e = mapGameError(code ? { message: code } : error);
-        return fail<RacingSubmitResult>(e.code, e.message);
-      }
-      return ok(mapRacingSubmit(data));
-    } catch (error) {
-      const e = mapGameError(error);
-      return fail<RacingSubmitResult>(e.code, e.message);
-    }
+  submitRacing(input: { roomId: string; car: { vehicleId: string; paint: number }; tape: RaceTape }): Promise<ServiceResult<RacingSubmitResult>> {
+    return this.judge('racing', { room: input.roomId, car: input.car, tape: input.tape }, mapRacingSubmit);
   }
 
   racingLeaderboard(key: RacingBoardKey, period: RacingPeriod) {

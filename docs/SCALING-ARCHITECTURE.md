@@ -39,6 +39,8 @@ Koddan doğrulandı (`docs/GAME-ENGINE.md`): tek yargıç sunucu (SQL), Broadcas
 | 10 milyon | Oyun durumunu bölgeye/parçaya göre ayır; oyun hakemliğini ayrı bir hizmete taşımayı değerlendir (SQL tek veritabanında kalamaz). |
 
 ### Yarış oyunları (Subway, Racing) – sunucuda doğrulama
+> **2026-12-25:** kontrol artık Cloudflare'da (`docs/GAMES-SERVER.md`); Edge Function'lar geri dönüş yolu.
+
 Koddan doğrulandı: bitiş, Edge Function'ın kayıt bandını aynı motorla yeniden oynatmasıyla sayılır (`subway-verify`, `racing-verify`). Gerçek Hermes bandı hiç doğrulanmadı (`docs/RACING-GAME.md`).
 | Kademe | Yapılacak |
 | --- | --- |

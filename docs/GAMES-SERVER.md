@@ -1,7 +1,7 @@
 # Gerçek zamanlı oyunların sunucusu (Cloudflare)
 
 `server/games/`: adı `socialhub-games` olan Worker. NIGHTFALL, sekiz arena oyunu (Hava Hokeyi, Kafa Topu, Körebe, Gemideki Hain, Yakan Top, Dev Top, Ejderha Geçidi, Hangisi Sahte?)
-Okey ve hakemli 26 oyun (kart, tahta, kelime, bilgi, fizik: `docs/TABLE-SERVER.md`) burada oynanır. Mekanların sunucusundan (`socialhub-rooms`, `docs/ROOMS-SERVER.md`) ayrıdır: bir oyunun değişmesi mekanlardaki bağlantıları kesmez.
+Okey ve hakemli 26 oyun (kart, tahta, kelime, bilgi, fizik: `docs/TABLE-SERVER.md`) burada oynanır; Racing ve Rüzgâr Kuryeleri'nin sonuçlarını da burası kontrol eder. Mekanların sunucusundan (`socialhub-rooms`, `docs/ROOMS-SERVER.md`) ayrıdır: bir oyunun değişmesi mekanlardaki bağlantıları kesmez.
 
 Oyun kuralları burada yazılı değildir. Aynı ortak kod çalışır: `src/features/**/engine`, `server/nightfall/src/{hub,arena}.ts`, `server/okey/src/connect.ts`,
 `src/features/okey/room/manager.ts`. Eski Node sunucuları (`server/nightfall`, `server/okey`) aynı dosyaları kullanır ve geri dönüş yolu olarak durur.
@@ -15,6 +15,7 @@ Oyun kuralları burada yazılı değildir. Aynı ortak kod çalışır: `src/fea
 | `/okey`, `/okey/status` | `Okey`: tek nesne | Supabase girişi |
 | `/table?room=<oda>` | `Tables`: birçok masa bir nesnede (`t0`…) | Supabase girişi + odada olmak |
 | `/table/back`, `/table/status` | aynı nesne | `back`: yalnız hakem, ortak sırla; `status` herkese açık (sayılar) |
+| `/race?game=racing\|subway` | `Races`: istek başına bir tane, hiçbir şey saklamaz | Supabase girişi (POST) |
 | `/health` | | `ok <sürüm parmak izi>` |
 
 - **NIGHTFALL lobisi** (`NightfallLobby`, tek nesne) yalnız herkese açık odaların listesini tutar ve birini göndermeden önce odanın kendisine sorar.
@@ -25,8 +26,18 @@ Oyun kuralları burada yazılı değildir. Aynı ortak kod çalışır: `src/fea
 - **Sınır:** bir adresten dakikada 120 bağlantı (`DOOR`). Okey tek nesne olduğu için tek işlemci çekirdeğiyle sınırlıdır; bir masada birkaç saniyede bir hamle olduğundan binlerce masaya yeter
   (hesap, ölçüm değil). Daha fazlası gerekirse masalar bölünür.
 
+## Yarışların sonucu (Racing, Rüzgâr Kuryeleri)
+Eklendi 2026-12-25 (sahibin isteği: "Onları da taşı, hiçbiri kalmasın Supabase'de"). Telefon bitirdiği yarışın bandını (bastığı tuşlar) gönderir; sunucu bandı oyunun kendi motoruyla yeniden oynatır ve
+**kendi bulduğu** süreyi yazar, telefonun söylediğini değil. Kurallar `src/features/games/games/raceJudge.ts`, kapı `server/games/src/races.ts`, telefon tarafı `services/sendRun.ts`.
+1. `race_open` (`20270207000000_race_judge.sql`) oyuncunun kendi girişiyle sorulur: kim, bu yarış hâlâ bitirilebilir mi, hangi pist/ayar/sıra. Hız sınırı da oradadır.
+2. Band yeniden oynatılır (10–40 ms işlemci). Bu iş bir nesnede yapılır, çünkü ücretsiz planda Worker'ın kendisi istek başına yalnız 10 ms düşünebilir, nesne 30 saniye.
+3. Sonuç `okey-bank` üzerinden yazılır (`racing_submit_record`, `subway_submit_record`). Reddedilirse yalnız bizim kodlarımız (`too_fast` gibi) telefona döner.
+
+Supabase'e yarış başına iki istek gider (`race_open`, `okey-bank`); bandı oynatma yükü artık orada değildir. **Geri dönüş yolu:** `racing-verify` ve `subway-verify` Edge Function'ları duruyor; telefon Cloudflare'a ulaşamazsa ya da uygulama eskiyse onlar kontrol eder.
+Motor değişince eskisi gibi `npm run racing:verifier` / `npm run subway:verifier` de çalıştırılır; iki yol aynı kuralı uygulamalıdır.
+
 ## Okey'in fişleri ve sonuçları
-Supabase yönetici anahtarı (`service_role`) Cloudflare'a **konmaz**. Okey, `okey-bank` Edge Function'ına sorar; o yalnız sekiz iş yapar: Okey için beş (fiş kontrolü, giriş alma, iade, sonuç yazma, hamle kaydı), kart masaları için üç (`table_open`, `table_who`, `table_put`).
+Supabase yönetici anahtarı (`service_role`) Cloudflare'a **konmaz**. Okey, `okey-bank` Edge Function'ına sorar; o yalnız on iş yapar: Okey için beş (fiş kontrolü, giriş alma, iade, sonuç yazma, hamle kaydı), ortak masalar için üç (`table_open`, `table_who`, `table_put`), yarışlar için iki (sonuç yazma).
 İki tarafın ortak sırrı `OKEY_BANK_SECRET`'i yayın akışı bir kez üretir ve iki tarafa koyar (`tools/workers/share-secret.mjs`); kimse görmez, hiçbir yere yazılmaz.
 Yayın akışındaki Supabase jetonunun buna yetkisi yoksa yayın durmaz, uyarı yazar: Okey oynanır ama fişli masa açılmaz ve sonuçlar kaydedilmez (`/okey/status` → `chips: false`).
 Yazılamayan sonuç nesnede saklanır, 30 saniyede bir yeniden denenir (veritabanı aynı sonucu iki kez saymaz).
@@ -46,6 +57,7 @@ CLOUDFLARE=1 node tools/nightfall/live-match.mjs 8 4 25     # 8 bağımsız oyun
 CLOUDFLARE=1 node tools/nightfall/arena-live.mjs 8 60       # sekiz arena oyunundan birer maç
 CLOUDFLARE=1 node tools/okey/live-match.mjs                 # dört oyuncu; kopma, bilgisayarın devralması, geri dönüş
 node tools/games/table-live.mjs tables cards                # ve board, words, sport: ortak masanın oyunları, yerel Postgres ile (docs/TABLE-SERVER.md)
+node tools/games/race-live.mjs races                       # iki yarış oyununun hakemi: bütün yarışlar, hileli bantlar, geri dönüş yolu
 ```
 `CLOUDFLARE=1`, Worker'ı Cloudflare'ın kendi çalıştırıcısıyla (workerd) bu bilgisayarda açar. Canlı sunucuya karşı: `live-match.mjs 8 4 25 wss://socialhub-games.aliq0330.workers.dev/ws`.
 

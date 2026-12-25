@@ -30,7 +30,7 @@ describe('okey-bank', () => {
 
   it('passes on the functions of the tables, and no other', async () => {
     const db = database(() => new Response('{"ok":true}'));
-    for (const fn of ['okey_chips_refusal', 'okey_chips_hold', 'okey_chips_refund', 'okey_record_game', 'table_open', 'table_who', 'table_put']) {
+    for (const fn of ['okey_chips_refusal', 'okey_chips_hold', 'okey_chips_refund', 'okey_record_game', 'table_open', 'table_who', 'table_put', 'racing_submit_record', 'subway_submit_record']) {
       const r = await handle(post({ fn, args: { a: 1 } }), ENV, db.http);
       assert.equal(r.status, 200);
       assert.deepEqual(await r.json(), { ok: true });
@@ -51,5 +51,7 @@ describe('okey-bank', () => {
     const r = await handle(post({ fn: 'okey_record_game', args: { p: {} } }), ENV, broken.http);
     assert.equal(r.status, 502);
     assert.equal((await r.text()).includes('secret detail'), false);
+    const refused = database(() => new Response('{"message":"too_fast"}', { status: 400 }));
+    assert.deepEqual(await (await handle(post({ fn: 'racing_submit_record', args: {} }), ENV, refused.http)).json(), { error: 'database', status: 400, code: 'too_fast' }, 'our own codes are for the player');
   });
 });

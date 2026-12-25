@@ -4,12 +4,14 @@ import { isUuid, tokenFromProtocols } from '../../../src/core/relay/wire.ts';
 
 import type { Env } from './env.ts';
 import { nightfallDoor } from './nightfall.ts';
+import { raceDoor } from './races.ts';
 import { userOf } from './supabase.ts';
 import { firstTable, sameSecret } from './tables.ts';
 
 export { Arena } from './arena.ts';
 export { NightfallLobby, NightfallMatch } from './nightfall.ts';
 export { Okey } from './okey.ts';
+export { Races } from './races.ts';
 export { Tables } from './tables.ts';
 
 /**
@@ -21,6 +23,7 @@ export { Tables } from './tables.ts';
  *   /ws, /ws?room=<CODE>                NIGHTFALL: the door, a room
  *   /okey, /okey/status                 all Okey tables
  *   /table?room=<uuid>[&at=t0]          the tables of the card games, many in one object (docs/TABLE-SERVER.md)
+ *   /race?game=racing|subway            the tape of a finished race: replayed, its result written (POST)
  *   /table/back?session=&at=            the referee function takes a match back (POST, with the shared secret)
  */
 export default {
@@ -28,6 +31,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/health') return new Response(`ok ${env.BUILD ?? 'dev'}`, { headers: { 'Access-Control-Allow-Origin': '*' } });
     const room = url.searchParams.get('room');
+    if (url.pathname === '/race') return raceDoor(request, env, url.searchParams.get('game'));
     if (url.pathname === '/arena/result') {
       const session = url.searchParams.get('session') ?? '';
       if (!room || !isUuid(room) || session.length > 64) return new Response('not found', { status: 404 });

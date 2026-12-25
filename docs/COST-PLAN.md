@@ -16,7 +16,9 @@
 
 ## 2. Supabase'de kalacaklar
 Giriş ve hesaplar; profil, arkadaşlık, engelleme; oda kaydı ve üyelik (kimin girebileceğine Supabase karar verir, Cloudflare'a kısa ömürlü bilet verilir);
-sohbet ve topluluk mesajlarının kendisi; evler, arazi; ödül, mağaza, liderlik; hakem ve yarış doğrulama fonksiyonları; moderasyon; tüm RLS kuralları.
+sohbet ve topluluk mesajlarının kendisi; evler, arazi; ödül, mağaza, liderlik; moderasyon; tüm RLS kuralları.
+
+(2026-12-25: oyunların hakemi ve yarışların kontrolü de Cloudflare'a taşındı; Supabase'deki fonksiyonları yalnız geri dönüş yolu: `docs/TABLE-SERVER.md`, `docs/GAMES-SERVER.md`. Aşağıdaki tablo ondan öncedir.)
 
 ## 3. Aylık maliyet (1 ve 2 ve 3 ve 5 yapılmış; 4 yapılmamış)
 | Kalem (ABD doları) | 100 bin indirme | 100 bin aktif | 1 milyon indirme | 1 milyon aktif |

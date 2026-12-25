@@ -129,7 +129,8 @@ starts, and the verifier replays with it. A driver without a lobby choice (an ap
   clock (`crossed_ms`, once). The board shows the driver as finishing and the verified result is bound by it (below).
 - **Tape:** the phone records every input it applied, from the first countdown step to the step that crosses the line, plus a full car
   state snapshot every 240 steps (`racing/engine/tape.ts`, base64, version 1).
-- **Verification:** `supabase/functions/racing-verify` checks the session, reads the room's settings and my slot from the database
+- **Verification:** since 2026-12-25 on Cloudflare (`docs/GAMES-SERVER.md`, `games/raceJudge.ts`), with the Edge Function below as the way back; both do the same.
+  `supabase/functions/racing-verify` checks the session, reads the room's settings and my slot from the database
   (`racing_submit_open`, service role only), replays the tape with the same engine (`verify.ts`, bundled into `engine.bundle.js`) **in
   pieces**: from the grid to the first snapshot, compare within tolerances, continue from the snapshot, and so on. Laps and the finish are
   counted by the replay only. This absorbs the tiny floating-point differences between Hermes on the phone and V8 on the server (measured:

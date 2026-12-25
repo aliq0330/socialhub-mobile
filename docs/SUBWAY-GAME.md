@@ -67,7 +67,7 @@ An id in `rules.ts` (length, grade, pace, room, rails, calm), its sections in `p
 
 ### How a time becomes trusted
 The phone never sends a time. It sends its **input tape**: for every 1/120 s step one code (steer, jump, flip, turbo), run-length encoded as
-`[code, count, ...]` (`engine/race.ts`, `Recorder`). The Edge Function **`subway-verify`** draws the same obstacles from the setup, rides the tape with the
+`[code, count, ...]` (`engine/race.ts`, `Recorder`). The judge on Cloudflare (`docs/GAMES-SERVER.md`, since 2026-12-25; the Edge Function **`subway-verify`** is the way back) draws the same obstacles from the setup, rides the tape with the
 *same* engine code (`engine.bundle.js`, built by `npm run subway:verifier`; a test fails when the bundle is older than its sources) and records only the
 time that comes out:
 

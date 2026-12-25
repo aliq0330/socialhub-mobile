@@ -1,4 +1,4 @@
-// Real-time games of SocialHub (docs/GAMES-SERVER.md): arena, NIGHTFALL, Okey, the table server. Nothing secret here: the Supabase URL and the publishable key
+// Real-time games of SocialHub (docs/GAMES-SERVER.md): arena, NIGHTFALL, Okey, the table server, the judge of the races. Nothing secret here: the Supabase URL and the publishable key
 // are public by design. The one secret (OKEY_BANK_SECRET) is made by the deploy workflow and never written down.
 // Its own Worker beside `socialhub-rooms`, so that a change of a game never ends the connections of the venues.
 {
@@ -15,12 +15,14 @@
       { "name": "NIGHTFALL", "class_name": "NightfallMatch" },
       { "name": "NIGHTFALL_LOBBY", "class_name": "NightfallLobby" },
       { "name": "OKEY", "class_name": "Okey" },
-      { "name": "TABLES", "class_name": "Tables" }
+      { "name": "TABLES", "class_name": "Tables" },
+      { "name": "RACES", "class_name": "Races" }
     ]
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Arena", "NightfallMatch", "NightfallLobby", "Okey"] },
-    { "tag": "v2", "new_sqlite_classes": ["Tables"] }
+    { "tag": "v2", "new_sqlite_classes": ["Tables"] },
+    { "tag": "v3", "new_sqlite_classes": ["Races"] }
   ],
   "ratelimits": [{ "name": "DOOR", "namespace_id": "4101", "simple": { "limit": 120, "period": 60 } }],
   "vars": {

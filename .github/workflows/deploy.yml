@@ -139,7 +139,7 @@ jobs:
         # The rules of the turn-based games (docs/GAME-REFEREE.md). Checks the caller's session itself.
         run: supabase functions deploy game-referee --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
       - name: Deploy okey-bank
-        # The few things the Okey and card tables on Cloudflare may ask the database (docs/OKEY.md, docs/TABLE-SERVER.md). It checks a secret of its own (job `games`).
+        # The few things the games server on Cloudflare may ask the database (docs/GAMES-SERVER.md). It checks a secret of its own (job `games`).
         run: supabase functions deploy okey-bank --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
       - name: Deploy account-delete
         # Server-side account deletion (docs/SECURITY_HARDENING.md). Checks the caller's session itself; the service key it uses is set by
