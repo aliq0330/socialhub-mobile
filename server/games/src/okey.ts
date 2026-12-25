@@ -3,6 +3,7 @@ import { RoomManager, type Bank, type ChipRefusal, type FinishedGame, type MoveR
 import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION } from '../../../src/features/okey/room/protocol.ts';
 import { roomCode } from '../../../src/features/games/games/nightfall/engine/matchmaker.ts';
 
+import { askBank } from './bank.ts';
 import type { Env } from './env.ts';
 import { accept, type Line } from './line.ts';
 
@@ -125,14 +126,7 @@ export class Okey implements DurableObject, Persistence, Bank {
 
   // ---------------------------------------------------------------- chips
   private async ask(fn: string, args: unknown): Promise<unknown> {
-    const r = await fetch(`${this.env.SUPABASE_URL}/functions/v1/okey-bank`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-okey-secret': this.env.OKEY_BANK_SECRET ?? '' },
-      body: JSON.stringify({ fn, args }),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!r.ok) throw new Error(`${fn}: ${r.status} ${(await r.text()).slice(0, 120)}`);
-    return r.json();
+    return askBank(this.env, fn, args);
   }
 
   async refusal(userId: string, stake: number): Promise<ChipRefusal | null> {

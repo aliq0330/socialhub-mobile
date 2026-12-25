@@ -28,9 +28,9 @@ describe('okey-bank', () => {
     assert.equal(db.asked.length, 0);
   });
 
-  it('passes on the four functions of a table, and no other', async () => {
+  it('passes on the functions of the tables, and no other', async () => {
     const db = database(() => new Response('{"ok":true}'));
-    for (const fn of ['okey_chips_refusal', 'okey_chips_hold', 'okey_chips_refund', 'okey_record_game']) {
+    for (const fn of ['okey_chips_refusal', 'okey_chips_hold', 'okey_chips_refund', 'okey_record_game', 'table_open', 'table_who', 'table_put']) {
       const r = await handle(post({ fn, args: { a: 1 } }), ENV, db.http);
       assert.equal(r.status, 200);
       assert.deepEqual(await r.json(), { ok: true });

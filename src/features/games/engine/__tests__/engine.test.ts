@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { GAME_MANIFESTS, GAME_SETTINGS, defaultSettings, sanitizeSettings } from '../catalog.ts';
 import { EMPTY_FILTER, filterGames, fold, homeSections } from '../discovery.ts';
-import { ROOM_TRANSITIONS, canTransition, isOpen, lobbyState, roomScreen } from '../lifecycle.ts';
+import { ROOM_TRANSITIONS, canTransition, isDealt, isOpen, lobbyState, roomScreen } from '../lifecycle.ts';
 import { matchesServer, validateManifest } from '../manifest.ts';
 import { compatible, skillFrom, tolerance } from '../matchmaking.ts';
 import { mapActResult, mapCatalogEntry, mapChatInvite, mapQueue, mapRoom, mapSnapshot, memoryView, triviaView, wordView } from '../mappers.ts';
@@ -95,6 +95,7 @@ describe('room lifecycle', () => {
     assert.equal(roomScreen(snapshot({ status: 'in_progress' })), 'playing');
     assert.equal(roomScreen(snapshot({ status: 'completed' })), 'results');
     assert.equal(roomScreen(snapshot({ status: 'expired' })), 'closed');
+    assert.deepEqual([{}, null, undefined, { phase: 'play' }].map(isDealt), [false, false, false, true], 'nothing is drawn before the referee has dealt');
   });
 });
 

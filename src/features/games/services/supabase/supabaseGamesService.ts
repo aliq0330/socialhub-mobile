@@ -14,6 +14,7 @@ import type { GhostPacket } from '../../games/subway/engine/ghost.ts';
 import type { RunSetup } from '../../games/subway/engine/rules.ts';
 import { mapChipMatch, mapChipRoom, mapChipsMe } from '../../chips/engine.ts';
 import { SeenAnswers } from '../../../../shared/utils/seen.ts';
+import { TableLink } from '../../table/link.ts';
 import { mapGameError } from '../errors.ts';
 import type { GamesService, RealtimeStatus } from '../gamesService.ts';
 
@@ -42,9 +43,12 @@ export class SupabaseGamesService implements GamesService {
   private readonly seen = new SeenAnswers();
   private readonly live: LivePictures | null;
   private readonly hints: OpenLive;
+  /** Address of the table server (docs/TABLE-SERVER.md). */
+  private readonly tables: string | null;
 
   /** `live` carries the ghosts and drawings, `hints` the news of a room (the relay on Cloudflare); without them both go through Supabase Realtime. */
-  constructor(client: GamesClient, live: LivePictures | null = null, hints: OpenLive = supabaseLive(client)) {
+  constructor(client: GamesClient, live: LivePictures | null = null, hints: OpenLive = supabaseLive(client), tables: string | null = null) {
+    this.tables = tables;
     this.client = client;
     this.live = live;
     this.hints = hints;
@@ -320,6 +324,11 @@ export class SupabaseGamesService implements GamesService {
   }
 
   /** Only through the relay: Supabase has no rule for this topic. */
+  table(roomId: string, changed: () => void) {
+    if (!this.tables) return null;
+    return new TableLink({ url: this.tables, room: roomId, changed, token: async () => (await this.client.auth.getSession()).data.session?.access_token ?? null });
+  }
+
   lobby(roomId: string, onPacket: (raw: unknown) => void) {
     return this.live ? this.live<LobbyPacket>(`game:${roomId}:lobby`, onPacket) : null;
   }

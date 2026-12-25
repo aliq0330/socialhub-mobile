@@ -1,7 +1,7 @@
 # Gerçek zamanlı oyunların sunucusu (Cloudflare)
 
 `server/games/`: adı `socialhub-games` olan Worker. NIGHTFALL, sekiz arena oyunu (Hava Hokeyi, Kafa Topu, Körebe, Gemideki Hain, Yakan Top, Dev Top, Ejderha Geçidi, Hangisi Sahte?)
-ve Okey burada oynanır. Mekanların sunucusundan (`socialhub-rooms`, `docs/ROOMS-SERVER.md`) ayrıdır: bir oyunun değişmesi mekanlardaki bağlantıları kesmez.
+Okey ve altı kart oyunu (Pişti, Batak, King, 51, Blöf, Renk Fırtınası: `docs/TABLE-SERVER.md`) burada oynanır. Mekanların sunucusundan (`socialhub-rooms`, `docs/ROOMS-SERVER.md`) ayrıdır: bir oyunun değişmesi mekanlardaki bağlantıları kesmez.
 
 Oyun kuralları burada yazılı değildir. Aynı ortak kod çalışır: `src/features/**/engine`, `server/nightfall/src/{hub,arena}.ts`, `server/okey/src/connect.ts`,
 `src/features/okey/room/manager.ts`. Eski Node sunucuları (`server/nightfall`, `server/okey`) aynı dosyaları kullanır ve geri dönüş yolu olarak durur.
@@ -13,18 +13,20 @@ Oyun kuralları burada yazılı değildir. Aynı ortak kod çalışır: `src/fea
 | `/ws` | kapı (nesne yok) | telefon ne istediğini söyler, `{t:'go', code}` alır |
 | `/ws?room=<KOD>` | `NightfallMatch`: oda başına bir tane | kodu bilen; hesap isteğe bağlı (eskisi gibi) |
 | `/okey`, `/okey/status` | `Okey`: tek nesne | Supabase girişi |
+| `/table?room=<oda>` | `Tables`: birçok masa bir nesnede (`t0`…) | Supabase girişi + odada olmak |
+| `/table/back`, `/table/status` | aynı nesne | `back`: yalnız hakem, ortak sırla; `status` herkese açık (sayılar) |
 | `/health` | | `ok <sürüm parmak izi>` |
 
 - **NIGHTFALL lobisi** (`NightfallLobby`, tek nesne) yalnız herkese açık odaların listesini tutar ve birini göndermeden önce odanın kendisine sorar.
 - **Uyku:** kimse yokken saat durur, nesne uyur, ücret işlemez. Maç sürerken durum bellektedir: **yükleme veya yeniden başlama arena ve NIGHTFALL maçını keser** (eskisi gibi).
-  Okey masaları saklanır ve kaldığı yerden sürer.
+  Okey ve kart masaları saklanır ve kaldığı yerden sürer.
 - **Kopan telefon:** Cloudflare protokol düzeyinde yoklama göndermez; telefon belli bir süre hiç ses vermezse kopmuş sayılır (arena 20 sn, NIGHTFALL 25 sn, Okey 30 sn).
   5 saniyedir susan telefona ara resimler gönderilmez.
 - **Sınır:** bir adresten dakikada 120 bağlantı (`DOOR`). Okey tek nesne olduğu için tek işlemci çekirdeğiyle sınırlıdır; bir masada birkaç saniyede bir hamle olduğundan binlerce masaya yeter
   (hesap, ölçüm değil). Daha fazlası gerekirse masalar bölünür.
 
 ## Okey'in fişleri ve sonuçları
-Supabase yönetici anahtarı (`service_role`) Cloudflare'a **konmaz**. Okey, `okey-bank` Edge Function'ına sorar; o yalnız beş iş yapar (fiş kontrolü, giriş alma, iade, sonuç yazma, hamle kaydı).
+Supabase yönetici anahtarı (`service_role`) Cloudflare'a **konmaz**. Okey, `okey-bank` Edge Function'ına sorar; o yalnız sekiz iş yapar: Okey için beş (fiş kontrolü, giriş alma, iade, sonuç yazma, hamle kaydı), kart masaları için üç (`table_open`, `table_who`, `table_put`).
 İki tarafın ortak sırrı `OKEY_BANK_SECRET`'i yayın akışı bir kez üretir ve iki tarafa koyar (`tools/workers/share-secret.mjs`); kimse görmez, hiçbir yere yazılmaz.
 Yayın akışındaki Supabase jetonunun buna yetkisi yoksa yayın durmaz, uyarı yazar: Okey oynanır ama fişli masa açılmaz ve sonuçlar kaydedilmez (`/okey/status` → `chips: false`).
 Yazılamayan sonuç nesnede saklanır, 30 saniyede bir yeniden denenir (veritabanı aynı sonucu iki kez saymaz).
@@ -43,6 +45,7 @@ npm run typecheck --prefix server/games
 CLOUDFLARE=1 node tools/nightfall/live-match.mjs 8 4 25     # 8 bağımsız oyuncu, tam NIGHTFALL maçı
 CLOUDFLARE=1 node tools/nightfall/arena-live.mjs 8 60       # sekiz arena oyunundan birer maç
 CLOUDFLARE=1 node tools/okey/live-match.mjs                 # dört oyuncu; kopma, bilgisayarın devralması, geri dönüş
+node tools/games/table-live.mjs tables                      # altı kart oyunu, yerel Postgres ile (docs/TABLE-SERVER.md)
 ```
 `CLOUDFLARE=1`, Worker'ı Cloudflare'ın kendi çalıştırıcısıyla (workerd) bu bilgisayarda açar. Canlı sunucuya karşı: `live-match.mjs 8 4 25 wss://socialhub-games.aliq0330.workers.dev/ws`.
 

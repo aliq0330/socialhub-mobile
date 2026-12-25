@@ -72,6 +72,34 @@ describe('game-referee function', () => {
     assert.deepEqual(Object.keys(step.state.views).sort(), [A, B, '_'].sort());
   });
 
+  it('asks the table server for a match it holds, and takes it only when that has failed for a minute', async () => {
+    const HELD = { held: 'dddddddd-bbbb-4ccc-8ddd-eeeeeeeeeeee', at: 't3' };
+    const secret = 's'.repeat(40);
+    const run = async (gives: number[], lost: boolean[]) => {
+      const { http: base, calls } = fake();
+      const asked: string[] = [];
+      let held = true;
+      const http = (async (input: string | URL | Request, init?: RequestInit) => {
+        const url = String(input);
+        if (url.startsWith('https://tables')) {
+          asked.push(`${init?.method} ${url} ${(init?.headers as Record<string, string>)['x-okey-secret'] === secret}`);
+          const status = gives.shift() ?? 500;
+          if (status === 200) held = false;
+          if (status === 0) throw new Error('no network');
+          return new Response('', { status });
+        }
+        if (url.endsWith('/rpc/referee_open') && held) return new Response(JSON.stringify(HELD));
+        if (url.endsWith('/rpc/table_lost')) { const l = lost.shift() ?? false; if (l) held = false; return new Response(JSON.stringify(l)); }
+        return base(input, init);
+      }) as typeof fetch;
+      const res = await handle(post({ room: ROOM }), { ...ENV, table: 'https://tables/table', tableSecret: secret }, http);
+      return { status: res.status, asked, commits: calls.filter((c) => c.name === 'referee_commit').length };
+    };
+    assert.deepEqual(await run([200], []), { status: 200, asked: [`POST https://tables/table/back?session=${HELD.held}&at=t3 true`], commits: 1 });
+    assert.deepEqual([(await run([409], [false])).status, (await run([0], [false])).commits], [503, 0]);
+    assert.equal((await run([0], [true])).commits, 1);
+  });
+
   it('answers a refused move with its code and does not book its id', async () => {
     const { http, calls } = fake();
     const res = await handle(post({ room: ROOM, action_id: ACTION, action: { type: 'move', pawn: 0 } }), ENV, http, () => 0);

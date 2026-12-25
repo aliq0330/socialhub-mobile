@@ -8,6 +8,7 @@ import type { SubwayBoard, SubwayBoardKey, SubwayMode, SubwaySubmitResult } from
 import type { RunSetup } from '../games/subway/engine/rules.ts';
 import type { GhostPacket } from '../games/subway/engine/ghost.ts';
 import type { RacingBoard, RacingBoardKey, RacingHistoryItem, RacingPeriod, RacingSubmitResult } from '../games/racing/room.ts';
+import type { TableLink } from '../table/link.ts';
 import type { LobbyPacket } from '../kit/lobby/walk.ts';
 import type { GhostPacket as RacingGhostPacket } from '../games/racing/engine/ghost.ts';
 import type { RaceTape } from '../games/racing/engine/tape.ts';
@@ -60,6 +61,9 @@ export interface GamesService {
 
   /** A referee game (docs/GAME-REFEREE.md): one move, or only "look at the clock" when `move` is null (deals the match, runs overdue phases). */
   referee(roomId: string, move: { actionId: string; action: GameAction } | null): Promise<ServiceResult<ActResult>>;
+
+  /** The line to the table server for the running match of a room (docs/TABLE-SERVER.md); null = there is none, the referee function judges. */
+  table(roomId: string, changed: () => void): TableLink | null;
 
   invite(roomId: string, userId: string): Promise<ServiceResult<string>>;
   myInvites(): Promise<ServiceResult<Invitation[]>>;

@@ -1,5 +1,6 @@
 /**
- * The only door between the Okey tables on Cloudflare (`server/games/`) and the database: the five things a table needs, and nothing else. The
+ * The only door between the tables on Cloudflare (`server/games/`: Okey, and the table server of the card games) and the database: the few things
+ * a table needs, and nothing else. The
  * service key stays inside Supabase; the Worker shows a secret of its own (`OKEY_BANK_SECRET`, made by the deploy workflow and set on both sides).
  * POST `{ fn, args }`. Phones never call this. Platform-neutral: tested with `node --test`.
  */
@@ -11,7 +12,7 @@ export interface Env {
 }
 
 export const MAX_BODY = 512 * 1024;
-const FUNCTIONS = ['okey_chips_refusal', 'okey_chips_hold', 'okey_chips_refund', 'okey_record_game'];
+const FUNCTIONS = ['okey_chips_refusal', 'okey_chips_hold', 'okey_chips_refund', 'okey_record_game', 'table_open', 'table_who', 'table_put'];
 /** Rows of a finished game's move log; a second try of the same rows changes nothing. */
 const EVENTS = 'events';
 const COLUMNS = ['game_id', 'seq', 'hand_no', 'seat', 'actor', 'action', 'at'];

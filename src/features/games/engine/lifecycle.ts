@@ -52,6 +52,11 @@ export function lobbyState(snapshot: RoomSnapshot, me: string | null): LobbyStat
   };
 }
 
+/**
+ * False between the start of a match and the first deal by its referee: until then nobody has a view (`{}`), and no game can be drawn.
+ */
+export const isDealt = (view: unknown): boolean => typeof view === 'object' && view !== null && Object.keys(view).length > 0;
+
 /** Which screen a room shows. */
 export type RoomScreen = 'lobby' | 'playing' | 'results' | 'closed';
 

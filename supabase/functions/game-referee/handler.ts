@@ -17,6 +17,9 @@ export interface Env {
   arena?: string;
   /** The server before it, asked when the first one knows no result. */
   arenaBefore?: string;
+  /** `https://host/table` of the table server (docs/TABLE-SERVER.md) and the secret both sides know: to ask for a match it holds. */
+  table?: string;
+  tableSecret?: string;
 }
 
 export const CORS: Record<string, string> = {
@@ -102,7 +105,25 @@ function wantsReport(match: unknown, action: unknown, now: number): boolean {
   return (action as { type?: unknown } | null)?.type === 'report' || (typeof m.deadline === 'number' && m.deadline <= now) || (m.active?.length ?? 0) < (m.players?.length ?? 0);
 }
 
+/** The table server gives a match back (it writes the state into the database first). False: it could not. */
+async function takeBack(env: Env, http: typeof fetch, session: string, at: string): Promise<boolean> {
+  if (!env.table || !env.tableSecret) return false;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 9000);
+  try {
+    const res = await http(`${env.table}/back?session=${encodeURIComponent(session)}&at=${encodeURIComponent(at)}`, { method: 'POST', headers: { 'x-okey-secret': env.tableSecret }, signal: ctrl.signal });
+    return res.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 interface Opened {
+  /** The match is on the table server, on the object `at`. */
+  held?: unknown;
+  at?: unknown;
   session?: unknown;
   duplicate?: unknown;
   match?: unknown;
@@ -144,6 +165,13 @@ export async function handle(req: Request, env: Env, http: typeof fetch = fetch,
     const opened = await rpc(env, http, 'referee_open', { p_user: user.id, p_room: body.room, p_action_id: actionId, p_attempt: attempt });
     if (!opened.ok) return reply(STATUS[opened.code] ?? 409, { error: opened.code });
     const o = (opened.data ?? {}) as Opened;
+    if (typeof o.held === 'string') {
+      if (await takeBack(env, http, o.held, String(o.at))) continue;
+      // Only a match that stays out of reach for a minute goes on without its last moves.
+      const lost = await rpc(env, http, 'table_lost', { p_session: o.held });
+      if (lost.ok && lost.data === true) continue;
+      return reply(503, { error: 'server_busy' });
+    }
     let step: unknown = null;
     let error: string | null = null;
     if (o.duplicate === true) error = 'duplicate';

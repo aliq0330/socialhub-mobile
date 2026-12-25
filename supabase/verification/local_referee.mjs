@@ -3,13 +3,14 @@
 // only the HTTP hop is replaced by psql. Not for production.
 // Setup: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 ref && node supabase/verification/local_referee.mjs ref [game ... | platform]
 // All parts at once, each in its own database: sh supabase/verification/local_referee.sh
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { REFEREE_GAMES } from '../../src/features/games/games/referees.ts';
 import { handle } from '../functions/game-referee/handler.ts';
+import { Session, errCode, lit } from './psql.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const [DB = 'ref', ...ONLY] = process.argv.slice(2);
@@ -28,41 +29,8 @@ const file = (f, stop = 1) => {
   } catch (e) { return String(e.stderr).split('\n').filter((l) => !l.includes('NOTICE')).join('\n'); }
 };
 
-/** One database connection (a psql process that stays open), used like a connection of the API server's pool. */
-class Session {
-  constructor() {
-    this.p = spawn('psql', [...ARGS, '-qAt', '-v', 'VERBOSITY=terse'], { stdio: ['pipe', 'pipe', 'pipe'] });
-    this.buf = '';
-    this.err = '';
-    this.wait = null;
-    this.queue = Promise.resolve();
-    this.p.stdout.on('data', (d) => { this.buf += d; this.poll(); });
-    this.p.stderr.on('data', (d) => { this.err += d; });
-  }
-  poll() {
-    const end = this.buf.indexOf('\n~~end~~\n');
-    if (end < 0 || !this.wait) return;
-    const out = this.buf.slice(0, end).trim();
-    this.buf = this.buf.slice(end + 9);
-    const done = this.wait;
-    this.wait = null;
-    // stderr arrives on its own pipe: give it a moment only when the answer is empty (an error leaves no row).
-    if (out === '') setTimeout(() => done({ out, err: this.take() }), 6); else done({ out, err: this.take() });
-  }
-  take() { const e = this.err; this.err = ''; return e; }
-  sql(text) {
-    const run = () => new Promise((resolve) => { this.wait = resolve; this.p.stdin.write(`${text}\n\\echo\n\\echo ~~end~~\n`); });
-    const r = this.queue.then(run);
-    this.queue = r.catch(() => {});
-    return r;
-  }
-  close() { this.p.stdin.end('\\q\n'); }
-}
-const lit = (v) => (v === null || v === undefined ? 'null' : `$q$${typeof v === 'object' ? JSON.stringify(v) : String(v)}$q$`);
-const errCode = (err) => /ERROR:\s+(.*)/.exec(err)?.[1]?.trim() ?? null;
-
 console.log('== migrations');
-const NEW = ['20261227000000_game_referee.sql', ...readdirSync(`${ROOT}migrations`).filter((f) => /_games_wave\d+\.sql$/.test(f)).sort()];
+const NEW = ['20261227000000_game_referee.sql', ...readdirSync(`${ROOT}migrations`).filter((f) => /_games_wave\d+\.sql$/.test(f)).sort(), '20270204000000_game_tables.sql'];
 if (execFileSync('psql', [...ARGS, '-Atc', "select to_regclass('public.games') is null"]).toString().trim() === 't') {
   execFileSync('psql', [...ARGS, '-qc', "do $$ begin if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role bypassrls; end if; end $$"], { stdio: 'ignore' });
   for (const f of ['shim.sql', 'shim_realtime.sql', 'shim_chat.sql']) file(`${ROOT}verification/${f}`, 0); // the roles are shared by every database of the cluster
@@ -70,7 +38,7 @@ if (execFileSync('psql', [...ARGS, '-Atc', "select to_regclass('public.games') i
 }
 for (const f of NEW) check(`${f} applies again without an error`, file(`${ROOT}migrations/${f}`) === '');
 
-const pool = Array.from({ length: 4 }, () => new Session());
+const pool = Array.from({ length: 4 }, () => new Session(ARGS));
 let turn = 0;
 const db = () => pool[(turn += 1) % pool.length];
 /** A signed-in client's own call. */

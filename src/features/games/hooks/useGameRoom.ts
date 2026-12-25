@@ -1,13 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { GAME_MANIFESTS } from '../engine/catalog';
 import { clockOffset, isNewer, msLeft, pollInterval } from '../engine/sync';
 import type { GameAction, RoomSnapshot } from '../engine/types';
 import { gamesService, newActionId, type RealtimeStatus } from '../services';
+import type { TableLink, TableStatus } from '../table/link';
+import { missing, withTable } from '../table/overlay';
+import { isTableGame, type TablePicture } from '../table/wire';
 
 /** Rules of these games run in the game-referee function (docs/GAME-REFEREE.md): moves and overdue phases go there. */
 const REFEREE = new Set(GAME_MANIFESTS.filter((m) => m.referee).map((m) => m.id));
+
+/** With the table line on, the database is only asked now and then: it is told that I am still in the room. */
+const TABLE_POLL_MS = 300_000;
 
 export interface GameRoomState {
   snapshot: RoomSnapshot | null;
@@ -31,10 +37,14 @@ export interface GameRoomState {
  *  - When a phase deadline passes on the (server-corrected) clock, fetch: the server advances the phase.
  *  - Coming back from the background -> fetch.
  *  - Out-of-order answers never replace a newer snapshot (`isNewer`).
+ *  - A match on the table server (docs/TABLE-SERVER.md) comes over its own line instead: every change is sent, moves go there, and the database is
+ *    asked only when the match is over. When that line does not work, everything above takes over again.
  * The subscription and timers are removed when the screen unmounts.
  */
 export function useGameRoom(roomId: string, me: string | null = null): GameRoomState {
-  const [snapshot, setSnapshot] = useState<RoomSnapshot | null>(null);
+  const [stored, setSnapshot] = useState<RoomSnapshot | null>(null);
+  const [table, setTable] = useState<{ status: TableStatus; picture: TablePicture | null } | null>(null);
+  const link = useRef<TableLink | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [realtime, setRealtime] = useState<RealtimeStatus>('connecting');
@@ -50,6 +60,12 @@ export function useGameRoom(roomId: string, me: string | null = null): GameRoomS
     latest.current = next;
     setSnapshot(next);
   }, []);
+
+  /** The referee function has answered: from here on its word counts, not the table server's last picture. */
+  const judged = useCallback((next: RoomSnapshot) => {
+    accept(next);
+    setTable((x) => (x?.status === 'off' && x.picture ? { status: 'off', picture: null } : x));
+  }, [accept]);
 
   const refresh = useCallback(async () => {
     if (!roomId) return;
@@ -85,7 +101,9 @@ export function useGameRoom(roomId: string, me: string | null = null): GameRoomS
     void refresh();
     const unsubscribe = gamesService.subscribeRoom(roomId, { onChange: () => void refresh(), onStatus: setRealtime });
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') void refresh();
+      if (s !== 'active') return;
+      link.current?.wake();
+      void refresh();
     });
     return () => {
       mounted.current = false;
@@ -94,8 +112,32 @@ export function useGameRoom(roomId: string, me: string | null = null): GameRoomS
     };
   }, [roomId, refresh]);
 
+  // The running match on the table server.
+  const live = stored?.session?.status === 'in_progress' && stored.me?.status === 'joined' && isTableGame(stored.room.gameId) ? stored.session.id : null;
+  useEffect(() => {
+    if (!live) return;
+    const l: TableLink | null = gamesService.table(roomId, () => {
+      if (link.current !== l || !l) return;
+      setTable({ status: l.status, picture: l.picture });
+      if (l.status === 'over' || l.status === 'off') void refresh();
+    });
+    link.current = l;
+    setTable(l ? { status: l.status, picture: null } : { status: 'off', picture: null });
+    return () => {
+      link.current = null;
+      l?.close();
+      setTable(null);
+    };
+  }, [live, roomId, refresh]);
+  // Until the line has said that this match is not judged there, the referee function is left alone: whoever is asked first is the judge.
+  const held = live !== null && table?.status !== 'off';
+  const picture = table?.picture ?? null;
+  const snapshot = useMemo(() => withTable(stored, picture, held), [stored, picture, held]);
+  // Somebody left the room: only the database knows it, and only our word makes the table ask.
+  useEffect(() => { if (missing(stored, picture)) link.current?.look(); }, [stored, picture]);
+
   // Safety-net polling (also the presence heartbeat).
-  const interval = pollInterval(snapshot, realtime === 'connected');
+  const interval = table?.status === 'on' && live ? TABLE_POLL_MS : pollInterval(snapshot, realtime === 'connected');
   useEffect(() => {
     if (interval === null) return;
     const id = setInterval(() => void refresh(), interval);
@@ -122,7 +164,7 @@ export function useGameRoom(roomId: string, me: string | null = null): GameRoomS
 
   // A referee game has no clock of its own in the database: a player's phone tells the referee that time is up (or that the match must be
   // dealt). Every player does, a moment apart by seat, so one phone that is asleep stops nobody; the server ignores the ones too many.
-  const session = refereed ? snapshot?.session : null;
+  const session = refereed && !held ? snapshot?.session : null;
   const overdue = session?.status === 'in_progress' ? session.deadline : null;
   const version = session?.version ?? 0;
   useEffect(() => {
@@ -131,29 +173,37 @@ export function useGameRoom(roomId: string, me: string | null = null): GameRoomS
     const tick = async () => {
       const r = await gamesService.referee(roomId, null);
       if (!mounted.current) return;
-      if (r.ok) accept(r.value.snapshot);
+      if (r.ok) judged(r.value.snapshot);
       id = setTimeout(() => void tick(), 2500 + seat * 400);
     };
     id = setTimeout(() => void tick(), (msLeft(overdue, offset, Date.now()) ?? 0) + 150 + seat * 450);
     return () => clearTimeout(id);
-  }, [roomId, seat, overdue, version, offset, accept]);
+  }, [roomId, seat, overdue, version, offset, judged]);
 
   const act = useCallback(
     async (action: GameAction): Promise<string | null> => {
       setPendingAction(true);
       try {
-        const r = refereed ? await gamesService.referee(roomId, { actionId: newActionId(), action }) : await gamesService.act(roomId, newActionId(), action);
+        const id = newActionId();
+        if (held && link.current) {
+          const a = await link.current.act(id, action);
+          if (a.by === 'table') return a.error;
+        }
+        const r = refereed ? await gamesService.referee(roomId, { actionId: id, action }) : await gamesService.act(roomId, id, action);
         if (!r.ok) return r.error.code;
-        accept(r.value.snapshot);
+        judged(r.value.snapshot);
         return r.value.error;
       } finally {
         if (mounted.current) setPendingAction(false);
       }
     },
-    [roomId, accept, refereed],
+    [roomId, judged, refereed, held],
   );
 
-  return { snapshot, error, errorCode, realtime, offset, refresh, act, pendingAction };
+  // During a match on the table server its line is the one that counts.
+  const line: RealtimeStatus = held && picture ? (table?.status === 'connect' ? 'reconnecting' : 'connected') : realtime;
+
+  return { snapshot, error, errorCode, realtime: line, offset, refresh, act, pendingAction };
 }
 
 /** Re-renders every `stepMs` while a deadline is running; returns the milliseconds left (display only). */
