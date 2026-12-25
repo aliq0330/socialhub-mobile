@@ -391,11 +391,17 @@ export default {
     tournament: 'Turnuva',
     wedding: 'Nikah',
   },
+  roomHud: {
+    more: 'Diğer',
+    peopleReady: '{{count}} kişi, {{ready}} hazır',
+    phraseReady: 'Hazır mısınız?',
+    phraseWait: 'Bekleyin',
+    phraseStart: 'Başlayalım',
+  },
   worldScreen: {
     backWorld: 'Dünyaya dön',
     bannedRoom: 'Odadan yasaklandınız',
     cameraHint: 'Döndürmek ve eğmek için ekranı sürükleyin · yakınlaştırmak için kıstırın',
-    chat: 'Sohbet',
     connectingRoom: 'Odaya bağlanılıyor…',
     emotes: 'İfadeler',
     gameTable: 'Bu masada oyna',

@@ -264,6 +264,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
           said={saidRef}
           onLeave={onLeave}
           onList={() => setView('list')}
+          onInvite={() => setShowInvite(true)}
           onPeople={() => setShowPeople(true)}
           onPerson={(id) => { const p = players.find((q) => q.userId === id); if (p && lobby.isHost && id !== me) setSeatMenu(p); }}
         />

@@ -15,5 +15,6 @@ export const PLAN: LobbyPlan = {
   w: HALL.w, h: HALL.h, height: HALL.high, heart: STAND,
   rounds: [STAND],
   blocks: [...BENCHES, ...LOCKERS, ...CARTS, STANDS],
-  spots: [{ x: 7, z: 6.9 }, { x: 5.2, z: 6.5 }, { x: 8.8, z: 6.5 }, { x: 4.0, z: 5.1 }, { x: 10, z: 5.1 }, { x: 4.1, z: 3.2 }, { x: 9.9, z: 3.2 }, { x: 7, z: 8.1 }],
+  // the second and third stand opposite the first, so they are in the narrow picture of a phone held upright
+  spots: [{ x: 7, z: 6.9 }, { x: 5.55, z: 2.2 }, { x: 8.45, z: 2.2 }, { x: 5.2, z: 6.5 }, { x: 8.8, z: 6.5 }, { x: 4.0, z: 5.1 }, { x: 10, z: 5.1 }, { x: 7, z: 8.1 }],
 };

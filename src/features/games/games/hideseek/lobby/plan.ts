@@ -21,5 +21,6 @@ export const PLAN: LobbyPlan = {
   rounds: [CHAIR, GLOBE],
   // no gap in which a body could get stuck: the desk and the globe are one
   blocks: [{ ...DESK, x1: GLOBE.x }, SHELVES, LOCKERS, BENCH, ...DESKS],
-  spots: [{ x: 6.5, z: 6.9 }, { x: 4.8, z: 6.4 }, { x: 8.2, z: 6.4 }, { x: 3.7, z: 5.0 }, { x: 9.3, z: 5.0 }, { x: 4.0, z: 3.2 }, { x: 9.0, z: 3.2 }, { x: 6.5, z: 8.3 }],
+  // the second and third stand opposite the first, so they are in the narrow picture of a phone held upright
+  spots: [{ x: 6.5, z: 6.9 }, { x: 5.2, z: 2.3 }, { x: 7.95, z: 2.3 }, { x: 4.8, z: 6.4 }, { x: 8.2, z: 6.4 }, { x: 3.7, z: 5.0 }, { x: 9.3, z: 5.0 }, { x: 6.5, z: 8.3 }],
 };

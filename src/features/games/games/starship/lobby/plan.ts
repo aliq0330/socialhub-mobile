@@ -26,9 +26,9 @@ export const PLAN: LobbyPlan = {
   heart: TABLE,
   rounds: [TABLE, ...PODS],
   blocks: [DESK, PLANTER, BENCH, LOCKERS, ...CRATES],
-  // around the table, faces to the viewer
+  // around the table: the second and third stand opposite the first, so they are in the narrow picture of a phone held upright
   spots: [
-    { x: 6.5, z: 5.0 }, { x: 4.9, z: 4.6 }, { x: 8.1, z: 4.6 }, { x: 3.4, z: 3.9 },
-    { x: 9.6, z: 3.9 }, { x: 5.6, z: 6.5 }, { x: 7.4, z: 6.5 }, { x: 3.9, z: 6.1 },
+    { x: 6.5, z: 6.0 }, { x: 5.1, z: 1.2 }, { x: 7.9, z: 1.2 }, { x: 4.9, z: 4.4 },
+    { x: 8.1, z: 4.4 }, { x: 3.4, z: 3.4 }, { x: 9.6, z: 3.4 }, { x: 3.9, z: 6.1 },
   ],
 };
