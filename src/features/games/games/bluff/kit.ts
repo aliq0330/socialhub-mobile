@@ -8,6 +8,7 @@ export const bluffKit: KitSpec<BluffSound> = {
   is3d: true,
   without: ['confirm'],
   options: [
+    { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'upright' },
     { key: 'view', kind: 'choice', options: ['seat', 'low', 'top'], default: 'seat' },
     { key: 'room', kind: 'choice', options: ['tavern', 'fireside', 'arena'], default: 'tavern' },
     { key: 'table', kind: 'choice', options: ['felt', 'walnut', 'velvet'], default: 'felt' },

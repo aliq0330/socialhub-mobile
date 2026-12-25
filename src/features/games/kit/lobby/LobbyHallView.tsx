@@ -131,8 +131,9 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
   const win = space ?? screen;
   const wide = win.width > win.height;
   useNoSwipeBack();
-  const turn = useRoomOrientation(wide, true);
-  const { options, audio, feel, motion, openSettings, sheet } = useMatchKit(hall.kit);
+  const { options, audio, feel, motion, openSettings, sheet } = useMatchKit(hall.kit, { inline: wide });
+  // the hall opens the way the match is held, so the phone is turned once and not again when the match begins
+  const turn = useRoomOrientation(wide, true, options.hold === 'wide');
   const { room } = snapshot;
   const { plan } = hall;
 

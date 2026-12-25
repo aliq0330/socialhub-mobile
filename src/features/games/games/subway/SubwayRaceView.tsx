@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -11,7 +12,7 @@ import { Button, Icon, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { countdownCue, formatRaceTime, raceSecond, standings, subwayView } from './room';
-import { usePictureOptions } from '../../kit/PictureSheet';
+import { useHeld, useWide } from '../../kit/orientation';
 import { RIDER_STATUS_LABEL, personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
 import { gamesService } from '../../services';
@@ -26,6 +27,7 @@ import type { RunSetup } from './engine/rules';
 import type { Run } from './engine/sim';
 import type { OtherRider } from './rendering/view';
 import { COURSE_LABEL, LEVEL_LABEL } from './labels';
+import { useRideOptions } from './options';
 import { useRideChoice } from './store';
 import type { GameViewProps } from '../types';
 
@@ -66,9 +68,14 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
   useNoSwipeBack();
 
   const view = subwayView(session.view);
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const still = useReducedMotion();
-  const { options } = usePictureOptions('subway');
+  const { options } = useRideOptions();
+  // the race turns the phone on its side; the world is built once it has turned
+  const wide = useWide();
+  const stands = useHeld('subway', options.hold);
+  const edge = wide ? Math.max(insets.left, insets.right) : 0;
+  const head = Math.max(insets.top, wide ? 6 : 0);
   const { choice, read } = useRideChoice();
   // Course, level and obstacles never change during a race; the snapshots only repeat them.
   const { course, level, seed } = view.setup ?? { course: null, level: null, seed: 0 };
@@ -208,7 +215,8 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      {setup && read ? (<RaceStage
+      <StatusBar hidden={wide} />
+      {setup && read && stands ? (<RaceStage
         ref={stage}
         setup={setup}
         rider={choice.rider}
@@ -228,7 +236,7 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
         attempt={attempt}
       />) : null}
 
-      <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
+      <View style={[styles.top, { top: head + 8, marginHorizontal: edge }]} pointerEvents="box-none">
         <View style={styles.topRow} pointerEvents="box-none">
           <View style={styles.corner}>
             <Pressable style={styles.round} onPress={() => onLeave?.()} accessibilityRole="button" accessibilityLabel={t('games.subway.race.leave')}>
@@ -241,7 +249,7 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
         <RideWay />
       </View>
 
-      <View style={[styles.board, { top: insets.top + 92 }]} pointerEvents="none">
+      <View style={[styles.board, { top: head + (wide ? 74 : 92), marginLeft: edge }]} pointerEvents="none">
         {standings(view.runs).map((r) => {
           const name = r.userId === me ? t('games.subway.race.you') : personName(byId.get(r.userId));
           const right = r.status === 'finished' && r.timeMs !== null ? seconds(r.timeMs) : RIDER_STATUS_LABEL[r.status];
@@ -256,7 +264,7 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
       </View>
 
       {status === 'ready' && cue ? (
-        <View style={[styles.center, { top: insets.top + 170 }]} pointerEvents="none">
+        <View style={[styles.center, { top: wide ? height * 0.24 : insets.top + 170 }]} pointerEvents="none">
           {cue === 'ready' ? (
             <View style={styles.pill}>
               <Text style={styles.cueText}>{t('games.subway.race.ready')}</Text>
@@ -266,20 +274,20 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
         </View>
       ) : null}
 
-      {riding ? <View style={[styles.center, { top: insets.top + 128 }]} pointerEvents="none"><RideCue /></View> : null}
+      {riding ? <View style={[styles.center, { top: wide ? 84 : insets.top + 128 }]} pointerEvents="none"><RideCue /></View> : null}
 
       {frame.phase === 'down' && !out ? (
-        <View style={[styles.center, { top: insets.top + 180 }]} pointerEvents="none">
+        <View style={[styles.center, { top: wide ? height * 0.36 : insets.top + 180 }]} pointerEvents="none">
           <View style={styles.pill}><Text style={styles.cueText}>{t('games.subway.race.down')}</Text></View>
         </View>
       ) : null}
 
       {riding ? (
         <>
-          <View style={[styles.giveUp, { top: insets.top + 92 }]}>
+          <View style={[styles.giveUp, { top: head + (wide ? 74 : 92), marginRight: edge }]}>
             <Button label={t('games.subway.race.giveUp')} variant="ghost" compact onPress={giveUp} />
           </View>
-          <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
+          <View style={[styles.bottom, { paddingBottom: insets.bottom + (wide ? 6 : 12), paddingHorizontal: SIDE_PADDING + edge }]} pointerEvents="box-none">
             <View style={{ alignItems: 'flex-end' }}><TurboMeter width={Math.min(200, width * 0.42)} /></View>
             <SubwayControls held={held} onTap={tap} />
           </View>

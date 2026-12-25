@@ -12,26 +12,29 @@ const createStyles = (t: Theme) => ({
   bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingHorizontal: 12, paddingBottom: 8 },
   words: { flex: 1, minWidth: 0 },
   title: { color: t.colors.text },
+  side: { paddingHorizontal: 10, paddingBottom: 6, gap: 4 },
+  tools: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, minHeight: 44 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: withAlpha(t.colors.surfaceRaised, 0.85) },
 });
 
-/** Top row of every arcade match: the way out, what is happening now, the clock, the settings. The game colours it through its look. */
-export function MatchTop({ title, line, clock, onLeave, onSettings, big }: { title: string; line?: string | null; clock?: ReactNode; onLeave?: () => void; onSettings: () => void; big?: boolean }) {
+/** Top row of every arcade match: the way out, what is happening now, the clock, the settings. The game colours it through its look. `side`: in the narrow column beside the picture of a phone on its side (`MatchFrame`). */
+export function MatchTop({ title, line, clock, onLeave, onSettings, big, side }: { side?: boolean; title: string; line?: string | null; clock?: ReactNode; onLeave?: () => void; onSettings: () => void; big?: boolean }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  return (
-    <View style={[styles.bar, { paddingTop: insets.top + 6 }]}>
-      <StageClose onLeave={onLeave} color={colors.text} background={withAlpha(colors.surfaceRaised, 0.85)} />
-      <View style={styles.words} accessibilityLiveRegion="polite">
-        <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.title, big ? { fontSize: 22, lineHeight: 28 } : null]}>{title}</Text>
-        {line ? <Text variant="caption" tone="secondary" numberOfLines={2} style={big ? { fontSize: 14, lineHeight: 18 } : null}>{line}</Text> : null}
-      </View>
-      {clock}
-      <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.kit.settings')} onPress={onSettings} style={({ pressed }) => [styles.round, { opacity: pressed ? 0.75 : 1 }]}>
-        <Icon name="gear" size={21} color={colors.text} />
-      </Pressable>
+  const close = <StageClose onLeave={onLeave} color={colors.text} background={withAlpha(colors.surfaceRaised, 0.85)} />;
+  const words = (
+    <View style={side ? null : styles.words} accessibilityLiveRegion="polite">
+      <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.title, big ? { fontSize: 22, lineHeight: 28 } : null]}>{title}</Text>
+      {line ? <Text variant="caption" tone="secondary" numberOfLines={2} style={big ? { fontSize: 14, lineHeight: 18 } : null}>{line}</Text> : null}
     </View>
   );
+  const gear = (
+    <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.kit.settings')} onPress={onSettings} style={({ pressed }) => [styles.round, { opacity: pressed ? 0.75 : 1 }]}>
+      <Icon name="gear" size={21} color={colors.text} />
+    </Pressable>
+  );
+  if (side) return <View style={[styles.side, { paddingTop: Math.max(insets.top, 8) }]}><View style={styles.tools}>{close}{clock}{gear}</View>{words}</View>;
+  return <View style={[styles.bar, { paddingTop: insets.top + 6 }]}>{close}{words}{clock}{gear}</View>;
 }

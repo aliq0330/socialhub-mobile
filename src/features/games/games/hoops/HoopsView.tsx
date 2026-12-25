@@ -8,11 +8,13 @@ import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { Icon, Text } from '@/shared/components';
 
 import { StageNotice } from '../../components/StageNotice';
+import { MatchFrame } from '../../kit/MatchFrame';
 import { MatchTop } from '../../kit/MatchTop';
 import { Pop } from '../../kit/Pop';
 import { Seats } from '../../kit/Seats';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
 import { TimeRing } from '../../kit/TimeRing';
+import { useHeld, useWide } from '../../kit/orientation';
 import { useMatchKit } from '../../kit/useMatchKit';
 import { personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
@@ -25,23 +27,23 @@ import { BoxScore, JERSEYS } from './view/BoxScore';
 import { buildHoops, type HoopsScene } from './view/scene';
 
 const createStyles = (t: Theme) => ({
-  root: { flex: 1, backgroundColor: t.colors.background },
-  stage: { flex: 1, minHeight: 0, marginTop: 8 },
   over: { position: 'absolute' as const, left: 14, right: 14, top: 14, alignItems: 'center' as const },
   sign: { paddingHorizontal: 22, paddingVertical: 8, borderRadius: 14, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.88), borderWidth: 2 },
   meter: { position: 'absolute' as const, bottom: 90, width: 30, height: 210, borderRadius: 15, overflow: 'hidden' as const, backgroundColor: withAlpha(t.colors.background, 0.72), borderWidth: 1.5, borderColor: withAlpha('#FFFFFF', 0.4) },
   balls: { position: 'absolute' as const, left: 0, right: 0, bottom: 14, flexDirection: 'row' as const, justifyContent: 'center' as const, gap: 8 },
   dot: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center' as const, justifyContent: 'center' as const },
   count: { position: 'absolute' as const, left: 0, right: 0, top: '32%' as const, alignItems: 'center' as const },
-  card: { position: 'absolute' as const, left: 12, right: 12, bottom: 18 },
+  card: { position: 'absolute' as const, left: 12, right: 12, bottom: 18, alignItems: 'center' as const },
 });
 
-export function HoopsView({ session, me, playing, offset, act, onLeave, connection }: GameViewProps) {
+export function HoopsView({ session, me, playing, offset, act, onLeave, connection, fitting = false }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const kit = useMatchKit(hoopsKit);
+  const wide = useWide(fitting);
+  const kit = useMatchKit(hoopsKit, { inline: wide });
+  const held = useHeld('hoops', kit.options.hold, fitting);
   const { options, audio, feel, motion } = kit;
   const v = session.view as Match;
   const spot = spotOf(v);
@@ -231,47 +233,53 @@ export function HoopsView({ session, me, playing, offset, act, onLeave, connecti
   const zone = GREEN[v.aid] / 5;
 
   return (
-    <View style={styles.root}>
-      <MatchTop title={t('arcade.hoops.title', { n: v.index + 1, all: v.racks })} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={v.phase === 'play' && ms >= 0 ? <TimeRing deadline={new Date(v.begun + v.seconds * 1000).toISOString()} offset={offset} total={v.seconds} /> : undefined} />
-      <Seats
-        me={me} motion={motion}
-        seats={v.players.map((id, i) => ({ person: session.players.find((p) => p.id === id)!, color: JERSEYS[i]!, line: v.gone.includes(id) ? t('arcade.hoops.left') : t('arcade.hoops.thrown', { n: id === me ? mine.length : v.shots[id]!.length, all: BALLS }), score: String(id === me ? myPoints : v.points[id]!), active: v.phase === 'play' && v.row[id]! >= FIRE, out: v.gone.includes(id) }))}
-      />
-      <View style={{ paddingTop: 4 }}><StageNotice error={error} connection={connection} watching={!playing && !over} /></View>
-      <View style={styles.stage}>
+    <MatchFrame
+      wide={wide} sheet={kit.sheet}
+      top={<MatchTop title={t('arcade.hoops.title', { n: v.index + 1, all: v.racks })} line={line} big={options.bigText} side={wide} onLeave={onLeave} onSettings={kit.openSettings} clock={v.phase === 'play' && ms >= 0 ? <TimeRing deadline={new Date(v.begun + v.seconds * 1000).toISOString()} offset={offset} total={v.seconds} /> : undefined} />}
+      people={(
+        <>
+          <Seats
+            me={me} motion={motion} side={wide}
+            seats={v.players.map((id, i) => ({ person: session.players.find((p) => p.id === id)!, color: JERSEYS[i]!, line: v.gone.includes(id) ? t('arcade.hoops.left') : t('arcade.hoops.thrown', { n: id === me ? mine.length : v.shots[id]!.length, all: BALLS }), score: String(id === me ? myPoints : v.points[id]!), active: v.phase === 'play' && v.row[id]! >= FIRE, out: v.gone.includes(id) }))}
+          />
+          <View style={{ paddingTop: 4 }}><StageNotice error={error} connection={connection} watching={!playing && !over} /></View>
+        </>
+      )}
+      stage={held ? (
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.hoops.sceneLabel', { spot: t(`arcade.hoops.spots.${spot.id}`) })}
           onReady={(s) => { scene.current = s as HoopsScene; built.current = ''; setLive((n) => n + 1); }}
         />
-        {!watching && v.phase === 'play' ? (
-          <View style={[styles.meter, options.meter === 'left' ? { left: 14 } : { right: 14 }]} pointerEvents="none">
-            <View style={{ position: 'absolute', left: 0, right: 0, bottom: `${50 - zone / 2}%`, height: `${zone}%`, backgroundColor: withAlpha(colors.success, 0.75) }} />
-            {pull !== null ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${pull / 10}%`, backgroundColor: withAlpha('#FFFFFF', 0.45), borderTopWidth: 4, borderColor: Math.abs(pull - 500) < zone * 5 ? colors.success : pull > 500 ? colors.danger : colors.warning }} /> : null}
-          </View>
-        ) : null}
-        {!watching && !showCard ? (
-          <View style={styles.balls} pointerEvents="none" accessible accessibilityLabel={t('arcade.hoops.ballsLeft', { n: left })}>
-            {Array.from({ length: BALLS }, (_, i) => { const x = mine[i]; const gold = i === BALLS - 1; const done = x?.landed; return <View key={i} style={[styles.dot, { borderColor: gold ? colors.warning : colors.primary, backgroundColor: !x ? (gold ? colors.warning : colors.primary) : done ? (x.in ? colors.success : withAlpha(colors.background, 0.8)) : withAlpha('#FFFFFF', 0.35) }]}>{done ? <Icon name={x.in ? 'checkmark' : 'close'} size={15} color={x.in ? colors.background : colors.textSecondary} /> : null}</View>; })}
-          </View>
-        ) : null}
-        {call ? (
-          <View style={styles.over} pointerEvents="none">
-            <Pop k={call.k} hold={900} still={!motion}>
-              <View style={[styles.sign, { borderColor: call.color }]}>
-                <Text variant="display" style={{ color: call.color }}>{call.text}</Text>
-                {call.line ? <Text variant="bodyStrong">{call.line}</Text> : null}
-              </View>
-            </Pop>
-          </View>
-        ) : null}
-        {count > 0 ? (
-          <View style={styles.count} pointerEvents="none">
-            <Pop k={`${v.index}-${count}`} still={!motion}><View style={{ alignItems: 'center' }}><Text variant="display" style={{ fontSize: 110, lineHeight: 124, color: colors.primary }}>{count}</Text><Text variant="title">{t(`arcade.hoops.spots.${spot.id}`)}</Text></View></Pop>
-          </View>
-        ) : null}
-        {showCard ? <View style={styles.card}><BoxScore v={v} name={name} /></View> : null}
-      </View>
-      <View style={{ height: insets.bottom, backgroundColor: colors.background }}>{kit.sheet}</View>
-    </View>
+      ) : null}
+      foot={<View style={{ height: insets.bottom, backgroundColor: colors.background }} />}
+    >
+      {!watching && v.phase === 'play' ? (
+        <View style={[styles.meter, options.meter === 'left' ? { left: 14 } : { right: 14 }]} pointerEvents="none">
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: `${50 - zone / 2}%`, height: `${zone}%`, backgroundColor: withAlpha(colors.success, 0.75) }} />
+          {pull !== null ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${pull / 10}%`, backgroundColor: withAlpha('#FFFFFF', 0.45), borderTopWidth: 4, borderColor: Math.abs(pull - 500) < zone * 5 ? colors.success : pull > 500 ? colors.danger : colors.warning }} /> : null}
+        </View>
+      ) : null}
+      {!watching && !showCard ? (
+        <View style={styles.balls} pointerEvents="none" accessible accessibilityLabel={t('arcade.hoops.ballsLeft', { n: left })}>
+          {Array.from({ length: BALLS }, (_, i) => { const x = mine[i]; const gold = i === BALLS - 1; const done = x?.landed; return <View key={i} style={[styles.dot, { borderColor: gold ? colors.warning : colors.primary, backgroundColor: !x ? (gold ? colors.warning : colors.primary) : done ? (x.in ? colors.success : withAlpha(colors.background, 0.8)) : withAlpha('#FFFFFF', 0.35) }]}>{done ? <Icon name={x.in ? 'checkmark' : 'close'} size={15} color={x.in ? colors.background : colors.textSecondary} /> : null}</View>; })}
+        </View>
+      ) : null}
+      {call ? (
+        <View style={styles.over} pointerEvents="none">
+          <Pop k={call.k} hold={900} still={!motion}>
+            <View style={[styles.sign, { borderColor: call.color }]}>
+              <Text variant="display" style={{ color: call.color }}>{call.text}</Text>
+              {call.line ? <Text variant="bodyStrong">{call.line}</Text> : null}
+            </View>
+          </Pop>
+        </View>
+      ) : null}
+      {count > 0 ? (
+        <View style={styles.count} pointerEvents="none">
+          <Pop k={`${v.index}-${count}`} still={!motion}><View style={{ alignItems: 'center' }}><Text variant="display" style={{ fontSize: 110, lineHeight: 124, color: colors.primary }}>{count}</Text><Text variant="title">{t(`arcade.hoops.spots.${spot.id}`)}</Text></View></Pop>
+        </View>
+      ) : null}
+      {showCard ? <View style={styles.card}><View style={{ width: '100%', maxWidth: 480 }}><BoxScore v={v} name={name} /></View></View> : null}
+    </MatchFrame>
   );
 }

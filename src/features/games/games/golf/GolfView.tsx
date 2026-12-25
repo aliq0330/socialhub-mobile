@@ -8,11 +8,13 @@ import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { Icon, Text } from '@/shared/components';
 
 import { StageNotice } from '../../components/StageNotice';
+import { MatchFrame } from '../../kit/MatchFrame';
 import { MatchTop } from '../../kit/MatchTop';
 import { Pop } from '../../kit/Pop';
 import { Seats } from '../../kit/Seats';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
 import { TimeRing } from '../../kit/TimeRing';
+import { useHeld, useWide } from '../../kit/orientation';
 import { useMatchKit } from '../../kit/useMatchKit';
 import { personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
@@ -26,23 +28,23 @@ import { buildGolf, type GolfScene } from './view/scene';
 import { BALL_INKS, ScoreCard } from './view/ScoreCard';
 
 const createStyles = (t: Theme) => ({
-  root: { flex: 1, backgroundColor: t.colors.background },
-  stage: { flex: 1, minHeight: 0, marginTop: 8 },
   over: { position: 'absolute' as const, left: 14, right: 14, top: 12, alignItems: 'center' as const },
   sign: { paddingHorizontal: 22, paddingVertical: 10, borderRadius: 18, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.surface, 0.95), borderWidth: 2, borderColor: t.colors.primary },
-  card: { position: 'absolute' as const, left: 12, right: 12, bottom: 20 },
+  card: { position: 'absolute' as const, left: 12, right: 12, bottom: 20, alignItems: 'center' as const },
   power: { position: 'absolute' as const, left: 0, right: 0, bottom: 22, alignItems: 'center' as const },
   bar: { width: 220, height: 16, borderRadius: 8, overflow: 'hidden' as const, backgroundColor: withAlpha(t.colors.surface, 0.8), borderWidth: 1.5, borderColor: withAlpha(t.colors.text, 0.35) },
   tool: { position: 'absolute' as const, right: 10, top: 10, width: 46, height: 46, borderRadius: 23, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: withAlpha(t.colors.surface, 0.9) },
 });
 const VIEWS = ['course', 'follow', 'top'] as const;
 
-export function GolfView({ session, me, playing, offset, act, onLeave, connection }: GameViewProps) {
+export function GolfView({ session, me, playing, offset, act, onLeave, connection, fitting = false }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const kit = useMatchKit(golfKit);
+  const wide = useWide(fitting);
+  const kit = useMatchKit(golfKit, { inline: wide });
+  const held = useHeld('golf', kit.options.hold, fitting);
   const { options, audio, feel, motion } = kit;
   const v = session.view as Match;
   const hole = holeOf(v);
@@ -200,37 +202,43 @@ export function GolfView({ session, me, playing, offset, act, onLeave, connectio
   const next = VIEWS[(VIEWS.indexOf(look) + 1) % VIEWS.length]!;
 
   return (
-    <View style={styles.root}>
-      <MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={v.phase === 'play' ? <TimeRing deadline={session.deadline} offset={offset} total={v.seconds} /> : undefined} />
-      <Seats
-        me={me} motion={motion}
-        seats={v.players.map((id, i) => { const l = v.lies[id]!; const hidden = scene.current?.rolling(i); return { person: session.players.find((p) => p.id === id)!, color: i === 0 ? colors.textSecondary : BALL_INKS[i]!, line: v.gone.includes(id) ? t('arcade.golf.left') : l.done && !hidden ? (l.strokes > LIMIT ? t('arcade.golf.liftedShort') : t('arcade.golf.in', { n: l.strokes })) : t('arcade.golf.strokes', { n: l.strokes }), score: many < 4 ? String(v.card[id]!.reduce((a, n) => a + n, 0)) : undefined, active: !l.done && v.phase === 'play' && id === me, out: v.gone.includes(id) }; })}
-      />
-      <View style={{ paddingTop: 4 }}><StageNotice error={error} connection={connection} watching={!playing && !over} /></View>
-      <View style={styles.stage}>
+    <MatchFrame
+      wide={wide} sheet={kit.sheet}
+      top={<MatchTop title={title} line={line} big={options.bigText} side={wide} onLeave={onLeave} onSettings={kit.openSettings} clock={v.phase === 'play' ? <TimeRing deadline={session.deadline} offset={offset} total={v.seconds} /> : undefined} />}
+      people={(
+        <>
+          <Seats
+            me={me} motion={motion} side={wide}
+            seats={v.players.map((id, i) => { const l = v.lies[id]!; const hidden = scene.current?.rolling(i); return { person: session.players.find((p) => p.id === id)!, color: i === 0 ? colors.textSecondary : BALL_INKS[i]!, line: v.gone.includes(id) ? t('arcade.golf.left') : l.done && !hidden ? (l.strokes > LIMIT ? t('arcade.golf.liftedShort') : t('arcade.golf.in', { n: l.strokes })) : t('arcade.golf.strokes', { n: l.strokes }), score: many < 4 ? String(v.card[id]!.reduce((a, n) => a + n, 0)) : undefined, active: !l.done && v.phase === 'play' && id === me, out: v.gone.includes(id) }; })}
+          />
+          <View style={{ paddingTop: 4 }}><StageNotice error={error} connection={connection} watching={!playing && !over} /></View>
+        </>
+      )}
+      stage={held ? (
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.golf.sceneLabel', { name: t(`arcade.golf.holes.${hole.id}`), par: hole.par })}
           onReady={(s) => { scene.current = s as GolfScene; built.current = ''; setLive((n) => n + 1); }}
         />
-        <Pressable accessibilityRole="button" accessibilityLabel={t(`arcade.golf.look.${next}`)} style={styles.tool} onPress={() => { audio.play('tap'); setLook(next); }}><Icon name={look === 'top' ? 'grid' : 'eye'} size={21} color={colors.text} /></Pressable>
-        {call ? (
-          <View style={styles.over} pointerEvents="none">
-            <Pop k={call.k} hold={1700} still={!motion}>
-              <View style={[styles.sign, { borderColor: call.color }]}>
-                <Text variant="title" style={{ textAlign: 'center' }}>{call.text}</Text>
-                {call.line ? <Text variant="captionStrong" tone="secondary">{call.line}</Text> : null}
-              </View>
-            </Pop>
-          </View>
-        ) : null}
-        {power > 0 ? (
-          <View style={styles.power} pointerEvents="none">
-            <View style={styles.bar}><View style={{ height: '100%', width: `${power}%`, backgroundColor: power > 78 ? colors.danger : power > 45 ? colors.warning : colors.success }} /></View>
-          </View>
-        ) : null}
-        {showCard ? <View style={styles.card}><ScoreCard v={v} name={name} colors={BALL_INKS} /></View> : null}
-      </View>
-      <View style={{ height: insets.bottom, backgroundColor: colors.background }}>{kit.sheet}</View>
-    </View>
+      ) : null}
+      foot={<View style={{ height: insets.bottom, backgroundColor: colors.background }} />}
+    >
+      <Pressable accessibilityRole="button" accessibilityLabel={t(`arcade.golf.look.${next}`)} style={styles.tool} onPress={() => { audio.play('tap'); setLook(next); }}><Icon name={look === 'top' ? 'grid' : 'eye'} size={21} color={colors.text} /></Pressable>
+      {call ? (
+        <View style={styles.over} pointerEvents="none">
+          <Pop k={call.k} hold={1700} still={!motion}>
+            <View style={[styles.sign, { borderColor: call.color }]}>
+              <Text variant="title" style={{ textAlign: 'center' }}>{call.text}</Text>
+              {call.line ? <Text variant="captionStrong" tone="secondary">{call.line}</Text> : null}
+            </View>
+          </Pop>
+        </View>
+      ) : null}
+      {power > 0 ? (
+        <View style={styles.power} pointerEvents="none">
+          <View style={styles.bar}><View style={{ height: '100%', width: `${power}%`, backgroundColor: power > 78 ? colors.danger : power > 45 ? colors.warning : colors.success }} /></View>
+        </View>
+      ) : null}
+      {showCard ? <View style={[styles.card, wide ? { bottom: 10 } : null]}><View style={{ width: '100%', maxWidth: 480 }}><ScoreCard v={v} name={name} colors={BALL_INKS} /></View></View> : null}
+    </MatchFrame>
   );
 }

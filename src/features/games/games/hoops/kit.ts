@@ -8,6 +8,7 @@ export const hoopsKit: KitSpec<HoopsSound> = {
   is3d: true,
   without: ['speed', 'confirm'],
   options: [
+    { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'upright' },
     { key: 'court', kind: 'choice', options: ['arena', 'street', 'neon'], default: 'arena' },
     { key: 'ball', kind: 'choice', options: ['classic', 'tricolor', 'neon'], default: 'classic' },
     { key: 'net', kind: 'choice', options: ['white', 'chain', 'color'], default: 'white' },

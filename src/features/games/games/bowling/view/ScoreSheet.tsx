@@ -34,15 +34,15 @@ export function SheetRow({ frames, color, live, compact }: { frames: readonly (r
   );
 }
 
-export function ScoreSheet({ v, name }: { v: Match; name: (id: string) => string }) {
+export function ScoreSheet({ v, name, wide = false }: { v: Match; name: (id: string) => string; /** Two columns: a low picture. */ wide?: boolean }) {
   const { colors, radius } = useTheme();
   const rows = v.players.slice().sort((a, b) => points(v.sheet[b]!) - points(v.sheet[a]!));
   return (
-    <View style={{ padding: 12, gap: 9, borderRadius: radius.lg, backgroundColor: withAlpha(colors.surface, 0.96), borderWidth: 1.5, borderColor: colors.border }}>
+    <View style={{ ...(wide && rows.length > 2 ? { flexDirection: 'row' as const, flexWrap: 'wrap' as const, columnGap: 16 } : null), padding: 12, gap: 9, borderRadius: radius.lg, backgroundColor: withAlpha(colors.surface, 0.96), borderWidth: 1.5, borderColor: colors.border }}>
       {rows.map((p) => {
         const color = SHOES[v.players.indexOf(p)]!;
         return (
-          <View key={p} style={{ gap: 3 }}>
+          <View key={p} style={{ gap: 3, ...(wide && rows.length > 2 ? { flexBasis: '45%' as const, flexGrow: 1 } : null) }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
               <View style={{ width: 11, height: 11, borderRadius: 6, backgroundColor: color }} />
               <Text variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>{name(p)}</Text>

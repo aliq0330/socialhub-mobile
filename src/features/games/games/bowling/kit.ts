@@ -8,6 +8,7 @@ export const bowlingKit: KitSpec<BowlingSound> = {
   is3d: true,
   without: ['speed', 'confirm'],
   options: [
+    { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'upright' },
     { key: 'hall', kind: 'choice', options: ['neon', 'retro', 'arena'], default: 'neon' },
     { key: 'ball', kind: 'choice', options: ['ocean', 'ruby', 'onyx'], default: 'ocean' },
     { key: 'pins', kind: 'choice', options: ['classic', 'blue', 'mint'], default: 'classic' },

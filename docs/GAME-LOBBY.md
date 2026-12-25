@@ -56,3 +56,5 @@ that returns `loadRoom(...)` with what lives in it, `Hall` in the game's `client
 
 ## Checks
 `node --test src/features/games/kit/__tests__/lobby.test.ts` · `node tools/rooms/relay-check.mjs` (the real Worker, three people in a lobby).
+
+**Orientation:** the hall opens the way its game is held (option `hold`, by default on its side) and hands the phone over to the match without turning it back. The turn button in the hall still works; the list view stands upright.
