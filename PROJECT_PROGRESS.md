@@ -1937,9 +1937,12 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Açık iş:** 4. adım (sohbet dosyaları R2'ye; sahip panelden R2'yi açar). Herkes yeni sürüme geçince Supabase tarafı `live_link.supabase = false` ile kapatılabilir.
 
 ## 11. Son güncelleme
-
+- **Tarih:** 2026-12-25 (doksan dördüncü kayıt)
 - **Görev:** Yırtık avatarlar ve oyun açılışında donma (bölüm 10fb).
-- **Durum:** kod ve testler tamam, telefonda denenmedi. **Sıradaki:** sahibin iPhone'da Yakan Top, Dev Top, Gemideki Hain ve Ejderha Geçidi açılışına ve maç sonuna bakması.
+- **Önemli dosyalar:** `src/features/games/kit/stage/{thin,together}.ts`, `src/features/games/kit/stage/Stage3D.tsx`, `src/features/games/kit/arena/useParty.ts`
+- **Son durum:** bölüm 10fb; PR #207, sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-25 (doksan üçüncü kayıt)
 - **Görev:** 3D bekleme odası, önce Gemideki Hain (bölüm 10fa).
 - **Önemli dosyalar:** `src/features/games/kit/lobby/`, `src/features/games/games/starship/lobby/`, `src/features/games/components/LobbyView.tsx`, `src/core/relay/topics.ts`, `server/rooms/src/`, `tools/games/starship/lobby.py`, `docs/GAME-LOBBY.md`.
