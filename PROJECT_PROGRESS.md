@@ -276,6 +276,15 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 - **Testler:** tsc temiz; `npm test` 2903/2903 (ana dalla birleşmiş halde); `i18n:check` temiz; lint 0 hata; `tools/rooms/relay-check.mjs` 28/28 (gerçek Worker, yerelde: salonda üç kişi, başkasının adıyla yürüme ve yabancı reddedilir).
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED`. Masaüstü Chromium'da görüldü (dik, yatay, Çok düşük kalite; iki sekme arasında yürüme, dans, sohbet, listeye geçiş) ama sahte oda verisi ve sekmeler arası sahte hatla. **Doğrulanmadı:** telefon, gerçek hesaplarla gerçek oda, salondan maça geçiş, Cloudflare'daki yayın.
 
+## 10fb. Yırtık avatarlar ve açılışta donma (2026-12-25, dal `claude/dazzling-babbage-v4nw5j`, sahibin isteği: "Yakan top … karakterlerin üzerini bir incele", "diğerlerinde de kontrol et", "açılış ekranındaki animasyonun başında donma oluyor"; birleştirme onayı: "Yapınca merge et")
+- **Yırtıkların nedeni:** uzaktaki oyuncular için kullanılan sade kopya (`kit/stage/thin.ts`) noktaları yere ve resme göre birleştiriyordu; resmin dikişinde iki kenar ayrı yere gidiyor (yarık), ten kumaşın dışına çıkıyordu. Yakan Top'ta kazananlar Orta kalitede de sade kalıyor, kendi oyuncusu her karede sade kopyaya dönüyordu. Derinlik tamponu değildi (iPhone'da 24 bit).
+- **Düzeltme:** `thinGeometry` baştan: aynı yerdeki noktalar birlikte gider, kumaş dışa, ten içe yaslanır, açık kenar düz kalır, ince şeylerin iki yüzü ayrı kalır; eşit parçalar bir kez hesaplanır. Aynı hata **Dev Top, Gemideki Hain ve Ejderha Geçidi'nde de vardı**, hepsi düzeldi. Yakan Top'ta kendi oyuncusu her zaman, maç sonunda herkes tam model (Düşük'te yalnız kazananlar); yakın çekimde diğer üç oyunda da Orta kalitede tam model. Şort ve tayt şeridi yalnız bacağın dışında.
+- **Donmanın nedeni:** yalnız kendi avatarı bekleniyor, ötekiler açılış kamerası uçarken kuruluyordu. **Düzeltme:** herkes yükleme ekranının arkasında (`kit/stage/together.ts`, en çok 9 sn; bekleme salonunda 6 sn), ilk dört kare de orada çizilir (`Stage3D`, bütün 3D oyunlar). Grup oyunlarında sunucuya bağlanma sahne hazır olunca (en geç 12 sn): kimse açılışı kaçırmaz (`useParty`).
+- **Ölçüm (masaüstü Chromium, yazılım WebGL, Orta kalite; açılıştan sonraki 6 sn'de en uzun duraklama):** Yakan Top 306 → 75 ms, Dev Top 141 → 62, Ejderha Geçidi 777-852 → 94-134, Gemideki Hain 166-168 → 113-115. Körebe, Hangisi Sahte?, Kafa Topu, Hava Hokeyi, Bowling'de zaten belirgin duraklama yoktu. Yükleme ekranı bu dört oyunda 0,4-2,3 sn daha uzun. **Telefondaki süreyi göstermez.**
+- **Bedeli:** Orta kalitede oyuncu başına üçgen eskisinden fazla; Yüksek'te benzer ya da az.
+- **Testler:** tsc temiz; `npm test` 2910/2910 (yeni 7: `kit/__tests__/thin.test.ts`); `i18n:check` temiz; lint 0 hata (`src/features/games`).
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED`. **Doğrulanmadı:** telefon; gerçek kişilerle maçta geç bağlanma; Yakan Top'un maç sonu sahnesi (kural kodda, görülmedi); bekleme salonunun açılışı; Yarış, NIGHTFALL ve Rüzgâr Kuryeleri'nin açılışı (kendi yükleme ekranları var, bu işte bakılmadı).
+
 ## 9. Git ve PR geçmişi
 | PR | Dal | Durum | Özet |
 | --- | --- | --- | --- |
@@ -1928,6 +1937,9 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Açık iş:** 4. adım (sohbet dosyaları R2'ye; sahip panelden R2'yi açar). Herkes yeni sürüme geçince Supabase tarafı `live_link.supabase = false` ile kapatılabilir.
 
 ## 11. Son güncelleme
+
+- **Görev:** Yırtık avatarlar ve oyun açılışında donma (bölüm 10fb).
+- **Durum:** kod ve testler tamam, telefonda denenmedi. **Sıradaki:** sahibin iPhone'da Yakan Top, Dev Top, Gemideki Hain ve Ejderha Geçidi açılışına ve maç sonuna bakması.
 - **Tarih:** 2026-12-25 (doksan üçüncü kayıt)
 - **Görev:** 3D bekleme odası, önce Gemideki Hain (bölüm 10fa).
 - **Önemli dosyalar:** `src/features/games/kit/lobby/`, `src/features/games/games/starship/lobby/`, `src/features/games/components/LobbyView.tsx`, `src/core/relay/topics.ts`, `server/rooms/src/`, `tools/games/starship/lobby.py`, `docs/GAME-LOBBY.md`.

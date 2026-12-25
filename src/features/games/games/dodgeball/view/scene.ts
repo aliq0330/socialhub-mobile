@@ -8,6 +8,7 @@ import { createConfetti } from '../../../kit/stage/confetti';
 import type { StageScene } from '../../../kit/stage/Stage3D';
 import { Turner } from '../../../kit/stage/soft';
 import { createShadows, disposeScene, spotTexture } from '../../../kit/stage/studio';
+import { together } from '../../../kit/stage/together';
 import { BALL, half } from '../engine/court';
 import { FLAG, THROW, TIME, standing, target, type Ball, type Happened, type View } from '../engine/sim';
 import { FLOORS, LIGHTS, RINGS, TEAMS, pick, readLook } from '../skins';
@@ -32,6 +33,7 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
   renderer.toneMappingExposure = 1.12;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const weak = quality.detail < 1;
+  const old = quality.detail < 0.7;
   const light = pick(LIGHTS, style.light);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0A0E1E');
@@ -200,7 +202,7 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
   };
 
   players.start();
-  await players.first;
+  await together(players.first, players.all);
 
   return {
     scene, camera,
@@ -270,7 +272,8 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
         const turn = turns[i]!;
         turn.step(r, over || m.m >= 4 ? 0 : Math.max(0, doing.vx * Math.sin(r) + doing.vz * Math.cos(r)), dt, 18);
         p.root.rotation.set(turn.pitch, turn.yaw, turn.lean, 'YXZ'); // i18n-ignore: order of the axes
-        p.whole(over && winners!.includes(i) && !weak);
+        // close to the camera: everybody at the end, one's own figure always; an old phone draws only the winners whole
+        p.whole(over ? !old || winners!.includes(i) : i === me && !old);
         const safe = !over && (m.f & FLAG.safe) !== 0;
         p.fade(safe && style.motion && Math.sin(time * 30) > 0.45 ? 0 : 1);
         // on a weak phone the others' bones move with every second picture

@@ -17,6 +17,7 @@ import { gamesService, type RealtimeStatus } from '../../services';
 import { Joystick } from '../arena/Joystick';
 import { MatchTop } from '../MatchTop';
 import { Stage3D, type StageHandle, type StageScene } from '../stage/Stage3D';
+import { together } from '../stage/together';
 import { useOptionsRead } from '../useGameOptions';
 import { useMatchKit } from '../useMatchKit';
 
@@ -219,6 +220,7 @@ function Hall({ hall, snapshot, me, line, error, connection, actions, said, onLe
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const built = await buildLobby(renderer, quality, plan, await hall.build(quality, chosen.current), { mine, motion }, { poses: (dt) => now.current.step(dt), moment: (m) => now.current.moment(m), tap: (who) => now.current.person(who) });
     built.guests(shown.current.guests, shown.current.allReady);
+    await together(Promise.resolve(), built.dressed(), 6000);
     return built;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `shape` says when the room looks different
   }, [shape, hall, plan]);

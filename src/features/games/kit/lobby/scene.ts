@@ -27,6 +27,8 @@ export interface LobbyMoment {
 export interface LobbyScene extends StageScene {
   /** Who is here, in the order of the list. */
   guests(list: readonly LobbyGuest[], ready: boolean): void;
+  /** Done when everybody who is here now wears their avatar. */
+  dressed(): Promise<void>;
   /** How far the camera is turned: the stick is turned with it. */
   turned(): number;
 }
@@ -84,6 +86,8 @@ export async function buildLobby(
   let allReady = false;
   let closed = false;
   let busy = false;
+  /** Dressing whoever is in the room now. */
+  let dressing: Promise<void> = Promise.resolve();
   const whole = quality.detail < 1 ? 5 : MOST;
 
   const undress = (f: Figure) => { if (!f.rig) return; scene.remove(f.rig.root); f.rig.dispose(); f.rig = null; f.paint.clear(); f.clip = ''; };
@@ -137,8 +141,9 @@ export async function buildLobby(
         scene.add(made.ghost, made.ring, made.halo);
         people.set(g.id, made);
       }
-      void dress();
+      if (!busy) dressing = dress();
     },
+    dressed: () => dressing,
     turned: () => yaw,
     grab: {
       start: () => { yawFrom = yawTo; return true; },

@@ -81,18 +81,18 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
     rig.root.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const mat = mesh.material as THREE.MeshStandardMaterial; if (mat.color && !m.paint.has(mat)) m.paint.set(mat, mat.color.clone()); });
     scene.add(rig.root);
     rig.root.updateMatrixWorld(true);
-    m.thin = thinFigure(rig.root, 0.03, 0.014);
+    m.thin = thinFigure(rig.root, 0.026, 0.012);
     rig.play('Idle'); // i18n-ignore: clip name
     rig.update(0.01 + i * 0.37, 0);
     m.rig = rig;
     m.clip = '';
   };
   const first = build(mine >= 0 ? mine : 0);
-  void (async () => {
+  const all = (async () => {
     await first;
     const most = quality.detail < 1 ? 4 : configs.length;
     let n = 1;
-    for (let i = 0; i < configs.length && n < most && !closed; i += 1) if (i !== (mine >= 0 ? mine : 0)) { await build(i); n += 1; await new Promise((r) => setTimeout(r, 60)); }
+    for (let i = 0; i < configs.length && n < most && !closed; i += 1) if (i !== (mine >= 0 ? mine : 0)) { await build(i); n += 1; await new Promise((r) => setTimeout(r, 16)); }
   })();
 
   const cold = new THREE.Color(0.55, 1.0, 1.55);
@@ -100,6 +100,8 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
   return {
     /** The player's own avatar can be drawn. */
     first,
+    /** Everybody this phone draws as a person is there (or could not be loaded). */
+    all,
     /** Close to the camera (the meeting): the whole figures. */
     close(on: boolean) { near = on; },
     ready: () => men.filter((m) => m.rig).length,
@@ -130,7 +132,7 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
         m.turn.step(s.r, s.speed, dt);
         if (s.as === 'ice') rig.root.rotation.set(0, s.r, 0); else rig.root.rotation.set(m.turn.pitch, m.turn.yaw, m.turn.lean, 'YXZ'); // i18n-ignore: order of the axes
         // on an old phone only one's own figure is whole when the camera comes close
-        m.thin?.show(!near || (quality.detail < 1 && i !== mine));
+        m.thin?.show(!near || (quality.detail < 0.7 && i !== mine));
         const frozen = s.as === 'ice';
         if (frozen) {
           m.ice.position.set(s.x, 0, s.z); m.ice.rotation.y = s.r;

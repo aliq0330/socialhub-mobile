@@ -104,7 +104,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
     });
     scene.add(rig.root);
     rig.root.updateMatrixWorld(true);
-    m.thin = thinFigure(rig.root, 0.03, 0.014);
+    m.thin = thinFigure(rig.root, 0.026, 0.012);
     m.ease = new Softener(PARTS.map((n) => m.bones[n]).filter((o): o is THREE.Object3D => !!o));
     rig.play('Idle'); // i18n-ignore: clip name
     rig.update(0.01 + i * 0.37, 0);
@@ -112,12 +112,12 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
     m.clip = '';
   };
   const first = build(mine >= 0 ? mine : 0);
-  void (async () => {
+  const all = (async () => {
     await first;
     // on a weak phone the furthest stay simple figures in the colour of their team
     const most = quality.detail < 1 ? 4 : configs.length;
     let n = 1;
-    for (let i = 0; i < configs.length && n < most && !closed; i += 1) if (i !== (mine >= 0 ? mine : 0)) { await build(i); n += 1; await new Promise((r) => setTimeout(r, 60)); }
+    for (let i = 0; i < configs.length && n < most && !closed; i += 1) if (i !== (mine >= 0 ? mine : 0)) { await build(i); n += 1; await new Promise((r) => setTimeout(r, 16)); }
   })();
 
   /* ------------------------------------------------ poses */
@@ -147,6 +147,8 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
   let near = false;
   return {
     first,
+    /** Everybody this phone draws as a person is there (or could not be loaded). */
+    all,
     /** The winners stand close to the camera: whole figures. */
     close(on: boolean) { near = on; },
     ready: () => men.filter((m) => m.rig).length,
@@ -193,7 +195,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
         m.far = camera.position.distanceTo(root.position);
 
         if (rig) {
-          m.thin?.show(!near || (quality.detail < 1 && i !== mine));
+          m.thin?.show(!near || (quality.detail < 0.7 && i !== mine));
           const clip = s.clip ?? (air || down || has(FLAG.pull) ? 'Idle' : speed > 2 ? 'Run' : speed > 0.3 ? 'Walk' : 'Idle'); // i18n-ignore: clip names
           if (clip !== m.clip) { rig.play(clip); m.clip = clip; }
           rig.pace(s.clip ? 1 : clipPace(clip, rig.sex, speed, rig.height()));

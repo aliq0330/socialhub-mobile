@@ -86,7 +86,7 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
     scene.add(rig.root);
     rig.root.updateMatrixWorld(true);
     // the player's own back is always the closest thing on the picture
-    m.thin = i === mine ? thinFigure(rig.root, 0.018, 0.009) : thinFigure(rig.root, 0.03, 0.014);
+    m.thin = i === mine ? thinFigure(rig.root, 0.018, 0.009) : thinFigure(rig.root, 0.026, 0.012);
     const book = books.get(rig.sex) ?? clipsFor(list, from, m.hips, rig.sex === 'female');
     books.set(rig.sex, book);
     const tall = rig.height() / 1.9;
@@ -98,11 +98,11 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
     m.rig = rig;
   };
   const first = build(mine >= 0 ? mine : 0);
-  void (async () => {
+  const all = (async () => {
     await first;
     const most = quality.detail < 1 ? 4 : configs.length;
     let n = 1;
-    for (let i = 0; i < configs.length && n < most && !closed; i += 1) if (i !== (mine >= 0 ? mine : 0)) { await build(i); n += 1; await new Promise((r) => setTimeout(r, 60)); }
+    for (let i = 0; i < configs.length && n < most && !closed; i += 1) if (i !== (mine >= 0 ? mine : 0)) { await build(i); n += 1; await new Promise((r) => setTimeout(r, 16)); }
   })();
 
   /** What the whole body does: leap, glide, thrown, falling, landing. The feet have it for the rest of the time. */
@@ -139,6 +139,8 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
   return {
     /** The player's own avatar can be drawn. */
     first,
+    /** Everybody this phone draws as a person is there (or could not be loaded). */
+    all,
     ready: () => men.filter((m) => m.rig).length,
     update(dt: number, time: number, list: readonly (Shown | null)[], light: THREE.Color) {
       picture += 1;
@@ -157,7 +159,7 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
           return;
         }
         // the bones first: on a weak phone the others' move with every second picture
-        m.thin?.show(quality.detail < 1 ? !(s.full && i === mine) : !s.full && i !== mine);
+        m.thin?.show(quality.detail < 0.7 ? !(s.full && i === mine) : !s.full && i !== mine);
         m.rest += dt;
         if (s.push && !m.pushed) { m.mover!.arms('Push', { rate: 1.75, last: 0.52 }); m.shove = 1; } // i18n-ignore: clip name
         m.pushed = s.push;
