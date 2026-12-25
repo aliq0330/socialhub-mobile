@@ -79,6 +79,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Veri çekme azaltma (2026-12-25, bölüm 10fe):** inceleme bitti, düzeltme yapılmadı; sahibin onayı bekleniyor.
 - **3D bekleme odaları (2026-12-25, bölüm 10fb):** altı oyunun hepsinde; `CODE_COMPLETE`, sahip birleştirmeyi önceden onayladı; telefonda arkadaşlarla denenmesi gerekiyor.
 - **SocialHub Racing altı dünya (2026-12-25, bölüm 10ez):** sahibin telefonda denemesi gerekiyor: akıcılık, ısınma, sesler, dört kamera, yeni pistlerde çevrim içi yarış.
 - **Karakterler su gibi (2026-12-24, bölüm 10ey):** bütün oyunların hareketleri; `CODE_COMPLETE`, PR #203, sahip birleştirmeyi onayladı (2026-12-24); telefonda denenmesi gerekiyor.
@@ -300,6 +301,18 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 - **Sunucu ve veritabanı:** değişmedi.
 - **Testler:** tsc temiz; testler 2928/2928; `i18n:check` temiz; lint yalnız `enkaz/` paketleri kurulu olmadığı için dört "three/webgpu bulunamadı" hatası verdi (bu işten değil).
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED` (Chromium, yatay 844x390 ve 667x375, dik 390x844; bilgisayara karşı). **Doğrulanmadı:** telefon (gerçek dönme, salondan maça geçiş, klavye); Gemideki Hain'in yatay toplantı ve sohbeti; Rüzgâr Kuryeleri'nin odadaki yarışı; gerçek kişilerle maç.
+
+## 10fe. Soru: hangi ekranlar gereksiz çok veri çekiyor? (2026-12-25, dal `claude/trusting-shannon-t329of`, yalnız inceleme; kod değişmedi)
+- **Yöntem:** uygulamanın çağırdığı bütün liste fonksiyonları (migration'lar yerel Postgres'te) + ekranlar okundu; boyutlar yerelde örnek veriyle, sıkıştırılmadan ölçüldü. Canlı veritabanından yalnız boyut ve sayı okundu. Supabase kullanım panosu okunmadı.
+- **Zaten parça parça gelenler:** gönderiler, yorumlar ve yanıtlar (20'şer), mesajlar (30), bildirimler, cüzdan, hediyeler, sıralama, paylaşılan medya, yönetim listeleri, oyun geçmişi.
+- **Açık, öncelik sırasıyla (hiçbiri yapılmadı):**
+  1. Fotoğraflar: gönderi, yorum, profil, kapak ve topluluk resimleri küçültülmeden yükleniyor, listede de orijinali iniyor (canlıda tek PNG 3,6 MB); yüklemelerde `cache-control` yok (`no-cache`), imzalı adres saatte bir değiştiği için yeniden iniyor. Yalnız sohbetin "+" panelindeki fotoğraflar küçültülüyor.
+  2. Sohbet listesi: gelen her mesajda ve okundu işaretinde bütün liste (en çok 200 sohbet, 184 KB) yeniden iniyor (`refreshInbox`, `InboxRuntime`).
+  3. Harita: yakındaki en çok 4 mahalle, evlerin çizimiyle (canlıda ev başına ortalama 5,6 KB) 45 saniyede bir baştan iniyor (`useLand`).
+  4. Grup okundu bilgisi: her okuma, açık olan her telefona bütün üyelerin listesini indirtiyor (100 kişide 10 KB, `get_receipts`).
+  5. Arkadaş listesi sınırsız (1000 kişi 323 KB) ve profildeki sayı için bile tamamı iniyor. İstekler, engellenenler, sessize alınanlar, katılma istekleri, davetler, topluluk şikayetleri de sınırsız.
+  6. Oyun kataloğu (28 KB) 30 saniyede eskiyor; mekan oda listesi (en çok 100) 8 saniyede bir; oyun odası sohbeti 3 saniyede bir baştan (`after_id` var, kullanılmıyor).
+- **Ters sorun, "daha fazla" yok:** topluluk üyeleri ilk 100, topluluk keşfi ilk 30, etkinlikler ilk 40, etkinlik katılımcıları ilk 100, sohbetler ilk 200; gerisi görünmüyor.
 
 ## 9. Git ve PR geçmişi
 | PR | Dal | Durum | Özet |
@@ -1953,6 +1966,11 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Açık iş:** 4. adım (sohbet dosyaları R2'ye; sahip panelden R2'yi açar). Herkes yeni sürüme geçince Supabase tarafı `live_link.supabase = false` ile kapatılabilir.
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-25 (doksan yedinci kayıt)
+- **Görev:** Soru: hangi ekranlar gereksiz çok veri çekiyor (bölüm 10fe); kod değişmedi.
+- **Son durum:** liste hazır, sahibin onayı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-25 (doksan altıncı kayıt)
 - **Görev:** Sekiz oyuna yatay mod; avatarlı oyunlar ve bekleme salonları yan açılır (bölüm 10fd).
 - **Önemli dosyalar:** `src/features/games/kit/{orientation.ts,MatchFrame.tsx}`, `src/shared/utils/turnPhone.ts`, `src/shared/venue/orientation.ts`
