@@ -7,8 +7,8 @@ import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { Segmented, Text } from '@/shared/components';
 
-import { WHEEL_POP, sliceAngle, slicePath, wheelHit, wheelPoint, type WheelGeometry } from '../engine/emoteWheel';
-import { DANCE_WHEEL, MOVE_WHEEL, REACTION_WHEEL, getEmote } from '../engine/interactions';
+import { WHEEL_POP, sliceAngle, slicePath, wheelHit, wheelPoint, type WheelGeometry } from './wheelShape';
+import { DANCE_WHEEL, MOVE_WHEEL, REACTION_WHEEL, getEmote } from './emotes';
 
 import { MoveArt, ReactionArt } from './EmoteArt';
 

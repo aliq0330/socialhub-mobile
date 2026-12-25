@@ -532,8 +532,6 @@ export default {
   hall: {
     open: '3D waiting room',
     list: 'List view',
-    emotes: 'Moves',
-    stick: 'Walking stick',
     scene: '3D waiting room, {{count}} people',
     people: '{{count}}/{{max}} people',
   },

@@ -33,7 +33,7 @@ says "DEMO — simulated players". Tests that use the mock side say so in their 
 | playerAnimationController | `engine/animation.ts` | Emote vs movement animation; moving cancels emotes |
 | multiplayerSync | `engine/sync.ts`, `engine/protocol.ts`, `engine/interpolation.ts` | Throttled sender, validating receiver, wire format, smoothing |
 | presenceManager | `engine/presence.ts` + `playerManager.syncPresence` | Roster + Presence reconciliation |
-| interactionManager | `engine/interactions.ts` | Emote catalogue, cooldowns, sender and receiver rate limits |
+| interactionManager | `src/shared/venue/emotes.ts` | Emote catalogue, cooldowns, sender and receiver rate limits |
 | worldEventManager | `engine/worldEvents.ts` | Event kinds, status, which action to offer |
 | connectionManager | `engine/connection.ts` | Pure state machine with effects (backoff, background, lease) |
 

@@ -1,4 +1,5 @@
-import type { MovementState, PlayerAnimation, PlayerState } from './types.ts';
+import type { PlayerAnimation } from '../../../shared/venue/emotes.ts';
+import type { MovementState, PlayerState } from './types.ts';
 
 /**
  * Wire format of the Broadcast events. Short keys and quantised numbers keep a packet near 60–80 bytes of JSON.

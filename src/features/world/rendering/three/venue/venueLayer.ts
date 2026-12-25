@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 import type { WorldLayout } from '../../../engine/types';
 import { buildScene, type BuiltScene } from '../buildScene';
-import { plainSpace, type CameraSpace } from '../camera';
+import { plainSpace, type CameraSpace } from '@/shared/venue/camera';
 import { decorFor, groundHeight } from '../decor/index';
 import type { QualityLevel } from '../quality';
 import { buildSceneSpec } from '../sceneSpec';

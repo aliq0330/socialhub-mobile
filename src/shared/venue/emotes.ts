@@ -1,5 +1,46 @@
-import type { PlayerAnimation } from './types.ts';
-import { translate } from '../../../core/i18n/translate.ts';
+import type { AvatarClipId } from '../../features/avatar/public.ts';
+import { translate } from '../../core/i18n/translate.ts';
+
+/** The dances of the emote wheel's third page. */
+export type DanceAnimation = 'macarena' | 'twist' | 'salsa' | 'robot' | 'samba' | 'belly' | 'shuffle';
+
+/** What a body does (venue rooms and the lobbies of the games). */
+export type PlayerAnimation =
+  | 'idle'
+  | 'walk'
+  | 'run'
+  | 'wave'
+  | 'dance'
+  | 'sit'
+  | 'stand'
+  | 'clap'
+  | 'laugh'
+  | 'cry'
+  | 'celebrate'
+  | 'handOnHip'
+  | 'salute'
+  | 'kiss'
+  | DanceAnimation;
+
+/** The avatar clip (`assets/avatars/clips.glb`) of each emote; the rest stand. Clip names are file data. */
+export const EMOTE_CLIP: Readonly<Partial<Record<PlayerAnimation, AvatarClipId>>> = {
+  wave: 'Wave', // i18n-ignore: clip name
+  dance: 'Hip_hop', // i18n-ignore: clip name
+  clap: 'Clap', // i18n-ignore: clip name
+  laugh: 'Laugh', // i18n-ignore: clip name
+  cry: 'Cry', // i18n-ignore: clip name
+  celebrate: 'Celebrate', // i18n-ignore: clip name
+  handOnHip: 'Hands_on_hips', // i18n-ignore: clip name
+  salute: 'Salute', // i18n-ignore: clip name
+  kiss: 'Kiss', // i18n-ignore: clip name
+  macarena: 'Macarena', // i18n-ignore: clip name
+  twist: 'Twist', // i18n-ignore: clip name
+  salsa: 'Salsa', // i18n-ignore: clip name
+  robot: 'Robot', // i18n-ignore: clip name
+  samba: 'Samba', // i18n-ignore: clip name
+  belly: 'Belly_dance', // i18n-ignore: clip name
+  shuffle: 'Shuffle', // i18n-ignore: clip name
+};
 
 /** Social actions. `duration` is how long the animation plays before returning to idle/walk. */
 export interface EmoteDefinition {

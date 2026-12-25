@@ -1,6 +1,6 @@
-import { getEmote, isDance } from './interactions.ts';
+import { getEmote, isDance, type PlayerAnimation } from '../../../shared/venue/emotes.ts';
 import { animationForMovement } from './protocol.ts';
-import type { MovementState, PlayerAnimation } from './types.ts';
+import type { MovementState } from './types.ts';
 
 interface Active {
   emoteId: string;

@@ -1,30 +1,11 @@
 import { AVATAR_HEIGHT_CM, IDLE_CLIP, createDefaultCreatorConfig, type AvatarClipId, type AvatarCreatorConfig } from '../../../avatar/public.ts';
-import type { MovementState, PlayerAnimation } from '../../engine/types.ts';
+import { EMOTE_CLIP, type PlayerAnimation } from '../../../../shared/venue/emotes.ts';
+import type { MovementState } from '../../engine/types.ts';
 
 /**
  * Pure helpers for drawing players with their 3D avatars (the app's man and woman) in a 3D room: which animation clip a player's
  * state plays, the default avatar of someone without one, and the colours of the light stand-in used far away or while loading.
  */
-
-/** The avatar clip (`assets/avatars/clips.glb`) of each emote; the rest stand. Clip names are file data. */
-const EMOTE_CLIP: Readonly<Partial<Record<PlayerAnimation, AvatarClipId>>> = {
-  wave: 'Wave',
-  dance: 'Hip_hop',
-  clap: 'Clap',
-  laugh: 'Laugh',
-  cry: 'Cry',
-  celebrate: 'Celebrate',
-  handOnHip: 'Hands_on_hips',
-  salute: 'Salute',
-  kiss: 'Kiss',
-  macarena: 'Macarena',
-  twist: 'Twist',
-  salsa: 'Salsa',
-  robot: 'Robot',
-  samba: 'Samba',
-  belly: 'Belly_dance',
-  shuffle: 'Shuffle',
-};
 
 /** Clip (a name inside `clips.glb`) for a player's movement and current emote. Walking wins over an emote; who sits claps and laughs sitting. */
 export function clipFor(movement: MovementState, animation: PlayerAnimation): AvatarClipId {

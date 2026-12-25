@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { AnimationController } from '../animation.ts';
-import { EMOTES, EmoteGate, RateLimiter, RemoteEmoteLimiter, getEmote } from '../interactions.ts';
+import { EMOTES, EmoteGate, RateLimiter, RemoteEmoteLimiter, getEmote } from '../../../../shared/venue/emotes.ts';
 
 describe('emotes', () => {
   it('provides every required social interaction', () => {

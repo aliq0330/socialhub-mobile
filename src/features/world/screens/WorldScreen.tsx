@@ -16,23 +16,24 @@ import { VenueGameTables } from '@/features/games';
 import { ReportSheet } from '@/features/moderation';
 import { chatServices, newMessageId } from '@/features/chat/public';
 
-import { wheelGeometry } from '../engine/emoteWheel';
-import { getEmote } from '../engine/interactions';
+import { wheelGeometry } from '@/shared/venue/wheelShape';
+import { getEmote } from '@/shared/venue/emotes';
 import type { PlayerInfo } from '../engine/types';
-import { CameraSurface } from '../components/CameraSurface';
-import { ChatPanel } from '../components/ChatPanel';
+import { ThumbButton } from '@/shared/venue/ThumbButton';
+import { CameraSurface } from '@/shared/venue/CameraSurface';
+import { ChatPanel } from '@/shared/venue/ChatPanel';
 import { ConnectionBanner, END_MESSAGES } from '../components/ConnectionBanner';
-import { EmoteWheel, useEmoteWheel } from '../components/EmoteWheel';
-import { Joystick } from '../components/Joystick';
+import { EmoteWheel, useEmoteWheel } from '@/shared/venue/EmoteWheel';
+import { Joystick } from '@/shared/venue/Joystick';
 import { PlayersSheet, type PlayerDoing } from '../components/PlayersSheet';
 import { ProfileCard } from '../components/ProfileCard';
 import { RoomSettingsSheet } from '../components/RoomSettingsSheet';
 import { Sheet } from '../components/Sheet';
 import { useRoomAvatars, useRoomChat, useWorldContext, useWorldEngine } from '../hooks';
 import { worldLayouts } from '../layouts';
-import { useRoomOrientation } from '../orientation';
+import { useRoomOrientation } from '@/shared/venue/orientation';
 import { getActiveWorldRenderer } from '../rendering';
-import { pinchZoom, tiltPitch, turnYaw } from '../rendering/three/camera';
+import { pinchZoom, tiltPitch, turnYaw } from '@/shared/venue/camera';
 import { stageFor, type StageView } from '../stage';
 import { useWorldSessionStore } from '../store/worldSessionStore';
 import { useT, translate } from '@/core/i18n';
@@ -71,27 +72,8 @@ const createStyles = (t: Theme) => ({
   side: { flexShrink: 1, alignItems: 'flex-end' as const, gap: 10, paddingBottom: 28 },
   centered: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.lg, padding: t.spacing.xl, backgroundColor: t.colors.background },
   hintText: { textAlign: 'center' as const, color: t.colors.onHud },
-  thumbBtn: { height: 48, maxWidth: 220, borderRadius: 24, paddingHorizontal: 18, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8, backgroundColor: t.colors.hud },
-  thumbMain: { height: 56, borderRadius: 28, paddingHorizontal: 20, backgroundColor: t.colors.primary },
-  thumbPressed: { opacity: 0.8 },
-  thumbText: { color: t.colors.onHud, fontWeight: '700' as const, fontSize: 15, flexShrink: 1 },
-  thumbTextMain: { color: t.colors.onPrimary },
   toast: { alignSelf: 'center' as const, maxWidth: '100%' as const, paddingHorizontal: 14, paddingVertical: 6, borderRadius: t.radius.pill, backgroundColor: t.colors.hud },
 });
-
-/** A pill for the right thumb: something that can be done where you stand. `main` is the brass one (sit, stand up). */
-function ThumbButton({ icon, label, spoken, main, onPress }: { icon: IconName; label: string; spoken?: string; main?: boolean; onPress: () => void }) {
-  const styles = useStyles(createStyles);
-  const { colors } = useTheme();
-  return (
-    <Pressable style={({ pressed }) => [styles.thumbBtn, main && styles.thumbMain, pressed && styles.thumbPressed]} onPress={onPress} accessibilityRole="button" accessibilityLabel={spoken ?? label}>
-      <Icon name={icon} size={20} color={main ? colors.onPrimary : colors.onHud} />
-      <Text variant="bodyStrong" numberOfLines={1} style={[styles.thumbText, main && styles.thumbTextMain]}>
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
 
 /**
  * The world: the 3D view (every player with their own 3D avatar) + joystick + actions. The 3D view is also the camera control: drag to turn

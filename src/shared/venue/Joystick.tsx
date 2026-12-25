@@ -6,7 +6,7 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useT } from '@/core/i18n';
 import { Icon, Text } from '@/shared/components';
 
-import { sprintZone, type SprintZone } from '../engine/sprintLock';
+import { sprintZone, type SprintZone } from './sprintLock';
 
 const SIZE = 124;
 const KNOB = 56;

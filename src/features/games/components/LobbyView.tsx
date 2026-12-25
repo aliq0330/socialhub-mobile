@@ -84,6 +84,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
   const [view, setView] = useLobbyView();
   const inHall = hall !== undefined && view === 'hall';
   const saidRef = useRef<(() => void) | null>(null);
+  const [showPeople, setShowPeople] = useState(false);
   const [showHow, setShowHow] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Record<string, string | number>>(() => sanitizeSettings(room.gameId, room.settings));
@@ -182,6 +183,13 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
     );
   };
 
+  // the same step as a button of the 3D room
+  const ready = snapshot.me?.isReady === true;
+  const act = lobby.isHost
+    ? { label: room.stake > 0 ? t('chips.lobby.start', { n: formatNumber(room.stake) }) : t('games.lobby.startShort'), icon: 'play' as const, main: true, disabled: busy || !lobby.canStart || short.size > 0, onPress: () => void run(() => gamesService.start(room.id)) }
+    : myRole === 'player'
+      ? { label: ready ? t('games.lobby.setNotReady') : room.stake > 0 ? t('chips.lobby.ready', { n: formatNumber(room.stake) }) : t('games.lobby.setReady'), icon: ready ? ('close' as const) : ('check' as const), main: !ready, disabled: busy || (!ready && me !== null && short.has(me)), onPress: () => void run(() => gamesService.setReady(room.id, !ready)) }
+      : null;
   const actions = (
     <>
       {myRole === 'player' && !lobby.isHost ? (
@@ -203,6 +211,14 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
     <>
       <Sheet visible={showInvite} title={t('games.lobby.invite')} onClose={() => setShowInvite(false)}>
         <InvitePanel roomId={room.id} inRoom={new Set(snapshot.participants.map((p) => p.userId))} />
+      </Sheet>
+      <Sheet visible={showPeople} title={t('common.shared.people')} onClose={() => setShowPeople(false)} scroll>
+        <View style={styles.inner}>
+          {room.code ? <Button label={copied ? t('games.lobby.copied') : `${t('games.lobby.copyCode')} · ${room.code}`} variant="secondary" onPress={() => void copy()} /> : null}
+          <PlayerList people={players} hostId={room.hostId} me={me} canKick={lobby.isHost} onKick={kick} onMakeHost={lobby.isHost ? makeHost : undefined} Tag={PlayerTag} snapshot={snapshot} />
+          {spectators.length > 0 ? <PlayerList people={spectators} hostId={room.hostId} me={me} canKick={lobby.isHost} onKick={kick} /> : null}
+          {players.length < room.maxPlayers ? <Button label={t('games.lobby.invite')} onPress={() => { setShowPeople(false); setShowInvite(true); }} /> : null}
+        </View>
       </Sheet>
       <Sheet visible={showShare} title={t('games.lobby.shareToChat')} onClose={() => setShowShare(false)}>
         <ShareToChatPanel roomId={room.id} />
@@ -244,12 +260,11 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
           line={short.size > 0 ? t('chips.lobby.shortSeat') : waiting}
           error={error}
           connection={connection}
-          actions={actions}
+          action={act}
           said={saidRef}
           onLeave={onLeave}
           onList={() => setView('list')}
-          onChat={() => setShowChat(true)}
-          onInvite={() => setShowInvite(true)}
+          onPeople={() => setShowPeople(true)}
           onPerson={(id) => { const p = players.find((q) => q.userId === id); if (p && lobby.isHost && id !== me) setSeatMenu(p); }}
         />
         {sheets}

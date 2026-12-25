@@ -1,6 +1,6 @@
 import { AnimationController } from './animation.ts';
 import { ConnectionManager, type ConnectionEffect, type ConnectionEvent, type ConnectionOptions, type EndReason } from './connection.ts';
-import { EmoteGate, getEmote } from './interactions.ts';
+import { EmoteGate, getEmote } from '../../../shared/venue/emotes.ts';
 import { isWalkable, nearestInteractionPoint, resolveCollisions } from './layout.ts';
 import { findSeatPath, SEAT_REACH_FAR } from './pathfinding.ts';
 import { createPlayerState, NO_INPUT, seatToOffer, sitAt, sitDown, standUp, stepPlayer, WALK_SPEED, type MoveInput } from './movement.ts';

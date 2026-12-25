@@ -25,7 +25,7 @@ export interface StageScene {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   /** The player's camera, if they may move it. */
-  orbit?: OrbitCamera;
+  orbit?: Pick<OrbitCamera, 'begin' | 'drag' | 'pinch' | 'step'>;
   /** Moves everything on by `dt` seconds; true = something still moves, draw the next picture too. */
   update(dt: number): boolean;
   /** Size of the picture in points. */

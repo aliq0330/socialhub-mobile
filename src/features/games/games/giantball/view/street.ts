@@ -41,7 +41,7 @@ const END = /* i18n-ignore: shader code */ `
 
 /** The street: one mesh for everything built, one for what glows, the ground, and the sky. Its light was worked out in Blender; the ball lights it anew in every picture. */
 /** The light along the houses as a tiny picture (a dot for 4 m): what the wet ground shows on phones without the mirror. */
-function shineMap(): THREE.DataTexture {
+export function shineMap(): THREE.DataTexture {
   const [w, h] = [16, SHINE.length];
   const data = new Uint8Array(w * h * 4);
   SHINE.forEach((row, z) => { for (let x = 0; x < w; x += 1) { for (let n = 0; n < 3; n += 1) data[(z * w + x) * 4 + n] = Math.round((SIGN_LIST.indexOf(row[x * 3 + n]!) / 61) * 255); data[(z * w + x) * 4 + 3] = 255; } });

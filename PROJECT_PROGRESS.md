@@ -79,7 +79,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **3D bekleme odası (2026-12-25, bölüm 10fa):** Gemideki Hain bitti, `CODE_COMPLETE`, PR #205, sahip birleştirmeyi onayladı; telefonda arkadaşlarla denenmesi gerekiyor, beğenilirse beş oyun daha.
+- **3D bekleme odaları (2026-12-25, bölüm 10fb):** altı oyunun hepsinde; `CODE_COMPLETE`, sahip birleştirmeyi önceden onayladı; telefonda arkadaşlarla denenmesi gerekiyor.
 - **SocialHub Racing altı dünya (2026-12-25, bölüm 10ez):** sahibin telefonda denemesi gerekiyor: akıcılık, ısınma, sesler, dört kamera, yeni pistlerde çevrim içi yarış.
 - **Karakterler su gibi (2026-12-24, bölüm 10ey):** bütün oyunların hareketleri; `CODE_COMPLETE`, PR #203, sahip birleştirmeyi onayladı (2026-12-24); telefonda denenmesi gerekiyor.
 - **Android dokunma düzeltmesi (2026-12-24, bölüm 10et):** joystick ve Kafa Topu düğmeleri; `CODE_COMPLETE`, PR sahibin onayını bekliyor; Android telefonda denenmesi gerekiyor.
@@ -276,13 +276,21 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 - **Testler:** tsc temiz; `npm test` 2903/2903 (ana dalla birleşmiş halde); `i18n:check` temiz; lint 0 hata; `tools/rooms/relay-check.mjs` 28/28 (gerçek Worker, yerelde: salonda üç kişi, başkasının adıyla yürüme ve yabancı reddedilir).
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED`. Masaüstü Chromium'da görüldü (dik, yatay, Çok düşük kalite; iki sekme arasında yürüme, dans, sohbet, listeye geçiş) ama sahte oda verisi ve sekmeler arası sahte hatla. **Doğrulanmadı:** telefon, gerçek hesaplarla gerçek oda, salondan maça geçiş, Cloudflare'daki yayın.
 
-## 10fb. Yırtık avatarlar ve açılışta donma (2026-12-25, dal `claude/dazzling-babbage-v4nw5j`, sahibin isteği: "Yakan top … karakterlerin üzerini bir incele", "diğerlerinde de kontrol et", "açılış ekranındaki animasyonun başında donma oluyor"; birleştirme onayı: "Yapınca merge et")
+## 10fb. 3D bekleme odaları: altı oyun, mekan odalarının kontrolleri (2026-12-25, dal `claude/inspiring-sagan-oqetrm`, sahibin isteği: "Mekan odalarındaki gibi yap … kamerada komple alanının içinde olsun", "her oyunu kendi temasında yap bitirince merge et")
+- **Kontroller:** mekan odalarının ifade çarkı (emoji, hareket, dans), sohbet paneli, okunmamış sayısı, son mesaj, joystick ve kamera. Ortak parçalar `src/shared/venue/`ye taşındı; mekan odaları da aynı dosyaları kullanır.
+- **Kamera:** oyuncunun arkasında ve hep salonun içinde; dört duvar ve tavan var, dışarısı yalnız pencereden görünür.
+- **Salonlar:** Gemideki Hain (kalkış salonu, kapatıldı), Ejderha Geçidi (tapınak, altın yumurta, pencerede uçan ejderha), Hangisi Sahte? (gece sınıfı), Dev Top (sokak kulübü, havada duran dev top), Yakan Top (soyunma odası, tribün), Körebe (konak, çeşme). `src/features/games/games/<id>/lobby/`, `tools/games/lobby/`, `assets/games/<id>/lobby*` (6,2 MB).
+- **Sunucu ve veritabanı:** değişmedi.
+- **Testler:** tsc temiz; `npm test` 2882/2882; `i18n:check`, `studio:check`, `enkaz:check` temiz; lint 0 hata.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED`. Masaüstü Chromium'da görüldü (sahte oda verisi, iki sekme: kalp, mesaj, okunmamış sayısı, dans, hazır). **Doğrulanmadı:** telefon (hız, ısınma), gerçek hesaplarla gerçek oda, salondan maça geçiş.
+
+## 10fc. Yırtık avatarlar ve açılışta donma (2026-12-25, dal `claude/dazzling-babbage-v4nw5j`, sahibin isteği: "Yakan top … karakterlerin üzerini bir incele", "diğerlerinde de kontrol et", "açılış ekranındaki animasyonun başında donma oluyor"; birleştirme onayı: "Yapınca merge et")
 - **Yırtıkların nedeni:** uzaktaki oyuncular için kullanılan sade kopya (`kit/stage/thin.ts`) noktaları yere ve resme göre birleştiriyordu; resmin dikişinde iki kenar ayrı yere gidiyor (yarık), ten kumaşın dışına çıkıyordu. Yakan Top'ta kazananlar Orta kalitede de sade kalıyor, kendi oyuncusu her karede sade kopyaya dönüyordu. Derinlik tamponu değildi (iPhone'da 24 bit).
 - **Düzeltme:** `thinGeometry` baştan: aynı yerdeki noktalar birlikte gider, kumaş dışa, ten içe yaslanır, açık kenar düz kalır, ince şeylerin iki yüzü ayrı kalır; eşit parçalar bir kez hesaplanır. Aynı hata **Dev Top, Gemideki Hain ve Ejderha Geçidi'nde de vardı**, hepsi düzeldi. Yakan Top'ta kendi oyuncusu her zaman, maç sonunda herkes tam model (Düşük'te yalnız kazananlar); yakın çekimde diğer üç oyunda da Orta kalitede tam model. Şort ve tayt şeridi yalnız bacağın dışında.
 - **Donmanın nedeni:** yalnız kendi avatarı bekleniyor, ötekiler açılış kamerası uçarken kuruluyordu. **Düzeltme:** herkes yükleme ekranının arkasında (`kit/stage/together.ts`, en çok 9 sn; bekleme salonunda 6 sn), ilk dört kare de orada çizilir (`Stage3D`, bütün 3D oyunlar). Grup oyunlarında sunucuya bağlanma sahne hazır olunca (en geç 12 sn): kimse açılışı kaçırmaz (`useParty`).
 - **Ölçüm (masaüstü Chromium, yazılım WebGL, Orta kalite; açılıştan sonraki 6 sn'de en uzun duraklama):** Yakan Top 306 → 75 ms, Dev Top 141 → 62, Ejderha Geçidi 777-852 → 94-134, Gemideki Hain 166-168 → 113-115. Körebe, Hangisi Sahte?, Kafa Topu, Hava Hokeyi, Bowling'de zaten belirgin duraklama yoktu. Yükleme ekranı bu dört oyunda 0,4-2,3 sn daha uzun. **Telefondaki süreyi göstermez.**
 - **Bedeli:** Orta kalitede oyuncu başına üçgen eskisinden fazla; Yüksek'te benzer ya da az.
-- **Testler:** tsc temiz; `npm test` 2910/2910 (yeni 7: `kit/__tests__/thin.test.ts`); `i18n:check` temiz; lint 0 hata (`src/features/games`).
+- **Testler:** tsc temiz; `npm test` 2928/2928 (`main` ile birleşmiş halde; yeni 7: `kit/__tests__/thin.test.ts`); `i18n:check` temiz; lint 0 hata (`src/features/games`).
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED`. **Doğrulanmadı:** telefon; gerçek kişilerle maçta geç bağlanma; Yakan Top'un maç sonu sahnesi (kural kodda, görülmedi); bekleme salonunun açılışı; Yarış, NIGHTFALL ve Rüzgâr Kuryeleri'nin açılışı (kendi yükleme ekranları var, bu işte bakılmadı).
 
 ## 9. Git ve PR geçmişi
@@ -1937,10 +1945,16 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Açık iş:** 4. adım (sohbet dosyaları R2'ye; sahip panelden R2'yi açar). Herkes yeni sürüme geçince Supabase tarafı `live_link.supabase = false` ile kapatılabilir.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-25 (doksan dördüncü kayıt)
-- **Görev:** Yırtık avatarlar ve oyun açılışında donma (bölüm 10fb).
+- **Tarih:** 2026-12-25 (doksan beşinci kayıt)
+- **Görev:** Yırtık avatarlar ve oyun açılışında donma (bölüm 10fc).
 - **Önemli dosyalar:** `src/features/games/kit/stage/{thin,together}.ts`, `src/features/games/kit/stage/Stage3D.tsx`, `src/features/games/kit/arena/useParty.ts`
-- **Son durum:** bölüm 10fb; PR #207, sahip birleştirmeyi onayladı; telefonda denenmedi.
+- **Son durum:** bölüm 10fc; PR #207, sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-25 (doksan dördüncü kayıt)
+- **Görev:** 3D bekleme odaları altı oyunda, mekan odalarının kontrolleriyle (bölüm 10fb).
+- **Önemli dosyalar:** `src/shared/venue/`, `src/features/games/kit/lobby/`, `src/features/games/games/<id>/lobby/`, `tools/games/lobby/`, `docs/GAME-LOBBY.md`.
+- **Son durum:** bölüm 10fb; sahip birleştirmeyi önceden onayladı; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-25 (doksan üçüncü kayıt)

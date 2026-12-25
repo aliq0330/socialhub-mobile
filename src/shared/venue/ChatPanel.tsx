@@ -3,12 +3,11 @@ import { FlatList, Pressable, TextInput, View, useWindowDimensions } from 'react
 
 import { formatTime, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Avatar, IconButton, Text, withFont } from '@/shared/components';
+import { Avatar, IconButton, Sheet, Text, withFont } from '@/shared/components';
 
-import type { PlayerInfo } from '../engine/types';
-import type { ChatMessage } from '../services/types';
-
-import { Sheet } from './Sheet';
+/** What the panel needs of a line and of a person. */
+export interface ChatLine { id: string; userId: string; body: string; createdAt: string }
+export interface ChatPerson { userId: string; displayName: string; avatarUrl?: string | null }
 
 const createStyles = (t: Theme) => ({
   list: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 250 },
@@ -28,14 +27,18 @@ const MAX = 500;
 interface Props {
   visible: boolean;
   onClose: () => void;
-  messages: readonly ChatMessage[];
-  players: readonly PlayerInfo[];
+  messages: readonly ChatLine[];
+  players: readonly ChatPerson[];
   meId: string;
   canModerate: boolean;
   /** Returns an error message, or null on success. */
   onSend: (body: string) => Promise<string | null>;
   onDelete: (id: string) => void;
   muted: boolean;
+  /** A long press on somebody else's line reports it (rooms of the games, where nobody can delete). */
+  onReport?: (userId: string) => void;
+  /** Longest line. */
+  max?: number;
 }
 
 function time(iso: string): string {
@@ -44,7 +47,7 @@ function time(iso: string): string {
 }
 
 /** In-room text chat: bubbles with face, name and time; emoji shortcuts; 500-character limit; moderator long-press delete. */
-export function ChatPanel({ visible, onClose, messages, players, meId, canModerate, onSend, onDelete, muted }: Props) {
+export function ChatPanel({ visible, onClose, messages, players, meId, canModerate, onSend, onDelete, muted, onReport, max = MAX }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -52,7 +55,7 @@ export function ChatPanel({ visible, onClose, messages, players, meId, canModera
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [quick, setQuick] = useState(false);
-  const listRef = useRef<FlatList<ChatMessage>>(null);
+  const listRef = useRef<FlatList<ChatLine>>(null);
   const byId = new Map(players.map((p) => [p.userId, p]));
 
   const submit = async (body: string) => {
@@ -68,7 +71,7 @@ export function ChatPanel({ visible, onClose, messages, players, meId, canModera
   const { height } = useWindowDimensions();
 
   return (
-    <Sheet visible={visible} title={t('common.shared.roomChat')} onClose={onClose} minHeight={480}>
+    <Sheet visible={visible} title={t('common.shared.roomChat')} onClose={onClose} dim={false} minHeight={480}>
       <FlatList
         ref={listRef}
         style={[styles.list, height < 500 && styles.listLow]}
@@ -81,8 +84,8 @@ export function ChatPanel({ visible, onClose, messages, players, meId, canModera
           return (
             <Pressable
               style={styles.msg}
-              onLongPress={canModerate && item.userId !== meId ? () => onDelete(item.id) : undefined}
-              accessibilityHint={canModerate ? t('multiplayer.chatPanel.longPressDeleteMessage') : undefined}
+              onLongPress={canModerate && item.userId !== meId ? () => onDelete(item.id) : onReport && item.userId !== meId ? () => onReport(item.userId) : undefined}
+              accessibilityHint={canModerate ? t('multiplayer.chatPanel.longPressDeleteMessage') : onReport && item.userId !== meId ? t('games.chat.reportHint') : undefined}
             >
               <Avatar name={name} userId={item.userId} uri={byId.get(item.userId)?.avatarUrl} size={36} />
               <View style={styles.bubble}>
@@ -107,7 +110,7 @@ export function ChatPanel({ visible, onClose, messages, players, meId, canModera
       {quick ? (
         <View style={styles.quick}>
           {QUICK.map((e) => (
-            <Pressable key={e} style={styles.quickBtn} onPress={() => setText((v) => (v + e).slice(0, MAX))} accessibilityRole="button" accessibilityLabel={t('multiplayer.chatPanel.insert', { e })}>
+            <Pressable key={e} style={styles.quickBtn} onPress={() => setText((v) => (v + e).slice(0, max))} accessibilityRole="button" accessibilityLabel={t('multiplayer.chatPanel.insert', { e })}>
               <Text>{e}</Text>
             </Pressable>
           ))}
@@ -118,14 +121,14 @@ export function ChatPanel({ visible, onClose, messages, players, meId, canModera
         <View style={styles.pill}>
           <TextInput
             value={text}
-            onChangeText={(v) => setText(v.slice(0, MAX))}
+            onChangeText={(v) => setText(v.slice(0, max))}
             placeholder={t('multiplayer.chatPanel.saySomething')}
             placeholderTextColor={colors.textSecondary}
             selectionColor={colors.primaryInk}
             accessibilityLabel={t('multiplayer.chatPanel.message')}
             returnKeyType="send"
             onSubmitEditing={() => void submit(text)}
-            maxLength={MAX}
+            maxLength={max}
             style={withFont({ color: colors.text, fontSize: 13, paddingVertical: 0, outlineWidth: 0, outlineStyle: 'solid' })}
           />
         </View>

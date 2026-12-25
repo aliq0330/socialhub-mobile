@@ -11,3 +11,4 @@ export const MARKS: Readonly<Record<string, string | null>> = { side: null, whit
 export const SKIES: Readonly<Record<string, { light: string; sky: string }>> = {
   noon: { light: '#FFFFFF', sky: '#3D66B4' }, morning: { light: '#FFE9CC', sky: '#7E7FA8' }, sunset: { light: '#FFC3A2', sky: '#B0503C' }, lilac: { light: '#E2CCFF', sky: '#6A4BB4' }, moon: { light: '#B4CCFF', sky: '#2F7FC4' }, cherry: { light: '#FFCFE0', sky: '#A8507E' },
 };
+export const pick = <T,>(table: Readonly<Record<string, T>>, key: unknown): T => (typeof key === 'string' && Object.prototype.hasOwnProperty.call(table, key) ? table[key]! : Object.values(table)[0]!);

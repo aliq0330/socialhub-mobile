@@ -1,8 +1,8 @@
 import { AnimationController } from './animation.ts';
 import { DEFAULT_INTERPOLATION, SnapshotBuffer, type InterpolationOptions } from './interpolation.ts';
-import { RemoteEmoteLimiter } from './interactions.ts';
+import { RemoteEmoteLimiter, type PlayerAnimation } from '../../../shared/venue/emotes.ts';
 import type { PresenceMember } from './ports.ts';
-import type { MovementState, PlayerAnimation, PlayerInfo, PlayerState } from './types.ts';
+import type { MovementState, PlayerInfo, PlayerState } from './types.ts';
 import { translate } from '../../../core/i18n/translate.ts';
 
 export interface RemotePlayer {
