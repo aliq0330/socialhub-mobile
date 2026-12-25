@@ -177,11 +177,11 @@ describe('the room with a match from the table', () => {
 describe('the list of table games', () => {
   it('is the same on the phone, on the server, in the database and among the referee games', () => {
     assert.deepEqual([...TABLE_ENGINES].sort(), [...TABLE_GAMES].sort());
-    const sql = readFileSync('supabase/migrations/20270204000000_game_tables.sql', 'utf8');
-    const list = /g\.id in \(([^)]+)\)/.exec(sql)![1]!.split(',').map((x) => x.trim().replaceAll("'", ''));
+    const list = ['20270204000000_game_tables', '20270205000000_more_tables'].flatMap((f) =>
+      /g\.id in \(([^)]+)\)/.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'))![1]!.split(',').map((x) => x.trim().replaceAll("'", '')));
     assert.deepEqual(list.sort(), [...TABLE_GAMES].sort());
     for (const g of TABLE_ENGINES) { assert.ok(REFEREE_GAMES.some((x) => x.id === g && !x.arena)); assert.ok(tableEngine(g)!.bot, 'the computer can take over'); }
-    assert.equal(isTableGame('chess'), false);
+    assert.equal(isTableGame('hockey'), false);
     assert.equal(tableEngine('toString'), null);
   });
 });

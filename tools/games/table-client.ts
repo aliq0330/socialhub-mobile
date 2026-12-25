@@ -126,4 +126,4 @@ setInterval(() => {
 setInterval(() => { if (link?.status === 'on') void state().then((s) => { if (link?.picture && link.picture.active.some((p) => !s.session.active.includes(p))) link.look(); }).catch(() => undefined); }, 2000);
 // Games in which something can be done without being asked again (Renk Fırtınası).
 setInterval(() => { if (!refereed && link?.status === 'on' && link.picture) void play(link.picture.view); }, 400);
-setTimeout(() => { report.status = 'timeout'; console.log(`REPORT ${JSON.stringify(report)}`); process.exit(0); }, 170_000);
+setTimeout(() => { report.status = 'timeout'; console.log(`REPORT ${JSON.stringify(report)}`); process.exit(0); }, 400_000);

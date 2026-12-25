@@ -1,15 +1,18 @@
-// 20270204000000_game_tables.sql (docs/TABLE-SERVER.md) against a LOCAL throwaway Postgres with every migration applied: who may call what, who judges
+// 20270204000000_game_tables.sql and 20270205000000_more_tables.sql (docs/TABLE-SERVER.md) against a LOCAL throwaway Postgres with every migration applied: who may call what, who judges
 // a match, results, rollback. Whole matches with the real server: tools/games/table-live.mjs. Not for production.
 // createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 gt && node supabase/verification/local_referee.mjs gt none && node supabase/verification/local_game_tables.mjs gt
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
+import { TABLE_GAMES } from '../../src/features/games/table/wire.ts';
+
 import { Session, errCode, lit } from './psql.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const ARGS = ['-X', '-h', '/tmp', '-p', '5544', '-U', 'postgres', '-d', process.argv[2] ?? 'gt'];
 const NAME = '20270204000000_game_tables';
+const MORE = '20270205000000_more_tables';
 let passed = 0;
 let failed = 0;
 const check = (name, ok, info = '') => { if (ok) passed += 1; else failed += 1; console.log(ok ? '  PASS' : '  FAIL', name, ok ? '' : JSON.stringify(info).slice(0, 400)); };
@@ -28,7 +31,7 @@ const call = async (role, uid, fn, args) => {
 const server = async (fn, args) => { const r = await call('service_role', null, fn, args); if (r.error) throw new Error(`${fn}: ${r.error}`); return r.value; };
 const file = (f) => { try { execFileSync('psql', [...ARGS, '-q', '-v', 'ON_ERROR_STOP=1', '-f', `${ROOT}${f}`], { stdio: ['ignore', 'ignore', 'pipe'] }); return ''; } catch (e) { return String(e.stderr); } };
 
-check('applies again without an error', file(`migrations/${NAME}.sql`) === '');
+check('both apply again without an error', file(`migrations/${NAME}.sql`) === '' && file(`migrations/${MORE}.sql`) === '');
 await admin('grant usage on schema public, auth to service_role;');
 await admin("update public.chat_limits set max_count = 100000 where action in ('game_action','game_tick','game_room_create','game_join');");
 const users = Array.from({ length: 4 }, () => randomUUID());
@@ -53,7 +56,8 @@ for (const fn of ['table_open(uuid,text)', 'table_who(uuid,text)', 'table_put(uu
 }
 for (const role of ['anon', 'authenticated']) check(`${role} has nothing on table_games`, (await admin(`select has_table_privilege('${role}', 'public.table_games', 'select,insert,update,delete');`)) === 'f');
 check('RLS is on', (await admin("select relrowsecurity from pg_class where oid = 'public.table_games'::regclass;")) === 't');
-check('exactly the six card games', (await admin("select string_agg(game_id, ',' order by game_id) from public.table_games where is_on;")) === 'batak,bluff,colorstorm,king,pisti,rummy51');
+const games = () => admin("select string_agg(game_id, ',' order by game_id) from public.table_games where is_on;");
+check('exactly the games the app knows', (await games()) === [...TABLE_GAMES].sort().join(','), await games());
 
 console.log('== the table server judges');
 let m = await match('pisti', [a, b]);
@@ -109,6 +113,9 @@ check('switched off: the old way', JSON.stringify(await server('table_open', { p
 await admin("update public.table_games set is_on = true where game_id = 'pisti';");
 await leave([a, b], m);
 m = await match('checkers', [a, b]);
+check('a board game is held in the same way', (await server('table_open', { p_room: m.room, p_at: 't0' })).match?.game === 'checkers' && (await refer(m)).held === m.session);
+await leave([a, b], m);
+m = await match('hockey', [a, b]);
 check('any other game: the old way, and nothing is written about it', JSON.stringify(await server('table_open', { p_room: m.room, p_at: 't0' })) === '{}' && !!(await refer(m)).match && (await judge(m)).startsWith('- -'), await judge(m));
 await leave([a, b], m);
 
@@ -126,12 +133,20 @@ for (let i = 0; i < 12; i += 1) {
 check('always exactly one of the two gets it', one === 12, one);
 
 console.log('== rollback');
+m = await match('chess', [a, b]);
+await server('table_open', { p_room: m.room, p_at: 't0' });
+check('the seventeen go back', file(`rollback/${MORE}.down.sql`) === '' && (await games()) === 'batak,bluff,colorstorm,king,pisti,rummy51', await games());
+check('a match that runs there still ends there, a new one goes to the referee', (await put(m, 'end')).ok === true);
+await leave([a, b], m);
+m = await match('chess', [a, b]);
+check('new matches: the old way', JSON.stringify(await server('table_open', { p_room: m.room, p_at: 't0' })) === '{}' && !!(await refer(m)).match);
+await leave([a, b], m);
 m = await match('bluff', [a, b]);
 await server('table_open', { p_room: m.room, p_at: 't0' });
 check('goes', file(`rollback/${NAME}.down.sql`) === '');
 check('a held match is cancelled, the referee judges new ones', (await call('authenticated', a, 'game_state', { room: m.room })).value.room.status === 'cancelled' && !!(await refer(await match('bluff', [a, b]))).match);
 check('nothing is left', (await admin("select count(*) from information_schema.columns where table_name = 'game_sessions' and column_name in ('judge','table_at','table_lost_at');")) === '0' && (await admin("select to_regclass('public.table_games') is null;")) === 't');
-check('and applies again', file(`migrations/${NAME}.sql`) === '');
+check('and both apply again', file(`migrations/${NAME}.sql`) === '' && file(`migrations/${MORE}.sql`) === '' && (await games()) === [...TABLE_GAMES].sort().join(','));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 db.close();

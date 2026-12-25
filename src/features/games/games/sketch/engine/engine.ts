@@ -10,6 +10,8 @@ import { WORDS } from './words.ts';
 export const PICK_MS = 15_000;
 export const REVEAL_MS = 7_000;
 export const MAX_GUESS = 32;
+/** Without seeing the paper the computer guesses only among so few words. */
+const BLIND_GUESSES = 12;
 type Lang = 'tr' | 'en';
 
 export interface SketchEvent {
@@ -250,6 +252,8 @@ export const sketchEngine: RefereeGame<State> = {
     if (v.phase !== 'draw' || v.drawer === me || v.solved.some((x) => x.by === me)) return null;
     const list = fits(v, new Set(v.log.filter((e) => e.text).map((e) => plain(e.text!))));
     const seen = eyes.look?.() ?? null;
+    // The table server has no eyes: playing for somebody whose line is gone, it only guesses once the letters leave few words, instead of filling the chat.
+    if (!seen && (!v.mask.replaceAll(' ', '').match(/[^_]/) || list.length > BLIND_GUESSES)) return null;
     if (seen && seen.length === 0) return null;
     const word = (seen && !(level === 'easy' && rand() < 0.45) ? bestOf(list, seen, level, rand) : null) ?? list[Math.floor(rand() * list.length)];
     return word === undefined ? null : { type: 'guess', text: WORDS[word]![v.lang] };

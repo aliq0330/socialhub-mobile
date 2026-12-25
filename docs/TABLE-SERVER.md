@@ -1,7 +1,13 @@
-# Ortak masa sunucusu: kart oyunları Cloudflare'da
+# Ortak masa sunucusu: hakemli oyunlar Cloudflare'da
 
-Eklendi 2026-12-25 (sahibin isteği: "Peki diğer kart oyunlarını da Okey gibi yapmak"). Altı kart oyununun maçı artık Supabase hakeminde değil, açık bir hat üzerinden Cloudflare'da yönetilir:
-**Pişti, Batak, King, 51, Blöf, Renk Fırtınası.** Odalar, davetler, hızlı eşleşme, fişler, mağaza, ödüller ve hesaplar Supabase'de aynen durur; kurallar ve ekranlar değişmedi.
+Eklendi 2026-12-25 (sahibin isteği: "Peki diğer kart oyunlarını da Okey gibi yapmak"). Aynı gün sahibin onayıyla ("Evet 20 oyunu da taşı") öbür hakemli oyunlar da geldi.
+Bu oyunların maçı artık Supabase hakeminde değil, açık bir hat üzerinden Cloudflare'da yönetilir:
+- **Kart:** Pişti, Batak, King, 51, Blöf, Renk Fırtınası
+- **Tahta:** Satranç, Tavla, Dama, Dörtle, Mangala, Domino, Kızma Birader, Amiral Battı, Şehrin Sahibi
+- **Kelime ve grup:** İsim Şehir, Yasak Kelime, Çiz ve Tahmin Et, Vampir Köylü
+- **3D fizik:** Bilardo, Mini Golf, Basket Atışı, Bowling
+
+Odalar, davetler, hızlı eşleşme, fişler, mağaza, ödüller ve hesaplar Supabase'de aynen durur; kurallar ve ekranlar değişmedi.
 
 ## Neden
 Eski yolda her hamlede bir Edge Function çağrısı, iki veritabanı çağrısı ve odadaki her telefonun durumu yeniden okuması vardır. Yeni yolda durum sunucunun belleğindedir; veritabanına maçın
@@ -15,7 +21,7 @@ başında ve sonunda birer kez gidilir. Telefon da artık her hamleden sonra ver
 | Yedek | `table/ring.ts` |
 | Cloudflare nesnesi | `server/games/src/tables.ts` (`Tables`), Worker `socialhub-games` (`docs/GAMES-SERVER.md`) |
 | Hangi oyunlar | `table/wire.ts` `TABLE_GAMES`, motorlar `games/tables.ts`; veritabanında `table_games` |
-| Veritabanı | `20270204000000_game_tables.sql`: `table_open`, `table_who`, `table_put`, `table_lost`, `referee_open` |
+| Veritabanı | `20270204000000_game_tables.sql`: `table_open`, `table_who`, `table_put`, `table_lost`, `referee_open`; `20270205000000_more_tables.sql`: 17 oyun daha |
 
 Kuralları yine oyunun tek motoru uygular (`games/<id>/engine/engine.ts`, `docs/GAME-REFEREE.md`): sunucu, eski hakem, "bilgisayara karşı" ve testler aynı dosyayı çalıştırır.
 
@@ -28,6 +34,7 @@ Kuralları yine oyunun tek motoru uygular (`games/<id>/engine/engine.ts`, `docs/
 
 ## Kopma, ayrılma, boş masa
 - **Hattı kopan:** 30 saniye beklenir, sonra onun yerine **bilgisayar** oynar (motorun kendi `bot`'u, orta seviye). Ekranda "… için bilgisayar oynuyor" yazar. Dönen kişi yerini hemen geri alır.
+  Çiz ve Tahmin Et'te bilgisayar kâğıdı göremez: çizen koptuysa yeni çizgi gelmez (tur süresi dolar, eskisi gibi), tahmin edenin yerine ancak açılan harfler az kelime bırakınca tahmin yazar.
 - **Odadan ayrılan:** eskisi gibi maçtan çıkar (motorun `leave` kuralı, kayıp yazılır).
 - **Herkes koptu:** 3 dakika sonra maç veritabanına geri konur (`judge = 'free'`). İlk dönen onu kaldığı yerden sürdürür. Kimse dönmezse odayı Supabase'in eski temizliği kapatır.
 - **Sunucu yeniden başladı** (yükleme, arıza): telefonlar yeniden bağlanır, maç yedekten sürer. En kötü durumda son 1,5 saniyenin hamlesi geri alınır.
@@ -44,6 +51,7 @@ iki yol aynı anda sorarsa tam olarak biri alır.
 
 ## Maliyet için alınan kararlar
 - Birçok masa **tek nesnede** durur (`TABLE_OBJECTS`, bugün 1). Kalabalıkta sayı artırılır; süren maçlar olduğu nesnede kalır (`table_at`), yenileri dağılır.
+- **Hesap yükü:** bir maçın bütün hamleleri birkaç ile yüz milisaniye arası işlemci ister; yalnız Bowling (her top yeniden, lobut lobut yuvarlanır) belirgin daha fazla. O yüzden bir Bowling maçı nesnede sekiz masa sayılır (`tableWeight`, `games/tables.ts`; nesne başına en çok 400).
 - **Yedek tek satır:** 1,5 saniyede bir, değişen bütün maçlar birlikte 32 satırlık bir halkaya yazılır; silme yoktur. Sessiz maç halkadan düşmeden önce yeniden taşınır.
 - Hat açıkken telefon veritabanını 5 dakikada bir sorar (odada olduğu bilinsin diye).
 - Maç ve bağlı telefon yokken saat kurulmaz, nesne uyur.
@@ -58,5 +66,6 @@ node --test "src/features/games/table/__tests__/*.test.ts"
 # yerel Postgres (docs/TESTING_GUIDE.md): bütün migration'lar, sonra
 node supabase/verification/local_referee.mjs tables none
 node supabase/verification/local_game_tables.mjs tables     # kim neyi çağırabilir, tek hakem, geri dönüş (ayrı bir veritabanında: sonunda migration'ı geri alıp yeniden kurar)
-node tools/games/table-live.mjs tables                      # gerçek workerd + gerçek Postgres + ayrı süreçlerde oyuncular, yaklaşık 75 sn
+node tools/games/table-live.mjs tables cards                # gerçek workerd + gerçek Postgres + ayrı süreçlerde oyuncular; board, words, sport: öbür oyunlar
+# dördü aynı anda çalışabilir (ayrı portlar), her biri kendi veritabanıyla: createdb -T tables tables2
 ```
