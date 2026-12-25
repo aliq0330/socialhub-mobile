@@ -263,3 +263,403 @@ begin
      group by x.game_id) g), '[]'::jsonb);
 end;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- 5. Friends, requests, blocked and muted people
+-- ---------------------------------------------------------------------------
+
+-- What somebody typed, made safe for LIKE: null when nothing was typed.
+create or replace function public._like_term(search text) returns text
+language sql immutable set search_path = '' as $$
+  select '%' || replace(replace(replace(nullif(lower(btrim(left(coalesce(search, ''), 60))), ''), '\', '\\'), '%', '\%'), '_', '\_') || '%';
+$$;
+
+-- My friends as list_friends gives them, some of them only: internal, for the three functions below.
+create or replace function public._friend_rows(me uuid)
+returns table (user_id uuid, username text, display_name text, avatar_url text, since timestamptz, last_seen_at timestamptz, online boolean)
+language sql stable security definer set search_path = '' as $$
+  select p.id, p.username, p.display_name, p.avatar_url, f.responded_at,
+         case when s.show_online_status then pr.last_seen_at end,
+         coalesce(s.show_online_status and pr.last_seen_at > now() - interval '2 minutes', false)
+    from public.friendships f
+    join public.profiles p on p.id = case when f.requester_id = me then f.addressee_id else f.requester_id end
+    left join public.user_privacy_settings s on s.user_id = p.id
+    left join public.user_presence pr on pr.user_id = p.id
+   where f.status = 'accepted' and me in (f.requester_id, f.addressee_id) and not public.is_blocked_between(p.id, me);
+$$;
+
+-- One page of my friends: online ones first, then who was seen last.
+create or replace function public.friends_page(search text default null, lim integer default 30, off integer default 0)
+returns table (user_id uuid, username text, display_name text, avatar_url text, since timestamptz, last_seen_at timestamptz, online boolean)
+language sql stable security definer set search_path = '' as $$
+  select r.* from public._friend_rows((select auth.uid())) r
+   where public._like_term(search) is null
+      or lower(coalesce(r.display_name, '')) like public._like_term(search) escape '\' or lower(r.username) like public._like_term(search) escape '\'
+   order by r.online desc, r.last_seen_at desc nulls last, lower(coalesce(r.display_name, r.username)), r.user_id
+   limit greatest(1, least(coalesce(lim, 30), 60)) offset greatest(coalesce(off, 0), 0);
+$$;
+
+-- Which of these people are my friends, and whether they are online: for a chat's header and the faces of a venue.
+create or replace function public.friends_among(people uuid[])
+returns table (user_id uuid, username text, display_name text, avatar_url text, since timestamptz, last_seen_at timestamptz, online boolean)
+language sql stable security definer set search_path = '' as $$
+  select r.* from public._friend_rows((select auth.uid())) r where r.user_id = any (people[1:60]);
+$$;
+
+-- The numbers alone, for the profile and the settings, which read the whole lists for them before.
+create or replace function public.friends_summary() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := (select auth.uid());
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  return (select jsonb_build_object('friends', count(*), 'online', count(*) filter (where r.online)) from public._friend_rows(me) r)
+      || jsonb_build_object(
+           'incoming', (select count(*) from public.friendships f where f.status = 'pending' and f.addressee_id = me and not public.is_blocked_between(f.requester_id, me)),
+           'blocked', (select count(*) from public.user_blocks b where b.blocker_id = me),
+           'muted', (select count(*) from public.user_mutes u where u.muter_id = me and (u.expires_at is null or u.expires_at > now())));
+end;
+$$;
+
+-- list_friend_requests in pages. `people`: only the requests with these (the buttons on a notification).
+create or replace function public.friend_requests_page(direction text, lim integer default 30, off integer default 0, people uuid[] default null)
+returns table (id uuid, user_id uuid, username text, display_name text, avatar_url text, created_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select f.id, p.id, p.username, p.display_name, p.avatar_url, f.created_at
+    from public.friendships f
+    join public.profiles p on p.id = case when direction = 'incoming' then f.requester_id else f.addressee_id end
+   where f.status = 'pending'
+     and ((direction = 'incoming' and f.addressee_id = (select auth.uid())) or (direction = 'outgoing' and f.requester_id = (select auth.uid())))
+     and (people is null or p.id = any (people[1:60]))
+     and not public.is_blocked_between(p.id, (select auth.uid()))
+   order by f.created_at desc, f.id
+   limit greatest(1, least(coalesce(lim, 30), 60)) offset greatest(coalesce(off, 0), 0);
+$$;
+
+create or replace function public.blocked_users_page(lim integer default 30, off integer default 0)
+returns table (user_id uuid, username text, display_name text, avatar_url text, blocked_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select p.id, p.username, p.display_name, p.avatar_url, b.created_at
+    from public.user_blocks b join public.profiles p on p.id = b.blocked_id
+   where b.blocker_id = (select auth.uid())
+   order by b.created_at desc, p.id
+   limit greatest(1, least(coalesce(lim, 30), 60)) offset greatest(coalesce(off, 0), 0);
+$$;
+
+create or replace function public.muted_people_page(lim integer default 30, off integer default 0) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(public._person_json(u.muted_id) || jsonb_build_object('muted_at', u.created_at, 'expires_at', u.expires_at) order by u.created_at desc, u.muted_id), '[]'::jsonb)
+    from (select * from public.user_mutes x where x.muter_id = (select auth.uid()) and (x.expires_at is null or x.expires_at > now())
+           order by x.created_at desc, x.muted_id
+           limit greatest(1, least(coalesce(lim, 30), 60)) offset greatest(coalesce(off, 0), 0)) u;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 6. Groups and communities
+-- ---------------------------------------------------------------------------
+
+create or replace function public.group_invites_page(cid uuid, lim integer default 30, off integer default 0) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public._assert_group(cid, (select auth.uid()), 'manage_invites');
+  return coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'expires_at', i.expires_at, 'max_uses', i.max_uses, 'use_count', i.use_count,
+                    'revoked_at', i.revoked_at, 'created_at', i.created_at) order by i.created_at desc, i.id)
+                     from (select * from public.group_invites x where x.conversation_id = cid order by x.created_at desc, x.id
+                            limit greatest(1, least(coalesce(lim, 30), 60)) offset greatest(coalesce(off, 0), 0)) i), '[]'::jsonb);
+end;
+$$;
+
+-- list_community_members with a search and a fixed order: who runs it first, then who has been here longest, banned people last.
+create or replace function public.community_members_page(cid uuid, search text default null, lim integer default 30, off integer default 0) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  me uuid := (select auth.uid());
+  term text := public._like_term(search);
+begin
+  perform public._assert_cm(cid, me, null);
+  return coalesce((select jsonb_agg(jsonb_build_object('user_id', m.user_id, 'role', m.role, 'status', m.status, 'joined_at', m.joined_at, 'muted_until', m.muted_until,
+            'username', m.username, 'display_name', m.display_name, 'avatar_url', m.avatar_url) order by m.place)
+     from (select x.user_id, x.role, x.status, x.joined_at, x.muted_until, p.username, p.display_name, p.avatar_url,
+                  row_number() over (order by (x.status = 'banned'), public._role_rank(x.role) desc, x.joined_at, x.user_id) as place
+             from public.community_members x join public.profiles p on p.id = x.user_id
+            where x.community_id = cid and (x.status = 'active' or public._cm_can(cid, me, 'manage_members'))
+              and (term is null or lower(coalesce(p.display_name, '')) like term escape '\' or lower(p.username) like term escape '\')
+            order by place limit greatest(1, least(coalesce(lim, 30), 100)) offset greatest(0, coalesce(off, 0))) m), '[]'::jsonb);
+end;
+$$;
+
+create or replace function public.join_requests_page(cid uuid, lim integer default 30, off integer default 0) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public._assert_cm(cid, (select auth.uid()), 'review_requests');
+  return coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'user_id', r.user_id, 'message', r.message, 'created_at', r.created_at,
+            'username', p.username, 'display_name', p.display_name, 'avatar_url', p.avatar_url) order by r.created_at, r.id)
+     from (select * from public.community_join_requests x where x.community_id = cid and x.status = 'pending' order by x.created_at, x.id
+            limit greatest(1, least(coalesce(lim, 30), 60)) offset greatest(0, coalesce(off, 0))) r
+     join public.profiles p on p.id = r.user_id), '[]'::jsonb);
+end;
+$$;
+
+create or replace function public.community_invites_page(cid uuid, lim integer default 30, off integer default 0) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public._assert_cm(cid, (select auth.uid()), 'manage_invites');
+  return coalesce((select jsonb_agg(jsonb_build_object('id', i.id, 'expires_at', i.expires_at, 'max_uses', i.max_uses, 'use_count', i.use_count, 'revoked_at', i.revoked_at,
+            'created_at', i.created_at, 'created_by', i.created_by) order by i.created_at desc, i.id)
+     from (select * from public.community_invites x where x.community_id = cid order by x.created_at desc, x.id
+            limit greatest(1, least(coalesce(lim, 30), 60)) offset greatest(0, coalesce(off, 0))) i), '[]'::jsonb);
+end;
+$$;
+
+-- Open reports, the newest first.
+create or replace function public.community_reports_page(cid uuid, lim integer default 30, off integer default 0) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform public._assert_cm(cid, (select auth.uid()), 'view_reports');
+  return coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'reason', x.reason, 'details', x.details, 'status', x.status, 'created_at', x.created_at,
+            'channel_name', x.channel_name, 'message', public._message_json(m),
+            'reporter_name', (select coalesce(p.display_name, p.username) from public.profiles p where p.id = x.reporter_id)) order by x.created_at desc, x.id)
+     from (select r.*, ch.name as channel_name
+             from public.chat_reports r
+             join public.community_channels ch on ch.conversation_id = r.conversation_id
+            where ch.community_id = cid and r.status = 'open' and r.message_id is not null
+            order by r.created_at desc, r.id
+            limit greatest(1, least(coalesce(lim, 30), 60)) offset greatest(0, coalesce(off, 0))) x
+     join public.messages m on m.id = x.message_id), '[]'::jsonb);
+end;
+$$;
+
+-- How many requests and reports wait; null for what I may not see.
+create or replace function public.community_waiting(cid uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := (select auth.uid());
+begin
+  perform public._assert_cm(cid, me, null);
+  return jsonb_build_object(
+    'requests', case when public._cm_can(cid, me, 'review_requests') then (select count(*) from public.community_join_requests r where r.community_id = cid and r.status = 'pending') end,
+    'reports', case when public._cm_can(cid, me, 'view_reports') then (select count(*) from public.chat_reports r join public.community_channels ch on ch.conversation_id = r.conversation_id
+                                                                          where ch.community_id = cid and r.status = 'open' and r.message_id is not null) end);
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 7. Events
+-- ---------------------------------------------------------------------------
+
+-- discover_events in pages (its `event_id` form is still used for one event).
+create or replace function public.events_page(
+  tab text default 'upcoming', event_category text default null, search text default null, lim integer default 30, off integer default 0
+)
+returns table (
+  id uuid, title text, description text, category text, event_type text, venue_id text, starts_at timestamptz, ends_at timestamptz,
+  timezone text, max_participants integer, access text, join_mode text, status text, room_id uuid, owner_id uuid, owner_username text,
+  owner_display_name text, cover_image text, tags text[], rules text, community_id uuid, going_count integer, waitlist_count integer,
+  my_status text, my_role text, updated_at timestamptz
+)
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  me uuid := (select auth.uid());
+  pat text;
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  if tab not in ('featured', 'upcoming', 'live', 'friends', 'community', 'joined', 'created', 'invited', 'past') then raise exception 'invalid_input' using errcode = 'P0001'; end if;
+  if event_category is not null and event_category not in
+     ('concert', 'dj_party', 'music', 'gaming', 'social', 'community_meeting', 'voice_chat', 'movie_night', 'education', 'sports', 'special') then
+    raise exception 'invalid_input' using errcode = 'P0001';
+  end if;
+  pat := public._like_term(search);
+  return query
+    select e.id, e.title, e.description, e.category, e.event_type, e.venue_id, e.starts_at, e.ends_at, e.timezone, e.max_participants, e.access,
+           e.join_mode, e.status, e.room_id, e.owner_id, pr.username, pr.display_name, e.cover_image, e.tags, e.rules, e.community_id,
+           e.going_count,
+           (select count(*)::integer from public.world_event_participants w where w.event_id = e.id and w.status = 'waitlisted'),
+           mp.status, mp.role, e.updated_at
+      from public.world_events e
+      join public.profiles pr on pr.id = e.owner_id
+      left join public.world_event_participants mp on mp.event_id = e.id and mp.user_id = me
+     where public.can_see_event(e.id)
+       and (event_category is null or e.category = event_category)
+         and (pat is null or e.title ilike pat escape '\' or exists (select 1 from unnest(e.tags) t where t ilike pat escape '\'))
+         and case tab
+               when 'upcoming' then e.status in ('scheduled', 'preparing') and e.ends_at > now() and e.access <> 'invite'
+               when 'featured' then e.status in ('scheduled', 'preparing', 'live', 'paused') and e.ends_at > now() and e.access = 'public'
+               when 'live' then e.status in ('live', 'paused', 'ending')
+               when 'friends' then e.status in ('scheduled', 'preparing', 'live', 'paused') and e.ends_at > now() and e.owner_id <> me and public.are_friends(e.owner_id, me)
+               when 'community' then e.status in ('scheduled', 'preparing', 'live', 'paused') and e.ends_at > now() and e.community_id is not null and public.is_community_member(e.community_id)
+               when 'joined' then mp.status = 'going' and e.status in ('scheduled', 'preparing', 'live', 'paused') and e.ends_at > now()
+               when 'created' then e.owner_id = me and e.status <> 'cancelled'
+               when 'invited' then mp.status = 'invited' and e.status in ('scheduled', 'preparing', 'live', 'paused') and e.ends_at > now()
+               else (e.status = 'ended' or (e.status in ('scheduled', 'cancelled') and e.ends_at <= now())) and (e.owner_id = me or mp.status in ('going', 'left'))
+             end
+     order by case when tab = 'past' then null else (e.status in ('live', 'paused', 'ending')) end desc nulls last,
+              case when tab = 'featured' then e.going_count end desc nulls last,
+              case when tab = 'past' then e.starts_at end desc nulls last,
+              e.starts_at, e.id
+     limit greatest(1, least(coalesce(lim, 30), 60)) offset greatest(coalesce(off, 0), 0);
+end;
+$$;
+
+-- The people of an event in pages. `view`: going (and, for whoever runs it, first the requests, then the waiting list and the removed), or invited
+-- (only for whoever runs it).
+create or replace function public.event_people_page(eid uuid, view text default 'going', search text default null, lim integer default 30, off integer default 0)
+returns table (user_id uuid, username text, display_name text, avatar_url text, role text, status text, since timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  me uuid := (select auth.uid());
+  staff boolean;
+  term text := public._like_term(search);
+  wanted text[];
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  if view is null or view not in ('going', 'invited') then raise exception 'invalid_input' using errcode = 'P0001'; end if;
+  if not public.can_see_event(eid) then raise exception 'not_found' using errcode = 'P0001'; end if;
+  staff := public._event_staff(eid, me) is not null;
+  wanted := case when view = 'invited' then case when staff then array['invited'] else array[]::text[] end
+                 when staff then array['requested', 'going', 'waitlisted', 'removed', 'blocked'] else array['going'] end;
+  return query
+    select p.user_id, pr.username, pr.display_name, pr.avatar_url, p.role, p.status, p.updated_at
+      from public.world_event_participants p
+      join public.profiles pr on pr.id = p.user_id
+     where p.event_id = eid and p.status = any (wanted)
+       and (p.user_id = me or not public.is_blocked_between(me, p.user_id))
+       and (term is null or lower(coalesce(pr.display_name, '')) like term escape '\' or lower(pr.username) like term escape '\')
+     order by array_position(wanted, p.status), (p.role = 'co_host') desc, (p.role <> 'audience') desc, p.updated_at, p.user_id
+     limit greatest(1, least(coalesce(lim, 30), 60)) offset greatest(coalesce(off, 0), 0);
+end;
+$$;
+
+-- event_people_meta for the people on the screen only.
+create or replace function public.event_people_meta_of(eid uuid, people uuid[])
+returns table (user_id uuid, friend boolean, requested boolean, mutual integer, new_member boolean)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  me uuid := (select auth.uid());
+  staff boolean;
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  if not public.can_see_event(eid) then raise exception 'not_found' using errcode = 'P0001'; end if;
+  staff := public._event_staff(eid, me) is not null;
+  return query
+    with mine as materialized (select case when a.user_low = me then a.user_high else a.user_low end as id from public.friendships a where a.status = 'accepted' and me in (a.user_low, a.user_high))
+    select w.user_id,
+           exists (select 1 from mine where mine.id = w.user_id),
+           exists (select 1 from public.friendships f where f.user_low = least(me, w.user_id) and f.user_high = greatest(me, w.user_id) and f.status = 'pending'),
+           (select count(*)::integer from mine
+             where mine.id <> w.user_id
+               and exists (select 1 from public.friendships b where b.user_low = least(mine.id, w.user_id) and b.user_high = greatest(mine.id, w.user_id) and b.status = 'accepted')),
+           p.created_at > now() - interval '30 days'
+      from public.world_event_participants w
+      join public.profiles p on p.id = w.user_id
+     where w.event_id = eid and w.user_id = any (people[1:60]) and (w.status = 'going' or staff)
+       and (w.user_id = me or not public.is_blocked_between(me, w.user_id));
+end;
+$$;
+
+-- For whoever runs the event: how many are invited, and which of my friends have no part in it yet.
+create or replace function public.event_invited_count(eid uuid) returns integer
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := (select auth.uid());
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  if not public.can_see_event(eid) then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if public._event_staff(eid, me) is null then return null; end if;
+  return (select count(*) from public.world_event_participants p where p.event_id = eid and p.status = 'invited' and not public.is_blocked_between(me, p.user_id));
+end;
+$$;
+
+create or replace function public.event_friends_to_invite(eid uuid, search text default null, lim integer default 30, off integer default 0)
+returns table (user_id uuid, username text, display_name text, avatar_url text)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+declare
+  me uuid := (select auth.uid());
+  term text := public._like_term(search);
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  if not public.can_see_event(eid) then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if public._event_staff(eid, me) is null then raise exception 'forbidden' using errcode = 'P0001'; end if;
+  return query
+    select r.user_id, r.username, r.display_name, r.avatar_url from public._friend_rows(me) r
+     where not exists (select 1 from public.world_event_participants p where p.event_id = eid and p.user_id = r.user_id)
+       and (term is null or lower(coalesce(r.display_name, '')) like term escape '\' or lower(r.username) like term escape '\')
+     order by r.online desc, r.last_seen_at desc nulls last, lower(coalesce(r.display_name, r.username)), r.user_id
+     limit greatest(1, least(coalesce(lim, 30), 60)) offset greatest(coalesce(off, 0), 0);
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 8. Who may call them: signed-in people, and nobody the internal ones
+-- ---------------------------------------------------------------------------
+do $$
+declare f text;
+begin
+  foreach f in array array[
+    'public._conversation_rows(uuid, uuid[])',
+    'public.conversation_page(text, text, integer, boolean, timestamptz, uuid)',
+    'public.conversation_changes(uuid[], timestamptz)',
+    'public.get_receipts_of(uuid, uuid[])',
+    'public._if_changed(jsonb, text)',
+    'public.land_map_seen(text)',
+    'public.building_get_seen(uuid, text)',
+    'public.land_area_seen(text, jsonb)',
+    'public.room_page(text, integer, text, text, uuid, text)',
+    'public.room_faces_seen(text, uuid[], text)',
+    'public.list_events_seen(boolean, text)',
+    'public.game_catalog_seen(text)',
+    'public.economy_seen(text, text, text)',
+    'public.missions_waiting()',
+    'public._like_term(text)',
+    'public._friend_rows(uuid)',
+    'public.friends_page(text, integer, integer)',
+    'public.friends_among(uuid[])',
+    'public.friends_summary()',
+    'public.friend_requests_page(text, integer, integer, uuid[])',
+    'public.blocked_users_page(integer, integer)',
+    'public.muted_people_page(integer, integer)',
+    'public.group_invites_page(uuid, integer, integer)',
+    'public.community_members_page(uuid, text, integer, integer)',
+    'public.join_requests_page(uuid, integer, integer)',
+    'public.community_invites_page(uuid, integer, integer)',
+    'public.community_reports_page(uuid, integer, integer)',
+    'public.community_waiting(uuid)',
+    'public.events_page(text, text, text, integer, integer)',
+    'public.event_people_page(uuid, text, text, integer, integer)',
+    'public.event_people_meta_of(uuid, uuid[])',
+    'public.event_invited_count(uuid)',
+    'public.event_friends_to_invite(uuid, text, integer, integer)'] loop
+    execute format('revoke execute on function %s from public, anon, authenticated', f::regprocedure);
+  end loop;
+  foreach f in array array[
+    'public.conversation_page(text, text, integer, boolean, timestamptz, uuid)',
+    'public.conversation_changes(uuid[], timestamptz)',
+    'public.get_receipts_of(uuid, uuid[])',
+    'public.land_map_seen(text)',
+    'public.building_get_seen(uuid, text)',
+    'public.land_area_seen(text, jsonb)',
+    'public.room_page(text, integer, text, text, uuid, text)',
+    'public.room_faces_seen(text, uuid[], text)',
+    'public.list_events_seen(boolean, text)',
+    'public.game_catalog_seen(text)',
+    'public.economy_seen(text, text, text)',
+    'public.missions_waiting()',
+    'public.friends_page(text, integer, integer)',
+    'public.friends_among(uuid[])',
+    'public.friends_summary()',
+    'public.friend_requests_page(text, integer, integer, uuid[])',
+    'public.blocked_users_page(integer, integer)',
+    'public.muted_people_page(integer, integer)',
+    'public.group_invites_page(uuid, integer, integer)',
+    'public.community_members_page(uuid, text, integer, integer)',
+    'public.join_requests_page(uuid, integer, integer)',
+    'public.community_invites_page(uuid, integer, integer)',
+    'public.community_reports_page(uuid, integer, integer)',
+    'public.community_waiting(uuid)',
+    'public.events_page(text, text, text, integer, integer)',
+    'public.event_people_page(uuid, text, text, integer, integer)',
+    'public.event_people_meta_of(uuid, uuid[])',
+    'public.event_invited_count(uuid)',
+    'public.event_friends_to_invite(uuid, text, integer, integer)'] loop
+    execute format('grant execute on function %s to authenticated', f::regprocedure);
+  end loop;
+end $$;
