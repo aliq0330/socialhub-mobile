@@ -1,3 +1,4 @@
+/* global racing -- made by page.ts, in the browser */
 /**
  * Pictures and numbers of a circuit without a phone (SwiftShader draws it on the processor: the speed says nothing about a phone).
  *   node tools/racing/preview/run.cjs <out dir> <track id> <level> [844x390] <what>...
