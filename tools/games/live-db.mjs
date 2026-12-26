@@ -55,7 +55,8 @@ export async function liveDb(database, port, functions = {}) {
       res.end(await r.text());
     })().catch((e) => { res.statusCode = 500; res.end(JSON.stringify({ message: String(e) })); }));
   }).listen(port);
-  await admin('grant usage on schema public, auth to service_role;');
+  // Several tests may start at the same time on one database: one after the other here.
+  await admin('begin; select pg_advisory_xact_lock(58201); grant usage on schema public, auth to service_role; commit;');
   await admin("update public.chat_limits set max_count = 100000 where action in ('game_action','game_tick','game_room_create','game_join');");
   const person = async (name = 'T') => {
     const u = randomUUID();
