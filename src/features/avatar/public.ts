@@ -6,3 +6,5 @@ export { AVATAR_HEIGHT_CM, createDefaultCreatorConfig, normalizeCreatorConfig } 
 export { IDLE_CLIP, clipPace } from './creator3d/engine/animations.ts';
 export { AVATAR_CLIPS, type AvatarClipId } from './creator3d/engine/types.ts';
 export type { AvatarCreatorConfig, Sex as AvatarSex } from './creator3d/engine/types.ts';
+/** Where the eyes and the head joint of a face are in the rest pose (a game draws a mask there). */
+export { landmarksFor } from './creator3d/engine/faceModels.ts';

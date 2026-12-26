@@ -1119,11 +1119,56 @@ def dodgeball():
     return s.finish(.3, 1.6, 9500)
 
 
-PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, giantball, hideseek, estate, checkers, fourup, mangala, domino, king, rummy51, bluff, dragon, dodgeball, wind_reef, wind_canyon, wind_bosphorus, wind_glacier, wind_volcano)}
+def copsrobbers():
+    """A chase through the neighbourhood, like the films of the seventies: a walking bass on tiptoe, a guitar that scratches, a sneaking clarinet and
+    brass that shouts; darbuka in the breath. A minor with a hijaz turn, 142 bpm, 48 bars."""
+    s = Track(142, 48)
+    prog = ['Am', 'Am', 'Dm', 'Am', 'F', 'G', 'E', 'E'] * 6
+    walk = {'Am': 'A1 C2 D2 E2 G2 E2 D2 C2', 'Dm': 'D2 F2 A2 F2 C3 A2 F2 E2', 'F': 'F1 A1 C2 D2 F2 D2 C2 A1', 'G': 'G1 B1 D2 E2 G2 E2 D2 B1', 'E': 'E2 E2 F2 E2 D2 B1 G#1 B1'}
+    tri = {'Am': ['C4', 'E4', 'G4'], 'Dm': ['C4', 'F4', 'A4'], 'F': ['C4', 'F4', 'A4'], 'G': ['B3', 'D4', 'G4'], 'E': ['B3', 'D4', 'G#4']}
+    for i, c in enumerate(prog):
+        at = i * 4; part = i // 8  # 0 tiptoe, 1 chase, 2 tune, 3 breath with darbuka, 4 tune higher, 5 everything
+        low = walk[c].split()
+        for k, n in enumerate(low):
+            if part in (0, 3):
+                if k % 2 == 0: s.add(upright(n, .34, .95), at + k * .5, .95, 0, .08)
+            else:
+                s.add(bass(n, .24, 1 if k % 2 == 0 else .7, .55), at + k * .5, .52, 0, .05); s.add(upright(n, .2, .5), at + k * .5, .4, 0, .05)
+        # the scratching guitar: short, dark, off the beat
+        for k, e in enumerate((.5, .75, 1.5, 2.25, 2.5, 3.5) if part in (1, 2, 4, 5) else (1.5, 3.5)):
+            for m in tri[c]: s.add(pluck(midi(m) + 12 * (k % 3 == 2), .07, .6 if k % 2 else .85, .9), at + e, .26, .45, .1)
+        if part in (2, 4, 5):
+            for m, w in zip(tri[c], (-.5, 0, .5)): s.add(pad(m, 4 * s.beat, .8, 1800), at, .24, w, .5)
+        if part == 3:
+            for m, w in zip(tri[c], (-.5, 0, .5)): s.add(pad(midi(m) - 12, 4.1 * s.beat, .8, 900), at, .5, w, .6)
+            for e, f, v in ((0, dum, 1), (.75, tek, .6), (1.25, tek, .7), (2, dum, .85), (2.5, tek, .5), (2.75, tek, .6), (3.25, tek, .8), (3.75, tek, .5)): s.add(f(v), at + e, .7, -.15, .22)
+        if part in (1, 2, 4, 5):
+            for e, v in ((0, 1), (.75, .6), (2.25, .85), (2.75, .55)): s.add(kick(v, 135, 48, .2), at + e, .72, 0, .04)
+            for e in (1, 3): s.add(snare(.95, .16), at + e, .46, .05, .16)
+            for e in (1.75, 3.75): s.add(snare(.3, .08), at + e, .4, .05, .16)
+        if i % 8 == 7:
+            for k in range(6): s.add(tom(('A3', 'A3', 'E3', 'E3', 'C3', 'A2')[k], .8), at + 2.5 + k * .25, .5, .5 - k * .2, .2)
+        if i % 8 == 0 and part: s.add(bell('A6', 1.8, .5), at, .14, -.4, .7)
+    s.beatline(woodblock, 'x..x..x.', .5, 0, 8, gain=.34, pan=-.4)
+    s.beatline(hat, 'x.o.x.o.', .5, 0, 8, gain=.3, pan=.3)
+    for at, n in ((32, 16), (128, 16)): s.beatline(hat, 'xoxoxoxoxoxoxoxo', .25, at, n, gain=.27, pan=.3); s.beatline(shaker, '..x...x.', .5, at, n, gain=.5, pan=-.35)
+    s.beatline(shaker, 'x.xox.xo', .25, 96, 16, gain=.4, pan=.4)
+    sneak = 'A4:.5 -:.5 C5:.5 -:.5 E5:.5 D#5:.5 E5:.5 -:.5 A4:.5 -:.5 C5:.5 B4:.5 A4:1 -:1 D5:.5 -:.5 F5:.5 -:.5 A5:.5 G#5:.5 A5:.5 -:.5 E5:.5 D5:.5 C5:.5 B4:.5 A4:1 -:1 F4:.5 A4:.5 C5:.5 F5:.5 E5:1 C5:1 D5:.5 B4:.5 G4:.5 B4:.5 D5:1.5 -:.5 E5:.5 F5:.5 G#5:.5 F5:.5 E5:1 D5:.5 C5:.5 B4:.5 C5:.5 D5:.5 B4:.5 G#4:1 -:1'
+    s.line(lambda n, d, v: bow(n, d, v), sneak, 0, .42, -.15, .35)
+    s.line(brass, 'A4:1.5 C5:.5 E5:1.5 D5:.5 C5:.5 D5:.5 E5:1 A4:2 D5:1.5 F5:.5 A5:1.5 G5:.5 E5:1 C5:1 A4:2 F5:1 E5:.5 D5:.5 C5:1 F5:1 G5:1 F5:.5 E5:.5 D5:1 G5:1 G#5:1.5 F5:.5 E5:1 D5:1 E5:3 -:1', 64, .5, .1, .3)
+    s.line(lambda n, d, v: bow(n, d, v), 'E5:2 F5:1 E5:1 D5:1 C5:1 A4:2 F5:2 A5:1 F5:1 E5:3 -:1 C5:2 F5:1 E5:1 D5:2 G5:1 F5:1 E5:1 F5:1 G#5:1 F5:1 E5:4', 96, .46, -.1, .6)
+    s.line(brass, 'A4:1.5 C5:.5 E5:1.5 D5:.5 C5:.5 D5:.5 E5:1 A4:2 D5:1.5 F5:.5 A5:1.5 G5:.5 E5:1 C5:1 A4:2 F5:1 E5:.5 D5:.5 C5:1 F5:1 G5:1 F5:.5 E5:.5 D5:1 G5:1 G#5:1.5 F5:.5 E5:1 D5:1 E5:3 -:1', 128, .46, .15, .3)
+    s.line(lambda n, d, v: mallet(n, d, v), sneak.replace('5:', '6:').replace('4:', '5:'), 128, .2, -.4, .3)
+    s.line(brass, '[A4,E5]:.5 -:1 [A4,E5]:.5 -:1 [C5,G5]:1 [A4,E5]:.5 -:1 [G4,D5]:.5 [A4,E5]:2 [D5,A5]:.5 -:1 [D5,A5]:.5 -:1 [F5,C6]:1 [A4,E5]:.5 -:1 [C5,G5]:.5 [A4,E5]:2 [F4,C5]:.5 -:1 [F4,C5]:.5 [A4,F5]:2 [G4,D5]:.5 -:1 [G4,D5]:.5 [B4,G5]:2 [G#4,E5]:.5 -:1 [G#4,E5]:.5 -:1 [B4,F5]:1 [B4,E5]:3 -:1', 160, .42, .1, .3)
+    s.line(lambda n, d, v: bow(n, d, v), sneak, 160, .3, -.35, .35)
+    return s.finish(.2, 1.0, 12500)
+
+
+PIECES = {f.__name__: f for f in (copsrobbers, battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, giantball, hideseek, estate, checkers, fourup, mangala, domino, king, rummy51, bluff, dragon, dodgeball, wind_reef, wind_canyon, wind_bosphorus, wind_glacier, wind_volcano)}
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[1:] or PIECES:
         x = PIECES[name]()
-        save(x, OUT / f'{name}.m4a', '96k' if x.shape[1] < 70 * SR else '92k')  # a long piece stays under 900 KB, too
+        save(x, OUT / f'{name}.m4a', '96k' if x.shape[1] < 70 * SR else '92k' if x.shape[1] < 77 * SR else '84k')  # a long piece stays under 900 KB, too
         print(name, f'{x.shape[1] / SR:.1f} s', f'{(OUT / f"{name}.m4a").stat().st_size // 1024} KB')

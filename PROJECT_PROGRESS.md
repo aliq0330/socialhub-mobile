@@ -82,6 +82,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Hırsız Polis (2026-12-26, bölüm 10fn):** mahallenin örnek görüntüsü hazır; sahip beğenirse oyuna geçilecek.
 - **Veri çekme azaltma (2026-12-25, bölüm 10fh):** yedi maddenin hepsi yapıldı; sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
 - **3D bekleme odaları (2026-12-25, bölüm 10fb):** altı oyunun hepsinde; `CODE_COMPLETE`, sahip birleştirmeyi önceden onayladı; telefonda arkadaşlarla denenmesi gerekiyor.
 - **SocialHub Racing altı dünya (2026-12-25, bölüm 10ez):** sahibin telefonda denemesi gerekiyor: akıcılık, ısınma, sesler, dört kamera, yeni pistlerde çevrim içi yarış.
@@ -2055,7 +2056,37 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Ses bağlandı (2026-12-26):** sahip izni ekledi; SFU ve TURN açıldı, `/status` → `ready: true, turn: true`.
 - **Gerçek SFU'da görülen fark ve düzeltmesi:** servis, ilk paketi gelmemiş ses için beklemeden "yok" diyor ve yeni bağlantıda yine de teklif döndürüyor. `Hall` artık 0,25 sn sonra yeniden soruyor (eskiden 1,5 sn) ve gelen teklifi cevaplatıyor; test taklidi de gerçeğine benzetildi. Birim testleri 24/24, `tools/voice/live.mjs` 20 + 14 + 7 hatasız. Komutların hepsini gerçek servis kabul etti; **sesin kendisi gerçek serviste denenmedi** (buranın ağı UDP geçirmiyor).
 
+## 10fn. Hırsız Polis: mahallenin örnek görüntüsü (2026-12-26, dal `claude/kind-wozniak-c30lc4`, sahibin isteği: "başla mahallenin görüntüsünü hazırla")
+- **Karar:** çocukluk oyunlarından konuşulan fikirler arasından sahip **Hırsız Polis**'i seçti (4'e 4, basit ve rekabetçi). Yeni 3D oyunun mekânı önce gösterilir (açık PR #199'daki kural), bu yüzden **oyun kodu yazılmadı**; yalnız örnek resimler yapıldı.
+- **Önerilen kurallar (sahip henüz tek tek onaylamadı; sayılar denenince değişir):** iki yarı, 3'er dakika, taraflar değişir; hırsız altını alır (2 sn, en çok 3, her altın yavaşlatır, alarm çalar) ve sığınağa götürür; polis atılarak yakalar (ıskalarsa 1 sn yerde); yakalanan hapse girer, arkadaşı kapıda 2 sn durursa herkes çıkar, kimse gelmezse 20 sn sonra çıkar; son 30 sn altın iki puan; eşitlikte tek altınlı son tur. İlk sürümde alet, elmas, rütbe, lig ve oyuncu evleri yok.
+- **Yapılan:** `tools/games/copsrobbers/` (`fetch.py`, `people.py`, `street.py`, `hud.py`): eski İstanbul mahallesi kodla kuruldu (meydan, çeşme, çınar, dört ada, damlar, dar aralıklar, kuyumcu, bakkal, banka, fırın, kahvehane, berber, pazar, konak, karakol + hapis, eski depo = sığınak); dokular ve küçük eşyalar Poly Haven (CC0, depoya konmadı); kişiler uygulamanın iki avatarı, kayıtlı kıyafet ve hareketleriyle. Altı resim: `docs/design/hirsiz-polis/`.
+- **Resimler hakkında dürüst not:** Blender'da (Cycles) çizildi, telefondan ekran görüntüsü değildir; düğmeler taslaktır. Telefonda ışık önceden hesaplanır, ince eşyalar sadeleşir. Hız hiç ölçülmedi.
+- **Durum:** örnek resimler hazır, sahibin beğenisi bekleniyor. Uygulama kodu ve veritabanı değişmedi, bu yüzden test takımı çalıştırılmadı. Sırada (onaydan sonra): kural motoru + bilgisayar oyuncular, önce tek başına denenebilir kovalamaca.
+
+## 10fo. Hırsız Polis: oyunun tamamı (2026-12-26, dal `claude/kind-wozniak-c30lc4`, sahibin isteği: "yapmaya başla komple yap ... yap bitir ve merge et")
+- **Karar:** sahip mahalleyi beğendi, farklı saatler ve hava durumları istedi, "en düşük telefonda dahi akışkan, kaliteden ödün verme" dedi ve birleştirmeyi baştan onayladı.
+- **Oyun (`copsrobbers`, `docs/COPS-ROBBERS.md`):** 4 hırsıza karşı 4 polis, boş yerleri bilgisayar doldurur; iki yarı (2/3/4 dk), taraflar değişir, çok altın kaçıran kazanır, eşitlikte meydandaki tek mücevher için son tur. Atılarak yakalama, hapis ve kurtarma, sis, düdük, kayma, damlar, üç tel, oluk, gazoz, büyük mücevher, son 30 sn çift altın. Kurallar arena sunucusunda; telefon yalnız kendi gövdesini önden yürütür.
+- **Mahalle:** ölçüler motordan alınır, Blender'da kodla kurulur (`tools/games/copsrobbers/`), ışığı öğlen, akşamüstü, gece ve bulutlu gün için önceden hesaplanır; yağmur, kar (ayak izi), sis bunların üstüne gelir. Telefonda canlı ışık ve gölge haritası yok.
+- **Platform:** kendi görünüşü, kapağı, müziği (81 sn) ve 4 yeni sesi; mağazası (6 raf, 31 fotoğraf, 3 galibiyet gösterisi); ödül ve mağaza satırları (`20270211000000_games_wave16.sql` + geri alma); sesli sohbet yalnız kendi takımıyla; 3D bekleme salonu (eski deponun içi).
+- **1000 dosya sınırı:** yeni oyunla güncelleme 1009 dosya oluyordu (EAS kabul etmez, telefona güncelleme gitmezdi). Mağaza fotoğraflarının 102 yaprağı artık 6 pakette (`store-<n>.bin`, `tools/packs.mjs`); yaklaşık 95 dosyalık yer açıldı. Bütün oyunların mağaza resimleri bu yoldan okunur.
+- **Ayrıca düzeltildi:** `local_referee.mjs` arena taklidi eskimişti (yeni adres biçimi), Yakan Top ve Dev Top doğrulaması da bu yüzden kalıyordu.
+- **Ölçüm (tarayıcı, telefon değil):** sokakta 28-42 çizim / 68-140 bin üçgen (Otomatik), en çok 84 / 175 bin; Düşük 28-31 / 51-67 bin. Sunucu: iki maç bir çekirdeğin %5,6'sı.
+- **Testler (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` 3203/3203; `i18n:check` 63/63; lint: kalan 5 hata bu makinede ENKAZ ve ses sunucusunun paketleri kurulu olmadığı için (CI'da kurulu); `check-migrations` geçti (74 migration); yerel Postgres 16: hakem copsrobbers 70/70 (Yakan Top, Dev Top, Körebe 70/70, Hava Hokeyi 45/45), mağaza 197/0, indirimler 50/0, çipler 149/0, ses 15/0; `arena-live.mjs`: iki tam maç hem Node sunucusunda hem Cloudflare sürümünde (`wrangler dev`) baştan sona doğru bitti; tarayıcıda baştan sona bir maç ve bekleme salonu gözle bakıldı (yan ve dik ekran, öğlen/akşamüstü/gece, açık/yağmur/kar/sis).
+- **Durum:** `REALTIME_CONNECTED` (yerel sunucuyla). **Telefonda denenmedi**: akıcılık, ısınma ve dokunma hissi yalnız gerçek telefonda anlaşılır. Gerçek sekiz kişiyle denenmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-26 (yüz beşinci kayıt)
+- **Görev:** Hırsız Polis, oyunun tamamı (bölüm 10fo).
+- **Önemli dosyalar:** `src/features/games/games/copsrobbers/`, `tools/games/copsrobbers/`, `assets/games/copsrobbers/`, `supabase/migrations/20270211000000_games_wave16.sql`, `docs/COPS-ROBBERS.md`, `tools/packs.mjs`
+- **Son durum:** bölüm 10fo; sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-26 (yüz dördüncü kayıt)
+- **Görev:** Hırsız Polis, mahallenin örnek görüntüsü (bölüm 10fn).
+- **Önemli dosyalar:** `tools/games/copsrobbers/`, `docs/design/hirsiz-polis/`.
+- **Son durum:** sahip beğendi; oyun bölüm 10fo'da yapıldı.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-25 (yüz üçüncü kayıt)
 - **Görev:** Okey ve NIGHTFALL ortak odalarda, bütün oyunlarda sesli sohbet (bölüm 10fl, 10fm).
 - **Önemli dosyalar:** `src/features/voice/{talk,live}/`, `server/voice/`, `tools/voice/`, `tools/workers/link-sfu.mjs`, `supabase/migrations/202702{08,09,10}000000_*.sql`, `docs/VOICE.md`

@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 
 import { computeCamera, fitCamera } from '../../../../shared/venue/camera.ts';
 import { EMOTES } from '../../../../shared/venue/emotes.ts';
+import { PLAN as copsrobbers } from '../../games/copsrobbers/lobby/plan.ts';
 import { PLAN as dodgeball } from '../../games/dodgeball/lobby/plan.ts';
 import { PLAN as dragon } from '../../games/dragon/lobby/plan.ts';
 import { PLAN as giantball } from '../../games/giantball/lobby/plan.ts';
@@ -12,7 +13,7 @@ import { PLAN as starship } from '../../games/starship/lobby/plan.ts';
 import { spaceOf } from '../lobby/space.ts';
 import { apart, BODY, Other, REST_MS, SEND_MS, SPEED, Speaker, WALK, encodeLobby, readLobby, settle, spotOf, walk, type LobbyPlan, type Pose } from '../lobby/walk.ts';
 
-const PLANS: Record<string, LobbyPlan> = { starship, dragon, hideseek, giantball, dodgeball, korebe };
+const PLANS: Record<string, LobbyPlan> = { starship, dragon, hideseek, giantball, dodgeball, korebe, copsrobbers };
 const free = (p: { x: number; z: number }, plan: LobbyPlan): boolean => { const q = { x: p.x, z: p.z }; settle(q, plan); return Math.hypot(q.x - p.x, q.z - p.z) < 0.005; }; // half a centimetre: a corner between two things is left step by step
 const ME = 'me';
 const at = (x: number, z: number, more: Partial<Pose> = {}): Pose => ({ x, z, r: 0, v: 0, e: null, ...more });

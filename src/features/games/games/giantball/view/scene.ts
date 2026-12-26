@@ -15,7 +15,7 @@ import { TEAMS, type BallLook } from '../skins';
 
 import { createBall } from './ball';
 import { loadCars } from './cars';
-import { createFx } from './fx';
+import { createFx } from '../../../kit/stage/fx';
 import type { Look } from './look';
 import { createPlayers, type Shown } from './players';
 import { MIRRORED, loadStreet } from './street';

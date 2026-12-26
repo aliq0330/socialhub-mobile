@@ -16,13 +16,14 @@ const GROUPS: ReadonlyArray<{ pack: RegExp; root: string; asked: Set<string>; le
   { pack: /^venues?-/, root: 'venues', asked: names('features/world/rendering/three/venue/assets.ts', /'([^'/]+\/[^'/]+\.(?:glb|jpg))'/g) },
   { pack: /^clothes-/, root: 'avatars', asked: names('features/avatar/creator3d/runtime/avatarAssets.ts', /[: ]'(clothes\/[^']+)'/g) },
   { pack: /^racing-/, root: 'racing', asked: names('features/games/games/racing/rendering/assetFiles.ts', /'((?:cars|world|sounds)\/[^']+)'/g) },
+  { pack: /^store-/, root: 'art', asked: new Set([...src('features/games/shop/pictures.ts').matchAll(/^ {2}(\w+): \[/gm)].map((m) => `store/${m[1]!}.webp`)) },
   { pack: /^headball/, root: 'games/headball', asked: new Set(['body.glb', ...[...src('features/games/games/headball/skins.ts').split('export const HAIR')[1]!.split('};')[0]!.matchAll(/(\w+): '#/g)].map((m) => `heads/${m[1]!}.glb`)]), least: 11 },
   { pack: /^nightfall/, root: 'nightfall', asked: names('features/games/games/nightfall/render/assetFiles.ts', /'((?:models|textures|maps)\/[^']+)'/g) },
   { pack: /^game-textures/, root: 'games/textures', asked: new Set(['features/games/kit/stage/table.ts', ...['checkers', 'domino', 'golf', 'headball', 'hoops', 'mangala', 'pool'].map((g) => `features/games/games/${g}/view/scene.ts`), 'features/games/games/korebe/view/hall.ts'].flatMap((f) => [...names(f, /packed\('textures', '([^']+)'\)/g)])), least: 14 },
   { pack: /^game-small/, root: 'games', asked: new Set(['checkers', 'domino', 'estate', 'fourup', 'golf', 'hockey', 'mangala', 'pool'].flatMap((g) => [...names(`features/games/games/${g}/view/scene.ts`, /packed\('small', '([^']+)'\)/g)])), least: 11 },
   { pack: /^game-cards/, root: 'games/cards', asked: names('features/games/kit/cards3d/sheets.ts', /packed\('cards', '([^']+)'\)/g), least: 7 },
   { pack: /^game-rooms/, root: 'games/rooms', asked: names('features/games/kit/stage/room.ts', /packed\('rooms', '([^']+)'\)/g), least: 9 },
-  ...['chess', 'dodgeball', 'dragon', 'giantball', 'hideseek', 'korebe', 'starship'].map((g) => ({ pack: new RegExp(`^game-${g}`), root: `games/${g}`, asked: new Set(['view', 'lobby'].filter((d) => existsSync(join(ROOT, 'src/features/games/games', g, d))).flatMap((d) => readdirSync(join(ROOT, 'src/features/games/games', g, d)).filter((f) => f.endsWith('.ts')).map((f) => `${d}/${f}`)).flatMap((f) => [...src(`features/games/games/${g}/${f}`).matchAll(new RegExp(`packed\\('${g}', '([^']+)'\\)`, 'g'))].map((m) => m[1]!))), least: 3 })),
+  ...['chess', 'copsrobbers', 'dodgeball', 'dragon', 'giantball', 'hideseek', 'korebe', 'starship'].map((g) => ({ pack: new RegExp(`^game-${g}`), root: `games/${g}`, asked: new Set(['view', 'lobby'].filter((d) => existsSync(join(ROOT, 'src/features/games/games', g, d))).flatMap((d) => readdirSync(join(ROOT, 'src/features/games/games', g, d)).filter((f) => f.endsWith('.ts')).map((f) => `${d}/${f}`)).flatMap((f) => [...src(`features/games/games/${g}/${f}`).matchAll(new RegExp(`packed\\('${g}', '([^']+)'\\)`, 'g'))].map((m) => m[1]!))), least: 3 })),
 ];
 const bytes = (f: string) => {
   const b = readFileSync(f);
@@ -33,7 +34,7 @@ describe('packs of bundled files (npm install makes them: tools/packs.mjs)', () 
   it('the list the app reads names exactly the packs that are there', () => {
     const listed = [...LIST.matchAll(/assets\/packs\/([^']+)'/g)].map((m) => m[1]!);
     assert.deepEqual([...listed].sort(), readdirSync(PACKS).sort());
-    assert.ok(listed.length < 70, `${listed.length} packs`); // one more per game; the real limit, 1000 files in an update, is in core/__tests__/assetCount.test.ts
+    assert.ok(listed.length < 90, `${listed.length} packs`); // one more per game; the real limit, 1000 files in an update, is in core/__tests__/assetCount.test.ts
   });
 
   for (const g of GROUPS) {

@@ -168,6 +168,18 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
     set: ['poster_gold', 'stamp_sheriff', 'stage_moon'],
     earned: { stage_beach: 'level', stamp_royal: 'achievement' },
   },
+  copsrobbers: {
+    slots: [
+      { slot: 'jersey', icon: 'shirt', items: { cherry: 'common', bee: 'common', ocean: 'rare', mint: 'rare', candy: 'epic', royal: 'legendary' } },
+      { slot: 'cap', icon: 'shield', items: { white: 'common', forest: 'rare', crimson: 'rare', sky: 'epic', black: 'legendary' } },
+      { slot: 'sack', icon: 'bag', items: { velvet: 'common', night: 'rare', patch: 'rare', pink: 'epic', gold: 'legendary' } },
+      { slot: 'smoke', icon: 'cloud', items: { violet: 'common', toxic: 'rare', rose: 'rare', sea: 'epic', fire: 'legendary' } },
+      { slot: 'wave', icon: 'megaphone', items: { lime: 'common', ice: 'common', violet: 'rare', sunset: 'epic', gold: 'legendary' } },
+      { slot: 'ring', icon: 'disc', items: { white: 'common', lime: 'rare', cyan: 'rare', rose: 'epic', gold: 'epic' } },
+    ],
+    set: ['jersey_royal', 'sack_gold', 'wave_gold'],
+    earned: { jersey_ocean: 'level', cap_crimson: 'achievement' },
+  },
   giantball: {
     slots: [
       { slot: 'ball', icon: 'football', items: { beach: 'common', lava: 'rare', toxic: 'rare', mars: 'rare', candy: 'epic', disco: 'epic', planet: 'epic', gold: 'legendary' } },
