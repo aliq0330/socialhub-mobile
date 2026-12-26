@@ -2072,13 +2072,14 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Ayrıca düzeltildi:** `local_referee.mjs` arena taklidi eskimişti (yeni adres biçimi), Yakan Top ve Dev Top doğrulaması da bu yüzden kalıyordu.
 - **Ölçüm (tarayıcı, telefon değil):** sokakta 28-42 çizim / 68-140 bin üçgen (Otomatik), en çok 84 / 175 bin; Düşük 28-31 / 51-67 bin. Sunucu: iki maç bir çekirdeğin %5,6'sı.
 - **Testler (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` 3203/3203; `i18n:check` 63/63; lint: kalan 5 hata bu makinede ENKAZ ve ses sunucusunun paketleri kurulu olmadığı için (CI'da kurulu); `check-migrations` geçti (74 migration); yerel Postgres 16: hakem copsrobbers 70/70 (Yakan Top, Dev Top, Körebe 70/70, Hava Hokeyi 45/45), mağaza 197/0, indirimler 50/0, çipler 149/0, ses 15/0; `arena-live.mjs`: iki tam maç hem Node sunucusunda hem Cloudflare sürümünde (`wrangler dev`) baştan sona doğru bitti; tarayıcıda baştan sona bir maç ve bekleme salonu gözle bakıldı (yan ve dik ekran, öğlen/akşamüstü/gece, açık/yağmur/kar/sis).
-- **Durum:** `REALTIME_CONNECTED` (yerel sunucuyla). **Telefonda denenmedi**: akıcılık, ısınma ve dokunma hissi yalnız gerçek telefonda anlaşılır. Gerçek sekiz kişiyle denenmedi.
+- **Yayın:** PR [#217](https://github.com/aliq0330/socialhub-mobile/pull/217) birleşti (`c6ed08b`, sahip baştan onayladı); CI, Web ve Deploy yeşil: migration uygulandı, oyun sunucusu (yapı `b969a1856ab9f65d`) ve `game-referee` yayında, EAS güncellemesi `e37e7eed-8155-4984-aa85-a701e64ec5f5`.
+- **Durum:** `REALTIME_CONNECTED` (yerel sunucuyla; canlı sunucuda gerçek hesapla maç oynanmadı). **Telefonda denenmedi**: akıcılık, ısınma ve dokunma hissi yalnız gerçek telefonda anlaşılır. Gerçek sekiz kişiyle denenmedi.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-26 (yüz beşinci kayıt)
 - **Görev:** Hırsız Polis, oyunun tamamı (bölüm 10fo).
 - **Önemli dosyalar:** `src/features/games/games/copsrobbers/`, `tools/games/copsrobbers/`, `assets/games/copsrobbers/`, `supabase/migrations/20270211000000_games_wave16.sql`, `docs/COPS-ROBBERS.md`, `tools/packs.mjs`
-- **Son durum:** bölüm 10fo; sahip birleştirmeyi onayladı; telefonda denenmedi.
+- **Son durum:** bölüm 10fo; PR #217 birleşti ve yayında; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-26 (yüz dördüncü kayıt)
