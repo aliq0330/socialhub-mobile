@@ -54,6 +54,8 @@ interface Member {
   fails: number;
   failedAt: number;
   holdUntil: number;
+  /** How often in a row a voice was not there yet. */
+  missed: number;
   quietAt: number | null;
   awayAt: number | null;
 }
@@ -80,7 +82,8 @@ const ANSWER_MS = 12_000;
 const CUT_MS = 2000;
 /** With nothing to hear for this long the listening connection is closed: it saves the battery. */
 const QUIET_MS = 60_000;
-const RETRY_MS = 1500;
+/** A voice is there with its first packet, usually a moment after its phone is connected: asked again soon at first, then less often. */
+const RETRY_MS = [250, 500, 1000, 1500] as const;
 const LONGEST_HOLD_MS = 30_000;
 const DROP_TRIES = 3;
 
@@ -139,7 +142,7 @@ export class Hall {
     if (old) this.forget(old);
     this.members.set(u, {
       u, k, role: access.role, say: access.say, blocked: access.blocked, hi: false, mic: false, deaf: false, mutes: [], up: null, offAt: null, down: null, subs: {}, wait: null,
-      n: 0, p: 0, fails: 0, failedAt: 0, holdUntil: 0, quietAt: null, awayAt: null,
+      n: 0, p: 0, fails: 0, failedAt: 0, holdUntil: 0, missed: 0, quietAt: null, awayAt: null,
     });
     this.told.delete(u);
     this.access(u, access);
@@ -334,12 +337,11 @@ export class Hall {
     if (this.members.get(m.u) !== m) { void this.release(session, got.mids.filter((x) => x !== null)); return; }
     from.forEach((f, i) => { const mid = got.mids[i]; if (mid) m.subs[f.u] = { mid, of: f.session }; });
     const missed = from.filter((_, i) => !got.mids[i]).length;
-    if (missed === from.length) {
-      // Nothing came (somebody just closed their microphone): a new connection was not even begun.
-      m.holdUntil = this.o.now() + RETRY_MS;
-      return;
-    }
-    if (missed > 0) m.holdUntil = this.o.now() + RETRY_MS;
+    m.missed = missed > 0 ? (m.missed || 0) + 1 : 0;
+    if (missed > 0) m.holdUntil = this.o.now() + RETRY_MS[Math.min(m.missed, RETRY_MS.length) - 1]!;
+    // Nothing came: a new connection was not even begun. One that is in use goes on, and an offer for it has to be answered even though it brings nothing
+    // (Cloudflare makes one all the same), or its next exchange is refused.
+    if (missed === from.length && (fresh || !got.offer)) return;
     m.down = session;
     if (!got.offer) return this.o.send(m.u, ['map', this.map(m)]);
     m.n += 1;

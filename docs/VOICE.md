@@ -62,7 +62,8 @@ Ses sunucusu hazır değilse, Expo Go'da veya odada yalnızken düğme hiç gör
 
 ## 7. Kurulum
 - **Sunucu:** `deploy.yml` içindeki `voice` işi yükler. SFU uygulamasını ve TURN anahtarını ilk seferde `tools/workers/link-sfu.mjs` kendisi açar ve gizli değerleri doğrudan Worker'a koyar.
-- **Sahibin yapacağı tek şey:** Cloudflare jetonuna **Account → Realtime → Edit** iznini eklemek (jetonun değeri değişmez), sonra Deploy'u bir kez daha çalıştırmak. İzin yoksa yayın durmaz; yalnız düğme görünmez.
+- **Bağlandı (2026-12-26):** SFU ve TURN açık. Jetonda **Account → Realtime → Edit** izni olmalı; yoksa yayın durmaz, yalnız ilk bağlama yapılamaz ve düğme görünmez.
+- Elle bağlamak: `NODE_USE_ENV_PROXY=1 CLOUDFLARE_ACCOUNT_ID=<hesap id> CLOUDFLARE_API_TOKEN=proxy-injected node tools/workers/link-sfu.mjs server/voice https://socialhub-voice.aliq0330.workers.dev`
   Bakmak için: `https://socialhub-voice.aliq0330.workers.dev/status` → `"ready": true`.
 - **Uygulama:** `react-native-webrtc` yerel kod içerir. **Expo Go'da ses yoktur**; kendi derlememiz (EAS build, iPhone için ücretli Apple geliştirici hesabı) gerekir. Web sürümünde çalışır.
 - Adres değişirse: `EXPO_PUBLIC_VOICE_URL`.
@@ -73,7 +74,9 @@ Ses sunucusu hazır değilse, Expo Go'da veya odada yalnızken düğme hiç gör
 - `node tools/voice/live.mjs <veritabanı> sound|trouble|rules`: gerçek workerd, gerçek Postgres, gerçek Chromium sayfaları; SFU yerine `tools/voice/sfu.mjs` (aynı HTTPS çağrıları, gerçek WebRTC). Kimin kimi
   duyduğu, seslerin tonundan ölçülür.
 - `node tools/voice/app-live.mjs`: uygulamanın kendisi, üç telefon ekranı.
-- **Denenmedi:** Cloudflare'ın gerçek SFU'su (izin bekliyor), gerçek telefon, iPhone'un hoparlör/kulaklık yönü, TURN gerektiren ağlar.
+- Cloudflare'ın gerçek SFU'sunda (2026-12-26, geçici bir uygulamayla, sonra silindi): oturum, yayın, alma, cevap, bırakma ve TURN çağrıları kabul edildi. Orada öğrenilen: bir ses ancak ilk
+  paketi gelince alınabilir (servis beklemez, "not_found_track_error" der) ve yeni bağlantıda ses gelmese de bir teklif döner. `Hall` buna göre çabuk yeniden sorar ve gelen teklifi cevaplatır.
+- **Denenmedi:** gerçek SFU üzerinden duyulan ses (buranın ağı UDP'yi geçirmez), gerçek telefon, iPhone'un hoparlör/kulaklık yönü, TURN gerektiren ağlar.
 
 ## 9. Yeni bir oyun eklerken
 Herkes herkesi duyabilirse yapılacak bir şey yok. Duyamazsa: motora `talk` yaz, tanımına `voice: 'judged'` koy, aynı işareti bir migration ile `games.manifest`'e ekle. `talk.test.ts` üçünün aynı olduğunu denetler.

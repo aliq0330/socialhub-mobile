@@ -1,7 +1,7 @@
 /**
  * A stand-in for Cloudflare's Realtime SFU on this machine, for the voice tests: the same HTTPS calls, and behind them real WebRTC (werift: ICE, DTLS,
  * SRTP) that passes every packet on unchanged. It refuses what the real one refuses: a second exchange on a connection that still owes an answer (406),
- * a voice that has sent nothing yet, a wrong key; and it forgets a voice that has been silent for 30 seconds. It counts what it passes on.
+ * a voice that has sent nothing yet (at once, without waiting for it), a wrong key; and it forgets a voice that has been silent for 30 seconds. It counts what it passes on.
  */
 import { randomUUID } from 'node:crypto';
 import { createSocket } from 'node:dgram';
@@ -71,15 +71,15 @@ export function startSfu(port, { app = 'app', secret = 'secret' } = {}) {
     const added = [];
     for (const want of body.tracks) {
       const from = sessions.get(want.sessionId)?.local.get(want.trackName);
-      for (let i = 0; from && from.last === 0 && i < 20; i += 1) await new Promise((r) => setTimeout(r, 100));
-      if (!alive(from)) { tracks.push({ errorCode: from?.last === 0 ? 'empty_track_error' : 'not_found_track_error', errorDescription: 'no such track' }); continue; }
+      if (!alive(from)) { tracks.push({ mid: '', errorCode: 'not_found_track_error', errorDescription: 'Track not found on remote peer' }); continue; }
       const track = new MediaStreamTrack({ kind: 'audio' });
       const tr = s.pc.addTransceiver(track, { direction: 'sendonly' });
       const row = { sessionId: want.sessionId, trackName: want.trackName, mid: '' };
       tracks.push(row);
       added.push({ row, tr, sub: { session: s, track }, from });
     }
-    if (added.length === 0) return { tracks, requiresImmediateRenegotiation: false };
+    // Measured at the real one (2026-12-26): it does not wait for a voice, and a new connection gets an offer even when no voice came.
+    if (added.length === 0 && s.subs.size === 0 && !s.pc.remoteDescription) return { tracks, sessionDescription: { type: 'offer', sdp: 'v=0\r\n' }, requiresImmediateRenegotiation: true };
     await s.pc.setLocalDescription(await s.pc.createOffer());
     for (const a of added) { a.row.mid = String(a.tr.mid); s.subs.set(a.row.mid, a); a.from.subs.add(a.sub); }
     s.owes = true;

@@ -2048,16 +2048,18 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Ekran:** kenarda sürüklenen küçük mikrofon düğmesi; kişi listesinde susturma, sesi kapatma, şikâyet.
 - **Veritabanı:** `20270210000000_voice.sql` (`voice_access`, manifest işareti), geri alma dosyası var.
 - **Testler:** `npm test` 3128/3128; tsc (uygulama + dört sunucu) temiz; lint 0 hata; i18n temiz; migration kontrolü 73/72; `local_voice.mjs` 15/15; `tools/voice/live.mjs` 20 + 14 + 7 = 41 kontrol hatasız (gerçek workerd, Postgres, Chromium ve WebRTC; SFU'nun yerine yerel taklidi); `tools/voice/app-live.mjs`: uygulama üç telefon ekranında 8/8. iOS paketi derlendi.
-- **Doğrulanmadı:** Cloudflare'ın gerçek SFU'su (jetona izin gerekiyor), gerçek telefon, iPhone'da hoparlör/kulaklık yönü, TURN gerektiren ağlar, kalabalık yük.
-- **Sahibin yapacağı:** (1) Cloudflare jetonuna **Account → Realtime → Edit** izni, sonra Deploy bir kez daha; o zamana kadar düğme görünmez. (2) iPhone uygulamasında ses için ücretli Apple geliştirici hesabı ve kendi derlememiz (Expo Go'da ses yok). Web sürümü izinden sonra hemen çalışır.
+- **Doğrulanmadı:** gerçek SFU üzerinden duyulan ses, gerçek telefon, iPhone'da hoparlör/kulaklık yönü, TURN gerektiren ağlar, kalabalık yük.
+- **Sahibin yapacağı:** iPhone uygulamasında ses için ücretli Apple geliştirici hesabı ve kendi derlememiz (Expo Go'da ses yok). Web sürümünde ses açık.
 - **Yapılmadı:** mekânlarda yakınlığa göre sesli sohbet.
-- **Yayın (2026-12-25, PR #215, `cbdaebff`):** Deploy günlüğünde üç migration, `socialhub-voice`, oyun sunucusunun `VOICE` bağlantısı ve uygulama güncellemesi görüldü; web sitesi de yayınlandı. Ses sunucusu ayakta ama SFU'ya **bağlı değil**: `/status` → `ready: false` (jetonda Realtime izni yok, 403). Düğme o yüzden henüz görünmez.
+- **Yayın (2026-12-25, PR #215, `cbdaebff`):** Deploy günlüğünde üç migration, `socialhub-voice`, oyun sunucusunun `VOICE` bağlantısı ve uygulama güncellemesi görüldü; web sitesi de yayınlandı. O gün SFU'ya bağlı değildi (jetonda izin yoktu).
+- **Ses bağlandı (2026-12-26):** sahip izni ekledi; SFU ve TURN açıldı, `/status` → `ready: true, turn: true`.
+- **Gerçek SFU'da görülen fark ve düzeltmesi:** servis, ilk paketi gelmemiş ses için beklemeden "yok" diyor ve yeni bağlantıda yine de teklif döndürüyor. `Hall` artık 0,25 sn sonra yeniden soruyor (eskiden 1,5 sn) ve gelen teklifi cevaplatıyor; test taklidi de gerçeğine benzetildi. Birim testleri 24/24, `tools/voice/live.mjs` 20 + 14 + 7 hatasız. Komutların hepsini gerçek servis kabul etti; **sesin kendisi gerçek serviste denenmedi** (buranın ağı UDP geçirmiyor).
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-25 (yüz üçüncü kayıt)
 - **Görev:** Okey ve NIGHTFALL ortak odalarda, bütün oyunlarda sesli sohbet (bölüm 10fl, 10fm).
 - **Önemli dosyalar:** `src/features/voice/{talk,live}/`, `server/voice/`, `tools/voice/`, `tools/workers/link-sfu.mjs`, `supabase/migrations/202702{08,09,10}000000_*.sql`, `docs/VOICE.md`
-- **Son durum:** bölüm 10fm; PR #215 birleşti ve yayında; ses için Cloudflare izni bekleniyor; telefonda denenmedi.
+- **Son durum:** bölüm 10fm; PR #215 birleşti ve yayında; ses 2026-12-26'da bağlandı; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-25 (yüz ikinci kayıt)
