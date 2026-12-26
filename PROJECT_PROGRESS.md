@@ -2055,6 +2055,13 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Ses bağlandı (2026-12-26):** sahip izni ekledi; SFU ve TURN açıldı, `/status` → `ready: true, turn: true`.
 - **Gerçek SFU'da görülen fark ve düzeltmesi:** servis, ilk paketi gelmemiş ses için beklemeden "yok" diyor ve yeni bağlantıda yine de teklif döndürüyor. `Hall` artık 0,25 sn sonra yeniden soruyor (eskiden 1,5 sn) ve gelen teklifi cevaplatıyor; test taklidi de gerçeğine benzetildi. Birim testleri 24/24, `tools/voice/live.mjs` 20 + 14 + 7 hatasız. Komutların hepsini gerçek servis kabul etti; **sesin kendisi gerçek serviste denenmedi** (buranın ağı UDP geçirmiyor).
 
+## 10fn. 3D performans isteğinin koda göre denetimi (2026-12-26, dal `claude/friendly-babbage-gs52yt`, sahibin isteği: "bu promptta yazanların hangileri zaten mevcut ... daha iyi bir şey için ne yapılabilir")
+- **Yapılan:** yalnız inceleme; **uygulama kodu değişmedi**, test çalıştırılmadı. İsteğin büyük kısmı zaten var (`docs/GAME-PERFORMANCE.md`, `core/gl/`, `games/kit/stage/`).
+- **Eksik bulunanlar:** `perf_sample` yalnız mekân odaları, Yarış ve NIGHTFALL'dan gidiyor (öbür 3D oyunlar göndermiyor; çip, kalite ve yükleme süresi hiçbirinde yok); 3D oyunlar için sabit sahneli performans testi ve CI sınırı yok (`tools/perf` yalnız harita ve ev); düşük bellek, düşük güç modu ve ısı dinlenmiyor; ortak yükleyici (`stage/assets.ts`) kaliteye göre küçük resim seçmiyor; mekân odalarında "otomatik" telefonun çipine bakmadan Orta'dan başlıyor; iki ayrı çip sınıflandırıcı var (`device.ts`, `phone.ts`) ve bazı çiplerde farklı karar veriyor; "Ultra" yalnız Yarış ve NIGHTFALL'da.
+- **expo-gl 58.0.4 sınırları (kaynağından okundu):** sıkıştırılmış doku (`compressedTexImage2D`) yok, `isContextLost` hep `false`.
+- **Doğrulanmadı:** canlıdaki `perf_sample` kayıtları okunamadı (yetki reddedildi); telefonda hiçbir ölçüm yok.
+- **Açık iş:** sahibin seçimi: önce ölçüm, sonra eksikler.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-25 (yüz üçüncü kayıt)
 - **Görev:** Okey ve NIGHTFALL ortak odalarda, bütün oyunlarda sesli sohbet (bölüm 10fl, 10fm).
