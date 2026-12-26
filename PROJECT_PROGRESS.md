@@ -2102,6 +2102,8 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Sonuç (hesap, ölçüm değil):** bugünkü kodla ayda ≈ 9.000 $ (aralık 5.000–18.000); üç düzeltmeyle ≈ 5.000 $. Kalemler: `docs/COST-PLAN.md` §9.
 - **Canlıda görüldü (yalnız okuma):** `live_link.enabled = true`, `supabase = true`: bildirimler hâlâ iki yere birden gidiyor; bu kalabalıkta ayda ≈ 1.800 $.
 - **Açık iş (sahibin onayıyla):** herkes yeni sürüme geçince ikinci kopyayı kapatmak; sohbet dosyalarını R2'ye taşımak; yük testi.
+- **Aynı anda 100 bin kişi (sahibin ek sorusu):** ayda ≈ 128.000 $, düzeltmelerle ≈ 78.000 $; tek veritabanı bölünmeden yetmez.
+- **Gelir (sahibin ek sorusu):** bugün 0; uygulamada ödeme, reklam ya da abonelik yok. Günde 100 bin aktifte tahmin (mağaza payı düşülmüş, vergi ve tanıtım hariç): temkinli 19.000, orta 55.000, iyi 128.000 $ / ay. Türkiye'ye özel reklam fiyatı bulunamadı, oranlar varsayımdır.
 - **Doğrulanmadı:** gerçek kullanım alışkanlıkları, veritabanının bu yükü kaldırması. Test çalıştırılmadı (kod değişmedi).
 
 ## 11. Son güncelleme
