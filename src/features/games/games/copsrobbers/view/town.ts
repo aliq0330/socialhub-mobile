@@ -44,8 +44,9 @@ export function lookOf(day: Day, air: Air): Look {
 const SIGNS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 /** At night a wall right beside a lamp gets very much light: it is held back, the rest stays. */
 const SOFT = '\n#ifdef DARK\nL *= 1.08 / (1.0 + 0.20 * max(L.r, max(L.g, L.b)));\n#endif\n'; // i18n-ignore: shader code
-/** The bulb in the cage: the bake has it, but by day the camera is set for the sun outside and whoever sits there would see nothing. */
-const CELL = '\nif (w.x > 28.25 && w.x < 33.3 && w.z > 2.4 && w.z < 8.3 && w.y < 3.6) L = max(L, vec3(0.0)) * 1.6 + vec3(0.62, 0.42, 0.25) * (0.45 + 0.55 * smoothstep(5.5, 0.5, distance(w, vec3(30.6, 3.1, 5.3))));\n'; // i18n-ignore: shader code
+/** The bulbs in the cage and in the depot: the bake has them, but by day the camera is set for the sun outside and whoever sits there would see nothing. */
+const CELL = '\nif (w.x > 28.25 && w.x < 33.3 && w.z > 2.4 && w.z < 8.3 && w.y < 3.6) L = max(L, vec3(0.0)) * 1.6 + vec3(0.62, 0.42, 0.25) * (0.45 + 0.55 * smoothstep(5.5, 0.5, distance(w, vec3(30.6, 3.1, 5.3))));\n#ifdef BRIGHT\nif (w.x < -28.1 && w.z > -4.4 && w.z < 4.4 && w.y < 4.4) L = L * 1.35 + vec3(0.34, 0.23, 0.13);\n#endif\n'; // i18n-ignore: shader code
+const PORCH = '\nif (w.x > 28.15 && w.x < 28.25 && w.y > 3.15 && w.y < 4.1 && w.z > -5.4 && w.z < -0.6) L = max(L, mood * 0.45);\n'; // i18n-ignore: shader code, the strip of wall the porch's roof touches is black in the bake
 const END = /* i18n-ignore: shader code */ `
   #include <tonemapping_fragment>
   #include <colorspace_fragment>`;
@@ -74,6 +75,7 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
   };
   const defines: Record<string, string> = {};
   if (look.night) defines.DARK = '';
+  if (look.exposure < 0.9) defines.BRIGHT = '';
   if (air === 'snow') defines.SNOW = '';
   if (air === 'rain') defines.WET = '';
   if (quality.detail >= 0.7) defines.FINE = '';
@@ -92,14 +94,14 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
       void main() {
         u = uv; l = uv1; tile = uv2.x; c = vec4(color.rgb * color.rgb * ${TINT}, color.a); vec4 p = modelMatrix * vec4(position, 1.0);
         float s = uv2.y * 0.005; if (s > 0.0) { float a = time * 2.1 * wind + p.x * 0.9 + p.z * 1.1; p.x += (sin(a) * 0.09 + sin(a * 0.43 + 1.7) * 0.08) * s * wind; p.z += (cos(a * 0.83) * 0.12 + 0.10 * sin(a * 0.37)) * s * wind; }
-        // the porch of the police station is not there (all its corners in one point behind the wall) while the camera is in it: the police start there and look at the street
-        if (p.x > 26.3 && p.x < 28.15 && p.z > -5.4 && p.z < -0.6 && p.y > 0.2 && p.y < 4.45 && cameraPosition.x > 25.9 && cameraPosition.y < 4.8 && cameraPosition.z > -5.9 && cameraPosition.z < -0.1) p.xyz = vec3(31.0, 1.5, -3.0);
+        // roof and columns of the police station's porch are not there (all their corners in one point behind the wall) while the camera is in it: the police start there and look at the street
+        if (p.x > 26.3 && p.x < 28.08 && p.z > -5.4 && p.z < -0.6 && p.y < 4.45 && (p.y > 0.32 || (p.y > 0.2 && p.x > 26.74)) && cameraPosition.x > 25.9 && cameraPosition.y < 4.8 && cameraPosition.z > -5.9 && cameraPosition.z < -0.1) p.xyz = vec3(31.0, 1.5, -3.0);
         w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p;
       }`,
     fragmentShader: /* i18n-ignore: shader code */ `
       uniform sampler2D map; uniform sampler2D light; uniform float glow; varying vec2 u; varying vec2 l; varying vec4 c; varying vec3 w; flat varying float tile; ${AIR} ${PLACE} ${NOISE}
       void main() {
-        vec3 own = picture(map, u, tile); vec3 base = own * c.rgb; vec3 L = texture2D(light, l).rgb * ${RANGE} * mood + flash * 0.5; ${SOFT} ${CELL}
+        vec3 own = picture(map, u, tile); vec3 base = own * c.rgb; vec3 L = texture2D(light, l).rgb * ${RANGE} * mood + flash * 0.5; ${SOFT} ${CELL} ${PORCH}
         #if defined(SNOW) || defined(WET)
           vec3 n = normalize(cross(dFdx(w), dFdy(w))); float open = smoothstep(0.22, 0.55, max(L.g, L.b)) * (abs(w.x) > 28.05 && w.y < 4.2 ? 0.0 : 1.0);
           #ifdef SNOW

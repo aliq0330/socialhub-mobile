@@ -2071,7 +2071,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **1000 dosya sınırı:** yeni oyunla güncelleme 1009 dosya oluyordu (EAS kabul etmez, telefona güncelleme gitmezdi). Mağaza fotoğraflarının 102 yaprağı artık 6 pakette (`store-<n>.bin`, `tools/packs.mjs`); yaklaşık 95 dosyalık yer açıldı. Bütün oyunların mağaza resimleri bu yoldan okunur.
 - **Ayrıca düzeltildi:** `local_referee.mjs` arena taklidi eskimişti (yeni adres biçimi), Yakan Top ve Dev Top doğrulaması da bu yüzden kalıyordu.
 - **Ölçüm (tarayıcı, telefon değil):** sokakta 28-42 çizim / 68-140 bin üçgen (Otomatik), en çok 84 / 175 bin; Düşük 28-31 / 51-67 bin. Sunucu: iki maç bir çekirdeğin %5,6'sı.
-@@RESULTS@@
+- **Testler (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` 3203/3203; `i18n:check` 63/63; lint: kalan 5 hata bu makinede ENKAZ ve ses sunucusunun paketleri kurulu olmadığı için (CI'da kurulu); `check-migrations` geçti (74 migration); yerel Postgres 16: hakem copsrobbers 70/70 (Yakan Top, Dev Top, Körebe 70/70, Hava Hokeyi 45/45), mağaza 197/0, indirimler 50/0, çipler 149/0, ses 15/0; `arena-live.mjs`: iki tam maç hem Node sunucusunda hem Cloudflare sürümünde (`wrangler dev`) baştan sona doğru bitti; tarayıcıda baştan sona bir maç ve bekleme salonu gözle bakıldı (yan ve dik ekran, öğlen/akşamüstü/gece, açık/yağmur/kar/sis).
 - **Durum:** `REALTIME_CONNECTED` (yerel sunucuyla). **Telefonda denenmedi**: akıcılık, ısınma ve dokunma hissi yalnız gerçek telefonda anlaşılır. Gerçek sekiz kişiyle denenmedi.
 
 ## 11. Son güncelleme
