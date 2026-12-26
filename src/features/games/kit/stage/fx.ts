@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-import { spotTexture } from '../../../kit/stage/studio';
+import { spotTexture } from './studio';
 
 /** Everything that flies and fades: smoke, sparks, trails, one draw call; and bubbles of pressure that grow and vanish. */
 interface BitOpts { grow?: number; solid?: number; drag?: number; fall?: number; bright?: number }
