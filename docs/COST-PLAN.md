@@ -97,3 +97,27 @@ veritabanı tek iş parçacıklı. Kaynak: [Workers](https://developers.cloudfla
 - Canlı oyun kalemi §3'teki kaba tahminden (150 / 1.500) yüksek: bu kez kodun gerçek mesaj hızıyla hesaplandı. R2 fiyatı 2027-01-01'den sonraki 0,0185 $/GB-ay.
 - Ses: Cloudflare Realtime SFU, kişi başına günde 10 dakika. Yerel ses modülü gerektirir: Expo Go'da çalışmaz, kendi derlememiz gerekir.
 - Bugün: 1. adım ücretsiz plana sığar; canlı oyunlar için Workers Paid (5 $/ay) gerekir.
+
+## 9. Bugünkü kodla günde 100 bin aktif kişi, 1 ay (2026-12-26, sahibin sorusu; hesap, ölçüm değil)
+Günde 100 bin aktif ≈ ayda 333 bin farklı kişi (§8'deki %30 oranı). §4 ve §8'in kullanım varsayımları; fiyatlar 2026-12-26'da yeniden okundu.
+
+| Kalem | Dolar / ay | Nasıl |
+| --- | --- | --- |
+| Mekanlar | 560 | 750 bin kişi-saat, 10 kişilik oda |
+| Hayaletler ve çizim | 400 | §8 × 3,33 |
+| Canlı oyunlar | 1.100 | 500 bin kişi-saat, 4 kişilik maç |
+| Bildirimler | 300 | §8 × 3,33 |
+| Sesli konuşma | 450 | yeni ölçüme göre saatte ≈ 20 MB (§4'teki 45 MB ile 1.075) |
+| **Cloudflare** | **2.800** | |
+| Supabase planı ve aktif kullanıcı | 780 | 100 bin üstü kişi başı 0,00325 $ |
+| Supabase sunucusu (4XL) | 960 | yük testi yok; kaba seçim |
+| Veri çıkışı | 520 | günde kişi başı 2 MB |
+| Sohbet dosyaları (R2'ye taşınmadı) | 840 | günde kişi başı 1 MB yükleme, 3 MB indirme (varsayım); saklama her ay büyür, 1. yılın sonunda ayda ≈ 770 |
+| Bildirimlerin ikinci kopyası (`live_link.supabase = true`) | 1.800 | mesaj başına ≈ 12 Realtime mesajı; aralık 1.200–2.700 |
+| **Supabase** | **4.900** | |
+| Expo güncellemeleri | 1.450 | Production planı, 333 bin kişi; güncellemeler yalnız mağazadan verilirse 0 |
+| **Toplam** | **≈ 9.000** | gerçekçi aralık 5.000–18.000 |
+
+- İkinci kopya kapatılır (yedek yol da kapanır), dosyalar R2'ye taşınır, güncelleme mağazadan verilirse ≈ 5.000.
+- Dahil değil: e-posta gönderimi, vergiler, mağaza komisyonu, moderasyon emeği, hata izleme.
+- Ücretsiz planlarda bu kalabalık çalışmaz: yalnız 5 GB'lık Supabase veri çıkışı, günde 200 GB kullanımla bir saatten kısa sürede biter.
