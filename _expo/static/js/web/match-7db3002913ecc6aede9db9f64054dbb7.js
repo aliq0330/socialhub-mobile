@@ -1,0 +1,1 @@
+__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{value:!0}),Object.defineProperty(e,"default",{enumerable:!0,get:function(){return u}});var t=r(d[0]),c=r(d[1]),n=r(d[2]);function u(){const{gameId:u,stake:s,as:o}=(0,t.useLocalSearchParams)();return(0,n.jsx)(c.QuickMatchScreen,{gameId:u??'',stake:s,choice:o},u)}},826,[882,884,6]);

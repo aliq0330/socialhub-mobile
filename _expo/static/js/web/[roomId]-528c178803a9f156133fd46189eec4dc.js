@@ -1,0 +1,1 @@
+__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{value:!0}),Object.defineProperty(e,"default",{enumerable:!0,get:function(){return u}});var o=r(d[0]),t=r(d[1]),n=r(d[2]);function u(){const{roomId:u,wait:c}=(0,o.useLocalSearchParams)();return(0,n.jsx)(t.WorldJoinRoomScreen,{roomId:u??'',wait:'1'===c})}},878,[882,884,6]);

@@ -1,0 +1,1 @@
+__d(function(g,r,i,a,m,e,d){"use strict";Object.defineProperty(e,'__esModule',{value:!0}),Object.defineProperty(e,"default",{enumerable:!0,get:function(){return u}});var n=r(d[0]),t=r(d[1]),s=r(d[2]);function u(){const{sessionId:u}=(0,n.useLocalSearchParams)();return(0,s.jsx)(t.GameResultScreen,{sessionId:u??''})}},830,[882,884,6]);
