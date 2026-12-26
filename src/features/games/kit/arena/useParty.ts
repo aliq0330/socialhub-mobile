@@ -5,6 +5,7 @@ import { getSupabase } from '@/services/supabase/client';
 import type { GameViewProps } from '../../games/types';
 
 import { ARENA_URL, ArenaLink, type LinkStatus } from './link';
+import { createPartyStore } from './partyStore';
 import { PartyLine, PartySolo, type PartyFrame, type PartyRunner, type PartySim, type PartyView } from './party';
 import type { ArenaView } from './referee';
 import type { ArenaResult, ArenaSettings, BotLevel, Input } from './types';
@@ -23,18 +24,19 @@ export interface PartyHud<H> {
   error: string | null;
   tries: number;
   waitUntil: number | null;
-  ping: number;
 }
 
-/** A match for more than two for a game's view (`party.ts`): on the arena server, or here with the computers. The scene calls `frame` once per picture. */
-export function useParty<S, V extends PartyView, H>(sim: PartySim<S, V>, { snapshot, session, playing, act }: Pick<GameViewProps, 'snapshot' | 'session' | 'playing' | 'act'>, look: string, digest: (v: V) => H) {
+/** A match for more than two for a game's view (`party.ts`): on the arena server, or here with the computers. The scene calls `frame` once per picture.
+ * `coarse`: what of the summary the view itself shows. With it `hud.game` is only as fresh as that, and the parts that follow the rest read `store` (`partyStore.ts`). */
+export function useParty<S, V extends PartyView, H>(sim: PartySim<S, V>, { snapshot, session, playing, act }: Pick<GameViewProps, 'snapshot' | 'session' | 'playing' | 'act'>, look: string, digest: (v: V) => H, coarse?: (h: H) => unknown) {
   const local = session.id === 'local';
   const link = useRef<ArenaLink<V, PartyLine<S, V>> | null>(null);
   const solo = useRef<PartySolo<S, V> | null>(null);
   const levels = (snapshot.lobby.raw as { levels?: Record<string, BotLevel> } | undefined)?.levels;
   const people = session.players.length;
   const settings = useMemo<ArenaSettings>(() => (local ? { ...snapshot.room.settings, company: people } : snapshot.room.settings) as ArenaSettings, [local, session.id]); // eslint-disable-line react-hooks/exhaustive-deps -- the rules of one match do not change
-  const [hud, setHud] = useState<PartyHud<H>>({ status: local ? 'play' : 'connect', game: null, looks: [], result: null, error: null, tries: 0, waitUntil: null, ping: 0 });
+  const [hud, setHud] = useState<PartyHud<H>>({ status: local ? 'play' : 'connect', game: null, looks: [], result: null, error: null, tries: 0, waitUntil: null });
+  const [store] = useState(() => createPartyStore<H>());
   const key = useRef('');
   const view = session.view as ArenaView | null;
   const ended = view?.how != null;
@@ -43,16 +45,18 @@ export function useParty<S, V extends PartyView, H>(sim: PartySim<S, V>, { snaps
     const l = link.current;
     const r: PartyRunner<V> | null = solo.current ?? l?.runner ?? null;
     const over = solo.current ? sim.over(solo.current.state) : false;
+    const game = r ? digest(r.sure) : null;
+    store.setState({ game });
     const next: PartyHud<H> = {
-      status: solo.current ? (over ? 'over' : 'play') : (l?.status ?? 'connect'), game: r ? digest(r.sure) : null, looks: l?.looks ?? [look],
+      status: solo.current ? (over ? 'over' : 'play') : (l?.status ?? 'connect'), game, looks: l?.looks ?? [look],
       result: l?.result ?? (solo.current && over ? { over: true, how: 'played', ...sim.result(solo.current.state) } : null),
-      error: l?.error ?? null, tries: l?.tries ?? 0, waitUntil: l?.wait ? l.wait.at + l.wait.ms : null, ping: l ? Math.round(l.ping / 10) * 10 : 0,
+      error: l?.error ?? null, tries: l?.tries ?? 0, waitUntil: l?.wait ? l.wait.at + l.wait.ms : null,
     };
-    const k = JSON.stringify(next);
+    const k = JSON.stringify(coarse && game ? { ...next, game: coarse(game) } : next);
     if (k === key.current) return;
     key.current = k;
     setHud(next);
-  }, [sim, look, digest]);
+  }, [sim, look, digest, coarse, store]);
   const now = useRef(tell);
   now.current = tell;
 
@@ -111,5 +115,5 @@ export function useParty<S, V extends PartyView, H>(sim: PartySim<S, V>, { snaps
     return () => { alive = false; clearTimeout(timer); };
   }, [result, playing, ended, local]);
 
-  return { hud: result || !view?.result ? hud : { ...hud, status: 'over' as const, result: view.result }, frame, seats: sim.seats(settings, people) };
+  return { hud: result || !view?.result ? hud : { ...hud, status: 'over' as const, result: view.result }, frame, store, local, seats: sim.seats(settings, people) };
 }

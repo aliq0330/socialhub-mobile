@@ -2,7 +2,7 @@
 import { REPORT_STATUSES, REPORT_TARGET_KINDS, RESTRICTION_KINDS, SECURITY_SEVERITIES, SECURITY_STATUSES } from '../domain/policy.ts';
 import type {
   AccountStatus, AdminAppeal, AdminCommunity, AdminCommunityDetail, AdminReportDetail, AdminReportRow, AdminRoom, AdminRoomDetail, AdminUserDetail,
-  AdminUserRow, AppealStatus, AppealSummary, AuditEntry, DashboardStats, DemoCounts, EconomyOverview, Evidence, HistoryEntry, ModerationActionEntry, MutedPerson,
+  AdminUserRow, AppealStatus, AppealSummary, AuditEntry, DashboardStats, DemoCounts, EconomyOverview, Evidence, HistoryEntry, ModerationActionEntry, MutedPerson, PerfSummary,
   MyReport, Person, ReportNote, RewardConfig, ReportReason, ReportStatus, ReportTargetKind, Restriction, RestrictionKind, SecurityEvent, SecuritySeverity, SecurityStatus,
   StaffMember, StaffRole, SubmitReportResult, UserStatus, WalletTx,
 } from '../types/index.ts';
@@ -254,6 +254,20 @@ export function mapEconomyOverview(raw: unknown): EconomyOverview {
       return p ? { ...p, earned: int(obj(v).earned) } : null;
     }).filter((p): p is EconomyOverview['topEarners24h'][number] => p !== null),
     recentFlags: arr(r.recent_flags).map(obj).map((f) => ({ id: int(f.id), kind: str(f.kind), gameId: nstr(f.game_id), day: str(f.day), user: mapPerson(f.user) })),
+  };
+}
+
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+
+export function mapPerf(raw: unknown): PerfSummary {
+  const r = obj(raw);
+  const pace = (x: J) => ({ samples: int(x.samples), fps: num(x.fps), slow: int(x.slow), stops: num(x.stops) });
+  return {
+    days: int(r.days), samples: int(r.samples), installs: int(r.installs),
+    areas: arr(r.areas).map(obj).filter((a) => typeof a.area === 'string').map((a) => ({
+      area: a.area as string, installs: int(a.installs), ...pace(a), longestMs: int(a.ms), loadMs: int(a.load),
+      chips: arr(a.chips).map(obj).map((c) => ({ chip: str(c.chip, 'unknown'), ...pace(c), level: nstr(c.level) })),
+    })),
   };
 }
 

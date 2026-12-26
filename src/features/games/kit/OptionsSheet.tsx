@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 
 import { translateDynamic, useT } from '@/core/i18n';
@@ -7,7 +8,7 @@ import { Button, Chip, Icon, ListGroup, Segmented, Sheet, Slider, Text, Toggle, 
 
 import { useCounter } from '../shop/ItemSheet';
 import { valueOf } from '../shop/shelf';
-import { FPS_LIMITS, QUALITIES, RESOLUTIONS, SPEEDS, type GameOption } from './options';
+import { FPS_LIMITS, ULTRA_GAMES, qualitiesOf, RESOLUTIONS, SPEEDS, type GameOption } from './options';
 import { OverSheet } from './OverSheet';
 import type { OptionsHandle } from './useGameOptions';
 
@@ -92,7 +93,7 @@ export function PictureGroup({ handle }: { handle: OptionsHandle }) {
   const { options: o, set } = handle;
   return (
     <ListGroup title={t('arcade.kit.groupPicture')}>
-      <ChoiceRow icon="cube" title={t('arcade.kit.quality')} hint={t('arcade.kit.qualityHint')} options={QUALITIES.map((v) => ({ value: v, label: t(`arcade.kit.quality_${v}`) }))} value={o.quality} onChange={(quality) => set({ quality })} />
+      <ChoiceRow icon="cube" title={t('arcade.kit.quality')} hint={ULTRA_GAMES.has(handle.gameId) ? `${t('arcade.kit.qualityHint')} ${t('arcade.kit.ultraHint')}` : t('arcade.kit.qualityHint')} options={qualitiesOf(handle.gameId).map((v) => ({ value: v, label: t(`arcade.kit.quality_${v}`) }))} value={o.quality} onChange={(quality) => set({ quality })} />
       <ChoiceRow icon="eye" title={t('arcade.kit.resolution')} hint={t('arcade.kit.resolutionHint')} options={RESOLUTIONS.map((v) => ({ value: v, label: v === 'auto' ? t('arcade.kit.quality_auto') : t('arcade.kit.percent', { value: v }) }))} value={o.resolution} onChange={(resolution) => set({ resolution })} />
       <ChoiceRow icon="chart" title={t('arcade.kit.fps')} options={FPS_LIMITS.map((v) => ({ value: v, label: v === 'max' ? t('arcade.kit.fpsMax') : t('arcade.kit.fpsValue', { value: v }) }))} value={o.fps} onChange={(fps) => set({ fps })} />
       <ToggleRow icon="speed" title={t('arcade.kit.showFps')} value={o.showFps} onChange={(showFps) => set({ showFps })} />
@@ -101,7 +102,7 @@ export function PictureGroup({ handle }: { handle: OptionsHandle }) {
 }
 
 /** The wide settings page of a game: sound, feel, the game's own choices, picture. Changes count at once and stay on this phone. */
-export function OptionsSheet({ gameId, own, is3d, handle, visible, onClose, without = [], inline = false, action }: { inline?: boolean; action?: SheetAction; gameId: string; own: readonly GameOption[]; is3d: boolean; without?: readonly CommonOption[]; handle: OptionsHandle; visible: boolean; onClose: () => void }) {
+export const OptionsSheet = memo(function OptionsSheet({ gameId, own, is3d, handle, visible, onClose, without = [], inline = false, action }: { inline?: boolean; action?: SheetAction; gameId: string; own: readonly GameOption[]; is3d: boolean; without?: readonly CommonOption[]; handle: OptionsHandle; visible: boolean; onClose: () => void }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { height } = useWindowDimensions();
@@ -146,4 +147,4 @@ export function OptionsSheet({ gameId, own, is3d, handle, visible, onClose, with
       </ScrollView>
     </Frame>
   );
-}
+});

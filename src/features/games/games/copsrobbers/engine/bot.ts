@@ -1,7 +1,7 @@
 import type { BotLevel, Input } from '../../../kit/arena/types.ts';
 import { length } from '../../../kit/physics/num.ts';
 
-import { LINKS, toward, way, type At } from './nav.ts';
+import { LINKS, toward, warmWays, way, type At } from './nav.ts';
 import { BAG, BTN, HZ, JEWEL, REACH, TIME, loose, type State } from './sim.ts';
 import { DEN, FIZZ, HOLES, JAIL_DOOR, PLACES, ROOF, clear, inDen } from './town.ts';
 
@@ -21,9 +21,13 @@ const NONE: Input = [0, 0, 0];
 const ROOFS: readonly At[] = [{ x: -8.8, z: -10, y: ROOF }, { x: 9.4, z: -10, y: ROOF }, { x: -17.4, z: 10, y: ROOF }, { x: -8.6, z: 10, y: ROOF }];
 const CORNERS: readonly At[] = [[-25, -16], [-13, -16], [0, -16], [13.6, -16], [25, -16], [25, 0.5], [25, 16], [13.4, 16], [0, 16], [-12.4, 16], [-25, 16], [-13, 0], [13, 0], [0, 2]].map(([x, z]) => ({ x: x!, z: z!, y: 0 }));
 
+const HOME: At = { x: DEN.x - 1, z: DEN.z, y: 0 };
+/** Everything a phone needs to know before its own computer players begin to think; without it the first step of a match takes a tenth of a second. */
+export const warmBots = (): Generator<void> => warmWays([HOME, ...CORNERS, ...ROOFS, ...PLACES.map((q) => ({ x: q.x, z: q.z, y: 0 })), { x: JAIL_DOOR.x, z: JAIL_DOOR.z, y: 0 }]);
+
 export function botInput(s: State, seat: number, level: BotLevel, m: Memory, rand: Rand): Input {
   const p = s.men[seat]!;
-  if (m.half !== s.half) { for (const k of Object.keys(m)) delete m[k]; m.half = s.half; m.want = 1 + Math.floor(rand() * 3); m.side = rand() < 0.5 ? -1 : 1; }
+  if (m.half !== s.half) { for (const k of Object.keys(m)) delete m[k]; m.half = s.half; m.want = 1 + Math.floor(rand() * 3); m.side = rand() < 0.5 ? -1 : 1; m.plan = s.k + (seat % SKILL[level].think); } // not all of them think in the same step
   if (s.ph === 'head' && p.side === 1) return NONE;
   if ((s.ph !== 'play' && s.ph !== 'head') || p.held > 0 || p.hole > 0) return NONE;
   if (p.jail > 0) return s.k % 60 < 20 ? [Math.round(Math.sin(seat + Math.floor(s.k / 60)) * 60), Math.round(Math.cos(seat * 3 + Math.floor(s.k / 60)) * 60), 0] : NONE;
@@ -88,7 +92,7 @@ function thief(s: State, seat: number, level: BotLevel, m: Memory, rand: Rand): 
   }
   const chased = foe >= 0 && near < k.fear && !safe;
   if (chased || p.bag + p.gem > 0) if (p.wind > TIME.breath * (1 - k.run) * 0.6 && !p.spent) b |= BTN.run;
-  const home: At = { x: DEN.x - 1, z: DEN.z, y: 0 };
+  const home = HOME;
   const loaded = p.bag + (p.gem ? 3 : 0);
 
   if (chased && p.safe < 20 && !(loaded > 0 && far(p, home) < near * 1.1)) {

@@ -61,8 +61,10 @@ for f in ("verification/shim.sql", "verification/shim_realtime.sql", "verificati
     run("", file=ROOT / f)
 run("do $$ begin if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin; end if; end $$;"
     "grant usage on schema public to service_role")
+# Later migrations that build on this one's tables come after it, at the end.
+ON_TOP = [p.name for p in sorted((ROOT / "migrations").glob("*.sql")) if p.name > NEW and "analytics_schema" in p.read_text()]
 for m in sorted(p.name for p in (ROOT / "migrations").glob("*.sql")):
-    if m == NEW:
+    if m == NEW or m in ON_TOP:
         continue
     e = apply(m)
     assert "ERROR" not in e, (m, e)
@@ -266,6 +268,9 @@ r, e = js("select public.admin_dashboard()", F)
 check("Phase 9 still works after the rollback", r and r.get("role") == "admin", (r, e))
 e = apply(NEW)
 check("re-apply after rollback", "ERROR" not in e, e)
+for m in ON_TOP:
+    e = apply(m)
+    check(f"{m} applies on top", "ERROR" not in e, e)
 
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

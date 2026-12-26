@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
+import { quickFigure } from '@/core/gl/quickPose';
+
 import { loadClips, loadModel, loadPicture, packed } from '../../../kit/stage/assets';
 import { createMover, type Mover } from '../../../kit/stage/mover';
 import { Turner, gait } from '../../../kit/stage/soft';
@@ -57,6 +59,7 @@ export async function loadPeople(low: boolean, shared: Shared): Promise<People> 
     const root = new THREE.Group();
     root.add(inner);
     inner.traverse((o) => { const m = o as THREE.SkinnedMesh; if (m.isMesh) { m.frustumCulled = false; m.material = mat; } });
+    quickFigure(root);
     const pace = PACE[kind];
     const mover = createMover(inner, (n) => b.clips.get(n) ?? null, pace, phase);
     made.push({ mover, root, mat });

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
+import { large } from '@/core/gl/halve';
 import { LINES, PLACE, ROOMS } from '../engine/school';
 
 import { inView, roomsInView, type InView } from './rooms';
@@ -71,6 +72,8 @@ export interface School {
 
 export async function loadSchool(quality: { reflections: boolean; detail: number }, shared: Shared, sky: string): Promise<School> {
   const [model, tiles, light, flicker, still] = await Promise.all([loadModel(MODEL), loadPicture(TILES), loadPicture(LIGHT), loadPicture(FLICKER), loadPicture(STILL)]);
+  large(light);
+  large(flicker);
   // every surface has its own rectangle in the light: smaller versions of the picture would mix them
   for (const t of [light, flicker]) { t.anisotropy = 1; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
   const weak = quality.detail < 1;

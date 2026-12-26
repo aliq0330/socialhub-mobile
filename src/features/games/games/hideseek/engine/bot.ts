@@ -18,6 +18,8 @@ const SKILL: Readonly<Record<BotLevel, { think: number; doubt: number; eye: numb
 /** One grid for every half: wherever something may stand counts as taken. */
 const SPOT_R = SPOTS.map((p) => Math.max(...p.k.map((k) => THINGS[thing(k)]!.r)));
 export const ways = createWays({ w: PLACE.w, h: PLACE.h, cell: 0.4, from: [HIDE_FROM.x, HIDE_FROM.z], standable: (x, z) => free(x, z, BODY) && SPOTS.every((p, i) => length(p.x - x, p.z - z) > SPOT_R[i]! + BODY * 0.75) });
+/** The ways to every place where something may stand (a step at a time, behind the loading screen). */
+export const warmBots = (): Generator<void> => ways.warm(SPOTS);
 
 type Memory = Record<string, number>;
 const NONE: Input = [0, 0, 0];

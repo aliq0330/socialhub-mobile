@@ -9,8 +9,12 @@ export type GameOption =
   /** The first value is not special; `default` is. Texts: `arcade.<game>.options.<key>` and `arcade.<game>.options.<key>_<value>`. */
   | { key: string; kind: 'choice'; options: readonly string[]; default: string };
 
-export const QUALITIES = ['auto', 'verylow', 'low', 'medium', 'high'] as const;
+/** `ultra` is offered only by the games in `ULTRA_GAMES`, and never chosen by the game itself. */
+export const QUALITIES = ['auto', 'verylow', 'low', 'medium', 'high', 'ultra'] as const;
 export type Quality = (typeof QUALITIES)[number];
+/** Games whose scene has real shadows and a finishing pass (`stage/ultra.ts`). */
+export const ULTRA_GAMES: ReadonlySet<string> = new Set(['giantball']);
+export const qualitiesOf = (gameId: string): readonly Quality[] => (ULTRA_GAMES.has(gameId) ? QUALITIES : QUALITIES.filter((q) => q !== 'ultra'));
 /** Sharpness of the 3D picture in percent of the screen's own (each side); `auto`: what the quality and the phone allow. */
 export const RESOLUTIONS = ['auto', '35', '50', '70', '100'] as const;
 export type Resolution = (typeof RESOLUTIONS)[number];

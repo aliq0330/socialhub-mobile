@@ -4,6 +4,7 @@ import { loadModel, loadPicture, meshGeometry, packed } from '../../../kit/stage
 import type { Car } from '../engine/body';
 import { CARS } from '../engine/field';
 
+import { CASTS } from '../../../kit/stage/castShadow';
 import { MIRRORED } from './street';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -17,7 +18,7 @@ export async function loadCars(scene: THREE.Scene, lightAt: (x: number, z: numbe
   const [model, paint] = await Promise.all([loadModel(MODEL), loadPicture(PAINT)]);
   const mat = new THREE.MeshPhongMaterial({ map: paint, shininess: 70, specular: '#8A90A8' });
   const of = CARS.map((_, i) => i % KINDS.length);
-  const meshes = KINDS.map((k, n) => { const m = new THREE.InstancedMesh(meshGeometry(model, k), mat, of.filter((x) => x === n).length); m.frustumCulled = false; m.layers.enable(MIRRORED); scene.add(m); return m; });
+  const meshes = KINDS.map((k, n) => { const m = new THREE.InstancedMesh(meshGeometry(model, k), mat, of.filter((x) => x === n).length); m.frustumCulled = false; m.layers.enable(MIRRORED); m.layers.enable(CASTS); scene.add(m); return m; });
   const slot = of.map((n, i) => of.slice(0, i).filter((x) => x === n).length);
   const now = CARS.map(([x, z, r]) => ({ x, y: 0, z, r, roll: 0 }));
   const o = new THREE.Object3D();

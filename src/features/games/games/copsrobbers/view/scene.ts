@@ -9,7 +9,8 @@ import { createFx } from '../../../kit/stage/fx';
 import { ease } from '../../../kit/stage/soft';
 import type { StageScene } from '../../../kit/stage/Stage3D';
 import { disposeScene } from '../../../kit/stage/studio';
-import { together } from '../../../kit/stage/together';
+import { ALONE_WAIT_MS, MOST_WAIT_MS, inSteps, together } from '../../../kit/stage/together';
+import { warmBots } from '../engine/bot';
 import { AIRS, DAYS, FLAG, HZ, JEWEL, M, REACH, TIME, type Air, type Day, type Happened, type Move, type View } from '../engine/sim';
 import { DEN, JAIL, JAIL_DOOR, PLACES, blocked, clear, floorAt, reach } from '../engine/town';
 import { SIDES, readLook, type Worn } from '../skins';
@@ -31,6 +32,8 @@ export interface CopsStyle {
   /** The arrow on the ground, small arrows at wires and drains; shaking; movement of the picture; prints and rings on the ground. */
   guide: boolean; shake: boolean; motion: boolean; prints: boolean;
   day: Day; air: Air;
+  /** A match on this phone alone: nobody waits for it, and its computer players think here. */
+  alone?: boolean;
   /** The store's fitting room: this good is shown from near, nobody plays. */
   show?: Fitting | null;
 }
@@ -79,7 +82,8 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
   scene.add(fx.group);
   const paper = createConfetti(['#FF9A2E', '#3D86FF', '#FFC533', '#FFFFFF', '#FF5D9E'], weak ? 90 : 200);
   scene.add(paper.mesh);
-  await together(people.first, people.all);
+  // the ways of the computer's players, a few milliseconds at a time
+  await together(people.first, style.alone ? Promise.all([people.all, inSteps(warmBots())]) : people.all, style.alone ? ALONE_WAIT_MS : MOST_WAIT_MS);
 
   /* ------------------------------------------------ my ring, the arrow, rings that run over the ground */
   const flat = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2);
@@ -111,7 +115,6 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
   const before = style.crew.map(() => ({ x: 0, z: 0, y: 0, v: 0, step: 0, foot: 1, air: 0 }));
   const men: (Shown | null)[] = style.crew.map(() => null);
   const feet: [number, number, number][] = style.crew.map(() => [0, -99, 0]);
-  const tags: number[] = [];
   const map: number[] = [];
   let told = -1;
   let time = 0;
@@ -183,8 +186,9 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
   // the particles are drawn without the last step from light to screen, so a colour is given as it should look
   const cloudy = new THREE.Color();
   const smoke = (dt: number, list: readonly (readonly [number, number, number, number])[], tone: (n: number) => readonly [string, string]) => {
-    puff += dt * (weak || lighter ? 9 : 20);
-    while (puff > 1) { puff -= 1; list.forEach(([x, z, y, left], n) => { if (left <= 1) return; const a = Math.random() * 6.28; const r = Math.sqrt(Math.random()) * REACH.smoke * 0.85; const [dark, pale] = tone(n); fx.bit(x + Math.cos(a) * r, y + 0.4 + Math.random() * 1.3, z + Math.sin(a) * r, 0, 0.25, 0, cloudy.set(Math.random() < 0.5 ? dark : pale).convertLinearToSRGB(), 2.5, 1.5, { solid: 0.92, grow: 0.7, bright: night ? 0.5 : 0.84 }); }); }
+    // few thick puffs: every one that lies over the others is painted again over the whole cloud
+    puff += (dt * (weak || lighter ? 6 : 11)) / Math.max(1, Math.sqrt(list.length));
+    while (puff > 1) { puff -= 1; list.forEach(([x, z, y, left], n) => { if (left <= 1) return; const a = Math.random() * 6.28; const r = Math.sqrt(Math.random()) * REACH.smoke * 0.85; const [dark, pale] = tone(n); fx.bit(x + Math.cos(a) * r, y + 0.4 + Math.random() * 1.3, z + Math.sin(a) * r, 0, 0.25, 0, cloudy.set(Math.random() < 0.5 ? dark : pale).convertLinearToSRGB(), 2.7, 1.9, { solid: 0.94, grow: 0.6, bright: night ? 0.5 : 0.84 }); }); }
   };
   const nothing = { places: [1, 1, 1, 1, 1], fizz: [1, 1, 1, 1], drops: [], gem: 0, loot: 0, thief: true, busy: null, save: 0, jailed: false, locked: true, inside: false, playing: true, motion: style.motion, tips: false } as const;
 
@@ -357,7 +361,9 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
       if (arrow.visible) { const a = Math.atan2(to!.x - me!.x, to!.z - me!.z); const d = 1.05 + (style.motion ? Math.sin(time * 6) * 0.07 : 0); arrow.position.set(me!.x + Math.sin(a) * d, me!.y + 0.08, me!.z + Math.cos(a) * d); arrow.rotation.y = a + Math.PI; arrow.material.color.set({ home: '#8CFF6A', gold: '#FFC533', jail: '#8CFF6A', thief: '#FF3B4E', bell: '#FF3B3B', gem: '#39D7FF' }[to!.kind]); }
 
       /* ---- names and the map */
-      tags.length = 0; map.length = 0;
+      // a list of its own for every picture: the thread that draws the names takes a list it knows for unchanged
+      const tags: number[] = [];
+      map.length = 0;
       for (let i = 0; i < style.crew.length; i += 1) {
         const s = men[i]; const m = v.men[i];
         const friend = v.me < 0 || v.side[i] === v.side[v.me];

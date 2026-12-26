@@ -2,6 +2,8 @@ import * as THREE from 'three';
 
 import { CAPE_COLS, CAPE_POINTS, CAPE_ROWS, capeNormals, createCapeCloth, createHeadwind, smoothCape } from '../engine/cape';
 
+import { asInTheWorld } from '@/core/gl/quickPose';
+
 /**
  * Moves the cape of a costume. The mesh knows where each vertex lies on the cape (`_SURFACE` z across, w from the collar to the hem, 0 on
  * everything that is no cape); the cloth itself is a net of 63 points (`engine/cape.ts`). The skin of the mesh says where the net would
@@ -126,6 +128,7 @@ export function createCapeMotion(mesh: THREE.SkinnedMesh, root: THREE.Object3D, 
   return {
     update(dt, time) {
       root.updateWorldMatrix(true, true);
+      asInTheWorld(mesh);
       vertex.forEach((i, k) => {
         v.fromBufferAttribute(position, i);
         mesh.applyBoneTransform(i, v);

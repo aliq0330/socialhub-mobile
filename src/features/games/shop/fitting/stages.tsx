@@ -128,7 +128,7 @@ function Showroom() {
     const [vehicle, paint, wheels, livery, neon] = shape.split('|') as [string, string, string, string, string];
     return buildCarStand(renderer, { vehicle, paint: PAINT_INDEX[paint] ?? 0, style: { wheels, livery, neon }, motion: !reduce });
   }, [shape, reduce]);
-  return <Stage3D key={shape} build={build} options={PLAIN} label={t('gameShop.tryCar')} />;
+  return <Stage3D key={shape} build={build} options={PLAIN} part="shop" label={t('gameShop.tryCar')} />;
 }
 
 function Rifle() {
@@ -136,7 +136,7 @@ function Rifle() {
   const reduce = useReducedMotion();
   const finish = useWorn('nightfall').weapon ?? 'steel';
   const build = useCallback((renderer: THREE.WebGLRenderer, quality: { reflections: boolean }) => buildWeaponStand(renderer, quality, { finish, motion: !reduce }), [finish, reduce]);
-  return <Stage3D key={finish} build={build} options={PLAIN} label={t('gameShop.tryRifle')} />;
+  return <Stage3D key={finish} build={build} options={PLAIN} part="shop" label={t('gameShop.tryRifle')} />;
 }
 
 /** The crosshair over the harbour of NIGHTFALL, breathing as it does while walking. */

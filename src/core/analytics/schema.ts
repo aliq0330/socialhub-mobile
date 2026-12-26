@@ -1,6 +1,6 @@
 /**
  * The analytics events the app may send, and the only properties each may carry. The database keeps the same list
- * (`analytics_schema` in supabase/migrations/20261220000000_release_phase10.sql) and drops anything else; a test keeps both in step.
+ * (`analytics_schema`; supabase/migrations/20261220000000_release_phase10.sql and later ones) and drops anything else; a test keeps both in step.
  *
  * Rules (docs/ANALYTICS_SPECIFICATION.md): no account id, no names, no message or post text, no ids of rooms, people or conversations.
  * A value is a number, a boolean, or a short token (an enum value or a route pattern such as `/chat/[id]`).
@@ -23,7 +23,7 @@ export const EVENT_SCHEMA = {
   report_submit: ['target', 'reason'],
   quality_change: ['from', 'to', 'auto'],
   offline: ['duration_s'],
-  perf_sample: ['area', 'fps', 'ms'],
+  perf_sample: ['area', 'fps', 'ms', 'stops', 'load', 'chip', 'phone', 'level', 'auto', 'want', 'eased'],
   account_delete: ['outcome'],
 } as const satisfies Record<string, readonly string[]>;
 

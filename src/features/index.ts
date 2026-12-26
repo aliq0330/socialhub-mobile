@@ -84,6 +84,7 @@ export {
   AdminCommunityScreen,
   AdminDemoScreen,
   AdminEconomyScreen,
+  AdminPerfScreen,
   AdminHomeScreen,
   AdminReportScreen,
   AdminReportsScreen,

@@ -1,0 +1,42 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState, Platform } from 'react-native';
+
+/**
+ * The phone says that its memory runs short. What nobody uses at the moment is let go (`onShortMemory`: files kept only to be quick the next
+ * time), and for two weeks the 3D games take their large pictures in half size (`halve.ts`), as on a weak phone: a game that is closed by the
+ * phone is worse than a softer wall. Nothing of a running game is touched.
+ */
+const KEY = 'gl-short-memory.v1';
+const FORGET_MS = 14 * 24 * 3600 * 1000;
+
+let short = false;
+const letGo = new Set<() => void>();
+
+void AsyncStorage.getItem(KEY)
+  .then((v) => {
+    const age = Date.now() - Number(v ?? NaN);
+    if (age >= 0 && age < FORGET_MS) short = true;
+  })
+  .catch(() => {});
+
+/** The phone ran short of memory in the last two weeks. */
+export const memoryWasShort = (): boolean => short;
+
+/** `free` drops what is only kept to be quick; it must be safe at any time. Called once per module, never taken back. */
+export function onShortMemory(free: () => void): void {
+  letGo.add(free);
+}
+
+if (Platform.OS !== 'web') {
+  AppState.addEventListener('memoryWarning', () => {
+    short = true;
+    void AsyncStorage.setItem(KEY, String(Date.now())).catch(() => {});
+    for (const free of letGo) {
+      try {
+        free();
+      } catch {
+        // the others still get their turn
+      }
+    }
+  });
+}

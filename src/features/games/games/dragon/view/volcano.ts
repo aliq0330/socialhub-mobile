@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
+import { large } from '@/core/gl/halve';
 import { NEST, nestEdge } from '../engine/course';
 import type { Lava } from '../skins';
 
@@ -39,6 +40,7 @@ const STONE = /* i18n-ignore: shader code */ `varying vec2 u; varying float far;
 /** The crater: everything that stands was lit in Blender and is drawn with one look into a picture; only lava, haze and flashes live. */
 export async function loadVolcano(rows: number, style: Lava, quality: { detail: number }): Promise<Volcano> {
   const [near, far, nearPicture, farPicture, heat] = await Promise.all([loadModel(NEAR), loadModel(FAR), loadPicture(NEAR_PICTURE), loadPicture(FAR_PICTURE), loadPicture(HEAT, { color: false, repeat: 1 })]);
+  large(farPicture);
   const group = new THREE.Group();
   const shared = {
     time: { value: 0 }, flash: { value: 0 }, heat: { value: heat }, crust: { value: new THREE.Color(style.crust) }, glow: { value: new THREE.Color(style.glow) }, core: { value: new THREE.Color(style.core) }, air: { value: new THREE.Color(style.air) },

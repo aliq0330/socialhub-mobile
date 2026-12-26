@@ -106,6 +106,11 @@ export function useAdminCommunity(communityId: string) {
   return useQuery({ queryKey: key, queryFn: () => need().communityDetail(communityId), enabled: live && !!communityId, staleTime: STALE });
 }
 
+export function usePerfSummary(days: number) {
+  const { key, live } = useAdminKey('perf', days);
+  return useQuery({ queryKey: key, queryFn: () => need().perf(days), enabled: live, staleTime: STALE });
+}
+
 export function useEconomyOverview() {
   const { key, live } = useAdminKey('economy');
   return useQuery({ queryKey: key, queryFn: () => need().economy(), enabled: live, staleTime: STALE });

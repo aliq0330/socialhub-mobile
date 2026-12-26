@@ -6,6 +6,8 @@ export interface Ways {
   to(x: number, z: number, gx: number, gz: number): readonly [number, number] | null;
   /** The nearest place where one can stand. */
   near(x: number, z: number): readonly [number, number] | null;
+  /** Works out the floor and the ways to these goals beforehand, a little with every step: for the loading screen, or the first bot stops the picture. */
+  warm(goals: readonly { x: number; z: number }[]): Generator<void>;
 }
 
 const FAR = 65535;
@@ -19,8 +21,15 @@ export function createWays(plan: { w: number; h: number; cell: number; standable
   const at = (x: number, z: number): number => z * W + x;
   const middle = (i: number): number => (i + 0.5) * cell;
   let open: Uint8Array | null = null;
+  /** The rows of the floor that are known so far. */
+  const drawn = new Uint8Array(W * H);
+  let rows = 0;
+  const row = (): void => { for (let x = 0; x < W; x += 1) drawn[at(x, rows)] = standable(middle(x), middle(rows)) ? 1 : 0; rows += 1; };
   const floor = (): Uint8Array => {
-    if (!open) { open = new Uint8Array(W * H); for (let z = 0; z < H; z += 1) for (let x = 0; x < W; x += 1) open[at(x, z)] = standable(middle(x), middle(z)) ? 1 : 0; if (plan.from) { const start = cellOf(plan.from[0], plan.from[1]); const reached = field(start); fields.delete(start); for (let i = 0; i < open.length; i += 1) if (reached[i] === FAR) open[i] = 0; } }
+    if (open) return open;
+    while (rows < H) row();
+    open = drawn;
+    if (plan.from) { const start = cellOf(plan.from[0], plan.from[1]); const reached = field(start); fields.delete(start); for (let i = 0; i < open.length; i += 1) if (reached[i] === FAR) open[i] = 0; }
     return open;
   };
   const fields = new Map<number, Uint16Array>();
@@ -68,6 +77,12 @@ export function createWays(plan: { w: number; h: number; cell: number; standable
       if (goal < 0 || from < 0) return 1e6;
       const d = field(goal)[from]!;
       return d === FAR ? 1e6 : (d / 5) * cell;
+    },
+    * warm(goals) {
+      while (rows < H) { row(); yield; }
+      floor();
+      yield;
+      for (const g of goals.slice(0, KEPT)) { const i = cellOf(g.x, g.z); if (i >= 0 && !fields.has(i)) { field(i); yield; } }
     },
     near(x, z) { const i = cellOf(x, z); return i < 0 ? null : [middle(i % W), middle(Math.floor(i / W))]; },
     to(x, z, gx, gz) {

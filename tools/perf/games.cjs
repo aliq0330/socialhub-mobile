@@ -1,0 +1,146 @@
+/**
+ * How heavy the 3D games of the kit are, and whether one became heavier than it may be (docs/GAME-PERFORMANCE.md). Plays each as a guest against the
+ * computer in a web build of the app:
+ *   EXPO_PUBLIC_STORE_PICTURES=1 npx expo export -p web --output-dir <folder outside the repository>
+ *   node tools/perf/games.cjs <folder> [games, or all] [auto,low] [--save]        drawing calls, triangles, memory of the pictures; compared with games.json
+ *   node tools/perf/games.cjs <folder> <game> <quality> --time [seconds]          JavaScript per picture, without the compiler (about how Hermes runs it)
+ *   node tools/perf/games.cjs <folder> <game> <quality> --look <picture.png>      a picture of the game
+ * The first two never draw (counted, not painted). Times compare two versions on one computer; they are no phone's.
+ */
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const { chromium } = require('playwright');
+
+const LIMITS = path.join(__dirname, 'games.json');
+const limits = JSON.parse(fs.readFileSync(LIMITS, 'utf8'));
+/** So much more than what was written down is still the same game (another street, other people in the picture). */
+const SLACK = 1.25;
+const ROOM = { draws: 12, triangles: 15, pictures: 6 };
+
+const [, , folder, which = 'all', levels = 'auto,low', ...more] = process.argv;
+const has = (f) => more.includes(f) || levels === f;
+const after = (f) => more[more.indexOf(f) + 1];
+const games = which === 'all' ? Object.keys(limits) : which.split(',');
+const qualities = levels.startsWith('--') ? ['auto', 'low'] : levels.split(',');
+const [time, look, save] = [has('--time'), has('--look'), has('--save')];
+const seconds = Number((time && after('--time')) || (look ? 1 : 3)) || 20;
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.wasm': 'application/wasm' };
+const serve = () => http.createServer((q, s) => {
+  let f = path.join(folder, path.normalize(decodeURIComponent(q.url.split('?')[0])));
+  if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(folder, 'index.html');
+  s.setHeader('content-type', TYPES[path.extname(f)] ?? 'application/octet-stream');
+  fs.createReadStream(f).pipe(s);
+}).listen(0, '127.0.0.1');
+
+/** Runs in the page before the app: counts what is asked of the graphics chip. */
+function count([game, quality, paint]) {
+  let a = 7;
+  Math.random = () => (a = (a * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  localStorage.setItem(`games.${game}.options.v1`, JSON.stringify({ quality }));
+  const m = (globalThis.__m = { draws: 0, triangles: 0, frames: [], pictures: new Map() });
+  const gl = WebGL2RenderingContext.prototype;
+  for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
+    const own = gl[n];
+    gl[n] = function (...x) {
+      m.draws += 1;
+      m.triangles += ((n.startsWith('drawE') ? x[1] : x[2]) / 3) * (n.endsWith('Instanced') ? x[x.length - 1] : 1);
+      return paint ? own.apply(this, x) : undefined;
+    };
+  }
+  // memory of the pictures: what is bound when it gets its size, until it is thrown away
+  const bound = new WeakMap();
+  const bind = gl.bindTexture;
+  gl.bindTexture = function (to, t) { const b = bound.get(this) ?? {}; b[to] = t; bound.set(this, b); return bind.call(this, to, t); };
+  const store = gl.texStorage2D;
+  gl.texStorage2D = function (to, steps, format, w, h) {
+    const wide = [this.RGBA16F].includes(format) ? 8 : [this.R8].includes(format) ? 1 : 4;
+    const t = bound.get(this)?.[to];
+    if (t) m.pictures.set(t, w * h * wide * (steps > 1 ? 4 / 3 : 1) * (to === this.TEXTURE_CUBE_MAP ? 6 : 1));
+    return store.call(this, to, steps, format, w, h);
+  };
+  const link = gl.linkProgram;
+  m.programs = [];
+  gl.linkProgram = function (p) { m.programs.push([this, p]); return link.call(this, p); };
+  const drop = gl.deleteTexture;
+  gl.deleteTexture = function (t) { m.pictures.delete(t); return drop.call(this, t); };
+  const raf = requestAnimationFrame.bind(globalThis);
+  globalThis.requestAnimationFrame = (f) => raf((t) => {
+    const from = performance.now();
+    f(t);
+    const ms = performance.now() - from;
+    const last = m.frames[m.frames.length - 1];
+    if (last?.[0] === t) last[1] += ms;
+    else m.frames.push([t, ms]);
+  });
+}
+
+async function measure(browser, base, game, quality) {
+  const context = await browser.newContext({ viewport: { width: 844, height: 390 }, locale: 'tr-TR', deviceScaleFactor: look ? 2 : 1 });
+  try {
+    await context.addInitScript(count, [game, quality, look]);
+    const page = await context.newPage();
+    await page.goto(base, { timeout: 60_000 });
+    await page.getByText('Hesapsız gez').click({ timeout: 60_000 });
+    await page.waitForTimeout(1200);
+    await page.evaluate((to) => { history.pushState({}, '', to); dispatchEvent(new PopStateEvent('popstate', { state: {} })); }, `/games/solo/${game}`);
+    await page.getByRole('button', { name: /^(Başla|Oyna|Maçı başlat)/ }).last().click({ timeout: 25_000 });
+    const from = Date.now();
+    await page.waitForFunction(() => globalThis.__drawn?.scenes?.size && !document.body.innerText.includes('Sahne hazırlanıyor'), null, { timeout: 75_000, polling: 250 });
+    const load = Date.now() - from;
+    await page.waitForTimeout(look ? 7000 : 2000);
+    await page.evaluate(() => { const m = globalThis.__m; m.draws = m.triangles = 0; m.frames.length = 0; });
+    await page.waitForTimeout(seconds * 1000);
+    if (look) await page.screenshot({ path: after('--look') });
+    const broken = await page.evaluate(() => globalThis.__m.programs.filter(([gl, p]) => gl.isProgram(p) && !gl.getProgramParameter(p, gl.LINK_STATUS)).map(([gl, p]) => gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s)).join(' ').trim() || gl.getProgramInfoLog(p)));
+    if (broken.length) throw new Error(`a shader does not work: ${broken[0].slice(0, 300)}`);
+    return await page.evaluate((ms) => {
+      const m = globalThis.__m;
+      const times = m.frames.map((f) => f[1]).sort((x, y) => x - y);
+      const info = globalThis.__drawn.renderer.info.render;
+      const at = (k) => Math.round((times[Math.min(times.length - 1, Math.floor(times.length * k))] ?? 0) * 10) / 10;
+      const drawn = m.draws > 0;
+      return {
+        // a table that stands still draws nothing in between: its last picture counts
+        draws: Math.round(drawn ? m.draws / m.frames.length : info.calls),
+        triangles: Math.round((drawn ? m.triangles / m.frames.length : info.triangles) / 1000),
+        pictures: Math.round([...m.pictures.values()].reduce((x, y) => x + y, 0) / 1048576),
+        load: ms, average: Math.round((times.reduce((x, y) => x + y, 0) / Math.max(1, times.length)) * 10) / 10, p50: at(0.5), p95: at(0.95), p99: at(0.99), longest: at(1),
+      };
+    }, load);
+  } finally {
+    await context.close();
+  }
+}
+
+(async () => {
+  const server = serve();
+  await new Promise((r) => server.once('listening', r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const open = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', ...(time ? ['--js-flags=--jitless'] : [])] });
+  const work = games.flatMap((g) => qualities.map((q) => [g, q]));
+  const failed = [];
+  // Times are only true alone; counting can be done side by side.
+  await Promise.all(Array.from({ length: time || look ? 1 : 3 }, async () => {
+    const browser = await open();
+    for (let next = work.shift(); next; next = work.shift()) {
+      const [game, quality] = next;
+      try {
+        const r = await measure(browser, base, game, quality).catch(() => measure(browser, base, game, quality));
+        const most = limits[game]?.[quality];
+        const over = most ? Object.keys(ROOM).filter((k) => r[k] > most[k] * SLACK + ROOM[k]) : [];
+        console.log(game.padEnd(12), quality.padEnd(5), `${r.draws} draws ${r.triangles}k triangles ${r.pictures} MB pictures`, time ? `| ms avg ${r.average} p50 ${r.p50} p95 ${r.p95} p99 ${r.p99} longest ${r.longest} | opened in ${r.load}` : '', over.length ? `TOO HEAVY: ${over.map((k) => `${k} ${r[k]} (was ${most[k]})`).join(', ')}` : '');
+        if (save) (limits[game] ??= {})[quality] = { draws: r.draws, triangles: r.triangles, pictures: r.pictures };
+        else if (over.length) failed.push(`${game} ${quality}`);
+      } catch (e) {
+        console.log(game, quality, 'could not be measured:', String(e).split('\n')[0]);
+        failed.push(`${game} ${quality}`);
+      }
+    }
+    await browser.close();
+  }));
+  server.close();
+  if (save) fs.writeFileSync(LIMITS, `{\n${Object.keys(limits).sort().map((g) => `  ${JSON.stringify(g)}: ${JSON.stringify(limits[g])}`).join(',\n')}\n}\n`);
+  if (failed.length) { console.log(`\n${failed.length} failed: ${failed.join(', ')}`); process.exit(1); }
+})();

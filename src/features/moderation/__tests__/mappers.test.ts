@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
-  deniedCode, mapAccountStatus, mapAdminUsers, mapDashboard, mapEconomyOverview, mapMuted, mapMyReports, mapReasons, mapReportDetail, mapRestriction,
+  deniedCode, mapAccountStatus, mapAdminUsers, mapDashboard, mapEconomyOverview, mapMuted, mapMyReports, mapPerf, mapReasons, mapReportDetail, mapRestriction,
   mapSecurityEvents, mapStaff, mapStaffRole, mapSubmit, mapUserDetail, nextCursor, personLabel,
 } from '../services/mappers.ts';
 
@@ -95,5 +95,13 @@ describe('moderation mappers', () => {
     assert.equal(personLabel(null), '—');
     assert.equal(nextCursor([{ c: 'a' }, { c: 'b' }], 2, (r) => r.c), 'b');
     assert.equal(nextCursor([{ c: 'a' }], 2, (r) => r.c), undefined);
+  });
+
+  it('how smoothly the games run: numbers of any form, nothing invented', () => {
+    const p = mapPerf({ days: 14, samples: 9, installs: 3, areas: [{ area: 'copsrobbers', installs: 2, samples: 9, fps: 41.5, slow: 4, stops: 2.3, ms: 380, load: 5200, chips: [{ chip: 'mali-g78', samples: 4, fps: 24, slow: 4, stops: 3, level: 'low' }, {}] }, { samples: 3 }] });
+    assert.deepEqual([p.days, p.samples, p.areas.length], [14, 9, 1]);
+    assert.deepEqual([p.areas[0]!.fps, p.areas[0]!.longestMs, p.areas[0]!.loadMs], [41.5, 380, 5200]);
+    assert.deepEqual(p.areas[0]!.chips.map((c) => [c.chip, c.level]), [['mali-g78', 'low'], ['unknown', null]]);
+    assert.deepEqual(mapPerf(null).areas, []);
   });
 });

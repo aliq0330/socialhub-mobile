@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+import { roughSphere } from '../../../../core/gl/quickPose.ts';
+
 /**
  * The simplest thinning, for one closed body in one picture (the dragon): points that share a small cube of space become one of them. Only the list
  * of triangles is new. A dressed avatar needs `thinGeometry`: with seams in the picture this one tears.
@@ -198,6 +200,8 @@ export function thinFigure(root: THREE.Object3D, cell: number, fine: number): { 
     const thin = new THREE.SkinnedMesh(made.geometry, full.material);
     thin.name = `${full.name}:thin`;
     thin.frustumCulled = false;
+    // three.js would move every point by its bones to find out where the mesh is
+    roughSphere(thin);
     thin.renderOrder = full.renderOrder;
     thin.visible = false;
     full.parent!.add(thin);

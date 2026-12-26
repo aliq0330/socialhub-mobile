@@ -23,6 +23,7 @@ export default {
     calmMotionHint: 'Stops shaking, waves and decorative movement',
     quality: 'Picture quality',
     qualityHint: 'Automatic follows the speed of your phone. Lower it if the game stutters.',
+    ultraHint: 'Ultra adds real shadows, glow and a colour finish; it is meant for strong phones only and is never switched on for you.',
     quality_auto: 'Auto',
     quality_verylow: 'Very low',
     quality_low: 'Low',

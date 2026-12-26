@@ -27,18 +27,25 @@ export function classOfChip(name: string): PhoneClass | null {
   if (mali) {
     const k = Number(mali[1]);
     // Two digits up to 2021, three from then on; the cores behind the name ("MC2") matter as much as the name.
-    const cores = Number(/m[cp](\d+)/.exec(n)?.[1] ?? 4);
+    const said = /m[cp](\d+)/.exec(n)?.[1];
+    const cores = Number(said ?? 4);
     if (k >= 710) return cores >= 7 ? 'strong' : 'middle';
     if (k >= 600) return cores >= 4 ? 'middle' : 'weak';
     if (k >= 100) return 'weak';
-    return k >= 76 && cores >= 8 ? 'middle' : 'weak';
+    // Mali-G77 and G78 were only built with seven cores and more, and most drivers do not say how many.
+    return (k >= 76 && cores >= 8) || (k >= 77 && said === undefined) ? 'middle' : 'weak';
   }
   if (/mali/.test(n)) return 'weak';
   const xclipse = /xclipse (\d+)/.exec(n);
   if (xclipse) return Number(xclipse[1]) >= 900 ? 'strong' : 'middle';
-  if (/powervr|sgx|tegra|videocore/.test(n)) return 'weak';
+  if (/maleoon|dxt-\d\d/.test(n)) return 'middle';
+  if (/powervr|sgx|tegra|videocore|swiftshader|llvmpipe|software/.test(n)) return 'weak';
   return null;
 }
+
+/** The name of a chip as a short word ("Adreno_610", "Apple_A14"), to count by; empty when the phone does not say. */
+export const chipWord = (name: string): string =>
+  name.replace(/^ANGLE \((?:[^,]*, )?/i, '').replace(/\((tm|r)\)|\bgpu\b/gi, ' ').replace(/[^A-Za-z0-9.-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 32);
 
 /** One class down (weak stays weak). */
 export const classBelow = (c: PhoneClass): PhoneClass => (c === 'strong' ? 'middle' : 'weak');

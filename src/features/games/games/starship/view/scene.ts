@@ -7,8 +7,8 @@ import type { Input } from '../../../kit/arena/types';
 import { createConfetti } from '../../../kit/stage/confetti';
 import type { StageScene } from '../../../kit/stage/Stage3D';
 import { createShadows, disposeScene, spotTexture } from '../../../kit/stage/studio';
-import { together } from '../../../kit/stage/together';
-import { trail } from '../engine/paths';
+import { inSteps, together } from '../../../kit/stage/together';
+import { trail, warmWays } from '../engine/paths';
 import { LIGHT_PANEL, TABLE, VALVES, VENTS } from '../engine/ship';
 import { FLAG, TIME, spotOf, usable, ventNear, type Happened, type View } from '../engine/sim';
 
@@ -61,7 +61,7 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
 
   const seats = style.crew.length;
   const crew = createCrew(scene, style.crew, style.mine, quality, { ice: style.ice, ring: style.ring });
-  await together(crew.first, crew.all);
+  await together(crew.first, Promise.all([crew.all, inSteps(warmWays())]));
   const shadows = createShadows(seats, 0.6);
   scene.add(shadows.mesh);
   const spot = spotTexture(64, 1.5);

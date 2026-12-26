@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
+import { large } from '@/core/gl/halve';
 import { spotTexture } from '../../../kit/stage/studio';
 import { COLUMNS } from '../engine/hall';
 
@@ -33,6 +34,7 @@ export interface Hall {
 /** The palace hall: one picture, light baked into a second one, no lamp to compute. Only the water, the glow and the dust are alive. */
 export async function loadHall(hour: Hour, quality: { reflections: boolean; detail: number }, lantern: string | null = null): Promise<Hall> {
   const [model, picture, parquet, hallLight, floorLight] = await Promise.all([loadModel(MODEL), loadPicture(PICTURE), loadPicture(PARQUET, { repeat: 1 }), loadPicture(LIGHT[hour].hall), loadPicture(LIGHT[hour].floor)]);
+  large(hallLight);
   for (const t of [hallLight, floorLight]) { t.channel = 1; t.anisotropy = 1; }
   const night = hour === 'night';
   const group = new THREE.Group();

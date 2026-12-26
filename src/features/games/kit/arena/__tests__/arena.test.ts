@@ -12,6 +12,7 @@ import { ArenaMatch, GONE_MS, WAIT_MS } from '../match.ts';
 import { Predictor, Solo } from '../predict.ts';
 import { readResult } from '../referee.ts';
 import { copy, type ArenaSim, type ArenaState, type Input } from '../types.ts';
+import { createWays } from '../ways.ts';
 
 const SIMS = [hockeySim, headballSim] as unknown as ArenaSim[];
 const RULES = { hockey: { goals: 5, length: 90 }, headball: { goals: 3, length: 60 } } as Record<string, Record<string, number>>;
@@ -305,5 +306,28 @@ describe('arena: the referee', () => {
     assert.deepEqual(l.snapshot().lobby.raw, { levels: { b: 'hard' } });
     assert.equal(l.act({ type: 'report', result: RESULT }), null);
     assert.equal(l.snapshot().results[0]!.userId, 'me');
+  });
+});
+
+describe('ways worked out beforehand', () => {
+  const plan = { w: 12, h: 9, cell: 0.5, from: [1, 1] as const, standable: (x: number, z: number) => x > 0.5 && z > 0.5 && x < 11.5 && z < 8.5 && !(x > 4 && x < 5 && z < 7) && !(x > 8 && x < 10 && z > 3 && z < 5 && !(x > 8.6 && x < 9.4)) };
+  const goals = [{ x: 9, z: 2 }, { x: 2, z: 7 }, { x: 11, z: 8 }];
+  it('are the same as those found while playing, in small steps', () => {
+    const [ready, late] = [createWays(plan), createWays(plan)];
+    let steps = 0;
+    for (const _ of ready.warm(goals)) steps += 1;
+    assert.ok(steps >= 18 + goals.length);
+    for (let x = 0.7; x < 11.5; x += 0.9) for (let z = 0.7; z < 8.5; z += 0.7) for (const g of goals) {
+      assert.equal(ready.length(x, z, g.x, g.z), late.length(x, z, g.x, g.z));
+      assert.deepEqual(ready.to(x, z, g.x, g.z), late.to(x, z, g.x, g.z));
+    }
+  });
+  it('may be asked for a way before they are done', () => {
+    const [half, late] = [createWays(plan), createWays(plan)];
+    const work = half.warm(goals);
+    for (let i = 0; i < 5; i += 1) work.next();
+    assert.equal(half.length(1, 1, 9, 2), late.length(1, 1, 9, 2));
+    for (const _ of work) { /* the rest */ }
+    assert.equal(half.length(1, 1, 11, 8), late.length(1, 1, 11, 8));
   });
 });

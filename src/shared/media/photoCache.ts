@@ -1,5 +1,7 @@
 import { Platform } from 'react-native';
 
+import { onShortMemory } from '@/core/gl';
+
 import type { SignedUrls } from './signedUrls.ts';
 
 /** The image view that keeps what it has downloaded on the phone. Null in a browser (it keeps files itself) and in an installed app without the module. */
@@ -12,6 +14,9 @@ export const KeptImage = ((): typeof import('expo-image').Image | null => {
     return null;
   }
 })();
+
+// Photos that are not on the screen are read from the phone's storage again when they are.
+if (KeptImage) onShortMemory(() => void KeptImage?.clearMemoryCache().catch(() => undefined));
 
 const stores = new Set<SignedUrls>();
 /** A store of addresses that must not outlive the account they were made for. */

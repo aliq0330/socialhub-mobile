@@ -5,6 +5,8 @@ import type { PartyScene } from '../../../kit/arena/useParty';
 import { createConfetti } from '../../../kit/stage/confetti';
 import type { StageScene } from '../../../kit/stage/Stage3D';
 import { createShadows, disposeScene, spotTexture } from '../../../kit/stage/studio';
+import { inSteps } from '../../../kit/stage/together';
+import { warmBots } from '../engine/bot';
 import { HIGH, THINGS, WALLS, ceiling, clear, reach, roomAt } from '../engine/school';
 import { REACH, TIME, copyable, reachable, type Happened, type View } from '../engine/sim';
 import { MARKS, PUFFS, SKIES, WAVES } from '../skins';
@@ -14,7 +16,7 @@ import { loadPeople, type Figure, type Loop } from './people';
 import { BEAMS, loadSchool, sharedOf } from './school';
 import { loadThings } from './things';
 
-export interface HideStyle { camera: string; shake: boolean; marks: boolean; motion: boolean; /** How fast the picture turns under the finger. */ turn: string; puff: string; wave: string; mark: string; sky: string; /** The counter of the store one stands at in the fitting room: its goods show themselves again and again. */ trying: string }
+export interface HideStyle { /** The match runs on this phone, with the computer's players. */ alone?: boolean; camera: string; shake: boolean; marks: boolean; motion: boolean; /** How fast the picture turns under the finger. */ turn: string; puff: string; wave: string; mark: string; sky: string; /** The counter of the store one stands at in the fitting room: its goods show themselves again and again. */ trying: string }
 export interface Moment { v: View; seat: number; running: boolean; fresh: Happened[]; /** Where I look from. */ at: readonly [number, number] }
 export interface HideScene extends StageScene {
   /** The end: the winners dance in the gym, the others stand behind them. */
@@ -37,7 +39,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
   const camera = new THREE.PerspectiveCamera(58, 1, 0.07, 60);
   const shared = sharedOf(sky.light);
   const school = await loadSchool(quality, shared, sky.sky);
-  const [people, things] = await Promise.all([loadPeople(quality.detail < 1, shared), loadThings(school, shared, quality.detail < 1)]);
+  const [people, things] = await Promise.all([loadPeople(quality.detail < 1, shared), loadThings(school, shared, quality.detail < 1), style.alone ? inSteps(warmBots()) : null]);
   scene.add(school.group, things.group);
 
   let weak = quality.detail < 1;

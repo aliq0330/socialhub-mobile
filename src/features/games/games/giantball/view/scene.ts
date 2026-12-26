@@ -5,6 +5,7 @@ import type { AvatarCreatorConfig } from '@/features/avatar/public';
 import type { Input } from '../../../kit/arena/types';
 import type { PartyScene } from '../../../kit/arena/useParty';
 import { createConfetti } from '../../../kit/stage/confetti';
+import type { FinishLook } from '../../../kit/stage/ultra';
 import type { StageScene } from '../../../kit/stage/Stage3D';
 import { disposeScene, spotTexture } from '../../../kit/stage/studio';
 import { together } from '../../../kit/stage/together';
@@ -18,7 +19,7 @@ import { loadCars } from './cars';
 import { createFx } from '../../../kit/stage/fx';
 import type { Look } from './look';
 import { createPlayers, type Shown } from './players';
-import { MIRRORED, loadStreet } from './street';
+import { MIRRORED, SUN, loadStreet } from './street';
 
 export interface GiantballStyle {
   /** From the game's store. */
@@ -39,9 +40,11 @@ export interface Moment {
   /** How fast I am. */
   speed: number;
 }
+/** A cold night with warm lamps. */
+const ULTRA: FinishLook = { glow: 0.5, from: 1.7, shadows: [0, 0.0005, 0.004], lights: [1.03, 1.0, 0.98], saturation: 1.14, corners: 0.2 };
 const DANCES = ['Victory', 'Shuffle', 'K_pop', 'Celebrate', 'Hip_hop', 'Macarena', 'Samba', 'Twist'] as const; // i18n-ignore: clip names
 
-export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }, style: GiantballStyle, look: Look, on: { frame(dt: number, mine: Input): PartyScene<View> | null; input(): Input; moment(m: Moment): void }): Promise<StageScene> {
+export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number; ultra?: boolean }, style: GiantballStyle, look: Look, on: { frame(dt: number, mine: Input): PartyScene<View> | null; input(): Input; moment(m: Moment): void }): Promise<StageScene> {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.18;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -52,7 +55,7 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
   // only people, cars and wings are lit by lamps; the street brings its own light
   const hemi = new THREE.HemisphereLight('#E8ECFF', '#5A4C78', 1.9);
   const key = new THREE.DirectionalLight('#FFF1DC', 1.9);
-  key.position.set(-20, 50, 26);
+  key.position.copy(SUN);
   hemi.layers.enable(MIRRORED); key.layers.enable(MIRRORED);
   scene.add(hemi, key);
   const ball = createBall(style.ball, quality.detail, street.shine, street.haze);
@@ -113,6 +116,15 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
   let party = false;
   let spray = 0;
 
+  /** Where shadows are drawn: a little in front of the camera, on the ground. */
+  const spotOn = { x: 0, z: 0 };
+  const focus = () => {
+    camera.getWorldDirection(shot);
+    const flat = Math.hypot(shot.x, shot.z) || 1;
+    spotOn.x = camera.position.x + (shot.x / flat) * 20;
+    spotOn.z = camera.position.z + (shot.z / flat) * 20;
+    return spotOn;
+  };
   const goalBlast = (x: number, y: number, z: number, n: number) => {
     cheer = 1;
     const tones = style.boom.length ? style.boom : [TEAMS[n]!, '#FFFFFF', TEAMS[n]!];
@@ -189,7 +201,7 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
     street.update(dt, { ball: ball.group.position, radius: what === 'boom' ? 0.01 : BALL_R, hot: 0, score: [0, 0], cheer: what === 'boom' ? cheer : 0, scorer: 1, feet: what === 'rope' ? [[0, 0, 0]] : [] });
     paper.step(dt, 9);
     fx.update(dt);
-    street.reflect(renderer, scene, camera);
+    street.reflect(renderer, scene, camera, focus());
     return true;
   };
 
@@ -213,7 +225,7 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
         fx.update(dt);
         camera.position.set(Math.sin(a) * 20, 9, Math.cos(a) * 44); camera.lookAt(0, 12, 0); camera.fov = 66; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
         eye.copy(camera.position); aim.set(0, 12, 0);
-        street.reflect(renderer, scene, camera);
+        street.reflect(renderer, scene, camera, focus());
         return true;
       }
       const v = f.v;
@@ -371,10 +383,11 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
       const inSight = !behind && Math.abs(shot.x) < 1 && Math.abs(shot.y) < 1;
       on.moment({ v, seat: f.seat, running: f.running, fresh, tags, ball: [(shot.x + 1) / 2, (1 - shot.y) / 2, inSight || !me || v.ph !== 'play' ? 1 : 0, turnTo, me ? Math.max(0, Math.hypot(b.x - me.x, b.y - me.y, b.z - me.z) - BALL_R) : 0], speed });
       look.ball(me ? [b.x - me.x, b.y - me.y - 2, b.z - me.z] : null);
-      street.reflect(renderer, scene, camera);
+      street.reflect(renderer, scene, camera, focus());
       return true;
     },
     lighten() { street.lighten(); },
+    ...(quality.ultra ? { finish: ULTRA } : {}),
     dispose() { players.dispose(); street.dispose(); fx.dispose(); spot.dispose(); disposeScene(scene); },
   };
 }

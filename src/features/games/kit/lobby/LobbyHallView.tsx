@@ -317,7 +317,7 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
   return (
     <GestureHandlerRootView style={styles.root} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setSpace((s) => (s?.width === width && s.height === height ? s : { width, height })); }}>
       <View style={[styles.fill, aside]}>
-        <Stage3D key={shape} ref={stage} build={build} options={options} label={t('games.hall.scene', { count: guests.length })} onReady={onReady} lively />
+        <Stage3D key={shape} ref={stage} build={build} options={options} label={t('games.hall.scene', { count: guests.length })} onReady={onReady} lively part="lobby" />
       </View>
       <View style={[styles.fill, aside]} pointerEvents="none">
         {players.map((p, i) => <Tag key={p.userId} i={i} name={p.userId === me ? t('games.results.you') : personName(p.user)} color={p.userId === me ? colors.text : guests[i]!.color} ready={guests[i]!.ready} away={guests[i]!.away} text={bubbles[p.userId]?.text ?? null} reaction={reactions[p.userId]?.id ?? null} places={places} w={win.width} h={win.height} />)}

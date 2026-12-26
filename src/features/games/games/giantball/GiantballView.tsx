@@ -202,7 +202,7 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
   }, [ended]); // eslint-disable-line react-hooks/exhaustive-deps -- once at the end
 
   const shape = [options.camera, options.guide, options.trails, options.shake, options.ball ?? 'classic', options.rope ?? 'team', options.glider ?? 'team', options.sky ?? 'night', options.boom ?? 'team', motion, crew !== null, trying ?? ''].map(String).join('|');
-  const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
+  const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number; ultra?: boolean }): Promise<StageScene> => {
     const [camera, guide, trails, shake, skin, rope, glider, sky, boom, , , tried] = shape.split('|');
     return buildGiantball(renderer, quality, {
       ball: pick(BALLS, skin), rope: pick(ROPES, rope), glider: pick(GLIDERS, glider), sky: pick(SKIES, sky), boom: pick(BOOMS, boom),

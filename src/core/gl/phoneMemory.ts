@@ -7,6 +7,7 @@ import { PHONE_CLASSES, classBelow, classOfChip, readFinding, type PhoneClass } 
 const KEY = 'gl-phone-class.v1';
 
 let known: PhoneClass | null = null;
+let chip = '';
 /** Found out by a game that was too slow: stronger than what the chip's name promises. */
 let found = false;
 const reading: Promise<void> = AsyncStorage.getItem(KEY)
@@ -33,10 +34,14 @@ function chipName(gl: NamedGl): string {
  * nothing useful about its chip and holds back by itself: it is taken for a strong phone.
  */
 export async function phoneClass(gl: NamedGl): Promise<PhoneClass> {
-  if (Platform.OS === 'web') return 'strong';
+  if (Platform.OS === 'web') {
+    chip = 'web'; // i18n-ignore: a word for the analytics
+    return 'strong';
+  }
   await reading;
+  chip ||= chipName(gl);
   if (known === null || !found) {
-    known = classOfChip(chipName(gl)) ?? 'middle';
+    known = classOfChip(chip) ?? 'middle';
     void AsyncStorage.setItem(KEY, `chip:${known}`).catch(() => {});
   }
   return known;
@@ -44,6 +49,9 @@ export async function phoneClass(gl: NamedGl): Promise<PhoneClass> {
 
 /** The class if it is known already (a 3D view ran before on this phone), for what is chosen before there is a context. */
 export const knownPhoneClass = (): PhoneClass | null => (Platform.OS === 'web' ? 'strong' : known);
+
+/** What the phone calls its graphics chip, once a 3D view has asked for it. */
+export const knownChip = (): string => chip;
 
 /** A game used up everything it could give away and was still slow: from now on every 3D game starts one class lower. */
 export function phoneWasSlow(as: PhoneClass): void {

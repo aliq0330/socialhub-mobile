@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 
+import { onShortMemory } from '@/core/gl';
+import { large } from '@/core/gl/halve';
+import { quickPose } from '@/core/gl/quickPose';
+
 import { AVATAR_HEIGHT_CM } from '../engine/config';
 import type { FaceLook } from '../engine/face';
 import { FACE_LANDMARKS } from '../engine/faceLandmarks';
@@ -69,6 +73,9 @@ function bytesOnce(module: FileRef): Promise<ArrayBuffer> {
   return p;
 }
 
+// The bytes are only kept so that the next avatar is quick; a figure that stands already has its own.
+onShortMemory(() => sharedBytes.clear());
+
 /** The clips of a body, read once for the whole app: every avatar on the screen plays the same ones. */
 const sharedClips = new Map<Sex, Promise<ReadonlyMap<string, THREE.AnimationClip>>>();
 function clipsOnce(sex: Sex, hipsY: number): Promise<ReadonlyMap<string, THREE.AnimationClip>> {
@@ -128,7 +135,7 @@ async function loadGarment(id: ClothId): Promise<LoadedGarment> {
     loadTexture(files.normal, false),
     files.alpha === undefined ? null : loadTexture(files.alpha, false),
   ]);
-  return { gltf, base, normal, alpha };
+  return { gltf, base: large(base), normal: large(normal), alpha };
 }
 
 interface LoadedWings {
@@ -141,7 +148,7 @@ interface LoadedWings {
 async function loadWings(id: WingId): Promise<LoadedWings> {
   const files = WING_FILES[id];
   const [gltf, base, normal, mr] = await Promise.all([bytesOnce(files.mesh).then(parseGlb), loadTexture(files.base, true), loadTexture(files.normal, false), loadTexture(files.mr, false)]);
-  return { gltf, base, normal, mr };
+  return { gltf, base: large(base), normal: large(normal), mr: large(mr) };
 }
 
 interface LoadedHead extends FacePictures {
@@ -194,6 +201,8 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
     // a garment that cannot be loaded leaves the avatar without it; the body is never lost for it
     ...worn.map((id) => loadGarment(id).catch(() => null)),
   ]);
+  // Skin, cloth and wings may be halved on a weak phone, the face never.
+  for (const t of [base, normal, mr]) large(t);
   reportStage('rig:parsed');
 
   const root = new THREE.Group();
@@ -324,6 +333,8 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
   const lm = FACE_LANDMARKS[sex];
   const eyeAboveHead = (lm.head.eyeY - lm.head.jointY) * scale;
   const clips = await clipsOnce(sex, hips?.position.y ?? 0);
+
+  quickPose(root, bodyMesh);
 
   const mixer = new THREE.AnimationMixer(root);
   let action: THREE.AnimationAction | null = null;

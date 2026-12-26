@@ -6,6 +6,8 @@ const GAPS: readonly Gap[] = LINES.flatMap((l) => l.open.map(([a, b]): Gap => {
   const m = (a + b) / 2;
   return l.across ? { ax: a, az: l.at, bx: b, bz: l.at, one: roomAt(m, l.at - 0.5), two: roomAt(m, l.at + 0.5) } : { ax: l.at, az: a, bx: l.at, bz: b, one: roomAt(l.at - 0.5, m), two: roomAt(l.at + 0.5, m) };
 }));
+/** The doors of every room. */
+const DOORS: ReadonlyMap<string, readonly Gap[]> = new Map([...new Set(GAPS.flatMap((g) => [g.one, g.two]))].map((id) => [id, GAPS.filter((g) => g.one === id || g.two === id)]));
 const turn = (a: number): number => { const d = a % (Math.PI * 2); return d > Math.PI ? d - Math.PI * 2 : d < -Math.PI ? d + Math.PI * 2 : d; };
 /** From where one looks, in which direction, and of every room in the picture the part of the view (angles from the middle) in which it can be seen. */
 export interface InView { x: number; z: number; yaw: number; parts: ReadonlyMap<string, readonly [lo: number, hi: number]> }
@@ -14,20 +16,35 @@ export function roomsInView(x: number, z: number, yaw: number, half: number): In
   const start = roomAt(x, z);
   const seen = new Map<string, [number, number]>();
   if (!start) return { x, z, yaw, parts: new Map(ROOMS.map((r) => [r.id, [-half, half]])) };
+  /** Every door as seen from here: worked out once, however many ways lead to it. */
+  const looks = new Map<Gap, { inside: boolean; a: number; b: number }>();
+  const look = (g: Gap) => {
+    let v = looks.get(g);
+    if (v) return v;
+    const cx = Math.max(Math.min(g.ax, g.bx), Math.min(Math.max(g.ax, g.bx), x)), cz = Math.max(Math.min(g.az, g.bz), Math.min(Math.max(g.az, g.bz), z));
+    const middle = turn(Math.atan2((g.ax + g.bx) / 2 - x, (g.az + g.bz) / 2 - z) - yaw);
+    const p = turn(Math.atan2(g.ax - x, g.az - z) - yaw - middle), q = turn(Math.atan2(g.bx - x, g.bz - z) - yaw - middle);
+    // standing in the door: everything beyond may be in the picture
+    v = { inside: Math.hypot(cx - x, cz - z) < 0.7, a: middle + Math.min(p, q) - 0.05, b: middle + Math.max(p, q) + 0.05 };
+    looks.set(g, v);
+    return v;
+  };
+  /** What was looked through already: the same part of a room again, with no more doors to go, shows nothing new. */
+  const done = new Map<string, number[]>();
   const walk = (room: string, lo: number, hi: number, from: Gap | null, deep: number): void => {
+    let been = done.get(room);
+    if (!been) done.set(room, (been = []));
+    for (let i = 0; i < been.length; i += 3) if (been[i]! <= lo && been[i + 1]! >= hi && been[i + 2]! <= deep) return;
+    been.push(lo, hi, deep);
     const was = seen.get(room);
     if (was) { was[0] = Math.min(was[0], lo); was[1] = Math.max(was[1], hi); } else seen.set(room, [lo, hi]);
     if (deep > 7) return;
-    for (const g of GAPS) {
-      if (g === from || (g.one !== room && g.two !== room)) continue;
+    for (const g of DOORS.get(room) ?? []) {
+      if (g === from) continue;
       const next = g.one === room ? g.two : g.one;
-      // standing in the door: everything beyond may be in the picture
-      const [cx, cz] = [Math.max(Math.min(g.ax, g.bx), Math.min(Math.max(g.ax, g.bx), x)), Math.max(Math.min(g.az, g.bz), Math.min(Math.max(g.az, g.bz), z))];
-      if (Math.hypot(cx - x, cz - z) < 0.7) { walk(next, lo, hi, g, deep + 1); continue; }
-      const middle = turn(Math.atan2((g.ax + g.bx) / 2 - x, (g.az + g.bz) / 2 - z) - yaw);
-      const [p, q] = [turn(Math.atan2(g.ax - x, g.az - z) - yaw - middle), turn(Math.atan2(g.bx - x, g.bz - z) - yaw - middle)];
-      const [a, b] = [middle + Math.min(p, q) - 0.05, middle + Math.max(p, q) + 0.05];
-      const [l, h] = [Math.max(lo, a), Math.min(hi, b)];
+      const v = look(g);
+      if (v.inside) { walk(next, lo, hi, g, deep + 1); continue; }
+      const l = Math.max(lo, v.a), h = Math.min(hi, v.b);
       if (l < h) walk(next, l, h, g, deep + 1);
     }
   };

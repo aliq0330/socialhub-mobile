@@ -69,6 +69,6 @@ export { frameGap, surfaceOf } from './kit/options';
 export { bufferOf, pictureCost, screenQueueOf } from './kit/stage/frameCost';
 export { fitScale, tooEarly } from './kit/stage/pace';
 export { plainScene } from './kit/stage/plain';
-export { planOf, shareOf } from './kit/stage/plan';
+export { planName, planOf, shareOf } from './kit/stage/plan';
 export { createRelief, easedShare } from './kit/stage/relief';
 export type { CatalogEntry, GameCategory, GameManifest } from './engine/types';

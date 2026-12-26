@@ -25,12 +25,12 @@ interface OpenPack {
 
 const WHOLE_PACK_MS = 15_000;
 
-/** The whole pack in memory, for a short while: the way out when a part of it cannot be read alone. */
-function wholePack(uri: string): Read {
+/** The whole pack in memory, for a short while: the way out when a part of it cannot be read alone. `given`: an answer that already brings all of it. */
+function wholePack(uri: string): (offset: number, length: number, given?: Response) => Promise<ArrayBuffer> {
   let whole: Promise<ArrayBuffer> | null = null;
-  return async (offset, length) => {
+  return async (offset, length, given) => {
     if (!whole) {
-      const mine = fetch(uri).then((res) => {
+      const mine = (given ? Promise.resolve(given) : fetch(uri)).then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.arrayBuffer();
       });
@@ -39,7 +39,7 @@ function wholePack(uri: string): Read {
         if (whole === mine) whole = null;
       };
       mine.then(() => setTimeout(forget, WHOLE_PACK_MS), forget);
-    }
+    } else void given?.body?.cancel().catch(() => undefined);
     return (await whole).slice(offset, offset + length);
   };
 }
@@ -53,7 +53,9 @@ function webReader(uri: string): Read {
       const res = await fetch(uri, { headers: { Range: `bytes=${offset}-${offset + length - 1}` } });
       if (res.status === 206) return res.arrayBuffer();
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      // everything came: asking a second time would load the pack twice at once
       ranges = false;
+      return whole(offset, length, res);
     }
     return whole(offset, length);
   };

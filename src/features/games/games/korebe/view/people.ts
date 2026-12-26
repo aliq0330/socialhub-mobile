@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
+import { quickFigure } from '@/core/gl/quickPose';
+
 import { loadClips, loadModel, loadPicture, packed } from '../../../kit/stage/assets';
 import { Turner, ease, over, soft } from '../../../kit/stage/soft';
 import { FLAG, SPEED, type SeenMan } from '../engine/sim';
@@ -94,6 +96,7 @@ export async function loadPeople(low: boolean, scarf: { color: string; glow: str
         m.frustumCulled = false;
         if (o.name === 'blindfold') { m.material = band; knot = o; } else m.material = skin;
       });
+      quickFigure(root);
       const mixer = new THREE.AnimationMixer(inner);
       made.push({ mixer, root, mats: [skin, band] });
       const acts = new Map<string, THREE.AnimationAction>();

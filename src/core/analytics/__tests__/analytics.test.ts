@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -7,13 +7,18 @@ import { ANALYTICS_QUEUE, createAnalytics, type AnalyticsTransport } from '../cl
 import { createBatchQueue } from '../queue.ts';
 import { EVENT_SCHEMA, isAllowedValue, sanitizeProps, screenName, type AnalyticsEvent } from '../schema.ts';
 
-const MIGRATION = fileURLToPath(new URL('../../../../supabase/migrations/20261220000000_release_phase10.sql', import.meta.url));
+const MIGRATIONS = fileURLToPath(new URL('../../../../supabase/migrations/', import.meta.url));
 
 describe('analytics schema', () => {
   it('is the same list the database accepts', () => {
-    const sql = readFileSync(MIGRATION, 'utf8');
-    const block = sql.slice(sql.indexOf('insert into public.analytics_schema'), sql.indexOf('on conflict (name) do update set props'));
-    const rows = [...block.matchAll(/\('([a-z_]+)',\s*array\[([^\]]*)\]/g)].map((m) => [m[1], [...m[2]!.matchAll(/'([a-z_]+)'/g)].map((x) => x[1])]);
+    // every migration that writes the list, in their order: a later one replaces the row
+    const rows = readdirSync(MIGRATIONS).sort().flatMap((f) => {
+      const sql = readFileSync(MIGRATIONS + f, 'utf8');
+      const from = sql.indexOf('insert into public.analytics_schema');
+      if (from < 0) return [];
+      const block = sql.slice(from, sql.indexOf('on conflict (name) do update set props', from));
+      return [...block.matchAll(/\('([a-z_]+)',\s*array\[([^\]]*)\]/g)].map((m) => [m[1], [...m[2]!.matchAll(/'([a-z_]+)'/g)].map((x) => x[1])]);
+    });
     assert.deepEqual(Object.fromEntries(rows), Object.fromEntries(Object.entries(EVENT_SCHEMA).map(([k, v]) => [k, [...v]])));
   });
   it('keeps only declared props with safe values', () => {

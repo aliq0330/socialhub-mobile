@@ -22,15 +22,14 @@ import { basicMaterial, contactShadowMaterial, disposeShared, geo, sceneClock } 
 import { createVenueLayer, type VenueState } from './venue/venueLayer';
 import { disposeStandIns, standInGeometry, standInMaterial } from './standIn';
 import { useT, translate } from '@/core/i18n';
-import { assertWebGL2, withWebGL2Context } from '@/core/gl';
+import { assertWebGL2, memoryWasShort, phoneClass, watchView, withWebGL2Context } from '@/core/gl';
+import { halveLarge } from '@/core/gl/halve';
 import { track } from '@/core/analytics';
 import { useSettingsStore } from '@/store/settingsStore';
-import { createAutoQuality, profileFor, surfaceSize, QUALITY_PROFILES, type QualityLevel } from './quality';
+import { createAutoQuality, profileFor, surfaceSize, targetFps, QUALITY_PROFILES, type QualityLevel } from './quality';
 
 const EMOTE_ICON: Record<string, string> = { wave: '👋', dance: '💃', clap: '👏', laugh: '😂', cry: '😢', celebrate: '🎉', handOnHip: '💁' };
 // Frame cap, avatar detail and seat range come from the quality profile (quality.ts); MEDIUM = the former fixed 30 fps / 8 avatars.
-/** One performance sample per minute in a room goes to analytics (fps and draw time only). */
-const PERF_SAMPLE_MS = 60_000;
 /** A full 3D avatar no longer among the nearest is kept this long before it is freed (no churn at the edge of the range). */
 const KEEP_MS = 5000;
 /** How high a seated avatar's hips are above the top of the seat cushion, and how far they sit back from the seat's centre (metres). */
@@ -197,7 +196,14 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       scene.add(sun);
       let shownLevel = '';
       let alive = true;
-      const layer = createVenueLayer(scene, renderer, (s) => alive && setVenueState(s));
+      /** The venue is there: from now on the pace counts. */
+      let inside = false;
+      const layer = createVenueLayer(scene, renderer, (s) => {
+        if (!alive) return;
+        setVenueState(s);
+        if (s.kind !== 'loading') watch.ready();
+        inside = s.kind !== 'loading';
+      });
       const points = new THREE.Group();
       scene.add(points);
 
@@ -220,8 +226,11 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       const meter = createPerfMeter();
       const loads = createLoadLog();
       let lastPerf = 0;
-      let lastSample: number | null = null; // the first minute (loading) is not sampled
-      const auto = createAutoQuality();
+      let auto = createAutoQuality();
+      let weak = false;
+      // An old phone starts at the lowest level instead of finding out while somebody walks about.
+      void phoneClass(gl).then((is) => { weak = is === 'weak'; if (alive && weak) auto = createAutoQuality('low'); });
+      const watch = watchView('world', () => { const p = profileFor(qualityRef.current, auto.level()); return { level: p.level, auto: qualityRef.current === 'auto', want: Math.min(60, targetFps(p)) }; });
 
       const freeRig = (slot: Slot) => {
         slot.rig?.dispose();
@@ -247,6 +256,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               slot.rig = rig;
               rig.root.visible = false;
               scene.add(rig.root);
+              if (qualityRef.current === 'auto' && (weak || memoryWasShort())) halveLarge(renderer, rig.root);
             }
             slot.clip = '';
             slot.ready = true;
@@ -507,6 +517,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         const frameMs = profileFor(qualityRef.current, auto.level()).frameMs;
         if (now - lastDraw < frameMs) return;
         const dt = lastDraw ? Math.min(0.1, (now - lastDraw) / 1000) : frameMs / 1000;
+        if (lastDraw && inside) watch.frame(now - lastDraw);
         lastDraw = now;
         try {
           const drawStart = performance.now();
@@ -519,11 +530,6 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               const before = auto.level();
               const changed = auto.sample(snap);
               if (changed) track('quality_change', { from: before, to: changed, auto: true });
-            }
-            if (lastSample === null) lastSample = now;
-            if (snap && now - lastSample >= PERF_SAMPLE_MS) {
-              lastSample = now;
-              track('perf_sample', { area: 'world', fps: snap.fps, ms: snap.drawMs });
             }
             if (snap && propsRef.current.showPerf) {
               let full = 0;
@@ -542,6 +548,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       stop.current = () => {
         alive = false;
         cancelAnimationFrame(raf);
+        watch.close();
         for (const slot of slots.values()) freeRig(slot);
         slots.clear();
         rings?.dispose();

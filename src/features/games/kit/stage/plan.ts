@@ -14,19 +14,23 @@ export interface PicturePlan {
   /** Edge smoothing (iOS) for a scene that mostly stands still, and for one that always moves. */
   smooth: number;
   smoothLively: number;
+  /** Real shadows and the finishing pass, in a game that has them (`ultra.ts`). */
+  ultra?: boolean;
 }
 
-const PLANS: Readonly<Record<'verylow' | 'low' | 'medium' | 'fine' | 'high', PicturePlan>> = {
+const PLANS: Readonly<Record<'verylow' | 'low' | 'medium' | 'fine' | 'high' | 'ultra', PicturePlan>> = {
   verylow: { pixels: 300_000, plain: true, coat: false, detail: 0.6, smooth: 0, smoothLively: 0 },
   low: { pixels: PIXEL_BUDGET.weak, plain: true, coat: false, detail: 0.6, smooth: 0, smoothLively: 0 },
   medium: { pixels: PIXEL_BUDGET.middle, plain: false, coat: false, detail: 0.8, smooth: 2, smoothLively: 0 },
   fine: { pixels: PIXEL_BUDGET.strong, plain: false, coat: true, detail: 1, smooth: 4, smoothLively: 0 },
   high: { pixels: null, plain: false, coat: true, detail: 1, smooth: 4, smoothLively: 2 },
+  // Its edges are smoothed by the finishing pass.
+  ultra: { pixels: null, plain: false, coat: true, detail: 1, smooth: 0, smoothLively: 0, ultra: true },
 };
 
 /** `auto` follows the phone. */
-export const planOf = (quality: Quality, phone: PhoneClass): PicturePlan =>
-  PLANS[quality !== 'auto' ? quality : phone === 'weak' ? 'low' : phone === 'middle' ? 'medium' : 'fine'];
+export const planName = (quality: Quality, phone: PhoneClass): keyof typeof PLANS => (quality !== 'auto' ? quality : phone === 'weak' ? 'low' : phone === 'middle' ? 'medium' : 'fine');
+export const planOf = (quality: Quality, phone: PhoneClass): PicturePlan => PLANS[planName(quality, phone)];
 
 /** Share of the screen's own sharpness (each side) a match starts with: the player's own number, or what the plan allows. */
 export const shareOf = (plan: PicturePlan, resolution: Resolution, size: { w: number; h: number }, screenRatio: number): number =>

@@ -2074,7 +2074,30 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Testler (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` 3203/3203; `i18n:check` 63/63; lint: kalan 5 hata bu makinede ENKAZ ve ses sunucusunun paketleri kurulu olmadığı için (CI'da kurulu); `check-migrations` geçti (74 migration); yerel Postgres 16: hakem copsrobbers 70/70 (Yakan Top, Dev Top, Körebe 70/70, Hava Hokeyi 45/45), mağaza 197/0, indirimler 50/0, çipler 149/0, ses 15/0; `arena-live.mjs`: iki tam maç hem Node sunucusunda hem Cloudflare sürümünde (`wrangler dev`) baştan sona doğru bitti; tarayıcıda baştan sona bir maç ve bekleme salonu gözle bakıldı (yan ve dik ekran, öğlen/akşamüstü/gece, açık/yağmur/kar/sis).
 - **Durum:** `REALTIME_CONNECTED` (yerel sunucuyla). **Telefonda denenmedi**: akıcılık, ısınma ve dokunma hissi yalnız gerçek telefonda anlaşılır. Gerçek sekiz kişiyle denenmedi.
 
+## 10fp. 3D performans isteğinin koda göre denetimi (2026-12-26, dal `claude/friendly-babbage-gs52yt`, sahibin isteği: "bu promptta yazanların hangileri zaten mevcut ... daha iyi bir şey için ne yapılabilir")
+- **Yapılan:** yalnız inceleme; **uygulama kodu değişmedi**, test çalıştırılmadı. İsteğin büyük kısmı zaten var (`docs/GAME-PERFORMANCE.md`, `core/gl/`, `games/kit/stage/`).
+- **Eksik bulunanlar:** `perf_sample` yalnız mekân odaları, Yarış ve NIGHTFALL'dan gidiyor (öbür 3D oyunlar göndermiyor; çip, kalite ve yükleme süresi hiçbirinde yok); 3D oyunlar için sabit sahneli performans testi ve CI sınırı yok (`tools/perf` yalnız harita ve ev); düşük bellek, düşük güç modu ve ısı dinlenmiyor; ortak yükleyici (`stage/assets.ts`) kaliteye göre küçük resim seçmiyor; mekân odalarında "otomatik" telefonun çipine bakmadan Orta'dan başlıyor; iki ayrı çip sınıflandırıcı var (`device.ts`, `phone.ts`) ve bazı çiplerde farklı karar veriyor; "Ultra" yalnız Yarış ve NIGHTFALL'da.
+- **expo-gl 58.0.4 sınırları (kaynağından okundu):** sıkıştırılmış doku (`compressedTexImage2D`) yok, `isContextLost` hep `false`.
+- **Doğrulanmadı:** canlıdaki `perf_sample` kayıtları okunamadı (yetki reddedildi); telefonda hiçbir ölçüm yok.
+- **Açık iş:** sahibin seçimi: önce ölçüm, sonra eksikler.
+
+## 10fq. 3D performans: üç paket ve Hırsız Polis'in baştan sona gözden geçirilmesi (2026-12-26, dal `claude/friendly-babbage-gs52yt`, sahibin isteği: "Paketlerin hepsini sırayla yap ... özellikle hırsız polis oyununu komple gözden geçir ve merge et")
+- **Hırsız Polis, donmanın nedenleri (bulundu ve düzeltildi):** bilgisayar oyuncularının yol tabloları maç sırasında hesaplanıyordu (artık yükleme perdesinin arkasında, küçük adımlarla: `warmWays`); ekrandaki sayaçlar her değişiklikte bütün ekranı baştan çiziyordu (`view/Display.tsx`, `digest`); bütün iskeletler her karede hareket ediyordu (`core/gl/quickPose.ts`); başların üstündeki adlar takılıyordu.
+- **Paket 1 (akıcılık):** her 3D görünüm `perf_sample` gönderiyor (yalnız kullanım verisi paylaşımı açıksa), yönetim panelinde "Performans" ekranı (`admin_perf_summary`, migration `20270212000000_perf_by_game.sql`); tek çip listesi; mekân odaları zayıf telefonda Düşük'ten başlıyor; düşük güç modu ve bellek uyarısı dinleniyor (`expo-battery` eklendi); zayıf telefonda yazısız ve yüzsüz büyük resimler yarı boy (`core/gl/halve.ts`); 24 oyunun ağırlığı ölçüldü ve test sınırı oldu (`tools/perf/games.cjs`, `games.json`).
+- **Paket 2 (görüntü):** Dev Top'ta "Ultra" (gerçek gölge, ışıma, renk, kenar yumuşatma; `kit/stage/ultra.ts`, `castShadow.ts`); yalnız oyuncu seçerse açılır. Sahip beğenirse öbür oyunlara yayılır.
+- **Paket 3 (hedefli düzeltme):** aynı arama öbür oyunlarda: Hangisi Sahte? (en uzun kare 172 → 15 ms), Gemideki Hain (78 → 48 ms), Dev Top (ortalama 13,3 → 11,2 ms). Duvar arkasını çizmeme denetlendi, **yapılmadı**: Hangisi Sahte? zaten yalnız görünen odaları çiziyor, Gemideki Hain yukarıdan görülüyor.
+- **Ölçümler tarayıcıda, derleyicisiz, tek bilgisayarda; telefonun sayıları değildir.** Tablo: `docs/GAME-PERFORMANCE.md`.
+- **Etiket:** `UI_ONLY` (oyunlar) · `BACKEND_CONNECTED` (Performans ekranı, yayın sonrası). Telefonda denenmedi.
+- **Doğrulanması gerekiyor:** sahibin telefonunda Hırsız Polis; Ultra'nın iPhone'da açılması ve hızı; düşük güç modu ve bellek uyarısı (yalnız gerçek telefonda olur); canlı `perf_sample` kayıtları.
+- **Açık iş:** gerçek telefon sayıları gelince en kötü oyunlar; Ultra'nın yayılması.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-26 (yüz altıncı kayıt)
+- **Görev:** 3D performans, üç paket ve Hırsız Polis'in gözden geçirilmesi (bölüm 10fp, 10fq).
+- **Önemli dosyalar:** `src/core/gl/`, `src/features/games/kit/stage/`, `src/features/games/games/copsrobbers/`, `tools/perf/games.cjs`, `supabase/migrations/20270212000000_perf_by_game.sql`, `docs/GAME-PERFORMANCE.md`
+- **Son durum:** bölüm 10fq; sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-26 (yüz beşinci kayıt)
 - **Görev:** Hırsız Polis, oyunun tamamı (bölüm 10fo).
 - **Önemli dosyalar:** `src/features/games/games/copsrobbers/`, `tools/games/copsrobbers/`, `assets/games/copsrobbers/`, `supabase/migrations/20270211000000_games_wave16.sql`, `docs/COPS-ROBBERS.md`, `tools/packs.mjs`

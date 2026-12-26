@@ -320,6 +320,29 @@ export interface EconomyOverview {
   items: number;
 }
 
+/** How smoothly 3D ran on one graphics chip (staff panel, "3D performance"). */
+export interface PerfChip {
+  chip: string;
+  samples: number;
+  fps: number;
+  /** Share of the samples (%) that stayed under four fifths of the wanted pace. */
+  slow: number;
+  /** Stops a minute (a picture of a tenth of a second or more). */
+  stops: number;
+  /** The level the picture was mostly drawn at. */
+  level: string | null;
+}
+export interface PerfArea extends Omit<PerfChip, 'chip' | 'level'> {
+  /** A game ('dragon', 'dragon:lobby'), 'world', 'map' or 'home'. */
+  area: string;
+  installs: number;
+  /** The longest picture (ms) in nine of ten samples, and how long the view took to open (ms). */
+  longestMs: number;
+  loadMs: number;
+  chips: PerfChip[];
+}
+export interface PerfSummary { days: number; samples: number; installs: number; areas: PerfArea[] }
+
 /** What one game pays, as configured now. */
 export interface RewardConfig {
   gameId: string;

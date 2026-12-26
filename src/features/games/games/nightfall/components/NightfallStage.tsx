@@ -3,8 +3,7 @@ import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef, 
 import { Animated, PixelRatio, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import * as THREE from 'three';
 
-import { track } from '@/core/analytics';
-import { assertWebGL2, phoneClass, phoneWasSlow, shareFor, withWebGL2Context, type PhoneClass } from '@/core/gl';
+import { SAVING, assertWebGL2, lowPowerNow, phoneClass, phoneWasSlow, shareFor, watchView, withWebGL2Context, type PhoneClass } from '@/core/gl';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { useWorn } from '@/features/rewards';
@@ -168,10 +167,15 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
       };
 
       const queue = screenQueueOf(gl);
+      /** Pictures a second: my limit, or fewer while the phone saves power (unless I chose the quality by hand). */
+      const rate = (): number => {
+        const { fpsCap, autoQuality } = settingsRef.current.graphics;
+        return autoQuality && lowPowerNow() ? SAVING.fps : fpsCap;
+      };
       const newRelief = (g: GraphicsSettings) =>
         createRelief({
           // 45 a second is 30 on a screen that shows 60.
-          fps: () => (settingsRef.current.graphics.fpsCap === 45 ? 30 : settingsRef.current.graphics.fpsCap || 60),
+          fps: () => (rate() === 45 ? 30 : rate() || 60),
           workSteps: g.shadows === 'off' ? 1 : 2,
           measures: queue.measures,
         });
@@ -230,7 +234,10 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
       let worst = 0;
       let worstNow = 0;
       // The whole match, for the performance numbers (docs/ANALYTICS_SPECIFICATION.md).
-      const played = { frames: 0, ms: 0, longest: 0 };
+      const watch = watchView('nightfall', () => {
+        const g = settingsRef.current.graphics;
+        return { level: g.preset, auto: g.autoQuality, want: Math.min(60, rate() || 60), eased: relief.now.picture + relief.now.work };
+      });
       let lastSnapAt = 0;
       let lastSnapTick = -1;
       const remoteSteps = new Map<number, { x: number; z: number; d: number }>();
@@ -266,7 +273,7 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
           raf = requestAnimationFrame(frame);
           const set = settingsRef.current;
           // FPS cap: skip frames that come too early (the browser / phone still calls us at its own rate).
-          const cap = set.graphics.fpsCap;
+          const cap = rate();
           if (tooEarly(now, lastDraw, cap)) return;
           const frameMs = last ? now - last : 1000 / 60;
           const dt = Math.min(0.1, frameMs / 1000);
@@ -537,6 +544,7 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
               last = 0;
               fpsFrames = 0;
               fpsT = 0;
+              watch.ready();
               Animated.timing(curtain, { toValue: 0, duration: 700, useNativeDriver: true }).start(() => alive && setClosed(false));
             }
           }
@@ -554,11 +562,7 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
             worstNow = 0;
           }
           worstNow = Math.max(worstNow, frameMs);
-          if (openedAt && frameMs < 5000) {
-            played.frames++;
-            played.ms += frameMs;
-            played.longest = Math.max(played.longest, frameMs);
-          }
+          if (openedAt) watch.frame(frameMs);
           if (openedAt && set.graphics.autoQuality) {
             // Small steps that cost nothing: the view is never built again in the middle of a match.
             const next = relief.frame(frameMs, waited);
@@ -909,7 +913,7 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
         cancelAnimationFrame(raf);
         rebuild.current = null;
         const g = settingsRef.current.graphics;
-        if (played.ms > 20_000) track('perf_sample', { area: 'nightfall', fps: Math.round((played.frames * 1000) / played.ms), ms: Math.round(played.longest) });
+        watch.close();
         const lower = relief.spent && g.autoQuality ? lowerPreset(g.preset) : null;
         if (lower) cb.current.onQualityDrop(applyPreset(g, lower));
         // The next match asks the phone again: it is one class weaker than its name promised.

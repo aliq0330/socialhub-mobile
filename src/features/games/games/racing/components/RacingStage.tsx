@@ -26,8 +26,7 @@ import { bufferOf, pictureCost, screenQueueOf } from '../../../kit/stage/frameCo
 import { fitScale, LEAST_FIT, tooEarly } from '../../../kit/stage/pace';
 import { createRelief, easedShare, type Relief } from '../../../kit/stage/relief';
 import type { RacingHudFrame } from '../hudStore';
-import { track } from '@/core/analytics';
-import { assertWebGL2, knownPhoneClass, phoneClass, phoneWasSlow, shareFor, withWebGL2Context, type PhoneClass } from '@/core/gl';
+import { SAVING, assertWebGL2, knownPhoneClass, lowPowerNow, phoneClass, phoneWasSlow, shareFor, watchView, withWebGL2Context, type PhoneClass } from '@/core/gl';
 
 /** HUD numbers go to React at most this often (the 3D view itself draws every frame). */
 const HUD_INTERVAL_MS = 100;
@@ -200,7 +199,9 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
       let is: PhoneClass = knownPhoneClass() ?? 'middle';
       let using: QualityLevel = levelFor(wanted.current.quality, is);
       const queue = screenQueueOf(gl);
-      const newRelief = () => createRelief({ fps: () => FPS, workSteps: 1, measures: queue.measures });
+      /** The phone saves power: 30 pictures a second (the race itself is worked out as often as always), unless the quality was chosen by hand. */
+      const rate = () => (lowPowerNow() && wanted.current.quality === 'auto' ? SAVING.fps : FPS);
+      const newRelief = () => createRelief({ fps: rate, workSteps: 1, measures: queue.measures });
       let relief = newRelief();
       const ease = (r: Readonly<Relief>) => {
         const share = easedShare(r.picture, fitted.current);
@@ -208,7 +209,7 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
         view?.setWork(r.work);
       };
       // The whole race, for the performance numbers (docs/ANALYTICS_SPECIFICATION.md).
-      const driven = { frames: 0, ms: 0, longest: 0 };
+      const watch = watchView('racing', () => ({ level: using, auto: wanted.current.quality === 'auto', want: rate(), eased: relief.now.picture + relief.now.work }));
       let steer = 0;
       let acc = 0;
       let last = 0;
@@ -357,6 +358,7 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
           build();
           settle();
           verify();
+          watch.ready();
           cb.current.onStatus('ready', null);
         } catch (e) {
           if (alive) cb.current.onStatus('error', e instanceof Error ? e.message : String(e));
@@ -366,7 +368,7 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
           if (!alive) return;
           raf = requestAnimationFrame(frame);
           if (!view || !race) return; // a restart is loading another car
-          if (tooEarly(now, last, FPS)) return;
+          if (tooEarly(now, last, rate())) return;
           const dtMs = last ? now - last : 16.7;
           last = now;
           const net = onlineRef.current;
@@ -458,11 +460,7 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
           // Small steps that cost nothing: the scene is never built again in the middle of a race.
           const eased = relief.frame(dtMs, waited);
           if (eased) ease(eased);
-          if (dtMs < 5000) {
-            driven.frames++;
-            driven.ms += dtMs;
-            driven.longest = Math.max(driven.longest, dtMs);
-          }
+          watch.frame(dtMs);
           const me = mine.state;
           audioRef.current.sample({
             vehicleId: mine.spec.id,
@@ -527,7 +525,7 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
         clearTimeout(startTimer);
         cancelAnimationFrame(raf);
         audioRef.current.silence();
-        if (driven.ms > 20_000) track('perf_sample', { area: 'racing', fps: Math.round((driven.frames * 1000) / driven.ms), ms: Math.round(driven.longest) });
+        watch.close();
         view?.dispose();
         view = null;
         assets?.dispose();

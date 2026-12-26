@@ -125,6 +125,7 @@ function HomeSurfaceBase(props: SurfaceProps) {
       let asks: ((uri: Promise<string | null>) => void)[] = [];
       close = () => {
         cancelAnimationFrame(raf);
+        pacer.close();
         ref.current.onGone?.();
         for (const a of asks) a(Promise.resolve(null));
         asks = [];
@@ -191,6 +192,7 @@ function HomeSurfaceBase(props: SurfaceProps) {
             if (pacer.measure(once) === 'lower') return again.current();
             (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
             shown = true;
+            pacer.ready();
             progress(1);
             return;
           }
