@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { loadModel, loadPicture, meshGeometry, packed } from '../../../kit/stage/assets';
+import { large } from '../../../kit/stage/halve';
 import { BARS, GOAL, Z } from '../engine/field';
 import { TEAMS } from '../skins';
 
@@ -53,6 +54,8 @@ export function shineMap(): THREE.DataTexture {
 
 export async function loadStreet(quality: { reflections: boolean; detail: number }, style: StreetStyle) {
   const [model, tiles, light, signs, asphalt, digits] = await Promise.all([loadModel(MODEL), loadPicture(TILES), loadPicture(LIGHT), loadPicture(SIGNS), loadPicture(ASPHALT, { repeat: 1 }), loadPicture(DIGITS)]);
+  large(tiles);
+  large(light);
   light.anisotropy = 1;
   const group = new THREE.Group();
   const teams = TEAMS.map((c) => new THREE.Color(c));

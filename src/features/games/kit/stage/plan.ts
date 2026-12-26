@@ -25,8 +25,8 @@ const PLANS: Readonly<Record<'verylow' | 'low' | 'medium' | 'fine' | 'high', Pic
 };
 
 /** `auto` follows the phone. */
-export const planOf = (quality: Quality, phone: PhoneClass): PicturePlan =>
-  PLANS[quality !== 'auto' ? quality : phone === 'weak' ? 'low' : phone === 'middle' ? 'medium' : 'fine'];
+export const planName = (quality: Quality, phone: PhoneClass): keyof typeof PLANS => (quality !== 'auto' ? quality : phone === 'weak' ? 'low' : phone === 'middle' ? 'medium' : 'fine');
+export const planOf = (quality: Quality, phone: PhoneClass): PicturePlan => PLANS[planName(quality, phone)];
 
 /** Share of the screen's own sharpness (each side) a match starts with: the player's own number, or what the plan allows. */
 export const shareOf = (plan: PicturePlan, resolution: Resolution, size: { w: number; h: number }, screenRatio: number): number =>

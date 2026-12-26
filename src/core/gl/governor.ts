@@ -60,7 +60,9 @@ export interface Governor {
   frame(now: number, sums: number, waited: number, moving: boolean): Readonly<Ease> | null;
 }
 
-export function createGovernor(o: { start?: Readonly<Ease>; measures: boolean; strong?: boolean; workSteps?: number }): Governor {
+/** `saving`: the phone saves power at the moment; half the pictures are enough then, whatever the easing says. */
+export function createGovernor(o: { start?: Readonly<Ease>; measures: boolean; strong?: boolean; workSteps?: number; saving?: () => boolean }): Governor {
+  const halved = () => ease.half || (o.saving?.() ?? false);
   const most = o.workSteps ?? 1;
   let ease: Ease = { ...(o.start ?? NO_EASE) };
   let refresh: number = SCREENS[2];
@@ -101,7 +103,7 @@ export function createGovernor(o: { start?: Readonly<Ease>; measures: boolean; s
           ticks.length = 0;
         }
       }
-      return drawn === 0 || now - drawn >= intervalOf(refresh, ease.half, o.strong ?? false) - refresh * 0.45;
+      return drawn === 0 || now - drawn >= intervalOf(refresh, halved(), o.strong ?? false) - refresh * 0.45;
     },
     frame(now, sums, waited, moving) {
       const ms = now - drawn;
@@ -117,7 +119,7 @@ export function createGovernor(o: { start?: Readonly<Ease>; measures: boolean; s
       waits += waited;
       count++;
       if (time < WINDOW_MS || count < LEAST) return null;
-      const want = intervalOf(refresh, ease.half, o.strong ?? false);
+      const want = intervalOf(refresh, halved(), o.strong ?? false);
       const [average, late, own] = [time / count, waits / count, worked / count];
       clear();
       const bad = average > want * VERY_SLOW;
@@ -137,7 +139,7 @@ export function createGovernor(o: { start?: Readonly<Ease>; measures: boolean; s
         before = ease;
         return (ease = to);
       }
-      if (before && !tried && smooth >= RECOVERY && late < CHIP_LATE && own < want * (ease.half ? 0.3 : 0.5)) {
+      if (before && !tried && smooth >= RECOVERY && late < CHIP_LATE && own < want * (halved() ? 0.3 : 0.5)) {
         // only a hot moment (loading, a notification): one step back, once, so the picture never pumps
         tried = true;
         smooth = 0;

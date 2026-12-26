@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { onShortMemory } from '@/core/gl';
 import { quickPose } from '@/core/gl/quickPose';
 
 import { AVATAR_HEIGHT_CM } from '../engine/config';
@@ -70,6 +71,9 @@ function bytesOnce(module: FileRef): Promise<ArrayBuffer> {
   }
   return p;
 }
+
+// The bytes are only kept so that the next avatar is quick; a figure that stands already has its own.
+onShortMemory(() => sharedBytes.clear());
 
 /** The clips of a body, read once for the whole app: every avatar on the screen plays the same ones. */
 const sharedClips = new Map<Sex, Promise<ReadonlyMap<string, THREE.AnimationClip>>>();

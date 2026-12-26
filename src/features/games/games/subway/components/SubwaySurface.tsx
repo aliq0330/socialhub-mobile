@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { PixelRatio, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import * as THREE from 'three';
 
-import { assertWebGL2, classBelow, knownPhoneClass, phoneClass, phoneWasSlow, withWebGL2Context, type PhoneClass } from '@/core/gl';
+import { SAVING, assertWebGL2, classBelow, knownPhoneClass, lowPowerNow, phoneClass, phoneWasSlow, useLowPower, watchView, withWebGL2Context, type PhoneClass, type ViewWatch } from '@/core/gl';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { useWorn } from '@/features/rewards';
@@ -14,7 +14,7 @@ import { usePictureOptions } from '../../../kit/PictureSheet';
 import { bufferOf, pictureCost, screenQueueOf } from '../../../kit/stage/frameCost';
 import { fitScale, LEAST_FIT, tooEarly } from '../../../kit/stage/pace';
 import { plainScene } from '../../../kit/stage/plain';
-import { planOf, shareOf } from '../../../kit/stage/plan';
+import { planName, planOf, shareOf } from '../../../kit/stage/plan';
 import { createRelief, easedShare } from '../../../kit/stage/relief';
 import { showingAll } from '../../../kit/stage/warm';
 import { useOptionsRead } from '../../../kit/useGameOptions';
@@ -80,7 +80,9 @@ export function SubwaySurface(props: Props) {
     return resolution === 'auto' && quality !== 'high' ? Math.min(MOST_BY_ITSELF, share) : share;
   };
   live.current = { ...props, size, options, skins, fit, scale: 1 };
-  const scale = shareNow(phone) * (options.resolution === 'auto' ? fit * eased : 1);
+  // The phone saves power: fewer pixels and pictures, unless the quality was chosen by hand.
+  const saving = useLowPower((s) => s.on) && options.quality === 'auto';
+  const scale = shareNow(phone) * (options.resolution === 'auto' ? fit * eased * (saving ? SAVING.share : 1) : 1);
   live.current.scale = scale;
   const stop = useRef<(() => void) | null>(null);
   useEffect(() => () => { stop.current?.(); stop.current = null; }, []);
@@ -96,6 +98,7 @@ export function SubwaySurface(props: Props) {
     let raf = 0;
     let view: SubwayView | null = null;
     let renderer: THREE.WebGLRenderer | null = null;
+    let watch: ViewWatch | null = null;
     live.current.onStatus('loading', null);
     const fail = (e: unknown) => live.current.onStatus('error', e instanceof Error ? e.message : String(e));
     const start = async () => {
@@ -114,8 +117,9 @@ export function SubwaySurface(props: Props) {
       let made: SubwayView;
       let relief: ReturnType<typeof createRelief>;
       let calm = false;
-      const rate = () => (calm || live.current.resting ? 30 : RATE[live.current.options.fps]);
+      const rate = () => (calm || live.current.resting || (lowPowerNow() && live.current.options.quality === 'auto') ? 30 : RATE[live.current.options.fps]);
       const queue = screenQueueOf(gl);
+      watch = watchView('subway', () => ({ level: planName(live.current.options.quality, is), auto: live.current.options.quality === 'auto', want: Math.min(60, rate() || 60), eased: relief.now.picture + relief.now.work }));
       const styleOf = () => ({ suit: live.current.skins.suit ?? PLAIN_RIDER.suit, jet: live.current.skins.jet ?? PLAIN_RIDER.jet });
       const whoOf = () => `${live.current.rider}|${live.current.rival}|${styleOf().suit}|${styleOf().jet}`;
       let course: CourseId = live.current.course;
@@ -165,6 +169,7 @@ export function SubwaySurface(props: Props) {
         return true;
       };
       if (!(await build())) return;
+      watch.ready();
       live.current.onReady();
       let last = 0;
       let clock = 0;
@@ -207,6 +212,8 @@ export function SubwaySurface(props: Props) {
           shown.frames += 1;
           if (now - shown.since >= 1000) { setFps(Math.round((shown.frames * 1000) / (now - shown.since))); shown = { since: now, frames: 0 }; }
         }
+        // The film behind the home page is no game.
+        if (clock > 0 && !live.current.resting) watch?.frame(ms);
         // Slow: a softer picture and less work, never a slower game. A player's own resolution is left alone.
         const step = clock > 0 && live.current.options.resolution === 'auto' ? relief.frame(ms, waited) : null;
         if (step) {
@@ -223,6 +230,7 @@ export function SubwaySurface(props: Props) {
       alive = false;
       clearTimeout(first);
       cancelAnimationFrame(raf);
+      watch?.close();
       view?.dispose();
       view = null;
       renderer?.dispose();

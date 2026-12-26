@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { PIXEL_BUDGET, classBelow, classOfChip, readFinding, shareFor } from '../phone.ts';
+import { PIXEL_BUDGET, chipWord, classBelow, classOfChip, readFinding, shareFor } from '../phone.ts';
 
 test('the name of the chip gives the class of the phone', () => {
   const chips: [string, ReturnType<typeof classOfChip>][] = [
     ['Apple A10 GPU', 'weak'], ['Apple A12 GPU', 'weak'], ['Apple A13 GPU', 'middle'], ['Apple A15 GPU', 'middle'], ['Apple A16 GPU', 'strong'], ['Apple A18 Pro GPU', 'strong'], ['Apple M2', 'strong'],
     ['Adreno (TM) 506', 'weak'], ['Adreno (TM) 610', 'weak'], ['Adreno (TM) 619', 'weak'], ['Adreno (TM) 650', 'middle'], ['Adreno (TM) 660', 'middle'], ['Adreno (TM) 702', 'weak'], ['Adreno (TM) 725', 'middle'], ['Adreno (TM) 740', 'strong'], ['Adreno (TM) 830', 'strong'],
-    ['Mali-T830', 'weak'], ['Mali-G52 MC2', 'weak'], ['Mali-G57 MC2', 'weak'], ['Mali-G76 MC4', 'weak'], ['Mali-G78 MP14', 'middle'], ['Mali-G78', 'weak'], ['Mali-G310', 'weak'], ['Mali-G610 MC6', 'middle'], ['Mali-G615 MC2', 'weak'], ['Mali-G715', 'middle'], ['Mali-G720 MC12', 'strong'], ['Immortalis-G720 MC12', 'strong'],
+    ['Mali-T830', 'weak'], ['Mali-G52 MC2', 'weak'], ['Mali-G57 MC2', 'weak'], ['Mali-G76 MC4', 'weak'], ['Mali-G78 MP14', 'middle'], ['Mali-G78', 'middle'], ['Mali-G76', 'weak'], ['Mali-G310', 'weak'], ['Mali-G610 MC6', 'middle'], ['Mali-G615 MC2', 'weak'], ['Mali-G715', 'middle'], ['Mali-G720 MC12', 'strong'], ['Immortalis-G720 MC12', 'strong'],
     ['ANGLE (Samsung Xclipse 920) on Vulkan', 'strong'], ['Samsung Xclipse 540', 'middle'], ['PowerVR Rogue GE8320', 'weak'],
     ['', null], ['WebKit WebGL', null], ['Something new', null],
   ];
@@ -34,4 +34,11 @@ test('what was kept is read back; a slow phone gets another chance after two wee
   assert.deepEqual(readFinding(`slow:weak:${now - 1000}`, now), { is: 'weak', slow: true });
   assert.equal(readFinding(`slow:weak:${now - 15 * 24 * 3600 * 1000}`, now), null);
   for (const x of [null, '', 'chip:', 'chip:huge', 'slow:weak', 'slow:weak:x', 'weak']) assert.equal(readFinding(x, now), null, String(x));
+});
+
+test('a chip is counted under one short word that analytics lets through', () => {
+  for (const [name, want] of [['Adreno (TM) 610', 'Adreno_610'], ['Apple A14 GPU', 'Apple_A14'], ['Mali-G52 MC2', 'Mali-G52_MC2'], ['ANGLE (Samsung Xclipse 920) on Vulkan', 'Samsung_Xclipse_920_on_Vulkan'], ['', '']] as const) {
+    assert.equal(chipWord(name), want);
+    if (want) assert.match(want, /^[A-Za-z0-9_./:[\]-]{1,60}$/);
+  }
 });

@@ -129,6 +129,7 @@ export function MapSurface(props: MapSurfaceProps) {
       let raf = 0;
       close = () => {
         cancelAnimationFrame(raf);
+        pacer.close();
         map.current = null;
         world.dispose();
         renderer.dispose();
@@ -213,6 +214,7 @@ export function MapSurface(props: MapSurfaceProps) {
           }
           if (!shown) {
             shown = true;
+            pacer.ready();
             progress(1);
             p.onReady?.();
             return;

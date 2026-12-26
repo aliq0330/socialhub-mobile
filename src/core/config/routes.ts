@@ -124,6 +124,7 @@ export const ROUTES = {
   adminCommunity: (communityId: string) => `/admin/community/${encodeURIComponent(communityId)}`,
   adminEconomy: '/admin/economy',
   adminStaff: '/admin/staff',
+  adminPerf: '/admin/performance',
   adminDemo: '/admin/demo',
   // Realtime virtual world (Phase 4)
   world: '/world',

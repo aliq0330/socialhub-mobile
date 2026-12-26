@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
+import { large } from '../../../kit/stage/halve';
 import { spotTexture } from '../../../kit/stage/studio';
 import { CORE, DISH, DOORS, GENERATOR, PODS, SHIP, TABLE, VALVES } from '../engine/ship';
 
@@ -49,6 +50,8 @@ const FOG = /* i18n-ignore: shader code */ `
 /** The ship: one mesh for the floor, one for everything built, one for what glows. Its light was worked out in Blender; only the player's sight is new in every picture. */
 export async function loadShip(quality: { reflections: boolean; detail: number }, style: ShipStyle): Promise<Ship> {
   const [model, tiles, light, screens] = await Promise.all([loadModel(MODEL), loadPicture(TILES), loadPicture(LIGHT), loadPicture(SCREENS)]);
+  large(tiles);
+  large(light);
   light.anisotropy = 1;
   const group = new THREE.Group();
   const shared = {

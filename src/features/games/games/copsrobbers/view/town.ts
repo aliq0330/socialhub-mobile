@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { loadModel, loadPicture, meshGeometry, packed } from '../../../kit/stage/assets';
+import { large } from '../../../kit/stage/halve';
 import type { Air, Day } from '../engine/sim';
 import { DEN, JAIL_DOOR } from '../engine/town';
 
@@ -64,7 +65,7 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
   const look = lookOf(day, air);
   const lights = LIGHTS[look.map];
   const [model, tiles, leaf, cobbles, light, under] = await Promise.all([loadModel(MODEL), loadPicture(TILES), loadPicture(LEAVES), loadPicture(COBBLES, { repeat: 1 }), loadPicture(lights[0]), loadPicture(lights[1])]);
-  light.anisotropy = under.anisotropy = leaf.anisotropy = 1;
+  large(light).anisotropy = under.anisotropy = leaf.anisotropy = 1;
   cobbles.anisotropy = quality.detail < 0.7 ? 2 : 8;
   const group = new THREE.Group();
   const at = LIGHT[look.map];

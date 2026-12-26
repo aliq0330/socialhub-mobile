@@ -4,10 +4,10 @@ import { PixelRatio, Platform, StyleSheet, View, type LayoutChangeEvent } from '
 import { useReducedMotion } from 'react-native-reanimated';
 import * as THREE from 'three';
 
-import { assertWebGL2, knownPhoneClass, phoneClass, withWebGL2Context, type PhoneClass } from '@/core/gl';
+import { SAVING, assertWebGL2, knownPhoneClass, lowPowerNow, phoneClass, useLowPower, watchView, withWebGL2Context, type PhoneClass, type ViewWatch } from '@/core/gl';
 import { useT } from '@/core/i18n';
 import {
-  bufferOf, createRelief, easedShare, fitScale, frameGap, pictureCost, plainScene, planOf, screenQueueOf, shareOf, surfaceOf, tooEarly, useOptionsRead, usePictureOptions,
+  bufferOf, createRelief, easedShare, fitScale, frameGap, pictureCost, plainScene, planName, planOf, screenQueueOf, shareOf, surfaceOf, tooEarly, useOptionsRead, usePictureOptions,
 } from '@/features/games';
 import { Text } from '@/shared/components';
 
@@ -52,12 +52,14 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
   const [eased, setEased] = useState(1);
   const plan = planOf(options.quality, phone);
   const auto = options.resolution === 'auto';
-  const scale = size ? Math.max(0.3, shareOf(plan, options.resolution, size, PixelRatio.get()) * (auto ? fit * eased : 1)) : 1;
-  const surface = useRef({ size, scale, options, fit });
-  surface.current = { size, scale, options, fit };
+  // The phone saves power: fewer pixels and pictures, unless the quality was chosen by hand.
+  const saving = useLowPower((s) => s.on) && options.quality === 'auto';
+  const scale = size ? Math.max(0.3, shareOf(plan, options.resolution, size, PixelRatio.get()) * (auto ? fit * eased * (saving ? SAVING.share : 1) : 1)) : 1;
+  const surface = useRef({ size, scale, options, fit, saving });
+  surface.current = { size, scale, options, fit, saving };
   /** Smoothing belongs to the view: it is chosen once. */
   const [samples] = useState(() => (Platform.OS === 'ios' ? plan.smooth : 0));
-  const pace = useRef<{ queue: ReturnType<typeof screenQueueOf>; relief: ReturnType<typeof createRelief>; last: number; waited: number } | null>(null);
+  const pace = useRef<{ queue: ReturnType<typeof screenQueueOf>; relief: ReturnType<typeof createRelief>; last: number; waited: number; watch: ViewWatch } | null>(null);
   const [ready, setReady] = useState(false);
   const latest = useRef({ model, frame, onHits, onFailed, onIntroStart, onIntroEnd });
   latest.current = { model, frame, onHits, onFailed, onIntroStart, onIntroEnd };
@@ -113,11 +115,12 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
       loop.current = null;
       const p = pace.current;
       if (!alive.current || !p) return;
-      const gap = frameGap(surface.current.options.fps);
+      const gap = surface.current.saving ? 1000 / SAVING.fps : frameGap(surface.current.options.fps);
       if (gap > 0 && tooEarly(now, p.last, 1000 / gap)) { loop.current = requestAnimationFrame(step); return; }
       const ms = p.last > 0 ? now - p.last : 0;
       p.last = now;
       const more = paint(false);
+      p.watch.frame(ms);
       // Slow while things move: a softer picture, never a slower game. A player's own resolution is left alone.
       const eased = surface.current.options.resolution === 'auto' ? p.relief.frame(ms, p.waited) : null;
       if (eased) setEased(easedShare(eased.picture, surface.current.fit));
@@ -160,6 +163,7 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
 
   useEffect(() => () => {
     alive.current = false;
+    pace.current?.watch.close();
     sceneRef.current?.dispose();
     sceneRef.current = null;
     rendererRef.current?.dispose();
@@ -174,6 +178,10 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
   const onContextCreate = useCallback((gl: ExpoWebGLRenderingContext) => {
     void (async () => {
       try {
+        const watch = watchView('okey', () => {
+          const { options: o, saving: less } = surface.current;
+          return { level: planName(o.quality, knownPhoneClass() ?? 'middle'), auto: o.quality === 'auto', want: less || o.fps === '30' ? 30 : 60, eased: pace.current?.relief.now.picture ?? 0 };
+        });
         const canvas = ((gl as unknown as { canvas?: HTMLCanvasElement }).canvas ?? {
           width: gl.drawingBufferWidth,
           height: gl.drawingBufferHeight,
@@ -206,7 +214,8 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
           if (ms !== null) setFit(fitScale(ms));
         }
         const queue = screenQueueOf(gl);
-        pace.current = { queue, relief: createRelief({ fps: () => (surface.current.options.fps === '30' ? 30 : 60), workSteps: 0, measures: queue.measures }), last: 0, waited: 0 };
+        pace.current = { queue, relief: createRelief({ fps: () => (surface.current.options.fps === '30' || lowPowerNow() ? 30 : 60), workSteps: 0, measures: queue.measures }), last: 0, waited: 0, watch };
+        watch.ready();
         sceneRef.current = scene;
         glRef.current = gl;
         setReady(true);
