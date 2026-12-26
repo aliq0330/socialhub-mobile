@@ -8,8 +8,12 @@ export interface CopsHud {
   t: number; half: number;
   loot: number[]; gangs: number[];
   me: number; side: (0 | 1)[]; won: number[];
+  /** My team: 0 were the thieves of the first half. Without a seat 0. */
+  us: 0 | 1;
   /** Behind bars: seconds left, 0 = free. Only the thieves of now, by seat. */
   jail: number[];
+  /** One figure a place: 1 = gold, 2 = the bell rings. */
+  places: string;
   /** Double gold. */
   last: boolean;
   own: {
@@ -35,8 +39,8 @@ export function digest(v: View): CopsHud {
   const other = o ? v.men.flatMap((m, i) => (v.side[i] !== o.side && !(m.f & (FLAG.jail | FLAG.safe)) ? [Math.sqrt((m.x - o.x) ** 2 + (m.z - o.z) ** 2 + ((m.y - o.y) * 1.5) ** 2)] : [])) : [];
   const close = Math.min(99, ...other);
   return {
-    ph: v.ph, t: Math.max(0, secs(v.t)), half: v.half, loot: v.loot, gangs: v.gangs, me: v.me, side: v.side, won: v.won,
-    jail: v.men.map((m) => (m.f & FLAG.jail ? Math.max(1, m.w) : 0)), last: v.ph === 'play' && v.half < 3 && v.t <= TIME.last,
+    ph: v.ph, t: Math.max(0, secs(v.t)), half: v.half, loot: v.loot, gangs: v.gangs, me: v.me, side: v.side, won: v.won, us: v.half === 3 || v.me < 0 || v.side[v.me] === (v.half === 1 ? 0 : 1) ? 0 : 1,
+    jail: v.men.map((m) => (m.f & FLAG.jail ? Math.max(1, m.w) : 0)), places: v.places.join(''), last: v.ph === 'play' && v.half < 3 && v.t <= TIME.last,
     own: o ? {
       side: o.side, bag: o.bag, gem: o.gem === 1, wind: Math.round((o.wind / TIME.breath) * 12), spent: o.spent === 1,
       main: 8 - Math.ceil((o.cm / (o.side === 1 ? TIME.diveAgain : TIME.slideAgain)) * 8), use: secs(o.cs), useFill: 8 - Math.ceil((o.cs / (o.side === 1 ? TIME.whistle : TIME.smoke)) * 8),

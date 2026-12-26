@@ -6,6 +6,7 @@ import { hears, readTalkWord, type Talk } from '../../../voice/public.ts';
 import { PartyMatch, type PartySim } from '../../kit/arena/party.ts';
 import type { Step } from '../../referee/types.ts';
 import { GAME_DEFINITIONS } from '../definitions.ts';
+import { copsrobbersSim } from '../copsrobbers/engine/sim.ts';
 import { dodgeballSim } from '../dodgeball/engine/sim.ts';
 import { forbiddenEngine } from '../forbidden/engine/engine.ts';
 import { giantballSim } from '../giantball/engine/sim.ts';
@@ -29,12 +30,17 @@ const fine = (t: Talk, players: readonly string[]) => {
 describe('games with rules for talking', () => {
   it('are exactly the ones whose manifest says so, here and in the database', () => {
     const said = GAME_DEFINITIONS.filter((d) => d.manifest.voice === 'judged').map((d) => d.manifest.id).toSorted();
-    const parties: Record<string, PartySim> = Object.fromEntries([starshipSim, hideseekSim, dodgeballSim, giantballSim].map((s) => [s.id, s as unknown as PartySim]));
+    const parties: Record<string, PartySim> = Object.fromEntries([starshipSim, hideseekSim, copsrobbersSim, dodgeballSim, giantballSim].map((s) => [s.id, s as unknown as PartySim]));
     const real = [...REFEREE_GAMES.filter((e) => e.talk).map((e) => e.id), ...Object.values(parties).filter((s) => s.talk).map((s) => s.id), 'nightfall'].toSorted();
     assert.deepEqual(said, real);
     const dir = new URL('../../../../../supabase/migrations/', import.meta.url);
-    const sql = readFileSync(new URL(readdirSync(dir).find((f) => f.endsWith('_voice.sql'))!, dir), 'utf8');
-    assert.deepEqual([.../where id in \(([^)]*)\)/.exec(sql)![1]!.matchAll(/'(\w+)'/g)].map((m) => m[1]!).toSorted(), said);
+    const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).toSorted();
+    const voice = files.find((f) => f.endsWith('_voice.sql'))!;
+    const read = (f: string) => readFileSync(new URL(f, dir), 'utf8');
+    const inSql = new Set([.../where id in \(([^)]*)\)/.exec(read(voice))![1]!.matchAll(/'(\w+)'/g)].map((m) => m[1]!));
+    // a game that came later says it in the manifest of its own row
+    for (const f of files.slice(files.indexOf(voice) + 1)) for (const m of read(f).matchAll(/\(\s*'(\w+)',\s*'\w+',\s*'[\d.]+',[^{}]*'\{[^{}[]*"voice": "judged"/g)) inSql.add(m[1]!);
+    assert.deepEqual([...inSql].toSorted(), said);
   });
 
   it('Vampir Köylü: the village is still at night, the pack whispers, the dead are heard only by the dead', () => {
@@ -117,6 +123,8 @@ describe('games with rules for talking', () => {
     party(dodgeballSim, { size: 4 }, (s, i) => s.men[i]!.team);
     party(dodgeballSim, { size: 4, sides: 'together' }, (s, i) => s.men[i]!.team);
     party(giantballSim, { size: 4 }, (s, i) => s.men[i]!.team);
+    party(copsrobbersSim, {}, (s, i) => s.men[i]!.side);
+    party(copsrobbersSim, { sides: 'together' }, (s, i) => s.men[i]!.side);
   });
 
   it('the arena passes it on, and says when the match is over', () => {

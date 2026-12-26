@@ -17,7 +17,7 @@ export function useControls(on: boolean, follow: boolean, speed: number, runs: '
   const ref = useRef({ x: 0, y: 0, held: 0, until: new Map<number, number>(), keys: new Set<string>() });
   const press = useCallback((bit: number, down: boolean) => {
     const k = ref.current;
-    if (down) { k.held |= bit; k.until.set(bit, Date.now() + 75); } else k.held &= ~bit;
+    if (down) { k.held |= bit; k.until.set(bit, Date.now() + 75); } else { k.held &= ~bit; /* one thumb has all the buttons: whoever lets go of Run to jump or to catch is still running then */ if (bit === BTN.run) k.until.set(bit, Date.now() + 380); }
   }, []);
   const stick = useCallback((x: number, y: number) => { ref.current.x = x; ref.current.y = y; }, []);
   const drag = useCallback((dx: number, dy: number) => look.current!.drag(-dx * 0.0066 * speed, dy * 0.0042 * speed), [speed]);

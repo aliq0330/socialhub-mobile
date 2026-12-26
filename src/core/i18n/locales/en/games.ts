@@ -243,6 +243,15 @@ export default {
       rule3: 'Every time you visit your own city you may build one step higher. Rent doubles when the whole region is yours.',
       rule4: 'Two whole regions or all four sights win at once. Otherwise the richest player wins after the last round.',
     },
+    copsrobbers: {
+      name: 'Cops and Robbers',
+      tagline: 'Four against four in the streets of your childhood',
+      description: 'Four thieves carry gold to their depot, four policemen catch them. At half time the sides change. An old neighbourhood full of roofs, wires, drains and surprises.',
+      rule1: 'Thieves take gold from five places and bring it to the old depot in the west. A sack holds three pieces, and every piece slows you down.',
+      rule2: 'The police catch with a dive. Whoever is caught goes to jail; a friend who stands at the door for two seconds sets everybody free.',
+      rule3: 'After half time the sides change. The team that carried off more gold as thieves wins; a draw means a last round for one jewel.',
+      rule4: 'If the whole gang is in jail, the police take gold back. In the last 30 seconds gold counts double.',
+    },
     giantball: {
       name: 'Giant Ball',
       tagline: 'Four against four, a ball as big as a house',

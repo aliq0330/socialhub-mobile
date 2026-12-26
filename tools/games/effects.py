@@ -924,7 +924,38 @@ def sizzle():
     return room(fade(plop + hiss + bub, .003, .15), .2, .7)
 
 
-ALL = [energy, smack, grab, perfect, flyby, skid, thump, bigkick, grapple, crash, glove, tackle, poof, shock, dazed, dragonroar, dragonfire, glasscrack, shatter, glasschime, sizzle, wind_jump, wind_land, wind_near, wind_bead, wind_turbo, wind_fall, wind_back, wind_rail, wind_flip, wind_count, wind_go, wind_finish, crown, disc, spill, line, pebble, store, scoop, domino, knock, build, landmark, coins, cash, plane, freeze, klaxon, vent, jobdone, meeting, launch, vote, door, blackout, reveal, steam, lane, clack, pins, gutter, machine, strike, spare, gust, whirl, hail, thunder, last, caught, slam, buzz, steal, handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
+def fizz():
+    """Hırsız Polis: a bottle of gazoz is opened: the cap pops, bubbles rush up."""
+    d = .9; t = t_(d); g = np.random.default_rng(51)
+    x = highpass(noise(d), 3200) * np.clip(t / .03, 0, 1) * np.exp(-t * 4.2) * .6 + np.sin(2 * np.pi * np.cumsum(950 - 620 * np.clip(t / .03, 0, 1)) / SR) * np.exp(-t * 60) * .9
+    for k in range(16): at = int((.06 + .7 * g.uniform() ** 1.3) * SR); n = int(.05 * SR); q = np.arange(n) / SR; f = g.uniform(900, 2100); x[at:at + n] += (np.sin(2 * np.pi * np.cumsum(f + 9000 * q) / SR) * np.exp(-q * 80) * .22)[:len(x) - at]
+    return room(fade(x, .001, .2), .15, .4)
+
+
+def flutter():
+    """Hırsız Polis: a flock of pigeons takes off."""
+    d = 1.5; t = t_(d); g = np.random.default_rng(52); x = np.zeros(len(t))
+    for k in range(7):
+        rate, start, near = g.uniform(11, 16), g.uniform(0, .25), g.uniform(.4, 1); u = np.clip(t - start, 0, None)
+        x += bandpass(noise(d), g.uniform(350, 600), g.uniform(1900, 3400)) * np.clip(np.sin(2 * np.pi * rate * u), 0, 1) ** 3 * np.exp(-u * g.uniform(2, 3.4)) * near
+    return room(fade(x, .005, .3), .2, .6)
+
+
+def siren():
+    """Hırsız Polis: the police car: up, down, up, down."""
+    d = 1.9; t = t_(d); f = 640 + 260 * (.5 - .5 * np.cos(2 * np.pi * t / .95))
+    ph = 2 * np.pi * np.cumsum(f) / SR; x = lowpass(np.tanh(1.8 * (np.sin(ph) + .35 * np.sin(2 * ph) + .2 * np.sin(3 * ph))), 3000) * np.clip(t / .05, 0, 1) * np.exp(-np.clip(t - 1.3, 0, None) * 3)
+    return room(fade(x * .5, .01, .3), .3, .9)
+
+
+def alarmbell():
+    """Hırsız Polis: the bell over a shop door hammers away."""
+    d = 1.5; x = np.zeros(int(d * SR)); hit = ring(.35, (1870, 1, 11), (2780, .7, 14), (4320, .5, 20), (5650, .3, 26), (930, .25, 9))
+    for k in range(20): at = int(k * .062 * SR); n = min(len(hit), len(x) - at); x[at:at + n] += hit[:n] * (.8 + .2 * (k % 2))
+    return room(fade(x, .001, .25), .25, .8)
+
+
+ALL = [fizz, flutter, siren, alarmbell, energy, smack, grab, perfect, flyby, skid, thump, bigkick, grapple, crash, glove, tackle, poof, shock, dazed, dragonroar, dragonfire, glasscrack, shatter, glasschime, sizzle, wind_jump, wind_land, wind_near, wind_bead, wind_turbo, wind_fall, wind_back, wind_rail, wind_flip, wind_count, wind_go, wind_finish, crown, disc, spill, line, pebble, store, scoop, domino, knock, build, landmark, coins, cash, plane, freeze, klaxon, vent, jobdone, meeting, launch, vote, door, blackout, reveal, steam, lane, clack, pins, gutter, machine, strike, spare, gust, whirl, hail, thunder, last, caught, slam, buzz, steal, handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

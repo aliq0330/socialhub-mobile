@@ -12,7 +12,7 @@ import { disposeScene } from '../../../kit/stage/studio';
 import { together } from '../../../kit/stage/together';
 import { AIRS, DAYS, FLAG, HZ, JEWEL, M, REACH, TIME, type Air, type Day, type Happened, type Move, type View } from '../engine/sim';
 import { DEN, JAIL, JAIL_DOOR, PLACES, blocked, clear, floorAt, reach } from '../engine/town';
-import { SIDES, type Worn } from '../skins';
+import { SIDES, readLook, type Worn } from '../skins';
 
 import { lead } from './hud';
 import { createLife } from './life';
@@ -25,7 +25,7 @@ import { createWeather } from './weather';
 
 export type Fitting = 'jersey' | 'cap' | 'sack' | 'smoke' | 'wave' | 'ring';
 export interface CopsStyle {
-  crew: readonly AvatarCreatorConfig[]; worn: readonly Worn[]; mine: number;
+  crew: readonly AvatarCreatorConfig[]; mine: number;
   ring: string | null;
   camera: 'near' | 'normal' | 'far';
   /** The arrow on the ground, small arrows at wires and drains; shaking; movement of the picture; prints and rings on the ground. */
@@ -47,11 +47,14 @@ const DANCES = ['Victory', 'Shuffle', 'Celebrate', 'Hip_hop', 'Macarena', 'Samba
 /** Is this seat a thief? In the last round too. */
 const cop = (v: View, i: number): boolean => v.side[i] === 1;
 
-export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }, style: CopsStyle, look: Look, on: { frame(dt: number, mine: Input): PartyScene<View> | null; input(): Input; moment(m: Moment): void }): Promise<StageScene> {
+export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }, style: CopsStyle, look: Look, on: { frame(dt: number, mine: Input): PartyScene<View> | null; input(): Input; moment(m: Moment): void; /** What everybody wears (`lookOf`), by seat; may come late. */ looks(): readonly string[] }): Promise<StageScene> {
   const weak = quality.detail < 0.7;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(60, 1, 0.12, 420);
-  const people = createPeople(scene, style.crew, style.worn, style.mine, quality);
+  const worn: Worn[] = style.crew.map((_, i) => readLook(on.looks()[i]));
+  const heard: (string | undefined)[] = style.crew.map((_, i) => on.looks()[i]);
+  const people = createPeople(scene, style.crew, worn, style.mine, quality);
+  const dressed = () => { const now = on.looks(); for (let i = 0; i < worn.length; i += 1) if (now[i] !== heard[i]) { heard[i] = now[i]; worn[i] = readLook(now[i]); people.wear(i, worn[i]!); } };
   const town = await loadTown(quality, style.day, style.air);
   scene.add(town.group);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -128,12 +131,12 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
   const happened = (e: Happened, v: View) => {
     const [, kind, seat, x, z, n, y] = e;
     const mine = seat === v.me && seat >= 0;
-    const worn = style.worn[seat];
+    const w = worn[seat];
     if (kind === 'caught') {
       fx.burst(x, y + 1.1, z, '#FFE08A', weak ? 10 : 20, 6, 0.34, 0.6, { fall: 7, bright: 1.5 }); fx.wave(x, y + 1, z, '#7FB2FF', 2.6, 0.4); wave(x, y, z, 3, 0.45, '#FFFFFF');
       if (mine || n === v.me) { jolt = 0.9; punch = 1; }
-    } else if (kind === 'smoke') { people.hand(seat, 'Throw'); fx.burst(x, y + 0.8, z, worn?.smoke[1] ?? '#FFFFFF', weak ? 12 : 26, 7, 1.7, 1.1, { solid: 0.9, grow: 1.6, drag: 3.4 }); } // i18n-ignore: clip name
-    else if (kind === 'whistle') { people.hand(seat, 'Whistle'); const c = worn?.wave ?? ['#3D7BFF', '#FF3B4E']; wave(x, y, z, REACH.whistle, 0.9, c[0]); wave(x, y, z, REACH.whistle * 0.8, 1.05, c[1]); wave(x, y, z, REACH.whistle * 0.55, 1.2, c[0], 0.6); } // i18n-ignore: clip name
+    } else if (kind === 'smoke') { people.hand(seat, 'Throw'); fx.burst(x, y + 0.8, z, w?.smoke[1] ?? '#FFFFFF', weak ? 12 : 26, 7, 1.7, 1.1, { solid: 0.9, grow: 1.6, drag: 3.4 }); } // i18n-ignore: clip name
+    else if (kind === 'whistle') { people.hand(seat, 'Whistle'); const c = w?.wave ?? ['#3D7BFF', '#FF3B4E']; wave(x, y, z, REACH.whistle, 0.9, c[0]); wave(x, y, z, REACH.whistle * 0.8, 1.05, c[1]); wave(x, y, z, REACH.whistle * 0.55, 1.2, c[0], 0.6); } // i18n-ignore: clip name
     else if (kind === 'alarm') { const p = PLACES[n]!; fx.burst(p.x, 1, p.z, '#FFC533', weak ? 8 : 18, 5, 0.3, 0.7, { fall: 8, bright: 1.6 }); wave(p.x, 0.12, p.z, 9, 0.9, '#FF3B3B'); }
     else if (kind === 'pick' || kind === 'back') fx.burst(x, y + 0.5, z, '#FFD75E', 7, 3.2, 0.24, 0.45, { bright: 1.5 });
     else if (kind === 'gem') { fx.burst(x, y + 1, z, '#7DEBFF', weak ? 14 : 30, 7, 0.4, 0.9, { bright: 1.6 }); wave(x, y, z, 10, 0.9, '#39D7FF'); if (mine) punch = 1; }
@@ -192,7 +195,7 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
     const turn = style.motion ? Math.sin(time * 0.5) * 0.45 : 0.25;
     men[me] = { x: at.x, y: 0, z: at.z, r: (back ? Math.PI : 0) + turn, speed: 0, m: M.stand, cop: police, bag: back ? 3 : 0, jail: false, opens: false, safe: false, tone: tones[me]!, seen: 2, clip: 'Idle' }; // i18n-ignore: clip name
     blast += dt;
-    const w = style.worn[me]!;
+    const w = worn[me]!;
     if (what === 'wave' && blast > 1.5) { blast = 0; people.hand(me, 'Whistle'); wave(at.x, 0, at.z, 7, 1, w.wave[0]); wave(at.x, 0, at.z, 5.4, 1.15, w.wave[1]); wave(at.x, 0, at.z, 3.6, 1.3, w.wave[0], 0.7); } // i18n-ignore: clip name
     if (what === 'smoke') smoke(dt, [[at.x, at.z - 1.6, 0, 9]], () => w.smoke);
     const [far, up, to] = what === 'cap' ? [2.3, 1.75, 1.62] : what === 'jersey' ? [3.0, 1.55, 1.2] : what === 'sack' ? [3.2, 1.7, 1.15] : what === 'ring' ? [4.2, 2.6, 0.7] : [6.4, 2.7, 0.9];
@@ -284,6 +287,7 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
         men[i] = { x, y, z, r, speed: q.v, m: jail && move === M.held ? M.stand : move, cop: cop(v, i), bag: m.n, jail, opens: !cop(v, i) && !jail && m.w > 0 && jailed && q.v < 0.4 && Math.hypot(x - JAIL_DOOR.x, z - JAIL_DOOR.z) < JAIL_DOOR.r, safe: (m.f & FLAG.safe) !== 0, tone: tones[i]!, seen };
         feet[i] = [x, z, y];
       }
+      dressed();
       draw(dt);
 
       /* ---- the camera */
@@ -331,7 +335,7 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
       const spot = own && own.spot >= 0 ? own.spot : -1;
       const secs = spot === JEWEL ? TIME.gemSecs : (PLACES[spot]?.secs ?? 2) * HZ;
       things.update(dt, { places: v.places, fizz: v.fizz, drops: over ? [] : v.drops, gem: v.gem, loot: over ? 0 : v.loot[Math.min(v.half, v.loot.length) - 1] ?? 0, thief: !mineCop, busy: spot >= 0 && own!.busy > 0 ? { at: spot, share: own!.busy / secs } : null, save: own && own.save > 0 ? own.save / TIME.free : 0, jailed, locked: jailed, inside: !!me?.jail, playing, motion: style.motion, tips: style.guide && playing });
-      smoke(dt, over ? [] : v.clouds, () => { const w = style.worn[v.side.findIndex((s) => s === 0)]; return w?.smoke ?? ['#B9BEC8', '#F0F2F6']; });
+      smoke(dt, over ? [] : v.clouds, () => { const w = worn[v.side.findIndex((s) => s === 0)]; return w?.smoke ?? ['#B9BEC8', '#F0F2F6']; });
       fx.update(dt); lay(dt); paper.step(dt, over ? 3.4 : 9);
       town.update(style.motion ? dt : dt * 0.25);
       const flew = life.update(dt, feet, style.motion);

@@ -29,7 +29,7 @@ export function policeWord(): THREE.DataTexture {
   return t;
 }
 
-export interface Cloth { material: THREE.Material & { color: THREE.Color }; side(cop: boolean): void }
+export interface Cloth { material: THREE.Material & { color: THREE.Color }; side(cop: boolean): void; wear(w: Worn): void }
 /** The cloth of a garment, dyed: the picture gives the folds only. */
 export function dye(old: THREE.MeshStandardMaterial, what: 'top' | 'bottom' | 'shoes', worn: Worn, girl: boolean, word: THREE.Texture, simple: boolean): Cloth {
   const m = simple ? new THREE.MeshLambertMaterial({ map: old.map, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ map: old.map, normalMap: old.normalMap, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.84, side: THREE.DoubleSide });
@@ -63,14 +63,26 @@ export function dye(old: THREE.MeshStandardMaterial, what: 'top' | 'bottom' | 's
         #elif KIND == 1
           vec3 dyed = mix( vec3( 0.017, 0.017, 0.022 ), uCloth * 0.62, uCop ); fold = clamp( fold * 5.0, 0.0, 1.2 );
           float seam = smoothstep( 0.55, 0.75, vRestN.x * sign( vRest.x ) ) * smoothstep( 0.026, 0.016, abs( vRest.z + 0.005 ) ); dyed = mix( dyed, uMetal, seam * uCop * 0.85 );
-          float belt = smoothstep( 0.003, -0.003, abs( vRest.y - 1.03 ) - 0.019 ); dyed = mix( dyed, vec3( 0.012 ), belt ); dyed = mix( dyed, uMetal, belt * smoothstep( 0.024, 0.021, abs( vRest.x ) ) * step( 0.0, vRestN.z ) );
+          float belt = smoothstep( 0.003, -0.003, abs( vRest.y - 1.03 ) - 0.019 ); dyed = mix( dyed, vec3( 0.012 ), belt ); dyed = mix( dyed, uMetal, uCop * belt * smoothstep( 0.024, 0.021, abs( vRest.x ) ) * step( 0.0, vRestN.z ) );
           diffuseColor.rgb *= dyed * ( 0.55 + 0.65 * fold );
         #else
           diffuseColor.rgb *= mix( seen, vec3( fold * 0.55 + 0.012 ), uCop * 0.85 );
         #endif`.replace(/KIND/g, String(kind)));
   };
   m.customProgramCacheKey = () => `copsrobbers-cloth-${kind}`;
-  return { material: m, side(cop) { u.uCop.value = cop ? 1 : 0; } };
+  return { material: m, side(cop) { u.uCop.value = cop ? 1 : 0; }, wear(w) { u.uDark.value.set(w.jersey[0]); u.uLight.value.set(w.jersey[1]); u.uCloth.value.set(w.cap[0]); u.uBand.value.set(w.cap[1]); u.uMetal.value.set(w.cap[2]); } };
+}
+
+/** Hair under a hat: what is covered is pressed to the head (places of the rest pose). */
+export function pressed(m: THREE.Material): void {
+  const before = m.onBeforeCompile.bind(m);
+  const key = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => {
+    before(s, r);
+    s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float under = smoothstep( 1.762, 1.806, position.y ); transformed.xz = mix( transformed.xz, vec2( 0.0, -0.012 ), under * 0.2 ); transformed.y -= under * max( 0.0, position.y - 1.80 ) * 0.22; }'); // i18n-ignore: shader code
+  };
+  m.customProgramCacheKey = () => `${key}-pressed`;
+  m.needsUpdate = true;
 }
 
 /** The burglar's mask, drawn over the skin of the head by its place in the rest pose. */
@@ -132,8 +144,19 @@ export function capShape(c: Worn['cap'], n: number): THREE.BufferGeometry {
   s.sheet([star, star.map(() => [0, 1.866, 0.142] as const)], c[2]);
   return s.geometry();
 }
+/** A knitted cap: ribs, a turned-up brim, a bobble. */
 export function beanieShape(color: string, n: number): THREE.BufferGeometry {
-  return new Shape().turn([[0.113, -0.02], [0.124, -0.012], [0.127, 0.026], [0.119, 0.036]], 0, 1.80, -0.012, '#1C1C22', n, 1.12).turn([[0.119, 0.033], [0.121, 0.06], [0.106, 0.105], [0.068, 0.136], [0.001, 0.146]], 0, 1.80, -0.012, color, n, 1.12).geometry();
+  const wool = new THREE.Color(color).lerp(new THREE.Color('#FFFFFF'), 0.13);
+  const s = new Shape();
+  const m = n * 2;
+  const knit = (from: number, c: THREE.Color) => { for (let v = from; v < s.at.length / 3; v += 1) { const k = v % 2 ? 1.22 : 0.66; s.tone[v * 3] = c.r * k; s.tone[v * 3 + 1] = c.g * k; s.tone[v * 3 + 2] = c.b * k; } };
+  s.turn([[0.119, 0.03], [0.124, 0.062], [0.109, 0.108], [0.07, 0.139], [0.001, 0.15]], 0, 1.80, -0.012, color, m, 1.12);
+  knit(0, wool);
+  const brim = s.at.length / 3;
+  s.turn([[0.113, -0.02], [0.127, -0.012], [0.131, 0.024], [0.119, 0.036]], 0, 1.80, -0.012, color, m, 1.12);
+  knit(brim, wool.clone().lerp(new THREE.Color('#FFFFFF'), 0.16));
+  const c = '#C9C4BA';
+  return s.turn([[0.001, -0.026], [0.022, -0.018], [0.029, 0], [0.022, 0.018], [0.001, 0.026]], 0, 1.965, -0.012, c, 10).geometry();
 }
 export function sackShape(c: Worn['sack'], n: number): THREE.BufferGeometry {
   const [x, y, z] = [0.04, 1.0, -0.30];

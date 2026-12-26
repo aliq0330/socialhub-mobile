@@ -5,6 +5,7 @@ import { clamp, cos, heading, length, sin } from '../../../kit/physics/num.ts';
 import { inTeams, openTalk } from '../../../../voice/public.ts';
 
 import { botInput } from './bot.ts';
+import { AIRS, DAYS, skyOf } from './sky.ts';
 import { DEN, FIZZ, GEM, HOLES, JAIL, JAIL_DOOR, PLACES, PLACE_R, START, WIRES, WIRE_UP, clear, floorAt, inDen, keepIn, settle } from './town.ts';
 
 /**
@@ -12,6 +13,8 @@ import { DEN, FIZZ, GEM, HOLES, JAIL, JAIL_DOOR, PLACES, PLACE_R, START, WIRES, 
  * for everybody who is missing. All rules are here; `drive` moves one body and runs on the phone too, everything that concerns two people only on the
  * server (`rules`). Side 0 = thief, 1 = police.
  */
+export { AIRS, DAYS };
+export type { Air, Day } from './sky.ts';
 export const HZ = 30;
 const DT = 1 / HZ;
 export const SEATS = 8;
@@ -77,10 +80,6 @@ export type Phase = 'meet' | 'head' | 'play' | 'swap' | 'end' | 'over';
 /** Gold on the ground: number, place, height, how much (`GEM_WORTH` with n = 9: the jewel), steps left. */
 export type Drop = [id: number, x: number, z: number, y: number, n: number, left: number];
 export const JEWEL = 9;
-export const DAYS = ['noon', 'golden', 'night'] as const;
-export const AIRS = ['clear', 'rain', 'snow', 'fog'] as const;
-export type Day = (typeof DAYS)[number];
-export type Air = (typeof AIRS)[number];
 
 export interface State {
   k: number; rng: number;
@@ -432,11 +431,8 @@ export function create(settings: ArenaSettings, seats: number, seed: number, peo
     k: 0, rng: seed >>> 0, ph: 'meet', t: TIME.meet, play: T(clamp(Number(settings.minutes) || 3, 1, 6) * 60), half: 1, day: 0, air: 0, extras: settings.extras === 'off' ? 0 : 1,
     men: [], empty: [], bell: [], fizz: [], drops: [], ids: 0, clouds: [], gem: 0, loot: [], thieves: [], gangs: [], won: [], ev: [],
   };
-  const day = (DAYS as readonly string[]).indexOf(String(settings.day));
-  const air = (AIRS as readonly string[]).indexOf(String(settings.weather));
-  const [d, a] = [draw(s), draw(s)];
-  s.day = day >= 0 ? day : Math.floor(d * DAYS.length);
-  s.air = air >= 0 ? air : a < 0.55 ? 0 : a < 0.72 ? 1 : a < 0.88 ? 2 : 3;
+  const from = draw(s);
+  Object.assign(s, skyOf(settings, typeof settings.match === 'string' ? settings.match : String(from)));
   // people play against each other (one here, one there) or together; the computer fills up
   const first: 0 | 1 = settings.wish === 'thief' ? 0 : settings.wish === 'cop' ? 1 : draw(s) < 0.5 ? 0 : 1;
   const sides: (0 | 1)[] = [];
