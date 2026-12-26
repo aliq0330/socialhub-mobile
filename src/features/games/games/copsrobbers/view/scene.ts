@@ -9,7 +9,7 @@ import { createFx } from '../../../kit/stage/fx';
 import { ease } from '../../../kit/stage/soft';
 import type { StageScene } from '../../../kit/stage/Stage3D';
 import { disposeScene } from '../../../kit/stage/studio';
-import { ALONE_WAIT_MS, MOST_WAIT_MS, together } from '../../../kit/stage/together';
+import { ALONE_WAIT_MS, MOST_WAIT_MS, inSteps, together } from '../../../kit/stage/together';
 import { warmBots } from '../engine/bot';
 import { AIRS, DAYS, FLAG, HZ, JEWEL, M, REACH, TIME, type Air, type Day, type Happened, type Move, type View } from '../engine/sim';
 import { DEN, JAIL, JAIL_DOOR, PLACES, blocked, clear, floorAt, reach } from '../engine/town';
@@ -83,8 +83,7 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
   const paper = createConfetti(['#FF9A2E', '#3D86FF', '#FFC533', '#FFFFFF', '#FF5D9E'], weak ? 90 : 200);
   scene.add(paper.mesh);
   // the ways of the computer's players, a few milliseconds at a time
-  const ways = async () => { let from = performance.now(); for (const _ of warmBots()) if (performance.now() - from > 12) { await new Promise((r) => setTimeout(r, 0)); from = performance.now(); } };
-  await together(people.first, style.alone ? Promise.all([people.all, ways()]) : people.all, style.alone ? ALONE_WAIT_MS : MOST_WAIT_MS);
+  await together(people.first, style.alone ? Promise.all([people.all, inSteps(warmBots())]) : people.all, style.alone ? ALONE_WAIT_MS : MOST_WAIT_MS);
 
   /* ------------------------------------------------ my ring, the arrow, rings that run over the ground */
   const flat = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2);

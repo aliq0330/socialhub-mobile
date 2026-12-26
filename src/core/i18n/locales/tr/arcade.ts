@@ -23,6 +23,7 @@ export default {
     calmMotionHint: 'Sallanma, dalga ve süs hareketleri durur',
     quality: 'Görüntü kalitesi',
     qualityHint: 'Otomatik, telefonun hızına göre ayarlar. Oyun kasıyorsa düşür.',
+    ultraHint: 'Ultra gerçek gölge, ışıma ve renk dokunuşu ekler; yalnızca güçlü telefonlar içindir ve sen seçmeden açılmaz.',
     quality_auto: 'Oto',
     quality_verylow: 'Çok düşük',
     quality_low: 'Düşük',

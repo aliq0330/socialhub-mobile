@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import * as THREE from 'three';
 
 import { plainMaterial, plainScene, uncoated } from '../stage/plain.ts';
 import { planOf, shareOf } from '../stage/plan.ts';
+import { QUALITIES, ULTRA_GAMES, qualitiesOf } from '../options.ts';
 
 const PHONE = { w: 390, h: 844 };
 const pixels = (share: number) => PHONE.w * PHONE.h * 9 * share * share;
@@ -58,5 +60,31 @@ describe('simple materials', () => {
     assert.equal(told, 1);
     assert.equal(scene.environment, null);
     scene.traverse((o) => { for (const m of [(o as THREE.Mesh).material].flat()) if (m) assert.equal((m as THREE.MeshStandardMaterial).isMeshStandardMaterial, false); });
+  });
+});
+
+describe('the finest picture', () => {
+  it('is offered only where the scene has it, and no phone gets it by itself', () => {
+    for (const c of ['weak', 'middle', 'strong'] as const) assert.ok(!planOf('auto', c).ultra);
+    for (const q of QUALITIES) assert.equal(planOf(q, 'strong').ultra ?? false, q === 'ultra');
+    for (const id of ULTRA_GAMES) assert.ok(qualitiesOf(id).includes('ultra') && /finish:/.test(readFileSync(`src/features/games/games/${id}/view/scene.ts`, 'utf8')), id);
+    assert.ok(!qualitiesOf('copsrobbers').includes('ultra'));
+  });
+});
+
+describe('how heavy a 3D game may be (tools/perf/games.json)', () => {
+  const most = JSON.parse(readFileSync('tools/perf/games.json', 'utf8')) as Record<string, Record<string, { draws: number; triangles: number; pictures: number }>>;
+  const ROOT = 'src/features/games/games';
+  const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(`${dir}/${f.name}`) : f.name.endsWith('.tsx') ? [`${dir}/${f.name}`] : []));
+  it('every game on the shared stage was measured', () => {
+    const on3d = readdirSync(ROOT, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).filter((id) => files(`${ROOT}/${id}`).some((f) => /<Stage3D\b|<CardStage\b/.test(readFileSync(f, 'utf8'))));
+    assert.ok(on3d.length >= 20);
+    for (const id of on3d) assert.ok(most[id]?.auto && most[id]?.low, `${id}: node tools/perf/games.cjs <folder> ${id} auto,low --save`);
+  });
+  it('none is heavier than a phone should carry; an old phone gets much less', () => {
+    for (const [id, q] of Object.entries(most)) {
+      assert.ok(q.auto!.draws <= 120 && q.auto!.triangles <= 350 && q.auto!.pictures <= 240, id);
+      assert.ok(q.low!.draws <= 90 && q.low!.triangles <= 150 && q.low!.pictures <= 90, id);
+    }
   });
 });

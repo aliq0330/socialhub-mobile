@@ -11,6 +11,7 @@ import { FLAG } from '../engine/sim';
 import { TEAMS } from '../skins';
 
 import type { Fx } from '../../../kit/stage/fx';
+import { CASTS } from '../../../kit/stage/castShadow';
 import { MIRRORED } from './street';
 
 export interface Shown {
@@ -27,7 +28,7 @@ export interface PlayerStyle { rope: string | null; glider: readonly [string | n
 interface Man {
   rig: CreatorAvatarRig | null; thin: ReturnType<typeof thinFigure> | null; config: AvatarCreatorConfig; paint: Map<THREE.MeshStandardMaterial, THREE.Color>; bones: Partial<Record<Part, THREE.Object3D>>;
   ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; mark: THREE.Mesh; wing: THREE.Group; rope: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; claw: THREE.Mesh; doll: THREE.Mesh; clip: string; up: THREE.Vector3; roll: number; far: number; shoot: number; tone: THREE.Color;
-  /** Takes the edge off every change between running, flying, swinging and falling. */ ease: Softener | null; pose: string; turn: Turner;
+  /** Takes the edge off every change between running, flying, swinging and falling. */ ease: Softener | null; pose: string; /** Time its bones have waited. */ rest: number; turn: Turner;
 }
 const PARTS = ['RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightUpLeg', 'RightLeg', 'RightFoot', 'LeftUpLeg', 'LeftLeg', 'LeftFoot'] as const; // i18n-ignore: names of bones
 type Part = typeof PARTS[number];
@@ -69,8 +70,8 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
     const doll = new THREE.Mesh(dollGeo, new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.75 }));
     ring.name = `ring${i}`; wing.name = `wing${i}`; rope.name = `rope${i}`; // i18n-ignore: names for the store's photographs
     for (const o of [ring, mark, wing, rope, claw, doll]) { o.visible = false; o.frustumCulled = false; scene.add(o); }
-    rope.layers.enable(MIRRORED); doll.layers.enable(MIRRORED);
-    return { rig: null, thin: null, config, paint: new Map(), bones: {}, ring, mark, wing, rope, claw, doll, clip: '', up: new THREE.Vector3(0, 1, 0), roll: 0, far: 0, shoot: 0, tone: new THREE.Color(1, 1, 1), ease: null, pose: '', turn: new Turner() };
+    rope.layers.enable(MIRRORED); doll.layers.enable(MIRRORED); doll.layers.enable(CASTS);
+    return { rig: null, thin: null, config, paint: new Map(), bones: {}, ring, mark, wing, rope, claw, doll, clip: '', up: new THREE.Vector3(0, 1, 0), roll: 0, far: 0, shoot: 0, tone: new THREE.Color(1, 1, 1), ease: null, pose: '', rest: 0, turn: new Turner() };
   });
   const dress = (m: Man, i: number, t: number) => {
     const own = i === mine;
@@ -82,7 +83,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
     (m.doll.material as THREE.MeshLambertMaterial).color.copy(color);
     const old = m.wing;
     m.wing = wingOf(own && style.glider[0] ? new THREE.Color(style.glider[0]) : color, own ? style.glider[1] : '#FFFFFF');
-    m.wing.name = old.name; m.wing.visible = false; m.wing.traverse((o) => { o.frustumCulled = false; o.layers.enable(MIRRORED); });
+    m.wing.name = old.name; m.wing.visible = false; m.wing.traverse((o) => { o.frustumCulled = false; o.layers.enable(MIRRORED); o.layers.enable(CASTS); });
     scene.remove(old); old.traverse((o) => { (o as THREE.Mesh).geometry?.dispose(); ((o as THREE.Mesh).material as THREE.Material | undefined)?.dispose(); });
     scene.add(m.wing);
   };
@@ -105,6 +106,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
     scene.add(rig.root);
     rig.root.updateMatrixWorld(true);
     m.thin = thinFigure(rig.root, 0.026, 0.012);
+    rig.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.layers.enable(CASTS); }); // the thin ones too
     m.ease = new Softener(PARTS.map((n) => m.bones[n]).filter((o): o is THREE.Object3D => !!o));
     rig.play('Idle'); // i18n-ignore: clip name
     rig.update(0.01 + i * 0.37, 0);
@@ -144,6 +146,17 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
   const vel = new THREE.Vector3();
   const burning = new THREE.Color(1.9, 1.0, 0.45);
   let near = false;
+  /** Who is not in the picture (nor in its mirror on the wet ground) does not move its bones; who is far away moves them with every second one. */
+  const sight = new THREE.Frustum();
+  const eyes = new THREE.Matrix4();
+  const ball = new THREE.Sphere(new THREE.Vector3(), 3);
+  let picture = 0;
+  const seen = (s: Shown): boolean => {
+    ball.center.set(s.x, s.y + 1, s.z);
+    if (sight.intersectsSphere(ball)) return true;
+    ball.center.y = -s.y - 1;
+    return sight.intersectsSphere(ball);
+  };
   return {
     first,
     /** Everybody this phone draws as a person is there (or could not be loaded). */
@@ -152,6 +165,8 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
     close(on: boolean) { near = on; },
     ready: () => men.filter((m) => m.rig).length,
     update(dt: number, time: number, list: readonly (Shown | null)[], camera: THREE.Camera, fx: Fx | null) {
+      picture += 1;
+      sight.setFromProjectionMatrix(eyes.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       men.forEach((m, i) => {
         const s = list[i] ?? null;
         const rig = m.rig;
@@ -198,6 +213,10 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
           const clip = s.clip ?? (air || down || has(FLAG.pull) ? 'Idle' : speed > 2 ? 'Run' : speed > 0.3 ? 'Walk' : 'Idle'); // i18n-ignore: clip names
           if (clip !== m.clip) { rig.play(clip); m.clip = clip; }
           rig.pace(s.clip ? 1 : clipPace(clip, rig.sex, speed, rig.height()));
+          m.rest = Math.min(0.2, m.rest + dt);
+          if (i !== mine && !near && !s.clip && (!seen(s) || (m.far > 40 && (picture + i) % 2 === 0))) { /* its bones wait */ } else {
+          const dt = m.rest;
+          m.rest = 0;
           rig.update(dt, time);
           if (!s.clip && m.far < 90) {
             const wave = Math.sin(time * 5 + i * 2);
@@ -227,6 +246,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
               point(m, 'LeftUpLeg', 'LeftLeg', local(0.12, -0.8, 0.7 + rise * 0.2), 0.9); point(m, 'LeftLeg', 'LeftFoot', local(0, -1, -0.45), 0.9); point(m, 'RightUpLeg', 'RightLeg', local(-0.12, -1, -0.15), 0.9); point(m, 'RightLeg', 'RightFoot', local(0, -0.8, -0.6), 0.9); // i18n-ignore: names in the model
             }
             m.ease?.settle(dt);
+          }
           }
           m.tone.copy(s.light);
           if (has(FLAG.power)) m.tone.lerp(burning, 0.55);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
-import { large } from '../../../kit/stage/halve';
+import { large } from '@/core/gl/halve';
 import { NEST, nestEdge } from '../engine/course';
 import type { Lava } from '../skins';
 

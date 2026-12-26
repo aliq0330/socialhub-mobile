@@ -43,6 +43,7 @@ const isStoreLook = (gameId: string, slot: string, value: string): boolean =>
   slot === 'victory' ? victoryShow(gameId, value) !== null : SHOPS[gameId]?.slots.some((s) => s.slot === slot && s.items[value] !== undefined) === true;
 
 export interface OptionsHandle {
+  gameId: string;
   options: GameOptions;
   set(patch: Record<string, OptionValue>): void;
   reset(): void;
@@ -83,5 +84,5 @@ export function useGameOptions(gameId: string, own: readonly GameOption[]): Opti
     save(defaultsOf(own));
   }, [own, save, worn, takeOff]);
   // the same object as long as nothing changed: the settings sheet and everything made from it are then not made again with every change of the view
-  return useMemo(() => ({ options, set, reset }), [options, set, reset]);
+  return useMemo(() => ({ gameId, options, set, reset }), [gameId, options, set, reset]);
 }

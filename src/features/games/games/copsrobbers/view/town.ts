@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 import { loadModel, loadPicture, meshGeometry, packed } from '../../../kit/stage/assets';
-import { large } from '../../../kit/stage/halve';
+import { large } from '@/core/gl/halve';
 import type { Air, Day } from '../engine/sim';
 import { DEN, JAIL_DOOR } from '../engine/town';
 

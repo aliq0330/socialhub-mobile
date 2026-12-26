@@ -2081,7 +2081,23 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulanmadı:** canlıdaki `perf_sample` kayıtları okunamadı (yetki reddedildi); telefonda hiçbir ölçüm yok.
 - **Açık iş:** sahibin seçimi: önce ölçüm, sonra eksikler.
 
+## 10fq. 3D performans: üç paket ve Hırsız Polis'in baştan sona gözden geçirilmesi (2026-12-26, dal `claude/friendly-babbage-gs52yt`, sahibin isteği: "Paketlerin hepsini sırayla yap ... özellikle hırsız polis oyununu komple gözden geçir ve merge et")
+- **Hırsız Polis, donmanın nedenleri (bulundu ve düzeltildi):** bilgisayar oyuncularının yol tabloları maç sırasında hesaplanıyordu (artık yükleme perdesinin arkasında, küçük adımlarla: `warmWays`); ekrandaki sayaçlar her değişiklikte bütün ekranı baştan çiziyordu (`view/Display.tsx`, `digest`); bütün iskeletler her karede hareket ediyordu (`core/gl/quickPose.ts`); başların üstündeki adlar takılıyordu.
+- **Paket 1 (akıcılık):** her 3D görünüm `perf_sample` gönderiyor (yalnız kullanım verisi paylaşımı açıksa), yönetim panelinde "Performans" ekranı (`admin_perf_summary`, migration `20270212000000_perf_by_game.sql`); tek çip listesi; mekân odaları zayıf telefonda Düşük'ten başlıyor; düşük güç modu ve bellek uyarısı dinleniyor (`expo-battery` eklendi); zayıf telefonda yazısız ve yüzsüz büyük resimler yarı boy (`core/gl/halve.ts`); 24 oyunun ağırlığı ölçüldü ve test sınırı oldu (`tools/perf/games.cjs`, `games.json`).
+- **Paket 2 (görüntü):** Dev Top'ta "Ultra" (gerçek gölge, ışıma, renk, kenar yumuşatma; `kit/stage/ultra.ts`, `castShadow.ts`); yalnız oyuncu seçerse açılır. Sahip beğenirse öbür oyunlara yayılır.
+- **Paket 3 (hedefli düzeltme):** aynı arama öbür oyunlarda: Hangisi Sahte? (en uzun kare 172 → 15 ms), Gemideki Hain (78 → 48 ms), Dev Top (ortalama 13,3 → 11,2 ms). Duvar arkasını çizmeme denetlendi, **yapılmadı**: Hangisi Sahte? zaten yalnız görünen odaları çiziyor, Gemideki Hain yukarıdan görülüyor.
+- **Ölçümler tarayıcıda, derleyicisiz, tek bilgisayarda; telefonun sayıları değildir.** Tablo: `docs/GAME-PERFORMANCE.md`.
+- **Etiket:** `UI_ONLY` (oyunlar) · `BACKEND_CONNECTED` (Performans ekranı, yayın sonrası). Telefonda denenmedi.
+- **Doğrulanması gerekiyor:** sahibin telefonunda Hırsız Polis; Ultra'nın iPhone'da açılması ve hızı; düşük güç modu ve bellek uyarısı (yalnız gerçek telefonda olur); canlı `perf_sample` kayıtları.
+- **Açık iş:** gerçek telefon sayıları gelince en kötü oyunlar; Ultra'nın yayılması.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-26 (yüz altıncı kayıt)
+- **Görev:** 3D performans, üç paket ve Hırsız Polis'in gözden geçirilmesi (bölüm 10fp, 10fq).
+- **Önemli dosyalar:** `src/core/gl/`, `src/features/games/kit/stage/`, `src/features/games/games/copsrobbers/`, `tools/perf/games.cjs`, `supabase/migrations/20270212000000_perf_by_game.sql`, `docs/GAME-PERFORMANCE.md`
+- **Son durum:** bölüm 10fq; sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-26 (yüz beşinci kayıt)
 - **Görev:** Hırsız Polis, oyunun tamamı (bölüm 10fo).
 - **Önemli dosyalar:** `src/features/games/games/copsrobbers/`, `tools/games/copsrobbers/`, `assets/games/copsrobbers/`, `supabase/migrations/20270211000000_games_wave16.sql`, `docs/COPS-ROBBERS.md`, `tools/packs.mjs`

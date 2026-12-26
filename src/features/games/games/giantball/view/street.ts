@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 
+import { large } from '@/core/gl/halve';
+
 import { loadModel, loadPicture, meshGeometry, packed } from '../../../kit/stage/assets';
-import { large } from '../../../kit/stage/halve';
+import { createCastShadow } from '../../../kit/stage/castShadow';
 import { BARS, GOAL, Z } from '../engine/field';
 import { TEAMS } from '../skins';
 
@@ -20,6 +22,8 @@ const TINT = 2;
 const SIGN_LIST = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 /** What the wet ground shows upside down lies on this layer too. */
 export const MIRRORED = 1;
+/** Where the lamp for people and cars hangs. */
+export const SUN = new THREE.Vector3(-20, 50, 26);
 
 export interface StreetStyle { sky: readonly [string, string, string, string]; seam: string }
 export interface StreetState {
@@ -52,7 +56,7 @@ export function shineMap(): THREE.DataTexture {
   return t;
 }
 
-export async function loadStreet(quality: { reflections: boolean; detail: number }, style: StreetStyle) {
+export async function loadStreet(quality: { reflections: boolean; detail: number; ultra?: boolean }, style: StreetStyle) {
   const [model, tiles, light, signs, asphalt, digits] = await Promise.all([loadModel(MODEL), loadPicture(TILES), loadPicture(LIGHT), loadPicture(SIGNS), loadPicture(ASPHALT, { repeat: 1 }), loadPicture(DIGITS)]);
   large(tiles);
   large(light);
@@ -92,17 +96,30 @@ export async function loadStreet(quality: { reflections: boolean; detail: number
   }));
 
   /* ------------------------------------------------ the ground: asphalt, paving, painted lines, wet places that mirror the street */
-  const mirror = quality.reflections && quality.detail >= 1 ? new THREE.WebGLRenderTarget(640, 360, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }) : null;
+  const mirror = quality.reflections && quality.detail >= 1 ? new THREE.WebGLRenderTarget(quality.ultra ? 1120 : 640, quality.ultra ? 630 : 360, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }) : null;
+  // "Ultra": people and cars throw a real shadow on the road (the lamp that lights them, scene.ts).
+  const cast = quality.ultra ? createCastShadow(SUN, 56, 1536) : null;
   const ground = {
+    outlines: { value: cast?.texture ?? null }, castFrom: { value: cast?.from ?? new THREE.Matrix4() }, castDot: { value: cast?.dot ?? 0 },
     ...shared, light: { value: light }, map: { value: asphalt }, mirror: { value: mirror?.texture ?? null }, shine: { value: shineMap() }, seenBy: { value: new THREE.Matrix4() }, wet: { value: mirror ? 1 : 0 },
     feet: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, 0, 99)) },
   };
   const floor = add('floor', new THREE.ShaderMaterial({
-    uniforms: ground, defines: mirror ? { MIRROR: '' } : {},
+    uniforms: ground, defines: { ...(mirror ? { MIRROR: '' } : {}), ...(cast ? { CAST: '' } : {}) },
     vertexShader: `attribute vec2 uv1; varying vec2 l; varying vec4 m; uniform mat4 seenBy; ${VARY} void main() { l = uv1; ${WORLD} m = seenBy * p; }`, // i18n-ignore: shader code
     fragmentShader: /* i18n-ignore: shader code */ `
       uniform sampler2D light; uniform sampler2D map; uniform sampler2D mirror; uniform sampler2D shine; uniform float wet; uniform vec3 a; uniform vec3 b; uniform vec3 feet[8]; uniform vec2 cheer; uniform float time;
       varying vec2 l; varying vec4 m; ${VARY} ${LIT}
+      #ifdef CAST
+      uniform sampler2D outlines; uniform mat4 castFrom; uniform float castDot;
+      float thrown(vec3 at) {
+        vec2 q = (castFrom * vec4(at, 1.0)).xy; vec2 rim = abs(q - 0.5); if (max(rim.x, rim.y) > 0.495) return 0.0;
+        float s = texture2D(outlines, q).r * 2.0; vec2 r = vec2(1.7, 0.0) * castDot; vec2 d = vec2(1.2) * castDot;
+        s += texture2D(outlines, q + r).r + texture2D(outlines, q - r).r + texture2D(outlines, q + r.yx).r + texture2D(outlines, q - r.yx).r;
+        s += texture2D(outlines, q + d).r + texture2D(outlines, q - d).r + texture2D(outlines, q + d * vec2(1.0, -1.0)).r + texture2D(outlines, q - d * vec2(1.0, -1.0)).r;
+        return s * 0.1 * smoothstep(0.495, 0.40, max(rim.x, rim.y));
+      }
+      #endif
       float line(float d, float half_) { float e = fwidth(d) + 0.001; return 1.0 - smoothstep(half_ - e, half_ + e, abs(d)); }
       void main() {
         vec3 grain = texture2D(map, w.xz * 0.21).rgb; vec3 wide = texture2D(map, w.zx * 0.023 + 0.3).rgb;
@@ -130,7 +147,12 @@ export async function loadStreet(quality: { reflections: boolean; detail: number
         // shadows: the ball, and a soft spot under everybody
         float up = max(0.0, ball.y - ball.w); float d2 = distance(w.xz, ball.xz) / (ball.w * (0.95 + up * 0.035));
         float shade = 1.0 - 0.72 * exp(-d2 * d2 * 1.5) / (1.0 + up * 0.09);
+        #ifdef CAST
+        for (int i = 0; i < 8; i++) { vec2 e = w.xz - feet[i].xy; shade *= 1.0 - 0.42 * exp(-dot(e, e) * 5.0) * max(0.0, 1.0 - feet[i].z * 0.5); }
+        float dark = thrown(w); shade *= 1.0 - 0.5 * dark;
+        #else
         for (int i = 0; i < 8; i++) { vec2 e = w.xz - feet[i].xy; shade *= 1.0 - 0.62 * exp(-dot(e, e) * 3.2) * max(0.0, 1.0 - feet[i].z * 0.12); }
+        #endif
         vec3 col = base * lit * shade * 1.25;
         // wet: more in the hollows of the road than on the pavement
         vec3 eye = normalize(cameraPosition - w); float grazing = pow(1.0 - max(eye.y, 0.0), 3.0);
@@ -154,6 +176,9 @@ export async function loadStreet(quality: { reflections: boolean; detail: number
           over = mix(over, vec3(0.42, 0.42, 0.50) + ballTone * 0.05, smoothstep(1.15, 0.55, miss) * 0.6);
           col = mix(col, over, clamp(gloss * 1.1, 0.0, 0.75));
         }
+        #ifdef CAST
+        col *= 1.0 - 0.42 * dark;
+        #endif
         gl_FragColor = vec4(misty(col + own, w), 1.0); ${END}
       }`,
   }), false);
@@ -222,11 +247,17 @@ export async function loadStreet(quality: { reflections: boolean; detail: number
   /* ------------------------------------------------ goals: a net that gives way, and a curtain of light in the mouth */
   const nets = [-1, 1].map((s, i) => {
     const hit = { value: new THREE.Vector4(0, 0, 0, 99) };
+    // What lies over the picture adds up in true light with "Ultra": a paler net and a deeper curtain keep the colour of the team.
+    const deep = quality.ultra ? { DEEP: '' } : {};
     const uniforms = { ...shared, tone: { value: teams[i]! }, hit };
     const net = new THREE.ShaderMaterial({
-      uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      uniforms, defines: deep, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       vertexShader: `uniform vec4 hit; varying vec2 u; ${VARY} void main() { u = uv; vec4 p = modelMatrix * vec4(position, 1.0); float d = distance(p.xyz, hit.xyz); p.z += sign(p.z) * exp(-d * d * 0.018) * 3.4 * exp(-hit.w * 1.6) * cos(hit.w * 9.0); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`, // i18n-ignore: shader code
-      fragmentShader: `uniform vec3 tone; varying vec2 u; ${VARY} void main() { vec2 f = abs(fract(u) - 0.5); float e = fwidth(u.x) + fwidth(u.y); float k = smoothstep(0.455 - e, 0.47, max(f.x, f.y)); gl_FragColor = vec4(mix(tone, vec3(1.0), 0.55) * 0.9, k * 0.62 * clamp(1.6 - e * 2.0, 0.25, 1.0)); ${END} }`, // i18n-ignore: shader code
+      fragmentShader: /* i18n-ignore: shader code */ `uniform vec3 tone; varying vec2 u; ${VARY} void main() { vec2 f = abs(fract(u) - 0.5); float e = fwidth(u.x) + fwidth(u.y); float k = smoothstep(0.455 - e, 0.47, max(f.x, f.y)); gl_FragColor = vec4(mix(tone, vec3(1.0), 0.55) * 0.9, k * 0.62 * clamp(1.6 - e * 2.0, 0.25, 1.0));
+        #ifdef DEEP
+        gl_FragColor = vec4(mix(tone, vec3(1.0), 0.2) * 0.8, gl_FragColor.a * 0.55);
+        #endif
+        ${END} }`, // i18n-ignore: shader code
     });
     const cells = 1.1;
     const sheet = (w: number, h: number, seg: number) => { const g = new THREE.PlaneGeometry(w, h, seg, Math.round(seg * 0.6)); const uv = g.attributes.uv as THREE.BufferAttribute; for (let n = 0; n < uv.count; n += 1) uv.setXY(n, uv.getX(n) * Math.round(w / cells), uv.getY(n) * Math.round(h / cells)); return g; };
@@ -234,11 +265,15 @@ export async function loadStreet(quality: { reflections: boolean; detail: number
     const roof = new THREE.Mesh(sheet(GOAL.half * 2, GOAL.deep, 12).rotateX(Math.PI / 2), net); roof.position.set(0, GOAL.high - 0.15, s * (Z + GOAL.deep / 2));
     const sides = [-1, 1].map((q) => { const m = new THREE.Mesh(sheet(GOAL.deep, GOAL.high, 12).rotateY(Math.PI / 2), net); m.position.set(q * (GOAL.half - 0.12), GOAL.high / 2, s * (Z + GOAL.deep / 2)); return m; });
     const curtain = new THREE.Mesh(new THREE.PlaneGeometry(GOAL.half * 2, GOAL.high), new THREE.ShaderMaterial({
-      uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      uniforms, defines: deep, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       vertexShader: `varying vec2 u; ${VARY} void main() { u = uv; ${WORLD} }`, // i18n-ignore: shader code
       fragmentShader: /* i18n-ignore: shader code */ `uniform vec3 tone; uniform vec4 hit; uniform vec4 ball; uniform float time; varying vec2 u; ${VARY}
         void main() { float low = pow(1.0 - u.y, 3.0); float edge = pow(max(abs(u.x - 0.5) * 2.0, u.y), 9.0); float scan = 0.5 + 0.5 * sin(w.y * 5.0 - time * 3.0); float r = distance(w.xy, hit.xy); float wave = exp(-abs(r - hit.w * 26.0) * 0.5) * exp(-hit.w * 1.3);
-          float near = exp(-max(0.0, distance(w, ball.xyz) - ball.w) * 0.22); gl_FragColor = vec4(tone * (low * 0.34 + edge * 0.34 + 0.035 * scan + near * (0.18 + 0.12 * scan) + wave * 1.6), 1.0); ${END} }`,
+          float near = exp(-max(0.0, distance(w, ball.xyz) - ball.w) * 0.22); gl_FragColor = vec4(tone * (low * 0.34 + edge * 0.34 + 0.035 * scan + near * (0.18 + 0.12 * scan) + wave * 1.6), 1.0);
+        #ifdef DEEP
+        gl_FragColor.rgb *= tone * 0.7;
+        #endif
+        ${END} }`,
     }));
     curtain.position.set(0, GOAL.high / 2, s * Z);
     curtain.renderOrder = 6;
@@ -280,8 +315,9 @@ export async function loadStreet(quality: { reflections: boolean; detail: number
       for (const n of nets) n.hit.value.w += dt;
       for (let i = 0; i < 8; i += 1) { const f = s.feet[i]; ground.feet.value[i]!.set(f ? f[0] : 0, f ? f[1] : 0, f ? f[2] : 99); }
     },
-    /** Draws what the wet ground shows. Every second picture is enough: it is blurred. */
-    reflect(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+    /** Draws what the wet ground shows. Every second picture is enough: it is blurred. With "Ultra" first the shadows around what the camera looks at. */
+    reflect(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, near: { x: number; z: number }) {
+      cast?.draw(renderer, scene, near.x, near.z);
       if (!mirror || !wet) return;
       turn += 1;
       at.setFromMatrixPosition(camera.matrixWorld);
@@ -304,6 +340,6 @@ export async function loadStreet(quality: { reflections: boolean; detail: number
       floor.visible = true;
     },
     lighten() { wet = false; ground.wet.value = 0; },
-    dispose() { mirror?.dispose(); ground.shine.value.dispose(); for (const x of [tiles, light, signs, asphalt, digits]) x.dispose(); },
+    dispose() { mirror?.dispose(); cast?.dispose(); ground.shine.value.dispose(); for (const x of [tiles, light, signs, asphalt, digits]) x.dispose(); },
   };
 }

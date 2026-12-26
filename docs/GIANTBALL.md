@@ -32,10 +32,11 @@ are smoothed like people (`Place`, `things` in `kit/arena/party.ts`).
 - The street is one mesh of 29,000 triangles with one picture of light worked out beforehand in Blender; 4 MB with everything. No shadow maps: the ball, the people and the glow of the seams come from formulas.
 - **Wet ground.** On good phones (quality High, or Auto on a strong phone) the street is drawn once more upside down into a small picture, every second time. All others get streaks worked out from the
   light along the houses (`view/shine.ts`), without a second picture; the match changes over by itself when a phone is slow (`lighten`).
+- **Ultra** (chosen by the player only): real shadows of people and cars, glow of the neon, smoothed edges, a sharper mirror (`kit/stage/ultra.ts`, `castShadow.ts`).
 - The ball shows the houses, the neon and the sky in its skin by a formula, so it costs no reflection picture.
 - Everybody is the avatar of their account (RULES.md M.6), posed by bones on the rope, on wings and in the dash. Far away they are simple bodies.
 - Teams are never told by colour alone: the own side is underlined in the score, names and goals carry the side.
-- Settings: quality (Auto to High), resolution, frames per second, their display, and eleven of its own (sideways or upright, camera follows the ball or the finger, distance, speed of looking, ring, names, trails,
+- Settings: quality (Auto to Ultra), resolution, frames per second, their display, and eleven of its own (sideways or upright, camera follows the ball or the finger, distance, speed of looking, ring, names, trails,
   stick, size of the buttons, left-handed, shake).
 
 ## Keyboard (web)

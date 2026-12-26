@@ -1,6 +1,6 @@
 import { createWays } from '../../../kit/arena/ways.ts';
 
-import { BLOCKS, BODY, ROUNDS, SHIP, WALLS, roomAt } from './ship.ts';
+import { BLOCKS, BODY, JOBS, LIGHT_PANEL, ROUNDS, SHIP, VALVES, WALLS, roomAt } from './ship.ts';
 
 /** Ways through the ship for the computer players: how far every place is from a goal, on a grid of half metres. */
 export function standable(x: number, z: number): boolean {
@@ -17,6 +17,8 @@ const ways = createWays({ w: SHIP.w, h: SHIP.h, cell: 0.5, standable });
 export const wayLength = ways.length;
 /** Which way to walk now to get from a place to a goal; null = already there (as near as one can stand). */
 export const wayTo = ways.to;
+/** The ways to every job and repair (a step at a time, behind the loading screen): the row of lights shows them to everybody, the computer's players walk them. */
+export const warmWays = (): Generator<void> => ways.warm([...JOBS, LIGHT_PANEL, ...VALVES]);
 
 /** Points on the way to a goal, `gap` metres apart: the row of lights on the floor that shows a player where the next job is. */
 export function trail(x: number, z: number, gx: number, gz: number, most: number, gap = 0.7): [number, number][] {

@@ -219,9 +219,9 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
   const shape = [options.camera, options.shake, options.marks, options.puff ?? 'white', options.wave ?? 'sun', options.mark ?? 'side', options.sky ?? 'noon', options.turn, motion, trying].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [camera, shake, marks, puff, wave, mark, sky, turn, , trying] = shape.split('|') as [string, string, string, string, string, string, string, string, string, string];
-    return buildHideseek(renderer, quality, { camera, shake: shake === 'true', marks: marks === 'true', puff, wave, mark, sky, turn, motion, trying },
+    return buildHideseek(renderer, quality, { camera, shake: shake === 'true', marks: marks === 'true', puff, wave, mark, sky, turn, motion, trying, alone: local },
       { frame: (dt, input) => live.current.frame(dt, input), input: () => live.current.read(), moment: (m) => live.current.moment(m) });
-  }, [shape, motion]);
+  }, [shape, motion, local]);
 
   const own = g?.own ?? null;
   const form = own && own.form >= 0 ? t(`arcade.hideseek.thing.${THINGS[own.form]!.id}` as never) : '';

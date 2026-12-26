@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
-import { large } from '../../../kit/stage/halve';
+import { large } from '@/core/gl/halve';
 import { LINES, PLACE, ROOMS } from '../engine/school';
 
 import { inView, roomsInView, type InView } from './rooms';

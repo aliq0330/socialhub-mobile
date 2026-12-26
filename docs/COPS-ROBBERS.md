@@ -32,6 +32,7 @@ A phone moves its own body at once with the engine's `drive`; everything between
 - **Light without lamps.** The light of the sun, the sky and every street lamp is worked out in Blender (Cycles) for noon, evening, night and a cloudy day; the app draws one of them as a picture. No shadow maps, no live lamps. Rain, snow and fog are done on top of it in the shader, so four pictures give twelve moods.
 - **The whole neighbourhood is a handful of draw calls:** one picture for all surfaces (`tiles.jpg`), joined meshes, far parts left out.
 - People are the app's two avatars in registered clothes, coloured in the shader. All eight have a light model; besides one's own player only the closest one is drawn in full (never on Low). Bones of people outside the picture do not move; far ones move every second picture.
+- The ways of the computer's players are worked out behind the loading screen (`engine/nav.ts` `warmWays`), and the display (`view/Display.tsx`) hears only of what changed on it: neither may ever run through the whole view while playing.
 - Low and Very low: smaller picture first, less rain and snow, no sparks at the feet; the place itself stays the same.
 - "Reduce motion" of the phone: no shaking, no speed zoom, no flashes.
 - Measured numbers: `docs/GAME-PERFORMANCE.md`. Not measured on a real phone.

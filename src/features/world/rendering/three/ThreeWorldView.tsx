@@ -22,7 +22,8 @@ import { basicMaterial, contactShadowMaterial, disposeShared, geo, sceneClock } 
 import { createVenueLayer, type VenueState } from './venue/venueLayer';
 import { disposeStandIns, standInGeometry, standInMaterial } from './standIn';
 import { useT, translate } from '@/core/i18n';
-import { assertWebGL2, phoneClass, watchView, withWebGL2Context } from '@/core/gl';
+import { assertWebGL2, memoryWasShort, phoneClass, watchView, withWebGL2Context } from '@/core/gl';
+import { halveLarge } from '@/core/gl/halve';
 import { track } from '@/core/analytics';
 import { useSettingsStore } from '@/store/settingsStore';
 import { createAutoQuality, profileFor, surfaceSize, targetFps, QUALITY_PROFILES, type QualityLevel } from './quality';
@@ -226,8 +227,9 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       const loads = createLoadLog();
       let lastPerf = 0;
       let auto = createAutoQuality();
+      let weak = false;
       // An old phone starts at the lowest level instead of finding out while somebody walks about.
-      void phoneClass(gl).then((is) => { if (alive && is === 'weak') auto = createAutoQuality('low'); });
+      void phoneClass(gl).then((is) => { weak = is === 'weak'; if (alive && weak) auto = createAutoQuality('low'); });
       const watch = watchView('world', () => { const p = profileFor(qualityRef.current, auto.level()); return { level: p.level, auto: qualityRef.current === 'auto', want: Math.min(60, targetFps(p)) }; });
 
       const freeRig = (slot: Slot) => {
@@ -254,6 +256,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               slot.rig = rig;
               rig.root.visible = false;
               scene.add(rig.root);
+              if (qualityRef.current === 'auto' && (weak || memoryWasShort())) halveLarge(renderer, rig.root);
             }
             slot.clip = '';
             slot.ready = true;
