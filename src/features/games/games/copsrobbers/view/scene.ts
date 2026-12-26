@@ -42,6 +42,7 @@ export interface Moment {
   map: number[];
   speed: number; thunder: boolean; flutter: number;
 }
+const CELL = new THREE.Color(0.42, 0.33, 0.25);
 const STAGE = { x: 0, z: 1.7 } as const;
 const DANCES = ['Victory', 'Shuffle', 'Celebrate', 'Hip_hop', 'Macarena', 'Samba', 'Twist', 'K_pop'] as const; // i18n-ignore: clip names
 /** Is this seat a thief? In the last round too. */
@@ -171,6 +172,7 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
       if (!s) { marks.none(i); return; }
       const ground = s.m === M.wire || s.m === M.air ? floorAt(s.x, s.z, s.y) : s.y;
       const sun = lit(s.x, s.z, s.y, tones[i]!);
+      if (s.jail && !night) tones[i]!.add(CELL); // the bulb of the cage
       if (s.m === M.hole || s.jail || s.seen === 0) marks.none(i);
       else marks.person(i, s.x, ground, s.z, s.y - ground, sun * shade.k, shade.a, shade.long, s.speed > 0.6 ? Math.sin(time * (4 + s.speed * 1.35) + i) : 0.25, s.m === M.dive || s.m === M.slide || s.m === M.down);
       step(i, s, dt);

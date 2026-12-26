@@ -57,7 +57,7 @@ Yazılamayan sonuç nesnede saklanır, 30 saniyede bir yeniden denenir (veritaba
 ```bash
 npm run typecheck --prefix server/games
 CLOUDFLARE=1 node tools/nightfall/live-match.mjs 8 4 25     # 8 bağımsız oyuncu, tam NIGHTFALL maçı
-CLOUDFLARE=1 node tools/nightfall/arena-live.mjs 8 60       # sekiz arena oyunundan birer maç
+CLOUDFLARE=1 node tools/nightfall/arena-live.mjs 9 60       # dokuz arena oyunundan (9 60 = hepsi birer maç)
 CLOUDFLARE=1 node tools/okey/live-match.mjs                 # dört oyuncu; kopma, bilgisayarın devralması, geri dönüş
 node tools/games/table-live.mjs tables cards                # ve board, words, sport: ortak masanın oyunları, yerel Postgres ile (docs/TABLE-SERVER.md)
 node tools/games/race-live.mjs races                       # iki yarış oyununun hakemi: bütün yarışlar, hileli bantlar, geri dönüş yolu
@@ -68,7 +68,7 @@ node tools/games/race-live.mjs races                       # iki yarış oyununu
 | Nerede | Ne | Sonuç |
 | --- | --- | --- |
 | Yerelde, workerd | 8 kişilik NIGHTFALL maçı, 13,4 dk | 7/7 kontrol; bir çekirdeğin %8,6'sı |
-| Yerelde, workerd | sekiz arena oyunundan birer maç, aynı anda | 14/14 kontrol; bir çekirdeğin %7'si |
+| Yerelde, workerd | dokuz arena oyunundan (9 60 = hepsi birer maç), aynı anda | 14/14 kontrol; bir çekirdeğin %7'si |
 | Yerelde, workerd | dört kişilik Okey | 17/17 kontrol (fişsiz, misafir girişiyle) |
 | **Gerçek Cloudflare** | aynı anda 8 kişilik (8,7 dk) ve 4 kişilik (11,8 dk) NIGHTFALL | ikisi de 7/7; görüntü aralığı ortanca 34 ms, %99'u 43 ms'nin altında, en uzunu 292 ms (bilerek koparılan oyuncu hariç) |
 

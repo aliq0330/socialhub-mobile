@@ -2063,11 +2063,28 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Resimler hakkında dürüst not:** Blender'da (Cycles) çizildi, telefondan ekran görüntüsü değildir; düğmeler taslaktır. Telefonda ışık önceden hesaplanır, ince eşyalar sadeleşir. Hız hiç ölçülmedi.
 - **Durum:** örnek resimler hazır, sahibin beğenisi bekleniyor. Uygulama kodu ve veritabanı değişmedi, bu yüzden test takımı çalıştırılmadı. Sırada (onaydan sonra): kural motoru + bilgisayar oyuncular, önce tek başına denenebilir kovalamaca.
 
+## 10fo. Hırsız Polis: oyunun tamamı (2026-12-26, dal `claude/kind-wozniak-c30lc4`, sahibin isteği: "yapmaya başla komple yap ... yap bitir ve merge et")
+- **Karar:** sahip mahalleyi beğendi, farklı saatler ve hava durumları istedi, "en düşük telefonda dahi akışkan, kaliteden ödün verme" dedi ve birleştirmeyi baştan onayladı.
+- **Oyun (`copsrobbers`, `docs/COPS-ROBBERS.md`):** 4 hırsıza karşı 4 polis, boş yerleri bilgisayar doldurur; iki yarı (2/3/4 dk), taraflar değişir, çok altın kaçıran kazanır, eşitlikte meydandaki tek mücevher için son tur. Atılarak yakalama, hapis ve kurtarma, sis, düdük, kayma, damlar, üç tel, oluk, gazoz, büyük mücevher, son 30 sn çift altın. Kurallar arena sunucusunda; telefon yalnız kendi gövdesini önden yürütür.
+- **Mahalle:** ölçüler motordan alınır, Blender'da kodla kurulur (`tools/games/copsrobbers/`), ışığı öğlen, akşamüstü, gece ve bulutlu gün için önceden hesaplanır; yağmur, kar (ayak izi), sis bunların üstüne gelir. Telefonda canlı ışık ve gölge haritası yok.
+- **Platform:** kendi görünüşü, kapağı, müziği (81 sn) ve 4 yeni sesi; mağazası (6 raf, 31 fotoğraf, 3 galibiyet gösterisi); ödül ve mağaza satırları (`20270211000000_games_wave16.sql` + geri alma); sesli sohbet yalnız kendi takımıyla; 3D bekleme salonu (eski deponun içi).
+- **1000 dosya sınırı:** yeni oyunla güncelleme 1009 dosya oluyordu (EAS kabul etmez, telefona güncelleme gitmezdi). Mağaza fotoğraflarının 102 yaprağı artık 6 pakette (`store-<n>.bin`, `tools/packs.mjs`); yaklaşık 95 dosyalık yer açıldı. Bütün oyunların mağaza resimleri bu yoldan okunur.
+- **Ayrıca düzeltildi:** `local_referee.mjs` arena taklidi eskimişti (yeni adres biçimi), Yakan Top ve Dev Top doğrulaması da bu yüzden kalıyordu.
+- **Ölçüm (tarayıcı, telefon değil):** sokakta 28-42 çizim / 68-140 bin üçgen (Otomatik), en çok 84 / 175 bin; Düşük 28-31 / 51-67 bin. Sunucu: iki maç bir çekirdeğin %5,6'sı.
+@@RESULTS@@
+- **Durum:** `REALTIME_CONNECTED` (yerel sunucuyla). **Telefonda denenmedi**: akıcılık, ısınma ve dokunma hissi yalnız gerçek telefonda anlaşılır. Gerçek sekiz kişiyle denenmedi.
+
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-26
+- **Tarih:** 2026-12-26 (yüz beşinci kayıt)
+- **Görev:** Hırsız Polis, oyunun tamamı (bölüm 10fo).
+- **Önemli dosyalar:** `src/features/games/games/copsrobbers/`, `tools/games/copsrobbers/`, `assets/games/copsrobbers/`, `supabase/migrations/20270211000000_games_wave16.sql`, `docs/COPS-ROBBERS.md`, `tools/packs.mjs`
+- **Son durum:** bölüm 10fo; sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-26 (yüz dördüncü kayıt)
 - **Görev:** Hırsız Polis, mahallenin örnek görüntüsü (bölüm 10fn).
 - **Önemli dosyalar:** `tools/games/copsrobbers/`, `docs/design/hirsiz-polis/`.
-- **Son durum:** resimler hazır, sahibin beğenisi bekleniyor; oyun kodu yok.
+- **Son durum:** sahip beğendi; oyun bölüm 10fo'da yapıldı.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-25 (yüz üçüncü kayıt)

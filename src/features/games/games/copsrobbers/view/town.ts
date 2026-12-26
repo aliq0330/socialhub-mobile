@@ -44,6 +44,8 @@ export function lookOf(day: Day, air: Air): Look {
 const SIGNS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 /** At night a wall right beside a lamp gets very much light: it is held back, the rest stays. */
 const SOFT = '\n#ifdef DARK\nL *= 1.08 / (1.0 + 0.20 * max(L.r, max(L.g, L.b)));\n#endif\n'; // i18n-ignore: shader code
+/** The bulb in the cage: the bake has it, but by day the camera is set for the sun outside and whoever sits there would see nothing. */
+const CELL = '\nif (w.x > 28.25 && w.x < 33.3 && w.z > 2.4 && w.z < 8.3 && w.y < 3.6) L = max(L, vec3(0.0)) * 1.6 + vec3(0.62, 0.42, 0.25) * (0.45 + 0.55 * smoothstep(5.5, 0.5, distance(w, vec3(30.6, 3.1, 5.3))));\n'; // i18n-ignore: shader code
 const END = /* i18n-ignore: shader code */ `
   #include <tonemapping_fragment>
   #include <colorspace_fragment>`;
@@ -90,14 +92,14 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
       void main() {
         u = uv; l = uv1; tile = uv2.x; c = vec4(color.rgb * color.rgb * ${TINT}, color.a); vec4 p = modelMatrix * vec4(position, 1.0);
         float s = uv2.y * 0.005; if (s > 0.0) { float a = time * 2.1 * wind + p.x * 0.9 + p.z * 1.1; p.x += (sin(a) * 0.09 + sin(a * 0.43 + 1.7) * 0.08) * s * wind; p.z += (cos(a * 0.83) * 0.12 + 0.10 * sin(a * 0.37)) * s * wind; }
-        // the porch of the police station lies flat on its wall while the camera is in it: the police start there and look at the street
-        if (p.x > 26.3 && p.x < 28.15 && p.z > -5.4 && p.z < -0.6 && p.y < 4.45 && cameraPosition.x > 25.4 && cameraPosition.y < 5.2 && cameraPosition.z > -6.4 && cameraPosition.z < 0.4) p.x = 28.19;
+        // the porch of the police station is not there (all its corners in one point behind the wall) while the camera is in it: the police start there and look at the street
+        if (p.x > 26.3 && p.x < 28.15 && p.z > -5.4 && p.z < -0.6 && p.y > 0.2 && p.y < 4.45 && cameraPosition.x > 25.9 && cameraPosition.y < 4.8 && cameraPosition.z > -5.9 && cameraPosition.z < -0.1) p.xyz = vec3(31.0, 1.5, -3.0);
         w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p;
       }`,
     fragmentShader: /* i18n-ignore: shader code */ `
       uniform sampler2D map; uniform sampler2D light; uniform float glow; varying vec2 u; varying vec2 l; varying vec4 c; varying vec3 w; flat varying float tile; ${AIR} ${PLACE} ${NOISE}
       void main() {
-        vec3 own = picture(map, u, tile); vec3 base = own * c.rgb; vec3 L = texture2D(light, l).rgb * ${RANGE} * mood + flash * 0.5; ${SOFT}
+        vec3 own = picture(map, u, tile); vec3 base = own * c.rgb; vec3 L = texture2D(light, l).rgb * ${RANGE} * mood + flash * 0.5; ${SOFT} ${CELL}
         #if defined(SNOW) || defined(WET)
           vec3 n = normalize(cross(dFdx(w), dFdy(w))); float open = smoothstep(0.22, 0.55, max(L.g, L.b)) * (abs(w.x) > 28.05 && w.y < 4.2 ? 0.0 : 1.0);
           #ifdef SNOW
@@ -158,7 +160,7 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
       float line(float d, float half_) { float e = fwidth(d) + 0.004; return 1.0 - smoothstep(half_ - e, half_ + e, abs(d)); }
       void main() {
         vec2 q = w.xz; vec3 base = texture2D(map, q * 0.27).rgb; float grain = base.g; float wide = noise(q * 0.33) * 0.65 + noise(q * 1.1) * 0.35;
-        base *= 0.80 + 0.42 * wide; vec3 L = texture2D(light, vec2((q.x + 28.3) / 56.6, (q.y + 19.0) / 38.0)).rgb * ${RANGE} * mood + flash * 0.5; ${SOFT}
+        base *= 0.80 + 0.42 * wide; vec3 L = texture2D(light, vec2((q.x + 28.3) / 56.6, (q.y + 19.0) / 38.0)).rgb * ${RANGE} * mood + flash * 0.5; ${SOFT} ${CELL}
         // chalk: the line no policeman crosses, the place at the cage, and a game of hopscotch
         float d = distance(q, den.xy) - den.z; float chalk = line(d, 0.09) * (0.55 + 0.45 * noise(q * 14.0)); chalk = max(chalk, line(distance(q, door.xy) - door.z, 0.06) * step(0.0, sin(atan(q.y - door.y, q.x - door.x) * 14.0)) * 0.7);
         vec2 h = (q - vec2(4.4, -1.9)) / vec2(4.6, 1.72); if (h.x > 0.0 && h.x < 1.0 && h.y > 0.0 && h.y < 1.0) chalk = max(chalk, texture2D(atlas, vec2(0.50049, 0.90674) + h * vec2(0.24902, 0.09277)).r * 0.8);
