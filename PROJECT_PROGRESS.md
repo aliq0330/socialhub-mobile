@@ -82,7 +82,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Hırsız Polis (2026-12-26, bölüm 10fn):** mahallenin örnek görüntüsü hazırlanıyor; sahip beğenirse oyuna geçilecek.
+- **Hırsız Polis (2026-12-26, bölüm 10fn):** mahallenin örnek görüntüsü hazır; sahip beğenirse oyuna geçilecek.
 - **Veri çekme azaltma (2026-12-25, bölüm 10fh):** yedi maddenin hepsi yapıldı; sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
 - **3D bekleme odaları (2026-12-25, bölüm 10fb):** altı oyunun hepsinde; `CODE_COMPLETE`, sahip birleştirmeyi önceden onayladı; telefonda arkadaşlarla denenmesi gerekiyor.
 - **SocialHub Racing altı dünya (2026-12-25, bölüm 10ez):** sahibin telefonda denemesi gerekiyor: akıcılık, ısınma, sesler, dört kamera, yeni pistlerde çevrim içi yarış.
@@ -2056,15 +2056,15 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 ## 10fn. Hırsız Polis: mahallenin örnek görüntüsü (2026-12-26, dal `claude/kind-wozniak-c30lc4`, sahibin isteği: "başla mahallenin görüntüsünü hazırla")
 - **Karar:** çocukluk oyunlarından konuşulan fikirler arasından sahip **Hırsız Polis**'i seçti (4'e 4, basit ve rekabetçi). Yeni 3D oyunun mekânı önce gösterilir (açık PR #199'daki kural), bu yüzden **oyun kodu yazılmadı**; yalnız örnek resimler yapıldı.
 - **Önerilen kurallar (sahip henüz tek tek onaylamadı; sayılar denenince değişir):** iki yarı, 3'er dakika, taraflar değişir; hırsız altını alır (2 sn, en çok 3, her altın yavaşlatır, alarm çalar) ve sığınağa götürür; polis atılarak yakalar (ıskalarsa 1 sn yerde); yakalanan hapse girer, arkadaşı kapıda 2 sn durursa herkes çıkar, kimse gelmezse 20 sn sonra çıkar; son 30 sn altın iki puan; eşitlikte tek altınlı son tur. İlk sürümde alet, elmas, rütbe, lig ve oyuncu evleri yok.
-- **Yapılan:** `tools/games/copsrobbers/` (`fetch.py`, `people.py`, `street.py`, `hud.py`): eski İstanbul mahallesi kodla kuruldu (meydan, çeşme, çınar, dört ada, damlar, dar aralıklar, kuyumcu, bakkal, banka, fırın, kahvehane, berber, pazar, konak, karakol + hapis, eski depo = sığınak); dokular ve küçük eşyalar Poly Haven (CC0, depoya konmadı); kişiler uygulamanın iki avatarı, kayıtlı kıyafet ve hareketleriyle. Altı resim çiziliyor, bitince `docs/design/hirsiz-polis/` klasörüne konur.
+- **Yapılan:** `tools/games/copsrobbers/` (`fetch.py`, `people.py`, `street.py`, `hud.py`): eski İstanbul mahallesi kodla kuruldu (meydan, çeşme, çınar, dört ada, damlar, dar aralıklar, kuyumcu, bakkal, banka, fırın, kahvehane, berber, pazar, konak, karakol + hapis, eski depo = sığınak); dokular ve küçük eşyalar Poly Haven (CC0, depoya konmadı); kişiler uygulamanın iki avatarı, kayıtlı kıyafet ve hareketleriyle. Altı resim: `docs/design/hirsiz-polis/`.
 - **Resimler hakkında dürüst not:** Blender'da (Cycles) çizildi, telefondan ekran görüntüsü değildir; düğmeler taslaktır. Telefonda ışık önceden hesaplanır, ince eşyalar sadeleşir. Hız hiç ölçülmedi.
-- **Durum:** betikler hazır, büyük resimler çiziliyor. Uygulama kodu ve veritabanı değişmedi, bu yüzden test takımı çalıştırılmadı. Sırada (onaydan sonra): kural motoru + bilgisayar oyuncular, önce tek başına denenebilir kovalamaca.
+- **Durum:** örnek resimler hazır, sahibin beğenisi bekleniyor. Uygulama kodu ve veritabanı değişmedi, bu yüzden test takımı çalıştırılmadı. Sırada (onaydan sonra): kural motoru + bilgisayar oyuncular, önce tek başına denenebilir kovalamaca.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-26
 - **Görev:** Hırsız Polis, mahallenin örnek görüntüsü (bölüm 10fn).
 - **Önemli dosyalar:** `tools/games/copsrobbers/`, `docs/design/hirsiz-polis/`.
-- **Son durum:** resimler çiziliyor; oyun kodu yok.
+- **Son durum:** resimler hazır, sahibin beğenisi bekleniyor; oyun kodu yok.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-25 (yüz üçüncü kayıt)
