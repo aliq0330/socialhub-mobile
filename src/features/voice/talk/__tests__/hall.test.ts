@@ -249,8 +249,31 @@ describe('lines and servers that break', () => {
     for (const u of [A, B]) await w.enter(u);
     await w.speak(A); await w.settle();
     assert.equal(asked, 1);
-    await w.pass(1600);
-    assert.equal(asked, 2);
+    // The first packet is only a moment away: soon at first, then less often.
+    for (const [ms, n] of [[200, 1], [100, 2], [400, 2], [200, 3], [900, 3], [200, 4], [1400, 4], [200, 5], [1600, 6]] as const) { await w.pass(ms); assert.equal(asked, n, `after ${ms}`); }
+  });
+  it('answers the offer that comes with a voice that is not there yet, and the other voices go on', async () => {
+    // As Cloudflare does it: no voice, but an offer that has to be answered before the next exchange.
+    let there = true;
+    let n = 0;
+    const owes = new Set<string>();
+    const w = world({
+      pull: async (s, from) => { assert.ok(!owes.has(s), '406'); owes.add(s); n += 1; return { offer: `${SDP}o${n}`, mids: from.map((_, i) => (there ? `m${n}${i}` : null)) }; },
+      answer: async (s) => { assert.ok(owes.delete(s)); },
+    });
+    const hears = () => Object.keys(w.hall.save().members.find((x) => x.u === C)!.subs).toSorted();
+    for (const u of [A, B, C]) await w.enter(u);
+    await w.speak(A); await w.settle();
+    const line = w.hall.save().members.find((x) => x.u === C)!.down;
+    assert.deepEqual(hears(), [A]);
+    there = false;
+    await w.speak(B); await w.settle();
+    assert.deepEqual(hears(), [A]);
+    assert.equal(w.last(C, 'down')!.fresh, false);
+    there = true;
+    await w.pass(300);
+    assert.deepEqual(hears(), [A, B]);
+    assert.equal(w.hall.save().members.find((x) => x.u === C)!.down, line, 'the same connection all along');
   });
   it('says no when publishing fails, and when the room is full', async () => {
     const w = world({ publish: async () => { throw new Error('no'); } });
