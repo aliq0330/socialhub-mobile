@@ -82,5 +82,6 @@ export function useGameOptions(gameId: string, own: readonly GameOption[]): Opti
     for (const k of Object.keys(worn)) void takeOff(k);
     save(defaultsOf(own));
   }, [own, save, worn, takeOff]);
-  return { options, set, reset };
+  // the same object as long as nothing changed: the settings sheet and everything made from it are then not made again with every change of the view
+  return useMemo(() => ({ options, set, reset }), [options, set, reset]);
 }

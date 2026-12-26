@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 
 import { translateDynamic, useT } from '@/core/i18n';
@@ -101,7 +102,7 @@ export function PictureGroup({ handle }: { handle: OptionsHandle }) {
 }
 
 /** The wide settings page of a game: sound, feel, the game's own choices, picture. Changes count at once and stay on this phone. */
-export function OptionsSheet({ gameId, own, is3d, handle, visible, onClose, without = [], inline = false, action }: { inline?: boolean; action?: SheetAction; gameId: string; own: readonly GameOption[]; is3d: boolean; without?: readonly CommonOption[]; handle: OptionsHandle; visible: boolean; onClose: () => void }) {
+export const OptionsSheet = memo(function OptionsSheet({ gameId, own, is3d, handle, visible, onClose, without = [], inline = false, action }: { inline?: boolean; action?: SheetAction; gameId: string; own: readonly GameOption[]; is3d: boolean; without?: readonly CommonOption[]; handle: OptionsHandle; visible: boolean; onClose: () => void }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { height } = useWindowDimensions();
@@ -146,4 +147,4 @@ export function OptionsSheet({ gameId, own, is3d, handle, visible, onClose, with
       </ScrollView>
     </Frame>
   );
-}
+});

@@ -52,6 +52,27 @@ export function digest(v: View): CopsHud {
   };
 }
 
+/** What the view itself shows of it; clock, breath, buttons and hints follow their own numbers (`Display.tsx`). */
+export const coarse = (h: CopsHud): unknown => [h.ph, h.half, h.loot, h.me, h.side, h.won, h.us, h.jail.map((n) => n > 0), h.places, h.own?.side ?? -1];
+
+type HintId = 'hintJail' | 'hintCamp' | 'hintSaving' | 'hintTaking' | 'hintCatch' | 'hintCop' | 'hintGem' | 'hintFull' | 'hintWire' | 'hintDrain' | 'hintHome' | 'hintThief';
+/** What to do now, or null. */
+export function hintOf(g: CopsHud | null): HintId | null {
+  const o = g?.own;
+  if (!g || !o || g.ph !== 'play' || o.held) return null;
+  const none = g.half < 3 && g.loot[g.half - 1] === 0;
+  if (o.jail > 0) return 'hintJail';
+  if (o.camp) return 'hintCamp';
+  if (o.save > 0) return 'hintSaving';
+  if (o.busy > 0) return 'hintTaking';
+  if (o.side === 1) return o.prey && o.main === 8 ? 'hintCatch' : g.t > 8 && none ? 'hintCop' : null;
+  if (o.gem) return 'hintGem';
+  if (o.full) return 'hintFull';
+  if (o.jump === 1) return 'hintWire';
+  if (o.jump === 2) return 'hintDrain';
+  return o.bag > 0 ? 'hintHome' : none ? 'hintThief' : null;
+}
+
 /** Seats from most points to fewest. */
 export const ranking = (score: readonly number[]): number[] => score.map((_, i) => i).sort((a, b) => score[b]! - score[a]! || a - b);
 export const clockText = (s: number): string => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

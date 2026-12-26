@@ -134,7 +134,6 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
     if (k < 1) qa.slerp(qb.identity(), 1 - k);
     a.parent!.getWorldQuaternion(qb); qc.copy(qb).invert();
     a.quaternion.premultiply(qa.premultiply(qc).multiply(qb));
-    a.updateWorldMatrix(false, true);
   };
   const d1 = new THREE.Vector3();
   /** A direction in the body's own frame: to the side, up, forwards. */
@@ -201,7 +200,6 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
           rig.pace(s.clip ? 1 : clipPace(clip, rig.sex, speed, rig.height()));
           rig.update(dt, time);
           if (!s.clip && m.far < 90) {
-            rig.root.updateMatrixWorld(true);
             const wave = Math.sin(time * 5 + i * 2);
             const pose = has(FLAG.charge) ? 'charge' : has(FLAG.swing) && s.hook ? 'swing' : has(FLAG.pull) && s.hook ? (air ? 'tug' : 'pull') : down ? 'down' : has(FLAG.glide) ? 'glide' : air ? 'air' : 'feet'; // i18n-ignore: states, never shown
             if (pose !== m.pose) { m.ease?.change(pose === 'charge' ? 0.14 : 0.28); m.pose = pose; }

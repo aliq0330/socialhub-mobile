@@ -16,8 +16,8 @@ export function createFx(count: number) {
   const map = spotTexture(64, 1.7);
   const mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { map: { value: map } },
-    vertexShader: 'attribute vec4 at; attribute vec4 tone; varying vec2 u; varying vec4 c; void main() { u = position.xy + 0.5; c = tone; vec4 p = viewMatrix * vec4(at.xyz, 1.0); p.xy += position.xy * at.w; gl_Position = projectionMatrix * p; }',
-    // alpha 0 = pure light, 1 = something solid like smoke
+    vertexShader: 'attribute vec4 at; attribute vec4 tone; varying vec2 u; varying vec4 c; void main() { u = position.xy + 0.5; vec4 p = viewMatrix * vec4(at.xyz, 1.0); float near = smoothstep(0.25, 1.5, -p.z); c = tone * near; p.xy += position.xy * at.w; gl_Position = near <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * p; }',
+    // right in front of the lens a bit would fill the picture, many of them many times over: it fades there. alpha 0 = pure light, 1 = something solid like smoke
     fragmentShader: 'uniform sampler2D map; varying vec2 u; varying vec4 c; void main() { float a = texture2D(map, u).a; gl_FragColor = vec4(c.rgb * a, c.a * a); }',
   }));
   mesh.frustumCulled = false; mesh.renderOrder = 9;
@@ -44,7 +44,8 @@ export function createFx(count: number) {
       next = (next + 1) % count;
       c.set(color);
       const k = opts.bright ?? 1;
-      Object.assign(b, { x, y, z, vx, vy, vz, size, grow: opts.grow ?? 0, life, span: life, r: c.r * k, g: c.g * k, b: c.b * k, solid: opts.solid ?? 0, drag: opts.drag ?? 1.5, fall: opts.fall ?? 0 });
+      b.x = x; b.y = y; b.z = z; b.vx = vx; b.vy = vy; b.vz = vz; b.size = size; b.grow = opts.grow ?? 0; b.life = b.span = life;
+      b.r = c.r * k; b.g = c.g * k; b.b = c.b * k; b.solid = opts.solid ?? 0; b.drag = opts.drag ?? 1.5; b.fall = opts.fall ?? 0;
     },
     burst(x: number, y: number, z: number, color: string | THREE.Color, amount: number, power: number, size: number, life: number, opts: BitOpts = {}) {
       for (let i = 0; i < amount; i += 1) {
@@ -59,18 +60,25 @@ export function createFx(count: number) {
     },
     update(dt: number) {
       const [pa, ta] = [at.array as Float32Array, tone.array as Float32Array];
-      bits.forEach((b, i) => {
-        if (b.life <= 0) { pa[i * 4 + 3] = 0; return; }
+      let used = 0;
+      for (let i = 0; i < count; i += 1) {
+        const b = bits[i]!;
+        const n = i * 4;
+        if (b.life <= 0) { pa[n + 3] = 0; continue; }
+        used = i + 1;
         b.life -= dt;
         const k = Math.exp(-b.drag * dt);
         b.vx *= k; b.vy = b.vy * k - b.fall * dt; b.vz *= k;
         b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.size += b.grow * dt;
         if (b.y < 0.06) { b.y = 0.06; b.vy = Math.abs(b.vy) * 0.35; }
         const f = Math.max(0, b.life / b.span); const a = f * (2 - f);
-        pa.set([b.x, b.y, b.z, b.size], i * 4);
-        ta.set([b.r * a, b.g * a, b.b * a, b.solid * a], i * 4);
-      });
-      at.needsUpdate = true; tone.needsUpdate = true;
+        pa[n] = b.x; pa[n + 1] = b.y; pa[n + 2] = b.z; pa[n + 3] = b.size;
+        ta[n] = b.r * a; ta[n + 1] = b.g * a; ta[n + 2] = b.b * a; ta[n + 3] = b.solid * a;
+      }
+      // nothing flies: nothing is sent and nothing is drawn
+      mesh.visible = used > 0;
+      geo.instanceCount = used;
+      if (used > 0) at.needsUpdate = tone.needsUpdate = true;
       for (const s of shells) {
         if (s.life <= 0) { s.m.visible = false; continue; }
         s.life -= dt;

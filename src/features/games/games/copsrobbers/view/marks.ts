@@ -42,6 +42,7 @@ export function createMarks(haze: { color: THREE.Vector3; thick: number }, peopl
   const life = new Float32Array(PRINTS);
   const span = new Float32Array(PRINTS);
   let next = 0;
+  /** Seconds until the last print is gone. */
   let live = 0;
   const put = (i: number, x: number, y: number, z: number, a: number, w: number, l: number, kind: number, swing: number, r: number, g: number, b: number, k: number) => { at.setXYZW(i, x, y, z, a); size.setXYZW(i, w, l, kind, swing); tone.setXYZW(i, r, g, b, k); };
   return {
@@ -55,15 +56,17 @@ export function createMarks(haze: { color: THREE.Vector3; thick: number }, peopl
       put(i * 2 + 1, x + Math.sin(dir) * (push - 0.06), y + 0.024, z + Math.cos(dir) * (push - 0.06), dir, 0.95, long * (flat ? 0.45 : 1), MARK.figure, swing, 0, 0, 0, flat ? 0 : 0.5 * sun);
     },
     none(i: number) { tone.setW(i * 2, 0); tone.setW(i * 2 + 1, 0); },
-    foot(x: number, y: number, z: number, a: number) { const i = people * 2 + next; put(i, x - Math.sin(a) * 0.15, y + 0.016, z - Math.cos(a) * 0.15, a, 0.125, 0.3, MARK.foot, 0, 0.36, 0.43, 0.60, 0.6); life[next] = span[next] = 26; next = (next + 1) % PRINTS; live = PRINTS; },
-    ripple(x: number, y: number, z: number, s: number) { const i = people * 2 + next; put(i, x, y + 0.018, z - s / 2, 0, s, s, MARK.ripple, 0, 0.8, 0.88, 1, 0.5); life[next] = 0.4; span[next] = -s; next = (next + 1) % PRINTS; live = PRINTS; },
+    foot(x: number, y: number, z: number, a: number) { const i = people * 2 + next; put(i, x - Math.sin(a) * 0.15, y + 0.016, z - Math.cos(a) * 0.15, a, 0.125, 0.3, MARK.foot, 0, 0.36, 0.43, 0.60, 0.6); life[next] = span[next] = 26; next = (next + 1) % PRINTS; live = 26; },
+    ripple(x: number, y: number, z: number, s: number) { const i = people * 2 + next; put(i, x, y + 0.018, z - s / 2, 0, s, s, MARK.ripple, 0, 0.8, 0.88, 1, 0.5); life[next] = 0.4; span[next] = -s; next = (next + 1) % PRINTS; live = Math.max(live, 0.4); },
     clear() { life.fill(0); for (let i = 0; i < PRINTS; i += 1) tone.setW(people * 2 + i, 0); },
     update(dt: number) {
-      if (live > 0) for (let n = 0; n < PRINTS; n += 1) {
+      const any = live > 0;
+      live -= dt;
+      if (any) for (let n = 0; n < PRINTS; n += 1) {
         if (life[n]! <= 0) continue;
         const i = people * 2 + n;
         life[n] = life[n]! - dt;
-        if (span[n]! < 0) { const p = 1 - Math.max(0, life[n]!) / 0.4; const s = -span[n]! * (0.35 + p); size.setXYZW(i, s, s, MARK.ripple, 0); at.setZ(i, at.getZ(i)); tone.setW(i, (1 - p) * 0.5); }
+        if (span[n]! < 0) { const p = 1 - Math.max(0, life[n]!) / 0.4; const s = -span[n]! * (0.35 + p); size.setXYZW(i, s, s, MARK.ripple, 0); tone.setW(i, (1 - p) * 0.5); }
         else tone.setW(i, Math.min(1, Math.max(0, life[n]!) / 6) * 0.6);
       }
       at.needsUpdate = size.needsUpdate = tone.needsUpdate = true;

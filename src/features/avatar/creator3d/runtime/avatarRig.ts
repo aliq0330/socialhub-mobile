@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+import { quickPose } from '@/core/gl/quickPose';
+
 import { AVATAR_HEIGHT_CM } from '../engine/config';
 import type { FaceLook } from '../engine/face';
 import { FACE_LANDMARKS } from '../engine/faceLandmarks';
@@ -324,6 +326,8 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
   const lm = FACE_LANDMARKS[sex];
   const eyeAboveHead = (lm.head.eyeY - lm.head.jointY) * scale;
   const clips = await clipsOnce(sex, hips?.position.y ?? 0);
+
+  quickPose(root, bodyMesh);
 
   const mixer = new THREE.AnimationMixer(root);
   let action: THREE.AnimationAction | null = null;

@@ -17,8 +17,8 @@ export type Voice = Pick<AudioPlayer, 'volume' | 'play' | 'seekTo' | 'setPlaybac
 export interface VoiceDesk {
   /** `rank`: higher rings first (my own shot before a distant step). `voice` answers a free player, or null when there is none. */
   ask(key: string, voice: () => Voice | null, volume: number, rate: number, rank: number, now: number): void;
-  /** Once per frame. */
-  run(now: number): void;
+  /** Once per frame; answers how many wishes still wait. */
+  run(now: number): number;
   clear(): void;
 }
 
@@ -75,6 +75,7 @@ export function createVoiceDesk(perFrame = 2, blinkMs = 50, lateMs = 120): Voice
         rang.set(w.key, now);
         left--;
       }
+      return wishes.length;
     },
     clear() {
       wishes.length = 0;

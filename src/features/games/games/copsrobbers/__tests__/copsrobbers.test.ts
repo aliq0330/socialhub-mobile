@@ -6,6 +6,7 @@ import { copsrobbersEngine } from '../engine/engine.ts';
 import { LINKS, reachable, toward, way } from '../engine/nav.ts';
 import { BAG, BTN, GEM_WORTH, HZ, JEWEL, M, SEATS, SEIZED, TIME, copsrobbersSim, create, drive, holeAt, step, view, wireAt, type State } from '../engine/sim.ts';
 import { AIRS, DAYS, skyOf } from '../engine/sky.ts';
+import { coarse, digest, hintOf } from '../view/hud.ts';
 import { DEN, EDGE, FIZZ, GEM, HOLES, HOUSES, JAIL, JAIL_DOOR, PLACES, ROOF, START, WIRES, floorAt, free, inDen } from '../engine/town.ts';
 
 let seed = 5;
@@ -271,5 +272,51 @@ describe('the computer', () => {
     }
     assert.ok(gold > 12 && caught > 5, `${gold} ${caught} ${freed}`);
   });
+  it('knows the same ways whether a distance is asked for piece by piece or the whole town was worked out before', async () => {
+    // two copies of the module: each keeps its own fields
+    const load = (name: string) => import(`../engine/nav.ts?${name}`) as Promise<typeof import('../engine/nav.ts')>;
+    const [lazy, whole] = [await load('lazy'), await load('whole')];
+    const spots = [...PLACES, JAIL_DOOR].map((p) => at(p.x, p.z)).concat([at(DEN.x - 1, DEN.z), at(-8.8, -10, ROOF), at(9.4, -10, ROOF)]);
+    let pieces = 0;
+    for (const _ of whole.warmWays(spots)) pieces += 1;
+    assert.equal(pieces, spots.length + 1);
+    for (let n = 0; n < 4000; n += 1) {
+      const from = at((rand() - 0.5) * 54, (rand() - 0.5) * 32, rand() < 0.3 ? ROOF : 0);
+      const to = spots[Math.floor(rand() * spots.length)]!;
+      assert.equal(lazy.way(from, to), whole.way(from, to));
+      assert.deepEqual(lazy.toward(from, to), whole.toward(from, to));
+    }
+  });
+  it('does not think with all heads in the same step', () => {
+    const s = ready({}, 1);
+    const memories = s.men.map((): Record<string, number> => ({}));
+    s.men.forEach((_, i) => copsrobbersSim.bot(s, i, 'hard', memories[i]!, rand));
+    assert.ok(new Set(memories.map((m) => m.plan)).size >= 4);
+  });
   it('is booked under its own name', () => { assert.equal(copsrobbersEngine.id, 'copsrobbers'); });
+});
+
+describe('the display', () => {
+  it('draws the view again only for what the view itself shows', () => {
+    const s = ready();
+    const a = digest(view(s, 0));
+    s.men[0]!.wind = 3; s.men[0]!.cs = 40; s.men[0]!.cm = 9;
+    run(s, HZ);
+    const b = digest(view(s, 0));
+    assert.notDeepEqual(b, a);
+    assert.deepEqual(coarse(b), coarse(a));
+    s.loot[0] = 4;
+    assert.notDeepEqual(coarse(digest(view(s, 0))), coarse(a));
+  });
+  it('says what to do', () => {
+    const s = ready();
+    assert.equal(hintOf(null), null);
+    assert.equal(hintOf(digest(view(s, 0))), 'hintThief');
+    s.men[0]!.bag = 1;
+    assert.equal(hintOf(digest(view(s, 0))), 'hintHome');
+    s.men[0]!.bag = BAG;
+    assert.equal(hintOf(digest(view(s, 0))), 'hintFull');
+    s.men[0]!.jail = 60;
+    assert.equal(hintOf(digest(view(s, 0))), 'hintJail');
+  });
 });

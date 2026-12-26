@@ -69,7 +69,15 @@ const UNSEEN = 4;
  * much the picture costs follows the quality, or with `auto` the phone (`plan.ts`); every shader is made ready and the phone measured behind the
  * loading screen, and a phone that still falls behind takes small steps that cost nothing (`relief.ts`). docs/GAME-PERFORMANCE.md.
  */
-export const Stage3D = memo(function Stage3D({ build, options, onReady, ref, label, lively = false }: Props) {
+export function Stage3D({ onReady, ...rest }: Props) {
+  // A callback written in place is a new one each time the view around the stage is drawn: that must not draw the stage again.
+  const now = useRef(onReady);
+  now.current = onReady;
+  const ready = useCallback((s: StageScene) => now.current?.(s), []);
+  return <Stage {...rest} onReady={ready} />;
+}
+
+const Stage = memo(function Stage({ build, options, onReady, ref, label, lively = false }: Props) {
   const t = useT();
   const { colors } = useTheme();
   const [error, setError] = useState<string | null>(null);

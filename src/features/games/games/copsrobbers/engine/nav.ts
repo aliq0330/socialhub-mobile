@@ -111,15 +111,16 @@ const near = (h: Float32Array, p: number, y: number): boolean => Math.abs(h[p]! 
 
 /**
  * The net: every square one can stand on with its neighbours and what a step costs, worked out once. A field from a goal is then a run over plain
- * numbers (a tenth of a millisecond), and all goals there are fit into memory.
+ * numbers, and all goals there are fit into memory.
  */
 let number_: Int16Array | null = null;
 let cells: number[] = [];
 let first = new Int32Array(0);
 let next_ = new Int16Array(0);
 let price = new Uint8Array(0);
-const rows: number[][] = Array.from({ length: 256 }, () => []);
-const fields = new Map<number, Uint16Array>();
+/** The distances to a goal, worked out from the goal outwards and only as far as somebody has asked. `rows`: squares that wait, by what they cost. */
+interface Field { d: Uint16Array; at: number; left: number; rows: (number[] | undefined)[] | null }
+const fields = new Map<number, Field>();
 function knit(): void {
   const h = level!;
   number_ = new Int16Array(N * 2).fill(-1);
@@ -149,34 +150,48 @@ function knit(): void {
   next_ = Int16Array.from(to); price = Uint8Array.from(cost);
   fields.clear();
 }
-function field(goal: number): Uint16Array {
-  let d = fields.get(goal);
-  if (d) return d;
-  const n = cells.length;
-  d = new Uint16Array(n).fill(FAR);
-  const g = number_![goal]!;
-  fields.set(goal, d);
-  if (g < 0) return d;
-  // squares wait in 256 rows by what they cost: no step costs more, so the rows can be used again and again
-  d[g] = 0;
-  rows[0]!.push(g);
-  for (let c = 0, left = 1; left > 0; c += 1) {
-    const row = rows[c & 255]!;
-    for (const i of row) {
-      left -= 1;
-      if (d[i] !== c) continue;
-      for (let k = first[i]!; k < first[i + 1]!; k += 1) {
-        const q = next_[k]!;
-        const v = c + price[k]!;
-        if (v < d[q]!) { d[q] = v; rows[v & 255]!.push(q); left += 1; }
-      }
-    }
-    row.length = 0;
+/** The field of a goal, right at least for square `from` and everything nearer: who runs after a neighbour does not wait for the other end of the town. */
+function field(goal: number, from: number): Uint16Array {
+  let f = fields.get(goal);
+  if (!f) {
+    const g = number_![goal]!;
+    f = { d: new Uint16Array(cells.length).fill(FAR), at: 0, left: 0, rows: null };
+    if (g >= 0) { f.d[g] = 0; f.left = 1; f.rows = [[g]]; }
+    fields.set(goal, f);
   }
+  const { d, rows } = f;
+  if (!rows) return d;
+  const stop = from < 0 ? -1 : number_![from]!;
+  // no step costs more than 255: the rows can be used again and again. Everything that costs less than `at` is final
+  while (f.left > 0 && (stop < 0 || d[stop]! >= f.at)) {
+    const c = f.at;
+    const row = rows[c & 255];
+    if (row) {
+      for (const i of row) {
+        f.left -= 1;
+        if (d[i] !== c) continue;
+        for (let k = first[i]!; k < first[i + 1]!; k += 1) {
+          const q = next_[k]!;
+          const v = c + price[k]!;
+          if (v < d[q]!) { d[q] = v; (rows[v & 255] ??= []).push(q); f.left += 1; }
+        }
+      }
+      row.length = 0;
+    }
+    f.at += 1;
+  }
+  if (f.left === 0) f.rows = null;
   return d;
 }
 /** What a square costs in a field. */
 const costOf = (d: Uint16Array, i: number): number => { const n = number_![i]!; return n < 0 ? FAR : d[n]!; };
+
+/** The net and the whole fields of places everybody goes to again and again, one piece of work a step: for the loading screen of a match on this phone. */
+export function* warmWays(goals: readonly At[]): Generator<void> {
+  heights();
+  yield;
+  for (const g of goals) { const i = goalOf(g); if (i < 0) continue; field(i, -1); yield; }
+}
 
 export interface At { x: number; z: number; y: number }
 /** Metres to walk from one place to another; 1e6 = no way. */
@@ -184,7 +199,7 @@ export function way(a: At, b: At): number {
   heights();
   const [goal, from] = [goalOf(b), cellOf(a.x, a.z, a.y)];
   if (goal < 0 || from < 0) return 1e6;
-  const d = costOf(field(goal), from);
+  const d = costOf(field(goal, from), from);
   return d === FAR ? 1e6 : (d / 5) * CELL;
 }
 /** Which way to walk now; `link` = the gap or wire that begins here. null = there, or no way. */
@@ -193,7 +208,7 @@ export function toward(a: At, b: At): { x: number; z: number; link: number } | n
   const goal = goalOf(b);
   let i = cellOf(a.x, a.z, a.y);
   if (goal < 0 || i < 0) return null;
-  const d = field(goal);
+  const d = field(goal, i);
   if (i === goal || costOf(d, i) === FAR) return null;
   let seen = i;
   for (let n = 0; n < 6 && i !== goal; n += 1) {
