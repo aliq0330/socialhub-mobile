@@ -2054,6 +2054,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Yayın (2026-12-25, PR #215, `cbdaebff`):** Deploy günlüğünde üç migration, `socialhub-voice`, oyun sunucusunun `VOICE` bağlantısı ve uygulama güncellemesi görüldü; web sitesi de yayınlandı. O gün SFU'ya bağlı değildi (jetonda izin yoktu).
 - **Ses bağlandı (2026-12-26):** sahip izni ekledi; SFU ve TURN açıldı, `/status` → `ready: true, turn: true`.
 - **Gerçek SFU'da görülen fark ve düzeltmesi:** servis, ilk paketi gelmemiş ses için beklemeden "yok" diyor ve yeni bağlantıda yine de teklif döndürüyor. `Hall` artık 0,25 sn sonra yeniden soruyor (eskiden 1,5 sn) ve gelen teklifi cevaplatıyor; test taklidi de gerçeğine benzetildi. Birim testleri 24/24, `tools/voice/live.mjs` 20 + 14 + 7 hatasız. Komutların hepsini gerçek servis kabul etti; **sesin kendisi gerçek serviste denenmedi** (buranın ağı UDP geçirmiyor).
+- **Düzeltmenin yayını (2026-12-26, PR #216, `8d52128e`):** Deploy, CI ve Web başarılı; ses sunucusu yeni sürümle ayakta, `ready: true`.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-25 (yüz üçüncü kayıt)
