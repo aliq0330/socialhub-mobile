@@ -299,7 +299,7 @@ describe('the computer', () => {
 describe('the display', () => {
   it('draws the view again only for what the view itself shows', () => {
     const s = ready();
-    const a = digest(view(s, 0));
+    const a = structuredClone(digest(view(s, 0)));
     s.men[0]!.wind = 3; s.men[0]!.cs = 40; s.men[0]!.cm = 9;
     run(s, HZ);
     const b = digest(view(s, 0));
