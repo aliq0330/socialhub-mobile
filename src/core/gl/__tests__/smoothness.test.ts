@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { createGovernor } from '../governor.ts';
@@ -37,5 +38,15 @@ describe('saving power', () => {
     assert.ok(Math.abs(drawn() - all / 2) <= 2);
     saving = false;
     assert.ok(drawn() >= all - 1);
+  });
+});
+
+describe('what a phone does not have', () => {
+  // expo-gl has no `gl.canvas`: three.js reads it in `resetState`, and every game stopped with "Cannot read property 'width' of undefined".
+  it('nothing in the app resets a renderer through the canvas', () => {
+    const src = new URL('../../../', import.meta.url);
+    const found = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__'))
+      .filter((f) => /\.resetState\(\);/.test(readFileSync(new URL(f, src), 'utf8')));
+    assert.deepEqual(found, []);
   });
 });

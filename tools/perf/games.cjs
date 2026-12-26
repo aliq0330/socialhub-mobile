@@ -3,6 +3,7 @@
  * computer in a web build of the app:
  *   EXPO_PUBLIC_STORE_PICTURES=1 npx expo export -p web --output-dir <folder outside the repository>
  *   node tools/perf/games.cjs <folder> [games, or all] [auto,low] [--save]        drawing calls, triangles, memory of the pictures; compared with games.json
+ *                                                                                 qualities also: verylow, medium, high, ultra, short (automatic after a memory warning)
  *   node tools/perf/games.cjs <folder> <game> <quality> --time [seconds]          JavaScript per picture, without the compiler (about how Hermes runs it)
  *   node tools/perf/games.cjs <folder> <game> <quality> --look <picture.png>      a picture of the game
  * The first two never draw (counted, not painted). Times compare two versions on one computer; they are no phone's.
@@ -38,7 +39,9 @@ const serve = () => http.createServer((q, s) => {
 function count([game, quality, paint]) {
   let a = 7;
   Math.random = () => (a = (a * 1664525 + 1013904223) % 4294967296) / 4294967296;
-  localStorage.setItem(`games.${game}.options.v1`, JSON.stringify({ quality }));
+  // "short": automatic, on a phone whose memory ran short lately (src/core/gl/shortMemory.ts)
+  if (quality === 'short') localStorage.setItem('gl-short-memory.v1', String(Date.now()));
+  localStorage.setItem(`games.${game}.options.v1`, JSON.stringify({ quality: quality === 'short' ? 'auto' : quality }));
   const m = (globalThis.__m = { draws: 0, triangles: 0, frames: [], pictures: new Map() });
   const gl = WebGL2RenderingContext.prototype;
   for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
@@ -76,10 +79,23 @@ function count([game, quality, paint]) {
   });
 }
 
+/**
+ * Makes the browser's graphics as poor as a phone's (expo-gl): there is no `gl.canvas`, and what expo-gl has not written throws. Without it a
+ * mistake that stops every game on a phone passes here. The list: UNIMPL_NATIVE_METHOD in node_modules/expo-gl/common.
+ */
+const MISSING = fs.readdirSync(path.join(__dirname, '../../node_modules/expo-gl/common')).filter((f) => f.endsWith('.cpp'))
+  .flatMap((f) => [...fs.readFileSync(path.join(__dirname, '../../node_modules/expo-gl/common', f), 'utf8').matchAll(/^UNIMPL_NATIVE_METHOD\((\w+)\)/gm)].map((x) => x[1]));
+function likePhone(missing) {
+  const gl = WebGL2RenderingContext.prototype;
+  Object.defineProperty(gl, 'canvas', { get: () => undefined });
+  for (const n of missing) if (n in gl) gl[n] = () => { throw new Error(`expo-gl has no ${n}`); };
+}
+
 async function measure(browser, base, game, quality) {
   const context = await browser.newContext({ viewport: { width: 844, height: 390 }, locale: 'tr-TR', deviceScaleFactor: look ? 2 : 1 });
   try {
     await context.addInitScript(count, [game, quality, look]);
+    await context.addInitScript(likePhone, MISSING);
     const page = await context.newPage();
     await page.goto(base, { timeout: 60_000 });
     await page.getByText('Hesapsız gez').click({ timeout: 60_000 });
@@ -87,7 +103,12 @@ async function measure(browser, base, game, quality) {
     await page.evaluate((to) => { history.pushState({}, '', to); dispatchEvent(new PopStateEvent('popstate', { state: {} })); }, `/games/solo/${game}`);
     await page.getByRole('button', { name: /^(Başla|Oyna|Maçı başlat)/ }).last().click({ timeout: 25_000 });
     const from = Date.now();
-    await page.waitForFunction(() => globalThis.__drawn?.scenes?.size && !document.body.innerText.includes('Sahne hazırlanıyor'), null, { timeout: 75_000, polling: 250 });
+    const seen = await page.waitForFunction(() => {
+      const text = document.body.innerText;
+      if (text.includes('Yeniden dene')) return text;
+      return globalThis.__drawn?.scenes?.size && !text.includes('Sahne hazırlanıyor') ? 'ok' : null;
+    }, null, { timeout: 75_000, polling: 250 }).then((h) => h.jsonValue());
+    if (seen !== 'ok') throw new Error(`the game says: ${seen.split('\n').slice(0, seen.split('\n').indexOf('Yeniden dene')).slice(-2).join(' ')}`);
     const load = Date.now() - from;
     await page.waitForTimeout(look ? 7000 : 2000);
     await page.evaluate(() => { const m = globalThis.__m; m.draws = m.triangles = 0; m.frames.length = 0; });
