@@ -178,14 +178,16 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
   };
   const air = (dt: number): boolean => { const w = weather.update(dt, camera, style.motion); town.flash(w.flash); return w.thunder; };
   const lay = (dt: number) => { for (const w of waves) { w.age += dt; const k = w.age / w.span; w.m.visible = k < 1; if (k >= 1) continue; w.m.scale.setScalar(Math.max(0.05, (1 - (1 - k) ** 2) * w.size)); w.m.material.opacity = (1 - k) * w.power; } };
+  // the particles are drawn without the last step from light to screen, so a colour is given as it should look
+  const cloudy = new THREE.Color();
   const smoke = (dt: number, list: readonly (readonly [number, number, number, number])[], tone: (n: number) => readonly [string, string]) => {
     puff += dt * (weak || lighter ? 9 : 20);
-    while (puff > 1) { puff -= 1; list.forEach(([x, z, y, left], n) => { if (left <= 1) return; const a = Math.random() * 6.28; const r = Math.sqrt(Math.random()) * REACH.smoke * 0.85; const [dark, pale] = tone(n); fx.bit(x + Math.cos(a) * r, y + 0.4 + Math.random() * 1.3, z + Math.sin(a) * r, 0, 0.25, 0, Math.random() < 0.5 ? dark : pale, 2.5, 1.5, { solid: 0.92, grow: 0.7, bright: night ? 0.4 : 0.62 }); }); }
+    while (puff > 1) { puff -= 1; list.forEach(([x, z, y, left], n) => { if (left <= 1) return; const a = Math.random() * 6.28; const r = Math.sqrt(Math.random()) * REACH.smoke * 0.85; const [dark, pale] = tone(n); fx.bit(x + Math.cos(a) * r, y + 0.4 + Math.random() * 1.3, z + Math.sin(a) * r, 0, 0.25, 0, cloudy.set(Math.random() < 0.5 ? dark : pale).convertLinearToSRGB(), 2.5, 1.5, { solid: 0.92, grow: 0.7, bright: night ? 0.5 : 0.84 }); }); }
   };
   const nothing = { places: [1, 1, 1, 1, 1], fizz: [1, 1, 1, 1], drops: [], gem: 0, loot: 0, thief: true, busy: null, save: 0, jailed: false, locked: true, inside: false, playing: true, motion: style.motion, tips: false } as const;
 
   /* ------------------------------------------------ the fitting room: one good at a time, nobody plays */
-  let blast = 2;
+  let blast = -1;
   const showroom = (dt: number, what: Fitting): true => {
     const me = Math.max(0, style.mine);
     const police = what === 'cap' || what === 'wave';
@@ -194,9 +196,9 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
     men.fill(null);
     const turn = style.motion ? Math.sin(time * 0.5) * 0.45 : 0.25;
     men[me] = { x: at.x, y: 0, z: at.z, r: (back ? Math.PI : 0) + turn, speed: 0, m: M.stand, cop: police, bag: back ? 3 : 0, jail: false, opens: false, safe: false, tone: tones[me]!, seen: 2, clip: 'Idle' }; // i18n-ignore: clip name
-    blast += dt;
+    const beat = Math.floor(Date.now() / 1500);
     const w = worn[me]!;
-    if (what === 'wave' && blast > 1.5) { blast = 0; people.hand(me, 'Whistle'); wave(at.x, 0, at.z, 7, 1, w.wave[0]); wave(at.x, 0, at.z, 5.4, 1.15, w.wave[1]); wave(at.x, 0, at.z, 3.6, 1.3, w.wave[0], 0.7); } // i18n-ignore: clip name
+    if (what === 'wave' && beat !== blast) { blast = beat; people.hand(me, 'Whistle'); wave(at.x, 0, at.z, 7, 1, w.wave[0]); wave(at.x, 0, at.z, 5.4, 1.15, w.wave[1]); wave(at.x, 0, at.z, 3.6, 1.3, w.wave[0], 0.7); } // i18n-ignore: clip name
     if (what === 'smoke') smoke(dt, [[at.x, at.z - 1.6, 0, 9]], () => w.smoke);
     const [far, up, to] = what === 'cap' ? [2.3, 1.75, 1.62] : what === 'jersey' ? [3.0, 1.55, 1.2] : what === 'sack' ? [3.2, 1.7, 1.15] : what === 'ring' ? [4.2, 2.6, 0.7] : [6.4, 2.7, 0.9];
     draw(dt);
