@@ -76,7 +76,7 @@ Scenes with people differ with who is in view, so Körebe and Gemideki Hain are 
 - Look at the game on Low and on Auto, and change the quality in the middle of a match.
 - Measure it and write the numbers down; `npm test` asks for them and refuses a game that is too heavy:
   `EXPO_PUBLIC_STORE_PICTURES=1 npx expo export -p web --output-dir <folder outside the repo>`, then `node tools/perf/games.cjs <folder> <game> auto,low --save`
-  (`tools/perf/games.json`). The tool also fails when a shader does not compile. `--time` compares JavaScript per picture of two versions, `--look <png>` takes a picture.
+  (`tools/perf/games.json`). The tool also fails when a shader does not compile, and it makes the browser as poor as expo-gl on a phone: no `gl.canvas`, and what expo-gl has not written throws. Quality `short` is Auto after a memory warning: code that only such phones run must be opened too (`games.cjs <folder> all short`). `--time` compares JavaScript per picture of two versions, `--look <png>` takes a picture.
 
 ## 2026-12-26: freezes in Hırsız Polis, and what the same search found elsewhere
 JavaScript per picture in a browser without its compiler, one computer, Auto, a match against the computer. **No phone's numbers.**

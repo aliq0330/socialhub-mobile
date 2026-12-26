@@ -2090,8 +2090,21 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Etiket:** `UI_ONLY` (oyunlar) · `BACKEND_CONNECTED` (Performans ekranı, yayın sonrası). Telefonda denenmedi.
 - **Doğrulanması gerekiyor:** sahibin telefonunda Hırsız Polis; Ultra'nın iPhone'da açılması ve hızı; düşük güç modu ve bellek uyarısı (yalnız gerçek telefonda olur); canlı `perf_sample` kayıtları.
 - **Açık iş:** gerçek telefon sayıları gelince en kötü oyunlar; Ultra'nın yayılması.
+- **Birleşme:** PR #218 2026-12-26'da birleşti; Deploy, Web ve CI yeşil, migration canlıda.
+
+## 10fr. Hata: 3D oyunlar Oto'da açılmıyordu (2026-12-26, dal `claude/friendly-babbage-gs52yt`, sahibin telefonundan: "Cannot read property 'width' of undefined", Dev Top ve Körebe)
+- **Neden:** 10fq'daki resim küçültme (`core/gl/halve.ts`) sonunda `renderer.resetState()` çağırıyordu; three.js orada `gl.canvas.width` okur, telefonda `gl.canvas` yok. Küçültme yalnız Düşük/Çok düşük'te, zayıf telefonda ve Oto'da son iki haftada bellek uyarısı almış telefonda çalışır; işaretli büyük resmi olan oyunlar ve kendi avatarlarını gösteren görünümler etkilendi. Tarayıcıda `gl.canvas` olduğu için testler yakalamadı.
+- **Düzeltme:** küçültme bağlamaları three.js'in kendi kaydı üzerinden yapıyor, `resetState` yok (test bunu yasaklıyor).
+- **Test aracı:** `tools/perf/games.cjs` artık tarayıcıyı telefona benzetiyor (`gl.canvas` yok, expo-gl'de yazılmamış işlevler hata verir), oyunun hata yazısını okuyor ve `short` (bellek uyarısından sonra Oto) durumunu deniyor. Eski sürüm bu araçla aynı hatayı verdi; yenisinde 24 oyun `short` ve Düşük'te açıldı, Dev Top ve Körebe'de maç ortasında Yüksek → Oto sorunsuz.
+- **Etiket:** `UI_ONLY`. Telefonda henüz denenmedi.
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-26 (yüz yedinci kayıt)
+- **Görev:** 3D oyunlar Oto'da açılmıyordu, düzeltme (bölüm 10fr).
+- **Önemli dosyalar:** `src/core/gl/halve.ts`, `tools/perf/games.cjs`
+- **Son durum:** bölüm 10fr; sahibin birleştirme onayı bekleniyor; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-26 (yüz altıncı kayıt)
 - **Görev:** 3D performans, üç paket ve Hırsız Polis'in gözden geçirilmesi (bölüm 10fp, 10fq).
 - **Önemli dosyalar:** `src/core/gl/`, `src/features/games/kit/stage/`, `src/features/games/games/copsrobbers/`, `tools/perf/games.cjs`, `supabase/migrations/20270212000000_perf_by_game.sql`, `docs/GAME-PERFORMANCE.md`
