@@ -321,7 +321,7 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
           <View style={styles.board} pointerEvents="none" accessible accessibilityLabel={`${t('arcade.copsrobbers.us')} ${teams[0]!.gold}, ${t('arcade.copsrobbers.them')} ${teams[1]!.gold}, ${t('games.play.timeLeft', { count: g.t })}`}>
             {teams.flatMap((x, n) => {
               const box = <View key={n} style={[styles.side, { backgroundColor: withAlpha(SIDES[x.side], 0.55) }]}><Icon name="coin" size={16} color={colors.warning} /><Text variant="title" style={styles.figure}>{x.gold}</Text>{own && n === 0 ? <View style={styles.mine} /> : null}</View>;
-              return n === 0 ? [box, <View key="t" style={styles.time}><Text variant="heading" style={{ color: ph === 'play' && g.t <= 10 ? colors.danger : g.last ? colors.warning : colors.text, fontVariant: ['tabular-nums'] }}>{ph === 'play' ? clockText(g.t) : '–:––'}</Text>{g.last ? <Text variant="captionStrong" style={{ color: colors.warning, marginTop: -6 }}>{t('arcade.copsrobbers.double')}</Text> : null}</View>] : [box];
+              return n === 0 ? [box, <View key="t" style={styles.time}><Text variant="heading" style={{ color: ph === 'play' && g.t <= 10 ? colors.danger : g.last ? colors.warning : colors.text, fontVariant: ['tabular-nums'] }}>{ph === 'play' || ph === 'head' ? clockText(g.t) : '–:––'}</Text>{g.last ? <Text variant="captionStrong" style={{ color: colors.warning, marginTop: -6 }}>{t('arcade.copsrobbers.double')}</Text> : null}</View>] : [box];
             })}
           </View>
         ) : <View />}

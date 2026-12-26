@@ -262,13 +262,15 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
       const jailed = v.men.some((m) => m.f & FLAG.jail);
       const lineUp = over ? (v.won.length ? v.won : v.side.map((_, i) => i)) : [];
       const losers = over ? v.side.flatMap((_, i) => (lineUp.includes(i) ? [] : [i])) : [];
+      let close = -1;
+      let closest = 4.6;
       for (let i = 0; i < style.crew.length; i += 1) {
         const at = f.at[i]; const m = v.men[i]; const q = before[i]!;
         if (!at || !m) { men[i] = null; feet[i]![1] = -99; continue; }
         if (over) {
           const w = lineUp.indexOf(i); const l = losers.indexOf(i);
           const [x, z, r] = w >= 0 ? [STAGE.x + [-0.6, 0.6, -1.75, 1.75][w % 4]!, STAGE.z + (w % 4 > 1 ? -0.35 : 0.4) - Math.floor(w / 4) * 1.3, 0] : [STAGE.x + (l % 2 ? 1 : -1) * (3.0 + Math.floor(l / 2) * 1.0), STAGE.z - 0.4 - Math.floor(l / 2) * 0.7, l % 2 ? -0.7 : 0.7];
-          men[i] = { x, y: 0, z, r, speed: 0, m: M.stand, cop: cop(v, i), bag: w >= 0 && !cop(v, i) ? 3 : 0, jail: false, opens: false, safe: false, tone: tones[i]!, seen: 2, clip: w >= 0 ? DANCES[(w + i) % DANCES.length] : 'Shame' }; // i18n-ignore: clip name
+          men[i] = { x, y: 0, z, r, speed: 0, m: M.stand, cop: cop(v, i), bag: w >= 0 && !cop(v, i) ? 3 : 0, jail: false, opens: false, safe: false, tone: tones[i]!, seen: 2, full: w >= 0, clip: w >= 0 ? DANCES[(w + i) % DANCES.length] : 'Shame' }; // i18n-ignore: clip name
           feet[i] = [x, z, 0];
           continue;
         }
@@ -285,8 +287,11 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
         shot.project(camera);
         const seen = i === v.me ? 2 : shot.z > 1 ? (far < 2.5 ? 1 : 0) : Math.abs(shot.x) > 1.25 + 2 / far || Math.abs(shot.y) > 1.4 + 2 / far ? 0 : far < 13 ? 2 : 1;
         men[i] = { x, y, z, r, speed: q.v, m: jail && move === M.held ? M.stand : move, cop: cop(v, i), bag: m.n, jail, opens: !cop(v, i) && !jail && m.w > 0 && jailed && q.v < 0.4 && Math.hypot(x - JAIL_DOOR.x, z - JAIL_DOOR.z) < JAIL_DOOR.r, safe: (m.f & FLAG.safe) !== 0, tone: tones[i]!, seen };
+        // one of the others at the most has every triangle, or eight people at one place would cost more than the whole street
+        if (i !== v.me && seen === 2 && far < closest) { close = i; closest = far; }
         feet[i] = [x, z, y];
       }
+      if (close >= 0) men[close]!.full = true;
       dressed();
       draw(dt);
 

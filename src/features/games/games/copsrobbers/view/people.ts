@@ -30,6 +30,8 @@ export interface Shown {
   tone: THREE.Color;
   /** 0 = not on the picture, 1 = small or far, 2 = near. */
   seen: 0 | 1 | 2;
+  /** Drawn with every triangle: the closest of the others, and everybody on the podium. */
+  full?: boolean;
   /** For the finale and the waiting: a clip of the avatar itself. */
   clip?: string;
 }
@@ -204,7 +206,7 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
         act(m, s, dt);
         // whoever is not on the picture does not move its bones; on a weak phone the others' move with every second picture
         if (s.seen > 0 && (i === mine || (quality.detail >= 1 && s.seen === 2) || (picture + i) % 2 === 0)) {
-          m.thin?.show(quality.detail < 0.7 || (i !== mine && s.seen < 2) || (quality.detail < 1 && i !== mine));
+          m.thin?.show(quality.detail < 0.7 || (i !== mine && !(s.full && quality.detail >= 1)));
           m.mover!.feet(feet(m, s), s.speed);
           m.mover!.update(m.rest);
           rig.update(m.rest, time);

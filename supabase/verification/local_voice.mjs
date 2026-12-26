@@ -27,7 +27,7 @@ check('without a login nobody may even ask', (await db.call('anon', null, 'voice
 check('nonsense is refused quietly', (await Promise.all(["game:' or 1=1 --", 'chat:x', '', `game:${room}x`].map((t) => db.client(a, 'voice_access', { topic: t })))).every((r) => r.value?.ok === false));
 check('a game without secrets is open', (await access(d, await db.room('ludo', [d]))).judged === false);
 const said = JSON.parse(await db.admin("select jsonb_agg(id order by id) from public.games where manifest->>'voice' = 'judged';"));
-check('eight games say themselves who may talk', said.join() === 'dodgeball,forbidden,giantball,hideseek,nightfall,sketch,starship,vampire', said);
+check('nine games say themselves who may talk', said.join() === 'copsrobbers,dodgeball,forbidden,giantball,hideseek,nightfall,sketch,starship,vampire', said);
 
 await db.admin(`insert into public.user_blocks(blocker_id, blocked_id) values('${a}', '${b}');`);
 check('a block counts in both directions, and only for the two', (await access(a, room)).blocked.join() === b && (await access(b, room)).blocked.join() === a && (await access(c, room)).blocked.length === 0);

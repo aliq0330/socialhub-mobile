@@ -1,6 +1,6 @@
 # The 3D rooms people wait in
 
-In a game for more than two, the lobby is a place: everybody walks about as their own avatar, waves, dances and writes while waiting. Six games have one:
+In a game for more than two, the lobby is a place: everybody walks about as their own avatar, waves, dances and writes while waiting. Seven games have one:
 
 | Game | Room | What lives in it |
 | --- | --- | --- |
@@ -9,6 +9,7 @@ In a game for more than two, the lobby is a place: everybody walks about as thei
 | Hangisi Sahte? | a classroom at night | the thing on the carpet that turns into another every nine seconds, moonlight |
 | Dev Top | a neon arcade beside the street | one's own giant ball turning over its stand, an old sign that flickers |
 | Yakan Top | the changing room beside the court | one's own ball jumping on the rack, changing sides with every bounce |
+| Hırsız Polis | inside the old depot | one's own sack beside the loot, glints on the gold, the police light turning over the cage |
 | Körebe (seven) | the fountain court of the palace | running water, swinging lanterns, day or night by the game's setting |
 
 The list view stays. One tap changes between the two; the choice is kept on the phone for every game (`useLobbyView.ts`). Ready, start, invite, chat, stakes and

@@ -38,7 +38,7 @@ function heights(): Float32Array {
   // only what can be reached from the street counts
   const seen = flood(cellOf(0, 0, 0), true);
   for (let i = 0; i < N * 2; i += 1) if (seen[i] === FAR) level[i] = NaN;
-  fields.clear();
+  knit();
   return level;
 }
 const middle = (i: number): [number, number] => [X0 + ((i % W) + 0.5) * CELL, Z0 + (Math.floor((i % N) / W) + 0.5) * CELL];
@@ -76,7 +76,6 @@ function links(): Map<number, { at: number; cost: number; link: number }[]> {
   });
   return ends;
 }
-const fields = new Map<number, Uint16Array>();
 /** `both`: over links in both directions, to find out what belongs together. */
 function flood(goal: number, both = false): Uint16Array {
   const h = level!;
@@ -109,11 +108,75 @@ function flood(goal: number, both = false): Uint16Array {
   return d;
 }
 const near = (h: Float32Array, p: number, y: number): boolean => Math.abs(h[p]! - y) < 0.72 || Math.abs(h[p + N]! - y) < 0.72;
+
+/**
+ * The net: every square one can stand on with its neighbours and what a step costs, worked out once. A field from a goal is then a run over plain
+ * numbers (a tenth of a millisecond), and all goals there are fit into memory.
+ */
+let number_: Int16Array | null = null;
+let cells: number[] = [];
+let first = new Int32Array(0);
+let next_ = new Int16Array(0);
+let price = new Uint8Array(0);
+const rows: number[][] = Array.from({ length: 256 }, () => []);
+const fields = new Map<number, Uint16Array>();
+function knit(): void {
+  const h = level!;
+  number_ = new Int16Array(N * 2).fill(-1);
+  cells = [];
+  for (let i = 0; i < N * 2; i += 1) if (!Number.isNaN(h[i]!)) { number_[i] = cells.length; cells.push(i); }
+  const [to, cost]: [number[], number[]] = [[], []];
+  first = new Int32Array(cells.length + 1);
+  const via = links();
+  cells.forEach((i, n) => {
+    first[n] = to.length;
+    const p = i % N;
+    const x = p % W;
+    const z = (p - x) / W;
+    for (let dz = -1; dz <= 1; dz += 1) for (let dx = -1; dx <= 1; dx += 1) {
+      const [nx, nz] = [x + dx, z + dz];
+      if ((dx === 0 && dz === 0) || nx < 0 || nz < 0 || nx >= W || nz >= H) continue;
+      for (const l of [0, N]) {
+        const q = nz * W + nx + l;
+        if (!(Math.abs(h[q]! - h[i]!) < 0.72)) continue;
+        if (dx !== 0 && dz !== 0 && !(near(h, nz * W + x, h[i]!) && near(h, z * W + nx, h[i]!))) continue;
+        to.push(number_![q]!); cost.push(dx !== 0 && dz !== 0 ? 7 : 5);
+      }
+    }
+    for (const l of via.get(i) ?? []) if (number_![l.at]! >= 0) { to.push(number_![l.at]!); cost.push(Math.min(255, l.cost)); }
+  });
+  first[cells.length] = to.length;
+  next_ = Int16Array.from(to); price = Uint8Array.from(cost);
+  fields.clear();
+}
 function field(goal: number): Uint16Array {
   let d = fields.get(goal);
-  if (!d) { d = flood(goal); if (fields.size >= 400) fields.delete(fields.keys().next().value!); fields.set(goal, d); }
+  if (d) return d;
+  const n = cells.length;
+  d = new Uint16Array(n).fill(FAR);
+  const g = number_![goal]!;
+  fields.set(goal, d);
+  if (g < 0) return d;
+  // squares wait in 256 rows by what they cost: no step costs more, so the rows can be used again and again
+  d[g] = 0;
+  rows[0]!.push(g);
+  for (let c = 0, left = 1; left > 0; c += 1) {
+    const row = rows[c & 255]!;
+    for (const i of row) {
+      left -= 1;
+      if (d[i] !== c) continue;
+      for (let k = first[i]!; k < first[i + 1]!; k += 1) {
+        const q = next_[k]!;
+        const v = c + price[k]!;
+        if (v < d[q]!) { d[q] = v; rows[v & 255]!.push(q); left += 1; }
+      }
+    }
+    row.length = 0;
+  }
   return d;
 }
+/** What a square costs in a field. */
+const costOf = (d: Uint16Array, i: number): number => { const n = number_![i]!; return n < 0 ? FAR : d[n]!; };
 
 export interface At { x: number; z: number; y: number }
 /** Metres to walk from one place to another; 1e6 = no way. */
@@ -121,7 +184,7 @@ export function way(a: At, b: At): number {
   heights();
   const [goal, from] = [goalOf(b), cellOf(a.x, a.z, a.y)];
   if (goal < 0 || from < 0) return 1e6;
-  const d = field(goal)[from]!;
+  const d = costOf(field(goal), from);
   return d === FAR ? 1e6 : (d / 5) * CELL;
 }
 /** Which way to walk now; `link` = the gap or wire that begins here. null = there, or no way. */
@@ -131,7 +194,7 @@ export function toward(a: At, b: At): { x: number; z: number; link: number } | n
   let i = cellOf(a.x, a.z, a.y);
   if (goal < 0 || i < 0) return null;
   const d = field(goal);
-  if (i === goal || d[i] === FAR) return null;
+  if (i === goal || costOf(d, i) === FAR) return null;
   let seen = i;
   for (let n = 0; n < 6 && i !== goal; n += 1) {
     const p = i % N;
@@ -143,7 +206,7 @@ export function toward(a: At, b: At): { x: number; z: number; link: number } | n
       if ((dx === 0 && dz === 0) || nx < 0 || nz < 0 || nx >= W || nz >= H) continue;
       for (const l of [0, N]) {
         const q = nz * W + nx + l;
-        if (!(Math.abs(h[q]! - h[i]!) < 0.72) || d[q]! >= d[next]!) continue;
+        if (!(Math.abs(h[q]! - h[i]!) < 0.72) || costOf(d, q) >= costOf(d, next)) continue;
         if (dx !== 0 && dz !== 0 && !(near(h, nz * W + x, h[i]!) && near(h, z * W + nx, h[i]!))) continue;
         next = q;
       }
@@ -152,7 +215,7 @@ export function toward(a: At, b: At): { x: number; z: number; link: number } | n
     if (l !== undefined) {
       const to = LINKS[l]!.to;
       const e = cellOf(to[0], to[1], to[2]);
-      if (e >= 0 && d[e]! + 12 < d[i]!) {
+      if (e >= 0 && costOf(d, e) + 12 < costOf(d, i)) {
         if (n > 1) break;
         const from = LINKS[l]!.from;
         // first to the place where it begins, then over it

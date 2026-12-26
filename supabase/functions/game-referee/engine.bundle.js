@@ -5252,6 +5252,9 @@ function rank(clues, lang) {
 // src/features/games/games/korebe/engine/engine.ts
 var korebeEngine = partyReferee("korebe", (s) => (Number(s.minutes) || 4) * 60);
 
+// src/features/games/games/copsrobbers/engine/engine.ts
+var copsrobbersEngine = partyReferee("copsrobbers", (s) => (Number(s.minutes) || 3) * 120 + 110);
+
 // src/features/games/games/giantball/engine/engine.ts
 var giantballEngine = partyReferee("giantball", (s) => (Number(s.minutes) || 4) * 60 + 480);
 
@@ -10159,7 +10162,7 @@ var ludoEngine = {
 };
 
 // src/features/games/games/referees.ts
-var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, okeyEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine, korebeEngine, bowlingEngine, colorstormEngine, forbiddenEngine, starshipEngine, hideseekEngine, estateEngine, kingEngine, rummy51Engine, bluffEngine, checkersEngine, fourupEngine, mangalaEngine, dominoEngine, giantballEngine, dragonEngine, dodgeballEngine, nightfallEngine];
+var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, okeyEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine, korebeEngine, bowlingEngine, colorstormEngine, forbiddenEngine, starshipEngine, hideseekEngine, estateEngine, kingEngine, rummy51Engine, bluffEngine, checkersEngine, fourupEngine, mangalaEngine, dominoEngine, copsrobbersEngine, giantballEngine, dragonEngine, dodgeballEngine, nightfallEngine];
 var BY_ID2 = new Map(REFEREE_GAMES.map((g) => [g.id, g]));
 
 // src/features/games/games/trivia/rules.ts

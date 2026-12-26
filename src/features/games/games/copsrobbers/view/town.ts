@@ -94,7 +94,7 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
       void main() {
         vec3 own = picture(map, u, tile); vec3 base = own * c.rgb; vec3 L = texture2D(light, l).rgb * ${RANGE} * mood + flash * 0.5;
         #if defined(SNOW) || defined(WET)
-          vec3 n = normalize(cross(dFdx(w), dFdy(w))); float open = smoothstep(0.22, 0.55, max(L.g, L.b));
+          vec3 n = normalize(cross(dFdx(w), dFdy(w))); float open = smoothstep(0.22, 0.55, max(L.g, L.b)) * (abs(w.x) > 28.05 && w.y < 4.2 ? 0.0 : 1.0);
           #ifdef SNOW
             float lies = smoothstep(0.45, 0.8, n.y + (noise(w.xz * 2.3 + w.y) - 0.5) * 0.35) * open; base = mix(base, vec3(0.80, 0.84, 0.92) * (0.93 + 0.10 * noise(w.xz * 9.0)), lies * 0.94);
           #else

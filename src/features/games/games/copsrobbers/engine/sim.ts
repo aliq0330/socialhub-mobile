@@ -266,7 +266,7 @@ function release(s: State, p: Person, n: number): void {
 
 /** Everything between people, places and things. Only the server does this. */
 function rules(s: State, inputs: readonly Input[], was: readonly number[]): void {
-  const last = s.half < 3 && s.t <= TIME.last;
+  const last = s.ph === 'play' && s.half < 3 && s.t <= TIME.last;
   s.empty = s.empty.map((v, i) => { const n = down(v); if (v > 0 && n === 0) say(s, 'full', -1, PLACES[i]!.x, PLACES[i]!.z, i); return n; });
   s.bell = s.bell.map(down); s.fizz = s.fizz.map(down);
   for (const c of s.clouds) c[3] -= 1;
@@ -353,8 +353,8 @@ function rules(s: State, inputs: readonly Input[], was: readonly number[]): void
     });
     if (prey >= 0) catchOne(s, by, prey);
   });
-  if (s.extras && s.half < 3 && s.gem === 0 && s.t <= s.play * (1 - TIME.gem)) { s.gem = 1; lay(s, GEM.x, GEM.z, 0, JEWEL); say(s, 'gemhere', -1, GEM.x, GEM.z); }
-  if (s.half < 3 && s.t === TIME.last) say(s, 'last', -1, 0, 0);
+  if (s.ph === 'play' && s.extras && s.half < 3 && s.gem === 0 && s.t <= s.play * (1 - TIME.gem)) { s.gem = 1; lay(s, GEM.x, GEM.z, 0, JEWEL); say(s, 'gemhere', -1, GEM.x, GEM.z); }
+  if (s.ph === 'play' && s.half < 3 && s.t === TIME.last) say(s, 'last', -1, 0, 0);
   if (s.half === 3 && s.loot[2]! > 0) { close(s); return; }
   if (!s.men.every((p) => p.side !== 0 || p.jail > 0)) return;
   // the whole gang behind bars: the police empty a part of the depot and it begins anew; in the last round that is the end

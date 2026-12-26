@@ -14,7 +14,7 @@
   dice and confetti.
 
 **Landscape** (option `hold`: `wide` / `upright`). Every 3D game for more than four people has it. Games played with one's own avatar or the game's character begin on their side
-(`default: 'wide'`: Gemideki Hain, Körebe, Ejderha Geçidi, Hangisi Sahte?, Dev Top (values `wide`/`tall`), Yakan Top, Rüzgâr Kuryeleri; Racing and NIGHTFALL are always so); Mini Golf, Bowling,
+(`default: 'wide'`: Gemideki Hain, Körebe, Ejderha Geçidi, Hangisi Sahte?, Dev Top (values `wide`/`tall`), Yakan Top, Hırsız Polis, Rüzgâr Kuryeleri; Racing and NIGHTFALL are always so); Mini Golf, Bowling,
 Basket Atışı, Şehrin Sahibi and Blöf begin upright and are turned in their settings.
 - `useHeld(id, options.hold, fitting)` (`kit/orientation.ts`) turns the phone and says when the 3D view may be built; `useWide(fitting)` says what the window is now. The layout follows the window, so a refused lock or a browser works too.
 - `MatchFrame`: a match whose picture lies below its bars. On its side the bars and players become a column on the left, the game's panel (`right`) one on the right; the picture keeps its place in the tree and is not built again.

@@ -89,9 +89,9 @@ export const HEADBALL_PACKS: readonly PackRef[] = [
 export const GAME_PACKS = {
   cards: [require('../../../assets/packs/game-cards.bin')],
   chess: [require('../../../assets/packs/game-chess.bin')],
+  copsrobbers: [require('../../../assets/packs/game-copsrobbers.bin')],
   dodgeball: [require('../../../assets/packs/game-dodgeball.bin')],
   dragon: [require('../../../assets/packs/game-dragon.bin')],
-  copsrobbers: [require('../../../assets/packs/game-copsrobbers.bin')],
   giantball: [require('../../../assets/packs/game-giantball.bin')],
   hideseek: [require('../../../assets/packs/game-hideseek.bin')],
   korebe: [require('../../../assets/packs/game-korebe.bin')],

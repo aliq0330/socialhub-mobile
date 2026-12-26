@@ -11,6 +11,9 @@ import { fileURLToPath } from 'node:url';
 
 import { startWorker } from '../games/worker.mjs';
 
+import { copsrobbersSim } from '../../src/features/games/games/copsrobbers/engine/sim.ts';
+import { toward } from '../../src/features/games/games/copsrobbers/engine/nav.ts';
+import { DEN, PLACES } from '../../src/features/games/games/copsrobbers/engine/town.ts';
 import { dodgeballSim } from '../../src/features/games/games/dodgeball/engine/sim.ts';
 import { botInput } from '../../src/features/games/games/dragon/engine/bot.ts';
 import { groundAt } from '../../src/features/games/games/dragon/engine/course.ts';
@@ -38,8 +41,8 @@ let failed = 0;
 const check = (name, ok, info = '') => { console.log(ok ? '  PASS' : '  FAIL', name, info); if (!ok) failed += 1; };
 const uuid = (n) => `aaaaaaaa-bbbb-4ccc-8ddd-${String(n).padStart(12, '0')}`;
 
-// Rooms: hockey, head football, Körebe with five people (and two computers), Gemideki Hain with five (and three computers), Ejderha Geçidi with five (and three computers), Hangisi Sahte with six (and two computers), Dev Top with five (and three computers), and again. A token is "<user>........".
-const GAMES = [{ id: 'hockey', sim: hockeySim, people: 'ab' }, { id: 'headball', sim: headballSim, people: 'ab' }, { id: 'korebe', sim: korebeSim, people: 'abcde' }, { id: 'starship', sim: starshipSim, people: 'abcde' }, { id: 'dragon', sim: dragonSim, people: 'abcde' }, { id: 'hideseek', sim: hideseekSim, people: 'abcdef' }, { id: 'dodgeball', sim: dodgeballSim, people: 'abcde' }, { id: 'giantball', sim: giantballSim, people: 'abcde' }].filter((g) => !process.argv[4] || process.argv[4].split(',').includes(g.id));
+// Rooms: hockey, head football, Körebe with five people (and two computers), Gemideki Hain with five (and three computers), Ejderha Geçidi with five (and three computers), Hangisi Sahte with six (and two computers), Dev Top with five (and three computers), Hırsız Polis with five (and three computers), and again. A token is "<user>........".
+const GAMES = [{ id: 'hockey', sim: hockeySim, people: 'ab' }, { id: 'headball', sim: headballSim, people: 'ab' }, { id: 'korebe', sim: korebeSim, people: 'abcde' }, { id: 'starship', sim: starshipSim, people: 'abcde' }, { id: 'dragon', sim: dragonSim, people: 'abcde' }, { id: 'hideseek', sim: hideseekSim, people: 'abcdef' }, { id: 'dodgeball', sim: dodgeballSim, people: 'abcde' }, { id: 'giantball', sim: giantballSim, people: 'abcde' }, { id: 'copsrobbers', sim: copsrobbersSim, people: 'abcde' }].filter((g) => !process.argv[4] || process.argv[4].split(',').includes(g.id));
 const gameOf = (n) => GAMES[n % GAMES.length];
 const pretend = createServer((req, res) => {
   const user = (req.headers.authorization ?? '').slice(7).split('.')[0];
@@ -167,7 +170,21 @@ const cross = (p) => {
   const men = v.men.map((q, i) => (i === v.me ? v.own : { ...q, g: groundAt(q.x, q.z, v.rows), out: q.f & 4 ? 1 : 0, safe: q.f & 1 ? 1 : 0, stun: 0, cp: 0 }));
   return botInput({ ...v, men, glass: [...v.glass].map(Number) }, v.me, 'hard', p.memory, Math.random);
 };
-const DRIVE = { korebe: wander, starship: sail, dragon: cross, dodgeball: fling, hideseek: pretendToBe, giantball: kick };
+/** A person at Hırsız Polis: a thief goes to the next full place and home with the gold, the police run for the nearest thief and dive. */
+const steal = (p) => {
+  const v = p.l.runner.sure;
+  const me = v.own;
+  if (!me) return [0, 0, 0];
+  const near = (list) => list.reduce((a, b) => (!a || Math.hypot(b.x - me.x, b.z - me.z) < Math.hypot(a.x - me.x, a.z - me.z) ? b : a), null);
+  const prey = v.men.filter((m, i) => v.side[i] === 0 && !(m.f & 9));
+  const goal = me.side === 0 ? (me.bag > 1 ? { x: DEN.x - 1, z: DEN.z, y: 0 } : near(PLACES.filter((_, i) => v.places[i] & 1).map((q) => ({ ...q, y: 0 })))) : near(prey);
+  if (!goal) return [0, 0, 0];
+  const d = Math.hypot(goal.x - me.x, goal.z - me.z);
+  if (d < 0.05 || (me.side === 0 && me.bag <= 1 && d < 0.6)) return [0, 0, 0];
+  const to = d < 2.2 ? { x: (goal.x - me.x) / d, z: (goal.z - me.z) / d } : toward(me, goal) ?? { x: 0, z: 0 };
+  return [Math.round(to.x * 100), Math.round(to.z * 100), 4 | (me.side === 1 && d < 1.9 && (v.k >> 2) % 2 ? 1 : 0) | (v.k % 200 < 3 ? 8 : 0)];
+};
+const DRIVE = { korebe: wander, starship: sail, dragon: cross, dodgeball: fling, hideseek: pretendToBe, giantball: kick, copsrobbers: steal };
 const phones = Array.from({ length: N }, (_, n) => [...gameOf(n).people].map((who) => link(n, who))).flat();
 const [t0, c0] = [Date.now(), await cpu()];
 let last = Date.now();
@@ -210,6 +227,8 @@ if (bridge.length > 0) {
 }
 const street = phones.filter((p) => p.id === 'giantball' && p.seat === 0);
 if (street.length > 0) check('Dev Top: every match has a score, and somebody touched the ball', street.every((p) => p.l.result && p.l.result.stats.total.length === 8), street.map((p) => { const s = p.l.result?.stats; return s ? `${s.total[s.team.indexOf(0)]}:${s.total[s.team.indexOf(1)]}` : 'none'; }).join(' '));
+const town = phones.filter((p) => p.id === 'copsrobbers');
+if (town.length > 0) check('Hırsız Polis: gold came home, somebody was caught and four won in every match', town.every((p) => { const r = p.l.result; const sum = (l) => l.reduce((a, b) => a + b, 0); return r && r.side?.length === 4 && sum(r.stats.gold) > 0 && sum(r.stats.caught) > 0; }), town.filter((p) => p.seat === 0).map((p) => { const s = p.l.result?.stats; return s ? `${s.gold.reduce((a, b) => a + b, 0)} gold, ${s.caught.reduce((a, b) => a + b, 0)} caught` : 'none'; }).join(' '));
 const house = phones.filter((p) => p.id === 'hideseek');
 if (house.length > 0) {
   check('Hangisi Sahte: one side won every match', house.every((p) => p.l.result && [0, 1].includes(p.l.runner.sure.sheet[0]?.won)), house.filter((p) => p.seat === 0).map((p) => `${p.l.runner.sure.sheet[0]?.won ? 'seekers' : 'hiders'}, caught ${p.l.result?.stats.caught?.reduce((a, b) => a + b, 0)}`).join(' '));

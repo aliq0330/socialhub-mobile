@@ -20,7 +20,7 @@ Kuralı oyunun kendi motoru söyler (`talk`, tipler `src/features/voice/talk/ear
 | Gemideki Hain | görevdeyken konuşulmaz; toplantıda herkes; oyundan çıkanlar yalnız kendi arasında (toplantıyı dinler) |
 | Yasak Kelime | anlatan kişi yazarak anlattığı için tur bitene kadar duyulmaz, herkesi duyar |
 | Çiz ve Tahmin Et | kelimeyi bilenleri (çizen ve bulanlar) yalnız bilenler duyar; kelime açılınca herkes |
-| Hangisi Sahte?, Dev Top, Yakan Top, NIGHTFALL | maçta yalnız kendi takımı; maçtan sonra herkes |
+| Hangisi Sahte?, Dev Top, Yakan Top, Hırsız Polis, NIGHTFALL | maçta yalnız kendi takımı; maçtan sonra herkes |
 | Öbür bütün oyunlar | herkes herkesi; izleyiciler maç bitene kadar yalnız dinler |
 
 Kural telefonda değil sunucuda uygulanır: telefon, duymaması gereken sesi **hiç almaz**. Kuralı olan bir oyunda oyun sunucusundan söz gelmeden kimse kimseyi duymaz. Mikrofonunun açık olduğu da

@@ -16,11 +16,18 @@ on conflict (id) do update set is_active = true;
 
 -- The rewards of Dev Top: a match of about the same length (docs/GAME-REWARDS.md, RULES.md L.3).
 insert into public.game_reward_configs (game_id, version, is_active, participation_xp, win_xp, rank_xp, unit_xp, first_day_xp, dnf_xp,
-                                        coin_participation, coin_win, coin_rank, min_players, min_play_seconds, daily_reward_cap, global_xp_percent, note,
-                                        full_play_seconds, short_coin_participation, short_coin_win, short_coin_rank)
-select g.id, 1, true, 25, 40, 15, 0, 25, 0, 14, 20, 5, 2, 60, 20, 100, 'medium game (coin balance)', 180, 8, 12, 4
+                                        coin_participation, coin_win, coin_rank, min_players, min_play_seconds, daily_reward_cap, global_xp_percent, note)
+select g.id, 1, true, 25, 40, 15, 0, 25, 0, 8, 12, 4, 2, 60, 20, 100, 'referee games: 25 + 15 per player behind + 40 win + 25 first game of the day'
 from public.games g where g.id = 'copsrobbers'
 on conflict (game_id, version) do nothing;
+do $$
+begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'game_reward_configs' and column_name = 'full_play_seconds') then
+    update public.game_reward_configs set coin_participation = 14, coin_win = 20, coin_rank = 5, full_play_seconds = 180,
+      short_coin_participation = 8, short_coin_win = 12, short_coin_rank = 4, note = 'medium game (coin balance)'
+    where game_id = 'copsrobbers' and version = 1 and full_play_seconds = 0;
+  end if;
+end $$;
 
 insert into public.game_item_categories (id, game_id, slot, global_slot, sort_order) values
   ('copsrobbers_jersey', 'copsrobbers', 'jersey', null, 110),

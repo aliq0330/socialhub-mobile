@@ -1,6 +1,6 @@
 # Gerçek zamanlı oyunların sunucusu (Cloudflare)
 
-`server/games/`: adı `socialhub-games` olan Worker. NIGHTFALL, sekiz arena oyunu (Hava Hokeyi, Kafa Topu, Körebe, Gemideki Hain, Yakan Top, Dev Top, Ejderha Geçidi, Hangisi Sahte?)
+`server/games/`: adı `socialhub-games` olan Worker. NIGHTFALL, dokuz arena oyunu (Hava Hokeyi, Kafa Topu, Körebe, Gemideki Hain, Yakan Top, Dev Top, Ejderha Geçidi, Hangisi Sahte?, Hırsız Polis)
 Okey ve hakemli 26 oyun (kart, tahta, kelime, bilgi, fizik: `docs/TABLE-SERVER.md`) burada oynanır; Racing ve Rüzgâr Kuryeleri'nin sonuçlarını da burası kontrol eder. Mekanların sunucusundan (`socialhub-rooms`, `docs/ROOMS-SERVER.md`) ayrıdır: bir oyunun değişmesi mekanlardaki bağlantıları kesmez.
 
 Oyun kuralları burada yazılı değildir. Aynı ortak kod çalışır: `src/features/**/engine`, `server/nightfall/src/{hub,arena}.ts`, `server/okey/src/connect.ts`,
