@@ -92,6 +92,11 @@ jobs:
           python3 supabase/verification/local_land.py la
           python3 supabase/verification/local_buildings.py bu
           python3 supabase/verification/local_inbox.py ib
+      - name: How smoothly the games run (every migration in order, then who sees which sums)
+        run: |
+          createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 perf
+          node supabase/verification/local_referee.mjs perf none
+          node supabase/verification/local_perf_by_game.mjs perf
 
   export:
     # The JavaScript bundles Expo Go / EAS Update would load, for both phones. Output stays in the runner's temp folder.
