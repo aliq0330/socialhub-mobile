@@ -243,6 +243,15 @@ export default {
       rule3: 'Kendi şehrine her gelişinde bir kat daha çıkarsın. Bölgenin tamamı seninse kira iki katıdır.',
       rule4: 'İki bölgeyi ya da dört gezi yerini tamamlayan hemen kazanır. Yoksa turlar bitince en zengin olan kazanır.',
     },
+    copsrobbers: {
+      name: 'Hırsız Polis',
+      tagline: 'Dörde dört, çocukluğunun mahallesinde',
+      description: 'Dört hırsız altınları depoya kaçırır, dört polis onları yakalar. Yarıda yer değişir. Damlar, teller, kanallar ve sürprizlerle dolu eski bir mahalle.',
+      rule1: 'Hırsızlar beş yerden altın alıp batıdaki eski depoya götürür. Çuvala en çok üç altın sığar ve her altın seni yavaşlatır.',
+      rule2: 'Polis atılarak yakalar. Yakalanan hapse girer; bir arkadaşı kapıda iki saniye durursa içerideki herkes kaçar.',
+      rule3: 'Yarı bitince taraflar değişir. Hırsızken daha çok altın kaçıran takım kazanır; eşitlikte tek mücevherlik son tur oynanır.',
+      rule4: 'Bütün çete hapse düşerse polis depodan altın geri alır. Son 30 saniyede altınlar iki kat sayılır.',
+    },
     giantball: {
       name: 'Dev Top',
       tagline: 'Dörde dört, ev kadar bir top',

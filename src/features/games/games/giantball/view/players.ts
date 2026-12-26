@@ -10,7 +10,7 @@ import { MID } from '../engine/body';
 import { FLAG } from '../engine/sim';
 import { TEAMS } from '../skins';
 
-import type { Fx } from './fx';
+import type { Fx } from '../../../kit/stage/fx';
 import { MIRRORED } from './street';
 
 export interface Shown {

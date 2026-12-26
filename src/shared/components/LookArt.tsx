@@ -71,6 +71,7 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
     case 'starship':
     case 'dodgeball':
     case 'giantball':
+    case 'neighbourhood':
     case 'disguise':
     case 'flames':
     case 'skyline':
@@ -366,6 +367,21 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
           {[-62, -28, 6, 40, 74].map((r) => <Path key={r} d="M52 -4L78 0L52 4Z" fill={c.accent} transform={`translate(290 74) rotate(${r})`} />)}
           <Circle cx={290} cy={74} r={40} fill="#FF6A1A" stroke={c.onHeader} strokeWidth={4} />
           <Path d="M250 74H330M290 34V114M262 46C278 60 278 88 262 102M318 46C302 60 302 88 318 102" stroke={c.onHeader} strokeWidth={3.4} fill="none" opacity={0.95} />
+        </>
+      );
+    case 'neighbourhood':
+      // roofs in the evening sun, a street lamp, bunting, a star and a sack
+      return (
+        <>
+          <Circle cx={318} cy={58} r={46} fill={c.accent} opacity={0.9} /><Circle cx={318} cy={58} r={66} fill={c.accent} opacity={0.22} />
+          {[[-6, 78, 74], [70, 104, 58], [130, 88, 62], [194, 112, 54], [250, 94, 70], [322, 116, 76]].map(([x, y, w], i) => (
+            <G key={i}><Path d={`M${x} 210V${y}h${w}V210Z`} fill={i % 2 ? c.surface : c.raised} /><Path d={`M${x! - 6} ${y! + 3}L${x! + w! / 2} ${y! - 20}L${x! + w! + 6} ${y! + 3}Z`} fill="#C8553A" />{[0, 1].map((k) => <Rect key={k} x={x! + 11 + k * (w! - 36)} y={y! + 18} width={14} height={20} rx={2} fill={(i + k) % 3 ? c.accent : c.info} opacity={0.85} />)}</G>
+          ))}
+          <Path d="M-4 30C90 66 180 66 260 22" stroke={c.onHeader} strokeWidth={2} fill="none" opacity={0.7} />
+          {[[24, 39], [66, 51], [110, 56], [154, 54], [198, 45], [234, 33]].map(([x, y], i) => <Path key={i} d={`M${x! - 9} ${y}h18l-9 17Z`} fill={[c.danger, c.accent, c.info][i % 3]} />)}
+          <Path d="M0 182H390V210H0Z" fill={c.ground} />
+          <G transform="translate(196 146) scale(2.1)"><Path d="M0 -15L4 -7.5L12.5 -8L8.5 0L12.5 8L4 7.5L0 15L-4 7.5L-12.5 8L-8.5 0L-12.5 -8L-4 -7.5Z" fill={c.accent} stroke={c.ground} strokeWidth={1.6} /><Circle cx={0} cy={0} r={4} fill={c.header} /></G>
+          <G transform="translate(292 148) scale(2.4)"><Path d="M-5 -15L0 -12.5L5 -15L4 -8C11 -4 14 3 12 9C10.5 13.5 6 14 0 14C-6 14 -10.5 13.5 -12 9C-14 3 -11 -4 -4 -8Z" fill="#C6A06A" stroke={c.ground} strokeWidth={1.4} /><Path d="M-5 -8H5M-1.5 -2V9C3 9 5 7 5 4M-5 3L3 -1M-5 6L3 2" stroke="#5B3A20" strokeWidth={1.7} fill="none" strokeLinecap="round" /></G>
         </>
       );
     case 'giantball':

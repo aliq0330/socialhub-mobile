@@ -1,6 +1,8 @@
-import { memo } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
+
+import { packedPicture, STORE_PACKS } from '@/core/packs';
 
 import { CardBack, CardFace } from '../kit/cards/CardFace';
 import { CROSSHAIRS } from '../games/nightfall/skins';
@@ -54,14 +56,25 @@ export interface SkinArtProps {
   width: number;
 }
 
+/** Sheets that were already taken out of their pack: a list that scrolls back shows its pictures at once. */
+const sheets = new Map<string, string>();
+
 /** One photograph out of the sheet of its counter. A hair larger than its frame, so no neighbour shines through at the edge. */
-function Photo({ of, at, width, height }: { of: (typeof PICTURES)[string]; at: number; width: number; height: number }) {
+function Photo({ name, of, at, width, height }: { name: string; of: readonly string[]; at: number; width: number; height: number }) {
   const w = width * 1.02;
   const h = height * 1.02;
-  const rows = Math.ceil(of.values.length / 2);
+  const rows = Math.ceil(of.length / 2);
+  const [uri, setUri] = useState(sheets.get(name));
+  useEffect(() => {
+    let alive = true;
+    const had = sheets.get(name);
+    setUri(had);
+    if (!had) packedPicture(STORE_PACKS, `store/${name}.webp`).then((p) => { sheets.set(name, p.uri); if (alive) setUri(p.uri); }, () => undefined); // without its photograph a good still has its name
+    return () => { alive = false; };
+  }, [name]);
   return (
     <View style={{ width, height, overflow: 'hidden' }}>
-      <Image source={of.sheet} fadeDuration={0} resizeMode="stretch" accessibilityIgnoresInvertColors style={{ position: 'absolute', width: w * 2, height: h * rows, left: -(at % 2) * w - (w - width) / 2, top: -Math.floor(at / 2) * h - (h - height) / 2 }} />
+      {uri ? <Image source={{ uri }} fadeDuration={0} resizeMode="stretch" accessibilityIgnoresInvertColors style={{ position: 'absolute', width: w * 2, height: h * rows, left: -(at % 2) * w - (w - width) / 2, top: -Math.floor(at / 2) * h - (h - height) / 2 }} /> : null}
     </View>
   );
 }
@@ -74,8 +87,8 @@ export const SkinArt = memo(function SkinArt({ gameId, slot, value, rarity, widt
   const height = width * 0.75;
   const key = `${gameId}_${slot}`;
   const photos = PICTURES[`${gameId}_${slot}`];
-  const at = photos?.values.indexOf(value) ?? -1;
-  if (photos && at >= 0) return <Photo of={photos} at={at} width={width} height={height} />;
+  const at = photos?.indexOf(value) ?? -1;
+  if (photos && at >= 0) return <Photo name={key} of={photos} at={at} width={width} height={height} />;
   const box = { width, height, alignItems: 'center' as const, justifyContent: 'center' as const, overflow: 'hidden' as const };
   if (slot === 'back' && ['pisti', 'batak', 'king', 'rummy51', 'bluff'].includes(gameId)) {
     const w = width * 0.36;

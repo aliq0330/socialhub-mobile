@@ -54,7 +54,7 @@ const admin = async (sql) => { const { out, err } = await db().sql(sql); const c
 /** The network between the function and Supabase, answered by the database. The token is the user's id. */
 const http = async (input, init) => {
   const url = String(input);
-  if (url.startsWith('http://arena')) return new Response(JSON.stringify(arena.get(url.split('session=')[1]) ?? { over: false }));
+  if (url.startsWith('http://arena')) return new Response(JSON.stringify(arena.get(new URL(url).searchParams.get('session')) ?? { over: false }));
   if (url.endsWith('/auth/v1/user')) return new Response(JSON.stringify({ id: init.headers.Authorization.slice(7) }));
   const fn = url.split('/rpc/')[1];
   const list = Object.entries(JSON.parse(init.body)).map(([k, v]) => `${k} => ${lit(v)}`).join(', ');

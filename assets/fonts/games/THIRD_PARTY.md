@@ -8,6 +8,7 @@ Every file was checked to contain the Turkish letters (ç ğ ı İ ö ş ü).
 | --- | --- | --- | --- |
 | Trivia | `Righteous_400Regular.ttf` | `OFL-righteous.txt` | @expo-google-fonts/righteous 0.4.1 |
 | Memory | `ReemKufi_700Bold.ttf` | `OFL-reem-kufi.txt` | @expo-google-fonts/reem-kufi 0.4.2 |
+| Hırsız Polis | `Grandstander_900Black.ttf` | `OFL-grandstander.txt` | @expo-google-fonts/grandstander 0.4.1 |
 | Word chain | `PatrickHand_400Regular.ttf` | `OFL-patrick-hand.txt` | @expo-google-fonts/patrick-hand 0.4.1 |
 | Rüzgâr Kuryeleri | `Exo2_900Black_Italic.ttf` | `OFL-exo.txt` | @expo-google-fonts/exo-2 0.4.2 |
 | Racing | `BarlowCondensed_800ExtraBold_Italic.ttf` | `OFL-barlow-condensed.txt` | @expo-google-fonts/barlow-condensed 0.4.1 |

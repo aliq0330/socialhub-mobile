@@ -8,6 +8,7 @@ people of Körebe. NIGHTFALL's soldiers keep their own movements (`docs/NIGHTFAL
 | --- | --- | --- |
 | The avatars (32 clips) | `tools/avatars/build_clips.py` | `assets/avatars/clips.glb` |
 | Yakan Top, both avatars (24 clips) | `tools/games/dodgeball/build_clips.py` | `assets/games/dodgeball/clips.glb` |
+| Hırsız Polis, both avatars | `tools/games/copsrobbers/build_clips.py` | `assets/games/copsrobbers/clips.glb` |
 | Körebe, girl and boy (21 clips each) | `tools/games/korebe/build_clips.py` | `assets/games/korebe/{girl,boy}_clips.glb` |
 | Hangisi Sahte?, woman and man | `tools/games/hideseek/build_clips.py` | `assets/games/hideseek/{girl,boy}_clips.glb` |
 | Ejderha Geçidi, both avatars (12 clips) | `tools/games/dragon/build_clips.py` | `assets/games/dragon/clips.glb` |

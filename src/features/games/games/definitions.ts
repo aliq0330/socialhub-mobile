@@ -15,6 +15,7 @@ import { bowlingDefinition } from './bowling/definition.ts';
 import { colorstormDefinition } from './colorstorm/definition.ts';
 import { forbiddenDefinition } from './forbidden/definition.ts';
 import { korebeDefinition } from './korebe/definition.ts';
+import { copsrobbersDefinition } from './copsrobbers/definition.ts';
 import { giantballDefinition } from './giantball/definition.ts';
 import { hideseekDefinition } from './hideseek/definition.ts';
 import { starshipDefinition } from './starship/definition.ts';
@@ -83,4 +84,5 @@ export const GAME_DEFINITIONS: readonly GameDefinition[] = [
   dragonDefinition,
   dodgeballDefinition,
   nightfallDefinition,
+  copsrobbersDefinition,
 ];

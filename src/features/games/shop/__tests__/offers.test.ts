@@ -44,7 +44,7 @@ describe('the photographs of the goods', () => {
     assert.ok(sheets.size > 30);
     for (const [name, values] of sheets) {
       assert.ok(existsSync(new URL(`${name}.webp`, dir)), `${name}: run tools/store-pictures/capture.mjs and sheets.mjs`);
-      assert.ok(list.includes(`  ${name}: { sheet: require('../../../../assets/art/store/${name}.webp') as ImageSourcePropType, values: [${values.map((v) => `'${v}'`).join(', ')}] }`), `${name}: run tools/store-pictures/sheets.mjs`);
+      assert.ok(list.includes(`  ${name}: [${values.map((v) => `'${v}'`).join(', ')}],`), `${name}: run tools/store-pictures/sheets.mjs`);
     }
   });
   it('have no leftovers', () => assert.deepEqual(readdirSync(dir).filter((f) => !sheets.has(f.replace('.webp', ''))), []));

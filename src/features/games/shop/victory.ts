@@ -56,6 +56,11 @@ export const VICTORIES: Readonly<Record<string, Readonly<Record<string, VictoryS
     stamps: { shape: 'cross', motion: 'rain', colours: ['#D3202A', '#E0483A', '#1B57C4'] },
     headline: { shape: 'star', motion: 'orbit', colours: ['#FFD43A', '#FFFFFF', '#D3202A'] },
   },
+  copsrobbers: {
+    coins: { shape: 'coin', motion: 'rain', colours: ['#FFC533', '#FFE39A', '#E89A1C'] },
+    sheriff: { shape: 'badge', motion: 'burst', colours: ['#F2B632', '#FFFFFF', '#3D86FF'] },
+    loot: { shape: 'sack', motion: 'orbit', colours: ['#C6A06A', '#FFC533', '#FF9A2E'] },
+  },
   giantball: {
     footballs: { shape: 'football', motion: 'rain', colours: ['#FFFFFF', '#59E6FF', '#FF9A80'] },
     fireballs: { shape: 'flame', motion: 'burst', colours: ['#FF7A1A', '#FFD23F', '#FF3D2E'] },

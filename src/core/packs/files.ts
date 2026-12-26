@@ -80,6 +80,16 @@ export const HOMES_PICTURES: readonly PackRef[] = [
   require('../../../assets/packs/homes-pictures.bin'),
 ];
 
+/** assets/art/store: the photographs of the game stores, one sheet per counter. */
+export const STORE_PACKS: readonly PackRef[] = [
+  require('../../../assets/packs/store-1.bin'),
+  require('../../../assets/packs/store-2.bin'),
+  require('../../../assets/packs/store-3.bin'),
+  require('../../../assets/packs/store-4.bin'),
+  require('../../../assets/packs/store-5.bin'),
+  require('../../../assets/packs/store-6.bin'),
+];
+
 /** assets/games/headball: the body and the heads (the ball is an ordinary file) */
 export const HEADBALL_PACKS: readonly PackRef[] = [
   require('../../../assets/packs/headball.bin'),
@@ -89,6 +99,7 @@ export const HEADBALL_PACKS: readonly PackRef[] = [
 export const GAME_PACKS = {
   cards: [require('../../../assets/packs/game-cards.bin')],
   chess: [require('../../../assets/packs/game-chess.bin')],
+  copsrobbers: [require('../../../assets/packs/game-copsrobbers.bin')],
   dodgeball: [require('../../../assets/packs/game-dodgeball.bin')],
   dragon: [require('../../../assets/packs/game-dragon.bin')],
   giantball: [require('../../../assets/packs/game-giantball.bin')],

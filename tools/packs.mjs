@@ -5,7 +5,8 @@
  * Packed: the 3D venues, the clothes, the racing game, the homes, the players of head football and NIGHTFALL. The files themselves stay where they are; assets/packs/ is made here and is not in git.
  *   venue-<venue>.bin                      the building, its light and mirror picture, and the furniture only this venue has
  *   homes-pictures.bin                     the small pictures of the home builder's lists
- *   game-<game>.bin                        everything of one arcade game (chess, dodgeball, dragon, giantball, hideseek, korebe, starship), and the places around the tables (rooms), the surfaces every game shares (textures) the sheets of the 3D cards (cards) and the games with only a file or two (small)
+ *   game-<game>.bin                        everything of one arcade game (chess, copsrobbers, dodgeball, dragon, giantball, hideseek, korebe, starship), and the places around the tables (rooms), the surfaces every game shares (textures) the sheets of the 3D cards (cards) and the games with only a file or two (small)
+ *   store-<n>.bin                          the photographs of the game stores (assets/art/store)
  *   headball.bin                           the sculpted players of head football
  *   nightfall.bin, nightfall-<map>.bin     NIGHTFALL: what every map uses, and what only a later map uses
  *   racing-<world>.bin, racing-worlds.bin   a world of SocialHub Racing; what several of its worlds use
@@ -28,6 +29,12 @@ fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
 function pictureSize(b, name) {
+  if (b.toString('latin1', 8, 12) === 'WEBP') {
+    const kind = b.toString('latin1', 12, 16);
+    if (kind === 'VP8X') return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+    if (kind !== 'VP8 ') throw new Error(`${name}: lossless WebP is not read here`);
+    return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  }
   if (b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)];
   for (let i = 2; i < b.length; ) {
     const kind = b[i + 1];
@@ -106,9 +113,11 @@ for (const id of [...racingWorlds, 'worlds']) {
 const homes = spread('homes', 'homes', [...files('homes', 'models'), ...files('homes', 'surfaces')], 12);
 write('homes-pictures', 'homes', files('homes', 'thumbs'));
 
+// the photographs of the game stores, one sheet per counter (tools/store-pictures)
+const store = spread('store', 'art', fs.readdirSync(path.join(ASSETS, 'art/store')).filter((f) => f.endsWith('.webp')).sort().map((f) => `store/${f}`), 6);
 write('headball', 'games/headball', ['body.glb', ...files('games/headball', 'heads')]);
 // games whose scene always needs its files: one pack each
-const games = ['cards', 'chess', 'dodgeball', 'dragon', 'giantball', 'hideseek', 'korebe', 'rooms', 'starship', 'textures'];
+const games = ['cards', 'chess', 'copsrobbers', 'dodgeball', 'dragon', 'giantball', 'hideseek', 'korebe', 'rooms', 'starship', 'textures'];
 for (const g of games) write(`game-${g}`, `games/${g}`, files(`games/${g}`, '.').map((f) => f.slice(2)));
 // games with only a file or two share a pack; there a name begins with its folder
 write('game-small', 'games', ['estate', 'golf', 'hockey', 'ornaments', 'pool'].flatMap((d) => files('games', d)));
@@ -152,6 +161,9 @@ export const RACING_PACKS: readonly PackRef[] = ${list(racing)};
 export const HOMES_PACKS: readonly PackRef[] = ${list(homes)};
 /** The small pictures of the furniture, surfaces and designs, for the lists. */
 export const HOMES_PICTURES: readonly PackRef[] = ${list(['homes-pictures'])};
+
+/** assets/art/store: the photographs of the game stores, one sheet per counter. */
+export const STORE_PACKS: readonly PackRef[] = ${list(store)};
 
 /** assets/games/headball: the body and the heads (the ball is an ordinary file) */
 export const HEADBALL_PACKS: readonly PackRef[] = ${list(['headball'])};
