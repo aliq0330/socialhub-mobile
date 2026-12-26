@@ -47,7 +47,7 @@ The app never computes a price: `store_offers(scope)` tells it, `store_buy` / `s
 1. `EXPO_PUBLIC_STORE_PICTURES=1 npx expo export -p web --output-dir <outside the repo>` and serve it (unknown paths -> `index.html`). Only this flag lets `src/core/gl` show its scenes to the tool.
 2. `node tools/store-pictures/capture.mjs http://127.0.0.1:8099 [--force] [item, slot or game ...]` (without names: what is missing). Camera places: `shots.mjs`, one per counter.
    The photographs go to `tools/store-pictures/out/` (not in the repository). Look at them: a scene that was not ready gives an empty board. Cars and paints need `STORE_SESSION` (see the file).
-3. `node tools/store-pictures/sheets.mjs` puts them together and writes `shop/pictures.ts`; a counter is photographed as a whole.
+3. `node tools/store-pictures/sheets.mjs` puts them together and writes `shop/pictures.ts`; a counter is photographed as a whole. The sheets reach the phone in the packs `store-<n>.bin`: run `node tools/packs.mjs` afterwards.
 `shop/__tests__/offers.test.ts` fails when a good with a camera place has no picture. Titles, badges, victory shows, the crosshair and the flat games are drawn, not photographed.
 
 ## Worn looks

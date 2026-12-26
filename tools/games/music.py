@@ -1170,5 +1170,5 @@ if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[1:] or PIECES:
         x = PIECES[name]()
-        save(x, OUT / f'{name}.m4a', '96k' if x.shape[1] < 70 * SR else '92k')  # a long piece stays under 900 KB, too
+        save(x, OUT / f'{name}.m4a', '96k' if x.shape[1] < 70 * SR else '92k' if x.shape[1] < 77 * SR else '84k')  # a long piece stays under 900 KB, too
         print(name, f'{x.shape[1] / SR:.1f} s', f'{(OUT / f"{name}.m4a").stat().st_size // 1024} KB')

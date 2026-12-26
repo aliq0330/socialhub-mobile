@@ -2,7 +2,7 @@ import { Asset } from 'expo-asset';
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 
-import { CLOTHES_PACKS, GAME_PACKS, HOMES_PACKS, HOMES_PICTURES, NIGHTFALL_PACKS, RACING_PACKS, SHARED_VENUE_PACKS, VENUE_PACKS, type PackRef } from './files';
+import { CLOTHES_PACKS, GAME_PACKS, HOMES_PACKS, HOMES_PICTURES, NIGHTFALL_PACKS, RACING_PACKS, SHARED_VENUE_PACKS, STORE_PACKS, VENUE_PACKS, type PackRef } from './files';
 import { PACK_HEAD_BYTES, packHeadSize, readPackIndex, type PackEntry, type PackIndex } from './pack';
 
 /** Reads `length` bytes from `offset` of a pack. */
@@ -87,7 +87,7 @@ function prepareCache(): void {
   cacheReady = true;
   const dir = cacheDir();
   dir.create({ intermediates: true, idempotent: true });
-  const current = new Set([...Object.values(VENUE_PACKS), ...SHARED_VENUE_PACKS, ...CLOTHES_PACKS, ...RACING_PACKS, ...HOMES_PACKS, ...HOMES_PICTURES, ...NIGHTFALL_PACKS, ...Object.values(GAME_PACKS).flat()].map((ref) => Asset.fromModule(ref).hash));
+  const current = new Set([...Object.values(VENUE_PACKS), ...SHARED_VENUE_PACKS, ...CLOTHES_PACKS, ...RACING_PACKS, ...HOMES_PACKS, ...HOMES_PICTURES, ...STORE_PACKS, ...NIGHTFALL_PACKS, ...Object.values(GAME_PACKS).flat()].map((ref) => Asset.fromModule(ref).hash));
   for (const f of dir.list()) if (f instanceof File && !current.has(f.name.split('-')[0]!)) f.delete();
 }
 
@@ -154,9 +154,9 @@ export async function packedBytes(packs: readonly PackRef[], name: string): Prom
 export async function packedPicture(packs: readonly PackRef[], name: string): Promise<PictureSource> {
   const { pack, entry } = await find(packs, name);
   const { width, height } = entry;
-  const type = name.endsWith('.png') ? 'png' : 'jpg';
+  const type = name.endsWith('.png') ? 'png' : name.endsWith('.webp') ? 'webp' : 'jpg';
   if (Platform.OS === 'web') {
-    const uri = URL.createObjectURL(new Blob([await pack.read(entry.offset, entry.bytes)], { type: type === 'png' ? 'image/png' : 'image/jpeg' }));
+    const uri = URL.createObjectURL(new Blob([await pack.read(entry.offset, entry.bytes)], { type: type === 'jpg' ? 'image/jpeg' : `image/${type}` }));
     return { uri, width, height, release: () => URL.revokeObjectURL(uri) };
   }
   return { uri: await cachedFile(pack, entry, type), width, height, release: () => undefined };

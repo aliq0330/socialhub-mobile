@@ -25,7 +25,7 @@ interface Look { map: keyof typeof LIGHTS; mood: Tone; top: Tone; mid: Tone; low
 type Tone = readonly [number, number, number];
 const CLEAR: Record<Day, Look> = {
   noon: { map: 'noon', mood: [1, 1, 1], top: [0.10, 0.30, 0.78], mid: [0.34, 0.62, 0.98], low: [0.80, 0.92, 1.0], haze: [0.72, 0.84, 0.97], thick: 0.0035, glow: 0.15, night: 0, clouds: 0.42, sun: 1, exposure: 0.8 },
-  golden: { map: 'golden', mood: [1, 1, 1], top: [0.16, 0.24, 0.55], mid: [0.80, 0.40, 0.27], low: [1.30, 0.70, 0.30], haze: [0.86, 0.47, 0.27], thick: 0.0042, glow: 0.85, night: 0, clouds: 0.62, sun: 1, exposure: 1.06 },
+  golden: { map: 'golden', mood: [1, 1, 1], top: [0.16, 0.24, 0.55], mid: [0.80, 0.40, 0.27], low: [1.30, 0.70, 0.30], haze: [0.86, 0.47, 0.27], thick: 0.0042, glow: 0.85, night: 0, clouds: 0.62, sun: 1, exposure: 0.94 },
   night: { map: 'night', mood: [1, 1, 1], top: [0.012, 0.022, 0.075], mid: [0.035, 0.055, 0.155], low: [0.11, 0.11, 0.21], haze: [0.075, 0.085, 0.17], thick: 0.0055, glow: 2.1, night: 1, clouds: 0.35, sun: 1, exposure: 1.5 },
 };
 /** The look of a match; the weather draws the day after itself. */
@@ -42,6 +42,8 @@ export function lookOf(day: Day, air: Air): Look {
     : { map: 'cloudy', mood: warm ? [1.12, 0.92, 0.80] : [1.0, 1.02, 1.05], top: [0.62, 0.66, 0.70], mid: warm ? [0.95, 0.76, 0.62] : [0.74, 0.78, 0.81], low: warm ? [1.0, 0.79, 0.63] : [0.77, 0.80, 0.82], haze: warm ? [0.96, 0.75, 0.60] : [0.74, 0.77, 0.79], thick: 0.034, glow: 1.4, night: 0, clouds: 1, sun: 0, exposure: 1.0 };
 }
 const SIGNS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+/** At night a wall right beside a lamp gets very much light: it is held back, the rest stays. */
+const SOFT = '\n#ifdef DARK\nL *= 1.08 / (1.0 + 0.20 * max(L.r, max(L.g, L.b)));\n#endif\n'; // i18n-ignore: shader code
 const END = /* i18n-ignore: shader code */ `
   #include <tonemapping_fragment>
   #include <colorspace_fragment>`;
@@ -69,6 +71,7 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
     sunDir: { value: v3(at.dir) }, sunTone: { value: v3(at.sun).multiplyScalar(look.sun) },
   };
   const defines: Record<string, string> = {};
+  if (look.night) defines.DARK = '';
   if (air === 'snow') defines.SNOW = '';
   if (air === 'rain') defines.WET = '';
   if (quality.detail >= 0.7) defines.FINE = '';
@@ -87,12 +90,14 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
       void main() {
         u = uv; l = uv1; tile = uv2.x; c = vec4(color.rgb * color.rgb * ${TINT}, color.a); vec4 p = modelMatrix * vec4(position, 1.0);
         float s = uv2.y * 0.005; if (s > 0.0) { float a = time * 2.1 * wind + p.x * 0.9 + p.z * 1.1; p.x += (sin(a) * 0.09 + sin(a * 0.43 + 1.7) * 0.08) * s * wind; p.z += (cos(a * 0.83) * 0.12 + 0.10 * sin(a * 0.37)) * s * wind; }
+        // the porch of the police station lies flat on its wall while the camera is in it: the police start there and look at the street
+        if (p.x > 26.3 && p.x < 28.15 && p.z > -5.4 && p.z < -0.6 && p.y < 4.45 && cameraPosition.x > 25.4 && cameraPosition.y < 5.2 && cameraPosition.z > -6.4 && cameraPosition.z < 0.4) p.x = 28.19;
         w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p;
       }`,
     fragmentShader: /* i18n-ignore: shader code */ `
       uniform sampler2D map; uniform sampler2D light; uniform float glow; varying vec2 u; varying vec2 l; varying vec4 c; varying vec3 w; flat varying float tile; ${AIR} ${PLACE} ${NOISE}
       void main() {
-        vec3 own = picture(map, u, tile); vec3 base = own * c.rgb; vec3 L = texture2D(light, l).rgb * ${RANGE} * mood + flash * 0.5;
+        vec3 own = picture(map, u, tile); vec3 base = own * c.rgb; vec3 L = texture2D(light, l).rgb * ${RANGE} * mood + flash * 0.5; ${SOFT}
         #if defined(SNOW) || defined(WET)
           vec3 n = normalize(cross(dFdx(w), dFdy(w))); float open = smoothstep(0.22, 0.55, max(L.g, L.b)) * (abs(w.x) > 28.05 && w.y < 4.2 ? 0.0 : 1.0);
           #ifdef SNOW
@@ -153,7 +158,7 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
       float line(float d, float half_) { float e = fwidth(d) + 0.004; return 1.0 - smoothstep(half_ - e, half_ + e, abs(d)); }
       void main() {
         vec2 q = w.xz; vec3 base = texture2D(map, q * 0.27).rgb; float grain = base.g; float wide = noise(q * 0.33) * 0.65 + noise(q * 1.1) * 0.35;
-        base *= 0.80 + 0.42 * wide; vec3 L = texture2D(light, vec2((q.x + 28.3) / 56.6, (q.y + 19.0) / 38.0)).rgb * ${RANGE} * mood + flash * 0.5;
+        base *= 0.80 + 0.42 * wide; vec3 L = texture2D(light, vec2((q.x + 28.3) / 56.6, (q.y + 19.0) / 38.0)).rgb * ${RANGE} * mood + flash * 0.5; ${SOFT}
         // chalk: the line no policeman crosses, the place at the cage, and a game of hopscotch
         float d = distance(q, den.xy) - den.z; float chalk = line(d, 0.09) * (0.55 + 0.45 * noise(q * 14.0)); chalk = max(chalk, line(distance(q, door.xy) - door.z, 0.06) * step(0.0, sin(atan(q.y - door.y, q.x - door.x) * 14.0)) * 0.7);
         vec2 h = (q - vec2(4.4, -1.9)) / vec2(4.6, 1.72); if (h.x > 0.0 && h.x < 1.0 && h.y > 0.0 && h.y < 1.0) chalk = max(chalk, texture2D(atlas, vec2(0.50049, 0.90674) + h * vec2(0.24902, 0.09277)).r * 0.8);

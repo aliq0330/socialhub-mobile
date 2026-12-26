@@ -73,8 +73,9 @@ export function createThings(side: { fill: string; bell: string }) {
   const beamGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 14, 1, true).translate(0, 0.5, 0);
   const beams = new THREE.InstancedMesh(beamGeo, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { time },
-    vertexShader: 'varying float y; varying vec3 c; void main() { y = position.y; c = instanceColor; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }', // i18n-ignore: shader code
-    fragmentShader: 'varying float y; varying vec3 c; void main() { gl_FragColor = vec4(c * pow(1.0 - y, 1.7), 1.0); }', // i18n-ignore: shader code
+    // no hard edge at the sides, and nothing when the camera stands in it or close by
+    vertexShader: 'varying float y; varying vec3 c; varying vec2 n; varying vec2 e; void main() { y = position.y; c = instanceColor; n = position.xz * 2.0; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); e = cameraPosition.xz - w.xz; gl_Position = projectionMatrix * viewMatrix * w; }', // i18n-ignore: shader code
+    fragmentShader: 'varying float y; varying vec3 c; varying vec2 n; varying vec2 e; void main() { float far = length(e); float side = abs(dot(normalize(n), e / max(far, 0.01))); gl_FragColor = vec4(c * pow(1.0 - y, 1.7) * side * side * 1.3 * smoothstep(1.6, 5.5, far), 1.0); }', // i18n-ignore: shader code
   }), N);
   beams.frustumCulled = false; beams.renderOrder = 6; group.add(beams);
   for (let i = 0; i < N; i += 1) beams.setColorAt(i, new THREE.Color(0, 0, 0));

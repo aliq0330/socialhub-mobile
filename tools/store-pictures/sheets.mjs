@@ -3,7 +3,7 @@
  * src/features/games/shop/pictures.ts. One file per good would push an update over the 1000 files EAS allows. A counter with a missing photograph
  * keeps the sheet it has.
  *
- *   node tools/store-pictures/sheets.mjs
+ *   node tools/store-pictures/sheets.mjs      then  node tools/packs.mjs
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -44,11 +44,12 @@ await browser.close();
 const rows = [...sheets].filter(([name]) => existsSync(new URL(`${name}.webp`, OUT)));
 writeFileSync(
   new URL('../../src/features/games/shop/pictures.ts', import.meta.url),
-  `import type { ImageSourcePropType } from 'react-native';
-
-/** One sheet of photographs per counter: two columns, 4:3 each, in the order of \`values\`. Written by tools/store-pictures/sheets.mjs: do not edit. */
-export const PICTURES: Readonly<Record<string, { sheet: ImageSourcePropType; values: readonly string[] }>> = {
-${rows.map(([name, goods]) => `  ${name}: { sheet: require('../../../../assets/art/store/${name}.webp') as ImageSourcePropType, values: [${goods.map((g) => `'${g.value}'`).join(', ')}] },`).join('\n')}
+  `/**
+ * What stands on the sheets of photographs, by counter (\`<game>_<slot>\` = assets/art/store/<game>_<slot>.webp): two columns, 4:3 each, in this order. The sheets
+ * travel in packs (tools/packs.mjs). Written by tools/store-pictures/sheets.mjs: do not edit.
+ */
+export const PICTURES: Readonly<Record<string, readonly string[]>> = {
+${rows.map(([name, goods]) => `  ${name}: [${goods.map((g) => `'${g.value}'`).join(', ')}],`).join('\n')}
 };
 `,
 );

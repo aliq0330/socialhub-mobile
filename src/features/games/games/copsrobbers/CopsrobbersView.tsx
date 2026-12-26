@@ -288,6 +288,13 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
   const title = !g ? '' : seat === -1 ? t('arcade.copsrobbers.overWatch') : t(won ? 'games.results.youWon' : 'arcade.copsrobbers.lost');
   const target = g && g.half === 2 ? (g.loot[0] ?? 0) : 0;
 
+  const bagShown = acting && free && o && !cop ? (
+    <View style={styles.sack} accessible accessibilityLabel={t('arcade.copsrobbers.bag', { count: o.bag })}>
+      {Array.from({ length: BAG }, (_, i) => <View key={i} style={[styles.coin, i < o.bag ? { backgroundColor: colors.warning, borderColor: colors.warning } : { borderColor: withAlpha(colors.text, 0.35) }]}>{i < o.bag ? <Icon name="coin" size={16} color={colors.background} /> : null}</View>)}
+      {o.gem ? <View style={[styles.coin, { backgroundColor: colors.info, borderColor: colors.info }]}><Icon name="diamond" size={14} color={colors.background} /></View> : null}
+    </View>
+  ) : null;
+
   return (
     <View style={styles.root} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setSpace((s) => (s?.width === width && s.height === height ? s : { width, height })); }}>
       {fitting ? null : <StatusBar hidden={wide} />}
@@ -303,17 +310,10 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
           {buttons}
         </View>
       ) : null}
-      {acting && free && o && !cop ? (
-        <View style={[styles.over, { bottom: bottom + (wide ? 0 : stickH * 0.98) }]} pointerEvents="none">
-          <View style={styles.sack} accessible accessibilityLabel={t('arcade.copsrobbers.bag', { count: o.bag })}>
-            {Array.from({ length: BAG }, (_, i) => <View key={i} style={[styles.coin, i < o.bag ? { backgroundColor: colors.warning, borderColor: colors.warning } : { borderColor: withAlpha(colors.text, 0.35) }]}>{i < o.bag ? <Icon name="coin" size={16} color={colors.background} /> : null}</View>)}
-            {o.gem ? <View style={[styles.coin, { backgroundColor: colors.info, borderColor: colors.info }]}><Icon name="diamond" size={14} color={colors.background} /></View> : null}
-          </View>
-        </View>
-      ) : null}
+      {bagShown && wide ? <View style={[styles.over, { bottom }]} pointerEvents="none">{bagShown}</View> : null}
 
       <View style={[styles.bar, { paddingTop: top, paddingHorizontal: edge }]} pointerEvents="box-none">
-        <View style={{ gap: 8, alignItems: 'flex-start', width: mapW }} pointerEvents="box-none">
+        <View style={{ gap: 8, alignItems: 'flex-start', width: wide ? mapW : 46 }} pointerEvents="box-none">
           <StageClose onLeave={onLeave} color={colors.text} background={withAlpha(colors.background, 0.7)} />
           {options.map && g && !trying && !ended && ph !== 'swap' ? <TownMap width={mapW} places={g.places} live={live} side={g.side} me={seat} /> : null}
         </View>
@@ -325,7 +325,7 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
             })}
           </View>
         ) : <View />}
-        <View style={{ gap: 8, alignItems: 'flex-end', width: mapW }} pointerEvents="box-none">
+        <View style={{ gap: 8, alignItems: 'flex-end', width: wide ? mapW : 46 }} pointerEvents="box-none">
           <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.kit.settings')} onPress={kit.openSettings} style={({ pressed }) => [styles.round, { opacity: pressed ? 0.75 : 1 }]}><Icon name="gear" size={21} color={colors.text} /></Pressable>
           {g && !trying && !ended && ph !== 'swap' ? (
             <View style={styles.cells} pointerEvents="none" accessible accessibilityLabel={t('arcade.copsrobbers.jailed', { count: jailed.filter(Boolean).length })}>
@@ -333,6 +333,7 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
               {jailed.map((x, i) => <View key={i} style={[styles.cell, { borderColor: x ? colors.danger : withAlpha(colors.text, 0.45), backgroundColor: x ? colors.danger : 'transparent' }]} />)}
             </View>
           ) : null}
+          {wide ? null : bagShown}
         </View>
       </View>
 
@@ -340,7 +341,7 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
         <StageNotice error={null} connection={connection} watching={!playing && !over} />
         {note && !ended ? <Pop k={note.k} hold={2300} still={!motion}><View style={styles.pill}><Text variant={options.bigText ? 'bodyStrong' : 'captionStrong'} style={[styles.center, { color: note.color }]}>{note.text}</Text></View></Pop> : null}
       </View>
-      {hint ? <View style={[styles.over, { bottom: bottom + (wide ? (cop ? 0 : 46) : stickH * 0.98 + 46) }]} pointerEvents="none"><View style={styles.pill}><Text variant={options.bigText ? 'bodyStrong' : 'captionStrong'} style={styles.center}>{hint}</Text></View></View> : null}
+      {hint ? <View style={[styles.over, wide ? { bottom: bottom + (cop ? 0 : 46) } : { top: top + 98 + mapW * 0.55 }]} pointerEvents="none"><View style={styles.pill}><Text variant={options.bigText ? 'bodyStrong' : 'captionStrong'} style={styles.center}>{hint}</Text></View></View> : null}
       {trying ? null : <ArenaWait hud={{ status: hud.status, count, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.copsrobbers.others')} motion={motion} />}
 
       {ph === 'meet' && !trying ? (

@@ -109,10 +109,10 @@ export function createLife(look: { night: number; glow: number; sun: number; haz
     m.frustumCulled = false; m.renderOrder = 7; group.add(m);
     return { at, tone, m };
   };
-  const power = look.night ? 1 : air !== 'clear' ? 0.42 : look.glow > 0.5 ? 0.3 : 0;
+  const power = look.night ? 0.8 : air !== 'clear' ? 0.42 : look.glow > 0.5 ? 0.3 : 0;
   if (power > 0) {
     const h = boards(HALOS.length, THREE.AdditiveBlending, '', 'gl_FragColor = vec4(c.rgb * a, 1.0);');
-    const wide = air === 'fog' ? 1.7 : air === 'rain' ? 1.25 : 1;
+    const wide = air === 'fog' ? 1.7 : air === 'rain' ? 1.12 : 1;
     HALOS.forEach(([x, y, z, s, blue], i) => { h.at.setXYZW(i, x, y, z, s * wide); const k = power * (s > 2 ? 0.62 : 0.4); if (blue) h.tone.setXYZW(i, 0.25 * k, 0.5 * k, 1.6 * k, 1); else h.tone.setXYZW(i, 1.25 * k, 0.72 * k, 0.3 * k, 1); });
   }
   const each = detail < 0.7 ? 5 : 8;
