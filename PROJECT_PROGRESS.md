@@ -2098,6 +2098,12 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Test aracı:** `tools/perf/games.cjs` artık tarayıcıyı telefona benzetiyor (`gl.canvas` yok, expo-gl'de yazılmamış işlevler hata verir), oyunun hata yazısını okuyor ve `short` (bellek uyarısından sonra Oto) durumunu deniyor. Eski sürüm bu araçla aynı hatayı verdi; yenisinde 24 oyun `short` ve Düşük'te açıldı, Dev Top ve Körebe'de maç ortasında Yüksek → Oto sorunsuz.
 - **Etiket:** `UI_ONLY`. Telefonda henüz denenmedi.
 
+## 10fs. Soru: günde 100 bin aktif kişide aylık maliyet (2026-12-26, dal `claude/exciting-planck-4pqo2r`, yalnız belge; kod değişmedi)
+- **Sonuç (hesap, ölçüm değil):** bugünkü kodla ayda ≈ 9.000 $ (aralık 5.000–18.000); üç düzeltmeyle ≈ 5.000 $. Kalemler: `docs/COST-PLAN.md` §9.
+- **Canlıda görüldü (yalnız okuma):** `live_link.enabled = true`, `supabase = true`: bildirimler hâlâ iki yere birden gidiyor; bu kalabalıkta ayda ≈ 1.800 $.
+- **Açık iş (sahibin onayıyla):** herkes yeni sürüme geçince ikinci kopyayı kapatmak; sohbet dosyalarını R2'ye taşımak; yük testi.
+- **Doğrulanmadı:** gerçek kullanım alışkanlıkları, veritabanının bu yükü kaldırması. Test çalıştırılmadı (kod değişmedi).
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-26 (yüz yedinci kayıt)
 - **Görev:** 3D oyunlar Oto'da açılmıyordu, düzeltme (bölüm 10fr).
