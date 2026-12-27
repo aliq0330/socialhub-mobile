@@ -1,4 +1,4 @@
-// Draws the pictures of the creator screen into assets/avatars/pictures/: every garment and the wings on its own, every costume on
+// Draws the pictures of the creator screen into assets/avatars/pictures/: tops, bottoms and the wings on their own, hair on a face, shoes on feet, every costume on
 // its body, both busts, every face and every animation. Run it after a garment, a face, a clip or a body is added or changed (needs Playwright with Chromium):
 // node tools/avatars/pictures/make.mjs            all pictures, and the list src/features/avatar/creator3d/pictures.ts
 // node tools/avatars/pictures/make.mjs male_hair  only the pictures whose name matches, and the list
@@ -17,7 +17,10 @@ const out = path.join(root, 'assets', 'avatars', 'pictures');
 const only = process.argv[2] ? new RegExp(process.argv[2]) : null;
 
 /** What the avatar wears in the busts and the animations. */
-const DRESSED = { female: { top: 'female_top_navy_puffer_coat', eyeColor: 'brown' }, male: { top: 'male_sweater_taupe_knit' } };
+const DRESSED = {
+  female: { top: 'female_top_black_crop_tee', bottom: 'female_bottom_khaki_cargo', shoes: 'female_shoes_black_runners', hair: 'female_hair_blonde_bob', eyeColor: 'brown' },
+  male: { top: 'male_top_utility_jacket', bottom: 'male_bottom_washed_jeans', shoes: 'male_shoes_chelsea_boots', hair: 'male_hair_layered' },
+};
 const HEIGHT = { female: 1.66, male: 1.78 };
 /** Top and bottom of a face's picture, metres. */
 const FACE_SPAN = { female: [1.618, 1.32], male: [1.73, 1.42] };
@@ -57,7 +60,7 @@ const POSE = {
   Chicken: [1, 14],
 };
 /** How each kind of garment is photographed. */
-const GARMENT_VIEW = { top: [-18, 0.05], bottom: [-18, 0.05], shoes: [-42, 0.3], hair: [-28, 0.05] };
+const GARMENT_VIEW = { top: [-18, 0.05], bottom: [-18, 0.05], shoes: [-42, 0.24], hair: [-28, 0.05] };
 
 /** How far a costume's headwear rises over the head, metres (absent: a cap or a crown). */
 const TALL = { male_black_knight: 0.27, male_wizard: 0.23, male_viking: 0.12, female_viking: 0.12, female_witch: 0.22 };
@@ -66,7 +69,12 @@ const base = (sex) => ({ ...createDefaultCreatorConfig(sex), ...DRESSED[sex] });
 const jobs = [];
 for (const c of CLOTHES) {
   const [turn, pitch] = GARMENT_VIEW[c.slot];
-  jobs.push({ name: c.id, config: { ...createDefaultCreatorConfig(c.sex), [c.slot]: c.id }, clip: 'Idle', at: 0.05, turn, pitch, width: 480, height: 420, box: [370, 372], pair: c.slot === 'shoes' });
+  const job = { name: c.id, clip: 'Idle', at: 0.05, turn, pitch, height: 420 };
+  const h = HEIGHT[c.sex];
+  // hair is shown on a face and shoes on feet, as large as the card (the owner, 2026-12-27); tops and bottoms on their own
+  if (c.slot === 'hair') jobs.push({ ...job, config: { ...createDefaultCreatorConfig(c.sex), top: DRESSED[c.sex].top, ...(c.sex === 'female' ? { eyeColor: 'brown' } : null), hair: c.id }, width: 580, close: { garment: c.id, top: h + 0.03, bottom: h - 0.3, floor: h - 0.5 } });
+  else if (c.slot === 'shoes') jobs.push({ ...job, config: { ...createDefaultCreatorConfig(c.sex), shoes: c.id }, width: 580, close: { garment: c.id, top: 0.27, bottom: -0.13, floor: -0.13 }, shadow: true });
+  else jobs.push({ ...job, config: { ...createDefaultCreatorConfig(c.sex), [c.slot]: c.id }, width: 480, box: [370, 372] });
 }
 // a costume is worn on the card: from the top of its headwear to the hips
 for (const c of COSTUMES) {
@@ -76,7 +84,7 @@ for (const c of COSTUMES) {
 for (const id of WING_IDS) jobs.push({ name: `wings_${id}`, config: { ...base('female'), wings: id }, clip: 'Idle', at: 0.05, turn: 180, pitch: 0.05, width: 440, height: 520, span: wingSpan() });
 for (const sex of SEXES) {
   const h = HEIGHT[sex];
-  jobs.push({ name: `bust_${sex}`, config: base(sex), clip: 'Idle', at: 0.05, turn: sex === 'female' ? -14 : 14, pitch: 0.05, width: 480, height: 480, span: [h + 0.03, h - 0.42] });
+  jobs.push({ name: `bust_${sex}`, config: base(sex), clip: 'Idle', at: 0.05, turn: sex === 'female' ? -14 : 14, pitch: 0.05, width: 480, height: 480, span: [h + 0.06, h - 0.44] });
   // the face the body was made with, and the other face models of that body
   for (const faceId of [undefined, ...FACE_IDS.filter((id) => id.startsWith(`${sex}_`))]) {
     jobs.push({ name: `face_${faceId ?? sex}`, config: { ...createDefaultCreatorConfig(sex), ...(faceId ? { faceId } : null) }, clip: 'Idle', at: 0.05, turn: 0, pitch: -0.05, width: 312, height: 360, span: FACE_SPAN[sex], aside: 0.012 });

@@ -99,7 +99,7 @@ export function FacePanel({ config, width, onChange }: Props) {
                   <Press key={id ?? 'original'} label={`${colours.title}: ${id ? colours.label(id) : t('avatarCreator.ui.colorOriginal')}`} selected={on} onPress={() => setColor(colours.key, id)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
                     {/* the colour is data (the colour itself), not a theme colour */}
                     {id ? <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colours.hex[id] }} /> : <OriginalSwatch />}
-                    <View pointerEvents="none" style={[{ position: 'absolute' }, on ? { width: 41, height: 41, borderRadius: 20.5, borderWidth: 2.5, borderColor: c.accent } : { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: c.tick }]} />
+                    <View pointerEvents="none" style={[{ position: 'absolute' }, on ? { width: 41, height: 41, borderRadius: 20.5, borderWidth: 2.5, borderColor: c.accentInk } : { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: c.tick }]} />
                   </Press>
                 );
               })}
@@ -150,7 +150,7 @@ function Ring({ id, value, on, onPress }: { id: FaceSliderId; value: number; on:
       <View style={{ width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.text : c.clear }}>
         <Svg width={52} height={52} viewBox="0 0 52 52" fill="none" style={{ position: 'absolute', transform: [{ scaleX: value < 0 ? -1 : 1 }] }}>
           <Circle cx={26} cy={26} r={24.5} stroke={c.line} strokeWidth={2} />
-          {value !== 0 ? <Circle cx={26} cy={26} r={24.5} stroke={c.accent} strokeWidth={3} strokeLinecap="round" strokeDasharray={[Math.abs(value) * RING, RING]} transform="rotate(-90 26 26)" /> : null}
+          {value !== 0 ? <Circle cx={26} cy={26} r={24.5} stroke={c.accentInk} strokeWidth={3} strokeLinecap="round" strokeDasharray={[Math.abs(value) * RING, RING]} transform="rotate(-90 26 26)" /> : null}
         </Svg>
         <CreatorText weight={HEAVY} color={on ? c.bg : c.text} maxFontSizeMultiplier={1} style={{ fontVariant: ['tabular-nums'] }}>
           {signedPercent(value)}
@@ -195,12 +195,12 @@ function Ruler({ label, value, onChange }: { label: string; value: number; onCha
         <View style={{ height: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           {Array.from({ length: RULER_TICKS }, (_, i) => {
             const k = rulerTick(i, value);
-            return <View key={i} style={{ width: 2, height: k.height, borderRadius: 1, backgroundColor: k.lit ? c.accent : k.middle ? c.text2 : c.tick }} />;
+            return <View key={i} style={{ width: 2, height: k.height, borderRadius: 1, backgroundColor: k.lit ? c.accentInk : k.middle ? c.text2 : c.tick }} />;
           })}
         </View>
         {/* the needle stands on a strip of the page colour, so the ticks do not touch it */}
         <View pointerEvents="none" style={{ position: 'absolute', top: 2, left: `${((value + 1) / 2) * 100}%`, width: 12, height: 42, marginLeft: -6, borderRadius: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg }}>
-          <View style={{ width: 4, height: 34, borderRadius: 2, backgroundColor: c.accent }} />
+          <View style={{ width: 4, height: 34, borderRadius: 2, backgroundColor: c.accentInk }} />
         </View>
       </View>
     </GestureDetector>

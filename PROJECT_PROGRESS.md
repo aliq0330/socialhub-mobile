@@ -2122,6 +2122,13 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Marka:** yalnız hızlı web ve App Store araması yapıldı, aynı adda sosyal uygulama çıkmadı; resmî marka sorgusu **yapılmadı**.
 - **Migration yok.** **Testler (çalıştırıldı):** `tsc` temiz; `npm test` 3227/3227; `check-migrations` geçti; lint: yeni hata yok (5 hata, bu makinede ENKAZ ve ses sunucusunun paketleri kurulu olmadığı için); web derlemesi tarayıcıda açıldı: giriş, bulunamadı sayfası, çıkartma paneli ve gönderilen çıkartma görüldü. **Etiket:** `CODE_COMPLETE`. **Doğrulanması gerekiyor:** telefonda görünüm, 24 çıkartmanın panelde akıcılığı.
 
+## 10fu. Görünüm ekranı uygulamanın renklerinde (2026-12-27, dal `claude/sleepy-ptolemy-xsy3km`, sahibin isteği: "Görünüm ekranı kahverengi, amacım şu anki uygulama temasındaki gibi olması")
+- `colors.creator` artık uygulamanın mor zemini, mor yüzeyleri ve limon vurgusu (iki temada; `colorful.test.ts` eşitliği ve okunurluğu denetler). Ekranın zemini ortak `GlassBackdrop`. Halka, ibre ve kaydırıcı `accentInk` kullanır (açık temada limon görünmezdi). Yerleşim aynı.
+- `tools/avatars/pictures/draw.mjs` `@/` yollarını çözemediği için açılmıyordu; onarıldı.
+- **Kart resimleri (aynı gün, sahibin seçimi: "K5 E5 örnek olsun", "saçlar … yüzü ile beraber gösterilsin ayakkabı ayak ile gösterilsin … yap ve merge et"):** iki büst, 64 hareket ve kanat kartındaki avatarlar tam giyinik (kadın siyah kısa tişört + haki kargo + küt sarı saç, erkek cepli ceket + gri kot + Chelsea bot + katlı saç; `make.mjs` `DRESSED`). 37 saç/başlık bir yüzün üstünde, 25 ayakkabı ayakta, yakından (`close`). Yalnız resimler değişti; 3D kıyafetler aynı.
+- Bilinen: çıplak bacakla giyilen kahverengi ve krem bilek botunda bacak botun kenarından biraz taşar (3D modelde eskiden beri); resimlerde bot üstte çizilir, canlı karakterde duruyor.
+- Durum: `UI_ONLY`, masaüstü Chromium'da görüldü; telefonda denenmedi.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-27 (yüz dokuzuncu kayıt)
 - **Görev:** Uygulamanın adı ve maskotu Catpa (bölüm 10ft).

@@ -37,6 +37,16 @@ describe('the colourful palettes', () => {
   });
 });
 
+describe('the avatar creator', () => {
+  it("wears the app's own colours, and its texts, icons and rings are readable on every ground", () => {
+    for (const p of [darkColors, lightColors]) {
+      const c = p.creator;
+      assert.deepEqual([c.bg, c.text, c.text2, c.accent, c.accentInk, c.onAccent], [p.background, p.text, p.textSecondary, p.primary, p.primaryInk, p.onPrimary]);
+      for (const g of [...p.backdrop, c.well, c.well2, c.tile]) for (const k of ['text', 'text2', 'accentInk'] as const) assert.ok(contrast(c[k], g) >= 4.5, `${k} on ${g}: ${contrast(c[k], g).toFixed(2)}`);
+    }
+  });
+});
+
 describe('medals', () => {
   it('the number on a winner\'s block is readable from top to bottom', () => {
     for (const m of darkColors.medals) for (const c of [m.top, m.bottom]) assert.ok(contrast(darkColors.onMedal, c) >= 4.5, c);
