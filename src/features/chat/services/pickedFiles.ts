@@ -7,19 +7,13 @@ import { messageTypeForMime, validateFile } from '../domain/validation';
 import { chatError } from '../errors';
 import type { PickedFile } from '../types';
 
+export { mimeFromName } from '../domain/validation';
+
 export interface PickedMedia {
   file: PickedFile;
   type: 'image' | 'video' | 'audio' | 'file';
 }
 export type PickResult = ({ ok: true } & PickedMedia) | { ok: false; message: string };
-
-const EXT_MIME: Record<string, string> = {
-  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', mp4: 'video/mp4', mov: 'video/quicktime',
-  m4a: 'audio/mp4', aac: 'audio/aac', mp3: 'audio/mpeg', pdf: 'application/pdf', txt: 'text/plain', zip: 'application/zip',
-  doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-};
-export const mimeFromName = (name: string): string | null => EXT_MIME[name.split('?')[0]?.split('.').pop()?.toLowerCase() ?? ''] ?? null;
 
 /** Size on disk, without reading the file (a long video would not fit in memory). 0 when it is not known. */
 function sizeOnDisk(uri: string): number {

@@ -24,6 +24,25 @@ export interface ChatMessageCard {
   component: ComponentType<ChatMessageCardProps>;
 }
 
+/** Extension point: a module adds something about me and the other person to the info page of a direct chat (the bond, from the games module). */
+export const CHAT_PERSON_EXTENSION = 'chat.person';
+
+export interface ChatPersonSection {
+  id: string;
+  order: number;
+  component: ComponentType<{ userId: string }>;
+}
+
+export function useChatPersonSections(): ChatPersonSection[] {
+  const version = useModuleRegistryVersion();
+  return useMemo(
+    () => moduleRegistry.getExtensions<ChatPersonSection>(CHAT_PERSON_EXTENSION).sort((a, b) => a.order - b.order),
+    // The registry version changes when modules are enabled or disabled.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [version],
+  );
+}
+
 export function useChatMessageCard(type: string): ChatMessageCard | undefined {
   const version = useModuleRegistryVersion();
   return useMemo(

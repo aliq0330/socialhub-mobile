@@ -82,6 +82,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Sohbette dosya ekranı ve birliktelik puanı (2026-12-27, bölüm 10fy):** `CODE_COMPLETE`, PR açık, sahibin onayı bekleniyor; telefonda denenmesi gerekiyor.
 - **Hırsız Polis, çetenin kamyonu (2026-12-27, bölüm 10fs):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda ve gerçek oyuncularla denenmesi gerekiyor.
 - **Hırsız Polis (2026-12-26, bölüm 10fn):** mahallenin örnek görüntüsü hazır; sahip beğenirse oyuna geçilecek (yerine geçildi: 10fo).
 - **Veri çekme azaltma (2026-12-25, bölüm 10fh):** yedi maddenin hepsi yapıldı; sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
@@ -2147,7 +2148,19 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - Bu oturumun önceki işi (10fw) PR [#225](https://github.com/aliq0330/socialhub-mobile/pull/225) ile **MERGED** (Deploy yeşil).
 - Durum: `CODE_COMPLETE`, masaüstü Chromium'da görüldü; telefonda denenmedi. Eski uygulama sürümü yeni tişörtü tanımaz ve üstü boş gösterir (güncellenince düzelir).
 
+## 10fy. Sohbette dosya ekranı, birlikte oynananlar ve birliktelik puanı (2026-12-27, dal `claude/busy-cori-nys2wy`, sahibin isteği: "tepkiler verilebilsin ... yanıtla kopyala bildir eger benimse sil ... birliktelik puani diye bisey olsun")
+- **Dosya ekranı** (`ChatFileScreen`, `/chat/file`; eski `ChatPhotoScreen` yerine): sohbetteki her fotoğraf, video, ses ve belge siyah ekranda açılır; altta kalp ve +, yanıtla, kopyala, bildir ya da sil. Sesler sessiz modda da duyulur, 1x/1,5x/2x. Supabase adresi artık tarayıcıda açılmaz. Yeni türler: WAV, PowerPoint, CSV, RTF. `docs/CHAT-ARCHITECTURE.md` "The file screen", RULES.md I.15.
+- **Birlikte oynadıklarınız** (`/games/together/[userId]`) ve **birliktelik** (8 seviye, puanı sunucu maç sonuçlarından sayar, saklanmaz): `docs/GAMES-TOGETHER.md`.
+- Migration `20270213000000_chat_file_kinds.sql`, `20270214000000_together.sql` (geri alma ve `local_together.py` ile). **Canlıya uygulanmadı**; birleşince `deploy.yml` uygular.
+- Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (59/59) + `WEB_TESTED` (sahte sunucuyla). **Telefonda denenmedi**: PDF/Word'ün iPhone'da görünmesi, sessiz modda ses, fotoğraf kopyalama, paylaş sayfası. Eski Okey maçları (ortak odalardan önce) sayılmaz. PR [#227](https://github.com/aliq0330/socialhub-mobile/pull/227) açık, sahibin onayı olmadan birleştirilmez.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-27 (yüz onuncu kayıt)
+- **Görev:** Sohbette dosya ekranı, birlikte oynananlar, birliktelik puanı (bölüm 10fy).
+- **Önemli dosyalar:** `src/features/chat/screens/ChatFileScreen.tsx`, `src/features/chat/components/files/`, `src/features/chat/domain/{files,roomLink}.ts`, `src/features/games/{engine/bond.ts,components/BondCard.tsx,screens/TogetherScreen.tsx}`, `supabase/migrations/2027021{3,4}000000_*.sql`
+- **Son durum:** bölüm 10fy; PR açık, birleştirilmedi; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-27 (yüz dokuzuncu kayıt)
 - **Görev:** Uygulamanın adı ve maskotu Catpa (bölüm 10ft).
 - **Önemli dosyalar:** `tools/mascot/`, `src/features/chat/domain/stickers.ts`, `src/features/chat/components/{StickerView,StickerPanel}.tsx`, `src/core/art.ts`, `app.json`

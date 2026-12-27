@@ -18,6 +18,7 @@ import { headline } from '../engine/headline';
 import { gameName, headlineText, personName } from '../labels';
 import { gamesService } from '../services';
 
+import { BondGains } from './BondCard';
 import { ResultStage, RewardSummary, type PodiumEntry } from './ResultSummary';
 
 const createStyles = (t: Theme) => ({
@@ -68,8 +69,10 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
       </View>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <ResultStage title={title} subtitle={subtitle} entries={podium} />
+        <BondGains risen sessionId={mine ? session?.id : null} />
         <ChipResult gameId={room.gameId} matchId={session?.id ?? null} stake={room.stake} me={me} nameOf={(id) => personName(byId.get(id))} />
         {reward ? <RewardSummary gameId={room.gameId} xp={reward.xp} coins={reward.coins} capped={reward.capped} note={t('games.results.reward.capped', { cap: DAILY_GAME_CAP })} hint={reward.short ? t('games.results.reward.short') : reward.halved ? t('games.results.reward.halved') : undefined} /> : null}
+        <BondGains sessionId={mine ? session?.id : null} />
         {results.length > 3 ? (
           <ListGroup>
             {results.slice(3).map((r) => {

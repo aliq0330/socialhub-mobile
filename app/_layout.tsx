@@ -126,6 +126,7 @@ function RootStack() {
           <Stack.Screen name="games/leaderboard" options={{ title: t('games.leaderboard.title') }} />
           <Stack.Screen name="games/solo/index" options={{ title: t('games.local.title') }} />
           <Stack.Screen name="games/result/[sessionId]" options={{ title: t('games.results.screenTitle') }} />
+          <Stack.Screen name="games/together/[userId]" options={{ title: t('games.together.title') }} />
           <Stack.Screen name="games/history" options={{ title: t('games.history.title') }} />
           <Stack.Screen name="games/solo/subway" options={{ headerShown: false }} />
           <Stack.Screen name="games/solo/racing" options={{ headerShown: false }} />
@@ -158,7 +159,7 @@ function RootStack() {
           <Stack.Screen name="friends" options={{ title: t('common.shared.friends') }} />
           <Stack.Screen name="find-friends" options={{ title: t('friends.findFriendsScreen.title') }} />
           <Stack.Screen name="chat/[id]" options={{ title: t('messages.room.title') }} />
-          <Stack.Screen name="chat/photo" options={{ headerShown: false, animation: 'fade' }} />
+          <Stack.Screen name="chat/file" options={{ headerShown: false, animation: 'fade' }} />
           <Stack.Screen name="chat/search/[id]" options={{ title: t('messages.room.searchInChat') }} />
           <Stack.Screen name="chat/new" options={{ title: t('messages.newChat.title') }} />
           <Stack.Screen name="chat/new-group" options={{ title: t('messages.group.newTitle') }} />

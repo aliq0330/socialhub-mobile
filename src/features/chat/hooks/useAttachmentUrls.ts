@@ -8,6 +8,9 @@ type FileOf = Pick<Attachment, 'bucket' | 'path'>;
 
 const urls = ofAccount(new SignedUrls({ sign: (files) => chatServices.attachments.signedUrls(files), lifetime: (SIGNED_URL_SECONDS - 120) * 1000 }));
 
+/** The address of one file itself, not of its small copy. */
+export const attachmentUrl = async (file: FileOf): Promise<string | undefined> => (await urls.load([{ bucket: file.bucket, path: file.path }]))[fileKey(file)];
+
 export const attachmentKey = (a: FileOf): string => fileKey(a);
 
 /**

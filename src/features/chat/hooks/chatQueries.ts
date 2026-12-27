@@ -16,6 +16,8 @@ export const chatKeys = {
   conversations: (view: ConversationView, search = '') => [...CONVERSATIONS_KEY, view, search] as const,
   conversationsAll: () => CONVERSATIONS_KEY,
   detail: (id: string) => [...chatKeys.all, 'detail', id] as const,
+  message: (id: string, seq: number) => [...chatKeys.all, 'message', id, seq] as const,
+  sharedAll: (id: string) => [...chatKeys.all, 'shared', id] as const,
   shared: (id: string, kind: SharedKind) => [...chatKeys.all, 'shared', id, kind] as const,
   overview: (id: string) => [...chatKeys.all, 'overview', id] as const,
   invites: (id: string) => [...chatKeys.all, 'invites', id] as const,

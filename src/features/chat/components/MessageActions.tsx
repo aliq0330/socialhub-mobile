@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { formatDate, formatTime, useT } from '@/core/i18n';
 import { ContextMenu, type IconName, type MenuAction as Row, type MenuAnchor } from '@/shared/components';
 
+import { canCopy } from '../services/fileActions';
 import type { ChatMessage } from '../types';
 import { REACTION_BAR_HEIGHT, ReactionBar } from './ReactionBar';
 
@@ -30,7 +31,7 @@ export function MessageActions({ message, anchor, children, align, mine, canMode
   const items: Array<{ action: MessageAction; icon: IconName; label: string; danger?: boolean }> = [];
   if (!deleted) {
     if (canReply) items.push({ action: 'reply', icon: 'reply', label: t('messages.actions.reply') });
-    if (message.content && !message.sticker) items.push({ action: 'copy', icon: 'copy', label: t('messages.actions.copy') });
+    if (canCopy(message)) items.push({ action: 'copy', icon: 'copy', label: t('messages.actions.copy') });
     if (mine && canReply && message.type === 'text' && !message.sticker) items.push({ action: 'edit', icon: 'pen', label: t('messages.actions.edit') });
     if (canModerate) items.push({ action: message.pinnedAt ? 'unpin' : 'pin', icon: 'pin', label: message.pinnedAt ? t('messages.actions.unpin') : t('messages.actions.pin') });
     if (mine || canModerate) items.push({ action: 'delete', icon: 'trash', label: t('messages.actions.delete'), danger: true });

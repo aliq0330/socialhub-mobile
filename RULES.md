@@ -102,6 +102,7 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 12. A notification about a message is written by the database trigger that belongs to it, respects mute, block and the person's notification settings, and is read when the conversation is read (`docs/CHAT-ARCHITECTURE.md`, "Notifications").
 13. **The look of a chat is personal** (added 2026-12-23, owner's request): ground and pattern are kept per person (`conversation_user_state.look`) and nobody else sees or is told about them. Patterns are made of the app's own line icons, never of pictures of others; every ground keeps text at 4.5:1 (`together.test.ts`).
 14. The phone's photos are read only after the person allowed it with the panel's own button, are never uploaded before they are chosen, and a phone that refuses them still gets the panel (`docs/CHAT-ARCHITECTURE.md`).
+15. **A file of a chat opens inside the app** (added 2026-12-27, owner's request): photos, videos, sounds and documents open in `ChatFileScreen` with reactions, reply, copy and report or delete; no tap opens a storage address in the browser. A new kind of file is added in `_mime_ok`, the bucket, `ALLOWED_MIME` and `fileView` together, and in the error text that lists the kinds.
 
 ## J. Games (multiplayer)
 1. The server is the only judge. Clients send intents (`answer`, `word`, `flip`, ...) through `game_act`; turn order, timing (server clock), validity, points, winners and results are decided in SECURITY DEFINER functions under row locks. A client-sent score or extra field is ignored, never trusted.

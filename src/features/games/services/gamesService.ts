@@ -1,4 +1,6 @@
 import type { ServiceResult } from '../../../shared/utils/result.ts';
+import type { Page } from '../../../shared/paging/pages.ts';
+import type { BondGain, TogetherMatch, TogetherSummary } from '../engine/bond.ts';
 import type {
   ActResult, CatalogEntry, ChatInvite, FriendPlaying, GameAction, GameReward, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
   LeaderboardScope, QueueEntry, RoomMessage, RoomSnapshot, Visibility,
@@ -85,6 +87,12 @@ export interface GamesService {
 
   leaderboard(gameId: string | null, period: LeaderboardPeriod, scope: LeaderboardScope): Promise<ServiceResult<LeaderboardRow[]>>;
   history(before?: string | null): Promise<ServiceResult<HistoryEntry[]>>;
+  /** What I and one other person played together: numbers, game by game, and our bond points (server: together_summary). */
+  together(userId: string): Promise<ServiceResult<TogetherSummary>>;
+  /** One page of those matches, newest first. */
+  togetherMatches(userId: string, offset: number | null): Promise<ServiceResult<Page<TogetherMatch>>>;
+  /** What one finished match gave me with each friend who played it. */
+  bondsAfter(sessionId: string): Promise<ServiceResult<BondGain[]>>;
   /** What the server booked for me for one finished session (XP and coins), or null when nothing was booked (server: game_my_reward). */
   myReward(sessionId: string): Promise<ServiceResult<GameReward | null>>;
 

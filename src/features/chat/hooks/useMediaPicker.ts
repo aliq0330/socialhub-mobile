@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 
 import { translate } from '../../../core/i18n/translate.ts';
 import { MAX_PICKS } from '../domain/attachPanel';
+import { kindOfPicked } from '../domain/validation';
 import { acceptFile, mimeFromName, type PickResult } from '../services/pickedFiles';
 import type { PickedFile } from '../types';
 
@@ -58,8 +59,7 @@ export function useMediaPicker() {
       const result = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false });
       const asset = result.canceled ? null : result.assets[0];
       if (!asset) return [];
-      const mime = asset.mimeType ?? mimeFromName(asset.name) ?? 'application/octet-stream';
-      return [await acceptFile({ uri: asset.uri, name: asset.name, mime, size: asset.size ?? 0 })];
+      return [await acceptFile({ uri: asset.uri, name: asset.name, mime: kindOfPicked(asset.mimeType, asset.name), size: asset.size ?? 0 })];
     } catch {
       return refused(translate('messages.attach.pickFailed'));
     }

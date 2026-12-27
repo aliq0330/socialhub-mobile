@@ -13,6 +13,9 @@ import { mapSubmitResult, mapSubwayBoard, type SubwayBoardKey, type SubwayMode }
 import type { GhostPacket } from '../../games/subway/engine/ghost.ts';
 import type { RunSetup } from '../../games/subway/engine/rules.ts';
 import { mapChipMatch, mapChipRoom, mapChipsMe } from '../../chips/engine.ts';
+import { mapBondGain, mapTogetherMatch, mapTogetherSummary } from '../../engine/bond.ts';
+import { offsetPage } from '../../../../shared/paging/pages.ts';
+import { PAGE_SIZE } from '../../../../shared/paging/readPage.ts';
 import { SeenAnswers } from '../../../../shared/utils/seen.ts';
 import type { RaceGame } from '../../games/raceJudge.ts';
 import { sendRun } from '../sendRun.ts';
@@ -245,6 +248,15 @@ export class SupabaseGamesService implements GamesService {
   }
   history(before: string | null = null) {
     return this.rpc('game_history', { lim: 30, before_time: before }, (raw) => list(raw).map(mapHistoryEntry));
+  }
+  together(userId: string) {
+    return this.rpc('together_summary', { other: userId }, mapTogetherSummary);
+  }
+  togetherMatches(userId: string, offset: number | null) {
+    return this.rpc('together_matches', { other: userId, lim: PAGE_SIZE, off: offset ?? 0 }, (raw) => offsetPage(list(raw).map(mapTogetherMatch), offset ?? 0, PAGE_SIZE));
+  }
+  bondsAfter(sessionId: string) {
+    return this.rpc('together_after', { sid: sessionId }, (raw) => list(raw).map(mapBondGain));
   }
 
   venueRooms(venueRoomId: string) {
