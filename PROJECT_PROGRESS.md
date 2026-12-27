@@ -2152,7 +2152,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Dosya ekranı** (`ChatFileScreen`, `/chat/file`; eski `ChatPhotoScreen` yerine): sohbetteki her fotoğraf, video, ses ve belge siyah ekranda açılır; altta kalp ve +, yanıtla, kopyala, bildir ya da sil. Sesler sessiz modda da duyulur, 1x/1,5x/2x. Supabase adresi artık tarayıcıda açılmaz. Yeni türler: WAV, PowerPoint, CSV, RTF. `docs/CHAT-ARCHITECTURE.md` "The file screen", RULES.md I.15.
 - **Birlikte oynadıklarınız** (`/games/together/[userId]`) ve **birliktelik** (8 seviye, puanı sunucu maç sonuçlarından sayar, saklanmaz): `docs/GAMES-TOGETHER.md`.
 - Migration `20270213000000_chat_file_kinds.sql`, `20270214000000_together.sql` (geri alma ve `local_together.py` ile). **Canlıya uygulanmadı**; birleşince `deploy.yml` uygular.
-- Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (59/59) + `WEB_TESTED` (sahte sunucuyla). **Telefonda denenmedi**: PDF/Word'ün iPhone'da görünmesi, sessiz modda ses, fotoğraf kopyalama, paylaş sayfası. Eski Okey maçları (ortak odalardan önce) sayılmaz. PR açık, sahibin onayı olmadan birleştirilmez.
+- Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (59/59) + `WEB_TESTED` (sahte sunucuyla). **Telefonda denenmedi**: PDF/Word'ün iPhone'da görünmesi, sessiz modda ses, fotoğraf kopyalama, paylaş sayfası. Eski Okey maçları (ortak odalardan önce) sayılmaz. PR [#227](https://github.com/aliq0330/socialhub-mobile/pull/227) açık, sahibin onayı olmadan birleştirilmez.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-27 (yüz onuncu kayıt)
