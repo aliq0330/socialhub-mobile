@@ -2115,6 +2115,12 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Marka:** yalnız hızlı web ve App Store araması yapıldı, aynı adda sosyal uygulama çıkmadı; resmî marka sorgusu **yapılmadı**.
 - **Migration yok.** **Testler (çalıştırıldı):** `tsc` temiz; `npm test` 3227/3227; `check-migrations` geçti; lint: yeni hata yok (5 hata, bu makinede ENKAZ ve ses sunucusunun paketleri kurulu olmadığı için); web derlemesi tarayıcıda açıldı: giriş, bulunamadı sayfası, çıkartma paneli ve gönderilen çıkartma görüldü. **Etiket:** `CODE_COMPLETE`. **Doğrulanması gerekiyor:** telefonda görünüm, 24 çıkartmanın panelde akıcılığı.
 
+## 10fu. Görünüm ekranı uygulamanın renklerinde (2026-12-27, dal `claude/sleepy-ptolemy-xsy3km`, sahibin isteği: "Görünüm ekranı kahverengi, amacım şu anki uygulama temasındaki gibi olması")
+- `colors.creator` artık uygulamanın mor zemini, mor yüzeyleri ve limon vurgusu (iki temada; `colorful.test.ts` eşitliği ve okunurluğu denetler). Ekranın zemini ortak `GlassBackdrop`. Halka, ibre ve kaydırıcı `accentInk` kullanır (açık temada limon görünmezdi). Yerleşim aynı.
+- `tools/avatars/pictures/draw.mjs` `@/` yollarını çözemediği için açılmıyordu; onarıldı.
+- Kart resimlerinin kıyafetleri (iki büst, 64 hareket) için sahibe 6 kadın (K1-K6) ve 6 erkek (E1-E6) kombini gösterildi, hepsi kayıtlı kıyafetlerden. **Uygulanmadı: sahibin seçimi bekleniyor.** Seçilince `make.mjs` içindeki `DRESSED` değişir ve `node tools/avatars/pictures/make.mjs "bust_|pose_"` çalışır.
+- Durum: `UI_ONLY`, masaüstü Chromium'da görüldü; telefonda denenmedi.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-27 (yüz dokuzuncu kayıt)
 - **Görev:** Uygulamanın adı ve maskotu Catpa (bölüm 10ft).

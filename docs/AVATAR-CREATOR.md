@@ -28,6 +28,7 @@ Drag to turn, pinch to zoom, or drag the turning ruler (`TurnDial`); the arrows 
 Saç / Kanat, a rail of picture cards, "Yok" too) and **Hareket** (all 32 clips as pose pictures). There is an undo button (30 steps; a drag is one step) and,
 after saving, a "hazır" moment with "Profilimde gör". It closes only with its X; in the required first run it has no X until saved (or "Şimdilik geç" if 3D fails).
 - A new person starts dressed (`FIRST_OUTFIT` in `engine/creatorPanels.ts`); changing the body gives back what that body wore in this visit.
+- **Colours (2026-12-27, the owner's request):** the app's violet and lime instead of the canvas' warm brown and orange; `colors.creator` and the shared `GlassBackdrop`.
 - Every measure is the canvas' (390x844); `layoutFor`/`mapY` (`engine/studioShot.ts`) stretch only the stage on other phones, the panels keep their size.
 - Colours are the theme role `creator` (`src/core/theme/colors.ts`), the text is the phone's own typeface: this screen deliberately differs from "Canlı" (RULES.md C.10).
 - **Pictures of the cards** (`assets/avatars/pictures/`, 122 webp, 1.6 MB, listed in the generated `creator3d/pictures.ts`): every garment alone, the wings, both

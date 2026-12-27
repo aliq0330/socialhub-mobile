@@ -8,7 +8,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useTheme, type CreatorColors } from '@/core/theme';
 
 /**
- * The building blocks of the creator screen. The screen follows its own design canvas (warm studio colours, the phone's own
+ * The building blocks of the creator screen. The screen follows its own design canvas (the app's colours as `colors.creator`, the phone's own
  * typeface, big rounded cards), so these stay inside the creator; the rest of the app uses `src/shared/components`.
  */
 export const useCreatorColors = (): CreatorColors => useTheme().colors.creator;
@@ -114,7 +114,7 @@ export function PillButton({ label, height, accent, busy, padding = 20, onPress,
 /** The outline of a card, over its picture: a hairline, or the accent ring of the chosen one. */
 export function CardRing({ on, radius }: { on: boolean; radius: number }) {
   const c = useCreatorColors();
-  return <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: radius, borderWidth: on ? 2.5 : 1, borderColor: on ? c.accent : c.edge }} />;
+  return <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderRadius: radius, borderWidth: on ? 2.5 : 1, borderColor: on ? c.accentInk : c.edge }} />;
 }
 
 /** A row of words of which one is chosen (parts of the face, kinds of clothes). */

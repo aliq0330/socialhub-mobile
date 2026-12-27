@@ -57,7 +57,7 @@ export function TurnDial({ turn, side, width, onTurnBy }: { turn: SharedValue<nu
             <Mark key={d} degrees={d} turn={turn} width={width} label={d % 90 === 0 ? sides[d / 90] : undefined} />
           ))}
         </View>
-        <View style={{ position: 'absolute', left: width / 2 - 1.5, bottom: 2, width: 3, height: 24, borderRadius: 2, backgroundColor: c.accent }} />
+        <View style={{ position: 'absolute', left: width / 2 - 1.5, bottom: 2, width: 3, height: 24, borderRadius: 2, backgroundColor: c.accentInk }} />
       </View>
     </GestureDetector>
   );

@@ -19,11 +19,15 @@ export async function drawPictures(queue, out) {
     format: 'iife',
     target: 'es2022',
     tsconfigRaw: '{}',
+    alias: { '@': path.join(root, 'src') },
     plugins: [
       {
         name: 'app-assets',
         setup(b) {
           b.onResolve({ filter: /^\.\/files$/ }, () => ({ path: path.join(here, 'files.ts') }));
+          // the phone's memory warnings: nothing to do in a browser that draws a few pictures
+          b.onResolve({ filter: /^@\/core\/gl$/ }, () => ({ path: 'gl', namespace: 'phone' }));
+          b.onLoad({ filter: /.*/, namespace: 'phone' }, () => ({ contents: 'export const onShortMemory = () => {};' }));
           b.onResolve({ filter: /\.(glb|jpg|png)$/ }, (a) => ({ path: path.join(a.resolveDir, a.path), namespace: 'asset' }));
           b.onLoad({ filter: /.*/, namespace: 'asset' }, (a) => ({ contents: `module.exports = ${JSON.stringify(`/${path.relative(root, a.path)}`)}` }));
         },
