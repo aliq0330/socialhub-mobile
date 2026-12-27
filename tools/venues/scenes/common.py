@@ -21,7 +21,16 @@ def metals(S):
 
 
 def glow(S, x, y, z, w, h, d, color, v, **k):
-    """A shining box (tubes, light strips, lamp panels); v = brightness on screen."""
+    """A shining box (tubes, light strips, lamp panels); v = brightness on screen. shine: how wide its halo is (venues with fine light)."""
+    ry = k.get('ry', 0)
+    shine = k.pop('shine', None)
+    if S.fine and shine != 0 and v >= 2 and max(w, h, d) > .12:
+        i = int(np.argmax((w, h, d)))
+        a = np.zeros(3)
+        a[i] = (w, h, d)[i] / 2
+        a = rot(ry) @ a
+        c = np.array([x, y + h / 2, z])
+        S.aura(c - a, c + a, shine or min(.34, .1 + .035 * v), color, min(1, .16 + .05 * v))
     S.box('glow', x, y, z, w, h, d, tint=color, alpha=g2a(v), bottom=True, lm=False, **k)
 
 
@@ -141,6 +150,18 @@ def strip(S, x0, z0, x1, z1, y, watts, color='#ffcf8f', to=(0, -1, 0), w=.05, v=
         S.area(cx, y, cz, L if ax else w, w if ax else L, watts, color, to=to)
     if vis:
         glow(S, cx, y + (.004 if to[1] < 0 else -.024), cz, L if ax else .02, .02, .02 if ax else L, color, v)
+
+
+def neon(S, pts, r, color, v, shine=.3, level=None, closed=False):
+    """A bent tube of light with its shine."""
+    S.tube('glow', pts, r, 6, closed=closed, tint=color, alpha=g2a(v), lm=False)
+    if S.fine:
+        k = min(1, .16 + .05 * v) if level is None else level
+        p = [np.asarray(q, float) for q in pts]
+        step = max(1, len(p) // 10)
+        q = p[::step] + ([p[0]] if closed else [p[-1]] if (len(p) - 1) % step else [])
+        for a, b in zip(q, q[1:]):
+            S.aura(a, b, shine, color, k)
 
 
 def rope(S, pts, h=.95, metal='brass', cloth='#7d1226', r=.02, sag=.22, solid=False):
@@ -322,6 +343,8 @@ def chandelier(S, model, x, z, top, watts, color='#ffdcb4', s=1.0, ceiling=None,
         S.box('brass', x, top, z, .02, ceiling - top, .02, top=False)
     y = top - h * s * at
     S.point(x, y - .1, z, watts, color, r=soft)
+    if S.fine:
+        S.aura((x, y, z), (x, y + .02, z), 1.1 * s, '#ffc98a', .3)
     if shine:
         for i in range(n):
             a = i / n * 2 * math.pi
@@ -344,3 +367,38 @@ def led(S, x, y, z, w, h, ry, v, watts, c='#ffffff', c2=None, t=0, light=None, l
     S.quad('glow', *b, tint=light or c, alpha=g2a(level), out=(x - f[0], y, z - f[2]), lm=False)
     side = abs(f[0]) > .7
     S.area(x + f[0] * .2, y, z + f[2] * .2, *((h, w) if side else (w, h)), watts, light or c, to=(f[0], -down, f[2]))
+
+
+def wainscot(S, wood, x0, z0, x1, z1, h, into, n=None, rail=None, foot=.15, d=.03, stile=.09, y0=0.0, off=.012, cap=True, **k):
+    """Panelled wood on a wall from (x0,z0) to (x1,z1): sunk fields between raised stiles, a skirting and a rounded cap. rail: another wood for skirting and cap."""
+    L = math.hypot(x1 - x0, z1 - z0)
+    ux, uz = (x1 - x0) / L, (z1 - z0) / L
+    ry = math.degrees(math.atan2(-uz, ux))
+    n = n or max(1, round(L / .62))
+    rail = rail or wood
+    at = lambda s, q: (x0 + ux * s + into[0] * q, z0 + uz * s + into[1] * q)
+    a, b = at(0, off), at(L, off)
+    S.quad(wood, (a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y0 + h, b[1]), (a[0], y0 + h, a[1]), out=((a[0] + b[0]) / 2 - into[0], y0 + h / 2, (a[1] + b[1]) / 2 - into[1]), turn=True, **k)
+    X, Z = at(L / 2, (off + d) / 2 + .006)
+    t = d - off
+    S.box(rail, X, y0, Z, L, foot, t + .024, ry, bevel=.008, **k)
+    S.box(wood, X, y0 + h - .1, Z, L, .1, t + .012, ry, top=False, bottom=True, **k)
+    if cap:
+        X2, Z2 = at(L / 2, (off + d) / 2 + .016)
+        S.box(rail, X2, y0 + h, Z2, L, .036, t + .044, ry, bevel=.012, bottom=True, **k)
+    p = (L - stile) / n
+    for i in range(n + 1):
+        X, Z = at(stile / 2 + p * i, (off + d) / 2 + .006)
+        S.box(wood, X, y0 + foot, Z, stile, h - .1 - foot, t + .012, ry, top=False, turn=True, **k)
+    # a small slanted moulding round every sunk field
+    m = .022
+    for i in range(n):
+        s0, s1 = stile + p * i, p * (i + 1)
+        a0, a1 = y0 + foot, y0 + h - .1
+        q0, q1 = d + .006, off + .004
+        o = [at(s0, q0) + (a0,), at(s1, q0) + (a0,), at(s1, q0) + (a1,), at(s0, q0) + (a1,)]
+        j = [at(s0 + m, q1) + (a0 + m,), at(s1 - m, q1) + (a0 + m,), at(s1 - m, q1) + (a1 - m,), at(s0 + m, q1) + (a1 - m,)]
+        c = at((s0 + s1) / 2, -1)
+        for e in range(4):
+            u, v, w, z = o[e], o[(e + 1) % 4], j[(e + 1) % 4], j[e]
+            S.quad(rail, *[(r[0], r[2], r[1]) for r in (u, v, w, z)], out=(c[0], (a0 + a1) / 2, c[1]), density=.6, **k)

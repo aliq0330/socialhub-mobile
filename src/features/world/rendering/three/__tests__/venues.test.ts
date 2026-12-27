@@ -15,7 +15,7 @@ import { ASSETS, assertSigns, jpegSize, readGlb, readScene, walkableFromSpawn } 
 
 const SCENES = [...BUILT_IN_LAYOUTS.map((l) => ({ id: l.venueId, layout: l })), { id: 'park-evening', layout: BUILT_IN_LAYOUTS.find((l) => l.venueId === 'park')! }];
 const LIST = fs.readFileSync(path.join(import.meta.dirname, '../venue/assets.ts'), 'utf8');
-const listed = new Set([...LIST.matchAll(/'([^'/]+\/[^'/]+\.(?:glb|jpg))'/g)].map((m) => m[1]!));
+const listed = new Set([...LIST.matchAll(/'([^'/]+\/[^'/]+\.(?:glb|jpg|bin))'/g)].map((m) => m[1]!));
 const has = (file: string) => listed.has(file) && fs.existsSync(path.join(ASSETS, file));
 
 const reach = new Map<string, Array<[number, number]>>();
@@ -37,7 +37,7 @@ describe('venue files', () => {
       }
     };
     scan('');
-    assert.deepEqual(all.filter((f) => /\.(glb|jpg)$/.test(f) && !listed.has(f)), []);
+    assert.deepEqual(all.filter((f) => /\.(glb|jpg|bin)$/.test(f) && !listed.has(f)), []);
     const total = all.reduce((s, f) => s + fs.statSync(path.join(ASSETS, f)).size, 0) / 1048576;
     assert.ok(total < 60, `all venues together: ${total.toFixed(1)} MB`);
   });
@@ -62,6 +62,26 @@ describe('venue files', () => {
       assert.ok(light.w <= 2048 && light.h <= 2048, `light map ${light.w}`);
       jpegSize(`${id}/env.jpg`);
       assert.equal(bytesOf(data.grid.l).length, data.grid.nx * data.grid.nz * 18);
+    });
+
+    it(`${id}: with fine light, every corner of its furniture has a light and the building knows where its light comes from`, () => {
+      const { data } = readScene(id);
+      const fine = data.props.filter((b) => b.v !== undefined);
+      assert.equal(!!data.fine, has(`${id}/light.bin`), 'light on corners');
+      assert.equal(!!data.fine, has(`${id}/dir.jpg`), 'direction of the light');
+      if (!data.fine) return assert.equal(fine.length, 0);
+      assert.ok(fine.length > 0);
+      // the pieces lie one after the other in the file: from b.v on, all corners of the model for every copy
+      const spans = fine.map((b) => ({ m: b.m, from: b.v!, n: (b.i.length / 6) * readGlb(`models/${b.m}.glb`).meshes[0]!.reduce((s, p) => s + p.position.length / 3, 0) })).sort((a, b) => a.from - b.from);
+      let at = 0;
+      for (const s of spans) {
+        assert.equal(s.from, at, s.m);
+        at += s.n;
+      }
+      assert.equal(fs.statSync(path.join(ASSETS, id, 'light.bin')).size, at * 3);
+      const dir = jpegSize(`${id}/dir.jpg`);
+      const light = jpegSize(`${id}/light.jpg`);
+      assert.ok(Math.abs(dir.w * 2 - light.w) <= 1 && Math.abs(dir.h * 2 - light.h) <= 1, `${dir.w}x${dir.h}`);
     });
 
     it(`${id}: no huge triangles around the people (beside the camera their depth is too coarse for the rugs above them)`, () => {
@@ -91,7 +111,8 @@ describe('venue files', () => {
       assert.ok(shellTris < 60_000, `building ${shellTris}`);
       assert.ok(far < 280_000, `all furniture, light meshes ${far}`);
       assert.ok(materials < 110, `surfaces and models ${materials}`);
-      const pictures = new Set<string>([`${id}/light.jpg`, `${id}/env.jpg`, ...data.props.flatMap((b) => [`models/${b.m}_c.jpg`, `models/${b.m}_n.jpg`]), ...shell.map((p) => p.extras.tex as string).filter(Boolean).map((t) => (has(`textures/${t}.jpg`) ? `textures/${t}.jpg` : `art/${t}.jpg`))]);
+      const pictures = new Set<string>([`${id}/light.jpg`, `${id}/env.jpg`, ...data.props.flatMap((b) => [`models/${b.m}_c.jpg`, `models/${b.m}_n.jpg`]), ...shell.map((p) => p.extras.tex as string).filter(Boolean).map((t) => (has(`textures/${t}.jpg`) ? `textures/${t}.jpg` : `art/${t}.jpg`)),
+        ...(data.fine ? [`${id}/dir.jpg`, ...shell.map((p) => `textures/${p.extras.tex as string}_n.jpg`)] : [])]);
       let texels = 0;
       for (const p of pictures) {
         if (!has(p)) continue;

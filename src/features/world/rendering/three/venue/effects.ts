@@ -107,7 +107,7 @@ function merge(list: { e: Effect; piece: Piece }[]): THREE.BufferGeometry {
       position.set(piece.position.slice(k * 3, k * 3 + 3), v * 3);
       uv.set(piece.uv.slice(k * 2, k * 2 + 2), v * 2);
       at.set(e.p, v * 3);
-      info.set([e.r?.[0] ?? 0, e.r?.[1] ?? 0, e.v ?? 0, e.t ?? 0], v * 4);
+      info.set(e.k === 'aura' ? [0, 0, e.s[0], e.s[1]] : [e.r?.[0] ?? 0, e.r?.[1] ?? 0, e.v ?? 0, e.t ?? 0], v * 4);
       col.set(e.c ?? [1, 1, 1], v * 3);
       col2.set(e.c2 ?? e.c ?? [1, 1, 1], v * 3);
     }
@@ -321,6 +321,28 @@ const LOOKS: Record<Effect['k'], Look> = {
       float beat = vInfo.z > 0.5 ? 0.6 + 0.4 * sin(uClock * vInfo.z + vInfo.w) : 1.0;
       gl_FragColor = vec4(vCol * a * beat * 0.5, 1.0);`,
   },
+  // the shine around a tube or a line of light: a soft capsule that always faces the camera. `c2` is the way the line runs, `s` half its length and how wide the shine is
+  aura: {
+    additive: true,
+    vertex: /* glsl */ `
+      vec3 mid = aAt + aCol2 * aInfo.z * (uv.x * 2.0 - 1.0);
+      vec3 to = normalize(cameraPosition - mid);
+      vec3 across = cross(aCol2, to);
+      float side = length(across);
+      across = side > 0.02 ? across / side : vec3(0.0, 1.0, 0.0);
+      vec3 along = normalize(cross(to, across));
+      // the ends: the capsule reaches one radius past the line
+      vW = mid + across * aInfo.w * (uv.y * 2.0 - 1.0) + along * aInfo.w * position.x;
+      vInfo = vec4(position.x, uv.y * 2.0 - 1.0, side, distance(cameraPosition, mid));
+      // brought forward by its own width, so the wall behind the lamp does not cut it in half
+      vec4 e = viewMatrix * vec4(vW, 1.0);
+      float k = max(0.2, 1.0 - aInfo.w * 1.2 / max(0.3, -e.z));
+      gl_Position = projectionMatrix * vec4(e.xyz * k, 1.0);`,
+    fragment: /* glsl */ `
+      float d = length(vInfo.xy);
+      float a = max(0.0, 1.0 - d);
+      gl_FragColor = vec4(show(vCol) * (0.55 * pow(a, 5.0) + 0.2 * a * a) * smoothstep(0.15, 1.2, vInfo.w), 1.0);`,
+  },
   // small bulbs of a light string: glow points that breathe slightly
   string: {
     additive: true,
@@ -493,6 +515,7 @@ const PIECES: Record<Effect['k'], (e: Effect) => Piece> = {
   },
   screen: (e) => sheet(e.s[0], e.s[1]),
   glow: (e) => sheet(e.s[0], e.s[0]),
+  aura: () => ({ position: [-1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], uv: [0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1], index: [0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6] }),
   string: (e) => sheet(e.s[0], e.s[0]),
   water: (e) => ((e.v ?? 0) > 1.5 ? mat(e.s[0], e.s[2], 40, 60) : mat(e.s[0], e.s[2])),
   jet: (e) => {

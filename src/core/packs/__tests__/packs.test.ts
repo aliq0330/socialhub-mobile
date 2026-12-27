@@ -13,7 +13,7 @@ const LIST = src('core/packs/files.ts');
 /** Group of packs -> its folder in assets/ and the names the app asks for. */
 const names = (file: string, re: RegExp) => new Set([...src(file).matchAll(re)].map((m) => m[1]!));
 const GROUPS: ReadonlyArray<{ pack: RegExp; root: string; asked: Set<string>; least?: number }> = [
-  { pack: /^venues?-/, root: 'venues', asked: names('features/world/rendering/three/venue/assets.ts', /'([^'/]+\/[^'/]+\.(?:glb|jpg))'/g) },
+  { pack: /^venues?-/, root: 'venues', asked: names('features/world/rendering/three/venue/assets.ts', /'([^'/]+\/[^'/]+\.(?:glb|jpg|bin))'/g) },
   { pack: /^clothes-/, root: 'avatars', asked: names('features/avatar/creator3d/runtime/avatarAssets.ts', /[: ]'(clothes\/[^']+)'/g) },
   { pack: /^racing-/, root: 'racing', asked: names('features/games/games/racing/rendering/assetFiles.ts', /'((?:cars|world|sounds)\/[^']+)'/g) },
   { pack: /^store-/, root: 'art', asked: new Set([...src('features/games/shop/pictures.ts').matchAll(/^ {2}(\w+): \[/gm)].map((m) => `store/${m[1]!}.webp`)) },
@@ -48,7 +48,7 @@ describe('packs of bundled files (npm install makes them: tools/packs.mjs)', () 
           where.set(name, p);
           assert.equal(e.offset % 4, 0, name);
           assert.ok(readFileSync(join(ROOT, 'assets', g.root, name)).equals(b.subarray(e.offset, e.offset + e.bytes)), `${name}: the packs are old, run node tools/packs.mjs`);
-          assert.equal(e.width > 0 && e.height > 0, !/\.(glb|m4a)$/.test(name), name);
+          assert.equal(e.width > 0 && e.height > 0, !/\.(glb|m4a|bin)$/.test(name), name);
         }
       }
       assert.ok(g.asked.size > (g.least ?? 50), `${g.asked.size} names`);

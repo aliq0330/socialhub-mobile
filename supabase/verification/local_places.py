@@ -1,4 +1,4 @@
-# The venues with something to do in them (docs/PLACES.md): migrations 20270215000000 to 20270217000000 (+ rollbacks) against a LOCAL throwaway Postgres 16 with every earlier migration applied first.
+# The venues with something to do in them (docs/PLACES.md): migrations 20270215000000 to 20270219000000 (+ rollbacks) against a LOCAL throwaway Postgres 16 with every earlier migration applied first.
 # Not for production. Users act through their own JWT claim; refusals must come from the DATABASE.
 # Setup: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 pl && python3 local_places.py pl [rooms] [tables] [club] [cinema] [wedding]
 # A database that already holds every earlier migration (createdb -T <that one>) is used as it is, which saves the slow part.
@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = sys.argv[1] if len(sys.argv) > 1 else "pl"
 PARTS = sys.argv[2:] or ["rooms", "tables", "club", "cinema", "youtube", "wedding"]
 PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
-NEW = ["20270215000000_open_rooms.sql", "20270216000000_places.sql", "20270217000000_weddings.sql", "20270218000000_cinema_youtube.sql"]
+NEW = ["20270215000000_open_rooms.sql", "20270216000000_places.sql", "20270217000000_weddings.sql", "20270218000000_cinema_youtube.sql", "20270219000000_cafe_tables.sql"]
 passed = failed = 0
 
 
@@ -221,6 +221,12 @@ if "tables" in PARTS:
     cafe = enter("cafe", ali, bora, cem, dila, ece)
     play = lambda u, spot, r=None: js(f"select public.place_play('{r or cafe}', '{spot}')", u)
     tables = lambda u, r=None: {t["spot"]: t for t in js(f"select public.place_tables('{r or cafe}')", u)[0]}
+    spots = one("select string_agg(spot || ':' || game_id || ':' || seats, ' ' order by spot) from public.place_spots where venue_id = 'cafe'")
+    check("the café has four okey tables and three for backgammon", spots == "okey:okey:4 okey-b:okey:4 okey-c:okey:4 okey-d:okey:4 tavla-a:backgammon:2 tavla-b:backgammon:2 tavla-c:backgammon:2", spots)
+    check("a table that is gone cannot be opened", play(ali, "tavla-e")[0] is None and "not_found" in play(ali, "tavla-e")[1])
+    d2, err = play(dila, "okey-d")
+    check("one of the new okey tables opens", d2 and d2["game"] == "okey" and d2["status"] == "waiting", (d2, err))
+    run(f"select public.game_leave_room('{d2['room']}')", dila)
     a, err = play(ali, "tavla-a")
     check("the first one opens the table", a and a["status"] == "waiting" and a["game"] == "backgammon", (a, err))
     t = tables(bora)
@@ -255,8 +261,8 @@ if "tables" in PARTS:
     bd = {g["game"]: g for g in js("select public.place_board('cafe')", bora)[0]}
     check("the winner of the week stands on the board", bd["backgammon"]["rows"][0]["person"]["id"] == ali and bd["backgammon"]["rows"][0]["value"] == 1 and bd["backgammon"]["metric"] == "wins", bd)
     for _ in range(2):
-        x = play(bora, "tavla-d")[0]
-        play(ali, "tavla-d")
+        x = play(bora, "tavla-c")[0]
+        play(ali, "tavla-c")
         finish(x["room"], {bora: 3, ali: 0})
     bd = {g["game"]: g for g in js("select public.place_board('cafe')", ali)[0]}
     check("more wins take the first place", bd["backgammon"]["rows"][0]["person"]["id"] == bora and bd["backgammon"]["mine"] == {"value": 1, "rank": 2}, bd)

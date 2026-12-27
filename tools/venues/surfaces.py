@@ -1,17 +1,27 @@
-"""Tiling pictures and far views of the venues. python -I surfaces.py <download dir> <assets/venues> <work dir>
+"""Tiling pictures and far views of the venues. python -I surfaces.py <download dir> <assets/venues> <work dir> [texture ...]
+With names only those tiling pictures are made. A picture with "bump" also gets <name>_n.jpg: normal (red, green), roughness (blue, its mean moved to one half).
+"src": "own" pictures are drawn by own_surfaces.py.
 Tiling pictures: colour times ambient occlusion, brightness set to a fixed mean, small JPG. Far views: tone-mapped JPG for the app, the .hdr stays in <work dir> for the bake."""
 import json, os, sys
 import numpy as np
 from PIL import Image
 
-src, out, work = sys.argv[1:4]
+src, out, work, *names = sys.argv[1:]
 here = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(f'{out}/textures', exist_ok=True)
 os.makedirs(f'{out}/skies', exist_ok=True)
 total = 0
 for name, t in json.load(open(f'{here}/textures.json')).items():
-    if name.startswith('_'):
+    if name.startswith('_') or t['src'] == 'own' or (names and name not in names):
         continue
+    if 'bump' in t:
+        n = t['size'] if t['size'] <= 512 else 640
+        nm = np.asarray(Image.open(f"{src}/tex/{t['ref']}_n.jpg").convert('RGB').resize((n, n), Image.LANCZOS), float) / 255
+        r = np.asarray(Image.open(f"{src}/tex/{t['ref']}_r.jpg").convert('L').resize((n, n), Image.LANCZOS), float) / 255
+        xy = np.clip((nm[..., :2] - .5 - (nm[..., :2].mean((0, 1)) - .5)) * t['bump'] + .5, 0, 1)
+        im = Image.fromarray((np.dstack([xy, np.clip(r - r.mean() + .5, 0, 1)]) * 255 + .5).astype(np.uint8))
+        im.save(f'{out}/textures/{name}_n.jpg', quality=76, optimize=True, subsampling=0)
+        total += os.path.getsize(f'{out}/textures/{name}_n.jpg')
     a = np.asarray(Image.open(f"{src}/tex/{t['ref']}_c.jpg").convert('RGB'), float) / 255
     ao = f"{src}/tex/{t['ref']}_a.jpg"
     if os.path.exists(ao):
@@ -35,6 +45,8 @@ for name, t in json.load(open(f'{here}/textures.json')).items():
     im.save(f'{out}/textures/{name}.jpg', quality=78, optimize=True)
     total += os.path.getsize(f'{out}/textures/{name}.jpg')
 print('textures KB', total // 1024)
+if names:
+    raise SystemExit
 
 os.makedirs(f'{out}/art', exist_ok=True)
 total = 0

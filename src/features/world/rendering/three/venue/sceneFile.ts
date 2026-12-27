@@ -11,9 +11,11 @@ export interface PropBatch {
   l: string;
   /** Moves in the wind. */
   w?: 1;
+  /** Where the light of this batch's corners begins in light.bin (counted in corners): piece after piece, every corner of the full mesh. Without it `l` is all there is. */
+  v?: number;
 }
 
-export type EffectKind = 'beam' | 'screen' | 'glow' | 'water' | 'flame' | 'string' | 'spin' | 'laser' | 'flag' | 'floor' | 'jet' | 'stairs';
+export type EffectKind = 'beam' | 'screen' | 'glow' | 'water' | 'flame' | 'string' | 'spin' | 'laser' | 'flag' | 'floor' | 'jet' | 'stairs' | 'aura';
 
 export interface Effect {
   k: EffectKind;
@@ -54,6 +56,8 @@ export interface VenueSceneData {
   /** Brightest value a light map (and the light bytes) can hold. */
   range: number;
   exposure: number;
+  /** The venue has light.bin (light on every corner of the furniture) and dir.jpg (where the light on the building comes from). */
+  fine?: 1;
   props: PropBatch[];
   fx: Effect[];
   occ: Occluder[];

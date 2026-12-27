@@ -44,8 +44,8 @@ function pictureSize(b, name) {
   throw new Error(`${name}: no picture`);
 }
 
-/** Every .glb, .jpg, .png and .m4a in a folder of a group (`root` is the group's folder, names are counted from it). */
-const files = (root, dir) => fs.readdirSync(path.join(ASSETS, root, dir)).filter((f) => /\.(glb|jpg|png|m4a)$/.test(f)).sort().map((f) => `${dir}/${f}`);
+/** Every .glb, .jpg, .png, .m4a and .bin in a folder of a group (`root` is the group's folder, names are counted from it). */
+const files = (root, dir) => fs.readdirSync(path.join(ASSETS, root, dir)).filter((f) => /\.(glb|jpg|png|m4a|bin)$/.test(f)).sort().map((f) => `${dir}/${f}`);
 const read = (root, name) => fs.readFileSync(path.join(ASSETS, root, name));
 const hashOf = (b) => createHash('md5').update(b).digest('hex');
 
@@ -58,7 +58,7 @@ function write(pack, root, names) {
     const b = read(root, name);
     const hash = hashOf(b);
     if (!same.has(hash)) {
-      same.set(hash, [at, b.length, ...(/\.(glb|m4a)$/.test(name) ? [0, 0] : pictureSize(b, name))]);
+      same.set(hash, [at, b.length, ...(/\.(glb|m4a|bin)$/.test(name) ? [0, 0] : pictureSize(b, name))]);
       const pad = (4 - (b.length % 4)) % 4;
       parts.push(b, Buffer.alloc(pad));
       at += b.length + pad;

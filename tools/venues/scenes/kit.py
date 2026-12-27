@@ -58,6 +58,7 @@ class Scene:
         self.envgain = 1.0
         self.samples = 96
         self.bounces = 5
+        self.corner_samples = 256
         self.grid = 1.5
         self.gridat = 1.0
         self.hidden = []
@@ -66,6 +67,7 @@ class Scene:
         self.key = 0.8  # brightness at head height after exposure (0.8 a bright day room, 0.2 a dark club)
         self.seat_tops = {}
         self.wb = 0.6  # how much of the lamps' common tint is taken out (0 none, 1 all)
+        self.fine = False  # light on every corner of the furniture, bumps on the building, a sharper mirror picture (bake.py)
         self.ground = None  # height of the floor at (x, z), where it is not flat
 
     # ------------------------------------------------------------ surfaces
@@ -294,8 +296,11 @@ class Scene:
 
     def fit(self, model, size):
         """The scale that makes the model's largest side `size` metres."""
-        f = open(os.path.join(MODEL_FILES, f'{model}.json')) if os.path.exists(os.path.join(MODEL_FILES, f'{model}.json')) else None
-        return round(size / max(json.load(f)['size']), 3)
+        note = os.path.join(MODEL_FILES, f'{model}.json')
+        if os.path.exists(note):
+            return round(size / max(json.load(open(note))['size']), 3)
+        b = open(os.path.join(HERE, '..', '..', '..', 'assets', 'venues', 'models', f'{model}.glb'), 'rb').read()
+        return round(size / max(json.loads(b[20:20 + int.from_bytes(b[12:16], 'little')])['nodes'][0]['scale']), 3)
 
     def seats(self, prefix, model, back=0.0, top=None, **k):
         """One chair at every seat whose id starts with the prefix. back: how far the chair's middle lies behind the seat point; top: height of the cushion."""
@@ -347,6 +352,15 @@ class Scene:
     def effect(self, kind, x, y, z, sx=1, sy=1, sz=1, ry=0, rx=0, c='#ffffff', c2=None, v=0, t=0):
         self.fx.append(dict(k=kind, p=[round(x, 3), round(y, 3), round(-z, 3)], s=[round(sx, 3), round(sy, 3), round(sz, 3)], r=[round(math.pi - math.radians(ry), 4), round(rx, 4)],
                             c=[round(v_, 3) for v_ in lin(c)], c2=[round(v_, 3) for v_ in lin(c2 or c)], v=v, t=t))
+
+    def aura(self, a, b, radius, color, v=1.0):
+        """The shine around a line of light from a to b (engine points)."""
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        d = b - a
+        L = np.linalg.norm(d)
+        d = d / L if L > 1e-6 else np.array([1.0, 0, 0])
+        m = (a + b) / 2
+        self.fx.append(dict(k='aura', p=[round(float(m[0]), 3), round(float(m[1]), 3), round(float(-m[2]), 3)], s=[round(float(L / 2), 3), round(radius, 3), 0], c=[round(q * v, 3) for q in lin(color)], c2=[round(float(d[0]), 3), round(float(d[1]), 3), round(float(-d[2]), 3)]))
 
     def bulbs(self, points, size=0.34, color='#ffd08a'):
         for i, (x, y, z) in enumerate(points):

@@ -3,27 +3,22 @@ import type { Seat } from '../types.ts';
 import { across, facing, ring } from './builder.ts';
 
 /**
- * Seats of the café (14 m by 14 m, entrance at -z, the marble bar at +z). The furniture itself is built around them in tools/venues/scenes/cafe.py;
- * its solid boxes come back through `solids.ts`.
+ * Seats of the café (13 m by 13 m, entrance at -z, the bar at +z): four square okey tables with one chair on each side, three small tables for two by the
+ * canal windows, the bar and a corner to talk in. The furniture itself is built around them in tools/venues/scenes/cafe.py; its solid boxes come back through
+ * `solids.ts`. The tables are spots of the games: `src/features/places/engine/spots.ts` and `place_spots`.
  */
-export const CAFE_TABLES: ReadonlyArray<readonly [string, number, number]> = [['c', -1.4, -1.1], ['d', 1.6, -1.1], ['a', -4.4, 0.6], ['b', -4.4, -2.6]];
+export const CAFE_OKEY: ReadonlyArray<readonly [string, number, number]> = [['okey-a', -2.3, -1.75], ['okey-b', 1.35, -1.95], ['okey-c', -1.75, 1.45], ['okey-d', 2.15, 1.3]];
+export const CAFE_TAVLA: ReadonlyArray<readonly [string, number, number]> = [['a', -5.35, 0], ['b', -5.35, -3.9], ['c', -5.35, 3.9]];
 
 export function cafeSeats(): Seat[] {
-  const west = -Math.PI / 2;
   return [
-    ...CAFE_TABLES.flatMap(([id, x, z]) => facing(id, x, z, 0.78, 'tables')),
-    ...across('stool', [-2.4, -0.8, 0.8, 2.4], 4.2, 0, 'counter'),
-    { id: 'sofa-1', x: 6.2, z: -3.5, rot: west, zoneId: 'lounge' },
-    { id: 'sofa-2', x: 6.2, z: -2.5, rot: west, zoneId: 'lounge' },
-    { id: 'arm-1', x: 4.7, z: -4.6, rot: 0, zoneId: 'lounge' },
-    { id: 'arm-2', x: 4.7, z: -1.4, rot: Math.PI, zoneId: 'lounge' },
-    ...facing('game', 5.0, 3.0, 0.8, 'tables'),
-    // the long shared table in the middle, the high window bar at the shop front and the bench by the canal
-    ...ring('shared', 0, 1.75, [[-0.8, 0.82], [0, 0.82], [0.8, 0.82], [-0.8, -0.82], [0, -0.82], [0.8, -0.82]], 'tables'),
-    ...across('window', [2.75, 3.65, 4.55, 5.45], -6.02, Math.PI, 'window'),
-    { id: 'bench-1', x: -6.42, z: 3.6, rot: Math.PI / 2, zoneId: 'window' },
-    { id: 'bench-2', x: -6.42, z: 4.9, rot: Math.PI / 2, zoneId: 'window' },
-    { id: 'bench-3', x: -4.75, z: 3.6, rot: west, zoneId: 'window' },
-    { id: 'bench-4', x: -4.75, z: 4.9, rot: west, zoneId: 'window' },
+    // one on each side: south, east, north, west
+    ...CAFE_OKEY.flatMap(([id, x, z]) => ring(id, x, z, [[0, -0.8], [0.8, 0], [0, 0.8], [-0.8, 0]], 'tables')),
+    ...CAFE_TAVLA.flatMap(([id, x, z]) => facing(id, x, z, 0.68, 'window')),
+    ...across('stool', [-2.1, -0.75, 0.6, 1.95], 3.72, 0, 'counter'),
+    { id: 'sofa-1', x: 5.62, z: -3.75, rot: -Math.PI / 2, zoneId: 'lounge' },
+    { id: 'sofa-2', x: 5.62, z: -2.95, rot: -Math.PI / 2, zoneId: 'lounge' },
+    { id: 'arm-1', x: 4.0, z: -4.85, rot: 0.35, zoneId: 'lounge' },
+    { id: 'arm-2', x: 4.0, z: -1.85, rot: Math.PI - 0.35, zoneId: 'lounge' },
   ];
 }

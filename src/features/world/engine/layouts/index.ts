@@ -60,11 +60,11 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
     points: [point('dj', 'stage', 'DJ booth', 0, 8.6, 2.5, 'stage'), point('bar', 'bar', 'Bar', 8.6, -1.2, 2.4, 'bar'), point('door', 'door', 'Entrance', 0, -13, 1.6)],
   }),
   makeLayout({
-    venueId: 'cafe', width: 14, depth: 14, tier: 'small', capacity: { default: 12, max: 24 }, theme: 'indoor',
+    venueId: 'cafe', width: 13, depth: 13, tier: 'small', capacity: { default: 12, max: 24 }, theme: 'indoor',
     colliders: venueSolids('cafe'),
-    spawns: spawnRows(0, -3, 4, 1),
+    spawns: spawnRows(-0.4, -3.9, 4, 1),
     seats: cafeSeats(),
-    points: [point('counter', 'bar', 'Counter', 0, 4, 2, 'counter'), point('door', 'door', 'Entrance', 0, -6.5, 1.6), point('games', 'game', 'Game table', 3.9, 3, 1.6, 'tables')],
+    points: [point('counter', 'bar', 'Counter', 0, 3.3, 2, 'counter'), point('door', 'door', 'Entrance', 0, -6.0, 1.6), point('games', 'game', 'Game table', 0.2, 0, 1.6, 'tables')],
   }),
   makeLayout({
     venueId: 'restaurant', width: 22, depth: 20, tier: 'small', capacity: { default: 16, max: 32 }, theme: 'indoor',

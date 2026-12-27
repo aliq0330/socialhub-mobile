@@ -1,5 +1,5 @@
-"""Game arcade: midnight blue walls with thin lines of coloured light, a confetti carpet, two islands of cabinets, racing seats, basketball, air hockey, a tournament stage with a big
-screen, a console lounge, warm wooden corners for okey, tavla and pool, and a prize counter with a snack bar."""
+"""Game arcade: midnight blue walls with thin lines of coloured light, a woven carpet of rings and diamonds in midnight blue and gold, two islands of cabinets, racing seats, basketball, air hockey, a tournament stage with a big
+screen, a console lounge, warm wooden corners for cards and pool, and a prize counter with a snack bar."""
 from common import *
 
 PINK, CYAN, AMBER, VIOLET = '#ff4fa0', '#38c8ee', '#ffc070', '#8a5cff'
@@ -7,24 +7,26 @@ PINK, CYAN, AMBER, VIOLET = '#ff4fa0', '#38c8ee', '#ffc070', '#8a5cff'
 
 def line(S, a, b, c, v=5, w=.035):
     """A thin neon line between two points (x, y, z)."""
-    S.tube('glow', [a, b], w / 2, 6, tint=c, alpha=g2a(v), lm=False)
+    neon(S, [a, b], w / 2, c, v, .3, .38)
 
 
 def build(layouts):
     S = Scene('game-arcade', layouts)
     X, Z, H = 15, 12, 4.8
     S.room = [-X, X, 0, H, -Z, Z]
-    S.size, S.key, S.grid, S.wb = 1536, .78, 1.6, .75
+    S.fine, S.size, S.key, S.grid, S.wb = True, 2048, .92, 1.6, .7
     S.envat = [0, 2.0, 1]
     metals(S)
-    S.mat('carpet', 'arcadecarpet', 3.2)
-    S.mat('wood', 'planks', 2.2, gloss=.35, rough=.3, tint='#c9a27c')
-    S.mat('wall', 'plaster', 3, tint='#6d70a8')
-    S.mat('brick', 'brick', 2.4, tint='#b09aa8')
-    S.mat('ceil', tint='#26283f', density=.4)
+    S.mat('carpet', 'arcadeweave', 1.6, tint='#a59fb4')
+    S.mat('wood', 'herringbone', 2.4, gloss=.5, rough=.27, tint='#b98d66')
+    S.mat('paper', 'deco', 1.1, tint='#8478d0')
+    S.mat('dado', 'walnutfine', 1.3, gloss=.5, rough=.3, tint='#8a6654')
+    S.mat('wall', 'plaster', 3, tint='#5c5a96')
+    S.mat('brick', 'brickdark', 2.0, tint='#c2a8b2')
+    S.mat('ceil', tint='#2f3050', density=.4)
     S.mat('duct', tint='#23253c', gloss=.4, rough=.4, density=.4)
-    S.mat('stage', 'planks', 1.6, gloss=.6, rough=.2, tint='#5a5570')
-    S.mat('panel', 'walnut', 1.3, gloss=.4, rough=.25)
+    S.mat('stage', 'parquetdark', 1.6, gloss=.7, rough=.18, tint='#a79cc0')
+    S.mat('panel', 'walnutfine', 1.3, gloss=.5, rough=.27, tint='#a07a60')
     S.mat('stone', 'terrazzodark', 1.4, gloss=.8, rough=.12)
     S.mat('felt', 'fabric', .4, tint='#1f5a49')
     S.mat('leather', tint='#ffffff', gloss=.4, rough=.4)
@@ -53,6 +55,19 @@ def build(layouts):
         line(S, (-X + 2.2, H - .06, z), (X - 2.2, H - .06, z), c)
         S.area(0, H - .12, z, 2 * X - 5, .1, 130, c)
         S.box('duct', 0, H - .32, z + 1.5, 2 * X - 1, .26, .5, bottom=True)
+    # between the lines of light: dark panelled wood below, art deco paper above
+    bays = [(-Z, -9.1), (-8.9, -4.6), (-4.4, -.1), (.1, 4.4), (4.6, 8.9), (9.1, Z)]
+    for s in (-1, 1):
+        for a, b in bays:
+            wainscot(S, 'dado', s * X, a, s * X, b, 1.05, (-s, 0), foot=.16)
+            S.quad('paper', (s * (X - .012), 1.09, a + .06), (s * (X - .012), 1.09, b - .06), (s * (X - .012), 3.9, b - .06), (s * (X - .012), 3.9, a + .06), out=(s * (X + 1), 2, (a + b) / 2))
+            S.box('brass', s * (X - .02), 3.9, (a + b) / 2, .03, .03, b - a - .1, bottom=True)
+    for a, b in ((-X, -8.1), (-8.0, -4.35), (4.35, 8.0), (8.1, X)):
+        wainscot(S, 'dado', a, Z, b, Z, 1.05, (0, -1), foot=.16)
+    # wooden baffles over the quiet corners
+    for x0, x1, z0, z1 in ((west[0], west[1], west[2], west[3]), (east[0], east[1], east[2], east[3])):
+        for x in np.arange(x0 + .5, x1 - .2, .55):
+            S.box('panel', x, H - .62, (z0 + z1) / 2, .05, .26, z1 - z0 - .4, bottom=True, top=False, turn=True, density=.4)
     # entrance
     reveal(S, 'black', -2, -Z, 2, -Z, 0, 3.1, (0, -1), .3)
     S.sky = dict(name='city', turn=.38, strength=.5, gain=.8, max=20)
@@ -72,6 +87,14 @@ def build(layouts):
 
     # two islands of cabinets back to back, a dark plinth and a lit canopy over each
     kinds = ['arcade1', 'arcade3', 'arcade2', 'arcade5', 'arcade1', 'arcade3']
+    glass = {'arcade1': (1.2, .097, .37, .31, .269), 'arcade5': (1.27, .058, .56, .38, .178)}
+
+    def screen(m, x, z, ry, t):
+        """The game that runs on a cabinet whose glass is dark: height, depth, width, height of the glass and how far it leans back."""
+        if m in glass:
+            y, d, w, h, lean = glass[m]
+            S.effect('screen', x, y, z + (d if ry == 0 else -d), w, h, ry=ry, rx=-lean, v=4 if t % 2 else 5, t=t * 2.7)
+
     for k, zc in enumerate((-4.6, 1.0)):
         n = 6
         for i in range(n):
@@ -81,6 +104,8 @@ def build(layouts):
             S.prop(m, x, zc - back[m] - .04, 180)
             m2 = kinds[(i + 3 + k) % 6]
             S.prop(m2, x, zc + back[m2] + .04, 0)
+            screen(m, x, zc - back[m] - .04, 180, i + k * 6)
+            screen(m2, x, zc + back[m2] + .04, 0, i + k * 6 + 3)
             S.area(x, 1.3, zc - 1.05, .4, .3, 3.2, [CYAN, PINK, AMBER][i % 3], to=(0, 0, -1))
             S.area(x, 1.3, zc + 1.05, .4, .3, 3.2, [PINK, AMBER, CYAN][i % 3], to=(0, 0, 1))
         S.solid(-3.35, 3.35, zc - 1.0, zc + 1.0)
@@ -91,7 +116,10 @@ def build(layouts):
                 S.box('steel', x, 3.44, zc + s * .8, .02, H - 3.44, .02, top=False)
             glow(S, 0, 3.34, zc + s * .96, 7.0, .05, .02, PINK if k else CYAN, 5)
             glow(S, s * 3.51, 3.34, zc, .02, .05, 1.92, PINK if k else CYAN, 5)
-            S.area(0, 3.27, zc + s * .75, 6.6, .12, 190, '#fff0e0')
+            S.area(0, 3.27, zc + s * .75, 6.6, .12, 330, '#fff0e0')
+            glow(S, 0, 3.288, zc + s * .75, 6.6, .01, .1, '#ffe9d2', 5, shine=.15)
+            for i in range(6):
+                S.aura((-2.75 + i * 1.1 - .12, 1.32, zc + s * .8), (-2.75 + i * 1.1 + .12, 1.32, zc + s * .8), .34, [CYAN, PINK, AMBER][(i + (s > 0)) % 3], .2)
     # racing seats along the west wall under a mural
     for i in range(5):
         z = -2 + i * 1.45
@@ -112,6 +140,12 @@ def build(layouts):
     # air hockey, foosball, claws in the middle lanes
     for x, z, r_ in ((-7.6, .2, 0), (-7.6, 3.0, 0), (7.6, .8, 0)):
         S.prop('airhockey', x, z, r_, s=1.75)
+        for s in (-1, 1):
+            S.box('brass', x + s * .42, 2.35, z, .04, .04, 2.0, bottom=True)
+            glow(S, x + s * .42, 2.34, z, .03, .01, 1.9, '#ffe2b8', 6)
+            for q in (-.8, .8):
+                S.box('black', x + s * .42, 2.39, z + q, .01, H - 2.39, .01, top=False)
+        S.area(x, 2.33, z, .9, 1.9, 60, '#ffe2b8')
         S.solid_box(x, z, 1.15, 1.9, r_)
         S.occluder(x, z, 1.1, 1.8, 0, .9)
         S.spot(x, H - .2, z, x, .8, z, 110, '#fff2e2', 50, .7)
@@ -175,29 +209,13 @@ def build(layouts):
         S.prop('pachira', x, z, x * 50, s=1.15)
         S.solid_box(x, z, .5, .5)
 
-    # okey and tavla: green felt tables, wooden chairs, low lamps, a shelf of games
+    # card tables: blue cloth in walnut, leather chairs, low lamps, a shelf of games
     for i, (x, z) in enumerate(((-12.2, -9.2), (-12.2, -5.6), (-8.6, -9.2), (-8.6, -5.6))):
-        S.box('panel', x, .68, z, 1.04, .07, 1.04, bevel=.015, bottom=True)
-        S.box('felt', x, .75, z, .92, .006, .92)
-        S.cyl('black', x, 0, z, .3, .03, 18)
-        S.cyl('black', x, .03, z, .05, .65, 10, top=False)
+        S.prop('cardtable', x, z, i * 90)
         S.solid_box(x, z, .95, .95)
-        pendant(S, 'pendant3', x, z, 1.95, 1.3, 42, AMBER, ceiling=H, s=.62)
-        if i in (1, 2):
-            S.prop('backgammon', x, z, 90, .757)
-        else:
-            # four okey racks with coloured tiles
-            for k in range(4):
-                a = k * 90
-                R = rot(a)
-                p = lambda u, v: (x + (R @ np.array([u, 0, v]))[0], z + (R @ np.array([u, 0, v]))[2])
-                S.box('panel', p(0, .34)[0], .757, p(0, .34)[1], .56, .03, .1, a)
-                S.box('panel', p(0, .3)[0], .787, p(0, .3)[1], .56, .035, .035, a)
-                for q in range(9):
-                    S.box('gloss', p(-.24 + q * .06, .33)[0], .79, p(-.24 + q * .06, .33)[1], .045, .062, .02, a, tint='#f4ead2')
-            for q in range(5):
-                S.box('gloss', x - .12 + (q % 3) * .1, .757, z - .05 + (q // 3) * .1, .05, .02 + .02 * (q % 2), .065, q * 23, tint='#f4ead2')
-    S.seats('table', 'tubchair', .06, top=.45)
+        pendant(S, 'brassdome', x, z, 1.8, .3, 42, AMBER, ceiling=H, bulb=.05)
+        S.aura((x, 2.0, z), (x, 2.02, z), .3, AMBER, .3)
+    S.seats('table', 'tubchair', .1, top=.5)
     S.prop('bookcase1', -X + .3, -7.4, 90)
     S.solid(-X, -X + .55, -8.6, -6.2)
     for i, (z, a) in enumerate(((-10.6, 'canvas2'), (-5.4, 'canvas3'))):
@@ -255,7 +273,7 @@ def build(layouts):
         pendant(S, 'pendantglobe', 12.5, z, 2.35, .95, 14, AMBER, ceiling=H, s=.5, spot=False)
     for x in (-3.6, 3.6):
         for z in (4.2,):
-            downlight(S, x, z, H, 200, '#ffeedd')
+            downlight(S, x, z, H, 340, '#ffe6cc')
     for x, z in ((0, -8.4), (-3.4, -8.4), (3.4, -8.4), (0, 4.6), (10.4, .5), (10.4, 5), (-11, 5.4), (10.5, -4)):
-        downlight(S, x, z, H, 260, '#ffeedd')
+        downlight(S, x, z, H, 420, '#ffe6cc')
     return S

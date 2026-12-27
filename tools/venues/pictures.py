@@ -77,14 +77,19 @@ for mid in sys.argv[4:] or SPECS:
     if SPECS[mid].get('lift'):  # a picture that is too dark for the light of our scenes: gamma, then a gain per colour
         g, *k = SPECS[mid]['lift']
         im = Image.fromarray((np.clip((np.asarray(im, float) / 255) ** (1 / g) * np.array(k), 0, 1) * 255 + .5).astype(np.uint8))
-    im.save(f'{out}/{mid}_c.jpg', quality=84, optimize=True, subsampling=1)
+    most = SPECS[mid].get('tex', 1024)
+    if im.width > most:
+        im = im.resize((most, im.height * most // im.width), Image.LANCZOS)
+    im.save(f'{out}/{mid}_c.jpg', quality=78, optimize=True, subsampling=1)
     total += os.path.getsize(f'{out}/{mid}_c.jpg')
     n = f'{work}/{mid}_n.png'
     if os.path.exists(n):
         im = Image.open(n).convert('RGB')
         cut = json.load(open(f'{work}/{mid}.json'))['cut']
+        if im.width > most:
+            im = im.resize((most, im.height * most // im.width), Image.BOX)
         if not cut and im.width >= 256:
             im = im.resize((im.width // 2, im.height // 2), Image.BOX)
-        im.save(f'{out}/{mid}_n.jpg', quality=82, optimize=True, subsampling=0)
+        im.save(f'{out}/{mid}_n.jpg', quality=72, optimize=True, subsampling=0)
         total += os.path.getsize(f'{out}/{mid}_n.jpg')
 print('pictures', total // 1024, 'KB')

@@ -12,14 +12,19 @@ import { TREATS, treatPrice } from '../engine/treats.ts';
 
 const root = new URL('../../../../', import.meta.url);
 const sql = readFileSync(new URL('supabase/migrations/20270216000000_places.sql', root), 'utf8');
-const block = (from: string): string => {
-  const i = sql.indexOf(from);
+const cafe = readFileSync(new URL('supabase/migrations/20270219000000_cafe_tables.sql', root), 'utf8');
+const block = (from: string, text = sql): string => {
+  const i = text.indexOf(from);
   assert.ok(i >= 0, from);
-  return sql.slice(i, sql.indexOf(';', i));
+  return text.slice(i, text.indexOf(';', i));
 };
 
 test('the database has the same tables and machines', () => {
-  const rows = [...block('insert into public.place_spots').matchAll(/\('([\w-]+)', '([\w-]+)', '(\w+)', (\d+), '[^']+', '(\w+)'\)/g)].map((m) => m.slice(1).join('|'));
+  const read = (text: string) => [...block('insert into public.place_spots', text).matchAll(/\('([\w-]+)', '([\w-]+)', '(\w+)', (\d+), '[^']+', '(\w+)'\)/g)].map((m) => m.slice(1).join('|'));
+  // what the first migration made, without the tables the café gave up, with the ones it got
+  const gone = new Set([...block('delete from public.place_spots', cafe).matchAll(/'(tavla-\w)'/g)].map((m) => m[1]!));
+  assert.equal(gone.size, 2);
+  const rows = [...read(sql).filter((r) => !gone.has(r.split('|')[1]!)), ...read(cafe)];
   const mine = Object.entries(SPOTS).flatMap(([venue, spots]) => spots.map((s) => [venue, s.id, s.game, s.players, s.metric].join('|')));
   assert.deepEqual(rows.sort(), mine.sort());
 });
@@ -62,10 +67,10 @@ test('the chairs of a table exist, belong to one table only, and stand at it', (
 
 test('standing: the nearest table in reach; sitting elsewhere: none', () => {
   const cafe = SPOTS.cafe!;
-  assert.equal(spotAt(cafe, 0, 1.2, null)?.id, 'okey');
-  assert.equal(spotAt(cafe, -4.4, -2, null)?.id, 'tavla-b');
+  assert.equal(spotAt(cafe, -1.6, -0.9, null)?.id, 'okey');
+  assert.equal(spotAt(cafe, -4.9, -2.9, null)?.id, 'tavla-b');
   assert.equal(spotAt(cafe, 40, 40, null), null);
-  assert.equal(spotAt(cafe, 0, 1.2, 'bench-1'), null);
+  assert.equal(spotAt(cafe, -1.6, -0.9, 'sofa-1'), null);
 });
 
 test('a free chair, the nearest first', () => {

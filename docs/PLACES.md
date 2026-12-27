@@ -17,7 +17,7 @@ A venue's own content hangs on the extension `world.places` (`WorldPlace`: `useP
 - Older apps: `create_room` makes the same private room for one hour at today's price.
 
 ## 3. Tables and machines (café, arcade)
-Each table or machine belongs to one game (`engine/spots.ts`, the same list in SQL; a test compares them): the café Okey and Tavla; the arcade air hockey, pool, basketball, bowling, racing, football heads and others.
+Each table or machine belongs to one game (`engine/spots.ts`, the same list in SQL; a test compares them): the café four square okey tables for four (one chair on each side) and three small tables for backgammon; the arcade air hockey, pool, basketball, bowling, racing, football heads and others.
 Sit down, "Play": the first one waits and everybody in the room sees "Ali is looking for a player" with a button that leads to the chair and into the match. A full table starts by itself; afterwards one is back on the same chair.
 The pill at the top ("Choose a table / machine") lists all of them; a tap walks there (`WorldEngine.goNear` for machines without chairs).
 Others can watch. **Boards:** the café's masters of the week (wins, new every Monday), the arcade's records per machine. Whoever loses a first place is told (`place_record_beaten`).

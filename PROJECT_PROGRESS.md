@@ -2186,7 +2186,22 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - Yan etki: YouTube'un altyazı, kalite ve tam ekran düğmeleri yok. Misafir videoya dokunursa yalnız kendisinde durabilir.
 - Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED` (iki kişi, YouTube yerine geçen oynatıcıyla: fark en çok 0,7 sn; gerçek YouTube tek kişiyle yatayda, yeni düğmelerle). **Doğrulanması gerekiyor:** telefonda hiçbiri denenmedi.
 
+## 10gc. Beş açık mekân yeniden yapıldı: ışık, doku, düzen (2026-12-27, dal `claude/great-ritchie-s5upte`, sahibin isteği ve birleştirme onayı: "diğer gizlemedigimiz 4 mekanı da ... tasarla ... düğün salonu çok beyaz ... hepsini yapınca merge et")
+- **Kapsam:** kafe, oyun salonu, gece kulübü, sinema, düğün salonu. Ev ve dokuz gizli mekân yeniden tasarlanmadı.
+- **Işık:** daha ince ışık haritası, ışığın yönü (`dir.jpg`), duvar ve zeminde kabartma, mobilyada köşe köşe ışık (`light.bin`), yansıtan zemin. Canlı ışık hesabı yine yok.
+- **Kafe:** okey ve oyun masaları kare, dört kişilik, her kenarda bir sandalye. Masa düzeni değiştiği için migration `20270219000000_cafe_tables.sql` (geri alması var).
+- **Düğün salonu:** beyaz yerine şampanya desenli duvar, bordo kadife, avizeler, parke. **Kulüp:** ışıklı bar, aynalı topun çevresinde halka ışıklar. **Sinema:** yeşil desenli fuaye, dama zemin. **Oyun salonu:** yeni halı, çalışan oyun ekranları, ışıklı tavanlar.
+- **Bütçe:** sınırlar yükseltilmedi. Oyun salonu 157 MB çıktı, altı modelin resmi küçültülerek 138 MB'a indi (sınır 140). Bütün mekânlar 58,5 MB (sınır 60).
+- Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (yerel Postgres 16: 305/305) + masaüstü Chromium'da görüntülendi.
+- **Doğrulanması gerekiyor:** telefonda hiç denenmedi: akıcılık, bellek, ısınma, yükleme süresi; en ağır ikisi kafe (135 MB) ve oyun salonu (138 MB).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-27 (yüz on dördüncü kayıt)
+- **Görev:** Beş açık mekân yeniden yapıldı (bölüm 10gc).
+- **Önemli dosyalar:** `tools/venues/`, `assets/venues/`, `src/features/world/rendering/three/venue/`, `supabase/migrations/20270219000000_cafe_tables.sql`, `docs/VENUE-SCENES.md`
+- **Son durum:** bölüm 10gc; sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-27 (yüz on üçüncü kayıt)
 - **Görev:** Sinemada kendi video düğmelerimiz (bölüm 10gb).
 - **Önemli dosyalar:** `src/features/places/components/youtube/{VideoDesk,VideoLayer}.tsx`, `public/watch/index.html`, `docs/PLACES.md`, RULES.md Q.7

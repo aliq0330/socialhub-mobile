@@ -50,6 +50,21 @@ uniform sampler2D uEnv;
 varying vec3 vW;
 varying vec3 vN;
 
+// the bumps of a normal picture, without stored tangents
+vec3 bump(vec3 n, vec2 m, vec2 at, float k0) {
+  vec3 q0 = dFdx(vW), q1 = dFdy(vW);
+  vec2 s0 = dFdx(at), s1 = dFdy(at);
+  vec3 a = cross(q1, n), b = cross(n, q0);
+  vec3 t = a * s0.x + b * s1.x;
+  vec3 c = a * s0.y + b * s1.y;
+  float det = max(dot(t, t), dot(c, c));
+  if (det <= 0.0) return n;
+  float k = inversesqrt(det);
+  vec2 e = m * 2.0 - 1.0;
+  // the picture's rows run downwards, so its green axis is turned
+  return normalize(n + (t * e.x - c * e.y) * k * k0);
+}
+
 vec3 toLinear(vec3 c) { return pow(c, vec3(2.2)); }
 
 // the room's own picture, seen along a mirrored ray that is bent to the walls of the room
@@ -106,7 +121,7 @@ void main() {
 }`;
 
 const SURFACE_FRAGMENT = COMMON + /* glsl */ `
-uniform sampler2D uMap, uLight;
+uniform sampler2D uMap, uLight, uDir, uBump;
 uniform float uGloss, uRough, uMetal, uAlpha;
 uniform vec3 uPulse;
 varying vec2 vUv, vUv2;
@@ -131,6 +146,21 @@ void main() {
   #else
     vec3 light = texture2D(uLight, vUv2).rgb;
     light = toLinear(light) * uRange;
+    float rough = uRough;
+    #ifdef BUMP
+      vec3 bm = texture2D(uBump, vUv).rgb;
+      vec3 nb = bump(n, bm.rg, vUv, 1.0);
+      rough = clamp(uRough + (bm.b - 0.5) * 0.7, 0.03, 1.0);
+      #ifdef DIR
+        // the baked light of a surface tilted a little to one side and to the other: a bump that looks at the lamp is brighter, one that looks away darker
+        vec3 T = normalize(abs(vN.y) > 0.9 ? vec3(1.0, 0.0, 0.0) - vN * vN.x : cross(vec3(0.0, 1.0, 0.0), vN));
+        vec3 B = cross(vN, T);
+        vec2 g = texture2D(uDir, vUv2).rg * 3.0 - 1.5;
+        light *= clamp(1.0 + dot(vec2(dot(nb, T), dot(nb, B)), g) * 1.5, 0.25, 2.2);
+      #endif
+      // a polished floor mirrors almost flat, with only a hint of its boards; tiles and leather keep their waves
+      n = normalize(mix(n, nb, abs(vN.y) > 0.9 ? 0.22 : 0.75));
+    #endif
     vec3 col = toLinear(vC.rgb);
     float lum = 0.5;
     #ifdef MAP
@@ -141,15 +171,19 @@ void main() {
       lum = dot(t, vec3(0.33));
       col *= toLinear(t);
     #endif
-    vec3 outc = col * light * (1.0 - uMetal);
+    #ifdef DIR
+      vec3 outc = col * light * (1.0 - uMetal * 0.65); // gilding shines in the light of the room even where its mirror picture is dark
+    #else
+      vec3 outc = col * light * (1.0 - uMetal);
+    #endif
     #ifdef MIRROR
       float f = pow(1.0 - max(dot(n, v), 0.0), 5.0);
       vec3 f0 = mix(vec3(0.04), col, uMetal);
-      vec3 r = roomAt(reflect(-v, n), uRough * 7.0 + (0.5 - lum) * 1.2);
+      vec3 r = roomAt(reflect(-v, n), rough * 7.0 + (0.5 - lum) * 1.2);
       float amount = uGloss * vC.a;
       // where the baked light is dim the mirror picture is dimmed too (under a table, in a corner)
       float open = clamp(dot(light, vec3(0.33)) * 2.2, 0.12, 1.0);
-      outc += r * (f0 + (1.0 - f0) * f * (1.0 - uRough * 0.7)) * amount * open;
+      outc += r * (f0 + (1.0 - f0) * f * (1.0 - rough * 0.7)) * amount * open;
     #endif
     gl_FragColor = finish(outc, 1.0);
   #endif
@@ -162,6 +196,9 @@ export interface SurfaceSpec {
   /** Pictures per metre, across and up. */
   repeat: [number, number];
   light: THREE.Texture | null;
+  /** Bumps (red, green) and roughness (blue) of the tiling picture, and where the baked light comes from. */
+  bump?: THREE.Texture | null;
+  dir?: THREE.Texture | null;
   gloss: number;
   rough: number;
   metal: number;
@@ -176,12 +213,16 @@ export function surfaceMaterial(u: VenueUniforms, s: SurfaceSpec): THREE.ShaderM
   if (s.kind === 'glass') defines.GLASS = '';
   if (s.map) defines.MAP = '';
   if (s.mirror && s.gloss > 0) defines.MIRROR = '';
+  if (s.bump && s.kind === 'surface') defines.BUMP = '';
+  if (s.bump && s.dir && s.kind === 'surface') defines.DIR = '';
   return new THREE.ShaderMaterial({
     defines,
     uniforms: {
       ...u,
       uMap: { value: s.map },
       uLight: { value: s.light },
+      uDir: { value: s.dir ?? null },
+      uBump: { value: s.bump ?? null },
       uRepeat: { value: new THREE.Vector2(...s.repeat) },
       uGloss: { value: s.gloss },
       uRough: { value: s.rough },
@@ -198,23 +239,37 @@ export function surfaceMaterial(u: VenueUniforms, s: SurfaceSpec): THREE.ShaderM
 
 const PROP_VERTEX = /* glsl */ `
 attribute vec4 aData;
+#ifdef CORNERS
+attribute float aCorner, aFrom;
+uniform highp sampler2D uCorners;
+#else
 attribute vec3 aL0, aL1, aL2, aL3, aL4, aL5;
+#endif
 uniform float uClock;
 varying vec2 vUv;
 varying vec3 vW, vN;
 varying vec4 vC;
-varying vec3 vX, vY, vZ;
+varying vec3 vX;
 void main() {
   vUv = uv;
   vC = aData;
   vec3 n = normalize(mat3(instanceMatrix) * normal);
   vN = n;
+  #ifdef CORNERS
+  // the light that was calculated for this very corner of this very piece
+  int at = int(aFrom + aCorner + 0.5);
+  int wide = textureSize(uCorners, 0).x;
+  vX = texelFetch(uCorners, ivec2(at % wide, at / wide), 0).rgb;
+  vX *= vX;
+  #else
   // light from the side a corner faces: the six directions blend by the square of the normal
+  vec3 vY, vZ;
   vX = n.x > 0.0 ? aL0 : aL1;
   vY = n.y > 0.0 ? aL2 : aL3;
   vZ = n.z > 0.0 ? aL4 : aL5;
   vec3 q = n * n;
   vX = vX * vX * q.x + vY * vY * q.y + vZ * vZ * q.z;
+  #endif
   vec4 w = instanceMatrix * vec4(position, 1.0);
   #ifdef WIND
     float h = max(w.y - instanceMatrix[3].y, 0.0);
@@ -236,23 +291,6 @@ varying vec2 vUv;
 varying vec4 vC;
 varying vec3 vX;
 
-#ifdef DETAIL
-// the bumps of the normal picture, without stored tangents
-vec3 bump(vec3 n, vec2 m) {
-  vec3 q0 = dFdx(vW), q1 = dFdy(vW);
-  vec2 s0 = dFdx(vUv), s1 = dFdy(vUv);
-  vec3 a = cross(q1, n), b = cross(n, q0);
-  vec3 t = a * s0.x + b * s1.x;
-  vec3 c = a * s0.y + b * s1.y;
-  float det = max(dot(t, t), dot(c, c));
-  if (det <= 0.0) return n;
-  float k = inversesqrt(det);
-  vec2 e = m * 2.0 - 1.0;
-  // the picture's rows run downwards, so its green axis is turned
-  return normalize(n + (t * e.x - c * e.y) * k * 0.9);
-}
-#endif
-
 void main() {
   #if defined(CUT) || defined(WIND)
     // a plant right before the camera dissolves, leaves and branches alike, so it never fills the screen
@@ -271,7 +309,7 @@ void main() {
       rough = 0.75;
     #else
       rough = d.b;
-      n = bump(n, d.rg);
+      n = bump(n, d.rg, vUv, 0.9);
     #endif
   #endif
   vec3 base = toLinear(texture2D(uMap, vUv).rgb);
@@ -282,7 +320,11 @@ void main() {
     gl_FragColor = finish(base * light * 0.35 + gr * gf + base * vC.g * 5.0, clamp(0.16 + gf + vC.g, 0.0, 0.95));
   #else
     float metal = vC.r;
-    float ao = vC.b;
+    #ifdef CORNERS
+      float ao = 1.0; // is in the light already
+    #else
+      float ao = vC.b;
+    #endif
     // the finer normal turns part of the light: brighter where a bump faces up
     #ifdef DETAIL
       light *= 1.0 + 0.55 * dot(n - normalize(vN), vec3(0.25, 0.85, 0.25));
@@ -317,6 +359,8 @@ export interface PropSpec {
   rough: number;
   mirror: boolean;
   wind: boolean;
+  /** The light on every corner (light.bin). */
+  corners: THREE.Texture | null;
 }
 
 export function propMaterial(u: VenueUniforms, s: PropSpec): THREE.ShaderMaterial {
@@ -326,9 +370,10 @@ export function propMaterial(u: VenueUniforms, s: PropSpec): THREE.ShaderMateria
   if (s.kind === 'glass') defines.GLASS = '';
   if (s.mirror) defines.MIRROR = '';
   if (s.wind) defines.WIND = '';
+  if (s.corners) defines.CORNERS = '';
   return new THREE.ShaderMaterial({
     defines,
-    uniforms: { ...u, uMap: { value: s.map }, uDetail: { value: s.detail }, uRough: { value: s.rough } },
+    uniforms: { ...u, uMap: { value: s.map }, uDetail: { value: s.detail }, uRough: { value: s.rough }, uCorners: { value: s.corners } },
     vertexShader: PROP_VERTEX,
     fragmentShader: PROP_FRAGMENT,
     transparent: s.kind === 'glass',

@@ -27,7 +27,12 @@ export interface VenueParts {
   light: THREE.Texture;
   env: THREE.Texture;
   sky: THREE.Texture | null;
+  /** Only venues with fine light: where the light on the building comes from, and the light on every corner of the furniture (three bytes each). */
+  dir?: THREE.Texture | null;
+  corners?: THREE.DataTexture | null;
   surfaces: ReadonlyMap<string, THREE.Texture>;
+  /** Bumps and roughness of the surfaces, by the same names. */
+  bumps?: ReadonlyMap<string, THREE.Texture>;
   models: ReadonlyMap<string, { file: GlbFile; color: THREE.Texture; detail: THREE.Texture | null }>;
 }
 
@@ -55,6 +60,27 @@ export interface VenueScene {
 
 export function spotLight(): SpotLight {
   return { up: new THREE.Color(), down: new THREE.Color(), dir: new THREE.Vector3(0, 1, 0), key: new THREE.Color(), fill: new THREE.Color() };
+}
+
+/** Corners per row of the picture that carries the light of the furniture. */
+const CORNER_ROW = 2048;
+
+/** light.bin (three bytes a corner) as a picture the corner shader reads by number. */
+export function cornerLight(bytes: Uint8Array): THREE.DataTexture {
+  const n = bytes.length / 3;
+  const rows = Math.max(1, Math.ceil(n / CORNER_ROW));
+  const px = new Uint8Array(CORNER_ROW * rows * 4);
+  for (let i = 0; i < n; i++) {
+    px[i * 4] = bytes[i * 3]!;
+    px[i * 4 + 1] = bytes[i * 3 + 1]!;
+    px[i * 4 + 2] = bytes[i * 3 + 2]!;
+    px[i * 4 + 3] = 255;
+  }
+  const t = new THREE.DataTexture(px, CORNER_ROW, rows);
+  t.minFilter = t.magFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  return t;
 }
 
 interface SurfaceExtras {
@@ -123,26 +149,27 @@ export function buildVenue(parts: VenueParts, quality: VenueQuality): VenueScene
 
   // ---- the furniture
   const lookup = new Map<string, THREE.Material>();
-  const propMat = (m: string, name: string, wind: boolean): THREE.Material => {
-    const key = `${m}|${name}|${wind}`;
+  const propMat = (m: string, name: string, wind: boolean, fine: boolean): THREE.Material => {
+    const key = `${m}|${name}|${wind}|${fine}`;
     let mat = lookup.get(key);
     if (!mat) {
       const model = parts.models.get(m)!;
       const kind = name === 'glass' || name === 'cut' ? name : 'solid';
       const rough = Number(model.file.extras.rough ?? 0.6);
-      mat = propMaterial(u, { kind, map: model.color, detail: kind === 'cut' || q.detail ? model.detail : null, rough, mirror: q.mirror && kind !== 'cut', wind });
+      mat = propMaterial(u, { kind, map: model.color, detail: kind === 'cut' || q.detail ? model.detail : null, rough, mirror: q.mirror && kind !== 'cut', wind, corners: fine ? parts.corners! : null });
       lookup.set(key, mat);
       materials.push(mat);
     }
     return mat;
   };
-  const fields: { field: PropField; m: string; wind: boolean }[] = [];
+  const fields: { field: PropField; m: string; wind: boolean; fine: boolean }[] = [];
   for (const b of data.props) {
     const model = parts.models.get(b.m);
     if (!model) continue; // a model that failed to load leaves a gap, not an empty venue
-    const field = buildProps(model.file, b, (name) => propMat(b.m, name, !!b.w));
+    const fine = b.v !== undefined && !!parts.corners;
+    const field = buildProps(model.file, fine ? b : { ...b, v: undefined }, (name) => propMat(b.m, name, !!b.w, fine));
     root.add(...field.objects);
-    fields.push({ field, m: b.m, wind: !!b.w });
+    fields.push({ field, m: b.m, wind: !!b.w, fine });
   }
 
   // ---- moving light
@@ -156,6 +183,8 @@ export function buildVenue(parts: VenueParts, quality: VenueQuality): VenueScene
         map: extras.tex ? (parts.surfaces.get(extras.tex) ?? null) : null,
         repeat: [1, 1],
         light: parts.light,
+        bump: q.detail && extras.tex ? (parts.bumps?.get(extras.tex) ?? null) : null,
+        dir: parts.dir ?? null,
         gloss: extras.gloss ?? 0,
         rough: extras.rough ?? 0,
         metal: extras.metal ?? 0,
@@ -198,7 +227,7 @@ export function buildVenue(parts: VenueParts, quality: VenueQuality): VenueScene
       materials = [];
       lookup.clear();
       dressShell();
-      for (const f of fields) for (const o of f.field.objects) o.material = propMat(f.m, o.userData.part as string, f.wind);
+      for (const f of fields) for (const o of f.field.objects) o.material = propMat(f.m, o.userData.part as string, f.wind, f.fine);
     },
     lightAt(x, z, out) {
       const fx = Math.max(0, Math.min(grid.nx - 1, (x - grid.x) / grid.stepx - 0.5));

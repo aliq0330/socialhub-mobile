@@ -2,9 +2,11 @@
 
   python bake.py <venue module> <models dir> <hdr dir> <layouts.json> <out dir> [--fast] [--env-only]
 
-Writes <out>/shell.npz (geometry), light.png (light map), env.png (the room's mirror picture) and scene.json; build.mjs turns them into the files the app loads.
+Writes <out>/shell.npz (geometry), light.png (light map), env.png (the room's mirror picture) and scene.json, and for a venue with `S.fine` also dir.png (how the light
+on the building changes when a surface is tilted) and corners.bin (the light on every corner of the furniture); build.mjs turns them into the files the app loads.
 """
 import base64, importlib, json, math, os, struct, sys, time
+from types import SimpleNamespace
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -261,6 +263,9 @@ def nodes(name):
     return m, t, o
 
 
+TILT = []  # (tree, tilted normal, where it goes) of every surface
+
+
 def surface(name, target):
     s = S.mats[name]
     m, t, o = nodes(name)
@@ -284,6 +289,10 @@ def surface(name, target):
         d = t.nodes.new('ShaderNodeBsdfDiffuse')
         t.links.new(col, d.inputs[0])
         t.links.new(d.outputs[0], o.inputs[0])
+        if target and S.fine:
+            tl = t.nodes.new('ShaderNodeAttribute')
+            tl.attribute_name = 'tilted'
+            TILT.append((t, tl.outputs['Vector'], d.inputs['Normal']))
         if target:
             b = t.nodes.new('ShaderNodeTexImage')
             b.image = bakeimg
@@ -390,6 +399,8 @@ def prop_material(mid, kind, tint):
 
 T2B = lambda a: np.stack([a[..., 0], -a[..., 2], a[..., 1]], -1)  # three.js model space -> Blender
 BOX = {}
+PRIMS = {}
+KIND = {}
 meshes = {}
 for mid in sorted({p['m'] for p in S.props}):
     prims, extras = read_glb(f'{MODELS_DIR}/{mid}.glb')
@@ -399,7 +410,10 @@ for mid in sorted({p['m'] for p in S.props}):
     for k, pr in enumerate(prims):
         V.append(pr['p']), U.append(pr['uv']), D.append(pr['c']), F.append(pr['i'].astype(int) + b), MI.append(np.full(len(pr['i']), k))
         b += len(pr['p'])
-        me.materials.append(prop_material(mid, pr['m'], None))
+        mt = prop_material(mid, pr['m'], None)
+        KIND[mt.name] = pr['m']
+        me.materials.append(mt)
+        PRIMS.setdefault(mid, []).append(SimpleNamespace(p=pr['p'], n=pr['n'], uv=pr['uv'], c=pr['c'], i=pr['i'], mat=mt, material_kind=pr['m']))
     V, U, D, F = map(np.concatenate, (V, U, D, F))
     BOX[mid] = (V.min(0), V.max(0))
     me.from_pydata(T2B(V).tolist(), [], F.tolist())
@@ -432,7 +446,51 @@ def place_matrix(p):
 
 
 CONV = np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1.0]])
+CORNERS = {}  # piece -> first corner in the joined mesh
+small = lambda p: max((BOX[p['m']][1] - BOX[p['m']][0]) * p['s']) < .3 or p.get('noshadow') or p['wind'] or all(x.material_kind == 'cut' for x in PRIMS[p['m']])
+fine = [i for i, p in enumerate(S.props) if S.fine and not small(p)]
+if fine:
+    # the pieces with light on their corners are one mesh: it is baked in one go
+    V, N, U, D, F, MI, mats = [], [], [], [], [], [], []
+    b = 0
+    for i in fine:
+        p = S.props[i]
+        M = place_matrix(p)
+        CORNERS[i] = b
+        for pr in PRIMS[p['m']]:
+            V.append(pr.p @ M[:3, :3].T + M[:3, 3])
+            n = pr.n @ M[:3, :3].T
+            N.append(n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9))
+            U.append(pr.uv), D.append(pr.c), F.append(pr.i.astype(int) + b)
+            mt = pr.mat
+            if mt not in mats:
+                mats.append(mt)
+            MI.append(np.full(len(pr.i), mats.index(mt)))
+            b += len(pr.p)
+    V, N, U, D, F, MI = map(np.concatenate, (V, N, U, D, F, MI))
+    me = bpy.data.meshes.new('corners')
+    me.from_pydata(T2B(V).tolist(), [], F.tolist())
+    for mt in mats:
+        me.materials.append(mt)
+    order = np.zeros(len(me.loops), int)
+    me.loops.foreach_get('vertex_index', order)
+    uv = me.uv_layers.new(name='uv')
+    a = U[order].copy()
+    a[:, 1] = 1 - a[:, 1]
+    uv.data.foreach_set('uv', a.ravel().astype(np.float32))
+    c = me.color_attributes.new('data', 'FLOAT_COLOR', 'POINT')
+    c.data.foreach_set('color', np.concatenate([D[:, :3], np.ones((len(D), 1))], 1).ravel().astype(np.float32))
+    me.polygons.foreach_set('material_index', MI.astype(np.int32))
+    me.polygons.foreach_set('use_smooth', np.ones(len(F), bool))
+    me.normals_split_custom_set_from_vertices(T2B(N).tolist())
+    pieces = bpy.data.objects.new('corners', me)
+    sc.collection.objects.link(pieces)
+    CV, CN, CF, CM = V, N, F, MI
+    CK = np.array([KIND[m.name] for m in mats])
+    say('corners', len(V), 'of', len(fine), 'pieces')
 for i, p in enumerate(S.props):
+    if i in CORNERS:
+        continue
     ob = bpy.data.objects.new(f"{p['m']}-{i}", meshes[p['m']])
     ob.matrix_world = Matrix((CONV @ place_matrix(p) @ np.linalg.inv(CONV)).tolist())
     if p.get('noshadow'):
@@ -690,6 +748,89 @@ if '--env-only' not in FLAGS:
             for ax in (0, 1):
                 r = soft(r, ax, 3.0 if r.shape[ax] > 12 else 1.6)
             L[y:y + h, x:x + w] = r
+    if S.fine:
+        # the same light on surfaces tilted along the wall (T) and up the wall (B): what the shader needs to light the bumps of brick, cloth and wood
+        me = shell.data
+        n = E2B(solid['n'])
+        up = np.abs(n[:, 2]) > .9
+        # the axes of the shader, which counts in three.js: T = x lying along the surface (floors) or up x normal (walls); B = normal x T
+        n3 = solid['n'] * [1, 1, -1]
+        T3 = np.where(up[:, None], np.array([1.0, 0, 0]) - n3 * n3[:, :1], np.cross(np.array([0, 1.0, 0]), n3))
+        T3 /= np.maximum(np.linalg.norm(T3, axis=1, keepdims=True), 1e-9)
+        B3 = np.cross(n3, T3)
+        at_ = me.attributes.new('tilted', 'FLOAT_VECTOR', 'POINT')
+        for t, a, b in TILT:
+            t.links.new(a, b)
+        lum0 = denoise(edges(A[:, :, :3].copy()), pyoidn.OIDN_FILTER_TYPE_RT_LIGHTMAP) @ np.array([.3, .59, .11])
+        G = []
+        for ax in (T3, B3):
+            t3 = n3 + ax * .7
+            t3 /= np.linalg.norm(t3, axis=1, keepdims=True)
+            at_.data.foreach_set('vector', T2B(t3).ravel().astype(np.float32))
+            me.update()
+            q = bake(shell, bakeimg, max(16, spp // 2))[:, :, :3]
+            q = denoise(edges(q.copy()), pyoidn.OIDN_FILTER_TYPE_RT_LIGHTMAP) @ np.array([.3, .59, .11])
+            G.append((q - lum0 * (1 / math.sqrt(1.49))) / np.maximum(lum0, lum0.mean() * .04) / (.7 / math.sqrt(1.49)))
+        D_ = np.stack(G, 2)
+        D_ = np.stack([edges(D_[:, :, i:i + 1].copy())[:, :, 0] for i in (0, 1)], 2)
+        D_ = (D_[0::2, 0::2] + D_[1::2, 0::2] + D_[0::2, 1::2] + D_[1::2, 1::2]) / 4
+        np.save(f'{OUT}/dir.npy', D_)
+        for t, a, b in TILT:
+            t.links.remove(b.links[0])
+        say('direction of the light')
+        if fine:
+            me = pieces.data
+            ca = me.color_attributes.new('light', 'FLOAT_COLOR', 'POINT')
+            me.color_attributes.active_color = ca
+            sc.cycles.samples = 24 if FAST else S.corner_samples
+            for x in bpy.data.objects:
+                x.select_set(False)
+            pieces.select_set(True)
+            bpy.context.view_layer.objects.active = pieces
+            bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS')
+            C = np.zeros(len(me.vertices) * 4, np.float32)
+            me.color_attributes['light'].data.foreach_get('color', C)
+            C = C.reshape(-1, 4)[:, :3].astype(float)
+            # one light for the corners that lie on one spot and look the same way; then a little smoothing along the mesh, which also closes the corners that stick in another thing
+            key = np.round(np.concatenate([CV * 2000, CN * 4], 1)).astype(np.int64)
+            _, first, spot = np.unique(key, axis=0, return_index=True, return_inverse=True)
+            spot = spot.ravel()
+            m = len(first)
+            sum_ = np.zeros((m, 3))
+            np.add.at(sum_, spot, C)
+            c = sum_ / np.bincount(spot, minlength=m)[:, None]
+            e = np.concatenate([CF[:, [0, 1]], CF[:, [1, 2]], CF[:, [2, 0]]])
+            e = np.unique(np.sort(spot[e], 1), axis=0)
+            e = e[e[:, 0] != e[:, 1]]
+            like = np.maximum(0, (CN[first][e[:, 0]] * CN[first][e[:, 1]]).sum(1)) ** 4
+            for step in range(3):
+                w_ = np.zeros(m)
+                acc = np.zeros((m, 3))
+                l = c.sum(1)
+                for a, b in ((0, 1), (1, 0)):
+                    np.add.at(w_, e[:, a], like)
+                    np.add.at(acc, e[:, a], c[e[:, b]] * like[:, None])
+                near = acc / np.maximum(w_, 1e-6)[:, None]
+                near[w_ < 1e-3] = c[w_ < 1e-3]
+                stuck = (l < .25 * near.sum(1))[:, None]
+                c = np.where(stuck, near * .7 + c * .3, c * .6 + near * .4)
+            C = c[spot]
+            # leaves and glass take the light of the six sides, as everywhere else
+            loose = np.zeros(len(CV), bool)
+            for k in range(len(CK)):
+                if CK[k] != 'solid':
+                    loose[np.unique(CF[CM == k])] = True
+            for i in fine:
+                a = CORNERS[i]
+                b = a + sum(len(x.p) for x in PRIMS[S.props[i]['m']])
+                w_ = loose[a:b]
+                if w_.any():
+                    n = CN[a:b][w_]
+                    q = n * n
+                    l6 = props6[i]
+                    C[a:b][w_] = sum(np.where((n[:, k:k + 1] > 0), l6[2 * k], l6[2 * k + 1]) * q[:, k:k + 1] for k in range(3))
+            np.save(f'{OUT}/corners.npy', C)
+            say('light on corners')
     L = L * gain
     np.save(f'{OUT}/light.npy', L)
 
@@ -703,17 +844,18 @@ co.location = B(at)
 co.rotation_euler = Euler((math.pi / 2, 0, 0))  # looks along Blender +y = engine +z, up = +z
 sc.collection.objects.link(co)
 sc.camera = co
-sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = (512, 256, 100)
+EW = 1024 if S.fine else 512
+sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = (EW, EW // 2, 100)
 sc.cycles.samples = 48 if FAST else 160
 sc.render.image_settings.file_format = 'OPEN_EXR'
 sc.render.image_settings.color_mode = 'RGB'
 sc.render.filepath = os.path.abspath(f'{OUT}/env.exr')
 bpy.ops.render.render(write_still=True)
 im = bpy.data.images.load(sc.render.filepath)
-px = np.empty(512 * 256 * 4, np.float32)
+px = np.empty(EW * EW // 2 * 4, np.float32)
 im.pixels.foreach_get(px)
 os.remove(sc.render.filepath)
-Env = denoise(px.reshape(256, 512, 4)[::-1, :, :3], pyoidn.OIDN_FILTER_TYPE_RT) * gain
+Env = denoise(px.reshape(EW // 2, EW, 4)[::-1, :, :3], pyoidn.OIDN_FILTER_TYPE_RT) * gain
 np.save(f'{OUT}/env.npy', Env)
 say('mirror picture')
 
@@ -727,11 +869,26 @@ erng = float(np.clip(np.percentile(Env.max(2), 99.6), 1.0, 12.0))
 Image.fromarray(enc(Env, (erng, .5))).save(f'{OUT}/env.png')
 b64 = lambda a: base64.b64encode(enc(a * gain, (rng, .5)).tobytes()).decode()
 batches = {}
+where = {}
 for i, p in enumerate(S.props):
-    b = batches.setdefault((p['m'], bool(p['wind'])), dict(m=p['m'], i=[], l=[], w=1 if p['wind'] else 0))
+    key = (p['m'], bool(p['wind']), i in CORNERS)
+    where.setdefault(key, []).append(i)
+    b = batches.setdefault(key, dict(m=p['m'], i=[], l=[], w=1 if p['wind'] else 0))
     b['i'] += [round(p['x'], 3), round(p['y'], 3), round(-p['z'], 3), round(math.pi - math.radians(p['ry']), 4), round(p['s'], 3), round(math.radians(p['tilt']), 4)]
     b['l'].append(props6[i])
 props = []
+if S.fine:
+    C = np.load(f'{OUT}/corners.npy') if fine else np.zeros((0, 3))
+    Image.fromarray(np.dstack([np.clip(np.load(f'{OUT}/dir.npy') / 3 + .5, 0, 1) * 255 + .5, np.full((SIZE // 2, SIZE // 2, 1), 128.0)]).astype(np.uint8)).save(f'{OUT}/dir.png')
+    run, out = 0, []
+    for key, b in batches.items():
+        if key[2]:
+            b['v'] = run
+            for i in where[key]:
+                n = sum(len(x.p) for x in PRIMS[key[0]])
+                out.append(enc(C[CORNERS[i]:CORNERS[i] + n] * gain, (rng, .5)))
+                run += n
+    open(f'{OUT}/corners.bin', 'wb').write(np.concatenate(out).tobytes() if out else b'')
 for b in batches.values():
     b['l'] = b64(np.array(b['l']))
     if not b['w']:
@@ -748,7 +905,7 @@ g3 = grid6[::-1]  # rows run along three.js +z = engine -z
 scene = dict(id=S.id, room=three_box(S.room), env=dict(at=[at[0], at[1], -at[2]], range=round(erng, 3), box=three_box(S.envbox or S.room), strength=S.envgain), range=round(rng, 4), exposure=S.exposure,
              props=props, fx=S.fx, occ=[three_box(o) for o in S.occ], grid=dict(x=gx0, z=-gz1, stepx=round(gsx, 4), stepz=round(gsz, 4), nx=gnx, nz=gnz, l=b64(g3)),
              sky=dict(name=S.sky['name'], band=SKY[S.sky['name']]['band'], turn=S.sky.get('turn', 0), gain=S.sky.get('gain', 1), **({'tint': S.sky['tint']} if S.sky.get('tint') else {})) if S.sky else None,
-             fog=S.fog)
+             fog=S.fog, **({'fine': 1} if S.fine else {}))
 mats = {n: dict(kind=m.kind, tex=m.tex, gloss=m.gloss, rough=m.rough, metal=m.metal, double=m.double, picture=m.picture) for n, m in S.mats.items() if any(p['mat'] == n for p in S.patches)}
 json.dump(dict(scene=scene, mats=mats, seats=S.seat_tops, solids=[[round(v, 3) for v in s] for s in S.solids + [tuple_ for tuple_ in S.colliders_extra]]), open(f'{OUT}/scene.json', 'w'))
 arr = {}

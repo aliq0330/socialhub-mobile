@@ -5,7 +5,8 @@
  *   assets/venues/<venue>/scene.glb   the building, and in its extras where the furniture stands and how it is lit
  *   assets/venues/<venue>/light.jpg   the light map (written by Pillow in bake order, see pictures below)
  *   assets/venues/<venue>/env.jpg     the room's mirror picture
- *   assets/venues/models/             only the models some venue really uses
+ *   assets/venues/<venue>/dir.jpg, light.bin   fine light only: where the light on the building comes from, and the light on every corner of the furniture
+ *   assets/venues/models/             only the models some venue or the homes' catalogue really uses; assets/venues/textures/ likewise for the venues
  *   src/features/world/rendering/three/venue/assets.ts   the list of all files for Metro
  *   src/features/world/engine/layouts/solids.ts          the solid boxes of the furniture for the walking engine, and the cushion heights
  * Without venue names it only refreshes the two lists and the model folder from what is already in assets/venues.
@@ -27,6 +28,22 @@ fs.mkdirSync(MODELS, { recursive: true });
 
 /** Longest triangle side near the people (metres); far away it may be half the distance to the room. */
 const MAX_SIDE = 6;
+/** Leaves, bottles and lamps of light: many copies, and no eye sees light change along them. The light from six sides is enough and saves about 2 MB. */
+const PLAIN = new Set(['flowerbunch', 'tree_bush2', 'tree_ficus', 'pachira', 'bottleset', 'bottlesb', 'bottlesc', 'winebottles', 'chandelier3']);
+/** The light on corners without the pieces of PLAIN; the batches that stay are told where theirs begins now. */
+function compact(props, all) {
+  const fine = props.filter((b) => b.v !== undefined).sort((a, b) => a.v - b.v);
+  const parts = [];
+  let run = 0;
+  fine.map((b, i) => [b, b.v, fine[i + 1]?.v ?? all.length / 3]).forEach(([b, from, to]) => {
+    if (PLAIN.has(b.m)) return void delete b.v;
+    b.v = run;
+    run += to - from;
+    parts.push(all.subarray(from * 3, to * 3));
+  });
+  return Buffer.concat(parts);
+}
+
 /**
  * Cuts big triangles: a floor made of two triangles has corners right beside the camera, and there its depth is so coarse on some devices that it covers the rug
  * lying 1 cm above it. A side is cut or kept by its own length and place only, so two triangles that share it stay joined.
@@ -121,17 +138,20 @@ for (const id of only) {
   fs.mkdirSync(dst, { recursive: true });
   scene.id = id;
   const cut = groups.map((g) => cutBig(g, scene.room));
+  if (scene.fine) fs.writeFileSync(path.join(dst, 'light.bin'), compact(scene.props, fs.readFileSync(path.join(dir, 'corners.bin'))));
   const glb = writeGlb(cut, { ...scene, solids, seats });
   fs.writeFileSync(path.join(dst, 'scene.glb'), glb);
   execFileSync(process.env.VENUE_PYTHON ?? 'python3', ['-I', '-c', `
-import sys
+import os, sys
 from PIL import Image
 a, b = sys.argv[1:3]
-Image.open(a + '/light.png').save(b + '/light.jpg', quality=88, optimize=True, subsampling=0)
+Image.open(a + '/light.png').save(b + '/light.jpg', quality=82 if os.path.exists(a + '/dir.png') else 88, optimize=True, subsampling=0)
 Image.open(a + '/env.png').save(b + '/env.jpg', quality=86, optimize=True, subsampling=0)
+if os.path.exists(a + '/dir.png'):
+    Image.open(a + '/dir.png').save(b + '/dir.jpg', quality=74, optimize=True, subsampling=0)
 `, dir, dst]);
-  const size = ['scene.glb', 'light.jpg', 'env.jpg'].map((f) => Math.round(fs.statSync(path.join(dst, f)).size / 1024));
-  console.log(id, 'KB glb/light/env', size.join('/'), 'triangles', cut.reduce((s, g) => s + g.lods[0].length / 3, 0), 'surfaces', groups.length, 'furniture', scene.props.reduce((s, b) => s + b.i.length / 6, 0), 'of', scene.props.length, 'kinds');
+  const size = ['scene.glb', 'light.jpg', 'env.jpg', ...(scene.fine ? ['dir.jpg', 'light.bin'] : [])].map((f) => Math.round(fs.statSync(path.join(dst, f)).size / 1024));
+  console.log(id, 'KB glb/light/env/dir/corners', size.join('/'), 'triangles', cut.reduce((s, g) => s + g.lods[0].length / 3, 0), 'surfaces', groups.length, 'furniture', scene.props.reduce((s, b) => s + b.i.length / 6, 0), 'of', scene.props.length, 'kinds');
 }
 
 // ---------------------------------------------------------------- lists
@@ -152,6 +172,8 @@ for (const s of scenes.values()) {
   if (s.extras.sky) skies.add(s.extras.sky.name);
 }
 for (const m of used) for (const e of ['.glb', '_c.jpg', '_n.jpg']) if (models && fs.existsSync(path.join(models, m + e))) fs.copyFileSync(path.join(models, m + e), path.join(MODELS, m + e));
+// people furnish their homes with these models too (tools/homes/venue_items.json): one that no venue shows any more stays for them
+for (const [m, [, more]] of Object.entries(JSON.parse(fs.readFileSync(new URL('../homes/venue_items.json', import.meta.url), 'utf8')))) if (!more.root || more.root === 'venues') used.add(m);
 for (const f of fs.readdirSync(MODELS)) if (!used.has(f.replace(/(\.glb|_c\.jpg|_n\.jpg)$/, ''))) fs.rmSync(path.join(MODELS, f));
 
 const at = '../../../../../../assets/venues/packs';
@@ -160,6 +182,11 @@ const has = (f) => fs.existsSync(path.join(OUT, f));
 const line = (k, v) => `  ${q(k)}: ${v},`;
 const file = (f) => `'${f}'`;
 const pack = (f) => `require('${at}/${f}.bin')`;
+const fineTex = new Set([...scenes.values()].filter((s) => s.extras.fine).flatMap((s) => s.mats.map((m) => m.extras?.tex)));
+const bumps = [...surfaces].sort().filter((t) => fineTex.has(t) && has(`textures/${t}_n.jpg`)).map((t) => line(t, file(`textures/${t}_n.jpg`)));
+// pictures of walls and floors that no venue shows are not carried along (their recipes stay in textures.json)
+const wanted = new Set([...surfaces].flatMap((t) => [`${t}.jpg`, ...(fineTex.has(t) ? [`${t}_n.jpg`] : [])]));
+for (const f of fs.readdirSync(path.join(OUT, 'textures'))) if (!wanted.has(f)) fs.rmSync(path.join(OUT, 'textures', f));
 const tex = [...surfaces].sort().map((t) => line(t, file(has(`textures/${t}.jpg`) ? `textures/${t}.jpg` : `art/${t}.jpg`)));
 fs.writeFileSync(
   path.join(ROOT, 'src/features/world/rendering/three/venue/assets.ts'),
@@ -172,10 +199,13 @@ export interface SceneFiles {
   scene: FileRef;
   light: FileRef;
   env: FileRef;
+  /** Fine light: where the light on the building comes from, and the light on every corner of the furniture. */
+  dir?: FileRef;
+  corners?: FileRef;
 }
 
 export const VENUE_SCENES: Readonly<Record<string, SceneFiles>> = {
-${[...scenes.keys()].map((id) => line(id, `{ scene: ${file(`${id}/scene.glb`)}, light: ${file(`${id}/light.jpg`)}, env: ${file(`${id}/env.jpg`)} }`)).join('\n')}
+${[...scenes.keys()].map((id) => line(id, `{ scene: ${file(`${id}/scene.glb`)}, light: ${file(`${id}/light.jpg`)}, env: ${file(`${id}/env.jpg`)}${scenes.get(id).extras.fine ? `, dir: ${file(`${id}/dir.jpg`)}, corners: ${file(`${id}/light.bin`)}` : ''} }`)).join('\n')}
 };
 
 /** A model's mesh, its colours and its bumps (or the cut-out of leaves). */
@@ -185,6 +215,11 @@ ${[...used].sort().map((m) => line(m, `[${file(`models/${m}.glb`)}, ${file(`mode
 
 export const VENUE_SURFACES: Readonly<Record<string, FileRef>> = {
 ${tex.join('\n')}
+};
+
+/** Bumps and roughness of the surfaces (only venues with fine light read them). */
+export const VENUE_BUMPS: Readonly<Record<string, FileRef>> = {
+${bumps.join('\n')}
 };
 
 /** Single pictures (paintings, posters, signs): they are shown once, never repeated. */

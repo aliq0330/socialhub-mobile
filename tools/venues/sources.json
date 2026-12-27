@@ -203,6 +203,13 @@
 "licence": "cc0",
 "got": "2026-12-21"
 },
+"bookset": {
+"name": "Book Encyclopedia Set 01",
+"by": "John Malcolm",
+"url": "https://polyhaven.com/a/book_encyclopedia_set_01",
+"licence": "cc0",
+"got": "2026-12-27"
+},
 "bookshelfworn": {
 "name": "Wooden Bookshelf Worn",
 "by": "Ulan Cabanilla",
@@ -252,6 +259,20 @@
 "licence": "cc0",
 "got": "2026-12-21"
 },
+"brassvase": {
+"name": "Brass Vase 01",
+"by": "Rico Cilliers",
+"url": "https://polyhaven.com/a/brass_vase_01",
+"licence": "cc0",
+"got": "2026-12-27"
+},
+"brassvaseb": {
+"name": "Brass Vase 03",
+"by": "Rico Cilliers",
+"url": "https://polyhaven.com/a/brass_vase_03",
+"licence": "cc0",
+"got": "2026-12-27"
+},
 "bridge": {
 "name": "Traditional Japanese Bridge",
 "by": "matthewnixon",
@@ -300,6 +321,13 @@
 "url": "https://polyhaven.com/a/drawer_cabinet",
 "licence": "cc0",
 "got": "2026-12-21"
+},
+"cafechair": {
+"name": "Painted Wooden Chair 01",
+"by": "Kuutti Siitonen",
+"url": "https://polyhaven.com/a/painted_wooden_chair_01",
+"licence": "cc0",
+"got": "2026-12-27"
 },
 "calathea": {
 "name": "Calathea Orbifolia 01",
@@ -482,6 +510,13 @@
 "url": "https://polyhaven.com/a/gaming_console",
 "licence": "cc0",
 "got": "2026-12-21"
+},
+"console2": {
+"name": "Classic Console 01",
+"by": "Kirill Sannikov",
+"url": "https://polyhaven.com/a/ClassicConsole_01",
+"licence": "cc0",
+"got": "2026-12-27"
 },
 "consoletable": {
 "name": "Classic Console 01",
@@ -818,6 +853,20 @@
 "url": "https://polyhaven.com/a/garden_gnome",
 "licence": "cc0",
 "got": "2026-12-21"
+},
+"goblets": {
+"name": "Brass Goblets",
+"by": "Tina",
+"url": "https://polyhaven.com/a/brass_goblets",
+"licence": "cc0",
+"got": "2026-12-27"
+},
+"goldmirror": {
+"name": "Ornate Mirror 01",
+"by": "James Ray Cock",
+"url": "https://polyhaven.com/a/ornate_mirror_01",
+"licence": "cc0",
+"got": "2026-12-27"
 },
 "goldvase": {
 "name": "Brass Vase 01",
@@ -1813,11 +1862,25 @@
 "url": "https://polyhaven.com/a/wood_floor_deck",
 "licence": "cc0"
 },
+"boucle": {
+"name": "Curly Teddy Natural",
+"by": "colormass, Rico Cilliers",
+"url": "https://polyhaven.com/a/curly_teddy_natural",
+"licence": "cc0",
+"got": "2026-12-27"
+},
 "brick": {
 "name": "Red Brick",
 "by": "Rob Tuytel",
 "url": "https://polyhaven.com/a/red_brick",
 "licence": "cc0"
+},
+"brickdark": {
+"name": "Brick Wall 10",
+"by": "Dimitrios Savva",
+"url": "https://polyhaven.com/a/brick_wall_10",
+"licence": "cc0",
+"got": "2026-12-27"
 },
 "brickold": {
 "name": "Brick Wall 006",
@@ -1915,6 +1978,20 @@
 "url": "https://polyhaven.com/a/herringbone_parquet",
 "licence": "cc0"
 },
+"jacquard": {
+"name": "Quatrefoil Jacquard Fabric",
+"by": "colormass, Rico Cilliers",
+"url": "https://polyhaven.com/a/quatrefoil_jacquard_fabric",
+"licence": "cc0",
+"got": "2026-12-27"
+},
+"leather": {
+"name": "Leather White",
+"by": "Rob Tuytel",
+"url": "https://polyhaven.com/a/leather_white",
+"licence": "cc0",
+"got": "2026-12-27"
+},
 "marblebeige": {
 "name": "Marble020",
 "by": "ambientCG",
@@ -2005,6 +2082,13 @@
 "url": "https://ambientcg.com/view?id=PaintedPlaster017",
 "licence": "cc0"
 },
+"rosewood": {
+"name": "Rosewood Veneer1",
+"by": "Jenelle van Heerden",
+"url": "https://polyhaven.com/a/rosewood_veneer1",
+"licence": "cc0",
+"got": "2026-12-27"
+},
 "sand": {
 "name": "Ground080",
 "by": "ambientCG",
@@ -2053,11 +2137,32 @@
 "url": "https://polyhaven.com/a/running_track",
 "licence": "cc0"
 },
+"velvet": {
+"name": "Velour Velvet",
+"by": "colormass, Rico Cilliers",
+"url": "https://polyhaven.com/a/velour_velvet",
+"licence": "cc0",
+"got": "2026-12-27"
+},
 "walnut": {
 "name": "Wood066",
 "by": "ambientCG",
 "url": "https://ambientcg.com/view?id=Wood066",
 "licence": "cc0"
+},
+"walnutfine": {
+"name": "Smoked Walnut Veneer",
+"by": "Jenelle van Heerden",
+"url": "https://polyhaven.com/a/smoked_walnut_veneer",
+"licence": "cc0",
+"got": "2026-12-27"
+},
+"wool": {
+"name": "Poly Wool Herringbone",
+"by": "colormass, Rico Cilliers",
+"url": "https://polyhaven.com/a/poly_wool_herringbone",
+"licence": "cc0",
+"got": "2026-12-27"
 }
 },
 "skies": {
