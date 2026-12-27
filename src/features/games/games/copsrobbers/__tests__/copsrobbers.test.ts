@@ -8,6 +8,7 @@ import { BAG, BTN, GEM_WORTH, HZ, JEWEL, M, SEATS, SEIZED, TIME, copsrobbersSim,
 import { AIRS, DAYS, skyOf } from '../engine/sky.ts';
 import { coarse, digest, hintOf } from '../view/hud.ts';
 import { DEN, EDGE, FIZZ, GEM, HOLES, HOUSES, JAIL, JAIL_DOOR, PLACES, ROOF, START, WIRES, floorAt, free, inDen } from '../engine/town.ts';
+import { LAP, TRUCK, beside, park, placeOf, roll, stands } from '../engine/truck.ts';
 
 let seed = 5;
 const rand = (): number => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 2 ** 32; };
@@ -23,6 +24,8 @@ function ready(settings: Record<string, string | number> = {}, people = 2): Stat
   return s;
 }
 const put = (s: State, seat: number, x: number, z: number, y = 0): void => { Object.assign(s.men[seat]!, { x, z, y, vx: 0, vz: 0, vy: 0, g: 1 }); };
+/** Beside the truck, `off` metres from its middle to the side. */
+const atTruck = (s: State, seat: number, off = 1.6): void => { const [x, z, r] = placeOf(s.van.at); put(s, seat, x + Math.cos(r) * off, z - Math.sin(r) * off); };
 const run = (s: State, n: number, inputs: readonly Input[] = []): void => { for (let i = 0; i < n; i += 1) step(s, inputs); };
 const kinds = (s: State): string[] => s.ev.map((e) => e[1]);
 
@@ -86,7 +89,7 @@ describe('rules', () => {
     assert.ok(Math.abs(s.men[0]!.x - a.x) > 2);
     assert.ok(Math.abs(s.men[1]!.x - b.x) < 0.01);
   });
-  it('gold is taken in a circle, fills again, and counts at home; three fit into a sack', () => {
+  it('gold is taken in a circle, fills again, and counts in the truck; three fit into a sack', () => {
     const s = ready();
     const p = PLACES[0]!;
     put(s, 0, p.x, p.z);
@@ -100,9 +103,10 @@ describe('rules', () => {
     assert.equal(s.men[0]!.bag, BAG, 'no more than three');
     put(s, 0, DEN.x - 1, DEN.z);
     run(s, 1);
-    assert.equal(s.loot[0], BAG);
+    assert.equal(s.loot[0], 0, 'the depot takes nothing');
+    for (let n = 1; n <= BAG; n += 1) { atTruck(s, 0); run(s, 1); assert.equal(s.loot[0], n, 'one after the other'); atTruck(s, 0); run(s, 1); assert.equal(s.loot[0], n); for (let i = 0; i < TRUCK.gap; i += 1) { put(s, 0, 0, 0); run(s, 1); } }
     assert.equal(s.men[0]!.bag, 0);
-    s.t = TIME.last; s.men[0]!.bag = 1;
+    s.t = TIME.last; s.men[0]!.bag = 1; atTruck(s, 0);
     run(s, 1);
     assert.equal(s.loot[0], BAG + 2, 'double at the end');
   });
@@ -123,11 +127,17 @@ describe('rules', () => {
     run(s, TIME.dive + 2, [REST, [100, 0, 0]]);
     assert.equal(s.men[1]!.m, M.down);
   });
-  it('nobody is caught in the depot or just after leaving the cage', () => {
+  it('nobody is caught in the depot, but not for long', () => {
     const s = ready();
     put(s, 0, DEN.x + 1, DEN.z); put(s, 1, DEN.x + 5, DEN.z);
     for (let i = 0; i < 90; i += 1) step(s, [REST, [-100, 0, i % 2 ? BTN.main : 0]]);
     assert.equal(s.men[0]!.held + s.men[0]!.jail, 0);
+    assert.ok(kinds(s).includes('hide'));
+    run(s, TIME.hide);
+    for (const i of [2, 4, 6]) put(s, i, 0, 0);
+    put(s, 1, DEN.x + 2.4, DEN.z); s.men[1]!.cm = 0; s.men[1]!.down = 0; s.men[1]!.b = 0;
+    run(s, 8, [REST, [-100, 0, BTN.main]]);
+    assert.ok(s.men[0]!.held > 0);
   });
   it('a friend opens the cage; alone one comes out later', () => {
     const s = ready();
@@ -147,11 +157,58 @@ describe('rules', () => {
     step(s, []);
     assert.equal(s.loot[0], 10 - SEIZED);
     assert.equal(s.gangs[0], 1);
-    assert.ok(s.men.every((p) => p.jail === 0));
+    assert.ok(s.men.every((p) => p.jail === 0 && p.rush === 0));
+    // an empty truck: the next gold is theirs
+    s.loot[0] = 1; s.debt = 0;
+    for (const p of s.men) if (p.side === 0) p.jail = 60;
+    step(s, []);
+    assert.deepEqual([s.loot[0], s.debt], [0, SEIZED - 1]);
+    for (let n = 0; n < SEIZED; n += 1) { s.men[0]!.bag = 1; s.men[0]!.toss = 0; atTruck(s, 0); step(s, []); }
+    assert.deepEqual([s.loot[0], s.debt], [1, 0]);
+  });
+  it('the truck keeps to the street, pushes people aside and is where the phone thinks it is', () => {
+    for (let m = 0; m < LAP; m += 0.25) {
+      const [x, z, r] = placeOf(m);
+      for (let a = -TRUCK.long; a <= TRUCK.long + 0.01; a += TRUCK.long / 5) for (const w of [-TRUCK.wide, 0, TRUCK.wide]) {
+        const [px, pz] = [x + Math.cos(r) * w + Math.sin(r) * a, z - Math.sin(r) * w + Math.cos(r) * a];
+        assert.ok(free(px, pz, 0, 0.02), `${m}: ${px},${pz}`);
+      }
+    }
+    const v = park(0); let rests = 0;
+    for (let k = 0; k < TRUCK.round; k += 1) { if (stands(v)) rests += 1; roll(v); }
+    assert.equal(rests, TRUCK.stop);
+    const s = ready(); s.van.k = TRUCK.stop;
+    const [x, z] = placeOf(s.van.at + 3.2);
+    put(s, 0, x, z);
+    const phone = view(s, 0);
+    for (let k = 0; k < 120; k += 1) { step(s, []); copsrobbersSim.predict!(phone, REST); assert.ok(beside(s.van, s.men[0]!.x, s.men[0]!.z) > 0.2, `${k}`); }
+    assert.ok(Math.abs(phone.van.at - s.van.at) < 0.01);
+    assert.ok(Math.hypot(phone.own!.x - s.men[0]!.x, phone.own!.z - s.men[0]!.z) < 0.02);
+  });
+  it('police who stay at the truck hear the horn and stand in gas; who leaves in time does not', () => {
+    const s = ready();
+    const stay = (n: number, input: Input = REST): void => { for (let i = 0; i < n; i += 1) { atTruck(s, 1, 3); step(s, [REST, input]); } };
+    stay(TRUCK.warn + 1);
+    assert.ok(s.van.horn > 0 && kinds(s).includes('horn'));
+    stay(TRUCK.horn);
+    assert.ok(s.van.fog > 0 && kinds(s).includes('gas'));
+    stay(1, [100, 0, BTN.main]);
+    assert.equal(s.men[1]!.slow, 3);
+    assert.equal(s.men[1]!.dive, 0, 'no diving in the gas');
+    stay(TRUCK.fog - TRUCK.choke / 2);
+    assert.equal(s.men[1]!.slow, 3, 'as long as it hangs there');
+    put(s, 1, 0, 0); run(s, TRUCK.choke + 2);
+    assert.equal(s.men[1]!.slow, 0);
+    s.van.rest = 0;
+    stay(TRUCK.warn + 1);
+    assert.ok(s.van.horn > 0);
+    for (let i = 0; i < TRUCK.horn + 2; i += 1) { put(s, 1, 0, 0); step(s, []); }
+    assert.ok(s.van.fog > 0);
+    assert.equal(s.men[1]!.slow, 0);
   });
   it('whoever waits at a door gets slow; whistle marks, smoke slows', () => {
     const s = ready();
-    put(s, 0, -10, 0); put(s, 1, DEN.x + 7, DEN.z);
+    put(s, 0, -10, 0); put(s, 1, JAIL_DOOR.x - 3, JAIL_DOOR.z); s.men[2]!.jail = TIME.jail; put(s, 2, 30, 5);
     run(s, TIME.camp + 1);
     assert.equal(s.men[1]!.slow, 2);
     put(s, 1, 0, 0); put(s, 0, 6, 0);
@@ -187,7 +244,7 @@ describe('rules', () => {
     const s = create({ wish: 'thief' }, SEATS, 3, 2);
     run(s, TIME.meet + 30);
     assert.equal(s.ph, 'head');
-    s.men[0]!.bag = 1; put(s, 0, DEN.x - 1, DEN.z);
+    s.men[0]!.bag = 1; atTruck(s, 0);
     run(s, 2);
     assert.equal(s.gem, 0);
     assert.equal(s.loot[0], 1);
@@ -198,7 +255,7 @@ describe('rules', () => {
     put(s, 0, GEM.x, GEM.z); put(s, 1, 20, 17);
     run(s, TIME.gemSecs + 4);
     assert.equal(s.men[0]!.gem, 1);
-    put(s, 0, DEN.x - 1, DEN.z);
+    atTruck(s, 0);
     run(s, 1);
     assert.equal(s.loot[0], GEM_WORTH);
   });
@@ -221,12 +278,13 @@ describe('rules', () => {
     assert.deepEqual(lost.won, lost.thieves[1]);
     const even = play(4, 4);
     assert.equal(even.ph, 'swap');
-    run(even, TIME.swap + TIME.meet + TIME.head + 1);
+    run(even, TIME.swap + TIME.meet + 2);
+    assert.equal(even.ph, 'play', 'nobody goes first');
     assert.equal(even.half, 3);
     assert.ok(even.drops.some((d) => d[4] === JEWEL));
     const thieves = even.thieves[2]!;
     const seat = thieves[0]!;
-    even.men[seat]!.gem = 1; put(even, seat, DEN.x - 1, DEN.z);
+    even.men[seat]!.gem = 1; atTruck(even, seat);
     step(even, []);
     assert.equal(even.ph, 'end');
     assert.deepEqual(even.won, thieves);

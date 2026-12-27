@@ -1,6 +1,6 @@
 import type { KitSpec } from '../../kit/useMatchKit';
 
-export type CopsSound = 'tap' | 'tick' | 'win' | 'lose' | 'cheer' | 'roar' | 'whistle' | 'klaxon' | 'coins' | 'cash' | 'grab' | 'jump' | 'thump' | 'whoosh' | 'slide' | 'footstep' | 'rail' | 'door' | 'slam' | 'tackle' | 'glasschime' | 'fizz' | 'flutter' | 'siren' | 'alarmbell' | 'thunder' | 'skid' | 'power';
+export type CopsSound = 'tap' | 'tick' | 'win' | 'lose' | 'cheer' | 'roar' | 'whistle' | 'klaxon' | 'coins' | 'cash' | 'grab' | 'jump' | 'thump' | 'whoosh' | 'slide' | 'footstep' | 'rail' | 'door' | 'slam' | 'tackle' | 'glasschime' | 'fizz' | 'flutter' | 'siren' | 'alarmbell' | 'thunder' | 'skid' | 'power' | 'horn' | 'steam';
 
 export const copsrobbersKit: KitSpec<CopsSound> = {
   id: 'copsrobbers',
@@ -52,6 +52,8 @@ export const copsrobbersKit: KitSpec<CopsSound> = {
       thunder: require('../../../../../assets/games/audio/fx_thunder.m4a') as number,
       skid: require('../../../../../assets/games/audio/fx_skid.m4a') as number,
       power: require('../../../../../assets/games/audio/fx_power.m4a') as number,
+      horn: require('../../../../../assets/games/audio/fx_horn.m4a') as number,
+      steam: require('../../../../../assets/games/audio/fx_steam.m4a') as number,
     },
   },
 };

@@ -82,7 +82,8 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Hırsız Polis (2026-12-26, bölüm 10fn):** mahallenin örnek görüntüsü hazır; sahip beğenirse oyuna geçilecek.
+- **Hırsız Polis, çetenin kamyonu (2026-12-27, bölüm 10fs):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda ve gerçek oyuncularla denenmesi gerekiyor.
+- **Hırsız Polis (2026-12-26, bölüm 10fn):** mahallenin örnek görüntüsü hazır; sahip beğenirse oyuna geçilecek (yerine geçildi: 10fo).
 - **Veri çekme azaltma (2026-12-25, bölüm 10fh):** yedi maddenin hepsi yapıldı; sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
 - **3D bekleme odaları (2026-12-25, bölüm 10fb):** altı oyunun hepsinde; `CODE_COMPLETE`, sahip birleştirmeyi önceden onayladı; telefonda arkadaşlarla denenmesi gerekiyor.
 - **SocialHub Racing altı dünya (2026-12-25, bölüm 10ez):** sahibin telefonda denemesi gerekiyor: akıcılık, ısınma, sesler, dört kamera, yeni pistlerde çevrim içi yarış.
@@ -2098,7 +2099,20 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Test aracı:** `tools/perf/games.cjs` artık tarayıcıyı telefona benzetiyor (`gl.canvas` yok, expo-gl'de yazılmamış işlevler hata verir), oyunun hata yazısını okuyor ve `short` (bellek uyarısından sonra Oto) durumunu deniyor. Eski sürüm bu araçla aynı hatayı verdi; yenisinde 24 oyun `short` ve Düşük'te açıldı, Dev Top ve Körebe'de maç ortasında Yüksek → Oto sorunsuz.
 - **Etiket:** `UI_ONLY`. Telefonda henüz denenmedi.
 
+## 10fs. Hırsız Polis: çetenin kamyonu ve denge (2026-12-27, dal `claude/pensive-mayer-pfz9i6`, sahibin isteği: "1 kamyon olsa ve sokakta dolansa ... gaz sıksa", "ortak bir nokta bulunca söyle, gerçek oyuncuları da düşün", "Evet bu ayarla yap ve merge et")
+- **Bulunan sorunlar:** dört polis depo kapısında bekleyince hırsızlar bir yarıda 1 altını zor kaçırıyordu; öne geçen çete depoda saklanabiliyordu; son turu hep hırsızlar kazanıyordu; bütün çete yakalanınca depo boşsa polis bir şey almıyor, hırsızlar erken çıkıyordu.
+- **Yapılan:** altın artık sokaklarda dolanan kamyona tek tek atılıyor (`engine/truck.ts`, `view/truck.ts`); kamyonun dibinde kalan polise korna, sonra 4 sn asılı kalan gaz; depo 6 sn korur, polis girebilir; son turda önden başlama yok, kamyon güneyde bekler; bütün çete yakalanınca polis hep 3 altın alır (eksiği sıradaki altından). Bilgisayar oyuncuları kamyonu buluyor, kornada kaçıyor, sisle yaklaşıyor. Harita, ok, ipuçları, kurallar (TR/EN), sesler (`horn`, `steam`).
+- **Denge ölçümü (yeni araç `tools/games/copsrobbers/balance.mjs`, 14'er yarı, orta / zor):** kovalama 9,4 / 9,1; önünü kesme 8,4 / 6,1; iki koruma 11,2 / 16,1; dört koruma 13,6 / 14,4; depoda saklanan hırsızlar 0 / 0; son tur 120'de 59 hırsız. Bilgisayar oyuncularıdır, insan değil.
+- **Testler (çalıştırıldı):** `tsc` temiz; `npm test` 3226/3226; `i18n:check` temiz; lint: tek hata bu makinede ses sunucusunun paketi kurulu olmadığı için; `check-migrations` geçti; `arena-live.mjs 2 60 copsrobbers` (Node sunucusu) geçti; ağırlık Oto 77 çizim / 170 bin üçgen, Düşük 76 / 123 bin (sınırların içinde); tarayıcıda öğlen ve gece resimlerine bakıldı. Gaz bulutunun yalnız ilk anı görüldü, tam hali görülmedi.
+- **Migration yok.** **Etiket:** `REALTIME_CONNECTED`. **Doğrulanması gerekiyor:** telefonda görünüm ve akıcılık, gerçek oyuncularla denge.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-27 (yüz sekizinci kayıt)
+- **Görev:** Hırsız Polis, çetenin kamyonu ve denge (bölüm 10fs).
+- **Önemli dosyalar:** `src/features/games/games/copsrobbers/engine/{truck,sim,bot}.ts`, `view/truck.ts`, `tools/games/copsrobbers/balance.mjs`, `docs/COPS-ROBBERS.md`
+- **Son durum:** bölüm 10fs; sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-26 (yüz yedinci kayıt)
 - **Görev:** 3D oyunlar Oto'da açılmıyordu, düzeltme (bölüm 10fr).
 - **Önemli dosyalar:** `src/core/gl/halve.ts`, `tools/perf/games.cjs`

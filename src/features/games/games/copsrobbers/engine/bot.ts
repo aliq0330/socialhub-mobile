@@ -3,7 +3,8 @@ import { length } from '../../../kit/physics/num.ts';
 
 import { LINKS, toward, warmWays, way, type At } from './nav.ts';
 import { BAG, BTN, HZ, JEWEL, REACH, TIME, loose, type State } from './sim.ts';
-import { DEN, FIZZ, HOLES, JAIL_DOOR, PLACES, ROOF, clear, inDen } from './town.ts';
+import { LAP, TRUCK, beside, placeOf, type Truck } from './truck.ts';
+import { FIZZ, HOLES, JAIL_DOOR, PLACES, ROOF, clear, inDen } from './town.ts';
 
 /**
  * The computer's players. They know what somebody in their place sees or is told: whom no house hides, whose bell rings, whom the whistle showed. The
@@ -21,9 +22,18 @@ const NONE: Input = [0, 0, 0];
 const ROOFS: readonly At[] = [{ x: -8.8, z: -10, y: ROOF }, { x: 9.4, z: -10, y: ROOF }, { x: -17.4, z: 10, y: ROOF }, { x: -8.6, z: 10, y: ROOF }];
 const CORNERS: readonly At[] = [[-25, -16], [-13, -16], [0, -16], [13.6, -16], [25, -16], [25, 0.5], [25, 16], [13.4, 16], [0, 16], [-12.4, 16], [-25, 16], [-13, 0], [13, 0], [0, 2]].map(([x, z]) => ({ x: x!, z: z!, y: 0 }));
 
-const HOME: At = { x: DEN.x - 1, z: DEN.z, y: 0 };
+/** Posts along the way of the truck: ways are worked out to these, so that a goal that moves does not need a new one all the time. */
+const POSTS: readonly At[] = Array.from({ length: 28 }, (_, i) => { const [x, z] = placeOf((i * LAP) / 28); return { x, z, y: 0 }; });
+/** Where to meet the truck: with a side of it when it is close, otherwise the post it reaches at about the same time. */
+function meet(p: At, v: Truck, ahead = 0): At {
+  const [x, z] = placeOf(v.at);
+  const d = length(x - p.x, z - p.z);
+  if (d < 6 && ahead === 0 && clear(p.x, p.z, p.y, x, z, 0)) return { x, z, y: 0 };
+  const m = (v.at + ahead + Math.min(12, d / 5) * TRUCK.speed) / LAP;
+  return POSTS[Math.round((m - Math.floor(m)) * 28) % 28]!;
+}
 /** Everything a phone needs to know before its own computer players begin to think; without it the first step of a match takes a tenth of a second. */
-export const warmBots = (): Generator<void> => warmWays([HOME, ...CORNERS, ...ROOFS, ...PLACES.map((q) => ({ x: q.x, z: q.z, y: 0 })), { x: JAIL_DOOR.x, z: JAIL_DOOR.z, y: 0 }]);
+export const warmBots = (): Generator<void> => warmWays([...POSTS, ...CORNERS, ...ROOFS, ...PLACES.map((q) => ({ x: q.x, z: q.z, y: 0 })), { x: JAIL_DOOR.x, z: JAIL_DOOR.z, y: 0 }]);
 
 export function botInput(s: State, seat: number, level: BotLevel, m: Memory, rand: Rand): Input {
   const p = s.men[seat]!;
@@ -84,7 +94,7 @@ function thief(s: State, seat: number, level: BotLevel, m: Memory, rand: Rand): 
   let foe = -1;
   s.men.forEach((q, i) => { if (q.side !== 1 || q.down > 0) return; const d = length(q.x - p.x, q.z - p.z) + Math.abs(q.y - p.y) * 1.2; if (d < near && (d < 4 || clear(p.x, p.z, p.y, q.x, q.z, q.y))) { near = d; foe = i; } });
   let b = 0;
-  const safe = inDen(p.x, p.z);
+  const safe = inDen(p.x, p.z) && p.hide < TIME.hideWarn;
   if (foe >= 0 && !safe) {
     const q = s.men[foe]!;
     if (p.cm === 0 && near < 3 && rand() < (q.dive > 0 ? k.dodge * 3 : near < 1.9 ? k.dodge * 0.6 : 0)) b |= BTN.main;
@@ -92,16 +102,25 @@ function thief(s: State, seat: number, level: BotLevel, m: Memory, rand: Rand): 
   }
   const chased = foe >= 0 && near < k.fear && !safe;
   if (chased || p.bag + p.gem > 0) if (p.wind > TIME.breath * (1 - k.run) * 0.6 && !p.spent) b |= BTN.run;
-  const home = HOME;
+  const home = meet(p, s.van);
   const loaded = p.bag + (p.gem ? 3 : 0);
 
+  // the truck is watched: smoke, or a moment of patience until its gas comes
+  const [vx, vz] = placeOf(s.van.at);
+  const gap = length(p.x - vx, p.z - vz);
+  if (loaded > 0 && p.g && level !== 'easy') {
+    const watch = s.men.reduce((n, q) => n + (q.side === 1 && q.down === 0 && q.choke === 0 && length(q.x - vx, q.z - vz) < 6 ? 1 : 0), 0);
+    if (watch > 0 && gap < 9 && near < 6 && p.cs === 0) b |= BTN.use;
+    if (gap > 14) m.wait = 0;
+    if (watch > 1 && gap > 6 && gap < 13 && near > 6 && (m.wait ?? 0) < 75) { m.wait = (m.wait ?? 0) + 1; return [0, 0, b & ~BTN.run]; }
+  }
   if (chased && p.safe < 20 && !(loaded > 0 && far(p, home) < near * 1.1)) {
     // away: of all corners, roofs and the depot the one the policeman reaches last
     if (s.k >= (m.flee ?? 0) || m.fx === undefined || length(m.fx - p.x, m.fz! - p.z) < 1.2) {
       let best = -1e9;
       const cops = s.men.filter((q) => q.side === 1 && q.down === 0);
       const h = holeOf(p);
-      const list = [...CORNERS, ...ROOFS, ...ROOFS, home, home];
+      const list = [...CORNERS, ...ROOFS, ...ROOFS, ...(loaded > 0 ? [home, home] : [])];
       for (let n = 0; n < 9; n += 1) {
         const g = list[Math.floor(rand() * list.length)]!;
         const mine = far(p, g);
@@ -123,6 +142,7 @@ function thief(s: State, seat: number, level: BotLevel, m: Memory, rand: Rand): 
       return go(s, seat, { x: m.fx, z: m.fz!, y: m.fy! }, k.push, b);
     }
   }
+  if (m.kind === 1 && loaded > 0 && s.k % 10 === seat) m.plan = 0; // it does not stand still
   if (s.k >= (m.plan ?? 0)) {
     m.plan = s.k + k.think * 2;
     const left = s.t / HZ;
@@ -141,6 +161,7 @@ function thief(s: State, seat: number, level: BotLevel, m: Memory, rand: Rand): 
   }
   if (m.gx === undefined) return [0, 0, b];
   const goal: At = { x: m.gx, z: m.gz!, y: m.gy! };
+  if (m.kind === 1 && beside(s.van, p.x, p.z) < 0.9) return [0, 0, b & ~BTN.run];
   const there = length(p.x - goal.x, p.z - goal.z) < (m.kind === 3 ? 0.35 : 0.55) && Math.abs(p.y - goal.y) < 1;
   if (there && m.kind !== 1) return [0, 0, b & ~BTN.run];
   return go(s, seat, goal, k.push, b);
@@ -153,6 +174,10 @@ function cop(s: State, seat: number, level: BotLevel, m: Memory, rand: Rand): In
   const p = s.men[seat]!;
   if (p.down > 0 || p.dive > 0) return NONE;
   let b = 0;
+  // the horn: away from the truck
+  const [vx, vz] = placeOf(s.van.at);
+  const gap = length(p.x - vx, p.z - vz);
+  if ((s.van.horn > 0 || s.van.fog > 6) && gap < TRUCK.guard + 1.2) { m.plan = 0; const c = CORNERS.reduce((a, q) => { const v = length(q.x - vx, q.z - vz) * 0.5 - length(q.x - p.x, q.z - p.z) - (((q.x - p.x) * (vx - p.x) + (q.z - p.z) * (vz - p.z)) > 0 ? 20 : 0); return v > a.v ? { v, q } : a; }, { v: -1e9, q: CORNERS[0]! }); return go(s, seat, c.q, 1, BTN.run); }
   if (p.cs === 0 && rand() < k.use * 0.12 && s.men.some((q) => q.side === 0 && loose(q) && length(q.x - p.x, q.z - p.z) < REACH.whistle)) b |= BTN.use;
   // whom to run after: near ones, loaded ones, not everybody the same
   if (s.k >= (m.plan ?? 0)) {
@@ -178,8 +203,8 @@ function cop(s: State, seat: number, level: BotLevel, m: Memory, rand: Rand): In
       const ring = s.bell.findIndex((v) => v > 0);
       if (w === 1e9 && ring >= 0 && rand() < 0.5) { m.gx = PLACES[ring]!.x; m.gz = PLACES[ring]!.z; m.gy = 0; m.until = s.k + 90; }
       if (m.gx === undefined || s.k > (m.until ?? 0) || length(m.gx - p.x, m.gz! - p.z) < 1.5) {
-        // everyone has their own quarter: the places, the way home of the thieves
-        const spots = [...PLACES.map((q) => [q.x, q.z] as const), [-18, -1.5], [-18, 2], [-13, 0]] as const;
+        // everyone has their own quarter: the places, the street the truck comes to next
+        const spots = [...PLACES.map((q) => [q.x, q.z] as const), ...[8, 14, 20].map((n) => { const q = meet(p, s.van, n); return [q.x, q.z] as const; })];
         const q = spots[(seat * 3 + Math.floor(rand() * 4)) % spots.length]!;
         m.gx = q[0]; m.gz = q[1]; m.gy = 0; m.until = s.k + 240;
       }
@@ -202,6 +227,5 @@ function cop(s: State, seat: number, level: BotLevel, m: Memory, rand: Rand): In
     return go(s, seat, clear(p.x, p.z, p.y, at.x, at.z, at.y) ? at : q, k.push, b);
   }
   if (m.gx === undefined) return [0, 0, b];
-  if (p.camp > TIME.camp - 40 && length(p.x - DEN.x, p.z - DEN.z) < REACH.camp + 1) return go(s, seat, { x: -13, z: 0, y: 0 }, k.push, b);
   return go(s, seat, { x: m.gx, z: m.gz!, y: m.gy! }, k.push * 0.92, b);
 }

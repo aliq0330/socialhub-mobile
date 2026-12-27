@@ -40,11 +40,20 @@ function Dot({ i, live, k, own, color }: { i: number; live: SharedValue<number[]
   return <Animated.View style={[styles.dot, { backgroundColor: color, borderColor: colors.background }, at]} />;
 }
 
+/** The gang's truck, seen by everybody. */
+function Van({ i, live, k }: { i: number; live: SharedValue<number[]>; k: number }) {
+  const styles = useStyles(createStyles);
+  const { colors } = useTheme();
+  const at = useAnimatedStyle(() => { const p = live.value; const n = i * 4; return { opacity: (p[n + 3] ?? 0) > 0 ? 1 : 0, transform: [{ translateX: ((p[n] ?? 0) - X) * k }, { translateY: ((p[n + 1] ?? 0) - Z) * k }, { rotate: `${Math.PI - (p[n + 2] ?? 0)}rad` }] }; });
+  return <Animated.View style={[styles.own, at]}><Svg width={16} height={16} viewBox="0 0 16 16"><Rect x={4.2} y={0.8} width={7.6} height={14.4} rx={1.6} fill={colors.success} stroke={colors.background} strokeWidth={1.4} /><Rect x={5.6} y={7} width={4.8} height={6.6} rx={0.6} fill={colors.warning} /></Svg></Animated.View>;
+}
+
 export function TownMap({ width, places, live, side, me }: { width: number; /** One figure a place: 1 = gold, 2 = the bell rings. */ places: string; live: SharedValue<number[]>; side: readonly (0 | 1)[]; me: number }) {
   const styles = useStyles(createStyles);
   return (
     <View style={[styles.root, { width, height: (width * H) / W }]} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants">
       <Ground width={width} places={places} thief={side[me] === 0} />
+      <Van i={side.length} live={live} k={width / W} />
       {side.map((s, i) => <Dot key={i} i={i} live={live} k={width / W} own={i === me} color={SIDES[s]} />)}
     </View>
   );
