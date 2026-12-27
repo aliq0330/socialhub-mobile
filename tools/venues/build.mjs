@@ -28,6 +28,22 @@ fs.mkdirSync(MODELS, { recursive: true });
 
 /** Longest triangle side near the people (metres); far away it may be half the distance to the room. */
 const MAX_SIDE = 6;
+/** Leaves, bottles and lamps of light: many copies, and no eye sees light change along them. The light from six sides is enough and saves about 2 MB. */
+const PLAIN = new Set(['flowerbunch', 'tree_bush2', 'tree_ficus', 'pachira', 'bottleset', 'bottlesb', 'bottlesc', 'winebottles', 'chandelier3']);
+/** The light on corners without the pieces of PLAIN; the batches that stay are told where theirs begins now. */
+function compact(props, all) {
+  const fine = props.filter((b) => b.v !== undefined).sort((a, b) => a.v - b.v);
+  const parts = [];
+  let run = 0;
+  fine.map((b, i) => [b, b.v, fine[i + 1]?.v ?? all.length / 3]).forEach(([b, from, to]) => {
+    if (PLAIN.has(b.m)) return void delete b.v;
+    b.v = run;
+    run += to - from;
+    parts.push(all.subarray(from * 3, to * 3));
+  });
+  return Buffer.concat(parts);
+}
+
 /**
  * Cuts big triangles: a floor made of two triangles has corners right beside the camera, and there its depth is so coarse on some devices that it covers the rug
  * lying 1 cm above it. A side is cut or kept by its own length and place only, so two triangles that share it stay joined.
@@ -122,19 +138,18 @@ for (const id of only) {
   fs.mkdirSync(dst, { recursive: true });
   scene.id = id;
   const cut = groups.map((g) => cutBig(g, scene.room));
+  if (scene.fine) fs.writeFileSync(path.join(dst, 'light.bin'), compact(scene.props, fs.readFileSync(path.join(dir, 'corners.bin'))));
   const glb = writeGlb(cut, { ...scene, solids, seats });
   fs.writeFileSync(path.join(dst, 'scene.glb'), glb);
   execFileSync(process.env.VENUE_PYTHON ?? 'python3', ['-I', '-c', `
-import sys
+import os, sys
 from PIL import Image
 a, b = sys.argv[1:3]
-Image.open(a + '/light.png').save(b + '/light.jpg', quality=88, optimize=True, subsampling=0)
+Image.open(a + '/light.png').save(b + '/light.jpg', quality=82 if os.path.exists(a + '/dir.png') else 88, optimize=True, subsampling=0)
 Image.open(a + '/env.png').save(b + '/env.jpg', quality=86, optimize=True, subsampling=0)
-import os
 if os.path.exists(a + '/dir.png'):
-    Image.open(a + '/dir.png').save(b + '/dir.jpg', quality=88, optimize=True, subsampling=0)
+    Image.open(a + '/dir.png').save(b + '/dir.jpg', quality=74, optimize=True, subsampling=0)
 `, dir, dst]);
-  if (scene.fine) fs.copyFileSync(path.join(dir, 'corners.bin'), path.join(dst, 'light.bin'));
   const size = ['scene.glb', 'light.jpg', 'env.jpg', ...(scene.fine ? ['dir.jpg', 'light.bin'] : [])].map((f) => Math.round(fs.statSync(path.join(dst, f)).size / 1024));
   console.log(id, 'KB glb/light/env/dir/corners', size.join('/'), 'triangles', cut.reduce((s, g) => s + g.lods[0].length / 3, 0), 'surfaces', groups.length, 'furniture', scene.props.reduce((s, b) => s + b.i.length / 6, 0), 'of', scene.props.length, 'kinds');
 }

@@ -20,7 +20,7 @@ All 15 venues (plus the park's evening) are scenes of real models with light cal
 
 ## Fine light (2026-12-27; the five open venues: café, arcade, night club, cinema, wedding hall)
 A scene with `S.fine = True` gets three things more. The hidden venues do not have them and look and weigh as before.
-- **Light on every corner of the furniture** (`light.bin`, three bytes per corner of the full mesh, piece after piece; `b.v` in `scene.glb` says where a batch begins). A chair is dark under its seat and warm on the side of the lamp. Before, a whole piece had one light from six sides.
+- **Light on every corner of the furniture** (`light.bin`, three bytes per corner of the full mesh, piece after piece; `b.v` in `scene.glb` says where a batch begins). A chair is dark under its seat and warm on the side of the lamp. Before, a whole piece had one light from six sides; leaves, bottles and chandeliers (`PLAIN` in `build.mjs`) still do, which saves about 2 MB.
 - **Where the light on the building comes from** (`dir.jpg`, half the size of the light map). With it the bumps of brick, wood, cloth and tiles are lit from the right side.
 - **Bumps and polish of the surfaces** (`textures/<name>_n.jpg`: red and green the slope, blue the roughness), for every texture with `"bump"` in `textures.json`.
 
