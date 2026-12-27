@@ -10,7 +10,7 @@ import { ThumbButton } from '@/shared/venue/ThumbButton';
 
 import { bestSeat, filmOf, SCREEN, showNow, showPhase, type Film } from '../engine/films';
 import { isOver, positionAt, type Tell } from '../engine/follow';
-import { clockOf, LIST_MAX, playerBox, type VideoCard } from '../engine/youtube';
+import { clockOf, DESK, hasCard, LIST_MAX, playerBox, type VideoCard } from '../engine/youtube';
 import { useOnce } from '../hooks/useOnce';
 import { usePlaceState } from '../hooks/usePlaceState';
 import { places, type VideoAct } from '../services/placesService';
@@ -147,8 +147,16 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
   };
   const tell = (x: Tell) => {
     const value = x.act === 'length' ? { item: x.item, seconds: x.value } : x.value < 0 ? { item: x.item } : { item: x.item, at: x.value };
+    // the one who presses sees it at once; the server's answer follows
+    if (x.act !== 'length' && cinema?.video?.item === x.item) {
+      const v = cinema.video;
+      const at = Date.now();
+      state.put({ ...cinema, video: { ...v, playing: x.act === 'pause' ? false : x.act === 'resume' ? true : v.playing, at: x.value < 0 ? positionAt(v, at) : x.value, since: at } });
+    }
     void act(x.act, value).then((problem) => {
-      if (problem) c.toast(problem);
+      if (!problem) return;
+      c.toast(problem);
+      again();
     });
   };
   const choose = async (id: string | null, minutes: number) => {
@@ -164,7 +172,7 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
   const line = video ? video.title : phase === 'on' && film ? t('places.cinema.running', { title: film.title }) : nextFilm && next ? (wait < 600_000 ? t('places.cinema.soon', { title: nextFilm.title, time: countdown(wait) }) : t('places.cinema.next', { title: nextFilm.title, time: formatTime(new Date(next.startsAt)) })) : canChoose ? t('places.youtube.invite') : t('places.cinema.hostChooses');
   return {
     quiet: watching,
-    clear: watching && video ? box : null,
+    clear: watching && video ? { ...box, height: box.height + (chatOpen ? DESK + 6 : 0) } : null,
     scene: {
       film: watching ? { screen: SCREEN, onScreen: setRect, fit: video ? box : null } : null,
       boards: watching ? [] : [{ id: 'screen', x: 0, y: 7.5, z: 11, title: video ? video.title : phase === 'on' && film ? film.title : (nextFilm?.title ?? t(cinema && !cinema.open ? 'places.youtube.title' : 'places.cinema.programme')), note: on ? t('places.cinema.sitDown') : next ? formatTime(new Date(next.startsAt)) : undefined, tone: on ? 'live' : 'wait' }],
@@ -187,7 +195,7 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
     ),
     picture: watching && video ? (
       <VideoLayer
-        video={video} box={box} wall={rect} wide={c.wide} chatOpen={chatOpen} host={canChoose} hidden={c.covered || sheet === 'browser'} waiting={cinema?.list.length ?? 0}
+        video={video} box={box} card={hasCard({ width, height, insets, chat }, box)} wall={rect} wide={c.wide} chatOpen={chatOpen} host={canChoose} hidden={c.covered || sheet === 'browser'} waiting={cinema?.list.length ?? 0}
         onTell={tell}
         onBroken={(item) => {
           c.toast(t('places.youtube.skipped'));

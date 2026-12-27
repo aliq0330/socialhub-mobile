@@ -76,8 +76,17 @@ export interface Box {
 }
 /** YouTube asks for 200 x 200 at least. */
 export const PLAYER_MIN = 200;
-/** Height of the row of buttons under the player. */
+/** Height of the row of buttons under the player, and of the card with the title, the time and the buttons an upright phone has room for. */
 export const DESK = 46;
+export const CARD = 142;
+/** Reactions and "look around" at the foot of an upright phone. */
+const FOOT = 128;
+/** How far the buttons at the player jump. */
+export const JUMP = 10;
+
+/** Is there room for the card, or only for the row? */
+export const hasCard = (v: { width: number; height: number; insets: { bottom: number }; chat: unknown }, box: Box): boolean =>
+  v.height > v.width && !v.chat && box.top + box.height + CARD + FOOT + v.insets.bottom <= v.height;
 
 /**
  * Where the player lies: under the bars at the top, over the buttons, never behind either. Upright it is as wide as the phone, on its side it stands at the

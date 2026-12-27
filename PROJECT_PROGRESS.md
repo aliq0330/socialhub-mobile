@@ -82,7 +82,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Özel sinema odasında YouTube (2026-12-27, bölüm 10ga):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda önce iki şey denenmeli: odanın içinde YouTube'da gezinme, videonun sesli ve takılmadan oynaması.
+- **Özel sinema odasında YouTube ve kendi düğmelerimiz (2026-12-27, bölüm 10ga, 10gb):** `CODE_COMPLETE`, 10ga yayında, 10gb için sahip birleştirmeyi onayladı; telefonda önce iki şey denenmeli: odanın içinde YouTube'da gezinme, videonun sesli ve takılmadan oynaması.
 - **Altı mekân, her birine özgü içerik, nikâh (2026-12-27, bölüm 10fz):** `CODE_COMPLETE`, PR #228 birleşti ve yayında (üç migration canlıda, EAS güncellemesi `9c39e6b2-8831-4674-807d-dff0aa998008`); telefonda denenmesi gerekiyor.
 - **Sohbette dosya ekranı ve birliktelik puanı (2026-12-27, bölüm 10fy):** `CODE_COMPLETE`, PR #227 birleşti; telefonda denenmesi gerekiyor.
 - **Hırsız Polis, çetenin kamyonu (2026-12-27, bölüm 10fs):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda ve gerçek oyuncularla denenmesi gerekiyor.
@@ -2179,7 +2179,20 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (bütün mekânlar 249/249; birim testleri 3258) + `WEB_TESTED` (yerel veritabanı; iki kişiyle eş zamanlılık YouTube yerine geçen oynatıcıyla ölçüldü: fark 0 ile 0,5 sn; gerçek YouTube tek kişiyle dik ve yatayda oynadı; mobil YouTube sayfasında arama ve seçim adresten doğru okundu). iOS paketi derlendi.
 - **Doğrulanması gerekiyor:** telefonda hiç denenmedi: odanın içindeki YouTube tarayıcısı, videonun sesli ve takılmadan oynaması, tam ekran, arka plandan dönüş; gerçek YouTube ile iki telefon arasındaki fark; reklamlar.
 
+## 10gb. Sinemada kendi video düğmelerimiz (2026-12-27, dal `claude/bold-shannon-7mxjo0`, sahibin isteği ve birleştirme onayı: "Kendi oynaticmizi koymak yasak mı ... Evet yap ve merge et")
+- PR #230 (bölüm 10ga) birleşti ve yayında: migration canlıda, EAS güncellemesi `beb94a45-71bd-4d7a-b25b-37483148a0b3`, `…/socialhub-mobile/watch/` açılıyor.
+- **Karar:** videoyu YouTube'dan çekip kendi oynatıcımızda göstermek yasak; YouTube'un oynatıcısı kalır, düğmeleri kapatılır (`controls=0`), bizimkiler altında durur (`VideoDesk.tsx`). Üstüne hiçbir şey konmaz, videoya dokunuş yakalanmaz (YouTube koşulu).
+- **Oda sahibi:** zaman çubuğu, 10 sn geri/ileri, oynat/durdur, sıradaki, liste. **Misafir:** zaman, kendi telefonunun sesi, "Odaya yetiş". Yan çevrilen ve küçük telefonda tek sıra.
+- Yan etki: YouTube'un altyazı, kalite ve tam ekran düğmeleri yok. Misafir videoya dokunursa yalnız kendisinde durabilir.
+- Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED` (iki kişi, YouTube yerine geçen oynatıcıyla: fark en çok 0,7 sn; gerçek YouTube tek kişiyle yatayda, yeni düğmelerle). **Doğrulanması gerekiyor:** telefonda hiçbiri denenmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-27 (yüz on üçüncü kayıt)
+- **Görev:** Sinemada kendi video düğmelerimiz (bölüm 10gb).
+- **Önemli dosyalar:** `src/features/places/components/youtube/{VideoDesk,VideoLayer}.tsx`, `public/watch/index.html`, `docs/PLACES.md`, RULES.md Q.7
+- **Son durum:** bölüm 10gb; sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-27 (yüz on ikinci kayıt)
 - **Görev:** Özel sinema odasında YouTube (bölüm 10ga).
 - **Önemli dosyalar:** `src/features/places/{engine/follow.ts,engine/youtube.ts,components/youtube/}`, `public/watch/index.html`, `supabase/migrations/20270218000000_cinema_youtube.sql`, `docs/PLACES.md`
