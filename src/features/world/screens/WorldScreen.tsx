@@ -8,8 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
 import { useNoSwipeBack } from '@/core/navigation';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, Icon, Text, type IconName } from '@/shared/components';
+import { useStyles, type Theme } from '@/core/theme';
+import { Button, Icon, Text } from '@/shared/components';
 import { useVenueTypes } from '@/features/venues';
 import { useIsModuleAvailable } from '@/core/modules';
 import { VenueGameTables } from '@/features/games';
@@ -19,6 +19,7 @@ import { chatServices, newMessageId } from '@/features/chat/public';
 import { EDGE, hudLayout } from '@/shared/venue/hudLayout';
 import { ChatFlow, RoomMenu, RoomThumbs, RoomTop } from '@/shared/venue/RoomHud';
 import { getEmote } from '@/shared/venue/emotes';
+import type { JoinedRoom } from '../engine/ports';
 import type { PlayerInfo } from '../engine/types';
 import { ThumbButton } from '@/shared/venue/ThumbButton';
 import { CameraSurface } from '@/shared/venue/CameraSurface';
@@ -29,16 +30,21 @@ import { Joystick } from '@/shared/venue/Joystick';
 import { PlayersSheet, type PlayerDoing } from '../components/PlayersSheet';
 import { ProfileCard } from '../components/ProfileCard';
 import { RoomSettingsSheet } from '../components/RoomSettingsSheet';
+import { RoomClockChip, RoomTimeSheet } from '../components/RoomTime';
 import { Sheet } from '../components/Sheet';
 import { useRoomAvatars, useRoomChat, useWorldContext, useWorldEngine } from '../hooks';
 import { worldLayouts } from '../layouts';
 import { useRoomOrientation } from '@/shared/venue/orientation';
+import { countdown, phaseOf, roomTitle } from '../engine/roomClock';
+import { placeFor } from '../place';
 import { getActiveWorldRenderer } from '../rendering';
 import { pinchZoom, tiltPitch, turnYaw } from '@/shared/venue/camera';
 import { stageFor, type StageView } from '../stage';
 import { useWorldSessionStore } from '../store/worldSessionStore';
 import { useT, translate } from '@/core/i18n';
 
+/** Stands in while there is no room (the screen is on its way to the join page). */
+const NO_ROOM: JoinedRoom = { room: { id: '', venueId: '', name: '', hostId: null, access: 'public', status: 'closed', capacity: 0, members: 0, eventId: null, createdAt: '' }, sessionId: '', epoch: 0, members: [] };
 const NEAR = 2.5; // metres: "profile on approach"
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
@@ -61,8 +67,11 @@ const createStyles = (t: Theme) => ({
 export function WorldScreen({ roomId }: { roomId: string }) {
   const room = useWorldSessionStore((s) => (s.joined?.room.id === roomId ? s.joined : null));
   const stage = room ? stageFor(room.room.venueId) : undefined;
+  // The venue says which hook the view calls (`usePlace`): another venue is another view. It stays the same while the room is being left.
+  const venue = useRef('');
+  if (room) venue.current = room.room.venueId;
   if (room && stage) return <stage.Host room={room}>{(view) => <WorldView roomId={roomId} stage={view} />}</stage.Host>;
-  return <WorldView roomId={roomId} />;
+  return <WorldView key={venue.current} roomId={roomId} />;
 }
 
 /** `stage`: the room is drawn by another module (a home someone built). */
@@ -96,7 +105,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
   const [run, setRun] = useState(false);
   /** The thumb rests on the joystick's run target: running for now, locked on if it lets go there. */
   const [runTrial, setRunTrial] = useState(false);
-  const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'settings' | 'games'>('none');
+  const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'settings' | 'games' | 'time'>('none');
   const [selected, setSelected] = useState<string | null>(null);
   // Phase 9: the person being reported from the profile card (the card closes first; one sheet at a time).
   const [reporting, setReporting] = useState<PlayerInfo | null>(null);
@@ -213,6 +222,36 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
   const isHost = !!myRoleInfo?.isHost || active?.room.hostId === me.userId;
   const canModerate = isHost || !!myRoleInfo?.isModerator;
 
+  const clock = engine?.clock ?? null;
+  const now = Date.now();
+  const phase = phaseOf(clock, now);
+  // Said once, when it begins: ten minutes left, the last match, the last three minutes.
+  const saidPhase = useRef(phase);
+  useEffect(() => {
+    if (saidPhase.current === phase) return;
+    saidPhase.current = phase;
+    if (phase === 'soon') setToast(translate('multiplayer.roomTime.soonToast'));
+    else if (phase === 'overtime') setToast(translate('multiplayer.roomTime.lastMatch'));
+    else if (phase === 'closing') setToast(translate('multiplayer.roomTime.closingToast'));
+  }, [phase]);
+  // The time has just run out, or the last minutes are over: ask the server now, not at the next heartbeat.
+  const due = !!clock && ((clock.closingAt === null && clock.expiresAt !== null && now >= clock.expiresAt) || (clock.closingAt !== null && now >= clock.closingAt));
+  useEffect(() => {
+    if (!due || !engine) return undefined;
+    engine.refresh();
+    const id = setInterval(() => engine.refresh(), 5000);
+    return () => clearInterval(id);
+  }, [due, engine]);
+
+  const [{ usePlace }] = useState(() => placeFor(active?.room.venueId));
+  const place3d = usePlace({
+    room: active ?? NO_ROOM, engine, frame, present, me, live, isHost, clock, news: chat.placeNews, focused: focused && sheet === 'none' && !selected, covered: !focused, wide, width, height, toast: setToast,
+    leaveView: () => {
+      turn.release();
+      setSheet('none');
+    },
+  });
+
   const leave = useCallback(async () => {
     await engine?.leave();
     setJoined(null);
@@ -252,6 +291,10 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
     .filter((x) => x.d <= NEAR)
     .sort((a, b) => a.d - b.d)[0]?.o;
   const selectedInfo = selected ? (frame?.others.find((o) => o.userId === selected)?.info ?? roster.find((p) => p.userId === selected) ?? null) : null;
+  const quiet = place3d.quiet === true;
+  // without the joystick emotes and chat move to the edge
+  const thumbs = quiet ? hudLayout(width, height, insets, false) : place;
+  const canExtend = isHost && clock?.kind === 'private' && live;
   const sitting = frame?.self.movement === 'sit';
   const interaction = frame?.nearbyInteraction;
   const ready = frame?.connection === 'connected' || (!live && !!frame);
@@ -289,12 +332,14 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
       {Renderer && frame ? (
         <View style={[StyleSheet.absoluteFill, aside]}>
         <CameraSurface onDrag={turnCamera} onPinch={zoomCamera} onTap={(x, y) => (chatting ? setSheet('none') : wheel.open ? wheel.close() : tapRef.current?.(x, y))} onGestureStart={() => setCameraHint(false)}>
-          <Renderer layout={layout} frame={frame} camera={{ yaw, pitch, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} onSelectSeat={(id) => engine?.goToSeat(id)} tapRef={tapRef} topEdge={topEdge} paused={!focused} />
+          <Renderer layout={layout} frame={frame} camera={{ yaw, pitch, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} onSelectSeat={(id) => engine?.goToSeat(id)} tapRef={tapRef} {...place3d.scene} topEdge={topEdge} paused={!focused} />
         </CameraSurface>
         </View>
       ) : null}
 
-      {chatting ? null : (
+      {place3d.picture}
+
+      {chatting || quiet ? null : (
         <View style={[styles.stick, { left: place.stickLeft, bottom: place.bottom }]} pointerEvents="box-none">
           <Joystick
             sprint={run}
@@ -310,13 +355,14 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
         </View>
       )}
       {chatting || wheel.open ? null : (
-        <ChatFlow layout={place} walking={walking} run={run} onPress={openChat} lines={chat.messages.slice(-3).map((m) => ({ id: m.id, name: nameOf(m.userId), body: m.body }))} />
+        <ChatFlow layout={thumbs} walking={walking} run={run} onPress={openChat} lines={chat.messages.slice(-3).map((m) => ({ id: m.id, name: nameOf(m.userId), body: m.body }))} />
       )}
-      {chatting || (wide && wheel.open) ? null : (
+      {chatting || quiet || (wide && wheel.open) ? null : (
         <View style={[styles.side, { right: insets.right + EDGE, bottom: place.bottom + 4, width: place.sideWidth }]} pointerEvents="box-none">
           {stage && frame ? <stage.Controls engine={engine} frame={frame} /> : null}
+          {place3d.actions}
           {nearby ? <ThumbButton icon="profile" label={nearby.info.displayName} spoken={t('multiplayer.worldScreen.view', { displayName: nearby.info.displayName })} onPress={() => setSelected(nearby.userId)} /> : null}
-          {interaction?.kind === 'game' && gamesAvailable && live ? <ThumbButton icon="gamepad" label={t('multiplayer.worldScreen.gameTable')} onPress={() => setSheet('games')} /> : null}
+          {interaction?.kind === 'game' && gamesAvailable && live && !place3d.ownTables ? <ThumbButton icon="gamepad" label={t('multiplayer.worldScreen.gameTable')} onPress={() => setSheet('games')} /> : null}
           {seatAction ? (
             <ThumbButton
               main
@@ -328,15 +374,15 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
         </View>
       )}
       <EmoteWheel wheel={wheel} geometry={place.wheel} />
-      {chatting ? null : <RoomThumbs layout={place} wheel={wheel} unread={unread} onChat={openChat} />}
+      {chatting ? null : <RoomThumbs layout={thumbs} wheel={wheel} unread={unread} onChat={openChat} />}
 
       <RoomTop
         layout={place}
         insets={insets}
         wide={wide}
         beside={beside}
-        title={active.room.name}
-        info={`${venueName ? `${venueName} · ` : ''}${t('multiplayer.worldScreen.peopleCount', { count: peopleCount })}`}
+        title={roomTitle(active.room, typeName)}
+        info={[active.room.kind === 'open' ? t('multiplayer.roomTime.openRoom') : venueName, t('multiplayer.worldScreen.peopleCount', { count: peopleCount }), phase === 'running' ? countdown(clock!.expiresAt! - now) : null].filter(Boolean).join(' · ')}
         people={present.map((p) => ({ id: p.userId, name: p.displayName }))}
         number={String(peopleCount)}
         spoken={`${t('common.shared.people')}: ${t('multiplayer.worldScreen.peopleCount', { count: peopleCount })}`}
@@ -351,6 +397,8 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
       >
         {/* in landscape the open wheel needs this place for its page switch */}
         <View style={[styles.notes, wide && styles.notesWide, wide && (wheel.open || chatting) && styles.away]} pointerEvents="box-none">
+          <RoomClockChip clock={clock} now={now} onPress={canExtend ? () => setSheet('time') : undefined} />
+          {place3d.banner}
           <ConnectionBanner state={frame?.connection ?? 'reconnecting'} demo={!live} onRetry={() => engine?.retryNow()} />
           {toast ? (
             <View style={styles.toast} pointerEvents="none">
@@ -361,7 +409,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
             <View style={styles.toast} pointerEvents="none">
               <Text variant="caption" style={styles.hintText}>{t('multiplayer.worldScreen.connectingRoom')}</Text>
             </View>
-          ) : cameraHint ? (
+          ) : quiet ? null : cameraHint ? (
             <View style={styles.toast} pointerEvents="none">
               <Text variant="caption" style={styles.hintText}>{t('multiplayer.worldScreen.cameraHint')}</Text>
             </View>
@@ -379,14 +427,29 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
         onClose={() => setMenu(false)}
         items={[
           ...(turn.available ? [{ key: 'turn', icon: wide ? ('turn-portrait' as const) : ('turn-landscape' as const), label: wide ? t('multiplayer.worldScreen.turnPortrait') : t('multiplayer.worldScreen.turnLandscape'), onPress: turn.toggle }] : []),
+          ...(place3d.menu ?? []),
+          ...(canExtend ? [{ key: 'time', icon: 'clock' as const, label: t('multiplayer.roomTime.extend'), onPress: () => setSheet('time') }] : []),
           { key: 'camera', icon: 'target', label: t('multiplayer.worldScreen.resetCamera'), onPress: resetCamera },
           { key: 'settings', icon: 'gear', label: t('common.shared.roomSettings'), onPress: () => setSheet('settings') },
         ]}
       />
 
+      {place3d.overlay}
+      <RoomTimeSheet
+        visible={sheet === 'time'}
+        roomId={active.room.id}
+        clock={clock}
+        now={now}
+        onClose={() => setSheet('none')}
+        onExtended={(c) => {
+          if (engine) engine.clock = c;
+          setToast(t('multiplayer.roomTime.extended', { time: countdown((c.expiresAt ?? now) - Date.now()) }));
+        }}
+      />
       <Sheet scroll visible={sheet === 'games'} title={t('multiplayer.worldScreen.gameTables')} onClose={() => setSheet('none')}>
         <VenueGameTables
           venueRoomId={active.room.id}
+          timeUp={phase === 'overtime' || phase === 'closing'}
           onLeaveVenueView={() => {
             turn.release();
             setSheet('none');

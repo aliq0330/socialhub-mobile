@@ -2,7 +2,7 @@
 
 /** The venues as the design lays them out; others follow in their own order. */
 export const MOSAIC_ORDER = [
-  'concert-arena', 'game-arcade', 'park', 'nightclub', 'cinema-hall', 'festival', 'wedding-registry-office', 'stadium',
+  'nightclub', 'cafe', 'game-arcade', 'cinema-hall', 'wedding-registry-office', 'concert-arena', 'park', 'festival', 'stadium',
 ] as const;
 
 /** Tile heights of the two columns, repeating. */
@@ -11,7 +11,7 @@ export const COLUMN_HEIGHTS: readonly [readonly number[], readonly number[]] = [
 export type ExploreFilter = 'all' | 'live' | 'music' | 'games' | 'communities';
 
 const MUSIC = new Set(['concert-arena', 'nightclub', 'festival']);
-const GAMES = new Set(['game-arcade', 'stadium']);
+const GAMES = new Set(['game-arcade', 'cafe', 'stadium']);
 
 export function filterVenueIds(ids: readonly string[], filter: ExploreFilter, people: (id: string) => number): string[] {
   const rank = (id: string) => {

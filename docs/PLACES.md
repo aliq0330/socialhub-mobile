@@ -1,0 +1,48 @@
+# The venues and what one does in them (2026-12-27)
+
+The owner: too many venues and nothing of their own in them. Six stay open, each with something that exists only there. Code: `src/features/places/`; database: `20270215000000_open_rooms.sql` (rooms),
+`20270216000000_places.sql` (tables, treats, club, cinema), `20270217000000_weddings.sql` (boutique, marriage). Checked by `supabase/verification/local_places.py` (parts `rooms`, `tables`, `club`, `cinema`, `wedding`).
+
+## 1. Which venues
+Open: `cafe`, `game-arcade`, `nightclub`, `cinema-hall`, `wedding-registry-office`, `home`. The other nine are **hidden, not deleted**: `venue_doors.open` (SQL) says which; the app shows only open ones (`useOpenVenueTypes`),
+the server opens no room in a closed one. To bring one back: set `open`, and give it something to do first.
+
+A venue's own content hangs on the extension `world.places` (`WorldPlace`: `usePlace(context)` returns signs, buttons, banner, sheets, camera; `Card` stands on the venue's page). The room itself stays the world module's.
+
+## 2. Rooms
+- **Go in:** an open room nobody owns; the server fills one before it opens the next ("Kafe 1", "Kafe 2") and closes it when empty.
+- **Private room:** costs coins for 1, 2 or 3 hours (100 / 180 / 250; `place_prices`), can be made longer up to six hours. When the time is over no new table opens; a running game is played to its end, then the room closes
+  **three minutes later**. The clock stands in the room's title.
+- A room in the `home` venue and one's own home stay free and without a clock.
+- Older apps: `create_room` makes the same private room for one hour at today's price.
+
+## 3. Tables and machines (café, arcade)
+Each table or machine belongs to one game (`engine/spots.ts`, the same list in SQL; a test compares them): the café Okey and Tavla; the arcade air hockey, pool, basketball, bowling, racing, football heads and others.
+Sit down, "Play": the first one waits and everybody in the room sees "Ali is looking for a player" with a button that leads to the chair and into the match. A full table starts by itself; afterwards one is back on the same chair.
+The pill at the top ("Choose a table / machine") lists all of them; a tap walks there (`WorldEngine.goNear` for machines without chairs).
+Others can watch. **Boards:** the café's masters of the week (wins, new every Monday), the arcade's records per machine. Whoever loses a first place is told (`place_record_beaten`).
+
+## 4. Treats
+At the counter: tea, coffee, lemonade, cake, popcorn... for oneself or somebody in the room. Coins go through the ledger (`_place_pay`, one id per purchase); nothing is ever paid from person to person.
+
+## 5. Night club
+One desk, a queue of DJs, three tracks each. The server says what plays since when, so everybody hears the same second; light and dancers follow the beat. Flames for the DJ raise the energy; enough of them (half of the listeners, one where there is only one)
+and it rains confetti. "Hands up!" lifts everybody's hands. DJs earn titles by their flames. Music: ten tracks by Kevin MacLeod (CC BY 4.0), `public/media/club/`, served by our site.
+
+## 6. Cinema
+The open hall follows a programme everybody shares; "Sit and watch" leads to the best free seat, the film lies exactly over the wall screen, at the same second for all. Reactions, a ticket stub for the album after 80 % of a
+film, stars. In a private hall the host picks film and time. Films: the Blender Foundation's open films (CC BY), streamed from the Internet Archive. **Only free films, never anything else.**
+
+## 7. Marriage and the boutique
+- **Who:** two friends whose bond (`docs/GAMES-TOGETHER.md`) is at least "Can Dost" (200 points). Symbolic, between two people of any gender, one partner at a time, can be ended at any time; the page says so.
+- **Way:** `/wedding`: ring (150 / 400 / 900 coins, back when declined, withdrawn or unanswered for 7 days) -> engaged -> **both must wear a wedding garment they bought** -> date, two witnesses, guests (hall 200 coins) -> the hall opens
+  15 minutes before -> ceremony.
+- **Ceremony:** the server keeps only the step and its beginning (`weddings.step`, `step_at`; `_wedding_seconds`); every phone works out from that where the couple stands, what it does, where the camera is and what plays
+  (`engine/ceremony.ts`): entrance, speech, the two questions (only the one asked can answer; a "no" goes back to the beginning), the witnesses, signatures, "I pronounce you", first dance, bouquet (a guest catches it), photograph, party.
+  Guests are led to chairs and may walk about instead. `WorldEngine.setStage` leads people, `scene.shot` is the camera, `scene.crew` the registrar.
+- **After:** certificate on `/wedding`, a card on both profiles, a wish every month. Presents (flowers, gold coin, bracelet) are keepsakes, never coins.
+- **Boutique:** fourteen garments cost coins (`creator3d/engine/boutique.ts` = `wardrobe_items` + `place_prices`), everything else stays free. Trying on is free; the server refuses to save a look with something not bought.
+- **Movements:** Yes, Kneel, Sign, Throw, Slow_dance / Slow_follow in `clips.glb`. The two halves of the dance are built for bodies `HOLD_APART` = 0.5 m apart (`build_clips.py` and `ceremony.ts`, a test compares them).
+
+## Not there yet
+A tournament evening in the arcade, booths for groups in the club, a whisper to the neighbour in the cinema. Not seen on a phone: see `PROJECT_PROGRESS.md` 10fz.

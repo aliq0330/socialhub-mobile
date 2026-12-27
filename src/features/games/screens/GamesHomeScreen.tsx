@@ -13,7 +13,7 @@ import { StoreBanner } from '../shop/StoreBanner';
 import { PlayerBar, QuickMatchCard, RewardShortcuts } from '../components/GamesHeader';
 import { RoomRow } from '../components/RoomRow';
 import { GAME_MANIFESTS } from '../engine/catalog';
-import { EMPTY_FILTER, filterGames, homeSections, type GameFilter } from '../engine/discovery';
+import { EMPTY_FILTER, featuredGames, filterGames, homeSections, type GameFilter } from '../engine/discovery';
 import { GAME_CATEGORIES, type CatalogEntry, type GameManifest } from '../engine/types';
 import { RACING_TRACKS, useSubwayBest } from '../games/clients';
 import { useFriendsPlaying, useGameAction, useGameCatalog, useGameInvites, useMatchWait, useMyRooms, useOpenRooms } from '../hooks/gameQueries';
@@ -77,7 +77,8 @@ export function GamesHomeScreen() {
   }, [searching]);
 
   const people = (g: Listed) => t('games.home.people', { range: g.minPlayers === g.maxPlayers ? String(g.minPlayers) : `${g.minPlayers}–${g.maxPlayers}` });
-  const tiles = together.map((g) => ({ id: g.id, title: gameName(g.id), subtitle: people(g), onPress: () => router.push(ROUTES.gameDetail(g.id)) }));
+  const [showAll, setShowAll] = useState(false);
+  const tiles = (showAll ? together : featuredGames(together, popular)).map((g) => ({ id: g.id, title: gameName(g.id), subtitle: people(g), onPress: () => router.push(ROUTES.gameDetail(g.id)) }));
   const rows = Array.from({ length: Math.ceil(tiles.length / 2) }, (_, i) => tiles.slice(i * 2, i * 2 + 2));
 
   const run = async (call: () => ReturnType<typeof gamesService.joinRoom>) => {
@@ -155,14 +156,16 @@ export function GamesHomeScreen() {
       ) : null}
 
       <View style={styles.heading}>
-        <Text variant="heading" accessibilityRole="header">{t('games.home.withFriends')}</Text>
-        <Text variant="captionStrong" tone="accent">{t('games.home.gameCount', { count: tiles.length })}</Text>
+        <Text variant="heading" accessibilityRole="header">{t(showAll ? 'games.home.allGames' : 'games.home.featured')}</Text>
+        <Text variant="captionStrong" tone="accent">{t('games.home.gameCount', { count: together.length })}</Text>
       </View>
       {rows.map((row) => (
         <View key={row[0]!.id} style={styles.row}>
           {row.map((x) => <GameCard key={x.id} gameId={x.id} title={x.title} subtitle={x.subtitle} tag={x.id === popular ? t('games.home.popular') : undefined} onPress={x.onPress} />)}
         </View>
       ))}
+
+      {together.length > tiles.length || showAll ? <Button label={showAll ? t('games.home.fewer') : t('games.home.showAll', { count: together.length })} variant="secondary" onPress={() => setShowAll((x) => !x)} /> : null}
 
       <SectionHeader flush title={t('games.home.phone')} actionLabel={t('games.home.all')} onActionPress={() => router.push(ROUTES.gamesSolo)} />
       <View style={styles.row}>

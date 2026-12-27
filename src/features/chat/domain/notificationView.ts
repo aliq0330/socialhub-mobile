@@ -50,6 +50,17 @@ const LOOKS: Record<string, NotificationLook> = {
   building_joined: { icon: 'building', accent: 0 },
   building_leave: { icon: 'building', accent: 0 },
   building_manager: { icon: 'building', accent: 0 },
+  wedding_proposal: { icon: 'heart', accent: 2 },
+  wedding_accepted: { icon: 'heart', accent: 2 },
+  wedding_declined: { icon: 'heart', accent: 2 },
+  wedding_planned: { icon: 'heart', accent: 2 },
+  wedding_witness: { icon: 'heart', accent: 2 },
+  wedding_invite: { icon: 'heart', accent: 2 },
+  wedding_open: { icon: 'heart', accent: 2 },
+  wedding_anniversary: { icon: 'heart', accent: 2 },
+  wedding_engagement_ended: { icon: 'heart', accent: 2 },
+  wedding_ended: { icon: 'heart', accent: 2 },
+  place_record_beaten: { icon: 'trophy', accent: 5 },
   level_up: { icon: 'trophy', accent: 5 },
   gift_received: { icon: 'gift', accent: 5 },
   content_removed: { icon: 'shield', accent: 'neutral' },
@@ -95,6 +106,19 @@ export function notificationRoute(n: Pick<ChatNotification, 'type' | 'params' | 
     case 'building_leave':
     case 'building_manager':
       return id('building_id') ? ROUTES.worldBuilding(id('building_id')!) : ROUTES.world;
+    case 'wedding_proposal':
+    case 'wedding_accepted':
+    case 'wedding_declined':
+    case 'wedding_planned':
+    case 'wedding_witness':
+    case 'wedding_invite':
+    case 'wedding_open':
+    case 'wedding_anniversary':
+    case 'wedding_engagement_ended':
+    case 'wedding_ended':
+      return ROUTES.wedding;
+    case 'place_record_beaten':
+      return id('venue_id') ? ROUTES.worldVenue(id('venue_id')!) : ROUTES.world;
     case 'level_up':
       return ROUTES.rewards;
     case 'gift_received':

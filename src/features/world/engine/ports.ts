@@ -1,4 +1,5 @@
 import type { MovePacket, EmotePacket } from './protocol.ts';
+import type { RoomClock, RoomKind } from './roomClock.ts';
 import type { PlayerInfo, RoomId, UserId } from './types.ts';
 
 /** A member as the realtime layer sees them (Presence). */
@@ -70,6 +71,11 @@ export type RoomErrorCode =
   | 'muted'
   | 'rate_limited'
   | 'chat_off'
+  | 'venue_closed'
+  | 'too_many_rooms'
+  | 'price_changed'
+  | 'not_enough_coins'
+  | 'room_too_long'
   | 'network'
   | 'unknown';
 
@@ -84,6 +90,33 @@ export interface RoomSummary {
   members: number;
   eventId: string | null;
   createdAt: string;
+  /** Who the room belongs to: nobody ('open', with a `number`), whoever paid for it ('private'), a wedding, or no rule ('free': homes, events). */
+  kind?: RoomKind;
+  number?: number | null;
+  ownerId?: string | null;
+  /** ISO times of the server; null or missing: the room has no clock. */
+  expiresAt?: string | null;
+  closingAt?: string | null;
+}
+
+/** Opening a room of one's own: what it costs is shown first and sent back, so nobody pays a price they did not see. */
+export interface NewRoom {
+  venueId: string;
+  name: string;
+  capacity: number;
+  access: RoomSummary['access'];
+  password?: string;
+  chat?: boolean;
+  hours?: number;
+  /** One id per try: a repeated request is not paid twice. */
+  request?: string;
+  expected?: number;
+}
+
+export interface HeartbeatNews {
+  status: RoomSummary['status'];
+  hostId: string | null;
+  clock?: RoomClock;
 }
 
 /** What to show of a venue's rooms. */
@@ -123,12 +156,14 @@ export interface WorldRoomService {
   listRooms(venueId: string): Promise<RoomResult<RoomSummary[]>>;
   /** The open rooms of a venue in parts, the newest first. */
   roomPage(query: RoomQuery): Promise<RoomResult<RoomPage>>;
-  createRoom(input: { venueId: string; name: string; capacity: number; access: RoomSummary['access']; password?: string; chat?: boolean }): Promise<RoomResult<JoinedRoom>>;
+  createRoom(input: NewRoom): Promise<RoomResult<JoinedRoom>>;
+  /** More hours for one's own room. */
+  extendRoom(roomId: RoomId, hours: number, request: string, expected: number): Promise<RoomResult<RoomClock>>;
   joinRoom(roomId: RoomId, password?: string): Promise<RoomResult<JoinedRoom>>;
   quickJoin(venueId: string, capacity: number, newRoomName: string): Promise<RoomResult<JoinedRoom>>;
   /** Goes into the home somebody built (the `homes` module); the backend finds or opens its room and asks the owner's privacy. */
   enterHome(ownerId: string): Promise<RoomResult<JoinedRoom>>;
   leaveRoom(roomId: RoomId): Promise<RoomResult<true>>;
-  heartbeat(roomId: RoomId, sessionId: string): Promise<RoomResult<{ status: RoomSummary['status']; hostId: string | null }>>;
+  heartbeat(roomId: RoomId, sessionId: string): Promise<RoomResult<HeartbeatNews>>;
   listMembers(roomId: RoomId): Promise<RoomResult<PlayerInfo[]>>;
 }

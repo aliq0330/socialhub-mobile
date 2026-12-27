@@ -15,6 +15,8 @@ import { FOV, MapCamera, NEAREST } from '../camera.ts';
 import { goldAt, nightAt, skyOver } from '../daylight.ts';
 import { heightAt, makeGround } from '../ground.ts';
 import { SignBoard, type Sign } from '../labels.ts';
+import { isVenueOpen } from '../../../venues/public.ts';
+import { standsAt } from '../../rendering/islandModel.ts';
 import { areaById, islandAt, islandSpot, PLOT, plotAt, reachOf, VENUE_SPOTS, ZONES } from '../layout.ts';
 import { heightMain, landOf, themeOf, wetMain } from '../terrain.ts';
 import { crossing } from '../../rendering/flora.ts';
@@ -140,6 +142,14 @@ test('every venue has its model, its place on land and one zone', () => {
     assert.ok(landOf(1, v.x, v.z) > 3 && wetMain(v.x, v.z) < -4, v.id);
     assert.ok(venueSolid(v.id).count / 3 < 7000, `${v.id}: ${venueSolid(v.id).count / 3} triangles`);
     assert.equal(ZONES.filter((z) => z.venues.includes(v.id)).length, 1, v.id);
+  }
+});
+
+test('a shut venue is a garden or scenery on the map, never a building nobody can enter', () => {
+  for (const v of VENUE_SPOTS) {
+    if (v.id === 'park-evening') continue;
+    if (isVenueOpen(v.id)) assert.equal(standsAt(v.id), v.id);
+    else assert.ok(['park', 'park-evening', 'beach'].includes(standsAt(v.id)), v.id);
   }
 });
 

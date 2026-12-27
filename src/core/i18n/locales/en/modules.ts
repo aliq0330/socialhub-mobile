@@ -67,6 +67,10 @@ export default {
     description: 'Realtime 3D places: walk around with other people, chat, react and join events.',
     name: 'Virtual world',
   },
+  places: {
+    name: 'Places',
+    description: 'What there is to do in the venues: game tables, records, treats, the DJ desk and the cinema.',
+  },
   homes: {
     description: 'Build your own home, furnish it, walk through it and have friends over.',
     name: 'Homes',

@@ -28,7 +28,7 @@ const venueKey = (venueRoomId: string) => [...gameKeys.all, 'venue', venueRoomId
  * to this venue room. The server checks on every call that the user is in the venue right now. Refreshes every 5 s while shown
  * (no extra realtime traffic).
  */
-export function VenueGameTables({ venueRoomId, onLeaveVenueView }: { venueRoomId: string; onLeaveVenueView?: () => void }) {
+export function VenueGameTables({ venueRoomId, onLeaveVenueView, timeUp = false }: { venueRoomId: string; onLeaveVenueView?: () => void; /** The room's time is over: no further table. */ timeUp?: boolean }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const me = useCurrentUserId();
@@ -90,8 +90,9 @@ export function VenueGameTables({ venueRoomId, onLeaveVenueView }: { venueRoomId
           />
         );
       })}
-      <Text variant="captionStrong" tone="secondary">{t('games.venue.newTable')}</Text>
-      <View style={styles.games}>
+      {timeUp ? <Notice tone="warning" message={t('games.venue.timeUp')} /> : null}
+      {timeUp ? null : <Text variant="captionStrong" tone="secondary">{t('games.venue.newTable')}</Text>}
+      {timeUp ? null : <View style={styles.games}>
         {GAME_MANIFESTS.map((m) => (
           <Button
             key={m.id}
@@ -105,7 +106,7 @@ export function VenueGameTables({ venueRoomId, onLeaveVenueView }: { venueRoomId
             }}
           />
         ))}
-      </View>
+      </View>}
     </View>
   );
 }

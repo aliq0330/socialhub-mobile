@@ -1,8 +1,67 @@
 import type { ComponentType } from 'react';
 
+import type { PlayerAnimation } from '@/shared/venue/emotes';
 import type { AvatarCreatorConfig } from '../../avatar/public.ts';
 import type { RenderState } from '../engine/worldEngine';
 import type { WorldLayout } from '../engine/types';
+
+/** A sign that stands over something of the venue (a game table, a machine): what goes on there now. Metres, like the layout. */
+export interface WorldBoard {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+  title: string;
+  note?: string;
+  /** 'idle': nobody there, 'wait': somebody waits for others, 'live': it is going on. */
+  tone: 'idle' | 'wait' | 'live';
+}
+
+/** An upright picture on a wall at the +z side of the venue (the cinema's screen), in metres. */
+export interface WallScreen {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  z: number;
+}
+/** Where such a wall screen lies on the phone, in points. */
+export interface ScreenRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** Light effects of a place in time with its music. */
+export interface WorldMood {
+  /** Up to three colours the beams take in turn. */
+  colors: readonly string[];
+  /** Beats a minute, and the moment (this phone's clock, ms) of a beat. */
+  bpm: number;
+  beatAt: number;
+  /** 0..1: how lively. */
+  energy: number;
+  fog: boolean;
+}
+
+export interface CrewMember {
+  id: string;
+  avatar: AvatarCreatorConfig;
+  x: number;
+  z: number;
+  /** Heading in radians, 0 = toward +z. */
+  rot: number;
+  animation: PlayerAnimation;
+}
+
+/** Points in metres, y above the floor. */
+export interface WorldShot {
+  eye: { x: number; y: number; z: number };
+  at: { x: number; y: number; z: number };
+  /** Metres that must fit into the picture from side to side at `at`: an upright phone sees as much of it as one held sideways. */
+  wide: number;
+}
 
 export interface WorldRendererProps {
   layout: WorldLayout;
@@ -19,6 +78,16 @@ export interface WorldRendererProps {
   onSelectPlayer?: (userId: string) => void;
   /** A tap landed on a seat: the screen asks the engine to walk there and sit. */
   onSelectSeat?: (seatId: string) => void;
+  boards?: readonly WorldBoard[];
+  /** A tap landed on such a sign. */
+  onSelectBoard?: (id: string) => void;
+  /** Look at a wall screen from one's seat; `onScreen` says where it lies on the phone, so a film can be laid over it exactly. */
+  film?: { screen: WallScreen; onScreen: (rect: ScreenRect | null) => void } | null;
+  mood?: WorldMood | null;
+  /** People of the venue who are nobody's avatar (the registrar): drawn like the others, without a name tag. */
+  crew?: readonly CrewMember[];
+  /** A camera on a tripod instead of the one behind the player: a ceremony is shown like a film. */
+  shot?: WorldShot | null;
   /** Where the buttons at the top of the screen end (pixels): no name tag is drawn above it. */
   topEdge?: number;
   /**

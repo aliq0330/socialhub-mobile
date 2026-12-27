@@ -9,7 +9,7 @@ import { useTDynamic, useT } from '@/core/i18n';
 import { useTabBarSpace } from '@/core/navigation/useTabBarSpace';
 import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { venueHeroArt } from '@/core/venueArt';
-import { useVenueTypes } from '@/features/venues';
+import { useOpenVenueTypes } from '@/features/venues';
 import { Button, FaceStack, IconButton, Text } from '@/shared/components';
 
 import { useLiveVenues } from '../hooks/useLiveVenues';
@@ -17,8 +17,11 @@ import { useWorldContext } from '../hooks/useWorldContext';
 import { worldLayouts } from '../layouts';
 import { useWorldSessionStore } from '../store/worldSessionStore';
 
-/** The four venues the home screen opens with, in the order of each theme's design. */
-const ORDER = { dark: ['nightclub', 'concert-arena', 'beach', 'park'], light: ['beach', 'park', 'nightclub', 'concert-arena'] };
+/** The venues the home screen shows one after another; the dark theme opens with the night. */
+const ORDER = {
+  dark: ['nightclub', 'cinema-hall', 'cafe', 'game-arcade', 'wedding-registry-office'],
+  light: ['cafe', 'game-arcade', 'wedding-registry-office', 'cinema-hall', 'nightclub'],
+};
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
@@ -44,7 +47,7 @@ export function HomeHero() {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const tabBar = useTabBarSpace();
-  const types = useVenueTypes();
+  const types = useOpenVenueTypes();
   const live = useLiveVenues();
   const { services, me } = useWorldContext();
   const setJoined = useWorldSessionStore((s) => s.setJoined);

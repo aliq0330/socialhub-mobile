@@ -9,12 +9,15 @@ import { Button, ProgressBar, Text } from '@/shared/components';
 
 import { clipPace, type AvatarCreatorConfig } from '../../../avatar/public.ts';
 import { ReactionArt } from '@/shared/venue/EmoteArt';
-import type { WorldRendererProps } from '../rendererRegistry';
+import type { CrewMember, WorldBoard, WorldRendererProps } from '../rendererRegistry';
+import { unknownPlayer, type RenderPlayer } from '../../engine';
 
 import { CAMERA_FAR, CAMERA_NEAR, HIDE_SELF_WITHIN, chooseDetail, computeCamera, easeReach, fitCamera, hiddenBehind, nearPlane } from '@/shared/venue/camera';
 import { avatarHeightM, clipFor, defaultAvatarFor, sceneYaw, standInColors } from './roomAvatars';
 import { PLAIN_SEAT_HEIGHT, decorFor, groundHeight, signText, type VenueDecor } from './decor/index.ts';
 import { arrangeTags, tagAt } from './labelHit';
+import { createDanceLights, type DanceLights } from './danceLights';
+import { filmCamera, screenRect, shotCamera } from './filmCamera';
 import { buildSeatRings, type SeatRings } from './seatRings';
 import { seatAt, type SeatSpot } from './seatSpots';
 import { createLoadLog, createPerfMeter, type LoadSummary, type PerfSnapshot } from './perfMeter';
@@ -37,6 +40,9 @@ const HIP_ABOVE_SEAT = 0.1;
 const SIT_BACK = 0.03;
 /** Seconds an avatar takes to settle onto (or rise from) its seat. */
 const SIT_EASE = 0.3;
+/** Signs over tables and machines: how wide they get, and from how far they are read (metres). */
+const BOARD_WIDTH = 168;
+const BOARD_RANGE = 13;
 /** The colour of the ring on the floor where something can be done (a counter, a stage, a game table). */
 const POINT_RING = '#F5C542';
 
@@ -55,6 +61,11 @@ interface SignLabel {
   x: number;
   y: number;
   text: string;
+}
+
+interface BoardLabel extends WorldBoard {
+  left: number;
+  top: number;
 }
 
 interface Label {
@@ -108,6 +119,11 @@ function canvasFor(gl: ExpoWebGLRenderingContext): HTMLCanvasElement {
   } as unknown as HTMLCanvasElement;
 }
 
+/** Somebody of the venue as the drawing loop knows people. */
+const crewPlayer = (m: CrewMember): RenderPlayer => ({
+  userId: m.id, x: m.x, z: m.z, rot: m.rot, movement: 'idle', animation: m.animation, seatId: null, isSelf: false, info: unknownPlayer(m.id),
+});
+
 /** The seat a seated player is on: the engine says it for you, for others it is the one they are at. */
 function nearestSeat(seats: readonly { id: string; x: number; z: number }[], x: number, z: number): string | null {
   let best: string | null = null;
@@ -141,6 +157,9 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
   const [attempt, setAttempt] = useState(0);
   const [labels, setLabels] = useState<Label[]>([]);
   const [signs, setSigns] = useState<SignLabel[]>([]);
+  const [boards, setBoards] = useState<BoardLabel[]>([]);
+  const boardsRef = useRef<BoardLabel[]>([]);
+  boardsRef.current = boards;
   const [perf, setPerf] = useState<PerfView | null>(null);
   const [venueState, setVenueState] = useState<VenueState>({ kind: 'loading', done: 0 });
   const [level, setLevel] = useState<QualityLevel>(() => profileFor(qualitySetting, 'medium').level);
@@ -155,9 +174,21 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
     const ref = props.tapRef;
     if (!ref) return undefined;
     const handler = (x: number, y: number) => {
+      // a sign is meant when it is hit itself; around it the name of a person comes first
+      const hit = (w: number, h: number) => boardsRef.current.find((b) => Math.abs(x - b.left) < w && Math.abs(y - b.top) < h);
+      const sign = hit(BOARD_WIDTH / 2 - 14, 20);
+      if (sign) {
+        propsRef.current.onSelectBoard?.(sign.id);
+        return;
+      }
       const id = tagAt(labelsRef.current, x, y);
       if (id) {
         propsRef.current.onSelectPlayer?.(id);
+        return;
+      }
+      const board = hit(BOARD_WIDTH / 2 + 6, 30);
+      if (board) {
+        propsRef.current.onSelectBoard?.(board.id);
         return;
       }
       const seat = seatAt(seatSpotsRef.current, x, y);
@@ -221,6 +252,9 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       let lastLabels = 0;
       let signature = '';
       let signsSignature = '';
+      let boardsSignature = '';
+      let filmSignature = '';
+      let dance: DanceLights | null = null;
       /** Only one 3D avatar is built at a time (loading is the heavy part). */
       let building = false;
       const meter = createPerfMeter();
@@ -315,22 +349,28 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           camera.aspect = sizeW / sizeH;
         }
 
-        const players = [...p.frame.others, p.frame.self];
+        const crew = new Map((p.crew ?? []).map((m) => [m.id, m]));
+        const avatarOf = (id: string) => crew.get(id)?.avatar ?? p.avatars?.get(id) ?? defaultAvatarFor(id);
+        const players = [...p.frame.others, p.frame.self, ...(p.crew ?? []).map(crewPlayer)];
         const distances = new Map<string, number>();
-        for (const pl of players) distances.set(pl.userId, Math.hypot(pl.x - p.frame.self.x, pl.z - p.frame.self.z));
+        // a ceremony shows others from near: what it looks at is what must be complete, wherever I stand
+        const middle = p.shot?.at ?? p.frame.self;
+        for (const pl of players) distances.set(pl.userId, Math.hypot(pl.x - middle.x, pl.z - middle.z));
         const profile = profileFor(qualityRef.current, auto.level());
         if (profile.level !== shownLevel) {
           shownLevel = profile.level;
           setLevel(profile.level); // the drawing surface gets the profile's number of pixels
         }
         const wantFull = chooseDetail(distances, profile.fullDetailCount, profile.fullDetailRange);
+        if (rings) rings.mesh.visible = !p.shot && !p.film;
+        points.visible = !p.shot && !p.film;
         rings?.update(p.frame.seats, p.frame.self.x, p.frame.self.z);
 
         const seen = new Set<string>();
         let nextBuild: { slot: Slot; config: AvatarCreatorConfig; d: number } | null = null;
         for (const pl of players) {
           seen.add(pl.userId);
-          const config = p.avatars?.get(pl.userId) ?? defaultAvatarFor(pl.userId);
+          const config = avatarOf(pl.userId);
           const key = config.sex;
           let slot = slots.get(pl.userId);
           if (!slot) {
@@ -343,7 +383,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             slot.standInKey = key;
           }
 
-          const wanted = pl.isSelf || wantFull.has(pl.userId);
+          const wanted = pl.isSelf || crew.has(pl.userId) || wantFull.has(pl.userId);
           if (wanted) slot.wantedAt = now;
           else if (slot.rig && !slot.busy && now - slot.wantedAt > KEEP_MS) freeRig(slot);
 
@@ -434,12 +474,33 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         camera.setViewOffset(sizeW, sizeH, 0, Math.round(sizeH * (landscape ? 0.03 : 0.1)), sizeW, sizeH);
         camera.updateProjectionMatrix();
         // squeezed against a wall the camera is where the player's head is: look past them, not through them
+        const film = p.film ?? null;
+        if (film) {
+          filmCamera(camera, film.screen, me, ground, sizeW, sizeH);
+          const rect = screenRect(camera, film.screen, p.width, p.height);
+          const sig = `${rect.left}:${rect.top}:${rect.width}:${rect.height}`;
+          if (sig !== filmSignature) {
+            filmSignature = sig;
+            film.onScreen(rect);
+          }
+        } else {
+          filmSignature = '';
+          if (p.shot) shotCamera(camera, p.shot, sizeW, sizeH);
+        }
+        if (p.mood && !dance) scene.add((dance = createDanceLights()).root);
+        if (dance) dance.update(p.mood ?? null, Date.now(), dt);
         const mine = slots.get(me.userId);
-        if (mine && fit.distance < HIDE_SELF_WITHIN) {
+        if (mine && film) {
+          mine.standIn.visible = false;
+          if (mine.rig) mine.rig.root.visible = false;
+        }
+        const near = fit.distance < HIDE_SELF_WITHIN && !p.shot;
+        if (mine && near) {
           mine.standIn.visible = false;
           if (mine.rig) mine.rig.root.visible = false;
         }
         layer.light(me.x, me.z, hemi, sun, dt);
+        dance?.light(hemi, sun);
         layer.update(camera, profile.level);
         renderer.render(scene, camera);
         (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
@@ -449,13 +510,13 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           const next: Label[] = [];
           for (const pl of players) {
             const slot = slots.get(pl.userId);
-            if (!slot) continue;
+            if (!slot || crew.has(pl.userId)) continue;
             const standing = slot.rig && slot.ready ? slot.rig.height() : avatarHeightM(p.avatars?.get(pl.userId) ?? defaultAvatarFor(pl.userId));
             if (!pl.isSelf && (distances.get(pl.userId) ?? 0) > 22) continue;
             tmp.set(pl.x, groundHeight(decor, pl.x, pl.z) + (pl.movement === 'sit' ? standing * 0.75 : standing) + 0.25, -pl.z);
             if (!pl.isSelf && hiddenBehind(camera.position, tmp, space.solids)) continue;
             tmp.project(camera);
-            if (pl.isSelf && fit.distance < HIDE_SELF_WITHIN) continue;
+            if (pl.isSelf && near) continue;
             if (tmp.z > 1 || tmp.z < -1 || Math.abs(tmp.x) > 1.2 || Math.abs(tmp.y) > 1.2) continue;
             next.push({
               id: pl.userId,
@@ -468,7 +529,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               far: distances.get(pl.userId) ?? 0,
             });
           }
-          const shown = arrangeTags(next, p.topEdge ?? 0);
+          // a ceremony is a picture: no names over the heads, only what people throw in
+          const shown = film ? [] : arrangeTags(p.shot ? next.filter((l) => l.reaction) : next, p.topEdge ?? 0);
           const sig = shown.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.emoji}:${l.reaction ?? ''}`).join('|');
           if (sig !== signature) {
             signature = sig;
@@ -491,7 +553,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
 
           // ... and the venue's signs ("Registrar", "Memory wall"), shown near them and never through a wall
           const nextSigns: SignLabel[] = [];
-          for (const sign of decor?.signs ?? []) {
+          for (const sign of p.shot ? [] : (decor?.signs ?? [])) {
             if (camera.position.distanceTo(tmp.set(sign.x, sign.y, -sign.z)) > sign.within) continue;
             if (hiddenBehind(camera.position, tmp, space.solids)) continue;
             tmp.project(camera);
@@ -500,6 +562,25 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             nextSigns.push({ id: sign.id, x: (tmp.x * 0.5 + 0.5) * p.width, y: (-tmp.y * 0.5 + 0.5) * p.height, text: signText(sign.id) });
           }
           const signSig = nextSigns.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.text}`).join('|');
+          const nextBoards: BoardLabel[] = [];
+          for (const b of film ? [] : (p.boards ?? [])) {
+            if (Math.hypot(b.x - me.x, b.z - me.z) > BOARD_RANGE) continue;
+            tmp.set(b.x, b.y, -b.z);
+            if (hiddenBehind(camera.position, tmp, space.solids)) continue;
+            tmp.project(camera);
+            if (tmp.z > 1 || tmp.z < -1 || Math.abs(tmp.x) > 1.05 || Math.abs(tmp.y) > 1.05) continue;
+            const top = (-tmp.y * 0.5 + 0.5) * p.height;
+            if (top - 24 < (p.topEdge ?? 0)) continue;
+            nextBoards.push({ ...b, left: (tmp.x * 0.5 + 0.5) * p.width, top });
+          }
+          // the nearest one wins where two would cover each other
+          nextBoards.sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z));
+          const clear = nextBoards.filter((b, i) => !nextBoards.slice(0, i).some((o) => Math.abs(o.left - b.left) < BOARD_WIDTH && Math.abs(o.top - b.top) < 44));
+          const boardSig = clear.map((b) => `${b.id}:${Math.round(b.left / 2)}:${Math.round(b.top / 2)}:${b.title}:${b.note ?? ''}:${b.tone}`).join('|');
+          if (boardSig !== boardsSignature) {
+            boardsSignature = boardSig;
+            setBoards(clear);
+          }
           if (signSig !== signsSignature) {
             signsSignature = signSig;
             setSigns(nextSigns);
@@ -553,6 +634,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         slots.clear();
         rings?.dispose();
         rings = null;
+        dance?.dispose();
         layer.dispose();
         disposeShared();
         disposeStandIns();
@@ -626,6 +708,14 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           </Text>
         </View>
       ))}
+      {(venueState.kind === 'loading' ? [] : boards).map((b) => (
+        <View key={b.id} pointerEvents="none" style={[styles.board, { left: b.left - BOARD_WIDTH / 2, top: b.top - 22 }]} accessibilityRole="button" accessibilityLabel={b.note ? `${b.title}. ${b.note}` : b.title}>
+          <View style={[styles.boardCard, { backgroundColor: colors.hud, borderColor: b.tone === 'wait' ? colors.primary : b.tone === 'live' ? colors.success : colors.hud }]}>
+            <Text variant="captionStrong" style={[styles.boardTitle, { color: colors.onHud }]} numberOfLines={1}>{b.title}</Text>
+            {b.note ? <Text variant="caption" style={[styles.boardNote, { color: colors.onHud }]} numberOfLines={1}>{b.note}</Text> : null}
+          </View>
+        </View>
+      ))}
       {props.showPerf && perf ? (
         <View style={styles.perf} pointerEvents="none" accessibilityLabel={t('multiplayer.perfOverlay.label')}>
           <Text variant="caption" style={styles.perfText}>
@@ -654,6 +744,10 @@ const styles = StyleSheet.create({
   reaction: { position: 'absolute', width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   sign: { position: 'absolute', width: 140, alignItems: 'center' },
   signText: { color: '#5A3D2B', backgroundColor: 'rgba(247,241,230,0.92)', borderColor: '#D9B25F', borderWidth: 1, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
+  board: { position: 'absolute', width: BOARD_WIDTH, alignItems: 'center' },
+  boardCard: { maxWidth: BOARD_WIDTH, alignItems: 'center', borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 12, paddingVertical: 5 },
+  boardTitle: { fontSize: 12, lineHeight: 15 },
+  boardNote: { fontSize: 11, lineHeight: 14, opacity: 0.8 },
   perf: { position: 'absolute', left: 8, top: 150, gap: 2, padding: 6, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.6)' },
   perfText: { color: '#FFFFFF' },
   failure: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },

@@ -11,6 +11,7 @@ import { useSettled } from '@/shared/paging';
 
 import { roomTone } from '../engine/discoverOrder';
 import type { RoomSummary } from '../engine/ports';
+import { minutesLeft, roomTitle } from '../engine/roomClock';
 import { useRoomFaces, useRooms } from '../hooks';
 
 type Filter = 'open' | 'friends' | 'mine';
@@ -85,10 +86,10 @@ export function RoomsListScreen({ venueId }: { venueId: string }) {
             <IconBox icon="cube-outline" size={48} color={colors.accents[roomTone(i)]} />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: 15, fontWeight: '700' }}>
-                {r.name}
+                {roomTitle(r, venue)}
               </Text>
               <Text variant="caption" tone="secondary" numberOfLines={1}>
-                {venue} · {r.members} / {r.capacity}
+                {[venue, `${r.members} / ${r.capacity}`, r.kind === 'open' ? t('multiplayer.roomTime.openRoom') : null, r.expiresAt ? t('multiplayer.roomTime.minutes', { count: minutesLeft(Date.parse(r.expiresAt), Date.now()) }) : null].filter(Boolean).join(' · ')}
               </Text>
             </View>
             <Badge {...state(r)} />

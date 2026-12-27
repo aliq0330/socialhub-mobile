@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { SeenAnswers } from '../../../../shared/utils/seen.ts';
-import type { JoinedRoom, RoomPage, RoomQuery, RoomResult, RoomSummary, WorldRoomService } from '../../engine/ports.ts';
+import { readClock, type ClockRow, type RoomClock, type RoomKind } from '../../engine/roomClock.ts';
+import type { HeartbeatNews, JoinedRoom, NewRoom, RoomPage, RoomQuery, RoomResult, RoomSummary, WorldRoomService } from '../../engine/ports.ts';
 import { pageOfRooms } from '../../engine/roomPages.ts';
 import type { PlayerInfo, RoomId, UserId } from '../../engine/types.ts';
 import type { RoomAdminService, RoomExtrasService, RoomFace, RoomSettingsInput } from '../types.ts';
@@ -21,6 +22,11 @@ interface ListRoomRow {
   status: RoomSummary['status'];
   event_id: string | null;
   created_at: string;
+  kind?: RoomKind;
+  number?: number | null;
+  owner_id?: string | null;
+  expires_at?: string | null;
+  closing_at?: string | null;
 }
 
 interface ParticipantRow {
@@ -42,6 +48,10 @@ interface RoomState {
 }
 
 const ROOM_COLUMNS = 'id, venue_id, name, host_id, max_capacity, access, status, event_id, created_at';
+/** Since migration 20270215000000; an older database refuses them (42703) and is asked again without. */
+const ROOM_CLOCK_COLUMNS = 'kind, number, owner_id, expires_at, closing_at';
+/** The database is older than the app: the function is not there yet. */
+const missing = (e: { code?: string } | null) => e?.code === 'PGRST202' || e?.code === '42883';
 
 export const toRoomSummary = (r: ListRoomRow): RoomSummary => ({
   id: r.id,
@@ -54,6 +64,11 @@ export const toRoomSummary = (r: ListRoomRow): RoomSummary => ({
   members: r.participant_count,
   eventId: r.event_id,
   createdAt: r.created_at,
+  kind: r.kind,
+  number: r.number ?? null,
+  ownerId: r.owner_id ?? null,
+  expiresAt: r.expires_at ?? null,
+  closingAt: r.closing_at ?? null,
 });
 
 export const toPlayerInfo = (p: ParticipantRow): PlayerInfo => ({
@@ -106,8 +121,16 @@ export class SupabaseRoomService implements WorldRoomService, RoomAdminService, 
     }
   }
 
-  async createRoom(input: { venueId: string; name: string; capacity: number; access: RoomSummary['access']; password?: string; chat?: boolean }): Promise<RoomResult<JoinedRoom>> {
+  async createRoom(input: NewRoom): Promise<RoomResult<JoinedRoom>> {
     try {
+      if (input.request && input.expected !== undefined) {
+        const paid = await this.client.rpc('open_private_room', {
+          venue: input.venueId, room_name: input.name, capacity: input.capacity, access_mode: input.access, hours: input.hours ?? 1,
+          request: input.request, expected: input.expected, room_password: input.password ?? null, room_settings: input.chat === false ? { chat: false } : {},
+        });
+        if (!paid.error) return this.finishJoin(paid.data as RoomState);
+        if (!missing(paid.error)) return failure(paid.error);
+      }
       const { data, error } = await this.client.rpc('create_room', {
         venue: input.venueId,
         room_name: input.name,
@@ -156,12 +179,14 @@ export class SupabaseRoomService implements WorldRoomService, RoomAdminService, 
 
   /** The join RPCs return only the membership; fetch the room row and the roster to complete the picture. */
   private async finishJoin(state: RoomState): Promise<RoomResult<JoinedRoom>> {
-    const room = await this.client.from('virtual_rooms').select(ROOM_COLUMNS).eq('id', state.room_id).maybeSingle();
+    const read = (columns: string) => this.client.from('virtual_rooms').select(columns).eq('id', state.room_id).maybeSingle();
+    let room = await read(`${ROOM_COLUMNS}, ${ROOM_CLOCK_COLUMNS}`);
+    if (room.error?.code === '42703' || room.error?.code === '42501') room = await read(ROOM_COLUMNS);
     if (room.error) return failure(room.error);
     if (!room.data) return failure({ message: 'not_found' });
     const members = await this.listMembers(state.room_id);
     if (!members.ok) return members;
-    const row = room.data as Omit<ListRoomRow, 'participant_count'>;
+    const row = room.data as unknown as Omit<ListRoomRow, 'participant_count'>;
     const summary = toRoomSummary({ ...row, participant_count: members.value.length });
     return success({
       room: { ...summary, hostId: state.host_id },
@@ -181,12 +206,23 @@ export class SupabaseRoomService implements WorldRoomService, RoomAdminService, 
     }
   }
 
-  async heartbeat(roomId: RoomId, sessionId: string): Promise<RoomResult<{ status: RoomSummary['status']; hostId: string | null }>> {
+  async heartbeat(roomId: RoomId, sessionId: string): Promise<RoomResult<HeartbeatNews>> {
     try {
       const { data, error } = await this.client.rpc('heartbeat_room', { rid: roomId, session: sessionId });
       if (error) return failure(error);
-      const d = data as { status: RoomSummary['status']; host_id: string | null };
-      return success({ status: d.status, hostId: d.host_id });
+      const d = data as { status: RoomSummary['status']; host_id: string | null } & ClockRow;
+      return success({ status: d.status, hostId: d.host_id, clock: readClock(d, Date.now()) });
+    } catch (e) {
+      return failure(e);
+    }
+  }
+
+  async extendRoom(roomId: RoomId, hours: number, request: string, expected: number): Promise<RoomResult<RoomClock>> {
+    try {
+      const { data, error } = await this.client.rpc('extend_room', { rid: roomId, hours, request, expected });
+      if (error) return failure(error);
+      const clock = readClock(data as ClockRow, Date.now());
+      return clock ? success(clock) : failure({ message: 'room_closed' });
     } catch (e) {
       return failure(e);
     }
@@ -275,6 +311,17 @@ export class SupabaseRoomService implements WorldRoomService, RoomAdminService, 
         out[row.room_id] = row.people.map((x) => ({ userId: x.user_id, name: x.name, avatarUrl: x.avatar_url, friend: x.friend }));
       }
       return success(out);
+    } catch (e) {
+      return failure(e);
+    }
+  }
+
+  /** What things of the venues cost, in coins; null: the database does not ask for coins yet. */
+  async prices(): Promise<RoomResult<Record<string, number> | null>> {
+    try {
+      const { data, error } = await this.client.rpc('place_price_list');
+      if (error) return missing(error) ? success(null) : failure(error);
+      return success(data as Record<string, number>);
     } catch (e) {
       return failure(e);
     }

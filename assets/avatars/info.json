@@ -167,6 +167,30 @@
     "Chicken": {
       "seconds": 4.767,
       "source": "animations/dance/general/doing-the-chicken-dance.fbx"
+    },
+    "Yes": {
+      "seconds": 1.633,
+      "source": "animations/gestures/approval/hard-head-nod-yes.fbx"
+    },
+    "Kneel": {
+      "seconds": 4.667,
+      "source": "animations/combat-unarmed/strike-leg/kneeling-on-one-knee-idle.fbx"
+    },
+    "Sign": {
+      "seconds": 3.8,
+      "source": "animations/everyday/devices/entering-an-access-code.fbx"
+    },
+    "Throw": {
+      "seconds": 2.2,
+      "source": "animations/everyday/object-handling/throwing-an-object-from-a-standard-pose.fbx"
+    },
+    "Slow_dance": {
+      "seconds": 3.944,
+      "source": "animations/dance/latin/female-rumba-dancing-loop.fbx"
+    },
+    "Slow_follow": {
+      "seconds": 3.944,
+      "source": "animations/dance/latin/female-rumba-dancing-loop.fbx"
     }
   }
 }

@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { isWalkable } from '../layout.ts';
 import { LoopbackHub, MOCK_PLAYER, MockRoomBackend, MockRoomService } from '../mock.ts';
 import { createPlayerState, seatToOffer, sitAt, sitDown, standUp, stepPlayer } from '../movement.ts';
-import { findPath, findSeatPath, SEAT_APPROACH, SEAT_REACH_FAR, seatApproaches } from '../pathfinding.ts';
+import { findPath, findSeatPath, pathNear, SEAT_APPROACH, SEAT_REACH_FAR, seatApproaches } from '../pathfinding.ts';
 import { createBuiltInLayoutRegistry } from '../registry.ts';
 import { FakeClock } from '../scheduler.ts';
 import { canUseSeat, seatRoleOf, seatStates } from '../seating.ts';
@@ -193,6 +193,27 @@ describe('tap on a seat: the engine walks there and sits', () => {
       await settle();
     }
   }
+
+  it('walks to a machine without chairs and stands at it', async () => {
+    const arcade = createBuiltInLayoutRegistry().get('game-arcade')!;
+    // the places of src/features/places/engine/spots.ts that have no chairs
+    for (const [x, z, reach] of [[9.4, -7.2, 2.4], [12.6, -7.2, 2.4], [0, -3.6, 1.9], [13.4, -0.9, 1.6], [13.4, 1.7, 1.6]] as const) {
+      const path = pathNear(arcade, arcade.spawnPoints[0]!, { x, z }, reach);
+      const end = path?.at(-1);
+      assert.ok(end && Math.hypot(end.x - x, end.z - z) <= reach, `${x}/${z}`);
+    }
+    const clock = new FakeClock();
+    const { engine } = await enter('alice', new MockRoomBackend(), new LoopbackHub(clock, { random: () => 0.5, latencyMs: 20 }), clock);
+    await run(clock, [engine], 300);
+    const from = engine.getRenderState().self;
+    const seat = engine.layout.seats.find((s) => s.id === 'guest-4-2')!;
+    assert.equal(engine.goNear(seat.x, seat.z, 1.5), true);
+    await run(clock, [engine], 15000);
+    const me = engine.getRenderState().self;
+    assert.ok(Math.hypot(me.x - seat.x, me.z - seat.z) <= 1.5 && Math.hypot(from.x - seat.x, from.z - seat.z) > 1.5);
+    assert.equal(engine.goNear(seat.x, seat.z, 1.5), false, 'there already');
+    assert.equal(engine.walkingToSeat, null);
+  });
 
   it('the host walks across the hall to a guest seat and sits; moving the joystick cancels the walk', async () => {
     const clock = new FakeClock();

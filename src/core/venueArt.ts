@@ -22,6 +22,10 @@ const card: Record<string, number> = {
 };
 
 const hero: Record<string, number> = {
+  cafe: require('../../assets/canli/f_cafe.webp'),
+  'game-arcade': require('../../assets/canli/f_arcade.webp'),
+  'cinema-hall': require('../../assets/canli/f_cinema.webp'),
+  'wedding-registry-office': require('../../assets/canli/f_wedding.webp'),
   beach: require('../../assets/canli/f_beach.webp'),
   park: require('../../assets/canli/f_park.webp'),
   nightclub: require('../../assets/canli/f_club.webp'),

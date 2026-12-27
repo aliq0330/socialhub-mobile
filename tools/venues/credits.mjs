@@ -17,7 +17,10 @@ const models = json('models.json');
 const sources = json('sources.json');
 const art = json('art.json');
 const paintings = json('paintings.json');
-const LICENCE = { cc0: 'CC0 1.0', by: 'CC BY 4.0' };
+/** Music and films played in the venues: title, author, licence, page, venue. */
+const media = json('media.json');
+const LICENCE = { cc0: 'CC0 1.0', by: 'CC BY 4.0', by3: 'CC BY 3.0' };
+for (const m of media) if (!LICENCE[m[2]]) throw new Error(`${m[0]}: licence ${m[2]}`);
 
 /** Surfaces drawn by tools/venues/posters.py, not downloaded. */
 const DRAWN = new Set(['seatrow', 'arcadecarpet', ]);
@@ -103,6 +106,14 @@ Public-domain works; pictures released as CC0 by the Art Institute of Chicago.
 | --- | --- | --- | --- | --- |
 ${painted.map((a) => { const p = paintings[art[a].id]; return `| \`${a}\` | [${cell(p[0])}](https://www.artic.edu/artworks/${art[a].id}) | ${cell(p[1])} | ${cell(p[2])} | ${at('art', a)} |`; }).join('\n')}
 
+## Music and films (${media.length})
+
+The music was cut to length, levelled and coded again (\`public/media/\`, served by our own site); the films are streamed unchanged from the Internet Archive.
+
+| Title and source | Author | Licence | Venue |
+| --- | --- | --- | --- |
+${media.map((m) => `| [${cell(m[0])}](${m[3]}) | ${cell(m[1])} | ${LICENCE[m[2]]} | ${m[4]} |`).join('\n')}
+
 Posters and murals drawn for this project (\`tools/venues/posters.py\`): ${posters.map((p) => `\`${p}\``).join(', ')}.
 `,
 );
@@ -117,6 +128,6 @@ const byName = (a, b) => a[0].localeCompare(b[0], 'en');
 const list = (rows) => rows.sort(byName);
 fs.writeFileSync(
   path.join(ROOT, 'src/features/world/credits.data.json'),
-  JSON.stringify({ models: list([...people.values()]), surfaces: list([...surf.values()]), paintings: list(painted.map((a) => [paintings[art[a].id][0], paintings[art[a].id][1], 'cc0', `https://www.artic.edu/artworks/${art[a].id}`])) }).replaceAll('],[', '],\n['),
+  JSON.stringify({ models: list([...people.values()]), surfaces: list([...surf.values()]), paintings: list(painted.map((a) => [paintings[art[a].id][0], paintings[art[a].id][1], 'cc0', `https://www.artic.edu/artworks/${art[a].id}`])), media: media.map((m) => m.slice(0, 4)) }).replaceAll('],[', '],\n['),
 );
 console.log('models', outside.length, 'own', own.length, 'surfaces', surfaces.length, '+', drawn.length, 'skies', where.skies.size, 'paintings', painted.length, 'posters', posters.length);

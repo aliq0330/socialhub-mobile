@@ -100,6 +100,8 @@ export const ROUTES = {
   findFriends: '/find-friends',
   avatar: '/avatar',
   avatarCreator: '/avatar/creator',
+  /** The wardrobe, open at what one is married in. */
+  weddingClothes: '/avatar/creator?part=wedding',
   welcome: '/welcome',
   login: '/login',
   signUp: '/sign-up',
@@ -142,6 +144,8 @@ export const ROUTES = {
   worldCreate: (venueId: string) => `/world/create/${encodeURIComponent(venueId)}`,
   worldJoin: (roomId: string) => `/world/join/${encodeURIComponent(roomId)}`,
   worldCode: '/world/code',
+  /** Proposals, the wedding, invitations (the wedding hall's page). */
+  wedding: '/wedding',
   // Homes people build themselves
   homes: '/homes',
   homeEditor: '/homes/edit',

@@ -717,6 +717,78 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     base: 'clothes/female_shoes_gold_sandals_base.jpg',
     normal: 'clothes/female_shoes_gold_sandals_normal.jpg',
   },
+  female_top_bridal_gown: {
+    mesh: 'clothes/female_top_princess.glb',
+    base: 'clothes/female_top_bridal_gown_base.jpg',
+    normal: 'clothes/female_top_princess_normal.jpg',
+    alpha: 'clothes/female_top_princess_alpha.png',
+  },
+  female_top_pearl_gown: {
+    mesh: 'clothes/female_top_queen.glb',
+    base: 'clothes/female_top_pearl_gown_base.jpg',
+    normal: 'clothes/female_top_queen_normal.jpg',
+  },
+  female_top_champagne_gown: {
+    mesh: 'clothes/female_top_goddess.glb',
+    base: 'clothes/female_top_champagne_gown_base.jpg',
+    normal: 'clothes/female_top_goddess_normal.jpg',
+  },
+  female_top_rose_gown: {
+    mesh: 'clothes/female_top_princess.glb',
+    base: 'clothes/female_top_rose_gown_base.jpg',
+    normal: 'clothes/female_top_princess_normal.jpg',
+    alpha: 'clothes/female_top_princess_alpha.png',
+  },
+  female_top_emerald_gown: {
+    mesh: 'clothes/female_top_goddess.glb',
+    base: 'clothes/female_top_emerald_gown_base.jpg',
+    normal: 'clothes/female_top_goddess_normal.jpg',
+  },
+  female_top_midnight_gown: {
+    mesh: 'clothes/female_top_queen.glb',
+    base: 'clothes/female_top_midnight_gown_base.jpg',
+    normal: 'clothes/female_top_queen_normal.jpg',
+  },
+  female_top_black_blazer: {
+    mesh: 'clothes/female_top_camel_blazer.glb',
+    base: 'clothes/female_top_black_blazer_base.jpg',
+    normal: 'clothes/female_top_camel_blazer_normal.jpg',
+  },
+  female_shoes_bridal_flats: {
+    mesh: 'clothes/female_shoes_black_ballet_flats.glb',
+    base: 'clothes/female_shoes_bridal_flats_base.jpg',
+    normal: 'clothes/female_shoes_black_ballet_flats_normal.jpg',
+  },
+  male_top_black_tuxedo: {
+    mesh: 'clothes/male_top_dinner_jacket.glb',
+    base: 'clothes/male_top_black_tuxedo_base.jpg',
+    normal: 'clothes/male_top_dinner_jacket_normal.jpg',
+  },
+  male_top_wine_tuxedo: {
+    mesh: 'clothes/male_top_dinner_jacket.glb',
+    base: 'clothes/male_top_wine_tuxedo_base.jpg',
+    normal: 'clothes/male_top_dinner_jacket_normal.jpg',
+  },
+  male_top_groom_suit: {
+    mesh: 'clothes/male_top_navy_blazer.glb',
+    base: 'clothes/male_top_groom_suit_base.jpg',
+    normal: 'clothes/male_top_navy_blazer_normal.jpg',
+  },
+  male_top_emerald_tuxedo: {
+    mesh: 'clothes/male_top_dinner_jacket.glb',
+    base: 'clothes/male_top_emerald_tuxedo_base.jpg',
+    normal: 'clothes/male_top_dinner_jacket_normal.jpg',
+  },
+  male_bottom_black_dress_trousers: {
+    mesh: 'clothes/male_bottom_navy_trousers.glb',
+    base: 'clothes/male_bottom_black_dress_trousers_base.jpg',
+    normal: 'clothes/male_bottom_navy_trousers_normal.jpg',
+  },
+  male_shoes_white_oxfords: {
+    mesh: 'clothes/male_shoes_black_oxfords.glb',
+    base: 'clothes/male_shoes_white_oxfords_base.jpg',
+    normal: 'clothes/male_shoes_black_oxfords_normal.jpg',
+  },
   female_top_elf: {
     mesh: 'clothes/female_top_elf.glb',
     base: 'clothes/female_top_elf_base.jpg',

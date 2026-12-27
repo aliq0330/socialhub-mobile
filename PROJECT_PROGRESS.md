@@ -82,7 +82,8 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Sohbette dosya ekranı ve birliktelik puanı (2026-12-27, bölüm 10fy):** `CODE_COMPLETE`, PR açık, sahibin onayı bekleniyor; telefonda denenmesi gerekiyor.
+- **Altı mekân, her birine özgü içerik, nikâh (2026-12-27, bölüm 10fz):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
+- **Sohbette dosya ekranı ve birliktelik puanı (2026-12-27, bölüm 10fy):** `CODE_COMPLETE`, PR #227 birleşti; telefonda denenmesi gerekiyor.
 - **Hırsız Polis, çetenin kamyonu (2026-12-27, bölüm 10fs):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda ve gerçek oyuncularla denenmesi gerekiyor.
 - **Hırsız Polis (2026-12-26, bölüm 10fn):** mahallenin örnek görüntüsü hazır; sahip beğenirse oyuna geçilecek (yerine geçildi: 10fo).
 - **Veri çekme azaltma (2026-12-25, bölüm 10fh):** yedi maddenin hepsi yapıldı; sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
@@ -2154,7 +2155,27 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - Migration `20270213000000_chat_file_kinds.sql`, `20270214000000_together.sql` (geri alma ve `local_together.py` ile). **Canlıya uygulanmadı**; birleşince `deploy.yml` uygular.
 - Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (59/59) + `WEB_TESTED` (sahte sunucuyla). **Telefonda denenmedi**: PDF/Word'ün iPhone'da görünmesi, sessiz modda ses, fotoğraf kopyalama, paylaş sayfası. Eski Okey maçları (ortak odalardan önce) sayılmaz. PR [#227](https://github.com/aliq0330/socialhub-mobile/pull/227) açık, sahibin onayı olmadan birleştirilmez.
 
+## 10fz. Altı mekân, her birinin kendi işi; evlilik; jetonlu özel oda (2026-12-27, dal `claude/bold-shannon-7mxjo0`, sahibin isteği: "6 mekan hariç diğerleri gizli dursun ... özel oda kurmak jetonla olsun ... evlilik için dans ... hepsini kusursuzca yap merge et")
+- **Mekânlar:** Kafe, Oyun Salonu, Gece Kulübü, Sinema, Nikâh Salonu ve Ev açık; diğer dokuzu silinmedi, gizlendi (`venue_doors.open`). Ev olduğu gibi kaldı. Ters duran sandalyeler düzeltildi ve teste bağlandı.
+- **Odalar:** "İçeri gir" sahipsiz açık odaya sokar. Özel oda 1/2/3 saat 100/180/250 jeton; süre dolunca yeni masa açılmaz, son oyun bitince 3 dakika sonra kapanır. Evdeki odalar ücretsiz ve süresiz.
+- **Kafe ve Oyun Salonu:** masaya ya da makineye otur, rakip bekle, "rakip arıyor" bandından tek dokunuşla katıl; bütün masaların listesi; izleme; haftanın ustaları, makine rekorları, "rekorun kırıldı" bildirimi; ısmarlama.
+- **Gece Kulübü:** DJ sırası (üçer parça), herkese aynı saniyede müzik, ışık, sis, "Eller havaya!", 🔥 ile coşku ve konfeti, birlikte dans, DJ unvanları.
+- **Sinema:** ortak program, "Otur, izle", duvar perdesinde eş zamanlı film, tepkiler, bilet albümü, puan; özel salonda filmi oda sahibi seçer.
+- **Nikâh:** birliktelik 200 puan ("Can Dost"), yüzük, teklif, gelinlik/damatlık (jetonla, zorunlu), tarih, iki şahit, davet; memurlu ve kameralı tören, "Evet", imza, ilk dans, buket, fotoğraf, hediyeler, profil kartı, yıldönümü, ayrılma. Mağazada 14 parça jetonla.
+- **Oyunlar sayfası:** sekiz öne çıkan oyun, kalanı "Tüm oyunları gör" altında.
+- **Belgeler:** `docs/PLACES.md`, RULES.md Q. Müzik Kevin MacLeod (CC BY 4.0), filmler Blender Foundation (CC BY); uygulamadaki "Emeği geçenler" listesinde.
+- **Bu işte bulunup düzeltilen hatalar:** film başladığında salonda olanlar bir dakikaya kadar görmüyordu; yatayda film kapat düğmesini örtüyordu; aynı koltuğa yürüyen ikinci kişi ayakta kalıyordu; iki kişilik kulüpte konfeti hiç yağmıyordu; "evet"ten sonra davetliler salona dönemiyordu.
+- Migration `20270215000000_open_rooms.sql`, `20270216000000_places.sql`, `20270217000000_weddings.sql` (geri alma ve `local_places.py` ile); canlıya birleşince `deploy.yml` uygular.
+- Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (195/195, artık CI'da da koşar) + `WEB_TESTED` (yerel veritabanı ve oda sunucusuyla, iki üç kullanıcı; film deneme görüntüsüyle). **Doğrulanması gerekiyor:** telefonda hiçbiri denenmedi (video, ses, 3D hız); gerçek film adreslerinin telefonda açılması; ikiden çok gerçek kullanıcı; maçtan dönüş canlı hakemle.
+- **Yapılmadı:** oyun salonu turnuvası, kulüpte ayrı locaların kapatılması (yerine özel oda), sinemada yandakine fısıldama.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-27 (yüz on birinci kayıt)
+- **Görev:** Altı mekân, her birine özgü içerik, nikâh, jetonlu özel oda (bölüm 10fz).
+- **Önemli dosyalar:** `src/features/places/`, `src/features/world/{place.ts,engine/worldEngine.ts}`, `supabase/migrations/2027021{5,6,7}000000_*.sql`, `supabase/verification/local_places.py`, `docs/PLACES.md`
+- **Son durum:** bölüm 10fz; sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-27 (yüz onuncu kayıt)
 - **Görev:** Sohbette dosya ekranı, birlikte oynananlar, birliktelik puanı (bölüm 10fy).
 - **Önemli dosyalar:** `src/features/chat/screens/ChatFileScreen.tsx`, `src/features/chat/components/files/`, `src/features/chat/domain/{files,roomLink}.ts`, `src/features/games/{engine/bond.ts,components/BondCard.tsx,screens/TogetherScreen.tsx}`, `supabase/migrations/2027021{3,4}000000_*.sql`

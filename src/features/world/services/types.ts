@@ -17,7 +17,7 @@ export interface RoomChatService {
   history(roomId: RoomId, limit?: number): Promise<RoomResult<ChatMessage[]>>;
   send(roomId: RoomId, body: string): Promise<RoomResult<ChatMessage>>;
   remove(messageId: string): Promise<RoomResult<true>>;
-  subscribe(roomId: RoomId, handlers: { onMessage(m: ChatMessage): void; onRemoved(id: string): void; onStatus?(s: ChatStatus): void }): () => void;
+  subscribe(roomId: RoomId, handlers: { onMessage(m: ChatMessage): void; onRemoved(id: string): void; onStatus?(s: ChatStatus): void; onPlace?(news: Record<string, unknown>): void }): () => void;
 }
 
 export interface RoomSettingsInput {
@@ -53,6 +53,8 @@ export interface RoomExtrasService {
   redeemCode(code: string): Promise<RoomResult<RoomId | null>>;
   /** A few people of each of these rooms, friends first. */
   roomFaces(venueId: string, rooms: readonly RoomId[]): Promise<RoomResult<Record<RoomId, RoomFace[]>>>;
+  /** What things of the venues cost, in coins, by id ('room_1' = a room for one hour); null: nothing costs coins here. */
+  prices(): Promise<RoomResult<Record<string, number> | null>>;
   favorites(): Promise<RoomResult<string[]>>;
   setFavorite(userId: UserId, venueId: string, on: boolean): Promise<RoomResult<true>>;
 }

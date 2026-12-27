@@ -6,7 +6,7 @@ import { ROUTES } from '@/core/config';
 import { eventWhen, useT, useTDynamic } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { venueCardArt, venueHeroArt } from '@/core/venueArt';
-import { useVenueTypes } from '@/features/venues';
+import { useOpenVenueTypes } from '@/features/venues';
 import { Chip, DemoDataNotice, IconButton, ImageTile, Notice, Screen } from '@/shared/components';
 
 import { orderVenues, sortCategories } from '../engine/discoverOrder';
@@ -31,7 +31,7 @@ export function WorldDiscoverScreen({ onMap, notice }: { onMap?: () => void; not
   const td = useTDynamic();
   const styles = useStyles(createStyles);
   const { live } = useWorldContext();
-  const types = useVenueTypes();
+  const types = useOpenVenueTypes();
   const venues = useLiveVenues();
   const events = useWorldEvents();
   const { favorites } = useFavoriteVenues();

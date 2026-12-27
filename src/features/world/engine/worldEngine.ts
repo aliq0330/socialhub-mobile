@@ -1,14 +1,15 @@
 import { AnimationController } from './animation.ts';
 import { ConnectionManager, type ConnectionEffect, type ConnectionEvent, type ConnectionOptions, type EndReason } from './connection.ts';
-import { EmoteGate, getEmote } from '../../../shared/venue/emotes.ts';
+import { EmoteGate, getEmote, type PlayerAnimation } from '../../../shared/venue/emotes.ts';
 import { isWalkable, nearestInteractionPoint, resolveCollisions } from './layout.ts';
-import { findSeatPath, SEAT_REACH_FAR } from './pathfinding.ts';
+import { findSeatPath, pathNear, SEAT_REACH_FAR } from './pathfinding.ts';
 import { createPlayerState, NO_INPUT, seatToOffer, sitAt, sitDown, standUp, stepPlayer, WALK_SPEED, type MoveInput } from './movement.ts';
 import { canUseSeat, seatStates, type SeatState, type SeatUser } from './seating.ts';
 import { PlayerManager, type RenderPlayer } from './playerManager.ts';
 import type { ControlEvent, HomeHint, JoinedRoom, PresenceMember, TransportHandlers, TransportStatus, WorldRoomService, WorldTransport } from './ports.ts';
 import { Roster } from './presence.ts';
-import { PROTOCOL_VERSION, isEmotePacket } from './protocol.ts';
+import { animationForMovement, PROTOCOL_VERSION, isEmotePacket } from './protocol.ts';
+import { readClock, type RoomClock } from './roomClock.ts';
 import { RoomManager } from './roomManager.ts';
 import { systemScheduler, type Scheduler } from './scheduler.ts';
 import { DEFAULT_SYNC, MoveReceiver, MoveSender, moveIntervalForRoomSize, type SyncOptions } from './sync.ts';
@@ -22,6 +23,7 @@ export type WorldEngineEvent =
   | { type: 'emote'; userId: string; emoteId: string; self: boolean }
   | { type: 'ended'; reason: EndReason }
   | { type: 'host_changed'; hostId: string | null }
+  | { type: 'clock'; clock: RoomClock }
   | { type: 'message_removed'; id: string }
   | { type: 'home'; hint: HomeHint }
   | { type: 'notice'; code: 'emote_blocked' | 'seat_unavailable' | 'seat_taken' | 'seat_reserved' | 'rate_limited'; message: string };
@@ -62,6 +64,19 @@ export interface RenderState {
 }
 
 /**
+ * Where somebody is and what they do while a ceremony leads them (docs/PLACES.md section 7). Everybody calculates it from the same clock, so nothing of it is
+ * sent; the own place still goes out like any other, for apps that do not know the ceremony.
+ */
+export interface StagePose {
+  x: number;
+  z: number;
+  rot: number;
+  movement: 'idle' | 'walk';
+  animation?: PlayerAnimation;
+}
+export type Stage = (userId: string, now: number) => StagePose | null;
+
+/**
  * The renderer-independent world: local movement, remote interpolation, sync, presence, interactions and the
  * connection lifecycle. A renderer (2D today, 3D later) only calls `tick()` and reads `getRenderState()`.
  */
@@ -84,7 +99,7 @@ export class WorldEngine {
   private local: PlayerState;
   private input: MoveInput = NO_INPUT;
   /** A walk to a seat the player tapped: the way (waypoints) and how long it has been stuck. */
-  private autoWalk: { seatId: string; path: Vec2[]; stuck: number; startedAt: number } | null = null;
+  private autoWalk: { seatId: string | null; path: Vec2[]; stuck: number; startedAt: number } | null = null;
   private lastTick = 0;
   private emoteSeq = 0;
   private cancelRetry: (() => void) | null = null;
@@ -93,6 +108,9 @@ export class WorldEngine {
   private hostId: string | null;
   private opening = false;
   private pendingEnd: EndReason | null = null;
+  private stage: Stage | null = null;
+  /** How long the room stays open, as the server said last. */
+  clock: RoomClock | null = null;
 
   constructor(cfg: WorldEngineConfig) {
     this.cfg = cfg;
@@ -108,6 +126,7 @@ export class WorldEngine {
     this.receiver = new MoveReceiver(cfg.layout, cfg.self.userId);
     this.roster.replace(cfg.joined.members);
     this.hostId = cfg.joined.room.hostId;
+    this.clock = clockOf(cfg.joined, this.now());
     const spawn = cfg.layout.spawnPoints[Math.abs(hash(cfg.self.userId)) % cfg.layout.spawnPoints.length]!;
     this.local = createPlayerState(cfg.self.userId, spawn);
     this.lastTick = this.now();
@@ -192,6 +211,11 @@ export class WorldEngine {
 
   // ---- input and actions ---------------------------------------------------------------------------
 
+  /** Lets a ceremony lead people; null gives everybody their own feet back. */
+  setStage(stage: Stage | null): void {
+    this.stage = stage;
+  }
+
   setInput(input: MoveInput): void {
     this.input = input;
   }
@@ -258,6 +282,20 @@ export class WorldEngine {
     return true;
   }
 
+  /**
+   * Walks to a thing without chairs (a machine, a table one stands at): to the nearest free floor within `reach` of its middle. False when there is no way,
+   * or when one is there already.
+   */
+  goNear(x: number, z: number, reach: number): boolean {
+    if (this.local.movement !== 'sit' && Math.hypot(this.local.x - x, this.local.z - z) <= reach) return false;
+    if (this.local.movement === 'sit') this.local = standUp(this.layout, this.local);
+    const path = pathNear(this.layout, this.local, { x, z }, reach);
+    if (!path) return false;
+    this.autoWalk = { seatId: null, path, stuck: 0, startedAt: this.now() };
+    this.anim.cancel();
+    return true;
+  }
+
   /** True while the player walks to a tapped seat. */
   get walkingToSeat(): string | null {
     return this.autoWalk?.seatId ?? null;
@@ -266,18 +304,28 @@ export class WorldEngine {
   /** The joystick input that follows the planned way to the seat, or null when the walk is over (arrived, blocked, or the seat was taken). */
   private autoInput(dt: number): MoveInput | null {
     const aw = this.autoWalk!;
-    const seat = this.layout.seats.find((s) => s.id === aw.seatId);
+    if (aw.seatId === null) {
+      while (aw.path.length > 0 && Math.hypot(aw.path[0]!.x - this.local.x, aw.path[0]!.z - this.local.z) < 0.04) aw.path.shift();
+      const to = aw.path[0];
+      if (!to || this.now() - aw.startedAt > 30_000) {
+        this.autoWalk = null;
+        return null;
+      }
+      return this.toward(to, dt);
+    }
+    const seatId = aw.seatId;
+    const seat = this.layout.seats.find((s) => s.id === seatId);
     const give = (code: 'seat_taken' | 'seat_unavailable', key: 'seatTaken' | 'seatUnreachable') => {
       this.autoWalk = null;
       this.emit({ type: 'notice', code, message: translate(`multiplayer.worldEngine.${key}`) });
       return null;
     };
     if (!seat || this.now() - aw.startedAt > 30_000) return give('seat_unavailable', 'seatUnreachable');
-    if (this.players.takenSeats().has(aw.seatId)) return give('seat_taken', 'seatTaken');
+    if (this.players.takenSeats().has(seatId)) return give('seat_taken', 'seatTaken');
     const last = aw.path[aw.path.length - 1];
     if (!last) return give('seat_unavailable', 'seatUnreachable');
     if (aw.path.length <= 1 && Math.hypot(last.x - this.local.x, last.z - this.local.z) < 0.04) {
-      const r = sitAt(this.layout, this.local, aw.seatId, this.players.takenSeats(), this.seatUser(), SEAT_REACH_FAR);
+      const r = sitAt(this.layout, this.local, seatId, this.players.takenSeats(), this.seatUser(), SEAT_REACH_FAR);
       this.autoWalk = null;
       if (r.ok) {
         this.local = r.state;
@@ -289,6 +337,10 @@ export class WorldEngine {
     while (aw.path.length > 1 && Math.hypot(aw.path[0]!.x - this.local.x, aw.path[0]!.z - this.local.z) < 0.04) aw.path.shift();
     const target = aw.path[0];
     if (!target) return give('seat_unavailable', 'seatUnreachable');
+    return this.toward(target, dt);
+  }
+
+  private toward(target: Vec2, dt: number): MoveInput {
     const dx = target.x - this.local.x;
     const dz = target.z - this.local.z;
     const d = Math.hypot(dx, dz);
@@ -345,6 +397,13 @@ export class WorldEngine {
     const dt = Math.min(0.1, Math.max(0, (t - this.lastTick) / 1000));
     this.lastTick = t;
     if (this.connection.phase === 'suspended' || this.connection.phase === 'ended') return;
+    const led = this.stage?.(this.selfInfo.userId, t);
+    if (led) {
+      this.autoWalk = null;
+      this.local = { ...this.local, x: led.x, z: led.z, rot: led.rot, movement: led.movement, seatId: null };
+      this.flush(false);
+      return;
+    }
     if (this.local.movement === 'sit' && (Math.abs(this.input.dx) > 0.2 || Math.abs(this.input.dz) > 0.2)) this.local = standUp(this.layout, this.local);
     let input = this.input;
     if (this.autoWalk) {
@@ -388,9 +447,14 @@ export class WorldEngine {
   getRenderState(): RenderState {
     const t = this.now();
     const self: RenderPlayer = { ...this.local, animation: this.anim.resolve(this.local.movement, t), info: this.selfInfo, isSelf: true, reaction: this.anim.reaction(t) };
+    const led = this.stage;
+    const lead = (p: RenderPlayer): RenderPlayer => {
+      const s = led?.(p.userId, t);
+      return s ? { ...p, x: s.x, z: s.z, rot: s.rot, movement: s.movement, seatId: null, animation: s.animation ?? animationForMovement(s.movement) } : p;
+    };
     return {
-      self,
-      others: this.players.render(t),
+      self: led ? lead(self) : self,
+      others: led ? this.players.render(t).map(lead) : this.players.render(t),
       nearbyInteraction: this.nearbyInteraction(),
       nearbySeatId: seatToOffer(this.layout, this.local, this.players.takenSeats(), this.seatUser())?.id ?? null,
       seats: seatStates(this.layout, this.players.takenSeats(), this.local.movement === 'sit' ? this.local.seatId : null, this.seatUser()),
@@ -485,6 +549,11 @@ export class WorldEngine {
     this.hostId = j.room.hostId;
   }
 
+  /** Asks the server now instead of at the next heartbeat (more time was bought, a match has ended). */
+  refresh(): void {
+    if (!this.stopped && this.connection.isLive) void this.beat();
+  }
+
   private async beat(): Promise<void> {
     const r = await this.rooms.heartbeat();
     if (this.stopped || this.connection.phase === 'ended') return;
@@ -505,6 +574,10 @@ export class WorldEngine {
         this.hostId = r.hostId;
         this.roster.setHost(r.hostId);
         this.emit({ type: 'host_changed', hostId: r.hostId });
+      }
+      if (r.clock) {
+        this.clock = r.clock;
+        this.emit({ type: 'clock', clock: r.clock });
       }
     }
   }
@@ -561,6 +634,12 @@ export class WorldEngine {
     this.roster.replace(r.value);
     for (const p of r.value) this.players.setInfo(p);
   }
+}
+
+/** What the room's own row says until the first heartbeat, which also brings the server's clock. */
+function clockOf(j: JoinedRoom, now: number): RoomClock | null {
+  const r = j.room;
+  return readClock({ kind: r.kind, number: r.number, expires_at: r.expiresAt, closing_at: r.closingAt }, now) ?? null;
 }
 
 function endReasonForJoin(code: string): EndReason | null {

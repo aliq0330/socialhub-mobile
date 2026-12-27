@@ -58,6 +58,12 @@ const POSE = {
   Shuffle: [1.8, 30],
   K_pop: [6, 14],
   Chicken: [1, 14],
+  Yes: [0.6, 24],
+  Kneel: [1, 40],
+  Sign: [2.4, 34],
+  Throw: [0.95, 24],
+  Slow_dance: [1, 34],
+  Slow_follow: [1, 34],
 };
 /** How each kind of garment is photographed. */
 const GARMENT_VIEW = { top: [-18, 0.05], bottom: [-18, 0.05], shoes: [-42, 0.24], hair: [-28, 0.05] };

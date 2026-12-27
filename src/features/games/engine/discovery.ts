@@ -70,3 +70,12 @@ export function homeSections(games: readonly CatalogEntry[]): HomeSections {
     teams: games.filter((g) => g.supportsTeams),
   };
 }
+
+/** The eight games the Games page shows first: one or two of each kind, the ones that are most fun with friends. Everything else is one tap away. */
+export const FEATURED: readonly string[] = ['okey', 'backgammon', 'starship', 'copsrobbers', 'estate', 'pool', 'ludo', 'nightfall'];
+
+/** The featured games in their order; the game played most this week comes first, also when it is none of them. */
+export function featuredGames<T extends { id: string }>(games: readonly T[], popular?: string): T[] {
+  const ids = popular ? [popular, ...FEATURED.filter((id) => id !== popular)] : FEATURED;
+  return ids.flatMap((id) => games.find((g) => g.id === id) ?? []).slice(0, FEATURED.length);
+}

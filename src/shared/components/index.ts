@@ -44,6 +44,7 @@ export { ImageTile } from './ImageTile';
 export { FaceStack } from './FaceStack';
 export { Spinner } from './Spinner';
 export { PickerField } from './PickerField';
+export { Coins } from './Coins';
 export { Confetti } from './Confetti';
 export { Lettering } from './Lettering';
 export { Rays } from './Rays';

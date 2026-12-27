@@ -14,6 +14,7 @@ import { useCurrentUserId } from '@/features/account/public';
 import { GlassBackdrop } from '@/shared/components';
 import { showMessage } from '@/shared/utils';
 
+import { BoutiqueSheet } from '../components/BoutiqueSheet';
 import { CharacterPanel } from '../components/CharacterPanel';
 import { ClothesPanel, type WardrobePart } from '../components/ClothesPanel';
 import { CreatorStage, type CreatorStageHandle, type StageStatus } from '../components/CreatorStage';
@@ -22,14 +23,16 @@ import { FacePanel } from '../components/FacePanel';
 import { MovePanel } from '../components/MovePanel';
 import { TurnDial } from '../components/TurnDial';
 import { avatarClip } from '../engine/animations';
-import { putOn, withoutClothes } from '../engine/clothes';
+import { withoutTried } from '../engine/boutique';
+import { putOn, withoutClothes, wornClothes } from '../engine/clothes';
 import { normalizeCreatorConfig } from '../engine/config';
 import { wearCostume, type CostumeDef } from '../engine/costumes';
 import { POSING_CLIP, SAVED_CLIP, change, changeBody, outfitOf, startHistory, undo, type Look, type Wardrobe } from '../engine/creatorPanels';
 import { DESIGN_HEIGHT, PART_TURN, layoutFor, lettering, mapY, upperCase, wrapDegrees, type StudioFrame } from '../engine/studioShot';
-import { starterConfig } from '../engine/starterLook';
+import { starterConfig, starterOutfit } from '../engine/starterLook';
 import type { AvatarClipId, AvatarCreatorConfig, ClothId, ClothSlot, Sex, WingId } from '../engine/types';
 import { creatorKeys } from '../hooks/creatorQueries';
+import { useWardrobe } from '../hooks/useWardrobe';
 import { setStageSink } from '../runtime/stage';
 import { creatorConfigService } from '../services';
 import { clearCrumb, writeCrumb } from '../services/launchGuardStore';
@@ -70,7 +73,9 @@ export function AvatarCreatorScreen() {
   const letterFont = useLetterFont();
   const userId = useCurrentUserId();
   const queryClient = useQueryClient();
-  const required = useLocalSearchParams<{ required?: string }>().required === '1';
+  const params = useLocalSearchParams<{ required?: string; part?: string }>();
+  const required = params.required === '1';
+  const open = params.part;
   useNoSwipeBack();
 
   // crash guard: leave a breadcrumb of the loading stage; it is removed when the creator is ready or closed normally, so one
@@ -89,8 +94,8 @@ export function AvatarCreatorScreen() {
   const [seed] = useState(() => userId ?? `${GUEST}:${Math.random()}`);
   const [history, setHistory] = useState(() => startHistory(firstLook(owner, required, seed)));
   const { config, name } = history.look;
-  const [part, setPart] = useState<Part>('body');
-  const [wardrobePart, setWardrobePart] = useState<WardrobePart>('top');
+  const [part, setPart] = useState<Part>(open === 'wedding' ? 'clothes' : 'body');
+  const [wardrobePart, setWardrobePart] = useState<WardrobePart>(open === 'wedding' ? 'wedding' : 'top');
   const [mode, setMode] = useState<Mode>('edit');
   const [savedNote, setSavedNote] = useState('');
   const [saving, setSaving] = useState(false);
@@ -100,6 +105,9 @@ export function AvatarCreatorScreen() {
   const [stageKey, setStageKey] = useState(0);
   const stage = useRef<CreatorStageHandle>(null);
   const wardrobe = useRef<Wardrobe>({});
+  const shop = useWardrobe();
+  /** Clothes that are only tried on: buying (or taking them off) comes before saving. */
+  const [toBuy, setToBuy] = useState<readonly ClothId[]>([]);
 
   const edit = useCallback((next: Partial<Look>, kind = '') => setHistory((h) => change(h, next, kind, Date.now())), []);
 
@@ -177,9 +185,15 @@ export function AvatarCreatorScreen() {
     stage.current?.turnTo(PART_TURN.saved);
     setMode('saved');
   };
-  const save = async () => {
+  const tried = wornClothes(config).filter((id) => shop.priceOf(id) !== null);
+  const takeOff = () => {
+    edit({ config: withoutTried(config, tried, starterOutfit(config.sex, seed)) });
+    setToBuy([]);
+  };
+  const save = async (bought = false) => {
     if (saving) return;
     Keyboard.dismiss();
+    if (userId && !bought && !shop.closed && tried.length) return setToBuy(tried);
     const at = new Date().toISOString();
     const saved = normalizeCreatorConfig({ ...config, updatedAt: at });
     const clean = cleanName(name);
@@ -196,6 +210,9 @@ export function AvatarCreatorScreen() {
       queryClient.setQueryData(creatorKeys.of(userId), { config: saved, name: clean });
       setOnAccount(true);
       celebrate(t('avatarCreator.ui.savedHint'));
+    } else if (r.error.code === 'garment_not_owned') {
+      void shop.refetch();
+      setToBuy(tried);
     } else if (r.error.code === 'not_available') celebrate(t('avatarCreator.ui.savedLocal'));
     else showMessage(t('avatarCreator.ui.save'), t('avatarCreator.ui.saveFailed'));
   };
@@ -302,7 +319,7 @@ export function AvatarCreatorScreen() {
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: bottomOf(104), height: 220 }}>
             {part === 'body' ? <CharacterPanel sex={config.sex} name={name} onSex={pickSex} onName={(v) => edit({ name: v }, 'name')} /> : null}
             {part === 'face' ? <FacePanel config={config} width={panelWidth} onChange={changeFace} /> : null}
-            {part === 'clothes' ? <ClothesPanel config={config} part={wardrobePart} width={panelWidth} onPart={goToWardrobe} onCloth={pickCloth} onWings={pickWings} onCostume={pickCostume} /> : null}
+            {part === 'clothes' ? <ClothesPanel config={config} part={wardrobePart} width={panelWidth} onPart={goToWardrobe} onCloth={pickCloth} onWings={pickWings} onCostume={pickCostume} priceOf={shop.priceOf} closed={shop.closed} /> : null}
             {part === 'animation' ? <MovePanel sex={config.sex} clip={avatarClip(config)} width={panelWidth} onClip={pickClip} /> : null}
           </View>
 
@@ -395,6 +412,17 @@ export function AvatarCreatorScreen() {
           </View>
         </View>
       ) : null}
+
+      <BoutiqueSheet
+        items={toBuy}
+        visible={toBuy.length > 0}
+        onClose={() => setToBuy([])}
+        onBought={() => {
+          setToBuy([]);
+          void save(true);
+        }}
+        onTakeOff={takeOff}
+      />
     </GestureHandlerRootView>
   );
 }

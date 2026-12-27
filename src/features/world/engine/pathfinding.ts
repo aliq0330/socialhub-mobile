@@ -168,3 +168,23 @@ export function findSeatPath(layout: WorldLayout, from: Vec2, seat: Seat): Vec2[
   }
   return null;
 }
+
+/** The shortest way to free floor within `reach` metres of a point that is itself furniture (a pool table, a machine), or null. */
+export function pathNear(layout: WorldLayout, from: Vec2, to: Vec2, reach: number): Vec2[] | null {
+  let best: { path: Vec2[]; len: number } | null = null;
+  // from close by to the edge of the reach, all around; the nearest side first, so that the first ring with a way usually has the answer
+  const side = Math.atan2(from.z - to.z, from.x - to.x);
+  for (const share of [0.55, 0.75, 0.92]) {
+    for (let i = 0; i < 12; i += 1) {
+      const a = side + (Math.ceil(i / 2) * (i % 2 ? 1 : -1) * Math.PI) / 6;
+      const spot = { x: to.x + Math.cos(a) * reach * share, z: to.z + Math.sin(a) * reach * share };
+      if (!isWalkable(layout, spot.x, spot.z)) continue;
+      const path = findPath(layout, from, spot);
+      const len = path ? pathLength(from, path) : Infinity;
+      if (path && (!best || len < best.len)) best = { path, len };
+      if (best && i >= 4) break;
+    }
+    if (best) return best.path;
+  }
+  return null;
+}

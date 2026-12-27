@@ -6,12 +6,22 @@ import type { ChatMessage } from '../services/types';
 import { useWorldContext } from './useWorldContext';
 import { translate } from '../../../core/i18n/translate.ts';
 
+/** The last thing the server said about the place; `n` counts them. */
+export interface PlaceNews {
+  n: number;
+  what: string;
+  detail: Record<string, unknown>;
+}
+const NO_NEWS: PlaceNews = { n: 0, what: '', detail: {} };
+
 /** History + live messages for one room. Hidden (removed) messages are dropped locally and re-checked on resync. */
 export function useRoomChat(roomId: string | null, active: boolean) {
   const { services } = useWorldContext();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [error, setError] = useState<string | null>(null);
   const seen = useRef(new Set<string>());
+  /** Counts the server's hints that something of the place has changed (a table, the music, the ceremony). */
+  const [placeNews, setPlaceNews] = useState<PlaceNews>(NO_NEWS);
 
   const reload = useCallback(async () => {
     if (!roomId) return;
@@ -32,6 +42,7 @@ export function useRoomChat(roomId: string | null, active: boolean) {
         setMessages((prev) => [...prev.slice(-199), m]);
       },
       onRemoved: (id) => setMessages((prev) => prev.filter((m) => m.id !== id)),
+      onPlace: (p) => setPlaceNews((n) => ({ n: n.n + 1, what: String(p.what ?? ''), detail: p })),
       onStatus: (s) => {
         if (s === 'subscribed') void reload(); // catch up on anything missed while the channel was down
       },
@@ -71,5 +82,5 @@ export function useRoomChat(roomId: string | null, active: boolean) {
     [services],
   );
 
-  return { messages, error, send, remove, reload };
+  return { messages, placeNews, error, send, remove, reload };
 }

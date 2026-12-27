@@ -55,6 +55,7 @@ export const RacingLeaderboardScreen = withModuleGate(manifest.id, racingClient.
 export const RacingScreen = withModuleGate(manifest.id, racingClient.screens.play);
 export const NightfallScreen = withModuleGate(manifest.id, NightfallScreenBase);
 export const EnkazScreen = withModuleGate(manifest.id, EnkazScreenBase);
+export { GameThumb } from './components/Covers';
 export { useGameCatalog } from './hooks/gameQueries';
 // The virtual venue (world module) shows a venue room's game tables with this panel.
 export { VenueGameTables } from './components/VenueGameTables';

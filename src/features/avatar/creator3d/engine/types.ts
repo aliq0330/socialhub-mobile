@@ -52,6 +52,13 @@ export const AVATAR_CLIPS = [
   'Shuffle', // i18n-ignore: clip name inside the GLB file
   'K_pop', // i18n-ignore: clip name inside the GLB file
   'Chicken', // i18n-ignore: clip name inside the GLB file
+  // the wedding
+  'Yes', // i18n-ignore: clip name inside the GLB file
+  'Kneel', // i18n-ignore: clip name inside the GLB file
+  'Sign', // i18n-ignore: clip name inside the GLB file
+  'Throw', // i18n-ignore: clip name inside the GLB file
+  'Slow_dance', // i18n-ignore: clip name inside the GLB file
+  'Slow_follow', // i18n-ignore: clip name inside the GLB file
 ] as const;
 export type AvatarClipId = (typeof AVATAR_CLIPS)[number];
 
@@ -191,6 +198,21 @@ export const CLOTH_IDS = [
   'female_shoes_gold_sandals',
   'female_top_elf',
   'female_hair_elf_hair',
+  // the boutique (tools/free-clothes/boutique.py): these cost coins
+  'female_top_bridal_gown',
+  'female_top_pearl_gown',
+  'female_top_champagne_gown',
+  'female_top_rose_gown',
+  'female_top_emerald_gown',
+  'female_top_midnight_gown',
+  'female_top_black_blazer',
+  'female_shoes_bridal_flats',
+  'male_top_black_tuxedo',
+  'male_top_wine_tuxedo',
+  'male_top_groom_suit',
+  'male_top_emerald_tuxedo',
+  'male_bottom_black_dress_trousers',
+  'male_shoes_white_oxfords',
 ] as const;
 export type ClothId = (typeof CLOTH_IDS)[number];
 

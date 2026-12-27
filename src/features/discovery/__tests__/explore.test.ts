@@ -8,12 +8,12 @@ const nobody = () => 0;
 
 describe('explore mosaic', () => {
   it('puts the design venues first and keeps the others', () => {
-    assert.deepEqual(filterVenueIds(ids, 'all', nobody), ['concert-arena', 'game-arcade', 'park', 'nightclub', 'beach', 'cafe']);
+    assert.deepEqual(filterVenueIds(ids, 'all', nobody), ['nightclub', 'cafe', 'game-arcade', 'concert-arena', 'park', 'beach']);
   });
   it('filters by what is live, music and games', () => {
     assert.deepEqual(filterVenueIds(ids, 'live', (id) => (id === 'cafe' ? 2 : 0)), ['cafe']);
-    assert.deepEqual(filterVenueIds(ids, 'music', nobody), ['concert-arena', 'nightclub']);
-    assert.deepEqual(filterVenueIds(ids, 'games', nobody), ['game-arcade']);
+    assert.deepEqual(filterVenueIds(ids, 'music', nobody), ['nightclub', 'concert-arena']);
+    assert.deepEqual(filterVenueIds(ids, 'games', nobody), ['cafe', 'game-arcade']);
     assert.deepEqual(filterVenueIds(ids, 'communities', nobody), []);
   });
   it('deals into two columns', () => {

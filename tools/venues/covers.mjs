@@ -26,6 +26,10 @@ const WIDE = {
   festival: ['festival', '4.5,2.6,-5,-1,3.4,9'],
 };
 const TALL = {
+  f_cafe: ['cafe', '-4.6,1.9,-5.4,0.6,1.5,3'],
+  f_arcade: ['game-arcade', '-2,2.2,-8.6,-1,1.9,3'],
+  f_cinema: ['cinema-hall', '0,2.9,-4.5,0,2.9,8'],
+  f_wedding: ['wedding-registry-office', '0,2.1,-9,0,2.2,6'],
   f_beach: ['beach', '3,2.2,-4,4,2.4,12'],
   f_park: ['park', '0,3,-13,0,2.2,2'],
   f_club: ['nightclub', '0,2.4,-7,0,2.6,6'],
