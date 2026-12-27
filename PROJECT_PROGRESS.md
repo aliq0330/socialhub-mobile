@@ -320,6 +320,7 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 - **Bakılan:** `Donchitos/Claude-Code-Game-Studios` (MIT, sürüm 1.3.0, `abc0de7`): sıfırdan oyun projesi açmak için şablon (49 ajan, 78 beceri klasörü, kancalar; Web, Godot, Unity, Unreal). React Native / Expo yolu yok.
 - **Öneri:** projeye kurulmasın (kendi `CLAUDE.md`'si, klasör düzeni ve "her dosyadan önce sor" akışı bizimkiyle çakışır). Belki örnek alınabilecekler: `soak-test` (uzun süre oynatma denemesi) ve `playtest-report`. Sahibin kararı bekleniyor; projeye dosya kopyalanmadı.
 - **Yapılmadı:** şablon çalıştırılmadı; dosyalarının yalnız küçük bir bölümü açılıp okundu.
+- **Güncelleme (aynı gün, "işimize yarayacak yerleri ne"; yukarıdaki iki örnek önerinin yerine geçer):** `soak-test`, `balance-check`, `security-audit` okundu. İşimize yarayan yalnız fikirleri: uzun oyun testi, coin/çip ekonomisi denge kontrolü, oyunlarda hile taraması. `playtest-report` daha az gerekli (telefon testi listeleri var). Hiçbiri henüz yapılmadı; sahibin seçimi bekleniyor.
 
 ## 9. Git ve PR geçmişi
 | PR | Dal | Durum | Özet |
