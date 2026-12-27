@@ -246,11 +246,11 @@ export default {
     copsrobbers: {
       name: 'Hırsız Polis',
       tagline: 'Dörde dört, çocukluğunun mahallesinde',
-      description: 'Dört hırsız altınları depoya kaçırır, dört polis onları yakalar. Yarıda yer değişir. Damlar, teller, kanallar ve sürprizlerle dolu eski bir mahalle.',
-      rule1: 'Hırsızlar beş yerden altın alıp batıdaki eski depoya götürür. Çuvala en çok üç altın sığar ve her altın seni yavaşlatır.',
-      rule2: 'Polis atılarak yakalar. Yakalanan hapse girer; bir arkadaşı kapıda iki saniye durursa içerideki herkes kaçar.',
+      description: 'Dört hırsız altınları sokaklarda dolanan kamyonlarına atar, dört polis onları yakalar. Yarıda yer değişir. Damlar, teller, kanallar ve sürprizlerle dolu eski bir mahalle.',
+      rule1: 'Hırsızlar beş yerden altın alıp mahallede dolanan kamyona atar. Çuvala en çok üç altın sığar ve her altın seni yavaşlatır.',
+      rule2: 'Polis atılarak yakalar; kamyonun dibinde beklerse korna çalar ve gaz gelir. Yakalanan hapse girer; bir arkadaşı kapıda iki saniye durursa içerideki herkes kaçar.',
       rule3: 'Yarı bitince taraflar değişir. Hırsızken daha çok altın kaçıran takım kazanır; eşitlikte tek mücevherlik son tur oynanır.',
-      rule4: 'Bütün çete hapse düşerse polis depodan altın geri alır. Son 30 saniyede altınlar iki kat sayılır.',
+      rule4: 'Bütün çete hapse düşerse polis üç altın geri alır. Son 30 saniyede altınlar iki kat sayılır.',
     },
     giantball: {
       name: 'Dev Top',

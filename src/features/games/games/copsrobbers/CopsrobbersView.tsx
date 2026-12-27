@@ -27,9 +27,10 @@ import { useMatchKit } from '../../kit/useMatchKit';
 import { personName } from '../../labels';
 import type { GameViewProps } from '../types';
 
-import { AIRS, DAYS, M, SEATS, copsrobbersSim, type Air, type Day } from './engine/sim';
+import { AIRS, DAYS, M, SEATS, SEIZED, copsrobbersSim, type Air, type Day } from './engine/sim';
 import { skyOf } from './engine/sky';
 import { PLACES } from './engine/town';
+import { TRUCK } from './engine/truck';
 import { copsrobbersKit } from './kit';
 import { RINGS, SIDES, SIDE_INK, lookOf, pick } from './skins';
 import { Bag, Board, Buttons, Hint, Notes, Signs, Ticks, Wait, createSigns, type DisplayLook } from './view/Display';
@@ -187,9 +188,13 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
       else if (kind === 'fizz') { audio.play('fizz', { volume: loud }); if (mine) { feel('good'); tell(k, 'z', t('arcade.copsrobbers.fizz'), colors.warning); } }
       else if (kind === 'smoke') { audio.play('power', { volume: 0.4 * loud, rate: 0.6 }); audio.play('whoosh', { volume: 0.8 * loud, rate: 0.6 }); if (mine) feel('hit'); }
       else if (kind === 'whistle') { audio.play('whistle', { volume: Math.max(0.2, loud) }); if (mine) { feel('good'); tell(k, 'w', n > 0 ? t('arcade.copsrobbers.whistleSeen', { count: n }) : t('arcade.copsrobbers.whistleNone'), SIDE_INK[1]); } else if (!cop && o && (v.men[v.me]?.f ?? 0) & 4) { feel('bad'); tell(k, 'w', t('arcade.copsrobbers.marked'), colors.danger); } }
+      else if (kind === 'owed') { audio.play('coins', { volume: 0.8 * loud, rate: 0.8 }); if (mine) { feel('hit'); tell(k, 'h', t('arcade.copsrobbers.owed'), colors.warning); } }
+      else if (kind === 'horn') { audio.play('horn', { volume: Math.max(0.08, loud) }); if (cop && o && Math.hypot(o.x - x, o.z - z) < TRUCK.guard + 1) feel('bad'); }
+      else if (kind === 'gas') { audio.play('steam', { volume: Math.max(0.05, loud) }); if (o?.slow === 3) { feel('heavy'); audio.play('skid', { volume: 0.2, rate: 0.6 }); } }
+      else if (kind === 'hide') { if (mine) { audio.play('klaxon', { volume: 0.3 }); feel('bad'); } }
       else if (kind === 'camp') { if (mine) { audio.play('klaxon', { volume: 0.4 }); feel('bad'); } }
       else if (kind === 'last') { audio.play('klaxon', { volume: 0.7 }); feel('hit'); sign({ k: `l${k}`, text: t('arcade.copsrobbers.last'), line: t('arcade.copsrobbers.lastLine'), color: colors.warning, hold: 2000 }); }
-      else if (kind === 'gang') { audio.play('siren'); audio.play('roar', { volume: cop ? 1 : 0.3 }); feel(cop ? 'good' : 'heavy'); sign({ k: `n${k}`, text: t('arcade.copsrobbers.gang'), line: n > 0 ? t('arcade.copsrobbers.gangLine', { count: n }) : t('arcade.copsrobbers.gangNone'), color: SIDES[1], hold: 2400 }); }
+      else if (kind === 'gang') { audio.play('siren'); audio.play('roar', { volume: cop ? 1 : 0.3 }); feel(cop ? 'good' : 'heavy'); sign({ k: `n${k}`, text: t('arcade.copsrobbers.gang'), line: n === SEIZED ? t('arcade.copsrobbers.gangLine', { count: n }) : t('arcade.copsrobbers.gangOwed', { count: v.debt }), color: SIDES[1], hold: 2400 }); }
       else if (kind === 'half') { audio.play('whistle', { volume: 0.8 }); }
     }
     if (o && o.g && (v.ph === 'play' || v.ph === 'head') && Math.hypot(o.vx, o.vz) > 3) { const fast = Math.hypot(o.vx, o.vz) > 5.6; if (v.k < steps.current) steps.current = v.k; if (v.k - steps.current >= (fast ? 8 : 10)) { steps.current = v.k; audio.play('footstep', { volume: fast ? 0.24 : 0.16, rate: 0.95 + Math.random() * 0.15 }); } }

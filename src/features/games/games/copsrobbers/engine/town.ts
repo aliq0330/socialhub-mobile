@@ -89,7 +89,7 @@ export const KERB = 0.12;
 export const PAVE: readonly (readonly [x0: number, z0: number, x1: number, z1: number])[] = [[-22.6, -15.6, -4.6, -5.2], [4.9, -15.0, 22.8, -5.2], [-22.6, 5.2, -4.8, 14.6], [5.1, 5.2, 22.8, 15.0], [-40, -30, 40, -17.4], [-40, 17.4, 40, 30], [26.9, -18, 40, 18], [-40, -18, -26.9, -4.2], [-40, 4.8, -26.9, 18]];
 const street = (x: number, z: number): number => (PAVE.some(([a, b, c, d]) => x > a && x < c && z > b && z < d) ? KERB : 0);
 
-/** Where thieves are safe: the old depot behind the west street. */
+/** Where thieves set out: the old depot behind the west street. Safe there for a few seconds only (`TIME.hide`). */
 export const DEN = { x: -28, z: 0.3, half: 2.7, deep: 5.4, r: 4.4 } as const;
 /** The police station and the cage beside it. */
 export const JAIL = { x0: 28.55, z0: 2.75, x1: 32.4, z1: 8.05 } as const;
@@ -214,21 +214,16 @@ export function free(x: number, z: number, y: number, r: number = BODY): boolean
   return !around(x, z).some((s) => { if (y < s.from) return false; const [cx, cz] = [clamp(x, s.x0, s.x1), clamp(z, s.z0, s.z1)]; return length(x - cx, z - cz) < r + s.r && topAt(s, cx, cz) > y + STEP; });
 }
 /** The street ends at the houses around it; the depot is open to those who may go in. */
-export function keepIn(p: { x: number; z: number; y: number }, thief: boolean, r: number = BODY): void {
+/** Within the walls; `depot` = people can go into the depot, gold does not roll there. */
+export function keepIn(p: { x: number; z: number; y: number }, depot: boolean, r: number = BODY): void {
   p.z = clamp(p.z, -EDGE.z + r, EDGE.z - r);
   p.x = Math.min(p.x, EDGE.x - r);
   if (p.x < -EDGE.x + r) {
     const inside = Math.abs(p.z - DEN.z) < DEN.half - r;
-    if (thief && (inside || p.x < -EDGE.x - 0.2)) {
+    if (depot && (inside || p.x < -EDGE.x - 0.2)) {
       p.x = Math.max(p.x, -EDGE.x - DEN.deep);
       p.z = clamp(p.z, DEN.z - (p.x < -EDGE.x - 0.4 ? 4 : DEN.half - r), DEN.z + (p.x < -EDGE.x - 0.4 ? 4 : DEN.half - r));
     } else p.x = -EDGE.x + r;
-  }
-  if (!thief) {
-    // the chalk line in front of the depot: no police behind it
-    const [dx, dz] = [p.x - DEN.x, p.z - DEN.z];
-    const d = length(dx, dz);
-    if (d < DEN.r + r) { const k = (DEN.r + r) / Math.max(d, 1e-6); p.x = DEN.x + dx * k; p.z = DEN.z + dz * k; if (p.x < -EDGE.x + r) p.x = -EDGE.x + r; }
   }
 }
 export const inDen = (x: number, z: number): boolean => length(x - DEN.x, z - DEN.z) < DEN.r || x < DEN.x;

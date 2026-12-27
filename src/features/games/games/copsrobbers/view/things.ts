@@ -1,15 +1,13 @@
 import * as THREE from 'three';
 
-import { DEN, FIZZ, HOLES, JAIL, JAIL_DOOR, PLACES, PLACE_R, WIRES, floorAt } from '../engine/town';
+import { FIZZ, HOLES, JAIL, JAIL_DOOR, PLACES, PLACE_R, WIRES, floorAt } from '../engine/town';
 import { JEWEL, type Drop } from '../engine/sim';
 
 /** Everything one can take or use: gold, the jewel, bottles, the circles in front of the doors, alarm bells, the beginnings of the wires and the drains. A handful of draw calls for all of them together. */
 const DROPS = 26;
-/** So many pieces of what was brought home are seen in the depot. */
-const PILE = 18;
 
 /** Colours at the corners; every part adds its own points. */
-class Lump {
+export class Lump {
   private at: number[] = []; private tone: number[] = []; private face: number[] = [];
   add(g: THREE.BufferGeometry, color: string): this {
     const c = new THREE.Color(color); const from = this.at.length / 3; const p = g.getAttribute('position');
@@ -22,7 +20,7 @@ class Lump {
     if (flat) g = g.toNonIndexed(); g.computeVertexNormals(); return g;
   }
 }
-const bar = (x: number, y: number, z: number, a: number): THREE.BufferGeometry => {
+export const bar = (x: number, y: number, z: number, a: number): THREE.BufferGeometry => {
   const g = new THREE.BufferGeometry(); const [w, h, l] = [0.075, 0.075, 0.17]; const k = 0.68;
   const v = [[-w, 0, -l], [w, 0, -l], [w, 0, l], [-w, 0, l], [-w * k, h, -l * 0.86], [w * k, h, -l * 0.86], [w * k, h, l * 0.86], [-w * k, h, l * 0.86]].flat();
   g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex([4, 7, 6, 4, 6, 5, 0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 2, 2, 6, 7, 2, 7, 3, 3, 7, 4, 3, 4, 0, 0, 1, 2, 0, 2, 3]);
@@ -39,7 +37,7 @@ export function createThings(side: { fill: string; bell: string }) {
     m.customProgramCacheKey = () => 'copsrobbers-metal';
     return m;
   };
-  const gold = new THREE.InstancedMesh(new Lump().add(bar(-0.085, 0, 0, 0.06), '#F2A81D').add(bar(0.085, 0, 0, -0.05), '#F7B62B').add(bar(0, 0.076, 0, 0.12), '#FFC93C').geometry(), metal('#FFFFFF', '#FFF2B0'), PLACES.length + DROPS + PILE);
+  const gold = new THREE.InstancedMesh(new Lump().add(bar(-0.085, 0, 0, 0.06), '#F2A81D').add(bar(0.085, 0, 0, -0.05), '#F7B62B').add(bar(0, 0.076, 0, 0.12), '#FFC93C').geometry(), metal('#FFFFFF', '#FFF2B0'), PLACES.length + DROPS);
   gold.frustumCulled = false; group.add(gold);
   const gemGeo = new THREE.CylinderGeometry(0.15, 0.27, 0.12, 8, 1).translate(0, 0.33, 0);
   const jewel = new THREE.Mesh(new Lump().add(gemGeo, '#8FF6FF').add(new THREE.CylinderGeometry(0.27, 0.001, 0.33, 8, 1).translate(0, 0.105, 0), '#28C8F0').geometry(), metal('#FFFFFF', '#FFFFFF'));
@@ -102,7 +100,7 @@ export function createThings(side: { fill: string; bell: string }) {
   return {
     group,
     /** Only for the light of the place: gold lies in the shade or in the sun. */
-    update(dt: number, v: { places: readonly number[]; fizz: readonly number[]; drops: readonly Drop[]; gem: number; loot: number; thief: boolean; busy: { at: number; share: number } | null; save: number; jailed: boolean; /** The cage is shut; I sit in it. */ locked: boolean; inside: boolean; playing: boolean; motion: boolean; tips: boolean }) {
+    update(dt: number, v: { places: readonly number[]; fizz: readonly number[]; drops: readonly Drop[]; gem: number; /** Where the truck is. */ truck: { x: number; y: number; z: number } | null; thief: boolean; busy: { at: number; share: number } | null; save: number; jailed: boolean; /** The cage is shut; I sit in it. */ locked: boolean; inside: boolean; playing: boolean; motion: boolean; tips: boolean }) {
       time.value = (time.value + dt) % 2000;
       const t = v.motion ? time.value : 0;
       PLACES.forEach((p, i) => {
@@ -123,8 +121,6 @@ export function createThings(side: { fill: string; bell: string }) {
         const blink = d[5] < 3 && Math.sin(time.value * 14) > 0.2 ? 0.55 : 1;
         o.position.set(d[1], d[3] + 0.16 + Math.abs(Math.sin(t * 3 + d[0])) * 0.09, d[2]); o.rotation.set(0, d[0] * 2.3 + t, 0); o.scale.setScalar(1.05 * blink); o.updateMatrix(); gold.setMatrixAt(used, o.matrix); used += 1;
       }
-      // the depot fills up
-      for (let i = 0; i < Math.min(PILE, v.loot); i += 1) { const row = i < 9 ? 0 : i < 15 ? 1 : 2; const n = i - [0, 9, 15][row]!; const wide = [3, 3, 3][row]!; o.position.set(DEN.x - 3.3 - Math.floor(n / wide) * 0.42 - row * 0.12, 0.14 + row * 0.24, DEN.z - 0.55 + (n % wide) * 0.5 + (row % 2) * 0.1); o.rotation.set(0, 1.57 + Math.sin(i * 5) * 0.12, 0); o.scale.setScalar(1.55); o.updateMatrix(); gold.setMatrixAt(used, o.matrix); used += 1; }
       gold.count = used; gold.instanceMatrix.needsUpdate = true;
       const g = PLACES.length;
       jewel.visible = lies !== null;
@@ -134,10 +130,10 @@ export function createThings(side: { fill: string; bell: string }) {
         at.setXYZW(g, lies[1], y + 0.03, lies[2], 1.0); tone.setXYZW(g, blue.r, blue.g, blue.b, 1); done.setXY(g, v.busy?.at === JEWEL ? v.busy.share : 0, 0.6); beam(g, lies[1], y, lies[2], 1.2, 13, blue, 0.4);
       } else { tone.setW(g, 0); hide(beams, g); }
       open += ((v.locked ? 0 : 1) - open) * Math.min(1, dt * 6); gate.position.z = 5.28 - open * 1.55;
-      // the depot and the door of the cage
+      // the truck and the door of the cage
       at.setXYZW(g + 1, JAIL_DOOR.x, floorAt(JAIL_DOOR.x, JAIL_DOOR.z, 0) + 0.03, JAIL_DOOR.z, JAIL_DOOR.r); tone.setXYZW(g + 1, green.r, green.g, green.b, v.playing && v.jailed && v.thief && !v.inside ? 1 : 0); done.setXY(g + 1, v.save, 0.5);
       beam(g + 1, JAIL_DOOR.x, 0.1, JAIL_DOOR.z, 2.2, 5, green, v.playing && v.jailed && v.thief && !v.inside ? 0.22 : 0);
-      tone.setW(g + 2, 0); beam(g + 2, DEN.x + 1.2, 0, DEN.z, 3, 7, fill, v.playing && v.thief ? 0.10 + 0.05 * Math.sin(t * 3) : 0);
+      tone.setW(g + 2, 0); beam(g + 2, v.truck?.x ?? 0, v.truck?.y ?? 0, v.truck?.z ?? 0, 3.4, 8, fill, v.playing && v.thief && v.truck ? 0.13 + 0.05 * Math.sin(t * 3) : 0);
       at.needsUpdate = tone.needsUpdate = done.needsUpdate = true; beams.instanceMatrix.needsUpdate = true; if (beams.instanceColor) beams.instanceColor.needsUpdate = true;
       FIZZ.forEach(([x, z, y], i) => { if (!v.playing || !v.fizz[i]) { hide(fizz, i); return; } o.position.set(x, floorAt(x, z, y) + 0.3 + Math.sin(t * 2.6 + i) * 0.08, z); o.rotation.set(0.22, t * 1.8, 0); o.scale.setScalar(1.45); o.updateMatrix(); fizz.setMatrixAt(i, o.matrix); });
       fizz.instanceMatrix.needsUpdate = true;

@@ -13,6 +13,7 @@ import { ALONE_WAIT_MS, MOST_WAIT_MS, inSteps, together } from '../../../kit/sta
 import { warmBots } from '../engine/bot';
 import { AIRS, DAYS, FLAG, HZ, JEWEL, M, REACH, TIME, type Air, type Day, type Happened, type Move, type View } from '../engine/sim';
 import { DEN, JAIL, JAIL_DOOR, PLACES, blocked, clear, floorAt, reach } from '../engine/town';
+import { TRUCK, beside } from '../engine/truck';
 import { SIDES, readLook, type Worn } from '../skins';
 
 import { lead } from './hud';
@@ -22,6 +23,7 @@ import { createMarks } from './marks';
 import { createPeople, type Shown } from './people';
 import { createThings } from './things';
 import { loadTown } from './town';
+import { createTruck } from './truck';
 import { createWeather } from './weather';
 
 export type Fitting = 'jersey' | 'cap' | 'sack' | 'smoke' | 'wave' | 'ring';
@@ -41,7 +43,7 @@ export interface Moment {
   v: View; seat: number; fresh: Happened[];
   /** Names over the heads: x, y (0..1 of the picture), 1 = shown. */
   tags: number[];
-  /** On the map: x, z, direction, 1 = shown (2 = marked), for every seat. */
+  /** On the map: x, z, direction, 1 = shown (2 = marked), for every seat, and last for the truck. */
   map: number[];
   speed: number; thunder: boolean; flutter: number;
 }
@@ -78,6 +80,9 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
   if (weather.mesh) scene.add(weather.mesh);
   const things = createThings({ fill: '#FFC533', bell: '#FF3B3B' });
   scene.add(things.group);
+  const truck = createTruck(!!night);
+  scene.add(truck.group);
+  const truckTone = new THREE.Color(1, 1, 1);
   const fx = createFx(weak ? 130 : 260);
   scene.add(fx.group);
   const paper = createConfetti(['#FF9A2E', '#3D86FF', '#FFC533', '#FFFFFF', '#FF5D9E'], weak ? 90 : 200);
@@ -146,7 +151,10 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
     else if (kind === 'gem') { fx.burst(x, y + 1, z, '#7DEBFF', weak ? 14 : 30, 7, 0.4, 0.9, { bright: 1.6 }); wave(x, y, z, 10, 0.9, '#39D7FF'); if (mine) punch = 1; }
     else if (kind === 'gemhere') { wave(x, 0, z, 16, 1.4, '#39D7FF'); fx.burst(x, 1, z, '#39D7FF', weak ? 14 : 30, 8, 0.5, 1, { bright: 1.5 }); }
     else if (kind === 'fizz') { fx.burst(x, y + 0.7, z, '#FF9A3C', 14, 4.5, 0.26, 0.6, { fall: 4, bright: 1.3 }); fx.burst(x, y + 0.7, z, '#FFFFFF', 8, 3, 0.2, 0.6, { bright: 1.1 }); }
-    else if (kind === 'home') { fx.burst(x + 1, 1.2, z, '#FFC533', weak ? 16 : 34, 7, 0.36, 0.9, { fall: 7, bright: 1.6 }); wave(DEN.x + 1.4, 0, DEN.z, 6, 0.8, '#FFC533'); if (mine) punch = 1; }
+    else if (kind === 'home') { people.hand(seat, 'Throw'); const c = truck.now; fx.burst(c.x - Math.sin(c.r) * 0.9, c.y + 1.4, c.z - Math.cos(c.r) * 0.9, '#FFC533', weak ? 12 : 24, 6, 0.32, 0.8, { fall: 7, bright: 1.6 }); wave(c.x, c.y, c.z, 5, 0.7, '#FFC533'); if (mine) punch = 0.7; } // i18n-ignore: clip name
+    else if (kind === 'owed') { people.hand(seat, 'Throw'); fx.burst(x, y + 1.2, z, '#7FB2FF', 10, 4, 0.28, 0.6, { fall: 7, bright: 1.4 }); } // i18n-ignore: clip name
+    else if (kind === 'horn') wave(x, 0, z, TRUCK.guard, 0.5, '#FF9A2E');
+    else if (kind === 'gas') { wave(x, 0, z, TRUCK.guard + 1, 0.7, '#A6C95A'); fx.burst(x, 0.7, z, cloudy.set('#C2CB9A').convertLinearToSRGB().clone(), weak ? 14 : 30, 8, 1.5, 1.2, { solid: 0.9, grow: 1.6, drag: 3.2 }); if (v.own?.side === 1 && v.own.slow === 3) jolt = 0.6; }
     else if (kind === 'free') { wave(JAIL_DOOR.x, 0.12, JAIL_DOOR.z, 8, 0.9, '#8CFF6A'); fx.burst(JAIL_DOOR.x + 0.8, 1.2, JAIL_DOOR.z, '#8CFF6A', weak ? 14 : 30, 8, 0.4, 0.8, { bright: 1.4 }); if (mine) punch = 1; }
     else if (kind === 'gang') { wave(JAIL_DOOR.x, 0.12, JAIL_DOOR.z, 14, 1.2, '#7FB2FF'); fx.burst(JAIL_DOOR.x, 2, JAIL_DOOR.z, '#7FB2FF', weak ? 18 : 40, 10, 0.5, 1, { bright: 1.5 }); }
   };
@@ -190,7 +198,22 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
     puff += (dt * (weak || lighter ? 6 : 11)) / Math.max(1, Math.sqrt(list.length));
     while (puff > 1) { puff -= 1; list.forEach(([x, z, y, left], n) => { if (left <= 1) return; const a = Math.random() * 6.28; const r = Math.sqrt(Math.random()) * REACH.smoke * 0.85; const [dark, pale] = tone(n); fx.bit(x + Math.cos(a) * r, y + 0.4 + Math.random() * 1.3, z + Math.sin(a) * r, 0, 0.25, 0, cloudy.set(Math.random() < 0.5 ? dark : pale).convertLinearToSRGB(), 2.7, 1.9, { solid: 0.94, grow: 0.6, bright: night ? 0.5 : 0.84 }); }); }
   };
-  const nothing = { places: [1, 1, 1, 1, 1], fizz: [1, 1, 1, 1], drops: [], gem: 0, loot: 0, thief: true, busy: null, save: 0, jailed: false, locked: true, inside: false, playing: true, motion: style.motion, tips: false } as const;
+  /** The truck, its exhaust and the gas that hangs around it. */
+  const drive = (dt: number, v: View | null) => {
+    const over = !!v && (v.ph === 'end' || v.ph === 'over');
+    const c = truck.now;
+    lit(c.x, c.z, 0, truckTone);
+    truckTone.addScalar(night ? 0.04 : 0.16); // it is looked for: never quite dark
+    truck.update(dt, v && !over ? v.van : null, v?.ph === 'play' || v?.ph === 'head', v?.loot[Math.min(v.half, v.loot.length) - 1] ?? 0, truckTone, time, style.motion);
+    if (!c.shown || !v) return;
+    const [s, o] = [Math.sin(c.r), Math.cos(c.r)];
+    exhaust += dt * (c.drives ? 5 : 2);
+    if (exhaust > 1) { exhaust = 0; if (!weak) fx.bit(c.x + o * 0.5 - s * 2.2, c.y + 0.45, c.z - s * 0.5 - o * 2.2, -s * 0.6, 0.5, -o * 0.6, dusty, 0.5, 0.9, { solid: 0.25, grow: 1.6, bright: 0.7 }); }
+    if (v.van.fog > 10) { gas += dt * (weak || lighter ? 9 : 16); while (gas > 1) { gas -= 1; const a = Math.random() * 6.28; const r = 1.2 + Math.sqrt(Math.random()) * (TRUCK.guard - 1.4); fx.bit(c.x + Math.cos(a) * r, c.y + 0.35 + Math.random() * 1.1, c.z + Math.sin(a) * r, 0, 0.2, 0, cloudy.set(Math.random() < 0.5 ? '#A9B37E' : '#D3DBB0').convertLinearToSRGB(), 2.6, 1.6, { solid: 0.85, grow: 0.6, bright: night ? 0.5 : 0.84 }); } }
+  };
+  let exhaust = 0;
+  let gas = 0;
+  const nothing = { places: [1, 1, 1, 1, 1], fizz: [1, 1, 1, 1], drops: [], gem: 0, truck: null, thief: true, busy: null, save: 0, jailed: false, locked: true, inside: false, playing: true, motion: style.motion, tips: false } as const;
 
   /* ------------------------------------------------ the fitting room: one good at a time, nobody plays */
   let blast = -1;
@@ -217,7 +240,7 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
   };
 
   /** The camera behind somebody: never in a wall; with something right behind the back it rises and looks over the head. */
-  const behind = (x: number, y: number, z: number, dt: number, inside: boolean) => {
+  const behind = (x: number, y: number, z: number, dt: number, inside: boolean, van: View['van'] | null) => {
     const upright = aspect < 0.95;
     const want = ({ near: 4.3, normal: 5.3, far: 6.7 }[style.camera] + (upright ? 1.4 : 0));
     const p = look.pitch; const cp = Math.cos(p); const [s, c] = [Math.sin(look.yaw), Math.cos(look.yaw)];
@@ -231,6 +254,8 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
     const lift = Math.max(0, 1 - away / 3.4);
     wantEye.set(x - s * cp * away, head + 0.25 + Math.sin(p) * away + lift * 1.5, z - c * cp * away);
     if (inside) { wantEye.x = Math.max(wantEye.x, DEN.x - DEN.deep + 0.7); wantEye.z = Math.max(DEN.z - 3.6, Math.min(DEN.z + 3.6, wantEye.z)); wantEye.y = Math.min(wantEye.y, 3.1); }
+    // not inside the truck: over it
+    if (van && !inside && beside(van, wantEye.x, wantEye.z) < 0.35) wantEye.y = Math.max(wantEye.y, y + 2.9);
     wantAim.set(x + s * 3.2, head + 0.05 - Math.sin(p) * 1.2 - lift * 0.8, z + c * 3.2);
   };
 
@@ -246,7 +271,7 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
         // not here yet: over the roofs of the neighbourhood
         const a = 0.6 + (style.motion ? time * 0.05 : 0);
         men.fill(null); draw(dt); ring.visible = arrow.visible = false;
-        things.update(dt, nothing); town.update(dt); life.update(dt, feet, style.motion); fx.update(dt);
+        things.update(dt, nothing); drive(dt, null); town.update(dt); life.update(dt, feet, style.motion); fx.update(dt);
         camera.position.set(Math.sin(a) * 25, 13, Math.cos(a) * 17); camera.lookAt(0, 1, 0); camera.fov = 56; camera.aspect = aspect; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
         eye.copy(camera.position); aim.set(0, 1, 0);
         air(dt);
@@ -321,13 +346,13 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
           const steady = me.m === M.dive || me.m === M.down || me.m === M.held || me.m === M.hole;
           look.turn(dt, own ? Math.atan2(own.vx, own.vz) : me.r, steady ? 0 : Math.min(1, me.speed / 4.6));
           if (eye.distanceToSquared(shot.set(me.x, me.y, me.z)) > 200) cut = true;
-          behind(me.x, me.m === M.hole ? 0 : me.y, me.z, dt, inside);
+          behind(me.x, me.m === M.hole ? 0 : me.y, me.z, dt, inside, v.van);
           k = 1 - Math.exp(-dt * (since < 1.2 && v.ph === 'meet' ? 5 : 24));
         }
       } else {
-        // over the roofs down to the own back; between the halves around the depot; without a seat along with whoever carries most
+        // over the roofs down to the own back; between the halves behind the truck and what lies in it; without a seat along with whoever carries most
         const best = v.me < 0 ? men.reduce<Shown | null>((a, b) => (b && !b.jail && (!a || b.bag * 4 + b.speed > a.bag * 4 + a.speed) ? b : a), null) : null;
-        if (v.ph === 'swap') { const a = 1.2 + (style.motion ? since * 0.16 : 0); wantEye.set(DEN.x + 1 + Math.sin(a) * 9, 4.2, DEN.z + Math.cos(a) * 9); wantAim.set(DEN.x - 1.5, 1, DEN.z); wantFov = upright ? 66 : 54; }
+        if (v.ph === 'swap') { const a = 1.2 + (style.motion ? since * 0.16 : 0); const c = truck.now; wantEye.set(c.x + Math.cos(c.r) * 2 - Math.sin(c.r) * 7 + Math.sin(a), 3.6, c.z - Math.sin(c.r) * 2 - Math.cos(c.r) * 7); wantEye.x = Math.max(-27, Math.min(27, wantEye.x)); wantEye.z = Math.max(-17.6, Math.min(17.6, wantEye.z)); wantAim.set(c.x, 1, c.z); wantFov = upright ? 66 : 54; }
         else if (best && v.ph !== 'meet') { wantEye.set(best.x * 0.7, best.y + 8.5, Math.min(17, best.z + 9)); wantAim.set(best.x, best.y + 1, best.z); wantFov = upright ? 66 : 54; }
         else { const p = Math.min(1, 1 - (v.t - 1.1 * HZ) / (TIME.meet - 1.1 * HZ)); const s = p * p * (3 - 2 * p); const to = me ? me.x : 0; const w = me && mineCop ? 1 : -1; wantEye.set(to * s * 0.85 + w * (1 - s) * -13, 17 - s * 11.5, 15 - s * 11); wantAim.set(to * s, 1 + (1 - s), (me ? me.z : 0) * s); wantFov = upright ? 74 : 60; }
         k = 1 - Math.exp(-dt * 3.2);
@@ -347,7 +372,8 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
       const playing = v.ph === 'play' || v.ph === 'head';
       const spot = own && own.spot >= 0 ? own.spot : -1;
       const secs = spot === JEWEL ? TIME.gemSecs : (PLACES[spot]?.secs ?? 2) * HZ;
-      things.update(dt, { places: v.places, fizz: v.fizz, drops: over ? [] : v.drops, gem: v.gem, loot: over ? 0 : v.loot[Math.min(v.half, v.loot.length) - 1] ?? 0, thief: !mineCop, busy: spot >= 0 && own!.busy > 0 ? { at: spot, share: own!.busy / secs } : null, save: own && own.save > 0 ? own.save / TIME.free : 0, jailed, locked: jailed, inside: !!me?.jail, playing, motion: style.motion, tips: style.guide && playing });
+      things.update(dt, { places: v.places, fizz: v.fizz, drops: over ? [] : v.drops, gem: v.gem, truck: over ? null : truck.now, thief: !mineCop, busy: spot >= 0 && own!.busy > 0 ? { at: spot, share: own!.busy / secs } : null, save: own && own.save > 0 ? own.save / TIME.free : 0, jailed, locked: jailed, inside: !!me?.jail, playing, motion: style.motion, tips: style.guide && playing });
+      drive(dt, v);
       smoke(dt, over ? [] : v.clouds, () => { const w = worn[v.side.findIndex((s) => s === 0)]; return w?.smoke ?? ['#B9BEC8', '#F0F2F6']; });
       fx.update(dt); lay(dt); paper.step(dt, over ? 3.4 : 9);
       town.update(style.motion ? dt : dt * 0.25);
@@ -356,7 +382,7 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
       const free = me && !me.jail && me.m !== M.hole && own;
       ring.visible = !!free;
       if (free) { ring.position.set(me.x, floorAt(me.x, me.z, me.y) + 0.03, me.z); ring.scale.setScalar(1 + (style.motion ? Math.sin(time * 4) * 0.04 : 0)); ring.material.color.set(style.ring ?? SIDES[mineCop ? 1 : 0]); }
-      const to = style.guide && free ? lead(v) : null;
+      const to = style.guide && free ? lead(v, truck.now) : null;
       arrow.visible = !!to && Math.hypot(to.x - me!.x, to.z - me!.z) > 3.2;
       if (arrow.visible) { const a = Math.atan2(to!.x - me!.x, to!.z - me!.z); const d = 1.05 + (style.motion ? Math.sin(time * 6) * 0.07 : 0); arrow.position.set(me!.x + Math.sin(a) * d, me!.y + 0.08, me!.z + Math.cos(a) * d); arrow.rotation.y = a + Math.PI; arrow.material.color.set({ home: '#8CFF6A', gold: '#FFC533', jail: '#8CFF6A', thief: '#FF3B4E', bell: '#FF3B3B', gem: '#39D7FF' }[to!.kind]); }
 
@@ -379,6 +405,7 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
         shot.project(camera);
         tags.push((shot.x + 1) / 2, (1 - shot.y) / 2, clearly && d < 26 && shot.z < 1 && Math.abs(shot.x) < 1.02 && Math.abs(shot.y) < 1.02 ? 1 : 0);
       }
+      map.push(truck.now.x, truck.now.z, truck.now.r, truck.now.shown ? 1 : 0);
       const thunder = air(dt);
       on.moment({ v, seat: f.seat, fresh, tags, map, speed: me?.speed ?? 0, thunder, flutter: flew ? Math.max(0, 1 - Math.hypot(flew[0] - eye.x, flew[1] - eye.z) / 22) : 0 });
       return true;

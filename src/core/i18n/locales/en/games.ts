@@ -246,11 +246,11 @@ export default {
     copsrobbers: {
       name: 'Cops and Robbers',
       tagline: 'Four against four in the streets of your childhood',
-      description: 'Four thieves carry gold to their depot, four policemen catch them. At half time the sides change. An old neighbourhood full of roofs, wires, drains and surprises.',
-      rule1: 'Thieves take gold from five places and bring it to the old depot in the west. A sack holds three pieces, and every piece slows you down.',
-      rule2: 'The police catch with a dive. Whoever is caught goes to jail; a friend who stands at the door for two seconds sets everybody free.',
+      description: 'Four thieves throw gold into their truck, which drives around the streets, and four policemen catch them. At half time the sides change. An old neighbourhood full of roofs, wires, drains and surprises.',
+      rule1: 'Thieves take gold from five places and throw it into the truck that drives around. A sack holds three pieces, and every piece slows you down.',
+      rule2: 'The police catch with a dive; who waits at the truck hears the horn and gets gassed. Whoever is caught goes to jail; a friend who stands at the door for two seconds sets everybody free.',
       rule3: 'After half time the sides change. The team that carried off more gold as thieves wins; a draw means a last round for one jewel.',
-      rule4: 'If the whole gang is in jail, the police take gold back. In the last 30 seconds gold counts double.',
+      rule4: 'If the whole gang is in jail, the police take three gold back. In the last 30 seconds gold counts double.',
     },
     giantball: {
       name: 'Giant Ball',
