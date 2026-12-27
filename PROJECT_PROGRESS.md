@@ -2154,6 +2154,10 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - Migration `20270213000000_chat_file_kinds.sql`, `20270214000000_together.sql` (geri alma ve `local_together.py` ile). **Canlıya uygulanmadı**; birleşince `deploy.yml` uygular.
 - Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (59/59) + `WEB_TESTED` (sahte sunucuyla). **Telefonda denenmedi**: PDF/Word'ün iPhone'da görünmesi, sessiz modda ses, fotoğraf kopyalama, paylaş sayfası. Eski Okey maçları (ortak odalardan önce) sayılmaz. PR [#227](https://github.com/aliq0330/socialhub-mobile/pull/227) açık, sahibin onayı olmadan birleştirilmez.
 
+## 10fz. Ücretsiz modellerin dökümü ve Meshy kredi hesabı (2026-12-27, dal `claude/practical-cori-65hp8s`, sahibin isteği: "bütün ücretsiz modelleri bul ve hepsini meshy ile yapsak ne kadar kredi gider")
+- **Yapılan:** yalnız sayım ve hesap; kod ve varlık değişmedi, kredi harcanmadı. 793 kullanım, tekrarsız **635** ücretsiz model: mekân/ev 223, günlük kıyafet-saç 71, kostüm 29, Racing 189, NIGHTFALL 75, Hangisi Sahte? 25, diğer oyunlar 23.
+- **Tahmin (Meshy API fiyat listesi, 2026-12-27):** 15 / 20 / 30 kredilik modelle 9.525 / 12.700 / 19.050 kredi; tekrar denemeler hariç. Bakiye 256. Karar sahibinde.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-27 (yüz onuncu kayıt)
 - **Görev:** Sohbette dosya ekranı, birlikte oynananlar, birliktelik puanı (bölüm 10fy).
