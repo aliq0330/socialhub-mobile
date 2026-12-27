@@ -69,7 +69,8 @@ interface Props {
   lifted?: boolean;
   /** The reaction I just gave to it. */
   burst?: { n: number; emoji: string } | null;
-  onLongPress(message: ChatMessage, anchor: MenuAnchor): void;
+  /** `measure` tells where the message is at that moment: the room may move it first (it closes what is in the keyboard's place). */
+  onLongPress(message: ChatMessage, measure: (then: (anchor: MenuAnchor) => void) => void): void;
   /** Double tap: gives the heart, never takes it back. */
   onLike(message: ChatMessage): void;
   onReply(message: ChatMessage): void;
@@ -265,7 +266,7 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
 
   const open = () => {
     if (!settled) return;
-    box.current?.measureInWindow((x, y, width, height) => onLongPress(message, { x, y, width, height }));
+    onLongPress(message, (then) => box.current?.measureInWindow((x, y, width, height) => then({ x, y, width, height })));
   };
   const liked = message.reactions.some((r) => r.emoji === LIKE_EMOJI && r.mine);
   const answerable = canReply && settled && !deleted;

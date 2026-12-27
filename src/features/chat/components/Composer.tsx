@@ -50,12 +50,15 @@ interface Props {
   onProblem(message: string): void;
   /** Which kinds of attachment this build can really send. Demo mode sends text only. */
   attachmentsEnabled: boolean;
+  /** Whether the stickers stand in the place of the keyboard; the room closes them too. */
+  stickers: boolean;
+  onStickers(open: boolean): void;
   /** What a screen reader calls the box; the visible hint stays short. */
   placeholder?: string;
 }
 
 /** Text input with reply/edit context, Catpa's stickers, the attachment panel (`AttachPanel`), the camera and voice recording. */
-export function Composer({ conversationId, people = [], disabled, disabledReason, replyTo, editing, onCancelContext, onSendText, onSendSticker, onSendFiles, onSubmitEdit, onTyping, onProblem, attachmentsEnabled, placeholder }: Props) {
+export function Composer({ conversationId, people = [], disabled, disabledReason, replyTo, editing, onCancelContext, onSendText, onSendSticker, onSendFiles, onSubmitEdit, onTyping, onProblem, attachmentsEnabled, stickers, onStickers, placeholder }: Props) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const t = useT();
@@ -64,7 +67,6 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
   const [text, setText] = useState(() => drafts.get(conversationId) ?? '');
   /** `closing`: it is still going down. `instant`: it took the keyboard's place. */
   const [panel, setPanel] = useState<{ closing: boolean; instant: boolean } | null>(null);
-  const [stickers, setStickers] = useState(false);
   const [busy, setBusy] = useState(false);
   const closed = useCallback(() => setPanel(null), []);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
@@ -159,14 +161,14 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
   const suggested = people.length > 0 ? suggestMentions(text, people) : [];
   const record = () => {
     setPanel(null);
-    setStickers(false);
+    onStickers(false);
     void voice.start().then((problem) => {
       if (problem) onProblem(problem);
     });
   };
   const togglePanel = () => {
     if (panel && !panel.closing) return closePanel();
-    setStickers(false);
+    onStickers(false);
     setPanel({ closing: false, instant: keyboard || stickers });
     return Keyboard.dismiss();
   };
@@ -179,11 +181,11 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
   const toggleStickers = () => {
     setPanel(null);
     if (stickers) {
-      setStickers(false);
+      onStickers(false);
       input.current?.focus();
     } else {
       Keyboard.dismiss();
-      setStickers(true);
+      onStickers(true);
     }
   };
   return (
@@ -220,7 +222,7 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
             ref={input}
             value={text}
             onChangeText={change}
-            onFocus={() => { setStickers(false); setPanel(null); }}
+            onFocus={() => { onStickers(false); setPanel(null); }}
             placeholder={t('messages.room.placeholder')}
             placeholderTextColor={colors.textSecondary}
             multiline
