@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
@@ -71,37 +72,53 @@ function DrawnSheet({ visible, title, onClose, children, dim = true, minHeight }
   const insets = useSafeAreaInsets();
   // a landscape screen is low and wide: the sheet uses more of its height and stays a readable column in the middle
   const wide = useLowScreen();
+  // The window itself never slides: that would drag the scrim up from the bottom with it. The scrim fades where it is and only the sheet moves.
+  const reduce = useReducedMotion();
+  const { height: windowHeight } = useWindowDimensions();
+  const shown = useSharedValue(0);
+  /** How far down "closed" is: the sheet's own height once it is measured. */
+  const distance = useSharedValue(windowHeight);
+  useEffect(() => {
+    shown.value = withTiming(visible ? 1 : 0, { duration: visible ? 260 : 220, easing: visible ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic) });
+  }, [shown, visible]);
+  const fade = useAnimatedStyle(() => ({ opacity: shown.value }));
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: reduce ? 0 : (1 - shown.value) * distance.value }] }));
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      // Closing: the window fades out at once (what follows a menu choice, such as the photo picker, keeps its timing) while the sheet slides down.
+      animationType={visible ? 'none' : 'fade'}
       onRequestClose={onClose}
       statusBarTranslucent
       supportedOrientations={wide ? SIDEWAYS : SUPPORTED_ORIENTATIONS}
     >
+      {dim ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }, fade]} /> : null}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <Pressable
-          style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: dim ? colors.overlay : 'transparent' }}
-          onPress={onClose}
-          accessibilityLabel={t('common.shared.close')}
-        >
-          <Pressable onPress={() => undefined} style={wide ? { maxHeight: '94%', width: '100%', maxWidth: 560, alignSelf: 'center' } : { maxHeight: '82%' }}>
-            <View
-              style={{ flexShrink: 1, minHeight: wide ? undefined : minHeight, backgroundColor: colors.background, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 8, gap: 12 }}
-            >
-              <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border }} />
-              {title ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <Text variant="heading" style={{ flex: 1, fontSize: 20, letterSpacing: -0.8 }} accessibilityRole="header">
-                    {title}
-                  </Text>
-                  <IconButton icon="close" label={t('common.shared.close')} onPress={onClose} />
-                </View>
-              ) : null}
-              {children}
-            </View>
-          </Pressable>
+        <Pressable style={{ flex: 1, justifyContent: 'flex-end' }} onPress={onClose} accessibilityLabel={t('common.shared.close')}>
+          <Animated.View
+            onLayout={(e) => {
+              distance.value = e.nativeEvent.layout.height;
+            }}
+            style={[wide ? { maxHeight: '94%', width: '100%', maxWidth: 560, alignSelf: 'center' } : { maxHeight: '82%' }, slide]}
+          >
+            <Pressable onPress={() => undefined} style={{ flexShrink: 1 }}>
+              <View
+                style={{ flexShrink: 1, minHeight: wide ? undefined : minHeight, backgroundColor: colors.background, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 8, gap: 12 }}
+              >
+                <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border }} />
+                {title ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <Text variant="heading" style={{ flex: 1, fontSize: 20, letterSpacing: -0.8 }} accessibilityRole="header">
+                      {title}
+                    </Text>
+                    <IconButton icon="close" label={t('common.shared.close')} onPress={onClose} />
+                  </View>
+                ) : null}
+                {children}
+              </View>
+            </Pressable>
+          </Animated.View>
         </Pressable>
       </KeyboardAvoidingView>
     </Modal>
