@@ -384,7 +384,11 @@ if "youtube" in PARTS:
     V = [{"video": f"abcdefghij{i}", "title": f"Film {i}", "channel": "Kanal"} for i in range(10)]
     refused("not in the open hall", "not_allowed", video(hall, "add", V[0]), ali)
     leave(hall, ali)
-    yt = js(f"select public.open_private_room('cinema-hall', 'Video', 10, 'friends', 1, '{uuid.uuid4()}', 100)", ali)[0]["room_id"]
+    # one private room each at a time: those of the parts before are over
+    one(f"update public.virtual_rooms set status = 'closed', closed_at = now() where host_id = '{ali}' and status <> 'closed'")
+    yt = js(f"select public.open_private_room('cinema-hall', 'Video', 10, 'friends', 1, '{uuid.uuid4()}', 100)", ali)
+    check("the private hall opens", yt[0] is not None, yt[1])
+    yt = yt[0]["room_id"]
     js(f"select public.join_room('{yt}')", bora)
     for act in ("add", "play", "first", "remove", "next", "clear", "pause", "resume", "seek", "broken", "nonsense"):
         refused(f"a guest cannot {act}", "not_allowed", video(yt, act, V[0]), bora)

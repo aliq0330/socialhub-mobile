@@ -2176,7 +2176,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Süre:** oda süresi dolunca süren video ya da film sonuna kadar oynar (en çok 2 saat), yenisi başlamaz, oda 3 dakika sonra kapanır. Video odadan uzunsa sahibine bir kez sorulur.
 - **Kural:** RULES.md Q.7 değişti (yalnız özel odada, yalnız YouTube'un oynatıcısı). Gizlilik metnine YouTube eklendi.
 - Migration `20270218000000_cinema_youtube.sql` (geri alma ve `local_places.py` `youtube` bölümüyle); canlıya birleşince `deploy.yml` uygular.
-- Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (`youtube` 66/66, bütün mekânlar 347/347; birim testleri 3258) + `WEB_TESTED` (yerel veritabanı; iki kişiyle eş zamanlılık YouTube yerine geçen oynatıcıyla ölçüldü: fark 0 ile 0,5 sn; gerçek YouTube tek kişiyle dik ve yatayda oynadı; mobil YouTube sayfasında arama ve seçim adresten doğru okundu). iOS paketi derlendi.
+- Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (bütün mekânlar 249/249; birim testleri 3258) + `WEB_TESTED` (yerel veritabanı; iki kişiyle eş zamanlılık YouTube yerine geçen oynatıcıyla ölçüldü: fark 0 ile 0,5 sn; gerçek YouTube tek kişiyle dik ve yatayda oynadı; mobil YouTube sayfasında arama ve seçim adresten doğru okundu). iOS paketi derlendi.
 - **Doğrulanması gerekiyor:** telefonda hiç denenmedi: odanın içindeki YouTube tarayıcısı, videonun sesli ve takılmadan oynaması, tam ekran, arka plandan dönüş; gerçek YouTube ile iki telefon arasındaki fark; reklamlar.
 
 ## 11. Son güncelleme
