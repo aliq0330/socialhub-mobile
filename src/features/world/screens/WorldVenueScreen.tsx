@@ -8,12 +8,14 @@ import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
 import { useVenueTypes } from '@/features/venues';
-import { Button, EmptyState, ErrorState, FaceStack, IconBox, IconButton, ListGroup, ListRow, LoadingState, NavBar, Notice, Screen, SectionHeader, StatCell, Text } from '@/shared/components';
+import { isVenueOpen } from '@/features/venues/public';
+import { Button, Coins, EmptyState, ErrorState, FaceStack, IconBox, IconButton, ListGroup, ListRow, LoadingState, NavBar, Notice, Screen, SectionHeader, StatCell, Text } from '@/shared/components';
 
 import { roomTone } from '../engine/discoverOrder';
 import type { RoomSummary } from '../engine/ports';
+import { minutesLeft, roomTitle } from '../engine/roomClock';
 import { worldLayouts } from '../layouts';
-import { useFavoriteVenues, useRooms, useWorldContext } from '../hooks';
+import { hoursPrice, useFavoriteVenues, useRoomPrices, useRooms, useWorldContext } from '../hooks';
 import { useLiveVenues } from '../hooks/useLiveVenues';
 import { useWorldSessionStore } from '../store/worldSessionStore';
 
@@ -25,7 +27,9 @@ const createStyles = (t: Theme) => ({
   body: { paddingTop: 20, paddingHorizontal: 16, paddingBottom: 16, gap: 14 },
   stats: { flexDirection: 'row' as const, gap: 8 },
   friends: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, padding: 16, borderRadius: 24, backgroundColor: t.colors.surface },
-  bar: { flexDirection: 'row' as const, gap: 10, paddingHorizontal: 16, paddingTop: 12 },
+  bar: { flexDirection: 'row' as const, gap: 10, paddingHorizontal: 16, paddingTop: 16 },
+  /** What a room of one's own costs, on the edge of its button. */
+  price: { position: 'absolute' as const, right: 10, top: -11, height: 24, justifyContent: 'center' as const, paddingHorizontal: 9, borderRadius: 12, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border },
 });
 
 /** A venue: its picture, how many are inside, which friends, the open rooms, and the two ways in. */
@@ -41,9 +45,11 @@ export function WorldVenueScreen({ venueId }: { venueId: string }) {
   const here = useLiveVenues()[venueId];
   const { favorites, toggle } = useFavoriteVenues();
   const setJoined = useWorldSessionStore((s) => s.setJoined);
+  const { prices } = useRoomPrices();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  if (def && !isVenueOpen(venueId)) return <Screen safeTop><NavBar /><EmptyState icon="lock" title={def.name} description={t('multiplayer.errors.venueClosed')} actionLabel={t('multiplayer.worldVenueScreen.otherVenues')} onAction={() => router.replace(ROUTES.world)} /></Screen>;
   if (!def || !layout) return <Screen safeTop><NavBar /><ErrorState message={t('multiplayer.worldVenueScreen.placeDoesExist')} /></Screen>;
 
   const quickJoin = async () => {
@@ -67,7 +73,9 @@ export function WorldVenueScreen({ venueId }: { venueId: string }) {
         ? t('multiplayer.worldVenueScreen.twoHere', { first: names[0]!, second: names[1]! })
         : t('multiplayer.worldVenueScreen.manyHere', { name: names[0] ?? '', count: names.length - 1 });
 
-  const roomLine = (r: RoomSummary) => `${r.members} / ${r.capacity} · ${t(`multiplayer.access.${r.access}`)}`;
+  const price = hoursPrice(prices, 1);
+  const roomLine = (r: RoomSummary) =>
+    [`${r.members} / ${r.capacity}`, r.kind === 'open' ? t('multiplayer.roomTime.openRoom') : t(`multiplayer.access.${r.access}`), r.expiresAt ? t('multiplayer.roomTime.minutes', { count: minutesLeft(Date.parse(r.expiresAt), Date.now()) }) : null].filter(Boolean).join(' · ');
   const roomAction = (r: RoomSummary) => {
     if (r.members >= r.capacity) return <Button label={t('common.shared.full')} variant="secondary" compact disabled />;
     if (r.access === 'invite') return <Button label={t('multiplayer.worldVenueScreen.code')} variant="secondary" compact onPress={() => router.push(ROUTES.worldCode)} />;
@@ -134,8 +142,8 @@ export function WorldVenueScreen({ venueId }: { venueId: string }) {
               {rooms.data.rooms.slice(0, 4).map((r, i) => (
                 <ListRow
                   key={r.id}
-                  leading={<IconBox icon={r.access === 'invite' || r.access === 'password' ? 'lock' : 'cube-outline'} color={colors.accents[roomTone(i)]} />}
-                  title={r.name}
+                  leading={<IconBox icon={r.kind === 'open' ? 'globe' : r.access === 'invite' || r.access === 'password' ? 'lock' : 'cube-outline'} color={colors.accents[roomTone(i)]} />}
+                  title={roomTitle(r, def.name)}
                   subtitle={roomLine(r)}
                   trailing={roomAction(r)}
                 />
@@ -147,7 +155,10 @@ export function WorldVenueScreen({ venueId }: { venueId: string }) {
       </View>
 
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <Button label={t('multiplayer.worldVenueScreen.newRoom')} variant="secondary" height={60} flex onPress={() => router.push(ROUTES.worldCreate(venueId))} />
+        <View style={{ flex: 1 }}>
+          <Button label={t('multiplayer.worldVenueScreen.withFriends')} variant="secondary" height={60} onPress={() => router.push(ROUTES.worldCreate(venueId))} />
+          {price !== null ? <View style={styles.price}><Coins value={price} size={13} /></View> : null}
+        </View>
         <Button label={t('home.hero.enter')} icon="arrow-right" height={60} flex loading={busy} onPress={() => void quickJoin()} />
       </View>
     </View>

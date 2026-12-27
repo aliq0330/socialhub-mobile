@@ -1,9 +1,10 @@
 import type { EndReason } from './connection.ts';
+import type { RoomClock } from './roomClock.ts';
 import type { JoinedRoom, RoomErrorCode, RoomResult, RoomSummary, WorldRoomService } from './ports.ts';
 import type { RoomId } from './types.ts';
 import { translate } from '../../../core/i18n/translate.ts';
 
-export type HeartbeatOutcome = { kind: 'ok'; status: RoomSummary['status']; hostId: string | null } | { kind: 'lapsed' } | { kind: 'transient' } | { kind: 'ended'; reason: EndReason };
+export type HeartbeatOutcome = { kind: 'ok'; status: RoomSummary['status']; hostId: string | null; clock?: RoomClock } | { kind: 'lapsed' } | { kind: 'transient' } | { kind: 'ended'; reason: EndReason };
 
 /** Maps a backend error code on a heartbeat to what the session should do about it. */
 export function classifyHeartbeatError(code: RoomErrorCode): HeartbeatOutcome {
@@ -81,7 +82,7 @@ export class RoomManager {
     const room = this.current;
     if (!room) return { kind: 'ended', reason: 'left' };
     const r = await this.service.heartbeat(room.room.id, room.sessionId);
-    if (r.ok) return { kind: 'ok', status: r.value.status, hostId: r.value.hostId };
+    if (r.ok) return { kind: 'ok', ...r.value };
     return classifyHeartbeatError(r.code);
   }
 }

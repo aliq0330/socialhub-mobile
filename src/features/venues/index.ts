@@ -17,7 +17,7 @@ export const VenueDetailScreen = withModuleGate(manifest.id, VenueDetailScreenBa
 export const VenueRoomScreen = withModuleGate(manifest.id, VenueRoomScreenBase);
 
 // Public API for other modules.
-export { useVenueTypes } from './hooks';
+export { useOpenVenueTypes, useVenueTypes } from './hooks';
 export { registerRenderer, type VenueRenderer, type VenueRendererProps } from './rendering';
 export { VENUE_DEFINITIONS_EXTENSION } from './types';
 export type { VenueDefinition, VenueEvent, RoomView } from './engine';

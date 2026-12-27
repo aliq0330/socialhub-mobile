@@ -11,6 +11,7 @@ import {
   type RoomView,
   type VenueDefinition,
 } from '../engine';
+import { isVenueOpen } from '../engine/open';
 import { syncVenueExtensions, venueKeys, venueRegistry, venueServices } from '../services';
 import type { VenueOverviewItem, VenueTypeInfo } from '../types';
 
@@ -29,6 +30,12 @@ export function useVenueTypes(): VenueTypeInfo[] {
     // Both counters change whenever the inputs of `getGate` / `list` change.
     [moduleVersion, registryVersion, language],
   );
+}
+
+/** The venues people can go to now: for lists, pickers and the map. `useVenueTypes` also knows the shut ones, for names in old posts and invitations. */
+export function useOpenVenueTypes(): VenueTypeInfo[] {
+  const types = useVenueTypes();
+  return useMemo(() => types.filter((x) => isVenueOpen(x.definition.id)), [types]);
 }
 
 export function useVenueType(venueTypeId: string): VenueTypeInfo | undefined {

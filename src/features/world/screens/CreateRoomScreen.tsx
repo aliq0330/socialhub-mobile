@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
@@ -7,12 +8,14 @@ import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
 import { useFriends } from '@/features/friends';
-import { useVenueTypes } from '@/features/venues';
+import { useOpenVenueTypes } from '@/features/venues';
+import { newId } from '@/shared/utils/id';
 import { ActionMenu, Button, IconButton, ImageTile, ListGroup, ListRow, Notice, Screen, SectionHeader, Segmented, Text, TextField, Toggle } from '@/shared/components';
 
 import type { RoomSummary } from '../engine/ports';
 import { worldLayouts } from '../layouts';
-import { useWorldContext } from '../hooks';
+import { HoursPicker, WalletLine } from '../components/RoomTime';
+import { hoursPrice, useRoomPrices, useWorldContext } from '../hooks';
 import { useWorldSessionStore } from '../store/worldSessionStore';
 
 /** The most friends one new room invites on its own. */
@@ -32,7 +35,13 @@ export function CreateRoomScreen({ venueId: initialVenue }: { venueId: string })
   const styles = useStyles(createStyles);
   const { services, me, live } = useWorldContext();
   const setJoined = useWorldSessionStore((s) => s.setJoined);
-  const types = useVenueTypes();
+  const types = useOpenVenueTypes();
+  const client = useQueryClient();
+  const { prices, pending, balance } = useRoomPrices();
+  const [hours, setHours] = useState(1);
+  /** One id until it has worked: pressing again after a lost answer is not paid twice. */
+  const request = useRef<string | null>(null);
+  const price = hoursPrice(prices, hours);
   const friends = useFriends();
   const [venueId, setVenueId] = useState(initialVenue);
   const layout = worldLayouts.get(venueId);
@@ -40,7 +49,7 @@ export function CreateRoomScreen({ venueId: initialVenue }: { venueId: string })
   const [typed, setName] = useState<string | null>(null);
   const name = typed ?? t('multiplayer.createRoomScreen.sRoom', { displayName: me.displayName });
   const [capacity, setCapacity] = useState(layout?.capacity.default ?? 10);
-  const [access, setAccess] = useState<Exclude<RoomSummary['access'], 'password'>>('public');
+  const [access, setAccess] = useState<Exclude<RoomSummary['access'], 'password'>>('friends');
   const [invite, setInvite] = useState(true);
   const [chat, setChat] = useState(true);
   const [picking, setPicking] = useState(false);
@@ -57,8 +66,12 @@ export function CreateRoomScreen({ venueId: initialVenue }: { venueId: string })
     if (name.trim().length < 1) return setError(t('multiplayer.createRoomScreen.giveRoomName'));
     setBusy(true);
     setError(null);
-    const r = await services.rooms.createRoom({ venueId, name: name.trim(), capacity: size, access, chat });
+    request.current ??= newId();
+    const r = await services.rooms.createRoom({ venueId, name: name.trim(), capacity: size, access, chat, ...(price !== null ? { hours, request: request.current, expected: price } : {}) });
+    if (!r.ok || r.value.room.hostId === me.userId) void client.invalidateQueries({ queryKey: ['economy'] });
     if (!r.ok) {
+      if (r.code !== 'network') request.current = null;
+      if (r.code === 'price_changed') void client.invalidateQueries({ queryKey: ['world', services.mode, 'prices'] });
       setBusy(false);
       return setError(r.message);
     }
@@ -70,9 +83,17 @@ export function CreateRoomScreen({ venueId: initialVenue }: { venueId: string })
   };
 
   return (
-    <Screen gap={12} footer={<Button label={t('multiplayer.createRoomScreen.open')} loading={busy} onPress={() => void submit()} />}>
+    <Screen gap={12} footer={<Button label={price !== null ? t('multiplayer.roomTime.openFor', { count: price }) : t('multiplayer.createRoomScreen.open')} loading={busy} disabled={pending || (price !== null && balance < price)} onPress={() => void submit()} />}>
       <ImageTile source={venueCardArt(venueId)} height={160} title={venue} subtitle={t('multiplayer.createRoomScreen.chosenVenue')} onPress={() => setPicking(true)} accessibilityLabel={t('multiplayer.createRoomScreen.changeVenue', { venue })} />
       <TextField label={t('common.shared.roomName')} icon="pencil" value={name} onChangeText={setName} maxLength={60} />
+      {prices ? (
+        <>
+          <SectionHeader flush title={t('multiplayer.roomTime.howLong')} />
+          <HoursPicker hours={hours} onChange={(h) => { request.current = null; setHours(h); }} prices={prices} />
+          <Text variant="caption" tone="secondary">{t('multiplayer.roomTime.rule')}</Text>
+          <WalletLine balance={balance} price={price ?? 0} />
+        </>
+      ) : null}
       <SectionHeader flush title={t('multiplayer.createRoomScreen.whoJoin')} />
       <Segmented
         accessibilityLabel={t('multiplayer.createRoomScreen.whoJoin')}

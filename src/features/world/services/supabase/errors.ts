@@ -11,6 +11,8 @@ const CODES: readonly string[] = [
   'account_suspended', 'account_restricted',
   // homes
   'home_closed',
+  // rooms that cost coins and end
+  'venue_closed', 'room_time_up', 'price_changed', 'not_enough_coins', 'room_too_long',
 ];
 
 const MESSAGES: Record<string, string> = {
@@ -42,6 +44,11 @@ const MESSAGES: Record<string, string> = {
   get account_suspended() { return translate('common.enforcement.suspended'); },
   get account_restricted() { return translate('common.enforcement.restricted'); },
   get home_closed() { return translate('multiplayer.errors.homeClosed'); },
+  get venue_closed() { return translate('multiplayer.errors.venueClosed'); },
+  get room_time_up() { return translate('multiplayer.errors.roomTimeUp'); },
+  get price_changed() { return translate('multiplayer.errors.priceChanged'); },
+  get not_enough_coins() { return translate('multiplayer.errors.notEnoughCoins'); },
+  get room_too_long() { return translate('multiplayer.errors.roomTooLong'); },
   get network() { return translate('multiplayer.errors.internetConnectionServerCouldReached'); },
   get unknown() { return translate('common.shared.somethingWentWrongPleaseTry'); },
 };

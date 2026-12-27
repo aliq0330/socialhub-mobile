@@ -8,6 +8,7 @@
 import type { MovePacket, EmotePacket } from './protocol.ts';
 import type {
   ControlEvent,
+  HeartbeatNews,
   JoinedRoom,
   PresenceMember,
   RoomErrorCode,
@@ -273,7 +274,7 @@ export class MockRoomBackend {
   }
 
   /** @internal */
-  _heartbeat(userId: string, roomId: RoomId, session: string): RoomResult<{ status: RoomSummary['status']; hostId: string | null }> {
+  _heartbeat(userId: string, roomId: RoomId, session: string): RoomResult<HeartbeatNews> {
     const room = this.rooms.get(roomId);
     if (!room) return fail('not_found', translate('multiplayer.mock.roomFound'));
     const m = room.members.get(userId);
@@ -339,11 +340,15 @@ export class MockRoomService implements WorldRoomService {
     const mine = this.backend.list('my-home').find((r) => r.hostId === ownerId && r.status === 'open');
     return mine ? this.backend._join(this.me, mine.id) : this.backend._create(this.me, { venueId: 'my-home', name: this.me.displayName, capacity: 20, access: 'invite' });
   }
+  /** The demo has no clock. */
+  async extendRoom(): Promise<RoomResult<never>> {
+    return fail('forbidden', translate('multiplayer.mock.networkUnavailable'));
+  }
   async leaveRoom(roomId: RoomId): Promise<RoomResult<true>> {
     this.backend._remove(this.me.userId, roomId);
     return { ok: true, value: true };
   }
-  async heartbeat(roomId: RoomId, sessionId: string): Promise<RoomResult<{ status: RoomSummary['status']; hostId: string | null }>> {
+  async heartbeat(roomId: RoomId, sessionId: string): Promise<RoomResult<HeartbeatNews>> {
     return this.net() ?? this.backend._heartbeat(this.me.userId, roomId, sessionId);
   }
   async listMembers(roomId: RoomId): Promise<RoomResult<PlayerInfo[]>> {

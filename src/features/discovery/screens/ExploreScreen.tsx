@@ -9,7 +9,7 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
 import { useRecommendedCommunities } from '@/features/communities';
 import { useUpcomingEvents, type EventItem } from '@/features/events';
-import { useVenueTypes } from '@/features/venues';
+import { useOpenVenueTypes } from '@/features/venues';
 import { useLiveVenues } from '@/features/world/public';
 import { Chip, EmptyState, Icon, IconButton, ImageTile, ListGroup, ListRow, NavBar, Screen, Text } from '@/shared/components';
 
@@ -31,7 +31,7 @@ export function ExploreScreen() {
   const [filter, setFilter] = useState<ExploreFilter>('all');
   const venuesOn = useIsModuleAvailable('venues');
   const communitiesOn = useIsModuleAvailable('communities');
-  const types = useVenueTypes();
+  const types = useOpenVenueTypes();
   const live = useLiveVenues();
   const events = useUpcomingEvents();
   const communities = useRecommendedCommunities();

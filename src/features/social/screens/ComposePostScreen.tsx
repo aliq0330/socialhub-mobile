@@ -6,7 +6,7 @@ import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useMyProfile } from '@/features/account/public';
-import { useVenueTypes } from '@/features/venues';
+import { useOpenVenueTypes, useVenueTypes } from '@/features/venues';
 import { ActionMenu, Avatar, Button, Icon, GlassBackdrop, KeyboardScreen, ListGroup, ListRow, Notice, ProgressBar, Text, TextField } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
@@ -46,6 +46,7 @@ export function ComposePostScreen() {
   const publish = usePublishPost();
   const communities = useMyPostCommunities(live);
   const venueTypes = useVenueTypes();
+  const openVenues = useOpenVenueTypes();
 
   const [body, setBody] = useState('');
   const [files, setFiles] = useState<PickedMedia[]>([]);
@@ -243,7 +244,7 @@ export function ComposePostScreen() {
         onClose={() => setSheet(null)}
         actions={[
           { key: 'none', label: t('posts.compose.notChosen'), selected: venueId === null, onPress: () => setVenueId(null) },
-          ...venueTypes.map((v) => ({ key: v.definition.id, label: v.definition.name, selected: venueId === v.definition.id, onPress: () => setVenueId(v.definition.id) })),
+          ...openVenues.map((v) => ({ key: v.definition.id, label: v.definition.name, selected: venueId === v.definition.id, onPress: () => setVenueId(v.definition.id) })),
         ]}
       />
       <ActionMenu

@@ -570,6 +570,7 @@ export default {
     join: 'Join',
     playing: 'Playing',
     full: 'Full',
+    timeUp: 'The room’s time is up. No new table can be opened.',
     newTable: 'Open a new table',
     createHint: 'This table belongs to the venue room you are in. People in the room can see it and join it.',
     back: 'Back to the venue',

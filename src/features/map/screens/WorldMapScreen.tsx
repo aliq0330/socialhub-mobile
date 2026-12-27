@@ -12,7 +12,7 @@ import { useStyles, type Theme } from '@/core/theme';
 import { useCommunityImages } from '@/features/communities';
 import { KnockCard, useMyMini } from '@/features/homes';
 import { MINI_FORMAT } from '@/features/homes/public';
-import { useVenueTypes } from '@/features/venues';
+import { useOpenVenueTypes } from '@/features/venues';
 import { GraphicsMenu, useLiveVenues, useWorldContext, useWorldSessionStore } from '@/features/world';
 import { Chip, GlassSurface, IconButton, Text } from '@/shared/components';
 
@@ -55,7 +55,7 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
   const bar = useTabBarSpace();
   const still = useReducedMotion();
   const focused = useIsFocused();
-  const types = useVenueTypes();
+  const types = useOpenVenueTypes();
   const live = useLiveVenues();
   const joined = useWorldSessionStore((s) => s.joined);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);

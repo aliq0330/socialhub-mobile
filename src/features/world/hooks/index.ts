@@ -3,3 +3,4 @@ export { useRoomChat } from './useRoomChat';
 export { useWorldContext, type WorldContext } from './useWorldContext';
 export { useWorldEngine, type EngineHandle } from './useWorldEngine';
 export { useRoomAvatars } from './useRoomAvatars';
+export { hoursPrice, useRoomPrices } from './useRoomPrices';

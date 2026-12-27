@@ -11,14 +11,14 @@ describe('the order of the world tab', () => {
     assert.equal(orderVenues(ids, { favorites: [], people: (id) => (id === 'park' ? 5 : 0), current: 'cafe' }).hero, 'cafe');
   });
 
-  it('else the busiest venue, else the beach', () => {
+  it('else the busiest venue, else the café', () => {
     assert.equal(orderVenues(ids, { favorites: [], people: (id) => (id === 'park' ? 5 : 0), current: null }).hero, 'park');
-    assert.equal(orderVenues(ids, { favorites: [], people: none, current: null }).hero, 'beach');
+    assert.equal(orderVenues(ids, { favorites: [], people: none, current: null }).hero, 'cafe');
     assert.equal(orderVenues([], { favorites: [], people: none, current: null }).hero, null);
   });
 
   it('puts favourites first and custom venues last', () => {
-    assert.deepEqual(orderVenues(ids, { favorites: ['park'], people: none, current: null }).rest, ['park', 'cafe', 'restaurant', 'mine']);
+    assert.deepEqual(orderVenues(ids, { favorites: ['park'], people: none, current: null }).rest, ['park', 'beach', 'mine', 'restaurant']);
   });
 
   it('orders the category chips as designed', () => {

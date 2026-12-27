@@ -12,6 +12,8 @@ export function useRoomChat(roomId: string | null, active: boolean) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [error, setError] = useState<string | null>(null);
   const seen = useRef(new Set<string>());
+  /** Counts the server's hints that something of the place has changed (a table, the music, the ceremony). */
+  const [placeHints, setPlaceHints] = useState(0);
 
   const reload = useCallback(async () => {
     if (!roomId) return;
@@ -32,6 +34,7 @@ export function useRoomChat(roomId: string | null, active: boolean) {
         setMessages((prev) => [...prev.slice(-199), m]);
       },
       onRemoved: (id) => setMessages((prev) => prev.filter((m) => m.id !== id)),
+      onPlace: () => setPlaceHints((n) => n + 1),
       onStatus: (s) => {
         if (s === 'subscribed') void reload(); // catch up on anything missed while the channel was down
       },
@@ -71,5 +74,5 @@ export function useRoomChat(roomId: string | null, active: boolean) {
     [services],
   );
 
-  return { messages, error, send, remove, reload };
+  return { messages, placeHints, error, send, remove, reload };
 }

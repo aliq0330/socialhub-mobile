@@ -2,8 +2,7 @@
 
 /** The venues as the design lays them out; others follow in their own order. */
 const VENUE_ORDER = [
-  'cafe', 'restaurant', 'cinema-hall', 'wedding-registry-office', 'shopping-mall', 'stadium',
-  'concert-arena', 'nightclub', 'park', 'game-arcade', 'festival', 'home', 'hotel-lobby', 'courtroom', 'beach',
+  'cafe', 'game-arcade', 'nightclub', 'cinema-hall', 'wedding-registry-office', 'home',
 ];
 
 const CATEGORY_ORDER = ['entertainment', 'social', 'ceremony', 'sports', 'outdoor', 'dining', 'civic', 'custom'];
@@ -18,7 +17,7 @@ export function sortCategories(categories: readonly string[]): string[] {
 }
 
 /**
- * The large tile is the venue you are in; else the busiest one; else the beach (the design's opening picture) or the first of
+ * The large tile is the venue you are in; else the busiest one; else the café or the first of
  * the list. The rest follow: favourites first, then the design's order.
  */
 export function orderVenues(
@@ -27,7 +26,7 @@ export function orderVenues(
 ): { hero: string | null; rest: string[] } {
   const sorted = [...ids].sort((a, b) => Number(favorites.includes(b)) - Number(favorites.includes(a)) || rank(VENUE_ORDER, a) - rank(VENUE_ORDER, b));
   const busiest = sorted.reduce<string | null>((best, id) => (people(id) > (best ? people(best) : 0) ? id : best), null);
-  const hero = (current && sorted.includes(current) ? current : null) ?? busiest ?? (sorted.includes('beach') ? 'beach' : (sorted[0] ?? null));
+  const hero = (current && sorted.includes(current) ? current : null) ?? busiest ?? (sorted.includes('cafe') ? 'cafe' : (sorted[0] ?? null));
   return { hero, rest: sorted.filter((id) => id !== hero) };
 }
 

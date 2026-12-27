@@ -570,6 +570,7 @@ export default {
     join: 'Katıl',
     playing: 'Oynanıyor',
     full: 'Dolu',
+    timeUp: 'Odanın süresi doldu. Yeni masa açılamaz.',
     newTable: 'Yeni masa aç',
     createHint: 'Bu masa bulunduğun mekân odasına ait. Odadakiler masayı görüp katılabilir.',
     back: 'Mekâna dön',

@@ -9,6 +9,7 @@ import { PlayerManager, type RenderPlayer } from './playerManager.ts';
 import type { ControlEvent, HomeHint, JoinedRoom, PresenceMember, TransportHandlers, TransportStatus, WorldRoomService, WorldTransport } from './ports.ts';
 import { Roster } from './presence.ts';
 import { PROTOCOL_VERSION, isEmotePacket } from './protocol.ts';
+import { readClock, type RoomClock } from './roomClock.ts';
 import { RoomManager } from './roomManager.ts';
 import { systemScheduler, type Scheduler } from './scheduler.ts';
 import { DEFAULT_SYNC, MoveReceiver, MoveSender, moveIntervalForRoomSize, type SyncOptions } from './sync.ts';
@@ -22,6 +23,7 @@ export type WorldEngineEvent =
   | { type: 'emote'; userId: string; emoteId: string; self: boolean }
   | { type: 'ended'; reason: EndReason }
   | { type: 'host_changed'; hostId: string | null }
+  | { type: 'clock'; clock: RoomClock }
   | { type: 'message_removed'; id: string }
   | { type: 'home'; hint: HomeHint }
   | { type: 'notice'; code: 'emote_blocked' | 'seat_unavailable' | 'seat_taken' | 'seat_reserved' | 'rate_limited'; message: string };
@@ -93,6 +95,8 @@ export class WorldEngine {
   private hostId: string | null;
   private opening = false;
   private pendingEnd: EndReason | null = null;
+  /** How long the room stays open, as the server said last. */
+  clock: RoomClock | null = null;
 
   constructor(cfg: WorldEngineConfig) {
     this.cfg = cfg;
@@ -108,6 +112,7 @@ export class WorldEngine {
     this.receiver = new MoveReceiver(cfg.layout, cfg.self.userId);
     this.roster.replace(cfg.joined.members);
     this.hostId = cfg.joined.room.hostId;
+    this.clock = clockOf(cfg.joined, this.now());
     const spawn = cfg.layout.spawnPoints[Math.abs(hash(cfg.self.userId)) % cfg.layout.spawnPoints.length]!;
     this.local = createPlayerState(cfg.self.userId, spawn);
     this.lastTick = this.now();
@@ -485,6 +490,11 @@ export class WorldEngine {
     this.hostId = j.room.hostId;
   }
 
+  /** Asks the server now instead of at the next heartbeat (more time was bought, a match has ended). */
+  refresh(): void {
+    if (!this.stopped && this.connection.isLive) void this.beat();
+  }
+
   private async beat(): Promise<void> {
     const r = await this.rooms.heartbeat();
     if (this.stopped || this.connection.phase === 'ended') return;
@@ -505,6 +515,10 @@ export class WorldEngine {
         this.hostId = r.hostId;
         this.roster.setHost(r.hostId);
         this.emit({ type: 'host_changed', hostId: r.hostId });
+      }
+      if (r.clock) {
+        this.clock = r.clock;
+        this.emit({ type: 'clock', clock: r.clock });
       }
     }
   }
@@ -561,6 +575,12 @@ export class WorldEngine {
     this.roster.replace(r.value);
     for (const p of r.value) this.players.setInfo(p);
   }
+}
+
+/** What the room's own row says until the first heartbeat, which also brings the server's clock. */
+function clockOf(j: JoinedRoom, now: number): RoomClock | null {
+  const r = j.room;
+  return readClock({ kind: r.kind, number: r.number, expires_at: r.expiresAt, closing_at: r.closingAt }, now) ?? null;
 }
 
 function endReasonForJoin(code: string): EndReason | null {

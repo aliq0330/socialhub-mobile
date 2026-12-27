@@ -9,7 +9,7 @@ import { ROUTES } from '@/core/config';
 import { formatDate, formatTime, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useMyCommunities } from '@/features/communities';
-import { useVenueTypes } from '@/features/venues';
+import { useOpenVenueTypes, useVenueTypes } from '@/features/venues';
 import { ActionMenu, Button, Chip, EmptyState, Icon, Notice, Photo, PickerField, Screen, SectionHeader, Segmented, Sheet, Text, TextField } from '@/shared/components';
 import { PHOTO_SIDE, preparePhoto } from '@/shared/media';
 
@@ -59,6 +59,7 @@ function EventForm({ original }: { original: EventItem | null }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const venues = useVenueTypes();
+  const openVenues = useOpenVenueTypes();
   const communities = useMyCommunities();
   const action = useEventAction();
   const start = initialOf(original);
@@ -212,7 +213,7 @@ function EventForm({ original }: { original: EventItem | null }) {
         visible={sheet === 'venue'}
         title={t('events.form.place')}
         onClose={() => setSheet(null)}
-        actions={venues.map((v) => ({ key: v.definition.id, label: v.definition.name, selected: venueId === v.definition.id, onPress: () => setVenueId(v.definition.id) }))}
+        actions={openVenues.map((v) => ({ key: v.definition.id, label: v.definition.name, selected: venueId === v.definition.id, onPress: () => setVenueId(v.definition.id) }))}
       />
       <ActionMenu
         visible={sheet === 'category'}

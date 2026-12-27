@@ -39,7 +39,7 @@ export class DemoWorld {
   async seed(): Promise<void> {
     if (this.seeded) return;
     this.seeded = true;
-    for (const [venueId, name] of [['cafe', 'Demo café'], ['park', 'Demo park'], ['nightclub', 'Demo club']] as const) {
+    for (const [venueId, name] of [['cafe', 'Demo café'], ['game-arcade', 'Demo arcade'], ['nightclub', 'Demo club']] as const) {
       const host = this.newBot();
       const svc = new MockRoomService(this.backend, host);
       const r = await svc.createRoom({ venueId, name, capacity: 12, access: 'public' });
@@ -246,6 +246,9 @@ export class DemoExtrasService implements RoomExtrasService {
   }
   async roomFaces(): Promise<RoomResult<Record<RoomId, RoomFace[]>>> {
     return { ok: true, value: {} };
+  }
+  async prices(): Promise<RoomResult<Record<string, number> | null>> {
+    return { ok: true, value: null };
   }
   async favorites(): Promise<RoomResult<string[]>> {
     return { ok: true, value: [...this.favs] };

@@ -12,7 +12,7 @@ import { useDiscoverCommunities } from '@/features/communities';
 import { useDiscoverEvents } from '@/features/events';
 import { AddFriendAction, useUserSearch } from '@/features/friends';
 import { normalizeTag, TrendingTags } from '@/features/social/public';
-import { useVenueTypes } from '@/features/venues';
+import { useOpenVenueTypes } from '@/features/venues';
 import { useLiveVenues } from '@/features/world/public';
 import { Avatar, EmptyState, IconButton, ListGroup, ListRow, Screen, Segmented, TextField } from '@/shared/components';
 
@@ -36,7 +36,7 @@ export function SearchScreen() {
   const needle = term.trim().toLocaleLowerCase();
   const active = needle.length >= 2;
   const venuesOn = useIsModuleAvailable('venues');
-  const types = useVenueTypes();
+  const types = useOpenVenueTypes();
   const live = useLiveVenues();
   const events = useDiscoverEvents('upcoming', null, active ? term.trim() : '');
   const users = useUserSearch(text);
