@@ -12,6 +12,7 @@ import { ActionMenu, Icon, IconButton, ListGroup, ListRow, Notice, Screen, StatC
 import { ChatLookSheet } from '../components/ChatLookSheet';
 import { ConversationFace } from '../components/ConversationRow';
 import { SharedContent } from '../components/SharedContent';
+import { useChatPersonSections } from '../messageCards';
 import { useOverview, useSetConversationState } from '../hooks/chatQueries';
 import type { ConversationState } from '../services/chatService';
 import type { ConversationDetail, ConversationMember } from '../types';
@@ -41,12 +42,14 @@ export function DirectInfoScreen({ detail, other }: { detail: ConversationDetail
   const block = useBlockUser();
   const unblock = useUnblockUser();
   const state = useSetConversationState(detail.id);
+  const sections = useChatPersonSections();
 
   const name = other.displayName ?? other.username;
   const online = friends.data?.[0]?.online === true;
   const here = [places[other.userId]?.here, online ? t('messages.room.online') : null].filter(Boolean).join(' · ');
   const blocked = relationship.data?.relation === 'blocked';
   const o = overview.data;
+  const together = o?.games?.count ? ROUTES.gamesTogether(other.userId) : ROUTES.games;
   const problem = state.error ?? block.error ?? unblock.error;
   const change = (next: ConversationState) => state.mutate(next);
   const askBlock = () =>
@@ -90,15 +93,16 @@ export function DirectInfoScreen({ detail, other }: { detail: ConversationDetail
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <StatCell value={formatNumber(o.messages)} label={t('messages.person.statMessages')} />
             <StatCell value={formatNumber(o.media)} label={t('messages.person.statMedia')} />
-            {o.games ? <StatCell value={formatNumber(o.games.count)} label={t('messages.person.statGames')} /> : null}
+            {o.games ? <StatCell value={formatNumber(o.games.count)} label={t('messages.person.statGames')} onPress={() => router.push(together)} /> : null}
           </View>
+          {sections.map(({ id, component: Section }) => <Section key={id} userId={other.userId} />)}
           <ListGroup>
             {o.games ? (
               <ListRow
                 icon="gamepad"
                 title={o.games.count > 0 ? t('messages.person.score', { me: o.games.aheadMe, other: o.games.aheadOther, name }) : t('messages.person.noGames')}
                 subtitle={o.games.count > 0 ? t('messages.person.scoreText') : t('messages.person.noGamesText')}
-                onPress={() => router.push(ROUTES.games)}
+                onPress={() => router.push(together)}
               />
             ) : null}
             {o.friendsSince ? <ListRow icon="people" title={t('messages.person.friendsSince')} subtitle={formatDate(o.friendsSince, 'long')} /> : null}
@@ -109,7 +113,7 @@ export function DirectInfoScreen({ detail, other }: { detail: ConversationDetail
 
       <View style={{ gap: 10 }}>
         <Text variant="bodyStrong" accessibilityRole="header">{t('messages.shared.title')}</Text>
-        <SharedContent conversationId={detail.id} />
+        <SharedContent conversationId={detail.id} closed={detail.closedAt !== null || blocked} />
       </View>
 
       <ChatLookSheet conversationId={detail.id} look={detail.look} visible={open === 'look'} onClose={() => setOpen(null)} />

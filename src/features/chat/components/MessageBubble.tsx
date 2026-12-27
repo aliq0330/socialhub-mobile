@@ -8,6 +8,7 @@ import { Avatar, Icon, Photo, Text, type IconName, type MenuAnchor } from '@/sha
 import { useDoubleTap } from '@/shared/hooks';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 
+import { fileView, openable } from '../domain/files';
 import { splitMentions } from '../domain/mentions';
 import { LIKE_EMOJI } from '../domain/reactions';
 import { roomInviteIn } from '../domain/roomInvite';
@@ -71,6 +72,8 @@ interface Props {
   burst?: { n: number; emoji: string } | null;
   /** `measure` tells where the message is at that moment: the room may move it first (it closes what is in the keyboard's place). */
   onLongPress(message: ChatMessage, measure: (then: (anchor: MenuAnchor) => void) => void): void;
+  /** Shows the file of the message over the whole screen. */
+  onOpenFile(message: ChatMessage): void;
   /** Double tap: gives the heart, never takes it back. */
   onLike(message: ChatMessage): void;
   onReply(message: ChatMessage): void;
@@ -94,7 +97,7 @@ function Body({ text, tone, style }: { text: string; tone?: 'onPrimary' | 'prima
   );
 }
 
-function Attachments({ items, mine, wide = false }: { items: Attachment[]; mine: boolean; wide?: boolean }) {
+function Attachments({ items, mine, wide = false, onHold }: { items: Attachment[]; mine: boolean; wide?: boolean; onHold?(): void }) {
   const t = useT();
   const { colors } = useTheme();
   const urls = useAttachmentUrls(items, true);
@@ -113,13 +116,13 @@ function Attachments({ items, mine, wide = false }: { items: Attachment[]; mine:
             </View>
           );
         }
-        if (a.mime.startsWith('video/')) return url ? <VideoBubble key={a.id} url={url} width={a.width} height={a.height} /> : <Text key={a.id} variant="caption" tone="muted">{t('messages.room.attachmentUnavailable')}</Text>;
-        if (a.mime.startsWith('audio/')) return url ? <AudioBubble key={a.id} url={url} durationMs={a.durationMs} mine={mine} /> : <Text key={a.id} variant="caption" tone="muted">{t('messages.room.voiceMessage')}</Text>;
+        if (a.mime.startsWith('video/')) return <VideoBubble key={a.id} width={a.width} height={a.height} />;
+        if (a.mime.startsWith('audio/')) return url ? <AudioBubble key={a.id} url={url} durationMs={a.durationMs} mine={mine} onLongPress={onHold} /> : <Text key={a.id} variant="caption" tone="muted">{t('messages.room.voiceMessage')}</Text>;
         return (
-          <Pressable key={a.id} accessibilityRole="link" accessibilityLabel={t('messages.room.openFile')} disabled={!url} onPress={() => url && void Linking.openURL(url)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}>
+          <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}>
             <Icon name="document-outline" size={22} color={mine ? colors.onPrimary : colors.primaryInk} />
             <Text variant="bodyStrong" tone={mine ? 'onPrimary' : 'primary'} numberOfLines={1} style={{ flexShrink: 1 }}>{a.name}</Text>
-          </Pressable>
+          </View>
         );
       })}
     </View>
@@ -143,7 +146,7 @@ const isPictureOnly = (m: ChatMessage) => !m.deletedAt && !m.content && m.attach
 const nameOfSender = (m: ChatMessage, unknown: string) => m.sender?.displayName ?? m.sender?.username ?? unknown;
 
 /** The message itself, without its place in the list: what is pressed, and what the long-press menu shows again. */
-export function MessageBox({ message, mine, channel = false }: { message: ChatMessage; mine: boolean; channel?: boolean }) {
+export function MessageBox({ message, mine, channel = false, onHold }: { message: ChatMessage; mine: boolean; channel?: boolean; /** A long press on something inside that takes touches itself (a voice message). */ onHold?(): void }) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const t = useT();
@@ -154,7 +157,7 @@ export function MessageBox({ message, mine, channel = false }: { message: ChatMe
   const sticker = !deleted && message.sticker ? <StickerView id={message.sticker} size={channel ? 128 : 148} label={td(`messages.stickers.${message.sticker}`, message.content ?? '')} /> : null;
 
   if (channel) {
-    if (isPictureOnly(message)) return <Attachments items={message.attachments} mine={false} wide />;
+    if (isPictureOnly(message)) return <Attachments items={message.attachments} mine={false} wide onHold={onHold} />;
     const extra = [message.pinnedAt && !deleted ? t('messages.list.pinned') : null, message.editedAt && !deleted ? t('messages.room.edited') : null];
     return (
       <View style={styles.panel}>
@@ -167,7 +170,7 @@ export function MessageBox({ message, mine, channel = false }: { message: ChatMe
           <Text variant="body" tone="muted" style={{ fontSize: 13, fontStyle: 'italic' }}>{t('messages.list.messageDeleted')}</Text>
         ) : sticker ?? (
           <>
-            {message.attachments.length ? <Attachments items={message.attachments} mine={false} /> : null}
+            {message.attachments.length ? <Attachments items={message.attachments} mine={false} onHold={onHold} /> : null}
             {message.content ? (
               <Body text={message.content} style={{ fontSize: 13, lineHeight: 19 }} />
             ) : null}
@@ -189,7 +192,7 @@ export function MessageBox({ message, mine, channel = false }: { message: ChatMe
         <Text variant="body" tone={mine ? 'onPrimary' : 'muted'} style={{ fontStyle: 'italic' }}>{t('messages.list.messageDeleted')}</Text>
       ) : sticker ?? (
         <>
-          {message.attachments.length ? <Attachments items={message.attachments} mine={mine} /> : null}
+          {message.attachments.length ? <Attachments items={message.attachments} mine={mine} onHold={onHold} /> : null}
           {invite && Card ? (
             <Card.component messageId={message.id} roomId={invite.roomId} gameId={invite.gameId} mine={mine} />
           ) : room && RoomCard ? (
@@ -206,7 +209,7 @@ export function MessageBox({ message, mine, channel = false }: { message: ChatMe
   );
 }
 
-function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTime = false, channel = false, nameOf, error, canReact, canReply, lifted = false, burst = null, onLongPress, onLike, onReply, onReact, onRetry, onDiscard }: Props) {
+function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTime = false, channel = false, nameOf, error, canReact, canReply, lifted = false, burst = null, onLongPress, onOpenFile, onLike, onReply, onReact, onRetry, onDiscard }: Props) {
   const styles = useStyles(createStyles);
   const t = useT();
   const td = useTDynamic();
@@ -216,9 +219,9 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
   /** The server knows this message (it is not still being sent) and it is still there. */
   const settled = status !== 'sending' && status !== 'failed';
   const likeable = canReact && settled && !deleted && message.type !== 'system';
-  // One tap opens the photo of a message; on any other it shows the time.
-  const photo = deleted ? undefined : message.attachments.find((a) => a.bucket !== '' && a.mime.startsWith('image/'));
-  const press = useDoubleTap(() => (likeable ? onLike(message) : undefined), () => (photo ? router.push(ROUTES.chatPhoto(photo.bucket, photo.path)) : setTapped((v) => !v)));
+  // One tap opens the photo, video or document of a message; on any other it shows the time.
+  const file = settled ? openable(message) : undefined;
+  const press = useDoubleTap(() => (likeable ? onLike(message) : undefined), () => (file ? onOpenFile(message) : setTapped((v) => !v)));
 
   if (message.type === 'system') {
     const e = message.system;
@@ -279,7 +282,7 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
   );
   const pressable = (style?: object) => (
     <Pressable
-      accessibilityLabel={photo ? t('messages.room.openPhoto') : t('messages.room.messageActions')}
+      accessibilityLabel={!file ? t('messages.room.messageActions') : fileView(file.mime) === 'photo' ? t('messages.room.openPhoto') : fileView(file.mime) === 'video' ? t('messages.shared.openVideo') : `${t('messages.room.openFile')}: ${file.name}`}
       accessibilityHint={t('messages.room.messageHint')}
       onPress={press}
       onLongPress={open}
@@ -287,7 +290,7 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
       style={[{ flexShrink: 1, userSelect: 'none', opacity: lifted ? 0 : status === 'sending' ? 0.7 : 1 }, style]}
     >
       <View ref={box} collapsable={false}>
-        <MessageBox message={message} mine={mine} channel={channel} />
+        <MessageBox message={message} mine={mine} channel={channel} onHold={open} />
       </View>
       {burst ? <ReactionBurst key={burst.n} emoji={burst.emoji} /> : null}
     </Pressable>

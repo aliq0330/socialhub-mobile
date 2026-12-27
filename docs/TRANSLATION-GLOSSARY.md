@@ -57,6 +57,7 @@ Tutarlılık için her yeni metin bu sözlüğe uyar. Yeni terim eklenirse buray
 | ceremony party (host and moderators) | tören heyeti | Nikâh salonundaki partner/şahit/memur koltukları |
 | registrar | nikâh memuru | Oda işareti; mekân rolü ise `Evlendirme memuru` |
 | memory wall / guestbook | anı duvarı / anı defteri | Nikâh salonu tabelaları |
+| bond (between two friends) | birliktelik | Birlikte oynadıkça artar (docs/GAMES-TOGETHER.md) |
 | circuit / track | pist | SocialHub Racing |
 | lap | tur | "{{count}} tur" (Türkçede çoğul eki yok) |
 | checkpoint | kontrol noktası | |

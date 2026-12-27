@@ -5,7 +5,13 @@ import { Avatar, Icon, IconBox, Text, toneIndex } from '@/shared/components';
 import { useTheme } from '@/core/theme';
 
 import { roomInviteIn } from '../domain/roomInvite';
-import type { Conversation } from '../types';
+import type { ChatMessage, Conversation } from '../types';
+
+/** What stands for a message without words: "Photo", "Voice message"... */
+export function useMessageKind() {
+  const t = useT();
+  return (m: Pick<ChatMessage, 'type'>): string => (m.type === 'image' ? t('messages.list.previewPhoto') : m.type === 'video' ? t('messages.list.previewVideo') : m.type === 'audio' ? t('messages.list.previewVoice') : m.type === 'file' ? t('messages.list.previewFile') : '');
+}
 
 /** One-line preview: "You:" or, in a group, the writer's name in front of it. Media shows its kind. */
 export function usePreview(me: string | null) {

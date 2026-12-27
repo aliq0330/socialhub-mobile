@@ -14,7 +14,7 @@ const chat = (id: string, more: Record<string, unknown> = {}) =>
 
 describe('where a banner may appear', () => {
   it('stays away from 3D rooms, games and editors', () => {
-    for (const path of ['/world/room/abc', '/venue-room/x', '/homes', '/homes/edit', '/avatar/creator', '/games/solo/enkaz', '/games/room/1', '/games/chess/match', '/chat/photo', '/post/1/media']) {
+    for (const path of ['/world/room/abc', '/venue-room/x', '/homes', '/homes/edit', '/avatar/creator', '/games/solo/enkaz', '/games/room/1', '/games/chess/match', '/chat/file', '/post/1/media']) {
       assert.equal(isQuietPlace(path), true, path);
     }
     for (const path of ['/', '/games', '/messages', '/chat/1', '/games/solo/subway-leaderboard', '/post/1', '/world/rooms/cafe']) assert.equal(isQuietPlace(path), false, path);

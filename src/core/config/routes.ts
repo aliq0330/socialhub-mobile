@@ -11,7 +11,9 @@ export const ROUTES = {
   chatInfo: (conversationId: string) => `/chat/info/${encodeURIComponent(conversationId)}`,
   chatSearch: (conversationId: string) => `/chat/search/${encodeURIComponent(conversationId)}`,
   /** A photo of a chat, full screen. */
-  chatPhoto: (bucket: string, path: string) => `/chat/photo?bucket=${encodeURIComponent(bucket)}&path=${encodeURIComponent(path)}`,
+  /** The file of one message over the whole screen. `shared`: opened from the list of what was shared; `closed`: nobody writes or reacts there any more. */
+  chatFile: (conversationId: string, seq: number, options?: { shared?: boolean; closed?: boolean }) =>
+    `/chat/file?chat=${encodeURIComponent(conversationId)}&seq=${seq}${options?.shared ? '&from=shared' : ''}${options?.closed ? '&closed=1' : ''}`,
   chatNew: '/chat/new',
   chatNewGroup: '/chat/new-group',
   chatNotifications: '/chat/notifications',
@@ -56,6 +58,8 @@ export const ROUTES = {
   racingLeaderboard: (key?: { track: string; laps: number; mode: string }, tab?: 'history') =>
     `/games/solo/racing-leaderboard${key ? `?track=${key.track}&laps=${key.laps}&mode=${key.mode}` : tab ? `?tab=${tab}` : ''}`,
   gameHistory: '/games/history',
+  /** What I and one other person played together, and our bond. */
+  gamesTogether: (userId: string) => `/games/together/${encodeURIComponent(userId)}`,
   // Rewards, progression and the game economy (Phase 8)
   rewards: '/rewards',
   rewardsGame: (gameId: string) => `/rewards/game/${encodeURIComponent(gameId)}`,

@@ -207,7 +207,7 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
       </Sheet>
 
       <Sheet scroll visible={sheet === 'media'} title={t('messages.shared.title')} onClose={() => setSheet(null)}>
-        <SharedContent conversationId={conversationId} onLeave={() => setSheet(null)} />
+        <SharedContent conversationId={conversationId} closed={data.closedAt !== null} onLeave={() => setSheet(null)} />
       </Sheet>
       <ChatLookSheet conversationId={conversationId} look={data.look} visible={sheet === 'look'} onClose={() => setSheet(null)} />
 

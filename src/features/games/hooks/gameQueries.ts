@@ -2,9 +2,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
 import { useCurrentUserId } from '@/features/account/public';
+import { usePaged } from '@/shared/paging';
 
 import type { RacingBoardKey, RacingPeriod } from '../games/racing/room';
 import type { SubwayBoardKey } from '../games/subway/room';
+import type { TogetherMatch } from '../engine/bond';
 import { addLines, askAfter } from '../engine/roomChat';
 import type { HistoryEntry, LeaderboardPeriod, LeaderboardScope, RoomMessage } from '../engine/types';
 import { gamesService } from '../services';
@@ -19,6 +21,9 @@ export const gameKeys = {
   leaderboard: (gameId: string | null, period: LeaderboardPeriod, scope: LeaderboardScope) => [...gameKeys.all, 'leaderboard', gameId, period, scope] as const,
   history: () => [...gameKeys.all, 'history'] as const,
   result: (sessionId: string) => [...gameKeys.all, 'result', sessionId] as const,
+  together: (userId: string) => [...gameKeys.all, 'together', userId] as const,
+  togetherMatches: (userId: string) => [...gameKeys.all, 'together-matches', userId] as const,
+  bondsAfter: (sessionId: string) => [...gameKeys.all, 'bonds-after', sessionId] as const,
   matchWait: () => [...gameKeys.all, 'match-wait'] as const,
   chat: (roomId: string) => [...gameKeys.all, 'chat', roomId] as const,
   reward: (sessionId: string) => [...gameKeys.all, 'reward', sessionId] as const,
@@ -98,6 +103,23 @@ export function useGameHistory() {
 export function useGameReward(sessionId: string | null | undefined) {
   const enabled = useSignedIn() && !!sessionId;
   return useQuery({ queryKey: gameKeys.reward(sessionId ?? ''), queryFn: async () => unwrap(await gamesService.myReward(sessionId!)), enabled, staleTime: Infinity });
+}
+
+/** What I and somebody else played together, and our bond. Read again whenever it is opened. */
+export function useTogether(userId: string) {
+  const enabled = useSignedIn() && userId !== '';
+  return useQuery({ queryKey: gameKeys.together(userId), queryFn: async () => unwrap(await gamesService.together(userId)), enabled, staleTime: 0, retry: false });
+}
+
+export function useTogetherMatches(userId: string) {
+  const enabled = useSignedIn() && userId !== '';
+  return usePaged<TogetherMatch>({ queryKey: gameKeys.togetherMatches(userId), load: (offset) => gamesService.togetherMatches(userId, offset), idOf: (m) => m.entry.sessionId, enabled, staleTime: 0 });
+}
+
+/** What a match I finished gave me with my friends in it. */
+export function useBondsAfter(sessionId: string | null | undefined) {
+  const enabled = useSignedIn() && !!sessionId;
+  return useQuery({ queryKey: gameKeys.bondsAfter(sessionId ?? ''), queryFn: async () => unwrap(await gamesService.bondsAfter(sessionId!)), enabled, staleTime: Infinity });
 }
 
 /** One finished game opened from my history: the row the list put aside, or the same row on the first page of the history. */

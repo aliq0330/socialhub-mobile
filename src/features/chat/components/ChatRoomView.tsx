@@ -1,7 +1,9 @@
-import * as Clipboard from 'expo-clipboard';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { router } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Keyboard, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 
+import { ROUTES } from '@/core/config';
 import { formatDate, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Button, EmptyState, ErrorState, GlassBackdrop, IconButton, KeyboardScreen, LoadingState, Notice, Text, type MenuAnchor } from '@/shared/components';
@@ -13,9 +15,13 @@ import { resolveMentions } from '../domain/mentions';
 import { can, type PermissionScope, type Role } from '../domain/permissions';
 import { LIKE_EMOJI } from '../domain/reactions';
 import { startsGroup, startsNewDay } from '../domain/messageList';
+import { roomLink } from '../domain/roomLink';
 import { stickerEmoji } from '../domain/stickers';
+import { attachmentUrl } from '../hooks/useAttachmentUrls';
+import { keepMessage } from '../hooks/useChatMessage';
 import { useChatRoom } from '../hooks/useChatRoom';
 import { chatServices, isDemoChat } from '../services';
+import { copyMessage } from '../services/fileActions';
 import type { PickedMedia } from '../services/pickedFiles';
 import type { ChatMessage, ConversationMember } from '../types';
 import { ChatWall } from './ChatWall';
@@ -72,6 +78,25 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
   const [stickers, setStickers] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+
+  // "Reply" pressed in the file screen over this room.
+  useEffect(() => {
+    const take = () => {
+      const message = roomLink.takeAnswer(conversationId);
+      if (message) {
+        setEditing(null);
+        setReplyTo(message);
+      }
+    };
+    take();
+    return roomLink.onAnswer(conversationId, take);
+  }, [conversationId]);
+  const queryClient = useQueryClient();
+  const openFile = (message: ChatMessage) => {
+    if (message.seq === null) return;
+    keepMessage(queryClient, message);
+    router.push(ROUTES.chatFile(conversationId, message.seq, { closed: readOnlyReason !== null || !canReact }));
+  };
 
   const list = useRef<FlatList<ChatMessage>>(null);
   /** Reading far above the newest message: a button leads back down. */
@@ -133,8 +158,8 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
     if (action === 'reply') return setReplyTo(message);
     if (action === 'edit') return setEditing(message);
     if (action === 'copy') {
-      await Clipboard.setStringAsync(message.content ?? '');
-      return setNotice(t('messages.actions.copied'));
+      const copied = await copyMessage(message, attachmentUrl).catch(() => false);
+      return setNotice(copied ? t('messages.actions.copied') : t('messages.files.failed'));
     }
     if (action === 'pin' || action === 'unpin') {
       const r = await room.pin(message.id, action === 'pin');
@@ -223,6 +248,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
                 lifted={selected?.message.id === item.id}
                 burst={burst?.id === item.id ? burst : null}
                 onLongPress={openMenu}
+                onOpenFile={openFile}
                 onLike={like}
                 onReply={setReplyTo}
                 onReact={react}

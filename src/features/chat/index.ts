@@ -7,7 +7,7 @@ import { NotificationBell } from './components/NotificationBell';
 
 import { manifest } from './manifest';
 import { ChatNotificationsScreen as ChatNotificationsScreenBase } from './screens/ChatNotificationsScreen';
-import { ChatPhotoScreen as ChatPhotoScreenBase } from './screens/ChatPhotoScreen';
+import { ChatFileScreen as ChatFileScreenBase } from './screens/ChatFileScreen';
 import { ChatSearchScreen as ChatSearchScreenBase } from './screens/ChatSearchScreen';
 import { ChatScreen as ChatScreenBase } from './screens/ChatScreen';
 import { ChatInfoScreen as ChatInfoScreenBase } from './screens/ChatInfoScreen';
@@ -26,7 +26,7 @@ export const chatModule: FeatureModule = {
 
 export const MessagesScreen = withModuleGate(manifest.id, MessagesScreenBase);
 export const ChatScreen = withModuleGate(manifest.id, ChatScreenBase);
-export const ChatPhotoScreen = withModuleGate(manifest.id, ChatPhotoScreenBase);
+export const ChatFileScreen = withModuleGate(manifest.id, ChatFileScreenBase);
 export const ChatSearchScreen = withModuleGate(manifest.id, ChatSearchScreenBase);
 export const NewChatScreen = withModuleGate(manifest.id, NewChatScreenBase);
 export const NewGroupScreen = withModuleGate(manifest.id, NewGroupScreenBase);

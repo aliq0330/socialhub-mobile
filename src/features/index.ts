@@ -116,8 +116,8 @@ export {
 } from './world';
 // Rewards, progression and the game economy (Phase 8).
 export { GameCareerScreen, GameItemsScreen, GiftsScreen, RewardsCenterScreen, RewardsLeaderboardScreen, ShowcaseScreen, WalletScreen } from './rewards';
-export { CreateGameRoomScreen, FittingRoomScreen, GameDetailScreen, GameHistoryScreen, GameLeaderboardScreen, GameResultScreen, GameRoomScreen, GameShopScreen, GamesScreen, NightfallScreen, EnkazScreen, PracticeScreen, QuickMatchScreen, RacingLeaderboardScreen, RacingScreen, ShopHubScreen, SoloGamesScreen, SubwayGameScreen, SubwayLeaderboardScreen } from './games';
-export { InboxRuntime, useInboxCounts, ChatInfoScreen, ChatNotificationsScreen, ChatPhotoScreen, ChatScreen, ChatSearchScreen, JoinGroupScreen, MessagesScreen, NewChatScreen, NewGroupScreen } from './chat';
+export { CreateGameRoomScreen, FittingRoomScreen, GameDetailScreen, GameHistoryScreen, GameLeaderboardScreen, GameResultScreen, GameRoomScreen, GameShopScreen, GamesScreen, NightfallScreen, EnkazScreen, PracticeScreen, QuickMatchScreen, RacingLeaderboardScreen, RacingScreen, ShopHubScreen, SoloGamesScreen, SubwayGameScreen, SubwayLeaderboardScreen, TogetherScreen } from './games';
+export { InboxRuntime, useInboxCounts, ChatInfoScreen, ChatNotificationsScreen, ChatFileScreen, ChatScreen, ChatSearchScreen, JoinGroupScreen, MessagesScreen, NewChatScreen, NewGroupScreen } from './chat';
 export { CommunityPostsScreen, ComposePostScreen, CreateScreen, PostDetailScreen, PostMediaScreen, TagScreen } from './social';
 export { VenueDetailScreen, VenueRoomScreen, VirtualPlacesScreen } from './venues';
 export { RoomDetailsScreen, VoiceRoomsScreen } from './voice';

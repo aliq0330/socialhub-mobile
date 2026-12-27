@@ -6,11 +6,13 @@ import { useCurrentUserId } from '@/features/account/public';
 
 import { applyReactionDelta, toggleMine } from '../domain/reactions';
 import { confirmedStatus, highestSeq, lowestSeq, markStatus, mergeMessages, mergeReceipts } from '../domain/messageList';
+import { roomLink } from '../domain/roomLink';
 import { activeTypers, applyTyping, pruneTyping, shouldSendTyping, type TypingState } from '../domain/typing';
 import { chatServices, newMessageId } from '../services';
 import type { RealtimeStatus } from '../services/chatService';
 import type { ChatMessage, DeliveryStatus, OutgoingMessage, Receipts } from '../types';
 import { chatKeys, refreshInbox } from './chatQueries';
+import { mirrorMessage } from './useChatMessage';
 import { knownConversation, patchConversation, syncConversations } from './conversationSync';
 
 export type RoomLoad = 'loading' | 'ready' | 'error';
@@ -175,11 +177,15 @@ export function useChatRoom(conversationId: string, channel = false) {
         apply((cur) => mergeMessages(cur, [m]));
         if (m.sender?.id !== userId) markRead();
       },
-      onMessageUpdated: (m) => apply((cur) => mergeMessages(cur, [m])),
+      onMessageUpdated: (m) => {
+        apply((cur) => mergeMessages(cur, [m]));
+        mirrorMessage(queryClient, messagesRef.current.find((x) => x.id === m.id));
+      },
       onReaction: (e) => {
         // My own toggles are applied locally; the event for them would double-count.
         if (e.userId === userId) return;
         apply((cur) => cur.map((m) => (m.id === e.messageId ? { ...m, reactions: applyReactionDelta(m.reactions, e.emoji, e.added) } : m)));
+        mirrorMessage(queryClient, messagesRef.current.find((m) => m.id === e.messageId));
       },
       onReceipt: (e) => noteReceipt(e.userId),
       onMembership: () => {
@@ -193,6 +199,7 @@ export function useChatRoom(conversationId: string, channel = false) {
       },
     });
     subscription.current = sub;
+    const unlink = roomLink.join(conversationId, { change: (messageId, update) => apply((cur) => cur.map((m) => (m.id === messageId ? update(m) : m))) });
 
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
@@ -211,6 +218,7 @@ export function useChatRoom(conversationId: string, channel = false) {
 
     return () => {
       alive.current = false;
+      unlink();
       clearInterval(net);
       if (receiptTimer.current) clearTimeout(receiptTimer.current);
       receiptTimer.current = null;

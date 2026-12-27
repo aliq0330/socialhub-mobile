@@ -15,7 +15,7 @@ const QUIET: readonly RegExp[] = [
   /^\/games\/[^/]+\/match$/,
   /^\/games\/shop\/[^/]+\/try$/,
   /^\/post\/[^/]+\/media$/,
-  /^\/chat\/photo$/,
+  /^\/chat\/file$/,
 ];
 
 export function isQuietPlace(pathname: string): boolean {

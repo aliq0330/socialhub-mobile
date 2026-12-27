@@ -65,15 +65,29 @@ Migration `20270127000000_chat_together.sql`. A tap on the name at the top of a 
 (customise, profile, mute, options with pin, archive, block and report; counts, the games both finished, friends since), `GroupInfoScreen` for a group.
 - `conversation_overview(cid)`: numbers; the friendship and games part only for two people who did not block each other.
 - `list_shared(cid, kind, before_seq, lim)`: `media`, `links` or `files`, newest first, 30 a page (`SharedContent`). Links are found in the text
-  (`domain/shared.ts`), room invitations are left out. `ChatPhotoScreen` shows photos and videos.
+  (`domain/shared.ts`), room invitations are left out. A tap opens the file screen (below).
 - `set_chat_look(cid, look)`: my own ground and pattern, "<ground>.<pattern>" in `conversation_user_state.look`. **Personal**: nobody else sees it. The names live in
   `domain/chatLook.ts` (letters only, at most 16); the colours in `colors.chatGrounds`, and `ChatGroundProvider` gives bubbles, message box and header the
   colours of the ground (contrast tested). `domain/wallpaper.ts` scatters the app's own line icons over a repeating tile and writes them as one path (`ChatWall`).
   A new pattern is a list of twelve icon names, a name in both languages, nothing on the server.
 
+## The file screen
+`/chat/file?chat=&seq=` (`ChatFileScreen`), black, over the whole screen, for every file of a chat; opened by a tap on a photo, video or document in the chat and by every
+row of "shared content". A storage address is never opened in a browser by a tap (RULES.md I.15).
+- Under the file: the heart and **+** (all reactions), the reactions given, reply, copy (what is written, else the picture; no pictures in a browser) and report, or
+  delete when it is mine. On top who sent it and when, and share/save. In a closed or blocked chat only copy, report/delete and share remain.
+- `domain/files.ts` says how a kind is shown: `photo`, `video`, `audio` (`SoundStage`: line to drag, ten seconds back or on, 1x/1.5x/2x), `page` (PDF, Word, Excel, PowerPoint, RTF:
+  drawn by the iPhone itself in a web view with scripts off; a browser draws PDF only; Android cannot, there the file opens in another app), `text` (TXT, CSV: written
+  out by the app, the first 200 KB), `other` (ZIP: name, size, share).
+- `useVoicePlayer` plays sounds here and in the bubbles: one at a time, also with the phone on silent, through `core/audio/mode.ts`.
+- The screen reads its message by its `seq` (`useChatMessage`, `list_messages`, so the server decides who may see it). `domain/roomLink.ts` carries what is done there to the open
+  room (reaction, deletion, "reply") and the room writes what it hears into the same query.
+- **Kinds and sizes** (`domain/validation.ts` = SQL `_mime_ok` = the buckets, `20270213000000_chat_file_kinds.sql`, a test compares them): photo JPEG, PNG, WebP 15 MB (HEIC is turned into JPEG);
+  video MP4, MOV 50 MB; sound M4A, AAC, MP3, WAV 25 MB; file PDF, Word, Excel, PowerPoint, TXT, CSV, RTF, ZIP 25 MB. Ten photos or videos at once, one file.
+
 ## Client map
 `src/features/chat`: `domain/`, `services/{chatService,supabase/*,mock/*}`, `hooks/` (`chatQueries`, `useChatRoom`, `useMediaPicker`, `useVoiceRecorder`,
-`usePhotoLibrary`, `useAttachmentUrls`), `components/`, `screens/` (Messages, Chat, ChatInfo, DirectInfo, GroupInfo, ChatSearch, NewChat, NewGroup, JoinGroup, ChatNotifications, ChatPhoto). `components/InboxRuntime` is mounted over the whole app (docs/REALTIME-MESSAGING.md).
+`usePhotoLibrary`, `useAttachmentUrls`), `components/`, `screens/` (Messages, Chat, ChatInfo, DirectInfo, GroupInfo, ChatSearch, NewChat, NewGroup, JoinGroup, ChatNotifications, ChatFile). `components/InboxRuntime` is mounted over the whole app (docs/REALTIME-MESSAGING.md).
 `src/features/communities`: `domain/mappers`, `services/*`, `hooks/communityQueries`, `components/`, `screens/` (Communities, Community, CommunityCreate, Channel,
 CommunityMembers, CommunityManage, JoinCommunity). Routes: `app/chat/*`, `app/community/*`.
 

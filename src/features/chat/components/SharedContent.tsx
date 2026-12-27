@@ -1,28 +1,37 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { formatDate, useT } from '@/core/i18n';
+import { formatDate, formatNumber, useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { Button, ErrorState, Icon, ListGroup, ListRow, LoadingState, Photo, Tabs, Text } from '@/shared/components';
 
+import { clock, fileSize, isVoice } from '../domain/files';
 import { linksOf } from '../domain/shared';
 import { useShared } from '../hooks/chatQueries';
 import { attachmentKey, useAttachmentUrls } from '../hooks/useAttachmentUrls';
-import type { Attachment, SharedKind } from '../types';
+import { keepMessage } from '../hooks/useChatMessage';
+import type { Attachment, ChatMessage, SharedKind } from '../types';
 
 const COLUMNS = 3;
 
 /** What was shared in a chat, newest first: photos and videos, links, files and voice messages. A page at a time. */
-export function SharedContent({ conversationId, onLeave }: { conversationId: string; /** Called before a photo opens over the app (a sheet closes itself). */ onLeave?(): void }) {
+export function SharedContent({ conversationId, closed = false, onLeave }: { conversationId: string; /** Nobody writes in this chat any more. */ closed?: boolean; /** Called before a file opens over the app (a sheet closes itself). */ onLeave?(): void }) {
   const t = useT();
   const [kind, setKind] = useState<SharedKind>('media');
   const shared = useShared(conversationId, kind);
   const messages = useMemo(() => shared.data?.pages.flat() ?? [], [shared.data]);
-  const files = useMemo(() => (kind === 'links' ? [] : messages.flatMap((m) => m.attachments.map((a) => ({ file: a, at: m.createdAt, sender: m.sender?.displayName ?? m.sender?.username ?? null })))), [kind, messages]);
+  const files = useMemo(() => (kind === 'links' ? [] : messages.flatMap((m) => m.attachments.map((a) => ({ file: a, message: m, at: m.createdAt, sender: m.sender?.displayName ?? m.sender?.username ?? null })))), [kind, messages]);
   const links = useMemo(() => (kind === 'links' ? linksOf(messages) : []), [kind, messages]);
-  const urls = useAttachmentUrls(files.map((f) => f.file), true);
+  const client = useQueryClient();
+  const open = (message: ChatMessage) => {
+    if (message.seq === null) return;
+    onLeave?.();
+    keepMessage(client, message);
+    router.push(ROUTES.chatFile(conversationId, message.seq, { shared: true, closed }));
+  };
   const empty = { media: t('messages.shared.noMedia'), links: t('messages.shared.noLinks'), files: t('messages.shared.noFiles') }[kind];
   const line = (parts: Array<string | null>) => parts.filter(Boolean).join(' · ');
 
@@ -44,7 +53,7 @@ export function SharedContent({ conversationId, onLeave }: { conversationId: str
       ) : (kind === 'links' ? links.length : files.length) === 0 && !shared.hasNextPage ? (
         <Text variant="caption" tone="secondary" style={{ textAlign: 'center', paddingVertical: 24 }}>{empty}</Text>
       ) : kind === 'media' ? (
-        <MediaGrid files={files.map((f) => f.file)} urls={urls} onLeave={onLeave} />
+        <MediaGrid files={files} onOpen={open} />
       ) : kind === 'links' ? (
         <ListGroup>
           {links.map((l) => (
@@ -53,10 +62,10 @@ export function SharedContent({ conversationId, onLeave }: { conversationId: str
         </ListGroup>
       ) : (
         <ListGroup>
-          {files.map(({ file, at, sender }) => {
-            const url = urls[attachmentKey(file)];
-            const voice = file.mime.startsWith('audio/');
-            return <ListRow key={file.id} icon={voice ? 'mic' : 'document'} title={voice ? t('messages.room.voiceMessage') : file.name} subtitle={line([sender, formatDate(at, 'medium')])} disabled={!url} onPress={() => url && void Linking.openURL(url)} />;
+          {files.map(({ file, message, at, sender }) => {
+            const size = fileSize(file.size);
+            const sound = file.mime.startsWith('audio/');
+            return <ListRow key={file.id} icon={isVoice(file) ? 'mic' : sound ? 'headset' : 'document'} title={isVoice(file) ? t('messages.room.voiceMessage') : file.name} subtitle={line([sender, formatDate(at, 'medium'), isVoice(file) && file.durationMs ? clock(file.durationMs / 1000) : `${formatNumber(size.value)} ${size.unit}`])} onPress={() => open(message)} />;
           })}
         </ListGroup>
       )}
@@ -65,15 +74,17 @@ export function SharedContent({ conversationId, onLeave }: { conversationId: str
   );
 }
 
-function MediaGrid({ files, urls, onLeave }: { files: readonly Attachment[]; urls: Record<string, string>; onLeave?(): void }) {
+function MediaGrid({ files, onOpen }: { files: ReadonlyArray<{ file: Attachment; message: ChatMessage }>; onOpen(message: ChatMessage): void }) {
   const t = useT();
   const { colors, radius } = useTheme();
+  const pictures = useMemo(() => files.flatMap(({ file }) => (file.mime.startsWith('image/') ? [file] : [])), [files]);
+  const urls = useAttachmentUrls(pictures, true);
   const rows = Array.from({ length: Math.ceil(files.length / COLUMNS) }, (_, i) => files.slice(i * COLUMNS, (i + 1) * COLUMNS));
   return (
     <View style={{ gap: 3, borderRadius: radius.lg, overflow: 'hidden' }}>
       {rows.map((row) => (
-        <View key={row[0]!.id} style={{ flexDirection: 'row', gap: 3 }}>
-          {row.map((file) => {
+        <View key={row[0]!.file.id} style={{ flexDirection: 'row', gap: 3 }}>
+          {row.map(({ file, message }) => {
             const url = urls[attachmentKey(file)];
             const video = file.mime.startsWith('video/');
             return (
@@ -81,10 +92,7 @@ function MediaGrid({ files, urls, onLeave }: { files: readonly Attachment[]; url
                 key={file.id}
                 accessibilityRole="imagebutton"
                 accessibilityLabel={video ? t('messages.shared.openVideo') : t('messages.room.openPhoto')}
-                onPress={() => {
-                  onLeave?.();
-                  router.push(ROUTES.chatPhoto(file.bucket, file.path));
-                }}
+                onPress={() => onOpen(message)}
                 style={{ flex: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceSecondary }}
               >
                 {video ? <Icon name="play" size={26} color={colors.text} /> : url ? <Photo source={{ uri: url }} style={{ width: '100%', height: '100%' }} /> : null}

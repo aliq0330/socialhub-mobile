@@ -1,6 +1,8 @@
-import { withModuleGate, type FeatureModule } from '@/core/modules';
-import { CHAT_MESSAGE_CARD_EXTENSION, type ChatMessageCard } from '@/features/chat/public';
+import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
+import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
+import { CHAT_MESSAGE_CARD_EXTENSION, CHAT_PERSON_EXTENSION, type ChatMessageCard, type ChatPersonSection } from '@/features/chat/public';
 
+import { BondCard, ProfileBond } from './components/BondCard';
 import { GameInviteCard } from './components/GameInviteCard';
 import { PopularGamesSection } from './components/PopularGamesSection';
 import { EnkazScreen as EnkazScreenBase, NightfallScreen as NightfallScreenBase, racingClient, subwayClient } from './games/clients';
@@ -12,6 +14,7 @@ import { GameResultScreen as GameResultScreenBase } from './screens/GameResultSc
 import { GameRoomScreen as GameRoomScreenBase } from './screens/GameRoomScreen';
 import { GamesHomeScreen as GamesHomeScreenBase } from './screens/GamesHomeScreen';
 import { LeaderboardScreen as LeaderboardScreenBase } from './screens/LeaderboardScreen';
+import { TogetherScreen as TogetherScreenBase } from './screens/TogetherScreen';
 import { QuickMatchScreen as QuickMatchScreenBase } from './screens/QuickMatchScreen';
 import { FittingRoomScreen as FittingRoomScreenBase } from './shop/fitting/FittingRoomScreen';
 import { GameShopScreen as GameShopScreenBase } from './shop/GameShopScreen';
@@ -19,6 +22,8 @@ import { ShopHubScreen as ShopHubScreenBase } from './shop/ShopHubScreen';
 import { PracticeScreen as PracticeScreenBase } from './solo/PracticeScreen';
 import { SoloGamesScreen as SoloGamesScreenBase } from './solo/SoloGamesScreen';
 
+const profileBond: PublicProfileSection = { id: 'games.bond', order: 5, component: withSectionGate(manifest.id, ProfileBond) };
+const chatBond: ChatPersonSection = { id: 'games.bond', order: 10, component: withSectionGate(manifest.id, BondCard) };
 const inviteCard: ChatMessageCard = { type: 'game_invite', component: GameInviteCard };
 
 export const gamesModule: FeatureModule = {
@@ -27,7 +32,7 @@ export const gamesModule: FeatureModule = {
     homeSections: [{ id: 'games.popular', order: 9, component: PopularGamesSection }],
   },
   // A game room shared in a chat is drawn by this module inside chat's message bubble (chat never imports games).
-  extensions: { [CHAT_MESSAGE_CARD_EXTENSION]: [inviteCard] },
+  extensions: { [CHAT_MESSAGE_CARD_EXTENSION]: [inviteCard], [CHAT_PERSON_EXTENSION]: [chatBond], [PUBLIC_PROFILE_EXTENSION]: [profileBond] },
 };
 
 export const PracticeScreen = withModuleGate(manifest.id, PracticeScreenBase);
@@ -42,6 +47,7 @@ export const GameHistoryScreen = withModuleGate(manifest.id, GameHistoryScreenBa
 export const FittingRoomScreen = withModuleGate(manifest.id, FittingRoomScreenBase);
 export const GameShopScreen = withModuleGate(manifest.id, GameShopScreenBase);
 export const ShopHubScreen = withModuleGate(manifest.id, ShopHubScreenBase);
+export const TogetherScreen = withModuleGate(manifest.id, TogetherScreenBase);
 export const GameResultScreen = withModuleGate(manifest.id, GameResultScreenBase);
 export const SubwayGameScreen = withModuleGate(manifest.id, subwayClient.screens.play);
 export const SubwayLeaderboardScreen = withModuleGate(manifest.id, subwayClient.screens.leaderboard);
