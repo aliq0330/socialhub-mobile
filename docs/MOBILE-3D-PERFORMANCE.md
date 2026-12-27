@@ -2,6 +2,22 @@
 
 The games have their own plan for old phones: `docs/GAME-PERFORMANCE.md`.
 
+## Update 2026-12-27: the five open venues with fine light (café, arcade, night club, cinema, wedding hall)
+
+* **What is new:** a finer light map with the direction of the light beside it (`dir.jpg`), relief on walls and floors, light at the corners of the furniture (`light.bin`), a mirror floor. Still no light calculated live and no shadow maps. How: `docs/VENUE-SCENES.md` (Fine light).
+* **The limits did not change** (`venues.test.ts`): furniture under 280k triangles, pictures under 140 MB on the GPU, all venues under 60 MB.
+
+| Venue | Furniture, light meshes | Pictures on the GPU (MB), before -> now |
+| --- | --- | --- |
+| cafe | 107k | 111 -> 135 |
+| game-arcade | 86k | 95 -> 138 |
+| cinema-hall | 74k | 65 -> 101 |
+| nightclub | 90k | 40 -> 93 |
+| wedding-registry-office | 172k | 77 -> 112 |
+
+* All venues together are about 58.5 MB in the update (they were about 48 MB).
+* **Not measured on a phone.** If the café or the arcade is slow or closes on an old phone, make their pictures smaller first (`tex` in `tools/venues/models.json`).
+
 ## Update 2026-12-22: all venues are real models with baked light (the venue sections of 2026-12-11 and 2026-12-12 below are history)
 
 * **New budget (owner's request of 2026-12-21, RULES.md K.2):** the old "fewer than 3000 parts, 22 meshes" limit went with the box decoration. How the venues are made: `docs/VENUE-SCENES.md`.
@@ -32,7 +48,7 @@ The games have their own plan for old phones: `docs/GAME-PERFORMANCE.md`.
 * **Loading:** only the venue you enter is read, six files at a time, two pictures per step go to the GPU, a progress bar shows it; leaving or changing the venue frees everything. A file that cannot be read gives the plain room, never an error.
 * **Quality profiles** (`quality.ts`): `low` / `medium` / `high` now also set the pixels per point (1.5 / 2 / 3), the distance of the full meshes and how far small pieces are drawn. Automatic quality steps down as before.
 * **People far away** are one shared figure per height and pose: one draw call each (it was four).
-* **App size:** all venues together are about 48 MB in the update. Expo downloads them once with the update.
+* **App size:** all venues together were about 48 MB in the update (about 58.5 MB since 2026-12-27). Expo downloads them once with the update.
 * **Not measured on a phone:** frame rate, memory, heat and load time. First levers if it is slow: quality `low`, then fewer full meshes (`VENUE_*` in `venue/venueScene.ts`), then 256 px pictures.
 
 ## Update 2026-12-13: WebGL 2 is required (Android OpenGL ES 2 phones)

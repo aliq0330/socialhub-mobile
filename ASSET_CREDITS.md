@@ -62,8 +62,8 @@ of its collection; only models recorded as `by` or `cc0` were used. The link ope
 | `carrotcake` | [Carrot Cake](https://polyhaven.com/a/carrot_cake) | Greg Zaal, James Ray Cock | CC0 1.0 | 2026-12-21 | cafe, cinema-hall, home, wedding-registry-office |
 | `ceilingfan` | [Ceiling Fan](https://polyhaven.com/a/ceiling_fan) | Ulan Cabanilla | CC0 1.0 | 2026-12-21 | home |
 | `chalkboard` | [Standing Chalkboard 01](https://polyhaven.com/a/standing_chalkboard_01) | ParzivalCG | CC0 1.0 | 2026-12-21 | cafe, festival, stadium |
-| `chandelier1` | [Chandelier 01](https://polyhaven.com/a/Chandelier_01) | Kirill Sannikov | CC0 1.0 | 2026-12-21 | hotel-lobby, wedding-registry-office |
-| `chandelier3` | [Chandelier 03](https://polyhaven.com/a/Chandelier_03) | Kirill Sannikov | CC0 1.0 | 2026-12-21 | cinema-hall |
+| `chandelier1` | [Chandelier 01](https://polyhaven.com/a/Chandelier_01) | Kirill Sannikov | CC0 1.0 | 2026-12-21 | hotel-lobby |
+| `chandelier3` | [Chandelier 03](https://polyhaven.com/a/Chandelier_03) | Kirill Sannikov | CC0 1.0 | 2026-12-21 | cinema-hall, wedding-registry-office |
 | `chandeliergold` | [Chandelier lowpoly](https://sketchfab.com/3d-models/e7a99b9024904ce3ac60c8831acd0418) | Vyacheslav_SD | CC BY 4.0 | 2026-12-21 | courtroom |
 | `chandelierwheel` | [Medieval Chandelier](https://sketchfab.com/3d-models/dd8b8bd637b5420badb323d5ec82a948) | Kevin.Popescu | CC BY 4.0 | 2026-12-21 | restaurant |
 | `chess` | [Chess Set](https://polyhaven.com/a/chess_set) | Riley Queen | CC0 1.0 | 2026-12-21 | festival, home, hotel-lobby, park, park-evening |
