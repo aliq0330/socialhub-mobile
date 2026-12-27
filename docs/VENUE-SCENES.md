@@ -18,6 +18,16 @@ All 15 venues (plus the park's evening) are scenes of real models with light cal
 
 `VENUE_PYTHON` names a Python with `bpy`, `numpy` and `Pillow`. Source models are not in the repository.
 
+## Fine light (2026-12-27; the five open venues: café, arcade, night club, cinema, wedding hall)
+A scene with `S.fine = True` gets three things more. The hidden venues do not have them and look and weigh as before.
+- **Light on every corner of the furniture** (`light.bin`, three bytes per corner of the full mesh, piece after piece; `b.v` in `scene.glb` says where a batch begins). A chair is dark under its seat and warm on the side of the lamp. Before, a whole piece had one light from six sides.
+- **Where the light on the building comes from** (`dir.jpg`, half the size of the light map). With it the bumps of brick, wood, cloth and tiles are lit from the right side.
+- **Bumps and polish of the surfaces** (`textures/<name>_n.jpg`: red and green the slope, blue the roughness), for every texture with `"bump"` in `textures.json`.
+
+More pieces of this work: `own_surfaces.py` draws the tiles, the damask, the art deco fans, the billiard cloth and the arcade's carpet; `game_tables.py` builds the square okey table, the card table, the backgammon table, the tea glass and the brass lamp;
+`lighter.py` saves model pictures again in a lower quality when their sources are not at hand. In `common.py`: `wainscot` (panelled wood), `neon` (a line of light with its shine), `chandelier`; in `kit.py`: `S.aura` (the shine around a lamp).
+`build.mjs` removes textures no venue shows and models that neither a venue nor the homes' catalogue (`tools/homes/venue_items.json`) uses.
+
 ## In the app (`src/features/world/rendering/three/venue/`)
 - `loader.ts` reads the files of one venue (six at a time), `glb.ts` parses them without WASM, `venueLayer.ts` shows one venue at a time: progress, upload in small steps, plain room when a file cannot be read, everything freed on leaving.
 - `props.ts`: every model is one instanced mesh per surface; copies outside the view are not drawn, far ones use the far mesh. Quality `low` / `medium` / `high` sets distances and pixels (`quality.ts`).

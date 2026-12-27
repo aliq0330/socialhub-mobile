@@ -7,18 +7,19 @@ def build(layouts):
     H, F = 7.6, 3.9  # hall and foyer ceilings
     W = -7.6  # the wall between them
     S.room = [-11, 11, 0, H, -13, 13]
-    S.size, S.key, S.grid = 1536, .64, 1.6
+    S.fine, S.size, S.key, S.grid = True, 2048, .6, 1.6
     S.envat, S.wb = [0, 2.6, 1.5], .45
     metals(S)
-    S.mat('carpet', 'carpetblue', 1.4, tint='#c9b8b8')
+    S.mat('carpet', 'carpetblue', 1.4, tint='#8b7a86')
     S.mat('stepcarpet', 'carpetred', 1.2, tint='#8a4a50')
     S.mat('marble', 'checker', 2.0, gloss=.8, rough=.1)
-    S.mat('pad', 'fabric', .6, tint='#5b5a63', density=.8)
-    S.mat('padred', 'fabric', .6, tint='#7a3a3f', density=.8)
+    S.mat('pad', 'wool', .6, tint='#54505c', density=.8)
+    S.mat('padred', 'velvet', .8, tint='#7d2230', density=.8)
     S.mat('dark', tint='#17181d', density=.4)
-    S.mat('velvet', 'fabric', .8, tint='#8c1722', density=.8)
-    S.mat('plaster', 'plaster', 2.5, tint='#e6d9c4')
-    S.mat('walnut', 'walnut', 1.3, gloss=.5, rough=.25)
+    S.mat('velvet', 'velvet', .8, tint='#961622', density=.8)
+    S.mat('plaster', 'plaster', 2.5, tint='#e0cba6')
+    S.mat('paper', 'deco', .95, tint='#2f6f63', gloss=.55, rough=.3)
+    S.mat('walnut', 'walnutfine', 1.3, gloss=.55, rough=.27, tint='#9a7258')
     S.mat('stone', 'marblegrey', 1.6, gloss=.8, rough=.12)
     S.mat('blackstone', 'marbleblack', 1.6, gloss=.9, rough=.1)
 
@@ -138,10 +139,17 @@ def build(layouts):
     for a, b, c, d in ((-8, -12.2, 8, -12.2), (-8, -8.6, 8, -8.6), (-8, -12.2, -8, -8.6), (8, -12.2, 8, -8.6)):
         S.quad('plaster', (a, F, b), (c, F, d), (c, F + .3, d), (a, F + .3, b), out=(0, F + .15, -10.4), inwards=True)
         strip(S, a, b, c, d, F + .1, 17, '#ffdcb4', to=(0, 1, 0), v=2.4)
-    S.wall('plaster', -11, W - .3, 11, W - .3, 0, F, (0, -10), holes=op)
+    # art deco paper above panelled walnut
+    S.wall('paper', -11, W - .3, 11, W - .3, 0, F, (0, -10), holes=op)
     for sx in (-1, 1):
-        S.wall('plaster', sx * 11, -13, sx * 11, W - .3, 0, F, (0, -10))
-    S.wall('plaster', -11, -13, 11, -13, 0, F, (0, -10), holes=[(8.6, 13.4, 0, 2.9)])
+        S.wall('paper', sx * 11, -13, sx * 11, W - .3, 0, F, (0, -10))
+        wainscot(S, 'walnut', sx * 11, -13, sx * 11, W - .3, 1.05, (-sx, 0), foot=.18)
+        S.box('brass', sx * 10.955, 1.09, (W - 13.3) / 2, .02, .02, 12.7 + W, bottom=True)
+        wainscot(S, 'walnut', sx * 2.5, -13, sx * 11, -13, 1.05, (0, 1), foot=.18)
+        S.prop('sconce3', sx * 2.95, -12.98, 0, 2.05, s=1.2), S.point(sx * 2.95, 2.3, -12.7, 7, '#ffc58a')
+        S.aura((sx * 2.95, 2.25, -12.86), (sx * 2.95, 2.27, -12.86), .36, '#ffc58a', .3)
+        S.box('walnut', sx * 1.45, 0, W - .33, .1, F, .08, turn=True)
+    S.wall('paper', -11, -13, 11, -13, 0, F, (0, -10), holes=[(8.6, 13.4, 0, 2.9)])
     # glass entrance
     S.sky = dict(name='city', turn=.1, strength=.35, gain=1.25, max=20)
     reveal(S, 'walnut', -2.4, -13, 2.4, -13, 0, 2.9, (0, -1), .25)
@@ -149,7 +157,7 @@ def build(layouts):
     for x in (-.14, .14):
         S.tube('brass', [(x, .85, -13.02), (x, 1.5, -13.02)], .018, 8)
     for path in ([(-7.5, W - .3), (7.5, W - .3)], [(11, W - .3), (11, -13)], [(11, -13), (2.4, -13)], [(-2.4, -13), (-11, -13)], [(-11, -13), (-11, W - .3)]):
-        trim(S, 'blackstone', path, 0, .18, -.03)
+        trim(S, 'blackstone', path, 0, .18, -.03) if path[0][1] == path[1][1] == W - .3 else None
     crown(S, 'plaster', [(-11, -13), (11, -13), (11, W - .3), (-11, W - .3)], F, .12)
     # film posters in lit brass frames on the wall to the hall and by the door
     P = W - .3
@@ -161,7 +169,7 @@ def build(layouts):
     xs = np.linspace(-1.4, 1.4, 113)
     S.patch('walnut', [[(x, .18, P - .03 - .03 * abs(math.sin(i * math.pi / 4))) for i, x in enumerate(xs)], [(x, F - .15, P - .03 - .03 * abs(math.sin(i * math.pi / 4))) for i, x in enumerate(xs)]], out=(0, 2, 0), smooth=True, turn=True)
     a = np.linspace(0, 2 * math.pi, 40)
-    S.tube('glow', np.stack([.72 * np.cos(a), 2.15 + .72 * np.sin(a), np.full(40, P - .13)], 1), .02, 6, tint='#ffd49a', alpha=g2a(4), lm=False)
+    neon(S, np.stack([.72 * np.cos(a), 2.15 + .72 * np.sin(a), np.full(40, P - .13)], 1), .02, '#ffd49a', 4, .22)
     S.point(0, 2.15, P - .3, 12, '#ffd09a', r=.3)
     S.prop('filmprojector', 0, P - .5, 200, .82)
     S.box('blackstone', 0, 0, P - .5, .7, .82, .7, bevel=.02, solid=True)

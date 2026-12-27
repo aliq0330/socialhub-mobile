@@ -22,7 +22,7 @@ export const VENUES: Readonly<Record<string, { raised: readonly RaisedArea[]; si
   'concert-arena': { raised: CONCERT_RAISED, signs: [sign('concert-bar', -17.6, 2.7, -16.4), sign('concert-merch', 16.6, 2.7, -16.4), sign('concert-gate', 0, 3.2, -19.6)] },
   'cinema-hall': { raised: CINEMA_TIERS, signs: [sign('cinema-tickets', -8.4, 1.7, -10.8, 10), sign('cinema-snacks', 8.5, 1.9, -10.6, 10), sign('cinema-exit-left', -8.6, 3.05, -7.5, 9), sign('cinema-exit-right', 8.6, 3.05, -7.5, 9)] },
   nightclub: { raised: [CLUB_VIP], signs: [sign('club-dj', 0, 3.0, 10.6), sign('club-bar', 11.4, 2.5, -1.2), sign('club-vip', -11.4, 2.2, 0)] },
-  cafe: { raised: [], signs: [sign('cafe-coffee', -1.6, 2.6, 6.3, 9), sign('cafe-sweets', 2.0, 1.75, 4.9, 9), sign('cafe-games', 4.9, 1.45, 3, 8)] },
+  cafe: { raised: [], signs: [sign('cafe-coffee', 0, 2.75, 6.2, 9), sign('cafe-sweets', 1.2, 1.75, 4.6, 9), sign('cafe-games', 6.1, 2.6, 0.9, 8)] },
   restaurant: { raised: [], signs: [sign('restaurant-reservations', 2.6, 1.6, -7.2, 9), sign('restaurant-kitchen', 0, 2.75, 7.2, 12), sign('restaurant-games', 7.6, 1.4, -5.6, 8)] },
   'game-arcade': { raised: [ARCADE_STAGE], signs: [sign('arcade-prizes', 12.2, 2.4, 8.6), sign('arcade-tournament', 0, 2.2, 9.4), sign('arcade-race', -13.6, 2.3, 0.9), sign('arcade-hoops', 13.6, 3.0, 0.4), sign('arcade-claw', 5.6, 2.1, 11.3, 10)] },
   'hotel-lobby': { raised: [], signs: [sign('lobby-desk', 0, 1.75, 9), sign('lobby-lift', 13.7, 2.75, 5.2), sign('lobby-games', -9.2, 1.35, 6.2, 9)] },

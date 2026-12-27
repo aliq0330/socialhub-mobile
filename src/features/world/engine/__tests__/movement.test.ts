@@ -70,7 +70,7 @@ describe('sit and stand', () => {
     const near = { ...start, x: seat.x + 0.2, z: seat.z };
     const other = sitDown(layout, near, new Set([seat.id]));
     assert.ok(!other || other.seat.id !== seat.id);
-    assert.equal(sitDown(layout, { ...start, x: -6, z: -6 }, new Set()), null);
+    assert.equal(sitDown(layout, { ...start, x: 2.5, z: -5.6 }, new Set()), null);
   });
 
   it('a seated player does not move until standing', () => {

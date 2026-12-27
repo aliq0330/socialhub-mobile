@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { parseGlb } from '../../../src/features/world/rendering/three/venue/glb.ts';
 import type { VenueSceneData } from '../../../src/features/world/rendering/three/venue/sceneFile.ts';
 import { sceneClock } from '../../../src/features/world/rendering/three/threeShared.ts';
-import { buildVenue, VENUE_HIGH, VENUE_LOW, VENUE_MEDIUM, type VenueScene } from '../../../src/features/world/rendering/three/venue/venueScene.ts';
+import { buildVenue, cornerLight, VENUE_HIGH, VENUE_LOW, VENUE_MEDIUM, type VenueScene } from '../../../src/features/world/rendering/three/venue/venueScene.ts';
 
 const load = (url: string, repeat = true) =>
   new THREE.TextureLoader().loadAsync(url).then((t) => {
@@ -39,7 +39,17 @@ async function open(root: string, id: string): Promise<object> {
   const env = await load(`${root}/${id}/env.jpg`);
   env.wrapT = THREE.ClampToEdgeWrapping;
   const sky = data.sky ? await load(`${root}/skies/${data.sky.name}.jpg`) : null;
-  venue = buildVenue({ file, light, env, sky, surfaces, models }, VENUE_HIGH);
+  const bumps = new Map<string, THREE.Texture>();
+  let dir: THREE.Texture | null = null;
+  let corners: THREE.DataTexture | null = null;
+  if (data.fine) {
+    for (const n of names) await load(`${root}/textures/${n}_n.jpg`).then((t) => bumps.set(n, t)).catch(() => undefined);
+    dir = await load(`${root}/${id}/dir.jpg`, false);
+    dir.generateMipmaps = false;
+    dir.minFilter = THREE.LinearFilter;
+    corners = cornerLight(new Uint8Array(await (await fetch(`${root}/${id}/light.bin`)).arrayBuffer()));
+  }
+  venue = buildVenue({ file, light, env, sky, dir, corners, surfaces, bumps, models }, VENUE_HIGH);
   scene.add(venue.root);
   return { room: data.room };
 }

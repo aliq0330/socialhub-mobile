@@ -20,17 +20,19 @@ export interface Spot {
 }
 
 const seats = (id: string, n: number): string[] => Array.from({ length: n }, (_, i) => `${id}-${i + 1}`);
+const okey = (id: string, chairs: string, x: number, z: number): Spot => ({ id, game: 'okey', players: 4, metric: 'wins', x, z, y: 2.15, reach: 1.7, seats: seats(chairs, 4) });
 const tavla = (id: string, chairs: string, x: number, z: number): Spot => ({ id, game: 'backgammon', players: 2, metric: 'wins', x, z, y: 2.05, reach: 1.5, seats: seats(chairs, 2) });
 const cards = (n: number, x: number, z: number): Spot => ({ id: `table-${n}`, game: 'colorstorm', players: 4, metric: 'wins', x, z, y: 2.1, reach: 1.7, seats: seats(`table-${n}`, 4) });
 
 export const SPOTS: Readonly<Record<string, readonly Spot[]>> = {
   cafe: [
-    { id: 'okey', game: 'okey', players: 4, metric: 'wins', x: 0, z: 1.75, y: 2.15, reach: 1.9, seats: seats('shared', 6) },
-    tavla('tavla-a', 'a', -4.4, 0.6),
-    tavla('tavla-b', 'b', -4.4, -2.6),
-    tavla('tavla-c', 'c', -1.4, -1.1),
-    tavla('tavla-d', 'd', 1.6, -1.1),
-    tavla('tavla-e', 'game', 5, 3),
+    okey('okey', 'okey-a', -2.3, -1.75),
+    okey('okey-b', 'okey-b', 1.35, -1.95),
+    okey('okey-c', 'okey-c', -1.75, 1.45),
+    okey('okey-d', 'okey-d', 2.15, 1.3),
+    tavla('tavla-a', 'a', -5.35, 0),
+    tavla('tavla-b', 'b', -5.35, -3.9),
+    tavla('tavla-c', 'c', -5.35, 3.9),
   ],
   'game-arcade': [
     { id: 'race', game: 'racing', players: 5, metric: 'time', x: -13.2, z: 0.9, y: 2.35, reach: 4, seats: seats('race', 5) },

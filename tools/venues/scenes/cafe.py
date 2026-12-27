@@ -1,194 +1,211 @@
-"""Cafe: a roomy corner coffee house on a canal. Herringbone oak, one brick wall, a green tiled wall behind a marble bar, big black steel windows, warm pendants."""
+"""Cafe: a warm coffee and games house on a canal. Four square okey tables under brass lamps, small tables for two at the windows, a walnut bar in front of green glazed tiles,
+a brick wall with a corner to talk in."""
 from common import *
+
+OKEY = ((-2.3, -1.75), (1.35, -1.95), (-1.75, 1.45), (2.15, 1.3))
+TAVLA = ((-5.35, 0), (-5.35, -3.9), (-5.35, 3.9))
 
 
 def build(layouts):
     S = Scene('cafe', layouts)
-    H = 3.9
-    S.room = [-7, 7, 0, H, -7, 7]
-    S.size, S.key = 1024, 1.25
+    H, X, Z = 3.6, 6.5, 6.5
+    S.room = [-X, X, 0, H, -Z, Z]
+    S.fine, S.size, S.key = True, 2048, 1.0
     metals(S)
-    S.mat('floor', 'herringbone', 2.6, gloss=.55, rough=.28)
-    S.mat('tile', 'tilelong', .9, gloss=.7, rough=.12, tint='#6f8f7e')
-    S.mat('tilefloor', 'checker', 1.6, gloss=.7, rough=.15)
-    S.mat('brick', 'brick', 1.5)
-    S.mat('wall', 'plaster', 2.5, tint='#ece2d0')
-    S.mat('green', 'plaster', 2.5, tint='#4a5f54')
-    S.mat('ceil', tint='#f3ece0', density=.45)
-    S.mat('beam', 'midwood', 1.2, density=.6, tint='#c9a27c')
-    S.mat('oak', 'oak', 1.4, gloss=.35, rough=.35)
-    S.mat('walnut', 'walnut', 1.2, gloss=.45, rough=.3)
-    S.mat('marble', 'marblewhite', 1.6, gloss=.9, rough=.08)
-    S.mat('velvet', 'fabric', .5, tint='#2f5d53')
-    S.mat('zinc', tint='#55585c', gloss=.7, rough=.3, metal=.4)
-    S.sky = dict(name='canal', turn=.56, strength=1.1, gain=1.55, max=40, light=(1.0, .97, .93))
-    S.sun = dict(dir=(-.72, .62, -.42), w=9, c=(1.0, .93, .82), angle=1.0)
+    S.mat('floor', 'herringbone', 2.4, gloss=.5, rough=.36, tint='#c9a27c')
+    S.mat('tile', 'zellige', .8, gloss=.95, rough=.1, tint='#2f7a5e')
+    S.mat('brick', 'brick', 1.7, tint='#e9cdb8')
+    S.mat('wall', 'plaster', 2.5, tint='#ead9bd')
+    S.mat('ceil', 'plaster', 3.0, tint='#f2e7d3', density=.7)
+    S.mat('walnut', 'walnutfine', 1.3, gloss=.5, rough=.3, tint='#a5826a')
+    S.mat('dark', 'walnutfine', 1.3, gloss=.5, rough=.32, tint='#735341')
+    S.mat('marble', 'marbleblack', 1.5, gloss=1, rough=.07)
+    S.mat('cream', tint='#efe3cc', gloss=.3, rough=.4)
+    S.mat('mirror', tint='#2a2c2c', gloss=1, rough=.03, metal=1, density=.3)
+    S.sky = dict(name='canal', turn=.56, strength=1.0, gain=1.5, max=40, light=(1.0, .95, .88))
+    S.sun = dict(dir=(-.80, .47, -.30), w=11, c=(1.0, .84, .62), angle=.8)
 
-    # floor, ceiling
-    S.floor('floor', -7, 7, -7, 6.25)
-    S.floor('tilefloor', -7, 7, 6.25, 7)
-    S.floor('ceil', -7, 7, -7, 7, H, up=False)
-    beams(S, 'beam', [-5.25, -1.75, 1.75, 5.25], -7, 7, H, .2, .26)
-    # west: three tall windows; south: the shop front with the door
-    wins = [(1.1, 4.1), (5.1, 8.9), (9.9, 12.9)]
-    S.wall('wall', -7, -7, -7, 7, 0, H, (0, 0), holes=[(a, b, .62, 3.3) for a, b in wins], density=1)
-    for a, b in wins:
-        reveal(S, 'wall', -7, -7 + a, -7, -7 + b, .62, 3.3, (-1, 0))
-        window(S, -7.16, -7 + a, -7.16, -7 + b, .62, 3.3, (1, 0), nx=4 if b - a > 3.3 else 3, ny=3, sill='walnut')
-    fr = [(1.0, 4.9, .5), (5.6, 8.4, .02), (9.1, 13.0, .5)]
-    S.wall('wall', -7, -7, 7, -7, 0, H, (0, 0), holes=[(a, b, c, 3.3) for a, b, c in fr])
-    for a, b, c in fr:
-        reveal(S, 'wall', -7 + a, -7, -7 + b, -7, c, 3.3, (0, -1))
-        window(S, -7 + a, -7.16, -7 + b, -7.16, c, 3.3, (0, 1), nx=2 if c < .1 else 4, ny=3, sill='walnut' if c > .1 else None)
-    for x in (-.12, .12):
-        S.tube('brass', [(x, .85, -7.04), (x, 1.45, -7.04)], .016, 8)
-    # east: brick
-    S.wall('brick', 7, -7, 7, 7, 0, H, (0, 0))
-    # north: wainscot, green wall, tiled back bar
-    S.wall('green', -7, 7, 7, 7, 0, H, (0, 0), holes=[(2.4, 11.6, .9, 2.75)])
-    S.quad('tile', (-4.6, .9, 6.985), (4.6, .9, 6.985), (4.6, 2.75, 6.985), (-4.6, 2.75, 6.985), out=(0, 1.8, 8))
-    for a, b, c, d in ((-4.66, 4.66, 2.75, .05), (-4.66, 4.66, .88, .04)):
-        S.box('walnut', 0, c, 6.98, b - a, d, .06, bottom=True)
-    for path in ([(-7, -7), (-7, 7)], [(7, 7), (7, -7)], [(-7, 7), (-4.6, 7)], [(4.6, 7), (7, 7)]):
-        trim(S, 'walnut', path, 0, .14, -.03)
-    crown(S, 'ceil', [(-7, -7), (7, -7), (7, 7), (-7, 7)], H, .14)
+    # floor with a dark border, ceiling with crossing beams
+    b = .42
+    S.floor('floor', -X + b, X - b, -Z + b, 5.95)
+    for r in ((-X, X, -Z, -Z + b), (-X, -X + b, -Z + b, 5.95), (X - b, X, -Z + b, 5.95), (-X, X, 5.95, Z)):
+        S.floor('dark', *r)
+    S.floor('ceil', -X, X, -Z, Z, H, up=False)
+    beams(S, 'dark', [-3.6, 0, 3.6], -Z, Z, H, .2, .24)
+    beams(S, 'dark', [-4.3, 0, 4.3], -X, X, H, .14, .14, along='x')
 
-    # the bar: fluted oak front, marble top with a waterfall end, brass foot rail
-    S.box('oak', 0, .1, 5.55, 8.0, .92, 1.1, top=False, sides='ewn', turn=True)
-    xs = np.linspace(-4, 4, 161)
-    z = 5.0 - .028 * np.abs(np.sin(np.arange(161) * math.pi / 4)) ** .7
-    S.patch('oak', [[(x, .1, q) for x, q in zip(xs, z)], [(x, 1.02, q) for x, q in zip(xs, z)]], out=(0, .5, 6), smooth=True, turn=True)
-    S.box('black', 0, 0, 5.6, 7.9, .1, 1.04, top=False)
-    S.box('marble', 0, 1.02, 5.5, 8.3, .05, 1.3, bevel=.012, bottom=True)
-    for x in (-4.12, 4.12):
-        S.box('marble', x, 0, 5.5, .06, 1.02, 1.3)
-    S.tube('brass', [(-3.95, .2, 4.86), (3.95, .2, 4.86)], .022, 8)
-    for x in (-3.6, -1.8, 0, 1.8, 3.6):
-        S.box('brass', x, 0, 4.86, .03, .2, .03)
-    strip(S, -4, 4.93, 4, 4.93, .98, 10, '#ffca86', v=1.2)
-    S.solid(-4.15, 4.15, 4.86, 6.15)
-    S.occluder(0, 5.5, 8.2, 1.2, 0, 1.0)
-    # back bar with shelves
-    S.box('oak', 0, .08, 6.76, 9.0, .82, .48, turn=True)
-    S.box('black', 0, 0, 6.8, 8.9, .08, .4, top=False)
-    S.box('marble', 0, .9, 6.74, 9.1, .04, .52, bottom=True)
-    for i in range(1, 9):
-        S.box('black', -4.5 + i, .1, 6.518, .012, .78, .006)
-        S.box('brass', -4.5 + i - .12, .72, 6.512, .015, .1, .02)
-        S.box('brass', -4.5 + i + .12, .72, 6.512, .015, .1, .02)
-    for y in (1.55, 2.12):
-        S.box('walnut', 0, y, 6.84, 8.6, .045, .29, bottom=True)
-        strip(S, -4.2, 6.9, 4.2, 6.9, y - .012, 14, '#ffc887', v=2.2)
-        for x in (-4, -2, 0, 2, 4):
-            S.box('brass', x, y - .2, 6.95, .02, .2, .04)
-    S.prop('espresso', -1.6, 5.75, 180, 1.07)
-    S.prop('grinder', -.75, 5.8, 180, 1.07)
-    S.prop('grinder', -2.45, 5.8, 175, 1.07)
-    vitrine(S, 2.55, 5.45, 1.07, 1.7, 180)
-    S.prop('register', .75, 5.7, 0, 1.07, s=.8)
-    r = np.random.default_rng(3)
-    for y in (1.595, 2.165):
-        x = -4.1
-        while x < 4.1:
-            m = r.choice(['bottlesb', 'bottlesc', 'bottleset', 'cup', 'cup', 'takeaway', 'vase2', 'plantsmall', 'winebottles', 'enamelpot', 'bowl', 'books'], p=[.1, .1, .1, .16, .1, .12, .06, .08, .06, .05, .05, .02])
-            w = {'bottleset': .32, 'winebottles': .68, 'plantsmall': .24, 'bowl': .34, 'enamelpot': .34, 'vase2': .28, 'books': .58}.get(m, .16)
-            if x + w > 4.2:
-                break
-            S.prop(m, x + w / 2, 6.86, 180 + (r.uniform(-20, 20) if m not in ('winebottles', 'books') else 0), y, s=.95)
-            x += w + r.uniform(.03, .12)
-    for x, m, ry in ((-3.6, 'pans', 180), (-2.2, 'microwave', 180), (1.4, 'cuttingboard', 100), (3.4, 'teaset', 180), (3.95, 'plantbush', 0)):
-        S.prop(m, x, 6.78, ry, .94, s=.8 if m == 'plantbush' else 1)
-    for x, z, m, ry in ((-3.3, 5.35, 'cup', 20), (-3.12, 5.5, 'cup', 80), (-3.35, 5.62, 'cup', 140), (-.15, 5.45, 'takeaway', 0), (-.02, 5.6, 'takeaway', 0), (-.2, 5.7, 'takeaway', 0), (3.75, 5.3, 'flowervase', 0), (1.25, 5.35, 'chococake', 0)):
-        S.prop(m, x, z, ry, 1.07)
-    S.prop('croissant', 1.68 - .05, 5.3, 30, 1.07)
+    # west: three black steel windows on the canal
+    wins = [(-5.2, -2.6), (-1.3, 1.3), (2.6, 5.2)]
+    S.wall('wall', -X, -Z, -X, Z, 0, H, (0, 0), holes=[(a + Z, c + Z, .8, 3.05) for a, c in wins])
+    for a, c in wins:
+        reveal(S, 'wall', -X, a, -X, c, .8, 3.05, (-1, 0))
+        window(S, -X - .16, a, -X - .16, c, .8, 3.05, (1, 0), nx=4, ny=3, t=.035, sill='walnut')
+        wainscot(S, 'walnut', -X, a, -X, c, .74, (1, 0), 4, 'dark', cap=False)
+    for a, c in ((-Z, -5.28), (-2.52, -1.38), (1.38, 2.52), (5.28, Z)):
+        wainscot(S, 'walnut', -X, a, -X, c, 1.12, (1, 0), None, 'dark')
+    # south: the glazed door between two shop windows
+    fr = [(-4.9, -1.9, .8, 3.05), (-1.0, 1.0, .02, 3.05), (1.9, 4.9, .8, 3.05)]
+    S.wall('wall', -X, -Z, X, -Z, 0, H, (0, 0), holes=[(a + X, c + X, y0, y1) for a, c, y0, y1 in fr])
+    for a, c, y0, y1 in fr:
+        reveal(S, 'wall', a, -Z, c, -Z, y0, y1, (0, -1))
+        door = y0 < .1
+        window(S, a, -Z - .16, c, -Z - .16, y0, 2.4 if door else y1, (0, 1), nx=2 if door else 4, ny=2 if door else 3, t=.06 if door else .035, sill=None if door else 'walnut')
+        if door:
+            window(S, a, -Z - .16, c, -Z - .16, 2.4, y1, (0, 1), nx=4, ny=1, t=.035)
+            S.box('dark', 0, .06, -Z - .16, 1.86, .34, .09, bottom=True)
+            for x in (-.1, .1):
+                S.tube('brass', [(x, .9, -Z - .06), (x, 1.5, -Z - .06)], .016, 8)
+        else:
+            wainscot(S, 'walnut', a, -Z, c, -Z, .74, (0, 1), 5, 'dark', cap=False)
+    for a, c in ((-X, -4.98), (-1.82, -1.06), (1.06, 1.82), (4.98, X)):
+        wainscot(S, 'walnut', a, -Z, c, -Z, 1.12, (0, 1), None, 'dark')
+    # east: brick, a low skirting
+    S.wall('brick', X, -Z, X, Z, 0, H, (0, 0))
+    trim(S, 'dark', [(X, Z), (X, -Z)], 0, .15, -.03)
+    # north: glazed tiles behind the bar, framed in walnut
+    S.wall('wall', -X, Z, X, Z, 0, H, (0, 0), holes=[(X - 4.3, X + 4.3, .9, 2.95)])
+    S.quad('tile', (-4.3, .9, Z - .012), (4.3, .9, Z - .012), (4.3, 2.95, Z - .012), (-4.3, 2.95, Z - .012), out=(0, 1.8, 8))
+    S.box('dark', 0, 2.95, Z - .05, 8.8, .12, .12, bevel=.02, bottom=True)
+    for x in (-4.35, 4.35):
+        S.box('dark', x, 0, Z - .05, .12, 2.95, .1, top=False, turn=True)
+    for a, c in ((-X, -4.41), (4.41, X)):
+        wainscot(S, 'walnut', a, Z, c, Z, 1.12, (0, -1), None, 'dark')
+    crown(S, 'cream', [(-X, -Z), (X, -Z), (X, Z), (-X, Z)], H, .12)
 
-    # places to sit
-    S.seats('stool', 'barstool', .02, top=.76)
-    tables = ((-1.4, -1.1), (1.6, -1.1), (-4.4, .6), (-4.4, -2.6))
-    for q in 'abcd':
-        S.seats(f'{q}-', 'bistrochair', .04, top=.47)
-    for i, (x, zz) in enumerate(tables):
-        S.prop('table_round2', x, zz, i * 40, solid=True)
-        S.prop('cup', x + .16, zz - .18, 40, .745)
-        S.prop('cup', x - .15, zz + .2, 220, .745)
-        S.prop(['croissant', 'flowervase', 'croissant', 'flowervase'][i], x - .05, zz - .02, 50, .745, s=.6 if i % 2 else 1)
-    rug(S, -4.4, -1.0, 2.3, 5.2, '#6b2f28', '#d9c3a0')
-    rug(S, .1, -1.1, 4.6, 2.5, '#35504a', '#d9c3a0')
-    # the shared oak table in the middle
-    S.seats('shared', 'diningchair2', .02, top=.47)
-    S.box('oak', 0, .71, 1.75, 2.7, .05, .95, bevel=.012, bottom=True)
-    for x in (-1.12, 1.12):
-        S.box('black', x, 0, 1.75, .06, .71, .7, top=False)
-        S.box('black', x, 0, 1.75, .09, .03, .84)
-    S.box('black', 0, .2, 1.75, 2.2, .04, .04, bottom=True)
-    S.solid(-1.35, 1.35, 1.28, 2.22)
-    for x, zz, m, ry, k in ((0, 1.75, 'plantbush', 0, .62), (-.8, 1.5, 'laptop', 0, 1), (-.45, 1.5, 'cup', 0, 1), (.8, 2.0, 'laptop', 180, 1), (.45, 2.02, 'takeaway', 0, 1), (.75, 1.52, 'cup', 60, 1), (-.75, 2.0, 'books', 20, .55)):
-        S.prop(m, x, zz, ry, .762, s=k)
-    # the high window bar at the shop front
-    S.box('walnut', 4.1, 1.03, -6.72, 3.7, .05, .46, bottom=True)
-    for x in (2.4, 5.8):
-        S.box('black', x, 0, -6.72, .05, 1.03, .4, top=False)
-    S.solid(2.25, 5.95, -6.95, -6.5)
-    S.seats('window', 'barstool', .02, top=.76)
-    for x, m, ry in ((2.75, 'cup', 40), (3.65, 'takeaway', 0), (4.1, 'plantsmall', 0), (4.6, 'laptop', 180), (4.95, 'cup', 10), (5.5, 'cup', 0)):
-        S.prop(m, x, -6.7, ry, 1.08)
-    # the bench under the canal window
-    booth(S, -6.95, 4.25, 2.7, 90, 'velvet', '#2f5d53')
-    S.seats('bench-3', 'bistrochair', .04, top=.47)
-    S.seats('bench-4', 'bistrochair', .04, top=.47)
-    S.cushion('bench-1', .45)
-    S.cushion('bench-2', .45)
-    for i, zz in enumerate((3.6, 4.9)):
-        S.box('marble', -5.55, .72, zz, .62, .03, .68, bevel=.01, bottom=True)
-        S.cyl('black', -5.55, .03, zz, .03, .69, 10, top=False)
-        S.cyl('black', -5.55, 0, zz, .22, .03, 20)
-        S.solid_box(-5.55, zz, .6, .6)
-        S.prop('cup', -5.68, zz - .12, 0, .752)
-        S.prop('cocktail' if i else 'cup', -5.42, zz + .14, 90, .752)
-    for zz in (3.1, 4.25, 5.35):
-        S.prop('pillows', -6.72, zz, 90, .45, s=.62) if zz == 4.25 else None
-    # chess by the brick wall
-    S.seats('game', 'bistrochair', .02, top=.47)
-    S.prop('tablewood', 5.0, 3.0, 90, solid=True)
-    S.prop('chess', 5.0, 3.0, 0, .765, s=.9)
-    # the lounge: leather sofa by the brick wall, two armchairs, rug, lamp, books, a green divider
-    S.prop('ruga', 5.0, -3.0, 90, .004, s=1.15)
-    S.prop('sofatan', 6.42, -3.0, -90)
-    S.solid(6.35, 7, -4.05, -1.95)
-    S.cushion('sofa', .44)
-    S.seats('arm', 'midlounge', .05, top=.42)
-    S.prop('coffeetable2', 4.75, -3.0, 0, solid=True)
-    S.prop('books', 4.75, -2.75, 60, .4, s=.6)
-    S.prop('teaset', 4.75, -3.2, 80, .4)
-    planter(S, 3.25, -3.0, 2.2, .36, .62, 90, 'black', ['plantbush', 'fern', 'plantbush', 'calathea'], s=.8)
-    S.prop('bookcase1', 6.8, .35, -90, solid=True)
-    S.prop('sidetable', 6.6, -1.55, -90, solid=True)
-    S.prop('floorlamp3', 6.6, -4.4, 0)
-    S.point(6.55, 1.5, -4.4, 10, '#ffd9ae')
-    for n, y, z, h in (('rainyday', 2.4, -3.0, 1.0), ('apples', 2.35, -1.6, .55), ('road', 2.35, -4.4, .55), ('nocturne', 1.95, 2.35, .6), ('stacks', 1.95, 3.3, .6), ('bedroom', 1.95, 4.4, .72), ('lilies', 2.7, 3.7, .5)):
-        painting(S, n, 6.99, y, z, h, -90, 'black' if z > 0 else 'brass', mat_=.05 if z > 0 else 0)
-    for z in (-4.4, -3.0, -1.6, 2.35, 3.3, 4.4):
-        S.spot(5.9, 3.55, z, 7, 2.1, z, 22, '#ffe6c8', 55, .8, .04)
-        S.cyl('black', 5.9, 3.5, z, .045, .16, 12, bottom=True)
+    # the bar: fluted walnut, black marble, brass rail and foot
+    bx, z0 = 3.0, 4.35
+    n = 193
+    xs = np.linspace(-bx, bx, n)
+    q = z0 - .026 * np.abs(np.sin(np.arange(n) * math.pi / 4)) ** .7
+    S.patch('walnut', [[(x, .14, e) for x, e in zip(xs, q)], [(x, 1.0, e) for x, e in zip(xs, q)]], out=(0, .5, 6), smooth=True, turn=True)
+    S.box('walnut', 0, .14, z0 + .35, 2 * bx, .9, .7, top=False, sides='ewn', turn=True)
+    S.box('black', 0, 0, z0 + .38, 2 * bx - .06, .14, .64, top=False)
+    S.box('brass', 0, .14, z0 - .02, 2 * bx + .02, .035, .03, bevel=.008, bottom=True)
+    S.box('dark', 0, .99, z0 - .012, 2 * bx + .04, .06, .06, bevel=.01, bottom=True)
+    S.box('marble', 0, 1.05, z0 + .27, 2 * bx + .24, .045, 1.02, bevel=.012, bottom=True)
+    S.tube('brass', [(-bx + .02, .21, z0 - .2), (bx - .02, .21, z0 - .2)], .023, 12)
+    for x in (-bx + .1, -1.5, 0, 1.5, bx - .1):
+        S.tube('brass', [(x, .21, z0 - .2), (x, .21, z0)], .012, 8)
+        S.lathe('brass', x, .185, z0 - .2, [(.001, 0), (.032, .006), (.032, .044), (.001, .05)], 12)
+    strip(S, -bx + .1, z0 - .05, bx - .1, z0 - .05, 1.03, 12, '#ffc27a', v=2.4)
+    S.solid(-bx - .1, bx + .1, z0 - .1, z0 + .8)
+    S.occluder(0, z0 + .3, 2 * bx + .2, .95, 0, 1.0)
+    # back bar: panelled cupboards, two lit shelves full of glass and china
+    S.box('walnut', 0, .1, 6.22, 8.4, .78, .5, top=False, sides='ewn')
+    wainscot(S, 'walnut', -4.2, 5.97, 4.2, 5.97, .78, (0, -1), 10, 'dark', foot=.1, y0=.1, off=.0, d=.02, cap=False)
+    S.box('black', 0, 0, 6.25, 8.3, .1, .42, top=False)
+    S.box('marble', 0, .88, 6.2, 8.5, .04, .58, bevel=.01, bottom=True)
+    for i in range(10):
+        x = -4.2 + 8.4 * (i + .5) / 10
+        S.box('brass', x + (.26 if i % 2 == 0 else -.26), .56, 5.925, .014, .13, .02, bevel=.004, bottom=True)
+    for y in (1.52, 2.13):
+        S.box('dark', 0, y, 6.33, 8.1, .042, .28, bevel=.008, bottom=True)
+        strip(S, -4.0, 6.4, 4.0, 6.4, y - .012, 17, '#ffbf74', v=3.4)
+        for x in (-3.9, -1.95, 0, 1.95, 3.9):
+            S.box('brass', x, y - .2, 6.44, .022, .2, .06, bottom=True)
+    r = np.random.default_rng(6)
+    wid = {'bottleset': .33, 'winebottles': .68, 'plantsmall': .25, 'enamelpot': .34, 'vase2': .26, 'books': .58, 'teaset': .5, 'brassvase': .2, 'brassvaseb': .22, 'goblets': .36, 'bookset': .62}
+    for y in (1.562, 2.172):
+        x, last = -3.95, ''
+        while x < 3.95:
+            m = r.choice(['bottlesb', 'bottlesc', 'bottleset', 'cup', 'takeaway', 'vase2', 'plantsmall', 'winebottles', 'enamelpot', 'brassvase', 'brassvaseb', 'goblets', 'teaset'], p=[.14, .13, .14, .13, .05, .05, .07, .07, .05, .05, .04, .05, .03])
+            w = wid.get(m, .16)
+            if m == last or x + w > 4.0:
+                x += .06
+                last = ''
+                continue
+            for j in range(3 if m == 'cup' else 1):
+                S.prop(m, x + w / 2, 6.34, 180 + (r.uniform(-20, 20) if m not in ('winebottles', 'bookset') else 0), y, s=.95)
+                x += w * (.75 if m == 'cup' else 1)
+            x += r.uniform(.03, .09)
+            last = m
+    S.prop('espresso', -1.75, z0 + .42, 180, 1.095)
+    S.prop('grinder', -.95, z0 + .45, 180, 1.095)
+    S.prop('grinder', -2.58, z0 + .45, 172, 1.095)
+    vitrine(S, 1.2, z0 + .3, 1.095, 1.5, 180, body='dark')
+    S.prop('register', 2.45, z0 + .4, 0, 1.095, s=.8)
+    for x, m, ry, s in ((-3.3, 'pans', 180, 1), (-2.1, 'microwave', 180, 1), (-.6, 'teaset', 190, 1), (.5, 'enamelpot', 170, 1), (1.6, 'cuttingboard', 100, 1), (2.6, 'teaset', 170, 1), (3.6, 'plantbush', 0, .7)):
+        S.prop(m, x, 6.2, ry, .92, s=s)
+    # tea ready to be carried out
+    S.lathe('brass', .05, 1.095, z0 + .12, [(.001, 0), (.18, 0), (.19, .018), (.185, .02), (.175, .006), (.001, .005)], 28)
+    for a in range(5):
+        t = a * 72
+        S.prop('teaglass', .05 + .105 * math.sin(math.radians(t)), z0 + .12 + .105 * math.cos(math.radians(t)), t, 1.101)
+    S.prop('cup', -.35, z0 + .1, 30, 1.095)
+    S.prop('teaglass', 2.75, z0 + .08, 70, 1.095)
+    S.seats('stool', 'stoolb', .02, top=.74, s=1.12)
+
+    # the okey tables: square, one chair on each side
+    for i, (x, z) in enumerate(OKEY):
+        S.prop('okeytable', x, z, i * 90, solid=True)
+        pendant(S, 'brassdome', x, z, 1.72, .3, 46, '#ffcf96', ceiling=H, bulb=.05, r=.05)
+        S.aura((x, 1.77, z), (x, 1.78, z), .3, '#ffc27a', .3)
+    # two old rugs tie the tables together
+    S.prop('ruga', 1.35, -1.95, 90, .004, s=.98)
+    S.prop('ruga', -1.75, 1.45, 0, .004, s=.98)
+    turn = np.random.default_rng(12)
+    for s in S.layout['seats']:
+        if s['id'].startswith(('okey', 'a-', 'b-', 'c-')):
+            a = s['rot']
+            S.prop('cafechair', s['x'] - math.sin(a) * .03, s['z'] - math.cos(a) * .03, math.degrees(a) + turn.uniform(-7, 7), s=1.07)
+            S.seat_tops[s['id']] = .455
+    # small tables for two at the windows
+    for i, (x, z) in enumerate(TAVLA):
+        S.prop('tavlatable', x, z, 0, solid=True)
+        S.prop('backgammon', x, z, 0, .721, s=.86)
+        S.prop('teaglass', x + .28, z - .28, 40, .721)
+        S.prop('teaglass', x - .28, z + .28, 220, .721)
+        pendant(S, 'brassdome', x, z, 1.85, .3, 26, '#ffcf96', ceiling=H, bulb=.05, s=.85, r=.05)
+        S.aura((x, 1.89, z), (x, 1.9, z), .26, '#ffc27a', .28)
+    # the corner to talk in, in front of the brick
+    S.prop('ruga', 4.75, -3.35, 90, .004, s=1.2)
+    S.prop('sofachester', 5.88, -3.35, -90)
+    S.solid(5.75, X, -4.5, -2.2)
+    S.cushion('sofa', .46)
+    for s in S.layout['seats']:
+        if s['id'].startswith('arm'):
+            a = s['rot']
+            S.prop('midlounge', s['x'] - math.sin(a) * .06, s['z'] - math.cos(a) * .06, math.degrees(a))
+            S.seat_tops[s['id']] = .4
+    S.prop('roundcoffee', 4.55, -3.35, 0, s=.78, solid=True)
+    S.prop('bookset', 4.4, -3.5, 30, .352, s=.42)
+    S.prop('teaset', 4.68, -3.15, 100, .352, s=.8)
+    S.prop('floorlamp3', 6.05, -5.1, 0)
+    S.point(6.0, 1.5, -5.1, 14, '#ffbf80')
+    S.aura((6.05, 1.5, -5.1), (6.05, 1.52, -5.1), .5, '#ffbf80', .22)
+    S.prop('sidetable', 6.1, -1.75, -90, solid=True)
+    S.prop('brassvase', 6.1, -1.75, 0, S_top(S, 'sidetable'))
+    # brick wall: books and paintings under small brass lights
+    for z in (.35, 1.5):
+        S.prop('bookcase1', X - .2, z, -90, solid=True)
+    S.prop('clocktall', X - .28, 2.75, -90, solid=True)
+    for nme, y, z, h in (('nocturne', 1.95, -4.35, .62), ('lilies', 2.05, -3.3, .82), ('road', 1.95, -2.25, .62), ('rainyday', 1.95, 4.0, .85)):
+        painting(S, nme, X - .01, y, z, h, -90, 'brass', border=.05)
+        S.tube('brass', [(X, y + h / 2 + .17, z), (X - .16, y + h / 2 + .2, z)], .01, 6)
+        S.tube('brass', [(X - .16, y + h / 2 + .19, z - .16), (X - .16, y + h / 2 + .19, z + .16)], .018, 8)
+        S.spot(X - .3, y + h / 2 + .22, z, X, y - .1, z, 9, '#ffd6a0', 100, .8, .04)
+        S.aura((X - .16, y + h / 2 + .17, z - .14), (X - .16, y + h / 2 + .17, z + .14), .16, '#ffc98a', .3)
+    # south wall: mirror over a console beside the door is no use between windows; coats and a board instead
+    S.prop('chalkboard', -1.55, -5.85, 200, solid=True)
     # greenery
-    for m, x, z, ry, s in (('pachira', -6.4, -6.4, 0, 1), ('monstera', 6.3, 6.1, 40, 1.15), ('tree_ficus', -6.2, 6.35, 0, .72), ('plantbush', -6.55, 2.45, 0, 1.0), ('pachira', 6.45, 5.2, 90, .8), ('monstera', 1.75, -6.55, 0, .9)):
+    for m, x, z, ry, s in (('monstera', -5.95, -1.95, 20, .95), ('pachira', -5.95, 1.95, 0, .9), ('pachira', 5.95, 5.75, 90, 1.0), ('monstera', 5.9, 4.95, 140, .8), ('monstera', -5.85, 5.95, 40, 1.05), ('pachira', 1.55, -6.0, 30, .85), ('plantbush', 3.4, -6.0, 0, .95)):
         S.prop(m, x, z, ry, s=s)
-        S.solid_box(x, z, .55, .55)
-    S.lathe('zinc', -6.2, 0, 6.35, [(.2, 0), (.27, .42), (.29, .44), (.26, .44), (.25, .38), (.001, .38)], 20)
-    for zz in (-5.4, -4.7, -3.5, -1.3, .2, 1.3):
-        S.prop('plantsmall' if int(abs(zz) * 10) % 3 else 'vase3', -6.98, zz, zz * 77, .625, s=1.1)
-    planter(S, -4.0, -6.72, 3.0, .32, .5, 0, 'walnut', ['fern', 'plantbush', 'calathea'], s=.75, seed=9)
-    S.prop('chalkboard', -1.85, -6.3, 160, solid=True)
-    S.prop('ruga', 0, -5.6, 0, .004, s=.8)
-    # hanging lamps
-    for x in (-2.4, -.8, .8, 2.4):
-        pendant(S, 'pendant3', x, 5.2, 2.05, 1.3, 26, '#ffe3c0', ceiling=H, bulb=.02)
-    for x, zz in tables:
-        pendant(S, 'pendantglobe', x, zz, 2.05, .95, 26, '#ffe3c0', ceiling=H, bulb=-.05)
-    pendant(S, 'pendantring', 4.8, -3.0, 2.3, 1.1, 45, '#ffe3c0', ceiling=H, bulb=-.05)
-    for x in (-.85, .85):
-        pendant(S, 'industrialpendant', x, 1.75, 1.95, 1.2, 26, '#ffe3c0', ceiling=H, bulb=.1)
-    pendant(S, 'pendant3', 5.0, 3.0, 2.0, 1.3, 26, '#ffe3c0', ceiling=H, bulb=.02)
-    for zz in (3.6, 4.9):
-        pendant(S, 'pendant3', -5.55, zz, 2.0, 1.3, 20, '#ffe3c0', ceiling=H, bulb=.02)
+        S.solid_box(x, z, .5, .5)
+    for i, z in enumerate((-4.9, -4.2, -3.1, -1.0, .95, 2.95, 4.6, 5.0)):
+        S.prop('plantsmall' if i % 3 else 'vase3', -X + .06, z, z * 77, .8, s=1.05)
+    for i, x in enumerate((-4.4, -3.2, -2.3, 2.4, 3.5, 4.5)):
+        S.prop('plantsmall' if i % 2 else 'brassvaseb', x, -Z + .06, x * 50, .8, s=1.05)
+    S.prop('ruga', 0, -5.55, 0, .004, s=.8)
+    # lamps over the bar
+    for x in (-2.0, 0, 2.0):
+        pendant(S, 'brassdome', x, z0 + .15, 2.02, .3, 30, '#ffcf96', ceiling=H, bulb=.05, r=.05)
+        S.aura((x, 2.06, z0 + .15), (x, 2.07, z0 + .15), .28, '#ffc27a', .28)
+    # a soft warm fill from the beams, so that ceiling and corners do not sink
+    for x, z in ((-1.8, -3.6), (1.8, -3.6), (-1.8, 3.0), (1.8, 3.0), (5, 1.5), (5, -3.4)):
+        S.area(x, 2.7, z, 1.6, 1.6, 16, '#ffd9ae', to=(0, 1, 0))
     return S
+
+
+def S_top(S, model):
+    from kit import MODELS
+    return MODELS[model]['h'] + .002

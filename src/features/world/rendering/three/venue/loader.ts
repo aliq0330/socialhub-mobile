@@ -3,10 +3,10 @@ import * as THREE from 'three';
 
 import { packedBytes, packedPicture, SHARED_VENUE_PACKS, VENUE_PACKS, type PackRef } from '@/core/packs';
 
-import { VENUE_ART, VENUE_MODELS, VENUE_SCENES, VENUE_SKIES, VENUE_SURFACES, type FileRef } from './assets';
+import { VENUE_ART, VENUE_BUMPS, VENUE_MODELS, VENUE_SCENES, VENUE_SKIES, VENUE_SURFACES, type FileRef } from './assets';
 import { parseGlb, type GlbFile } from './glb';
 import type { VenueSceneData } from './sceneFile';
-import type { VenueParts } from './venueScene';
+import { cornerLight, type VenueParts } from './venueScene';
 
 /**
  * Brings the files of one venue from the app bundle to the renderer. The files travel in a few packs (`src/core/packs`). React Native has no decoder for pictures inside a
@@ -76,7 +76,7 @@ export async function loadVenue(sceneId: string, onProgress: (done: number) => v
   const files = VENUE_SCENES[sceneId];
   if (!files) throw new Error(`no scene for ${sceneId}`);
   const textures: THREE.Texture[] = [];
-  const own = (t: THREE.Texture) => {
+  const own = <T extends THREE.Texture>(t: T): T => {
     textures.push(t);
     return t;
   };
@@ -88,6 +88,9 @@ export async function loadVenue(sceneId: string, onProgress: (done: number) => v
     const from: Shelf = [VENUE_PACKS[sceneId]!, ...SHARED_VENUE_PACKS];
     const [file, light, env] = await Promise.all([model(from, files.scene), picture(from, files.light, 'clamp', false).then(own), picture(from, files.env, 'round').then(own)]);
     const data = file.extras as unknown as VenueSceneData;
+    const bumps = new Map<string, THREE.Texture>();
+    let dir: THREE.Texture | null = null;
+    let corners: THREE.DataTexture | null = null;
     const surfaces = new Map<string, THREE.Texture>();
     const models = new Map<string, { file: GlbFile; color: THREE.Texture; detail: THREE.Texture | null }>();
     let sky: THREE.Texture | null = null;
@@ -97,7 +100,11 @@ export async function loadVenue(sceneId: string, onProgress: (done: number) => v
     for (const n of names) {
       const ref = VENUE_SURFACES[n];
       if (ref !== undefined) jobs.push(async () => void surfaces.set(n, own(await picture(from, ref, VENUE_ART.has(n) ? 'clamp' : 'tile'))));
+      const bump = data.fine ? VENUE_BUMPS[n] : undefined;
+      if (bump !== undefined) jobs.push(async () => void bumps.set(n, own(await picture(from, bump, 'tile'))));
     }
+    if (files.dir) jobs.push(async () => void (dir = own(await picture(from, files.dir!, 'clamp', false))));
+    if (files.corners) jobs.push(async () => void (corners = own(cornerLight(new Uint8Array(await packedBytes(from, files.corners!))))));
     const skyRef = data.sky ? VENUE_SKIES[data.sky.name] : undefined;
     if (skyRef !== undefined) jobs.push(async () => void (sky = own(await picture(from, skyRef, 'round'))));
     for (const id of new Set(data.props.map((b) => b.m))) {
@@ -122,7 +129,7 @@ export async function loadVenue(sceneId: string, onProgress: (done: number) => v
       free();
       return null;
     }
-    return { parts: { file, light, env, sky, surfaces, models }, textures, free };
+    return { parts: { file, light, env, sky, dir, corners, surfaces, bumps, models }, textures, free };
   } catch (e) {
     free();
     throw e;

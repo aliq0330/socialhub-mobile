@@ -17,7 +17,7 @@ const bytes = light.flatMap((v) => Array(3).fill(Math.round(Math.sqrt(v / 4) * 2
 const L = btoa(String.fromCharCode(...bytes));
 
 async function sheet(dir: string, ids: string[], cols: number, view: number, lod: number): Promise<string> {
-  const S = 220;
+  const S = 220 * (cols <= 4 ? 2 : 1);
   const rows = Math.ceil(ids.length / cols);
   const canvas = document.createElement('canvas');
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -46,7 +46,7 @@ async function sheet(dir: string, ids: string[], cols: number, view: number, lod
       const x = file.extras as { nr?: boolean; rough?: number; size: number[] };
       const n = x.nr ? await load(`${dir}/${id}_n.jpg`) : null;
       const use = lod ? { ...file, meshes: [file.meshes[1]!] } : { ...file, meshes: [file.meshes[0]!] };
-      const f = buildProps(use, { m: id, i: [0, 0, 0, 0, 1, 0], l: L }, (name) => propMaterial(u, { kind: name as 'solid', map: c, detail: n, rough: x.rough ?? 0.5, mirror: true, wind: false }));
+      const f = buildProps(use, { m: id, i: [0, 0, 0, 0, 1, 0], l: L }, (name) => propMaterial(u, { kind: name as 'solid', map: c, detail: n, rough: x.rough ?? 0.5, mirror: true, wind: false, corners: null }));
       const scene = new THREE.Scene();
       f.objects.forEach((o) => scene.add(o));
       const [w, h, d] = x.size as [number, number, number];

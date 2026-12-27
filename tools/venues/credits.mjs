@@ -22,8 +22,8 @@ const media = json('media.json');
 const LICENCE = { cc0: 'CC0 1.0', by: 'CC BY 4.0', by3: 'CC BY 3.0' };
 for (const m of media) if (!LICENCE[m[2]]) throw new Error(`${m[0]}: licence ${m[2]}`);
 
-/** Surfaces drawn by tools/venues/posters.py, not downloaded. */
-const DRAWN = new Set(['seatrow', 'arcadecarpet', ]);
+/** Surfaces drawn by tools/venues/posters.py and own_surfaces.py, not downloaded. */
+const DRAWN = new Set(['seatrow', 'arcadeweave', 'zellige', 'felt', 'damask', 'deco']);
 
 const venues = fs.readdirSync(OUT).filter((d) => fs.existsSync(path.join(OUT, d, 'scene.glb'))).sort();
 const where = { models: new Map(), textures: new Map(), skies: new Map(), art: new Map() };
@@ -36,6 +36,8 @@ for (const v of venues) {
   for (const m of j.materials) if (m.extras?.tex) add(fs.existsSync(path.join(OUT, 'textures', `${m.extras.tex}.jpg`)) ? 'textures' : 'art', m.extras.tex, v);
   if (x.sky) add('skies', x.sky.name, v);
 }
+// models that only the home builder still shows
+for (const f of fs.readdirSync(path.join(OUT, 'models'))) if (f.endsWith('.glb') && !where.models.has(f.slice(0, -4))) add('models', f.slice(0, -4), 'homes');
 
 const cell = (s) => String(s).replaceAll('|', '/').replace(/\s+/g, ' ').trim();
 const at = (kind, name) => [...where[kind].get(name)].join(', ');

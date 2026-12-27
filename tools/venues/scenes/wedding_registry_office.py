@@ -1,4 +1,4 @@
-"""Wedding hall: ivory panelling and gold, tall arched windows on an evening lagoon, crystal chandeliers, a flower arch over the couple's table, a polished dance floor, ten round tables."""
+"""Wedding hall: champagne damask between gilded mouldings, dusty rose velvet, parquet, tall arched windows on an evening lagoon, crystal chandeliers, a flower arch over the couple's table, a polished dance floor, ten round tables."""
 from common import *
 
 
@@ -25,19 +25,21 @@ def build(layouts):
     S = Scene('wedding-registry-office', layouts)
     X, Z, H = 12, 15, 6.4
     S.room = [-X, X, 0, H, -Z, Z]
-    S.size, S.key, S.grid = 1536, .74, 1.7
-    S.envat = [0, 2.2, 1]
+    S.fine, S.size, S.key, S.grid = True, 2048, .66, 1.7
+    S.envat, S.corner_samples = [0, 2.2, 1], 128
     metals(S)
-    S.mat('ivory', 'plaster', 3, tint='#e9dcc6')
-    S.mat('mould', tint='#fbf5ea', density=.6)
-    S.mat('ceil', tint='#f8f1e6', density=.5)
-    S.mat('marble', 'marblebeige', 2.4, gloss=.75, rough=.1, tint='#fff6ea')
-    S.mat('border', 'marblegrey', 1.6, gloss=.8, rough=.1, tint='#cdbfae')
-    S.mat('dance', 'marblewhite', 1.8, gloss=1, rough=.04)
+    S.mats['gold'].metal, S.mats['gold'].rough = .7, .26
+    S.mat('ivory', 'damask', 1.25, gloss=.35, rough=.42, tint='#d3b487')
+    S.mat('mould', tint='#efdfc0', gloss=.25, rough=.4, density=.6)
+    S.mat('ceil', 'plaster', 3, tint='#f4e4c6', density=.5)
+    S.mat('marble', 'herringbone', 2.6, gloss=.6, rough=.36, tint='#b98a62')
+    S.mat('border', 'marbleblack', 1.6, gloss=1, rough=.07)
+    S.mat('dance', 'marblebeige', 1.8, gloss=1, rough=.05, tint='#f3dcbb')
     S.mat('danceblack', 'marbleblack', 1.8, gloss=1, rough=.04)
-    S.mat('silk', tint='#f7ede0', density=.8)
-    S.mat('blush', tint='#e8c5bd', density=.8)
-    S.mat('carpet', 'fabric', .8, tint='#efe3d2')
+    S.mat('silk', 'jacquard', .7, tint='#e2c497', gloss=.3, rough=.4, density=.8)
+    S.mat('blush', 'velvet', .8, tint='#8e3f48', density=.8)
+    S.mat('carpet', 'wool', .8, tint='#6e2733')
+    S.mat('cloth', 'jacquard', .6, tint='#f0dfc4', gloss=.15, rough=.5, density=.8)
     S.sky = dict(name='harbour', turn=.13, strength=1.0, gain=1.25, max=30, light=(1.0, .92, .84))
     S.sun = dict(dir=(-.86, .34, -.2), w=5, c=(1, .78, .55), angle=1.2)
 
@@ -84,27 +86,52 @@ def build(layouts):
     for z, art in zip(zs, ('lilies', 'jatte', 'sisters', 'clouds')):
         if z < -11:
             continue
-        panels(S, 'mould', X, z - 1.7, X, z + 1.7, 1.15, 5.2, (-1, 0), 1, m=.05, w=.09, d=.05)
         painting(S, art, X - .02, 3.1, z, 1.7, -90, 'gold', border=.09)
         S.spot(X - 1.2, 5.7, z, X, 3.0, z, 50, '#ffe2bd', 60, .8, .06)
         for s in (-1, 1):
-            S.prop('sconce3', X - .02, z + s * 2.35, -90, 2.5, s=1.3)
-            S.point(X - .25, 2.75, z + s * 2.35, 7, '#ffd9a8')
+            S.spot(X - .5, .3, z + s * 1.9, X - .1, 4, z + s * 1.9, 26, '#ffc48a', 50, .9, .05)
     for sx in (-1, 1):
         for z in (-14.3, -8.5, -2.7, 3.1, 8.9):
             S.box('mould', sx * (X - .06), 0, z, .12, H - .5, .55)
             S.box('mould', sx * (X - .09), 0, z, .18, .35, .68)
             S.box('gold', sx * (X - .1), H - .92, z, .2, .05, .62, bottom=True)
             S.box('mould', sx * (X - .1), H - .86, z, .22, .36, .68, bottom=True)
-        trim(S, 'mould', [(sx * X, -Z), (sx * X, Z)], 0, .28, -.05 * sx)
-        trim(S, 'mould', [(sx * X, -Z), (sx * X, Z)], .98, .07, -.05 * sx) if sx > 0 else None
+    # panelled lower walls; every damask field above them has its own gilded frame
+    pil = (-14.3, -8.5, -2.7, 3.1, 8.9)
+    for a, b in ((-Z, -14.6), (-14.0, -8.8), (-8.2, -3.0), (-2.4, 2.8), (3.4, 8.6), (9.2, Z)):
+        wainscot(S, 'mould', X, a, X, b, 1.0, (-1, 0), rail='mould', foot=.26)
+        if b - a > 2:
+            panels(S, 'gold', X, a + .1, X, b - .1, 1.2, 5.5, (-1, 0), 1, m=.12, w=.035, d=.03)
+    for a, b in ((-14.0, -12.75), (-10.05, -8.8), (-8.2, -6.95), (-4.25, -3.0), (-2.4, -1.15), (1.55, 2.8), (3.4, 4.65), (7.35, 8.6), (9.2, 14.8)):
+        wainscot(S, 'mould', -X, a, -X, b, 1.0, (1, 0), rail='mould', foot=.26)
+    panels(S, 'gold', -X, 9.3, -X, 14.6, 1.2, 5.5, (1, 0), 2, m=.12, w=.035, d=.03)
+    for z in pil[1:4]:
+        S.prop('sconce3', -X + .13, z, 90, 2.6, s=1.35)
+        S.point(-X + .4, 2.85, z, 9, '#ffc98a')
+        S.aura((-X + .28, 2.85, z), (-X + .28, 2.87, z), .42, '#ffc98a', .3)
+        S.prop('sconce3', X - .13, z, -90, 2.6, s=1.35)
+        S.point(X - .4, 2.85, z, 9, '#ffc98a')
+        S.aura((X - .28, 2.85, z), (X - .28, 2.87, z), .42, '#ffc98a', .3)
+    for s in (-1, 1):
+        for z in pil:
+            for q in (-.15, 0, .15):
+                S.box('gold', s * (X - .125), .42, z + q, .012, H - 1.5, .012)
+        # mirrors over gilded consoles on both sides of the doors
+        S.prop('console2', s * 6.9, -Z + .32, 0, s=1.15)
+        S.solid_box(s * 6.9, -Z + .3, 1.6, .6)
+        S.prop('goldmirror', s * 6.9, -Z + .08, 0, 1.35, s=1.45)
+        S.prop('goldvase', s * 6.9 - .0, -Z + .34, 0, .98, s=.62)
+        S.prop('flowerbunch', s * 6.9, -Z + .34, s * 40, 1.36, s=.7)
+        for q in (-.55, .55):
+            S.prop('candelabra', s * 6.9 + q, -Z + .34, 0, .98, s=.8)
+            S.aura((s * 6.9 + q, 1.45, -Z + .36), (s * 6.9 + q, 1.47, -Z + .36), .3, '#ffc98a', .3)
+        S.spot(s * 6.9, 5.6, -Z + 1.6, s * 6.9, 1.4, -Z, 60, '#ffdcb0', 55, .8, .06)
     # end walls
     S.wall('ivory', -X, -Z, X, -Z, 0, H - .5, (0, 0), holes=[(X - 1.7, X + 1.7, 0, 3.4)])
     S.wall('ivory', -X, Z, X, Z, 0, H - .5, (0, 0))
-    panels(S, 'mould', -X + .3, -Z, -2.4, -Z, 1.1, 5.2, (0, 1), 3, w=.07, d=.04)
-    panels(S, 'mould', 2.4, -Z, X - .3, -Z, 1.1, 5.2, (0, 1), 3, w=.07, d=.04)
-    for a, b in ((-X, -1.9), (1.9, X)):
-        trim(S, 'mould', [(a, -Z), (b, -Z)], 0, .28, .05)
+    for a, b in ((-X, -2.0), (2.0, X)):
+        wainscot(S, 'mould', a, -Z, b, -Z, 1.0, (0, 1), rail='mould', foot=.26)
+        panels(S, 'gold', a + .15, -Z, b - .15, -Z, 1.2, 5.5, (0, 1), 3, w=.035, d=.03)
     # double doors, white with gold mouldings
     reveal(S, 'mould', -1.7, -Z, 1.7, -Z, 0, 3.4, (0, -1), .2)
     for s in (-1, 1):
@@ -117,6 +144,10 @@ def build(layouts):
     S.box('gold', 0, 3.72, -Z + .07, 4.3, .05, .26, bottom=True)
     crown(S, 'mould', [(-X, -Z), (X, -Z), (X, Z), (-X, Z)], H - .5, .24)
 
+    for z in (-14, -5.6, 9.6):
+        S.area(0, 4.4, z, 16, .8, 90, '#ffdcb0', to=(0, 1, 0))
+    for sx in (-1, 1):
+        S.area(sx * 9.8, 4.4, 0, .8, 26, 170, '#ffdcb0', to=(0, 1, 0))
     # the stage
     sx0, z0, hh = 7.2, 9.4, .3
     S.floor('carpet', -sx0, sx0, z0, Z, hh)
@@ -151,8 +182,8 @@ def build(layouts):
         for q, zz, k in ((2.1, 13.5, 1.15), (2.6, 13.2, .95), (1.75, 13.15, .8)):
             S.prop('flowerbunch', s * q, zz, 180 + s * 20, hh - .02, s=k, tilt=30)
     # the couple's table
-    S.box('silk', 0, hh, 11.55, 5.3, .76, .95, bevel=.03)
-    S.curtain('silk', -2.68, 11.02, 2.68, 11.02, hh, hh + .755, folds=26, depth=.03, face=(0, 0), per=6)
+    S.box('cloth', 0, hh, 11.55, 5.3, .76, .95, bevel=.03)
+    S.curtain('cloth', -2.68, 11.02, 2.68, 11.02, hh, hh + .755, folds=26, depth=.03, face=(0, 0), per=6)
     S.box('blush', 0, hh + .762, 11.55, 1.5, .006, 1.0)
     S.solid(-2.7, 2.7, 11.02, 12.05)
     for x, k in ((0, 1.15), (-1.2, .8), (1.2, .8)):
@@ -167,14 +198,18 @@ def build(layouts):
     for q in ('witness', 'registrar'):
         S.seats(q, 'chiavari', .02, top=.5, y=hh)
     # chandeliers
-    chandelier(S, 'chandelier1', 0, 4.0, H - .02, 330, s=1.35)
+    chandelier(S, 'chandelier3', 0, 4.0, H - .02, 330, s=1.55)
     for x, z in ((-4.4, -9.8), (4.4, -9.8), (0, -9.8)):
-        chandelier(S, 'chandelier1', x, z, H - .02, 120, s=.95)
+        chandelier(S, 'chandelier3', x, z, H - .02, 150, s=1.1)
     for x, z in ((-5.6, 7.4), (5.6, 7.4), (-5.6, -2.6), (5.6, -2.6), (-4.6, 12.2), (4.6, 12.2)):
-        chandelier(S, 'chandelier1', x, z, H - .02, 110, s=.8)
+        chandelier(S, 'chandelier3', x, z, H - .02, 135, s=.95)
+    # warm light up the walls between the windows
+    for z in (-8.5, -2.7, 3.1):
+        for s in (-1, 1):
+            S.spot(s * (X - .6), .25, z, s * (X - .12), 4.5, z, 40, '#ffb97a', 40, .9, .05)
     # guest tables
     for i, (x, z) in enumerate(((-8.7, 6.2), (8.7, 6.2), (-8.7, 1.8), (8.7, 1.8), (-8.7, -2.6), (8.7, -2.6), (-4.3, -5.0), (4.3, -5.0), (-8.7, -7.2), (8.7, -7.2))):
-        S.prop('roundtable', x, z, i * 25)
+        S.prop('roundtable', x, z, i * 25, tint='#ecd3b4')
         S.solid_box(x, z, 1.45, 1.45)
         S.prop('goldvase', x, z, 0, .76, s=.62)
         S.prop('flowerbunch', x, z, i * 47, 1.13, s=.72)
@@ -190,7 +225,9 @@ def build(layouts):
             S.prop('wineglass', x + .55 * math.sin(a + .3), z + .55 * math.cos(a + .3), 0, .765)
     S.seats('guest', 'chiavari', .02, top=.5)
     # runner and flowers from the door to the dance floor
-    S.box('blush', 0, 0, -7.7, 1.7, .006, 14.4)
+    S.box('carpet', 0, 0, -7.7, 1.8, .008, 14.4)
+    for s in (-1, 1):
+        S.box('gold', s * .84, .0, -7.7, .035, .0125, 14.4)
     for z in (-12.4, -9.6, -7.0, -2.2):
         for s in (-1, 1):
             flower_stand(S, s * 1.55, z)
@@ -219,7 +256,7 @@ def build(layouts):
     S.box('gold', X - .06, 3.6, -11.75, .14, .06, 5.1, bottom=True)
     for j, y in enumerate(np.arange(.1, 3.4, .42)):
         for zz in np.arange(-14.0, -9.4, .5):
-            S.prop('tree_bush2', X - .02, zz + (.25 if j % 2 else 0), -90 + r.uniform(-25, 25), y, s=.62, tilt=70)
+            S.prop('tree_bush2', X - .02, zz + (.25 if j % 2 else 0), -90 + r.uniform(-25, 25), y, s=.62, tilt=70, tint='#a9b58a')
     a = np.linspace(0, 2 * math.pi, 49)
     S.tube('gold', np.stack([np.full(49, X - .95), 1.55 + 1.3 * np.sin(a), -11.8 + 1.3 * np.cos(a)], 1), .03, 8)
     for t in np.linspace(.75 * math.pi, 1.6 * math.pi, 7):
@@ -229,7 +266,7 @@ def build(layouts):
     for s in (-1, 1):
         S.spot(X - 3.4, 4.8, -11.8 + s * 1.6, X - .6, 1.3, -11.8, 60, '#ffe6cc', 60, .8)
     for x, z in ((-11.2, -14.2), (-11.2, 14.0), (11.2, 14.2), (3.0, -14.3), (-3.0, -14.3)):
-        S.prop('tree_ficus', x, z, x * 40, .1, s=.72)
+        S.prop('tree_ficus', x, z, x * 40, .1, s=.72, tint='#8fa67e')
         S.box('mould', x, 0, z, .55, .5, .55, bevel=.02)
         S.box('gold', x, .42, z, .57, .02, .57)
         S.solid_box(x, z, .56, .56)

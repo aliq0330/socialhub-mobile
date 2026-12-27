@@ -9,17 +9,19 @@ def build(layouts):
     S = Scene('nightclub', layouts)
     X, Z, H = 14, 14, 6.6
     S.room = [-X, X, 0, H, -Z, Z]
-    S.size, S.key, S.grid, S.wb = 1536, .46, 1.7, .3
+    S.fine, S.size, S.key, S.grid, S.wb = True, 2048, .46, 1.7, .3
     S.envat = [0, 2.0, 1]
     metals(S)
-    S.mat('floor', 'marbleblack', 2.6, gloss=1, rough=.12, tint='#c8c4d0')
+    S.mat('floor', 'marbleblack', 2.6, gloss=1, rough=.12, tint='#8d8898')
+    S.mat('onyx', 'marblebeige', 1.3, gloss=.8, rough=.15, tint='#f0a04e')
     S.mat('dance', tint='#131218', gloss=1, rough=.05)
     S.mat('deck', 'parquetdark', 1.6, gloss=.5, rough=.25)
-    S.mat('wall', 'concrete', 3, tint='#7a7484')
-    S.mat('brick', 'brickold', 2.6, tint='#8d7f88')
+    S.mat('wall', 'concrete', 3, tint='#6b6474', gloss=.25, rough=.5)
+    S.mat('deco', 'deco', 1.1, tint='#c79a52', gloss=.9, rough=.25, metal=.6)
+    S.mat('brick', 'brickdark', 2.0, tint='#a08f98')
     S.mat('ceil', tint='#1a1a22', density=.35)
-    S.mat('velvet', 'fabric', .7, tint='#ffffff', density=.9)
-    S.mat('wood', 'walnut', 1.4, gloss=.5, rough=.22)
+    S.mat('velvet', 'velvet', .7, tint='#ffffff', density=.9)
+    S.mat('wood', 'walnutfine', 1.3, gloss=.6, rough=.24, tint='#8f6a52')
     S.mat('stone', 'marbleblack', 1.5, gloss=1, rough=.08)
     S.mat('foam', 'foam', 1.2, tint='#6a6672')
     S.mat('felt', tint='#101015', density=.4)
@@ -64,7 +66,7 @@ def build(layouts):
         for i in range(8):
             x = 5.3 + i * .52
             c = VIO if i % 2 else MAG
-            S.tube('glow', [(s * x, 1.2, 13.8 - i * .05), (s * (x + i * .1), 5.9, 13.8 - i * .05)], .018, 6, tint=c, alpha=g2a(5), lm=False)
+            neon(S, [(s * x, 1.2, 13.8 - i * .05), (s * (x + i * .1), 5.9, 13.8 - i * .05)], .018, c, 5, .26, .3)
         S.area(s * 7.2, 3.4, 13.5, 3.6, .3, 90, MAG, to=(0, 0, -1))
 
     # ---- trusses, heads, beams, mirror ball
@@ -90,6 +92,25 @@ def build(layouts):
     S.effect('spin', 0, .02, 1.2, 24, 1, 24, c='#ffffff', c2='#d9b8ff')
     S.point(0, 5.9, 1.2, 60, VIO, r=.5)
 
+    # rings of light round the mirror ball
+    a = np.linspace(0, 2 * math.pi, 61)[:-1]
+    for R_, y, c, v in ((1.9, 5.25, MAG, 5), (3.0, 5.0, VIO, 5), (4.1, 4.75, AMB, 4)):
+        neon(S, np.stack([R_ * np.sin(a), np.full(60, y), 1.2 + R_ * np.cos(a)], 1), .024, c, v, .24, .3, closed=True)
+        S.tube('black', np.stack([(R_ + .045) * np.sin(a), np.full(60, y + .02), 1.2 + (R_ + .045) * np.cos(a)], 1), .03, 6, closed=True)
+        for q in range(4):
+            t = q * math.pi / 2 + .5
+            S.box('steel', R_ * math.sin(t), y, 1.2 + R_ * math.cos(t), .008, H - y, .008, top=False)
+    # framed fields of brass on the high walls, brick washed from below
+    for z0, z1 in ((-13.6, -7.4), (-7.0, 7.0)):
+        panels(S, 'brass', -X, z0, -X, z1, 4.5 if z0 > -8 else 1.0, 6.2, (1, 0), 3 if z0 > -8 else 2, m=.14, w=.03, d=.03)
+        S.quad('deco', (-X + .012, 4.7, z0 + .3), (-X + .012, 4.7, z1 - .3), (-X + .012, 6.0, z1 - .3), (-X + .012, 6.0, z0 + .3), out=(-X - 1, 5, 0)) if z0 > -8 else None
+    panels(S, 'brass', X, -13.6, X, -7.4, 1.0, 6.2, (-1, 0), 2, m=.14, w=.03, d=.03)
+    S.quad('deco', (X - .012, 4.7, -6.7), (X - .012, 4.7, 4.3), (X - .012, 6.0, 4.3), (X - .012, 6.0, -6.7), out=(X + 1, 5, 0))
+    for s in (-1, 1):
+        S.area(s * (X - .5), 4.4, -1.2 if s > 0 else 0, .1, 11, 70, AMB, to=(s * .5, 1, 0))
+        for x in (3.6, 5.6, 7.4, 10.4, 12.4):
+            S.spot(s * x, .2, -Z + .35, s * x, 5, -Z + .02, 70, AMB if x != 5.6 else MAG, 45, .9, .05)
+            S.cyl('black', s * x, 0, -Z + .35, .07, .12, 12)
     # ---- VIP deck
     dh = .36
     S.floor('deck', -X, -8.6, -7, 7, dh)
@@ -126,8 +147,11 @@ def build(layouts):
 
     # ---- bar along the east wall
     S.box('wood', 10.35, 0, -1.2, .7, 1.08, 11.2)
-    for q in range(28):
-        S.box('brass', 9.985, .12, -6.6 + q * .4, .02, .86, .03)
+    for q in range(9):
+        S.box('brass', 9.965, .12, -6.75 + q * 11.1 / 8, .04, .9, .05)
+    S.box('brass', 9.965, .24, -1.2, .04, .05, 11.15, bottom=True)
+    # the front: art deco fans in brass between dark posts, lit from the edge of the top
+    S.quad('deco', (9.978, .3, -6.75), (9.978, .3, 4.35), (9.978, .98, 4.35), (9.978, .98, -6.75), out=(11, .6, 0))
     S.box('stone', 10.3, 1.08, -1.2, .95, .06, 11.5, bottom=True, bevel=.02)
     glow(S, 9.9, 1.03, -1.2, .015, .03, 11.2, AMB, 5)
     S.area(9.85, 1.0, -1.2, .1, 11, 60, AMB)
@@ -137,8 +161,12 @@ def build(layouts):
     S.seats('bar', 'stoolc', 0, top=.62, s=1.0)
     S.box('stone', X - .3, 0, -1.2, .6, .95, 11.2)
     S.box('black', X - .05, .95, -1.2, .1, 3.0, 11.4)
-    S.quad('glow', (X - .11, 1.15, -6.7), (X - .11, 1.15, 4.3), (X - .11, 3.6, 4.3), (X - .11, 3.6, -6.7), tint='#ffb068', alpha=g2a(.9), out=(X + 1, 2, 0), lm=False)
-    S.area(X - .2, 2.3, -1.2, 2.2, 10.8, 260, AMB, to=(-1, 0, 0))
+    # honey-coloured stone behind the bottles, lit from every shelf
+    S.quad('onyx', (X - .112, .95, -6.7), (X - .112, .95, 4.3), (X - .112, 3.9, 4.3), (X - .112, 3.9, -6.7), out=(X + 1, 2, 0))
+    for y in (.97, 1.32, 1.97, 2.62, 3.27):
+        glow(S, X - .135, y, -1.2, .02, .02, 10.9, AMB, 4, shine=.2)
+        S.area(X - .18, y + .03, -1.2, .05, 10.8, 60, AMB, to=(.6, 1, 0))
+    S.area(X - .6, 2.4, -1.2, 1.6, 10.5, 90, AMB, to=(-1, 0, 0))
     r = np.random.default_rng(4)
     for y in (1.3, 1.95, 2.6, 3.25):
         S.quad('glass', (X - .1, y, -6.7), (X - .1, y, 4.3), (X - .42, y, 4.3), (X - .42, y, -6.7), alpha=.25, out=(X, y - 1, 0))
@@ -146,7 +174,7 @@ def build(layouts):
     for z in np.linspace(-6.7, 4.3, 6):
         S.box('brass', X - .26, .95, z, .34, 2.75, .04)
     for j, y in enumerate((1.3, 1.95, 2.6)):
-        for z in np.arange(-6.35, 4.2, .46):
+        for z in np.arange(-6.4, 4.2, .37):
             if min(abs(z - q) for q in np.linspace(-6.7, 4.3, 6)) > .2:
                 S.prop('bottleset' if r.random() < .7 else 'winebottles', X - .27, z, -90 + r.uniform(-25, 25), y)
     for z in (-6.1, -4.1, -2.1, -.1, 1.9, 3.7):

@@ -21,6 +21,9 @@ const LIGHTS = 6;
 export function buildProps(file: GlbFile, batch: PropBatch, material: (name: string) => THREE.Material): PropField {
   const n = Math.floor(batch.i.length / 6);
   const bytes = bytesOf(batch.l);
+  const fine = batch.v !== undefined;
+  /** Corners of the whole model: the light of one piece is this long. */
+  const corners = file.meshes[0]!.reduce((s, p) => s + p.position.length / 3, 0);
   const matrices = new Float32Array(n * 16);
   const centre = new Float32Array(n * 3);
   const radius = new Float32Array(n);
@@ -41,14 +44,18 @@ export function buildProps(file: GlbFile, batch: PropBatch, material: (name: str
   }
 
   const levels = file.meshes.map((prims) =>
-    prims.map((p) => {
+    prims.map((p, part) => {
       const g = new THREE.InstancedBufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(p.position, 3));
       g.setAttribute('normal', new THREE.BufferAttribute(p.normal, 3, true));
       g.setAttribute('uv', new THREE.BufferAttribute(p.uv, 2, true));
       g.setAttribute('aData', new THREE.BufferAttribute(p.color!, 4, true));
       g.setIndex(new THREE.BufferAttribute(p.index, 1));
-      for (let l = 0; l < LIGHTS; l++) g.setAttribute(`aL${l}`, new THREE.InstancedBufferAttribute(new Uint8Array(n * 3), 3, true));
+      if (fine) {
+        const first = prims.slice(0, part).reduce((s, x) => s + x.position.length / 3, 0);
+        g.setAttribute('aCorner', new THREE.BufferAttribute(Float32Array.from({ length: p.position.length / 3 }, (_, i) => first + i), 1));
+        g.setAttribute('aFrom', new THREE.InstancedBufferAttribute(new Float32Array(n), 1));
+      } else for (let l = 0; l < LIGHTS; l++) g.setAttribute(`aL${l}`, new THREE.InstancedBufferAttribute(new Uint8Array(n * 3), 3, true));
       const mesh = new THREE.InstancedMesh(g, material(p.material), n);
       mesh.frustumCulled = false;
       mesh.matrixAutoUpdate = false;
@@ -71,7 +78,11 @@ export function buildProps(file: GlbFile, batch: PropBatch, material: (name: str
       const to = mesh.instanceMatrix.array as Float32Array;
       list.forEach((k, j) => to.set(matrices.subarray(k * 16, k * 16 + 16), j * 16));
       mesh.instanceMatrix.needsUpdate = true;
-      for (let l = 0; l < LIGHTS; l++) {
+      if (fine) {
+        const a = mesh.geometry.getAttribute('aFrom') as THREE.InstancedBufferAttribute;
+        list.forEach((k, j) => ((a.array as Float32Array)[j] = batch.v! + k * corners));
+        a.needsUpdate = true;
+      } else for (let l = 0; l < LIGHTS; l++) {
         const a = mesh.geometry.getAttribute(`aL${l}`) as THREE.InstancedBufferAttribute;
         const arr = a.array as Uint8Array;
         list.forEach((k, j) => {
