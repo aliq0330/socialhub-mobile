@@ -23,6 +23,8 @@ export default {
     back: 'Oyuna dön',
     watch: 'Oyunu izle',
     join: 'Masaya katıl',
+    calls: '{{name}} rakip arıyor',
+    sitWith: 'Otur',
     play: 'Oyna',
   },
   board: {
@@ -113,6 +115,7 @@ export default {
     },
   },
   cinema: {
+    sitAndWatch: 'Otur, izle',
     loading: 'Film hazırlanıyor',
     failed: 'Film açılamadı. Bağlantını denetle.',
     sound: 'Filmin sesi',

@@ -7,7 +7,7 @@ import { countdown, WORLD_PLACE_NOTHING, type PlaceContext, type PlaceView, type
 import { Icon, Text } from '@/shared/components';
 import { ThumbButton } from '@/shared/venue/ThumbButton';
 
-import { filmOf, SCREEN, showPhase, type Film } from '../engine/films';
+import { bestSeat, filmOf, SCREEN, showPhase, type Film } from '../engine/films';
 import { useOnce } from '../hooks/useOnce';
 import { usePlaceState } from '../hooks/usePlaceState';
 import { places } from '../services/placesService';
@@ -87,6 +87,11 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
     if (r.value) state.put(r.value);
     setSheet('none');
   };
+  const sitAndWatch = () => {
+    const taken = new Set((c.frame?.seats ?? []).filter((s) => s.status !== 'free').map((s) => s.id));
+    const place = bestSeat((c.engine?.layout.seats ?? []).filter((s) => isPlace(s.id)), taken);
+    if (place) c.engine?.goToSeat(place);
+  };
   const wait = next ? next.startsAt - now : 0;
   const line = phase === 'on' && film ? t('places.cinema.running', { title: film.title }) : nextFilm && next ? (wait < 600_000 ? t('places.cinema.soon', { title: nextFilm.title, time: countdown(wait) }) : t('places.cinema.next', { title: nextFilm.title, time: formatTime(new Date(next.startsAt)) })) : canChoose ? t('places.cinema.empty') : t('places.cinema.hostChooses');
   return {
@@ -107,6 +112,7 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
       <>
         {Math.hypot(self.x - SNACKS.x, self.z - SNACKS.z) < SNACKS.reach ? <ThumbButton icon="cafe" label={t('places.treat.snacks')} onPress={() => setSheet('treat')} /> : null}
         {canChoose && phase !== 'on' ? <ThumbButton icon="video" label={t('places.cinema.choose')} onPress={() => setSheet('programme')} /> : null}
+        {!sitting && phase === 'on' && !c.engine?.walkingToSeat ? <ThumbButton main icon="video" label={t('places.cinema.sitAndWatch')} onPress={sitAndWatch} /> : null}
         {sitting && away && phase === 'on' ? <ThumbButton main icon="eye" label={t('places.cinema.watch')} onPress={() => setAway(false)} /> : null}
       </>
     ),

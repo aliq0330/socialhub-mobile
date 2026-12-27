@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { GAME_MANIFESTS, GAME_SETTINGS, defaultSettings, sanitizeSettings } from '../catalog.ts';
-import { EMPTY_FILTER, filterGames, fold, homeSections } from '../discovery.ts';
+import { EMPTY_FILTER, FEATURED, featuredGames, filterGames, fold, homeSections } from '../discovery.ts';
 import { ROOM_TRANSITIONS, canTransition, isDealt, isOpen, lobbyState, roomScreen } from '../lifecycle.ts';
 import { matchesServer, validateManifest } from '../manifest.ts';
 import { compatible, skillFrom, tolerance } from '../matchmaking.ts';
@@ -259,5 +259,15 @@ describe('venue tables and chat invites (mappers)', () => {
     const c = mapChatInvite({ message_id: 'm', state: 'open', room_id: 'r', game_id: 'memory', room_name: 'Pairs', players: '2', max_players: 4, code: 'ABCDEF' });
     assert.deepEqual([c.state, c.roomId, c.gameId, c.roomName, c.players, c.maxPlayers], ['open', 'r', 'memory', 'Pairs', 2, 4]);
     assert.ok(!('code' in c), 'a join code is never kept even if sent');
+  });
+});
+
+describe('the Games page', () => {
+  it('shows eight games that exist, the most played one first', () => {
+    assert.equal(featuredGames(GAME_MANIFESTS).length, FEATURED.length);
+    assert.deepEqual(featuredGames(GAME_MANIFESTS).map((g) => g.id), FEATURED);
+    assert.equal(featuredGames(GAME_MANIFESTS, 'chess')[0]!.id, 'chess');
+    assert.equal(featuredGames(GAME_MANIFESTS, 'chess').length, FEATURED.length);
+    assert.equal(featuredGames(GAME_MANIFESTS, 'ludo').filter((g) => g.id === 'ludo').length, 1);
   });
 });

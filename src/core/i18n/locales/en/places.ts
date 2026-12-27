@@ -23,6 +23,8 @@ export default {
     back: 'Back to the game',
     watch: 'Watch the game',
     join: 'Join in',
+    calls: '{{name}} is looking for a player',
+    sitWith: 'Join',
     play: 'Play',
   },
   board: {
@@ -113,6 +115,7 @@ export default {
     },
   },
   cinema: {
+    sitAndWatch: 'Sit and watch',
     loading: 'Getting the film ready',
     failed: 'The film did not open. Check your connection.',
     sound: 'Film sound',

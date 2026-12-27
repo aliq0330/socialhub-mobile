@@ -2,6 +2,17 @@
  * The films of the cinema (docs/PLACES.md §6): open films of the Blender Foundation, licensed CC BY, streamed from the Internet Archive. The database has the
  * same list (`cinema_films`), a test compares them.
  */
+/** The best free seat of the hall: in the middle, a few rows from the screen. */
+export function bestSeat(seats: readonly { id: string; x: number; z: number }[], taken: ReadonlySet<string>): string | null {
+  let best: { id: string; d: number } | null = null;
+  for (const s of seats) {
+    if (taken.has(s.id)) continue;
+    const d = Math.abs(s.x) + 0.8 * Math.abs(s.z - 1);
+    if (!best || d < best.d) best = { id: s.id, d };
+  }
+  return best?.id ?? null;
+}
+
 export interface Film {
   id: string;
   title: string;

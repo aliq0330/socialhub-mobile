@@ -1,10 +1,13 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
+import { useStyles, type Theme } from '@/core/theme';
 import { gameName } from '@/features/games/public';
 import { WORLD_PLACE_NOTHING, type PlaceContext, type PlaceView, type WorldBoard } from '@/features/world';
+import { Avatar, Button, Text } from '@/shared/components';
 import { ThumbButton } from '@/shared/venue/ThumbButton';
 
 import { freeSeat, spotAt, SPOTS, type GameBoard, type Spot, type Table } from '../engine/spots';
@@ -21,6 +24,11 @@ import { TreatSheet, useTreats } from './Treats';
 const IDLE_RANGE = 5.5;
 /** Whoever waits at a machine and goes this far away has given up the place (metres beyond its reach). */
 const GONE = 1.5;
+const createStyles = (t: Theme) => ({
+  call: { alignSelf: 'center' as const, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, maxWidth: '100%' as const, padding: 6, borderRadius: 26, backgroundColor: t.colors.hud },
+  callText: { flexShrink: 1 },
+  onHud: { color: t.colors.onHud },
+});
 const NO_TABLES: readonly Table[] = [];
 const NO_BOARD: readonly GameBoard[] = [];
 
@@ -34,6 +42,7 @@ const COUNTER: Readonly<Record<string, { x: number; z: number; reach: number; y:
 export const tablesPlace = (venue: string) =>
   function useTablesPlace(c: PlaceContext): PlaceView {
     const t = useT();
+    const styles = useStyles(createStyles);
     const spots = SPOTS[venue]!;
     const room = c.room.room.id;
     const [sheet, setSheet] = useState<'none' | 'board' | 'treat'>('none');
@@ -63,6 +72,15 @@ export const tablesPlace = (venue: string) =>
     const self = c.frame?.self ?? null;
     const at = self ? spotAt(spots, self.x, self.z, self.seatId) : null;
     const table = at ? tables.find((x) => x.spot === at.id) : undefined;
+
+    /** The table I am on my way to join. */
+    const wanted = useRef<string | null>(null);
+    const arrived = !!at && at.id === wanted.current && !!self?.seatId;
+    useOnce(arrived, () => {
+      wanted.current = null;
+      const spot = spots.find((s) => s.id === at?.id);
+      if (spot && table?.status === 'waiting') void play(spot);
+    });
 
     // Getting up and walking away gives the place free.
     const mySpot = mine ? spots.find((s) => s.id === mine.spot) : undefined;
@@ -105,6 +123,15 @@ export const tablesPlace = (venue: string) =>
       open(r.value);
     };
 
+    // To a table where somebody waits: there, on the chair and into the game with one tap.
+    /** A machine without chairs is joined from afar only for its last place: the game starts at once then, and nobody has to stand at it. */
+    const reachable = (spot: Spot, x: Table) => spot.seats.length > 0 || at?.id === spot.id || x.players.length + 1 >= x.max;
+    const join = (spot: Spot) => {
+      if (at?.id === spot.id || spot.seats.length === 0) return void play(spot);
+      wanted.current = spot.id;
+      seatFor(spot);
+    };
+
     const signs: WorldBoard[] = [];
     for (const s of spots) {
       const x = tables.find((y) => y.spot === s.id);
@@ -122,15 +149,29 @@ export const tablesPlace = (venue: string) =>
     const atCounter = Math.hypot(counter.x - self.x, counter.z - self.z) < counter.reach;
     const over = c.clock?.expiresAt !== null && c.clock?.expiresAt !== undefined && c.clock.expiresAt <= Date.now();
     const waiting = mine && at && mine.spot === at.id ? mine : null;
+    const calling = mine || over || at ? null : (tables.find((x) => x.status === 'waiting' && x.players.length < x.max && !x.players.includes(me)) ?? null);
+    const caller = calling ? c.present.find((p) => p.userId === calling.host) : undefined;
+    const callSpot = calling ? spots.find((s) => s.id === calling.spot) : undefined;
     return {
       ownTables: true,
+      banner: calling && caller && callSpot ? (
+        <View style={styles.call} accessibilityLiveRegion="polite">
+          <Avatar name={caller.displayName} userId={caller.userId} size={36} />
+          <View style={styles.callText}>
+            <Text variant="captionStrong" numberOfLines={1} style={styles.onHud}>{t('places.tables.calls', { name: caller.displayName })}</Text>
+            <Text variant="caption" numberOfLines={1} style={styles.onHud}>{gameName(calling.game)} · {calling.players.length}/{calling.max}</Text>
+          </View>
+          {reachable(callSpot, calling) ? <Button compact label={t('places.tables.sitWith')} disabled={busy} onPress={() => join(callSpot)} /> : null}
+        </View>
+      ) : null,
       scene: {
         boards: signs,
         onSelectBoard: (id) => {
           if (id === 'board') return setSheet('board');
           const spot = spots.find((s) => s.id === id);
           if (!spot) return undefined;
-          return at?.id === id ? void play(spot) : seatFor(spot);
+          const x = tables.find((y) => y.spot === id && y.status === 'waiting');
+          return x && !x.players.includes(me) && reachable(spot, x) ? join(spot) : at?.id === id ? void play(spot) : seatFor(spot);
         },
       },
       actions: (

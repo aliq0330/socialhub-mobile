@@ -5,7 +5,7 @@ import test from 'node:test';
 // @ts-expect-error a tool without types
 import { layoutOf } from '../../../../tools/venues/chairs.mjs';
 import { beatOf, DJ_TITLES, djTitle, energyOf, heartsNeeded, LIGHTS, readClub } from '../engine/club.ts';
-import { FILMS, fitFilm, readCinema, showPhase } from '../engine/films.ts';
+import { bestSeat, FILMS, fitFilm, readCinema, showPhase } from '../engine/films.ts';
 import { freeSeat, lapTime, readBoard, readTables, SPOTS, spotAt } from '../engine/spots.ts';
 import { TRACKS } from '../engine/tracks.ts';
 import { TREATS, treatPrice } from '../engine/treats.ts';
@@ -118,4 +118,13 @@ test('a film lies whole on the screen', () => {
   assert.ok(old.left > 0 && old.top === 0);
   assert.equal(treatPrice({ treat_tea: 5 }, 'tea'), 5);
   assert.equal(treatPrice(null, 'tea'), null);
+});
+
+test('the best seat of the cinema is in the middle, and the next best when it is taken', () => {
+  const seats = layoutOf('cinema-hall')!.seats;
+  const first = bestSeat(seats, new Set())!;
+  const s = seats.find((x) => x.id === first)!;
+  assert.ok(Math.abs(s.x) < 1.5);
+  assert.notEqual(bestSeat(seats, new Set([first])), first);
+  assert.equal(bestSeat(seats, new Set(seats.map((x) => x.id))), null);
 });
