@@ -203,6 +203,16 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 9. The look is a living model city (owner's choice): real-looking stuff, soft shadows, simple from afar and detailed from near. Decoration (cars, walkers, birds, weather) must never look like data: no invented residents, no invented crowds in venues.
 10. **Apartment buildings** (owner's rules): at most 7 floors, one person a floor; no floor without the yes of both the manager and the new neighbour; everybody pays only their own floor and only to the game; nobody is put out by one person (more than half of the residents, then 14 days); the home design always stays with its owner; a community building is made by its admins and only for its members.
 
+## Q. Places: what one does in the venues (added 2026-12-27, the owner's plan, `docs/PLACES.md`)
+1. **Only a venue with something of its own is open.** Six are (café, arcade, night club, cinema, wedding hall, home); the others stay hidden (`venue_doors.open`), not deleted, until they have something to do.
+2. **The home stays as it is** (owner's decision): free, no clock, no coin rule.
+3. **Private rooms cost coins and end.** Time over: no new table; the running game is finished; the room closes three minutes later. Open rooms belong to nobody.
+4. **The server keeps the moment, the phone works out the rest** (music, film, ceremony): a start time and a step, never positions or seconds sent around.
+5. **Coins never go from person to person.** Treats and wedding presents are bought, shown and kept as a memory, never turned into coins.
+6. **Marriage:** two friends with the bond "Can Dost" or more, both in wedding clothes they bought, two witnesses; symbolic, for everybody alike, ended by either at any time; the page says so.
+7. **Music and films only with a free licence** (CC0, CC BY), listed in `tools/venues/media.json`, which feeds the app's credits.
+8. Prices stand in the database (`place_prices`), the app asks for them; a price the person did not see is never taken (`price_changed`).
+
 ## G. Mandatory workflow of every task
 1. **Read `CLAUDE.md`, `RULES.md` and `PROJECT_PROGRESS.md` (all three, together) before starting.** Then check the current state (`git log`, open PRs, "Devam eden işler").
 2. Inspect the modules the task touches. Do not guess.

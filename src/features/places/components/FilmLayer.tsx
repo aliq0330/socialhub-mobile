@@ -1,6 +1,6 @@
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
@@ -20,8 +20,11 @@ const createStyles = (t: Theme) => ({
   wait: { alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8 },
   waitText: { color: t.colors.onPhoto },
   desk: { position: 'absolute' as const, left: 0, right: 0, alignItems: 'center' as const, gap: 12 },
-  row: { flexDirection: 'row' as const, gap: 10, alignItems: 'center' as const },
-  round: { width: 50, height: 50, borderRadius: 25, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.hud },
+  /** Upright, the room's own two buttons stand at the left edge. */
+  beside: { paddingLeft: 78, paddingRight: 10 },
+  line: { flexDirection: 'row' as const, justifyContent: 'center' as const, gap: 7 },
+  row: { flexDirection: 'row' as const, gap: 7, alignItems: 'center' as const },
+  round: { width: 48, height: 48, borderRadius: 24, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.hud },
   pill: { flexDirection: 'row' as const, gap: 8, alignItems: 'center' as const, minHeight: 44, paddingHorizontal: 18, borderRadius: 22, backgroundColor: t.colors.hud },
   text: { color: t.colors.onHud },
 });
@@ -35,6 +38,8 @@ export function FilmLayer({ film, startsAt, endsAt, rect, paused, onReact, onLea
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  const wide = window.width > window.height;
   const [sound, setSound] = useState(true);
   const [state, setState] = useState<'loading' | 'on' | 'error'>('loading');
   const player = useVideoPlayer(film.url, (p) => {
@@ -81,7 +86,7 @@ export function FilmLayer({ film, startsAt, endsAt, rect, paused, onReact, onLea
           ) : null}
         </View>
       ) : null}
-      <View style={[styles.desk, { bottom: insets.bottom + 18 }]} pointerEvents="box-none">
+      <View style={[styles.desk, wide ? styles.line : styles.beside, { bottom: insets.bottom + (wide ? 8 : 18) }]} pointerEvents="box-none">
         <View style={styles.row}>
           {REACTIONS.map((id) => (
             <Pressable key={id} style={({ pressed }) => [styles.round, pressed && { transform: [{ scale: 0.88 }] }]} onPress={() => onReact(id)} accessibilityRole="button" accessibilityLabel={t(`places.cinema.reactions.${id}`)}>

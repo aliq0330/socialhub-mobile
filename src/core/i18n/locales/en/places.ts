@@ -9,6 +9,13 @@ export default {
     missing: 'This feature is not open yet.',
   },
   tables: {
+    findTable: 'Choose a table',
+    findMachine: 'Choose a machine',
+    allTables: 'Tables',
+    allMachines: 'Machines and tables',
+    closed: 'The time of this room is over. No new game opens, running ones are finished.',
+    empty_one: 'Free · for {{count}}',
+    empty_other: 'Free · for up to {{count}}',
     live: 'Being played',
     liveWatching_one: 'Being played · {{count}} watching',
     liveWatching_other: 'Being played · {{count}} watching',

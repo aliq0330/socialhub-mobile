@@ -8,8 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
 import { useNoSwipeBack } from '@/core/navigation';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, Icon, Text, type IconName } from '@/shared/components';
+import { useStyles, type Theme } from '@/core/theme';
+import { Button, Icon, Text } from '@/shared/components';
 import { useVenueTypes } from '@/features/venues';
 import { useIsModuleAvailable } from '@/core/modules';
 import { VenueGameTables } from '@/features/games';
@@ -336,6 +336,8 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
         </CameraSurface>
         </View>
       ) : null}
+
+      {place3d.picture}
 
       {chatting || quiet ? null : (
         <View style={[styles.stick, { left: place.stickLeft, bottom: place.bottom }]} pointerEvents="box-none">

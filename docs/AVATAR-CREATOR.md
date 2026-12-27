@@ -25,7 +25,7 @@ their animation clips (CMU, Quaternius, the older SeedeXR set, the 20 dances) an
 `/avatar/creator` is one full-screen studio: the live 3D character stands in front of its own name in huge letters (Anton), over a soft studio light.
 Drag to turn, pinch to zoom, or drag the turning ruler (`TurnDial`); the arrows button shows the whole avatar without panels. A floating bar holds four parts:
 **Karakter** (woman/man cards with their pictures, the name), **Yüz** (the face models, then one setting at a time: rings + ruler, colours), **Kıyafet** (Üst / Alt / Ayakkabı /
-Saç / Kanat, a rail of picture cards, "Yok" too) and **Hareket** (all 32 clips as pose pictures). There is an undo button (30 steps; a drag is one step) and,
+Saç / Kanat, a rail of picture cards, "Yok" too) and **Hareket** (all clips as pose pictures). There is an undo button (30 steps; a drag is one step) and,
 after saving, a "hazır" moment with "Profilimde gör". It closes only with its X; in the required first run it has no X until saved (or "Şimdilik geç" if 3D fails).
 - A new person starts dressed (`FIRST_OUTFIT` in `engine/creatorPanels.ts`); changing the body gives back what that body wore in this visit.
 - **Colours (2026-12-27, the owner's request):** the app's violet and lime instead of the canvas' warm brown and orange; `colors.creator` and the shared `GlassBackdrop`.
@@ -76,7 +76,10 @@ and stored as `faceId`; changing the body gives back the face that body had in t
 - **Not done:** the small round pictures of people in lists still show the generic face of the body (as they do for hair and colours).
 - **How to make one:** `tools/avatars/faces/README.md`. Task ids and licence: `assets/avatars/THIRD_PARTY.md`.
 
-## Animations (`assets/avatars/clips.glb`, 32 clips since 2026-12-22)
+## Boutique (2026-12-27)
+Fourteen garments cost coins (`engine/boutique.ts`), among them what one marries in (own rail "Nikâh", `?part=wedding`); trying on is free, saving asks. `docs/PLACES.md` §7.
+
+## Animations (`assets/avatars/clips.glb`, 38 movements since 2026-12-27)
 Idle, Relaxed, Hands_on_hips, Walk, Run, Sit, Sit_clap, Sit_laugh, Wave, Clap, Salute, Bow, Kiss, Laugh, Cry, Celebrate, Victory, Excited, Think, Yawn, Macarena, Twist, Ymca, Salsa, Rumba, Samba, Belly_dance, Hip_hop, Robot, Shuffle, K_pop, Chicken.
 They come from the owner's motion repository and replaced the 13 Meshy clips (`docs/ANIMATIONS.md`: how they are made, how to add one, licence). Each
 body has its own version of every clip where the two differ; `runtime/avatarRig.ts` scales the hips' height to the body.

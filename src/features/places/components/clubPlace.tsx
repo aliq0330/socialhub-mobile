@@ -104,6 +104,8 @@ export function useClubPlace(c: PlaceContext): PlaceView {
       return;
     }
     if (r.value) state.put(r.value);
+    // in the queue, or already playing: back to the floor
+    if (what === 'join') setSheet('none');
   };
 
   const self = c.frame?.self ?? null;

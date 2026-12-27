@@ -362,8 +362,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           setLevel(profile.level); // the drawing surface gets the profile's number of pixels
         }
         const wantFull = chooseDetail(distances, profile.fullDetailCount, profile.fullDetailRange);
-        if (rings) rings.mesh.visible = !p.shot;
-        points.visible = !p.shot;
+        if (rings) rings.mesh.visible = !p.shot && !p.film;
+        points.visible = !p.shot && !p.film;
         rings?.update(p.frame.seats, p.frame.self.x, p.frame.self.z);
 
         const seen = new Set<string>();

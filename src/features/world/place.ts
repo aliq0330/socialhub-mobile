@@ -49,6 +49,8 @@ export interface PlaceView {
   banner?: ReactNode;
   /** Sheets, and what lies over the whole view. */
   overlay?: ReactNode;
+  /** Lies on the 3D view, under every button of the room (the film on the screen). */
+  picture?: ReactNode;
   menu?: readonly HudAction[];
   /** The venue has its own tables: the general list of game tables is not offered. */
   ownTables?: boolean;

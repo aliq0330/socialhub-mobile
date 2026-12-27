@@ -2,7 +2,7 @@ import { AnimationController } from './animation.ts';
 import { ConnectionManager, type ConnectionEffect, type ConnectionEvent, type ConnectionOptions, type EndReason } from './connection.ts';
 import { EmoteGate, getEmote, type PlayerAnimation } from '../../../shared/venue/emotes.ts';
 import { isWalkable, nearestInteractionPoint, resolveCollisions } from './layout.ts';
-import { findSeatPath, SEAT_REACH_FAR } from './pathfinding.ts';
+import { findSeatPath, pathNear, SEAT_REACH_FAR } from './pathfinding.ts';
 import { createPlayerState, NO_INPUT, seatToOffer, sitAt, sitDown, standUp, stepPlayer, WALK_SPEED, type MoveInput } from './movement.ts';
 import { canUseSeat, seatStates, type SeatState, type SeatUser } from './seating.ts';
 import { PlayerManager, type RenderPlayer } from './playerManager.ts';
@@ -99,7 +99,7 @@ export class WorldEngine {
   private local: PlayerState;
   private input: MoveInput = NO_INPUT;
   /** A walk to a seat the player tapped: the way (waypoints) and how long it has been stuck. */
-  private autoWalk: { seatId: string; path: Vec2[]; stuck: number; startedAt: number } | null = null;
+  private autoWalk: { seatId: string | null; path: Vec2[]; stuck: number; startedAt: number } | null = null;
   private lastTick = 0;
   private emoteSeq = 0;
   private cancelRetry: (() => void) | null = null;
@@ -282,6 +282,20 @@ export class WorldEngine {
     return true;
   }
 
+  /**
+   * Walks to a thing without chairs (a machine, a table one stands at): to the nearest free floor within `reach` of its middle. False when there is no way,
+   * or when one is there already.
+   */
+  goNear(x: number, z: number, reach: number): boolean {
+    if (this.local.movement !== 'sit' && Math.hypot(this.local.x - x, this.local.z - z) <= reach) return false;
+    if (this.local.movement === 'sit') this.local = standUp(this.layout, this.local);
+    const path = pathNear(this.layout, this.local, { x, z }, reach);
+    if (!path) return false;
+    this.autoWalk = { seatId: null, path, stuck: 0, startedAt: this.now() };
+    this.anim.cancel();
+    return true;
+  }
+
   /** True while the player walks to a tapped seat. */
   get walkingToSeat(): string | null {
     return this.autoWalk?.seatId ?? null;
@@ -290,18 +304,28 @@ export class WorldEngine {
   /** The joystick input that follows the planned way to the seat, or null when the walk is over (arrived, blocked, or the seat was taken). */
   private autoInput(dt: number): MoveInput | null {
     const aw = this.autoWalk!;
-    const seat = this.layout.seats.find((s) => s.id === aw.seatId);
+    if (aw.seatId === null) {
+      while (aw.path.length > 0 && Math.hypot(aw.path[0]!.x - this.local.x, aw.path[0]!.z - this.local.z) < 0.04) aw.path.shift();
+      const to = aw.path[0];
+      if (!to || this.now() - aw.startedAt > 30_000) {
+        this.autoWalk = null;
+        return null;
+      }
+      return this.toward(to, dt);
+    }
+    const seatId = aw.seatId;
+    const seat = this.layout.seats.find((s) => s.id === seatId);
     const give = (code: 'seat_taken' | 'seat_unavailable', key: 'seatTaken' | 'seatUnreachable') => {
       this.autoWalk = null;
       this.emit({ type: 'notice', code, message: translate(`multiplayer.worldEngine.${key}`) });
       return null;
     };
     if (!seat || this.now() - aw.startedAt > 30_000) return give('seat_unavailable', 'seatUnreachable');
-    if (this.players.takenSeats().has(aw.seatId)) return give('seat_taken', 'seatTaken');
+    if (this.players.takenSeats().has(seatId)) return give('seat_taken', 'seatTaken');
     const last = aw.path[aw.path.length - 1];
     if (!last) return give('seat_unavailable', 'seatUnreachable');
     if (aw.path.length <= 1 && Math.hypot(last.x - this.local.x, last.z - this.local.z) < 0.04) {
-      const r = sitAt(this.layout, this.local, aw.seatId, this.players.takenSeats(), this.seatUser(), SEAT_REACH_FAR);
+      const r = sitAt(this.layout, this.local, seatId, this.players.takenSeats(), this.seatUser(), SEAT_REACH_FAR);
       this.autoWalk = null;
       if (r.ok) {
         this.local = r.state;
@@ -313,6 +337,10 @@ export class WorldEngine {
     while (aw.path.length > 1 && Math.hypot(aw.path[0]!.x - this.local.x, aw.path[0]!.z - this.local.z) < 0.04) aw.path.shift();
     const target = aw.path[0];
     if (!target) return give('seat_unavailable', 'seatUnreachable');
+    return this.toward(target, dt);
+  }
+
+  private toward(target: Vec2, dt: number): MoveInput {
     const dx = target.x - this.local.x;
     const dz = target.z - this.local.z;
     const d = Math.hypot(dx, dz);

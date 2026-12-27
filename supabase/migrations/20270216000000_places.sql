@@ -469,8 +469,8 @@ begin
       insert into public.club_djs (user_id, likes) values (s.dj, 1) on conflict (user_id) do update set likes = public.club_djs.likes + 1;
       select count(*) into crowd from public.room_participants p where p.room_id = venue_room and p.left_at is null;
       select count(*) into hearts from public.club_likes l where l.room_id = venue_room and l.play = s.play;
-      -- half of the listeners: the hall goes wild, once a track
-      if s.burst_at is null and hearts >= greatest(2, ceil((crowd - 1) / 2.0)) then update public.club_state set burst_at = now() + interval '1 second' where room_id = venue_room; end if;
+      -- half of the listeners, two at least where there are two: the hall goes wild, once a track
+      if s.burst_at is null and hearts >= greatest(least(2, crowd - 1), ceil((crowd - 1) / 2.0), 1) then update public.club_state set burst_at = now() + interval '1 second' where room_id = venue_room; end if;
     end if;
   else
     if s.dj is distinct from me then raise exception 'not_allowed' using errcode = 'P0001'; end if;

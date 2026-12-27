@@ -9,6 +9,13 @@ export default {
     missing: 'Bu özellik henüz açılmadı.',
   },
   tables: {
+    findTable: 'Bir masa seç',
+    findMachine: 'Bir makine seç',
+    allTables: 'Masalar',
+    allMachines: 'Makineler ve masalar',
+    closed: 'Odanın süresi doldu. Yeni oyun açılamaz, süren oyunlar bitirilir.',
+    empty_one: 'Boş · {{count}} kişilik',
+    empty_other: 'Boş · {{count}} kişilik',
     live: 'Oynanıyor',
     liveWatching_one: 'Oynanıyor · {{count}} izleyen',
     liveWatching_other: 'Oynanıyor · {{count}} izleyen',

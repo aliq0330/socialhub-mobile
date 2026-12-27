@@ -69,6 +69,17 @@ export function readCinema(v: unknown, now: number): CinemaNow | null {
   };
 }
 
+/**
+ * What is on now. The answer of the server is up to a minute old, so an open hall goes on by the programme it already has: a show whose time has come
+ * begins at once for everybody who is in the hall.
+ */
+export function showNow(c: CinemaNow | null, now: number): (Show & { endsAt: number }) | null {
+  if (!c) return null;
+  const begun = c.open ? c.next.filter((s) => s.startsAt <= now).sort((a, b) => b.startsAt - a.startsAt)[0] : undefined;
+  const film = filmOf(begun?.film);
+  return begun && film && begun.startsAt > (c.show?.startsAt ?? 0) ? { ...begun, endsAt: begun.startsAt + film.seconds * 1000 } : c.show;
+}
+
 /** 'before': it begins later. 'on': it runs. 'after': it is over, the lights are on. */
 export const showPhase = (s: { startsAt: number; endsAt: number }, now: number): 'before' | 'on' | 'after' => (now < s.startsAt ? 'before' : now < s.endsAt ? 'on' : 'after');
 

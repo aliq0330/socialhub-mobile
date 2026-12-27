@@ -5,7 +5,7 @@ import test from 'node:test';
 // @ts-expect-error a tool without types
 import { layoutOf } from '../../../../tools/venues/chairs.mjs';
 import { beatOf, DJ_TITLES, djTitle, energyOf, heartsNeeded, LIGHTS, readClub } from '../engine/club.ts';
-import { bestSeat, FILMS, fitFilm, readCinema, showPhase } from '../engine/films.ts';
+import { bestSeat, FILMS, fitFilm, readCinema, showPhase, showNow } from '../engine/films.ts';
 import { freeSeat, lapTime, readBoard, readTables, SPOTS, spotAt } from '../engine/spots.ts';
 import { TRACKS } from '../engine/tracks.ts';
 import { TREATS, treatPrice } from '../engine/treats.ts';
@@ -102,7 +102,7 @@ test('DJ titles rise with likes, the hall goes wild at half of the listeners', (
   assert.equal(djTitle(0).id, 'rookie');
   for (const x of DJ_TITLES) assert.equal(djTitle(x.from).id, x.id);
   assert.equal(djTitle(5000).next, null);
-  assert.equal(heartsNeeded(1), 2);
+  assert.deepEqual([1, 2, 3, 5].map(heartsNeeded), [1, 1, 2, 2]);
   assert.equal(heartsNeeded(11), 5);
   assert.equal(LIGHTS.length, 6);
   const base = readClub({ now: '2027-02-16T12:00:00Z', dj: { id: 'x' }, likes: 99, crowd: 3 }, 0)!;
@@ -127,4 +127,14 @@ test('the best seat of the cinema is in the middle, and the next best when it is
   assert.ok(Math.abs(s.x) < 1.5);
   assert.notEqual(bestSeat(seats, new Set([first])), first);
   assert.equal(bestSeat(seats, new Set(seats.map((x) => x.id))), null);
+});
+
+test('a film of the programme begins at its time, without asking the server again', () => {
+  const c = { open: true, show: { film: 'bunny', startsAt: 1_000, endsAt: 598_000 }, next: [{ film: 'steel', startsAt: 900_000 }, { film: 'sintel', startsAt: 1_900_000 }], tickets: {}, stars: {} };
+  assert.equal(showNow(c, 899_999)?.film, 'bunny');
+  assert.deepEqual(showNow(c, 900_000), { film: 'steel', startsAt: 900_000, endsAt: 900_000 + 734_000 });
+  assert.equal(showNow(c, 1_900_001)?.film, 'sintel');
+  assert.equal(showNow({ ...c, show: null }, 900_001)?.film, 'steel');
+  assert.equal(showNow({ ...c, open: false }, 2_000_000)?.film, 'bunny');
+  assert.equal(showNow(null, 5), null);
 });

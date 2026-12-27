@@ -15,6 +15,7 @@ export default {
     title: 'Credits of the 3D venues',
     hint: 'Who made the 3D models, surfaces and pictures',
     intro: 'These people shared most of the models in the 3D venues for free. The models were made smaller for phones and some were recoloured. Tap a line to open the page of the work.',
+    media: 'Music and films',
     models: 'Models',
     surfaces: 'Surfaces and skies',
     paintings: 'Paintings',

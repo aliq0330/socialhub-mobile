@@ -65,8 +65,8 @@ export function djTitle(likes: number): { id: DjTitle; next: number | null; part
   return { id: DJ_TITLES[i]!.id, next, part: next === null ? 1 : (likes - from) / (next - from) };
 }
 
-/** Hearts it takes until the hall goes wild: half of the listeners, two at least (the database counts the same way). */
-export const heartsNeeded = (crowd: number): number => Math.max(2, Math.ceil((crowd - 1) / 2));
+/** Hearts it takes until the hall goes wild: half of the listeners, two at least where there are two (the database counts the same way). */
+export const heartsNeeded = (crowd: number): number => Math.max(Math.min(2, crowd - 1), Math.ceil((crowd - 1) / 2), 1);
 /** 0..1: how lively the lights are. The house radio is calm, a DJ starts higher, hearts lift it. */
 export const energyOf = (c: ClubNow): number => (c.dj ? Math.min(1, 0.45 + (c.likes / heartsNeeded(c.crowd)) * 0.55) : 0.3);
 

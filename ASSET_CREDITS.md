@@ -327,4 +327,31 @@ Public-domain works; pictures released as CC0 by the Art Institute of Chicago.
 | `stoke` | [Stoke-by-Nayland](https://www.artic.edu/artworks/4758) | John Constable | 1836 | game-arcade, hotel-lobby |
 | `wave` | [Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave, from the series "Thirty-Six Views of Mount Fuji (Fugaku sanjūrokkei)"](https://www.artic.edu/artworks/24645) | Katsushika Hokusai | 1830/33 | hotel-lobby |
 
+## Music and films (20)
+
+The music was cut to length, levelled and coded again (`public/media/`, served by our own site); the films are streamed unchanged from the Internet Archive.
+
+| Title and source | Author | Licence | Venue |
+| --- | --- | --- | --- |
+| [Brain Dance](https://incompetech.com/music/royalty-free/music.html#0) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | nightclub |
+| [Voxel Revolution](https://incompetech.com/music/royalty-free/music.html#1) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | nightclub |
+| [Raving Energy](https://incompetech.com/music/royalty-free/music.html#2) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | nightclub |
+| [Voltaic](https://incompetech.com/music/royalty-free/music.html#3) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | nightclub |
+| [Realizer](https://incompetech.com/music/royalty-free/music.html#4) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | nightclub |
+| [Disco con Tutti](https://incompetech.com/music/royalty-free/music.html#5) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | nightclub |
+| [Who Likes to Party](https://incompetech.com/music/royalty-free/music.html#6) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | nightclub |
+| [Latin Industries](https://incompetech.com/music/royalty-free/music.html#7) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | nightclub |
+| [EtherNight Club](https://incompetech.com/music/royalty-free/music.html#8) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | nightclub |
+| [Getting it Done](https://incompetech.com/music/royalty-free/music.html#9) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | nightclub |
+| [Bridal Chorus (Wagner), piano](https://incompetech.com/music/royalty-free/music.html#w0) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | wedding-registry-office |
+| [Canon in D Major](https://incompetech.com/music/royalty-free/music.html#w1) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | wedding-registry-office |
+| [Court of the Queen](https://incompetech.com/music/royalty-free/music.html#w2) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | wedding-registry-office |
+| [There is Romance](https://incompetech.com/music/royalty-free/music.html#w3) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | wedding-registry-office |
+| [Caminandes: Llama Drama](https://caminandes.com/#caminandes-llama-drama) | Blender Foundation | CC BY 3.0 | cinema-hall |
+| [Big Buck Bunny](https://peach.blender.org/#big-buck-bunny) | Blender Foundation | CC BY 3.0 | cinema-hall |
+| [Sintel](https://sintel.org/#sintel) | Blender Foundation | CC BY 3.0 | cinema-hall |
+| [Caminandes: Llamigos](https://caminandes.com/#caminandes-llamigos) | Blender Foundation | CC BY 3.0 | cinema-hall |
+| [Tears of Steel](https://mango.blender.org/#tears-of-steel) | Blender Foundation | CC BY 3.0 | cinema-hall |
+| [Elephants Dream](https://elephantsdream.org/#elephants-dream) | Blender Foundation / Netherlands Media Art Institute | CC BY 3.0 | cinema-hall |
+
 Posters and murals drawn for this project (`tools/venues/posters.py`): `canvas1`, `canvas2`, `canvas3`, `canvas4`, `pixelmural`, `poster1`, `poster2`, `poster3`, `poster4`, `poster5`, `poster6`.

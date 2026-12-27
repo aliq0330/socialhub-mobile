@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
-import { useStyles, type Theme } from '@/core/theme';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { gameName } from '@/features/games/public';
 import { WORLD_PLACE_NOTHING, type PlaceContext, type PlaceView, type WorldBoard } from '@/features/world';
-import { Avatar, Button, Text } from '@/shared/components';
+import { Avatar, Button, Icon, Text } from '@/shared/components';
 import { ThumbButton } from '@/shared/venue/ThumbButton';
 
 import { freeSeat, spotAt, SPOTS, type GameBoard, type Spot, type Table } from '../engine/spots';
@@ -18,6 +18,7 @@ import { places } from '../services/placesService';
 import { recordText } from '../labels';
 
 import { BoardSheet } from './BoardSheet';
+import { SpotsSheet } from './SpotsSheet';
 import { TreatSheet, useTreats } from './Treats';
 
 /** From this far an empty table says what it is for; a table with people on it is seen from everywhere. */
@@ -26,6 +27,7 @@ const IDLE_RANGE = 5.5;
 const GONE = 1.5;
 const createStyles = (t: Theme) => ({
   call: { alignSelf: 'center' as const, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, maxWidth: '100%' as const, padding: 6, borderRadius: 26, backgroundColor: t.colors.hud },
+  list: { alignSelf: 'center' as const, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, maxWidth: '100%' as const, minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: t.colors.hud },
   callText: { flexShrink: 1 },
   onHud: { color: t.colors.onHud },
 });
@@ -43,9 +45,10 @@ export const tablesPlace = (venue: string) =>
   function useTablesPlace(c: PlaceContext): PlaceView {
     const t = useT();
     const styles = useStyles(createStyles);
+    const { colors } = useTheme();
     const spots = SPOTS[venue]!;
     const room = c.room.room.id;
-    const [sheet, setSheet] = useState<'none' | 'board' | 'treat'>('none');
+    const [sheet, setSheet] = useState<'none' | 'board' | 'treat' | 'spots'>('none');
     const [busy, setBusy] = useState(false);
     const [waits, setWaits] = useState(false);
     const state = usePlaceState(c, 'tables', places.tables, waits ? 6_000 : 14_000, ['tables']);
@@ -98,10 +101,12 @@ export const tablesPlace = (venue: string) =>
     if (!c.live || !self) return WORLD_PLACE_NOTHING;
 
     const seatFor = (spot: Spot) => {
-      if (spot.seats.length === 0 || (self.seatId && spot.seats.includes(self.seatId))) return;
+      if (spot.seats.length === 0) return void c.engine?.goNear(spot.x, spot.z, spot.reach);
+      if ((self.seatId && spot.seats.includes(self.seatId))) return undefined;
       const taken = new Set((c.frame?.seats ?? []).filter((s) => s.status !== 'free').map((s) => s.id));
       const seat = freeSeat(spot, c.engine?.layout.seats ?? [], taken, self.x, self.z);
       if (seat) c.engine?.goToSeat(seat);
+      return undefined;
     };
     const play = async (spot: Spot) => {
       if (busy) return;
@@ -163,7 +168,12 @@ export const tablesPlace = (venue: string) =>
           </View>
           {reachable(callSpot, calling) ? <Button compact label={t('places.tables.sitWith')} disabled={busy} onPress={() => join(callSpot)} /> : null}
         </View>
-      ) : null,
+      ) : over || at || mine ? null : (
+        <Pressable style={styles.list} onPress={() => setSheet('spots')} accessibilityRole="button">
+          <Icon name="gamepad" size={17} color={colors.onHud} />
+          <Text variant="captionStrong" numberOfLines={1} style={styles.onHud}>{t(venue === 'cafe' ? 'places.tables.findTable' : 'places.tables.findMachine')}</Text>
+        </Pressable>
+      ),
       scene: {
         boards: signs,
         onSelectBoard: (id) => {
@@ -194,10 +204,26 @@ export const tablesPlace = (venue: string) =>
         <>
           {treat}
           <BoardSheet venue={venue} boards={boards} visible={sheet === 'board'} onClose={() => setSheet('none')} meId={me} />
+          <SpotsSheet
+            venue={venue}
+            spots={spots}
+            tables={tables}
+            visible={sheet === 'spots'}
+            closed={over}
+            onClose={() => setSheet('none')}
+            onPick={(spot) => {
+              setSheet('none');
+              const x = tables.find((y) => y.spot === spot.id && y.status === 'waiting');
+              if (x && !x.players.includes(me) && reachable(spot, x)) return join(spot);
+              if (tables.some((y) => y.spot === spot.id && y.status === 'in_progress')) return void play(spot);
+              return seatFor(spot);
+            }}
+          />
           <TreatSheet c={c} venue={venue} visible={sheet === 'treat'} onClose={() => setSheet('none')} />
         </>
       ),
       menu: [
+        { key: 'spots', icon: 'gamepad', label: t(venue === 'cafe' ? 'places.tables.allTables' : 'places.tables.allMachines'), onPress: () => setSheet('spots') },
         { key: 'board', icon: 'trophy', label: t(venue === 'cafe' ? 'places.board.title' : 'places.board.records'), onPress: () => setSheet('board') },
         { key: 'treat', icon: 'cafe', label: t('places.treat.order'), onPress: () => setSheet('treat') },
       ],

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable } from 'react-native';
 
 import { formatTime, useT } from '@/core/i18n';
@@ -7,7 +7,7 @@ import { countdown, WORLD_PLACE_NOTHING, type PlaceContext, type PlaceView, type
 import { Icon, Text } from '@/shared/components';
 import { ThumbButton } from '@/shared/venue/ThumbButton';
 
-import { bestSeat, filmOf, SCREEN, showPhase, type Film } from '../engine/films';
+import { bestSeat, filmOf, SCREEN, showNow, showPhase, type Film } from '../engine/films';
 import { useOnce } from '../hooks/useOnce';
 import { usePlaceState } from '../hooks/usePlaceState';
 import { places } from '../services/placesService';
@@ -42,13 +42,25 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
   const treat = useTreats(c);
   const cinema = state.data ?? null;
   const now = Date.now();
-  const show = cinema?.show ?? null;
+  const show = showNow(cinema, now);
   const film = filmOf(show?.film);
   const phase = show ? showPhase(show, now) : null;
   const seat = c.frame?.self.movement === 'sit' ? c.frame.self.seatId : null;
   const sitting = isPlace(seat);
   const watching = sitting && !away && phase === 'on' && !!film;
   useOnce(!sitting, () => setAway(false));
+  const sitAndWatch = () => {
+    const taken = new Set((c.frame?.seats ?? []).filter((x) => x.status !== 'free').map((x) => x.id));
+    const place = bestSeat((c.engine?.layout.seats ?? []).filter((x) => isPlace(x.id)), taken);
+    seeking.current = place && c.engine?.goToSeat(place) ? place : null;
+  };
+  /** The seat I was led to. Somebody who sat down there first sends me on to the next best one. */
+  const seeking = useRef<string | null>(null);
+  const lost = seat === null && !c.engine?.walkingToSeat && !!c.frame?.seats.some((x) => x.id === seeking.current && x.status !== 'free');
+  useOnce(lost, sitAndWatch);
+  useOnce(seat !== null, () => {
+    seeking.current = null;
+  });
   useOnce(!!show && phase === 'on', () => c.toast(t(sitting ? 'places.cinema.lightsOut' : 'places.cinema.started')));
 
   // The stub: asked for once near the end, and again when the light goes on if that was too early.
@@ -87,11 +99,6 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
     if (r.value) state.put(r.value);
     setSheet('none');
   };
-  const sitAndWatch = () => {
-    const taken = new Set((c.frame?.seats ?? []).filter((s) => s.status !== 'free').map((s) => s.id));
-    const place = bestSeat((c.engine?.layout.seats ?? []).filter((s) => isPlace(s.id)), taken);
-    if (place) c.engine?.goToSeat(place);
-  };
   const wait = next ? next.startsAt - now : 0;
   const line = phase === 'on' && film ? t('places.cinema.running', { title: film.title }) : nextFilm && next ? (wait < 600_000 ? t('places.cinema.soon', { title: nextFilm.title, time: countdown(wait) }) : t('places.cinema.next', { title: nextFilm.title, time: formatTime(new Date(next.startsAt)) })) : canChoose ? t('places.cinema.empty') : t('places.cinema.hostChooses');
   return {
@@ -116,9 +123,9 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
         {sitting && away && phase === 'on' ? <ThumbButton main icon="eye" label={t('places.cinema.watch')} onPress={() => setAway(false)} /> : null}
       </>
     ),
+    picture: watching && film && show ? <FilmLayer key={`${film.id}:${show.startsAt}`} film={film} startsAt={show.startsAt} endsAt={show.endsAt} rect={rect} paused={c.covered} onReact={(id) => c.engine?.emote(id)} onLeave={() => setAway(true)} /> : null,
     overlay: (
       <>
-        {watching && film && show ? <FilmLayer key={`${film.id}:${show.startsAt}`} film={film} startsAt={show.startsAt} endsAt={show.endsAt} rect={rect} paused={c.covered} onReact={(id) => c.engine?.emote(id)} onLeave={() => setAway(true)} /> : null}
         {treat}
         <ProgrammeSheet cinema={cinema} visible={sheet === 'programme'} canChoose={canChoose} busy={busy} error={error} onChoose={(f, m) => void choose(f, m)} onClose={() => { setError(null); setSheet('none'); }} />
         <TreatSheet c={c} venue="cinema-hall" visible={sheet === 'treat'} onClose={() => setSheet('none')} />
