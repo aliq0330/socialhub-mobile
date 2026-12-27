@@ -91,6 +91,7 @@ export const HARDCODED_TEXT_ALLOWLIST: readonly AllowEntry[] = [
     reason: 'GLSL shader source of the home builder (surfaces, light, sky, water, glass, effects); never shown to users.',
   },
   { pattern: /^src\/features\/map\/rendering\/(paint|water|fall|post|noise)\.ts$/, reason: 'GLSL shader source of the world map (GPU code, not text); never shown to users.' },
+  { pattern: /^src\/features\/places\/engine\/(films|tracks)\.ts$/, reason: 'Titles of films and tracks and the names their licences ask for: proper names, the same in every language.' },
 ];
 
 export function allowReason(file: string): string | null {

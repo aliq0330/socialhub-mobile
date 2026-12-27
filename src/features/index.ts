@@ -9,6 +9,7 @@ import { eventsModule } from './events';
 import { friendsModule } from './friends';
 import { gamesModule } from './games';
 import { homesModule } from './homes';
+import { placesModule } from './places';
 import { mapModule } from './map';
 import { moderationModule } from './moderation';
 import { notificationsModule } from './notifications';
@@ -44,6 +45,7 @@ export const featureModules: readonly FeatureModule[] = [
   venuesModule,
   worldModule,
   homesModule,
+  placesModule,
   mapModule,
 ];
 

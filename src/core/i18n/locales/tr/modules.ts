@@ -67,6 +67,10 @@ export default {
     description: 'Gerçek zamanlı 3D mekânlar: başkalarıyla dolaşın, sohbet edin, tepki verin, etkinliklere katılın.',
     name: 'Sanal dünya',
   },
+  places: {
+    name: 'Mekânlar',
+    description: 'Mekânlarda yapılacaklar: oyun masaları, rekorlar, ikramlar, DJ kabini ve sinema.',
+  },
   homes: {
     description: 'Kendi evini kur, döşe, içinde yürü ve arkadaşlarını çağır.',
     name: 'Evler',

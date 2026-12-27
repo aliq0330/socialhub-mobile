@@ -67,9 +67,11 @@ const createStyles = (t: Theme) => ({
 export function WorldScreen({ roomId }: { roomId: string }) {
   const room = useWorldSessionStore((s) => (s.joined?.room.id === roomId ? s.joined : null));
   const stage = room ? stageFor(room.room.venueId) : undefined;
+  // The venue says which hook the view calls (`usePlace`): another venue is another view. It stays the same while the room is being left.
+  const venue = useRef('');
+  if (room) venue.current = room.room.venueId;
   if (room && stage) return <stage.Host room={room}>{(view) => <WorldView roomId={roomId} stage={view} />}</stage.Host>;
-  // the venue says which hook the view calls (`usePlace`), so another venue is another view
-  return <WorldView key={`${roomId}:${room?.room.venueId ?? ''}`} roomId={roomId} />;
+  return <WorldView key={venue.current} roomId={roomId} />;
 }
 
 /** `stage`: the room is drawn by another module (a home someone built). */
@@ -241,9 +243,9 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
     return () => clearInterval(id);
   }, [due, engine]);
 
-  const usePlace = placeFor(active?.room.venueId).usePlace;
+  const [{ usePlace }] = useState(() => placeFor(active?.room.venueId));
   const place3d = usePlace({
-    room: active ?? NO_ROOM, engine, frame, present, me, live, isHost, clock, hint: chat.placeHints, focused: focused && sheet === 'none' && !selected, wide, width, height, toast: setToast,
+    room: active ?? NO_ROOM, engine, frame, present, me, live, isHost, clock, news: chat.placeNews, focused: focused && sheet === 'none' && !selected, covered: !focused, wide, width, height, toast: setToast,
     leaveView: () => {
       turn.release();
       setSheet('none');
@@ -356,7 +358,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
           {stage && frame ? <stage.Controls engine={engine} frame={frame} /> : null}
           {place3d.actions}
           {nearby ? <ThumbButton icon="profile" label={nearby.info.displayName} spoken={t('multiplayer.worldScreen.view', { displayName: nearby.info.displayName })} onPress={() => setSelected(nearby.userId)} /> : null}
-          {interaction?.kind === 'game' && gamesAvailable && live ? <ThumbButton icon="gamepad" label={t('multiplayer.worldScreen.gameTable')} onPress={() => setSheet('games')} /> : null}
+          {interaction?.kind === 'game' && gamesAvailable && live && !place3d.ownTables ? <ThumbButton icon="gamepad" label={t('multiplayer.worldScreen.gameTable')} onPress={() => setSheet('games')} /> : null}
           {seatAction ? (
             <ThumbButton
               main

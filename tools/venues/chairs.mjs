@@ -36,6 +36,9 @@ export function backOf(id) {
 }
 
 /** Every seat with a model at it: how far (in turns of the head, 1 = right, -1 = the wrong way round) its back is behind the person. */
+/** The layout of a venue, for tests outside the world module. */
+export const layoutOf = (venue) => BUILT_IN_LAYOUTS.find((l) => l.venueId === venue);
+
 export function chairsOf(venue) {
   const layout = BUILT_IN_LAYOUTS.find((l) => l.venueId === venue);
   const data = parseGlb(buf(`${venue}/scene.glb`)).extras;

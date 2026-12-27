@@ -7,6 +7,7 @@ import type { JoinedRoom } from './engine/ports';
 import type { RoomClock } from './engine/roomClock';
 import type { PlayerInfo } from './engine/types';
 import type { RenderState, WorldEngine } from './engine/worldEngine';
+import type { PlaceNews } from './hooks/useRoomChat';
 import type { WorldRendererProps } from './rendering/rendererRegistry';
 
 /** Extension point: what can be done in a venue (tables to play at, a film, a DJ's desk, a wedding). The room itself stays the world screen's. */
@@ -24,10 +25,12 @@ export interface PlaceContext {
   live: boolean;
   isHost: boolean;
   clock: RoomClock | null;
-  /** Counts up whenever the server says that something of the place has changed. */
-  hint: number;
-  /** The room is covered by another screen, or a chat or sheet of the room lies over it. */
+  /** The last thing the server said about the place (`n` counts up): something has changed, look again. */
+  news: PlaceNews;
+  /** Nothing lies over the room: no other screen, no chat or sheet of the room. */
   focused: boolean;
+  /** Another screen (a game) covers the room. */
+  covered: boolean;
   wide: boolean;
   width: number;
   height: number;
@@ -47,6 +50,8 @@ export interface PlaceView {
   /** Sheets, and what lies over the whole view. */
   overlay?: ReactNode;
   menu?: readonly HudAction[];
+  /** The venue has its own tables: the general list of game tables is not offered. */
+  ownTables?: boolean;
   /** The buttons and the joystick go away (a film is on, a ceremony plays). */
   quiet?: boolean;
 }
@@ -57,8 +62,8 @@ export interface WorldPlace {
   usePlace: (context: PlaceContext) => PlaceView;
 }
 
-const NOTHING: PlaceView = {};
-const none: WorldPlace = { venueId: '', usePlace: () => NOTHING };
+export const WORLD_PLACE_NOTHING: PlaceView = {};
+const none: WorldPlace = { venueId: '', usePlace: () => WORLD_PLACE_NOTHING };
 
 export function placeFor(venueId: string | undefined): WorldPlace {
   return (venueId ? moduleRegistry.getExtensions<WorldPlace>(WORLD_PLACES_EXTENSION).find((p) => p.venueId === venueId) : undefined) ?? none;

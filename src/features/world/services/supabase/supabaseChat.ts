@@ -98,11 +98,11 @@ export class SupabaseChatService implements RoomChatService {
     }
   }
 
-  subscribe(roomId: RoomId, handlers: { onMessage(m: ChatMessage): void; onRemoved(id: string): void; onStatus?(s: ChatStatus): void; onPlace?(what: string): void }): () => void {
+  subscribe(roomId: RoomId, handlers: { onMessage(m: ChatMessage): void; onRemoved(id: string): void; onStatus?(s: ChatStatus): void; onPlace?(news: Record<string, unknown>): void }): () => void {
     const channel = this.open(`room:${roomId}:chat`, {
       events: ['message', 'removed', 'place'],
       onEvent: (event, p) => {
-        if (event === 'place') handlers.onPlace?.(String(p.what ?? ''));
+        if (event === 'place') handlers.onPlace?.(p);
         else if (event === 'removed') handlers.onRemoved(String(p.id));
         else handlers.onMessage(toMessage(p as unknown as MessageRow));
       },

@@ -1,0 +1,72 @@
+/**
+ * The films of the cinema (docs/PLACES.md §6): open films of the Blender Foundation, licensed CC BY, streamed from the Internet Archive. The database has the
+ * same list (`cinema_films`), a test compares them.
+ */
+export interface Film {
+  id: string;
+  title: string;
+  seconds: number;
+  year: number;
+  url: string;
+  /** Width by height of the picture. */
+  ratio: number;
+  /** Who is named, and the licence. */
+  credit: string;
+  licence: 'CC BY 3.0' | 'CC BY 4.0';
+}
+const A = 'https://archive.org/download';
+export const FILMS: readonly Film[] = [
+  { id: 'caminandes', title: 'Caminandes: Llama Drama', seconds: 90, year: 2013, url: `${A}/Caminandes1LlamaDrama/01_llama_drama_1080p.mp4`, ratio: 16 / 9, credit: 'Blender Foundation · caminandes.com', licence: 'CC BY 3.0' },
+  { id: 'bunny', title: 'Big Buck Bunny', seconds: 597, year: 2008, url: `${A}/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4`, ratio: 16 / 9, credit: 'Blender Foundation · peach.blender.org', licence: 'CC BY 3.0' },
+  { id: 'sintel', title: 'Sintel', seconds: 888, year: 2010, url: `${A}/Sintel/sintel-2048-stereo_512kb.mp4`, ratio: 564 / 240, credit: 'Blender Foundation · sintel.org', licence: 'CC BY 3.0' },
+  { id: 'llamigos', title: 'Caminandes: Llamigos', seconds: 150, year: 2016, url: `${A}/CaminandesLlamigos/Caminandes_%20Llamigos-1080p.mp4`, ratio: 16 / 9, credit: 'Blender Foundation · caminandes.com', licence: 'CC BY 3.0' },
+  { id: 'steel', title: 'Tears of Steel', seconds: 734, year: 2012, url: `${A}/Tears-of-Steel/tears_of_steel_720p.mp4`, ratio: 862 / 360, credit: 'Blender Foundation · mango.blender.org', licence: 'CC BY 3.0' },
+  { id: 'elephants', title: 'Elephants Dream', seconds: 654, year: 2006, url: `${A}/ElephantsDream/ed_1024.mp4`, ratio: 16 / 9, credit: 'Blender Foundation / Netherlands Media Art Institute · elephantsdream.org', licence: 'CC BY 3.0' },
+];
+export const filmOf = (id: string | null | undefined): Film | null => FILMS.find((f) => f.id === id) ?? null;
+
+/** The screen on the wall of the hall (tools/venues/scenes/cinema_hall.py: `led`), metres. */
+export const SCREEN = { x0: -7.6, x1: 7.6, y0: 0.88, y1: 7.08, z: 12.78 } as const;
+
+export interface Show {
+  film: string;
+  startsAt: number;
+}
+export interface CinemaNow {
+  /** An open hall follows the programme, in a private one the host decides. */
+  open: boolean;
+  show: (Show & { endsAt: number }) | null;
+  next: Show[];
+  tickets: Readonly<Record<string, { times: number; stars: number | null }>>;
+  stars: Readonly<Record<string, { mean: number; count: number }>>;
+}
+
+export function readCinema(v: unknown, now: number): CinemaNow | null {
+  if (!v || typeof v !== 'object') return null;
+  const r = v as Record<string, unknown>;
+  const server = Date.parse(String(r.now));
+  const skew = Number.isFinite(server) ? server - now : 0;
+  const at = (x: unknown) => Date.parse(String(x)) - skew;
+  const map = <T>(x: unknown, f: (y: Record<string, unknown>) => T): Record<string, T> =>
+    Object.fromEntries(Object.entries((x && typeof x === 'object' ? x : {}) as Record<string, Record<string, unknown>>).map(([k, y]) => [k, f(y)]));
+  return {
+    open: r.kind === 'open',
+    show: typeof r.film === 'string' ? { film: r.film, startsAt: at(r.starts_at), endsAt: at(r.ends_at) } : null,
+    next: (Array.isArray(r.next) ? (r.next as Record<string, unknown>[]) : []).map((s) => ({ film: String(s.film), startsAt: at(s.starts_at) })),
+    tickets: map(r.tickets, (y) => ({ times: Number(y.times) || 1, stars: y.stars === null || y.stars === undefined ? null : Number(y.stars) })),
+    stars: map(r.stars, (y) => ({ mean: Number(y.mean) || 0, count: Number(y.count) || 0 })),
+  };
+}
+
+/** 'before': it begins later. 'on': it runs. 'after': it is over, the lights are on. */
+export const showPhase = (s: { startsAt: number; endsAt: number }, now: number): 'before' | 'on' | 'after' => (now < s.startsAt ? 'before' : now < s.endsAt ? 'on' : 'after');
+
+/** How the picture of a film lies on the screen: whole, with black beside or above it. Shares of the screen's size. */
+export function fitFilm(ratio: number, width: number, height: number): { width: number; height: number; left: number; top: number } {
+  const w = Math.min(width, height * ratio);
+  const h = w / ratio;
+  return { width: Math.round(w), height: Math.round(h), left: Math.round((width - w) / 2), top: Math.round((height - h) / 2) };
+}
+
+/** A player that has drifted further than this (seconds) is put right; less is not noticed, and jumping costs a load. */
+export const DRIFT = 1.2;

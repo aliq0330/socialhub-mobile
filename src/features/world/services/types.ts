@@ -17,7 +17,7 @@ export interface RoomChatService {
   history(roomId: RoomId, limit?: number): Promise<RoomResult<ChatMessage[]>>;
   send(roomId: RoomId, body: string): Promise<RoomResult<ChatMessage>>;
   remove(messageId: string): Promise<RoomResult<true>>;
-  subscribe(roomId: RoomId, handlers: { onMessage(m: ChatMessage): void; onRemoved(id: string): void; onStatus?(s: ChatStatus): void; onPlace?(what: string): void }): () => void;
+  subscribe(roomId: RoomId, handlers: { onMessage(m: ChatMessage): void; onRemoved(id: string): void; onStatus?(s: ChatStatus): void; onPlace?(news: Record<string, unknown>): void }): () => void;
 }
 
 export interface RoomSettingsInput {
