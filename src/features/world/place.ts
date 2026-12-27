@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 
 import { moduleRegistry } from '@/core/modules';
 import type { HudAction } from '@/shared/venue/RoomHud';
@@ -42,7 +42,7 @@ export interface PlaceContext {
 /** What a venue adds to the room. */
 export interface PlaceView {
   /** Signs, light and the film camera of the 3D view. */
-  scene?: Pick<WorldRendererProps, 'boards' | 'onSelectBoard' | 'film' | 'mood'>;
+  scene?: Pick<WorldRendererProps, 'boards' | 'onSelectBoard' | 'film' | 'mood' | 'crew' | 'shot'>;
   /** Buttons over the right thumb: only what can be done where one stands. */
   actions?: ReactNode;
   /** Under the bars at the top. */
@@ -60,6 +60,8 @@ export interface WorldPlace {
   venueId: string;
   /** A hook: called on every render of the room, in the same order. */
   usePlace: (context: PlaceContext) => PlaceView;
+  /** A card on the venue's own page, over its rooms. */
+  Card?: ComponentType;
 }
 
 export const WORLD_PLACE_NOTHING: PlaceView = {};

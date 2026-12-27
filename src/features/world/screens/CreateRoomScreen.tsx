@@ -15,7 +15,7 @@ import { ActionMenu, Button, IconButton, ImageTile, ListGroup, ListRow, Notice, 
 import type { RoomSummary } from '../engine/ports';
 import { worldLayouts } from '../layouts';
 import { HoursPicker, WalletLine } from '../components/RoomTime';
-import { hoursPrice, useRoomPrices, useWorldContext } from '../hooks';
+import { costsNothing, hoursPrice, useRoomPrices, useWorldContext } from '../hooks';
 import { useWorldSessionStore } from '../store/worldSessionStore';
 
 /** The most friends one new room invites on its own. */
@@ -37,13 +37,15 @@ export function CreateRoomScreen({ venueId: initialVenue }: { venueId: string })
   const setJoined = useWorldSessionStore((s) => s.setJoined);
   const types = useOpenVenueTypes();
   const client = useQueryClient();
-  const { prices, pending, balance } = useRoomPrices();
+  const shop = useRoomPrices();
+  const { pending, balance } = shop;
   const [hours, setHours] = useState(1);
   /** One id until it has worked: pressing again after a lost answer is not paid twice. */
   const request = useRef<string | null>(null);
-  const price = hoursPrice(prices, hours);
   const friends = useFriends();
   const [venueId, setVenueId] = useState(initialVenue);
+  const prices = costsNothing(venueId) ? null : shop.prices;
+  const price = hoursPrice(prices, hours);
   const layout = worldLayouts.get(venueId);
   // Until something is typed the name follows my profile, which may still be loading when the page opens.
   const [typed, setName] = useState<string | null>(null);

@@ -58,6 +58,7 @@ export const AVATAR_CLIPS = [
   'Sign', // i18n-ignore: clip name inside the GLB file
   'Throw', // i18n-ignore: clip name inside the GLB file
   'Slow_dance', // i18n-ignore: clip name inside the GLB file
+  'Slow_follow', // i18n-ignore: clip name inside the GLB file
 ] as const;
 export type AvatarClipId = (typeof AVATAR_CLIPS)[number];
 

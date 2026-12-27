@@ -37,6 +37,7 @@ export const CREATOR_CLIPS: readonly AvatarClipId[] = [
   'K_pop', // i18n-ignore: clip name
   'Chicken', // i18n-ignore: clip name
   'Slow_dance', // i18n-ignore: clip name
+  'Slow_follow', // i18n-ignore: clip name
   'Kneel', // i18n-ignore: clip name
   'Yes', // i18n-ignore: clip name
   'Sign', // i18n-ignore: clip name

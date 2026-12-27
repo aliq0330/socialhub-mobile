@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 
+import type { PlayerAnimation } from '@/shared/venue/emotes';
 import type { AvatarCreatorConfig } from '../../avatar/public.ts';
 import type { RenderState } from '../engine/worldEngine';
 import type { WorldLayout } from '../engine/types';
@@ -44,6 +45,24 @@ export interface WorldMood {
   fog: boolean;
 }
 
+export interface CrewMember {
+  id: string;
+  avatar: AvatarCreatorConfig;
+  x: number;
+  z: number;
+  /** Heading in radians, 0 = toward +z. */
+  rot: number;
+  animation: PlayerAnimation;
+}
+
+/** Points in metres, y above the floor. */
+export interface WorldShot {
+  eye: { x: number; y: number; z: number };
+  at: { x: number; y: number; z: number };
+  /** Metres that must fit into the picture from side to side at `at`: an upright phone sees as much of it as one held sideways. */
+  wide: number;
+}
+
 export interface WorldRendererProps {
   layout: WorldLayout;
   frame: RenderState;
@@ -65,6 +84,10 @@ export interface WorldRendererProps {
   /** Look at a wall screen from one's seat; `onScreen` says where it lies on the phone, so a film can be laid over it exactly. */
   film?: { screen: WallScreen; onScreen: (rect: ScreenRect | null) => void } | null;
   mood?: WorldMood | null;
+  /** People of the venue who are nobody's avatar (the registrar): drawn like the others, without a name tag. */
+  crew?: readonly CrewMember[];
+  /** A camera on a tripod instead of the one behind the player: a ceremony is shown like a film. */
+  shot?: WorldShot | null;
   /** Where the buttons at the top of the screen end (pixels): no name tag is drawn above it. */
   topEdge?: number;
   /**

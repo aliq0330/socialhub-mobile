@@ -3,6 +3,7 @@ import { Image, ScrollView, View, type ImageSourcePropType } from 'react-native'
 import { useT } from '@/core/i18n';
 import { Coins } from '@/shared/components';
 
+import { WEDDING_WEAR } from '../engine/boutique';
 import { clothesFor } from '../engine/clothes';
 import { costumesFor, isWearing, type CostumeDef } from '../engine/costumes';
 import { CLOTH_SLOTS, type AvatarCreatorConfig, type ClothId, type ClothSlot, type WingId } from '../engine/types';
@@ -12,8 +13,9 @@ import { CLOTH_PICTURES, COSTUME_PICTURES, WING_PICTURES } from '../pictures';
 
 import { CardRail, CardRing, CreatorText, ICONS, LineIcon, Press, WordTab, useCreatorColors } from './creatorUi';
 
-export type WardrobePart = 'costume' | ClothSlot | 'wings';
-const PARTS: readonly WardrobePart[] = ['costume', ...CLOTH_SLOTS, 'wings'];
+/** `wedding`: what one can be married in, found in one place (docs/PLACES.md §7). */
+export type WardrobePart = 'costume' | 'wedding' | ClothSlot | 'wings';
+const PARTS: readonly WardrobePart[] = ['costume', ...CLOTH_SLOTS, 'wedding', 'wings'];
 
 interface Props {
   config: AvatarCreatorConfig;
@@ -38,8 +40,8 @@ export function ClothesPanel({ config, part, onPart, onCloth, onWings, onCostume
   const t = useT();
   const c = useCreatorColors();
   const card = (width - 2 * SIDE - GAP) / 2;
-  const slot = part === 'wings' || part === 'costume' ? null : part;
-  const clothes = slot ? clothesFor(config.sex, slot).filter((g) => !closed || priceOf(g.id) === null || config[g.slot] === g.id) : [];
+  const slot = part === 'wings' || part === 'costume' ? null : part === 'wedding' ? 'top' : part;
+  const clothes = slot ? clothesFor(config.sex, slot).filter((g) => !closed || priceOf(g.id) === null || config[g.slot] === g.id).filter((g) => part !== 'wedding' || WEDDING_WEAR.includes(g.id)) : [];
   const costumes = part === 'costume' ? costumesFor(config.sex) : [];
   const chosen = slot ? clothes.findIndex((g) => g.id === config[slot]) : costumes.findIndex((k) => isWearing(config, k));
   const bare = slot ? !config[slot] : part === 'wings' ? !config.wings : CLOTH_SLOTS.every((s) => !config[s]);
@@ -55,8 +57,8 @@ export function ClothesPanel({ config, part, onPart, onCloth, onWings, onCostume
   return (
     <View style={{ gap: 4 }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 20, paddingHorizontal: SIDE }}>
-        {PARTS.map((p) => (
-          <WordTab key={p} label={p === 'wings' ? t('avatarCreator.ui.chooseWings') : p === 'costume' ? t('avatarCreator.ui.chooseCostume') : clothSlotLabel(p)} on={p === part} onPress={() => onPart(p)} />
+        {PARTS.filter((p) => p !== 'wedding' || !closed).map((p) => (
+          <WordTab key={p} label={p === 'wings' ? t('avatarCreator.ui.chooseWings') : p === 'costume' ? t('avatarCreator.ui.chooseCostume') : p === 'wedding' ? t('avatarCreator.boutique.wedding') : clothSlotLabel(p)} on={p === part} onPress={() => onPart(p)} />
         ))}
       </ScrollView>
       {/* each kind opens at the garment that is worn */}

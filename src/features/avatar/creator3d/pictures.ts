@@ -238,6 +238,7 @@ export const POSE_PICTURES: Readonly<Record<Sex, Readonly<Record<AvatarClipId, n
     Sign: require('../../../../assets/avatars/pictures/pose_male_Sign.webp'),
     Throw: require('../../../../assets/avatars/pictures/pose_male_Throw.webp'),
     Slow_dance: require('../../../../assets/avatars/pictures/pose_male_Slow_dance.webp'),
+    Slow_follow: require('../../../../assets/avatars/pictures/pose_male_Slow_follow.webp'),
   },
   female: {
     Idle: require('../../../../assets/avatars/pictures/pose_female_Idle.webp'),
@@ -277,5 +278,6 @@ export const POSE_PICTURES: Readonly<Record<Sex, Readonly<Record<AvatarClipId, n
     Sign: require('../../../../assets/avatars/pictures/pose_female_Sign.webp'),
     Throw: require('../../../../assets/avatars/pictures/pose_female_Throw.webp'),
     Slow_dance: require('../../../../assets/avatars/pictures/pose_female_Slow_dance.webp'),
+    Slow_follow: require('../../../../assets/avatars/pictures/pose_female_Slow_follow.webp'),
   },
 };

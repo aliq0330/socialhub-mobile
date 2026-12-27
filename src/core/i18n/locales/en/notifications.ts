@@ -56,6 +56,50 @@ export default {
       body: '{{sender_name}} invited you to {{venue_name}}.',
       title: 'Venue invite',
     },
+    wedding_proposal: {
+      body: '{{sender_name}} has proposed to you!',
+      title: 'A ring for you',
+    },
+    wedding_accepted: {
+      body: '{{sender_name}} accepted your proposal. You are engaged!',
+      title: 'They said yes!',
+    },
+    wedding_declined: {
+      body: '{{sender_name}} declined your proposal. The coins for the ring are back.',
+      title: 'An answer to your proposal',
+    },
+    wedding_planned: {
+      body: '{{sender_name}} chose the day and time of your wedding.',
+      title: 'Your wedding day is set',
+    },
+    wedding_witness: {
+      body: '{{sender_name}} and {{partner}} chose you as a witness.',
+      title: 'You are a witness',
+    },
+    wedding_invite: {
+      body: '{{sender_name}} and {{partner}} invited you to their wedding.',
+      title: 'Wedding invitation',
+    },
+    wedding_open: {
+      body: '{{sender_name}} and {{partner}} are in the hall, the ceremony starts soon.',
+      title: 'The wedding begins',
+    },
+    wedding_anniversary: {
+      body: 'Month {{months}} of your marriage with {{sender_name}}. Congratulations!',
+      title: 'Happy anniversary',
+    },
+    wedding_engagement_ended: {
+      body: '{{sender_name}} broke off the engagement.',
+      title: 'The engagement is over',
+    },
+    wedding_ended: {
+      body: '{{sender_name}} ended your marriage.',
+      title: 'The marriage is over',
+    },
+    place_record_beaten: {
+      body: '{{name}} beat your record. Take your place back!',
+      title: 'Your record was beaten',
+    },
     home_knock: {
       title: 'Someone is at your door',
       body: '{{sender_name}} is knocking at your home',

@@ -150,6 +150,7 @@ function RootStack() {
           <Stack.Screen name="venue-room/[roomId]" options={{ title: t('navigation.rootStack.room') }} />
           <Stack.Screen name="world" options={{ headerShown: false }} />
           <Stack.Screen name="homes" options={{ headerShown: false }} />
+          <Stack.Screen name="wedding" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ headerShown: false }} />
           <Stack.Screen name="edit-profile" options={{ title: t('common.shared.editProfile') }} />
           <Stack.Screen name="privacy" options={{ title: t('common.shared.privacy') }} />

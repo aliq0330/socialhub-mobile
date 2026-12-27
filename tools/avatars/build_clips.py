@@ -70,7 +70,7 @@ CLIPS = {
     'Sign': (A + 'everyday/devices/entering-an-access-code', {'start': 2.2, 'end': 6}),
     'Throw': (A + 'everyday/object-handling/throwing-an-object-from-a-standard-pose', {'loop': False}),
     'Slow_dance': (A + 'dance/latin/female-rumba-dancing-loop', {'speed': 0.6, 'calm': 0.5, 'hold': 'lead'}),
-    'Slow_dance.f': (A + 'dance/latin/female-rumba-dancing-loop', {'speed': 0.6, 'calm': 0.5, 'mirror': True, 'hold': 'follow'}),
+    'Slow_follow': (A + 'dance/latin/female-rumba-dancing-loop', {'speed': 0.6, 'calm': 0.5, 'mirror': True, 'hold': 'follow'}),
 }
 
 # The hold of the slow dance: no such clip exists, so the steps are a rumba's and the arms are set here. Hands in metres seen by the leading one, who
@@ -154,7 +154,7 @@ def one(job):
     source, name = job
     file, o = CLIPS[name]
     o = dict(o)
-    sk = R.Skeleton(OUT / ('female.glb' if name.endswith('.f') else 'male.glb'))
+    sk = R.Skeleton(OUT / ('female.glb' if name.endswith('.f') or o.get('hold') == 'follow' else 'male.glb'))
     clip = R.load_fbx(Path(source) / f'{file}.fbx')
     if 'pose' in o:
         path, sides = o.pop('pose')

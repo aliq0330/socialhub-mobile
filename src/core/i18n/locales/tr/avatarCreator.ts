@@ -360,9 +360,11 @@ export default {
     Kneel: "Diz çökme",
     Sign: "İmza",
     Throw: "Çiçek atma",
-    Slow_dance: "Ağır dans",
+    Slow_dance: "Vals (yöneten)",
+    Slow_follow: "Vals (eşlik eden)",
   },
   boutique: {
+    wedding: 'Nikâh',
     title: 'Denediğin kıyafetler',
     hint: 'Bu parçalar jetonla alınıyor. Bir kez alırsın, hep senin olur.',
     buy_one: '{{count}} jetona al ve kaydet',

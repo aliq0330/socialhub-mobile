@@ -9,14 +9,15 @@ import { Button, ProgressBar, Text } from '@/shared/components';
 
 import { clipPace, type AvatarCreatorConfig } from '../../../avatar/public.ts';
 import { ReactionArt } from '@/shared/venue/EmoteArt';
-import type { WorldBoard, WorldRendererProps } from '../rendererRegistry';
+import type { CrewMember, WorldBoard, WorldRendererProps } from '../rendererRegistry';
+import { unknownPlayer, type RenderPlayer } from '../../engine';
 
 import { CAMERA_FAR, CAMERA_NEAR, HIDE_SELF_WITHIN, chooseDetail, computeCamera, easeReach, fitCamera, hiddenBehind, nearPlane } from '@/shared/venue/camera';
 import { avatarHeightM, clipFor, defaultAvatarFor, sceneYaw, standInColors } from './roomAvatars';
 import { PLAIN_SEAT_HEIGHT, decorFor, groundHeight, signText, type VenueDecor } from './decor/index.ts';
 import { arrangeTags, tagAt } from './labelHit';
 import { createDanceLights, type DanceLights } from './danceLights';
-import { filmCamera, screenRect } from './filmCamera';
+import { filmCamera, screenRect, shotCamera } from './filmCamera';
 import { buildSeatRings, type SeatRings } from './seatRings';
 import { seatAt, type SeatSpot } from './seatSpots';
 import { createLoadLog, createPerfMeter, type LoadSummary, type PerfSnapshot } from './perfMeter';
@@ -117,6 +118,11 @@ function canvasFor(gl: ExpoWebGLRenderingContext): HTMLCanvasElement {
     clientHeight: gl.drawingBufferHeight,
   } as unknown as HTMLCanvasElement;
 }
+
+/** Somebody of the venue as the drawing loop knows people. */
+const crewPlayer = (m: CrewMember): RenderPlayer => ({
+  userId: m.id, x: m.x, z: m.z, rot: m.rot, movement: 'idle', animation: m.animation, seatId: null, isSelf: false, info: unknownPlayer(m.id),
+});
 
 /** The seat a seated player is on: the engine says it for you, for others it is the one they are at. */
 function nearestSeat(seats: readonly { id: string; x: number; z: number }[], x: number, z: number): string | null {
@@ -343,22 +349,28 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           camera.aspect = sizeW / sizeH;
         }
 
-        const players = [...p.frame.others, p.frame.self];
+        const crew = new Map((p.crew ?? []).map((m) => [m.id, m]));
+        const avatarOf = (id: string) => crew.get(id)?.avatar ?? p.avatars?.get(id) ?? defaultAvatarFor(id);
+        const players = [...p.frame.others, p.frame.self, ...(p.crew ?? []).map(crewPlayer)];
         const distances = new Map<string, number>();
-        for (const pl of players) distances.set(pl.userId, Math.hypot(pl.x - p.frame.self.x, pl.z - p.frame.self.z));
+        // a ceremony shows others from near: what it looks at is what must be complete, wherever I stand
+        const middle = p.shot?.at ?? p.frame.self;
+        for (const pl of players) distances.set(pl.userId, Math.hypot(pl.x - middle.x, pl.z - middle.z));
         const profile = profileFor(qualityRef.current, auto.level());
         if (profile.level !== shownLevel) {
           shownLevel = profile.level;
           setLevel(profile.level); // the drawing surface gets the profile's number of pixels
         }
         const wantFull = chooseDetail(distances, profile.fullDetailCount, profile.fullDetailRange);
+        if (rings) rings.mesh.visible = !p.shot;
+        points.visible = !p.shot;
         rings?.update(p.frame.seats, p.frame.self.x, p.frame.self.z);
 
         const seen = new Set<string>();
         let nextBuild: { slot: Slot; config: AvatarCreatorConfig; d: number } | null = null;
         for (const pl of players) {
           seen.add(pl.userId);
-          const config = p.avatars?.get(pl.userId) ?? defaultAvatarFor(pl.userId);
+          const config = avatarOf(pl.userId);
           const key = config.sex;
           let slot = slots.get(pl.userId);
           if (!slot) {
@@ -371,7 +383,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             slot.standInKey = key;
           }
 
-          const wanted = pl.isSelf || wantFull.has(pl.userId);
+          const wanted = pl.isSelf || crew.has(pl.userId) || wantFull.has(pl.userId);
           if (wanted) slot.wantedAt = now;
           else if (slot.rig && !slot.busy && now - slot.wantedAt > KEEP_MS) freeRig(slot);
 
@@ -471,7 +483,10 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             filmSignature = sig;
             film.onScreen(rect);
           }
-        } else filmSignature = '';
+        } else {
+          filmSignature = '';
+          if (p.shot) shotCamera(camera, p.shot, sizeW, sizeH);
+        }
         if (p.mood && !dance) scene.add((dance = createDanceLights()).root);
         if (dance) dance.update(p.mood ?? null, Date.now(), dt);
         const mine = slots.get(me.userId);
@@ -479,7 +494,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           mine.standIn.visible = false;
           if (mine.rig) mine.rig.root.visible = false;
         }
-        if (mine && fit.distance < HIDE_SELF_WITHIN) {
+        const near = fit.distance < HIDE_SELF_WITHIN && !p.shot;
+        if (mine && near) {
           mine.standIn.visible = false;
           if (mine.rig) mine.rig.root.visible = false;
         }
@@ -494,13 +510,13 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           const next: Label[] = [];
           for (const pl of players) {
             const slot = slots.get(pl.userId);
-            if (!slot) continue;
+            if (!slot || crew.has(pl.userId)) continue;
             const standing = slot.rig && slot.ready ? slot.rig.height() : avatarHeightM(p.avatars?.get(pl.userId) ?? defaultAvatarFor(pl.userId));
             if (!pl.isSelf && (distances.get(pl.userId) ?? 0) > 22) continue;
             tmp.set(pl.x, groundHeight(decor, pl.x, pl.z) + (pl.movement === 'sit' ? standing * 0.75 : standing) + 0.25, -pl.z);
             if (!pl.isSelf && hiddenBehind(camera.position, tmp, space.solids)) continue;
             tmp.project(camera);
-            if (pl.isSelf && fit.distance < HIDE_SELF_WITHIN) continue;
+            if (pl.isSelf && near) continue;
             if (tmp.z > 1 || tmp.z < -1 || Math.abs(tmp.x) > 1.2 || Math.abs(tmp.y) > 1.2) continue;
             next.push({
               id: pl.userId,
@@ -513,7 +529,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               far: distances.get(pl.userId) ?? 0,
             });
           }
-          const shown = film ? [] : arrangeTags(next, p.topEdge ?? 0);
+          // a ceremony is a picture: no names over the heads, only what people throw in
+          const shown = film ? [] : arrangeTags(p.shot ? next.filter((l) => l.reaction) : next, p.topEdge ?? 0);
           const sig = shown.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.emoji}:${l.reaction ?? ''}`).join('|');
           if (sig !== signature) {
             signature = sig;
@@ -536,7 +553,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
 
           // ... and the venue's signs ("Registrar", "Memory wall"), shown near them and never through a wall
           const nextSigns: SignLabel[] = [];
-          for (const sign of decor?.signs ?? []) {
+          for (const sign of p.shot ? [] : (decor?.signs ?? [])) {
             if (camera.position.distanceTo(tmp.set(sign.x, sign.y, -sign.z)) > sign.within) continue;
             if (hiddenBehind(camera.position, tmp, space.solids)) continue;
             tmp.project(camera);

@@ -253,7 +253,7 @@ begin
   select p.price into cost from public.place_prices p where p.id = ring;
   perform public._place_pay(me, ring, expected, 'ring:' || request::text, jsonb_build_object('to', target));
   insert into public.proposals (id, from_id, to_id, ring, paid) values (request, me, target, ring, cost);
-  perform public._notify(target, 'wedding_proposal', jsonb_build_object('actor_id', me, 'proposal_id', request, 'ring', ring), 'proposal:' || request::text);
+  perform public._notify(target, 'wedding_proposal', jsonb_build_object('sender_name', public._shown_name(me), 'actor_id', me, 'proposal_id', request, 'ring', ring), 'proposal:' || request::text);
 end;
 $$;
 
@@ -271,7 +271,7 @@ begin
   end if;
   if not yes then
     perform public._proposal_close(proposal, 'declined');
-    perform public._notify(p.from_id, 'wedding_declined', jsonb_build_object('actor_id', me), 'declined:' || proposal::text);
+    perform public._notify(p.from_id, 'wedding_declined', jsonb_build_object('sender_name', public._shown_name(me), 'actor_id', me), 'declined:' || proposal::text);
     return;
   end if;
   if not public.are_friends(me, p.from_id) or public.is_blocked_between(me, p.from_id) then raise exception 'not_friends' using errcode = 'P0001'; end if;
@@ -284,7 +284,7 @@ begin
   for o in select x.id from public.proposals x where x.status = 'pending' and (x.from_id in (me, p.from_id) or x.to_id in (me, p.from_id)) loop
     perform public._proposal_close(o.id, 'withdrawn');
   end loop;
-  perform public._notify(p.from_id, 'wedding_accepted', jsonb_build_object('actor_id', me), 'accepted:' || proposal::text);
+  perform public._notify(p.from_id, 'wedding_accepted', jsonb_build_object('sender_name', public._shown_name(me), 'actor_id', me), 'accepted:' || proposal::text);
 end;
 $$;
 
@@ -302,7 +302,7 @@ begin
     if w.room_id is not null then perform public._shut_room(w.room_id); end if;
   end loop;
   if by_ is not null then
-    perform public._notify(case when c.a = by_ then c.b else c.a end, case when c.married_at is null then 'wedding_engagement_ended' else 'wedding_ended' end, jsonb_build_object('actor_id', by_), 'ended:' || cid::text);
+    perform public._notify(case when c.a = by_ then c.b else c.a end, case when c.married_at is null then 'wedding_engagement_ended' else 'wedding_ended' end, jsonb_build_object('sender_name', public._shown_name(by_), 'actor_id', by_), 'ended:' || cid::text);
   end if;
 end;
 $$;
@@ -391,10 +391,10 @@ begin
   end if;
   delete from public.wedding_guests where wedding_id = w.id and not (user_id = any (people));
   insert into public.wedding_guests (wedding_id, user_id) select w.id, u from unnest(people) u on conflict do nothing;
-  perform public._notify(case when c.a = me then c.b else c.a end, 'wedding_planned', jsonb_build_object('actor_id', me, 'wedding_id', w.id, 'starts_at', w.starts_at), 'wplan:' || w.id::text || ':' || extract(epoch from w.starts_at)::bigint);
+  perform public._notify(case when c.a = me then c.b else c.a end, 'wedding_planned', jsonb_build_object('sender_name', public._shown_name(me), 'actor_id', me, 'wedding_id', w.id, 'starts_at', w.starts_at), 'wplan:' || w.id::text || ':' || extract(epoch from w.starts_at)::bigint);
   foreach g in array people loop
     perform public._notify(g, case when g in (witness_a, witness_b) then 'wedding_witness' else 'wedding_invite' end,
-      jsonb_build_object('actor_id', me, 'partner_id', case when c.a = me then c.b else c.a end, 'partner', (select coalesce(p.display_name, p.username) from public.profiles p where p.id = case when c.a = me then c.b else c.a end),
+      jsonb_build_object('sender_name', public._shown_name(me), 'actor_id', me, 'partner_id', case when c.a = me then c.b else c.a end, 'partner', public._shown_name(case when c.a = me then c.b else c.a end),
                          'wedding_id', w.id, 'starts_at', w.starts_at), 'winv:' || w.id::text || ':' || extract(epoch from w.starts_at)::bigint);
   end loop;
 end;
@@ -404,7 +404,8 @@ create or replace function public._wedding_card(w public.weddings) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('id', w.id, 'a', public._person_json(c.a), 'b', public._person_json(c.b), 'ring', c.ring, 'starts_at', w.starts_at, 'access', w.access, 'status', w.status, 'step', w.step,
     'witnesses', jsonb_build_array(public._person_json(w.witness_1), public._person_json(w.witness_2)),
-    'open', w.status = 'open' and exists (select 1 from public.virtual_rooms v where v.id = w.room_id and v.status <> 'closed'),
+    -- also after the "yes": the dance and the party belong to the wedding, and who left may come back
+    'open', w.status in ('open', 'done') and exists (select 1 from public.virtual_rooms v where v.id = w.room_id and v.status <> 'closed'),
     'people', (select count(*) from public.room_participants p where p.room_id = w.room_id and p.left_at is null))
   from public.couples c where c.id = w.couple_id;
 $$;
@@ -424,7 +425,7 @@ begin
     if c.status = 'married' and extract(day from c.married_at at time zone 'Europe/Istanbul') = extract(day from now() at time zone 'Europe/Istanbul') then
       months := (extract(year from age(now(), c.married_at)) * 12 + extract(month from age(now(), c.married_at)))::integer;
       if months > 0 then
-        perform public._notify(me, 'wedding_anniversary', jsonb_build_object('actor_id', case when c.a = me then c.b else c.a end, 'months', months), 'wann:' || c.id::text || ':' || months);
+        perform public._notify(me, 'wedding_anniversary', jsonb_build_object('sender_name', public._shown_name(case when c.a = me then c.b else c.a end), 'actor_id', case when c.a = me then c.b else c.a end, 'months', months), 'wann:' || c.id::text || ':' || months);
       end if;
     end if;
   end if;
@@ -438,8 +439,8 @@ begin
                    from public.proposals p where p.to_id = me and p.status = 'pending'),
     'asked', (select jsonb_build_object('id', p.id, 'person', public._person_json(p.to_id), 'ring', p.ring, 'at', p.created_at) from public.proposals p where p.from_id = me and p.status = 'pending'),
     'invitations', (select coalesce(jsonb_agg(public._wedding_card(x) order by x.starts_at), '[]'::jsonb) from (
-        select z.* from public.weddings z where z.status in ('planned', 'open') and z.starts_at > now() - interval '3 hours' and z.couple_id is distinct from c.id
-          and (exists (select 1 from public.wedding_guests g where g.wedding_id = z.id and g.user_id = me) or (z.access = 'public' and z.starts_at < now() + interval '1 day'))
+        select z.* from public.weddings z where (z.status in ('planned', 'open') or (z.status = 'done' and exists (select 1 from public.virtual_rooms v where v.id = z.room_id and v.status <> 'closed'))) and z.starts_at > now() - interval '3 hours' and z.couple_id is distinct from c.id
+          and (exists (select 1 from public.wedding_guests g where g.wedding_id = z.id and g.user_id = me) or (z.access <> 'invite' and z.starts_at < now() + interval '1 day'))
           and public._wedding_known(z, me) order by z.starts_at limit 30) x));
 end;
 $$;
@@ -466,12 +467,12 @@ begin
     if me not in (c.a, c.b) then raise exception 'wedding_not_open' using errcode = 'P0001'; end if;
     if now() < w.starts_at - interval '15 minutes' then raise exception 'wedding_early' using errcode = 'P0001'; end if;
     insert into public.virtual_rooms (venue_id, name, host_id, owner_id, max_capacity, access, kind, expires_at, request)
-    values ('wedding-registry-office', left((select coalesce(p.display_name, p.username) from public.profiles p where p.id = c.a), 27) || ' & ' || left((select coalesce(p.display_name, p.username) from public.profiles p where p.id = c.b), 27),
+    values ('wedding-registry-office', left(public._shown_name(c.a), 27) || ' & ' || left(public._shown_name(c.b), 27),
             me, me, 60, 'invite', 'wedding', greatest(now(), w.starts_at) + interval '2 hours', gen_random_uuid())
     returning id into rid;
     update public.weddings set room_id = rid, status = 'open', step = 'gather', step_at = now(), signed_1 = false, signed_2 = false where id = w.id returning * into w;
     for g in select x.user_id from public.wedding_guests x where x.wedding_id = w.id union select case when c.a = me then c.b else c.a end loop
-      perform public._notify(g, 'wedding_open', jsonb_build_object('actor_id', me, 'partner', (select coalesce(p.display_name, p.username) from public.profiles p where p.id = case when c.a = me then c.b else c.a end), 'wedding_id', w.id), 'wopen:' || rid::text);
+      perform public._notify(g, 'wedding_open', jsonb_build_object('sender_name', public._shown_name(me), 'actor_id', me, 'partner', public._shown_name(case when c.a = me then c.b else c.a end), 'wedding_id', w.id), 'wopen:' || rid::text);
     end loop;
   end if;
   -- their own key (invited_by = themselves): the invitation was already checked above, and no second notice is sent
@@ -526,7 +527,7 @@ $$;
 
 create or replace function public._wedding_json(w public.weddings) returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select public._wedding_card(w) || jsonb_build_object('now', now(), 'step_at', w.step_at, 'signed', jsonb_build_array(w.signed_1, w.signed_2), 'bouquet_to', w.bouquet_to, 'married', w.status = 'done',
+  select public._wedding_card(w) || jsonb_build_object('now', now(), 'step_at', w.step_at, 'signed', jsonb_build_array(w.signed_1, w.signed_2), 'bouquet_to', public._person_json(w.bouquet_to), 'married', w.status = 'done',
     'here', jsonb_build_array(public.in_room(w.room_id, c.a), public.in_room(w.room_id, c.b)), 'dressed', jsonb_build_array(public._wears_wedding(c.a), public._wears_wedding(c.b)),
     'gifts', (select coalesce(jsonb_agg(jsonb_build_object('id', g.id, 'from', public._person_json(g.from_id), 'item', g.item) order by g.created_at desc), '[]'::jsonb)
                 from (select * from public.wedding_gifts y where y.wedding_id = w.id order by y.created_at desc limit 40) g))

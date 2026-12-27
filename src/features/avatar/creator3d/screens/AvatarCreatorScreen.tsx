@@ -73,7 +73,9 @@ export function AvatarCreatorScreen() {
   const letterFont = useLetterFont();
   const userId = useCurrentUserId();
   const queryClient = useQueryClient();
-  const required = useLocalSearchParams<{ required?: string }>().required === '1';
+  const params = useLocalSearchParams<{ required?: string; part?: string }>();
+  const required = params.required === '1';
+  const open = params.part;
   useNoSwipeBack();
 
   // crash guard: leave a breadcrumb of the loading stage; it is removed when the creator is ready or closed normally, so one
@@ -92,8 +94,8 @@ export function AvatarCreatorScreen() {
   const [seed] = useState(() => userId ?? `${GUEST}:${Math.random()}`);
   const [history, setHistory] = useState(() => startHistory(firstLook(owner, required, seed)));
   const { config, name } = history.look;
-  const [part, setPart] = useState<Part>('body');
-  const [wardrobePart, setWardrobePart] = useState<WardrobePart>('top');
+  const [part, setPart] = useState<Part>(open === 'wedding' ? 'clothes' : 'body');
+  const [wardrobePart, setWardrobePart] = useState<WardrobePart>(open === 'wedding' ? 'wedding' : 'top');
   const [mode, setMode] = useState<Mode>('edit');
   const [savedNote, setSavedNote] = useState('');
   const [saving, setSaving] = useState(false);

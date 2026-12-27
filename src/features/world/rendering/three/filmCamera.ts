@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-import type { ScreenRect, WallScreen } from '../rendererRegistry';
+import type { ScreenRect, WallScreen, WorldShot } from '../rendererRegistry';
 
 /** Part of the picture the screen takes up at most: the seats in front stay in the picture, so it is a cinema and not a video player. */
 const WIDE = 0.96;
@@ -43,4 +43,19 @@ export function screenRect(camera: THREE.PerspectiveCamera, s: WallScreen, width
   const left = Math.round(a.x);
   const top = Math.round(a.y);
   return { left, top, width: Math.round(b.x) - left, height: Math.round(b.y) - top };
+}
+
+/** A camera standing somewhere in the room (metres, y above the floor): `wide` metres around what it looks at fit into the picture. */
+export function shotCamera(camera: THREE.PerspectiveCamera, s: WorldShot, w: number, h: number): void {
+  const away = Math.max(0.5, Math.hypot(s.at.x - s.eye.x, s.at.y - s.eye.y, s.at.z - s.eye.z));
+  const aspect = w / h;
+  const tan = s.wide / 2 / away / aspect;
+  camera.fov = Math.min(74, Math.max(24, (2 * Math.atan(tan) * 180) / Math.PI));
+  camera.aspect = aspect;
+  camera.near = 0.2;
+  camera.position.set(s.eye.x, s.eye.y, -s.eye.z);
+  camera.lookAt(s.at.x, s.at.y, -s.at.z);
+  camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
 }

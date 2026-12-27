@@ -129,3 +129,4 @@ export { WorldTabScreen } from './map';
 
 // Homes: the 3D home builder.
 export { HomeEditorScreen, MyHomeScreen } from './homes';
+export { WeddingScreen } from './places';

@@ -4,6 +4,9 @@ import { useEconomyMe } from '@/features/rewards';
 
 import { useWorldContext } from './useWorldContext';
 
+/** A room in the house is free and has no clock. */
+export const costsNothing = (venueId: string): boolean => venueId === 'home';
+
 /** What the venues ask coins for, and how many I have. `prices` is null while nothing costs coins (demo, older database). */
 export function useRoomPrices(enabled = true): { prices: Record<string, number> | null; pending: boolean; balance: number } {
   const { services, live, me } = useWorldContext();

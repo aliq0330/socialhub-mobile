@@ -63,6 +63,7 @@ const POSE = {
   Sign: [2.4, 34],
   Throw: [0.95, 24],
   Slow_dance: [1, 34],
+  Slow_follow: [1, 34],
 };
 /** How each kind of garment is photographed. */
 const GARMENT_VIEW = { top: [-18, 0.05], bottom: [-18, 0.05], shoes: [-42, 0.24], hair: [-28, 0.05] };

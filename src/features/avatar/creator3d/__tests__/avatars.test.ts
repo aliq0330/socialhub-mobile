@@ -220,12 +220,12 @@ describe('the avatar files (assets/avatars)', () => {
       assert.ok(names.includes('mixamorig:Hips') && names.includes('mixamorig:Head') && names.includes('mixamorig:LeftToeBase'), sex);
     }
   });
-  it('clips.glb has every clip of AVATAR_CLIPS, the woman\'s own standing, walking, running and slow dance, and only rotations plus the hips\' translation', () => {
+  it('clips.glb has every clip of AVATAR_CLIPS, the woman\'s own standing, walking and running, and only rotations plus the hips\' translation', () => {
     const { doc } = glb(join(AVATARS, 'clips.glb'));
     const names = new Set(doc.animations!.map((a) => a.name));
     for (const clip of AVATAR_CLIPS) assert.ok(names.has(clip), clip);
     for (const own of ['Idle.f', 'Walk.f', 'Run.f']) assert.ok(names.has(own), own);
-    assert.equal(names.size, AVATAR_CLIPS.length + 4);
+    assert.equal(names.size, AVATAR_CLIPS.length + 3);
     for (const a of doc.animations!) for (const ch of a.channels) assert.ok(ch.target.path === 'rotation' || ch.target.path === 'translation', `${a.name}: ${ch.target.path}`);
     assert.ok(!doc.meshes?.length && !doc.skins?.length);
   });

@@ -56,6 +56,50 @@ export default {
       body: '{{sender_name}} sizi {{venue_name}} mekânına davet etti.',
       title: 'Mekân daveti',
     },
+    wedding_proposal: {
+      body: '{{sender_name}} sana evlenme teklif etti!',
+      title: 'Sana bir yüzük var',
+    },
+    wedding_accepted: {
+      body: '{{sender_name}} teklifini kabul etti. Nişanlandınız!',
+      title: 'Evet dedi!',
+    },
+    wedding_declined: {
+      body: '{{sender_name}} teklifini kabul etmedi. Yüzüğün jetonu geri geldi.',
+      title: 'Teklifine cevap geldi',
+    },
+    wedding_planned: {
+      body: '{{sender_name}} nikâhınız için gün ve saat seçti.',
+      title: 'Nikâh gününüz belli',
+    },
+    wedding_witness: {
+      body: '{{sender_name}} ve {{partner}} seni nikâh şahidi seçti.',
+      title: 'Şahit oldun',
+    },
+    wedding_invite: {
+      body: '{{sender_name}} ve {{partner}} seni düğünlerine davet etti.',
+      title: 'Düğün davetiyesi',
+    },
+    wedding_open: {
+      body: '{{sender_name}} ve {{partner}} salonda, tören birazdan başlıyor.',
+      title: 'Düğün başlıyor',
+    },
+    wedding_anniversary: {
+      body: '{{sender_name}} ile evliliğinizin {{months}}. ayı kutlu olsun!',
+      title: 'Yıl dönümünüz kutlu olsun',
+    },
+    wedding_engagement_ended: {
+      body: '{{sender_name}} nişanı bozdu.',
+      title: 'Nişan bitti',
+    },
+    wedding_ended: {
+      body: '{{sender_name}} evliliğinizi bitirdi.',
+      title: 'Evlilik bitti',
+    },
+    place_record_beaten: {
+      body: '{{name}} rekorunu kırdı. Yerini geri al!',
+      title: 'Rekorun kırıldı',
+    },
     home_knock: {
       title: 'Kapın çalıyor',
       body: '{{sender_name}} evinin kapısında',

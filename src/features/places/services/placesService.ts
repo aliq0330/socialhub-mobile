@@ -6,6 +6,7 @@ import { mapChatError } from '@/shared/utils/messagingErrors';
 
 import { readClub, type ClubNow } from '../engine/club';
 import { readCinema, type CinemaNow } from '../engine/films';
+import { readCandidates, readCouple, readWeddingHome, readWeddingNow, type Candidate, type Couple, type RingId, type WeddingAccess, type WeddingHome, type WeddingNow } from '../engine/wedding';
 import { readBoard, readTables, type GameBoard, type Table } from '../engine/spots';
 
 /**
@@ -27,6 +28,19 @@ const MINE: Readonly<Record<string, TKey>> = {
   not_enough_players: 'games.errors.notEnoughPlayers',
   venue_tables_full: 'games.errors.venueTablesFull',
   missing: 'places.errors.missing',
+  bond_too_low: 'places.wedding.errors.bond',
+  not_friends: 'places.wedding.errors.friends',
+  already_couple: 'places.wedding.errors.couple',
+  partner_taken: 'places.wedding.errors.taken',
+  proposal_open: 'places.wedding.errors.open',
+  proposal_waiting: 'places.wedding.errors.waiting',
+  witness_missing: 'places.wedding.errors.witness',
+  wedding_running: 'places.wedding.errors.running',
+  wedding_early: 'places.wedding.errors.early',
+  wedding_not_open: 'places.wedding.errors.notOpen',
+  partner_missing: 'places.wedding.errors.partner',
+  not_dressed: 'places.wedding.errors.dressed',
+  room_closed: 'places.wedding.errors.over',
 };
 
 /** One call of a database function, its failure as a value with a text to show. `extra`: further codes of a module that uses it. */
@@ -74,3 +88,22 @@ export const places = {
   rate: (film: string, stars: number): Promise<PlaceResult<true>> => callPlace('cinema_rate', { film_id: film, points: stars }, nothing),
 };
 
+
+const readNow = (v: unknown): WeddingNow | null => readWeddingNow(v, Date.now());
+
+/** Proposals, couples and weddings (supabase/migrations/20270217000000_weddings.sql). */
+export const weddings = {
+  home: (): Promise<PlaceResult<WeddingHome>> => callPlace('wedding_home', {}, (v) => readWeddingHome(v, Date.now())),
+  friends: (): Promise<PlaceResult<Candidate[]>> => callPlace('wedding_friends', {}, readCandidates),
+  propose: (target: string, ring: RingId, request: string, expected: number): Promise<PlaceResult<true>> => callPlace('wedding_propose', { target, ring, request, expected }, nothing),
+  answer: (proposal: string, yes: boolean): Promise<PlaceResult<true>> => callPlace('wedding_answer', { proposal, yes }, nothing),
+  leave: (): Promise<PlaceResult<true>> => callPlace('wedding_leave', {}, nothing),
+  plan: (p: { starts: Date; witnessA: string; witnessB: string; access: WeddingAccess; invited: string[] }, request: string, expected: number): Promise<PlaceResult<true>> =>
+    callPlace('wedding_plan', { starts: p.starts.toISOString(), witness_a: p.witnessA, witness_b: p.witnessB, access_mode: p.access, invited: p.invited, request, expected }, nothing),
+  /** The room of the hall, opened by the couple if it is not open yet. */
+  enter: (wedding: string): Promise<PlaceResult<string>> => callPlace('wedding_enter', { wedding }, (v) => String((v as { room_id?: unknown } | null)?.room_id ?? '')),
+  now: (room: string): Promise<PlaceResult<WeddingNow | null>> => callPlace('wedding_now', { venue_room: room }, readNow),
+  act: (room: string, act: string): Promise<PlaceResult<WeddingNow | null>> => callPlace('wedding_do', { venue_room: room, act }, readNow),
+  gift: (room: string, item: string, request: string, expected: number): Promise<PlaceResult<WeddingNow | null>> => callPlace('wedding_do', { venue_room: room, act: 'gift', item, request, expected }, readNow),
+  coupleOf: (target: string): Promise<PlaceResult<Couple | null>> => callPlace('couple_of', { target }, readCouple),
+};

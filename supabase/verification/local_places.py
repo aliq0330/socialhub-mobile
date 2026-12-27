@@ -128,6 +128,9 @@ if "rooms" in PARTS:
     check("the refusal leaves nothing behind", one(f"select count(*) from public.virtual_rooms where owner_id = '{ali}'") == "0")
     coins(ali, 1000)
     refused("a price the app did not show is not taken", "price_changed", f"select public.open_private_room('cafe', 'Oda', 10, 'friends', 1, '{k}', 90)", ali)
+    h, err = js("select public.create_room('home', 'Evim', 10, 'friends')", dila)
+    check("a room in the house stays free and without a clock", h is not None and balance(dila) == 0 and one(f"select kind = 'free' and expires_at is null from public.virtual_rooms where id = '{h['room_id']}'") == "t", err)
+    run(f"select public.leave_room('{h['room_id']}')", dila)
     refused("a venue that is shut opens no room", "venue_closed", f"select public.open_private_room('park', 'Oda', 10, 'friends', 1, '{k}', 100)", ali)
     refused("nor an open one", "venue_closed", "select public.quick_join('beach')", ali)
     p1, err = priv(ali, k)
@@ -476,8 +479,10 @@ if "wedding" in PARTS:
     c = js(f"select public.couple_of('{ali}')", cem)[0]
     check("the profile says so", c and c["status"] == "married" and c["partner"]["id"] == bora, c)
     past(10); check("the first dance", now()["step"] == "dance")
-    past(50); x = now(); check("a guest catches the bouquet", x["step"] == "bouquet" and x["bouquet_to"] in (cem, dila), x)
+    past(50); x = now(); check("a guest catches the bouquet", x["step"] == "bouquet" and x["bouquet_to"]["id"] in (cem, dila), x)
     past(34); check("the photograph, then the party", now()["step"] == "party")
+    inv = home(cem)["invitations"]
+    check("who left the party finds the way back", len(inv) == 1 and inv[0]["open"] and js(f"select public.wedding_enter('{inv[0]['id']}')", cem)[1] == "", inv)
     before = balance(cem); g = str(uuid.uuid4())
     x, err = do(cem, "gift", "'gift_gold'", f"'{g}'", "40"); do(cem, "gift", "'gift_gold'", f"'{g}'", "40")
     check("a gift is paid once and shown", x and x["gifts"][0]["item"] == "gift_gold" and len(now()["gifts"]) == 1 and balance(cem) == before - 40, (err, balance(cem)))

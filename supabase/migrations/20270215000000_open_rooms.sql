@@ -261,6 +261,15 @@ begin
   perform public._venue_open(venue);
 
   perform pg_advisory_xact_lock(hashtextextended(me::text, 1));
+  -- A room in the house stays what it was: free, without a clock, three at a time.
+  if venue = 'home' then
+    if (select count(*) from public.virtual_rooms r where r.host_id = me and r.status <> 'closed' and r.kind = 'free') >= 3 then raise exception 'too_many_rooms' using errcode = 'P0001'; end if;
+    insert into public.virtual_rooms (venue_id, name, host_id, max_capacity, access, password_hash, settings)
+    values (venue, btrim(room_name), me, capacity, access_mode,
+            case when access_mode = 'password' then extensions.crypt(room_password, extensions.gen_salt('bf')) end, coalesce(room_settings, '{}'::jsonb))
+    returning id into rid;
+    return public._join_room(me, rid, room_password);
+  end if;
   -- the answer was lost: the room is there and paid
   select r.id into rid from public.virtual_rooms r where r.request = key and r.owner_id = me and r.status <> 'closed';
   if rid is not null then return public._join_room(me, rid, room_password); end if;

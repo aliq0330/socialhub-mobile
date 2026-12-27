@@ -292,6 +292,8 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
     .sort((a, b) => a.d - b.d)[0]?.o;
   const selectedInfo = selected ? (frame?.others.find((o) => o.userId === selected)?.info ?? roster.find((p) => p.userId === selected) ?? null) : null;
   const quiet = place3d.quiet === true;
+  // without the joystick emotes and chat move to the edge
+  const thumbs = quiet ? hudLayout(width, height, insets, false) : place;
   const canExtend = isHost && clock?.kind === 'private' && live;
   const sitting = frame?.self.movement === 'sit';
   const interaction = frame?.nearbyInteraction;
@@ -351,7 +353,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
         </View>
       )}
       {chatting || wheel.open ? null : (
-        <ChatFlow layout={place} walking={walking} run={run} onPress={openChat} lines={chat.messages.slice(-3).map((m) => ({ id: m.id, name: nameOf(m.userId), body: m.body }))} />
+        <ChatFlow layout={thumbs} walking={walking} run={run} onPress={openChat} lines={chat.messages.slice(-3).map((m) => ({ id: m.id, name: nameOf(m.userId), body: m.body }))} />
       )}
       {chatting || quiet || (wide && wheel.open) ? null : (
         <View style={[styles.side, { right: insets.right + EDGE, bottom: place.bottom + 4, width: place.sideWidth }]} pointerEvents="box-none">
@@ -370,7 +372,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
         </View>
       )}
       <EmoteWheel wheel={wheel} geometry={place.wheel} />
-      {chatting ? null : <RoomThumbs layout={place} wheel={wheel} unread={unread} onChat={openChat} />}
+      {chatting ? null : <RoomThumbs layout={thumbs} wheel={wheel} unread={unread} onChat={openChat} />}
 
       <RoomTop
         layout={place}
@@ -405,7 +407,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
             <View style={styles.toast} pointerEvents="none">
               <Text variant="caption" style={styles.hintText}>{t('multiplayer.worldScreen.connectingRoom')}</Text>
             </View>
-          ) : cameraHint ? (
+          ) : quiet ? null : cameraHint ? (
             <View style={styles.toast} pointerEvents="none">
               <Text variant="caption" style={styles.hintText}>{t('multiplayer.worldScreen.cameraHint')}</Text>
             </View>

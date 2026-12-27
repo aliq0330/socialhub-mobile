@@ -15,7 +15,8 @@ import { roomTone } from '../engine/discoverOrder';
 import type { RoomSummary } from '../engine/ports';
 import { minutesLeft, roomTitle } from '../engine/roomClock';
 import { worldLayouts } from '../layouts';
-import { hoursPrice, useFavoriteVenues, useRoomPrices, useRooms, useWorldContext } from '../hooks';
+import { placeFor } from '../place';
+import { costsNothing, hoursPrice, useFavoriteVenues, useRoomPrices, useRooms, useWorldContext } from '../hooks';
 import { useLiveVenues } from '../hooks/useLiveVenues';
 import { useWorldSessionStore } from '../store/worldSessionStore';
 
@@ -73,7 +74,8 @@ export function WorldVenueScreen({ venueId }: { venueId: string }) {
         ? t('multiplayer.worldVenueScreen.twoHere', { first: names[0]!, second: names[1]! })
         : t('multiplayer.worldVenueScreen.manyHere', { name: names[0] ?? '', count: names.length - 1 });
 
-  const price = hoursPrice(prices, 1);
+  const price = costsNothing(venueId) ? null : hoursPrice(prices, 1);
+  const Extra = placeFor(venueId).Card;
   const roomLine = (r: RoomSummary) =>
     [`${r.members} / ${r.capacity}`, r.kind === 'open' ? t('multiplayer.roomTime.openRoom') : t(`multiplayer.access.${r.access}`), r.expiresAt ? t('multiplayer.roomTime.minutes', { count: minutesLeft(Date.parse(r.expiresAt), Date.now()) }) : null].filter(Boolean).join(' · ');
   const roomAction = (r: RoomSummary) => {
@@ -125,6 +127,8 @@ export function WorldVenueScreen({ venueId }: { venueId: string }) {
               </Text>
             </View>
           ) : null}
+
+          {Extra ? <Extra /> : null}
 
           {error ? <Notice tone="error" title={t('common.shared.couldJoin')} message={error} /> : null}
 

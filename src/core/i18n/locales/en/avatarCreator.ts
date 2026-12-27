@@ -360,9 +360,11 @@ export default {
     Kneel: "On one knee",
     Sign: "Signing",
     Throw: "Throwing the bouquet",
-    Slow_dance: "Slow dance",
+    Slow_dance: "Slow dance (leading)",
+    Slow_follow: "Slow dance (following)",
   },
   boutique: {
+    wedding: 'Wedding',
     title: 'Clothes you are trying on',
     hint: 'These pieces cost coins. Buy them once and they are yours for good.',
     buy_one: 'Buy for {{count}} coin and save',
