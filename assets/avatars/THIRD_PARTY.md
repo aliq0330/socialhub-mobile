@@ -180,6 +180,19 @@ project's own scripts (`tools/free-clothes/costume.py`, `headwear.py`): no third
 | `clothes/female_hair_elf_hair.*` | Long blonde hair with silver circlet | `long01` (makehuman_system_assets_cc0); `brass_circlet_crown` (single_ccby) | MakeHuman team; punkduck | CC0 1.0; CC BY 4.0 |
 <!-- free-clothes:end -->
 
+The plain t-shirts in more colours (2026-12-27, the owner's request; no credits):
+
+| Files | Piece | Source | Author | Licence |
+| --- | --- | --- | --- | --- |
+| `clothes/female_top_green_tee.*` | Green tee | `female_top_pink_tee` in another colour (`tools/free-clothes/dye.py`): only `_base.jpg` is its own | MakeHuman team | CC0 1.0 |
+| `clothes/female_top_yellow_tee.*` | Yellow tee | `female_top_pink_tee` in another colour (`tools/free-clothes/dye.py`): only `_base.jpg` is its own | MakeHuman team | CC0 1.0 |
+| `clothes/female_top_grey_tee.*` | Grey tee | `female_top_pink_tee` in another colour (`tools/free-clothes/dye.py`): only `_base.jpg` is its own | MakeHuman team | CC0 1.0 |
+| `clothes/female_top_burgundy_tee.*` | Burgundy tee | `female_top_pink_tee` in another colour (`tools/free-clothes/dye.py`): only `_base.jpg` is its own | MakeHuman team | CC0 1.0 |
+| `clothes/male_top_green_tee.*` | Green tee | `male_top_white_tee` in another colour (`tools/free-clothes/dye.py`): only `_base.jpg` is its own | MakeHuman team | CC0 1.0 |
+| `clothes/male_top_yellow_tee.*` | Yellow tee | `male_top_white_tee` in another colour (`tools/free-clothes/dye.py`): only `_base.jpg` is its own | MakeHuman team | CC0 1.0 |
+| `clothes/male_top_grey_tee.*` | Grey tee | `male_top_white_tee` in another colour (`tools/free-clothes/dye.py`): only `_base.jpg` is its own | MakeHuman team | CC0 1.0 |
+| `clothes/male_top_burgundy_tee.*` | Burgundy tee | `male_top_white_tee` in another colour (`tools/free-clothes/dye.py`): only `_base.jpg` is its own | MakeHuman team | CC0 1.0 |
+
 **What the build changed:** pictures taken out of the GLB and resized (base colour and normal map 1024 px JPEG, metallic/roughness 512 px
 JPEG); the files' own animations taken out (since 2026-12-22 all movements come from `clips.glb`, above). The source GLBs (28 MB and 11 MB, and the wings' 16.7 MB) are **not** in the
 repository (RULES.md M.3).

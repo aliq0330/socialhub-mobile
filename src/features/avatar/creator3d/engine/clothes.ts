@@ -15,6 +15,8 @@ export interface ClothDef {
   sex: Sex;
   /** The other slots a one-piece garment stands in for (a robe: bottom; plate armour: bottom and shoes). Nothing is worn there with it. */
   covers?: readonly ClothSlot[];
+  /** The same garment in another colour (`tools/free-clothes/dye.py`): only the colour picture is its own, mesh and folds are this one's. */
+  dyeOf?: ClothId;
 }
 
 export const CLOTHES: readonly ClothDef[] = [
@@ -22,6 +24,10 @@ export const CLOTHES: readonly ClothDef[] = [
   { id: 'female_top_beige_knit', slot: 'top', sex: 'female' },
   { id: 'male_sweater_taupe_knit', slot: 'top', sex: 'male' },
   { id: 'female_top_pink_tee', slot: 'top', sex: 'female' },
+  { id: 'female_top_green_tee', slot: 'top', sex: 'female', dyeOf: 'female_top_pink_tee' },
+  { id: 'female_top_yellow_tee', slot: 'top', sex: 'female', dyeOf: 'female_top_pink_tee' },
+  { id: 'female_top_grey_tee', slot: 'top', sex: 'female', dyeOf: 'female_top_pink_tee' },
+  { id: 'female_top_burgundy_tee', slot: 'top', sex: 'female', dyeOf: 'female_top_pink_tee' },
   { id: 'female_top_striped_shirt', slot: 'top', sex: 'female' },
   { id: 'female_top_camel_blazer', slot: 'top', sex: 'female' },
   { id: 'female_top_patterned_cardigan', slot: 'top', sex: 'female' },
@@ -62,6 +68,10 @@ export const CLOTHES: readonly ClothDef[] = [
   { id: 'female_hair_lilac_bangs', slot: 'hair', sex: 'female' },
   { id: 'female_hair_messy_updo', slot: 'hair', sex: 'female' },
   { id: 'male_top_white_tee', slot: 'top', sex: 'male' },
+  { id: 'male_top_green_tee', slot: 'top', sex: 'male', dyeOf: 'male_top_white_tee' },
+  { id: 'male_top_yellow_tee', slot: 'top', sex: 'male', dyeOf: 'male_top_white_tee' },
+  { id: 'male_top_grey_tee', slot: 'top', sex: 'male', dyeOf: 'male_top_white_tee' },
+  { id: 'male_top_burgundy_tee', slot: 'top', sex: 'male', dyeOf: 'male_top_white_tee' },
   { id: 'male_top_striped_shirt', slot: 'top', sex: 'male' },
   { id: 'male_top_utility_jacket', slot: 'top', sex: 'male' },
   { id: 'male_top_blue_shirt', slot: 'top', sex: 'male' },

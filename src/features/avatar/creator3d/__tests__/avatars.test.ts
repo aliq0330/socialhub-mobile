@@ -305,13 +305,24 @@ describe('the garments (assets/avatars/clothes)', () => {
     return { values, count: a.count, components };
   }
 
-  /** The files a garment has: the mesh, its two pictures and, for hair cards, the cut-out picture. */
-  const filesOf = (id: string): string[] => [`${id}.glb`, `${id}_base.jpg`, `${id}_normal.jpg`, ...(existsSync(join(AVATARS, 'clothes', `${id}_alpha.png`)) ? [`${id}_alpha.png`] : [])];
+  /** Whose mesh and normal map a garment uses: its own, or those of the garment it is another colour of (`dyeOf`). */
+  const meshOf = (id: string): string => CLOTHES.find((c) => c.id === id)?.dyeOf ?? id;
+  /** The files a garment has: the mesh, its two pictures and, for hair cards, the cut-out picture; a dyed one has only its colour. */
+  const filesOf = (id: string): string[] => (meshOf(id) !== id ? [`${id}_base.jpg`] : [`${id}.glb`, `${id}_base.jpg`, `${id}_normal.jpg`, ...(existsSync(join(AVATARS, 'clothes', `${id}_alpha.png`)) ? [`${id}_alpha.png`] : [])]);
+  it('a dyed garment is another colour of a garment of the same body and slot, and loads its mesh and folds', () => {
+    const assets = readFileSync(join(ROOT, 'src', 'features', 'avatar', 'creator3d', 'runtime', 'avatarAssets.ts'), 'utf8');
+    const dyed = CLOTHES.filter((c) => c.dyeOf);
+    assert.equal(dyed.length, 8);
+    for (const c of dyed) {
+      const of = CLOTHES.find((o) => o.id === c.dyeOf)!;
+      assert.ok(of && !of.dyeOf && of.sex === c.sex && of.slot === c.slot, c.id);
+      assert.ok(assets.includes(`${c.id}: {\n    mesh: 'clothes/${of.id}.glb',\n    base: 'clothes/${c.id}_base.jpg',\n    normal: 'clothes/${of.id}_normal.jpg',`), c.id);
+    }
+  });
 
   it('every garment of the registry has its file, the registry knows the file, and a text exists', () => {
     const assets = readFileSync(join(ROOT, 'src', 'features', 'avatar', 'creator3d', 'runtime', 'avatarAssets.ts'), 'utf8');
     for (const c of CLOTHES) {
-      assert.ok(existsSync(join(AVATARS, 'clothes', `${c.id}.glb`)), c.id);
       for (const f of filesOf(c.id)) {
         assert.ok(existsSync(join(AVATARS, 'clothes', f)), f);
         assert.ok(assets.includes(`clothes/${f}`), `${f} is not required in avatarAssets.ts`);
@@ -321,7 +332,7 @@ describe('the garments (assets/avatars/clothes)', () => {
   });
   it('a garment cut out by a picture (hair cards) has a small square PNG for it, and only such a garment has one', () => {
     for (const id of CLOTH_IDS) {
-      const doc = glb(join(AVATARS, 'clothes', `${id}.glb`)).doc as unknown as { meshes: Array<{ extras?: unknown }> };
+      const doc = glb(join(AVATARS, 'clothes', `${meshOf(id)}.glb`)).doc as unknown as { meshes: Array<{ extras?: unknown }> };
       const file = join(AVATARS, 'clothes', `${id}_alpha.png`);
       assert.equal(existsSync(file), readGarmentLook(doc.meshes[0]!.extras)?.alphaTest !== undefined, id);
       if (!existsSync(file)) continue;
@@ -339,7 +350,7 @@ describe('the garments (assets/avatars/clothes)', () => {
   });
   it('each garment is one light skinned mesh on exactly the skeleton of its body (so it can be bound to the body\'s skeleton)', () => {
     for (const c of CLOTHES) {
-      const file = join(AVATARS, 'clothes', `${c.id}.glb`);
+      const file = join(AVATARS, 'clothes', `${meshOf(c.id)}.glb`);
       const { doc, bytes } = glb(file);
       const body = glb(join(AVATARS, `${c.sex}.glb`)).doc;
       assert.equal(doc.meshes?.length, 1, c.id);
@@ -355,10 +366,10 @@ describe('the garments (assets/avatars/clothes)', () => {
   });
   it('the knit: each garment has UVs, and its pictures are small square JPEGs whose sides are powers of two (they repeat)', () => {
     for (const c of CLOTHES) {
-      const uv = glb(join(AVATARS, 'clothes', `${c.id}.glb`)).doc as unknown as { meshes: Array<{ primitives: Array<{ attributes: Record<string, number> }> }> };
+      const uv = glb(join(AVATARS, 'clothes', `${meshOf(c.id)}.glb`)).doc as unknown as { meshes: Array<{ primitives: Array<{ attributes: Record<string, number> }> }> };
       assert.ok(uv.meshes[0]!.primitives[0]!.attributes.TEXCOORD_0 !== undefined, `${c.id}: no UVs`);
       for (const kind of ['base', 'normal']) {
-        const data = readFileSync(join(AVATARS, 'clothes', `${c.id}_${kind}.jpg`));
+        const data = readFileSync(join(AVATARS, 'clothes', `${kind === 'base' ? c.id : meshOf(c.id)}_${kind}.jpg`));
         assert.equal(data.readUInt16BE(0), 0xffd8, `${c.id}_${kind}: not a JPEG`);
         // the size is in the first SOF marker
         let i = 2;
@@ -378,7 +389,7 @@ describe('the garments (assets/avatars/clothes)', () => {
   });
   it('the body under each garment is masked for exactly that body, and most of the body stays drawn', () => {
     for (const c of CLOTHES) {
-      const doc = glb(join(AVATARS, 'clothes', `${c.id}.glb`)).doc as unknown as { meshes: Array<{ extras?: unknown }> };
+      const doc = glb(join(AVATARS, 'clothes', `${meshOf(c.id)}.glb`)).doc as unknown as { meshes: Array<{ extras?: unknown }> };
       const mask = readBodyMask(doc.meshes[0]!.extras);
       assert.ok(mask, `${c.id}: no body mask`);
       const body = glb(join(AVATARS, `${c.sex}.glb`)).doc as unknown as { accessors: Array<{ count: number }>; meshes: Array<{ primitives: Array<{ indices: number }> }> };
@@ -395,7 +406,7 @@ describe('the garments (assets/avatars/clothes)', () => {
   });
   it('every vertex has valid joints and weights that add up to one, and lies on the body (not beside it)', () => {
     for (const c of CLOTHES) {
-      const file = join(AVATARS, 'clothes', `${c.id}.glb`);
+      const file = join(AVATARS, 'clothes', `${meshOf(c.id)}.glb`);
       const joints = attribute(file, 'JOINTS_0');
       const weights = attribute(file, 'WEIGHTS_0');
       for (let i = 0; i < joints.count; i += 1) {
@@ -511,7 +522,7 @@ describe('the old models and animations are gone', () => {
   };
   it('the only GLB files under assets/ are the three of the avatars, their bodies and heads as drawn, the registered garments and wings (plus the NIGHTFALL, Okey, racing and arcade game folders, the venues and the homes)', () => {
     const found = glbs(join(ROOT, 'assets')).filter((p) => !/^assets\/(nightfall|okey|racing|games|venues|homes)\//.test(p));
-    assert.deepEqual(found, ['assets/avatars/clips.glb', ...CLOTH_IDS.map((id) => `assets/avatars/clothes/${id}.glb`), ...SEXES.map((sex) => `assets/avatars/bodies/${sex}.glb`), ...[...SEXES, ...FACE_IDS].map((id) => `assets/avatars/heads/${id}.glb`), ...WING_IDS.map((id) => `assets/avatars/wings/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
+    assert.deepEqual(found, ['assets/avatars/clips.glb', ...CLOTHES.filter((c) => !c.dyeOf).map((c) => `assets/avatars/clothes/${c.id}.glb`), ...SEXES.map((sex) => `assets/avatars/bodies/${sex}.glb`), ...[...SEXES, ...FACE_IDS].map((id) => `assets/avatars/heads/${id}.glb`), ...WING_IDS.map((id) => `assets/avatars/wings/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
   });
   it('the homes hold furniture only: no skeleton, no animation, and every model is a piece of the collection or one of the two cars', () => {
     const own = [...Object.keys(JSON.parse(readFileSync(join(ROOT, 'tools/homes/collection.json'), 'utf8')) as object), 'coupe', 'supercar'].sort();
