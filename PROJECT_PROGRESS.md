@@ -2154,7 +2154,20 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - Migration `20270213000000_chat_file_kinds.sql`, `20270214000000_together.sql` (geri alma ve `local_together.py` ile). **Canlıya uygulanmadı**; birleşince `deploy.yml` uygular.
 - Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (59/59) + `WEB_TESTED` (sahte sunucuyla). **Telefonda denenmedi**: PDF/Word'ün iPhone'da görünmesi, sessiz modda ses, fotoğraf kopyalama, paylaş sayfası. Eski Okey maçları (ortak odalardan önce) sayılmaz. PR [#227](https://github.com/aliq0330/socialhub-mobile/pull/227) açık, sahibin onayı olmadan birleştirilmez.
 
+## 10fz. Denetim: hile, ekonomi, uzun oyun (2026-12-27, dal `claude/happy-darwin-nbtve5`, sahibin isteği: "Tamam hepsini yap"; yalnız inceleme, oyun kodu değişmedi)
+- **Hile taraması:** 27 masa oyununda bozuk hamle, 9'unda ayrıca gizli bilgi denemesi, arena oyunlarında benzetim, veritabanı yetkileri. Bulgular ve ayrıntıları sahibe sohbette verildi; **depo herkese açık olduğu için buraya yazılmadı**. Düzeltmelere sahip karar verecek.
+- **Ekonomi** (90 günlük benzetim, gerçek ödül ve fiyatlar, rastgele sıralamalar; gerçek kullanıcı verisi değil): az oynayan yaklaşık 140, orta 415, çok oynayan 1060 jeton/gün. Bütün mağazalar 314.080 jeton. Ana oyunun mağazası orta oyuncuda yaklaşık 20, çok oynayanda 8 günde biter.
+- **Uzun oyun** (`tools/perf/soak.cjs`, `docs/SOAK-TEST.md`): 24 oyun 5-6 kez açılıp kapatıldı, 19'u sabit. Yakan Top, Dev Top, Hırsız Polis, Gemideki Hain ve Ejderha Geçidi her açılışta yaklaşık 2-3 MB bırakıyor. Gerçek 30 dakikada Yakan Top 35 → 79 MB (16 maç), Gemideki Hain 34 → 49 MB (7 maç), Kafa Topu 30 → 34 MB; kare süresi üçünde de uzamadı.
+- **Sebep:** `avatarRig.ts` gövdenin üç resmini (`base`, `normal`, `mr`) `holdTextures`'a vermiyor; resimler kapanan sahneyi tutuyor. Tek satırlık düzeltme ayrı derlemede Yakan Top ve Hırsız Polis'te denendi, sızıntı kesildi; **projeye eklenmedi, sahibin kararı bekleniyor**.
+- **Denenmedi:** telefon (ısınma, kapanma), Racing, Rüzgâr Kuryeleri, NIGHTFALL, mekânlar, evler ve dünya haritasının uzun oyunu.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-27 (yüz on birinci kayıt)
+- **Görev:** Denetim: hile, ekonomi, uzun oyun (bölüm 10fz).
+- **Önemli dosyalar:** `tools/perf/soak.cjs`, `docs/SOAK-TEST.md`
+- **Son durum:** bölüm 10fz; düzeltmeler sahibin kararını bekliyor; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-27 (yüz onuncu kayıt)
 - **Görev:** Sohbette dosya ekranı, birlikte oynananlar, birliktelik puanı (bölüm 10fy).
 - **Önemli dosyalar:** `src/features/chat/screens/ChatFileScreen.tsx`, `src/features/chat/components/files/`, `src/features/chat/domain/{files,roomLink}.ts`, `src/features/games/{engine/bond.ts,components/BondCard.tsx,screens/TogetherScreen.tsx}`, `supabase/migrations/2027021{3,4}000000_*.sql`
