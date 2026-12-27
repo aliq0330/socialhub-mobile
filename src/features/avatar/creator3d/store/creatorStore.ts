@@ -7,8 +7,8 @@ import type { AvatarCreatorConfig } from '../engine/types';
 import { EMPTY_CREATOR_LOCAL, parseCreatorLocal, type CreatorLocalState } from './creatorLocal';
 
 interface CreatorStore extends CreatorLocalState {
-  setDraft: (config: AvatarCreatorConfig, name: string) => void;
-  markSaved: (config: AvatarCreatorConfig, name: string, at: string) => void;
+  setDraft: (config: AvatarCreatorConfig, name: string, owner: string) => void;
+  markSaved: (config: AvatarCreatorConfig, name: string, at: string, owner: string) => void;
 }
 
 /**
@@ -19,13 +19,14 @@ export const useCreatorStore = create<CreatorStore>()(
   persist(
     (set) => ({
       ...EMPTY_CREATOR_LOCAL,
-      setDraft: (config, name) => set({ draft: config, name }),
-      markSaved: (config, name, at) => set({ saved: config, name, savedAt: at, draft: config }),
+      // another person's saved avatar goes with the first draft of this one
+      setDraft: (config, name, owner) => set((s) => ({ draft: config, name, owner, ...(s.owner === owner || s.owner === null ? null : { saved: null, savedAt: null }) })),
+      markSaved: (config, name, at, owner) => set({ saved: config, name, savedAt: at, draft: config, owner }),
     }),
     {
       name: 'socialhub.avatarCreator.v1',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ draft: s.draft, saved: s.saved, savedAt: s.savedAt, name: s.name }),
+      partialize: (s) => ({ draft: s.draft, saved: s.saved, savedAt: s.savedAt, name: s.name, owner: s.owner }),
       merge: (persisted, current) => ({ ...current, ...parseCreatorLocal(persisted) }),
     },
   ),

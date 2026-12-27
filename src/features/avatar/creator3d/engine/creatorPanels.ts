@@ -1,7 +1,8 @@
 import { isClothFor, withoutClothes } from './clothes.ts';
-import { creatorConfigsEqual, normalizeCreatorConfig } from './config.ts';
+import { creatorConfigsEqual } from './config.ts';
 import type { EyeColorId } from './face.ts';
 import { isFaceFor } from './faceModels.ts';
+import { starterOutfit } from './starterLook.ts';
 import { CLOTH_SLOTS, type AvatarClipId, type AvatarCreatorConfig, type ClothId, type ClothSlot, type FaceId, type Sex } from './types.ts';
 
 /** What the panels of the creator show and in which order, and the steps "undo" takes back (pure). */
@@ -51,12 +52,6 @@ export const CREATOR_EYE_COLORS: readonly EyeColorId[] = ['brown', 'hazel', 'amb
 
 // ---- the clothes of the body that is not on the stage
 
-/** What a body wears the first time it is chosen, so nobody starts undressed. */
-const FIRST_CLOTHES: Readonly<Record<Sex, Partial<Record<ClothSlot, ClothId>>>> = {
-  female: { top: 'female_top_navy_puffer_coat', bottom: 'female_bottom_black_leggings', shoes: 'female_shoes_white_sneakers' },
-  male: { top: 'male_sweater_taupe_knit', bottom: 'male_bottom_blue_jeans', shoes: 'male_shoes_white_sneakers' },
-};
-
 /** What belongs to one body: its clothes and its face model. */
 export type Outfit = Partial<Record<ClothSlot, ClothId>> & { faceId?: FaceId };
 export type Wardrobe = Partial<Record<Sex, Outfit>>;
@@ -68,23 +63,18 @@ export function outfitOf(config: AvatarCreatorConfig): Outfit {
   return out;
 }
 
-/** The other body, in what it wore last here and with the face it had (a garment or a face model is made for one body, so it cannot come along). */
-export function changeBody(config: AvatarCreatorConfig, sex: Sex, wardrobe: Wardrobe): AvatarCreatorConfig {
+/** The other body, in what it wore last here and with the face it had, or in what this account starts with (`seed`), so nobody starts undressed (a garment or a face model is made for one body, so it cannot come along). */
+export function changeBody(config: AvatarCreatorConfig, sex: Sex, wardrobe: Wardrobe, seed: string): AvatarCreatorConfig {
   if (sex === config.sex) return config;
   const { faceId: _face, ...rest } = withoutClothes(config);
   const next: AvatarCreatorConfig = { ...rest, sex };
-  const outfit: Outfit = wardrobe[sex] ?? FIRST_CLOTHES[sex];
+  const outfit: Outfit = wardrobe[sex] ?? starterOutfit(sex, seed);
   for (const slot of CLOTH_SLOTS) {
     const id = outfit[slot];
     if (isClothFor(id, sex, slot)) next[slot] = id;
   }
   if (isFaceFor(outfit.faceId, sex)) next.faceId = outfit.faceId;
   return next;
-}
-
-/** The avatar a new user starts with: dressed. An avatar that already exists is never changed by this. */
-export function firstConfig(sex: Sex): AvatarCreatorConfig {
-  return normalizeCreatorConfig({ sex, ...FIRST_CLOTHES[sex] });
 }
 
 // ---- undo

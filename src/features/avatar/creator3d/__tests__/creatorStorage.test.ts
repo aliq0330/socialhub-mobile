@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { createDefaultCreatorConfig } from '../engine/config.ts';
 import { MockCreatorConfigService, SupabaseCreatorConfigService, fromStoredDocument, isMissingColumn, toStoredDocument, type CreatorDbClient } from '../services/creatorService.ts';
-import { EMPTY_CREATOR_LOCAL, MAX_NAME_LENGTH, cleanName, parseCreatorLocal } from '../store/creatorLocal.ts';
+import { EMPTY_CREATOR_LOCAL, MAX_NAME_LENGTH, GUEST, cleanName, lookFor, parseCreatorLocal } from '../store/creatorLocal.ts';
 
 describe('creator local store (device draft)', () => {
   it('turns damaged stored data into a valid state; a look of the old creators comes back as its sex', () => {
@@ -13,9 +13,29 @@ describe('creator local store (device draft)', () => {
     assert.equal(s.draft?.schemaVersion, 7);
     assert.equal(s.saved?.animation, 'Yawn');
     assert.equal(s.name, '');
-    assert.deepEqual(Object.keys(s).sort(), ['draft', 'name', 'saved', 'savedAt']);
+    assert.deepEqual(Object.keys(s).sort(), ['draft', 'name', 'owner', 'saved', 'savedAt']);
     assert.equal(cleanName('x'.repeat(80)).length, MAX_NAME_LENGTH);
     assert.equal(cleanName('  Ayşe   Yılmaz '), 'Ayşe Yılmaz');
+  });
+});
+
+describe('whose look the creator opens with', () => {
+  const draft = createDefaultCreatorConfig('female');
+  const saved = createDefaultCreatorConfig('male');
+  const local = (owner: string | null) => ({ draft, saved, savedAt: 'x', name: 'Ayşe', owner });
+  it('a second account on the same phone never starts with the first one\'s avatar or name', () => {
+    assert.equal(lookFor(local('a'), 'a', true)?.config, draft);
+    assert.equal(lookFor(local('a'), 'b', true), null);
+    assert.equal(lookFor(local('a'), 'b', false), null);
+    assert.equal(lookFor(local('a'), GUEST, false), null);
+  });
+  it('an avatar saved without an account comes along, a mere draft does not', () => {
+    assert.equal(lookFor(local(GUEST), 'b', true)?.config, saved);
+    assert.equal(lookFor({ ...local(GUEST), saved: null }, 'b', true), null);
+  });
+  it('what an older app stored counts, but not for an account without an avatar', () => {
+    assert.equal(lookFor(local(null), 'b', false)?.config, draft);
+    assert.equal(lookFor(local(null), 'b', true), null);
   });
 });
 
