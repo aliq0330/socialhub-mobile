@@ -9,6 +9,8 @@ Uygulamanın yüzen ve üste binen yüzeyleri cam olarak çizilir. Tek giriş no
 | `blur` | eski iPhone'lar, web; Android'de yalnız Ayarlar'da "Açık" seçilirse | `expo-blur` `BlurView` + ince beyaz yıkama + ince kenar |
 | `flat` | Android (varsayılan), Ayarlar'da "Kapalı", iOS "Saydamlığı Azalt" açıkken | bulanıklıksız, neredeyse opak yüzey (%88–98) + ince kenar |
 
+**Basılı tutma menüsünün arkası** (`ContextMenu`) cam yüzey sayılmaz: iPhone'da ve web'de "Cam efekti: Kapalı" iken de bulanıktır (`canBlurBehind`); yalnız "Saydamlığı Azalt" ve Android'de karartma kalır.
+
 `GlassProvider` (`src/core/theme/GlassProvider.tsx`, `ThemeProvider` içinde) görünümü **bir kez** belirler; yüzeyler `useGlass()` ile okur, hiçbiri kendi dinleyicisini açmaz. "Saydamlığı Azalt" ve "Kapalı" her zaman kazanır.
 
 ## Ayarlar (Ayarlar → Görünüm ve dil)

@@ -39,6 +39,14 @@ export function resolveGlassMode(env: GlassEnv, setting: GlassSetting): GlassMod
   return setting === 'on' ? 'blur' : 'flat';
 }
 
+/**
+ * Whether the screen behind a press-and-hold menu can be blurred. That blur is what tells the menu from the screen, not a glass surface, so
+ * the glass setting does not turn it off. "Reduce Transparency" does (iOS would paint the blur solid), and Android has no blur across windows.
+ */
+export function canBlurBehind(env: Pick<GlassEnv, 'os' | 'reduceTransparency'>): boolean {
+  return (env.os === 'ios' || env.os === 'web') && !env.reduceTransparency;
+}
+
 /** `#RRGGBB` + alpha 0..1 to `rgba(...)`. Anything that is not a 6-digit hex is returned unchanged. */
 export function withAlpha(hex: string, alpha: number): string {
   const m = /^#([0-9a-f]{6})$/i.exec(hex);

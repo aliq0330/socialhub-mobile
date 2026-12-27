@@ -2131,7 +2131,13 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 
 - **Yayın:** yukarısı PR [#223](https://github.com/aliq0330/socialhub-mobile/pull/223) ile **MERGED** (2026-12-27; CI, Web, Deploy yeşil).
 
-## 10fv. Her hesap farklı bir başlangıç avatarıyla açılır (2026-12-27, dal `claude/sleepy-ptolemy-xsy3km`, sahibin isteği: "düz renk bi tişört ve uygun bir pantolon ayakkabı ve saçla başlasın … her hesap açanda bu farklı olsun … yap ve merge et")
+## 10fv. Sohbet: uzun basınca bulanık arka plan, çıkartma ekranı kapanıyor (2026-12-27, dal `claude/kind-fermat-c0odef`, sahibin isteği ve birleştirme onayı: "arkaplan bulanıklaşsın ... kapansın", "Başla yap bitirince merge et")
+- **Bulanıklık:** `ContextMenu` cam görünümü "düz" iken (Cam efekti Kapalı ya da iOS "Saydamlığı Azalt") yalnız karartıyordu; sahibin görüntüsündeki renkler buna uyuyor. Artık cam ayarına bağlı değil (`canBlurBehind`, `useGlass().blurBehind`), daha güçlü (28 → 45) ve solan bir görünümün içinde değil, kendi gücüyle büyür. "Saydamlığı Azalt" açıkken ve Android'de eskisi gibi karartma.
+- **Çıkartma ekranı:** açık olup olmadığını artık `ChatRoomView` tutar. Mesajların yanındaki boşluğa dokununca kapanır (sürüklemek kapatmaz); mesaja uzun basınca önce kapanır, mesajın yeri sonra ölçülür, menü yeni yerinde açılır.
+- **Test:** `tsc` temiz, `npm test` 3228/3228, `i18n:check` geçti; lint'te yalnız kurulu olmayan `enkaz` / `server/voice` paketlerinin 5 çözümleme hatası. Web derlemesi telefon boyutunda, dokunma olaylarıyla, Cam efekti Kapalı iken denendi (demo sohbet). Etiket: `UI_ONLY`. **Telefonda denenmedi (Doğrulanması gerekiyor).**
+- **Görülen, düzeltilmeyen (yalnız web taklidinde):** uzun basıp parmağı kaldırınca tarayıcı dokunuşu açılan tepki çubuğuna düşebiliyor; çıkartma ekranı hiç açılmadan da oluyor. Telefonda görülüp görülmediği bilinmiyor.
+
+## 10fw. Her hesap farklı bir başlangıç avatarıyla açılır (2026-12-27, dal `claude/sleepy-ptolemy-xsy3km`, sahibin isteği: "düz renk bi tişört ve uygun bir pantolon ayakkabı ve saçla başlasın … her hesap açanda bu farklı olsun … yap ve merge et")
 - `creator3d/engine/starterLook.ts`: cinsiyet, düz tişört, ona uyan pantolon, ayakkabı, saç ve göz rengi hesabın kimliğinden çekilir (3.800 görünüm; aynı hesap hep aynısını görür). Kadın/erkek kartına basınca öbür beden de bu şekilde giyinik gelir. Kayıtlı avatarlar değişmez.
 - Bulunan hata: cihazdaki taslak hesaba bağlı değildi; aynı telefonda açılan ikinci hesap öncekinin avatarı ve adıyla başlıyordu. Taslağın artık sahibi var (`owner`, `lookFor`). Hesapsız kaydedilen avatar ilk hesaba taşınır.
 - Sınır: kütüphanede beden başına iki düz tişört var (kadın pembe, siyah; erkek beyaz, lacivert). Durum: `CODE_COMPLETE`, masaüstü Chromium'da görüldü; gerçek yeni hesapla ve telefonda denenmedi.

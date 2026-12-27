@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
@@ -26,6 +26,10 @@ const PAD = 6;
 const GAP = 8;
 const WIDTH = 232;
 const SIDE = 12;
+/** Strong enough that nothing behind the menu can be read. */
+const BLUR = 45;
+
+const AnimatedBlur = BlurViewNative ? Animated.createAnimatedComponent(BlurViewNative) : null;
 
 interface ContextMenuProps {
   anchor: MenuAnchor;
@@ -49,7 +53,7 @@ interface ContextMenuProps {
 export function ContextMenu({ anchor, align, children, bar, barHeight = 0, header, actions, onClose }: ContextMenuProps) {
   const t = useT();
   const { colors, isDark, shadow } = useTheme();
-  const { mode } = useGlass();
+  const { blurBehind } = useGlass();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
   const reduce = useReducedMotion();
@@ -72,13 +76,15 @@ export function ContextMenu({ anchor, align, children, bar, barHeight = 0, heade
   const fade = useAnimatedStyle(() => ({ opacity: shown.value }));
   const barStyle = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ scale: grown.value }] }));
   const lift = useAnimatedStyle(() => ({ transform: [{ translateY: (1 - shown.value) * (anchor.y - place.top) }] }));
-  const Blur = mode === 'flat' ? null : BlurViewNative;
+  // The blur grows by its own strength: inside a view that fades in, neither iOS nor a browser draws it.
+  const blur = useAnimatedProps(() => ({ intensity: shown.value * BLUR }));
+  const Blur = blurBehind ? AnimatedBlur : null;
 
   return (
     <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={onClose}>
       <View style={{ flex: 1 }} accessibilityViewIsModal>
+        {Blur ? <Blur animatedProps={blur} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
         <Animated.View style={[StyleSheet.absoluteFill, fade]}>
-          {Blur ? <Blur intensity={28} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
           <Pressable accessibilityRole="button" accessibilityLabel={t('common.shared.close')} onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(colors.background, Blur ? 0.25 : 0.6) }]} />
         </Animated.View>
 
