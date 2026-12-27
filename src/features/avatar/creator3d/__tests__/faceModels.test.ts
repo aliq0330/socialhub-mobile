@@ -102,10 +102,10 @@ describe('the face model in the avatar config', () => {
   });
   it('a face model stays with its body: it goes at a change of body and comes back with it, while the sliders, the colours and the wings stay on', () => {
     const c = normalizeCreatorConfig({ sex: 'male', faceId: 'male_sharp', hair: 'male_hair_quiff', wings: 'celestial', face: { cheeks: 0.5 }, lipColor: 'rose', updatedAt: 'a' });
-    const woman = changeBody(c, 'female', { male: outfitOf(c), female: {} });
+    const woman = changeBody(c, 'female', { male: outfitOf(c), female: {} }, 'u');
     assert.deepEqual(woman, normalizeCreatorConfig({ sex: 'female', wings: 'celestial', face: { cheeks: 0.5 }, lipColor: 'rose', updatedAt: 'a' }));
-    assert.ok(creatorConfigsEqual(changeBody({ ...woman, faceId: 'female_round' }, 'male', { male: outfitOf(c) }), c));
-    assert.equal(changeBody(c, 'female', { female: { faceId: 'male_soft' } }).faceId, undefined);
+    assert.ok(creatorConfigsEqual(changeBody({ ...woman, faceId: 'female_round' }, 'male', { male: outfitOf(c) }, 'u'), c));
+    assert.equal(changeBody(c, 'female', { female: { faceId: 'male_soft' } }, 'u').faceId, undefined);
   });
   it('every face has an English and a Turkish name', () => {
     for (const id of ['original', ...FACE_IDS]) for (const l of ['en', 'tr'] as const) assert.ok(rawMessage(l, `avatarCreator.faceModel.${id}`), `${l} ${id}`);

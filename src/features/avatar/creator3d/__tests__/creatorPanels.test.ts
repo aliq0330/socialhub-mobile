@@ -7,9 +7,10 @@ import { rawMessage } from '../../../../core/i18n/translate.ts';
 import { CLOTHES } from '../engine/clothes.ts';
 import { createDefaultCreatorConfig, creatorConfigsEqual } from '../engine/config.ts';
 import { COSTUMES } from '../engine/costumes.ts';
-import { CREATOR_CLIPS, CREATOR_EYE_COLORS, MAX_UNDO, change, changeBody, firstConfig, outfitOf, rulerTick, rulerValue, signedPercent, startHistory, undo } from '../engine/creatorPanels.ts';
+import { CREATOR_CLIPS, CREATOR_EYE_COLORS, MAX_UNDO, change, changeBody, outfitOf, rulerTick, rulerValue, signedPercent, startHistory, undo } from '../engine/creatorPanels.ts';
 import { EYE_COLOR_IDS, FACE_GROUPS, FACE_SLIDERS } from '../engine/face.ts';
 import { DESIGN_HEIGHT, clampPitch, clampZoom, layoutFor, lettering, mapY, shortestTurn, studioCamera, studioShot, STUDIO_FOV, upperCase, wrapDegrees } from '../engine/studioShot.ts';
+import { STARTER_RACKS, starterConfig, starterOutfit } from '../engine/starterLook.ts';
 import { AVATAR_CLIPS, FACE_IDS, SEXES, WING_IDS } from '../engine/types.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..', '..', '..');
@@ -80,20 +81,40 @@ describe('the panels', () => {
 
 describe('changing the body', () => {
   it('nobody starts undressed, and each body comes back in what it wore', () => {
-    for (const sex of SEXES) assert.ok(firstConfig(sex).top && firstConfig(sex).bottom && firstConfig(sex).shoes, sex);
-    const woman = { ...firstConfig('female'), bottom: 'female_bottom_plaid_skirt' as const, wings: 'celestial' as const };
-    const man = changeBody(woman, 'male', { female: outfitOf(woman) });
+    const woman = { ...createDefaultCreatorConfig('female'), ...starterOutfit('female', 'u'), bottom: 'female_bottom_plaid_skirt' as const, wings: 'celestial' as const };
+    const man = changeBody(woman, 'male', { female: outfitOf(woman) }, 'u');
     assert.equal(man.sex, 'male');
-    assert.equal(man.top, 'male_sweater_taupe_knit');
-    assert.equal(man.bottom, 'male_bottom_blue_jeans');
+    assert.deepEqual(outfitOf(man), starterOutfit('male', 'u'));
     assert.equal(man.wings, 'celestial');
     // a garment never crosses over to the other body
     for (const id of Object.values(outfitOf(man))) assert.ok(id.startsWith('male_'), id);
-    const back = changeBody(man, 'female', { female: outfitOf(woman) });
+    const back = changeBody(man, 'female', { female: outfitOf(woman) }, 'u');
     assert.ok(creatorConfigsEqual(back, woman));
   });
   it('a body whose clothes were all taken off comes back like that', () => {
-    assert.equal(changeBody(firstConfig('male'), 'female', { female: {} }).top, undefined);
+    assert.equal(changeBody(createDefaultCreatorConfig('male'), 'female', { female: {} }, 'u').top, undefined);
+  });
+});
+
+describe('the avatar a new account starts with', () => {
+  const accounts = Array.from({ length: 2000 }, (_, i) => `0b7c3f2e-9d41-4c55-8a10-${i.toString(16).padStart(12, '0')}`);
+  it('is dressed from hair to shoes in garments of its own body, and stays the same for the account', () => {
+    for (const id of accounts) {
+      const c = starterConfig(id);
+      for (const slot of ['top', 'bottom', 'shoes', 'hair'] as const) assert.ok(CLOTHES.some((g) => g.id === c[slot] && g.sex === c.sex && g.slot === slot), `${id} ${slot}`);
+      assert.deepEqual(c, starterConfig(id));
+    }
+  });
+  it('differs from account to account: both bodies, every garment on the racks, hundreds of looks', () => {
+    const looks = accounts.map(starterConfig);
+    assert.ok(new Set(looks.map((c) => JSON.stringify(c))).size > 1000);
+    for (const sex of SEXES) {
+      const own = looks.filter((c) => c.sex === sex);
+      assert.ok(own.length > 800, sex);
+      const rack = STARTER_RACKS[sex];
+      const worn = new Set(own.flatMap((c) => Object.values(outfitOf(c))));
+      for (const id of [...rack.tops.flatMap(([top, bottoms]) => [top, ...bottoms]), ...rack.shoes, ...rack.hair]) assert.ok(worn.has(id), id);
+    }
   });
 });
 

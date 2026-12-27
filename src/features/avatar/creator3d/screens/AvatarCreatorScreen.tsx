@@ -25,14 +25,15 @@ import { avatarClip } from '../engine/animations';
 import { putOn, withoutClothes } from '../engine/clothes';
 import { normalizeCreatorConfig } from '../engine/config';
 import { wearCostume, type CostumeDef } from '../engine/costumes';
-import { POSING_CLIP, SAVED_CLIP, change, changeBody, firstConfig, outfitOf, startHistory, undo, type Look, type Wardrobe } from '../engine/creatorPanels';
+import { POSING_CLIP, SAVED_CLIP, change, changeBody, outfitOf, startHistory, undo, type Look, type Wardrobe } from '../engine/creatorPanels';
 import { DESIGN_HEIGHT, PART_TURN, layoutFor, lettering, mapY, upperCase, wrapDegrees, type StudioFrame } from '../engine/studioShot';
+import { starterConfig } from '../engine/starterLook';
 import type { AvatarClipId, AvatarCreatorConfig, ClothId, ClothSlot, Sex, WingId } from '../engine/types';
 import { creatorKeys } from '../hooks/creatorQueries';
 import { setStageSink } from '../runtime/stage';
 import { creatorConfigService } from '../services';
 import { clearCrumb, writeCrumb } from '../services/launchGuardStore';
-import { cleanName } from '../store/creatorLocal';
+import { GUEST, cleanName, lookFor } from '../store/creatorLocal';
 import { useCreatorStore } from '../store/creatorStore';
 
 type Part = 'body' | 'face' | 'clothes' | 'animation';
@@ -44,9 +45,9 @@ const EASE = cubicBezier(0.2, 0.8, 0.2, 1);
 /** Wider screens (web, tablet): the panels keep a phone's width in the middle. */
 const MAX_WIDTH = 460;
 
-function firstLook(): Look {
-  const s = useCreatorStore.getState();
-  return { config: s.draft ?? s.saved ?? firstConfig('female'), name: s.name };
+/** The look somebody left off with on this device, or the one this account starts with. */
+function firstLook(owner: string, fresh: boolean, seed: string): Look {
+  return lookFor(useCreatorStore.getState(), owner, fresh) ?? { config: starterConfig(seed), name: '' };
 }
 
 /**
@@ -83,7 +84,10 @@ export function AvatarCreatorScreen() {
     };
   }, [required]);
 
-  const [history, setHistory] = useState(() => startHistory(firstLook()));
+  const owner = userId ?? GUEST;
+  /** Draws the starting look: the account (guests do not reach this screen; without an id chance decides). */
+  const [seed] = useState(() => userId ?? `${GUEST}:${Math.random()}`);
+  const [history, setHistory] = useState(() => startHistory(firstLook(owner, required, seed)));
   const { config, name } = history.look;
   const [part, setPart] = useState<Part>('body');
   const [wardrobePart, setWardrobePart] = useState<WardrobePart>('top');
@@ -112,17 +116,17 @@ export function AvatarCreatorScreen() {
     void creatorConfigService.load(userId).then((r) => {
       if (!r.ok || !r.value) return;
       const local = useCreatorStore.getState();
-      if (local.savedAt && local.savedAt >= r.value.config.updatedAt) return;
+      if (local.owner === userId && local.savedAt && local.savedAt >= r.value.config.updatedAt) return;
       const { config: saved, name: savedName } = r.value;
       setHistory((h) => startHistory({ config: saved, name: savedName || h.look.name }));
-      useCreatorStore.getState().markSaved(saved, savedName, saved.updatedAt);
+      useCreatorStore.getState().markSaved(saved, savedName, saved.updatedAt, userId);
     });
   }, [userId]);
 
   // the device draft follows every change
   useEffect(() => {
-    useCreatorStore.getState().setDraft(config, cleanName(name));
-  }, [config, name]);
+    useCreatorStore.getState().setDraft(config, cleanName(name), owner);
+  }, [config, name, owner]);
 
   const onStatus = useCallback((s: StageStatus, e: string | null) => {
     setStatus(s);
@@ -155,7 +159,7 @@ export function AvatarCreatorScreen() {
   const pickSex = (sex: Sex) => {
     if (sex === config.sex) return;
     wardrobe.current[config.sex] = outfitOf(config);
-    edit({ config: changeBody(config, sex, wardrobe.current) });
+    edit({ config: changeBody(config, sex, wardrobe.current, seed) });
   };
   const pickCloth = (slot: ClothSlot, id: ClothId | null) => {
     edit({ config: putOn(config, slot, id) });
@@ -179,7 +183,7 @@ export function AvatarCreatorScreen() {
     const at = new Date().toISOString();
     const saved = normalizeCreatorConfig({ ...config, updatedAt: at });
     const clean = cleanName(name);
-    useCreatorStore.getState().markSaved(saved, clean, at);
+    useCreatorStore.getState().markSaved(saved, clean, at, owner);
     if (!userId) {
       celebrate(t('avatarCreator.ui.savedLocalSignedOut'));
       return;
