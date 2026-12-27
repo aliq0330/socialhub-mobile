@@ -56,6 +56,26 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     base: 'clothes/female_top_pink_tee_base.jpg',
     normal: 'clothes/female_top_pink_tee_normal.jpg',
   },
+  female_top_green_tee: {
+    mesh: 'clothes/female_top_pink_tee.glb',
+    base: 'clothes/female_top_green_tee_base.jpg',
+    normal: 'clothes/female_top_pink_tee_normal.jpg',
+  },
+  female_top_yellow_tee: {
+    mesh: 'clothes/female_top_pink_tee.glb',
+    base: 'clothes/female_top_yellow_tee_base.jpg',
+    normal: 'clothes/female_top_pink_tee_normal.jpg',
+  },
+  female_top_grey_tee: {
+    mesh: 'clothes/female_top_pink_tee.glb',
+    base: 'clothes/female_top_grey_tee_base.jpg',
+    normal: 'clothes/female_top_pink_tee_normal.jpg',
+  },
+  female_top_burgundy_tee: {
+    mesh: 'clothes/female_top_pink_tee.glb',
+    base: 'clothes/female_top_burgundy_tee_base.jpg',
+    normal: 'clothes/female_top_pink_tee_normal.jpg',
+  },
   female_top_striped_shirt: {
     mesh: 'clothes/female_top_striped_shirt.glb',
     base: 'clothes/female_top_striped_shirt_base.jpg',
@@ -259,6 +279,26 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
   male_top_white_tee: {
     mesh: 'clothes/male_top_white_tee.glb',
     base: 'clothes/male_top_white_tee_base.jpg',
+    normal: 'clothes/male_top_white_tee_normal.jpg',
+  },
+  male_top_green_tee: {
+    mesh: 'clothes/male_top_white_tee.glb',
+    base: 'clothes/male_top_green_tee_base.jpg',
+    normal: 'clothes/male_top_white_tee_normal.jpg',
+  },
+  male_top_yellow_tee: {
+    mesh: 'clothes/male_top_white_tee.glb',
+    base: 'clothes/male_top_yellow_tee_base.jpg',
+    normal: 'clothes/male_top_white_tee_normal.jpg',
+  },
+  male_top_grey_tee: {
+    mesh: 'clothes/male_top_white_tee.glb',
+    base: 'clothes/male_top_grey_tee_base.jpg',
+    normal: 'clothes/male_top_white_tee_normal.jpg',
+  },
+  male_top_burgundy_tee: {
+    mesh: 'clothes/male_top_white_tee.glb',
+    base: 'clothes/male_top_burgundy_tee_base.jpg',
     normal: 'clothes/male_top_white_tee_normal.jpg',
   },
   male_top_striped_shirt: {

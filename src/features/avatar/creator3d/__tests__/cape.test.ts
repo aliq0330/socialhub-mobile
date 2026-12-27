@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { CAPE_COLS, CAPE_HELD_ROWS, CAPE_POINTS, CAPE_ROWS, capeNormals, createCapeCloth, createHeadwind, smoothCape, type CapeFrame } from '../engine/cape.ts';
-import { CLOTH_IDS } from '../engine/types.ts';
+import { CLOTHES } from '../engine/clothes.ts';
 
 /** A cape on a body that stands at x, z and looks along +z: from the shoulders (1.5 m) down to 0.15 m, a little away from the back. */
 function hung(x = 0, z = 0): Float32Array {
@@ -124,7 +124,7 @@ describe('the polished costumes (tools/avatars/polish)', () => {
   const caped = ['female_top_black_knight', 'female_top_elf', 'female_top_princess', 'female_top_queen', 'female_top_spartan', 'female_top_witch', 'male_top_black_knight', 'male_top_king', 'male_top_royal_guard', 'male_top_spartan'];
   it('every caped costume knows the place of its cloth on the cape, over the whole net; nothing else has a cape', () => {
     const found: string[] = [];
-    for (const id of CLOTH_IDS) {
+    for (const { id } of CLOTHES.filter((c) => !c.dyeOf)) {
       const data = readFileSync(join(folder, `${id}.glb`));
       const length = data.readUInt32LE(12);
       const doc = JSON.parse(data.toString('utf8', 20, 20 + length)) as {

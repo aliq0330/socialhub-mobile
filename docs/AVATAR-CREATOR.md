@@ -159,6 +159,8 @@ Choice: Character screen > Clothes tab > "Wings" (None / Göksel kanatlar). Cost
 7.1 MB; the test limit went from 6 to 7.5 MB for the wings, and to 8.5 MB on 2026-12-21 for the woman's puffer coat: 7.6 MB with it).
 
 ### 80 free clothes and hairs (2026-12-22)
+**More colours (2026-12-27):** a garment with `dyeOf` is another one in a new colour: it shares mesh and normal map and has only its own flat `_base.jpg` (`tools/free-clothes/dye.py`; the plain tees in green, yellow, grey, burgundy).
+
 Ten hairs, tops, bottoms and pairs of shoes for each body, adapted from the MakeHuman community's CC0 / CC BY packs by `tools/free-clothes/` (its
 README says how; sources and licences: `assets/avatars/THIRD_PARTY.md`). 20.2 MB together (at most 436 KB each); `assets/avatars` is now 28.2 MB and
 its limit went from 8.5 to **30 MB**: the first app update after this downloads about 20 MB more. A dressed avatar draws typically 29,000-34,000 triangles (worst

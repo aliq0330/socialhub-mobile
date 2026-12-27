@@ -2138,9 +2138,14 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Görülen, düzeltilmeyen (yalnız web taklidinde):** uzun basıp parmağı kaldırınca tarayıcı dokunuşu açılan tepki çubuğuna düşebiliyor; çıkartma ekranı hiç açılmadan da oluyor. Telefonda görülüp görülmediği bilinmiyor.
 
 ## 10fw. Her hesap farklı bir başlangıç avatarıyla açılır (2026-12-27, dal `claude/sleepy-ptolemy-xsy3km`, sahibin isteği: "düz renk bi tişört ve uygun bir pantolon ayakkabı ve saçla başlasın … her hesap açanda bu farklı olsun … yap ve merge et")
-- `creator3d/engine/starterLook.ts`: cinsiyet, düz tişört, ona uyan pantolon, ayakkabı, saç ve göz rengi hesabın kimliğinden çekilir (3.800 görünüm; aynı hesap hep aynısını görür). Kadın/erkek kartına basınca öbür beden de bu şekilde giyinik gelir. Kayıtlı avatarlar değişmez.
+- `creator3d/engine/starterLook.ts`: cinsiyet, düz tişört, ona uyan pantolon, ayakkabı, saç ve göz rengi hesabın kimliğinden çekilir (3.800 görünüm, yeni tişört renkleriyle 10.200: bölüm 10fx; aynı hesap hep aynısını görür). Kadın/erkek kartına basınca öbür beden de bu şekilde giyinik gelir. Kayıtlı avatarlar değişmez.
 - Bulunan hata: cihazdaki taslak hesaba bağlı değildi; aynı telefonda açılan ikinci hesap öncekinin avatarı ve adıyla başlıyordu. Taslağın artık sahibi var (`owner`, `lookFor`). Hesapsız kaydedilen avatar ilk hesaba taşınır.
 - Sınır: kütüphanede beden başına iki düz tişört var (kadın pembe, siyah; erkek beyaz, lacivert). Durum: `CODE_COMPLETE`, masaüstü Chromium'da görüldü; gerçek yeni hesapla ve telefonda denenmedi.
+
+## 10fx. Düz tişörtlerin yeni renkleri (2026-12-27, dal `claude/sleepy-ptolemy-xsy3km`, sahibin isteği: "Evet yeni tişört renklerini ekle ve merge et")
+- Kadın ve erkeğe yeşil, sarı, gri ve bordo tişört (8 kıyafet, kredi harcanmadı). Pudra ve beyaz tişörtün modelini ve kıvrımlarını paylaşırlar (`dyeOf`), kendilerinin yalnız küçük renk resmi vardır (`tools/free-clothes/dye.py`). Kıyafet listesinde ve yeni hesapların başlangıç kombinlerinde (`starterLook.ts`) kullanılırlar.
+- Bu oturumun önceki işi (10fw) PR [#225](https://github.com/aliq0330/socialhub-mobile/pull/225) ile **MERGED** (Deploy yeşil).
+- Durum: `CODE_COMPLETE`, masaüstü Chromium'da görüldü; telefonda denenmedi. Eski uygulama sürümü yeni tişörtü tanımaz ve üstü boş gösterir (güncellenince düzelir).
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-27 (yüz dokuzuncu kayıt)

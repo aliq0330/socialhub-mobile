@@ -20,6 +20,10 @@ export const STARTER_RACKS: Readonly<Record<Sex, Rack>> = {
   female: {
     tops: [
       ['female_top_pink_tee', ['female_bottom_blue_skinny_jeans', 'female_bottom_black_leggings', 'female_bottom_khaki_cargo', 'female_bottom_cream_trousers']],
+      ['female_top_green_tee', ['female_bottom_blue_skinny_jeans', 'female_bottom_black_leggings', 'female_bottom_cream_trousers']],
+      ['female_top_yellow_tee', ['female_bottom_blue_skinny_jeans', 'female_bottom_black_leggings', 'female_bottom_cream_trousers']],
+      ['female_top_grey_tee', ['female_bottom_blue_skinny_jeans', 'female_bottom_black_leggings', 'female_bottom_khaki_cargo', 'female_bottom_cream_trousers']],
+      ['female_top_burgundy_tee', ['female_bottom_blue_skinny_jeans', 'female_bottom_black_leggings', 'female_bottom_khaki_cargo', 'female_bottom_cream_trousers']],
       ['female_top_black_crop_tee', ['female_bottom_blue_skinny_jeans', 'female_bottom_khaki_cargo', 'female_bottom_cream_trousers', 'female_bottom_black_leggings']],
     ],
     shoes: ['female_shoes_white_sneakers', 'female_shoes_black_runners', 'female_shoes_slip_ons', 'female_shoes_purple_high_tops'],
@@ -28,6 +32,10 @@ export const STARTER_RACKS: Readonly<Record<Sex, Rack>> = {
   male: {
     tops: [
       ['male_top_white_tee', ['male_bottom_blue_jeans', 'male_bottom_black_jeans', 'male_bottom_washed_jeans', 'male_bottom_beige_chinos', 'male_bottom_khaki_cargo', 'male_bottom_navy_trousers']],
+      ['male_top_green_tee', ['male_bottom_blue_jeans', 'male_bottom_black_jeans', 'male_bottom_washed_jeans', 'male_bottom_beige_chinos']],
+      ['male_top_yellow_tee', ['male_bottom_blue_jeans', 'male_bottom_black_jeans', 'male_bottom_washed_jeans', 'male_bottom_navy_trousers']],
+      ['male_top_grey_tee', ['male_bottom_blue_jeans', 'male_bottom_black_jeans', 'male_bottom_beige_chinos', 'male_bottom_khaki_cargo', 'male_bottom_navy_trousers']],
+      ['male_top_burgundy_tee', ['male_bottom_blue_jeans', 'male_bottom_black_jeans', 'male_bottom_washed_jeans', 'male_bottom_beige_chinos', 'male_bottom_khaki_cargo']],
       ['male_top_navy_polo', ['male_bottom_black_jeans', 'male_bottom_washed_jeans', 'male_bottom_beige_chinos', 'male_bottom_khaki_cargo', 'male_bottom_grey_wool_trousers']],
     ],
     shoes: ['male_shoes_white_sneakers', 'male_shoes_black_runners', 'male_shoes_slip_ons', 'male_shoes_high_tops'],
