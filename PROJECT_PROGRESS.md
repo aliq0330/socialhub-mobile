@@ -315,6 +315,12 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 - **Kontrol:** `tsc` temiz, `npm test` 3227/3227, değişen dosyada lint temiz (depo genelindeki 5 lint hatası başka dosyalarda, ör. kurulmamış `server/voice` paketleri).
 - **Doğrulanmadı:** telefonda da tarayıcıda da görülmedi. Deneysel "yerel iOS görünümü" (UIKit sayfası) değişmedi.
 
+## 10fz. Değerlendirme: Claude Code Game Studios şablonu (2026-12-27, dal `claude/wonderful-hawking-1gy24n`, sahibin sorusu: "bu repo bizim işimize yarar mi bir bak")
+
+- **Bakılan:** `Donchitos/Claude-Code-Game-Studios` (MIT, sürüm 1.3.0, `abc0de7`): sıfırdan oyun projesi açmak için şablon (49 ajan, 78 beceri klasörü, kancalar; Web, Godot, Unity, Unreal). React Native / Expo yolu yok.
+- **Öneri:** projeye kurulmasın (kendi `CLAUDE.md`'si, klasör düzeni ve "her dosyadan önce sor" akışı bizimkiyle çakışır). Belki örnek alınabilecekler: `soak-test` (uzun süre oynatma denemesi) ve `playtest-report`. Sahibin kararı bekleniyor; projeye dosya kopyalanmadı.
+- **Yapılmadı:** şablon çalıştırılmadı; dosyalarının yalnız küçük bir bölümü açılıp okundu.
+
 ## 9. Git ve PR geçmişi
 | PR | Dal | Durum | Özet |
 | --- | --- | --- | --- |
