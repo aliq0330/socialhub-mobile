@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { GLASS_INTENSITIES, glassSpec, isGlassIntensity, isGlassSetting, liteGlass, resolveGlassMode, withAlpha, type GlassEnv } from '../glass.ts';
+import { canBlurBehind, GLASS_INTENSITIES, glassSpec, isGlassIntensity, isGlassSetting, liteGlass, resolveGlassMode, withAlpha, type GlassEnv } from '../glass.ts';
 
 const env = (over: Partial<GlassEnv>): GlassEnv => ({ os: 'ios', nativeGlass: true, reduceTransparency: false, ...over });
 
@@ -108,5 +108,14 @@ describe('palettes', () => {
       assert.match(c.primary, /^#[0-9a-fA-F]{6}$/);
       assert.match(c.info, /^#[0-9a-fA-F]{6}$/);
     }
+  });
+});
+
+describe('canBlurBehind', () => {
+  it('an iPhone and the web blur the screen behind a menu; "Reduce Transparency" and Android do not', () => {
+    assert.equal(canBlurBehind({ os: 'ios', reduceTransparency: false }), true);
+    assert.equal(canBlurBehind({ os: 'web', reduceTransparency: false }), true);
+    assert.equal(canBlurBehind({ os: 'ios', reduceTransparency: true }), false);
+    assert.equal(canBlurBehind({ os: 'android', reduceTransparency: false }), false);
   });
 });

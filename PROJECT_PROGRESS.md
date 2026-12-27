@@ -2129,6 +2129,12 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - Bilinen: çıplak bacakla giyilen kahverengi ve krem bilek botunda bacak botun kenarından biraz taşar (3D modelde eskiden beri); resimlerde bot üstte çizilir, canlı karakterde duruyor.
 - Durum: `UI_ONLY`, masaüstü Chromium'da görüldü; telefonda denenmedi.
 
+## 10fv. Sohbet: uzun basınca bulanık arka plan, çıkartma ekranı kapanıyor (2026-12-27, dal `claude/kind-fermat-c0odef`, sahibin isteği ve birleştirme onayı: "arkaplan bulanıklaşsın ... kapansın", "Başla yap bitirince merge et")
+- **Bulanıklık:** `ContextMenu` cam görünümü "düz" iken (Cam efekti Kapalı ya da iOS "Saydamlığı Azalt") yalnız karartıyordu; sahibin görüntüsündeki renkler buna uyuyor. Artık cam ayarına bağlı değil (`canBlurBehind`, `useGlass().blurBehind`), daha güçlü (28 → 45) ve solan bir görünümün içinde değil, kendi gücüyle büyür. "Saydamlığı Azalt" açıkken ve Android'de eskisi gibi karartma.
+- **Çıkartma ekranı:** açık olup olmadığını artık `ChatRoomView` tutar. Mesajların yanındaki boşluğa dokununca kapanır (sürüklemek kapatmaz); mesaja uzun basınca önce kapanır, mesajın yeri sonra ölçülür, menü yeni yerinde açılır.
+- **Test:** `tsc` temiz, `npm test` 3228/3228, `i18n:check` geçti; lint'te yalnız kurulu olmayan `enkaz` / `server/voice` paketlerinin 5 çözümleme hatası. Web derlemesi telefon boyutunda, dokunma olaylarıyla, Cam efekti Kapalı iken denendi (demo sohbet). Etiket: `UI_ONLY`. **Telefonda denenmedi (Doğrulanması gerekiyor).**
+- **Görülen, düzeltilmeyen (yalnız web taklidinde):** uzun basıp parmağı kaldırınca tarayıcı dokunuşu açılan tepki çubuğuna düşebiliyor; çıkartma ekranı hiç açılmadan da oluyor. Telefonda görülüp görülmediği bilinmiyor.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-27 (yüz dokuzuncu kayıt)
 - **Görev:** Uygulamanın adı ve maskotu Catpa (bölüm 10ft).

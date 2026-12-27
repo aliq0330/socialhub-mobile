@@ -3,15 +3,17 @@ import { AccessibilityInfo, Platform } from 'react-native';
 
 import { useSettingsStore } from '@/store/settingsStore';
 
-import { resolveGlassMode, type GlassIntensity, type GlassMode } from './glass';
+import { canBlurBehind, resolveGlassMode, type GlassIntensity, type GlassMode } from './glass';
 import { BlurViewNative, systemHasLiquidGlass } from './glassModules';
 
 interface GlassState {
   mode: GlassMode;
   intensity: GlassIntensity;
+  /** A press-and-hold menu blurs the screen behind it, whatever the glass setting says. */
+  blurBehind: boolean;
 }
 
-const GlassContext = createContext<GlassState>({ mode: 'flat', intensity: 'regular' });
+const GlassContext = createContext<GlassState>({ mode: 'flat', intensity: 'regular', blurBehind: false });
 
 /** Decides the glass look once for the whole app (device, setting, "Reduce Transparency") so every surface agrees and no surface listens on its own. */
 export function GlassProvider({ children }: { children: ReactNode }) {
@@ -35,14 +37,14 @@ export function GlassProvider({ children }: { children: ReactNode }) {
     () => {
       const mode = resolveGlassMode({ os: Platform.OS, nativeGlass, reduceTransparency }, setting);
       // No blur module in this app build: the look steps down to flat.
-      return { mode: mode === 'blur' && !BlurViewNative ? 'flat' : mode, intensity };
+      return { mode: mode === 'blur' && !BlurViewNative ? 'flat' : mode, intensity, blurBehind: BlurViewNative !== null && canBlurBehind({ os: Platform.OS, reduceTransparency }) };
     },
     [nativeGlass, reduceTransparency, setting, intensity],
   );
   return <GlassContext.Provider value={value}>{children}</GlassContext.Provider>;
 }
 
-const FLAT: GlassState = { mode: 'flat', intensity: 'regular' };
+const FLAT: GlassState = { mode: 'flat', intensity: 'regular', blurBehind: false };
 
 /** Solid surfaces below this point: a game look paints its own controls (`GameLookProvider`), glass would tint them with the system's colours. */
 export function FlatGlassProvider({ children }: { children: ReactNode }) {

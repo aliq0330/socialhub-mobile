@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Keyboard, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Keyboard, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 
 import { formatDate, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
@@ -70,6 +70,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
   /** The reaction I gave last: it is shown big over its message once. */
   const [burst, setBurst] = useState<{ id: string; n: number; emoji: string } | null>(null);
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
+  const [stickers, setStickers] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   const list = useRef<FlatList<ChatMessage>>(null);
@@ -105,11 +106,18 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
   };
 
   const canReply = readOnlyReason === null;
-  const openMenu = (message: ChatMessage, anchor: MenuAnchor) => {
+  const openMenu = (message: ChatMessage, measure: (then: (anchor: MenuAnchor) => void) => void) => {
     tapFeedback('medium');
     Keyboard.dismiss();
-    setSelected({ message, anchor });
+    const show = () => measure((anchor) => setSelected({ message, anchor }));
+    if (!stickers) return show();
+    // The list grows when the stickers go: the message is measured where it stands afterwards.
+    setStickers(false);
+    return requestAnimationFrame(() => requestAnimationFrame(show));
   };
+  /** A tap beside the messages puts the stickers away, as the list itself does with the keyboard; a drag only scrolls. */
+  const touch = useRef({ x: 0, y: 0 });
+  const isTap = (e: GestureResponderEvent) => Math.hypot(e.nativeEvent.pageX - touch.current.x, e.nativeEvent.pageY - touch.current.y) < 10;
   const react = (message: ChatMessage, emoji: string) => {
     tapFeedback();
     if (!message.reactions.some((r) => r.emoji === emoji && r.mine)) setBurst((b) => ({ id: message.id, n: (b?.n ?? 0) + 1, emoji }));
@@ -166,7 +174,12 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
         </View>
       ) : null}
       {notice ? <View style={{ padding: 12 }}><Notice tone="info" message={notice} /></View> : null}
-      <View style={{ flex: 1 }}>
+      <View
+        style={{ flex: 1 }}
+        onStartShouldSetResponder={() => stickers}
+        onResponderGrant={(e) => { touch.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }; }}
+        onResponderRelease={(e) => { if (isTap(e)) setStickers(false); }}
+      >
       <FlatList
         ref={list}
         style={{ flex: 1 }}
@@ -236,6 +249,8 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
         replyTo={replyTo}
         editing={editing}
         attachmentsEnabled={!isDemoChat}
+        stickers={stickers}
+        onStickers={setStickers}
         onCancelContext={() => { setReplyTo(null); setEditing(null); }}
         onSendText={(text) => { void room.send({ type: 'text', content: text, replyTo, mentions: resolveMentions(text, others) }); setReplyTo(null); toLatest(false); }}
         onSendSticker={(sticker) => { void room.send({ type: 'text', content: stickerEmoji(sticker), sticker, replyTo }); setReplyTo(null); toLatest(false); }}
