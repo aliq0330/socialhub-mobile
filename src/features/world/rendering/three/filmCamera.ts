@@ -10,13 +10,14 @@ const EYE = 1.32;
 
 /**
  * Looks at a wall screen from one's place. The camera looks along +z exactly, so the screen stays a true rectangle whatever seat one has, and
- * the picture is moved (view offset) until the screen stands in the middle, a little above it.
+ * the picture is moved (view offset) until the screen stands in the middle, a little above it. `fit`: until it stands behind that place instead, as high as it
+ * (`scale`: pixels of the picture per point).
  */
-export function filmCamera(camera: THREE.PerspectiveCamera, s: WallScreen, at: { x: number; z: number }, ground: number, w: number, h: number): void {
+export function filmCamera(camera: THREE.PerspectiveCamera, s: WallScreen, at: { x: number; z: number }, ground: number, w: number, h: number, fit: (ScreenRect & { scale: number }) | null = null): void {
   const away = Math.max(2.5, s.z - at.z);
   const aspect = w / h;
   // tangent of half the picture's height that lets the screen fill the wanted share
-  const tan = Math.max((s.x1 - s.x0) / (2 * away * WIDE * aspect), (s.y1 - s.y0) / (2 * away * HIGH));
+  const tan = fit ? (h * (s.y1 - s.y0)) / (2 * away * fit.height * fit.scale) : Math.max((s.x1 - s.x0) / (2 * away * WIDE * aspect), (s.y1 - s.y0) / (2 * away * HIGH));
   const eye = { x: at.x, y: ground + EYE };
   const middle = { x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2 };
   camera.fov = (2 * Math.atan(tan) * 180) / Math.PI;
@@ -25,8 +26,9 @@ export function filmCamera(camera: THREE.PerspectiveCamera, s: WallScreen, at: {
   camera.position.set(eye.x, eye.y, -at.z);
   camera.lookAt(eye.x, eye.y, -at.z - 10);
   const perMetre = h / (2 * tan * away);
-  const lift = w > h ? 0 : h * 0.1;
-  camera.setViewOffset(w, h, (middle.x - eye.x) * perMetre, -(middle.y - eye.y) * perMetre + lift, w, h);
+  const lift = fit ? h / 2 - (fit.top + fit.height / 2) * fit.scale : w > h ? 0 : h * 0.1;
+  const aside = fit ? w / 2 - (fit.left + fit.width / 2) * fit.scale : 0;
+  camera.setViewOffset(w, h, (middle.x - eye.x) * perMetre + aside, -(middle.y - eye.y) * perMetre + lift, w, h);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
 }

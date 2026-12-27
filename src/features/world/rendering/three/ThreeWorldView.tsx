@@ -476,7 +476,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         // squeezed against a wall the camera is where the player's head is: look past them, not through them
         const film = p.film ?? null;
         if (film) {
-          filmCamera(camera, film.screen, me, ground, sizeW, sizeH);
+          filmCamera(camera, film.screen, me, ground, sizeW, sizeH, film.fit ? { ...film.fit, scale: sizeH / p.height } : null);
           const rect = screenRect(camera, film.screen, p.width, p.height);
           const sig = `${rect.left}:${rect.top}:${rect.width}:${rect.height}`;
           if (sig !== filmSignature) {

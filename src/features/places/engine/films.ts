@@ -2,6 +2,8 @@
  * The films of the cinema (docs/PLACES.md §6): open films of the Blender Foundation, licensed CC BY, streamed from the Internet Archive. The database has the
  * same list (`cinema_films`), a test compares them.
  */
+import type { VideoNow } from './follow.ts';
+
 /** The best free seat of the hall: in the middle, a few rows from the screen. */
 export function bestSeat(seats: readonly { id: string; x: number; z: number }[], taken: ReadonlySet<string>): string | null {
   let best: { id: string; d: number } | null = null;
@@ -50,7 +52,20 @@ export interface CinemaNow {
   next: Show[];
   tickets: Readonly<Record<string, { times: number; stars: number | null }>>;
   stars: Readonly<Record<string, { mean: number; count: number }>>;
+  /** A private hall: the YouTube video on the screen, and those that wait. */
+  video: VideoNow | null;
+  list: readonly QueuedVideo[];
 }
+export interface QueuedVideo {
+  item: string;
+  video: string;
+  title: string;
+  channel: string;
+}
+const queued = (x: unknown): QueuedVideo | null => {
+  const r = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+  return typeof r.item === 'string' && typeof r.video === 'string' ? { item: r.item, video: r.video, title: String(r.title ?? ''), channel: String(r.channel ?? '') } : null;
+};
 
 export function readCinema(v: unknown, now: number): CinemaNow | null {
   if (!v || typeof v !== 'object') return null;
@@ -60,7 +75,11 @@ export function readCinema(v: unknown, now: number): CinemaNow | null {
   const at = (x: unknown) => Date.parse(String(x)) - skew;
   const map = <T>(x: unknown, f: (y: Record<string, unknown>) => T): Record<string, T> =>
     Object.fromEntries(Object.entries((x && typeof x === 'object' ? x : {}) as Record<string, Record<string, unknown>>).map(([k, y]) => [k, f(y)]));
+  const shown = queued(r.video);
+  const screen = r.video as Record<string, unknown>;
   return {
+    video: shown ? { ...shown, seconds: Number(screen.seconds) || null, playing: screen.playing === true, at: Number(screen.at) || 0, since: now } : null,
+    list: (Array.isArray(r.list) ? r.list : []).map(queued).filter((x) => x !== null),
     open: r.kind === 'open',
     show: typeof r.film === 'string' ? { film: r.film, startsAt: at(r.starts_at), endsAt: at(r.ends_at) } : null,
     next: (Array.isArray(r.next) ? (r.next as Record<string, unknown>[]) : []).map((s) => ({ film: String(s.film), startsAt: at(s.starts_at) })),

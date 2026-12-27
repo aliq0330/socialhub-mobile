@@ -130,7 +130,7 @@ test('the best seat of the cinema is in the middle, and the next best when it is
 });
 
 test('a film of the programme begins at its time, without asking the server again', () => {
-  const c = { open: true, show: { film: 'bunny', startsAt: 1_000, endsAt: 598_000 }, next: [{ film: 'steel', startsAt: 900_000 }, { film: 'sintel', startsAt: 1_900_000 }], tickets: {}, stars: {} };
+  const c = { open: true, show: { film: 'bunny', startsAt: 1_000, endsAt: 598_000 }, next: [{ film: 'steel', startsAt: 900_000 }, { film: 'sintel', startsAt: 1_900_000 }], tickets: {}, stars: {}, video: null, list: [] };
   assert.equal(showNow(c, 899_999)?.film, 'bunny');
   assert.deepEqual(showNow(c, 900_000), { film: 'steel', startsAt: 900_000, endsAt: 900_000 + 734_000 });
   assert.equal(showNow(c, 1_900_001)?.film, 'sintel');

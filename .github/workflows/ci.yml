@@ -81,7 +81,7 @@ jobs:
         run: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 lh && python3 supabase/verification/local_live_hints.py lh
       - name: Wind Couriers on a local database
         run: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 wc && python3 supabase/verification/local_wind_couriers.py wc
-      - name: Venues (rooms for coins, tables, club, cinema, weddings)
+      - name: Venues (rooms for coins, tables, club, cinema, YouTube, weddings)
         run: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 pl && python3 supabase/verification/local_places.py pl
       # reads the app's map layout with Node, which must run TypeScript files
       - uses: actions/setup-node@v4

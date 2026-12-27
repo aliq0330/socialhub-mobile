@@ -195,7 +195,7 @@ export default {
     },
     places: {
       title: 'Mekânlar ve etkinlikler',
-      text: 'Girdiğin odalar, odadaki konumun ve katıldığın etkinlikler tutulur. Bulunduğun mekânı arkadaşlarından gizleyebilirsin.',
+      text: 'Girdiğin odalar, odadaki konumun ve katıldığın etkinlikler tutulur. Bulunduğun mekânı arkadaşlarından gizleyebilirsin. Özel sinema odasında videolar YouTube’un kendi oynatıcısıyla açılır; o sırada Google’ın gizlilik politikası da geçerlidir.',
     },
     games: {
       title: 'Oyunlar ve ödüller',

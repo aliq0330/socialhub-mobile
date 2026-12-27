@@ -210,7 +210,7 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 4. **The server keeps the moment, the phone works out the rest** (music, film, ceremony): a start time and a step, never positions or seconds sent around.
 5. **Coins never go from person to person.** Treats and wedding presents are bought, shown and kept as a memory, never turned into coins.
 6. **Marriage:** two friends with the bond "Can Dost" or more, both in wedding clothes they bought, two witnesses; symbolic, for everybody alike, ended by either at any time; the page says so.
-7. **Music and films only with a free licence** (CC0, CC BY), listed in `tools/venues/media.json`, which feeds the app's credits.
+7. **Music and films only with a free licence** (CC0, CC BY), listed in `tools/venues/media.json`, which feeds the app's credits. The one exception (2026-12-27, the owner's choice): in a **private** cinema the host may show YouTube videos, only in YouTube's own player (`public/watch/index.html`), at least 200 x 200, with nothing of ours on it, its advertisements untouched, no sound without the picture, nothing downloaded; only the host fills the list. The open hall keeps the free films. The browser in the room opens YouTube only and nobody signs in there.
 8. Prices stand in the database (`place_prices`), the app asks for them; a price the person did not see is never taken (`price_changed`).
 
 ## G. Mandatory workflow of every task

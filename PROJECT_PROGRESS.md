@@ -82,7 +82,8 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Altı mekân, her birine özgü içerik, nikâh (2026-12-27, bölüm 10fz):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
+- **Özel sinema odasında YouTube (2026-12-27, bölüm 10ga):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda önce iki şey denenmeli: odanın içinde YouTube'da gezinme, videonun sesli ve takılmadan oynaması.
+- **Altı mekân, her birine özgü içerik, nikâh (2026-12-27, bölüm 10fz):** `CODE_COMPLETE`, PR #228 birleşti ve yayında (üç migration canlıda, EAS güncellemesi `9c39e6b2-8831-4674-807d-dff0aa998008`); telefonda denenmesi gerekiyor.
 - **Sohbette dosya ekranı ve birliktelik puanı (2026-12-27, bölüm 10fy):** `CODE_COMPLETE`, PR #227 birleşti; telefonda denenmesi gerekiyor.
 - **Hırsız Polis, çetenin kamyonu (2026-12-27, bölüm 10fs):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda ve gerçek oyuncularla denenmesi gerekiyor.
 - **Hırsız Polis (2026-12-26, bölüm 10fn):** mahallenin örnek görüntüsü hazır; sahip beğenirse oyuna geçilecek (yerine geçildi: 10fo).
@@ -2169,7 +2170,22 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (195/195, artık CI'da da koşar) + `WEB_TESTED` (yerel veritabanı ve oda sunucusuyla, iki üç kullanıcı; film deneme görüntüsüyle). **Doğrulanması gerekiyor:** telefonda hiçbiri denenmedi (video, ses, 3D hız); gerçek film adreslerinin telefonda açılması; ikiden çok gerçek kullanıcı; maçtan dönüş canlı hakemle.
 - **Yapılmadı:** oyun salonu turnuvası, kulüpte ayrı locaların kapatılması (yerine özel oda), sinemada yandakine fısıldama.
 
+## 10ga. Özel sinema odasında YouTube (2026-12-27, dal `claude/bold-shannon-7mxjo0`, sahibin isteği ve birleştirme onayı: "Başla, Sadece oda sahibi eklesin bitince merge et")
+- **Seçme:** oda sahibi "Video seç" ile odanın içinde YouTube'u açar (yalnız YouTube açılır, giriş yapılmaz), videoyu "Listeme ekle" ile sıraya koyar ya da bağlantı yapıştırır. En çok 20 video. Web sitesinde yalnız bağlantı (YouTube başka sitenin içinde açılmıyor). Anahtar ve arama kotası yok.
+- **İzleme:** YouTube'un kendi oynatıcısı duvar perdesinin önünde; herkes aynı saniyede. Durdurma, atlama, sıradaki yalnız oda sahibinde; YouTube'un kendi çubuğunu da kullanabilir. Reklam gören bitince yetişir. Açılamayan video atlanır.
+- **Süre:** oda süresi dolunca süren video ya da film sonuna kadar oynar (en çok 2 saat), yenisi başlamaz, oda 3 dakika sonra kapanır. Video odadan uzunsa sahibine bir kez sorulur.
+- **Kural:** RULES.md Q.7 değişti (yalnız özel odada, yalnız YouTube'un oynatıcısı). Gizlilik metnine YouTube eklendi.
+- Migration `20270218000000_cinema_youtube.sql` (geri alma ve `local_places.py` `youtube` bölümüyle); canlıya birleşince `deploy.yml` uygular.
+- Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (`youtube` 66/66, bütün mekânlar 347/347; birim testleri 3258) + `WEB_TESTED` (yerel veritabanı; iki kişiyle eş zamanlılık YouTube yerine geçen oynatıcıyla ölçüldü: fark 0 ile 0,5 sn; gerçek YouTube tek kişiyle dik ve yatayda oynadı; mobil YouTube sayfasında arama ve seçim adresten doğru okundu). iOS paketi derlendi.
+- **Doğrulanması gerekiyor:** telefonda hiç denenmedi: odanın içindeki YouTube tarayıcısı, videonun sesli ve takılmadan oynaması, tam ekran, arka plandan dönüş; gerçek YouTube ile iki telefon arasındaki fark; reklamlar.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-27 (yüz on ikinci kayıt)
+- **Görev:** Özel sinema odasında YouTube (bölüm 10ga).
+- **Önemli dosyalar:** `src/features/places/{engine/follow.ts,engine/youtube.ts,components/youtube/}`, `public/watch/index.html`, `supabase/migrations/20270218000000_cinema_youtube.sql`, `docs/PLACES.md`
+- **Son durum:** bölüm 10ga; sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-27 (yüz on birinci kayıt)
 - **Görev:** Altı mekân, her birine özgü içerik, nikâh, jetonlu özel oda (bölüm 10fz).
 - **Önemli dosyalar:** `src/features/places/`, `src/features/world/{place.ts,engine/worldEngine.ts}`, `supabase/migrations/2027021{5,6,7}000000_*.sql`, `supabase/verification/local_places.py`, `docs/PLACES.md`
