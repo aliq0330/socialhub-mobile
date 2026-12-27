@@ -4,7 +4,7 @@ import test from 'node:test';
 
 import { Follower, isOver, positionAt, type PlayerCommand, type Tell, type VideoNow } from '../engine/follow.ts';
 import { readCinema } from '../engine/films.ts';
-import { clockOf, isSignIn, LIST_MAX, mayOpen, playerBox, PLAYER_MIN, readCard, videoOfText, videoOfUrl } from '../engine/youtube.ts';
+import { CARD, clockOf, hasCard, isSignIn, LIST_MAX, mayOpen, playerBox, PLAYER_MIN, readCard, videoOfText, videoOfUrl } from '../engine/youtube.ts';
 
 const ID = 'aqz-KE-bpKQ';
 
@@ -45,6 +45,18 @@ test('the player is big enough, whole on the phone and clear of the bars, the bu
       assert.ok(b.height >= PLAYER_MIN && b.top >= 60 && b.left >= (chat?.width ?? side + 64) && b.left + b.width <= w - side && b.top + b.height <= h, `${w}x${h} ${JSON.stringify(b)}`);
     }
   }
+});
+
+test('the card with the buttons has its place on ordinary phones, a small one gets the row', () => {
+  const at = (width: number, height: number, top: number, bottom: number, chat: { width: null; height: number } | null = null) => {
+    const v = { width, height, insets: { top, bottom, left: 0, right: 0 }, topEdge: top + 112, chat };
+    const b = playerBox(v);
+    return { card: hasCard(v, b), under: height - bottom - (b.top + b.height + CARD) };
+  };
+  for (const p of [at(390, 844, 47, 34), at(430, 932, 59, 34), at(375, 667, 20, 0), at(360, 740, 24, 0)]) assert.ok(p.card && p.under >= 120, JSON.stringify(p));
+  assert.equal(at(320, 568, 20, 0).card, false);
+  assert.equal(at(390, 844, 47, 34, { width: null, height: 400 }).card, false, 'under the open chat');
+  assert.equal(hasCard({ width: 844, height: 390, insets: { bottom: 21 }, chat: null }, { left: 0, top: 60, width: 440, height: 250 }), false);
 });
 
 test('the list of the server is read, and is as long as in the database', () => {
@@ -216,6 +228,18 @@ test('the phone in the pocket pauses nobody, and a sheet over the player stops o
   p.run(5);
   assert.ok(Math.abs(p.t - 40) < 1.5);
   assert.deepEqual(p.told, []);
+});
+
+test('a jump from our own buttons: the host sees it at once and the answer of the server moves nothing', () => {
+  const p = start(true, { seconds: 600 });
+  p.run(10);
+  p.take(p.f.setRoom(video({ seconds: 600, at: 200 }, p.now), p.now));
+  p.run(0.5);
+  p.take(p.f.setRoom(video({ seconds: 600, at: 200.2 }, p.now), p.now));
+  p.run(10);
+  assert.equal(p.log.filter((c) => c.cmd === 'seek').length, 1);
+  assert.deepEqual(p.told, []);
+  assert.ok(Math.abs(p.t - 210) < 1.5);
 });
 
 test('the end is known without asking', () => {

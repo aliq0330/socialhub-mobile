@@ -20,7 +20,7 @@ export const positionAt = (v: VideoNow, now: number): number => (v.playing ? v.a
 /** Its end has passed: the server is asked for the next one. */
 export const isOver = (v: VideoNow, now: number): boolean => v.playing && v.seconds !== null && positionAt(v, now) > v.seconds + 1.5;
 
-export type PlayerCommand = { cmd: 'load'; video: string; at: number; playing: boolean } | { cmd: 'play' } | { cmd: 'pause' } | { cmd: 'seek'; at: number };
+export type PlayerCommand = { cmd: 'load'; video: string; at: number; playing: boolean } | { cmd: 'play' } | { cmd: 'pause' } | { cmd: 'seek'; at: number } | { cmd: 'mute'; on: boolean };
 /** YouTube's states: -1 not begun, 0 at the end, 1 plays, 2 paused, 3 loads, 5 ready. */
 export interface PlayerReport {
   t: number;
