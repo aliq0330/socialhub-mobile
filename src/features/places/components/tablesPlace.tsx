@@ -137,12 +137,12 @@ export const tablesPlace = (venue: string) =>
         <>
           {atCounter ? <ThumbButton icon="cafe" label={t('places.treat.order')} onPress={() => setSheet('treat')} /> : null}
           {waiting && waiting.host === me && waiting.players.length >= waiting.min ? <ThumbButton main icon="play" label={t('places.tables.startWith', { count: waiting.players.length })} disabled={busy} onPress={() => void start(at!)} /> : null}
-          {waiting ? <ThumbButton icon="people" label={t('places.tables.missing', { now: waiting.players.length, max: waiting.max })} onPress={() => c.toast(t('places.tables.startsAlone'))} /> : null}
+          {waiting ? <ThumbButton icon="people" label={t('places.tables.waiting', { now: waiting.players.length, max: waiting.max })} onPress={() => c.toast(t('places.tables.startsAlone'))} /> : null}
           {at && !waiting && !(over && table?.status !== 'in_progress') ? (
             <ThumbButton
               main
               icon={table?.status === 'in_progress' ? 'eye' : 'gamepad'}
-              label={table?.status === 'in_progress' ? (table.players.includes(me) ? t('places.tables.back') : t('places.tables.watch')) : table ? t('places.tables.join', { game: gameName(at.game), now: table.players.length, max: table.max }) : t('places.tables.play', { game: gameName(at.game) })}
+              label={table?.status === 'in_progress' ? (table.players.includes(me) ? t('places.tables.back') : t('places.tables.watch')) : table ? t('places.tables.join') : t('places.tables.play')}
               disabled={busy}
               onPress={() => void play(at)}
             />

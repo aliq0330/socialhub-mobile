@@ -50,12 +50,14 @@ export function ProgrammeSheet({ cinema, visible, canChoose, busy, error, onChoo
   const [film, setFilm] = useState<string>(FILMS[0]!.id);
   const [wait, setWait] = useState<'0' | '2' | '5' | '15'>('2');
   const seen = Object.keys(cinema?.tickets ?? {}).length;
-  const shows = cinema?.open ? cinema.next.filter((s, i, a) => i === 0 || s.startsAt > a[0]!.startsAt) : [];
+  const now = Date.now();
+  const on = cinema?.show && cinema.show.startsAt <= now && now < cinema.show.endsAt ? cinema.show.startsAt : null;
+  const shows = cinema?.open ? cinema.next.filter((s) => s.startsAt > now || s.startsAt === on) : [];
   return (
     <Sheet scroll visible={visible} title={t(canChoose ? 'places.cinema.choose' : 'places.cinema.programme')} onClose={onClose} dim={false}>
       {canChoose
         ? FILMS.map((f) => <FilmRow key={f.id} film={f} cinema={cinema} line={cinema?.show?.film === f.id ? t('places.cinema.onNow') : f.licence} chosen={film === f.id} onPress={() => setFilm(f.id)} />)
-        : shows.map((s) => <FilmRow key={s.startsAt} film={filmOf(s.film)!} cinema={cinema} line={s.startsAt <= Date.now() ? t('places.cinema.onNow') : formatTime(new Date(s.startsAt))} />)}
+        : shows.map((s) => <FilmRow key={s.startsAt} film={filmOf(s.film)!} cinema={cinema} line={s.startsAt === on ? t('places.cinema.onNow') : formatTime(new Date(s.startsAt))} />)}
       {canChoose ? (
         <>
           <Text variant="captionStrong" tone="secondary">{t('places.cinema.when')}</Text>

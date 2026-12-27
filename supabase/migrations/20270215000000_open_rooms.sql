@@ -14,6 +14,8 @@ alter table public.virtual_rooms add column if not exists owner_id uuid referenc
 alter table public.virtual_rooms add column if not exists expires_at timestamptz;
 alter table public.virtual_rooms add column if not exists closing_at timestamptz;
 alter table public.virtual_rooms add column if not exists request uuid;
+-- the table is granted column by column (its password hash is nobody's business): the app reads a room's kind, clock and owner, not the request id
+grant select (kind, number, owner_id, expires_at, closing_at) on public.virtual_rooms to authenticated;
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'virtual_rooms_kind_check') then
     alter table public.virtual_rooms add constraint virtual_rooms_kind_check check (kind in ('free', 'open', 'private', 'wedding'));

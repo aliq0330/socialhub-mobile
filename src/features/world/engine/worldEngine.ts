@@ -1,6 +1,6 @@
 import { AnimationController } from './animation.ts';
 import { ConnectionManager, type ConnectionEffect, type ConnectionEvent, type ConnectionOptions, type EndReason } from './connection.ts';
-import { EmoteGate, getEmote } from '../../../shared/venue/emotes.ts';
+import { EmoteGate, getEmote, type PlayerAnimation } from '../../../shared/venue/emotes.ts';
 import { isWalkable, nearestInteractionPoint, resolveCollisions } from './layout.ts';
 import { findSeatPath, SEAT_REACH_FAR } from './pathfinding.ts';
 import { createPlayerState, NO_INPUT, seatToOffer, sitAt, sitDown, standUp, stepPlayer, WALK_SPEED, type MoveInput } from './movement.ts';
@@ -8,7 +8,7 @@ import { canUseSeat, seatStates, type SeatState, type SeatUser } from './seating
 import { PlayerManager, type RenderPlayer } from './playerManager.ts';
 import type { ControlEvent, HomeHint, JoinedRoom, PresenceMember, TransportHandlers, TransportStatus, WorldRoomService, WorldTransport } from './ports.ts';
 import { Roster } from './presence.ts';
-import { PROTOCOL_VERSION, isEmotePacket } from './protocol.ts';
+import { animationForMovement, PROTOCOL_VERSION, isEmotePacket } from './protocol.ts';
 import { readClock, type RoomClock } from './roomClock.ts';
 import { RoomManager } from './roomManager.ts';
 import { systemScheduler, type Scheduler } from './scheduler.ts';
@@ -64,6 +64,19 @@ export interface RenderState {
 }
 
 /**
+ * Where somebody is and what they do while a ceremony leads them (docs/PLACES.md section 7). Everybody calculates it from the same clock, so nothing of it is
+ * sent; the own place still goes out like any other, for apps that do not know the ceremony.
+ */
+export interface StagePose {
+  x: number;
+  z: number;
+  rot: number;
+  movement: 'idle' | 'walk';
+  animation?: PlayerAnimation;
+}
+export type Stage = (userId: string, now: number) => StagePose | null;
+
+/**
  * The renderer-independent world: local movement, remote interpolation, sync, presence, interactions and the
  * connection lifecycle. A renderer (2D today, 3D later) only calls `tick()` and reads `getRenderState()`.
  */
@@ -95,6 +108,7 @@ export class WorldEngine {
   private hostId: string | null;
   private opening = false;
   private pendingEnd: EndReason | null = null;
+  private stage: Stage | null = null;
   /** How long the room stays open, as the server said last. */
   clock: RoomClock | null = null;
 
@@ -196,6 +210,11 @@ export class WorldEngine {
   }
 
   // ---- input and actions ---------------------------------------------------------------------------
+
+  /** Lets a ceremony lead people; null gives everybody their own feet back. */
+  setStage(stage: Stage | null): void {
+    this.stage = stage;
+  }
 
   setInput(input: MoveInput): void {
     this.input = input;
@@ -350,6 +369,13 @@ export class WorldEngine {
     const dt = Math.min(0.1, Math.max(0, (t - this.lastTick) / 1000));
     this.lastTick = t;
     if (this.connection.phase === 'suspended' || this.connection.phase === 'ended') return;
+    const led = this.stage?.(this.selfInfo.userId, t);
+    if (led) {
+      this.autoWalk = null;
+      this.local = { ...this.local, x: led.x, z: led.z, rot: led.rot, movement: led.movement, seatId: null };
+      this.flush(false);
+      return;
+    }
     if (this.local.movement === 'sit' && (Math.abs(this.input.dx) > 0.2 || Math.abs(this.input.dz) > 0.2)) this.local = standUp(this.layout, this.local);
     let input = this.input;
     if (this.autoWalk) {
@@ -393,9 +419,14 @@ export class WorldEngine {
   getRenderState(): RenderState {
     const t = this.now();
     const self: RenderPlayer = { ...this.local, animation: this.anim.resolve(this.local.movement, t), info: this.selfInfo, isSelf: true, reaction: this.anim.reaction(t) };
+    const led = this.stage;
+    const lead = (p: RenderPlayer): RenderPlayer => {
+      const s = led?.(p.userId, t);
+      return s ? { ...p, x: s.x, z: s.z, rot: s.rot, movement: s.movement, seatId: null, animation: s.animation ?? animationForMovement(s.movement) } : p;
+    };
     return {
-      self,
-      others: this.players.render(t),
+      self: led ? lead(self) : self,
+      others: led ? this.players.render(t).map(lead) : this.players.render(t),
       nearbyInteraction: this.nearbyInteraction(),
       nearbySeatId: seatToOffer(this.layout, this.local, this.players.takenSeats(), this.seatUser())?.id ?? null,
       seats: seatStates(this.layout, this.players.takenSeats(), this.local.movement === 'sit' ? this.local.seatId : null, this.seatUser()),

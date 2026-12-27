@@ -181,7 +181,7 @@ export class SupabaseRoomService implements WorldRoomService, RoomAdminService, 
   private async finishJoin(state: RoomState): Promise<RoomResult<JoinedRoom>> {
     const read = (columns: string) => this.client.from('virtual_rooms').select(columns).eq('id', state.room_id).maybeSingle();
     let room = await read(`${ROOM_COLUMNS}, ${ROOM_CLOCK_COLUMNS}`);
-    if (room.error?.code === '42703') room = await read(ROOM_COLUMNS);
+    if (room.error?.code === '42703' || room.error?.code === '42501') room = await read(ROOM_COLUMNS);
     if (room.error) return failure(room.error);
     if (!room.data) return failure({ message: 'not_found' });
     const members = await this.listMembers(state.room_id);

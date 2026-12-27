@@ -137,6 +137,20 @@ export const CLOTH_PICTURES: Readonly<Record<ClothId, number>> = {
   female_shoes_gold_sandals: require('../../../../assets/avatars/pictures/female_shoes_gold_sandals.webp'),
   female_top_elf: require('../../../../assets/avatars/pictures/female_top_elf.webp'),
   female_hair_elf_hair: require('../../../../assets/avatars/pictures/female_hair_elf_hair.webp'),
+  female_top_bridal_gown: require('../../../../assets/avatars/pictures/female_top_bridal_gown.webp'),
+  female_top_pearl_gown: require('../../../../assets/avatars/pictures/female_top_pearl_gown.webp'),
+  female_top_champagne_gown: require('../../../../assets/avatars/pictures/female_top_champagne_gown.webp'),
+  female_top_rose_gown: require('../../../../assets/avatars/pictures/female_top_rose_gown.webp'),
+  female_top_emerald_gown: require('../../../../assets/avatars/pictures/female_top_emerald_gown.webp'),
+  female_top_midnight_gown: require('../../../../assets/avatars/pictures/female_top_midnight_gown.webp'),
+  female_top_black_blazer: require('../../../../assets/avatars/pictures/female_top_black_blazer.webp'),
+  female_shoes_bridal_flats: require('../../../../assets/avatars/pictures/female_shoes_bridal_flats.webp'),
+  male_top_black_tuxedo: require('../../../../assets/avatars/pictures/male_top_black_tuxedo.webp'),
+  male_top_wine_tuxedo: require('../../../../assets/avatars/pictures/male_top_wine_tuxedo.webp'),
+  male_top_groom_suit: require('../../../../assets/avatars/pictures/male_top_groom_suit.webp'),
+  male_top_emerald_tuxedo: require('../../../../assets/avatars/pictures/male_top_emerald_tuxedo.webp'),
+  male_bottom_black_dress_trousers: require('../../../../assets/avatars/pictures/male_bottom_black_dress_trousers.webp'),
+  male_shoes_white_oxfords: require('../../../../assets/avatars/pictures/male_shoes_white_oxfords.webp'),
 };
 
 /** The costumes, by their id. */
@@ -219,6 +233,11 @@ export const POSE_PICTURES: Readonly<Record<Sex, Readonly<Record<AvatarClipId, n
     Shuffle: require('../../../../assets/avatars/pictures/pose_male_Shuffle.webp'),
     K_pop: require('../../../../assets/avatars/pictures/pose_male_K_pop.webp'),
     Chicken: require('../../../../assets/avatars/pictures/pose_male_Chicken.webp'),
+    Yes: require('../../../../assets/avatars/pictures/pose_male_Yes.webp'),
+    Kneel: require('../../../../assets/avatars/pictures/pose_male_Kneel.webp'),
+    Sign: require('../../../../assets/avatars/pictures/pose_male_Sign.webp'),
+    Throw: require('../../../../assets/avatars/pictures/pose_male_Throw.webp'),
+    Slow_dance: require('../../../../assets/avatars/pictures/pose_male_Slow_dance.webp'),
   },
   female: {
     Idle: require('../../../../assets/avatars/pictures/pose_female_Idle.webp'),
@@ -253,5 +272,10 @@ export const POSE_PICTURES: Readonly<Record<Sex, Readonly<Record<AvatarClipId, n
     Shuffle: require('../../../../assets/avatars/pictures/pose_female_Shuffle.webp'),
     K_pop: require('../../../../assets/avatars/pictures/pose_female_K_pop.webp'),
     Chicken: require('../../../../assets/avatars/pictures/pose_female_Chicken.webp'),
+    Yes: require('../../../../assets/avatars/pictures/pose_female_Yes.webp'),
+    Kneel: require('../../../../assets/avatars/pictures/pose_female_Kneel.webp'),
+    Sign: require('../../../../assets/avatars/pictures/pose_female_Sign.webp'),
+    Throw: require('../../../../assets/avatars/pictures/pose_female_Throw.webp'),
+    Slow_dance: require('../../../../assets/avatars/pictures/pose_female_Slow_dance.webp'),
   },
 };

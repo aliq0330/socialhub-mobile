@@ -192,6 +192,20 @@ The plain t-shirts in more colours (2026-12-27, the owner's request; no credits)
 | `clothes/male_top_yellow_tee.*` | Yellow tee | `male_top_white_tee` in another colour (`tools/free-clothes/dye.py`): only `_base.jpg` is its own | MakeHuman team | CC0 1.0 |
 | `clothes/male_top_grey_tee.*` | Grey tee | `male_top_white_tee` in another colour (`tools/free-clothes/dye.py`): only `_base.jpg` is its own | MakeHuman team | CC0 1.0 |
 | `clothes/male_top_burgundy_tee.*` | Burgundy tee | `male_top_white_tee` in another colour (`tools/free-clothes/dye.py`): only `_base.jpg` is its own | MakeHuman team | CC0 1.0 |
+| `clothes/female_top_bridal_gown.*` | Lace wedding dress | `female_top_princess` in new cloth (`tools/free-clothes/boutique.py`): only `_base.jpg` is its own | Mindfront; this project | CC BY 4.0 |
+| `clothes/female_top_pearl_gown.*` | Pearl wedding dress | `female_top_queen` in new cloth (`tools/free-clothes/boutique.py`): only `_base.jpg` is its own | punkduck; this project | CC BY 4.0 |
+| `clothes/female_top_champagne_gown.*` | Champagne wedding dress | `female_top_goddess` in new cloth (`tools/free-clothes/boutique.py`): only `_base.jpg` is its own | elvaerwyn | CC BY 4.0 |
+| `clothes/female_top_rose_gown.*` | Rose evening gown | `female_top_princess` in new cloth (`tools/free-clothes/boutique.py`): only `_base.jpg` is its own | Mindfront; this project | CC BY 4.0 |
+| `clothes/female_top_emerald_gown.*` | Emerald evening gown | `female_top_goddess` in new cloth (`tools/free-clothes/boutique.py`): only `_base.jpg` is its own | elvaerwyn | CC BY 4.0 |
+| `clothes/female_top_midnight_gown.*` | Midnight evening gown | `female_top_queen` in new cloth (`tools/free-clothes/boutique.py`): only `_base.jpg` is its own | punkduck; this project | CC BY 4.0 |
+| `clothes/female_top_black_blazer.*` | Black blazer | `female_top_camel_blazer` in new cloth (`tools/free-clothes/boutique.py`): only `_base.jpg` is its own | MRT (toigo) | CC0 1.0 |
+| `clothes/female_shoes_bridal_flats.*` | Ivory flats | `female_shoes_black_ballet_flats` in new cloth (`tools/free-clothes/boutique.py`): only `_base.jpg` is its own | MRT (toigo) | CC0 1.0 |
+| `clothes/male_top_black_tuxedo.*` | Black tuxedo | `male_top_dinner_jacket` in new cloth (`tools/free-clothes/boutique.py`): only `_base.jpg` is its own | MRT (toigo) | CC0 1.0 |
+| `clothes/male_top_wine_tuxedo.*` | Burgundy tuxedo | `male_top_dinner_jacket` in new cloth (`tools/free-clothes/boutique.py`): only `_base.jpg` is its own | MRT (toigo) | CC0 1.0 |
+| `clothes/male_top_groom_suit.*` | Groom’s jacket | `male_top_navy_blazer` in new cloth (`tools/free-clothes/boutique.py`): only `_base.jpg` is its own | MRT (toigo) | CC0 1.0 |
+| `clothes/male_top_emerald_tuxedo.*` | Emerald tuxedo | `male_top_dinner_jacket` in new cloth (`tools/free-clothes/boutique.py`): only `_base.jpg` is its own | MRT (toigo) | CC0 1.0 |
+| `clothes/male_bottom_black_dress_trousers.*` | Black dress trousers | `male_bottom_navy_trousers` in new cloth (`tools/free-clothes/boutique.py`): only `_base.jpg` is its own | MRT (toigo) | CC0 1.0 |
+| `clothes/male_shoes_white_oxfords.*` | White oxfords | `male_shoes_black_oxfords` in new cloth (`tools/free-clothes/boutique.py`): only `_base.jpg` is its own | Mindfront | CC BY 4.0 |
 
 **What the build changed:** pictures taken out of the GLB and resized (base colour and normal map 1024 px JPEG, metallic/roughness 512 px
 JPEG); the files' own animations taken out (since 2026-12-22 all movements come from `clips.glb`, above). The source GLBs (28 MB and 11 MB, and the wings' 16.7 MB) are **not** in the

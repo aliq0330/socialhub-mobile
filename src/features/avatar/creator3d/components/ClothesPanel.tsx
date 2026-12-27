@@ -1,6 +1,7 @@
 import { Image, ScrollView, View, type ImageSourcePropType } from 'react-native';
 
 import { useT } from '@/core/i18n';
+import { Coins } from '@/shared/components';
 
 import { clothesFor } from '../engine/clothes';
 import { costumesFor, isWearing, type CostumeDef } from '../engine/costumes';
@@ -21,6 +22,10 @@ interface Props {
   onCloth: (slot: ClothSlot, id: ClothId | null) => void;
   onWings: (id: WingId | null) => void;
   onCostume: (costume: CostumeDef | null) => void;
+  /** What a garment still costs me; null: free or already mine. */
+  priceOf: (id: ClothId) => number | null;
+  /** The boutique is not open on this server: what costs coins is not offered. */
+  closed: boolean;
   /** Width of the screen: two cards lie side by side. */
   width: number;
 }
@@ -29,12 +34,12 @@ const GAP = 12;
 const SIDE = 20;
 
 /** "Kıyafet": every garment made for this body as a card with its own picture, one kind at a time; a costume is a whole look in one tap; the wings fit both bodies. */
-export function ClothesPanel({ config, part, onPart, onCloth, onWings, onCostume, width }: Props) {
+export function ClothesPanel({ config, part, onPart, onCloth, onWings, onCostume, priceOf, closed, width }: Props) {
   const t = useT();
   const c = useCreatorColors();
   const card = (width - 2 * SIDE - GAP) / 2;
   const slot = part === 'wings' || part === 'costume' ? null : part;
-  const clothes = slot ? clothesFor(config.sex, slot) : [];
+  const clothes = slot ? clothesFor(config.sex, slot).filter((g) => !closed || priceOf(g.id) === null || config[g.slot] === g.id) : [];
   const costumes = part === 'costume' ? costumesFor(config.sex) : [];
   const chosen = slot ? clothes.findIndex((g) => g.id === config[slot]) : costumes.findIndex((k) => isWearing(config, k));
   const bare = slot ? !config[slot] : part === 'wings' ? !config.wings : CLOTH_SLOTS.every((s) => !config[s]);
@@ -69,7 +74,7 @@ export function ClothesPanel({ config, part, onPart, onCloth, onWings, onCostume
               <GarmentCard key={k.id} label={costumeLabel(k.id)} picture={COSTUME_PICTURES[k.id]} on={isWearing(config, k)} width={card} onPress={() => onCostume(k)} />
             ))}
             {clothes.map((g) => (
-              <GarmentCard key={g.id} label={clothLabel(g.id)} picture={CLOTH_PICTURES[g.id]} on={config[g.slot] === g.id} width={card} onPress={() => onCloth(g.slot, g.id)} />
+              <GarmentCard key={g.id} label={clothLabel(g.id)} picture={CLOTH_PICTURES[g.id]} on={config[g.slot] === g.id} price={priceOf(g.id)} width={card} onPress={() => onCloth(g.slot, g.id)} />
             ))}
             {none}
             {/* the makers of the CC BY garments are named where the garments are chosen (assets/avatars/THIRD_PARTY.md) */}
@@ -85,10 +90,10 @@ export function ClothesPanel({ config, part, onPart, onCloth, onWings, onCostume
   );
 }
 
-function GarmentCard({ label, picture, cover, on, width, onPress }: { label: string; picture?: ImageSourcePropType; cover?: boolean; on: boolean; width: number; onPress: () => void }) {
+function GarmentCard({ label, picture, cover, on, price = null, width, onPress }: { label: string; picture?: ImageSourcePropType; cover?: boolean; on: boolean; price?: number | null; width: number; onPress: () => void }) {
   const c = useCreatorColors();
   return (
-    <Press label={label} selected={on} onPress={onPress} style={{ width, height: 160, borderRadius: 24, overflow: 'hidden', backgroundColor: c.tile }}>
+    <Press label={price === null ? label : `${label}, ${price}`} selected={on} onPress={onPress} style={{ width, height: 160, borderRadius: 24, overflow: 'hidden', backgroundColor: c.tile }}>
       <View style={{ height: 124, overflow: 'hidden', alignItems: 'center', justifyContent: picture ? 'flex-start' : 'center' }}>
         {picture ? <Image source={picture} resizeMode="contain" style={{ width, height: cover ? (width * 520) / 440 : 124 }} /> : <LineIcon paths={ICONS.none} size={34} width={1.5} color={c.text2} />}
       </View>
@@ -97,6 +102,11 @@ function GarmentCard({ label, picture, cover, on, width, onPress }: { label: str
           {label}
         </CreatorText>
       </View>
+      {price === null ? null : (
+        <View style={{ position: 'absolute', left: 10, top: 10, paddingHorizontal: 9, height: 26, borderRadius: 13, justifyContent: 'center', backgroundColor: c.dock, borderWidth: 1, borderColor: c.edge }}>
+          <Coins value={price} size={14} color={c.text} />
+        </View>
+      )}
       {on ? (
         <View style={{ position: 'absolute', right: 10, top: 10, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accent }}>
           <LineIcon paths={ICONS.check} size={14} width={3} color={c.onAccent} />

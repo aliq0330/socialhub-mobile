@@ -97,6 +97,8 @@ if "rooms" in PARTS:
     b = js("select public.quick_join('cafe')", bora)[0]
     room = a["room_id"]
     check("two people who go in meet in the same open room", a and b and room == b["room_id"], (a, b))
+    seen, err = js(f"select to_jsonb(x) from (select kind, number, owner_id, expires_at, closing_at from public.virtual_rooms where id = '{room}') x", ali)
+    check("a signed-in person reads kind, number, owner and clock of a room", seen and seen["kind"] == "open", err)
     check("an open room belongs to nobody and has a number", one(f"select host_id is null and kind = 'open' and number = 1 and name = 'Kafe 1' from public.virtual_rooms where id = '{room}'") == "t")
     h = beat(ali, room)[0]
     check("the heartbeat says kind and clock", h and h["kind"] == "open" and h["expires_at"] is None and h["host_id"] is None and "now" in h, h)
@@ -369,7 +371,141 @@ if {"tables", "club", "cinema"} & set(PARTS):
         check(f"{fn.split('(')[0]} is not callable from outside", one(f"select has_function_privilege('authenticated', 'public.{fn}', 'execute')") == "f")
     check("tables are closed to clients", all("permission denied" in run(f"select * from public.{t}", ali)[1] for t in ("place_spots", "place_records", "club_state", "club_queue", "club_djs", "cinema_tickets", "cinema_shows")))
 
-# <<wedding>>
+if "wedding" in PARTS:
+    print("== boutique")
+    coins(ali, 3000), coins(bora, 3000), coins(cem, 200)
+    dress = lambda u, top: run("insert into public.avatars (user_id, character_type, body_model_id, creator_config) values "
+        f"('{u}', 'masculine', 'body.masculine.v1', '{json.dumps({'schemaVersion': 2, 'sex': 'male', 'top': top})}') on conflict (user_id) do update set creator_config = excluded.creator_config")[1]
+    look = lambda u, **k: run(f"update public.avatars set creator_config = creator_config || '{json.dumps(k)}' where user_id = '{u}'")[1]
+    check("free clothes are saved as before", "ERROR" not in dress(ali, "male_top_field_jacket"), dress(ali, "male_top_field_jacket"))
+    check("bought clothes only after buying", "garment_not_owned" in look(ali, top="male_top_black_tuxedo"))
+    w = js("select public.wardrobe_mine()", ali)[0]
+    check("prices of the boutique are told", w and w["owned"] == [] and w["prices"]["female_top_bridal_gown"] == 500 and len(w["prices"]) == 14, w)
+    refused("not at another price", "price_changed", f"select public.wardrobe_buy('male_top_black_tuxedo', '{uuid.uuid4()}', 1)", ali)
+    refused("not without coins", "not_enough_coins", f"select public.wardrobe_buy('female_top_bridal_gown', '{uuid.uuid4()}', 500)", ece)
+    refused("nothing that is not sold", "not_found", f"select public.wardrobe_buy('male_top_field_jacket', '{uuid.uuid4()}', 0)", ali)
+    w, err = js(f"select public.wardrobe_buy('male_top_black_tuxedo', '{uuid.uuid4()}', 420)", ali)
+    check("bought once", w and w["owned"] == ["male_top_black_tuxedo"] and balance(ali) == 2580, (err, balance(ali)))
+    js(f"select public.wardrobe_buy('male_top_black_tuxedo', '{uuid.uuid4()}', 420)", ali)
+    check("a second purchase costs nothing", balance(ali) == 2580, balance(ali))
+    check("now it can be worn", "ERROR" not in look(ali, top="male_top_black_tuxedo"))
+    run("alter table public.avatars disable trigger avatars_wardrobe")
+    dress(dila, "female_top_emerald_gown")
+    run("alter table public.avatars enable trigger avatars_wardrobe")
+    check("what somebody already wears stays on", "ERROR" not in look(dila, bottom="jeans"))
+
+    print("== proposal")
+    ask = lambda who, to, ring="ring_gold", price=400, key=None: run(f"select public.wedding_propose('{to}', '{ring}', '{key or uuid.uuid4()}', {price})", who)[1]
+    home = lambda who: js("select public.wedding_home()", who)[0]
+    check("the bond must be strong enough", "bond_too_low" in ask(ali, bora))
+    check("only friends", "not_friends" in ask(ali, ece))
+    # twelve days of matches played together
+    game = one("select id from public.games limit 1")
+    run("create or replace function public._bond_matches(me uuid, other uuid) returns table (session_id uuid, game_id text, played_at timestamptz, versus text, points integer, total integer) language sql stable set search_path = '' as $$ "
+        f"select null::uuid, null::text, now(), null::text, 210, 210 where not ('{cem}' in (me, other)) $$")
+    f = js("select public.wedding_friends()", ali)[0]
+    check("friends with their points, the strongest first", f and f[0]["person"]["id"] == bora and f[0]["points"] == 210 and not f[0]["taken"] and f[1]["points"] == 0, f)
+    k = str(uuid.uuid4())
+    before = balance(ali)
+    err = ask(ali, bora, key=k)
+    check("a proposal with a ring", "ERROR" not in err and balance(ali) == before - 400, (err, balance(ali)))
+    check("the same request again changes nothing", "ERROR" not in ask(ali, bora, key=k) and balance(ali) == before - 400)
+    check("one at a time", "proposal_open" in ask(ali, bora))
+    check("and not back at each other", "proposal_waiting" in ask(bora, ali))
+    x = home(bora)
+    check("the other one is asked", x and x["asked_me"][0]["id"] == k and x["asked_me"][0]["ring"] == "ring_gold" and one(f"select count(*) from public.notification_events where user_id = '{bora}' and type = 'wedding_proposal'") == "1", x)
+    refused("nobody else answers", "not_found", f"select public.wedding_answer('{k}', true)", cem)
+    refused("nor the one who asked", "not_allowed", f"select public.wedding_answer('{k}', true)", ali)
+    run(f"select public.wedding_answer('{k}', false)", bora)
+    check("declined: the ring comes back in coins", balance(ali) == before and home(bora)["asked_me"] == [], balance(ali))
+    k = str(uuid.uuid4()); ask(ali, bora, key=k)
+    run(f"update public.proposals set created_at = now() - interval '8 days' where id = '{k}'"); home(ali)
+    check("a week without an answer brings it back too", balance(ali) == before and home(ali)["asked"] is None, balance(ali))
+    k = str(uuid.uuid4()); ask(ali, bora, key=k)
+    _, err = run(f"select public.wedding_answer('{k}', true)", bora)
+    h = home(ali)
+    check("yes: engaged", "ERROR" not in err and h["couple"]["status"] == "engaged" and h["couple"]["partner"]["id"] == bora, (err, h))
+    check("nobody else can be asked now", "already_couple" in ask(ali, cem) and "partner_taken" in ask(cem, ali))
+
+    print("== wedding")
+    friends(bora, dila)
+    plan = lambda who, a, b, when="now()", access="invite", guests="{}", price=200: run(f"select public.wedding_plan({when}, '{a}', '{b}', '{access}', '{guests}', '{uuid.uuid4()}', {price})", who)[1]
+    check("two different witnesses", "witness_missing" in plan(ali, cem, cem) and "witness_missing" in plan(ali, bora, cem))
+    check("witnesses are friends of one of the two", "not_friends" in plan(ali, cem, ece))
+    before = balance(ali)
+    err = plan(ali, cem, dila, "now() + interval '1 day'")
+    check("the hall is booked", "ERROR" not in err and balance(ali) == before - 200, (err, balance(ali)))
+    check("witnesses hear of it", one(f"select count(*) from public.notification_events where type = 'wedding_witness' and user_id in ('{cem}', '{dila}')") == "2")
+    wid = home(ali)["wedding"]["id"]
+    refused("not a day early", "wedding_early", f"select public.wedding_enter('{wid}')", ali)
+    err = plan(bora, cem, dila)
+    check("changing the date costs nothing", "ERROR" not in err and balance(ali) == before - 200, err)
+    inv = home(cem)["invitations"]
+    check("the witness sees the invitation", len(inv) == 1 and inv[0]["id"] == wid and not inv[0]["open"], inv)
+    refused("guests wait until the couple opens the hall", "wedding_not_open", f"select public.wedding_enter('{wid}')", cem)
+    refused("strangers do not find it", "not_found", f"select public.wedding_enter('{wid}')", ece)
+    r, err = js(f"select public.wedding_enter('{wid}')", ali)
+    check("the couple opens the hall", r is not None, err)
+    hall = r["room_id"]
+    for who in (bora, cem, dila):
+        r, err = js(f"select public.wedding_enter('{wid}')", who)
+        check("and the others follow", r and r["room_id"] == hall, err)
+    check("a wedding room with a clock", one(f"select kind = 'wedding' and expires_at > now() + interval '110 minutes' and name = 'Ali & Bora' from public.virtual_rooms where id = '{hall}'") == "t")
+    now = lambda who=ali: js(f"select public.wedding_now('{hall}')", who)[0]
+    do = lambda who, act, *more: js(f"select public.wedding_do('{hall}', '{act}'{''.join(', ' + m for m in more)})", who)
+    past = lambda s: run(f"update public.weddings set step_at = step_at - interval '{s} seconds' where id = '{wid}'")
+    check("before it begins", now()["step"] == "gather" and now()["here"] == [True, True], now())
+    check("only in wedding clothes", "not_dressed" in do(ali, "start")[1])
+    js(f"select public.wardrobe_buy('male_top_groom_suit', '{uuid.uuid4()}', 300)", bora); dress(bora, "male_top_groom_suit")
+    check("guests do not start it", "not_allowed" in do(cem, "start")[1])
+    x, err = do(ali, "start")
+    check("the couple walks in", x and x["step"] == "entrance", (x, err))
+    past(24); check("the registrar speaks", now(cem)["step"] == "speech", now())
+    past(14); check("then asks the first", now()["step"] == "ask_a")
+    check("only the one who is asked answers", "not_allowed" in do(bora, "yes")[1])
+    x, _ = do(ali, "yes"); check("yes", x["step"] == "yes_a", x)
+    past(6); x, _ = do(bora, "no")
+    check("a no stops it kindly", x["step"] == "gather" and not x["married"] and home(ali)["couple"]["status"] == "engaged", x)
+    do(ali, "start"); past(38); do(ali, "yes"); past(6); x, _ = do(bora, "yes"); past(6)
+    check("both said yes: the witnesses", now()["step"] == "witness", now())
+    check("guests do not sign", "not_allowed" in do(bora, "witness")[1])
+    do(cem, "witness"); x, _ = do(dila, "witness")
+    check("both witnesses signed", x["step"] == "sign" and x["signed"] == [True, True], x)
+    past(9); x = now()
+    check("married", x["step"] == "pronounce" and x["married"] and home(ali)["couple"]["status"] == "married" and home(bora)["wedding"]["came"] == 2, x)
+    c = js(f"select public.couple_of('{ali}')", cem)[0]
+    check("the profile says so", c and c["status"] == "married" and c["partner"]["id"] == bora, c)
+    past(10); check("the first dance", now()["step"] == "dance")
+    past(50); x = now(); check("a guest catches the bouquet", x["step"] == "bouquet" and x["bouquet_to"] in (cem, dila), x)
+    past(34); check("the photograph, then the party", now()["step"] == "party")
+    before = balance(cem); g = str(uuid.uuid4())
+    x, err = do(cem, "gift", "'gift_gold'", f"'{g}'", "40"); do(cem, "gift", "'gift_gold'", f"'{g}'", "40")
+    check("a gift is paid once and shown", x and x["gifts"][0]["item"] == "gift_gold" and len(now()["gifts"]) == 1 and balance(cem) == before - 40, (err, balance(cem)))
+    refused("the couple cannot plan a second wedding", "already_couple", f"select public.wedding_plan(now(), '{cem}', '{dila}', 'invite', '{{}}', '{uuid.uuid4()}', 200)", ali)
+    run(f"update public.couples set married_at = now() - interval '1 month' where status = 'married'"); home(ali)
+    check("the monthly anniversary is remembered", one(f"select params ->> 'months' from public.notification_events where user_id = '{ali}' and type = 'wedding_anniversary'") == "1")
+
+    print("== the end")
+    before = balance(ali)
+    run("select public.wedding_leave()", bora)
+    check("either may end it", home(ali)["couple"] is None and js(f"select public.couple_of('{ali}')", cem)[0] is None and balance(ali) == before)
+    check("the other hears of it", one(f"select count(*) from public.notification_events where user_id = '{ali}' and type = 'wedding_ended'") == "1")
+    k = str(uuid.uuid4()); ask(ali, bora, "ring_silver", 150, k); run(f"select public.wedding_answer('{k}', true)", bora)
+    before = balance(ali); plan(ali, cem, dila, "now() + interval '2 days'")
+    run(f"insert into public.user_blocks (blocker_id, blocked_id) values ('{bora}', '{ali}'); delete from public.friendships where least(requester_id, addressee_id) = least('{ali}'::uuid, '{bora}'::uuid) and greatest(requester_id, addressee_id) = greatest('{ali}'::uuid, '{bora}'::uuid)")
+    check("no friends any more: no couple, the hall is paid back, not a word to the other", home(ali)["couple"] is None and balance(ali) == before and one(f"select count(*) from public.notification_events where user_id = '{ali}' and type = 'wedding_engagement_ended'") == "0", balance(ali))
+    friends(ali, bora)
+    k = str(uuid.uuid4()); ask(ali, bora, "ring_silver", 150, k); run(f"select public.wedding_answer('{k}', true)", bora); plan(ali, cem, dila, "now() + interval '2 days'")
+    k = str(uuid.uuid4()); friends(cem, dila)
+    run(f"insert into public.proposals (id, from_id, to_id, ring, paid) values ('{k}', '{cem}', '{dila}', 'ring_gold', 400)")
+    before = balance(cem)
+    err = run(f"delete from auth.users where id in ('{ali}', '{dila}')")[1]
+    check("an account in a couple can be deleted, the other is free again and a ring for somebody deleted comes back", "ERROR" not in err and home(bora)["couple"] is None and balance(cem) == before + 400, (err, balance(cem)))
+    ali = cem
+    check("tables are closed to clients", all("permission denied" in run(f"select * from public.{t}", ali)[1] for t in ("wardrobe", "wardrobe_items", "proposals", "couples", "couple_members", "weddings", "wedding_guests", "wedding_gifts")))
+    check("nothing without signing in", "permission denied" in run("select public.wedding_home()", role="anon")[1])
+    for fn in ("_couple_end(uuid,uuid)", "_wedding_step(uuid,text,timestamptz)", "_proposal_close(uuid,text)", "_bond_total(uuid,uuid)"):
+        check(f"{fn.split('(')[0]} is not callable from outside", one(f"select has_function_privilege('authenticated', 'public.{fn}', 'execute')") == "f")
 
 print("== rollback")
 for f in reversed(files):

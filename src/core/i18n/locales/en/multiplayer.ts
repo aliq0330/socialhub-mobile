@@ -455,7 +455,7 @@ export default {
     all: 'All',
     firstCreateRoomJoinAny: 'Be the first: create a room or join any room.',
     inside: 'inside',
-    withFriends: 'With friends',
+    withFriends: 'Private room',
     otherVenues: 'Other venues',
     openRooms: 'open rooms',
     perRoom: 'per room',

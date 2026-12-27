@@ -15,7 +15,7 @@ export interface ClothDef {
   sex: Sex;
   /** The other slots a one-piece garment stands in for (a robe: bottom; plate armour: bottom and shoes). Nothing is worn there with it. */
   covers?: readonly ClothSlot[];
-  /** The same garment in another colour (`tools/free-clothes/dye.py`): only the colour picture is its own, mesh and folds are this one's. */
+  /** The same garment in another colour (`tools/free-clothes/dye.py`, `boutique.py`): only the colour picture is its own, mesh and folds are this one's. */
   dyeOf?: ClothId;
 }
 
@@ -154,6 +154,21 @@ export const CLOTHES: readonly ClothDef[] = [
   { id: 'female_shoes_gold_sandals', slot: 'shoes', sex: 'female' },
   { id: 'female_top_elf', slot: 'top', sex: 'female', covers: ['bottom'] },
   { id: 'female_hair_elf_hair', slot: 'hair', sex: 'female' },
+  // the boutique: known garments in new cloth, for coins (engine/boutique.ts)
+  { id: 'female_top_bridal_gown', slot: 'top', sex: 'female', covers: ['bottom'], dyeOf: 'female_top_princess' },
+  { id: 'female_top_pearl_gown', slot: 'top', sex: 'female', covers: ['bottom'], dyeOf: 'female_top_queen' },
+  { id: 'female_top_champagne_gown', slot: 'top', sex: 'female', covers: ['bottom'], dyeOf: 'female_top_goddess' },
+  { id: 'female_top_rose_gown', slot: 'top', sex: 'female', covers: ['bottom'], dyeOf: 'female_top_princess' },
+  { id: 'female_top_emerald_gown', slot: 'top', sex: 'female', covers: ['bottom'], dyeOf: 'female_top_goddess' },
+  { id: 'female_top_midnight_gown', slot: 'top', sex: 'female', covers: ['bottom'], dyeOf: 'female_top_queen' },
+  { id: 'female_top_black_blazer', slot: 'top', sex: 'female', dyeOf: 'female_top_camel_blazer' },
+  { id: 'female_shoes_bridal_flats', slot: 'shoes', sex: 'female', dyeOf: 'female_shoes_black_ballet_flats' },
+  { id: 'male_top_black_tuxedo', slot: 'top', sex: 'male', dyeOf: 'male_top_dinner_jacket' },
+  { id: 'male_top_wine_tuxedo', slot: 'top', sex: 'male', dyeOf: 'male_top_dinner_jacket' },
+  { id: 'male_top_groom_suit', slot: 'top', sex: 'male', dyeOf: 'male_top_navy_blazer' },
+  { id: 'male_top_emerald_tuxedo', slot: 'top', sex: 'male', dyeOf: 'male_top_dinner_jacket' },
+  { id: 'male_bottom_black_dress_trousers', slot: 'bottom', sex: 'male', dyeOf: 'male_bottom_navy_trousers' },
+  { id: 'male_shoes_white_oxfords', slot: 'shoes', sex: 'male', dyeOf: 'male_shoes_black_oxfords' },
 ];
 
 export function isClothId(v: unknown): v is ClothId {

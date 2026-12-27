@@ -202,11 +202,11 @@ describe('texts: every animation has English and Turkish text', () => {
 
 describe('the avatar files (assets/avatars)', () => {
   const files = ['male.glb', 'female.glb', 'clips.glb', 'male_base.jpg', 'male_normal.jpg', 'male_mr.jpg', 'female_base.jpg', 'female_normal.jpg', 'female_mr.jpg', 'info.json'];
-  it('are all there, and a phone can carry them (the whole folder stays under 52 MB: 8.5 MB before the 80 free clothes and hairs of 2026-12-22 (about 20 MB), 30 MB before the themed costumes of the same day (about 15 MB with their card pictures), 46 MB before the new heads and the smooth clothes, all the owner\'s requests)', () => {
+  it('are all there, and a phone can carry them (the whole folder stays under 56 MB: 8.5 MB before the 80 free clothes and hairs of 2026-12-22 (about 20 MB), 30 MB before the themed costumes of the same day (about 15 MB with their card pictures), 46 MB before the new heads and the smooth clothes, 52 MB before the boutique of wedding and evening wear (2026-12-27), all the owner\'s requests)', () => {
     for (const f of files) assert.ok(existsSync(join(AVATARS, f)), f);
     const sizeOf = (p: string): number => (statSync(p).isDirectory() ? readdirSync(p).reduce((sum, f) => sum + sizeOf(join(p, f)), 0) : statSync(p).size);
     const total = sizeOf(AVATARS);
-    assert.ok(total < 52 * 1024 * 1024, `${total} bytes`);
+    assert.ok(total < 56 * 1024 * 1024, `${total} bytes`);
   });
   it('each body is one skinned mesh on the 52-joint Mixamo skeleton, without pictures or animations inside (React Native cannot decode them)', () => {
     for (const sex of SEXES) {
@@ -220,12 +220,12 @@ describe('the avatar files (assets/avatars)', () => {
       assert.ok(names.includes('mixamorig:Hips') && names.includes('mixamorig:Head') && names.includes('mixamorig:LeftToeBase'), sex);
     }
   });
-  it('clips.glb has every clip of AVATAR_CLIPS, the woman\'s own standing, walking and running, and only rotations plus the hips\' translation', () => {
+  it('clips.glb has every clip of AVATAR_CLIPS, the woman\'s own standing, walking, running and slow dance, and only rotations plus the hips\' translation', () => {
     const { doc } = glb(join(AVATARS, 'clips.glb'));
     const names = new Set(doc.animations!.map((a) => a.name));
     for (const clip of AVATAR_CLIPS) assert.ok(names.has(clip), clip);
     for (const own of ['Idle.f', 'Walk.f', 'Run.f']) assert.ok(names.has(own), own);
-    assert.equal(names.size, AVATAR_CLIPS.length + 3);
+    assert.equal(names.size, AVATAR_CLIPS.length + 4);
     for (const a of doc.animations!) for (const ch of a.channels) assert.ok(ch.target.path === 'rotation' || ch.target.path === 'translation', `${a.name}: ${ch.target.path}`);
     assert.ok(!doc.meshes?.length && !doc.skins?.length);
   });
@@ -312,7 +312,7 @@ describe('the garments (assets/avatars/clothes)', () => {
   it('a dyed garment is another colour of a garment of the same body and slot, and loads its mesh and folds', () => {
     const assets = readFileSync(join(ROOT, 'src', 'features', 'avatar', 'creator3d', 'runtime', 'avatarAssets.ts'), 'utf8');
     const dyed = CLOTHES.filter((c) => c.dyeOf);
-    assert.equal(dyed.length, 8);
+    assert.equal(dyed.length, 22); // 8, and the 14 of the boutique (engine/boutique.ts)
     for (const c of dyed) {
       const of = CLOTHES.find((o) => o.id === c.dyeOf)!;
       assert.ok(of && !of.dyeOf && of.sex === c.sex && of.slot === c.slot, c.id);
@@ -333,7 +333,7 @@ describe('the garments (assets/avatars/clothes)', () => {
   it('a garment cut out by a picture (hair cards) has a small square PNG for it, and only such a garment has one', () => {
     for (const id of CLOTH_IDS) {
       const doc = glb(join(AVATARS, 'clothes', `${meshOf(id)}.glb`)).doc as unknown as { meshes: Array<{ extras?: unknown }> };
-      const file = join(AVATARS, 'clothes', `${id}_alpha.png`);
+      const file = join(AVATARS, 'clothes', `${meshOf(id)}_alpha.png`); // a dyed garment is cut out by the picture of the one it comes from
       assert.equal(existsSync(file), readGarmentLook(doc.meshes[0]!.extras)?.alphaTest !== undefined, id);
       if (!existsSync(file)) continue;
       const data = readFileSync(file);

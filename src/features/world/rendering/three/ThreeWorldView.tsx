@@ -168,12 +168,19 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
     const ref = props.tapRef;
     if (!ref) return undefined;
     const handler = (x: number, y: number) => {
+      // a sign is meant when it is hit itself; around it the name of a person comes first
+      const hit = (w: number, h: number) => boardsRef.current.find((b) => Math.abs(x - b.left) < w && Math.abs(y - b.top) < h);
+      const sign = hit(BOARD_WIDTH / 2 - 14, 20);
+      if (sign) {
+        propsRef.current.onSelectBoard?.(sign.id);
+        return;
+      }
       const id = tagAt(labelsRef.current, x, y);
       if (id) {
         propsRef.current.onSelectPlayer?.(id);
         return;
       }
-      const board = boardsRef.current.find((b) => Math.abs(x - b.left) < BOARD_WIDTH / 2 + 6 && Math.abs(y - b.top) < 30);
+      const board = hit(BOARD_WIDTH / 2 + 6, 30);
       if (board) {
         propsRef.current.onSelectBoard?.(board.id);
         return;

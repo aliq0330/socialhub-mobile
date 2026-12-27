@@ -453,9 +453,9 @@ export default {
   },
   worldVenueScreen: {
     all: 'Tümü',
-    firstCreateRoomJoinAny: 'İlk siz olun: bir oda oluşturun veya herhangi bir odaya katılın.',
+    firstCreateRoomJoinAny: 'İçeri gir, ilk oda senin için açılsın.',
     inside: 'içeride',
-    withFriends: 'Arkadaşlarımla',
+    withFriends: 'Özel oda',
     otherVenues: 'Diğer mekânlar',
     openRooms: 'açık oda',
     perRoom: 'kişilik',

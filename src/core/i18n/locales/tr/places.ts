@@ -13,6 +13,7 @@ export default {
     liveWatching_one: 'Oynanıyor · {{count}} izleyen',
     liveWatching_other: 'Oynanıyor · {{count}} izleyen',
     missing: '{{now}}/{{max}} · oyuncu aranıyor',
+    waiting: 'Bekliyor {{now}}/{{max}}',
     record: 'Rekor: {{name}} · {{value}}',
     free: 'Boş · otur ve oyna',
     gaveUp: 'Masadan kalktın.',
@@ -21,8 +22,8 @@ export default {
     startsAlone: 'Masa dolunca oyun kendiliğinden başlar.',
     back: 'Oyuna dön',
     watch: 'Oyunu izle',
-    join: '{{game}} · katıl {{now}}/{{max}}',
-    play: '{{game}} oyna',
+    join: 'Masaya katıl',
+    play: 'Oyna',
   },
   board: {
     title: 'Haftanın ustaları',

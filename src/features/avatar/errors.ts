@@ -15,6 +15,8 @@ export function mapAvatarError(error: unknown): ServiceError {
   const e: ErrorLike = error && typeof error === 'object' ? (error as ErrorLike) : {};
   const message = (e.message ?? '').trim();
   if (message === 'not_signed_in') return { code: 'not_signed_in', message: translate('common.shared.signContinue') };
+  // a look with clothes that were not bought (docs/PLACES.md section 7)
+  if (message === 'garment_not_owned') return { code: 'garment_not_owned', message: translate('avatarCreator.boutique.hint') };
   switch (e.code) {
     case '23505':
       return { code: 'conflict', message: translate('avatar.errors.alreadyExists') };

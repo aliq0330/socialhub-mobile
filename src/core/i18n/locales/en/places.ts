@@ -13,6 +13,7 @@ export default {
     liveWatching_one: 'Being played · {{count}} watching',
     liveWatching_other: 'Being played · {{count}} watching',
     missing: '{{now}}/{{max}} · players wanted',
+    waiting: 'Waiting {{now}}/{{max}}',
     record: 'Record: {{name}} · {{value}}',
     free: 'Free · sit down and play',
     gaveUp: 'You left the table.',
@@ -21,8 +22,8 @@ export default {
     startsAlone: 'The game starts by itself when the table is full.',
     back: 'Back to the game',
     watch: 'Watch the game',
-    join: '{{game}} · join {{now}}/{{max}}',
-    play: 'Play {{game}}',
+    join: 'Join in',
+    play: 'Play',
   },
   board: {
     title: 'Masters of the week',

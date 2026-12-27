@@ -47,7 +47,7 @@ function NowPlaying({ club, meId, onOpen, onLike }: { club: ClubNow; meId: strin
   const track = trackOf(club.track);
   const own = club.dj?.id === meId;
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, !club.dj && { paddingRight: 16 }]}>
       <Pressable style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }} onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${track?.title ?? ''}. ${club.dj ? club.dj.name : t('places.club.radio')}. ${t('places.club.desk')}`}>
         <Icon name="music" size={18} color={colors.onHud} />
         <View style={styles.text}>
