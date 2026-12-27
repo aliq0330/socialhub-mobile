@@ -6,9 +6,9 @@ import json, pathlib, subprocess, sys, uuid
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = sys.argv[1] if len(sys.argv) > 1 else "pl"
-PARTS = sys.argv[2:] or ["rooms", "tables", "club", "cinema", "wedding"]
+PARTS = sys.argv[2:] or ["rooms", "tables", "club", "cinema", "youtube", "wedding"]
 PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
-NEW = ["20270215000000_open_rooms.sql", "20270216000000_places.sql", "20270217000000_weddings.sql"]
+NEW = ["20270215000000_open_rooms.sql", "20270216000000_places.sql", "20270217000000_weddings.sql", "20270218000000_cinema_youtube.sql"]
 passed = failed = 0
 
 
@@ -373,6 +373,97 @@ if {"tables", "club", "cinema"} & set(PARTS):
     for fn in ("_place_start(uuid)", "_place_clean(uuid)", "_club_advance(uuid,boolean)", "_club_json(uuid,uuid)", "_cinema_show(uuid)", "_place_emit(uuid,text,jsonb)"):
         check(f"{fn.split('(')[0]} is not callable from outside", one(f"select has_function_privilege('authenticated', 'public.{fn}', 'execute')") == "f")
     check("tables are closed to clients", all("permission denied" in run(f"select * from public.{t}", ali)[1] for t in ("place_spots", "place_records", "club_state", "club_queue", "club_djs", "cinema_tickets", "cinema_shows")))
+
+if "youtube" in PARTS:
+    print("== youtube in a private cinema")
+    coins(ali, 500)
+    hall = enter("cinema-hall", ali)
+    video = lambda r, act, value, u=ali: f"select public.cinema_video('{r}', '{act}', '{json.dumps(value)}')"
+    do = lambda r, act, value={}, u=ali: js(video(r, act, value), u)
+    see = lambda u, r: js(f"select public.cinema_now('{r}')", u)[0]
+    V = [{"video": f"abcdefghij{i}", "title": f"Film {i}", "channel": "Kanal"} for i in range(10)]
+    refused("not in the open hall", "not_allowed", video(hall, "add", V[0]), ali)
+    leave(hall, ali)
+    # one private room each at a time: those of the parts before are over
+    one(f"update public.virtual_rooms set status = 'closed', closed_at = now() where host_id = '{ali}' and status <> 'closed'")
+    yt = js(f"select public.open_private_room('cinema-hall', 'Video', 10, 'friends', 1, '{uuid.uuid4()}', 100)", ali)
+    check("the private hall opens", yt[0] is not None, yt[1])
+    yt = yt[0]["room_id"]
+    js(f"select public.join_room('{yt}')", bora)
+    for act in ("add", "play", "first", "remove", "next", "clear", "pause", "resume", "seek", "broken", "nonsense"):
+        refused(f"a guest cannot {act}", "not_allowed", video(yt, act, V[0]), bora)
+    refused("nobody from outside", "not_in_venue", video(yt, "add", V[0]), cem)
+    for bad in ({"video": "https://x", "title": "a"}, {"video": "abcdefghij1", "title": "  "}, {"video": "abcdefghij12", "title": "a"}, {}):
+        refused(f"nothing but a video with a name: {bad}", "invalid_settings", video(yt, "add", bad), ali)
+    x, err = do(yt, "add", V[0])
+    check("the first video begins at once", x and x["video"]["video"] == V[0]["video"] and x["video"]["playing"] and x["video"]["at"] < 2 and x["list"] == [], (x, err))
+    for v in V[1:5]:
+        x, err = do(yt, "add", v)
+    check("the others wait in their order", [y["title"] for y in x["list"]] == ["Film 1", "Film 2", "Film 3", "Film 4"] and x["video"]["title"] == "Film 0", x)
+    check("the guest sees the same", (lambda g: g["video"]["item"] == x["video"]["item"] and len(g["list"]) == 4)(see(bora, yt)))
+    first = x["video"]["item"]
+    x, _ = do(yt, "first", {"item": x["list"][2]["item"]})
+    x, _ = do(yt, "remove", {"item": x["list"][3]["item"]})
+    check("moved up, taken out", [y["title"] for y in x["list"]] == ["Film 3", "Film 1", "Film 2"], x["list"])
+    x, _ = do(yt, "pause", {"item": first, "at": 42.5})
+    one(f"update public.cinema_screens set stamp = now() - interval '100 seconds' where room_id = '{yt}'")
+    check("a pause holds the moment", (lambda v: v["playing"] is False and v["at"] == 42.5)(see(bora, yt)["video"]))
+    x, _ = do(yt, "resume", {"item": first})
+    one(f"update public.cinema_screens set stamp = now() - interval '10 seconds' where room_id = '{yt}'")
+    check("then it runs on for everybody", 52 <= see(bora, yt)["video"]["at"] <= 55)
+    x, _ = do(yt, "seek", {"item": first, "at": 300})
+    check("the host jumps, all jump", 300 <= see(bora, yt)["video"]["at"] < 303 and x["video"]["playing"])
+    x, _ = js(video(yt, "length", {"item": first, "seconds": 600}), bora)
+    check("a guest's phone may say how long it is, first", x["video"]["seconds"] == 600, x)
+    x, _ = js(video(yt, "length", {"item": first, "seconds": 5}), bora)
+    check("but not again", x["video"]["seconds"] == 600)
+    x, _ = do(yt, "length", {"item": first, "seconds": 610.4})
+    check("the host's word counts more", x["video"]["seconds"] == 610)
+    refused("no nonsense as a length", "invalid_settings", video(yt, "length", {"item": first, "seconds": -4}), ali)
+    one(f"update public.cinema_screens set at_s = 620, stamp = now() where room_id = '{yt}'")
+    x = see(bora, yt)
+    check("at its end the next one comes by itself", x["video"]["title"] == "Film 3" and x["video"]["at"] < 2 and x["video"]["seconds"] is None and len(x["list"]) == 2, x)
+    x, _ = do(yt, "pause", {"item": first, "at": 1})
+    x, _ = do(yt, "broken", {"item": first})
+    check("an answer about the old one is ignored", x["video"]["title"] == "Film 3" and x["video"]["playing"])
+    x, _ = do(yt, "broken", {"item": x["video"]["item"]})
+    check("one that cannot be shown is skipped", x["video"]["title"] == "Film 1")
+    x, _ = do(yt, "play", {"item": x["list"][0]["item"]})
+    check("the host picks one from the list", x["video"]["title"] == "Film 2" and x["list"] == [])
+    for i in range(20):
+        x, err = do(yt, "add", V[i % 10])
+    check("twenty wait at most", len(x["list"]) == 20)
+    refused("not one more", "video_list_full", video(yt, "add", V[0]), ali)
+    js(f"select public.cinema_choose('{yt}', 'sintel', 0)", ali)
+    x = see(bora, yt)
+    check("a film takes the screen, the list stays", x["film"] == "sintel" and x["video"] is None and len(x["list"]) == 20, x)
+    x, _ = do(yt, "next")
+    check("and the list takes it back", x["film"] is None and x["video"]["title"] == "Film 0" and len(x["list"]) == 19)
+    # the time of the room
+    it = x["video"]["item"]
+    do(yt, "length", {"item": it, "seconds": 3000})
+    one(f"update public.virtual_rooms set expires_at = now() - interval '1 second' where id = '{yt}'")
+    beat(ali, yt)
+    closing = lambda: one(f"select closing_at is not null from public.virtual_rooms where id = '{yt}'")
+    check("time over: the video that runs goes on", closing() == "f")
+    refused("nothing new", "room_time_up", video(yt, "add", V[0]), ali)
+    refused("no other one", "room_time_up", video(yt, "play", {"item": x["list"][0]["item"]}), ali)
+    refused("no film either", "room_time_up", f"select public.cinema_choose('{yt}', 'sintel', 0)", ali)
+    one(f"update public.cinema_screens set at_s = 3010, stamp = now() where room_id = '{yt}'")
+    x = see(bora, yt)
+    beat(ali, yt)
+    check("after it the screen is dark and the three minutes run", x["video"] is None and closing() == "t" and one(f"select closing_at between now() + interval '170 seconds' and now() + interval '181 seconds' from public.virtual_rooms where id = '{yt}'") == "t", x)
+    one(f"update public.virtual_rooms set closing_at = null, expires_at = now() - interval '121 minutes' where id = '{yt}'")
+    one(f"insert into public.cinema_screens (room_id, item, video, title, seconds) values ('{yt}', gen_random_uuid(), 'abcdefghij1', 'Lang', 40000)")
+    beat(ali, yt)
+    check("two hours over the time are the most", closing() == "t")
+    x, _ = do(yt, "clear")
+    check("the host empties the list", x["list"] == [] and x["video"] is None)
+    leave(yt, ali, bora)
+    check("the two tables are closed to clients", all("permission denied" in run(f"select * from public.{t}", ali)[1] for t in ("cinema_videos", "cinema_screens")))
+    for fn in ("_cinema_next(uuid,uuid)", "_cinema_roll(uuid)", "_cinema_runs(uuid)", "_room_clock(uuid)"):
+        check(f"{fn.split('(')[0]} is not callable from outside", one(f"select has_function_privilege('authenticated', 'public.{fn}', 'execute')") == "f")
+    check("anonymous visitors cannot call it", one("select has_function_privilege('anon', 'public.cinema_video(uuid,text,jsonb)', 'execute')") == "f")
 
 if "wedding" in PARTS:
     print("== boutique")

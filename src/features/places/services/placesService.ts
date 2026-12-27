@@ -27,6 +27,7 @@ const MINE: Readonly<Record<string, TKey>> = {
   too_many_rooms: 'games.errors.tooManyRooms',
   not_enough_players: 'games.errors.notEnoughPlayers',
   venue_tables_full: 'games.errors.venueTablesFull',
+  video_list_full: 'places.youtube.errors.full',
   missing: 'places.errors.missing',
   bond_too_low: 'places.wedding.errors.bond',
   not_friends: 'places.wedding.errors.friends',
@@ -60,6 +61,8 @@ export async function callPlace<T>(fn: string, args: Record<string, unknown>, re
   }
 }
 
+export type VideoAct = 'add' | 'play' | 'first' | 'remove' | 'next' | 'clear' | 'pause' | 'resume' | 'seek' | 'length' | 'broken';
+
 export interface Sat {
   room: string;
   status: string;
@@ -84,6 +87,9 @@ export const places = {
   cinema: (room: string): Promise<PlaceResult<CinemaNow | null>> => callPlace('cinema_now', { venue_room: room }, (v) => readCinema(v, Date.now())),
   choose: (room: string, film: string | null, minutes: number): Promise<PlaceResult<CinemaNow | null>> =>
     callPlace('cinema_choose', { venue_room: room, film_id: film, in_minutes: minutes }, (v) => readCinema(v, Date.now())),
+  /** The list and the player of a private hall (supabase/migrations/20270218000000_cinema_youtube.sql). */
+  video: (room: string, act: VideoAct, value: Record<string, unknown> = {}): Promise<PlaceResult<CinemaNow | null>> =>
+    callPlace('cinema_video', { venue_room: room, act, value }, (v) => readCinema(v, Date.now())),
   stub: (room: string): Promise<PlaceResult<boolean>> => callPlace('cinema_stub', { venue_room: room }, (v) => v === true),
   rate: (film: string, stars: number): Promise<PlaceResult<true>> => callPlace('cinema_rate', { film_id: film, points: stars }, nothing),
 };

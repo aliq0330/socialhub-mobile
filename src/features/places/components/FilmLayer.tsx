@@ -13,7 +13,7 @@ import { ReactionArt } from '@/shared/venue/EmoteArt';
 import { DRIFT, fitFilm, type Film } from '../engine/films';
 
 /** What one can say without a word while the film runs. */
-const REACTIONS = ['eLaugh', 'eHeart', 'eClap', 'eSad'] as const;
+export const REACTIONS = ['eLaugh', 'eHeart', 'eClap', 'eSad'] as const;
 
 const createStyles = (t: Theme) => ({
   screen: { position: 'absolute' as const, overflow: 'hidden' as const, backgroundColor: t.colors.photoStage },

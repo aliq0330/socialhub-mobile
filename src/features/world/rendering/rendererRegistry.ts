@@ -81,8 +81,11 @@ export interface WorldRendererProps {
   boards?: readonly WorldBoard[];
   /** A tap landed on such a sign. */
   onSelectBoard?: (id: string) => void;
-  /** Look at a wall screen from one's seat; `onScreen` says where it lies on the phone, so a film can be laid over it exactly. */
-  film?: { screen: WallScreen; onScreen: (rect: ScreenRect | null) => void } | null;
+  /**
+   * Look at a wall screen from one's seat; `onScreen` says where it lies on the phone, so a film can be laid over it exactly. With `fit` it is the other way
+   * round: the wall screen is brought behind that place of the phone.
+   */
+  film?: { screen: WallScreen; onScreen: (rect: ScreenRect | null) => void; fit?: ScreenRect | null } | null;
   mood?: WorldMood | null;
   /** People of the venue who are nobody's avatar (the registrar): drawn like the others, without a name tag. */
   crew?: readonly CrewMember[];

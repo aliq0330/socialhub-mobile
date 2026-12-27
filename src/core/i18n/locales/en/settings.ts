@@ -195,7 +195,7 @@ export default {
     },
     places: {
       title: 'Places and events',
-      text: 'The rooms you enter, your position in them and the events you join are kept. You can hide the place you are in from friends.',
+      text: 'The rooms you enter, your position in them and the events you join are kept. You can hide the place you are in from friends. In a private cinema videos open in YouTube’s own player; Google’s privacy policy applies to it as well.',
     },
     games: {
       title: 'Games and rewards',

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Image, Pressable, View } from 'react-native';
 
 import { formatNumber, formatTime, useT } from '@/core/i18n';
@@ -44,21 +44,25 @@ function FilmRow({ film, cinema, line, chosen, onPress }: { film: Film; cinema: 
   );
 }
 
-/** The programme of an open hall, or (host of a private one) the choice of film and time. */
-export function ProgrammeSheet({ cinema, visible, canChoose, busy, error, onChoose, onClose }: { cinema: CinemaNow | null; visible: boolean; canChoose: boolean; busy: boolean; error: string | null; onChoose: (film: string | null, minutes: number) => void; onClose: () => void }) {
+/** The programme of an open hall; in a private one YouTube (`videos`), and for the host the films with their time. */
+export function ProgrammeSheet({ cinema, visible, canChoose, busy, error, videos, onChoose, onClose }: { cinema: CinemaNow | null; visible: boolean; canChoose: boolean; busy: boolean; error: string | null; videos: ReactNode; onChoose: (film: string | null, minutes: number) => void; onClose: () => void }) {
   const t = useT();
   const [film, setFilm] = useState<string>(FILMS[0]!.id);
+  const [tab, setTab] = useState<'youtube' | 'films'>('youtube');
   const [wait, setWait] = useState<'0' | '2' | '5' | '15'>('2');
   const seen = Object.keys(cinema?.tickets ?? {}).length;
   const now = Date.now();
   const on = cinema?.show && cinema.show.startsAt <= now && now < cinema.show.endsAt ? cinema.show.startsAt : null;
   const shows = cinema?.open ? cinema.next.filter((s) => s.startsAt > now || s.startsAt === on) : [];
+  const youtube = !!videos && (!canChoose || tab === 'youtube');
   return (
-    <Sheet scroll visible={visible} title={t(canChoose ? 'places.cinema.choose' : 'places.cinema.programme')} onClose={onClose} dim={false}>
-      {canChoose
+    <Sheet scroll visible={visible} title={t(videos ? 'places.youtube.title' : 'places.cinema.programme')} onClose={onClose} dim={false}>
+      {videos && canChoose ? <Segmented value={tab} onChange={setTab} options={[{ value: 'youtube', label: t('places.youtube.name') }, { value: 'films', label: t('places.youtube.films') }]} /> : null}
+      {youtube ? videos : null}
+      {youtube ? null : canChoose
         ? FILMS.map((f) => <FilmRow key={f.id} film={f} cinema={cinema} line={cinema?.show?.film === f.id ? t('places.cinema.onNow') : f.licence} chosen={film === f.id} onPress={() => setFilm(f.id)} />)
         : shows.map((s) => <FilmRow key={s.startsAt} film={filmOf(s.film)!} cinema={cinema} line={s.startsAt === on ? t('places.cinema.onNow') : formatTime(new Date(s.startsAt))} />)}
-      {canChoose ? (
+      {canChoose && !youtube ? (
         <>
           <Text variant="captionStrong" tone="secondary">{t('places.cinema.when')}</Text>
           <Segmented value={wait} onChange={setWait} options={[{ value: '0', label: t('places.cinema.now') }, { value: '2', label: t('places.cinema.inMinutes', { count: 2 }) }, { value: '5', label: t('places.cinema.inMinutes', { count: 5 }) }, { value: '15', label: t('places.cinema.inMinutes', { count: 15 }) }]} />
@@ -67,8 +71,8 @@ export function ProgrammeSheet({ cinema, visible, canChoose, busy, error, onChoo
           {cinema?.show ? <Button label={t('places.cinema.takeOff')} variant="secondary" onPress={() => onChoose(null, 0)} /> : null}
         </>
       ) : null}
-      <Text variant="caption" tone="secondary">{t('places.cinema.album', { count: seen, all: FILMS.length })}</Text>
-      <Text variant="caption" tone="secondary">{t('places.cinema.credit')}</Text>
+      {youtube ? null : <Text variant="caption" tone="secondary">{t('places.cinema.album', { count: seen, all: FILMS.length })}</Text>}
+      {youtube ? null : <Text variant="caption" tone="secondary">{t('places.cinema.credit')}</Text>}
     </Sheet>
   );
 }

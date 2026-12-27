@@ -31,7 +31,19 @@ and it rains confetti. "Hands up!" lifts everybody's hands. DJs earn titles by t
 
 ## 6. Cinema
 The open hall follows a programme everybody shares; "Sit and watch" leads to the best free seat, the film lies exactly over the wall screen, at the same second for all. Reactions, a ticket stub for the album after 80 % of a
-film, stars. In a private hall the host picks film and time. Films: the Blender Foundation's open films (CC BY), streamed from the Internet Archive. **Only free films, never anything else.**
+film, stars. In a private hall the host picks film and time. Films: the Blender Foundation's open films (CC BY), streamed from the Internet Archive. **Only free films in the open hall.**
+
+### YouTube in a private hall
+- **Choosing.** "Video seç" opens YouTube inside the room (`components/youtube/YoutubeBrowser.tsx`): the ordinary mobile page, nothing but YouTube and Google's cookie page opens, no sign-in. The address says which video is open; its name comes from YouTube's
+  open `oembed` address (no key, no quota). "Listeme ekle" puts it on the list, "Link yapıştır" takes a copied link. On the web YouTube cannot be framed, so there is only the link. Only the host adds, plays, pauses, jumps, moves on; 20 wait at most.
+- **Playing.** YouTube's own player on our own page `public/watch/index.html` (a player needs a real address it is embedded in: error 153 otherwise). It lies in front of the wall screen (`engine/youtube.ts` `playerBox`, the camera's `fit`), never under a bar, a button or
+  the chat; the buttons of the room stand under it.
+- **Together.** The server keeps the position, the time it was true and running/paused (`cinema_screens`); `engine/follow.ts` compares that with the player twice a second and puts it right when more than 2.2 s apart. The host's pause or jump in YouTube's own bar goes to
+  everybody. An advertisement is left alone, afterwards the phone catches up. A guest may pause for themselves ("Odaya yetiş"). A live broadcast is never moved.
+- **Next.** How long a video is, only the player knows; the first to know tells the server, which goes on by itself. One that YouTube refuses (twice) is skipped.
+- **Time of the room.** A film or video that runs plays to its end (two hours over the time at most), nothing new begins, three minutes later the room closes. The host is told once when a video is longer than the room.
+- Database: `supabase/migrations/20270218000000_cinema_youtube.sql` (`cinema_video`, `cinema_now`), checks in `local_places.py` part `youtube`.
+- From a data centre YouTube plays some videos and refuses others (150); tests use a stand-in for its script.
 
 ## 7. Marriage and the boutique
 - **Who:** two friends whose bond (`docs/GAMES-TOGETHER.md`) is at least "Can Dost" (200 points). Symbolic, between two people of any gender, one partner at a time, can be ended at any time; the page says so.

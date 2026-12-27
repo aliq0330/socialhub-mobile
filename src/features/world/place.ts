@@ -8,7 +8,7 @@ import type { RoomClock } from './engine/roomClock';
 import type { PlayerInfo } from './engine/types';
 import type { RenderState, WorldEngine } from './engine/worldEngine';
 import type { PlaceNews } from './hooks/useRoomChat';
-import type { WorldRendererProps } from './rendering/rendererRegistry';
+import type { ScreenRect, WorldRendererProps } from './rendering/rendererRegistry';
 
 /** Extension point: what can be done in a venue (tables to play at, a film, a DJ's desk, a wedding). The room itself stays the world screen's. */
 export const WORLD_PLACES_EXTENSION = 'world.places';
@@ -34,6 +34,12 @@ export interface PlaceContext {
   wide: boolean;
   width: number;
   height: number;
+  /** Lower edge of the bars at the top. */
+  topEdge: number;
+  /** The open chat: its width at the left (sideways) or its height at the bottom (upright). */
+  chat: { width: number | null; height: number } | null;
+  /** Opens the sheet that buys the room more time; null for who may not. */
+  extend: (() => void) | null;
   toast: (text: string) => void;
   /** Before another screen opens: gives the phone back its upright position. */
   leaveView: () => void;
@@ -56,6 +62,8 @@ export interface PlaceView {
   ownTables?: boolean;
   /** The buttons and the joystick go away (a film is on, a ceremony plays). */
   quiet?: boolean;
+  /** Something no chat may lie over (YouTube's player), in points of the phone. */
+  clear?: ScreenRect | null;
 }
 
 export interface WorldPlace {

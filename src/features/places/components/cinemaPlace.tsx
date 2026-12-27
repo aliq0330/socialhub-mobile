@@ -1,20 +1,26 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatTime, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { countdown, WORLD_PLACE_NOTHING, type PlaceContext, type PlaceView, type ScreenRect } from '@/features/world';
-import { Icon, Text } from '@/shared/components';
+import { Button, Icon, Sheet, Text } from '@/shared/components';
 import { ThumbButton } from '@/shared/venue/ThumbButton';
 
 import { bestSeat, filmOf, SCREEN, showNow, showPhase, type Film } from '../engine/films';
+import { isOver, positionAt, type Tell } from '../engine/follow';
+import { clockOf, LIST_MAX, playerBox, type VideoCard } from '../engine/youtube';
 import { useOnce } from '../hooks/useOnce';
 import { usePlaceState } from '../hooks/usePlaceState';
-import { places } from '../services/placesService';
+import { places, type VideoAct } from '../services/placesService';
 
 import { ProgrammeSheet, RateSheet } from './CinemaSheets';
 import { FilmLayer } from './FilmLayer';
 import { TreatSheet, useTreats } from './Treats';
+import { VideoLayer } from './youtube/VideoLayer';
+import { VideoList } from './youtube/VideoList';
+import { YoutubeBrowser } from './youtube/YoutubeBrowser';
 
 const SNACKS = { x: 7.4, z: -10.6, reach: 2.8 };
 /** Rows and sofas look at the screen; nothing else in the hall can be sat on. */
@@ -31,7 +37,8 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
-  const [sheet, setSheet] = useState<'none' | 'programme' | 'treat'>('none');
+  const [sheet, setSheet] = useState<'none' | 'programme' | 'treat' | 'browser' | 'time'>('none');
+  const insets = useSafeAreaInsets();
   const [rect, setRect] = useState<ScreenRect | null>(null);
   /** I looked away from the film: until I sit down again. */
   const [away, setAway] = useState(false);
@@ -47,7 +54,10 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
   const phase = show ? showPhase(show, now) : null;
   const seat = c.frame?.self.movement === 'sit' ? c.frame.self.seatId : null;
   const sitting = isPlace(seat);
-  const watching = sitting && !away && phase === 'on' && !!film;
+  /** What the host of a private hall has put on the screen from YouTube. */
+  const video = cinema?.video ?? null;
+  const on = !!video || (phase === 'on' && !!film);
+  const watching = sitting && !away && on;
   useOnce(!sitting, () => setAway(false));
   const sitAndWatch = () => {
     const taken = new Set((c.frame?.seats ?? []).filter((x) => x.status !== 'free').map((x) => x.id));
@@ -61,7 +71,7 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
   useOnce(seat !== null, () => {
     seeking.current = null;
   });
-  useOnce(!!show && phase === 'on', () => c.toast(t(sitting ? 'places.cinema.lightsOut' : 'places.cinema.started')));
+  useOnce(on, () => c.toast(t(sitting ? 'places.cinema.lightsOut' : 'places.cinema.started')));
 
   // The stub: asked for once near the end, and again when the light goes on if that was too early.
   const late = !!show && now > show.startsAt + (show.endsAt - show.startsAt) * 0.8;
@@ -76,7 +86,7 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `again` is new on every render
   }, [room]);
   const [due, setDue] = useState<Film | null>(null);
-  useOnce(late && watching, () => setDue(film));
+  useOnce(late && watching && !video, () => setDue(film));
   useOnce(phase === 'after' && due !== null, () => {
     void ask(due);
     setDue(null);
@@ -85,11 +95,62 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
   const stale = !!cinema?.open && !!show && now > show.endsAt + 240_000;
   useOnce(stale, again);
 
+  // Its end has passed, or the time of the room: the server is asked until it has moved on.
+  const over = !!video && isOver(video, now);
+  const ask2 = useRef(again);
+  ask2.current = again;
+  useEffect(() => {
+    if (!over) return undefined;
+    ask2.current();
+    const id = setInterval(() => ask2.current(), 3000);
+    return () => clearInterval(id);
+  }, [over]);
+  // Longer than the room is open: said once, to the one who can buy more time.
+  const long = !!video?.seconds && c.extend !== null && c.clock?.expiresAt != null && c.clock.closingAt === null && now + (video.seconds - positionAt(video, now)) * 1000 > c.clock.expiresAt;
+  const warned = useRef('');
+  useOnce(long && watching && c.focused && sheet === 'none' && warned.current !== video?.item, () => {
+    warned.current = video!.item;
+    setSheet('time');
+  });
+  const { width, height, topEdge, chat } = c;
+  const { top, bottom, left, right } = insets;
+  const chatOpen = chat !== null;
+  const box = useMemo(
+    () => playerBox({ width, height, insets: { top, bottom, left, right }, topEdge, chat: chatOpen ? { width: chat?.width ?? null, height: chat?.height ?? 0 } : null }),
+    [width, height, top, bottom, left, right, topEdge, chatOpen, chat?.width, chat?.height],
+  );
+
   if (!c.live || !c.frame) return WORLD_PLACE_NOTHING;
   const self = c.frame.self;
   const next = cinema?.open ? cinema.next.find((s) => s.startsAt > now) : phase === 'before' ? show : undefined;
   const nextFilm = filmOf(next?.film);
   const canChoose = !!cinema && !cinema.open && c.isHost;
+  const act = async (what: VideoAct, value: Record<string, unknown> = {}): Promise<string | null> => {
+    const r = await places.video(room, what, value);
+    if (!r.ok) return r.message;
+    if (r.value) state.put(r.value);
+    return null;
+  };
+  const press = async (what: VideoAct, value?: Record<string, unknown>) => {
+    setBusy(true);
+    const problem = await act(what, value);
+    setBusy(false);
+    setError(problem);
+    if (problem && sheet === 'none') c.toast(problem);
+  };
+  const add = async (card: VideoCard) => {
+    const first = !on;
+    const problem = await act('add', { ...card });
+    // the first one begins at once: the host is led to a seat, as everybody else is with one tap
+    if (!problem && first && !sitting) sitAndWatch();
+    return problem;
+  };
+  const tell = (x: Tell) => {
+    const value = x.act === 'length' ? { item: x.item, seconds: x.value } : x.value < 0 ? { item: x.item } : { item: x.item, at: x.value };
+    void act(x.act, value).then((problem) => {
+      if (problem) c.toast(problem);
+    });
+  };
   const choose = async (id: string | null, minutes: number) => {
     setBusy(true);
     setError(null);
@@ -100,34 +161,54 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
     setSheet('none');
   };
   const wait = next ? next.startsAt - now : 0;
-  const line = phase === 'on' && film ? t('places.cinema.running', { title: film.title }) : nextFilm && next ? (wait < 600_000 ? t('places.cinema.soon', { title: nextFilm.title, time: countdown(wait) }) : t('places.cinema.next', { title: nextFilm.title, time: formatTime(new Date(next.startsAt)) })) : canChoose ? t('places.cinema.empty') : t('places.cinema.hostChooses');
+  const line = video ? video.title : phase === 'on' && film ? t('places.cinema.running', { title: film.title }) : nextFilm && next ? (wait < 600_000 ? t('places.cinema.soon', { title: nextFilm.title, time: countdown(wait) }) : t('places.cinema.next', { title: nextFilm.title, time: formatTime(new Date(next.startsAt)) })) : canChoose ? t('places.youtube.invite') : t('places.cinema.hostChooses');
   return {
     quiet: watching,
+    clear: watching && video ? box : null,
     scene: {
-      film: watching ? { screen: SCREEN, onScreen: setRect } : null,
-      boards: watching ? [] : [{ id: 'screen', x: 0, y: 7.5, z: 11, title: phase === 'on' && film ? film.title : (nextFilm?.title ?? t('places.cinema.programme')), note: phase === 'on' ? t('places.cinema.sitDown') : next ? formatTime(new Date(next.startsAt)) : undefined, tone: phase === 'on' ? 'live' : 'wait' }],
+      film: watching ? { screen: SCREEN, onScreen: setRect, fit: video ? box : null } : null,
+      boards: watching ? [] : [{ id: 'screen', x: 0, y: 7.5, z: 11, title: video ? video.title : phase === 'on' && film ? film.title : (nextFilm?.title ?? t(cinema && !cinema.open ? 'places.youtube.title' : 'places.cinema.programme')), note: on ? t('places.cinema.sitDown') : next ? formatTime(new Date(next.startsAt)) : undefined, tone: on ? 'live' : 'wait' }],
       onSelectBoard: () => setSheet('programme'),
     },
     banner: watching || !cinema ? null : (
       <Pressable style={styles.bar} onPress={() => setSheet('programme')} accessibilityRole="button" accessibilityLabel={line}>
-        <Icon name="video" size={17} color={phase === 'on' ? colors.success : colors.onHud} />
+        <Icon name="video" size={17} color={on ? colors.success : colors.onHud} />
         <Text variant="captionStrong" style={styles.text} numberOfLines={1}>{line}</Text>
-        {phase === 'on' && show ? <Text variant="caption" style={styles.time}>{countdown(show.endsAt - now)}</Text> : null}
+        {!video && phase === 'on' && show ? <Text variant="caption" style={styles.time}>{countdown(show.endsAt - now)}</Text> : null}
       </Pressable>
     ),
     actions: (
       <>
         {Math.hypot(self.x - SNACKS.x, self.z - SNACKS.z) < SNACKS.reach ? <ThumbButton icon="cafe" label={t('places.treat.snacks')} onPress={() => setSheet('treat')} /> : null}
-        {canChoose && phase !== 'on' ? <ThumbButton icon="video" label={t('places.cinema.choose')} onPress={() => setSheet('programme')} /> : null}
-        {!sitting && phase === 'on' && !c.engine?.walkingToSeat ? <ThumbButton main icon="video" label={t('places.cinema.sitAndWatch')} onPress={sitAndWatch} /> : null}
-        {sitting && away && phase === 'on' ? <ThumbButton main icon="eye" label={t('places.cinema.watch')} onPress={() => setAway(false)} /> : null}
+        {canChoose && !on ? <ThumbButton main={sitting} icon="video" label={t('places.youtube.choose')} onPress={() => setSheet('programme')} /> : null}
+        {!sitting && on && !c.engine?.walkingToSeat ? <ThumbButton main icon="video" label={t('places.cinema.sitAndWatch')} onPress={sitAndWatch} /> : null}
+        {sitting && away && on ? <ThumbButton main icon="eye" label={t('places.cinema.watch')} onPress={() => setAway(false)} /> : null}
       </>
     ),
-    picture: watching && film && show ? <FilmLayer key={`${film.id}:${show.startsAt}`} film={film} startsAt={show.startsAt} endsAt={show.endsAt} rect={rect} paused={c.covered} onReact={(id) => c.engine?.emote(id)} onLeave={() => setAway(true)} /> : null,
+    picture: watching && video ? (
+      <VideoLayer
+        video={video} box={box} wall={rect} wide={c.wide} chatOpen={chatOpen} host={canChoose} hidden={c.covered || sheet === 'browser'} waiting={cinema?.list.length ?? 0}
+        onTell={tell}
+        onBroken={(item) => {
+          c.toast(t('places.youtube.skipped'));
+          void act('broken', { item });
+        }}
+        onNext={() => void press('next')}
+        onList={() => setSheet('programme')}
+        onReact={(id) => c.engine?.emote(id)}
+        onLeave={() => setAway(true)}
+      />
+    ) : watching && film && show ? <FilmLayer key={`${film.id}:${show.startsAt}`} film={film} startsAt={show.startsAt} endsAt={show.endsAt} rect={rect} paused={c.covered} onReact={(id) => c.engine?.emote(id)} onLeave={() => setAway(true)} /> : null,
     overlay: (
       <>
         {treat}
-        <ProgrammeSheet cinema={cinema} visible={sheet === 'programme'} canChoose={canChoose} busy={busy} error={error} onChoose={(f, m) => void choose(f, m)} onClose={() => { setError(null); setSheet('none'); }} />
+        <ProgrammeSheet cinema={cinema} visible={sheet === 'programme'} canChoose={canChoose} busy={busy} error={error} videos={cinema && !cinema.open ? <VideoList cinema={cinema} host={canChoose} busy={busy} error={error} onDo={(what, value) => void press(what, value)} onAdd={add} onBrowse={() => { setError(null); setSheet('browser'); }} /> : null} onChoose={(f, m) => void choose(f, m)} onClose={() => { setError(null); setSheet('none'); }} />
+        {sheet === 'browser' && cinema ? <YoutubeBrowser count={cinema.list.length} full={cinema.list.length >= LIST_MAX} inList={(id) => cinema.video?.video === id || cinema.list.some((v) => v.video === id)} onAdd={add} onClose={() => setSheet('none')} /> : null}
+        <Sheet visible={sheet === 'time' && long} title={t('places.youtube.longTitle')} onClose={() => setSheet('none')} dim={false}>
+          <Text>{long ? t('places.youtube.long', { video: clockOf(video!.seconds! - positionAt(video!, now)), room: countdown(c.clock!.expiresAt! - now) }) : ''}</Text>
+          <Button label={t('multiplayer.roomTime.extend')} icon="clock" onPress={() => { setSheet('none'); c.extend?.(); }} />
+          <Button label={t('places.youtube.leaveIt')} variant="secondary" onPress={() => setSheet('none')} />
+        </Sheet>
         <TreatSheet c={c} venue="cinema-hall" visible={sheet === 'treat'} onClose={() => setSheet('none')} />
         <RateSheet
           film={rating}
@@ -145,7 +226,7 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
       </>
     ),
     menu: [
-      { key: 'programme', icon: 'video', label: t(canChoose ? 'places.cinema.choose' : 'places.cinema.programme'), onPress: () => setSheet('programme') },
+      { key: 'programme', icon: 'video', label: t(cinema && !cinema.open ? 'places.youtube.title' : 'places.cinema.programme'), onPress: () => setSheet('programme') },
       { key: 'treat', icon: 'cafe', label: t('places.treat.snacks'), onPress: () => setSheet('treat') },
     ],
   };

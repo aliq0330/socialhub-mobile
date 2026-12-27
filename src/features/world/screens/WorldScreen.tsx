@@ -244,8 +244,10 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
   }, [due, engine]);
 
   const [{ usePlace }] = useState(() => placeFor(active?.room.venueId));
+  const canExtend = isHost && clock?.kind === 'private' && live;
   const place3d = usePlace({
     room: active ?? NO_ROOM, engine, frame, present, me, live, isHost, clock, news: chat.placeNews, focused: focused && sheet === 'none' && !selected, covered: !focused, wide, width, height, toast: setToast,
+    topEdge, chat: sheet === 'chat' ? { width: place.chatWidth, height: place.chatHeight } : null, extend: canExtend ? () => setSheet('time') : null,
     leaveView: () => {
       turn.release();
       setSheet('none');
@@ -293,8 +295,10 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
   const selectedInfo = selected ? (frame?.others.find((o) => o.userId === selected)?.info ?? roster.find((p) => p.userId === selected) ?? null) : null;
   const quiet = place3d.quiet === true;
   // without the joystick emotes and chat move to the edge
-  const thumbs = quiet ? hudLayout(width, height, insets, false) : place;
-  const canExtend = isHost && clock?.kind === 'private' && live;
+  const edge = quiet ? hudLayout(width, height, insets, false) : place;
+  const clear = place3d.clear ?? null;
+  const thumbs = clear && wide ? { ...edge, flow: { ...edge.flow, width: Math.min(edge.flow.width, clear.left - edge.flow.left - 8) } } : edge;
+  const chatPlace = clear && !wide ? { ...place, chatHeight: Math.min(place.chatHeight, height - clear.top - clear.height) } : place;
   const sitting = frame?.self.movement === 'sit';
   const interaction = frame?.nearbyInteraction;
   const ready = frame?.connection === 'connected' || (!live && !!frame);
@@ -325,7 +329,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
   const nameOf = (id: string) => (id === me.userId ? t('common.shared.you') : (roster.find((p) => p.userId === id)?.displayName ?? t('multiplayer.chatPanel.someone')));
   // the chat at the left in landscape: the picture moves aside, one's own figure stays in the free part
   const beside = chatting && wide && !typing;
-  const aside = { transform: [{ translateX: beside && place.chatWidth ? Math.round(place.chatWidth / 2) : 0 }] };
+  const aside = { transform: [{ translateX: beside && !quiet && place.chatWidth ? Math.round(place.chatWidth / 2) : 0 }] };
 
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -354,7 +358,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
           />
         </View>
       )}
-      {chatting || wheel.open ? null : (
+      {chatting || wheel.open || thumbs.flow.width < 90 ? null : (
         <ChatFlow layout={thumbs} walking={walking} run={run} onPress={openChat} lines={chat.messages.slice(-3).map((m) => ({ id: m.id, name: nameOf(m.userId), body: m.body }))} />
       )}
       {chatting || quiet || (wide && wheel.open) ? null : (
@@ -481,7 +485,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
       />
       <ChatPanel
         visible={chatting}
-        layout={place}
+        layout={chatPlace}
         onWriting={setTyping}
         onClose={() => setSheet('none')}
         messages={chat.messages}
