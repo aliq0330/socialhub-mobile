@@ -11,7 +11,7 @@ export default {
   },
   notFoundScreen: {
     goHome: 'Ana sayfaya dön',
-    linkDoesLeadAnywhereSocialHub: 'Bu bağlantı SocialHub içinde hiçbir yere çıkmıyor.',
+    linkDoesLeadAnywhereSocialHub: 'Bu bağlantı Catpa içinde hiçbir yere çıkmıyor.',
     pageFound: 'Sayfa bulunamadı',
   },
   registry: {

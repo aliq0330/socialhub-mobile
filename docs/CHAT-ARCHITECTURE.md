@@ -31,7 +31,7 @@ src/features/communities/screens/ChannelScreen  ->  ChatRoomView  (from '@/featu
   (`docs/DATA-USE.md`).
 
 ## Stickers and reactions
-Limo's fifteen stickers are the reactions too (`domain/stickers.ts`, SQL `_reaction_allowed`, a parity test). A sticker is sent with `send_message` as text: the
+Catpa has twenty-four stickers (`tools/mascot/`); the first fifteen are the reactions too (`domain/stickers.ts`, SQL `_reaction_allowed`, a parity test). A sticker is sent with `send_message` as text: the
 content is its emoji, `meta.sticker` its id. `StickerView` steps through a sheet of 16 pictures (`assets/art/stickers/<id>.webp` for messages, `<id>-s.webp`
 for the bar, the picker and the chips); the sheets are drawn by `docs/design/renkli-mockup/stickers.py`.
 A long press measures the bubble and opens `ContextMenu` with `ReactionBar` over it; a double tap gives ❤️; heart and reply stand beside each message.

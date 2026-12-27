@@ -64,7 +64,7 @@ export default {
     signUploadPhoto: 'Sign in to upload a photo.',
   },
   useProfileImage: {
-    couldOpenPhotosCheckSocialHub: 'Could not open your photos. Check that SocialHub may access them in Settings.',
+    couldOpenPhotosCheckSocialHub: 'Could not open your photos. Check that Catpa may access them in Settings.',
     photoCouldSaved: 'The photo could not be saved.',
   },
   validateDisplayName: {

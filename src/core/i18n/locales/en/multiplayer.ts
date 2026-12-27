@@ -347,7 +347,7 @@ export default {
     mallTech: 'Electronics',
     parkChess: 'Chess',
     parkFountain: 'Fountain',
-    parkGate: 'SocialHub Park',
+    parkGate: 'Catpa Park',
     parkGazebo: 'Gazebo',
     parkPicnic: 'Picnic',
     parkPlayground: 'Playground',

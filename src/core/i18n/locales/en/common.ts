@@ -5,7 +5,7 @@ export default {
     maintenanceBody: 'We are doing some maintenance. Please check back in a little while.',
     maintenanceRetry: 'Try again',
     maintenanceTitle: 'Back soon',
-    updateBody: 'This version of SocialHub is too old to keep working. Please update to the latest version.',
+    updateBody: 'This version of Catpa is too old to keep working. Please update to the latest version.',
     updateButton: 'Update',
     updateTitle: 'Update required',
   },

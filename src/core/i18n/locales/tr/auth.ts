@@ -72,7 +72,7 @@ export default {
     useAnotherEmail: 'Farklı e-posta kullan',
   },
   welcomeScreen: {
-    brand: 'socialhub',
+    brand: 'Catpa',
     headline: 'Arkadaşlarınla aynı yerde ol.',
     tagline: 'Avatarını seç, bir mekâna gir, sohbet et ve oyna.',
     browseDemo: 'Hesapsız gez',

@@ -21,9 +21,9 @@ export const ART = {
   photo: require('../../assets/art/icons/photo.webp') as ImageSourcePropType,
   key: require('../../assets/art/icons/key.webp') as ImageSourcePropType,
   king: require('../../assets/art/people/a_king.webp') as ImageSourcePropType,
-  limoWave: require('../../assets/art/limo/wave.webp') as ImageSourcePropType,
-  limoWin: require('../../assets/art/limo/win.webp') as ImageSourcePropType,
-  limoDice: require('../../assets/art/limo/dice.webp') as ImageSourcePropType,
+  catpaWave: require('../../assets/art/catpa/wave.webp') as ImageSourcePropType,
+  catpaWin: require('../../assets/art/catpa/win.webp') as ImageSourcePropType,
+  catpaDice: require('../../assets/art/catpa/dice.webp') as ImageSourcePropType,
   wizard: require('../../assets/art/people/a_wizard.webp') as ImageSourcePropType,
 } as const;
 

@@ -5,7 +5,7 @@ export default {
     maintenanceBody: 'Bakım yapıyoruz. Lütfen biraz sonra tekrar bakın.',
     maintenanceRetry: 'Tekrar dene',
     maintenanceTitle: 'Birazdan döneceğiz',
-    updateBody: 'SocialHub uygulamasının bu sürümü artık çalışamayacak kadar eski. Lütfen son sürüme güncelleyin.',
+    updateBody: 'Catpa uygulamasının bu sürümü artık çalışamayacak kadar eski. Lütfen son sürüme güncelleyin.',
     updateButton: 'Güncelle',
     updateTitle: 'Güncelleme gerekli',
   },

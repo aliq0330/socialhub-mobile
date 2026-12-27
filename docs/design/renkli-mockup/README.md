@@ -1,5 +1,7 @@
 # Renkli tasarım mockup'ı: çizim kaynakları
 
+> 2026-12-27: maskot Limo'nun yerine kedi Catpa geçti. Maskot resimleri, çıkartmalar, çerçevesi ve uygulama ikonu artık `tools/mascot/` ile yapılır; buradaki `stickers.py` çalıştırılırsa kedinin çıkartmalarının üstüne yazar, çalıştırmayın.
+
 Tuval: https://claude.ai/artifact/D3B3JfbtyWBCbstHR4tR2z (yalnız sahibine açık). Gerekçe: `../RENK-ANALIZI.md`.
 Betikler uygulamanın parçası değildir; ürettikleri resimlerin kullanılanları `assets/art/` içindedir (2026-12-22).
 

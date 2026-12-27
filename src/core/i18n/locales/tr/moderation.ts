@@ -270,7 +270,7 @@ export default {
   banner: {
     suspendedTitle: 'Hesabınız askıya alındı',
     restrictedTitle: 'Hesabınız kısıtlandı',
-    suspendedBody: 'SocialHub\'ı {{until}} kullanamazsınız. İtiraz edebilirsiniz.',
+    suspendedBody: 'Catpa\'yı {{until}} kullanamazsınız. İtiraz edebilirsiniz.',
     restrictedBody: 'Kısıtlı: {{what}} ({{until}}).',
     until: '{{date}} tarihine kadar',
     permanent: 'kalıcı olarak',
@@ -329,7 +329,7 @@ export default {
   },
   admin: {
     noAccessTitle: 'Yalnızca ekip',
-    noAccessBody: 'Bu bölüm SocialHub moderatörleri ve yöneticileri içindir.',
+    noAccessBody: 'Bu bölüm Catpa moderatörleri ve yöneticileri içindir.',
     signedInAs: 'Rolünüz: {{role}}',
     runScan: 'Güvenlik taraması yap',
     scanDone_one: 'Tarama bitti: {{count}} yeni olay.',

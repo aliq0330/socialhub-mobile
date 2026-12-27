@@ -64,7 +64,7 @@ export default {
     signUploadPhoto: 'Fotoğraf yüklemek için giriş yapın.',
   },
   useProfileImage: {
-    couldOpenPhotosCheckSocialHub: 'Fotoğraflarınız açılamadı. SocialHub\'ın Ayarlar\'da fotoğraflara erişebildiğini kontrol edin.',
+    couldOpenPhotosCheckSocialHub: 'Fotoğraflarınız açılamadı. Catpa\'nın Ayarlar\'da fotoğraflara erişebildiğini kontrol edin.',
     photoCouldSaved: 'Fotoğraf kaydedilemedi.',
   },
   validateDisplayName: {

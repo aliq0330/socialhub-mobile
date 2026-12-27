@@ -176,7 +176,7 @@ export default {
   },
   privacyText: {
     title: 'Privacy text',
-    intro: 'A plain account of what SocialHub keeps and why.',
+    intro: 'A plain account of what Catpa keeps and why.',
     account: {
       title: 'Account',
       text: 'Your email address and password are kept so that you can sign in. The password is not stored in readable form.',

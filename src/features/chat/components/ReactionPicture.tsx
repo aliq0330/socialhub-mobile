@@ -4,7 +4,7 @@ import { stickerForEmoji } from '../domain/stickers';
 import { StickerView } from './StickerView';
 
 /**
- * One reaction as Limo's sticker, moving. The emoji itself is what is stored and sent; one that this version does not know is written
+ * One reaction as Catpa's sticker, moving. The emoji itself is what is stored and sent; one that this version does not know is written
  * as it is. `loops` and `run`: see `StickerView`.
  */
 export function ReactionPicture({ emoji, size, loops, run }: { emoji: string; size: number; loops?: number; run?: number }) {

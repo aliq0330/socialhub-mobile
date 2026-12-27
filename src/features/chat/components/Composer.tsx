@@ -54,7 +54,7 @@ interface Props {
   placeholder?: string;
 }
 
-/** Text input with reply/edit context, Limo's stickers, the attachment panel (`AttachPanel`), the camera and voice recording. */
+/** Text input with reply/edit context, Catpa's stickers, the attachment panel (`AttachPanel`), the camera and voice recording. */
 export function Composer({ conversationId, people = [], disabled, disabledReason, replyTo, editing, onCancelContext, onSendText, onSendSticker, onSendFiles, onSubmitEdit, onTyping, onProblem, attachmentsEnabled, placeholder }: Props) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();

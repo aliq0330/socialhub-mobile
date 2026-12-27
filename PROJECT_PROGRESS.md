@@ -2106,7 +2106,22 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Testler (çalıştırıldı):** `tsc` temiz; `npm test` 3226/3226; `i18n:check` temiz; lint: tek hata bu makinede ses sunucusunun paketi kurulu olmadığı için; `check-migrations` geçti; `arena-live.mjs 2 60 copsrobbers` (Node sunucusu) geçti; ağırlık Oto 77 çizim / 170 bin üçgen, Düşük 76 / 123 bin (sınırların içinde); tarayıcıda öğlen ve gece resimlerine bakıldı. Gaz bulutunun yalnız ilk anı görüldü, tam hali görülmedi.
 - **Migration yok.** **Etiket:** `REALTIME_CONNECTED`. **Doğrulanması gerekiyor:** telefonda görünüm ve akıcılık, gerçek oyuncularla denge.
 
+## 10ft. Uygulamanın adı ve maskotu Catpa oldu (2026-12-27, dal `claude/sleepy-mccarthy-ap5054`, sahibin isteği: "Uygulamanın adı da Catpa olsun", "eski maskotun olduğu her yere bunu yapman lazım", "başla ve bitince merge et")
+- **İsim:** kişinin okuduğu her yerde Catpa (TR/EN metinler, izin soruları, simge altı yazı, web başlığı, yarış oyunu "Catpa Racing", yarış pistindeki neon tabela, park kapısı). Teknik adlar `socialhub` kaldı (RULES.md C.11).
+- **Maskot:** Limo kaldırıldı; sahibin yapay zekâyla ürettiği 24 kedi pozu `tools/mascot/source/` içinde. Boş ekranlar, kazanan ekranı, 24 hareketli çıkartma (15'i aynı zamanda tepki; 9 yeni: teşekkür, utangaç, düşünme, havalı, bıkkın, lütfen, günaydın, doğum günü, bilmem), profil çerçevesi. Çerçevenin kimliği `global_frame_limo` kaldı, satın alanlar kaybetmez. Eski mesajlardaki çıkartmalar da kedi görünür.
+- **İkon:** `assets/icon.png`, açılış resmi, Android katmanları ve favicon (önceden Expo'nun hazır görselleriydi). Expo Go kendi ikonunu gösterir; yenisi ancak kendi derlememizde görünür.
+- **Çıkartma paneli** kaydırılır oldu (3,5 satır). Eski sürümler yeni 9 çıkartmayı emoji olarak gösterir.
+- **Meshy:** taslak için sahibe sormadan 6 resim üretildi (liste fiyatı 36 kredi), kullanılmadı; kural RULES.md C.12.
+- **Marka:** yalnız hızlı web ve App Store araması yapıldı, aynı adda sosyal uygulama çıkmadı; resmî marka sorgusu **yapılmadı**.
+- **Migration yok.** **Testler (çalıştırıldı):** `tsc` temiz; `npm test` 3227/3227; `check-migrations` geçti; lint: yeni hata yok (5 hata, bu makinede ENKAZ ve ses sunucusunun paketleri kurulu olmadığı için); web derlemesi tarayıcıda açıldı: giriş, bulunamadı sayfası, çıkartma paneli ve gönderilen çıkartma görüldü. **Etiket:** `CODE_COMPLETE`. **Doğrulanması gerekiyor:** telefonda görünüm, 24 çıkartmanın panelde akıcılığı.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-27 (yüz dokuzuncu kayıt)
+- **Görev:** Uygulamanın adı ve maskotu Catpa (bölüm 10ft).
+- **Önemli dosyalar:** `tools/mascot/`, `src/features/chat/domain/stickers.ts`, `src/features/chat/components/{StickerView,StickerPanel}.tsx`, `src/core/art.ts`, `app.json`
+- **Son durum:** bölüm 10ft; sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-27 (yüz sekizinci kayıt)
 - **Görev:** Hırsız Polis, çetenin kamyonu ve denge (bölüm 10fs).
 - **Önemli dosyalar:** `src/features/games/games/copsrobbers/engine/{truck,sim,bot}.ts`, `view/truck.ts`, `tools/games/copsrobbers/balance.mjs`, `docs/COPS-ROBBERS.md`
