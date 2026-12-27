@@ -2106,6 +2106,11 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Testler (çalıştırıldı):** `tsc` temiz; `npm test` 3226/3226; `i18n:check` temiz; lint: tek hata bu makinede ses sunucusunun paketi kurulu olmadığı için; `check-migrations` geçti; `arena-live.mjs 2 60 copsrobbers` (Node sunucusu) geçti; ağırlık Oto 77 çizim / 170 bin üçgen, Düşük 76 / 123 bin (sınırların içinde); tarayıcıda öğlen ve gece resimlerine bakıldı. Gaz bulutunun yalnız ilk anı görüldü, tam hali görülmedi.
 - **Migration yok.** **Etiket:** `REALTIME_CONNECTED`. **Doğrulanması gerekiyor:** telefonda görünüm ve akıcılık, gerçek oyuncularla denge.
 
+## 10ft. Maskot kedi: görselden klip taslağı (2026-12-27, dal `claude/eloquent-brahmagupta-d6z9pu`, sahibin isteği: "sen kendin meshy kullanmadan ... bir klip gibi ... hazırlayamaz mısın")
+- Sahibin verdiği kedi görselinden, Meshy kullanılmadan, 2D kukla yapıldı: 10 saniyelik dikey sesli klip (MP4) ve şeffaf arka planlı 2 saniyelik el sallama döngüsü (WebP, 1,7 MB). İkisi de sohbette gönderildi, depoda yalnız kaynakları var: `docs/design/maskot-klip/`.
+- **Uygulamaya eklenmedi** (`UI_ONLY` bile değil, taslak). Kareler masaüstünde görüldü; ses kulakla dinlenmedi, telefonda denenmedi. Uygulama koduna dokunulmadığı için testler koşulmadı.
+- **Sahibin kararını bekleyen:** kedi Limo'nun yerine mi geçecek, yanına mı gelecek (RULES.md M.7 bugün yalnız Limo'yu tanır); kedinin adı; ilk nerede görüneceği.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-27 (yüz sekizinci kayıt)
 - **Görev:** Hırsız Polis, çetenin kamyonu ve denge (bölüm 10fs).
