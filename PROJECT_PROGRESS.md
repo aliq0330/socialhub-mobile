@@ -307,6 +307,13 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 - **Testler:** tsc temiz; testler 2928/2928; `i18n:check` temiz; lint yalnız `enkaz/` paketleri kurulu olmadığı için dört "three/webgpu bulunamadı" hatası verdi (bu işten değil).
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED` (Chromium, yatay 844x390 ve 667x375, dik 390x844; bilgisayara karşı). **Doğrulanmadı:** telefon (gerçek dönme, salondan maça geçiş, klavye); Gemideki Hain'in yatay toplantı ve sohbeti; Rüzgâr Kuryeleri'nin odadaki yarışı; gerçek kişilerle maç.
 
+## 10fe. Alt sayfa karartması artık aşağıdan yükselmiyor (2026-12-27, dal `claude/nice-mendel-8smesb`, sahibin isteği: "bu siyahlık alttan yukarı yükselerek geliyor, alttan gelmesin")
+
+- **Neden:** ortak `Sheet`'in penceresi `animationType="slide"` idi; karartma da pencereyle birlikte aşağıdan kayıyordu.
+- **Yapılan:** karartma yerinde belirir, yalnız panel alttan kayar; kapanırken panel iner, karartma yerinde solar (`src/shared/components/Sheet.tsx`). Bütün `Sheet`/`ActionMenu` sayfaları buradan düzelir. Sistemde hareket azaltma açıksa panel kaymaz.
+- **Kontrol:** `tsc` temiz, `npm test` 3227/3227, değişen dosyada lint temiz (depo genelindeki 5 lint hatası başka dosyalarda, ör. kurulmamış `server/voice` paketleri).
+- **Doğrulanmadı:** telefonda da tarayıcıda da görülmedi. Deneysel "yerel iOS görünümü" (UIKit sayfası) değişmedi.
+
 ## 9. Git ve PR geçmişi
 | PR | Dal | Durum | Özet |
 | --- | --- | --- | --- |
