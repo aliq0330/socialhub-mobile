@@ -2166,7 +2166,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Belgeler:** `docs/PLACES.md`, RULES.md Q. Müzik Kevin MacLeod (CC BY 4.0), filmler Blender Foundation (CC BY); uygulamadaki "Emeği geçenler" listesinde.
 - **Bu işte bulunup düzeltilen hatalar:** film başladığında salonda olanlar bir dakikaya kadar görmüyordu; yatayda film kapat düğmesini örtüyordu; aynı koltuğa yürüyen ikinci kişi ayakta kalıyordu; iki kişilik kulüpte konfeti hiç yağmıyordu; "evet"ten sonra davetliler salona dönemiyordu.
 - Migration `20270215000000_open_rooms.sql`, `20270216000000_places.sql`, `20270217000000_weddings.sql` (geri alma ve `local_places.py` ile); canlıya birleşince `deploy.yml` uygular.
-- Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (beş parça, 261/261) + `WEB_TESTED` (yerel veritabanı ve oda sunucusuyla, iki üç kullanıcı; film deneme görüntüsüyle). **Doğrulanması gerekiyor:** telefonda hiçbiri denenmedi (video, ses, 3D hız); gerçek film adreslerinin telefonda açılması; ikiden çok gerçek kullanıcı; maçtan dönüş canlı hakemle.
+- Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (195/195, artık CI'da da koşar) + `WEB_TESTED` (yerel veritabanı ve oda sunucusuyla, iki üç kullanıcı; film deneme görüntüsüyle). **Doğrulanması gerekiyor:** telefonda hiçbiri denenmedi (video, ses, 3D hız); gerçek film adreslerinin telefonda açılması; ikiden çok gerçek kullanıcı; maçtan dönüş canlı hakemle.
 - **Yapılmadı:** oyun salonu turnuvası, kulüpte ayrı locaların kapatılması (yerine özel oda), sinemada yandakine fısıldama.
 
 ## 11. Son güncelleme
