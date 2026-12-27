@@ -31,7 +31,7 @@ after saving, a "hazır" moment with "Profilimde gör". It closes only with its 
 - **Colours (2026-12-27, the owner's request):** the app's violet and lime instead of the canvas' warm brown and orange; `colors.creator` and the shared `GlassBackdrop`.
 - Every measure is the canvas' (390x844); `layoutFor`/`mapY` (`engine/studioShot.ts`) stretch only the stage on other phones, the panels keep their size.
 - Colours are the theme role `creator` (`src/core/theme/colors.ts`), the text is the phone's own typeface: this screen deliberately differs from "Canlı" (RULES.md C.10).
-- **Pictures of the cards** (`assets/avatars/pictures/`, 122 webp, 1.6 MB, listed in the generated `creator3d/pictures.ts`): every garment alone, the wings, both
+- **Pictures of the cards** (`assets/avatars/pictures/`, 222 webp, 3 MB, listed in the generated `creator3d/pictures.ts`): tops and bottoms alone, hair and headwear on a face, shoes on feet, the wings, both
   busts, every face, every clip of both bodies. Made from the app's own models and lights by `node tools/avatars/pictures/make.mjs [name filter]` (about 40 s for all). **Run it after
   adding or changing a garment, wing, face or clip**; the test fails when one is missing or left over.
 - **Checked:** the web build in desktop Chromium (software WebGL, demo mode) beside the canvas, board by board, dark and light; 375x667, 440x956; English; the required

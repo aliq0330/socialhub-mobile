@@ -2125,7 +2125,8 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 ## 10fu. Görünüm ekranı uygulamanın renklerinde (2026-12-27, dal `claude/sleepy-ptolemy-xsy3km`, sahibin isteği: "Görünüm ekranı kahverengi, amacım şu anki uygulama temasındaki gibi olması")
 - `colors.creator` artık uygulamanın mor zemini, mor yüzeyleri ve limon vurgusu (iki temada; `colorful.test.ts` eşitliği ve okunurluğu denetler). Ekranın zemini ortak `GlassBackdrop`. Halka, ibre ve kaydırıcı `accentInk` kullanır (açık temada limon görünmezdi). Yerleşim aynı.
 - `tools/avatars/pictures/draw.mjs` `@/` yollarını çözemediği için açılmıyordu; onarıldı.
-- Kart resimlerinin kıyafetleri (iki büst, 64 hareket) için sahibe 6 kadın (K1-K6) ve 6 erkek (E1-E6) kombini gösterildi, hepsi kayıtlı kıyafetlerden. **Uygulanmadı: sahibin seçimi bekleniyor.** Seçilince `make.mjs` içindeki `DRESSED` değişir ve `node tools/avatars/pictures/make.mjs "bust_|pose_"` çalışır.
+- **Kart resimleri (aynı gün, sahibin seçimi: "K5 E5 örnek olsun", "saçlar … yüzü ile beraber gösterilsin ayakkabı ayak ile gösterilsin … yap ve merge et"):** iki büst, 64 hareket ve kanat kartındaki avatarlar tam giyinik (kadın siyah kısa tişört + haki kargo + küt sarı saç, erkek cepli ceket + gri kot + Chelsea bot + katlı saç; `make.mjs` `DRESSED`). 37 saç/başlık bir yüzün üstünde, 25 ayakkabı ayakta, yakından (`close`). Yalnız resimler değişti; 3D kıyafetler aynı.
+- Bilinen: çıplak bacakla giyilen kahverengi ve krem bilek botunda bacak botun kenarından biraz taşar (3D modelde eskiden beri); resimlerde bot üstte çizilir, canlı karakterde duruyor.
 - Durum: `UI_ONLY`, masaüstü Chromium'da görüldü; telefonda denenmedi.
 
 ## 11. Son güncelleme

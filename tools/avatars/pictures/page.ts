@@ -24,9 +24,9 @@ export interface Picture {
   /** Metres the avatar's middle lies to the left of the picture's middle (a head leans forward out of the body's axis). */
   aside?: number;
   box?: [number, number];
+  /** The garment worn, seen close: the picture reaches from `top` to `bottom` (metres), and further where the garment does (never below `floor`). */
+  close?: { garment: string; top: number; bottom: number; floor: number };
   shadow?: boolean;
-  /** A pair (shoes): the empty space between the two is closed, so each is drawn larger. */
-  pair?: boolean;
 }
 
 const canvas = document.createElement('canvas');
@@ -46,10 +46,17 @@ async function draw(p: Picture): Promise<string> {
   // a cape needs time to swing: the clip runs on for `flow` seconds before the picture
   for (let t = 0; t < (p.flow ?? 0); t += 1 / 60) rig.update(1 / 60, 1 + t);
   rig.root.updateMatrixWorld(true);
+  // seen this close, a bare leg may lie a little over the rim of a boot: there the boot is drawn
+  if (p.shadow && p.close) {
+    rig.root.traverse((n) => {
+      const m = n as THREE.SkinnedMesh;
+      if (m.isSkinnedMesh && m.name.startsWith('Garment:')) Object.assign(m.material as THREE.Material, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -9000 });
+    });
+  }
   const yaw = (p.turn * Math.PI) / 180;
   studio.lamps.rotation.y = yaw;
 
-  const alone = !p.span;
+  const alone = !p.span && !p.close;
   const over = alone ? 3 : 1;
   const [w, h] = [p.width * over, p.height * over];
   renderer.setSize(w, h, false);
@@ -68,15 +75,26 @@ async function draw(p: Picture): Promise<string> {
       const m = n as THREE.SkinnedMesh;
       if (!m.isSkinnedMesh) return;
       if (!m.name.startsWith('Garment:')) {
-        m.visible = false;
+        if (alone) m.visible = false;
         return;
       }
+      if (p.close && m.name !== `Garment:${p.close.garment}`) return;
+      // the app's skeleton no longer keeps its bones' world places (core/gl/quickPose): they are worked out here, then three.js can measure
+      for (const bone of m.skeleton.bones) bone.updateWorldMatrix(true, false);
+      const back = m.bindMatrixInverse.clone();
+      m.bindMatrixInverse.copy(m.matrixWorld).invert();
       m.computeBoundingBox();
+      m.bindMatrixInverse.copy(back);
       box.union(m.boundingBox!.clone().applyMatrix4(m.matrixWorld));
     });
     if (box.isEmpty()) throw new Error(`${p.name}: no garment was drawn`);
     box.getCenter(target);
-    distance = (box.getSize(new THREE.Vector3()).length() / 2 / half) * 1.05;
+    if (p.close) {
+      const top = Math.max(p.close.top, box.max.y + 0.025);
+      const bottom = Math.max(p.close.floor, Math.min(p.close.bottom, box.min.y - 0.01));
+      target.y = (top + bottom) / 2;
+      distance = (top - bottom) / 2 / half;
+    } else distance = (box.getSize(new THREE.Vector3()).length() / 2 / half) * 1.05;
   }
   camera.position.set(target.x + Math.sin(yaw) * Math.cos(p.pitch) * distance, target.y + Math.sin(p.pitch) * distance, target.z + Math.cos(yaw) * Math.cos(p.pitch) * distance);
   camera.lookAt(target);
@@ -98,10 +116,10 @@ async function draw(p: Picture): Promise<string> {
     const c = copy.getContext('2d', { willReadFrequently: true })!;
     c.drawImage(canvas, 0, 0);
     const px = c.getImageData(0, 0, w, h).data;
-    const filled = (x0: number, x1: number): [number, number, number, number] | null => {
-      let [l, t, r, b] = [x1, h, -1, -1];
+    const filled = (): [number, number, number, number] | null => {
+      let [l, t, r, b] = [w, h, -1, -1];
       for (let y = 0; y < h; y += 1) {
-        for (let x = x0; x < x1; x += 1) {
+        for (let x = 0; x < w; x += 1) {
           if (px[(y * w + x) * 4 + 3]! < 24) continue;
           l = Math.min(l, x);
           r = Math.max(r, x);
@@ -111,26 +129,11 @@ async function draw(p: Picture): Promise<string> {
       }
       return r < 0 ? null : [l, t, r - l + 1, b - t + 1];
     };
-    const all = filled(0, w);
+    const all = filled();
     if (!all) throw new Error(`${p.name}: the picture is empty`);
-    let parts = [all];
-    if (p.pair) {
-      // the first empty column inside the garment separates the two
-      const used = (x: number) => filled(x, x + 1) !== null;
-      let cut = all[0];
-      while (cut < all[0] + all[2] && used(cut)) cut += 1;
-      if (cut < all[0] + all[2]) parts = [filled(0, cut)!, filled(cut, w)!];
-    }
-    const gap = parts.length > 1 ? all[2] * 0.03 : 0;
-    const width = parts.reduce((n, q) => n + q[2], 0) + gap * (parts.length - 1);
     const [bw, bh] = p.box ?? [p.width, p.height];
-    const k = Math.min(bw / width, bh / all[3]);
-    let x = (p.width - width * k) / 2;
-    const y = (p.height - all[3] * k) / 2;
-    for (const q of parts) {
-      g.drawImage(copy, ...q, x, y + (q[1] - all[1]) * k, q[2] * k, q[3] * k);
-      x += (q[2] + gap) * k;
-    }
+    const k = Math.min(bw / all[2], bh / all[3]);
+    g.drawImage(copy, ...all, (p.width - all[2] * k) / 2, (p.height - all[3] * k) / 2, all[2] * k, all[3] * k);
   }
   return out.toDataURL('image/webp', 0.86);
 }
