@@ -14,6 +14,8 @@
 <script>
 (function () {
   var lang = /[?&]lang=en/.test(location.search) ? 'en' : 'tr';
+  // the app draws its own buttons under the player; an older app does not ask for that and keeps YouTube's
+  var own = /[?&]controls=0/.test(location.search), muted = false;
   var player = null, ready = false, wanted = null;
   function say(m) {
     var s = JSON.stringify(m);
@@ -28,6 +30,7 @@
   }
   function act(c) {
     if (c.cmd === 'load') return load(c);
+    if (c.cmd === 'mute') { muted = c.on === true; if (ready) { if (muted) player.mute(); else player.unMute(); } return; }
     if (!ready) {
       if (wanted && c.cmd === 'seek') wanted.at = c.at;
       if (wanted && c.cmd === 'play') wanted.playing = true;
@@ -46,9 +49,9 @@
   window.onYouTubeIframeAPIReady = function () {
     player = new YT.Player('p', {
       width: '100%', height: '100%',
-      playerVars: { playsinline: 1, controls: 1, fs: 1, rel: 0, hl: lang, origin: location.origin },
+      playerVars: { playsinline: 1, controls: own ? 0 : 1, fs: own ? 0 : 1, disablekb: own ? 1 : 0, rel: 0, hl: lang, origin: location.origin },
       events: {
-        onReady: function () { ready = true; say({ type: 'ready' }); if (wanted) load(wanted); },
+        onReady: function () { ready = true; if (muted) player.mute(); say({ type: 'ready' }); if (wanted) load(wanted); },
         onError: function (e) { say({ type: 'error', code: e.data, video: wanted && wanted.video }); }
       }
     });
