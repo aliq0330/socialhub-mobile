@@ -6,12 +6,12 @@ import { ActivityIndicator, Keyboard, Platform, Pressable, StyleSheet, View, use
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { cubicBezier, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { ROUTES } from '@/core/config/routes';
 import { useLanguage, useT } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
 import { useCurrentUserId } from '@/features/account/public';
+import { GlassBackdrop } from '@/shared/components';
 import { showMessage } from '@/shared/utils';
 
 import { CharacterPanel } from '../components/CharacterPanel';
@@ -47,28 +47,6 @@ const MAX_WIDTH = 460;
 function firstLook(): Look {
   const s = useCreatorStore.getState();
   return { config: s.draft ?? s.saved ?? firstConfig('female'), name: s.name };
-}
-
-/**
- * The studio light behind the character: an ellipse of 78% of the width and 46% of the height round a point a third down the
- * screen. The picture is exactly as large as the ellipse, so its gradient is the plain half-size one every platform draws alike.
- */
-function Backdrop({ width, height }: { width: number; height: number }) {
-  const c = useCreatorColors();
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: width * (0.5 - 0.78), top: height * (0.34 - 0.46), width: width * 1.56, height: height * 0.92 }}>
-      <Svg width="100%" height="100%">
-        <Defs>
-          <RadialGradient id="creatorStudio" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={c.stage0} />
-            <Stop offset="0.62" stopColor={c.stage1} />
-            <Stop offset="1" stopColor={c.bg} />
-          </RadialGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#creatorStudio)" />
-      </Svg>
-    </View>
-  );
 }
 
 /**
@@ -258,7 +236,7 @@ export function AvatarCreatorScreen() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1, overflow: 'hidden', backgroundColor: c.bg }}>
-      <Backdrop width={width} height={height} />
+      <GlassBackdrop />
 
       {letterFont ? (
         <Animated.Text
@@ -373,7 +351,7 @@ export function AvatarCreatorScreen() {
 
       {status !== 'ready' ? (
         <View pointerEvents={status === 'error' ? 'box-none' : 'none'} style={{ position: 'absolute', left: 32, right: 32, top: mapY(110, layout), height: mapY(440, layout) - mapY(110, layout), alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-          {status === 'loading' ? <ActivityIndicator color={c.accent} /> : null}
+          {status === 'loading' ? <ActivityIndicator color={c.accentInk} /> : null}
           <CreatorText weight={HEAVY} style={{ textAlign: 'center' }}>
             {status === 'error' ? t('avatarCreator.ui.loadFailed') : t('avatarCreator.ui.loading')}
           </CreatorText>

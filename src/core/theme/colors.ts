@@ -1,13 +1,12 @@
 /**
- * The avatar creator's own studio colours (its design canvas of 2026-12-22, applied one to one at the owner's request: warm studio
- * light and an orange accent instead of the app's lime). Only `src/features/avatar/creator3d` uses them.
+ * The colour roles of the avatar creator's own layout. Until 2026-12-27 a warm brown studio with an orange accent; since then, at the
+ * owner's request, the app's violet and lime. Only `src/features/avatar/creator3d` uses them.
  */
 export interface CreatorColors {
   bg: string;
   /** `bg` fully see-through (the start of a fade). */
   clear: string;
-  stage0: string;
-  stage1: string;
+  /** The big name behind the character. */
   letter: string;
   text: string;
   text2: string;
@@ -21,7 +20,9 @@ export interface CreatorColors {
   dockOn: string;
   edge: string;
   shadow: string;
+  /** Fill of the main button and of the tick on a chosen card. */
   accent: string;
+  /** The accent as a line, ring, needle or text: lime does not show on the light theme's pale ground. */
   accentInk: string;
   onAccent: string;
 }
@@ -202,49 +203,46 @@ const OKEY_TILE = { face: '#FBF7EC', edge: '#CFC6AE', red: '#B4232E', blue: '#14
 const REACTION_ART = { face: '#E2BC5C', ink: '#2A2013', tear: '#3E8BD8', heart: '#C0302B' };
 const PHOTO = { medals: MEDALS, onMedal: '#1D0F47', badge: '#D81F44', warm: '#B86E00', photoShade: '#05050A', photoStage: '#000000', onPhoto: '#FFFFFF', onPhotoAccent: '#D7FF3E', onAccent: '#FFFFFF', neutralAccent: '#5A45A8' };
 
+/** The creator wears the app's own colours: the values are those of the two palettes below (tested in `colorful.test.ts`). */
 const CREATOR_DARK: CreatorColors = {
-  bg: '#121110',
-  clear: 'rgba(18, 17, 16, 0)',
-  stage0: '#4A4034',
-  stage1: '#241F1A',
-  letter: '#A34E20',
-  text: '#F4F0EA',
-  text2: '#BDB5AA',
-  line: '#45413A',
-  tick: '#6A645A',
-  well: '#24221F',
-  tile: '#403A32',
-  well2: '#2B2824',
-  glass: 'rgba(16, 14, 12, 0.5)',
-  dock: 'rgba(43, 40, 36, 0.86)',
-  dockOn: 'rgba(255, 255, 255, 0.09)',
-  edge: 'rgba(255, 248, 236, 0.12)',
-  shadow: 'rgba(0, 0, 0, 0.45)',
-  accent: '#F28C4A',
-  accentInk: '#F8B88C',
-  onAccent: '#1F1008',
+  bg: '#190C42',
+  clear: 'rgba(25, 12, 66, 0)',
+  letter: '#7F5AF2',
+  text: '#FFFFFF',
+  text2: '#CBBEF5',
+  line: '#6A48CC',
+  tick: '#8E74DC',
+  well: '#33197C',
+  tile: '#33197C',
+  well2: '#43249C',
+  glass: 'rgba(42, 20, 104, 0.72)',
+  dock: 'rgba(42, 20, 104, 0.92)',
+  dockOn: 'rgba(215, 255, 62, 0.14)',
+  edge: 'rgba(255, 255, 255, 0.12)',
+  shadow: 'rgba(10, 2, 40, 0.42)',
+  accent: '#D7FF3E',
+  accentInk: '#D7FF3E',
+  onAccent: '#1A2400',
 };
 const CREATOR_LIGHT: CreatorColors = {
-  bg: '#F7F4EF',
-  clear: 'rgba(247, 244, 239, 0)',
-  stage0: '#FFFFFF',
-  stage1: '#EFE8DD',
-  letter: '#E9996A',
-  text: '#1B1916',
-  text2: '#544D46',
-  line: '#D3CCC1',
-  tick: '#A79F93',
-  well: '#EBE5DC',
-  tile: '#EBE5DC',
+  bg: '#F6F2FF',
+  clear: 'rgba(246, 242, 255, 0)',
+  letter: '#B79CF2',
+  text: '#1D0F47',
+  text2: '#5C4C8F',
+  line: '#C3B2EE',
+  tick: '#A08BD6',
+  well: '#E9E0FF',
+  tile: '#E9E0FF',
   well2: '#FFFFFF',
   glass: 'rgba(255, 255, 255, 0.72)',
   dock: 'rgba(255, 255, 255, 0.92)',
-  dockOn: 'rgba(194, 83, 27, 0.10)',
-  edge: 'rgba(27, 25, 22, 0.10)',
-  shadow: 'rgba(60, 44, 28, 0.16)',
-  accent: '#C2531B',
-  accentInk: '#A8441A',
-  onAccent: '#FFFFFF',
+  dockOn: 'rgba(91, 43, 224, 0.12)',
+  edge: 'rgba(60, 20, 150, 0.1)',
+  shadow: 'rgba(78, 38, 180, 0.2)',
+  accent: '#D0F92F',
+  accentInk: '#5B2BE0',
+  onAccent: '#1A2400',
 };
 
 export const darkColors: ColorPalette = {
