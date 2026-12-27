@@ -347,7 +347,7 @@ export default {
     mallTech: 'Elektronik',
     parkChess: 'Satranç',
     parkFountain: 'Havuz',
-    parkGate: 'SocialHub Parkı',
+    parkGate: 'Catpa Parkı',
     parkGazebo: 'Köşk',
     parkPicnic: 'Piknik',
     parkPlayground: 'Oyun parkı',

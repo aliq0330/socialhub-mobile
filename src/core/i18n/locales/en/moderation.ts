@@ -270,7 +270,7 @@ export default {
   banner: {
     suspendedTitle: 'Your account is suspended',
     restrictedTitle: 'Your account is limited',
-    suspendedBody: 'You cannot use SocialHub {{until}}. You can appeal.',
+    suspendedBody: 'You cannot use Catpa {{until}}. You can appeal.',
     restrictedBody: 'Limited: {{what}} ({{until}}).',
     until: 'until {{date}}',
     permanent: 'permanently',
@@ -329,7 +329,7 @@ export default {
   },
   admin: {
     noAccessTitle: 'Staff only',
-    noAccessBody: 'This area is for SocialHub moderators and admins.',
+    noAccessBody: 'This area is for Catpa moderators and admins.',
     signedInAs: 'Signed in as {{role}}',
     runScan: 'Run security scan',
     scanDone_one: 'Scan finished: {{count}} new event.',

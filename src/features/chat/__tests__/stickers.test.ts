@@ -5,7 +5,7 @@ import { describe, it } from 'node:test';
 import { en } from '../../../core/i18n/locales/en/index.ts';
 import { tr } from '../../../core/i18n/locales/tr/index.ts';
 import { mapMessage } from '../domain/mappers.ts';
-import { REACTION_EMOJIS } from '../domain/reactions.ts';
+import { isAllowedReaction, REACTION_EMOJIS } from '../domain/reactions.ts';
 import { stickerById, stickerForEmoji, STICKERS } from '../domain/stickers.ts';
 import { unreadConversations } from '../domain/unread.ts';
 
@@ -23,7 +23,12 @@ describe('stickers', () => {
     }
     assert.equal(new Set(STICKERS.map((s) => s.emoji)).size, STICKERS.length);
   });
-  it('are exactly the reactions the database accepts', () => {
+  it('start with the reactions, and the rest are stickers only', () => {
+    assert.deepEqual(STICKERS.slice(0, REACTION_EMOJIS.length).map((s) => s.emoji), [...REACTION_EMOJIS]);
+    assert.equal(STICKERS.length, 24);
+    assert.equal(isAllowedReaction('🙏'), false);
+  });
+  it('hold exactly the reactions the database accepts', () => {
     const sql = readFileSync(new URL('supabase/migrations/20270122000000_message_notifications.sql', root), 'utf8');
     const list = /_reaction_allowed[\s\S]*?array\[([^\]]+)\]/.exec(sql)![1]!.split(',').map((e) => e.trim().slice(1, -1));
     assert.deepEqual(list, [...REACTION_EMOJIS]);

@@ -37,7 +37,7 @@ export default {
       rule4: 'Everyone sees the same board; the server keeps the face-down cards secret.',
     },
     racing: {
-      name: 'SocialHub Racing',
+      name: 'Catpa Racing',
       tagline: 'Up to 8 drivers, nitro and drift',
       description: 'A 3D race with your friends on City Night, Coastal Highway or Mountain Pass. The room picks the circuit, laps and mode; everyone drives their own car. When the room is full the race starts by itself with 3-2-1. The other drivers are translucent ghosts: you cannot crash into each other.',
       rule1: 'Everyone drives the same circuit at the same time; the other drivers are ghosts, so there is no contact.',
@@ -668,7 +668,7 @@ export default {
     playAgain: 'Play again',
     waitRematch: 'The host can start a rematch.',
     share: 'Share result',
-    shareText: 'I scored {{score}} points (rank {{rank}}) in {{game}} on SocialHub!',
+    shareText: 'I scored {{score}} points (rank {{rank}}) in {{game}} on Catpa!',
     backToGames: 'Back to games',
     cancelled: 'This game was cancelled because everyone left.',
     expired: 'This room closed after being idle.',
@@ -896,7 +896,7 @@ export default {
         resume: 'Go on',
         restart: 'Start over',
       },
-      about: 'The first version of this game was ported from “Subway Game” by avenoxai (MIT licence). The worlds, courses, characters, rules and music were made anew for SocialHub.',
+      about: 'The first version of this game was ported from “Subway Game” by avenoxai (MIT licence). The worlds, courses, characters, rules and music were made anew for Catpa.',
     },
   },
   racingRoom: {
@@ -1068,7 +1068,7 @@ export default {
     },
   },
   racing: {
-    name: 'SocialHub Racing',
+    name: 'Catpa Racing',
     practiceNote: 'Practice runs on your phone alone, against the clock. Your best times stay on this phone and are not a ranking.',
     noBest: 'No time yet',
     track: 'Track',

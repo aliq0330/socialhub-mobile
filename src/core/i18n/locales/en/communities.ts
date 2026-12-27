@@ -90,7 +90,7 @@ export default {
     discoverable: 'Show in Discover',
     submit: 'Create community',
     logo: 'Choose a logo',
-    rulesNote: 'Community rules must follow the SocialHub rules.',
+    rulesNote: 'Community rules must follow the Catpa rules.',
     imageInvalid: 'The picture must be at most 8 MB and a JPEG, PNG or WebP.',
     imageFailed: 'The picture could not be uploaded.',
     title: 'New community',

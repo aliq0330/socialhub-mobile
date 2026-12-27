@@ -19,7 +19,7 @@ export default {
     game_wins_5: { title: 'Game winner', description: 'Win 5 online games' },
     global_distinct_games_3: { title: 'Variety', description: 'Play 3 different games' },
     global_wins_25: { title: 'Serial winner', description: 'Win 25 games' },
-    global_level_25: { title: 'Veteran', description: 'Reach SocialHub level 25' },
+    global_level_25: { title: 'Veteran', description: 'Reach Catpa level 25' },
     login_streak_7: { title: 'A week with us', description: 'Sign in 7 days in a row' },
     login_streak_30: { title: 'Loyal to the end', description: 'Sign in 30 days in a row' },
     memory_first_win: { title: 'Sharp start', description: 'Win a memory game' },
@@ -85,7 +85,7 @@ export default {
     subway_title_runner: 'Runner',
     subway_badge_winner: 'Wind Couriers winner badge',
     global_frame_neon: 'Neon frame',
-    global_frame_limo: 'Limo frame',
+    global_frame_limo: 'Catpa frame',
     global_frame_flower: 'Spring frame',
     global_frame_ice: 'Ice frame',
     global_frame_flame: 'Flame frame',
@@ -95,7 +95,7 @@ export default {
     global_badge_veteran: 'Veteran badge',
     global_badge_loyal: 'Loyal badge',
     global_title_regular: 'Regular',
-    global_title_legend: 'SocialHub legend',
+    global_title_legend: 'Catpa legend',
   },
   recent: {
     game: 'Game: place {{place}} of {{players}}',
@@ -126,7 +126,7 @@ export default {
   },
   scopes: {
     ...storeScopes,
-    global: 'SocialHub (all games)',
+    global: 'Catpa (all games)',
     racing: 'Racing',
     trivia: 'Trivia',
     word_chain: 'Word chain',
@@ -158,7 +158,7 @@ export default {
   },
   usage: {
     game_only: 'This game only',
-    socialhub_global: 'All of SocialHub',
+    socialhub_global: 'All of Catpa',
     multi_context: 'Several places',
   },
   contexts: {
@@ -330,7 +330,7 @@ export default {
     multiplier: 'Bonus ×{{percent}}%',
     truncated: 'Some rewards were reduced by a daily limit.',
     levelUp: '{{game}}: level {{level}}!',
-    globalLevelUp: 'SocialHub level {{level}}',
+    globalLevelUp: 'Catpa level {{level}}',
     newItem: 'New: {{item}}',
     achievement: 'Achievement: {{title}}',
   },

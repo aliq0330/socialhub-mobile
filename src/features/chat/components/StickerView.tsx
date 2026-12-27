@@ -4,7 +4,7 @@ import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, 
 
 import { STICKER_COLUMNS, STICKER_FRAMES, STICKER_LOOP_MS, type StickerId } from '../domain/stickers';
 
-/** Sheets of 4 x 4 pictures of one loop, made by `docs/design/renkli-mockup/stickers.py`: 288 px pictures for messages, 176 px for the rest. */
+/** Sheets of 4 x 4 pictures of one loop, made by `tools/mascot/build.py`: 288 px pictures for messages, 176 px for the rest. */
 const SHEETS: Record<StickerId, { large: ImageSourcePropType; small: ImageSourcePropType }> = {
   love: { large: require('../../../../assets/art/stickers/love.webp') as ImageSourcePropType, small: require('../../../../assets/art/stickers/love-s.webp') as ImageSourcePropType },
   laugh: { large: require('../../../../assets/art/stickers/laugh.webp') as ImageSourcePropType, small: require('../../../../assets/art/stickers/laugh-s.webp') as ImageSourcePropType },
@@ -21,6 +21,15 @@ const SHEETS: Record<StickerId, { large: ImageSourcePropType; small: ImageSource
   gift: { large: require('../../../../assets/art/stickers/gift.webp') as ImageSourcePropType, small: require('../../../../assets/art/stickers/gift-s.webp') as ImageSourcePropType },
   sleep: { large: require('../../../../assets/art/stickers/sleep.webp') as ImageSourcePropType, small: require('../../../../assets/art/stickers/sleep-s.webp') as ImageSourcePropType },
   play: { large: require('../../../../assets/art/stickers/play.webp') as ImageSourcePropType, small: require('../../../../assets/art/stickers/play-s.webp') as ImageSourcePropType },
+  thanks: { large: require('../../../../assets/art/stickers/thanks.webp') as ImageSourcePropType, small: require('../../../../assets/art/stickers/thanks-s.webp') as ImageSourcePropType },
+  shy: { large: require('../../../../assets/art/stickers/shy.webp') as ImageSourcePropType, small: require('../../../../assets/art/stickers/shy-s.webp') as ImageSourcePropType },
+  think: { large: require('../../../../assets/art/stickers/think.webp') as ImageSourcePropType, small: require('../../../../assets/art/stickers/think-s.webp') as ImageSourcePropType },
+  cool: { large: require('../../../../assets/art/stickers/cool.webp') as ImageSourcePropType, small: require('../../../../assets/art/stickers/cool-s.webp') as ImageSourcePropType },
+  bored: { large: require('../../../../assets/art/stickers/bored.webp') as ImageSourcePropType, small: require('../../../../assets/art/stickers/bored-s.webp') as ImageSourcePropType },
+  please: { large: require('../../../../assets/art/stickers/please.webp') as ImageSourcePropType, small: require('../../../../assets/art/stickers/please-s.webp') as ImageSourcePropType },
+  morning: { large: require('../../../../assets/art/stickers/morning.webp') as ImageSourcePropType, small: require('../../../../assets/art/stickers/morning-s.webp') as ImageSourcePropType },
+  birthday: { large: require('../../../../assets/art/stickers/birthday.webp') as ImageSourcePropType, small: require('../../../../assets/art/stickers/birthday-s.webp') as ImageSourcePropType },
+  dunno: { large: require('../../../../assets/art/stickers/dunno.webp') as ImageSourcePropType, small: require('../../../../assets/art/stickers/dunno-s.webp') as ImageSourcePropType },
 };
 
 /** The picture shown when nothing moves: arms, drops and hearts are out in all of them. */
@@ -36,7 +45,7 @@ interface StickerViewProps {
   label?: string;
 }
 
-/** One of Limo's stickers, moving. With "reduce motion" on it is a still picture. */
+/** One of Catpa's stickers, moving. With "reduce motion" on it is a still picture. */
 export function StickerView({ id, size, loops = -1, run = 0, label }: StickerViewProps) {
   const reduce = useReducedMotion();
   const frame = useSharedValue(STILL);

@@ -28,7 +28,7 @@ export default {
     shareAction: 'Share',
     copyLink: 'Copy link',
     linkCopied: 'Link copied',
-    shareMessage: '{{name}} shared a post on SocialHub: {{link}}',
+    shareMessage: '{{name}} shared a post on Catpa: {{link}}',
     deleteTitle: 'Delete this post?',
     deleteText: 'This cannot be undone. Photos and videos are deleted too.',
     removeStaff: 'Remove as moderator',

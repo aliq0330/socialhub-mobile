@@ -28,7 +28,7 @@ export default {
     shareAction: 'Paylaş',
     copyLink: 'Bağlantıyı kopyala',
     linkCopied: 'Bağlantı kopyalandı',
-    shareMessage: '{{name}} SocialHub’da bir gönderi paylaştı: {{link}}',
+    shareMessage: '{{name}} Catpa’da bir gönderi paylaştı: {{link}}',
     deleteTitle: 'Gönderi silinsin mi?',
     deleteText: 'Bu işlem geri alınamaz. Fotoğraf ve videolar da silinir.',
     removeStaff: 'Yetkili olarak kaldır',

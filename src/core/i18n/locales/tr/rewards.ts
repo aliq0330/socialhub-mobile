@@ -19,7 +19,7 @@ export default {
     game_wins_5: { title: 'Oyun galibi', description: '5 çevrimiçi oyun kazanın' },
     global_distinct_games_3: { title: 'Çeşitlilik', description: '3 farklı oyun oynayın' },
     global_wins_25: { title: 'Seri galip', description: '25 oyun kazanın' },
-    global_level_25: { title: 'Kıdemli', description: 'SocialHub seviye 25’e ulaşın' },
+    global_level_25: { title: 'Kıdemli', description: 'Catpa seviye 25’e ulaşın' },
     login_streak_7: { title: 'Bir hafta bizimle', description: '7 gün üst üste giriş yapın' },
     login_streak_30: { title: 'Sadık oyuncu', description: '30 gün üst üste giriş yapın' },
     memory_first_win: { title: 'Keskin başlangıç', description: 'Bir hafıza oyunu kazanın' },
@@ -85,7 +85,7 @@ export default {
     subway_title_runner: 'Koşucu',
     subway_badge_winner: 'Rüzgâr Kuryeleri galibi rozeti',
     global_frame_neon: 'Neon çerçeve',
-    global_frame_limo: 'Limo çerçevesi',
+    global_frame_limo: 'Catpa çerçevesi',
     global_frame_flower: 'Bahar çerçevesi',
     global_frame_ice: 'Buz çerçeve',
     global_frame_flame: 'Alev çerçeve',
@@ -95,7 +95,7 @@ export default {
     global_badge_veteran: 'Kıdemli rozeti',
     global_badge_loyal: 'Sadık oyuncu rozeti',
     global_title_regular: 'Müdavim',
-    global_title_legend: 'SocialHub efsanesi',
+    global_title_legend: 'Catpa efsanesi',
   },
   recent: {
     game: 'Oyun: {{players}} oyuncu arasında {{place}}.',
@@ -126,7 +126,7 @@ export default {
   },
   scopes: {
     ...storeScopes,
-    global: 'SocialHub (tüm oyunlar)',
+    global: 'Catpa (tüm oyunlar)',
     racing: 'Racing',
     trivia: 'Bil Bakalım',
     word_chain: 'Kelime Zinciri',
@@ -158,7 +158,7 @@ export default {
   },
   usage: {
     game_only: 'Yalnızca bu oyun',
-    socialhub_global: 'Tüm SocialHub',
+    socialhub_global: 'Tüm Catpa',
     multi_context: 'Birden çok yerde',
   },
   contexts: {
@@ -330,7 +330,7 @@ export default {
     multiplier: 'Bonus %{{percent}}',
     truncated: 'Bazı ödüller günlük sınır nedeniyle azaltıldı.',
     levelUp: '{{game}}: {{level}}. seviye!',
-    globalLevelUp: 'SocialHub seviyesi {{level}}',
+    globalLevelUp: 'Catpa seviyesi {{level}}',
     newItem: 'Yeni: {{item}}',
     achievement: 'Başarım: {{title}}',
   },

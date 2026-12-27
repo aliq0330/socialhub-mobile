@@ -1,4 +1,6 @@
-# SocialHub
+# Catpa
+
+(Until 2026-12-27 the app was called SocialHub; technical names keep `socialhub`.)
 
 A modular social entertainment platform: posts, friends, chat, communities, events, games,
 voice rooms, video calls, avatars and rewards. Built with **React Native + Expo (SDK 58)**,

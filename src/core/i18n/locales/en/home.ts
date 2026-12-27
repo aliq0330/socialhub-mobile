@@ -11,7 +11,7 @@ export default {
   },
   notFoundScreen: {
     goHome: 'Back to home',
-    linkDoesLeadAnywhereSocialHub: 'This link does not lead anywhere in SocialHub.',
+    linkDoesLeadAnywhereSocialHub: 'This link does not lead anywhere in Catpa.',
     pageFound: 'Page not found',
   },
   registry: {

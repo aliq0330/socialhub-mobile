@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "SocialHub",
+    "name": "Catpa",
     "slug": "socialhub",
     "scheme": "socialhub",
     "version": "0.1.0",
@@ -25,7 +25,7 @@
       "package": "app.socialhub.mobile",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#0B0F14",
+        "backgroundColor": "#7A1FE8",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -43,14 +43,14 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#0B0F14"
+          "backgroundColor": "#7A1FE8"
         }
       ],
       "expo-secure-store",
       [
         "expo-image-picker",
         {
-          "photosPermission": "SocialHub shows your photos so you can choose a profile picture and a cover photo and send photos in a chat."
+          "photosPermission": "Catpa shows your photos so you can choose a profile picture and a cover photo and send photos in a chat."
         }
       ],
       "expo-asset",
@@ -72,7 +72,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "SocialHub uses the microphone when you talk to other players in a room and when you record a voice message."
+          "microphonePermission": "Catpa uses the microphone when you talk to other players in a room and when you record a voice message."
         }
       ],
       "expo-video",
@@ -80,7 +80,7 @@
       [
         "expo-media-library",
         {
-          "photosPermission": "SocialHub shows your photos so you can choose a profile picture and a cover photo and send photos in a chat.",
+          "photosPermission": "Catpa shows your photos so you can choose a profile picture and a cover photo and send photos in a chat.",
           "savePhotosPermission": false,
           "preventAutomaticLimitedAccessAlert": true,
           "granularPermissions": [
@@ -92,8 +92,8 @@
       [
         "@config-plugins/react-native-webrtc",
         {
-          "microphonePermission": "SocialHub uses the microphone when you talk to other players in a room and when you record a voice message.",
-          "cameraPermission": "SocialHub uses the camera when you take a photo or a video for a post or a chat."
+          "microphonePermission": "Catpa uses the microphone when you talk to other players in a room and when you record a voice message.",
+          "cameraPermission": "Catpa uses the camera when you take a photo or a video for a post or a chat."
         }
       ]
     ],

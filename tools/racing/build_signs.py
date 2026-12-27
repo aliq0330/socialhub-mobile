@@ -19,7 +19,7 @@ def neon(size, draw):
 
 
 wide = [('NITRO', P, C, 'InterDisplay-BlackItalic'), ('VELOCE', C, W, 'InterDisplay-ExtraLight'), ('MIDNIGHT', V, P, 'Inter-BoldItalic'), ('APEX//GP', Y, O, 'InterDisplay-BlackItalic'),
-        ('KAIRO', G, W, 'Inter-Black'), ('LUMEN', O, Y, 'InterDisplay-Light'), ('ORBIT 24', C, V, 'InterDisplay-Bold'), ('SOCIALHUB', W, P, 'InterDisplay-BlackItalic')]
+        ('KAIRO', G, W, 'Inter-Black'), ('LUMEN', O, Y, 'InterDisplay-Light'), ('ORBIT 24', C, V, 'InterDisplay-Bold'), ('CATPA', W, P, 'InterDisplay-BlackItalic')]
 for i, (t, a, b, font) in enumerate(wide):
     def d(g, k, t=t, a=a, b=b, font=font):
         s = 84 * k

@@ -1,11 +1,11 @@
 import type { ReactionSummary } from '../types/index.ts';
-import { STICKERS } from './stickers.ts';
+import { REACTION_STICKERS } from './stickers.ts';
 
 /** What the heart button and a double tap give. */
 export const LIKE_EMOJI = '❤️';
 
-/** The reactions the product offers: Limo's stickers. The server accepts only these. */
-export const REACTION_EMOJIS: readonly string[] = STICKERS.map((s) => s.emoji);
+/** The reactions the product offers: the first fifteen of Catpa's stickers. The server accepts only these. */
+export const REACTION_EMOJIS: readonly string[] = REACTION_STICKERS.map((s) => s.emoji);
 
 export function isAllowedReaction(emoji: string): boolean {
   return REACTION_EMOJIS.includes(emoji);

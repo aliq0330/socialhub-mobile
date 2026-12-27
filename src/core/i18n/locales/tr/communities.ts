@@ -90,7 +90,7 @@ export default {
     discoverable: 'Keşfet’te göster',
     submit: 'Topluluğu oluştur',
     logo: 'Logo seç',
-    rulesNote: 'Topluluk kuralları SocialHub kurallarına uymalı.',
+    rulesNote: 'Topluluk kuralları Catpa kurallarına uymalı.',
     imageInvalid: 'Resim en fazla 8 MB olmalı ve JPEG, PNG ya da WebP olmalı.',
     imageFailed: 'Resim yüklenemedi.',
     title: 'Yeni topluluk',

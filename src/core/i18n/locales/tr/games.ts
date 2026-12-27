@@ -37,7 +37,7 @@ export default {
       rule4: 'Herkes aynı tahtayı görür; kapalı kartları sunucu gizli tutar.',
     },
     racing: {
-      name: 'SocialHub Racing',
+      name: 'Catpa Racing',
       tagline: '8 sürücüye kadar, nitro ve drift',
       description: 'Arkadaşlarınla City Night, Coastal Highway veya Mountain Pass pistinde 3D yarış. Pisti, tur sayısını ve modu oda seçer; herkes kendi arabasını sürer. Oda dolunca yarış 3-2-1 ile kendiliğinden başlar. Diğer sürücüler yarı saydam hayaletlerdir: birbirinize çarpamazsınız.',
       rule1: 'Herkes aynı pisti aynı anda sürer; diğer sürücüler hayalettir, temas yoktur.',
@@ -668,7 +668,7 @@ export default {
     playAgain: 'Tekrar oyna',
     waitRematch: 'Rövanşı oda kurucusu başlatabilir.',
     share: 'Sonucu paylaş',
-    shareText: 'SocialHub’da {{game}} oyununda {{score}} puan aldım ({{rank}}. oldum)!',
+    shareText: 'Catpa’da {{game}} oyununda {{score}} puan aldım ({{rank}}. oldum)!',
     backToGames: 'Oyunlara dön',
     cancelled: 'Herkes ayrıldığı için bu oyun iptal edildi.',
     expired: 'Bu oda uzun süre boş kaldığı için kapandı.',
@@ -896,7 +896,7 @@ export default {
         resume: 'Devam et',
         restart: 'Baştan başla',
       },
-      about: 'Oyunun ilk hâli avenoxai’nin “Subway Game” çalışmasından uyarlandı (MIT lisansı). Dünyalar, pistler, karakterler, oyun kuralları ve müzikler SocialHub için baştan yapıldı.',
+      about: 'Oyunun ilk hâli avenoxai’nin “Subway Game” çalışmasından uyarlandı (MIT lisansı). Dünyalar, pistler, karakterler, oyun kuralları ve müzikler Catpa için baştan yapıldı.',
     },
   },
   racingRoom: {
@@ -1068,7 +1068,7 @@ export default {
     },
   },
   racing: {
-    name: 'SocialHub Racing',
+    name: 'Catpa Racing',
     practiceNote: 'Antrenman yalnızca telefonunda, zamana karşı çalışır. En iyi sürelerin bu telefonda kalır ve sıralama değildir.',
     noBest: 'Henüz süre yok',
     track: 'Pist',

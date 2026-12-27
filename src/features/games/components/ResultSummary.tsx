@@ -13,7 +13,7 @@ import { victoryShow } from '../shop/victory';
 
 const createStyles = (t: Theme) => ({
   head: { alignItems: 'center' as const },
-  limo: { width: 132, height: 132, alignSelf: 'center' as const, marginBottom: -4 },
+  mascot: { width: 132, height: 132, alignSelf: 'center' as const, marginBottom: -4 },
   title: { fontSize: 36, lineHeight: 46, textAlign: 'center' as const },
   podium: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 8, marginTop: 14 },
   crown: { width: 54, height: 54, marginBottom: -22, zIndex: 1 },
@@ -67,7 +67,7 @@ export function ResultStage({ title, subtitle, entries }: { title: string; subti
     <View style={[styles.stage, look ? { backgroundColor: colors.lobby } : null]}>
       <Rays color={look ? colors.onLobby : colors.onAccent} opacity={win ? (look ? 0.1 : 0.2) : (look ? 0.05 : 0.1)} fade={!look} />
       {look ? <LookArt quiet /> : null}
-      {win ? <Animated.Image entering={reduce ? undefined : ZoomIn.springify().damping(9)} source={ART.limoWin} accessibilityIgnoresInvertColors style={styles.limo} /> : null}
+      {win ? <Animated.Image entering={reduce ? undefined : ZoomIn.springify().damping(9)} source={ART.catpaWin} accessibilityIgnoresInvertColors style={styles.mascot} /> : null}
       <ResultHeading title={title} subtitle={subtitle} win={win} />
       <Podium entries={entries} />
       {win && show ? <VictoryEffect show={show} run={1} /> : null}

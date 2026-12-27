@@ -124,7 +124,7 @@ export interface ChatMessage {
   system: SystemEvent | null;
   /** Set for `type: 'game_invite'` messages only: which room was shared. The server decides who may see or join it. */
   gameInvite: { roomId: string; gameId: string } | null;
-  /** One of Limo's stickers (`domain/stickers.ts`); `content` is then its emoji. */
+  /** One of Catpa's stickers (`domain/stickers.ts`); `content` is then its emoji. */
   sticker: StickerId | null;
   status: DeliveryStatus;
 }

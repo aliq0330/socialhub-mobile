@@ -72,7 +72,7 @@ export default {
     useAnotherEmail: 'Use a different email',
   },
   welcomeScreen: {
-    brand: 'socialhub',
+    brand: 'Catpa',
     headline: 'Be in the same place as your friends.',
     tagline: 'Pick your avatar, step into a venue, chat and play.',
     browseDemo: 'Browse without an account',

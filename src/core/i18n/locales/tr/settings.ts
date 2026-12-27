@@ -176,7 +176,7 @@ export default {
   },
   privacyText: {
     title: 'Gizlilik metni',
-    intro: 'SocialHub’ın hangi veriyi neden tuttuğunun sade anlatımı.',
+    intro: 'Catpa’nın hangi veriyi neden tuttuğunun sade anlatımı.',
     account: {
       title: 'Hesap',
       text: 'Giriş yapabilmen için e-posta adresin ve şifren tutulur. Şifre okunabilir biçimde saklanmaz.',

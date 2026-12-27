@@ -1,9 +1,9 @@
 /**
- * Limo's moving stickers. Each one is sent as an ordinary text message whose text is its emoji and whose `meta.sticker` names it, so an
- * older app (and the conversation list, a notification, the search) still shows something sensible. The same fifteen are the reactions:
- * there the emoji is what is stored. `_reaction_allowed` in the database holds the same list.
+ * Catpa's moving stickers (the app's mascot, RULES.md M.7). Each one is sent as an ordinary text message whose text is its emoji and whose `meta.sticker` names it, so an
+ * older app (and the conversation list, a notification, the search) still shows something sensible. The first fifteen are the
+ * reactions too: there the emoji is what is stored. `_reaction_allowed` in the database holds the same fifteen.
  */
-export const STICKERS = [
+const REACTIONS = [
   { id: 'love', emoji: '❤️' },
   { id: 'laugh', emoji: '😂' },
   { id: 'like', emoji: '👍' },
@@ -19,6 +19,22 @@ export const STICKERS = [
   { id: 'gift', emoji: '🎁' },
   { id: 'sleep', emoji: '😴' },
   { id: 'play', emoji: '🎲' },
+] as const;
+
+/** The stickers that are reactions as well. */
+export const REACTION_STICKERS = REACTIONS;
+
+export const STICKERS = [
+  ...REACTIONS,
+  { id: 'thanks', emoji: '🙏' },
+  { id: 'shy', emoji: '🙈' },
+  { id: 'think', emoji: '🤔' },
+  { id: 'cool', emoji: '😎' },
+  { id: 'bored', emoji: '🙄' },
+  { id: 'please', emoji: '🥺' },
+  { id: 'morning', emoji: '☕' },
+  { id: 'birthday', emoji: '🎂' },
+  { id: 'dunno', emoji: '🤷' },
 ] as const;
 
 export type StickerId = (typeof STICKERS)[number]['id'];
