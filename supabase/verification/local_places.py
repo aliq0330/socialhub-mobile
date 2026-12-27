@@ -198,7 +198,178 @@ if "rooms" in PARTS:
         check(f"{fn.split('(')[0]} is not callable from outside", one(f"select has_function_privilege('authenticated', 'public.{fn}', 'execute')") == "f")
     check("tables are closed to clients", "permission denied" in run("select * from public.venue_doors", ali)[1] and "permission denied" in run("update public.place_prices set price = 0", ali)[1])
 
-# <<parts>>
+
+def enter(venue, *who):
+    rid = None
+    for u in who:
+        rid = js(f"select public.quick_join('{venue}')", u)[0]["room_id"]
+    return rid
+
+
+def leave(rid, *who):
+    for u in who:
+        run(f"select public.leave_room('{rid}')", u)
+
+
+if "tables" in PARTS:
+    print("== tables")
+    cafe = enter("cafe", ali, bora, cem, dila, ece)
+    play = lambda u, spot, r=None: js(f"select public.place_play('{r or cafe}', '{spot}')", u)
+    tables = lambda u, r=None: {t["spot"]: t for t in js(f"select public.place_tables('{r or cafe}')", u)[0]}
+    a, err = play(ali, "tavla-a")
+    check("the first one opens the table", a and a["status"] == "waiting" and a["game"] == "backgammon", (a, err))
+    t = tables(bora)
+    check("everybody sees who waits there", t.get("tavla-a") and t["tavla-a"]["players"] == [ali] and t["tavla-a"]["max"] == 2, t)
+    check("sitting down twice changes nothing", play(ali, "tavla-a")[0]["room"] == a["room"])
+    b, err = play(bora, "tavla-a")
+    check("the second one fills it and the match starts by itself", b and b["status"] == "in_progress" and b["room"] == a["room"], (b, err))
+    w, err = play(cem, "tavla-a")
+    check("the third one watches", w and w["watching"] is True and w["room"] == a["room"], (w, err))
+    check("watchers are counted", tables(ali)["tavla-a"]["watching"] == 1)
+    o1 = play(cem, "okey")[0]
+    play(dila, "okey")
+    check("okey waits for four", tables(ali)["okey"]["status"] == "waiting" and len(tables(ali)["okey"]["players"]) == 2, tables(ali))
+    refused("only the host begins early", "not_allowed", f"select public.place_start('{cafe}', 'okey')", dila)
+    st, err = run(f"select public.place_start('{cafe}', 'okey')", cem)
+    check("the host may begin with two", st == o1["room"] and tables(ali)["okey"]["status"] == "in_progress", (st, err))
+    e1 = play(ece, "tavla-b")[0]
+    e2 = play(ece, "tavla-c")[0]
+    check("sitting down elsewhere clears the old table", one(f"select status from public.game_rooms where id = '{e1['room']}'") == "cancelled" and e2["status"] == "waiting")
+    run(f"select public.place_stand_up('{cafe}')", ece)
+    check("standing up clears it too", "tavla-c" not in tables(ali), tables(ali))
+    e3 = play(ece, "tavla-c")[0]
+    one(f"update public.game_room_participants set last_seen_at = now() - interval '2 minutes' where room_id = '{e3['room']}'")
+    check("somebody who has gone does not hold a table", "tavla-c" not in tables(ali))
+    refused("a table that is not there", "not_found", f"select public.place_play('{cafe}', 'race')", ali)
+    other = enter("game-arcade", ece)
+    refused("from outside nobody sits down", "not_in_venue", f"select public.place_play('{cafe}', 'okey')", ece)
+
+    print("== records")
+    finish = lambda rid, scores: run(f"update public.game_sessions set state = state - 'winners' || jsonb_build_object('scores', '{json.dumps(scores)}'::jsonb) where room_id = '{rid}' and status = 'in_progress'; select public._game_finish(id) from public.game_sessions where room_id = '{rid}' and status = 'in_progress'")
+    finish(a["room"], {ali: 3, bora: 1})
+    bd = {g["game"]: g for g in js("select public.place_board('cafe')", bora)[0]}
+    check("the winner of the week stands on the board", bd["backgammon"]["rows"][0]["person"]["id"] == ali and bd["backgammon"]["rows"][0]["value"] == 1 and bd["backgammon"]["metric"] == "wins", bd)
+    for _ in range(2):
+        x = play(bora, "tavla-d")[0]
+        play(ali, "tavla-d")
+        finish(x["room"], {bora: 3, ali: 0})
+    bd = {g["game"]: g for g in js("select public.place_board('cafe')", ali)[0]}
+    check("more wins take the first place", bd["backgammon"]["rows"][0]["person"]["id"] == bora and bd["backgammon"]["mine"] == {"value": 1, "rank": 2}, bd)
+    check("the one who lost it hears of it once", one(f"select count(*) from public.notification_events where user_id = '{ali}' and type = 'place_record_beaten'") == "1")
+    leave(cafe, ali, bora, cem, dila)
+    arc = enter("game-arcade", ali, bora, cem)
+    x = play(ali, "tv", arc)[0]
+    play(bora, "tv", arc)
+    run(f"select public.place_start('{arc}', 'tv')", ali)
+    finish(x["room"], {ali: 90, bora: 120})
+    bd = {g["game"]: g for g in js("select public.place_board('game-arcade')", ali)[0]}
+    check("a machine keeps the best score of each person", [r["value"] for r in bd["bowling"]["rows"]] == [120, 90] and bd["bowling"]["metric"] == "score", bd["bowling"])
+    x = play(ali, "race", arc)[0]
+    play(bora, "race", arc)
+    st = run(f"select public.place_start('{arc}', 'race')", ali)
+    run(f"update public.game_sessions set state = jsonb_set(state, '{{runs}}', '{json.dumps({ali: {'status': 'finished', 'time_ms': 91000}, bora: {'status': 'finished', 'time_ms': 88000}})}'::jsonb) where room_id = '{x['room']}'")
+    finish(x["room"], {ali: 1, bora: 2})
+    bd = {g["game"]: g for g in js("select public.place_board('game-arcade')", ali)[0]}
+    check("the racing seats keep the fastest time", [r["value"] for r in bd["racing"]["rows"]] == [88000, 91000] and bd["racing"]["mine"]["rank"] == 2, (st, bd["racing"]))
+
+    print("== treats")
+    coins(ali, 50)
+    was = balance(ali)
+    k = str(uuid.uuid4())
+    treat = f"select public.place_treat('{arc}', 'treat_soda', '{bora}', '{k}', 6)"
+    e = run(treat, ali)[1] + run(treat, ali)[1]
+    check("a treat is paid once", balance(ali) == was - 6 and not e, (e, balance(ali)))
+    check("the friend gets no coins", one(f"select count(*) from public.wallet_transactions where user_id = '{bora}' and idempotency_key like 'treat:%'") == "0")
+    refused("nobody is treated who is not here", "not_found", f"select public.place_treat('{arc}', 'treat_soda', '{dila}', '{uuid.uuid4()}', 6)", ali)
+    refused("a room's price is not a treat", "invalid_settings", f"select public.place_treat('{arc}', 'room_1', '{bora}', '{uuid.uuid4()}', 100)", ali)
+    p = js(f"select public.open_private_room('cafe', 'Masa', 10, 'friends', 1, '{uuid.uuid4()}', 100)", cem)[0]
+    coins(cem, 500)
+    leave(arc, cem)
+    p = js(f"select public.open_private_room('cafe', 'Masa', 10, 'friends', 1, '{uuid.uuid4()}', 100)", cem)[0]["room_id"]
+    play(cem, "tavla-a", p)
+    one(f"update public.virtual_rooms set expires_at = now() - interval '1 second' where id = '{p}'")
+    refused("when the time is up no table can be taken", "room_time_up", f"select public.place_play('{p}', 'tavla-b')", cem)
+    leave(p, cem)
+    leave(arc, ali, bora, ece)
+
+if "club" in PARTS:
+    print("== night club")
+    club = enter("nightclub", ali, bora, cem)
+    now = lambda u: js(f"select public.club_now('{club}')", u)[0]
+    do = lambda u, act, v=None: js(f"select public.club_do('{club}', '{act}', {'null' if v is None else chr(39) + json.dumps(v) + chr(39) + '::jsonb'})", u)
+    n1, n2 = now(ali), now(bora)
+    check("without a DJ the house radio plays, the same for everybody", n1["dj"] is None and n1["track"] and n1["track"] == n2["track"] and n1["started_at"] == n2["started_at"], (n1, n2))
+    check("the radio follows the clock", one("select bool_and(n = 1) from (select g, (select count(*) from public._club_radio(now() + g * interval '37 seconds') r where r.started_at <= now() + g * interval '37 seconds' and r.ends_at > now() + g * interval '37 seconds') as n from generate_series(0, 200) g) x") == "t")
+    d, err = do(ali, "join", ["voltaic", "realizer", "brain_dance"])
+    check("the first one at the desk plays at once", d and d["dj"]["id"] == ali and d["track"] == "voltaic" and d["set_left"] == 2, (d, err))
+    do(bora, "join", ["ethernight_club"])
+    check("the next one waits", [q["id"] for q in now(cem)["queue"]] == [ali, bora])
+    refused("nobody else turns the knobs", "not_allowed", f"select public.club_do('{club}', 'light', '3')", bora)
+    refused("nobody likes himself", "not_allowed", f"select public.club_do('{club}', 'like')", ali)
+    refused("only tracks of the house", "invalid_settings", f"select public.club_do('{club}', 'join', '[\"x\"]')", cem)
+    check("light and fog", do(ali, "light", 3)[0]["light"] == 3 and do(ali, "fog", True)[0]["fog"] is True)
+    check("hands up", do(ali, "hands")[0]["hands_at"] is not None)
+    refused("not all the time", "rate_limited", f"select public.club_do('{club}', 'hands')", ali)
+    do(bora, "like")
+    do(bora, "like")
+    x = do(cem, "like")[0]
+    check("one heart per person and track, half the hall makes it go wild", x["likes"] == 2 and x["burst_at"] and x["dj_likes"] == 2, x)
+    over = lambda: one(f"update public.club_state set started_at = now() - interval '130 seconds', ends_at = now() - interval '1 second' where room_id = '{club}'")
+    over()
+    check("then the second track, with new hearts", now(cem)["track"] == "realizer" and now(cem)["likes"] == 0 and now(cem)["set_left"] == 1)
+    over()
+    now(cem)
+    over()
+    x = now(cem)
+    check("after three tracks the next one plays and the first queues again", x["dj"]["id"] == bora and [q["id"] for q in x["queue"]] == [bora, ali], x)
+    over()
+    check("round and round", now(cem)["dj"]["id"] == ali)
+    check("skip", do(ali, "skip")[0]["track"] == "realizer")
+    leave(club, ali)
+    check("a DJ who leaves hands over", now(cem)["dj"]["id"] == bora)
+    x = do(bora, "leave")[0]
+    check("the last one gives the desk back to the radio", x["dj"] is None and x["track"], x)
+    check("hearts stay with the DJ", one(f"select likes || '/' || plays from public.club_djs where user_id = '{ali}'").startswith("2/"))
+    refused("only in a club", "not_in_venue", f"select public.club_now('{club}')", dila)
+    leave(club, bora, cem)
+
+if "cinema" in PARTS:
+    print("== cinema")
+    hall = enter("cinema-hall", ali, bora)
+    see = lambda u, r=None: js(f"select public.cinema_now('{r or hall}')", u)[0]
+    a, b = see(ali), see(bora)
+    check("the programme is the same for everybody", a["film"] == b["film"] and a["starts_at"] == b["starts_at"] and len(a["next"]) in (6, 7), a)
+    check("at every moment there is a show, one after another without a gap", one(
+        "select bool_and(ok) from (select g, (select count(distinct film) = 6 and min(starts_at) <= t and bool_and(gap is null or gap between interval '4 minutes' and interval '5 minutes') from (select p.*, lead(starts_at) over (order by starts_at) - ends_at as gap from public._cinema_programme(t) p) q) as ok"
+        " from (select g, timestamptz '2026-12-27 10:00:00+00' + g * interval '97 seconds' as t from generate_series(0, 120) g) z) y") == "t")
+    refused("nobody changes a public programme", "not_allowed", f"select public.cinema_choose('{hall}', 'sintel', 1)", ali)
+    check("no stub at the door", run(f"select public.cinema_stub('{hall}')", ali)[0] == "f")
+    leave(hall, ali, bora)
+    coins(ali, 500)
+    pr = js(f"select public.open_private_room('cinema-hall', 'Film', 10, 'friends', 1, '{uuid.uuid4()}', 100)", ali)[0]["room_id"]
+    js(f"select public.join_room('{pr}')", bora)
+    check("a private hall is empty first", see(bora, pr)["film"] is None, see(bora, pr))
+    refused("a guest does not choose", "not_allowed", f"select public.cinema_choose('{pr}', 'sintel', 1)", bora)
+    x, err = js(f"select public.cinema_choose('{pr}', 'sintel', 0)", ali)
+    check("the host does", x and x["film"] == "sintel" and see(bora, pr)["film"] == "sintel", (x, err))
+    one(f"update public.cinema_shows set starts_at = now() - interval '800 seconds' where room_id = '{pr}'")
+    one(f"update public.room_participants set joined_at = now() - interval '900 seconds' where room_id = '{pr}' and user_id = '{ali}'")
+    check("who has seen the film gets the stub, once", [run(f"select public.cinema_stub('{pr}')", ali)[0] for _ in range(2)] == ["t", "f"])
+    check("who came for the end does not", run(f"select public.cinema_stub('{pr}')", bora)[0] == "f")
+    refused("no stub, no stars", "not_allowed", "select public.cinema_rate('sintel', 5)", bora)
+    run("select public.cinema_rate('sintel', 4)", ali)
+    x = see(bora, pr)
+    check("stars are shown to everybody", x["stars"]["sintel"]["count"] == 1 and float(x["stars"]["sintel"]["mean"]) == 4 and x["tickets"] == {}, x)
+    js(f"select public.cinema_choose('{pr}', null)", ali)
+    check("the host takes the film off", see(bora, pr)["film"] is None)
+    leave(pr, ali, bora)
+
+if {"tables", "club", "cinema"} & set(PARTS):
+    for fn in ("_place_start(uuid)", "_place_clean(uuid)", "_club_advance(uuid,boolean)", "_club_json(uuid,uuid)", "_cinema_show(uuid)", "_place_emit(uuid,text,jsonb)"):
+        check(f"{fn.split('(')[0]} is not callable from outside", one(f"select has_function_privilege('authenticated', 'public.{fn}', 'execute')") == "f")
+    check("tables are closed to clients", all("permission denied" in run(f"select * from public.{t}", ali)[1] for t in ("place_spots", "place_records", "club_state", "club_queue", "club_djs", "cinema_tickets", "cinema_shows")))
+
+# <<wedding>>
 
 print("== rollback")
 for f in reversed(files):
