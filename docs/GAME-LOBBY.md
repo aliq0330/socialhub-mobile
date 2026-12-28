@@ -15,8 +15,8 @@ In a game for more than two, the lobby is a place: everybody walks about as thei
 The list view stays. One tap changes between the two; the choice is kept on the phone for every game (`useLobbyView.ts`). Ready, start, invite, chat, stakes and
 the host's menu are the same code in both (`components/LobbyView.tsx`).
 
-**Same as in the venue rooms (owner, 2026-12-25):** round wheel with emoji, moves and dances, a picture above the head, chat panel, unread count, joystick with running,
-places of the buttons (layout "A2", RULES.md C.9). The parts are the very same files (`src/shared/venue/`), so a change there reaches both.
+**Same as in the venue rooms (owner, 2026-12-25):** round wheel with emoji, moves and dances, a picture above the head, chat bar and panel, joystick, walking speed,
+buttons and their places (RULES.md C.9, redrawn 2026-12-28; nobody runs any more). The big button at the bottom right is Ready / Start, the room's code and who is ready stand under its name. The parts are the very same files (`src/shared/venue/`), so a change there reaches both.
 The view starts from further back (`scene.ts`: 0.6 in portrait, 0.75 in landscape), and the second and third place of every plan stand opposite the first, so
 others are in the narrow picture of a phone held upright. Ready-made lines ("Hazır mısınız?") stand above the text box in the waiting rooms only.
 
@@ -30,7 +30,7 @@ only what belongs there.
 | What keeps the camera inside; pure, tested | `space.ts` |
 | People, rings, camera | `scene.ts` |
 | Screen: stick, wheel, chat, names, speech bubbles | `LobbyHallView.tsx` |
-| Bars, buttons, last chat lines, menu; where each stands | `src/shared/venue/RoomHud.tsx`, `hudLayout.ts` |
+| Top row, chat lines and bar, people, menu; the buttons and their icons; where each stands | `src/shared/venue/RoomHud.tsx`, `Pad.tsx`, `padIcons.ts`, `hudLayout.ts` |
 | A room with baked light (surfaces, light, what shines), lamps for "everybody is ready" | `room.ts` |
 | Flames, dust and embers, water | `live.ts` |
 | What a game brings (`GameClientModule.Hall`) | `types.ts` |

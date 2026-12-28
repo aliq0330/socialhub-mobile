@@ -67,8 +67,6 @@ describe('walking in a lobby', () => {
     const p = spotOf(plan, 0);
     for (let i = 0; i < 30; i += 1) walk(p, 1, 0, 1 / 30, plan);
     assert.ok(Math.abs(p.v - WALK) < 0.05);
-    for (let i = 0; i < 30; i += 1) walk(p, 1, 0, 1 / 30, plan, true);
-    assert.ok(Math.abs(p.v - SPEED) < 0.05, 'pushed further out one runs');
     assert.ok(Math.abs(p.r - Math.PI / 2) < 1e-6);
     for (let i = 0; i < 30; i += 1) walk(p, 0, 0, 1 / 30, plan);
     assert.equal(p.v, 0);

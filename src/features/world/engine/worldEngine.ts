@@ -352,7 +352,7 @@ export class WorldEngine {
     const d = Math.hypot(dx, dz);
     // slow down on the last step so the player lands exactly on the waypoint instead of circling it
     const m = Math.min(1, d / Math.max(1e-6, WALK_SPEED * dt));
-    return { dx: (dx / d) * m, dz: (dz / d) * m, run: false };
+    return { dx: (dx / d) * m, dz: (dz / d) * m };
   }
 
   stand(): void {

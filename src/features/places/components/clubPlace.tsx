@@ -6,7 +6,6 @@ import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { WORLD_PLACE_NOTHING, type PlaceContext, type PlaceView } from '@/features/world';
 import { Confetti, Icon, Text } from '@/shared/components';
-import { ThumbButton } from '@/shared/venue/ThumbButton';
 
 import { beatOf, djTitle, energyOf, heartsNeeded, LIGHTS, type ClubNow } from '../engine/club';
 import { trackOf, trackUrl } from '../engine/tracks';
@@ -27,7 +26,7 @@ const DANCES = ['shuffle', 'dance', 'robot', 'twist', 'samba', 'macarena', 'sals
 const LEVEL = 0.75;
 
 const createStyles = (t: Theme) => ({
-  bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, alignSelf: 'center' as const, maxWidth: '100%' as const, minHeight: 46, paddingLeft: 14, paddingRight: 5, borderRadius: 23, backgroundColor: t.colors.hud, overflow: 'hidden' as const },
+  bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, maxWidth: '100%' as const, minHeight: 46, paddingLeft: 14, paddingRight: 5, borderRadius: 23, backgroundColor: t.colors.hud, overflow: 'hidden' as const },
   text: { flexShrink: 1, minWidth: 0, maxWidth: 200 },
   title: { color: t.colors.onHud },
   sub: { color: t.colors.onHud, opacity: 0.75, fontSize: 11, lineHeight: 14 },
@@ -147,13 +146,11 @@ export function useClubPlace(c: PlaceContext): PlaceView {
       onSelectBoard: () => setSheet('desk'),
     },
     banner: club ? <NowPlaying club={club} meId={c.me.userId} onOpen={() => setSheet('desk')} onLike={() => void act('like')} /> : null,
-    actions: (
-      <>
-        {atBar ? <ThumbButton icon="cafe" label={t('places.treat.order')} onPress={() => setSheet('treat')} /> : null}
-        {atDesk ? <ThumbButton main icon="music" label={club?.dj?.id === c.me.userId ? t('places.club.desk') : t('places.club.goUp')} onPress={() => setSheet('desk')} /> : null}
-        {onFloor ? <ThumbButton main icon="sparkles" label={t('places.club.dance')} onPress={dance} /> : null}
-      </>
-    ),
+    actions: [
+      ...(atDesk ? [{ key: 'desk', main: true, icon: 'music' as const, label: club?.dj?.id === c.me.userId ? t('places.club.desk') : t('places.club.goUp'), onPress: () => setSheet('desk') }] : []),
+      ...(onFloor ? [{ key: 'dance', main: true, icon: 'moves' as const, label: t('places.club.dance'), onPress: dance }] : []),
+      ...(atBar ? [{ key: 'treat', icon: 'cup' as const, label: t('places.treat.order'), onPress: () => setSheet('treat') }] : []),
+    ],
     overlay: (
       <>
         {burstNow ? <View style={StyleSheet.absoluteFill} pointerEvents="none"><Confetti key={burst} colors={LIGHTS[5]!} /></View> : null}

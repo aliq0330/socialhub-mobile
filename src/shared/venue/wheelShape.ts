@@ -53,6 +53,8 @@ export interface WheelGeometry {
   inner: number;
   /** Top edge of the page switch above the wheel. */
   tabsTop: number;
+  /** Its left edge. */
+  tabsLeft: number;
 }
 
 /**
@@ -64,5 +66,5 @@ export function wheelGeometry(width: number, height: number, top: number, bottom
   const free = height - bottom - top - head;
   const radius = Math.round(Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, width / 2 - 16 - WHEEL_POP, free / 2)));
   const centreY = Math.round(Math.max(top + head + radius, Math.min(height * 0.6, height - bottom - radius)));
-  return { centreX: Math.round(width / 2), centreY, radius, inner: Math.round(radius * INNER_RATIO), tabsTop: centreY - radius - head };
+  return { centreX: Math.round(width / 2), centreY, radius, inner: Math.round(radius * INNER_RATIO), tabsTop: centreY - radius - head, tabsLeft: 0 };
 }

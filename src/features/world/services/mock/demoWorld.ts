@@ -109,8 +109,8 @@ export class DemoWorld {
         } else if (n % 25 === 0) {
           // every ~2.5 s: wander, stop, or wave
           const r = Math.random();
-          if (r < 0.55) e.setInput({ dx: Math.random() * 2 - 1, dz: Math.random() * 2 - 1, run: false });
-          else if (r < 0.85) e.setInput({ dx: 0, dz: 0, run: false });
+          if (r < 0.55) e.setInput({ dx: Math.random() * 2 - 1, dz: Math.random() * 2 - 1 });
+          else if (r < 0.85) e.setInput({ dx: 0, dz: 0 });
           else e.emote('wave');
         }
         void id;

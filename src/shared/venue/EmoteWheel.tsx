@@ -7,6 +7,7 @@ import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { Segmented, Text } from '@/shared/components';
 
+import { TABS_WIDTH } from './hudLayout';
 import { WHEEL_POP, sliceAngle, slicePath, wheelHit, wheelPoint, type WheelGeometry } from './wheelShape';
 import { DANCE_WHEEL, MOVE_WHEEL, REACTION_WHEEL, getEmote } from './emotes';
 
@@ -17,15 +18,13 @@ type WheelTab = 'emoji' | 'moves' | 'dances';
 const PAGES: Readonly<Record<WheelTab, readonly string[]>> = { emoji: REACTION_WHEEL, moves: MOVE_WHEEL, dances: DANCE_WHEEL };
 const TAB_LABEL = { emoji: 'multiplayer.emoteWheel.emojiTab', moves: 'multiplayer.emoteWheel.movesTab', dances: 'multiplayer.emoteWheel.dancesTab' } as const;
 const itemsOf = (tab: WheelTab): readonly string[] => PAGES[tab];
-/** Width of the page switch. */
-const TABS_WIDTH = 272;
 /** The finger has to travel this far from the button before it counts as a slide, not a tap. */
 const DRAG_START_PX = 10;
 const ICON_BOX = 56;
 
 /**
- * State and the button gesture of the emote wheel. A tap on the button opens it and it stays open; pressing the button and sliding
- * onto a slice sends on release. Native gesture recogniser, so the left thumb can keep holding the joystick.
+ * State and the button gestures of the emote wheel; expressions and moves have a button each. A tap on one opens the wheel and it stays open; pressing it
+ * and sliding onto a slice sends on release. Native gesture recogniser, so the left thumb can keep holding the joystick.
  */
 export function useEmoteWheel(geometry: WheelGeometry, onPick: (emoteId: string) => void) {
   const [open, setOpen] = useState(false);
@@ -42,11 +41,14 @@ export function useEmoteWheel(geometry: WheelGeometry, onPick: (emoteId: string)
     setOpen(false);
     setHot(-1);
   }, []);
-  const toggle = useCallback(() => {
+  /** The button of a page: opens the wheel there, turns an open wheel to it, and closes it when it shows that page already. */
+  const toggle = (page: 'emoji' | 'moves') => {
     if (slid.current) return;
-    setOpen((v) => !v);
+    if (open && (page === 'emoji') === (tab === 'emoji')) return close();
+    setTab(page);
+    setOpen(true);
     setHot(-1);
-  }, []);
+  };
   const choose = useCallback(
     (index: number) => {
       const id = itemsOf(live.current.tab)[index];
@@ -61,20 +63,21 @@ export function useEmoteWheel(geometry: WheelGeometry, onPick: (emoteId: string)
     return hit.kind === 'slice' ? hit.index : -1;
   };
 
-  const drag = usePanGesture({
-    runOnJS: true,
+  const slide = (page: 'emoji' | 'moves') => ({
+    runOnJS: true as const,
     minDistance: DRAG_START_PX,
     onActivate: () => {
       slid.current = true;
       entered.current = false;
+      setTab(page);
       setOpen(true);
     },
-    onUpdate: (e) => {
+    onUpdate: (e: { absoluteX: number; absoluteY: number }) => {
       const index = sliceUnder(e.absoluteX, e.absoluteY);
       if (index >= 0) entered.current = true;
       setHot(index);
     },
-    onDeactivate: (e) => {
+    onDeactivate: (e: { absoluteX: number; absoluteY: number; canceled: boolean }) => {
       const index = sliceUnder(e.absoluteX, e.absoluteY);
       if (e.canceled) setHot(-1);
       else if (index >= 0) choose(index);
@@ -87,6 +90,7 @@ export function useEmoteWheel(geometry: WheelGeometry, onPick: (emoteId: string)
       }, 80);
     },
   });
+  const drag = { emoji: usePanGesture(slide('emoji')), moves: usePanGesture(slide('moves')) };
 
   return { open, tab, setTab, hot, setHot, close, toggle, choose, drag };
 }
@@ -100,7 +104,7 @@ export type EmoteWheelState = ReturnType<typeof useEmoteWheel>;
 export function EmoteWheel({ wheel, geometry }: { wheel: EmoteWheelState; geometry: WheelGeometry }) {
   const t = useT();
   const { colors } = useTheme();
-  const { radius, inner, centreX, centreY, tabsTop } = geometry;
+  const { radius, inner, centreX, centreY, tabsTop, tabsLeft } = geometry;
   const size = (radius + WHEEL_POP) * 2;
   const mid = size / 2;
   const items = itemsOf(wheel.tab);
@@ -133,7 +137,7 @@ export function EmoteWheel({ wheel, geometry }: { wheel: EmoteWheelState; geomet
   if (!wheel.open) return null;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <View style={{ position: 'absolute', left: centreX - TABS_WIDTH / 2, top: tabsTop, width: TABS_WIDTH }}>
+      <View style={{ position: 'absolute', left: tabsLeft, top: tabsTop, width: TABS_WIDTH }}>
         <Segmented
           options={(['emoji', 'moves', 'dances'] as const).map((value) => ({ value, label: t(TAB_LABEL[value]) }))}
           value={wheel.tab}

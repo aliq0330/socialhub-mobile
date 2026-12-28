@@ -1,73 +1,118 @@
-import { wheelGeometry, type WheelGeometry } from './wheelShape.ts';
+import { WHEEL_POP, wheelGeometry, type WheelGeometry } from './wheelShape.ts';
 
 /**
- * Where things stand on the screen of a room one walks in (venue rooms and the waiting rooms of the games, RULES.md C.9): information at the top, the middle
- * free, the left thumb walks, emotes and chat beside the stick, the last lines of the chat above it (portrait) or beside the buttons (landscape); the
- * lower right stays free for the camera. Pure, so it is tested without a phone.
+ * Where things stand on the screen of a room one walks in (venue rooms, homes and the waiting rooms of the games, RULES.md C.9): the way out and the room's
+ * name at the top left, the chat's lines under it; people, menu, expressions and moves at the top right; the stick at the bottom left, the chat bar at the
+ * bottom and the one thing that can be done here at the bottom right. No line of the chat and no panel ever lies on a button. Pure, so it is tested
+ * without a phone.
  */
 export interface Insets { top: number; bottom: number; left: number; right: number }
 
-export const HUD = 48;
-/** Emotes and chat. */
-export const THUMB = 52;
+/** The small button (a little of it is empty rim), and the step from one to the next. */
+export const PAD = 52;
+export const PAD_TALL = 54;
+export const PAD_STEP = PAD + 7;
+/** The big button for the right thumb. */
+export const BIG = 84;
+export const BIG_TALL = 87;
 export const STICK = 124;
 export const EDGE = 12;
-const GAP = 8;
-const THUMB_GAP = 12;
-/** The left thumb's edge: nearer in portrait, where the width is short. */
-const EDGE_THUMB = 16;
-const EDGE_THUMB_WIDE = 12;
-/** How far the run button reaches above the joystick (`Joystick.tsx`): the chat lines step over it in portrait. */
-export const RUN_ABOVE = 96;
+/** The bar one writes in. */
+export const BAR = 50;
+const BAR_WIDE = 324;
+const GAP = 7;
 /** Page switch of the emote wheel. */
-const TABS_HALF = 136;
-const FLOW_WIDTH = 300;
+export const TABS_WIDTH = 272;
+const FEED_WIDTH = 320;
 const CHAT_WIDTH = 326;
+const PANEL_WIDTH = 262;
+/** Narrowest bar for something that can be done here ("Sit" beside the chat bar). */
+const STEP_MIN = 128;
 
 export interface HudLayout {
+  wide: boolean;
+  /** Safe left and right edge of the controls, from the left. */
+  left: number;
+  right: number;
   top: number;
-  /** Lower edge of the bars at the top: names and bubbles stay below it. */
+  /** Lower edge of the row at the top: names and bubbles stay below it. */
   topEdge: number;
-  bottom: number;
-  stickLeft: number;
-  thumbsLeft: number;
-  flow: { left: number; bottom: number; width: number; lines: number };
-  /** Room for what can be done where one stands (sit, table), at the right. */
-  sideWidth: number;
+  /** Expressions and moves, under the row at the right edge. */
+  columnTop: number;
+  columnBottom: number;
+  /** How far down the soft dark behind the words at the top reaches. */
+  shade: number;
+  stick: { left: number; bottom: number };
+  /** Notices and the last lines of the chat, under the room's name. `typing`: lines while one writes. */
+  feed: { left: number; top: number; width: number; maxHeight: number; lines: number; typing: number };
+  /** The chat bar; in portrait its button for the whole chat stands at the left of it, in landscape inside it. */
+  bar: { left: number; width: number; bottom: number };
+  /** The big button, and the small bars over it: `width` is their widest. */
+  steps: { bottom: number; barsBottom: number; width: number };
   wheel: WheelGeometry;
-  /** Width of the chat at the left (landscape), null = it stands at the bottom. */
+  /** People and menu. */
+  panel: { top: number; width: number; maxHeight: number };
+  /** Width of the whole chat at the left (landscape), null = it stands at the bottom. */
   chatWidth: number | null;
   chatHeight: number;
 }
 
-/** `stick`: somebody who walks; who only watches has no joystick and no emotes. */
-export function hudLayout(width: number, height: number, insets: Insets, stick = true): HudLayout {
+/** One line of the chat with the gap to the next. */
+export const LINE = 22;
+/** How many lines have room over something that nothing may lie on (`until`, YouTube's player), under `notes` points of notices. */
+export const linesThatFit = (l: HudLayout, until: number, notes: number): number => Math.max(0, Math.min(l.feed.lines, Math.floor((until - 6 - l.feed.top - notes) / LINE)));
+
+export function hudLayout(width: number, height: number, insets: Insets): HudLayout {
   const wide = width > height;
-  const top = Math.max(insets.top, wide ? 6 : 0) + (wide ? 6 : GAP);
-  const topEdge = top + (wide ? HUD : HUD * 2 + GAP);
-  const bottom = Math.max(insets.bottom, 8) + (wide ? 0 : 12);
-  const stickLeft = insets.left + (wide ? EDGE_THUMB_WIDE : EDGE_THUMB);
-  const thumbsLeft = stick ? stickLeft + STICK + THUMB_GAP : stickLeft;
-  const side = thumbsLeft + THUMB + 10;
+  const left = insets.left + EDGE;
   const right = width - insets.right - EDGE;
-  const flow = wide
-    ? { left: side + 4, bottom: bottom + 4, width: Math.max(140, Math.min(FLOW_WIDTH, right - side - 4 - 160)), lines: 2 }
-    : { left: insets.left + EDGE, bottom: bottom + (stick ? STICK : THUMB) + 16, width: Math.min(FLOW_WIDTH, Math.round(width * 0.72)), lines: 3 };
-  const wheel = wheelGeometry(width, height, topEdge + GAP, wide ? bottom : bottom + STICK + 10);
-  // in landscape the wheel opens at the right, so one sees oneself dance
-  if (wide) wheel.centreX = Math.round(Math.min(width * 0.75, right - Math.max(TABS_HALF, wheel.radius + 12)));
+  const top = Math.max(insets.top, wide ? 6 : 0) + (wide ? 6 : 4);
+  const topEdge = top + PAD_TALL;
+  const columnTop = topEdge + GAP - 2;
+  const columnBottom = columnTop + PAD_STEP + PAD_TALL;
+  const columnLeft = right - PAD;
+
+  const bottom = Math.max(insets.bottom, 8) + (wide ? 2 : 5);
+  const stick = wide ? { left: Math.max(EDGE, insets.left + 4), bottom: bottom - 1 } : { left: insets.left + 16, bottom: bottom + BAR + 23 };
+  const stickRight = stick.left + STICK;
+  const barLeft = wide ? Math.max(stickRight + 14, Math.round((width - BAR_WIDE) / 2)) : left + PAD + 10;
+  const bar = { left: barLeft, width: wide ? Math.min(BAR_WIDE, right - STEP_MIN - 10 - barLeft) : right - barLeft, bottom };
+  const stepBottom = wide ? bottom - 1 : bottom + BAR + 24;
+  const steps = {
+    bottom: stepBottom,
+    // in landscape they stand beside the big button, over the chat bar; upright over the big button
+    barsBottom: wide ? bottom + BAR + 10 : stepBottom + BIG_TALL + 8,
+    width: Math.min(230, wide ? right - BIG - 8 - stickRight - 12 : right - stickRight - 12),
+  };
+  const stickTop = height - stick.bottom - STICK;
+  const feedTop = topEdge + 5;
+  const feed = {
+    left, top: feedTop, width: Math.min(FEED_WIDTH, columnLeft - 10 - left),
+    maxHeight: Math.round((wide ? stickTop - 8 : Math.min(stickTop - 8, height * 0.38)) - feedTop), lines: wide ? 2 : 3, typing: wide ? 2 : 5,
+  };
+
+  // The wheel lies under the row at the top, over the stick, and beside the two buttons that open it.
+  const under = wide ? bottom : stick.bottom + STICK + 10;
+  const tabsRight = columnLeft - 8;
+  const build = (from: number): WheelGeometry => {
+    const w = wheelGeometry(width, height, from, under);
+    // in landscape it opens at the right, so one sees oneself dance
+    if (wide) w.centreX = Math.round(Math.min(width * 0.75, tabsRight - Math.max(TABS_WIDTH / 2, w.radius + WHEEL_POP)));
+    w.tabsLeft = Math.round(Math.max(insets.left + 4, Math.min(w.centreX - TABS_WIDTH / 2, tabsRight - TABS_WIDTH)));
+    return w;
+  };
+  let from = topEdge + 6;
+  let wheel = build(from);
+  const free = (w: WheelGeometry) => Math.hypot(Math.max(0, columnLeft - w.centreX), Math.max(0, w.centreY - columnBottom)) >= w.radius + WHEEL_POP + 2;
+  while (!wide && !free(wheel) && from < height * 0.5) wheel = build((from += 4));
+
   return {
-    top, topEdge, bottom, stickLeft, thumbsLeft, flow, sideWidth: wide ? 220 : Math.min(220, right - side), wheel,
+    wide, left, right, top, topEdge, columnTop, columnBottom, shade: wide ? 150 : top + 200, stick, feed, bar, steps,
+    wheel, panel: { top: topEdge + GAP, width: PANEL_WIDTH, maxHeight: Math.min(430, height - stepBottom - BIG_TALL - 10 - topEdge - GAP, wide ? 430 : stickTop - 8 - topEdge - GAP) },
     chatWidth: wide ? insets.left + Math.min(CHAT_WIDTH, Math.round(width * 0.46)) : null,
     chatHeight: Math.round(Math.min(height * 0.51, height - topEdge - 90)),
   };
 }
-
-const FACE = 30;
-/** Faces overlap a little. */
-export const FACE_STEP = 25;
-/** How many faces fit into the bar beside its number. */
-export const facesThatFit = (width: number, label: number): number => Math.max(1, Math.floor((width - 23 - label - 8 - FACE) / FACE_STEP) + 1);
 
 const TAG_HEIGHT = 25;
 /**

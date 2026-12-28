@@ -6,7 +6,6 @@ import { formatTime, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { countdown, WORLD_PLACE_NOTHING, type PlaceContext, type PlaceView, type ScreenRect } from '@/features/world';
 import { Button, Icon, Sheet, Text } from '@/shared/components';
-import { ThumbButton } from '@/shared/venue/ThumbButton';
 
 import { bestSeat, filmOf, SCREEN, showNow, showPhase, type Film } from '../engine/films';
 import { isOver, positionAt, type Tell } from '../engine/follow';
@@ -27,7 +26,7 @@ const SNACKS = { x: 7.4, z: -10.6, reach: 2.8 };
 const isPlace = (seat: string | null): boolean => !!seat && (seat.startsWith('row-') || seat.startsWith('couple-'));
 
 const createStyles = (t: Theme) => ({
-  bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, alignSelf: 'center' as const, maxWidth: '100%' as const, minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: t.colors.hud },
+  bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, maxWidth: '100%' as const, minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: t.colors.hud },
   text: { color: t.colors.onHud, flexShrink: 1 },
   time: { color: t.colors.onHud, fontVariant: ['tabular-nums' as const] },
 });
@@ -185,14 +184,12 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
         {!video && phase === 'on' && show ? <Text variant="caption" style={styles.time}>{countdown(show.endsAt - now)}</Text> : null}
       </Pressable>
     ),
-    actions: (
-      <>
-        {Math.hypot(self.x - SNACKS.x, self.z - SNACKS.z) < SNACKS.reach ? <ThumbButton icon="cafe" label={t('places.treat.snacks')} onPress={() => setSheet('treat')} /> : null}
-        {canChoose && !on ? <ThumbButton main={sitting} icon="video" label={t('places.youtube.choose')} onPress={() => setSheet('programme')} /> : null}
-        {!sitting && on && !c.engine?.walkingToSeat ? <ThumbButton main icon="video" label={t('places.cinema.sitAndWatch')} onPress={sitAndWatch} /> : null}
-        {sitting && away && on ? <ThumbButton main icon="eye" label={t('places.cinema.watch')} onPress={() => setAway(false)} /> : null}
-      </>
-    ),
+    actions: [
+      ...(canChoose && !on ? [{ key: 'choose', main: true, icon: 'video' as const, label: t('places.youtube.choose'), onPress: () => setSheet('programme') }] : []),
+      ...(!sitting && on && !c.engine?.walkingToSeat ? [{ key: 'sit', main: true, icon: 'video' as const, label: t('places.cinema.sitAndWatch'), onPress: sitAndWatch }] : []),
+      ...(sitting && away && on ? [{ key: 'watch', main: true, icon: 'eye' as const, label: t('places.cinema.watch'), onPress: () => setAway(false) }] : []),
+      ...(Math.hypot(self.x - SNACKS.x, self.z - SNACKS.z) < SNACKS.reach ? [{ key: 'treat', icon: 'cup' as const, label: t('places.treat.snacks'), onPress: () => setSheet('treat') }] : []),
+    ],
     picture: watching && video ? (
       <VideoLayer
         video={video} box={box} card={hasCard({ width, height, insets, chat }, box)} wall={rect} wide={c.wide} chatOpen={chatOpen} host={canChoose} hidden={c.covered || sheet === 'browser'} waiting={cinema?.list.length ?? 0}

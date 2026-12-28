@@ -38,7 +38,7 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
       <RoomStage room={room} me={me} />
       {me && snap ? (
         <GameLookProvider look={gameLook(snap.room.gameId)}>
-          <VoiceDock roomId={roomId} me={me} here={open && snap.me?.status === 'joined'} faces={faces} stamp={`${snap.room.status}:${snap.session?.id ?? ''}:${faces.map((f) => f.id).join()}`} />
+          <VoiceDock low={snap.room.status === 'waiting'} roomId={roomId} me={me} here={open && snap.me?.status === 'joined'} faces={faces} stamp={`${snap.room.status}:${snap.session?.id ?? ''}:${faces.map((f) => f.id).join()}`} />
         </GameLookProvider>
       ) : null}
     </>

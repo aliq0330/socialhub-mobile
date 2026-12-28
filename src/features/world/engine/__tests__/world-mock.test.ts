@@ -95,9 +95,9 @@ describe('two players in one room (loopback)', () => {
     await s.enter('bob', { roomId: 'room-1' });
     await s.run(500);
     const start = a.getRenderState().self;
-    a.setInput({ dx: 0, dz: 1, run: false });
+    a.setInput({ dx: 0, dz: 1 });
     await s.run(2000);
-    a.setInput({ dx: 0, dz: 0, run: false });
+    a.setInput({ dx: 0, dz: 0 });
     await s.run(600);
     const truth = a.getRenderState().self;
     const seen = s.others('bob').find((p) => p.userId === 'alice')!;
@@ -111,7 +111,7 @@ describe('two players in one room (loopback)', () => {
     const a = await s.enter('alice');
     await s.enter('bob', { roomId: 'room-1' });
     await s.run(500);
-    a.setInput({ dx: 0, dz: 1, run: false });
+    a.setInput({ dx: 0, dz: 1 });
     let last: number | null = null;
     let maxStep = 0;
     let sawWalk = false;
@@ -144,10 +144,10 @@ describe('two players in one room (loopback)', () => {
     // teleport via many steps toward the seat
     for (let i = 0; i < 400 && Math.hypot(a.getRenderState().self.x - seat.x, a.getRenderState().self.z - seat.z) > 1.0; i += 1) {
       const me = a.getRenderState().self;
-      a.setInput({ dx: seat.x - me.x, dz: seat.z - me.z, run: true });
+      a.setInput({ dx: seat.x - me.x, dz: seat.z - me.z });
       await s.run(32);
     }
-    a.setInput({ dx: 0, dz: 0, run: false });
+    a.setInput({ dx: 0, dz: 0 });
     assert.equal(a.sit(), true);
     await s.run(400);
     const seen = s.others('bob')[0]!;
@@ -164,10 +164,10 @@ describe('two players in one room (loopback)', () => {
     const walkTo = async (e: WorldEngine) => {
       for (let i = 0; i < 500 && Math.hypot(e.getRenderState().self.x - seat.x, e.getRenderState().self.z - seat.z) > 0.8; i += 1) {
         const me = e.getRenderState().self;
-        e.setInput({ dx: seat.x - me.x, dz: seat.z - me.z, run: true });
+        e.setInput({ dx: seat.x - me.x, dz: seat.z - me.z });
         await s.run(32);
       }
-      e.setInput({ dx: 0, dz: 0, run: false });
+      e.setInput({ dx: 0, dz: 0 });
     };
     await walkTo(a);
     assert.equal(a.sit(), true);
@@ -239,7 +239,7 @@ describe('three or more players', () => {
     await s.enter('p0', { venue: 'concert-arena'.replace('concert-arena', 'park') });
     for (let i = 1; i < 10; i += 1) await s.enter(`p${i}`, { roomId: 'room-1' });
     await s.run(500);
-    for (const e of s.engines.values()) e.setInput({ dx: Math.random() - 0.5, dz: Math.random() - 0.5, run: false });
+    for (const e of s.engines.values()) e.setInput({ dx: Math.random() - 0.5, dz: Math.random() - 0.5 });
     const sent0 = s.hub.sent;
     const delivered0 = s.hub.delivered;
     await s.run(5000);
@@ -306,7 +306,7 @@ describe('connection lifecycle', () => {
     const said: { m: string; u: string }[] = [];
     const transport = (a as unknown as { cfg: { transport: { sendAway?: (p: { m: string; u: string }) => void } } }).cfg.transport;
     transport.sendAway = (p) => said.push(p);
-    a.setInput({ dx: 1, dz: 0, run: false });
+    a.setInput({ dx: 1, dz: 0 });
     await s.run(200);
     a.appBackgrounded();
     a.appBackgrounded();
@@ -534,9 +534,9 @@ describe('room manager rules', () => {
     const a = await s.enter('alice');
     await s.enter('bob', { roomId: 'room-1' });
     await s.run(1500);
-    a.setInput({ dx: 1, dz: 0, run: false });
+    a.setInput({ dx: 1, dz: 0 });
     await s.run(3000);
-    a.setInput({ dx: 0, dz: 0, run: false });
+    a.setInput({ dx: 0, dz: 0 });
     await s.run(2500);
     const truth = a.getRenderState().self;
     const seen = s.others('bob').find((p) => p.userId === 'alice')!;
