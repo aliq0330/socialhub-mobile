@@ -270,7 +270,7 @@ function SetCard({ gameId, items, offers, level, coins, room, onOpen }: { gameId
           </View>
         ) : null}
       </LinearGradient>
-      <Sheet visible={bought !== null} title={t('gameShop.set')} onClose={() => setBought(null)}>
+      <Sheet scroll visible={bought !== null} title={t('gameShop.set')} onClose={() => setBought(null)}>
         {bought ? <View style={{ paddingBottom: 16 }}><Reveal items={bought} width={Math.min(room, 420)} title={t('gameShop.setBought')} busy={busy} onWear={() => void wearAll()} onClose={() => setBought(null)} /></View> : null}
       </Sheet>
     </>

@@ -210,7 +210,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
   );
   const sheets = (
     <>
-      <Sheet visible={showInvite} title={t('games.lobby.invite')} onClose={() => setShowInvite(false)}>
+      <Sheet scroll visible={showInvite} title={t('games.lobby.invite')} onClose={() => setShowInvite(false)}>
         <InvitePanel send={(userId) => gamesService.invite(room.id, userId)} inRoom={new Set(snapshot.participants.map((p) => p.userId))} />
       </Sheet>
       <Sheet visible={showPeople} title={t('common.shared.people')} onClose={() => setShowPeople(false)} scroll>
@@ -221,13 +221,13 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
           {players.length < room.maxPlayers ? <Button label={t('games.lobby.invite')} onPress={() => { setShowPeople(false); setShowInvite(true); }} /> : null}
         </View>
       </Sheet>
-      <Sheet visible={showShare} title={t('games.lobby.shareToChat')} onClose={() => setShowShare(false)}>
+      <Sheet scroll visible={showShare} title={t('games.lobby.shareToChat')} onClose={() => setShowShare(false)}>
         <ShareToChatPanel roomId={room.id} />
       </Sheet>
       <Sheet visible={showChat} title={t('games.lobby.chat')} onClose={() => setShowChat(false)}>
         {showChat ? <RoomChat roomId={room.id} onSaid={() => saidRef.current?.()} /> : null}
       </Sheet>
-      <Sheet visible={showHow} title={t('games.lobby.howTo')} onClose={() => setShowHow(false)}>
+      <Sheet scroll visible={showHow} title={t('games.lobby.howTo')} onClose={() => setShowHow(false)}>
         <View style={styles.inner}>
           <Text variant="body" tone="secondary">{texts.description}</Text>
           {texts.rules.map((r) => <Text key={r} variant="body">{r}</Text>)}

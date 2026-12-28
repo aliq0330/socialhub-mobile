@@ -27,7 +27,7 @@ export function AssistSheet({ visible, onClose, hand, state }: { visible: boolea
     { key: 'cp', label: t('okey.assist.countPairs'), icon: 'calculator-outline', onPress: () => hand.assist('countPairs') },
   ];
   return (
-    <Sheet visible={visible} title={t('okey.assist.title')} onClose={onClose} dim={false}>
+    <Sheet scroll visible={visible} title={t('okey.assist.title')} onClose={onClose} dim={false}>
       <View style={styles.col}>
         <ActionList actions={actions} onClose={() => undefined} />
         {a && (a.kind === 'countStraight' || a.kind === 'countPairs') ? (
@@ -64,7 +64,7 @@ export function SeatSheet({ seat, onClose, state }: { seat: Seat | null; onClose
     : [];
   return (
     <>
-      <Sheet visible={seat !== null && info !== undefined} title={info?.name ?? ''} onClose={onClose}>
+      <Sheet scroll visible={seat !== null && info !== undefined} title={info?.name ?? ''} onClose={onClose}>
         <View style={styles.col}>
           <Text variant="caption" tone="secondary">
             {info?.isBot ? t('okey.seat.botNote') : info?.gone ? t('okey.seat.goneNote') : info?.computer ? t('okey.seat.takeoverNote') : mine ? t('okey.seat.youNote') : other ? t('okey.seat.playerNote') : t('okey.seat.botNote')}
@@ -95,7 +95,7 @@ export function ResultSheet({ state, pause, onNext }: {
   const kind = t(`okey.result.kind.${over.kind}` as 'okey.result.kind.normal');
   const close = () => { setSeen(over.handNo); if (!gameOver && !state.watching && pause?.ready === false) onNext(); };
   return (
-    <Sheet visible={seen !== over.handNo} title={gameOver ? t('okey.result.gameOver') : t('okey.result.handOver', { no: over.handNo })} onClose={close} dim={false}>
+    <Sheet scroll visible={seen !== over.handNo} title={gameOver ? t('okey.result.gameOver') : t('okey.result.handOver', { no: over.handNo })} onClose={close} dim={false}>
       <View style={styles.col}>
         <Text variant="caption" tone="secondary">
           {over.finisher === null ? t('okey.result.draw') : t('okey.result.finishedBy', { name: state.seats[over.finisher]?.name ?? '', kind })}

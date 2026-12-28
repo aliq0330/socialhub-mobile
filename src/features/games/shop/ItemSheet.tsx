@@ -39,7 +39,7 @@ export function useCounter(): (gameId: string, slot: string) => { title: string;
 export function ItemSheet({ item, level, coins, onClose }: { item: EconomyItem | null; level: number; coins: number; onClose: () => void }) {
   const labels = useEconomyLabels();
   return (
-    <Sheet visible={item !== null} title={item ? labels.item(item.id) : ''} onClose={onClose}>
+    <Sheet scroll visible={item !== null} title={item ? labels.item(item.id) : ''} onClose={onClose}>
       {item ? <Body key={item.id} item={item} level={level} coins={coins} onClose={onClose} /> : null}
     </Sheet>
   );

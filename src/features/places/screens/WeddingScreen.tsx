@@ -166,7 +166,7 @@ export function WeddingScreen() {
 
       <ProposeSheet to={to} action={action} onClose={() => setTo(null)} onAsked={(p) => { setTo(null); setNote(t('places.wedding.sent', { name: p.name })); }} />
       {planning && friends.data ? <PlanSheet home={home} friends={friends.data} visible action={action} onClose={() => setPlanning(false)} /> : null}
-      <Sheet visible={ending} title={t('places.wedding.endTitle')} onClose={() => setEnding(false)}>
+      <Sheet scroll visible={ending} title={t('places.wedding.endTitle')} onClose={() => setEnding(false)}>
         <Text tone="secondary">{t(home.wedding && home.wedding.status !== 'done' ? 'places.wedding.endTextPlanned' : 'places.wedding.endText', { name: couple?.partner.name ?? '' })}</Text>
         {action.error ? <Notice tone="error" message={action.error} /> : null}
         <Button label={t(couple?.status === 'married' ? 'places.wedding.endMarriage' : 'places.wedding.endEngagement')} variant="danger" loading={action.busy === 'leave'} onPress={() => void action.run('leave', () => weddings.leave()).then((r) => { if ('value' in r) setEnding(false); })} />
