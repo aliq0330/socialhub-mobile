@@ -2372,7 +2372,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulanması gerekiyor:** telefonda deneme, gerçek klavye yüksekliği, kendi düğmeleri olan mekânlar (düğün, sinema, gece kulübü).
 
 ## 10gw. Mekân butonları uygulamada: "Daha sade" (2026-12-28, dal `claude/gallant-pascal-wpw2nu`, sahibin kararı ve birleştirme onayı: "tuvaldeki daha sade ekranı yap ve merge et")
-- **Durum:** `CODE_COMPLETE`. Telefonda **denenmedi**. Veritabanı değişmedi.
+- **Durum:** `CODE_COMPLETE`; PR #246 2026-12-28'de sahibin onayıyla birleştirildi, `Deploy` (EAS Update `preview`) ve `Web` başarılı bitti. Telefonda **denenmedi**. Veritabanı değişmedi.
 - **Ne değişti:** mekân odaları, ev gezisi, ev düzenleyicinin yürüyüşü ve yedi oyunun 3D bekleme odası aynı yeni butonları kullanır (`src/shared/venue/Pad.tsx`, `padIcons.ts`, `RoomHud.tsx`, `hudLayout.ts`; renkler `colors.pad`). Oda adı çerçevesiz; kişiler ve menü sağ üstte, kişi listesi yalnız dokununca; altında ifadeler ve hareketler (bugünkü yuvarlak çark); altta solda yalnız joystick, sohbet çubuğu, sağda tek büyük buton (Otur, Kalk, Oyna, Hazırım).
 - **Sohbet:** satırlar oda adının altında kutusuz; hiçbir butonun üstüne gelmez. Yazarken çubuk klavyenin üstünde durur, joystick gider, büyük buton yanında ya da üstünde kalır. Bütün sohbet kendi butonuyla açılır; oradaki yazı kutusu çubuğa götürür.
 - **Koşma kaldırıldı** (düğme, yukarı kaydırma, bilgisayarda Shift; `sprintLock.ts` silindi). Yürüyüş 2,2'den 2,8 m/sn'ye çıktı (`shared/venue/pace.ts`). Eski sürümdeki telefon hâlâ koşabilir ve öyle görünür.
@@ -2386,7 +2386,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Tarih:** 2026-12-28 (yüz otuz dördüncü kayıt)
 - **Görev:** "Daha sade" butonların uygulamaya geçirilmesi (bölüm 10gw).
 - **Önemli dosyalar:** `src/shared/venue/*`, `src/features/world/screens/WorldScreen.tsx`, `src/features/games/kit/lobby/LobbyHallView.tsx`, `src/features/places/components/*Place.tsx`, RULES.md C.9
-- **Son durum:** bölüm 10gw; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+- **Son durum:** bölüm 10gw; PR #246 birleştirildi ve yayınlandı, telefonda deneme bekliyor. `npm test` 3222/3222.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuz üçüncü kayıt)
