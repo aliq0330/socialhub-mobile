@@ -217,6 +217,7 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 1. **Only a venue with something of its own is open.** Five are (café, arcade, night club, cinema, wedding hall); the ready-made `home` is open on the server only for visits to people's own homes and is never listed (owner, 2026-12-28: one home per person, "Evim", no second "my room"); the others stay hidden (`venue_doors.open`), not deleted, until they have something to do.
 2. **The home stays as it is** (owner's decision): free, no clock, no coin rule.
 3. **People open the rooms and run them** (owner, 2026-12-28; replaces rooms that belonged to nobody and random entry): owner and at most two helpers. Opening is free, one room per person; coins only for a password and for more time, never for more people. Time over: no new table; the running game is finished; the room closes three minutes later.
+   - **Leaving is not closing (owner, 2026-12-28):** the door lets guests out with one tap; whoever runs a room with people in it is told what leaving does and may close it for everybody instead. Every tap answers at once, nobody waits for the server to go out.
    - **At most eight talk**, on the talking seats at the top (never tied to 3D chairs); the database decides who may be heard. Only a visit at home has no seats.
    - **Spectators** are never drawn, sent or counted among the people, and never play, sit or talk. No room without a limit for them.
    - **A walk to a tapped place is sent once**; the joystick sends four times a second at most.

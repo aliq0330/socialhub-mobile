@@ -1,4 +1,4 @@
-# Two avatars on one profile: migration 20270227000000_profile_pairs.sql (+ rollback) against a LOCAL throwaway Postgres 16 with every earlier
+# Two avatars on one profile: migration 20270228000000_profile_pairs.sql (+ rollback) against a LOCAL throwaway Postgres 16 with every earlier
 # migration applied first. Not for production. Users are independent auth.users rows acting through their own JWT claim; refusals must come
 # from the DATABASE. The bond's points are stood in for by a fixed number.
 # Setup: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 pairs && python3 local_profile_pairs.py pairs
@@ -7,7 +7,7 @@ import json, pathlib, subprocess, sys, uuid
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = sys.argv[1] if len(sys.argv) > 1 else "pairs"
 PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
-NEW, DOWN = "20270227000000_profile_pairs.sql", "20270227000000_profile_pairs.down.sql"
+NEW, DOWN = "20270228000000_profile_pairs.sql", "20270228000000_profile_pairs.down.sql"
 passed = failed = 0
 
 

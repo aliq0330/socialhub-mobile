@@ -4,7 +4,7 @@
 --  * It ends by itself with the friendship (a block ends that too) and with the engagement or marriage.
 --  * How they stand (friends, engaged, married) is not stored: it follows what the two are today.
 --  * Whoever may not see one of the two sees only the other one.
--- Nothing is written by clients. No free text. Safe to run twice. Rollback: supabase/rollback/20270227000000_profile_pairs.down.sql
+-- Nothing is written by clients. No free text. Safe to run twice. Rollback: supabase/rollback/20270228000000_profile_pairs.down.sql
 
 insert into public.chat_limits (action, max_count, window_seconds, note) values
   ('pair_ask', 10, 86400, 'requests to stand on a profile together per user per day'),

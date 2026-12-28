@@ -21,7 +21,7 @@ async function call(fn: string, args: Record<string, unknown> = {}): Promise<{ v
   throw new PairFailure(isNetworkError(error) ? 'network' : error.message.trim());
 }
 
-/** Two avatars on one profile (supabase/migrations/20270227000000_profile_pairs.sql). */
+/** Two avatars on one profile (supabase/migrations/20270228000000_profile_pairs.sql). */
 export const pairService = {
   async home(): Promise<PairHome | null> {
     const r = await call('pair_home');

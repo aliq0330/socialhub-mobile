@@ -19,7 +19,7 @@ Two people can stand side by side on **both** their profiles. One asks, the othe
 - **Who sees it:** a viewer who may not see one of the two sees the other one alone. A partner without a 3D avatar: the owner stands alone, the badge stays.
 
 ## Code
-- Database: `supabase/migrations/20270227000000_profile_pairs.sql`: `profile_pair_asks`, `profile_pairs` (closed to clients), functions `pair_home`, `pair_of`, `pair_may`,
+- Database: `supabase/migrations/20270228000000_profile_pairs.sql`: `profile_pair_asks`, `profile_pairs` (closed to clients), functions `pair_home`, `pair_of`, `pair_may`,
   `pair_friends`, `pair_ask`, `pair_answer`, `pair_end`; notifications `pair_ask`, `pair_accepted` (they open the Profile tab).
   Check: `supabase/verification/local_profile_pairs.py` (47 checks, rollback included).
 - App: `src/features/avatar/pair/`. A server without the functions (demo mode, an older database): nothing about pairs is shown.

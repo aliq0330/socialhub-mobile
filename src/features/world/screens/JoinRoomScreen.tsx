@@ -10,7 +10,7 @@ import { Button, EmptyState, LoadingState, Notice, Screen, Text, TextField } fro
 import { JOIN_MAX_WAIT_MS, joinReady } from '../engine/joinReadiness';
 
 import { useWorldContext } from '../hooks';
-import { useWorldSessionStore } from '../store/worldSessionStore';
+import { afterGoodbye, useWorldSessionStore } from '../store/worldSessionStore';
 import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({ gap: { gap: t.spacing.lg } });
@@ -42,6 +42,7 @@ export function JoinRoomScreen({ roomId, watch: watchFirst = false, venueId }: {
       setWatch(watching);
       setState('joining');
       setMessage(null);
+      await afterGoodbye();
       const r = await services.rooms.joinRoom(roomId, pw, watching);
       if (r.ok) {
         setJoined(r.value, pw ?? null);
