@@ -21,7 +21,7 @@ APP = 'app.socialhub.mobile'
 GUEST = r'Hesapsız gez|Browse without an account'
 OPEN_ROOM = r'Odayı aç|Open (the )?room'
 PLAY = r'(Başla|Oyna|Maçı başlat|Start|Play).*'
-LOADING = r'Sahne hazırlanıyor|Preparing the scene|Yükleniyor|Loading'
+LOADING = r'hazırlanıyor|[Pp]reparing|Getting .* ready|Yükleniyor|Loading'
 FAILED = r'Yeniden dene|Tekrar dene|Try again'
 
 
