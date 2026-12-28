@@ -82,6 +82,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Gönderi kartı her yerde aynı (2026-12-28, bölüm 10gk):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
 - **Kullanım koşulları (2026-12-28, bölüm 10gg):** taslak yayında; sahibin okuması, işleten adı ve iletişim adresi eklenmesi gerekiyor.
 - **"Odam" kaldırıldı, tek ev "Evim" (2026-12-28, bölüm 10gf):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda ve bir arkadaşla ev ziyareti denenmesi gerekiyor.
 - **Özel sinema odasında YouTube ve kendi düğmelerimiz (2026-12-27, bölüm 10ga, 10gb):** `CODE_COMPLETE`, 10ga yayında, 10gb için sahip birleştirmeyi onayladı; telefonda önce iki şey denenmeli: odanın içinde YouTube'da gezinme, videonun sesli ve takılmadan oynaması.
@@ -2271,7 +2272,20 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Denendi:** `npm test` 3201 geçti, 0 kaldı; `tsc` temiz; ESLint 0 hata; yerel Postgres'te 21 denetim geçti; web derlemesi taklit sunucuyla headless Chromium'da: koyu/açık tema, tr/en, 375x667, 390x844, 430x932, arkadaşsız hâl, eski veritabanı hâli.
 - **Denenmedi:** iPhone ve Android; 3B görüntünün ana sayfadaki kare hızı, belleği, ısınması; gerçek iki hesapla kapı çalma bu ekrandan.
 
+## 10gk. Gönderi kartı her yerde aynı (2026-12-28, dal `claude/serene-cori-ixfhzu`, sahibin isteği ve birleştirme onayı: "Gönderi kartları her zaman etiket sayfası da dahil ana sayfadaki gibi olsun, bunu kural olarak da ekle", "Bitirince merge et")
+- **Durum:** `CODE_COMPLETE`; veri tarafı değişmedi (`BACKEND_CONNECTED`, migration yok). Telefonda **denenmedi**. Kural: RULES.md C.14.
+- **Değişen:** profilim (3'lü kareler), başkasının profili (2'li kareler), topluluk gönderileri (fotoğraf üstte, düğmesiz) ve etiket sayfası (ilk üç fotoğraf kare, kartlar düğmesiz) artık ana sayfadaki kartı gösterir: yazar, zaman ve yer, yazı, fotoğraf, beğeni ve yorum. Topluluk sayfasında da topluluğun adı ve görünürlük simgesi yazar.
+- **Kod:** `PostCard`'ın görünüm seçenekleri (`variant`, `place`, `mediaFirst`, `quiet`) ve `PostGrid` silindi; her liste `PostList` ile çizilir. `PostCard` artık modül dışına açılmıyor. Yalnız gönderinin kendi sayfası (`detail`) farklı.
+- **Denendi:** `tsc` temiz; `npm test` 3204 geçti, 0 kaldı (3 yeni: `social/__tests__/postLook.test.ts`, kuralı korur); `i18n:check` 63/63; `src/features/social` ESLint 0 hata; web derlemesi taklit sunucuyla headless Chromium'da (390x844, tr, koyu tema): beş sayfada aynı gönderi aynı ölçüde çıktı.
+- **Denenmedi:** iPhone ve Android; açık tema, İngilizce ve video gönderisi bu sayfalarda ayrıca açılmadı (kart ana sayfadakiyle aynı bileşen).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz yirmi üçüncü kayıt)
+- **Görev:** Gönderi kartı her yerde ana sayfadaki gibi (bölüm 10gk).
+- **Önemli dosyalar:** `src/features/social/components/{PostCard,PostList,UserPostsSection}.tsx`, `src/features/social/screens/{TagScreen,CommunityPostsScreen}.tsx`, `RULES.md` C.14
+- **Son durum:** bölüm 10gk; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi ikinci kayıt)
 - **Görev:** Ana sayfa sokakla açılıyor (bölüm 10gj).
 - **Önemli dosyalar:** `src/features/map/street/`, `src/features/map/engine/street.ts`, `supabase/migrations/20270222000000_home_street.sql`, `tools/street/`, `docs/HOME-STREET.md`

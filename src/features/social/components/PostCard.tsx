@@ -51,14 +51,6 @@ interface PostCardProps {
   post: Post;
   /** On the post page: the whole text and every photo are shown, and a single tap does nothing. */
   detail?: boolean;
-  /** `feed`: the compact home card (menu on long press instead of a button, photos in a fixed strip). */
-  variant?: 'card' | 'feed';
-  /** Shown after the time instead of the venue or community (a tag page names the tag). */
-  place?: string;
-  /** Photos above the text (the posts page of a community). */
-  mediaFirst?: boolean;
-  /** No like or comment buttons under the text (the tag page's cards). */
-  quiet?: boolean;
   /** The comment button (on the post page it focuses the comment box instead of opening the page). */
   onCommentPress?: () => void;
   /** After the post was deleted from its page. */
@@ -68,8 +60,11 @@ interface PostCardProps {
 /**
  * A post: author, text (with tappable #tags and @names), photos or video, like / comment / share, and a menu (edit, delete, report).
  * Double-tapping the text or the files likes it, with a heart that pops over the post.
+ *
+ * A post looks the same in every list (home, profiles, communities, tags): there is no option for another look, and lists draw it
+ * through `PostList` (RULES.md C.14). In a list the menu opens with a long press; `detail` is only the post's own page.
  */
-export function PostCard({ post, detail = false, variant = 'card', place: context, quiet, mediaFirst, onCommentPress, onDeleted }: PostCardProps) {
+export function PostCard({ post, detail = false, onCommentPress, onDeleted }: PostCardProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -91,8 +86,7 @@ export function PostCard({ post, detail = false, variant = 'card', place: contex
 
   const name = post.author.displayName ?? post.author.username ?? t('posts.card.unknownAuthor');
   const link = Linking.createURL(`post/${post.id}`);
-  const feed = variant === 'feed' && !detail;
-  const place = context ?? (post.community ? post.community.name : venueTypes.find((v) => v.definition.id === post.venueId)?.definition.name);
+  const place = post.community ? post.community.name : venueTypes.find((v) => v.definition.id === post.venueId)?.definition.name;
   const where = [isDemoId(post.author.id) ? t('common.demo.account') : null, detail ? formatRelativeTime(post.createdAt) : formatAge(post.createdAt), place, post.editedAt ? t('posts.card.edited') : null].filter(Boolean).join(' · ');
   const openPost = () => router.push(ROUTES.post(post.id));
   const openAuthor = () => post.author.username && router.push(ROUTES.user(post.author.username));
@@ -166,12 +160,12 @@ export function PostCard({ post, detail = false, variant = 'card', place: contex
         style={styles.header}
       >
         <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={openAuthor} onLongPress={() => setMenu(true)}>
-          <Avatar name={name} userId={post.author.id} size={feed ? 40 : 44} uri={post.author.avatarUrl} />
+          <Avatar name={name} userId={post.author.id} size={detail ? 44 : 40} uri={post.author.avatarUrl} />
         </Pressable>
         <Pressable style={styles.headerText} onPress={openAuthor} onLongPress={() => setMenu(true)} accessibilityRole="button" accessibilityActions={[menuAction]} onAccessibilityAction={() => setMenu(true)}>
           <Text variant="bodyStrong" numberOfLines={1} style={styles.name}>{name}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            {post.visibility !== 'public' && !mediaFirst ? (
+            {post.visibility !== 'public' ? (
               <View accessible accessibilityLabel={t(VISIBILITY_LABEL[post.visibility])} style={styles.sub}>
                 <Icon name={VISIBILITY_ICON[post.visibility]} size={13} tone="muted" />
               </View>
@@ -179,17 +173,15 @@ export function PostCard({ post, detail = false, variant = 'card', place: contex
             <Text variant="caption" tone="secondary" numberOfLines={1} style={[styles.sub, { flexShrink: 1 }]}>{where}</Text>
           </View>
         </Pressable>
-        {feed ? null : <IconButton icon="more" label={t('posts.card.more')} onPress={() => setMenu(true)} />}
+        {detail ? <IconButton icon="more" label={t('posts.card.more')} onPress={() => setMenu(true)} /> : null}
       </Pressable>
 
       <Pressable onPress={onTap} onLongPress={() => setMenu(true)} accessibilityHint={t('posts.card.doubleTapHint')} style={[styles.content, detail && { gap: 12 }]}>
-        {post.body && !mediaFirst ? <RichText text={post.body} numberOfLines={detail ? undefined : 12} style={detail ? { fontSize: 15, lineHeight: 22 } : undefined} /> : null}
-        {post.media.length > 0 ? <MediaGrid media={post.media} onDoubleTap={detail ? likeByTap : undefined} full={detail} postId={post.id} height={detail ? 230 : mediaFirst ? 200 : feed ? 190 : undefined} /> : null}
-        {post.body && mediaFirst ? <RichText text={post.body} numberOfLines={12} /> : null}
+        {post.body ? <RichText text={post.body} numberOfLines={detail ? undefined : 12} style={detail ? { fontSize: 15, lineHeight: 22 } : undefined} /> : null}
+        {post.media.length > 0 ? <MediaGrid media={post.media} onDoubleTap={detail ? likeByTap : undefined} full={detail} postId={post.id} height={detail ? 230 : 190} /> : null}
         <HeartBurst burst={burst} />
       </Pressable>
 
-      {quiet ? null : (
       <View style={[styles.actions, detail && { marginTop: 12 }]}>
         <Pressable
           accessibilityRole="button"
@@ -215,7 +207,6 @@ export function PostCard({ post, detail = false, variant = 'card', place: contex
           </Pressable>
         )}
       </View>
-      )}
       {note ? <Text variant="caption" tone="accent" accessibilityLiveRegion="polite">{note}</Text> : null}
       {problem ? <Notice tone="error" message={problem} /> : null}
 
@@ -244,5 +235,5 @@ export function PostCard({ post, detail = false, variant = 'card', place: contex
     </>
   );
   // On its own page the post is the page itself; in lists it is a card.
-  return detail ? <View>{inner}</View> : <Card style={{ padding: quiet ? 16 : 14 }}>{inner}</Card>;
+  return detail ? <View>{inner}</View> : <Card style={{ padding: 14 }}>{inner}</Card>;
 }

@@ -26,7 +26,7 @@ export function CommunityPostsScreen({ communityId }: { communityId: string }) {
             : undefined,
         }}
       />
-      <PostList query={query} variant="community" emptyTitle={t('posts.community.emptyTitle')} emptyDescription={t('posts.community.emptyText')} />
+      <PostList query={query} emptyTitle={t('posts.community.emptyTitle')} emptyDescription={t('posts.community.emptyText')} />
     </Screen>
   );
 }
