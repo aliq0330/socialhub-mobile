@@ -3,7 +3,7 @@
     "name": "Catpa",
     "slug": "socialhub",
     "scheme": "socialhub",
-    "version": "0.1.0",
+    "version": "0.1.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -23,7 +23,7 @@
     },
     "android": {
       "package": "app.socialhub.mobile",
-      "versionCode": 1,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#7A1FE8",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -94,6 +94,14 @@
         {
           "microphonePermission": "Catpa uses the microphone when you talk to other players in a room and when you record a voice message.",
           "cameraPermission": "Catpa uses the camera when you take a photo or a video for a post or a chat."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false
+          }
         }
       ]
     ],

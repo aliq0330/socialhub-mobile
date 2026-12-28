@@ -83,6 +83,8 @@ Manual fallbacks (needs the credentials on the environment, never in the repo):
 - App: `EXPO_TOKEN=dummy npx eas-cli update --branch preview --environment preview --message "..." --non-interactive`, then
   `git checkout package.json package-lock.json` (eas-cli re-adds `expo-updates` to them). Never run `expo export` into the filesystem root; use `--output-dir` outside the repo.
 
+- Android APK for testers (has voice chat, unlike Expo Go): `eas build` profile `preview` (`docs/ANDROID-APK.md`); a native change needs a higher `expo.version` and a new APK (RULES.md F.6).
+
 ## Phases
 1, 1.1 shell + venue engine (mock), 2 accounts/profiles, 3 avatar + friends, 4 realtime world, 5 Turkish/English localization (all merged); 5-chat realtime messaging, groups and communities (`docs/PHASE-5-CHAT-COMMUNITIES.md`; PR open, not merged).
 9 trust & safety and moderation (`docs/PHASE-9-TRUST-SAFETY.md`, rules RULES.md section N; PR open). 10 performance, analytics, release (`docs/PHASE-10-PERFORMANCE-RELEASE.md`; builds on Phase 9, PR open). SocialHub Racing (multiplayer racing, other players as ghosts, six circuits in six worlds: `docs/RACING-GAME.md` §15) is done phase by phase; resume it from `docs/HANDOFF-RACING.md`.
