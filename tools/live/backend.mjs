@@ -82,13 +82,14 @@ export async function startApp({ database, dist, out }) {
     },
     friends: (a, b) => db.admin(`insert into public.friendships (requester_id, addressee_id, status, responded_at) values ('${a}', '${b}', 'accepted', now());`),
     /** The app opened by this person at this address. */
-    async phone(user, where, { device = 'iPhone 14', theme = 'dark', language = 'tr-TR' } = {}) {
+    async phone(user, where, { device = 'iPhone 14', theme = 'dark', language = 'tr-TR', before = null } = {}) {
       const c = await browser.newContext({ ...devices[device], locale: language, colorScheme: theme });
       await c.route((u) => !['127.0.0.1', 'localhost'].includes(u.hostname), (r) => r.abort());
       const u = { id: user, aud: 'authenticated', role: 'authenticated', email: 'l@x.co', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
       const session = { access_token: token(user), refresh_token: 'r', token_type: 'bearer', expires_in: 360_000, expires_at: Math.floor(Date.now() / 1000) + 360_000, user: u };
       await c.addInitScript((s) => localStorage.setItem('sb-127-auth-token', s), JSON.stringify(session));
       const page = await c.newPage();
+      if (before) await before(page);
       page.setDefaultTimeout(12_000);
       page.on('pageerror', (e) => console.log('     page error', String(e).slice(0, 300)));
       await page.goto(`http://localhost:${P + 4}${where}`);

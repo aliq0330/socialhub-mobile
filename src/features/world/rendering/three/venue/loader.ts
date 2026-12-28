@@ -64,10 +64,19 @@ const LANES = 6;
 /** Is there a dressed scene for this venue? */
 export const hasVenueScene = (id: string): boolean => id in VENUE_SCENES;
 
-/** The park has its own light in the evening; the clock of the phone decides. */
-export function sceneIdFor(venueId: string, hour: number): string {
+/** When the sun goes down in Istanbul, by month (hours of the clock on the wall; the light of a venue need not be right to the minute). */
+const SUNSET: readonly number[] = [17.9, 18.5, 19.1, 19.7, 20.2, 20.6, 20.6, 20.1, 19.3, 18.4, 17.7, 17.6];
+/**
+ * The same venue in the light of the hour: by day, at sunset (from an hour before the sun is gone until half an hour after) and in the evening, as far as it has a scene for it.
+ * The clock of the phone decides. `hour` may have a fraction; `month` counts from 0.
+ */
+export function sceneIdFor(venueId: string, hour: number, month = 3): string {
   const evening = `${venueId}-evening`;
-  return (hour >= 18 || hour < 6) && hasVenueScene(evening) ? evening : venueId;
+  const sunset = `${venueId}-sunset`;
+  if (!hasVenueScene(sunset)) return (hour >= 18 || hour < 6) && hasVenueScene(evening) ? evening : venueId;
+  const down = SUNSET[month] ?? 19;
+  if (hour >= down - 1.1 && hour < down + 0.5) return sunset;
+  return hour >= down + 0.5 || hour < 7 ? evening : venueId;
 }
 
 /**

@@ -86,8 +86,8 @@ export function TreatSheet({ c, venue, visible, onClose }: { c: PlaceContext; ve
   );
 }
 
-/** What has just been treated: a word at the top for everybody, a picture in the middle for the one who gets it. */
-export function useTreats(c: PlaceContext): ReactNode {
+/** What has just been treated: a word at the top for everybody, a picture in the middle for the one who gets it; where a barista brings it (`brought`), when it is there. */
+export function useTreats(c: PlaceContext, brought?: { served: { n: number; item: TreatId; from: string; to: string } | null }): ReactNode {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -103,6 +103,11 @@ export function useTreats(c: PlaceContext): ReactNode {
     const self = detail.from === detail.to;
     const mine = detail.to === c.me.userId;
     if (self && !mine) return undefined;
+    if (brought) {
+      // the barista brings it: the picture comes when it stands on the table
+      if (!mine && detail.from !== c.me.userId) c.toast(t('places.treat.other', { from: name(detail.from), to: name(detail.to), item }));
+      return undefined;
+    }
     const text = self ? t('places.treat.enjoy') : mine ? t('places.treat.forYou', { name: name(detail.from), item }) : t('places.treat.other', { from: name(detail.from), to: name(detail.to), item });
     if (!mine && detail.from !== c.me.userId) return c.toast(text);
     setCard({ id, text, n });
@@ -110,6 +115,17 @@ export function useTreats(c: PlaceContext): ReactNode {
     return () => clearTimeout(id2);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per hint
   }, [n]);
+  const served = brought?.served ?? null;
+  useEffect(() => {
+    if (!served || (served.to !== c.me.userId && served.from !== c.me.userId)) return undefined;
+    const name = (u: string) => c.present.find((p) => p.userId === u)?.displayName ?? t('multiplayer.chatPanel.someone');
+    const item = t(`places.treat.items.${served.item}`);
+    const text = served.from === served.to ? t('places.treat.enjoy') : served.to === c.me.userId ? t('places.treat.forYou', { name: name(served.from), item }) : t('places.treat.other', { from: name(served.from), to: name(served.to), item });
+    setCard({ id: served.item, text, n: served.n });
+    const id = setTimeout(() => setCard(null), 3400);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once for each order
+  }, [served]);
   if (!card) return null;
   return (
     <Animated.View key={card.n} pointerEvents="none" entering={reduce ? undefined : ZoomIn.springify().damping(12)} exiting={reduce ? undefined : FadeOut} style={[styles.card, { shadowColor: colors.edge }]} accessibilityLiveRegion="polite">

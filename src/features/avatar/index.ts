@@ -25,6 +25,7 @@ export { useAvatarOnboardingRedirect } from './hooks/useAvatarOnboarding';
 export const AvatarCreatorScreen = withModuleGate(manifest.id, AvatarCreatorScreenBase);
 export { AvatarHomeRedirect } from './components/AvatarHomeRedirect';
 // The 3D avatar for other modules (the 3D rooms draw every player with it).
+export { STAFF_FILE } from './creator3d/runtime/avatarAssets';
 export { createAvatarRig, createRigFor, rigKeyOf, rigKeyOfRig, type AvatarRig as CreatorAvatarRig } from './creator3d/runtime/avatarRig';
 export { demoCreatorConfig } from './creator3d/demo';
 export { posePicture } from './creator3d/poses';

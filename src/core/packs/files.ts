@@ -8,6 +8,8 @@ export type PackRef = number;
 export const VENUE_PACKS: Readonly<Record<string, PackRef>> = {
   beach: require('../../../assets/packs/venue-beach.bin'),
   cafe: require('../../../assets/packs/venue-cafe.bin'),
+  'cafe-evening': require('../../../assets/packs/venue-cafe-evening.bin'),
+  'cafe-sunset': require('../../../assets/packs/venue-cafe-sunset.bin'),
   'cinema-hall': require('../../../assets/packs/venue-cinema-hall.bin'),
   'concert-arena': require('../../../assets/packs/venue-concert-arena.bin'),
   courtroom: require('../../../assets/packs/venue-courtroom.bin'),

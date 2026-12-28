@@ -126,11 +126,11 @@ def painting(S, name, x, y, z, h, ry, frame='brass', border=.045, mat_=None, w=N
     S.picture('art-' + name, name, X, y, Z, W, h, ry, gloss=.25)
 
 
-def pendant(S, model, x, z, y, drop, watts, color='#ffd9a8', ceiling=None, s=1.0, spot=True, bulb=None, r=.07, **k):
+def pendant(S, model, x, z, y, drop, watts, color='#ffd9a8', ceiling=None, s=1.0, spot=True, bulb=None, r=.07, cable='black', **k):
     """A hanging lamp with its light. y = height of the lamp's lower rim; the cable runs up to the ceiling. drop = the model's own height."""
     S.prop(model, x, z, y=y + drop * s, s=s, **k)  # hanging models have their origin at the top
     if ceiling and ceiling - (y + drop * s) > .02:
-        S.box('black', x, y + drop * s, z, .012, ceiling - y - drop * s, .012, top=False)
+        S.box(cable, x, y + drop * s, z, .012, ceiling - y - drop * s, .012, top=False)
     b = y + (bulb if bulb is not None else -.06)
     if spot:
         S.spot(x, b, z, x, 0, z, watts, color, angle=135, blend=.8, r=r)

@@ -28,9 +28,9 @@ def lin(c):
 class Mat:
     """One surface: a tiling picture (assets/venues/textures) or a plain colour, with its polish."""
 
-    def __init__(self, name, tex=None, m=1.0, gloss=0.0, rough=0.4, metal=0.0, kind='surface', turn=False, tint='#ffffff', density=1.0, glow=0.0, double=False, picture=False):
+    def __init__(self, name, tex=None, m=1.0, gloss=0.0, rough=0.4, metal=0.0, kind='surface', turn=False, tint='#ffffff', density=1.0, glow=0.0, double=False, picture=False, hangs=False):
         self.name, self.tex, self.m, self.gloss, self.rough, self.metal = name, tex, m, gloss, rough, metal
-        self.kind, self.turn, self.tint, self.density, self.glow, self.double, self.picture = kind, turn, rgb(tint), density, glow, double, picture
+        self.kind, self.turn, self.tint, self.density, self.glow, self.double, self.picture, self.hangs = kind, turn, rgb(tint), density, glow, double, picture, hangs
 
 
 class Scene:
@@ -180,8 +180,8 @@ class Scene:
         if occ:
             self.occluder(x, z, w, d, y, y + h, ry)
 
-    def lathe(self, mat, x, y, z, profile, seg=24, arc=(0, 360), cap=False, **k):
-        """Turned shape: profile = [(radius, height), ...] from the bottom up."""
+    def lathe(self, mat, x, y, z, profile, seg=24, arc=(0, 360), cap=False, at=None, look=0, **k):
+        """Turned shape: profile = [(radius, height), ...] from the bottom up. at, look: the shape lies on a wall there and grows along that heading."""
         a = np.radians(np.linspace(arc[0], arc[1], seg + 1))
         pr = np.array(profile, float)
         g = np.stack([x + np.outer(pr[:, 0], np.sin(a)), y + np.repeat(pr[:, 1][:, None], seg + 1, 1), z + np.outer(pr[:, 0], np.cos(a))], 2)
@@ -190,6 +190,10 @@ class Scene:
         out = (x, y + pr[:, 1].mean(), z)
         g2 = g
         n_hint = out
+        if at is not None:
+            R = rot(look)
+            lay = lambda q: np.asarray(at, float) + np.stack([q[..., 0], -q[..., 2], q[..., 1]], -1) @ R.T
+            g2, n_hint = lay(g), tuple(lay(np.asarray(out, float)))
         self.patch(mat, g2, out=n_hint, inwards=flip, smooth=True, **k)
         _ = rmax
 
@@ -289,10 +293,11 @@ class Scene:
         self.patch(name, [[P[0], P[1]], [P[3], P[2]]], out=c - f, uv=uv, tint=tint, **k)
 
     # ------------------------------------------------------------ things
-    def prop(self, model, x, z, ry=0, y=0.0, s=1.0, solid=False, tilt=0.0, wind=False, occ=False, tint=None, pad=0.0, light=None, noshadow=False):
+    def prop(self, model, x, z, ry=0, y=0.0, s=1.0, solid=False, tilt=0.0, wind=False, occ=False, tint=None, pad=0.0, light=None, noshadow=False, hangs=False):
+        """hangs: a low lamp; it dissolves where it would stand between the camera and the player."""
         if model not in MODELS:
             raise KeyError(model)
-        self.props.append(dict(m=model, x=float(x), y=float(y), z=float(z), ry=float(ry), s=float(s), tilt=float(tilt), wind=wind, tint=rgb(tint) if tint else None, solid=solid, occ=occ, pad=pad, light=light, noshadow=noshadow))
+        self.props.append(dict(m=model, x=float(x), y=float(y), z=float(z), ry=float(ry), s=float(s), tilt=float(tilt), wind=wind, tint=rgb(tint) if tint else None, solid=solid, occ=occ, pad=pad, light=light, noshadow=noshadow, hangs=hangs))
         if solid:
             # what stands on the floor cannot be walked through: the model's own outline, a hand's breadth smaller
             (x0, z0), (x1, z1) = outline(model)
@@ -358,6 +363,14 @@ class Scene:
     def effect(self, kind, x, y, z, sx=1, sy=1, sz=1, ry=0, rx=0, c='#ffffff', c2=None, v=0, t=0):
         self.fx.append(dict(k=kind, p=[round(x, 3), round(y, 3), round(-z, 3)], s=[round(sx, 3), round(sy, 3), round(sz, 3)], r=[round(math.pi - math.radians(ry), 4), round(rx, 4)],
                             c=[round(v_, 3) for v_ in lin(c)], c2=[round(v_, 3) for v_ in lin(c2 or c)], v=v, t=t))
+
+    def shaft(self, a, b, way, length, color, level):
+        """A sheet of sunlight in the dusty air: from the line a-b in a window along the sun's way."""
+        a, b, way = np.asarray(a, float), np.asarray(b, float), np.asarray(way, float)
+        way = way / np.linalg.norm(way)
+        m = (a + b) / 2
+        self.fx.append(dict(k='shaft', p=[round(m[0], 3), round(m[1], 3), round(-m[2], 3)], s=[round(float(np.linalg.norm(b - a)), 3), round(length, 3), 0], r=[0, 0],
+                            c=[round(v * level, 3) for v in lin(color)], c2=[round(way[0], 4), round(way[1], 4), round(-way[2], 4)], v=0, t=round(float(a[2]), 2)))
 
     def aura(self, a, b, radius, color, v=1.0):
         """The shine around a line of light from a to b (engine points)."""

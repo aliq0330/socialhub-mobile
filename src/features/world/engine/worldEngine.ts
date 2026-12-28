@@ -140,7 +140,12 @@ export class WorldEngine {
     this.watching = cfg.joined.watching ?? false;
     this.clock = clockOf(cfg.joined, this.now());
     const spawn = cfg.layout.spawnPoints[Math.abs(hash(cfg.self.userId)) % cfg.layout.spawnPoints.length]!;
-    this.local = createPlayerState(cfg.self.userId, spawn);
+    // two who come in through the same door do not stand in each other
+    const h = Math.abs(hash(`${cfg.self.userId}:door`));
+    const x = spawn.x + ((h % 10) / 9 - 0.5) * 1.1;
+    const z = spawn.z + ((Math.floor(h / 10) % 10) / 9 - 0.5) * 1.1;
+    const free = isWalkable(cfg.layout, x, z) && Math.hypot(x - spawn.x, z - spawn.z) < 1;
+    this.local = createPlayerState(cfg.self.userId, free ? { ...spawn, x, z } : spawn);
     this.lastTick = this.now();
   }
 

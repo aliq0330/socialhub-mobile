@@ -77,6 +77,8 @@ export interface CameraOptions {
   landscape?: boolean;
   /** Height of the ground under the player. */
   ground?: number;
+  /** 0 standing, 1 sitting (between them while one sits down): the camera comes down and closer, so the table is seen and not the ceiling over it. */
+  sit?: number;
 }
 
 /** Vertical field of view: in landscape the picture is low and wide, so it takes a smaller angle to show the player at the same size. */
@@ -87,8 +89,10 @@ export const LANDSCAPE_FOV = 46;
 export function computeCamera(self: { x: number; z: number }, yaw: number, zoom: number, pitch = 0, options: CameraOptions = {}): CameraRig {
   const k = clampZoom(zoom);
   const y0 = options.ground ?? 0;
-  const dist = (options.landscape ? 5.4 : 5.2) / k;
-  const height = Math.max(MIN_HEIGHT, (options.landscape ? 2.55 : 2.9) / Math.sqrt(k) + clampPitch(pitch) * dist * 1.25);
+  const sit = options.sit ?? 0;
+  const dist = ((options.landscape ? 5.4 : 5.2) * (1 - 0.22 * sit)) / k;
+  const height = Math.max(MIN_HEIGHT, ((options.landscape ? 2.55 : 2.9) - (options.landscape ? 0.2 : 0.4) * sit) / Math.sqrt(k) + clampPitch(pitch) * dist * 1.25);
+  const ahead = 1.4 - 0.5 * sit;
   const fx = Math.sin(yaw);
   const fz = Math.cos(yaw);
   const cx = self.x - fx * dist;
@@ -96,13 +100,15 @@ export function computeCamera(self: { x: number; z: number }, yaw: number, zoom:
   return {
     position: toScene(cx, cz, y0 + height),
     // portrait: the player stands a little below the middle, so the venue fills the picture and not its floor
-    target: toScene(self.x + fx * 1.4, self.z + fz * 1.4, y0 + (options.landscape ? 1.1 : 1.55)),
+    target: toScene(self.x + fx * ahead, self.z + fz * ahead, y0 + (options.landscape ? 1.1 - 0.15 * sit : 1.55 - 0.45 * sit)),
     fov: options.landscape ? LANDSCAPE_FOV : PORTRAIT_FOV,
   };
 }
 
-/** The point the camera must always be able to see: the player's head. */
+/** The point the camera must always be able to see: the player's head, standing and sitting. */
 const HEAD = 1.5;
+const HEAD_SITTING = 1.2;
+export const headHeight = (sit = 0): number => HEAD + (HEAD_SITTING - HEAD) * sit;
 
 /** How far along the line from `p` to `q` (0..1) a box, grown by `gap`, is met; 1 when it is not in the way. */
 function meets(p: readonly number[], q: readonly number[], b: CameraBox, gap: number): number {
@@ -141,11 +147,11 @@ export interface FittedCamera {
  * player's head. A wall in the way brings the camera nearer. Under a low ceiling the camera keeps its tilt and comes nearer instead of going flat.
  * `reach` (metres) is the longest distance allowed now: the renderer lets it grow slowly, so the camera glides back after a wall.
  */
-export function fitCamera(self: { x: number; z: number }, rig: CameraRig, space: CameraSpace, groundAtSelf = 0, reach = Infinity): FittedCamera {
+export function fitCamera(self: { x: number; z: number }, rig: CameraRig, space: CameraSpace, groundAtSelf = 0, reach = Infinity, sit = 0): FittedCamera {
   const [x0, x1, y0, y1, z0, z1] = space.room;
   const into = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
   const g = WALL_GAP;
-  const head = [into(self.x, x0 + g, x1 - g), into(groundAtSelf + HEAD, y0 + g, y1 - g), into(-self.z, z0 + g, z1 - g)];
+  const head = [into(self.x, x0 + g, x1 - g), into(groundAtSelf + headHeight(sit), y0 + g, y1 - g), into(-self.z, z0 + g, z1 - g)];
   const want = [rig.position.x, rig.position.y, rig.position.z];
 
   // the ceiling: same tilt, shorter arm
@@ -175,6 +181,29 @@ export function fitCamera(self: { x: number; z: number }, rig: CameraRig, space:
   const floor = space.ground ? space.ground(at[0]!, -at[2]!) + 0.4 : 0;
   if (at[1]! < floor) at[1] = Math.min(floor, top);
   return { position: { x: at[0]!, y: at[1]!, z: at[2]! }, distance: full * t };
+}
+
+/** What a camera of somebody seated is worth having: this far away the player, the table and the room behind it are in the picture. */
+const SEAT_VIEW = 3.2;
+/** Turns tried from straight behind the chair, to both sides (radians). */
+const SEAT_TURNS = [0, 0.35, 0.7, 1.05, 1.4, 1.8, 2.2, 2.7];
+
+/**
+ * Where to look from when somebody sits down at `rot`: over their shoulder at the table, turned aside as little as needed to have room for the camera. A chair with its back
+ * to a wall is seen from the side of the table instead of from inside the head. `now` is the present yaw: of two sides that are as good the nearer one is taken.
+ */
+export function seatYaw(self: { x: number; z: number }, rot: number, space: CameraSpace, options: CameraOptions = {}, now = rot): number {
+  let best = rot;
+  let value = -Infinity;
+  for (const turn of SEAT_TURNS) {
+    for (const yaw of turn ? [rot + turn, rot - turn] : [rot]) {
+      const free = fitCamera(self, computeCamera(self, yaw, 1, 0, { ...options, sit: 1 }), space, options.ground ?? 0, Infinity, 1).distance;
+      const away = Math.abs(Math.atan2(Math.sin(yaw - now), Math.cos(yaw - now)));
+      const v = Math.min(free, SEAT_VIEW) - 0.45 * turn - 0.06 * away;
+      if (v > value + 1e-6) [best, value] = [yaw, v];
+    }
+  }
+  return best;
 }
 
 /** Near plane for a camera this far from the player: close to a wall it moves in with the camera. */

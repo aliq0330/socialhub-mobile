@@ -3,19 +3,20 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import * as THREE from 'three';
 
-import { createRigFor, rigKeyOf, rigKeyOfRig, type CreatorAvatarRig } from '@/features/avatar';
+import { createRigFor, STAFF_FILE, rigKeyOf, rigKeyOfRig, type CreatorAvatarRig } from '@/features/avatar';
 import { useTheme } from '@/core/theme';
 import { Button, Icon, ProgressBar, Text } from '@/shared/components';
 
 import { clipPace, type AvatarCreatorConfig } from '../../../avatar/public.ts';
 import { ReactionArt } from '@/shared/venue/EmoteArt';
-import type { CrewMember, WorldBoard, WorldRendererProps } from '../rendererRegistry';
+import type { CrewMember, CrewPose, WorldBoard, WorldRendererProps } from '../rendererRegistry';
 import { unknownPlayer, type RenderPlayer } from '../../engine';
 
-import { CAMERA_FAR, CAMERA_NEAR, HIDE_SELF_WITHIN, chooseDetail, computeCamera, easeReach, fitCamera, hiddenBehind, nearPlane } from '@/shared/venue/camera';
+import { CAMERA_FAR, CAMERA_NEAR, HIDE_SELF_WITHIN, chooseDetail, computeCamera, easeReach, fitCamera, headHeight, hiddenBehind, nearPlane, seatYaw } from '@/shared/venue/camera';
 import { avatarHeightM, clipFor, defaultAvatarFor, sceneYaw, standInColors } from './roomAvatars';
 import { PLAIN_SEAT_HEIGHT, decorFor, groundHeight, signText, type VenueDecor } from './decor/index.ts';
 import { arrangeTags, tagAt } from './labelHit';
+import { createCrewThings } from './crewThings';
 import { createDanceLights, type DanceLights } from './danceLights';
 import { filmCamera, screenRect, shotCamera } from './filmCamera';
 import { seatAt, type SeatSpot } from './seatSpots';
@@ -42,8 +43,11 @@ const SIT_BACK = 0.03;
 const SIT_EASE = 0.3;
 /** Signs over tables and machines: how wide they get, and from how far they are read (metres). */
 const BOARD_WIDTH = 168;
+const SAY_WIDTH = 230;
 const BOARD_RANGE = 13;
 /** The colour of the ring on the floor where something can be done (a counter, a stage, a game table). */
+/** Venues without rings on the floor: the furniture and the people behind the bar show what there is to do. */
+const BARE = new Set(['cafe']);
 const POINT_RING = '#F5C542';
 const TALK_RING = '#3DF08A';
 
@@ -81,6 +85,9 @@ interface Label {
   talks: boolean;
   /** Metres from you. */
   far: number;
+  /** Somebody who works here: their name tag looks different, and what they say stands over it. */
+  staff?: boolean;
+  say?: string | null;
 }
 
 /** One player in the scene: the light stand-in (always there) and, when near enough, their full 3D avatar. */
@@ -124,8 +131,8 @@ function canvasFor(gl: ExpoWebGLRenderingContext): HTMLCanvasElement {
 }
 
 /** Somebody of the venue as the drawing loop knows people. */
-const crewPlayer = (m: CrewMember): RenderPlayer => ({
-  userId: m.id, x: m.x, z: m.z, rot: m.rot, movement: 'idle', animation: m.animation, seatId: null, isSelf: false, info: unknownPlayer(m.id),
+const crewPlayer = (m: CrewMember, pose?: CrewPose): RenderPlayer => ({
+  userId: m.id, x: pose?.x ?? m.x, z: pose?.z ?? m.z, rot: pose?.rot ?? m.rot, movement: 'idle', animation: m.animation, seatId: null, isSelf: false, info: unknownPlayer(m.id),
 });
 
 /** The seat a seated player is on: the engine says it for you, for others it is the one they are at. */
@@ -189,7 +196,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       }
       const id = tagAt(labelsRef.current, x, y);
       if (id) {
-        propsRef.current.onSelectPlayer?.(id);
+        if (labelsRef.current.some((l) => l.id === id && l.staff)) propsRef.current.onSelectBoard?.(id);
+        else propsRef.current.onSelectPlayer?.(id);
         return;
       }
       const board = hit(BOARD_WIDTH / 2 + 6, 30);
@@ -260,6 +268,13 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
 
       let venueId = '';
       let decor: VenueDecor | null = null;
+      /** 0 standing, 1 sitting: the camera comes down with the player. */
+      let sitting = 0;
+      /** The chair the view was turned for, the yaw asked for, and what is left of the way there. */
+      let seatSeen: string | null = null;
+      let wanted: number | null = null;
+      let swing = 0;
+      let yawBefore = propsRef.current.camera.yaw;
       /** How far from the player's head the camera may be now (metres): short at once when a wall is in the way, long again gently. */
       let reach = Infinity;
       const slots = new Map<string, Slot>();
@@ -274,6 +289,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       let boardsSignature = '';
       let filmSignature = '';
       let dance: DanceLights | null = null;
+      const things = createCrewThings(scene);
+      const poses = new Map<string, CrewPose>();
       /** Only one 3D avatar is built at a time (loading is the heavy part). */
       let building = false;
       const meter = createPerfMeter();
@@ -294,7 +311,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       };
 
       /** Builds (or rebuilds for a sex change) the full avatar of one slot, then applies its look. */
-      const build = (slot: Slot, config: AvatarCreatorConfig) => {
+      const build = (slot: Slot, config: AvatarCreatorConfig, staff: boolean) => {
         const startedAt = performance.now();
         building = true;
         slot.busy = true;
@@ -313,6 +330,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               scene.add(rig.root);
               if (smallPictures()) halveLarge(renderer, rig.root);
             }
+            if (staff) await rig.learn(STAFF_FILE).catch(() => undefined); // without them they only stand and walk
             slot.clip = '';
             slot.ready = true;
             loads.add(performance.now() - startedAt);
@@ -335,7 +353,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         layer.open(p.layout);
         decor = decorFor(p.layout);
         points.clear();
-        for (const m of p.layout.interactionPoints) {
+        for (const m of BARE.has(p.layout.venueId) ? [] : p.layout.interactionPoints) {
           const ring = new THREE.Mesh(geo.ring, basicMaterial(POINT_RING, 0.55));
           ring.rotation.x = -Math.PI / 2;
           ring.position.set(m.x, groundHeight(decor, m.x, m.z) + 0.03, -m.z);
@@ -368,7 +386,9 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
 
         const crew = new Map((p.crew ?? []).map((m) => [m.id, m]));
         const avatarOf = (id: string) => crew.get(id)?.avatar ?? p.avatars?.get(id) ?? defaultAvatarFor(id);
-        const players = [...p.frame.others, p.frame.self, ...(p.crew ?? []).map(crewPlayer)];
+        poses.clear();
+        for (const m of p.crew ?? []) if (m.live) poses.set(m.id, m.live(Date.now() / 1000, inside && !!slots.get(m.id)?.ready));
+        const players = [...p.frame.others, p.frame.self, ...(p.crew ?? []).map((m) => crewPlayer(m, poses.get(m.id)))];
         const distances = new Map<string, number>();
         // a ceremony shows others from near: what it looks at is what must be complete, wherever I stand
         const middle = p.shot?.at ?? p.frame.self;
@@ -383,7 +403,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         points.visible = !p.shot && !p.film;
 
         const seen = new Set<string>();
-        let nextBuild: { slot: Slot; config: AvatarCreatorConfig; d: number } | null = null;
+        let nextBuild: { slot: Slot; config: AvatarCreatorConfig; d: number; staff: boolean } | null = null;
         for (const pl of players) {
           seen.add(pl.userId);
           const config = avatarOf(pl.userId);
@@ -407,7 +427,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           const stale = !slot.rig || rigKeyOfRig(slot.rig) !== rigKeyOf(config);
           if (wanted && stale && !slot.busy && !slot.failed) {
             const d = pl.isSelf ? -1 : (distances.get(pl.userId) ?? 99);
-            if (!nextBuild || d < nextBuild.d) nextBuild = { slot, config, d };
+            if (!nextBuild || d < nextBuild.d) nextBuild = { slot, config, d, staff: poses.has(pl.userId) };
           }
 
           const target = sceneYaw(pl.rot);
@@ -453,7 +473,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             rig.root.visible = true;
             rig.root.position.set(pl.x, gy, -pl.z);
             rig.root.rotation.y = slot.yaw;
-            const clip = clipFor(pl.movement, pl.animation);
+            const pose = poses.get(pl.userId);
+            const clip = pose?.clip ?? clipFor(pl.movement, pl.animation);
             if (clip !== slot.clip) {
               rig.play(clip);
               slot.clip = clip;
@@ -461,7 +482,12 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             if (dt > 0) slot.speed += (Math.min(8, Math.hypot(pl.x - slot.x, pl.z - slot.z) / dt) - slot.speed) * Math.min(1, dt * 8);
             slot.x = pl.x;
             slot.z = pl.z;
-            rig.pace(clipPace(clip, config.sex, slot.speed, avatarHeightM(config)));
+            rig.pace(clipPace(clip === 'Staff_carry_walk' ? 'Walk' : clip, config.sex, pose?.speed ?? slot.speed, avatarHeightM(config)));
+            if (pose) {
+              const to = pose.look ? sceneYaw(Math.atan2(pose.look.x - pose.x, pose.look.z - pose.z)) - slot.yaw : 0;
+              const turn = ((to + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+              rig.look(Math.abs(turn) < 1.9 ? turn : 0);
+            }
             rig.applyLook(config); // the face settings (a no-op while they stay the same)
             rig.update(dt, time);
             // Seated: ease the hips onto the seat's cushion (the sitting clip's own hip position is measured from the pose, not guessed).
@@ -482,7 +508,12 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             }
           }
         }
-        if (!building && nextBuild) build(nextBuild.slot, nextBuild.config);
+        for (const [id, pose] of poses) {
+          const slot = slots.get(id);
+          things.update(id, pose.things, (side, out) => !!slot?.rig && slot.ready && slot.rig.hand(side, out), slot?.yaw ?? 0, time, dt);
+        }
+        things.keep(new Set(poses.keys()));
+        if (!building && nextBuild) build(nextBuild.slot, nextBuild.config, nextBuild.staff);
         for (const [id, slot] of slots) {
           if (seen.has(id)) continue;
           scene.remove(slot.standIn, slot.shadow);
@@ -495,11 +526,22 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         const me = p.frame.self;
         const landscape = sizeW > sizeH;
         const ground = groundHeight(decor, me.x, me.z);
-        const cam = computeCamera(me, p.camera.yaw, p.camera.zoom, p.camera.pitch, { landscape, ground });
+        sitting += ((me.seatId ? 1 : 0) - sitting) * (1 - Math.exp(-dt * 3));
         const space = layer.space();
-        const free = fitCamera(me, cam, space, ground);
+        if (me.seatId !== seatSeen && layer.state().kind !== 'loading') {
+          seatSeen = me.seatId;
+          if (me.seatId) p.onTurn?.((wanted = seatYaw(me, me.rot, space, { landscape, ground }, p.camera.yaw)));
+        }
+        if (wanted !== null && Math.abs(p.camera.yaw - wanted) < 1e-6) {
+          swing = Math.atan2(Math.sin(yawBefore - wanted), Math.cos(yawBefore - wanted));
+          wanted = null;
+        }
+        yawBefore = p.camera.yaw;
+        swing *= Math.exp(-dt * 3.2);
+        const cam = computeCamera(me, p.camera.yaw + swing, p.camera.zoom, p.camera.pitch, { landscape, ground, sit: sitting });
+        const free = fitCamera(me, cam, space, ground, Infinity, sitting);
         reach = easeReach(reach, free.distance, dt);
-        const fit = reach < free.distance - 0.01 ? fitCamera(me, cam, space, ground, reach) : free;
+        const fit = reach < free.distance - 0.01 ? fitCamera(me, cam, space, ground, reach, sitting) : free;
         camera.fov = cam.fov;
         camera.near = nearPlane(fit.distance);
         camera.position.set(fit.position.x, fit.position.y, fit.position.z);
@@ -535,7 +577,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         }
         layer.light(me.x, me.z, hemi, sun, dt);
         dance?.light(hemi, sun);
-        layer.update(camera, profile.level);
+        layer.update(camera, profile.level, film || p.shot ? null : tmp.set(me.x, ground + headHeight(sitting), -me.z));
         renderer.render(scene, camera);
         (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
 
@@ -544,7 +586,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           const next: Label[] = [];
           for (const pl of players) {
             const slot = slots.get(pl.userId);
-            if (!slot || crew.has(pl.userId)) continue;
+            const pose = poses.get(pl.userId);
+            if (!slot || (crew.has(pl.userId) && !pose)) continue;
             const standing = slot.rig && slot.ready ? slot.rig.height() : avatarHeightM(p.avatars?.get(pl.userId) ?? defaultAvatarFor(pl.userId));
             if (!pl.isSelf && (distances.get(pl.userId) ?? 0) > 22) continue;
             tmp.set(pl.x, groundHeight(decor, pl.x, pl.z) + (pl.movement === 'sit' ? standing * 0.75 : standing) + 0.25, -pl.z);
@@ -562,11 +605,12 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               self: pl.isSelf,
               talks: p.speaking?.has(pl.userId) ?? false,
               far: distances.get(pl.userId) ?? 0,
+              ...(pose ? { name: crew.get(pl.userId)?.title ?? '', staff: true, say: pose.say } : null),
             });
           }
           // a ceremony is a picture: no names over the heads, only what people throw in
           const shown = film ? [] : arrangeTags(p.shot ? next.filter((l) => l.reaction) : next, p.topEdge ?? 0);
-          const sig = shown.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.emoji}:${l.name}:${l.reaction ?? ''}:${l.talks ? 1 : 0}`).join('|');
+          const sig = shown.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.emoji}:${l.name}:${l.reaction ?? ''}:${l.talks ? 1 : 0}:${l.say ?? ''}`).join('|');
           if (sig !== signature) {
             signature = sig;
             setLabels(shown);
@@ -676,6 +720,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         for (const slot of slots.values()) freeRig(slot);
         slots.clear();
         dance?.dispose();
+        things.dispose();
         layer.dispose();
         disposeShared();
         disposeStandIns();
@@ -725,12 +770,12 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         <View
           key={l.id}
           pointerEvents="none"
-          style={[styles.tag, { left: l.x - 60, top: l.y - 22, backgroundColor: props.selectedUserId === l.id ? colors.primary : 'rgba(0,0,0,0.45)' }]}
+          style={[styles.tag, { left: l.x - 60, top: l.y - 22, backgroundColor: props.selectedUserId === l.id ? colors.primary : l.staff ? colors.primary : 'rgba(0,0,0,0.45)' }]}
           accessibilityRole={l.self || !props.onSelectPlayer ? undefined : 'button'}
           accessibilityLabel={l.self ? t('common.shared.you') : t('multiplayer.threeWorldViewBase.open', { name: l.name })}
         >
           {l.talks ? <Icon name="mic" size={12} color={TALK_RING} /> : null}
-          <Text variant="caption" style={styles.tagText} numberOfLines={1}>
+          <Text variant="caption" style={[styles.tagText, l.staff && { color: colors.onPrimary }]} numberOfLines={1}>
             {l.emoji ? `${l.emoji} ` : ''}
             {l.self ? t('common.shared.you') : l.name.length > 14 ? `${l.name.slice(0, 13)}…` : l.name}
           </Text>
@@ -740,6 +785,15 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         l.reaction ? (
           <View key={`${l.id}-reaction`} pointerEvents="none" style={[styles.reaction, { left: l.x - 23, top: l.y - 72, backgroundColor: colors.onPhoto }]}>
             <ReactionArt id={l.reaction} size={36} />
+          </View>
+        ) : null,
+      )}
+      {(venueState.kind === 'loading' ? [] : labels).map((l) =>
+        l.say ? (
+          <View key={`${l.id}-say`} pointerEvents="none" style={[styles.say, { left: l.x - SAY_WIDTH / 2, bottom: props.height - l.y + 28 }]} accessibilityLiveRegion="polite">
+            <View style={[styles.sayCard, { backgroundColor: colors.onPhoto }]}>
+              <Text variant="bodyStrong" style={[styles.sayText, { color: colors.photoShade }]}>{l.say}</Text>
+            </View>
           </View>
         ) : null,
       )}
@@ -784,6 +838,9 @@ const styles = StyleSheet.create({
   tag: { position: 'absolute', width: 120, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', borderRadius: 10, paddingVertical: 2, paddingHorizontal: 6 },
   tagText: { color: '#FFFFFF', flexShrink: 1 },
   reaction: { position: 'absolute', width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  say: { position: 'absolute', width: SAY_WIDTH, alignItems: 'center' },
+  sayCard: { maxWidth: SAY_WIDTH, borderRadius: 18, borderBottomLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 8 },
+  sayText: { textAlign: 'center', fontSize: 14, lineHeight: 18 },
   sign: { position: 'absolute', width: 140, alignItems: 'center' },
   signText: { color: '#5A3D2B', backgroundColor: 'rgba(247,241,230,0.92)', borderColor: '#D9B25F', borderWidth: 1, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   board: { position: 'absolute', width: BOARD_WIDTH, alignItems: 'center' },

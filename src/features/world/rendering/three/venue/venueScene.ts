@@ -4,6 +4,7 @@ import { buildEffects } from './effects.ts';
 import { bytesOf, type GlbFile } from './glb.ts';
 import { buildProps, type PropField } from './props.ts';
 import type { VenueSceneData } from './sceneFile.ts';
+import { sceneClock } from '../threeShared.ts';
 import { propMaterial, skyMaterial, surfaceMaterial, venueUniforms, type VenueUniforms } from './shaders.ts';
 
 /** How much of a dressed venue a phone draws. */
@@ -53,6 +54,8 @@ export interface VenueScene {
   root: THREE.Group;
   /** Chooses which furniture is drawn; call every few frames and whenever the camera jumped. */
   sort(camera: THREE.PerspectiveCamera): void;
+  /** Where the player's head is; null: nobody the camera has to see. */
+  look(head: THREE.Vector3 | null): void;
   setQuality(q: VenueQuality): void;
   lightAt(x: number, z: number, out: SpotLight): SpotLight;
   /** Triangles drawn right now. */
@@ -92,6 +95,7 @@ interface SurfaceExtras {
   rough?: number;
   metal?: number;
   double?: boolean;
+  hangs?: boolean;
 }
 
 function uniformsOf(data: VenueSceneData, env: THREE.Texture): VenueUniforms {
@@ -151,27 +155,27 @@ export function buildVenue(parts: VenueParts, quality: VenueQuality): VenueScene
 
   // ---- the furniture
   const lookup = new Map<string, THREE.Material>();
-  const propMat = (m: string, name: string, wind: boolean, fine: boolean): THREE.Material => {
-    const key = `${m}|${name}|${wind}|${fine}`;
+  const propMat = (m: string, name: string, wind: boolean, fine: boolean, hangs: boolean): THREE.Material => {
+    const key = `${m}|${name}|${wind}|${fine}|${hangs}`;
     let mat = lookup.get(key);
     if (!mat) {
       const model = parts.models.get(m)!;
       const kind = name === 'glass' || name === 'cut' ? name : 'solid';
       const rough = Number(model.file.extras.rough ?? 0.6);
-      mat = propMaterial(u, { kind, map: model.color, detail: kind === 'cut' || q.detail ? model.detail : null, rough, mirror: q.mirror && kind !== 'cut', wind, corners: fine ? parts.corners! : null });
+      mat = propMaterial(u, { kind, map: model.color, detail: kind === 'cut' || q.detail ? model.detail : null, rough, mirror: q.mirror && kind !== 'cut', wind, corners: fine ? parts.corners! : null, hangs });
       lookup.set(key, mat);
       materials.push(mat);
     }
     return mat;
   };
-  const fields: { field: PropField; m: string; wind: boolean; fine: boolean }[] = [];
+  const fields: { field: PropField; m: string; wind: boolean; fine: boolean; hangs: boolean }[] = [];
   for (const b of data.props) {
     const model = parts.models.get(b.m);
     if (!model) continue; // a model that failed to load leaves a gap, not an empty venue
     const fine = b.v !== undefined && !!parts.corners;
-    const field = buildProps(model.file, fine ? b : { ...b, v: undefined }, (name) => propMat(b.m, name, !!b.w, fine));
+    const field = buildProps(model.file, fine ? b : { ...b, v: undefined }, (name) => propMat(b.m, name, !!b.w, fine, !!b.h));
     root.add(...field.objects);
-    fields.push({ field, m: b.m, wind: !!b.w, fine });
+    fields.push({ field, m: b.m, wind: !!b.w, fine, hangs: !!b.h });
   }
 
   // ---- moving light
@@ -196,6 +200,7 @@ export function buildVenue(parts: VenueParts, quality: VenueQuality): VenueScene
         metal: extras.metal ?? 0,
         mirror: q.mirror,
         double: extras.double,
+        hangs: extras.hangs,
       });
       mesh.material = mat;
       materials.push(mat);
@@ -218,11 +223,17 @@ export function buildVenue(parts: VenueParts, quality: VenueQuality): VenueScene
     data,
     root,
     sort(camera) {
+      const now = new Date();
+      u.uDay.value = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() - sceneClock.value;
       camera.updateMatrixWorld();
       pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       frustum.setFromProjectionMatrix(pv);
       eye.setFromMatrixPosition(camera.matrixWorld);
       for (const f of fields) f.field.sort(frustum.planes, eye, q.reach);
+    },
+    look(head) {
+      if (head) u.uHead.value.set(head.x, head.y, head.z, 1);
+      else u.uHead.value.w = 0;
     },
     setQuality(next) {
       if (next === q) return;
@@ -234,7 +245,7 @@ export function buildVenue(parts: VenueParts, quality: VenueQuality): VenueScene
       materials = [];
       lookup.clear();
       dressShell();
-      for (const f of fields) for (const o of f.field.objects) o.material = propMat(f.m, o.userData.part as string, f.wind, f.fine);
+      for (const f of fields) for (const o of f.field.objects) o.material = propMat(f.m, o.userData.part as string, f.wind, f.fine, f.hangs);
     },
     lightAt(x, z, out) {
       const fx = Math.max(0, Math.min(grid.nx - 1, (x - grid.x) / grid.stepx - 0.5));
