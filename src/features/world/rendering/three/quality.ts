@@ -2,7 +2,7 @@
  * 3D quality profiles for the room view (docs/MOBILE-3D-PERFORMANCE.md, docs/PERFORMANCE_REPORT.md).
  *
  * The knobs are the ones the renderer really has: the frame cap, how many nearby avatars get the full rigged model, how far that
- * reaches, how far seat rings are drawn, how many pixels the view has and how richly the venue is drawn (mirrors, fine bumps, where the light meshes begin:
+ * reaches, how far a chair can be tapped, how many pixels the view has and how richly the venue is drawn (mirrors, fine bumps, where the light meshes begin:
  * `VENUE_HIGH` / `VENUE_MEDIUM` / `VENUE_LOW` in venue/venueScene.ts). MEDIUM is the default.
  *
  * `auto` starts at MEDIUM and steps DOWN when frames drop for a few seconds in a row; it steps back up only after a long smooth
@@ -20,8 +20,8 @@ export interface QualityProfile {
   fullDetailCount: number;
   /** Beyond this distance (m) an avatar is always the light figure. */
   fullDetailRange: number;
-  /** Seats get a tap target and ring up to this distance (m). */
-  seatRingRange: number;
+  /** Seats can be tapped up to this distance (m). */
+  seatTapRange: number;
   /** Pixels drawn per point of the screen, at most. A phone has 3; the venue's light is worked out per pixel, so fewer pixels are the biggest saving. */
   pixelRatio: number;
 }
@@ -40,9 +40,9 @@ export function surfaceSize(p: QualityProfile, width: number, height: number, sc
 }
 
 export const QUALITY_PROFILES: Record<QualityLevel, QualityProfile> = {
-  low: { level: 'low', frameMs: 40, fullDetailCount: 3, fullDetailRange: 9, seatRingRange: 12, pixelRatio: 1.5 },
-  medium: { level: 'medium', frameMs: 33, fullDetailCount: 8, fullDetailRange: 14, seatRingRange: 22, pixelRatio: 2 },
-  high: { level: 'high', frameMs: 16, fullDetailCount: 12, fullDetailRange: 18, seatRingRange: 26, pixelRatio: 3 },
+  low: { level: 'low', frameMs: 40, fullDetailCount: 3, fullDetailRange: 9, seatTapRange: 12, pixelRatio: 1.5 },
+  medium: { level: 'medium', frameMs: 33, fullDetailCount: 8, fullDetailRange: 14, seatTapRange: 22, pixelRatio: 2 },
+  high: { level: 'high', frameMs: 16, fullDetailCount: 12, fullDetailRange: 18, seatTapRange: 26, pixelRatio: 3 },
 };
 
 const ORDER: QualityLevel[] = ['low', 'medium', 'high'];

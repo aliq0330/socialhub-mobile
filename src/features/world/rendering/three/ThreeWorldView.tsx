@@ -18,7 +18,6 @@ import { PLAIN_SEAT_HEIGHT, decorFor, groundHeight, signText, type VenueDecor } 
 import { arrangeTags, tagAt } from './labelHit';
 import { createDanceLights, type DanceLights } from './danceLights';
 import { filmCamera, screenRect, shotCamera } from './filmCamera';
-import { buildSeatRings, type SeatRings } from './seatRings';
 import { seatAt, type SeatSpot } from './seatSpots';
 import { createLoadLog, createPerfMeter, type LoadSummary, type PerfSnapshot } from './perfMeter';
 import { ghostOf, setSeeThrough } from './ghost';
@@ -263,7 +262,6 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       let decor: VenueDecor | null = null;
       /** How far from the player's head the camera may be now (metres): short at once when a wall is in the way, long again gently. */
       let reach = Infinity;
-      let rings: SeatRings | null = null;
       const slots = new Map<string, Slot>();
       const tmp = new THREE.Vector3();
       let sizeW = gl.drawingBufferWidth;
@@ -334,12 +332,6 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       const enterVenue = (p: WorldRendererProps) => {
         layer.open(p.layout);
         decor = decorFor(p.layout);
-        if (rings) {
-          scene.remove(rings.mesh);
-          rings.dispose();
-        }
-        rings = buildSeatRings(p.layout.seats, (x, z) => groundHeight(decor, x, z));
-        scene.add(rings.mesh);
         points.clear();
         for (const m of p.layout.interactionPoints) {
           const ring = new THREE.Mesh(geo.ring, basicMaterial(POINT_RING, 0.55));
@@ -383,9 +375,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           setLevel(profile.level); // the drawing surface gets the profile's number of pixels
         }
         const wantFull = chooseDetail(distances, profile.fullDetailCount, profile.fullDetailRange);
-        if (rings) rings.mesh.visible = !p.shot && !p.film;
         points.visible = !p.shot && !p.film;
-        rings?.update(p.frame.seats, p.frame.self.x, p.frame.self.z);
 
         const seen = new Set<string>();
         let nextBuild: { slot: Slot; config: AvatarCreatorConfig; d: number } | null = null;
@@ -580,7 +570,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           // where the seats are on the screen (a tap on one walks there and sits) ...
           const spots: SeatSpot[] = [];
           for (const seat of p.layout.seats) {
-            if (seat.id === p.frame.self.seatId || Math.hypot(seat.x - p.frame.self.x, seat.z - p.frame.self.z) > profile.seatRingRange) continue;
+            if (seat.id === p.frame.self.seatId || Math.hypot(seat.x - p.frame.self.x, seat.z - p.frame.self.z) > profile.seatTapRange) continue;
             const floor = groundHeight(decor, seat.x, seat.z);
             tmp.set(seat.x, floor + (decor ? decor.seatTop(seat.id) : PLAIN_SEAT_HEIGHT), -seat.z).project(camera);
             if (tmp.z > 1 || tmp.z < -1 || Math.abs(tmp.x) > 1.1 || Math.abs(tmp.y) > 1.1) continue;
@@ -672,8 +662,6 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         watch.close();
         for (const slot of slots.values()) freeRig(slot);
         slots.clear();
-        rings?.dispose();
-        rings = null;
         dance?.dispose();
         layer.dispose();
         disposeShared();

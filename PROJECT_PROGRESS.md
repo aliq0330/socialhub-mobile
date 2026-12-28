@@ -2398,7 +2398,18 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bilerek yapılmadı:** yakınlığa göre ses, masaya özel ses, sinemada fısıltı, DJ anonsu, yüzlerce izleyicili yayın.
 - **Aynı gün gelen "Daha sade" düğmelerle (10gw) birleştirildi:** onun düzeni esas kaldı. Koltuklar oda adının altında (yan tutunca üst sırada), mikrofon, "Konuş" ya da "Söz iste" sağdaki düğmelerin altında, izleyicinin "Odaya gir"i büyük buton. `hudLayout.test.ts` koltuklu hâli de dört telefonda ölçer. Grup sohbetinde yazı kutusu panelin içindedir (`inline`).
 
+## 10gz. Sandalyelerin altındaki daireler kalktı; sanal Android testi (2026-12-28, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği: "sandalyede vs yeşil daire var kaldır onları", "sanal Android testini kurmaya başla")
+- **Daireler:** mekânlarda koltukların altındaki boş/dolu/ayrılmış halkaları (`seatRings.ts`) silindi. Oturmak aynı: sandalyeye dokunmak ya da yanındayken çıkan "Otur" butonu. Sarı halkalar (etkileşim noktaları) duruyor, sahibine sorulacak.
+- **Sanal Android:** `.github/workflows/android.yml`, `tools/android/walk.py`, `docs/ANDROID-EMULATOR.md`: dalın kodunu Supabase'siz demo olarak derler, beş mekânı ve dokuz arena oyununu açar. İlk çalışma derlemede durdu (iOS izin metinleri, Android lint); ikinci çalışmanın sonucu bekleniyor.
+- **Test:** `tsc` temiz, `npm test` 3296/3296, web derlemesinde kafe açılıp bakıldı. **Telefonda denenmedi.** PR açılmadı.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz otuz altıncı kayıt)
+- **Görev:** Koltuk halkalarının kaldırılması, sanal Android testi (bölüm 10gz).
+- **Önemli dosyalar:** `src/features/world/rendering/three/{ThreeWorldView.tsx,seatSpots.ts,quality.ts}`, `.github/workflows/android.yml`, `tools/android/walk.py`
+- **Son durum:** bölüm 10gz; dal itildi, PR yok, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuz beşinci kayıt)
 - **Görev:** Mekân odaları kişilerin, konuşma koltukları, izleyiciler; grup sahnesi ve grup sesi (bölüm 10gy).
 - **Önemli dosyalar:** `supabase/migrations/20270225000000_hosted_rooms.sql`, `src/features/world/{engine/seats.ts,components/useRoomTalk.tsx,screens/*}`, `src/features/games/crew/*`, `src/features/voice/live/turn.ts`, `server/{rooms,voice}/`, `tools/live/*`

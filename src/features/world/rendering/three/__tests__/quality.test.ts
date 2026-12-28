@@ -10,12 +10,12 @@ describe('quality profiles', () => {
     assert.equal(m.frameMs, 33);
     assert.equal(m.fullDetailCount, FULL_DETAIL_COUNT);
     assert.equal(m.fullDetailRange, FULL_DETAIL_RANGE);
-    assert.equal(m.seatRingRange, 22);
+    assert.equal(m.seatTapRange, 22);
     assert.equal(m.pixelRatio, 2);
   });
   it('LOW < MEDIUM < HIGH on every knob', () => {
     const { low, medium, high } = QUALITY_PROFILES;
-    for (const k of ['fullDetailCount', 'fullDetailRange', 'seatRingRange', 'pixelRatio'] as const) {
+    for (const k of ['fullDetailCount', 'fullDetailRange', 'seatTapRange', 'pixelRatio'] as const) {
       assert.ok(low[k] < medium[k] && medium[k] < high[k], k);
     }
     assert.ok(targetFps(low) < targetFps(medium) && targetFps(medium) < targetFps(high));
