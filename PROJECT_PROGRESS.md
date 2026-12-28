@@ -2452,11 +2452,25 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Yeni istek (iki avatar tek profilde):** evli, nişanlı ya da birliktelik puanı yüksek iki kişi, istek ve kabulle birbirinin profilinde yan yana görünsün; duruş ilişkiye göre değişsin. Tuvalde "Birlikte" sayfası (istek, yakın arkadaş, nişanlı, evli). Kod yazılmadı.
 - **Bulgu:** `couple_of`, bağ puanı, bildirimler ve hareketler hazır; eksik olan istek/onay tablosu, iki avatarlı profil sahnesi ve duruş tablosu. İki avatar tek sahnede masaüstü Chromium'da mevcut hareketlerle çizildi (telefonda ölçülmedi). El ele ve kolu omuza atma için hareket yok.
 
+## 10hf. Profil sayfası düzeni ve iki avatarın birlikte görünmesi (2026-12-28, dal `claude/affectionate-cray-5nwjzv`, sahibin kararı: "İki öneri bana uyuyor ... profil resmi ise 3. ... yap ve merge et")
+- **Durum:** `BACKEND_CONNECTED` (migration birleştirmeyle uygulanır). Telefonda **denenmedi**.
+- **Profil sayfası (kendi ve başkası):** arkada profil resminin bulanık renkleri, 3D avatar, altında ortada çerçeveli profil resmi, isim, yazı, rozetler, tek şeritte üç sayı. Fotoğraf yoksa temanın duvarı.
+- **Birlikte görünme:** istek ve kabul; en az 200 birliktelik puanı, nişanlı ya da evli; aynı anda tek kişi; duruş ve duvar ilişkiye göre; o an giyilen kıyafetle. Biri kapatınca, arkadaşlık, nişan ya da evlilik bitince kendiliğinden kalkar. Kurallar: RULES.md M.8, belge `docs/PROFILE-PAIRS.md`.
+- **Veritabanı:** `20270227000000_profile_pairs.sql` + geri alma + `local_profile_pairs.py`: yerel Postgres 16'da 47 geçti, 0 kaldı.
+- **Görsel denetim:** web çıktısı masaüstü Chromium'da uydurma sunucu cevaplarıyla: koyu ve açık tema, fotoğrafsız ve uzun isim, evli, arkadaş, istek ve seçme sayfası, İngilizce.
+- **Doğrulanmayan:** telefonda görünüm ve hız (iki canlı avatar), iki gerçek hesapla canlı deneme. El ele ve kol omuza hareketi yok.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz kırk ikinci kayıt)
+- **Görev:** Profil sayfası düzeni ve iki avatarın birlikte görünmesi (bölüm 10hf).
+- **Önemli dosyalar:** `src/features/avatar/pair/`, `src/shared/components/{ProfileHero,ProfileHead,StatCell}.tsx`, `supabase/migrations/20270227000000_profile_pairs.sql`
+- **Son durum:** yayına alınıyor; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırk birinci kayıt)
 - **Görev:** Profil resminin yeri için iki tur örnek (bölüm 10he).
 - **Önemli dosyalar:** yok (tuval).
-- **Son durum:** sahibinin seçimi bekleniyor.
+- **Son durum:** sahibi 3. düzeni seçti (bölüm 10hf).
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırkıncı kayıt)

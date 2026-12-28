@@ -25,5 +25,7 @@ Levels (`engine/bond.ts`): 0 Yeni Tanışan, 10 Oyun Arkadaşı, 50 Yol Arkadaş
 "Ahead" is the same rule everywhere (`_game_versus`): the better rank; both won = won together. `conversation_overview` uses it too.
 Verification: `supabase/verification/local_together.py`; the rules of the levels: `engine/__tests__/bond.test.ts`.
 
+200 points also let two friends stand together on their profiles (`docs/PROFILE-PAIRS.md`).
+
 ## Not counted
 Okey matches from before the shared game rooms (kept only in `okey_games`), games alone, matches against the computer only.

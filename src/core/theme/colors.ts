@@ -141,6 +141,8 @@ export interface ColorPalette {
   /** The opening of a profile page: the wall behind the avatar, and the large first name written on it. */
   profileStage: string;
   profileWord: string;
+  /** The wall behind two avatars on one profile, by what the two are: deep (top and bottom, white text stands on it) and bright (behind the heads). The same in both themes. */
+  pairWall: Readonly<Record<'friends' | 'engaged' | 'married', readonly [deep: string, bright: string]>>;
   /** Cream Okey tiles on the green hero (the same in both themes: it is a picture of the table). */
   okeyTile: { face: string; edge: string; red: string; blue: string };
   /** Round controls floating on the 3D room (same in both themes: the room is always a dark scene). */
@@ -220,7 +222,8 @@ const QUICK_MATCH: CardTone = { top: '#D42E7E', bottom: '#6A2BE0', edge: '#4A179
 const MEDALS = [{ top: '#FFD65A', bottom: '#F0A800', edge: '#A86A00' }, { top: '#DCE6FF', bottom: '#9FB2E2', edge: '#63749F' }, { top: '#FFBE8A', bottom: '#D98549', edge: '#8F4C1C' }] as const;
 const OKEY_TILE = { face: '#FBF7EC', edge: '#CFC6AE', red: '#B4232E', blue: '#14304F' };
 const REACTION_ART = { face: '#E2BC5C', ink: '#2A2013', tear: '#3E8BD8', heart: '#C0302B' };
-const PHOTO = { medals: MEDALS, onMedal: '#1D0F47', badge: '#D81F44', warm: '#B86E00', photoShade: '#05050A', photoStage: '#000000', onPhoto: '#FFFFFF', onPhotoAccent: '#D7FF3E', onAccent: '#FFFFFF', neutralAccent: '#5A45A8' };
+const PAIR_WALL = { friends: ['#5B2FD0', '#8A63FF'], engaged: ['#8E2A86', '#E85A9B'], married: ['#9A4F0C', '#EFAE45'] } as const;
+const PHOTO = { pairWall: PAIR_WALL, medals: MEDALS, onMedal: '#1D0F47', badge: '#D81F44', warm: '#B86E00', photoShade: '#05050A', photoStage: '#000000', onPhoto: '#FFFFFF', onPhotoAccent: '#D7FF3E', onAccent: '#FFFFFF', neutralAccent: '#5A45A8' };
 
 /** The creator wears the app's own colours: the values are those of the two palettes below (tested in `colorful.test.ts`). */
 const PAD: PadColors = {

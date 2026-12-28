@@ -42,6 +42,8 @@ const LOOKS: Record<string, NotificationLook> = {
   event_waitlist_promoted: { icon: 'calendar', accent: 3 },
   event_updated: { icon: 'calendar', accent: 3 },
   event_cancelled: { icon: 'calendar', accent: 3 },
+  pair_ask: { icon: 'people', accent: 2 },
+  pair_accepted: { icon: 'people', accent: 2 },
   home_knock: { icon: 'home', accent: 0 },
   home_door_open: { icon: 'home', accent: 0 },
   land_expiring: { icon: 'home', accent: 0 },
@@ -109,6 +111,9 @@ export function notificationRoute(n: Pick<ChatNotification, 'type' | 'params' | 
     case 'friend_request_received':
     case 'friend_request_accepted':
       return ROUTES.friends;
+    case 'pair_ask':
+    case 'pair_accepted':
+      return ROUTES.profile;
     case 'home_knock':
       return ROUTES.homes;
     case 'home_door_open':

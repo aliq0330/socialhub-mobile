@@ -72,7 +72,7 @@ film, stars. Films: the Blender Foundation's open films (CC BY), streamed from t
 - **Ceremony:** the server keeps only the step and its beginning (`weddings.step`, `step_at`; `_wedding_seconds`); every phone works out from that where the couple stands, what it does, where the camera is and what plays
   (`engine/ceremony.ts`): entrance, speech, the two questions (only the one asked can answer; a "no" goes back to the beginning), the witnesses, signatures, "I pronounce you", first dance, bouquet (a guest catches it), photograph, party.
   Guests are led to chairs and may walk about instead. `WorldEngine.setStage` leads people, `scene.shot` is the camera, `scene.crew` the registrar.
-- **After:** certificate on `/wedding`, a card on both profiles, a wish every month. Presents (flowers, gold coin, bracelet) are keepsakes, never coins.
+- **After:** certificate on `/wedding`, a card on both profiles (the two avatars can also stand together there: `docs/PROFILE-PAIRS.md`), a wish every month. Presents (flowers, gold coin, bracelet) are keepsakes, never coins.
 - **Boutique:** fourteen garments cost coins (`creator3d/engine/boutique.ts` = `wardrobe_items` + `place_prices`), everything else stays free. Trying on is free; the server refuses to save a look with something not bought.
 - **Movements:** Yes, Kneel, Sign, Throw, Slow_dance / Slow_follow in `clips.glb`. The two halves of the dance are built for bodies `HOLD_APART` = 0.5 m apart (`build_clips.py` and `ceremony.ts`, a test compares them).
 
