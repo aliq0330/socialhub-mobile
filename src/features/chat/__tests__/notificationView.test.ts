@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { notificationLook, notificationRoute } from '../domain/notificationView.ts';
+import { notificationLook, notificationRoute, notificationWords } from '../domain/notificationView.ts';
 
+const BUILDING = ['building_invite', 'building_ask', 'building_ok', 'building_joined', 'building_leave', 'building_no', 'building_club', 'building_manager'];
 const to = (type: string, params: Record<string, unknown> = {}, conversationId: string | null = null) => notificationRoute({ type, params, conversationId });
 
 describe('notification rows', () => {
@@ -16,7 +17,7 @@ describe('notification rows', () => {
     assert.equal(to('home_knock', { user_id: 'u1' }), '/homes');
     assert.equal(to('home_door_open', { user_id: 'u1' }), '/world?home=u1');
     assert.equal(to('land_freed'), '/world');
-    for (const type of ['building_invite', 'building_ask', 'building_ok', 'building_joined', 'building_leave', 'building_no', 'building_club', 'building_manager']) assert.equal(to(type, { building_id: 'b1' }), '/world?building=b1');
+    for (const type of BUILDING) assert.equal(to(type, { building_id: 'b1' }), '/world?building=b1');
     assert.equal(to('level_up', { level: 7 }), '/rewards');
     assert.equal(to('post_like', { post_id: 'p1' }), '/post/p1');
     assert.equal(to('followed_tag_post', { post_id: 'p2' }), '/post/p2');
@@ -31,6 +32,14 @@ describe('notification rows', () => {
     assert.equal(to('community_request_approved'), '/communities');
     assert.equal(to('venue_invite_received'), null);
     assert.equal(to('something_new'), null);
+  });
+  it('never leave a gap where a building has no name for the reader', () => {
+    assert.deepEqual(notificationWords({ building_name: null, days: 14 }, 'Apartman'), { building_name: 'Apartman', days: '14' });
+    assert.deepEqual(notificationWords({ building_name: 'Çınar' }, 'Apartman'), { building_name: 'Çınar' });
+    assert.deepEqual(notificationWords({ sender_name: 'Ada' }, 'Apartman'), { sender_name: 'Ada' });
+  });
+  it('about a building all look like a building', () => {
+    for (const type of BUILDING) assert.equal(notificationLook(type).icon, 'building', type);
   });
   it('have an icon and tone, unknown types included', () => {
     assert.deepEqual(notificationLook('game_invite'), { icon: 'play', accent: 4 });
