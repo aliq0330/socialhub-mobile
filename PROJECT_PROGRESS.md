@@ -2286,8 +2286,15 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Test:** her kapağın saydam zeminli olduğunu denetleyen test (eski resimle kaldığı görüldü). `npm test` 3202 geçti, 0 kaldı; `tsc` temiz.
 - **Denenmedi:** telefon; kart uygulama içinde açılmadı, resim yalnız kart renginin üstünde ve kart boyunda görüldü.
 
-## 10gm. Ev, arsa, apartman ve taşınma denetimi (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin isteği: "her olayı her detayı hesapla, her kombinasyonu uygula, bana hata bul")
-- **Durum:** yalnız denetim. Hatalar ve eksikler sonra bölüm 10gn'de kapatıldı.
+## 10gm. Alt pencereler kayıyor ve çekerek kapanıyor (2026-12-28, dal `claude/beautiful-franklin-7bejbr`, sahibin isteği ve birleştirme onayı: "Evet sorunları çöz ve merge et")
+- **Durum:** `CODE_COMPLETE`; migration yok. Telefonda **denenmedi**. Kural: RULES.md C.15.
+- **Sebep:** `Sheet` içeriği bir `Pressable` ile sarılıydı; iOS'ta React Native, saran görünüm dokunuşu almışsa listeyi kaydırmaz (`RCTScrollViewComponentView.mm`, `_shouldDisableScrollInteraction`). Pasif satır, başlık ya da boşluktan başlayan dokunuşlarda liste kilitleniyordu. Çizgi ise yalnız süstü. (Sebep kaynak koddan okundu, telefonda ölçülmedi.)
+- **Değişen:** kapatan alan pencerenin arkasında ayrı katman; çizgi ve başlık aşağı çekilince pencere parmağı izler, yeterince ya da hızlı çekilirse kapanır. İçeriği uzayabilen on pencereye `scroll` eklendi (oyuna davet, sohbette paylaş, nasıl oynanır, mağaza ürünü ve seti, okey yardım/oyuncu/sonuç, düğün, profil seçenekleri).
+- **Denendi:** `tsc` temiz; `npm test` 3207 geçti, 0 kaldı (3 yeni); `i18n:check` 63/63; ESLint 0 hata; web derlemesi headless Chromium'da dokunmatik olarak (390x420, Ayarlar > Cam efekti): içerik kaydı, kısa çekişte açık kaldı, uzun ve hızlı çekişte, dışarı dokununca ve çarpıyla kapandı.
+- **Denenmedi:** iPhone ve Android; "Oyun seç" ve `scroll` eklenen pencereler tek tek açılmadı. iOS'a özgü kilitlenme web'de zaten görülmez.
+
+## 10gn. Ev, arsa, apartman ve taşınma denetimi (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin isteği: "her olayı her detayı hesapla, her kombinasyonu uygula, bana hata bul")
+- **Durum:** yalnız denetim. Hatalar ve eksikler sonra bölüm 10go'de kapatıldı.
 - **Nasıl:** bütün migration'ların uygulandığı yerel Postgres 16'da 10 durum x 17 eylem (170 kombinasyon, ret edilen hiçbir işlem para almadı ya da yer değiştirmedi); 4 x 3000 rastgele adım ve 17 değişmez kural; 12 kullanıcıyla 35 sn aynı anda işlem; aynı veritabanına bağlı web derlemesinde telefon boyutunda altı hesapla ekranlar. Mevcut testler: homes 60, land 87, buildings 74, home_street 21, harita ve ev birim testleri 143: hepsi geçti (bu hataları görmüyorlar).
 - **Sağlam:** aynı yere iki kişi giremiyor, bir kişinin iki yeri olmuyor, boş ya da yöneticisiz bina kalmıyor, cüzdan deftere uyuyor, eksi jeton yok.
 - **Hatalar:**
@@ -2304,9 +2311,9 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Eksikler (hiç yapılmamış):** tek başına kalan kişi binayı eve çeviremiyor (bırakıp aynı yeri geri almak 1200 jetonluk arsada 1450 jeton); bina içinde kat değiştirme yok; yöneticiliği devretme yok; daireye taşınırken adını gizleme sorulmuyor.
 - **Doğrulanması gerekiyor:** canlı veritabanındaki gerçek ev ve bina sayıları (okuma isteği yetki hatası verdi), telefon, gerçek hesaplar.
 
-## 10gn. Taşınma düzeltmeleri ve dört yeni özellik (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin isteği ve birleştirme onayı: "Hepsini önerilerinle yap ... yaptıktan sonra merge et")
+## 10go. Taşınma düzeltmeleri ve dört yeni özellik (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin isteği ve birleştirme onayı: "Hepsini önerilerinle yap ... yaptıktan sonra merge et")
 - **Durum:** `CODE_COMPLETE`; migration `20270223000000_moving.sql` birleştirmeyle uygulanır. Telefonda **denenmedi**.
-- **Düzelen:** 10gm'deki dokuz hata ve küçükler. Çıkarılan kişi hiçbir yoldan ücret ödemiyor; oylar her giriş, çıkış ve oyda yeniden sayılıyor; gizli yöneticinin adı isimsiz binada görünmüyor; adı görünmeyen komşuya oy verilebiliyor; dolu binanın anlaşmasından vazgeçilebiliyor ve haritayı kapatmıyor; taşınma kartı boşalacak yeri ve değerini söylüyor; topluluktan ayrılana 14 gün, yönetici üye olmak zorunda, kapanan topluluğun binası normal bina; engelleyene ve dolu binaya onay yok; onay yöneticiyle birlikte biter, 14 gün onaydan sayılır; ret bildiriliyor.
+- **Düzelen:** 10gn'deki dokuz hata ve küçükler. Çıkarılan kişi hiçbir yoldan ücret ödemiyor; oylar her giriş, çıkış ve oyda yeniden sayılıyor; gizli yöneticinin adı isimsiz binada görünmüyor; adı görünmeyen komşuya oy verilebiliyor; dolu binanın anlaşmasından vazgeçilebiliyor ve haritayı kapatmıyor; taşınma kartı boşalacak yeri ve değerini söylüyor; topluluktan ayrılana 14 gün, yönetici üye olmak zorunda, kapanan topluluğun binası normal bina; engelleyene ve dolu binaya onay yok; onay yöneticiyle birlikte biter, 14 gün onaydan sayılır; ret bildiriliyor.
 - **Sahibin kabul ettiği iki öneri:** çoğunluk bir kez oluştuysa sonradan taşınan komşu kararı bozmaz; topluluktan çıkana 14 gün.
 - **Yeni:** tek başına kalan binayı eve çevirir; binada boş daireye geçiş; yönetimi devretme; taşınırken "adımı gizle".
 - **Kendi denememde çıkan:** ilk kilit düzeni kilitlenmeleri artırdı (15 yerine 47); yer değişiklikleri tek kilitle sıraya alındı, 12 eşzamanlı kullanıcıyla 0 kilitlenme ve daha çok işlem. Kısıtlı yönetici onay verebiliyordu, kapatıldı.
@@ -2314,16 +2321,22 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Denenmedi:** iPhone, Android, gerçek hesaplar, canlı veritabanındaki mevcut binalar.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-28 (yüz yirmi altıncı kayıt)
-- **Görev:** Taşınma düzeltmeleri ve dört yeni özellik (bölüm 10gn).
+- **Tarih:** 2026-12-28 (yüz yirmi yedinci kayıt)
+- **Görev:** Taşınma düzeltmeleri ve dört yeni özellik (bölüm 10go).
 - **Önemli dosyalar:** `supabase/migrations/20270223000000_moving.sql`, `supabase/verification/local_moving.py`, `src/features/map/components/{AgreementCard,BuildingSheet,ManageBuilding,DealBanner,PlotSheet}.tsx`
-- **Son durum:** bölüm 10gn; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+- **Son durum:** bölüm 10go; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz yirmi altıncı kayıt)
+- **Görev:** Ev, arsa, apartman ve taşınma denetimi (bölüm 10gn); kod değişmedi.
+- **Önemli dosyalar:** `supabase/migrations/20270113000000_buildings.sql`, `src/features/map/components/`
+- **Son durum:** bölüm 10gn; bulunan hatalar düzeltilmedi, sahibin kararı bekleniyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi beşinci kayıt)
-- **Görev:** Ev, arsa, apartman ve taşınma denetimi (bölüm 10gm); kod değişmedi.
-- **Önemli dosyalar:** `supabase/migrations/20270113000000_buildings.sql`, `src/features/map/components/`
-- **Son durum:** bölüm 10gm; bulunan hatalar düzeltilmedi, sahibin kararı bekleniyor.
+- **Görev:** Alt pencereler kayıyor ve çekerek kapanıyor (bölüm 10gm).
+- **Önemli dosyalar:** `src/shared/components/{Sheet.tsx,sheetDrag.ts}`, `RULES.md` C.15
+- **Son durum:** bölüm 10gm; sahibin birleştirme onayı var, telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi dördüncü kayıt)

@@ -86,7 +86,7 @@ export function PublicProfileScreen({ username }: { username: string }) {
           {inArea(undefined)}
         </View>
       </ScrollView>
-      <Sheet visible={menu} title={t('profile.publicProfileScreen.options')} onClose={() => setMenu(false)}>
+      <Sheet scroll visible={menu} title={t('profile.publicProfileScreen.options')} onClose={() => setMenu(false)}>
         <View style={{ gap: 10 }}>{inArea('menu')}</View>
       </Sheet>
     </View>

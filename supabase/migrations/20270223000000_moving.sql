@@ -1,4 +1,4 @@
--- Catpa: moving house, put right (docs/WORLD-MAP.md, "Apartment buildings"; the audit of 2026-12-28 is PROJECT_PROGRESS.md section 10gm).
+-- Catpa: moving house, put right (docs/WORLD-MAP.md, "Apartment buildings"; the audit of 2026-12-28 is PROJECT_PROGRESS.md section 10gn).
 --
 -- Apply AFTER 20270222000000_home_street.sql. Idempotent. To undo: supabase/rollback/20270223000000_moving.down.sql
 --
