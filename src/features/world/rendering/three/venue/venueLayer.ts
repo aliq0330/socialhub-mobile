@@ -23,7 +23,7 @@ const SORT_EVERY = 6;
 const SORT_TURN = 0.05;
 const SORT_MOVE = 0.35;
 /** Light on people: never darker than this (linear), so faces and clothes stay readable in a night club or a cinema. */
-const MIN_LIGHT = 0.26;
+const MIN_LIGHT = 0.32;
 const MAX_LIGHT = 0.8;
 
 const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 0));

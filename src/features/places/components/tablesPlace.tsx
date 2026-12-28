@@ -30,7 +30,8 @@ const createStyles = (t: Theme) => ({
   call: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, maxWidth: '100%' as const, padding: 6, borderRadius: 26, backgroundColor: t.colors.hud },
   list: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, maxWidth: '100%' as const, minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: t.colors.hud },
   callText: { flexShrink: 1 },
-  offer: { flexShrink: 1, paddingLeft: 10 },
+  offer: { gap: 8, maxWidth: '100%' as const, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 24, backgroundColor: t.colors.hud },
+  answers: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
   onHud: { color: t.colors.onHud },
 });
 const NO_TABLES: readonly Table[] = [];
@@ -186,12 +187,12 @@ export const tablesPlace = (venue: string) =>
           {reachable(callSpot, calling) ? <Button compact label={t('places.tables.sitWith')} disabled={busy} onPress={() => join(callSpot)} /> : null}
         </View>
       ) : barista.lonely && !mine && !over && !c.ghost ? (
-        <View style={styles.call} accessibilityLiveRegion="polite">
-          <View style={styles.offer}>
-            <Text variant="captionStrong" numberOfLines={2} style={styles.onHud}>{t('places.barista.offerCard')}</Text>
+        <View style={styles.offer} accessibilityLiveRegion="polite">
+          <Text variant="captionStrong" style={styles.onHud}>{t('places.barista.offerCard')}</Text>
+          <View style={styles.answers}>
+            <Button compact label={t('places.barista.play')} onPress={() => practise('okey')} />
+            <Button compact variant="secondary" label={t('places.barista.later')} onPress={barista.answered} />
           </View>
-          <Button compact label={t('places.barista.play')} onPress={() => practise('okey')} />
-          <Button compact variant="secondary" label={t('places.barista.later')} onPress={barista.answered} />
         </View>
       ) : over || at || mine || c.ghost ? null : (
         <Pressable style={styles.list} onPress={() => setSheet('spots')} accessibilityRole="button">

@@ -2453,7 +2453,22 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Sanal Android:** `.github/workflows/android.yml`, `tools/android/walk.py`, `docs/ANDROID-EMULATOR.md`: dalın kodunu Supabase'siz demo olarak derler, beş mekânı ve dokuz arena oyununu açar. İlk çalışma derlemede durdu (iOS izin metinleri, Android lint); ikinci çalışmanın sonucu bekleniyor.
 - **Test:** `tsc` temiz, `npm test` 3296/3296, web derlemesinde kafe açılıp bakıldı. **Telefonda denenmedi.** PR açılmadı.
 
+## 10hg. Kafe, öteki mekânlara örnek (2026-12-28, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği ve birleştirme onayı: "cafeyi bi yap tamamla diğerleri için bize örnek olacak ... npc yi dediğin gibi yap ... bitirince merge et")
+- **Bulunan ve düzeltilen hatalar:** (1) masadan kalkınca masanın içinde kalınıyordu: artık her sandalyeden açık zemine kalkılır; (2) masada başlayan oyundan çıkınca kafeye dönülmüyordu: yarıda ayrılma, geri tuşu, sonuç ekranı, izleme, masanın kapanması, uygulamanın maç ortasında yeniden açılması artık kafeye döner; (3) "Oyna" bazen yan masayı açıyordu; (4) duvar kenarındaki sandalyede kamera kafanın içine giriyordu: oturunca görüş yer olan yana kendisi döner, alçalıp yaklaşır; araya giren lamba ve kirişler saydamlaşır; (5) aynı kapıdan girenler iç içe doğuyordu.
+- **Barista:** adınla karşılar, el sallar, bardak siler, kahve yapar; siparişi hazırlayıp tepsiyle masana getirir; yalnızsan okey teklif eder ("Oynayalım" bilgisayara karşı masayı hemen açar, çıkınca aynı sandalyedesin). Oyuncu sayılmaz, listede yoktur, adının yerinde "Barista" yazar; sunucuya hiçbir şey yazmaz. Hareketler: `assets/avatars/staff.glb` (8 klip, 204 KB, SeedeXR deposu + kendi kol hareketlerimiz).
+- **Görünüm ve ses:** gündüz, gün batımı, akşam (telefonun saati ve aya göre); pencerede hep aynı kanal; güneş huzmesi ve toz, çaydan buhar, gerçek saati gösteren duvar saati, kedi neonu, tebeşir menü, pencere önü sediri, okuma köşesi; hafif caz (Kevin MacLeod, CC BY), kafe uğultusu, fincan, buhar ve kapı zili (CC0); menüden müzik kapatılır. Zemindeki sarı halkalar kafede kalktı.
+- **Boyut:** iki yeni ışık 2 MB istedi; 60 MB sınırı aşılmasın diye yalnız kapalı mekânların resimleri yeniden sıkıştırıldı (`docs/VENUE-SCENES.md`).
+- **Sanal Android:** @@ANDROID@@
+- **Doğrulama:** @@TEST@@
+- **Doğrulanması gerekiyor:** gerçek telefonda görüntü, ses düzeyi, kare hızı ve ısınma. `DEVICE_TESTED` değil.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz kırk üçüncü kayıt)
+- **Görev:** Kafe, öteki mekânlara örnek: barista, üç ışık, sesler, kamera, oyundan dönüş (bölüm 10hg).
+- **Önemli dosyalar:** `src/features/places/{engine/barista.ts,components/useBarista.tsx,hooks/useCafeSound.ts}`, `src/shared/venue/camera.ts`, `src/features/world/rendering/three/{ThreeWorldView.tsx,crewThings.ts}`, `src/features/games/exit.ts`, `tools/venues/{scenes/cafe.py,hours.py,chalk.py}`, `tools/avatars/build_staff.py`, `tools/live/cafe.mjs`
+- **Son durum:** sahibin birleştirme onayı var; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırk ikinci kayıt)
 - **Görev:** Koltuk halkalarının kaldırılması, sanal Android testi (bölüm 10hf).
 - **Önemli dosyalar:** `src/features/world/rendering/three/{ThreeWorldView.tsx,seatSpots.ts,quality.ts}`, `.github/workflows/android.yml`, `tools/android/walk.py`

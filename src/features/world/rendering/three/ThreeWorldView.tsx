@@ -44,6 +44,8 @@ const SIT_EASE = 0.3;
 /** Signs over tables and machines: how wide they get, and from how far they are read (metres). */
 const BOARD_WIDTH = 168;
 const SAY_WIDTH = 230;
+/** The round buttons stand at the right edge: words are not hidden under them. */
+const SAY_ASIDE = 66;
 const BOARD_RANGE = 13;
 /** The colour of the ring on the floor where something can be done (a counter, a stage, a game table). */
 /** Venues without rings on the floor: the furniture and the people behind the bar show what there is to do. */
@@ -790,7 +792,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       )}
       {(venueState.kind === 'loading' ? [] : labels).map((l) =>
         l.say ? (
-          <View key={`${l.id}-say`} pointerEvents="none" style={[styles.say, { left: l.x - SAY_WIDTH / 2, bottom: props.height - l.y + 28 }]} accessibilityLiveRegion="polite">
+          <View key={`${l.id}-say`} pointerEvents="none" style={[styles.say, { left: Math.max(6, Math.min(props.width - SAY_WIDTH - SAY_ASIDE, l.x - SAY_WIDTH / 2)), bottom: props.height - l.y + 28 }]} accessibilityLiveRegion="polite">
             <View style={[styles.sayCard, { backgroundColor: colors.onPhoto }]}>
               <Text variant="bodyStrong" style={[styles.sayText, { color: colors.photoShade }]}>{l.say}</Text>
             </View>

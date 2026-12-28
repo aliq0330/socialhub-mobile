@@ -15,7 +15,7 @@ const LOOK: AvatarCreatorConfig = normalizeCreatorConfig({
 /** Somebody alone in the café is offered a game after this long (seconds). */
 const LONELY = 24;
 /** Seconds until the first hello when the picture of the barista does not come (no 3D). */
-const BLIND = 9;
+const BLIND = 20;
 
 interface Served extends Order {
   from: string;
@@ -50,7 +50,8 @@ export function useBarista(c: PlaceContext, on: boolean, sound: (s: CafeEffect) 
     return [f.self, ...f.others].filter((p) => !p.ghost).map((p) => ({ id: p.userId, x: p.x, z: p.z, sits: p.movement === 'sit', seatId: p.movement !== 'sit' ? null : (p.seatId ?? layout?.seats.find((s) => Math.hypot(s.x - p.x, s.z - p.z) < 0.4)?.id ?? null) }));
   };
   const say = (l: BaristaLine | null): string | null => {
-    if (!l) return null;
+    // the offer stands on its card with the two answers
+    if (!l || l.say === 'offer') return null;
     const { c: room, t: words } = now.current;
     const name = 'to' in l ? (room.present.find((p) => p.userId === l.to)?.displayName.split(' ')[0] ?? '') : '';
     if (l.say === 'soon') return words('places.barista.soon', { item: words(`places.treat.items.${l.item}`) });

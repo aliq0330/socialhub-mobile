@@ -141,19 +141,22 @@ try {
     await a.getByRole('radio', { name: /^Kahve/ }).first().tap();
     await button(a, 'Al').tap();
     check('the order is taken', await seen(a.getByText('Kahve hemen geliyor!'), 12_000));
-    for (let i = 0; i < 6; i += 1) {
+    // the card is there for a few seconds only: watched for while the pictures are taken
+    const came = seen(a.getByText('Afiyet olsun!').first(), 90_000);
+    for (let i = 0; i < 3; i += 1) {
       await sleep(4000);
       await shot(a, `cafe-way-${i}`);
     }
-    check('and brought to the table', await seen(a.getByText('Afiyet olsun!').first(), 50_000));
+    check('and brought to the table', await came);
     await shot(a, 'cafe-served');
     await a.getByRole('button', { name: /^(Diğer|Menü|Daha fazla|Seçenekler)/ }).first().tap().catch(() => undefined);
     await sleep(700);
     await a.getByText('Bilgisayara karşı okey').first().tap();
-    check('okey against the computer opens and is dealt', await until(async () => /\/games\/solo\/okey/.test(a.url()), 10_000) && await seen(a.getByRole('button', { name: LEAVE }).first(), 25_000));
-    await sleep(4000);
+    check('okey against the computer opens and is dealt', await until(async () => /\/games\/solo\/okey/.test(a.url()), 10_000) && await seen(a.getByRole('button', { name: 'Menü', exact: true }).last(), 40_000));
+    await sleep(3000);
     await shot(a, 'cafe-practice');
-    await leave(a);
+    await a.getByRole('button', { name: 'Menü', exact: true }).last().tap();
+    await a.getByText('Masadan ayrıl', { exact: true }).last().tap();
     await inCafe(a, 'left the game against the computer');
     check('on the same chair', await seen(button(a, 'Ayağa kalk'), 5000));
   }

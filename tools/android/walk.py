@@ -25,6 +25,11 @@ LOADING = r'hazırlanıyor|[Pp]reparing|Getting .* ready|Yükleniyor|Loading'
 FAILED = r'Yeniden dene|Tekrar dene|Try again'
 
 
+# rounds of 5 seconds and more; without a graphics chip a big scene takes minutes
+PATIENCE = 40
+FLAT = 0.6
+
+
 class Broken(Exception):
     pass
 
@@ -80,6 +85,13 @@ def spread(image):
     return max(ImageStat.Stat(image.crop((w // 5, h // 4, w * 4 // 5, h * 3 // 4)).resize((64, 64))).stddev)
 
 
+def flat(image):
+    """The share of the middle that is one colour. A loading screen is one colour with a few words on it; a drawn scene never is."""
+    w, h = image.size
+    middle = image.crop((w // 5, h // 4, w * 4 // 5, h * 3 // 4)).resize((64, 64))
+    return max(n for n, _ in middle.quantize(16).getcolors()) / 4096
+
+
 def visit(name, out):
     kind, _, which = name.partition(':')
     file = out / f'{name.replace(":", "-")}.png'
@@ -97,21 +109,23 @@ def visit(name, out):
             adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', f'socialhub://{to}', APP)
             tap(OPEN_ROOM if kind == 'venue' else PLAY, 60)
             began = time.time()
-        # 3D: until something is drawn and the loading words are gone, 100 seconds at most
+        # 3D: until a scene is drawn and no loading words are left. The words cannot be read while the screen moves, so the picture decides too
         words = []
-        for _ in range(20):
+        for _ in range(PATIENCE):
             time.sleep(5)
             if not alive():
                 raise Broken('the app died')
             image = picture(file)
             result['spread'] = round(spread(image), 1)
-            words = [w for w, _ in nodes()] or words
+            result['flat'] = round(flat(image), 2)
+            read = [w for w, _ in nodes()]
+            words = read or words
             if kind != 'start' and any(re.search(FAILED, w) for w in words):
                 raise Broken(f'the app says: {" | ".join(words)[:400]}')
-            if result['spread'] > 6 and not any(re.search(LOADING, w) for w in words):
+            if result['spread'] > 6 and (kind == 'start' or result['flat'] < FLAT) and not any(re.search(LOADING, w) for w in read):
                 break
         else:
-            raise Broken('still loading, or one plain colour, after 100 seconds')
+            raise Broken('no scene was drawn in the time given: still loading, or one plain colour')
         time.sleep(8)
         if not alive():
             raise Broken('the app died after the scene was drawn')

@@ -69,6 +69,7 @@ def build(layouts, hour='day'):
     H, X, Z = 3.6, 6.5, 6.5
     S.room = [-X, X, 0, H, -Z, Z]
     S.fine, S.size, S.key, S.wb = True, 2048, now['key'], now['wb']
+    S.samples, S.corner_samples = 64, 96  # three lights of one room; the denoiser does the rest, more is not seen
     metals(S)
     S.mat('floor', 'herringbone', 2.4, gloss=.5, rough=.36, tint='#c9a27c')
     S.mat('tile', 'zellige', .8, gloss=.95, rough=.1, tint='#2f7a5e')
