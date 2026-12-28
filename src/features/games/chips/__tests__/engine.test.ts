@@ -23,7 +23,7 @@ describe('chips: the server and the app speak about the same games', () => {
     assert.equal(CHIP_GAMES.length, 18);
   });
   test('friendly games have none', () => {
-    for (const id of ['trivia', 'vampire', 'estate', 'bowling', 'nightfall', 'enkaz']) assert.equal(hasChips(id), false, id);
+    for (const id of ['trivia', 'vampire', 'estate', 'bowling', 'nightfall']) assert.equal(hasChips(id), false, id);
   });
   test('the Okey tables are the ordinary three', () => assert.deepEqual([...STAKES], [50, 250, 1000]));
 });

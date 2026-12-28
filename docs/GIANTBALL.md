@@ -1,8 +1,7 @@
 # Dev Top (Giant Ball)
 
 Four against four in a neon street with a football ten metres high. Everybody has a hook on a rope: it holds on to houses (swing) and to the ball (pull). Two to eight people, empty places are played by the
-computer; also alone against the computer. Added 2026-12-24 at the owner's request ("Enkaz 4v4, without eating buildings"): a normal game of the platform (rooms, invitations, quick match, app and web),
-not a page of its own like ENKAZ. Name, street, rules and code are our own.
+computer; also alone against the computer. Added 2026-12-24 at the owner's request: a normal game of the platform (rooms, invitations, quick match, app and web). Name, street, rules and code are our own.
 
 ## Rules in short
 - **Goal:** the ball goes into the goal of the other side at the end of the street. After four minutes the side in front wins.

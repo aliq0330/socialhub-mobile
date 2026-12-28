@@ -38,7 +38,7 @@ The owner's wish: characters move "like water". One design for every game, in `s
 | avatar rig (`avatarRig.ts`, eased shares) | rooms of the world, homes, Gemideki Hain (+ `Turner`), Dev Top on the ground |
 | eased joints | Kafa Topu (`figure.ts`) |
 | eased shares over the aiming upper body | NIGHTFALL (`render/characters.ts`) |
-| already damped, unchanged | Rüzgâr Kuryeleri, ENKAZ |
+| already damped, unchanged | Rüzgâr Kuryeleri |
 
 ## Adding or changing a clip
 1. Download the FBX into a folder outside the repository. **The FBX files are never committed** (this repository is public).

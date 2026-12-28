@@ -20,7 +20,7 @@ const createStyles = (t: Theme) => ({
 });
 
 /**
- * "Play on your phone": the games that run without a room (ENKAZ, Subway, Racing, Nightfall against bots, every table game against the computer). Their
+ * "Play on your phone": the games that run without a room (Subway, Racing, Nightfall against bots, every table game against the computer). Their
  * times never leave the phone and never count for a ranking (RULES.md J.1); the note at the bottom points to the server race.
  */
 export function SoloGamesScreen() {
@@ -30,7 +30,6 @@ export function SoloGamesScreen() {
   const { stars, all } = useSubwayBest();
 
   const cards = [
-    { id: 'enkaz', name: t('games.enkaz.name'), text: t('games.enkaz.line'), pill: t('games.enkaz.tag'), open: () => router.push(ROUTES.gameSolo('enkaz')) },
     { id: 'subway', name: t('games.home.tileSubway'), text: t('games.local.subwayText'), pill: t('games.home.stars', { count: stars, total: all }), open: () => router.push(ROUTES.gameSolo('subway')) },
     { id: 'racing', name: t('games.racing.name'), text: t('games.local.racingText'), pill: t('games.home.tracks', { count: RACING_TRACKS.length }), open: () => router.push(ROUTES.gameSolo('racing')) },
     ...GAME_MANIFESTS.filter((m) => m.referee && !m.onlineOnly).map((m) => {
