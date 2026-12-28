@@ -37,14 +37,14 @@ export interface ClothFiles {
 /** The bundled garments (`assets/avatars/clothes/`, built by `tools/avatars/fit_garment.py`, the garment studio or `tools/free-clothes/`). */
 export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
   female_top_beige_knit: {
-    mesh: 'clothes/female_top_beige_knit.glb',
+    mesh: 'clothes/female_top_cream_sweater.glb',
     base: 'clothes/female_top_beige_knit_base.jpg',
-    normal: 'clothes/female_top_beige_knit_normal.jpg',
+    normal: 'clothes/female_top_cream_sweater_normal.jpg',
   },
   male_sweater_taupe_knit: {
-    mesh: 'clothes/male_sweater_taupe_knit.glb',
+    mesh: 'clothes/male_top_sage_sweatshirt.glb',
     base: 'clothes/male_sweater_taupe_knit_base.jpg',
-    normal: 'clothes/male_sweater_taupe_knit_normal.jpg',
+    normal: 'clothes/male_top_sage_sweatshirt_normal.jpg',
   },
   female_top_navy_puffer_coat: {
     mesh: 'clothes/female_top_navy_puffer_coat.glb',
@@ -97,9 +97,9 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     normal: 'clothes/female_top_cream_sweater_normal.jpg',
   },
   female_top_burgundy_cable_knit: {
-    mesh: 'clothes/female_top_burgundy_cable_knit.glb',
+    mesh: 'clothes/female_top_cream_sweater.glb',
     base: 'clothes/female_top_burgundy_cable_knit_base.jpg',
-    normal: 'clothes/female_top_burgundy_cable_knit_normal.jpg',
+    normal: 'clothes/female_top_cream_sweater_normal.jpg',
   },
   female_top_grey_turtleneck: {
     mesh: 'clothes/female_top_grey_turtleneck.glb',
@@ -298,14 +298,14 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     normal: 'clothes/male_top_grey_hoodie_normal.jpg',
   },
   male_top_charcoal_sweater: {
-    mesh: 'clothes/male_top_charcoal_sweater.glb',
+    mesh: 'clothes/male_top_sage_sweatshirt.glb',
     base: 'clothes/male_top_charcoal_sweater_base.jpg',
-    normal: 'clothes/male_top_charcoal_sweater_normal.jpg',
+    normal: 'clothes/male_top_sage_sweatshirt_normal.jpg',
   },
   male_top_green_cable_knit: {
-    mesh: 'clothes/male_top_green_cable_knit.glb',
+    mesh: 'clothes/male_top_sage_sweatshirt.glb',
     base: 'clothes/male_top_green_cable_knit_base.jpg',
-    normal: 'clothes/male_top_green_cable_knit_normal.jpg',
+    normal: 'clothes/male_top_sage_sweatshirt_normal.jpg',
   },
   male_bottom_blue_jeans: {
     mesh: 'clothes/male_bottom_blue_jeans.glb',
@@ -353,9 +353,9 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     normal: 'clothes/male_bottom_khaki_shorts_normal.jpg',
   },
   male_bottom_navy_shorts: {
-    mesh: 'clothes/male_bottom_navy_shorts.glb',
+    mesh: 'clothes/male_bottom_khaki_shorts.glb',
     base: 'clothes/male_bottom_navy_shorts_base.jpg',
-    normal: 'clothes/male_bottom_navy_shorts_normal.jpg',
+    normal: 'clothes/male_bottom_khaki_shorts_normal.jpg',
   },
   male_shoes_white_sneakers: {
     mesh: 'clothes/male_shoes_white_sneakers.glb',
@@ -714,6 +714,196 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     normal: 'clothes/female_top_elf_normal.jpg',
   },
   female_hair_elf_hair: { mesh: 'clothes/female_hair_half_up.glb', base: 'clothes/hair_strands_base.jpg', normal: 'clothes/hair_strands_normal.jpg' },
+  male_top_black_tee: {
+    mesh: 'clothes/male_top_white_tee.glb',
+    base: 'clothes/male_top_black_tee_base.jpg',
+    normal: 'clothes/male_top_white_tee_normal.jpg',
+  },
+  male_top_catpa_tee: {
+    mesh: 'clothes/male_top_white_tee.glb',
+    base: 'clothes/male_top_catpa_tee_base.jpg',
+    normal: 'clothes/male_top_white_tee_normal.jpg',
+  },
+  male_top_varsity_jacket: {
+    mesh: 'clothes/male_top_varsity_jacket.glb',
+    base: 'clothes/male_top_varsity_jacket_base.jpg',
+    normal: 'clothes/male_top_varsity_jacket_normal.jpg',
+  },
+  male_top_burgundy_varsity_jacket: {
+    mesh: 'clothes/male_top_varsity_jacket.glb',
+    base: 'clothes/male_top_burgundy_varsity_jacket_base.jpg',
+    normal: 'clothes/male_top_varsity_jacket_normal.jpg',
+  },
+  male_top_black_hoodie: {
+    mesh: 'clothes/male_top_grey_hoodie.glb',
+    base: 'clothes/male_top_black_hoodie_base.jpg',
+    normal: 'clothes/male_top_grey_hoodie_normal.jpg',
+  },
+  male_top_cream_hoodie: {
+    mesh: 'clothes/male_top_grey_hoodie.glb',
+    base: 'clothes/male_top_cream_hoodie_base.jpg',
+    normal: 'clothes/male_top_grey_hoodie_normal.jpg',
+  },
+  male_top_sage_sweatshirt: {
+    mesh: 'clothes/male_top_sage_sweatshirt.glb',
+    base: 'clothes/male_top_sage_sweatshirt_base.jpg',
+    normal: 'clothes/male_top_sage_sweatshirt_normal.jpg',
+  },
+  male_top_navy_sweatshirt: {
+    mesh: 'clothes/male_top_sage_sweatshirt.glb',
+    base: 'clothes/male_top_navy_sweatshirt_base.jpg',
+    normal: 'clothes/male_top_sage_sweatshirt_normal.jpg',
+  },
+  male_bottom_baggy_jeans: {
+    mesh: 'clothes/male_bottom_baggy_jeans.glb',
+    base: 'clothes/male_bottom_baggy_jeans_base.jpg',
+    normal: 'clothes/male_bottom_baggy_jeans_normal.jpg',
+  },
+  male_bottom_black_baggy_jeans: {
+    mesh: 'clothes/male_bottom_baggy_jeans.glb',
+    base: 'clothes/male_bottom_black_baggy_jeans_base.jpg',
+    normal: 'clothes/male_bottom_baggy_jeans_normal.jpg',
+  },
+  male_bottom_black_cargo: {
+    mesh: 'clothes/male_bottom_khaki_cargo.glb',
+    base: 'clothes/male_bottom_black_cargo_base.jpg',
+    normal: 'clothes/male_bottom_khaki_cargo_normal.jpg',
+  },
+  male_bottom_grey_joggers: {
+    mesh: 'clothes/male_bottom_grey_joggers.glb',
+    base: 'clothes/male_bottom_grey_joggers_base.jpg',
+    normal: 'clothes/male_bottom_grey_joggers_normal.jpg',
+  },
+  male_bottom_black_track_pants: {
+    mesh: 'clothes/male_bottom_grey_joggers.glb',
+    base: 'clothes/male_bottom_black_track_pants_base.jpg',
+    normal: 'clothes/male_bottom_grey_joggers_normal.jpg',
+  },
+  female_top_white_tee: {
+    mesh: 'clothes/female_top_pink_tee.glb',
+    base: 'clothes/female_top_white_tee_base.jpg',
+    normal: 'clothes/female_top_pink_tee_normal.jpg',
+  },
+  female_top_catpa_tee: {
+    mesh: 'clothes/female_top_pink_tee.glb',
+    base: 'clothes/female_top_catpa_tee_base.jpg',
+    normal: 'clothes/female_top_pink_tee_normal.jpg',
+  },
+  female_top_white_blazer: {
+    mesh: 'clothes/female_top_camel_blazer.glb',
+    base: 'clothes/female_top_white_blazer_base.jpg',
+    normal: 'clothes/female_top_camel_blazer_normal.jpg',
+  },
+  female_top_leather_jacket: {
+    mesh: 'clothes/female_top_leather_jacket.glb',
+    base: 'clothes/female_top_leather_jacket_base.jpg',
+    normal: 'clothes/female_top_leather_jacket_normal.jpg',
+  },
+  female_top_red_leather_jacket: {
+    mesh: 'clothes/female_top_leather_jacket.glb',
+    base: 'clothes/female_top_red_leather_jacket_base.jpg',
+    normal: 'clothes/female_top_leather_jacket_normal.jpg',
+  },
+  female_top_cream_hoodie: {
+    mesh: 'clothes/female_top_lilac_hoodie.glb',
+    base: 'clothes/female_top_cream_hoodie_base.jpg',
+    normal: 'clothes/female_top_lilac_hoodie_normal.jpg',
+  },
+  female_top_black_hoodie: {
+    mesh: 'clothes/female_top_lilac_hoodie.glb',
+    base: 'clothes/female_top_black_hoodie_base.jpg',
+    normal: 'clothes/female_top_lilac_hoodie_normal.jpg',
+  },
+  female_top_pink_sweater: {
+    mesh: 'clothes/female_top_cream_sweater.glb',
+    base: 'clothes/female_top_pink_sweater_base.jpg',
+    normal: 'clothes/female_top_cream_sweater_normal.jpg',
+  },
+  female_top_fitted_crop: {
+    mesh: 'clothes/female_top_fitted_crop.glb',
+    base: 'clothes/female_top_fitted_crop_base.jpg',
+    normal: 'clothes/female_top_fitted_crop_normal.jpg',
+  },
+  female_top_white_fitted_crop: {
+    mesh: 'clothes/female_top_fitted_crop.glb',
+    base: 'clothes/female_top_white_fitted_crop_base.jpg',
+    normal: 'clothes/female_top_fitted_crop_normal.jpg',
+  },
+  female_bottom_black_wide_trousers: {
+    mesh: 'clothes/female_bottom_cream_trousers.glb',
+    base: 'clothes/female_bottom_black_wide_trousers_base.jpg',
+    normal: 'clothes/female_bottom_cream_trousers_normal.jpg',
+  },
+  female_bottom_black_cargo: {
+    mesh: 'clothes/female_bottom_khaki_cargo.glb',
+    base: 'clothes/female_bottom_black_cargo_base.jpg',
+    normal: 'clothes/female_bottom_khaki_cargo_normal.jpg',
+  },
+  female_bottom_sky_plaid_skirt: {
+    mesh: 'clothes/female_bottom_sky_plaid_skirt.glb',
+    base: 'clothes/female_bottom_sky_plaid_skirt_base.jpg',
+    normal: 'clothes/female_bottom_sky_plaid_skirt_normal.jpg',
+  },
+  female_top_varsity_jacket: {
+    mesh: 'clothes/female_top_varsity_jacket.glb',
+    base: 'clothes/female_top_varsity_jacket_base.jpg',
+    normal: 'clothes/female_top_varsity_jacket_normal.jpg',
+  },
+  female_top_pink_varsity_jacket: {
+    mesh: 'clothes/female_top_varsity_jacket.glb',
+    base: 'clothes/female_top_pink_varsity_jacket_base.jpg',
+    normal: 'clothes/female_top_varsity_jacket_normal.jpg',
+  },
+  female_top_floral_dress: {
+    mesh: 'clothes/female_top_floral_dress.glb',
+    base: 'clothes/female_top_floral_dress_base.jpg',
+    normal: 'clothes/female_top_floral_dress_normal.jpg',
+  },
+  female_bottom_baggy_jeans: {
+    mesh: 'clothes/female_bottom_baggy_jeans.glb',
+    base: 'clothes/female_bottom_baggy_jeans_base.jpg',
+    normal: 'clothes/female_bottom_baggy_jeans_normal.jpg',
+  },
+  female_bottom_white_baggy_jeans: {
+    mesh: 'clothes/female_bottom_baggy_jeans.glb',
+    base: 'clothes/female_bottom_white_baggy_jeans_base.jpg',
+    normal: 'clothes/female_bottom_baggy_jeans_normal.jpg',
+  },
+  male_shoes_chunky_sneakers: {
+    mesh: 'clothes/male_shoes_chunky_sneakers.glb',
+    base: 'clothes/male_shoes_chunky_sneakers_base.jpg',
+    normal: 'clothes/male_shoes_chunky_sneakers_normal.jpg',
+  },
+  male_shoes_black_chunky_sneakers: {
+    mesh: 'clothes/male_shoes_chunky_sneakers.glb',
+    base: 'clothes/male_shoes_black_chunky_sneakers_base.jpg',
+    normal: 'clothes/male_shoes_chunky_sneakers_normal.jpg',
+  },
+  female_shoes_chunky_sneakers: {
+    mesh: 'clothes/female_shoes_chunky_sneakers.glb',
+    base: 'clothes/female_shoes_chunky_sneakers_base.jpg',
+    normal: 'clothes/female_shoes_chunky_sneakers_normal.jpg',
+  },
+  female_shoes_pink_chunky_sneakers: {
+    mesh: 'clothes/female_shoes_chunky_sneakers.glb',
+    base: 'clothes/female_shoes_pink_chunky_sneakers_base.jpg',
+    normal: 'clothes/female_shoes_chunky_sneakers_normal.jpg',
+  },
+  male_top_white_shirt: {
+    mesh: 'clothes/male_top_blue_shirt.glb',
+    base: 'clothes/male_top_white_shirt_base.jpg',
+    normal: 'clothes/male_top_blue_shirt_normal.jpg',
+  },
+  male_top_check_shirt: {
+    mesh: 'clothes/male_top_blue_shirt.glb',
+    base: 'clothes/male_top_check_shirt_base.jpg',
+    normal: 'clothes/male_top_blue_shirt_normal.jpg',
+  },
+  male_top_black_shirt: {
+    mesh: 'clothes/male_top_blue_shirt.glb',
+    base: 'clothes/male_top_black_shirt_base.jpg',
+    normal: 'clothes/male_top_blue_shirt_normal.jpg',
+  },
 };
 
 /** The files of one pair of wings: the skinned mesh with its own small rig and its three pictures. */

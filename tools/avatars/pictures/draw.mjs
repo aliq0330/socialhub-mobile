@@ -11,7 +11,7 @@ const root = path.join(here, '..', '..', '..');
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.png': 'image/png' };
 /** `trial`: garments that are not registered yet, { id: { mesh, base, normal, alpha? } } with the paths of the files on the disk. */
-/** Draws every job ({ name, config, clip, ... }: `Picture` in page.ts) into `out`; answers how many failed. */
+/** Draws every job (one with `bones: true` writes the pose of the skeleton as JSON instead) ({ name, config, clip, ... }: `Picture` in page.ts) into `out`; answers how many failed. */
 export async function drawPictures(queue, out, trial = {}) {
   const tried = [];
   const at = (f) => `/trial/${tried.push(f) - 1}`;
@@ -62,6 +62,10 @@ export async function drawPictures(queue, out, trial = {}) {
       await page.goto(`http://127.0.0.1:${server.address().port}/`);
       for (let j = queue.shift(); j; j = queue.shift()) {
         try {
+          if (j.bones) {
+            writeFileSync(path.join(out, `${j.name}.json`), await page.evaluate((p) => window.bones(p), j));
+            continue;
+          }
           const data = await page.evaluate((p) => window.draw(p), j);
           if (!data.startsWith('data:image/webp')) throw new Error('this browser cannot write WebP');
           writeFileSync(path.join(out, `${j.name}.webp`), Buffer.from(data.split(',')[1], 'base64'));

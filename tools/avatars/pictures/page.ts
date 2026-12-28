@@ -142,4 +142,23 @@ async function draw(p: Picture): Promise<string> {
   return out.toDataURL('image/webp', 0.86);
 }
 
-(window as unknown as { draw: typeof draw }).draw = draw;
+/** The turn of every bone in one moment of a clip (what the skin is multiplied with), by the bone's name: tools/avatars/modern fits clothes in it. */
+async function bones(p: Picture): Promise<string> {
+  const rig = await createRigFor(p.config);
+  rig.play(p.clip);
+  rig.update(p.at, 1);
+  const out: Record<string, number[]> = {};
+  rig.root.traverse((n) => {
+    const m = n as THREE.SkinnedMesh;
+    if (!m.isSkinnedMesh || Object.keys(out).length) return;
+    m.skeleton.bones.forEach((bone, i) => {
+      bone.updateWorldMatrix(true, false);
+      const k = m.bindMatrixInverse.clone().multiply(bone.matrixWorld).multiply(m.skeleton.boneInverses[i]!).multiply(m.bindMatrix);
+      out[bone.name] = k.elements.map((x) => Math.round(x * 1e6) / 1e6);
+    });
+  });
+  rig.dispose();
+  return JSON.stringify(out);
+}
+
+Object.assign(window, { draw, bones });

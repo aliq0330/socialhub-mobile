@@ -24,6 +24,7 @@ import { createHairMotion, type HairMotion } from './hairMotion';
 import { newHairUniforms, setHairColor, shadeHair, type HairUniforms } from './hairShade';
 import { straighten } from './posture';
 import { shadeCloth, shadeSkin } from './studioShade';
+import { tubeOf, tuckUnder, type Tube } from './tuck';
 import { holdTextures } from './textureUse';
 import { attachWings, type WingsHandle } from './wings';
 
@@ -257,6 +258,8 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
   const pictures: THREE.Texture[] = [...headFiles.own];
   // the hem of the trousers worn (the slots come in order: the bottom before the shoes)
   let hem: number | null = null;
+  // the inside of the garment worn above: a top for the trousers, trousers for the shoes (`tuck.ts`)
+  let over: (Tube | null)[] = [];
   garmentFiles.forEach((files, i) => {
     if (!files) return;
     const found: THREE.SkinnedMesh[] = [];
@@ -294,8 +297,18 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
     if (strands) shadeHair(material, strands);
     else shadeCloth(material, !!surface, cape, !cape && !surface && capes.length > 0 && slotOf(worn[i]!) === 'hair');
     const mesh = new THREE.SkinnedMesh(src.geometry, material);
+    const slot = slotOf(worn[i]!);
+    const corners = src.geometry.getAttribute('position');
+    if (slot === 'bottom' || slot === 'shoes') {
+      for (const tube of over) {
+        const left = tube && src.geometry.index ? tuckUnder(corners.array as Float32Array, src.geometry.index.array as Uint16Array | Uint32Array, tube) : null;
+        if (left) src.geometry.setIndex(new THREE.BufferAttribute(left, 1));
+      }
+    }
+    if (slot === 'top') over = [tubeOf(corners.array)];
+    if (slot === 'bottom') over = look.hem !== undefined ? [tubeOf(corners.array, 'left'), tubeOf(corners.array, 'right')] : [];
     if (look.hem !== undefined) hem = look.hem;
-    if (hem !== null && slotOf(worn[i]!) === 'shoes' && src.geometry.index) {
+    if (hem !== null && slot === 'shoes' && src.geometry.index) {
       const position = src.geometry.getAttribute('position');
       const below = indexBelow(src.geometry.index.array as Uint16Array | Uint32Array, (v) => position.getY(v), hem + HEM_OVERLAP);
       if (below) src.geometry.setIndex(new THREE.BufferAttribute(below, 1));

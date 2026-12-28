@@ -1,0 +1,368 @@
+"""Modern clothes from tailors' files.
+
+  python3 tools/avatars/modern/build.py <folder of the downloaded sources> <folder to write> [regular expression of ids]
+
+What goes in and which piece is which: wardrobe.py. How it works: README.md.
+"""
+import hashlib
+import re
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import cv2
+import numpy as np
+import trimesh
+
+import fit
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
+
+from bake import bake, charts, jpg, thin, unroll, write
+from shell import along, patches, shell
+from shell import smooth as fit_smooth
+from wardrobe import GARMENTS, full
+from common import vnormals
+from fit import ROOT, S, unit
+from source import load
+
+import os
+DEBUG = os.environ.get('DEBUG')
+GREY = np.array([.299, .587, .114])
+
+
+def hexes(h):
+    return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)]) / 255
+
+
+def armpit(v):
+    """The height of the underarm: there a sleeve reaches furthest towards the body; below it, it hangs free."""
+    v = v[v[:, 0] > 0]
+    return np.median(v[v[:, 0] < np.percentile(v[:, 0], .4)][:, 1])
+
+
+def crotch(V, F):
+    """The height where trousers part into two legs: below it no part of the cloth reaches over the middle."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    lo, hi = V[:, 1].min(), V[:, 1].max()
+    w = np.unique(np.round(V / 1e-5).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
+    x, top = V[F][:, :, 0].mean(1), V[F][:, :, 1].max(1)
+    n = w.max() + 1
+    for y in np.arange(hi - .15 * (hi - lo), lo + .1 * (hi - lo), -.008):
+        k = top < y
+        f = w[F[k]]
+        e = np.r_[f[:, :2], f[:, 1:]]
+        _, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)), directed=False)
+        c = lab[f[:, 0]]
+        size, right = np.bincount(c), np.bincount(c, x[k] > 0)
+        big = size > .05 * len(f)
+        r = right[big] / size[big]
+        if (np.minimum(r, 1 - r) < .15).all():
+            return y - .008
+    raise ValueError('no legs')
+
+
+def seam(V, F, split):
+    """Pattern pieces that are only laid side by side: the middle seam goes on below `split` as long as the legs meet at the front and at the back; where the two meet is the crotch."""
+    q = np.unique(F)
+    side = legs_of(V, F, split)[q]
+    p = V[q]
+    low = p[:, 1] < split
+    L, R = p[low & (side > 0)], p[low & (side < 0)]
+    d, _ = cKDTree(R).query(L)
+    L = L[d < .004]
+    y = split
+    while y > split - .16:
+        z = np.sort(L[np.abs(L[:, 1] - y) < .006][:, 2])
+        if len(z) < 2 or np.diff(z).max() < .03:
+            break
+        y -= .004
+    return y
+
+
+def legs_of(V, F, split):
+    """+1 for the left leg, -1 for the right one: below the crotch the cloth is two tubes, wherever they swing."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    _, w = np.unique(np.round(V / 1e-5).astype(np.int64), axis=0, return_inverse=True)
+    f = w.ravel()[F[(V[F][:, :, 1] < split).all(1)]]
+    e = np.r_[f[:, :2], f[:, 1:]]
+    n = w.max() + 1
+    _, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)), directed=False)
+    x = np.bincount(lab, np.bincount(w.ravel(), V[:, 0], n)) / np.bincount(lab, np.bincount(w.ravel(), minlength=n))
+    return np.sign(x[lab[w.ravel()]])
+
+
+def build(g, src, out):
+    t0 = time.time()
+    d = dict(load(src / g['src']))
+    if g.get('turn'):  # a figure that does not look at us
+        a = np.radians(g['turn'])
+        R_ = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
+        d['V'], d['N'] = d['V'] @ R_.T, d['N'] @ R_.T
+    C = d['C']
+    # every piece with its box: which ones belong to this garment, which ones are sleeves
+    count = np.bincount(C)
+    many = np.where(count >= g.get('least', 250))[0]
+    box = {}
+    for c in many:
+        v = d['V'][np.unique(d['F'][C == c])] * g['unit']
+        box[c] = np.r_[v.min(0), v.max(0)]
+    p = g['pieces']
+    if isinstance(p, dict):
+        p = [c for c in many if box[c][1] >= p.get('lo', -9) and box[c][4] <= p.get('hi', 9) and box[c][4] >= p.get('over', -9) and box[c][0] >= p.get('left', -9) and box[c][3] <= p.get('right', 9)]
+    p = [c for c in p if c not in g.get('skip', [])]
+    g = dict(g, pieces=p)
+    x = np.array([box[c][[0, 3]] for c in p])
+    mid_x = (x.min() + x.max()) / 2
+    if g['kind'] == 'top' and not g.get('cut') and not g.get('sleeveless'):
+        w_ = (x.max() - x.min()) / 2
+        g['sleeves'] = [c for c, (l, r) in zip(p, x - mid_x) if l * r > 0 and max(abs(l), abs(r)) > .84 * w_ and min(abs(l), abs(r)) > .13 * w_] + g.get('sleeves', [])
+    keep = np.isin(C, p)
+    F, M, C = d['F'][keep], d['M'][keep], C[keep]
+    ix, inv = np.unique(F, return_inverse=True)
+    F = inv.reshape(-1, 3)
+    V, UV, N = d['V'][ix].astype(float), d['UV'][ix].astype(float), d['N'][ix].astype(float)
+    V = V * g['unit']
+    if g['kind'] == 'legs':  # the waist says where the middle is, a leg may swing
+        q = V[V[:, 1] > V[:, 1].max() - .05][:, 0]
+        mid_x = (q.min() + q.max()) / 2
+    V = V - [mid_x, 0, 0]
+    fig = fit.Figure(g['sex'])
+    # which points are sleeves; hanging sleeves and the two legs are moved off what they touch before the skin is taken
+    x = V[:, 0].copy()
+    y0, y1 = V[:, 1].min(), V[:, 1].max()
+    if g['kind'] == 'top':
+        in_arm = np.zeros(len(V), bool)
+        if g.get('sleeves'):
+            in_arm[np.unique(F[np.isin(C, g['sleeves'])])] = True
+        elif g.get('cut'):  # one-piece shirts: the sleeve lies outside this line (x, y at the armpit; x, y on the shoulder)
+            x1, c1, x2, c2 = g['cut']
+            n = unit(np.array([c2 - c1, -(x2 - x1)]))
+            in_arm = ((np.c_[np.abs(x), V[:, 1] - y0] - [x1, c1]) @ n > 0) & (V[:, 1] - y0 > c1)
+        pit = None
+        pit = g.get('pit') or armpit(V[in_arm]) if in_arm.any() else None
+        if pit:
+            low_ = in_arm & (V[:, 1] < pit)  # their folds turn with them
+            N[low_, 1] += np.sign(x[low_]) * g.get('away', .22) * N[low_, 0]
+            V[in_arm, 0] += np.sign(x[in_arm]) * g.get('away', .22) * np.maximum(0, pit - V[in_arm, 1])
+    split = crotch(V, F) if g['kind'] == 'legs' and not g.get('skirt') else None
+    if split:
+        split = seam(V, F, split)
+        g['from'] = (g['from'][0], split, *g['from'][2:])
+    ramp = lambda y: .05 * (1 - S(split - .18, split, y))
+    if split:
+        side = legs_of(V, F, split)
+        t = np.clip((split - V[:, 1]) / .18, 0, 1)
+        N[:, 1] += side * .05 * 6 * t * (1 - t) / .18 * N[:, 0]
+        V[:, 0] += side * ramp(V[:, 1])
+    how = (g.get('grid', .003), g.get('ply', .0032), g.get('open'), g['kind'] == 'top' or bool(g.get('skirt')))
+    kept = src / 'shells' / (hashlib.md5(repr((g['src'], sorted(map(int, g['pieces'])), g['unit'], g.get('away'), g.get('pit'), g.get('cut'), sorted(map(int, g.get('sleeves', []))), split, how, 5)).encode()).hexdigest() + '.npz')
+    if kept.exists():  # the slow part of a second try
+        z = np.load(kept)
+        P, G, on, inner = z['P'], z['G'], z['on'], z['inner']
+    else:
+        P, G, on, inner = shell(V, F, C, *how)
+        kept.parent.mkdir(exist_ok=True)
+        np.savez(kept, P=P, G=G, on=on, inner=inner)
+    if g.get('trim'):  # a waistband that is missing: the edge is cut straight
+        G, on = G[(P[G][:, :, 1] < g['trim']).all(1)], on
+        P[:, 1] = np.where(P[:, 1] > g['trim'] - .004, g['trim'], P[:, 1])
+        ix, inv = np.unique(G, return_inverse=True)
+        P, on, inner, G = P[ix], on[ix], inner[ix], inv.reshape(-1, 3)
+    if g.get('floor'):  # a hem that is cut to ribbons: shorter, and straight
+        G = G[(P[G][:, :, 1] > g['floor']).all(1)]
+        P[:, 1] = np.where(P[:, 1] < g['floor'] + .004, g['floor'], P[:, 1])
+    # crumbs: a shred of lining that hangs on nothing
+    _, part = connected_components(coo_matrix((np.ones(2 * len(G)), (np.r_[G[:, 0], G[:, 0]], np.r_[G[:, 1], G[:, 2]])), shape=(len(P),) * 2), directed=False)
+    size = np.bincount(part[G[:, 0]], np.linalg.norm(np.cross(P[G[:, 1]] - P[G[:, 0]], P[G[:, 2]] - P[G[:, 0]]), axis=1) / 2, part.max() + 1)
+    print(g['id'], 'pieces (cm2)', np.round(np.sort(size[size > 0])[::-1][:12] * 1e4).astype(int))
+    G = G[size[part[G[:, 0]]] > .03 * size.max()]
+    ix, inv = np.unique(G, return_inverse=True)
+    P, on, inner, G = P[ix], on[ix], inner[ix], inv.reshape(-1, 3)
+    n0 = len(G)
+    if g['kind'] == 'top' and in_arm.any():
+        hv = cKDTree(V[np.unique(F)])
+        lab = np.isin(on, g['sleeves']) if g.get('sleeves') else in_arm[np.unique(F)][hv.query(P)[1]]
+        lab = patches(P, G, lab)
+        rim = np.unique(G[(lab[G].sum(1) % 3) > 0])
+        d_ = along(P, G, rim)
+        sleeve_v, back = np.where(lab, S(0, g.get('soft', .12), d_), 0), np.where(lab, 0, d_.clip(0, .3))
+    else:
+        sleeve_v, back = np.zeros(len(P)), np.full(len(P), .3)
+    tag = np.c_[sleeve_v, back, inner, np.where(P[:, 0] > 0, 1, 0)]
+    if DEBUG:
+        np.savez(out / f"{g['sex']}_{g['slot']}_{g['id']}_shell.npz", P=P, G=G, sleeve=sleeve_v)
+    N = unit(N)
+    P0, G0, on0 = P, G, on
+    P, G, U, tag = thin(P, G, np.zeros((len(G), 3, 2)), tag, g.get('tris', 8000))
+    comp = charts(P, G, (tag[:, 0] > 0)[G].mean(1) > .5, g['kind'] == 'legs' and not g.get('skirt'))
+    P, G, U, tag = unroll(P, G, U, tag, comp, g.get('margin', .003))
+    sleeve = tag[:, 0]
+    # ---- pictures, in the pose the tailor drew
+    high = dict(V=V, F=F, UV=UV, N=N, M=M, C=C, mats=d['mats'])
+    if g.get('plain'):  # an ornament of the source that is not wanted (a print, a patch): only the folds of the whole
+        high = dict(V=P0, F=G0, UV=np.zeros((len(P0), 2)), N=vnormals(fit_smooth(P0, G0, 8), G0), M=np.zeros(len(G0), int), C=on0[G0[:, 0]], mats=[dict(base=None, normal=None, factor=np.ones(3))])
+    ln = vnormals(P, G)
+    maps = bake(dict(V=P, F=G, U=U, N=ln), high, size=g.get('px', 1024), reach=g.get('reach', .007), stitches=g.get('stitches', 1.))
+    # which outer triangle lies over a point of the lining
+    lin = tag[:, 2] > .5
+    if lin.any():
+        cover = G[~lin[G].any(1)]
+        sheet = trimesh.Trimesh(P, cover, process=False)
+        q, far, fi = trimesh.proximity.closest_point(sheet, P[lin])
+        if (far > .014).any():  # no lining after all: nothing lies over it
+            tag[np.where(lin)[0][far > .014], 2] = 0
+            lin, q, fi = tag[:, 2] > .5, q[far <= .014], fi[far <= .014]
+        under = cover[fi]
+        under_w = np.nan_to_num(trimesh.triangles.points_to_barycentric(P[under], q), nan=1 / 3).clip(0, 1)
+        under_w /= under_w.sum(1, keepdims=True)
+    if split:
+        g['side'] = np.where(tag[:, 3] > .5, 1, -1)
+        P[:, 0] -= g['side'] * ramp(P[:, 1])  # and the legs stand again as he drew them
+    if g['kind'] == 'top' and pit and g.get('back'):  # and the sleeves hang again as he drew them
+        P[:, 0] -= np.where(sleeve > 0, np.sign(P[:, 0]), 0) * g.get('away', .22) * np.maximum(0, pit - P[:, 1])
+    u1, u2 = U[:, 1] - U[:, 0], U[:, 2] - U[:, 0]
+    ua = np.abs(u1[:, 0] * u2[:, 1] - u1[:, 1] * u2[:, 0])
+    note = f' {n0} -> , {comp.max() + 1} charts, layout {ua.sum() / 2:.2f}, seen {maps["used"].mean():.2f}'
+    # ---- on the body
+    if g['kind'] == 'top':
+        P, moved = fit.top(fig, P, sleeve, g, [])
+    else:
+        P, moved = fit.legs(fig, P, g, [])
+    side = np.where(sleeve > .3, np.sign(P[:, 0]), 0)
+    if split:
+        side = np.where(P[:, 1] < g['to'][1] - .03, g['side'], 0)
+    e = fit.graph(P, G, side)
+    stage = [('laid', P.copy())]
+    ease = g.get('ease', .007) - .004 * (tag[:, 2] > .5)  # the inner side of a hem lies under the outer one
+
+    def skin():
+        """The room between cloth and skin: sleeves ask the arm, the body of a garment the trunk."""
+        if g['kind'] != 'top':
+            foot = fig.sw[:, [i for i, n_ in enumerate(fig.names) if 'Foot' in n_ or 'Toe' in n_]].sum(1)
+            only = fig.part((fig.sarm < .3) & (foot < .5))
+            return lambda p: fig.gap(p, only, None if g.get('skirt') else vnormals(p, G))
+        torso, limb = fig.part(fig.sarm < .3), fig.part(fig.sarm > .3)
+        s_, z_ = sleeve > .5, (sleeve < .05) & (tag[:, 1] > .05)
+
+        def f(p):
+            look = vnormals(p, G)
+            (a, na), (b, nb), (c, nc) = fig.gap(p, torso, look), fig.gap(p, limb, look), fig.gap(p, None, look)
+            return np.where(s_, b, np.where(z_, a, c)), np.where(s_[:, None], nb, np.where(z_[:, None], na, nc))
+        return f
+    P = fit.push(P, e, skin(), ease)
+    if g['kind'] == 'top':
+        W = fit.weights_top(fig, P, e, sleeve, tag[:, 1])
+        # once more with the arms down, as they hang most of the time
+        R = fit.rest(fig, P, W)
+        fig.stand('idle')
+        P = fit.put(fig, R, W)
+        stage.append(('down', P.copy()))
+        own, between = skin(), fit.Between(fig)
+
+        def both(p):
+            a, na = own(p)
+            b, nb = between(p, sleeve)
+            b = b + ease
+            return np.minimum(a, b), np.where((b < a)[:, None], nb, na)
+        P = fit.push(P, e, both, ease)
+    else:
+        W = fit.weights_legs(fig, P, e, g)
+    P = fit.clear(fig, P, e, P[:, 1] > .14)
+    ln = vnormals(P, G)
+    # the inner side of hems and collars lies under the outer one, whatever the body does
+    lin = tag[:, 2] > .5
+    if lin.any():
+        P[lin] = Pin = (P[under] * under_w[..., None]).sum(1) - (ln[under] * under_w[..., None]).sum(1) * .0028
+        W[lin] = fit.four((W[under] * under_w[..., None]).sum(1))
+        ln[lin] = -unit((ln[under] * under_w[..., None]).sum(1))
+    R, RN = fit.rest(fig, P, W, ln)
+    if DEBUG:
+        stage += [('pushed', P.copy()), ('rest', R.copy())]
+        np.savez(out / f"{g['sex']}_{g['slot']}_{g['id']}.npz", G=G, sleeve=sleeve, body=fig.mesh.vertices, bodyF=fig.mesh.faces, back=tag[:, 1], **dict(stage))
+    # ---- the skin it covers
+    fl = fit.covers(fig, P, G)
+    look = dict(roughness=g.get('rough', .88))
+    if g['slot'] == 'bottom' and not g.get('skirt'):
+        look['hem'] = round(float(R[:, 1].min()) + .02, 3)
+    name = f"{g['sex']}_{g['slot']}_{g['id']}"
+    write(out / f'{name}.glb', g['sex'], name, R, G, U, RN, W, fl, look)
+    jpg(out / f'{name}_normal.jpg', maps['normal'] * .5 + .5, 86)
+    for colour, dye in g['dyes'].items():
+        im = paint(maps, dye, g)
+        jpg(out / f"{full(g, colour)}_base.jpg", im, 86)
+    return f"{name}:{note} {len(G)} tri, hides {int(fl.sum())}, y {R[:, 1].min():.2f}-{R[:, 1].max():.2f}, {(out / f'{name}.glb').stat().st_size // 1024} KB, {time.time() - t0:.0f} s"
+
+
+def paint(maps, dye, g):
+    """The dye: one colour, or colours per piece, or the cloth's own picture; the soft shade of the folds on top."""
+    own = maps['colour']
+    size = own.shape[0]
+    dye = dye if isinstance(dye, dict) else dict(all=dye)
+    if dye.get('all'):
+        col = np.tile(hexes(dye['all']), (size, size, 1))
+        if dye.get('cloth'):  # the weave and the wash of the cloth itself, in another colour
+            l = own @ GREY
+            m = np.median(l[maps['used']])
+            col = col * ((l / m) ** dye['cloth'])[..., None]
+    else:
+        col = own ** dye.get('gamma', 1) * dye.get('gain', 1)
+        if 'sat' in dye:
+            l = (col @ GREY)[..., None]
+            col = l + (col - l) * dye['sat']
+    piece = maps['piece']
+    if dye.get('flat'):  # every piece in its own middle colour: prints and letters of the source are gone
+        for k in np.unique(piece[~np.isnan(piece)]):
+            m = piece == k
+            col[m] = np.median(own[m], axis=0)
+        inside = ~np.isnan(piece)
+        near = cv2.distanceTransformWithLabels((~inside).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)[1]
+        of = np.zeros((near.max() + 1, 3))
+        of[near[inside]] = col[inside]
+        col = np.where(inside[..., None], col, of[near])
+    if dye.get('ramp'):  # another pair of colours: dark parts, light parts
+        l = col @ GREY
+        a, b = np.percentile(l[maps['used']], [3, 99])
+        l = np.clip((l - a) / (b - a), 0, 1)[..., None]
+        l = l * l * (3 - 2 * l)
+        col = hexes(dye['ramp'][0]) * (1 - l) + hexes(dye['ramp'][1]) * l
+    for pieces, c in dye.get('parts', []):
+        m = np.isin(piece, pieces).astype(np.float32)
+        m = cv2.dilate(m, np.ones((5, 5))) * (np.isnan(piece) | np.isin(piece, pieces))
+        col = np.where(m[..., None] > .5, hexes(c), col)
+    if dye.get('print'):
+        col = dye['print'](col, maps)
+    # a breath of unevenness: cloth is never one number
+    rng = np.random.default_rng(3)
+    a = cv2.GaussianBlur(rng.normal(size=(size, size)).astype(np.float32), (0, 0), 1.1)
+    b = cv2.GaussianBlur(rng.normal(size=(size, size)).astype(np.float32), (0, 0), 14)
+    col = col * (1 + .020 * a / a.std() + .012 * b / b.std())[..., None]
+    s = maps['shade'][..., None]
+    s = s ** g.get('depth', .45 if g['slot'] == 'bottom' else .8)
+    warm = np.array([1., .96, .94])
+    return col * (s + (1 - s) * .10 * warm)
+
+
+def job(a):
+    i, src, out = a
+    g = GARMENTS[i]
+    sys.path.insert(0, str(ROOT / 'tools/free-clothes'))
+    try:
+        return build(g, src, out)
+    except Exception:
+        import traceback
+        return f"{g['sex']} {g['id']}: " + traceback.format_exc()
+
+
+if __name__ == '__main__':
+    src, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    want = re.compile(sys.argv[3] if len(sys.argv) > 3 else '.')
+    todo = [(i, src, out) for i, g in enumerate(GARMENTS) if want.search(f"{g['sex']}_{g['slot']}_{g['id']}")]
+    with ProcessPoolExecutor(int(os.environ.get("JOBS", 3)), max_tasks_per_child=1) as ex:
+        for r in ex.map(job, todo):
+            print(r, flush=True)
