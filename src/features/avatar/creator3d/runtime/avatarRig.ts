@@ -19,6 +19,7 @@ import { createFaceMover, expressionOf } from '../engine/expression';
 import { createCapeMotion, newCapeUniforms, type CapeMotion } from './capeMotion';
 import { createFaceController, createHeadMaterial, type FacePictures } from './faceLook';
 import { loadTexture, parseGlb, readBytes, type FileRef } from './files';
+import { standIns } from '../engine/standIn';
 import { reportStage } from './stage';
 import { createHairMotion, type HairMotion } from './hairMotion';
 import { newHairUniforms, setHairColor, shadeHair, type HairUniforms } from './hairShade';
@@ -45,6 +46,8 @@ export interface AvatarRig {
   /** What this rig draws (`rigKeyOf` of the config it was built for): the sex, the face model, the garments and the wings. */
   readonly key: string;
   readonly root: THREE.Group;
+  /** A garment could not be fetched and a plain one stands in for it: building the rig again later may bring it. */
+  readonly incomplete: boolean;
   /** Plays a clip by name (a name of `AVATAR_CLIPS`); an unknown name is ignored. It glides in from whatever is seen now. */
   play(clip: string): void;
   /** One of its clips, for a game that moves the body with its own mixer (`games/kit/stage/mover.ts`); such a game never calls `play`. */
@@ -194,11 +197,29 @@ function skinnedMeshOf(root: THREE.Object3D): THREE.SkinnedMesh | null {
   return found;
 }
 
-export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], look: FaceLook = {}, wingsId?: WingId, faceId?: FaceId): Promise<AvatarRig> {
+interface Dressed {
+  /** What is worn in the end, in the order of the slots. */
+  ids: readonly ClothId[];
+  files: (LoadedGarment | null)[];
+  /** Something could not be fetched: a plain garment stands in for it. */
+  incomplete: boolean;
+}
+
+/** The garments, with the plain outfit for what cannot be fetched (`engine/standIn.ts`): the body is never lost for a garment, and never undressed. */
+async function loadOutfit(asked: readonly ClothId[]): Promise<Dressed> {
+  const loaded = new Map<ClothId, LoadedGarment>();
+  const lost = new Set<ClothId>();
+  await Promise.all(asked.map((id) => loadGarment(id).then((g) => loaded.set(id, g), () => lost.add(id))));
+  if (!lost.size) return { ids: asked, files: asked.map((id) => loaded.get(id) ?? null), incomplete: false };
+  const ids = standIns(asked, lost);
+  return { ids, files: await Promise.all(ids.map((id) => loaded.get(id) ?? loadGarment(id).catch(() => null))), incomplete: true };
+}
+
+export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], look: FaceLook = {}, wingsId?: WingId, faceId?: FaceId): Promise<AvatarRig> {
   const started = Date.now();
   reportStage('rig:files');
   const files = AVATAR_FILES[sex];
-  const [bodyGltf, , base, normal, mr, headFiles, wingFiles, ...garmentFiles] = await Promise.all([
+  const [bodyGltf, , base, normal, mr, headFiles, wingFiles, outfit] = await Promise.all([
     bytesOnce(files.body).then(parseGlb),
     bytesOnce(CLIPS_FILE),
     loadTexture(files.base, true),
@@ -207,9 +228,9 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
     loadHead(sex, faceId),
     // wings that cannot be loaded leave the avatar without them; the body is never lost for them
     wingsId ? loadWings(wingsId).catch(() => null) : Promise.resolve(null),
-    // a garment that cannot be loaded leaves the avatar without it; the body is never lost for it
-    ...worn.map((id) => loadGarment(id).catch(() => null)),
+    loadOutfit(asked),
   ]);
+  const { ids: worn, files: garmentFiles } = outfit;
   // Skin, cloth and wings may be halved on a weak phone, the face never.
   for (const t of [base, normal, mr]) large(t);
   reportStage('rig:parsed');
@@ -377,7 +398,8 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
 
   const rig: AvatarRig = {
     sex,
-    key: rigKeyOfWorn(sex, worn, wingsId, faceId), // what was asked for, even if the wings or the face could not load: the world compares it with the config and must not rebuild for ever
+    incomplete: outfit.incomplete,
+    key: rigKeyOfWorn(sex, asked, wingsId, faceId), // what was asked for, even if a garment, the wings or the face could not load: the world compares it with the config and must not rebuild for ever
     root,
     play(clip) {
       if (clip === currentClip) return;

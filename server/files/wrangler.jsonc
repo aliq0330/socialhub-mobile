@@ -1,0 +1,10 @@
+// The file server (docs/ONLINE-FILES.md): only files, no code. `tools/files/collect.mjs` fills public/ (not in git), `tools/files/deploy.mjs` sends it.
+// Nothing secret here; the account is chosen by the deploy (CLOUDFLARE_ACCOUNT_ID).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "socialhub-files",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "./public", "html_handling": "none", "not_found_handling": "none" }
+}

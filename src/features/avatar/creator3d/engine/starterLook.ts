@@ -19,27 +19,27 @@ interface Rack {
 export const STARTER_RACKS: Readonly<Record<Sex, Rack>> = {
   female: {
     tops: [
-      ['female_top_pink_tee', ['female_bottom_blue_skinny_jeans', 'female_bottom_black_leggings', 'female_bottom_khaki_cargo', 'female_bottom_cream_trousers']],
-      ['female_top_green_tee', ['female_bottom_blue_skinny_jeans', 'female_bottom_black_leggings', 'female_bottom_cream_trousers']],
-      ['female_top_yellow_tee', ['female_bottom_blue_skinny_jeans', 'female_bottom_black_leggings', 'female_bottom_cream_trousers']],
-      ['female_top_grey_tee', ['female_bottom_blue_skinny_jeans', 'female_bottom_black_leggings', 'female_bottom_khaki_cargo', 'female_bottom_cream_trousers']],
-      ['female_top_burgundy_tee', ['female_bottom_blue_skinny_jeans', 'female_bottom_black_leggings', 'female_bottom_khaki_cargo', 'female_bottom_cream_trousers']],
-      ['female_top_black_crop_tee', ['female_bottom_blue_skinny_jeans', 'female_bottom_khaki_cargo', 'female_bottom_cream_trousers', 'female_bottom_black_leggings']],
+      ['female_top_white_tee', ['female_bottom_baggy_jeans', 'female_bottom_black_cargo', 'female_bottom_khaki_cargo', 'female_bottom_black_wide_trousers']],
+      ['female_top_pink_tee', ['female_bottom_baggy_jeans', 'female_bottom_white_baggy_jeans', 'female_bottom_black_cargo', 'female_bottom_cream_trousers']],
+      ['female_top_green_tee', ['female_bottom_baggy_jeans', 'female_bottom_black_wide_trousers', 'female_bottom_cream_trousers']],
+      ['female_top_grey_tee', ['female_bottom_baggy_jeans', 'female_bottom_black_cargo', 'female_bottom_khaki_cargo', 'female_bottom_cream_trousers']],
+      ['female_top_burgundy_tee', ['female_bottom_baggy_jeans', 'female_bottom_white_baggy_jeans', 'female_bottom_black_wide_trousers', 'female_bottom_cream_trousers']],
+      ['female_top_black_crop_tee', ['female_bottom_baggy_jeans', 'female_bottom_khaki_cargo', 'female_bottom_cream_trousers', 'female_bottom_black_cargo']],
     ],
-    shoes: ['female_shoes_white_sneakers', 'female_shoes_black_runners', 'female_shoes_slip_ons', 'female_shoes_purple_high_tops'],
-    hair: ['female_hair_long_brown', 'female_hair_ponytail', 'female_hair_side_braid', 'female_hair_auburn_bob_bangs', 'female_hair_blonde_bob', 'female_hair_braided_updo', 'female_hair_rose_long', 'female_hair_wavy_ombre', 'female_hair_lilac_bangs', 'female_hair_messy_updo'],
+    shoes: ['female_shoes_chunky_sneakers', 'female_shoes_pink_chunky_sneakers', 'female_shoes_white_sneakers', 'female_shoes_black_runners'],
+    hair: ['female_hair_long_brown', 'female_hair_ponytail', 'female_hair_side_braid', 'female_hair_auburn_bob_bangs', 'female_hair_blonde_bob', 'female_hair_long_layers', 'female_hair_rose_long', 'female_hair_wavy_ombre', 'female_hair_half_up', 'female_hair_messy_updo', 'female_hair_half_bun', 'female_hair_curly_ponytail'],
   },
   male: {
     tops: [
-      ['male_top_white_tee', ['male_bottom_blue_jeans', 'male_bottom_black_jeans', 'male_bottom_washed_jeans', 'male_bottom_beige_chinos', 'male_bottom_khaki_cargo', 'male_bottom_navy_trousers']],
-      ['male_top_green_tee', ['male_bottom_blue_jeans', 'male_bottom_black_jeans', 'male_bottom_washed_jeans', 'male_bottom_beige_chinos']],
-      ['male_top_yellow_tee', ['male_bottom_blue_jeans', 'male_bottom_black_jeans', 'male_bottom_washed_jeans', 'male_bottom_navy_trousers']],
-      ['male_top_grey_tee', ['male_bottom_blue_jeans', 'male_bottom_black_jeans', 'male_bottom_beige_chinos', 'male_bottom_khaki_cargo', 'male_bottom_navy_trousers']],
-      ['male_top_burgundy_tee', ['male_bottom_blue_jeans', 'male_bottom_black_jeans', 'male_bottom_washed_jeans', 'male_bottom_beige_chinos', 'male_bottom_khaki_cargo']],
-      ['male_top_navy_polo', ['male_bottom_black_jeans', 'male_bottom_washed_jeans', 'male_bottom_beige_chinos', 'male_bottom_khaki_cargo', 'male_bottom_grey_wool_trousers']],
+      ['male_top_white_tee', ['male_bottom_baggy_jeans', 'male_bottom_black_baggy_jeans', 'male_bottom_khaki_cargo', 'male_bottom_black_cargo', 'male_bottom_grey_joggers']],
+      ['male_top_green_tee', ['male_bottom_baggy_jeans', 'male_bottom_black_baggy_jeans', 'male_bottom_beige_chinos', 'male_bottom_black_cargo']],
+      ['male_top_yellow_tee', ['male_bottom_baggy_jeans', 'male_bottom_black_baggy_jeans', 'male_bottom_black_cargo']],
+      ['male_top_grey_tee', ['male_bottom_baggy_jeans', 'male_bottom_black_baggy_jeans', 'male_bottom_khaki_cargo', 'male_bottom_black_track_pants']],
+      ['male_top_burgundy_tee', ['male_bottom_baggy_jeans', 'male_bottom_black_baggy_jeans', 'male_bottom_beige_chinos', 'male_bottom_khaki_cargo']],
+      ['male_top_navy_polo', ['male_bottom_black_baggy_jeans', 'male_bottom_washed_jeans', 'male_bottom_beige_chinos', 'male_bottom_khaki_cargo']],
     ],
-    shoes: ['male_shoes_white_sneakers', 'male_shoes_black_runners', 'male_shoes_slip_ons', 'male_shoes_high_tops'],
-    hair: ['male_hair_black_crop', 'male_hair_brown_short', 'male_hair_side_fringe', 'male_hair_swept_back', 'male_hair_choppy', 'male_hair_layered', 'male_hair_quiff', 'male_hair_spiky', 'male_hair_afro', 'male_hair_slicked'],
+    shoes: ['male_shoes_chunky_sneakers', 'male_shoes_black_chunky_sneakers', 'male_shoes_white_sneakers', 'male_shoes_black_runners'],
+    hair: ['male_hair_black_crop', 'male_hair_brown_short', 'male_hair_side_fringe', 'male_hair_swept_back', 'male_hair_choppy', 'male_hair_layered', 'male_hair_quiff', 'male_hair_curtains', 'male_hair_messy_curls', 'male_hair_slicked', 'male_hair_afro', 'male_hair_half_up'],
   },
 };
 export const STARTER_EYES: readonly EyeColorId[] = ['brown', 'hazel', 'green', 'blue', 'grey'];

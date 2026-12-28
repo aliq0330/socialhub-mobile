@@ -58,3 +58,6 @@ dist-web/
 /tools/store-pictures/out/
 /tools/homes/.lock
 server/*/.wrangler-live-*/
+
+# the file server's files (made by tools/files/collect.mjs when it is deployed)
+/server/files/public/

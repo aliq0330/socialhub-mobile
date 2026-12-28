@@ -166,13 +166,13 @@ project's own scripts (`tools/free-clothes/costume.py`, `headwear.py`): no third
 
 | Files | Piece | Source | Author | Licence |
 | --- | --- | --- | --- | --- |
-| `clothes/male_top_white_tee.*` | White tee | [T-Shirt Green](https://sketchfab.com/3d-models/cd237a18e4fe4e3a8533f8c12fef5140) | clothingaxis | CC BY 4.0 |
-| `clothes/male_top_green_tee.*` | Green tee | [T-Shirt Green](https://sketchfab.com/3d-models/cd237a18e4fe4e3a8533f8c12fef5140); `male_top_white_tee` in another colour: only `_base.jpg` is its own | clothingaxis | CC BY 4.0 |
-| `clothes/male_top_yellow_tee.*` | Yellow tee | [T-Shirt Green](https://sketchfab.com/3d-models/cd237a18e4fe4e3a8533f8c12fef5140); `male_top_white_tee` in another colour: only `_base.jpg` is its own | clothingaxis | CC BY 4.0 |
-| `clothes/male_top_grey_tee.*` | Grey tee | [T-Shirt Green](https://sketchfab.com/3d-models/cd237a18e4fe4e3a8533f8c12fef5140); `male_top_white_tee` in another colour: only `_base.jpg` is its own | clothingaxis | CC BY 4.0 |
-| `clothes/male_top_burgundy_tee.*` | Burgundy tee | [T-Shirt Green](https://sketchfab.com/3d-models/cd237a18e4fe4e3a8533f8c12fef5140); `male_top_white_tee` in another colour: only `_base.jpg` is its own | clothingaxis | CC BY 4.0 |
-| `clothes/male_top_black_tee.*` | Black tee | [T-Shirt Green](https://sketchfab.com/3d-models/cd237a18e4fe4e3a8533f8c12fef5140); `male_top_white_tee` in another colour: only `_base.jpg` is its own | clothingaxis | CC BY 4.0 |
-| `clothes/male_top_catpa_tee.*` | Catpa tee | [T-Shirt Green](https://sketchfab.com/3d-models/cd237a18e4fe4e3a8533f8c12fef5140); `male_top_white_tee` in another colour: only `_base.jpg` is its own | clothingaxis | CC BY 4.0 |
+| `clothes/male_top_white_tee.*` | White tee | our own pattern and cloth simulation (`tailor.py`) | Catpa | own work |
+| `clothes/male_top_green_tee.*` | Green tee | our own pattern and cloth simulation (`tailor.py`); `male_top_white_tee` in another colour: only `_base.jpg` is its own | Catpa | own work |
+| `clothes/male_top_yellow_tee.*` | Yellow tee | our own pattern and cloth simulation (`tailor.py`); `male_top_white_tee` in another colour: only `_base.jpg` is its own | Catpa | own work |
+| `clothes/male_top_grey_tee.*` | Grey tee | our own pattern and cloth simulation (`tailor.py`); `male_top_white_tee` in another colour: only `_base.jpg` is its own | Catpa | own work |
+| `clothes/male_top_burgundy_tee.*` | Burgundy tee | our own pattern and cloth simulation (`tailor.py`); `male_top_white_tee` in another colour: only `_base.jpg` is its own | Catpa | own work |
+| `clothes/male_top_black_tee.*` | Black tee | our own pattern and cloth simulation (`tailor.py`); `male_top_white_tee` in another colour: only `_base.jpg` is its own | Catpa | own work |
+| `clothes/male_top_catpa_tee.*` | Catpa tee | our own pattern and cloth simulation (`tailor.py`); `male_top_white_tee` in another colour: only `_base.jpg` is its own | Catpa | own work |
 | `clothes/male_top_varsity_jacket.*` | Varsity jacket | [Navy Blue Casual Suit With White Jeans](https://sketchfab.com/3d-models/aa74542541a14138b71e0a4f6f0bb040) | Style3DMeta | CC BY 4.0 |
 | `clothes/male_top_burgundy_varsity_jacket.*` | Burgundy varsity jacket | [Navy Blue Casual Suit With White Jeans](https://sketchfab.com/3d-models/aa74542541a14138b71e0a4f6f0bb040); `male_top_varsity_jacket` in another colour: only `_base.jpg` is its own | Style3DMeta | CC BY 4.0 |
 | `clothes/male_top_grey_hoodie.*` | Grey hoodie | [Hoodie](https://sketchfab.com/3d-models/0fd0effa321e456cb2a7467e2899b658) | krrril_ | CC BY 4.0 |
@@ -195,13 +195,13 @@ project's own scripts (`tools/free-clothes/costume.py`, `headwear.py`): no third
 | `clothes/male_bottom_navy_shorts.*` | Navy shorts | [Khaki short-sleeved shorts sports suit](https://sketchfab.com/3d-models/85f2874cf24c4066aaf450ca9d382096); `male_bottom_khaki_shorts` in another colour: only `_base.jpg` is its own | Style3DMeta | CC BY 4.0 |
 | `clothes/male_bottom_grey_joggers.*` | Grey sweatpants | [Distressed Denim Suit](https://sketchfab.com/3d-models/03dab4e2504340e28a35287b0dbf0c00) | Style3DMeta | CC BY 4.0 |
 | `clothes/male_bottom_black_track_pants.*` | Black track pants | [Distressed Denim Suit](https://sketchfab.com/3d-models/03dab4e2504340e28a35287b0dbf0c00); `male_bottom_grey_joggers` in another colour: only `_base.jpg` is its own | Style3DMeta | CC BY 4.0 |
-| `clothes/female_top_pink_tee.*` | Pink tee | [T-Shirt Green](https://sketchfab.com/3d-models/cd237a18e4fe4e3a8533f8c12fef5140) | clothingaxis | CC BY 4.0 |
-| `clothes/female_top_green_tee.*` | Green tee | [T-Shirt Green](https://sketchfab.com/3d-models/cd237a18e4fe4e3a8533f8c12fef5140); `female_top_pink_tee` in another colour: only `_base.jpg` is its own | clothingaxis | CC BY 4.0 |
-| `clothes/female_top_yellow_tee.*` | Yellow tee | [T-Shirt Green](https://sketchfab.com/3d-models/cd237a18e4fe4e3a8533f8c12fef5140); `female_top_pink_tee` in another colour: only `_base.jpg` is its own | clothingaxis | CC BY 4.0 |
-| `clothes/female_top_grey_tee.*` | Grey tee | [T-Shirt Green](https://sketchfab.com/3d-models/cd237a18e4fe4e3a8533f8c12fef5140); `female_top_pink_tee` in another colour: only `_base.jpg` is its own | clothingaxis | CC BY 4.0 |
-| `clothes/female_top_burgundy_tee.*` | Burgundy tee | [T-Shirt Green](https://sketchfab.com/3d-models/cd237a18e4fe4e3a8533f8c12fef5140); `female_top_pink_tee` in another colour: only `_base.jpg` is its own | clothingaxis | CC BY 4.0 |
-| `clothes/female_top_white_tee.*` | White tee | [T-Shirt Green](https://sketchfab.com/3d-models/cd237a18e4fe4e3a8533f8c12fef5140); `female_top_pink_tee` in another colour: only `_base.jpg` is its own | clothingaxis | CC BY 4.0 |
-| `clothes/female_top_catpa_tee.*` | Catpa tee | [T-Shirt Green](https://sketchfab.com/3d-models/cd237a18e4fe4e3a8533f8c12fef5140); `female_top_pink_tee` in another colour: only `_base.jpg` is its own | clothingaxis | CC BY 4.0 |
+| `clothes/female_top_pink_tee.*` | Pink tee | our own pattern and cloth simulation (`tailor.py`) | Catpa | own work |
+| `clothes/female_top_green_tee.*` | Green tee | our own pattern and cloth simulation (`tailor.py`); `female_top_pink_tee` in another colour: only `_base.jpg` is its own | Catpa | own work |
+| `clothes/female_top_yellow_tee.*` | Yellow tee | our own pattern and cloth simulation (`tailor.py`); `female_top_pink_tee` in another colour: only `_base.jpg` is its own | Catpa | own work |
+| `clothes/female_top_grey_tee.*` | Grey tee | our own pattern and cloth simulation (`tailor.py`); `female_top_pink_tee` in another colour: only `_base.jpg` is its own | Catpa | own work |
+| `clothes/female_top_burgundy_tee.*` | Burgundy tee | our own pattern and cloth simulation (`tailor.py`); `female_top_pink_tee` in another colour: only `_base.jpg` is its own | Catpa | own work |
+| `clothes/female_top_white_tee.*` | White tee | our own pattern and cloth simulation (`tailor.py`); `female_top_pink_tee` in another colour: only `_base.jpg` is its own | Catpa | own work |
+| `clothes/female_top_catpa_tee.*` | Catpa tee | our own pattern and cloth simulation (`tailor.py`); `female_top_pink_tee` in another colour: only `_base.jpg` is its own | Catpa | own work |
 | `clothes/female_top_camel_blazer.*` | Camel blazer | [Beige Business Suit with Short Skirt](https://sketchfab.com/3d-models/83652198bbf2496d8d39ff4be41ad980) | Style3DMeta | CC BY 4.0 |
 | `clothes/female_top_black_blazer.*` | Black blazer | [Beige Business Suit with Short Skirt](https://sketchfab.com/3d-models/83652198bbf2496d8d39ff4be41ad980); `female_top_camel_blazer` in another colour: only `_base.jpg` is its own | Style3DMeta | CC BY 4.0 |
 | `clothes/female_top_white_blazer.*` | White blazer | [Beige Business Suit with Short Skirt](https://sketchfab.com/3d-models/83652198bbf2496d8d39ff4be41ad980); `female_top_camel_blazer` in another colour: only `_base.jpg` is its own | Style3DMeta | CC BY 4.0 |

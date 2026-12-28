@@ -471,6 +471,30 @@ def weights_top(fig, p, e, sleeve, back, rounds=3):
     return four(spread(W, p, e, rounds))
 
 
+def weights_away(fig, p, e, on_arm, rim, rounds=8):
+    """The weights of a garment that lies close to the skin, found while the arms stand away from the body: every point goes with the skin under it.
+    on_arm: the points of the sleeves; rim: their way to the seam of the armhole. Only there both may have a say."""
+    every = fig.near(p, np.ones(len(fig.s), bool))
+    arm, trunk = fig.near(p, fig.sarm > .25), fig.near(p, fig.sarm < .35)
+    k = S(.01, .06, rim)[:, None]
+    W = every * (1 - k) + np.where(on_arm[:, None], arm, trunk) * k
+    for side, sg in (('Left', 1), ('Right', -1)):
+        ids = [fig.J(side + x) for x in ('Shoulder', 'Arm', 'ForeArm', 'Hand')]
+        W[np.ix_(p[:, 0] * sg < -.02, ids)] = 0
+    W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
+    return four(spread(W, p, e, rounds))
+
+
+def handed(q, on_arm, W, p, p_arm):
+    """The weights of cloth q for the same cloth with other points p: sleeves ask sleeves, the trunk the trunk."""
+    out = np.zeros((len(p), W.shape[1]))
+    for a, b in ((on_arm, p_arm), (~on_arm, ~p_arm)):
+        d, i = cKDTree(q[a]).query(p[b], k=4)
+        w = 1 / (d + 1e-4)
+        out[b] = (W[a][i] * (w / w.sum(1, keepdims=True))[..., None]).sum(1)
+    return four(out)
+
+
 def simplex(W):
     """The nearest weights that are not negative and add up to one."""
     u = -np.sort(-W, axis=1)

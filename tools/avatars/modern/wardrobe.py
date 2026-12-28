@@ -39,6 +39,22 @@ def chest(up, wide=.20, x=0., file='catpa.webp'):
     return on
 
 
+def jersey(then=None):
+    """A t-shirt of our own pattern: the ribs of the collar band, its seam, and the double stitching of cuffs and hem. `then`: a print on top."""
+    def on(col, maps):
+        d, s = np.moveaxis(np.nan_to_num(maps['thread'], nan=1.), -1, 0)
+        p = np.nan_to_num(maps['place'])
+        neck = (np.abs(p[..., 0]) < .15) & (p[..., 1] > 1.40)
+        band = neck * np.clip((.0165 - d) / .001 + .5, 0, 1)
+        k = 1 - .12 * band * (.5 + .5 * np.sin(2 * np.pi * s / .0042)) - .30 * neck * np.exp(-((d - .0170) / .0009) ** 2)
+        thread = .5 + .5 * np.clip(np.sin(2 * np.pi * s / .0055) * 3, -1, 1)
+        for at in (.0172, .0205):
+            k -= .13 * ~neck * thread * np.exp(-((d - at) / .0007) ** 2)
+        col = col * k[..., None]
+        return then(col, maps) if then else col
+    return on
+
+
 def knit(col, maps):
     """Wool: fine ribs along the body and the sleeves, two threads twisted together."""
     p = np.nan_to_num(maps['place'])
@@ -81,10 +97,9 @@ def check(dark, light, wide=.062, metre=.645):
     return on
 
 
-TEE = (.165, .355, .185, .64)
 GARMENTS = [
     # ---- him
-    g('male', 'top', 'white_tee', 'teeg', 'top', [0], unit=1, ease=.012, hide=.15, soft=.05, away=0, arm=(.52, -.85, 0), cut=TEE, plain=True, wide=1.12, long=1.06, deep=1.10, cuff=.46, tris=7000, dyes={'white_tee': '#ecebe7', 'green_tee': '#5f7a5c', 'yellow_tee': '#dfb552', 'grey_tee': '#8d9096', 'burgundy_tee': '#6d2a35', 'black_tee': '#26262a', 'catpa_tee': dict(all='#efece4', print=chest(.40))}),
+    g('male', 'top', 'white_tee', None, 'top', [0], sewn=dict(arms=(.80, -.60, 0), hem=.97, cuff=.40, ease=.014, loose=.022, slope=.05, low=(.02, .10), neck=(.088, .095, .075)), ease=.007, depth=.4, low=.8, uneven=.005, hide=.03, reach=.012, tris=8000, dyes={'white_tee': dict(all='#ecebe7', print=jersey()), 'green_tee': dict(all='#5f7a5c', print=jersey()), 'yellow_tee': dict(all='#dfb552', print=jersey()), 'grey_tee': dict(all='#8d9096', print=jersey()), 'burgundy_tee': dict(all='#6d2a35', print=jersey()), 'black_tee': dict(all='#26262a', print=jersey()), 'catpa_tee': dict(all='#efece4', print=jersey(chest(.40)))}),
     g('male', 'top', 'varsity_jacket', 'varsity', 'top', dict(lo=.86, over=.93), pit=1.23, sleeves=[17, 18, 19, 20, 21, 23, 39, 40], unit=MM, tris=10000, dyes={'varsity_jacket': dict(), 'burgundy_varsity_jacket': dict(ramp=('#6a2230', '#ece4d6'))}, **M_LONG),
     g('male', 'top', 'grey_hoodie', 'hoodie', 'top', R((0, 14)), plain=True, unit=1, tris=9000, dyes={'grey_hoodie': '#9a9ea6', 'black_hoodie': '#26262a', 'cream_hoodie': '#ddd3c0'}, **M_LONG),
     g('male', 'top', 'sage_sweatshirt', 'sweat', 'top', dict(), unit=MM, tris=8000, dyes={'sage_sweatshirt': '#8d9a80', 'navy_sweatshirt': '#2c3650', 'charcoal_sweater': dict(all='#55565e', print=knit), 'green_cable_knit': dict(all='#4c6b4d', print=knit), 'male_sweater_taupe_knit': dict(all='#9c8b76', print=knit)}, **M_LONG),
@@ -94,7 +109,7 @@ GARMENTS = [
     g('male', 'bottom', 'khaki_shorts', 'teeshort', 'legs', dict(hi=1.11), unit=MM, **{'from': (1.105, .78, .505)}, to=(M_WAIST, .98, .66), mid=[0, 0], wide=1.12, tris=6000, dyes={'khaki_shorts': '#a3946f', 'navy_shorts': '#2c3650'}),
     g('male', 'bottom', 'grey_joggers', 'denim', 'legs', [1, 2, 3], unit=10, trim=1.045, plain=True, **{'from': (1.045, .78, 0)}, to=(M_WAIST, .98, .05), mid=[0, 0], wide=1.14, tris=8000, dyes={'grey_joggers': '#8e9197', 'black_track_pants': dict(all='#232327', print=piping('#e8e6e1'))}),
     # ---- her
-    g('female', 'top', 'pink_tee', 'teeg', 'top', [0], unit=1, ease=.012, hide=.15, soft=.05, away=0, arm=(.52, -.85, 0), cut=TEE, plain=True, wide=1.0, long=1.0, deep=1.0, cuff=.42, tris=7000, dyes={'pink_tee': '#e8b9bd', 'green_tee': '#8fa98a', 'yellow_tee': '#ecca78', 'grey_tee': '#a3a5ab', 'burgundy_tee': '#7a2f3c', 'white_tee': '#f0eee9', 'catpa_tee': dict(all='#d9cdf0', print=chest(.38, .19))}),
+    g('female', 'top', 'pink_tee', None, 'top', [0], sewn=dict(arms=(.80, -.60, 0), hem=1.05, cuff=.34, ease=.009, loose=.024, slope=.20, low=(.02, .10), neck=(.080, .092, .07), folds=.36), ease=.007, depth=.4, low=.8, uneven=.005, hide=.03, reach=.012, tris=8000, dyes={'pink_tee': dict(all='#e8b9bd', print=jersey()), 'green_tee': dict(all='#8fa98a', print=jersey()), 'yellow_tee': dict(all='#ecca78', print=jersey()), 'grey_tee': dict(all='#a3a5ab', print=jersey()), 'burgundy_tee': dict(all='#7a2f3c', print=jersey()), 'white_tee': dict(all='#f0eee9', print=jersey()), 'catpa_tee': dict(all='#d9cdf0', print=jersey(chest(.30, .19)))}),
     g('female', 'top', 'camel_blazer', 'suitw2', 'top', dict(lo=.77, over=1.2), skip=[], unit=MM, tris=9500, reach=.012, dyes={'camel_blazer': dict(all='#b98a5a', cloth=.5), 'black_blazer': dict(all='#2a2a2f', cloth=.4), 'white_blazer': dict(all='#ebe7df', cloth=.4)}, **F_LONG),
     g('female', 'top', 'leather_jacket', 'leather', 'top', dict(), unit=1, tris=9500, rough=.55, dyes={'leather_jacket': '#2a282b', 'red_leather_jacket': '#7d2430'}, **dict(F_LONG, wide=.96)),
     g('female', 'top', 'lilac_hoodie', 'hoodie', 'top', R((0, 14)), unit=1, plain=True, tris=9000, dyes={'lilac_hoodie': '#b7a4d6', 'cream_hoodie': '#e6dccb', 'black_hoodie': '#26262a'}, **F_LONG),

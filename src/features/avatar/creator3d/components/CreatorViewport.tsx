@@ -109,6 +109,9 @@ export function CreatorViewport({ config, clip, background, onStatus, frame = 'f
     let rig: AvatarRig | null = null;
     let rigKey: string | null = null;
     let loading = false;
+    /** A garment that could not be fetched is tried again once the avatar stands there (a few times). */
+    let again: ReturnType<typeof setTimeout> | undefined;
+    let tries = 0;
     let playing = '';
     let shownHeight = 1.7;
     let camY = 1;
@@ -131,6 +134,8 @@ export function CreatorViewport({ config, clip, background, onStatus, frame = 'f
         rig?.dispose();
         rig = next;
         rigKey = rigKeyOf(config);
+        clearTimeout(again);
+        if (next.incomplete && tries < 5) again = setTimeout(() => (rigKey = null), 8000 * ++tries);
         playing = '';
         scene.add(rig.root);
         shownHeight = next.height();
@@ -193,6 +198,7 @@ export function CreatorViewport({ config, clip, background, onStatus, frame = 'f
     stop.current = () => {
       alive = false;
       cancelAnimationFrame(raf);
+      clearTimeout(again);
       rig?.dispose();
       rig = null;
       renderer.dispose();

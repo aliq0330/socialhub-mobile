@@ -19,7 +19,7 @@ APP = ROOT / 'src/features/avatar/creator3d'
 CLOTHES = ROOT / 'assets/avatars/clothes'
 
 COLOURS = dict(blue=('Blue', 'Mavi'), white=('White', 'Beyaz'), green=('Green', 'Yeşil'), yellow=('Yellow', 'Sarı'), grey=('Grey', 'Gri'), burgundy=('Burgundy', 'Bordo'), black=('Black', 'Siyah'), catpa=('Catpa', 'Catpa'),
-               pink=('Pink', 'Pembe'), cream=('Cream', 'Krem'), lilac=('Lilac', 'Lila'), sage=('Sage', 'Adaçayı'), navy=('Navy', 'Lacivert'), khaki=('Khaki', 'Haki'), camel=('Camel', 'Camel'), red=('Red', 'Kırmızı'), beige=('Beige', 'Bej'))
+               pink=('Pink', 'Pembe'), cream=('Cream', 'Krem'), lilac=('Lilac', 'Lila'), sage=('Sage', 'Adaçayı'), navy=('Navy', 'Lacivert'), khaki=('Khaki', 'Haki'), camel=('Camel', 'Deve tüyü'), red=('Red', 'Kırmızı'), beige=('Beige', 'Bej'))
 THINGS = dict(chunky_sneakers=('chunky sneakers', 'kalın tabanlı spor ayakkabı'), tee=('tee', 'tişört'), hoodie=('hoodie', 'kapüşonlu'), sweatshirt=('sweatshirt', 'sweatshirt'), shirt=('shirt', 'gömlek'), baggy_jeans=('baggy jeans', 'bol jean'), cargo=('cargo pants', 'kargo pantolon'),
               shorts=('shorts', 'şort'), varsity_jacket=('varsity jacket', 'kolej ceketi'), track_pants=('track pants', 'çizgili eşofman'), joggers=('sweatpants', 'eşofman'), blazer=('blazer', 'blazer'), leather_jacket=('leather jacket', 'deri ceket'),
               fitted_crop=('fitted top', 'dar üst'), wide_trousers=('wide trousers', 'bol pantolon'), trousers=('wide trousers', 'bol pantolon'), sweater=('sweater', 'kazak'), knit=('sweater', 'kazak'),
@@ -29,7 +29,6 @@ OWN = dict(chunky_sneakers=('White chunky sneakers', 'Beyaz kalın tabanlı spor
            floral_dress=('Floral dress', 'Çiçekli elbise'), male_sweater_taupe_knit=('Taupe sweater', 'Vizon kazak'), charcoal_sweater=('Charcoal sweater', 'Füme kazak'))
 SOURCES = {
     'dad': ('Clunky White Dad Sneaker Shoe Scan', 'lzou', '5630902088d14774aabb7d0bc9a2d672'),
-    'teeg': ('T-Shirt Green', 'clothingaxis', 'cd237a18e4fe4e3a8533f8c12fef5140'),
     'varsity': ('Navy Blue Casual Suit With White Jeans', 'Style3DMeta', 'aa74542541a14138b71e0a4f6f0bb040'),
     'hoodie': ('Hoodie', 'krrril_', '0fd0effa321e456cb2a7467e2899b658'),
     'cargo': ('Grey Cargo Pant', 'krrril_', 'f21ffa984ba54027abe1d564a477f5fc'),
@@ -128,8 +127,12 @@ def main(built):
     table = [a.strip(), '**Modern clothes** (`tools/avatars/modern/`, 2026-12-28, from Sketchfab): remeshed, fitted to our two bodies, folds and seams baked, dyed in our own colours; logos and prints of the sources are left out. The Catpa print is ours.', '',
              '| Files | Piece | Source | Author | Licence |', '| --- | --- | --- | --- | --- |']
     for g, base, id, colour in rows:
+        dyed = '' if id == base else f'; `{base}` in another colour: only `_base.jpg` is its own'
+        if g['src'] is None:
+            table.append(f'| `clothes/{id}.*` | {name(colour)[0]} | our own pattern and cloth simulation (`tailor.py`){dyed} | Catpa | own work |')
+            continue
         t, who, uid = SOURCES[g['src']]
-        table.append(f"| `clothes/{id}.*` | {name(colour)[0]} | [{t}](https://sketchfab.com/3d-models/{uid})" + ('' if id == base else f'; `{base}` in another colour: only `_base.jpg` is its own') + f' | {who} | CC BY 4.0 |')
+        table.append(f'| `clothes/{id}.*` | {name(colour)[0]} | [{t}](https://sketchfab.com/3d-models/{uid}){dyed} | {who} | CC BY 4.0 |')
     mark = 'The plain t-shirts in more colours'
     i = s.index(mark)
     p.write_text(s[:i] + '\n'.join(table) + '\n' + b + '\n' + s[i:])

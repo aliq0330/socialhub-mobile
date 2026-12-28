@@ -21,7 +21,8 @@ from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 from bake import bake, charts, jpg, thin, unroll, write
-from shell import along, patches, shell
+import tailor
+from shell import along, hems, patches, shell
 from shell import smooth as fit_smooth
 from wardrobe import GARMENTS, full
 from common import vnormals
@@ -96,8 +97,38 @@ def legs_of(V, F, split):
     return np.sign(x[lab[w.ravel()]])
 
 
+def cut_and_sew(g, src):
+    """A garment of our own pattern (tailor.py), hanging on the body: the same things `build` gets out of a tailor's file."""
+    fig = fit.Figure(g['sex'])
+    o = g['sewn']
+    code = hashlib.md5(repr((sorted((k, v) for k, v in o.items() if k != 'folds'), 6)).encode()).hexdigest()  # the number: a new one after a change of the pattern or the fall
+    kept = src / 'shells' / f'sewn_{code}.npz'
+    if not kept.exists():
+        flat, G, arm, ways = tailor.pattern(fig, o)
+        kept.parent.mkdir(exist_ok=True)
+        np.savez(kept, P=tailor.fall(fig, flat, G, o), G=G, arm=arm, ways=ways, flat=flat)
+    z = np.load(kept)
+    P, G, arm, ways, flat = (z[k] for k in ('P', 'G', 'arm', 'ways', 'flat'))
+    # The pattern itself with the arms let down is the clean form (straight cuffs, a round neck); the folds of the cloth that really fell are laid on the trunk of it.
+    fig.stand(tailor.held(o))
+    e = np.unique(np.sort(np.r_[G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]], 1), axis=0)
+    lab = patches(P, G, arm)
+    d = along(P, G, np.unique(G[(lab[G].sum(1) % 3) > 0]))
+    W = fit.weights_away(fig, flat, e, lab, d)
+    R = fit.rest(fig, flat, W)
+    fig.stand('idle')
+    form = fit.put(fig, R, W)
+    m = (np.where(lab, 0, S(.0, .09, d)) * S(.0, .07, ways[:, 0]) * S(.0, .06, ways[:, 2]) * o.get('folds', .5))[:, None]
+    low, fine = form + m * .8 * (fit_smooth(P, G, 40, .5, -.51) - form), form + m * (fit_smooth(P, G, 10, .5, -.51) - form)
+    high = tailor.detailed(fine, G, ways)
+    return fig, low, G, np.zeros(len(P)), arm, high, (low, lab, W)
+
+
 def build(g, src, out):
     t0 = time.time()
+    if g.get('sewn'):
+        fig, P, G, inner, arm, high, hung = cut_and_sew(g, src)
+        return finish(dict(g, pieces=[0]), fig, P, G, np.zeros(len(P), int), inner, arm, high, out, t0, hung=hung)
     d = dict(load(src / g['src']))
     if g.get('turn'):  # a figure that does not look at us
         a = np.radians(g['turn'])
@@ -183,10 +214,20 @@ def build(g, src, out):
     G = G[size[part[G[:, 0]]] > g.get('crumb', .03 if g['slot'] == 'bottom' else .02 if g['kind'] == 'top' else .005) * size.max()]
     ix, inv = np.unique(G, return_inverse=True)
     P, on, inner, G = P[ix], on[ix], inner[ix], inv.reshape(-1, 3)
-    n0 = len(G)
+    lab = None
     if g['kind'] == 'top' and in_arm.any():
-        hv = cKDTree(V[np.unique(F)])
-        lab = np.isin(on, g['sleeves']) if g.get('sleeves') else in_arm[np.unique(F)][hv.query(P)[1]]
+        lab = np.isin(on, g['sleeves']) if g.get('sleeves') else in_arm[np.unique(F)][cKDTree(V[np.unique(F)]).query(P)[1]]
+    # ---- the cloth of the pictures
+    high = dict(V=V, F=F, UV=UV, N=unit(N), M=M, C=C, mats=d['mats'])
+    if g.get('plain'):  # an ornament of the source that is not wanted (a print, a patch): only the folds of the whole
+        high = dict(V=P, F=G, UV=np.zeros((len(P), 2)), N=vnormals(fit_smooth(P, G, 8), G), M=np.zeros(len(G), int), C=on[G[:, 0]], mats=[dict(base=None, normal=None, factor=np.ones(3))])
+    return finish(g, fig, P, G, on, inner, lab, high, out, t0, split, ramp, pit if g['kind'] == 'top' else None)
+
+
+def finish(g, fig, P, G, on, inner, lab, high, out, t0, split=None, ramp=None, pit=None, hung=None):
+    """One clean skin of cloth becomes the garment: light, unrolled, drawn, laid on the body, given its joints. `lab`: which points are sleeves."""
+    n0 = len(G)
+    if lab is not None:
         lab = patches(P, G, lab)
         rim = np.unique(G[(lab[G].sum(1) % 3) > 0])
         d_ = along(P, G, rim)
@@ -196,8 +237,6 @@ def build(g, src, out):
     tag = np.c_[sleeve_v, back, inner, np.where(P[:, 0] > 0, 1, 0)]
     if DEBUG:
         np.savez(out / f"{g['sex']}_{g['slot']}_{g['id']}_shell.npz", P=P, G=G, sleeve=sleeve_v)
-    N = unit(N)
-    P0, G0, on0 = P, G, on
     P, G, U, tag = thin(P, G, np.zeros((len(G), 3, 2)), tag, g.get('tris', 8000))
     comp = charts(P, G, (tag[:, 0] > 0)[G].mean(1) > .5, g['kind'] == 'legs' and not g.get('skirt'))
     P, G, U, tag = unroll(P, G, U, tag, comp, g.get('margin', .003))
@@ -209,9 +248,6 @@ def build(g, src, out):
     def sewn(X):
         return np.stack([np.bincount(twin, X[:, c]) / share for c in range(X.shape[1])], 1)[twin]
     # ---- pictures, in the pose the tailor drew
-    high = dict(V=V, F=F, UV=UV, N=N, M=M, C=C, mats=d['mats'])
-    if g.get('plain'):  # an ornament of the source that is not wanted (a print, a patch): only the folds of the whole
-        high = dict(V=P0, F=G0, UV=np.zeros((len(P0), 2)), N=vnormals(fit_smooth(P0, G0, 8), G0), M=np.zeros(len(G0), int), C=on0[G0[:, 0]], mats=[dict(base=None, normal=None, factor=np.ones(3))])
     ln = vnormals(P, G)
     maps = bake(dict(V=P, F=G, U=U, N=ln), high, size=g.get('px', 1024), reach=g.get('reach', .007), stitches=g.get('stitches', 1.))
     # which outer triangle lies over a point of the lining
@@ -235,7 +271,9 @@ def build(g, src, out):
     ua = np.abs(u1[:, 0] * u2[:, 1] - u1[:, 1] * u2[:, 0])
     note = f' {n0} -> , {comp.max() + 1} charts, layout {ua.sum() / 2:.2f}, seen {maps["used"].mean():.2f}'
     # ---- on the body
-    if g['kind'] == 'top':
+    if g.get('sewn'):
+        pass  # it hangs there already
+    elif g['kind'] == 'top':
         P, moved = fit.top(fig, P, sleeve, g, [])
     else:
         P, moved = fit.legs(fig, P, g, [])
@@ -260,13 +298,17 @@ def build(g, src, out):
             (a, na), (b, nb), (c, nc) = fig.gap(p, torso, look), fig.gap(p, limb, look), fig.gap(p, None, look)
             return np.where(s_, b, np.where(z_, a, c)), np.where(s_[:, None], nb, np.where(z_[:, None], na, nc))
         return f
-    P = sewn(fit.push(P, e, skin(), ease))
+    if not g.get('sewn'):
+        P = sewn(fit.push(P, e, skin(), ease))
     if g['kind'] == 'top':
-        W = fit.weights_top(fig, P, e, sleeve, tag[:, 1])
-        # once more with the arms down, as they hang most of the time
-        R = fit.rest(fig, P, W)
-        fig.stand('idle')
-        P = fit.put(fig, R, W)
+        if hung:  # its weights were found with the arms away from the body
+            W = fit.handed(*hung, P, sleeve > 0)
+        else:
+            W = fit.weights_top(fig, P, e, sleeve, tag[:, 1])
+        if not hung:  # once more with the arms down, as they hang most of the time
+            R = fit.rest(fig, P, W)
+            fig.stand('idle')
+            P = fit.put(fig, R, W)
         stage.append(('down', P.copy()))
         own, between = skin(), fit.Between(fig)
 
@@ -349,7 +391,7 @@ def paint(maps, dye, g):
     rng = np.random.default_rng(3)
     a = cv2.GaussianBlur(rng.normal(size=(size, size)).astype(np.float32), (0, 0), 1.1)
     b = cv2.GaussianBlur(rng.normal(size=(size, size)).astype(np.float32), (0, 0), 14)
-    col = col * (1 + .020 * a / a.std() + .012 * b / b.std())[..., None]
+    col = col * (1 + .020 * a / a.std() + g.get('uneven', .012) * b / b.std())[..., None]
     # the shade was taken with the arms down: what lies under them may not stay black when they go up
     s = cv2.medianBlur(maps['shade'].astype(np.float32), 5)[..., None]
     low = g.get('low', .55)

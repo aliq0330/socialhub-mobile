@@ -18,8 +18,8 @@ const only = process.argv[2] ? new RegExp(process.argv[2]) : null;
 
 /** What the avatar wears in the busts and the animations. */
 const DRESSED = {
-  female: { top: 'female_top_black_crop_tee', bottom: 'female_bottom_khaki_cargo', shoes: 'female_shoes_black_runners', hair: 'female_hair_blonde_bob', eyeColor: 'brown' },
-  male: { top: 'male_top_utility_jacket', bottom: 'male_bottom_washed_jeans', shoes: 'male_shoes_chelsea_boots', hair: 'male_hair_layered' },
+  female: { top: 'female_top_varsity_jacket', bottom: 'female_bottom_baggy_jeans', shoes: 'female_shoes_chunky_sneakers', hair: 'female_hair_long_layers', eyeColor: 'brown' },
+  male: { top: 'male_top_varsity_jacket', bottom: 'male_bottom_baggy_jeans', shoes: 'male_shoes_chunky_sneakers', hair: 'male_hair_layered' },
 };
 const HEIGHT = { female: 1.66, male: 1.78 };
 /** Top and bottom of a face's picture, metres. */
@@ -78,7 +78,7 @@ for (const c of CLOTHES) {
   const job = { name: c.id, clip: 'Idle', at: 0.05, turn, pitch, height: 420 };
   const h = HEIGHT[c.sex];
   // hair is shown on a face and shoes on feet, as large as the card (the owner, 2026-12-27); tops and bottoms on their own
-  if (c.slot === 'hair') jobs.push({ ...job, config: { ...createDefaultCreatorConfig(c.sex), top: DRESSED[c.sex].top, ...(c.sex === 'female' ? { eyeColor: 'brown' } : null), hair: c.id }, width: 580, close: { garment: c.id, top: h + 0.03, bottom: h - 0.3, floor: h - 0.5 } });
+  if (c.slot === 'hair') jobs.push({ ...job, config: { ...createDefaultCreatorConfig(c.sex), top: `${c.sex}_top_white_tee`, ...(c.sex === 'female' ? { eyeColor: 'brown' } : null), hair: c.id }, width: 580, close: { garment: c.id, top: h + 0.03, bottom: h - 0.3, floor: h - 0.5 } });
   else if (c.slot === 'shoes') jobs.push({ ...job, config: { ...createDefaultCreatorConfig(c.sex), shoes: c.id }, width: 580, close: { garment: c.id, top: 0.27, bottom: -0.13, floor: -0.13 }, shadow: true });
   else jobs.push({ ...job, config: { ...createDefaultCreatorConfig(c.sex), [c.slot]: c.id }, width: 480, box: [370, 372] });
 }
