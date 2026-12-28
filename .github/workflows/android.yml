@@ -37,9 +37,10 @@ jobs:
           key: gradle-android-${{ hashFiles('package-lock.json') }}
           restore-keys: gradle-android-
       - run: npm ci
-      - name: Android project, without over-the-air updates (they would replace this code with the published one)
+      - name: Android project, without over-the-air updates (they would replace this code with the published one) and without the iPhone's permission texts
+        # `locales` holds only iOS keys; written into Android's strings they stop its release lint (ExtraTranslation).
         run: |
-          node -e "const fs=require('fs');const a=JSON.parse(fs.readFileSync('app.json'));a.expo.updates={...a.expo.updates,enabled:false};fs.writeFileSync('app.json',JSON.stringify(a,null,2))"
+          node -e "const fs=require('fs');const a=JSON.parse(fs.readFileSync('app.json'));a.expo.updates={...a.expo.updates,enabled:false};delete a.expo.locales;fs.writeFileSync('app.json',JSON.stringify(a,null,2))"
           npx expo prebuild --platform android --no-install
       - name: Build
         working-directory: android
