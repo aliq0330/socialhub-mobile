@@ -49,7 +49,7 @@ function Seat({ info, me, tall, flat, motion }: { info: SeatInfo; me: string | n
     <View style={[styles.seat, tall ? styles.tall : null, flat ? styles.flat : null, { opacity: info.out ? 0.45 : 1 }]} accessible accessibilityLabel={`${name}, ${info.line}${info.score ? `, ${info.score}` : ''}`} accessibilityState={{ selected: info.active === true }}>
       {info.active ? <Animated.View style={[styles.halo, { borderColor: info.color }, halo]} pointerEvents="none" /> : null}
       <Animated.View style={[{ borderRadius: 99, borderWidth: 2.5, borderColor: info.color, padding: 1.5 }, info.active ? { backgroundColor: info.color, shadowColor: info.color, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } } : null, grow]}>
-        <Avatar name={personName(info.person)} uri={info.person.avatarUrl} userId={info.person.id} size={flat ? 24 : tall ? 28 : 32} />
+        <Avatar name={personName(info.person)} uri={info.person.avatarUrl} userId={info.person.id} size={flat ? 24 : tall ? 28 : 32} snug />
       </Animated.View>
       <View style={tall ? styles.wordsTall : styles.words}>
         <Text variant="captionStrong" numberOfLines={1}>{name}</Text>

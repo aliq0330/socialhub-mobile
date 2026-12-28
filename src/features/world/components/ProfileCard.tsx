@@ -40,7 +40,7 @@ export function ProfileCard({ player, onClose, moderation, extra = [], canOpenPr
       {player ? (
         <>
           <View style={styles.head}>
-            <Avatar name={player.displayName} uri={player.avatarUrl ?? undefined} size={72} />
+            <Avatar name={player.displayName} userId={player.userId} uri={player.avatarUrl ?? undefined} size={72} />
             <Text variant="subheading">{player.displayName}</Text>
             {player.username ? <Text tone="muted">@{player.username}</Text> : null}
             <View style={styles.badges}>

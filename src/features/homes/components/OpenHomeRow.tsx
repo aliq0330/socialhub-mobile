@@ -10,7 +10,7 @@ export function OpenHomeRow({ home, busy, onVisit }: { home: OpenHome; busy: boo
     <ListItem
       title={home.name}
       subtitle={`${home.ownerName} · ${note}`}
-      leading={<Avatar name={home.ownerName} uri={home.ownerAvatar} size={44} />}
+      leading={<Avatar name={home.ownerName} userId={home.ownerId} uri={home.ownerAvatar} size={44} />}
       trailing={<Button compact variant="secondary" label={t('homes.visit.go')} loading={busy} onPress={() => onVisit(home.ownerId)} />}
       onPress={() => onVisit(home.ownerId)}
     />

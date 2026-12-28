@@ -42,7 +42,7 @@ export function InvitePanel({ send, inRoom, there }: { send: (userId: string) =>
           const name = f.displayName || f.username;
           return (
             <View key={f.userId} style={styles.row}>
-              <Avatar name={name} uri={f.avatarUrl} size={36} online={f.online} />
+              <Avatar name={name} userId={f.userId} uri={f.avatarUrl} size={36} online={f.online} />
               <Text variant="body" numberOfLines={1} style={styles.name}>{name}</Text>
               {inRoom.has(f.userId) ? (
                 <Badge label={there ?? t('games.invite.inRoom')} />

@@ -2430,7 +2430,19 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Ölçülen (masaüstü):** nikâh salonu "Düşük" → "Çok düşük": 0,59 → 0,34 milyon piksel, yaklaşık 180 bin → 129 bin üçgen; küçük pencerede 22 kareye karşı 11 ekran hesabı.
 - **Doğrulanması gerekiyor:** eski bir Android telefonda kare hızı, takılma ve görüntü (`perf_sample`, alan `world`, seviye `verylow`).
 
+## 10hc. Profil çerçeveleri bütün profil resimlerinde (2026-12-28, dal `claude/confident-cannon-fq42th`, sahibin isteği ve birleştirme onayı: "Çerçeveler bütün profil resmi olan yerlerde gözüküyor mu kontrol et ... duzelt ve merge et")
+- **Bulunan:** (1) 44'ten küçük resimlerde çerçeve hiç çizilmiyordu; (2) 20 yerde resme kişinin kimliği verilmiyordu (oyun davetleri, oda listesi, lobi, oyun sohbeti, skor tablosu, yarış sonuçları, Trivia, Hafıza, ev listesi, kapı çalma, haritadaki evler, 3D odadaki kişi kartı, engellenenler ve yönetim listeleri); (3) dört yerde bilerek kapalıydı (konuşma koltukları, paylaşma, bildirimler, ana sayfadaki sokak); (4) listede bilgisayar oyuncusu varsa sunucu sorunun tamamını reddediyor, kimsenin çerçevesi gelmiyordu; (5) bağlantı bir an koparsa ekranda duran resim bir daha sormuyordu.
+- **Yapılan:** hepsi düzeltildi. Oyuncu rengi, seçim ya da konuşma halkası olan yerlerde çerçeve halkanın içine sığar (`snug`). Sohbet başlığında çevrimiçi, çerçeveli resimde yeşil noktadır. Yeni testler: `avatarFrames.test.ts` (kimliksiz profil resmi eklenirse kırılır), `personQueue.test.ts`. Kural: RULES.md L.8.
+- **Doğrulama:** `tsc` temiz, `npm test` dosyaları 3309/3309, değişen dosyalarda ESLint 0 hata, `i18n:check` geçti; yedi çerçeve 22-52 boylarında ve oyun, okey, koltuk, bildirim, sokak bileşenlerinde masaüstü Chromium'da görüldü. Ekranların hepsi tek tek açılmadı. `WEB_TESTED`; gerçek hesapla ve telefonda denenmedi.
+- **Açık (sahibinin kararı):** sunucu, profili herkese açık olmayan bir yabancının çerçevesini söylemiyor (varsayılan "arkadaşlar"); fotoğrafı ise görünüyor. Gizlilik kuralı olduğu için sorulmadan değiştirilmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz otuz dokuzuncu kayıt)
+- **Görev:** Profil çerçeveleri bütün profil resimlerinde (bölüm 10hc).
+- **Önemli dosyalar:** `src/shared/components/Avatar.tsx`, `src/core/{personCache.ts,personQueue.ts}`, `src/shared/components/__tests__/avatarFrames.test.ts`
+- **Son durum:** PR #251. Yabancıların çerçevesi için sahibinin gizlilik kararı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuz sekizinci kayıt)
 - **Görev:** Eski Android telefonlar için "Çok düşük" seviyesi, grafik kalitesi mekân içinden (bölüm 10hb).
 - **Önemli dosyalar:** `src/features/world/rendering/three/{quality.ts,ThreeWorldView.tsx,venue/*}`, `src/features/world/{hooks/useWorldEngine.ts,screens/WorldScreen.tsx,components/GraphicsMenu.tsx}`, `src/store/settingsStore.ts`

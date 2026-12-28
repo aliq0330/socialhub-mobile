@@ -29,8 +29,10 @@ interface AvatarProps {
   square?: boolean;
   /** Lime ring (selected, or online). */
   ring?: boolean;
-  /** The profile frame to draw (item id): the person's own when left out, none with `null`. */
-  frame?: string | null;
+  /** The profile frame to draw (item id), to show one in the store. Left out: the one the person wears. It is drawn at every size, everywhere. */
+  frame?: string;
+  /** The frame stays (nearly) inside `size`: for a face that already has a ring around it which says something (a player's colour, chosen, talking). */
+  snug?: boolean;
   /** Background tone (index into `colors.accents`); picked from the person otherwise. */
   tone?: number;
 }
@@ -49,20 +51,19 @@ export function toneIndex(key: string, count: number): number {
   return h % count;
 }
 
-/** Below this a frame is only noise. */
-const FRAME_FROM = 44;
 /** With a frame the picture shrinks a little, so the frame reaches only an eighth of the size beyond its place in the layout. */
 const FRAMED = 0.8;
+const FRAMED_SNUG = 0.7;
 
-export function Avatar({ name, size: place = 40, online, uri, userId, sex, square, ring, frame, tone: fixedTone }: AvatarProps) {
+export function Avatar({ name, size: place = 40, online, uri, userId, sex, square, ring, frame, snug, tone: fixedTone }: AvatarProps) {
   const t = useT();
   const { colors } = useTheme();
   const portrait = square ? null : demoPortrait(userId);
   const loaded = useFaceSex(uri || sex || square || portrait ? null : userId);
   const face = sex ?? loaded;
-  const worn = useFrameOf(square || place < FRAME_FROM || frame !== undefined ? null : userId);
-  const art = place < FRAME_FROM || square ? undefined : FRAME_ART[frame ?? worn ?? ''];
-  const size = art ? Math.round(place * FRAMED) : place;
+  const worn = useFrameOf(square || frame ? null : userId);
+  const art = square ? undefined : FRAME_ART[frame ?? worn ?? ''];
+  const size = art ? Math.round(place * (snug ? FRAMED_SNUG : FRAMED)) : place;
   const r = square ? Math.round(size / 3) : size / 2;
   const tone = colors.accents[(fixedTone ?? toneIndex(userId || name, colors.accents.length)) % colors.accents.length]!;
   const inner = { position: 'absolute' as const, width: size, height: size, borderRadius: r };

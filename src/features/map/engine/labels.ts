@@ -15,6 +15,8 @@ export interface Sign {
   note?: string;
   /** A face (homes). */
   picture?: string | null;
+  /** Whose face it is, for their profile frame. */
+  person?: string;
   /** Points wide (roughly) at full size. */
   wide: number;
 }

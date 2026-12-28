@@ -34,11 +34,15 @@ Boards: `xp`, `wins`, `coins` (coins = `earned_play` ledger entries only, so spe
 - The garage "equip" is stored on the server (profile/public profile); the lobby car choice is restricted to owned cars but is a separate preference.
 
 ## Frames and gifts with pictures (2026-12-22, migration `20270102000000_frames_and_gifts.sql`)
-- The profile frame a person wears is drawn round their picture everywhere the shared `Avatar` is 44 or larger (lists, podium, profile, friends), as a 3D picture:
+- The profile frame a person wears is drawn round their picture at every size, everywhere the shared `Avatar` stands for a person (since 2026-12-28; before only from 44 up), as a 3D picture:
   `FRAME_ART` in `src/core/frames` (item id -> `assets/art/frames/*.webp`). An id without a picture is not drawn, so a new frame needs the item, its coin rule, its store
   row, a translation **and** a picture.
 - `people_frames(uuid[])` answers which of up to 200 people wear which frame, only for profiles the caller may see (`can_view_profile`). The phone asks once per person and run
-  (`src/core/personCache.ts`, the same cache as the faces); my own changes at once.
+  (`src/core/personCache.ts`, the same cache as the faces); my own changes at once. Ids that are no account (computer players) are never sent, because one of them would fail the
+  question for everybody; a failed question is asked again up to three times (`personQueue.ts`).
+- Every `<Avatar>` of a person passes `userId`; `src/shared/components/__tests__/avatarFrames.test.ts` fails otherwise. Where a ring round the face says something (a player's colour,
+  chosen, talking) `snug` keeps the frame inside it. Not framed: groups, communities, and the profile pages, which show the 3D avatar instead of a picture.
+- Known limit: a stranger's photo is visible in a game or a room, but their frame only if their profile is public (the default is friends).
 - New in the store: spring and ice (450 coins), flame (600 coins, level 5). Neon 300, gold 800 and champion (25 wins) are unchanged.
 - The mascot's frame, id `global_frame_limo`, drawn as Catpa the cat since 2026-12-27 (300 coins, no level; migration `20270103000000_frame_limo.sql`, owner's price of 2026-12-22).
 - New gifts: cake (80) and rocket (500). Every gift has a picture (`giftArt.ts`); giving or opening one fills the screen for 2.4 seconds (`GiftBurst`), led by the `animation` key of

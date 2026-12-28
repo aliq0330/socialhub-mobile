@@ -53,7 +53,7 @@ export function ShareToChatPanel({ roomId }: { roomId: string }) {
         {conversations.isSuccess && list.length === 0 ? <Text variant="body" tone="secondary">{t('games.share.empty')}</Text> : null}
         {list.map((c) => (
           <View key={c.id} style={styles.row}>
-            <Avatar name={c.title} uri={c.avatarUrl} size={36} />
+            <Avatar name={c.title} userId={c.otherUserId} uri={c.avatarUrl} size={36} />
             <Text variant="body" numberOfLines={1} style={styles.name}>{c.title}</Text>
             {sent.has(c.id) ? (
               <Badge label={t('games.share.sent')} tone="primary" icon="checkmark" />

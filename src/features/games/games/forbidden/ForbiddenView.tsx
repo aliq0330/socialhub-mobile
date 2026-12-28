@@ -168,7 +168,7 @@ export function ForbiddenView({ session, me, playing, offset, act, onLeave, conn
             <View style={styles.grow}>
               <Text variant="captionStrong" numberOfLines={1} style={{ color: TEAMS[i] }}>{mine === i ? t('arcade.forbidden.yourTeam', { team: teamName(i) }) : teamName(i)}</Text>
               <View style={{ flexDirection: 'row', marginTop: 2 }}>
-                {v.teams[i].map((id) => <View key={id} style={{ marginRight: -4, borderRadius: 16, borderWidth: 2.5, borderColor: id === v.speaker && !over ? TEAMS[i] : colors.surface, opacity: v.gone.includes(id) ? 0.35 : 1 }}><Avatar name={personName(person(id))} uri={person(id)?.avatarUrl ?? null} userId={id} size={25} /></View>)}
+                {v.teams[i].map((id) => <View key={id} style={{ marginRight: -4, borderRadius: 16, borderWidth: 2.5, borderColor: id === v.speaker && !over ? TEAMS[i] : colors.surface, opacity: v.gone.includes(id) ? 0.35 : 1 }}><Avatar name={personName(person(id))} uri={person(id)?.avatarUrl ?? null} userId={id} size={25} snug /></View>)}
               </View>
             </View>
             <Pop k={v.points[i]} still={!motion}><Text maxFontSizeMultiplier={1.1} style={{ fontFamily: typography.heading.fontFamily, fontSize: 34, lineHeight: 46, color: TEAMS[i], fontVariant: ['tabular-nums'] }}>{v.points[i]}</Text></Pop>

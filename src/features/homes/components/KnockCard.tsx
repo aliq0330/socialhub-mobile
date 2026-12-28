@@ -15,7 +15,7 @@ export function KnockCard() {
     <Card>
       <View style={{ gap: 12 }} accessibilityLiveRegion="polite">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Avatar name={guest.name} uri={guest.avatarUrl} size={44} />
+          <Avatar name={guest.name} userId={guest.id} uri={guest.avatarUrl} size={44} />
           <View style={{ flex: 1 }}>
             <Text variant="bodyStrong" numberOfLines={2}>
               {t('homes.knock.at', { name: guest.name })}

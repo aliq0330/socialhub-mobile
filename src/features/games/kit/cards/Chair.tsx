@@ -39,7 +39,7 @@ export function Chair({ x, y, wide = 104, person, name, line, active, out, cards
             ))}
           </View>
         ) : null}
-        {person ? <Avatar name={personName(person)} uri={person.avatarUrl} userId={person.id} size={44} /> : (
+        {person ? <Avatar name={personName(person)} uri={person.avatarUrl} userId={person.id} size={44} snug /> : (
           <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceRaised, borderWidth: 1.5, borderColor: colors.border }}><Icon name="hardware-chip-outline" size={24} color={colors.primaryInk} /></View>
         )}
         {badge ? <View style={{ position: 'absolute', ...(flip ? { right: -10 } : { left: -10 }), bottom: -2, minWidth: 23, height: 23, borderRadius: 12, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary }}><Text style={{ fontSize: 13, lineHeight: 17, fontWeight: '800', color: colors.onPrimary, fontVariant: ['tabular-nums'] }}>{badge}</Text></View> : null}

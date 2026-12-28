@@ -170,7 +170,7 @@ function SendToChats({ share, text, onClose }: Pick<ShareSheetProps, 'share' | '
                 style={({ pressed }) => [styles.face, pressed && { opacity: 0.7 }]}
               >
                 <View style={[styles.ring, on && styles.ringOn]}>
-                  <Avatar name={target.name} userId={target.userId} uri={target.avatarUrl} size={FACE} frame={null} />
+                  <Avatar name={target.name} userId={target.userId} uri={target.avatarUrl} size={FACE} snug />
                   {on ? <View style={styles.tick}><Icon name="check" size={15} color={colors.onPrimary} /></View> : null}
                 </View>
                 <Text variant="caption" numberOfLines={1} style={styles.name}>{target.name}</Text>

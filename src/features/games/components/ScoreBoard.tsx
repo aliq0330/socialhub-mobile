@@ -28,7 +28,7 @@ export function ScoreBoard({ session, me, current, extra }: { session: SessionSn
           const note = extra?.(p.id) ?? null;
           return (
             <View key={p.id} style={[styles.row, current === p.id ? styles.current : null]}>
-              <Avatar name={personName(p)} uri={p.avatarUrl} size={28} />
+              <Avatar name={personName(p)} userId={p.id} uri={p.avatarUrl} size={28} />
               <View style={styles.name}>
                 <Text variant={p.id === me ? 'bodyStrong' : 'body'} tone={left ? 'muted' : 'primary'} numberOfLines={1}>
                   {p.id === me ? `${personName(p)} (${t('games.results.you')})` : personName(p)}
