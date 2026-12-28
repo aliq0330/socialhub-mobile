@@ -15,3 +15,6 @@ Nothing becomes `DEVICE_TESTED` through it. Look at the pictures: the script onl
 
 Start: Actions → "Android emulator" → Run workflow (once the file is on `main`), or push a change of `tools/android/` or of the workflow to a `claude/**` branch.
 The APKs of EAS hold only ARM code and are not what is tested here.
+
+**First run that reached the phone (2026-12-28):** the start page was fine, every 3D screen closed the app: `Didn't find a correct constructor` for expo-gl's view. Expo's Android template shrinks release builds with R8 and drops it.
+The test build now switches the shrinking off. Expo Go is not affected; **a store build of our own would be** (`docs/KNOWN_LIMITATIONS.md`).
