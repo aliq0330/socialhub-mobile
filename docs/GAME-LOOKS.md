@@ -58,7 +58,7 @@ The other arcade games: `games/<id>/look.ts`.
 ## Adding a look for a new game
 1. `games/<id>/look.ts` + a line in `games/looks.ts`; a new `LookArtId` needs its drawing in `LookArt.tsx`.
 2. A new typeface: check that it has ç ğ ı İ ö ş ü, add the `.ttf` and its licence to `assets/fonts/games/`, `THIRD_PARTY.md` and `gameFonts.ts`.
-3. Its card: colours in `colors.gameCards` (`src/core/theme/colors.ts`), a picture in `assets/art/covers/` (`docs/design/renkli-mockup/models.py`, licence row) and a line in `components/coverArt.ts`.
+3. Its card: colours in `colors.gameCards` (`src/core/theme/colors.ts`), a picture with a transparent ground in `assets/art/covers/` (never a photograph; `docs/design/renkli-mockup/models.py`, licence row) and a line in `components/coverArt.ts`.
 4. `npm test`: `games/__tests__/looks.test.ts` fails for a game without a look, two games sharing a colour/font/artwork, text under 4.5:1 contrast, or a font without a licence.
 
 ## Not proven

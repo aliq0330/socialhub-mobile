@@ -2279,7 +2279,20 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Denendi:** `tsc` temiz; `npm test` 3204 geçti, 0 kaldı (3 yeni: `social/__tests__/postLook.test.ts`, kuralı korur); `i18n:check` 63/63; `src/features/social` ESLint 0 hata; web derlemesi taklit sunucuyla headless Chromium'da (390x844, tr, koyu tema): beş sayfada aynı gönderi aynı ölçüde çıktı.
 - **Denenmedi:** iPhone ve Android; açık tema, İngilizce ve video gönderisi bu sayfalarda ayrıca açılmadı (kart ana sayfadakiyle aynı bileşen).
 
+## 10gl. Rüzgâr Kuryeleri'nin kapağı öbür oyunlar gibi (2026-12-28, dal `claude/dazzling-feynman-0yxwxf`, sahibin isteği ve birleştirme onayı: "Bitirince merge et")
+- **Durum:** `UI_ONLY`, telefonda **denenmedi**.
+- **Sorun:** kapak oyunun içinden kare bir fotoğraftı; kartın üstünde arka planıyla duruyordu. 38 kapağın saydamlığı ölçüldü: yalnız bu bozuktu.
+- **Çözüm:** kurye ve uçan kayağı Blender'da 3D oyuncak olarak çizildi (`docs/design/renkli-mockup/models.py`, `subway`), saydam zeminli `assets/art/covers/subway.webp` (24 KB). Aynı dosya kapağın kullanıldığı her yerde görünür (Oyunlar, telefonda oyna, mağaza, davet, geçmiş, grup, oyun sayfası). `tools/subway/pictures/take.mjs` artık kapağın üstüne yazmaz.
+- **Test:** her kapağın saydam zeminli olduğunu denetleyen test (eski resimle kaldığı görüldü). `npm test` 3202 geçti, 0 kaldı; `tsc` temiz.
+- **Denenmedi:** telefon; kart uygulama içinde açılmadı, resim yalnız kart renginin üstünde ve kart boyunda görüldü.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz yirmi dördüncü kayıt)
+- **Görev:** Rüzgâr Kuryeleri'nin kapağı (bölüm 10gl).
+- **Önemli dosyalar:** `assets/art/covers/subway.webp`, `docs/design/renkli-mockup/models.py`, `src/core/theme/__tests__/colorful.test.ts`
+- **Son durum:** bölüm 10gl; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi üçüncü kayıt)
 - **Görev:** Gönderi kartı her yerde ana sayfadaki gibi (bölüm 10gk).
 - **Önemli dosyalar:** `src/features/social/components/{PostCard,PostList,UserPostsSection}.tsx`, `src/features/social/screens/{TagScreen,CommunityPostsScreen}.tsx`, `RULES.md` C.14

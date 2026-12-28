@@ -48,7 +48,7 @@ src/features/games/games/subway/
   components/  SubwaySurface (GL view, worlds swapped in one context) SubwayGame (alone) RaceStage (race, fitting room) RideHud SubwayControls useRideSound
   screens/     SubwayGameScreen RideHome (home page over the film) SubwayLeaderboardScreen
   hud.ts       what the gauges show; each gauge listens to its own numbers, so the screen is not drawn again while riding
-tools/subway/build-verifier.mjs (npm run subway:verifier)   tools/subway/pictures/ (photographs for the cards, couriers, cover, store)
+tools/subway/build-verifier.mjs (npm run subway:verifier)   tools/subway/pictures/ (photographs for the courses, couriers, store; the game's cover is a 3D toy: `docs/design/renkli-mockup/models.py`)
 tools/games/music.py wind_*   tools/games/effects.py wind_*   (music and sounds, made by code)
 ```
 Everything in 3D is made by code: no model or texture file. The road (`rendering/path.ts`) and `COURSES[..].length / calm` belong together; a test

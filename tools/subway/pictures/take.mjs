@@ -1,5 +1,5 @@
 /**
- * Photographs of Rüzgâr Kuryeleri from its own scenes: the cards of the courses and the couriers (assets/art/subway), the cover of the game and the
+ * Photographs of Rüzgâr Kuryeleri from its own scenes: the cards of the courses and the couriers (assets/art/subway) and the
  * goods of its store (tools/store-pictures/out, put together by tools/store-pictures/sheets.mjs).
  *
  *   node tools/subway/pictures/take.mjs [name ...]        needs Playwright with Chromium; nothing of this is part of the app
@@ -27,11 +27,10 @@ export const STILLS = {
   rider_lodos: { ...face, course: 'canyon', rider: 'lodos', s: 200 },
   rider_karayel: { ...face, course: 'bosphorus', rider: 'karayel', s: 200 },
   rider_imbat: { ...face, course: 'canyon', rider: 'imbat', s: 200 },
-  cover: { width: 520, height: 520, course: 'canyon', rider: 'meltem', s: 300, pos: [1.6, 1.15, 3.5], at: [-0.1, 1.02, 0], fov: 44 },
   ...Object.fromEntries(Object.keys(SUITS).filter((v) => v !== 'lark').map((v) => [`subway_suit_${v}`, { ...good, suit: v, pos: [0.9, 1.7, 2.9], at: [0, 1.08, 0], fov: 38 }])),
   ...Object.fromEntries(Object.keys(JETS).filter((v) => v !== 'aqua').map((v) => [`subway_jet_${v}`, { ...good, jet: v, pos: [-1.9, 1.5, -4.4], at: [0.1, 0.7, 0.4], fov: 40 }])),
 };
-const place = (name) => (name === 'cover' ? 'assets/art/covers/subway.webp' : name.startsWith('subway_') ? `tools/store-pictures/out/${name}.webp` : `assets/art/subway/${name}.webp`);
+const place = (name) => (name.startsWith('subway_') ? `tools/store-pictures/out/${name}.webp` : `assets/art/subway/${name}.webp`);
 
 const names = process.argv.slice(2);
 const list = Object.keys(STILLS).filter((n) => !names.length || names.some((x) => n.startsWith(x)));
