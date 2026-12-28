@@ -6,7 +6,7 @@
 
 export type ConnectionPhase = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'suspended' | 'offline' | 'ended';
 
-export type EndReason = 'left' | 'kicked' | 'room_closed' | 'replaced' | 'banned' | 'removed' | 'failed';
+export type EndReason = 'left' | 'kicked' | 'room_closed' | 'replaced' | 'banned' | 'removed' | 'failed' | 'watch_off';
 
 export type ConnectionEvent =
   | { type: 'connect'; now: number }

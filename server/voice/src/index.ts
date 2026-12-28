@@ -1,5 +1,5 @@
 /**
- * SocialHub voice (docs/VOICE.md). A phone opens `wss://…/voice/<game room id>?k=<start of the app>` offering the protocols `sh1, <Supabase access token>`.
+ * SocialHub voice (docs/VOICE.md). A phone opens `wss://…/voice/<game room id>?k=<start of the app>` (`/voice/room/<id>`: a venue, `/voice/crew/<id>`: a group) offering the protocols `sh1, <Supabase access token>`.
  * The database says whether the person belongs to that room and which match is played; the games server says over a private binding (`TalkRules`) who may
  * talk to whom in the games where that matters. Then this server connects the phones with Cloudflare's SFU, each only with the voices it may hear. The
  * sound itself never passes through here.
@@ -9,7 +9,7 @@ import { WorkerEntrypoint } from 'cloudflare:workers';
 import { PING, PONG, RELAY_SUBPROTOCOL, CLOSE_NOT_MEMBER, CLOSE_STALE, CLOSE_TOKEN_EXPIRED, CLOSE_TOO_FAST, isUuid, readPair, tokenFromProtocols, userIdOfToken, isToken } from '../../../src/core/relay/wire.ts';
 import { readTalkWord, type TalkWord } from '../../../src/features/voice/talk/ears.ts';
 import { Hall, type Access, type SavedHall } from '../../../src/features/voice/talk/hall.ts';
-import { CLOSE_ELSEWHERE, INSTANCE, MAX_VOICE_FRAME, VOICE_PATH, readPhoneWord, type VoiceIce, type VoiceWord } from '../../../src/features/voice/talk/wire.ts';
+import { CLOSE_ELSEWHERE, INSTANCE, MAX_VOICE_FRAME, readPhoneWord, readVoicePath, type VoiceIce, type VoiceWord } from '../../../src/features/voice/talk/wire.ts';
 import { take, type Buckets } from '../../rooms/src/limits.ts';
 
 import { cloudflareSfu, turnServers } from './sfu.ts';
@@ -53,33 +53,35 @@ const KEEP_MS = 60 * 60_000;
 type Said = { access: Access; here: string[] } | 'no' | 'expired' | 'unknown';
 
 /** The database, asked with the person's own token (`voice_access`). */
-async function askDatabase(env: Env, token: string, room: string): Promise<Said> {
+async function askDatabase(env: Env, token: string, topic: string): Promise<Said> {
   try {
     const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/voice_access`, {
-      method: 'POST', headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: `game:${room}` }), signal: AbortSignal.timeout(6000),
+      method: 'POST', headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ topic }), signal: AbortSignal.timeout(6000),
     });
     if (r.status === 401) return 'expired';
     if (!r.ok) return 'unknown';
     const a = (await r.json()) as (Partial<Access> & { ok?: boolean; here?: string[] }) | null;
     if (a?.ok !== true) return 'no';
-    return { access: { stage: a.stage === 'playing' || a.stage === 'over' ? a.stage : 'lobby', session: a.session ?? null, judged: a.judged === true, role: a.role === 'spectator' ? 'spectator' : 'player', say: a.say === true, blocked: (a.blocked ?? []).filter((u) => isUuid(u)) }, here: a.here ?? [] };
+    return { access: { stage: a.stage === 'playing' || a.stage === 'over' ? a.stage : 'lobby', session: a.session ?? null, judged: a.judged === true, role: a.role === 'spectator' ? 'spectator' : 'player', say: a.say === true, blocked: (a.blocked ?? []).filter((u) => isUuid(u)), talkers: Array.isArray(a.talkers) ? a.talkers.filter((u) => isUuid(u)) : null }, here: a.here ?? [] };
   } catch {
     return 'unknown';
   }
 }
 
 const ready = (env: Env): boolean => !!env.SFU_APP && !!env.SFU_SECRET;
-const hallOf = (env: Env, room: string) => env.HALLS.get(env.HALLS.idFromName(`game:${room}`));
+/** `topic`: `game:<id>`, `room:<id>` or `crew:<id>`, as the database knows it. */
+const hallOf = (env: Env, topic: string) => env.HALLS.get(env.HALLS.idFromName(topic));
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === '/health') return new Response(`ok ${env.BUILD ?? 'dev'}`);
     if (url.pathname === '/status') return Response.json({ name: 'voice', ready: ready(env), turn: !!env.TURN_KEY && !!env.TURN_SECRET }, { headers: { 'Access-Control-Allow-Origin': '*' } });
-    const [, kind, room = '', ...rest] = url.pathname.split('/');
-    if (kind !== VOICE_PATH || rest.length > 0 || !isUuid(room)) return new Response('not found', { status: 404 });
+    const path = readVoicePath(url.pathname);
+    if (!path) return new Response('not found', { status: 404 });
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('expected websocket', { status: 426 });
     if (!ready(env)) return new Response('voice is not connected', { status: 503 });
+    const room = `${path.kind}:${path.id}`;
     const k = url.searchParams.get('k') ?? '';
     const token = tokenFromProtocols(request.headers.get('Sec-WebSocket-Protocol'));
     const user = token && userIdOfToken(token);
@@ -100,12 +102,12 @@ export class TalkRules extends WorkerEntrypoint<Env> {
   async tell(raw: unknown): Promise<boolean> {
     const word = readTalkWord(raw);
     if (!word || !ready(this.env)) return false;
-    const r = await hallOf(this.env, word.room).fetch('https://voice/rule', { method: 'POST', body: JSON.stringify(word) });
+    const r = await hallOf(this.env, `game:${word.room}`).fetch('https://voice/rule', { method: 'POST', body: JSON.stringify(word) });
     return r.ok;
   }
 }
 
-interface Meta { u: string; k: string; room: string; /** Joined at, last confirmed by the database. */ j: number; c: number }
+interface Meta { u: string; k: string; /** The topic. */ room: string; /** Joined at, last confirmed by the database. */ j: number; c: number }
 
 export class VoiceHall implements DurableObject {
   private readonly ctx: DurableObjectState;
@@ -240,7 +242,13 @@ export class VoiceHall implements DurableObject {
     if (ws.readyState === WebSocket.READY_STATE_OPEN) ws.serializeAttachment({ ...meta, c: Date.now() } satisfies Meta);
     this.hall.access(meta.u, said.access);
     // Somebody left or was thrown out: their own login decides, not this one's word.
-    for (const l of this.lines()) if (!said.here.includes(l.meta.u) && Date.now() - l.meta.c > ASIDE_MS) await this.look(l.ws, l.meta);
+    for (const l of this.lines()) {
+      if (said.here.includes(l.meta.u)) continue;
+      if (Date.now() - l.meta.c > ASIDE_MS) { await this.look(l.ws, l.meta); continue; }
+      // Too fresh to be doubted by this answer: asked about in a moment.
+      l.ws.serializeAttachment({ ...l.meta, c: 0 } satisfies Meta);
+      this.wind(Date.now() + ASIDE_MS);
+    }
   }
 
   /** One password for the whole room, renewed at half its life. */

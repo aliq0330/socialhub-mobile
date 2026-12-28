@@ -3,7 +3,10 @@
  * A frame is a JSON array `[kind, value]`; the packets inside are the same ones the Supabase channel carries (`protocol.ts`).
  *
  *   phone -> relay   ['m', MovePacket] ['e', EmotePacket] ['c', ControlEvent] ['a', accessToken] ['w', MovePacket] (going away: where I stand)
- *   relay -> phone   ['m', MovePacket] ['e', EmotePacket] ['c', ControlEvent] ['p', PresenceMember[]]
+ *   relay -> phone   ['m', MovePacket] ['e', EmotePacket] ['c', ControlEvent] ['p', PresenceMember[]] ['v', spectators] ['g', EmotePacket of a spectator]
+ *                    ['n', MovePacket[]] (to spectators: the movement of half a second)  ['q', 1] (say where you stand)
+ *
+ * A spectator has no body: they are counted, not listed; what they may send is an emote and their token.
  *
  * `ping` / `pong` are plain text (the relay answers them without waking up).
  *
@@ -67,14 +70,21 @@ export type RelayFrame =
   | { kind: 'm'; packet: unknown }
   | { kind: 'e'; packet: unknown }
   | { kind: 'c'; event: ControlEvent }
-  | { kind: 'p'; members: PresenceMember[] };
+  | { kind: 'p'; members: PresenceMember[] }
+  | { kind: 'v'; count: number }
+  | { kind: 'g'; packet: unknown }
+  | { kind: 'n'; packets: unknown[] }
+  | { kind: 'q' };
 
 /** What a phone accepts from the relay. Packets are validated again by the engine, as on the Supabase channel. */
 export function readRelayFrame(text: string): RelayFrame | null {
   const pair = readPair(text);
   if (!pair) return null;
   const [kind, value] = pair;
-  if (kind === 'm' || kind === 'e') return { kind, packet: value };
+  if (kind === 'm' || kind === 'e' || kind === 'g') return { kind, packet: value };
+  if (kind === 'v') return typeof value === 'number' && value >= 0 ? { kind, count: value } : null;
+  if (kind === 'n') return Array.isArray(value) ? { kind, packets: value } : null;
+  if (kind === 'q') return { kind };
   if (kind === 'c') {
     const event = readControl(value);
     return event ? { kind, event } : null;

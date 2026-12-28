@@ -82,3 +82,5 @@ export { plainScene } from './kit/stage/plain';
 export { planName, planOf, shareOf } from './kit/stage/plan';
 export { createRelief, easedShare } from './kit/stage/relief';
 export type { CatalogEntry, GameCategory, GameManifest } from './engine/types';
+/** The voice of my group over the whole app. */
+export { CrewRuntime } from './crew/CrewRuntime';

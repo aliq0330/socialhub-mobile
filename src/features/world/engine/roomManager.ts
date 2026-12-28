@@ -4,7 +4,7 @@ import type { JoinedRoom, RoomErrorCode, RoomResult, RoomSummary, WorldRoomServi
 import type { RoomId } from './types.ts';
 import { translate } from '../../../core/i18n/translate.ts';
 
-export type HeartbeatOutcome = { kind: 'ok'; status: RoomSummary['status']; hostId: string | null; clock?: RoomClock } | { kind: 'lapsed' } | { kind: 'transient' } | { kind: 'ended'; reason: EndReason };
+export type HeartbeatOutcome = { kind: 'ok'; status: RoomSummary['status']; hostId: string | null; clock?: RoomClock; rev?: number; watchers?: number } | { kind: 'lapsed' } | { kind: 'transient' } | { kind: 'ended'; reason: EndReason };
 
 /** Maps a backend error code on a heartbeat to what the session should do about it. */
 export function classifyHeartbeatError(code: RoomErrorCode): HeartbeatOutcome {
@@ -15,6 +15,8 @@ export function classifyHeartbeatError(code: RoomErrorCode): HeartbeatOutcome {
       return { kind: 'ended', reason: 'replaced' };
     case 'room_closed':
       return { kind: 'ended', reason: 'room_closed' };
+    case 'watch_off':
+      return { kind: 'ended', reason: 'watch_off' };
     case 'banned':
       return { kind: 'ended', reason: 'banned' };
     case 'removed':
@@ -47,24 +49,20 @@ export class RoomManager {
     return result;
   }
 
-  async join(roomId: RoomId, password?: string): Promise<RoomResult<JoinedRoom>> {
+  async join(roomId: RoomId, password?: string, watch = false): Promise<RoomResult<JoinedRoom>> {
     const cur = this.current;
-    if (cur && cur.room.id === roomId) return { ok: true, value: cur };
-    return this.adopt(await this.service.joinRoom(roomId, password));
+    if (cur && cur.room.id === roomId && (cur.watching ?? false) === watch) return { ok: true, value: cur };
+    return this.adopt(await this.service.joinRoom(roomId, password, watch));
   }
 
   async create(input: Parameters<WorldRoomService['createRoom']>[0]): Promise<RoomResult<JoinedRoom>> {
     return this.adopt(await this.service.createRoom(input));
   }
 
-  async quickJoin(venueId: string, capacity: number, newRoomName: string): Promise<RoomResult<JoinedRoom>> {
-    return this.adopt(await this.service.quickJoin(venueId, capacity, newRoomName));
-  }
-
   /** Re-enters the current room after the lease lapsed: new session id and epoch. */
   async rejoin(password?: string): Promise<RoomResult<JoinedRoom>> {
     if (!this.current) return { ok: false, code: 'not_in_room', message: translate('multiplayer.roomManager.roomRejoin') };
-    return this.adopt(await this.service.joinRoom(this.current.room.id, password));
+    return this.adopt(await this.service.joinRoom(this.current.room.id, password, this.current.watching ?? false));
   }
 
   async leave(): Promise<void> {

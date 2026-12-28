@@ -39,6 +39,7 @@ export const NOTIFICATION_PARAMS = {
   wedding_engagement_ended: ['sender_name'],
   wedding_ended: ['sender_name'],
   place_record_beaten: ['name'],
+  room_place: ['room_name'],
   home_door_open: ['friend_name'],
   land_expiring: ['days'],
   land_freed: [],

@@ -7,6 +7,16 @@ import type { EarNote } from './ears.ts';
  * sessions and tracks and never asks for somebody's voice: it says what it does with its own microphone and answers what the server offers.
  */
 export const VOICE_PATH = 'voice';
+/** Whose voices: a game room, a venue room (people talk from the seats), a group before a game. */
+export type VoiceKind = 'game' | 'room' | 'crew';
+/** `/voice/<id>` is a game (older apps know only that), `/voice/room/<id>` and `/voice/crew/<id>` the others. */
+export const voicePath = (kind: VoiceKind, id: string): string => (kind === 'game' ? `${VOICE_PATH}/${id}` : `${VOICE_PATH}/${kind}/${id}`);
+export function readVoicePath(pathname: string): { kind: VoiceKind; id: string } | null {
+  const [, first, ...rest] = pathname.split('/');
+  if (first !== VOICE_PATH || rest.length < 1 || rest.length > 2) return null;
+  const [kind, id] = rest.length === 1 ? ['game', rest[0]!] : [rest[0]!, rest[1]!];
+  return isUuid(id) && (kind === 'game' && rest.length === 1 || kind === 'room' || kind === 'crew') ? { kind: kind as VoiceKind, id } : null;
+}
 /** The same person opened the voice of this room somewhere else; that one goes on. */
 export const CLOSE_ELSEWHERE = 4410;
 /** Longest description of a connection a phone may send (they are about 2 KB). */

@@ -5,7 +5,8 @@ import type {
   ActResult, CatalogEntry, ChatInvite, FriendPlaying, GameAction, GameReward, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
   LeaderboardScope, QueueEntry, RoomMessage, RoomSnapshot, Visibility,
 } from '../engine/types.ts';
-import type { CrewAction, CrewState } from '../engine/crews.ts';
+import type { AvatarCreatorConfig } from '@/features/avatar/public';
+import type { CrewAction, CrewEmote, CrewLine, CrewState } from '../engine/crews.ts';
 import type { ChipMatch, ChipRoom, ChipsMe } from '../chips/engine.ts';
 import type { SubwayBoard, SubwayBoardKey, SubwayMode, SubwaySubmitResult } from '../games/subway/room.ts';
 import type { RunSetup } from '../games/subway/engine/rules.ts';
@@ -78,6 +79,17 @@ export interface GamesService {
   crew(): Promise<ServiceResult<CrewState>>;
   crewDo(action: CrewAction): Promise<ServiceResult<CrewState>>;
   crewInvite(userId: string): Promise<ServiceResult<string>>;
+  /** Which group I am in, without saying that I look at its page: for the group's voice, everywhere in the app. */
+  crewGlance(): Promise<ServiceResult<CrewState>>;
+  /** What everybody of my group looks like, by person: seen by the whole group, friends or not. */
+  crewAvatars(): Promise<ServiceResult<Record<string, AvatarCreatorConfig>>>;
+  /** Lines of the group's chat after the one with this number. */
+  crewChat(after: number): Promise<ServiceResult<CrewLine[]>>;
+  crewSay(body: string): Promise<ServiceResult<CrewLine>>;
+  /** News of a group: a line of the chat, or that something about it changed. */
+  crewLive(crewId: string, on: { line(l: CrewLine): void; changed(): void; status(live: boolean): void }): () => void;
+  /** Emotes and dances between the phones of a group; null without the relay. */
+  crewStage(crewId: string, onPacket: (raw: unknown) => void): { send(p: CrewEmote): void; close(): void } | null;
   queueStatus(): Promise<ServiceResult<QueueEntry | null>>;
   queueLeave(): Promise<ServiceResult<true>>;
 

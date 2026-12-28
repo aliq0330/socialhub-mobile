@@ -33,10 +33,10 @@ class Sim {
     return new MockRoomService(this.backend, MOCK_PLAYER(id));
   }
 
-  async enter(id: string, opts: { venue?: string; roomId?: string; capacity?: number } = {}): Promise<WorldEngine> {
+  async enter(id: string, opts: { venue?: string; roomId?: string; capacity?: number; watch?: boolean } = {}): Promise<WorldEngine> {
     const svc = this.service(id);
     const venue = opts.venue ?? 'park';
-    const res = opts.roomId ? await svc.joinRoom(opts.roomId) : await svc.quickJoin(venue, opts.capacity ?? 25, `${id}'s room`);
+    const res = opts.roomId ? await svc.joinRoom(opts.roomId, undefined, opts.watch) : await svc.createRoom({ venueId: venue, capacity: opts.capacity ?? 25, name: `${id}'s room`, access: 'public' });
     assert.ok(res.ok, JSON.stringify(res));
     const engine = new WorldEngine({
       layout: layouts.get(venue)!,
@@ -544,19 +544,84 @@ describe('room manager rules', () => {
   });
 });
 
-describe('adaptive send rate (docs/REALTIME-SYNC.md)', () => {
-  it('a small room keeps 80 ms; a room above 25 players slows its senders to 100 ms', async () => {
-    const small = new Sim();
-    const first = await small.enter('p0', { capacity: 50 });
-    for (let i = 1; i < 5; i += 1) await small.enter(`p${i}`, { roomId: first.rooms.current!.room.id });
-    await small.run(1500);
-    assert.equal(first.sender.options.intervalMs, 80);
+describe('a spectator', () => {
+  it('sees everybody, is seen by nobody, walks only on the own phone and cheers', async () => {
+    const s = new Sim();
+    const a = await s.enter('alice');
+    await s.run(400);
+    const w = await s.enter('wanda', { roomId: a.room!.room.id, watch: true });
+    await s.run(1500);
+    assert.equal(w.watching, true);
+    assert.deepEqual(s.others('wanda').map((p) => p.userId), ['alice']);
+    assert.deepEqual(s.others('alice'), []);
+    assert.equal(a.watchers, 1);
+    assert.equal(w.getRenderState().self.ghost, true);
+    const before = s.hub.sent;
+    w.setInput({ dx: 1, dz: 0, run: false });
+    await s.run(1000);
+    w.setInput({ dx: 0, dz: 0, run: false });
+    await s.run(500);
+    assert.equal(s.hub.sent, before, 'nothing about where the spectator walks');
+    assert.equal(w.sit(), false);
+    assert.equal(w.emote('dance_robot'), false, 'no body to dance with');
+    assert.equal(w.emote('eHeart'), true);
+    await s.run(300);
+    assert.deepEqual(s.ev('alice', 'watch_emote').map((e) => e.type === 'watch_emote' && [e.userId, e.emoteId]), [['wanda', 'eHeart']]);
+    assert.deepEqual(s.others('alice'), []);
+  });
+});
 
-    const big = new Sim();
-    const host = await big.enter('b0', { capacity: 50 });
-    for (let i = 1; i < 27; i += 1) await big.enter(`b${i}`, { roomId: host.rooms.current!.room.id });
-    await big.run(2500);
-    assert.equal(host.sender.options.intervalMs, 100, 'a 27-player room is above the 25 limit');
+describe('a walk by itself is told once', () => {
+  it('one message to go, one to arrive, and the others see the same walk', async () => {
+    const s = new Sim();
+    const a = await s.enter('alice', { venue: 'nightclub' });
+    await s.run(400);
+    const b = await s.enter('bob', { venue: 'nightclub', roomId: a.room!.room.id });
+    await s.run(1500);
+    const from = a.getRenderState().self;
+    const before = s.hub.sent;
+    assert.equal(a.goNear(from.x + 5, from.z - 2, 0.3), true);
+    const far: number[] = [];
+    let sentWalking = 0;
+    for (let i = 0; i < 300 && (i < 5 || a.getRenderState().self.movement === 'walk'); i += 1) {
+      await s.run(48);
+      const [me, seen] = [a.getRenderState().self, s.others('bob')[0]!];
+      far.push(Math.hypot(me.x - seen.x, me.z - seen.z));
+      sentWalking = s.hub.sent - before;
+    }
+    assert.ok(sentWalking <= 2, `sent ${sentWalking}`);
+    assert.ok(Math.hypot(a.getRenderState().self.x - from.x, a.getRenderState().self.z - from.z) > 3);
+    assert.ok(Math.max(...far) < 1.2, `drawn ${Math.max(...far)} m away`);
+    await s.run(1500);
+    const [me, seen] = [a.getRenderState().self, s.others('bob')[0]!];
+    assert.ok(Math.hypot(me.x - seen.x, me.z - seen.z) < 0.1);
+    assert.equal(seen.movement, 'idle');
+    assert.deepEqual(b.receiver.dropped.teleport ?? 0, 0);
+  });
+
+  it('taking over with the joystick half way is no jump', async () => {
+    const s = new Sim();
+    const a = await s.enter('alice', { venue: 'nightclub' });
+    await s.run(400);
+    await s.enter('bob', { venue: 'nightclub', roomId: a.room!.room.id });
+    await s.run(1500);
+    const from = a.getRenderState().self;
+    a.goNear(from.x + 6, from.z, 0.3);
+    await s.run(1200);
+    a.setInput({ dx: 0, dz: -1, run: false });
+    let last = s.others('bob')[0]!;
+    let quickest = 0;
+    for (let i = 0; i < 40; i += 1) {
+      await s.run(48);
+      const now = s.others('bob')[0]!;
+      quickest = Math.max(quickest, Math.hypot(now.x - last.x, now.z - last.z) / 0.048);
+      last = now;
+    }
+    assert.ok(quickest < 8, `${quickest} m/s`);
+    a.setInput({ dx: 0, dz: 0, run: false });
+    await s.run(1200);
+    const [me, seen] = [a.getRenderState().self, s.others('bob')[0]!];
+    assert.ok(Math.hypot(me.x - seen.x, me.z - seen.z) < 0.1);
   });
 });
 

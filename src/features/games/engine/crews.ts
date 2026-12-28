@@ -8,7 +8,7 @@ import type { GameManifest, Person } from './types.ts';
  */
 export const CREW_MOST = 4;
 
-export interface CrewMember { user: Person | null; userId: string; ready: boolean; /** The game this person would like. */ wish: string | null; /** Looking at the group right now. */ here: boolean }
+export interface CrewMember { user: Person | null; userId: string; ready: boolean; /** The game this person would like. */ wish: string | null; /** Their app is open. */ here: boolean; /** Somewhere else in the app: they hear that place, not the group. */ at: 'game' | 'venue' | null }
 export interface Crew {
   id: string;
   code: string;
@@ -42,10 +42,29 @@ export function mapCrewState(v: unknown): CrewState {
       id: c.id, code: str(c.code), leaderId: str(c.leader_id), gameId: strOrNull(c.game_id), fillSeats: bool(c.fill_seats), allowBots: bool(c.allow_bots),
       searching: c.status === 'searching', searchAt: strOrNull(c.search_at), ask: bool(c.ask),
       room: typeof r.id === 'string' ? { id: r.id, gameId: str(r.game_id), live: r.status === 'in_progress', at: str(r.at) } : null,
-      members: arr(c.members).map(obj).map((m) => ({ user: mapPerson(m.user), userId: str(m.user_id), ready: bool(m.ready), wish: strOrNull(m.wish), here: bool(m.here) })),
+      members: arr(c.members).map(obj).map((m) => ({ user: mapPerson(m.user), userId: str(m.user_id), ready: bool(m.ready), wish: strOrNull(m.wish), here: bool(m.here), at: m.at === 'game' || m.at === 'venue' ? m.at : null })),
     },
     invites: arr(s.invites).map(obj).map((i) => ({ id: str(i.id), sender: mapPerson(i.sender), gameId: strOrNull(i.game_id), people: num(i.people, 1) })),
   };
+}
+
+/** A line of the group's chat. */
+export interface CrewLine { id: number; userId: string; body: string; createdAt: string }
+export const mapCrewLine = (v: unknown): CrewLine => { const o = obj(v); return { id: Number(o.id) || 0, userId: str(o.user_id), body: str(o.body), createdAt: str(o.created_at) }; };
+/** New lines after the ones that are there; the newest hundred stay. */
+export function addCrewLines(have: readonly CrewLine[], more: readonly CrewLine[]): CrewLine[] {
+  const known = new Set(have.map((l) => l.id));
+  const fresh = more.filter((l) => l.id > 0 && !known.has(l.id));
+  return fresh.length === 0 ? (have as CrewLine[]) : [...have, ...fresh].sort((a, b) => a.id - b.id).slice(-100);
+}
+
+/** An emote or a dance on the group's stage: `n` counts up, so that the same one twice is seen twice; an empty `a` ends a dance. */
+export interface CrewEmote { u: string; a: string; n: number }
+/** What another phone of the group sent, or null. */
+export function readCrewEmote(raw: unknown, crew: Pick<Crew, 'members'>, me: string | null): CrewEmote | null {
+  const o = obj(raw);
+  if (typeof o.u !== 'string' || typeof o.a !== 'string' || typeof o.n !== 'number' || o.a.length > 32 || o.u === me) return null;
+  return crew.members.some((m) => m.userId === o.u) ? { u: o.u, a: o.a, n: o.n } : null;
 }
 
 export type CrewAction =

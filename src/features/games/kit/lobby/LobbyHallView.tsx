@@ -340,7 +340,7 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
       <RoomPeople
         open={panel === 'people'} layout={place} onClose={closePanel} title={t('common.shared.people')} count={`${readyCount}/${guests.length}`}
         people={guests.map((g) => ({ id: g.id, name: nameOf(g.id), uri: players.find((p) => p.userId === g.id)?.user?.avatarUrl, away: g.away, state: t(g.away ? 'games.lobby.offline' : g.ready ? 'games.lobby.ready' : 'games.lobby.notReady'), onPress: room.hostId === me && g.id !== me ? () => onPerson(g.id) : undefined }))}
-        more={{ key: 'more', icon: 'person-add', label: t('games.lobby.invite'), onPress: onPeople }}
+        more={[{ key: 'more', icon: 'person-add', label: t('games.lobby.invite'), onPress: onPeople }]}
       />
       <RoomMenu open={panel === 'menu'} layout={place} items={items} onClose={closePanel} />
       <RoomTop

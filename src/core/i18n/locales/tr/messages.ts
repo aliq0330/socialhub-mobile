@@ -387,6 +387,7 @@ export default {
     wedding_anniversary: '{{sender_name}} ile evliliğinizin {{months}}. ayı kutlu olsun',
     wedding_engagement_ended: '{{sender_name}} nişanı bozdu',
     wedding_ended: '{{sender_name}} evliliğinizi bitirdi',
+    room_place: '{{room_name}} odasında yer açıldı, şimdi girebilirsin',
     place_record_beaten: '{{name}} rekorunu kırdı, yerini geri al',
     home_knock: '{{sender_name}} evinin kapısını çalıyor',
     home_door_open: '{{friend_name}} seni evine aldı, içeri girebilirsin',

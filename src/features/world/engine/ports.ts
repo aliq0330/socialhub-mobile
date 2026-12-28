@@ -38,6 +38,12 @@ export interface TransportHandlers {
   onMove(raw: unknown): void;
   onEmote(raw: unknown): void;
   onControl(event: ControlEvent): void;
+  /** How many watch without a body. */
+  onWatchers?(count: number): void;
+  /** An emote of a spectator. */
+  onWatchEmote?(raw: unknown): void;
+  /** Somebody does not know yet where I stand. */
+  onAsked?(): void;
 }
 
 /**
@@ -46,7 +52,7 @@ export interface TransportHandlers {
  */
 export interface WorldTransport {
   /** Opens (or re-opens) the channel for the room and starts delivering to `handlers`. */
-  open(roomId: RoomId, self: { userId: string; epoch: number }, handlers: TransportHandlers): Promise<void>;
+  open(roomId: RoomId, self: { userId: string; epoch: number; /** Without a body: seen by nobody. */ watching?: boolean }, handlers: TransportHandlers): Promise<void>;
   close(): Promise<void>;
   sendMove(packet: MovePacket): void;
   sendEmote(packet: EmotePacket): void;
@@ -80,6 +86,14 @@ export type RoomErrorCode =
   | 'price_changed'
   | 'not_enough_coins'
   | 'room_too_long'
+  | 'watch_full'
+  | 'watch_off'
+  | 'watch_quiet'
+  | 'watching_only'
+  | 'seat_ask'
+  | 'seat_none'
+  | 'helpers_full'
+  | 'password_costs'
   | 'network'
   | 'unknown';
 
@@ -101,17 +115,27 @@ export interface RoomSummary {
   /** ISO times of the server; null or missing: the room has no clock. */
   expiresAt?: string | null;
   closingAt?: string | null;
+  /** Spectators now and at most, talking seats, friends of mine inside, and who runs it. */
+  watchers?: number;
+  watchMax?: number;
+  seats?: number;
+  mates?: number;
+  hostName?: string | null;
 }
 
-/** Opening a room of one's own: what it costs is shown first and sent back, so nobody pays a price they did not see. */
+/** Opening a room of one's own is free; a password costs coins: the price is shown first and sent back, so nobody pays one they did not see. */
 export interface NewRoom {
   venueId: string;
   name: string;
+  /** Homes choose it; every other venue has its own number. */
   capacity: number;
   access: RoomSummary['access'];
   password?: string;
   chat?: boolean;
-  hours?: number;
+  /** Talking seats (2, 4, 6, 8), whether one may simply sit down there, whether spectators are welcome. */
+  seats?: number;
+  seatFree?: boolean;
+  watch?: boolean;
   /** One id per try: a repeated request is not paid twice. */
   request?: string;
   expected?: number;
@@ -121,6 +145,9 @@ export interface HeartbeatNews {
   status: RoomSummary['status'];
   hostId: string | null;
   clock?: RoomClock;
+  /** Changes with everything about the seats; spectators now. */
+  rev?: number;
+  watchers?: number;
 }
 
 /** What to show of a venue's rooms. */
@@ -150,6 +177,8 @@ export interface JoinedRoom {
   sessionId: string;
   /** Monotonic number for this join, used as the movement epoch. */
   epoch: number;
+  /** I am here as a spectator. */
+  watching?: boolean;
   members: PlayerInfo[];
 }
 
@@ -163,8 +192,8 @@ export interface WorldRoomService {
   createRoom(input: NewRoom): Promise<RoomResult<JoinedRoom>>;
   /** More hours for one's own room. */
   extendRoom(roomId: RoomId, hours: number, request: string, expected: number): Promise<RoomResult<RoomClock>>;
-  joinRoom(roomId: RoomId, password?: string): Promise<RoomResult<JoinedRoom>>;
-  quickJoin(venueId: string, capacity: number, newRoomName: string): Promise<RoomResult<JoinedRoom>>;
+  /** `watch`: as a spectator. */
+  joinRoom(roomId: RoomId, password?: string, watch?: boolean): Promise<RoomResult<JoinedRoom>>;
   /** Goes into the home somebody built (the `homes` module); the backend finds or opens its room and asks the owner's privacy. */
   enterHome(ownerId: string): Promise<RoomResult<JoinedRoom>>;
   leaveRoom(roomId: RoomId): Promise<RoomResult<true>>;

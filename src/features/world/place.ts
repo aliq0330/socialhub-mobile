@@ -25,6 +25,8 @@ export interface PlaceContext {
   /** False in the demo: nothing of the server is there. */
   live: boolean;
   isHost: boolean;
+  /** I am here as a spectator: no table, no desk, no dance. */
+  ghost: boolean;
   clock: RoomClock | null;
   /** The last thing the server said about the place (`n` counts up): something has changed, look again. */
   news: PlaceNews;
@@ -61,6 +63,8 @@ export interface PlaceView {
   menu?: readonly HudAction[];
   /** The venue has its own tables: the general list of game tables is not offered. */
   ownTables?: boolean;
+  /** A film is on: whoever keeps order is offered to silence the talking seats, and to open them again afterwards. */
+  showing?: boolean;
   /** The buttons and the joystick go away (a film is on, a ceremony plays). */
   quiet?: boolean;
   /** Something no chat may lie over (YouTube's player), in points of the phone. */

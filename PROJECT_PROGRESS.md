@@ -2382,7 +2382,29 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Testler:** `hudLayout.test.ts` dört telefonda, dik ve yan, her butonu birbirine, sohbet alanına, panele ve çarka karşı ölçer.
 - **Doğrulanması gerekiyor:** telefonda gerçek klavye ile yazma (yan tutarken de), çentik ve alt çubuk boşlukları, başparmak erişimi, yürüme hızı; sinemada YouTube, düğün ve gece kulübü canlı odada (tarayıcıda açılmadı); ev ziyareti canlıda.
 
+## 10gx. Mockup: grup ekranında gerçek avatarlar (2026-12-28, dal `claude/amazing-mayer-zbz07x`, sahibin isteği: "bu grubu kişilerin gerçek avatarlarıni getiremez miyiz? ... İki ekrani mockupda göster")
+- **Durum:** yalnız mockup, uygulama kodu değişmedi; sahibinin seçimi bekleniyor. Tasarım: https://claude.ai/artifact/JKeCsEBvUPBwdTeiGa7jFt (Oyunlar sayfası, Grup yan, seçenek olarak Grup dik). Avatarlar uygulamanın kendi avatar motoruyla çizildi; kişiler, kıyafetler ve coin sayısı örnektir.
+- **Uygulanırsa:** görünüş verisi hazır (`useCreatorAvatarOf`, bekleme salonları kullanıyor); yeri `CrewSeats` / `CrewBar` / `GameGroupScreen`. Telefondaki hızı ölçülmedi.
+- **Koddan okunan yön bilgisi (38 oyun):** ilk açılışta yan 11 (Racing, Rüzgâr Kuryeleri, Okey, Dev Top, Yakan Top, Hırsız Polis, Körebe, Gemideki Hain, Ejderha Geçidi, Hangisi Sahte?, Kafa Topu); dik açılıp ayardan yan olabilen 5 (Basket Atışı, Mini Golf, Bowling, Şehrin Sahibi, Blöf); yalnız dik 22.
+
+## 10gy. Mekân odaları kişilerin, konuşma koltukları, izleyiciler; grup sahnede ve sesle birlikte geziyor (2026-12-28, dal `claude/amazing-mayer-zbz07x`, sahibin kararı ve birleştirme onayı: "Tamam hepsini bu şekilde yap kusursuzca premium bir iş çıkar ve en sonunda merge et")
+- **Durum:** `CODE_COMPLETE`, tarayıcıda gerçek yerel sunucularla denendi. Telefonda **denenmedi**. Migration `20270225000000_hosted_rooms.sql` (geri alması var) birleştirmeyle uygulanır.
+- **Mekânlar:** rastgele giriş ve sahipsiz odalar kalktı; kişi ücretsiz oda açar, sahibi ve en fazla iki yardımcısı yönetir. Kafe 12+28, oyun salonu ve gece kulübü 16+34, sinema ve nikâh salonu 20+30 (kişi + izleyici), ev ziyareti 8. En fazla 8 konuşma koltuğu; el kaldırma, susturma, kilit. İzleyici kendini saydam görür, kimseye çizilmez. Coin yalnız şifre ve ek süre için. Ayrıntı: `docs/PLACES.md` §2.
+- **Hareket:** saniyede 12,5 yerine 4 paket; yere, masaya, koltuğa dokununca yürüyüş tek mesaj (`docs/ROOMS-SERVER.md`).
+- **Grup:** gerçek avatarlar sahnede, dik açılır, düğmeyle yan döner; ifade halkası, yazışma, uygulamada gezerken süren ses (`docs/GAME-GROUPS.md`). Tek anda tek ses: oyun, mekân, grup (`docs/VOICE.md` §10).
+- **Denendi:** `local_hosted_rooms.mjs` 102/102 (CI'ya eklendi); CI'daki öbür veritabanı kontrolleri (17 betik) hatasız; `tools/live/venue.mjs` 15/15 ve `tools/live/group.mjs` 8/8 (dört ve üç telefon ekranı, gerçek Worker'lar ve gerçek WebRTC, SFU taklit); `tools/rooms/crowd.mjs` 16 kişi + 34 izleyici, bütün kontroller geçti; `tools/rooms/relay-check.mjs` 41; `tools/voice/live.mjs` mekân, sorun, kural, ses bölümleri hatasız.
+- **Denenmedi:** hiçbir telefon; gerçek Cloudflare SFU üzerinden duyulan mekân ve grup sesi; gerçek kişilerle dolu oda; telefonda 3D hız. Ses Expo Go'da çalışmaz (web'de çalışır; iPhone için kendi derlememiz ve ücretli Apple hesabı gerekir).
+- **Bilinen:** eski sürüm açık kalan telefon konuşma koltuklarını ve izleyicileri görmez, hareketi yeni sürümde biraz gecikmeli görünür. Sinemanın eski ortak programını okuyan kod duruyor, yeni oda açmaz.
+- **Bilerek yapılmadı:** yakınlığa göre ses, masaya özel ses, sinemada fısıltı, DJ anonsu, yüzlerce izleyicili yayın.
+- **Aynı gün gelen "Daha sade" düğmelerle (10gw) birleştirildi:** onun düzeni esas kaldı. Koltuklar oda adının altında (yan tutunca üst sırada), mikrofon, "Konuş" ya da "Söz iste" sağdaki düğmelerin altında, izleyicinin "Odaya gir"i büyük buton. `hudLayout.test.ts` koltuklu hâli de dört telefonda ölçer. Grup sohbetinde yazı kutusu panelin içindedir (`inline`).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz otuz beşinci kayıt)
+- **Görev:** Mekân odaları kişilerin, konuşma koltukları, izleyiciler; grup sahnesi ve grup sesi (bölüm 10gy).
+- **Önemli dosyalar:** `supabase/migrations/20270225000000_hosted_rooms.sql`, `src/features/world/{engine/seats.ts,components/useRoomTalk.tsx,screens/*}`, `src/features/games/crew/*`, `src/features/voice/live/turn.ts`, `server/{rooms,voice}/`, `tools/live/*`
+- **Son durum:** bölüm 10gy; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuz dördüncü kayıt)
 - **Görev:** "Daha sade" butonların uygulamaya geçirilmesi (bölüm 10gw).
 - **Önemli dosyalar:** `src/shared/venue/*`, `src/features/world/screens/WorldScreen.tsx`, `src/features/games/kit/lobby/LobbyHallView.tsx`, `src/features/places/components/*Place.tsx`, RULES.md C.9

@@ -25,7 +25,7 @@ import { weddingSeats } from './weddingHall.ts';
  */
 export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   makeLayout({
-    venueId: 'wedding-registry-office', width: 24, depth: 30, tier: 'medium', capacity: { default: 25, max: 60 }, theme: 'indoor',
+    venueId: 'wedding-registry-office', width: 24, depth: 30, tier: 'medium', capacity: { default: 20, max: 20 }, theme: 'indoor',
     colliders: venueSolids('wedding-registry-office'),
     spawns: spawnRows(0, -8.4, 3, 2),
     seats: weddingSeats(),
@@ -46,21 +46,21 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
     points: [point('stage', 'stage', 'Main stage', 0, 8.6, 4, 'stage'), point('bar', 'bar', 'Bar', -15.6, -16, 2.5), point('door', 'door', 'Gate', 0, -19, 2)],
   }),
   makeLayout({
-    venueId: 'cinema-hall', width: 22, depth: 26, tier: 'medium', capacity: { default: 25, max: 60 }, theme: 'indoor',
+    venueId: 'cinema-hall', width: 22, depth: 26, tier: 'medium', capacity: { default: 20, max: 20 }, theme: 'indoor',
     colliders: venueSolids('cinema-hall'),
     spawns: spawnRows(0, -4.6, 6, 1),
     seats: cinemaSeats(),
     points: [point('screen', 'screen', 'Screen', 0, 9.6, 3, 'screen'), point('door', 'door', 'Entrance', 0, -12, 1.6), point('snacks', 'shop', 'Snack bar', 7.4, -10.6, 1.8)],
   }),
   makeLayout({
-    venueId: 'nightclub', width: 28, depth: 28, tier: 'medium', capacity: { default: 30, max: 80 }, theme: 'stage',
+    venueId: 'nightclub', width: 28, depth: 28, tier: 'medium', capacity: { default: 16, max: 16 }, theme: 'stage',
     colliders: venueSolids('nightclub'),
     spawns: spawnRows(0, -7.6, 4, 2),
     seats: clubSeats(),
     points: [point('dj', 'stage', 'DJ booth', 0, 8.6, 2.5, 'stage'), point('bar', 'bar', 'Bar', 8.6, -1.2, 2.4, 'bar'), point('door', 'door', 'Entrance', 0, -13, 1.6)],
   }),
   makeLayout({
-    venueId: 'cafe', width: 13, depth: 13, tier: 'small', capacity: { default: 12, max: 24 }, theme: 'indoor',
+    venueId: 'cafe', width: 13, depth: 13, tier: 'small', capacity: { default: 12, max: 12 }, theme: 'indoor',
     colliders: venueSolids('cafe'),
     spawns: spawnRows(-0.4, -3.9, 4, 1),
     seats: cafeSeats(),
@@ -88,7 +88,7 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
     points: [point('pitch', 'game', 'Centre circle', 0, 0, 5, 'field'), point('gate', 'door', 'Main gate', -27.5, 0, 2)],
   }),
   makeLayout({
-    venueId: 'game-arcade', width: 30, depth: 24, tier: 'medium', capacity: { default: 20, max: 50 }, theme: 'indoor',
+    venueId: 'game-arcade', width: 30, depth: 24, tier: 'medium', capacity: { default: 16, max: 16 }, theme: 'indoor',
     colliders: venueSolids('game-arcade'),
     spawns: spawnRows(0, -7.2, 6, 1),
     seats: arcadeSeats(),
@@ -116,7 +116,7 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
     points: [point('desk', 'info', 'Reception', 0, 7.2, 2.2, 'lobby'), point('lift', 'door', 'Lift to rooftop', 12.6, 5.2, 1.8, 'rooftop'), point('door', 'door', 'Entrance', 0, -10.8, 1.6), point('games', 'game', 'Game table', -7.8, 6.2, 2, 'lobby')],
   }),
   makeLayout({
-    venueId: 'home', width: 14, depth: 12, tier: 'small', capacity: { default: 8, max: 15 }, theme: 'indoor',
+    venueId: 'home', width: 14, depth: 12, tier: 'small', capacity: { default: 8, max: 8 }, theme: 'indoor',
     colliders: venueSolids('home'),
     spawns: spawnRows(0, -1, 4, 1),
     seats: homeSeats(),

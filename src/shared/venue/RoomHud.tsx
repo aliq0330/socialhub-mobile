@@ -19,7 +19,8 @@ const createStyles = (t: Theme) => {
   const onPicture = { color: p.ink, textShadowColor: p.shade, textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 };
   return {
     row: { position: 'absolute' as const, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7 },
-    column: { position: 'absolute' as const, gap: 5 },
+    column: { position: 'absolute' as const, width: 240, gap: 5, alignItems: 'flex-end' as const },
+    seats: { position: 'absolute' as const, alignItems: 'center' as const },
     grow: { flex: 1, minWidth: 0 },
     title: { flex: 1, minWidth: 0, height: PAD_TALL - 6, paddingHorizontal: 5, justifyContent: 'center' as const },
     name: { ...onPicture, fontSize: 19, lineHeight: 24 },
@@ -80,6 +81,9 @@ interface TopProps {
   emotes?: 'column' | 'row' | 'face' | 'none';
   /** Buttons of the place itself (a home). */
   tools?: ReactNode;
+  /** The talking seats and my microphone (or the way to a seat). */
+  seats?: ReactNode;
+  mic?: ReactNode;
 }
 
 /** The picture is a little darker behind the words at the top. Under everything else of the room; a film goes without it. */
@@ -89,11 +93,11 @@ export function RoomShade({ layout }: { layout: HudLayout }) {
 }
 
 /** Way out and the room's name at the left; people, menu, expressions and moves at the right. */
-export function RoomTop({ layout, beside = false, title, info, copy, count, spokenPeople, open, onPeople, onMenu, onLeave, wheel, emotes = 'column', tools }: TopProps) {
+export function RoomTop({ layout, beside = false, title, info, copy, count, spokenPeople, open, onPeople, onMenu, onLeave, wheel, emotes = 'column', tools, seats, mic }: TopProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { pad } = useTheme().colors;
-  const pads = (['emoji', 'moves'] as const).slice(0, emotes === 'face' ? 1 : 2).map((page) => {
+  const pads = (['emoji', 'moves'] as const).slice(0, emotes === 'face' || wheel?.onlyEmoji ? 1 : 2).map((page) => {
     if (!wheel || emotes === 'none') return null;
     const active = wheel.open && (page === 'emoji') === (wheel.tab === 'emoji');
     return (
@@ -121,15 +125,19 @@ export function RoomTop({ layout, beside = false, title, info, copy, count, spok
         {beside ? <View style={styles.grow} pointerEvents="none" />
           : copy ? <Pressable style={styles.title} onPress={copy.onPress} accessibilityRole="button" accessibilityLabel={`${title}, ${info ?? ''}. ${copy.label}`}>{words}</Pressable>
           : <View style={styles.title} pointerEvents="none">{words}</View>}
+        {layout.wide && !beside && emotes !== 'row' && emotes !== 'face' ? seats : null}
         {layout.wide ? tools : null}
+        {layout.wide || emotes === 'face' ? mic : null}
         {emotes === 'row' || emotes === 'face' ? pads : null}
         <PadButton icon="crowd" label={spokenPeople} active={open === 'people'} onPress={onPeople} />
         <PadButton icon="menu" label={t('multiplayer.roomHud.more')} active={open === 'menu'} onPress={onMenu} />
       </View>
-      {open === 'none' && emotes === 'column' ? (
-        <View style={[styles.column, { top: layout.columnTop, left: layout.right - 52 }]} pointerEvents="box-none">
+      {!layout.wide && seats && emotes !== 'face' && open === 'none' ? <View style={[styles.seats, { top: layout.seats.top, left: layout.left, width: layout.seats.width }]} pointerEvents="box-none">{seats}</View> : null}
+      {open === 'none' && (emotes === 'column' || (emotes === 'none' && !layout.wide)) ? (
+        <View style={[styles.column, { top: layout.columnTop, left: layout.right - 240 }]} pointerEvents="box-none">
           {pads}
-          {layout.wide || wheel?.open ? null : tools}
+          {layout.wide || wheel?.open ? null : mic}
+          {layout.wide || wheel?.open || emotes === 'none' ? null : tools}
         </View>
       ) : null}
     </View>
@@ -274,6 +282,8 @@ interface BottomProps {
   steps: readonly HudStep[];
   /** More of that, drawn by the place itself, over the bars. */
   children?: ReactNode;
+  /** Upright: how many buttons more than expressions and moves stand at the right edge. */
+  below?: number;
   /** A film or a ceremony has the picture: only the chat button is left. */
   quiet?: boolean;
   /** The wheel is open: nothing lies in its way. */
@@ -285,7 +295,7 @@ export function RoomBottom(props: BottomProps) {
   return <KeyboardScreen style={StyleSheet.absoluteFill} pointerEvents="box-none"><Bottom {...props} /></KeyboardScreen>;
 }
 
-function Bottom({ layout, writer, unread, onChat, steps, children, quiet = false, covered = false }: BottomProps) {
+function Bottom({ layout, writer, unread, onChat, steps, children, below = children ? 2 : 0, quiet = false, covered = false }: BottomProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const keyboard = useKeyboardOpen();
@@ -305,7 +315,7 @@ function Bottom({ layout, writer, unread, onChat, steps, children, quiet = false
   return (
     <View style={{ flex: 1 }} pointerEvents="box-none" onLayout={(e) => setFull(e.nativeEvent.layout.width)}>
       {quiet || covered || (writing && wide) ? null : (
-        <View style={[styles.bars, { right: barsRight, top: layout.columnBottom + 8 + (children && !wide ? 2 * PAD_STEP : 0), bottom: big ? barsBottom : wide ? barsBottom : stepBottom, width: layout.steps.width }]} pointerEvents="box-none">
+        <View style={[styles.bars, { right: barsRight, top: layout.columnBottom + 8 + (wide ? 0 : below * PAD_STEP), bottom: big ? barsBottom : wide ? barsBottom : stepBottom, width: layout.steps.width }]} pointerEvents="box-none">
           {children}
           {small.map((s) => <PadBar key={s.key} step={s} />)}
         </View>
@@ -360,8 +370,8 @@ export function RoomMenu({ open, layout, items, onClose }: { open: boolean; layo
 
 export interface HudPerson { id: string; name: string; uri?: string | null; /** What they do, or whether they are ready. */ state: string; away?: boolean; onPress?: () => void }
 
-/** Who is in the room; `more` opens the full list (friends to call, the link). */
-export function RoomPeople({ open, layout, title, count, people, more, onClose }: { open: boolean; layout: HudLayout; title: string; count: string; people: readonly HudPerson[]; more: HudAction; onClose: () => void }) {
+/** Who is in the room; `more` opens the full list (friends to call, the link, who watches). */
+export function RoomPeople({ open, layout, title, count, people, more, onClose }: { open: boolean; layout: HudLayout; title: string; count: string; people: readonly HudPerson[]; more: readonly HudAction[]; onClose: () => void }) {
   const styles = useStyles(createStyles);
   return (
     <Under open={open} layout={layout} onClose={onClose}>
@@ -377,7 +387,7 @@ export function RoomPeople({ open, layout, title, count, people, more, onClose }
             <Text variant="caption" numberOfLines={1} style={styles.dim}>{p.state}</Text>
           </Pressable>
         ))}
-        <PanelRow action={more} onClose={onClose} />
+        {more.map((a) => <PanelRow key={a.key} action={a} onClose={onClose} />)}
       </ScrollView>
     </Under>
   );

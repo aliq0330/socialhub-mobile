@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 import { createRigFor, rigKeyOf, rigKeyOfRig, type CreatorAvatarRig } from '@/features/avatar';
 import { useTheme } from '@/core/theme';
-import { Button, ProgressBar, Text } from '@/shared/components';
+import { Button, Icon, ProgressBar, Text } from '@/shared/components';
 
 import { clipPace, type AvatarCreatorConfig } from '../../../avatar/public.ts';
 import { ReactionArt } from '@/shared/venue/EmoteArt';
@@ -21,6 +21,7 @@ import { filmCamera, screenRect, shotCamera } from './filmCamera';
 import { buildSeatRings, type SeatRings } from './seatRings';
 import { seatAt, type SeatSpot } from './seatSpots';
 import { createLoadLog, createPerfMeter, type LoadSummary, type PerfSnapshot } from './perfMeter';
+import { ghostOf, setSeeThrough } from './ghost';
 import { basicMaterial, contactShadowMaterial, disposeShared, geo, sceneClock } from './threeShared';
 import { createVenueLayer, type VenueState } from './venue/venueLayer';
 import { disposeStandIns, standInGeometry, standInMaterial } from './standIn';
@@ -45,6 +46,7 @@ const BOARD_WIDTH = 168;
 const BOARD_RANGE = 13;
 /** The colour of the ring on the floor where something can be done (a counter, a stage, a game table). */
 const POINT_RING = '#F5C542';
+const TALK_RING = '#3DF08A';
 
 /** What the performance overlay shows (refreshed about once a second while it is on). */
 interface PerfView extends PerfSnapshot {
@@ -77,6 +79,7 @@ interface Label {
   /** Reaction from the emote wheel, shown above the name. */
   reaction: string | null;
   self: boolean;
+  talks: boolean;
   /** Metres from you. */
   far: number;
 }
@@ -86,6 +89,8 @@ interface Slot {
   standIn: THREE.Mesh;
   /** Soft dark spot under the feet: the venues' own shadows are baked, a person's is this. */
   shadow: THREE.Mesh;
+  /** The ring under whoever is talking. */
+  talk: THREE.Mesh | null;
   standInKey: string;
   rig: CreatorAvatarRig | null;
   ready: boolean;
@@ -169,6 +174,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
   const surfaceRef = useRef<ReturnType<typeof surfaceSize> | null>(null);
   labelsRef.current = labels;
   const seatSpotsRef = useRef<SeatSpot[]>([]);
+  /** The place on my floor under a point of the phone, in the world's own coordinates. */
+  const groundRef = useRef<((x: number, y: number) => { x: number; z: number } | null) | null>(null);
 
   useEffect(() => {
     const ref = props.tapRef;
@@ -192,7 +199,14 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         return;
       }
       const seat = seatAt(seatSpotsRef.current, x, y);
-      if (seat) propsRef.current.onSelectSeat?.(seat);
+      if (seat) {
+        propsRef.current.onSelectSeat?.(seat);
+        return;
+      }
+      const p = propsRef.current;
+      const { minX, maxX, minZ, maxZ } = p.layout.bounds;
+      const spot = p.film || p.shot ? null : (groundRef.current?.(x, y) ?? null);
+      if (spot && spot.x > minX && spot.x < maxX && spot.z > minZ && spot.z < maxZ) p.onSelectGround?.(spot.x, spot.z);
     };
     ref.current = handler;
     return () => {
@@ -219,6 +233,13 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(62, gl.drawingBufferWidth / gl.drawingBufferHeight, CAMERA_NEAR, CAMERA_FAR);
+      groundRef.current = (x, y) => {
+        const { width: w, height: h, frame: f } = propsRef.current;
+        const to = new THREE.Vector3((x / w) * 2 - 1, 1 - (y / h) * 2, 0.5).unproject(camera).sub(camera.position).normalize();
+        const far = (groundHeight(decor, f.self.x, f.self.z) - camera.position.y) / to.y;
+        // the sky, or a floor so far off that a finger cannot mean one spot of it
+        return to.y < -0.02 && far > 0 && far < 22 ? { x: camera.position.x + to.x * far, z: -(camera.position.z + to.z * far) } : null;
+      };
       // two lights for people only: the venue carries its own, and lends these its colours where the player stands
       const hemi = new THREE.HemisphereLight('#ffffff', '#5a5f6e', 1.3);
       scene.add(hemi);
@@ -374,7 +395,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           const key = config.sex;
           let slot = slots.get(pl.userId);
           if (!slot) {
-            slot = { standIn: new THREE.Mesh(standInGeometry(avatarHeightM(config), false, standInColors(config)), standInMaterial()), shadow: new THREE.Mesh(geo.plane, contactShadowMaterial()), standInKey: key, rig: null, ready: false, busy: false, failed: false, clip: '', yaw: 0, placed: false, wantedAt: 0, sit: 0, x: pl.x, z: pl.z, speed: 0, gone: false };
+            slot = { standIn: new THREE.Mesh(standInGeometry(avatarHeightM(config), false, standInColors(config)), standInMaterial()), shadow: new THREE.Mesh(geo.plane, contactShadowMaterial()), standInKey: key, rig: null, ready: false, busy: false, failed: false, clip: '', yaw: 0, placed: false, wantedAt: 0, sit: 0, talk: null, x: pl.x, z: pl.z, speed: 0, gone: false };
             slots.set(pl.userId, slot);
             slot.shadow.rotation.x = -Math.PI / 2;
             slot.shadow.renderOrder = 3;
@@ -413,6 +434,23 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             slot.standIn.position.set(pl.x, sits ? gy + (seat && decor ? decor.seatTop(seat) : PLAIN_SEAT_HEIGHT) : gy, -pl.z);
           }
           slot.standIn.rotation.y = slot.yaw;
+          const talks = p.speaking?.has(pl.userId) ?? false;
+          if (talks && !slot.talk) {
+            slot.talk = new THREE.Mesh(geo.ring, basicMaterial(TALK_RING, 0.9));
+            slot.talk.rotation.x = -Math.PI / 2;
+            slot.talk.renderOrder = 4;
+            scene.add(slot.talk);
+          }
+          if (slot.talk) {
+            slot.talk.visible = talks;
+            slot.talk.position.set(pl.x, gy + 0.03, -pl.z);
+            slot.talk.scale.setScalar(0.62 + 0.07 * Math.sin(time * 7));
+          }
+          // a spectator sees only themselves, and sees through
+          const ghost = pl.ghost === true;
+          slot.standIn.material = ghost ? ghostOf(standInMaterial()) : standInMaterial();
+          slot.shadow.visible = !ghost;
+          if (slot.rig && slot.ready && (ghost || slot.rig.root.userData.seeThrough)) setSeeThrough(slot.rig.root, ghost);
           slot.shadow.position.set(pl.x, gy + 0.014, -pl.z);
           slot.shadow.scale.setScalar(pl.movement === 'sit' ? 1.15 : 0.95);
           if (slot.rig && showRig) {
@@ -453,6 +491,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         for (const [id, slot] of slots) {
           if (seen.has(id)) continue;
           scene.remove(slot.standIn, slot.shadow);
+          if (slot.talk) scene.remove(slot.talk);
           slot.gone = true;
           if (!slot.busy) freeRig(slot);
           slots.delete(id);
@@ -526,12 +565,13 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               emoji: EMOTE_ICON[pl.animation] ?? '',
               reaction: pl.reaction ?? null,
               self: pl.isSelf,
+              talks: p.speaking?.has(pl.userId) ?? false,
               far: distances.get(pl.userId) ?? 0,
             });
           }
           // a ceremony is a picture: no names over the heads, only what people throw in
           const shown = film ? [] : arrangeTags(p.shot ? next.filter((l) => l.reaction) : next, p.topEdge ?? 0);
-          const sig = shown.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.emoji}:${l.name}:${l.reaction ?? ''}`).join('|');
+          const sig = shown.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.emoji}:${l.name}:${l.reaction ?? ''}:${l.talks ? 1 : 0}`).join('|');
           if (sig !== signature) {
             signature = sig;
             setLabels(shown);
@@ -688,6 +728,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           accessibilityRole={l.self || !props.onSelectPlayer ? undefined : 'button'}
           accessibilityLabel={l.self ? t('common.shared.you') : t('multiplayer.threeWorldViewBase.open', { name: l.name })}
         >
+          {l.talks ? <Icon name="mic" size={12} color={TALK_RING} /> : null}
           <Text variant="caption" style={styles.tagText} numberOfLines={1}>
             {l.emoji ? `${l.emoji} ` : ''}
             {l.self ? t('common.shared.you') : l.name.length > 14 ? `${l.name.slice(0, 13)}…` : l.name}
@@ -739,8 +780,8 @@ const styles = StyleSheet.create({
   surface: { position: 'absolute', left: 0, top: 0 },
   loading: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32 },
   loadingBar: { width: '70%', maxWidth: 260 },
-  tag: { position: 'absolute', width: 120, alignItems: 'center', justifyContent: 'center', borderRadius: 10, paddingVertical: 2, paddingHorizontal: 6 },
-  tagText: { color: '#FFFFFF' },
+  tag: { position: 'absolute', width: 120, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', borderRadius: 10, paddingVertical: 2, paddingHorizontal: 6 },
+  tagText: { color: '#FFFFFF', flexShrink: 1 },
   reaction: { position: 'absolute', width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   sign: { position: 'absolute', width: 140, alignItems: 'center' },
   signText: { color: '#5A3D2B', backgroundColor: 'rgba(247,241,230,0.92)', borderColor: '#D9B25F', borderWidth: 1, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },

@@ -13,6 +13,8 @@ const CODES: readonly string[] = [
   'home_closed',
   // rooms that cost coins and end
   'venue_closed', 'room_time_up', 'price_changed', 'not_enough_coins', 'room_too_long',
+  // rooms people run themselves
+  'watch_full', 'watch_off', 'watch_quiet', 'watching_only', 'seat_ask', 'seat_none', 'helpers_full', 'password_costs',
 ];
 
 const MESSAGES: Record<string, string> = {
@@ -49,6 +51,14 @@ const MESSAGES: Record<string, string> = {
   get price_changed() { return translate('multiplayer.errors.priceChanged'); },
   get not_enough_coins() { return translate('multiplayer.errors.notEnoughCoins'); },
   get room_too_long() { return translate('multiplayer.errors.roomTooLong'); },
+  get watch_full() { return translate('multiplayer.errors.watchFull'); },
+  get watch_off() { return translate('multiplayer.errors.watchOff'); },
+  get watch_quiet() { return translate('multiplayer.errors.watchQuiet'); },
+  get watching_only() { return translate('multiplayer.errors.watchingOnly'); },
+  get seat_ask() { return translate('multiplayer.errors.seatAsk'); },
+  get seat_none() { return translate('multiplayer.errors.seatNone'); },
+  get helpers_full() { return translate('multiplayer.errors.helpersFull'); },
+  get password_costs() { return translate('multiplayer.errors.passwordCosts'); },
   get network() { return translate('multiplayer.errors.internetConnectionServerCouldReached'); },
   get unknown() { return translate('common.shared.somethingWentWrongPleaseTry'); },
 };

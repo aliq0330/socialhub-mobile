@@ -1,4 +1,4 @@
-import { OPEN, WAITING, WATCHING, hears, type Ears, type TalkWord } from './ears.ts';
+import { LISTENING, OPEN, WAITING, WATCHING, hears, type Ears, type TalkWord } from './ears.ts';
 import { CLOSE_ELSEWHERE, DEAF, MIC, NEAR, type PhoneWord, type VoiceIce, type VoiceWord } from './wire.ts';
 
 /**
@@ -28,6 +28,8 @@ export interface Access {
   say: boolean;
   /** Everybody in the room with whom one of the two has blocked the other. */
   blocked: string[];
+  /** Venues: whoever is not in this list only listens. Null: everybody may talk. */
+  talkers?: string[] | null;
 }
 
 interface Published { session: string; name: string; mid: string; ready: boolean; n: number }
@@ -59,7 +61,7 @@ interface Member {
   quietAt: number | null;
   awayAt: number | null;
 }
-export interface SavedHall { stage: Access['stage']; session: string | null; judged: boolean; rule: TalkWord | null; members: Member[] }
+export interface SavedHall { stage: Access['stage']; session: string | null; judged: boolean; rule: TalkWord | null; members: Member[]; talkers?: string[] | null }
 
 export interface HallOptions {
   sfu: Sfu;
@@ -72,7 +74,7 @@ export interface HallOptions {
   saved?: SavedHall | null;
 }
 
-export const MOST_VOICES = 40;
+export const MOST_VOICES = 64;
 /** A line may be broken this long before the others stop hearing that phone's connection. */
 export const AWAY_MS = 15_000;
 /** A closed microphone keeps its place this long (the SFU forgets a silent track after 30 s): opening it again is immediate. */
@@ -93,6 +95,7 @@ export class Hall {
   private session: string | null = null;
   private judged = false;
   private rule: TalkWord | null = null;
+  private talkers: string[] | null = null;
   private readonly members = new Map<string, Member>();
   /** What each phone was told last, so that nothing is said twice. */
   private readonly told = new Map<string, string>();
@@ -104,10 +107,11 @@ export class Hall {
     this.o = o;
     if (!o.saved) return;
     ({ stage: this.stage, session: this.session, judged: this.judged, rule: this.rule } = o.saved);
+    this.talkers = o.saved.talkers ?? null;
     for (const m of o.saved.members) this.members.set(m.u, m);
   }
 
-  save(): SavedHall { return { stage: this.stage, session: this.session, judged: this.judged, rule: this.rule, members: [...this.members.values()] }; }
+  save(): SavedHall { return { stage: this.stage, session: this.session, judged: this.judged, rule: this.rule, members: [...this.members.values()], ...(this.talkers ? { talkers: this.talkers } : {}) }; }
   get size(): number { return this.members.size; }
   stats(): { people: number; open: number; subs: number } {
     const all = [...this.members.values()];
@@ -116,6 +120,7 @@ export class Hall {
 
   // ------------------------------------------------------------------ who may
   private ears(m: Member): Ears {
+    if (this.talkers) return this.talkers.includes(m.u) ? OPEN : LISTENING;
     if (this.stage !== 'playing') return OPEN;
     if (!this.judged) return m.role === 'spectator' ? WATCHING : OPEN;
     if (!this.rule || this.rule.session !== this.session) return WAITING;
@@ -171,6 +176,7 @@ export class Hall {
     this.stage = a.stage;
     this.session = a.session;
     this.judged = a.judged;
+    this.talkers = a.talkers ?? null;
     this.everyone();
   }
 
@@ -275,7 +281,8 @@ export class Hall {
   private tell(m: Member): void {
     if (!m.hi || m.awayAt !== null) return;
     const e = this.ears(m);
-    const list = [...this.members.values()].filter((y) => y !== m).map((y): [string, number] => {
+    // In a venue only the few on the seats matter: fifty people need no list of fifty.
+    const list = [...this.members.values()].filter((y) => y !== m && (!this.talkers || this.talkers.includes(y.u))).map((y): [string, number] => {
       const near = this.near(m, y);
       // Whose microphone is open is told only to those who may hear it: at night it would give the vampires away.
       return [y.u, (near && y.mic && y.up?.ready ? MIC : 0) | (near ? NEAR : 0) | (y.deaf ? DEAF : 0)];

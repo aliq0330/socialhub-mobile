@@ -63,15 +63,16 @@ function Shape({ width, tall, tone, pressed }: { width: number; tall: number; to
   );
 }
 
-/** One of the small buttons. `active`: what it opens is open. `dot`: something new waits behind it. */
-export function PadButton({ icon, label, active = false, dot = false, onPress }: { icon: PadIconName; label: string; active?: boolean; dot?: boolean; onPress: () => void }) {
+/** One of the small buttons. `active`: what it opens is open. `on`: it is switched on (my microphone). `dot`: something new waits behind it. */
+export function PadButton({ icon, label, active = false, on, dot = false, onPress }: { icon: PadIconName; label: string; active?: boolean; on?: boolean; dot?: boolean; onPress: () => void }) {
   const styles = useStyles(createStyles);
+  const { pad } = useTheme().colors;
   return (
-    <Pressable style={styles.small} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: active }}>
+    <Pressable style={styles.small} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={on === undefined ? { expanded: active } : { selected: on }}>
       {({ pressed }) => (
         <>
-          <Shape width={PAD} tall={PAD_TALL} tone={active ? 'on' : 'dark'} pressed={pressed} />
-          <View style={[styles.middle, pressed && { transform: [{ translateY: SINK }] }]}><PadIcon name={icon} size={26} /></View>
+          <Shape width={PAD} tall={PAD_TALL} tone={on ? 'lime' : active ? 'on' : 'dark'} pressed={pressed} />
+          <View style={[styles.middle, pressed && { transform: [{ translateY: SINK }] }]}><PadIcon name={icon} size={26} ink={on ? pad.limeInk : undefined} /></View>
           {dot ? <View style={styles.dot} /> : null}
         </>
       )}

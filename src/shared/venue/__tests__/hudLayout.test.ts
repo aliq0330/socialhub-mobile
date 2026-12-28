@@ -13,8 +13,8 @@ const PHONES = [
 
 for (const [name, a, b, up, side] of PHONES) {
   for (const [way, w, h, insets] of [['upright', a, b, up], ['sideways', b, a, side]] as const) {
-    describe(`room controls: ${name}, ${way}`, () => {
-      const l = hudLayout(w, h, insets);
+    for (const seats of [false, true]) describe(`room controls: ${name}, ${way}${seats ? ', with talking seats' : ''}`, () => {
+      const l = hudLayout(w, h, insets, seats);
       const wide = w > h;
       type Box = { x0: number; y0: number; x1: number; y1: number };
       const box = (left: number, top: number, width: number, height: number): Box => ({ x0: left, y0: top, x1: left + width, y1: top + height });
@@ -24,6 +24,7 @@ for (const [name, a, b, up, side] of PHONES) {
         people: box(l.right - PAD - PAD_STEP, l.top, PAD, PAD_TALL),
         menu: box(l.right - PAD, l.top, PAD, PAD_TALL),
         'expressions and moves': box(l.right - PAD, l.columnTop, PAD, l.columnBottom - l.columnTop),
+        ...(seats && !wide ? { 'talking seats': box(l.left, l.seats.top, l.seats.width, 58), microphone: box(l.right - PAD, l.columnBottom + 5, PAD, PAD_TALL) } : {}),
         stick: up(l.stick.left, l.stick.bottom, STICK, STICK),
         'chat bar': up(l.bar.left, l.bar.bottom, l.bar.width, BAR),
         'big button': up(l.right - BIG, l.steps.bottom, BIG, BIG_TALL),
@@ -60,6 +61,9 @@ for (const [name, a, b, up, side] of PHONES) {
           assert.ok(apart(tabs, buttons[n]!), `page switch on ${n}`);
           assert.ok(far(buttons[n]!) >= r, `wheel ${x},${y} r${r} on ${n}: ${far(buttons[n]!)}`);
         }
+      });
+      it('has eight talking seats side by side', () => {
+        if (seats) assert.ok(l.seats.width >= 8 * 30 + 7 * 7, String(l.seats.width));
       });
       it('shows the room beside the open chat', () => {
         if (l.chatWidth !== null) assert.ok(l.chatWidth < w * 0.55);

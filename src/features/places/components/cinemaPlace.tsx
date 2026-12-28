@@ -171,6 +171,7 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
   const line = video ? video.title : phase === 'on' && film ? t('places.cinema.running', { title: film.title }) : nextFilm && next ? (wait < 600_000 ? t('places.cinema.soon', { title: nextFilm.title, time: countdown(wait) }) : t('places.cinema.next', { title: nextFilm.title, time: formatTime(new Date(next.startsAt)) })) : canChoose ? t('places.youtube.invite') : t('places.cinema.hostChooses');
   return {
     quiet: watching,
+    showing: on,
     clear: watching && video ? { ...box, height: box.height + (chatOpen ? DESK + 6 : 0) } : null,
     scene: {
       film: watching ? { screen: SCREEN, onScreen: setRect, fit: video ? box : null } : null,
@@ -188,7 +189,7 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
       ...(canChoose && !on ? [{ key: 'choose', main: true, icon: 'video' as const, label: t('places.youtube.choose'), onPress: () => setSheet('programme') }] : []),
       ...(!sitting && on && !c.engine?.walkingToSeat ? [{ key: 'sit', main: true, icon: 'video' as const, label: t('places.cinema.sitAndWatch'), onPress: sitAndWatch }] : []),
       ...(sitting && away && on ? [{ key: 'watch', main: true, icon: 'eye' as const, label: t('places.cinema.watch'), onPress: () => setAway(false) }] : []),
-      ...(Math.hypot(self.x - SNACKS.x, self.z - SNACKS.z) < SNACKS.reach ? [{ key: 'treat', icon: 'cup' as const, label: t('places.treat.snacks'), onPress: () => setSheet('treat') }] : []),
+      ...(!c.ghost && Math.hypot(self.x - SNACKS.x, self.z - SNACKS.z) < SNACKS.reach ? [{ key: 'treat', icon: 'cup' as const, label: t('places.treat.snacks'), onPress: () => setSheet('treat') }] : []),
     ],
     picture: watching && video ? (
       <VideoLayer
@@ -232,7 +233,7 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
     ),
     menu: [
       { key: 'programme', icon: 'video', label: t(cinema && !cinema.open ? 'places.youtube.title' : 'places.cinema.programme'), onPress: () => setSheet('programme') },
-      { key: 'treat', icon: 'cafe', label: t('places.treat.snacks'), onPress: () => setSheet('treat') },
+      ...(c.ghost ? [] : [{ key: 'treat', icon: 'cafe' as const, label: t('places.treat.snacks'), onPress: () => setSheet('treat') }]),
     ],
   };
 }

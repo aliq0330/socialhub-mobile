@@ -28,6 +28,8 @@ const CHAT_WIDTH = 326;
 const PANEL_WIDTH = 262;
 /** Narrowest bar for something that can be done here ("Sit" beside the chat bar). */
 const STEP_MIN = 128;
+/** Upright, the row of the talking seats (a face with its name) lies under the row at the top. */
+const SEATS = 64;
 
 export interface HudLayout {
   wide: boolean;
@@ -35,8 +37,10 @@ export interface HudLayout {
   left: number;
   right: number;
   top: number;
-  /** Lower edge of the row at the top: names and bubbles stay below it. */
+  /** Lower edge of what stands at the top: names and bubbles stay below it. */
   topEdge: number;
+  /** The talking seats: upright under the row at the top, in landscape in it. */
+  seats: { top: number; width: number };
   /** Expressions and moves, under the row at the right edge. */
   columnTop: number;
   columnBottom: number;
@@ -62,12 +66,14 @@ export const LINE = 22;
 /** How many lines have room over something that nothing may lie on (`until`, YouTube's player), under `notes` points of notices. */
 export const linesThatFit = (l: HudLayout, until: number, notes: number): number => Math.max(0, Math.min(l.feed.lines, Math.floor((until - 6 - l.feed.top - notes) / LINE)));
 
-export function hudLayout(width: number, height: number, insets: Insets): HudLayout {
+export function hudLayout(width: number, height: number, insets: Insets, seats = false): HudLayout {
   const wide = width > height;
   const left = insets.left + EDGE;
   const right = width - insets.right - EDGE;
   const top = Math.max(insets.top, wide ? 6 : 0) + (wide ? 6 : 4);
-  const topEdge = top + PAD_TALL;
+  const rowEdge = top + PAD_TALL;
+  const under = seats && !wide ? SEATS : 0;
+  const topEdge = rowEdge + under;
   const columnTop = topEdge + GAP - 2;
   const columnBottom = columnTop + PAD_STEP + PAD_TALL;
   const columnLeft = right - PAD;
@@ -88,14 +94,14 @@ export function hudLayout(width: number, height: number, insets: Insets): HudLay
   const feedTop = topEdge + 5;
   const feed = {
     left, top: feedTop, width: Math.min(FEED_WIDTH, columnLeft - 10 - left),
-    maxHeight: Math.round((wide ? stickTop - 8 : Math.min(stickTop - 8, height * 0.38)) - feedTop), lines: wide ? 2 : 3, typing: wide ? 2 : 5,
+    maxHeight: Math.round((wide ? stickTop - 8 : Math.min(stickTop - 8, height * 0.38 + under / 2)) - feedTop), lines: wide ? 2 : 3, typing: wide ? 2 : 5,
   };
 
   // The wheel lies under the row at the top, over the stick, and beside the two buttons that open it.
-  const under = wide ? bottom : stick.bottom + STICK + 10;
+  const floor = wide ? bottom : stick.bottom + STICK + 10;
   const tabsRight = columnLeft - 8;
   const build = (from: number): WheelGeometry => {
-    const w = wheelGeometry(width, height, from, under);
+    const w = wheelGeometry(width, height, from, floor);
     // in landscape it opens at the right, so one sees oneself dance
     if (wide) w.centreX = Math.round(Math.min(width * 0.75, tabsRight - Math.max(TABS_WIDTH / 2, w.radius + WHEEL_POP)));
     w.tabsLeft = Math.round(Math.max(insets.left + 4, Math.min(w.centreX - TABS_WIDTH / 2, tabsRight - TABS_WIDTH)));
@@ -107,8 +113,8 @@ export function hudLayout(width: number, height: number, insets: Insets): HudLay
   while (!wide && !free(wheel) && from < height * 0.5) wheel = build((from += 4));
 
   return {
-    wide, left, right, top, topEdge, columnTop, columnBottom, shade: wide ? 150 : top + 200, stick, feed, bar, steps,
-    wheel, panel: { top: topEdge + GAP, width: PANEL_WIDTH, maxHeight: Math.min(430, height - stepBottom - BIG_TALL - 10 - topEdge - GAP, wide ? 430 : stickTop - 8 - topEdge - GAP) },
+    wide, left, right, top, topEdge, seats: { top: rowEdge + 6, width: wide ? Math.min(400, right - left - 4 * PAD_STEP - 60) : right - left }, columnTop, columnBottom, shade: wide ? 150 : top + 200 + under, stick, feed, bar, steps,
+    wheel, panel: { top: rowEdge + GAP, width: PANEL_WIDTH, maxHeight: Math.min(430, height - stepBottom - BIG_TALL - 10 - rowEdge - GAP, wide ? 430 : stickTop - 8 - rowEdge - GAP) },
     chatWidth: wide ? insets.left + Math.min(CHAT_WIDTH, Math.round(width * 0.46)) : null,
     chatHeight: Math.round(Math.min(height * 0.51, height - topEdge - 90)),
   };

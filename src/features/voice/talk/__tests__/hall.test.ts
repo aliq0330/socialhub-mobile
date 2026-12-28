@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { WATCHING, inTeams, openTalk, readTalkWord, talkOf, type TalkWord } from '../ears.ts';
 import { AWAY_MS, Hall, MOST_VOICES, RESTING_MS, type Access, type Sfu } from '../hall.ts';
 import { tuneAnswer } from '../sdp.ts';
-import { MIC, NEAR, readPhoneWord, type FromVoice, type VoiceWord } from '../wire.ts';
+import { MIC, NEAR, readPhoneWord, readVoicePath, voicePath, type FromVoice, type VoiceWord } from '../wire.ts';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [A, B, C, D] = [id(1), id(2), id(3), id(4)] as const;
@@ -274,6 +274,27 @@ describe('lines and servers that break', () => {
     await w.pass(300);
     assert.deepEqual(hears(), [A, B]);
     assert.equal(w.hall.save().members.find((x) => x.u === C)!.down, line, 'the same connection all along');
+  });
+  it('lets a venue talk only from its seats', async () => {
+    const w = world();
+    const seats = (talkers: string[]) => access({ talkers });
+    for (const u of [A, B, C]) await w.enter(u, seats([A, B]));
+    await w.speak(A); await w.speak(C); await w.settle();
+    assert.deepEqual([w.hearing(A), w.hearing(B), w.hearing(C)], [[], [A], [A]]);
+    assert.deepEqual(w.last(C, 'who'), { say: false, note: 'listening', list: [[A, MIC | NEAR], [B, NEAR]] }, 'only the seats are listed');
+    // One phone asks again: the word counts for everybody.
+    w.hall.access(C, seats([B, C])); await w.settle();
+    assert.deepEqual([w.hearing(A), w.hearing(B), w.hearing(C)], [[C], [C], []]);
+    w.hall.access(B, seats([])); await w.settle();
+    assert.deepEqual([w.hearing(A), w.hearing(B), w.hearing(C)], [[], [], []], 'quiet for the film');
+    w.restart();
+    assert.deepEqual(w.hall.save().talkers, []);
+    w.hall.access(B, access({ talkers: null })); await w.settle();
+    assert.equal(w.last(A, 'who')!.say, true, 'a home: everybody');
+  });
+  it('knows whose voices an address means', () => {
+    for (const kind of ['game', 'room', 'crew'] as const) assert.deepEqual(readVoicePath(`/${voicePath(kind, A)}`), { kind, id: A });
+    for (const p of ['/voice', '/voice/x', `/voice/game/${A}`, `/voice/chat/${A}`, `/voice/room/${A}/x`, `/topic/${A}`]) assert.equal(readVoicePath(p), null);
   });
   it('says no when publishing fails, and when the room is full', async () => {
     const w = world({ publish: async () => { throw new Error('no'); } });

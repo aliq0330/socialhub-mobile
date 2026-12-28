@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatTime, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Avatar, Text } from '@/shared/components';
+import { Avatar, Text, withFont } from '@/shared/components';
+import { KeyboardScreen, useKeyboardOpen } from '@/shared/components/KeyboardScreen';
 
 import { BAR, EDGE, type HudLayout } from './hudLayout';
 import { PadIcon } from './Pad';
@@ -20,6 +21,9 @@ const createStyles = (t: Theme) => {
     panel: { position: 'absolute' as const, left: 0, bottom: 0, gap: 10, paddingTop: 12, backgroundColor: p.body, borderColor: p.hair },
     below: { right: 0, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderTopWidth: 1.3 },
     beside: { top: 0, borderTopRightRadius: 26, borderBottomRightRadius: 26, borderRightWidth: 1.3 },
+    /** In the flow of the keyboard's own root, so it ends where the keyboard begins. */
+    standing: { position: 'relative' as const, flexShrink: 1 },
+    over: { justifyContent: 'flex-end' as const },
     head: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 8 },
     title: { flex: 1, fontSize: 18, color: p.ink },
     close: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
@@ -54,6 +58,10 @@ interface Props {
   layout: HudLayout;
   /** Ready-made lines, sent with one tap. */
   phrases?: readonly string[];
+  /** Another heading than that of a room. */
+  title?: string;
+  /** One writes in the panel itself: the screen has no bar of its own (the group before a game). */
+  inline?: boolean;
 }
 
 function time(iso: string): string {
@@ -68,10 +76,16 @@ function time(iso: string): string {
  */
 export function ChatPanel(props: Props) {
   useBackCloses(props.visible, props.onClose);
-  return props.visible ? <Panel {...props} /> : null;
+  if (!props.visible) return null;
+  return props.inline ? <Inline {...props} /> : <Panel {...props} />;
 }
 
-function Panel({ onClose, messages, players, meId, canModerate, writer, onDelete, onReport, layout, phrases }: Props) {
+function Inline(props: Props) {
+  const styles = useStyles(createStyles);
+  return <KeyboardScreen style={[StyleSheet.absoluteFill, styles.over]} pointerEvents="box-none"><Panel {...props} /></KeyboardScreen>;
+}
+
+function Panel({ onClose, messages, players, meId, canModerate, writer, onDelete, onReport, layout, phrases, title, inline = false }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { pad } = useTheme().colors;
@@ -80,19 +94,21 @@ function Panel({ onClose, messages, players, meId, canModerate, writer, onDelete
   const listRef = useRef<FlatList<ChatLine>>(null);
   const byId = new Map(players.map((p) => [p.userId, p]));
   const { text, sending, muted } = writer;
+  const keyboard = useKeyboardOpen();
   const beside = layout.chatWidth !== null;
   const write = () => { onClose(); writer.start(); };
 
   return (
     <View
       style={[
-        styles.panel, { paddingLeft: beside ? insets.left + EDGE : EDGE + 2, paddingRight: EDGE + (beside ? 0 : 2), paddingBottom: Math.max(insets.bottom, 12) + (beside ? 0 : 4) },
+        styles.panel, { paddingLeft: beside ? insets.left + EDGE : EDGE + 2, paddingRight: EDGE + (beside ? 0 : 2), paddingBottom: inline && keyboard ? 8 : Math.max(insets.bottom, 12) + (beside ? 0 : 4) },
         beside ? [styles.beside, { width: layout.chatWidth!, paddingTop: Math.max(insets.top, 6) }] : [styles.below, { height: layout.chatHeight }],
+        inline && styles.standing,
       ]}
       accessibilityViewIsModal={false}
     >
       <View style={styles.head}>
-        <Text variant="heading" style={styles.title} accessibilityRole="header">{t('common.shared.roomChat')}</Text>
+        <Text variant="heading" style={styles.title} accessibilityRole="header">{title ?? t('common.shared.roomChat')}</Text>
         <Pressable style={styles.close} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.shared.close')}><PadIcon name="close" size={24} /></Pressable>
       </View>
       <FlatList
@@ -144,9 +160,30 @@ function Panel({ onClose, messages, players, meId, canModerate, writer, onDelete
       ) : null}
       <View style={styles.composer}>
         <Pressable style={styles.close} onPress={() => setQuick((v) => !v)} accessibilityRole="button" accessibilityLabel={t('multiplayer.chatPanel.emoji')}><PadIcon name="face" size={26} /></Pressable>
-        <Pressable style={styles.box} disabled={muted} onPress={write} accessibilityRole="button" accessibilityLabel={t('multiplayer.chatPanel.message')}>
-          <Text numberOfLines={1} style={text ? styles.ink : styles.dim}>{text || t('multiplayer.chatPanel.saySomething')}</Text>
-        </Pressable>
+        {inline ? (
+          <View style={styles.box}>
+            <TextInput
+              ref={writer.input}
+              value={text}
+              onChangeText={writer.setText}
+              editable={!muted}
+              placeholder={t('multiplayer.chatPanel.saySomething')}
+              placeholderTextColor={pad.dim}
+              selectionColor={pad.lime}
+              accessibilityLabel={t('multiplayer.chatPanel.message')}
+              returnKeyType="send"
+              submitBehavior="submit"
+              blurOnSubmit={false}
+              onSubmitEditing={() => void writer.send(text)}
+              maxLength={writer.max}
+              style={withFont({ color: pad.ink, fontSize: 16, paddingVertical: 0, outlineWidth: 0, outlineStyle: 'solid' })}
+            />
+          </View>
+        ) : (
+          <Pressable style={styles.box} disabled={muted} onPress={write} accessibilityRole="button" accessibilityLabel={t('multiplayer.chatPanel.message')}>
+            <Text numberOfLines={1} style={text ? styles.ink : styles.dim}>{text || t('multiplayer.chatPanel.saySomething')}</Text>
+          </Pressable>
+        )}
         <Pressable style={[styles.send, (!text.trim() || sending || muted) && { opacity: 0.5 }]} disabled={!text.trim() || sending || muted} onPress={() => void writer.send(text)} accessibilityRole="button" accessibilityLabel={t('multiplayer.chatPanel.send')}><PadIcon name="plane" size={23} ink={pad.limeInk} /></Pressable>
       </View>
     </View>

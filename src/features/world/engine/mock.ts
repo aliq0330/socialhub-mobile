@@ -38,6 +38,7 @@ export interface LoopbackOptions {
 interface Endpoint {
   userId: string;
   epoch: number;
+  watching: boolean;
   handlers: TransportHandlers;
   transport: LoopbackTransport;
 }
@@ -61,7 +62,7 @@ export class LoopbackHub {
   }
 
   members(roomId: RoomId): PresenceMember[] {
-    return [...(this.rooms.get(roomId)?.values() ?? [])].map((e) => ({ userId: e.userId, epoch: e.epoch, joinedAt: 0 }));
+    return [...(this.rooms.get(roomId)?.values() ?? [])].filter((e) => !e.watching).map((e) => ({ userId: e.userId, epoch: e.epoch, joinedAt: 0 }));
   }
 
   /** @internal */
@@ -91,7 +92,9 @@ export class LoopbackHub {
     const room = this.rooms.get(roomId);
     if (!room) return;
     const members = this.members(roomId);
-    for (const ep of room.values()) this.scheduler.after(this.delay(), () => ep.handlers.onPresence(members));
+    const watching = [...room.values()].filter((e) => e.watching).length;
+    for (const ep of room.values()) this.scheduler.after(this.delay(), () => { ep.handlers.onPresence(members); ep.handlers.onWatchers?.(watching); });
+    for (const ep of room.values()) if (!ep.watching && watching > 0) this.scheduler.after(this.delay(), () => ep.handlers.onAsked?.());
   }
 
   /** @internal Deliver a Broadcast packet to everyone else in the room. */
@@ -107,7 +110,7 @@ export class LoopbackHub {
         if (this.rooms.get(roomId)?.get(ep.userId) !== ep) return;
         this.delivered += 1;
         if (kind === 'move') ep.handlers.onMove(payload);
-        else if (kind === 'emote') ep.handlers.onEmote(payload);
+        else if (kind === 'emote') (this.rooms.get(roomId)?.get(from)?.watching ? ep.handlers.onWatchEmote : ep.handlers.onEmote)?.(payload);
         else ep.handlers.onControl(payload as ControlEvent);
       });
     }
@@ -133,14 +136,14 @@ export class LoopbackTransport implements WorldTransport {
     this.hub = hub;
   }
 
-  async open(roomId: RoomId, self: { userId: string; epoch: number }, handlers: TransportHandlers): Promise<void> {
+  async open(roomId: RoomId, self: { userId: string; epoch: number; watching?: boolean }, handlers: TransportHandlers): Promise<void> {
     await this.close();
     if (this.failOpens > 0) {
       this.failOpens -= 1;
       handlers.onStatus('error');
       return;
     }
-    const ep: Endpoint = { userId: self.userId, epoch: self.epoch, handlers, transport: this };
+    const ep: Endpoint = { userId: self.userId, epoch: self.epoch, watching: self.watching ?? false, handlers, transport: this };
     this.room = roomId;
     this.ep = ep;
     this.hub._join(roomId, ep);
@@ -173,6 +176,7 @@ interface MockRoom {
   password: string | null;
   banned: Set<string>;
   members: Map<string, { info: PlayerInfo; session: string }>;
+  watchers: Map<string, string>;
 }
 
 export const MOCK_PLAYER = (userId: string, name = userId): PlayerInfo => ({ userId, displayName: name, username: name.toLowerCase(), avatarUrl: null, isHost: false, isModerator: false, muted: false });
@@ -206,6 +210,7 @@ export class MockRoomBackend {
       password: input.password ?? null,
       banned: new Set(),
       members: new Map(),
+      watchers: new Map(),
     });
     return this._join(host, id, input.password);
   }
@@ -233,6 +238,17 @@ export class MockRoomBackend {
     room.summary.members = room.members.size;
     if (!room.summary.hostId) room.summary.hostId = who.userId;
     return { ok: true, value: { room: { ...room.summary }, sessionId: session, epoch: this.epoch, members: this.roster(room) } };
+  }
+
+  /** @internal A spectator: counted by nobody here, only able to look. */
+  _watch(who: PlayerInfo, roomId: RoomId): RoomResult<JoinedRoom> {
+    const room = this.rooms.get(roomId);
+    if (!room || room.summary.status === 'closed') return fail('room_closed', translate('multiplayer.mock.roomClosed'));
+    const old = this.userRoom.get(who.userId);
+    if (old) this._remove(who.userId, old);
+    this.epoch += 1;
+    room.watchers.set(who.userId, `s${this.epoch}`);
+    return { ok: true, value: { room: { ...room.summary }, sessionId: `s${this.epoch}`, epoch: this.epoch, watching: true, members: this.roster(room) } };
   }
 
   private roster(room: MockRoom): PlayerInfo[] {
@@ -277,6 +293,7 @@ export class MockRoomBackend {
   _heartbeat(userId: string, roomId: RoomId, session: string): RoomResult<HeartbeatNews> {
     const room = this.rooms.get(roomId);
     if (!room) return fail('not_found', translate('multiplayer.mock.roomFound'));
+    if (room.watchers.get(userId) === session && room.summary.status !== 'closed') return { ok: true, value: { status: room.summary.status, hostId: room.summary.hostId, watchers: room.watchers.size } };
     const m = room.members.get(userId);
     if (!m) return room.summary.status === 'closed' ? fail('room_closed', translate('multiplayer.mock.roomClosed')) : fail('removed', translate('multiplayer.mock.longerRoom'));
     if (m.session !== session) return fail('session_replaced', translate('multiplayer.mock.joinedAnotherDevice'));
@@ -323,14 +340,8 @@ export class MockRoomService implements WorldRoomService {
   async createRoom(input: Parameters<WorldRoomService['createRoom']>[0]): Promise<RoomResult<JoinedRoom>> {
     return this.net() ?? this.backend._create(this.me, input);
   }
-  async joinRoom(roomId: RoomId, password?: string): Promise<RoomResult<JoinedRoom>> {
-    return this.net() ?? this.backend._join(this.me, roomId, password);
-  }
-  async quickJoin(venueId: string, capacity: number, newRoomName: string): Promise<RoomResult<JoinedRoom>> {
-    const n = this.net();
-    if (n) return n;
-    const open = this.backend.list(venueId).find((r) => r.access === 'public' && r.status === 'open' && r.members < r.capacity);
-    return open ? this.backend._join(this.me, open.id) : this.backend._create(this.me, { venueId, name: newRoomName, capacity, access: 'public' });
+  async joinRoom(roomId: RoomId, password?: string, watch = false): Promise<RoomResult<JoinedRoom>> {
+    return this.net() ?? (watch ? this.backend._watch(this.me, roomId) : this.backend._join(this.me, roomId, password));
   }
   /** Without an account there is one home: one's own, kept on this phone. */
   async enterHome(ownerId: string): Promise<RoomResult<JoinedRoom>> {

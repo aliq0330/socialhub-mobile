@@ -15,7 +15,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 
 import type { HomeDoc, Id } from '../engine/types';
 import type { Plan } from '../engine/plan';
-import { pictureOf } from '../hooks/homePhoto';
+import { pictureOf } from '@/core/gl/snapshot';
 import { HomeRenderer, type HomeView } from '../rendering/homeRenderer';
 import { HOME_LEVELS, type HomeQuality } from '../rendering/levels';
 import { packAssets } from '../rendering/packAssets';

@@ -32,7 +32,8 @@ export function useWorldEngine(joined: JoinedRoom | null, background = false, bu
   const [handle, setHandle] = useState<EngineHandle>({ engine: null, frame: null, events: [], error: null });
   const eventsRef = useRef<WorldEngineEvent[]>([]);
 
-  const roomId = joined?.room.id;
+  // the epoch as well: from spectator into the room is a new way in
+  const roomId = joined ? `${joined.room.id}:${joined.epoch}` : undefined;
   const buildingRef = useRef(building);
   buildingRef.current = building;
   const waits = building === null;

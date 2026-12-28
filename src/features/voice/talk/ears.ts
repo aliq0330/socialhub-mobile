@@ -5,8 +5,8 @@
  */
 
 /** Why somebody cannot talk to everybody just now; the app has a sentence for each. */
-export type EarNote = 'silent' | 'team' | 'pack' | 'out' | 'secret' | 'describing' | 'watching' | 'waiting';
-const NOTES: readonly string[] = ['silent', 'team', 'pack', 'out', 'secret', 'describing', 'watching', 'waiting'];
+export type EarNote = 'silent' | 'team' | 'pack' | 'out' | 'secret' | 'describing' | 'watching' | 'waiting' | 'listening';
+const NOTES: readonly string[] = ['silent', 'team', 'pack', 'out', 'secret', 'describing', 'watching', 'waiting', 'listening'];
 
 export interface Ears {
   /** The channel a person speaks on; null = nobody hears them. */
@@ -22,6 +22,8 @@ export const ALL = 'a';
 export const OPEN: Ears = { say: ALL, hear: [ALL] };
 export const SILENT: Ears = { say: null, hear: [ALL], note: 'silent' };
 export const WATCHING: Ears = { say: null, hear: [ALL], note: 'watching' };
+/** In a venue without a seat at the top: one listens. */
+export const LISTENING: Ears = { say: null, hear: [ALL], note: 'listening' };
 /** A match whose rules have not arrived yet: nobody hears anybody. */
 export const WAITING: Ears = { say: null, hear: [], note: 'waiting' };
 

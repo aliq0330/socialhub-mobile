@@ -1,5 +1,6 @@
 import type { PlayerAnimation } from '../../../shared/venue/emotes.ts';
-import type { MovementState, PlayerState } from './types.ts';
+import { isRoute, packRoute } from './route.ts';
+import type { MovementState, PlayerState, Vec2 } from './types.ts';
 
 /**
  * Wire format of the Broadcast events. Short keys and quantised numbers keep a packet near 60–80 bytes of JSON.
@@ -23,6 +24,8 @@ export interface MovePacket {
   k?: string;
   /** Storey, in buildings with several; left out on the ground floor. */
   l?: number;
+  /** The way they walk now by themselves (x, z, x, z ...): nothing more comes until it ends or changes. */
+  p?: number[];
 }
 
 export interface EmotePacket {
@@ -39,10 +42,11 @@ const CODE_MOVEMENT: Record<MovePacket['m'], MovementState> = { i: 'idle', w: 'w
 
 const q2 = (n: number): number => Math.round(n * 100) / 100;
 
-export function encodeMove(state: PlayerState, epoch: number, seq: number): MovePacket {
+export function encodeMove(state: PlayerState, epoch: number, seq: number, route?: readonly Vec2[]): MovePacket {
   const p: MovePacket = { v: PROTOCOL_VERSION, u: state.userId, e: epoch, s: seq, x: q2(state.x), z: q2(state.z), r: q2(state.rot), m: MOVEMENT_CODE[state.movement] };
   if (state.seatId) p.k = state.seatId;
   if (state.level) p.l = state.level;
+  if (route && route.length > 0) p.p = packRoute(route);
   return p;
 }
 
@@ -60,7 +64,8 @@ export function isMovePacket(raw: unknown): raw is MovePacket {
     typeof p.m === 'string' &&
     p.m in CODE_MOVEMENT &&
     (p.k === undefined || (typeof p.k === 'string' && p.k.length <= 40)) &&
-    (p.l === undefined || (Number.isInteger(p.l) && (p.l as number) >= 0 && (p.l as number) <= 9))
+    (p.l === undefined || (Number.isInteger(p.l) && (p.l as number) >= 0 && (p.l as number) <= 9)) &&
+    (p.p === undefined || isRoute(p.p))
   );
 }
 

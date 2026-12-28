@@ -76,6 +76,10 @@ Tutarlılık için her yeni metin bu sözlüğe uyar. Yeni terim eklenirse buray
 | animation (creator tab) | animasyon | Avatar oluşturucunun üçüncü sekmesi (Fizik / Kıyafet / Animasyon) |
 | wings (creator, Clothes tab) | kanat / kanatlar ("Göksel kanatlar") | Avatarın sırtındaki aksesuar; iki gövdeye de uyar |
 | puffer coat (creator, Clothes tab, woman's top) | puf mont ("Lacivert puf mont") | Kapitone, şişme kış montu; "şişme mont" değil |
+| talking seat (venue room) | konuşma koltuğu | Ekranın üstündeki daire; 3D odadaki sandalye değil |
+| spectator (venue room) | izleyici | Odayı görür ve duyar, kimseye görünmez |
+| helper (venue room) | yardımcı | Oda sahibinin seçtiği en fazla iki kişi |
+| ask to talk | söz iste | |
 | dance (creator) | dans | 20 dans; özel adlar (YMCA, K-Pop, Twist, Salsa, Rumba, Charleston, Shim Sham) iki dilde aynı kalır |
 
 Yazım kuralları: Türkçe karakterler (ç, ğ, ı, İ, ö, ş, ü) her zaman doğru yazılır; büyük/küçük harf dönüşümü `toLocaleUpperCase('tr-TR')` ile yapılır (İ/ı sorunu).

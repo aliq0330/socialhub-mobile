@@ -33,7 +33,6 @@ export default {
     empty: 'Nobody here yet, be the first',
     next: 'Next place',
     inviteFriends: 'Call friends',
-    roomName: '{{name}} · {{venue}}',
     somewhere: 'inside',
   },
   header: {

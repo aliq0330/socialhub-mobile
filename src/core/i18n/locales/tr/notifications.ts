@@ -104,6 +104,10 @@ export default {
       body: '{{sender_name}} evliliğinizi bitirdi.',
       title: 'Evlilik bitti',
     },
+    room_place: {
+      body: '{{room_name}} odasında yer açıldı. Dokun ve gir.',
+      title: 'Yer açıldı',
+    },
     place_record_beaten: {
       body: '{{name}} rekorunu kırdı. Yerini geri al!',
       title: 'Rekorun kırıldı',

@@ -1,28 +1,21 @@
 import { isMovePacket, encodeMove, movementFromCode, type MovePacket } from './protocol.ts';
-import { validateRemoteMove, type MoveRejection } from './movement.ts';
-import type { PlayerState, WorldLayout } from './types.ts';
+import { shortestAngleDelta, validateRemoteMove, type MoveRejection } from './movement.ts';
+import { offRoute, readRoute } from './route.ts';
+import type { PlayerState, Vec2, WorldLayout } from './types.ts';
 
 export interface SyncOptions {
-  /** Minimum time between two move packets. 80 ms ≈ 12.5 Hz (start of the 10–15 Hz range). */
+  /** Minimum time between two move packets: 250 ms, four a second. Setting off, stopping and turning sharply go out sooner (`URGENT_MS`). */
   intervalMs: number;
-  /** Keep-alive: send even when nothing changed, so late joiners and interpolation see a recent state. */
+  /** Keep-alive: send even when nothing changed. Newcomers are told at once by everybody, so this is only a safety net. */
   heartbeatMs: number;
   /** Positions closer than this (metres) and equal rotation/movement are "unchanged". */
   epsilon: number;
 }
 
-export const DEFAULT_SYNC: SyncOptions = { intervalMs: 80, heartbeatMs: 1000, epsilon: 0.02 };
-
-/**
- * Minimum time between two move packets for a room of this size. Every packet is delivered to everyone else, so the load of a room
- * grows with the SQUARE of its size (docs/REALTIME-SYNC.md). Rooms up to 25 keep today's 80 ms (12.5 Hz); only the big ones slow down.
- * The remote interpolation buffer already smooths sparser packets. Not measured on phones yet: tune from real numbers.
- */
-export function moveIntervalForRoomSize(players: number): number {
-  if (players <= 25) return DEFAULT_SYNC.intervalMs;
-  if (players <= 40) return 100;
-  return 125;
-}
+export const DEFAULT_SYNC: SyncOptions = { intervalMs: 250, heartbeatMs: 10_000, epsilon: 0.02 };
+/** A change others should see at once waits only this long after the last packet. */
+export const URGENT_MS = 100;
+const SHARP_TURN = 0.6;
 
 /**
  * Decides when the local state is worth sending. Pure: feed it the time and the state, get back a packet or null.
@@ -49,15 +42,16 @@ export class MoveSender {
     this.lastSentAt = -Infinity;
   }
 
-  setIntervalMs(ms: number): void {
-    (this.options as SyncOptions).intervalMs = Math.max(33, ms);
-  }
-
-  poll(now: number, state: PlayerState, force = false): MovePacket | null {
+  /** `route`: the way they walk now by themselves; everybody else draws it. */
+  poll(now: number, state: PlayerState, force = false, route?: readonly Vec2[]): MovePacket | null {
     const since = now - this.lastSentAt;
-    if (!force && since < this.options.intervalMs) return null;
-    const next = encodeMove(state, this.epoch, this.seq + 1);
+    if (!force && since < Math.min(URGENT_MS, this.options.intervalMs)) return null;
+    const next = encodeMove(state, this.epoch, this.seq + 1, route);
     const prev = this.lastSent;
+    if (!force && since < this.options.intervalMs) {
+      const turned = prev ? Math.abs(shortestAngleDelta(prev.r, next.r)) : 0;
+      if (prev && next.m === prev.m && !(turned > SHARP_TURN && next.m !== 'i')) return null;
+    }
     const changed =
       !prev ||
       next.m !== prev.m ||
@@ -79,6 +73,8 @@ export type DropReason = MoveRejection | 'malformed' | 'stale_seq' | 'stale_epoc
 export interface AcceptedMove {
   userId: string;
   state: Pick<PlayerState, 'x' | 'z' | 'rot' | 'movement' | 'seatId' | 'level'>;
+  /** They walk this way now, by themselves. */
+  route: Vec2[] | null;
 }
 
 interface Track {
@@ -87,7 +83,12 @@ interface Track {
   at: number;
   x: number;
   z: number;
+  /** The way they announced, from where they set off. */
+  route: Vec2[] | null;
 }
+
+/** So far from the announced way somebody may stop or turn (they were a moment further than we thought, or stepped aside to sit). */
+const OFF_ROUTE = 2;
 
 /**
  * Receiver side: drops malformed, own, stale (old epoch / old or repeated seq) and physically impossible packets.
@@ -130,11 +131,16 @@ export class MoveReceiver {
       if (raw.e === t.epoch && raw.s <= t.seq) return this.drop('stale_seq');
     }
     const sameEpoch = !!t && t.epoch === raw.e;
-    const verdict = validateRemoteMove(this.layout, sameEpoch ? t : null, { x: raw.x, z: raw.z, rot: raw.r, movement: movementFromCode(raw.m) }, sameEpoch ? (now - t!.at) / 1000 : 1);
+    const route = readRoute(raw.p);
+    const b = this.layout.bounds;
+    if (route?.some((p) => p.x < b.minX - 0.5 || p.x > b.maxX + 0.5 || p.z < b.minZ - 0.5 || p.z > b.maxZ + 0.5)) return this.drop('out_of_bounds');
+    // Whoever walked an announced way may be anywhere on it by now.
+    const onWay = sameEpoch && t.route !== null && offRoute(t.route, raw) <= OFF_ROUTE;
+    const verdict = validateRemoteMove(this.layout, sameEpoch && !onWay ? t : null, { x: raw.x, z: raw.z, rot: raw.r, movement: movementFromCode(raw.m) }, sameEpoch ? (now - t!.at) / 1000 : 1);
     if (verdict) return this.drop(verdict);
-    this.tracks.set(raw.u, { epoch: raw.e, seq: raw.s, at: now, x: raw.x, z: raw.z });
+    this.tracks.set(raw.u, { epoch: raw.e, seq: raw.s, at: now, x: raw.x, z: raw.z, route: route ? [{ x: raw.x, z: raw.z }, ...route] : null });
     this.accepted += 1;
-    return { userId: raw.u, state: { x: raw.x, z: raw.z, rot: raw.r, movement: movementFromCode(raw.m), seatId: raw.k ?? null, ...(raw.l ? { level: raw.l } : {}) } };
+    return { userId: raw.u, state: { x: raw.x, z: raw.z, rot: raw.r, movement: movementFromCode(raw.m), seatId: raw.k ?? null, ...(raw.l ? { level: raw.l } : {}) }, route };
   }
 
   /** Same stale/epoch rules for non-movement packets (emotes). Returns true if accepted. */
@@ -142,7 +148,7 @@ export class MoveReceiver {
     const key = `${kind}:${userId}`;
     const t = this.tracks.get(key);
     if (t && (epoch < t.epoch || (epoch === t.epoch && seq <= t.seq))) return false;
-    this.tracks.set(key, { epoch, seq, at: 0, x: 0, z: 0 });
+    this.tracks.set(key, { epoch, seq, at: 0, x: 0, z: 0, route: null });
     return true;
   }
 }

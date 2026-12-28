@@ -17,19 +17,27 @@ export interface InterpolationOptions {
   maxExtrapolationMs: number;
   /** Gaps larger than this (metres) snap instead of gliding. */
   snapDistance: number;
+  /** Follow how often packets really come: the delay grows and shrinks between these two (ms), so four a second glide like twelve. */
+  adapt?: readonly [least: number, most: number];
   /** Snapshots older than this are dropped. */
   keepMs: number;
 }
 
 export const DEFAULT_INTERPOLATION: InterpolationOptions = { delayMs: 100, maxExtrapolationMs: 200, snapDistance: 4, keepMs: 1500 };
+/** For people in a room: packets come about every 250 ms from a player, every 500 ms to a spectator. */
+export const ROOM_INTERPOLATION: InterpolationOptions = { delayMs: 320, maxExtrapolationMs: 250, snapDistance: 4, keepMs: 3000, adapt: [120, 700] };
+const ADAPT_RATE = 0.15;
+const ADAPT_ROOM = 1.25;
 
 /** Per-remote-player buffer: smooth rendering of ~10–15 Hz updates at 30–60 fps. */
 export class SnapshotBuffer {
   private readonly snaps: Snapshot[] = [];
   private readonly opts: InterpolationOptions;
+  private delay: number;
 
   constructor(opts: Partial<InterpolationOptions> = {}) {
     this.opts = { ...DEFAULT_INTERPOLATION, ...opts };
+    this.delay = this.opts.delayMs;
   }
 
   get size(): number {
@@ -43,6 +51,10 @@ export class SnapshotBuffer {
   push(s: Snapshot): void {
     const last = this.latest;
     if (last && s.at < last.at) return;
+    if (this.opts.adapt && last?.moving && s.moving) {
+      const [least, most] = this.opts.adapt;
+      this.delay += (Math.min(most, Math.max(least, (s.at - last.at) * ADAPT_ROOM)) - this.delay) * ADAPT_RATE;
+    }
     this.snaps.push(s);
     const cutoff = s.at - this.opts.keepMs;
     while (this.snaps.length > 2 && this.snaps[0]!.at < cutoff) this.snaps.shift();
@@ -52,11 +64,17 @@ export class SnapshotBuffer {
     this.snaps.length = 0;
   }
 
+  /** Starts anew from a place that is on the screen now: what comes next glides away from it instead of jumping. */
+  restart(at: number, x: number, z: number, rot: number): void {
+    this.clear();
+    this.snaps.push({ at: at - this.delay, x, z, rot, moving: true });
+  }
+
   /** Position at render time `now` (ms, same clock as `Snapshot.at`). */
   sample(now: number): { x: number; z: number; rot: number } | null {
     const n = this.snaps.length;
     if (n === 0) return null;
-    const t = now - this.opts.delayMs;
+    const t = now - this.delay;
     const first = this.snaps[0]!;
     if (n === 1 || t <= first.at) return { x: first.x, z: first.z, rot: first.rot };
     const last = this.snaps[n - 1]!;

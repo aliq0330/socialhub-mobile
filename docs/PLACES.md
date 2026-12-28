@@ -9,12 +9,30 @@ the server opens no room in a closed one. To bring one back: set `open`, and giv
 
 A venue's own content hangs on the extension `world.places` (`WorldPlace`: `usePlace(context)` returns signs, buttons, banner, sheets, camera; `Card` stands on the venue's page). The room itself stays the world module's.
 
-## 2. Rooms
-- **Go in:** an open room nobody owns; the server fills one before it opens the next ("Kafe 1", "Kafe 2") and closes it when empty.
-- **Private room:** costs coins for 1, 2 or 3 hours (100 / 180 / 250; `place_prices`), can be made longer up to six hours. When the time is over no new table opens; a running game is played to its end, then the room closes
-  **three minutes later**. The clock stands in the room's title.
-- One's own home stays free and without a clock. The ready-made `home` venue is no longer listed anywhere (2026-12-28, `isVenueListed`): "Evim" is the one home; the server keeps the door open because a visit is a room of this venue.
-- Older apps: `create_room` makes the same private room for one hour at today's price.
+## 2. Rooms people run themselves (2026-12-28)
+Nobody is put into a random room any more. Somebody opens a room and runs it, the others choose from the list. Database: `20270225000000_hosted_rooms.sql`; checks: `local_hosted_rooms.mjs` (every person their own login) and
+`tools/live/venue.mjs` (the app on four screens with the real relay and voice server).
+
+| Venue | In the room | Spectators | Talking seats |
+| --- | --- | --- | --- |
+| Café | 12 | 28 | 2 / 4 / 6 / 8, first 8 |
+| Arcade | 16 | 34 | first 8 |
+| Night club | 16 | 34 | first 6; the DJ gets one |
+| Cinema | 20 | 30 | first 4 |
+| Wedding hall | 20 | 30 | 8, fixed: couple, two witnesses, four guests |
+| A visit at home | 8 | none | none: everybody talks |
+
+- **Opening is free**, one room per person at a time, open for three hours. Coins are asked for a password (100, once per room) and for more hours (six at most). Never for more people. Prices: `place_prices`.
+- **Who keeps order:** the owner and at most two helpers: seats, silence, showing somebody out. The owner alone changes the settings and picks helpers. When the owner leaves, the room goes to a helper; without one it closes after three minutes.
+- **Talking seats** are the circles at the top, not chairs of the 3D room: whoever has one walks, dances and sits as they like. The first is the owner's. A free one is taken with a tap, or asked for, as the owner chose. The keepers mute, take
+  off and lock. Fewer seats throw nobody off: the surplus closes as it empties. During a wedding ceremony only the couple and the witnesses may talk. When a film starts the keepers are offered to silence the seats with one tap.
+- **Spectators** see themselves see-through; nobody else sees them, they send no position. They hear, write (one message per three seconds) and send emotes, which fly up at the side with their name (six at once, the rest counted as "×12").
+  They take no table, desk, seat or dance; in the cinema they may sit down on their own screen. The keepers can show them out, switch spectators off or stop their writing. "Odaya gir" takes them in without leaving when a place is free.
+- **Full:** watch, be told when a place is free (`room_waits`, notification `room_place`), or look at rooms like it. Guests of a wedding who find it full come in as spectators.
+- **Walking:** the joystick, or a tap: on a chair, a table's sign or any spot of the floor (the bar, the dance floor) and the avatar walks there by itself (`onSelectGround`, `WorldEngine.goNear`).
+- **Seats travel** as one small hint (`{what:'seats'}` on `room:<id>:chat`) plus a number (`rev`) that heartbeat and relay carry; a phone asks `room_seats` only when the number changed. `engine/seats.ts` reads it.
+- Older apps: `create_room` and `quick_join` still work and give or find the same rooms. Old rooms that belonged to nobody closed with the migration; private rooms already paid stay to their end.
+- One's own home stays free and without a clock. The ready-made `home` venue is never listed (`isVenueListed`): "Evim" is the one home; the server keeps the door open because a visit is a room of this venue.
 
 ## 3. Tables and machines (café, arcade)
 Each table or machine belongs to one game (`engine/spots.ts`, the same list in SQL; a test compares them): the café four square okey tables for four (one chair on each side) and three small tables for backgammon; the arcade air hockey, pool, basketball, bowling, racing, football heads and others.
@@ -30,10 +48,10 @@ One desk, a queue of DJs, three tracks each. The server says what plays since wh
 and it rains confetti. "Hands up!" lifts everybody's hands. DJs earn titles by their flames. Music: ten tracks by Kevin MacLeod (CC BY 4.0), `public/media/club/`, served by our site.
 
 ## 6. Cinema
-The open hall follows a programme everybody shares; "Sit and watch" leads to the best free seat, the film lies exactly over the wall screen, at the same second for all. Reactions, a ticket stub for the album after 80 % of a
-film, stars. In a private hall the host picks film and time. Films: the Blender Foundation's open films (CC BY), streamed from the Internet Archive. **Only free films in the open hall.**
+The owner of the room picks the film and the time (until 2026-12-28 an open hall followed a shared programme; the app still reads one). "Sit and watch" leads to the best free seat, the film lies exactly over the wall screen, at the same second for all. Reactions, a ticket stub for the album after 80 % of a
+film, stars. Films: the Blender Foundation's open films (CC BY), streamed from the Internet Archive.
 
-### YouTube in a private hall
+### YouTube in the hall
 - **Choosing.** "Video seç" opens YouTube inside the room (`components/youtube/YoutubeBrowser.tsx`): the ordinary mobile page, nothing but YouTube and Google's cookie page opens, no sign-in. The address says which video is open; its name comes from YouTube's
   open `oembed` address (no key, no quota). "Listeme ekle" puts it on the list, "Link yapıştır" takes a copied link. On the web YouTube cannot be framed, so there is only the link. Only the host adds, plays, pauses, jumps, moves on; 20 wait at most.
 - **Playing.** YouTube's own player on our own page `public/watch/index.html` (a player needs a real address it is embedded in: error 153 otherwise). It lies in front of the wall screen (`engine/youtube.ts` `playerBox`, the camera's `fit`), never under a bar, a button or

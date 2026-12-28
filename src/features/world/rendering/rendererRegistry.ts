@@ -73,11 +73,15 @@ export interface WorldRendererProps {
   /** 3D avatars (creator settings) of the players in the room, by user id. A player missing here gets the default 3D avatar. */
   avatars?: ReadonlyMap<string, AvatarCreatorConfig>;
   selectedUserId?: string | null;
+  /** Who is talking right now: a ring lights up under their feet. */
+  speaking?: ReadonlySet<string>;
   /** Shows the performance numbers (fps, full avatars, triangles, load times) over the view. Off unless the player turns it on. */
   showPerf?: boolean;
   onSelectPlayer?: (userId: string) => void;
   /** A tap landed on a seat: the screen asks the engine to walk there and sit. */
   onSelectSeat?: (seatId: string) => void;
+  /** A tap landed on the floor: walk there. */
+  onSelectGround?: (x: number, z: number) => void;
   boards?: readonly WorldBoard[];
   /** A tap landed on such a sign. */
   onSelectBoard?: (id: string) => void;

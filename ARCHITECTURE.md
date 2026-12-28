@@ -154,7 +154,7 @@ engine/ (pure TS)  venue-core  venue-registry  venue-room  venue-presence
 ports, `WorldTransport` and `WorldRoomService`. Two implementations exist and are never mixed: **Supabase**
 (`services/supabase/`: SECURITY DEFINER RPCs, private Realtime channel per room, Presence, Broadcast for movement/emotes,
 Postgres Changes for chat) and **mock** (loopback hub, bots, labelled "Demo"). `services/index.ts` is the only place that picks.
-Rendering goes through `rendering/rendererRegistry`: a Three.js 3D view on expo-gl (the only renderer since 2026-12-10: every player is drawn with their own 3D avatar, venues from primitives; desktop-browser verified only; the 2D map was removed). Voice/video are an interface (`engine/media.ts`) with an "unavailable" implementation only.
+Rendering goes through `rendering/rendererRegistry`: a Three.js 3D view on expo-gl (the only renderer since 2026-12-10: every player is drawn with their own 3D avatar, venues from primitives; desktop-browser verified only; the 2D map was removed). Voice is the `voice` module (`docs/VOICE.md`); there is no video.
 See `docs/PHASE-4-REALTIME-WORLD.md`, `MULTIPLAYER-ARCHITECTURE.md`, `ROOM-LIFECYCLE.md`, `REALTIME-SYNC.md`, `MOBILE-3D-PERFORMANCE.md`.
 
 ## Real-time voice and video

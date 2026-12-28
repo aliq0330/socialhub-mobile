@@ -11,7 +11,8 @@ import { useSettled } from '@/shared/paging';
 
 import { roomTone } from '../engine/discoverOrder';
 import type { RoomSummary } from '../engine/ports';
-import { minutesLeft, roomTitle } from '../engine/roomClock';
+import { RoomWay } from '../components/RoomWay';
+import { roomTitle } from '../engine/roomClock';
 import { useRoomFaces, useRooms } from '../hooks';
 
 type Filter = 'open' | 'friends' | 'mine';
@@ -24,7 +25,7 @@ const createStyles = (t: Theme) => ({
   foot: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, marginTop: 12, gap: 8 },
 });
 
-/** Every open room of one venue: who is inside, how full it is and the way in. */
+/** Every open room of one venue: who runs it, who is inside, how full it is and the way in. */
 export function RoomsListScreen({ venueId }: { venueId: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
@@ -44,16 +45,6 @@ export function RoomsListScreen({ venueId }: { venueId: string }) {
     if (r.access === 'invite') return { label: t('multiplayer.roomsListScreen.invited'), tone: 'neutral' };
     if (r.access === 'password') return { label: t('multiplayer.roomsListScreen.password'), tone: 'neutral' };
     return { label: t('multiplayer.roomsListScreen.open'), tone: 'live' };
-  };
-
-  const action = (r: RoomSummary) => {
-    if (r.members >= r.capacity) {
-      return <Button label={t('multiplayer.roomsListScreen.wait')} variant="secondary" compact onPress={() => router.push({ pathname: ROUTES.worldJoin(r.id), params: { wait: '1' } })} />;
-    }
-    if (r.status === 'locked') return <Button label={t('common.shared.locked')} variant="secondary" compact disabled />;
-    if (r.access === 'invite') return <Button label={t('multiplayer.roomsListScreen.enterCode')} variant="secondary" compact onPress={() => router.push(ROUTES.worldCode)} />;
-    const label = r.access === 'password' ? t('multiplayer.roomsListScreen.enterPassword') : t('common.shared.join');
-    return <Button label={label} variant={r.access === 'password' ? 'secondary' : 'primary'} compact onPress={() => router.push(ROUTES.worldJoin(r.id))} />;
   };
 
   const filters: { id: Filter; label: string }[] = [
@@ -79,7 +70,7 @@ export function RoomsListScreen({ venueId }: { venueId: string }) {
 
       {rooms.isPending ? <LoadingState /> : null}
       {rooms.isError ? <ErrorState message={rooms.error.message} onRetry={() => void rooms.refetch()} /> : null}
-      {rooms.isSuccess && shown.length === 0 ? <EmptyState icon="globe" title={t('multiplayer.roomsListScreen.activeRooms')} description={t('multiplayer.roomsListScreen.createOneVenuePage')} /> : null}
+      {rooms.isSuccess && shown.length === 0 ? <EmptyState icon="globe" title={t('multiplayer.worldVenueScreen.firstRoom')} description={t('multiplayer.worldVenueScreen.firstRoomHint')} actionLabel={t('multiplayer.worldVenueScreen.openRoom')} onAction={() => router.push(ROUTES.worldCreate(venueId))} /> : null}
       {shown.map((r, i) => (
         <View key={r.id} style={styles.card}>
           <View style={styles.head}>
@@ -89,14 +80,17 @@ export function RoomsListScreen({ venueId }: { venueId: string }) {
                 {roomTitle(r, venue)}
               </Text>
               <Text variant="caption" tone="secondary" numberOfLines={1}>
-                {[venue, `${r.members} / ${r.capacity}`, r.kind === 'open' ? t('multiplayer.roomTime.openRoom') : null, r.expiresAt ? t('multiplayer.roomTime.minutes', { count: minutesLeft(Date.parse(r.expiresAt), Date.now()) }) : null].filter(Boolean).join(' · ')}
+                {[r.hostName ? t('multiplayer.worldVenueScreen.host', { name: r.hostName }) : venue, `${r.members} / ${r.capacity}`, r.watchers ? t('multiplayer.watch.count', { count: r.watchers }) : null].filter(Boolean).join(' · ')}
+              </Text>
+              <Text variant="caption" tone="secondary" numberOfLines={1}>
+                {[r.mates ? t('multiplayer.worldVenueScreen.mates', { count: r.mates }) : null, r.seats ? t('multiplayer.roomsListScreen.seats', { count: r.seats }) : null].filter(Boolean).join(' · ')}
               </Text>
             </View>
             <Badge {...state(r)} />
           </View>
           <View style={styles.foot}>
             <FaceStack people={inRoom(r.id).map((f) => ({ id: f.userId, name: f.name, uri: f.avatarUrl }))} />
-            {action(r)}
+            <RoomWay room={r} strong />
           </View>
         </View>
       ))}

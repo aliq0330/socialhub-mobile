@@ -1,5 +1,4 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
@@ -12,16 +11,6 @@ const listen = (tell: () => void) => {
   return () => void waiting.delete(tell);
 };
 const WAIT_MS = 700;
-
-/** The picture just drawn, as a file (web: a link to it that lives as long as the page). */
-export async function pictureOf(gl: ExpoWebGLRenderingContext): Promise<string | null> {
-  try {
-    const { uri } = await GLView.takeSnapshotAsync(gl, { format: 'jpeg', compress: 0.85 });
-    return typeof uri === 'string' ? uri : uri instanceof Blob ? URL.createObjectURL(uri) : null;
-  } catch {
-    return null;
-  }
-}
 
 /** Keeps the picture of the home. Holds nobody up for long: a late picture is still kept, and without one the page is as before. */
 export async function keepHomePhoto(photo: Promise<string | null>, userId: string): Promise<void> {

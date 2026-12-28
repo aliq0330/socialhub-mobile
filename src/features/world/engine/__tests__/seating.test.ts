@@ -176,7 +176,7 @@ describe('path finding', () => {
 
 async function enter(id: string, backend: MockRoomBackend, hub: LoopbackHub, clock: FakeClock, roomId?: string) {
   const svc = new MockRoomService(backend, MOCK_PLAYER(id));
-  const res = roomId ? await svc.joinRoom(roomId) : await svc.quickJoin('wedding-registry-office', 60, 'wedding');
+  const res = roomId ? await svc.joinRoom(roomId) : await svc.createRoom({ venueId: 'wedding-registry-office', capacity: 60, name: 'wedding', access: 'public' });
   assert.ok(res.ok);
   const engine = new WorldEngine({ layout, self: MOCK_PLAYER(id), joined: res.value, transport: hub.transport(), rooms: svc, now: () => clock.now, scheduler: clock, connection: { random: () => 0.5 } });
   const events: WorldEngineEvent[] = [];

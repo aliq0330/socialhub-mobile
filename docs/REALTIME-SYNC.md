@@ -2,6 +2,8 @@
 
 > **2026-12-23:** the 3D rooms now use the Cloudflare room relay by default (`docs/ROOMS-SERVER.md`). Sender, receiver, smoothing and packet format below are unchanged; the
 > "Channel" section describes the Supabase transport, which is kept as the way back.
+>
+> **2026-12-28:** four packets a second while walking (was 12.5), one per 10 s while standing, drawn 320 ms in the past (120-700 ms, fitted to the line). A walk to a tapped place is sent once as a route. Spectators send no movement and get at most two a second.
 
 ## Channel
 
@@ -11,7 +13,7 @@ The client requests `eventsPerSecond: 40` (`src/services/supabase/client.ts`); t
 
 | Event | Kind | Payload | Rate |
 | --- | --- | --- | --- |
-| `move` | Broadcast | `{v,u,e,s,x,z,r,m,k?}` ≈ 60–80 bytes | ≤ 12.5 Hz while moving, 1 per second while idle |
+| `move` | Broadcast | `{v,u,e,s,x,z,r,m,k?}` ≈ 60–80 bytes | ≤ 4 per second while moving, 1 per 10 s while idle |
 | `emote` | Broadcast | `{v,u,e,s,a}` | rare; sender cooldown + token bucket |
 | `ctl` | Broadcast | `kicked`, `room_closed`, `message_removed` | rare |
 | presence | Presence | `{e,t}` | on join/leave |
@@ -21,8 +23,8 @@ The client requests `eventsPerSecond: 40` (`src/services/supabase/client.ts`); t
 
 ## Sender (`engine/sync.ts`)
 
-Fixed interval (default 80 ms, configurable, floor 33 ms), change detection (position > 2 cm, rotation, movement state, seat),
-keep-alive every 1 s, immediate send on sit/stand/emote. Numbers are quantised to 2 decimals. `seq` increases per packet; `epoch` is the
+Fixed interval (default 250 ms, configurable, floor 33 ms), change detection (position > 2 cm, rotation, movement state, seat),
+keep-alive every 10 s, immediate send on sit/stand/emote. Numbers are quantised to 2 decimals. `seq` increases per packet; `epoch` is the
 join time, so a rejoin always outranks the old session.
 
 ## Receiver
@@ -34,12 +36,12 @@ head for 3 s and leave the body animation alone. An app without these ids ignore
 
 ## Smoothing (`engine/interpolation.ts`)
 
-Remote players are drawn 100 ms in the past between the two surrounding snapshots; after the newest snapshot they extrapolate for at most
+Remote players are drawn 320 ms in the past (`ROOM_INTERPOLATION`; the games use 100 ms) between the two surrounding snapshots; after the newest snapshot they extrapolate for at most
 200 ms **only while moving** (a regression test covers the overshoot this once caused); gaps over 4 m snap; angles take the short way round.
 
 ## Packet maths (use for planning, not as measurements)
 
-`N` players all moving at `H` Hz: sends/s = `N·H`; deliveries/s = `N·H·(N-1)`.
+Numbers of the former 12.5 Hz; at 4 Hz about a third of them. `N` players all moving at `H` Hz: sends/s = `N·H`; deliveries/s = `N·H·(N-1)`.
 
 | N | sends/s at 12.5 Hz | deliveries/s | outbound bytes/s per client (~70 B) |
 | --- | --- | --- | --- |

@@ -104,6 +104,10 @@ export default {
       body: '{{sender_name}} ended your marriage.',
       title: 'The marriage is over',
     },
+    room_place: {
+      body: 'There is a place in {{room_name}} now. Tap to enter.',
+      title: 'There is a place',
+    },
     place_record_beaten: {
       body: '{{name}} beat your record. Take your place back!',
       title: 'Your record was beaten',

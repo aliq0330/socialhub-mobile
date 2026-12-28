@@ -51,25 +51,25 @@ describe('error mapping', () => {
 
 describe('SupabaseRoomService', () => {
   it('join returns room, roster, session id and an epoch derived from the join time', async () => {
-    const c = fakeClient({ join_room: { data: STATE }, list_room_participants: { data: [MEMBER] } }, { virtual_rooms: { data: ROOM_ROW } });
+    const c = fakeClient({ enter_room: { data: STATE }, list_room_participants: { data: [MEMBER] } }, { virtual_rooms: { data: ROOM_ROW } });
     const r = await new SupabaseRoomService(c as never).joinRoom('r1', 'pw');
     assert.ok(r.ok);
     assert.equal(r.value.sessionId, 's1');
     assert.equal(r.value.epoch, Date.parse(STATE.joined_at));
     assert.equal(r.value.room.members, 1);
     assert.equal(r.value.members[0]!.displayName, 'ann', 'blank display names fall back to the username');
-    assert.deepEqual(c.calls[0], { fn: 'join_room', args: { rid: 'r1', room_password: 'pw' } });
+    assert.deepEqual(c.calls[0], { fn: 'enter_room', args: { rid: 'r1', room_password: 'pw', watch: false } });
   });
 
   it('a later join gets a larger epoch than an earlier one', async () => {
-    const mk = (iso: string) => fakeClient({ join_room: { data: { ...STATE, joined_at: iso } }, list_room_participants: { data: [MEMBER] } }, { virtual_rooms: { data: ROOM_ROW } });
+    const mk = (iso: string) => fakeClient({ enter_room: { data: { ...STATE, joined_at: iso } }, list_room_participants: { data: [MEMBER] } }, { virtual_rooms: { data: ROOM_ROW } });
     const a = await new SupabaseRoomService(mk('2026-01-01T00:00:00.000Z') as never).joinRoom('r1');
     const b = await new SupabaseRoomService(mk('2026-01-01T00:00:00.500Z') as never).joinRoom('r1');
     assert.ok(a.ok && b.ok && b.value.epoch > a.value.epoch);
   });
 
   it('passes backend refusals through as stable codes', async () => {
-    const c = fakeClient({ join_room: { error: { message: 'room_full' } } });
+    const c = fakeClient({ enter_room: { error: { message: 'room_full' } } });
     const r = await new SupabaseRoomService(c as never).joinRoom('r1');
     assert.deepEqual([r.ok, !r.ok && r.code], [false, 'room_full']);
   });

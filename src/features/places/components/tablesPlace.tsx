@@ -109,6 +109,7 @@ export const tablesPlace = (venue: string) =>
     };
     const play = async (spot: Spot) => {
       if (busy) return;
+      if (c.ghost) return c.toast(t('multiplayer.watch.noBody'));
       setBusy(true);
       const r = await places.play(room, spot.id);
       setBusy(false);
@@ -131,7 +132,7 @@ export const tablesPlace = (venue: string) =>
     /** A machine without chairs is joined from afar only for its last place: the game starts at once then, and nobody has to stand at it. */
     const reachable = (spot: Spot, x: Table) => spot.seats.length > 0 || at?.id === spot.id || x.players.length + 1 >= x.max;
     const join = (spot: Spot) => {
-      if (at?.id === spot.id || spot.seats.length === 0) return void play(spot);
+      if (c.ghost || at?.id === spot.id || spot.seats.length === 0) return void play(spot);
       wanted.current = spot.id;
       seatFor(spot);
     };
@@ -153,7 +154,7 @@ export const tablesPlace = (venue: string) =>
     const atCounter = Math.hypot(counter.x - self.x, counter.z - self.z) < counter.reach;
     const over = c.clock?.expiresAt !== null && c.clock?.expiresAt !== undefined && c.clock.expiresAt <= Date.now();
     const waiting = mine && at && mine.spot === at.id ? mine : null;
-    const calling = mine || over || at ? null : (tables.find((x) => x.status === 'waiting' && x.players.length < x.max && !x.players.includes(me)) ?? null);
+    const calling = mine || over || at || c.ghost ? null : (tables.find((x) => x.status === 'waiting' && x.players.length < x.max && !x.players.includes(me)) ?? null);
     const caller = calling ? c.present.find((p) => p.userId === calling.host) : undefined;
     const callSpot = calling ? spots.find((s) => s.id === calling.spot) : undefined;
     return {
@@ -167,7 +168,7 @@ export const tablesPlace = (venue: string) =>
           </View>
           {reachable(callSpot, calling) ? <Button compact label={t('places.tables.sitWith')} disabled={busy} onPress={() => join(callSpot)} /> : null}
         </View>
-      ) : over || at || mine ? null : (
+      ) : over || at || mine || c.ghost ? null : (
         <Pressable style={styles.list} onPress={() => setSheet('spots')} accessibilityRole="button">
           <Icon name="gamepad" size={17} color={colors.onHud} />
           <Text variant="captionStrong" numberOfLines={1} style={styles.onHud}>{t(venue === 'cafe' ? 'places.tables.findTable' : 'places.tables.findMachine')}</Text>
@@ -185,7 +186,7 @@ export const tablesPlace = (venue: string) =>
       },
       actions: [
         ...(waiting && waiting.host === me && waiting.players.length >= waiting.min ? [{ key: 'start', main: true, icon: 'play' as const, label: t('places.tables.startWith', { count: waiting.players.length }), disabled: busy, onPress: () => void start(at!) }] : []),
-        ...(at && !waiting && !(over && table?.status !== 'in_progress') ? [{
+        ...(at && !c.ghost && !waiting && !(over && table?.status !== 'in_progress') ? [{
           key: 'play',
           main: true,
           icon: table?.status === 'in_progress' ? ('eye' as const) : venue === 'cafe' ? ('tiles' as const) : ('gamepad' as const),
@@ -194,7 +195,7 @@ export const tablesPlace = (venue: string) =>
           onPress: () => void play(at),
         }] : []),
         ...(waiting ? [{ key: 'waiting', icon: 'crowd' as const, label: t('places.tables.waiting', { now: waiting.players.length, max: waiting.max }), onPress: () => c.toast(t('places.tables.startsAlone')) }] : []),
-        ...(atCounter ? [{ key: 'treat', icon: 'cup' as const, label: t('places.treat.order'), onPress: () => setSheet('treat') }] : []),
+        ...(atCounter && !c.ghost ? [{ key: 'treat', icon: 'cup' as const, label: t('places.treat.order'), onPress: () => setSheet('treat') }] : []),
       ],
       overlay: (
         <>
@@ -221,7 +222,7 @@ export const tablesPlace = (venue: string) =>
       menu: [
         { key: 'spots', icon: 'gamepad', label: t(venue === 'cafe' ? 'places.tables.allTables' : 'places.tables.allMachines'), onPress: () => setSheet('spots') },
         { key: 'board', icon: 'trophy', label: t(venue === 'cafe' ? 'places.board.title' : 'places.board.records'), onPress: () => setSheet('board') },
-        { key: 'treat', icon: 'cafe', label: t('places.treat.order'), onPress: () => setSheet('treat') },
+        ...(c.ghost ? [] : [{ key: 'treat', icon: 'cafe' as const, label: t('places.treat.order'), onPress: () => setSheet('treat') }]),
       ],
     };
   };

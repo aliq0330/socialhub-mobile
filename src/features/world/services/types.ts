@@ -1,5 +1,6 @@
 import type { RoomResult, RoomSummary } from '../engine/ports.ts';
 import type { WorldEvent, WorldEventKind } from '../engine/worldEvents.ts';
+import type { RoomSeats, SeatAct, SeatPerson } from '../engine/seats.ts';
 import type { RoomId, UserId } from '../engine/types.ts';
 
 export interface ChatMessage {
@@ -38,6 +39,27 @@ export interface RoomAdminService {
   mute(roomId: RoomId, userId: UserId, minutes: number): Promise<RoomResult<true>>;
   setModerator(roomId: RoomId, userId: UserId, makeModerator: boolean): Promise<RoomResult<true>>;
   invite(roomId: RoomId, userId: UserId): Promise<RoomResult<true>>;
+}
+
+export interface RoomRules {
+  seats?: number;
+  seatFree?: boolean;
+  /** Close every microphone for now. */
+  hush?: boolean;
+  watch?: boolean;
+  watchChat?: boolean;
+}
+
+/** The talking seats, spectators and waiting for a place. The database judges; the answer is always the whole row. */
+export interface RoomSeatsService {
+  seats(roomId: RoomId): Promise<RoomResult<RoomSeats>>;
+  seat(roomId: RoomId, act: SeatAct, target?: UserId, n?: number): Promise<RoomResult<RoomSeats>>;
+  setRules(roomId: RoomId, rules: RoomRules): Promise<RoomResult<RoomSeats>>;
+  watchers(roomId: RoomId): Promise<RoomResult<SeatPerson[]>>;
+  /** Tell me when there is a place. */
+  wait(roomId: RoomId, on: boolean): Promise<RoomResult<true>>;
+  /** A password for an open room, for coins; without one the room is open again. */
+  setPassword(roomId: RoomId, password: string, request: string, expected: number): Promise<RoomResult<true>>;
 }
 
 export interface RoomFace {

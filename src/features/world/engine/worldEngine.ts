@@ -11,8 +11,9 @@ import { Roster } from './presence.ts';
 import { animationForMovement, PROTOCOL_VERSION, isEmotePacket } from './protocol.ts';
 import { readClock, type RoomClock } from './roomClock.ts';
 import { RoomManager } from './roomManager.ts';
+import { MAX_ROUTE_POINTS } from './route.ts';
 import { systemScheduler, type Scheduler } from './scheduler.ts';
-import { DEFAULT_SYNC, MoveReceiver, MoveSender, moveIntervalForRoomSize, type SyncOptions } from './sync.ts';
+import { DEFAULT_SYNC, MoveReceiver, MoveSender, type SyncOptions } from './sync.ts';
 import type { InteractionPoint, PlayerInfo, PlayerState, Vec2, WorldLayout } from './types.ts';
 import { translate } from '../../../core/i18n/translate.ts';
 
@@ -26,6 +27,11 @@ export type WorldEngineEvent =
   | { type: 'clock'; clock: RoomClock }
   | { type: 'message_removed'; id: string }
   | { type: 'home'; hint: HomeHint }
+  /** Without a body: how many watch, and an emote of one of them. */
+  | { type: 'watchers'; count: number }
+  | { type: 'watch_emote'; userId: string; emoteId: string }
+  /** The server's number of the last change of the seats. */
+  | { type: 'rev'; rev: number }
   | { type: 'notice'; code: 'emote_blocked' | 'seat_unavailable' | 'seat_taken' | 'seat_reserved' | 'rate_limited'; message: string };
 
 /** A building with storeys (homes): one layout per storey, all with the same bounds, and the rule that takes a person from one to the next (stairs). */
@@ -99,7 +105,9 @@ export class WorldEngine {
   private local: PlayerState;
   private input: MoveInput = NO_INPUT;
   /** A walk to a seat the player tapped: the way (waypoints) and how long it has been stuck. */
-  private autoWalk: { seatId: string | null; path: Vec2[]; stuck: number; startedAt: number } | null = null;
+  private autoWalk: { seatId: string | null; path: Vec2[]; stuck: number; startedAt: number; /** The room knows the way. */ told: boolean } | null = null;
+  /** The room still draws me on the way I announced. */
+  private announced = false;
   private lastTick = 0;
   private emoteSeq = 0;
   private cancelRetry: (() => void) | null = null;
@@ -109,6 +117,9 @@ export class WorldEngine {
   private opening = false;
   private pendingEnd: EndReason | null = null;
   private stage: Stage | null = null;
+  /** I am a spectator: I walk on my own phone only, nobody sees me. */
+  readonly watching: boolean;
+  watchers = 0;
   /** How long the room stays open, as the server said last. */
   clock: RoomClock | null = null;
 
@@ -126,6 +137,7 @@ export class WorldEngine {
     this.receiver = new MoveReceiver(cfg.layout, cfg.self.userId);
     this.roster.replace(cfg.joined.members);
     this.hostId = cfg.joined.room.hostId;
+    this.watching = cfg.joined.watching ?? false;
     this.clock = clockOf(cfg.joined, this.now());
     const spawn = cfg.layout.spawnPoints[Math.abs(hash(cfg.self.userId)) % cfg.layout.spawnPoints.length]!;
     this.local = createPlayerState(cfg.self.userId, spawn);
@@ -196,7 +208,7 @@ export class WorldEngine {
   // ---- app / network signals -----------------------------------------------------------------------
 
   appBackgrounded(): void {
-    if (this.connection.isLive) {
+    if (this.connection.isLive && !this.watching) {
       // The character stays for a while where it is; it must not freeze in the middle of a step.
       if (this.local.movement !== 'sit') this.local = { ...this.local, movement: 'idle' };
       const pkt = this.sender.poll(this.now(), this.local, true);
@@ -233,6 +245,7 @@ export class WorldEngine {
   }
 
   sit(): boolean {
+    if (this.watching) return false;
     this.autoWalk = null;
     const who = this.seatUser();
     const taken = this.players.takenSeats();
@@ -257,6 +270,8 @@ export class WorldEngine {
    * Returns false, with a notice, when the seat is taken, reserved for the ceremony party, or cannot be reached.
    */
   goToSeat(seatId: string): boolean {
+    // a spectator sits nowhere but before a film, and only on their own screen
+    if (this.watching && this.cfg.joined.room.venueId !== 'cinema-hall') return false;
     const seat = this.layout.seats.find((s) => s.id === seatId);
     if (!seat) return false;
     if (this.local.movement === 'sit' && this.local.seatId === seatId) return false;
@@ -283,7 +298,7 @@ export class WorldEngine {
       this.emit({ type: 'notice', code: 'seat_unavailable', message: translate('multiplayer.worldEngine.seatUnreachable') });
       return false;
     }
-    this.autoWalk = { seatId, path, stuck: 0, startedAt: this.now() };
+    this.autoWalk = { seatId, path, stuck: 0, startedAt: this.now(), told: false };
     this.anim.cancel();
     return true;
   }
@@ -297,7 +312,7 @@ export class WorldEngine {
     if (this.local.movement === 'sit') this.local = standUp(this.layout, this.local);
     const path = pathNear(this.layout, this.local, { x, z }, reach);
     if (!path) return false;
-    this.autoWalk = { seatId: null, path, stuck: 0, startedAt: this.now() };
+    this.autoWalk = { seatId: null, path, stuck: 0, startedAt: this.now(), told: false };
     this.anim.cancel();
     return true;
   }
@@ -364,6 +379,8 @@ export class WorldEngine {
   /** Plays an emote locally and tells the room. Returns false when blocked (unknown, cooldown, spam). */
   emote(id: string): boolean {
     const t = this.now();
+    // A spectator has no body to dance with.
+    if (this.watching && getEmote(id)?.kind !== 'reaction') return false;
     const verdict = this.gate.check(id, t);
     if (verdict !== 'ok') {
       if (verdict !== 'unknown') this.emit({ type: 'notice', code: verdict === 'cooldown' ? 'emote_blocked' : 'rate_limited', message: verdict === 'cooldown' ? translate('multiplayer.worldEngine.tooSoonRepeat') : translate('multiplayer.worldEngine.slowDownLittle') });
@@ -445,14 +462,25 @@ export class WorldEngine {
   }
 
   private flush(force: boolean): void {
-    if (!this.connection.isLive) return;
-    const pkt = this.sender.poll(this.now(), this.local, force);
+    if (!this.connection.isLive || this.watching) return;
+    const walk = this.autoWalk;
+    // A walk by itself is announced once; everybody draws it. (Not on stairs: the way there has no storeys.)
+    if (walk && walk.path.length > 0 && walk.path.length <= MAX_ROUTE_POINTS && this.building.layouts.length === 1) {
+      if (walk.told && !force) return;
+      walk.told = true;
+      this.announced = true;
+      const pkt = this.sender.poll(this.now(), { ...this.local, movement: 'walk', seatId: null }, true, walk.path);
+      if (pkt) this.cfg.transport.sendMove(pkt);
+      return;
+    }
+    const pkt = this.sender.poll(this.now(), this.local, force || this.announced);
+    this.announced = false;
     if (pkt) this.cfg.transport.sendMove(pkt);
   }
 
   getRenderState(): RenderState {
     const t = this.now();
-    const self: RenderPlayer = { ...this.local, animation: this.anim.resolve(this.local.movement, t), info: this.selfInfo, isSelf: true, reaction: this.anim.reaction(t) };
+    const self: RenderPlayer = { ...this.local, animation: this.anim.resolve(this.local.movement, t), info: this.selfInfo, isSelf: true, reaction: this.anim.reaction(t), ...(this.watching ? { ghost: true } : {}) };
     const led = this.stage;
     const lead = (p: RenderPlayer): RenderPlayer => {
       const s = led?.(p.userId, t);
@@ -462,7 +490,7 @@ export class WorldEngine {
       self: led ? lead(self) : self,
       others: led ? this.players.render(t).map(lead) : this.players.render(t),
       nearbyInteraction: this.nearbyInteraction(),
-      nearbySeatId: seatToOffer(this.layout, this.local, this.players.takenSeats(), this.seatUser())?.id ?? null,
+      nearbySeatId: (this.watching ? null : seatToOffer(this.layout, this.local, this.players.takenSeats(), this.seatUser())?.id) ?? null,
       seats: seatStates(this.layout, this.players.takenSeats(), this.local.movement === 'sit' ? this.local.seatId : null, this.seatUser()),
       connection: this.connection.publicState,
       ended: this.connection.endReason,
@@ -470,7 +498,7 @@ export class WorldEngine {
   }
 
   get playerCount(): number {
-    return this.players.count + 1;
+    return this.players.count + (this.watching ? 0 : 1);
   }
 
   get room(): JoinedRoom | null {
@@ -541,7 +569,7 @@ export class WorldEngine {
       }
       const room = this.rooms.current;
       if (!room || this.stopped) return;
-      await this.cfg.transport.open(room.room.id, { userId: this.selfInfo.userId, epoch: this.sender.epoch }, this.handlers);
+      await this.cfg.transport.open(room.room.id, { userId: this.selfInfo.userId, epoch: this.sender.epoch, watching: this.watching }, this.handlers);
     } catch {
       this.run({ type: 'transport_down', now: this.now() });
     } finally {
@@ -581,11 +609,19 @@ export class WorldEngine {
         this.roster.setHost(r.hostId);
         this.emit({ type: 'host_changed', hostId: r.hostId });
       }
+      if (r.watchers !== undefined) this.countWatchers(r.watchers);
+      if (r.rev !== undefined) this.emit({ type: 'rev', rev: r.rev });
       if (r.clock) {
         this.clock = r.clock;
         this.emit({ type: 'clock', clock: r.clock });
       }
     }
+  }
+
+  private countWatchers(n: number): void {
+    if (n === this.watchers) return;
+    this.watchers = n;
+    this.emit({ type: 'watchers', count: n });
   }
 
   // ---- inbound -------------------------------------------------------------------------------------
@@ -599,8 +635,6 @@ export class WorldEngine {
     onPresence: (members: readonly PresenceMember[]) => {
       if (this.stopped) return;
       const { joined, left, returned } = this.players.syncPresence(members, (id) => this.roster.get(id));
-      // Big rooms send less often (load grows with the square of the room). A caller that fixed `sync` explicitly keeps its own rate.
-      if (!this.cfg.sync) this.sender.setIntervalMs(moveIntervalForRoomSize(this.players.count + 1));
       for (const id of left) {
         this.receiver.forget(id);
         this.emit({ type: 'player_left', userId: id });
@@ -616,13 +650,21 @@ export class WorldEngine {
       if (this.stopped) return;
       const t = this.now();
       const m = this.receiver.accept(raw, t, (id) => this.players.has(id));
-      if (m) this.players.applyMove(m.userId, { ...m.state, seatId: m.state.seatId }, t);
+      if (m) this.players.applyMove(m.userId, { ...m.state, seatId: m.state.seatId }, t, m.route);
     },
     onEmote: (raw: unknown) => {
       if (this.stopped || !isEmotePacket(raw) || raw.u === this.selfInfo.userId || !this.players.has(raw.u)) return;
       if (!this.receiver.acceptSequence(raw.u, raw.e, raw.s, 'emote')) return;
       if (this.players.applyEmote(raw.u, raw.a, this.now())) this.emit({ type: 'emote', userId: raw.u, emoteId: raw.a, self: false });
     },
+    onWatchers: (n: number) => {
+      if (!this.stopped) this.countWatchers(n);
+    },
+    onWatchEmote: (raw: unknown) => {
+      if (this.stopped || !isEmotePacket(raw) || raw.u === this.selfInfo.userId || !getEmote(raw.a)) return;
+      this.emit({ type: 'watch_emote', userId: raw.u, emoteId: raw.a });
+    },
+    onAsked: () => this.flush(true),
     onControl: (ev: ControlEvent) => {
       if (this.stopped) return;
       if (ev.type === 'kicked' && ev.userId === this.selfInfo.userId) this.run({ type: 'end', reason: 'kicked', now: this.now() });
@@ -654,6 +696,9 @@ function endReasonForJoin(code: string): EndReason | null {
       return 'room_closed';
     case 'banned':
       return 'banned';
+    case 'watch_off':
+    case 'watch_full':
+      return 'watch_off';
     case 'room_full':
     case 'room_locked':
     case 'not_allowed':

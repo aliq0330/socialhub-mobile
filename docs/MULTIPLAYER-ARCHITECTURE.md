@@ -64,6 +64,4 @@ A malicious member can still lie about their own position within plausible limit
 
 ## Voice and video (infrastructure only)
 
-`engine/media.ts` defines `RoomMediaService` (join/leave, mic/camera with permission states, speaking indicator, remote mute) and an
-`unavailableMedia` implementation. A real adapter would use a WebRTC SFU (LiveKit-style) with a token minted by an Edge Function after a
-membership check, run in a development build, and stay separate from movement sync. None of it exists beyond the interface.
+Voice in the rooms is the `voice` module (`docs/VOICE.md` §10); the former interface `engine/media.ts` was removed on 2026-12-28. There is no video.

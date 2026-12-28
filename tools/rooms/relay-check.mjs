@@ -22,6 +22,9 @@ const ROOM2 = 'cccccccc-0000-4000-8000-000000000004';
 const uid = (n) => `aaaaaaaa-0000-4000-8000-00000000000${n}`;
 const token = (n) => `eyJh.${Buffer.from(JSON.stringify({ sub: uid(n) })).toString('base64url')}.sig`;
 const members = new Set([uid(1), uid(2), uid(3)]);
+/** Who is in the venue without a body. */
+const watching = new Set();
+const GROUP = 'dddddddd-0000-4000-8000-000000000005';
 const PORT = 8799;
 const URL_WS = `ws://127.0.0.1:${PORT}`;
 
@@ -32,9 +35,11 @@ const supabase = http.createServer((req, res) => {
     const sub = JSON.parse(Buffer.from(req.headers.authorization.split('.')[1], 'base64url')).sub;
     res.writeHead(200, { 'Content-Type': 'application/json' });
     const { topic, sending } = JSON.parse(body);
+    if (req.url === '/rest/v1/rpc/room_channel_role') return res.end(JSON.stringify((topic === `room:${ROOM}` || topic === `room:${ROOM2}`) && members.has(sub) ? (watching.has(sub) ? 'watch' : 'in') : null));
     const allowed = {
       '/rest/v1/rpc/can_use_room_channel': () => topic === `room:${ROOM}` || topic === `room:${ROOM2}`,
       '/rest/v1/rpc/can_use_subway_ghost': () => topic === `game:${ROOM}:ghost`,
+      '/rest/v1/rpc/can_use_crew_topic': () => topic === `crew:${GROUP}`,
       '/rest/v1/rpc/can_use_game_topic': () => topic === `game:${ROOM}`,
       '/rest/v1/rpc/can_use_draw_topic': () => topic.startsWith(`game:${ROOM}:draw:`) && (!sending || topic.endsWith(sub)),
     }[req.url];
@@ -72,7 +77,7 @@ const until = async (cond, ms = 3000) => {
 };
 
 function phone(n, epoch = 1, room = ROOM) {
-  const p = { status: [], members: [], away: [], moves: [], emotes: [], controls: [] };
+  const p = { status: [], members: [], away: [], moves: [], emotes: [], controls: [], watchers: 0, cheers: [], asked: 0 };
   p.t = new CloudflareRelayTransport({ url: URL_WS, getAccessToken: async () => token(n) });
   p.open = () =>
     p.t.open(room, { userId: uid(n), epoch }, {
@@ -84,6 +89,9 @@ function phone(n, epoch = 1, room = ROOM) {
       onMove: (m) => p.moves.push(m),
       onEmote: (m) => p.emotes.push(m),
       onControl: (c) => p.controls.push(c),
+      onWatchers: (k) => { p.watchers = k; },
+      onWatchEmote: (m) => p.cheers.push(m),
+      onAsked: () => { p.asked += 1; },
     });
   return p;
 }
@@ -193,6 +201,29 @@ try {
   for (let i = 0; i < 200; i += 1) c.send(frame('m', move(3, i + 2)));
   check('a flood closes the socket', (await until(() => c.code !== null)) && c.code === 4429);
   check('and the others are told it left', await until(() => a.members.length === 1));
+
+  // ---- a spectator ----
+  members.add(uid(2));
+  watching.add(uid(2));
+  a.t.sendMove(move(1, 300));
+  await sleep(200);
+  const w = phone(2);
+  await w.open();
+  check('a spectator sees who is here and where, and is only counted', (await until(() => w.members.length === 1 && w.moves.some((m) => m.s === 300) && a.watchers === 1)) && a.members.length === 1);
+  w.moves.length = 0;
+  for (let i = 0; i < 20; i += 1) { a.t.sendMove(move(1, 301 + i)); await sleep(50); }
+  await sleep(700);
+  check('and gets the movement twice a second, the last place always', w.moves.length >= 2 && w.moves.length <= 4 && w.moves.at(-1).s === 320);
+  const moves = a.moves.length;
+  w.t.sendMove(move(2, 1));
+  w.t.sendAway(move(2, 2));
+  w.t.sendControl({ type: 'message_removed', id: '1' });
+  for (let i = 0; i < 12; i += 1) w.t.sendEmote({ v: 1, u: uid(2), e: 1, s: i + 1, a: 'heart' });
+  await sleep(500);
+  check('a spectator moves nobody and says nothing, but sends a few emotes', a.moves.length === moves && a.controls.every((x) => x.type !== 'message_removed') && a.emotes.every((x) => x.u !== uid(2)) && a.cheers.length >= 3 && a.cheers.length <= 5);
+  await w.t.close();
+  check('leaving is counted', await until(() => a.watchers === 0));
+  watching.clear();
   await a.t.close();
 
   // ---- live pictures of the games: ghosts of a race, a live drawing ----
@@ -253,6 +284,16 @@ try {
   check('a person outside the room cannot enter its lobby', (await rawTopic(9, LOBBY)).code !== null);
   waiting.forEach((r) => r.t.close());
   liar.close();
+
+  // ---- a group before a game ----
+  const STAGE = `crew:${GROUP}:stage`;
+  const crew = [1, 2].map((n) => line(n, STAGE));
+  await sleep(600);
+  crew[0].t.send({ u: uid(1), a: 'dance_robot', n: 1 });
+  crew[0].t.send({ u: uid(2), a: 'dance_robot', n: 1 });
+  check('a dance in the group, in one’s own name only', (await until(() => crew[1].got.length === 1)) && crew[1].got[0].u === uid(1));
+  check('nobody else is in the group', (await rawTopic(9, STAGE)).code !== null);
+  crew.forEach((r) => r.t.close());
 
   const DRAW = `game:${ROOM}:draw:${uid(1)}`;
   const viewer = line(2, DRAW);

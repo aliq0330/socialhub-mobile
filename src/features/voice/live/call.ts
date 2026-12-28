@@ -1,7 +1,7 @@
 import { TopicLine, type LineSocket } from '../../../core/relay/topicLine.ts';
 import type { EarNote } from '../talk/ears.ts';
 import { tuneAnswer } from '../talk/sdp.ts';
-import { CLOSE_ELSEWHERE, DEAF, MIC, NEAR, VOICE_PATH, type FromVoice, type ToVoice, type VoiceIce } from '../talk/wire.ts';
+import { CLOSE_ELSEWHERE, DEAF, MIC, NEAR, voicePath, type FromVoice, type ToVoice, type VoiceIce, type VoiceKind } from '../talk/wire.ts';
 import { CLOSE_NOT_MEMBER } from '../../../core/relay/wire.ts';
 
 /**
@@ -47,6 +47,8 @@ export interface VoiceState {
 
 export interface VoiceCallOptions {
   url: string;
+  /** Default: a game room. */
+  kind?: VoiceKind;
   room: string;
   /** Names this start of the app: 8-32 small letters and digits. */
   instance: string;
@@ -54,6 +56,8 @@ export interface VoiceCallOptions {
   rtc: Rtc;
   deaf?: boolean;
   mutes?: readonly string[];
+  /** After how long a silence the microphone closes by itself; null = never (a group). */
+  idleMs?: number | null;
   onState(state: VoiceState): void;
   createSocket?: (url: string, protocols: string[]) => LineSocket;
   now?: () => number;
@@ -93,6 +97,7 @@ export class VoiceCall {
   private offAt = 0;
   private spokeAt = 0;
   private closed = false;
+  private away = false;
   private queue: Promise<void> = Promise.resolve();
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
   private readonly heard = new Map<string, number>();
@@ -104,7 +109,7 @@ export class VoiceCall {
     this.now = o.now ?? Date.now;
     this.state = { line: 'connecting', mic: 'off', problem: null, say: true, note: null, restricted: false, people: [], speaking: [], deaf: o.deaf ?? false, mutes: o.mutes ?? [] };
     this.line = new TopicLine<object>({
-      url: o.url, topic: o.room, path: () => `${VOICE_PATH}/${o.room}?k=${o.instance}`, getAccessToken: o.getAccessToken, onPacket: () => undefined,
+      url: o.url, topic: o.room, path: () => `${voicePath(o.kind ?? 'game', o.room)}?k=${o.instance}`, getAccessToken: o.getAccessToken, onPacket: () => undefined,
       onFrame: (kind, value) => this.hear(kind, value), onOpen: () => this.hello(), onLost: (code) => this.lost(code), createSocket: o.createSocket, now: o.now,
     });
   }
@@ -164,7 +169,15 @@ export class VoiceCall {
   setDeaf(on: boolean): void {
     if (this.state.deaf === on) return;
     this.set({ deaf: on });
-    this.say('deaf', on);
+    this.say('deaf', on || this.away);
+    this.sound();
+  }
+
+  /** Nobody listens just now (the app is in the background, the sound of the place is off): no voice is sent here, and nothing else changes. */
+  setAway(on: boolean): void {
+    if (this.away === on) return;
+    this.away = on;
+    this.say('deaf', on || this.state.deaf);
     this.sound();
   }
 
@@ -193,7 +206,7 @@ export class VoiceCall {
 
   private hello(): void {
     this.set({ line: 'open' });
-    this.say('hi', { mic: this.state.mic === 'on', deaf: this.state.deaf, mutes: [...this.state.mutes], up: this.up?.live === true, down: this.down !== null });
+    this.say('hi', { mic: this.state.mic === 'on', deaf: this.state.deaf || this.away, mutes: [...this.state.mutes], up: this.up?.live === true, down: this.down !== null });
   }
 
   private lost(code?: number): void {
@@ -327,7 +340,7 @@ export class VoiceCall {
     if (!d) return;
     for (const [mid, track] of d.tracks) {
       const user = this.map[mid];
-      const on = user !== undefined && !this.state.deaf && !this.state.mutes.includes(user);
+      const on = user !== undefined && !this.state.deaf && !this.away && !this.state.mutes.includes(user);
       const playing = d.playing.get(mid);
       if (on && !playing) d.playing.set(mid, this.o.rtc.play(track));
       else if (!on && playing) { playing.stop(); d.playing.delete(mid); }
@@ -401,7 +414,8 @@ export class VoiceCall {
       if (this.heard.has(ME) || !this.state.say) this.spokeAt = now;
       const speaking = [...this.heard.keys()].sort();
       if (speaking.join() !== this.state.speaking.join()) this.set({ speaking });
-      if (this.state.mic === 'on' && now - this.spokeAt > IDLE_MS) this.micOff('idle');
+      const idle = this.o.idleMs === undefined ? IDLE_MS : this.o.idleMs;
+      if (idle !== null && this.state.mic === 'on' && now - this.spokeAt > idle) this.micOff('idle');
     } catch {
       // the connection was just closed
     } finally {

@@ -31,6 +31,7 @@ export default {
     describing: 'Kelimeyi yazarak anlat: tur bitene kadar sesin kapalı',
     watching: 'İzleyiciler maç bitene kadar yalnızca dinler',
     waiting: 'Maç başlıyor, ses birazdan açılacak',
+    listening: 'Konuşma koltuğunda değilsin: yalnızca dinliyorsun',
   },
   problem: {
     denied: 'Mikrofon izni verilmedi. Telefonun ayarlarından açabilirsin.',

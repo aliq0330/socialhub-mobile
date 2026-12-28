@@ -4,8 +4,9 @@ import { SeenAnswers } from '../../../../shared/utils/seen.ts';
 import { readClock, type ClockRow, type RoomClock, type RoomKind } from '../../engine/roomClock.ts';
 import type { HeartbeatNews, JoinedRoom, NewRoom, RoomPage, RoomQuery, RoomResult, RoomSummary, WorldRoomService } from '../../engine/ports.ts';
 import { pageOfRooms } from '../../engine/roomPages.ts';
+import { readPeople, readSeats, type RoomSeats, type SeatAct, type SeatPerson } from '../../engine/seats.ts';
 import type { PlayerInfo, RoomId, UserId } from '../../engine/types.ts';
-import type { RoomAdminService, RoomExtrasService, RoomFace, RoomSettingsInput } from '../types.ts';
+import type { RoomAdminService, RoomExtrasService, RoomFace, RoomRules, RoomSeatsService, RoomSettingsInput } from '../types.ts';
 
 import { failure, success } from './errors.ts';
 
@@ -27,6 +28,11 @@ interface ListRoomRow {
   owner_id?: string | null;
   expires_at?: string | null;
   closing_at?: string | null;
+  watchers?: number;
+  watch_max?: number;
+  seats?: number;
+  mates?: number;
+  host_name?: string | null;
 }
 
 interface ParticipantRow {
@@ -45,6 +51,7 @@ interface RoomState {
   status: RoomSummary['status'];
   session_id: string;
   joined_at: string;
+  watching?: boolean;
 }
 
 const ROOM_COLUMNS = 'id, venue_id, name, host_id, max_capacity, access, status, event_id, created_at';
@@ -69,6 +76,11 @@ export const toRoomSummary = (r: ListRoomRow): RoomSummary => ({
   ownerId: r.owner_id ?? null,
   expiresAt: r.expires_at ?? null,
   closingAt: r.closing_at ?? null,
+  watchers: r.watchers ?? 0,
+  watchMax: r.watch_max ?? 0,
+  seats: r.seats ?? 0,
+  mates: r.mates ?? 0,
+  hostName: r.host_name ?? null,
 });
 
 export const toPlayerInfo = (p: ParticipantRow): PlayerInfo => ({
@@ -85,7 +97,7 @@ export const toPlayerInfo = (p: ParticipantRow): PlayerInfo => ({
  * The world room backend over Supabase RPCs. Every write is a SECURITY DEFINER function; the client only
  * calls them. Capacity, passwords, bans and "one active room" are enforced in the database, never here.
  */
-export class SupabaseRoomService implements WorldRoomService, RoomAdminService, RoomExtrasService {
+export class SupabaseRoomService implements WorldRoomService, RoomAdminService, RoomExtrasService, RoomSeatsService {
   readonly source = 'supabase' as const;
   private readonly client: RpcClient;
   private readonly seen = new SeenAnswers();
@@ -123,21 +135,15 @@ export class SupabaseRoomService implements WorldRoomService, RoomAdminService, 
 
   async createRoom(input: NewRoom): Promise<RoomResult<JoinedRoom>> {
     try {
-      if (input.request && input.expected !== undefined) {
-        const paid = await this.client.rpc('open_private_room', {
-          venue: input.venueId, room_name: input.name, capacity: input.capacity, access_mode: input.access, hours: input.hours ?? 1,
-          request: input.request, expected: input.expected, room_password: input.password ?? null, room_settings: input.chat === false ? { chat: false } : {},
+      if (input.request) {
+        const opened = await this.client.rpc('room_open', {
+          venue: input.venueId, room_name: input.name, access_mode: input.access, request: input.request, seats: input.seats ?? null, free: input.seatFree ?? true,
+          watch: input.watch ?? true, expected: input.expected ?? 0, room_password: input.password ?? null, room_settings: input.chat === false ? { chat: false } : {},
         });
-        if (!paid.error) return this.finishJoin(paid.data as RoomState);
-        if (!missing(paid.error)) return failure(paid.error);
+        return opened.error ? failure(opened.error) : this.finishJoin(opened.data as RoomState);
       }
       const { data, error } = await this.client.rpc('create_room', {
-        venue: input.venueId,
-        room_name: input.name,
-        capacity: input.capacity,
-        access_mode: input.access,
-        room_password: input.password ?? null,
-        // Only sent when chat is switched off, so the call also works before the database update.
+        venue: input.venueId, room_name: input.name, capacity: input.capacity, access_mode: input.access, room_password: input.password ?? null,
         ...(input.chat === false ? { room_settings: { chat: false } } : {}),
       });
       if (error) return failure(error);
@@ -147,19 +153,9 @@ export class SupabaseRoomService implements WorldRoomService, RoomAdminService, 
     }
   }
 
-  async joinRoom(roomId: RoomId, password?: string): Promise<RoomResult<JoinedRoom>> {
+  async joinRoom(roomId: RoomId, password?: string, watch = false): Promise<RoomResult<JoinedRoom>> {
     try {
-      const { data, error } = await this.client.rpc('join_room', { rid: roomId, room_password: password ?? null });
-      if (error) return failure(error);
-      return this.finishJoin(data as RoomState);
-    } catch (e) {
-      return failure(e);
-    }
-  }
-
-  async quickJoin(venueId: string, capacity: number, newRoomName: string): Promise<RoomResult<JoinedRoom>> {
-    try {
-      const { data, error } = await this.client.rpc('quick_join', { venue: venueId, capacity, new_room_name: newRoomName });
+      const { data, error } = await this.client.rpc('enter_room', { rid: roomId, room_password: password ?? null, watch });
       if (error) return failure(error);
       return this.finishJoin(data as RoomState);
     } catch (e) {
@@ -193,6 +189,7 @@ export class SupabaseRoomService implements WorldRoomService, RoomAdminService, 
       sessionId: state.session_id,
       // Monotonic per join: a rejoin always gets a larger epoch, so receivers drop packets of the old session.
       epoch: Date.parse(state.joined_at),
+      watching: state.watching === true,
       members: members.value,
     });
   }
@@ -210,8 +207,8 @@ export class SupabaseRoomService implements WorldRoomService, RoomAdminService, 
     try {
       const { data, error } = await this.client.rpc('heartbeat_room', { rid: roomId, session: sessionId });
       if (error) return failure(error);
-      const d = data as { status: RoomSummary['status']; host_id: string | null } & ClockRow;
-      return success({ status: d.status, hostId: d.host_id, clock: readClock(d, Date.now()) });
+      const d = data as { status: RoomSummary['status']; host_id: string | null; rev?: number; watchers?: number } & ClockRow;
+      return success({ status: d.status, hostId: d.host_id, clock: readClock(d, Date.now()), ...(d.rev === undefined ? {} : { rev: d.rev, watchers: d.watchers ?? 0 }) });
     } catch (e) {
       return failure(e);
     }
@@ -279,6 +276,41 @@ export class SupabaseRoomService implements WorldRoomService, RoomAdminService, 
   }
   invite(roomId: RoomId, userId: UserId): Promise<RoomResult<true>> {
     return this.call('invite_to_room', { rid: roomId, target: userId });
+  }
+
+  // ---- seats, spectators, waiting ------------------------------------------------------------------
+
+  private async row(fn: string, args: Record<string, unknown>): Promise<RoomResult<RoomSeats>> {
+    try {
+      const { data, error } = await this.client.rpc(fn, args);
+      const row = error ? null : readSeats(data);
+      return error ? failure(error) : row ? success(row) : failure({ message: 'not_found' });
+    } catch (e) {
+      return failure(e);
+    }
+  }
+  seats(roomId: RoomId): Promise<RoomResult<RoomSeats>> {
+    return this.row('room_seats', { rid: roomId });
+  }
+  seat(roomId: RoomId, act: SeatAct, target?: UserId, n?: number): Promise<RoomResult<RoomSeats>> {
+    return this.row('room_seat', { rid: roomId, act, target: target ?? null, n: n ?? null });
+  }
+  setRules(roomId: RoomId, rules: RoomRules): Promise<RoomResult<RoomSeats>> {
+    return this.row('room_set', { rid: roomId, seats: rules.seats ?? null, free: rules.seatFree ?? null, hush: rules.hush ?? null, watch: rules.watch ?? null, watch_chat: rules.watchChat ?? null });
+  }
+  async watchers(roomId: RoomId): Promise<RoomResult<SeatPerson[]>> {
+    try {
+      const { data, error } = await this.client.rpc('room_watchers', { rid: roomId });
+      return error ? failure(error) : success(readPeople(data));
+    } catch (e) {
+      return failure(e);
+    }
+  }
+  wait(roomId: RoomId, on: boolean): Promise<RoomResult<true>> {
+    return this.call('room_wait', { rid: roomId, on_: on });
+  }
+  setPassword(roomId: RoomId, password: string, request: string, expected: number): Promise<RoomResult<true>> {
+    return this.call('room_password', { rid: roomId, new_password: password, request, expected });
   }
 
   // ---- codes, faces, favourites -------------------------------------------------------------------
