@@ -34,6 +34,8 @@ export interface RoomSeats {
   owner: UserId | null;
   host: UserId | null;
   helpers: UserId[];
+  /** Coins were paid for this room; missing: an older database does not say. */
+  paid?: boolean;
   seated: Seated[];
   /** Who would like to speak, first come first. */
   hands: SeatPerson[];
@@ -65,7 +67,7 @@ export function readSeats(raw: unknown): RoomSeats | null {
   return {
     rev: r.rev, seats: r.seats, free: r.free === true, locked: Array.isArray(r.locked) ? r.locked.map(num) : [], hush: r.hush === true, ceremony: r.ceremony === true,
     cap: num(r.cap), inside: num(r.inside), watchers: num(r.watchers), watch: { on: watch.on === true, max: num(watch.max), chat: watch.chat === true },
-    owner: text(r.owner) || null, host: text(r.host) || null, helpers: Array.isArray(r.helpers) ? r.helpers.map(text) : [],
+    owner: text(r.owner) || null, host: text(r.host) || null, helpers: Array.isArray(r.helpers) ? r.helpers.map(text) : [], ...(typeof r.paid === 'boolean' ? { paid: r.paid } : {}),
     seated: list(r.seated).map((x) => ({ ...person(x), n: num(x.n), muted: x.muted === true })), hands: list(r.hands).map(person),
   };
 }

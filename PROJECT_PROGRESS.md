@@ -2443,7 +2443,18 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulama:** yerel Postgres 16'da `local_frames_gifts.py` 48/48 (13'ü yeni), `tsc` temiz, `npm test` dosyaları geçti. `LOCAL_SQL_VERIFIED`; gerçek hesaplarla ve telefonda denenmedi.
 - **Bilinen sınır:** başkasının değişikliği benim telefonumda uygulama yeniden açılınca görünür.
 
+## 10he. Odadan ayrılmak ve odayı kapatmak (2026-12-28, dal `claude/bold-curie-dfm8r1`, sahibin isteği ve birleştirme onayı: "Tamam önerilerinle yap merge et")
+- **Bulunan:** (1) "Ayrıl" deyince kişi aynı odaya geri giriyordu: oda unutulunca oda görünümünün "odada değilsen katılma sayfasına git" kuralı geri dönüş komutunu eziyordu (demo web derlemesinde yeniden üretildi); "Dünyaya dön" düğmesinde de aynı düzen vardı. (2) "Odayı kapat" hiçbir tepki vermiyordu ve kapanma, odadakilere de sahibine de ancak 20 saniyelik kontrolle ulaşıyordu: `room_closed` haberi hiçbir yerde gönderilmiyordu.
+- **Yapılan:** önce oda görünümü kalkar, sonra oda unutulur (`useExit`); ayrılmak sunucuyu beklemez, aynı odaya hemen dönen kişi veda isteğini bekler (`afterGoodbye`). İçeride biri varken yönetici kapıda ne olacağını anlatan pencereyi görür (Ayrıl / Odayı herkes için kapat / Vazgeç); ayarlardaki düğme aynı pencereyi açar. Kapatma: "Kapatılıyor…", hata olursa odada kalınır ve "Tekrar dene", sonunda "Oda kapatıldı". Diğerleri hemen "Oda sahibi odayı kapattı." görür. Para verilmemiş odada son kalan yönetici ayrılınca oda hemen kapanır (migration `20270227000000_leave_or_close.sql`), bağlantı kopması ayrılmak sayılmaz.
+- **Doğrulama:** `tsc` temiz; `npm test` ve `i18n:check` geçti; yerel Postgres 16'da `local_leave_or_close.mjs` 19/19, `local_hosted_rooms.mjs` 102/102; gerçek oda sunucusu koduyla iki tarayıcıda `tools/live/leaving.mjs` 17/17 (üç kez). Canlı projede ve telefonda denenmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz kırk birinci kayıt)
+- **Görev:** Odadan ayrılmak ve odayı kapatmak (bölüm 10he).
+- **Önemli dosyalar:** `src/features/world/{screens/WorldScreen.tsx,components/LeaveSheet.tsx,engine/leaving.ts,store/worldSessionStore.ts}`, `supabase/migrations/20270227000000_leave_or_close.sql`, `tools/live/leaving.mjs`
+- **Son durum:** sahibin birleştirme onayı var; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırkıncı kayıt)
 - **Görev:** Çerçeveyi kimin gördüğü ayarı (bölüm 10hd).
 - **Önemli dosyalar:** `supabase/migrations/20270226000000_frame_sight.sql`, `src/features/account/screens/PrivacySettingsScreen.tsx`, `src/features/account/services/supabase/supabasePrivacySettingsService.ts`

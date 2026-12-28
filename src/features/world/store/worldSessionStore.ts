@@ -11,10 +11,21 @@ interface WorldSessionState {
   /** Remembered so a lapsed lease can be rejoined without asking again. Memory only. */
   password: string | null;
   setJoined: (joined: JoinedRoom | null, password?: string | null) => void;
+  /** The last goodbye still on its way to the server (never fails). */
+  goodbye: Promise<unknown> | null;
+  setGoodbye: (p: Promise<unknown>) => void;
 }
 
 export const useWorldSessionStore = create<WorldSessionState>()((set) => ({
   joined: null,
   password: null,
   setJoined: (joined, password = null) => set({ joined, password }),
+  goodbye: null,
+  setGoodbye: (p) => set({ goodbye: p.catch(() => undefined) }),
 }));
+
+/** Before going into a room: a goodbye that arrives after the new greeting would put one out again. Waits a few seconds at most. */
+export async function afterGoodbye(): Promise<void> {
+  const { goodbye } = useWorldSessionStore.getState();
+  if (goodbye) await Promise.race([goodbye, new Promise((r) => setTimeout(r, 4000))]);
+}

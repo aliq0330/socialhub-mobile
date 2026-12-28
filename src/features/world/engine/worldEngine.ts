@@ -406,6 +406,13 @@ export class WorldEngine {
     this.cfg.transport.sendControl({ type: 'kicked', userId, ...(reason ? { reason } : {}) });
   }
 
+  /** I have closed the room for everybody (the backend already did): the others hear it now, not at their next heartbeat, and my own visit ends. */
+  closed(): void {
+    if (this.stopped) return;
+    this.cfg.transport.sendControl({ type: 'room_closed' });
+    this.run({ type: 'end', reason: 'room_closed', now: this.now() });
+  }
+
   /** Moderator deleted a chat message: tell the room so it disappears at once (advisory; history is the truth). */
   announceRemoved(messageId: string): void {
     this.cfg.transport.sendControl({ type: 'message_removed', id: messageId });
@@ -668,7 +675,7 @@ export class WorldEngine {
     onControl: (ev: ControlEvent) => {
       if (this.stopped) return;
       if (ev.type === 'kicked' && ev.userId === this.selfInfo.userId) this.run({ type: 'end', reason: 'kicked', now: this.now() });
-      else if (ev.type === 'room_closed') this.run({ type: 'end', reason: 'room_closed', now: this.now() });
+      else if (ev.type === 'room_closed') this.run({ type: 'end', reason: 'closed_by_host', now: this.now() });
       else if (ev.type === 'message_removed' && typeof ev.id === 'string') this.emit({ type: 'message_removed', id: ev.id });
       else if (ev.type === 'home' && (ev.what === 'plan' || ev.what === 'state')) this.emit({ type: 'home', hint: ev });
     },
