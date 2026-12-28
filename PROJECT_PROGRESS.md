@@ -2293,6 +2293,11 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Denendi:** `tsc` temiz; `npm test` 3207 geçti, 0 kaldı (3 yeni); `i18n:check` 63/63; ESLint 0 hata; web derlemesi headless Chromium'da dokunmatik olarak (390x420, Ayarlar > Cam efekti): içerik kaydı, kısa çekişte açık kaldı, uzun ve hızlı çekişte, dışarı dokununca ve çarpıyla kapandı.
 - **Denenmedi:** iPhone ve Android; "Oyun seç" ve `scroll` eklenen pencereler tek tek açılmadı. iOS'a özgü kilitlenme web'de zaten görülmez.
 
+## 10gn. Mockup: grup ekranında gerçek avatarlar (2026-12-28, dal `claude/amazing-mayer-zbz07x`, sahibin isteği: "bu grubu kişilerin gerçek avatarlarıni getiremez miyiz? ... İki ekrani mockupda göster")
+- **Durum:** yalnız mockup, uygulama kodu değişmedi; sahibinin seçimi bekleniyor. Tasarım: https://claude.ai/artifact/JKeCsEBvUPBwdTeiGa7jFt (Oyunlar sayfası, Grup yan, seçenek olarak Grup dik). Avatarlar uygulamanın kendi avatar motoruyla çizildi; kişiler, kıyafetler ve coin sayısı örnektir.
+- **Uygulanırsa:** görünüş verisi hazır (`useCreatorAvatarOf`, bekleme salonları kullanıyor); yeri `CrewSeats` / `CrewBar` / `GameGroupScreen`. Telefondaki hızı ölçülmedi.
+- **Koddan okunan yön bilgisi (38 oyun):** ilk açılışta yan 11 (Racing, Rüzgâr Kuryeleri, Okey, Dev Top, Yakan Top, Hırsız Polis, Körebe, Gemideki Hain, Ejderha Geçidi, Hangisi Sahte?, Kafa Topu); dik açılıp ayardan yan olabilen 5 (Basket Atışı, Mini Golf, Bowling, Şehrin Sahibi, Blöf); yalnız dik 22.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-28 (yüz yirmi beşinci kayıt)
 - **Görev:** Alt pencereler kayıyor ve çekerek kapanıyor (bölüm 10gm).
