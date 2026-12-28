@@ -2,7 +2,7 @@
  * The voice chat end to end on this machine (docs/VOICE.md §8): the real voice Worker (and the real games Worker that tells it the rules) in Cloudflare's
  * own runtime, a real Postgres, real Chromium pages running the app's own code, and real WebRTC through a stand-in for the SFU (`sfu.mjs`). The pages
  * speak with made-up voices of different tones, so a test can hear exactly who is heard by whom.
- *   node tools/voice/live.mjs <database> sound|trouble|rules     (the three may run at the same time)
+ *   node tools/voice/live.mjs <database> sound|trouble|rules|venue     (they may run at the same time)
  * Needs: npm ci --prefix server/voice && npm ci --prefix server/games
  */
 import { execFileSync } from 'node:child_process';
@@ -23,7 +23,7 @@ import { startSfu } from './sfu.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const [DB = 'voice', PART = 'sound'] = process.argv.slice(2);
-const P = { sound: 18710, trouble: 18720, rules: 18730 }[PART];
+const P = { sound: 18710, trouble: 18720, rules: 18730, venue: 18740 }[PART];
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 let failed = 0;
 let passed = 0;
@@ -195,6 +195,49 @@ async function trouble() {
   check('and the sound server no longer sends them anything', sfu.subs() === 2, sfu.subs());
 }
 
+async function venue() {
+  const people = await all([0, 1, 2, 3], () => db.person());
+  const [a, b, c, d] = people;
+  const ask = async (u, fn, args) => { const r = await db.client(u, fn, args); if (r.error) throw new Error(`${fn}: ${r.error}`); return r.value; };
+  const { room_id: rid } = await ask(a, 'room_open', { venue: 'cafe', room_name: 'Ses', access_mode: 'public', request: randomUUID() });
+  await ask(b, 'enter_room', { rid }); await ask(c, 'enter_room', { rid }); await ask(d, 'enter_room', { rid, watch: true });
+  await ask(b, 'room_seat', { rid, act: 'take' });
+  const phones = await all(people, (u, i) => phone(u, `room/${rid}`, i));
+  await all(phones, (p) => p.open());
+  const [pa, pb, pc, pd] = phones;
+  console.log('== a venue: talking from the seats');
+  await all([pa, pb, pc, pd], (p) => p.mic(true)); await all([pa, pb, pc, pd], (p) => p.on()); await all([pa, pb, pc, pd], (p) => p.talk(true));
+  check('everybody hears the two on the seats, also the spectator', await heard(phones, [[1], [0], [0, 1], [0, 1]]), await now(phones));
+  check('the others are told that they listen', (await pc.state()).say === false && (await pc.state()).note === 'listening' && (await pd.state()).people.length === 2, await pc.state());
+  await ask(c, 'room_seat', { rid, act: 'take' });
+  await pc.run(() => window.call.look());
+  check('a seat taken: heard by all', await heard(phones, [[1, 2], [0, 2], [0, 1], [0, 1, 2]]), await now(phones));
+  await ask(a, 'room_seat', { rid, act: 'mute', target: b });
+  await pa.run(() => window.call.look());
+  check('muted by the owner, whatever the phone of the other does', await heard(phones, [[2], [0, 2], [0], [0, 2]]), await now(phones));
+  await ask(a, 'room_set', { rid, hush: true });
+  await pa.run(() => window.call.look());
+  check('the film begins: nobody', await heard(phones, [[], [], [], []]), await now(phones));
+  await ask(a, 'room_set', { rid, hush: false }); await pa.run(() => window.call.look());
+  await heard(phones, [[2], [0, 2], [0], [0, 2]]);
+  await ask(a, 'kick_user', { rid, target: d });
+  await pa.run(() => window.call.look());
+  check('put out of the room: the sound stops as well', await heard(phones, [[2], [0, 2], [0], []]) && (await pd.state()).line === 'elsewhere', await now(phones));
+  await pb.run(() => window.call.setAway(true));
+  const n = sfu.subs();
+  check('the app in the background: nothing is sent there', await until(async () => sfu.subs() < n || sfu.subs() === 2) && JSON.stringify(await pb.hears()) === '[]', sfu.subs());
+
+  console.log('== a group');
+  const made = await ask(a, 'game_crew_create', {});
+  await ask(b, 'game_crew_join', { crew_code: made.crew.code });
+  const crew = await all([a, b], (u, i) => phone(u, `crew/${made.crew.id}`, i + 4));
+  await all(crew, (p) => p.open()); await all(crew, (p) => p.mic(true)); await all(crew, (p) => p.on()); await all(crew, (p) => p.talk(true));
+  check('the two hear each other, apart from the venue', await heard(crew, [[5], [4]]), await now(crew));
+  const stranger = await phone(c, `crew/${made.crew.id}`, 3);
+  await sleep(1200);
+  check('nobody else gets in', (await stranger.state()).line !== 'open');
+}
+
 async function rules() {
   const table = async (game, n, settings) => {
     const people = await all(Array.from({ length: n }), () => db.person());
@@ -242,7 +285,7 @@ async function rules() {
 }
 
 try {
-  await { sound, trouble, rules }[PART]();
+  await { sound, trouble, rules, venue }[PART]();
 } catch (e) {
   failed += 1;
   console.log('  FAIL', e.stack);

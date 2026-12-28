@@ -49,8 +49,10 @@ function tones(list: number[]): number[] {
 w.start = (url: string, room: string, instance: string, token: string, tone: number) => {
   const real = openRtc()!;
   const states: VoiceState[] = [];
+  // `room/<id>` or `crew/<id>`; without a word before it a game room.
+  const [kind, id] = room.includes('/') ? (room.split('/') as ['room' | 'crew', string]) : (['game', room] as const);
   const call = new VoiceCall({
-    url, room, instance, getAccessToken: async () => (w.token as string) ?? token, onState: (s) => { states.push(s); w.state = s; },
+    url, kind, room: id, instance, getAccessToken: async () => (w.token as string) ?? token, onState: (s) => { states.push(s); w.state = s; },
     rtc: {
       ...real,
       mic: async () => { asked += 1; if (w.refuse) throw new Error('denied'); return mouth(tone); },
