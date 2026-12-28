@@ -2341,7 +2341,20 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Seçimden sonra:** `src/shared/venue/` (`hudLayout.ts`, `RoomHud.tsx`, `Joystick.tsx`, `sprintLock.ts`) değişir; bu parçaları oyunların bekleme odaları da kullanır. RULES.md C.9 (düzen "A2", koşma hedefi) seçilen yöne göre yeniden yazılır.
 - **Doğrulanması gerekiyor:** telefonda başparmak erişimi, gerçek klavye yüksekliği, düğün ve sinema gibi kendi düğmeleri olan mekânlar.
 
+## 10gs. Mekân kontrolleri mockup'ı: sahibin iki örnek görseline göre (2026-12-28, dal `claude/gallant-pascal-wpw2nu`)
+- **Durum:** yalnız tasarım; uygulama kodu değişmedi. Sahibin seçimi bekleniyor. Tuval: https://claude.ai/artifact/GAg9A9MDgoPYhUq4pidzMz (özel). Bölüm 10gr'deki dört yönün yerine bu yön öne geçti; eski tuval duruyor.
+- **İstek:** sahibin gönderdiği iki oyun arayüzü görseli referans; oda adı çerçevesiz, odadaki kişiler doğrudan görünmez, minimal.
+- **Sade düzen (önerilen):** koyu, ince açık çerçeveli yuvarlak düğmeler; sol üstte çıkış ve çerçevesiz oda adı, altında sohbet satırları; sağ üstte kişiler ve menü (kişi listesi yalnız dokununca), altında ifadeler ve hareketler; solda joystick; sağda o an yapılabilen iş (mor, "Otur"), yapılacak iş yoksa boş; en altta sohbet çubuğu. Koşma ve zıplama yok. Dik, dik yazarken, yan, yan yazarken, kişiler ve menü açık.
+- **Dolu düzen:** ayrıca profil ve seviye, jeton, küçük harita, görevler, etkinlik, fotoğraf. Mekân ekranında küçük harita ve genel fotoğraf düğmesi bugün yok, yapılması gerekir.
+- **Doğrulanması gerekiyor:** telefonda deneme, gerçek klavye yüksekliği (çizimde 320 / 205 varsayıldı), kendi düğmeleri olan mekânlar (düğün, sinema, gece kulübü).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz otuzuncu kayıt)
+- **Görev:** Mekân kontrolleri için sahibin örnek görsellerine göre yeni mockup (bölüm 10gs); kod değişmedi.
+- **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
+- **Son durum:** bölüm 10gs; sahibin sade / dolu seçimi bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi dokuzuncu kayıt)
 - **Görev:** Mekân kontrolleri için dört yönlü mockup (bölüm 10gr); kod değişmedi.
 - **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
