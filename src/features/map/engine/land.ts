@@ -33,7 +33,7 @@ export interface MyLand {
   miniVersion: number | null;
   homeVersion: number | null;
   /** My floor in an apartment building; null = a house of my own. */
-  flat: { building: string; floor: number; balcony: number; windows: number; leaveAt: string | null; leaveWhy: LeaveWhy } | null;
+  flat: { building: string; floor: number; balcony: number; windows: number; leaveAt: string | null; leaveWhy: LeaveWhy; /** I left the community myself: moving costs the fee. */ leaveOwn: boolean } | null;
 }
 /** Where a friend lives. */
 export interface FriendHome {
@@ -86,7 +86,7 @@ const roofOf = (v: unknown) => Math.max(0, Math.min(ROOFS.length - 1, int(v)));
 export function myLandOf(v: unknown): MyLand | null {
   const m = obj(v);
   if (typeof m.area !== 'string') return null;
-  return { area: m.area, no: int(m.no), style: styleOf(m.style), roof: roofOf(m.roof), hidden: m.hidden === true, mini: m.mini ?? null, miniVersion: typeof m.mini_version === 'number' ? m.mini_version : null, homeVersion: typeof m.home_version === 'number' ? m.home_version : null, flat: typeof m.building === 'string' ? { building: m.building, floor: int(m.floor), balcony: int(m.balcony), windows: int(m.windows), leaveAt: typeof m.leave_at === 'string' ? m.leave_at : null, leaveWhy: leaveWhyOf(m.leave_why) } : null };
+  return { area: m.area, no: int(m.no), style: styleOf(m.style), roof: roofOf(m.roof), hidden: m.hidden === true, mini: m.mini ?? null, miniVersion: typeof m.mini_version === 'number' ? m.mini_version : null, homeVersion: typeof m.home_version === 'number' ? m.home_version : null, flat: typeof m.building === 'string' ? { building: m.building, floor: int(m.floor), balcony: int(m.balcony), windows: int(m.windows), leaveAt: typeof m.leave_at === 'string' ? m.leave_at : null, leaveWhy: leaveWhyOf(m.leave_why), leaveOwn: m.leave_own === true } : null };
 }
 export function landMapOf(v: unknown): LandMap {
   const r = obj(v);

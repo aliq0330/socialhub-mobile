@@ -399,6 +399,7 @@ export default {
     building_leave: 'The people of {{building_name}} asked you to leave, you have {{days}} days. You keep your home',
     building_no: 'Your request for a floor was not accepted this time',
     building_club: '{{building_name}} is only for members of the community, you have {{days}} days. You keep your home',
+    building_left: 'Your time in the building of the community is up, your home is still yours. You can choose a new place on the map',
     building_manager: 'You now manage {{building_name}}',
     level_up: 'You reached level {{level}}',
     followed_tag_post: '{{sender_name}} posted with #{{tag}}',

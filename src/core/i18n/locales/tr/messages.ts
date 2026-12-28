@@ -399,6 +399,7 @@ export default {
     building_leave: '{{building_name}} sakinleri ayrılmanı istedi, {{days}} günün var. Evin sende kalır',
     building_no: 'Kat isteğin bu kez kabul edilmedi',
     building_club: '{{building_name}} yalnız topluluk üyelerinin, {{days}} günün var. Evin sende kalır',
+    building_left: 'Topluluğun binasındaki süren doldu, evin sende. Haritada yeni bir yer seçebilirsin',
     building_manager: '{{building_name}} binasının yönetimi sana geçti',
     level_up: '{{level}}. seviyeye ulaştın',
     followed_tag_post: '{{sender_name}} #{{tag}} etiketiyle paylaştı',
