@@ -2458,7 +2458,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Barista:** adınla karşılar, el sallar, bardak siler, kahve yapar; siparişi hazırlayıp tepsiyle masana getirir; yalnızsan okey teklif eder ("Oynayalım" bilgisayara karşı masayı hemen açar, çıkınca aynı sandalyedesin). Oyuncu sayılmaz, listede yoktur, adının yerinde "Barista" yazar; sunucuya hiçbir şey yazmaz. Hareketler: `assets/avatars/staff.glb` (8 klip, 204 KB, SeedeXR deposu + kendi kol hareketlerimiz).
 - **Görünüm ve ses:** gündüz, gün batımı, akşam (telefonun saati ve aya göre); pencerede hep aynı kanal; güneş huzmesi ve toz, çaydan buhar, gerçek saati gösteren duvar saati, kedi neonu, tebeşir menü, pencere önü sediri, okuma köşesi; hafif caz (Kevin MacLeod, CC BY), kafe uğultusu, fincan, buhar ve kapı zili (CC0); menüden müzik kapatılır. Zemindeki sarı halkalar kafede kalktı.
 - **Boyut:** iki yeni ışık 2 MB istedi; 60 MB sınırı aşılmasın diye yalnız kapalı mekânların resimleri yeniden sıkıştırıldı (`docs/VENUE-SCENES.md`).
-- **Sanal Android:** @@ANDROID@@
+- **Sanal Android:** önce her 3D ekranda kapanıyordu: test derlemesindeki kod küçültme (R8) expo-gl'yi bozuyordu, testte kapatıldı (Expo Go etkilenmez). Sonra beş mekânın beşi de çizildi (kafede barista görünüyor). Dokuz arena oyunundan yalnız üçü (Hava Hokeyi, Kafa Topu, Körebe) sahnesini çizdi; altısı resim alınırken hâlâ yükleniyordu ve test bunu "açıldı" saydı. Test sıkılaştırıldı: @@ANDROID2@@ Bulunan ayrı sorun: kendi Android derlememizde avatar gövdeleri siyah (`docs/KNOWN_LIMITATIONS.md`).
 - **Doğrulama:** @@TEST@@
 - **Doğrulanması gerekiyor:** gerçek telefonda görüntü, ses düzeyi, kare hızı ve ısınma. `DEVICE_TESTED` değil.
 
