@@ -1,4 +1,4 @@
--- Undo 20270226000000_leave_or_close.sql: both functions as they were before.
+-- Undo 20270227000000_leave_or_close.sql: both functions as they were before.
 create or replace function public.leave_room(rid uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 declare me uuid := (select auth.uid());

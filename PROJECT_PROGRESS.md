@@ -2434,18 +2434,31 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bulunan:** (1) 44'ten küçük resimlerde çerçeve hiç çizilmiyordu; (2) 20 yerde resme kişinin kimliği verilmiyordu (oyun davetleri, oda listesi, lobi, oyun sohbeti, skor tablosu, yarış sonuçları, Trivia, Hafıza, ev listesi, kapı çalma, haritadaki evler, 3D odadaki kişi kartı, engellenenler ve yönetim listeleri); (3) dört yerde bilerek kapalıydı (konuşma koltukları, paylaşma, bildirimler, ana sayfadaki sokak); (4) listede bilgisayar oyuncusu varsa sunucu sorunun tamamını reddediyor, kimsenin çerçevesi gelmiyordu; (5) bağlantı bir an koparsa ekranda duran resim bir daha sormuyordu.
 - **Yapılan:** hepsi düzeltildi. Oyuncu rengi, seçim ya da konuşma halkası olan yerlerde çerçeve halkanın içine sığar (`snug`). Sohbet başlığında çevrimiçi, çerçeveli resimde yeşil noktadır. Yeni testler: `avatarFrames.test.ts` (kimliksiz profil resmi eklenirse kırılır), `personQueue.test.ts`. Kural: RULES.md L.8.
 - **Doğrulama:** `tsc` temiz, `npm test` dosyaları 3309/3309, değişen dosyalarda ESLint 0 hata, `i18n:check` geçti; yedi çerçeve 22-52 boylarında ve oyun, okey, koltuk, bildirim, sokak bileşenlerinde masaüstü Chromium'da görüldü. Ekranların hepsi tek tek açılmadı. `WEB_TESTED`; gerçek hesapla ve telefonda denenmedi.
-- **Açık (sahibinin kararı):** sunucu, profili herkese açık olmayan bir yabancının çerçevesini söylemiyor (varsayılan "arkadaşlar"); fotoğrafı ise görünüyor. Gizlilik kuralı olduğu için sorulmadan değiştirilmedi.
+- **Açık (sahibinin kararı; 10hd ile çözüldü):** sunucu, profili herkese açık olmayan bir yabancının çerçevesini söylemiyor (varsayılan "arkadaşlar"); fotoğrafı ise görünüyor. Gizlilik kuralı olduğu için sorulmadan değiştirilmedi.
 
-## 10hd. Odadan ayrılmak ve odayı kapatmak (2026-12-28, dal `claude/bold-curie-dfm8r1`, sahibin isteği ve birleştirme onayı: "Tamam önerilerinle yap merge et")
+## 10hd. Çerçeveyi herkes görür, isteyen gizlilik ayarından kapatır (2026-12-28, dal `claude/confident-cannon-fq42th`, sahibin kararı ve birleştirme onayı: "Çerçeveleri varsayılan olarak yabancıya da görünsün ancak dilerse kendisi bunu değiştirebilsin ayarlardan yap ve merge et")
+- PR #251 (10hc) birleşti.
+- **Yapılan:** Ayarlar → Gizlilik → Görünürlük altında "Çerçevemi herkes görsün" (varsayılan açık). Kapalıyken yalnız profilini görebilenler görür. Engelleyen ya da engellenen kişi hiç görmez; profilin geri kalanı açılmaz. Gizlilik metninin ayarlar cümlesi güncellendi.
+- **Sunucu:** migration `20270226000000_frame_sight.sql` (`user_privacy_settings.show_frame`, `people_frames`) + geri alma dosyası.
+- **Doğrulama:** yerel Postgres 16'da `local_frames_gifts.py` 48/48 (13'ü yeni), `tsc` temiz, `npm test` dosyaları geçti. `LOCAL_SQL_VERIFIED`; gerçek hesaplarla ve telefonda denenmedi.
+- **Bilinen sınır:** başkasının değişikliği benim telefonumda uygulama yeniden açılınca görünür.
+
+## 10he. Odadan ayrılmak ve odayı kapatmak (2026-12-28, dal `claude/bold-curie-dfm8r1`, sahibin isteği ve birleştirme onayı: "Tamam önerilerinle yap merge et")
 - **Bulunan:** (1) "Ayrıl" deyince kişi aynı odaya geri giriyordu: oda unutulunca oda görünümünün "odada değilsen katılma sayfasına git" kuralı geri dönüş komutunu eziyordu (demo web derlemesinde yeniden üretildi); "Dünyaya dön" düğmesinde de aynı düzen vardı. (2) "Odayı kapat" hiçbir tepki vermiyordu ve kapanma, odadakilere de sahibine de ancak 20 saniyelik kontrolle ulaşıyordu: `room_closed` haberi hiçbir yerde gönderilmiyordu.
-- **Yapılan:** önce oda görünümü kalkar, sonra oda unutulur (`useExit`); ayrılmak sunucuyu beklemez, aynı odaya hemen dönen kişi veda isteğini bekler (`afterGoodbye`). İçeride biri varken yönetici kapıda ne olacağını anlatan pencereyi görür (Ayrıl / Odayı herkes için kapat / Vazgeç); ayarlardaki düğme aynı pencereyi açar. Kapatma: "Kapatılıyor…", hata olursa odada kalınır ve "Tekrar dene", sonunda "Oda kapatıldı". Diğerleri hemen "Oda sahibi odayı kapattı." görür. Para verilmemiş odada son kalan yönetici ayrılınca oda hemen kapanır (migration `20270226000000_leave_or_close.sql`), bağlantı kopması ayrılmak sayılmaz.
+- **Yapılan:** önce oda görünümü kalkar, sonra oda unutulur (`useExit`); ayrılmak sunucuyu beklemez, aynı odaya hemen dönen kişi veda isteğini bekler (`afterGoodbye`). İçeride biri varken yönetici kapıda ne olacağını anlatan pencereyi görür (Ayrıl / Odayı herkes için kapat / Vazgeç); ayarlardaki düğme aynı pencereyi açar. Kapatma: "Kapatılıyor…", hata olursa odada kalınır ve "Tekrar dene", sonunda "Oda kapatıldı". Diğerleri hemen "Oda sahibi odayı kapattı." görür. Para verilmemiş odada son kalan yönetici ayrılınca oda hemen kapanır (migration `20270227000000_leave_or_close.sql`), bağlantı kopması ayrılmak sayılmaz.
 - **Doğrulama:** `tsc` temiz; `npm test` ve `i18n:check` geçti; yerel Postgres 16'da `local_leave_or_close.mjs` 19/19, `local_hosted_rooms.mjs` 102/102; gerçek oda sunucusu koduyla iki tarayıcıda `tools/live/leaving.mjs` 17/17 (üç kez). Canlı projede ve telefonda denenmedi.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-28 (yüz kırkıncı kayıt)
-- **Görev:** Odadan ayrılmak ve odayı kapatmak (bölüm 10hd).
-- **Önemli dosyalar:** `src/features/world/{screens/WorldScreen.tsx,components/LeaveSheet.tsx,engine/leaving.ts,store/worldSessionStore.ts}`, `supabase/migrations/20270226000000_leave_or_close.sql`, `tools/live/leaving.mjs`
+- **Tarih:** 2026-12-28 (yüz kırk birinci kayıt)
+- **Görev:** Odadan ayrılmak ve odayı kapatmak (bölüm 10he).
+- **Önemli dosyalar:** `src/features/world/{screens/WorldScreen.tsx,components/LeaveSheet.tsx,engine/leaving.ts,store/worldSessionStore.ts}`, `supabase/migrations/20270227000000_leave_or_close.sql`, `tools/live/leaving.mjs`
 - **Son durum:** sahibin birleştirme onayı var; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz kırkıncı kayıt)
+- **Görev:** Çerçeveyi kimin gördüğü ayarı (bölüm 10hd).
+- **Önemli dosyalar:** `supabase/migrations/20270226000000_frame_sight.sql`, `src/features/account/screens/PrivacySettingsScreen.tsx`, `src/features/account/services/supabase/supabasePrivacySettingsService.ts`
+- **Son durum:** yayına alınıyor; telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuz dokuzuncu kayıt)

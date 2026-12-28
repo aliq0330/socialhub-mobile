@@ -1,4 +1,4 @@
-// 20270226000000_leave_or_close.sql against a LOCAL throwaway Postgres 16 with every earlier migration applied: what leaving does to a room, and what closing does.
+// 20270227000000_leave_or_close.sql against a LOCAL throwaway Postgres 16 with every earlier migration applied: what leaving does to a room, and what closing does.
 //   createdb -h /tmp -p 5544 -U postgres lc && node supabase/verification/local_referee.mjs lc none && node supabase/verification/local_leave_or_close.mjs lc
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -8,7 +8,7 @@ import { liveDb } from '../../tools/games/live-db.mjs';
 
 const DB = process.argv[2] ?? 'lc';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-const NAME = '20270226000000_leave_or_close';
+const NAME = '20270227000000_leave_or_close';
 let failed = 0;
 let passed = 0;
 const check = (name, ok, info = '') => { if (ok) passed += 1; else failed += 1; console.log(ok ? '  PASS' : '  FAIL', name, ok ? '' : JSON.stringify(info)?.slice(0, 900)); };

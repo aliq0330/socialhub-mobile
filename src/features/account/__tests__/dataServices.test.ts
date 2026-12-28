@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { MockProfileService } from '../services/mock/mockProfileService.ts';
 import { MockPrivacySettingsService, MockUserSettingsService } from '../services/mock/mockSettingsServices.ts';
-import { SupabasePrivacySettingsService } from '../services/supabase/supabasePrivacySettingsService.ts';
+import { SupabasePrivacySettingsService, toPrivacySettings } from '../services/supabase/supabasePrivacySettingsService.ts';
 import { SupabaseProfileService, type DbClient } from '../services/supabase/supabaseProfileService.ts';
 import { SupabaseUserSettingsService } from '../services/supabase/supabaseUserSettingsService.ts';
 import type { Profile } from '../types/index.ts';
@@ -146,6 +146,14 @@ function settingsSetup() {
   ]);
   return { db, settings: new SupabaseUserSettingsService(db as unknown as DbClient), privacy: new SupabasePrivacySettingsService(db as unknown as DbClient) };
 }
+
+describe('who sees my frame', () => {
+  it('is everybody until the person says otherwise', () => {
+    const row = { profile_visibility: 'friends', show_online_status: false, allow_friend_requests: true, allow_messages: 'friends', updated_at: 't' };
+    assert.equal(toPrivacySettings(row).showFrame, true);
+    assert.equal(toPrivacySettings({ ...row, show_frame: false }).showFrame, false);
+  });
+});
 
 describe('user settings', () => {
   it('reads settings and maps notification keys to camelCase', async () => {

@@ -51,8 +51,8 @@ export function PrivacySettingsScreen() {
   ];
   const options: { value: string; label: string }[] = picker === 'profileVisibility' ? VISIBILITY : AUDIENCE;
   const labelOf = (key: Picker) => (key === 'profileVisibility' ? VISIBILITY : AUDIENCE).find((o) => o.value === settings[key])?.label;
-  const toggle = (key: 'showOnlineStatus' | 'showLocation' | 'searchable' | 'allowFriendRequests', icon: 'globe' | 'pin' | 'search' | 'person-add-outline', title: string) => (
-    <ListRow icon={icon} title={title} trailing={<Toggle value={settings[key]} onValueChange={(value) => void change({ [key]: value })} accessibilityLabel={title} />} />
+  const toggle = (key: 'showOnlineStatus' | 'showLocation' | 'searchable' | 'showFrame' | 'allowFriendRequests', icon: 'globe' | 'pin' | 'search' | 'palette' | 'person-add-outline', title: string, subtitle?: string) => (
+    <ListRow icon={icon} title={title} subtitle={subtitle} trailing={<Toggle value={settings[key]} onValueChange={(value) => void change({ [key]: value })} accessibilityLabel={title} />} />
   );
 
   return (
@@ -69,6 +69,7 @@ export function PrivacySettingsScreen() {
         {toggle('showOnlineStatus', 'globe', t('settings.privacySettingsScreen.showWhenIAmOnline'))}
         {toggle('showLocation', 'pin', t('settings.privacySettingsScreen.showLocation'))}
         {toggle('searchable', 'search', t('settings.privacySettingsScreen.searchable'))}
+        {toggle('showFrame', 'palette', t('settings.privacySettingsScreen.showFrame'), t(settings.showFrame ? 'settings.privacySettingsScreen.showFrameOn' : 'settings.privacySettingsScreen.showFrameOff'))}
       </ListGroup>
       <Notice tone="info" icon="shield" message={t('settings.privacySettingsScreen.textNote')} />
       <Button label={t('settings.privacySettingsScreen.readText')} variant="secondary" fullWidth onPress={() => router.push(ROUTES.privacyText)} />
