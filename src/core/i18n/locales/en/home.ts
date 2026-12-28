@@ -36,14 +36,13 @@ export default {
     roomName: '{{name}} · {{venue}}',
     somewhere: 'inside',
   },
-  friends: {
-    title: 'Friends online',
-  },
   header: {
     notifications: 'Notifications',
     notificationsUnread: 'Notifications, {{count}} unread',
   },
   games: {
+    invite: '{{name}} invites you to {{game}}',
+    sit: 'Sit down',
     title: 'Play together',
   },
   links: {

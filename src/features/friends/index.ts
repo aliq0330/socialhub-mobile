@@ -2,7 +2,6 @@ import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/
 import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
 
 import { FriendsRow, FriendsStat } from './components/FriendsStat';
-import { OnlineFriendsSection } from './components/OnlineFriendsSection';
 import { BlockUserButton, FriendshipButton } from './components/FriendshipSection';
 import { manifest } from './manifest';
 import { FindFriendsScreen as FindFriendsScreenBase } from './screens/FindFriendsScreen';
@@ -16,7 +15,6 @@ const publicProfileSections: PublicProfileSection[] = [
 export const friendsModule: FeatureModule = {
   manifest,
   contributions: {
-    homeSections: [{ id: 'friends.online', order: 8, component: withSectionGate(manifest.id, OnlineFriendsSection) }],
     profileStats: [{ id: 'friends.stat', order: 10, component: withSectionGate(manifest.id, FriendsStat) }],
     profileLinks: [{ id: 'friends.list', order: 20, component: withSectionGate(manifest.id, FriendsRow) }],
   },

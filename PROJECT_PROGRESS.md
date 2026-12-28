@@ -2240,7 +2240,61 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulanması gerekiyor:** telefon; canlıda gerçek hesaplarla grup ve eşleşme; bildirime dokununca açılma; oyun bitince grubun yeniden arama yapması arayüzden denenmedi (veritabanı denemesinde "tekrar oyna" var).
 - **Açık:** Okey/Batak'ta grubun eş olarak girmesi, grup adı ve sıralaması (sonraki adım olarak konuşuldu, yapılmadı).
 
+## 10gi. Ana sayfa mockup'ı: dört yön (2026-12-28, dal `claude/tender-darwin-e283kd`, sahibin isteği: "Ana sayfa ekranı için örnek mocukplar hazırla 4 farklı yön olsun")
+- **Durum:** tuval hazır, **uygulamaya geçilmedi** (kod değişmedi). "Catpa ana sayfa: 4 yön" (https://claude.ai/artifact/MAGDj1xsiiFvdbzMkudDfG, yalnız sahibine açık), sekiz pano: her yönün açılışı ve ikinci bir hâli.
+- **Yönler:** 1 **Apartman** (mekânlar bir binanın katları, asansörle seçilir; altında oyun odası, komşu kapıları, gönderi panosu) · 2 **Deste** (her seferinde tek kart: davet, sandık, kulüp, film, gönderi) · 3 **Çember** (sen ortada, arkadaşlar bulundukları yerin çevresinde; açık ve koyu) · 4 **Cümle** (akşamı anlatan tek büyük cümle, altı çizili sözler seçilir; limon ve gece).
+- **Görseller:** uygulamanın kendi mekân resimleri, oyun kapakları, Catpa ve örnek hesap yüzleri; ayakta duran avatarlar `assets/avatars` kıyafet ve hareketleriyle Blender'da çizildi. Meshy kredisi harcanmadı. Çizim betikleri depoda değil.
+- **Örnek veri:** isimler, sayılar, film saati, seri günü. Uygulanırken gerçek veriyle karşılaştırılmalı: özellikle Deste'nin sıralaması, Çember'deki "kim nerede" ve Cümle'nin iki dilde kurulması yeni iş ister.
+- **Kontrol:** sekiz pano yerelde Chromium'da görselleriyle görüldü, seçimlerin bir bölümüne tıklanarak bakıldı; tuvalin kendi görüntüleyicisinde yerleşim görüldü (o araç yüklenen görselleri göstermiyor). Telefonda görülmedi; kod değişmediği için `tsc`/`npm test` çalıştırılmadı.
+- **Açık (sahibin kararı):** hangi yön ya da hangi yönlerin karışımı uygulanacak.
+
+### 10gi devamı: Canlı apartman, hareketli karma (2026-12-28, sahibin isteği: "apartman ve çember iyi ama ana sayfaya çok uygun mu, karma şekilde göster, hareketli göster")
+- **Cevap:** Tek başına ikisi de ana sayfaya tam uymuyor. Apartman ekranı kaplıyor, davet ve gönderiler görünmüyor; Çember arkadaş yokken boş kalıyor.
+- **Karma:** Aynı tuvalde "5. Canlı apartman" satırı (`Karma`, `Karma-bos`, `Karma-tam`). Üstte arkadaş yüzleri, hangi katta oldukları yazılı (Çember'den); ortada altı katlı bina, yalnız seçili kat açık (Apartman'dan); altında davet, birlikte oyna, bu akşam, gönderiler.
+- **Hareket:** Avatarlar uygulamanın kendi kıyafet ve hareketlerinden kare kare çizildi (12 dizi). Asansör kendiliğinden kat gezer, dokununca durur; yüze dokununca o kata gider; düğmeyle avatar içeri yürür ve oda açılır. Kimse yokken Catpa uyur, ışıklar sönüktür. Telefonda "hareketi azalt" açıksa durur.
+- **Denendi:** Yerel tarayıcıda bütün katlar ve odalar, içeri girme, çıkma, kaydırma; tuval görüntüleyicide açıldı (yüklenen resimler orada görünmez). **Denenmedi:** iPhone. Uygulama kodu değişmedi, `tsc` ve `npm test` çalıştırılmadı.
+- **Açık iş:** Sahip beğenirse uygulamaya taşıma. İlk ekranda davet kartının altı sekme çubuğunun arkasında kalıyor. Hareketli avatarların telefondaki yükü ölçülmedi.
+
+### 10gi devamı 2: Sokağın (2026-12-28, sahibin soruları: "Binada sinema ne alaka?", "ya kişinin apartmanı yoksa", sonra "Tamam bunu da göster mockup'da")
+- **Neden:** Apartmanda sinema ve kulüp mantıksızdı; gerçek apartman da herkeste yok (önce arsa, sonra karşılıklı onay). Ev ise herkeste var. Bu yüzden bina yerine sokak.
+- **Ekran:** Tuvalde "6. Sokağın" (`Sokak`, `Sokak-ilk`, `Sokak-tam`). Göz hizasından bir sokak: başta kendi evin, sonra arkadaşların. Evdeyse ışığı yanar ("Kapısını çal"), dışarıdaysa evi karanlıktır ve notu asılıdır ("Kulüpteyim", "Yanına git"). Apartmanda oturan arkadaş apartmanıyla, kendi katıyla görünür. Sonda boş arsa ve "Çağır". Hiç arkadaş yoksa kendi evin, uyuyan Catpa ve boş arsalar. Altında davet, sandık, birlikte oyna, bu akşam, gönderiler; davet kartı artık menünün arkasında kalmıyor.
+- **Evler** Dünya haritasının kendi modelleri (`map/rendering/homeModels.ts`, `buildingModels.ts`), depo dışında göz hizasından çizildi. Haritanın gerçek yerlerini göstermez.
+- **Denendi:** Yerel tarayıcıda yedi evin hepsi, yüze dokunma, sağa sola kaydırma, dört odaya girme, odadan çıkma, "Çağır" sayfası; tuval görüntüleyicide açıldı (yüklenen resimler orada görünmez). **Denenmedi:** iPhone. Uygulama kodu değişmedi, `tsc` ve `npm test` çalıştırılmadı.
+- **Açık iş:** Sahibin kararı. Uygulamaya geçerse sorulacaklar: çok arkadaşta kaç ev gösterileceği, arkadaşın nerede olduğunu gizleme ayarına uyma, evlerin telefonda resim mi canlı 3B mi olacağı ve yükü.
+
+## 10gj. Ana sayfa sokakla açılıyor (2026-12-28, dal `claude/tender-darwin-e283kd`, sahibin onayı: "Geçir ve merge et")
+- **Durum:** `BACKEND_CONNECTED` (migration birleştirmeyle uygulanır). Telefonda **denenmedi**. Belge: `docs/HOME-STREET.md`, kural: RULES.md P.11.
+- **Ekran:** `src/features/map/street/`. Kendi evim, en çok sekiz arkadaşın evi (çevrimiçi olan önce, gerisi "Tümü"), sonra boş arsa. Kendi avatarım kapıdan kapıya yürür; çevrimiçi arkadaşın avatarı evinin önünde el sallar, apartmanda oturanın yüzü katındadır. Mekândaki arkadaşın evi karanlık ve notludur ("Yanına git"); nerede olduğunu gizleyene not yazılmaz.
+- **Kalkan:** Ana sayfadaki tam ekran mekân tanıtımı (yalnız harita modülü kapalıyken görünür) ve "çevrimiçi arkadaşlar" bölümü. **Yeni:** bekleyen oyun daveti ana sayfada kart olarak çıkar.
+- **Veri:** tek istek `home_street` (`20270222000000_home_street.sql`), dakikada bir ve yalnız değiştiyse. Eski veritabanında arkadaş listesiyle çalışır.
+- **Resimler:** haritanın kendi modellerinden 102 resim, 1,35 MB (`assets/street/`, `tools/street/`). Sınır: kendi planını çizenin evi en yakın hazır biçimle, apartmanlar tek renkle görünür.
+- **Denendi:** `npm test` 3201 geçti, 0 kaldı; `tsc` temiz; ESLint 0 hata; yerel Postgres'te 21 denetim geçti; web derlemesi taklit sunucuyla headless Chromium'da: koyu/açık tema, tr/en, 375x667, 390x844, 430x932, arkadaşsız hâl, eski veritabanı hâli.
+- **Denenmedi:** iPhone ve Android; 3B görüntünün ana sayfadaki kare hızı, belleği, ısınması; gerçek iki hesapla kapı çalma bu ekrandan.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz yirmi ikinci kayıt)
+- **Görev:** Ana sayfa sokakla açılıyor (bölüm 10gj).
+- **Önemli dosyalar:** `src/features/map/street/`, `src/features/map/engine/street.ts`, `supabase/migrations/20270222000000_home_street.sql`, `tools/street/`, `docs/HOME-STREET.md`
+- **Son durum:** bölüm 10gj; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz yirmi birinci kayıt)
+- **Görev:** Ana sayfa için hareketli "Sokağın" mockup'ı (bölüm 10gi devamı 2); kod değişmedi.
+- **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
+- **Son durum:** bölüm 10gi; sahibin kararı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz yirminci kayıt)
+- **Görev:** Ana sayfa için hareketli karma mockup, "Canlı apartman" (bölüm 10gi devamı); kod değişmedi.
+- **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
+- **Son durum:** bölüm 10gi; sahibin kararı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz on dokuzuncu kayıt)
+- **Görev:** Ana sayfa için dört yönlü mockup (bölüm 10gi); kod değişmedi.
+- **Önemli dosyalar:** yalnız `PROJECT_PROGRESS.md` (mockup claude.ai'daki özel tasarım tuvalinde, depoda değil).
+- **Son durum:** bölüm 10gi; sahibin yön seçimi bekleniyor.
+
 - **Tarih:** 2026-12-28 (yüz on sekizinci kayıt)
 - **Görev:** NIGHTFALL kaldırıldı, raflar, oyun öncesi grup (bölüm 10gh).
 - **Önemli dosyalar:** `src/features/games/{engine/{crews,shelves}.ts,kit/crew.ts,hooks/useCrew.ts,screens/GameGroupScreen.tsx}`, `supabase/migrations/2027022{0,1}000000_*.sql`, `server/arena/`, `docs/GAME-GROUPS.md`, `RULES.md` J.21

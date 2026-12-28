@@ -37,3 +37,5 @@ export const InboxRuntime = withSectionGate(manifest.id, InboxRuntimeBase);
 export { useConversations, useInboxCounts } from './hooks/chatQueries';
 export { chatChannelsService, type ChatChannelsService } from './services/channelsService';
 export type { ChatChannelRef, ChatScope, Conversation } from './types';
+/** Catpa, moving: the stickers of the chat, for a page that shows the mascot. */
+export { StickerView } from './components/StickerView';

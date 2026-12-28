@@ -92,6 +92,8 @@ jobs:
           python3 supabase/verification/local_land.py la
           python3 supabase/verification/local_buildings.py bu
           python3 supabase/verification/local_inbox.py ib
+      - name: The street of the Home tab
+        run: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 hs && python3 supabase/verification/local_home_street.py hs
       - name: How smoothly the games run (every migration in order, then who sees which sums)
         run: |
           createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 perf

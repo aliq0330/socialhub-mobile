@@ -4,6 +4,7 @@ import { CHAT_MESSAGE_CARD_EXTENSION, CHAT_PERSON_EXTENSION, type ChatMessageCar
 
 import { BondCard, ProfileBond } from './components/BondCard';
 import { GameInviteCard } from './components/GameInviteCard';
+import { InviteBanner } from './components/InviteBanner';
 import { PopularGamesSection } from './components/PopularGamesSection';
 import { racingClient, subwayClient } from './games/clients';
 import { manifest } from './manifest';
@@ -30,7 +31,7 @@ const inviteCard: ChatMessageCard = { type: 'game_invite', component: GameInvite
 export const gamesModule: FeatureModule = {
   manifest,
   contributions: {
-    homeSections: [{ id: 'games.popular', order: 9, component: PopularGamesSection }],
+    homeSections: [{ id: 'games.invite', order: 3, component: withSectionGate(manifest.id, InviteBanner) }, { id: 'games.popular', order: 9, component: PopularGamesSection }],
   },
   // A game room shared in a chat is drawn by this module inside chat's message bubble (chat never imports games).
   extensions: { [CHAT_MESSAGE_CARD_EXTENSION]: [inviteCard], [CHAT_PERSON_EXTENSION]: [chatBond], [PUBLIC_PROFILE_EXTENSION]: [profileBond] },

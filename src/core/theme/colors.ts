@@ -117,6 +117,8 @@ export interface ColorPalette {
   /** Avatar stage: warm studio light behind a 3D avatar (centre, middle, edge). */
   stage: readonly [string, string, string];
   creator: CreatorColors;
+  /** The street on the Home tab: the sky from above to the roofs, its moon or sun, the far town, the pavement with its edges, and a lamp. */
+  street: { sky: readonly [string, string, string]; orb: string; star: string; town: string; ground: string; joint: string; kerb: string; pole: string; lamp: string };
   /** The opening of a profile page: the wall behind the avatar, and the large first name written on it. */
   profileStage: string;
   profileWord: string;
@@ -280,6 +282,7 @@ export const darkColors: ColorPalette = {
   overlay: 'rgba(12, 4, 40, 0.6)',
   stage: ['#6A3BE0', '#2E1670', '#190C42'],
   creator: CREATOR_DARK,
+  street: { sky: ['#160A3E', '#321A86', '#5A34B8'], orb: '#FFF2C4', star: '#FFFFFF', town: '#2A1570', ground: '#7E5BD6', joint: '#6846C0', kerb: '#5735AE', pole: '#1C0E48', lamp: '#FFE3A0' },
   profileStage: '#3B1D9A',
   profileWord: '#6B45E0',
   heroBg: '#3B1D9A',
@@ -352,6 +355,7 @@ export const lightColors: ColorPalette = {
   overlay: 'rgba(29, 15, 71, 0.5)',
   stage: ['#FFFFFF', '#D9CBFF', '#F6F2FF'],
   creator: CREATOR_LIGHT,
+  street: { sky: ['#B9A4FF', '#D8C6FF', '#FFE3DC'], orb: '#FFF6D8', star: '#FFFFFF', town: '#BBA5F2', ground: '#CDB9FA', joint: '#B7A0EE', kerb: '#A78DE6', pole: '#5C4C8F', lamp: '#FFF3CF' },
   profileStage: '#D3C2FF',
   profileWord: '#FFFFFF',
   heroBg: '#D3C2FF',
