@@ -21,6 +21,7 @@ voice chat, avatars, 3D venues and homes, and rewards. Built with **React Native
 | Posts, comments, likes, hashtags | Real (`docs/SOCIAL-POSTS.md`) |
 | Direct messages, groups, communities | Real; no push notifications (`docs/CHAT-ARCHITECTURE.md`) |
 | Events | Real (`docs/PHASE-6-EVENTS.md`) |
+| Profile page with photo, frame and avatar; two people on one profile | Real, with a request and an answer; not seen on a phone (`docs/PROFILE-PAIRS.md`) |
 | 3D avatar creator | Real; two bodies, faces, clothes (`docs/AVATAR-CREATOR.md`) |
 | 3D venues (café, arcade, night club, cinema, wedding hall) | Real rooms opened and run by people, talking seats, spectators; the café has a barista who brings orders to the table, music, and light by day, at sunset and in the evening (`docs/PLACES.md`) |
 | World map, plots, homes, visits | Real (`docs/WORLD-MAP.md`, `docs/HOMES.md`) |

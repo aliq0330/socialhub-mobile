@@ -377,6 +377,8 @@ export default {
     friend_request_received: '{{sender_name}} arkadaşlık isteği gönderdi',
     friend_request_accepted: '{{friend_name}} arkadaşlık isteğini kabul etti',
     venue_invite_received: '{{sender_name}} seni odasına çağırdı',
+    pair_ask: '{{sender_name}} profillerde yan yana durmanızı istiyor',
+    pair_accepted: '{{sender_name}} kabul etti, avatarlarınız artık yan yana',
     wedding_proposal: '{{sender_name}} sana evlenme teklif etti',
     wedding_accepted: '{{sender_name}} evet dedi! Nişanlandınız',
     wedding_declined: '{{sender_name}} teklifini kabul etmedi, yüzüğün jetonu geri geldi',

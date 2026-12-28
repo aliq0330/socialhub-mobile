@@ -28,6 +28,8 @@ export const NOTIFICATION_PARAMS = {
   crew_match: [],
   gift_received: ['sender_name'],
   home_knock: ['sender_name'],
+  pair_ask: ['sender_name'],
+  pair_accepted: ['sender_name'],
   wedding_proposal: ['sender_name'],
   wedding_accepted: ['sender_name'],
   wedding_declined: ['sender_name'],

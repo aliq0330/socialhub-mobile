@@ -2448,12 +2448,29 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Yapılan:** önce oda görünümü kalkar, sonra oda unutulur (`useExit`); ayrılmak sunucuyu beklemez, aynı odaya hemen dönen kişi veda isteğini bekler (`afterGoodbye`). İçeride biri varken yönetici kapıda ne olacağını anlatan pencereyi görür (Ayrıl / Odayı herkes için kapat / Vazgeç); ayarlardaki düğme aynı pencereyi açar. Kapatma: "Kapatılıyor…", hata olursa odada kalınır ve "Tekrar dene", sonunda "Oda kapatıldı". Diğerleri hemen "Oda sahibi odayı kapattı." görür. Para verilmemiş odada son kalan yönetici ayrılınca oda hemen kapanır (migration `20270227000000_leave_or_close.sql`), bağlantı kopması ayrılmak sayılmaz.
 - **Doğrulama:** `tsc` temiz; `npm test` ve `i18n:check` geçti; yerel Postgres 16'da `local_leave_or_close.mjs` 19/19, `local_hosted_rooms.mjs` 102/102; gerçek oda sunucusu koduyla iki tarayıcıda `tools/live/leaving.mjs` 17/17 (üç kez). Canlı projede ve telefonda denenmedi.
 
-## 10hf. Sandalyelerin altındaki daireler kalktı; sanal Android testi (2026-12-28, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği: "sandalyede vs yeşil daire var kaldır onları", "sanal Android testini kurmaya başla")
+## 10hf. Mockup: profil sayfasında profil resminin yeri (2026-12-28, dal `claude/affectionate-cray-5nwjzv`, sahibin isteği: "profil resmi ... nerede olmalı ... 3 farklı ornek göster tuvalde")
+- **Durum:** kod değişmedi, yalnız tasarım (tuval: https://claude.ai/artifact/NaocLDP57wKcfMtSjphZNr). Sahibinin seçimi bekleniyor.
+- **Bulgu:** `ProfileScreen` ve `PublicProfileScreen` yalnız 3D avatarı ve adı gösterir; yüklenen profil resmi ve çerçevesi iki sayfada da hiç çizilmez.
+- **Örnekler:** (1) avatarın önünde, solda, adın yanında 104 px (önerilen); (2) ad, yazı ve sayılarla tek kartta 72 px; (3) en üstte ortada 160 px, 3D avatar altta kendi kartında.
+- **Sahibin cevabı:** ilk üç örnek beğenilmedi. İstenen sıra: avatar şimdiki gibi büyük, altında ortada profil resmi, onun altında isim.
+- **İkinci tur (aynı tuval, "Yeni yönler" sayfası):** (1) mor sahne, çerçeveli resim, ad, üç sayı kutusu; (2) kavisli sayfa, resim kenarın ortasında, iki yanında arkadaş ve seviye; (3) sahnenin rengi profil resminden gelir. Üçünde de sıra aynıdır. Seçim bekleniyor; kod değişmedi.
+- **Yeni istek (iki avatar tek profilde):** evli, nişanlı ya da birliktelik puanı yüksek iki kişi, istek ve kabulle birbirinin profilinde yan yana görünsün; duruş ilişkiye göre değişsin. Tuvalde "Birlikte" sayfası (istek, yakın arkadaş, nişanlı, evli). Kod yazılmadı.
+- **Bulgu:** `couple_of`, bağ puanı, bildirimler ve hareketler hazır; eksik olan istek/onay tablosu, iki avatarlı profil sahnesi ve duruş tablosu. İki avatar tek sahnede masaüstü Chromium'da mevcut hareketlerle çizildi (telefonda ölçülmedi). El ele ve kolu omuza atma için hareket yok.
+
+## 10hg. Profil sayfası düzeni ve iki avatarın birlikte görünmesi (2026-12-28, dal `claude/affectionate-cray-5nwjzv`, sahibin kararı: "İki öneri bana uyuyor ... profil resmi ise 3. ... yap ve merge et")
+- **Durum:** `BACKEND_CONNECTED` (migration birleştirmeyle uygulanır). Telefonda **denenmedi**.
+- **Profil sayfası (kendi ve başkası):** arkada profil resminin bulanık renkleri, 3D avatar, altında ortada çerçeveli profil resmi, isim, yazı, rozetler, tek şeritte üç sayı. Fotoğraf yoksa temanın duvarı.
+- **Birlikte görünme:** istek ve kabul; en az 200 birliktelik puanı, nişanlı ya da evli; aynı anda tek kişi; duruş ve duvar ilişkiye göre; o an giyilen kıyafetle. Biri kapatınca, arkadaşlık, nişan ya da evlilik bitince kendiliğinden kalkar. Kurallar: RULES.md M.8, belge `docs/PROFILE-PAIRS.md`.
+- **Veritabanı:** `20270228000000_profile_pairs.sql` + geri alma + `local_profile_pairs.py`: yerel Postgres 16'da 47 geçti, 0 kaldı.
+- **Görsel denetim:** web çıktısı masaüstü Chromium'da uydurma sunucu cevaplarıyla: koyu ve açık tema, fotoğrafsız ve uzun isim, evli, arkadaş, istek ve seçme sayfası, İngilizce.
+- **Doğrulanmayan:** telefonda görünüm ve hız (iki canlı avatar), iki gerçek hesapla canlı deneme. El ele ve kol omuza hareketi yok.
+
+## 10hh. Sandalyelerin altındaki daireler kalktı; sanal Android testi (2026-12-28, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği: "sandalyede vs yeşil daire var kaldır onları", "sanal Android testini kurmaya başla")
 - **Daireler:** mekânlarda koltukların altındaki boş/dolu/ayrılmış halkaları (`seatRings.ts`) silindi. Oturmak aynı: sandalyeye dokunmak ya da yanındayken çıkan "Otur" butonu. Sarı halkalar (etkileşim noktaları) duruyor, sahibine sorulacak.
 - **Sanal Android:** `.github/workflows/android.yml`, `tools/android/walk.py`, `docs/ANDROID-EMULATOR.md`: dalın kodunu Supabase'siz demo olarak derler, beş mekânı ve dokuz arena oyununu açar. İlk çalışma derlemede durdu (iOS izin metinleri, Android lint); ikinci çalışmanın sonucu bekleniyor.
 - **Test:** `tsc` temiz, `npm test` 3296/3296, web derlemesinde kafe açılıp bakıldı. **Telefonda denenmedi.** PR açılmadı.
 
-## 10hg. Kafe, öteki mekânlara örnek (2026-12-28, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği ve birleştirme onayı: "cafeyi bi yap tamamla diğerleri için bize örnek olacak ... npc yi dediğin gibi yap ... bitirince merge et")
+## 10hi. Kafe, öteki mekânlara örnek (2026-12-28, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği ve birleştirme onayı: "cafeyi bi yap tamamla diğerleri için bize örnek olacak ... npc yi dediğin gibi yap ... bitirince merge et")
 - **Bulunan ve düzeltilen hatalar:** (1) masadan kalkınca masanın içinde kalınıyordu: artık her sandalyeden açık zemine kalkılır; (2) masada başlayan oyundan çıkınca kafeye dönülmüyordu: yarıda ayrılma, geri tuşu, sonuç ekranı, izleme, masanın kapanması, uygulamanın maç ortasında yeniden açılması artık kafeye döner; (3) "Oyna" bazen yan masayı açıyordu; (4) duvar kenarındaki sandalyede kamera kafanın içine giriyordu: oturunca görüş yer olan yana kendisi döner, alçalıp yaklaşır; araya giren lamba ve kirişler saydamlaşır; (5) aynı kapıdan girenler iç içe doğuyordu.
 - **Barista:** adınla karşılar, el sallar, bardak siler, kahve yapar; siparişi hazırlayıp tepsiyle masana getirir; yalnızsan okey teklif eder ("Oynayalım" bilgisayara karşı masayı hemen açar, çıkınca aynı sandalyedesin). Oyuncu sayılmaz, listede yoktur, adının yerinde "Barista" yazar; sunucuya hiçbir şey yazmaz. Hareketler: `assets/avatars/staff.glb` (8 klip, 204 KB, SeedeXR deposu + kendi kol hareketlerimiz).
 - **Görünüm ve ses:** gündüz, gün batımı, akşam (telefonun saati ve aya göre); pencerede hep aynı kanal; güneş huzmesi ve toz, çaydan buhar, gerçek saati gösteren duvar saati, kedi neonu, tebeşir menü, pencere önü sediri, okuma köşesi; hafif caz (Kevin MacLeod, CC BY), kafe uğultusu, fincan, buhar ve kapı zili (CC0); menüden müzik kapatılır. Zemindeki sarı halkalar kafede kalktı.
@@ -2463,16 +2480,28 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulanması gerekiyor:** gerçek telefonda görüntü, ses düzeyi, kare hızı ve ısınma. `DEVICE_TESTED` değil.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-28 (yüz kırk üçüncü kayıt)
-- **Görev:** Kafe, öteki mekânlara örnek: barista, üç ışık, sesler, kamera, oyundan dönüş (bölüm 10hg).
+- **Tarih:** 2026-12-28 (yüz kırk beşinci kayıt)
+- **Görev:** Kafe, öteki mekânlara örnek: barista, üç ışık, sesler, kamera, oyundan dönüş (bölüm 10hi).
 - **Önemli dosyalar:** `src/features/places/{engine/barista.ts,components/useBarista.tsx,hooks/useCafeSound.ts}`, `src/shared/venue/camera.ts`, `src/features/world/rendering/three/{ThreeWorldView.tsx,crewThings.ts}`, `src/features/games/exit.ts`, `tools/venues/{scenes/cafe.py,hours.py,chalk.py}`, `tools/avatars/build_staff.py`, `tools/live/cafe.mjs`
 - **Son durum:** sahibin birleştirme onayı var; telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
-- **Tarih:** 2026-12-28 (yüz kırk ikinci kayıt)
-- **Görev:** Koltuk halkalarının kaldırılması, sanal Android testi (bölüm 10hf).
+- **Tarih:** 2026-12-28 (yüz kırk dördüncü kayıt)
+- **Görev:** Koltuk halkalarının kaldırılması, sanal Android testi (bölüm 10hh).
 - **Önemli dosyalar:** `src/features/world/rendering/three/{ThreeWorldView.tsx,seatSpots.ts,quality.ts}`, `.github/workflows/android.yml`, `tools/android/walk.py`
-- **Son durum:** bölüm 10hf; dal itildi, PR yok, telefonda deneme bekliyor.
+- **Son durum:** bölüm 10hh; dal itildi, PR yok, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz kırk üçüncü kayıt)
+- **Görev:** Profil sayfası düzeni ve iki avatarın birlikte görünmesi (bölüm 10hg).
+- **Önemli dosyalar:** `src/features/avatar/pair/`, `src/shared/components/{ProfileHero,ProfileHead,StatCell}.tsx`, `supabase/migrations/20270228000000_profile_pairs.sql`
+- **Son durum:** yayına alınıyor; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz kırk ikinci kayıt)
+- **Görev:** Profil resminin yeri için iki tur örnek (bölüm 10hf).
+- **Önemli dosyalar:** yok (tuval).
+- **Son durum:** sahibi 3. düzeni seçti (bölüm 10hg).
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırk birinci kayıt)
