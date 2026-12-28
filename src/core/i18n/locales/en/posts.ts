@@ -158,7 +158,6 @@ export default {
     newPost: 'Create a post',
     titleMine: 'My posts',
     new: 'New',
-    openPost: 'Open post',
   },
   community: {
     title: 'Posts',

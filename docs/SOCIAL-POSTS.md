@@ -15,6 +15,7 @@ verification: `supabase/verification/local_social_posts.py`).
   "This comment was deleted" placeholder.
 - **Hashtags and mentions** are parsed identically on the client (`domain/text.ts`) and in SQL (parity vectors in both test suites). `#tag` opens `/tag/<tag>`,
   `@name` opens the profile. **Trending tags** (`trending_tags`: public posts of the last 7 days) replace the old demo topics on Explore.
+- **One look:** a post is drawn by the same card in every list (Home, profiles, communities, tags), through `PostList` (RULES.md C.14).
 - **Profiles:** own profile shows the user's posts; a public profile shows that person's posts the viewer may see.
 - **Community:** each community page has a "Posts" entry (`/community/<id>/posts`).
 - **Report** post or comment (`submit_report`, kinds `post` and `comment`); moderators/admins can **remove** a post or comment from the report screen with a reason

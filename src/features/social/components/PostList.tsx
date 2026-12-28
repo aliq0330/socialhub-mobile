@@ -18,12 +18,13 @@ interface PostListProps {
   onEmptyAction?: () => void;
   /** Show only the first posts and no "more" button (a preview inside a profile). */
   limit?: number;
-  /** `feed`: the compact card of the home screen (and tag pages). `community`: photo first, no buttons. */
-  variant?: 'card' | 'feed' | 'community';
 }
 
-/** The posts of one infinite query: loading, error and empty states, the cards, and a "show more" button. */
-export function PostList({ query, emptyTitle, emptyDescription, emptyActionLabel, onEmptyAction, limit, variant }: PostListProps) {
+/**
+ * The posts of one infinite query: loading, error and empty states, the cards, and a "show more" button.
+ * Every list of posts in the app is this one, so a post looks the same everywhere (RULES.md C.14).
+ */
+export function PostList({ query, emptyTitle, emptyDescription, emptyActionLabel, onEmptyAction, limit }: PostListProps) {
   const t = useT();
   if (query.isPending) return <LoadingState layout="list" count={2} />;
   if (query.isError) return <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />;
@@ -33,13 +34,9 @@ export function PostList({ query, emptyTitle, emptyDescription, emptyActionLabel
   }
   return (
     <View style={{ gap: 12 }}>
-      {posts.map((post) =>
-        variant === 'community' ? (
-          <PostCard key={post.id} post={post} variant="feed" quiet mediaFirst place="" />
-        ) : (
-          <PostCard key={post.id} post={post} variant={variant} />
-        ),
-      )}
+      {posts.map((post) => (
+        <PostCard key={post.id} post={post} />
+      ))}
       {query.hasNextPage ? (
         <Button
           label={query.isFetchingNextPage ? t('posts.feed.loadingMore') : t('posts.feed.loadMore')}
