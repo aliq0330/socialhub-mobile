@@ -2312,12 +2312,15 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulanması gerekiyor:** canlı veritabanındaki gerçek ev ve bina sayıları (okuma isteği yetki hatası verdi), telefon, gerçek hesaplar.
 
 ## 10go. Taşınma düzeltmeleri ve dört yeni özellik (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin isteği ve birleştirme onayı: "Hepsini önerilerinle yap ... yaptıktan sonra merge et")
-- **Durum:** `CODE_COMPLETE`; migration `20270223000000_moving.sql` birleştirmeyle uygulanır. Telefonda **denenmedi**.
+- **Durum:** `BACKEND_CONNECTED`; PR #243 birleşti (`80c5ce1`), Deploy, Web ve CI yeşil: migration canlıda, telefon paketi `preview` kanalında. Telefonda **denenmedi**.
 - **Düzelen:** 10gn'deki dokuz hata ve küçükler. Çıkarılan kişi hiçbir yoldan ücret ödemiyor; oylar her giriş, çıkış ve oyda yeniden sayılıyor; gizli yöneticinin adı isimsiz binada görünmüyor; adı görünmeyen komşuya oy verilebiliyor; dolu binanın anlaşmasından vazgeçilebiliyor ve haritayı kapatmıyor; taşınma kartı boşalacak yeri ve değerini söylüyor; topluluktan ayrılana 14 gün, yönetici üye olmak zorunda, kapanan topluluğun binası normal bina; engelleyene ve dolu binaya onay yok; onay yöneticiyle birlikte biter, 14 gün onaydan sayılır; ret bildiriliyor.
 - **Sahibin kabul ettiği iki öneri:** çoğunluk bir kez oluştuysa sonradan taşınan komşu kararı bozmaz; topluluktan çıkana 14 gün.
 - **Yeni:** tek başına kalan binayı eve çevirir; binada boş daireye geçiş; yönetimi devretme; taşınırken "adımı gizle".
 - **Kendi denememde çıkan:** ilk kilit düzeni kilitlenmeleri artırdı (15 yerine 47); yer değişiklikleri tek kilitle sıraya alındı, 12 eşzamanlı kullanıcıyla 0 kilitlenme ve daha çok işlem. Kısıtlı yönetici onay verebiliyordu, kapatıldı. İkinci turda (birleştirmeden önce) bulunup düzeltilen: taşınma düğmesi kartın altında görünmüyordu; bir binadaki hata yazısı öbür binada kalıyordu; üyelikten çıkan kişi eski anlaşmasını silemiyordu; adını göremediği binanın bildirimi baştan eksik yazılıyordu; iki yeni bildirimin simgesi yoktu.
 - **Denendi (yerel Postgres 16):** `local_moving.py` 61/61 (yeni, CI'da), homes 60, land 87, buildings 74, home_street 21, hepsi geçti; 170 kombinasyon 0 beklenmeyen; 3 x 1500 rastgele adımda bozulan kural yok; geri alma eski fonksiyonları birebir getiriyor. Web derlemesinde 10 hesapla yeni düğmeler kullanıldı.
+- **Birleştirme sonrası ikinci av:** 4 x 1300 yeni rastgele adım, gerçek hesap silme yolu (kurucu, son üye, herkes), aynı anda kat değiştirme / devir / eve çevirme / topluluktan atılma, gizli adların yedi cevapta sızıntı taraması, 320x568 ekran ve İngilizce: yeni hata yok. "Sahipsiz sohbet" yalnız kullanıcı veritabanından elle silinirse oluşur.
+- **Bilinen:** hesap tam taşınma anında silinirse veritabanı kilitlenme hatası verebilir (zorlama testinde 46 silmede 3); yeniden deneme yeter.
+- **Sahibin kararını bekleyen üç kural:** (1) topluluktan kendi isteğiyle çıkan da 250 jetonluk ücreti ödemiyor; (2) iki kişilik binada çoğunluk oluşamadığı için kimse çıkarılamaz; (3) oyla çıkarılan yönetici 14 gün daha yönetir.
 - **Denenmedi:** iPhone, Android, gerçek hesaplar, canlı veritabanındaki mevcut binalar.
 
 ## 10gp. Uygulama içinde paylaşma mockup'ı: dört yön (2026-12-28, dal `claude/peaceful-maxwell-siy8mt`, sahibin isteği: "bunun için örnek mockuplar yap tuvale 3-4 farklı yön göster")
@@ -2343,7 +2346,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Tarih:** 2026-12-28 (yüz yirmi yedinci kayıt)
 - **Görev:** Taşınma düzeltmeleri ve dört yeni özellik (bölüm 10go).
 - **Önemli dosyalar:** `supabase/migrations/20270223000000_moving.sql`, `supabase/verification/local_moving.py`, `src/features/map/components/{AgreementCard,BuildingSheet,ManageBuilding,DealBanner,PlotSheet}.tsx`
-- **Son durum:** bölüm 10go; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+- **Son durum:** bölüm 10go; birleşti ve yayında, telefonda deneme ve üç kural kararı bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi altıncı kayıt)
