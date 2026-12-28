@@ -21,15 +21,24 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      # The same code is built once: a change of the walk alone starts the phones within a minute.
+      - uses: actions/cache@v4
+        id: built
+        with:
+          path: app-release.apk
+          key: apk-${{ hashFiles('src/**', 'app/**', 'assets/**', 'plugins/**', 'modules/**', 'app.json', 'package-lock.json', '*.config.js', 'tools/packs.mjs') }}
       - uses: actions/setup-node@v4
+        if: steps.built.outputs.cache-hit != 'true'
         with:
           node-version: 22
           cache: npm
       - uses: actions/setup-java@v4
+        if: steps.built.outputs.cache-hit != 'true'
         with:
           distribution: temurin
           java-version: 17
       - uses: actions/cache@v4
+        if: steps.built.outputs.cache-hit != 'true'
         with:
           path: |
             ~/.gradle/caches
@@ -37,18 +46,23 @@ jobs:
           key: gradle-android-${{ hashFiles('package-lock.json') }}
           restore-keys: gradle-android-
       - run: npm ci
+        if: steps.built.outputs.cache-hit != 'true'
       - name: Android project, without over-the-air updates (they would replace this code with the published one) and without the iPhone's permission texts
+        if: steps.built.outputs.cache-hit != 'true'
         # `locales` holds only iOS keys; written into Android's strings they stop its release lint (ExtraTranslation).
         run: |
           node -e "const fs=require('fs');const a=JSON.parse(fs.readFileSync('app.json'));a.expo.updates={...a.expo.updates,enabled:false};delete a.expo.locales;fs.writeFileSync('app.json',JSON.stringify(a,null,2))"
           npx expo prebuild --platform android --no-install
       - name: Build
-        working-directory: android
-        run: ./gradlew app:assembleRelease -PreactNativeArchitectures=x86_64 -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g" --no-daemon --console=plain
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          cd android
+          ./gradlew app:assembleRelease -PreactNativeArchitectures=x86_64 -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g" --no-daemon --console=plain
+          mv app/build/outputs/apk/release/app-release.apk ..
       - uses: actions/upload-artifact@v4
         with:
           name: apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: app-release.apk
           compression-level: 0
           retention-days: 3
 
@@ -66,6 +80,9 @@ jobs:
             places: game:hockey game:headball game:korebe game:starship game:dragon
           - part: games-2
             places: game:hideseek game:giantball game:dodgeball game:copsrobbers
+    env:
+      # avdmanager and the emulator look in different folders unless told
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -76,13 +93,15 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           BIN="$ANDROID_HOME/cmdline-tools/latest/bin"
+          mkdir -p "$ANDROID_AVD_HOME"; ls -l /dev/kvm; df -h /
           IMAGE='system-images;android-34;google_apis;x86_64'
           (yes || true) | "$BIN/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
           echo no | "$BIN/avdmanager" create avd -n phone -k "$IMAGE" -d pixel_6
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 6144 -cores 4 -partition-size 6000 > emulator.log 2>&1 &
-          timeout 300 adb wait-for-device
+          PHONE=$!
+          for i in $(seq 100); do adb get-state 2>/dev/null | grep -q device && break; kill -0 $PHONE || { echo 'The emulator ended:'; cat emulator.log; exit 1; }; sleep 3; done
           timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
@@ -92,7 +111,7 @@ jobs:
         run: python3 tools/android/walk.py app-release.apk out ${{ matrix.places }}
       - name: Report
         if: always()
-        run: cat out/report.md >> "$GITHUB_STEP_SUMMARY"; tail -20 emulator.log
+        run: tail -40 emulator.log || true; cat out/report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
