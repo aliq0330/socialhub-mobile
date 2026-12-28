@@ -2443,7 +2443,18 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulama:** yerel Postgres 16'da `local_frames_gifts.py` 48/48 (13'ü yeni), `tsc` temiz, `npm test` dosyaları geçti. `LOCAL_SQL_VERIFIED`; gerçek hesaplarla ve telefonda denenmedi.
 - **Bilinen sınır:** başkasının değişikliği benim telefonumda uygulama yeniden açılınca görünür.
 
+## 10he. Mockup: profil sayfasında profil resminin yeri (2026-12-28, dal `claude/affectionate-cray-5nwjzv`, sahibin isteği: "profil resmi ... nerede olmalı ... 3 farklı ornek göster tuvalde")
+- **Durum:** kod değişmedi, yalnız tasarım (tuval: https://claude.ai/artifact/NaocLDP57wKcfMtSjphZNr). Sahibinin seçimi bekleniyor.
+- **Bulgu:** `ProfileScreen` ve `PublicProfileScreen` yalnız 3D avatarı ve adı gösterir; yüklenen profil resmi ve çerçevesi iki sayfada da hiç çizilmez.
+- **Örnekler:** (1) avatarın önünde, solda, adın yanında 104 px (önerilen); (2) ad, yazı ve sayılarla tek kartta 72 px; (3) en üstte ortada 160 px, 3D avatar altta kendi kartında.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz kırk birinci kayıt)
+- **Görev:** Profil resminin yeri için üç örnek (bölüm 10he).
+- **Önemli dosyalar:** yok (tuval).
+- **Son durum:** sahibinin seçimi bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırkıncı kayıt)
 - **Görev:** Çerçeveyi kimin gördüğü ayarı (bölüm 10hd).
 - **Önemli dosyalar:** `supabase/migrations/20270226000000_frame_sight.sql`, `src/features/account/screens/PrivacySettingsScreen.tsx`, `src/features/account/services/supabase/supabasePrivacySettingsService.ts`
