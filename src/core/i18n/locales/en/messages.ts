@@ -378,6 +378,8 @@ export default {
     building_ok: 'Your request for {{building_name}} was accepted',
     building_joined: '{{friend_name}} moved into {{building_name}}',
     building_leave: 'The people of {{building_name}} asked you to leave, you have {{days}} days. You keep your home',
+    building_no: 'Your request for a floor was not accepted this time',
+    building_club: '{{building_name}} is only for members of the community, you have {{days}} days. You keep your home',
     building_manager: 'You now manage {{building_name}}',
     level_up: 'You reached level {{level}}',
     followed_tag_post: '{{sender_name}} posted with #{{tag}}',

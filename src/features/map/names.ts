@@ -15,5 +15,7 @@ export function islandName(t: TFunction, n: number): string {
 export function areaName(t: TFunction, a: Pick<Area, 'island' | 'letter'>): string {
   return t(`map.areas.${a.island === 1 ? MAIN[a.letter as keyof typeof MAIN] : MORE[a.letter as keyof typeof MORE]}`);
 }
+/** What a building is called; one without a name that I may know is just an apartment building. */
+export const buildingName = (t: TFunction, name: string): string => name || t('map.building.unnamed');
 /** "Ground floor", "3rd floor". */
 export const floorName = (t: TFunction, floor: number): string => (floor === 0 ? t('map.building.ground') : t('map.building.floor', { n: floor }));

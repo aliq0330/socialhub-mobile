@@ -8,7 +8,7 @@ import { AreaMemory } from './areaMemory.ts';
 import type { LandErrorCode, LandLook, LandResult, LandService } from './landService.ts';
 
 export type Rpc = Pick<SupabaseClient, 'rpc'>;
-const CODES: readonly LandErrorCode[] = ['plot_taken', 'already_yours', 'price_changed', 'not_enough_coins', 'not_owned', 'not_found', 'invalid_input', 'rate_limited', 'not_signed_in', 'account_restricted', 'in_building', 'forbidden', 'not_possible', 'building_full', 'no_deal'];
+const CODES: readonly LandErrorCode[] = ['plot_taken', 'already_yours', 'price_changed', 'not_enough_coins', 'not_owned', 'not_found', 'invalid_input', 'rate_limited', 'not_signed_in', 'account_restricted', 'in_building', 'forbidden', 'not_possible', 'building_full', 'floor_taken', 'no_deal'];
 
 function errorText(code: LandErrorCode): string {
   switch (code) {
@@ -26,6 +26,7 @@ function errorText(code: LandErrorCode): string {
     case 'forbidden': return translate('map.errors.forbidden');
     case 'not_possible': return translate('map.errors.notPossible');
     case 'building_full': return translate('map.errors.full');
+    case 'floor_taken': return translate('map.errors.floorTaken');
     case 'no_deal': return translate('map.errors.noDeal');
     case 'missing': return translate('map.errors.missing');
     default: return translate('common.shared.somethingWentWrongPleaseTry');
@@ -72,8 +73,8 @@ export class SupabaseLandService implements LandService {
     if (changed.ok || changed.code !== 'missing') return changed;
     return this.call('land_area', { area: id }, neighboursOf);
   }
-  take(area: string, no: number, request: string, expected: number): Promise<LandResult<LandMap>> {
-    return this.call('land_take', { area, plot: no, request, expected }, landMapOf);
+  take(area: string, no: number, request: string, expected: number, hide: boolean | null): Promise<LandResult<LandMap>> {
+    return this.call('land_take', { area, plot: no, request, expected, hide }, landMapOf);
   }
   leave(): Promise<LandResult<LandMap>> {
     return this.call('land_leave', {}, landMapOf);

@@ -5,14 +5,14 @@ import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { ROUTES } from '@/core/config';
 import { formatDate, useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
-import { Avatar, Badge, Button, Chip, Icon, IconBox, ListGroup, Notice, Segmented, Sheet, Spinner, Text } from '@/shared/components';
+import { Avatar, Badge, Button, Chip, Icon, IconBox, ListGroup, ListRow, Notice, Segmented, Sheet, Spinner, Text } from '@/shared/components';
 
 import { panelOf, type BuildingDetail, type Flat } from '../engine/buildingDetail';
 import { BALCONIES, MOST_FLOORS, WINDOWS, type Building } from '../engine/buildings';
 import type { MyLand } from '../engine/land';
 import type { BuildingActions } from '../hooks/useBuilding';
 import type { Land } from '../hooks/useLand';
-import { floorName } from '../names';
+import { buildingName, floorName } from '../names';
 import { AgreementCard } from './AgreementCard';
 import { HomeDoor } from './HomeSheet';
 import { ManageBuilding } from './ManageBuilding';
@@ -20,14 +20,16 @@ import { MyDoor, placeRows, useLeaving } from './MyLandSheet';
 
 type Tab = 'house' | 'flat' | 'manage';
 
-/** One bell of the panel: the floor, who lives there, whether somebody is at home. Opened: the door, and among neighbours the vote. */
+/** One bell of the panel: the floor, who lives there, whether somebody is at home. Opened: the door, among neighbours the vote (also about one whose name I may not see),
+ * and an empty flat of my own building to move into. */
 function Bell({ floor, flat, b, open, homesOn, actions, onPress }: { floor: number; flat: Flat | null; b: BuildingDetail; open: boolean; homesOn: boolean; actions: BuildingActions; onPress: () => void }) {
   const t = useT();
   const { colors } = useTheme();
   const owner = flat?.owner ?? null;
-  const can = owner !== null && !flat!.mine;
+  const me = b.flats.find((f) => f.mine);
+  const can = flat === null ? b.liveHere && !me?.leaveAt : !flat.mine && (owner !== null || b.liveHere);
   const lit = (flat?.people ?? 0) > 0;
-  const { vote } = actions;
+  const { vote, changeFloor } = actions;
   const name = flat === null ? t('map.building.empty') : flat.mine ? t('map.building.you') : (owner?.name ?? t('map.home.hidden'));
   const under = [floorName(t, floor), b.managerFloor === floor ? t('map.building.manager') : null, lit ? t('map.home.inside', { count: flat!.people }) : null].filter(Boolean).join(' · ');
   return (
@@ -53,17 +55,25 @@ function Bell({ floor, flat, b, open, homesOn, actions, onPress }: { floor: numb
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: lit ? colors.success : colors.border }} />
         {can ? <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSecondary} /> : null}
       </Pressable>
-      {open && flat && owner ? (
+      {open && can && flat === null ? (
         <View style={{ gap: 10, paddingBottom: 14 }}>
-          <HomeDoor home={{ ...flat, owner }} homesOn={homesOn} />
+          <Button compact variant="secondary" icon="door" label={t('map.building.floorHere')} loading={changeFloor.isPending && changeFloor.variables === floor} onPress={() => changeFloor.mutate(floor, { onSuccess: onPress })} />
+          <Text variant="caption" tone="secondary">
+            {t('map.building.floorNote')}
+          </Text>
+        </View>
+      ) : null}
+      {open && can && flat ? (
+        <View style={{ gap: 10, paddingBottom: 14 }}>
+          {owner ? <HomeDoor home={{ ...flat, owner }} homesOn={homesOn} /> : <Text tone="secondary">{t('map.home.hiddenNote')}</Text>}
           {b.liveHere ? (
             <>
               {flat.votes > 0 || flat.leaveAt ? (
                 <Text variant="caption" tone="secondary" accessibilityLiveRegion="polite">
-                  {flat.leaveAt ? t('map.building.leavesOn', { date: formatDate(flat.leaveAt) }) : t('map.building.votes', { count: flat.votes, needed: b.votesNeeded })}
+                  {flat.leaveAt ? t(flat.leaveWhy === 'club' ? 'map.building.leavesClub' : 'map.building.leavesOn', { date: formatDate(flat.leaveAt) }) : t('map.building.votes', { count: flat.votes, needed: b.votesNeeded })}
                 </Text>
               ) : null}
-              <Button compact variant="ghost" label={t(flat.voted ? 'map.building.voteBack' : 'map.building.voteOut')} loading={vote.isPending && vote.variables.person === owner.id} onPress={() => vote.mutate({ person: owner.id, out: !flat.voted })} />
+              <Button compact variant="ghost" label={t(flat.voted ? 'map.building.voteBack' : 'map.building.voteOut')} loading={vote.isPending && vote.variables.floor === floor} onPress={() => vote.mutate({ floor, since: flat.since, out: !flat.voted })} />
               <Text variant="caption" tone="secondary">
                 {t('map.building.voteNote')}
               </Text>
@@ -76,8 +86,10 @@ function Bell({ floor, flat, b, open, homesOn, actions, onPress }: { floor: numb
 }
 
 /** My own floor: its balcony and windows, and everything else one can do with a place. */
-function MyFlat({ mine, me, built, homesOn, land, actions, onGo, onMove, onLeave }: {
+function MyFlat({ mine, alone, me, built, homesOn, land, actions, onGo, onMove, onLeave }: {
   mine: MyLand & { flat: NonNullable<MyLand['flat']> };
+  /** Nobody else lives in the building. */
+  alone: boolean;
   me: string;
   built: boolean;
   homesOn: boolean;
@@ -88,13 +100,13 @@ function MyFlat({ mine, me, built, homesOn, land, actions, onGo, onMove, onLeave
   onLeave: () => void;
 }) {
   const t = useT();
-  const { dress } = actions;
+  const { dress, dissolve } = actions;
   // what was tapped is shown at once, the server's answer follows
   const flat = { ...mine.flat, ...(dress.isPending ? dress.variables : null) };
-  const wrong = dress.error ?? land.look.error ?? land.leave.error;
+  const wrong = dress.error ?? dissolve.error ?? land.look.error ?? land.leave.error;
   return (
     <>
-      {flat.leaveAt ? <Notice tone="info" message={t('map.building.youLeave', { date: formatDate(flat.leaveAt) })} /> : null}
+      {flat.leaveAt ? <Notice tone="info" message={t(flat.leaveWhy === 'club' ? 'map.building.youLeaveClub' : 'map.building.youLeave', { date: formatDate(flat.leaveAt) })} /> : null}
       {homesOn && !built ? <Text tone="secondary">{t('map.building.noHome')}</Text> : null}
       <MyDoor me={me} built={built} homesOn={homesOn} onGo={onGo} />
       {wrong ? <Notice tone="error" message={wrong.message} /> : null}
@@ -118,19 +130,24 @@ function MyFlat({ mine, me, built, homesOn, land, actions, onGo, onMove, onLeave
           <Chip key={k} label={t(`map.building.windowKinds.${k}`)} selected={flat.windows === i} onPress={() => dress.mutate({ windows: i })} />
         ))}
       </View>
-      <ListGroup>{placeRows({ t, land, mine, open: homesOn && built, onGo, onMove, onLeave })}</ListGroup>
+      <ListGroup>
+        {alone ? <ListRow icon="home" title={t('map.building.house')} subtitle={t('map.building.houseNote')} onPress={() => (dissolve.isPending ? undefined : dissolve.mutate())} /> : null}
+        {placeRows({ t, land, mine, open: homesOn && built, onGo, onMove, onLeave })}
+      </ListGroup>
     </>
   );
 }
 
 /** An apartment building: the bell panel at its entrance, a floor for whoever wants one, and for the people who live there their own floor, the chat and the management. */
-export function BuildingSheet({ building, where, picture, me, mine, built, homesOn, chatOn, land, actions, onOffer, onMove, onElsewhere, onClose }: {
+export function BuildingSheet({ building, where, picture, me, mine, myPlace, built, homesOn, chatOn, land, actions, onOffer, onMove, onElsewhere, onClose }: {
   building: Building | null;
   where: string;
   /** The picture of the community it belongs to. */
   picture: string | null;
   me: string;
   mine: MyLand | null;
+  /** Where I live now, in words. */
+  myPlace: string;
   built: boolean;
   homesOn: boolean;
   chatOn: boolean;
@@ -167,10 +184,11 @@ export function BuildingSheet({ building, where, picture, me, mine, built, homes
   };
   const empty = b.floors - b.flats.length;
   const waiting = detail?.deals.filter((d) => !d.ok).length ?? 0;
+  const wrong = actions.vote.error ?? actions.changeFloor.error ?? actions.chat.error;
   const about = [t('map.building.floors', { count: b.floors, most: MOST_FLOORS }), empty > 0 ? t('map.building.empties', { count: empty }) : null].filter(Boolean).join(' · ');
   return (
     <>
-      <Sheet visible={building !== null} title={b.name} onClose={onClose} dim={false}>
+      <Sheet visible={building !== null} title={buildingName(t, b.name)} onClose={onClose} dim={false}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           {b.community ? <Avatar name={b.community.name} uri={last.current.picture} size={44} /> : <IconBox icon="building" size={44} />}
           <View style={{ flex: 1, gap: 2 }}>
@@ -200,14 +218,14 @@ export function BuildingSheet({ building, where, picture, me, mine, built, homes
           ) : shown === 'manage' ? (
             <ManageBuilding key={b.id} b={detail} actions={actions} />
           ) : shown === 'flat' && mine?.flat ? (
-            <MyFlat mine={{ ...mine, flat: mine.flat }} me={me} built={built} homesOn={homesOn} land={land} actions={actions} onGo={go} onMove={onMove} onLeave={leave} />
+            <MyFlat mine={{ ...mine, flat: mine.flat }} alone={detail.flats.length === 1} me={me} built={built} homesOn={homesOn} land={land} actions={actions} onGo={go} onMove={onMove} onLeave={leave} />
           ) : (
             <>
-              <AgreementCard b={detail} coins={land.land?.coins ?? 0} actions={actions} onMoved={() => setTab('flat')} onElsewhere={onElsewhere} onClub={(c) => go(ROUTES.community(c))} />
+              <AgreementCard key={b.id} b={detail} land={land.land} myPlace={myPlace} actions={actions} onMoved={() => setTab('flat')} onElsewhere={onElsewhere} onClub={(c) => go(ROUTES.community(c))} />
               {live && chatOn ? (
-                <Button compact variant="secondary" icon="messages" label={t('map.building.chat')} loading={actions.chat.isPending} onPress={() => actions.chat.mutate(b.name, { onSuccess: (c) => go(ROUTES.chat(c)) })} />
+                <Button compact variant="secondary" icon="messages" label={t('map.building.chat')} loading={actions.chat.isPending} onPress={() => actions.chat.mutate(buildingName(t, b.name), { onSuccess: (c) => go(ROUTES.chat(c)) })} />
               ) : null}
-              {(actions.vote.error ?? actions.chat.error) ? <Notice tone="error" message={(actions.vote.error ?? actions.chat.error)!.message} /> : null}
+              {wrong ? <Notice tone="error" message={wrong.message} /> : null}
               <ListGroup title={t('map.building.bells')}>
                 {panelOf(detail).map(({ floor, flat }) => (
                   <Bell key={floor} floor={floor} flat={flat} b={detail} open={bell === floor} homesOn={homesOn} actions={actions} onPress={() => setBell(bell === floor ? null : floor)} />

@@ -109,6 +109,8 @@ export function notificationRoute(n: Pick<ChatNotification, 'type' | 'params' | 
     case 'building_ok':
     case 'building_joined':
     case 'building_leave':
+    case 'building_no':
+    case 'building_club':
     case 'building_manager':
       return id('building_id') ? ROUTES.worldBuilding(id('building_id')!) : ROUTES.world;
     case 'wedding_proposal':
