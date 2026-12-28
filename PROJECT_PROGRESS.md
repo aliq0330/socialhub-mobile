@@ -2398,7 +2398,21 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bilerek yapılmadı:** yakınlığa göre ses, masaya özel ses, sinemada fısıltı, DJ anonsu, yüzlerce izleyicili yayın.
 - **Aynı gün gelen "Daha sade" düğmelerle (10gw) birleştirildi:** onun düzeni esas kaldı. Koltuklar oda adının altında (yan tutunca üst sırada), mikrofon, "Konuş" ya da "Söz iste" sağdaki düğmelerin altında, izleyicinin "Odaya gir"i büyük buton. `hudLayout.test.ts` koltuklu hâli de dört telefonda ölçer. Grup sohbetinde yazı kutusu panelin içindedir (`inline`).
 
+## 10gz. Android APK 0.1.2, sesli sohbetle (2026-12-28, dal `claude/gracious-mccarthy-6xf0ag`, sahibin isteği: "Apk derleyebilir miyiz sesi denemek için", "son durumu bana vercen APK olarak")
+- **Durum:** APK üretildi, `CODE_COMPLETE`; hiçbir telefonda ya da emülatörde **açılmadı**. Dal birleştirilmedi, PR açılmadı.
+- **İçerik:** `main` 927515f + PR #151'deki iki Android düzeltmesi (kod küçültmesi kapalı, iOS metinleri `ios` altında) ve koruma testleri; `eas.json` `preview` APK üretir; `expo-updates` ve `expo-build-properties` bağımlılık; sürüm 0.1.2, versionCode 3. PR #151 hâlâ açık; bu dal onun APK kısmının güncel hâlidir.
+- **Derleme:** EAS `08039c88-3af2-4831-9398-742ff90d7059`, 347 MB, dosya 2027-01-11'de silinir. Expo hesabındaki kayıtlı imza anahtarı kullanıldı.
+- **Doğrulama:** `tsc` temiz, `npm test` 3300/3300. İnen dosyada WebRTC (arm64, armv7), mikrofon izni, ses sunucusu ve production Supabase adresi, `preview` kanalı görüldü. Ses sunucusu `/status`: ready, turn.
+- **Güncelleme:** kurulu 0.1.2, yalnız 0.1.2 sürümlü güncellemeleri alır; bu dal birleşene kadar `main` 0.1.0 yayınladığı için APK olduğu gibi kalır.
+- **Doğrulanmadı:** gerçek telefonda açılış, 3D ekranlar, duyulan ses, eski APK'nın üstüne kurulma.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz otuz altıncı kayıt)
+- **Görev:** Sesi denemek için Android APK 0.1.2 (bölüm 10gz).
+- **Önemli dosyalar:** `app.json`, `eas.json`, `package.json`, `locales/*.json`, `docs/ANDROID-APK.md`, `src/core/__tests__/{androidRelease,nativeLocales}.test.ts`, RULES.md F.6
+- **Son durum:** APK hazır; Android telefonda deneme ve dalın birleştirme kararı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuz beşinci kayıt)
 - **Görev:** Mekân odaları kişilerin, konuşma koltukları, izleyiciler; grup sahnesi ve grup sesi (bölüm 10gy).
 - **Önemli dosyalar:** `supabase/migrations/20270225000000_hosted_rooms.sql`, `src/features/world/{engine/seats.ts,components/useRoomTalk.tsx,screens/*}`, `src/features/games/crew/*`, `src/features/voice/live/turn.ts`, `server/{rooms,voice}/`, `tools/live/*`

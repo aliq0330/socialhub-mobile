@@ -28,7 +28,7 @@ number, installed APKs download JavaScript that calls native code they do not ha
 ## Code shrinking (R8) stays off
 `app.json` → `expo-build-properties` → `enableMinifyInReleaseBuilds: false`. The first APK (0.1.0) had it on, Expo's default: R8 removed the
 constructor of `expo.modules.gl.GLView`, reached only by reflection, and every screen with a 3D view closed the app. Expo Go is not shrunk and showed
-nothing. It saves about 17 MB of 190; turning it on needs keep rules for `expo-gl` and `react-native-gesture-handler` and a run of the real APK.
+nothing. It saved about 17 MB of 190 then (0.1.2 is 347 MB); turning it on needs keep rules for `expo-gl` and `react-native-gesture-handler` and a run of the real APK.
 `src/core/__tests__/androidRelease.test.ts` guards it.
 
 ## Try an APK before sending it
