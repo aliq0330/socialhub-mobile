@@ -59,7 +59,7 @@ after saving, a "hazır" moment with "Profilimde gör". It closes only with its 
 ## What a person chooses
 The avatar document is `{ schemaVersion: 7, sex, animation?, top?, bottom?, shoes?, hair?, wings?, faceId?, face?, eyeColor?, browColor?, lipColor?, updatedAt }` in
 `avatars.creator_config` (+ the character name); documents of the old creators read as their sex, so no database migration is needed
-(`creator3d/engine/config.ts`, RULES.md M.4). The profile page plays the chosen animation (default `Idle`); the 3D rooms play
+(`creator3d/engine/config.ts`, RULES.md M.4). The profile page plays the chosen animation (default `Idle`; two who stand together have their own poses, `docs/PROFILE-PAIRS.md`); the 3D rooms play
 walk/run/sit/emote clips (`world/rendering/three/roomAvatars.ts`, `clipFor`).
 
 ## Heads, clothes and capes as drawn (2026-12-22)

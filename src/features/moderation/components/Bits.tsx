@@ -13,7 +13,7 @@ export function PersonLine({ person, subtitle, trailing, onPress }: { person: Pe
   const name = personLabel(person);
   return (
     <ListItem
-      leading={<Avatar name={name} uri={person?.avatarUrl ?? null} size={36} />}
+      leading={<Avatar name={name} userId={person?.id} uri={person?.avatarUrl ?? null} size={36} />}
       title={name}
       subtitle={subtitle ?? (person?.username ? `@${person.username}` : undefined)}
       trailing={trailing}

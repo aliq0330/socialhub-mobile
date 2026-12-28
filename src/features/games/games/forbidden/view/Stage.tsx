@@ -49,7 +49,7 @@ export function Speaker({ id, name, uri, tone, size, said, motion }: { id: strin
   return (
     <View style={{ width: size, height: size, alignItems: 'center' }} pointerEvents="none">
       <Animated.View style={[{ position: 'absolute', top: 0, width: face, height: face, borderRadius: face, borderWidth: 5, borderColor: '#FFFFFF' }, ring]} />
-      <Animated.View style={[{ borderRadius: face, borderWidth: 5, borderColor: tone, backgroundColor: '#FFFFFF' }, head]}><Avatar name={name} uri={uri} userId={id} size={face - 10} /></Animated.View>
+      <Animated.View style={[{ borderRadius: face, borderWidth: 5, borderColor: tone, backgroundColor: '#FFFFFF' }, head]}><Avatar name={name} uri={uri} userId={id} size={face - 10} snug /></Animated.View>
       <Svg width={size} height={size * 0.65} viewBox="0 -26 200 130" style={{ position: 'absolute', bottom: 0 }}>
         <Path d="M100 40V6" stroke="#14101C" strokeWidth={6} /><Rect x={88} y={-20} width={24} height={36} rx={12} fill="#DDE2F0" stroke="#14101C" strokeWidth={4} /><Path d="M89 -4H111M89 4H111" stroke="#14101C" strokeWidth={2.4} />
         <Path d="M22 30H178L164 104H36Z" fill="#14101C" /><Path d="M30 36H170L159 98H41Z" fill={tone} /><Path d="M30 36H170L168 47H32Z" fill="#FFFFFF" opacity={0.3} />

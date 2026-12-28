@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 
-export type PersonLoader<T> = (userIds: readonly string[]) => Promise<ReadonlyMap<string, T>>;
+import { createPersonQueue } from './personQueue';
+
+export type { PersonLoader } from './personQueue';
 
 /**
  * One small fact about people that round pictures in lists need (their face, their frame). A feature registers how to read it; shared
@@ -10,31 +12,11 @@ export type PersonLoader<T> = (userIds: readonly string[]) => Promise<ReadonlyMa
  */
 export function createPersonCache<T>() {
   const useStore = create<{ known: Record<string, T | null> }>(() => ({ known: {} }));
-  let loader: PersonLoader<T> | null = null;
-  let queue = new Set<string>();
-  let scheduled = false;
-
-  async function flush() {
-    scheduled = false;
-    const ids = [...queue];
-    queue = new Set();
-    if (!loader || ids.length === 0) return;
-    try {
-      const found = await loader(ids);
-      useStore.setState((s) => {
-        const known = { ...s.known };
-        for (const id of ids) known[id] = found.get(id) ?? null;
-        return { known };
-      });
-    } catch {
-      // A missing answer is not an error worth showing: the plain picture stays, and the next screen asks again.
-    }
-  }
+  // What is known already wins: my own frame, changed while the question was on its way, is newer than the answer.
+  const queue = createPersonQueue<T>((found) => useStore.setState((s) => ({ known: { ...found, ...s.known } })));
 
   return {
-    register(fn: PersonLoader<T> | null): void {
-      loader = fn;
-    },
+    register: queue.register,
     /** Remember something already known (my own, right after changing it). */
     remember(userId: string, value: T | null): void {
       useStore.setState((s) => ({ known: { ...s.known, [userId]: value } }));
@@ -42,12 +24,7 @@ export function createPersonCache<T>() {
     useOf(userId: string | null | undefined): T | null {
       const known = useStore((s) => (userId ? s.known[userId] : undefined));
       useEffect(() => {
-        if (!userId || known !== undefined) return;
-        queue.add(userId);
-        if (!scheduled) {
-          scheduled = true;
-          setTimeout(() => void flush(), 0);
-        }
+        if (userId && known === undefined) queue.ask(userId);
       }, [userId, known]);
       return known ?? null;
     },

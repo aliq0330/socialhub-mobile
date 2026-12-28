@@ -82,6 +82,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Durum düzeltmesi (2026-12-28, bölüm 10ha):** aşağıda "PR açık" yazan eski kayıtlardan #15, #35, #57, #105 ve #106 GitHub'da **MERGED**; eski kayıtlar silinmedi.
 - **Gönderi kartı her yerde aynı (2026-12-28, bölüm 10gk):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
 - **Kullanım koşulları (2026-12-28, bölüm 10gg):** taslak yayında; sahibin okuması, işleten adı ve iletişim adresi eklenmesi gerekiyor.
 - **"Odam" kaldırıldı, tek ev "Evim" (2026-12-28, bölüm 10gf):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda ve bir arkadaşla ev ziyareti denenmesi gerekiyor.
@@ -142,10 +143,10 @@ Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım 
 | 3 | 3 kullanıcıdan büyük oda test edilmedi; 50 oyuncu yalnızca hedef | world | Orta | Açık | Çoklu cihaz testi gerekiyor |
 | 4 | Supabase free plan kotaları (Realtime mesaj/bağlantı) ölçülmedi | world | Orta | Doğrulanması gerekiyor | |
 | — | SocialHub Racing: kalıcı yarış sunucusu yok (Edge Function 60 Hz oda simülasyonu tutamaz), Cloudflare token'ı geçersiz, uygulama dikey kilitli, ödül modülü mock, araçlar kodla yapılmış geçici modeller, ses yok (2026-12-12) | games | Yüksek | Açık | `docs/RACING-GAME.md` §1, §5; sunucu kararı sahipte |
-| 5 | Ses/görüntü yalnızca arayüz tanımı, akış yok | voice, video | Düşük | Açık | Kapsam dışı bırakıldı |
+| 5 | Ses/görüntü yalnızca arayüz tanımı, akış yok | voice, video | Düşük | Ses: **çözüldü** (2026-12-25/26, `docs/VOICE.md`; telefonda denenmedi). Görüntü: açık | Görüntülü görüşme kapsam dışı |
 | 6 | Atlama yok, kamera engeli kısmi (iç mobilya görüşü kapatabilir) | world | Düşük | Açık | |
 | 7 | `npx expo-doctor`: `react-native 0.88.1` bulundu, `0.88.2` bekleniyor | proje | Düşük | Açık (öncesinden var) | Özellik işinden kaynaklanmıyor |
-| 8 | Lint yapılandırılmadı (ESLint yok, `package.json`'da lint betiği yok) | proje | Düşük | Açık | Sonuç "yok" olarak raporlanır, geçti diye yazılmaz |
+| 8 | Lint yapılandırılmadı (ESLint yok, `package.json`'da lint betiği yok) | proje | Düşük | **Çözüldü** (CI'da çalışıyor; 2026-12-28: 0 hata, 733 uyarı) | Sonuç "yok" olarak raporlanır, geçti diye yazılmaz |
 | 9 | Karakter varlıklarının lisans kaynağı bağımsız doğrulanmadı (Rocketbox MIT, Quaternius CC0, prototip bildirimlerinden) | assets/characters | Yüksek (yayın öncesi) | Doğrulanması gerekiyor | `assets/characters/THIRD_PARTY.md`; MIT metni uygulama içi lisans ekranına eklenecek |
 | 10 | Karakter dokuları soluk/beyazımsı (kıyafet rengi dokudan geliyor; prototipteki canvas ile boyama RN'e taşınamıyor) | assets/characters | Orta | Açık | Renk için materyal rengi çarpanı veya önceden boyanmış dokular |
 | 11 | Karakter laboratuvarı kök neden notu: `prune()` UV'leri siliyordu (karakterler siyahtı); `keepAttributes: true` ile düzeltildi | tools/characters | - | Çözüldü (PR #9) | Eski kayıt olarak korunuyor |
@@ -2398,7 +2399,121 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bilerek yapılmadı:** yakınlığa göre ses, masaya özel ses, sinemada fısıltı, DJ anonsu, yüzlerce izleyicili yayın.
 - **Aynı gün gelen "Daha sade" düğmelerle (10gw) birleştirildi:** onun düzeni esas kaldı. Koltuklar oda adının altında (yan tutunca üst sırada), mikrofon, "Konuş" ya da "Söz iste" sağdaki düğmelerin altında, izleyicinin "Odaya gir"i büyük buton. `hudLayout.test.ts` koltuklu hâli de dört telefonda ölçer. Grup sohbetinde yazı kutusu panelin içindedir (`inline`).
 
+## 10gz. İnceleme: nikâh salonunda iPhone 14 Pro'nun donması ve kapanması (2026-12-28, dal `claude/sleepy-lamport-ftlpx9`; kod değişmedi, düzeltme sahibinin onayını bekliyor)
+- **Ölçüm (canlı `perf_sample`, A16):** salonda "Yüksek" kalite elle seçili. Kare hızı 57,3 → 50,9 → 52,4 → 44,3; en uzun donma 2,27 sn; son ölçümde dakikada 9 takılma. Oda 20.43.45'te (UTC) açıkken 20.45.24'te uygulama baştan açılmış, arada odadan çıkış yok. 3 günde `client_error_reports` boş: JavaScript hatası görünmüyor.
+- **Kesin (kod):** `ThreeWorldView.tsx` içindeki `GLView` `msaaSamples` vermiyor; expo-gl 58.0.4 iOS'ta bunu 4 yapar. "Yüksek"te telefonun tam çözünürlüğü (yaklaşık 3 milyon piksel) ve 60 kare hedefiyle birleşiyor; yalnız bu yüzey yaklaşık 96 MB (hesap). Oyunlarda aynı hata giderilmişti (RULES.md J.14), mekânlarda kalmış.
+- **Kesin (kod):** elle seçilen kalitede yavaşlayınca düşme ve bellek azalınca avatar resimlerini küçültme çalışmıyor (yalnız `auto`).
+- **Kesin (kod + ölçüm):** "Düşük" 40 ms sınırı 60 Hz ekranda 25 değil 20 kare verir; Adreno 825 telefon odada 19,6-20,1 kare ölçtü.
+- **Muhtemel, kanıtlanmadı:** kapanma, belleğin dolmasıyla iOS'un uygulamayı kapatmasıdır. iPhone'un kendi JetsamEvent kaydı görülmedi.
+- **Önerilen düzeltme:** `msaaSamples` kapalı, "Yüksek"te piksel tavanı, elle seçimde de bellek/yavaşlık koruması, "Düşük"te 30 kare, dört öbür mekânda aynı denetim.
+
+### 10gz devamı: düzeltmeler (2026-12-28, aynı dal, sahibin onayı: "düzeltmelerin hepsini yap ve merge et")
+- **Durum:** `CODE_COMPLETE`; masaüstü Chromium'da demo nikâh salonunda (9 kişi) denendi. Telefonda **denenmedi**. Veritabanı değişmedi.
+- **Yapılan:** mekân görünümünde MSAA kapalı; piksel tavanı 0,9 / 1,5 / 2,0 milyon (telefon ve tablet); elle seçilen kalite de takılınca düşer; "Düşük" 30 kare; bellek uyarısında oda bir seviye iner ve büyük resimler yarıya küçülür, sonraki açılışlarda (14 gün) küçük yüklenir; yükleme ekranı ölçüme katılmaz. Beş mekân aynı görünümü kullanır.
+- **Ölçülen:** salonun resim belleği 172 MB'tan 93 MB'a iner (bellek uyarısı taklit edilerek ve uyarı almış telefon gibi açılarak); görüntüde bozulma görülmedi.
+- **Testler:** `quality.test.ts` genişledi, yeni `glviews.test.ts` (her `GLView` `msaaSamples` söyler). Kural: RULES.md K.9.
+- **Doğrulanması gerekiyor:** iPhone 14 Pro'da kare hızı, takılma, kapanma; MSAA'sız kenarların görünüşü.
+
+## 10ha. Belgeler gerçek duruma getirildi, "her yenilikte belge güncellenir" kuralı (2026-12-28, dal `claude/gracious-fermat-05pll2`, sahibin isteği ve birleştirme onayı: "Belgeleri güncelle ve merge et", "bir kural ekle her yeni şeyde belge güncellenir")
+- **Neden:** dışarıdan bir yapay zekâ incelemesi eski satırları gerçek sandı ("deploy hiç çalışmadı", "mekânlar simülasyon", "ses yalnız arayüz").
+- **Güncellenen:** `README.md` (durum ve "What works today" tablosu), `docs/KNOWN_LIMITATIONS.md`, `docs/DEPLOYMENT.md`, `docs/TESTING_GUIDE.md`, `ARCHITECTURE.md`, `MODULES.md`, `CLAUDE.md`, `deploy.yml` (yalnız yorum satırı). Uygulama kodu değişmedi.
+- **Kalıcı kural:** RULES.md G.6: her yenilik, değişiklik ve kaldırma kendi belgelerini aynı PR'da günceller.
+- **Ölçülen (2026-12-28):** deploy 235 çalışma, son 100'ün 97'si başarılı; ses sunucusu `ready: true`; `npm audit` 9 (2 yüksek, 7 orta); lint 0 hata / 733 uyarı (`server/voice` paketleri kuruluyken); Expo'nun önerisinin gerisinde 6 paket.
+- **Test:** `tsc` temiz, `npm test` 3305/3305 (`main` alındıktan sonra), `i18n:check` 63/63, migration denetimi 88/87.
+- **Doğrulanmadı:** canlı veritabanının içine bakılamadı (bu oturumun yetkisi yok; bilgi deploy günlüğünden); telefon. `docs/PHASE-*.md` tarihî kayıttır, değiştirilmedi.
+
+## 10hb. Eski Android telefonlar için "Çok düşük" seviyesi ve grafik kalitesinin mekân içinden seçilmesi (2026-12-28, dal `claude/sleepy-lamport-ftlpx9`, sahibin isteği ve birleştirme onayı)
+- **Durum:** `CODE_COMPLETE`; masaüstü Chromium'da demo nikâh salonu ve gece kulübünde denendi. Telefonda **denenmedi**. Veritabanı değişmedi.
+- **Neden:** Adreno 610 telefonlar odada "Düşük"te yaklaşık 18 kare çiziyordu (canlı ölçüm, 10gz düzeltmesinden önce).
+- **Yapılan:** "Düşük"ün altında "Çok düşük" (en çok 0,48 milyon piksel, 2 tam avatar, yakında bile sade eşya, havada ışık demeti yok). Otomatik, zayıf telefonda buradan başlar; elle seçilen "Düşük" takılınca buraya iner. İki düşük seviyede ekranın düğme ve yazıları saniyede 30 yerine 10 kez hesaplanır; kişiler ve kamera her karede hareket eder (törende ve evlerde eskisi gibi).
+- **Mekân içinden:** oda menüsünde "Grafik kalitesi", oda ayarlarında da satırı var; seçim hemen geçerli olur. Harita ve evlerde "Çok düşük", "Düşük" gibidir.
+- **Ölçülen (masaüstü):** nikâh salonu "Düşük" → "Çok düşük": 0,59 → 0,34 milyon piksel, yaklaşık 180 bin → 129 bin üçgen; küçük pencerede 22 kareye karşı 11 ekran hesabı.
+- **Doğrulanması gerekiyor:** eski bir Android telefonda kare hızı, takılma ve görüntü (`perf_sample`, alan `world`, seviye `verylow`).
+
+## 10hc. Profil çerçeveleri bütün profil resimlerinde (2026-12-28, dal `claude/confident-cannon-fq42th`, sahibin isteği ve birleştirme onayı: "Çerçeveler bütün profil resmi olan yerlerde gözüküyor mu kontrol et ... duzelt ve merge et")
+- **Bulunan:** (1) 44'ten küçük resimlerde çerçeve hiç çizilmiyordu; (2) 20 yerde resme kişinin kimliği verilmiyordu (oyun davetleri, oda listesi, lobi, oyun sohbeti, skor tablosu, yarış sonuçları, Trivia, Hafıza, ev listesi, kapı çalma, haritadaki evler, 3D odadaki kişi kartı, engellenenler ve yönetim listeleri); (3) dört yerde bilerek kapalıydı (konuşma koltukları, paylaşma, bildirimler, ana sayfadaki sokak); (4) listede bilgisayar oyuncusu varsa sunucu sorunun tamamını reddediyor, kimsenin çerçevesi gelmiyordu; (5) bağlantı bir an koparsa ekranda duran resim bir daha sormuyordu.
+- **Yapılan:** hepsi düzeltildi. Oyuncu rengi, seçim ya da konuşma halkası olan yerlerde çerçeve halkanın içine sığar (`snug`). Sohbet başlığında çevrimiçi, çerçeveli resimde yeşil noktadır. Yeni testler: `avatarFrames.test.ts` (kimliksiz profil resmi eklenirse kırılır), `personQueue.test.ts`. Kural: RULES.md L.8.
+- **Doğrulama:** `tsc` temiz, `npm test` dosyaları 3309/3309, değişen dosyalarda ESLint 0 hata, `i18n:check` geçti; yedi çerçeve 22-52 boylarında ve oyun, okey, koltuk, bildirim, sokak bileşenlerinde masaüstü Chromium'da görüldü. Ekranların hepsi tek tek açılmadı. `WEB_TESTED`; gerçek hesapla ve telefonda denenmedi.
+- **Açık (sahibinin kararı; 10hd ile çözüldü):** sunucu, profili herkese açık olmayan bir yabancının çerçevesini söylemiyor (varsayılan "arkadaşlar"); fotoğrafı ise görünüyor. Gizlilik kuralı olduğu için sorulmadan değiştirilmedi.
+
+## 10hd. Çerçeveyi herkes görür, isteyen gizlilik ayarından kapatır (2026-12-28, dal `claude/confident-cannon-fq42th`, sahibin kararı ve birleştirme onayı: "Çerçeveleri varsayılan olarak yabancıya da görünsün ancak dilerse kendisi bunu değiştirebilsin ayarlardan yap ve merge et")
+- PR #251 (10hc) birleşti.
+- **Yapılan:** Ayarlar → Gizlilik → Görünürlük altında "Çerçevemi herkes görsün" (varsayılan açık). Kapalıyken yalnız profilini görebilenler görür. Engelleyen ya da engellenen kişi hiç görmez; profilin geri kalanı açılmaz. Gizlilik metninin ayarlar cümlesi güncellendi.
+- **Sunucu:** migration `20270226000000_frame_sight.sql` (`user_privacy_settings.show_frame`, `people_frames`) + geri alma dosyası.
+- **Doğrulama:** yerel Postgres 16'da `local_frames_gifts.py` 48/48 (13'ü yeni), `tsc` temiz, `npm test` dosyaları geçti. `LOCAL_SQL_VERIFIED`; gerçek hesaplarla ve telefonda denenmedi.
+- **Bilinen sınır:** başkasının değişikliği benim telefonumda uygulama yeniden açılınca görünür.
+
+## 10he. Odadan ayrılmak ve odayı kapatmak (2026-12-28, dal `claude/bold-curie-dfm8r1`, sahibin isteği ve birleştirme onayı: "Tamam önerilerinle yap merge et")
+- **Bulunan:** (1) "Ayrıl" deyince kişi aynı odaya geri giriyordu: oda unutulunca oda görünümünün "odada değilsen katılma sayfasına git" kuralı geri dönüş komutunu eziyordu (demo web derlemesinde yeniden üretildi); "Dünyaya dön" düğmesinde de aynı düzen vardı. (2) "Odayı kapat" hiçbir tepki vermiyordu ve kapanma, odadakilere de sahibine de ancak 20 saniyelik kontrolle ulaşıyordu: `room_closed` haberi hiçbir yerde gönderilmiyordu.
+- **Yapılan:** önce oda görünümü kalkar, sonra oda unutulur (`useExit`); ayrılmak sunucuyu beklemez, aynı odaya hemen dönen kişi veda isteğini bekler (`afterGoodbye`). İçeride biri varken yönetici kapıda ne olacağını anlatan pencereyi görür (Ayrıl / Odayı herkes için kapat / Vazgeç); ayarlardaki düğme aynı pencereyi açar. Kapatma: "Kapatılıyor…", hata olursa odada kalınır ve "Tekrar dene", sonunda "Oda kapatıldı". Diğerleri hemen "Oda sahibi odayı kapattı." görür. Para verilmemiş odada son kalan yönetici ayrılınca oda hemen kapanır (migration `20270227000000_leave_or_close.sql`), bağlantı kopması ayrılmak sayılmaz.
+- **Doğrulama:** `tsc` temiz; `npm test` ve `i18n:check` geçti; yerel Postgres 16'da `local_leave_or_close.mjs` 19/19, `local_hosted_rooms.mjs` 102/102; gerçek oda sunucusu koduyla iki tarayıcıda `tools/live/leaving.mjs` 17/17 (üç kez). Canlı projede ve telefonda denenmedi.
+
+## 10hf. Mockup: profil sayfasında profil resminin yeri (2026-12-28, dal `claude/affectionate-cray-5nwjzv`, sahibin isteği: "profil resmi ... nerede olmalı ... 3 farklı ornek göster tuvalde")
+- **Durum:** kod değişmedi, yalnız tasarım (tuval: https://claude.ai/artifact/NaocLDP57wKcfMtSjphZNr). Sahibinin seçimi bekleniyor.
+- **Bulgu:** `ProfileScreen` ve `PublicProfileScreen` yalnız 3D avatarı ve adı gösterir; yüklenen profil resmi ve çerçevesi iki sayfada da hiç çizilmez.
+- **Örnekler:** (1) avatarın önünde, solda, adın yanında 104 px (önerilen); (2) ad, yazı ve sayılarla tek kartta 72 px; (3) en üstte ortada 160 px, 3D avatar altta kendi kartında.
+- **Sahibin cevabı:** ilk üç örnek beğenilmedi. İstenen sıra: avatar şimdiki gibi büyük, altında ortada profil resmi, onun altında isim.
+- **İkinci tur (aynı tuval, "Yeni yönler" sayfası):** (1) mor sahne, çerçeveli resim, ad, üç sayı kutusu; (2) kavisli sayfa, resim kenarın ortasında, iki yanında arkadaş ve seviye; (3) sahnenin rengi profil resminden gelir. Üçünde de sıra aynıdır. Seçim bekleniyor; kod değişmedi.
+- **Yeni istek (iki avatar tek profilde):** evli, nişanlı ya da birliktelik puanı yüksek iki kişi, istek ve kabulle birbirinin profilinde yan yana görünsün; duruş ilişkiye göre değişsin. Tuvalde "Birlikte" sayfası (istek, yakın arkadaş, nişanlı, evli). Kod yazılmadı.
+- **Bulgu:** `couple_of`, bağ puanı, bildirimler ve hareketler hazır; eksik olan istek/onay tablosu, iki avatarlı profil sahnesi ve duruş tablosu. İki avatar tek sahnede masaüstü Chromium'da mevcut hareketlerle çizildi (telefonda ölçülmedi). El ele ve kolu omuza atma için hareket yok.
+
+## 10hg. Profil sayfası düzeni ve iki avatarın birlikte görünmesi (2026-12-28, dal `claude/affectionate-cray-5nwjzv`, sahibin kararı: "İki öneri bana uyuyor ... profil resmi ise 3. ... yap ve merge et")
+- **Durum:** `BACKEND_CONNECTED` (migration birleştirmeyle uygulanır). Telefonda **denenmedi**.
+- **Profil sayfası (kendi ve başkası):** arkada profil resminin bulanık renkleri, 3D avatar, altında ortada çerçeveli profil resmi, isim, yazı, rozetler, tek şeritte üç sayı. Fotoğraf yoksa temanın duvarı.
+- **Birlikte görünme:** istek ve kabul; en az 200 birliktelik puanı, nişanlı ya da evli; aynı anda tek kişi; duruş ve duvar ilişkiye göre; o an giyilen kıyafetle. Biri kapatınca, arkadaşlık, nişan ya da evlilik bitince kendiliğinden kalkar. Kurallar: RULES.md M.8, belge `docs/PROFILE-PAIRS.md`.
+- **Veritabanı:** `20270228000000_profile_pairs.sql` + geri alma + `local_profile_pairs.py`: yerel Postgres 16'da 47 geçti, 0 kaldı.
+- **Görsel denetim:** web çıktısı masaüstü Chromium'da uydurma sunucu cevaplarıyla: koyu ve açık tema, fotoğrafsız ve uzun isim, evli, arkadaş, istek ve seçme sayfası, İngilizce.
+- **Doğrulanmayan:** telefonda görünüm ve hız (iki canlı avatar), iki gerçek hesapla canlı deneme. El ele ve kol omuza hareketi yok.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz kırk üçüncü kayıt)
+- **Görev:** Profil sayfası düzeni ve iki avatarın birlikte görünmesi (bölüm 10hg).
+- **Önemli dosyalar:** `src/features/avatar/pair/`, `src/shared/components/{ProfileHero,ProfileHead,StatCell}.tsx`, `supabase/migrations/20270228000000_profile_pairs.sql`
+- **Son durum:** yayına alınıyor; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz kırk ikinci kayıt)
+- **Görev:** Profil resminin yeri için iki tur örnek (bölüm 10hf).
+- **Önemli dosyalar:** yok (tuval).
+- **Son durum:** sahibi 3. düzeni seçti (bölüm 10hg).
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz kırk birinci kayıt)
+- **Görev:** Odadan ayrılmak ve odayı kapatmak (bölüm 10he).
+- **Önemli dosyalar:** `src/features/world/{screens/WorldScreen.tsx,components/LeaveSheet.tsx,engine/leaving.ts,store/worldSessionStore.ts}`, `supabase/migrations/20270227000000_leave_or_close.sql`, `tools/live/leaving.mjs`
+- **Son durum:** sahibin birleştirme onayı var; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz kırkıncı kayıt)
+- **Görev:** Çerçeveyi kimin gördüğü ayarı (bölüm 10hd).
+- **Önemli dosyalar:** `supabase/migrations/20270226000000_frame_sight.sql`, `src/features/account/screens/PrivacySettingsScreen.tsx`, `src/features/account/services/supabase/supabasePrivacySettingsService.ts`
+- **Son durum:** yayına alınıyor; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz otuz dokuzuncu kayıt)
+- **Görev:** Profil çerçeveleri bütün profil resimlerinde (bölüm 10hc).
+- **Önemli dosyalar:** `src/shared/components/Avatar.tsx`, `src/core/{personCache.ts,personQueue.ts}`, `src/shared/components/__tests__/avatarFrames.test.ts`
+- **Son durum:** PR #251. Yabancıların çerçevesi için sahibinin gizlilik kararı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz otuz sekizinci kayıt)
+- **Görev:** Eski Android telefonlar için "Çok düşük" seviyesi, grafik kalitesi mekân içinden (bölüm 10hb).
+- **Önemli dosyalar:** `src/features/world/rendering/three/{quality.ts,ThreeWorldView.tsx,venue/*}`, `src/features/world/{hooks/useWorldEngine.ts,screens/WorldScreen.tsx,components/GraphicsMenu.tsx}`, `src/store/settingsStore.ts`
+- **Son durum:** bölüm 10hb; önceki düzeltme (PR #248) birleşti ve yayımlandı. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz otuz yedinci kayıt)
+- **Görev:** Belgelerin gerçek duruma getirilmesi ve belge kuralı (bölüm 10ha).
+- **Önemli dosyalar:** `README.md`, `docs/KNOWN_LIMITATIONS.md`, RULES.md G.6
+- **Son durum:** bölüm 10ha; sahibin birleştirme onayı var.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz otuz altıncı kayıt)
+- **Görev:** Nikâh salonundaki kasma ve kapanmanın nedeni ve düzeltmesi (bölüm 10gz).
+- **Önemli dosyalar:** `src/features/world/rendering/three/{ThreeWorldView.tsx,quality.ts,venue/*}`, `src/core/gl/{halve,shortMemory}.ts`, RULES.md K.9
+- **Son durum:** düzeltildi, sahibin birleştirme onayı var; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuz beşinci kayıt)
 - **Görev:** Mekân odaları kişilerin, konuşma koltukları, izleyiciler; grup sahnesi ve grup sesi (bölüm 10gy).
 - **Önemli dosyalar:** `supabase/migrations/20270225000000_hosted_rooms.sql`, `src/features/world/{engine/seats.ts,components/useRoomTalk.tsx,screens/*}`, `src/features/games/crew/*`, `src/features/voice/live/turn.ts`, `server/{rooms,voice}/`, `tools/live/*`

@@ -6,9 +6,9 @@ import type { PrivacySettingsService, PrivacySettingsUpdate } from '../privacySe
 import type { DbClient } from './supabaseProfileService.ts';
 import { translate } from '../../../../core/i18n/translate.ts';
 
-/** Before the "Canlı" migration is applied the last three columns do not exist; the app then keeps working without them. */
+/** Before their migrations are applied the last four columns do not exist; the app then keeps working without them. */
 const LEGACY_COLUMNS = 'profile_visibility, show_online_status, allow_friend_requests, allow_messages, updated_at';
-const COLUMNS = `${LEGACY_COLUMNS}, allow_invites, show_location, searchable`;
+const COLUMNS = `${LEGACY_COLUMNS}, allow_invites, show_location, searchable, show_frame`;
 const VISIBILITIES: readonly string[] = ['public', 'friends', 'private'];
 const MESSAGE_POLICIES: readonly string[] = ['everyone', 'friends', 'nobody'];
 
@@ -20,6 +20,7 @@ interface PrivacyRow {
   allow_invites?: string;
   show_location?: boolean;
   searchable?: boolean;
+  show_frame?: boolean;
   updated_at: string;
 }
 
@@ -34,6 +35,7 @@ export function toPrivacySettings(row: PrivacyRow): PrivacySettings {
     allowInvites: MESSAGE_POLICIES.includes(row.allow_invites ?? '') ? (row.allow_invites as MessagePolicy) : d.allowInvites,
     showLocation: typeof row.show_location === 'boolean' ? row.show_location : d.showLocation,
     searchable: typeof row.searchable === 'boolean' ? row.searchable : d.searchable,
+    showFrame: typeof row.show_frame === 'boolean' ? row.show_frame : d.showFrame,
     updatedAt: row.updated_at,
   };
 }
@@ -101,6 +103,7 @@ export class SupabasePrivacySettingsService implements PrivacySettingsService {
     }
     if (update.showLocation !== undefined) row.show_location = update.showLocation;
     if (update.searchable !== undefined) row.searchable = update.searchable;
+    if (update.showFrame !== undefined) row.show_frame = update.showFrame;
     if (Object.keys(row).length === 0) return fail('nothing_to_update', translate('common.shared.thereNothingSave'));
     try {
       const { data, error } = await this.client.from('user_privacy_settings').update(row).eq('user_id', userId).select(this.columns).maybeSingle();

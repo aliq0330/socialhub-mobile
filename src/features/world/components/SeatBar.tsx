@@ -76,7 +76,7 @@ export function SeatBar({ seats, width, names, speaking, hands, onSeat, onHands 
           <Pressable key={s.n} onPress={() => onSeat(s)} hitSlop={{ top: 6, bottom: 4, left: 3, right: 3 }} accessibilityRole="button" accessibilityLabel={talks ? `${label}, ${t('voice.chat.talking')}` : label} style={({ pressed }) => [styles.seat, { width: size }, pressed && { opacity: 0.75 }]}>
             <View style={{ width: size, height: size }}>
               {who ? (
-                <View style={silent && styles.quiet}><Avatar name={who.name} userId={who.id} uri={who.avatarUrl} size={size} frame={null} /></View>
+                <View style={silent && styles.quiet}><Avatar name={who.name} userId={who.id} uri={who.avatarUrl} size={size} snug /></View>
               ) : (
                 <View style={[styles.well, { width: size, height: size, borderRadius: size / 2 }, s.state === 'free' && styles.empty]}>
                   <Icon name={s.state === 'locked' ? 'lock' : 'plus'} size={Math.round(size * 0.42)} color={s.state === 'locked' ? colors.pad.dim : colors.pad.ink} />

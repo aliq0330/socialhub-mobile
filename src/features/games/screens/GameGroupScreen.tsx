@@ -121,7 +121,7 @@ export function GameGroupScreen() {
         <ListGroup title={t('games.home.invites')}>
           {invites.map((i) => (
             <View key={i.id}>
-              <ListRow leading={<Avatar name={personName(i.sender)} uri={i.sender?.avatarUrl ?? null} size={44} />} title={t('games.group.invitedBy', { name: personName(i.sender) })} subtitle={[t('games.group.people', { count: i.people }), i.gameId ? gameName(i.gameId) : null].filter(Boolean).join(' · ')} />
+              <ListRow leading={<Avatar name={personName(i.sender)} userId={i.sender?.id} uri={i.sender?.avatarUrl ?? null} size={44} />} title={t('games.group.invitedBy', { name: personName(i.sender) })} subtitle={[t('games.group.people', { count: i.people }), i.gameId ? gameName(i.gameId) : null].filter(Boolean).join(' · ')} />
               <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 12 }}>
                 <Button label={t('games.home.accept')} compact flex loading={busy === 'respond'} onPress={() => void act({ type: 'respond', invite: i.id, accept: true })} />
                 <Button label={t('games.home.decline')} compact flex variant="secondary" disabled={busy !== null} onPress={() => void act({ type: 'respond', invite: i.id, accept: false })} />

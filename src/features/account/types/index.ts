@@ -96,6 +96,8 @@ export interface PrivacySettings {
   showLocation: boolean;
   /** People who are not my friends can find me by searching. */
   searchable: boolean;
+  /** Everybody sees my profile frame; off: only people who may see my profile. */
+  showFrame: boolean;
   updatedAt: string | null;
 }
 
@@ -150,5 +152,6 @@ export const DEFAULT_PRIVACY_SETTINGS: PrivacySettings = {
   allowInvites: 'friends',
   showLocation: true,
   searchable: true,
+  showFrame: true,
   updatedAt: null,
 };

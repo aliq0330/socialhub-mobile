@@ -5,6 +5,8 @@ import type { AvatarCreatorConfig } from '../../avatar/public.ts';
 import type { RenderState } from '../engine/worldEngine';
 import type { WorldLayout } from '../engine/types';
 
+import type { QualityLevel } from './three/quality';
+
 /** A sign that stands over something of the venue (a game table, a machine): what goes on there now. Metres, like the layout. */
 export interface WorldBoard {
   id: string;
@@ -66,6 +68,10 @@ export interface WorldShot {
 export interface WorldRendererProps {
   layout: WorldLayout;
   frame: RenderState;
+  /** The screen around the picture is worked out seldom (`onLevel`): this gives the people as they are right now, for every picture. */
+  live?: () => RenderState | null;
+  /** The level of detail the view draws with, at the start and whenever it changes. */
+  onLevel?: (level: QualityLevel) => void;
   /** Camera: yaw (radians, 0 = looking toward +z), pitch (radians, 0 = default tilt, see `MIN_PITCH`/`MAX_PITCH`), zoom (1 = default). */
   camera: { yaw: number; pitch: number; zoom: number };
   width: number;

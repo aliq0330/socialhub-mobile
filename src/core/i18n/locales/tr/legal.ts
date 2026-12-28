@@ -45,7 +45,7 @@ export default {
     },
     choices: {
       title: 'Seçimlerin',
-      text: 'Gizlilik ekranından profilini, mesaj ve davet izinlerini, çevrimiçi durumunu ve aramada görünmeyi ayarlayabilirsin.',
+      text: 'Gizlilik ekranından profilini, mesaj ve davet izinlerini, çevrimiçi durumunu, aramada görünmeyi ve profil çerçeveni kimlerin göreceğini ayarlayabilirsin.',
     },
   },
   terms: {

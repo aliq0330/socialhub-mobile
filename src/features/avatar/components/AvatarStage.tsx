@@ -5,23 +5,26 @@ import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { useMyProfile } from '@/features/account/public';
-import { Button, ErrorState, IconButton, PROFILE_HERO_HEIGHT, ProfileHero, Text } from '@/shared/components';
+import { Button, ErrorState, IconButton, ProfileHero, Text } from '@/shared/components';
 
-import { Avatar3DView } from '../creator3d/components/Avatar3DView';
 import { useMyCreatorAvatar } from '../creator3d/hooks/creatorQueries';
 import { useLaunchCrumb } from '../creator3d/hooks/useLaunchCrumb';
+import { ProfileFigure } from '../pair/components/ProfileFigure';
+import { usePairHome } from '../pair/hooks/usePairs';
 
-/** Top of the Profile tab: your 3D avatar in front of your name, with your handle and the way into settings. */
+/** Top of the Profile tab: your 3D avatar (with the one you stand together with) in front of your name, with your handle and the way into settings. */
 export function AvatarStage() {
   const t = useT();
   const { colors } = useTheme();
   const query = useMyCreatorAvatar();
   const profile = useMyProfile().data;
+  const home = usePairHome();
   const interrupted = useLaunchCrumb();
 
   return (
     <ProfileHero
       name={profile?.displayName ?? profile?.username ?? ''}
+      photo={profile?.avatarUrl}
       left={
         profile ? (
           <View style={{ height: 44, paddingHorizontal: 14, borderRadius: 22, justifyContent: 'center', backgroundColor: colors.glassBar }}>
@@ -34,7 +37,7 @@ export function AvatarStage() {
       right={<IconButton icon="gear" variant="glass" label={t('common.shared.openSettings')} onPress={() => router.push(ROUTES.settings)} />}
     >
       {query.isError ? <ErrorState title={t('common.shared.couldLoadAvatar')} onRetry={() => void query.refetch()} /> : null}
-      {query.isSuccess && query.data ? <Avatar3DView config={query.data.config} height={PROFILE_HERO_HEIGHT - 70} label={t('avatarCreator.profile.myLabel')} portrait /> : null}
+      {query.isSuccess && query.data ? <ProfileFigure config={query.data.config} name={profile?.displayName ?? profile?.username ?? ''} label={t('avatarCreator.profile.myLabel')} pair={home.data?.pair} waiting={home.isLoading} /> : null}
       {query.isSuccess && !query.data ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 10, padding: 24, paddingBottom: 60 }}>
           <Text variant="subheading">{t('avatarCreator.profile.none')}</Text>

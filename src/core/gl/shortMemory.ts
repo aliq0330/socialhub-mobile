@@ -10,6 +10,7 @@ const KEY = 'gl-short-memory.v1';
 const FORGET_MS = 14 * 24 * 3600 * 1000;
 
 let short = false;
+let warnings = 0;
 const letGo = new Set<() => void>();
 
 void AsyncStorage.getItem(KEY)
@@ -22,6 +23,9 @@ void AsyncStorage.getItem(KEY)
 /** The phone ran short of memory in the last two weeks. */
 export const memoryWasShort = (): boolean => short;
 
+/** How often the phone said so since the app started: a running view that sees it grow becomes lighter at once. */
+export const memoryWarnings = (): number => warnings;
+
 /** `free` drops what is only kept to be quick; it must be safe at any time. Called once per module, never taken back. */
 export function onShortMemory(free: () => void): void {
   letGo.add(free);
@@ -30,6 +34,7 @@ export function onShortMemory(free: () => void): void {
 if (Platform.OS !== 'web') {
   AppState.addEventListener('memoryWarning', () => {
     short = true;
+    warnings += 1;
     void AsyncStorage.setItem(KEY, String(Date.now())).catch(() => {});
     for (const free of letGo) {
       try {

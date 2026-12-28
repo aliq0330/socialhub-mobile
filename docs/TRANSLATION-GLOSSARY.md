@@ -58,6 +58,7 @@ Tutarlılık için her yeni metin bu sözlüğe uyar. Yeni terim eklenirse buray
 | registrar | nikâh memuru | Oda işareti; mekân rolü ise `Evlendirme memuru` |
 | memory wall / guestbook | anı duvarı / anı defteri | Nikâh salonu tabelaları |
 | bond (between two friends) | birliktelik | Birlikte oynadıkça artar (docs/GAMES-TOGETHER.md) |
+| standing together (two avatars on a profile) | birlikte görünmek | İstek ve kabulle (docs/PROFILE-PAIRS.md) |
 | circuit / track | pist | SocialHub Racing |
 | lap | tur | "{{count}} tur" (Türkçede çoğul eki yok) |
 | checkpoint | kontrol noktası | |

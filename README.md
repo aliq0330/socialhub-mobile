@@ -3,57 +3,36 @@
 (Until 2026-12-27 the app was called SocialHub; technical names keep `socialhub`.)
 
 A modular social entertainment platform: posts, friends, chat, communities, events, games,
-voice rooms, video calls, avatars and rewards. Built with **React Native + Expo (SDK 58)**,
+voice chat, avatars, 3D venues and homes, and rewards. Built with **React Native + Expo (SDK 58)**,
 **TypeScript (strict)**, **Expo Router**, **Supabase**, **Zustand** and **TanStack Query**.
 
-> **Status: Phase 4 – realtime virtual world (preview).** Real rooms, presence, movement, emotes and chat run on
-> Supabase Realtime, verified with **three test users in one Node process**. The world is **3D** and every player walks as
-> the 3D avatar they made in the avatar creator (no 2D map since 2026-12-10), but **nothing was tested on a physical device** (3D only in a
-> desktop browser) and **voice/video are not implemented**. See
-> [`docs/PHASE-4-REALTIME-WORLD.md`](docs/PHASE-4-REALTIME-WORLD.md) for exactly what is and is not proven.
->
-> Before that: Phase 3 – avatar creator and friends. Phase 2 (accounts and profiles) is the base; see
-> [`docs/PHASE-3-AVATAR-SOCIAL.md`](docs/PHASE-3-AVATAR-SOCIAL.md). Avatars are drawn in **2D**; the 3D preview is
-> **not available yet** and the app says so.
->
-> Earlier: Phase 2 – authentication and profiles. The app runs in **Expo Go**. With a Supabase project
-> configured, email accounts and profiles are real; without one it offers a clearly labelled **demo mode**
-> with local sample data. Everything else (rooms, venues, chat…) is still mock, and real-time voice/video
-> is not implemented. Screens say so wherever it matters.
->
-> Virtual venues are **simulated in memory**: the rooms, participant counts and the people inside them
-> are mock data and are labelled "Simulated" in the UI. No real multiplayer happens yet.
+> **Status (2026-12-28): a working preview, not a store release.** With an account, everything below runs on real servers
+> (Supabase in Frankfurt and Cloudflare Workers). Every merge to `main` deploys the database, the servers, the Expo Go bundle and the web version.
+> **Not proven yet:** no systematic test on a phone, no room with more than three real users on the live servers, no store build. **Video calls do not exist.**
+> The full list is in [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md).
 
 ## What works today
 
-- Five tabs: **Home, Explore, Create, Messages, Profile**
-- Pushed screens: **Virtual places, Venue detail, Venue room, Events, Games, Communities, Voice rooms, Room details, Settings**
-- A **Virtual Venue Engine** (`src/features/venues`): 9 built-in venue types (wedding registry office,
-  courtroom, concert arena, cinema hall, nightclub, cafe, restaurant, park, stadium), rooms with
-  capacity, join/leave, roles, permissions, moderation, presence, interactions and phases. Open it from
-  Home → *Virtual places*. See below.
-- A **3D avatar creator** (body, face, hair, clothes; mandatory on first sign-in; the 2D editor of Phase 3 was removed on 2026-12-10) and a **friends system** (search, requests, block, online status). Accounts needed for real data; demo mode uses labelled samples.
-- Premium dark theme (plus a light-theme preview) driven by design tokens
-- A **module registry**: modules can be enabled/disabled, declare dependencies, and gate their UI.
-  Try it in *Settings → Modules*.
-- Loading, empty and error states on every data-driven section
-- Supabase client, prepared but optional
+"Real" means: it uses the live servers for a signed-in account. It does not mean that it was tested on a phone.
 
-## Virtual venues
+| Area | State |
+| --- | --- |
+| Accounts, profiles, friends | Real |
+| Posts, comments, likes, hashtags | Real (`docs/SOCIAL-POSTS.md`) |
+| Direct messages, groups, communities | Real; no push notifications (`docs/CHAT-ARCHITECTURE.md`) |
+| Events | Real (`docs/PHASE-6-EVENTS.md`) |
+| Profile page with photo, frame and avatar; two people on one profile | Real, with a request and an answer; not seen on a phone (`docs/PROFILE-PAIRS.md`) |
+| 3D avatar creator | Real; two bodies, faces, clothes (`docs/AVATAR-CREATOR.md`) |
+| 3D venues (café, arcade, night club, cinema, wedding hall) | Real rooms opened and run by people, talking seats, spectators (`docs/PLACES.md`) |
+| World map, plots, homes, visits | Real (`docs/WORLD-MAP.md`, `docs/HOMES.md`) |
+| Games: cards, boards, word, party, physics, races and real-time team games | Real, judged by servers (`docs/GAME-REFEREE.md`, `docs/TABLE-SERVER.md`, `docs/GAMES-SERVER.md`) |
+| XP, coins, stores, missions, chips | Real, booked only on the server (`docs/PHASE-8-ECONOMY.md`, `docs/GAME-STORE.md`) |
+| Voice chat in games, venues and groups | Server live. Works on the web and in our own builds, **not in Expo Go**; not yet heard on a phone (`docs/VOICE.md`) |
+| Reports, moderation, staff panel, account deletion | Real (`docs/PHASE-9-TRUST-SAFETY.md`) |
+| Turkish and English | Complete, checked by `npm run i18n:check` |
+| Video calls, push notifications | **Not built** |
 
-Events are modelled as **shared virtual places** you enter with your avatar. Every place is a
-*venue definition* (pure data) run by one shared engine, so adding a venue means adding a manifest,
-not a screen.
-
-- **Try it:** Home → *Virtual places* → pick a place → *Quick join* (or *Create a room*). Inside you can
-  move between areas, use interactions, change role (if allowed), advance the session state as host,
-  lock/close the room and leave.
-- **What is simulated:** all rooms, counts and other participants (flagged `simulated`). State lives in memory
-  and resets when the app restarts.
-- **What is not built:** real multiplayer (needs Supabase Realtime), live voice/video, 3D scenes, and
-  sending chat messages. Each has a typed port in the engine so it can be added without touching screens.
-- **Docs:** engine design in [ARCHITECTURE.md](ARCHITECTURE.md#virtual-venue-engine), how to add a venue in
-  [MODULES.md](MODULES.md#adding-a-custom-venue).
+**Demo mode:** without a Supabase project, or without an account, the app shows local sample data and bots. It is labelled as demo and never mixed with real data.
 
 ## Run it on your iPhone with Expo Go
 
@@ -95,13 +74,16 @@ client if it detects one). See [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md) 
 | `npm start` | Start the Expo dev server |
 | `npm run ios` / `npm run android` | Start and open on a simulator/emulator |
 | `npm run typecheck` | `tsc --noEmit` (strict) |
-| `npm test` | Unit tests for the module registry and the venue engine (Node's built-in test runner, no extra dependencies) |
+| `npm test` | All unit, engine, service and contract tests (Node's built-in test runner) |
+| `npm run lint` | ESLint. Install the server packages first (`npm ci --prefix server/voice`), or one import is reported as unresolved |
 | `npm run doctor` | `expo-doctor` project diagnostics |
 
 ## Documentation
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): layers, rules, theming, data flow
-- [MODULES.md](MODULES.md): module system, manifests, registry API, the 15 modules
+- [MODULES.md](MODULES.md): module system, manifests, registry API, the modules
 - [DEVELOPMENT.md](DEVELOPMENT.md): workflow, conventions, **how to add a new feature module**
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): merge → Supabase migrations → Expo update pipeline (GitHub Actions) and its one-time setup
+- [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md): what is not built or not verified
+- [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md): state and history of the project (Turkish); [RULES.md](RULES.md): permanent rules
 - [CLAUDE.md](CLAUDE.md): context for Claude Code sessions (public project facts, rules, how things are deployed)

@@ -18,9 +18,9 @@ export interface PublicProfileSection {
   order: number;
   /**
    * Where the page puts it: `hero` stands in front of the name at the top, `actions` are the buttons side by side under
-   * the numbers, `menu` is behind the "more" button. Without it the section follows in the page.
+   * the numbers, `badge` stands under the name, `menu` is behind the "more" button. Without it the section follows in the page.
    */
-  area?: 'hero' | 'actions' | 'menu';
+  area?: 'hero' | 'badge' | 'actions' | 'menu';
   component: ComponentType<PublicProfileSectionProps>;
 }
 

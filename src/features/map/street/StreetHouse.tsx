@@ -48,7 +48,7 @@ export const StreetHouse = memo(function StreetHouse({ home, id, step, lit, labe
       )}
       {face ? (
         <View style={{ position: 'absolute', bottom: (band ? band.middle : 0.17) * step - 23, left: step * (band ? 0.5 : 0.62) - 23 }}>
-          <Avatar name={face.name} userId={id} uri={face.uri} size={46} ring={face.ring} frame={null} />
+          <Avatar name={face.name} userId={id} uri={face.uri} size={46} ring={face.ring} />
         </View>
       ) : null}
       {note ? (

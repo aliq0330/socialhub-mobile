@@ -11,7 +11,7 @@ import { surfaceFor } from '@/core/gl/surface';
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { Button, ProgressBar, Text } from '@/shared/components';
-import { useSettingsStore } from '@/store/settingsStore';
+import { useSettingsStore, viewQuality } from '@/store/settingsStore';
 
 import type { HomeDoc, Id } from '../engine/types';
 import type { Plan } from '../engine/plan';
@@ -66,7 +66,7 @@ function HomeSurfaceBase(props: SurfaceProps) {
   const styles = useStyles(createStyles);
   const ref = useRef(props);
   ref.current = props;
-  const setting = useSettingsStore((s) => s.graphicsQuality);
+  const setting = useSettingsStore((s) => viewQuality(s.graphicsQuality));
   const [level, setLevel] = useState<HomeQuality>(() => (setting === 'auto' ? (useGraphicsNow.getState().home ?? 'medium') : setting));
   const [failure, setFailure] = useState<string | null>(null);
   // another number = a new surface
@@ -214,7 +214,7 @@ function HomeSurfaceBase(props: SurfaceProps) {
     };
     try {
       assertWebGL2(gl);
-      Pacer.open(gl, 'home', useSettingsStore.getState().graphicsQuality, 'medium').then(begin).catch((e: unknown) => {
+      Pacer.open(gl, 'home', viewQuality(useSettingsStore.getState().graphicsQuality), 'medium').then(begin).catch((e: unknown) => {
         if (alive) fail(e);
       });
     } catch (e) {

@@ -29,7 +29,7 @@ Sora (400/600/700/800; `fonts.ts`). `Text` kalınlığa göre dosya seçer; `Tex
 Ekran kenar boşluğu 16, öğe aralığı 12. Köşe: 10 çip/rozet · 14 simge kutusu · 20 istatistik ve not · 24 kart ve resim · 32 alt sayfa · hap. Düğme 56 (küçük 44), alan 54, dokunma alanı en az 44, satır en az 56.
 
 ## Bileşenler
-`Text` `Button` `IconButton` `Card` `Chip` `Badge` `TextField` `SearchField` `Toggle` `Segmented` `Tabs` `Check` `ListGroup/ListRow` `Sheet/ActionMenu/ActionList` `ContextMenu` (basılı tutma) `KeyboardScreen` (altında yazı kutusu olan ekran) `HeartBurst` `Slider` `Avatar` `ProfileHero` `StatCell` `IconBox` `NavBar` `GlassSurface` `Notice` `ProgressBar` `StateViews` (boş/yükleniyor/hata) `Screen` `SectionHeader`.
+`Text` `Button` `IconButton` `Card` `Chip` `Badge` `TextField` `SearchField` `Toggle` `Segmented` `Tabs` `Check` `ListGroup/ListRow` `Sheet/ActionMenu/ActionList` `ContextMenu` (basılı tutma) `KeyboardScreen` (altında yazı kutusu olan ekran) `HeartBurst` `Slider` `Avatar` `ProfileHero` `ProfileHead` `StatCell` `StatStrip` `IconBox` `NavBar` `GlassSurface` `Notice` `ProgressBar` `StateViews` (boş/yükleniyor/hata) `Screen` `SectionHeader`.
 - Dolgulu düğme, kart, liste grubu ve sayı kutusu kalındır (üstte ışık, altta koyu kenar); çip, segment ve alan düzdür. Cam yalnız yüzen sekme çubuğu ve alt sayfalardadır (`docs/LIQUID-GLASS.md`).
 - Sekme çubuğu ekranların üstünde yüzer; her sekmenin adı yazar, seçili olan vurgu rengindedir; ortadaki Oyunlar çubuktan taşan büyük limon düğmedir (`tabs.ts` `raised`). Keşfet sekme değil sayfadır (Ana sayfanın üstündeki pusula). `Screen` altına boşluk bırakır.
 - Simgeler: 24'lük ızgarada çizgi simgeler (`glyphs.ts`).
@@ -42,7 +42,7 @@ Ekran kenar boşluğu 16, öğe aralığı 12. Köşe: 10 çip/rozet · 14 simge
 - `GameCard` (oyun kartı, resim kartın üstünden taşar), `GameThumb` (liste satırı), `QuickMatchCard`, `RewardShortcuts`, `PlayerBar`: `src/features/games/components/`.
 - `Rays` (ışınlar), `Lettering` (afiş harfi: tek büyük söz), `Confetti` (bir kez yağan kâğıt): `src/shared/components/`. Yalnız kutlanan ya da tanıtılan şeyin arkasında; sakin ekranlarda yok. `GameHero` oyun tanıtımının girişi, `colors.medals` kürsü.
 - **Boş ekran:** `EmptyState`'e verilen simgenin 3D resmi varsa o çizilir (`StateViews.tsx` `PICTURES`: sohbet, insanlar, büyüteç, dünya, kalkan, zil, fotoğraf, kilit, takvim, kupa, sandık); yoksa simge kutusu.
-- **Profil çerçevesi:** 44 ve daha büyük `Avatar` kişinin taktığı çerçeveyi kendisi çizer (`FRAME_ART`, `src/core/frames`); `frame` ile belirli biri gösterilir, `null` ile hiçbiri. Hediye resimleri `giftArt`, hediye anı `GiftBurst` (`features/rewards/components`).
+- **Profil çerçevesi:** her boydaki `Avatar` kişinin taktığı çerçeveyi kendisi çizer (`FRAME_ART`, `src/core/frames`), bunun için `userId` verilir; `frame` ile mağazada belirli biri gösterilir, `snug` çerçeveyi yüzün etrafındaki anlamlı halkanın içinde tutar. Hediye resimleri `giftArt`, hediye anı `GiftBurst` (`features/rewards/components`).
 - Mekân her yerde kendi 3D görüntüsüyle durur (`venueCardArt`; `GradientCover` `picture`), renkli kutu ve simgeyle değil.
 - **Catpa kedisi (maskot, RULES.md M.7):** yalnız resim (`assets/art/catpa/`, `tools/mascot/`). Boş ekranda el sallar (`catpaWave`) ya da zar tutar (`catpaDice`), kazanınca kupayı kaldırır (`catpaWin`, `ResultStage`), sohbette 24 çıkartma ve 15 tepkidir (`ReactionPicture`; saklanan ve gönderilen yine emoji). Güvenlik, yönetim, ayar, 3D oda ve maç içinde yoktur.
 

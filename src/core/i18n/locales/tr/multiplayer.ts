@@ -23,6 +23,7 @@ export default {
     trees: 'Ağaçlar, Daniel Greenheck’in EZ-Tree aracıyla (MIT lisansı) üretildi. Binalar ve ışık bu uygulama için yapıldı.',
   },
   connectionBanner: {
+    hostClosed: 'Oda sahibi odayı kapattı.',
     connectionCouldRestored: 'Bağlantı yeniden kurulamadı.',
     demo: 'Demo: buradaki oyuncular gerçek değil',
     joinedRoomAnotherDeviceSo: 'Bu odaya başka bir cihazdan katıldınız; bu yüzden bu oturum sona erdi.',
@@ -251,6 +252,23 @@ export default {
   },
   roomManager: {
     roomRejoin: 'Yeniden katılınacak oda yok.',
+  },
+  leaveSheet: {
+    title: 'Odadan çıkıyorsun',
+    leave: 'Ayrıl',
+    close: 'Odayı herkes için kapat',
+    closing: 'Kapatılıyor…',
+    closed: 'Oda kapatıldı',
+    failed: 'Oda kapatılamadı',
+    toPerson: 'Ayrılırsan odayı {{name}} yönetir.',
+    toHelper: 'Ayrılırsan odayı yardımcılarından biri yönetir.',
+    toLongest: 'Ayrılırsan odayı en uzun süredir içeride olan kişi yönetir.',
+    yours: 'Geri dönersen oda yine senin olur.',
+    waits: 'Ayrılırsan oda seni 3 dakika bekler. Dönmezsen kapanır.',
+    stays: 'Ayrılırsan oda süresi bitene kadar açık kalır.',
+    alone: 'Odada başka kimse yok.',
+    everyone_one: 'Kapatırsan içerideki {{count}} kişi de çıkar.',
+    everyone_other: 'Kapatırsan içerideki {{count}} kişi de çıkar.',
   },
   roomSettingsSheet: {
     closeRoomEveryone: 'Odayı herkes için kapat',
@@ -548,6 +566,7 @@ export default {
     title: 'Grafik kalitesi',
     level: {
       auto: 'Otomatik',
+      verylow: 'Çok düşük',
       low: 'Düşük',
       medium: 'Orta',
       high: 'Yüksek',
@@ -555,9 +574,10 @@ export default {
     autoNow: 'Otomatik (şu an: {{level}})',
     hint: {
       auto: 'Telefonuna göre ayarlanır, yavaşlarsa kendini düşürür.',
+      verylow: 'Eski telefonlar için: daha az nokta, sade eşyalar, havada ışık demeti yok. Harita ve evlerde Düşük gibi davranır.',
       low: 'Daha az ayrıntı ve gölge. Eski telefonlarda en akıcı, pili en az yoran seçenek.',
       medium: 'Dengeli: gölgeler ve yansımalar açık, uzaktaki ayrıntılar sade.',
-      high: 'Her şey en ayrıntılı haliyle. Yeni bir telefon gerektirir.',
+      high: 'Her şey en ayrıntılı haliyle. Yeni bir telefon gerektirir; bir oda takılırsa kendini düşürür.',
     },
   },
   codeScreen: {

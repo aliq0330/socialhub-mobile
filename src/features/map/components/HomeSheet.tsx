@@ -58,7 +58,7 @@ export function HomeSheet({ home, where, homesOn, onClose }: { home: Neighbour |
   return (
     <Sheet scroll visible={home !== null} title={h.home ?? owner.name} onClose={onClose} dim={false}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Avatar name={owner.name} uri={owner.avatarUrl} size={52} />
+        <Avatar name={owner.name} userId={owner.id} uri={owner.avatarUrl} size={52} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text variant="bodyStrong" numberOfLines={2}>
             {t('map.home.of', { name: owner.name })}

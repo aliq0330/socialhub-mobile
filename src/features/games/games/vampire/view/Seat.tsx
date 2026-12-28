@@ -39,7 +39,7 @@ export const Seat = memo(function Seat({ x, y, size, id, name, uri, line, dead, 
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
         {chosen || speaking ? <Animated.View style={[{ position: 'absolute', width: size + 10, height: size + 10, borderRadius: size, borderWidth: 3.5, borderColor: chosen ? colors.danger : colors.warning }, halo]} /> : null}
         <View style={{ borderRadius: size, borderWidth: 3, borderColor: ring ?? withAlpha(colors.text, live ? 0.75 : 0.25), opacity: dead ? 0.4 : 1, backgroundColor: colors.surface }}>
-          <Avatar name={name} uri={uri} userId={id} size={size - 6} />
+          <Avatar name={name} uri={uri} userId={id} size={size - 6} snug />
         </View>
         {dead ? <View style={{ position: 'absolute', transform: [{ rotate: '-12deg' }] }}><Icon name="close" size={size * 0.95} color={colors.danger} /></View> : null}
         {role === 'vampire' && !dead ? <View style={{ position: 'absolute', bottom: -7, backgroundColor: colors.background, borderRadius: 8, paddingHorizontal: 4, paddingVertical: 2 }}><Fangs size={19} color="#FFFFFF" /></View> : null}

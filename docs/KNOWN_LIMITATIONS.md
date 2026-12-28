@@ -1,16 +1,18 @@
-# Known limitations (2026-12-18, after Phases 9 and 10)
+# Known limitations (updated 2026-12-28)
 
 Honest list of what is not done, not verified, or deliberately limited. Keep it current: remove a line only when it is really solved.
 
 ## Not verified
-- **No physical-device run** of anything in Phases 9 and 10. Nothing is `DEVICE_TESTED`.
-- **Phase 9 and 10 migrations are not on the production project yet**: this session cannot reach it ("Your account does not have the
-  necessary privileges"). They are verified on a local Postgres (195 + 87 checks) and applied by `deploy.yml` after merge.
+- **No systematic test on a phone.** The owner opens the app in Expo Go and reports what they see, but no feature went through a written test plan, so nothing is `DEVICE_TESTED`.
+- **Behaviour on the live database.** All 88 migrations are applied by `deploy.yml` (last one 2026-12-28), but many features were checked only on a
+  local Postgres, not by a run against the live project. Work sessions usually have no direct access to it.
 - The `account-delete` Edge Function is tested with a fake Supabase (11 tests), not against the real Auth and Storage APIs.
 - Supabase Auth: whether the migration role can set `auth.users.banned_until` and delete from `auth.sessions` (Phase 9 suspension).
 - No live multi-user run of moderation flows; rooms with more than 3 real users were never tested.
-- 3D quality profiles: frame rates per profile and the automatic step-down are unit-tested only.
-- CI's new `database` and `export` jobs run for the first time on the Phase 10 pull request.
+- 3D on phones: only a few live `perf_sample` frame-rate readings exist (an iPhone 14 Pro in the wedding hall: 44-57 frames per second with freezes, then the app restarted; fixed on 2026-12-28,
+  not tried on the phone again: `PROJECT_PROGRESS.md` 10gz). Memory and battery were never measured on a phone; other measurements come from desktop Chromium (`docs/GAME-PERFORMANCE.md`).
+- Two avatars on one profile (`docs/PROFILE-PAIRS.md`): drawn only in desktop Chromium, never on a phone; no holding hands or arm around the shoulder (no such movements).
+- Voice chat: the server is live and connected (`https://socialhub-voice.aliq0330.workers.dev/status`), but sound through the real Cloudflare SFU was never heard on a phone (`docs/VOICE.md` §8).
 
 ## Not built
 - Native crash reporting (crashes outside JavaScript) and certificate pinning: need a development build with native modules.
@@ -18,10 +20,12 @@ Honest list of what is not done, not verified, or deliberately limited. Keep it 
 - Staff screens for analytics and client errors: the SQL functions exist (`admin_analytics_summary`, `admin_client_errors`); read them from
   the SQL editor for now.
 - A web page for account-deletion requests (Google Play asks for one in addition to the in-app button).
-- Privacy policy and support URLs (the owner must publish them).
+- Terms and privacy texts are in the app (`/terms`, `/privacy-text`), but as a draft: no lawyer read them, and the operator's name and contact address are missing. There is no support address.
 - Store builds and submissions; no Apple/Google accounts are connected to this repository.
-- Report buttons for game rooms and conversations (the service supports them).
-- Voice and video: interface only.
+- A report button for a game room itself (the service supports it; the people in it and conversations can be reported).
+- Video calls: interface only (`src/features/video`).
+- Voice in Expo Go: WebRTC is native code, so voice needs our own build (on iPhone a paid Apple developer account) or the web version.
+- Push notifications: only the in-app inbox exists.
 
 - Chat attachments of the kinds location, contact, poll and event, and a theme song on the info page: need new message types.
 
@@ -40,9 +44,10 @@ Honest list of what is not done, not verified, or deliberately limited. Keep it 
 - Liquid Glass (`docs/LIQUID-GLASS.md`): the native iOS 26+ glass and Android were never run in this project's sessions (only a web build); 3D rooms and HUD buttons are deliberately not glass; Android blur is experimental and off by default.
 
 ## Pre-existing
-- `npx expo-doctor` / `npx expo install --check`: four patch versions behind the SDK's recommendation (`expo` 58.1.2 vs ~58.1.4,
-  `expo-router` 58.0.35 vs ~58.1.1, `react-native` 0.88.1 vs 0.88.2, `react-native-worklets` 0.13.0 vs 0.13.3). Unchanged by Phases 9/10;
-  updating changes native code and needs a phone test. CI reports it without failing.
-- `npm audit --omit=dev`: 6 moderate advisories in transitive dependencies (`css-what`, `minimatch`); the offered fix is a forced major upgrade.
-- ESLint: 160 warnings (React Compiler rules, unused variables) in existing code; 0 errors.
+- `npx expo install --check` (2026-12-28): six packages are behind the SDK's recommendation (`expo` 58.1.2 vs ~58.1.5, `expo-router` 58.0.35 vs ~58.1.2,
+  `expo-linking` 58.0.17 vs ~58.0.18, `expo-splash-screen` 58.0.15 vs ~58.0.16, `react-native` 0.88.1 vs 0.88.2, `react-native-worklets` 0.13.0 vs 0.13.3).
+  Updating changes native code and needs a phone test. CI reports it without failing.
+- `npm audit --omit=dev` (2026-12-28): 9 advisories (2 high, 7 moderate), all in packages other packages bring in (`domutils`, `css-what`, `minimatch`, `node-forge`).
+  **Never run `npm audit fix --force`:** it would move Expo back to version 52. `node-forge` alone has a normal fix.
+- ESLint: 733 warnings (React Compiler rules, unused variables) in existing code; 0 errors in CI. Without `npm ci --prefix server/voice` one import in `tools/voice/sfu.mjs` is reported as unresolved.
 - Supabase Free plan: projects pause when idle, quotas apply.
