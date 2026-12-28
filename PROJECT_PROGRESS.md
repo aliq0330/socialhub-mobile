@@ -82,6 +82,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Nikâhta dans ve imza yenilenecek (2026-12-28, bölüm 10he):** `NOT_STARTED`, yalnız araştırma yapıldı; sahibin hangi dansı istediğini seçmesi bekleniyor.
 - **Durum düzeltmesi (2026-12-28, bölüm 10ha):** aşağıda "PR açık" yazan eski kayıtlardan #15, #35, #57, #105 ve #106 GitHub'da **MERGED**; eski kayıtlar silinmedi.
 - **Gönderi kartı her yerde aynı (2026-12-28, bölüm 10gk):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
 - **Kullanım koşulları (2026-12-28, bölüm 10gg):** taslak yayında; sahibin okuması, işleten adı ve iletişim adresi eklenmesi gerekiyor.
@@ -2443,7 +2444,21 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulama:** yerel Postgres 16'da `local_frames_gifts.py` 48/48 (13'ü yeni), `tsc` temiz, `npm test` dosyaları geçti. `LOCAL_SQL_VERIFIED`; gerçek hesaplarla ve telefonda denenmedi.
 - **Bilinen sınır:** başkasının değişikliği benim telefonumda uygulama yeniden açılınca görünür.
 
+## 10he. Araştırma: nikâhtaki dans ve imza, iki kişilik hareketler (2026-12-28, dal `claude/modest-feynman-6gl7nd`, sahibin isteği: "iki kisinin ortak dans hareketi bizim hareket reposunda var mı ... internetten araştır ... bunlar neler yaz sonra")
+Kod değişmedi. Dosyalar indirilip iki kişinin eklem yerleri ölçüldü ve çizdirildi; uygulamanın avatarlarında henüz denenmedi.
+- **Neden kötü:** `Slow_dance` / `Slow_follow` tek kişilik 2,4 saniyelik bir rumbanın yavaşlatılmış hali ve aynası, eller kodla yerleştirilmiş. `Sign` tuş takımına şifre girme hareketi; çift masanın önünde ayakta, kalem yok, defter (`binder`, x 2.35) çiftin (x ±0.55) önünde değil.
+- **Hareket reposunda (SeedeXR) gerçekten eşli olanlar:** `gestures/affection/kissing-a-shorter-person-*` + `kissing-a-taller-person-*` (7,1 ve 3,7 sn, kareler aynı, başlar 5-10 cm'ye yaklaşıyor); `gestures/greeting/2-people-shaking-hands-part-1/2` (4,4 sn, eller 9 cm). İmza için `postures/seated/male-writing-while-seated` (5 sn). Kucakta taşıma rolleri var ama süreleri farklı. `male-partner-salsa-variation-*` yalnız erkek tarafı, kadın karşılığı yok. Vals ya da slow yok.
+- **İnternette, ücretsiz:** CMU Motion Capture (GLB kopyası Hugging Face `codepawl/cmu-mocap-glb`): 60 + 61 numaralı kişiler 15 çekim çift salsası (20-57 sn, kareler aynı; en iyi temas 08, 13, 14, 15); 18-23: kol kola, el ele yürüme, tokalaşma, çak, omza el koyma, oturanı kaldırma, içecek uzatma. Koşul (ikincil kaynaktan, CMU'nun sitesi kapalıydı: **Doğrulanması gerekiyor**): ticari üründe olur, ham veri satılamaz, kaynak yazılır.
+- **Ücretli:** MocapDancer çift dansları (vals 60 bpm 24,5 sn, romantik 86 bpm 61 sn, tangolar 47-48 $), RamsterZ Couples Anim Pack (86 hareket, 24,99 $, yalnız Unreal). Bu depo herkese açık olduğu için dönüştürülmüş dosyayı koymanın lisansa uyup uymadığı satın almadan önce sorulmalı.
+- **Ücretsiz çift valsi ya da slow bulunamadı.**
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28
+- **Görev:** Araştırma: nikâhtaki dans ve imza, iki kişilik hareketler (bölüm 10he).
+- **Önemli dosyalar:** yalnız `PROJECT_PROGRESS.md`.
+- **Son durum:** kod değişmedi; sahibin seçimi bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırkıncı kayıt)
 - **Görev:** Çerçeveyi kimin gördüğü ayarı (bölüm 10hd).
 - **Önemli dosyalar:** `supabase/migrations/20270226000000_frame_sight.sql`, `src/features/account/screens/PrivacySettingsScreen.tsx`, `src/features/account/services/supabase/supabasePrivacySettingsService.ts`
