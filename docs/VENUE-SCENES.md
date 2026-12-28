@@ -25,7 +25,7 @@ A scene with `S.fine = True` gets three things more. The hidden venues do not ha
 - **Bumps and polish of the surfaces** (`textures/<name>_n.jpg`: red and green the slope, blue the roughness), for every texture with `"bump"` in `textures.json`.
 
 More pieces of this work: `own_surfaces.py` draws the tiles, the damask, the art deco fans, the billiard cloth and the arcade's carpet; `game_tables.py` builds the square okey table, the card table, the backgammon table, the tea glass and the brass lamp;
-`lighter.py` saves model pictures again in a lower quality when their sources are not at hand. In `common.py`: `wainscot` (panelled wood), `neon` (a line of light with its shine), `chandelier`; in `kit.py`: `S.aura` (the shine around a lamp).
+`lighter.py` saves model pictures again in a lower quality when their sources are not at hand. On 2026-12-28 the café's two new lights needed 2 MB: the pictures of models only hidden venues show (quality 55, bumps at most 512) and the light maps of the ten hidden venues (quality 76) were saved again; before one of them is opened it is baked anew. In `common.py`: `wainscot` (panelled wood), `neon` (a line of light with its shine), `chandelier`; in `kit.py`: `S.aura` (the shine around a lamp).
 `build.mjs` removes textures no venue shows and models that neither a venue nor the homes' catalogue (`tools/homes/venue_items.json`) uses.
 
 ## In the app (`src/features/world/rendering/three/venue/`)

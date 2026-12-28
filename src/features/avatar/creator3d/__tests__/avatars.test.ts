@@ -518,9 +518,9 @@ describe('the old models and animations are gone', () => {
     walk(dir);
     return found.sort();
   };
-  it('the only GLB files under assets/ are the three of the avatars, their bodies and heads as drawn, the registered garments and wings (plus the Okey, racing and arcade game folders, the venues and the homes)', () => {
+  it('the only GLB files under assets/ are the four of the avatars (two bodies, their movements, those of the café\'s barista), their bodies and heads as drawn, the registered garments and wings (plus the Okey, racing and arcade game folders, the venues and the homes)', () => {
     const found = glbs(join(ROOT, 'assets')).filter((p) => !/^assets\/(okey|racing|games|venues|homes)\//.test(p));
-    assert.deepEqual(found, ['assets/avatars/clips.glb', ...CLOTHES.filter((c) => !c.dyeOf).map((c) => `assets/avatars/clothes/${c.id}.glb`), ...SEXES.map((sex) => `assets/avatars/bodies/${sex}.glb`), ...[...SEXES, ...FACE_IDS].map((id) => `assets/avatars/heads/${id}.glb`), ...WING_IDS.map((id) => `assets/avatars/wings/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
+    assert.deepEqual(found, ['assets/avatars/clips.glb', 'assets/avatars/staff.glb', ...CLOTHES.filter((c) => !c.dyeOf).map((c) => `assets/avatars/clothes/${c.id}.glb`), ...SEXES.map((sex) => `assets/avatars/bodies/${sex}.glb`), ...[...SEXES, ...FACE_IDS].map((id) => `assets/avatars/heads/${id}.glb`), ...WING_IDS.map((id) => `assets/avatars/wings/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
   });
   it('the homes hold furniture only: no skeleton, no animation, and every model is a piece of the collection or one of the two cars', () => {
     const own = [...Object.keys(JSON.parse(readFileSync(join(ROOT, 'tools/homes/collection.json'), 'utf8')) as object), 'coupe', 'supercar'].sort();

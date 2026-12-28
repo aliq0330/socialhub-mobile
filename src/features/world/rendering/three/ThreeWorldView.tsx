@@ -482,7 +482,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             if (dt > 0) slot.speed += (Math.min(8, Math.hypot(pl.x - slot.x, pl.z - slot.z) / dt) - slot.speed) * Math.min(1, dt * 8);
             slot.x = pl.x;
             slot.z = pl.z;
-            rig.pace(clipPace(clip === 'Staff_carry_walk' ? 'Walk' : clip, config.sex, pose?.speed ?? slot.speed, avatarHeightM(config)));
+            rig.pace(clipPace(clip, config.sex, pose?.speed ?? slot.speed, avatarHeightM(config)));
             if (pose) {
               const to = pose.look ? sceneYaw(Math.atan2(pose.look.x - pose.x, pose.look.z - pose.z)) - slot.yaw : 0;
               const turn = ((to + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;

@@ -301,7 +301,7 @@ def build(layouts, hour='day'):
     # the same drawing on both of its boards, a hair in front of the slate
     for back in (0, 180):
         r = rot(160 + back)
-        on = lambda a, h: np.array([1.5, 0, -5.75]) + r @ np.array([a, h, .208 - (h - .243) * .2116])
+        on = lambda a, h: np.array([1.5, 0, -5.75]) + r @ np.array([a, h, .2336 - (h - .243) * .2127])
         b = [[on(.27, .28), on(-.27, .28)], [on(.27, 1.05), on(-.27, 1.05)]]
         S.patch('art-menuchalk', b, out=np.array([1.5, .6, -5.75]), uv=[[(0, 1), (1, 1)], [(0, 0), (1, 0)]])
     # greenery
@@ -329,7 +329,7 @@ def build(layouts, hour='day'):
         d = np.array(now['sun']['dir'])
         for a, c in wins:
             for k in (.22, .5, .78):
-                S.shaft((-X, .85, a + (c - a) * k), (-X, 3.0, a + (c - a) * k), -d, 4.6, '#ffe2b4' if hour == 'day' else '#ff9d52', .5 if hour == 'day' else .8)
+                S.shaft((-X, .85, a + (c - a) * k), (-X, 3.0, a + (c - a) * k), -d, 4.6, '#ffe2b4' if hour == 'day' else '#ff9d52', .5 if hour == 'day' else .62)
         S.effect('motes', -3.6, 1.4, 0, 5.2, 2.4, 11, c='#ffe9c8' if hour == 'day' else '#ffb877', v=70)
     else:
         for i, (x, z) in enumerate(TAVLA):

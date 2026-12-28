@@ -4,7 +4,7 @@ import { useT } from '@/core/i18n';
 import { normalizeCreatorConfig, type AvatarCreatorConfig } from '@/features/avatar/public';
 import { worldKit, type CrewMember, type PlaceContext } from '@/features/world';
 
-import { createBarista, type Barista, type BaristaLine, type Guest, type Order } from '../engine/barista';
+import { AT_REST, createBarista, type Barista, type BaristaLine, type Guest, type Order } from '../engine/barista';
 import { isTreat } from '../engine/treats';
 import type { CafeEffect } from '../hooks/useCafeSound';
 
@@ -124,7 +124,7 @@ export function useBarista(c: PlaceContext, on: boolean, sound: (s: CafeEffect) 
       live: (time, shown) => {
         if (shown && !seen.current) see();
         const pose = seen.current ? barista.current?.step(time, guests()) : null;
-        return pose ? { ...pose, say: say(pose.line) } : { x: 0.62, z: 5.36, rot: Math.PI, clip: 'Idle', speed: 0, things: [], say: null, look: null };
+        return pose ? { ...pose, say: say(pose.line) } : AT_REST;
       },
     }];
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `live` reads what it needs when it is asked

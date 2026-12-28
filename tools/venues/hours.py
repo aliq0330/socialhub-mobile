@@ -42,7 +42,7 @@ LAMPS = [(104 * K, 548 * K, 1.0), (1412 * K, 556 * K, 1.0), (812 * K + 2048, 574
 WATER = [(1050 * K, 1240 * K, 632 * K), (1050 * K + 2048, 1260 * K + 2048, 660 * K)]
 
 
-def write(name, a, q=80):
+def write(name, a, q=72):
     a = np.clip(a, 0, 1) ** (1 / 2.2)
     a += (rnd.random((H, W, 1)) - .5) / 255
     Image.fromarray((np.clip(a, 0, 1) * 255).round().astype(np.uint8)).save(f'{dir_}/{name}.jpg', quality=q, optimize=True)

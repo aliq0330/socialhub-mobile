@@ -387,3 +387,6 @@ export function createBarista(floor: Floor, on: { served?: (o: Order) => void; s
     },
   };
 }
+
+/** Before the first step: at the wiping place, with nothing in the hands. */
+export const AT_REST = { x: 0.62, z: 5.36, rot: Math.PI, clip: 'Idle', speed: 0, things: [], say: null, look: null };

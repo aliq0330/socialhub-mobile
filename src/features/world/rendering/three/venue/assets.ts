@@ -386,6 +386,7 @@ export const VENUE_ART: ReadonlySet<string> = new Set(['apples', 'bedroom', 'boa
 export const VENUE_SKIES: Readonly<Record<string, FileRef>> = {
   canal: 'skies/canal.jpg',
   'canal-night': 'skies/canal-night.jpg',
+  'canal-sunset': 'skies/canal-sunset.jpg',
   city: 'skies/city.jpg',
   clouds: 'skies/clouds.jpg',
   dusk: 'skies/dusk.jpg',
