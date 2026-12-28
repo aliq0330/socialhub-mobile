@@ -2348,7 +2348,20 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Dolu düzen:** ayrıca profil ve seviye, jeton, küçük harita, görevler, etkinlik, fotoğraf. Mekân ekranında küçük harita ve genel fotoğraf düğmesi bugün yok, yapılması gerekir.
 - **Doğrulanması gerekiyor:** telefonda deneme, gerçek klavye yüksekliği (çizimde 320 / 205 varsayıldı), kendi düğmeleri olan mekânlar (düğün, sinema, gece kulübü).
 
+## 10gt. Mekân kontrolleri: sade düzen, bize özgü butonlar (2026-12-28, dal `claude/gallant-pascal-wpw2nu`)
+- **Durum:** yalnız tasarım; uygulama kodu değişmedi. Sahibi 10gs'deki **sade düzeni seçti** ve butonların bize özgü çizilmesini istedi. Tuval aynı, yeni sayfa "Bize özgü butonlar": https://claude.ai/artifact/GAg9A9MDgoPYhUq4pidzMz (eski çizim "İlk çizim" sayfasında).
+- **Şekil dili:** koyu mor yumuşak kare, kalın alt kenar, üstte parlama, iki renkli elle çizilmiş ikonlar (beyaz + limon / lila). Açılan butonun Catpa kulakları çıkar ve mor olur. Büyük eylem butonu limon renkli kedi başı (Otur, Kalk, Oyna, İkram). Yürüme kolunun topuzunda pati. Gönder yalnız yazarken limon.
+- **Kontrol edildi:** dik ve yan denenebilir ekranlar, tuvalin kendi çalışma dosyasıyla Chromium'da (dokunma ve fareyle kol sürükleme): kişiler, menü, ifadeler, hareketler, yazma açılıp kapanıyor; kol bırakınca ortaya dönüyor.
+- **Uygulamaya geçerken:** `react-native-svg` ile çizilir, HUD cam değildir (3D bütçesi). İfade ve hareket panelleri çizimde ızgara; bugünkü ifade çarkının yerine geçip geçmeyeceği sahibine sorulacak.
+- **Doğrulanması gerekiyor:** telefonda deneme, gerçek klavye yüksekliği, kendi düğmeleri olan mekânlar (düğün, sinema, gece kulübü).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz otuz birinci kayıt)
+- **Görev:** Sade düzen için bize özgü butonların çizimi (bölüm 10gt); kod değişmedi.
+- **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
+- **Son durum:** bölüm 10gt; uygulamaya geçmek için sahibin onayı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuzuncu kayıt)
 - **Görev:** Mekân kontrolleri için sahibin örnek görsellerine göre yeni mockup (bölüm 10gs); kod değişmedi.
 - **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
