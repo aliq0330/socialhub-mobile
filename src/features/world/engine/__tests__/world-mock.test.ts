@@ -10,6 +10,7 @@ import { describe, it } from 'node:test';
 import { createBuiltInLayoutRegistry } from '../registry.ts';
 import { FakeClock } from '../scheduler.ts';
 import { LoopbackHub, MOCK_PLAYER, MockRoomBackend, MockRoomService } from '../mock.ts';
+import { PlayerManager } from '../playerManager.ts';
 import { RoomManager } from '../roomManager.ts';
 import { encodeMove } from '../protocol.ts';
 import { createPlayerState } from '../movement.ts';
@@ -296,6 +297,38 @@ describe('connection lifecycle', () => {
     assert.equal(a.room!.epoch, epoch, 'no rejoin needed');
     assert.equal(a.getRenderState().connection, 'connected');
     assert.equal(s.others('bob').length, 1);
+  });
+
+  it('says where it stands before the app goes to the background, and only then', async () => {
+    const s = new Sim();
+    const a = await s.enter('alice');
+    await s.run(500);
+    const said: { m: string; u: string }[] = [];
+    const transport = (a as unknown as { cfg: { transport: { sendAway?: (p: { m: string; u: string }) => void } } }).cfg.transport;
+    transport.sendAway = (p) => said.push(p);
+    a.setInput({ dx: 1, dz: 0, run: false });
+    await s.run(200);
+    a.appBackgrounded();
+    a.appBackgrounded();
+    assert.deepEqual(said.map((p) => [p.u, p.m]), [['alice', 'i']], 'once, and standing still although it was walking');
+    a.appForegrounded();
+    await s.run(500);
+    await a.leave();
+    assert.equal(said.length, 1, 'leaving the room is not going away');
+  });
+
+  it('somebody who is away stays where they stood, marked, until they are back', () => {
+    const pm = new PlayerManager('me');
+    const here = { userId: 'bob', epoch: 1, joinedAt: 0 };
+    pm.syncPresence([here], () => undefined);
+    pm.applyMove('bob', { x: 3, z: 4, rot: 0, movement: 'idle', seatId: null }, 0);
+    assert.deepEqual(pm.syncPresence([{ ...here, away: true }], () => undefined), { joined: [], left: [], returned: false });
+    const [bob] = pm.render(59_000);
+    assert.deepEqual([bob!.x, bob!.z, bob!.away], [3, 4, true]);
+    assert.equal(pm.syncPresence([here], () => undefined).returned, true);
+    assert.equal(pm.render(60_000)[0]!.away, undefined);
+    pm.syncPresence([{ ...here, away: true }], () => undefined);
+    assert.deepEqual(pm.syncPresence([], () => undefined).left, ['bob']);
   });
 
   it('a long absence (lease expired on the backend) rejoins with a new session and epoch', async () => {

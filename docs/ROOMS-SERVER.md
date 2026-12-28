@@ -15,6 +15,12 @@ sayar; Cloudflare giden mesajdan ücret almaz (`docs/COST-PLAN.md`). **Mesajlar�
 2. Worker jetonla `can_use_room_channel('room:<id>')` sorar: özel Realtime kanalının kuralının aynısı. Üye değilse 403, jeton geçersizse 401, Supabase'e ulaşılamazsa 503.
 3. Oda nesnesi paketleri diğer üyelere iletir ve katılan/ayrılan oldukça listeyi gönderir. Boşta uyur (hibernation).
 
+## Uygulamadan çıkan kişi: 60 saniye "Uzakta" (2026-12-28)
+- Uygulama arka plana geçerken telefon son yerini `['w', MovePacket]` ile söyler. Sunucu bağlantıyı kapatır, karakteri `AWAY_MS` (60 sn) listede `away: true` ile tutar; adının yanında "Uzakta" yazar. Sonradan girenlere yerini sunucu söyler.
+- Dönünce kaldığı yerden sürer, dönmezse silinir. "Odadan ayrıl", atılma ve bağlantının kendiliğinden kopması bekletilmez: karakter hemen gider. Aynı hesap başka cihazdan da içerideyse bekletme yoktur.
+- iPhone'un `inactive` durumu (bildirim, Denetim Merkezi) çıkış sayılmaz.
+- Süre, veritabanındaki 75 sn'lik üyelikten kısa kalmalıdır. 45 sn'den uzun ayrılıkta telefon önce odaya yeniden katılır. Supabase yedeğinde (`EXPO_PUBLIC_MOVEMENT_PROVIDER=supabase`) bekletme yoktur.
+
 ## Sunucunun denetledikleri
 - Hareket ve ifade yalnız **gönderenin kendi adıyla** kabul edilir (Supabase kanalında bu denetlenemiyordu).
 - `kicked` ve `room_closed` yalnız veritabanı da öyle diyorsa iletilir; atılan kişinin bağlantısı kesilir.
@@ -83,7 +89,7 @@ verir. Aynı hak hesaptaki diğer Worker'larla (Promptly) paylaşılır.
 
 ## Denemeler
 - `npm test`: protokol ve bağlantı birim testleri.
-- `node tools/rooms/relay-check.mjs`: gerçek Worker (`wrangler dev`) + sahte Supabase + gerçek WebSocket, 24 kontrol (mekan 13, hayalet ve çizim 11; sunucu yeniden başlayınca geri bağlanma dahil).
+- `node tools/rooms/relay-check.mjs`: gerçek Worker (`wrangler dev`) + sahte Supabase + gerçek WebSocket, 35 kontrol (mekan, uzakta bekleme, hayalet, bekleme odası, çizim; sunucu yeniden başlayınca geri bağlanma dahil).
 - `node tools/rooms/live-check.mjs <boş yerel veritabanı>`: gerçek Postgres (bütün migration'lar) → gerçek Worker → uygulamanın kendi servisleri, 31 kontrol. Tek taklit parça `pg_net`'in taşımasıdır; gerçeği yayında denenir.
 - `supabase/verification/local_live_hints.py`: migration, yetkiler, geri alma (42 kontrol, CI'da da çalışır).
 - Mekanlar: sahip iki kişinin birbirini gördüğünü bildirdi (2026-12-24). **Doğrulanmadı:** hayaletler ve çizim gerçek telefonlarda.

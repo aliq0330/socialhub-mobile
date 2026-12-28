@@ -522,7 +522,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               id: pl.userId,
               x: (tmp.x * 0.5 + 0.5) * p.width,
               y: (-tmp.y * 0.5 + 0.5) * p.height,
-              name: pl.info.displayName,
+              name: pl.away ? translate('multiplayer.playersSheet.awayName', { name: pl.info.displayName }) : pl.info.displayName,
               emoji: EMOTE_ICON[pl.animation] ?? '',
               reaction: pl.reaction ?? null,
               self: pl.isSelf,
@@ -531,7 +531,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           }
           // a ceremony is a picture: no names over the heads, only what people throw in
           const shown = film ? [] : arrangeTags(p.shot ? next.filter((l) => l.reaction) : next, p.topEdge ?? 0);
-          const sig = shown.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.emoji}:${l.reaction ?? ''}`).join('|');
+          const sig = shown.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.emoji}:${l.name}:${l.reaction ?? ''}`).join('|');
           if (sig !== signature) {
             signature = sig;
             setLabels(shown);

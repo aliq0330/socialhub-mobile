@@ -8,6 +8,8 @@ export interface PresenceMember {
   epoch: number;
   /** ms since epoch at which the member joined the channel (their clock; informational only). */
   joinedAt: number;
+  /** The app is in the background: the character waits where it stood until they return or the relay's grace runs out. */
+  away?: boolean;
 }
 
 export type ControlEvent =
@@ -49,6 +51,8 @@ export interface WorldTransport {
   sendMove(packet: MovePacket): void;
   sendEmote(packet: EmotePacket): void;
   sendControl(event: ControlEvent): void;
+  /** Said just before closing when the app goes to the background: keep my character where this packet says. Without it one simply leaves. */
+  sendAway?(packet: MovePacket): void;
 }
 
 export type RoomErrorCode =

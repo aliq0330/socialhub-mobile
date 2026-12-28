@@ -12,7 +12,7 @@ import { Sheet } from './Sheet';
 
 const createStyles = (_t: Theme) => ({ list: { maxHeight: 300, flexGrow: 0, flexShrink: 1 } });
 
-export type PlayerDoing = 'sitting' | 'walking' | 'standing';
+export type PlayerDoing = 'sitting' | 'walking' | 'standing' | 'away';
 
 interface Props {
   visible: boolean;
@@ -37,7 +37,7 @@ export function PlayersSheet({ visible, onClose, players, meId, doing, onSelect,
   const [message, setMessage] = useState<string | null>(null);
   const friends = useFriends();
   const here = new Set(players.map((p) => p.userId));
-  const DOING = { sitting: t('multiplayer.playersSheet.sitting'), walking: t('multiplayer.playersSheet.walking'), standing: t('multiplayer.playersSheet.standing') };
+  const DOING = { sitting: t('multiplayer.playersSheet.sitting'), walking: t('multiplayer.playersSheet.walking'), standing: t('multiplayer.playersSheet.standing'), away: t('multiplayer.playersSheet.away') };
   const close = () => {
     setInviting(false);
     setMessage(null);

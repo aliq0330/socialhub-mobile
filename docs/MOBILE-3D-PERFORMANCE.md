@@ -180,7 +180,7 @@ and watch frame time and memory; (3) if needed lower `FULL_DETAIL_COUNT`, merge 
 | --- | --- | --- |
 | Frame loop | `useWorldEngine`: engine ticks every animation frame; React re-renders at most ~30×/s | design only; not measured on a device |
 | Network volume | 12.5 Hz max, change detection, 1 Hz idle, 70-byte packets | unit tests (≤ 13.5 packets/s/client) |
-| Background | Channel closed, heartbeat and movement stopped; simulation `tick()` is a no-op while suspended | unit tests + live (simulated app-state) |
+| Background | Channel closed (the relay keeps the character for 60 s, marked away: `docs/ROOMS-SERVER.md`), heartbeat and movement stopped; simulation `tick()` is a no-op while suspended | unit tests + live (simulated app-state) |
 | Leaks | `dispose()` removes timers, listeners and the channel; test asserts zero pending timers | unit test |
 | Avatars | `RoomAvatarCache` keyed by user + `updated_at`; unchanged avatars are not refetched; missing/broken → generated stand-in avatar | unit tests |
 | Staged loading | join (RPC) → connect (channel) → presence; overlay "Connecting to the room…" | UI only |
