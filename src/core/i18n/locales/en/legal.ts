@@ -45,7 +45,7 @@ export default {
     },
     choices: {
       title: 'Your choices',
-      text: 'On the privacy screen you choose who sees your profile, who may message or invite you, your online status and whether search finds you.',
+      text: 'On the privacy screen you choose who sees your profile, who may message or invite you, your online status, whether search finds you and who sees your profile frame.',
     },
   },
   terms: {
