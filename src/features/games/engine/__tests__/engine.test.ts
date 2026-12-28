@@ -186,7 +186,7 @@ describe('catalogue, settings and discovery', () => {
 
   const entry = (id: string, over: Partial<CatalogEntry> = {}): CatalogEntry => mapCatalogEntry({ id, category: id === 'word_chain' ? 'word' : id, version: '1.0.0', min_players: 2, max_players: 8, estimated_minutes: 6, sort_order: 10, created_at: '2026-09-01T00:00:00Z', ...over });
 
-  it('filters by text (Turkish-insensitive), category, players, minutes, friends', () => {
+  it('filters by text (Turkish-insensitive), shelf, players, minutes, friends', () => {
     assert.equal(fold('İSTANBUL Işık'), 'istanbul isik');
     const games = [entry('trivia'), entry('word_chain'), entry('memory', { min_players: 1, max_players: 4, estimated_minutes: 5 })];
     const text = (id: string) => ({ trivia: 'Bilgi Yarışması', word_chain: 'Kelime Zinciri', memory: 'Hafıza' })[id] ?? '';
@@ -194,7 +194,7 @@ describe('catalogue, settings and discovery', () => {
     assert.deepEqual(filterGames(games, { ...EMPTY_FILTER, search: 'yarisma' }, text).map((g) => g.id), ['trivia']);
     assert.deepEqual(filterGames(games, { ...EMPTY_FILTER, players: 1 }, text).map((g) => g.id), ['memory']);
     assert.deepEqual(filterGames(games, { ...EMPTY_FILTER, maxMinutes: 5 }, text).map((g) => g.id), ['memory']);
-    assert.deepEqual(filterGames(games, { ...EMPTY_FILTER, category: 'word' }, text).map((g) => g.id), ['word_chain']);
+    assert.deepEqual(filterGames(games, { ...EMPTY_FILTER, shelf: 'party' }, text).map((g) => g.id), ['trivia', 'word_chain', 'memory']);
     assert.deepEqual(filterGames(games, { ...EMPTY_FILTER, friendsOnly: true }, text, new Set(['trivia'])).map((g) => g.id), ['trivia']);
     assert.deepEqual(filterGames(games, { ...EMPTY_FILTER, teamsOnly: true }, text), []);
   });
