@@ -10,12 +10,12 @@ import type { QualityLevel } from '../quality';
 import { buildSceneSpec } from '../sceneSpec';
 
 import { hasVenueScene, loadVenue, sceneIdFor, type LoadedVenue } from './loader';
-import { buildVenue, spotLight, VENUE_HIGH, VENUE_LOW, VENUE_MEDIUM, type VenueQuality, type VenueScene } from './venueScene';
+import { buildVenue, spotLight, VENUE_HIGH, VENUE_LOW, VENUE_MEDIUM, VENUE_VERY_LOW, type VenueQuality, type VenueScene } from './venueScene';
 
 /** How far a venue is: `loading` with 0..1, then `ready` (dressed) or `plain` (its files could not be read; the plain room stands in). */
 export type VenueState = { kind: 'loading'; done: number } | { kind: 'ready' } | { kind: 'plain' };
 
-const QUALITY: Readonly<Record<QualityLevel, VenueQuality>> = { low: VENUE_LOW, medium: VENUE_MEDIUM, high: VENUE_HIGH };
+const QUALITY: Readonly<Record<QualityLevel, VenueQuality>> = { verylow: VENUE_VERY_LOW, low: VENUE_LOW, medium: VENUE_MEDIUM, high: VENUE_HIGH };
 /** Pictures sent to the GPU between two pauses while a venue opens, so the app never freezes for long. */
 const UPLOADS_PER_STEP = 2;
 /** The furniture is sorted again after this many pictures, or at once when the camera turned or moved this much. */

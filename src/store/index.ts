@@ -1,1 +1,1 @@
-export { useSettingsStore, type GraphicsQuality, type ThemePreference } from './settingsStore';
+export { useSettingsStore, viewQuality, type GraphicsQuality, type ThemePreference } from './settingsStore';

@@ -539,6 +539,9 @@ const PIECES: Record<Effect['k'], (e: Effect) => Piece> = {
   stairs: (e) => mat(e.s[0], e.s[2]),
 };
 
+/** Light that only hangs in the air: the first to go on an old phone. */
+const AIR: ReadonlySet<Effect['k']> = new Set<Effect['k']>(['beam', 'glow', 'aura']);
+
 export function buildEffects(list: readonly Effect[], u: VenueUniforms): Effects {
   const objects: THREE.Mesh[] = [];
   const kinds = [...new Set(list.map((e) => e.k))];
@@ -558,6 +561,7 @@ export function buildEffects(list: readonly Effect[], u: VenueUniforms): Effects
     mesh.frustumCulled = false;
     mesh.matrixAutoUpdate = false;
     mesh.renderOrder = look.additive ? 8 : look.transparent ? 4 : 0;
+    mesh.userData.air = AIR.has(k);
     objects.push(mesh);
   }
   return {

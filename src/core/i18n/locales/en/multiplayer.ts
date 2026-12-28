@@ -548,6 +548,7 @@ export default {
     title: 'Graphics quality',
     level: {
       auto: 'Automatic',
+      verylow: 'Very low',
       low: 'Low',
       medium: 'Medium',
       high: 'High',
@@ -555,6 +556,7 @@ export default {
     autoNow: 'Automatic (now: {{level}})',
     hint: {
       auto: 'Fits itself to your phone and steps down if things run slowly.',
+      verylow: 'For old phones: fewer pixels, simple furniture, no light beams in the air. The map and homes use Low.',
       low: 'Less detail and shadow. Smoothest on older phones, easiest on battery.',
       medium: 'Balanced: shadows and reflections on, distant detail kept simple.',
       high: 'Everything at its most detailed. Needs a recent phone; a room that stutters steps down.',

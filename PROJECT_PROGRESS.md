@@ -2422,7 +2422,21 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Test:** `tsc` temiz, `npm test` 3305/3305 (`main` alındıktan sonra), `i18n:check` 63/63, migration denetimi 88/87.
 - **Doğrulanmadı:** canlı veritabanının içine bakılamadı (bu oturumun yetkisi yok; bilgi deploy günlüğünden); telefon. `docs/PHASE-*.md` tarihî kayıttır, değiştirilmedi.
 
+## 10hb. Eski Android telefonlar için "Çok düşük" seviyesi ve grafik kalitesinin mekân içinden seçilmesi (2026-12-28, dal `claude/sleepy-lamport-ftlpx9`, sahibin isteği ve birleştirme onayı)
+- **Durum:** `CODE_COMPLETE`; masaüstü Chromium'da demo nikâh salonu ve gece kulübünde denendi. Telefonda **denenmedi**. Veritabanı değişmedi.
+- **Neden:** Adreno 610 telefonlar odada "Düşük"te yaklaşık 18 kare çiziyordu (canlı ölçüm, 10gz düzeltmesinden önce).
+- **Yapılan:** "Düşük"ün altında "Çok düşük" (en çok 0,48 milyon piksel, 2 tam avatar, yakında bile sade eşya, havada ışık demeti yok). Otomatik, zayıf telefonda buradan başlar; elle seçilen "Düşük" takılınca buraya iner. İki düşük seviyede ekranın düğme ve yazıları saniyede 30 yerine 10 kez hesaplanır; kişiler ve kamera her karede hareket eder (törende ve evlerde eskisi gibi).
+- **Mekân içinden:** oda menüsünde "Grafik kalitesi", oda ayarlarında da satırı var; seçim hemen geçerli olur. Harita ve evlerde "Çok düşük", "Düşük" gibidir.
+- **Ölçülen (masaüstü):** nikâh salonu "Düşük" → "Çok düşük": 0,59 → 0,34 milyon piksel, yaklaşık 180 bin → 129 bin üçgen; küçük pencerede 22 kareye karşı 11 ekran hesabı.
+- **Doğrulanması gerekiyor:** eski bir Android telefonda kare hızı, takılma ve görüntü (`perf_sample`, alan `world`, seviye `verylow`).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz otuz sekizinci kayıt)
+- **Görev:** Eski Android telefonlar için "Çok düşük" seviyesi, grafik kalitesi mekân içinden (bölüm 10hb).
+- **Önemli dosyalar:** `src/features/world/rendering/three/{quality.ts,ThreeWorldView.tsx,venue/*}`, `src/features/world/{hooks/useWorldEngine.ts,screens/WorldScreen.tsx,components/GraphicsMenu.tsx}`, `src/store/settingsStore.ts`
+- **Son durum:** bölüm 10hb; önceki düzeltme (PR #248) birleşti ve yayımlandı. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuz yedinci kayıt)
 - **Görev:** Belgelerin gerçek duruma getirilmesi ve belge kuralı (bölüm 10ha).
 - **Önemli dosyalar:** `README.md`, `docs/KNOWN_LIMITATIONS.md`, RULES.md G.6
