@@ -23,6 +23,7 @@ export default {
     trees: 'The trees were grown with EZ-Tree by Daniel Greenheck (MIT licence). The buildings and the light were made for this app.',
   },
   connectionBanner: {
+    hostClosed: 'The owner closed the room.',
     connectionCouldRestored: 'The connection could not be restored.',
     demo: 'Demo: the players here are simulated',
     joinedRoomAnotherDeviceSo: 'You joined this room from another device, so this session ended.',
@@ -251,6 +252,23 @@ export default {
   },
   roomManager: {
     roomRejoin: 'No room to rejoin.',
+  },
+  leaveSheet: {
+    title: 'Leaving the room',
+    leave: 'Leave',
+    close: 'Close room for everyone',
+    closing: 'Closing…',
+    closed: 'Room closed',
+    failed: 'The room could not be closed',
+    toPerson: 'If you leave, {{name}} runs the room.',
+    toHelper: 'If you leave, one of your helpers runs the room.',
+    toLongest: 'If you leave, whoever has been here longest runs the room.',
+    yours: 'It is yours again when you come back.',
+    waits: 'If you leave, the room waits 3 minutes for you. Then it closes.',
+    stays: 'If you leave, the room stays open until its time is over.',
+    alone: 'Nobody else is in the room.',
+    everyone_one: 'If you close it, the {{count}} person inside leaves too.',
+    everyone_other: 'If you close it, the {{count}} people inside leave too.',
   },
   roomSettingsSheet: {
     closeRoomEveryone: 'Close room for everyone',

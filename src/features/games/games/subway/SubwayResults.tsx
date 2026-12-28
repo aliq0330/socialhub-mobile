@@ -34,7 +34,7 @@ export function SubwayResults({ snapshot, me }: { snapshot: RoomSnapshot; me: st
           return (
             <View key={r.userId} style={styles.row}>
               <Text variant="bodyStrong" style={styles.place}>{r.place !== null ? t('games.results.rank', { rank: r.place }) : '–'}</Text>
-              <Avatar name={personName(p)} uri={p?.avatarUrl ?? null} size={32} />
+              <Avatar name={personName(p)} userId={r.userId} uri={p?.avatarUrl ?? null} size={32} />
               <View style={styles.name}>
                 <Text variant={r.userId === me ? 'bodyStrong' : 'body'} numberOfLines={1}>{r.userId === me ? `${personName(p)} (${t('games.results.you')})` : personName(p)}</Text>
                 {r.status === 'finished' && r.attempts !== null ? <Text variant="caption" tone="muted">{t('games.subway.results.attempts', { count: r.attempts })}</Text> : null}

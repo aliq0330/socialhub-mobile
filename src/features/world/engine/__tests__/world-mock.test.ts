@@ -441,6 +441,19 @@ describe('room events that end the session', () => {
     assert.equal(s.e('alice').getRenderState().ended, 'room_closed');
   });
 
+  it('closed by its owner: everybody hears it at once, spectators too', async () => {
+    const s = new Sim();
+    const host = await s.enter('alice');
+    const bob = await s.enter('bob', { roomId: 'room-1' });
+    const cem = await s.enter('cem', { roomId: 'room-1', watch: true });
+    await s.run(500);
+    s.backend.closeRoom('room-1');
+    host.closed();
+    assert.equal(host.getRenderState().ended, 'room_closed');
+    await s.run(200);
+    assert.deepEqual([bob.getRenderState().ended, cem.getRenderState().ended], ['closed_by_host', 'closed_by_host']);
+  });
+
   it('joining from a second device replaces the first session', async () => {
     const s = new Sim();
     const first = await s.enter('alice');

@@ -1,7 +1,8 @@
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
+import { useQueryClient } from '@tanstack/react-query';
 import { router, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,12 +32,15 @@ import { useRoomTalk } from '../components/useRoomTalk';
 import { ConnectionBanner, END_MESSAGES } from '../components/ConnectionBanner';
 import { EmoteWheel, useEmoteWheel } from '@/shared/venue/EmoteWheel';
 import { Joystick } from '@/shared/venue/Joystick';
+import { LeaveSheet } from '../components/LeaveSheet';
 import { PlayersSheet, type PlayerDoing } from '../components/PlayersSheet';
 import { ProfileCard } from '../components/ProfileCard';
 import { RoomSettingsSheet } from '../components/RoomSettingsSheet';
 import { RoomClockChip, RoomTimeSheet } from '../components/RoomTime';
 import { Sheet } from '../components/Sheet';
 import { useFreshEvents, useRoomAvatars, useRoomChat, useRoomSeats, useWatchers, useWorldContext, useWorldEngine } from '../hooks';
+import { worldKeys } from '../hooks/useRooms';
+import { leavingPlan, wasPaid } from '../engine/leaving';
 import { worldLayouts } from '../layouts';
 import { useRoomOrientation } from '@/shared/venue/orientation';
 import { countdown, phaseOf, roomTitle } from '../engine/roomClock';
@@ -70,12 +74,56 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   // The venue says which hook the view calls (`usePlace`): another venue is another view. It stays the same while the room is being left.
   const venue = useRef('');
   if (room) venue.current = room.room.venueId;
-  if (room && stage) return <stage.Host room={room}>{(view) => <WorldView roomId={roomId} stage={view} />}</stage.Host>;
-  return <WorldView key={venue.current} roomId={roomId} />;
+  const exit = useExit(venue);
+  if (exit.way) return <Farewell text={exit.way === 'closed' ? translate('multiplayer.leaveSheet.closed') : null} />;
+  if (room && stage) return <stage.Host room={room}>{(view) => <WorldView roomId={roomId} stage={view} onExit={exit.go} />}</stage.Host>;
+  return <WorldView key={venue.current} roomId={roomId} onExit={exit.go} />;
+}
+
+/** 'back': where one came from. 'closed': the same, after a moment that says the room is closed. 'world': the venues. */
+type Way = 'back' | 'closed' | 'world';
+
+/**
+ * The way out. The view of the room goes first, and only then is the room forgotten: that view sends whoever is not in the room to the join page,
+ * which would bring them straight back in.
+ */
+function useExit(venue: RefObject<string>): { way: Way | null; go: (way: Way) => void } {
+  const [way, setWay] = useState<Way | null>(null);
+  const setJoined = useWorldSessionStore((s) => s.setJoined);
+  const client = useQueryClient();
+  const { services } = useWorldContext();
+  useEffect(() => {
+    if (!way) return undefined;
+    setJoined(null);
+    // the lists behind still show the room as it was
+    const fresh = () => void client.invalidateQueries({ queryKey: worldKeys.rooms(services.mode, venue.current) });
+    const goodbye = useWorldSessionStore.getState().goodbye;
+    if (goodbye) void goodbye.then(fresh);
+    else fresh();
+    const id = setTimeout(() => {
+      if (way === 'world') router.replace(ROUTES.world);
+      else if (router.canGoBack()) router.back();
+      else router.replace(venue.current ? ROUTES.worldVenue(venue.current) : ROUTES.world);
+    }, way === 'closed' ? 900 : 0);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the way is chosen
+  }, [way]);
+  return { way, go: setWay };
+}
+
+/** What stands there for the moment between the room and the page behind it. */
+function Farewell({ text }: { text: string | null }) {
+  const styles = useStyles(createStyles);
+  return (
+    <View style={styles.centered} accessibilityLiveRegion="polite">
+      {text ? <Icon name="check" size={40} tone="muted" /> : null}
+      {text ? <Text variant="subheading" style={{ textAlign: 'center' }}>{text}</Text> : null}
+    </View>
+  );
 }
 
 /** `stage`: the room is drawn by another module (a home someone built). */
-function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
+function WorldView({ roomId, stage, onExit }: { roomId: string; stage?: StageView; onExit: (way: Way) => void }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const insets = useSafeAreaInsets();
@@ -118,7 +166,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
   const [zoom, setZoom] = useState(1);
   const [cameraHint, setCameraHint] = useState(true);
   const [showPerf, setShowPerf] = useState(false);
-  const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'settings' | 'games' | 'time' | 'graphics'>('none');
+  const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'settings' | 'games' | 'time' | 'graphics' | 'leave'>('none');
   const [selected, setSelected] = useState<string | null>(null);
   // Phase 9: the person being reported from the profile card (the card closes first; one sheet at a time).
   const [reporting, setReporting] = useState<PlayerInfo | null>(null);
@@ -311,12 +359,25 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
     state: talkRoom, showing: place3d.showing === true, wide, width: place.seats.width, toast: setToast, onPerson: setSelected, enter: moving ? null : () => void change(false),
   });
 
-  const leave = useCallback(async () => {
-    await engine?.leave();
-    setJoined(null);
-    if (router.canGoBack()) router.back();
-    else router.replace(ROUTES.world);
-  }, [engine, setJoined]);
+  // Out at once; the server hears of it behind the scenes.
+  const leave = useCallback(() => {
+    if (engine) useWorldSessionStore.getState().setGoodbye(engine.leave());
+    onExit('back');
+  }, [engine, onExit]);
+  const plan = leavingPlan({
+    me: me.userId, isHost: isHost && !ghost, kind: active?.room.kind, paid: !!active && wasPaid(seats?.paid, active.room, clock?.expiresAt ?? null),
+    present: present.map((p) => p.userId), helpers: seats ? seats.helpers : roster.filter((p) => p.isModerator).map((p) => p.userId), watchers,
+  });
+  /** The door: whoever runs a room with people in it chooses between leaving and closing. */
+  const door = () => (plan.ask ? setSheet('leave') : leave());
+  const closeRoom = async (): Promise<string | null> => {
+    if (!active) return null;
+    const r = await services.admin.closeRoom(active.room.id);
+    if (!r.ok) return r.message;
+    engine?.closed();
+    onExit('closed');
+    return null;
+  };
 
   if (!active || !layout) {
     return (
@@ -336,10 +397,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
         </Text>
         <Button
           label={t('multiplayer.worldScreen.backWorld')}
-          onPress={() => {
-            setJoined(null);
-            router.replace(ROUTES.world);
-          }}
+          onPress={() => onExit('world')}
         />
       </View>
     );
@@ -515,7 +573,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
         open={panel}
         onPeople={() => setPanel((p) => (p === 'people' ? 'none' : 'people'))}
         onMenu={() => setPanel((p) => (p === 'menu' ? 'none' : 'menu'))}
-        onLeave={() => void leave()}
+        onLeave={door}
         wheel={wheel}
         emotes={chatting ? 'none' : quiet ? 'face' : writing && wide ? 'row' : 'column'}
         tools={stage?.Tools && frame ? <stage.Tools engine={engine} frame={frame} /> : null}
@@ -643,17 +701,15 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
         onGraphics={() => setSheet('graphics')}
         perf={{ on: showPerf, toggle: () => setShowPerf((v) => !v) }}
         onClose={() => setSheet('none')}
-        onLeave={() => void leave()}
+        onLeave={door}
         onSave={async (input) => {
           const r = await services.admin.updateRoom(active.room.id, input);
           if (r.ok) setJoined({ ...active, room: { ...active.room, name: input.name ?? active.room.name, access: input.access ?? active.room.access, status: input.status ?? active.room.status } }, input.password ?? password);
           return r.ok ? null : r.message;
         }}
-        onCloseRoom={async () => {
-          const r = await services.admin.closeRoom(active.room.id);
-          return r.ok ? null : r.message;
-        }}
+        onCloseRoom={() => setSheet('leave')}
       />
+      <LeaveSheet visible={sheet === 'leave'} plan={plan} mine={active.room.kind !== 'free' && (seats?.owner ?? active.room.ownerId) === me.userId} nameOf={(id) => knownPeople.find((p) => p.userId === id)?.displayName ?? null} onClose={() => setSheet('none')} onLeave={leave} onCloseRoom={closeRoom} />
     </GestureHandlerRootView>
   );
 }

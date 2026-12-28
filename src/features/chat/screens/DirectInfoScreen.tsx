@@ -75,7 +75,7 @@ export function DirectInfoScreen({ detail, other }: { detail: ConversationDetail
       {problem ? <Notice tone="error" message={problem.message} /> : null}
 
       <View style={{ alignItems: 'center', gap: 4, paddingTop: 8 }}>
-        <ConversationFace conversation={{ id: detail.id, type: 'direct', title: name, avatarUrl: other.avatarUrl, otherUserId: other.userId }} size={112} ring={online} />
+        <ConversationFace conversation={{ id: detail.id, type: 'direct', title: name, avatarUrl: other.avatarUrl, otherUserId: other.userId, online }} size={112} />
         <Text variant="heading" accessibilityRole="header" numberOfLines={2} style={{ marginTop: 8, fontSize: 24, lineHeight: 30, fontWeight: '800', textAlign: 'center' }}>{name}</Text>
         <Text variant="caption" tone="secondary">@{other.username}</Text>
         {blocked ? <Text variant="captionStrong" tone="danger">{t('messages.person.blocked')}</Text> : here ? <Text variant="captionStrong" style={{ color: online ? colors.success : colors.textSecondary }}>{here}</Text> : null}

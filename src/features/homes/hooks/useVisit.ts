@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { ROUTES } from '@/core/config';
-import { useWorldContext, useWorldSessionStore } from '@/features/world';
+import { afterGoodbye, useWorldContext, useWorldSessionStore } from '@/features/world';
 
 /** Goes into a home: the server finds or opens its room, the world screen does the rest. */
 export function useVisit() {
@@ -14,6 +14,7 @@ export function useVisit() {
     async (ownerId: string) => {
       setBusy(ownerId);
       setProblem(null);
+      await afterGoodbye();
       const r = await services.rooms.enterHome(ownerId);
       setBusy(null);
       if (!r.ok) return setProblem(r.message);

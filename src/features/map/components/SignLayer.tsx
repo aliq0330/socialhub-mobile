@@ -71,7 +71,7 @@ function SignFace({ sign, size, selected }: { sign: Sign; size: SignSize; select
     return (
       <View style={styles.pin}>
         <View style={styles.friend}>
-          <Avatar name={sign.title} uri={sign.picture ?? null} size={28} />
+          <Avatar name={sign.title} userId={sign.person} uri={sign.picture ?? null} size={28} />
         </View>
         <View style={styles.foot} />
       </View>
@@ -94,7 +94,7 @@ function SignFace({ sign, size, selected }: { sign: Sign; size: SignSize; select
     return (
       <View style={styles.pin}>
         <View style={[mine ? styles.mine : styles.home, sign.kind === 'building' && !sign.picture && { paddingLeft: 9 }, on]}>
-          {mine ? <Icon name="home" size={15} color={colors.onPrimary} /> : sign.kind === 'building' && !sign.picture ? <Icon name="building" size={16} color={ink} /> : <Avatar name={sign.title} uri={sign.picture ?? null} size={24} />}
+          {mine ? <Icon name="home" size={15} color={colors.onPrimary} /> : sign.kind === 'building' && !sign.picture ? <Icon name="building" size={16} color={ink} /> : <Avatar name={sign.title} userId={sign.person} uri={sign.picture ?? null} size={24} />}
           <Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, maxWidth: 130, color: mine ? colors.onPrimary : ink }}>
             {sign.title}
           </Text>

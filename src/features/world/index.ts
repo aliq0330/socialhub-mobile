@@ -49,7 +49,7 @@ export { useRoomPrices } from './hooks/useRoomPrices';
 export type { PlaceNews } from './hooks/useRoomChat';
 export * as worldKit from './stageKit';
 export type { RenderPlayer, RenderState, WorldEngine, WorldRendererProps } from './stageKit';
-export { useWorldSessionStore } from './store/worldSessionStore';
+export { afterGoodbye, useWorldSessionStore } from './store/worldSessionStore';
 export { useWorldContext } from './hooks';
 export { useLiveVenues } from './hooks/useLiveVenues';
 export type { LiveVenue } from './services/liveVenues';

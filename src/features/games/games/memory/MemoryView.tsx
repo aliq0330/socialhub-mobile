@@ -145,7 +145,7 @@ export function MemoryView({ session, me, playing, offset, act, pending, onLeave
           const ink = turn ? colors.onPrimary : colors.text;
           return (
             <View key={p.id} style={[styles.seat, { borderTopColor: glaze(p.id) ?? colors.border, opacity: gone ? 0.5 : 1 }, turn ? { backgroundColor: colors.primary } : null]} accessibilityState={{ selected: turn }}>
-              <Avatar name={personName(p)} uri={p.avatarUrl} size={34} />
+              <Avatar name={personName(p)} userId={p.id} uri={p.avatarUrl} size={34} />
               <Text variant="captionStrong" numberOfLines={1} style={[styles.name, { color: ink }]}>{p.id === me ? t('games.results.you') : personName(p)}</Text>
               <Text variant="heading" style={{ color: ink }}>{session.scores[p.id] ?? 0}</Text>
               <Text variant="caption" style={[styles.name, { color: turn ? colors.onLobbyDim : colors.textSecondary }]} numberOfLines={2}>

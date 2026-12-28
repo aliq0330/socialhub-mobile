@@ -24,6 +24,7 @@ export const END_MESSAGES: Record<EndReason, string> = {
   get left() { return translate('multiplayer.connectionBanner.leftRoom'); },
   get kicked() { return translate('multiplayer.connectionBanner.wereRemovedRoomModerator'); },
   get room_closed() { return translate('multiplayer.connectionBanner.roomBeenClosed'); },
+  get closed_by_host() { return translate('multiplayer.connectionBanner.hostClosed'); },
   get replaced() { return translate('multiplayer.connectionBanner.joinedRoomAnotherDeviceSo'); },
   get banned() { return translate('common.shared.bannedRoom'); },
   get removed() { return translate('multiplayer.connectionBanner.longerRoom'); },

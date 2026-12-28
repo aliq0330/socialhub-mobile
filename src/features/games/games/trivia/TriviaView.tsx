@@ -193,7 +193,7 @@ export function TriviaView({ session, me, playing, offset, act, pending, onLeave
             return (
               <View key={p.id} style={[styles.seat, { width: Math.min(seatWidth, 120), opacity: gone ? 0.45 : 1 }]}>
                 <View style={[styles.lamp, { backgroundColor: lit ? colors.primary : colors.background }]} />
-                <Avatar name={personName(p)} uri={p.avatarUrl} size={short ? 32 : 42} />
+                <Avatar name={personName(p)} userId={p.id} uri={p.avatarUrl} size={short ? 32 : 42} />
                 <View style={[styles.desk, mine ? styles.deskMine : null, mine && desk ? { backgroundColor: desk.ground, borderTopColor: desk.top } : null]}>
                   <Text variant="captionStrong" numberOfLines={1} style={{ color: ink }}>{gone ? t('games.play.left') : mine ? t('games.results.you') : personName(p)}</Text>
                   <Text variant="heading" style={{ color: ink }}>{session.scores[p.id] ?? 0}</Text>

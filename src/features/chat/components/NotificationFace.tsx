@@ -14,7 +14,7 @@ export function NotificationFace({ notification: n, size = 44 }: { notification:
   if (!n.actor) return <IconBox icon={look.icon} color={color} size={size} />;
   return (
     <View style={{ width: size, height: size }}>
-      <Avatar name={n.actor.displayName ?? n.actor.username} userId={n.actor.id} uri={n.actor.avatarUrl} size={size} frame={null} />
+      <Avatar name={n.actor.displayName ?? n.actor.username} userId={n.actor.id} uri={n.actor.avatarUrl} size={size} />
       <View style={{ position: 'absolute', right: -4, bottom: -4, width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.surface, backgroundColor: color, alignItems: 'center', justifyContent: 'center' }}>
         <Icon name={look.icon} size={11} color={colors.onAccent} />
       </View>
