@@ -6,7 +6,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 ## What was wrong
 1. The kit's games drew at the phone's full sharpness (about 3 million pixels) with full materials, a polish layer, reflections and fourfold smoothing, and only got softer after stuttering.
 2. Metro (Subway) had fourfold smoothing by expo-gl's default, no pixel limit, no picture queue and sent whole buffers for small changes.
-3. Okey had no picture settings, no limit and no queue. Racing and NIGHTFALL began at Medium on every iPhone.
+3. Okey had no picture settings, no limit and no queue. Racing began at Medium on every iPhone.
 4. expo-gl ignores the last two arguments of `bufferSubData`: every small change sent the whole array.
 
 ## How it works now
@@ -45,8 +45,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 - **Numbers from real phones** (`core/gl/watch.ts`): every 3D view sends `perf_sample` (pictures a second, longest picture, stops a minute, loading time, chip, level) when the person shares usage
   data; staff see it in Yönetim paneli → Performans (`admin_perf_summary`).
 - **`sendOnlyTheChange(gl)`** (`core/gl/webgl2.ts`): hands expo-gl only the changed part of an array.
-- **Racing** `engine/quality.ts` (Very low added, pixel limit per level, Auto by class) · **NIGHTFALL** `client/settingsModel.ts` (`byPhone`: the preset follows the phone until the player
-  chooses; earlier saved Medium/Low/Very low were set by the app and follow the phone too).
+- **Racing** `engine/quality.ts` (Very low added, pixel limit per level, Auto by class).
 
 ## Counted in a browser (draw calls / thousand triangles / WebGL calls per picture)
 | Game | Before | Now, Auto on a strong phone | Now, Low |

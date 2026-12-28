@@ -1,14 +1,15 @@
-# NIGHTFALL and Okey game servers on Render (docs/NIGHTFALL-SERVER.md, docs/OKEY.md).
-# Render dashboard → New → Blueprint → this repository. NIGHTFALL needs no secret: the Supabase URL and the publishable (anon) key are
+# The arena and Okey game servers on Render: the way back from Cloudflare (docs/GAMES-SERVER.md, docs/OKEY.md).
+# Render dashboard → New → Blueprint → this repository. The arena needs no secret: the Supabase URL and the publishable (anon) key are
 # public by design; they only let the server mark signed-in players as verified. Okey asks for one secret in the dashboard (see below).
 services:
+  # The arena games (docs/ARENA.md). The service keeps the name it was made with: its address is built from it (`ARENA_BEFORE`).
   - type: web
     name: nightfall-server
     runtime: node
     plan: free
     branch: main
-    buildCommand: cd server/nightfall && npm ci && npm run build
-    startCommand: node server/nightfall/dist/server.js
+    buildCommand: cd server/arena && npm ci && npm run build
+    startCommand: node server/arena/dist/server.js
     healthCheckPath: /health
     autoDeploy: true
     envVars:

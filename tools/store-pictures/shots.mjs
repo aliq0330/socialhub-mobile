@@ -105,7 +105,6 @@ export const SHOTS = {
   okey_cloth: { back: 1, pos: [0.42, 1.36, 0.6], at: [0.02, 0.93, -0.04], fov: 50, light: 1.4 },
   okey_rack: { pos: [0.03, 0.2, 0.4], at: [0.0, 0.03, 0], fov: 49 },
   okey_tile: { back: 1, pos: [0.24, 1.16, 0.3], at: [0.015, 0.965, 0], fov: 25, light: 1.6 },
-  nightfall_weapon: { pos: [1.2, 0.5, 0.42], at: [0, 0.29, 0], fov: 31 },
   racing_wheels: { pos: [2.9, 0.75, 3.1], at: [0.75, 0.4, 1.15], fov: 28 },
   racing_livery: { pos: [3.7, 1.55, 4.3], at: [0, 0.5, 0], fov: 30 },
   racing_neon: { pos: [4.2, 1.2, 4.1], at: [0, 0.35, 0], fov: 34 },

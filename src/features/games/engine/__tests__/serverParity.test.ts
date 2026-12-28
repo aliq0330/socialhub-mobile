@@ -29,11 +29,14 @@ const RACING = readFileSync(new URL('../../../../../supabase/migrations/20261212
 const RACING_WORLDS = readFileSync(new URL('../../../../../supabase/migrations/20270202000000_racing_worlds.sql', import.meta.url), 'utf8');
 /** Every migration that seeds referee games (docs/GAME-REFEREE.md). */
 const MIGRATIONS = new URL('../../../../../supabase/migrations/', import.meta.url);
+/** Games that a later migration takes out of the app again. */
+const GONE = readdirSync(MIGRATIONS).filter((f) => /_remove_\w+\.sql$/.test(f)).map((f) => /gid\s+constant text := '(\w+)'/.exec(readFileSync(new URL(f, MIGRATIONS), 'utf8'))![1]!);
 const REFEREE = readdirSync(MIGRATIONS).filter((f) => /_(games_wave\d+|rooms)\.sql$/.test(f)).map((f) => readFileSync(new URL(f, MIGRATIONS), 'utf8')).join('\n');
 
 describe('client mirrors match the migration', () => {
   it('seeds the same games (id, category, version, seats, minutes, icon) as GAME_MANIFESTS', () => {
-    const seeds = [...(SQL + SUBWAY + RACING + REFEREE).matchAll(/\('([a-z0-9_]+)', '([a-z]+)', '(\d+\.\d+\.\d+)', (\d+), (\d+), (true|false), (true|false), (\d+), '([a-z-]+)', \d+,/g)];
+    const seeds = [...(SQL + SUBWAY + RACING + REFEREE).matchAll(/\('([a-z0-9_]+)', '([a-z]+)', '(\d+\.\d+\.\d+)', (\d+), (\d+), (true|false), (true|false), (\d+), '([a-z-]+)', \d+,/g)].filter((x) => !GONE.includes(x[1]!));
+    assert.deepEqual(GONE, ['nightfall']);
     assert.equal(seeds.length, GAME_MANIFESTS.length);
     for (const m of GAME_MANIFESTS) {
       const s = seeds.find((x) => x[1] === m.id);

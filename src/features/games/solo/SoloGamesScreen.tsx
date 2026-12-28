@@ -20,7 +20,7 @@ const createStyles = (t: Theme) => ({
 });
 
 /**
- * "Play on your phone": the games that run without a room (Subway, Racing, Nightfall against bots, every table game against the computer). Their
+ * "Play on your phone": the games that run without a room (Subway, Racing, every table game against the computer). Their
  * times never leave the phone and never count for a ranking (RULES.md J.1); the note at the bottom points to the server race.
  */
 export function SoloGamesScreen() {

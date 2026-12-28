@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import type * as THREE from 'three';
 
@@ -13,9 +13,6 @@ import { Button, EmptyState } from '@/shared/components';
 import { ResultStage } from '../../components/ResultSummary';
 import { GAME_MANIFESTS, defaultSettings } from '../../engine/catalog';
 import type { GameAction, Person } from '../../engine/types';
-import { CrossArt } from '../../games/nightfall/components/CrossArt';
-import { buildWeaponStand } from '../../games/nightfall/render/stand';
-import { CROSSHAIRS } from '../../games/nightfall/skins';
 import { DEFAULT_VEHICLE_ID } from '../../games/racing/engine/vehicles';
 import { buildCarStand } from '../../games/racing/rendering/stand';
 import { gameRegistry } from '../../games/registry';
@@ -35,12 +32,10 @@ export function FittingStage({ gameId, slot, onLeave }: { gameId: string; slot: 
   if (gameId === 'racing') return <Showroom />;
   if (gameId === 'subway') return <Ride />;
   if (gameId === 'okey') return <OkeyTable />;
-  if (gameId === 'nightfall') return slot === 'crosshair' ? <Crosshair /> : <Rifle />;
   if (SAMPLES[gameId]) return <Sampled gameId={gameId} onLeave={onLeave} />;
   return <Match gameId={gameId} onLeave={onLeave} />;
 }
 
-const STILL = require('../../../../../assets/nightfall/hero.jpg') as number;
 const PLAIN = { quality: 'auto', resolution: 'auto', fps: '60', showFps: false } as const;
 
 function useMe(): Person {
@@ -131,34 +126,6 @@ function Showroom() {
   return <Stage3D key={shape} build={build} options={PLAIN} part="shop" label={t('gameShop.tryCar')} />;
 }
 
-function Rifle() {
-  const t = useT();
-  const reduce = useReducedMotion();
-  const finish = useWorn('nightfall').weapon ?? 'steel';
-  const build = useCallback((renderer: THREE.WebGLRenderer, quality: { reflections: boolean }) => buildWeaponStand(renderer, quality, { finish, motion: !reduce }), [finish, reduce]);
-  return <Stage3D key={finish} build={build} options={PLAIN} part="shop" label={t('gameShop.tryRifle')} />;
-}
-
-/** The crosshair over the harbour of NIGHTFALL, breathing as it does while walking. */
-function Crosshair() {
-  const t = useT();
-  const c = CROSSHAIRS[useWorn('nightfall').crosshair ?? ''];
-  const reduce = useReducedMotion();
-  const [reach, setReach] = useState(16);
-  useEffect(() => {
-    if (reduce) return;
-    const from = Date.now();
-    const id = setInterval(() => setReach(16 + Math.max(0, Math.sin((Date.now() - from) / 420)) * 12), 40);
-    return () => clearInterval(id);
-  }, [reduce]);
-  return (
-    <View style={styles.fill} accessible accessibilityLabel={t('gameShop.tryCross')}>
-      <Image source={STILL} resizeMode="cover" style={[styles.fill, { width: '100%', height: '100%' }]} accessibilityIgnoresInvertColors />
-      <View style={{ position: 'absolute', left: '50%', top: '50%' }}>{c ? <CrossArt shape={c.shape} color={c.color} reach={reach} /> : null}</View>
-    </View>
-  );
-}
-
 /** Rüzgâr Kuryeleri: the courier of my last ride sets off in the suit and with the light that are tried on. */
 const TRY_SETUP = { course: 'canyon', level: 'easy', seed: 11 } as const;
 function Ride() {
@@ -186,7 +153,6 @@ function OkeyTable() {
 }
 
 const styles = StyleSheet.create({
-  fill: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   again: { position: 'absolute', left: 24, right: 24, bottom: 20 },
   podium: { flex: 1, justifyContent: 'center', gap: 16, paddingHorizontal: 16 },
 });

@@ -42,7 +42,6 @@ export const ROUTES = {
   gamesSolo: '/games/solo',
   /** A solo game that runs on the phone alone (no room, no server), by its id. */
   /** The fighter's own pages: `loadout`, `settings`, `career`. */
-  nightfall: (page: string) => `/games/solo/nightfall?page=${page}`,
   gameSolo: (soloId: string) => `/games/solo/${encodeURIComponent(soloId)}`,
   /** The stores of all games, and the store, missions and reward road of one. */
   gameShops: '/games/shop',

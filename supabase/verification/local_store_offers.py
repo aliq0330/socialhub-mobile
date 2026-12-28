@@ -11,7 +11,7 @@ NEW, DOWN = "20270105000000_store_offers.sql", "20270105000000_store_offers.down
 LATER = ["20270106000000_games_wave7.sql", "20270109000000_games_wave8.sql", "20270111000000_games_wave9.sql", "20270120000000_games_wave10.sql", "20270121000000_games_wave11.sql", "20270128000000_games_wave12.sql", "20270129000000_games_wave13.sql", "20270130000000_games_wave14.sql", "20270131000000_games_wave15.sql", "20270211000000_games_wave16.sql"]
 JUDGED = ("chess backgammon ludo hockey headball hoops pool golf korebe battleship categories sketch vampire pisti batak trivia memory "
           "word_chain subway racing bowling colorstorm forbidden starship hideseek estate checkers fourup mangala domino king rummy51 bluff dragon dodgeball giantball copsrobbers").split()
-STORE_ONLY = ["okey", "nightfall"]
+STORE_ONLY = ["okey"]
 passed = failed = 0
 
 

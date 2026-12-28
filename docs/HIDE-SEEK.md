@@ -73,7 +73,7 @@ python tools/games/music.py hideseek && python tools/games/effects.py poof shock
 Licences: `assets/games/THIRD_PARTY.md`.
 
 ## Tests
-`games/hideseek/__tests__/hideseek.test.ts` (the plan, light in every room, a camera that stays inside, rules, waiting times, what a seat is told, pictures left out, the computer) · `node tools/nightfall/arena-live.mjs 3 30 hideseek` (the built server, real
+`games/hideseek/__tests__/hideseek.test.ts` (the plan, light in every room, a camera that stays inside, rules, waiting times, what a seat is told, pictures left out, the computer) · `node tools/games/arena-live.mjs 3 30 hideseek` (the built server, real
 WebSockets, six people and two computers) · `supabase/verification/local_referee.sh hideseek`, `local_game_stores.py`, `local_store_offers.py`, `local_game_chips.py`.
 **Not done:** a phone, a match between real people over the real network.
 

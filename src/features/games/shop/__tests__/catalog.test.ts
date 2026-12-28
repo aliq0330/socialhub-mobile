@@ -30,7 +30,6 @@ import * as korebe from '../../games/korebe/skins.ts';
 import { GAME_LOOKS } from '../../games/looks.ts';
 import * as ludo from '../../games/ludo/skins.ts';
 import * as memory from '../../games/memory/skins.ts';
-import * as nightfall from '../../games/nightfall/skins.ts';
 import * as pisti from '../../games/pisti/skins.ts';
 import * as pool from '../../games/pool/skins.ts';
 import * as racing from '../../games/racing/skins.ts';
@@ -57,7 +56,7 @@ import { VICTORY_SHAPES } from '../victoryShapes.ts';
 
 const SQL = ['20270104000000_game_stores', '20270106000000_games_wave7', '20270109000000_games_wave8', '20270111000000_games_wave9', '20270120000000_games_wave10', '20270121000000_games_wave11', '20270128000000_games_wave12', '20270129000000_games_wave13', '20270130000000_games_wave14', '20270131000000_games_wave15', '20270211000000_games_wave16'].map((f) => readFileSync(new URL(`../../../../../supabase/migrations/${f}.sql`, import.meta.url), 'utf8')).join('\n');
 const SKINS: Record<string, Record<string, unknown>> = {
-  backgammon, batak, battleship, bowling, categories, colorstorm, checkers, fourup, mangala, domino, estate, forbidden, chess, copsrobbers, giantball, golf, headball, hideseek, hockey, hoops, korebe, ludo, memory, nightfall, pisti, pool, racing, sketch, starship, dragon, dodgeball, subway, trivia, vampire, word_chain: wordChain,
+  backgammon, batak, battleship, bowling, categories, colorstorm, checkers, fourup, mangala, domino, estate, forbidden, chess, copsrobbers, giantball, golf, headball, hideseek, hockey, hoops, korebe, ludo, memory, pisti, pool, racing, sketch, starship, dragon, dodgeball, subway, trivia, vampire, word_chain: wordChain,
   okey: { CLOTHS, RACKS, TILE_LOOKS },
 };
 const GAMES = Object.keys(SHOPS);
@@ -97,7 +96,7 @@ describe('the stores of the games', () => {
   }
 
   it('offers three victory shows in every game that ends on the podium, all of them drawn', () => {
-    for (const id of GAMES.filter((g) => g !== 'okey' && g !== 'nightfall')) assert.equal(Object.keys(VICTORIES[id] ?? {}).length, 3, id);
+    for (const id of GAMES.filter((g) => g !== 'okey')) assert.equal(Object.keys(VICTORIES[id] ?? {}).length, 3, id);
     for (const [id, shows] of Object.entries(VICTORIES)) for (const [name, show] of Object.entries(shows)) {
       assert.ok(VICTORY_SHAPES[show.shape], `${id}/${name}: ${show.shape}`);
       assert.ok(SQL.includes(`'${id}_victory_${name}'`));

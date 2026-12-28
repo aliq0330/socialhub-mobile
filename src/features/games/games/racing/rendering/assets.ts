@@ -8,7 +8,7 @@ import type { EnvironmentKind } from '../engine/tracks';
 import { CAR_FILES, WORLD_FILES } from './assetFiles';
 
 /**
- * Bundled files -> three.js objects, on phones and in browsers (the technique of the NIGHTFALL loader: GLBs without pictures through
+ * Bundled files -> three.js objects, on phones and in browsers (GLBs without pictures through
  * GLTFLoader.parse, pictures uploaded by expo-gl from a file). A race keeps its own textures and frees them in
  * `dispose`: five cars and a world at full size would not fit in a phone's memory for long.
  */

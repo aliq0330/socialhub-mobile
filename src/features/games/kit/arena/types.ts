@@ -2,7 +2,7 @@ import type { Talk } from '../../../voice/public.ts';
 
 /**
  * Games of reflexes (Hava Hokeyi, Kafa Topu) are simulated 60 times a second. One pure simulation runs in three places: on the arena server, which
- * decides (`server/nightfall/src/arena.ts`, docs/ARENA.md), on each phone, which shows its own moves at once and is put right by the server (`predict.ts`), and
+ * decides (`server/arena/src/arena.ts`, docs/ARENA.md), on each phone, which shows its own moves at once and is put right by the server (`predict.ts`), and
  * alone on the phone against the computer.
  */
 export type Input = readonly number[];

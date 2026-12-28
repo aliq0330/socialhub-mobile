@@ -18,7 +18,6 @@ const GROUPS: ReadonlyArray<{ pack: RegExp; root: string; asked: Set<string>; le
   { pack: /^racing-/, root: 'racing', asked: names('features/games/games/racing/rendering/assetFiles.ts', /'((?:cars|world|sounds)\/[^']+)'/g) },
   { pack: /^store-/, root: 'art', asked: new Set([...src('features/games/shop/pictures.ts').matchAll(/^ {2}(\w+): \[/gm)].map((m) => `store/${m[1]!}.webp`)) },
   { pack: /^headball/, root: 'games/headball', asked: new Set(['body.glb', ...[...src('features/games/games/headball/skins.ts').split('export const HAIR')[1]!.split('};')[0]!.matchAll(/(\w+): '#/g)].map((m) => `heads/${m[1]!}.glb`)]), least: 11 },
-  { pack: /^nightfall/, root: 'nightfall', asked: names('features/games/games/nightfall/render/assetFiles.ts', /'((?:models|textures|maps)\/[^']+)'/g) },
   { pack: /^game-textures/, root: 'games/textures', asked: new Set(['features/games/kit/stage/table.ts', ...['checkers', 'domino', 'golf', 'headball', 'hoops', 'mangala', 'pool'].map((g) => `features/games/games/${g}/view/scene.ts`), 'features/games/games/korebe/view/hall.ts'].flatMap((f) => [...names(f, /packed\('textures', '([^']+)'\)/g)])), least: 14 },
   { pack: /^game-small/, root: 'games', asked: new Set(['checkers', 'domino', 'estate', 'fourup', 'golf', 'hockey', 'mangala', 'pool'].flatMap((g) => [...names(`features/games/games/${g}/view/scene.ts`, /packed\('small', '([^']+)'\)/g)])), least: 11 },
   { pack: /^game-cards/, root: 'games/cards', asked: names('features/games/kit/cards3d/sheets.ts', /packed\('cards', '([^']+)'\)/g), least: 7 },

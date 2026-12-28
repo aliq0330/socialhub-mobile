@@ -31,7 +31,7 @@ describe('pace of a 3D view', () => {
 });
 
 describe('the two games that draw all the time', () => {
-  for (const file of ['src/features/games/games/racing/components/RacingStage.tsx', 'src/features/games/games/nightfall/components/NightfallStage.tsx']) {
+  for (const file of ['src/features/games/games/racing/components/RacingStage.tsx']) {
     const text = readFileSync(file, 'utf8');
     it(`${file.split('/').pop()} sets its own multisampling and rate`, () => {
       // Without `msaaSamples` expo-gl draws every picture with four samples on iOS, on the lowest setting too.
@@ -54,7 +54,7 @@ describe('the two games that draw all the time', () => {
 
 describe('their sounds', () => {
   it('tell the phone what a game needs: no position reports, and no switching the audio session off between two sounds', () => {
-    for (const f of ['nightfall/client/audio.ts', 'nightfall/client/music.ts', 'racing/audio/useRacingSound.ts', 'subway/components/useRideSound.ts']) {
+    for (const f of ['racing/audio/useRacingSound.ts', 'subway/components/useRideSound.ts']) {
       const text = readFileSync(`src/features/games/games/${f}`, 'utf8');
       const made = text.match(/(create|use)AudioPlayer\((?!\))[^\n]*/g) ?? [];
       assert.ok(made.length > 0, f);
@@ -65,9 +65,9 @@ describe('their sounds', () => {
 
 describe('their displays', () => {
   it('never follow the whole frame: it is new ten times a second, and everything below would be redrawn with it', () => {
-    const files = ['racing', 'nightfall'].flatMap((g) => readdirSync(`src/features/games/games/${g}`, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.tsx')).map((f) => `src/features/games/games/${g}/${f}`));
-    assert.ok(files.length > 20);
-    const whole = files.filter((f) => /use(Racing|Nightfall)Hud\(\(\w+\) => \w+\.frame\)/.test(readFileSync(f, 'utf8')));
+    const files = ['racing'].flatMap((g) => readdirSync(`src/features/games/games/${g}`, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.tsx')).map((f) => `src/features/games/games/${g}/${f}`));
+    assert.ok(files.length > 10);
+    const whole = files.filter((f) => /useRacingHud\(\(\w+\) => \w+\.frame\)/.test(readFileSync(f, 'utf8')));
     assert.deepEqual(whole, []);
   });
 });

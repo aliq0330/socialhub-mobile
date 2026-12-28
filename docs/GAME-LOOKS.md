@@ -13,7 +13,6 @@ colours in `colors.gameCards`, picture and name size in `components/coverArt.ts`
 | Rüzgâr Kuryeleri | The sky after sunset: indigo, a turquoise wind, coral light | Exo 2 Black Italic | `wind` |
 | Racing | Asphalt, signal red, chequered flag | Barlow Condensed ExtraBold Italic | `checkers` |
 | Okey | Coffeehouse: walnut, brass, ivory tiles, blue felt | Yeseva One | `felt` |
-| NIGHTFALL | Night scope: phosphor green, stencil letters | Saira Stencil One | `scope` |
 | Bowling | Neon hall at night: turquoise and pink on violet black | Lobster | `lane` |
 | Renk Fırtınası (Color Storm) | Night sky over a round table, a pinwheel of four elements | Bungee | `storm` |
 | Şehrin Sahibi (City Tycoon) | Seaside at sunset: turquoise header, golden sun, deep blue ground, coral roofs | DynaPuff Bold | `skyline` |
@@ -40,7 +39,7 @@ The other arcade games: `games/<id>/look.ts`.
 - `GameLookProvider` turns the look into a normal `Theme`, so every shared component inside a game takes the game's colours, corners and title font
   without knowing about it. Screens keep using `useTheme().colors` and `useStyles`. Glass is flat inside a look; the status bar is light.
 - A look is the same in the app's light and dark theme.
-- `withGameLook(look, Screen)` wraps a game's own routes (Rüzgâr Kuryeleri, Racing, Okey, NIGHTFALL). `GameRoomScreen` wraps lobby, play and results.
+- `withGameLook(look, Screen)` wraps a game's own routes (Rüzgâr Kuryeleri, Racing, Okey). `GameRoomScreen` wraps lobby, play and results.
 - `LookArt` draws the artwork (SVG, no picture files). `quiet` is the version for blocks full of words (the lobby's room sign, the results stage): the motif stays
   faint or at the bottom edge so nothing crosses the text. `LookBanner` is the sign over a game's menu, `GameLookHeader` draws the stack header in the look.
 - Layout is the app's "Canlı" design; radii of shared controls come from `theme.radius`, so a look's corner style reaches buttons, chips, lists and fields.

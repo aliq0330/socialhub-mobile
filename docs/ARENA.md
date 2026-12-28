@@ -1,7 +1,7 @@
 # Arena: games of reflexes (Hava Hokeyi, Kafa Topu for two; Körebe for two to seven; Gemideki Hain, Dev Top, Yakan Top and Hırsız Polis for two to eight)
 
-These games need a simulation that never stops, so they do not run in the Edge Function. They run on the **arena**, a second, separate part of the
-NIGHTFALL server process (`server/nightfall/src/arena.ts`; WebSocket `/arena`). Lobby, invitations, quick match, results and rewards stay with the platform.
+These games need a simulation that never stops, so they do not run in the Edge Function. They run on the **arena**, their own
+server process (`server/arena/src/arena.ts`; WebSocket `/arena`). Lobby, invitations, quick match, results and rewards stay with the platform.
 
 | Step | Who |
 | --- | --- |
@@ -50,7 +50,7 @@ NIGHTFALL server process (`server/nightfall/src/arena.ts`; WebSocket `/arena`). 
   (`how: 'lost'`), the referee stops waiting about 3 minutes after the time that the match could have taken.
 
 ## Hosting
-**The app plays on Cloudflare (`docs/GAMES-SERVER.md`): one object per game room, no limit of 16 matches, no waking up, results kept for 30 minutes.** The way back is the Render service of NIGHTFALL (`render.yaml`, `autoDeploy` from `main`). Its free plan sleeps after 15 minutes without visitors: the first match shows
+**The app plays on Cloudflare (`docs/GAMES-SERVER.md`): one object per game room, no limit of 16 matches, no waking up, results kept for 30 minutes.** The way back is the Render service `nightfall-server` (`render.yaml`, an old name kept for its address; `autoDeploy` from `main`). Its free plan sleeps after 15 minutes without visitors: the first match shows
 "the server is waking up" for up to a minute. Addresses: app `EXPO_PUBLIC_GAMES_URL` (all games) or `EXPO_PUBLIC_ARENA_URL`, function `ARENA_URL`; the defaults are the Cloudflare server.
 `/status` shows `arena: { matches, connections }`.
 
@@ -58,5 +58,5 @@ NIGHTFALL server process (`server/nightfall/src/arena.ts`; WebSocket `/arena`). 
 - `src/features/games/kit/arena/__tests__/arena.test.ts`: simulations, matches, prediction with a 120 ms line, two phones and the hub with a broken line, who may join, the referee.
 - `src/features/games/games/headball/__tests__/headball.test.ts`: the two shots, the strip on every screen size, every head with its parts and size.
 - `party.test.ts` (same folder) and `games/{korebe,dragon,hideseek,giantball,dodgeball,copsrobbers}/__tests__/*.test.ts`: seven seats, computers taking over, what each seat is told, late spectators, the referee.
-- `node tools/nightfall/arena-live.mjs 16 60` (a third word = only these games, e.g. `3 30 hideseek,dodgeball`): the built server process, a pretend Supabase, real WebSockets, sixteen matches at once (the nine games in turn, five or six people in the last seven); prints the server's CPU. A match of Gemideki Hain needs up to ten minutes; `3 60` leaves the later games out.
+- `node tools/games/arena-live.mjs 16 60` (a third word = only these games, e.g. `3 30 hideseek,dodgeball`): the built server process, a pretend Supabase, real WebSockets, sixteen matches at once (the nine games in turn, five or six people in the last seven); prints the server's CPU. A match of Gemideki Hain needs up to ten minutes; `3 60` leaves the later games out.
 - `supabase/verification/local_referee.sh hockey headball korebe starship dragon hideseek giantball dodgeball copsrobbers`: result, double reports and rewards in a real Postgres.

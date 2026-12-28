@@ -1,7 +1,6 @@
 import { connect } from '../../okey/src/connect.ts';
 import { RoomManager, type Bank, type ChipRefusal, type FinishedGame, type MoveRecord, type Persistence, type RoomSnapshot } from '../../../src/features/okey/room/manager.ts';
 import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION } from '../../../src/features/okey/room/protocol.ts';
-import { roomCode } from '../../../src/features/games/games/nightfall/engine/matchmaker.ts';
 
 import { askBank } from './bank.ts';
 import type { Env } from './env.ts';
@@ -12,6 +11,10 @@ const LOOK_MS = 30_000;
 const GONE_MS = 30_000;
 const FLUSH_MS = 1500;
 const EVENTS_AT_ONCE = 400;
+
+/** Letters and digits nobody mistakes for others. */
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const roomCode = (random: () => number): string => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(random() * CODE_CHARS.length)]).join('');
 
 const uniform = () => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32;
 

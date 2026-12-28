@@ -49,7 +49,7 @@ Denetim sonucu: `Button` (316 kullanım) ve `IconButton` `outline`/`solid` varya
 - **`IconButton`:** `outline` ve `solid` (pirinç cam) artık cam; `ghost` (çıplak gezinti ikonları) ve `hud` (3D üstü) bilerek düz. Yeni: `busy` (döner gösterge), `color`, `shape="round"` cam varyantlarında yuvarlak.
 - **`SearchField`, `TextField`:** kutu ince cam yıkama + kenar; odaktayken pirinç kenar ve biraz koyulaşan yıkama.
 - **Sohbet `Composer` ve `CommentComposer`:** ekle/mikrofon/gönder düğmeleri `IconButton`, ekleme menüsü `Chip`.
-- **Bilerek düz kalanlar:** 3D oda, oyun ekranı ve HUD üstü düğmeler (`world/*`, oyun kontrolleri, Okey masası, Nightfall HUD); lobinin kendi renk şemasındaki "kodu kopyala" düğmesi; kartlar, listeler, rozetler, `Toggle`, `Slider`, `Tabs` alt çizgisi (içerik katmanı veya kontrol, cam değil).
+- **Bilerek düz kalanlar:** 3D oda, oyun ekranı ve HUD üstü düğmeler (`world/*`, oyun kontrolleri, Okey masası); lobinin kendi renk şemasındaki "kodu kopyala" düğmesi; kartlar, listeler, rozetler, `Toggle`, `Slider`, `Tabs` alt çizgisi (içerik katmanı veya kontrol, cam değil).
 - **Doğrulama:** `tsc`, `npm test` 1533/1533, lint 0 hata; web'de koyu/açık temada Profil ekranı Chromium'da görüldü. **iOS 26+ yerel camda düğmeler (özellikle pirinç tonlu cam yazı okunurluğu ve `isInteractive` tepkisi) telefonda görülmedi.**
 
 ## Bilerek cam olmayan yerler
