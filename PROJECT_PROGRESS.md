@@ -84,6 +84,7 @@ Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım 
 ## 4. Devam eden işler
 - **Nikâhta dans ve imza yenilenecek (2026-12-28, bölüm 10he):** `NOT_STARTED`, yalnız araştırma yapıldı; sahibin hangi dansı istediğini seçmesi bekleniyor.
 - **Durum düzeltmesi (2026-12-28, bölüm 10ha):** aşağıda "PR açık" yazan eski kayıtlardan #15, #35, #57, #105 ve #106 GitHub'da **MERGED**; eski kayıtlar silinmedi.
+- **Nikâhta iki kişilik hareketler (2026-12-28, bölüm 10hi):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; iki telefonda bir nikâh denenmesi ve CMU koşullarının kendi sayfasından okunması gerekiyor.
 - **Gönderi kartı her yerde aynı (2026-12-28, bölüm 10gk):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
 - **Kullanım koşulları (2026-12-28, bölüm 10gg):** taslak yayında; sahibin okuması, işleten adı ve iletişim adresi eklenmesi gerekiyor.
 - **"Odam" kaldırıldı, tek ev "Evim" (2026-12-28, bölüm 10gf):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda ve bir arkadaşla ev ziyareti denenmesi gerekiyor.
@@ -2444,7 +2445,29 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulama:** yerel Postgres 16'da `local_frames_gifts.py` 48/48 (13'ü yeni), `tsc` temiz, `npm test` dosyaları geçti. `LOCAL_SQL_VERIFIED`; gerçek hesaplarla ve telefonda denenmedi.
 - **Bilinen sınır:** başkasının değişikliği benim telefonumda uygulama yeniden açılınca görünür.
 
-## 10he. Araştırma: nikâhtaki dans ve imza, iki kişilik hareketler (2026-12-28, dal `claude/modest-feynman-6gl7nd`, sahibin isteği: "iki kisinin ortak dans hareketi bizim hareket reposunda var mı ... internetten araştır ... bunlar neler yaz sonra")
+## 10he. Odadan ayrılmak ve odayı kapatmak (2026-12-28, dal `claude/bold-curie-dfm8r1`, sahibin isteği ve birleştirme onayı: "Tamam önerilerinle yap merge et")
+- **Bulunan:** (1) "Ayrıl" deyince kişi aynı odaya geri giriyordu: oda unutulunca oda görünümünün "odada değilsen katılma sayfasına git" kuralı geri dönüş komutunu eziyordu (demo web derlemesinde yeniden üretildi); "Dünyaya dön" düğmesinde de aynı düzen vardı. (2) "Odayı kapat" hiçbir tepki vermiyordu ve kapanma, odadakilere de sahibine de ancak 20 saniyelik kontrolle ulaşıyordu: `room_closed` haberi hiçbir yerde gönderilmiyordu.
+- **Yapılan:** önce oda görünümü kalkar, sonra oda unutulur (`useExit`); ayrılmak sunucuyu beklemez, aynı odaya hemen dönen kişi veda isteğini bekler (`afterGoodbye`). İçeride biri varken yönetici kapıda ne olacağını anlatan pencereyi görür (Ayrıl / Odayı herkes için kapat / Vazgeç); ayarlardaki düğme aynı pencereyi açar. Kapatma: "Kapatılıyor…", hata olursa odada kalınır ve "Tekrar dene", sonunda "Oda kapatıldı". Diğerleri hemen "Oda sahibi odayı kapattı." görür. Para verilmemiş odada son kalan yönetici ayrılınca oda hemen kapanır (migration `20270227000000_leave_or_close.sql`), bağlantı kopması ayrılmak sayılmaz.
+- **Doğrulama:** `tsc` temiz; `npm test` ve `i18n:check` geçti; yerel Postgres 16'da `local_leave_or_close.mjs` 19/19, `local_hosted_rooms.mjs` 102/102; gerçek oda sunucusu koduyla iki tarayıcıda `tools/live/leaving.mjs` 17/17 (üç kez). Canlı projede ve telefonda denenmedi.
+
+## 10hf. Mockup: profil sayfasında profil resminin yeri (2026-12-28, dal `claude/affectionate-cray-5nwjzv`, sahibin isteği: "profil resmi ... nerede olmalı ... 3 farklı ornek göster tuvalde")
+- **Durum:** kod değişmedi, yalnız tasarım (tuval: https://claude.ai/artifact/NaocLDP57wKcfMtSjphZNr). Sahibinin seçimi bekleniyor.
+- **Bulgu:** `ProfileScreen` ve `PublicProfileScreen` yalnız 3D avatarı ve adı gösterir; yüklenen profil resmi ve çerçevesi iki sayfada da hiç çizilmez.
+- **Örnekler:** (1) avatarın önünde, solda, adın yanında 104 px (önerilen); (2) ad, yazı ve sayılarla tek kartta 72 px; (3) en üstte ortada 160 px, 3D avatar altta kendi kartında.
+- **Sahibin cevabı:** ilk üç örnek beğenilmedi. İstenen sıra: avatar şimdiki gibi büyük, altında ortada profil resmi, onun altında isim.
+- **İkinci tur (aynı tuval, "Yeni yönler" sayfası):** (1) mor sahne, çerçeveli resim, ad, üç sayı kutusu; (2) kavisli sayfa, resim kenarın ortasında, iki yanında arkadaş ve seviye; (3) sahnenin rengi profil resminden gelir. Üçünde de sıra aynıdır. Seçim bekleniyor; kod değişmedi.
+- **Yeni istek (iki avatar tek profilde):** evli, nişanlı ya da birliktelik puanı yüksek iki kişi, istek ve kabulle birbirinin profilinde yan yana görünsün; duruş ilişkiye göre değişsin. Tuvalde "Birlikte" sayfası (istek, yakın arkadaş, nişanlı, evli). Kod yazılmadı.
+- **Bulgu:** `couple_of`, bağ puanı, bildirimler ve hareketler hazır; eksik olan istek/onay tablosu, iki avatarlı profil sahnesi ve duruş tablosu. İki avatar tek sahnede masaüstü Chromium'da mevcut hareketlerle çizildi (telefonda ölçülmedi). El ele ve kolu omuza atma için hareket yok.
+
+## 10hg. Profil sayfası düzeni ve iki avatarın birlikte görünmesi (2026-12-28, dal `claude/affectionate-cray-5nwjzv`, sahibin kararı: "İki öneri bana uyuyor ... profil resmi ise 3. ... yap ve merge et")
+- **Durum:** `BACKEND_CONNECTED` (migration birleştirmeyle uygulanır). Telefonda **denenmedi**.
+- **Profil sayfası (kendi ve başkası):** arkada profil resminin bulanık renkleri, 3D avatar, altında ortada çerçeveli profil resmi, isim, yazı, rozetler, tek şeritte üç sayı. Fotoğraf yoksa temanın duvarı.
+- **Birlikte görünme:** istek ve kabul; en az 200 birliktelik puanı, nişanlı ya da evli; aynı anda tek kişi; duruş ve duvar ilişkiye göre; o an giyilen kıyafetle. Biri kapatınca, arkadaşlık, nişan ya da evlilik bitince kendiliğinden kalkar. Kurallar: RULES.md M.8, belge `docs/PROFILE-PAIRS.md`.
+- **Veritabanı:** `20270228000000_profile_pairs.sql` + geri alma + `local_profile_pairs.py`: yerel Postgres 16'da 47 geçti, 0 kaldı.
+- **Görsel denetim:** web çıktısı masaüstü Chromium'da uydurma sunucu cevaplarıyla: koyu ve açık tema, fotoğrafsız ve uzun isim, evli, arkadaş, istek ve seçme sayfası, İngilizce.
+- **Doğrulanmayan:** telefonda görünüm ve hız (iki canlı avatar), iki gerçek hesapla canlı deneme. El ele ve kol omuza hareketi yok.
+
+## 10hh. Araştırma: nikâhtaki dans ve imza, iki kişilik hareketler (2026-12-28, dal `claude/modest-feynman-6gl7nd`, sahibin isteği: "iki kisinin ortak dans hareketi bizim hareket reposunda var mı ... internetten araştır ... bunlar neler yaz sonra")
 Kod değişmedi. Dosyalar indirilip iki kişinin eklem yerleri ölçüldü ve çizdirildi; uygulamanın avatarlarında henüz denenmedi.
 - **Neden kötü:** `Slow_dance` / `Slow_follow` tek kişilik 2,4 saniyelik bir rumbanın yavaşlatılmış hali ve aynası, eller kodla yerleştirilmiş. `Sign` tuş takımına şifre girme hareketi; çift masanın önünde ayakta, kalem yok, defter (`binder`, x 2.35) çiftin (x ±0.55) önünde değil.
 - **Hareket reposunda (SeedeXR) gerçekten eşli olanlar:** `gestures/affection/kissing-a-shorter-person-*` + `kissing-a-taller-person-*` (7,1 ve 3,7 sn, kareler aynı, başlar 5-10 cm'ye yaklaşıyor); `gestures/greeting/2-people-shaking-hands-part-1/2` (4,4 sn, eller 9 cm). İmza için `postures/seated/male-writing-while-seated` (5 sn). Kucakta taşıma rolleri var ama süreleri farklı. `male-partner-salsa-variation-*` yalnız erkek tarafı, kadın karşılığı yok. Vals ya da slow yok.
@@ -2452,11 +2475,39 @@ Kod değişmedi. Dosyalar indirilip iki kişinin eklem yerleri ölçüldü ve ç
 - **Ücretli:** MocapDancer çift dansları (vals 60 bpm 24,5 sn, romantik 86 bpm 61 sn, tangolar 47-48 $), RamsterZ Couples Anim Pack (86 hareket, 24,99 $, yalnız Unreal). Bu depo herkese açık olduğu için dönüştürülmüş dosyayı koymanın lisansa uyup uymadığı satın almadan önce sorulmalı.
 - **Ücretsiz çift valsi ya da slow bulunamadı.**
 
+## 10hi. Nikâh: kol kola giriş, gerçek imza, öpüşme ve tokalaşma, iki kişilik dans (2026-12-28, dal `claude/modest-feynman-6gl7nd`, sahibin isteği ve birleştirme onayı: "Tamam önerilerinle 4 adımı da yap ve merge et")
+Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dördü kullanıldı.
+- **Giriş:** çift kol kola yürüyor. **İmza (32 sn):** masaya oturuyorlar, defter ve kalem var, sırayla yazıyorlar, mürekkep kalemin ucundan çıkıyor, kamera sayfaya iniyor. **İlan (19 sn):** öpüşme, sonra nikâh memuru masanın arkasından gelip ikisiyle tokalaşıyor. **İlk dans (52 sn):** gerçek bir çiftin salsası, "Notanico Merengue" (CC BY 4.0) ile.
+- **Dosyalar:** `assets/avatars/pairs.glb` (2,2 MB, yalnız nikâh salonunda yüklenir), `tools/avatars/build_pairs.py`, `creator3d/engine/pairs.ts` + `pairData.ts`, `places/engine/ceremony.ts`, `world/rendering/three/register.ts`, `public/media/wedding/merengue.m4a`.
+- **Veritabanı:** `20270301000000_wedding_steps.sql` (yalnız üç adımın süresi) ve geri alma dosyası; `local_places.py` 261/261.
+- **Denenen:** gerçek salon ve avatarlarla dört çift türü (kadın-erkek iki yönde, iki kadın, iki erkek) masaüstünde çizdirildi; web derlemesi iki sanal telefonla açıldı (`tools/live/wedding.mjs`): giriş, imza, evli olma, öpüşme, tokalaşma, dans.
+- **Durum:** `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`. Telefonda **denenmedi**.
+- **Doğrulanması gerekiyor:** salsa ve kol kola yürüyüş CMU Motion Capture verisi; koşulları ikincil kaynaktan biliniyor (CMU'nun sayfası 503 verdi). Mağazaya çıkmadan CMU'nun kendi sayfasından okunmalı.
+- **Açık:** kucakta taşıma ve gerçek bir slow/vals yok (ücretsiz kaynağı bulunamadı); profilde iki kişilik hareketler kullanılmıyor.
+
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-28
-- **Görev:** Araştırma: nikâhtaki dans ve imza, iki kişilik hareketler (bölüm 10he).
-- **Önemli dosyalar:** yalnız `PROJECT_PROGRESS.md`.
-- **Son durum:** kod değişmedi; sahibin seçimi bekleniyor.
+- **Tarih:** 2026-12-28 (yüz kırk dördüncü kayıt)
+- **Görev:** Nikâhta iki kişilik hareketler (bölüm 10hh, 10hi).
+- **Önemli dosyalar:** `tools/avatars/build_pairs.py`, `src/features/places/engine/ceremony.ts`, `supabase/migrations/20270301000000_wedding_steps.sql`
+- **Son durum:** yayına alınıyor; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz kırk üçüncü kayıt)
+- **Görev:** Profil sayfası düzeni ve iki avatarın birlikte görünmesi (bölüm 10hg).
+- **Önemli dosyalar:** `src/features/avatar/pair/`, `src/shared/components/{ProfileHero,ProfileHead,StatCell}.tsx`, `supabase/migrations/20270228000000_profile_pairs.sql`
+- **Son durum:** yayına alınıyor; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz kırk ikinci kayıt)
+- **Görev:** Profil resminin yeri için iki tur örnek (bölüm 10hf).
+- **Önemli dosyalar:** yok (tuval).
+- **Son durum:** sahibi 3. düzeni seçti (bölüm 10hg).
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz kırk birinci kayıt)
+- **Görev:** Odadan ayrılmak ve odayı kapatmak (bölüm 10he).
+- **Önemli dosyalar:** `src/features/world/{screens/WorldScreen.tsx,components/LeaveSheet.tsx,engine/leaving.ts,store/worldSessionStore.ts}`, `supabase/migrations/20270227000000_leave_or_close.sql`, `tools/live/leaving.mjs`
+- **Son durum:** sahibin birleştirme onayı var; telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırkıncı kayıt)

@@ -106,6 +106,9 @@ jobs:
           createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 hr
           node supabase/verification/local_referee.mjs hr none
           node supabase/verification/local_hosted_rooms.mjs hr
+          createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 lc
+          node supabase/verification/local_referee.mjs lc none
+          node supabase/verification/local_leave_or_close.mjs lc
 
   export:
     # The JavaScript bundles Expo Go / EAS Update would load, for both phones. Output stays in the runner's temp folder.

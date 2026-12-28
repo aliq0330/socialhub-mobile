@@ -64,6 +64,14 @@ export default {
       body: '{{sender_name}} sizi {{venue_name}} mekânına davet etti.',
       title: 'Mekân daveti',
     },
+    pair_ask: {
+      body: '{{sender_name}} profillerinizde avatarlarınızın yan yana durmasını istiyor.',
+      title: 'Birlikte görünelim mi?',
+    },
+    pair_accepted: {
+      body: '{{sender_name}} kabul etti. Avatarlarınız artık ikinizin profilinde de yan yana.',
+      title: 'Artık birliktesiniz',
+    },
     wedding_proposal: {
       body: '{{sender_name}} sana evlenme teklif etti!',
       title: 'Sana bir yüzük var',

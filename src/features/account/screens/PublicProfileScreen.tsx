@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { isDemoId } from '@/core/demo';
 import { formatNumber, useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
-import { Badge, Button, EmptyState, ErrorState, IconButton, LoadingState, NavBar, ProfileHero, Screen, Sheet, StatCell, Text } from '@/shared/components';
+import { Badge, Button, EmptyState, ErrorState, IconButton, LoadingState, NavBar, ProfileHead, ProfileHero, Screen, Sheet, StatCell, StatStrip } from '@/shared/components';
 
 import { useMyProfile, useProfileByUsername, useProfileStats } from '../hooks/useAccountData';
 import { usePublicProfileSections } from '../publicProfileSections';
@@ -49,7 +49,7 @@ export function PublicProfileScreen({ username }: { username: string }) {
   const isMine = mine?.id === profile.id;
   const name = profile.displayName ?? profile.username;
   const props = { userId: profile.id, username: profile.username, isMine };
-  const inArea = (area: 'hero' | 'actions' | 'menu' | undefined) =>
+  const inArea = (area: 'hero' | 'badge' | 'actions' | 'menu' | undefined) =>
     sections.filter((s) => s.area === area).map(({ id, component: Section }) => <Section key={id} {...props} />);
   const number = (value: number | undefined) => (value === undefined ? '–' : formatNumber(value));
 
@@ -58,26 +58,22 @@ export function PublicProfileScreen({ username }: { username: string }) {
       <ScrollView contentInsetAdjustmentBehavior="never" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
         <ProfileHero
           name={name}
+          photo={profile.avatarUrl}
           left={<IconButton icon="chevron-left" variant="glass" label={t('common.shared.back')} onPress={goBack} />}
           right={isMine ? null : <IconButton icon="more" variant="glass" label={t('profile.publicProfileScreen.options')} onPress={() => setMenu(true)} />}
         >
           {inArea('hero')}
         </ProfileHero>
         <View style={{ paddingHorizontal: 16, marginTop: -18, gap: 12 }}>
-          <View style={{ gap: 4 }}>
-            <Text variant="title" accessibilityRole="header" numberOfLines={2} style={{ letterSpacing: -1.4 }}>
-              {name}
-            </Text>
-            <Text variant="caption" tone="secondary" style={{ fontSize: 13, lineHeight: 18 }} numberOfLines={4}>
-              {profile.bio || `@${profile.username}`}
-            </Text>
+          <ProfileHead userId={profile.id} name={name} photo={profile.avatarUrl} line={profile.bio || `@${profile.username}`}>
             {isDemoId(profile.id) ? <Badge icon="flask-outline" label={t('common.demo.account')} /> : null}
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {inArea('badge')}
+          </ProfileHead>
+          <StatStrip>
             <StatCell value={number(stats?.friends)} label={t('profile.stats.friends')} />
             <StatCell value={number(stats?.level)} label={t('profile.stats.levelLabel')} />
             {isMine ? <StatCell value={number(stats?.events)} label={t('profile.stats.events')} /> : <StatCell value={number(stats?.mutual)} label={t('profile.stats.mutual')} />}
-          </View>
+          </StatStrip>
           {isMine ? (
             <Button label={t('common.shared.editProfile')} icon="pen" variant="secondary" fullWidth onPress={() => router.push('/edit-profile')} />
           ) : (

@@ -41,7 +41,8 @@ interface Props {
   /** Saves; the answer is what went wrong. */
   onSave: (input: RoomSettingsInput) => Promise<string | null>;
   onRules: (rules: RoomRules) => Promise<string | null>;
-  onCloseRoom: () => Promise<string | null>;
+  /** Asks first, in the sheet that also explains leaving. */
+  onCloseRoom: () => void;
   onLeave: () => void;
 }
 
@@ -140,12 +141,7 @@ export function RoomSettingsSheet({ visible, room, isHost, seats, fixedSeats, pe
             label={t('multiplayer.roomSettingsSheet.closeRoomEveryone')}
             variant="danger"
             icon="trash-outline"
-            onPress={async () => {
-              setBusy(true);
-              const problem = await onCloseRoom();
-              setBusy(false);
-              setError(problem);
-            }}
+            onPress={onCloseRoom}
           />
         ) : null}
         <Button label={t('common.shared.leaveRoom')} variant={isHost ? 'ghost' : 'secondary'} icon="exit-outline" onPress={onLeave} />

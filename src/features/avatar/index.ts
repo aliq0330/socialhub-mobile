@@ -6,18 +6,21 @@ import { PublicAvatarSection } from './components/PublicAvatarSection';
 import { AvatarCreatorScreen as AvatarCreatorScreenBase } from './creator3d/screens/AvatarCreatorScreen';
 import { installFaceLoader } from './creator3d/services/faceService';
 import { manifest } from './manifest';
+import { MyPairBadge, PairBadge } from './pair/components/PairBadge';
 
 // Lists show each person's avatar face (shared `Avatar`).
 installFaceLoader();
 
 const publicProfileSection: PublicProfileSection = { id: 'avatar.preview', order: 10, area: 'hero', component: withSectionGate(manifest.id, PublicAvatarSection) };
+const publicPairBadge: PublicProfileSection = { id: 'avatar.pair', order: 10, area: 'badge', component: withSectionGate(manifest.id, PairBadge) };
 
 export const avatarModule: FeatureModule = {
   manifest,
   contributions: {
     profileHero: [{ id: 'avatar.stage', order: 0, component: withSectionGate(manifest.id, AvatarStage) }],
+    profileBadges: [{ id: 'avatar.pair', order: 0, component: withSectionGate(manifest.id, MyPairBadge) }],
   },
-  extensions: { [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection] },
+  extensions: { [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection, publicPairBadge] },
 };
 
 // For route files (which import through `@/features`) and other modules.

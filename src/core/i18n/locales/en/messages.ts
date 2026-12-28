@@ -377,6 +377,8 @@ export default {
     friend_request_received: '{{sender_name}} sent you a friend request',
     friend_request_accepted: '{{friend_name}} accepted your friend request',
     venue_invite_received: '{{sender_name}} invited you into their room',
+    pair_ask: '{{sender_name}} wants you two to stand together on your profiles',
+    pair_accepted: '{{sender_name}} accepted, your avatars now stand side by side',
     wedding_proposal: '{{sender_name}} has proposed to you',
     wedding_accepted: '{{sender_name}} said yes! You are engaged',
     wedding_declined: '{{sender_name}} declined your proposal, the coins for the ring are back',

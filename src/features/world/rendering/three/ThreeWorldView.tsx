@@ -322,6 +322,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               rig.root.visible = false;
               scene.add(rig.root);
               if (smallPictures()) halveLarge(renderer, rig.root);
+              // where there is a register there is a ceremony: the movements for two are there before the couple comes in
+              if (propsRef.current.register) void rig.ready('Arm_in_arm_lead');
             }
             slot.clip = '';
             slot.ready = true;

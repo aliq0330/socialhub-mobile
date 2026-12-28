@@ -360,7 +360,7 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
         pairs = p;
       },
       () => {
-        fetching = null; // asked again with the next picture
+        setTimeout(() => { fetching = null; }, 4000); // asked again a little later, not with every picture
       },
     );
     return fetching;

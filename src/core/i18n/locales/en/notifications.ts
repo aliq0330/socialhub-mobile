@@ -64,6 +64,14 @@ export default {
       body: '{{sender_name}} invited you to {{venue_name}}.',
       title: 'Venue invite',
     },
+    pair_ask: {
+      body: '{{sender_name}} wants your avatars to stand side by side on your profiles.',
+      title: 'Shown together?',
+    },
+    pair_accepted: {
+      body: '{{sender_name}} accepted. Your avatars now stand side by side on both your profiles.',
+      title: 'You are shown together',
+    },
     wedding_proposal: {
       body: '{{sender_name}} has proposed to you!',
       title: 'A ring for you',

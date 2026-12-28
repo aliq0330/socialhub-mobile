@@ -50,6 +50,9 @@ interface Spot {
 const side = (s: Side): number => (s === 'a' ? -1 : 1);
 const towards = (dx: number, dz: number): number => Math.atan2(dx, dz);
 const facing = (s: Side): number => (s === 'a' ? Math.PI / 2 : -Math.PI / 2);
+/** Names of movements inside the clip file (the others there have an underscore). */
+const KISSING = 'Kissing'; // i18n-ignore: clip name inside the GLB file
+const HANDSHAKE = 'Handshake'; // i18n-ignore: clip name inside the GLB file
 const roleOf = (s: Side, lead: Side): PairRole => (s === lead ? 'lead' : 'follow');
 const GUESTS = Math.PI;
 
@@ -163,7 +166,7 @@ export function registerAt(step: Step, t: number, lead: Side): RegisterNow {
 
 // ---- 3. Husband and wife: the kiss, then the registrar shakes hands with both.
 const KISS = { at: 3.5, from: 0.3, to: 6.7 } as const;
-const kissing = (s: Side, lead: Side): PairPlace => pairPlace('Kissing', roleOf(s, lead), { x: 0, z: ALTAR, rot: facing(lead) });
+const kissing = (s: Side, lead: Side): PairPlace => pairPlace(KISSING, roleOf(s, lead), { x: 0, z: ALTAR, rot: facing(lead) });
 /** Where the registrar stands when she comes round the table. */
 const FRONT = { x: 0, z: 10.7 } as const;
 const SHAKE: Readonly<Record<Side, number>> = { a: 11.6, b: 15.2 };
@@ -174,9 +177,9 @@ function shaking(s: Side): { own: PairPlace; hers: PairPlace } {
   const dx = altar(s).x - FRONT.x;
   const dz = ALTAR - FRONT.z;
   const rot = towards(-dx, -dz);
-  const free = pairPlace('Handshake', 'follow', { x: 0, z: 0, rot });
+  const free = pairPlace(HANDSHAKE, 'follow', { x: 0, z: 0, rot });
   const middle = { x: FRONT.x - free.x, z: FRONT.z - free.z, rot };
-  return { own: pairPlace('Handshake', 'lead', middle), hers: pairPlace('Handshake', 'follow', middle) };
+  return { own: pairPlace(HANDSHAKE, 'lead', middle), hers: pairPlace(HANDSHAKE, 'follow', middle) };
 }
 const shakes = (s: Side, t: number): boolean => t >= SHAKE[s] && t < SHAKE[s] + SHAKE_SECONDS - 0.05;
 function pronounced(s: Side, lead: Side, t: number): Pose {
@@ -244,7 +247,7 @@ export function poseOf(step: Step, t: number, s: Side, lead: Side): Pose | null 
       if (t < FLASHES[0] + 0.07) return stand(PHOTO.x + 0.3 * k, PHOTO.z, GUESTS + 0.3 * k);
       if (t < FLASHES[1] + 0.07) return s === lead ? stand(PHOTO.x + 0.62 * k, PHOTO.z, facing(s) * 0.8, 'kneel') : stand(PHOTO.x + 0.2 * k, PHOTO.z, facing(s) * 0.6, 'kiss');
       // the last picture is taken in the middle of the kiss
-      if (t < FLASHES[2] + 0.07) return held(pairPlace('Kissing', roleOf(s, lead), { x: PHOTO.x, z: PHOTO.z, rot: facing(lead) }), s === lead ? 'Kissing_lead' : 'Kissing_follow', 1 + (t - FLASHES[1]) * 0.8);
+      if (t < FLASHES[2] + 0.07) return held(pairPlace(KISSING, roleOf(s, lead), { x: PHOTO.x, z: PHOTO.z, rot: facing(lead) }), s === lead ? 'Kissing_lead' : 'Kissing_follow', 1 + (t - FLASHES[1]) * 0.8);
       return stand(PHOTO.x + 0.42 * k, PHOTO.z, GUESTS, 'celebrate');
     default:
       return null;

@@ -24,6 +24,11 @@ Nobody is put into a random room any more. Somebody opens a room and runs it, th
 
 - **Opening is free**, one room per person at a time, open for three hours. Coins are asked for a password (100, once per room) and for more hours (six at most). Never for more people. Prices: `place_prices`.
 - **Who keeps order:** the owner and at most two helpers: seats, silence, showing somebody out. The owner alone changes the settings and picks helpers. When the owner leaves, the room goes to a helper; without one it closes after three minutes.
+- **Leaving and closing are two things (2026-12-28).** Guests, and an owner who is alone, go out with one tap on the door. An owner with people inside gets a sheet (`components/LeaveSheet.tsx`, sentences from
+  `engine/leaving.ts`) that says what leaving does (who runs the room then, or that it waits three minutes) and offers to close it for everybody; "Close room" in the settings opens the same sheet. A closing that fails keeps one in the room, with
+  "Try again". The others hear of it at once (`WorldEngine.closed` sends `room_closed`, the relay checks it with the database; the 20 s heartbeat is only the fallback). Who was the last one in a room nobody paid for closes it by leaving
+  (`leave_room`, `20270227000000_leave_or_close.sql`); a lost line is not leaving, then it waits as before. A paid room waits for its owner until its time is over.
+  **The view of the room goes before the room is forgotten** (`useExit` in `WorldScreen.tsx`): the view sends whoever is not in the room to the join page, which used to bring people straight back in. Checks: `local_leave_or_close.mjs`, `tools/live/leaving.mjs`.
 - **Talking seats** are the circles at the top, not chairs of the 3D room: whoever has one walks, dances and sits as they like. The first is the owner's. A free one is taken with a tap, or asked for, as the owner chose. The keepers mute, take
   off and lock. Fewer seats throw nobody off: the surplus closes as it empties. During a wedding ceremony only the couple and the witnesses may talk. When a film starts the keepers are offered to silence the seats with one tap.
 - **Spectators** see themselves see-through; nobody else sees them, they send no position. They hear, write (one message per three seconds) and send emotes, which fly up at the side with their name (six at once, the rest counted as "×12").
@@ -72,9 +77,15 @@ film, stars. Films: the Blender Foundation's open films (CC BY), streamed from t
 - **Ceremony:** the server keeps only the step and its beginning (`weddings.step`, `step_at`; `_wedding_seconds`); every phone works out from that where the couple stands, what it does, where the camera is and what plays
   (`engine/ceremony.ts`): entrance, speech, the two questions (only the one asked can answer; a "no" goes back to the beginning), the witnesses, signatures, "I pronounce you", first dance, bouquet (a guest catches it), photograph, party.
   Guests are led to chairs and may walk about instead. `WorldEngine.setStage` leads people, `scene.shot` is the camera, `scene.crew` the registrar.
-- **After:** certificate on `/wedding`, a card on both profiles, a wish every month. Presents (flowers, gold coin, bracelet) are keepsakes, never coins.
+- **After:** certificate on `/wedding`, a card on both profiles (the two avatars can also stand together there: `docs/PROFILE-PAIRS.md`), a wish every month. Presents (flowers, gold coin, bracelet) are keepsakes, never coins.
 - **Boutique:** fourteen garments cost coins (`creator3d/engine/boutique.ts` = `wardrobe_items` + `place_prices`), everything else stays free. Trying on is free; the server refuses to save a look with something not bought.
-- **Movements:** Yes, Kneel, Sign, Throw, Slow_dance / Slow_follow in `clips.glb`. The two halves of the dance are built for bodies `HOLD_APART` = 0.5 m apart (`build_clips.py` and `ceremony.ts`, a test compares them).
+- **Movements for two** (2026-12-28, `assets/avatars/pairs.glb`, `docs/ANIMATIONS.md`): walking in arm in arm; the kiss; a handshake of the registrar with each of the two; 45 seconds of salsa danced by a real couple.
+  Each half stands at the place it was made for (`pairPlace`) and both are held at the same second (`Pose.held`), so the hands meet on every phone. Before one begins and after it ends bodies blend for a quarter of a second.
+- **Signing** (32 seconds, `sign`): the two sit down at the table, one after the other takes the pen, writes and lays it down. The register, the pen and the ink are drawn by `rendering/three/register.ts`; what is written follows the tip
+  of the pen (`registerAt`; `pairData.ts` is written by the same tool as the movement). The camera goes over the shoulder down to the page.
+- **How long steps take** stands twice: `STEP_SECONDS` in `ceremony.ts` and `_wedding_seconds` (`20270301000000_wedding_steps.sql`); a test compares them. An older app shows its own shorter pictures and waits for the step to end.
+- **Music:** Bridal Chorus, Pachelbel's canon, "Notanico Merengue" for the dance (cut and slowed by 5 % to the couple's step), "There is Romance" for the party. `waltz.m4a` stays for older apps.
+- **Looking at it without a phone:** `node tools/avatars/pictures/ceremony.mjs out.jpg sign:9,18 dance:12 --who ff` (pictures or a film from the real hall), `node tools/live/wedding.mjs` (the whole app, two phones).
 
 ## Not there yet
 A tournament evening in the arcade, booths for groups in the club, a whisper to the neighbour in the cinema. Not seen on a phone: see `PROJECT_PROGRESS.md` 10fz.
