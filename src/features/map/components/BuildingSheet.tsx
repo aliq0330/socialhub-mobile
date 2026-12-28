@@ -212,7 +212,8 @@ export function BuildingSheet({ building, where, picture, me, mine, myPlace, bui
             onChange={setTab}
           />
         ) : null}
-        <ScrollView style={{ maxHeight: height * 0.36 }} contentContainerStyle={{ gap: 14, paddingBottom: 4 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        {/* higher for an agreement, so that its button is in view */}
+        <ScrollView style={{ maxHeight: height * (detail?.deal?.ok && !live ? 0.46 : 0.36) }} contentContainerStyle={{ gap: 14, paddingBottom: 4 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {!detail ? (
             actions.failed ? <Notice tone="error" message={actions.failed.message} /> : <Spinner />
           ) : shown === 'manage' ? (
