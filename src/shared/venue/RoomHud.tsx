@@ -25,6 +25,7 @@ const createStyles = (t: Theme) => ({
   away: { opacity: 0.45 },
   tick: { position: 'absolute' as const, left: 17, bottom: -4, width: 16, height: 16, borderRadius: 8, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.success },
   number: { color: t.colors.onHud, fontSize: 14 },
+  counts: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4 },
   thumbs: { position: 'absolute' as const, gap: 12 },
   flow: { position: 'absolute' as const, gap: 5, alignItems: 'flex-start' as const },
   line: { maxWidth: '100%' as const, paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14, backgroundColor: t.colors.hud },
@@ -45,11 +46,11 @@ export function useBackCloses(open: boolean, close: () => void): void {
   }, [open, close]);
 }
 
-function People({ people, number, spoken, onPress }: { people: readonly HudPerson[]; number: string; spoken: string; onPress: () => void }) {
+function People({ people, number, watching, spoken, onPress }: { people: readonly HudPerson[]; number: string; watching: number; spoken: string; onPress: () => void }) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
-  const shown = width === 0 ? [] : people.slice(0, facesThatFit(width, number.length * 9));
+  const shown = width === 0 ? [] : people.slice(0, facesThatFit(width, number.length * 9 + (watching > 0 ? 34 + String(watching).length * 9 : 0)));
   return (
     <Pressable style={styles.people} onPress={onPress} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessibilityRole="button" accessibilityLabel={spoken}>
       <View style={styles.faces} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
@@ -60,7 +61,11 @@ function People({ people, number, spoken, onPress }: { people: readonly HudPerso
           </View>
         ))}
       </View>
-      <Text variant="captionStrong" numberOfLines={1} style={styles.number}>{number}</Text>
+      <View style={styles.counts}>
+        <Text variant="captionStrong" numberOfLines={1} style={styles.number}>{number}</Text>
+        {watching > 0 ? <Icon name="eye" size={15} color={colors.onHud} /> : null}
+        {watching > 0 ? <Text variant="captionStrong" numberOfLines={1} style={styles.number}>{watching}</Text> : null}
+      </View>
     </Pressable>
   );
 }
@@ -77,6 +82,8 @@ interface TopProps {
   copy?: { label: string; onPress: () => void };
   people: readonly HudPerson[];
   number: string;
+  /** Spectators, shown beside the number of people. */
+  watching?: number;
   spoken: string;
   onPeople: () => void;
   onLeave: () => void;
@@ -91,7 +98,7 @@ interface TopProps {
 }
 
 /** Way out, room, people, the one main step, and the menu: two rows in portrait, one in landscape. */
-export function RoomTop({ layout, insets, wide, beside = false, title, info, copy, people, number, spoken, onPeople, onLeave, onMenu, action, tools, children, onLayout }: TopProps) {
+export function RoomTop({ layout, insets, wide, beside = false, title, info, copy, people, number, watching = 0, spoken, onPeople, onLeave, onMenu, action, tools, children, onLayout }: TopProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -102,7 +109,7 @@ export function RoomTop({ layout, insets, wide, beside = false, title, info, cop
     </View>
   );
   const card = [styles.card, wide ? styles.cardWide : styles.grow];
-  const crowd = <People people={people} number={number} spoken={spoken} onPress={onPeople} />;
+  const crowd = <People people={people} number={number} watching={watching} spoken={spoken} onPress={onPeople} />;
   return (
     <View style={[styles.top, { top: layout.top, paddingLeft: beside && layout.chatWidth ? layout.chatWidth + EDGE : insets.left + EDGE, paddingRight: insets.right + EDGE }]} pointerEvents="box-none" onLayout={onLayout}>
       <View style={styles.row} pointerEvents="box-none">

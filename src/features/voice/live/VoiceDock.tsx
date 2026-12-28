@@ -10,7 +10,7 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Icon, Spinner, Text } from '@/shared/components';
 
 import { ME } from './call';
-import { useVoice } from './useVoice';
+import { useVoice, type Voice } from './useVoice';
 import { VoiceSheet } from './VoiceSheet';
 
 export interface VoiceFace { id: string; name: string; avatarUrl?: string | null }
@@ -45,12 +45,16 @@ const createStyles = (t: Theme) => ({
  * who hears me.
  */
 export function VoiceDock({ roomId, me, here, faces, stamp }: { roomId: string; me: string; /** I belong to the room and it is open. */ here: boolean; faces: readonly VoiceFace[]; stamp: string }) {
+  const available = useIsModuleAvailable('voice');
+  const voice = useVoice({ kind: 'game', id: roomId, here: available && here, others: faces.some((f) => f.id !== me), stamp });
+  return <VoiceDockView voice={voice} me={me} faces={faces} />;
+}
+
+/** The handle over a voice chat somebody else holds (the group's, for the whole app). `title` and `action` go into its sheet. */
+export function VoiceDockView({ voice, me, faces, title, action }: { voice: Voice; me: string; faces: readonly VoiceFace[]; title?: string; action?: { label: string; onPress(): void } }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
-  const available = useIsModuleAvailable('voice');
-  const others = faces.some((f) => f.id !== me);
-  const voice = useVoice(roomId, available && here && others, stamp);
   const { state } = voice;
   const [sheet, setSheet] = useState(false);
 
@@ -131,7 +135,7 @@ export function VoiceDock({ roomId, me, here, faces, stamp }: { roomId: string; 
           </View>
         ) : null}
       </Animated.View>
-      <VoiceSheet visible={sheet} onClose={() => setSheet(false)} voice={voice} state={state} faces={faces} me={me} />
+      <VoiceSheet visible={sheet} onClose={() => setSheet(false)} voice={voice} state={state} faces={faces} me={me} title={title} action={action && { label: action.label, onPress: () => { setSheet(false); action.onPress(); } }} />
     </View>
   );
 }

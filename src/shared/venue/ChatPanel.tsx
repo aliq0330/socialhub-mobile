@@ -61,6 +61,8 @@ interface Props {
   phrases?: readonly string[];
   /** Longest line. */
   max?: number;
+  /** Another heading than that of a room. */
+  title?: string;
 }
 
 function time(iso: string): string {
@@ -83,7 +85,7 @@ export function ChatPanel(props: Props) {
   );
 }
 
-function Panel({ onClose, messages, players, meId, canModerate, onSend, onDelete, muted, onReport, layout, onWriting, phrases, max = MAX }: Props) {
+function Panel({ onClose, messages, players, meId, canModerate, onSend, onDelete, muted, onReport, layout, onWriting, phrases, max = MAX, title }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -126,7 +128,7 @@ function Panel({ onClose, messages, players, meId, canModerate, onSend, onDelete
     >
       {writing ? null : (
         <View style={styles.head}>
-          <Text variant="heading" style={{ flex: 1, fontSize: 18 }} accessibilityRole="header">{t('common.shared.roomChat')}</Text>
+          <Text variant="heading" style={{ flex: 1, fontSize: 18 }} accessibilityRole="header">{title ?? t('common.shared.roomChat')}</Text>
           <IconButton icon="close" label={t('common.shared.close')} onPress={onClose} />
         </View>
       )}

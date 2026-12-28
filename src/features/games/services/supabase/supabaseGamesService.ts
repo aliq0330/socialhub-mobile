@@ -1,5 +1,6 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 
+import { normalizeCreatorConfig } from '../../../avatar/public.ts';
 import { supabaseLive, type OpenLive } from '../../../../core/relay/live.ts';
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import {
@@ -20,7 +21,7 @@ import { SeenAnswers } from '../../../../shared/utils/seen.ts';
 import type { RaceGame } from '../../games/raceJudge.ts';
 import { sendRun } from '../sendRun.ts';
 import { TableLink } from '../../table/link.ts';
-import { NO_CREWS, crewCall, mapCrewState, type CrewAction, type CrewState } from '../../engine/crews.ts';
+import { NO_CREWS, crewCall, mapCrewLine, mapCrewState, type CrewAction, type CrewEmote, type CrewLine, type CrewState } from '../../engine/crews.ts';
 import { mapGameError } from '../errors.ts';
 import type { GamesService, RealtimeStatus } from '../gamesService.ts';
 
@@ -198,6 +199,29 @@ export class SupabaseGamesService implements GamesService {
   }
   crewDo(action: CrewAction) {
     return this.rpc(...crewCall(action), mapCrewState);
+  }
+  crewGlance() {
+    return this.rpc('game_crew_glance', {}, mapCrewState);
+  }
+  crewAvatars() {
+    return this.rpc('game_crew_avatars', {}, (v) => Object.fromEntries(Object.entries((v ?? {}) as Record<string, unknown>).map(([id, c]) => [id, normalizeCreatorConfig(c)])));
+  }
+  crewChat(after: number) {
+    return this.rpc('game_crew_chat', { after }, (v) => list(v).map(mapCrewLine));
+  }
+  crewSay(body: string) {
+    return this.rpc('game_crew_post', { message: body }, mapCrewLine);
+  }
+  crewLive(crewId: string, on: { line(l: CrewLine): void; changed(): void; status(live: boolean): void }) {
+    const channel = this.hints(`crew:${crewId}`, {
+      events: ['message', 'crew', 'membership'],
+      onEvent: (event, payload) => (event === 'message' ? on.line(mapCrewLine(payload)) : on.changed()),
+      onStatus: (s) => on.status(s === 'connected'),
+    });
+    return () => channel.close();
+  }
+  crewStage(crewId: string, onPacket: (raw: unknown) => void) {
+    return this.live ? this.live<CrewEmote>(`crew:${crewId}:stage`, onPacket) : null;
   }
   crewInvite(userId: string) {
     return this.rpc('game_crew_invite', { target: userId }, String);

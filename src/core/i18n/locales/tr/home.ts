@@ -33,7 +33,6 @@ export default {
     empty: 'Şu an kimse yok, ilk siz girin',
     next: 'Sonraki mekân',
     inviteFriends: 'Arkadaş çağır',
-    roomName: '{{name}} · {{venue}}',
     somewhere: 'içeride',
   },
   header: {

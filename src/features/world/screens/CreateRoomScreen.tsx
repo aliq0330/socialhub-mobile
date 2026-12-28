@@ -1,57 +1,52 @@
 import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
-import { useStyles, type Theme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
 import { useFriends } from '@/features/friends';
 import { useOpenVenueTypes } from '@/features/venues';
 import { newId } from '@/shared/utils/id';
-import { ActionMenu, Button, IconButton, ImageTile, ListGroup, ListRow, Notice, Screen, SectionHeader, Segmented, Text, TextField, Toggle } from '@/shared/components';
+import { ActionMenu, Button, ImageTile, ListGroup, ListRow, Notice, Screen, SectionHeader, Segmented, Text, TextField, Toggle } from '@/shared/components';
 
 import type { RoomSummary } from '../engine/ports';
+import { SEAT_CHOICES, seatsAtFirst, watchersAtMost } from '../engine/seats';
 import { worldLayouts } from '../layouts';
-import { HoursPicker, WalletLine } from '../components/RoomTime';
-import { costsNothing, hoursPrice, useRoomPrices, useWorldContext } from '../hooks';
+import { WalletLine } from '../components/RoomTime';
+import { useRoomPrices, useWorldContext } from '../hooks';
 import { useWorldSessionStore } from '../store/worldSessionStore';
 
 /** The most friends one new room invites on its own. */
 const INVITE_LIMIT = 30;
 
-const createStyles = (t: Theme) => ({
-  stepper: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
-  count: { minWidth: 24, textAlign: 'center' as const, color: t.colors.text, fontSize: 16, fontWeight: '700' as const },
-});
-
 /**
- * Create a room in a venue. Capacity and access are validated again by the backend. A password can be set afterwards in
- * the room's settings.
+ * Opens a room of one's own: who may enter, how many may talk, whether spectators are welcome. Free; only a password costs coins. The backend
+ * checks everything again, and the size belongs to the venue.
  */
 export function CreateRoomScreen({ venueId: initialVenue }: { venueId: string }) {
   const t = useT();
-  const styles = useStyles(createStyles);
   const { services, me, live } = useWorldContext();
   const setJoined = useWorldSessionStore((s) => s.setJoined);
   const types = useOpenVenueTypes();
   const client = useQueryClient();
-  const shop = useRoomPrices();
-  const { pending, balance } = shop;
-  const [hours, setHours] = useState(1);
+  const { prices, pending, balance } = useRoomPrices();
   /** One id until it has worked: pressing again after a lost answer is not paid twice. */
   const request = useRef<string | null>(null);
   const friends = useFriends();
   const [venueId, setVenueId] = useState(initialVenue);
-  const prices = costsNothing(venueId) ? null : shop.prices;
-  const price = hoursPrice(prices, hours);
   const layout = worldLayouts.get(venueId);
   // Until something is typed the name follows my profile, which may still be loading when the page opens.
   const [typed, setName] = useState<string | null>(null);
   const name = typed ?? t('multiplayer.createRoomScreen.sRoom', { displayName: me.displayName });
-  const [capacity, setCapacity] = useState(layout?.capacity.default ?? 10);
-  const [access, setAccess] = useState<Exclude<RoomSummary['access'], 'password'>>('friends');
+  const [access, setAccess] = useState<RoomSummary['access']>('public');
+  const [password, setPassword] = useState('');
+  /** Null: what the venue opens with. */
+  const [chosen, setSeats] = useState<number | null>(null);
+  const seats = chosen ?? seatsAtFirst(venueId);
+  const [seatFree, setSeatFree] = useState(true);
+  const [watch, setWatch] = useState(true);
+  const price = access === 'password' ? (prices?.room_password ?? null) : null;
   const [invite, setInvite] = useState(true);
   const [chat, setChat] = useState(true);
   const [picking, setPicking] = useState(false);
@@ -60,17 +55,17 @@ export function CreateRoomScreen({ venueId: initialVenue }: { venueId: string })
 
   if (!layout) return <Screen><Notice tone="error" title={t('multiplayer.createRoomScreen.unknownPlace')} message={t('multiplayer.createRoomScreen.venueMapYet')} /></Screen>;
 
-  const max = layout.capacity.max;
-  const size = Math.min(capacity, max);
+  const people = layout.capacity.default;
   const venue = types.find((v) => v.definition.id === venueId)?.definition.name ?? venueId;
 
   const submit = async () => {
     if (name.trim().length < 1) return setError(t('multiplayer.createRoomScreen.giveRoomName'));
+    if (access === 'password' && password.length < 4) return setError(t('multiplayer.createRoomScreen.passwordTooShort'));
     setBusy(true);
     setError(null);
     request.current ??= newId();
-    const r = await services.rooms.createRoom({ venueId, name: name.trim(), capacity: size, access, chat, ...(price !== null ? { hours, request: request.current, expected: price } : {}) });
-    if (!r.ok || r.value.room.hostId === me.userId) void client.invalidateQueries({ queryKey: ['economy'] });
+    const r = await services.rooms.createRoom({ venueId, name: name.trim(), capacity: people, access, chat, seats, seatFree, watch, request: request.current, expected: price ?? 0, ...(access === 'password' ? { password } : {}) });
+    if (price !== null) void client.invalidateQueries({ queryKey: ['economy'] });
     if (!r.ok) {
       if (r.code !== 'network') request.current = null;
       if (r.code === 'price_changed') void client.invalidateQueries({ queryKey: ['world', services.mode, 'prices'] });
@@ -80,22 +75,14 @@ export function CreateRoomScreen({ venueId: initialVenue }: { venueId: string })
     // The room is open either way: an invitation that fails (blocked, rate limit) does not stop the host going in.
     if (invite && live) await Promise.all((friends.data ?? []).slice(0, INVITE_LIMIT).map((f) => services.admin.invite(r.value.room.id, f.userId)));
     setBusy(false);
-    setJoined(r.value);
+    setJoined(r.value, access === 'password' ? password : null);
     router.replace(ROUTES.worldRoom(r.value.room.id));
   };
 
   return (
-    <Screen gap={12} footer={<Button label={price !== null ? t('multiplayer.roomTime.openFor', { count: price }) : t('multiplayer.createRoomScreen.open')} loading={busy} disabled={pending || (price !== null && balance < price)} onPress={() => void submit()} />}>
-      <ImageTile source={venueCardArt(venueId)} height={160} title={venue} subtitle={t('multiplayer.createRoomScreen.chosenVenue')} onPress={() => setPicking(true)} accessibilityLabel={t('multiplayer.createRoomScreen.changeVenue', { venue })} />
+    <Screen gap={12} footer={<Button label={price !== null ? t('multiplayer.createRoomScreen.passwordPrice', { count: price }) : t('multiplayer.createRoomScreen.open')} loading={busy} disabled={(access === 'password' && pending) || (price !== null && balance < price)} onPress={() => void submit()} />}>
+      <ImageTile source={venueCardArt(venueId)} height={160} title={venue} subtitle={t('multiplayer.createRoomScreen.size', { people, watchers: watchersAtMost(venueId) })} onPress={() => setPicking(true)} accessibilityLabel={t('multiplayer.createRoomScreen.changeVenue', { venue })} />
       <TextField label={t('common.shared.roomName')} icon="pencil" value={name} onChangeText={setName} maxLength={60} />
-      {prices ? (
-        <>
-          <SectionHeader flush title={t('multiplayer.roomTime.howLong')} />
-          <HoursPicker hours={hours} onChange={(h) => { request.current = null; setHours(h); }} prices={prices} />
-          <Text variant="caption" tone="secondary">{t('multiplayer.roomTime.rule')}</Text>
-          <WalletLine balance={balance} price={price ?? 0} />
-        </>
-      ) : null}
       <SectionHeader flush title={t('multiplayer.createRoomScreen.whoJoin')} />
       <Segmented
         accessibilityLabel={t('multiplayer.createRoomScreen.whoJoin')}
@@ -105,27 +92,25 @@ export function CreateRoomScreen({ venueId: initialVenue }: { venueId: string })
           { value: 'public', label: t('multiplayer.createRoomScreen.everyone') },
           { value: 'friends', label: t('common.shared.friends') },
           { value: 'invite', label: t('multiplayer.roomsListScreen.invited') },
+          { value: 'password', label: t('multiplayer.roomsListScreen.password') },
         ]}
       />
+      {access === 'password' ? <TextField label={t('common.shared.password')} value={password} onChangeText={setPassword} secure maxLength={64} /> : null}
+      {price !== null ? <WalletLine balance={balance} price={price} /> : null}
+      {venueId === 'wedding-registry-office' ? null : (
+        <>
+          <SectionHeader flush title={t('multiplayer.seats.title')} />
+          <Segmented accessibilityLabel={t('multiplayer.seats.count')} value={String(seats)} onChange={(v) => setSeats(Number(v))} options={SEAT_CHOICES.map((n) => ({ value: String(n), label: String(n) }))} />
+          <Text variant="caption" tone="secondary">{t('multiplayer.seats.countHint')}</Text>
+        </>
+      )}
       <ListGroup>
-        <ListRow
-          icon="people"
-          title={t('multiplayer.createRoomScreen.limit')}
-          subtitle={t('multiplayer.createRoomScreen.atMost', { max })}
-          trailing={
-            <View style={styles.stepper}>
-              <IconButton icon="minus" label={t('multiplayer.createRoomScreen.less')} disabled={size <= 2} onPress={() => setCapacity(size - 1)} />
-              <Text variant="bodyStrong" style={styles.count} accessibilityLiveRegion="polite">
-                {size}
-              </Text>
-              <IconButton icon="plus" label={t('multiplayer.createRoomScreen.more')} disabled={size >= max} onPress={() => setCapacity(size + 1)} />
-            </View>
-          }
-        />
+        <ListRow icon="mic" title={t('multiplayer.seats.freeToggle')} subtitle={t(seatFree ? 'multiplayer.seats.freeOn' : 'multiplayer.seats.freeOff')} trailing={<Toggle value={seatFree} onValueChange={setSeatFree} accessibilityLabel={t('multiplayer.seats.freeToggle')} />} />
+        <ListRow icon="eye" title={t('multiplayer.watch.allow')} subtitle={t('multiplayer.watch.allowHint')} trailing={<Toggle value={watch} onValueChange={setWatch} accessibilityLabel={t('multiplayer.watch.allow')} />} />
         <ListRow icon="mail" title={t('multiplayer.createRoomScreen.inviteFriends')} subtitle={t('multiplayer.createRoomScreen.inviteFriendsHint')} trailing={<Toggle value={invite} onValueChange={setInvite} accessibilityLabel={t('multiplayer.createRoomScreen.inviteFriends')} />} />
         <ListRow icon="chatbubble-ellipses-outline" title={t('multiplayer.createRoomScreen.chat')} subtitle={chat ? t('multiplayer.createRoomScreen.chatOn') : t('multiplayer.createRoomScreen.chatOff')} trailing={<Toggle value={chat} onValueChange={setChat} accessibilityLabel={t('multiplayer.createRoomScreen.chat')} />} />
       </ListGroup>
-      {size > 25 ? <Notice tone="warning" title={t('multiplayer.createRoomScreen.largeRoom')} message={t('multiplayer.createRoomScreen.roomsAbove25PeopleBeen')} /> : null}
+      <Notice tone="info" title={t('multiplayer.createRoomScreen.free')} message={t('multiplayer.createRoomScreen.freeHint')} />
       {error ? <Notice tone="error" title={t('multiplayer.createRoomScreen.couldCreateRoom')} message={error} /> : null}
       <ActionMenu
         visible={picking}
@@ -139,7 +124,7 @@ export function CreateRoomScreen({ venueId: initialVenue }: { venueId: string })
             selected: v.definition.id === venueId,
             onPress: () => {
               setVenueId(v.definition.id);
-              setCapacity(worldLayouts.get(v.definition.id)!.capacity.default);
+              setSeats(null);
             },
           }))}
       />

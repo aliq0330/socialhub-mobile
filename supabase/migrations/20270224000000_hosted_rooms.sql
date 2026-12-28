@@ -895,6 +895,17 @@ begin
 end;
 $$;
 
+-- The avatars of my group: whoever plays together sees each other as they are, friends or not (as in a room).
+create or replace function public.game_crew_avatars() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := public._game_me();
+begin
+  return (select coalesce(jsonb_object_agg(a.user_id, a.creator_config), '{}'::jsonb) from public.game_crew_members mine
+    join public.game_crew_members m on m.crew_id = mine.crew_id join public.avatars a on a.user_id = m.user_id
+   where mine.user_id = me and a.creator_config is not null and (a.user_id = me or not public.is_blocked_between(a.user_id, me)));
+end;
+$$;
+
 create or replace function public.can_use_crew_topic(topic text) returns boolean
 language sql stable security definer set search_path = '' as $$
   select case when topic ~ '^crew:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
@@ -1055,7 +1066,7 @@ revoke all on function public._room_shape(), public._room_changed(uuid), public.
   public._crew_json(public.game_crews, uuid), public._crew_state(boolean), public._wedding_in(uuid, boolean) from public, anon, authenticated;
 revoke all on function public.room_seats(uuid), public.room_seat(uuid, text, uuid, integer), public.room_set(uuid, integer, boolean, boolean, boolean, boolean), public.room_watchers(uuid), public.room_wait(uuid, boolean),
   public.enter_room(uuid, text, boolean), public.room_open(text, text, text, uuid, integer, boolean, boolean, integer, text, jsonb), public.room_password(uuid, text, uuid, integer), public.wedding_enter(uuid), public.wedding_watch(uuid),
-  public.game_crew_post(text), public.game_crew_chat(bigint), public.can_use_crew_topic(text), public.game_crew_state(), public.game_crew_glance(), public.room_channel_role(text), public.voice_access(text) from public, anon;
+  public.game_crew_post(text), public.game_crew_chat(bigint), public.game_crew_avatars(), public.can_use_crew_topic(text), public.game_crew_state(), public.game_crew_glance(), public.room_channel_role(text), public.voice_access(text) from public, anon;
 grant execute on function public.room_seats(uuid), public.room_seat(uuid, text, uuid, integer), public.room_set(uuid, integer, boolean, boolean, boolean, boolean), public.room_watchers(uuid), public.room_wait(uuid, boolean),
   public.enter_room(uuid, text, boolean), public.room_open(text, text, text, uuid, integer, boolean, boolean, integer, text, jsonb), public.room_password(uuid, text, uuid, integer), public.wedding_enter(uuid), public.wedding_watch(uuid),
-  public.game_crew_post(text), public.game_crew_chat(bigint), public.can_use_crew_topic(text), public.game_crew_state(), public.game_crew_glance(), public.room_channel_role(text), public.voice_access(text) to authenticated;
+  public.game_crew_post(text), public.game_crew_chat(bigint), public.game_crew_avatars(), public.can_use_crew_topic(text), public.game_crew_state(), public.game_crew_glance(), public.room_channel_role(text), public.voice_access(text) to authenticated;

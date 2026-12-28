@@ -27,9 +27,11 @@ const ICON_BOX = 56;
  * State and the button gesture of the emote wheel. A tap on the button opens it and it stays open; pressing the button and sliding
  * onto a slice sends on release. Native gesture recogniser, so the left thumb can keep holding the joystick.
  */
-export function useEmoteWheel(geometry: WheelGeometry, onPick: (emoteId: string) => void) {
+export function useEmoteWheel(geometry: WheelGeometry, onPick: (emoteId: string) => void, onlyEmoji = false) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<WheelTab>('emoji');
+  const [page, setTab] = useState<WheelTab>('emoji');
+  // who watches without a body has only the first page
+  const tab = onlyEmoji ? 'emoji' : page;
   const [hot, setHot] = useState(-1);
   const live = useRef({ geometry, onPick, tab });
   live.current = { geometry, onPick, tab };
@@ -88,7 +90,7 @@ export function useEmoteWheel(geometry: WheelGeometry, onPick: (emoteId: string)
     },
   });
 
-  return { open, tab, setTab, hot, setHot, close, toggle, choose, drag };
+  return { open, tab, setTab, onlyEmoji, hot, setHot, close, toggle, choose, drag };
 }
 
 export type EmoteWheelState = ReturnType<typeof useEmoteWheel>;
@@ -133,13 +135,13 @@ export function EmoteWheel({ wheel, geometry }: { wheel: EmoteWheelState; geomet
   if (!wheel.open) return null;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <View style={{ position: 'absolute', left: centreX - TABS_WIDTH / 2, top: tabsTop, width: TABS_WIDTH }}>
+      {wheel.onlyEmoji ? null : <View style={{ position: 'absolute', left: centreX - TABS_WIDTH / 2, top: tabsTop, width: TABS_WIDTH }}>
         <Segmented
           options={(['emoji', 'moves', 'dances'] as const).map((value) => ({ value, label: t(TAB_LABEL[value]) }))}
           value={wheel.tab}
           onChange={wheel.setTab}
         />
-      </View>
+      </View>}
       <GestureDetector gesture={gesture}>
         <View collapsable={false} style={{ position: 'absolute', left: centreX - mid, top: centreY - mid, width: size, height: size }}>
           <Svg width={size} height={size}>

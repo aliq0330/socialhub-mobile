@@ -31,6 +31,7 @@ export default {
     describing: 'Describe the word in writing: your voice is off until the turn ends',
     watching: 'Spectators only listen until the match is over',
     waiting: 'The match is starting, the voice comes in a moment',
+    listening: 'You have no talking seat: you are only listening',
   },
   problem: {
     denied: 'The microphone is not allowed. You can allow it in the settings of your phone.',

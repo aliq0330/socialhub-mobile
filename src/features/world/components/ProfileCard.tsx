@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { useStyles, type Theme } from '@/core/theme';
-import { Avatar, Badge, Button, Text } from '@/shared/components';
+import { ActionList, Avatar, Badge, Button, Text, type MenuAction } from '@/shared/components';
 
 import type { PlayerInfo } from '../engine/types';
 
@@ -21,6 +21,8 @@ interface Props {
   onClose: () => void;
   /** Host/moderator tools. Undefined when the viewer cannot moderate. */
   moderation?: { onMute: () => void; onKick: () => void; onBan: () => void };
+  /** Their seat, and whether they help me keep order: what I may change, on top of the rest. */
+  extra?: readonly MenuAction[];
   /** Real accounts only: the demo bots have no profile page. */
   canOpenProfile: boolean;
   /** Called just before another screen opens over the room (the phone turns back to portrait). */
@@ -30,7 +32,7 @@ interface Props {
 }
 
 /** Profile card shown when you approach or tap a player. Private messages go through the Messages tab. */
-export function ProfileCard({ player, onClose, moderation, canOpenProfile, onLeaveRoomView, onReport }: Props) {
+export function ProfileCard({ player, onClose, moderation, extra = [], canOpenProfile, onLeaveRoomView, onReport }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   return (
@@ -47,6 +49,7 @@ export function ProfileCard({ player, onClose, moderation, canOpenProfile, onLea
             </View>
           </View>
           <View style={styles.actions}>
+            {extra.length > 0 ? <ActionList actions={extra} onClose={onClose} /> : null}
             {canOpenProfile && player.username ? (
               <Button
                 label={t('multiplayer.profileCard.viewProfile')}

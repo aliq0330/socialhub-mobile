@@ -109,7 +109,7 @@ export function useClubPlace(c: PlaceContext): PlaceView {
   };
 
   const self = c.frame?.self ?? null;
-  const standing = !!self && self.movement !== 'sit';
+  const standing = !!self && !c.ghost && self.movement !== 'sit';
   const onFloor = standing && Math.abs(self.x) < FLOOR && Math.abs(self.z) < FLOOR;
   // "Hands up": everybody who stands does it, wherever they are.
   const hands = club?.handsAt ?? null;
@@ -149,9 +149,9 @@ export function useClubPlace(c: PlaceContext): PlaceView {
     banner: club ? <NowPlaying club={club} meId={c.me.userId} onOpen={() => setSheet('desk')} onLike={() => void act('like')} /> : null,
     actions: (
       <>
-        {atBar ? <ThumbButton icon="cafe" label={t('places.treat.order')} onPress={() => setSheet('treat')} /> : null}
-        {atDesk ? <ThumbButton main icon="music" label={club?.dj?.id === c.me.userId ? t('places.club.desk') : t('places.club.goUp')} onPress={() => setSheet('desk')} /> : null}
-        {onFloor ? <ThumbButton main icon="sparkles" label={t('places.club.dance')} onPress={dance} /> : null}
+        {atBar && !c.ghost ? <ThumbButton icon="cafe" label={t('places.treat.order')} onPress={() => setSheet('treat')} /> : null}
+        {atDesk && !c.ghost ? <ThumbButton main icon="music" label={club?.dj?.id === c.me.userId ? t('places.club.desk') : t('places.club.goUp')} onPress={() => setSheet('desk')} /> : null}
+        {onFloor && !c.ghost ? <ThumbButton main icon="sparkles" label={t('places.club.dance')} onPress={dance} /> : null}
       </>
     ),
     overlay: (
@@ -170,7 +170,7 @@ export function useClubPlace(c: PlaceContext): PlaceView {
     menu: [
       { key: 'desk', icon: 'music', label: t('places.club.desk'), onPress: () => setSheet('desk') },
       { key: 'music', icon: music ? 'volume-off' : 'music', label: t(music ? 'places.club.mute' : 'places.club.unmute'), onPress: () => setMusic((m) => !m) },
-      { key: 'treat', icon: 'cafe', label: t('places.treat.order'), onPress: () => setSheet('treat') },
+      ...(c.ghost ? [] : [{ key: 'treat', icon: 'cafe' as const, label: t('places.treat.order'), onPress: () => setSheet('treat') }]),
     ],
   };
 }

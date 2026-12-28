@@ -387,6 +387,7 @@ export default {
     wedding_anniversary: 'Month {{months}} of your marriage with {{sender_name}}, congratulations',
     wedding_engagement_ended: '{{sender_name}} broke off the engagement',
     wedding_ended: '{{sender_name}} ended your marriage',
+    room_place: 'There is a place in {{room_name}}, you can enter now',
     place_record_beaten: '{{name}} beat your record, take your place back',
     home_knock: '{{sender_name}} is knocking at your home',
     home_door_open: '{{friend_name}} lets you in, you can visit now',

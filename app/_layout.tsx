@@ -11,7 +11,7 @@ import { useNativeUiAppearance, useStackScreenOptions } from '@/core/navigation'
 import { OfflineBanner, startNetworkMonitor } from '@/core/network';
 import { AppProviders } from '@/core/providers/AppProviders';
 import { useAppFonts, useTheme } from '@/core/theme';
-import { AuthErrorScreen, AuthLoadingScreen, InboxRuntime, useAccountRuntime, useAuthState, usePresenceHeartbeat } from '@/features';
+import { AuthErrorScreen, AuthLoadingScreen, CrewRuntime, InboxRuntime, useAccountRuntime, useAuthState, usePresenceHeartbeat } from '@/features';
 import { GuestGate } from '@/features/account/public';
 import { useT } from '@/core/i18n';
 import { startTelemetry } from '@/services';
@@ -127,7 +127,7 @@ function RootStack() {
           <Stack.Screen name="games/solo/index" options={{ title: t('games.local.title') }} />
           <Stack.Screen name="games/result/[sessionId]" options={{ title: t('games.results.screenTitle') }} />
           <Stack.Screen name="games/together/[userId]" options={{ title: t('games.together.title') }} />
-          <Stack.Screen name="games/group" options={{ title: t('games.group.title') }} />
+          <Stack.Screen name="games/group" options={{ title: t('games.group.title'), headerShown: false }} />
           <Stack.Screen name="games/history" options={{ title: t('games.history.title') }} />
           <Stack.Screen name="games/solo/subway" options={{ headerShown: false }} />
           <Stack.Screen name="games/solo/racing" options={{ headerShown: false }} />
@@ -181,6 +181,8 @@ function RootStack() {
       </Stack>
       {/* Lists and badges stay live on every screen; a banner says what just arrived. */}
       {status === 'signedIn' ? <InboxRuntime /> : null}
+      {/* The voice of my group goes on while I look at other pages. */}
+      {status === 'signedIn' ? <CrewRuntime /> : null}
       <OfflineBanner />
     </>
   );

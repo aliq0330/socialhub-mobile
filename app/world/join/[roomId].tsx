@@ -3,6 +3,6 @@ import { useLocalSearchParams } from 'expo-router';
 import { WorldJoinRoomScreen } from '@/features';
 
 export default function Route() {
-  const { roomId, wait } = useLocalSearchParams<{ roomId: string; wait?: string }>();
-  return <WorldJoinRoomScreen roomId={roomId ?? ''} wait={wait === '1'} />;
+  const { roomId, watch, v } = useLocalSearchParams<{ roomId: string; watch?: string; v?: string }>();
+  return <WorldJoinRoomScreen roomId={roomId ?? ''} watch={watch === '1'} venueId={v} />;
 }

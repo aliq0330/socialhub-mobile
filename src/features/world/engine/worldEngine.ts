@@ -270,7 +270,8 @@ export class WorldEngine {
    * Returns false, with a notice, when the seat is taken, reserved for the ceremony party, or cannot be reached.
    */
   goToSeat(seatId: string): boolean {
-    if (this.watching) return false;
+    // a spectator sits nowhere but before a film, and only on their own screen
+    if (this.watching && this.cfg.joined.room.venueId !== 'cinema-hall') return false;
     const seat = this.layout.seats.find((s) => s.id === seatId);
     if (!seat) return false;
     if (this.local.movement === 'sit' && this.local.seatId === seatId) return false;

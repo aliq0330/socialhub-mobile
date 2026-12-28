@@ -45,6 +45,9 @@ export const PARTY_SEATS = 4;
 /** What a room of each venue opens with. */
 export const seatsAtFirst = (venueId: string): number => (venueId === 'nightclub' ? 6 : venueId === 'cinema-hall' ? 4 : 8);
 
+/** Spectators a room of each venue has places for. */
+export const watchersAtMost = (venueId: string): number => (venueId === 'cafe' ? 28 : venueId === 'nightclub' || venueId === 'game-arcade' ? 34 : 30);
+
 type Raw = Record<string, unknown>;
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');

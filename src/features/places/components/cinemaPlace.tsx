@@ -172,6 +172,7 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
   const line = video ? video.title : phase === 'on' && film ? t('places.cinema.running', { title: film.title }) : nextFilm && next ? (wait < 600_000 ? t('places.cinema.soon', { title: nextFilm.title, time: countdown(wait) }) : t('places.cinema.next', { title: nextFilm.title, time: formatTime(new Date(next.startsAt)) })) : canChoose ? t('places.youtube.invite') : t('places.cinema.hostChooses');
   return {
     quiet: watching,
+    showing: on,
     clear: watching && video ? { ...box, height: box.height + (chatOpen ? DESK + 6 : 0) } : null,
     scene: {
       film: watching ? { screen: SCREEN, onScreen: setRect, fit: video ? box : null } : null,
@@ -187,7 +188,7 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
     ),
     actions: (
       <>
-        {Math.hypot(self.x - SNACKS.x, self.z - SNACKS.z) < SNACKS.reach ? <ThumbButton icon="cafe" label={t('places.treat.snacks')} onPress={() => setSheet('treat')} /> : null}
+        {!c.ghost && Math.hypot(self.x - SNACKS.x, self.z - SNACKS.z) < SNACKS.reach ? <ThumbButton icon="cafe" label={t('places.treat.snacks')} onPress={() => setSheet('treat')} /> : null}
         {canChoose && !on ? <ThumbButton main={sitting} icon="video" label={t('places.youtube.choose')} onPress={() => setSheet('programme')} /> : null}
         {!sitting && on && !c.engine?.walkingToSeat ? <ThumbButton main icon="video" label={t('places.cinema.sitAndWatch')} onPress={sitAndWatch} /> : null}
         {sitting && away && on ? <ThumbButton main icon="eye" label={t('places.cinema.watch')} onPress={() => setAway(false)} /> : null}
@@ -235,7 +236,7 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
     ),
     menu: [
       { key: 'programme', icon: 'video', label: t(cinema && !cinema.open ? 'places.youtube.title' : 'places.cinema.programme'), onPress: () => setSheet('programme') },
-      { key: 'treat', icon: 'cafe', label: t('places.treat.snacks'), onPress: () => setSheet('treat') },
+      ...(c.ghost ? [] : [{ key: 'treat', icon: 'cafe' as const, label: t('places.treat.snacks'), onPress: () => setSheet('treat') }]),
     ],
   };
 }

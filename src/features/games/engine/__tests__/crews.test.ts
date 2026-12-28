@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { GAME_MANIFESTS } from '../catalog.ts';
-import { crewBlocked, crewCall, crewFit, crewGames, crewOpens, crewRange, crewSides, mapCrewState, type Crew, type CrewAction } from '../crews.ts';
+import { addCrewLines, crewBlocked, crewCall, crewFit, crewGames, crewOpens, crewRange, crewSides, mapCrewState, readCrewEmote, type Crew, type CrewAction, type CrewLine } from '../crews.ts';
 
 const game = (id: string) => GAME_MANIFESTS.find((g) => g.id === id)!;
 const raw = (n: number, over: object = {}) => ({
@@ -76,5 +76,19 @@ describe('groups before a game', () => {
       assert.ok(head, name);
       assert.deepEqual(Object.keys(args).toSorted(), head[1]!.split(',').map((x) => x.trim().split(' ')[0]!).filter(Boolean).toSorted(), name);
     }
+  });
+
+  it('an emote counts only from somebody else of the group', () => {
+    const c = crew(2);
+    assert.deepEqual(readCrewEmote({ u: 'p1', a: 'dance', n: 3, more: 1 }, c, 'p0'), { u: 'p1', a: 'dance', n: 3 });
+    for (const bad of [null, 'x', { u: 'p0', a: 'dance', n: 1 }, { u: 'stranger', a: 'dance', n: 1 }, { u: 'p1', a: 'x'.repeat(33), n: 1 }, { u: 'p1', a: 'dance' }]) assert.equal(readCrewEmote(bad, c, 'p0'), null);
+  });
+
+  it('lines of the chat stand once and in order, whichever way they came', () => {
+    const line = (id: number) => ({ id }) as CrewLine;
+    const some = addCrewLines([line(2)], [line(3), line(1), line(2), line(0)]);
+    assert.deepEqual(some.map((l) => l.id), [1, 2, 3]);
+    assert.equal(addCrewLines(some, [line(3)]), some);
+    assert.equal(addCrewLines([], Array.from({ length: 130 }, (_, n) => line(n + 1))).length, 100);
   });
 });

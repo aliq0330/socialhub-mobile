@@ -15,19 +15,29 @@ export async function liveDb(database, port, functions = {}) {
   let turn = 0;
   const db = () => pool[(turn += 1) % pool.length];
   const admin = async (sql) => { const { out, err } = await db().sql(sql); const c = errCode(err); if (c) throw new Error(c); return out; };
+  /** Functions that answer with a table: PostgREST sends its rows as a list. */
+  const tables = new Map();
+  const tableOf = async (fn) => {
+    if (!tables.has(fn)) tables.set(fn, /^[a-z_0-9]+$/.test(fn) && (await admin(`select coalesce(bool_or(p.proretset and t.typtype = 'c' or p.proretset and p.prorettype = 'record'::regtype), false) from pg_proc p join pg_type t on t.oid = p.prorettype where p.pronamespace = 'public'::regnamespace and p.proname = '${fn}';`)) === 't');
+    return tables.get(fn);
+  };
   const call = async (role, uid, fn, args = {}) => {
-    const { out, err } = await db().sql(`begin; set local role ${role}; do $c$ begin perform set_config('request.jwt.claim.sub', '${uid ?? ''}', true); end $c$; select public.${fn}(${list(args)}); commit;`);
+    const what = (await tableOf(fn)) ? `coalesce(jsonb_agg(to_jsonb(x)), '[]') from public.${fn}(${list(args)}) x` : `public.${fn}(${list(args)})`;
+    const { out, err } = await db().sql(`begin; set local role ${role}; do $c$ begin perform set_config('request.jwt.claim.sub', '${uid ?? ''}', true); end $c$; select ${what}; commit;`);
     const code = errCode(err);
     return code ? { error: code } : { value: rows(out) };
   };
   const asked = [];
-  /** Just enough of PostgREST for a screen to open: whole rows of one table by equality, as that person. */
+  /** Just enough of PostgREST for a screen to open: the columns of one table by equality, as that person. */
   const rest = async (uid, req) => {
     const u = new URL(req.url, 'http://x');
     const name = u.pathname.split('/').pop();
     if (req.method !== 'GET' || !/^[a-z_]+$/.test(name)) return Response.json([]);
-    const where = [...u.searchParams].filter(([k, v]) => /^[a-z_]+$/.test(k) && v.startsWith('eq.')).map(([k, v]) => `x.${k}::text = ${lit(v.slice(3))}`);
-    const { out, err } = await db().sql(`begin; set local role authenticated; do $c$ begin perform set_config('request.jwt.claim.sub', '${uid ?? ''}', true); end $c$; select coalesce(jsonb_agg(x), '[]') from (select * from public.${name} x ${where.length ? `where ${where.join(' and ')}` : ''} limit 50) x; commit;`);
+    const asked = u.searchParams.get('select') ?? '*';
+    // `a`, `name:a`, `name:a->>key`
+    const columns = /^[a-z_0-9, :>-]+$/.test(asked) ? asked.split(',').map((c) => c.trim().replace(/^([a-z_0-9]+):([a-z_0-9]+)(?:->>([a-z_0-9]+))?$/, (_, as, from, key) => `${from}${key ? `->>'${key}'` : ''} as ${as}`)).join(', ') : '*';
+    const where = [...u.searchParams].filter(([k, v]) => /^[a-z_]+$/.test(k) && /^(eq\.|in\.\()/.test(v)).map(([k, v]) => (v.startsWith('eq.') ? `x.${k}::text = ${lit(v.slice(3))}` : `x.${k}::text in (${v.slice(4, -1).split(',').map((o) => lit(o.replace(/^"|"$/g, ''))).join(',')})`));
+    const { out, err } = await db().sql(`begin; set local role authenticated; do $c$ begin perform set_config('request.jwt.claim.sub', '${uid ?? ''}', true); end $c$; select coalesce(jsonb_agg(x), '[]') from (select ${columns} from public.${name} x ${where.length ? `where ${where.join(' and ')}` : ''} limit 50) x; commit;`);
     const list = errCode(err) ? [] : rows(out);
     return req.headers.accept?.includes('object') ? (list[0] ? Response.json(list[0]) : Response.json({ code: 'PGRST116', message: 'none' }, { status: 406 })) : Response.json(list);
   };

@@ -604,7 +604,7 @@ end $function$
 create trigger room_participants_owner after insert on public.room_participants for each row execute function public._room_owner_back();
 
 drop function if exists public.room_open(text, text, text, uuid, integer, boolean, boolean, integer, text, jsonb), public.room_password(uuid, text, uuid, integer), public.room_seats(uuid), public.room_seat(uuid, text, uuid, integer),
-  public.room_set(uuid, integer, boolean, boolean, boolean, boolean), public.room_watchers(uuid), public.room_wait(uuid, boolean), public.enter_room(uuid, text, boolean), public.game_crew_post(text), public.game_crew_chat(bigint),
+  public.room_set(uuid, integer, boolean, boolean, boolean, boolean), public.room_watchers(uuid), public.room_wait(uuid, boolean), public.enter_room(uuid, text, boolean), public.game_crew_post(text), public.game_crew_chat(bigint), public.game_crew_avatars(),
   public.can_use_crew_topic(text), public.wedding_watch(uuid), public.game_crew_glance(), public._wedding_in(uuid, boolean), public._crew_state(boolean), public.room_channel_role(text), public._room_shape(), public._room_password_guard(), public._club_seat(), public._room_gone(), public._watching_guard(), public._watching_chat(), public._crew_hint(),
   public._open_hosted(uuid, text, text, text, text, integer, boolean, boolean, uuid, integer, jsonb), public._enter_room(uuid, uuid, text, boolean), public._seat_greet(uuid, uuid), public._room_talkers(uuid), public._room_seats_json(uuid, uuid),
   public._seat_free(public.virtual_rooms, uuid), public._seat_mine(public.virtual_rooms, uuid, integer), public._wedding_seat(uuid, uuid), public._watching(uuid, uuid), public._room_changed(uuid);

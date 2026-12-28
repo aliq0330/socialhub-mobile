@@ -251,6 +251,8 @@ console.log('== the group');
   await as(m, 'game_crew_join', { crew_code: made.crew.code });
   const msg = await as(l, 'game_crew_post', { message: '  hazır mıyız?  ' });
   check('a message', msg.body === 'hazır mıyız?' && msg.user_id === l, msg);
+  await sql(`insert into public.avatars (user_id, character_type, body_model_id, creator_config) values ('${l}', 'creator3d', 'creator3d.male', '{"schemaVersion":3,"sex":"male"}'::jsonb)`);
+  check('the group sees each other as they are, friends or not', (await as(m, 'game_crew_avatars'))[l]?.sex === 'male' && Object.keys(await as(o, 'game_crew_avatars')).length === 0);
   const read = await as(m, 'game_crew_chat');
   check('read from the moment one came', read.length === 1 && read[0].id === msg.id, read);
   check('and only what is new', (await as(m, 'game_crew_chat', { after: msg.id })).length === 0);
@@ -271,7 +273,7 @@ console.log('== who may not');
     ('_enter_room','_open_hosted','_seat_greet','_room_talkers','_room_seats_json','_room_changed','_reconcile_room','_crew_json','_crew_state','_wedding_in','_room_state','_join_room','_open_private','_sweep_rooms') and has_function_privilege('authenticated', p.oid, 'execute')`);
   check('no helper can be called by a phone', priv.length === 0, priv);
   const anon = await sql(`select coalesce(jsonb_agg(p.proname), '[]') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in
-    ('room_open','enter_room','room_seat','room_seats','room_set','room_watchers','room_wait','room_password','wedding_enter','wedding_watch','game_crew_glance','game_crew_post','game_crew_chat','game_crew_state','voice_access','room_channel_role') and has_function_privilege('anon', p.oid, 'execute')`);
+    ('room_open','enter_room','room_seat','room_seats','room_set','room_watchers','room_wait','room_password','wedding_enter','wedding_watch','game_crew_glance','game_crew_post','game_crew_chat','game_crew_avatars','game_crew_state','voice_access','room_channel_role') and has_function_privilege('anon', p.oid, 'execute')`);
   check('nothing without a login', anon.length === 0, anon);
   check('tables stay closed', await sql("select has_table_privilege('authenticated','public.room_waits','select') or has_table_privilege('authenticated','public.game_crew_messages','select') or has_column_privilege('authenticated','public.virtual_rooms','rev','select')") === 'f');
 }

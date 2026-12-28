@@ -27,6 +27,7 @@ export const END_MESSAGES: Record<EndReason, string> = {
   get replaced() { return translate('multiplayer.connectionBanner.joinedRoomAnotherDeviceSo'); },
   get banned() { return translate('common.shared.bannedRoom'); },
   get removed() { return translate('multiplayer.connectionBanner.longerRoom'); },
+  get watch_off() { return translate('multiplayer.connectionBanner.watchOff'); },
   get failed() { return translate('multiplayer.connectionBanner.connectionCouldRestored'); },
 };
 

@@ -92,7 +92,7 @@ export function useWeddingPlace(c: PlaceContext): PlaceView {
 
   // Whoever still stands about when the couple comes in is led to a chair: everybody to another one, the carpet stays free.
   const takeSeat = () => {
-    if (!c.frame || !engine || !w || mine !== null || c.frame.self.movement === 'sit') return;
+    if (!c.frame || !engine || !w || c.ghost || mine !== null || c.frame.self.movement === 'sit') return;
     const taken = new Set(c.frame.others.map((o) => o.seatId));
     const free = guestSeats(engine.layout.seats).filter((id) => !taken.has(id));
     const standing = [me, ...c.frame.others.filter((o) => o.movement !== 'sit' && o.userId !== a && o.userId !== b).map((o) => o.userId)].sort();
@@ -169,7 +169,7 @@ export function useWeddingPlace(c: PlaceContext): PlaceView {
     banner: step === 'gather' ? <Waiting w={w} mine={mine} busy={busy === 'start'} onStart={() => void act('start')} onDress={() => { c.leaveView(); router.push(ROUTES.weddingClothes); }} /> : null,
     actions: (
       <>
-        {mine === null ? <ThumbButton icon="gift" label={t('places.wedding.gifts.title')} onPress={() => setGift(true)} /> : null}
+        {mine === null && !c.ghost ? <ThumbButton icon="gift" label={t('places.wedding.gifts.title')} onPress={() => setGift(true)} /> : null}
         {led && away ? <ThumbButton main icon="video" label={t('places.wedding.watch')} onPress={() => setAway(false)} /> : null}
       </>
     ),
@@ -198,7 +198,7 @@ export function useWeddingPlace(c: PlaceContext): PlaceView {
                 {step === 'witness' && witness >= 0 && w.signed[witness] ? <View style={styles.bar}><Icon name="check" size={18} color={colors.onHud} /><Text variant="captionStrong" style={styles.onHud}>{t('places.wedding.witnessed')}</Text></View> : null}
                 {mine !== null && (step === 'dance' || step === 'bouquet' || step === 'photo') ? <Button label={t('places.wedding.skip')} variant="secondary" compact loading={busy === 'skip'} onPress={() => void act('skip')} /> : null}
                 {mine === null && !canSign ? <Button label={t('places.wedding.roam')} variant="secondary" compact icon="walk" onPress={() => setAway(true)} /> : null}
-                {mine === null && !canSign ? <Button label={t('multiplayer.interactions.clap')} variant="secondary" compact icon="sparkles" onPress={() => c.engine?.emote('clap')} /> : null}
+                {mine === null && !canSign ? <Button label={t('multiplayer.interactions.clap')} variant="secondary" compact icon="sparkles" onPress={() => c.engine?.emote(c.ghost ? 'celebrate' : 'clap')} /> : null}
               </View>
             )}
           </View>
@@ -207,7 +207,7 @@ export function useWeddingPlace(c: PlaceContext): PlaceView {
       </>
     ),
     menu: [
-      ...(mine === null ? [{ key: 'gift', icon: 'gift' as const, label: t('places.wedding.gifts.title'), onPress: () => setGift(true) }] : []),
+      ...(mine === null && !c.ghost ? [{ key: 'gift', icon: 'gift' as const, label: t('places.wedding.gifts.title'), onPress: () => setGift(true) }] : []),
       { key: 'music', icon: music ? ('volume-off' as const) : ('music' as const), label: t(music ? 'places.club.mute' : 'places.club.unmute'), onPress: () => setMusic((m) => !m) },
       page,
     ],

@@ -51,11 +51,16 @@ export function useWeddingAction() {
     },
     [client, refresh],
   );
-  /** Into the hall: the couple opens it, everybody else comes in. */
+  /** Into the hall: the couple opens it, everybody else comes in, as a spectator when every place is taken. */
   const enter = useCallback(
     async (wedding: string) => {
-      const r = await run(`enter:${wedding}`, () => weddings.enter(wedding));
-      if ('value' in r && r.value) router.push(ROUTES.worldJoin(r.value));
+      let watch = false;
+      const r = await run(`enter:${wedding}`, async () => {
+        const inside = await weddings.enter(wedding);
+        watch = !inside.ok && inside.code === 'room_full';
+        return watch ? weddings.watch(wedding) : inside;
+      });
+      if ('value' in r && r.value) router.push({ pathname: ROUTES.worldJoin(r.value), params: watch ? { watch: '1' } : {} });
     },
     [run],
   );

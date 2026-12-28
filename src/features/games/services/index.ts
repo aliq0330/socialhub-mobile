@@ -15,7 +15,7 @@ const throughRelay: LivePictures = <P extends object>(topic: string, onPacket: (
     url: roomsUrl,
     topic,
     onPacket,
-    hold: topic.endsWith(':ghost') || topic.endsWith(':lobby') ? 0 : 64,
+    hold: topic.endsWith(':ghost') || topic.endsWith(':lobby') || topic.endsWith(':stage') ? 0 : 64,
     getAccessToken: async () => (await supabase?.auth.getSession())?.data.session?.access_token ?? null,
   });
 

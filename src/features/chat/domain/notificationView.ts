@@ -64,6 +64,7 @@ const LOOKS: Record<string, NotificationLook> = {
   wedding_anniversary: { icon: 'heart', accent: 2 },
   wedding_engagement_ended: { icon: 'heart', accent: 2 },
   wedding_ended: { icon: 'heart', accent: 2 },
+  room_place: { icon: 'mail', accent: 0 },
   place_record_beaten: { icon: 'trophy', accent: 5 },
   level_up: { icon: 'trophy', accent: 5 },
   gift_received: { icon: 'gift', accent: 5 },
@@ -101,6 +102,7 @@ export function notificationRoute(n: Pick<ChatNotification, 'type' | 'params' | 
     case 'crew_match':
     case 'game_invite':
       return id('room_id') ? ROUTES.gameRoom(id('room_id')!) : null;
+    case 'room_place':
     case 'venue_invite_received':
       return id('room_id') ? ROUTES.worldJoin(id('room_id')!) : null;
     case 'friend_request_received':

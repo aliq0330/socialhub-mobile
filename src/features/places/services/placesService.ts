@@ -108,6 +108,8 @@ export const weddings = {
     callPlace('wedding_plan', { starts: p.starts.toISOString(), witness_a: p.witnessA, witness_b: p.witnessB, access_mode: p.access, invited: p.invited, request, expected }, nothing),
   /** The room of the hall, opened by the couple if it is not open yet. */
   enter: (wedding: string): Promise<PlaceResult<string>> => callPlace('wedding_enter', { wedding }, (v) => String((v as { room_id?: unknown } | null)?.room_id ?? '')),
+  /** The same when the hall is full: as a spectator. */
+  watch: (wedding: string): Promise<PlaceResult<string>> => callPlace('wedding_watch', { wedding }, (v) => String((v as { room_id?: unknown } | null)?.room_id ?? '')),
   now: (room: string): Promise<PlaceResult<WeddingNow | null>> => callPlace('wedding_now', { venue_room: room }, readNow),
   act: (room: string, act: string): Promise<PlaceResult<WeddingNow | null>> => callPlace('wedding_do', { venue_room: room, act }, readNow),
   gift: (room: string, item: string, request: string, expected: number): Promise<PlaceResult<WeddingNow | null>> => callPlace('wedding_do', { venue_room: room, act: 'gift', item, request, expected }, readNow),

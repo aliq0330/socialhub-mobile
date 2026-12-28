@@ -18,7 +18,7 @@ const createStyles = (t: Theme) => ({
 });
 
 /** Who is in the voice chat, who is talking, and what I want to hear. */
-export function VoiceSheet({ visible, onClose, voice, state, faces, me }: { visible: boolean; onClose: () => void; voice: Voice; state: VoiceState; faces: readonly VoiceFace[]; me: string }) {
+export function VoiceSheet({ visible, onClose, voice, state, faces, me, title, action }: { visible: boolean; onClose: () => void; voice: Voice; state: VoiceState; faces: readonly VoiceFace[]; me: string; title?: string; /** A way to where this conversation lives. */ action?: { label: string; onPress(): void } }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const [report, setReport] = useState<string | null>(null);
@@ -28,7 +28,7 @@ export function VoiceSheet({ visible, onClose, voice, state, faces, me }: { visi
     state.mutes.includes(p.id) ? t('voice.chat.mutedByMe') : state.speaking.includes(p.id) ? t('voice.chat.talking') : !p.near ? t('voice.chat.notNow') : p.mic ? t('voice.chat.micOpen') : p.deaf ? t('voice.chat.notListening') : t('voice.chat.micClosed');
   return (
     <>
-      <Sheet visible={visible && report === null} title={t('voice.chat.title')} onClose={onClose} scroll>
+      <Sheet visible={visible && report === null} title={title ?? t('voice.chat.title')} onClose={onClose} scroll>
         {state.restricted ? <Notice tone="warning" message={t('voice.chat.restricted')} /> : state.note ? <Notice tone="info" message={t(`voice.note.${state.note}`)} /> : null}
         {state.problem ? <Notice tone={state.problem === 'idle' ? 'info' : 'warning'} message={t(`voice.problem.${state.problem}`)} /> : null}
         <Button label={state.mic === 'off' ? t('voice.chat.openMic') : t('voice.chat.closeMic')} icon={state.mic === 'off' ? 'mic-outline' : 'mic-off-outline'} variant={state.mic === 'off' ? 'primary' : 'secondary'} loading={state.mic === 'opening'} disabled={state.restricted} onPress={() => voice.setMic(state.mic === 'off')} />
@@ -54,6 +54,7 @@ export function VoiceSheet({ visible, onClose, voice, state, faces, me }: { visi
           </View>
         ))}
         {others.length === 0 ? <Text variant="body" tone="secondary">{t('voice.chat.alone')}</Text> : null}
+        {action ? <Button label={action.label} variant="secondary" onPress={action.onPress} /> : null}
         <Text variant="caption" tone="muted">{t('voice.chat.privacy')}</Text>
       </Sheet>
       {report && report !== me ? <ReportSheet visible onClose={() => setReport(null)} targetKind="user" targetId={report} /> : null}

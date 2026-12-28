@@ -13,9 +13,7 @@ import { useOpenVenueTypes } from '@/features/venues';
 import { Button, FaceStack, IconButton, Text } from '@/shared/components';
 
 import { useLiveVenues } from '../hooks/useLiveVenues';
-import { useWorldContext } from '../hooks/useWorldContext';
 import { worldLayouts } from '../layouts';
-import { useWorldSessionStore } from '../store/worldSessionStore';
 
 /** The venues the home screen shows one after another; the dark theme opens with the night. */
 const ORDER = {
@@ -50,11 +48,7 @@ export function HomeHero() {
   const tabBar = useTabBarSpace();
   const types = useOpenVenueTypes();
   const live = useLiveVenues();
-  const { services, me } = useWorldContext();
-  const setJoined = useWorldSessionStore((s) => s.setJoined);
   const [index, setIndex] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
 
   const venues = (isDark ? ORDER.dark : ORDER.light).filter((id) => types.some((v) => v.definition.id === id) && worldLayouts.get(id));
   const count = venues.length;
@@ -75,17 +69,6 @@ export function HomeHero() {
         : names.length === 2
           ? t('home.hero.twoFriends', { first: names[0]!, second: names[1]!, spot })
           : t('home.hero.manyFriends', { name: names[0]!, count: names.length - 1, spot });
-
-  const enter = async () => {
-    setBusy(true);
-    setProblem(null);
-    const layout = worldLayouts.get(venueId)!;
-    const result = await services.rooms.quickJoin(venueId, layout.capacity.default, t('home.hero.roomName', { name: me.displayName, venue: def.name }));
-    setBusy(false);
-    if (!result.ok) return setProblem(result.message);
-    setJoined(result.value);
-    router.push(ROUTES.worldRoom(result.value.room.id));
-  };
 
   return (
     <View style={[styles.root, { height }]}>
@@ -116,11 +99,11 @@ export function HomeHero() {
         <View style={styles.who}>
           {friends.length > 0 ? <FaceStack size={40} max={2} people={friends.map((f) => ({ id: f.userId, name: f.name, uri: f.avatarUrl }))} /> : null}
           <Text variant="body" style={{ flex: 1 }} numberOfLines={2}>
-            {problem ?? who}
+            {who}
           </Text>
         </View>
         <View style={styles.actions}>
-          <Button label={t('home.hero.enter')} icon="arrow-right" height={60} flex loading={busy} onPress={() => void enter()} />
+          <Button label={t('home.hero.enter')} icon="arrow-right" height={60} flex onPress={() => router.push(ROUTES.worldVenue(venueId))} />
           <IconButton icon="people" size={60} label={t('home.hero.inviteFriends')} onPress={() => router.push(ROUTES.friends)} />
         </View>
       </View>
