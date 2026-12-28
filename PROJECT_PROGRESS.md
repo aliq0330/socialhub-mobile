@@ -2195,7 +2195,14 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (yerel Postgres 16: 305/305) + masaüstü Chromium'da görüntülendi.
 - **Doğrulanması gerekiyor:** telefonda hiç denenmedi: akıcılık, bellek, ısınma, yükleme süresi; en ağır ikisi kafe (135 MB) ve oyun salonu (138 MB).
 
-## 10gd. Android'de odanın altındaki boş şerit (2026-12-28, dal `claude/upbeat-dijkstra-0yt40t`, sahibin isteği ve birleştirme onayı: "Kalıcı çözümü uygula ve merge et")
+## 10gd. Uygulamadan çıkınca karakter hemen kaybolmuyor (2026-12-28, dal `claude/keen-newton-59x0pk`, sahibin isteği ve birleştirme onayı: "Mekanlardan çıkınca karekter neden hemen yok oluyor çevrimdışı yazıyor ... Evet olur yap merge et")
+- **Neden:** uygulama arka plana geçince bağlantı kapanıyor, sunucu kişiyi bekletmeden listeden siliyordu; iPhone'da bildirim veya Denetim Merkezi açmak da (`inactive`) çıkış sayılıyordu.
+- **Yapılan:** karakter 60 sn yerinde kalır, adının ve kişi listesinin yanında "Uzakta" yazar; dönünce kaldığı yerden sürer. `inactive` artık bağlantıyı kapatmaz. Dönüşte "Çevrimdışı" yerine "yeniden bağlanıyor" yazar. "Odadan ayrıl" ve atılma eskisi gibi anındadır. Evlerdeki ziyaretler de aynı yolu kullanır. Ayrıntı: `docs/ROOMS-SERVER.md`.
+- **Sınır:** uygulamayı tamamen kapatan kişi de en çok 60 sn "Uzakta" görünebilir. Bağlantı kendiliğinden koparsa bekletme yoktur.
+- **Test:** `tsc` temiz (uygulama + oda sunucusu); `npm test` 3319/3319; `tools/rooms/relay-check.mjs` 35/35 (gerçek Worker yerelde, 60 sn gerçekten beklendi). Bu betik önceden bozulmuştu (`starshipHall` adı kalkmış), düzeltildi. Yerel lint: 5 hata, hepsi kurulmamış alt paketlerden (`enkaz`, `server/voice`).
+- Durum: `CODE_COMPLETE` + `UNIT_TESTED`. **Doğrulanması gerekiyor:** gerçek iPhone'da çıkış ve dönüş.
+
+## 10ge. Android'de odanın altındaki boş şerit (2026-12-28, dal `claude/upbeat-dijkstra-0yt40t`, sahibin isteği ve birleştirme onayı: "Kalıcı çözümü uygula ve merge et")
 - **Gözlem (sahibin ekran görüntüsü, Xiaomi Mi 13, kafe):** 3D görüntü ekranın sonuna inmiyor, altta tema arka planı (`#190C42`) yaklaşık 80 birim görünüyor.
 - **Neden:** `WorldScreen` ölçüyü `useWindowDimensions`tan alıyordu; şeridin yüksekliği durum çubuğu + gezinme tuşlarına uyuyor (telefonda ölçülmedi, çıkarım).
 - **Yapılan:** ortak `useScreenArea` (`src/shared/hooks`): kökün `onLayout` ölçüsü, ilk yerleşime kadar pencere ölçüsü. Mekân odaları ve ev ziyareti (`WorldScreen`), ev düzenleyici (`HomeEditorScreen`); bekleme salonları (`LobbyHallView`) aynı işi kendi yapıyordu, ortak olana geçti. Kural: RULES.md C.13.
@@ -2203,9 +2210,15 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulanması gerekiyor:** Mi 13'te ve başka Android telefonda; ev düzenleyici ve bekleme salonu ayrıca açılıp bakılmadı.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-28 (yüz on beşinci kayıt)
-- **Görev:** Android'de odanın altındaki boş şerit (bölüm 10gd).
+- **Tarih:** 2026-12-28 (yüz on altıncı kayıt)
+- **Görev:** Android'de odanın altındaki boş şerit (bölüm 10ge).
 - **Önemli dosyalar:** `src/shared/hooks/useScreenArea.ts`, `src/features/world/screens/WorldScreen.tsx`, `src/features/homes/screens/HomeEditorScreen.tsx`, `src/features/games/kit/lobby/LobbyHallView.tsx`, `RULES.md` C.13
+- **Son durum:** bölüm 10ge; sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz on beşinci kayıt)
+- **Görev:** Uygulamadan çıkınca karakter 60 sn "Uzakta" bekliyor (bölüm 10gd).
+- **Önemli dosyalar:** `server/rooms/src/index.ts`, `src/features/world/engine/{relayProtocol,worldEngine,playerManager,connection}.ts`, `src/features/world/hooks/useWorldEngine.ts`, `docs/ROOMS-SERVER.md`
 - **Son durum:** bölüm 10gd; sahip birleştirmeyi onayladı; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**

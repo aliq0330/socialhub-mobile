@@ -196,6 +196,12 @@ export class WorldEngine {
   // ---- app / network signals -----------------------------------------------------------------------
 
   appBackgrounded(): void {
+    if (this.connection.isLive) {
+      // The character stays for a while where it is; it must not freeze in the middle of a step.
+      if (this.local.movement !== 'sit') this.local = { ...this.local, movement: 'idle' };
+      const pkt = this.sender.poll(this.now(), this.local, true);
+      if (pkt) this.cfg.transport.sendAway?.(pkt);
+    }
     this.run({ type: 'background', now: this.now() });
   }
   appForegrounded(): void {
@@ -592,7 +598,7 @@ export class WorldEngine {
     },
     onPresence: (members: readonly PresenceMember[]) => {
       if (this.stopped) return;
-      const { joined, left } = this.players.syncPresence(members, (id) => this.roster.get(id));
+      const { joined, left, returned } = this.players.syncPresence(members, (id) => this.roster.get(id));
       // Big rooms send less often (load grows with the square of the room). A caller that fixed `sync` explicitly keeps its own rate.
       if (!this.cfg.sync) this.sender.setIntervalMs(moveIntervalForRoomSize(this.players.count + 1));
       for (const id of left) {
@@ -604,7 +610,7 @@ export class WorldEngine {
         if (!this.roster.get(id)) void this.refreshRoster();
       }
       // A newcomer needs to see us immediately, not at the next heartbeat.
-      if (joined.length > 0) this.flush(true);
+      if (joined.length > 0 || returned) this.flush(true);
     },
     onMove: (raw: unknown) => {
       if (this.stopped) return;

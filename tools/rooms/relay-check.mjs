@@ -8,7 +8,7 @@ import http from 'node:http';
 import path from 'node:path';
 
 import { TopicLine } from '../../src/core/relay/topicLine.ts';
-import { starshipHall } from '../../src/features/games/games/starship/lobby/plan.ts';
+import { PLAN as starshipHall } from '../../src/features/games/games/starship/lobby/plan.ts';
 import { encodeLobby, readLobby } from '../../src/features/games/kit/lobby/walk.ts';
 import { decodeGhost, encodeGhost } from '../../src/features/games/games/racing/engine/ghost.ts';
 import { readPacket } from '../../src/features/games/games/sketch/view/ink.ts';
@@ -17,6 +17,8 @@ import { frame } from '../../src/features/world/engine/relayProtocol.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const ROOM = 'cccccccc-0000-4000-8000-000000000003';
+/** A second room, where somebody goes away at the start and nobody helps: the whole minute is waited for there. */
+const ROOM2 = 'cccccccc-0000-4000-8000-000000000004';
 const uid = (n) => `aaaaaaaa-0000-4000-8000-00000000000${n}`;
 const token = (n) => `eyJh.${Buffer.from(JSON.stringify({ sub: uid(n) })).toString('base64url')}.sig`;
 const members = new Set([uid(1), uid(2), uid(3)]);
@@ -31,7 +33,7 @@ const supabase = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     const { topic, sending } = JSON.parse(body);
     const allowed = {
-      '/rest/v1/rpc/can_use_room_channel': () => topic === `room:${ROOM}`,
+      '/rest/v1/rpc/can_use_room_channel': () => topic === `room:${ROOM}` || topic === `room:${ROOM2}`,
       '/rest/v1/rpc/can_use_subway_ghost': () => topic === `game:${ROOM}:ghost`,
       '/rest/v1/rpc/can_use_game_topic': () => topic === `game:${ROOM}`,
       '/rest/v1/rpc/can_use_draw_topic': () => topic.startsWith(`game:${ROOM}:draw:`) && (!sending || topic.endsWith(sub)),
@@ -69,13 +71,16 @@ const until = async (cond, ms = 3000) => {
   return false;
 };
 
-function phone(n, epoch = 1) {
-  const p = { status: [], members: [], moves: [], emotes: [], controls: [] };
+function phone(n, epoch = 1, room = ROOM) {
+  const p = { status: [], members: [], away: [], moves: [], emotes: [], controls: [] };
   p.t = new CloudflareRelayTransport({ url: URL_WS, getAccessToken: async () => token(n) });
   p.open = () =>
-    p.t.open(ROOM, { userId: uid(n), epoch }, {
+    p.t.open(room, { userId: uid(n), epoch }, {
       onStatus: (s) => p.status.push(s),
-      onPresence: (m) => (p.members = m.map((x) => x.userId).sort()),
+      onPresence: (m) => {
+        p.members = m.map((x) => x.userId).sort();
+        p.away = m.filter((x) => x.away).map((x) => x.userId);
+      },
       onMove: (m) => p.moves.push(m),
       onEmote: (m) => p.emotes.push(m),
       onControl: (c) => p.controls.push(c),
@@ -104,6 +109,16 @@ try {
     return false;
   })());
 
+  const watcher = phone(1, 1, ROOM2);
+  const sleeper = phone(2, 1, ROOM2);
+  await watcher.open();
+  await sleeper.open();
+  await until(() => watcher.members.length === 2);
+  sleeper.t.sendAway(move(2, 1));
+  await sleeper.t.close();
+  const sleptAt = Date.now();
+  check('somebody whose app goes to the background stays, marked as away', await until(() => watcher.away.includes(uid(2)) && watcher.members.length === 2 && watcher.moves.length === 1));
+
   const a = phone(1);
   const b = phone(2);
   await a.open();
@@ -125,6 +140,34 @@ try {
     http.get(`http://127.0.0.1:${PORT}/room/${ROOM}`, { headers: { Connection: 'Upgrade', Upgrade: 'websocket' } }, (r) => done(r.statusCode)).on('error', () => done(0));
   });
   check('a connection without a token is refused', noToken === 401);
+
+  const goesAway = async () => {
+    b.t.sendAway(move(2, 5));
+    await b.t.close();
+    return until(() => a.away.includes(uid(2)));
+  };
+  await goesAway();
+  const late = phone(3);
+  await late.open();
+  check('a newcomer is told where the one who is away stands', await until(() => late.away.includes(uid(2)) && late.moves.some((m) => m.u === uid(2) && m.s === 5)));
+  await late.t.close();
+  await until(() => a.members.length === 2);
+  await b.open();
+  check('coming back ends it, without having left', await until(() => a.away.length === 0 && a.members.length === 2));
+  await b.t.close();
+  check('leaving the room is seen at once', await until(() => a.members.length === 1, 1500));
+  await b.open();
+  await until(() => a.members.length === 2);
+  await goesAway();
+  members.delete(uid(2));
+  a.t.sendControl({ type: 'kicked', userId: uid(2) });
+  check('somebody who is away can be removed', await until(() => a.members.length === 1));
+  members.add(uid(2));
+  await b.open();
+  await until(() => a.members.length === 2 && b.members.length === 2);
+  b.moves.length = 0;
+  a.t.sendMove(move(1, 2));
+  await until(() => b.moves.length === 1);
 
   const c = await raw(3);
   await until(() => b.members.length === 3);
@@ -223,6 +266,10 @@ try {
   check('the biggest sheet arrives whole and the game accepts it', (await until(() => viewer.got.length === 2)) && readPacket(viewer.got[1])?.strokes.length === 500);
   await sleep(300);
   check('a viewer cannot draw', drawer.got.length === 0);
+
+  check('the one who is away is still there before the minute is over', Date.now() - sleptAt > 57_000 || watcher.members.length === 2);
+  check('and is gone after it', (await until(() => watcher.members.length === 1, 75_000)) && Date.now() - sleptAt > 59_000 && Date.now() - sleptAt < 75_000);
+  await watcher.t.close();
 
   // The server goes away and comes back: the line must return without anybody's help.
   const port = PORT;

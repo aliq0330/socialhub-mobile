@@ -144,6 +144,9 @@ export class CloudflareRelayTransport implements WorldTransport {
   sendEmote(packet: EmotePacket): void {
     if (this.joined) this.raw(frame('e', packet));
   }
+  sendAway(packet: MovePacket): void {
+    if (this.joined) this.raw(frame('w', packet));
+  }
   sendControl(event: ControlEvent): void {
     if (this.joined) this.raw(frame('c', event));
   }

@@ -68,6 +68,7 @@ describe('connection state machine', () => {
     c.dispatch({ type: 'transport_up', now: 1 });
     assert.deepEqual(types(c.dispatch({ type: 'background', now: 1000 })), ['cancel_retry', 'stop_heartbeat', 'close']);
     assert.equal(c.phase, 'suspended');
+    assert.equal(c.publicState, 'reconnecting', 'leaving the app is not being offline');
     assert.equal(c.isLive, false);
     assert.deepEqual(c.dispatch({ type: 'foreground', now: 20_000 }), [{ type: 'cancel_retry' }, { type: 'open', rejoin: false }]);
 

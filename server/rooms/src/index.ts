@@ -7,6 +7,7 @@
  * the app listens on Supabase Realtime instead.
  */
 import {
+  AWAY_MS,
   CLOSE_EXTRA_SESSION,
   CLOSE_NOT_MEMBER,
   CLOSE_STALE,
@@ -24,6 +25,7 @@ import {
 } from '../../../src/features/world/engine/relayProtocol.ts';
 import { MAX_PUSH_BYTES, readHints, type Hint } from '../../../src/core/relay/hints.ts';
 import { isHintTopic, parseTopic } from '../../../src/core/relay/topics.ts';
+import type { MovePacket } from '../../../src/features/world/engine/protocol.ts';
 import type { ControlEvent } from '../../../src/features/world/engine/ports.ts';
 
 import { roomAccess, topicAccess, type AccessEnv } from './access.ts';
@@ -65,6 +67,17 @@ interface Meta {
   j: number;
   /** When the membership was last confirmed. */
   c: number;
+}
+
+/** Somebody whose app went to the background: their character stays where they stood until `until`. Kept in storage (`w:<user>`), so it survives sleep. */
+interface Away {
+  u: string;
+  e: number;
+  j: number;
+  room: string;
+  token: string;
+  until: number;
+  packet: MovePacket;
 }
 
 /** What the Worker says when the database did not say yes. */
@@ -134,11 +147,15 @@ export class Room implements DurableObject {
   /** Token buckets per socket. Lost when the object sleeps, which only happens when nobody is sending. */
   private readonly buckets: Buckets = new Map();
   private readonly asks: Buckets = new Map();
+  private readonly away = new Map<string, Away>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     this.ctx = ctx;
     this.env = env;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
+    void ctx.blockConcurrencyWhile(async () => {
+      for (const a of (await ctx.storage.list<Away>({ prefix: 'w:' })).values()) this.away.set(a.u, a);
+    });
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -158,7 +175,10 @@ export class Room implements DurableObject {
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment(meta);
     await this.ctx.storage.put(`t:${meta.id}`, h.get('x-token') ?? '');
+    await this.endAway(userId);
     this.announce();
+    // Those who are away send nothing themselves: the newcomer hears from the room where they stand.
+    for (const a of this.waiting()) this.send(server, frame('m', a.packet));
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(now + SWEEP_MS);
     return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': RELAY_SUBPROTOCOL } });
   }
@@ -170,6 +190,7 @@ export class Room implements DurableObject {
     const f = readClientFrame(message, meta.u);
     if (!f) return;
     if (f.kind === 'm' || f.kind === 'e') return this.relay(ws, frame(f.kind, f.packet));
+    if (f.kind === 'w') return this.goAway(ws, meta, f.packet);
     const asksDatabase = f.kind === 'a' || f.event.type === 'kicked' || f.event.type === 'room_closed';
     if (asksDatabase && !take(this.asks, meta.id, ASK_PER_SECOND, ASK_BURST)) return;
     if (f.kind === 'c') await this.control(ws, meta, f.event);
@@ -197,7 +218,11 @@ export class Room implements DurableObject {
       .sort((a, b) => a.meta.c - b.meta.c)
       .slice(0, CHECKS_PER_SWEEP);
     for (const s of due) await this.recheck(s.ws, s.meta);
-    if (this.open().length > 0) await this.ctx.storage.setAlarm(now + SWEEP_MS);
+    const expired = [...this.away.values()].filter((a) => a.until <= now);
+    for (const a of expired) await this.endAway(a.u);
+    if (expired.length > 0) this.announce();
+    const next = Math.min(this.open().length > 0 ? now + SWEEP_MS : Infinity, ...[...this.away.values()].map((a) => a.until));
+    if (next < Infinity) await this.ctx.storage.setAlarm(next);
     else await this.ctx.storage.deleteAll();
   }
 
@@ -210,6 +235,33 @@ export class Room implements DurableObject {
       if (meta && ws.readyState === WebSocket.READY_STATE_OPEN) out.push({ ws, meta });
     }
     return out;
+  }
+
+  private waiting(): Away[] {
+    const now = Date.now();
+    return [...this.away.values()].filter((a) => a.until > now);
+  }
+
+  /** The app goes to the background: the socket ends, the character stays for `AWAY_MS`. Not when the person is also here from another device. */
+  private async goAway(ws: WebSocket, meta: Meta, packet: MovePacket): Promise<void> {
+    if (!this.open().some((s) => s.ws !== ws && s.meta.u === meta.u)) {
+      const now = Date.now();
+      const a: Away = { u: meta.u, e: meta.e, j: meta.j, room: meta.room, token: '', until: now + AWAY_MS, packet };
+      this.away.set(meta.u, a);
+      this.relay(ws, frame('m', packet));
+      a.token = (await this.ctx.storage.get<string>(`t:${meta.id}`)) ?? '';
+      // They may have come back while the token was read.
+      if (this.away.get(meta.u) === a) {
+        await this.ctx.storage.put(`w:${meta.u}`, a);
+        const alarm = await this.ctx.storage.getAlarm();
+        if (alarm === null || alarm > a.until) await this.ctx.storage.setAlarm(a.until);
+      }
+    }
+    this.drop(ws, 1000, 'away');
+  }
+
+  private async endAway(userId: string): Promise<void> {
+    if (this.away.delete(userId)) await this.ctx.storage.delete(`w:${userId}`);
   }
 
   private release(id: string): void {
@@ -231,7 +283,7 @@ export class Room implements DurableObject {
 
   private announce(without?: WebSocket): void {
     const sockets = this.open().filter((s) => s.ws !== without);
-    const data = frame('p', presenceOf(sockets.map((s) => s.meta)));
+    const data = frame('p', presenceOf(sockets.map((s) => s.meta), this.waiting()));
     for (const s of sockets) this.send(s.ws, data);
   }
 
@@ -243,8 +295,14 @@ export class Room implements DurableObject {
     if (event.type === 'kicked') {
       const targets = this.open().filter((s) => s.meta.u === event.userId);
       for (const t of targets) if ((await this.access(t.meta)) !== 'no') return;
+      const gone = this.away.get(event.userId);
+      if (gone && (await roomAccess(this.env, gone.token, gone.room)) !== 'no') return;
       this.relay(from, frame('c', event));
       for (const t of targets) this.drop(t.ws, CLOSE_NOT_MEMBER, 'removed');
+      if (gone) {
+        await this.endAway(event.userId);
+        this.announce();
+      }
       return;
     }
     if (event.type === 'room_closed' && (await this.access(meta)) !== 'no') return;

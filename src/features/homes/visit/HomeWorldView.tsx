@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 
+import { translate } from '@/core/i18n';
 import { worldKit, type WorldRendererProps } from '@/features/world';
 
 import { HomeSurface } from '../components/HomeSurface';
@@ -96,10 +97,10 @@ function HomeWorldViewBase(props: WorldRendererProps) {
         if (!isSelf && home.clear(home.camera.position, dir, far) < far - 0.5) continue;
         at.project(home.camera);
         if (at.z > 1 || at.z < -1 || Math.abs(at.x) > 1.2 || Math.abs(at.y) > 1.2) continue;
-        next.push({ id: q.userId, x: (at.x * 0.5 + 0.5) * p.width, y: (0.5 - at.y * 0.5) * p.height, name: q.info.displayName, self: isSelf, far: isSelf ? 0 : far, reaction: q.reaction ?? null });
+        next.push({ id: q.userId, x: (at.x * 0.5 + 0.5) * p.width, y: (0.5 - at.y * 0.5) * p.height, name: q.away ? translate('multiplayer.playersSheet.awayName', { name: q.info.displayName }) : q.info.displayName, self: isSelf, far: isSelf ? 0 : far, reaction: q.reaction ?? null });
       }
       const list = arrangeTags(next, p.topEdge ?? 0);
-      const key = list.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.reaction ?? ''}`).join('|');
+      const key = list.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.name}:${l.reaction ?? ''}`).join('|');
       if (key !== k.key) {
         k.key = key;
         shown.current = list;

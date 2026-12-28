@@ -84,6 +84,8 @@ describe('CloudflareRelayTransport', () => {
     assert.deepEqual(t.log, ['status:subscribed', 'presence:1', 'move', 'emote', 'control:room_closed']);
     t.transport.sendMove(packet);
     assert.deepEqual(ws.sent, [frame('m', packet)]);
+    t.transport.sendAway(packet);
+    assert.equal(ws.sent[1], frame('w', packet));
     await t.transport.close();
   });
 

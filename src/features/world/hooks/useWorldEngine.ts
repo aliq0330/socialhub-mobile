@@ -54,7 +54,8 @@ export function useWorldEngine(joined: JoinedRoom | null, background = false, bu
 
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') engine.appForegrounded();
-      else engine.appBackgrounded();
+      // iOS says `inactive` when a notification or the Control Centre is pulled over the app: that is not leaving.
+      else if (state === 'background') engine.appBackgrounded();
     });
 
     let raf = 0;
