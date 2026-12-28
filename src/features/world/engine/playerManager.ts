@@ -15,6 +15,7 @@ export interface RemotePlayer {
   rot: number;
   anim: AnimationController;
   lastEmote: { id: string; at: number } | null;
+  away: boolean;
 }
 
 export interface RenderPlayer extends PlayerState {
@@ -22,6 +23,8 @@ export interface RenderPlayer extends PlayerState {
   reaction?: string | null;
   info: PlayerInfo;
   isSelf: boolean;
+  /** Their app is in the background: they stand here until they return. */
+  away?: boolean;
 }
 
 /** Placeholder identity shown until the roster has the real name (never blocks rendering). */
@@ -68,10 +71,11 @@ export class PlayerManager {
     if (p) p.info = info;
   }
 
-  /** Reconciles with the Presence list. Returns who joined and who left, so the caller can announce and clean up. */
-  syncPresence(members: readonly PresenceMember[], infoFor: (userId: string) => PlayerInfo | undefined): { joined: string[]; left: string[] } {
+  /** Reconciles with the Presence list. Returns who joined, who left and whether somebody is back from the background, so the caller can announce and clean up. */
+  syncPresence(members: readonly PresenceMember[], infoFor: (userId: string) => PlayerInfo | undefined): { joined: string[]; left: string[]; returned: boolean } {
     const joined: string[] = [];
     const left: string[] = [];
+    let returned = false;
     const present = new Set<string>();
     for (const m of members) {
       if (m.userId === this.selfId) continue;
@@ -88,12 +92,17 @@ export class PlayerManager {
           rot: 0,
           anim: new AnimationController(),
           lastEmote: null,
+          away: m.away === true,
         });
         joined.push(m.userId);
-      } else if (m.epoch > existing.epoch) {
-        // They rejoined (new session): drop the old trail so the avatar doesn't glide from the old spot.
-        existing.epoch = m.epoch;
-        existing.buffer.clear();
+      } else {
+        if (existing.away && !m.away) returned = true;
+        existing.away = m.away === true;
+        if (m.epoch > existing.epoch) {
+          // They rejoined (new session): drop the old trail so the avatar doesn't glide from the old spot.
+          existing.epoch = m.epoch;
+          existing.buffer.clear();
+        }
       }
     }
     for (const id of [...this.players.keys()]) {
@@ -103,7 +112,7 @@ export class PlayerManager {
         left.push(id);
       }
     }
-    return { joined, left };
+    return { joined, left, returned };
   }
 
   clear(): void {
@@ -136,7 +145,7 @@ export class PlayerManager {
       const pos = p.buffer.sample(now);
       if (!pos) continue;
       const animation: PlayerAnimation = p.anim.resolve(p.movement, now);
-      out.push({ userId, x: pos.x, z: pos.z, rot: pos.rot, movement: p.movement, animation, seatId: p.seatId, ...(p.level ? { level: p.level } : {}), info: p.info, isSelf: false, reaction: p.anim.reaction(now) });
+      out.push({ userId, x: pos.x, z: pos.z, rot: pos.rot, movement: p.movement, animation, seatId: p.seatId, ...(p.level ? { level: p.level } : {}), info: p.info, isSelf: false, reaction: p.anim.reaction(now), ...(p.away ? { away: true } : {}) });
     }
     return out;
   }

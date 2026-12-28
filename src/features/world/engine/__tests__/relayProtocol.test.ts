@@ -57,6 +57,21 @@ describe('room relay protocol', () => {
     ]);
   });
 
+  it('lists somebody who is away once, and as present when another device is still here', () => {
+    const away = [{ u: ME, e: 3, j: 30 }, { u: OTHER, e: 2, j: 20 }];
+    assert.deepEqual(presenceOf([{ u: ME, e: 4, j: 40 }], away), [
+      { userId: ME, epoch: 4, joinedAt: 40 },
+      { userId: OTHER, epoch: 2, joinedAt: 20, away: true },
+    ]);
+  });
+
+  it('accepts "going away" only in the sender\'s own name', () => {
+    const packet = { v: 1, u: ME, e: 1, s: 1, x: 0, z: 0, r: 0, m: 'i' as const };
+    assert.deepEqual(readClientFrame(frame('w', packet), ME), { kind: 'w', packet });
+    assert.equal(readClientFrame(frame('w', packet), OTHER), null);
+    assert.equal(readClientFrame(frame('w', { x: 1 }), ME), null);
+  });
+
   it('reads what the relay sends and drops broken presence entries', () => {
     assert.deepEqual(readRelayFrame(frame('p', [{ userId: ME, epoch: 1, joinedAt: 2 }, { userId: 7 }])), { kind: 'p', members: [{ userId: ME, epoch: 1, joinedAt: 2 }] });
     assert.equal(readRelayFrame('pong'), null);
