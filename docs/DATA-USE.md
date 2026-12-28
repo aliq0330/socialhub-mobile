@@ -34,6 +34,10 @@ Written 2026-12-25 (`PROJECT_PROGRESS.md` sections 10fg and 10fh). Three habits,
   made from the path, not from the signed address, which is new every hour (`photoCache.ts`). They are forgotten when the account changes.
 - Videos and voice messages of a chat are downloaded when they are played.
 
+## 4. The wardrobe
+Clothes and hair are not in the app: each file comes once from the file server, the first time somebody in sight wears it, and stays on the phone (`docs/ONLINE-FILES.md`).
+Colours of one garment share its mesh and folds, all hair shares one picture. A garment is about 0.2 to 0.5 MB.
+
 ## Measured (2026-12-25, local Postgres, uncompressed answer of the function; not a phone and not the live project)
 
 | What | Before | Now |

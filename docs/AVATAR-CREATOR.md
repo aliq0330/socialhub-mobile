@@ -21,6 +21,23 @@ bodies with their hair/clothes/jewellery, the Rocketbox characters and the chara
 their animation clips (CMU, Quaternius, the older SeedeXR set, the 20 dances) and tools (`tools/avatar-creator`, `tools/avatar-stylized`,
 `tools/characters`). They stay in the git history (the last commit that has them is `901af18`).
 
+## The renewal of 2026-12-28 ("bu kısım bu uygulamanın kalbi")
+What it replaced is described further down; where the two differ, this holds.
+- **Body and stance:** the man's neck runs into his shoulders, he stands upright with his shoulders back (`runtime/posture.ts`, only clips in which the arms hang).
+- **Heads:** eyes, brows and lips drawn by numbers, the skin without marks (`tools/avatars/heads/README.md`); ten **skin tones** (`engine/skin.ts`, a factor on the paint).
+- **Expressions** (`engine/expression.ts`): every movement has a face (smile, laugh, tears, yawn), the mouth opens, a talking avatar moves its lips; a face glides from one to the next.
+- **Hair:** 31 new styles of strand cards, 15 **hair colours** with their own brows, long hair swings (`tools/avatars/hair/README.md`). The ids of the old hair stayed.
+- **Clothes:** 64 modern garments in 23 forms (`tools/avatars/modern/README.md`), the t-shirts are our own pattern. Stains and hard folds are gone.
+- **What lies under a top** (`runtime/tuck.ts`) is drawn in below its hem, moves with it, and is not drawn where nobody sees it: no trousers through a jacket, in no movement looked at.
+- **The dock has five parts:** Karakter (woman/man, skin, name), Yüz (face, eyes, brows, mouth, shape), **Saç** (Tümü, Kısa, Orta, Uzun, Toplu + colours), Kıyafet (Üst, Alt, Ayakkabı,
+  Kostüm, Nikâh, Kanat, each with its own chips), Hareket. The shelves are data (`engine/wardrobe.ts`): a garment lies on exactly one, **helmets and hats lie under Kostüm → Başlıklar, never
+  under hair** (tested). Colours of one garment are one card that opens into colour circles (`components/wearCards.tsx`).
+- **The first avatar** also gets one of the friendly faces (`STARTER_FACES`). Existing avatars were not changed.
+- **Files:** only a plain outfit per body is in the app, the rest comes from the internet once: `docs/ONLINE-FILES.md`.
+- **Checked:** headless Chromium with the app's own renderer: every garment and hair near from several sides, in standing, walking, running, waving, sitting and dancing; the creator at 393x852 and
+  375x667, Turkish and English, online and offline. **Not checked: a phone** (look, frame rate, download time, memory).
+- **Known:** in the exact profile of the woman a small notch between chin and throat; fingertips a little inside very loose trousers when sitting.
+
 ## The screen (2026-12-22, the owner's canvas design 1:1)
 `/avatar/creator` is one full-screen studio: the live 3D character stands in front of its own name in huge letters (Anton), over a soft studio light.
 Drag to turn, pinch to zoom, or drag the turning ruler (`TurnDial`); the arrows button shows the whole avatar without panels. A floating bar holds four parts:

@@ -1,6 +1,6 @@
 import { normalizeCreatorConfig } from './config.ts';
 import type { EyeColorId } from './face.ts';
-import type { AvatarCreatorConfig, ClothId, ClothSlot, Sex } from './types.ts';
+import type { AvatarCreatorConfig, ClothId, ClothSlot, FaceId, Sex } from './types.ts';
 
 /**
  * The avatar a new account starts with (the owner, 2026-12-27: a plain t-shirt with trousers, shoes and hair that suit it, and not
@@ -44,6 +44,12 @@ export const STARTER_RACKS: Readonly<Record<Sex, Rack>> = {
 };
 export const STARTER_EYES: readonly EyeColorId[] = ['brown', 'hazel', 'green', 'blue', 'grey'];
 
+/** The faces a new account may get: the friendly ones (null is the body's own face). The stern ones are there to be chosen. */
+export const STARTER_FACES: Readonly<Record<Sex, readonly (FaceId | null)[]>> = {
+  female: [null, 'female_sweet', 'female_round'],
+  male: ['male_soft', 'male_slim', 'male_stubble'],
+};
+
 /** A number for each question asked of a seed: one letter more or less gives quite another one (FNV-1a, stirred at the end). */
 function draw(seed: string, question: string, count: number): number {
   const text = `${question}:${seed}`;
@@ -63,5 +69,6 @@ export function starterOutfit(sex: Sex, seed: string): StarterOutfit {
 
 export function starterConfig(seed: string): AvatarCreatorConfig {
   const sex = pick<Sex>(seed, 'sex', ['female', 'male']);
-  return normalizeCreatorConfig({ sex, eyeColor: pick(seed, 'eyes', STARTER_EYES), ...starterOutfit(sex, seed) });
+  const faceId = pick(seed, 'face', STARTER_FACES[sex]);
+  return normalizeCreatorConfig({ sex, ...(faceId ? { faceId } : {}), eyeColor: pick(seed, 'eyes', STARTER_EYES), ...starterOutfit(sex, seed) });
 }
