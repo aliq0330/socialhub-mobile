@@ -50,8 +50,8 @@ A = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'; s = shine 
 rows = [''.join(A[min(61, int(round(float(q) / RANGE * 61)))] for c in row for q in c) for row in s]
 (REPO / 'src/features/games/games/giantball/view/shine.ts').write_text("/** Written by tools/games/giantball/finish.py: the baked light on the ground, three signs (red, green, blue) for 4 m, a line for 4 m. */\nexport const SHINE: readonly string[] = [\n" + ''.join(f"  '{r}',\n" for r in rows) + '];\n')
 
-# ------------------------------------------------------------------ the three CC0 cars that ENKAZ reduced already, with wheels, one picture for all
-raw = (REPO / 'enkaz/assets/cars.bin').read_bytes(); n = struct.unpack('<I', raw[:4])[0]; head = json.loads(raw[4:4 + n]); at_ = 4 + n; sheet = Image.new('RGB', (1024, 1024), (20, 21, 24)); g = Glb(); SC = 1.24  # a little larger than life, as everything in the street
+# ------------------------------------------------------------------ the three reduced CC0 cars (source/), with wheels, one picture for all
+raw = (REPO / 'tools/games/giantball/source/cars.bin').read_bytes(); n = struct.unpack('<I', raw[:4])[0]; head = json.loads(raw[4:4 + n]); at_ = 4 + n; sheet = Image.new('RGB', (1024, 1024), (20, 21, 24)); g = Glb(); SC = 1.24  # a little larger than life, as everything in the street
 def take(count, wide):
     global at_
     x = np.frombuffer(raw, '<f4', count * wide, at_).reshape(-1, wide); at_ += count * wide * 4; return x
@@ -68,11 +68,11 @@ def wheel(x, y, z, r):   # tyre, rim, five spokes; all colours from the free qua
     return np.array(v, np.float32), np.array(uv, np.float32)
 for i, h in enumerate(head):
     P, N, U = take(h['corners'], 3), take(h['corners'], 3), take(h['corners'], 2); [take(h['far'], k) for k in (3, 3, 2)]
-    ox, oy = i % 2 * .5, i // 2 * .5; sheet.paste(Image.open(REPO / f"enkaz/assets/tex/{h['name']}.jpg"), (int(ox * 1024), int(oy * 1024))); U = np.stack([ox + np.clip(U[:, 0], .002, .998) * .5, oy + np.clip(U[:, 1], .002, .998) * .5], 1); Ps, Ns, Us = [P], [N], [U]
+    ox, oy = i % 2 * .5, i // 2 * .5; sheet.paste(Image.open(REPO / f"tools/games/giantball/source/{h['name']}.jpg"), (int(ox * 1024), int(oy * 1024))); U = np.stack([ox + np.clip(U[:, 0], .002, .998) * .5, oy + np.clip(U[:, 1], .002, .998) * .5], 1); Ps, Ns, Us = [P], [N], [U]
     for x, y, z, r in h['wheels']:
         for s in (1, -1): v, u = wheel(s * abs(x), r, z, r); t = v.reshape(-1, 3, 3); c = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); c /= np.linalg.norm(c, axis=1, keepdims=True) + 1e-9; Ps.append(v); Ns.append(np.repeat(c, 3, 0)); Us.append(u)
     V = np.concatenate([np.concatenate(Ps) * SC, np.concatenate(Ns), np.concatenate(Us)], 1); V[:, 2] *= 1; V, inv = np.unique(V.round(4), axis=0, return_inverse=True)
     g.mesh(h['name'], dict(POSITION=g.add(V[:, :3].astype(np.float32), 'VEC3', 34962, bounds=True), NORMAL=g.add(np.round(V[:, 3:6] * 127).astype(np.int8), 'VEC3', 34962, True), TEXCOORD_0=g.add(unit(V[:, 6:8]), 'VEC2', 34962, True)), inv.ravel(), len(V))
 px = np.asarray(sheet).copy(); px[512:, 512:] = (24, 25, 29); px[512:, 672:768] = (196, 200, 210); px[512:, 820:] = (12, 12, 15); Image.fromarray(px).save(OUT / 'cars.jpg', quality=86, optimize=True); g.save(OUT / 'cars.glb')
-Image.open(REPO / 'enkaz/assets/tex/asphalt_c.jpg').convert('RGB').save(OUT / 'asphalt.jpg', quality=84, optimize=True)
+Image.open(REPO / 'tools/games/giantball/source/asphalt_c.jpg').convert('RGB').save(OUT / 'asphalt.jpg', quality=84, optimize=True)
 print({f.name: f.stat().st_size // 1024 for f in OUT.iterdir()}, 'KB')

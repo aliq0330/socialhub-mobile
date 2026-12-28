@@ -169,9 +169,6 @@ export function GamesHomeScreen() {
 
       <SectionHeader flush title={t('games.home.phone')} actionLabel={t('games.home.all')} onActionPress={() => router.push(ROUTES.gamesSolo)} />
       <View style={styles.row}>
-        <GameCard gameId="enkaz" title={t('games.enkaz.name')} subtitle={t('games.enkaz.line')} tag={t('games.enkaz.tag')} onPress={() => router.push(ROUTES.gameSolo('enkaz'))} />
-      </View>
-      <View style={styles.row}>
         <GameCard gameId="subway" size="small" title={t('games.home.tileSubway')} subtitle={t('games.home.stars', { count: stars, total: all })} onPress={() => router.push(ROUTES.gameSolo('subway'))} />
         <GameCard gameId="racing" size="small" title={t('games.home.tileRacing')} subtitle={t('games.home.tracks', { count: RACING_TRACKS.length })} onPress={() => router.push(ROUTES.gameSolo('racing'))} />
       </View>
