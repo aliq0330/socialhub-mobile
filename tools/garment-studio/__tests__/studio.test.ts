@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { makeAtlas } from '../src/engine/atlas.ts';
 import { loadBody, type Body } from '../src/engine/body.ts';
 import { GlbWriter, readAccessor, readGlb, readSourceMesh } from '../src/engine/glb.ts';
 import { writeGarmentGlb, ID_PATTERN } from '../src/engine/export.ts';
@@ -266,6 +267,13 @@ test('a file the placement cannot read stops with a reason instead of hanging', 
   await assert.rejects(fit('bottom', 'male', flat), (e: unknown) => e instanceof FitError && e.code === 'no_hips');
   // the shoes read as a top: no chest between their two boxes
   await assert.rejects(fit('top', 'male', boxShoes()), (e: unknown) => e instanceof FitError);
+});
+
+test('a triangle whose corners lie on one line gets its place in the picture too, and nothing hangs', () => {
+  const pos = Float32Array.from([0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 2, 2, 3, 3, 3, 2.5, 2.5, 2.5]);
+  const a = makeAtlas({ pos, faces: Uint32Array.from([0, 1, 2, 3, 4, 5]), uv: null } as unknown as Parameters<typeof makeAtlas>[0]);
+  assert.equal(a.uv.length, 12);
+  assert.ok([...a.uv].every((x) => x >= 0 && x <= 1));
 });
 
 test('the knit pictures and base64 round trip', () => {

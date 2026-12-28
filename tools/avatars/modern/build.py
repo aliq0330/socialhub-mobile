@@ -22,7 +22,7 @@ from scipy.spatial import cKDTree
 
 from bake import bake, charts, jpg, thin, unroll, write
 import tailor
-from shell import along, hems, patches, shell
+from shell import along, patches, shell
 from shell import smooth as fit_smooth
 from wardrobe import GARMENTS, full
 from common import vnormals

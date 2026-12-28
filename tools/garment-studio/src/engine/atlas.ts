@@ -115,7 +115,7 @@ class Heap {
 function basis(N: V3): [V3, V3] {
   const a: V3 = Math.abs(N[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
   let t1: V3 = [a[1] * N[2] - a[2] * N[1], a[2] * N[0] - a[0] * N[2], a[0] * N[1] - a[1] * N[0]];
-  const l = Math.hypot(...t1);
+  const l = Math.hypot(...t1) || 1;
   t1 = [t1[0] / l, t1[1] / l, t1[2] / l];
   const t2: V3 = [N[1] * t1[2] - N[2] * t1[1], N[2] * t1[0] - N[0] * t1[2], N[0] * t1[1] - N[1] * t1[0]];
   // t1 x t2 = N: a triangle facing N keeps a positive area in the picture
@@ -172,7 +172,8 @@ function overlaps(xy: Float64Array): boolean {
 function flatten(m: Mesh, fn: Float64Array, area: Float64Array, faces: number[], out: Chart[], depth = 0): void {
   const N: V3 = [0, 0, 0];
   for (const t of faces) for (let k = 0; k < 3; k += 1) N[k] += fn[t * 3 + k]! * area[t]!;
-  const l = Math.hypot(...N) || 1;
+  if (Math.hypot(...N) === 0) N[2] = 1; // a triangle without an area (its corners on one line) faces nowhere: any direction will do
+  const l = Math.hypot(...N);
   N[0] /= l;
   N[1] /= l;
   N[2] /= l;

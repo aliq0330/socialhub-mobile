@@ -74,16 +74,6 @@ project's own scripts (`tools/free-clothes/costume.py`, `headwear.py`): no third
 | `clothes/female_shoes_brown_monk_straps.*` | Brown monk straps | `mindfront_shoes_monk_strap_female` (shoes02_ccby) | Mindfront | CC BY 4.0 |
 | `clothes/female_shoes_cream_ankle_boots.*` | Cream ankle boots | `toigo_ankle_boots_female` (shoes01_cc0) | MRT (toigo) | CC0 1.0 |
 | `clothes/female_shoes_brown_boots.*` | Brown leather boots | `punkduck_medieval_boots` (shoes03_ccby) | punkduck | CC BY 4.0 |
-| `clothes/female_hair_long_brown.*` | Long straight brown | `long01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
-| `clothes/female_hair_ponytail.*` | Ponytail | `ponytail01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
-| `clothes/female_hair_side_braid.*` | Black side braid | `braid01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
-| `clothes/female_hair_auburn_bob_bangs.*` | Auburn bob with bangs | `toigo_blunt_bob_with_bangs` (hair01_cc0) | MRT (toigo) | CC0 1.0 |
-| `clothes/female_hair_blonde_bob.*` | Blonde bob | `toigo_curled_under_bob` (hair01_cc0) | MRT (toigo) | CC0 1.0 |
-| `clothes/female_hair_braided_updo.*` | Braided updo | `elvs_reverse_french_braid_bun` (hair01_cc0) | Elvaerwyn | CC BY 4.0 |
-| `clothes/female_hair_rose_long.*` | Long rose ombre | `elvs_hazel_hair` (hair02_ccby) | Elvaerwyn | CC BY 4.0 |
-| `clothes/female_hair_wavy_ombre.*` | Wavy ombre | `culturalibre_hair_17` (hair03_ccby) | culturalibre | CC BY 4.0 |
-| `clothes/female_hair_lilac_bangs.*` | Shoulder length with bangs | `culturalibre_hair_18` (hair03_ccby) | culturalibre | CC BY 4.0 |
-| `clothes/female_hair_messy_updo.*` | Messy high ponytail | `culturalibre_hair_13` (hair03_ccby) | culturalibre | CC BY 4.0 |
 | `clothes/male_top_striped_shirt.*` | Striped shirt | `male_casualsuit03` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
 | `clothes/male_top_utility_jacket.*` | Khaki utility jacket | `male_casualsuit05` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
 | `clothes/male_top_navy_blazer.*` | Navy blazer | `toigo_male_suit_3` (suits01_cc0) | MRT (toigo) | CC0 1.0 |
@@ -106,16 +96,6 @@ project's own scripts (`tools/free-clothes/costume.py`, `headwear.py`): no third
 | `clothes/male_shoes_monk_straps.*` | Monk straps | `mindfront_shoes_monk_strap_male` (shoes02_ccby) | Mindfront | CC BY 4.0 |
 | `clothes/male_shoes_chelsea_boots.*` | Dark brown ankle boots | `toigo_ankle_boots_male` (shoes01_cc0) | MRT (toigo) | CC0 1.0 |
 | `clothes/male_shoes_brown_boots.*` | Tan leather boots | `punkduck_medieval_boots` (shoes03_ccby) | punkduck | CC BY 4.0 |
-| `clothes/male_hair_black_crop.*` | Black crop | `short01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
-| `clothes/male_hair_brown_short.*` | Short brown | `short02` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
-| `clothes/male_hair_side_fringe.*` | Side fringe | `short03` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
-| `clothes/male_hair_swept_back.*` | Swept back | `short04` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
-| `clothes/male_hair_choppy.*` | Choppy light brown | `culturalibre_hair_06` (hair01_cc0) | culturalibre | CC0 1.0 |
-| `clothes/male_hair_layered.*` | Layered | `culturalibre_hair_05` (hair01_cc0) | culturalibre | CC0 1.0 |
-| `clothes/male_hair_quiff.*` | Quiff | `culturalibre_hair_14` (hair03_ccby) | culturalibre | CC BY 4.0 |
-| `clothes/male_hair_spiky.*` | Spiky | `elvs_maxwell_hair` (hair02_ccby) | Elvaerwyn | CC BY 4.0 |
-| `clothes/male_hair_afro.*` | Short afro | `afro01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
-| `clothes/male_hair_slicked.*` | Combed light brown | `elvs_grump_hair` (hair02_ccby) | Elvaerwyn | CC BY 4.0 |
 | `clothes/male_top_knight.*` | Knight's armour | `matcreator_mc-skinsuit_2022` (suits02_cc0); `matcreator_mc-scifi-armor_jupiter7` (suits02_cc0) | MatCreator | CC0 1.0 |
 | `clothes/male_top_black_knight.*` | Black knight armour | `matcreator_mc-skinsuit_2022` (suits02_cc0); `matcreator_mc-scifi-armor_jupiter7` (suits02_cc0); own cape (`tools/free-clothes/costume.py`) | MatCreator; this project | CC0 1.0 |
 | `clothes/male_hair_knight_helmet.*` | Knight's helmet | `wesnoth_chainmail_hood` (single_ccby); own model (`tools/free-clothes/headwear.py`) | jaldmic; this project | CC BY 4.0 |
@@ -158,8 +138,47 @@ project's own scripts (`tools/free-clothes/costume.py`, `headwear.py`): no third
 | `clothes/female_hair_goddess_bun.*` | Updo with gold circlet | `elvs_reverse_french_braid_bun` (hair01_cc0); `brass_circlet_crown` (single_ccby) | Elvaerwyn; punkduck | CC BY 4.0 |
 | `clothes/female_shoes_gold_sandals.*` | Golden sandals | `elvs_caesar_sandals1` (shoes02_ccby) | Elvaerwyn | CC BY 4.0 |
 | `clothes/female_top_elf.*` | Elven dress | `elvs_goddess_dress5` (dress02_cc-by); own cape (`tools/free-clothes/costume.py`) | Elvaerwyn; this project | CC BY 4.0 |
-| `clothes/female_hair_elf_hair.*` | Long blonde hair with silver circlet | `long01` (makehuman_system_assets_cc0); `brass_circlet_crown` (single_ccby) | MakeHuman team; punkduck | CC0 1.0; CC BY 4.0 |
 <!-- free-clothes:end -->
+
+<!-- hair:start -->
+**Hair** (`tools/avatars/hair/`, 2026-12-28, from Sketchfab): 31 hairstyles made of hair cards. **Changes:** taken out of their packs one by one, fitted to our two heads, thinned, skinned to our skeleton, given
+one shared picture of strands (`clothes/hair_strands_base.jpg`, `_normal.jpg`: our own work, `strands.py`) and the colours the avatar chooses. The packs' own pictures are not used.
+
+| Files | Piece | Source | Author | Licence |
+| --- | --- | --- | --- | --- |
+| `clothes/female_hair_long_brown.glb` | Long and straight | no. 20 of [FREE 21 Realtime man Hairstyles collection](https://sketchfab.com/3d-models/free-21-realtime-man-hairstyles-collection-6a876007572c464da5184eb99af0c5f7) | VincentFreelance | CC BY 4.0 |
+| `clothes/female_hair_ponytail.glb` | High ponytail | no. 4 of [FREE 21 Realtime man Hairstyles collection](https://sketchfab.com/3d-models/free-21-realtime-man-hairstyles-collection-6a876007572c464da5184eb99af0c5f7) | VincentFreelance | CC BY 4.0 |
+| `clothes/female_hair_side_braid.glb` | Long thick braid | no. 17 of [FREE 21 Realtime man Hairstyles collection](https://sketchfab.com/3d-models/free-21-realtime-man-hairstyles-collection-6a876007572c464da5184eb99af0c5f7) | VincentFreelance | CC BY 4.0 |
+| `clothes/female_hair_auburn_bob_bangs.glb` | Bob with bangs | no. 5 of [FREE 21 Realtime man Hairstyles collection](https://sketchfab.com/3d-models/free-21-realtime-man-hairstyles-collection-6a876007572c464da5184eb99af0c5f7) | VincentFreelance | CC BY 4.0 |
+| `clothes/female_hair_blonde_bob.glb` | Wavy bob | no. 3 of [FREE 21 Realtime man Hairstyles collection](https://sketchfab.com/3d-models/free-21-realtime-man-hairstyles-collection-6a876007572c464da5184eb99af0c5f7) | VincentFreelance | CC BY 4.0 |
+| `clothes/female_hair_braided_updo.glb` | Rolled updo | no. 10 of [FREE 21 Realtime man Hairstyles collection](https://sketchfab.com/3d-models/free-21-realtime-man-hairstyles-collection-6a876007572c464da5184eb99af0c5f7) | VincentFreelance | CC BY 4.0 |
+| `clothes/female_hair_rose_long.glb` | Long layered | no. 13 of [FREE 21 Realtime man Hairstyles collection](https://sketchfab.com/3d-models/free-21-realtime-man-hairstyles-collection-6a876007572c464da5184eb99af0c5f7) | VincentFreelance | CC BY 4.0 |
+| `clothes/female_hair_wavy_ombre.glb` | Long waves | no. 15 of [FREE 21 Realtime man Hairstyles collection](https://sketchfab.com/3d-models/free-21-realtime-man-hairstyles-collection-6a876007572c464da5184eb99af0c5f7) | VincentFreelance | CC BY 4.0 |
+| `clothes/female_hair_lilac_bangs.glb` | Long with blunt bangs | no. 18 of [FREE 21 Realtime man Hairstyles collection](https://sketchfab.com/3d-models/free-21-realtime-man-hairstyles-collection-6a876007572c464da5184eb99af0c5f7) | VincentFreelance | CC BY 4.0 |
+| `clothes/female_hair_messy_updo.glb` | Top knot | no. 2 of [FREE 21 Realtime man Hairstyles collection](https://sketchfab.com/3d-models/free-21-realtime-man-hairstyles-collection-6a876007572c464da5184eb99af0c5f7) | VincentFreelance | CC BY 4.0 |
+| `clothes/female_hair_pixie.glb` | Short shag | no. 12 of [FREE 21 Realtime man Hairstyles collection](https://sketchfab.com/3d-models/free-21-realtime-man-hairstyles-collection-6a876007572c464da5184eb99af0c5f7) | VincentFreelance | CC BY 4.0 |
+| `clothes/female_hair_half_bun.glb` | Bob with half bun | no. 11 of [FREE 21 Realtime man Hairstyles collection](https://sketchfab.com/3d-models/free-21-realtime-man-hairstyles-collection-6a876007572c464da5184eb99af0c5f7) | VincentFreelance | CC BY 4.0 |
+| `clothes/female_hair_low_bun.glb` | Low bun | no. 9 of [FREE 21 Realtime man Hairstyles collection](https://sketchfab.com/3d-models/free-21-realtime-man-hairstyles-collection-6a876007572c464da5184eb99af0c5f7) | VincentFreelance | CC BY 4.0 |
+| `clothes/female_hair_curly_ponytail.glb` | Wavy ponytail | no. 6 of [FREE 21 Realtime man Hairstyles collection](https://sketchfab.com/3d-models/free-21-realtime-man-hairstyles-collection-6a876007572c464da5184eb99af0c5f7) | VincentFreelance | CC BY 4.0 |
+| `clothes/female_hair_long_layers.glb` | Long with curtain bangs | no. 16 of [FREE 21 Realtime man Hairstyles collection](https://sketchfab.com/3d-models/free-21-realtime-man-hairstyles-collection-6a876007572c464da5184eb99af0c5f7) | VincentFreelance | CC BY 4.0 |
+| `clothes/female_hair_half_up.glb` | Half-up braid with waves | no. 19 of [FREE 21 Realtime man Hairstyles collection](https://sketchfab.com/3d-models/free-21-realtime-man-hairstyles-collection-6a876007572c464da5184eb99af0c5f7) | VincentFreelance | CC BY 4.0 |
+| `clothes/male_hair_black_crop.glb` | Textured crop | no. 12 of [FREE Male Fashion Hair collection 02 lowpoly](https://sketchfab.com/3d-models/free-male-fashion-hair-collection-02-lowpoly-bd74c3f6166c41778474cbe0485dda1d) | VincentFreelance | CC BY 4.0 |
+| `clothes/male_hair_brown_short.glb` | Short and tousled | no. 8 of [FREE Male Fashion Hair collection 01 lowpoly](https://sketchfab.com/3d-models/free-male-fashion-hair-collection-01-lowpoly-2735370f6f764078a18f5d80651050a2) | VincentFreelance | CC BY 4.0 |
+| `clothes/male_hair_side_fringe.glb` | Side-swept | no. 3 of [FREE Male Fashion Hair collection 02 lowpoly](https://sketchfab.com/3d-models/free-male-fashion-hair-collection-02-lowpoly-bd74c3f6166c41778474cbe0485dda1d) | VincentFreelance | CC BY 4.0 |
+| `clothes/male_hair_swept_back.glb` | Swept back | no. 13 of [FREE Male Fashion Hair collection 02 lowpoly](https://sketchfab.com/3d-models/free-male-fashion-hair-collection-02-lowpoly-bd74c3f6166c41778474cbe0485dda1d) | VincentFreelance | CC BY 4.0 |
+| `clothes/male_hair_choppy.glb` | Full fringe | no. 2 of [FREE Male Fashion Hair collection 01 lowpoly](https://sketchfab.com/3d-models/free-male-fashion-hair-collection-01-lowpoly-2735370f6f764078a18f5d80651050a2) | VincentFreelance | CC BY 4.0 |
+| `clothes/male_hair_layered.glb` | Layered long | no. 4 of [FREE Male Fashion Hair collection 02 lowpoly](https://sketchfab.com/3d-models/free-male-fashion-hair-collection-02-lowpoly-bd74c3f6166c41778474cbe0485dda1d) | VincentFreelance | CC BY 4.0 |
+| `clothes/male_hair_quiff.glb` | Side quiff | no. 5 of [FREE Male Fashion Hair collection 01 lowpoly](https://sketchfab.com/3d-models/free-male-fashion-hair-collection-01-lowpoly-2735370f6f764078a18f5d80651050a2) | VincentFreelance | CC BY 4.0 |
+| `clothes/male_hair_spiky.glb` | Pompadour | no. 15 of [FREE Male Fashion Hair collection 02 lowpoly](https://sketchfab.com/3d-models/free-male-fashion-hair-collection-02-lowpoly-bd74c3f6166c41778474cbe0485dda1d) | VincentFreelance | CC BY 4.0 |
+| `clothes/male_hair_afro.glb` | Short curls | no. 12 of [Male Fashion Hair collection 08 lowpoly haircard](https://sketchfab.com/3d-models/male-fashion-hair-collection-08-lowpoly-haircard-a60076ccce524d30867ac88fe994870c) | VincentFreelance | CC BY 4.0 |
+| `clothes/male_hair_slicked.glb` | Undercut | no. 11 of [FREE Male Fashion Hair collection 02 lowpoly](https://sketchfab.com/3d-models/free-male-fashion-hair-collection-02-lowpoly-bd74c3f6166c41778474cbe0485dda1d) | VincentFreelance | CC BY 4.0 |
+| `clothes/male_hair_curtains.glb` | Curtains | no. 7 of [FREE Male Fashion Hair collection 01 lowpoly](https://sketchfab.com/3d-models/free-male-fashion-hair-collection-01-lowpoly-2735370f6f764078a18f5d80651050a2) | VincentFreelance | CC BY 4.0 |
+| `clothes/male_hair_messy_curls.glb` | Messy curls | no. 9 of [Male Fashion Hair collection 08 lowpoly haircard](https://sketchfab.com/3d-models/male-fashion-hair-collection-08-lowpoly-haircard-a60076ccce524d30867ac88fe994870c) | VincentFreelance | CC BY 4.0 |
+| `clothes/male_hair_long_waves.glb` | Shoulder waves | no. 4 of [Male Fashion Hair collection 08 lowpoly haircard](https://sketchfab.com/3d-models/male-fashion-hair-collection-08-lowpoly-haircard-a60076ccce524d30867ac88fe994870c) | VincentFreelance | CC BY 4.0 |
+| `clothes/male_hair_half_up.glb` | Long half-up | no. 3 of [Male Fashion Hair collection 08 lowpoly haircard](https://sketchfab.com/3d-models/male-fashion-hair-collection-08-lowpoly-haircard-a60076ccce524d30867ac88fe994870c) | VincentFreelance | CC BY 4.0 |
+| `clothes/male_hair_bun.glb` | Man bun | no. 14 of [FREE Male Fashion Hair collection 02 lowpoly](https://sketchfab.com/3d-models/free-male-fashion-hair-collection-02-lowpoly-bd74c3f6166c41778474cbe0485dda1d) | VincentFreelance | CC BY 4.0 |
+| `clothes/female_hair_elf_hair.*` | Elven braid | `female_hair_half_up` in another colour | VincentFreelance | CC BY 4.0 |
+<!-- hair:end -->
 
 <!-- modern:start -->
 **Modern clothes** (`tools/avatars/modern/`, 2026-12-28, from Sketchfab): remeshed, fitted to our two bodies, folds and seams baked, dyed in our own colours; logos and prints of the sources are left out. The Catpa print is ours.

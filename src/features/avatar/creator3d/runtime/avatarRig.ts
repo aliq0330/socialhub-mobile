@@ -25,7 +25,7 @@ import { createHairMotion, type HairMotion } from './hairMotion';
 import { newHairUniforms, setHairColor, shadeHair, type HairUniforms } from './hairShade';
 import { straighten } from './posture';
 import { shadeCloth, shadeSkin } from './studioShade';
-import { tubeOf, tuckUnder, type Tube } from './tuck';
+import { moveWith, rimOf, skinAtHem, tubeOf, tuckUnder, type Skin, type Tube } from './tuck';
 import { holdTextures } from './textureUse';
 import { attachWings, type WingsHandle } from './wings';
 
@@ -281,6 +281,8 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
   let hem: number | null = null;
   // the inside of the garment worn above: a top for the trousers, trousers for the shoes (`tuck.ts`)
   let over: (Tube | null)[] = [];
+  let topSkin: Skin | null = null;
+  let waist: { top: Tube; rim: Float32Array } | null = null;
   garmentFiles.forEach((files, i) => {
     if (!files) return;
     const found: THREE.SkinnedMesh[] = [];
@@ -320,14 +322,21 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
     const mesh = new THREE.SkinnedMesh(src.geometry, material);
     const slot = slotOf(worn[i]!);
     const corners = src.geometry.getAttribute('position');
+    const skinned: Skin = { joints: src.geometry.getAttribute('skinIndex').array as Skin['joints'], weights: src.geometry.getAttribute('skinWeight').array as Skin['weights'] };
+    // before it is drawn in: a corner and the one above it are found by their places
+    if (slot === 'bottom' && over[0] && topSkin) moveWith(corners.array, skinned, over[0], topSkin);
     if (slot === 'bottom' || slot === 'shoes') {
       for (const tube of over) {
         const left = tube && src.geometry.index ? tuckUnder(corners.array as Float32Array, src.geometry.index.array as Uint16Array | Uint32Array, tube) : null;
         if (left) src.geometry.setIndex(new THREE.BufferAttribute(left, 1));
       }
     }
-    if (slot === 'top') over = [tubeOf(corners.array)];
-    if (slot === 'bottom') over = look.hem !== undefined ? [tubeOf(corners.array, 'left'), tubeOf(corners.array, 'right')] : [];
+    if (slot === 'top') {
+      over = [tubeOf(corners.array, 'trunk', src.geometry.index?.array)];
+      topSkin = skinned;
+    }
+    if (slot === 'bottom' && over[0]) waist = { top: over[0], rim: rimOf(corners.array, over[0]) };
+    if (slot === 'bottom') over = look.hem !== undefined ? [tubeOf(corners.array, 'left', src.geometry.index?.array), tubeOf(corners.array, 'right', src.geometry.index?.array)] : [];
     if (look.hem !== undefined) hem = look.hem;
     if (hem !== null && slot === 'shoes' && src.geometry.index) {
       const position = src.geometry.getAttribute('position');
@@ -358,6 +367,10 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
     const source = readTriangleSource(from.userData) ?? readTriangleSource(from.parent?.userData);
     const kept = masks.length && index ? maskBodyIndexAll(index.array as Uint16Array | Uint32Array, masks, source) : null;
     if (kept) mesh.geometry.setIndex(new THREE.BufferAttribute(kept, 1));
+    const skin = waist as { top: Tube; rim: Float32Array } | null; // set in the callback above, which the compiler does not see
+    const drawn = mesh.geometry.index;
+    const left = skin && drawn && mesh === bodyMesh ? skinAtHem(mesh.geometry.getAttribute('position').array, drawn.array as Uint16Array | Uint32Array, skin.top, skin.rim) : null;
+    if (left) mesh.geometry.setIndex(new THREE.BufferAttribute(left, 1));
   }
 
   // ---- the wings: not skinned to the body; they hang on its upper-back bone (`runtime/wings.ts`), so every clip carries them

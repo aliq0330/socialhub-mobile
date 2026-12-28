@@ -32,7 +32,7 @@ export default {
     chooseWings: "Kanat",
     chooseCostume: "Kostüm",
     clothesNone: "Yok",
-    clothesCredit: "Kıyafet ve saçların bir kısmı MakeHuman topluluğunun modellerinden uyarlandı: Mindfront, punkduck, Elvaerwyn, culturalibre, jaldmic (CC BY 3.0 / 4.0); MRT, Cortu, Namuhekam, MatCreator, Donitz, Rehman Polanski ve MakeHuman ekibi (CC0).",
+    clothesCredit: "Saçlar: VincentFreelance. Kıyafet ve ayakkabılar: Style3DMeta, krrril_, lzou (Sketchfab, CC BY 4.0). Diğerleri MakeHuman topluluğunun modellerinden uyarlandı: Mindfront, punkduck, Elvaerwyn, culturalibre, jaldmic (CC BY 3.0 / 4.0); MRT, Cortu, Namuhekam, MatCreator, Donitz, Rehman Polanski ve MakeHuman ekibi (CC0).",
     chooseAnimation: 'Hareket',
     animationHint: "Profilinde bu hareket oynar",
     chooseFace: "Yüz",

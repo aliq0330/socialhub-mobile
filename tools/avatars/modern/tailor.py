@@ -5,7 +5,6 @@ and neck are cut with clean edges, and Blender's cloth solver lets it fall while
 """
 import numpy as np
 import trimesh
-import scipy.sparse as sp
 from scipy import ndimage
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components

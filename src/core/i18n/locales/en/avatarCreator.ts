@@ -32,7 +32,7 @@ export default {
     chooseWings: "Wings",
     chooseCostume: "Costume",
     clothesNone: "None",
-    clothesCredit: "Some clothes and hair are adapted from models by the MakeHuman community: Mindfront, punkduck, Elvaerwyn, culturalibre, jaldmic (CC BY 3.0 / 4.0); MRT, Cortu, Namuhekam, MatCreator, Donitz, Rehman Polanski and the MakeHuman team (CC0).",
+    clothesCredit: "Hair: VincentFreelance. Clothes and shoes: Style3DMeta, krrril_, lzou (Sketchfab, CC BY 4.0). Others are adapted from models by the MakeHuman community: Mindfront, punkduck, Elvaerwyn, culturalibre, jaldmic (CC BY 3.0 / 4.0); MRT, Cortu, Namuhekam, MatCreator, Donitz, Rehman Polanski and the MakeHuman team (CC0).",
     chooseAnimation: 'Motion',
     animationHint: "This plays on your profile",
     chooseFace: "Face",

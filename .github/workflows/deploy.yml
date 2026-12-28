@@ -6,7 +6,8 @@ name: Deploy
 #   3. rooms     - deploy the room relay (server/rooms) to Cloudflare Workers (docs/ROOMS-SERVER.md)
 #   4. games     - deploy the real-time games (server/games) to Cloudflare Workers (docs/GAMES-SERVER.md)
 #   5. voice     - deploy the voice chat (server/voice) to Cloudflare Workers and connect it with Cloudflare Realtime (docs/VOICE.md)
-#   6. app       - publish the JavaScript bundle to the Expo "preview" channel (what Expo Go loads)
+#   6. files     - put the avatar's garments, heads and hair on the file server (server/files) that the app loads them from (docs/ONLINE-FILES.md)
+#   7. app       - publish the JavaScript bundle to the Expo "preview" channel (what Expo Go loads)
 # The functions, rooms and app jobs wait for the database job, so none ships before the schema it needs; the functions also wait for games, the app for all of them.
 #
 # Secrets to create (Settings > Secrets and variables > Actions): SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, EXPO_TOKEN,
@@ -243,8 +244,32 @@ jobs:
           node tools/workers/share-secret.mjs server/games OKEY_BANK_SECRET "$SUPABASE_PROJECT_REF" \
             || echo "::warning::OKEY_BANK_SECRET could not be set on both sides: Okey plays without chip tables and saved results (docs/GAMES-SERVER.md)."
 
+  files:
+    needs: [database-plan, database]
+    if: ${{ !cancelled() && !failure() && github.event.inputs.plan_only != 'true' && github.event.inputs.fresh_project != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Put the files of this version on the file server
+        # Only when they changed. The app waits for this job and the web site for the files themselves: neither may ask for a garment that is not there yet.
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are not set: the files of the avatars cannot be deployed (docs/ONLINE-FILES.md)."
+            exit 1
+          fi
+          npm ci --prefix server/files
+          node tools/files/deploy.mjs https://socialhub-files.aliq0330.workers.dev
+
   app:
-    needs: [database-plan, database, rooms, voice, games, functions]
+    needs: [database-plan, database, rooms, voice, games, functions, files]
     # Run when the database job succeeded OR was skipped because nothing was pending; never after a failure.
     if: ${{ !cancelled() && !failure() && github.event.inputs.plan_only != 'true' && github.event.inputs.fresh_project != 'true' }}
     runs-on: ubuntu-latest

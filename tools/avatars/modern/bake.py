@@ -2,7 +2,8 @@
 import base64
 import json
 import struct
-import sys
+
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -10,7 +11,7 @@ import trimesh
 from scipy.spatial import cKDTree
 
 from fit import ROOT, unit
-from common import glb, vnormals
+from common import glb
 
 
 def sphere(n):
@@ -374,7 +375,12 @@ def fill(im, rounds=5):
 def jpg(path, im, q):
     """`im`: 0..1 RGB, row 0 = v 0 (the bottom of the picture)."""
     a = (im[::-1].clip(0, 1) * 255).round().astype(np.uint8)
-    cv2.imwrite(str(path), a[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, q, cv2.IMWRITE_JPEG_OPTIMIZE, 1, cv2.IMWRITE_JPEG_PROGRESSIVE, 0])
+    while True:
+        _, b = cv2.imencode('.jpg', a[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, q, cv2.IMWRITE_JPEG_OPTIMIZE, 1, cv2.IMWRITE_JPEG_PROGRESSIVE, 0])
+        if len(b) < 290 * 1024:  # no picture of a garment is larger than that (avatars.test.ts)
+            break
+        q -= 2
+    Path(path).write_bytes(b.tobytes())
 
 
 def corners(V, F, U, N, W):
