@@ -1,0 +1,17 @@
+# The app on an Android emulator (`.github/workflows/android.yml`)
+
+Owner's request (2026-12-28). GitHub's Linux machines can run a virtual Android phone; the Claude Code container cannot (no `/dev/kvm`).
+
+| Step | What happens |
+| --- | --- |
+| Build | The branch's own code as an x86_64 APK. No Supabase address, no secret, no over-the-air update: the offline demo. It never touches production and needs no account |
+| Walk | Three phones side by side (Android 14, Pixel 6). `tools/android/walk.py` opens each of the five listed venues and the nine arena games in a freshly started app |
+| Report | A table in the run's summary; a picture and the phone's log for every place as `walk-*` files |
+
+A place is **broken** when the app dies, the way there is not found, the app shows its own error, or the middle of the picture is one plain colour.
+
+**Not proven by it:** speed, heat and battery (the emulator has no graphics chip), touch, iPhones, anything that needs an account or a second person, real phones' graphics drivers.
+Nothing becomes `DEVICE_TESTED` through it. Look at the pictures: the script only knows "something was drawn".
+
+Start: Actions → "Android emulator" → Run workflow (once the file is on `main`), or push a change of `tools/android/` or of the workflow to a `claude/**` branch.
+The APKs of EAS hold only ARM code and are not what is tested here.

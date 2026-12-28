@@ -1,0 +1,100 @@
+name: Android emulator
+
+# Builds the app for an emulator (no Supabase, no secrets, no updates: the offline demo) and opens the venues and the arena games on it.
+# What it proves and what not: docs/ANDROID-EMULATOR.md. Started by hand, and when the walk itself changes on a work branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['tools/android/**', '.github/workflows/android.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-android-${{ hashFiles('package-lock.json') }}
+          restore-keys: gradle-android-
+      - run: npm ci
+      - name: Android project, without over-the-air updates (they would replace this code with the published one)
+        run: |
+          node -e "const fs=require('fs');const a=JSON.parse(fs.readFileSync('app.json'));a.expo.updates={...a.expo.updates,enabled:false};fs.writeFileSync('app.json',JSON.stringify(a,null,2))"
+          npx expo prebuild --platform android --no-install
+      - name: Build
+        working-directory: android
+        run: ./gradlew app:assembleRelease -PreactNativeArchitectures=x86_64 -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g" --no-daemon --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          compression-level: 0
+          retention-days: 3
+
+  walk:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: venues
+            places: start venue:cafe venue:game-arcade venue:nightclub venue:cinema-hall venue:wedding-registry-office
+          - part: games-1
+            places: game:hockey game:headball game:korebe game:starship game:dragon
+          - part: games-2
+            places: game:hideseek game:giantball game:dodgeball game:copsrobbers
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+      - name: Start the phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          BIN="$ANDROID_HOME/cmdline-tools/latest/bin"
+          IMAGE='system-images;android-34;google_apis;x86_64'
+          (yes || true) | "$BIN/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | "$BIN/avdmanager" create avd -n phone -k "$IMAGE" -d pixel_6
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 6144 -cores 4 -partition-size 6000 > emulator.log 2>&1 &
+          timeout 300 adb wait-for-device
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put secure immersive_mode_confirmations confirmed
+      - run: pip install --quiet pillow
+      - name: Walk
+        run: python3 tools/android/walk.py app-release.apk out ${{ matrix.places }}
+      - name: Report
+        if: always()
+        run: cat out/report.md >> "$GITHUB_STEP_SUMMARY"; tail -20 emulator.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: walk-${{ matrix.part }}
+          path: out
+          retention-days: 14
