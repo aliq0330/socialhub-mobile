@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepea
 
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Avatar, Icon, IconButton, Text } from '@/shared/components';
+import { Avatar, Icon, Text } from '@/shared/components';
 
 import { PARTY_SEATS, seatRow, type RoomSeats, type SeatView } from '../engine/seats';
 
@@ -23,6 +23,8 @@ const createStyles = (t: Theme) => ({
   shut: { backgroundColor: t.colors.danger },
   name: { color: t.colors.onHud, fontSize: 10, lineHeight: 13, fontWeight: '600' as const, textAlign: 'center' as const, textShadowColor: t.colors.hud, textShadowRadius: 4 },
   quiet: { opacity: 0.45 },
+  hands: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 1, backgroundColor: t.colors.primary },
+  many: { color: t.colors.onPrimary, fontSize: 12, lineHeight: 15 },
 });
 
 /** The ring of whoever is talking: it breathes, so one finds the voice at a glance. */
@@ -91,7 +93,12 @@ export function SeatBar({ seats, width, names, speaking, hands, onSeat, onHands 
           </Pressable>
         );
       })}
-      {hands ? <IconButton icon="hand" variant="solid" size={size} count={hands} label={t('multiplayer.seats.hands', { count: hands })} onPress={onHands} /> : null}
+      {hands ? (
+        <Pressable onPress={onHands} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('multiplayer.seats.hands', { count: hands })} style={({ pressed }) => [styles.hands, { width: size, height: size, borderRadius: size / 2 }, pressed && { opacity: 0.75 }]}>
+          <Icon name="hand" size={Math.round(size * 0.44)} color={colors.onPrimary} />
+          <Text variant="captionStrong" style={styles.many}>{hands}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }

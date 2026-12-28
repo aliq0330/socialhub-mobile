@@ -32,6 +32,8 @@ export const LOOKS = [
 ];
 
 export async function startApp({ database, dist, out }) {
+  // a Worker left over from a run that was cut off would answer in the place of the new one, with another secret
+  for (const port of [P + 2, P + 3]) if (await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(2000) }).then(() => true, (e) => e.name === 'TimeoutError')) throw new Error(`port ${port} is taken: stop the Worker of an earlier run`);
   const db = await liveDb(database, P);
   const sfu = startSfu(P + 1);
   const pushSecret = randomBytes(32).toString('hex');
