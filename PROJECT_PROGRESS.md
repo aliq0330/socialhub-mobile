@@ -2312,12 +2312,15 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulanması gerekiyor:** canlı veritabanındaki gerçek ev ve bina sayıları (okuma isteği yetki hatası verdi), telefon, gerçek hesaplar.
 
 ## 10go. Taşınma düzeltmeleri ve dört yeni özellik (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin isteği ve birleştirme onayı: "Hepsini önerilerinle yap ... yaptıktan sonra merge et")
-- **Durum:** `CODE_COMPLETE`; migration `20270223000000_moving.sql` birleştirmeyle uygulanır. Telefonda **denenmedi**.
+- **Durum:** `BACKEND_CONNECTED`; PR #243 birleşti (`80c5ce1`), Deploy, Web ve CI yeşil: migration canlıda, telefon paketi `preview` kanalında. Telefonda **denenmedi**.
 - **Düzelen:** 10gn'deki dokuz hata ve küçükler. Çıkarılan kişi hiçbir yoldan ücret ödemiyor; oylar her giriş, çıkış ve oyda yeniden sayılıyor; gizli yöneticinin adı isimsiz binada görünmüyor; adı görünmeyen komşuya oy verilebiliyor; dolu binanın anlaşmasından vazgeçilebiliyor ve haritayı kapatmıyor; taşınma kartı boşalacak yeri ve değerini söylüyor; topluluktan ayrılana 14 gün, yönetici üye olmak zorunda, kapanan topluluğun binası normal bina; engelleyene ve dolu binaya onay yok; onay yöneticiyle birlikte biter, 14 gün onaydan sayılır; ret bildiriliyor.
 - **Sahibin kabul ettiği iki öneri:** çoğunluk bir kez oluştuysa sonradan taşınan komşu kararı bozmaz; topluluktan çıkana 14 gün.
 - **Yeni:** tek başına kalan binayı eve çevirir; binada boş daireye geçiş; yönetimi devretme; taşınırken "adımı gizle".
 - **Kendi denememde çıkan:** ilk kilit düzeni kilitlenmeleri artırdı (15 yerine 47); yer değişiklikleri tek kilitle sıraya alındı, 12 eşzamanlı kullanıcıyla 0 kilitlenme ve daha çok işlem. Kısıtlı yönetici onay verebiliyordu, kapatıldı. İkinci turda (birleştirmeden önce) bulunup düzeltilen: taşınma düğmesi kartın altında görünmüyordu; bir binadaki hata yazısı öbür binada kalıyordu; üyelikten çıkan kişi eski anlaşmasını silemiyordu; adını göremediği binanın bildirimi baştan eksik yazılıyordu; iki yeni bildirimin simgesi yoktu.
 - **Denendi (yerel Postgres 16):** `local_moving.py` 61/61 (yeni, CI'da), homes 60, land 87, buildings 74, home_street 21, hepsi geçti; 170 kombinasyon 0 beklenmeyen; 3 x 1500 rastgele adımda bozulan kural yok; geri alma eski fonksiyonları birebir getiriyor. Web derlemesinde 10 hesapla yeni düğmeler kullanıldı.
+- **Birleştirme sonrası ikinci av:** 4 x 1300 yeni rastgele adım, gerçek hesap silme yolu (kurucu, son üye, herkes), aynı anda kat değiştirme / devir / eve çevirme / topluluktan atılma, gizli adların yedi cevapta sızıntı taraması, 320x568 ekran ve İngilizce: yeni hata yok. "Sahipsiz sohbet" yalnız kullanıcı veritabanından elle silinirse oluşur.
+- **Bilinen:** hesap tam taşınma anında silinirse veritabanı kilitlenme hatası verebilir (zorlama testinde 46 silmede 3); yeniden deneme yeter.
+- **Üç kural (karar verildi, bölüm 10gr):** (1) topluluktan kendi isteğiyle çıkan da 250 jetonluk ücreti ödemiyor; (2) iki kişilik binada çoğunluk oluşamadığı için kimse çıkarılamaz; (3) oyla çıkarılan yönetici 14 gün daha yönetir.
 - **Denenmedi:** iPhone, Android, gerçek hesaplar, canlı veritabanındaki mevcut binalar.
 
 ## 10gp. Uygulama içinde paylaşma mockup'ı: dört yön (2026-12-28, dal `claude/peaceful-maxwell-siy8mt`, sahibin isteği: "bunun için örnek mockuplar yap tuvale 3-4 farklı yön göster")
@@ -2333,7 +2336,14 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulanması gerekiyor:** telefonda; canlı sunucuda gerçek iki kullanıcıyla gönderme; etkinlik kartı ve kapalı gönderi kartı ekranda görülmedi; pencerenin üstünde iOS paylaşma ekranı.
 - **Bilinen:** eski sürümdeki kişi kart yerine bağlantıyı ve kısa cümleyi görür. Yarış ve Rüzgâr Kuryeleri'nin kendi sonuç ekranlarında paylaş düğmesi yok. Oyun sonucu kartı gönderenin beyanıdır, sunucu doğrulamaz.
 
-## 10gr. Mekân kontrolleri mockup'ı: dört yön (2026-12-28, dal `claude/gallant-pascal-wpw2nu`, sahibin isteği: "yan ve düz ekran için 4 tane farklı öneri çiz tuvale")
+## 10gr. Binadan ayrılmanın üç kuralı (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin kararı ve birleştirme onayı: "Üçünüde önerdiğin gibi yap merge et")
+- **Durum:** `CODE_COMPLETE`; migration `20270224000000_leaving.sql` birleştirmeyle uygulanır. Telefonda **denenmedi**.
+- **Kurallar:** (1) topluluktan kendi isteğiyle çıkan taşınma ücretini öder (daireyi önce bırakmak ya da 14 günü beklemek de ücreti kaldırmaz); atılan, yasaklanan ve oyla çıkarılan ödemez. (2) İki kişilik binada kimse çıkarılamaz, böyle kaldı. (3) Ayrılması gereken yönetici yönetimi hemen, kalanların en eskisine bırakır; oy geri alınsa da yönetim yeni kişide kalır.
+- **Ekran:** kendi çıkana ücretli olduğunu söyleyen uyarı, süre dolunca yeni bildirim (`building_left`), oy notunda yöneticinin durumu; Türkçe ve İngilizce.
+- **Denendi:** `local_leaving.py` 23/23 (yeni, CI'da), `local_moving.py` 61/61; 2 x 1200 rastgele adımda bozulan kural yok; 12 eşzamanlı kullanıcıda 0 hata; `npm test` 3218 geçti; `tsc` temiz; `i18n:check` 63/63.
+- **Denenmedi:** telefon, gerçek hesaplar; yeni uyarı yazısı tarayıcıda ayrıca açılmadı.
+
+## 10gs. Mekân kontrolleri mockup'ı: dört yön (2026-12-28, dal `claude/gallant-pascal-wpw2nu`, sahibin isteği: "yan ve düz ekran için 4 tane farklı öneri çiz tuvale")
 - **Durum:** yalnız tasarım; uygulama kodu değişmedi. Sahibin seçimi bekleniyor. Tuval: https://claude.ai/artifact/7um3TX7VoXqDBCcYXrZQHG (özel).
 - **İstek:** kendi görünümümüzde düğmeler; sohbet satırları hiçbir düğmenin üstüne gelmesin; altta yalnız solda joystick; koşma düğmesi ve yukarı kaydırarak koşma kalksın.
 - **Yönler:** 1 Sağ ray (düğmeler sağda tek kapsülde, sohbet sol üstte), 2 Üst şerit (her şey üstte, sohbet şeridin içinde, "Otur" masanın üstünde), 3 Catpa patisi (dört parmak düğme, ortada o an yapılabilen iş; sohbet baş üstünde baloncuk), 4 Sohbet üstte (yazı alanı üst kartta, renkli sekmeler). Her biri dik, dik yazarken, yan, yan yazarken; altta bugünkü ekranın görüntüsü.
@@ -2341,49 +2351,55 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Seçimden sonra:** `src/shared/venue/` (`hudLayout.ts`, `RoomHud.tsx`, `Joystick.tsx`, `sprintLock.ts`) değişir; bu parçaları oyunların bekleme odaları da kullanır. RULES.md C.9 (düzen "A2", koşma hedefi) seçilen yöne göre yeniden yazılır.
 - **Doğrulanması gerekiyor:** telefonda başparmak erişimi, gerçek klavye yüksekliği, düğün ve sinema gibi kendi düğmeleri olan mekânlar.
 
-## 10gs. Mekân kontrolleri mockup'ı: sahibin iki örnek görseline göre (2026-12-28, dal `claude/gallant-pascal-wpw2nu`)
-- **Durum:** yalnız tasarım; uygulama kodu değişmedi. Sahibin seçimi bekleniyor. Tuval: https://claude.ai/artifact/GAg9A9MDgoPYhUq4pidzMz (özel). Bölüm 10gr'deki dört yönün yerine bu yön öne geçti; eski tuval duruyor.
+## 10gt. Mekân kontrolleri mockup'ı: sahibin iki örnek görseline göre (2026-12-28, dal `claude/gallant-pascal-wpw2nu`)
+- **Durum:** yalnız tasarım; uygulama kodu değişmedi. Sahibin seçimi bekleniyor. Tuval: https://claude.ai/artifact/GAg9A9MDgoPYhUq4pidzMz (özel). Bölüm 10gs'deki dört yönün yerine bu yön öne geçti; eski tuval duruyor.
 - **İstek:** sahibin gönderdiği iki oyun arayüzü görseli referans; oda adı çerçevesiz, odadaki kişiler doğrudan görünmez, minimal.
 - **Sade düzen (önerilen):** koyu, ince açık çerçeveli yuvarlak düğmeler; sol üstte çıkış ve çerçevesiz oda adı, altında sohbet satırları; sağ üstte kişiler ve menü (kişi listesi yalnız dokununca), altında ifadeler ve hareketler; solda joystick; sağda o an yapılabilen iş (mor, "Otur"), yapılacak iş yoksa boş; en altta sohbet çubuğu. Koşma ve zıplama yok. Dik, dik yazarken, yan, yan yazarken, kişiler ve menü açık.
 - **Dolu düzen:** ayrıca profil ve seviye, jeton, küçük harita, görevler, etkinlik, fotoğraf. Mekân ekranında küçük harita ve genel fotoğraf düğmesi bugün yok, yapılması gerekir.
 - **Doğrulanması gerekiyor:** telefonda deneme, gerçek klavye yüksekliği (çizimde 320 / 205 varsayıldı), kendi düğmeleri olan mekânlar (düğün, sinema, gece kulübü).
 
-## 10gt. Mekân kontrolleri: sade düzen, bize özgü butonlar (2026-12-28, dal `claude/gallant-pascal-wpw2nu`)
-- **Durum:** yalnız tasarım; uygulama kodu değişmedi. Sahibi 10gs'deki **sade düzeni seçti** ve butonların bize özgü çizilmesini istedi. Tuval aynı, yeni sayfa "Bize özgü butonlar": https://claude.ai/artifact/GAg9A9MDgoPYhUq4pidzMz (eski çizim "İlk çizim" sayfasında).
+## 10gu. Mekân kontrolleri: sade düzen, bize özgü butonlar (2026-12-28, dal `claude/gallant-pascal-wpw2nu`)
+- **Durum:** yalnız tasarım; uygulama kodu değişmedi. Sahibi 10gt'deki **sade düzeni seçti** ve butonların bize özgü çizilmesini istedi. Tuval aynı, yeni sayfa "Bize özgü butonlar": https://claude.ai/artifact/GAg9A9MDgoPYhUq4pidzMz (eski çizim "İlk çizim" sayfasında).
 - **Şekil dili:** koyu mor yumuşak kare, kalın alt kenar, üstte parlama, iki renkli elle çizilmiş ikonlar (beyaz + limon / lila). Açılan butonun Catpa kulakları çıkar ve mor olur. Büyük eylem butonu limon renkli kedi başı (Otur, Kalk, Oyna, İkram). Yürüme kolunun topuzunda pati. Gönder yalnız yazarken limon.
 - **Kontrol edildi:** dik ve yan denenebilir ekranlar, tuvalin kendi çalışma dosyasıyla Chromium'da (dokunma ve fareyle kol sürükleme): kişiler, menü, ifadeler, hareketler, yazma açılıp kapanıyor; kol bırakınca ortaya dönüyor.
 - **Uygulamaya geçerken:** `react-native-svg` ile çizilir, HUD cam değildir (3D bütçesi). İfade ve hareket panelleri çizimde ızgara; bugünkü ifade çarkının yerine geçip geçmeyeceği sahibine sorulacak.
 - **Doğrulanması gerekiyor:** telefonda deneme, gerçek klavye yüksekliği, kendi düğmeleri olan mekânlar (düğün, sinema, gece kulübü).
 
-## 10gu. Mekân kontrolleri: daha sade butonlar, kedisiz (2026-12-28, dal `claude/gallant-pascal-wpw2nu`)
-- **Durum:** yalnız tasarım; uygulama kodu değişmedi. Sahibi 10gt'deki kedili butonları fazla buldu: "kedi iconu olmadan, bi tık daha sade, özgün". 10gt'nin şekil dilinin **yerine geçti**. Tuval aynı, ilk sayfa "Daha sade": https://claude.ai/artifact/GAg9A9MDgoPYhUq4pidzMz (Yalin-*.dc.html).
+## 10gv. Mekân kontrolleri: daha sade butonlar, kedisiz (2026-12-28, dal `claude/gallant-pascal-wpw2nu`)
+- **Durum:** yalnız tasarım; uygulama kodu değişmedi. Sahibi 10gu'deki kedili butonları fazla buldu: "kedi iconu olmadan, bi tık daha sade, özgün". 10gu'nin şekil dilinin **yerine geçti**. Tuval aynı, ilk sayfa "Daha sade": https://claude.ai/artifact/GAg9A9MDgoPYhUq4pidzMz (Yalin-*.dc.html).
 - **Şekil dili:** düz koyu mor (#2B2150) yumuşak kare, ince açık çizgi, 3 px alt kenar; parlama, geçiş, kulak, pati yok. Çizgi ikonlar beyaz, her birinde tek limon ayrıntı. Açık buton düz mor (#7A4DFF). Büyük eylem butonu aynı şekilde düz limon (Otur, Kalk, Oyna, İkram). Yürüme kolu düz daire, dört nokta. Yeni mesaj: limon nokta.
 - **Kontrol edildi:** dik ve yan denenebilir ekranlar Chromium'da (paneller, yazma, kol sürükleme).
 - **Doğrulanması gerekiyor:** telefonda deneme, gerçek klavye yüksekliği, kendi düğmeleri olan mekânlar (düğün, sinema, gece kulübü).
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz otuz üçüncü kayıt)
+- **Görev:** Mekân butonlarının kedisiz, daha sade çizimi (bölüm 10gv); kod değişmedi.
+- **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
+- **Son durum:** bölüm 10gv; uygulamaya geçmek için sahibin onayı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuz ikinci kayıt)
-- **Görev:** Mekân butonlarının kedisiz, daha sade çizimi (bölüm 10gu); kod değişmedi.
+- **Görev:** Sade düzen için bize özgü butonların çizimi (bölüm 10gu); kod değişmedi.
 - **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
 - **Son durum:** bölüm 10gu; uygulamaya geçmek için sahibin onayı bekleniyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuz birinci kayıt)
-- **Görev:** Sade düzen için bize özgü butonların çizimi (bölüm 10gt); kod değişmedi.
+- **Görev:** Mekân kontrolleri için sahibin örnek görsellerine göre yeni mockup (bölüm 10gt); kod değişmedi.
 - **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
-- **Son durum:** bölüm 10gt; uygulamaya geçmek için sahibin onayı bekleniyor.
+- **Son durum:** bölüm 10gt; sahibin sade / dolu seçimi bekleniyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuzuncu kayıt)
-- **Görev:** Mekân kontrolleri için sahibin örnek görsellerine göre yeni mockup (bölüm 10gs); kod değişmedi.
+- **Görev:** Mekân kontrolleri için dört yönlü mockup (bölüm 10gs); kod değişmedi.
 - **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
-- **Son durum:** bölüm 10gs; sahibin sade / dolu seçimi bekleniyor.
+- **Son durum:** bölüm 10gs; sahibin yön seçimi bekleniyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi dokuzuncu kayıt)
-- **Görev:** Mekân kontrolleri için dört yönlü mockup (bölüm 10gr); kod değişmedi.
-- **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
-- **Son durum:** bölüm 10gr; sahibin yön seçimi bekleniyor.
+- **Görev:** Binadan ayrılmanın üç kuralı (bölüm 10gr).
+- **Önemli dosyalar:** `supabase/migrations/20270224000000_leaving.sql`, `supabase/verification/local_leaving.py`, `src/features/map/components/BuildingSheet.tsx`
+- **Son durum:** bölüm 10gr; sahibin birleştirme onayı var, telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi sekizinci kayıt)
@@ -2395,7 +2411,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Tarih:** 2026-12-28 (yüz yirmi yedinci kayıt)
 - **Görev:** Taşınma düzeltmeleri ve dört yeni özellik (bölüm 10go).
 - **Önemli dosyalar:** `supabase/migrations/20270223000000_moving.sql`, `supabase/verification/local_moving.py`, `src/features/map/components/{AgreementCard,BuildingSheet,ManageBuilding,DealBanner,PlotSheet}.tsx`
-- **Son durum:** bölüm 10go; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+- **Son durum:** bölüm 10go; birleşti ve yayında, telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi altıncı kayıt)

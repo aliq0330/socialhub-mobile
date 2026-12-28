@@ -106,7 +106,7 @@ function MyFlat({ mine, alone, me, built, homesOn, land, actions, onGo, onMove, 
   const wrong = dress.error ?? dissolve.error ?? land.look.error ?? land.leave.error;
   return (
     <>
-      {flat.leaveAt ? <Notice tone="info" message={t(flat.leaveWhy === 'club' ? 'map.building.youLeaveClub' : 'map.building.youLeave', { date: formatDate(flat.leaveAt) })} /> : null}
+      {flat.leaveAt ? <Notice tone="info" message={t(flat.leaveWhy !== 'club' ? 'map.building.youLeave' : flat.leaveOwn ? 'map.building.youLeaveClubOwn' : 'map.building.youLeaveClub', { date: formatDate(flat.leaveAt) })} /> : null}
       {homesOn && !built ? <Text tone="secondary">{t('map.building.noHome')}</Text> : null}
       <MyDoor me={me} built={built} homesOn={homesOn} onGo={onGo} />
       {wrong ? <Notice tone="error" message={wrong.message} /> : null}
