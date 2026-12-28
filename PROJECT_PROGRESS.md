@@ -82,6 +82,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **"Odam" kaldırıldı, tek ev "Evim" (2026-12-28, bölüm 10gf):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda ve bir arkadaşla ev ziyareti denenmesi gerekiyor.
 - **Özel sinema odasında YouTube ve kendi düğmelerimiz (2026-12-27, bölüm 10ga, 10gb):** `CODE_COMPLETE`, 10ga yayında, 10gb için sahip birleştirmeyi onayladı; telefonda önce iki şey denenmeli: odanın içinde YouTube'da gezinme, videonun sesli ve takılmadan oynaması.
 - **Altı mekân, her birine özgü içerik, nikâh (2026-12-27, bölüm 10fz):** `CODE_COMPLETE`, PR #228 birleşti ve yayında (üç migration canlıda, EAS güncellemesi `9c39e6b2-8831-4674-807d-dff0aa998008`); telefonda denenmesi gerekiyor.
 - **Sohbette dosya ekranı ve birliktelik puanı (2026-12-27, bölüm 10fy):** `CODE_COMPLETE`, PR #227 birleşti; telefonda denenmesi gerekiyor.
@@ -2209,7 +2210,14 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Testler:** `tsc` temiz (kök ve giysi stüdyosu); `npm test` 3306/3306; `check-migrations` geçti; lint ve web derlemesi PR'ın CI çalışmasında.
 - **Doğrulanması gerekiyor:** telefonda denenmedi.
 
-## 10gf. Android'de odanın altındaki boş şerit (2026-12-28, dal `claude/upbeat-dijkstra-0yt40t`, sahibin isteği ve birleştirme onayı: "Kalıcı çözümü uygula ve merge et")
+## 10gf. "Odam" kaldırıldı, tek ev "Evim" (2026-12-28, dal `claude/ecstatic-volta-blsvvx`, sahibin isteği ve birleştirme onayı: "Evet odamı kaldir ve merge et")
+- **Neden:** profildeki "Odam", evler yapılmadan önceki hazır "Ev" mekânında açılan bir odaydı; "Evim" ile aynı işi daha az özellikle yapıyordu.
+- **Yapıldı:** profilden "Odam" silindi. "Evim": ev varsa dokununca eve girilir, "Evi düzenle" ayrı düğme; ev yoksa sayfasında "Hazır evle başla" (minimal tasarım kurulur, kaydedilir, kapısına gidilir). "Ev" mekânı ana sayfa, Keşfet, arama, oda / etkinlik / gönderi seçicileri ve haritada görünmüyor (`isVenueListed`), haritadaki yeri bahçe oldu; eski bağlantısı "Evim"e götürür.
+- **Sunucu değişmedi:** `venue_doors` içinde `home` açık kalır, çünkü ev ziyaretleri bu mekânın odasıdır. Daha önce açılmış "Odam" odaları silinmedi.
+- **Test:** `tsc` temiz, `npm test` 3310/3310, ESLint 0 hata; web çıktısında demo kipinde profil, Keşfet, eski bağlantı, hazır evle başlama ve eve giriş denendi (`WEB_TESTED`).
+- **Doğrulanmadı:** telefon; gerçek hesapla ilk evin kurulması; iki gerçek hesapla ev ziyareti.
+
+## 10gg. Android'de odanın altındaki boş şerit (2026-12-28, dal `claude/upbeat-dijkstra-0yt40t`, sahibin isteği ve birleştirme onayı: "Kalıcı çözümü uygula ve merge et")
 - **Gözlem (sahibin ekran görüntüsü, Xiaomi Mi 13, kafe):** 3D görüntü ekranın sonuna inmiyor, altta tema arka planı (`#190C42`) yaklaşık 80 birim görünüyor.
 - **Neden:** `WorldScreen` ölçüyü `useWindowDimensions`tan alıyordu; şeridin yüksekliği durum çubuğu + gezinme tuşlarına uyuyor (telefonda ölçülmedi, çıkarım).
 - **Yapılan:** ortak `useScreenArea` (`src/shared/hooks`): kökün `onLayout` ölçüsü, ilk yerleşime kadar pencere ölçüsü. Mekân odaları ve ev ziyareti (`WorldScreen`), ev düzenleyici (`HomeEditorScreen`); bekleme salonları (`LobbyHallView`) aynı işi kendi yapıyordu, ortak olana geçti. Kural: RULES.md C.13.
@@ -2218,9 +2226,9 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-28 (yüz on yedinci kayıt)
-- **Görev:** Android'de odanın altındaki boş şerit (bölüm 10gf).
+- **Görev:** Android'de odanın altındaki boş şerit (bölüm 10gg).
 - **Önemli dosyalar:** `src/shared/hooks/useScreenArea.ts`, `src/features/world/screens/WorldScreen.tsx`, `src/features/homes/screens/HomeEditorScreen.tsx`, `src/features/games/kit/lobby/LobbyHallView.tsx`, `RULES.md` C.13
-- **Son durum:** bölüm 10gf; sahip birleştirmeyi onayladı; telefonda denenmedi.
+- **Son durum:** bölüm 10gg; sahip birleştirmeyi onayladı; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz on altıncı kayıt)

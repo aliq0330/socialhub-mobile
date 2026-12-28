@@ -13,7 +13,7 @@ A venue's own content hangs on the extension `world.places` (`WorldPlace`: `useP
 - **Go in:** an open room nobody owns; the server fills one before it opens the next ("Kafe 1", "Kafe 2") and closes it when empty.
 - **Private room:** costs coins for 1, 2 or 3 hours (100 / 180 / 250; `place_prices`), can be made longer up to six hours. When the time is over no new table opens; a running game is played to its end, then the room closes
   **three minutes later**. The clock stands in the room's title.
-- A room in the `home` venue and one's own home stay free and without a clock.
+- One's own home stays free and without a clock. The ready-made `home` venue is no longer listed anywhere (2026-12-28, `isVenueListed`): "Evim" is the one home; the server keeps the door open because a visit is a room of this venue.
 - Older apps: `create_room` makes the same private room for one hour at today's price.
 
 ## 3. Tables and machines (café, arcade)

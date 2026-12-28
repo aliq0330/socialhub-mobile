@@ -15,7 +15,7 @@ import { FOV, MapCamera, NEAREST } from '../camera.ts';
 import { goldAt, nightAt, skyOver } from '../daylight.ts';
 import { heightAt, makeGround } from '../ground.ts';
 import { SignBoard, type Sign } from '../labels.ts';
-import { isVenueOpen } from '../../../venues/public.ts';
+import { isVenueListed } from '../../../venues/public.ts';
 import { standsAt } from '../../rendering/islandModel.ts';
 import { areaById, islandAt, islandSpot, PLOT, plotAt, reachOf, VENUE_SPOTS, ZONES } from '../layout.ts';
 import { heightMain, landOf, themeOf, wetMain } from '../terrain.ts';
@@ -145,12 +145,14 @@ test('every venue has its model, its place on land and one zone', () => {
   }
 });
 
-test('a shut venue is a garden or scenery on the map, never a building nobody can enter', () => {
+test('a hidden venue is a garden or scenery on the map, never a building nobody can enter', () => {
   for (const v of VENUE_SPOTS) {
     if (v.id === 'park-evening') continue;
-    if (isVenueOpen(v.id)) assert.equal(standsAt(v.id), v.id);
+    if (isVenueListed(v.id)) assert.equal(standsAt(v.id), v.id);
     else assert.ok(['park', 'park-evening', 'beach'].includes(standsAt(v.id)), v.id);
   }
+  // everybody has a home of their own: the ready-made one is not on the map
+  assert.notEqual(standsAt('home'), 'home');
 });
 
 /** Two turned squares: how far apart they are along the best of their four sides (negative = they overlap). */

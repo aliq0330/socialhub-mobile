@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Image, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +8,7 @@ import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
 import { useVenueTypes } from '@/features/venues';
-import { isVenueOpen } from '@/features/venues/public';
+import { isVenueListed, isVenueOpen } from '@/features/venues/public';
 import { Button, Coins, EmptyState, ErrorState, FaceStack, IconBox, IconButton, ListGroup, ListRow, LoadingState, NavBar, Notice, Screen, SectionHeader, StatCell, Text } from '@/shared/components';
 
 import { roomTone } from '../engine/discoverOrder';
@@ -51,6 +51,8 @@ export function WorldVenueScreen({ venueId }: { venueId: string }) {
   const [error, setError] = useState<string | null>(null);
 
   if (def && !isVenueOpen(venueId)) return <Screen safeTop><NavBar /><EmptyState icon="lock" title={def.name} description={t('multiplayer.errors.venueClosed')} actionLabel={t('multiplayer.worldVenueScreen.otherVenues')} onAction={() => router.replace(ROUTES.world)} /></Screen>;
+  // The ready-made home is no longer a place of its own: an old link leads to one's own home.
+  if (def && !isVenueListed(venueId)) return <Redirect href={ROUTES.homes} />;
   if (!def || !layout) return <Screen safeTop><NavBar /><ErrorState message={t('multiplayer.worldVenueScreen.placeDoesExist')} /></Screen>;
 
   const quickJoin = async () => {

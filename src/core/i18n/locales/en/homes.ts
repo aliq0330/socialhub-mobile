@@ -216,6 +216,8 @@ export default {
     first: 'What kind of home?',
     firstNote: 'Start from a design or an empty plot. You can change everything later.',
     phoneOnly: 'Without an account the home stays on this phone only and nobody can visit.',
+    ready: 'Start with a ready home',
+    readyNote: 'You get a furnished home and arrive at its door. Change it whenever you like.',
     enter: 'Go inside',
     edit: 'Edit the home',
     settings: 'Home settings',
