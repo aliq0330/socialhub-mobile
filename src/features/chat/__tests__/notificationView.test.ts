@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { notificationLook, notificationRoute, notificationWords } from '../domain/notificationView.ts';
 
-const BUILDING = ['building_invite', 'building_ask', 'building_ok', 'building_joined', 'building_leave', 'building_no', 'building_club', 'building_manager'];
+const BUILDING = ['building_invite', 'building_ask', 'building_ok', 'building_joined', 'building_leave', 'building_no', 'building_club', 'building_left', 'building_manager'];
 const to = (type: string, params: Record<string, unknown> = {}, conversationId: string | null = null) => notificationRoute({ type, params, conversationId });
 
 describe('notification rows', () => {

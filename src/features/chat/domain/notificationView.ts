@@ -53,6 +53,7 @@ const LOOKS: Record<string, NotificationLook> = {
   building_leave: { icon: 'building', accent: 0 },
   building_no: { icon: 'building', accent: 0 },
   building_club: { icon: 'building', accent: 0 },
+  building_left: { icon: 'building', accent: 0 },
   building_manager: { icon: 'building', accent: 0 },
   wedding_proposal: { icon: 'heart', accent: 2 },
   wedding_accepted: { icon: 'heart', accent: 2 },
@@ -121,6 +122,7 @@ export function notificationRoute(n: Pick<ChatNotification, 'type' | 'params' | 
     case 'building_leave':
     case 'building_no':
     case 'building_club':
+    case 'building_left':
     case 'building_manager':
       return id('building_id') ? ROUTES.worldBuilding(id('building_id')!) : ROUTES.world;
     case 'wedding_proposal':

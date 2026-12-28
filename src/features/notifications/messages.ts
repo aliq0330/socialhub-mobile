@@ -49,6 +49,7 @@ export const NOTIFICATION_PARAMS = {
   building_leave: ['building_name', 'days'],
   building_no: [],
   building_club: ['building_name', 'days'],
+  building_left: [],
   building_manager: ['building_name'],
   level_up: ['level'],
   followed_tag_post: ['sender_name', 'tag'],

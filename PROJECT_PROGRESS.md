@@ -2320,7 +2320,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Denendi (yerel Postgres 16):** `local_moving.py` 61/61 (yeni, CI'da), homes 60, land 87, buildings 74, home_street 21, hepsi geçti; 170 kombinasyon 0 beklenmeyen; 3 x 1500 rastgele adımda bozulan kural yok; geri alma eski fonksiyonları birebir getiriyor. Web derlemesinde 10 hesapla yeni düğmeler kullanıldı.
 - **Birleştirme sonrası ikinci av:** 4 x 1300 yeni rastgele adım, gerçek hesap silme yolu (kurucu, son üye, herkes), aynı anda kat değiştirme / devir / eve çevirme / topluluktan atılma, gizli adların yedi cevapta sızıntı taraması, 320x568 ekran ve İngilizce: yeni hata yok. "Sahipsiz sohbet" yalnız kullanıcı veritabanından elle silinirse oluşur.
 - **Bilinen:** hesap tam taşınma anında silinirse veritabanı kilitlenme hatası verebilir (zorlama testinde 46 silmede 3); yeniden deneme yeter.
-- **Sahibin kararını bekleyen üç kural:** (1) topluluktan kendi isteğiyle çıkan da 250 jetonluk ücreti ödemiyor; (2) iki kişilik binada çoğunluk oluşamadığı için kimse çıkarılamaz; (3) oyla çıkarılan yönetici 14 gün daha yönetir.
+- **Üç kural (karar verildi, bölüm 10gr):** (1) topluluktan kendi isteğiyle çıkan da 250 jetonluk ücreti ödemiyor; (2) iki kişilik binada çoğunluk oluşamadığı için kimse çıkarılamaz; (3) oyla çıkarılan yönetici 14 gün daha yönetir.
 - **Denenmedi:** iPhone, Android, gerçek hesaplar, canlı veritabanındaki mevcut binalar.
 
 ## 10gp. Uygulama içinde paylaşma mockup'ı: dört yön (2026-12-28, dal `claude/peaceful-maxwell-siy8mt`, sahibin isteği: "bunun için örnek mockuplar yap tuvale 3-4 farklı yön göster")
@@ -2336,7 +2336,20 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulanması gerekiyor:** telefonda; canlı sunucuda gerçek iki kullanıcıyla gönderme; etkinlik kartı ve kapalı gönderi kartı ekranda görülmedi; pencerenin üstünde iOS paylaşma ekranı.
 - **Bilinen:** eski sürümdeki kişi kart yerine bağlantıyı ve kısa cümleyi görür. Yarış ve Rüzgâr Kuryeleri'nin kendi sonuç ekranlarında paylaş düğmesi yok. Oyun sonucu kartı gönderenin beyanıdır, sunucu doğrulamaz.
 
+## 10gr. Binadan ayrılmanın üç kuralı (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin kararı ve birleştirme onayı: "Üçünüde önerdiğin gibi yap merge et")
+- **Durum:** `CODE_COMPLETE`; migration `20270224000000_leaving.sql` birleştirmeyle uygulanır. Telefonda **denenmedi**.
+- **Kurallar:** (1) topluluktan kendi isteğiyle çıkan taşınma ücretini öder (daireyi önce bırakmak ya da 14 günü beklemek de ücreti kaldırmaz); atılan, yasaklanan ve oyla çıkarılan ödemez. (2) İki kişilik binada kimse çıkarılamaz, böyle kaldı. (3) Ayrılması gereken yönetici yönetimi hemen, kalanların en eskisine bırakır; oy geri alınsa da yönetim yeni kişide kalır.
+- **Ekran:** kendi çıkana ücretli olduğunu söyleyen uyarı, süre dolunca yeni bildirim (`building_left`), oy notunda yöneticinin durumu; Türkçe ve İngilizce.
+- **Denendi:** `local_leaving.py` 23/23 (yeni, CI'da), `local_moving.py` 61/61; 2 x 1200 rastgele adımda bozulan kural yok; 12 eşzamanlı kullanıcıda 0 hata; `npm test` 3218 geçti; `tsc` temiz; `i18n:check` 63/63.
+- **Denenmedi:** telefon, gerçek hesaplar; yeni uyarı yazısı tarayıcıda ayrıca açılmadı.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz yirmi dokuzuncu kayıt)
+- **Görev:** Binadan ayrılmanın üç kuralı (bölüm 10gr).
+- **Önemli dosyalar:** `supabase/migrations/20270224000000_leaving.sql`, `supabase/verification/local_leaving.py`, `src/features/map/components/BuildingSheet.tsx`
+- **Son durum:** bölüm 10gr; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi sekizinci kayıt)
 - **Görev:** Uygulama içinde paylaşma, A yönü (bölüm 10gq).
 - **Önemli dosyalar:** `src/features/chat/{components/ShareSheet.tsx,domain/share.ts}`, `src/features/{social,events,games}/components/Shared*Card.tsx`, `RULES.md` I.16
@@ -2346,7 +2359,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Tarih:** 2026-12-28 (yüz yirmi yedinci kayıt)
 - **Görev:** Taşınma düzeltmeleri ve dört yeni özellik (bölüm 10go).
 - **Önemli dosyalar:** `supabase/migrations/20270223000000_moving.sql`, `supabase/verification/local_moving.py`, `src/features/map/components/{AgreementCard,BuildingSheet,ManageBuilding,DealBanner,PlotSheet}.tsx`
-- **Son durum:** bölüm 10go; birleşti ve yayında, telefonda deneme ve üç kural kararı bekliyor.
+- **Son durum:** bölüm 10go; birleşti ve yayında, telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi altıncı kayıt)

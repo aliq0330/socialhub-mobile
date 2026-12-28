@@ -31,7 +31,8 @@ describe('apartment buildings', () => {
     assert.deepEqual(m.buildings, [{ ...raw, community: { id: 'c1', name: 'Club', avatarPath: 'x/y.png' }, flats: [{ floor: 0, balcony: 0, windows: 1 }, { floor: 2, balcony: 3, windows: 4 }] }]);
     assert.deepEqual(m.deals, [{ building: 'b1', area: 'i1-a', no: 3, name: 'Deniz', kind: 'invite', from: 'Ada' }]);
     assert.equal(m.asks, 2);
-    assert.deepEqual(m.mine!.flat, { building: 'b1', floor: 2, balcony: 3, windows: 4, leaveAt: null, leaveWhy: 'vote' });
+    assert.deepEqual(m.mine!.flat, { building: 'b1', floor: 2, balcony: 3, windows: 4, leaveAt: null, leaveWhy: 'vote', leaveOwn: false });
+    assert.equal(landMapOf({ mine: { area: 'i1-a', no: 3, building: 'b1', leave_why: 'club', leave_own: true } }).mine!.flat!.leaveOwn, true);
     // no name that I may know: the screen says what it is instead
     assert.equal(buildingsOf([{ ...raw, name: null }])[0]!.name, '');
     // a server that does not know buildings yet
