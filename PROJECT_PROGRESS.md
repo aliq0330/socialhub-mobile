@@ -2271,7 +2271,31 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Denendi:** `npm test` 3201 geçti, 0 kaldı; `tsc` temiz; ESLint 0 hata; yerel Postgres'te 21 denetim geçti; web derlemesi taklit sunucuyla headless Chromium'da: koyu/açık tema, tr/en, 375x667, 390x844, 430x932, arkadaşsız hâl, eski veritabanı hâli.
 - **Denenmedi:** iPhone ve Android; 3B görüntünün ana sayfadaki kare hızı, belleği, ısınması; gerçek iki hesapla kapı çalma bu ekrandan.
 
+## 10gk. Ev, arsa, apartman ve taşınma denetimi (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin isteği: "her olayı her detayı hesapla, her kombinasyonu uygula, bana hata bul")
+- **Durum:** yalnız denetim. Uygulama kodu ve veritabanı **değişmedi**; aşağıdaki hataların hiçbiri düzeltilmedi, sahibin kararı bekleniyor.
+- **Nasıl:** bütün migration'ların uygulandığı yerel Postgres 16'da 10 durum x 17 eylem (170 kombinasyon, ret edilen hiçbir işlem para almadı ya da yer değiştirmedi); 4 x 3000 rastgele adım ve 17 değişmez kural; 12 kullanıcıyla 35 sn aynı anda işlem; aynı veritabanına bağlı web derlemesinde telefon boyutunda altı hesapla ekranlar. Mevcut testler: homes 60, land 87, buildings 74, home_street 21, harita ve ev birim testleri 143: hepsi geçti (bu hataları görmüyorlar).
+- **Sağlam:** aynı yere iki kişi giremiyor, bir kişinin iki yeri olmuyor, boş ya da yöneticisiz bina kalmıyor, cüzdan deftere uyuyor, eksi jeton yok.
+- **Hatalar:**
+  1. Oyla çıkarılan kişi 14 gün içinde kendisi taşınırsa 250 jeton ödüyor (jetonu yoksa taşınamıyor); ekran "taşınma ücreti ödemezsin" diyor. Ücret yalnız `land_sweep` çıkarınca kalkıyor.
+  2. Adını gizleyen, profili kapalı ya da karşıdakini engellemiş kurucunun adı, isimsiz binada herkese görünüyor (`_building_name`; harita levhası ve sayfa). RULES.md P.5'e aykırı.
+  3. Oylama yalnız oy anında sayılıyor: yeni komşu gelip çoğunluk kalmayınca çıkarma sürüyor (2 oy, gereken 3, kişi yine çıkarıldı); biri ayrılıp çoğunluk oluşunca süre hiç başlamıyor.
+  4. Bütün komşularını engelleyen sakin zil panelinde isimsiz ve dokunulamaz: ona oy verilemiyor (`BuildingSheet.tsx`, `Bell`).
+  5. Onay beklerken bina dolarsa kart "Vazgeç" göstermiyor; haritadaki çağrı 14 güne kadar kalıyor ve arkasındaki öteki daveti gizliyor (`AgreementCard.tsx`, `DealBanner.tsx`).
+  6. Daireye taşınma kartı eldeki arsanın boşalacağını söylemiyor; 1200 jetonluk arsa uyarısız ve iadesiz gidiyor (arsadan arsaya taşınmada uyarı var).
+  7. Topluluk binası: atılan yönetici yönetmeye, atılan ya da ayrılan üye oturmaya devam ediyor; topluluk kapanınca bina sonsuza dek yeni sakin alamıyor.
+  8. Yönetici, engellendiği kişinin isteğini onaylayabiliyor ve engelleyene bildirim gidiyor.
+  9. Eski yöneticinin verdiği onay yeni yöneticiye sorulmadan geçerli kalıyor; 14 gün istekten sayıldığı için geç gelen onay hemen silinebiliyor.
+  10. Küçük: dolu binada fazladan onay verilebiliyor; ret edilen haber almıyor; aynı gün ikinci davet bildirim üretmiyor; üye olmayan arkadaş topluluk binasına çağrılabilir görünüp "Bu şu an mümkün değil" veriyor; kurucu taşınınca isimsiz bina onun adını taşıyor; oy ve ayrılma aynı anda olursa kilitlenme (ağır yükte 15 kez, veri bozulmadı); ayrılırken aynı anda sohbeti açan kişi grupta kalabiliyor.
+- **Eksikler (hiç yapılmamış):** tek başına kalan kişi binayı eve çeviremiyor (bırakıp aynı yeri geri almak 1200 jetonluk arsada 1450 jeton); bina içinde kat değiştirme yok; yöneticiliği devretme yok; daireye taşınırken adını gizleme sorulmuyor.
+- **Doğrulanması gerekiyor:** canlı veritabanındaki gerçek ev ve bina sayıları (okuma isteği yetki hatası verdi), telefon, gerçek hesaplar.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz yirmi üçüncü kayıt)
+- **Görev:** Ev, arsa, apartman ve taşınma denetimi (bölüm 10gk); kod değişmedi.
+- **Önemli dosyalar:** `supabase/migrations/20270113000000_buildings.sql`, `src/features/map/components/`
+- **Son durum:** bölüm 10gk; bulunan hatalar düzeltilmedi, sahibin kararı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi ikinci kayıt)
 - **Görev:** Ana sayfa sokakla açılıyor (bölüm 10gj).
 - **Önemli dosyalar:** `src/features/map/street/`, `src/features/map/engine/street.ts`, `supabase/migrations/20270222000000_home_street.sql`, `tools/street/`, `docs/HOME-STREET.md`
