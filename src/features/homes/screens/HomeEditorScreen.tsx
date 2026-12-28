@@ -340,8 +340,7 @@ export function HomeEditorScreen() {
       {walking ? (
         <WalkControls
           hud={hud}
-          onStick={(x, y) => walker.current && (walker.current.stick = { ...walker.current.stick, x, y })}
-          onRun={(run) => walker.current && (walker.current.stick = { ...walker.current.stick, run })}
+          onStick={(x, y) => walker.current && (walker.current.stick = { x, y })}
           onEyes={(eyes) => walker.current && (walker.current.eyes = eyes)}
           onSeat={(id) => (id ? walker.current?.sit(id) : walker.current?.stand())}
           onUse={(id, on) => setUsed((u) => ({ ...u, [id]: on }))}

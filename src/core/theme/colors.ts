@@ -2,6 +2,24 @@
  * The colour roles of the avatar creator's own layout. Until 2026-12-27 a warm brown studio with an orange accent; since then, at the
  * owner's request, the app's violet and lime. Only `src/features/avatar/creator3d` uses them.
  */
+/** Buttons over a 3D room (RULES.md C.9): the same in both themes and in every game's look, because a picture lies behind them, not a page. */
+export interface PadColors {
+  /** The soft square, its lower edge and its hairline; panels and the chat bar are of the same stuff. */
+  body: string; edge: string; hair: string;
+  /** A row or a line of the chat on such a panel. */
+  well: string;
+  /** Open or chosen. */
+  on: string; onEdge: string;
+  ink: string; dim: string;
+  /** The one detail of an icon, and the big button for what can be done right here. */
+  lime: string; limeEdge: string; limeInk: string;
+  knob: string; knobEdge: string; ring: string;
+  /** Behind words that stand on the picture itself. */
+  shade: string; clear: string;
+  /** Names in the chat, by person. */
+  names: readonly string[];
+}
+
 export interface CreatorColors {
   bg: string;
   /** `bg` fully see-through (the start of a fade). */
@@ -117,6 +135,7 @@ export interface ColorPalette {
   /** Avatar stage: warm studio light behind a 3D avatar (centre, middle, edge). */
   stage: readonly [string, string, string];
   creator: CreatorColors;
+  pad: PadColors;
   /** The street on the Home tab: the sky from above to the roofs, its moon or sun, the far town, the pavement with its edges, and a lamp. */
   street: { sky: readonly [string, string, string]; orb: string; star: string; town: string; ground: string; joint: string; kerb: string; pole: string; lamp: string };
   /** The opening of a profile page: the wall behind the avatar, and the large first name written on it. */
@@ -204,6 +223,16 @@ const REACTION_ART = { face: '#E2BC5C', ink: '#2A2013', tear: '#3E8BD8', heart: 
 const PHOTO = { medals: MEDALS, onMedal: '#1D0F47', badge: '#D81F44', warm: '#B86E00', photoShade: '#05050A', photoStage: '#000000', onPhoto: '#FFFFFF', onPhotoAccent: '#D7FF3E', onAccent: '#FFFFFF', neutralAccent: '#5A45A8' };
 
 /** The creator wears the app's own colours: the values are those of the two palettes below (tested in `colorful.test.ts`). */
+const PAD: PadColors = {
+  body: '#2B2150', edge: '#120A29', hair: 'rgba(255, 255, 255, 0.2)', well: 'rgba(255, 255, 255, 0.09)',
+  on: '#7A4DFF', onEdge: '#4520B0',
+  ink: '#FFFFFF', dim: '#C9BEE8',
+  lime: '#D7FF3E', limeEdge: '#86A60F', limeInk: '#1A2400',
+  knob: '#F3EFFF', knobEdge: '#A99BD6', ring: 'rgba(255, 255, 255, 0.28)',
+  shade: 'rgba(12, 6, 28, 0.62)', clear: 'rgba(12, 6, 28, 0)',
+  names: ['#8FE3FF', '#FFC46B', '#FF9CC2', '#9DF0B4', '#C7B0FF'],
+};
+
 const CREATOR_DARK: CreatorColors = {
   bg: '#190C42',
   clear: 'rgba(25, 12, 66, 0)',
@@ -282,6 +311,7 @@ export const darkColors: ColorPalette = {
   overlay: 'rgba(12, 4, 40, 0.6)',
   stage: ['#6A3BE0', '#2E1670', '#190C42'],
   creator: CREATOR_DARK,
+  pad: PAD,
   street: { sky: ['#160A3E', '#321A86', '#5A34B8'], orb: '#FFF2C4', star: '#FFFFFF', town: '#2A1570', ground: '#7E5BD6', joint: '#6846C0', kerb: '#5735AE', pole: '#1C0E48', lamp: '#FFE3A0' },
   profileStage: '#3B1D9A',
   profileWord: '#6B45E0',
@@ -355,6 +385,7 @@ export const lightColors: ColorPalette = {
   overlay: 'rgba(29, 15, 71, 0.5)',
   stage: ['#FFFFFF', '#D9CBFF', '#F6F2FF'],
   creator: CREATOR_LIGHT,
+  pad: PAD,
   street: { sky: ['#B9A4FF', '#D8C6FF', '#FFE3DC'], orb: '#FFF6D8', star: '#FFFFFF', town: '#BBA5F2', ground: '#CDB9FA', joint: '#B7A0EE', kerb: '#A78DE6', pole: '#5C4C8F', lamp: '#FFF3CF' },
   profileStage: '#D3C2FF',
   profileWord: '#FFFFFF',

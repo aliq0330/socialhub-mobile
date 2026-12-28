@@ -1,23 +1,24 @@
+import { WALK_SPEED } from '../../../shared/venue/pace.ts';
 import { isWalkable, nearestSeat, resolveCollisions } from './layout.ts';
 import { seatApproaches } from './pathfinding.ts';
 import { canUseSeat, SEAT_PROMPT_REACH, SEAT_REACH, type SeatUser } from './seating.ts';
 import type { MovementState, PlayerState, Seat, SpawnPoint, WorldLayout } from './types.ts';
 
-export const WALK_SPEED = 2.2; // m/s
-export const RUN_SPEED = 4.2; // m/s
-/** Hard ceiling a remote player may be seen moving at (run speed plus lag slack). Faster = rejected. */
-export const MAX_REMOTE_SPEED = RUN_SPEED * 1.6;
+export { WALK_SPEED };
+/** How fast versions of the app before 2026-12-28 run; nobody runs any more, but such a phone may still be in the room. */
+const OLD_RUN_SPEED = 4.2;
+/** Hard ceiling a remote player may be seen moving at (plus lag slack). Faster = rejected. */
+export const MAX_REMOTE_SPEED = OLD_RUN_SPEED * 1.6;
 /** Remote players cannot jump across the map: a single step longer than this (metres) is a teleport. */
 export const MAX_TELEPORT_DISTANCE = 6;
 
-/** Joystick direction in world space (|v| <= 1) plus the run button. */
+/** Joystick direction in world space (|v| <= 1). */
 export interface MoveInput {
   dx: number;
   dz: number;
-  run: boolean;
 }
 
-export const NO_INPUT: MoveInput = { dx: 0, dz: 0, run: false };
+export const NO_INPUT: MoveInput = { dx: 0, dz: 0 };
 
 export function normalizeAngle(a: number): number {
   let r = a % (Math.PI * 2);
@@ -51,9 +52,8 @@ export function stepPlayer(layout: WorldLayout, state: PlayerState, input: MoveI
     return state.movement === 'idle' ? state : { ...state, movement: 'idle' };
   }
   const scale = Math.min(1, mag) / mag;
-  const speed = input.run ? RUN_SPEED : WALK_SPEED;
-  const vx = input.dx * scale * speed;
-  const vz = input.dz * scale * speed;
+  const vx = input.dx * scale * WALK_SPEED;
+  const vz = input.dz * scale * WALK_SPEED;
   let nx = state.x + vx * dt;
   let nz = state.z + vz * dt;
   if (!isWalkable(layout, nx, nz)) {
@@ -68,7 +68,7 @@ export function stepPlayer(layout: WorldLayout, state: PlayerState, input: MoveI
     }
   }
   const moved = Math.hypot(nx - state.x, nz - state.z);
-  const movement: MovementState = moved < 1e-4 ? 'idle' : input.run ? 'run' : 'walk';
+  const movement: MovementState = moved < 1e-4 ? 'idle' : 'walk';
   const rot = moved < 1e-4 ? state.rot : Math.atan2(vx, vz);
   return { ...state, x: nx, z: nz, rot, movement, seatId: null };
 }

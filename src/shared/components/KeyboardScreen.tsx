@@ -15,7 +15,7 @@ export function useKeyboardOpen(): boolean {
  * React Native's `KeyboardAvoidingView` needs the height of the header as a number and leaves a gap (or hides the box) when the guess
  * is wrong; this measures where the view really ends in the window.
  */
-export function KeyboardScreen({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function KeyboardScreen({ children, style, pointerEvents }: { children: ReactNode; style?: StyleProp<ViewStyle>; /** `box-none` when it lies over something that must still be touched. */ pointerEvents?: 'box-none' }) {
   const root = useRef<ComponentRef<typeof View>>(null);
   const [space, setSpace] = useState(0);
 
@@ -47,7 +47,7 @@ export function KeyboardScreen({ children, style }: { children: ReactNode; style
   }, []);
 
   return (
-    <View ref={root} collapsable={false} style={[{ flex: 1 }, style, { paddingBottom: space }]}>
+    <View ref={root} collapsable={false} pointerEvents={pointerEvents} style={[{ flex: 1 }, style, { paddingBottom: space }]}>
       <KeyboardOpenContext.Provider value={space > 0}>{children}</KeyboardOpenContext.Provider>
     </View>
   );

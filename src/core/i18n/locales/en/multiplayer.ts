@@ -141,11 +141,6 @@ export default {
   },
   joystick: {
     movementJoystick: 'Movement joystick',
-    sprintHint: 'Release to keep running',
-    sprintOn: 'Running',
-    sprintStopHint: 'Tap to go back to normal',
-    sprintTarget: 'Run target: release here to keep running',
-    sprintStop: 'Resume normal pace',
   },
   landmarks: {
     balcony: 'Balcony',
@@ -400,6 +395,9 @@ export default {
     wedding: 'Wedding',
   },
   roomHud: {
+    moves: 'Moves',
+    unread_one: '{{count}} new message',
+    unread_other: '{{count}} new messages',
     more: 'More',
     peopleReady: '{{count}} people, {{ready}} ready',
     phraseReady: 'Ready?',

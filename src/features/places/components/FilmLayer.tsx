@@ -20,7 +20,7 @@ const createStyles = (t: Theme) => ({
   wait: { alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8 },
   waitText: { color: t.colors.onPhoto },
   desk: { position: 'absolute' as const, left: 0, right: 0, alignItems: 'center' as const, gap: 12 },
-  /** Upright, the room's own two buttons stand at the left edge. */
+  /** Upright, the room's chat button stands at the left edge. */
   beside: { paddingLeft: 78, paddingRight: 10 },
   line: { flexDirection: 'row' as const, justifyContent: 'center' as const, gap: 7 },
   row: { flexDirection: 'row' as const, gap: 7, alignItems: 'center' as const },

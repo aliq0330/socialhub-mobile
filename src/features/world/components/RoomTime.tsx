@@ -21,7 +21,7 @@ const createStyles = (t: Theme) => ({
   tile: { flex: 1, alignItems: 'center' as const, gap: 6, paddingVertical: 14, paddingHorizontal: 6, borderRadius: 22, borderWidth: 2, borderColor: t.colors.surface, backgroundColor: t.colors.surface },
   chosen: { borderColor: t.colors.primaryInk, backgroundColor: t.colors.surfaceSecondary },
   wallet: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 12, paddingHorizontal: 4 },
-  chip: { flexDirection: 'row' as const, alignItems: 'center' as const, alignSelf: 'center' as const, gap: 8, minHeight: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: t.colors.hud },
+  chip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, minHeight: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: t.colors.hud },
   time: { color: t.colors.onHud, fontVariant: ['tabular-nums' as const] },
   body: { gap: 14, paddingBottom: 8 },
 });

@@ -8,7 +8,6 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { gameName } from '@/features/games/public';
 import { WORLD_PLACE_NOTHING, type PlaceContext, type PlaceView, type WorldBoard } from '@/features/world';
 import { Avatar, Button, Icon, Text } from '@/shared/components';
-import { ThumbButton } from '@/shared/venue/ThumbButton';
 
 import { freeSeat, spotAt, SPOTS, type GameBoard, type Spot, type Table } from '../engine/spots';
 import { useOnce } from '../hooks/useOnce';
@@ -26,8 +25,8 @@ const IDLE_RANGE = 5.5;
 /** Whoever waits at a machine and goes this far away has given up the place (metres beyond its reach). */
 const GONE = 1.5;
 const createStyles = (t: Theme) => ({
-  call: { alignSelf: 'center' as const, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, maxWidth: '100%' as const, padding: 6, borderRadius: 26, backgroundColor: t.colors.hud },
-  list: { alignSelf: 'center' as const, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, maxWidth: '100%' as const, minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: t.colors.hud },
+  call: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, maxWidth: '100%' as const, padding: 6, borderRadius: 26, backgroundColor: t.colors.hud },
+  list: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, maxWidth: '100%' as const, minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: t.colors.hud },
   callText: { flexShrink: 1 },
   onHud: { color: t.colors.onHud },
 });
@@ -184,22 +183,19 @@ export const tablesPlace = (venue: string) =>
           return x && !x.players.includes(me) && reachable(spot, x) ? join(spot) : at?.id === id ? void play(spot) : seatFor(spot);
         },
       },
-      actions: (
-        <>
-          {atCounter ? <ThumbButton icon="cafe" label={t('places.treat.order')} onPress={() => setSheet('treat')} /> : null}
-          {waiting && waiting.host === me && waiting.players.length >= waiting.min ? <ThumbButton main icon="play" label={t('places.tables.startWith', { count: waiting.players.length })} disabled={busy} onPress={() => void start(at!)} /> : null}
-          {waiting ? <ThumbButton icon="people" label={t('places.tables.waiting', { now: waiting.players.length, max: waiting.max })} onPress={() => c.toast(t('places.tables.startsAlone'))} /> : null}
-          {at && !waiting && !(over && table?.status !== 'in_progress') ? (
-            <ThumbButton
-              main
-              icon={table?.status === 'in_progress' ? 'eye' : 'gamepad'}
-              label={table?.status === 'in_progress' ? (table.players.includes(me) ? t('places.tables.back') : t('places.tables.watch')) : table ? t('places.tables.join') : t('places.tables.play')}
-              disabled={busy}
-              onPress={() => void play(at)}
-            />
-          ) : null}
-        </>
-      ),
+      actions: [
+        ...(waiting && waiting.host === me && waiting.players.length >= waiting.min ? [{ key: 'start', main: true, icon: 'play' as const, label: t('places.tables.startWith', { count: waiting.players.length }), disabled: busy, onPress: () => void start(at!) }] : []),
+        ...(at && !waiting && !(over && table?.status !== 'in_progress') ? [{
+          key: 'play',
+          main: true,
+          icon: table?.status === 'in_progress' ? ('eye' as const) : venue === 'cafe' ? ('tiles' as const) : ('gamepad' as const),
+          label: table?.status === 'in_progress' ? (table.players.includes(me) ? t('places.tables.back') : t('places.tables.watch')) : table ? t('places.tables.join') : t('places.tables.play'),
+          disabled: busy,
+          onPress: () => void play(at),
+        }] : []),
+        ...(waiting ? [{ key: 'waiting', icon: 'crowd' as const, label: t('places.tables.waiting', { now: waiting.players.length, max: waiting.max }), onPress: () => c.toast(t('places.tables.startsAlone')) }] : []),
+        ...(atCounter ? [{ key: 'treat', icon: 'cup' as const, label: t('places.treat.order'), onPress: () => setSheet('treat') }] : []),
+      ],
       overlay: (
         <>
           {treat}

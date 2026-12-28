@@ -2371,7 +2371,24 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Kontrol edildi:** dik ve yan denenebilir ekranlar Chromium'da (paneller, yazma, kol sürükleme).
 - **Doğrulanması gerekiyor:** telefonda deneme, gerçek klavye yüksekliği, kendi düğmeleri olan mekânlar (düğün, sinema, gece kulübü).
 
+## 10gw. Mekân butonları uygulamada: "Daha sade" (2026-12-28, dal `claude/gallant-pascal-wpw2nu`, sahibin kararı ve birleştirme onayı: "tuvaldeki daha sade ekranı yap ve merge et")
+- **Durum:** `CODE_COMPLETE`. Telefonda **denenmedi**. Veritabanı değişmedi.
+- **Ne değişti:** mekân odaları, ev gezisi, ev düzenleyicinin yürüyüşü ve yedi oyunun 3D bekleme odası aynı yeni butonları kullanır (`src/shared/venue/Pad.tsx`, `padIcons.ts`, `RoomHud.tsx`, `hudLayout.ts`; renkler `colors.pad`). Oda adı çerçevesiz; kişiler ve menü sağ üstte, kişi listesi yalnız dokununca; altında ifadeler ve hareketler (bugünkü yuvarlak çark); altta solda yalnız joystick, sohbet çubuğu, sağda tek büyük buton (Otur, Kalk, Oyna, Hazırım).
+- **Sohbet:** satırlar oda adının altında kutusuz; hiçbir butonun üstüne gelmez. Yazarken çubuk klavyenin üstünde durur, joystick gider, büyük buton yanında ya da üstünde kalır. Bütün sohbet kendi butonuyla açılır; oradaki yazı kutusu çubuğa götürür.
+- **Koşma kaldırıldı** (düğme, yukarı kaydırma, bilgisayarda Shift; `sprintLock.ts` silindi). Yürüyüş 2,2'den 2,8 m/sn'ye çıktı (`shared/venue/pace.ts`). Eski sürümdeki telefon hâlâ koşabilir ve öyle görünür.
+- **Mekân düğmeleri artık veri** (`PlaceView.actions`): kafe, arcade, gece kulübü, sinema, düğün. İlk ana adım büyük butondur, ötekiler küçük koyu çubuk.
+- **Odanın kalan süresi** (yalnız süreli özel odada) ve bekleme odasının kodu ile hazır sayısı oda adının altında küçük yazıdadır. Sesli sohbet tutamağı bekleme odasında biraz aşağıda başlar (sohbet satırlarına binmesin).
+- **Denendi (masaüstü Chromium, web derlemesi, dik ve yan):** kafe demosunda yürüme, oturma, yazma, gönderme, çark, kişiler, menü, sohbet; geçici sayfada Körebe bekleme odası, ev yürüyüşü, üç adımın birden göründüğü durum (sayfa silindi). Yolda bulunan hata: çubuğun katmanı web'de joystick'in dokunuşunu yutuyordu, düzeltildi.
+- **Testler:** `hudLayout.test.ts` dört telefonda, dik ve yan, her butonu birbirine, sohbet alanına, panele ve çarka karşı ölçer.
+- **Doğrulanması gerekiyor:** telefonda gerçek klavye ile yazma (yan tutarken de), çentik ve alt çubuk boşlukları, başparmak erişimi, yürüme hızı; sinemada YouTube, düğün ve gece kulübü canlı odada (tarayıcıda açılmadı); ev ziyareti canlıda.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz otuz dördüncü kayıt)
+- **Görev:** "Daha sade" butonların uygulamaya geçirilmesi (bölüm 10gw).
+- **Önemli dosyalar:** `src/shared/venue/*`, `src/features/world/screens/WorldScreen.tsx`, `src/features/games/kit/lobby/LobbyHallView.tsx`, `src/features/places/components/*Place.tsx`, RULES.md C.9
+- **Son durum:** bölüm 10gw; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuz üçüncü kayıt)
 - **Görev:** Mekân butonlarının kedisiz, daha sade çizimi (bölüm 10gv); kod değişmedi.
 - **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
