@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Platform, View, useWindowDimensions } from 'react-native';
+import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { crewCreatorConfig, useCreatorAvatarOf } from '@/features/avatar';
 import { ReportSheet } from '@/features/moderation';
 import { Icon, Text, type IconName } from '@/shared/components';
+import { useScreenArea } from '@/shared/hooks';
 import { ChatPanel } from '@/shared/venue/ChatPanel';
 import { ReactionArt } from '@/shared/venue/EmoteArt';
 import { EmoteWheel, useEmoteWheel } from '@/shared/venue/EmoteWheel';
@@ -106,9 +107,7 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const screen = useWindowDimensions();
-  const [space, setSpace] = useState<{ width: number; height: number } | null>(null);
-  const win = space ?? screen;
+  const win = useScreenArea();
   const wide = win.width > win.height;
   useNoSwipeBack();
   const { options, audio, feel, motion, openSettings, sheet } = useMatchKit(hall.kit, { inline: wide });
@@ -315,7 +314,7 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
   const beside = chatting && wide && !typing;
   const aside = { transform: [{ translateX: beside && place.chatWidth ? Math.round(place.chatWidth / 2) : 0 }] };
   return (
-    <GestureHandlerRootView style={styles.root} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setSpace((s) => (s?.width === width && s.height === height ? s : { width, height })); }}>
+    <GestureHandlerRootView style={styles.root} onLayout={win.onLayout}>
       <View style={[styles.fill, aside]}>
         <Stage3D key={shape} ref={stage} build={build} options={options} label={t('games.hall.scene', { count: guests.length })} onReady={onReady} lively part="lobby" />
       </View>
