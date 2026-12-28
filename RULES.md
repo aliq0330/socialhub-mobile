@@ -232,7 +232,10 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 3. Plan. Do not guess missing Supabase information; ask.
 4. Implement.
 5. Test: `npx tsc --noEmit`, `npm test` (and `npm run i18n:check`), plus what the task needs.
-6. Update the docs that the change touches.
+6. **Update the docs in the same PR, for everything new (owner's rule, 2026-12-28).** Whatever is added, changed or removed, the PR also updates each document that describes it:
+   `README.md` (table "What works today"), `docs/KNOWN_LIMITATIONS.md` (what is now built or verified goes out, what is not goes in), the feature's own `docs/*.md`,
+   `MODULES.md` / `ARCHITECTURE.md` when modules or layers change, and `CLAUDE.md`. Comments in workflow files count too. Search for the old statement (`grep`) before merging: a PR is not
+   merged while a document still says the opposite. Numbers and states carry their date. Why: an outside reviewer took old lines ("workflow has NOT been run", "venues are simulated") for the truth.
 7. **Update `PROJECT_PROGRESS.md` with the real results** at least when: a phase starts, a feature finishes, a migration is created, an architecture decision is made,
    a test result changes, a bug or technical debt is found, a PR is opened, a PR is merged, a task is stopped or blocked, a phase finishes.
    Never delete old records (mark them superseded). Never mark something done that did not happen; anything unchecked is "Doğrulanması gerekiyor".
