@@ -110,6 +110,45 @@ export function findPath(layout: WorldLayout, from: Vec2, to: Vec2): Vec2[] | nu
   return out;
 }
 
+/** Free ground this far from where one starts counts as "out". */
+const OUT = 4;
+/** The way out must be a little wider than the person, or the path search (a coarser grid) would not find it back. */
+const EASE = 0.08;
+
+/**
+ * Can one walk away from here? False on a patch of floor closed in by furniture (between a table and its four chairs), true as soon as there is a way to a
+ * place `OUT` metres off. A small flood, so it costs next to nothing.
+ */
+export function isOpen(layout: WorldLayout, x: number, z: number): boolean {
+  if (!isWalkable(layout, x, z)) return false;
+  const seen = new Set<string>(['0:0']);
+  const todo: [number, number][] = [[0, 0]];
+  while (todo.length > 0) {
+    const [i, j] = todo.pop()!;
+    if (Math.hypot(i, j) * CELL >= OUT) return true;
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const key = `${i + di}:${j + dj}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (isWalkable(layout, x + (i + di) * CELL, z + (j + dj) * CELL, PLAYER_RADIUS + EASE)) todo.push([i + di, j + dj]);
+    }
+  }
+  return false;
+}
+
+/** The nearest floor one can walk away from. */
+export function nearestOpen(layout: WorldLayout, x: number, z: number): Vec2 | null {
+  for (let r = 0; r <= 6; r += CELL) {
+    const n = r === 0 ? 1 : Math.max(8, Math.ceil((r * Math.PI * 2) / CELL));
+    for (let i = 0; i < n; i += 1) {
+      const a = (i / n) * Math.PI * 2;
+      const p = { x: x + Math.sin(a) * r, z: z + Math.cos(a) * r };
+      if (isOpen(layout, p.x, p.z)) return p;
+    }
+  }
+  return null;
+}
+
 /** How far from a seat's centre a player stands to sit down on it: a chair is solid, so this is just outside its square. */
 export const SEAT_APPROACH = 0.6;
 /** The farthest a player may stand from a seat built into a sofa or counter and still sit on it (the same reach the Sit button has). */

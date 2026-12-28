@@ -92,6 +92,14 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
   const setJoined = useWorldSessionStore((s) => s.setJoined);
   const password = useWorldSessionStore((s) => s.password);
   const active = joined?.room.id === roomId ? joined : null;
+  const standing = active !== null;
+  useEffect(() => {
+    if (!standing) return undefined;
+    useWorldSessionStore.setState({ open: roomId });
+    return () => {
+      if (useWorldSessionStore.getState().open === roomId) useWorldSessionStore.setState({ open: null });
+    };
+  }, [standing, roomId]);
   // A game table opens on top of the world; while covered, the 3D view stops drawing and the UI updates slowly.
   const focused = useIsFocused();
   /** What the 3D view draws with now; on the two lowest levels the screen around it is worked out less often. */

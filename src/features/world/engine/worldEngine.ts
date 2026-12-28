@@ -2,7 +2,7 @@ import { AnimationController } from './animation.ts';
 import { ConnectionManager, type ConnectionEffect, type ConnectionEvent, type ConnectionOptions, type EndReason } from './connection.ts';
 import { EmoteGate, getEmote, type PlayerAnimation } from '../../../shared/venue/emotes.ts';
 import { isWalkable, nearestInteractionPoint, resolveCollisions } from './layout.ts';
-import { findSeatPath, pathNear, SEAT_REACH_FAR } from './pathfinding.ts';
+import { findSeatPath, isOpen, nearestOpen, pathNear, SEAT_REACH_FAR } from './pathfinding.ts';
 import { createPlayerState, NO_INPUT, seatToOffer, sitAt, sitDown, standUp, stepPlayer, WALK_SPEED, type MoveInput } from './movement.ts';
 import { canUseSeat, seatStates, type SeatState, type SeatUser } from './seating.ts';
 import { PlayerManager, type RenderPlayer } from './playerManager.ts';
@@ -427,7 +427,7 @@ export class WorldEngine {
       this.flush(false);
       return;
     }
-    if (this.local.movement === 'sit' && (Math.abs(this.input.dx) > 0.2 || Math.abs(this.input.dz) > 0.2)) this.local = standUp(this.layout, this.local);
+    if (this.local.movement === 'sit' && (Math.abs(this.input.dx) > 0.2 || Math.abs(this.input.dz) > 0.2)) this.local = standUp(this.layout, this.local, this.input);
     let input = this.input;
     if (this.autoWalk) {
       if (Math.abs(input.dx) > 0.2 || Math.abs(input.dz) > 0.2) this.autoWalk = null;
@@ -450,9 +450,26 @@ export class WorldEngine {
         }
       }
     }
+    const before = this.local;
     this.local = this.climb(stepPlayer(this.layout, this.local, input, dt));
+    this.freeIfCaught(before, input, dt);
     if (this.local.movement === 'walk' || this.local.movement === 'run') this.anim.cancel();
     this.flush(false);
+  }
+
+  /** Pushed against for this long without getting anywhere (seconds). */
+  private pushed = 0;
+
+  /** Nobody stays caught in the furniture, however they got there: whoever pushes and has no way out is put on the nearest open floor. */
+  private freeIfCaught(before: PlayerState, input: MoveInput, dt: number): void {
+    const wants = Math.hypot(input.dx, input.dz) > 0.2 && this.local.movement !== 'sit';
+    const got = Math.hypot(this.local.x - before.x, this.local.z - before.z) > 0.2 * WALK_SPEED * dt;
+    this.pushed = wants && (!got || !isWalkable(this.layout, this.local.x, this.local.z)) ? this.pushed + dt : 0;
+    if (this.pushed < 0.5) return;
+    this.pushed = 0;
+    if (isOpen(this.layout, this.local.x, this.local.z)) return;
+    const out = nearestOpen(this.layout, this.local.x, this.local.z);
+    if (out) this.local = { ...this.local, x: out.x, z: out.z };
   }
 
   /** Halfway up the stairs a person belongs to the next storey. */

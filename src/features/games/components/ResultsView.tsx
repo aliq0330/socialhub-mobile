@@ -1,9 +1,7 @@
-import { router } from 'expo-router';
 import { useState, type ComponentType } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { SessionRewardFeedback } from '@/features/rewards';
@@ -11,6 +9,7 @@ import { DAILY_GAME_CAP } from '@/features/rewards/public';
 import { Avatar, Badge, Button, IconButton, ListGroup, ListRow, NavBar, Text } from '@/shared/components';
 
 import { ChipResult } from '../chips/ChipResult';
+import { leaveGame, venueOf } from '../exit';
 import { useGameReward } from '../hooks/gameQueries';
 import { formatClock } from '../engine/sync';
 import type { RoomSnapshot } from '../engine/types';
@@ -41,6 +40,8 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
   const results = [...snapshot.results].sort((a, b) => a.rank - b.rank);
   const mine = results.find((r) => r.userId === me);
   const isHost = me === room.hostId;
+  const venue = venueOf(room.venueRoomId);
+  const back = () => leaveGame(room.venueRoomId);
   const duration = results[0]?.durationSeconds ?? 0;
   const reward = useGameReward(mine ? session?.id : null).data ?? null;
 
@@ -63,7 +64,7 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
   return (
     <View style={styles.root}>
       <View style={[styles.top, { paddingTop: insets.top }]}>
-        <NavBar title={t('games.results.screenTitle')} onBack={() => router.dismissTo(ROUTES.games)} right={mine ? <IconButton icon="share" label={t('games.results.share')} onPress={() => setSharing(true)} /> : undefined} />
+        <NavBar title={t('games.results.screenTitle')} onBack={back} right={mine ? <IconButton icon="share" label={t('games.results.share')} onPress={() => setSharing(true)} /> : undefined} />
       </View>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <ResultStage title={title} subtitle={subtitle} entries={podium} />
@@ -95,7 +96,9 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
       {mine ? <ResultShareSheet visible={sharing} onClose={() => setSharing(false)} gameId={room.gameId} rank={mine.rank} players={results.length} score={mine.score} /> : null}
 
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
-        <Button label={t('games.results.toLobby')} variant="secondary" flex onPress={isHost ? toLobby : () => router.dismissTo(ROUTES.games)} />
+        {venue
+          ? <Button label={t('games.venue.back')} variant="secondary" flex onPress={back} />
+          : <Button label={t('games.results.toLobby')} variant="secondary" flex onPress={isHost ? toLobby : back} />}
         <Button label={t('games.results.playAgain')} flex disabled={!isHost} loading={busy} onPress={() => void again()} />
       </View>
     </View>

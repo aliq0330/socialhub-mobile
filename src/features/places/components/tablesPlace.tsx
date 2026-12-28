@@ -72,7 +72,8 @@ export const tablesPlace = (venue: string) =>
     useOnce(!!running && !c.covered, () => running && open(running.room));
 
     const self = c.frame?.self ?? null;
-    const at = self ? spotAt(spots, self.x, self.z, self.seatId) : null;
+    // On the way to a chair the tables one walks past are not "here": their button would take a place at the wrong game.
+    const at = self && !c.engine?.walkingToSeat ? spotAt(spots, self.x, self.z, self.seatId) : null;
     const table = at ? tables.find((x) => x.spot === at.id) : undefined;
 
     /** The table I am on my way to join. */

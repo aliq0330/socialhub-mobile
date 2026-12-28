@@ -1,6 +1,6 @@
 import { WALK_SPEED } from '../../../shared/venue/pace.ts';
-import { isWalkable, nearestSeat, resolveCollisions } from './layout.ts';
-import { seatApproaches } from './pathfinding.ts';
+import { isWalkable, nearestSeat, rectContains, resolveCollisions } from './layout.ts';
+import { isOpen, nearestOpen } from './pathfinding.ts';
 import { canUseSeat, SEAT_PROMPT_REACH, SEAT_REACH, type SeatUser } from './seating.ts';
 import type { MovementState, PlayerState, Seat, SpawnPoint, WorldLayout } from './types.ts';
 
@@ -105,21 +105,40 @@ export function sitAt(layout: WorldLayout, state: PlayerState, seatId: string, t
   return { ok: true, seat, state: { ...state, x: seat.x, z: seat.z, rot: seat.rot, movement: 'sit', seatId: seat.id } };
 }
 
-export function standUp(layout: WorldLayout, state: PlayerState): PlayerState {
+/** Would the step from a seat to `to` lead through a table or a wall? (What the seat itself is built into does not count.) */
+function steps(layout: WorldLayout, seat: { x: number; z: number }, to: { x: number; z: number }): boolean {
+  const others = layout.colliders.filter((c) => !rectContains(c, seat.x, seat.z));
+  for (let i = 1; i <= 10; i += 1) {
+    const x = seat.x + ((to.x - seat.x) * i) / 10;
+    const z = seat.z + ((to.z - seat.z) * i) / 10;
+    if (others.some((c) => rectContains(c, x, z))) return true;
+  }
+  return false;
+}
+
+/**
+ * From the chair onto the floor: to a place one can walk away from (`isOpen`), never through the table to its other side. In front of the chair first, then
+ * beside and behind it (whoever sits at a table has no free front); with `toward`, the way the thumb pushes.
+ */
+export function standUp(layout: WorldLayout, state: PlayerState, toward?: MoveInput | null): PlayerState {
   if (state.movement !== 'sit') return state;
-  // A chair is solid, so the player steps out to the first free spot around it: in front first (0.9 m, then 1.2 m), then to its sides and behind it
-  // (a registrar's chair behind a desk has no free front).
-  for (const dist of [0.9, 1.2]) {
-    for (const turn of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
-      const x = state.x + Math.sin(state.rot + turn) * dist;
-      const z = state.z + Math.cos(state.rot + turn) * dist;
-      if (isWalkable(layout, x, z)) return { ...state, x, z, movement: 'idle', seatId: null };
+  const push = toward && Math.hypot(toward.dx, toward.dz) > 0.2 ? Math.atan2(toward.dx, toward.dz) : null;
+  let best: { x: number; z: number; cost: number } | null = null;
+  const look = (x: number, z: number, cost: number) => {
+    if (best && cost >= best.cost) return;
+    if (!isOpen(layout, x, z)) return;
+    const c = cost + (steps(layout, state, { x, z }) ? 20 : 0);
+    if (!best || c < best.cost) best = { x, z, cost: c };
+  };
+  for (const [k, dist] of [0.9, 1.2, 1.6].entries()) {
+    for (const [order, turn] of [0, Math.PI / 2, -Math.PI / 2, Math.PI, Math.PI / 4, -Math.PI / 4, (Math.PI * 3) / 4, (-Math.PI * 3) / 4].entries()) {
+      const a = state.rot + turn;
+      const cost = push === null ? k * 10 + order : k * 3 + Math.abs(shortestAngleDelta(push, a)) * 4;
+      look(state.x + Math.sin(a) * dist, state.z + Math.cos(a) * dist, cost);
     }
   }
-  // a seat in the corner of a long bench or booth: the nearest free ground within sitting reach
-  const near = seatApproaches(layout, state)[0];
-  if (near) return { ...state, x: near.x, z: near.z, movement: 'idle', seatId: null };
-  const spot = resolveCollisions(layout, state.x + Math.sin(state.rot) * 0.9, state.z + Math.cos(state.rot) * 0.9);
+  // a seat in the corner of a long bench or booth: the nearest open floor there is
+  const spot = (best as { x: number; z: number } | null) ?? nearestOpen(layout, state.x, state.z) ?? resolveCollisions(layout, state.x + Math.sin(state.rot) * 0.9, state.z + Math.cos(state.rot) * 0.9);
   return { ...state, x: spot.x, z: spot.z, movement: 'idle', seatId: null };
 }
 

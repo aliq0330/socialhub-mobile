@@ -293,6 +293,12 @@ class Scene:
         if model not in MODELS:
             raise KeyError(model)
         self.props.append(dict(m=model, x=float(x), y=float(y), z=float(z), ry=float(ry), s=float(s), tilt=float(tilt), wind=wind, tint=rgb(tint) if tint else None, solid=solid, occ=occ, pad=pad, light=light, noshadow=noshadow))
+        if solid:
+            # what stands on the floor cannot be walked through: the model's own outline, a hand's breadth smaller
+            (x0, z0), (x1, z1) = outline(model)
+            a = math.radians(ry)
+            cx, cz = -(x0 + x1) / 2 * s, (z0 + z1) / 2 * s
+            self.solid_box(x + math.cos(a) * cx + math.sin(a) * cz, z - math.sin(a) * cx + math.cos(a) * cz, (x1 - x0) * s * .94, (z1 - z0) * s * .94, ry)
 
     def fit(self, model, size):
         """The scale that makes the model's largest side `size` metres."""
@@ -365,6 +371,22 @@ class Scene:
     def bulbs(self, points, size=0.34, color='#ffd08a'):
         for i, (x, y, z) in enumerate(points):
             self.effect('string', x, y, z, size, c=color, t=i * 1.7)
+
+
+def outline(model):
+    """The least and the greatest x and z of a model as the app has it (metres, its front along +z)."""
+    b = open(os.path.join(HERE, '..', '..', '..', 'assets', 'venues', 'models', f'{model}.glb'), 'rb').read()
+    n = int.from_bytes(b[12:16], 'little')
+    j = json.loads(b[20:20 + n])
+    nd = j['nodes'][0]
+    lo, hi = np.full(3, 9e9), np.full(3, -9e9)
+    for p in j['meshes'][0]['primitives']:
+        a = j['accessors'][p['attributes']['POSITION']]
+        v = j['bufferViews'][a['bufferView']]
+        w = v.get('byteStride', 6) // 2
+        q = np.frombuffer(b, np.uint16, (v['byteLength'] // 2), 28 + n + v.get('byteOffset', 0)).reshape(-1, w)[:a['count'], :3] / 65535 * np.array(nd['scale']) + np.array(nd['translation'])
+        lo, hi = np.minimum(lo, q.min(0)), np.maximum(hi, q.max(0))
+    return (lo[0], lo[2]), (hi[0], hi[2])
 
 
 def rot(ry):

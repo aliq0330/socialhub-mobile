@@ -11,10 +11,16 @@ interface WorldSessionState {
   /** Remembered so a lapsed lease can be rejoined without asking again. Memory only. */
   password: string | null;
   setJoined: (joined: JoinedRoom | null, password?: string | null) => void;
+  /** The room whose screen is open now, maybe under a game or a profile: leaving what lies over it leads back into it. */
+  open: string | null;
 }
 
 export const useWorldSessionStore = create<WorldSessionState>()((set) => ({
   joined: null,
   password: null,
+  open: null,
   setJoined: (joined, password = null) => set({ joined, password }),
 }));
+
+/** The venue room (or home) I am standing in while another screen covers it; null when no such screen is open. */
+export const roomBelow = (): string | null => useWorldSessionStore.getState().open;

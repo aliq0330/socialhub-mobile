@@ -1,10 +1,9 @@
-import { Stack, router } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { useCurrentUserId } from '@/features/account/public';
 import { VoiceDock } from '@/features/voice';
-import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { GameLookProvider, useStyles, type Theme } from '@/core/theme';
 import { Button, EmptyState, IconButton, NavBar, Notice, Screen, Spinner, Text } from '@/shared/components';
@@ -16,6 +15,7 @@ import { ComputerPlaysFor } from '../components/StageNotice';
 import { LobbyView } from '../components/LobbyView';
 import { ResultsView } from '../components/ResultsView';
 import { isDealt, roomScreen } from '../engine/lifecycle';
+import { leaveGame, venueOf } from '../exit';
 import { gameLook } from '../games/looks';
 import { gameRegistry } from '../games/registry';
 import { useGameRoom } from '../hooks/useGameRoom';
@@ -71,7 +71,7 @@ function RoomStage({ room, me }: { room: ReturnType<typeof useGameRoom>; me: str
     if (room.error) {
       return (
         <Screen>
-          <EmptyState icon="game-controller-outline" title={room.errorCode === 'not_found' ? t('games.errors.roomClosed') : room.error} actionLabel={t('games.results.backToGames')} onAction={() => router.dismissTo(ROUTES.games)} />
+          <EmptyState icon="game-controller-outline" title={room.errorCode === 'not_found' ? t('games.errors.roomClosed') : room.error} actionLabel={t(venueOf() ? 'games.venue.back' : 'games.results.backToGames')} onAction={() => leaveGame()} />
         </Screen>
       );
     }
@@ -95,14 +95,14 @@ function RoomStage({ room, me }: { room: ReturnType<typeof useGameRoom>; me: str
       onConfirm: () =>
         void (async () => {
           const ok = await cmd.run(() => gamesService.leaveRoom(snap.room.id));
-          if (ok) router.dismissTo(ROUTES.games);
+          if (ok) leaveGame(snap.room.venueRoomId);
         })(),
     });
 
   // A venue table leads back to the 3D venue room it belongs to (the world screen is still underneath when we came from it).
   const venueRoomId = joined ? snap.room.venueRoomId : null;
   const backToVenue = venueRoomId && screen !== 'playing' ? (
-    <Button label={t('games.venue.back')} icon="cube-outline" variant="secondary" onPress={() => router.dismissTo(ROUTES.worldRoom(venueRoomId))} />
+    <Button label={t('games.venue.back')} icon="cube-outline" variant="secondary" onPress={() => leaveGame(venueRoomId)} />
   ) : null;
 
   const subtitle = gameName(snap.room.gameId);
@@ -203,7 +203,7 @@ function RoomStage({ room, me }: { room: ReturnType<typeof useGameRoom>; me: str
       <View style={styles.gap}>
         <Notice tone="info" message={snap.room.status === 'expired' ? t('games.results.expired') : t('games.results.cancelled')} />
         {snap.room.stake > 0 && session ? <Notice tone="info" message={t('chips.result.refunded')} /> : null}
-        <Button label={t('games.results.backToGames')} onPress={() => router.dismissTo(ROUTES.games)} />
+        <Button label={t(venueOf() ? 'games.venue.back' : 'games.results.backToGames')} onPress={() => leaveGame()} />
       </View>
     );
   }
