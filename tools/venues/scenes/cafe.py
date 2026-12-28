@@ -309,7 +309,7 @@ def build(layouts, hour='day'):
         S.prop(m, x, z, ry, s=s)
         S.solid_box(x, z, .5, .5)
     for i, z in enumerate((-4.9, -4.2, -3.1, -1.0, .95, 2.95, 4.6, 5.0)):
-        S.prop('plantsmall' if i % 3 else 'vase3', -X + .06, z, z * 77, .8, s=1.05)
+        S.prop('plantsmall' if i % 3 else 'brassvase', -X + .06, z, z * 77, .8, s=1.05)
     for i, x in enumerate((-4.4, -3.2, -2.3, 2.4, 3.5, 4.5)):
         S.prop('plantsmall' if i % 2 else 'brassvaseb', x, -Z + .06, x * 50, .8, s=1.05)
     S.prop('ruga', 0, -5.55, 0, .004, s=.8)

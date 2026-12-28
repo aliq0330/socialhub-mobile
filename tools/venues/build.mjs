@@ -31,7 +31,7 @@ fs.mkdirSync(MODELS, { recursive: true });
 /** Longest triangle side near the people (metres); far away it may be half the distance to the room. */
 const MAX_SIDE = 6;
 /** Leaves, bottles and lamps of light: many copies, and no eye sees light change along them. The light from six sides is enough and saves about 2 MB. */
-const PLAIN = new Set(['flowerbunch', 'tree_bush2', 'tree_ficus', 'pachira', 'bottleset', 'bottlesb', 'bottlesc', 'winebottles', 'chandelier3']);
+const PLAIN = new Set(['flowerbunch', 'tree_bush2', 'tree_ficus', 'pachira', 'monstera', 'plantbush', 'plantsmall', 'bottleset', 'bottlesb', 'bottlesc', 'winebottles', 'chandelier3']);
 /** The light on corners without the pieces of PLAIN; the batches that stay are told where theirs begins now. */
 function compact(props, all) {
   const fine = props.filter((b) => b.v !== undefined).sort((a, b) => a.v - b.v);

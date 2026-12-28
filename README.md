@@ -22,7 +22,7 @@ voice chat, avatars, 3D venues and homes, and rewards. Built with **React Native
 | Direct messages, groups, communities | Real; no push notifications (`docs/CHAT-ARCHITECTURE.md`) |
 | Events | Real (`docs/PHASE-6-EVENTS.md`) |
 | 3D avatar creator | Real; two bodies, faces, clothes (`docs/AVATAR-CREATOR.md`) |
-| 3D venues (café, arcade, night club, cinema, wedding hall) | Real rooms opened and run by people, talking seats, spectators (`docs/PLACES.md`) |
+| 3D venues (café, arcade, night club, cinema, wedding hall) | Real rooms opened and run by people, talking seats, spectators; the café has a barista who brings orders to the table, music, and light by day, at sunset and in the evening (`docs/PLACES.md`) |
 | World map, plots, homes, visits | Real (`docs/WORLD-MAP.md`, `docs/HOMES.md`) |
 | Games: cards, boards, word, party, physics, races and real-time team games | Real, judged by servers (`docs/GAME-REFEREE.md`, `docs/TABLE-SERVER.md`, `docs/GAMES-SERVER.md`) |
 | XP, coins, stores, missions, chips | Real, booked only on the server (`docs/PHASE-8-ECONOMY.md`, `docs/GAME-STORE.md`) |
