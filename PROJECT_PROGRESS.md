@@ -56,7 +56,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | **Dama, Dörtle, Mangala, Domino, yeni liste 3. dalga (bölüm 10ee)** | Gerçek mekân ışığında, tam ekran 3D dört masa oyunu; bilgisayara karşı ya da arkadaşlarla, mağaza, görev, ödül yolu | **MERGED** (#181, `25d2d2b`; CI, Web ve Deploy yeşil) — `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi; canlı Supabase'de iki gerçek kişiyle denenmedi.** |
 | **King, 51, Blöf, yeni liste 3. dalga (bölüm 10ef)** | Gerçek mekân ışığında 3D kart masası: kartlar uçar, bükülür, gölgesiyle iner; bilgisayara karşı ya da arkadaşlarla, mağaza, görev, ödül yolu | **MERGED** (#182, `5f4c64e`; CI, Web ve Deploy yeşil, migration canlıya uygulandı, `preview` güncellemesi yayımlandı) — `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi; canlı Supabase'de birden çok gerçek kişiyle denenmedi** |
 | **Mesajlaşma: Limo çıkartmaları, hareketli tepkiler, uzun basma, klavye, bildirim eksikleri (bölüm 10eg)** | 15 hareketli çıkartma aynı zamanda tepki; basılı tutma menüsü bulanık arka planla; beğeni ve yanıt simgesi, çift dokunma; yazı alanı klavyeye oturur; tepki ve yanıt bildirimi, sekme rozeti | **PR AÇIK** (birleştirme onayı görevle verildi) — `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi**; klavye davranışı yalnız gerçek iPhone'da görülebilir; canlı Supabase'de iki gerçek kişiyle denenmedi |
-| **ENKAZ, ilk adım (bölüm 10dr)** | Şehri yiyerek büyüyen dev canavara karşı 12 kişi; ayrı web oyunu (three.js WebGPU), tek gerçek oyuncu + 11 bilgisayar | **MERGED** (PR [#170](https://github.com/aliq0330/socialhub-mobile/pull/170), web'de yayında); uygulama girişi **REVIEW** (10dr eki) | `CODE_COMPLETE` + `WEB_TESTED`; telefonda denenmedi, çok oyunculu değil. `docs/ENKAZ.md` |
+| **ENKAZ, ilk adım (bölüm 10dr)** (2026-12-28: KALDIRILDI, bölüm 10gd) | Şehri yiyerek büyüyen dev canavara karşı 12 kişi; ayrı web oyunu (three.js WebGPU), tek gerçek oyuncu + 11 bilgisayar | **MERGED** (PR [#170](https://github.com/aliq0330/socialhub-mobile/pull/170), web'de yayında); uygulama girişi **REVIEW** (10dr eki) | `CODE_COMPLETE` + `WEB_TESTED`; telefonda denenmedi, çok oyunculu değil. `docs/ENKAZ.md` |
 | **NIGHTFALL: duruş, silah tutuşu, buton düzeni (bölüm 10dp)** | Dönen/bükülen gövde ve incelen bilek giderildi; tutuş yeniden ölçüldü; oyuncunun düzenlediği buton ekranı (yer, boyut, saydamlık, 3 kayıt, hazır düzenler) | **REVIEW** | `CODE_COMPLETE` + `WEB_TESTED`; telefonda denenmedi |
 | **NIGHTFALL: iki yeni harita (bölüm 10dm)** | Kızıl Pazar (çöl kasabası) ve Buzul Üssü (karlı üs): Poly Haven CC0 modelleri, önceden hesaplanmış ışık, menüde ve odada harita seçimi | **REVIEW** (2026-12-22, dal `claude/elegant-hamilton-6uj2vo`, PR açılmadı) — `CODE_COMPLETE` + `WEB_TESTED` | Yeni haritalar çevrimiçi sunucuda ancak birleştirmeden sonra açılır. **Telefonda denenmedi.** `docs/NIGHTFALL.md` §2 |
 | **NIGHTFALL mavi saat (bölüm 10ct)** | Önceden hesaplanmış ışık, gökyüzü, parlama, 4 Meshy askeri, eldivenli kollar, vuruş/hasar hissi, titreşim, ses tasarımı ve müzik, canlı menü sahnesi | **REVIEW** (dal `claude/laughing-euler-85fl54`; sahibin birleştirme onayı var) | `WEB_TESTED` (masaüstü, yazılım WebGL). **Telefonda denenmedi.** `docs/NIGHTFALL.md` |
@@ -92,7 +92,7 @@ Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım 
 - **SocialHub Racing altı dünya (2026-12-25, bölüm 10ez):** sahibin telefonda denemesi gerekiyor: akıcılık, ısınma, sesler, dört kamera, yeni pistlerde çevrim içi yarış.
 - **Karakterler su gibi (2026-12-24, bölüm 10ey):** bütün oyunların hareketleri; `CODE_COMPLETE`, PR #203, sahip birleştirmeyi onayladı (2026-12-24); telefonda denenmesi gerekiyor.
 - **Android dokunma düzeltmesi (2026-12-24, bölüm 10et):** joystick ve Kafa Topu düğmeleri; `CODE_COMPLETE`, PR sahibin onayını bekliyor; Android telefonda denenmesi gerekiyor.
-- **ENKAZ (2026-12-22, bölüm 10dr):** ilk adım web'de; sahibin telefonda bağlantıyı açıp bakması bekleniyor (köşedeki fps önemli). Sıradaki: gerçek oyuncular için sunucu, canavar olarak oynama, mağaza ve görevler.
+- **ENKAZ (2026-12-22, bölüm 10dr) (yerine geçildi: 2026-12-28 kaldırıldı, bölüm 10gd; açık işi yok):** ilk adım web'de; sahibin telefonda bağlantıyı açıp bakması bekleniyor (köşedeki fps önemli). Sıradaki: gerçek oyuncular için sunucu, canavar olarak oynama, mağaza ve görevler.
 - **Yeni oyun listesi (2026-12-23, bölüm 10dq, 10dt, 10dx):** 1. dalga (Bowling, Renk Fırtınası, Yasak Kelime) ve 2. dalga (Gemideki Hain, Şehrin Sahibi) bitti. 3. dalga (Dama, Dörtle, Mangala, Domino: 10ee; King, 51, Blöf: 10ef) bitti. Sırada bekleyen adaylar: kelime tahtası, 5 harfli kelime düellosu, "Ben kimim?", iki doğru bir yalan; dart, masa tenisi, penaltı, engelli parkur, bomba kimde, saklambaç; tek kişilik blok bulmaca, 2048, sudoku. Marka adı ve tasarımı kullanılmaz.
 - **Oyun mağazaları (2026-12-22, bölüm 10dl, 10do):** sahibin telefonda (Expo Go) bakması bekleniyor.
 - **Racing yenilemesi (2026-12-22, bölüm 10cv):** yeni araçlar, pistler, sesler ve kamera uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
@@ -2195,7 +2195,20 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (yerel Postgres 16: 305/305) + masaüstü Chromium'da görüntülendi.
 - **Doğrulanması gerekiyor:** telefonda hiç denenmedi: akıcılık, bellek, ısınma, yükleme süresi; en ağır ikisi kafe (135 MB) ve oyun salonu (138 MB).
 
+## 10gd. ENKAZ uygulamadan ve siteden kaldırıldı (2026-12-28, dal `claude/vigilant-gauss-xrw4yo`, sahibin isteği ve birleştirme onayı: "Enkaz oyununu uygulamadan kaldır tamamen sonra merge et", "web sitesinden de tamamen kaldır heryerden")
+- **Silinen:** `enkaz/` klasörü, uygulamadaki ekranı ve kartları (Oyunlar, Telefonda oyna), kapak resmi, çevirileri, rengi, `docs/ENKAZ.md`, CI ve site derlemesindeki adımları. Site her yayında baştan yazıldığı için `/socialhub-mobile/enkaz/` adresi yayından sonra kalkar.
+- **Kalan:** Dev Top'un araç betiğinin kullandığı üç araba ve asfalt resmi `tools/games/giantball/source/` klasörüne taşındı (oyunun kendi dosyaları değişmedi). `react-native-webview` duruyor: sohbet dosyaları ve YouTube kullanıyor. RULES.md J.15 numarası boş bırakıldı.
+- **Veritabanı:** ENKAZ'ın kaydı yoktu, migration yok.
+- **Testler:** `tsc` temiz (kök ve giysi stüdyosu); `npm test` 3306/3306; `check-migrations` geçti; lint ve web derlemesi PR'ın CI çalışmasında.
+- **Doğrulanması gerekiyor:** telefonda denenmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz on beşinci kayıt)
+- **Görev:** ENKAZ kaldırıldı (bölüm 10gd).
+- **Önemli dosyalar:** `src/features/games/`, `.github/workflows/{ci,web}.yml`, `tools/games/giantball/source/`
+- **Son durum:** bölüm 10gd; sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-27 (yüz on dördüncü kayıt)
 - **Görev:** Beş açık mekân yeniden yapıldı (bölüm 10gc).
 - **Önemli dosyalar:** `tools/venues/`, `assets/venues/`, `src/features/world/rendering/three/venue/`, `supabase/migrations/20270219000000_cafe_tables.sql`, `docs/VENUE-SCENES.md`

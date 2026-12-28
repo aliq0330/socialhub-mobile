@@ -57,9 +57,6 @@ export { racingClient, subwayClient };
 /** NIGHTFALL alone: the shooting range, matches against computers, loadout and settings (/games/solo/nightfall). */
 export const NightfallScreen = withGameLook(nightfallLook, NightfallScreenBase);
 
-/** ENKAZ is a web page of its own (docs/ENKAZ.md): this screen shows it. */
-export { EnkazScreen } from './enkaz/EnkazScreen';
-
 /** What the platform's home and "play on your phone" pages say about the games that run on the phone. */
 export { TRACKS as RACING_TRACKS } from './racing/engine/tracks';
 export { useSubwayBest } from './subway/store';

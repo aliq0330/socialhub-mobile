@@ -6,7 +6,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 ## What was wrong
 1. The kit's games drew at the phone's full sharpness (about 3 million pixels) with full materials, a polish layer, reflections and fourfold smoothing, and only got softer after stuttering.
 2. Metro (Subway) had fourfold smoothing by expo-gl's default, no pixel limit, no picture queue and sent whole buffers for small changes.
-3. Okey had no picture settings, no limit and no queue. Racing and NIGHTFALL began at Medium on every iPhone, ENKAZ too.
+3. Okey had no picture settings, no limit and no queue. Racing and NIGHTFALL began at Medium on every iPhone.
 4. expo-gl ignores the last two arguments of `bufferSubData`: every small change sent the whole array.
 
 ## How it works now
@@ -46,7 +46,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
   data; staff see it in Yönetim paneli → Performans (`admin_perf_summary`).
 - **`sendOnlyTheChange(gl)`** (`core/gl/webgl2.ts`): hands expo-gl only the changed part of an array.
 - **Racing** `engine/quality.ts` (Very low added, pixel limit per level, Auto by class) · **NIGHTFALL** `client/settingsModel.ts` (`byPhone`: the preset follows the phone until the player
-  chooses; earlier saved Medium/Low/Very low were set by the app and follow the phone too) · **ENKAZ** `?phone=` in the address, Very low added, resolution row.
+  chooses; earlier saved Medium/Low/Very low were set by the app and follow the phone too).
 
 ## Counted in a browser (draw calls / thousand triangles / WebGL calls per picture)
 | Game | Before | Now, Auto on a strong phone | Now, Low |
@@ -63,7 +63,6 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 | Dev Top (High: every second picture draws the wet ground's mirror as well, counted in) | - | 82 / 154 / 1020 | 61 / 94 / 664 |
 | Hangisi Sahte? (hideseek, phone on its side; the school of 2026-12-24, eleven rooms measured) | - | 25-58 / 90-176 / - (corridor the most) | 30 / 60 / - (corridor) |
 | Racing (before the six worlds of 2026-12-25; now: `docs/RACING-GAME.md` §15) | 59 / 419 / 380 | 59 / 419 / 380 | 42 / 250 / - (Very low) |
-| ENKAZ | 135 / 606 / - (Medium) | - | 72 / 276 / - (Very low) |
 
 Scenes with people differ with who is in view, so Körebe and Gemideki Hain are not the same moment before and after. King, 51 and Blöf (5 draws, 20-26 thousand triangles; Low 8-11) and the board games were light already (8-24 draws); for them pixels and materials are what counts.
 
