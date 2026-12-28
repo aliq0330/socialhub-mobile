@@ -139,7 +139,7 @@ export function GamesHomeScreen() {
         <ListGroup title={t('games.home.invites')}>
           {(invites.data ?? []).map((inv) => (
             <View key={inv.id}>
-              <ListRow leading={<Avatar name={personName(inv.sender)} uri={inv.sender?.avatarUrl ?? null} size={44} />} title={inv.room.name} subtitle={`${gameName(inv.room.gameId)} · ${t('games.home.inviteFrom', { name: personName(inv.sender) })}`} />
+              <ListRow leading={<Avatar name={personName(inv.sender)} userId={inv.sender?.id} uri={inv.sender?.avatarUrl ?? null} size={44} />} title={inv.room.name} subtitle={`${gameName(inv.room.gameId)} · ${t('games.home.inviteFrom', { name: personName(inv.sender) })}`} />
               <View style={styles.buttons}>
                 <Button label={t('games.home.accept')} compact flex loading={action.isPending} onPress={() => void respond(inv.id, true)} />
                 <Button label={t('games.home.decline')} compact flex variant="secondary" disabled={action.isPending} onPress={() => void respond(inv.id, false)} />
@@ -175,7 +175,7 @@ export function GamesHomeScreen() {
               {(friends.data ?? []).map((f) => (
                 <ListRow
                   key={`${f.user?.id ?? ''}-${f.room.id}`}
-                  leading={<Avatar name={personName(f.user)} uri={f.user?.avatarUrl ?? null} size={44} online />}
+                  leading={<Avatar name={personName(f.user)} userId={f.user?.id} uri={f.user?.avatarUrl ?? null} size={44} online />}
                   title={t('games.home.friendIn', { name: personName(f.user), game: gameName(f.room.gameId) })}
                   subtitle={f.room.name}
                   onPress={() => router.push(ROUTES.gameRoom(f.room.id))}

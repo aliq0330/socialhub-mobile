@@ -15,7 +15,7 @@ export function RoomRow({ room, onPress, actionLabel }: { room: GameRoom; onPres
     <ListItem
       title={room.name}
       subtitle={`${gameName(room.gameId)} · ${t('games.home.roomPlayers', { count: room.players, max: room.maxPlayers })}${host ? ` · ${t('games.home.roomBy', { name: host })}` : ''}`}
-      leading={<Avatar name={host || room.name} uri={room.host?.avatarUrl ?? null} size={40} />}
+      leading={<Avatar name={host || room.name} userId={room.hostId} uri={room.host?.avatarUrl ?? null} size={40} />}
       trailing={room.stake > 0 || actionLabel ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <StakeTag gameId={room.gameId} stake={room.stake} />

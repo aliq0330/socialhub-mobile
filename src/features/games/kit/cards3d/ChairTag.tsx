@@ -28,7 +28,7 @@ export function ChairTag({ person, name, line, active, out, badge, ring, clock, 
       }}
       >
         <View style={{ width: 34, height: 34, alignItems: 'center', justifyContent: 'center' }}>
-          {person ? <Avatar name={personName(person)} uri={person.avatarUrl} userId={person.id} size={32} /> : (
+          {person ? <Avatar name={personName(person)} uri={person.avatarUrl} userId={person.id} size={32} snug /> : (
             <View style={{ width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background }}><Icon name="hardware-chip-outline" size={18} color={colors.textMuted} /></View>
           )}
           {active && clock?.deadline ? <View style={{ position: 'absolute' }}><TimeRing deadline={clock.deadline} offset={clock.offset} total={clock.total} size={40} bare /></View> : null}

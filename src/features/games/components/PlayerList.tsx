@@ -39,7 +39,7 @@ export function PlayerList({ people, hostId, me, canKick, onKick, onMakeHost, Ta
         const isHost = p.userId === hostId;
         return (
           <View key={p.userId} style={styles.row}>
-            <Avatar name={name} uri={p.user?.avatarUrl ?? null} size={40} online={p.online} />
+            <Avatar name={name} userId={p.userId} uri={p.user?.avatarUrl ?? null} size={40} online={p.online} />
             <View style={styles.body}>
               <Text variant="bodyStrong" numberOfLines={1}>{name}</Text>
               {Tag && snapshot && p.role === 'player' ? <Tag snapshot={snapshot} userId={p.userId} /> : null}

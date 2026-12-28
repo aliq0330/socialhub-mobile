@@ -2422,6 +2422,12 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Test:** `tsc` temiz, `npm test` 3305/3305 (`main` alındıktan sonra), `i18n:check` 63/63, migration denetimi 88/87.
 - **Doğrulanmadı:** canlı veritabanının içine bakılamadı (bu oturumun yetkisi yok; bilgi deploy günlüğünden); telefon. `docs/PHASE-*.md` tarihî kayıttır, değiştirilmedi.
 
+## 10hb. Profil çerçeveleri bütün profil resimlerinde (2026-12-28, dal `claude/confident-cannon-fq42th`, sahibin isteği ve birleştirme onayı: "Çerçeveler bütün profil resmi olan yerlerde gözüküyor mu kontrol et ... duzelt ve merge et")
+- **Bulunan:** (1) 44'ten küçük resimlerde çerçeve hiç çizilmiyordu; (2) 20 yerde resme kişinin kimliği verilmiyordu (oyun davetleri, oda listesi, lobi, oyun sohbeti, skor tablosu, yarış sonuçları, Trivia, Hafıza, ev listesi, kapı çalma, haritadaki evler, 3D odadaki kişi kartı, engellenenler ve yönetim listeleri); (3) dört yerde bilerek kapalıydı (konuşma koltukları, paylaşma, bildirimler, ana sayfadaki sokak); (4) listede bilgisayar oyuncusu varsa sunucu sorunun tamamını reddediyor, kimsenin çerçevesi gelmiyordu; (5) bağlantı bir an koparsa ekranda duran resim bir daha sormuyordu.
+- **Yapılan:** hepsi düzeltildi. Oyuncu rengi, seçim ya da konuşma halkası olan yerlerde çerçeve halkanın içine sığar (`snug`). Sohbet başlığında çevrimiçi, çerçeveli resimde yeşil noktadır. Yeni testler: `avatarFrames.test.ts` (kimliksiz profil resmi eklenirse kırılır), `personQueue.test.ts`. Kural: RULES.md L.8.
+- **Doğrulama:** `tsc` temiz, `npm test` dosyaları 3309/3309, değişen dosyalarda ESLint 0 hata, `i18n:check` geçti; yedi çerçeve 22-52 boylarında ve oyun, okey, koltuk, bildirim, sokak bileşenlerinde masaüstü Chromium'da görüldü. Ekranların hepsi tek tek açılmadı. `WEB_TESTED`; gerçek hesapla ve telefonda denenmedi.
+- **Açık (sahibinin kararı):** sunucu, profili herkese açık olmayan bir yabancının çerçevesini söylemiyor (varsayılan "arkadaşlar"); fotoğrafı ise görünüyor. Gizlilik kuralı olduğu için sorulmadan değiştirilmedi.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-28 (yüz otuz yedinci kayıt)
 - **Görev:** Belgelerin gerçek duruma getirilmesi ve belge kuralı (bölüm 10ha).

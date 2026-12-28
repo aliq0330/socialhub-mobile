@@ -60,7 +60,7 @@ export function RoomChat({ roomId, onSaid, quick }: { roomId: string; /** A line
           const name = personName(m.user);
           return (
             <View key={m.id} style={[styles.row, m.mine && styles.mine]}>
-              {m.mine ? null : <Avatar name={name} uri={m.user?.avatarUrl ?? null} size={28} />}
+              {m.mine ? null : <Avatar name={name} userId={m.userId} uri={m.user?.avatarUrl ?? null} size={28} />}
               <Pressable accessibilityLabel={m.mine ? m.body : `${name}: ${m.body}`} accessibilityHint={m.mine ? undefined : t('games.chat.reportHint')} onLongPress={m.mine ? undefined : () => setReport(m)} style={[styles.bubble, m.mine && styles.bubbleMine]}>
                 {m.mine ? null : <Text variant="caption" tone="secondary" style={{ fontSize: 11 }}>{name}</Text>}
                 <Text variant="body" tone={m.mine ? 'onPrimary' : 'primary'}>{m.body}</Text>

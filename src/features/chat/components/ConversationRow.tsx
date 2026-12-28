@@ -57,11 +57,11 @@ export function shortWhen(value: string, yesterday: string): string {
 }
 
 /** The picture of a conversation: the other person, or the group's sign in its own colour. The same in the list, the header, the info page and banners. */
-export function ConversationFace({ conversation, size, ring }: { conversation: Pick<Conversation, 'id' | 'type' | 'title' | 'avatarUrl' | 'otherUserId'> & { online?: boolean }; size: number; ring?: boolean }) {
+export function ConversationFace({ conversation, size }: { conversation: Pick<Conversation, 'id' | 'type' | 'title' | 'avatarUrl' | 'otherUserId'> & { online?: boolean }; size: number }) {
   const { colors } = useTheme();
   const direct = conversation.type === 'direct';
   if (!direct && !conversation.avatarUrl) return <IconBox icon="people" color={colors.accents[toneIndex(conversation.id, colors.accents.length)]} size={size} />;
-  return <Avatar name={conversation.title || '?'} uri={conversation.avatarUrl} userId={conversation.otherUserId} size={size} square={!direct} online={direct && conversation.online ? true : undefined} ring={ring} />;
+  return <Avatar name={conversation.title || '?'} uri={conversation.avatarUrl} userId={conversation.otherUserId} size={size} square={!direct} online={direct && conversation.online ? true : undefined} />;
 }
 
 export function ConversationRow({ conversation, me, onPress, onLongPress }: { conversation: Conversation; me: string | null; onPress?: () => void; onLongPress?: () => void }) {

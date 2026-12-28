@@ -153,7 +153,7 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
     }
     for (const f of now?.friends ?? []) {
       const p = plotAt(f.area, f.no);
-      if (p) out.push({ id: `f:${f.area}:${f.no}:${f.id}`, kind: 'friend', x: p.x, y: p.y + 5, z: p.z, title: f.name, picture: f.avatarUrl, wide: 0 });
+      if (p) out.push({ id: `f:${f.area}:${f.no}:${f.id}`, kind: 'friend', x: p.x, y: p.y + 5, z: p.z, title: f.name, picture: f.avatarUrl, person: f.id, wide: 0 });
     }
     const next = islandSpot(islands + 1);
     out.push({ id: 'soon', kind: 'soon', x: next.x, y: 4, z: next.z, title: islandName(t, islands + 1), note: t('map.island.soon'), wide: 0 });
@@ -182,7 +182,7 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
           out.push({ ...at, kind: 'plot', y: p.y + 2.2, title, note: price > 0 ? 'coin' : undefined, wide: letters(title, 7) + (price > 0 ? 38 : 20) });
         } else {
           const h = known.get(p.no);
-          if (h?.owner && look?.kind === 'house') out.push({ ...at, kind: 'home', y: p.y + topOf(look.look), title: h.owner.name, picture: h.owner.avatarUrl, note: String(h.people), wide: Math.min(130, letters(h.owner.name, 7)) + 44 + (h.people ? 26 : 0) });
+          if (h?.owner && look?.kind === 'house') out.push({ ...at, kind: 'home', y: p.y + topOf(look.look), title: h.owner.name, picture: h.owner.avatarUrl, person: h.owner.id, note: String(h.people), wide: Math.min(130, letters(h.owner.name, 7)) + 44 + (h.people ? 26 : 0) });
         }
       }
     }

@@ -51,7 +51,7 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
               onPress={() => router.push(ROUTES.chatInfo(conversationId))}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
             >
-              <ConversationFace conversation={{ id: conversationId, type: data.type, title, avatarUrl: other?.avatarUrl ?? null, otherUserId: other?.userId ?? null }} size={40} ring={online} />
+              <ConversationFace conversation={{ id: conversationId, type: data.type, title, avatarUrl: other?.avatarUrl ?? null, otherUserId: other?.userId ?? null, online }} size={40} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: 15, fontWeight: '700' }}>
                   {title}
