@@ -36,14 +36,13 @@ export default {
     roomName: '{{name}} · {{venue}}',
     somewhere: 'içeride',
   },
-  friends: {
-    title: 'Çevrimiçi arkadaşlar',
-  },
   header: {
     notifications: 'Bildirimler',
     notificationsUnread: 'Bildirimler, {{count}} okunmamış',
   },
   games: {
+    invite: '{{name}} seni {{game}} oyununa çağırıyor',
+    sit: 'Otur',
     title: 'Birlikte oyna',
   },
   links: {

@@ -62,8 +62,9 @@ export function useMyRooms() {
   return useQuery({ queryKey: gameKeys.myRooms(), queryFn: async () => unwrap(await gamesService.myRooms()), enabled });
 }
 
-export function useGameInvites() {
-  const enabled = useSignedIn();
+/** `inView`: false while a page that is still there is not looked at. */
+export function useGameInvites(inView = true) {
+  const enabled = useSignedIn() && inView;
   return useQuery({ queryKey: gameKeys.invites(), queryFn: async () => unwrap(await gamesService.myInvites()), enabled, refetchInterval: 30_000 });
 }
 

@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
@@ -24,7 +24,7 @@ const ORDER = {
 };
 
 const createStyles = (t: Theme) => ({
-  root: { flex: 1, backgroundColor: t.colors.background },
+  root: { backgroundColor: t.colors.background },
   bars: { position: 'absolute' as const, left: 16, right: 16, flexDirection: 'row' as const, gap: 6 },
   barTouch: { flex: 1, height: 20, justifyContent: 'center' as const },
   bar: { height: 4, borderRadius: 2 },
@@ -37,7 +37,7 @@ const createStyles = (t: Theme) => ({
 });
 
 /**
- * The top of the home screen: one venue after another, full screen, with the picture of its real 3D scene, how many people
+ * The top of the home screen while the map module (which has the street) is off: one venue after another, full screen, with the picture of its real 3D scene, how many people
  * are inside, which friends, and the way in. Tapping the picture or a bar at the top shows the next venue.
  */
 export function HomeHero() {
@@ -46,6 +46,7 @@ export function HomeHero() {
   const styles = useStyles(createStyles);
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const tabBar = useTabBarSpace();
   const types = useOpenVenueTypes();
   const live = useLiveVenues();
@@ -87,7 +88,7 @@ export function HomeHero() {
   };
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { height }]}>
       <Image source={venueHeroArt(venueId)} resizeMode="cover" style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} accessibilityLabel={def.name} accessible />
       <LinearGradient pointerEvents="none" colors={[withAlpha(colors.background, 0.9), withAlpha(colors.background, 0)]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 170 }} />
       <LinearGradient
@@ -97,7 +98,7 @@ export function HomeHero() {
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 480 }}
       />
       <Pressable accessibilityRole="button" accessibilityLabel={t('home.hero.next')} onPress={() => setIndex((i) => (i + 1) % count)} style={{ position: 'absolute', left: 0, right: 0, top: 130, height: 380 }} />
-      <View style={[styles.bars, { top: Math.max(insets.top - 4, 4) }]}>
+      <View style={[styles.bars, { top: insets.top + 60 }]}>
         {venues.map((id, k) => (
           <Pressable key={id} accessibilityRole="button" accessibilityLabel={types.find((v) => v.definition.id === id)?.definition.name ?? id} onPress={() => setIndex(k)} style={styles.barTouch}>
             <View style={[styles.bar, { backgroundColor: k <= index % count ? colors.text : colors.surfaceSecondary }]} />

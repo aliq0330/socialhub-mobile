@@ -2262,7 +2262,22 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Denendi:** Yerel tarayıcıda yedi evin hepsi, yüze dokunma, sağa sola kaydırma, dört odaya girme, odadan çıkma, "Çağır" sayfası; tuval görüntüleyicide açıldı (yüklenen resimler orada görünmez). **Denenmedi:** iPhone. Uygulama kodu değişmedi, `tsc` ve `npm test` çalıştırılmadı.
 - **Açık iş:** Sahibin kararı. Uygulamaya geçerse sorulacaklar: çok arkadaşta kaç ev gösterileceği, arkadaşın nerede olduğunu gizleme ayarına uyma, evlerin telefonda resim mi canlı 3B mi olacağı ve yükü.
 
+## 10gj. Ana sayfa sokakla açılıyor (2026-12-28, dal `claude/tender-darwin-e283kd`, sahibin onayı: "Geçir ve merge et")
+- **Durum:** `BACKEND_CONNECTED` (migration birleştirmeyle uygulanır). Telefonda **denenmedi**. Belge: `docs/HOME-STREET.md`, kural: RULES.md P.11.
+- **Ekran:** `src/features/map/street/`. Kendi evim, en çok sekiz arkadaşın evi (çevrimiçi olan önce, gerisi "Tümü"), sonra boş arsa. Kendi avatarım kapıdan kapıya yürür; çevrimiçi arkadaşın avatarı evinin önünde el sallar, apartmanda oturanın yüzü katındadır. Mekândaki arkadaşın evi karanlık ve notludur ("Yanına git"); nerede olduğunu gizleyene not yazılmaz.
+- **Kalkan:** Ana sayfadaki tam ekran mekân tanıtımı (yalnız harita modülü kapalıyken görünür) ve "çevrimiçi arkadaşlar" bölümü. **Yeni:** bekleyen oyun daveti ana sayfada kart olarak çıkar.
+- **Veri:** tek istek `home_street` (`20270222000000_home_street.sql`), dakikada bir ve yalnız değiştiyse. Eski veritabanında arkadaş listesiyle çalışır.
+- **Resimler:** haritanın kendi modellerinden 102 resim, 1,35 MB (`assets/street/`, `tools/street/`). Sınır: kendi planını çizenin evi en yakın hazır biçimle, apartmanlar tek renkle görünür.
+- **Denendi:** `npm test` 3201 geçti, 0 kaldı; `tsc` temiz; ESLint 0 hata; yerel Postgres'te 21 denetim geçti; web derlemesi taklit sunucuyla headless Chromium'da: koyu/açık tema, tr/en, 375x667, 390x844, 430x932, arkadaşsız hâl, eski veritabanı hâli.
+- **Denenmedi:** iPhone ve Android; 3B görüntünün ana sayfadaki kare hızı, belleği, ısınması; gerçek iki hesapla kapı çalma bu ekrandan.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz yirmi ikinci kayıt)
+- **Görev:** Ana sayfa sokakla açılıyor (bölüm 10gj).
+- **Önemli dosyalar:** `src/features/map/street/`, `src/features/map/engine/street.ts`, `supabase/migrations/20270222000000_home_street.sql`, `tools/street/`, `docs/HOME-STREET.md`
+- **Son durum:** bölüm 10gj; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi birinci kayıt)
 - **Görev:** Ana sayfa için hareketli "Sokağın" mockup'ı (bölüm 10gi devamı 2); kod değişmedi.
 - **Önemli dosyalar:** yok (tasarım tuvali depo dışında)

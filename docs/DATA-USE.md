@@ -18,7 +18,7 @@ Written 2026-12-25 (`PROJECT_PROGRESS.md` sections 10fg and 10fh). Three habits,
   away: `conversation_changes(since)`.
 - Lists that are asked again and again go through "only if it changed": the phone sends the hash of the answer it has (`seen`) and the server says
   `{same: true}` (14 bytes) or sends the new one with its hash (`_if_changed` in SQL, `SeenAnswers` in `src/shared/utils/seen.ts`).
-  Used by: `land_map_seen`, `building_get_seen`, `room_page`, `room_faces_seen`, `list_events_seen`, `game_catalog_seen`, `economy_seen`.
+  Used by: `land_map_seen`, `building_get_seen`, `room_page`, `room_faces_seen`, `list_events_seen`, `game_catalog_seen`, `economy_seen`, `home_street`.
 - A neighbourhood of the map goes further: `land_area_seen` compares house by house, and a house whose small model is the same comes without it
   (`src/features/map/services/areaMemory.ts`).
 - The chat of a game room asks for the lines after the last ones it has (`games/engine/roomChat.ts`).
