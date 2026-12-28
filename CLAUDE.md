@@ -39,7 +39,7 @@ Modules talk through their public entry points only (`index.ts` or `public.ts`);
   only a hint (catch up with `after_seq`); files in private buckets with signed URLs; multi-user claims need real independent users (`supabase/verification/live_chat.py`). Rules: RULES.md section I; docs: `docs/CHAT-ARCHITECTURE.md`, `docs/CHAT-SECURITY-RLS.md`.
 - **Sharing:** posts, events and game results are sent into chats through the one `ShareSheet` (`chat/public`) and shown as cards (`chat.shareCard`): RULES.md I.16, `docs/CHAT-ARCHITECTURE.md`.
 - **Data use:** growing lists come in pages (`usePaged` + `LoadMore`, `src/shared/paging/`), hints and timers fetch only what changed, photos are shrunk before upload and shown with `Photo` (`docs/DATA-USE.md`, RULES.md D.5).
-- **Performance:** mobile first; 3D budget in `docs/MOBILE-3D-PERFORMANCE.md`; nearest-N avatars at full detail. Map and homes choose their level (low/medium/high/automatic) through `src/core/gl/pacer.ts` (RULES.md J.16); `tools/perf/run.cjs` measures both without a phone.
+- **Performance:** mobile first; 3D budget in `docs/MOBILE-3D-PERFORMANCE.md`; nearest-N avatars at full detail. Map and homes choose their level (low/medium/high/automatic) through `src/core/gl/pacer.ts` (RULES.md J.16), venue rooms through `createPilot` (`quality.ts`, RULES.md K.9); `tools/perf/run.cjs` measures both without a phone.
 - **Tests:** `npm test` green; every migration has a rollback and a verification script; no skipped or deleted tests to get green.
 - **Git / PR:** branch + PR, never merge without the owner's explicit approval; attribution lines from the session instructions.
 - **Forbidden:** secrets in the repo or chat, merging unapproved PRs, claiming `DEVICE_TESTED` without a phone, guessing Supabase info, hard-coded UI strings,
@@ -107,7 +107,7 @@ Homes (everybody's own 3D home: plan editor, furniture, finishes, light, version
 Posts, comments, likes, hashtags and post reports live in `src/features/social/` (`docs/SOCIAL-POSTS.md`; migration `20261223000000_social_posts.sql`; no mock post data: without Supabase the module answers `not_configured`).
 Demo content (16 labelled sample accounts, posts, events; ids `de300000-...`; loaded/removed in Settings → Yönetim paneli → Örnek içerik): `docs/DEMO-CONTENT.md`, `src/core/demo`.
 Check `git log`, open PRs and `PROJECT_PROGRESS.md` for the current state; `docs/PHASE-*.md` say exactly what is and is not proven.
-Known unverified areas: no physical-device run, no room with more than 3 real users, Supabase plan quotas, 3D performance on a phone, voice on a phone (video: interface only).
+Known unverified areas: no physical-device run, no room with more than 3 real users, Supabase plan quotas, 3D performance on phones (a few readings only), voice on a phone (video: interface only).
 
 ## Lessons that bite
 - Supabase realtime tests: a client without a session re-resolves its token to the anon key on channel re-join; pass `accessToken` in test harnesses.

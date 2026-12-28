@@ -9,7 +9,8 @@ Honest list of what is not done, not verified, or deliberately limited. Keep it 
 - The `account-delete` Edge Function is tested with a fake Supabase (11 tests), not against the real Auth and Storage APIs.
 - Supabase Auth: whether the migration role can set `auth.users.banned_until` and delete from `auth.sessions` (Phase 9 suspension).
 - No live multi-user run of moderation flows; rooms with more than 3 real users were never tested.
-- 3D quality profiles: frame rates, memory and battery were never measured on a phone; measurements come from desktop Chromium (`docs/GAME-PERFORMANCE.md`).
+- 3D on phones: only a few live `perf_sample` frame-rate readings exist (an iPhone 14 Pro in the wedding hall: 44-57 frames per second with freezes, then the app restarted; fixed on 2026-12-28,
+  not tried on the phone again: `PROJECT_PROGRESS.md` 10gz). Memory and battery were never measured on a phone; other measurements come from desktop Chromium (`docs/GAME-PERFORMANCE.md`).
 - Voice chat: the server is live and connected (`https://socialhub-voice.aliq0330.workers.dev/status`), but sound through the real Cloudflare SFU was never heard on a phone (`docs/VOICE.md` §8).
 
 ## Not built

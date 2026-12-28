@@ -29,7 +29,10 @@ function marked(scene: THREE.Object3D): THREE.Texture[] {
 }
 
 /** Answers how many pictures became smaller. Best before the scene is drawn for the first time; what is small already is left alone. */
-export function halveLarge(renderer: THREE.WebGLRenderer, scene: THREE.Object3D): number {
+export const halveLarge = (renderer: THREE.WebGLRenderer, scene: THREE.Object3D): number => halvePictures(renderer, marked(scene));
+
+/** The same for pictures one has at hand; the ones not marked with `large` stay as they are. */
+export function halvePictures(renderer: THREE.WebGLRenderer, pictures: Iterable<THREE.Texture>): number {
   const gl = renderer.getContext() as WebGL2RenderingContext;
   // Everything is bound through three.js's own book, so nothing has to be put back: `renderer.resetState()` reads `gl.canvas`, which a phone does not have.
   const { state } = renderer;
@@ -37,7 +40,8 @@ export function halveLarge(renderer: THREE.WebGLRenderer, scene: THREE.Object3D)
   const had = smaller.get(renderer) ?? new WeakSet<object>();
   smaller.set(renderer, had);
   let done = 0;
-  for (const tex of marked(scene)) {
+  for (const tex of pictures) {
+    if (tex.userData.large !== true) continue;
     const kept = renderer.properties.get(tex) as { __webglTexture?: WebGLTexture };
     if (kept.__webglTexture && had.has(kept.__webglTexture)) continue;
     const { width, height } = tex.image as { width: number; height: number };

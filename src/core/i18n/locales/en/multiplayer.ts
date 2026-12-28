@@ -557,7 +557,7 @@ export default {
       auto: 'Fits itself to your phone and steps down if things run slowly.',
       low: 'Less detail and shadow. Smoothest on older phones, easiest on battery.',
       medium: 'Balanced: shadows and reflections on, distant detail kept simple.',
-      high: 'Everything at its most detailed. Needs a recent phone.',
+      high: 'Everything at its most detailed. Needs a recent phone; a room that stutters steps down.',
     },
   },
   codeScreen: {
