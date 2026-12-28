@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,6 +11,7 @@ import { useStyles, type Theme } from '@/core/theme';
 import { useMyCreatorAvatar } from '@/features/avatar';
 import { GraphicsMenu, useWorldContext } from '@/features/world';
 import { ActionMenu, Button, ErrorState, GlassSurface, LoadingState, SearchField, Sheet, Text } from '@/shared/components';
+import { useScreenArea } from '@/shared/hooks';
 
 import { BuildPanel } from '../components/editor/BuildPanel';
 import { Catalogue } from '../components/editor/Catalogue';
@@ -60,7 +61,7 @@ export function HomeEditorScreen() {
   const styles = useStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width, height, onLayout } = useScreenArea();
   const { me } = useWorldContext();
   const avatar = useMyCreatorAvatar();
   const { service, session, view, ready, error, reload } = useHomeSession();
@@ -308,7 +309,7 @@ export function HomeEditorScreen() {
 
   if (!control || !state || !doc || !shown) {
     return (
-      <View style={[styles.root, styles.center]}>
+      <View style={[styles.root, styles.center]} onLayout={onLayout}>
         {error ? <ErrorState message={error} onRetry={reload} /> : <LoadingState />}
         <Button variant="ghost" label={t('common.shared.close')} onPress={() => router.back()} />
       </View>
@@ -329,7 +330,7 @@ export function HomeEditorScreen() {
   ) : null;
 
   return (
-    <GestureHandlerRootView style={styles.root}>
+    <GestureHandlerRootView style={styles.root} onLayout={onLayout}>
       <EditorSurface hands={fingers}>
         <HomeSurface doc={shown} source={source} view={hv} marks={marks} width={width} height={height} paused={!focused} onReady={onReady} onGone={onGone} onFrame={onFrame}>
           {walking ? null : <MeasureLabels ref={labels} />}

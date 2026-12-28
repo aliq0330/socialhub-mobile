@@ -2195,7 +2195,20 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - Durum: `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` (yerel Postgres 16: 305/305) + masaüstü Chromium'da görüntülendi.
 - **Doğrulanması gerekiyor:** telefonda hiç denenmedi: akıcılık, bellek, ısınma, yükleme süresi; en ağır ikisi kafe (135 MB) ve oyun salonu (138 MB).
 
+## 10gd. Android'de odanın altındaki boş şerit (2026-12-28, dal `claude/upbeat-dijkstra-0yt40t`, sahibin isteği ve birleştirme onayı: "Kalıcı çözümü uygula ve merge et")
+- **Gözlem (sahibin ekran görüntüsü, Xiaomi Mi 13, kafe):** 3D görüntü ekranın sonuna inmiyor, altta tema arka planı (`#190C42`) yaklaşık 80 birim görünüyor.
+- **Neden:** `WorldScreen` ölçüyü `useWindowDimensions`tan alıyordu; şeridin yüksekliği durum çubuğu + gezinme tuşlarına uyuyor (telefonda ölçülmedi, çıkarım).
+- **Yapılan:** ortak `useScreenArea` (`src/shared/hooks`): kökün `onLayout` ölçüsü, ilk yerleşime kadar pencere ölçüsü. Mekân odaları ve ev ziyareti (`WorldScreen`), ev düzenleyici (`HomeEditorScreen`); bekleme salonları (`LobbyHallView`) aynı işi kendi yapıyordu, ortak olana geçti. Kural: RULES.md C.13.
+- **Doğrulandı:** `tsc` temiz, `npm test` 3315/3315, ESLint 0 hata; web derlemesinde pencere yüksekliği 81 birim eksik bildirilerek kafe açıldı: ölçüm kapalıyken görüntü 792/873 (aynı şerit), açıkken 873/873.
+- **Doğrulanması gerekiyor:** Mi 13'te ve başka Android telefonda; ev düzenleyici ve bekleme salonu ayrıca açılıp bakılmadı.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz on beşinci kayıt)
+- **Görev:** Android'de odanın altındaki boş şerit (bölüm 10gd).
+- **Önemli dosyalar:** `src/shared/hooks/useScreenArea.ts`, `src/features/world/screens/WorldScreen.tsx`, `src/features/homes/screens/HomeEditorScreen.tsx`, `src/features/games/kit/lobby/LobbyHallView.tsx`, `RULES.md` C.13
+- **Son durum:** bölüm 10gd; sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-27 (yüz on dördüncü kayıt)
 - **Görev:** Beş açık mekân yeniden yapıldı (bölüm 10gc).
 - **Önemli dosyalar:** `tools/venues/`, `assets/venues/`, `src/features/world/rendering/three/venue/`, `supabase/migrations/20270219000000_cafe_tables.sql`, `docs/VENUE-SCENES.md`

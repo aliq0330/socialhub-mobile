@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import { ROUTES } from '@/core/config';
 import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
 import { Button, Icon, Text } from '@/shared/components';
+import { useScreenArea } from '@/shared/hooks';
 import { useVenueTypes } from '@/features/venues';
 import { useIsModuleAvailable } from '@/core/modules';
 import { VenueGameTables } from '@/features/games';
@@ -80,7 +81,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
   const styles = useStyles(createStyles);
   const insets = useSafeAreaInsets();
   const [topEdge, setTopEdge] = useState(0);
-  const { width, height } = useWindowDimensions();
+  const { width, height, onLayout } = useScreenArea();
   const wide = width > height;
   const { services, me, live } = useWorldContext();
   // the room closes with its X button only: a sideways swipe moves the camera, it never leaves the room
@@ -263,7 +264,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
 
   if (!active || !layout) {
     return (
-      <View style={styles.centered}>
+      <View style={styles.centered} onLayout={onLayout}>
         <Text>{stage?.error ?? error ?? t('multiplayer.worldScreen.joining')}</Text>
         {stage?.error || error ? <Button label={t('common.shared.back')} onPress={() => router.replace(ROUTES.world)} /> : null}
       </View>
@@ -272,7 +273,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
 
   if (frame?.ended) {
     return (
-      <View style={styles.centered}>
+      <View style={styles.centered} onLayout={onLayout}>
         <Icon name="exit" size={40} tone="muted" />
         <Text variant="subheading" style={{ textAlign: 'center' }}>
           {END_MESSAGES[frame.ended]}
@@ -332,7 +333,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
   const aside = { transform: [{ translateX: beside && !quiet && place.chatWidth ? Math.round(place.chatWidth / 2) : 0 }] };
 
   return (
-    <GestureHandlerRootView style={styles.root}>
+    <GestureHandlerRootView style={styles.root} onLayout={onLayout}>
       {Renderer && frame ? (
         <View style={[StyleSheet.absoluteFill, aside]}>
         <CameraSurface onDrag={turnCamera} onPinch={zoomCamera} onTap={(x, y) => (chatting ? setSheet('none') : wheel.open ? wheel.close() : tapRef.current?.(x, y))} onGestureStart={() => setCameraHint(false)}>
