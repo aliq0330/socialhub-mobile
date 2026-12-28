@@ -5,8 +5,11 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { isGlassIntensity, isGlassSetting, type GlassIntensity, type GlassSetting } from '@/core/theme/glass';
 
 export type ThemePreference = 'dark' | 'light' | 'system';
-/** 3D quality: `auto` starts at medium and steps down when frames drop (src/features/world/rendering/three/quality.ts). */
-export type GraphicsQuality = 'auto' | 'low' | 'medium' | 'high';
+/** 3D quality: `auto` starts at medium (very low on an old phone) and steps down when frames drop (src/features/world/rendering/three/quality.ts). */
+export type GraphicsQuality = 'auto' | 'verylow' | 'low' | 'medium' | 'high';
+const QUALITIES: readonly unknown[] = ['auto', 'verylow', 'low', 'medium', 'high'] satisfies GraphicsQuality[];
+/** The same choice for the map and the homes, whose lowest level is "low". */
+export const viewQuality = (q: GraphicsQuality): Exclude<GraphicsQuality, 'verylow'> => (q === 'verylow' ? 'low' : q);
 
 interface SettingsState {
   themePreference: ThemePreference;
@@ -68,6 +71,7 @@ export const useSettingsStore = create<SettingsState>()(
         return {
           ...current,
           ...saved,
+          graphicsQuality: QUALITIES.includes(saved.graphicsQuality) ? saved.graphicsQuality! : current.graphicsQuality,
           glassSetting: isGlassSetting(saved.glassSetting) ? saved.glassSetting : current.glassSetting,
           glassIntensity: isGlassIntensity(saved.glassIntensity) ? saved.glassIntensity : current.glassIntensity,
           nativeUi: saved.nativeUi === true,

@@ -52,7 +52,7 @@ The other `local_*.py` scripts cover Phases 2-8 (`supabase/verification/README.m
 Write the result into PROJECT_PROGRESS.md; only then may a feature be called `DEVICE_TESTED`.
 1. Settings → About: version, environment ("Production" once `EXPO_PUBLIC_APP_ENV` is set), no "Build settings" warning.
 2. Airplane mode on: the "No connection" notice appears within a few seconds of using the app; off: it disappears, lists refresh.
-3. Settings → 3D graphics: Low / Medium / High / Automatic; enter a room with each; note smoothness and battery warmth.
+3. Settings → 3D graphics (or inside a room: menu → Graphics quality, it counts at once): Very low / Low / Medium / High / Automatic; look at a room with each; note smoothness and battery warmth.
 4. Settings → Usage data: switch off and on (no visible change expected).
 5. Delete account with a **throwaway** account (never the owner's): type the username, confirm, the app returns to the welcome screen;
    signing in again with that e-mail fails.

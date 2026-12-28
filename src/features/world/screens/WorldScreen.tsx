@@ -25,6 +25,7 @@ import type { JoinedRoom } from '../engine/ports';
 import type { PlayerInfo } from '../engine/types';
 import { CameraSurface } from '@/shared/venue/CameraSurface';
 import { ChatPanel } from '@/shared/venue/ChatPanel';
+import { GraphicsMenu } from '../components/GraphicsMenu';
 import { FlyingEmotes } from '../components/FlyingEmotes';
 import { useRoomTalk } from '../components/useRoomTalk';
 import { ConnectionBanner, END_MESSAGES } from '../components/ConnectionBanner';
@@ -41,6 +42,7 @@ import { useRoomOrientation } from '@/shared/venue/orientation';
 import { countdown, phaseOf, roomTitle } from '../engine/roomClock';
 import { placeFor } from '../place';
 import { getActiveWorldRenderer } from '../rendering';
+import { QUALITY_PROFILES, type QualityLevel } from '../rendering/three/quality';
 import { pinchZoom, tiltPitch, turnYaw } from '@/shared/venue/camera';
 import { stageFor, type StageView } from '../stage';
 import { useWorldSessionStore } from '../store/worldSessionStore';
@@ -92,7 +94,11 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
   const active = joined?.room.id === roomId ? joined : null;
   // A game table opens on top of the world; while covered, the 3D view stops drawing and the UI updates slowly.
   const focused = useIsFocused();
-  const { engine, frame, events, error } = useWorldEngine(active, !focused, stage ? stage.building : undefined);
+  /** What the 3D view draws with now; on the two lowest levels the screen around it is worked out less often. */
+  const [drawn, setDrawn] = useState<QualityLevel | null>(null);
+  const calm = useRef(false);
+  const { engine, frame, events, error } = useWorldEngine(active, !focused, stage ? stage.building : undefined, calm);
+  const live3d = useCallback(() => (calm.current && engine ? engine.getRenderState() : null), [engine]);
   const turn = useRoomOrientation(wide, focused);
   const gamesAvailable = useIsModuleAvailable('games');
   const reportsAvailable = useIsModuleAvailable('moderation');
@@ -104,7 +110,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
   const [zoom, setZoom] = useState(1);
   const [cameraHint, setCameraHint] = useState(true);
   const [showPerf, setShowPerf] = useState(false);
-  const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'settings' | 'games' | 'time'>('none');
+  const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'settings' | 'games' | 'time' | 'graphics'>('none');
   const [selected, setSelected] = useState<string | null>(null);
   // Phase 9: the person being reported from the profile card (the card closes first; one sheet at a time).
   const [reporting, setReporting] = useState<PlayerInfo | null>(null);
@@ -289,6 +295,9 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
     },
   });
 
+  // a ceremony moves its camera and its people with the screen: there it keeps its full pace
+  calm.current = !stage && !!drawn && QUALITY_PROFILES[drawn].calmScreen && !place3d.scene?.shot;
+
   const talk = useRoomTalk({
     id: active?.room.id ?? '', me: me.userId, venueId: active?.room.venueId ?? '', live, inside: !!frame && !frame.ended, ghost, people: present.length + watchers, faces: knownPeople.map((p) => ({ id: p.userId, name: p.displayName, avatarUrl: p.avatarUrl })),
     state: talkRoom, showing: place3d.showing === true, wide, width: place.seats.width, toast: setToast, onPerson: setSelected, enter: moving ? null : () => void change(false),
@@ -391,7 +400,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
       {Renderer && frame ? (
         <View style={[StyleSheet.absoluteFill, aside]}>
         <CameraSurface onDrag={turnCamera} onPinch={zoomCamera} onTap={(x, y) => (writing ? writer.stop() : chatting ? setSheet('none') : wheel.open ? wheel.close() : tapRef.current?.(x, y))} onGestureStart={() => setCameraHint(false)}>
-          <Renderer layout={layout} frame={frame} camera={{ yaw, pitch, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} onSelectSeat={(id) => engine?.goToSeat(id)} onSelectGround={(x, z) => { if (frame.self.movement !== 'sit') engine?.goNear(x, z, 0.35) || engine?.goNear(x, z, 1.4); }} tapRef={tapRef} speaking={talk.speaking} {...place3d.scene} topEdge={topEdge} paused={!focused} />
+          <Renderer layout={layout} frame={frame} live={live3d} onLevel={setDrawn} camera={{ yaw, pitch, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} onSelectSeat={(id) => engine?.goToSeat(id)} onSelectGround={(x, z) => { if (frame.self.movement !== 'sit') engine?.goNear(x, z, 0.35) || engine?.goNear(x, z, 1.4); }} tapRef={tapRef} speaking={talk.speaking} {...place3d.scene} topEdge={topEdge} paused={!focused} />
         </CameraSurface>
         </View>
       ) : null}
@@ -485,6 +494,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
           ...(!ghost && !isHost && seats?.watch.on ? [{ key: 'watch', icon: 'eye' as const, label: t('multiplayer.watch.become'), onPress: () => void change(true) }] : []),
           ...(canExtend ? [{ key: 'time', icon: 'clock' as const, label: t('multiplayer.roomTime.extend'), onPress: () => setSheet('time') }] : []),
           { key: 'camera', icon: 'target', label: t('multiplayer.worldScreen.resetCamera'), onPress: resetCamera },
+          { key: 'graphics', icon: 'sliders', label: t('multiplayer.quality.title'), onPress: () => setSheet('graphics') },
           { key: 'settings', icon: 'gear', label: t('common.shared.roomSettings'), onPress: () => setSheet('settings') },
         ]}
       />
@@ -614,6 +624,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
           contextId={active.room.id}
         />
       ) : null}
+      <GraphicsMenu visible={sheet === 'graphics'} view={stage ? 'home' : undefined} now={drawn} onClose={() => setSheet('none')} />
       <RoomSettingsSheet
         visible={sheet === 'settings'}
         room={{ ...active.room, members: peopleCount }}
@@ -621,6 +632,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
         seats={seats}
         fixedSeats={active.room.venueId === 'wedding-registry-office'}
         onRules={talkRoom.rules}
+        onGraphics={() => setSheet('graphics')}
         perf={{ on: showPerf, toggle: () => setShowPerf((v) => !v) }}
         onClose={() => setSheet('none')}
         onLeave={() => void leave()}

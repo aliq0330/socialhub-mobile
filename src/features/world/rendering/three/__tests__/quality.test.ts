@@ -13,12 +13,12 @@ describe('quality profiles', () => {
     assert.equal(m.seatRingRange, 22);
     assert.equal(m.pixelRatio, 2);
   });
-  it('LOW < MEDIUM < HIGH on every knob', () => {
-    const { low, medium, high } = QUALITY_PROFILES;
+  it('VERY LOW < LOW < MEDIUM < HIGH on every knob', () => {
+    const { verylow, low, medium, high } = QUALITY_PROFILES;
     for (const k of ['fullDetailCount', 'fullDetailRange', 'seatRingRange', 'pixelRatio'] as const) {
-      assert.ok(low[k] < medium[k] && medium[k] < high[k], k);
+      assert.ok(verylow[k] < low[k] && low[k] < medium[k] && medium[k] < high[k], k);
     }
-    assert.ok(low.maxPixels < medium.maxPixels && medium.maxPixels < high.maxPixels);
+    assert.ok(verylow.maxPixels < low.maxPixels && low.maxPixels < medium.maxPixels && medium.maxPixels < high.maxPixels);
     assert.ok(targetFps(low) >= 30 && targetFps(medium) >= 30 && targetFps(high) >= 60);
   });
   it('the drawing surface is smaller than the screen where the profile asks for fewer pixels, never larger', () => {
@@ -142,14 +142,22 @@ describe('the level of a visit', () => {
     p.choose('high');
     assert.equal(p.profile().level, 'high');
   });
-  it('a weak phone begins low on automatic only', () => {
+  it('low chosen by hand on an old phone goes on down to very low, and there it stays', () => {
+    const p = createPilot('low');
+    feed(p, 18, SETTLE_WINDOWS + SLOW_WINDOWS); // an Adreno 610 in a venue room
+    assert.equal(p.profile().level, 'verylow');
+    feed(p, 18, 100);
+    assert.equal(p.profile().level, 'verylow');
+    assert.equal(p.drop(), null);
+  });
+  it('a weak phone begins very low on automatic only', () => {
     const a = createPilot('auto');
     a.weakPhone();
-    assert.equal(a.profile().level, 'low');
+    assert.equal(a.profile().level, 'verylow');
     const m = createPilot('medium');
     m.weakPhone();
     assert.equal(m.profile().level, 'medium');
     m.choose('auto');
-    assert.equal(m.profile().level, 'low');
+    assert.equal(m.profile().level, 'verylow');
   });
 });

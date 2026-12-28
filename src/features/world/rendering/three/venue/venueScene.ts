@@ -14,13 +14,15 @@ export interface VenueQuality {
   detail: boolean;
   /** Distance (metres, for a piece one metre in size) at which the light meshes take over. */
   reach: number;
-  /** Beams, halos and other additive light. */
+  /** Beams, halos and glows in the air: large see-through sheets that lie over each other. What shines itself (screens, candles, a dance floor) always stays. */
   effects: boolean;
 }
 
 export const VENUE_HIGH: VenueQuality = { mirror: true, detail: true, reach: 7, effects: true };
 export const VENUE_MEDIUM: VenueQuality = { mirror: true, detail: true, reach: 4.5, effects: true };
 export const VENUE_LOW: VenueQuality = { mirror: false, detail: false, reach: 2.5, effects: true };
+/** Old phones: the light meshes from arm's length on, and nothing see-through in the air. */
+export const VENUE_VERY_LOW: VenueQuality = { mirror: false, detail: false, reach: 1.2, effects: false };
 
 export interface VenueParts {
   file: GlbFile;
@@ -175,6 +177,10 @@ export function buildVenue(parts: VenueParts, quality: VenueQuality): VenueScene
   // ---- moving light
   const effects = buildEffects(data.fx, u);
   if (effects.objects.length) root.add(...effects.objects);
+  const airy = (on: boolean) => {
+    for (const o of effects.objects) if (o.userData.air) o.visible = on;
+  };
+  airy(q.effects);
 
   const dressShell = () => {
     for (const { mesh, extras } of shell) {
@@ -222,6 +228,7 @@ export function buildVenue(parts: VenueParts, quality: VenueQuality): VenueScene
       if (next === q) return;
       const same = next.mirror === q.mirror && next.detail === q.detail;
       q = next;
+      airy(q.effects);
       if (same) return;
       for (const m of materials) m.dispose();
       materials = [];
