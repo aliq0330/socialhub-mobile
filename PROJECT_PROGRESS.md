@@ -2406,11 +2406,18 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Muhtemel, kanıtlanmadı:** kapanma, belleğin dolmasıyla iOS'un uygulamayı kapatmasıdır. iPhone'un kendi JetsamEvent kaydı görülmedi.
 - **Önerilen düzeltme:** `msaaSamples` kapalı, "Yüksek"te piksel tavanı, elle seçimde de bellek/yavaşlık koruması, "Düşük"te 30 kare, dört öbür mekânda aynı denetim.
 
+### 10gz devamı: düzeltmeler (2026-12-28, aynı dal, sahibin onayı: "düzeltmelerin hepsini yap ve merge et")
+- **Durum:** `CODE_COMPLETE`; masaüstü Chromium'da demo nikâh salonunda (9 kişi) denendi. Telefonda **denenmedi**. Veritabanı değişmedi.
+- **Yapılan:** mekân görünümünde MSAA kapalı; piksel tavanı 0,9 / 1,5 / 2,0 milyon (telefon ve tablet); elle seçilen kalite de takılınca düşer; "Düşük" 30 kare; bellek uyarısında oda bir seviye iner ve büyük resimler yarıya küçülür, sonraki açılışlarda (14 gün) küçük yüklenir; yükleme ekranı ölçüme katılmaz. Beş mekân aynı görünümü kullanır.
+- **Ölçülen:** salonun resim belleği 172 MB'tan 93 MB'a iner (bellek uyarısı taklit edilerek ve uyarı almış telefon gibi açılarak); görüntüde bozulma görülmedi.
+- **Testler:** `quality.test.ts` genişledi, yeni `glviews.test.ts` (her `GLView` `msaaSamples` söyler). Kural: RULES.md K.9.
+- **Doğrulanması gerekiyor:** iPhone 14 Pro'da kare hızı, takılma, kapanma; MSAA'sız kenarların görünüşü.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-28 (yüz otuz altıncı kayıt)
-- **Görev:** Nikâh salonundaki kasma ve kapanmanın nedeni (bölüm 10gz); kod değişmedi.
-- **Önemli dosyalar:** `src/features/world/rendering/three/{ThreeWorldView.tsx,quality.ts}`
-- **Son durum:** neden bulundu, düzeltme için sahibin onayı bekleniyor.
+- **Görev:** Nikâh salonundaki kasma ve kapanmanın nedeni ve düzeltmesi (bölüm 10gz).
+- **Önemli dosyalar:** `src/features/world/rendering/three/{ThreeWorldView.tsx,quality.ts,venue/*}`, `src/core/gl/{halve,shortMemory}.ts`, RULES.md K.9
+- **Son durum:** düzeltildi, sahibin birleştirme onayı var; telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuz beşinci kayıt)

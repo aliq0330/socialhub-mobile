@@ -557,7 +557,7 @@ export default {
       auto: 'Telefonuna göre ayarlanır, yavaşlarsa kendini düşürür.',
       low: 'Daha az ayrıntı ve gölge. Eski telefonlarda en akıcı, pili en az yoran seçenek.',
       medium: 'Dengeli: gölgeler ve yansımalar açık, uzaktaki ayrıntılar sade.',
-      high: 'Her şey en ayrıntılı haliyle. Yeni bir telefon gerektirir.',
+      high: 'Her şey en ayrıntılı haliyle. Yeni bir telefon gerektirir; bir oda takılırsa kendini düşürür.',
     },
   },
   codeScreen: {

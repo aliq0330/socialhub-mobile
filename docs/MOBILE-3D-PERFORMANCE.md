@@ -2,6 +2,13 @@
 
 The games have their own plan for old phones: `docs/GAME-PERFORMANCE.md`.
 
+## Update 2026-12-28: the venue rooms got lighter (the wedding hall froze and closed on an iPhone 14 Pro)
+
+* **Found:** measured on the phone at "High": 57 pictures a second falling to 44, one stop of 2.3 s, then the app closed. The room's `GLView` did not say `msaaSamples`, so expo-gl took 4 per pixel; "High" drew the screen's full 3 million pixels; a level chosen by hand switched every protection off. That the app closed for lack of memory is likely, not proven.
+* **Now:** `msaaSamples={0}`; at most 0.9 / 1.5 / 2.0 million pixels (low / medium / high) on phones and tablets; "Low" really gives 30 pictures a second (its 40 ms limit became 20 on a 60 Hz screen); a level chosen by hand steps down too when the room stutters; a level that was too much twice is not tried again during the visit; the seconds behind the loading screen are not judged.
+* **Memory:** walls, bumps and furniture pictures are marked `large` (`core/gl/halve.ts`): halved one after the other while loading on a phone that ran short of memory in the last two weeks (or a weak one on automatic), and at once in a running room on a memory warning. Wedding hall with nine people in desktop Chromium: 172 -> 93 MB of pictures.
+* **Not measured on a phone yet.** Compare `perf_sample` (area `world`, chip `Apple_A16`) with the numbers above.
+
 ## Update 2026-12-27: the five open venues with fine light (café, arcade, night club, cinema, wedding hall)
 
 * **What is new:** a finer light map with the direction of the light beside it (`dir.jpg`), relief on walls and floors, light at the corners of the furniture (`light.bin`), a mirror floor. Still no light calculated live and no shadow maps. How: `docs/VENUE-SCENES.md` (Fine light).

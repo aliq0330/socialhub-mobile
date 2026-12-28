@@ -3,6 +3,8 @@ import * as THREE from 'three';
 
 import { packedBytes, packedPicture, SHARED_VENUE_PACKS, VENUE_PACKS, type PackRef } from '@/core/packs';
 
+import { large } from '@/core/gl/halve';
+
 import { VENUE_ART, VENUE_BUMPS, VENUE_MODELS, VENUE_SCENES, VENUE_SKIES, VENUE_SURFACES, type FileRef } from './assets';
 import { parseGlb, type GlbFile } from './glb';
 import type { VenueSceneData } from './sceneFile';
@@ -99,9 +101,9 @@ export async function loadVenue(sceneId: string, onProgress: (done: number) => v
     const jobs: Array<() => Promise<void>> = [];
     for (const n of names) {
       const ref = VENUE_SURFACES[n];
-      if (ref !== undefined) jobs.push(async () => void surfaces.set(n, own(await picture(from, ref, VENUE_ART.has(n) ? 'clamp' : 'tile'))));
+      if (ref !== undefined) jobs.push(async () => void surfaces.set(n, own(VENUE_ART.has(n) ? await picture(from, ref, 'clamp') : large(await picture(from, ref, 'tile')))));
       const bump = data.fine ? VENUE_BUMPS[n] : undefined;
-      if (bump !== undefined) jobs.push(async () => void bumps.set(n, own(await picture(from, bump, 'tile'))));
+      if (bump !== undefined) jobs.push(async () => void bumps.set(n, own(large(await picture(from, bump, 'tile')))));
     }
     if (files.dir) jobs.push(async () => void (dir = own(await picture(from, files.dir!, 'clamp', false))));
     if (files.corners) jobs.push(async () => void (corners = own(cornerLight(new Uint8Array(await packedBytes(from, files.corners!))))));
@@ -111,7 +113,7 @@ export async function loadVenue(sceneId: string, onProgress: (done: number) => v
       const refs = VENUE_MODELS[id];
       if (!refs) continue;
       jobs.push(async () => {
-        const [m, color, detail] = await Promise.all([model(from, refs[0]), picture(from, refs[1], 'tile').then(own), refs[2] === null ? null : picture(from, refs[2], 'tile').then(own)]);
+        const [m, color, detail] = await Promise.all([model(from, refs[0]), picture(from, refs[1], 'tile').then(large).then(own), refs[2] === null ? null : picture(from, refs[2], 'tile').then(large).then(own)]);
         models.set(id, { file: m, color, detail });
       });
     }
