@@ -8,7 +8,7 @@ const nothing = () => null;
 const sure = <T>(r: LandResult<T | null>): LandResult<T> => (!r.ok ? r : r.value === null ? landFailure('not_found') : { ok: true, value: r.value });
 const idOf = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
 
-/** Apartment buildings on the server: who may do what is decided there (`20270113000000_buildings.sql`). */
+/** Apartment buildings on the server: who may do what is decided there (`20270113000000_buildings.sql`, `20270223000000_moving.sql`). */
 export class SupabaseBuildingService implements BuildingService {
   private readonly client: Rpc;
   constructor(client: Rpc) {
@@ -38,11 +38,20 @@ export class SupabaseBuildingService implements BuildingService {
   decline(id: string): Promise<LandResult<null>> {
     return callLand(this.client, 'building_decline', { building: id }, nothing);
   }
-  moveIn(id: string, floor: number, request: string, expected: number): Promise<LandResult<LandMap>> {
-    return callLand(this.client, 'building_move_in', { building: id, at_floor: floor, request, expected }, landMapOf);
+  moveIn(id: string, floor: number, request: string, expected: number, hide: boolean | null): Promise<LandResult<LandMap>> {
+    return callLand(this.client, 'building_move_in', { building: id, at_floor: floor, request, expected, hide }, landMapOf);
   }
-  vote(person: string, out: boolean): Promise<LandResult<null>> {
-    return callLand(this.client, 'building_vote', { target: person, out_: out }, nothing);
+  vote(floor: number, since: string, out: boolean): Promise<LandResult<null>> {
+    return callLand(this.client, 'building_vote_at', { at_floor: floor, since, out_: out }, nothing);
+  }
+  changeFloor(floor: number): Promise<LandResult<LandMap>> {
+    return callLand(this.client, 'building_floor', { at_floor: floor }, landMapOf);
+  }
+  dissolve(): Promise<LandResult<LandMap>> {
+    return callLand(this.client, 'building_dissolve', {}, landMapOf);
+  }
+  handOver(person: string): Promise<LandResult<null>> {
+    return callLand(this.client, 'building_hand_over', { person }, nothing);
   }
   async chat(title: string): Promise<LandResult<string>> {
     return sure(await callLand(this.client, 'building_chat', { title }, idOf));

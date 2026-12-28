@@ -1,10 +1,10 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { formatNumber, useT } from '@/core/i18n';
-import { Button, Notice, Sheet, Text } from '@/shared/components';
+import { Button, ListRow, Notice, Sheet, Text, Toggle } from '@/shared/components';
 
-import { costOf, placePrice, type AreaState } from '../engine/land';
+import { costOf, placePrice, worthOf, type AreaState } from '../engine/land';
 import type { Area, Plot } from '../engine/layout';
 import type { Land } from '../hooks/useLand';
 import { areaName } from '../names';
@@ -24,6 +24,7 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
 export function PlotSheet({ picked, land, onTaken, onClose }: { picked: { plot: Plot; area: Area; state: AreaState } | null; land: Land; onTaken: () => void; onClose: () => void }) {
   const t = useT();
   const last = useRef(picked);
+  const [hide, setHide] = useState(false);
   if (picked) last.current = picked;
   const p = last.current;
   const now = land.land;
@@ -33,6 +34,7 @@ export function PlotSheet({ picked, land, onTaken, onClose }: { picked: { plot: 
   const cost = costOf(now, state, plot.no);
   const moving = now.mine !== null;
   const phone = land.kind === 'phone';
+  const lost = now.mine ? worthOf(now, now.mine) : 0;
   const short = Math.max(0, cost - now.coins);
   const front = state.frontFrom !== null && plot.no >= state.frontFrom;
   const money = (n: number) => (n > 0 ? t('map.plot.coins', { coins: formatNumber(n) }) : t('map.plot.free'));
@@ -46,12 +48,14 @@ export function PlotSheet({ picked, land, onTaken, onClose }: { picked: { plot: 
         {now.fee > 0 ? <Line strong label={t('map.plot.total')} value={money(cost)} /> : null}
       </View>
       <Text variant="caption" tone="secondary">
-        {moving ? t('map.plot.moving') : cost === 0 ? t('map.plot.first') : phone ? t('map.plot.account') : t('map.plot.balance', { coins: formatNumber(now.coins) })}
+        {moving ? t(now.mine?.flat ? 'map.plot.movingFlat' : 'map.plot.moving') : cost === 0 ? t('map.plot.first') : phone ? t('map.plot.account') : t('map.plot.balance', { coins: formatNumber(now.coins) })}
         {moving && cost > 0 ? ` ${t('map.plot.balance', { coins: formatNumber(now.coins) })}` : ''}
       </Text>
+      {lost > 0 && !phone ? <Notice tone="info" message={t('map.plot.lost', { coins: formatNumber(lost) })} /> : null}
+      {!moving && !phone ? <ListRow icon="eye-off" title={t('map.mine.hide')} subtitle={t('map.mine.hideNote')} chevron={false} trailing={<Toggle value={hide} onValueChange={setHide} accessibilityLabel={t('map.mine.hide')} />} /> : null}
       {short > 0 && !phone ? <Notice tone="info" message={t('map.plot.missing', { coins: formatNumber(short) })} /> : null}
       {land.take.error ? <Notice tone="error" message={land.take.error.message} /> : null}
-      <Button icon="home" label={label} loading={land.take.isPending} disabled={short > 0} onPress={() => land.take.mutate({ area: plot.area, no: plot.no, expected: cost }, { onSuccess: onTaken })} />
+      <Button icon="home" label={label} loading={land.take.isPending} disabled={short > 0} onPress={() => land.take.mutate({ area: plot.area, no: plot.no, expected: cost, hide: moving || phone ? null : hide }, { onSuccess: onTaken })} />
     </Sheet>
   );
 }

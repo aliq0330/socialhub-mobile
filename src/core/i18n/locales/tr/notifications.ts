@@ -144,6 +144,14 @@ export default {
       title: 'Binadan ayrılman istendi',
       body: '{{building_name}} sakinlerinin çoğu ayrılmanı istedi. {{days}} günün var, evin sende kalır',
     },
+    building_no: {
+      title: 'Kat isteğin kabul edilmedi',
+      body: 'Başka bir binaya bakabilir ya da boş bir arsa seçebilirsin',
+    },
+    building_club: {
+      title: 'Topluluğun binasından ayrılıyorsun',
+      body: '{{building_name}} yalnız topluluk üyelerinin. {{days}} günün var, evin sende kalır',
+    },
     building_manager: {
       title: 'Artık bina yöneticisisin',
       body: '{{building_name}} binasının yönetimi sana geçti',

@@ -1,4 +1,4 @@
-/** Apartment buildings as the app sees them. The server decides (`supabase/migrations/20270113000000_buildings.sql`); this only reads and shows. Pure. */
+/** Apartment buildings as the app sees them. The server decides (`supabase/migrations/20270113000000_buildings.sql`, `20270223000000_moving.sql`); this only reads and shows. Pure. */
 
 export const MOST_FLOORS = 7;
 export const SHAPES = ['classic', 'modern', 'round', 'steps'] as const;
@@ -17,6 +17,10 @@ export const BUILDING_COLOURS: readonly (readonly [wall: string, tint: string])[
   ['#C9705A', '#F2E6D2'],
   ['#9ED0C6', '#D9715A'],
 ];
+
+/** Why somebody has to leave: their neighbours voted, or they are no member of the building's community any more. */
+export type LeaveWhy = 'vote' | 'club';
+export const leaveWhyOf = (v: unknown): LeaveWhy => (v === 'club' ? 'club' : 'vote');
 
 export interface FlatLook {
   floor: number;
@@ -44,6 +48,7 @@ export interface Building {
   id: string;
   area: string;
   no: number;
+  /** Empty: it has no name, and whose it is I may not know. Shown through `buildingName`. */
   name: string;
   shape: number;
   colour: number;

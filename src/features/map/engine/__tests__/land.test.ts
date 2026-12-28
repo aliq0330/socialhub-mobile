@@ -154,13 +154,13 @@ describe('the services', () => {
   it('sends what the functions take, and words what went wrong', async () => {
     const calls: [string, unknown][] = [];
     const s = new SupabaseLandService({ rpc: (async (fn: string, args: unknown) => (calls.push([fn, args]), { data: null, error: { message: 'plot_taken' } })) as never });
-    const r = await s.take('i1-a', 2, 'req', 0);
+    const r = await s.take('i1-a', 2, 'req', 0, true);
     assert.ok(!r.ok && r.code === 'plot_taken' && r.message.length > 5);
-    assert.deepEqual(calls[0], ['land_take', { area: 'i1-a', plot: 2, request: 'req', expected: 0 }]);
+    assert.deepEqual(calls[0], ['land_take', { area: 'i1-a', plot: 2, request: 'req', expected: 0, hide: true }]);
     assert.equal(landErrorOf({ code: 'PGRST202', message: 'x' }), 'missing');
     assert.equal(landErrorOf({ message: 'account_suspended' }), 'account_restricted');
     // every name exists in the migration
-    for (const [fn, args] of [['land_look', ['new_style', 'new_roof', 'new_hidden', 'new_mini', 'new_mini_version']], ['land_style_buy', ['wanted', 'request', 'expected']], ['land_take', ['area', 'plot', 'request', 'expected']]] as const) {
+    for (const [fn, args] of [['land_look', ['new_style', 'new_roof', 'new_hidden', 'new_mini', 'new_mini_version']], ['land_style_buy', ['wanted', 'request', 'expected']], ['land_take', ['area', 'plot', 'request', 'expected', 'hide']]] as const) {
       const head = new RegExp(`function public\\.${fn}\\(([^)]*)\\)`).exec(sql)![1]!;
       for (const a of args) assert.match(head, new RegExp(`\\b${a}\\b`));
     }
