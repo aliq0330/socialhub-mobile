@@ -25,5 +25,9 @@ Levels (`engine/bond.ts`): 0 Yeni Tanışan, 10 Oyun Arkadaşı, 50 Yol Arkadaş
 "Ahead" is the same rule everywhere (`_game_versus`): the better rank; both won = won together. `conversation_overview` uses it too.
 Verification: `supabase/verification/local_together.py`; the rules of the levels: `engine/__tests__/bond.test.ts`.
 
+## Given points
+`20270226000000_bond_grants.sql`: `bond_grants` holds points the owner gave a pair; they are added to the total (card, end of a match, weddings), not to a match. No client
+can read or write it. A row is put in by SQL only, never committed (it holds user ids). Verification: `supabase/verification/local_bond_grants.py`.
+
 ## Not counted
 Okey matches from before the shared game rooms (kept only in `okey_games`), games alone, matches against the computer only.

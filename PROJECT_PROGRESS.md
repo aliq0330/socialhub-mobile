@@ -3561,3 +3561,9 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Görev:** Özgün 3D karakter üretim paketi, Faz 0 mockup + uygulamadaki karakter testi ekranına bağlama (önceki görev: Faz 5 Chat).
 - **Önemli dosyalar (mockup):** `avatar-pack/SocialHub_Avatar_Pack/BlenderScripts/*`, `avatar-pack/viewer/*`, `avatar-pack/SocialHub_Avatar_Pack/Documentation/QUALITY_REPORT.md`. **Önceki görev:** `supabase/migrations/2026060{1,2,3}000000_*.sql`, `supabase/verification/{local_chat.py,live_chat.py,live_chat.mjs,live_chat_part2.mjs}`, `src/features/chat/*`, `src/features/communities/*`, `src/shared/utils/{messagingErrors,rpc}.ts`, `app/chat/*`, `app/community/*`, `docs/{PHASE-5-CHAT-COMMUNITIES,CHAT-ARCHITECTURE,MESSAGE-DATA-MODEL,COMMUNITY-ARCHITECTURE,CHAT-SECURITY-RLS,REALTIME-MESSAGING}.md`.
 - **Son durum:** Faz 1–5 (i18n) `MERGED`; avatar-pack mockup (PR #16) `MERGED` (etiket `UI_ONLY`, mockup); Faz 5 Chat `REVIEW` (PR açık, **birleştirilmedi**). Hiçbir şey gerçek telefonda denenmedi (`DEVICE_TESTED` yok). Chat migration'ları canlıda; canlı çok kullanıcılı test 147/147.
+
+## Birliktelik hediye puanı (2026-12-28, dal `claude/epic-noether-sjl1df`, sahibin isteği: "Ali ve Melike'nin birliktelik puanını 10.000 yap")
+- Puan saklanmadığı için yeni `bond_grants` tablosu (migration `20270226000000`, rollback, `local_bond_grants.py`): maçlardan sayılan puana eklenir; istemciler göremez ve yazamaz.
+- **Canlıya elle uygulandı** (Supabase bağlayıcısıyla SQL; Supabase migration geçmişine yazılmadı, dosya tekrar çalışmaya uygundur). Ali + Melike: 40 puandan 10.000'e (hediye 9.960), canlı sorguyla doğrulandı. Yeni maçlar üstüne eklenir.
+- Yerel Postgres 16: 13/13; `check-migrations` geçti. Uygulama kodu değişmedi. Telefonda görülmedi.
+- **Açık:** PR açılmadı, `main`'e birleşmedi. Birleşmeden bu üç fonksiyonu yeniden tanımlayan bir iş hediye puanını düşürmemeli.
