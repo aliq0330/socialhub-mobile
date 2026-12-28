@@ -9,7 +9,7 @@ import { Button, Text } from '@/shared/components';
 import { avatarClip } from '../engine/animations';
 import type { AvatarCreatorConfig } from '../engine/types';
 
-import { CreatorViewport, type ViewportStatus } from './CreatorViewport';
+import { CreatorViewport, type Figure, type ViewportStatus } from './CreatorViewport';
 
 const createStyles = (t: Theme) => ({
   stage: { overflow: 'hidden' as const, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceSecondary },
@@ -20,6 +20,8 @@ const createStyles = (t: Theme) => ({
 
 interface Props {
   config: AvatarCreatorConfig;
+  /** Two who stand together, instead of `config` alone. */
+  pair?: readonly [Figure, Figure];
   height: number;
   /** Spoken name of the view, e.g. "3D avatar of ayse". */
   label: string;
@@ -33,7 +35,7 @@ interface Props {
  * A saved 3D avatar shown live (idle animation, sideways swipe turns it). The 3D scene only exists while the screen is in front:
  * another tab or a screen pushed on top unmounts it, which frees the GPU memory.
  */
-export function Avatar3DView({ config, height, label, bare, portrait }: Props) {
+export function Avatar3DView({ config, pair, height, label, bare, portrait }: Props) {
   const t = useT();
   const theme = useTheme();
   const styles = useStyles(createStyles);
@@ -50,9 +52,8 @@ export function Avatar3DView({ config, height, label, bare, portrait }: Props) {
     <View style={[styles.stage, (bare || portrait) && styles.bare, { height }]} accessible accessibilityRole="image" accessibilityLabel={label}>
       {focused ? (
         <CreatorViewport
-          key={attempt}
-          config={config}
-          clip={avatarClip(config)}
+          key={`${pair ? 'two' : 'one'}:${attempt}`}
+          figures={pair ?? [{ config, clip: avatarClip(config) }]}
           background={portrait ? null : bare ? theme.colors.stage[1] : theme.colors.surfaceSecondary}
           frame={portrait ? 'bust' : 'full'}
           onStatus={onStatus}

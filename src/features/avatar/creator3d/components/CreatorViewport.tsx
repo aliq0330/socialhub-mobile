@@ -4,17 +4,26 @@ import { PanResponder, StyleSheet, View } from 'react-native';
 import * as THREE from 'three';
 
 import { DEFAULT_ORBIT, approach, clampOrbit, framing, orbitPosition, type OrbitState } from '../engine/camera';
+import { PAIR_BELOW_EYES_M, PAIR_FRAME_M, clipAt, type Stand } from '../../pair/engine/pair';
 import type { AvatarCreatorConfig } from '../engine/types';
 import { createRigFor, rigKeyOf, type AvatarRig, type CreatorStats } from '../runtime/avatarRig';
 import { reportStage } from '../runtime/stage';
-import { assertWebGL2, withWebGL2Context } from '@/core/gl';
+import { assertWebGL2, knownPhoneClass, lowPowerNow, withWebGL2Context } from '@/core/gl';
 
 export type ViewportStatus = 'loading' | 'ready' | 'error';
 
-interface Props {
+/** One character of the picture. */
+export interface Figure {
   config: AvatarCreatorConfig;
   /** Clip to play (a name of `AVATAR_CLIPS`). */
   clip: string;
+  /** Where it stands when there are two (docs/PROFILE-PAIRS.md); without it in the middle, looking at the viewer. */
+  stand?: Stand;
+}
+
+interface Props {
+  /** One character, or two that stand together; the number never changes while the view lives. */
+  figures: readonly Figure[];
   /** Background colour of the 3D scene, from the theme; null = see-through (what the screen draws behind shows). */
   background: string | null;
   /** `bust` frames head and chest (the opening of a profile page); `full` is the whole body. */
@@ -23,18 +32,20 @@ interface Props {
 }
 
 const FOV = 30;
+/** Two characters on an old or a saving phone: at most this many pictures a second. */
+const SLOW_FRAME_MS = 1000 / 24;
 /** The shot frames a fixed 2.05 m (or the character, if taller), so the man and the woman are drawn at their real relative height. */
 const FULL_FRAME_M = 2.05;
 /** The head-and-chest shot: this much of the body (metres), its middle this far below the eyes. */
 const BUST_FRAME_M = 0.6;
 const BUST_BELOW_EYES_M = 0.05;
 /**
- * The 3D character on a profile page: GLView + three.js renderer + the avatar rig. Only a clearly sideways drag turns the character,
+ * The 3D character (or two who stand together) on a profile page: GLView + three.js renderer + one avatar rig each. Only a clearly sideways drag turns the character,
  * so the page around it still scrolls up and down. (The creator screen has its own stage: `CreatorStage.tsx`.)
  */
-export function CreatorViewport({ config, clip, background, onStatus, frame = 'full' }: Props) {
-  const want = useRef({ config, clip, background, onStatus, frame });
-  want.current = { config, clip, background, onStatus, frame };
+export function CreatorViewport({ figures, background, onStatus, frame = 'full' }: Props) {
+  const want = useRef({ figures, background, onStatus, frame });
+  want.current = { figures, background, onStatus, frame };
   const orbit = useRef<OrbitState>({ ...DEFAULT_ORBIT });
   const stop = useRef<(() => void) | null>(null);
 
@@ -106,10 +117,10 @@ export function CreatorViewport({ config, clip, background, onStatus, frame = 'f
     scene.add(floor);
     const camera = new THREE.PerspectiveCamera(FOV, gl.drawingBufferWidth / Math.max(1, gl.drawingBufferHeight), 0.1, 20);
 
-    let rig: AvatarRig | null = null;
-    let rigKey: string | null = null;
-    let loading = false;
-    let playing = '';
+    const slots = want.current.figures.map(() => ({ rig: null as AvatarRig | null, key: '', loading: false, playing: '' }));
+    const slow = slots.length > 1 && (knownPhoneClass() === 'weak' || lowPowerNow());
+    /** Seconds since everybody stands there. */
+    let together = 0;
     let shownHeight = 1.7;
     let camY = 1;
     let camD = 3;
@@ -119,8 +130,8 @@ export function CreatorViewport({ config, clip, background, onStatus, frame = 'f
     let last = 0;
     let raf = 0;
 
-    const loadRig = async (config: AvatarCreatorConfig) => {
-      loading = true;
+    const loadRig = async (slot: (typeof slots)[number], config: AvatarCreatorConfig) => {
+      slot.loading = true;
       want.current.onStatus('loading', null, null);
       try {
         const next = await createRigFor(config);
@@ -128,23 +139,27 @@ export function CreatorViewport({ config, clip, background, onStatus, frame = 'f
           next.dispose();
           return;
         }
-        rig?.dispose();
-        rig = next;
-        rigKey = rigKeyOf(config);
-        playing = '';
-        scene.add(rig.root);
+        slot.rig?.dispose();
+        slot.rig = next;
+        slot.key = rigKeyOf(config);
+        slot.playing = '';
+        // two people appear together, not one after the other
+        const all = slots.every((s) => s.rig);
+        scene.add(next.root);
+        for (const s of slots) if (s.rig) s.rig.root.visible = all;
         shownHeight = next.height();
-        want.current.onStatus('ready', next.stats(), null);
+        if (all) want.current.onStatus('ready', next.stats(), null);
       } catch (e) {
         want.current.onStatus('error', null, e instanceof Error ? e.message : String(e));
       } finally {
-        loading = false;
+        slot.loading = false;
       }
     };
 
     const render = (now: number) => {
       if (!alive) return;
       raf = requestAnimationFrame(render);
+      if (slow && now - last < SLOW_FRAME_MS - 4) return;
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0.016;
       last = now;
       const w = want.current;
@@ -152,24 +167,38 @@ export function CreatorViewport({ config, clip, background, onStatus, frame = 'f
         bg = w.background;
         scene.background = bg === null ? null : new THREE.Color(bg);
       }
-      if (!loading && rigKey !== rigKeyOf(w.config)) void loadRig(w.config);
-      if (rig) {
-        if (w.clip !== playing) {
-          rig.play(w.clip);
-          playing = w.clip;
+      if (slots.every((s) => s.rig)) together += dt;
+      let eyes = 0;
+      let tallest = 0;
+      slots.forEach((slot, i) => {
+        const f = w.figures[i];
+        if (f && !slot.loading && slot.key !== rigKeyOf(f.config)) void loadRig(slot, f.config);
+        const rig = slot.rig;
+        if (!f || !rig) return;
+        const clip = f.stand ? clipAt(f.stand, together, f.stand.sometimes ? (rig.clip(f.stand.sometimes.clip)?.duration ?? 0) : 0) : f.clip;
+        if (clip !== slot.playing) {
+          rig.play(clip);
+          slot.playing = clip;
         }
-        rig.applyLook(w.config);
+        if (f.stand) {
+          rig.root.position.set(f.stand.x, 0, f.stand.z);
+          rig.root.rotation.y = f.stand.turn;
+        }
+        rig.applyLook(f.config);
         rig.update(dt, now / 1000);
-        shownHeight = approach(shownHeight, rig.height(), dt, 6);
-      }
+        eyes += rig.eyeHeight() / slots.length;
+        tallest = Math.max(tallest, rig.height());
+      });
+      if (tallest) shownHeight = approach(shownHeight, tallest, dt, 6);
       const width = gl.drawingBufferWidth;
       const height = gl.drawingBufferHeight;
       camera.aspect = width / Math.max(1, height);
       const bust = w.frame === 'bust';
       floor.visible = !bust;
-      const eyes = rig?.eyeHeight() ?? shownHeight * 0.88;
+      const two = slots.length > 1;
+      if (!slots.every((s) => s.rig)) eyes = shownHeight * 0.88;
       const fr = bust
-        ? { targetY: eyes - BUST_BELOW_EYES_M, distance: framing(BUST_FRAME_M, FOV, camera.aspect).distance }
+        ? { targetY: eyes - (two ? PAIR_BELOW_EYES_M : BUST_BELOW_EYES_M), distance: framing(two ? PAIR_FRAME_M : BUST_FRAME_M, FOV, camera.aspect).distance }
         : framing(Math.max(FULL_FRAME_M, shownHeight), FOV, camera.aspect);
       camY = approach(camY, fr.targetY, dt, 5);
       camD = approach(camD, fr.distance, dt, 5);
@@ -193,8 +222,10 @@ export function CreatorViewport({ config, clip, background, onStatus, frame = 'f
     stop.current = () => {
       alive = false;
       cancelAnimationFrame(raf);
-      rig?.dispose();
-      rig = null;
+      for (const s of slots) {
+        s.rig?.dispose();
+        s.rig = null;
+      }
       renderer.dispose();
     };
   }, []);

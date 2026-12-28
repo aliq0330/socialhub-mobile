@@ -21,7 +21,7 @@ describe('the colourful palettes', () => {
       assert.ok(contrast(c.onPrimary, c.primary) >= 7);
       assert.ok(contrast(c.onSecondary, c.secondary) >= 4.5);
       assert.ok(contrast(c.onInverse, c.inverse) >= 7);
-      for (const fill of [...c.accents, ...Object.values(c.covers), c.neutralAccent, c.badge]) assert.ok(contrast(c.onAccent, fill) >= 4.5, `white on ${fill}`);
+      for (const fill of [...Object.values(c.pairWall).map((w) => w[0]), ...c.accents, ...Object.values(c.covers), c.neutralAccent, c.badge]) assert.ok(contrast(c.onAccent, fill) >= 4.5, `white on ${fill}`);
     }
   });
   it('the ground ends in the plain background, so screens without it join without a seam', () => {
