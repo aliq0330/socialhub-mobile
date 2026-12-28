@@ -1,8 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
-import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, Share, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { isDemoId } from '@/core/demo';
@@ -21,6 +20,7 @@ import type { Post } from '../types';
 
 import { EditTextSheet } from './EditTextSheet';
 import { MediaGrid } from './MediaGrid';
+import { postLink, PostShareSheet } from './PostShareSheet';
 import { RichText } from './RichText';
 
 const createStyles = (t: Theme) => ({
@@ -41,6 +41,8 @@ const createStyles = (t: Theme) => ({
     backgroundColor: t.colors.surfaceSecondary,
   },
   actionText: { fontSize: 15, fontWeight: '700' as const, color: t.colors.text },
+  /** Sending is an icon alone: it has to fit beside long numbers on a small phone. */
+  send: { width: 44, paddingHorizontal: 0, marginLeft: 'auto' as const },
   spacer: { flex: 1 },
 });
 
@@ -58,7 +60,7 @@ interface PostCardProps {
 }
 
 /**
- * A post: author, text (with tappable #tags and @names), photos or video, like / comment / share, and a menu (edit, delete, report).
+ * A post: author, text (with tappable #tags and @names), photos or video, like / comment / send, and a menu (edit, delete, report).
  * Double-tapping the text or the files likes it, with a heart that pops over the post.
  *
  * A post looks the same in every list (home, profiles, communities, tags): there is no option for another look, and lists draw it
@@ -74,6 +76,7 @@ export function PostCard({ post, detail = false, onCommentPress, onDeleted }: Po
   const del = useDeletePost();
   const edit = useEditPost();
   const [menu, setMenu] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [burst, setBurst] = useState(0);
@@ -85,7 +88,6 @@ export function PostCard({ post, detail = false, onCommentPress, onDeleted }: Po
   }, []);
 
   const name = post.author.displayName ?? post.author.username ?? t('posts.card.unknownAuthor');
-  const link = Linking.createURL(`post/${post.id}`);
   const place = post.community ? post.community.name : venueTypes.find((v) => v.definition.id === post.venueId)?.definition.name;
   const where = [isDemoId(post.author.id) ? t('common.demo.account') : null, detail ? formatRelativeTime(post.createdAt) : formatAge(post.createdAt), place, post.editedAt ? t('posts.card.edited') : null].filter(Boolean).join(' · ');
   const openPost = () => router.push(ROUTES.post(post.id));
@@ -108,21 +110,8 @@ export function PostCard({ post, detail = false, onCommentPress, onDeleted }: Po
     if (noteTimer.current) clearTimeout(noteTimer.current);
     noteTimer.current = setTimeout(() => setNote(null), 2500);
   };
-  const share = async () => {
-    const message = t('posts.card.shareMessage', { name, link });
-    try {
-      if (Platform.OS === 'web') {
-        await Clipboard.setStringAsync(link);
-        flash(t('posts.card.linkCopied'));
-      } else {
-        await Share.share({ message });
-      }
-    } catch {
-      // The person closed the share sheet.
-    }
-  };
   const copyLink = async () => {
-    await Clipboard.setStringAsync(link);
+    await Clipboard.setStringAsync(postLink(post.id));
     flash(t('posts.card.linkCopied'));
   };
   const askDelete = (asStaff = false) =>
@@ -136,7 +125,7 @@ export function PostCard({ post, detail = false, onCommentPress, onDeleted }: Po
     });
 
   const actions: MenuAction[] = [
-    { key: 'share', label: t('posts.card.shareAction'), icon: 'share', onPress: () => void share() },
+    { key: 'share', label: t('posts.card.shareAction'), icon: 'share', onPress: () => setSharing(true) },
     { key: 'copy', label: t('posts.card.copyLink'), icon: 'copy-outline', onPress: () => void copyLink() },
     ...(post.mine
       ? [
@@ -196,14 +185,19 @@ export function PostCard({ post, detail = false, onCommentPress, onDeleted }: Po
           </Text>
         </Pressable>
         {detail ? (
-          <Pressable accessibilityRole="button" onPress={() => void share()} style={styles.action}>
+          <Pressable accessibilityRole="button" onPress={() => setSharing(true)} style={styles.action}>
             <Icon name="send" size={20} color={colors.text} />
             <Text style={styles.actionText}>{t('posts.card.shareAction')}</Text>
           </Pressable>
         ) : (
-          <Pressable accessibilityRole="button" accessibilityLabel={t('posts.card.comment')} onPress={onCommentPress ?? openPost} style={styles.action}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('posts.card.comment')} onPress={onCommentPress ?? openPost} style={[styles.action, { flexShrink: 1 }]}>
             <Icon name="chatbubble-outline" size={20} color={colors.text} />
-            <Text style={styles.actionText}>{t('posts.card.comments', { count: post.commentCount })}</Text>
+            <Text numberOfLines={1} style={[styles.actionText, { flexShrink: 1 }]}>{t('posts.card.comments', { count: post.commentCount })}</Text>
+          </Pressable>
+        )}
+        {detail ? null : (
+          <Pressable accessibilityRole="button" accessibilityLabel={t('posts.card.send')} onPress={() => setSharing(true)} style={[styles.action, styles.send]}>
+            <Icon name="send" size={20} color={colors.text} />
           </Pressable>
         )}
       </View>
@@ -211,6 +205,7 @@ export function PostCard({ post, detail = false, onCommentPress, onDeleted }: Po
       {problem ? <Notice tone="error" message={problem} /> : null}
 
       <ActionMenu visible={menu} title={t('posts.card.menuTitle')} actions={actions} onClose={() => setMenu(false)} />
+      <PostShareSheet post={post} visible={sharing} onClose={() => setSharing(false)} />
       {post.mine ? (
         <EditTextSheet
           visible={editing}

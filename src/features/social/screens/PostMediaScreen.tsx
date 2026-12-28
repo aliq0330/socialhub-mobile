@@ -1,8 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
-import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { FlatList, Platform, Share, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { FlatList, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
@@ -10,6 +9,7 @@ import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { ActionMenu, IconButton, Text, ZoomablePhoto } from '@/shared/components';
 
+import { postLink, PostShareSheet } from '../components/PostShareSheet';
 import { mediaKey, useMediaUrls, usePost } from '../hooks/postQueries';
 import type { PostMedia } from '../types';
 
@@ -31,15 +31,7 @@ export function PostMediaScreen({ postId, index }: { postId: string; index: numb
   const [menu, setMenu] = useState(false);
   const author = post.data?.author.displayName ?? post.data?.author.username ?? '';
   const caption = post.data?.body ? `${author} · ${post.data.body}` : author;
-  const share = async () => {
-    const link = Linking.createURL(`post/${postId}`);
-    try {
-      if (Platform.OS === 'web') await Clipboard.setStringAsync(link);
-      else await Share.share({ message: t('posts.card.shareMessage', { name: author, link }) });
-    } catch {
-      // The person closed the share sheet.
-    }
-  };
+  const [sharing, setSharing] = useState(false);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.photoStage }}>
@@ -73,10 +65,11 @@ export function PostMediaScreen({ postId, index }: { postId: string; index: numb
         onClose={() => setMenu(false)}
         actions={[
           { key: 'post', label: t('posts.viewer.openPost'), icon: 'chatbubble-outline', onPress: () => router.replace(ROUTES.post(postId)) },
-          { key: 'share', label: t('posts.card.shareAction'), icon: 'share', onPress: () => void share() },
-          { key: 'copy', label: t('posts.card.copyLink'), icon: 'copy-outline', onPress: () => void Clipboard.setStringAsync(Linking.createURL(`post/${postId}`)) },
+          { key: 'share', label: t('posts.card.shareAction'), icon: 'share', onPress: () => setSharing(true) },
+          { key: 'copy', label: t('posts.card.copyLink'), icon: 'copy-outline', onPress: () => void Clipboard.setStringAsync(postLink(postId)) },
         ]}
       />
+      {post.data ? <PostShareSheet post={post.data} visible={sharing} onClose={() => setSharing(false)} /> : null}
     </View>
   );
 }

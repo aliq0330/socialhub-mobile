@@ -1,11 +1,12 @@
 import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
 import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
-import { CHAT_MESSAGE_CARD_EXTENSION, CHAT_PERSON_EXTENSION, type ChatMessageCard, type ChatPersonSection } from '@/features/chat/public';
+import { CHAT_MESSAGE_CARD_EXTENSION, CHAT_PERSON_EXTENSION, CHAT_SHARE_CARD_EXTENSION, type ChatMessageCard, type ChatPersonSection, type ChatShareCard } from '@/features/chat/public';
 
 import { BondCard, ProfileBond } from './components/BondCard';
 import { GameInviteCard } from './components/GameInviteCard';
 import { InviteBanner } from './components/InviteBanner';
 import { PopularGamesSection } from './components/PopularGamesSection';
+import { SharedResultCard } from './components/SharedResultCard';
 import { racingClient, subwayClient } from './games/clients';
 import { manifest } from './manifest';
 import { CreateGameRoomScreen as CreateGameRoomScreenBase } from './screens/CreateGameRoomScreen';
@@ -27,6 +28,7 @@ import { SoloGamesScreen as SoloGamesScreenBase } from './solo/SoloGamesScreen';
 const profileBond: PublicProfileSection = { id: 'games.bond', order: 5, component: withSectionGate(manifest.id, ProfileBond) };
 const chatBond: ChatPersonSection = { id: 'games.bond', order: 10, component: withSectionGate(manifest.id, BondCard) };
 const inviteCard: ChatMessageCard = { type: 'game_invite', component: GameInviteCard };
+const sharedResult: ChatShareCard<'game'> = { kind: 'game', component: SharedResultCard };
 
 export const gamesModule: FeatureModule = {
   manifest,
@@ -34,7 +36,7 @@ export const gamesModule: FeatureModule = {
     homeSections: [{ id: 'games.invite', order: 3, component: withSectionGate(manifest.id, InviteBanner) }, { id: 'games.popular', order: 9, component: PopularGamesSection }],
   },
   // A game room shared in a chat is drawn by this module inside chat's message bubble (chat never imports games).
-  extensions: { [CHAT_MESSAGE_CARD_EXTENSION]: [inviteCard], [CHAT_PERSON_EXTENSION]: [chatBond], [PUBLIC_PROFILE_EXTENSION]: [profileBond] },
+  extensions: { [CHAT_MESSAGE_CARD_EXTENSION]: [inviteCard], [CHAT_PERSON_EXTENSION]: [chatBond], [CHAT_SHARE_CARD_EXTENSION]: [sharedResult], [PUBLIC_PROFILE_EXTENSION]: [profileBond] },
 };
 
 export const PracticeScreen = withModuleGate(manifest.id, PracticeScreenBase);

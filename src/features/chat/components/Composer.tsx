@@ -15,7 +15,7 @@ import { openPhoto, type LibraryPhoto } from '../services/photoLibrary';
 import type { ChatMessage, ConversationMember } from '../types';
 import type { StickerId } from '../domain/stickers';
 import { AttachPanel, type AttachKind } from './AttachPanel';
-import { useMessageKind } from './ConversationRow';
+import { useMessageKind, useMessageWords } from './ConversationRow';
 import { StickerPanel } from './StickerPanel';
 
 /** What was typed but not sent, per conversation, for as long as the app runs. */
@@ -86,6 +86,7 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
 
   // Answering or editing starts writing at once.
   const kindOf = useMessageKind();
+  const words = useMessageWords();
   const contextId = editing?.id ?? replyTo?.id ?? null;
   useEffect(() => {
     if (contextId) input.current?.focus();
@@ -208,7 +209,7 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
             <Text variant="captionStrong" tone="accent" numberOfLines={1}>
               {editing ? t('messages.room.editing') : t('messages.room.replyingTo', { name: replyTo?.sender?.displayName ?? replyTo?.sender?.username ?? t('messages.room.senderUnknown') })}
             </Text>
-            <Text variant="caption" tone="secondary" numberOfLines={1}>{(editing ?? replyTo)?.content || (replyTo ? kindOf(replyTo) : '')}</Text>
+            <Text variant="caption" tone="secondary" numberOfLines={1}>{words((editing ?? replyTo)?.content) || (replyTo ? kindOf(replyTo) : '')}</Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={t('common.shared.cancel')} onPress={onCancelContext} hitSlop={10}>
             <Icon name="close" size={18} tone="secondary" />

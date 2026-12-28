@@ -12,13 +12,15 @@ import { fileView, openable } from '../domain/files';
 import { splitMentions } from '../domain/mentions';
 import { LIKE_EMOJI } from '../domain/reactions';
 import { roomInviteIn } from '../domain/roomInvite';
-import { useChatMessageCard } from '../messageCards';
+import { shareIn } from '../domain/share';
+import { useChatMessageCard, useChatShareCard } from '../messageCards';
 import { attachmentKey, useAttachmentUrls } from '../hooks/useAttachmentUrls';
 import type { Attachment, ChatMessage, DeliveryStatus } from '../types';
 import { ReactionBurst } from './ReactionBurst';
 import { ReactionPicture } from './ReactionPicture';
 import { StickerView } from './StickerView';
 import { AudioBubble } from './AudioBubble';
+import { useMessageWords } from './ConversationRow';
 import { VideoBubble } from './VideoBubble';
 
 const createStyles = (t: Theme) => ({
@@ -133,11 +135,12 @@ function Attachments({ items, mine, wide = false, onHold }: { items: Attachment[
 function ReplyLine({ message, tone, border }: { message: ChatMessage; tone?: 'onPrimary' | 'primary'; border: string }) {
   const styles = useStyles(createStyles);
   const t = useT();
+  const words = useMessageWords();
   if (!message.replyTo) return null;
   return (
     <View style={[styles.reply, { borderLeftColor: border }]}>
       <Text variant="captionStrong" tone={tone} numberOfLines={1}>{message.replyTo.senderName ?? ''}</Text>
-      <Text variant="caption" tone={tone ?? 'secondary'} numberOfLines={2}>{message.replyTo.deleted ? t('messages.list.messageDeleted') : (message.replyTo.content ?? '')}</Text>
+      <Text variant="caption" tone={tone ?? 'secondary'} numberOfLines={2}>{message.replyTo.deleted ? t('messages.list.messageDeleted') : words(message.replyTo.content)}</Text>
     </View>
   );
 }
@@ -154,6 +157,8 @@ export function MessageBox({ message, mine, channel = false, onHold }: { message
   const Card = useChatMessageCard('game_invite');
   const RoomCard = useChatMessageCard('room_invite');
   const deleted = message.deletedAt !== null;
+  const share = !deleted && message.type === 'text' ? shareIn(message.content) : null;
+  const Shared = useChatShareCard(share?.kind);
   const sticker = !deleted && message.sticker ? <StickerView id={message.sticker} size={channel ? 128 : 148} label={td(`messages.stickers.${message.sticker}`, message.content ?? '')} /> : null;
 
   if (channel) {
@@ -171,7 +176,7 @@ export function MessageBox({ message, mine, channel = false, onHold }: { message
         ) : sticker ?? (
           <>
             {message.attachments.length ? <Attachments items={message.attachments} mine={false} onHold={onHold} /> : null}
-            {message.content ? (
+            {share && Shared ? <Shared share={share} mine={mine} /> : message.content ? (
               <Body text={message.content} style={{ fontSize: 13, lineHeight: 19 }} />
             ) : null}
           </>
@@ -183,7 +188,7 @@ export function MessageBox({ message, mine, channel = false, onHold }: { message
   const textTone = mine ? 'onPrimary' : 'primary';
   const invite = !deleted && message.type === 'game_invite' ? message.gameInvite : null;
   const room = !deleted && message.type === 'text' ? roomInviteIn(message.content) : null;
-  const card = (invite && Card) || (room && RoomCard);
+  const card = (invite && Card) || (room && RoomCard) || (share && Shared);
   if (sticker && !message.replyTo) return sticker;
   return (
     <View style={[styles.bubble, mine ? styles.mine : styles.theirs, card ? styles.cardOnly : null]}>
@@ -197,6 +202,8 @@ export function MessageBox({ message, mine, channel = false, onHold }: { message
             <Card.component messageId={message.id} roomId={invite.roomId} gameId={invite.gameId} mine={mine} />
           ) : room && RoomCard ? (
             <RoomCard.component messageId={message.id} roomId={room.roomId} gameId={room.venueId} mine={mine} />
+          ) : share && Shared ? (
+            <Shared share={share} mine={mine} />
           ) : message.type === 'game_invite' && !deleted ? (
             <Text variant="captionStrong" tone={textTone}>{t('messages.list.gameInvite')}</Text>
           ) : null}

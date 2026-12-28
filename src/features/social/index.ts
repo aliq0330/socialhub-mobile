@@ -1,7 +1,9 @@
 import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
 import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
+import { CHAT_SHARE_CARD_EXTENSION, type ChatShareCard } from '@/features/chat/public';
 
 import { FeedSection } from './components/FeedSection';
+import { SharedPostCard } from './components/SharedPostCard';
 import { MyPostsSection, PublicPostsSection } from './components/UserPostsSection';
 import { manifest } from './manifest';
 import { CommunityPostsScreen as CommunityPostsScreenBase } from './screens/CommunityPostsScreen';
@@ -17,13 +19,15 @@ const publicProfileSection: PublicProfileSection = {
   component: withSectionGate(manifest.id, PublicPostsSection),
 };
 
+const sharedPost: ChatShareCard<'post'> = { kind: 'post', component: SharedPostCard };
+
 export const socialModule: FeatureModule = {
   manifest,
   contributions: {
     homeSections: [{ id: 'social.feed', order: 50, component: withSectionGate(manifest.id, FeedSection) }],
     profileSections: [{ id: 'social.my-posts', order: 40, component: withSectionGate(manifest.id, MyPostsSection) }],
   },
-  extensions: { [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection] },
+  extensions: { [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection], [CHAT_SHARE_CARD_EXTENSION]: [sharedPost] },
 };
 
 export const CreateScreen = withModuleGate(manifest.id, CreateScreenBase);

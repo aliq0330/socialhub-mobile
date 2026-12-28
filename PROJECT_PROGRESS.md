@@ -2320,7 +2320,26 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Denendi (yerel Postgres 16):** `local_moving.py` 61/61 (yeni, CI'da), homes 60, land 87, buildings 74, home_street 21, hepsi geçti; 170 kombinasyon 0 beklenmeyen; 3 x 1500 rastgele adımda bozulan kural yok; geri alma eski fonksiyonları birebir getiriyor. Web derlemesinde 10 hesapla yeni düğmeler kullanıldı.
 - **Denenmedi:** iPhone, Android, gerçek hesaplar, canlı veritabanındaki mevcut binalar.
 
+## 10gp. Uygulama içinde paylaşma mockup'ı: dört yön (2026-12-28, dal `claude/peaceful-maxwell-siy8mt`, sahibin isteği: "bunun için örnek mockuplar yap tuvale 3-4 farklı yön göster")
+- **Durum:** `IN_PROGRESS` (yalnız tasarım, uygulama kodu değişmedi; sahibin yön seçmesi bekleniyor). **Yerine geçildi: sahibi A'yı seçti, bölüm 10gq.**
+- **Bulgu:** gönderi, etkinlik, oyun sonucu, grup kodu ve sohbet/topluluk davetindeki paylaş düğmeleri yalnız telefonun paylaşma ekranını açıyor (`Share.share`; webde gönderi bağlantısı kopyalanır). Uygulama içi sohbete gönderme yok. Listedeki gönderi kartında görünen bir paylaş düğmesi de yok, yalnız basılı tutma menüsünde.
+- **Tuval:** https://claude.ai/artifact/D1Mbye6fP6poH5LxageUAM (sahibine özel). A kişi seçilen alt pencere, B kartın içinde tek dokunuşluk şerit, C tam sayfa liste, D "Nereye?" (sohbet, akış, topluluk, oda); ayrıca sohbetteki kartlar (gönderi, etkinlik, oyun sonucu, göremeyen kişi).
+- **Doğrulama:** ekranlar masaüstünde görüntülendi, yüklenen resimler bu kontrolde görünmedi. Telefonda denenmedi.
+
+## 10gq. Uygulama içinde paylaşma: A yönü (2026-12-28, dal `claude/peaceful-maxwell-siy8mt`, sahibin isteği ve birleştirme onayı: "Peki a yönüü uygulamaya geçir ve merge et")
+- **Yapılan:** gönderi, etkinlik ve oyun sonucundaki paylaş düğmeleri artık tek pencereyi açıyor (`ShareSheet`): kişi ve grup seçimi (en fazla 5), arama, not, gönder; altında bağlantı ve telefonun paylaşma ekranı. Listedeki gönderi kartına gönder simgesi eklendi. Sohbette kart olarak görünür (`SharedPostCard`, `SharedEventCard`, `SharedResultCard`); göremeyen kişi gönderinin kime ait olduğunu da görmez. Kural: RULES.md I.16, belge: `docs/CHAT-ARCHITECTURE.md`.
+- **Veritabanı:** değişiklik yok, mevcut `send_message` kullanılıyor.
+- **Durum:** `BACKEND_CONNECTED` (mevcut servisler). Masaüstü Chromium'da demo veriyle denendi: seç, not yaz, iki sohbete gönder, sohbette kart; 390 ve 320 genişlik.
+- **Doğrulanması gerekiyor:** telefonda; canlı sunucuda gerçek iki kullanıcıyla gönderme; etkinlik kartı ve kapalı gönderi kartı ekranda görülmedi; pencerenin üstünde iOS paylaşma ekranı.
+- **Bilinen:** eski sürümdeki kişi kart yerine bağlantıyı ve kısa cümleyi görür. Yarış ve Rüzgâr Kuryeleri'nin kendi sonuç ekranlarında paylaş düğmesi yok. Oyun sonucu kartı gönderenin beyanıdır, sunucu doğrulamaz.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz yirmi sekizinci kayıt)
+- **Görev:** Uygulama içinde paylaşma, A yönü (bölüm 10gq).
+- **Önemli dosyalar:** `src/features/chat/{components/ShareSheet.tsx,domain/share.ts}`, `src/features/{social,events,games}/components/Shared*Card.tsx`, `RULES.md` I.16
+- **Son durum:** bölüm 10gq; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi yedinci kayıt)
 - **Görev:** Taşınma düzeltmeleri ve dört yeni özellik (bölüm 10go).
 - **Önemli dosyalar:** `supabase/migrations/20270223000000_moving.sql`, `supabase/verification/local_moving.py`, `src/features/map/components/{AgreementCard,BuildingSheet,ManageBuilding,DealBanner,PlotSheet}.tsx`
