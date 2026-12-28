@@ -82,6 +82,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Kullanım koşulları (2026-12-28, bölüm 10gg):** taslak yayında; sahibin okuması, işleten adı ve iletişim adresi eklenmesi gerekiyor.
 - **"Odam" kaldırıldı, tek ev "Evim" (2026-12-28, bölüm 10gf):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda ve bir arkadaşla ev ziyareti denenmesi gerekiyor.
 - **Özel sinema odasında YouTube ve kendi düğmelerimiz (2026-12-27, bölüm 10ga, 10gb):** `CODE_COMPLETE`, 10ga yayında, 10gb için sahip birleştirmeyi onayladı; telefonda önce iki şey denenmeli: odanın içinde YouTube'da gezinme, videonun sesli ve takılmadan oynaması.
 - **Altı mekân, her birine özgü içerik, nikâh (2026-12-27, bölüm 10fz):** `CODE_COMPLETE`, PR #228 birleşti ve yayında (üç migration canlıda, EAS güncellemesi `9c39e6b2-8831-4674-807d-dff0aa998008`); telefonda denenmesi gerekiyor.
@@ -2216,6 +2217,13 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Sunucu değişmedi:** `venue_doors` içinde `home` açık kalır, çünkü ev ziyaretleri bu mekânın odasıdır. Daha önce açılmış "Odam" odaları silinmedi.
 - **Test:** `tsc` temiz, `npm test` 3310/3310, ESLint 0 hata; web çıktısında demo kipinde profil, Keşfet, eski bağlantı, hazır evle başlama ve eve giriş denendi (`WEB_TESTED`).
 - **Doğrulanmadı:** telefon; gerçek hesapla ilk evin kurulması; iki gerçek hesapla ev ziyareti.
+
+## 10gg. Sahte sesli odalar ve eski mekân sayfaları silindi, koşullar ve gizlilik kayıttan önce okunur (2026-12-28, dal `claude/ecstatic-volta-blsvvx`, sahibin isteği ve birleştirme onayı: "Evet üçünü de yap ve merge et")
+- **Sesli odalar:** ana sayfadaki örnek veri ("Gece sohbeti, 5 kişi konuşuyor") ile `/voice-rooms` ve `/room/[id]` ekranları silindi. Oyun odalarındaki gerçek sesli sohbete (`voice/live`, `voice/talk`) dokunulmadı.
+- **Eski mekân ekranları:** `/venues`, `/venue/[id]`, `/venue-room/[roomId]` ve benzetilmiş oda sayıları silindi. `venues` modülünde mekân türleri kaydı ve test edilen motor kaldı; uygulama artık benzetilmiş oda kurmuyor.
+- **Metinler:** `/terms` (yeni) ve `/privacy-text` giriş yapmadan açılır; kayıt ekranında ve Gizlilik ayarlarında düğmeleri var (`legal` çevirileri, `LegalText`).
+- **Test:** `tsc` temiz, `npm test` 3310/3310, ESLint 0 hata; web çıktısında kayıt ekranı, iki metin (giriş yapmadan ve misafirken), geri dönünce formun korunması ve silinen adreslerin "Sayfa bulunamadı" vermesi denendi (`WEB_TESTED`).
+- **Açık:** kullanım koşulları bir taslaktır, hukukçu görmedi; işletenin adı ve iletişim adresi yazmıyor (mağazadan önce gerekli). Metin en az 13 yaş diyor, kayıt ekranı yaş sormuyor. Telefonda denenmedi.
 
 ## 10gg. Android'de odanın altındaki boş şerit (2026-12-28, dal `claude/upbeat-dijkstra-0yt40t`, sahibin isteği ve birleştirme onayı: "Kalıcı çözümü uygula ve merge et")
 - **Gözlem (sahibin ekran görüntüsü, Xiaomi Mi 13, kafe):** 3D görüntü ekranın sonuna inmiyor, altta tema arka planı (`#190C42`) yaklaşık 80 birim görünüyor.

@@ -1,8 +1,6 @@
 export default {
   rootStack: {
-    room: 'Oda',
     settings: 'Ayarlar',
-    venue: 'Mekân',
   },
   tabs: {
     home: 'Ana sayfa',

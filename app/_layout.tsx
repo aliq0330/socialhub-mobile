@@ -34,7 +34,7 @@ startNetworkMonitor();
 
 /** Screens a guest (browsing without an account) may open; every other one asks them to sign in. */
 const GUEST_ROUTES = new Set([
-  '(tabs)', '(auth)', 'auth-callback', 'reset-password', '+not-found', 'settings', 'venues', 'venue/[id]', 'world', 'homes',
+  '(tabs)', '(auth)', 'auth-callback', 'reset-password', '+not-found', 'settings', 'terms', 'privacy-text', 'world', 'homes',
   'explore', 'games/[gameId]/index', 'games/shop/index', 'games/shop/[gameId]', 'games/shop/[gameId]/try', 'games/solo/subway', 'games/solo/racing',
 ]);
 
@@ -142,18 +142,12 @@ function RootStack() {
           <Stack.Screen name="community/join/[token]" options={{ title: t('communities.join.title') }} />
           <Stack.Screen name="explore" options={{ headerShown: false }} />
           <Stack.Screen name="search" options={{ title: t('explore.search.title') }} />
-          <Stack.Screen name="voice-rooms" options={{ title: t('common.shared.voiceRooms') }} />
-          <Stack.Screen name="room/[id]" options={{ title: t('navigation.rootStack.room') }} />
-          <Stack.Screen name="venues" options={{ title: t('common.shared.virtualPlaces') }} />
-          <Stack.Screen name="venue/[id]" options={{ title: t('navigation.rootStack.venue') }} />
-          <Stack.Screen name="venue-room/[roomId]" options={{ title: t('navigation.rootStack.room') }} />
           <Stack.Screen name="world" options={{ headerShown: false }} />
           <Stack.Screen name="homes" options={{ headerShown: false }} />
           <Stack.Screen name="wedding" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ headerShown: false }} />
           <Stack.Screen name="edit-profile" options={{ title: t('common.shared.editProfile') }} />
           <Stack.Screen name="privacy" options={{ title: t('common.shared.privacy') }} />
-          <Stack.Screen name="privacy-text" options={{ title: t('settings.privacyText.title') }} />
           <Stack.Screen name="delete-account" options={{ title: '' }} />
           <Stack.Screen name="user/[username]" options={{ title: t('common.shared.profile'), headerShown: false }} />
           <Stack.Screen name="friends" options={{ title: t('common.shared.friends') }} />
@@ -181,6 +175,9 @@ function RootStack() {
 
         {/* Email links land here in any state; the screen finishes the sign-in and routes onward. */}
         <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
+        {/* Read before signing up, so outside every guard. */}
+        <Stack.Screen name="terms" options={{ title: t('legal.terms.title') }} />
+        <Stack.Screen name="privacy-text" options={{ title: t('legal.privacy.title') }} />
       </Stack>
       {/* Lists and badges stay live on every screen; a banner says what just arrived. */}
       {status === 'signedIn' ? <InboxRuntime /> : null}
