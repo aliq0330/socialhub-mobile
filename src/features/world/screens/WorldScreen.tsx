@@ -304,7 +304,7 @@ function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
   const ready = frame?.connection === 'connected' || (!live && !!frame);
 
   const doing: Record<string, PlayerDoing> = {};
-  for (const o of frame?.others ?? []) doing[o.userId] = o.movement === 'sit' ? 'sitting' : o.movement === 'idle' ? 'standing' : 'walking';
+  for (const o of frame?.others ?? []) doing[o.userId] = o.away ? 'away' : o.movement === 'sit' ? 'sitting' : o.movement === 'idle' ? 'standing' : 'walking';
   const peopleCount = (frame?.others.length ?? 0) + 1;
 
   const copyLink = async () => {

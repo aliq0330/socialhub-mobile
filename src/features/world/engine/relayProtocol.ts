@@ -2,7 +2,7 @@
  * Wire format between the app and the room relay on Cloudflare (`server/rooms/`, `docs/ROOMS-SERVER.md`), shared by both sides.
  * A frame is a JSON array `[kind, value]`; the packets inside are the same ones the Supabase channel carries (`protocol.ts`).
  *
- *   phone -> relay   ['m', MovePacket] ['e', EmotePacket] ['c', ControlEvent] ['a', accessToken]
+ *   phone -> relay   ['m', MovePacket] ['e', EmotePacket] ['c', ControlEvent] ['a', accessToken] ['w', MovePacket] (going away: where I stand)
  *   relay -> phone   ['m', MovePacket] ['e', EmotePacket] ['c', ControlEvent] ['p', PresenceMember[]]
  *
  * `ping` / `pong` are plain text (the relay answers them without waking up).
@@ -24,6 +24,7 @@ export type ClientFrame =
   | { kind: 'm'; packet: MovePacket }
   | { kind: 'e'; packet: EmotePacket }
   | { kind: 'c'; event: ControlEvent }
+  | { kind: 'w'; packet: MovePacket }
   | { kind: 'a'; token: string };
 
 const isText = (v: unknown, max: number): v is string => typeof v === 'string' && v.length > 0 && v.length <= max;
@@ -53,7 +54,7 @@ export function readClientFrame(text: string, userId: string): ClientFrame | nul
   const [kind, value] = pair;
   if (kind === 'a') return isToken(value) ? { kind, token: value } : null;
   if (text.length > MAX_FRAME_BYTES) return null;
-  if (kind === 'm') return isMovePacket(value) && value.u === userId ? { kind, packet: value } : null;
+  if (kind === 'm' || kind === 'w') return isMovePacket(value) && value.u === userId ? { kind, packet: value } : null;
   if (kind === 'e') return isEmotePacket(value) && value.u === userId ? { kind, packet: value } : null;
   if (kind === 'c') {
     const event = readControl(value);
@@ -87,12 +88,16 @@ export function readRelayFrame(text: string): RelayFrame | null {
 
 export const frame = (kind: ClientFrame['kind'] | RelayFrame['kind'], value: unknown): string => JSON.stringify([kind, value]);
 
-/** Who is here: one entry per user, with the newest session's epoch (the same shape as Supabase Presence gives the engine). */
-export function presenceOf(sockets: readonly { u: string; e: number; j: number }[]): PresenceMember[] {
+/** How long the character of somebody whose app is in the background stays (shorter than the database's 75 s membership lease). */
+export const AWAY_MS = 60_000;
+
+/** Who is here: one entry per user, with the newest session's epoch (the same shape as Supabase Presence gives the engine), then those who are away. */
+export function presenceOf(sockets: readonly { u: string; e: number; j: number }[], away: readonly { u: string; e: number; j: number }[] = []): PresenceMember[] {
   const byUser = new Map<string, PresenceMember>();
   for (const s of sockets) {
     const known = byUser.get(s.u);
     if (!known || s.e >= known.epoch) byUser.set(s.u, { userId: s.u, epoch: s.e, joinedAt: s.j });
   }
+  for (const s of away) if (!byUser.has(s.u)) byUser.set(s.u, { userId: s.u, epoch: s.e, joinedAt: s.j, away: true });
   return [...byUser.values()];
 }

@@ -208,6 +208,8 @@ export default {
     sitting: 'Oturuyor',
     walking: 'Yürüyor',
     standing: 'Ayakta',
+    away: 'Uzakta',
+    awayName: '{{name}} · Uzakta',
     here: 'Burada',
     called: 'Çağrıldı',
     call: 'Çağır',

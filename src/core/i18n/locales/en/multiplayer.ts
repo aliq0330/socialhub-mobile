@@ -208,6 +208,8 @@ export default {
     sitting: 'Sitting',
     walking: 'Walking',
     standing: 'Standing',
+    away: 'Away',
+    awayName: '{{name}} · Away',
     here: 'Here',
     called: 'Invited',
     call: 'Invite',

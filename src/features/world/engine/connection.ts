@@ -37,13 +37,13 @@ export interface ConnectionOptions {
   maxAttempts: number;
   /** Backend membership lease in ms (`room_stale_after()` = 75 s). */
   leaseMs: number;
-  /** Rejoin instead of resume when the app was away longer than `leaseMs - marginMs`. */
+  /** Rejoin instead of resume when the app was away longer than `leaseMs - marginMs` (the last heartbeat may be 20 s older than the leaving). */
   marginMs: number;
   /** 0..1 random source, injectable for tests. */
   random: () => number;
 }
 
-export const DEFAULT_CONNECTION: ConnectionOptions = { baseDelayMs: 500, maxDelayMs: 15_000, maxAttempts: 8, leaseMs: 75_000, marginMs: 10_000, random: Math.random };
+export const DEFAULT_CONNECTION: ConnectionOptions = { baseDelayMs: 500, maxDelayMs: 15_000, maxAttempts: 8, leaseMs: 75_000, marginMs: 30_000, random: Math.random };
 
 export class ConnectionManager {
   phase: ConnectionPhase = 'idle';
@@ -138,7 +138,8 @@ export class ConnectionManager {
   /** Coarse state for the status chip. */
   get publicState(): 'connected' | 'reconnecting' | 'offline' {
     if (this.phase === 'connected') return 'connected';
-    if (this.phase === 'connecting' || this.phase === 'reconnecting') return 'reconnecting';
+    // `suspended`: the app is in the background and reconnects by itself, so nobody is told "offline" on the way out or back.
+    if (this.phase === 'connecting' || this.phase === 'reconnecting' || this.phase === 'suspended') return 'reconnecting';
     return 'offline';
   }
 }
