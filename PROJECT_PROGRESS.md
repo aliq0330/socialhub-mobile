@@ -2271,7 +2271,20 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Denendi:** `npm test` 3201 geçti, 0 kaldı; `tsc` temiz; ESLint 0 hata; yerel Postgres'te 21 denetim geçti; web derlemesi taklit sunucuyla headless Chromium'da: koyu/açık tema, tr/en, 375x667, 390x844, 430x932, arkadaşsız hâl, eski veritabanı hâli.
 - **Denenmedi:** iPhone ve Android; 3B görüntünün ana sayfadaki kare hızı, belleği, ısınması; gerçek iki hesapla kapı çalma bu ekrandan.
 
+## 10gk. Rüzgâr Kuryeleri'nin kapağı öbür oyunlar gibi (2026-12-28, dal `claude/dazzling-feynman-0yxwxf`, sahibin isteği ve birleştirme onayı: "Bitirince merge et")
+- **Durum:** `UI_ONLY`, telefonda **denenmedi**.
+- **Sorun:** kapak oyunun içinden kare bir fotoğraftı; kartın üstünde arka planıyla duruyordu. 38 kapağın saydamlığı ölçüldü: yalnız bu bozuktu.
+- **Çözüm:** kurye ve uçan kayağı Blender'da 3D oyuncak olarak çizildi (`docs/design/renkli-mockup/models.py`, `subway`), saydam zeminli `assets/art/covers/subway.webp` (24 KB). Aynı dosya kapağın kullanıldığı her yerde görünür (Oyunlar, telefonda oyna, mağaza, davet, geçmiş, grup, oyun sayfası). `tools/subway/pictures/take.mjs` artık kapağın üstüne yazmaz.
+- **Test:** her kapağın saydam zeminli olduğunu denetleyen test (eski resimle kaldığı görüldü). `npm test` 3202 geçti, 0 kaldı; `tsc` temiz.
+- **Denenmedi:** telefon; kart uygulama içinde açılmadı, resim yalnız kart renginin üstünde ve kart boyunda görüldü.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz yirmi üçüncü kayıt)
+- **Görev:** Rüzgâr Kuryeleri'nin kapağı (bölüm 10gk).
+- **Önemli dosyalar:** `assets/art/covers/subway.webp`, `docs/design/renkli-mockup/models.py`, `src/core/theme/__tests__/colorful.test.ts`
+- **Son durum:** bölüm 10gk; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi ikinci kayıt)
 - **Görev:** Ana sayfa sokakla açılıyor (bölüm 10gj).
 - **Önemli dosyalar:** `src/features/map/street/`, `src/features/map/engine/street.ts`, `supabase/migrations/20270222000000_home_street.sql`, `tools/street/`, `docs/HOME-STREET.md`
