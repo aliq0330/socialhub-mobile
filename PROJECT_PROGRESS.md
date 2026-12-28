@@ -2398,7 +2398,21 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bilerek yapılmadı:** yakınlığa göre ses, masaya özel ses, sinemada fısıltı, DJ anonsu, yüzlerce izleyicili yayın.
 - **Aynı gün gelen "Daha sade" düğmelerle (10gw) birleştirildi:** onun düzeni esas kaldı. Koltuklar oda adının altında (yan tutunca üst sırada), mikrofon, "Konuş" ya da "Söz iste" sağdaki düğmelerin altında, izleyicinin "Odaya gir"i büyük buton. `hudLayout.test.ts` koltuklu hâli de dört telefonda ölçer. Grup sohbetinde yazı kutusu panelin içindedir (`inline`).
 
+## 10gz. İnceleme: nikâh salonunda iPhone 14 Pro'nun donması ve kapanması (2026-12-28, dal `claude/sleepy-lamport-ftlpx9`; kod değişmedi, düzeltme sahibinin onayını bekliyor)
+- **Ölçüm (canlı `perf_sample`, A16):** salonda "Yüksek" kalite elle seçili. Kare hızı 57,3 → 50,9 → 52,4 → 44,3; en uzun donma 2,27 sn; son ölçümde dakikada 9 takılma. Oda 20.43.45'te (UTC) açıkken 20.45.24'te uygulama baştan açılmış, arada odadan çıkış yok. 3 günde `client_error_reports` boş: JavaScript hatası görünmüyor.
+- **Kesin (kod):** `ThreeWorldView.tsx` içindeki `GLView` `msaaSamples` vermiyor; expo-gl 58.0.4 iOS'ta bunu 4 yapar. "Yüksek"te telefonun tam çözünürlüğü (yaklaşık 3 milyon piksel) ve 60 kare hedefiyle birleşiyor; yalnız bu yüzey yaklaşık 96 MB (hesap). Oyunlarda aynı hata giderilmişti (RULES.md J.14), mekânlarda kalmış.
+- **Kesin (kod):** elle seçilen kalitede yavaşlayınca düşme ve bellek azalınca avatar resimlerini küçültme çalışmıyor (yalnız `auto`).
+- **Kesin (kod + ölçüm):** "Düşük" 40 ms sınırı 60 Hz ekranda 25 değil 20 kare verir; Adreno 825 telefon odada 19,6-20,1 kare ölçtü.
+- **Muhtemel, kanıtlanmadı:** kapanma, belleğin dolmasıyla iOS'un uygulamayı kapatmasıdır. iPhone'un kendi JetsamEvent kaydı görülmedi.
+- **Önerilen düzeltme:** `msaaSamples` kapalı, "Yüksek"te piksel tavanı, elle seçimde de bellek/yavaşlık koruması, "Düşük"te 30 kare, dört öbür mekânda aynı denetim.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz otuz altıncı kayıt)
+- **Görev:** Nikâh salonundaki kasma ve kapanmanın nedeni (bölüm 10gz); kod değişmedi.
+- **Önemli dosyalar:** `src/features/world/rendering/three/{ThreeWorldView.tsx,quality.ts}`
+- **Son durum:** neden bulundu, düzeltme için sahibin onayı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuz beşinci kayıt)
 - **Görev:** Mekân odaları kişilerin, konuşma koltukları, izleyiciler; grup sahnesi ve grup sesi (bölüm 10gy).
 - **Önemli dosyalar:** `supabase/migrations/20270225000000_hosted_rooms.sql`, `src/features/world/{engine/seats.ts,components/useRoomTalk.tsx,screens/*}`, `src/features/games/crew/*`, `src/features/voice/live/turn.ts`, `server/{rooms,voice}/`, `tools/live/*`
