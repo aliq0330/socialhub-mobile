@@ -60,6 +60,12 @@ describe('game card pictures', () => {
     assert.deepEqual(listed.map((m) => m[1]).sort(), Object.keys(darkColors.gameCards).sort());
     for (const m of listed) assert.ok(fs.existsSync(new URL(`../../../../${m[2]}`, import.meta.url)), m[2]);
   });
+  it('every picture has a transparent ground, so no card shows a square photograph', () => {
+    for (const m of listed) {
+      const b = fs.readFileSync(new URL(`../../../../${m[2]}`, import.meta.url));
+      assert.ok(b.toString('latin1', 12, 16) === 'VP8X' && (b[20]! & 0x10) !== 0, m[2]);
+    }
+  });
   it('pictures stay light enough for a page that shows them all', () => {
     const dir = new URL('../../../../assets/art/', import.meta.url);
     const bytes = (d: URL): number => fs.readdirSync(d, { withFileTypes: true }).reduce((n, f) => n + (f.isDirectory() ? bytes(new URL(`${f.name}/`, d)) : fs.statSync(new URL(f.name, d)).size), 0);
