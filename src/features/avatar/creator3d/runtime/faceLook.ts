@@ -144,8 +144,12 @@ const FRAGMENT_PAINT = /* glsl */ `
 				vec3 hair = texture2D( uFaceMap, faceUv( src ) ).rgb;
 				float lum = lumOf( hair );
 				float dark = clamp( ( uLum.w - lum ) / max( uLum.w - uLum.y, 0.02 ), 0.0, 1.0 );
-				hair = mix( hair, clamp( uBrowTint.rgb * mix( 1.0, min( lum / uLum.y, 1.5 ), 0.35 ), 0.0, 1.0 ), uBrowTint.a * smoothstep( 0.1, 0.5, dark ) );
-				face = mix( face, hair, texture2D( uFaceMask, faceUv( src ) ).g * own * seen * smoothstep( 0.02, 0.3, dark ) );
+				// the soft rim of the paint holds the picture's own skin: taken out, or a pale line stands round the brows of a dark skin
+				hair = clamp( ( hair - ( 1.0 - dark ) * uPictureSkin[ 0 ] ) / max( dark, 0.2 ), 0.0, 1.0 );
+				float painted = lumOf( hair );
+				hair *= clamp( lumOf( uSkinTone ) * 1.25, 0.12, 1.0 ); // the hair of a dark skin is black, unless a colour was chosen
+				hair = mix( hair, clamp( uBrowTint.rgb * mix( 1.0, min( painted / uLum.y, 1.5 ), 0.35 ), 0.0, 1.0 ), uBrowTint.a );
+				face = mix( face, hair, texture2D( uFaceMask, faceUv( src ) ).g * own * seen * smoothstep( 0.03, 0.75, dark ) );
 			}
 		}
 		vec4 mask = texture2D( uFaceMask, faceUv( p ) );

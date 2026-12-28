@@ -151,7 +151,69 @@ def clean(id, lm):
     return f"{id}: ear points {int(ear.sum())}, moved up to {far_.max() * 1000:.2f} mm (kept under 1), colour by {np.abs(CV / cs - old).mean():.4f}"
 
 
+def folds(id, lm):
+    """The step between chin and throat, the little crest over the top of the ear, and a beard that ran on to the ear."""
+    g = Glb(HEADS / f'{id}.glb')
+    mesh = g.doc['meshes'][0]
+    if mesh['extras'].get('smooth', 0) >= 2:
+        return f'{id}: folds done before'
+    prim = mesh['primitives'][0]
+    P, NV, CV = (g.view(prim['attributes'][k]) for k in ('POSITION', 'NORMAL', 'COLOR_0'))
+    F = g.view(prim['indices'])[:, 0].astype(int).reshape(-1, 3)
+    p = P.astype(float)
+    ns = 127. if NV.dtype == np.int8 else 32767. if NV.dtype == np.int16 else 1.
+    cs = np.iinfo(CV.dtype).max if CV.dtype != np.float32 else 1.
+    _, first, inv = np.unique(np.round(p / 1e-6).astype(np.int64), axis=0, return_index=True, return_inverse=True)
+    inv = inv.ravel()
+    q, m = p[first].copy(), len(first)
+    f = inv[F]
+    count = np.bincount(inv, minlength=m)[:, None]
+    mean = lambda a: np.stack([np.bincount(inv, a[:, k], m) for k in range(a.shape[1])], 1) / count
+    n, c = norm(mean(NV[:, :3] / ns)), mean(CV / cs)
+    e = np.r_[f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]
+    e = np.unique(np.sort(np.r_[e, e[:, ::-1]], 1), axis=0)
+    W = coo_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(m, m)).tocsr()
+    A = diags(1 / np.maximum(np.asarray(W.sum(1)).ravel(), 1)) @ W
+    x, y, z = q.T
+    throat = (1 - step(.010, .026, np.abs(x))) * (1 - step(.006, .014, np.hypot(y - 1.640, z - .009)))
+    open_ = coo_matrix((np.ones(3 * len(f)), (np.r_[f[:, 0], f[:, 1], f[:, 2]], np.r_[f[:, 1], f[:, 2], f[:, 0]])), shape=(m, m)).tocsr()
+    throat[np.unique(np.r_[(open_ - open_.T).nonzero()])] = 0  # an open edge stays where it is
+    head = lm['head']
+    box = (np.abs(x) > head['halfWidth'] * .80) & (y > head['eyeY'] - .055) & (y < head['eyeY'] + .06) & (np.abs(z - head['centerZ']) < .055)
+    far = q.copy()
+    for _ in range(120):
+        far = np.where(box[:, None], A @ far, q)
+    out = np.linalg.norm(q - far, axis=1)
+    ear = box & (out > .0055)
+    top = q[ear][:, 1].max()
+    near, _ = cKDTree(q[ear]).query(q)
+    crest = box * step(.0004, .0016, near) * (1 - step(.010, .018, np.abs(y - top - .004)))
+    a = np.maximum(throat, crest)[:, None]
+    before = q.copy()
+    for _ in range(40):
+        q = q + .5 * a * (A @ q - q)
+    d = np.linalg.norm(q - before, axis=1)
+    q = before + (q - before) * np.minimum(1, np.where(throat > crest, .008, .0035) / np.maximum(d, 1e-9))[:, None]
+    fn = np.cross(q[f[:, 1]] - q[f[:, 0]], q[f[:, 2]] - q[f[:, 0]])
+    own = norm(np.stack([np.bincount(f.ravel(), np.repeat(fn[:, k], 3), m) for k in range(3)], 1))
+    b = np.clip(a * 3, 0, 1)
+    n = norm(n * (1 - b) + own * b)
+    for _ in range(12):
+        n = norm(n + b * .5 * (A @ n - n))
+        c[:, :3] = c[:, :3] + b * .5 * (A @ c - c)[:, :3]
+    c[:, 3] = np.maximum(c[:, 3], box * (1 - step(.001, .003, near)))  # no beard grows on an ear
+    P[:] = q[inv]
+    NV[:, :3] = np.clip(np.round(n[inv] * ns), -ns, ns) if ns > 1 else n[inv]
+    CV[:] = np.clip(np.round(c[inv] * cs), 0, cs) if cs > 1 else c[inv]
+    acc = g.doc['accessors'][prim['attributes']['POSITION']]
+    acc['min'], acc['max'] = P.min(0).tolist(), P.max(0).tolist()
+    mesh['extras']['smooth'] = 2
+    g.save(HEADS / f'{id}.glb')
+    return f'{id}: throat {np.linalg.norm(q - before, axis=1)[throat > 0].max() * 1000:.1f} mm, over the ears {np.linalg.norm(q - before, axis=1)[crest > 0].max() * 1000:.1f} mm'
+
+
 if __name__ == '__main__':
     LM = landmarks()
     for id in sys.argv[1:] or list(LM):
         print(clean(id, LM[id]))
+        print(folds(id, LM[id]))

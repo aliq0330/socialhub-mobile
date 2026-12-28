@@ -87,6 +87,8 @@ def curtain(a, mid):
         return v
     c = (z.min() + z.max()) / 2
     k = np.arange(a.shape[1])
+    if not a.any(1)[mid - 12:mid + 13].any():
+        return v  # below the hem there are only two sleeves: no curtain from one to the other
     for front in (True, False):
         side = a & ((k > c) if front else (k <= c))
         has = side.any(1)

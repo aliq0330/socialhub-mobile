@@ -229,6 +229,49 @@ def covers(fig, p, f, margin=.014, cone=.58, rays=72):
     return cov[inv[B.idx]].all(1)
 
 
+def under(fig, p, f, far=.05, reach=.10):
+    """Which triangles of the body lie right under the cloth and well away from its cuffs, hem and neck: nobody sees them, however the arms go."""
+    B = fig.B
+    q, inv = np.unique(np.round(B.pos / 1e-5).astype(np.int64), axis=0, return_inverse=True)
+    inv = inv.ravel()
+    v = np.zeros((len(q), 3))
+    v[inv] = fig.p
+    n = vnormals(v, inv[B.idx])
+    out = [i for i, x in enumerate(fig.names) if re.search('Hand|Head|Foot|Toe', x)]
+    ok = np.ones(len(q), bool)
+    ok[inv[fig.W[:, out].sum(1) > .35]] = False
+    w = np.unique(np.round(p / 1e-5).astype(np.int64), axis=0, return_inverse=True)[1].ravel()[f]  # corners that share a place are one
+    e = np.sort(np.r_[w[:, :2], w[:, 1:], w[:, [2, 0]]], 1)
+    key, at, k = np.unique(e, axis=0, return_index=True, return_counts=True)
+    b, real = key[k == 1], np.r_[f[:, :2], f[:, 1:], f[:, [2, 0]]][at[k == 1]]
+    # the seam of a sleeve or a pocket is an open edge as well, but no opening: only neck, hem and the two cuffs count
+    ring = sp.csgraph.connected_components(sp.csr_matrix((np.ones(len(b)), b.T), shape=(w.max() + 1,) * 2))[1][b[:, 0]]
+    ids = np.unique(ring)
+    size = np.array([np.linalg.norm(p[real[ring == i][:, 0]] - p[real[ring == i][:, 1]], axis=1).sum() for i in ids])
+    mid = np.array([p[real[ring == i]].mean((0, 1))[0] for i in ids])
+    use = (np.abs(mid) < .07) & (size > .25)
+    for sg in (1, -1):
+        c = np.where((mid * sg > .07) & (size > .25))[0]
+        if len(c):
+            use[c[np.argmax(mid[c] * sg)]] = True
+    ends = real[np.isin(ring, ids[use])].ravel()
+    away = cKDTree(p[ends]).query(v)[0] > far
+    m = trimesh.Trimesh(p, f, process=False)
+    s = np.where(ok & away)[0]
+    hit = np.zeros(len(q), bool)
+    loc, ray, tri = m.ray.intersects_location(v[s] - n[s] * .008, n[s], multiple_hits=False)
+    inside = (m.face_normals[tri] * n[s[ray]]).sum(1) > 0  # its own cloth, seen from within; not the shirt next to a bare arm
+    hit[s[ray]] = inside & (np.linalg.norm(loc - v[s[ray]], axis=1) < reach)
+    # the rest of the armpit: open skin that reaches no opening of the cloth is under it as well
+    t = inv[B.idx]
+    e = np.r_[t[:, :2], t[:, 1:]]
+    e = e[~hit[e].any(1)]
+    _, lab = sp.csgraph.connected_components(sp.coo_matrix((np.ones(len(e)), e.T), shape=(len(q),) * 2), directed=False)
+    outside = np.bincount(lab, ~(ok & away))
+    hit |= outside[lab] == 0
+    return hit[t].all(1)
+
+
 def spread(W, p, e, rounds):
     n = len(p)
     A = sp.csr_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)) + sp.eye(n)
@@ -304,6 +347,8 @@ def rest(fig, p, W, n=None):
     """Back from the pose to the rest pose."""
     A = np.einsum('vb,bij->vij', W, fig.M)
     R, t = A[:, :3, :3], A[:, :3, 3]
+    bad = np.abs(np.linalg.det(R)) < 1e-3  # half way between two opposite turns nothing is left of the space
+    R[bad] += np.eye(3) * .1
     q = np.linalg.solve(R, (p - t)[..., None])[..., 0]
     if n is None:
         return q
@@ -408,7 +453,8 @@ def weights_top(fig, p, e, sleeve, back, rounds=3):
         arm[np.ix_(off, ids)] = 0
     for W in (torso, arm):
         W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
-    is_arm, is_trunk = sleeve > .75, (sleeve < .02) & (back > .055)
+    low = 1 - S(1.36, 1.46, p[:, 1])  # under the arm the side of the garment stays with the body, or it goes up like a sail
+    is_arm, is_trunk = sleeve > .75, (sleeve < .02) & (back > .055 * (1 - low))
     fixed = is_arm | is_trunk
     W = np.where(is_arm[:, None], arm, torso)
     if (~fixed).any() and is_arm.any():
@@ -423,6 +469,91 @@ def weights_top(fig, p, e, sleeve, back, rounds=3):
     W = W.clip(0)
     W /= W.sum(1, keepdims=True)
     return four(spread(W, p, e, rounds))
+
+
+def simplex(W):
+    """The nearest weights that are not negative and add up to one."""
+    u = -np.sort(-W, axis=1)
+    c = np.cumsum(u, 1) - 1
+    k = np.arange(1, W.shape[1] + 1)
+    r = (u - c / k > 0).sum(1)
+    return np.maximum(W - (c[np.arange(len(W)), r - 1] / r)[:, None], 0)
+
+
+def taut(fig, P, e, W, sleeve, back, soft=.28, rounds=5):
+    """Arms up, a real shirt is drawn into a taut line from hip to elbow; bones alone blow it up like a sail. So the cloth round the armhole is
+    pulled taut in a few poses first, and then the weights are looked for that bring it there. P: the cloth with the arms down (fig stands so); it stays as it is there."""
+    n = len(P)
+    A = sp.csr_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n))
+    A = sp.diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A
+    armpit = np.array([.17, 1.33, -.03])
+    low = 1 - S(-.02, .10, P[:, 1] - armpit[1])  # the shoulder's top is right already
+    free = low * np.where(sleeve > 0, 1 - S(.7, .99, sleeve), 1 - S(soft * .6, soft, back))
+    f = np.where(free > .02)[0]
+    if not len(f):
+        return W
+    fixed = np.where(free <= .02)[0]
+    l = np.linalg.norm(P[e[:, 0]] - P[e[:, 1]], axis=1)
+    c = 1 / np.maximum(l, 2e-3)
+    L = sp.csr_matrix((np.r_[c, c], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n))
+    L = (sp.diags(np.asarray(L.sum(1)).ravel() + 1e-7) - L).tocsr()
+    solve = spl.splu(L[f][:, f].tocsc()).solve
+    trunk = fig.near(P, fig.sarm < .06)
+    trunk[:, [i for i, x in enumerate(fig.names) if re.search('Arm|Hand|Shoulder', x)]] = 0
+    trunk /= np.maximum(trunk.sum(1, keepdims=True), 1e-9)
+    down = fig.M
+    R, R0 = rest(fig, P, W), rest(fig, P, trunk)
+    poses, goals = [], []
+    for d, a in (((.45, .9, 0), 1.), ((.95, .3, 0), .8), ((.25, .05, .95), .6)):
+        fig.stand(d)
+        q = put(fig, R, W)
+        base = put(fig, R0, trunk)  # as if the arm had no say; what the arm adds is shared out evenly along the cloth
+        u = q - base
+        u[f] = solve(-(L[f][:, fixed] @ u[fixed]))
+        q = base + u
+        for i in range(24):
+            q = q + (free * .5)[:, None] * (A @ q - q)
+            if i % 6 == 5:
+                g, nn = fig.gap(q[f])
+                q[f] += nn * np.clip(.006 - g, 0, .03)[:, None]
+        poses.append((fig.M.copy(), a))
+        goals.append(q)
+    fig.stand('idle')
+    names = 'Hips Spine Spine1 Spine2 LeftShoulder LeftArm LeftForeArm RightShoulder RightArm RightForeArm'.split()
+    ids = np.array([fig.J(x) for x in names])
+    w0 = W[f][:, ids]
+    w0 = w0 / np.maximum(w0.sum(1, keepdims=True), 1e-9)
+    side = P[f, 0] > 0
+    ban = np.zeros((len(f), len(ids)), bool)
+    ban[side, 7:] = ban[~side, 4:7] = True
+    w = w0.copy()
+    for _ in range(rounds):
+        full = W.copy()
+        full[f] = 0
+        full[np.ix_(f, ids)] = w
+        flat = np.linalg.det(np.einsum('vb,bij->vij', w, down[ids][:, :3, :3])) < .25
+        w[flat] = w[flat] * .5 + w0[flat] * .5
+        full[np.ix_(f, ids)] = w
+        r = np.c_[rest(fig, P, full)[f], np.ones(len(f))]
+        X = np.concatenate([np.einsum('bij,vj->vib', M[ids][:, :3], r) * a for (M, a) in poses], 1)
+        t = np.concatenate([q[f] * a for q, (_, a) in zip(goals, poses)], 1)
+        c = X.mean(2, keepdims=True)
+        X, t = X - c, t - c[..., 0]
+        H = np.einsum('vib,vic->vbc', X, X) + np.eye(len(ids)) * .004
+        b = np.einsum('vib,vi->vb', X, t) + .004 * w0
+        step = 1 / np.linalg.norm(H, axis=(1, 2))[:, None]
+        for _ in range(200):
+            w = w - step * (np.einsum('vbc,vc->vb', H, w) - b)
+            w[ban] = -9
+            w = simplex(w)
+    full = W.copy()
+    full[f] = 0
+    full[np.ix_(f, ids)] = w
+    k = free[:, None]
+    B = sp.eye(n) * .5 + A * .5
+    for _ in range(6):
+        full = full * (1 - k) + (B @ full) * k
+    return four(W * (1 - np.minimum(k * 3, 1)) + full * np.minimum(k * 3, 1))
 
 
 def legs(fig, P, o, others):

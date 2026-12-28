@@ -23,7 +23,7 @@ interface Mood extends Expression {
   swing?: number;
 }
 
-const CALM: Mood = { smile: 0.55, open: 0, brows: 0.25, worry: 0.25, lids: 0 };
+const CALM: Mood = { smile: 0.9, open: 0, brows: 0.35, worry: 0.6, lids: 0 };
 const CALM_WOMAN: Mood = { smile: 0.2, open: 0, brows: 0, worry: 0, lids: 0 };
 const GLAD: Mood = { smile: 0.75, open: 0, brows: 0.25, worry: 0, lids: 0.06 };
 const HAPPY: Mood = { smile: 1, open: 0.45, brows: 0.45, worry: 0, lids: 0.08, beat: 3, swing: 0.15 };

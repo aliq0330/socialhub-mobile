@@ -160,7 +160,7 @@ def build(g, src, out):
         N[:, 1] += side * .05 * 6 * t * (1 - t) / .18 * N[:, 0]
         V[:, 0] += side * ramp(V[:, 1])
     how = (g.get('grid', .003), g.get('ply', .0032), g.get('open'), g['kind'] == 'top' or bool(g.get('skirt')))
-    kept = src / 'shells' / (hashlib.md5(repr((g['src'], sorted(map(int, g['pieces'])), g['unit'], g.get('away'), g.get('pit'), g.get('cut'), sorted(map(int, g.get('sleeves', []))), split, how, 5)).encode()).hexdigest() + '.npz')
+    kept = src / 'shells' / (hashlib.md5(repr((g['src'], sorted(map(int, g['pieces'])), g['unit'], g.get('away'), g.get('pit'), g.get('cut'), sorted(map(int, g.get('sleeves', []))), split, how, 6)).encode()).hexdigest() + '.npz')
     if kept.exists():  # the slow part of a second try
         z = np.load(kept)
         P, G, on, inner = z['P'], z['G'], z['on'], z['inner']
@@ -180,7 +180,7 @@ def build(g, src, out):
     _, part = connected_components(coo_matrix((np.ones(2 * len(G)), (np.r_[G[:, 0], G[:, 0]], np.r_[G[:, 1], G[:, 2]])), shape=(len(P),) * 2), directed=False)
     size = np.bincount(part[G[:, 0]], np.linalg.norm(np.cross(P[G[:, 1]] - P[G[:, 0]], P[G[:, 2]] - P[G[:, 0]]), axis=1) / 2, part.max() + 1)
     print(g['id'], 'pieces (cm2)', np.round(np.sort(size[size > 0])[::-1][:12] * 1e4).astype(int))
-    G = G[size[part[G[:, 0]]] > .03 * size.max()]
+    G = G[size[part[G[:, 0]]] > g.get('crumb', .03 if g['slot'] == 'bottom' else .02 if g['kind'] == 'top' else .005) * size.max()]
     ix, inv = np.unique(G, return_inverse=True)
     P, on, inner, G = P[ix], on[ix], inner[ix], inv.reshape(-1, 3)
     n0 = len(G)
@@ -190,7 +190,7 @@ def build(g, src, out):
         lab = patches(P, G, lab)
         rim = np.unique(G[(lab[G].sum(1) % 3) > 0])
         d_ = along(P, G, rim)
-        sleeve_v, back = np.where(lab, S(0, g.get('soft', .12), d_), 0), np.where(lab, 0, d_.clip(0, .3))
+        sleeve_v, back = np.where(lab, S(0, g.get('soft', .10), d_), 0), np.where(lab, 0, d_.clip(0, .3))
     else:
         sleeve_v, back = np.zeros(len(P)), np.full(len(P), .3)
     tag = np.c_[sleeve_v, back, inner, np.where(P[:, 0] > 0, 1, 0)]
@@ -202,6 +202,12 @@ def build(g, src, out):
     comp = charts(P, G, (tag[:, 0] > 0)[G].mean(1) > .5, g['kind'] == 'legs' and not g.get('skirt'))
     P, G, U, tag = unroll(P, G, U, tag, comp, g.get('margin', .003))
     sleeve = tag[:, 0]
+    # two points that share a seam of the picture are one point of the cloth
+    twin = np.unique(np.round(P / 1e-6).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
+    share = np.bincount(twin).astype(float)
+
+    def sewn(X):
+        return np.stack([np.bincount(twin, X[:, c]) / share for c in range(X.shape[1])], 1)[twin]
     # ---- pictures, in the pose the tailor drew
     high = dict(V=V, F=F, UV=UV, N=N, M=M, C=C, mats=d['mats'])
     if g.get('plain'):  # an ornament of the source that is not wanted (a print, a patch): only the folds of the whole
@@ -254,7 +260,7 @@ def build(g, src, out):
             (a, na), (b, nb), (c, nc) = fig.gap(p, torso, look), fig.gap(p, limb, look), fig.gap(p, None, look)
             return np.where(s_, b, np.where(z_, a, c)), np.where(s_[:, None], nb, np.where(z_[:, None], na, nc))
         return f
-    P = fit.push(P, e, skin(), ease)
+    P = sewn(fit.push(P, e, skin(), ease))
     if g['kind'] == 'top':
         W = fit.weights_top(fig, P, e, sleeve, tag[:, 1])
         # once more with the arms down, as they hang most of the time
@@ -269,10 +275,13 @@ def build(g, src, out):
             b, nb = between(p, sleeve)
             b = b + ease
             return np.minimum(a, b), np.where((b < a)[:, None], nb, na)
-        P = fit.push(P, e, both, ease)
+        P = sewn(fit.push(P, e, both, ease))
     else:
         W = fit.weights_legs(fig, P, e, g)
-    P = fit.clear(fig, P, e, P[:, 1] > .14)
+    P = sewn(fit.clear(fig, P, e, P[:, 1] > .14))
+    if g.get('taut'):
+        W = fit.taut(fig, P, e, W, sleeve, tag[:, 1], g.get('taut', .28))
+    W = fit.four(sewn(W))
     ln = vnormals(P, G)
     # the inner side of hems and collars lies under the outer one, whatever the body does
     lin = tag[:, 2] > .5
@@ -285,7 +294,7 @@ def build(g, src, out):
         stage += [('pushed', P.copy()), ('rest', R.copy())]
         np.savez(out / f"{g['sex']}_{g['slot']}_{g['id']}.npz", G=G, sleeve=sleeve, body=fig.mesh.vertices, bodyF=fig.mesh.faces, back=tag[:, 1], **dict(stage))
     # ---- the skin it covers
-    fl = fit.covers(fig, P, G)
+    fl = fit.covers(fig, P, G) | fit.under(fig, P, G[~lin[G].all(1)] if lin.any() else G, g.get('hide', .05))
     look = dict(roughness=g.get('rough', .88))
     if g['slot'] == 'bottom' and not g.get('skirt'):
         look['hem'] = round(float(R[:, 1].min()) + .02, 3)
@@ -341,7 +350,10 @@ def paint(maps, dye, g):
     a = cv2.GaussianBlur(rng.normal(size=(size, size)).astype(np.float32), (0, 0), 1.1)
     b = cv2.GaussianBlur(rng.normal(size=(size, size)).astype(np.float32), (0, 0), 14)
     col = col * (1 + .020 * a / a.std() + .012 * b / b.std())[..., None]
-    s = maps['shade'][..., None]
+    # the shade was taken with the arms down: what lies under them may not stay black when they go up
+    s = cv2.medianBlur(maps['shade'].astype(np.float32), 5)[..., None]
+    low = g.get('low', .55)
+    s = low + (1 - low) * np.clip(s, 0, 1)
     s = s ** g.get('depth', .45 if g['slot'] == 'bottom' else .8)
     warm = np.array([1., .96, .94])
     return col * (s + (1 - s) * .10 * warm)
