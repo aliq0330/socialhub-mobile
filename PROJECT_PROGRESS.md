@@ -2337,17 +2337,17 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bilinen:** eski sürümdeki kişi kart yerine bağlantıyı ve kısa cümleyi görür. Yarış ve Rüzgâr Kuryeleri'nin kendi sonuç ekranlarında paylaş düğmesi yok. Oyun sonucu kartı gönderenin beyanıdır, sunucu doğrulamaz.
 
 ## 10gr. Binadan ayrılmanın üç kuralı (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin kararı ve birleştirme onayı: "Üçünüde önerdiğin gibi yap merge et")
-- **Durum:** `CODE_COMPLETE`; migration `20270224000000_leaving.sql` birleştirmeyle uygulanır. Telefonda **denenmedi**.
+- **Durum:** `BACKEND_CONNECTED`; PR #245 birleşti (`0d6f632`), Deploy, Web ve CI yeşil: migration canlıda, telefon paketi `preview` kanalında. Telefonda **denenmedi**.
 - **Kurallar:** (1) topluluktan kendi isteğiyle çıkan taşınma ücretini öder (daireyi önce bırakmak ya da 14 günü beklemek de ücreti kaldırmaz); atılan, yasaklanan ve oyla çıkarılan ödemez. (2) İki kişilik binada kimse çıkarılamaz, böyle kaldı. (3) Ayrılması gereken yönetici yönetimi hemen, kalanların en eskisine bırakır; oy geri alınsa da yönetim yeni kişide kalır.
 - **Ekran:** kendi çıkana ücretli olduğunu söyleyen uyarı, süre dolunca yeni bildirim (`building_left`), oy notunda yöneticinin durumu; Türkçe ve İngilizce.
 - **Denendi:** `local_leaving.py` 23/23 (yeni, CI'da), `local_moving.py` 61/61; 2 x 1200 rastgele adımda bozulan kural yok; 12 eşzamanlı kullanıcıda 0 hata; `npm test` 3218 geçti; `tsc` temiz; `i18n:check` 63/63.
-- **Denenmedi:** telefon, gerçek hesaplar; yeni uyarı yazısı tarayıcıda ayrıca açılmadı.
+- **Denenmedi:** telefon, gerçek hesaplar. (Ücret uyarısı ve yönetimin hemen geçmesi web derlemesinde görüldü.)
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-28 (yüz yirmi dokuzuncu kayıt)
 - **Görev:** Binadan ayrılmanın üç kuralı (bölüm 10gr).
 - **Önemli dosyalar:** `supabase/migrations/20270224000000_leaving.sql`, `supabase/verification/local_leaving.py`, `src/features/map/components/BuildingSheet.tsx`
-- **Son durum:** bölüm 10gr; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+- **Son durum:** bölüm 10gr; birleşti ve yayında, telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi sekizinci kayıt)
