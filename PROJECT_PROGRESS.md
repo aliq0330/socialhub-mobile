@@ -2355,7 +2355,19 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Uygulamaya geçerken:** `react-native-svg` ile çizilir, HUD cam değildir (3D bütçesi). İfade ve hareket panelleri çizimde ızgara; bugünkü ifade çarkının yerine geçip geçmeyeceği sahibine sorulacak.
 - **Doğrulanması gerekiyor:** telefonda deneme, gerçek klavye yüksekliği, kendi düğmeleri olan mekânlar (düğün, sinema, gece kulübü).
 
+## 10gu. Mekân kontrolleri: daha sade butonlar, kedisiz (2026-12-28, dal `claude/gallant-pascal-wpw2nu`)
+- **Durum:** yalnız tasarım; uygulama kodu değişmedi. Sahibi 10gt'deki kedili butonları fazla buldu: "kedi iconu olmadan, bi tık daha sade, özgün". 10gt'nin şekil dilinin **yerine geçti**. Tuval aynı, ilk sayfa "Daha sade": https://claude.ai/artifact/GAg9A9MDgoPYhUq4pidzMz (Yalin-*.dc.html).
+- **Şekil dili:** düz koyu mor (#2B2150) yumuşak kare, ince açık çizgi, 3 px alt kenar; parlama, geçiş, kulak, pati yok. Çizgi ikonlar beyaz, her birinde tek limon ayrıntı. Açık buton düz mor (#7A4DFF). Büyük eylem butonu aynı şekilde düz limon (Otur, Kalk, Oyna, İkram). Yürüme kolu düz daire, dört nokta. Yeni mesaj: limon nokta.
+- **Kontrol edildi:** dik ve yan denenebilir ekranlar Chromium'da (paneller, yazma, kol sürükleme).
+- **Doğrulanması gerekiyor:** telefonda deneme, gerçek klavye yüksekliği, kendi düğmeleri olan mekânlar (düğün, sinema, gece kulübü).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz otuz ikinci kayıt)
+- **Görev:** Mekân butonlarının kedisiz, daha sade çizimi (bölüm 10gu); kod değişmedi.
+- **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
+- **Son durum:** bölüm 10gu; uygulamaya geçmek için sahibin onayı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuz birinci kayıt)
 - **Görev:** Sade düzen için bize özgü butonların çizimi (bölüm 10gt); kod değişmedi.
 - **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
