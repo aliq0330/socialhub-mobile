@@ -5,8 +5,7 @@ import { useFriends } from '@/features/friends';
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { Avatar, Badge, Button, Card, LoadMore, Notice, Text } from '@/shared/components';
-
-import { gamesService } from '../services';
+import type { ServiceResult } from '@/shared/utils/result';
 
 const createStyles = (t: Theme) => ({
   wrap: { gap: t.spacing.md },
@@ -14,8 +13,8 @@ const createStyles = (t: Theme) => ({
   name: { flex: 1 },
 });
 
-/** Invite friends to a room. The server checks friendship and blocks again and sends the notification. */
-export function InvitePanel({ roomId, inRoom }: { roomId: string; inRoom: ReadonlySet<string> }) {
+/** Invite friends to a room or a group. The server checks friendship and blocks again and sends the notification. */
+export function InvitePanel({ send, inRoom, there }: { send: (userId: string) => Promise<ServiceResult<unknown>>; inRoom: ReadonlySet<string>; /** What stands at somebody who is in already; the default says "in the room". */ there?: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const friends = useFriends();
@@ -26,7 +25,7 @@ export function InvitePanel({ roomId, inRoom }: { roomId: string; inRoom: Readon
   const invite = async (userId: string) => {
     setBusy(userId);
     setError(null);
-    const r = await gamesService.invite(roomId, userId);
+    const r = await send(userId);
     setBusy(null);
     if (r.ok) setSent((s) => new Set([...s, userId]));
     else setError(r.error.message);
@@ -46,7 +45,7 @@ export function InvitePanel({ roomId, inRoom }: { roomId: string; inRoom: Readon
               <Avatar name={name} uri={f.avatarUrl} size={36} online={f.online} />
               <Text variant="body" numberOfLines={1} style={styles.name}>{name}</Text>
               {inRoom.has(f.userId) ? (
-                <Badge label={t('games.invite.inRoom')} />
+                <Badge label={there ?? t('games.invite.inRoom')} />
               ) : sent.has(f.userId) ? (
                 <Badge label={t('games.invite.sent')} tone="primary" icon="checkmark" />
               ) : (

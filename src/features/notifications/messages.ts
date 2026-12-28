@@ -24,6 +24,8 @@ export const NOTIFICATION_PARAMS = {
   event_waitlist_promoted: ['event_title'],
   mention_received: ['sender_name', 'room_name'],
   game_invite: ['sender_name', 'room_name'],
+  crew_invite: ['sender_name'],
+  crew_match: [],
   gift_received: ['sender_name'],
   home_knock: ['sender_name'],
   wedding_proposal: ['sender_name'],

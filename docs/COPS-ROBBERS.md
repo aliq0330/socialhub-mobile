@@ -64,5 +64,5 @@ The files reach the phone in one pack (`game-copsrobbers.bin`): run `node tools/
 ## Checks
 - `tools/games/copsrobbers/balance.mjs`: is it still fair? (above)
 - `node --test src/features/games/games/copsrobbers/__tests__/*.test.ts`
-- `node tools/nightfall/arena-live.mjs 2 60 copsrobbers`: the built server with real connections.
+- `node tools/games/arena-live.mjs 2 60 copsrobbers`: the built server with real connections.
 - `supabase/verification/local_referee.sh copsrobbers`: booking and rewards in a real Postgres.

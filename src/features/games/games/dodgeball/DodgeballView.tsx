@@ -19,7 +19,7 @@ import { ArenaClock, ArenaWait } from '../../kit/arena/ArenaCards';
 import { HoldButton } from '../../kit/arena/HoldButton';
 import { Joystick } from '../../kit/arena/Joystick';
 import type { ArenaView } from '../../kit/arena/referee';
-import type { Input } from '../../kit/arena/types';
+import type { ArenaSettings, Input } from '../../kit/arena/types';
 import { useParty, type PartyScene } from '../../kit/arena/useParty';
 import { MatchTop } from '../../kit/MatchTop';
 import { Pop } from '../../kit/Pop';
@@ -30,7 +30,7 @@ import { useMatchKit } from '../../kit/useMatchKit';
 import { personName } from '../../labels';
 import type { GameViewProps } from '../types';
 
-import { BTN, dodgeballSim, teamOf, type View as SimView } from './engine/sim';
+import { BTN, dodgeballSim, teamsFor, type View as SimView } from './engine/sim';
 import { dodgeballKit } from './kit';
 import { TEAMS, TEAM_INK, lookOf } from './skins';
 import { digest, ranking, type DodgeballHud } from './view/hud';
@@ -179,8 +179,7 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
   const name = useCallback((n: number): string => { const p = session.players[n]; return p ? (p.id === me ? t('games.results.you') : personName(p)) : t(`arcade.dodgeball.${BOTS[n % 8]!}`); }, [session.players, me, t]);
   const g = hud.game;
   const over = hud.result;
-  const together = (snapshot.room.settings as { sides?: string }).sides === 'together';
-  const team = useMemo(() => Array.from({ length: seats }, (_, i) => teamOf(i, seats, together)), [seats, together]);
+  const team = useMemo(() => teamsFor(snapshot.room.settings as ArenaSettings, seats, session.players.length), [snapshot.room.settings, seats, session.players.length]);
   const myTeam = seat === -1 ? 0 : team[seat]!;
   const controls = useControls(seat !== -1 && hud.status === 'play', myTeam);
   const crew = useCrew(useMemo(() => Array.from({ length: 8 }, (_, i) => session.players[i]?.id ?? null), [session.players]), seats);
@@ -380,8 +379,8 @@ export function DodgeballResults({ snapshot, me }: { snapshot: RoomSnapshot; me:
   if (v.how === 'lost') return <Text variant="body" tone="secondary" style={styles.center}>{t('arcade.arena.lost')}</Text>;
   const r = v.result;
   if (!r?.stats.hits) return null;
-  const together = (snapshot.room.settings as { sides?: string }).sides === 'together';
-  const team = (i: number) => teamOf(i, r.score.length, together);
+  const teams = teamsFor(snapshot.room.settings as ArenaSettings, r.score.length, session.players.length);
+  const team = (i: number) => teams[i] ?? 0;
   const name = (n: number) => { const p = session.players[n]; return p ? (p.id === me ? t('games.results.you') : personName(p)) : t(`arcade.dodgeball.${BOTS[n % 8]!}`); };
   const won = r.side?.length ? team(r.side[0]!) : -1;
   const rounds = [0, 1].map((n) => r.stats.rounds?.[r.score.findIndex((_, i) => team(i) === n)] ?? 0);

@@ -26,6 +26,8 @@ const LOOKS: Record<string, NotificationLook> = {
   community_invite: { icon: 'people', accent: 1 },
   community_announcement: { icon: 'people', accent: 1 },
   game_invite: { icon: 'play', accent: 4 },
+  crew_invite: { icon: 'people', accent: 4 },
+  crew_match: { icon: 'play', accent: 4 },
   post_like: { icon: 'heart', accent: 2 },
   comment_like: { icon: 'heart', accent: 2 },
   post_comment: { icon: 'chatbubble-outline', accent: 2 },
@@ -84,6 +86,9 @@ export function notificationRoute(n: Pick<ChatNotification, 'type' | 'params' | 
   if (n.conversationId && id('community_id') && id('channel_id')) return ROUTES.communityChannel(id('community_id')!, id('channel_id')!);
   if (n.conversationId) return ROUTES.chat(n.conversationId);
   switch (n.type) {
+    case 'crew_invite':
+      return ROUTES.gameGroup();
+    case 'crew_match':
     case 'game_invite':
       return id('room_id') ? ROUTES.gameRoom(id('room_id')!) : null;
     case 'venue_invite_received':

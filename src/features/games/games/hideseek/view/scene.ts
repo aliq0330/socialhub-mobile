@@ -377,7 +377,8 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
       let dizzy = 0;
       const weakStep = weak && picture % 2 === 0;
       for (let i = 0; i < SEATS; i += 1) {
-        const p = figures[i]!;
+        const p = figures[i];
+        if (!p) continue; // a match with a closed place has fewer seats
         const ring = rings[i]!;
         const tip = tips[i]!;
         const q = before[i]!;
@@ -385,7 +386,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
         let place = f.at[i] ?? null;
         let loop: Loop = 'Idle'; // i18n-ignore: clip names
         let fade = 1;
-        if (over) {
+        if (over && v.side[i] !== undefined) {
           const won = winners.length === 0 || winners.includes(i);
           const group = order!.filter((s) => (winners.length === 0 || winners.includes(s)) === won);
           const n = group.indexOf(i);
@@ -453,6 +454,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
       sweep = Math.max(0, sweep - dt * 0.5);
       for (let i = 0; i < SEATS; i += 1) {
         const g = ghostAt[i]!;
+        if (!ghosts[i]) continue;
         const r = over ? undefined : v.red.find((x) => x[0] === i);
         g.on += ((r ? 1 : 0) - g.on) * Math.min(1, dt * 7);
         if (r) { const far = Math.hypot(r[1] - g.x, r[2] - g.z) > 2; const k = far ? 1 : Math.min(1, dt * 13); const [ox, oz] = [g.x, g.z]; g.x += (r[1] - g.x) * k; g.z += (r[2] - g.z) * k; g.r = r[3]; g.go += ((far ? 0 : Math.min(6, Math.hypot(g.x - ox, g.z - oz) / Math.max(dt, 1e-3))) - g.go) * Math.min(1, dt * 6); }

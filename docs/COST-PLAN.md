@@ -12,7 +12,7 @@
 | 3 | Sesli konuşma (oyun odalarında yapıldı 2026-12-25, `docs/VOICE.md`) | Cloudflare Realtime SFU (RealtimeKit değil: dakika ücretli) | Yapılırken doğrudan |
 | 4 | Sohbet ve oyunların "bir şey değişti" ipuçları | aynı servis | Binlerce aktif kullanıcıda |
 | 5 | Sohbet fotoğraf ve videoları | R2 | Supabase Pro kotaları aşılmaya yaklaşınca |
-| 6 | NIGHTFALL, Okey, arena sunucuları | Cloudflare (Containers ya da Durable Objects) | Render ücretsiz sınırı yetmeyince |
+| 6 | Okey, arena sunucuları | Cloudflare (Containers ya da Durable Objects) | Render ücretsiz sınırı yetmeyince |
 
 ## 2. Supabase'de kalacaklar
 Giriş ve hesaplar; profil, arkadaşlık, engelleme; oda kaydı ve üyelik (kimin girebileceğine Supabase karar verir, Cloudflare'a kısa ömürlü bilet verilir);
@@ -76,7 +76,7 @@ veritabanı tek iş parçacıklı. Kaynak: [Workers](https://developers.cloudfla
 [D1 fiyat](https://developers.cloudflare.com/d1/platform/pricing/) · [D1 sınırlar](https://developers.cloudflare.com/d1/platform/limits/).
 
 ## 8. Dört adım bitince ve sesli konuşma da eklenince (2026-12-24, sahibin sorusu; hesap, ölçüm değil)
-**Cloudflare'da:** mekanlar; yarış hayaletleri ve canlı çizim; NIGHTFALL, Okey ve 8 arena oyunu; sohbet ve oyun bildirimleri; sohbet dosyaları; sesli konuşma (yapılırsa).
+**Cloudflare'da:** mekanlar; yarış hayaletleri ve canlı çizim; Okey ve arena oyunları; sohbet ve oyun bildirimleri; sohbet dosyaları; sesli konuşma (yapılırsa).
 **Supabase'de:** giriş ve hesaplar, veritabanı, mesajların kendisi, mağaza, oyun hakemi, profil ve gönderi resimleri.
 
 | Kalem (ABD doları / ay) | Ayda 100 bin aktif | Ayda 1 milyon aktif | Aynı anda 100 bin | Aynı anda 1 milyon |

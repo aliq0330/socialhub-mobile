@@ -102,7 +102,6 @@ export const PICTURES: Readonly<Record<string, readonly string[]>> = {
   okey_tile: ['snow', 'mint', 'rose', 'night', 'gold'],
   okey_rack: ['cherry', 'ebony', 'turquoise', 'violet', 'gold'],
   okey_cloth: ['green', 'burgundy', 'violet', 'black', 'gold'],
-  nightfall_weapon: ['desert', 'forest', 'arctic', 'cobalt', 'crimson', 'gold'],
   racing_vehicle: ['aurora_gt', 'vortex_r', 'nomad_x', 'falcon_s', 'pulse_e'],
   racing_paint: ['neon_pink', 'neon_cyan', 'chrome', 'gold', 'lime', 'copper'],
 };

@@ -5,7 +5,7 @@ import { spotTexture } from './studio';
 import type { StageScene } from './Stage3D';
 
 /**
- * One thing on a lit stand that turns slowly until a finger takes it (the store's fitting room): the car of Racing, the rifle of NIGHTFALL.
+ * One thing on a lit stand that turns slowly until a finger takes it (the store's fitting room): the car of Racing.
  * The caller brings the thing, already standing on y = 0, and its lights.
  */
 export interface TurntableStyle {

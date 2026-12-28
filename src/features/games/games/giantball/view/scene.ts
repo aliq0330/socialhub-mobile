@@ -261,7 +261,7 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
       for (let i = 0; i < seats; i += 1) {
         const light = lights[i]!;
         const team = v.team[i]!;
-        if (over) {
+        if (over && v.men[i]) {
           const w = best.indexOf(i);
           if (w >= 0) { const row = w >= 4 ? 1 : 0; const j = w % 4; men[i] = { x: [-0.62, 0.62, -1.9, 1.9][j]!, y: 0.7, z: (j > 1 ? 1.0 : 1.7) - row * 2, r: 0, vx: 0, vy: 0, vz: 0, flags: FLAG.ground, hook: null, team, clip: DANCES[w % DANCES.length], light: light.setRGB(1.15, 1.1, 1.1) }; }
           else { const j = rest.indexOf(i); men[i] = { x: (j % 2 ? 1 : -1) * (5.5 + Math.floor(j / 2) * 1.3), y: 0, z: -1.6 - Math.floor(j / 2) * 0.8, r: j % 2 ? -0.5 : 0.5, vx: 0, vy: 0, vz: 0, flags: FLAG.ground, hook: null, team, clip: 'Clap', light: light.setRGB(0.75, 0.75, 0.9) }; } // i18n-ignore: clip name

@@ -205,10 +205,12 @@ heavy for low-end Android. Mitigations if needed: memoise the static map layer, 
 
 ## What made Racing and NIGHTFALL stutter on a phone (2026-12-22)
 
+(NIGHTFALL was removed from the app on 2026-12-28; what was learned from it stays valid for every always-moving game.)
+
 Owner's report: iPhone 14 Pro, also on the lowest settings. Causes found by reading expo-gl/expo-audio and measuring the JavaScript (no phone
 was at hand): 4x MSAA by default on iOS; the display (full-screen SVG, map, the whole screen in Racing) drawn again 10-12 times a second at
 every quality; NIGHTFALL's skeletons, more than half of each frame's JavaScript; no frame limit in Racing on a 120 Hz screen; no way to see that
-the graphics chip is behind. Fixes: `docs/NIGHTFALL.md` §6b, `docs/RACING-GAME.md` §14; rule: RULES.md J.14. Phone numbers: **not measured**.
+the graphics chip is behind. Fixes: `docs/RACING-GAME.md` §14; rule: RULES.md J.14. Phone numbers: **not measured**.
 
 ### The second report, and what was still wrong (2026-12-22)
 
@@ -225,8 +227,8 @@ expo-audio's native code and by recording every GL call of a match and a race (C
 | Every sound call waits for the phone's audio system; players made in the middle of a fight; audio session off and on between two sounds | no limit | at most two starts a frame, all players made before the match (`kit/voices.ts`) |
 
 Racing's chunks of trees and houses shared one geometry name, so the graphics chip was told their layout again for every chunk in every
-frame: 710 → 594 calls a frame in City Night (`rendering/chunks.ts`). **Phone numbers: not measured.** Both games now send `perf_sample`
-(average rate and longest frame of the whole game) for players who allow analytics, and NIGHTFALL's "Show FPS" shows the longest frame of the last two seconds in brackets.
+frame: 710 → 594 calls a frame in City Night (`rendering/chunks.ts`). **Phone numbers: not measured.** Racing sends `perf_sample`
+(average rate and longest frame of the whole game) for players who allow analytics.
 
 ## SocialHub Racing (2026-12-22, desktop software GL only)
 

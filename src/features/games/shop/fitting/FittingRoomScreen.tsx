@@ -22,8 +22,8 @@ import { Studio } from '../Studio';
 import { useShopAction } from '../useShopAction';
 import { FittingStage } from './stages';
 
-/** Where another counter needs another picture (the winners' steps, the crosshair) the stage changes with it. */
-const viewOf = (gameId: string, slot: string): string => (slot === 'victory' ? 'victory' : gameId === 'nightfall' ? slot : 'game');
+/** Where another counter needs another picture (the winners' steps) the stage changes with it. */
+const viewOf = (slot: string): string => (slot === 'victory' ? 'victory' : 'game');
 
 /**
  * The fitting room of a store: the game itself with the things on the shelf put on before buying them. Several counters can be combined; what
@@ -72,7 +72,7 @@ function Fitting({ gameId, goods, first, level, coins, onLeave }: { gameId: stri
       <View style={{ flex: 1, overflow: 'hidden' }}>
         <SafeAreaInsetsContext.Provider value={{ ...insets, bottom: wide ? insets.bottom : 0, right: wide ? 0 : insets.right }}>
           <TryOn gameId={gameId} look={look} slot={item.slot}>
-            <FittingStage gameId={gameId} slot={viewOf(gameId, item.slot)} onLeave={onLeave} />
+            <FittingStage gameId={gameId} slot={viewOf(item.slot)} onLeave={onLeave} />
           </TryOn>
         </SafeAreaInsetsContext.Provider>
         {!hasOwnClose(gameId, item.slot) ? <View style={{ position: 'absolute', left: 12 + insets.left, top: own + 8 }}><IconButton icon="close" variant="onPhoto" label={t('common.shared.close')} onPress={onLeave} /></View> : null}
@@ -107,7 +107,7 @@ function Strip({ at, children }: { at: number; children: ReactNode }) {
 }
 
 /** Views of a whole match draw their own way out; pictures and stands do not. */
-const hasOwnClose = (gameId: string, slot: string): boolean => slot !== 'victory' && !['racing', 'subway', 'okey', 'nightfall'].includes(gameId);
+const hasOwnClose = (gameId: string, slot: string): boolean => slot !== 'victory' && !['racing', 'subway', 'okey'].includes(gameId);
 
 function Swatch({ item, on, onPress }: { item: EconomyItem; on: boolean; onPress: () => void }) {
   const { colors } = useTheme();

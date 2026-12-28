@@ -18,7 +18,6 @@ export type LookFont =
   | 'Exo2_900Black_Italic'
   | 'BarlowCondensed_800ExtraBold_Italic'
   | 'YesevaOne_400Regular'
-  | 'SairaStencilOne_400Regular'
   | 'RussoOne_400Regular'
   | 'Baloo2_800ExtraBold'
   | 'Kalam_700Bold'

@@ -15,7 +15,7 @@ export interface ShopSlot {
 
 export interface ShopDef {
   slots: readonly ShopSlot[];
-  /** Owning these three (slot_value) gives the collector's badge, or in Okey and NIGHTFALL the last look of the shop. */
+  /** Owning these three (slot_value) gives the collector's badge, or in Okey the last look of the shop. */
   set: readonly [string, string, string];
   /** Looks no coin buys, and what gives them: a level of the game, an achievement in it, or the set. */
   earned: Readonly<Record<string, 'level' | 'achievement' | 'set'>>;
@@ -386,13 +386,5 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
     ],
     set: ['tile_gold', 'rack_gold', 'cloth_black'],
     earned: { cloth_gold: 'set' },
-  },
-  nightfall: {
-    slots: [
-      { slot: 'weapon', icon: 'shield', items: { desert: 'common', forest: 'common', arctic: 'rare', cobalt: 'epic', crimson: 'epic', gold: 'legendary' } },
-      { slot: 'crosshair', icon: 'plus', items: { dot: 'common', circle: 'common', chevron: 'rare', corners: 'rare', diamond: 'epic' } },
-    ],
-    set: ['weapon_gold', 'weapon_cobalt', 'crosshair_corners'],
-    earned: { crosshair_diamond: 'set' },
   },
 };

@@ -13,8 +13,8 @@ Coins are the ones of `docs/PHASE-8-ECONOMY.md`: earned by playing, missions, ac
 | Missions | 9 per judged game | 3 a day, 3 a week, 3 once |
 | Achievements | 10 per judged game | with coins; `wins_10` also gives a look |
 
-Prices: common 100, rare 240, epic 520 (level 3), legendary 1200 (level 6). Okey and NIGHTFALL joined the shared rooms on 2026-12-25 and pay coins and XP like
-the others since then; their goods still cost coins only, without a level. Each store has a **set** of three; owning all three gives the collector's badge (Okey, NIGHTFALL: a look).
+Prices: common 100, rare 240, epic 520 (level 3), legendary 1200 (level 6). Okey joined the shared rooms on 2026-12-25 and pays coins and XP like
+the others since then; its goods still cost coins only, without a level. Each store has a **set** of three; owning all three gives the collector's badge (Okey: a look).
 
 **A look is only a look.** No item changes a rule, a speed or what another player can do. The referee and the arena server never hear of them, except the few looks the other player must
 see (head football's head and shirt, air hockey's mallet), which travel as a short checked string; an app that does not know one draws the classic.
@@ -29,8 +29,8 @@ see (head football's head and shirt, air hockey's mallet), which travel as a sho
 
 ## Fitting room (added 2026-12-22)
 `/games/shop/<game>/try?item=<id>` (`FittingRoomScreen`): any look can be tried before it is bought, in the real view of the game, for everybody, guests too. `stages.tsx` chooses the stage: games of the
-referee and the arena open a real practice match on the phone (`useLocalMatch`, `solo/bots.ts`); trivia, memory and word chain a sample round (`samples.ts`); Racing a car on a turning stand, NIGHTFALL the rifle and
-the crosshair, Rüzgâr Kuryeleri a running ride, Okey its table and rack; victory shows play over the podium. The tried look lives in the `TryOn` context of `useWorn`: it reaches the scene the way a worn one does and
+referee and the arena open a real practice match on the phone (`useLocalMatch`, `solo/bots.ts`); trivia, memory and word chain a sample round (`samples.ts`); Racing a car on a turning stand,
+ Rüzgâr Kuryeleri a running ride, Okey its table and rack; victory shows play over the podium. The tried look lives in the `TryOn` context of `useWorn`: it reaches the scene the way a worn one does and
 is never sent to the server. Buying, wearing and "not enough coins" are the same code as on the item sheet (`useShopAction.ts`).
 
 ## Offers (added 2026-12-22, migration `20270105000000_store_offers.sql`)

@@ -14,7 +14,7 @@ const createStyles = (t: Theme) => ({
 
 /**
  * A sheet over a match that holds the phone on its side. A plain view and NOT a window of its own like `Sheet`: on iOS that window may choose
- * its own orientation, which turns the locked screen and rebuilds the 3D view under it (Expo Go closed that way once, see NIGHTFALL's MatchSheet).
+ * its own orientation, which turns the locked screen and rebuilds the 3D view under it (Expo Go closed that way once).
  */
 export function OverSheet({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: ReactNode }) {
   const t = useT();

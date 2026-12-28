@@ -16,7 +16,7 @@ LATER = [("20270106000000_games_wave7", ["bowling", "colorstorm", "forbidden"]),
 ADDED = [g for _, games in LATER for g in games]
 JUDGED = ("chess backgammon ludo hockey headball hoops pool golf korebe battleship categories sketch vampire pisti batak trivia memory "
           "word_chain subway racing").split() + ADDED
-STORE_ONLY = ["okey", "nightfall"]
+STORE_ONLY = ["okey"]
 passed = failed = 0
 
 
@@ -196,7 +196,7 @@ m, _ = js("select public.mission_list('ludo')", C)
 L = {x["id"]: x for x in (m if isinstance(m, list) else m.get("missions", m.get("items", [])))}
 check("matches with friends count", L["ludo_weekly_friend_3"]["progress"] == 3, L)
 
-print("== Okey and NIGHTFALL: coins only")
+print("== Okey: coins only")
 for i in ("okey_tile_gold", "okey_rack_gold", "okey_cloth_black"):
     run(f"select public._wallet_apply('{C}', 1600, 'admin_adjustment', null, 'seed:{i}')")
     r, e = buy(C, i)
@@ -204,7 +204,7 @@ for i in ("okey_tile_gold", "okey_rack_gold", "okey_cloth_black"):
 check("the set gives the golden cloth", owned(C, "okey_cloth_gold"))
 r, e = js("select public.inventory_equip('okey_cloth_gold', 'okey')", C)
 check("worn", r and r["slot"] == "cloth", (r, e))
-check("no mission and no achievement promised", run("select (select count(*) from public.missions where game_id in ('okey','nightfall')) + (select count(*) from public.achievements where game_id in ('okey','nightfall'))")[0] == "0")
+check("no mission and no achievement promised", run("select (select count(*) from public.missions where game_id = 'okey') + (select count(*) from public.achievements where game_id = 'okey')")[0] == "0")
 
 print("== the later games: play, earn, buy, wear, roll back")
 for g in ADDED:

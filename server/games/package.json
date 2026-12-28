@@ -2,7 +2,7 @@
   "name": "socialhub-games",
   "version": "1.0.0",
   "private": true,
-  "description": "Real-time game servers of SocialHub on Cloudflare: arena, NIGHTFALL, Okey; one Durable Object per match (docs/GAMES-SERVER.md).",
+  "description": "Real-time game servers of SocialHub on Cloudflare: arena, Okey; one Durable Object per match (docs/GAMES-SERVER.md).",
   "license": "UNLICENSED",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",

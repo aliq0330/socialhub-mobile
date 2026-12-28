@@ -211,7 +211,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
   const sheets = (
     <>
       <Sheet visible={showInvite} title={t('games.lobby.invite')} onClose={() => setShowInvite(false)}>
-        <InvitePanel roomId={room.id} inRoom={new Set(snapshot.participants.map((p) => p.userId))} />
+        <InvitePanel send={(userId) => gamesService.invite(room.id, userId)} inRoom={new Set(snapshot.participants.map((p) => p.userId))} />
       </Sheet>
       <Sheet visible={showPeople} title={t('common.shared.people')} onClose={() => setShowPeople(false)} scroll>
         <View style={styles.inner}>

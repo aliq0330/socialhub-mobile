@@ -4,12 +4,13 @@ import { Pressable, View } from 'react-native';
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Badge, Card, Icon, IconButton, Screen, Text } from '@/shared/components';
+import { Badge, Card, Icon, IconButton, Screen, SectionHeader, Text } from '@/shared/components';
 
 import { GameThumb } from '../components/Covers';
 import { RACING_TRACKS, useSubwayBest } from '../games/clients';
 import { GAME_MANIFESTS } from '../engine/catalog';
-import { gameTexts } from '../labels';
+import { shelved } from '../engine/shelves';
+import { SHELF_LABEL, gameTexts } from '../labels';
 
 const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 14 },
@@ -20,7 +21,7 @@ const createStyles = (t: Theme) => ({
 });
 
 /**
- * "Play on your phone": the games that run without a room (Subway, Racing, Nightfall against bots, every table game against the computer). Their
+ * "Play on your phone": the games that run without a room (Subway, Racing, every table game against the computer). Their
  * times never leave the phone and never count for a ranking (RULES.md J.1); the note at the bottom points to the server race.
  */
 export function SoloGamesScreen() {
@@ -41,7 +42,10 @@ export function SoloGamesScreen() {
 
   return (
     <Screen gap={12}>
-      {cards.map((c) => (
+      {shelved(cards).map(({ shelf, games }) => (
+        <View key={shelf} style={{ gap: 12 }}>
+          <SectionHeader flush title={SHELF_LABEL[shelf]} />
+          {games.map((c) => (
           <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={c.name} onPress={c.open}>
             <Card>
               <View style={styles.row}>
@@ -57,6 +61,8 @@ export function SoloGamesScreen() {
               </View>
             </Card>
           </Pressable>
+          ))}
+        </View>
       ))}
       <Pressable accessibilityRole="button" accessibilityLabel={t('games.local.noRanking')} onPress={() => router.push(ROUTES.gameNew('subway'))} style={styles.note}>
         <Icon name="people" size={22} color={colors.info} />

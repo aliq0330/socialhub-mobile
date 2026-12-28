@@ -19,7 +19,7 @@ Bugünkü durum (yerel Postgres'e uygulanmış migration'lardan okundu):
 - Maç ödülü sınırı **zaten var:** oyun başına günde 20 ödüllü maç, maçlardan günde en fazla 3000 jeton (bütün oyunlar), en kısa maç süresi (çoğu oyunda 60 sn). Görev ve başarı jetonu bu sınıra girmez.
 - Görevler: 32 oyunun her birinde; günlük görevlerin toplamı 2000 jetonu aşıyor. Günlük giriş 7 günde 10–100 jeton.
 - Fiyatlar 100 / 240 / 520 / 1200; bir oyunun mağazasının tamamı yaklaşık 4.100–11.200 jeton, hepsi birlikte 517 ürün, 256.160 jeton.
-- Okey ve NIGHTFALL jeton vermez (sonucu Supabase doğrulamaz).
+- Okey jeton vermez (sonucu Supabase doğrulamaz).
 
 Önerilen üç değişiklik:
 1. **Süreye göre ödül:** kısa (katılım 8, birinci +12, kişi başı 4), orta (14, +20, 5), uzun (25, +35, 8). Hangi oyun hangi gruba girecek: gerçek maç süreleri belirlesin. Seviye, başarı, ödül yolu oyuna özel kalır.

@@ -5,8 +5,6 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import { packedPicture, STORE_PACKS } from '@/core/packs';
 
 import { CardBack, CardFace } from '../kit/cards/CardFace';
-import { CROSSHAIRS } from '../games/nightfall/skins';
-import { CrossArt } from '../games/nightfall/components/CrossArt';
 import { CardBehind } from '../games/vampire/view/RoleCard';
 import { PlacePicture } from '../games/vampire/view/Scene';
 import { PAINT_COLORS, VEHICLE_ART } from './garage';
@@ -105,10 +103,6 @@ export const SkinArt = memo(function SkinArt({ gameId, slot, value, rarity, widt
   }
   if (key === 'vampire_card') return <View style={box}><CardBehind width={width * 0.42} height={width * 0.62} seal={value} /></View>;
   if (key === 'vampire_scene') return <View style={box}><View style={{ position: 'absolute', left: -width * 0.1, top: -width * 0.2, width: width * 1.2, height: width * 1.92 }}><PlacePicture scene={value} /></View></View>;
-  if (key === 'nightfall_crosshair') {
-    const c = CROSSHAIRS[value];
-    return <View style={[box, { backgroundColor: '#17202C' }]}><Svg width={width} height={height} viewBox="0 0 120 90" style={{ position: 'absolute' }}><Path d="M0 60L30 44H90L120 60V90H0Z" fill="#263445" /><Rect x={72} y={22} width={30} height={34} fill="#314357" /><Path d="M54 90L57 62A5 5 0 1 1 63 62L66 90Z" fill="#0E141C" /></Svg><View style={{ position: 'absolute', left: width / 2, top: height / 2 }}>{c ? <CrossArt shape={c.shape} color={c.color} reach={width * 0.15} /> : null}</View></View>;
-  }
   if (slot === 'victory') {
     const show = victoryShow(gameId, value);
     if (!show) return null;

@@ -6,20 +6,17 @@ import { isCourse, isLevel } from './games/subway/engine/rules.ts';
 import { COURSE_LABEL, LEVEL_LABEL } from './games/subway/labels.ts';
 import type { RiderStatus } from './games/subway/room.ts';
 import type { Headline } from './engine/headline.ts';
-import type { ChatInviteState, GameCategory, Outcome } from './engine/types.ts';
+import type { Shelf } from './engine/shelves.ts';
+import type { ChatInviteState, Outcome } from './engine/types.ts';
 
 /** Label tables use getters so the text follows the language at the moment it is read (never at import time). */
-export const CATEGORY_LABEL: Record<GameCategory, string> = {
-  get trivia() { return translate('games.categories.trivia'); },
-  get word() { return translate('games.categories.word'); },
-  get memory() { return translate('games.categories.memory'); },
-  get cards() { return translate('games.categories.cards'); },
-  get dice() { return translate('games.categories.dice'); },
-  get reflex() { return translate('games.categories.reflex'); },
-  get party() { return translate('games.categories.party'); },
-  get team() { return translate('games.categories.team'); },
-  get strategy() { return translate('games.categories.strategy'); },
-  get social() { return translate('games.categories.social'); },
+export const SHELF_LABEL: Record<Shelf, string> = {
+  get arena() { return translate('games.shelves.arena'); },
+  get cards() { return translate('games.shelves.cards'); },
+  get board() { return translate('games.shelves.board'); },
+  get sport() { return translate('games.shelves.sport'); },
+  get party() { return translate('games.shelves.party'); },
+  get race() { return translate('games.shelves.race'); },
 };
 
 export const TRIVIA_CATEGORY_LABEL: Record<TriviaCategory | 'mixed', string> = {

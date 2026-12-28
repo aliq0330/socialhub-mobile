@@ -31,7 +31,7 @@ describe('games with rules for talking', () => {
   it('are exactly the ones whose manifest says so, here and in the database', () => {
     const said = GAME_DEFINITIONS.filter((d) => d.manifest.voice === 'judged').map((d) => d.manifest.id).toSorted();
     const parties: Record<string, PartySim> = Object.fromEntries([starshipSim, hideseekSim, copsrobbersSim, dodgeballSim, giantballSim].map((s) => [s.id, s as unknown as PartySim]));
-    const real = [...REFEREE_GAMES.filter((e) => e.talk).map((e) => e.id), ...Object.values(parties).filter((s) => s.talk).map((s) => s.id), 'nightfall'].toSorted();
+    const real = [...REFEREE_GAMES.filter((e) => e.talk).map((e) => e.id), ...Object.values(parties).filter((s) => s.talk).map((s) => s.id)].toSorted();
     assert.deepEqual(said, real);
     const dir = new URL('../../../../../supabase/migrations/', import.meta.url);
     const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).toSorted();
@@ -40,6 +40,8 @@ describe('games with rules for talking', () => {
     const inSql = new Set([.../where id in \(([^)]*)\)/.exec(read(voice))![1]!.matchAll(/'(\w+)'/g)].map((m) => m[1]!));
     // a game that came later says it in the manifest of its own row
     for (const f of files.slice(files.indexOf(voice) + 1)) for (const m of read(f).matchAll(/\(\s*'(\w+)',\s*'\w+',\s*'[\d.]+',[^{}]*'\{[^{}[]*"voice": "judged"/g)) inSql.add(m[1]!);
+    // and a game that left the app says nothing any more
+    for (const f of files) for (const m of read(f).matchAll(/gid\s+constant text := '(\w+)'/g)) inSql.delete(m[1]!);
     assert.deepEqual([...inSql].toSorted(), said);
   });
 

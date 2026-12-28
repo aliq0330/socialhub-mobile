@@ -134,7 +134,7 @@ On Cloudflare (`docs/GAMES-SERVER.md`): nothing for the owner to do, no service 
 
 ## Deploying the Node server on Render (not needed)
 
-1. Render dashboard -> New -> Blueprint -> this repository. `render.yaml` now has `okey-server` next to `nightfall-server`.
+1. Render dashboard -> New -> Blueprint -> this repository. `render.yaml` now has `okey-server` next to `nightfall-server` (the arena games).
 2. When asked for `SUPABASE_SERVICE_ROLE_KEY`, paste it **in the Render dashboard only** (Supabase -> Project Settings -> API -> `service_role`). It is never written to the repository.
    Without it the server still plays, but finished games and snapshots are not saved (`persistence off` in its log).
 3. Note the service address Render gives (like `okey-server-xxxx.onrender.com`). In the app: Okey -> **Game server -> Change server address** -> `wss://<that address>/ws`.

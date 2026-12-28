@@ -2232,7 +2232,15 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulandı:** `tsc` temiz, `npm test` 3315/3315, ESLint 0 hata; web derlemesinde pencere yüksekliği 81 birim eksik bildirilerek kafe açıldı: ölçüm kapalıyken görüntü 792/873 (aynı şerit), açıkken 873/873.
 - **Doğrulanması gerekiyor:** Mi 13'te ve başka Android telefonda; ev düzenleyici ve bekleme salonu ayrıca açılıp bakılmadı.
 
-## 10gh. Ana sayfa mockup'ı: dört yön (2026-12-28, dal `claude/tender-darwin-e283kd`, sahibin isteği: "Ana sayfa ekranı için örnek mocukplar hazırla 4 farklı yön olsun")
+## 10gh. NIGHTFALL kaldırıldı, oyunlar raflara ayrıldı, oyun öncesi grup (2026-12-28, dal `claude/serene-ritchie-2zqcc4`, sahibin isteği ve birleştirme onayı: "Nightfall oyununu herşeyiyle komple sistemimizden kaldıralım ... yap ve merge et")
+- **NIGHTFALL silindi:** oyun, varlıklar, 3D dosyalar, mağazası, çevirileri, Cloudflare nesneleri, belgeleri. Node sunucusunun klasörü `server/nightfall` -> `server/arena` (Render'daki servis adı `nightfall-server` olarak kaldı, çünkü adresi ondan geliyor). `20270220000000_remove_nightfall.sql` satırlarını siler; kullanıcı verisi bulursa silmez, yalnız kapatır. Canlıda bu işten önce okundu: NIGHTFALL'a ait kullanıcı verisi yoktu.
+- **Raflar:** Oyunlar sayfası, arama ve "Telefonda oyna" altı rafa ayrıldı: Arena; Kart ve okey; Masa ve tahta; Spor ve beceri; Kelime, bilgi ve parti; Yarış (`engine/shelves.ts`).
+- **Gruplar** (`docs/GAME-GROUPS.md`, RULES.md J.21): en çok 4 kişi; davet, kod, lider seçer, öbürleri önerir, herkes "Hazırım" der. Hırsız Polis, Dev Top, Yakan Top, Hangisi Sahte? ve Yasak Kelime'de grup tek takım olur, karşısına rakip gelir. "Eksik yeri doldur" (ilk hali açık; kapalıysa 3'e 4, kimse ve bilgisayar giremez), "Rakip çıkmazsa bilgisayar" (ilk hali açık; 45 saniye sonra lidere sorulur, evet demeden başlamaz). Diğer oyunlarda grup kendi özel odasına girer. Migration `20270221000000_game_groups.sql`.
+- **Test:** `tsc` temiz (uygulama ve beş sunucu), `npm test` 3158/3158, ESLint'te kodda hata yok, migration denetimi 84/83. Yerel Postgres'te gruplar 74/74, NIGHTFALL'ın kaldırılması 11/11. Derlenmiş arena sunucusunda dört takım oyunu 3'e 4 (kapalı yerle) sonuna kadar oynandı. Web derlemesinde (`WEB_TESTED`, yerel veritabanı ve Worker ile): grup kurma, davet, oyun seçme, seçenekler, hazır olma, arama, soru, 3'e 4 Yakan Top ve Yasak Kelime'nin iki telefonda kendiliğinden açılması, Pişti odası, raflar (tr/en).
+- **Doğrulanması gerekiyor:** telefon; canlıda gerçek hesaplarla grup ve eşleşme; bildirime dokununca açılma; oyun bitince grubun yeniden arama yapması arayüzden denenmedi (veritabanı denemesinde "tekrar oyna" var).
+- **Açık:** Okey/Batak'ta grubun eş olarak girmesi, grup adı ve sıralaması (sonraki adım olarak konuşuldu, yapılmadı).
+
+## 10gi. Ana sayfa mockup'ı: dört yön (2026-12-28, dal `claude/tender-darwin-e283kd`, sahibin isteği: "Ana sayfa ekranı için örnek mocukplar hazırla 4 farklı yön olsun")
 - **Durum:** tuval hazır, **uygulamaya geçilmedi** (kod değişmedi). "Catpa ana sayfa: 4 yön" (https://claude.ai/artifact/MAGDj1xsiiFvdbzMkudDfG, yalnız sahibine açık), sekiz pano: her yönün açılışı ve ikinci bir hâli.
 - **Yönler:** 1 **Apartman** (mekânlar bir binanın katları, asansörle seçilir; altında oyun odası, komşu kapıları, gönderi panosu) · 2 **Deste** (her seferinde tek kart: davet, sandık, kulüp, film, gönderi) · 3 **Çember** (sen ortada, arkadaşlar bulundukları yerin çevresinde; açık ve koyu) · 4 **Cümle** (akşamı anlatan tek büyük cümle, altı çizili sözler seçilir; limon ve gece).
 - **Görseller:** uygulamanın kendi mekân resimleri, oyun kapakları, Catpa ve örnek hesap yüzleri; ayakta duran avatarlar `assets/avatars` kıyafet ve hareketleriyle Blender'da çizildi. Meshy kredisi harcanmadı. Çizim betikleri depoda değil.
@@ -2240,14 +2248,14 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Kontrol:** sekiz pano yerelde Chromium'da görselleriyle görüldü, seçimlerin bir bölümüne tıklanarak bakıldı; tuvalin kendi görüntüleyicisinde yerleşim görüldü (o araç yüklenen görselleri göstermiyor). Telefonda görülmedi; kod değişmediği için `tsc`/`npm test` çalıştırılmadı.
 - **Açık (sahibin kararı):** hangi yön ya da hangi yönlerin karışımı uygulanacak.
 
-### 10gh devamı: Canlı apartman, hareketli karma (2026-12-28, sahibin isteği: "apartman ve çember iyi ama ana sayfaya çok uygun mu, karma şekilde göster, hareketli göster")
+### 10gi devamı: Canlı apartman, hareketli karma (2026-12-28, sahibin isteği: "apartman ve çember iyi ama ana sayfaya çok uygun mu, karma şekilde göster, hareketli göster")
 - **Cevap:** Tek başına ikisi de ana sayfaya tam uymuyor. Apartman ekranı kaplıyor, davet ve gönderiler görünmüyor; Çember arkadaş yokken boş kalıyor.
 - **Karma:** Aynı tuvalde "5. Canlı apartman" satırı (`Karma`, `Karma-bos`, `Karma-tam`). Üstte arkadaş yüzleri, hangi katta oldukları yazılı (Çember'den); ortada altı katlı bina, yalnız seçili kat açık (Apartman'dan); altında davet, birlikte oyna, bu akşam, gönderiler.
 - **Hareket:** Avatarlar uygulamanın kendi kıyafet ve hareketlerinden kare kare çizildi (12 dizi). Asansör kendiliğinden kat gezer, dokununca durur; yüze dokununca o kata gider; düğmeyle avatar içeri yürür ve oda açılır. Kimse yokken Catpa uyur, ışıklar sönüktür. Telefonda "hareketi azalt" açıksa durur.
 - **Denendi:** Yerel tarayıcıda bütün katlar ve odalar, içeri girme, çıkma, kaydırma; tuval görüntüleyicide açıldı (yüklenen resimler orada görünmez). **Denenmedi:** iPhone. Uygulama kodu değişmedi, `tsc` ve `npm test` çalıştırılmadı.
 - **Açık iş:** Sahip beğenirse uygulamaya taşıma. İlk ekranda davet kartının altı sekme çubuğunun arkasında kalıyor. Hareketli avatarların telefondaki yükü ölçülmedi.
 
-### 10gh devamı 2: Sokağın (2026-12-28, sahibin soruları: "Binada sinema ne alaka?", "ya kişinin apartmanı yoksa", sonra "Tamam bunu da göster mockup'da")
+### 10gi devamı 2: Sokağın (2026-12-28, sahibin soruları: "Binada sinema ne alaka?", "ya kişinin apartmanı yoksa", sonra "Tamam bunu da göster mockup'da")
 - **Neden:** Apartmanda sinema ve kulüp mantıksızdı; gerçek apartman da herkeste yok (önce arsa, sonra karşılıklı onay). Ev ise herkeste var. Bu yüzden bina yerine sokak.
 - **Ekran:** Tuvalde "6. Sokağın" (`Sokak`, `Sokak-ilk`, `Sokak-tam`). Göz hizasından bir sokak: başta kendi evin, sonra arkadaşların. Evdeyse ışığı yanar ("Kapısını çal"), dışarıdaysa evi karanlıktır ve notu asılıdır ("Kulüpteyim", "Yanına git"). Apartmanda oturan arkadaş apartmanıyla, kendi katıyla görünür. Sonda boş arsa ve "Çağır". Hiç arkadaş yoksa kendi evin, uyuyan Catpa ve boş arsalar. Altında davet, sandık, birlikte oyna, bu akşam, gönderiler; davet kartı artık menünün arkasında kalmıyor.
 - **Evler** Dünya haritasının kendi modelleri (`map/rendering/homeModels.ts`, `buildingModels.ts`), depo dışında göz hizasından çizildi. Haritanın gerçek yerlerini göstermez.
@@ -2255,22 +2263,27 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Açık iş:** Sahibin kararı. Uygulamaya geçerse sorulacaklar: çok arkadaşta kaç ev gösterileceği, arkadaşın nerede olduğunu gizleme ayarına uyma, evlerin telefonda resim mi canlı 3B mi olacağı ve yükü.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-28 (yüz yirminci kayıt)
-- **Görev:** Ana sayfa için hareketli "Sokağın" mockup'ı (bölüm 10gh devamı 2); kod değişmedi.
+- **Tarih:** 2026-12-28 (yüz yirmi birinci kayıt)
+- **Görev:** Ana sayfa için hareketli "Sokağın" mockup'ı (bölüm 10gi devamı 2); kod değişmedi.
 - **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
-- **Son durum:** bölüm 10gh; sahibin kararı bekleniyor.
+- **Son durum:** bölüm 10gi; sahibin kararı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz yirminci kayıt)
+- **Görev:** Ana sayfa için hareketli karma mockup, "Canlı apartman" (bölüm 10gi devamı); kod değişmedi.
+- **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
+- **Son durum:** bölüm 10gi; sahibin kararı bekleniyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz on dokuzuncu kayıt)
-- **Görev:** Ana sayfa için hareketli karma mockup, "Canlı apartman" (bölüm 10gh devamı); kod değişmedi.
-- **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
-- **Son durum:** bölüm 10gh; sahibin kararı bekleniyor.
-
-**Önceki güncelleme (korunuyor):**
-- **Tarih:** 2026-12-28 (yüz on sekizinci kayıt)
-- **Görev:** Ana sayfa için dört yönlü mockup (bölüm 10gh); kod değişmedi.
+- **Görev:** Ana sayfa için dört yönlü mockup (bölüm 10gi); kod değişmedi.
 - **Önemli dosyalar:** yalnız `PROJECT_PROGRESS.md` (mockup claude.ai'daki özel tasarım tuvalinde, depoda değil).
-- **Son durum:** bölüm 10gh; sahibin yön seçimi bekleniyor.
+- **Son durum:** bölüm 10gi; sahibin yön seçimi bekleniyor.
+
+- **Tarih:** 2026-12-28 (yüz on sekizinci kayıt)
+- **Görev:** NIGHTFALL kaldırıldı, raflar, oyun öncesi grup (bölüm 10gh).
+- **Önemli dosyalar:** `src/features/games/{engine/{crews,shelves}.ts,kit/crew.ts,hooks/useCrew.ts,screens/GameGroupScreen.tsx}`, `supabase/migrations/2027022{0,1}000000_*.sql`, `server/arena/`, `docs/GAME-GROUPS.md`, `RULES.md` J.21
+- **Son durum:** bölüm 10gh; sahip birleştirmeyi onayladı; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz on yedinci kayıt)

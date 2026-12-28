@@ -42,7 +42,7 @@ An app that is newer than its database gets "no such function" and shows no chip
 - **By length of the match** (taking part / winning / per person behind you): short 8 / 12 / 4, medium 14 / 20 / 5, long 25 / 35 / 8, Racing 10 / 15 / 5.
   - Short: Bowling, Dörtle, Kafa Topu, Hava Hokeyi, Basket, Körebe, Hangisi Sahte?, Hafıza, Metro, Trivia.
   - Medium: Amiral Battı, Mini Golf, Kelime Zinciri, Bilardo, Mangala, Renk Fırtınası, Pişti, Domino, Dama, Blöf, İsim Şehir, Çiz ve Tahmin Et, Yasak Kelime, Gemideki Hain.
-  - Long: Tavla, Kızma Birader, Vampir Köylü, Batak, King, 51, Satranç, Şehrin Sahibi, Okey, NIGHTFALL.
+  - Long: Tavla, Kızma Birader, Vampir Köylü, Batak, King, 51, Satranç, Şehrin Sahibi, Okey.
 - A long match under 5 minutes and a medium one under 3 pays the coins of a short one; XP in full.
 - **Daily missions:** 20 coins each, five rewards a day over all games together. Weekly and one-time missions are as they were.
 - **The same people again and again:** after ten matches in a day with exactly the same people the coins are halved, never zero; XP in full.

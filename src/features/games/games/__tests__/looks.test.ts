@@ -18,7 +18,7 @@ describe('game looks', () => {
   });
   it('gives every game its own look: no game without one, no two alike', () => {
     for (const d of GAME_DEFINITIONS) assert.ok(gameLook(d.manifest.id), `${d.manifest.id} has no look`);
-    for (const id of ['okey', 'nightfall']) assert.ok(gameLook(id), `${id} has no look`);
+    for (const id of ['okey']) assert.ok(gameLook(id), `${id} has no look`);
     for (const pick of [(l: (typeof GAME_LOOKS)[number]) => l.id, (l) => l.font, (l) => l.art, (l) => l.colors.ground, (l) => l.colors.accent] as const) {
       const values = GAME_LOOKS.map(pick);
       assert.equal(new Set(values).size, values.length, `two games share ${values.join(', ')}`);

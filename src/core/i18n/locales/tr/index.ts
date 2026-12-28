@@ -21,7 +21,6 @@ import moderation from './moderation.ts';
 import modules from './modules.ts';
 import multiplayer from './multiplayer.ts';
 import navigation from './navigation.ts';
-import nightfall from './nightfall.ts';
 import notifications from './notifications.ts';
 import okey from './okey.ts';
 import places from './places.ts';
@@ -32,4 +31,4 @@ import settings from './settings.ts';
 import venues from './venues.ts';
 import voice from './voice.ts';
 
-export const tr = { arcade, auth, avatar, avatarCreator, chips, common, communities, create, events, explore, friends, games, gameShop, home, homeParts, homes, legal, map, messages, moderation, modules, multiplayer, navigation, nightfall, notifications, okey, places, posts, profile, rewards, settings, venues, voice } as const;
+export const tr = { arcade, auth, avatar, avatarCreator, chips, common, communities, create, events, explore, friends, games, gameShop, home, homeParts, homes, legal, map, messages, moderation, modules, multiplayer, navigation, notifications, okey, places, posts, profile, rewards, settings, venues, voice } as const;

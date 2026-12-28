@@ -9,7 +9,7 @@ export interface VictoryShow {
   colours: readonly string[];
 }
 
-/** Three shows per game, bought in its store (slot `victory`). Okey and NIGHTFALL have their own result screens and none of these. */
+/** Three shows per game, bought in its store (slot `victory`). Okey has its own result screen and none of these. */
 export const VICTORIES: Readonly<Record<string, Readonly<Record<string, VictoryShow>>>> = {
   chess: {
     crowns: { shape: 'crown', motion: 'rain', colours: ['#FFD23F', '#FFF0B0', '#E8A41E'] },

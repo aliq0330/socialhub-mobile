@@ -2,8 +2,6 @@ import { TalkTeller, type TalkWord } from '../../../src/features/voice/public.ts
 
 export interface Env {
   ARENA: DurableObjectNamespace;
-  NIGHTFALL: DurableObjectNamespace;
-  NIGHTFALL_LOBBY: DurableObjectNamespace;
   OKEY: DurableObjectNamespace;
   TABLES: DurableObjectNamespace;
   RACES: DurableObjectNamespace;
@@ -22,8 +20,6 @@ export interface Env {
   TABLE_OBJECTS?: string;
   /** Tests on this machine only (tools/games/table-live.mjs): short clocks. */
   TABLE_FAST?: string;
-  /** Tests on this machine only (tools/nightfall/room-live.mjs): a match of two won rounds. */
-  NIGHTFALL_FAST?: string;
   /** Tests on this machine only: the Edge Function `okey-bank` somewhere else. */
   BANK_URL?: string;
   /** Set by the deploy: the fingerprint of the code. */

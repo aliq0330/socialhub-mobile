@@ -14,7 +14,7 @@
   dice and confetti.
 
 **Landscape** (option `hold`: `wide` / `upright`). Every 3D game for more than four people has it. Games played with one's own avatar or the game's character begin on their side
-(`default: 'wide'`: Gemideki Hain, Körebe, Ejderha Geçidi, Hangisi Sahte?, Dev Top (values `wide`/`tall`), Yakan Top, Hırsız Polis, Rüzgâr Kuryeleri; Racing and NIGHTFALL are always so); Mini Golf, Bowling,
+(`default: 'wide'`: Gemideki Hain, Körebe, Ejderha Geçidi, Hangisi Sahte?, Dev Top (values `wide`/`tall`), Yakan Top, Hırsız Polis, Rüzgâr Kuryeleri; Racing is always so); Mini Golf, Bowling,
 Basket Atışı, Şehrin Sahibi and Blöf begin upright and are turned in their settings.
 - `useHeld(id, options.hold, fitting)` (`kit/orientation.ts`) turns the phone and says when the 3D view may be built; `useWide(fitting)` says what the window is now. The layout follows the window, so a refused lock or a browser works too.
 - `MatchFrame`: a match whose picture lies below its bars. On its side the bars and players become a column on the left, the game's panel (`right`) one on the right; the picture keeps its place in the tree and is not built again.
@@ -25,7 +25,7 @@ Basket Atışı, Şehrin Sahibi and Blöf begin upright and are turned in their 
 **`<Stage3D lively>`** is for a scene of the kit that never stands still (Körebe): less smoothing. For every scene the shaders are compiled
 and the phone measured behind the loading screen (`stage/warm.ts`, `pictureCost`), and `lighten()` of the scene leaves out mirrors and beams on a phone that cannot carry them.
 
-**Always-moving games** (Racing, NIGHTFALL) own their loop and use `stage/pace.ts` (`tooEarly`: frame limit in whole refreshes; `fitScale`) and
+**Always-moving games** (Racing) own their loop and use `stage/pace.ts` (`tooEarly`: frame limit in whole refreshes; `fitScale`) and
 `stage/frameCost.ts` (`bufferOf`: true drawing size; `pictureCost`: time of a finished picture, only behind a loading screen).
 They also need `screenQueueOf(gl).wait()` before the first drawing call of a frame (at most two pictures on their way), `stage/relief.ts` instead of
 any rebuilding while somebody plays, `showingAll` (`stage/warm.ts`) behind the loading screen, and for sounds `voices.ts` (`GAME_PLAYER` for every

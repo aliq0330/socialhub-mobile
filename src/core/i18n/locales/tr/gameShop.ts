@@ -47,8 +47,6 @@ export default {
   tryBack: 'Mağaza',
   tryPodium: 'Kazandığında böyle görünür',
   tryCar: 'Dönen stantta araban. Parmağınla çevirebilirsin.',
-  tryRifle: 'Dönen stantta silahın. Parmağınla çevirebilirsin.',
-  tryCross: 'Nişangâhın oyundaki görüntünün üstünde',
   tryFailed: 'Deneme odası şu anda açılamadı',
   deal: 'Günün fırsatı',
   dealLine: 'Herkese aynı ürün, her gün yenisi.',

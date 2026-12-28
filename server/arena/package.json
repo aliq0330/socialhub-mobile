@@ -1,0 +1,24 @@
+{
+  "name": "arena-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The arena games on Node (WebSocket): the way back from Cloudflare (docs/ARENA.md, docs/GAMES-SERVER.md).",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "esbuild src/server.ts --bundle --platform=node --target=node18 --format=cjs --outfile=dist/server.js --external:ws --external:bufferutil --external:utf-8-validate",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/ws": "^8.5.13",
+    "esbuild": "^0.28.2",
+    "typescript": "~5.8.0"
+  }
+}
