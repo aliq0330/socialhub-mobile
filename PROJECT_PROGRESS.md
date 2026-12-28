@@ -2247,7 +2247,20 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Denendi:** Yerel tarayıcıda bütün katlar ve odalar, içeri girme, çıkma, kaydırma; tuval görüntüleyicide açıldı (yüklenen resimler orada görünmez). **Denenmedi:** iPhone. Uygulama kodu değişmedi, `tsc` ve `npm test` çalıştırılmadı.
 - **Açık iş:** Sahip beğenirse uygulamaya taşıma. İlk ekranda davet kartının altı sekme çubuğunun arkasında kalıyor. Hareketli avatarların telefondaki yükü ölçülmedi.
 
+### 10gh devamı 2: Sokağın (2026-12-28, sahibin soruları: "Binada sinema ne alaka?", "ya kişinin apartmanı yoksa", sonra "Tamam bunu da göster mockup'da")
+- **Neden:** Apartmanda sinema ve kulüp mantıksızdı; gerçek apartman da herkeste yok (önce arsa, sonra karşılıklı onay). Ev ise herkeste var. Bu yüzden bina yerine sokak.
+- **Ekran:** Tuvalde "6. Sokağın" (`Sokak`, `Sokak-ilk`, `Sokak-tam`). Göz hizasından bir sokak: başta kendi evin, sonra arkadaşların. Evdeyse ışığı yanar ("Kapısını çal"), dışarıdaysa evi karanlıktır ve notu asılıdır ("Kulüpteyim", "Yanına git"). Apartmanda oturan arkadaş apartmanıyla, kendi katıyla görünür. Sonda boş arsa ve "Çağır". Hiç arkadaş yoksa kendi evin, uyuyan Catpa ve boş arsalar. Altında davet, sandık, birlikte oyna, bu akşam, gönderiler; davet kartı artık menünün arkasında kalmıyor.
+- **Evler** Dünya haritasının kendi modelleri (`map/rendering/homeModels.ts`, `buildingModels.ts`), depo dışında göz hizasından çizildi. Haritanın gerçek yerlerini göstermez.
+- **Denendi:** Yerel tarayıcıda yedi evin hepsi, yüze dokunma, sağa sola kaydırma, dört odaya girme, odadan çıkma, "Çağır" sayfası; tuval görüntüleyicide açıldı (yüklenen resimler orada görünmez). **Denenmedi:** iPhone. Uygulama kodu değişmedi, `tsc` ve `npm test` çalıştırılmadı.
+- **Açık iş:** Sahibin kararı. Uygulamaya geçerse sorulacaklar: çok arkadaşta kaç ev gösterileceği, arkadaşın nerede olduğunu gizleme ayarına uyma, evlerin telefonda resim mi canlı 3B mi olacağı ve yükü.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz yirminci kayıt)
+- **Görev:** Ana sayfa için hareketli "Sokağın" mockup'ı (bölüm 10gh devamı 2); kod değişmedi.
+- **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
+- **Son durum:** bölüm 10gh; sahibin kararı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz on dokuzuncu kayıt)
 - **Görev:** Ana sayfa için hareketli karma mockup, "Canlı apartman" (bölüm 10gh devamı); kod değişmedi.
 - **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
