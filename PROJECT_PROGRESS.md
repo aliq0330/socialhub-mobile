@@ -82,6 +82,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Durum düzeltmesi (2026-12-28, bölüm 10gz):** aşağıda "PR açık" yazan eski kayıtlardan #15, #35, #57, #105 ve #106 GitHub'da **MERGED**; eski kayıtlar silinmedi.
 - **Gönderi kartı her yerde aynı (2026-12-28, bölüm 10gk):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
 - **Kullanım koşulları (2026-12-28, bölüm 10gg):** taslak yayında; sahibin okuması, işleten adı ve iletişim adresi eklenmesi gerekiyor.
 - **"Odam" kaldırıldı, tek ev "Evim" (2026-12-28, bölüm 10gf):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda ve bir arkadaşla ev ziyareti denenmesi gerekiyor.
@@ -142,10 +143,10 @@ Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım 
 | 3 | 3 kullanıcıdan büyük oda test edilmedi; 50 oyuncu yalnızca hedef | world | Orta | Açık | Çoklu cihaz testi gerekiyor |
 | 4 | Supabase free plan kotaları (Realtime mesaj/bağlantı) ölçülmedi | world | Orta | Doğrulanması gerekiyor | |
 | — | SocialHub Racing: kalıcı yarış sunucusu yok (Edge Function 60 Hz oda simülasyonu tutamaz), Cloudflare token'ı geçersiz, uygulama dikey kilitli, ödül modülü mock, araçlar kodla yapılmış geçici modeller, ses yok (2026-12-12) | games | Yüksek | Açık | `docs/RACING-GAME.md` §1, §5; sunucu kararı sahipte |
-| 5 | Ses/görüntü yalnızca arayüz tanımı, akış yok | voice, video | Düşük | Açık | Kapsam dışı bırakıldı |
+| 5 | Ses/görüntü yalnızca arayüz tanımı, akış yok | voice, video | Düşük | Ses: **çözüldü** (2026-12-25/26, `docs/VOICE.md`; telefonda denenmedi). Görüntü: açık | Görüntülü görüşme kapsam dışı |
 | 6 | Atlama yok, kamera engeli kısmi (iç mobilya görüşü kapatabilir) | world | Düşük | Açık | |
 | 7 | `npx expo-doctor`: `react-native 0.88.1` bulundu, `0.88.2` bekleniyor | proje | Düşük | Açık (öncesinden var) | Özellik işinden kaynaklanmıyor |
-| 8 | Lint yapılandırılmadı (ESLint yok, `package.json`'da lint betiği yok) | proje | Düşük | Açık | Sonuç "yok" olarak raporlanır, geçti diye yazılmaz |
+| 8 | Lint yapılandırılmadı (ESLint yok, `package.json`'da lint betiği yok) | proje | Düşük | **Çözüldü** (CI'da çalışıyor; 2026-12-28: 0 hata, 733 uyarı) | Sonuç "yok" olarak raporlanır, geçti diye yazılmaz |
 | 9 | Karakter varlıklarının lisans kaynağı bağımsız doğrulanmadı (Rocketbox MIT, Quaternius CC0, prototip bildirimlerinden) | assets/characters | Yüksek (yayın öncesi) | Doğrulanması gerekiyor | `assets/characters/THIRD_PARTY.md`; MIT metni uygulama içi lisans ekranına eklenecek |
 | 10 | Karakter dokuları soluk/beyazımsı (kıyafet rengi dokudan geliyor; prototipteki canvas ile boyama RN'e taşınamıyor) | assets/characters | Orta | Açık | Renk için materyal rengi çarpanı veya önceden boyanmış dokular |
 | 11 | Karakter laboratuvarı kök neden notu: `prune()` UV'leri siliyordu (karakterler siyahtı); `keepAttributes: true` ile düzeltildi | tools/characters | - | Çözüldü (PR #9) | Eski kayıt olarak korunuyor |
@@ -2398,7 +2399,21 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bilerek yapılmadı:** yakınlığa göre ses, masaya özel ses, sinemada fısıltı, DJ anonsu, yüzlerce izleyicili yayın.
 - **Aynı gün gelen "Daha sade" düğmelerle (10gw) birleştirildi:** onun düzeni esas kaldı. Koltuklar oda adının altında (yan tutunca üst sırada), mikrofon, "Konuş" ya da "Söz iste" sağdaki düğmelerin altında, izleyicinin "Odaya gir"i büyük buton. `hudLayout.test.ts` koltuklu hâli de dört telefonda ölçer. Grup sohbetinde yazı kutusu panelin içindedir (`inline`).
 
+## 10gz. Belgeler gerçek duruma getirildi, "her yenilikte belge güncellenir" kuralı (2026-12-28, dal `claude/gracious-fermat-05pll2`, sahibin isteği ve birleştirme onayı: "Belgeleri güncelle ve merge et", "bir kural ekle her yeni şeyde belge güncellenir")
+- **Neden:** dışarıdan bir yapay zekâ incelemesi eski satırları gerçek sandı ("deploy hiç çalışmadı", "mekânlar simülasyon", "ses yalnız arayüz").
+- **Güncellenen:** `README.md` (durum ve "What works today" tablosu), `docs/KNOWN_LIMITATIONS.md`, `docs/DEPLOYMENT.md`, `docs/TESTING_GUIDE.md`, `ARCHITECTURE.md`, `MODULES.md`, `CLAUDE.md`, `deploy.yml` (yalnız yorum satırı). Uygulama kodu değişmedi.
+- **Kalıcı kural:** RULES.md G.6: her yenilik, değişiklik ve kaldırma kendi belgelerini aynı PR'da günceller.
+- **Ölçülen (2026-12-28):** deploy 235 çalışma, son 100'ün 97'si başarılı; ses sunucusu `ready: true`; `npm audit` 9 (2 yüksek, 7 orta); lint 0 hata / 733 uyarı (`server/voice` paketleri kuruluyken); Expo'nun önerisinin gerisinde 6 paket.
+- **Test:** `tsc` temiz, `npm test` 3298/3298, `i18n:check` 63/63, migration denetimi 88/87.
+- **Doğrulanmadı:** canlı veritabanının içine bakılamadı (bu oturumun yetkisi yok; bilgi deploy günlüğünden); telefon. `docs/PHASE-*.md` tarihî kayıttır, değiştirilmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz otuz altıncı kayıt)
+- **Görev:** Belgelerin gerçek duruma getirilmesi ve belge kuralı (bölüm 10gz).
+- **Önemli dosyalar:** `README.md`, `docs/KNOWN_LIMITATIONS.md`, RULES.md G.6
+- **Son durum:** bölüm 10gz; sahibin birleştirme onayı var.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuz beşinci kayıt)
 - **Görev:** Mekân odaları kişilerin, konuşma koltukları, izleyiciler; grup sahnesi ve grup sesi (bölüm 10gy).
 - **Önemli dosyalar:** `supabase/migrations/20270225000000_hosted_rooms.sql`, `src/features/world/{engine/seats.ts,components/useRoomTalk.tsx,screens/*}`, `src/features/games/crew/*`, `src/features/voice/live/turn.ts`, `server/{rooms,voice}/`, `tools/live/*`

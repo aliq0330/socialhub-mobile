@@ -55,7 +55,7 @@ React helpers (`@/core/modules`): `useIsModuleAvailable(id)`, `useModuleStates()
 
 `enable`/`disable` return `{ ok: true, changed }` or `{ ok: false, reason, blockedBy }`; they do not throw.
 
-## The 15 modules
+## The modules
 
 | Module | Status | Requires | Optional | Contributes / provides |
 | --- | --- | --- | --- | --- |
@@ -68,18 +68,19 @@ React helpers (`@/core/modules`): `useIsModuleAvailable(id)`, `useModuleStates()
 | `games` | preview | none | `friends`, `notifications`, `chat`, `rewards` | Home: Games (server catalogue). Real multiplayer games (Supabase, server-authoritative): discover, detail, create room, lobby, play (trivia, word chain, memory), results, quick match, leaderboard, history under `/games`. Venue game tables (`VenueGameTables`, used by `world`) and game-room cards in chat (registered on `chat.messageCard`). No backend = "unavailable" note, never demo games. Pure platform engine in `engine/`; every game is one folder `games/<id>/` (own `definition.ts` + `client.ts`, listed once in `games/definitions.ts` and `games/clients.ts`; catalogue and registry are derived, contract test `games/__tests__/contract.test.ts`). See `docs/GAME-ENGINE.md`. **Solo games** (`solo/`, run on the phone alone, no server, offered on the games home in every state): the Subway Game hoverboard time trial under `/games/solo/subway`, see `docs/SUBWAY-GAME.md`; SocialHub Racing practice (nitro/drift arcade racing, 3 circuits, 5 textured car models, licence record `assets/racing/THIRD_PARTY.md`, race sounds through `expo-audio`; deterministic engine in `racing/engine/`, also bundled into the `racing-verify` Edge Function) under `/games/solo/racing`; the multiplayer racing room game (other drivers as ghosts; car and paint chosen in the lobby, `RacingLobby`) is `games/racing/`; its leaderboards per circuit and the race history are under `/games/solo/racing-leaderboard` (`screens/RacingLeaderboardScreen.tsx`), see `docs/RACING-GAME.md` |
 | `homes` | preview | `world`, `avatar` | `friends`, `chat` | Profile: My home; public profile: visit; Home: open homes. Plan editor, furniture, visits (`docs/HOMES.md`). Extends the world screen through a world stage |
 | `map` | preview | `world`, `venues` | `homes` | The Dünya tab: a 3D map of venues, neighbourhoods, plots and people's homes; the venue list stands in for it (`docs/WORLD-MAP.md`) |
-| `voice` | preview | none | none | Home: Active rooms. Voice rooms + Room details. `VoiceTransport` interface. **Voice chat of all game rooms** (`live/`, `talk/`, `server/voice/`): `docs/VOICE.md` |
+| `voice` | preview | none | none | **Voice chat of all game rooms, venues and groups** (`live/`, `talk/`, `server/voice/`): `docs/VOICE.md` |
 | `video` | planned | `chat` | none | `VideoTransport` interface (scaffold) |
 | `avatar` | preview | none | none | Profile: 3D avatar card; public profile: live 3D avatar; 3D creator at `/avatar/creator` (required on first sign-in) |
 | `rewards` | preview | `account` | `games` | Profile: Rewards. Real rewards from Supabase (`rewards_me`, `rewards_unlock`): level, XP, coins, daily streak, achievements and the racing reward paints. XP and coins are booked only by SQL from server-verified race results (`docs/RACING-GAME.md` §11) and from the results of every other multiplayer game (trivia, word chain, memory, subway race; `docs/GAME-REWARDS.md`); without a backend or in demo mode it shows demo progress that owns nothing. Pure mirror of the SQL rules in `engine/rewards.ts`; public entry for other modules `public.ts` |
 | `notifications` | planned | none | none | Types and service contract (scaffold) |
 | `moderation` | preview (locked) | `account` | `friends`, `chat`, `communities`, `rewards` | Phase 9 trust & safety: report sheet (profiles, 3D rooms, communities, events), restriction banner (Home, Settings), Settings → Safety, my reports, muted people, account status + appeals, staff panel (14 screens under `/admin`). No mock: needs Supabase |
 | `discovery` | preview | none | `venues`, `events`, `games`, `communities`, `voice` | Explore page (from the top of Home) |
-| `venues` | preview | none | `chat`, `avatar`, `friends`, `voice`, `video`, `moderation`, `notifications`, `rewards` | Home: Virtual places. Virtual places, Venue detail, Venue room screens. Extension point `venues.definitions` |
+| `venues` | preview | none | `chat`, `avatar`, `friends`, `voice`, `video`, `moderation`, `notifications`, `rewards` | Registry of venue types and the pure venue engine; no screens of its own since 2026-12-28 (rooms are in `world`). Extension point `venues.definitions` |
 | `world` | preview | `venues` | `account`, `avatar`, `friends`, `chat`, `moderation`, `notifications` | Home: Virtual world card. 9 screens under `/world` (discover, venue, rooms, create, join, world, events). Extension point `world.layouts`. Real rooms need Supabase; otherwise a labelled demo with bots |
 
 *Planned* modules are scaffolds (manifest, types, service contract), disabled by default.
-*Preview* modules have real UI backed by **mock data**.
+*Preview* modules are in use and run on real servers for a signed-in account, but were not systematically tested on a phone.
+Some also have mock data for demo mode.
 
 ## Extension points
 

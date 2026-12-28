@@ -37,7 +37,7 @@ npx expo export --platform ios --output-dir /tmp/export-ios      # never into th
 
 ESLint: Expo's recommended rules. The React Compiler rules of `eslint-plugin-react-hooks` 7 are warnings, not errors, because the app
 does not use the React Compiler and the patterns they flag (props mirrored in a ref for the 3D render loops, timers in effects) are
-deliberate. `rules-of-hooks` remains an error. 160 warnings exist today; new code should not add more.
+deliberate. `rules-of-hooks` remains an error. 733 warnings exist (2026-12-28); new code should not add more.
 
 ## 4. Running the database checks locally
 ```bash
@@ -59,5 +59,5 @@ Write the result into PROJECT_PROGRESS.md; only then may a feature be called `DE
 6. Phase 9: report a profile, mute someone, open Settings → Safety; with the admin account open the staff panel.
 
 ## 6. Not covered by any automated test
-Native crashes, real-device performance, push notifications, store builds, rooms with more than 3 real users, voice/video
-(interface only), Supabase plan quotas.
+Native crashes, real-device performance, push notifications, store builds, rooms with more than 3 real users, voice
+on a phone (video does not exist), Supabase plan quotas.
