@@ -17,6 +17,7 @@ export const gameKeys = {
   rooms: (gameId: string | null) => [...gameKeys.all, 'rooms', gameId] as const,
   myRooms: () => [...gameKeys.all, 'my-rooms'] as const,
   invites: () => [...gameKeys.all, 'invites'] as const,
+  crew: () => [...gameKeys.all, 'crew'] as const,
   friends: () => [...gameKeys.all, 'friends-playing'] as const,
   leaderboard: (gameId: string | null, period: LeaderboardPeriod, scope: LeaderboardScope) => [...gameKeys.all, 'leaderboard', gameId, period, scope] as const,
   history: () => [...gameKeys.all, 'history'] as const,

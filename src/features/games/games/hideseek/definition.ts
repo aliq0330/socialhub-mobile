@@ -4,7 +4,7 @@ import type { GameDefinition } from '../../engine/definition.ts';
 export const hideseekDefinition: GameDefinition = {
   manifest: {
     id: 'hideseek', version: '1.0.0', category: 'reflex', icon: 'search-outline', minPlayers: 2, maxPlayers: 8, estimatedMinutes: 4,
-    multiplayer: true, teams: true, spectators: true, requiresRealtime: true, requiresVenue: false, hiddenInformation: true, turnBased: false,
+    multiplayer: true, teams: true, crew: { side: 4, bots: true }, spectators: true, requiresRealtime: true, requiresVenue: false, hiddenInformation: true, turnBased: false,
     referee: true, voice: 'judged', platforms: ['ios', 'android', 'web'],
   },
   settings: [

@@ -20,6 +20,7 @@ import { SeenAnswers } from '../../../../shared/utils/seen.ts';
 import type { RaceGame } from '../../games/raceJudge.ts';
 import { sendRun } from '../sendRun.ts';
 import { TableLink } from '../../table/link.ts';
+import { NO_CREWS, crewCall, mapCrewState, type CrewAction, type CrewState } from '../../engine/crews.ts';
 import { mapGameError } from '../errors.ts';
 import type { GamesService, RealtimeStatus } from '../gamesService.ts';
 
@@ -189,6 +190,17 @@ export class SupabaseGamesService implements GamesService {
   queueJoin(gameId: string, stake = 0, choice?: string) {
     if (choice !== undefined) return this.rpc('game_queue_join_as', { game: gameId, stake, choice }, mapQueue);
     return stake > 0 ? this.rpc('game_queue_join_table', { game: gameId, stake }, mapQueue) : this.rpc('game_queue_join', { game: gameId }, mapQueue);
+  }
+  async crew(): Promise<ServiceResult<CrewState>> {
+    const r = await this.rpc('game_crew_state', {}, mapCrewState);
+    // A database without the groups yet: the page simply does not show them.
+    return !r.ok && r.error.code === 'missing' ? ok(NO_CREWS) : r;
+  }
+  crewDo(action: CrewAction) {
+    return this.rpc(...crewCall(action), mapCrewState);
+  }
+  crewInvite(userId: string) {
+    return this.rpc('game_crew_invite', { target: userId }, String);
   }
   queueStatus() {
     return this.rpc('game_queue_status', {}, mapQueue);

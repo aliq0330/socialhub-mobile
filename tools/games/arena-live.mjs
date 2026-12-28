@@ -2,6 +2,7 @@
  * The arena end to end on this machine: the BUILT server process (server/arena/dist/server.js), a pretend Supabase that only knows the
  * players, and real WebSocket phones (ArenaLink, the same code as in the app) with bots at the controls.
  * CLOUDFLARE=1 runs the Cloudflare server (server/games) instead.
+ * PLAN=0001111 plays three against four with a closed place (docs/GAME-GROUPS.md; the team games).
  * node tools/games/arena-live.mjs [matches=12] [seconds a match=60] [only these games, with commas]      Needs: (cd server/arena && npm ci && npm run build)
  */
 import { spawn } from 'node:child_process';
@@ -38,6 +39,8 @@ const LENGTH = Number(process.argv[3] ?? 60);
 const DIR = fileURLToPath(new URL('../../server/arena/', import.meta.url));
 const WebSocket = createRequire(`${DIR}package.json`)('ws');
 const [DB, PORT] = [18090, 18091];
+/** How many play for the side that won: with a closed place one side is smaller. */
+const SIDES = process.env.PLAN ? [0, 1].map((n) => [...process.env.PLAN].filter((c) => c === String(n)).length) : [4];
 let failed = 0;
 const check = (name, ok, info = '') => { console.log(ok ? '  PASS' : '  FAIL', name, info); if (!ok) failed += 1; };
 const uuid = (n) => `aaaaaaaa-bbbb-4ccc-8ddd-${String(n).padStart(12, '0')}`;
@@ -55,7 +58,7 @@ const pretend = createServer((req, res) => {
     const n = Number(JSON.parse(body).room.slice(-12));
     const players = [...gameOf(n).people].map((c) => `p${n}${c}`);
     if (!players.includes(user)) { res.statusCode = 400; res.end('{"message":"room_not_found"}'); return; }
-    res.end(JSON.stringify({ room: { game_id: gameOf(n).id, settings: { length: LENGTH, goals: gameOf(n).id === 'hockey' ? 10 : 0, minutes: Math.max(1, Math.round(LENGTH / 60)), hide: 15, company: 8, traitors: 2, cold: 'fast', talk: 15, size: 4, wins: 1, seconds: 60 } }, session: { id: `s${n}`, status: 'in_progress', players: players.map((id) => ({ id })) } }));
+    res.end(JSON.stringify({ room: { game_id: gameOf(n).id, settings: { length: LENGTH, goals: gameOf(n).id === 'hockey' ? 10 : 0, minutes: Math.max(1, Math.round(LENGTH / 60)), hide: 15, ...(process.env.PLAN ? { plan: process.env.PLAN } : {}), company: 8, traitors: 2, cold: 'fast', talk: 15, size: 4, wins: 1, seconds: 60 } }, session: { id: `s${n}`, status: 'in_progress', players: players.map((id) => ({ id })) } }));
   });
 }).listen(DB);
 const worker = process.env.CLOUDFLARE ? await startWorker(PORT, { SUPABASE_URL: `http://127.0.0.1:${DB}`, SUPABASE_ANON_KEY: 'anon' }) : null;
@@ -221,7 +224,7 @@ if (crew.length > 0) {
 }
 const court = phones.filter((p) => p.id === 'dodgeball');
 if (court.length > 0) {
-  check('Yakan Top: people were hit and one team won every match', court.every((p) => p.l.result && p.l.result.side?.length === 4 && p.l.result.stats.hits.reduce((a, b) => a + b, 0) > 0), court.filter((p) => p.seat === 0).map((p) => `${p.l.result?.stats.hits.reduce((a, b) => a + b, 0)} hits, ${p.l.result?.stats.catches.reduce((a, b) => a + b, 0)} catches`).join(', '));
+  check('Yakan Top: people were hit and one team won every match', court.every((p) => p.l.result && SIDES.includes(p.l.result.side?.length) && p.l.result.stats.hits.reduce((a, b) => a + b, 0) > 0), court.filter((p) => p.seat === 0).map((p) => `${p.l.result?.stats.hits.reduce((a, b) => a + b, 0)} hits, ${p.l.result?.stats.catches.reduce((a, b) => a + b, 0)} catches`).join(', '));
 }
 const bridge = phones.filter((p) => p.id === 'dragon');
 if (bridge.length > 0) {
@@ -229,9 +232,9 @@ if (bridge.length > 0) {
   check('Ejderha Geçidi: no phone was told which glass is false', bridge.every((p) => !p.leak));
 }
 const street = phones.filter((p) => p.id === 'giantball' && p.seat === 0);
-if (street.length > 0) check('Dev Top: every match has a score, and somebody touched the ball', street.every((p) => p.l.result && p.l.result.stats.total.length === 8), street.map((p) => { const s = p.l.result?.stats; return s ? `${s.total[s.team.indexOf(0)]}:${s.total[s.team.indexOf(1)]}` : 'none'; }).join(' '));
+if (street.length > 0) check('Dev Top: every match has a score, and somebody touched the ball', street.every((p) => p.l.result && p.l.result.stats.total.length === (process.env.PLAN ?? '01010101').length), street.map((p) => { const s = p.l.result?.stats; return s ? `${s.total[s.team.indexOf(0)]}:${s.total[s.team.indexOf(1)]}` : 'none'; }).join(' '));
 const town = phones.filter((p) => p.id === 'copsrobbers');
-if (town.length > 0) check('Hırsız Polis: gold came home, somebody was caught and four won in every match', town.every((p) => { const r = p.l.result; const sum = (l) => l.reduce((a, b) => a + b, 0); return r && r.side?.length === 4 && sum(r.stats.gold) > 0 && sum(r.stats.caught) > 0; }), town.filter((p) => p.seat === 0).map((p) => { const s = p.l.result?.stats; return s ? `${s.gold.reduce((a, b) => a + b, 0)} gold, ${s.caught.reduce((a, b) => a + b, 0)} caught` : 'none'; }).join(' '));
+if (town.length > 0) check('Hırsız Polis: gold came home, somebody was caught and four won in every match', town.every((p) => { const r = p.l.result; const sum = (l) => l.reduce((a, b) => a + b, 0); return r && SIDES.includes(r.side?.length) && sum(r.stats.gold) > 0 && sum(r.stats.caught) > 0; }), town.filter((p) => p.seat === 0).map((p) => { const s = p.l.result?.stats; return s ? `${s.gold.reduce((a, b) => a + b, 0)} gold, ${s.caught.reduce((a, b) => a + b, 0)} caught` : 'none'; }).join(' '));
 const house = phones.filter((p) => p.id === 'hideseek');
 if (house.length > 0) {
   check('Hangisi Sahte: one side won every match', house.every((p) => p.l.result && [0, 1].includes(p.l.runner.sure.sheet[0]?.won)), house.filter((p) => p.seat === 0).map((p) => `${p.l.runner.sure.sheet[0]?.won ? 'seekers' : 'hiders'}, caught ${p.l.result?.stats.caught?.reduce((a, b) => a + b, 0)}`).join(' '));

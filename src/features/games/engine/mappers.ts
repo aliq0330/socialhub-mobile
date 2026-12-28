@@ -7,17 +7,17 @@ import { GAME_CATEGORIES } from './types.ts';
 
 /** Raw JSON from the game functions -> typed objects. Defensive: a missing field becomes a safe default, never a crash. */
 type J = Record<string, unknown>;
-const obj = (v: unknown): J => (v && typeof v === 'object' && !Array.isArray(v) ? (v as J) : {});
-const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
-const str = (v: unknown, d = ''): string => (typeof v === 'string' ? v : d);
-const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
-const num = (v: unknown, d = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
+export const obj = (v: unknown): J => (v && typeof v === 'object' && !Array.isArray(v) ? (v as J) : {});
+export const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+export const str = (v: unknown, d = ''): string => (typeof v === 'string' ? v : d);
+export const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+export const num = (v: unknown, d = 0): number => (typeof v === 'number' && Number.isFinite(v) ? v : typeof v === 'string' && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
 const numOrNull = (v: unknown): number | null => {
   if (v === null || v === undefined) return null;
   const n = num(v, NaN);
   return Number.isFinite(n) ? n : null;
 };
-const bool = (v: unknown): boolean => v === true;
+export const bool = (v: unknown): boolean => v === true;
 const numMap = (v: unknown): Record<string, number> => {
   const out: Record<string, number> = {};
   for (const [k, x] of Object.entries(obj(v))) out[k] = num(x);

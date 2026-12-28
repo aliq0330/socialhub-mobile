@@ -57,6 +57,8 @@ export interface GameManifest {
   quickBy?: string;
   /** Not everybody may hear everybody in the voice chat of a match: the server of the game says who, and nobody talks before it has (docs/VOICE.md). */
   voice?: 'judged';
+  /** Two sides: a group enters as one of them (docs/GAME-GROUPS.md). `side` = most people of one side, `bots` = the server can fill places with the computer. */
+  crew?: { side: number; bots: boolean };
   /** Platforms the client module runs on. */
   platforms: readonly ('ios' | 'android' | 'web')[];
 }

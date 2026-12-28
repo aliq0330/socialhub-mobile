@@ -9,6 +9,7 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Avatar, Button, Chip, ListGroup, ListRow, Notice, Screen, SearchField, SectionHeader, Sheet, Text, TextField } from '@/shared/components';
 
 import { GameCard } from '../components/Covers';
+import { CrewBar } from '../components/CrewBar';
 import { GameShelves, ShelfChips } from '../components/GameShelves';
 import { StoreBanner } from '../shop/StoreBanner';
 import { PlayerBar, QuickMatchCard, RewardShortcuts } from '../components/GamesHeader';
@@ -122,6 +123,7 @@ export function GamesHomeScreen() {
       {gamesService.source !== 'unavailable' && !signedIn ? <Notice tone="info" title={t('games.home.signInTitle')} message={t('games.home.signInMessage')} /> : null}
       {catalog.isError ? <Notice tone="error" message={catalog.error.message} /> : null}
 
+      <CrewBar />
       <RewardShortcuts />
       <StoreBanner />
 

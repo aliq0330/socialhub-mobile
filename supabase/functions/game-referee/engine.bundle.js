@@ -5039,6 +5039,16 @@ function hits(guess2, word, lang) {
   return parts.every((p) => mine2.some((t) => p.length > 2 ? formOf(t, p, lang) && t.length - p.length <= 3 : t === p));
 }
 
+// src/features/games/kit/crew.ts
+var SIDE_MOST = 4;
+function crewPlan(settings, people) {
+  const plan3 = settings.plan;
+  if (typeof plan3 !== "string" || !/^[01]{2,8}$/.test(plan3) || plan3.length < people) return null;
+  const sides = [...plan3].map((x) => x === "1" ? 1 : 0);
+  const ones2 = sides.filter((x) => x === 1).length;
+  return ones2 === 0 || ones2 === sides.length || ones2 > SIDE_MOST || sides.length - ones2 > SIDE_MOST ? null : sides;
+}
+
 // src/features/games/games/forbidden/engine/engine.ts
 var READY_MS = 9e3;
 var STEAL_MS = 12e3;
@@ -5100,7 +5110,10 @@ var forbiddenEngine = {
   id: "forbidden",
   init(players, settings, ctx) {
     const mixed = shuffled(players, ctx.rand);
-    const teams = [mixed.filter((_, i) => i % 2 === 0), mixed.filter((_, i) => i % 2 === 1)];
+    const plan3 = crewPlan(settings, players.length);
+    const side = (n) => plan3 ? mixed.filter((p) => plan3[players.indexOf(p)] === n) : mixed.filter((_, i) => i % 2 === n);
+    const planned = [side(0), side(1)];
+    const teams = planned.every((x) => x.length >= 2) ? planned : [mixed.filter((_, i) => i % 2 === 0), mixed.filter((_, i) => i % 2 === 1)];
     const lang = settings.lang === "en" ? "en" : "tr";
     const level = String(settings.words ?? "mixed");
     const laps = [1, 2, 3].includes(Number(settings.laps)) ? Number(settings.laps) : 1;

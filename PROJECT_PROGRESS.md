@@ -2232,7 +2232,21 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulandı:** `tsc` temiz, `npm test` 3315/3315, ESLint 0 hata; web derlemesinde pencere yüksekliği 81 birim eksik bildirilerek kafe açıldı: ölçüm kapalıyken görüntü 792/873 (aynı şerit), açıkken 873/873.
 - **Doğrulanması gerekiyor:** Mi 13'te ve başka Android telefonda; ev düzenleyici ve bekleme salonu ayrıca açılıp bakılmadı.
 
+## 10gh. NIGHTFALL kaldırıldı, oyunlar raflara ayrıldı, oyun öncesi grup (2026-12-28, dal `claude/serene-ritchie-2zqcc4`, sahibin isteği ve birleştirme onayı: "Nightfall oyununu herşeyiyle komple sistemimizden kaldıralım ... yap ve merge et")
+- **NIGHTFALL silindi:** oyun, varlıklar, 3D dosyalar, mağazası, çevirileri, Cloudflare nesneleri, belgeleri. Node sunucusunun klasörü `server/nightfall` -> `server/arena` (Render'daki servis adı `nightfall-server` olarak kaldı, çünkü adresi ondan geliyor). `20270220000000_remove_nightfall.sql` satırlarını siler; kullanıcı verisi bulursa silmez, yalnız kapatır. Canlıda bu işten önce okundu: NIGHTFALL'a ait kullanıcı verisi yoktu.
+- **Raflar:** Oyunlar sayfası, arama ve "Telefonda oyna" altı rafa ayrıldı: Arena; Kart ve okey; Masa ve tahta; Spor ve beceri; Kelime, bilgi ve parti; Yarış (`engine/shelves.ts`).
+- **Gruplar** (`docs/GAME-GROUPS.md`, RULES.md J.21): en çok 4 kişi; davet, kod, lider seçer, öbürleri önerir, herkes "Hazırım" der. Hırsız Polis, Dev Top, Yakan Top, Hangisi Sahte? ve Yasak Kelime'de grup tek takım olur, karşısına rakip gelir. "Eksik yeri doldur" (ilk hali açık; kapalıysa 3'e 4, kimse ve bilgisayar giremez), "Rakip çıkmazsa bilgisayar" (ilk hali açık; 45 saniye sonra lidere sorulur, evet demeden başlamaz). Diğer oyunlarda grup kendi özel odasına girer. Migration `20270221000000_game_groups.sql`.
+- **Test:** `tsc` temiz (uygulama ve beş sunucu), `npm test` 3158/3158, ESLint'te kodda hata yok, migration denetimi 84/83. Yerel Postgres'te gruplar 74/74, NIGHTFALL'ın kaldırılması 11/11. Derlenmiş arena sunucusunda dört takım oyunu 3'e 4 (kapalı yerle) sonuna kadar oynandı. Web derlemesinde (`WEB_TESTED`, yerel veritabanı ve Worker ile): grup kurma, davet, oyun seçme, seçenekler, hazır olma, arama, soru, 3'e 4 Yakan Top ve Yasak Kelime'nin iki telefonda kendiliğinden açılması, Pişti odası, raflar (tr/en).
+- **Doğrulanması gerekiyor:** telefon; canlıda gerçek hesaplarla grup ve eşleşme; bildirime dokununca açılma; oyun bitince grubun yeniden arama yapması arayüzden denenmedi (veritabanı denemesinde "tekrar oyna" var).
+- **Açık:** Okey/Batak'ta grubun eş olarak girmesi, grup adı ve sıralaması (sonraki adım olarak konuşuldu, yapılmadı).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz on sekizinci kayıt)
+- **Görev:** NIGHTFALL kaldırıldı, raflar, oyun öncesi grup (bölüm 10gh).
+- **Önemli dosyalar:** `src/features/games/{engine/{crews,shelves}.ts,kit/crew.ts,hooks/useCrew.ts,screens/GameGroupScreen.tsx}`, `supabase/migrations/2027022{0,1}000000_*.sql`, `server/arena/`, `docs/GAME-GROUPS.md`, `RULES.md` J.21
+- **Son durum:** bölüm 10gh; sahip birleştirmeyi onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz on yedinci kayıt)
 - **Görev:** Android'de odanın altındaki boş şerit (bölüm 10gg).
 - **Önemli dosyalar:** `src/shared/hooks/useScreenArea.ts`, `src/features/world/screens/WorldScreen.tsx`, `src/features/homes/screens/HomeEditorScreen.tsx`, `src/features/games/kit/lobby/LobbyHallView.tsx`, `RULES.md` C.13

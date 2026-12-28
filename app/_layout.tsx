@@ -127,6 +127,7 @@ function RootStack() {
           <Stack.Screen name="games/solo/index" options={{ title: t('games.local.title') }} />
           <Stack.Screen name="games/result/[sessionId]" options={{ title: t('games.results.screenTitle') }} />
           <Stack.Screen name="games/together/[userId]" options={{ title: t('games.together.title') }} />
+          <Stack.Screen name="games/group" options={{ title: t('games.group.title') }} />
           <Stack.Screen name="games/history" options={{ title: t('games.history.title') }} />
           <Stack.Screen name="games/solo/subway" options={{ headerShown: false }} />
           <Stack.Screen name="games/solo/racing" options={{ headerShown: false }} />

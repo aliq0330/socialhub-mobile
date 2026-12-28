@@ -9,6 +9,7 @@ import { racingClient, subwayClient } from './games/clients';
 import { manifest } from './manifest';
 import { CreateGameRoomScreen as CreateGameRoomScreenBase } from './screens/CreateGameRoomScreen';
 import { GameDetailScreen as GameDetailScreenBase } from './screens/GameDetailScreen';
+import { GameGroupScreen as GameGroupScreenBase } from './screens/GameGroupScreen';
 import { GameHistoryScreen as GameHistoryScreenBase } from './screens/GameHistoryScreen';
 import { GameResultScreen as GameResultScreenBase } from './screens/GameResultScreen';
 import { GameRoomScreen as GameRoomScreenBase } from './screens/GameRoomScreen';
@@ -43,6 +44,7 @@ export const CreateGameRoomScreen = withModuleGate(manifest.id, CreateGameRoomSc
 export const GameRoomScreen = withModuleGate(manifest.id, GameRoomScreenBase);
 export const QuickMatchScreen = withModuleGate(manifest.id, QuickMatchScreenBase);
 export const GameLeaderboardScreen = withModuleGate(manifest.id, LeaderboardScreenBase);
+export const GameGroupScreen = withModuleGate(manifest.id, GameGroupScreenBase);
 export const GameHistoryScreen = withModuleGate(manifest.id, GameHistoryScreenBase);
 export const FittingRoomScreen = withModuleGate(manifest.id, FittingRoomScreenBase);
 export const GameShopScreen = withModuleGate(manifest.id, GameShopScreenBase);

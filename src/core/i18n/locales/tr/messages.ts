@@ -338,6 +338,8 @@ export default {
     community_request_rejected: '{{community_name}} topluluğuna katılma isteğin reddedildi',
     community_invite: '{{sender_name}} seni {{community_name}} topluluğuna davet etti',
     community_announcement: '{{community_name}} topluluğunda yeni duyuru',
+    crew_invite: '{{sender_name}} seni oyun grubuna davet etti',
+    crew_match: 'Grubunun maçı başlıyor',
     game_invite: '{{sender_name}} seni {{room_name}} odasında oynamaya davet etti',
     post_like: '{{sender_name}} gönderini beğendi',
     comment_like: '{{sender_name}} yorumunu beğendi',

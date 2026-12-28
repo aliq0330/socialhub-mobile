@@ -5,6 +5,7 @@ import type {
   ActResult, CatalogEntry, ChatInvite, FriendPlaying, GameAction, GameReward, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
   LeaderboardScope, QueueEntry, RoomMessage, RoomSnapshot, Visibility,
 } from '../engine/types.ts';
+import type { CrewAction, CrewState } from '../engine/crews.ts';
 import type { ChipMatch, ChipRoom, ChipsMe } from '../chips/engine.ts';
 import type { SubwayBoard, SubwayBoardKey, SubwayMode, SubwaySubmitResult } from '../games/subway/room.ts';
 import type { RunSetup } from '../games/subway/engine/rules.ts';
@@ -73,6 +74,10 @@ export interface GamesService {
 
   /** `stake`: the chip table to look at; 0 = a friendly one. `choice`: the value of the game's `quickBy` setting (Okey: classic or 101). */
   queueJoin(gameId: string, stake?: number, choice?: string): Promise<ServiceResult<QueueEntry | null>>;
+  /** My group before a game, with the invitations I got (docs/GAME-GROUPS.md); asking also says that I am here and looks for a rival. */
+  crew(): Promise<ServiceResult<CrewState>>;
+  crewDo(action: CrewAction): Promise<ServiceResult<CrewState>>;
+  crewInvite(userId: string): Promise<ServiceResult<string>>;
   queueStatus(): Promise<ServiceResult<QueueEntry | null>>;
   queueLeave(): Promise<ServiceResult<true>>;
 
