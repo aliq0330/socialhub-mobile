@@ -31,7 +31,7 @@ import { areaById, islandAt, islandSpot, plotAt, reachOf, VENUE_SPOTS, ZONES, ty
 import { bestArea, looksOf, nearAreas, plotUnder, type Preview } from '../engine/plots';
 import { useBuilding } from '../hooks/useBuilding';
 import { useLand } from '../hooks/useLand';
-import { areaName, islandName } from '../names';
+import { areaName, buildingName, islandName } from '../names';
 import { topOf } from '../rendering/homeModels';
 import type { MapRenderer } from '../rendering/mapRenderer';
 
@@ -174,7 +174,8 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
           const b = buildings.get(`${id}:${p.no}`);
           const inside = (homes.get(id) ?? []).reduce((n, h) => n + (h.no === p.no ? h.people : 0), 0);
           const picture = b?.community?.avatarPath ? (pictures[b.community.avatarPath] ?? null) : null;
-          if (b) out.push({ ...at, kind: 'building', y: p.y + topOf(look.look), title: b.name, picture, note: String(inside), wide: Math.min(130, letters(b.name, 7)) + 44 + (inside ? 26 : 0) });
+          const name = b ? buildingName(t, b.name) : '';
+          if (b) out.push({ ...at, kind: 'building', y: p.y + topOf(look.look), title: name, picture, note: String(inside), wide: Math.min(130, letters(name, 7)) + 44 + (inside ? 26 : 0) });
         } else if (look?.kind === 'free') {
           const price = placePrice(state, p.no);
           const title = price > 0 ? formatNumber(price) : t('map.sign.free');
@@ -478,6 +479,7 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
         picture={building?.community?.avatarPath ? (pictures[building.community.avatarPath] ?? null) : null}
         me={me.userId}
         mine={mine}
+        myPlace={where(mine)}
         built={built}
         homesOn={homesOn}
         chatOn={chatOn}

@@ -397,6 +397,8 @@ export default {
     building_ok: '{{building_name}} binasındaki isteğin onaylandı',
     building_joined: '{{friend_name}} {{building_name}} binasına taşındı',
     building_leave: '{{building_name}} sakinleri ayrılmanı istedi, {{days}} günün var. Evin sende kalır',
+    building_no: 'Kat isteğin bu kez kabul edilmedi',
+    building_club: '{{building_name}} yalnız topluluk üyelerinin, {{days}} günün var. Evin sende kalır',
     building_manager: '{{building_name}} binasının yönetimi sana geçti',
     level_up: '{{level}}. seviyeye ulaştın',
     followed_tag_post: '{{sender_name}} #{{tag}} etiketiyle paylaştı',

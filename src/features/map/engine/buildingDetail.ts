@@ -1,13 +1,16 @@
 /** One building in detail: its bell panel, who may live there and what was agreed. Pure. */
-import { BALCONIES, basis, kindOf, list, MOST_FLOORS, num, obj, text, WINDOWS, type Building } from './buildings.ts';
+import { BALCONIES, basis, kindOf, leaveWhyOf, list, MOST_FLOORS, num, obj, text, WINDOWS, type Building, type LeaveWhy } from './buildings.ts';
 import { neighboursOf, type Neighbour } from './land.ts';
 
 export interface Flat extends Neighbour {
   floor: number;
   balcony: number;
   windows: number;
-  /** Voted out: the day this person has to leave. */
+  /** Since when they have the floor, as the server writes it; a vote names it. Empty for somebody who does not live here. */
+  since: string;
+  /** The day this person has to leave, and why. */
   leaveAt: string | null;
+  leaveWhy: LeaveWhy;
   votes: number;
   voted: boolean;
 }
@@ -34,6 +37,8 @@ export interface BuildingDetail extends Omit<Building, 'flats'> {
   /** What was agreed about me so far. `ok`: the manager has said yes. */
   deal: { kind: 'invite' | 'ask'; ok: boolean } | null;
   deals: readonly Applicant[];
+  /** For the manager of a community's building: my friends who are members; only they can be invited. null = everybody can. */
+  clubFriends: ReadonlySet<string> | null;
 }
 
 export function buildingDetailOf(v: unknown): BuildingDetail | null {
@@ -53,7 +58,9 @@ export function buildingDetailOf(v: unknown): BuildingDetail | null {
       floor: num(flats[i]!.floor, MOST_FLOORS - 1),
       balcony: num(flats[i]!.balcony, BALCONIES.length - 1),
       windows: num(flats[i]!.windows, WINDOWS.length - 1),
+      since: text(flats[i]!.since) ?? '',
       leaveAt: text(flats[i]!.leave_at),
+      leaveWhy: leaveWhyOf(flats[i]!.leave_why),
       votes: num(flats[i]!.votes, MOST_FLOORS),
       voted: flats[i]!.voted === true,
     })),
@@ -62,6 +69,7 @@ export function buildingDetailOf(v: unknown): BuildingDetail | null {
     full: r.full === true,
     offer: typeof offer.floor === 'number' ? { floor: offer.floor, fresh: offer.new === true, cost: num(offer.cost, 1e9) } : null,
     deal: typeof deal.kind === 'string' ? { kind: kindOf(deal.kind), ok: deal.ok === true } : null,
+    clubFriends: Array.isArray(r.club_friends) ? new Set(r.club_friends.filter((x): x is string => typeof x === 'string')) : null,
     deals: list(r.deals).map(obj).filter((d) => typeof obj(d.person).id === 'string').map((d) => {
       const p = obj(d.person);
       return { person: { id: String(p.id), name: text(p.display_name) ?? text(p.username) ?? '', username: text(p.username) ?? '', avatarUrl: text(p.avatar_url) }, kind: kindOf(d.kind), ok: d.ok === true, floor: typeof d.floor === 'number' ? d.floor : null };

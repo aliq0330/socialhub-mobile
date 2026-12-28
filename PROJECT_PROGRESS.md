@@ -2293,13 +2293,40 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Denendi:** `tsc` temiz; `npm test` 3207 geçti, 0 kaldı (3 yeni); `i18n:check` 63/63; ESLint 0 hata; web derlemesi headless Chromium'da dokunmatik olarak (390x420, Ayarlar > Cam efekti): içerik kaydı, kısa çekişte açık kaldı, uzun ve hızlı çekişte, dışarı dokununca ve çarpıyla kapandı.
 - **Denenmedi:** iPhone ve Android; "Oyun seç" ve `scroll` eklenen pencereler tek tek açılmadı. iOS'a özgü kilitlenme web'de zaten görülmez.
 
-## 10gn. Uygulama içinde paylaşma mockup'ı: dört yön (2026-12-28, dal `claude/peaceful-maxwell-siy8mt`, sahibin isteği: "bunun için örnek mockuplar yap tuvale 3-4 farklı yön göster")
-- **Durum:** `IN_PROGRESS` (yalnız tasarım, uygulama kodu değişmedi; sahibin yön seçmesi bekleniyor). **Yerine geçildi: sahibi A'yı seçti, bölüm 10go.**
+## 10gn. Ev, arsa, apartman ve taşınma denetimi (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin isteği: "her olayı her detayı hesapla, her kombinasyonu uygula, bana hata bul")
+- **Durum:** yalnız denetim. Hatalar ve eksikler sonra bölüm 10go'de kapatıldı.
+- **Nasıl:** bütün migration'ların uygulandığı yerel Postgres 16'da 10 durum x 17 eylem (170 kombinasyon, ret edilen hiçbir işlem para almadı ya da yer değiştirmedi); 4 x 3000 rastgele adım ve 17 değişmez kural; 12 kullanıcıyla 35 sn aynı anda işlem; aynı veritabanına bağlı web derlemesinde telefon boyutunda altı hesapla ekranlar. Mevcut testler: homes 60, land 87, buildings 74, home_street 21, harita ve ev birim testleri 143: hepsi geçti (bu hataları görmüyorlar).
+- **Sağlam:** aynı yere iki kişi giremiyor, bir kişinin iki yeri olmuyor, boş ya da yöneticisiz bina kalmıyor, cüzdan deftere uyuyor, eksi jeton yok.
+- **Hatalar:**
+  1. Oyla çıkarılan kişi 14 gün içinde kendisi taşınırsa 250 jeton ödüyor (jetonu yoksa taşınamıyor); ekran "taşınma ücreti ödemezsin" diyor. Ücret yalnız `land_sweep` çıkarınca kalkıyor.
+  2. Adını gizleyen, profili kapalı ya da karşıdakini engellemiş kurucunun adı, isimsiz binada herkese görünüyor (`_building_name`; harita levhası ve sayfa). RULES.md P.5'e aykırı.
+  3. Oylama yalnız oy anında sayılıyor: yeni komşu gelip çoğunluk kalmayınca çıkarma sürüyor (2 oy, gereken 3, kişi yine çıkarıldı); biri ayrılıp çoğunluk oluşunca süre hiç başlamıyor.
+  4. Bütün komşularını engelleyen sakin zil panelinde isimsiz ve dokunulamaz: ona oy verilemiyor (`BuildingSheet.tsx`, `Bell`).
+  5. Onay beklerken bina dolarsa kart "Vazgeç" göstermiyor; haritadaki çağrı 14 güne kadar kalıyor ve arkasındaki öteki daveti gizliyor (`AgreementCard.tsx`, `DealBanner.tsx`).
+  6. Daireye taşınma kartı eldeki arsanın boşalacağını söylemiyor; 1200 jetonluk arsa uyarısız ve iadesiz gidiyor (arsadan arsaya taşınmada uyarı var).
+  7. Topluluk binası: atılan yönetici yönetmeye, atılan ya da ayrılan üye oturmaya devam ediyor; topluluk kapanınca bina sonsuza dek yeni sakin alamıyor.
+  8. Yönetici, engellendiği kişinin isteğini onaylayabiliyor ve engelleyene bildirim gidiyor.
+  9. Eski yöneticinin verdiği onay yeni yöneticiye sorulmadan geçerli kalıyor; 14 gün istekten sayıldığı için geç gelen onay hemen silinebiliyor.
+  10. Küçük: dolu binada fazladan onay verilebiliyor; ret edilen haber almıyor; aynı gün ikinci davet bildirim üretmiyor; üye olmayan arkadaş topluluk binasına çağrılabilir görünüp "Bu şu an mümkün değil" veriyor; kurucu taşınınca isimsiz bina onun adını taşıyor; oy ve ayrılma aynı anda olursa kilitlenme (ağır yükte 15 kez, veri bozulmadı); ayrılırken aynı anda sohbeti açan kişi grupta kalabiliyor.
+- **Eksikler (hiç yapılmamış):** tek başına kalan kişi binayı eve çeviremiyor (bırakıp aynı yeri geri almak 1200 jetonluk arsada 1450 jeton); bina içinde kat değiştirme yok; yöneticiliği devretme yok; daireye taşınırken adını gizleme sorulmuyor.
+- **Doğrulanması gerekiyor:** canlı veritabanındaki gerçek ev ve bina sayıları (okuma isteği yetki hatası verdi), telefon, gerçek hesaplar.
+
+## 10go. Taşınma düzeltmeleri ve dört yeni özellik (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin isteği ve birleştirme onayı: "Hepsini önerilerinle yap ... yaptıktan sonra merge et")
+- **Durum:** `CODE_COMPLETE`; migration `20270223000000_moving.sql` birleştirmeyle uygulanır. Telefonda **denenmedi**.
+- **Düzelen:** 10gn'deki dokuz hata ve küçükler. Çıkarılan kişi hiçbir yoldan ücret ödemiyor; oylar her giriş, çıkış ve oyda yeniden sayılıyor; gizli yöneticinin adı isimsiz binada görünmüyor; adı görünmeyen komşuya oy verilebiliyor; dolu binanın anlaşmasından vazgeçilebiliyor ve haritayı kapatmıyor; taşınma kartı boşalacak yeri ve değerini söylüyor; topluluktan ayrılana 14 gün, yönetici üye olmak zorunda, kapanan topluluğun binası normal bina; engelleyene ve dolu binaya onay yok; onay yöneticiyle birlikte biter, 14 gün onaydan sayılır; ret bildiriliyor.
+- **Sahibin kabul ettiği iki öneri:** çoğunluk bir kez oluştuysa sonradan taşınan komşu kararı bozmaz; topluluktan çıkana 14 gün.
+- **Yeni:** tek başına kalan binayı eve çevirir; binada boş daireye geçiş; yönetimi devretme; taşınırken "adımı gizle".
+- **Kendi denememde çıkan:** ilk kilit düzeni kilitlenmeleri artırdı (15 yerine 47); yer değişiklikleri tek kilitle sıraya alındı, 12 eşzamanlı kullanıcıyla 0 kilitlenme ve daha çok işlem. Kısıtlı yönetici onay verebiliyordu, kapatıldı. İkinci turda (birleştirmeden önce) bulunup düzeltilen: taşınma düğmesi kartın altında görünmüyordu; bir binadaki hata yazısı öbür binada kalıyordu; üyelikten çıkan kişi eski anlaşmasını silemiyordu; adını göremediği binanın bildirimi baştan eksik yazılıyordu; iki yeni bildirimin simgesi yoktu.
+- **Denendi (yerel Postgres 16):** `local_moving.py` 61/61 (yeni, CI'da), homes 60, land 87, buildings 74, home_street 21, hepsi geçti; 170 kombinasyon 0 beklenmeyen; 3 x 1500 rastgele adımda bozulan kural yok; geri alma eski fonksiyonları birebir getiriyor. Web derlemesinde 10 hesapla yeni düğmeler kullanıldı.
+- **Denenmedi:** iPhone, Android, gerçek hesaplar, canlı veritabanındaki mevcut binalar.
+
+## 10gp. Uygulama içinde paylaşma mockup'ı: dört yön (2026-12-28, dal `claude/peaceful-maxwell-siy8mt`, sahibin isteği: "bunun için örnek mockuplar yap tuvale 3-4 farklı yön göster")
+- **Durum:** `IN_PROGRESS` (yalnız tasarım, uygulama kodu değişmedi; sahibin yön seçmesi bekleniyor). **Yerine geçildi: sahibi A'yı seçti, bölüm 10gq.**
 - **Bulgu:** gönderi, etkinlik, oyun sonucu, grup kodu ve sohbet/topluluk davetindeki paylaş düğmeleri yalnız telefonun paylaşma ekranını açıyor (`Share.share`; webde gönderi bağlantısı kopyalanır). Uygulama içi sohbete gönderme yok. Listedeki gönderi kartında görünen bir paylaş düğmesi de yok, yalnız basılı tutma menüsünde.
 - **Tuval:** https://claude.ai/artifact/D1Mbye6fP6poH5LxageUAM (sahibine özel). A kişi seçilen alt pencere, B kartın içinde tek dokunuşluk şerit, C tam sayfa liste, D "Nereye?" (sohbet, akış, topluluk, oda); ayrıca sohbetteki kartlar (gönderi, etkinlik, oyun sonucu, göremeyen kişi).
 - **Doğrulama:** ekranlar masaüstünde görüntülendi, yüklenen resimler bu kontrolde görünmedi. Telefonda denenmedi.
 
-## 10go. Uygulama içinde paylaşma: A yönü (2026-12-28, dal `claude/peaceful-maxwell-siy8mt`, sahibin isteği ve birleştirme onayı: "Peki a yönüü uygulamaya geçir ve merge et")
+## 10gq. Uygulama içinde paylaşma: A yönü (2026-12-28, dal `claude/peaceful-maxwell-siy8mt`, sahibin isteği ve birleştirme onayı: "Peki a yönüü uygulamaya geçir ve merge et")
 - **Yapılan:** gönderi, etkinlik ve oyun sonucundaki paylaş düğmeleri artık tek pencereyi açıyor (`ShareSheet`): kişi ve grup seçimi (en fazla 5), arama, not, gönder; altında bağlantı ve telefonun paylaşma ekranı. Listedeki gönderi kartına gönder simgesi eklendi. Sohbette kart olarak görünür (`SharedPostCard`, `SharedEventCard`, `SharedResultCard`); göremeyen kişi gönderinin kime ait olduğunu da görmez. Kural: RULES.md I.16, belge: `docs/CHAT-ARCHITECTURE.md`.
 - **Veritabanı:** değişiklik yok, mevcut `send_message` kullanılıyor.
 - **Durum:** `BACKEND_CONNECTED` (mevcut servisler). Masaüstü Chromium'da demo veriyle denendi: seç, not yaz, iki sohbete gönder, sohbette kart; 390 ve 320 genişlik.
@@ -2307,6 +2334,24 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bilinen:** eski sürümdeki kişi kart yerine bağlantıyı ve kısa cümleyi görür. Yarış ve Rüzgâr Kuryeleri'nin kendi sonuç ekranlarında paylaş düğmesi yok. Oyun sonucu kartı gönderenin beyanıdır, sunucu doğrulamaz.
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz yirmi sekizinci kayıt)
+- **Görev:** Uygulama içinde paylaşma, A yönü (bölüm 10gq).
+- **Önemli dosyalar:** `src/features/chat/{components/ShareSheet.tsx,domain/share.ts}`, `src/features/{social,events,games}/components/Shared*Card.tsx`, `RULES.md` I.16
+- **Son durum:** bölüm 10gq; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz yirmi yedinci kayıt)
+- **Görev:** Taşınma düzeltmeleri ve dört yeni özellik (bölüm 10go).
+- **Önemli dosyalar:** `supabase/migrations/20270223000000_moving.sql`, `supabase/verification/local_moving.py`, `src/features/map/components/{AgreementCard,BuildingSheet,ManageBuilding,DealBanner,PlotSheet}.tsx`
+- **Son durum:** bölüm 10go; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz yirmi altıncı kayıt)
+- **Görev:** Ev, arsa, apartman ve taşınma denetimi (bölüm 10gn); kod değişmedi.
+- **Önemli dosyalar:** `supabase/migrations/20270113000000_buildings.sql`, `src/features/map/components/`
+- **Son durum:** bölüm 10gn; bulunan hatalar düzeltilmedi, sahibin kararı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi beşinci kayıt)
 - **Görev:** Alt pencereler kayıyor ve çekerek kapanıyor (bölüm 10gm).
 - **Önemli dosyalar:** `src/shared/components/{Sheet.tsx,sheetDrag.ts}`, `RULES.md` C.15

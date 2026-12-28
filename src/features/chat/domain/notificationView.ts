@@ -51,6 +51,8 @@ const LOOKS: Record<string, NotificationLook> = {
   building_ok: { icon: 'building', accent: 0 },
   building_joined: { icon: 'building', accent: 0 },
   building_leave: { icon: 'building', accent: 0 },
+  building_no: { icon: 'building', accent: 0 },
+  building_club: { icon: 'building', accent: 0 },
   building_manager: { icon: 'building', accent: 0 },
   wedding_proposal: { icon: 'heart', accent: 2 },
   wedding_accepted: { icon: 'heart', accent: 2 },
@@ -71,6 +73,14 @@ const LOOKS: Record<string, NotificationLook> = {
   report_update: { icon: 'shield', accent: 'neutral' },
   appeal_decided: { icon: 'shield', accent: 'neutral' },
 };
+
+/** What the sentence is filled with. A building without a name that the reader may know (its manager blocked them, say) is called what the map calls it. */
+export function notificationWords(params: Readonly<Record<string, unknown>>, unnamedBuilding: string): Record<string, string> {
+  const words: Record<string, string> = {};
+  for (const [k, v] of Object.entries(params)) words[k] = typeof v === 'string' || typeof v === 'number' ? String(v) : '';
+  if ('building_name' in words && !words.building_name) words.building_name = unnamedBuilding;
+  return words;
+}
 
 export function notificationLook(type: string): NotificationLook {
   return LOOKS[type] ?? { icon: 'notifications-outline', accent: 'neutral' };
@@ -109,6 +119,8 @@ export function notificationRoute(n: Pick<ChatNotification, 'type' | 'params' | 
     case 'building_ok':
     case 'building_joined':
     case 'building_leave':
+    case 'building_no':
+    case 'building_club':
     case 'building_manager':
       return id('building_id') ? ROUTES.worldBuilding(id('building_id')!) : ROUTES.world;
     case 'wedding_proposal':

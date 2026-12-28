@@ -60,23 +60,25 @@ Prices may be changed with SQL (`land_areas`, `land_styles`, `economy_settings`)
 Until the migration has run, the neighbourhoods say "Araziler yakında" and nothing else changes.
 
 ## Apartment buildings
-Server: `supabase/migrations/20270113000000_buildings.sql` (rollback beside it, check: `supabase/verification/local_buildings.py`, also in CI). App: `engine/buildings.ts`, `buildingDetail.ts`, `rendering/buildingModels.ts`, `hooks/useBuilding.ts`, `components/{BuildingSheet,AgreementCard,ManageBuilding,FoundSheet,DealBanner}.tsx`.
+Server: `supabase/migrations/20270113000000_buildings.sql`, then `20270223000000_moving.sql`, which holds the current text of nearly every function (rollbacks beside them; checks `supabase/verification/local_{buildings,moving}.py`, also in CI). App: `engine/buildings.ts`, `buildingDetail.ts`, `rendering/buildingModels.ts`, `hooks/useBuilding.ts`, `components/{BuildingSheet,AgreementCard,ManageBuilding,FoundSheet,DealBanner}.tsx`.
 
 | What | How |
 | --- | --- |
 | Making one | Whoever has a plot taps "Apartman yap" (free) and lives on the ground floor. Four shapes, ten colours, a name. The choice stands on the map behind the sheet |
 | Floors | `land_buildings` + one row of `land_claims` per floor (`building_id`, `floor` 0..6): one person has one place, a house or a floor. At most 7; built floors stay, an empty one has closed shutters |
-| The agreement | `land_deals`: the manager invites (friends, or members of the community) or says yes to somebody who asked; then that person moves in with their own tap. Without both nothing happens. 14 days old ones fade away |
+| The agreement | `land_deals`: the manager invites (friends, or members of the community) or says yes to somebody who asked; then that person moves in with their own tap. Without both nothing happens. It ends 14 days after the yes, and with the manager who gave it: a new one decides anew. A yes needs a free floor; if the building fills up meanwhile the call on the map goes and the card can be declined. The card says what the person gives up by moving and asks whether to hide the name |
 | Price | half of the place (free in ordinary neighbourhoods), plus the moving fee for whoever had a place before. Everybody pays only their own floor, to the game; no coins between people |
 | Own outside | every floor chooses its windows (5) and balcony (5, not on the ground floor); the inside is the person's home |
 | Bells | the sheet lists every floor from the top: who lives there, whether somebody is in, go in or knock. At night only floors with people at home are bright. The profile rules hold, but neighbours of one building know each other |
-| Putting somebody out | more than half of all residents have to vote (`land_votes`), then 14 days; below half it is called off. The person keeps the home and pays no fee for the next place |
+| Putting somebody out | more than half of all residents have to vote (`land_votes`), then 14 days (`leave_at`, `leave_why = 'vote'`). Counted again whenever somebody votes, comes or goes (`_building_settle`); neighbours who came after the majority do not save the person. A neighbour whose name one may not see can be voted about too (`building_vote_at`: floor + since when). The person keeps the home and pays no fee for the next place, also when they go before the day |
 | Leaving | the building stays while anybody lives there; the longest resident becomes manager; the last one frees the plot (`_building_left`, a trigger, so every way out is covered) |
-| Community building | made by an owner or admin; only members live there; name, picture and emblem on it. When it is full the sheet shows free plots nearby, where an admin with a plot can make the second one |
+| Community building | made by an owner or admin; only members live there; name, picture and emblem on it. Whoever is no member any more has 14 days (`leave_why = 'club'`), called off when they come back; its manager must be a member. Without any member left, or when the community is closed, it is an ordinary building. When it is full the sheet shows free plots nearby, where an admin with a plot can make the second one |
 | Chat | an ordinary group, made when the first resident opens it; everybody comes in with their own tap |
-| Notifications | `building_invite`, `_ask`, `_ok`, `_joined`, `_leave`, `_manager`; they open `/world?building=<id>` |
+| Name | its own, else that of its manager, and only for those who may know that name (`_building_name(b, me)`); otherwise "Apartman" |
+| Changing one's mind | another empty floor of the building (`building_floor`), the management to a neighbour (`building_hand_over`), a building with one person back to a house (`building_dissolve`): all free |
+| Notifications | `building_invite`, `_ask`, `_ok`, `_no`, `_joined`, `_leave`, `_club`, `_manager`; they open `/world?building=<id>` |
 
-The roof terrace belongs to everybody but is only a picture on the map: one cannot walk there yet. Two people cannot buy one floor: every change locks its plot first.
+The roof terrace belongs to everybody but is only a picture on the map: one cannot walk there yet. Changes of places wait for each other (one lock for the whole map, `_land_lock`; order: wallet, this lock, rate limits), so two people cannot get one floor and nothing gets stuck.
 
 ## Rules
 - No picture files and no downloads: everything on the map is made by code from the layout. (An Expo update carries at most 1000 files.)

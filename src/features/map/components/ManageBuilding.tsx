@@ -7,19 +7,23 @@ import { Avatar, Button, IconButton, ListGroup, ListRow, LoadMore, Notice, Text,
 
 import type { BuildingDetail } from '../engine/buildingDetail';
 import type { BuildingActions } from '../hooks/useBuilding';
-import { floorName } from '../names';
+import { buildingName, floorName } from '../names';
 import { BuildingLooks } from './BuildingLooks';
 
 /** For whoever manages the building: who wants a floor, whom to invite, and how the building looks. */
 export function ManageBuilding({ b, actions }: { b: BuildingDetail; actions: BuildingActions }) {
   const t = useT();
-  const { answer, invite, change } = actions;
+  const { answer, invite, change, handOver } = actions;
+  const [heir, setHeir] = useState<string | null>(null);
+  // neighbours who may stay and whom I may see
+  const heirs = b.flats.flatMap((f) => (f.owner && !f.mine && !f.leaveAt ? [{ ...f.owner, floor: f.floor }] : []));
+  const next = heirs.find((h) => h.id === heir) ?? null;
   const friends = useFriends();
   const [name, setName] = useState(b.ownName ?? '');
   const typed = name.trim();
   const here = new Set([...b.flats.flatMap((f) => f.owner?.id ?? []), ...b.deals.map((d) => d.person.id)]);
-  const others = (friends.data ?? []).filter((f) => !here.has(f.userId));
-  const wrong = answer.error ?? invite.error ?? change.error;
+  const others = (friends.data ?? []).filter((f) => !here.has(f.userId) && (b.clubFriends === null || b.clubFriends.has(f.userId)));
+  const wrong = answer.error ?? invite.error ?? change.error ?? handOver.error;
   const busy = answer.isPending ? answer.variables.person : invite.isPending ? invite.variables : null;
   return (
     <>
@@ -54,7 +58,7 @@ export function ManageBuilding({ b, actions }: { b: BuildingDetail; actions: Bui
           ))}
         </ListGroup>
       ) : friends.hasNextPage ? null : (
-        <Text tone="secondary">{t('map.building.nobodyToInvite')}</Text>
+        <Text tone="secondary">{t(b.clubFriends ? 'map.building.nobodyInClub' : 'map.building.nobodyToInvite')}</Text>
       )}
       {b.full ? null : <LoadMore query={friends} compact />}
       {b.community && !b.full ? (
@@ -63,8 +67,23 @@ export function ManageBuilding({ b, actions }: { b: BuildingDetail; actions: Bui
         </Text>
       ) : null}
       <BuildingLooks shape={b.shape} colour={b.colour} onChange={(c) => change.mutate(c)} />
-      <TextField label={t('map.building.name')} value={name} onChangeText={setName} maxLength={40} placeholder={b.name} returnKeyType="done" />
+      <TextField label={t('map.building.name')} value={name} onChangeText={setName} maxLength={40} placeholder={buildingName(t, b.name)} returnKeyType="done" />
       {typed !== (b.ownName ?? '') && [...typed].length > 1 ? <Button compact variant="secondary" icon="check" label={t('map.building.saveName')} loading={change.isPending} onPress={() => change.mutate({ name: typed })} /> : null}
+      {heirs.length > 0 ? (
+        <ListGroup title={t('map.building.handOver')}>
+          {heirs.map((h) => (
+            <ListRow key={h.id} leading={<Avatar name={h.name} userId={h.id} uri={h.avatarUrl} size={40} />} title={h.name} subtitle={floorName(t, h.floor)} onPress={() => setHeir(h.id === heir ? null : h.id)} />
+          ))}
+        </ListGroup>
+      ) : null}
+      {next ? (
+        <>
+          <Text variant="caption" tone="secondary" accessibilityLiveRegion="polite">
+            {t('map.building.handOverNote', { name: next.name })}
+          </Text>
+          <Button compact icon="check" label={t('map.building.handOverYes', { name: next.name })} loading={handOver.isPending} onPress={() => handOver.mutate(next.id)} />
+        </>
+      ) : null}
     </>
   );
 }
