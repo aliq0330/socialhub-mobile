@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import type { ComponentType } from 'react';
-import { ScrollView, Share, View } from 'react-native';
+import { useState, type ComponentType } from 'react';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
@@ -19,6 +19,7 @@ import { gameName, headlineText, personName } from '../labels';
 import { gamesService } from '../services';
 
 import { BondGains } from './BondCard';
+import { ResultShareSheet } from './ResultShareSheet';
 import { ResultStage, RewardSummary, type PodiumEntry } from './ResultSummary';
 
 const createStyles = (t: Theme) => ({
@@ -43,10 +44,7 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
   const duration = results[0]?.durationSeconds ?? 0;
   const reward = useGameReward(mine ? session?.id : null).data ?? null;
 
-  const share = () => {
-    if (!mine) return;
-    void Share.share({ message: t('games.results.shareText', { score: mine.score, rank: mine.rank, game: gameName(room.gameId) }) });
-  };
+  const [sharing, setSharing] = useState(false);
   // Back to the waiting room is the host's call (server: game_rematch); alone in the room, playing again starts straight away.
   const toLobby = () => void run(() => gamesService.rematch(room.id));
   const again = async () => {
@@ -65,7 +63,7 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
   return (
     <View style={styles.root}>
       <View style={[styles.top, { paddingTop: insets.top }]}>
-        <NavBar title={t('games.results.screenTitle')} onBack={() => router.dismissTo(ROUTES.games)} right={mine ? <IconButton icon="share" label={t('games.results.share')} onPress={share} /> : undefined} />
+        <NavBar title={t('games.results.screenTitle')} onBack={() => router.dismissTo(ROUTES.games)} right={mine ? <IconButton icon="share" label={t('games.results.share')} onPress={() => setSharing(true)} /> : undefined} />
       </View>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <ResultStage title={title} subtitle={subtitle} entries={podium} />
@@ -93,6 +91,8 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
         {reward && session?.id ? <SessionRewardFeedback sessionId={session.id} /> : null}
         {isHost ? null : <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>{t('games.results.waitRematch')}</Text>}
       </ScrollView>
+
+      {mine ? <ResultShareSheet visible={sharing} onClose={() => setSharing(false)} gameId={room.gameId} rank={mine.rank} players={results.length} score={mine.score} /> : null}
 
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
         <Button label={t('games.results.toLobby')} variant="secondary" flex onPress={isHost ? toLobby : () => router.dismissTo(ROUTES.games)} />

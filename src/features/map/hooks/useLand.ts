@@ -75,7 +75,7 @@ export function useLand(near: readonly string[], focused: boolean) {
   const done = () => void (request.current = { of: '', id: '' });
 
   const take = useMutation({
-    mutationFn: (v: { area: string; no: number; expected: number }) => need(service.take(v.area, v.no, requestFor(`${v.area}:${v.no}:${v.expected}`), v.expected)),
+    mutationFn: (v: { area: string; no: number; expected: number; hide: boolean | null }) => need(service.take(v.area, v.no, requestFor(`${v.area}:${v.no}:${v.expected}`), v.expected, v.hide)),
     onSuccess: (next) => {
       done();
       settle(next);

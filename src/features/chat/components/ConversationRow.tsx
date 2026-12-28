@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { formatDate, formatTime, useT } from '@/core/i18n';
@@ -5,6 +6,7 @@ import { Avatar, Icon, IconBox, Text, toneIndex } from '@/shared/components';
 import { useTheme } from '@/core/theme';
 
 import { roomInviteIn } from '../domain/roomInvite';
+import { shareIn } from '../domain/share';
 import type { ChatMessage, Conversation } from '../types';
 
 /** What stands for a message without words: "Photo", "Voice message"... */
@@ -13,9 +15,20 @@ export function useMessageKind() {
   return (m: Pick<ChatMessage, 'type'>): string => (m.type === 'image' ? t('messages.list.previewPhoto') : m.type === 'video' ? t('messages.list.previewVideo') : m.type === 'audio' ? t('messages.list.previewVoice') : m.type === 'file' ? t('messages.list.previewFile') : '');
 }
 
+/** The words of a message in one line. What travels as a link and is drawn as a card is named ("Post", "Room invite"). */
+export function useMessageWords() {
+  const t = useT();
+  return useCallback((content: string | null | undefined): string => {
+    const share = shareIn(content);
+    if (share) return share.kind === 'post' ? t('messages.share.kindPost') : share.kind === 'event' ? t('messages.share.kindEvent') : t('messages.share.kindGame');
+    return roomInviteIn(content) ? t('messages.list.previewRoomInvite') : (content ?? '');
+  }, [t]);
+}
+
 /** One-line preview: "You:" or, in a group, the writer's name in front of it. Media shows its kind. */
 export function usePreview(me: string | null) {
   const t = useT();
+  const words = useMessageWords();
   return (c: Conversation): string => {
     const body = (() => {
       switch (c.lastMessageType) {
@@ -24,7 +37,7 @@ export function usePreview(me: string | null) {
         case 'audio': return t('messages.list.previewVoice');
         case 'file': return t('messages.list.previewFile');
         case 'game_invite': return t('messages.list.previewGameInvite', { name: c.lastMessagePreview ?? '' });
-        default: return roomInviteIn(c.lastMessagePreview) ? t('messages.list.previewRoomInvite') : (c.lastMessagePreview ?? t('messages.list.noMessagesYet'));
+        default: return words(c.lastMessagePreview) || t('messages.list.noMessagesYet');
       }
     })();
     if (c.lastMessageType === null || c.lastMessageType === 'system') return body;

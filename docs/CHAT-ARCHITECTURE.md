@@ -60,6 +60,13 @@ expo-media-library, `hooks/usePhotoLibrary.ts`). Permission is asked only by its
 message each (`useChatRoom.sendAll`: all shown at once, sent one after another). HEIC becomes JPEG and the longer side at most 2560 (`openPhoto`). No grid on the
 web and in Expo Go on Android (its permission call throws): the panel then has the four buttons only, the first opens the system's picker.
 
+## Sharing into a chat
+`ShareSheet` (exported from `chat/public`) takes a `ChatShare` (post, event or game result), the sentence for chats without the card, a preview and what other apps get.
+- Who can be chosen (`shareTargets`): my chats as the list has them, then friends without a chat (opened with `startDirect` on sending); blocked people and channels are left out. Five at most, because a card and a note each are ten messages and `chat_limits.message_burst` is ten in ten seconds.
+- Sent with the ordinary `send_message`: first the card message, then the note. Message ids are kept per person while the sheet is open, so trying again makes no second message; who was reached is let go and only the others stay chosen.
+- Drawn through the extension point `chat.shareCard` by `social`, `events` and `games`. If that module is off, the text stays. Lists, replies, search and notifications name the share (`useMessageWords`) instead of showing the link.
+- A game result is what the sender's app wrote into the link, not a proof: nothing is counted from it.
+
 ## Info page and the look of a chat
 Migration `20270127000000_chat_together.sql`. A tap on the name at the top of a chat opens `/chat/info/[id]` (`ChatInfoScreen`): `DirectInfoScreen` for two people
 (customise, profile, mute, options with pin, archive, block and report; counts, the games both finished, friends since), `GroupInfoScreen` for a group.

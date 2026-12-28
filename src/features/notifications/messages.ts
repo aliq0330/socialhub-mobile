@@ -47,6 +47,8 @@ export const NOTIFICATION_PARAMS = {
   building_ok: ['sender_name', 'building_name'],
   building_joined: ['friend_name', 'building_name'],
   building_leave: ['building_name', 'days'],
+  building_no: [],
+  building_club: ['building_name', 'days'],
   building_manager: ['building_name'],
   level_up: ['level'],
   followed_tag_post: ['sender_name', 'tag'],

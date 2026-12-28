@@ -1,5 +1,5 @@
 /** Land on the map as the app sees it: what is open, taken and mine, and what a plot costs. The server decides; this only reads and shows. Pure. */
-import { buildingsOf, dealsOf, type Building, type Deal } from './buildings.ts';
+import { buildingsOf, dealsOf, leaveWhyOf, type Building, type Deal, type LeaveWhy } from './buildings.ts';
 import { HOMES_AREAS, islandAt, MAIN_AREAS } from './layout.ts';
 
 export type StyleId = 'own' | 'cottage' | 'villa' | 'tower' | 'treehouse' | 'lighthouse' | 'dome' | 'castle';
@@ -33,7 +33,7 @@ export interface MyLand {
   miniVersion: number | null;
   homeVersion: number | null;
   /** My floor in an apartment building; null = a house of my own. */
-  flat: { building: string; floor: number; balcony: number; windows: number; leaveAt: string | null } | null;
+  flat: { building: string; floor: number; balcony: number; windows: number; leaveAt: string | null; leaveWhy: LeaveWhy } | null;
 }
 /** Where a friend lives. */
 export interface FriendHome {
@@ -86,7 +86,7 @@ const roofOf = (v: unknown) => Math.max(0, Math.min(ROOFS.length - 1, int(v)));
 export function myLandOf(v: unknown): MyLand | null {
   const m = obj(v);
   if (typeof m.area !== 'string') return null;
-  return { area: m.area, no: int(m.no), style: styleOf(m.style), roof: roofOf(m.roof), hidden: m.hidden === true, mini: m.mini ?? null, miniVersion: typeof m.mini_version === 'number' ? m.mini_version : null, homeVersion: typeof m.home_version === 'number' ? m.home_version : null, flat: typeof m.building === 'string' ? { building: m.building, floor: int(m.floor), balcony: int(m.balcony), windows: int(m.windows), leaveAt: typeof m.leave_at === 'string' ? m.leave_at : null } : null };
+  return { area: m.area, no: int(m.no), style: styleOf(m.style), roof: roofOf(m.roof), hidden: m.hidden === true, mini: m.mini ?? null, miniVersion: typeof m.mini_version === 'number' ? m.mini_version : null, homeVersion: typeof m.home_version === 'number' ? m.home_version : null, flat: typeof m.building === 'string' ? { building: m.building, floor: int(m.floor), balcony: int(m.balcony), windows: int(m.windows), leaveAt: typeof m.leave_at === 'string' ? m.leave_at : null, leaveWhy: leaveWhyOf(m.leave_why) } : null };
 }
 export function landMapOf(v: unknown): LandMap {
   const r = obj(v);
@@ -127,6 +127,13 @@ export function neighboursOf(v: unknown): Neighbour[] {
 export const placePrice = (a: AreaState, no: number): number => (a.frontFrom !== null && no >= a.frontFrom ? a.frontPrice : a.price);
 /** What I would pay for it now. */
 export const costOf = (land: Pick<LandMap, 'fee'>, a: AreaState, no: number): number => placePrice(a, no) + land.fee;
+/** What my place costs whoever takes it now: the coins I would not get back. A floor is half of the place; whoever lives in a building alone gives up all of it. */
+export function worthOf(land: Pick<LandMap, 'areas' | 'buildings'>, mine: Pick<MyLand, 'area' | 'no' | 'flat'>): number {
+  const a = land.areas.find((x) => x.id === mine.area);
+  if (!a) return 0;
+  const shared = mine.flat && (land.buildings.find((b) => b.id === mine.flat!.building)?.flats.length ?? 2) > 1;
+  return shared ? Math.floor(placePrice(a, mine.no) / 2) : placePrice(a, mine.no);
+}
 /** How many islands are open. */
 export const islandsOf = (land: Pick<LandMap, 'areas'> | undefined): number => Math.max(1, ...(land?.areas ?? []).map((a) => Number(/^i(\d+)/.exec(a.id)?.[1] ?? 1)));
 

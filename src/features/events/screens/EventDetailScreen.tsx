@@ -1,9 +1,11 @@
+import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Share, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCurrentUserId } from '@/features/account/public';
+import { ShareSheet } from '@/features/chat/public';
 import { ReportButton } from '@/features/moderation';
 import { mediaProvider } from '@/features/voice/public';
 import { ROUTES } from '@/core/config';
@@ -46,6 +48,7 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
   const venues = useVenueTypes();
   const people = useEventFaces(eventId, query.data !== undefined);
   const reminder = useEventReminder(eventId);
+  const [sharing, setSharing] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const event = query.data;
@@ -108,7 +111,8 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
     } else go();
   };
 
-  const share = () => void Share.share({ message: `${event.title} · ${formatDate(event.startsAt, 'long')} ${formatTime(event.startsAt)}` });
+  const when = `${formatDate(event.startsAt, 'long')} ${formatTime(event.startsAt)}`;
+  const link = Linking.createURL(`events/${event.id}`);
   const decline = event.myStatus === 'invited';
   const venue = venues.find((v) => v.definition.id === event.venueId)?.definition.name ?? event.venueId;
   const going = people.data ?? [];
@@ -121,7 +125,7 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
       <Photo source={event.coverImage ? { uri: event.coverImage } : venueCardArt(event.venueId)} style={styles.picture} accessibilityLabel={venue} accessible />
       <View style={[styles.floating, { top: insets.top + 4 }]}>
         <IconButton icon="chevron-left" variant="glass" label={t('common.shared.back')} onPress={back} />
-        <IconButton icon="send" variant="glass" label={t('events.detail.share')} onPress={share} />
+        <IconButton icon="send" variant="glass" label={t('events.detail.share')} onPress={() => setSharing(true)} />
       </View>
 
       <View style={styles.sheet}>
@@ -222,6 +226,15 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
           ) : null}
         </ScrollView>
       </View>
+
+      <ShareSheet
+        visible={sharing}
+        onClose={() => setSharing(false)}
+        share={{ kind: 'event', id: event.id }}
+        text={t('events.shared.text')}
+        preview={{ title: event.title, text: when, image: event.coverImage ? { uri: event.coverImage } : venueCardArt(event.venueId) }}
+        outside={{ message: `${event.title} · ${when} ${link}`, link }}
+      />
 
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         {reminder.available && event.status !== 'ended' && event.status !== 'cancelled' ? (

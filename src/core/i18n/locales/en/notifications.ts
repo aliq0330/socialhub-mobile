@@ -144,6 +144,14 @@ export default {
       title: 'You were asked to leave the building',
       body: 'Most people of {{building_name}} asked you to leave. You have {{days}} days, you keep your home',
     },
+    building_no: {
+      title: 'Your request for a floor was not accepted',
+      body: 'You can look at another building or choose a free plot',
+    },
+    building_club: {
+      title: 'You are leaving the building of the community',
+      body: '{{building_name}} is only for members of the community. You have {{days}} days, you keep your home',
+    },
     building_manager: {
       title: 'You are the building manager now',
       body: 'You now manage {{building_name}}',

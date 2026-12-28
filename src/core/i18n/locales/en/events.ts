@@ -29,6 +29,11 @@ export default {
     joining_one: '{{count}} person is going',
     joining_other: '{{count}} people are going',
   },
+  shared: {
+    text: 'shared an event on Catpa',
+    open: 'Open event',
+    unavailable: 'Event cannot be shown',
+  },
   categories: {
     communityMeeting: 'Community meeting',
     concert: 'Concert',

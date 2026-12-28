@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { useT } from '@/core/i18n';
 import { Avatar, Button, Chip, EmptyState, ErrorState, IconButton, ListGroup, ListRow, LoadingState, Screen, Sheet, Text, TextField } from '@/shared/components';
 
-import { shortWhen, useMessageKind } from '../components/ConversationRow';
+import { shortWhen, useMessageKind, useMessageWords } from '../components/ConversationRow';
 import { useConversationDetail } from '../hooks/chatQueries';
 import { chatServices } from '../services';
 import type { ChatMessage } from '../types';
@@ -55,7 +55,8 @@ export function ChatSearchScreen({ conversationId }: { conversationId: string })
   }, [conversationId, debounced, sender, range, mediaOnly, active]);
 
   const kindOf = useMessageKind();
-  const kind = (m: ChatMessage) => kindOf(m) || (m.content ?? '');
+  const words = useMessageWords();
+  const kind = (m: ChatMessage) => kindOf(m) || words(m.content);
   const ranges: Array<[Range, string]> = [['any', t('messages.search.anyTime')], ['day', t('messages.search.lastDay')], ['week', t('messages.search.lastWeek')], ['month', t('messages.search.lastMonth')]];
 
   return (

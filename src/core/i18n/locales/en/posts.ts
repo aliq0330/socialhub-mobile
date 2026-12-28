@@ -26,6 +26,10 @@ export default {
     delete: 'Delete post',
     report: 'Report',
     shareAction: 'Share',
+    send: 'Send',
+    chatText: 'shared a post on Catpa',
+    openPost: 'Open post',
+    media: 'Photo or video',
     copyLink: 'Copy link',
     linkCopied: 'Link copied',
     shareMessage: '{{name}} shared a post on Catpa: {{link}}',
@@ -41,6 +45,9 @@ export default {
     save: 'Save',
     comments_one: '{{count}} comment',
     comments_other: '{{count}} comments',
+  },
+  shared: {
+    closed: 'This post is not visible',
   },
   detail: {
     title: 'Post',

@@ -26,6 +26,7 @@ import type { PickedMedia } from '../services/pickedFiles';
 import type { ChatMessage, ConversationMember } from '../types';
 import { ChatWall } from './ChatWall';
 import { Composer } from './Composer';
+import { useMessageWords } from './ConversationRow';
 import { MessageActions, type MessageAction } from './MessageActions';
 import { MessageBox, MessageBubble } from './MessageBubble';
 import { ReportModal, type ReportReason } from './ReportModal';
@@ -66,6 +67,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const t = useT();
+  const words = useMessageWords();
   // The whole window: the wall stays still while the keyboard or the panel comes up.
   const screen = useWindowDimensions();
   const wall = look ? <ChatWall look={look} width={screen.width} height={screen.height} /> : <GlassBackdrop />;
@@ -190,12 +192,12 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
       <ConnectionBanner status={room.connection} demo={isDemoChat} />
       {pinned && channel ? (
         <View style={{ paddingHorizontal: 16, paddingBottom: 6 }}>
-          <Notice tone="info" icon="flag" message={t('messages.room.pinnedLine', { text: pinned.content ?? '' })} />
+          <Notice tone="info" icon="flag" message={t('messages.room.pinnedLine', { text: words(pinned.content) })} />
         </View>
       ) : pinned ? (
         <View style={styles.pinned}>
           <Text variant="captionStrong" tone="accent">{t('messages.room.pinnedMessage')}</Text>
-          <Text variant="caption" tone="secondary" numberOfLines={1} style={{ flex: 1 }}>{pinned.content ?? ''}</Text>
+          <Text variant="caption" tone="secondary" numberOfLines={1} style={{ flex: 1 }}>{words(pinned.content)}</Text>
         </View>
       ) : null}
       {notice ? <View style={{ padding: 12 }}><Notice tone="info" message={notice} /></View> : null}
