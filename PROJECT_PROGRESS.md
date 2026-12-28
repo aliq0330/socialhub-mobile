@@ -2286,7 +2286,20 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Test:** her kapağın saydam zeminli olduğunu denetleyen test (eski resimle kaldığı görüldü). `npm test` 3202 geçti, 0 kaldı; `tsc` temiz.
 - **Denenmedi:** telefon; kart uygulama içinde açılmadı, resim yalnız kart renginin üstünde ve kart boyunda görüldü.
 
+## 10gm. Alt pencereler kayıyor ve çekerek kapanıyor (2026-12-28, dal `claude/beautiful-franklin-7bejbr`, sahibin isteği ve birleştirme onayı: "Evet sorunları çöz ve merge et")
+- **Durum:** `CODE_COMPLETE`; migration yok. Telefonda **denenmedi**. Kural: RULES.md C.15.
+- **Sebep:** `Sheet` içeriği bir `Pressable` ile sarılıydı; iOS'ta React Native, saran görünüm dokunuşu almışsa listeyi kaydırmaz (`RCTScrollViewComponentView.mm`, `_shouldDisableScrollInteraction`). Pasif satır, başlık ya da boşluktan başlayan dokunuşlarda liste kilitleniyordu. Çizgi ise yalnız süstü. (Sebep kaynak koddan okundu, telefonda ölçülmedi.)
+- **Değişen:** kapatan alan pencerenin arkasında ayrı katman; çizgi ve başlık aşağı çekilince pencere parmağı izler, yeterince ya da hızlı çekilirse kapanır. İçeriği uzayabilen on pencereye `scroll` eklendi (oyuna davet, sohbette paylaş, nasıl oynanır, mağaza ürünü ve seti, okey yardım/oyuncu/sonuç, düğün, profil seçenekleri).
+- **Denendi:** `tsc` temiz; `npm test` 3207 geçti, 0 kaldı (3 yeni); `i18n:check` 63/63; ESLint 0 hata; web derlemesi headless Chromium'da dokunmatik olarak (390x420, Ayarlar > Cam efekti): içerik kaydı, kısa çekişte açık kaldı, uzun ve hızlı çekişte, dışarı dokununca ve çarpıyla kapandı.
+- **Denenmedi:** iPhone ve Android; "Oyun seç" ve `scroll` eklenen pencereler tek tek açılmadı. iOS'a özgü kilitlenme web'de zaten görülmez.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz yirmi beşinci kayıt)
+- **Görev:** Alt pencereler kayıyor ve çekerek kapanıyor (bölüm 10gm).
+- **Önemli dosyalar:** `src/shared/components/{Sheet.tsx,sheetDrag.ts}`, `RULES.md` C.15
+- **Son durum:** bölüm 10gm; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi dördüncü kayıt)
 - **Görev:** Rüzgâr Kuryeleri'nin kapağı (bölüm 10gl).
 - **Önemli dosyalar:** `assets/art/covers/subway.webp`, `docs/design/renkli-mockup/models.py`, `src/core/theme/__tests__/colorful.test.ts`

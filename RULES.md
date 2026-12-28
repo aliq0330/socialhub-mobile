@@ -67,6 +67,7 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 14. **A post looks the same everywhere (2026-12-28, owner's request):** the card of the Home tab is the only look of a post in a list: author, time and place, text, photo, like and comment
     buttons. Profiles (mine and others'), communities, tag pages and every future list draw posts through `PostList` (`src/features/social/components/`): no tiles, no compact or "quiet"
     variant, no option on `PostCard` that changes its look. A change to the card changes it everywhere at once. Only the post's own page (`detail`) differs. Kept by `social/__tests__/postLook.test.ts`.
+15. **Bottom sheets scroll and are pulled shut (2026-12-28).** Nothing pressable stands around the content of `Sheet`: on iOS a list inside a `Pressable` that took the touch (a switched-off row, a title, a gap) does not scroll; the area that closes it lies behind the sheet. The grabber and the title pull the sheet down (`sheetDrag.ts`). Content that can grow gets `scroll`, unless it brings its own list. Test: `src/shared/components/__tests__/sheet.test.ts`.
 
 ## D. Database
 1. One Supabase project exists and it is production; there is no staging. Every migration is additive and idempotent where possible and ships with a rollback file
