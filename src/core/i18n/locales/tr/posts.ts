@@ -26,6 +26,10 @@ export default {
     delete: 'Gönderiyi sil',
     report: 'Şikayet et',
     shareAction: 'Paylaş',
+    send: 'Gönder',
+    chatText: 'Catpa’da bir gönderi paylaştı',
+    openPost: 'Gönderiyi aç',
+    media: 'Fotoğraf ya da video',
     copyLink: 'Bağlantıyı kopyala',
     linkCopied: 'Bağlantı kopyalandı',
     shareMessage: '{{name}} Catpa’da bir gönderi paylaştı: {{link}}',
@@ -41,6 +45,9 @@ export default {
     save: 'Kaydet',
     comments_one: '{{count}} yorum',
     comments_other: '{{count}} yorum',
+  },
+  shared: {
+    closed: 'Bu gönderi görünmüyor',
   },
   detail: {
     title: 'Gönderi',

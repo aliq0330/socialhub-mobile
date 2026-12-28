@@ -2294,10 +2294,17 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Denenmedi:** iPhone ve Android; "Oyun seç" ve `scroll` eklenen pencereler tek tek açılmadı. iOS'a özgü kilitlenme web'de zaten görülmez.
 
 ## 10gn. Uygulama içinde paylaşma mockup'ı: dört yön (2026-12-28, dal `claude/peaceful-maxwell-siy8mt`, sahibin isteği: "bunun için örnek mockuplar yap tuvale 3-4 farklı yön göster")
-- **Durum:** `IN_PROGRESS` (yalnız tasarım, uygulama kodu değişmedi; sahibin yön seçmesi bekleniyor).
+- **Durum:** `IN_PROGRESS` (yalnız tasarım, uygulama kodu değişmedi; sahibin yön seçmesi bekleniyor). **Yerine geçildi: sahibi A'yı seçti, bölüm 10go.**
 - **Bulgu:** gönderi, etkinlik, oyun sonucu, grup kodu ve sohbet/topluluk davetindeki paylaş düğmeleri yalnız telefonun paylaşma ekranını açıyor (`Share.share`; webde gönderi bağlantısı kopyalanır). Uygulama içi sohbete gönderme yok. Listedeki gönderi kartında görünen bir paylaş düğmesi de yok, yalnız basılı tutma menüsünde.
 - **Tuval:** https://claude.ai/artifact/D1Mbye6fP6poH5LxageUAM (sahibine özel). A kişi seçilen alt pencere, B kartın içinde tek dokunuşluk şerit, C tam sayfa liste, D "Nereye?" (sohbet, akış, topluluk, oda); ayrıca sohbetteki kartlar (gönderi, etkinlik, oyun sonucu, göremeyen kişi).
 - **Doğrulama:** ekranlar masaüstünde görüntülendi, yüklenen resimler bu kontrolde görünmedi. Telefonda denenmedi.
+
+## 10go. Uygulama içinde paylaşma: A yönü (2026-12-28, dal `claude/peaceful-maxwell-siy8mt`, sahibin isteği ve birleştirme onayı: "Peki a yönüü uygulamaya geçir ve merge et")
+- **Yapılan:** gönderi, etkinlik ve oyun sonucundaki paylaş düğmeleri artık tek pencereyi açıyor (`ShareSheet`): kişi ve grup seçimi (en fazla 5), arama, not, gönder; altında bağlantı ve telefonun paylaşma ekranı. Listedeki gönderi kartına gönder simgesi eklendi. Sohbette kart olarak görünür (`SharedPostCard`, `SharedEventCard`, `SharedResultCard`); göremeyen kişi gönderinin kime ait olduğunu da görmez. Kural: RULES.md I.16, belge: `docs/CHAT-ARCHITECTURE.md`.
+- **Veritabanı:** değişiklik yok, mevcut `send_message` kullanılıyor.
+- **Durum:** `BACKEND_CONNECTED` (mevcut servisler). Masaüstü Chromium'da demo veriyle denendi: seç, not yaz, iki sohbete gönder, sohbette kart; 390 ve 320 genişlik.
+- **Doğrulanması gerekiyor:** telefonda; canlı sunucuda gerçek iki kullanıcıyla gönderme; etkinlik kartı ve kapalı gönderi kartı ekranda görülmedi; pencerenin üstünde iOS paylaşma ekranı.
+- **Bilinen:** eski sürümdeki kişi kart yerine bağlantıyı ve kısa cümleyi görür. Yarış ve Rüzgâr Kuryeleri'nin kendi sonuç ekranlarında paylaş düğmesi yok. Oyun sonucu kartı gönderenin beyanıdır, sunucu doğrulamaz.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-28 (yüz yirmi beşinci kayıt)

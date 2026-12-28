@@ -29,6 +29,11 @@ export default {
     joining_one: '{{count}} kişi katılıyor',
     joining_other: '{{count}} kişi katılıyor',
   },
+  shared: {
+    text: 'Catpa’da bir etkinlik paylaştı',
+    open: 'Etkinliği aç',
+    unavailable: 'Etkinlik gösterilemiyor',
+  },
   categories: {
     communityMeeting: 'Topluluk buluşması',
     concert: 'Konser',
