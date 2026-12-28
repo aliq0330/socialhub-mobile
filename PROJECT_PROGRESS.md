@@ -2449,6 +2449,8 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Örnekler:** (1) avatarın önünde, solda, adın yanında 104 px (önerilen); (2) ad, yazı ve sayılarla tek kartta 72 px; (3) en üstte ortada 160 px, 3D avatar altta kendi kartında.
 - **Sahibin cevabı:** ilk üç örnek beğenilmedi. İstenen sıra: avatar şimdiki gibi büyük, altında ortada profil resmi, onun altında isim.
 - **İkinci tur (aynı tuval, "Yeni yönler" sayfası):** (1) mor sahne, çerçeveli resim, ad, üç sayı kutusu; (2) kavisli sayfa, resim kenarın ortasında, iki yanında arkadaş ve seviye; (3) sahnenin rengi profil resminden gelir. Üçünde de sıra aynıdır. Seçim bekleniyor; kod değişmedi.
+- **Yeni istek (iki avatar tek profilde):** evli, nişanlı ya da birliktelik puanı yüksek iki kişi, istek ve kabulle birbirinin profilinde yan yana görünsün; duruş ilişkiye göre değişsin. Tuvalde "Birlikte" sayfası (istek, yakın arkadaş, nişanlı, evli). Kod yazılmadı.
+- **Bulgu:** `couple_of`, bağ puanı, bildirimler ve hareketler hazır; eksik olan istek/onay tablosu, iki avatarlı profil sahnesi ve duruş tablosu. İki avatar tek sahnede masaüstü Chromium'da mevcut hareketlerle çizildi (telefonda ölçülmedi). El ele ve kolu omuza atma için hareket yok.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-28 (yüz kırk birinci kayıt)
