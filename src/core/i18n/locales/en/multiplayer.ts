@@ -511,11 +511,6 @@ export default {
     closed: 'The room has closed',
     join: 'Join',
   },
-  myRoom: {
-    title: 'My room',
-    enter: 'Enter',
-    name: '{{name}}’s room',
-  },
   presence: {
     nowAt: 'Now at: {{venue}}',
     join: 'Join them',

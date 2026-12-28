@@ -14,23 +14,28 @@ import { TemplateGrid } from '../components/TemplateGrid';
 import { VersionsSheet } from '../components/VersionsSheet';
 import { TEMPLATES } from '../engine/templates';
 import { useHomePhoto } from '../hooks/homePhoto';
+import { useEnterHome } from '../hooks/useEnterHome';
 import { useHomeSession } from '../hooks/useHomeSession';
 import { useOpenHomes } from '../hooks/useOpenHomes';
 import { useVisit } from '../hooks/useVisit';
 import type { HomeAccess } from '../services';
 
+/** The design behind "start with a ready home". */
+const READY_HOME = 'minimal';
+
 /** My home: go in, change it, decide who may come, keep versions, and the homes of others. */
 export function MyHomeScreen() {
   const t = useT();
   const { me } = useWorldContext();
-  const { service, session, view, ready, error, reload } = useHomeSession();
+  const home = useHomeSession();
+  const { service, session, view, ready, error, reload } = home;
+  const own = useEnterHome(home);
   const { visit, busy, problem } = useVisit();
   const open = useOpenHomes();
   const photo = useHomePhoto(me.userId);
   const [versions, setVersions] = useState(false);
   const [name, setName] = useState('');
   const [failed, setFailed] = useState<string | null>(null);
-  const [entering, setEntering] = useState(false);
   useFocusEffect(useCallback(() => reload(), [reload]));
   const info = view.info;
   useEffect(() => setName(info?.name ?? ''), [info?.name]);
@@ -49,14 +54,14 @@ export function MyHomeScreen() {
     if (r.ok) session.patchInfo({ knock: r.value });
     else setFailed(r.message);
   };
-  const enter = async () => {
+  const enter = () => {
     setFailed(null);
-    setEntering(true);
-    // one walks through what is saved: the last changes go first
-    const saved = await session.save();
-    setEntering(false);
-    if (!saved) return setFailed(session.get().problem ?? t('homes.save.failed'));
-    await visit(me.userId);
+    void own.enter();
+  };
+  /** One tap to a furnished home, and inside. */
+  const beginReady = () => {
+    session.start(TEMPLATES.find((x) => x.id === READY_HOME)!.make());
+    enter();
   };
   const begin = (id: string) => {
     session.start(TEMPLATES.find((x) => x.id === id)!.make());
@@ -72,6 +77,12 @@ export function MyHomeScreen() {
         <Text variant="title">{t('homes.hub.first')}</Text>
         <Text tone="secondary">{t('homes.hub.firstNote')}</Text>
         {online ? null : <Notice tone="info" message={t('homes.hub.phoneOnly')} />}
+        <Card>
+          <View style={{ gap: 12 }}>
+            <Text variant="caption" tone="secondary">{t('homes.hub.readyNote')}</Text>
+            <Button icon="home" label={t('homes.hub.ready')} onPress={beginReady} />
+          </View>
+        </Card>
         <TemplateGrid onPick={begin} />
       </Screen>
     );
@@ -89,11 +100,11 @@ export function MyHomeScreen() {
           <View style={{ alignSelf: 'flex-start' }}>
             <SaveState status={view.status} phone={!online} />
           </View>
-          <Button icon="login" label={t('homes.hub.enter')} loading={entering || busy === me.userId} onPress={() => void enter()} />
+          <Button icon="login" label={t('homes.hub.enter')} loading={own.busy} onPress={enter} />
           <Button icon="pen" variant="secondary" label={t('homes.hub.edit')} onPress={() => router.push(ROUTES.homeEditor)} />
         </View>
       </Card>
-      {problem || failed ? <Notice tone="error" message={(failed ?? problem)!} /> : null}
+      {failed || own.problem || problem ? <Notice tone="error" message={(failed ?? own.problem ?? problem)!} /> : null}
       {online ? null : <Notice tone="info" message={t('homes.hub.phoneOnly')} />}
 
       {online && info ? (

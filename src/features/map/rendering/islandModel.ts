@@ -1,5 +1,5 @@
 import { heightAt, landAt, onceOn, type Ground } from '../engine/ground.ts';
-import { isVenueOpen } from '../../venues/public.ts';
+import { isVenueListed } from '../../venues/public.ts';
 import { VENUE_SPOTS } from '../engine/layout.ts';
 import { trace, type P2 } from '../engine/streets.ts';
 import { BROOK, dice, landMain, landOf, SEA, themeOf, type Theme } from '../engine/terrain.ts';
@@ -86,8 +86,8 @@ const LAKE_PIER: P2 = [2, -107.5];
 /** The venues of the main island, those close together in one mesh: what is not in the picture is not drawn. */
 /** Scenery that may stay without a name while its venue is shut. */
 const SCENERY = ['park', 'park-evening', 'beach'];
-/** What stands at a venue's place: a shut venue leaves a town garden behind, never an empty square or a building nobody can enter. */
-export const standsAt = (id: string): string => (isVenueOpen(id) || SCENERY.includes(id) ? id : id.length % 2 ? 'park' : 'park-evening');
+/** What stands at a venue's place: a hidden venue leaves a town garden behind, never an empty square or a building nobody can enter. */
+export const standsAt = (id: string): string => (isVenueListed(id) || SCENERY.includes(id) ? id : id.length % 2 ? 'park' : 'park-evening');
 
 export const venuesSolid = onceOn(function* (g): Generator<void, Solid[]> {
   const groups = new Map<string, Kit>();
