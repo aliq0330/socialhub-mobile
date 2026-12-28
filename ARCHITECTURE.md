@@ -82,13 +82,12 @@ User toggles are saved in the settings store (AsyncStorage) as overrides on top 
 Screen -> hook (TanStack Query) -> service (interface) -> data source
 ```
 
-- Each feature defines a service **interface** and ships a **mock** implementation
-  (`mock*Service`, with simulated latency so loading states are real).
+- Each feature defines a service **interface**. The real implementation runs on Supabase and Cloudflare; several modules also have a **mock** one,
+  used only in demo mode (no Supabase project or no account).
 - Hooks use `useQuery` with per-feature query keys; `QueryBoundary` renders loading / error (with retry) / empty states.
 - Screens that show mock data render a `DemoDataNotice`. Create/join/send actions that would need a
   backend are visibly disabled ("Soon"); nothing pretends to persist.
-- To go live later, implement the same interface on top of Supabase (`src/services/supabase`) and
-  swap the exported `*Service` constant. UI and hooks do not change.
+- The choice between real and mock is made in one place per module (`services/index.ts`); the two are never mixed.
 
 ## Supabase
 
@@ -108,6 +107,9 @@ wardrobe rules), `creator3d/runtime` (Three.js rig: base GLB, morphs, items, cli
 
 ## Virtual Venue Engine
 
+> **Since 2026-12-28** the app no longer builds simulated venue rooms and the old venue screens are gone. `venues` keeps the registry of venue types and this
+> tested engine; the rooms people enter are real and live in `world` (next section). The in-memory backend below is used by tests only.
+
 `src/features/venues` runs shared virtual places (wedding office, courtroom, concert arena, cinema, nightclub,
 cafe, restaurant, park, stadium and any custom venue). It is built in layers so the rules do not depend on the
 UI, the network or a renderer:
@@ -117,7 +119,7 @@ screens / components (React Native)
         |   hooks (TanStack Query)
         v
 services/  ->  VenueRoomService, VenuePresenceService   (ports)
-        |        mock/      in-memory backend (today)
+        |        mock/      in-memory backend (tests)
         |        realtime/  Supabase Realtime stub (throws NotImplemented)
         v
 engine/ (pure TS)  venue-core  venue-registry  venue-room  venue-presence
@@ -134,8 +136,7 @@ engine/ (pure TS)  venue-core  venue-registry  venue-room  venue-presence
   Client-side checks only improve UX. **Production must enforce the same rules on the server** (Postgres RLS / Edge Functions).
 - **Presence.** `PresenceTracker` derives `active / idle / away / disconnected` from heartbeats; the UI sends one every 20 s.
 - **Realtime-ready.** `VenueRealtimeTransport` and the service ports describe what Supabase Realtime must provide
-  (channel per room, presence, broadcast of `VenueEvent`s). The app uses the mock backend until the realtime
-  implementation exists, and swapping them is one line in `services/index.ts`.
+  (channel per room, presence, broadcast of `VenueEvent`s). Real rooms do not use this port; they go through `world`.
 - **Honest data.** Every room view carries `dataSource: { source: 'mock', simulated: true }`; simulated participants
   are flagged and the UI shows "Simulated" next to counts. Nothing pretends to be live.
 - **Chat, users, permissions are not duplicated.** A room stores only a reference to a channel created through the

@@ -6,6 +6,7 @@ import { translate, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { Button, ListGroup, ListRow, Notice, SectionHeader, Segmented, Text, TextField, Toggle } from '@/shared/components';
 import { newId } from '@/shared/utils/id';
+import { useSettingsStore } from '@/store/settingsStore';
 
 import type { RoomSummary } from '../engine/ports';
 import { SEAT_CHOICES, type RoomSeats } from '../engine/seats';
@@ -34,6 +35,8 @@ interface Props {
   fixedSeats: boolean;
   /** Frame-rate overlay switch (diagnostics). */
   perf: { on: boolean; toggle: () => void };
+  /** Opens the choice of the graphics quality, for this phone only. */
+  onGraphics: () => void;
   onClose: () => void;
   /** Saves; the answer is what went wrong. */
   onSave: (input: RoomSettingsInput) => Promise<string | null>;
@@ -43,10 +46,11 @@ interface Props {
 }
 
 /** Room settings. Everyone can leave; the owner names the room, says who may enter, talk and watch, or closes it. Seats and spectators change at once. */
-export function RoomSettingsSheet({ visible, room, isHost, seats, fixedSeats, perf, onClose, onSave, onRules, onCloseRoom, onLeave }: Props) {
+export function RoomSettingsSheet({ visible, room, isHost, seats, fixedSeats, perf, onGraphics, onClose, onSave, onRules, onCloseRoom, onLeave }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { services } = useWorldContext();
+  const quality = useSettingsStore((s) => s.graphicsQuality);
   const client = useQueryClient();
   const { prices, balance } = useRoomPrices(visible && isHost);
   const [name, setName] = useState(room.name);
@@ -128,6 +132,7 @@ export function RoomSettingsSheet({ visible, room, isHost, seats, fixedSeats, pe
           <Text tone="muted">{t('multiplayer.roomSettingsSheet.onlyHostCanChange')}</Text>
         )}
         <ListGroup>
+          <ListRow icon="sliders" title={t('multiplayer.quality.title')} value={t(`multiplayer.quality.level.${quality}`)} onPress={onGraphics} />
           <ListRow icon="gear" title={t('multiplayer.perfOverlay.toggle')} trailing={<Toggle value={perf.on} onValueChange={perf.toggle} accessibilityLabel={t('multiplayer.perfOverlay.toggle')} />} />
         </ListGroup>
         {isHost ? (

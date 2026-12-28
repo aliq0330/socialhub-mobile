@@ -82,6 +82,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Durum düzeltmesi (2026-12-28, bölüm 10ha):** aşağıda "PR açık" yazan eski kayıtlardan #15, #35, #57, #105 ve #106 GitHub'da **MERGED**; eski kayıtlar silinmedi.
 - **Gönderi kartı her yerde aynı (2026-12-28, bölüm 10gk):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
 - **Kullanım koşulları (2026-12-28, bölüm 10gg):** taslak yayında; sahibin okuması, işleten adı ve iletişim adresi eklenmesi gerekiyor.
 - **"Odam" kaldırıldı, tek ev "Evim" (2026-12-28, bölüm 10gf):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda ve bir arkadaşla ev ziyareti denenmesi gerekiyor.
@@ -142,10 +143,10 @@ Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım 
 | 3 | 3 kullanıcıdan büyük oda test edilmedi; 50 oyuncu yalnızca hedef | world | Orta | Açık | Çoklu cihaz testi gerekiyor |
 | 4 | Supabase free plan kotaları (Realtime mesaj/bağlantı) ölçülmedi | world | Orta | Doğrulanması gerekiyor | |
 | — | SocialHub Racing: kalıcı yarış sunucusu yok (Edge Function 60 Hz oda simülasyonu tutamaz), Cloudflare token'ı geçersiz, uygulama dikey kilitli, ödül modülü mock, araçlar kodla yapılmış geçici modeller, ses yok (2026-12-12) | games | Yüksek | Açık | `docs/RACING-GAME.md` §1, §5; sunucu kararı sahipte |
-| 5 | Ses/görüntü yalnızca arayüz tanımı, akış yok | voice, video | Düşük | Açık | Kapsam dışı bırakıldı |
+| 5 | Ses/görüntü yalnızca arayüz tanımı, akış yok | voice, video | Düşük | Ses: **çözüldü** (2026-12-25/26, `docs/VOICE.md`; telefonda denenmedi). Görüntü: açık | Görüntülü görüşme kapsam dışı |
 | 6 | Atlama yok, kamera engeli kısmi (iç mobilya görüşü kapatabilir) | world | Düşük | Açık | |
 | 7 | `npx expo-doctor`: `react-native 0.88.1` bulundu, `0.88.2` bekleniyor | proje | Düşük | Açık (öncesinden var) | Özellik işinden kaynaklanmıyor |
-| 8 | Lint yapılandırılmadı (ESLint yok, `package.json`'da lint betiği yok) | proje | Düşük | Açık | Sonuç "yok" olarak raporlanır, geçti diye yazılmaz |
+| 8 | Lint yapılandırılmadı (ESLint yok, `package.json`'da lint betiği yok) | proje | Düşük | **Çözüldü** (CI'da çalışıyor; 2026-12-28: 0 hata, 733 uyarı) | Sonuç "yok" olarak raporlanır, geçti diye yazılmaz |
 | 9 | Karakter varlıklarının lisans kaynağı bağımsız doğrulanmadı (Rocketbox MIT, Quaternius CC0, prototip bildirimlerinden) | assets/characters | Yüksek (yayın öncesi) | Doğrulanması gerekiyor | `assets/characters/THIRD_PARTY.md`; MIT metni uygulama içi lisans ekranına eklenecek |
 | 10 | Karakter dokuları soluk/beyazımsı (kıyafet rengi dokudan geliyor; prototipteki canvas ile boyama RN'e taşınamıyor) | assets/characters | Orta | Açık | Renk için materyal rengi çarpanı veya önceden boyanmış dokular |
 | 11 | Karakter laboratuvarı kök neden notu: `prune()` UV'leri siliyordu (karakterler siyahtı); `keepAttributes: true` ile düzeltildi | tools/characters | - | Çözüldü (PR #9) | Eski kayıt olarak korunuyor |
@@ -2398,16 +2399,65 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bilerek yapılmadı:** yakınlığa göre ses, masaya özel ses, sinemada fısıltı, DJ anonsu, yüzlerce izleyicili yayın.
 - **Aynı gün gelen "Daha sade" düğmelerle (10gw) birleştirildi:** onun düzeni esas kaldı. Koltuklar oda adının altında (yan tutunca üst sırada), mikrofon, "Konuş" ya da "Söz iste" sağdaki düğmelerin altında, izleyicinin "Odaya gir"i büyük buton. `hudLayout.test.ts` koltuklu hâli de dört telefonda ölçer. Grup sohbetinde yazı kutusu panelin içindedir (`inline`).
 
-## 10gz. Sandalyelerin altındaki daireler kalktı; sanal Android testi (2026-12-28, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği: "sandalyede vs yeşil daire var kaldır onları", "sanal Android testini kurmaya başla")
+## 10gz. İnceleme: nikâh salonunda iPhone 14 Pro'nun donması ve kapanması (2026-12-28, dal `claude/sleepy-lamport-ftlpx9`; kod değişmedi, düzeltme sahibinin onayını bekliyor)
+- **Ölçüm (canlı `perf_sample`, A16):** salonda "Yüksek" kalite elle seçili. Kare hızı 57,3 → 50,9 → 52,4 → 44,3; en uzun donma 2,27 sn; son ölçümde dakikada 9 takılma. Oda 20.43.45'te (UTC) açıkken 20.45.24'te uygulama baştan açılmış, arada odadan çıkış yok. 3 günde `client_error_reports` boş: JavaScript hatası görünmüyor.
+- **Kesin (kod):** `ThreeWorldView.tsx` içindeki `GLView` `msaaSamples` vermiyor; expo-gl 58.0.4 iOS'ta bunu 4 yapar. "Yüksek"te telefonun tam çözünürlüğü (yaklaşık 3 milyon piksel) ve 60 kare hedefiyle birleşiyor; yalnız bu yüzey yaklaşık 96 MB (hesap). Oyunlarda aynı hata giderilmişti (RULES.md J.14), mekânlarda kalmış.
+- **Kesin (kod):** elle seçilen kalitede yavaşlayınca düşme ve bellek azalınca avatar resimlerini küçültme çalışmıyor (yalnız `auto`).
+- **Kesin (kod + ölçüm):** "Düşük" 40 ms sınırı 60 Hz ekranda 25 değil 20 kare verir; Adreno 825 telefon odada 19,6-20,1 kare ölçtü.
+- **Muhtemel, kanıtlanmadı:** kapanma, belleğin dolmasıyla iOS'un uygulamayı kapatmasıdır. iPhone'un kendi JetsamEvent kaydı görülmedi.
+- **Önerilen düzeltme:** `msaaSamples` kapalı, "Yüksek"te piksel tavanı, elle seçimde de bellek/yavaşlık koruması, "Düşük"te 30 kare, dört öbür mekânda aynı denetim.
+
+### 10gz devamı: düzeltmeler (2026-12-28, aynı dal, sahibin onayı: "düzeltmelerin hepsini yap ve merge et")
+- **Durum:** `CODE_COMPLETE`; masaüstü Chromium'da demo nikâh salonunda (9 kişi) denendi. Telefonda **denenmedi**. Veritabanı değişmedi.
+- **Yapılan:** mekân görünümünde MSAA kapalı; piksel tavanı 0,9 / 1,5 / 2,0 milyon (telefon ve tablet); elle seçilen kalite de takılınca düşer; "Düşük" 30 kare; bellek uyarısında oda bir seviye iner ve büyük resimler yarıya küçülür, sonraki açılışlarda (14 gün) küçük yüklenir; yükleme ekranı ölçüme katılmaz. Beş mekân aynı görünümü kullanır.
+- **Ölçülen:** salonun resim belleği 172 MB'tan 93 MB'a iner (bellek uyarısı taklit edilerek ve uyarı almış telefon gibi açılarak); görüntüde bozulma görülmedi.
+- **Testler:** `quality.test.ts` genişledi, yeni `glviews.test.ts` (her `GLView` `msaaSamples` söyler). Kural: RULES.md K.9.
+- **Doğrulanması gerekiyor:** iPhone 14 Pro'da kare hızı, takılma, kapanma; MSAA'sız kenarların görünüşü.
+
+## 10ha. Belgeler gerçek duruma getirildi, "her yenilikte belge güncellenir" kuralı (2026-12-28, dal `claude/gracious-fermat-05pll2`, sahibin isteği ve birleştirme onayı: "Belgeleri güncelle ve merge et", "bir kural ekle her yeni şeyde belge güncellenir")
+- **Neden:** dışarıdan bir yapay zekâ incelemesi eski satırları gerçek sandı ("deploy hiç çalışmadı", "mekânlar simülasyon", "ses yalnız arayüz").
+- **Güncellenen:** `README.md` (durum ve "What works today" tablosu), `docs/KNOWN_LIMITATIONS.md`, `docs/DEPLOYMENT.md`, `docs/TESTING_GUIDE.md`, `ARCHITECTURE.md`, `MODULES.md`, `CLAUDE.md`, `deploy.yml` (yalnız yorum satırı). Uygulama kodu değişmedi.
+- **Kalıcı kural:** RULES.md G.6: her yenilik, değişiklik ve kaldırma kendi belgelerini aynı PR'da günceller.
+- **Ölçülen (2026-12-28):** deploy 235 çalışma, son 100'ün 97'si başarılı; ses sunucusu `ready: true`; `npm audit` 9 (2 yüksek, 7 orta); lint 0 hata / 733 uyarı (`server/voice` paketleri kuruluyken); Expo'nun önerisinin gerisinde 6 paket.
+- **Test:** `tsc` temiz, `npm test` 3305/3305 (`main` alındıktan sonra), `i18n:check` 63/63, migration denetimi 88/87.
+- **Doğrulanmadı:** canlı veritabanının içine bakılamadı (bu oturumun yetkisi yok; bilgi deploy günlüğünden); telefon. `docs/PHASE-*.md` tarihî kayıttır, değiştirilmedi.
+
+## 10hb. Eski Android telefonlar için "Çok düşük" seviyesi ve grafik kalitesinin mekân içinden seçilmesi (2026-12-28, dal `claude/sleepy-lamport-ftlpx9`, sahibin isteği ve birleştirme onayı)
+- **Durum:** `CODE_COMPLETE`; masaüstü Chromium'da demo nikâh salonu ve gece kulübünde denendi. Telefonda **denenmedi**. Veritabanı değişmedi.
+- **Neden:** Adreno 610 telefonlar odada "Düşük"te yaklaşık 18 kare çiziyordu (canlı ölçüm, 10gz düzeltmesinden önce).
+- **Yapılan:** "Düşük"ün altında "Çok düşük" (en çok 0,48 milyon piksel, 2 tam avatar, yakında bile sade eşya, havada ışık demeti yok). Otomatik, zayıf telefonda buradan başlar; elle seçilen "Düşük" takılınca buraya iner. İki düşük seviyede ekranın düğme ve yazıları saniyede 30 yerine 10 kez hesaplanır; kişiler ve kamera her karede hareket eder (törende ve evlerde eskisi gibi).
+- **Mekân içinden:** oda menüsünde "Grafik kalitesi", oda ayarlarında da satırı var; seçim hemen geçerli olur. Harita ve evlerde "Çok düşük", "Düşük" gibidir.
+- **Ölçülen (masaüstü):** nikâh salonu "Düşük" → "Çok düşük": 0,59 → 0,34 milyon piksel, yaklaşık 180 bin → 129 bin üçgen; küçük pencerede 22 kareye karşı 11 ekran hesabı.
+- **Doğrulanması gerekiyor:** eski bir Android telefonda kare hızı, takılma ve görüntü (`perf_sample`, alan `world`, seviye `verylow`).
+
+## 10hc. Sandalyelerin altındaki daireler kalktı; sanal Android testi (2026-12-28, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği: "sandalyede vs yeşil daire var kaldır onları", "sanal Android testini kurmaya başla")
 - **Daireler:** mekânlarda koltukların altındaki boş/dolu/ayrılmış halkaları (`seatRings.ts`) silindi. Oturmak aynı: sandalyeye dokunmak ya da yanındayken çıkan "Otur" butonu. Sarı halkalar (etkileşim noktaları) duruyor, sahibine sorulacak.
 - **Sanal Android:** `.github/workflows/android.yml`, `tools/android/walk.py`, `docs/ANDROID-EMULATOR.md`: dalın kodunu Supabase'siz demo olarak derler, beş mekânı ve dokuz arena oyununu açar. İlk çalışma derlemede durdu (iOS izin metinleri, Android lint); ikinci çalışmanın sonucu bekleniyor.
 - **Test:** `tsc` temiz, `npm test` 3296/3296, web derlemesinde kafe açılıp bakıldı. **Telefonda denenmedi.** PR açılmadı.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-28 (yüz otuz altıncı kayıt)
-- **Görev:** Koltuk halkalarının kaldırılması, sanal Android testi (bölüm 10gz).
+- **Tarih:** 2026-12-28 (yüz otuz dokuzuncu kayıt)
+- **Görev:** Koltuk halkalarının kaldırılması, sanal Android testi (bölüm 10hc).
 - **Önemli dosyalar:** `src/features/world/rendering/three/{ThreeWorldView.tsx,seatSpots.ts,quality.ts}`, `.github/workflows/android.yml`, `tools/android/walk.py`
-- **Son durum:** bölüm 10gz; dal itildi, PR yok, telefonda deneme bekliyor.
+- **Son durum:** bölüm 10hc; dal itildi, PR yok, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz otuz sekizinci kayıt)
+- **Görev:** Eski Android telefonlar için "Çok düşük" seviyesi, grafik kalitesi mekân içinden (bölüm 10hb).
+- **Önemli dosyalar:** `src/features/world/rendering/three/{quality.ts,ThreeWorldView.tsx,venue/*}`, `src/features/world/{hooks/useWorldEngine.ts,screens/WorldScreen.tsx,components/GraphicsMenu.tsx}`, `src/store/settingsStore.ts`
+- **Son durum:** bölüm 10hb; önceki düzeltme (PR #248) birleşti ve yayımlandı. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz otuz yedinci kayıt)
+- **Görev:** Belgelerin gerçek duruma getirilmesi ve belge kuralı (bölüm 10ha).
+- **Önemli dosyalar:** `README.md`, `docs/KNOWN_LIMITATIONS.md`, RULES.md G.6
+- **Son durum:** bölüm 10ha; sahibin birleştirme onayı var.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz otuz altıncı kayıt)
+- **Görev:** Nikâh salonundaki kasma ve kapanmanın nedeni ve düzeltmesi (bölüm 10gz).
+- **Önemli dosyalar:** `src/features/world/rendering/three/{ThreeWorldView.tsx,quality.ts,venue/*}`, `src/core/gl/{halve,shortMemory}.ts`, RULES.md K.9
+- **Son durum:** düzeltildi, sahibin birleştirme onayı var; telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz otuz beşinci kayıt)

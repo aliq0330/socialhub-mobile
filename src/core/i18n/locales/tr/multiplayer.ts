@@ -548,6 +548,7 @@ export default {
     title: 'Grafik kalitesi',
     level: {
       auto: 'Otomatik',
+      verylow: 'Çok düşük',
       low: 'Düşük',
       medium: 'Orta',
       high: 'Yüksek',
@@ -555,9 +556,10 @@ export default {
     autoNow: 'Otomatik (şu an: {{level}})',
     hint: {
       auto: 'Telefonuna göre ayarlanır, yavaşlarsa kendini düşürür.',
+      verylow: 'Eski telefonlar için: daha az nokta, sade eşyalar, havada ışık demeti yok. Harita ve evlerde Düşük gibi davranır.',
       low: 'Daha az ayrıntı ve gölge. Eski telefonlarda en akıcı, pili en az yoran seçenek.',
       medium: 'Dengeli: gölgeler ve yansımalar açık, uzaktaki ayrıntılar sade.',
-      high: 'Her şey en ayrıntılı haliyle. Yeni bir telefon gerektirir.',
+      high: 'Her şey en ayrıntılı haliyle. Yeni bir telefon gerektirir; bir oda takılırsa kendini düşürür.',
     },
   },
   codeScreen: {

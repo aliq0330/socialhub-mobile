@@ -1,7 +1,7 @@
 # Deployment: from GitHub to Supabase and to the phone
 
-Status: **ran, with fixes (PR #7, #8).** Baseline and a `plan_only` Deploy succeeded. The real `database` (apply) step has not run yet because no migration
-has been pending. See `PROJECT_PROGRESS.md` and *Lessons from the first runs* below.
+Status (2026-12-28): **in daily use.** The workflow has run more than 230 times and 97 of the last 100 runs succeeded; it applies the migrations and deploys
+the Edge Functions, the Cloudflare Workers (rooms, games, voice) and the app bundle. See *Lessons from the first runs* below. A real rollback on production was never needed or tried.
 
 ## The three paths
 

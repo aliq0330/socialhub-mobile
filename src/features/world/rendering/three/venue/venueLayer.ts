@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+import { halvePictures } from '@/core/gl/halve';
+
 import type { WorldLayout } from '../../../engine/types';
 import { buildScene, type BuiltScene } from '../buildScene';
 import { plainSpace, type CameraSpace } from '@/shared/venue/camera';
@@ -8,12 +10,12 @@ import type { QualityLevel } from '../quality';
 import { buildSceneSpec } from '../sceneSpec';
 
 import { hasVenueScene, loadVenue, sceneIdFor, type LoadedVenue } from './loader';
-import { buildVenue, spotLight, VENUE_HIGH, VENUE_LOW, VENUE_MEDIUM, type VenueQuality, type VenueScene } from './venueScene';
+import { buildVenue, spotLight, VENUE_HIGH, VENUE_LOW, VENUE_MEDIUM, VENUE_VERY_LOW, type VenueQuality, type VenueScene } from './venueScene';
 
 /** How far a venue is: `loading` with 0..1, then `ready` (dressed) or `plain` (its files could not be read; the plain room stands in). */
 export type VenueState = { kind: 'loading'; done: number } | { kind: 'ready' } | { kind: 'plain' };
 
-const QUALITY: Readonly<Record<QualityLevel, VenueQuality>> = { low: VENUE_LOW, medium: VENUE_MEDIUM, high: VENUE_HIGH };
+const QUALITY: Readonly<Record<QualityLevel, VenueQuality>> = { verylow: VENUE_VERY_LOW, low: VENUE_LOW, medium: VENUE_MEDIUM, high: VENUE_HIGH };
 /** Pictures sent to the GPU between two pauses while a venue opens, so the app never freezes for long. */
 const UPLOADS_PER_STEP = 2;
 /** The furniture is sorted again after this many pictures, or at once when the camera turned or moved this much. */
@@ -35,11 +37,14 @@ export interface VenueLayer {
   update(camera: THREE.PerspectiveCamera, level: QualityLevel): void;
   /** Turns the two lights that fall on people to the venue's own light at an engine position. `dt` seconds since the last picture. */
   light(x: number, z: number, hemi: THREE.HemisphereLight, sun: THREE.DirectionalLight, dt: number): void;
+  /** The phone's memory runs short: the large pictures of the venue shown now become half as wide and high. */
+  lighten(): void;
   dispose(): void;
 }
 
-/** Shows one venue at a time in a scene: loads it, uploads it piece by piece, swaps it in, frees it. Never throws: a venue that cannot be read becomes the plain room. */
-export function createVenueLayer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, onState: (s: VenueState) => void): VenueLayer {
+/** Shows one venue at a time in a scene: loads it, uploads it piece by piece, swaps it in, frees it. Never throws: a venue that cannot be read becomes the plain room.
+ * `small`: this phone gets the large pictures in half size, each one right after it arrived, so the whole ones never stand side by side. */
+export function createVenueLayer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, onState: (s: VenueState) => void, small: () => boolean): VenueLayer {
   let ticket = 0;
   let state: VenueState = { kind: 'loading', done: 0 };
   let loaded: LoadedVenue | null = null;
@@ -90,6 +95,7 @@ export function createVenueLayer(scene: THREE.Scene, renderer: THREE.WebGLRender
     for (let i = 0; i < files.textures.length; i += 1) {
       if (stale()) return files.free();
       renderer.initTexture(files.textures[i]!);
+      if (small()) halvePictures(renderer, [files.textures[i]!]);
       if (i % UPLOADS_PER_STEP === UPLOADS_PER_STEP - 1) {
         set({ kind: 'loading', done: 0.8 + (0.2 * i) / files.textures.length });
         await pause();
@@ -170,6 +176,9 @@ export function createVenueLayer(scene: THREE.Scene, renderer: THREE.WebGLRender
       calm(key.setRGB(Math.max(0, key.r), Math.max(0, key.g), Math.max(0, key.b))).multiplyScalar(scale * 1.2);
       sun.color.lerp(key, k);
       sun.position.lerp(dir.copy(s.dir).multiplyScalar(10), k);
+    },
+    lighten() {
+      if (loaded) halvePictures(renderer, loaded.textures);
     },
     dispose() {
       ticket += 1;

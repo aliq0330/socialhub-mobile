@@ -25,11 +25,11 @@ import { basicMaterial, contactShadowMaterial, disposeShared, geo, sceneClock } 
 import { createVenueLayer, type VenueState } from './venue/venueLayer';
 import { disposeStandIns, standInGeometry, standInMaterial } from './standIn';
 import { useT, translate } from '@/core/i18n';
-import { assertWebGL2, memoryWasShort, phoneClass, watchView, withWebGL2Context } from '@/core/gl';
+import { assertWebGL2, memoryWarnings, memoryWasShort, phoneClass, watchView, withWebGL2Context } from '@/core/gl';
 import { halveLarge } from '@/core/gl/halve';
 import { track } from '@/core/analytics';
 import { useSettingsStore } from '@/store/settingsStore';
-import { createAutoQuality, profileFor, surfaceSize, targetFps, QUALITY_PROFILES, type QualityLevel } from './quality';
+import { createPilot, pictureDue, profileFor, surfaceSize, targetFps, QUALITY_PROFILES, type QualityLevel } from './quality';
 
 const EMOTE_ICON: Record<string, string> = { wave: '👋', dance: '💃', clap: '👏', laugh: '😂', cry: '😢', celebrate: '🎉', handOnHip: '💁' };
 // Frame cap, avatar detail and seat range come from the quality profile (quality.ts); MEDIUM = the former fixed 30 fps / 8 avatars.
@@ -254,7 +254,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         setVenueState(s);
         if (s.kind !== 'loading') watch.ready();
         inside = s.kind !== 'loading';
-      });
+      }, () => smallPictures());
       const points = new THREE.Group();
       scene.add(points);
 
@@ -279,11 +279,13 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       const meter = createPerfMeter();
       const loads = createLoadLog();
       let lastPerf = 0;
-      let auto = createAutoQuality();
+      const pilot = createPilot(qualityRef.current);
       let weak = false;
-      // An old phone starts at the lowest level instead of finding out while somebody walks about.
-      void phoneClass(gl).then((is) => { weak = is === 'weak'; if (alive && weak) auto = createAutoQuality('low'); });
-      const watch = watchView('world', () => { const p = profileFor(qualityRef.current, auto.level()); return { level: p.level, auto: qualityRef.current === 'auto', want: Math.min(60, targetFps(p)) }; });
+      void phoneClass(gl).then((is) => { weak = is === 'weak'; if (alive && weak) pilot.weakPhone(); });
+      /** A phone that ran short of memory gets smaller pictures whatever was chosen: a softer wall is better than an app that closes. */
+      const smallPictures = () => memoryWasShort() || (weak && qualityRef.current !== 'medium' && qualityRef.current !== 'high');
+      let warned = memoryWarnings();
+      const watch = watchView('world', () => { const p = pilot.profile(); return { level: p.level, auto: qualityRef.current === 'auto', want: Math.min(60, targetFps(p)) }; });
 
       const freeRig = (slot: Slot) => {
         slot.rig?.dispose();
@@ -309,7 +311,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               slot.rig = rig;
               rig.root.visible = false;
               scene.add(rig.root);
-              if (qualityRef.current === 'auto' && (weak || memoryWasShort())) halveLarge(renderer, rig.root);
+              if (smallPictures()) halveLarge(renderer, rig.root);
             }
             slot.clip = '';
             slot.ready = true;
@@ -346,7 +348,9 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       };
 
       const draw = (now: number, dt: number) => {
-        const p = propsRef.current;
+        const given = propsRef.current;
+        const fresh = given.live?.();
+        const p = fresh ? { ...given, frame: fresh } : given;
         if (p.layout.venueId !== venueId) enterVenue(p);
         const time = now / 1000;
         sceneClock.value = time;
@@ -369,9 +373,10 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         // a ceremony shows others from near: what it looks at is what must be complete, wherever I stand
         const middle = p.shot?.at ?? p.frame.self;
         for (const pl of players) distances.set(pl.userId, Math.hypot(pl.x - middle.x, pl.z - middle.z));
-        const profile = profileFor(qualityRef.current, auto.level());
+        const profile = pilot.profile();
         if (profile.level !== shownLevel) {
           shownLevel = profile.level;
+          p.onLevel?.(profile.level);
           setLevel(profile.level); // the drawing surface gets the profile's number of pixels
         }
         const wantFull = chooseDetail(distances, profile.fullDetailCount, profile.fullDetailRange);
@@ -534,7 +539,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         renderer.render(scene, camera);
         (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
 
-        if (now - lastLabels >= 120) {
+        if (now - lastLabels >= profile.labelMs) {
           lastLabels = now;
           const next: Label[] = [];
           for (const pl of players) {
@@ -625,9 +630,10 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           lastDraw = 0;
           return;
         }
-        const frameMs = profileFor(qualityRef.current, auto.level()).frameMs;
-        if (now - lastDraw < frameMs) return;
-        const dt = lastDraw ? Math.min(0.1, (now - lastDraw) / 1000) : frameMs / 1000;
+        pilot.choose(qualityRef.current);
+        const running = pilot.profile();
+        if (!pictureDue(running, now - lastDraw)) return;
+        const dt = lastDraw ? Math.min(0.1, (now - lastDraw) / 1000) : running.frameMs / 1000;
         if (lastDraw && inside) watch.frame(now - lastDraw);
         lastDraw = now;
         try {
@@ -637,11 +643,18 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           if (now - lastPerf >= 1000) {
             lastPerf = now;
             const snap = meter.take();
-            if (snap && qualityRef.current === 'auto') {
-              const before = auto.level();
-              const changed = auto.sample(snap);
-              if (changed) track('quality_change', { from: before, to: changed, auto: true });
+            const before = running.level;
+            let changed: QualityLevel | null = null;
+            if (memoryWarnings() !== warned) {
+              // the phone may close the app next: a lighter picture and smaller pictures at once
+              warned = memoryWarnings();
+              changed = pilot.drop();
+              layer.lighten();
+              for (const slot of slots.values()) if (slot.rig && slot.ready) halveLarge(renderer, slot.rig.root);
+            } else if (snap && inside) {
+              changed = pilot.sample(snap); // the seconds behind the loading screen say nothing
             }
+            if (changed) track('quality_change', { from: before, to: changed, auto: qualityRef.current === 'auto' });
             if (snap && propsRef.current.showPerf) {
               let full = 0;
               for (const slot of slots.values()) if (slot.rig && slot.ready) full++;
@@ -693,13 +706,13 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
   }
 
   // fewer pixels than the screen has, stretched to it (whole points, so the surface is not resized by a rounding)
-  const surface = surfaceSize(QUALITY_PROFILES[level], props.width, props.height, PixelRatio.get());
+  const surface = surfaceSize(QUALITY_PROFILES[level], props.width, props.height, PixelRatio.get(), Platform.OS !== 'web');
   surfaceRef.current = surface;
   const { w: surfaceW, h: surfaceH } = surface;
 
   return (
     <View style={{ width: props.width, height: props.height, overflow: 'hidden' }} accessibilityLabel={t('multiplayer.threeWorldViewBase.virtualWorld3DView')}>
-      <GLView key={attempt} style={[styles.surface, { width: surfaceW, height: surfaceH, transform: [{ translateX: (props.width - surfaceW) / 2 }, { translateY: (props.height - surfaceH) / 2 }, { scaleX: props.width / surfaceW }, { scaleY: props.height / surfaceH }] }]} onContextCreate={onContextCreate} />
+      <GLView key={attempt} style={[styles.surface, { width: surfaceW, height: surfaceH, transform: [{ translateX: (props.width - surfaceW) / 2 }, { translateY: (props.height - surfaceH) / 2 }, { scaleX: props.width / surfaceW }, { scaleY: props.height / surfaceH }] }]} onContextCreate={onContextCreate} msaaSamples={0} />
       {venueState.kind === 'loading' ? (
         <View style={[StyleSheet.absoluteFill, styles.loading, { backgroundColor: colors.background }]} pointerEvents="none" accessibilityLiveRegion="polite">
           <Text variant="bodyStrong">{t('multiplayer.threeWorldViewBase.preparingVenue')}</Text>
