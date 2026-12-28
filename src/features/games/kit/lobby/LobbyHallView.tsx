@@ -17,8 +17,7 @@ import { ChatPanel } from '@/shared/venue/ChatPanel';
 import { ReactionArt } from '@/shared/venue/EmoteArt';
 import { EmoteWheel, useEmoteWheel } from '@/shared/venue/EmoteWheel';
 import { Joystick } from '@/shared/venue/Joystick';
-import { ChatFlow, RoomMenu, RoomThumbs, RoomTop, type HudAction } from '@/shared/venue/RoomHud';
-import { ThumbButton } from '@/shared/venue/ThumbButton';
+import { RoomBottom, RoomFeed, RoomMenu, RoomPeople, RoomShade, RoomTop, useRoomWriter, type HudAction } from '@/shared/venue/RoomHud';
 import { getEmote } from '@/shared/venue/emotes';
 import { arrangeNames, hudLayout } from '@/shared/venue/hudLayout';
 import { useRoomOrientation } from '@/shared/venue/orientation';
@@ -40,11 +39,8 @@ import { apart, encodeLobby, MOST, Other, over, readLobby, Speaker, spotOf, walk
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background, overflow: 'hidden' as const },
   fill: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0 },
-  notes: { alignItems: 'center' as const, gap: 8 },
-  notesWide: { alignSelf: 'center' as const, width: '50%' as const },
-  away: { display: 'none' as const },
-  toast: { alignSelf: 'center' as const, maxWidth: '100%' as const, paddingHorizontal: 14, paddingVertical: 6, borderRadius: t.radius.pill, backgroundColor: t.colors.hud },
-  toastText: { textAlign: 'center' as const, color: t.colors.onHud },
+  toast: { maxWidth: '100%' as const, paddingHorizontal: 14, paddingVertical: 6, borderRadius: t.radius.pill, backgroundColor: t.colors.hud },
+  toastText: { color: t.colors.onHud },
   stick: { position: 'absolute' as const },
   tag: { position: 'absolute' as const, left: 0, top: 0, width: 170, height: 130, marginLeft: -85, marginTop: -130, alignItems: 'center' as const, justifyContent: 'flex-end' as const, gap: 4 },
   name: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, maxWidth: 120, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 7, backgroundColor: withAlpha(t.colors.background, 0.7) },
@@ -124,7 +120,7 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
     useCreatorAvatarOf(id(4)), useCreatorAvatarOf(id(5)), useCreatorAvatarOf(id(6)), useCreatorAvatarOf(id(7)),
   ];
   const mine = players.some((p) => p.userId === me) ? me : null;
-  const place = hudLayout(win.width, win.height, insets, mine !== null);
+  const place = hudLayout(win.width, win.height, insets);
   const guests = players.map((p, i): LobbyGuest => ({
     id: p.userId, color: hall.colors[i % hall.colors.length]!, ready: p.isReady || p.userId === room.hostId, away: !p.online && p.userId !== me,
     avatar: looks[i]!.data?.config ?? (looks[i]!.isLoading ? null : crewCreatorConfig(i)),
@@ -132,8 +128,8 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
   const allReady = guests.length >= room.minPlayers && guests.every((g) => g.ready && !g.away);
 
   /* ------------------------------------------------ where everybody is: outside React, read by the picture */
-  const world = useRef<{ me: Pose; others: Map<string, Other>; order: string[]; stick: { x: number; z: number }; keys: Set<string>; since: number; run: boolean; trial: boolean; speaker: Speaker; line: { send(p: LobbyPacket): void } | null; steps: number } | null>(null);
-  world.current ??= { me: kept?.room === room.id ? { ...kept.pose, v: 0, e: null } : spotOf(plan, Math.max(0, players.findIndex((p) => p.userId === me))), others: new Map(), order: [], stick: { x: 0, z: 0 }, keys: new Set(), since: 0, run: false, trial: false, speaker: new Speaker(), line: null, steps: 0 };
+  const world = useRef<{ me: Pose; others: Map<string, Other>; order: string[]; stick: { x: number; z: number }; keys: Set<string>; since: number; speaker: Speaker; line: { send(p: LobbyPacket): void } | null; steps: number } | null>(null);
+  world.current ??= { me: kept?.room === room.id ? { ...kept.pose, v: 0, e: null } : spotOf(plan, Math.max(0, players.findIndex((p) => p.userId === me))), others: new Map(), order: [], stick: { x: 0, z: 0 }, keys: new Set(), since: 0, speaker: new Speaker(), line: null, steps: 0 };
   const w = world.current;
   const order = players.map((p) => p.userId).join();
   useEffect(() => {
@@ -215,7 +211,7 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
       [x, z] = [h('KeyD', 'ArrowRight') - h('KeyA', 'ArrowLeft'), h('KeyS', 'ArrowDown') - h('KeyW', 'ArrowUp')]; // i18n-ignore: key codes
     }
     const a = scene.current?.turned() ?? 0;
-    walk(w.me, x * Math.cos(a) - z * Math.sin(a), x * Math.sin(a) + z * Math.cos(a), dt, plan, w.run || w.trial || w.keys.has('ShiftLeft'));
+    walk(w.me, x * Math.cos(a) - z * Math.sin(a), x * Math.sin(a) + z * Math.cos(a), dt, plan);
     apart(w.me, map.values(), dt, plan);
     const now = Date.now();
     if (over(w.me.e, now - w.since)) w.me.e = null;
@@ -229,7 +225,7 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
   const half = guests.map((g) => Math.min(60, ((g.id === me ? 3 : nameOf(g.id).length) * 7.5 + (g.ready || g.away ? 32 : 14)) / 2));
   const above = guests.map((g) => { const said = bubbles[g.id]?.text; return (reactions[g.id] ? 50 : 0) + (said ? 16 + 17 * Math.min(3, Math.ceil(said.length / 22)) : 0); });
   const now = useRef({ step, moment: (_: LobbyMoment) => {}, tap: (_: string | null) => {} });
-  now.current = { step, moment: (m) => { places.value = arrangeNames(m.tags, win.width, win.height, place.topEdge, half, above); }, tap: (who) => { if (chatting) setChatting(false); else if (wheel.open) wheel.close(); else if (who) onPerson(who); } };
+  now.current = { step, moment: (m) => { places.value = arrangeNames(m.tags, win.width, win.height, place.topEdge, half, above); }, tap: (who) => { if (writer.writing) writer.stop(); else if (chatting) setChatting(false); else if (wheel.open) wheel.close(); else if (who) onPerson(who); } };
 
   const shown = useRef({ guests, allReady });
   shown.current = { guests, allReady };
@@ -249,12 +245,9 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
   }, [shape, hall, plan]);
 
   /* ------------------------------------------------ hands */
-  const [run, setRun] = useState(false);
-  const [walking, setWalking] = useState(false);
-  const [typing, setTyping] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const letGo = () => { w.stick.x = 0; w.stick.z = 0; w.trial = false; setWalking(false); };
-  w.run = run;
+  const [panel, setPanel] = useState<'none' | 'people' | 'menu'>('none');
+  const closePanel = useCallback(() => setPanel('none'), []);
+  const letGo = () => { w.stick.x = 0; w.stick.z = 0; };
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(null), 2500); return () => clearTimeout(timer); }, [toast]);
   // who or what everybody waits for: said when it changes, then the number of people who are ready is enough
@@ -278,7 +271,7 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
     feel('pick');
   };
   const wheel = useEmoteWheel(place.wheel, pick);
-  const openChat = () => { wheel.close(); setUnread(0); letGo(); setChatting(true); };
+  const openChat = () => { wheel.close(); writer.stop(); setPanel('none'); setUnread(0); letGo(); setChatting(true); };
   // one id per line being written: sending again after a lost answer never posts it twice
   const writing = useRef<{ body: string; id: string } | null>(null);
   const say = async (body: string): Promise<string | null> => {
@@ -290,11 +283,16 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
     said.current?.();
     return null;
   };
+  const writer = useRoomWriter(say, { max: 300 });
+  // while one writes the stick is gone: nobody walks on by themselves
+  const closeWheel = wheel.close;
+  useEffect(() => { if (writer.writing) { w.stick.x = 0; w.stick.z = 0; setPanel('none'); setUnread(0); } }, [w, writer.writing]);
+  useEffect(() => { if (writer.writing || panel !== 'none') closeWheel(); }, [writer.writing, panel, closeWheel]);
   const [report, setReport] = useState<string | null>(null);
   useEffect(() => {
     if (Platform.OS !== 'web' || !mine) return;
     const typing = (e: KeyboardEvent) => /^(INPUT|TEXTAREA)$/.test((e.target as HTMLElement | null)?.tagName ?? '');
-    const d = (e: KeyboardEvent) => { if (!typing(e) && /^(Arrow|Key[WASD]$|ShiftLeft)/.test(e.code)) { e.preventDefault(); w.keys.add(e.code); } };
+    const d = (e: KeyboardEvent) => { if (!typing(e) && /^(Arrow|Key[WASD]$)/.test(e.code)) { e.preventDefault(); w.keys.add(e.code); } };
     const u = (e: KeyboardEvent) => { w.keys.delete(e.code); };
     window.addEventListener('keydown', d);
     window.addEventListener('keyup', u);
@@ -311,43 +309,56 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
     { key: 'settings', icon: 'gear', label: t('arcade.kit.settings'), onPress: openSettings },
   ];
   // the chat at the left in landscape: the picture moves aside, one's own figure stays in the free part
-  const beside = chatting && wide && !typing;
+  const beside = chatting && wide;
   const aside = { transform: [{ translateX: beside && place.chatWidth ? Math.round(place.chatWidth / 2) : 0 }] };
   return (
     <GestureHandlerRootView style={styles.root} onLayout={win.onLayout}>
       <View style={[styles.fill, aside]}>
         <Stage3D key={shape} ref={stage} build={build} options={options} label={t('games.hall.scene', { count: guests.length })} onReady={onReady} lively part="lobby" />
       </View>
+      <RoomShade layout={place} />
       <View style={[styles.fill, aside]} pointerEvents="none">
         {players.map((p, i) => <Tag key={p.userId} i={i} name={p.userId === me ? t('games.results.you') : personName(p.user)} color={p.userId === me ? colors.text : guests[i]!.color} ready={guests[i]!.ready} away={guests[i]!.away} text={bubbles[p.userId]?.text ?? null} reaction={reactions[p.userId]?.id ?? null} places={places} w={win.width} h={win.height} />)}
       </View>
 
-      {mine && !chatting ? <View style={[styles.stick, { left: place.stickLeft, bottom: place.bottom }]} pointerEvents="box-none"><Joystick sprint={run} onSprintLock={() => setRun(true)} onSprintTrial={(on) => { w.trial = on; }} onSprintStop={() => setRun(false)} onChange={(x, y) => { w.stick.x = x; w.stick.z = y; setWalking(x !== 0 || y !== 0); }} /></View> : null}
-      {chatting || wheel.open ? null : <ChatFlow layout={place} walking={walking} run={run} onPress={openChat} lines={(chat.data ?? []).slice(-3).map((m) => ({ id: String(m.id), name: m.mine ? t('games.results.you') : m.user ? personName(m.user) : nameOf(m.userId), body: m.body, color: guests.find((g) => g.id === m.userId && !m.mine)?.color }))} />}
+      {beside || wheel.open || (panel !== 'none' && !wide) ? null : (
+        <RoomFeed
+          layout={place} typing={writer.writing} onPress={openChat}
+          lines={chatting ? [] : (chat.data ?? []).slice(-5).map((m) => ({ id: String(m.id), name: m.mine ? t('games.results.you') : m.user ? personName(m.user) : nameOf(m.userId), body: m.body, color: guests.find((g) => g.id === m.userId && !m.mine)?.color }))}
+          before={<StageNotice error={error ?? null} connection={connection} watching={!mine} />}
+          after={
+            <View style={{ gap: 6 }} pointerEvents="none">
+              {toast || news ? <View style={styles.toast}><Text variant="caption" accessibilityLiveRegion="polite" style={styles.toastText}>{toast ?? line}</Text></View> : null}
+              {hint && !toast ? <View style={styles.toast}><Text variant="caption" style={styles.toastText}>{t('multiplayer.worldScreen.cameraHint')}</Text></View> : null}
+            </View>
+          }
+        />
+      )}
+      {mine && !chatting && !writer.writing ? <View style={[styles.stick, place.stick]} pointerEvents="box-none"><Joystick onChange={(x, y) => { w.stick.x = x; w.stick.z = y; }} /></View> : null}
+      {chatting ? null : <RoomBottom layout={place} writer={writer} unread={unread} onChat={openChat} covered={wheel.open} steps={action ? [{ ...action, key: 'ready', main: true, soft: !action.main }] : []} />}
       <EmoteWheel wheel={wheel} geometry={place.wheel} />
-      {chatting ? null : <RoomThumbs layout={place} wheel={mine ? wheel : null} unread={unread} onChat={openChat} />}
+      <RoomPeople
+        open={panel === 'people'} layout={place} onClose={closePanel} title={t('common.shared.people')} count={`${readyCount}/${guests.length}`}
+        people={guests.map((g) => ({ id: g.id, name: nameOf(g.id), uri: players.find((p) => p.userId === g.id)?.user?.avatarUrl, away: g.away, state: t(g.away ? 'games.lobby.offline' : g.ready ? 'games.lobby.ready' : 'games.lobby.notReady'), onPress: room.hostId === me && g.id !== me ? () => onPerson(g.id) : undefined }))}
+        more={[{ key: 'more', icon: 'person-add', label: t('games.lobby.invite'), onPress: onPeople }]}
+      />
+      <RoomMenu open={panel === 'menu'} layout={place} items={items} onClose={closePanel} />
       <RoomTop
-        layout={place} insets={insets} wide={wide} beside={beside} title={room.name} onLeave={onLeave} onMenu={() => { wheel.close(); setMenu(true); }}
+        layout={place} beside={beside} title={room.name} onLeave={onLeave} open={panel}
+        onPeople={() => setPanel((p) => (p === 'people' ? 'none' : 'people'))} onMenu={() => setPanel((p) => (p === 'menu' ? 'none' : 'menu'))}
         info={code ? `${t('games.lobby.code')}: ${code}` : t('games.hall.people', { count: players.length, max: room.maxPlayers })}
         copy={code ? { label: t('games.lobby.copyCode'), onPress: () => { void Clipboard.setStringAsync(code).then(() => setToast(t('games.lobby.copied'))); } } : undefined}
-        people={guests.map((g) => ({ id: g.id, name: nameOf(g.id), uri: players.find((p) => p.userId === g.id)?.user?.avatarUrl, ready: g.ready, away: g.away }))}
-        number={`${readyCount}/${guests.length}`} spoken={t('multiplayer.roomHud.peopleReady', { count: guests.length, ready: readyCount })} onPeople={() => { wheel.close(); onPeople(); }}
-        action={action ? <ThumbButton {...action} bar /> : null}
-      >
-        <View style={[styles.notes, wide && styles.notesWide, wide && (wheel.open || chatting) && styles.away]} pointerEvents="none">
-          <StageNotice error={error ?? null} connection={connection} watching={!mine} />
-          {toast || news ? <View style={styles.toast}><Text variant="caption" accessibilityLiveRegion="polite" style={styles.toastText}>{toast ?? line}</Text></View> : null}
-          {hint && !toast ? <View style={styles.toast}><Text variant="caption" style={styles.toastText}>{t('multiplayer.worldScreen.cameraHint')}</Text></View> : null}
-        </View>
-      </RoomTop>
+        count={{ text: `✓ ${readyCount}/${guests.length}`, spoken: t('multiplayer.roomHud.peopleReady', { count: guests.length, ready: readyCount }) }}
+        spokenPeople={t('multiplayer.roomHud.peopleReady', { count: guests.length, ready: readyCount })}
+        wheel={mine ? wheel : null} emotes={chatting ? 'none' : writer.writing && wide ? 'row' : 'column'}
+      />
       <ChatPanel
-        visible={chatting} onClose={() => setChatting(false)} meId={me ?? ''} canModerate={false} muted={false} max={300}
+        visible={chatting} onClose={() => setChatting(false)} meId={me ?? ''} canModerate={false} writer={writer}
         messages={(chat.data ?? []).map((m) => ({ id: String(m.id), userId: m.userId, body: m.body, createdAt: m.createdAt }))}
         players={(chat.data ?? []).map((m) => ({ userId: m.userId, displayName: m.mine ? t('games.results.you') : m.user ? personName(m.user) : nameOf(m.userId), avatarUrl: m.user?.avatarUrl ?? null }))}
-        layout={place} onWriting={setTyping} phrases={mine ? [t('multiplayer.roomHud.phraseReady'), t('multiplayer.roomHud.phraseWait'), t('multiplayer.roomHud.phraseStart')] : undefined}
-        onSend={say} onDelete={() => {}} onReport={(id) => { setChatting(false); setReport(id); }}
+        layout={place} phrases={mine ? [t('multiplayer.roomHud.phraseReady'), t('multiplayer.roomHud.phraseWait'), t('multiplayer.roomHud.phraseStart')] : undefined}
+        onDelete={() => {}} onReport={(id) => { setChatting(false); setReport(id); }}
       />
-      <RoomMenu open={menu} layout={place} insets={insets} items={items} onClose={() => setMenu(false)} />
       {report ? <ReportSheet visible onClose={() => setReport(null)} targetKind="user" targetId={report} /> : null}
       {sheet}
     </GestureHandlerRootView>

@@ -149,7 +149,7 @@ describe('path finding', () => {
     assert.equal(findPath(layout, entrance, seat), null);
     // walking straight at a chair slides along it instead of passing through
     let p = createPlayerState('u', { x: seat.x, z: seat.z - 1.2, rot: 0 });
-    for (let i = 0; i < 40; i += 1) p = stepPlayer(layout, p, { dx: 0, dz: 1, run: false }, 0.05);
+    for (let i = 0; i < 40; i += 1) p = stepPlayer(layout, p, { dx: 0, dz: 1 }, 0.05);
     assert.ok(isWalkable(layout, p.x, p.z), 'ends up outside every solid');
     assert.ok(p.z < seat.z - 0.5, `stopped in front of the chair at z=${p.z.toFixed(2)}`);
   });
@@ -233,10 +233,10 @@ describe('tap on a seat: the engine walks there and sits', () => {
     engine.stand();
     assert.equal(engine.goToSeat('guest-1-6'), true);
     await run(clock, [engine], 400);
-    engine.setInput({ dx: -1, dz: 0, run: false });
+    engine.setInput({ dx: -1, dz: 0 });
     await run(clock, [engine], 100);
     assert.equal(engine.walkingToSeat, null);
-    engine.setInput({ dx: 0, dz: 0, run: false });
+    engine.setInput({ dx: 0, dz: 0 });
     await run(clock, [engine], 200);
     assert.notEqual(engine.getRenderState().self.movement, 'sit');
   });

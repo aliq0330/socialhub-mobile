@@ -6,6 +6,7 @@ import { useIsModuleAvailable } from '@/core/modules';
 import { useStyles, type Theme } from '@/core/theme';
 import { VOICE_ME, VoiceSheet, useVoice, type VoiceFace } from '@/features/voice';
 import { ActionMenu, Avatar, Button, IconButton, Text, type MenuAction } from '@/shared/components';
+import { PadBar, PadButton, type HudStep } from '@/shared/venue/Pad';
 import type { HudAction } from '@/shared/venue/RoomHud';
 
 import { PARTY_SEATS, isStaff, seatOf, tapOnFree, voiceStamp, type RoomSeats, type SeatAct, type SeatView } from '../engine/seats';
@@ -49,8 +50,10 @@ interface TalkRoom {
 interface Talk {
   /** The row of seats; null where there are none. */
   bar: ReactNode;
-  /** The one main step at the top: my microphone, a seat, or the way into the room. */
-  button: ReactNode;
+  /** My microphone, or the way to a seat; for a spectator the way into the room. */
+  mic: ReactNode;
+  /** The way into the room as the big button for the right thumb. */
+  steps: readonly HudStep[];
   /** For a moment after a film begins or ends: silence the seats, or open them again. */
   offer: ReactNode;
   overlay: ReactNode;
@@ -196,30 +199,31 @@ export function useRoomTalk({ id, me, venueId, live, inside, ghost, people, face
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per problem
   }, [problem]);
 
-  let button: ReactNode = null;
-  if (seats && ghost) button = wide ? <IconButton icon="walk" variant="solid" busy={!enter} label={t('multiplayer.watch.enter')} onPress={enter ?? undefined} /> : <Button compact icon="walk" label={t('multiplayer.watch.enter')} loading={!enter} onPress={enter ?? undefined} />;
+  let mic: ReactNode = null;
+  if (seats && ghost) mic = <PadButton icon="walk" label={t('multiplayer.watch.enter')} onPress={() => enter?.()} />;
   else if (seats && (everybody || mine)) {
-    button = (
-      <View style={held && styles.held}>
-        <IconButton icon={on ? 'mic' : 'mic-off-outline'} variant={on ? 'solid' : 'hud'} busy={waiting && state !== null} label={on ? t('voice.chat.closeMic') : t('voice.chat.openMic')} onPress={tapMic} />
+    mic = (
+      <View style={(held || (waiting && state !== null)) && styles.held}>
+        <PadButton icon={on ? 'mic' : 'mic-off-outline'} on={on} label={on ? t('voice.chat.closeMic') : t('voice.chat.openMic')} onPress={tapMic} />
       </View>
     );
   } else if (seats) {
     const label = asked ? t('multiplayer.seats.asked') : seats.free || staff ? t('multiplayer.seats.talk') : t('multiplayer.seats.ask');
     const icon = asked ? ('check' as const) : seats.free || staff ? ('mic-outline' as const) : ('hand' as const);
-    button = wide ? <IconButton icon={icon} variant="hud" busy={busy} label={label} onPress={wantToTalk} /> : <Button compact variant={asked ? 'secondary' : 'primary'} icon={icon} label={label} loading={busy} onPress={wantToTalk} />;
+    mic = wide ? <PadButton icon={icon} label={label} onPress={wantToTalk} /> : <PadBar step={{ icon, label, disabled: busy, onPress: wantToTalk }} />;
   }
 
   return {
     bar: seats && seats.seats > 0 ? <SeatBar seats={seats} width={width} names={!wide} speaking={speaking} hands={staff && hands > 0 ? hands : null} onSeat={onSeat} onHands={() => setSheet('hands')} /> : null,
-    button,
+    mic,
+    steps: seats && ghost ? [{ key: 'enter', main: true, icon: 'walk', label: t('multiplayer.watch.enter'), disabled: !enter, onPress: () => enter?.() }] : [],
     speaking,
     seatActions,
     menu: [
       ...(staff && seats && seats.seats > 0 ? [{ key: 'hush', icon: seats.hush ? ('mic-outline' as const) : ('mic-off-outline' as const), label: t(seats.hush ? 'multiplayer.seats.unhush' : 'multiplayer.seats.hush'), onPress: () => void rules({ hush: !seats.hush }).then((p) => p && toast(p)) }] : []),
       ...(state ? [{ key: 'voice', icon: 'volume-high-outline' as const, label: t('voice.chat.title'), onPress: () => setSheet('voice') }] : []),
     ],
-    offer: offered && staff && seats && seats.seats > 0 && seats.hush !== showing ? <Button compact icon={showing ? 'mic-off' : 'mic'} label={t(showing ? 'multiplayer.seats.hush' : 'multiplayer.seats.unhush')} onPress={() => void rules({ hush: showing }).then((p) => p && toast(p))} /> : null,
+    offer: offered && staff && seats && seats.seats > 0 && seats.hush !== showing ? <PadBar step={{ icon: showing ? 'mic-off' : 'mic', label: t(showing ? 'multiplayer.seats.hush' : 'multiplayer.seats.unhush'), onPress: () => void rules({ hush: showing }).then((p) => p && toast(p)) }} /> : null,
     overlay: (
       <>
         {state ? <VoiceSheet visible={sheet === 'voice'} onClose={() => setSheet('none')} voice={voice} state={state} faces={faces} me={me} /> : null}

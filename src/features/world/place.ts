@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 
 import { moduleRegistry } from '@/core/modules';
+import type { HudStep } from '@/shared/venue/Pad';
 import type { HudAction } from '@/shared/venue/RoomHud';
 
 import type { JoinedRoom } from './engine/ports';
@@ -51,9 +52,9 @@ export interface PlaceContext {
 export interface PlaceView {
   /** Signs, light and the film camera of the 3D view. */
   scene?: Pick<WorldRendererProps, 'boards' | 'onSelectBoard' | 'film' | 'mood' | 'crew' | 'shot'>;
-  /** Buttons over the right thumb: only what can be done where one stands. */
-  actions?: ReactNode;
-  /** Under the bars at the top. */
+  /** Buttons for the right thumb: only what can be done where one stands. The first `main` one is the big button, before "Sit" and "Stand up". */
+  actions?: readonly HudStep[];
+  /** Under the room's name. */
   banner?: ReactNode;
   /** Sheets, and what lies over the whole view. */
   overlay?: ReactNode;

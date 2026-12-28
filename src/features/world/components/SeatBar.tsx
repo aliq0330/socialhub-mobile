@@ -15,16 +15,16 @@ const RING = 3;
 const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, justifyContent: 'center' as const, alignItems: 'flex-start' as const, gap: GAP },
   seat: { alignItems: 'center' as const, gap: 2 },
-  well: { alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.hud },
-  empty: { borderWidth: 1.5, borderStyle: 'dashed' as const, borderColor: t.colors.onHud },
+  well: { alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.pad.body, borderWidth: 1.3, borderColor: t.colors.pad.hair },
+  empty: { borderWidth: 1.5, borderStyle: 'dashed' as const, borderColor: t.colors.pad.dim },
   ring: { position: 'absolute' as const, borderWidth: RING, borderColor: t.colors.success },
-  mark: { position: 'absolute' as const, right: -3, bottom: -3, width: 18, height: 18, borderRadius: 9, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1.5, borderColor: t.colors.hud },
-  star: { backgroundColor: t.colors.primary },
+  mark: { position: 'absolute' as const, right: -3, bottom: -3, width: 18, height: 18, borderRadius: 9, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1.5, borderColor: t.colors.pad.edge },
+  star: { backgroundColor: t.colors.pad.lime },
   shut: { backgroundColor: t.colors.danger },
-  name: { color: t.colors.onHud, fontSize: 10, lineHeight: 13, fontWeight: '600' as const, textAlign: 'center' as const, textShadowColor: t.colors.hud, textShadowRadius: 4 },
+  name: { color: t.colors.pad.ink, fontSize: 10, lineHeight: 13, fontWeight: '600' as const, textAlign: 'center' as const, textShadowColor: t.colors.pad.shade, textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
   quiet: { opacity: 0.45 },
-  hands: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 1, backgroundColor: t.colors.primary },
-  many: { color: t.colors.onPrimary, fontSize: 12, lineHeight: 15 },
+  hands: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 1, backgroundColor: t.colors.pad.lime },
+  many: { color: t.colors.pad.limeInk, fontSize: 12, lineHeight: 15 },
 });
 
 /** The ring of whoever is talking: it breathes, so one finds the voice at a glance. */
@@ -62,7 +62,7 @@ export function SeatBar({ seats, width, names, speaking, hands, onSeat, onHands 
   const { colors } = useTheme();
   const row = seatRow(seats);
   const places = row.length + (hands ? 1 : 0);
-  const size = Math.max(30, Math.min(names ? MOST : 38, Math.floor((width - GAP * (places - 1)) / Math.max(1, places))));
+  const size = Math.max(26, Math.min(names ? MOST : 38, Math.floor((width - GAP * (places - 1)) / Math.max(1, places))));
   return (
     <View style={styles.row} accessibilityRole="list" accessibilityLabel={t('multiplayer.seats.title')}>
       {row.map((s) => {
@@ -79,14 +79,14 @@ export function SeatBar({ seats, width, names, speaking, hands, onSeat, onHands 
                 <View style={silent && styles.quiet}><Avatar name={who.name} userId={who.id} uri={who.avatarUrl} size={size} frame={null} /></View>
               ) : (
                 <View style={[styles.well, { width: size, height: size, borderRadius: size / 2 }, s.state === 'free' && styles.empty]}>
-                  <Icon name={s.state === 'locked' ? 'lock' : 'plus'} size={Math.round(size * 0.42)} color={colors.onHud} />
+                  <Icon name={s.state === 'locked' ? 'lock' : 'plus'} size={Math.round(size * 0.42)} color={s.state === 'locked' ? colors.pad.dim : colors.pad.ink} />
                 </View>
               )}
               {talks ? <Talking size={size} /> : null}
               {who?.muted || (who && silent) ? (
                 <View style={[styles.mark, styles.shut]}><Icon name="mic-off" size={10} color={colors.onPhoto} /></View>
               ) : s.state === 'taken' && s.host ? (
-                <View style={[styles.mark, styles.star]}><Icon name="star" size={10} color={colors.onPrimary} filled /></View>
+                <View style={[styles.mark, styles.star]}><Icon name="star" size={10} color={colors.pad.limeInk} filled /></View>
               ) : null}
             </View>
             {names && who ? <Text variant="caption" numberOfLines={1} style={[styles.name, { width: size + GAP }]}>{who.name.split(/\s+/)[0]}</Text> : null}
@@ -95,7 +95,7 @@ export function SeatBar({ seats, width, names, speaking, hands, onSeat, onHands 
       })}
       {hands ? (
         <Pressable onPress={onHands} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('multiplayer.seats.hands', { count: hands })} style={({ pressed }) => [styles.hands, { width: size, height: size, borderRadius: size / 2 }, pressed && { opacity: 0.75 }]}>
-          <Icon name="hand" size={Math.round(size * 0.44)} color={colors.onPrimary} />
+          <Icon name="hand" size={Math.round(size * 0.44)} color={colors.pad.limeInk} />
           <Text variant="captionStrong" style={styles.many}>{hands}</Text>
         </Pressable>
       ) : null}

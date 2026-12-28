@@ -23,9 +23,9 @@ export interface StageView {
   /** Under the room's name. */
   subtitle: string;
   Renderer: ComponentType<WorldRendererProps>;
-  /** Buttons above the ones of the right thumb. */
+  /** Small bars (`PadBar`) over the big button of the right thumb. */
   Controls: ComponentType<StageControls>;
-  /** Buttons beside the gear at the top. */
+  /** Buttons (`PadButton`) with the room's own at the top right. */
   Tools?: ComponentType<StageControls>;
   /** Someone changed something in the room: read it again. */
   onHint(hint: HomeHint): void;

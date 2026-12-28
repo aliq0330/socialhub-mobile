@@ -2343,12 +2343,51 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Denendi:** `local_leaving.py` 23/23 (yeni, CI'da), `local_moving.py` 61/61; 2 x 1200 rastgele adımda bozulan kural yok; 12 eşzamanlı kullanıcıda 0 hata; `npm test` 3218 geçti; `tsc` temiz; `i18n:check` 63/63.
 - **Denenmedi:** telefon, gerçek hesaplar; yeni uyarı yazısı tarayıcıda ayrıca açılmadı.
 
-## 10gs. Mockup: grup ekranında gerçek avatarlar (2026-12-28, dal `claude/amazing-mayer-zbz07x`, sahibin isteği: "bu grubu kişilerin gerçek avatarlarıni getiremez miyiz? ... İki ekrani mockupda göster")
+## 10gs. Mekân kontrolleri mockup'ı: dört yön (2026-12-28, dal `claude/gallant-pascal-wpw2nu`, sahibin isteği: "yan ve düz ekran için 4 tane farklı öneri çiz tuvale")
+- **Durum:** yalnız tasarım; uygulama kodu değişmedi. Sahibin seçimi bekleniyor. Tuval: https://claude.ai/artifact/7um3TX7VoXqDBCcYXrZQHG (özel).
+- **İstek:** kendi görünümümüzde düğmeler; sohbet satırları hiçbir düğmenin üstüne gelmesin; altta yalnız solda joystick; koşma düğmesi ve yukarı kaydırarak koşma kalksın.
+- **Yönler:** 1 Sağ ray (düğmeler sağda tek kapsülde, sohbet sol üstte), 2 Üst şerit (her şey üstte, sohbet şeridin içinde, "Otur" masanın üstünde), 3 Catpa patisi (dört parmak düğme, ortada o an yapılabilen iş; sohbet baş üstünde baloncuk), 4 Sohbet üstte (yazı alanı üst kartta, renkli sekmeler). Her biri dik, dik yazarken, yan, yan yazarken; altta bugünkü ekranın görüntüsü.
+- **Nasıl:** arka plan uygulamanın web derlemesinden (demo kafe, masaüstü Chromium). Demo karakterlerine fotoğraf için geçici kıyafet verildi, kodda kalmadı.
+- **Seçimden sonra:** `src/shared/venue/` (`hudLayout.ts`, `RoomHud.tsx`, `Joystick.tsx`, `sprintLock.ts`) değişir; bu parçaları oyunların bekleme odaları da kullanır. RULES.md C.9 (düzen "A2", koşma hedefi) seçilen yöne göre yeniden yazılır.
+- **Doğrulanması gerekiyor:** telefonda başparmak erişimi, gerçek klavye yüksekliği, düğün ve sinema gibi kendi düğmeleri olan mekânlar.
+
+## 10gt. Mekân kontrolleri mockup'ı: sahibin iki örnek görseline göre (2026-12-28, dal `claude/gallant-pascal-wpw2nu`)
+- **Durum:** yalnız tasarım; uygulama kodu değişmedi. Sahibin seçimi bekleniyor. Tuval: https://claude.ai/artifact/GAg9A9MDgoPYhUq4pidzMz (özel). Bölüm 10gs'deki dört yönün yerine bu yön öne geçti; eski tuval duruyor.
+- **İstek:** sahibin gönderdiği iki oyun arayüzü görseli referans; oda adı çerçevesiz, odadaki kişiler doğrudan görünmez, minimal.
+- **Sade düzen (önerilen):** koyu, ince açık çerçeveli yuvarlak düğmeler; sol üstte çıkış ve çerçevesiz oda adı, altında sohbet satırları; sağ üstte kişiler ve menü (kişi listesi yalnız dokununca), altında ifadeler ve hareketler; solda joystick; sağda o an yapılabilen iş (mor, "Otur"), yapılacak iş yoksa boş; en altta sohbet çubuğu. Koşma ve zıplama yok. Dik, dik yazarken, yan, yan yazarken, kişiler ve menü açık.
+- **Dolu düzen:** ayrıca profil ve seviye, jeton, küçük harita, görevler, etkinlik, fotoğraf. Mekân ekranında küçük harita ve genel fotoğraf düğmesi bugün yok, yapılması gerekir.
+- **Doğrulanması gerekiyor:** telefonda deneme, gerçek klavye yüksekliği (çizimde 320 / 205 varsayıldı), kendi düğmeleri olan mekânlar (düğün, sinema, gece kulübü).
+
+## 10gu. Mekân kontrolleri: sade düzen, bize özgü butonlar (2026-12-28, dal `claude/gallant-pascal-wpw2nu`)
+- **Durum:** yalnız tasarım; uygulama kodu değişmedi. Sahibi 10gt'deki **sade düzeni seçti** ve butonların bize özgü çizilmesini istedi. Tuval aynı, yeni sayfa "Bize özgü butonlar": https://claude.ai/artifact/GAg9A9MDgoPYhUq4pidzMz (eski çizim "İlk çizim" sayfasında).
+- **Şekil dili:** koyu mor yumuşak kare, kalın alt kenar, üstte parlama, iki renkli elle çizilmiş ikonlar (beyaz + limon / lila). Açılan butonun Catpa kulakları çıkar ve mor olur. Büyük eylem butonu limon renkli kedi başı (Otur, Kalk, Oyna, İkram). Yürüme kolunun topuzunda pati. Gönder yalnız yazarken limon.
+- **Kontrol edildi:** dik ve yan denenebilir ekranlar, tuvalin kendi çalışma dosyasıyla Chromium'da (dokunma ve fareyle kol sürükleme): kişiler, menü, ifadeler, hareketler, yazma açılıp kapanıyor; kol bırakınca ortaya dönüyor.
+- **Uygulamaya geçerken:** `react-native-svg` ile çizilir, HUD cam değildir (3D bütçesi). İfade ve hareket panelleri çizimde ızgara; bugünkü ifade çarkının yerine geçip geçmeyeceği sahibine sorulacak.
+- **Doğrulanması gerekiyor:** telefonda deneme, gerçek klavye yüksekliği, kendi düğmeleri olan mekânlar (düğün, sinema, gece kulübü).
+
+## 10gv. Mekân kontrolleri: daha sade butonlar, kedisiz (2026-12-28, dal `claude/gallant-pascal-wpw2nu`)
+- **Durum:** yalnız tasarım; uygulama kodu değişmedi. Sahibi 10gu'deki kedili butonları fazla buldu: "kedi iconu olmadan, bi tık daha sade, özgün". 10gu'nin şekil dilinin **yerine geçti**. Tuval aynı, ilk sayfa "Daha sade": https://claude.ai/artifact/GAg9A9MDgoPYhUq4pidzMz (Yalin-*.dc.html).
+- **Şekil dili:** düz koyu mor (#2B2150) yumuşak kare, ince açık çizgi, 3 px alt kenar; parlama, geçiş, kulak, pati yok. Çizgi ikonlar beyaz, her birinde tek limon ayrıntı. Açık buton düz mor (#7A4DFF). Büyük eylem butonu aynı şekilde düz limon (Otur, Kalk, Oyna, İkram). Yürüme kolu düz daire, dört nokta. Yeni mesaj: limon nokta.
+- **Kontrol edildi:** dik ve yan denenebilir ekranlar Chromium'da (paneller, yazma, kol sürükleme).
+- **Doğrulanması gerekiyor:** telefonda deneme, gerçek klavye yüksekliği, kendi düğmeleri olan mekânlar (düğün, sinema, gece kulübü).
+
+## 10gw. Mekân butonları uygulamada: "Daha sade" (2026-12-28, dal `claude/gallant-pascal-wpw2nu`, sahibin kararı ve birleştirme onayı: "tuvaldeki daha sade ekranı yap ve merge et")
+- **Durum:** `CODE_COMPLETE`. Telefonda **denenmedi**. Veritabanı değişmedi.
+- **Ne değişti:** mekân odaları, ev gezisi, ev düzenleyicinin yürüyüşü ve yedi oyunun 3D bekleme odası aynı yeni butonları kullanır (`src/shared/venue/Pad.tsx`, `padIcons.ts`, `RoomHud.tsx`, `hudLayout.ts`; renkler `colors.pad`). Oda adı çerçevesiz; kişiler ve menü sağ üstte, kişi listesi yalnız dokununca; altında ifadeler ve hareketler (bugünkü yuvarlak çark); altta solda yalnız joystick, sohbet çubuğu, sağda tek büyük buton (Otur, Kalk, Oyna, Hazırım).
+- **Sohbet:** satırlar oda adının altında kutusuz; hiçbir butonun üstüne gelmez. Yazarken çubuk klavyenin üstünde durur, joystick gider, büyük buton yanında ya da üstünde kalır. Bütün sohbet kendi butonuyla açılır; oradaki yazı kutusu çubuğa götürür.
+- **Koşma kaldırıldı** (düğme, yukarı kaydırma, bilgisayarda Shift; `sprintLock.ts` silindi). Yürüyüş 2,2'den 2,8 m/sn'ye çıktı (`shared/venue/pace.ts`). Eski sürümdeki telefon hâlâ koşabilir ve öyle görünür.
+- **Mekân düğmeleri artık veri** (`PlaceView.actions`): kafe, arcade, gece kulübü, sinema, düğün. İlk ana adım büyük butondur, ötekiler küçük koyu çubuk.
+- **Odanın kalan süresi** (yalnız süreli özel odada) ve bekleme odasının kodu ile hazır sayısı oda adının altında küçük yazıdadır. Sesli sohbet tutamağı bekleme odasında biraz aşağıda başlar (sohbet satırlarına binmesin).
+- **Denendi (masaüstü Chromium, web derlemesi, dik ve yan):** kafe demosunda yürüme, oturma, yazma, gönderme, çark, kişiler, menü, sohbet; geçici sayfada Körebe bekleme odası, ev yürüyüşü, üç adımın birden göründüğü durum (sayfa silindi). Yolda bulunan hata: çubuğun katmanı web'de joystick'in dokunuşunu yutuyordu, düzeltildi.
+- **Testler:** `hudLayout.test.ts` dört telefonda, dik ve yan, her butonu birbirine, sohbet alanına, panele ve çarka karşı ölçer.
+- **Doğrulanması gerekiyor:** telefonda gerçek klavye ile yazma (yan tutarken de), çentik ve alt çubuk boşlukları, başparmak erişimi, yürüme hızı; sinemada YouTube, düğün ve gece kulübü canlı odada (tarayıcıda açılmadı); ev ziyareti canlıda.
+
+## 10gx. Mockup: grup ekranında gerçek avatarlar (2026-12-28, dal `claude/amazing-mayer-zbz07x`, sahibin isteği: "bu grubu kişilerin gerçek avatarlarıni getiremez miyiz? ... İki ekrani mockupda göster")
 - **Durum:** yalnız mockup, uygulama kodu değişmedi; sahibinin seçimi bekleniyor. Tasarım: https://claude.ai/artifact/JKeCsEBvUPBwdTeiGa7jFt (Oyunlar sayfası, Grup yan, seçenek olarak Grup dik). Avatarlar uygulamanın kendi avatar motoruyla çizildi; kişiler, kıyafetler ve coin sayısı örnektir.
 - **Uygulanırsa:** görünüş verisi hazır (`useCreatorAvatarOf`, bekleme salonları kullanıyor); yeri `CrewSeats` / `CrewBar` / `GameGroupScreen`. Telefondaki hızı ölçülmedi.
 - **Koddan okunan yön bilgisi (38 oyun):** ilk açılışta yan 11 (Racing, Rüzgâr Kuryeleri, Okey, Dev Top, Yakan Top, Hırsız Polis, Körebe, Gemideki Hain, Ejderha Geçidi, Hangisi Sahte?, Kafa Topu); dik açılıp ayardan yan olabilen 5 (Basket Atışı, Mini Golf, Bowling, Şehrin Sahibi, Blöf); yalnız dik 22.
 
-## 10gt. Mekân odaları kişilerin, konuşma koltukları, izleyiciler; grup sahnede ve sesle birlikte geziyor (2026-12-28, dal `claude/amazing-mayer-zbz07x`, sahibin kararı ve birleştirme onayı: "Tamam hepsini bu şekilde yap kusursuzca premium bir iş çıkar ve en sonunda merge et")
+## 10gy. Mekân odaları kişilerin, konuşma koltukları, izleyiciler; grup sahnede ve sesle birlikte geziyor (2026-12-28, dal `claude/amazing-mayer-zbz07x`, sahibin kararı ve birleştirme onayı: "Tamam hepsini bu şekilde yap kusursuzca premium bir iş çıkar ve en sonunda merge et")
 - **Durum:** `CODE_COMPLETE`, tarayıcıda gerçek yerel sunucularla denendi. Telefonda **denenmedi**. Migration `20270225000000_hosted_rooms.sql` (geri alması var) birleştirmeyle uygulanır.
 - **Mekânlar:** rastgele giriş ve sahipsiz odalar kalktı; kişi ücretsiz oda açar, sahibi ve en fazla iki yardımcısı yönetir. Kafe 12+28, oyun salonu ve gece kulübü 16+34, sinema ve nikâh salonu 20+30 (kişi + izleyici), ev ziyareti 8. En fazla 8 konuşma koltuğu; el kaldırma, susturma, kilit. İzleyici kendini saydam görür, kimseye çizilmez. Coin yalnız şifre ve ek süre için. Ayrıntı: `docs/PLACES.md` §2.
 - **Hareket:** saniyede 12,5 yerine 4 paket; yere, masaya, koltuğa dokununca yürüyüş tek mesaj (`docs/ROOMS-SERVER.md`).
@@ -2357,12 +2396,43 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Denenmedi:** hiçbir telefon; gerçek Cloudflare SFU üzerinden duyulan mekân ve grup sesi; gerçek kişilerle dolu oda; telefonda 3D hız. Ses Expo Go'da çalışmaz (web'de çalışır; iPhone için kendi derlememiz ve ücretli Apple hesabı gerekir).
 - **Bilinen:** eski sürüm açık kalan telefon konuşma koltuklarını ve izleyicileri görmez, hareketi yeni sürümde biraz gecikmeli görünür. Sinemanın eski ortak programını okuyan kod duruyor, yeni oda açmaz.
 - **Bilerek yapılmadı:** yakınlığa göre ses, masaya özel ses, sinemada fısıltı, DJ anonsu, yüzlerce izleyicili yayın.
+- **Aynı gün gelen "Daha sade" düğmelerle (10gw) birleştirildi:** onun düzeni esas kaldı. Koltuklar oda adının altında (yan tutunca üst sırada), mikrofon, "Konuş" ya da "Söz iste" sağdaki düğmelerin altında, izleyicinin "Odaya gir"i büyük buton. `hudLayout.test.ts` koltuklu hâli de dört telefonda ölçer. Grup sohbetinde yazı kutusu panelin içindedir (`inline`).
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-28 (yüz otuzuncu kayıt)
-- **Görev:** Mekân odaları kişilerin, konuşma koltukları, izleyiciler; grup sahnesi ve grup sesi (bölüm 10gt).
+- **Tarih:** 2026-12-28 (yüz otuz beşinci kayıt)
+- **Görev:** Mekân odaları kişilerin, konuşma koltukları, izleyiciler; grup sahnesi ve grup sesi (bölüm 10gy).
 - **Önemli dosyalar:** `supabase/migrations/20270225000000_hosted_rooms.sql`, `src/features/world/{engine/seats.ts,components/useRoomTalk.tsx,screens/*}`, `src/features/games/crew/*`, `src/features/voice/live/turn.ts`, `server/{rooms,voice}/`, `tools/live/*`
-- **Son durum:** bölüm 10gt; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+- **Son durum:** bölüm 10gy; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz otuz dördüncü kayıt)
+- **Görev:** "Daha sade" butonların uygulamaya geçirilmesi (bölüm 10gw).
+- **Önemli dosyalar:** `src/shared/venue/*`, `src/features/world/screens/WorldScreen.tsx`, `src/features/games/kit/lobby/LobbyHallView.tsx`, `src/features/places/components/*Place.tsx`, RULES.md C.9
+- **Son durum:** bölüm 10gw; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz otuz üçüncü kayıt)
+- **Görev:** Mekân butonlarının kedisiz, daha sade çizimi (bölüm 10gv); kod değişmedi.
+- **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
+- **Son durum:** bölüm 10gv; uygulamaya geçmek için sahibin onayı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz otuz ikinci kayıt)
+- **Görev:** Sade düzen için bize özgü butonların çizimi (bölüm 10gu); kod değişmedi.
+- **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
+- **Son durum:** bölüm 10gu; uygulamaya geçmek için sahibin onayı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz otuz birinci kayıt)
+- **Görev:** Mekân kontrolleri için sahibin örnek görsellerine göre yeni mockup (bölüm 10gt); kod değişmedi.
+- **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
+- **Son durum:** bölüm 10gt; sahibin sade / dolu seçimi bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz otuzuncu kayıt)
+- **Görev:** Mekân kontrolleri için dört yönlü mockup (bölüm 10gs); kod değişmedi.
+- **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
+- **Son durum:** bölüm 10gs; sahibin yön seçimi bekleniyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi dokuzuncu kayıt)

@@ -12,7 +12,6 @@ import { useCreatorAvatarOf } from '@/features/avatar';
 import { useRefreshEconomy } from '@/features/rewards';
 import { useRoomPrices, WORLD_PLACE_NOTHING, type PlaceContext, type PlaceView } from '@/features/world';
 import { Avatar, Button, Coins, Confetti, Icon, Notice, Sheet, Text } from '@/shared/components';
-import { ThumbButton } from '@/shared/venue/ThumbButton';
 import { newId } from '@/shared/utils/id';
 
 import { CATCH_AT, FLASHES, guestSeats, musicOf, poseOf, REGISTRAR, registrarDoes, shotOf, STEP_SECONDS, THROW_AT, type Side } from '../engine/ceremony';
@@ -32,10 +31,10 @@ const REGISTRAR_LOOK: AvatarCreatorConfig = normalizeCreatorConfig({
 const SHOWN: readonly Step[] = ['entrance', 'speech', 'ask_a', 'yes_a', 'ask_b', 'yes_b', 'witness', 'sign', 'pronounce', 'dance', 'bouquet', 'photo'];
 
 const createStyles = (t: Theme) => ({
-  bar: { alignSelf: 'center' as const, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, maxWidth: '100%' as const, minHeight: 46, paddingVertical: 6, paddingHorizontal: 16, borderRadius: 23, backgroundColor: t.colors.hud },
+  bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, maxWidth: '100%' as const, minHeight: 46, paddingVertical: 6, paddingHorizontal: 16, borderRadius: 23, backgroundColor: t.colors.hud },
   onHud: { color: t.colors.onHud },
   faint: { color: t.colors.onHud, opacity: 0.75, fontSize: 11, lineHeight: 14 },
-  /** Beside emotes and chat, which stay at the left edge. */
+  /** Beside the chat button, which stays at the left edge. */
   foot: { position: 'absolute' as const, left: 80, right: 16, alignItems: 'center' as const, gap: 12 },
   line: { maxWidth: 440, paddingHorizontal: 20, paddingVertical: 14, borderRadius: 24, backgroundColor: t.colors.hud, gap: 3 },
   words: { color: t.colors.onHud, textAlign: 'center' as const },
@@ -167,12 +166,10 @@ export function useWeddingPlace(c: PlaceContext): PlaceView {
     quiet: film,
     scene: { crew, shot },
     banner: step === 'gather' ? <Waiting w={w} mine={mine} busy={busy === 'start'} onStart={() => void act('start')} onDress={() => { c.leaveView(); router.push(ROUTES.weddingClothes); }} /> : null,
-    actions: (
-      <>
-        {mine === null && !c.ghost ? <ThumbButton icon="gift" label={t('places.wedding.gifts.title')} onPress={() => setGift(true)} /> : null}
-        {led && away ? <ThumbButton main icon="video" label={t('places.wedding.watch')} onPress={() => setAway(false)} /> : null}
-      </>
-    ),
+    actions: [
+      ...(led && away ? [{ key: 'watch', main: true, icon: 'video' as const, label: t('places.wedding.watch'), onPress: () => setAway(false) }] : []),
+      ...(mine === null && !c.ghost ? [{ key: 'gift', icon: 'gift' as const, label: t('places.wedding.gifts.title'), onPress: () => setGift(true) }] : []),
+    ],
     overlay: (
       <>
         {(step === 'yes_a' || step === 'yes_b') && at > 0.5 && at < 4.6 ? (

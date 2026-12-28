@@ -3,6 +3,7 @@
  * it. Pure. Nothing here decides anything about the match: a place in the lobby is a picture, like a ghost in a race.
  */
 import { getEmote } from '../../../../shared/venue/emotes.ts';
+import { WALK_SPEED } from '../../../../shared/venue/pace.ts';
 
 export interface LobbyBox { x0: number; z0: number; x1: number; z1: number; /** Height; what is high enough to hide somebody keeps the camera away too. */ top?: number }
 export interface LobbyPlan {
@@ -19,7 +20,8 @@ export interface LobbyPlan {
 }
 
 export const BODY = 0.3;
-export const WALK = 2.2;
+export const WALK = WALK_SPEED;
+/** Fastest that is believed of somebody else: versions before 2026-12-28 could still run. */
 export const SPEED = 3.9;
 /** People shown at most (the biggest room of these games). */
 export const MOST = 8;
@@ -64,9 +66,9 @@ export function spotOf(plan: LobbyPlan, i: number): Pose {
 }
 
 /** One step of one's own body; `x`, `z` = the stick, -1..1, already turned with the camera. Walking ends an emote. */
-export function walk(p: Pose, x: number, z: number, dt: number, plan: LobbyPlan, run = false): void {
+export function walk(p: Pose, x: number, z: number, dt: number, plan: LobbyPlan): void {
   const push = Math.min(1, Math.hypot(x, z));
-  const want = push < 0.12 ? 0 : push * (run ? SPEED : WALK);
+  const want = push < 0.12 ? 0 : push * WALK;
   p.v += (want - p.v) * Math.min(1, dt * 11);
   if (want === 0) { if (p.v < 0.05) p.v = 0; } else { p.r = Math.atan2(x, z); p.e = null; }
   if (p.v === 0) return;

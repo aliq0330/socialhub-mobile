@@ -19,7 +19,7 @@ export class Walker {
   walk: HomeWalk;
   me: Player;
   eyes: Eyes = 'behind';
-  stick = { x: 0, y: 0, run: false };
+  stick = { x: 0, y: 0 };
   view = { yaw: 0, pitch: 0, zoom: 1 };
   private readonly crowd: Crowd;
   private readonly camera = new WalkCamera();
@@ -70,8 +70,8 @@ export class Walker {
 
   frame(home: HomeRenderer, state: Readonly<Record<Id, boolean>>, now: number, dt: number, wide: boolean, detail: { count: number; range: number }): void {
     const { yaw } = this.view;
-    const { x, y, run } = this.stick;
-    const input = { dx: x * Math.cos(yaw) - y * Math.sin(yaw), dz: -x * Math.sin(yaw) - y * Math.cos(yaw), run };
+    const { x, y } = this.stick;
+    const input = { dx: x * Math.cos(yaw) - y * Math.sin(yaw), dz: -x * Math.sin(yaw) - y * Math.cos(yaw) };
     let p = stepPlayer(this.layout, this.me, input, dt);
     const level = this.walk.levelAfter(p.level ?? 0, p.x, p.z);
     if (level !== (p.level ?? 0)) p = { ...p, level };

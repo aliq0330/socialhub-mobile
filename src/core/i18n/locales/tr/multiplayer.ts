@@ -155,11 +155,6 @@ export default {
   },
   joystick: {
     movementJoystick: 'Hareket joystick\'i',
-    sprintHint: 'Bırak: sürekli koş',
-    sprintOn: 'Koşuyor',
-    sprintStopHint: 'Dokun: normale dön',
-    sprintTarget: 'Koşu hedefi: burada bırakırsan sürekli koşarsın',
-    sprintStop: 'Normal hıza dön',
   },
   landmarks: {
     balcony: 'Balkon',
@@ -406,6 +401,9 @@ export default {
     wedding: 'Nikah',
   },
   roomHud: {
+    moves: 'Hareketler',
+    unread_one: '{{count}} yeni mesaj',
+    unread_other: '{{count}} yeni mesaj',
     more: 'Diğer',
     peopleReady: '{{count}} kişi, {{ready}} hazır',
     phraseReady: 'Hazır mısınız?',

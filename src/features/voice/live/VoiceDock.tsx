@@ -22,6 +22,8 @@ const PLACE_KEY = 'socialhub.voice.place';
 /** Which side, and how far down (0-1). A third down on the left it is over no joystick and no button; whoever minds moves it. */
 interface Place { right: boolean; y: number }
 const START: Place = { right: false, y: 0.31 };
+/** In a 3D waiting room the lines of the chat are there: it begins between them and the joystick. */
+const START_LOW: Place = { right: false, y: 0.45 };
 /** A sentence of the game about talking stays this long. */
 const NOTE_MS = 3500;
 const MOST_NAMES = 3;
@@ -44,14 +46,14 @@ const createStyles = (t: Theme) => ({
  * microphone, closed until I tap it. Below: the people. Next to it the names of those who are talking, and a sentence when the rules of the game change
  * who hears me.
  */
-export function VoiceDock({ roomId, me, here, faces, stamp }: { roomId: string; me: string; /** I belong to the room and it is open. */ here: boolean; faces: readonly VoiceFace[]; stamp: string }) {
+export function VoiceDock({ roomId, me, here, faces, stamp, low = false }: { roomId: string; /** Begins lower (a waiting room); a place chosen by hand stays. */ low?: boolean; me: string; /** I belong to the room and it is open. */ here: boolean; faces: readonly VoiceFace[]; stamp: string }) {
   const available = useIsModuleAvailable('voice');
   const voice = useVoice({ kind: 'game', id: roomId, here: available && here, others: faces.some((f) => f.id !== me), stamp });
-  return <VoiceDockView voice={voice} me={me} faces={faces} />;
+  return <VoiceDockView voice={voice} me={me} faces={faces} low={low} />;
 }
 
 /** The handle over a voice chat somebody else holds (the group's, for the whole app). `title` and `action` go into its sheet. */
-export function VoiceDockView({ voice, me, faces, title, action }: { voice: Voice; me: string; faces: readonly VoiceFace[]; title?: string; action?: { label: string; onPress(): void } }) {
+export function VoiceDockView({ voice, me, faces, title, action, low = false }: { voice: Voice; me: string; faces: readonly VoiceFace[]; title?: string; action?: { label: string; onPress(): void }; low?: boolean }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -61,7 +63,8 @@ export function VoiceDockView({ voice, me, faces, title, action }: { voice: Voic
   // ---- where it lies
   const { width, height } = useWindowDimensions();
   const inset = useSafeAreaInsets();
-  const [place, setPlace] = useState<Place>(START);
+  const [own, setPlace] = useState<Place | null>(null);
+  const place = own ?? (low ? START_LOW : START);
   const room = useMemo(() => ({ left: inset.left + EDGE, right: width - inset.right - EDGE - SIZE, top: inset.top + EDGE, bottom: height - inset.bottom - EDGE - HEIGHT }), [inset, width, height]);
   const home = useMemo(() => ({ x: place.right ? room.right : room.left, y: room.top + (room.bottom - room.top) * place.y }), [place, room]);
   const [at] = useState(() => new Animated.ValueXY({ x: -200, y: 0 }));

@@ -14,8 +14,9 @@ import { useScreenArea } from '@/shared/hooks/useScreenArea';
 import { confirmAction } from '@/shared/utils/dialog';
 import { ChatPanel } from '@/shared/venue/ChatPanel';
 import { EmoteWheel, useEmoteWheel } from '@/shared/venue/EmoteWheel';
-import { hudLayout } from '@/shared/venue/hudLayout';
+import { TABS_WIDTH, hudLayout } from '@/shared/venue/hudLayout';
 import { useRoomOrientation } from '@/shared/venue/orientation';
+import { useRoomWriter } from '@/shared/venue/RoomHud';
 import { wheelGeometry } from '@/shared/venue/wheelShape';
 
 import { GameThumb } from '../components/Covers';
@@ -86,10 +87,12 @@ export function GameGroupScreen() {
   const [voices, setVoices] = useState(false);
   const wheelAt = useMemo(() => {
     const g = wheelGeometry(wide ? panel + 40 : win.width, win.height, wide ? topRow : stageHeight, Math.max(insets.bottom, 8));
-    return wide ? { ...g, centreX: win.width - insets.right - Math.max(g.radius + 16, 148) } : g;
+    const centreX = wide ? win.width - insets.right - Math.max(g.radius + 16, 148) : g.centreX;
+    return { ...g, centreX, tabsLeft: Math.round(centreX - TABS_WIDTH / 2) };
   }, [wide, panel, win.width, win.height, topRow, stageHeight, insets]);
   const wheel = useEmoteWheel(wheelAt, talk.emote);
-  const layout = useMemo(() => ({ ...hudLayout(win.width, win.height, insets, false), chatWidth: null, chatHeight: wide ? win.height : Math.max(below, win.height * 0.46) }), [win.width, win.height, insets, wide, below]);
+  const writer = useRoomWriter(talk.say, { max: 300 });
+  const layout = useMemo(() => ({ ...hudLayout(win.width, win.height, insets), chatWidth: null, chatHeight: wide ? win.height : Math.max(below, win.height * 0.46) }), [win.width, win.height, insets, wide, below]);
   const alone = !crew || crew.members.length < 2;
   const speaking = voice?.state?.speaking.map((u) => (u === VOICE_ME ? me ?? u : u));
   const faces = useMemo(() => crew?.members.map((m) => ({ id: m.userId, name: personName(m.user), avatarUrl: m.user?.avatarUrl })) ?? [], [crew?.members]);
@@ -103,8 +106,8 @@ export function GameGroupScreen() {
   const talkRow = crew ? (
     <>
       {voice?.state && voice.state.line !== 'elsewhere' ? <CrewMic voice={voice} wide={wide} onPeople={() => setVoices(true)} /> : wide ? null : <View style={styles.grow} />}
-      <GestureDetector gesture={wheel.drag}>
-        <View collapsable={false}><IconButton icon={wheel.open ? 'close' : 'smile'} variant={wide ? 'hud' : 'solid'} label={wheel.open ? t('multiplayer.emoteWheel.closeWheel') : t('multiplayer.worldScreen.emotes')} onPress={wheel.toggle} /></View>
+      <GestureDetector gesture={wheel.drag.emoji}>
+        <View collapsable={false}><IconButton icon={wheel.open ? 'close' : 'smile'} variant={wide ? 'hud' : 'solid'} label={wheel.open ? t('multiplayer.emoteWheel.closeWheel') : t('multiplayer.worldScreen.emotes')} onPress={() => wheel.toggle()} /></View>
       </GestureDetector>
       <IconButton icon="chatbubble-outline" variant={wide ? 'hud' : 'solid'} count={talk.unread} label={t('games.group.chat')} onPress={() => { wheel.close(); setChatting(true); }} />
     </>
@@ -155,7 +158,7 @@ export function GameGroupScreen() {
       <EmoteWheel wheel={wheel} geometry={wheelAt} />
       {crew && me ? (
         <View style={wide ? [styles.chatWide, { width: Math.max(panel + 40, 320) + insets.right, paddingRight: insets.right }] : StyleSheet.absoluteFill} pointerEvents="box-none">
-          <ChatPanel title={t('games.group.chat')} visible={chatting} onClose={() => setChatting(false)} messages={talk.lines.map((l) => ({ ...l, id: String(l.id) }))} players={people} meId={me} canModerate={false} onSend={talk.say} onDelete={nothing} muted={false} layout={layout} onWriting={nothing} />
+          <ChatPanel inline title={t('games.group.chat')} visible={chatting} onClose={() => setChatting(false)} messages={talk.lines.map((l) => ({ ...l, id: String(l.id) }))} players={people} meId={me} canModerate={false} writer={writer} onDelete={nothing} layout={layout} />
         </View>
       ) : null}
 
