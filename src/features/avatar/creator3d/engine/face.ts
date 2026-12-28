@@ -9,6 +9,8 @@
  * Every slider is -1..1 with 0 = the model as made.
  */
 import { FACE_LANDMARKS, type FaceLandmarks, type FaceSpot } from './faceLandmarks.ts';
+import { HAIR_BROWS, type HairColorId } from './hairColor.ts';
+import type { SkinToneId } from './skin.ts';
 import type { Sex } from './types.ts';
 
 export const FACE_SLIDERS = [
@@ -97,6 +99,8 @@ export interface FaceLook {
   eyeColor?: EyeColorId;
   browColor?: BrowColorId;
   lipColor?: LipColorId;
+  hairColor?: HairColorId;
+  skinTone?: SkinToneId;
 }
 
 export const FACE_STEP = 0.05;
@@ -139,13 +143,13 @@ export function faceValue(look: FaceLook, id: FaceSliderId): number {
 
 /** Same face (values and colours). */
 export function faceLooksEqual(a: FaceLook, b: FaceLook): boolean {
-  if (a.eyeColor !== b.eyeColor || a.browColor !== b.browColor || a.lipColor !== b.lipColor) return false;
+  if (a.eyeColor !== b.eyeColor || a.browColor !== b.browColor || a.lipColor !== b.lipColor || a.hairColor !== b.hairColor || a.skinTone !== b.skinTone) return false;
   return FACE_SLIDERS.every((id) => faceValue(a, id) === faceValue(b, id));
 }
 
 /** A short text that changes whenever the face changes (the runtime skips work while it stays the same). */
 export function faceLookKey(look: FaceLook): string {
-  return `${FACE_SLIDERS.map((id) => faceValue(look, id)).join(',')}|${look.eyeColor ?? ''}|${look.browColor ?? ''}|${look.lipColor ?? ''}`;
+  return `${FACE_SLIDERS.map((id) => faceValue(look, id)).join(',')}|${look.eyeColor ?? ''}|${look.browColor ?? ''}|${look.lipColor ?? ''}|${look.hairColor ?? ''}|${look.skinTone ?? ''}`;
 }
 
 // ---------------------------------------------------------------- painted features: what the shader does
@@ -213,6 +217,39 @@ export function mouthShapeTargets(positions: ArrayLike<number>, lm: FaceLandmark
     });
   }
   return out;
+}
+
+/**
+ * A smile and an opening mouth as targets of the whole head (metres at full strength): the corners go up and out and the cheeks fill;
+ * the lower lip and the chin go down and back.
+ */
+export function expressionTargets(positions: ArrayLike<number>, lm: FaceLandmarks): { smile: Float32Array; jaw: Float32Array } {
+  const n = Math.floor(positions.length / 3);
+  const smile = new Float32Array(n * 3);
+  const jaw = new Float32Array(n * 3);
+  const surface = lm.mouthSurface;
+  const { half } = lm.lipLine;
+  for (let i = 0; i < n; i += 1) {
+    const x = positions[i * 3]!;
+    const y = positions[i * 3 + 1]! - lm.mouth.y;
+    const front = smoothstep(0.015, 0.045, positions[i * 3 + 2]! - lm.head.centerZ);
+    if (front <= 0) continue;
+    const side = x < 0 ? -1 : 1;
+    const a = Math.abs(x);
+    const corner = front * Math.exp(-(((a - half) / 0.012) ** 2) - (y / 0.013) ** 2);
+    const cheek = front * Math.exp(-(((a - half * 1.45) / 0.016) ** 2) - ((y - 0.019) / 0.013) ** 2);
+    const dx = side * 0.0024 * corner;
+    const dy = 0.0042 * corner + 0.0011 * cheek;
+    smile[i * 3] = dx;
+    smile[i * 3 + 1] = dy;
+    // the corner slides back over the face, the cheek comes forward
+    const back = surface.xx * ((x + dx) ** 2 - x * x) + surface.y * dy + surface.yy * ((y + dy) ** 2 - y * y);
+    smile[i * 3 + 2] = Math.max(-0.003, Math.min(0.001, back)) + 0.0022 * cheek;
+    const chin = front * (1 - smoothstep(-0.006, 0.002, y)) * smoothstep(-0.062, -0.03, y) * (1 - smoothstep(0.018, 0.045, a));
+    jaw[i * 3 + 1] = -0.0052 * chin;
+    jaw[i * 3 + 2] = -0.0016 * chin;
+  }
+  return { smile, jaw };
 }
 
 /** Reach of an eye's sliders round its middle (metres): all of the lids, fading out before the nose, the temple and the cheek. */
@@ -318,7 +355,7 @@ export function faceShaderParams(sex: Sex, look: FaceLook, lm: FaceLandmarks = F
     view: { x0: lm.view.centerX - lm.view.span / 2, y0: lm.view.centerY - lm.view.span / 2, span: lm.view.span },
     brows: [brow(lm.brows[0]), brow(lm.brows[1])],
     irisTint: tint(look.eyeColor ? EYE_COLORS[look.eyeColor] : undefined),
-    browTint: tint(look.browColor ? BROW_COLORS[look.browColor] : undefined),
+    browTint: tint(look.browColor ? BROW_COLORS[look.browColor] : look.hairColor ? HAIR_BROWS[look.hairColor] : undefined),
     lipTint: tint(look.lipColor ? LIP_COLORS[look.lipColor] : undefined),
     irisLuminance: lm.irisLuminance,
     browLuminance: lm.browLuminance,

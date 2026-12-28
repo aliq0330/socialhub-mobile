@@ -8,6 +8,8 @@
  * garment studio `tools/garment-studio/`) and the wings (`assets/avatars/wings/`, `tools/avatars/build_wings.py`). Body and height stay as made.
  */
 import type { BrowColorId, EyeColorId, FaceValues, LipColorId } from './face.ts';
+import type { HairColorId } from './hairColor.ts';
+import type { SkinToneId } from './skin.ts';
 
 export type Sex = 'male' | 'female';
 export const SEXES: readonly Sex[] = ['male', 'female'];
@@ -111,6 +113,12 @@ export const CLOTH_IDS = [
   'female_hair_wavy_ombre',
   'female_hair_lilac_bangs',
   'female_hair_messy_updo',
+  'female_hair_pixie',
+  'female_hair_half_bun',
+  'female_hair_low_bun',
+  'female_hair_curly_ponytail',
+  'female_hair_long_layers',
+  'female_hair_half_up',
   'male_top_white_tee',
   'male_top_green_tee',
   'male_top_yellow_tee',
@@ -155,6 +163,11 @@ export const CLOTH_IDS = [
   'male_hair_spiky',
   'male_hair_afro',
   'male_hair_slicked',
+  'male_hair_curtains',
+  'male_hair_messy_curls',
+  'male_hair_long_waves',
+  'male_hair_half_up',
+  'male_hair_bun',
   'male_top_knight',
   'male_top_black_knight',
   'male_hair_knight_helmet',
@@ -254,5 +267,9 @@ export interface AvatarCreatorConfig {
   eyeColor?: EyeColorId;
   browColor?: BrowColorId;
   lipColor?: LipColorId;
+  /** Absent = the colour the hairstyle is shown in (`hairColorOf`). Only new hair takes a colour. */
+  hairColor?: HairColorId;
+  /** Absent = the skin as painted. */
+  skinTone?: SkinToneId;
   updatedAt: string;
 }

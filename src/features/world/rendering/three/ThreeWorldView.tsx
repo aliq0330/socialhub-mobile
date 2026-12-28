@@ -466,6 +466,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             if (dt > 0) slot.speed += (Math.min(8, Math.hypot(pl.x - slot.x, pl.z - slot.z) / dt) - slot.speed) * Math.min(1, dt * 8);
             slot.x = pl.x;
             slot.z = pl.z;
+            rig.talk(p.speaking?.has(pl.userId) ?? false);
             rig.pace(clipPace(clip, config.sex, slot.speed, avatarHeightM(config)));
             rig.applyLook(config); // the face settings (a no-op while they stay the same)
             rig.update(dt, time);

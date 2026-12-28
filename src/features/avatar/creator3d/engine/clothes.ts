@@ -4,6 +4,7 @@
  * fitted to. A garment belongs to one slot (top, bottom, shoes, hair) of one body; an avatar wears at most one per slot. A one-piece garment (a robe, a
  * suit of armour, a hooded suit) sits in the top slot and names the other slots it `covers`: nothing is worn on those with it.
  */
+import type { HairColorId } from './hairColor.ts';
 import { CLOTH_IDS, CLOTH_SLOTS, type AvatarCreatorConfig, type ClothId, type ClothSlot, type Sex } from './types.ts';
 
 export type { ClothSlot } from './types.ts';
@@ -17,6 +18,8 @@ export interface ClothDef {
   covers?: readonly ClothSlot[];
   /** The same garment in another colour (`tools/free-clothes/dye.py`, `boutique.py`): only the colour picture is its own, mesh and folds are this one's. */
   dyeOf?: ClothId;
+  /** Hair that takes a colour (`tools/avatars/hair/`): the one its card shows. */
+  hairColor?: HairColorId;
 }
 
 export const CLOTHES: readonly ClothDef[] = [
@@ -57,16 +60,22 @@ export const CLOTHES: readonly ClothDef[] = [
   { id: 'female_shoes_brown_monk_straps', slot: 'shoes', sex: 'female' },
   { id: 'female_shoes_cream_ankle_boots', slot: 'shoes', sex: 'female' },
   { id: 'female_shoes_brown_boots', slot: 'shoes', sex: 'female' },
-  { id: 'female_hair_long_brown', slot: 'hair', sex: 'female' },
-  { id: 'female_hair_ponytail', slot: 'hair', sex: 'female' },
-  { id: 'female_hair_side_braid', slot: 'hair', sex: 'female' },
-  { id: 'female_hair_auburn_bob_bangs', slot: 'hair', sex: 'female' },
-  { id: 'female_hair_blonde_bob', slot: 'hair', sex: 'female' },
-  { id: 'female_hair_braided_updo', slot: 'hair', sex: 'female' },
-  { id: 'female_hair_rose_long', slot: 'hair', sex: 'female' },
-  { id: 'female_hair_wavy_ombre', slot: 'hair', sex: 'female' },
-  { id: 'female_hair_lilac_bangs', slot: 'hair', sex: 'female' },
-  { id: 'female_hair_messy_updo', slot: 'hair', sex: 'female' },
+  { id: 'female_hair_long_brown', slot: 'hair', sex: 'female', hairColor: 'brown' },
+  { id: 'female_hair_ponytail', slot: 'hair', sex: 'female', hairColor: 'espresso' },
+  { id: 'female_hair_side_braid', slot: 'hair', sex: 'female', hairColor: 'chestnut' },
+  { id: 'female_hair_auburn_bob_bangs', slot: 'hair', sex: 'female', hairColor: 'copper' },
+  { id: 'female_hair_blonde_bob', slot: 'hair', sex: 'female', hairColor: 'blonde' },
+  { id: 'female_hair_braided_updo', slot: 'hair', sex: 'female', hairColor: 'honey' },
+  { id: 'female_hair_rose_long', slot: 'hair', sex: 'female', hairColor: 'rose' },
+  { id: 'female_hair_wavy_ombre', slot: 'hair', sex: 'female', hairColor: 'ombre' },
+  { id: 'female_hair_lilac_bangs', slot: 'hair', sex: 'female', hairColor: 'lilac' },
+  { id: 'female_hair_messy_updo', slot: 'hair', sex: 'female', hairColor: 'caramel' },
+  { id: 'female_hair_pixie', slot: 'hair', sex: 'female', hairColor: 'chestnut' },
+  { id: 'female_hair_half_bun', slot: 'hair', sex: 'female', hairColor: 'black' },
+  { id: 'female_hair_low_bun', slot: 'hair', sex: 'female', hairColor: 'espresso' },
+  { id: 'female_hair_curly_ponytail', slot: 'hair', sex: 'female', hairColor: 'caramel' },
+  { id: 'female_hair_long_layers', slot: 'hair', sex: 'female', hairColor: 'black' },
+  { id: 'female_hair_half_up', slot: 'hair', sex: 'female', hairColor: 'brown' },
   { id: 'male_top_white_tee', slot: 'top', sex: 'male' },
   { id: 'male_top_green_tee', slot: 'top', sex: 'male', dyeOf: 'male_top_white_tee' },
   { id: 'male_top_yellow_tee', slot: 'top', sex: 'male', dyeOf: 'male_top_white_tee' },
@@ -101,16 +110,21 @@ export const CLOTHES: readonly ClothDef[] = [
   { id: 'male_shoes_monk_straps', slot: 'shoes', sex: 'male' },
   { id: 'male_shoes_chelsea_boots', slot: 'shoes', sex: 'male' },
   { id: 'male_shoes_brown_boots', slot: 'shoes', sex: 'male' },
-  { id: 'male_hair_black_crop', slot: 'hair', sex: 'male' },
-  { id: 'male_hair_brown_short', slot: 'hair', sex: 'male' },
-  { id: 'male_hair_side_fringe', slot: 'hair', sex: 'male' },
-  { id: 'male_hair_swept_back', slot: 'hair', sex: 'male' },
-  { id: 'male_hair_choppy', slot: 'hair', sex: 'male' },
-  { id: 'male_hair_layered', slot: 'hair', sex: 'male' },
-  { id: 'male_hair_quiff', slot: 'hair', sex: 'male' },
-  { id: 'male_hair_spiky', slot: 'hair', sex: 'male' },
-  { id: 'male_hair_afro', slot: 'hair', sex: 'male' },
-  { id: 'male_hair_slicked', slot: 'hair', sex: 'male' },
+  { id: 'male_hair_black_crop', slot: 'hair', sex: 'male', hairColor: 'black' },
+  { id: 'male_hair_brown_short', slot: 'hair', sex: 'male', hairColor: 'brown' },
+  { id: 'male_hair_side_fringe', slot: 'hair', sex: 'male', hairColor: 'espresso' },
+  { id: 'male_hair_swept_back', slot: 'hair', sex: 'male', hairColor: 'espresso' },
+  { id: 'male_hair_choppy', slot: 'hair', sex: 'male', hairColor: 'black' },
+  { id: 'male_hair_layered', slot: 'hair', sex: 'male', hairColor: 'chestnut' },
+  { id: 'male_hair_quiff', slot: 'hair', sex: 'male', hairColor: 'brown' },
+  { id: 'male_hair_spiky', slot: 'hair', sex: 'male', hairColor: 'caramel' },
+  { id: 'male_hair_afro', slot: 'hair', sex: 'male', hairColor: 'black' },
+  { id: 'male_hair_slicked', slot: 'hair', sex: 'male', hairColor: 'espresso' },
+  { id: 'male_hair_curtains', slot: 'hair', sex: 'male', hairColor: 'brown' },
+  { id: 'male_hair_messy_curls', slot: 'hair', sex: 'male', hairColor: 'chestnut' },
+  { id: 'male_hair_long_waves', slot: 'hair', sex: 'male', hairColor: 'brown' },
+  { id: 'male_hair_half_up', slot: 'hair', sex: 'male', hairColor: 'espresso' },
+  { id: 'male_hair_bun', slot: 'hair', sex: 'male', hairColor: 'black' },
   { id: 'male_top_knight', slot: 'top', sex: 'male', covers: ['bottom', 'shoes'] },
   { id: 'male_top_black_knight', slot: 'top', sex: 'male', covers: ['bottom', 'shoes'] },
   { id: 'male_hair_knight_helmet', slot: 'hair', sex: 'male' },
@@ -153,7 +167,7 @@ export const CLOTHES: readonly ClothDef[] = [
   { id: 'female_hair_goddess_bun', slot: 'hair', sex: 'female' },
   { id: 'female_shoes_gold_sandals', slot: 'shoes', sex: 'female' },
   { id: 'female_top_elf', slot: 'top', sex: 'female', covers: ['bottom'] },
-  { id: 'female_hair_elf_hair', slot: 'hair', sex: 'female' },
+  { id: 'female_hair_elf_hair', slot: 'hair', sex: 'female', hairColor: 'platinum' },
   // the boutique: known garments in new cloth, for coins (engine/boutique.ts)
   { id: 'female_top_bridal_gown', slot: 'top', sex: 'female', covers: ['bottom'], dyeOf: 'female_top_princess' },
   { id: 'female_top_pearl_gown', slot: 'top', sex: 'female', covers: ['bottom'], dyeOf: 'female_top_queen' },
@@ -236,4 +250,9 @@ export function withoutClothes<T extends Pick<AvatarCreatorConfig, ClothSlot>>(c
 /** True when the id is a garment of that slot made for that body. */
 export function isClothFor(id: unknown, sex: Sex, slot: ClothSlot = 'top'): id is ClothId {
   return isClothId(id) && CLOTHES.some((c) => c.id === id && c.sex === sex && c.slot === slot);
+}
+
+/** The colour a hairstyle is shown in until somebody chooses one. */
+export function hairColorOf(id: ClothId): HairColorId {
+  return CLOTHES.find((c) => c.id === id)?.hairColor ?? 'brown';
 }

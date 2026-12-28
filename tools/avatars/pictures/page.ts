@@ -3,8 +3,12 @@ import * as THREE from 'three';
 
 import type { AvatarCreatorConfig } from '../../../src/features/avatar/creator3d/engine/types';
 import { STUDIO_FOV } from '../../../src/features/avatar/creator3d/engine/studioShot';
+import { CLOTH_FILES } from '../../../src/features/avatar/creator3d/runtime/avatarAssets';
 import { createRigFor } from '../../../src/features/avatar/creator3d/runtime/avatarRig';
 import { addStudio, setUpStudioRenderer } from '../../../src/features/avatar/creator3d/runtime/studioScene';
+
+declare const TRIAL: Record<string, never>;
+Object.assign(CLOTH_FILES, TRIAL);
 
 export interface Picture {
   name: string;

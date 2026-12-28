@@ -7,17 +7,22 @@ import { quickPose } from '@/core/gl/quickPose';
 import { AVATAR_HEIGHT_CM } from '../engine/config';
 import type { FaceLook } from '../engine/face';
 import { FACE_LANDMARKS } from '../engine/faceLandmarks';
-import { slotOf, wornClothes } from '../engine/clothes';
+import { hairColorOf, slotOf, wornClothes } from '../engine/clothes';
 import { landmarksFor } from '../engine/faceModels';
+import type { HairColorId } from '../engine/hairColor';
 import type { AvatarCreatorConfig, ClothId, ClothSlot, FaceId, Sex, WingId } from '../engine/types';
 import { wingMotionFor } from '../engine/wings';
 import { AVATAR_FILES, CLIPS_FILE, CLOTH_FILES, HEAD_FILES, WING_FILES } from './avatarAssets';
 import { DEFAULT_GARMENT_LOOK, HEM_OVERLAP, indexBelow, maskBodyIndexAll, readBodyMask, readGarmentLook, readTriangleSource, type BodyMask } from './bodyMask';
 import { createBlinker } from '../engine/blink';
+import { createFaceMover, expressionOf } from '../engine/expression';
 import { createCapeMotion, newCapeUniforms, type CapeMotion } from './capeMotion';
 import { createFaceController, createHeadMaterial, type FacePictures } from './faceLook';
 import { loadTexture, parseGlb, readBytes, type FileRef } from './files';
 import { reportStage } from './stage';
+import { createHairMotion, type HairMotion } from './hairMotion';
+import { newHairUniforms, setHairColor, shadeHair, type HairUniforms } from './hairShade';
+import { straighten } from './posture';
 import { shadeCloth, shadeSkin } from './studioShade';
 import { holdTextures } from './textureUse';
 import { attachWings, type WingsHandle } from './wings';
@@ -48,6 +53,8 @@ export interface AvatarRig {
   /** The face settings (eyes, brows, mouth, shape, colours); cheap when they did not change, so it can be called every frame. */
   applyLook(look: FaceLook): void;
   /** Per frame: the animation. */
+  /** Somebody is heard: the mouth moves. */
+  talk(on: boolean): void;
   update(dt: number, time: number): void;
   /** Standing height in metres. */
   height(): number;
@@ -102,6 +109,7 @@ function clipsFor(sex: Sex, gltf: Awaited<ReturnType<typeof parseGlb>>, hipsY: n
       clips.set(clip.name, clip);
     }
   }
+  if (sex === 'male') straighten(gltf.scene, clips);
   return clips;
 }
 
@@ -217,7 +225,9 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
   bodyMesh.frustumCulled = false;
   // metalness and roughness come from one picture (glTF: roughness in green, metalness in blue); the factors multiply it; the vertex colours are the soft shade of the hollows
   const bodyMaterial = new THREE.MeshStandardMaterial({ map: base, normalMap: normal, normalScale: new THREE.Vector2(0.3, 0.3), metalnessMap: mr, roughnessMap: mr, metalness: 1, roughness: 1, vertexColors: true });
-  bodyMaterial.onBeforeCompile = shadeSkin;
+  // the body and the head share one skin tone; the face settings set it
+  const skinTone = { value: new THREE.Vector3(1, 1, 1) };
+  bodyMaterial.onBeforeCompile = (shader) => shadeSkin(shader, skinTone);
   bodyMaterial.customProgramCacheKey = () => 'avatar-body';
   bodyMesh.material = bodyMaterial;
   const masks: BodyMask[] = [];
@@ -230,14 +240,20 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
   headMesh.frustumCulled = false;
   (bodyMesh.parent ?? model).add(headMesh);
   headMesh.bind(bodyMesh.skeleton, bodyMesh.bindMatrix);
-  const face = createFaceController(sex, headMesh, headMaterial, headFiles);
+  const face = createFaceController(sex, headMesh, headMaterial, headFiles, skinTone);
   face.apply(look);
   const blinker = createBlinker();
+  const moveFace = createFaceMover();
+  let talking = false;
 
   // ---- the garments: each its own geometry (joint indexes are those of the body's skin: same 52 joints, same order), bound to the
   // BODY's skeleton, so the animation that moves the body moves them (checked by `__tests__/avatars.test.ts`).
   const garments: THREE.SkinnedMesh[] = [];
   const capes: CapeMotion[] = [];
+  let hair: { uniforms: HairUniforms; motion: HairMotion | null; own: HairColorId } | null = null;
+  const colourHair = (look: FaceLook) => {
+    if (hair) setHairColor(hair.uniforms, look.hairColor ?? hair.own);
+  };
   const pictures: THREE.Texture[] = [...headFiles.own];
   // the hem of the trousers worn (the slots come in order: the bottom before the shoes)
   let hem: number | null = null;
@@ -273,8 +289,10 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
       ...(files.alpha ? { alphaMap: files.alpha, alphaTest: look.alphaTest ?? 0.4 } : null),
     });
     const surface = src.geometry.getAttribute('_surface');
+    const strands = src.geometry.getAttribute('_hair') ? newHairUniforms() : undefined;
     const cape = surface && hasCape(surface) ? newCapeUniforms() : undefined;
-    shadeCloth(material, !!surface, cape, !cape && !surface && capes.length > 0 && slotOf(worn[i]!) === 'hair');
+    if (strands) shadeHair(material, strands);
+    else shadeCloth(material, !!surface, cape, !cape && !surface && capes.length > 0 && slotOf(worn[i]!) === 'hair');
     const mesh = new THREE.SkinnedMesh(src.geometry, material);
     if (look.hem !== undefined) hem = look.hem;
     if (hem !== null && slotOf(worn[i]!) === 'shoes' && src.geometry.index) {
@@ -290,6 +308,7 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
     (bodyMesh.parent ?? model).add(mesh);
     mesh.bind(bodyMesh.skeleton, bodyMesh.bindMatrix);
     garments.push(mesh);
+    if (strands) hair = { uniforms: strands, motion: createHairMotion(mesh, root, strands), own: hairColorOf(worn[i]!) };
     if (cape) {
       const motion = createCapeMotion(mesh, root, cape);
       if (motion) capes.push(motion);
@@ -297,6 +316,7 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
     const mask = readBodyMask(src.userData) ?? readBodyMask(src.parent?.userData);
     if (mask) masks.push(mask);
   });
+  colourHair(look);
   const releasePictures = holdTextures(pictures);
   // the skin under the garments is not drawn (the geometries are this rig's own: every rig parses its GLBs)
   for (const [mesh, from] of [[bodyMesh, bodyMesh], [headMesh, headFiles.source]] as const) {
@@ -370,6 +390,10 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
     },
     applyLook(next) {
       face.apply(next);
+      colourHair(next);
+    },
+    talk(on) {
+      talking = on;
     },
     clip: (name) => clips.get(name) ?? null,
     update(dt, time) {
@@ -392,9 +416,11 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
         }
       }
       mixer.update(dt);
+      face.express(moveFace(expressionOf(currentClip, sex, time, talking), dt));
       face.blink(blinker(dt));
       wings?.update(time);
       for (const cape of capes) cape.update(dt, time);
+      hair?.motion?.update(dt);
     },
     height: () => AVATAR_HEIGHT_CM[sex] / 100,
     eyeHeight() {
@@ -451,6 +477,6 @@ export function rigKeyOfRig(rig: AvatarRig): string {
 }
 
 /** Builds the rig that draws this config (its face included; later face changes go through `applyLook`, without a rebuild). */
-export function createRigFor(config: Pick<AvatarCreatorConfig, 'sex' | ClothSlot | 'wings' | 'faceId' | 'face' | 'eyeColor' | 'browColor' | 'lipColor'>): Promise<AvatarRig> {
+export function createRigFor(config: Pick<AvatarCreatorConfig, 'sex' | ClothSlot | 'wings' | 'faceId' | 'face' | 'eyeColor' | 'browColor' | 'lipColor' | 'hairColor' | 'skinTone'>): Promise<AvatarRig> {
   return createAvatarRig(config.sex, wornClothes(config), config, config.wings, config.faceId);
 }

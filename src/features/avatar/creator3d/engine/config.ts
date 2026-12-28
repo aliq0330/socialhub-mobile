@@ -2,6 +2,8 @@ import { avatarClip, readClip } from './animations.ts';
 import { isClothFor, withoutCovered } from './clothes.ts';
 import { faceLooksEqual, isBrowColor, isEyeColor, isLipColor, normalizeFaceValues } from './face.ts';
 import { isFaceFor } from './faceModels.ts';
+import { isHairColor } from './hairColor.ts';
+import { isSkinTone } from './skin.ts';
 import { CLOTH_SLOTS, CREATOR_SCHEMA_VERSION, SEXES, type AvatarCreatorConfig, type Sex } from './types.ts';
 import { isWingId } from './wings.ts';
 
@@ -38,6 +40,8 @@ export function normalizeCreatorConfig(input: unknown): AvatarCreatorConfig {
   if (isEyeColor(raw.eyeColor)) config.eyeColor = raw.eyeColor;
   if (isBrowColor(raw.browColor)) config.browColor = raw.browColor;
   if (isLipColor(raw.lipColor)) config.lipColor = raw.lipColor;
+  if (isHairColor(raw.hairColor)) config.hairColor = raw.hairColor;
+  if (isSkinTone(raw.skinTone)) config.skinTone = raw.skinTone;
   return config;
 }
 
@@ -53,6 +57,8 @@ export function serializeCreatorConfig(config: AvatarCreatorConfig): Record<stri
   if (config.eyeColor) out.eyeColor = config.eyeColor;
   if (config.browColor) out.browColor = config.browColor;
   if (config.lipColor) out.lipColor = config.lipColor;
+  if (config.hairColor) out.hairColor = config.hairColor;
+  if (config.skinTone) out.skinTone = config.skinTone;
   return out;
 }
 

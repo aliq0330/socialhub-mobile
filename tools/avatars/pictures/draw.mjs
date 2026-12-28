@@ -10,8 +10,12 @@ const here = import.meta.dirname;
 const root = path.join(here, '..', '..', '..');
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.png': 'image/png' };
+/** `trial`: garments that are not registered yet, { id: { mesh, base, normal, alpha? } } with the paths of the files on the disk. */
 /** Draws every job ({ name, config, clip, ... }: `Picture` in page.ts) into `out`; answers how many failed. */
-export async function drawPictures(queue, out) {
+export async function drawPictures(queue, out, trial = {}) {
+  const tried = [];
+  const at = (f) => `/trial/${tried.push(f) - 1}`;
+  const files = Object.fromEntries(Object.entries(trial).map(([id, t]) => [id, Object.fromEntries(Object.entries(t).map(([k, f]) => [k, at(f)]))]));
   const bundle = await build({
     entryPoints: [path.join(here, 'page.ts')],
     bundle: true,
@@ -19,6 +23,7 @@ export async function drawPictures(queue, out) {
     format: 'iife',
     target: 'es2022',
     tsconfigRaw: '{}',
+    define: { TRIAL: JSON.stringify(files) },
     alias: { '@': path.join(root, 'src') },
     plugins: [
       {
@@ -38,8 +43,9 @@ export async function drawPictures(queue, out) {
     const url = decodeURIComponent(q.url.split('?')[0]);
     if (url === '/') return a.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><script src="/page.js"></script>');
     if (url === '/page.js') return a.writeHead(200, { 'content-type': 'text/javascript' }).end(bundle.outputFiles[0].text);
-    const f = path.join(root, url);
-    if (!f.startsWith(path.join(root, 'assets')) || !existsSync(f)) return a.writeHead(404).end();
+    const own = url.startsWith('/trial/') ? tried[Number(url.slice(7))] : undefined;
+    const f = own ?? path.join(root, url);
+    if ((!own && !f.startsWith(path.join(root, 'assets'))) || !existsSync(f)) return a.writeHead(404).end();
     a.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream' });
     return createReadStream(f).pipe(a);
   });

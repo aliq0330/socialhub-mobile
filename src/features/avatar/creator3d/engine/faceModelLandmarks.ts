@@ -45,7 +45,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
             -0.01552,
             -0.00286
           ],
-          "lashes": 0.00298
+          "lashes": 0.0023
         }
       },
       {
@@ -77,7 +77,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
             -0.01552,
             0.00286
           ],
-          "lashes": 0.00276
+          "lashes": 0.0023
         }
       }
     ],
@@ -119,10 +119,10 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
       "eyeY": 1.75383,
       "jointY": 1.6625
     },
-    "irisLuminance": 0.36999,
-    "browLuminance": 0.22728,
-    "skinLuminance": 0.81308,
-    "lipLuminance": 0.72924,
+    "irisLuminance": 0.34574,
+    "browLuminance": 0.19508,
+    "skinLuminance": 0.79708,
+    "lipLuminance": 0.68522,
     "mouthSurface": {
       "xx": -17.87515,
       "y": 0.28849,
@@ -130,16 +130,22 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
     },
     "pictureSkin": [
       [
-        0.98824,
-        0.75686,
-        0.64314
+        0.992,
+        0.755,
+        0.64
       ],
       [
-        0.99216,
-        0.75686,
-        0.64314
+        0.992,
+        0.755,
+        0.64
       ]
-    ]
+    ],
+    "lipLine": {
+      "at": 1.68663,
+      "two": -2.119,
+      "four": -2237.0,
+      "half": 0.02857
+    }
   },
   "male_slim": {
     "view": {
@@ -178,7 +184,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
             -0.0168,
             0.00256
           ],
-          "lashes": 0.00255
+          "lashes": 0.0021000000000000003
         }
       },
       {
@@ -210,7 +216,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
             -0.0168,
             -0.00256
           ],
-          "lashes": 0.00255
+          "lashes": 0.0021000000000000003
         }
       }
     ],
@@ -252,10 +258,10 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
       "eyeY": 1.75383,
       "jointY": 1.6625
     },
-    "irisLuminance": 0.27216,
-    "browLuminance": 0.34705,
-    "skinLuminance": 0.81655,
-    "lipLuminance": 0.74769,
+    "irisLuminance": 0.18995,
+    "browLuminance": 0.24188,
+    "skinLuminance": 0.79708,
+    "lipLuminance": 0.67969,
     "mouthSurface": {
       "xx": -18.65709,
       "y": 0.38736,
@@ -263,16 +269,22 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
     },
     "pictureSkin": [
       [
-        0.99216,
-        0.76078,
-        0.64314
+        0.992,
+        0.755,
+        0.64
       ],
       [
-        0.99216,
-        0.75294,
-        0.63922
+        0.992,
+        0.755,
+        0.64
       ]
-    ]
+    ],
+    "lipLine": {
+      "at": 1.68355,
+      "two": -1.424,
+      "four": -19.8,
+      "half": 0.026
+    }
   },
   "male_soft": {
     "view": {
@@ -311,7 +323,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
             -0.04279,
             -0.00563
           ],
-          "lashes": 0.00255
+          "lashes": 0.0021000000000000003
         }
       },
       {
@@ -343,7 +355,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
             -0.04279,
             0.00563
           ],
-          "lashes": 0.00298
+          "lashes": 0.0021000000000000003
         }
       }
     ],
@@ -385,10 +397,10 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
       "eyeY": 1.75383,
       "jointY": 1.6625
     },
-    "irisLuminance": 0.33078,
-    "browLuminance": 0.35178,
-    "skinLuminance": 0.81538,
-    "lipLuminance": 0.79469,
+    "irisLuminance": 0.24609,
+    "browLuminance": 0.30197,
+    "skinLuminance": 0.79708,
+    "lipLuminance": 0.69417,
     "mouthSurface": {
       "xx": -18.92268,
       "y": 0.34105,
@@ -396,16 +408,22 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
     },
     "pictureSkin": [
       [
-        0.98824,
-        0.76078,
-        0.64314
+        0.992,
+        0.755,
+        0.64
       ],
       [
-        0.99608,
-        0.75686,
-        0.64314
+        0.992,
+        0.755,
+        0.64
       ]
-    ]
+    ],
+    "lipLine": {
+      "at": 1.68489,
+      "two": 1.137,
+      "four": 2225.2,
+      "half": 0.03115
+    }
   },
   "male_stubble": {
     "view": {
@@ -444,7 +462,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
             -0.01986,
             -0.01559
           ],
-          "lashes": 0.00212
+          "lashes": 0.002
         }
       },
       {
@@ -476,7 +494,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
             -0.01986,
             0.01559
           ],
-          "lashes": 0.00212
+          "lashes": 0.002
         }
       }
     ],
@@ -518,10 +536,10 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
       "eyeY": 1.75383,
       "jointY": 1.6625
     },
-    "irisLuminance": 0.36687,
-    "browLuminance": 0.4328,
-    "skinLuminance": 0.81655,
-    "lipLuminance": 0.57384,
+    "irisLuminance": 0.38014,
+    "browLuminance": 0.30129,
+    "skinLuminance": 0.79708,
+    "lipLuminance": 0.63422,
     "mouthSurface": {
       "xx": -18.36503,
       "y": 0.36167,
@@ -529,16 +547,22 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
     },
     "pictureSkin": [
       [
-        0.99216,
-        0.76078,
-        0.64314
+        0.992,
+        0.755,
+        0.64
       ],
       [
-        0.71765,
-        0.52157,
-        0.43137
+        0.992,
+        0.755,
+        0.64
       ]
-    ]
+    ],
+    "lipLine": {
+      "at": 1.68074,
+      "two": 11.012,
+      "four": -10486.3,
+      "half": 0.02857
+    }
   },
   "female_fierce": {
     "view": {
@@ -577,7 +601,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
             -0.03713,
             0.03729
           ],
-          "lashes": 0.00448
+          "lashes": 0.0038
         }
       },
       {
@@ -609,7 +633,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
             -0.03713,
             -0.03729
           ],
-          "lashes": 0.00448
+          "lashes": 0.0038
         }
       }
     ],
@@ -651,10 +675,10 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
       "eyeY": 1.75673,
       "jointY": 1.64766
     },
-    "irisLuminance": 0.33399,
-    "browLuminance": 0.31386,
-    "skinLuminance": 0.79524,
-    "lipLuminance": 0.51127,
+    "irisLuminance": 0.39905,
+    "browLuminance": 0.21529,
+    "skinLuminance": 0.79708,
+    "lipLuminance": 0.4455,
     "mouthSurface": {
       "xx": -20.75132,
       "y": 0.40652,
@@ -662,16 +686,22 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
     },
     "pictureSkin": [
       [
-        0.98824,
-        0.73333,
-        0.60784
+        0.992,
+        0.755,
+        0.64
       ],
       [
-        0.98431,
-        0.74902,
-        0.62745
+        0.992,
+        0.755,
+        0.64
       ]
-    ]
+    ],
+    "lipLine": {
+      "at": 1.68229,
+      "two": -1.595,
+      "four": 1730.9,
+      "half": 0.02643
+    }
   },
   "female_mature": {
     "view": {
@@ -710,7 +740,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
             -0.02763,
             -0.00666
           ],
-          "lashes": 0.00405
+          "lashes": 0.0032
         }
       },
       {
@@ -742,7 +772,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
             -0.02763,
             0.00666
           ],
-          "lashes": 0.00405
+          "lashes": 0.0032
         }
       }
     ],
@@ -784,10 +814,10 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
       "eyeY": 1.75673,
       "jointY": 1.64766
     },
-    "irisLuminance": 0.27786,
-    "browLuminance": 0.42085,
-    "skinLuminance": 0.79569,
-    "lipLuminance": 0.63182,
+    "irisLuminance": 0.24644,
+    "browLuminance": 0.30715,
+    "skinLuminance": 0.79708,
+    "lipLuminance": 0.5797,
     "mouthSurface": {
       "xx": -19.74327,
       "y": 0.40284,
@@ -795,16 +825,22 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
     },
     "pictureSkin": [
       [
-        0.98824,
-        0.73333,
-        0.61176
+        0.992,
+        0.755,
+        0.64
       ],
       [
-        0.98824,
-        0.7451,
-        0.62745
+        0.992,
+        0.755,
+        0.64
       ]
-    ]
+    ],
+    "lipLine": {
+      "at": 1.68236,
+      "two": -0.208,
+      "four": 3523.6,
+      "half": 0.026
+    }
   },
   "female_round": {
     "view": {
@@ -843,7 +879,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
             -0.06056,
             -0.05363
           ],
-          "lashes": 0.00405
+          "lashes": 0.0031
         }
       },
       {
@@ -875,7 +911,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
             -0.06056,
             0.05363
           ],
-          "lashes": 0.00405
+          "lashes": 0.0031
         }
       }
     ],
@@ -917,10 +953,10 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
       "eyeY": 1.75673,
       "jointY": 1.64766
     },
-    "irisLuminance": 0.33564,
-    "browLuminance": 0.46886,
-    "skinLuminance": 0.79569,
-    "lipLuminance": 0.64188,
+    "irisLuminance": 0.3322,
+    "browLuminance": 0.35338,
+    "skinLuminance": 0.79708,
+    "lipLuminance": 0.65542,
     "mouthSurface": {
       "xx": -17.10086,
       "y": 0.35382,
@@ -928,16 +964,22 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
     },
     "pictureSkin": [
       [
-        0.98824,
-        0.73333,
-        0.61176
+        0.992,
+        0.755,
+        0.64
       ],
       [
-        0.98824,
-        0.7451,
-        0.62745
+        0.992,
+        0.755,
+        0.64
       ]
-    ]
+    ],
+    "lipLine": {
+      "at": 1.68227,
+      "two": 1.067,
+      "four": 6774.4,
+      "half": 0.02686
+    }
   },
   "female_sweet": {
     "view": {
@@ -976,7 +1018,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
             -0.0595,
             -0.04031
           ],
-          "lashes": 0.00405
+          "lashes": 0.0034
         }
       },
       {
@@ -1008,7 +1050,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
             -0.0595,
             0.04031
           ],
-          "lashes": 0.00405
+          "lashes": 0.0034
         }
       }
     ],
@@ -1050,10 +1092,10 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
       "eyeY": 1.75673,
       "jointY": 1.64766
     },
-    "irisLuminance": 0.32613,
-    "browLuminance": 0.49127,
-    "skinLuminance": 0.79569,
-    "lipLuminance": 0.61922,
+    "irisLuminance": 0.38538,
+    "browLuminance": 0.37884,
+    "skinLuminance": 0.79708,
+    "lipLuminance": 0.6608,
     "mouthSurface": {
       "xx": -18.74555,
       "y": 0.41386,
@@ -1061,15 +1103,21 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
     },
     "pictureSkin": [
       [
-        0.98824,
-        0.73333,
-        0.61176
+        0.992,
+        0.755,
+        0.64
       ],
       [
-        0.99216,
-        0.74118,
-        0.62353
+        0.992,
+        0.755,
+        0.64
       ]
-    ]
+    ],
+    "lipLine": {
+      "at": 1.68219,
+      "two": 0.222,
+      "four": 9077.7,
+      "half": 0.02643
+    }
   }
 };
