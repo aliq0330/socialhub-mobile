@@ -3,14 +3,14 @@
  *
  * The knobs are the ones the renderer really has: the frame cap, how many nearby avatars get the full rigged model, how far that
  * reaches, how far seat rings are drawn, how many pixels the view has and how richly the venue is drawn (mirrors, fine bumps, where the light meshes begin:
- * `VENUE_HIGH` / `VENUE_MEDIUM` / `VENUE_LOW` in venue/venueScene.ts). MEDIUM is the default.
+ * `VENUE_HIGH` ... `VENUE_VERY_LOW` in venue/venueScene.ts). MEDIUM is the default; VERY LOW is for old phones.
  *
  * `auto` starts at MEDIUM and steps DOWN when frames drop for a few seconds in a row; it steps back up only after a long smooth
  * stretch and never above MEDIUM on its own (HIGH is the person's explicit choice). A level chosen by hand is protected the same way: it is where
  * the room starts and the most it gets, and it goes down while the phone cannot carry it (`createPilot`). Pure: no imports, unit-tested.
  */
 
-export type QualityLevel = 'low' | 'medium' | 'high';
+export type QualityLevel = 'verylow' | 'low' | 'medium' | 'high';
 export type QualitySetting = 'auto' | QualityLevel;
 
 export interface QualityProfile {
@@ -27,6 +27,10 @@ export interface QualityProfile {
   pixelRatio: number;
   /** Pixels of the whole picture, at most: a large or very sharp screen does not make the venue heavier than the level means. */
   maxPixels: number;
+  /** Milliseconds between two placings of the name tags and signs over the picture (they are the phone's own views, not part of it). */
+  labelMs: number;
+  /** The buttons and texts around the picture are worked out ten times a second instead of thirty; people and camera still move with every picture. */
+  calmScreen: boolean;
 }
 
 /** The size of the drawing surface relative to the view (0..1): the picture is drawn smaller and stretched to the screen. */
@@ -44,12 +48,13 @@ export function surfaceSize(p: QualityProfile, width: number, height: number, sc
 }
 
 export const QUALITY_PROFILES: Record<QualityLevel, QualityProfile> = {
-  low: { level: 'low', frameMs: 33, fullDetailCount: 3, fullDetailRange: 9, seatRingRange: 12, pixelRatio: 1.5, maxPixels: 900_000 },
-  medium: { level: 'medium', frameMs: 33, fullDetailCount: 8, fullDetailRange: 14, seatRingRange: 22, pixelRatio: 2, maxPixels: 1_500_000 },
-  high: { level: 'high', frameMs: 16, fullDetailCount: 12, fullDetailRange: 18, seatRingRange: 26, pixelRatio: 3, maxPixels: 2_000_000 },
+  verylow: { level: 'verylow', frameMs: 33, fullDetailCount: 2, fullDetailRange: 6, seatRingRange: 8, pixelRatio: 1.15, maxPixels: 480_000, labelMs: 200, calmScreen: true },
+  low: { level: 'low', frameMs: 33, fullDetailCount: 3, fullDetailRange: 9, seatRingRange: 12, pixelRatio: 1.5, maxPixels: 900_000, labelMs: 120, calmScreen: true },
+  medium: { level: 'medium', frameMs: 33, fullDetailCount: 8, fullDetailRange: 14, seatRingRange: 22, pixelRatio: 2, maxPixels: 1_500_000, labelMs: 120, calmScreen: false },
+  high: { level: 'high', frameMs: 16, fullDetailCount: 12, fullDetailRange: 18, seatRingRange: 26, pixelRatio: 3, maxPixels: 2_000_000, labelMs: 120, calmScreen: false },
 };
 
-const ORDER: QualityLevel[] = ['low', 'medium', 'high'];
+const ORDER: QualityLevel[] = ['verylow', 'low', 'medium', 'high'];
 
 export function profileFor(setting: QualitySetting, autoLevel: QualityLevel): QualityProfile {
   return QUALITY_PROFILES[setting === 'auto' ? autoLevel : setting];
@@ -138,11 +143,11 @@ export function createAutoQuality(start: QualityLevel = 'medium', ceiling: Quali
   };
 }
 
-/** The level of one visit: what the person chose is where it starts and the most it gets, `auto` begins at MEDIUM (LOW on a weak phone). A new choice begins again. */
+/** The level of one visit: what the person chose is where it starts and the most it gets, `auto` begins at MEDIUM (VERY LOW on a weak phone). A new choice begins again. */
 export function createPilot(first: QualitySetting) {
   let chosen = first;
   let weak = false;
-  const begin = () => (chosen === 'auto' ? createAutoQuality(weak ? 'low' : 'medium') : createAutoQuality(chosen, chosen));
+  const begin = () => (chosen === 'auto' ? createAutoQuality(weak ? 'verylow' : 'medium') : createAutoQuality(chosen, chosen));
   let auto = begin();
   return {
     profile: (): QualityProfile => QUALITY_PROFILES[auto.level()],

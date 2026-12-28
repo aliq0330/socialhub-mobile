@@ -285,7 +285,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       let weak = false;
       void phoneClass(gl).then((is) => { weak = is === 'weak'; if (alive && weak) pilot.weakPhone(); });
       /** A phone that ran short of memory gets smaller pictures whatever was chosen: a softer wall is better than an app that closes. */
-      const smallPictures = () => memoryWasShort() || (weak && qualityRef.current === 'auto');
+      const smallPictures = () => memoryWasShort() || (weak && qualityRef.current !== 'medium' && qualityRef.current !== 'high');
       let warned = memoryWarnings();
       const watch = watchView('world', () => { const p = pilot.profile(); return { level: p.level, auto: qualityRef.current === 'auto', want: Math.min(60, targetFps(p)) }; });
 
@@ -356,7 +356,9 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       };
 
       const draw = (now: number, dt: number) => {
-        const p = propsRef.current;
+        const given = propsRef.current;
+        const fresh = given.live?.();
+        const p = fresh ? { ...given, frame: fresh } : given;
         if (p.layout.venueId !== venueId) enterVenue(p);
         const time = now / 1000;
         sceneClock.value = time;
@@ -382,6 +384,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         const profile = pilot.profile();
         if (profile.level !== shownLevel) {
           shownLevel = profile.level;
+          p.onLevel?.(profile.level);
           setLevel(profile.level); // the drawing surface gets the profile's number of pixels
         }
         const wantFull = chooseDetail(distances, profile.fullDetailCount, profile.fullDetailRange);
@@ -546,7 +549,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         renderer.render(scene, camera);
         (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
 
-        if (now - lastLabels >= 120) {
+        if (now - lastLabels >= profile.labelMs) {
           lastLabels = now;
           const next: Label[] = [];
           for (const pl of players) {

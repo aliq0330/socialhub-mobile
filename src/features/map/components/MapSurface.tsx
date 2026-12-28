@@ -12,7 +12,7 @@ import { surfaceFor } from '@/core/gl/surface';
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { ProgressBar, Text } from '@/shared/components';
-import { useSettingsStore } from '@/store/settingsStore';
+import { useSettingsStore, viewQuality } from '@/store/settingsStore';
 
 import type { MapCamera } from '../engine/camera';
 import { SignBoard, type MapFilter, type Sign } from '../engine/labels';
@@ -65,7 +65,7 @@ export function MapSurface(props: MapSurfaceProps) {
   const styles = useStyles(createStyles);
   const ref = useRef(props);
   ref.current = props;
-  const setting = useSettingsStore((s) => s.graphicsQuality);
+  const setting = useSettingsStore((s) => viewQuality(s.graphicsQuality));
   const [level, setLevel] = useState<MapQuality>(() => (setting === 'auto' ? (useGraphicsNow.getState().map ?? 'medium') : setting));
   // another number = a new surface: the level was changed in the settings, or turned out to be too much for this phone
   const [run, setRun] = useState(0);
@@ -228,7 +228,7 @@ export function MapSurface(props: MapSurfaceProps) {
     };
     try {
       assertWebGL2(gl);
-      Pacer.open(gl, 'map', useSettingsStore.getState().graphicsQuality, 'high').then(begin).catch((e: unknown) => {
+      Pacer.open(gl, 'map', viewQuality(useSettingsStore.getState().graphicsQuality), 'high').then(begin).catch((e: unknown) => {
         if (alive) fail(e);
       });
     } catch (e) {
