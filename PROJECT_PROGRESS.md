@@ -2333,7 +2333,21 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulanması gerekiyor:** telefonda; canlı sunucuda gerçek iki kullanıcıyla gönderme; etkinlik kartı ve kapalı gönderi kartı ekranda görülmedi; pencerenin üstünde iOS paylaşma ekranı.
 - **Bilinen:** eski sürümdeki kişi kart yerine bağlantıyı ve kısa cümleyi görür. Yarış ve Rüzgâr Kuryeleri'nin kendi sonuç ekranlarında paylaş düğmesi yok. Oyun sonucu kartı gönderenin beyanıdır, sunucu doğrulamaz.
 
+## 10gr. Mekân kontrolleri mockup'ı: dört yön (2026-12-28, dal `claude/gallant-pascal-wpw2nu`, sahibin isteği: "yan ve düz ekran için 4 tane farklı öneri çiz tuvale")
+- **Durum:** yalnız tasarım; uygulama kodu değişmedi. Sahibin seçimi bekleniyor. Tuval: https://claude.ai/artifact/7um3TX7VoXqDBCcYXrZQHG (özel).
+- **İstek:** kendi görünümümüzde düğmeler; sohbet satırları hiçbir düğmenin üstüne gelmesin; altta yalnız solda joystick; koşma düğmesi ve yukarı kaydırarak koşma kalksın.
+- **Yönler:** 1 Sağ ray (düğmeler sağda tek kapsülde, sohbet sol üstte), 2 Üst şerit (her şey üstte, sohbet şeridin içinde, "Otur" masanın üstünde), 3 Catpa patisi (dört parmak düğme, ortada o an yapılabilen iş; sohbet baş üstünde baloncuk), 4 Sohbet üstte (yazı alanı üst kartta, renkli sekmeler). Her biri dik, dik yazarken, yan, yan yazarken; altta bugünkü ekranın görüntüsü.
+- **Nasıl:** arka plan uygulamanın web derlemesinden (demo kafe, masaüstü Chromium). Demo karakterlerine fotoğraf için geçici kıyafet verildi, kodda kalmadı.
+- **Seçimden sonra:** `src/shared/venue/` (`hudLayout.ts`, `RoomHud.tsx`, `Joystick.tsx`, `sprintLock.ts`) değişir; bu parçaları oyunların bekleme odaları da kullanır. RULES.md C.9 (düzen "A2", koşma hedefi) seçilen yöne göre yeniden yazılır.
+- **Doğrulanması gerekiyor:** telefonda başparmak erişimi, gerçek klavye yüksekliği, düğün ve sinema gibi kendi düğmeleri olan mekânlar.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz yirmi dokuzuncu kayıt)
+- **Görev:** Mekân kontrolleri için dört yönlü mockup (bölüm 10gr); kod değişmedi.
+- **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
+- **Son durum:** bölüm 10gr; sahibin yön seçimi bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi sekizinci kayıt)
 - **Görev:** Uygulama içinde paylaşma, A yönü (bölüm 10gq).
 - **Önemli dosyalar:** `src/features/chat/{components/ShareSheet.tsx,domain/share.ts}`, `src/features/{social,events,games}/components/Shared*Card.tsx`, `RULES.md` I.16
