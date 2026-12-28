@@ -2232,7 +2232,21 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulandı:** `tsc` temiz, `npm test` 3315/3315, ESLint 0 hata; web derlemesinde pencere yüksekliği 81 birim eksik bildirilerek kafe açıldı: ölçüm kapalıyken görüntü 792/873 (aynı şerit), açıkken 873/873.
 - **Doğrulanması gerekiyor:** Mi 13'te ve başka Android telefonda; ev düzenleyici ve bekleme salonu ayrıca açılıp bakılmadı.
 
+## 10gh. Ana sayfa mockup'ı: dört yön (2026-12-28, dal `claude/tender-darwin-e283kd`, sahibin isteği: "Ana sayfa ekranı için örnek mocukplar hazırla 4 farklı yön olsun")
+- **Durum:** tuval hazır, **uygulamaya geçilmedi** (kod değişmedi). "Catpa ana sayfa: 4 yön" (https://claude.ai/artifact/MAGDj1xsiiFvdbzMkudDfG, yalnız sahibine açık), sekiz pano: her yönün açılışı ve ikinci bir hâli.
+- **Yönler:** 1 **Apartman** (mekânlar bir binanın katları, asansörle seçilir; altında oyun odası, komşu kapıları, gönderi panosu) · 2 **Deste** (her seferinde tek kart: davet, sandık, kulüp, film, gönderi) · 3 **Çember** (sen ortada, arkadaşlar bulundukları yerin çevresinde; açık ve koyu) · 4 **Cümle** (akşamı anlatan tek büyük cümle, altı çizili sözler seçilir; limon ve gece).
+- **Görseller:** uygulamanın kendi mekân resimleri, oyun kapakları, Catpa ve örnek hesap yüzleri; ayakta duran avatarlar `assets/avatars` kıyafet ve hareketleriyle Blender'da çizildi. Meshy kredisi harcanmadı. Çizim betikleri depoda değil.
+- **Örnek veri:** isimler, sayılar, film saati, seri günü. Uygulanırken gerçek veriyle karşılaştırılmalı: özellikle Deste'nin sıralaması, Çember'deki "kim nerede" ve Cümle'nin iki dilde kurulması yeni iş ister.
+- **Kontrol:** sekiz pano yerelde Chromium'da görselleriyle görüldü, seçimlerin bir bölümüne tıklanarak bakıldı; tuvalin kendi görüntüleyicisinde yerleşim görüldü (o araç yüklenen görselleri göstermiyor). Telefonda görülmedi; kod değişmediği için `tsc`/`npm test` çalıştırılmadı.
+- **Açık (sahibin kararı):** hangi yön ya da hangi yönlerin karışımı uygulanacak.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz on sekizinci kayıt)
+- **Görev:** Ana sayfa için dört yönlü mockup (bölüm 10gh); kod değişmedi.
+- **Önemli dosyalar:** yalnız `PROJECT_PROGRESS.md` (mockup claude.ai'daki özel tasarım tuvalinde, depoda değil).
+- **Son durum:** bölüm 10gh; sahibin yön seçimi bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz on yedinci kayıt)
 - **Görev:** Android'de odanın altındaki boş şerit (bölüm 10gg).
 - **Önemli dosyalar:** `src/shared/hooks/useScreenArea.ts`, `src/features/world/screens/WorldScreen.tsx`, `src/features/homes/screens/HomeEditorScreen.tsx`, `src/features/games/kit/lobby/LobbyHallView.tsx`, `RULES.md` C.13
