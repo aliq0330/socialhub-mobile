@@ -22,8 +22,8 @@ export function cafeSeats(): Seat[] {
     { id: 'sofa-2', x: 5.62, z: -2.95, rot: -Math.PI / 2, zoneId: 'lounge' },
     { id: 'arm-1', x: 4.0, z: -4.85, rot: 0.35, zoneId: 'lounge' },
     { id: 'arm-2', x: 4.0, z: -1.85, rot: Math.PI - 0.35, zoneId: 'lounge' },
-    // the bench under the shop window, a chair across each of its tables
-    ...CAFE_BISTRO.flatMap((x, i): Seat[] => [{ id: `bench-${i + 1}`, x, z: -6.02, rot: 0, zoneId: 'bistro' }, { id: `bistro-${i + 1}`, x, z: -4.72, rot: Math.PI, zoneId: 'bistro' }]),
+    // the bench under the shop window, a chair across each of its tables (the first one stands 12 cm aside: whoever gets up from the bench walks out past it)
+    ...CAFE_BISTRO.flatMap((x, i): Seat[] => [{ id: `bench-${i + 1}`, x, z: -6.02, rot: 0, zoneId: 'bistro' }, { id: `bistro-${i + 1}`, x: x + (i === 0 ? 0.12 : 0), z: -4.72, rot: Math.PI, zoneId: 'bistro' }]),
     { id: 'nook-1', x: 5.45, z: 3.55, rot: 0, zoneId: 'nook' },
     { id: 'nook-2', x: 5.45, z: 5.35, rot: Math.PI, zoneId: 'nook' },
   ];

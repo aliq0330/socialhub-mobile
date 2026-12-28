@@ -287,7 +287,8 @@ def build(layouts, hour='day'):
     booth(S, -3.35, -Z + .06, 2.7, 0, 'velvet', '#7fae8d', seat=.46, d=.56, back=.8, parts=4)
     S.cushion('bench', .46)
     for i, x in enumerate((-3.95, -2.75)):
-        S.prop('bistrotable', x, -5.42, 30 * i, s=.82, solid=True)
+        S.prop('bistrotable', x, -5.42, 30 * i, s=.82)
+        S.solid_box(x, -5.42, .56, .56)  # round: a square as wide as the top would close the way out of the corner
         S.prop('flowervase', x + .2, -5.55, 80 * i, BISTRO, s=.3)
     S.seats('bistro', 'bistrochair', .02, top=.46)
     S.prop('laptop', -3.97, -5.25, 184, BISTRO, s=.92)

@@ -138,7 +138,7 @@ export function isOpen(layout: WorldLayout, x: number, z: number): boolean {
 
 /** The nearest floor one can walk away from. */
 export function nearestOpen(layout: WorldLayout, x: number, z: number): Vec2 | null {
-  for (let r = 0; r <= 6; r += CELL) {
+  for (let r = 0; r <= 6; r += CELL / 2) {
     const n = r === 0 ? 1 : Math.max(8, Math.ceil((r * Math.PI * 2) / CELL));
     for (let i = 0; i < n; i += 1) {
       const a = (i / n) * Math.PI * 2;
