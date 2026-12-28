@@ -1,9 +1,4 @@
 export default {
-  availabilityBadge: {
-    available: 'Müsait',
-    busy: 'Yoğun',
-    roomsFull: 'Odalar dolu',
-  },
   checkRoleAssignment: {
     alreadyItsLimit: '{{label}} zaten sınırına ulaştı.',
     cannotAssignRoles: '{{label}} rol atayamaz.',
@@ -28,10 +23,6 @@ export default {
   createCustomVenue: {
     mainArea: 'Ana alan',
   },
-  createRoomForm: {
-    capacity: 'Kapasite',
-    createRoom: 'Oda oluştur',
-  },
   defaults: {
     roles: {
       guest: {
@@ -44,48 +35,16 @@ export default {
       },
     },
   },
-  describeEvent: {
-    roomClosed: 'Oda kapandı',
-  },
   evaluatePermission: {
     beenMuted: 'Susturuldunuz.',
     onlyDoDuringPhase: 'Bu aşamada bunu yalnızca {{roles}} yapabilir.',
     roleCannotDo: '{{role}} rolü bunu yapamaz.',
     yourRoleCannotDo: 'Rolünüz bunu yapamaz.',
   },
-  eventFeed: {
-    nothingHappenedYet: 'Henüz hiçbir şey olmadı.',
-    roomActivity: 'Oda etkinliği',
-    someone: 'Biri',
-  },
   inMemoryVenueBackend: {
     roomLongerExists: 'Bu oda artık mevcut değil.',
     unknownVenue: 'Bilinmeyen mekân "{{venueTypeId}}".',
     venueUnavailable: 'Bu mekân kullanılamıyor.',
-  },
-  index: {
-    chatModuleAvailable: 'Sohbet modülü kullanılamıyor.',
-  },
-  interactionPanel: {
-    nothingDoWhereTryMoving: 'Bulunduğunuz yerde yapılacak bir şey yok. Başka bir alana geçmeyi deneyin.',
-  },
-  mediaRequirement: {
-    none: 'yok',
-    optional: 'isteğe bağlı',
-    required: 'gerekli',
-  },
-  participantList: {
-    ban: 'Yasakla',
-    make: '{{label}} yap',
-    mute: 'Sustur',
-    tapSomeoneRankedBelowChange: 'Rolünü değiştirmek veya moderasyon uygulamak için sizden düşük rütbeli birine dokunun.',
-    unmute: 'Susturmayı kaldır',
-    you: '{{displayName}} (siz)',
-  },
-  phasePanel: {
-    currentState: 'Mevcut durum',
-    finalState: 'Bu son durumdur.',
-    go: 'Şuraya geç: {{label}}',
   },
   registry: {
     installed: 'Yüklü değil',
@@ -123,15 +82,6 @@ export default {
     roomLocked: 'Bu oda kilitli.',
     unknownPhase: 'Bilinmeyen aşama "{{phaseId}}".',
     zone: '{{name}} için "{{requested}}" adlı bir alan yok.',
-  },
-  roomHeader: {
-    hosted: ' · oda sahibi {{displayName}}',
-    simulatedRealUsers: 'Simüle · {{participantCount}} kişiden {{simulatedCount}} tanesi gerçek kullanıcı değil',
-  },
-  roomListItem: {
-    here: 'Buradasınız',
-    of: '{{title}}, {{participantCount}}/{{capacity}} kişi',
-    simulated: ' (simüle)',
   },
   types: {
     beach: {
@@ -655,97 +605,12 @@ export default {
       spot: 'nikâh salonunda',
     },
   },
-  utils: {
-    banned: '{{actor}}, {{target}} kişisini yasakladı',
-    ceremony: 'Tören',
-    civic: 'Kamusal',
-    custom: 'Özel',
-    dining: 'Yeme içme',
-    entertainment: 'Eğlence',
-    joined: '{{actor}} katıldı',
-    left: '{{actor}} ayrıldı',
-    lockedRoom: '{{actor}} odayı kilitledi',
-    moved: '{{actor}} yer değiştirdi',
-    muted: '{{actor}}, {{target}} kişisini susturdu',
-    newHost: '{{target}} yeni oda sahibi',
-    now: '{{target}} artık {{value}}',
-    openedRoom: '{{actor}} odayı açtı',
-    outdoor: 'Açık hava',
-    removed: '{{actor}}, {{target}} kişisini odadan çıkardı',
-    social: 'Sosyal',
-    sports: 'Spor',
-    unbanned: '{{actor}}, {{target}} kişisinin yasağını kaldırdı',
-    unlockedRoom: '{{actor}} oda kilidini açtı',
-    unmuted: '{{actor}}, {{target}} kişisinin susturmasını kaldırdı',
-  },
   validateInteraction: {
     cannotTargetYourself: 'Kendinizi hedefleyemezsiniz.',
     cooldown: '{{label}} bekleme süresinde.',
     interaction: '{{name}} için "{{interactionId}}" adlı bir etkileşim yok.',
     needsTarget: '{{label}} için bir hedef gerekli.',
     onlyAvailable: '{{label}} yalnızca şu alanlarda kullanılabilir: {{zones}}.',
-  },
-  venueAbout: {
-    areas: 'Alanlar',
-    assigned: 'Atanır',
-    max: 'En fazla {{maxCount}}',
-    open: 'Açık',
-    roles: 'Roller',
-    sessionStates: 'Oturum durumları',
-    stepsHostMovesRoomThrough: 'Oda sahibinin odayı ilerlettiği adımlar',
-    whoRoom: 'Odada kimler bulunabilir',
-  },
-  venueCard: {
-    inRooms: '{{formatted}} kişi odalarda',
-    roomsOpen: '{{openRooms}} odanın {{joinableRooms}} tanesi açık',
-    simulated: 'Simüle',
-  },
-  venueDetailScreen: {
-    firstOpenOneBelow: 'Aşağıdan bir tane açan ilk kişi olun.',
-    openNow: '{{joinableRooms}} tanesi şu an açık',
-    people: '{{min}}-{{max}} kişi',
-    placeInstalledBuild: 'Bu mekân bu sürümde yüklü değil.',
-    quickJoin: 'Hızlı katıl',
-    rooms: 'Odalar',
-    roomsTheirParticipantsSimulatedBuild: 'Bu sürümde odalar ve katılımcıları simüle edilir. Ses, görüntü ve 3D sahneler henüz hazır değil.',
-    settingsSpecificVenue: 'Ayarlar bu mekâna özeldir',
-    textChat: 'Yazılı sohbet',
-    venueFound: 'Mekân bulunamadı',
-    voice: 'Ses',
-    walkAroundLiveBeta: 'Canlı dolaş (beta)',
-  },
-  venueRoomScreen: {
-    audioVideo3D: 'Ses, görüntü ve 3D',
-    browsePlaces: 'Mekânlara göz at',
-    closeRoom: 'Odayı kapat',
-    hereCount: '{{count}} kişi burada',
-    joinAppearAvatarTakePart: 'Avatarınızla görünmek ve katılmak için odaya katılın.',
-    linkedChannel: 'Sohbet modülündeki bir kanala bağlı ({{channel}}). Mesaj gönderme ve okuma henüz hazır değil.',
-    liveAudioVideo3DScene: 'Canlı ses/görüntü ve 3D sahne planlanıyor; bu sürümün parçası değil.',
-    lockRoom: 'Odayı kilitle',
-    mayEndedWereRemoved: 'Sona ermiş olabilir veya odadan çıkarılmış olabilirsiniz.',
-    mediaSupport: 'Ses: {{voice}}. Video: {{video}}.',
-    move: 'Şuraya git',
-    room: 'Bu odada değilsiniz',
-    room2: 'Odada',
-    roomClosed: 'Bu oda kapalı',
-    somethingWentWrong: 'Bir şeyler ters gitti.',
-    textChatUnavailableBecauseChat: 'Sohbet modülü kapalı olduğu için yazılı sohbet kullanılamıyor.',
-    unlockRoom: 'Oda kilidini aç',
-    youAre: 'Rolünüz: {{label}}',
-  },
-  virtualPlacesScreen: {
-    enterAvatar: 'Avatarınızla girin',
-    featuredPlaces: 'Öne çıkan mekânlar',
-    morePlaces: 'Daha fazla mekân',
-    simulatedRoomsParticipantCountsMultipl: 'Simüle edilmiş odalar ve katılımcı sayıları. Gerçek insanlarla çok oyunculu deneyim, henüz bağlı olmayan gerçek zamanlı sunucuyu gerektirir.',
-    venueTypesInstalled: 'Yüklü mekân türü yok.',
-    virtualPlaces: 'Sanal mekân yok',
-  },
-  virtualPlacesSection: {
-  },
-  zoneTile: {
-    people: '{{label}}: {{count}} kişi',
   },
   category: {
     ceremony: 'Tören',

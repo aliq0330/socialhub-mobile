@@ -24,6 +24,7 @@ Accounts and builds (owner)
 - [ ] Decide whether the production build uses a `production` update channel (eas.json) and publish updates there.
 
 Privacy and policy
+- [ ] Terms of use (`/terms`) and privacy text (`/privacy-text`) are public pages of the app (2026-12-28), a draft: the operator's name and a contact address are missing, no lawyer has read them.
 - [ ] **Privacy policy URL** and **support URL**: not created yet; the owner must publish them (they are required by both stores and are
       not invented here).
 - [ ] App Store privacy "nutrition label" and Google Play Data safety form, from `docs/ANALYTICS_SPECIFICATION.md` (analytics and crash

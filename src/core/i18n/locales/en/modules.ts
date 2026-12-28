@@ -60,8 +60,8 @@ export default {
     name: 'Video calls',
   },
   voice: {
-    description: 'Browse and (in a later phase) join live audio rooms.',
-    name: 'Voice rooms',
+    description: 'Talk to the people you play with in the game rooms.',
+    name: 'Voice chat',
   },
   world: {
     description: 'Realtime 3D places: walk around with other people, chat, react and join events.',

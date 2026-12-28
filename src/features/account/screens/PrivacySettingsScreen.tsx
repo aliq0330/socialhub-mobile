@@ -72,6 +72,7 @@ export function PrivacySettingsScreen() {
       </ListGroup>
       <Notice tone="info" icon="shield" message={t('settings.privacySettingsScreen.textNote')} />
       <Button label={t('settings.privacySettingsScreen.readText')} variant="secondary" fullWidth onPress={() => router.push(ROUTES.privacyText)} />
+      <Button label={t('settings.privacySettingsScreen.readTerms')} variant="secondary" fullWidth onPress={() => router.push(ROUTES.terms)} />
       <ListGroup title={t('common.shared.friends')}>
         {toggle('allowFriendRequests', 'person-add-outline', t('settings.privacySettingsScreen.allowFriendRequests'))}
       </ListGroup>

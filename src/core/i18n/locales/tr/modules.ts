@@ -60,8 +60,8 @@ export default {
     name: 'Görüntülü aramalar',
   },
   voice: {
-    description: 'Canlı ses odalarına göz atın ve (sonraki bir aşamada) katılın.',
-    name: 'Sesli odalar',
+    description: 'Oyun odalarında birlikte oynadıklarınla konuş.',
+    name: 'Sesli sohbet',
   },
   world: {
     description: 'Gerçek zamanlı 3D mekânlar: başkalarıyla dolaşın, sohbet edin, tepki verin, etkinliklere katılın.',

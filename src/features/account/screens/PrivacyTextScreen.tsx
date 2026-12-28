@@ -1,5 +1,6 @@
 import { useT } from '@/core/i18n';
-import { Card, Screen, Text } from '@/shared/components';
+
+import { LegalText } from '../components/LegalText';
 
 /** The parts of the text, in reading order. Each is a heading and a paragraph in the translation files. */
 const PARTS = ['account', 'profile', 'social', 'messages', 'places', 'games', 'safety', 'usage', 'where', 'deletion', 'choices'] as const;
@@ -7,21 +8,5 @@ const PARTS = ['account', 'profile', 'social', 'messages', 'places', 'games', 's
 /** What the app keeps and why, in plain words. It describes the database as it is; keep it in step with the migrations. */
 export function PrivacyTextScreen() {
   const t = useT();
-  return (
-    <Screen gap={12}>
-      <Text variant="caption" tone="secondary" style={{ fontSize: 13, lineHeight: 20 }}>
-        {t('settings.privacyText.intro')}
-      </Text>
-      {PARTS.map((part) => (
-        <Card key={part}>
-          <Text variant="bodyStrong" accessibilityRole="header">
-            {t(`settings.privacyText.${part}.title`)}
-          </Text>
-          <Text variant="caption" tone="secondary" style={{ fontSize: 13, lineHeight: 20, marginTop: 4 }}>
-            {t(`settings.privacyText.${part}.text`)}
-          </Text>
-        </Card>
-      ))}
-    </Screen>
-  );
+  return <LegalText intro={t('legal.privacy.intro')} parts={PARTS.map((id) => ({ id, title: t(`legal.privacy.${id}.title`), text: t(`legal.privacy.${id}.text`) }))} />;
 }

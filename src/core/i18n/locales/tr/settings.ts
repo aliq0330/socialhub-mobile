@@ -69,6 +69,7 @@ export default {
     showLocation: 'Bulunduğum mekân görünsün',
     searchable: 'Aramada çıkayım',
     textNote: 'Gizlilik metninde hangi verinin neden tutulduğu yazar.',
+    readTerms: 'Kullanım koşullarını oku',
     readText: 'Gizlilik metnini oku',
   },
   settingsScreen: {
@@ -172,54 +173,6 @@ export default {
       env_unset: 'Derleme ortamı ayarlanmamış (EXPO_PUBLIC_APP_ENV); üretim ortamı varsayıldı.',
       staging_uses_production: 'Bu test (staging) derlemesi üretim projesini kullanıyor.',
       production_other_project: 'Bu üretim derlemesi üretim projesinden farklı bir proje kullanıyor.',
-    },
-  },
-  privacyText: {
-    title: 'Gizlilik metni',
-    intro: 'Catpa’nın hangi veriyi neden tuttuğunun sade anlatımı.',
-    account: {
-      title: 'Hesap',
-      text: 'Giriş yapabilmen için e-posta adresin ve şifren tutulur. Şifre okunabilir biçimde saklanmaz.',
-    },
-    profile: {
-      title: 'Profil ve görünüm',
-      text: 'Kullanıcı adın, adın, hakkında yazın, şehrin, fotoğrafın ve avatar ayarların; seni kimlerin görebileceğini gizlilik ayarların belirler.',
-    },
-    social: {
-      title: 'Arkadaşlar ve paylaşımlar',
-      text: 'Arkadaşlıkların, engellemelerin, gönderilerin, yorumların, beğenilerin, topluluk ve grup üyeliklerin uygulamanın çalışması için tutulur.',
-    },
-    messages: {
-      title: 'Mesajlar',
-      text: 'Mesajlar ve ekleri, sohbetteki kişiler görebilsin diye sunucuda saklanır. Uçtan uca şifreli değildir. Bir mesaj şikayet edilirse moderatörler o mesajın kopyasını görebilir.',
-    },
-    places: {
-      title: 'Mekânlar ve etkinlikler',
-      text: 'Girdiğin odalar, odadaki konumun ve katıldığın etkinlikler tutulur. Bulunduğun mekânı arkadaşlarından gizleyebilirsin. Özel sinema odasında videolar YouTube’un kendi oynatıcısıyla açılır; o sırada Google’ın gizlilik politikası da geçerlidir.',
-    },
-    games: {
-      title: 'Oyunlar ve ödüller',
-      text: 'Oyun sonuçların, sıralaman, seviyen, jetonların ve eşyaların tutulur. Bazı oyunlar ayrı bir oyun sunucusunda çalışır; o sunucuya oyundaki adın ve hareketlerin gönderilir.',
-    },
-    safety: {
-      title: 'Güvenlik',
-      text: 'Şikayetler, moderasyon kararları ve hesap güvenliği kayıtları, kötüye kullanımı incelemek için tutulur.',
-    },
-    usage: {
-      title: 'Kullanım verileri',
-      text: 'Açıksa, hangi ekranların kullanıldığı ve uygulamanın hızı rastgele bir kurulum numarasıyla gönderilir; adın ve mesajların gönderilmez. Ayarlardan kapatabilirsin. Bildirim alabilmen için telefonunun bildirim adresi de tutulabilir.',
-    },
-    where: {
-      title: 'Nerede tutulur',
-      text: 'Veriler Supabase altyapısında, Frankfurt’taki sunucularda tutulur. Verilerin satılmaz.',
-    },
-    deletion: {
-      title: 'Silme',
-      text: 'Hesabını Ayarlar’dan silebilirsin. Profilin, mesajların, gönderilerin ve ödüllerin silinir; şikayet ve moderasyon kayıtları adın olmadan kalır, silme işlemine dair veri içermeyen bir kayıt bir yıl tutulur.',
-    },
-    choices: {
-      title: 'Seçimlerin',
-      text: 'Gizlilik ekranından profilini, mesaj ve davet izinlerini, çevrimiçi durumunu ve aramada görünmeyi ayarlayabilirsin.',
     },
   },
 } as const;

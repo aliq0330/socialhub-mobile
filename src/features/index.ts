@@ -58,7 +58,7 @@ export {
   ForgotPasswordScreen,
   LoginScreen,
   PrivacySettingsScreen,
-  PrivacyTextScreen,
+  PrivacyTextScreen, TermsScreen,
   DeleteAccountScreen,
   PublicProfileScreen,
   ResetPasswordScreen,
@@ -121,8 +121,6 @@ export { GameCareerScreen, GameItemsScreen, GiftsScreen, RewardsCenterScreen, Re
 export { CreateGameRoomScreen, FittingRoomScreen, GameDetailScreen, GameHistoryScreen, GameLeaderboardScreen, GameResultScreen, GameRoomScreen, GameShopScreen, GamesScreen, NightfallScreen, PracticeScreen, QuickMatchScreen, RacingLeaderboardScreen, RacingScreen, ShopHubScreen, SoloGamesScreen, SubwayGameScreen, SubwayLeaderboardScreen, TogetherScreen } from './games';
 export { InboxRuntime, useInboxCounts, ChatInfoScreen, ChatNotificationsScreen, ChatFileScreen, ChatScreen, ChatSearchScreen, JoinGroupScreen, MessagesScreen, NewChatScreen, NewGroupScreen } from './chat';
 export { CommunityPostsScreen, ComposePostScreen, CreateScreen, PostDetailScreen, PostMediaScreen, TagScreen } from './social';
-export { VenueDetailScreen, VenueRoomScreen, VirtualPlacesScreen } from './venues';
-export { RoomDetailsScreen, VoiceRoomsScreen } from './voice';
 
 // The world map (the Dünya tab).
 export { WorldTabScreen } from './map';

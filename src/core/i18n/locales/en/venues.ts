@@ -1,9 +1,4 @@
 export default {
-  availabilityBadge: {
-    available: 'Available',
-    busy: 'Busy',
-    roomsFull: 'Rooms full',
-  },
   checkRoleAssignment: {
     alreadyItsLimit: '{{label}} is already at its limit.',
     cannotAssignRoles: '{{label}} cannot assign roles.',
@@ -28,10 +23,6 @@ export default {
   createCustomVenue: {
     mainArea: 'Main area',
   },
-  createRoomForm: {
-    capacity: 'Capacity',
-    createRoom: 'Create room',
-  },
   defaults: {
     roles: {
       guest: {
@@ -44,48 +35,16 @@ export default {
       },
     },
   },
-  describeEvent: {
-    roomClosed: 'The room closed',
-  },
   evaluatePermission: {
     beenMuted: 'You have been muted.',
     onlyDoDuringPhase: 'Only {{roles}} can do that during this phase.',
     roleCannotDo: '{{role}} cannot do that.',
     yourRoleCannotDo: 'Your role cannot do that.',
   },
-  eventFeed: {
-    nothingHappenedYet: 'Nothing has happened yet.',
-    roomActivity: 'Room activity',
-    someone: 'Someone',
-  },
   inMemoryVenueBackend: {
     roomLongerExists: 'That room no longer exists.',
     unknownVenue: 'Unknown venue "{{venueTypeId}}".',
     venueUnavailable: 'This venue is unavailable.',
-  },
-  index: {
-    chatModuleAvailable: 'The chat module is not available.',
-  },
-  interactionPanel: {
-    nothingDoWhereTryMoving: 'Nothing to do from where you are. Try moving to another area.',
-  },
-  mediaRequirement: {
-    none: 'none',
-    optional: 'optional',
-    required: 'required',
-  },
-  participantList: {
-    ban: 'Ban',
-    make: 'Make {{label}}',
-    mute: 'Mute',
-    tapSomeoneRankedBelowChange: 'Tap someone ranked below you to change their role or moderate.',
-    unmute: 'Unmute',
-    you: '{{displayName}} (you)',
-  },
-  phasePanel: {
-    currentState: 'Current state',
-    finalState: 'This is the final state.',
-    go: 'Go to: {{label}}',
   },
   registry: {
     installed: 'Not installed',
@@ -123,15 +82,6 @@ export default {
     roomLocked: 'This room is locked.',
     unknownPhase: 'Unknown phase "{{phaseId}}".',
     zone: '{{name}} has no zone "{{requested}}".',
-  },
-  roomHeader: {
-    hosted: ' · hosted by {{displayName}}',
-    simulatedRealUsers: 'Simulated · {{simulatedCount}} of {{participantCount}} are not real users',
-  },
-  roomListItem: {
-    here: 'You are here',
-    of: '{{title}}, {{participantCount}} of {{capacity}}',
-    simulated: ' (simulated)',
   },
   types: {
     beach: {
@@ -655,97 +605,12 @@ export default {
       spot: 'in the registry hall',
     },
   },
-  utils: {
-    banned: '{{actor}} banned {{target}}',
-    ceremony: 'Ceremony',
-    civic: 'Civic',
-    custom: 'Custom',
-    dining: 'Dining',
-    entertainment: 'Entertainment',
-    joined: '{{actor}} joined',
-    left: '{{actor}} left',
-    lockedRoom: '{{actor}} locked the room',
-    moved: '{{actor}} moved',
-    muted: '{{actor}} muted {{target}}',
-    newHost: '{{target}} is the new host',
-    now: '{{target}} is now {{value}}',
-    openedRoom: '{{actor}} opened the room',
-    outdoor: 'Outdoor',
-    removed: '{{actor}} removed {{target}}',
-    social: 'Social',
-    sports: 'Sports',
-    unbanned: '{{actor}} unbanned {{target}}',
-    unlockedRoom: '{{actor}} unlocked the room',
-    unmuted: '{{actor}} unmuted {{target}}',
-  },
   validateInteraction: {
     cannotTargetYourself: 'You cannot target yourself.',
     cooldown: '{{label}} is on cooldown.',
     interaction: '{{name}} has no "{{interactionId}}" interaction.',
     needsTarget: '{{label}} needs a target.',
     onlyAvailable: '{{label}} is only available in: {{zones}}.',
-  },
-  venueAbout: {
-    areas: 'Areas',
-    assigned: 'Assigned',
-    max: 'Max {{maxCount}}',
-    open: 'Open',
-    roles: 'Roles',
-    sessionStates: 'Session states',
-    stepsHostMovesRoomThrough: 'Steps the host moves the room through',
-    whoRoom: 'Who can be in the room',
-  },
-  venueCard: {
-    inRooms: '{{formatted}} in rooms',
-    roomsOpen: '{{joinableRooms}} of {{openRooms}} rooms open',
-    simulated: 'Simulated',
-  },
-  venueDetailScreen: {
-    firstOpenOneBelow: 'Be the first to open one below.',
-    openNow: '{{joinableRooms}} open now',
-    people: '{{min}}-{{max}} people',
-    placeInstalledBuild: 'This place is not installed in this build.',
-    quickJoin: 'Quick join',
-    rooms: 'Rooms',
-    roomsTheirParticipantsSimulatedBuild: 'Rooms and their participants are simulated in this build. Voice, video and 3D scenes are not implemented yet.',
-    settingsSpecificVenue: 'Settings are specific to this venue',
-    textChat: 'Text chat',
-    venueFound: 'Venue not found',
-    voice: 'Voice',
-    walkAroundLiveBeta: 'Walk around live (beta)',
-  },
-  venueRoomScreen: {
-    audioVideo3D: 'Audio, video and 3D',
-    browsePlaces: 'Browse places',
-    closeRoom: 'Close room',
-    hereCount: '{{count}} here',
-    joinAppearAvatarTakePart: 'Join to appear with your avatar and take part.',
-    linkedChannel: 'Linked to a channel in the Chat module ({{channel}}). Sending and reading messages is not implemented yet.',
-    liveAudioVideo3DScene: 'Live audio/video and a 3D scene are planned and not part of this build.',
-    lockRoom: 'Lock room',
-    mayEndedWereRemoved: 'It may have ended, or you were removed.',
-    mediaSupport: 'Voice: {{voice}}. Video: {{video}}.',
-    move: 'Move to',
-    room: 'You are not in this room',
-    room2: 'In the room',
-    roomClosed: 'This room is closed',
-    somethingWentWrong: 'Something went wrong.',
-    textChatUnavailableBecauseChat: 'Text chat is unavailable because the Chat module is turned off.',
-    unlockRoom: 'Unlock room',
-    youAre: 'You are: {{label}}',
-  },
-  virtualPlacesScreen: {
-    enterAvatar: 'Enter with your avatar',
-    featuredPlaces: 'Featured places',
-    morePlaces: 'More places',
-    simulatedRoomsParticipantCountsMultipl: 'Simulated rooms and participant counts. Multiplayer with real people needs the realtime backend, which is not connected yet.',
-    venueTypesInstalled: 'No venue types are installed.',
-    virtualPlaces: 'No virtual places',
-  },
-  virtualPlacesSection: {
-  },
-  zoneTile: {
-    people: '{{label}}: {{count}} people',
   },
   category: {
     ceremony: 'Ceremony',

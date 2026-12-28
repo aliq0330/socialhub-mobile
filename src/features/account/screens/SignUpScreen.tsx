@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { ROUTES } from '@/core/config';
 import { useTheme } from '@/core/theme';
 import { Button, Icon, Notice, ProgressBar, Text, TextField, Toggle, type TextFieldHandle } from '@/shared/components';
 
@@ -135,6 +136,10 @@ export function SignUpScreen() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Toggle value={accepted} onValueChange={setAccepted} accessibilityLabel={t('auth.signUpScreen.acceptTerms')} />
         <Text variant="caption" tone="secondary" style={{ flex: 1 }}>{t('auth.signUpScreen.acceptTerms')}</Text>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Button compact variant="secondary" label={t('legal.terms.title')} onPress={() => router.push(ROUTES.terms)} />
+        <Button compact variant="secondary" label={t('legal.privacy.title')} onPress={() => router.push(ROUTES.privacyText)} />
       </View>
       <Button label={t('auth.signUpScreen.submit')} fullWidth loading={busy} onPress={() => void submit()} />
     </AuthLayout>
