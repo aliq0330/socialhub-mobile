@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { ArenaHub, type Ticket, type Wire } from '../../../../../../server/nightfall/src/arena.ts';
+import { ArenaHub, type Ticket, type Wire } from '../../../../../../server/arena/src/arena.ts';
 import { korebeEngine } from '../../../games/korebe/engine/engine.ts';
 import { BTN, korebeSim, type State, type View } from '../../../games/korebe/engine/sim.ts';
 import { createLocalMatch } from '../../../referee/local.ts';

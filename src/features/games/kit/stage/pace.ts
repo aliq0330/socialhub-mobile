@@ -1,5 +1,5 @@
 /**
- * Pace of a 3D view that draws all the time (Racing, NIGHTFALL): how often it draws and how many pixels the phone can carry. Pure numbers;
+ * Pace of a 3D view that draws all the time (Racing): how often it draws and how many pixels the phone can carry. Pure numbers;
  * `frameCost.ts` takes the measurement.
  */
 

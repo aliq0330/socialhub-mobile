@@ -42,7 +42,6 @@ export const ROUTES = {
   gamesSolo: '/games/solo',
   /** A solo game that runs on the phone alone (no room, no server), by its id. */
   /** The fighter's own pages: `loadout`, `settings`, `career`. */
-  nightfall: (page: string) => `/games/solo/nightfall?page=${page}`,
   gameSolo: (soloId: string) => `/games/solo/${encodeURIComponent(soloId)}`,
   /** The stores of all games, and the store, missions and reward road of one. */
   gameShops: '/games/shop',
@@ -57,6 +56,8 @@ export const ROUTES = {
   subwayLeaderboard: (mode?: 'solo' | 'race') => `/games/solo/subway-leaderboard${mode ? `?mode=${mode}` : ''}`,
   racingLeaderboard: (key?: { track: string; laps: number; mode: string }, tab?: 'history') =>
     `/games/solo/racing-leaderboard${key ? `?track=${key.track}&laps=${key.laps}&mode=${key.mode}` : tab ? `?tab=${tab}` : ''}`,
+  /** My group before a game: gather, choose, look for a rival (docs/GAME-GROUPS.md). */
+  gameGroup: () => '/games/group',
   gameHistory: '/games/history',
   /** What I and one other person played together, and our bond. */
   gamesTogether: (userId: string) => `/games/together/${encodeURIComponent(userId)}`,

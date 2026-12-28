@@ -8,6 +8,7 @@ import { botInput } from './bot.ts';
 import { AIRS, DAYS, skyOf } from './sky.ts';
 import { TRUCK, beside, park, placeOf, roll, shove, type Truck } from './truck.ts';
 import { BODY, FIZZ, GEM, HOLES, JAIL, JAIL_DOOR, PLACES, PLACE_R, START, WIRES, WIRE_UP, clear, floorAt, inDen, keepIn, settle } from './town.ts';
+import { crewPlan } from '../../../kit/crew.ts';
 
 /**
  * Hırsız Polis: four thieves carry gold from five places to their truck, which drives around the neighbourhood; four policemen put them behind bars; then the sides change. The computer plays
@@ -472,9 +473,11 @@ export function create(settings: ArenaSettings, seats: number, seed: number, peo
   Object.assign(s, skyOf(settings, typeof settings.match === 'string' ? settings.match : String(from)));
   // people play against each other (one here, one there) or together; the computer fills up
   const first: 0 | 1 = settings.wish === 'thief' ? 0 : settings.wish === 'cop' ? 1 : draw(s) < 0.5 ? 0 : 1;
-  const sides: (0 | 1)[] = [];
+  // two groups: each stays together, and chance says who begins as the thieves
+  const plan = crewPlan(settings, people);
+  const sides: (0 | 1)[] = plan ? plan.map((x) => (x === first ? 0 : 1)) : [];
   const room = [SIDE, SIDE];
-  for (let i = 0; i < seats; i += 1) {
+  for (let i = sides.length; i < seats; i += 1) {
     let side = (i < people && settings.sides === 'together' ? first : (first + i) % 2) as 0 | 1;
     if (room[side] === 0) side = side === 0 ? 1 : 0;
     room[side]! -= 1;
@@ -509,7 +512,7 @@ export function view(s: State, seat: number): View {
 
 export const copsrobbersSim: PartySim<State, View> = {
   id: 'copsrobbers',
-  seats: () => SEATS,
+  seats: (settings, people) => crewPlan(settings, people)?.length ?? SEATS,
   create,
   rest: REST,
   rows: ['drops'],

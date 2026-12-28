@@ -5,6 +5,7 @@ import { CARDS_EN } from './cards.en.ts';
 import { CARDS_TR } from './cards.tr.ts';
 import { foul, hits, words, type Lang } from './judge.ts';
 import { ALL, OPEN, talkOf } from '../../../../voice/public.ts';
+import { crewPlan } from '../../../kit/crew.ts';
 
 /**
  * Yasak Kelime: two teams. One describes a word in writing without five forbidden words, the own team guesses; the referee finds every
@@ -95,7 +96,11 @@ export const forbiddenEngine: RefereeGame<State> = {
 
   init(players, settings: Settings, ctx) {
     const mixed = shuffled(players, ctx.rand);
-    const teams: [string[], string[]] = [mixed.filter((_, i) => i % 2 === 0), mixed.filter((_, i) => i % 2 === 1)];
+    // two groups stay as they came, as long as both have somebody to explain and somebody to guess
+    const plan = crewPlan(settings, players.length);
+    const side = (n: number): string[] => (plan ? mixed.filter((p) => plan[players.indexOf(p)] === n) : mixed.filter((_, i) => i % 2 === n));
+    const planned: [string[], string[]] = [side(0), side(1)];
+    const teams: [string[], string[]] = planned.every((x) => x.length >= 2) ? planned : [mixed.filter((_, i) => i % 2 === 0), mixed.filter((_, i) => i % 2 === 1)];
     const lang: Lang = settings.lang === 'en' ? 'en' : 'tr';
     const level = String(settings.words ?? 'mixed');
     const laps = [1, 2, 3].includes(Number(settings.laps)) ? Number(settings.laps) : 1;

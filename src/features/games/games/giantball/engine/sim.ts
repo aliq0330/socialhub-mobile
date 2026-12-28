@@ -6,6 +6,7 @@ import { DT, HZ, MID, T, TIME, inside, knock, meet, move, newBody, roll, type Ba
 import { botInput } from './bot.ts';
 import { BALL_R, CARS, GOAL, ORBS, Z, keep } from './field.ts';
 import { inTeams, openTalk } from '../../../../voice/public.ts';
+import { crewPlan } from '../../../kit/crew.ts';
 
 /**
  * Dev Top: four against four in a closed street, with a ball as high as a house. Hooks pull the ball and swing the players from the houses. Nobody is
@@ -93,6 +94,8 @@ const tell = (s: State, kind: string, seat: number, x: number, y: number, z: num
 
 /** Which team every seat plays for. `together`: the people of the room against the computer, as long as there are at most four. */
 export function teamsFor(settings: ArenaSettings, people: number): (0 | 1)[] {
+  const plan = crewPlan(settings, people);
+  if (plan) return plan;
   const together = settings.sides === 'together' && people <= 4;
   if (!together) return Array.from({ length: SEATS }, (_, i) => (i % 2) as 0 | 1);
   let own = 4;
@@ -295,7 +298,7 @@ function predict(v: View, input: Input): void {
 
 export const giantballSim: PartySim<State, View> = {
   id: 'giantball',
-  seats: () => SEATS,
+  seats: (settings, people) => crewPlan(settings, people)?.length ?? SEATS,
   create,
   clean(raw) {
     if (!Array.isArray(raw) || raw.length !== 5 || !raw.every((x) => Number.isInteger(x))) return null;

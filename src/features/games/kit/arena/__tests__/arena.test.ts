@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { ArenaHub, supabaseAdmit, type Ticket, type Wire } from '../../../../../../server/nightfall/src/arena.ts';
+import { ArenaHub, supabaseAdmit, type Ticket, type Wire } from '../../../../../../server/arena/src/arena.ts';
 import { headballSim } from '../../../games/headball/engine/sim.ts';
 import { hockeySim } from '../../../games/hockey/engine/sim.ts';
 import { hockeyEngine } from '../../../games/hockey/engine/engine.ts';

@@ -47,8 +47,6 @@ export default {
   tryBack: 'Store',
   tryPodium: 'This is how it looks when you win',
   tryCar: 'Your car on a turning stand. Turn it with your finger.',
-  tryRifle: 'Your rifle on a turning stand. Turn it with your finger.',
-  tryCross: 'Your crosshair over a view of the game',
   tryFailed: 'The fitting room could not be opened right now',
   deal: 'Deal of the day',
   dealLine: 'The same item for everyone, a new one every day.',

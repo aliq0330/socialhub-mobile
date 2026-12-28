@@ -2,7 +2,7 @@
 
 Since 2026-12-22 every body in the app moves with clips from one place: the owner's choice, the public repository
 **[SeedeXR/fbx-animations-curated](https://github.com/SeedeXR/fbx-animations-curated)**. That covers the two avatars (profile, creator, 3D rooms) and the
-people of Körebe. NIGHTFALL's soldiers keep their own movements (`docs/NIGHTFALL.md`).
+people of Körebe.
 
 | Who | Built by | File |
 | --- | --- | --- |
@@ -37,7 +37,6 @@ The owner's wish: characters move "like water". One design for every game, in `s
 | `Softener` + `Turner` | Dev Top (hook, swing, glide, tumble are poses in code) |
 | avatar rig (`avatarRig.ts`, eased shares) | rooms of the world, homes, Gemideki Hain (+ `Turner`), Dev Top on the ground |
 | eased joints | Kafa Topu (`figure.ts`) |
-| eased shares over the aiming upper body | NIGHTFALL (`render/characters.ts`) |
 | already damped, unchanged | Rüzgâr Kuryeleri |
 
 ## Adding or changing a clip

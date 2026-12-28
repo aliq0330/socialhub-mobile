@@ -23,7 +23,6 @@ export const GAME_FONTS: Readonly<Record<LookFont, number>> = {
   Lalezar_400Regular: require('../../../assets/fonts/games/Lalezar_400Regular.ttf') as number,
   BerkshireSwash_400Regular: require('../../../assets/fonts/games/BerkshireSwash_400Regular.ttf') as number,
   CaveatBrush_400Regular: require('../../../assets/fonts/games/CaveatBrush_400Regular.ttf') as number,
-  SairaStencilOne_400Regular: require('../../../assets/fonts/games/SairaStencilOne_400Regular.ttf') as number,
   Lobster_400Regular: require('../../../assets/fonts/games/Lobster_400Regular.ttf') as number,
   Metamorphous_400Regular: require('../../../assets/fonts/games/Metamorphous_400Regular.ttf') as number,
   Bungee_400Regular: require('../../../assets/fonts/games/Bungee_400Regular.ttf') as number,

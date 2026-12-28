@@ -34,9 +34,6 @@ import { poolClient } from './pool/client';
 import { sketchClient } from './sketch/client';
 import { ludoClient } from './ludo/client';
 import { memoryClient } from './memory/client';
-import { nightfallClient } from './nightfall/client';
-import { nightfallLook } from './nightfall/look';
-import { NightfallScreen as NightfallScreenBase } from './nightfall/screens/NightfallScreen';
 import { racingClient } from './racing/client';
 import { subwayClient } from './subway/client';
 import { triviaClient } from './trivia/client';
@@ -49,13 +46,10 @@ import { wordChainClient } from './word_chain/client';
  * Nothing else in the platform imports a game's folder.
  */
 export const GAME_CLIENTS: readonly GameClient[] = [triviaClient, wordChainClient, memoryClient, subwayClient, racingClient, battleshipClient, ludoClient, categoriesClient,
-  chessClient, backgammonClient, pistiClient, batakClient, okeyClient, vampireClient, sketchClient, poolClient, golfClient, hoopsClient, hockeyClient, headballClient, korebeClient, bowlingClient, colorstormClient, forbiddenClient, starshipClient, hideseekClient, estateClient, kingClient, rummy51Client, bluffClient, checkersClient, fourupClient, mangalaClient,dominoClient, copsrobbersClient, giantballClient, dragonClient, dodgeballClient, nightfallClient];
+  chessClient, backgammonClient, pistiClient, batakClient, okeyClient, vampireClient, sketchClient, poolClient, golfClient, hoopsClient, hockeyClient, headballClient, korebeClient, bowlingClient, colorstormClient, forbiddenClient, starshipClient, hideseekClient, estateClient, kingClient, rummy51Client, bluffClient, checkersClient, fourupClient, mangalaClient,dominoClient, copsrobbersClient, giantballClient, dragonClient, dodgeballClient];
 
 /** The typed clients of the two games that bring their own routes (their `screens` keep their real prop types). */
 export { racingClient, subwayClient };
-
-/** NIGHTFALL alone: the shooting range, matches against computers, loadout and settings (/games/solo/nightfall). */
-export const NightfallScreen = withGameLook(nightfallLook, NightfallScreenBase);
 
 /** What the platform's home and "play on your phone" pages say about the games that run on the phone. */
 export { TRACKS as RACING_TRACKS } from './racing/engine/tracks';

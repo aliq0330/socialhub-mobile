@@ -6,6 +6,7 @@ import { clamp, cos, heading, length, sin } from '../../../kit/physics/num.ts';
 import { botInput } from './bot.ts';
 import { BODY, HIDE_FROM, SEEK_FROM, SPOTS, THINGS, WALLS, away, clear, reach, settle, thing } from './school.ts';
 import { inTeams, openTalk } from '../../../../voice/public.ts';
+import { crewPlan } from '../../../kit/crew.ts';
 
 /**
  * Hangisi Sahte (Saklambaç): four hide, four seek. Who hides copies the nearest thing and may walk about as that thing; touched by a seeker they are a
@@ -385,12 +386,15 @@ export function step(s: State, inputs: readonly Input[]): void {
 /** Nobody's hand: the look stays where it was. */
 const REST: Input = [0, 0, 0];
 
-export function create(settings: ArenaSettings, seats: number, seed: number): State {
+export function create(settings: ArenaSettings, seats: number, seed: number, people = 1): State {
   const s: State = {
     k: 0, rng: seed >>> 0, ph: 'meet', t: TIME.meet, hide: T(clamp(Number(settings.hide) || 25, 10, 60)), seek: T(clamp(Number(settings.minutes) || 3, 1, 6) * 60), half: 1, halves: Number(settings.halves) === 2 ? 2 : 1,
     full: FULL[String(settings.things)] ?? FULL.normal!, radar: settings.radar === 'off' ? 0 : 1, men: [], things: [], spots: [], ids: [], sheet: [], won: [], ev: [],
   };
-  const sides = shuffle(s, Array.from({ length: seats }, (_, i): 0 | 1 => (i < SIDE ? 0 : 1)));
+  // two groups: each stays together, and chance says who hides first
+  const plan = crewPlan(settings, people);
+  const turned = plan && draw(s) < 0.5 ? 1 : 0;
+  const sides = plan ? plan.map((x): 0 | 1 => (x === turned ? 0 : 1)) : shuffle(s, Array.from({ length: seats }, (_, i): 0 | 1 => (i < SIDE ? 0 : 1)));
   // against the computer one may wish for a side; the server's rules have no such word
   const wish = settings.wish === 'hide' ? 0 : settings.wish === 'seek' ? 1 : -1;
   if (wish >= 0 && sides[0] !== wish) { const n = sides.lastIndexOf(wish as 0 | 1); [sides[0], sides[n]] = [sides[n]!, sides[0]!]; }
@@ -435,7 +439,7 @@ export function view(s: State, seat: number): View {
 
 export const hideseekSim: PartySim<State, View> = {
   id: 'hideseek',
-  seats: () => SEATS,
+  seats: (settings, people) => crewPlan(settings, people)?.length ?? SEATS,
   create,
   look(s, seat, look) { const p = s.men[seat]; if (p && (look === 'girl' || look === 'boy')) p.girl = look === 'girl' ? 1 : 0; },
   rest: REST,

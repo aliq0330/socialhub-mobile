@@ -1,5 +1,13 @@
 export default {
   types: {
+    crew_invite: {
+      body: '{{sender_name}} seni oyun grubuna davet etti.',
+      title: 'Grup daveti',
+    },
+    crew_match: {
+      body: 'Grubunun maçı başlıyor. Dokun ve katıl.',
+      title: 'Maç hazır',
+    },
     game_invite: {
       body: '{{sender_name}} seni {{room_name}} oyun odasına davet etti.',
       title: 'Oyun daveti',

@@ -1,5 +1,13 @@
 export default {
   types: {
+    crew_invite: {
+      body: '{{sender_name}} invited you to a game group.',
+      title: 'Group invitation',
+    },
+    crew_match: {
+      body: "Your group's match is starting. Tap to join.",
+      title: 'Match ready',
+    },
     game_invite: {
       body: '{{sender_name}} invited you to the game room {{room_name}}.',
       title: 'Game invitation',

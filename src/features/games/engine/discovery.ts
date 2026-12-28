@@ -1,8 +1,9 @@
-import type { CatalogEntry, GameCategory } from './types.ts';
+import { shelfOf, type Shelf } from './shelves.ts';
+import type { CatalogEntry } from './types.ts';
 
 export interface GameFilter {
   search: string;
-  category: GameCategory | null;
+  shelf: Shelf | null;
   /** Show games that can be played with this many people. */
   players: number | null;
   /** Games that take at most this many minutes. */
@@ -12,7 +13,7 @@ export interface GameFilter {
   friendsOnly: boolean;
 }
 
-export const EMPTY_FILTER: GameFilter = { search: '', category: null, players: null, maxMinutes: null, teamsOnly: false, friendsOnly: false };
+export const EMPTY_FILTER: GameFilter = { search: '', shelf: null, players: null, maxMinutes: null, teamsOnly: false, friendsOnly: false };
 
 /** Case- and accent-insensitive match (Turkish "İ/ı" folded too), on the translated name and description. */
 export function fold(text: string): string {
@@ -33,7 +34,7 @@ export function filterGames(
 ): CatalogEntry[] {
   const q = fold(filter.search.trim());
   return games.filter((g) => {
-    if (filter.category && g.category !== filter.category) return false;
+    if (filter.shelf && shelfOf(g.id) !== filter.shelf) return false;
     if (filter.players !== null && (filter.players < g.minPlayers || filter.players > g.maxPlayers)) return false;
     if (filter.maxMinutes !== null && g.estimatedMinutes > filter.maxMinutes) return false;
     if (filter.teamsOnly && !g.supportsTeams) return false;
@@ -72,7 +73,7 @@ export function homeSections(games: readonly CatalogEntry[]): HomeSections {
 }
 
 /** The eight games the Games page shows first: one or two of each kind, the ones that are most fun with friends. Everything else is one tap away. */
-export const FEATURED: readonly string[] = ['okey', 'backgammon', 'starship', 'copsrobbers', 'estate', 'pool', 'ludo', 'nightfall'];
+export const FEATURED: readonly string[] = ['okey', 'backgammon', 'starship', 'copsrobbers', 'estate', 'pool', 'ludo', 'giantball'];
 
 /** The featured games in their order; the game played most this week comes first, also when it is none of them. */
 export function featuredGames<T extends { id: string }>(games: readonly T[], popular?: string): T[] {

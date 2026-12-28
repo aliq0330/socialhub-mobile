@@ -5,10 +5,11 @@ import { CHAT_MESSAGE_CARD_EXTENSION, CHAT_PERSON_EXTENSION, type ChatMessageCar
 import { BondCard, ProfileBond } from './components/BondCard';
 import { GameInviteCard } from './components/GameInviteCard';
 import { PopularGamesSection } from './components/PopularGamesSection';
-import { NightfallScreen as NightfallScreenBase, racingClient, subwayClient } from './games/clients';
+import { racingClient, subwayClient } from './games/clients';
 import { manifest } from './manifest';
 import { CreateGameRoomScreen as CreateGameRoomScreenBase } from './screens/CreateGameRoomScreen';
 import { GameDetailScreen as GameDetailScreenBase } from './screens/GameDetailScreen';
+import { GameGroupScreen as GameGroupScreenBase } from './screens/GameGroupScreen';
 import { GameHistoryScreen as GameHistoryScreenBase } from './screens/GameHistoryScreen';
 import { GameResultScreen as GameResultScreenBase } from './screens/GameResultScreen';
 import { GameRoomScreen as GameRoomScreenBase } from './screens/GameRoomScreen';
@@ -43,6 +44,7 @@ export const CreateGameRoomScreen = withModuleGate(manifest.id, CreateGameRoomSc
 export const GameRoomScreen = withModuleGate(manifest.id, GameRoomScreenBase);
 export const QuickMatchScreen = withModuleGate(manifest.id, QuickMatchScreenBase);
 export const GameLeaderboardScreen = withModuleGate(manifest.id, LeaderboardScreenBase);
+export const GameGroupScreen = withModuleGate(manifest.id, GameGroupScreenBase);
 export const GameHistoryScreen = withModuleGate(manifest.id, GameHistoryScreenBase);
 export const FittingRoomScreen = withModuleGate(manifest.id, FittingRoomScreenBase);
 export const GameShopScreen = withModuleGate(manifest.id, GameShopScreenBase);
@@ -53,7 +55,6 @@ export const SubwayGameScreen = withModuleGate(manifest.id, subwayClient.screens
 export const SubwayLeaderboardScreen = withModuleGate(manifest.id, subwayClient.screens.leaderboard);
 export const RacingLeaderboardScreen = withModuleGate(manifest.id, racingClient.screens.leaderboard);
 export const RacingScreen = withModuleGate(manifest.id, racingClient.screens.play);
-export const NightfallScreen = withModuleGate(manifest.id, NightfallScreenBase);
 export { GameThumb } from './components/Covers';
 export { useGameCatalog } from './hooks/gameQueries';
 // The virtual venue (world module) shows a venue room's game tables with this panel.

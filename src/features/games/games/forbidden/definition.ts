@@ -4,7 +4,7 @@ import type { GameDefinition } from '../../engine/definition.ts';
 export const forbiddenDefinition: GameDefinition = {
   manifest: {
     id: 'forbidden', version: '1.0.0', category: 'party', icon: 'megaphone-outline', minPlayers: 4, maxPlayers: 8, estimatedMinutes: 12,
-    multiplayer: true, teams: true, spectators: true, requiresRealtime: true, requiresVenue: false, hiddenInformation: true, turnBased: false,
+    multiplayer: true, teams: true, crew: { side: 4, bots: false }, spectators: true, requiresRealtime: true, requiresVenue: false, hiddenInformation: true, turnBased: false,
     referee: true, voice: 'judged', platforms: ['ios', 'android', 'web'],
   },
   settings: [

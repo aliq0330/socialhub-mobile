@@ -110,10 +110,3 @@ export const GAME_PACKS = {
   textures: [require('../../../assets/packs/game-textures.bin')],
   small: [require('../../../assets/packs/game-small.bin')],
 } satisfies Readonly<Record<string, readonly PackRef[]>>;
-
-/** assets/nightfall: models, surfaces and maps (sounds and the pictures of the menu are ordinary files) */
-export const NIGHTFALL_PACKS: readonly PackRef[] = [
-  require('../../../assets/packs/nightfall.bin'),
-  require('../../../assets/packs/nightfall-bazaar.bin'),
-  require('../../../assets/packs/nightfall-glacier.bin'),
-];

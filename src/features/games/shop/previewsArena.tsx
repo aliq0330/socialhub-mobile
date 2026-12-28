@@ -9,7 +9,6 @@ import * as hideseek from '../games/hideseek/skins';
 import * as hockey from '../games/hockey/skins';
 import * as hoops from '../games/hoops/skins';
 import * as korebe from '../games/korebe/skins';
-import * as nightfall from '../games/nightfall/skins';
 import * as racing from '../games/racing/skins';
 import * as subway from '../games/subway/skins';
 import * as vampire from '../games/vampire/skins';
@@ -196,13 +195,6 @@ const THREE_ = 'M-4 -6C2 -10 7 -2 0 0C7 1 4 10 -4 6';
 const ONE = 'M-3 -4L1 -7V7';
 const rack = (r: okey.RackLook, tile: okey.TileLook) => <><Path d="M4 40H116V76C116 80 114 82 110 82H10C6 82 4 80 4 76Z" fill={r.woodBottom} />{[[-1, SEVEN, '#C62F2A'], [0, SEVEN, '#1B5FB4'], [1, SEVEN, '#202026']].map(([k, d, c]) => <G key={String(k)}>{okeyTile(tile, 60 + Number(k) * 31, 36, String(d), String(c))}</G>)}<Rect x={4} y={56} width={112} height={8} fill={r.well} /><Rect x={2} y={60} width={116} height={10} rx={3} fill={r.woodTop} /><Rect x={2} y={68} width={116} height={10} rx={3} fill={r.woodMid} /><Path d="M6 62H114" stroke={LIGHT} strokeWidth={1.4} opacity={0.5} /></>;
 
-// ---- NIGHTFALL ------------------------------------------------------------------------------------------------------------------
-const weapon: Draw = (v) => {
-  const f = nightfall.FINISHES[v];
-  const c = f ? lin([f[0] * 0.13, f[1] * 0.13, f[2] * 0.13]) : '#4A525E';
-  return <><Sky top="#0D1420" low="#1E2C3C" /><Path d="M0 70H120" stroke="#5CE8FF" strokeWidth={0.8} opacity={0.4} /><G transform="translate(0 2)"><Path d="M6 36H22L24 32H70L74 36H112V41H76V44H112V46H76L70 50H52L56 72H46L40 50H34L30 58H8L6 50Z" fill={c} /><Path d="M58 50H68L64 74H54Z" fill={c} /><Path d="M6 44H76L70 50H34L30 58H8L6 50Z" fill={SHADE} opacity={0.3} /><Path d="M30 27H56V32H30Z" fill="#15181F" /><Circle cx={30} cy={29} r={4} fill="#15181F" /><Path d="M24 34H70M78 38H108" stroke={LIGHT} strokeWidth={1.4} opacity={0.5} /><Rect x={104} y={34} width={10} height={9} rx={1.5} fill="#15181F" /></G></>;
-};
-
 const T0 = okey.TILE_LOOKS.ivory!;
 const CLOTH_TILE = okey.TILE_LOOKS.ivory!;
 export const ARENA_DRAWS: Readonly<Record<string, Draw>> = {
@@ -218,5 +210,4 @@ export const ARENA_DRAWS: Readonly<Record<string, Draw>> = {
   okey_tile: (v) => { const l = okey.TILE_LOOKS[v] ?? T0; return <><Shadow y={78} w={48} /><G transform="translate(0 4) scale(1 1)">{okeyTile(l, 32, 42, SEVEN, '#C62F2A', false, -8)}{okeyTile(l, 62, 38, THREE_, '#1B5FB4')}{okeyTile(l, 93, 43, ONE, '#202026', true, 8)}</G></>; },
   okey_rack: (v) => rack(okey.RACKS[v] ?? okey.RACKS.oak!, T0),
   okey_cloth: (v) => { const c = okey.CLOTHS[v] ?? okey.CLOTHS.blue!; return <><Sky top={c.tint ?? c.b} low={c.a} /><Gloss power={0.22} /><Path d="M60 6L114 45L60 84L6 45Z" fill="none" stroke={LIGHT} strokeWidth={1} opacity={0.22} />{okeyTile(CLOTH_TILE, 60, 45, THREE_, '#C62F2A')}<G transform="translate(18 16) scale(0.62)">{okeyTile(CLOTH_TILE, 0, 12, '', SHADE, true, -20)}</G><G transform="translate(102 62) scale(0.62)">{okeyTile(CLOTH_TILE, 0, 0, '', SHADE, true, 24)}</G></>; },
-  nightfall_weapon: weapon,
 };

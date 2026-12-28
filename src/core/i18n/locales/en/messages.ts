@@ -338,6 +338,8 @@ export default {
     community_request_rejected: 'Your request to join {{community_name}} was declined',
     community_invite: '{{sender_name}} invited you to {{community_name}}',
     community_announcement: 'New announcement in {{community_name}}',
+    crew_invite: '{{sender_name}} invited you to a game group',
+    crew_match: "Your group's match is starting",
     game_invite: '{{sender_name}} invited you to play in {{room_name}}',
     post_like: '{{sender_name}} liked your post',
     comment_like: '{{sender_name}} liked your comment',

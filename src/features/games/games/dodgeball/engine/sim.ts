@@ -6,6 +6,7 @@ import { clamp, cos, heading, length, sin } from '../../../kit/physics/num.ts';
 import { botInput } from './bot.ts';
 import { ATTACK, BALL, BOARDS, BODY, COURT, bench, half, settle } from './court.ts';
 import { inTeams, openTalk } from '../../../../voice/public.ts';
+import { crewPlan } from '../../../kit/crew.ts';
 
 /**
  * Yakan Top: two teams of two to four on a court with balls. Who is hit is out; who catches the ball in time stays in and sends the thrower out; a round
@@ -123,6 +124,8 @@ export const wrap = (a: number): number => { let v = a; while (v > 3.14159265358
 const near = (v: number): number => Math.round(v * 100) / 100;
 
 export const teamOf = (seat: number, seats: number, together: boolean): number => (together ? (seat < seats / 2 ? 0 : 1) : seat % 2);
+/** The team of every seat by the settings of the room. */
+export const teamsFor = (settings: ArenaSettings, seats: number, people: number): number[] => crewPlan(settings, people) ?? Array.from({ length: seats }, (_, i) => teamOf(i, seats, settings.sides === 'together'));
 /** Still in the round. */
 export const standing = (m: { m: Move }): boolean => m.m < 4;
 
@@ -396,11 +399,12 @@ function fly(s: State, n: number): void {
 }
 
 function lineUp(s: State): void {
-  const size = s.men.length / 2;
+  const sizes = [0, 1].map((t) => s.men.filter((p) => p.team === t).length);
   const at = [0, 0];
   for (const p of s.men) {
     const h = half(p.team);
     const n = at[p.team]!++;
+    const size = sizes[p.team]!;
     Object.assign(p, {
       x: size === 1 ? 0 : (-1 + (2 * n) / (size - 1)) * (size === 2 ? 1.6 : size === 3 ? 2.8 : 3.6) * h, z: h * 8, y: 0, vx: 0, vz: 0, vy: 0, r: h > 0 ? 3.141592653589793 : 0,
       m: 0, h: -1, ho: 0, ch: 0, wi: 0, pw: 0, wk: 0, ax: 0, az: 0, cc: 0, sl: 0, cb: 0, cs: 0, cj: 0, call: 0, safe: 0, gone: 0, seat: 0, no: 0, from: -1, at: 0,
@@ -543,12 +547,12 @@ function fallen(s: State, p: Person): void {
 
 const pickOf = (raw: unknown, list: readonly number[], other: number): number => (list.includes(Number(raw)) ? Number(raw) : other);
 
-export function create(settings: ArenaSettings, seats: number, seed: number): State {
-  const together = settings.sides === 'together';
+export function create(settings: ArenaSettings, seats: number, seed: number, people = 1): State {
+  const teams = teamsFor(settings, seats, people);
   const s: State = {
     k: 0, rng: seed >>> 0, ph: 'count', t: TIME.meet, left: 0, length: T(pickOf(settings.seconds, [60, 90, 120], 90)), round: 1, wins: [0, 0], need: pickOf(settings.wins, [1, 2, 3], 2), last: -1, back: COURT.z,
     window: WINDOW[String(settings.catch)] ?? WINDOW.normal!, rescue: settings.rescue === true || settings.rescue === 'on',
-    men: Array.from({ length: seats }, (_, i) => ({ team: teamOf(i, seats, together), b: 0, score: 0, hits: 0, catches: 0, dodges: 0, passes: 0, stood: 0, outs: 0 }) as Person),
+    men: Array.from({ length: seats }, (_, i) => ({ team: teams[i]!, b: 0, score: 0, hits: 0, catches: 0, dodges: 0, passes: 0, stood: 0, outs: 0 }) as Person),
     balls: Array.from({ length: pickOf(settings.balls, [3, 5, 6], 5) }, () => ({ n: 0 }) as Flying),
     ev: [],
   };
@@ -596,7 +600,7 @@ export function predict(v: View, input: Input): void {
 
 export const dodgeballSim: PartySim<State, View> = {
   id: 'dodgeball',
-  seats: (settings, people) => Math.max(pickOf(settings.size, [2, 3, 4], 4) * 2, Math.min(8, people + (people % 2))),
+  seats: (settings, people) => crewPlan(settings, people)?.length ?? Math.max(pickOf(settings.size, [2, 3, 4], 4) * 2, Math.min(8, people + (people % 2))),
   create,
   rest: [0, 0, 0, 0, 0],
   clean(raw) {

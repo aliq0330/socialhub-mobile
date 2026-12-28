@@ -9,34 +9,36 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Avatar, Button, Chip, ListGroup, ListRow, Notice, Screen, SearchField, SectionHeader, Sheet, Text, TextField } from '@/shared/components';
 
 import { GameCard } from '../components/Covers';
+import { CrewBar } from '../components/CrewBar';
+import { GameShelves, ShelfChips } from '../components/GameShelves';
 import { StoreBanner } from '../shop/StoreBanner';
 import { PlayerBar, QuickMatchCard, RewardShortcuts } from '../components/GamesHeader';
 import { RoomRow } from '../components/RoomRow';
 import { GAME_MANIFESTS } from '../engine/catalog';
-import { EMPTY_FILTER, featuredGames, filterGames, homeSections, type GameFilter } from '../engine/discovery';
-import { GAME_CATEGORIES, type CatalogEntry, type GameManifest } from '../engine/types';
+import { EMPTY_FILTER, filterGames, homeSections, type GameFilter } from '../engine/discovery';
+import type { Shelf } from '../engine/shelves';
+import type { CatalogEntry, GameManifest } from '../engine/types';
 import { RACING_TRACKS, useSubwayBest } from '../games/clients';
 import { useFriendsPlaying, useGameAction, useGameCatalog, useGameInvites, useMatchWait, useMyRooms, useOpenRooms } from '../hooks/gameQueries';
-import { CATEGORY_LABEL, gameName, gameTexts, personName } from '../labels';
+import { gameName, gameTexts, personName } from '../labels';
 import { gamesService } from '../services';
 
 const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, gap: 12 },
-  heading: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 12, marginTop: 6 },
   code: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 8 },
   grow: { flex: 1, minWidth: 0 },
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
   buttons: { flexDirection: 'row' as const, gap: 8, paddingBottom: 12 },
 });
 
-/** Games that have their own tile row ("play on your phone"), not a place in the friends grid. */
+/** Games that have their own tile row ("play on your phone"): quick match and "most played" leave them out. */
 const PHONE_GAMES = new Set(['subway', 'racing']);
 
 type Listed = Pick<CatalogEntry, 'id' | 'minPlayers' | 'maxPlayers'> | Pick<GameManifest, 'id' | 'minPlayers' | 'maxPlayers'>;
 
 /**
  * The Games tab (colourful design, docs/design/RENK-ANALIZI.md): who I am and what is waiting for me, quick match, what is going on right now
- * (invitations, rooms to go back to), every game as a bright card, the games that run on the phone, friends playing, open rooms, joining with a code.
+ * (invitations, rooms to go back to), every game as a bright card on its shelf (engine/shelves.ts), the games that run on the phone, friends playing, open rooms, joining with a code.
  */
 export function GamesHomeScreen() {
   const t = useT();
@@ -69,7 +71,6 @@ export function GamesHomeScreen() {
     const x = gameTexts(id);
     return `${x.name} ${x.tagline} ${x.description}`;
   }, friendGames);
-  const categories = GAME_CATEGORIES.filter((c) => (catalog.data ?? []).some((g) => g.category === c));
 
   // The sheet forgets the last search when it is closed.
   useEffect(() => {
@@ -77,9 +78,8 @@ export function GamesHomeScreen() {
   }, [searching]);
 
   const people = (g: Listed) => t('games.home.people', { range: g.minPlayers === g.maxPlayers ? String(g.minPlayers) : `${g.minPlayers}–${g.maxPlayers}` });
-  const [showAll, setShowAll] = useState(false);
-  const tiles = (showAll ? together : featuredGames(together, popular)).map((g) => ({ id: g.id, title: gameName(g.id), subtitle: people(g), onPress: () => router.push(ROUTES.gameDetail(g.id)) }));
-  const rows = Array.from({ length: Math.ceil(tiles.length / 2) }, (_, i) => tiles.slice(i * 2, i * 2 + 2));
+  // The two races have their own row, unless their cards are on the screen already.
+  const [shelf, setShelf] = useState<Shelf | 'all' | null>(null);
 
   const run = async (call: () => ReturnType<typeof gamesService.joinRoom>) => {
     setError(null);
@@ -123,6 +123,7 @@ export function GamesHomeScreen() {
       {gamesService.source !== 'unavailable' && !signedIn ? <Notice tone="info" title={t('games.home.signInTitle')} message={t('games.home.signInMessage')} /> : null}
       {catalog.isError ? <Notice tone="error" message={catalog.error.message} /> : null}
 
+      <CrewBar />
       <RewardShortcuts />
       <StoreBanner />
 
@@ -155,23 +156,17 @@ export function GamesHomeScreen() {
         </View>
       ) : null}
 
-      <View style={styles.heading}>
-        <Text variant="heading" accessibilityRole="header">{t(showAll ? 'games.home.allGames' : 'games.home.featured')}</Text>
-        <Text variant="captionStrong" tone="accent">{t('games.home.gameCount', { count: together.length })}</Text>
-      </View>
-      {rows.map((row) => (
-        <View key={row[0]!.id} style={styles.row}>
-          {row.map((x) => <GameCard key={x.id} gameId={x.id} title={x.title} subtitle={x.subtitle} tag={x.id === popular ? t('games.home.popular') : undefined} onPress={x.onPress} />)}
-        </View>
-      ))}
+      <GameShelves games={games} popular={popular} onShelfChange={setShelf} />
 
-      {together.length > tiles.length || showAll ? <Button label={showAll ? t('games.home.fewer') : t('games.home.showAll', { count: together.length })} variant="secondary" onPress={() => setShowAll((x) => !x)} /> : null}
-
-      <SectionHeader flush title={t('games.home.phone')} actionLabel={t('games.home.all')} onActionPress={() => router.push(ROUTES.gamesSolo)} />
-      <View style={styles.row}>
-        <GameCard gameId="subway" size="small" title={t('games.home.tileSubway')} subtitle={t('games.home.stars', { count: stars, total: all })} onPress={() => router.push(ROUTES.gameSolo('subway'))} />
-        <GameCard gameId="racing" size="small" title={t('games.home.tileRacing')} subtitle={t('games.home.tracks', { count: RACING_TRACKS.length })} onPress={() => router.push(ROUTES.gameSolo('racing'))} />
-      </View>
+      {shelf === 'race' || shelf === 'all' ? null : (
+        <>
+          <SectionHeader flush title={t('games.home.phone')} actionLabel={t('games.home.all')} onActionPress={() => router.push(ROUTES.gamesSolo)} />
+          <View style={styles.row}>
+            <GameCard gameId="subway" size="small" title={t('games.home.tileSubway')} subtitle={t('games.home.stars', { count: stars, total: all })} onPress={() => router.push(ROUTES.gameSolo('subway'))} />
+            <GameCard gameId="racing" size="small" title={t('games.home.tileRacing')} subtitle={t('games.home.tracks', { count: RACING_TRACKS.length })} onPress={() => router.push(ROUTES.gameSolo('racing'))} />
+          </View>
+        </>
+      )}
 
       {online ? (
         <>
@@ -212,9 +207,8 @@ export function GamesHomeScreen() {
       <Sheet scroll visible={searching} title={t('games.home.search')} onClose={() => setSearching(false)}>
         <View style={{ gap: 12, paddingBottom: 8 }}>
           <SearchField value={filter.search} onChangeText={(search) => setFilter((f) => ({ ...f, search }))} placeholder={t('games.home.searchPlaceholder')} />
+          <ShelfChips games={games} first={t('games.home.allCategories')} value={filter.shelf} onChange={(x) => setFilter((f) => ({ ...f, shelf: x }))} />
           <View style={styles.chips}>
-            <Chip label={t('games.home.allCategories')} selected={filter.category === null} onPress={() => setFilter((f) => ({ ...f, category: null }))} />
-            {categories.map((c) => <Chip key={c} label={CATEGORY_LABEL[c]} selected={filter.category === c} onPress={() => setFilter((f) => ({ ...f, category: f.category === c ? null : c }))} />)}
             <Chip label={t('games.home.filterSolo')} selected={filter.players === 1} onPress={() => setFilter((f) => ({ ...f, players: f.players === 1 ? null : 1 }))} />
             <Chip label={t('games.home.filterGroup')} selected={filter.players === 2} onPress={() => setFilter((f) => ({ ...f, players: f.players === 2 ? null : 2 }))} />
             <Chip label={t('games.home.filterShort')} selected={filter.maxMinutes === 5} onPress={() => setFilter((f) => ({ ...f, maxMinutes: f.maxMinutes === 5 ? null : 5 }))} />

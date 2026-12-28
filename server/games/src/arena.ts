@@ -1,4 +1,4 @@
-import { ArenaHub, type Ticket } from '../../nightfall/src/arena.ts';
+import { ArenaHub, type Ticket } from '../../arena/src/arena.ts';
 import { RELAY_SUBPROTOCOL } from '../../../src/core/relay/wire.ts';
 
 import { tellerFor, type Env } from './env.ts';
