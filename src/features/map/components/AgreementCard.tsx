@@ -44,12 +44,17 @@ export function AgreementCard({ b, land, myPlace, actions, onMoved, onElsewhere,
   const hide = wish ?? mine?.hidden ?? false;
   const wrong = ask.error ?? decline.error ?? moveIn.error;
   if (b.liveHere) return null;
+  // every agreement can be taken back, also one that leads nowhere any more: the building filled up, I left its community, somebody in it blocked me
+  const drop = b.deal ? <Button compact variant="ghost" label={t(b.deal.ok ? 'map.building.noThanks' : 'map.building.takeBack')} loading={decline.isPending} onPress={() => decline.mutate()} /> : null;
+  const failed = drop && wrong ? <Notice tone="error" message={wrong.message} /> : null;
   if (b.membersOnly) {
     return (
       <Card>
         <View style={{ gap: 12 }}>
           <Text tone="secondary">{t('map.building.membersOnly')}</Text>
           {b.community ? <Button compact variant="secondary" icon="people" label={t('map.building.toClub')} onPress={() => onClub(b.community!.id)} /> : null}
+          {drop}
+          {failed}
         </View>
       </Card>
     );
@@ -60,14 +65,21 @@ export function AgreementCard({ b, land, myPlace, actions, onMoved, onElsewhere,
         <View style={{ gap: 12 }}>
           <Text tone="secondary">{t(b.community ? 'map.building.fullClub' : 'map.building.full', { most: MOST_FLOORS })}</Text>
           <Button compact variant="secondary" icon="pin" label={t('map.building.elsewhere')} onPress={onElsewhere} />
-          {/* an agreement for a floor that somebody else has taken meanwhile */}
-          {b.deal ? <Button compact variant="ghost" label={t(b.deal.ok ? 'map.building.noThanks' : 'map.building.takeBack')} loading={decline.isPending} onPress={() => decline.mutate()} /> : null}
-          {b.deal && wrong ? <Notice tone="error" message={wrong.message} /> : null}
+          {drop}
+          {failed}
         </View>
       </Card>
     );
   }
-  if (!b.open || !b.offer) return <Text tone="secondary">{t('map.building.closed')}</Text>;
+  if (!b.open || !b.offer) {
+    return (
+      <View style={{ gap: 12 }}>
+        <Text tone="secondary">{t('map.building.closed')}</Text>
+        {drop}
+        {failed}
+      </View>
+    );
+  }
   const { offer, deal } = b;
   const floor = floorName(t, offer.floor);
   const cost = offer.cost > 0 ? t('map.plot.coins', { coins: formatNumber(offer.cost) }) : t('map.plot.free');
@@ -93,15 +105,7 @@ export function AgreementCard({ b, land, myPlace, actions, onMoved, onElsewhere,
               <Yes on={deal.ok} label={t(deal.ok ? 'map.building.managerYes' : 'map.building.managerWaits')} />
               <Yes on={deal.kind === 'ask'} label={t(deal.kind === 'ask' ? 'map.building.youYes' : 'map.building.youWait')} />
             </View>
-            {deal.ok ? (
-              <View style={{ gap: 4 }}>
-                {RULES.map((r) => (
-                  <Text key={r} variant="caption" tone="secondary">
-                    {`•  ${t(r)}`}
-                  </Text>
-                ))}
-              </View>
-            ) : (
+            {deal.ok ? null : (
               <Text variant="caption" tone="secondary">
                 {t('map.building.waiting')}
               </Text>
@@ -127,11 +131,19 @@ export function AgreementCard({ b, land, myPlace, actions, onMoved, onElsewhere,
             onPress={() => moveIn.mutate({ floor: offer.floor, expected: offer.cost, hide }, { onSuccess: onMoved })}
           />
         ) : null}
-        {deal ? (
-          <Button compact variant="ghost" label={t(deal.ok ? 'map.building.noThanks' : 'map.building.takeBack')} loading={decline.isPending} onPress={() => decline.mutate()} />
-        ) : (
+        {drop ?? (
           <Button icon="building" label={t(offer.fresh ? 'map.building.askTop' : 'map.building.askEmpty')} loading={ask.isPending} onPress={() => ask.mutate(offer.floor)} />
         )}
+        {/* after the buttons, so that these are in view */}
+        {deal?.ok ? (
+          <View style={{ gap: 4 }}>
+            {RULES.map((r) => (
+              <Text key={r} variant="caption" tone="secondary">
+                {`•  ${t(r)}`}
+              </Text>
+            ))}
+          </View>
+        ) : null}
       </View>
     </Card>
   );

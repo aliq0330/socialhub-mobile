@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { newId } from '@/shared/utils/id';
 
@@ -52,6 +52,12 @@ export function useBuilding(land: Land, id: string | null) {
       if (!(e instanceof LandError && e.code === 'network')) land.stale();
     },
   });
+  // an error belongs to the building in which it happened
+  const all = useRef([change, dress, invite, ask, answer, decline, vote, chat, moveIn, handOver, changeFloor, dissolve]);
+  useEffect(() => {
+    all.current = [change, dress, invite, ask, answer, decline, vote, chat, moveIn, handOver, changeFloor, dissolve];
+  });
+  useEffect(() => () => all.current.forEach((m) => (m.isError ? m.reset() : undefined)), [id]);
   return { possible: service !== null, detail: detail.data ?? null, failed: detail.error, found, change, dress, invite, ask, answer, decline, vote, chat, moveIn, handOver, changeFloor, dissolve };
 }
 export type BuildingActions = ReturnType<typeof useBuilding>;

@@ -2317,7 +2317,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Sahibin kabul ettiği iki öneri:** çoğunluk bir kez oluştuysa sonradan taşınan komşu kararı bozmaz; topluluktan çıkana 14 gün.
 - **Yeni:** tek başına kalan binayı eve çevirir; binada boş daireye geçiş; yönetimi devretme; taşınırken "adımı gizle".
 - **Kendi denememde çıkan:** ilk kilit düzeni kilitlenmeleri artırdı (15 yerine 47); yer değişiklikleri tek kilitle sıraya alındı, 12 eşzamanlı kullanıcıyla 0 kilitlenme ve daha çok işlem. Kısıtlı yönetici onay verebiliyordu, kapatıldı.
-- **Denendi (yerel Postgres 16):** `local_moving.py` 60/60 (yeni, CI'da), homes 60, land 87, buildings 74, home_street 21, hepsi geçti; 170 kombinasyon 0 beklenmeyen; 3 x 1500 rastgele adımda bozulan kural yok; geri alma eski fonksiyonları birebir getiriyor. Web derlemesinde 10 hesapla yeni düğmeler kullanıldı.
+- **Denendi (yerel Postgres 16):** `local_moving.py` 61/61 (yeni, CI'da), homes 60, land 87, buildings 74, home_street 21, hepsi geçti; 170 kombinasyon 0 beklenmeyen; 3 x 1500 rastgele adımda bozulan kural yok; geri alma eski fonksiyonları birebir getiriyor. Web derlemesinde 10 hesapla yeni düğmeler kullanıldı.
 - **Denenmedi:** iPhone, Android, gerçek hesaplar, canlı veritabanındaki mevcut binalar.
 
 ## 11. Son güncelleme
