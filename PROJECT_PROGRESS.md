@@ -2240,7 +2240,20 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Kontrol:** sekiz pano yerelde Chromium'da görselleriyle görüldü, seçimlerin bir bölümüne tıklanarak bakıldı; tuvalin kendi görüntüleyicisinde yerleşim görüldü (o araç yüklenen görselleri göstermiyor). Telefonda görülmedi; kod değişmediği için `tsc`/`npm test` çalıştırılmadı.
 - **Açık (sahibin kararı):** hangi yön ya da hangi yönlerin karışımı uygulanacak.
 
+### 10gh devamı: Canlı apartman, hareketli karma (2026-12-28, sahibin isteği: "apartman ve çember iyi ama ana sayfaya çok uygun mu, karma şekilde göster, hareketli göster")
+- **Cevap:** Tek başına ikisi de ana sayfaya tam uymuyor. Apartman ekranı kaplıyor, davet ve gönderiler görünmüyor; Çember arkadaş yokken boş kalıyor.
+- **Karma:** Aynı tuvalde "5. Canlı apartman" satırı (`Karma`, `Karma-bos`, `Karma-tam`). Üstte arkadaş yüzleri, hangi katta oldukları yazılı (Çember'den); ortada altı katlı bina, yalnız seçili kat açık (Apartman'dan); altında davet, birlikte oyna, bu akşam, gönderiler.
+- **Hareket:** Avatarlar uygulamanın kendi kıyafet ve hareketlerinden kare kare çizildi (12 dizi). Asansör kendiliğinden kat gezer, dokununca durur; yüze dokununca o kata gider; düğmeyle avatar içeri yürür ve oda açılır. Kimse yokken Catpa uyur, ışıklar sönüktür. Telefonda "hareketi azalt" açıksa durur.
+- **Denendi:** Yerel tarayıcıda bütün katlar ve odalar, içeri girme, çıkma, kaydırma; tuval görüntüleyicide açıldı (yüklenen resimler orada görünmez). **Denenmedi:** iPhone. Uygulama kodu değişmedi, `tsc` ve `npm test` çalıştırılmadı.
+- **Açık iş:** Sahip beğenirse uygulamaya taşıma. İlk ekranda davet kartının altı sekme çubuğunun arkasında kalıyor. Hareketli avatarların telefondaki yükü ölçülmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz on dokuzuncu kayıt)
+- **Görev:** Ana sayfa için hareketli karma mockup, "Canlı apartman" (bölüm 10gh devamı); kod değişmedi.
+- **Önemli dosyalar:** yok (tasarım tuvali depo dışında)
+- **Son durum:** bölüm 10gh; sahibin kararı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz on sekizinci kayıt)
 - **Görev:** Ana sayfa için dört yönlü mockup (bölüm 10gh); kod değişmedi.
 - **Önemli dosyalar:** yalnız `PROJECT_PROGRESS.md` (mockup claude.ai'daki özel tasarım tuvalinde, depoda değil).
