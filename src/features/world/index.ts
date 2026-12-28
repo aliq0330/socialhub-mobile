@@ -5,7 +5,6 @@ import { CHAT_MESSAGE_CARD_EXTENSION, type ChatMessageCard } from '@/features/ch
 import { CreditsSection } from './components/CreditsSection';
 import { GraphicsSettingsSection } from './components/GraphicsSettingsSection';
 import { HomeHero } from './components/HomeHero';
-import { MyRoomSection } from './components/MyRoomSection';
 import { PresenceSection } from './components/PresenceSection';
 import { RoomInviteCard } from './components/RoomInviteCard';
 import { manifest } from './manifest';
@@ -25,7 +24,6 @@ export const worldModule: FeatureModule = {
   manifest,
   contributions: {
     homeHero: [{ id: 'world.home-hero', order: 0, component: HomeHero }],
-    profileSections: [{ id: 'world.my-room', order: 10, component: withSectionGate(manifest.id, MyRoomSection) }],
     settingsAdvanced: [{ id: 'world.graphics', order: 6, component: GraphicsSettingsSection }, { id: 'world.credits', order: 90, component: CreditsSection }],
   },
   extensions: { [CHAT_MESSAGE_CARD_EXTENSION]: [roomCard], [PUBLIC_PROFILE_EXTENSION]: [presenceSection] },

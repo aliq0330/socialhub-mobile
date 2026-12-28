@@ -204,7 +204,7 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 10. **Apartment buildings** (owner's rules): at most 7 floors, one person a floor; no floor without the yes of both the manager and the new neighbour; everybody pays only their own floor and only to the game; nobody is put out by one person (more than half of the residents, then 14 days); the home design always stays with its owner; a community building is made by its admins and only for its members.
 
 ## Q. Places: what one does in the venues (added 2026-12-27, the owner's plan, `docs/PLACES.md`)
-1. **Only a venue with something of its own is open.** Six are (café, arcade, night club, cinema, wedding hall, home); the others stay hidden (`venue_doors.open`), not deleted, until they have something to do.
+1. **Only a venue with something of its own is open.** Five are (café, arcade, night club, cinema, wedding hall); the ready-made `home` is open on the server only for visits to people's own homes and is never listed (owner, 2026-12-28: one home per person, "Evim", no second "my room"); the others stay hidden (`venue_doors.open`), not deleted, until they have something to do.
 2. **The home stays as it is** (owner's decision): free, no clock, no coin rule.
 3. **Private rooms cost coins and end.** Time over: no new table; the running game is finished; the room closes three minutes later. Open rooms belong to nobody.
 4. **The server keeps the moment, the phone works out the rest** (music, film, ceremony): a start time and a step, never positions or seconds sent around.

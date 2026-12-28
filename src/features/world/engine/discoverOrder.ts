@@ -2,7 +2,7 @@
 
 /** The venues as the design lays them out; others follow in their own order. */
 const VENUE_ORDER = [
-  'cafe', 'game-arcade', 'nightclub', 'cinema-hall', 'wedding-registry-office', 'home',
+  'cafe', 'game-arcade', 'nightclub', 'cinema-hall', 'wedding-registry-office',
 ];
 
 const CATEGORY_ORDER = ['entertainment', 'social', 'ceremony', 'sports', 'outdoor', 'dining', 'civic', 'custom'];
