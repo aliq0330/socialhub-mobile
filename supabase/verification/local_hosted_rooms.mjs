@@ -1,4 +1,4 @@
-// 20270224000000_hosted_rooms.sql against a LOCAL throwaway Postgres 16 with every earlier migration applied: rooms people run themselves, seats, helpers,
+// 20270225000000_hosted_rooms.sql against a LOCAL throwaway Postgres 16 with every earlier migration applied: rooms people run themselves, seats, helpers,
 // spectators, waiting for a place, weddings, the group's chat, and what the voice server and the relay are told. Every person is their own login.
 //   createdb -h /tmp -p 5544 -U postgres -T <migrated db> hosted && node supabase/verification/local_hosted_rooms.mjs hosted
 import { execFileSync } from 'node:child_process';
@@ -9,7 +9,7 @@ import { liveDb } from '../../tools/games/live-db.mjs';
 
 const DB = process.argv[2] ?? 'hosted';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-const NAME = '20270224000000_hosted_rooms';
+const NAME = '20270225000000_hosted_rooms';
 let failed = 0;
 let passed = 0;
 const check = (name, ok, info = '') => { if (ok) passed += 1; else failed += 1; console.log(ok ? '  PASS' : '  FAIL', name, ok ? '' : JSON.stringify(info)?.slice(0, 900)); };

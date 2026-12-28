@@ -15,6 +15,13 @@ sayar; Cloudflare giden mesajdan ücret almaz (`docs/COST-PLAN.md`). **Mesajlar�
 2. Worker jetonla `can_use_room_channel('room:<id>')` sorar: özel Realtime kanalının kuralının aynısı. Üye değilse 403, jeton geçersizse 401, Supabase'e ulaşılamazsa 503.
 3. Oda nesnesi paketleri diğer üyelere iletir ve katılan/ayrılan oldukça listeyi gönderir. Boşta uyur (hibernation).
 
+## İzleyiciler, seyrek hareket, bir kez söylenen yürüyüş (2026-12-28)
+- Telefon yürürken saniyede **4** paket gönderir (önce 12,5), dururken 10 saniyede bir. Alan taraf 320 ms geriden çizer ve gecikmeye göre 120-700 ms arasında ayarlar.
+- Masaya, bara ya da koltuğa dokununca **tek mesaj** gider: yolun kendisi. Her telefon aynı yürüyüşü kendisi çizer (`engine/route.ts`).
+- **İzleyici** aynı hattı kullanır ama yer göndermez, listede yoktur; hareketi saniyede en çok 2 kez alır. Kişilere yalnız izleyici sayısı söylenir. İfadesi uçar, dansı yoktur.
+- Kimin izleyici olduğunu `room_channel_role` söyler. Koltuklar değişince veritabanı sıra numarasını gönderir (`rev`).
+- Ölçüm (`tools/rooms/crowd.mjs`, bu makinede 16 kişi + 34 izleyici, hepsi hareketli): bütün kontroller geçti. Telefon ve gerçek internet hakkında bir şey söylemez.
+
 ## Uygulamadan çıkan kişi: 60 saniye "Uzakta" (2026-12-28)
 - Uygulama arka plana geçerken telefon son yerini `['w', MovePacket]` ile söyler. Sunucu bağlantıyı kapatır, karakteri `AWAY_MS` (60 sn) listede `away: true` ile tutar; adının yanında "Uzakta" yazar. Sonradan girenlere yerini sunucu söyler.
 - Dönünce kaldığı yerden sürer, dönmezse silinir. "Odadan ayrıl", atılma ve bağlantının kendiliğinden kopması bekletilmez: karakter hemen gider. Aynı hesap başka cihazdan da içerideyse bekletme yoktur.
@@ -50,7 +57,8 @@ Aynı Worker'da ikinci bir oda türü: `/topic/<konu>` (`server/rooms/src/topic.
 | `chat:<sohbet>` | mesaj, tepki, okundu, üyelik, "yazıyor…" | üyeler (`can_use_chat_topic`) |
 | `inbox:<kullanıcı>` | sohbet listesi, rozet, zil | yalnız sahibi (`can_use_chat_topic`) |
 | `game:<oda>` | "oyun değişti" (durum her zaman `game_state` ile alınır) | odadakiler (`can_use_game_topic`) |
-| `room:<oda>:chat` | mekan sohbeti: yeni ve silinen mesaj | odadakiler (`can_use_room_channel`) |
+| `room:<oda>:chat` | mekan sohbeti: yeni ve silinen mesaj; koltuklar | odadakiler ve izleyiciler (`can_use_room_channel`) |
+| `crew:<grup>` | grup sohbeti, ifade ve dans (yalnız kendi adıyla) | gruptakiler (`can_use_crew_topic`) |
 
 1. Tetikleyiciler eskisi gibi `_emit` çağırır. Haberler `live_outbox`'ta toplanır; işlem tamamlanınca **tek istekle** (`pg_net`) Worker'ın `/push` adresine gider. İşlem geri alınırsa hiçbir şey gitmez.
    Buradaki hiçbir hata mesajın kaydını bozmaz.

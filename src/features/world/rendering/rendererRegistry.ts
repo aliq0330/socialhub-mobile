@@ -80,6 +80,8 @@ export interface WorldRendererProps {
   onSelectPlayer?: (userId: string) => void;
   /** A tap landed on a seat: the screen asks the engine to walk there and sit. */
   onSelectSeat?: (seatId: string) => void;
+  /** A tap landed on the floor: walk there. */
+  onSelectGround?: (x: number, z: number) => void;
   boards?: readonly WorldBoard[];
   /** A tap landed on such a sign. */
   onSelectBoard?: (id: string) => void;

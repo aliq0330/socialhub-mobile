@@ -49,8 +49,7 @@ Not built yet: a download cache and a versioned asset manifest for models/games 
 ## 3. Realtime transport choice and send rate
 - `src/features/world/services/transportProvider.ts`: `EXPO_PUBLIC_MOVEMENT_PROVIDER` picks the transport. Only `supabase` exists; an unknown name falls back to it with a console warning.
   Adding a Cloudflare (or other) relay later = its id in `MOVEMENT_PROVIDERS`, a factory in `services/index.ts`, a `WorldTransport` implementation and tests. The engine is untouched.
-- `moveIntervalForRoomSize` (`engine/sync.ts`): rooms up to 25 players keep 80 ms (12.5 Hz); 26-40 send every 100 ms; above 40 every 125 ms. Wired in `WorldEngine` on every presence change, unless a caller fixed `sync` explicitly.
-  **This is a behaviour change for rooms above 25 players only.** The thresholds are a first guess from the load model in `docs/REALTIME-SYNC.md`, not measured; tune them from real numbers.
+- `moveIntervalForRoomSize` is gone since 2026-12-28: every room sends four times a second (`docs/REALTIME-SYNC.md`).
 - Not built yet: the Cloudflare relay itself, a ticket endpoint, a proximity filter.
 
 ## 4. Error reporting

@@ -7,7 +7,7 @@ her oyunun kuralı farklı, onları da hesaba kat"). Bütün oyunların odaları
 - **Herkes kapalı başlar.** Her odada mikrofon kapalıdır; ilk dokunuşa kadar izin bile sorulmaz.
 - **Kimsenin mikrofonu açık değilse** ses sunucusuna hiçbir istek ve hiçbir veri gitmez; bağlantı bile kurulmaz.
 - **Mikrofon açık ama konuşan yoksa** neredeyse hiçbir şey gitmez (§5).
-- Uygulama arka plana geçince ve 5 dakika hiç konuşulmayınca mikrofon kapanır.
+- Uygulama arka plana geçince ve 5 dakika hiç konuşulmayınca mikrofon kapanır (grupta 5 dakika kuralı yoktur: §10).
 - Aynı kişi ikinci telefondan girerse birincisi susar.
 - Konuşmalar kaydedilmez. Kişi susturma, sesi kapatma ve şikâyet kişi listesindedir. Birbirini engelleyenler birbirini duymaz; sohbette yazması yasaklanan konuşamaz.
 
@@ -80,4 +80,11 @@ Ses sunucusu hazır değilse, Expo Go'da veya odada yalnızken düğme hiç gör
 
 ## 9. Yeni bir oyun eklerken
 Herkes herkesi duyabilirse yapılacak bir şey yok. Duyamazsa: motora `talk` yaz, tanımına `voice: 'judged'` koy, aynı işareti bir migration ile `games.manifest`'e ekle. `talk.test.ts` üçünün aynı olduğunu denetler.
-Mekânlarda (yakınlığa göre) sesli sohbet ayrı bir adımdır, yapılmadı.
+
+## 10. Mekânlar ve grup (2026-12-28)
+- Tek ses kuralı: telefonda aynı anda bir konuşma vardır (`voice/live/turn.ts`): oyun, mekân, sonra grup. Oyuna girince grubun sesi susar, çıkınca geri gelir.
+- **Mekân** (`room:<oda>`): yalnız konuşma koltuğunda oturanlar konuşur, izleyiciler dahil herkes duyar. Ev ziyaretinde herkes konuşur. Kimin konuşabileceğini veritabanı söyler (`voice_access`), koltuk değişince sunucu yeniden sorar; telefon yalnız gösterir (`world/components/useRoomTalk.tsx`).
+  Nikâh töreninde yalnız çift ve şahitler; "Koltukları sustur" herkesi keser. Engellenenler birbirini duymaz. Oda sesi kapatılmış ya da uygulama arka plandaysa ses gönderilmez.
+- **Grup** (`crew:<grup>`): herkes konuşur; 5 dakika kuralı yoktur, arka planda yine kapanır.
+- Mekânda ses sunucusu yoksa (Expo Go) mikrofon düğmesi görünür, dokununca "Ses bağlantısı şu an yok" der; koltuklar çalışmaya devam eder.
+- Yakınlığa göre ses, masaya özel ses ve sinemada fısıltı bilerek yapılmadı.

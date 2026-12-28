@@ -2312,12 +2312,15 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulanması gerekiyor:** canlı veritabanındaki gerçek ev ve bina sayıları (okuma isteği yetki hatası verdi), telefon, gerçek hesaplar.
 
 ## 10go. Taşınma düzeltmeleri ve dört yeni özellik (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin isteği ve birleştirme onayı: "Hepsini önerilerinle yap ... yaptıktan sonra merge et")
-- **Durum:** `CODE_COMPLETE`; migration `20270223000000_moving.sql` birleştirmeyle uygulanır. Telefonda **denenmedi**.
+- **Durum:** `BACKEND_CONNECTED`; PR #243 birleşti (`80c5ce1`), Deploy, Web ve CI yeşil: migration canlıda, telefon paketi `preview` kanalında. Telefonda **denenmedi**.
 - **Düzelen:** 10gn'deki dokuz hata ve küçükler. Çıkarılan kişi hiçbir yoldan ücret ödemiyor; oylar her giriş, çıkış ve oyda yeniden sayılıyor; gizli yöneticinin adı isimsiz binada görünmüyor; adı görünmeyen komşuya oy verilebiliyor; dolu binanın anlaşmasından vazgeçilebiliyor ve haritayı kapatmıyor; taşınma kartı boşalacak yeri ve değerini söylüyor; topluluktan ayrılana 14 gün, yönetici üye olmak zorunda, kapanan topluluğun binası normal bina; engelleyene ve dolu binaya onay yok; onay yöneticiyle birlikte biter, 14 gün onaydan sayılır; ret bildiriliyor.
 - **Sahibin kabul ettiği iki öneri:** çoğunluk bir kez oluştuysa sonradan taşınan komşu kararı bozmaz; topluluktan çıkana 14 gün.
 - **Yeni:** tek başına kalan binayı eve çevirir; binada boş daireye geçiş; yönetimi devretme; taşınırken "adımı gizle".
 - **Kendi denememde çıkan:** ilk kilit düzeni kilitlenmeleri artırdı (15 yerine 47); yer değişiklikleri tek kilitle sıraya alındı, 12 eşzamanlı kullanıcıyla 0 kilitlenme ve daha çok işlem. Kısıtlı yönetici onay verebiliyordu, kapatıldı. İkinci turda (birleştirmeden önce) bulunup düzeltilen: taşınma düğmesi kartın altında görünmüyordu; bir binadaki hata yazısı öbür binada kalıyordu; üyelikten çıkan kişi eski anlaşmasını silemiyordu; adını göremediği binanın bildirimi baştan eksik yazılıyordu; iki yeni bildirimin simgesi yoktu.
 - **Denendi (yerel Postgres 16):** `local_moving.py` 61/61 (yeni, CI'da), homes 60, land 87, buildings 74, home_street 21, hepsi geçti; 170 kombinasyon 0 beklenmeyen; 3 x 1500 rastgele adımda bozulan kural yok; geri alma eski fonksiyonları birebir getiriyor. Web derlemesinde 10 hesapla yeni düğmeler kullanıldı.
+- **Birleştirme sonrası ikinci av:** 4 x 1300 yeni rastgele adım, gerçek hesap silme yolu (kurucu, son üye, herkes), aynı anda kat değiştirme / devir / eve çevirme / topluluktan atılma, gizli adların yedi cevapta sızıntı taraması, 320x568 ekran ve İngilizce: yeni hata yok. "Sahipsiz sohbet" yalnız kullanıcı veritabanından elle silinirse oluşur.
+- **Bilinen:** hesap tam taşınma anında silinirse veritabanı kilitlenme hatası verebilir (zorlama testinde 46 silmede 3); yeniden deneme yeter.
+- **Üç kural (karar verildi, bölüm 10gr):** (1) topluluktan kendi isteğiyle çıkan da 250 jetonluk ücreti ödemiyor; (2) iki kişilik binada çoğunluk oluşamadığı için kimse çıkarılamaz; (3) oyla çıkarılan yönetici 14 gün daha yönetir.
 - **Denenmedi:** iPhone, Android, gerçek hesaplar, canlı veritabanındaki mevcut binalar.
 
 ## 10gp. Uygulama içinde paylaşma mockup'ı: dört yön (2026-12-28, dal `claude/peaceful-maxwell-siy8mt`, sahibin isteği: "bunun için örnek mockuplar yap tuvale 3-4 farklı yön göster")
@@ -2333,12 +2336,41 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulanması gerekiyor:** telefonda; canlı sunucuda gerçek iki kullanıcıyla gönderme; etkinlik kartı ve kapalı gönderi kartı ekranda görülmedi; pencerenin üstünde iOS paylaşma ekranı.
 - **Bilinen:** eski sürümdeki kişi kart yerine bağlantıyı ve kısa cümleyi görür. Yarış ve Rüzgâr Kuryeleri'nin kendi sonuç ekranlarında paylaş düğmesi yok. Oyun sonucu kartı gönderenin beyanıdır, sunucu doğrulamaz.
 
-## 10gn. Mockup: grup ekranında gerçek avatarlar (2026-12-28, dal `claude/amazing-mayer-zbz07x`, sahibin isteği: "bu grubu kişilerin gerçek avatarlarıni getiremez miyiz? ... İki ekrani mockupda göster")
+## 10gr. Binadan ayrılmanın üç kuralı (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin kararı ve birleştirme onayı: "Üçünüde önerdiğin gibi yap merge et")
+- **Durum:** `CODE_COMPLETE`; migration `20270224000000_leaving.sql` birleştirmeyle uygulanır. Telefonda **denenmedi**.
+- **Kurallar:** (1) topluluktan kendi isteğiyle çıkan taşınma ücretini öder (daireyi önce bırakmak ya da 14 günü beklemek de ücreti kaldırmaz); atılan, yasaklanan ve oyla çıkarılan ödemez. (2) İki kişilik binada kimse çıkarılamaz, böyle kaldı. (3) Ayrılması gereken yönetici yönetimi hemen, kalanların en eskisine bırakır; oy geri alınsa da yönetim yeni kişide kalır.
+- **Ekran:** kendi çıkana ücretli olduğunu söyleyen uyarı, süre dolunca yeni bildirim (`building_left`), oy notunda yöneticinin durumu; Türkçe ve İngilizce.
+- **Denendi:** `local_leaving.py` 23/23 (yeni, CI'da), `local_moving.py` 61/61; 2 x 1200 rastgele adımda bozulan kural yok; 12 eşzamanlı kullanıcıda 0 hata; `npm test` 3218 geçti; `tsc` temiz; `i18n:check` 63/63.
+- **Denenmedi:** telefon, gerçek hesaplar; yeni uyarı yazısı tarayıcıda ayrıca açılmadı.
+
+## 10gs. Mockup: grup ekranında gerçek avatarlar (2026-12-28, dal `claude/amazing-mayer-zbz07x`, sahibin isteği: "bu grubu kişilerin gerçek avatarlarıni getiremez miyiz? ... İki ekrani mockupda göster")
 - **Durum:** yalnız mockup, uygulama kodu değişmedi; sahibinin seçimi bekleniyor. Tasarım: https://claude.ai/artifact/JKeCsEBvUPBwdTeiGa7jFt (Oyunlar sayfası, Grup yan, seçenek olarak Grup dik). Avatarlar uygulamanın kendi avatar motoruyla çizildi; kişiler, kıyafetler ve coin sayısı örnektir.
 - **Uygulanırsa:** görünüş verisi hazır (`useCreatorAvatarOf`, bekleme salonları kullanıyor); yeri `CrewSeats` / `CrewBar` / `GameGroupScreen`. Telefondaki hızı ölçülmedi.
 - **Koddan okunan yön bilgisi (38 oyun):** ilk açılışta yan 11 (Racing, Rüzgâr Kuryeleri, Okey, Dev Top, Yakan Top, Hırsız Polis, Körebe, Gemideki Hain, Ejderha Geçidi, Hangisi Sahte?, Kafa Topu); dik açılıp ayardan yan olabilen 5 (Basket Atışı, Mini Golf, Bowling, Şehrin Sahibi, Blöf); yalnız dik 22.
 
+## 10gt. Mekân odaları kişilerin, konuşma koltukları, izleyiciler; grup sahnede ve sesle birlikte geziyor (2026-12-28, dal `claude/amazing-mayer-zbz07x`, sahibin kararı ve birleştirme onayı: "Tamam hepsini bu şekilde yap kusursuzca premium bir iş çıkar ve en sonunda merge et")
+- **Durum:** `CODE_COMPLETE`, tarayıcıda gerçek yerel sunucularla denendi. Telefonda **denenmedi**. Migration `20270225000000_hosted_rooms.sql` (geri alması var) birleştirmeyle uygulanır.
+- **Mekânlar:** rastgele giriş ve sahipsiz odalar kalktı; kişi ücretsiz oda açar, sahibi ve en fazla iki yardımcısı yönetir. Kafe 12+28, oyun salonu ve gece kulübü 16+34, sinema ve nikâh salonu 20+30 (kişi + izleyici), ev ziyareti 8. En fazla 8 konuşma koltuğu; el kaldırma, susturma, kilit. İzleyici kendini saydam görür, kimseye çizilmez. Coin yalnız şifre ve ek süre için. Ayrıntı: `docs/PLACES.md` §2.
+- **Hareket:** saniyede 12,5 yerine 4 paket; yere, masaya, koltuğa dokununca yürüyüş tek mesaj (`docs/ROOMS-SERVER.md`).
+- **Grup:** gerçek avatarlar sahnede, dik açılır, düğmeyle yan döner; ifade halkası, yazışma, uygulamada gezerken süren ses (`docs/GAME-GROUPS.md`). Tek anda tek ses: oyun, mekân, grup (`docs/VOICE.md` §10).
+- **Denendi:** `local_hosted_rooms.mjs` 102/102 (CI'ya eklendi); CI'daki öbür veritabanı kontrolleri (17 betik) hatasız; `tools/live/venue.mjs` 15/15 ve `tools/live/group.mjs` 8/8 (dört ve üç telefon ekranı, gerçek Worker'lar ve gerçek WebRTC, SFU taklit); `tools/rooms/crowd.mjs` 16 kişi + 34 izleyici, bütün kontroller geçti; `tools/rooms/relay-check.mjs` 41; `tools/voice/live.mjs` mekân, sorun, kural, ses bölümleri hatasız.
+- **Denenmedi:** hiçbir telefon; gerçek Cloudflare SFU üzerinden duyulan mekân ve grup sesi; gerçek kişilerle dolu oda; telefonda 3D hız. Ses Expo Go'da çalışmaz (web'de çalışır; iPhone için kendi derlememiz ve ücretli Apple hesabı gerekir).
+- **Bilinen:** eski sürüm açık kalan telefon konuşma koltuklarını ve izleyicileri görmez, hareketi yeni sürümde biraz gecikmeli görünür. Sinemanın eski ortak programını okuyan kod duruyor, yeni oda açmaz.
+- **Bilerek yapılmadı:** yakınlığa göre ses, masaya özel ses, sinemada fısıltı, DJ anonsu, yüzlerce izleyicili yayın.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz otuzuncu kayıt)
+- **Görev:** Mekân odaları kişilerin, konuşma koltukları, izleyiciler; grup sahnesi ve grup sesi (bölüm 10gt).
+- **Önemli dosyalar:** `supabase/migrations/20270225000000_hosted_rooms.sql`, `src/features/world/{engine/seats.ts,components/useRoomTalk.tsx,screens/*}`, `src/features/games/crew/*`, `src/features/voice/live/turn.ts`, `server/{rooms,voice}/`, `tools/live/*`
+- **Son durum:** bölüm 10gt; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz yirmi dokuzuncu kayıt)
+- **Görev:** Binadan ayrılmanın üç kuralı (bölüm 10gr).
+- **Önemli dosyalar:** `supabase/migrations/20270224000000_leaving.sql`, `supabase/verification/local_leaving.py`, `src/features/map/components/BuildingSheet.tsx`
+- **Son durum:** bölüm 10gr; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi sekizinci kayıt)
 - **Görev:** Uygulama içinde paylaşma, A yönü (bölüm 10gq).
 - **Önemli dosyalar:** `src/features/chat/{components/ShareSheet.tsx,domain/share.ts}`, `src/features/{social,events,games}/components/Shared*Card.tsx`, `RULES.md` I.16
@@ -2348,7 +2380,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Tarih:** 2026-12-28 (yüz yirmi yedinci kayıt)
 - **Görev:** Taşınma düzeltmeleri ve dört yeni özellik (bölüm 10go).
 - **Önemli dosyalar:** `supabase/migrations/20270223000000_moving.sql`, `supabase/verification/local_moving.py`, `src/features/map/components/{AgreementCard,BuildingSheet,ManageBuilding,DealBanner,PlotSheet}.tsx`
-- **Son durum:** bölüm 10go; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+- **Son durum:** bölüm 10go; birleşti ve yayında, telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi altıncı kayıt)

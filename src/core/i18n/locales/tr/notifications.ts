@@ -156,6 +156,10 @@ export default {
       title: 'Topluluğun binasından ayrılıyorsun',
       body: '{{building_name}} yalnız topluluk üyelerinin. {{days}} günün var, evin sende kalır',
     },
+    building_left: {
+      title: 'Topluluğun binasından ayrıldın',
+      body: 'Süren doldu, evin sende. Haritada yeni bir yer seçebilirsin, taşınma ücreti geçerli',
+    },
     building_manager: {
       title: 'Artık bina yöneticisisin',
       body: '{{building_name}} binasının yönetimi sana geçti',

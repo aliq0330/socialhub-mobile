@@ -21,6 +21,15 @@ for; any other game the group plays among itself. In code a group is called **cr
 | Yasak Kelime | 2–4, one side of up to four | no computer players: a missing place stays empty when nobody is found |
 | every other game for more than one | what the game takes, 4 at most | a private room for the group; the leader changes the settings there and starts |
 
+## The stage, the chat and the voice (2026-12-28)
+
+- Everybody stands with their **own avatar** on a small stage: on the Games page as a still picture (`src/core/gl/snapshot.ts`), on `/games/group` in 3D (`crew/CrewStage.tsx`, places and camera in `crew/podium.ts`). The page opens upright;
+  a button in the corner turns it: stage left, panel right.
+- **Emote wheel and chat** are those of the venues (`src/shared/venue/`). An emote or dance goes over the relay topic `crew:<id>` and is stored nowhere; lines of the chat are stored (`game_crew_messages`) and stand over the head for a moment.
+- **The voice goes along** (`crew/CrewRuntime.tsx`, `voice/live/turn.ts`): on any page one hears the group, a small handle at the edge shows who talks, opens the microphone and leads back. In a game or a venue that place's voice takes over;
+  leaving it brings the group's back. Only one voice at a time. The microphone starts closed; the five-minute rule does not apply to the group.
+- `tools/live/group.mjs` runs it on three screens.
+
 ## How it works
 
 - **Database** (`20270221000000_game_groups.sql`): `game_crews`, `game_crew_members` (one group per person), `game_crew_invites`. No client reads a table; everything

@@ -174,6 +174,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
   const surfaceRef = useRef<ReturnType<typeof surfaceSize> | null>(null);
   labelsRef.current = labels;
   const seatSpotsRef = useRef<SeatSpot[]>([]);
+  /** The place on my floor under a point of the phone, in the world's own coordinates. */
+  const groundRef = useRef<((x: number, y: number) => { x: number; z: number } | null) | null>(null);
 
   useEffect(() => {
     const ref = props.tapRef;
@@ -197,7 +199,14 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         return;
       }
       const seat = seatAt(seatSpotsRef.current, x, y);
-      if (seat) propsRef.current.onSelectSeat?.(seat);
+      if (seat) {
+        propsRef.current.onSelectSeat?.(seat);
+        return;
+      }
+      const p = propsRef.current;
+      const { minX, maxX, minZ, maxZ } = p.layout.bounds;
+      const spot = p.film || p.shot ? null : (groundRef.current?.(x, y) ?? null);
+      if (spot && spot.x > minX && spot.x < maxX && spot.z > minZ && spot.z < maxZ) p.onSelectGround?.(spot.x, spot.z);
     };
     ref.current = handler;
     return () => {
@@ -224,6 +233,13 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(62, gl.drawingBufferWidth / gl.drawingBufferHeight, CAMERA_NEAR, CAMERA_FAR);
+      groundRef.current = (x, y) => {
+        const { width: w, height: h, frame: f } = propsRef.current;
+        const to = new THREE.Vector3((x / w) * 2 - 1, 1 - (y / h) * 2, 0.5).unproject(camera).sub(camera.position).normalize();
+        const far = (groundHeight(decor, f.self.x, f.self.z) - camera.position.y) / to.y;
+        // the sky, or a floor so far off that a finger cannot mean one spot of it
+        return to.y < -0.02 && far > 0 && far < 22 ? { x: camera.position.x + to.x * far, z: -(camera.position.z + to.z * far) } : null;
+      };
       // two lights for people only: the venue carries its own, and lends these its colours where the player stands
       const hemi = new THREE.HemisphereLight('#ffffff', '#5a5f6e', 1.3);
       scene.add(hemi);

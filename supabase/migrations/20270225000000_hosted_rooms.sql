@@ -6,7 +6,7 @@
 --  * Whoever finds no place, or does not want to be seen, watches (`room_participants.watching`): hears, writes, sends emotes; no table, no seat, no body
 --    in the room. The others see how many watch, and their names on a tap.
 -- Every change of the seats bumps `virtual_rooms.rev` and sends the hint `place` / `seats` on the room's topic. Safe to run twice.
--- Rollback: supabase/rollback/20270224000000_hosted_rooms.down.sql
+-- Rollback: supabase/rollback/20270225000000_hosted_rooms.down.sql
 
 alter table public.virtual_rooms add column if not exists seats smallint not null default 8 check (seats between 0 and 8);
 alter table public.virtual_rooms add column if not exists seat_free boolean not null default true;

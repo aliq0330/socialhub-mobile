@@ -156,6 +156,10 @@ export default {
       title: 'You are leaving the building of the community',
       body: '{{building_name}} is only for members of the community. You have {{days}} days, you keep your home',
     },
+    building_left: {
+      title: 'You left the building of the community',
+      body: 'Your time is up, your home is still yours. You can choose a new place on the map, the moving fee applies',
+    },
     building_manager: {
       title: 'You are the building manager now',
       body: 'You now manage {{building_name}}',

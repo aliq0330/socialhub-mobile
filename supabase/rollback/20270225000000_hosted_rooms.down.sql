@@ -1,4 +1,4 @@
--- Undo 20270224000000_hosted_rooms.sql: seats, spectators, waiting lists and the group chat go; the functions are those of the migrations before.
+-- Undo 20270225000000_hosted_rooms.sql: seats, spectators, waiting lists and the group chat go; the functions are those of the migrations before.
 -- Coins already paid stay in the ledger. The rooms that belonged to nobody stay closed; new ones open again by themselves.
 drop trigger if exists virtual_rooms_shape on public.virtual_rooms;
 drop trigger if exists virtual_rooms_password on public.virtual_rooms;
