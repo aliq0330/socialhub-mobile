@@ -29,7 +29,6 @@ export function FeedSection() {
       <SectionHeader flush title={t('posts.feed.title')} actionLabel={t('home.links.write')} onActionPress={() => router.push(ROUTES.compose())} />
       <PostList
         query={query}
-        variant="feed"
         emptyTitle={t('posts.feed.emptyTitle')}
         emptyDescription={t('posts.feed.emptyAll')}
         emptyActionLabel={t('posts.feed.emptyAction')}

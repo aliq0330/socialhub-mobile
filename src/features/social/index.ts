@@ -32,6 +32,5 @@ export const PostMediaScreen = withModuleGate(manifest.id, PostMediaScreenBase);
 export const ComposePostScreen = withModuleGate(manifest.id, ComposePostScreenBase);
 export const TagScreen = withModuleGate(manifest.id, TagScreenBase);
 export const CommunityPostsScreen = withModuleGate(manifest.id, CommunityPostsScreenBase);
-export { PostCard } from './components/PostCard';
 export { TrendingTags } from './components/TrendingTags';
 export type { Post, PostMedia } from './types';
