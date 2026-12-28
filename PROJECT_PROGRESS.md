@@ -2293,6 +2293,12 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Denendi:** `tsc` temiz; `npm test` 3207 geçti, 0 kaldı (3 yeni); `i18n:check` 63/63; ESLint 0 hata; web derlemesi headless Chromium'da dokunmatik olarak (390x420, Ayarlar > Cam efekti): içerik kaydı, kısa çekişte açık kaldı, uzun ve hızlı çekişte, dışarı dokununca ve çarpıyla kapandı.
 - **Denenmedi:** iPhone ve Android; "Oyun seç" ve `scroll` eklenen pencereler tek tek açılmadı. iOS'a özgü kilitlenme web'de zaten görülmez.
 
+## 10gn. Uygulama içinde paylaşma mockup'ı: dört yön (2026-12-28, dal `claude/peaceful-maxwell-siy8mt`, sahibin isteği: "bunun için örnek mockuplar yap tuvale 3-4 farklı yön göster")
+- **Durum:** `IN_PROGRESS` (yalnız tasarım, uygulama kodu değişmedi; sahibin yön seçmesi bekleniyor).
+- **Bulgu:** gönderi, etkinlik, oyun sonucu, grup kodu ve sohbet/topluluk davetindeki paylaş düğmeleri yalnız telefonun paylaşma ekranını açıyor (`Share.share`; webde gönderi bağlantısı kopyalanır). Uygulama içi sohbete gönderme yok. Listedeki gönderi kartında görünen bir paylaş düğmesi de yok, yalnız basılı tutma menüsünde.
+- **Tuval:** https://claude.ai/artifact/D1Mbye6fP6poH5LxageUAM (sahibine özel). A kişi seçilen alt pencere, B kartın içinde tek dokunuşluk şerit, C tam sayfa liste, D "Nereye?" (sohbet, akış, topluluk, oda); ayrıca sohbetteki kartlar (gönderi, etkinlik, oyun sonucu, göremeyen kişi).
+- **Doğrulama:** ekranlar masaüstünde görüntülendi, yüklenen resimler bu kontrolde görünmedi. Telefonda denenmedi.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-28 (yüz yirmi beşinci kayıt)
 - **Görev:** Alt pencereler kayıyor ve çekerek kapanıyor (bölüm 10gm).
