@@ -82,6 +82,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Gönderi kartı her yerde aynı (2026-12-28, bölüm 10gk):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
 - **Kullanım koşulları (2026-12-28, bölüm 10gg):** taslak yayında; sahibin okuması, işleten adı ve iletişim adresi eklenmesi gerekiyor.
 - **"Odam" kaldırıldı, tek ev "Evim" (2026-12-28, bölüm 10gf):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda ve bir arkadaşla ev ziyareti denenmesi gerekiyor.
 - **Özel sinema odasında YouTube ve kendi düğmelerimiz (2026-12-27, bölüm 10ga, 10gb):** `CODE_COMPLETE`, 10ga yayında, 10gb için sahip birleştirmeyi onayladı; telefonda önce iki şey denenmeli: odanın içinde YouTube'da gezinme, videonun sesli ve takılmadan oynaması.
@@ -2271,7 +2272,21 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Denendi:** `npm test` 3201 geçti, 0 kaldı; `tsc` temiz; ESLint 0 hata; yerel Postgres'te 21 denetim geçti; web derlemesi taklit sunucuyla headless Chromium'da: koyu/açık tema, tr/en, 375x667, 390x844, 430x932, arkadaşsız hâl, eski veritabanı hâli.
 - **Denenmedi:** iPhone ve Android; 3B görüntünün ana sayfadaki kare hızı, belleği, ısınması; gerçek iki hesapla kapı çalma bu ekrandan.
 
-## 10gk. Ev, arsa, apartman ve taşınma denetimi (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin isteği: "her olayı her detayı hesapla, her kombinasyonu uygula, bana hata bul")
+## 10gk. Gönderi kartı her yerde aynı (2026-12-28, dal `claude/serene-cori-ixfhzu`, sahibin isteği ve birleştirme onayı: "Gönderi kartları her zaman etiket sayfası da dahil ana sayfadaki gibi olsun, bunu kural olarak da ekle", "Bitirince merge et")
+- **Durum:** `CODE_COMPLETE`; veri tarafı değişmedi (`BACKEND_CONNECTED`, migration yok). Telefonda **denenmedi**. Kural: RULES.md C.14.
+- **Değişen:** profilim (3'lü kareler), başkasının profili (2'li kareler), topluluk gönderileri (fotoğraf üstte, düğmesiz) ve etiket sayfası (ilk üç fotoğraf kare, kartlar düğmesiz) artık ana sayfadaki kartı gösterir: yazar, zaman ve yer, yazı, fotoğraf, beğeni ve yorum. Topluluk sayfasında da topluluğun adı ve görünürlük simgesi yazar.
+- **Kod:** `PostCard`'ın görünüm seçenekleri (`variant`, `place`, `mediaFirst`, `quiet`) ve `PostGrid` silindi; her liste `PostList` ile çizilir. `PostCard` artık modül dışına açılmıyor. Yalnız gönderinin kendi sayfası (`detail`) farklı.
+- **Denendi:** `tsc` temiz; `npm test` 3204 geçti, 0 kaldı (3 yeni: `social/__tests__/postLook.test.ts`, kuralı korur); `i18n:check` 63/63; `src/features/social` ESLint 0 hata; web derlemesi taklit sunucuyla headless Chromium'da (390x844, tr, koyu tema): beş sayfada aynı gönderi aynı ölçüde çıktı.
+- **Denenmedi:** iPhone ve Android; açık tema, İngilizce ve video gönderisi bu sayfalarda ayrıca açılmadı (kart ana sayfadakiyle aynı bileşen).
+
+## 10gl. Rüzgâr Kuryeleri'nin kapağı öbür oyunlar gibi (2026-12-28, dal `claude/dazzling-feynman-0yxwxf`, sahibin isteği ve birleştirme onayı: "Bitirince merge et")
+- **Durum:** `UI_ONLY`, telefonda **denenmedi**.
+- **Sorun:** kapak oyunun içinden kare bir fotoğraftı; kartın üstünde arka planıyla duruyordu. 38 kapağın saydamlığı ölçüldü: yalnız bu bozuktu.
+- **Çözüm:** kurye ve uçan kayağı Blender'da 3D oyuncak olarak çizildi (`docs/design/renkli-mockup/models.py`, `subway`), saydam zeminli `assets/art/covers/subway.webp` (24 KB). Aynı dosya kapağın kullanıldığı her yerde görünür (Oyunlar, telefonda oyna, mağaza, davet, geçmiş, grup, oyun sayfası). `tools/subway/pictures/take.mjs` artık kapağın üstüne yazmaz.
+- **Test:** her kapağın saydam zeminli olduğunu denetleyen test (eski resimle kaldığı görüldü). `npm test` 3202 geçti, 0 kaldı; `tsc` temiz.
+- **Denenmedi:** telefon; kart uygulama içinde açılmadı, resim yalnız kart renginin üstünde ve kart boyunda görüldü.
+
+## 10gm. Ev, arsa, apartman ve taşınma denetimi (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin isteği: "her olayı her detayı hesapla, her kombinasyonu uygula, bana hata bul")
 - **Durum:** yalnız denetim. Uygulama kodu ve veritabanı **değişmedi**; aşağıdaki hataların hiçbiri düzeltilmedi, sahibin kararı bekleniyor.
 - **Nasıl:** bütün migration'ların uygulandığı yerel Postgres 16'da 10 durum x 17 eylem (170 kombinasyon, ret edilen hiçbir işlem para almadı ya da yer değiştirmedi); 4 x 3000 rastgele adım ve 17 değişmez kural; 12 kullanıcıyla 35 sn aynı anda işlem; aynı veritabanına bağlı web derlemesinde telefon boyutunda altı hesapla ekranlar. Mevcut testler: homes 60, land 87, buildings 74, home_street 21, harita ve ev birim testleri 143: hepsi geçti (bu hataları görmüyorlar).
 - **Sağlam:** aynı yere iki kişi giremiyor, bir kişinin iki yeri olmuyor, boş ya da yöneticisiz bina kalmıyor, cüzdan deftere uyuyor, eksi jeton yok.
@@ -2290,10 +2305,22 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulanması gerekiyor:** canlı veritabanındaki gerçek ev ve bina sayıları (okuma isteği yetki hatası verdi), telefon, gerçek hesaplar.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-28 (yüz yirmi üçüncü kayıt)
-- **Görev:** Ev, arsa, apartman ve taşınma denetimi (bölüm 10gk); kod değişmedi.
+- **Tarih:** 2026-12-28 (yüz yirmi beşinci kayıt)
+- **Görev:** Ev, arsa, apartman ve taşınma denetimi (bölüm 10gm); kod değişmedi.
 - **Önemli dosyalar:** `supabase/migrations/20270113000000_buildings.sql`, `src/features/map/components/`
-- **Son durum:** bölüm 10gk; bulunan hatalar düzeltilmedi, sahibin kararı bekleniyor.
+- **Son durum:** bölüm 10gm; bulunan hatalar düzeltilmedi, sahibin kararı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz yirmi dördüncü kayıt)
+- **Görev:** Rüzgâr Kuryeleri'nin kapağı (bölüm 10gl).
+- **Önemli dosyalar:** `assets/art/covers/subway.webp`, `docs/design/renkli-mockup/models.py`, `src/core/theme/__tests__/colorful.test.ts`
+- **Son durum:** bölüm 10gl; sahibin birleştirme onayı var, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz yirmi üçüncü kayıt)
+- **Görev:** Gönderi kartı her yerde ana sayfadaki gibi (bölüm 10gk).
+- **Önemli dosyalar:** `src/features/social/components/{PostCard,PostList,UserPostsSection}.tsx`, `src/features/social/screens/{TagScreen,CommunityPostsScreen}.tsx`, `RULES.md` C.14
+- **Son durum:** bölüm 10gk; sahibin birleştirme onayı var, telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz yirmi ikinci kayıt)

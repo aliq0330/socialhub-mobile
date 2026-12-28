@@ -158,7 +158,6 @@ export default {
     newPost: 'Gönderi paylaş',
     titleMine: 'Gönderilerim',
     new: 'Yeni',
-    openPost: 'Gönderiyi aç',
   },
   community: {
     title: 'Gönderiler',

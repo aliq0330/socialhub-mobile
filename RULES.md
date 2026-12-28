@@ -64,6 +64,9 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 11. **Name (2026-12-27, owner's decision):** the app is called **Catpa** wherever a person reads it (texts, permission questions, icon label, signs in the games). `socialhub` stays only in technical ids: repository, Expo slug and scheme, bundle id, Cloudflare workers, database ids, translation keys. Do not rename those without the owner's request.
 12. **Paid services (2026-12-27, owner's words):** nothing that spends the owner's credits or money (Meshy and the like) is started without asking first, with the price.
 13. **Full-screen 3D views measure their own area (2026-12-28):** the size comes from the root's `onLayout` (`useScreenArea`, `src/shared/hooks`), never from `useWindowDimensions` alone: on some Android phones the window size leaves out the system bars and an empty strip stays at the bottom.
+14. **A post looks the same everywhere (2026-12-28, owner's request):** the card of the Home tab is the only look of a post in a list: author, time and place, text, photo, like and comment
+    buttons. Profiles (mine and others'), communities, tag pages and every future list draw posts through `PostList` (`src/features/social/components/`): no tiles, no compact or "quiet"
+    variant, no option on `PostCard` that changes its look. A change to the card changes it everywhere at once. Only the post's own page (`detail`) differs. Kept by `social/__tests__/postLook.test.ts`.
 
 ## D. Database
 1. One Supabase project exists and it is production; there is no staging. Every migration is additive and idempotent where possible and ships with a rollback file
