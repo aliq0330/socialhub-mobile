@@ -28,7 +28,7 @@ import { isHintTopic, parseTopic } from '../../../src/core/relay/topics.ts';
 import type { MovePacket } from '../../../src/features/world/engine/protocol.ts';
 import type { ControlEvent } from '../../../src/features/world/engine/ports.ts';
 
-import { roomAccess, topicAccess, type AccessEnv } from './access.ts';
+import { roomAccess, roomRole, topicAccess, type AccessEnv } from './access.ts';
 import { take, type Buckets } from './limits.ts';
 
 export { Topic } from './topic.ts';
@@ -58,6 +58,11 @@ const STALE_MS = 45_000;
 const SWEEP_MS = 20_000;
 const CHECKS_PER_SWEEP = 20;
 const RECHECK_MS = 60_000;
+/** Spectators get the movement of the room in one frame this often. */
+const WATCH_MS = 500;
+/** Emotes of one spectator. */
+const CHEER_PER_SECOND = 0.7;
+const CHEER_BURST = 4;
 
 interface Meta {
   id: string;
@@ -67,6 +72,8 @@ interface Meta {
   j: number;
   /** When the membership was last confirmed. */
   c: number;
+  /** A spectator: without a body, seen by nobody. */
+  w?: true;
 }
 
 /** Somebody whose app went to the background: their character stays where they stood until `until`. Kept in storage (`w:<user>`), so it survives sleep. */
@@ -126,7 +133,8 @@ export default {
     const userId = token && userIdOfToken(token);
     if (!token || !userId) return new Response('unauthorized', { status: 401 });
     // The user id is only believed because Supabase accepts the same token here.
-    const access = topic ? await topicAccess(env, token, name, topic, userId) : await roomAccess(env, token, name);
+    const role = topic ? null : await roomRole(env, token, name);
+    const access = role === 'in' || role === 'watch' ? 'yes' : (role ?? (await topicAccess(env, token, name, topic!, userId)));
     if (access !== 'yes') return new Response(REFUSED[access][0], { status: REFUSED[access][1] });
 
     // Only this Worker can reach the objects, so they trust these headers.
@@ -136,6 +144,7 @@ export default {
       return env.TOPICS.get(env.TOPICS.idFromName(name)).fetch('https://topic/join', { headers });
     }
     headers.set('x-room', name);
+    if (role === 'watch') headers.set('x-watch', '1');
     headers.set('x-epoch', url.searchParams.get('e') ?? '0');
     return env.ROOMS.get(env.ROOMS.idFromName(name)).fetch('https://room/join', { headers });
   },
@@ -148,6 +157,12 @@ export class Room implements DurableObject {
   private readonly buckets: Buckets = new Map();
   private readonly asks: Buckets = new Map();
   private readonly away = new Map<string, Away>();
+  private readonly cheers: Buckets = new Map();
+  /** Where everybody was last, for spectators who come. Lost when the object sleeps: then they are asked (`q`). */
+  private readonly last = new Map<string, MovePacket>();
+  /** Movement the spectators have not got yet. */
+  private readonly pending = new Map<string, MovePacket>();
+  private pace: ReturnType<typeof setTimeout> | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     this.ctx = ctx;
@@ -170,13 +185,17 @@ export class Room implements DurableObject {
     const [client, server] = [pair[0], pair[1]];
     const now = Date.now();
     const epoch = Number(h.get('x-epoch'));
-    const meta: Meta = { id: crypto.randomUUID(), u: userId, room: h.get('x-room') ?? '', e: Number.isSafeInteger(epoch) ? epoch : 0, j: now, c: now };
+    const meta: Meta = { id: crypto.randomUUID(), u: userId, room: h.get('x-room') ?? '', e: Number.isSafeInteger(epoch) ? epoch : 0, j: now, c: now, ...(h.get('x-watch') ? { w: true as const } : {}) };
     // Accepted before anything is awaited: a sweep that runs meanwhile sees the socket and does not clear the storage.
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment(meta);
     await this.ctx.storage.put(`t:${meta.id}`, h.get('x-token') ?? '');
     await this.endAway(userId);
-    this.announce();
+    if (meta.w) this.welcome(server);
+    else {
+      this.announce();
+      this.send(server, frame('v', this.watchers().length));
+    }
     // Those who are away send nothing themselves: the newcomer hears from the room where they stand.
     for (const a of this.waiting()) this.send(server, frame('m', a.packet));
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(now + SWEEP_MS);
@@ -189,7 +208,13 @@ export class Room implements DurableObject {
     if (!take(this.buckets, meta.id, RATE_PER_SECOND, BURST)) return this.drop(ws, CLOSE_TOO_FAST, 'too fast');
     const f = readClientFrame(message, meta.u);
     if (!f) return;
-    if (f.kind === 'm' || f.kind === 'e') return this.relay(ws, frame(f.kind, f.packet));
+    if (meta.w) {
+      // No body to move and nothing to say about the room: an emote now and then.
+      if (f.kind === 'e' && take(this.cheers, meta.id, CHEER_PER_SECOND, CHEER_BURST)) this.relay(ws, frame('g', f.packet));
+      if (f.kind !== 'a') return;
+    }
+    if (f.kind === 'm') return this.moved(ws, f.packet);
+    if (f.kind === 'e') return this.relay(ws, frame('e', f.packet));
     if (f.kind === 'w') return this.goAway(ws, meta, f.packet);
     const asksDatabase = f.kind === 'a' || f.event.type === 'kicked' || f.event.type === 'room_closed';
     if (asksDatabase && !take(this.asks, meta.id, ASK_PER_SECOND, ASK_BURST)) return;
@@ -237,6 +262,45 @@ export class Room implements DurableObject {
     return out;
   }
 
+  private watchers(): { ws: WebSocket; meta: Meta }[] {
+    return this.open().filter((s) => s.meta.w);
+  }
+
+  /** A spectator comes: who is here, where they stand, and one more is counted. */
+  private welcome(ws: WebSocket): void {
+    const bodies = this.open().filter((s) => !s.meta.w);
+    this.send(ws, frame('p', presenceOf(bodies.map((s) => s.meta), this.waiting())));
+    const known = bodies.flatMap((s) => this.last.get(s.meta.u) ?? []);
+    if (known.length > 0) this.send(ws, frame('n', known));
+    for (const s of bodies) if (!this.last.has(s.meta.u)) this.send(s.ws, frame('q', 1));
+    this.count();
+  }
+
+  private count(without?: WebSocket): void {
+    const all = this.open().filter((s) => s.ws !== without);
+    const data = frame('v', all.filter((s) => s.meta.w).length);
+    for (const s of all) this.send(s.ws, data);
+  }
+
+  /** Players see every step at once, spectators a picture of the whole room twice a second. */
+  private moved(from: WebSocket, packet: MovePacket): void {
+    this.last.set(packet.u, packet);
+    const data = frame('m', packet);
+    let watched = false;
+    for (const s of this.open()) {
+      if (s.meta.w) watched = true;
+      else if (s.ws !== from) this.send(s.ws, data);
+    }
+    if (!watched) return;
+    this.pending.set(packet.u, packet);
+    this.pace ??= setTimeout(() => {
+      this.pace = null;
+      const all = frame('n', [...this.pending.values()]);
+      this.pending.clear();
+      for (const s of this.watchers()) this.send(s.ws, all);
+    }, WATCH_MS);
+  }
+
   private waiting(): Away[] {
     const now = Date.now();
     return [...this.away.values()].filter((a) => a.until > now);
@@ -248,7 +312,7 @@ export class Room implements DurableObject {
       const now = Date.now();
       const a: Away = { u: meta.u, e: meta.e, j: meta.j, room: meta.room, token: '', until: now + AWAY_MS, packet };
       this.away.set(meta.u, a);
-      this.relay(ws, frame('m', packet));
+      this.moved(ws, packet);
       a.token = (await this.ctx.storage.get<string>(`t:${meta.id}`)) ?? '';
       // They may have come back while the token was read.
       if (this.away.get(meta.u) === a) {
@@ -267,6 +331,7 @@ export class Room implements DurableObject {
   private release(id: string): void {
     this.buckets.delete(id);
     this.asks.delete(id);
+    this.cheers.delete(id);
   }
 
   private send(ws: WebSocket, data: string): void {
@@ -283,7 +348,8 @@ export class Room implements DurableObject {
 
   private announce(without?: WebSocket): void {
     const sockets = this.open().filter((s) => s.ws !== without);
-    const data = frame('p', presenceOf(sockets.map((s) => s.meta), this.waiting()));
+    const data = frame('p', presenceOf(sockets.filter((s) => !s.meta.w).map((s) => s.meta), this.waiting()));
+    for (const u of [...this.last.keys()]) if (!sockets.some((s) => s.meta.u === u && !s.meta.w)) this.last.delete(u);
     for (const s of sockets) this.send(s.ws, data);
   }
 
@@ -315,7 +381,10 @@ export class Room implements DurableObject {
   }
 
   private async recheck(ws: WebSocket, meta: Meta): Promise<void> {
-    const access = await this.access(meta);
+    const token = await this.ctx.storage.get<string>(`t:${meta.id}`);
+    const role = token ? await roomRole(this.env, token, meta.room) : 'unknown';
+    // From the spectators into the room or back: the phone comes again as what it is now.
+    const access = role === 'in' || role === 'watch' ? ((role === 'watch') === !!meta.w ? 'yes' : 'no') : role;
     if (access === 'no') this.drop(ws, CLOSE_NOT_MEMBER, 'removed');
     else if (access === 'expired') this.drop(ws, CLOSE_TOKEN_EXPIRED, 'token expired');
     // `unknown` (Supabase not reachable) keeps the person in: it is asked again at the next sweep.
@@ -333,7 +402,7 @@ export class Room implements DurableObject {
       this.release(meta.id);
       this.ctx.waitUntil(this.ctx.storage.delete(`t:${meta.id}`));
     }
-    this.announce(ws);
+    if (meta?.w) this.count(ws); else this.announce(ws);
   }
 
   private async forget(ws: WebSocket): Promise<void> {
@@ -347,6 +416,6 @@ export class Room implements DurableObject {
       this.release(meta.id);
       await this.ctx.storage.delete(`t:${meta.id}`);
     }
-    this.announce(ws);
+    if (meta?.w) this.count(ws); else this.announce(ws);
   }
 }

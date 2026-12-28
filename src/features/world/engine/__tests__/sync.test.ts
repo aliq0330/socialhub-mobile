@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { createPlayerState } from '../movement.ts';
 import { PROTOCOL_VERSION, encodeMove, isEmotePacket, isMovePacket } from '../protocol.ts';
 import { createBuiltInLayoutRegistry } from '../registry.ts';
-import { MoveReceiver, MoveSender, moveIntervalForRoomSize } from '../sync.ts';
+import { MoveReceiver, MoveSender } from '../sync.ts';
 
 const layout = createBuiltInLayoutRegistry().get('park')!;
 const me = createPlayerState('me', { x: 0, z: 0, rot: 0 });
@@ -26,7 +26,7 @@ describe('protocol', () => {
 });
 
 describe('MoveSender', () => {
-  it('throttles to the configured interval while moving (12.5 Hz default)', () => {
+  it('throttles to the configured interval while moving (four a second)', () => {
     const s = new MoveSender(1);
     let sent = 0;
     let x = 0;
@@ -34,14 +34,14 @@ describe('MoveSender', () => {
       x += 0.05;
       if (s.poll(t, { ...me, x, movement: 'walk' })) sent += 1;
     }
-    assert.ok(sent >= 11 && sent <= 14, `sent ${sent} in 1 s`);
+    assert.ok(sent >= 3 && sent <= 5, `sent ${sent} in 1 s`);
   });
 
   it('stops sending when standing still, apart from a slow keep-alive', () => {
     const s = new MoveSender(1);
     let sent = 0;
-    for (let t = 0; t < 5000; t += 16) if (s.poll(t, me)) sent += 1;
-    assert.ok(sent <= 6, `sent ${sent} in 5 s idle`);
+    for (let t = 0; t < 50_000; t += 16) if (s.poll(t, me)) sent += 1;
+    assert.ok(sent <= 6, `sent ${sent} in 50 s idle`);
     assert.ok(sent >= 4, 'keep-alive');
   });
 
@@ -56,20 +56,22 @@ describe('MoveSender', () => {
   it('numbers packets increasingly and restarts under a new epoch', () => {
     const s = new MoveSender(1);
     const a = s.poll(0, me)!;
-    const b = s.poll(2000, me)!;
+    const b = s.poll(12_000, me)!;
     assert.ok(b.s > a.s);
     s.newEpoch(2);
     const c = s.poll(2100, me)!;
     assert.deepEqual([c.e, c.s], [2, 1]);
   });
 
-  it('interval is configurable but never below ~30 Hz', () => {
+  it('the interval is configurable, and only a sharp turn does not wait for it', () => {
     const s = new MoveSender(1, { intervalMs: 200 });
     s.poll(0, me);
     assert.equal(s.poll(150, { ...me, x: 1 }), null);
     assert.ok(s.poll(210, { ...me, x: 1 }));
-    s.setIntervalMs(1);
-    assert.equal(s.options.intervalMs, 33);
+    assert.equal(s.poll(280, { ...me, x: 2 }), null);
+    s.poll(420, { ...me, x: 3, movement: 'walk' }, true);
+    assert.equal(s.poll(540, { ...me, x: 3.1, rot: 0.2, movement: 'walk' }), null);
+    assert.ok(s.poll(541, { ...me, x: 3.1, rot: 1.5, movement: 'walk' }));
   });
 });
 
@@ -123,27 +125,5 @@ describe('MoveReceiver', () => {
     r.accept(mk('a', 5, 100), 0, known);
     r.forget('a');
     assert.ok(r.accept(mk('a', 1, 1), 10, known));
-  });
-});
-
-describe('moveIntervalForRoomSize', () => {
-  it('keeps 12.5 Hz (80 ms) for every room up to 25 players', () => {
-    for (const n of [1, 2, 10, 25]) assert.equal(moveIntervalForRoomSize(n), 80);
-  });
-
-  it('slows big rooms down, in steps', () => {
-    assert.equal(moveIntervalForRoomSize(26), 100);
-    assert.equal(moveIntervalForRoomSize(40), 100);
-    assert.equal(moveIntervalForRoomSize(41), 125);
-    assert.equal(moveIntervalForRoomSize(50), 125);
-  });
-
-  it('never goes below the 33 ms floor of MoveSender.setIntervalMs, and never speeds up with size', () => {
-    let last = 0;
-    for (let n = 1; n <= 60; n += 1) {
-      const ms = moveIntervalForRoomSize(n);
-      assert.ok(ms >= 33 && ms >= last, `size ${n}`);
-      last = ms;
-    }
   });
 });

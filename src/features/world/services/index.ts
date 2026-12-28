@@ -10,7 +10,7 @@ import { CloudflareRelayTransport } from './cloudflare/relayTransport.ts';
 import { DemoAdminService, DemoChatService, DemoEventsService, DemoExtrasService, DemoWorld } from './mock/demoWorld';
 import { postgresChanges, RoomAvatarCache, SupabaseChatService, SupabaseEventsService, SupabaseRealtimeTransport, SupabaseRoomService } from './supabase';
 import { selectMovementProvider } from './transportProvider.ts';
-import type { RoomAdminService, RoomChatService, RoomExtrasService, WorldEventsService } from './types';
+import type { RoomAdminService, RoomChatService, RoomExtrasService, RoomSeatsService, WorldEventsService } from './types';
 
 export type WorldMode = 'live' | 'demo';
 
@@ -20,6 +20,8 @@ export interface WorldServices {
   rooms: WorldRoomService;
   admin: RoomAdminService;
   extras: RoomExtrasService;
+  /** Talking seats and spectators; the demo has none. */
+  seats: RoomSeatsService | null;
   chat: RoomChatService;
   events: WorldEventsService;
   /** Loads avatars of the people in a room (live mode only). */
@@ -66,6 +68,7 @@ export function getWorldServices(mode: WorldMode, userId: string): WorldServices
       rooms,
       admin: rooms,
       extras: rooms,
+      seats: rooms,
       chat: new SupabaseChatService(client, createLive(client, postgresChanges(client))),
       events: new SupabaseEventsService(client),
       avatars: new RoomAvatarCache(client),
@@ -80,6 +83,7 @@ export function getWorldServices(mode: WorldMode, userId: string): WorldServices
       rooms: new MockRoomService(world.backend, MOCK_PLAYER(userId)),
       admin: new DemoAdminService(world),
       extras: new DemoExtrasService(world),
+      seats: null,
       chat: new DemoChatService(world, userId),
       events: new DemoEventsService(world, userId),
       avatars: null,

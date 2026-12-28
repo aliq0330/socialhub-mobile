@@ -1,8 +1,10 @@
 import { AnimationController } from './animation.ts';
-import { DEFAULT_INTERPOLATION, SnapshotBuffer, type InterpolationOptions } from './interpolation.ts';
+import { ROOM_INTERPOLATION, SnapshotBuffer, type InterpolationOptions } from './interpolation.ts';
 import { RemoteEmoteLimiter, type PlayerAnimation } from '../../../shared/venue/emotes.ts';
+import { normalizeAngle, shortestAngleDelta, WALK_SPEED } from './movement.ts';
 import type { PresenceMember } from './ports.ts';
-import type { MovementState, PlayerInfo, PlayerState } from './types.ts';
+import { alongRoute } from './route.ts';
+import type { MovementState, PlayerInfo, PlayerState, Vec2 } from './types.ts';
 import { translate } from '../../../core/i18n/translate.ts';
 
 export interface RemotePlayer {
@@ -16,7 +18,14 @@ export interface RemotePlayer {
   anim: AnimationController;
   lastEmote: { id: string; at: number } | null;
   away: boolean;
+  /** They walk by themselves: the way from where they set off, and when. */
+  route: { points: Vec2[]; at: number } | null;
+  /** Where they were drawn last. */
+  drawn: { x: number; z: number; rot: number; at: number } | null;
 }
+
+/** How quickly somebody on an announced way turns round a corner (per second). */
+const TURN_RATE = 9;
 
 export interface RenderPlayer extends PlayerState {
   /** Reaction shown above the head (an emote id with `kind: 'reaction'`). */
@@ -25,12 +34,17 @@ export interface RenderPlayer extends PlayerState {
   isSelf: boolean;
   /** Their app is in the background: they stand here until they return. */
   away?: boolean;
+  /** A spectator on their own phone: only they see themselves, transparent. */
+  ghost?: boolean;
 }
 
 /** Placeholder identity shown until the roster has the real name (never blocks rendering). */
 export function unknownPlayer(userId: string): PlayerInfo {
   return { userId, displayName: translate('multiplayer.unknownPlayer.player'), username: '', avatarUrl: null, isHost: false, isModerator: false, muted: false };
 }
+
+/** A packet from nearer than this goes on from where the person is on the screen; from farther away they jump. */
+const SEEN_NEAR = 3;
 
 /** Remote players of the room: roster info, interpolation buffer, animation, emote spam limits. */
 export class PlayerManager {
@@ -39,7 +53,7 @@ export class PlayerManager {
   private readonly interp: Partial<InterpolationOptions>;
   private readonly selfId: string;
 
-  constructor(selfId: string, interp: Partial<InterpolationOptions> = DEFAULT_INTERPOLATION) {
+  constructor(selfId: string, interp: Partial<InterpolationOptions> = ROOM_INTERPOLATION) {
     this.selfId = selfId;
     this.interp = interp;
   }
@@ -93,6 +107,8 @@ export class PlayerManager {
           anim: new AnimationController(),
           lastEmote: null,
           away: m.away === true,
+          route: null,
+          drawn: null,
         });
         joined.push(m.userId);
       } else {
@@ -102,6 +118,8 @@ export class PlayerManager {
           // They rejoined (new session): drop the old trail so the avatar doesn't glide from the old spot.
           existing.epoch = m.epoch;
           existing.buffer.clear();
+          existing.route = null;
+          existing.drawn = null;
         }
       }
     }
@@ -119,10 +137,18 @@ export class PlayerManager {
     this.players.clear();
   }
 
-  applyMove(userId: string, state: { x: number; z: number; rot: number; movement: MovementState; seatId: string | null; level?: number }, now: number): void {
+  applyMove(userId: string, state: { x: number; z: number; rot: number; movement: MovementState; seatId: string | null; level?: number }, now: number, route: readonly Vec2[] | null = null): void {
     const p = this.players.get(userId);
     if (!p) return;
-    p.buffer.push({ at: now, x: state.x, z: state.z, rot: state.rot, moving: state.movement === 'walk' || state.movement === 'run' });
+    const seen = p.drawn && Math.hypot(p.drawn.x - state.x, p.drawn.z - state.z) < SEEN_NEAR ? p.drawn : null;
+    if (route) {
+      p.route = { points: [seen ?? { x: state.x, z: state.z }, ...route], at: now };
+      p.buffer.clear();
+    } else if (p.route) {
+      p.route = null;
+      if (seen) p.buffer.restart(now, seen.x, seen.z, seen.rot); else p.buffer.clear();
+    }
+    if (!route) p.buffer.push({ at: now, x: state.x, z: state.z, rot: state.rot, moving: state.movement === 'walk' || state.movement === 'run' });
     p.movement = state.movement;
     p.seatId = state.seatId;
     p.level = state.level ?? 0;
@@ -139,11 +165,21 @@ export class PlayerManager {
     return true;
   }
 
+  private walking(p: RemotePlayer, route: NonNullable<RemotePlayer['route']>, now: number): { x: number; z: number; rot: number; done: boolean } {
+    const at = alongRoute(route.points, (WALK_SPEED * (now - route.at)) / 1000);
+    if (!p.drawn) return at;
+    const turn = shortestAngleDelta(p.drawn.rot, at.rot) * (1 - Math.exp(-TURN_RATE * Math.max(0, now - p.drawn.at) / 1000));
+    return { ...at, rot: normalizeAngle(p.drawn.rot + turn) };
+  }
+
   render(now: number): RenderPlayer[] {
     const out: RenderPlayer[] = [];
     for (const [userId, p] of this.players) {
-      const pos = p.buffer.sample(now);
+      const way = p.route ? this.walking(p, p.route, now) : null;
+      const pos = way ?? p.buffer.sample(now);
       if (!pos) continue;
+      p.drawn = { x: pos.x, z: pos.z, rot: pos.rot, at: now };
+      if (way) p.movement = way.done ? 'idle' : 'walk';
       const animation: PlayerAnimation = p.anim.resolve(p.movement, now);
       out.push({ userId, x: pos.x, z: pos.z, rot: pos.rot, movement: p.movement, animation, seatId: p.seatId, ...(p.level ? { level: p.level } : {}), info: p.info, isSelf: false, reaction: p.anim.reaction(now), ...(p.away ? { away: true } : {}) });
     }

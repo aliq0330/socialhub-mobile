@@ -47,7 +47,7 @@ export class CloudflareRelayTransport implements WorldTransport {
     this.options = options;
   }
 
-  async open(roomId: RoomId, self: { userId: string; epoch: number }, handlers: TransportHandlers): Promise<void> {
+  async open(roomId: RoomId, self: { userId: string; epoch: number; watching?: boolean }, handlers: TransportHandlers): Promise<void> {
     // Read the generation before the first await: a close() that arrives while this is waiting must win.
     const closing = this.close();
     const generation = this.generation;
@@ -95,6 +95,10 @@ export class CloudflareRelayTransport implements WorldTransport {
       if (f.kind === 'm') handlers.onMove(f.packet);
       else if (f.kind === 'e') handlers.onEmote(f.packet);
       else if (f.kind === 'c') handlers.onControl(f.event);
+      else if (f.kind === 'n') for (const p of f.packets) handlers.onMove(p);
+      else if (f.kind === 'v') handlers.onWatchers?.(f.count);
+      else if (f.kind === 'g') handlers.onWatchEmote?.(f.packet);
+      else if (f.kind === 'q') handlers.onAsked?.();
       else {
         if (!this.joined) {
           this.joined = true;

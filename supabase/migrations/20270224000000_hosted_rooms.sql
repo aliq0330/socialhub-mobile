@@ -85,7 +85,8 @@ create or replace function public._room_changed(rid uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   update public.virtual_rooms set rev = rev + 1 where id = rid;
-  perform public._place_emit(rid, 'seats');
+  -- The whole row goes with the hint: fifty phones need not come and ask for it.
+  perform public._place_emit(rid, 'seats', jsonb_build_object('now', public._room_seats_json(rid, null) - 'me'));
 end;
 $$;
 
