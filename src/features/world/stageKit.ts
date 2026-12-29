@@ -10,3 +10,4 @@ export type { RenderPlayer } from './engine/playerManager';
 export type { RenderState, WorldEngine } from './engine/worldEngine';
 export { createPlayerState, seatToOffer, sitAt, standUp, stepPlayer } from './engine/movement';
 export { pinchZoom, tiltPitch, turnYaw } from '@/shared/venue/camera';
+export { findPath, isOpen } from './engine/pathfinding';

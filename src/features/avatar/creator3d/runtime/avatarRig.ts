@@ -48,6 +48,12 @@ export interface AvatarRig {
   cut(): void;
   /** Fetches a clip that is not among the everyday ones; answers how long it is. */
   ready(clip: string): Promise<number>;
+  /** More movements for this body, from another file of the same skeleton (`staff.glb`: who works in a venue). */
+  learn(file: FileRef): Promise<void>;
+  /** The head turns this far (radians, left is positive), softly; 0 looks ahead. */
+  look(yaw: number): void;
+  /** Where a hand is, in the world, in the pose of the last picture. False without a skeleton. */
+  hand(side: 'left' | 'right', out: THREE.Vector3): boolean;
   /** One of its clips, for a game that moves the body with its own mixer (`games/kit/stage/mover.ts`); such a game never calls `play`. */
   clip(name: string): THREE.AnimationClip | null;
   /** How fast the clip plays (1 = as recorded): keeps walking feet on the floor (`clipPace`). */
@@ -346,12 +352,18 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
   // ---- clips
   const hips = findHips(model);
   let headBone: THREE.Object3D | null = null;
+  const hands: { left: THREE.Object3D | null; right: THREE.Object3D | null; neck: THREE.Object3D | null } = { left: null, right: null, neck: null };
   model.traverse((n) => {
     if (!headBone && /Head$/.test(n.name)) headBone = n;
+    if (/LeftHand$/.test(n.name)) hands.left = n;
+    if (/RightHand$/.test(n.name)) hands.right = n;
+    if (/Neck$/.test(n.name)) hands.neck = n;
   });
+  let lookYaw = 0;
+  let looksTo = 0;
   const lm = FACE_LANDMARKS[sex];
   const eyeAboveHead = (lm.head.eyeY - lm.head.jointY) * scale;
-  const clips = await clipsOnce(sex, hips?.position.y ?? 0);
+  let clips = await clipsOnce(sex, hips?.position.y ?? 0);
   let pairs: ReadonlyMap<string, THREE.AnimationClip> | null = null;
   let fetching: Promise<void> | null = null;
   const fetchPairs = (): Promise<void> => {
@@ -429,6 +441,20 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
     applyLook(next) {
       face.apply(next);
     },
+    async learn(file) {
+      const gltf = await parseGlb(await bytesOnce(file));
+      clips = new Map([...clips, ...clipsFor(sex, gltf, hips?.position.y ?? 0)]);
+    },
+    look(yaw) {
+      looksTo = Math.max(-1.1, Math.min(1.1, yaw));
+    },
+    hand(side, out) {
+      const bone = hands[side];
+      if (!bone) return false;
+      bone.updateWorldMatrix(true, false);
+      bone.getWorldPosition(out);
+      return true;
+    },
     clip: (name) => clips.get(name) ?? null,
     update(dt, time) {
       if (action && shares.size > 1) {
@@ -450,6 +476,13 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
         }
       }
       mixer.update(dt);
+      lookYaw += (looksTo - lookYaw) * (1 - Math.exp(-5 * dt));
+      if (Math.abs(lookYaw) > 0.002) {
+        // the clips have just written both bones, so the turn is added afresh every picture
+        const head = headBone as THREE.Object3D | null;
+        hands.neck?.rotateY(lookYaw * 0.4);
+        head?.rotateY(lookYaw * (hands.neck ? 0.6 : 1));
+      }
       face.blink(blinker(dt));
       wings?.update(time);
       for (const cape of capes) cape.update(dt, time);

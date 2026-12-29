@@ -1,5 +1,5 @@
 """Tiling pictures and far views of the venues. python -I surfaces.py <download dir> <assets/venues> <work dir> [texture ...]
-With names only those tiling pictures are made. A picture with "bump" also gets <name>_n.jpg: normal (red, green), roughness (blue, its mean moved to one half).
+With names only those tiling pictures are made (sky:<name> makes one far view). A picture with "bump" also gets <name>_n.jpg: normal (red, green), roughness (blue, its mean moved to one half).
 "src": "own" pictures are drawn by own_surfaces.py.
 Tiling pictures: colour times ambient occlusion, brightness set to a fixed mean, small JPG. Far views: tone-mapped JPG for the app, the .hdr stays in <work dir> for the bake."""
 import json, os, sys
@@ -45,13 +45,14 @@ for name, t in json.load(open(f'{here}/textures.json')).items():
     im.save(f'{out}/textures/{name}.jpg', quality=78, optimize=True)
     total += os.path.getsize(f'{out}/textures/{name}.jpg')
 print('textures KB', total // 1024)
-if names:
+far = [n[4:] for n in names if n.startswith('sky:')]
+if names and not far:
     raise SystemExit
 
 os.makedirs(f'{out}/art', exist_ok=True)
 total = 0
 for name, t in json.load(open(f'{here}/art.json')).items():
-    if name.startswith('_'):
+    if name.startswith('_') or far:
         continue
     im = Image.open(f"{src}/art/{t['id']}.jpg").convert('RGB')
     im.thumbnail((t['size'], t['size']), Image.LANCZOS)
@@ -62,7 +63,7 @@ print('art KB', total // 1024)
 import bpy  # reads the .hdr files
 total = 0
 for name, t in json.load(open(f'{here}/skies.json')).items():
-    if name.startswith('_'):
+    if name.startswith('_') or (far and name not in far):
         continue
     img = bpy.data.images.load(f"{src}/hdr/{t['ref']}.4k.hdr")
     w, h = img.size

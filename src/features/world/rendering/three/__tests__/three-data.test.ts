@@ -183,6 +183,10 @@ describe('name tags in a crowd', () => {
     assert.equal(out.find((t) => t.id === 'near')!.y, 302);
     assert.ok(out.find((t) => t.id === 'far')!.y <= 302 - TAG_HEIGHT);
     assert.equal(out.some((t) => t.id === 'high'), false);
+    // who speaks keeps a tag, below the buttons
+    const speaks = arrangeTags([{ ...tag('high', 100, 90, 3), say: 'Hello' }], 112);
+    assert.equal(speaks.length, 1);
+    assert.ok(speaks[0]!.y > 112);
     const crowd = arrangeTags(Array.from({ length: 12 }, (_, i) => tag(`p${i}`, 100 + i, 300, i)), 0);
     for (const a of crowd) for (const b of crowd) if (a !== b) assert.ok(Math.abs(a.y - b.y) >= TAG_HEIGHT);
     assert.ok(crowd.length >= 3);

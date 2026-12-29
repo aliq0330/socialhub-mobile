@@ -12,6 +12,8 @@ import { sceneClock } from '../threeShared.ts';
 export interface VenueUniforms {
   [name: string]: { value: unknown };
   uClock: { value: number };
+  /** What to add to the clock for the seconds since midnight on the phone: the clocks on the walls tell the real time. */
+  uDay: { value: number };
   uEnv: { value: THREE.Texture | null };
   uEnvAt: { value: THREE.Vector3 };
   uEnvMin: { value: THREE.Vector3 };
@@ -21,6 +23,8 @@ export interface VenueUniforms {
   uExposure: { value: number };
   uFog: { value: THREE.Vector4 };
   uFogFar: { value: number };
+  /** The player's head (three.js axes): what hangs between it and the camera dissolves. w = 0: nobody to look at (a film, a photograph). */
+  uHead: { value: THREE.Vector4 };
   /** Slow colour wash of stages and dance floors (linear, 0 = off). */
   uPulse: { value: THREE.Vector3 };
 }
@@ -28,6 +32,7 @@ export interface VenueUniforms {
 export function venueUniforms(): VenueUniforms {
   return {
     uClock: sceneClock,
+    uDay: { value: 0 },
     uEnv: { value: null },
     uEnvAt: { value: new THREE.Vector3(0, 1.6, 0) },
     uEnvMin: { value: new THREE.Vector3(-10, 0, -10) },
@@ -37,9 +42,23 @@ export function venueUniforms(): VenueUniforms {
     uExposure: { value: 1 },
     uFog: { value: new THREE.Vector4(0, 0, 0, 1e6) },
     uFogFar: { value: 1e6 + 1 },
+    uHead: { value: new THREE.Vector4(0, 0, 0, 0) },
     uPulse: { value: new THREE.Vector3(0, 0, 0) },
   };
 }
+
+/** How much of a hanging lamp and its cable is there (0..1), seen from above: gone where it would stand between the camera and the player. */
+export const VEIL = /* glsl */ `
+uniform vec4 uHead;
+float veil(vec3 at) {
+  vec2 line = uHead.xz - cameraPosition.xz;
+  float along = clamp(dot(at.xz - cameraPosition.xz, line) / max(dot(line, line), 0.01), 0.0, 1.0);
+  // beyond the player it stays: the lamp over one's own table belongs into the picture
+  float beside = smoothstep(0.45, 0.95, distance(at.xz, cameraPosition.xz + line * along) + 2.0 * smoothstep(0.96, 1.0, along));
+  return mix(1.0, beside, uHead.w);
+}
+float grain() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); }
+`;
 
 const COMMON = /* glsl */ `
 precision highp float;
@@ -120,13 +139,16 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
-const SURFACE_FRAGMENT = COMMON + /* glsl */ `
+const SURFACE_FRAGMENT = COMMON + VEIL + /* glsl */ `
 uniform sampler2D uMap, uLight, uDir, uBump;
 uniform float uGloss, uRough, uMetal, uAlpha;
 uniform vec3 uPulse;
 varying vec2 vUv, vUv2;
 varying vec4 vC;
 void main() {
+  #ifdef HANGS
+    if (veil(vW) < grain()) discard;
+  #endif
   #ifdef GLOW
     vec3 g = toLinear(vC.rgb) * (vC.a * vC.a * 16.0);
     #ifdef MAP
@@ -204,11 +226,14 @@ export interface SurfaceSpec {
   metal: number;
   mirror: boolean;
   double?: boolean;
+  /** The cable of a lamp: it dissolves between the camera and the player. */
+  hangs?: boolean;
 }
 
 /** Walls, floors, joinery: a tiling picture, the baked light map and (when polished) the mirrored room. */
 export function surfaceMaterial(u: VenueUniforms, s: SurfaceSpec): THREE.ShaderMaterial {
   const defines: Record<string, string> = {};
+  if (s.hangs) defines.HANGS = '';
   if (s.kind === 'glow') defines.GLOW = '';
   if (s.kind === 'glass') defines.GLASS = '';
   if (s.map) defines.MAP = '';
@@ -284,7 +309,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
-const PROP_FRAGMENT = COMMON + /* glsl */ `
+const PROP_FRAGMENT = COMMON + VEIL + /* glsl */ `
 uniform sampler2D uMap, uDetail;
 uniform float uRough;
 varying vec2 vUv;
@@ -292,9 +317,12 @@ varying vec4 vC;
 varying vec3 vX;
 
 void main() {
+  #ifdef HANGS
+    if (veil(vW) < grain()) discard;
+  #endif
   #if defined(CUT) || defined(WIND)
     // a plant right before the camera dissolves, leaves and branches alike, so it never fills the screen
-    if (smoothstep(0.9, 2.2, distance(vW, cameraPosition)) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+    if (smoothstep(0.9, 2.2, distance(vW, cameraPosition)) < grain()) discard;
   #endif
   vec3 n = normalize(vN);
   #ifndef CUT
@@ -361,10 +389,13 @@ export interface PropSpec {
   wind: boolean;
   /** The light on every corner (light.bin). */
   corners: THREE.Texture | null;
+  /** A lamp that hangs into the room: it dissolves between the camera and the player. */
+  hangs?: boolean;
 }
 
 export function propMaterial(u: VenueUniforms, s: PropSpec): THREE.ShaderMaterial {
   const defines: Record<string, string> = {};
+  if (s.hangs) defines.HANGS = '';
   if (s.detail) defines.DETAIL = '';
   if (s.kind === 'cut') defines.CUT = '';
   if (s.kind === 'glass') defines.GLASS = '';

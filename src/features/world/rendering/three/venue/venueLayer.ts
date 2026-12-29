@@ -23,7 +23,7 @@ const SORT_EVERY = 6;
 const SORT_TURN = 0.05;
 const SORT_MOVE = 0.35;
 /** Light on people: never darker than this (linear), so faces and clothes stay readable in a night club or a cinema. */
-const MIN_LIGHT = 0.26;
+const MIN_LIGHT = 0.32;
 const MAX_LIGHT = 0.8;
 
 const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -34,7 +34,8 @@ export interface VenueLayer {
   space(): CameraSpace;
   open(layout: WorldLayout): void;
   /** Call once per picture, after the camera is placed. */
-  update(camera: THREE.PerspectiveCamera, level: QualityLevel): void;
+  /** `head`: where the player's head is, null when nobody has to be seen (a film, a photograph). */
+  update(camera: THREE.PerspectiveCamera, level: QualityLevel, head?: THREE.Vector3 | null): void;
   /** Turns the two lights that fall on people to the venue's own light at an engine position. `dt` seconds since the last picture. */
   light(x: number, z: number, hemi: THREE.HemisphereLight, sun: THREE.DirectionalLight, dt: number): void;
   /** The phone's memory runs short: the large pictures of the venue shown now become half as wide and high. */
@@ -89,7 +90,8 @@ export function createVenueLayer(scene: THREE.Scene, renderer: THREE.WebGLRender
 
   const load = async (layout: WorldLayout, mine: number) => {
     const stale = () => mine !== ticket;
-    const id = sceneIdFor(layout.venueId, new Date().getHours());
+    const at = new Date();
+    const id = sceneIdFor(layout.venueId, at.getHours() + at.getMinutes() / 60, at.getMonth());
     const files = await loadVenue(id, (done) => !stale() && set({ kind: 'loading', done: done * 0.8 }), stale);
     if (!files) return;
     for (let i = 0; i < files.textures.length; i += 1) {
@@ -135,8 +137,9 @@ export function createVenueLayer(scene: THREE.Scene, renderer: THREE.WebGLRender
         showPlain(layout);
       });
     },
-    update(camera, next) {
+    update(camera, next, head = null) {
       if (!venue) return;
+      venue.look(head);
       if (next !== level) {
         level = next;
         venue.setQuality(QUALITY[level]);

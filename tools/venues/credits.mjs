@@ -41,8 +41,10 @@ for (const f of fs.readdirSync(path.join(OUT, 'models'))) if (f.endsWith('.glb')
 
 const cell = (s) => String(s).replaceAll('|', '/').replace(/\s+/g, ' ').trim();
 const at = (kind, name) => [...where[kind].get(name)].join(', ');
+/** The same canal at sunset and at night, painted over the picture of the day by tools/venues/hours.py. */
+const HOURS = { 'canal-sunset': 'canal', 'canal-night': 'canal' };
 const need = (kind, name) => {
-  const s = sources[kind][name];
+  const s = sources[kind][HOURS[name] ?? name];
   if (!s) throw new Error(`${kind} ${name}: no source`);
   if (!LICENCE[s.licence]) throw new Error(`${kind} ${name}: licence ${s.licence}`);
   return s;
@@ -100,6 +102,8 @@ Drawn for this project (\`tools/venues/posters.py\`): ${drawn.map((t) => `\`${t}
 ${HEAD}
 ${names('skies').map((t) => row('skies', t)).join('\n')}
 
+The sunset and the night of the canal (\`canal-sunset\`, \`canal-night\`) were made from its picture by day (\`tools/venues/hours.py\`).
+
 ## Paintings (${painted.length})
 
 Public-domain works; pictures released as CC0 by the Art Institute of Chicago.
@@ -108,15 +112,15 @@ Public-domain works; pictures released as CC0 by the Art Institute of Chicago.
 | --- | --- | --- | --- | --- |
 ${painted.map((a) => { const p = paintings[art[a].id]; return `| \`${a}\` | [${cell(p[0])}](https://www.artic.edu/artworks/${art[a].id}) | ${cell(p[1])} | ${cell(p[2])} | ${at('art', a)} |`; }).join('\n')}
 
-## Music and films (${media.length})
+## Music, sounds and films (${media.length})
 
-The music was cut to length, levelled and coded again (\`public/media/\`, served by our own site); the films are streamed unchanged from the Internet Archive.
+The music and the sounds were cut to length, levelled and coded again (\`public/media/\`, served by our own site, and \`assets/venues/sounds/\`); the films are streamed unchanged from the Internet Archive.
 
 | Title and source | Author | Licence | Venue |
 | --- | --- | --- | --- |
 ${media.map((m) => `| [${cell(m[0])}](${m[3]}) | ${cell(m[1])} | ${LICENCE[m[2]]} | ${m[4]} |`).join('\n')}
 
-Posters and murals drawn for this project (\`tools/venues/posters.py\`): ${posters.map((p) => `\`${p}\``).join(', ')}.
+Posters, murals and boards drawn for this project (\`tools/venues/posters.py\`, \`chalk.py\`): ${posters.map((p) => `\`${p}\``).join(', ')}.
 `,
 );
 

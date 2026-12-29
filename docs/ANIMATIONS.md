@@ -7,6 +7,7 @@ people of Körebe.
 | Who | Built by | File |
 | --- | --- | --- |
 | The avatars (38 movements, six of them for weddings: `docs/PLACES.md` §7) | `tools/avatars/build_clips.py` | `assets/avatars/clips.glb` |
+| The café's barista (8 clips: greet, thank, talk, wipe, brew, carry standing and walking, serve; `docs/PLACES.md` §10) | `tools/avatars/build_staff.py` | `assets/avatars/staff.glb` |
 | Two avatars together (kiss, handshake, salsa, arm in arm; writing at a table) | `tools/avatars/build_pairs.py` | `assets/avatars/pairs.glb` |
 | Yakan Top, both avatars (24 clips) | `tools/games/dodgeball/build_clips.py` | `assets/games/dodgeball/clips.glb` |
 | Hırsız Polis, both avatars | `tools/games/copsrobbers/build_clips.py` | `assets/games/copsrobbers/clips.glb` |
@@ -26,6 +27,9 @@ The file is loaded only when a couple needs it (`AvatarRig.pairsOnce`), 2.2 MB. 
 `retarget.py` reads the FBX, measures every bone's turn in the world from the clip's own T-pose and puts it on the same bone of our model. Limbs that rest in
 another direction (an arm that hangs lower in the bind pose) are first swung to the clip's rest direction. Only turns and the hips' movement are written; bone
 lengths stay the model's own. Clips that travel are made "in place", their speed is written down so that the feet do not slide (`view/pace.ts`), and loops are closed.
+
+The repository has no waiter. `build_staff.py` therefore keeps the legs, hips and breath of the people in it (`male-standing-idle-01`, `male-hurried-walk`, `greeting-while-standing`, `being-thankful-while-standing`, `general-conversation`) and
+lays the arms of the work over them, solved from where the hand has to be: a cloth going round on the bar, a tray level on the palm, a cup set down in front of a guest. The file is loaded only where somebody works (`avatarRig.learn`), 204 KB.
 
 Look at the result before using it: `node tools/animations/sheet.mjs` draws a contact sheet of a file's clips.
 

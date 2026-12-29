@@ -29,6 +29,8 @@ export const VENUE_SCENES: Readonly<Record<string, SceneFiles>> = {
   courtroom: { scene: 'courtroom/scene.glb', light: 'courtroom/light.jpg', env: 'courtroom/env.jpg' },
   festival: { scene: 'festival/scene.glb', light: 'festival/light.jpg', env: 'festival/env.jpg' },
   'park-evening': { scene: 'park-evening/scene.glb', light: 'park-evening/light.jpg', env: 'park-evening/env.jpg' },
+  'cafe-sunset': { scene: 'cafe-sunset/scene.glb', light: 'cafe-sunset/light.jpg', env: 'cafe-sunset/env.jpg', dir: 'cafe-sunset/dir.jpg', corners: 'cafe-sunset/light.bin' },
+  'cafe-evening': { scene: 'cafe-evening/scene.glb', light: 'cafe-evening/light.jpg', env: 'cafe-evening/env.jpg', dir: 'cafe-evening/dir.jpg', corners: 'cafe-evening/light.bin' },
 };
 
 /** A model's mesh, its colours and its bumps (or the cut-out of leaves). */
@@ -311,6 +313,7 @@ export const VENUE_SURFACES: Readonly<Record<string, FileRef>> = {
   marbleblack: 'textures/marbleblack.jpg',
   marblegrey: 'textures/marblegrey.jpg',
   marblewhite: 'textures/marblewhite.jpg',
+  menuchalk: 'art/menuchalk.jpg',
   midwood: 'textures/midwood.jpg',
   nocturne: 'art/nocturne.jpg',
   oak: 'textures/oak.jpg',
@@ -378,10 +381,12 @@ export const VENUE_BUMPS: Readonly<Record<string, FileRef>> = {
 };
 
 /** Single pictures (paintings, posters, signs): they are shown once, never repeated. */
-export const VENUE_ART: ReadonlySet<string> = new Set(['apples', 'bedroom', 'boats', 'brook', 'cannons', 'canvas1', 'canvas2', 'canvas3', 'canvas4', 'cliff', 'clouds', 'heron', 'jatte', 'lilies', 'nocturne', 'pixelmural', 'poster1', 'poster2', 'poster3', 'poster4', 'poster5', 'poster6', 'rainyday', 'road', 'sisters', 'stacks', 'stoke', 'wave']);
+export const VENUE_ART: ReadonlySet<string> = new Set(['apples', 'bedroom', 'boats', 'brook', 'cannons', 'canvas1', 'canvas2', 'canvas3', 'canvas4', 'cliff', 'clouds', 'heron', 'jatte', 'lilies', 'menuchalk', 'nocturne', 'pixelmural', 'poster1', 'poster2', 'poster3', 'poster4', 'poster5', 'poster6', 'rainyday', 'road', 'sisters', 'stacks', 'stoke', 'wave']);
 
 export const VENUE_SKIES: Readonly<Record<string, FileRef>> = {
   canal: 'skies/canal.jpg',
+  'canal-night': 'skies/canal-night.jpg',
+  'canal-sunset': 'skies/canal-sunset.jpg',
   city: 'skies/city.jpg',
   clouds: 'skies/clouds.jpg',
   dusk: 'skies/dusk.jpg',
