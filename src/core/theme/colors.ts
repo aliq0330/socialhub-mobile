@@ -20,6 +20,30 @@ export interface PadColors {
   names: readonly string[];
 }
 
+/** One hour of the street on the Home tab. */
+export interface StreetLook {
+  /** From above to the roofs. */
+  sky: readonly [string, string, string];
+  /** The sun with its upper side, and the light around it or around the moon. */
+  orb: string; orbTop: string; halo: string;
+  cloud: string; star: string; bird: string;
+  /** The far town and its windows. */
+  town: string; panes: string;
+  /** The pavement with its joints and its edge. */
+  ground: string; joint: string; kerb: string;
+  pole: string; lamp: string;
+  smoke: string; firefly: string; flowers: readonly [string, string];
+}
+export type StreetColors = Readonly<Record<'morning' | 'noon' | 'golden' | 'dusk' | 'night', StreetLook>>;
+const SMALL = { star: '#FFFFFF', firefly: '#E6FF6B', flowers: ['#FF9F2E', '#8A5BFF'], smoke: '#FFFFFF' } as const;
+const STREET: StreetColors = {
+  morning: { ...SMALL, sky: ['#86C1F6', '#C3E0FB', '#FFE0D2'], orb: '#FFD873', orbTop: '#FFF0B8', halo: '#FFF1C2', cloud: '#FFFFFF', bird: '#4E6C97', town: '#A9C4E8', panes: '#DCECFB', ground: '#E8DBCB', joint: '#D3C2AE', kerb: '#BCAB97', pole: '#5B5670', lamp: '#F6F3EE' },
+  noon: { ...SMALL, sky: ['#58B0F4', '#97D1FB', '#E3F4FE'], orb: '#FFD34F', orbTop: '#FFEFA6', halo: '#FFF6C9', cloud: '#FFFFFF', bird: '#3F6291', town: '#9CC2E8', panes: '#D3E9FB', ground: '#EADFCE', joint: '#D6C7B2', kerb: '#BFAF9A', pole: '#565270', lamp: '#F8F6F1' },
+  golden: { ...SMALL, sky: ['#A3B8F6', '#FBC9BE', '#FFDD9C'], orb: '#FFB347', orbTop: '#FFDD85', halo: '#FFE39B', cloud: '#FFFFFF', bird: '#6B5478', town: '#D0AEBE', panes: '#FFE6BC', ground: '#EBD3B8', joint: '#D6BA9C', kerb: '#C0A184', pole: '#5E4A62', lamp: '#FBF0DC' },
+  dusk: { ...SMALL, sky: ['#1B0F50', '#5A2C94', '#E8788C'], orb: '#FFF2C4', orbTop: '#FFF2C4', halo: '#FFE9C9', cloud: '#FFC2D2', bird: '#1C0E48', town: '#371B74', panes: '#FFE3A0', ground: '#7E5BD6', joint: '#6846C0', kerb: '#5735AE', pole: '#1C0E48', lamp: '#FFE3A0' },
+  night: { ...SMALL, sky: ['#0B0930', '#1D1566', '#4430A6'], orb: '#FFF2C4', orbTop: '#FFF2C4', halo: '#C9CCFF', cloud: '#C4C8FF', bird: '#1C0E48', town: '#1A1250', panes: '#FFE3A0', ground: '#5F49B8', joint: '#4D399F', kerb: '#3E2C88', pole: '#140A36', lamp: '#FFE3A0' },
+};
+
 export interface CreatorColors {
   bg: string;
   /** `bg` fully see-through (the start of a fade). */
@@ -136,8 +160,8 @@ export interface ColorPalette {
   stage: readonly [string, string, string];
   creator: CreatorColors;
   pad: PadColors;
-  /** The street on the Home tab: the sky from above to the roofs, its moon or sun, the far town, the pavement with its edges, and a lamp. */
-  street: { sky: readonly [string, string, string]; orb: string; star: string; town: string; ground: string; joint: string; kerb: string; pole: string; lamp: string };
+  /** The street on the Home tab at every hour of its sky (`map/engine/sky.ts`): three of the day in the light theme, two of the night in the dark one. */
+  street: StreetColors;
   /** The opening of a profile page: the wall behind the avatar, and the large first name written on it. */
   profileStage: string;
   profileWord: string;
@@ -316,7 +340,7 @@ export const darkColors: ColorPalette = {
   stage: ['#6A3BE0', '#2E1670', '#190C42'],
   creator: CREATOR_DARK,
   pad: PAD,
-  street: { sky: ['#160A3E', '#321A86', '#5A34B8'], orb: '#FFF2C4', star: '#FFFFFF', town: '#2A1570', ground: '#7E5BD6', joint: '#6846C0', kerb: '#5735AE', pole: '#1C0E48', lamp: '#FFE3A0' },
+  street: STREET,
   profileStage: '#3B1D9A',
   profileWord: '#6B45E0',
   heroBg: '#3B1D9A',
@@ -390,7 +414,7 @@ export const lightColors: ColorPalette = {
   stage: ['#FFFFFF', '#D9CBFF', '#F6F2FF'],
   creator: CREATOR_LIGHT,
   pad: PAD,
-  street: { sky: ['#B9A4FF', '#D8C6FF', '#FFE3DC'], orb: '#FFF6D8', star: '#FFFFFF', town: '#BBA5F2', ground: '#CDB9FA', joint: '#B7A0EE', kerb: '#A78DE6', pole: '#5C4C8F', lamp: '#FFF3CF' },
+  street: STREET,
   profileStage: '#D3C2FF',
   profileWord: '#FFFFFF',
   heroBg: '#D3C2FF',
