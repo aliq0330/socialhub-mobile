@@ -2627,6 +2627,11 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Testler:** GitHub'da ara sıra kırmızı dönen iki denetimin sebebi bulundu: `rate_limit` test veritabanının 100 bağlantısından 90'ını alıyor, aynı anda çalışan `social_posts` beğenisi reddediliyordu (yerelde aynı hata üretildi); `together` hız ölçüyor ve kalabalıkta yavaşlıyordu. `run_all.mjs` ikisini sonda tek başına çalıştırır; sınırlar aynı.
 - **Durum:** `BACKEND_CONNECTED`. Tarayıcıda örnek sohbetlerle denendi, telefonda denenmedi.
 
+## 10hz. Alt menü için dokuz tasarım önerisi (2026-12-29, dal `claude/lucid-mayer-jnzw0c`, sahibin isteği: "Alt menü için alternatif menü ikonları ile birlikte göster")
+- **Yapılan:** sahibine dokuz görsel gönderildi (koyu + açık tema + simge seti): 1 Kayan hap, 2 Catpa kulakları (özel çizim), 3 3D simgeler, 4 Neon çizgi, 5 Dalga, 6 Renkli tuşlar, 7 Ayrı ada, 8 Renkli emoji, 9 Sade.
+- **Durum:** yalnız görsel öneri; uygulama kodu değişmedi, görseller depoda değil. Test gerekmedi, telefonda denenmedi.
+- **Açık iş:** sahibin seçimi. Simge kaynakları: 1 Solar (CC BY 4.0, atıf ister), 4, 6, 7, 9 Phosphor (MIT), 5 MingCute (Apache 2.0), 8 Fluent Emoji (MIT); 2 ve 3 kendi çizimimiz ve resimlerimiz. Seçilen `AppTabBar.tsx` ve `tabs.ts` içinde yapılır.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-29 (yüz altmışıncı kayıt)
 - **Görev:** Bağlantı yerine adı, silinen son mesaj, raptiye ve çark simgesi (bölüm 10hy).
