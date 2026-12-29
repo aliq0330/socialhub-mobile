@@ -5,7 +5,7 @@ import { create } from 'zustand';
 
 import { supabase } from '@/services/supabase/client';
 
-import { decideGate, gatePlatformOf, isFeatureDisabled, parseAppGate, type AppGateConfig, type GateDecision } from './engine';
+import { decideGate, gatePlatformOf, parseAppGate, type AppGateConfig, type GateDecision } from './engine';
 
 const CACHE_KEY = 'app-gate-config';
 const FETCH_TIMEOUT_MS = 5_000;
@@ -90,9 +90,4 @@ export function startAppGate(): void {
 export function useAppGateDecision(): GateDecision {
   const config = useAppGateStore((s) => s.config);
   return decideGate(config, gatePlatformOf(Platform.OS), Constants.expoConfig?.version ?? null);
-}
-
-/** True while the owner has switched this feature module off remotely. */
-export function useFeatureDisabled(featureId: string): boolean {
-  return useAppGateStore((s) => isFeatureDisabled(s.config, featureId));
 }

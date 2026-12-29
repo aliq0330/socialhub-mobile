@@ -15,6 +15,7 @@ import type {
   SystemEvent,
   Receipts,
 } from '../types/index.ts';
+import { attachedIn } from './attached.ts';
 import { stickerById } from './stickers.ts';
 
 /** Raw JSON of the database functions -> the app's types. All fields are read defensively. */
@@ -88,6 +89,7 @@ export function mapMessage(raw: unknown, clientIdFallback?: string): ChatMessage
     system: mapSystem(mtype(m.type), m.metadata, sender ? str(sender.id) : null),
     gameInvite: mapGameInvite(mtype(m.type), m.metadata),
     sticker: mtype(m.type) === 'text' ? stickerById(obj(m.metadata).sticker) : null,
+    attached: mtype(m.type) === 'text' ? attachedIn(m.metadata) : null,
     status: 'sent',
   };
 }

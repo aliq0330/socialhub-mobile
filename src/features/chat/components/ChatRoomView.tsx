@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Keyboard, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Keyboard, StyleSheet, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { formatDate, useT } from '@/core/i18n';
@@ -207,6 +207,12 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
         onResponderGrant={(e) => { touch.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }; }}
         onResponderRelease={(e) => { if (isTap(e)) setStickers(false); }}
       >
+      {/* Beside the list, not in it: an inverted list is a turned one (on Android in both directions), and what stands in it can come out mirrored. */}
+      {data.length === 0 ? (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { justifyContent: 'center' }]}>
+          <EmptyState icon="people-outline" title={t('messages.room.emptyTitle')} description={t('messages.room.emptyText')} />
+        </View>
+      ) : null}
       <FlatList
         ref={list}
         style={{ flex: 1 }}
@@ -219,7 +225,6 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
         keyboardShouldPersistTaps="handled"
         onEndReachedThreshold={0.4}
         onEndReached={() => void room.loadOlder()}
-        ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }] }}><EmptyState icon="people-outline" title={t('messages.room.emptyTitle')} description={t('messages.room.emptyText')} /></View>}
         ListFooterComponent={
           room.loadingMore ? <View style={styles.older}><ActivityIndicator color={colors.primary} /></View>
           : room.hasMore ? <View style={styles.older}><Button label={t('messages.room.loadOlder')} variant="ghost" compact onPress={() => void room.loadOlder()} /></View>
@@ -282,6 +287,8 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
         onCancelContext={() => { setReplyTo(null); setEditing(null); }}
         onSendText={(text) => { void room.send({ type: 'text', content: text, replyTo, mentions: resolveMentions(text, others) }); setReplyTo(null); toLatest(false); }}
         onSendSticker={(sticker) => { void room.send({ type: 'text', content: stickerEmoji(sticker), sticker, replyTo }); setReplyTo(null); toLatest(false); }}
+        onSendAttached={({ content, meta }) => { void room.send({ type: 'text', content, meta, replyTo }); setReplyTo(null); toLatest(false); }}
+        onSendPoll={async (clientId, poll) => { const sent = await room.sendPoll(clientId, poll); if (sent.ok) toLatest(false); return sent; }}
         onSendFiles={sendFiles}
         onSubmitEdit={(text) => {
           const target = editing;

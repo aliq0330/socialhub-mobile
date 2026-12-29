@@ -24,6 +24,8 @@ const MODULE_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 export class ModuleRegistry {
   private readonly modules = new Map<ModuleId, FeatureModule>();
   private readonly enabled = new Set<ModuleId>();
+  /** Switched off remotely for everyone. Kept apart from `enabled`, so the person's own choices come back when the switch does. */
+  private switchedOff: ReadonlySet<ModuleId> = new Set();
   private readonly listeners = new Set<() => void>();
   private version = 0;
 
@@ -108,9 +110,28 @@ export class ModuleRegistry {
     return this.checkAvailable(id, new Set());
   }
 
+  /**
+   * The remote kill switch: these modules, and every module that requires one of them, are unavailable until the next call.
+   * Screens, sections and extensions all ask `isAvailable`, so nothing else has to know about the switch.
+   */
+  setSwitchedOff(ids: readonly ModuleId[]): void {
+    if (ids.length === this.switchedOff.size && ids.every((id) => this.switchedOff.has(id))) return;
+    this.switchedOff = new Set(ids);
+    this.emit();
+  }
+
+  /** Is `id`, or a module it requires (recursively), switched off remotely? */
+  isSwitchedOff(id: ModuleId, seen: Set<ModuleId> = new Set()): boolean {
+    if (this.switchedOff.has(id)) return true;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    return this.getDependencies(id).some((dep) => this.isSwitchedOff(dep, seen));
+  }
+
   getUnavailableReason(id: ModuleId): ModuleUnavailableReason | null {
     const module = this.modules.get(id);
     if (!module) return { code: 'not-registered' };
+    if (this.isSwitchedOff(id)) return { code: 'switched-off' };
     if (!this.enabled.has(id)) return { code: 'disabled' };
     const missing = module.manifest.dependencies.filter((dep) => !this.isAvailable(dep));
     if (missing.length > 0) return { code: 'missing-dependency', moduleIds: missing };
@@ -119,7 +140,7 @@ export class ModuleRegistry {
 
   private checkAvailable(id: ModuleId, visiting: Set<ModuleId>): boolean {
     const module = this.modules.get(id);
-    if (!module || !this.enabled.has(id) || visiting.has(id)) return false;
+    if (!module || !this.enabled.has(id) || this.switchedOff.has(id) || visiting.has(id)) return false;
     visiting.add(id);
     const ok = module.manifest.dependencies.every((dep) => this.checkAvailable(dep, visiting));
     visiting.delete(id);

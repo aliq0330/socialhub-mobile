@@ -8,8 +8,9 @@ export const manifest: ModuleManifest = {
   category: 'social',
   status: 'active',
   icon: 'people-circle-outline',
-  dependencies: ['social'],
-  optionalDependencies: ['chat', 'moderation'],
+  dependencies: ['account'],
+  // Without chat the channels are closed and the rest of a community stays.
+  optionalDependencies: ['chat', 'friends', 'social', 'moderation'],
   defaultEnabled: true,
   requires: { backend: true },
 };

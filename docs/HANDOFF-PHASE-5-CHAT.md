@@ -23,7 +23,7 @@ Son güncelleme: checkpoint 3 (topluluk istemcisi YARIM, aşağıdaki "Topluluk 
 | 9. İstemci: mock + Supabase servisleri (chat: DM + grup) | ✅ chat + topluluk (12 test geçti) |
 | 10. İstemci: realtime hook'ları (`useChatRoom`, `useInboxSync`) | ✅ sohbet için; gerçek Supabase'e karşı doğrulanmadı ⬜ |
 | 11. Ekranlar + rotalar + i18n (tr/en) | ✅ chat + topluluk ekranları yazıldı (keşif/benim/davetler, detay, oluştur, kanal, üyeler, yönetim, davetle katıl); hiçbiri cihazda görülmedi |
-| 12. Bildirim gelen kutusu (uygulama içi) | ✅ `ChatNotificationsScreen` (push yok) |
+| 12. Bildirim gelen kutusu (uygulama içi) | ✅ `NotificationsScreen` (push yok) |
 | 13. 6 doküman + CLAUDE.md / RULES.md (bölüm I) / PROJECT_PROGRESS.md güncellemesi | ✅ (PROGRESS'te PR numarası PR açılınca eklenir) |
 | 14. `npx tsc --noEmit`, `npm test` (561), `npm run i18n:check` | ✅ checkpoint 4'te yeşil (son kontrol bu tabloya yazılan commit) |
 | 15. Commit + push + PR + dur | ✅ PR #15 açıldı: https://github.com/aliq0330/socialhub-mobile/pull/15 — **birleştirme yok, sahibin açık onayı beklenir; sonraki faza geçme** |

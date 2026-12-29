@@ -21,6 +21,7 @@ export const chatKeys = {
   shared: (id: string, kind: SharedKind) => [...chatKeys.all, 'shared', id, kind] as const,
   overview: (id: string) => [...chatKeys.all, 'overview', id] as const,
   invites: (id: string) => [...chatKeys.all, 'invites', id] as const,
+  poll: (messageId: string) => [...chatKeys.all, 'poll', messageId] as const,
   notifications: () => [...chatKeys.all, 'notifications'] as const,
   counts: () => [...chatKeys.all, 'counts'] as const,
 };

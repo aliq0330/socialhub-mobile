@@ -593,6 +593,7 @@ export default {
     more: 'Increase',
   },
   lobby: {
+    report: 'Report this room',
     shareToChat: 'Share in chat',
     code: 'Room code',
     copyCode: 'Copy',

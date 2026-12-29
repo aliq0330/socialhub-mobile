@@ -1,10 +1,9 @@
-import { Asset } from 'expo-asset';
 import { Platform } from 'react-native';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { isOnline, onlineBytes, onlinePicture } from '@/core/online';
-import { CLOTHES_PACKS, packedBytes, packedPicture } from '@/core/packs';
+import { bundledFile, CLOTHES_PACKS, packedBytes, packedPicture } from '@/core/packs';
 
 /**
  * File access for the creator: bundled assets as bytes, glTF parsing and textures. Same techniques as the world module's
@@ -17,15 +16,9 @@ export type FileRef = number | string;
 /** On the web `require` gives an address, so the kind of value alone does not tell a packed file from another one. */
 const isGarment = (ref: FileRef): ref is string => typeof ref === 'string' && ref.startsWith('clothes/');
 
-async function assetUri(module: FileRef): Promise<string> {
-  const asset = Asset.fromModule(module as number);
-  await asset.downloadAsync();
-  return asset.localUri ?? asset.uri;
-}
-
 export async function readBytes(module: FileRef): Promise<ArrayBuffer> {
   if (isGarment(module)) return isOnline(module) ? onlineBytes(module) : packedBytes(CLOTHES_PACKS, module);
-  const res = await fetch(await assetUri(module));
+  const res = await fetch((await bundledFile(module as number)).localUri);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.arrayBuffer();
 }
@@ -59,9 +52,8 @@ async function pictureOf(module: FileRef) {
     const p = await (isOnline(module) ? onlinePicture(module) : packedPicture(CLOTHES_PACKS, module));
     return { ...p, data: { localUri: p.uri } };
   }
-  const asset = Asset.fromModule(module as number);
-  await asset.downloadAsync();
-  return { uri: asset.localUri ?? asset.uri, width: asset.width ?? 512, height: asset.height ?? 512, data: asset, release: () => undefined };
+  const asset = await bundledFile(module as number);
+  return { uri: asset.localUri, width: asset.width ?? 512, height: asset.height ?? 512, data: asset, release: () => undefined };
 }
 
 async function makeTexture(module: FileRef, srgb: boolean): Promise<THREE.Texture> {

@@ -59,7 +59,7 @@ function ModuleRow({ state }: { state: ModuleState }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
-  const { manifest, enabled, available } = state;
+  const { manifest, enabled, available, unavailableReason } = state;
   const planned = manifest.status === 'planned';
   const deps = manifest.dependencies.map(nameOf);
 
@@ -76,7 +76,7 @@ function ModuleRow({ state }: { state: ModuleState }) {
           {manifest.locked ? <Badge label={t('settings.moduleRow.core')} icon="lock-closed" /> : null}
           {manifest.requires?.nativeBuild ? <Badge label={t('settings.moduleRow.needsDevBuild')} tone="warning" /> : null}
           {manifest.requires?.backend ? <Badge label={t('settings.moduleRow.needsBackend')} tone="info" /> : null}
-          {enabled && !available ? <Badge label={t('settings.moduleRow.missingDependency')} tone="danger" /> : null}
+          {unavailableReason?.code === 'switched-off' ? <Badge label={t('common.appGate.featureOffTitle')} tone="warning" /> : enabled && !available ? <Badge label={t('settings.moduleRow.missingDependency')} tone="danger" /> : null}
         </View>
         {deps.length > 0 ? (
           <Text variant="caption" tone="muted">
@@ -119,7 +119,8 @@ export function FeaturesScreen() {
       ) : null}
 
       <ListGroup>
-        {modules.map((state) => (
+        {/* a planned module is not in the app yet: nothing to switch */}
+        {modules.filter((m) => m.manifest.status !== 'planned').map((state) => (
           <ModuleRow key={state.manifest.id} state={state} />
         ))}
       </ListGroup>

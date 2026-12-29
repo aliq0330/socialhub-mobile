@@ -1,4 +1,4 @@
-# Migration 20270303000000_chat_clear.sql (+ rollback) against a LOCAL throwaway Postgres 16 with every other migration applied. Not for
+# Migration 20270305000000_chat_clear.sql (+ rollback) against a LOCAL throwaway Postgres 16 with every other migration applied. Not for
 # production. Clearing, deleting and marking a chat as unread are personal: the other members must see no change. Users act through their JWT claim.
 # Setup: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 cc && python3 local_chat_clear.py cc
 import json, pathlib, subprocess, sys, uuid
@@ -6,7 +6,7 @@ import json, pathlib, subprocess, sys, uuid
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = sys.argv[1] if len(sys.argv) > 1 else "cc"
 PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
-NEW = "20270303000000_chat_clear"
+NEW = "20270305000000_chat_clear"
 passed = failed = 0
 
 

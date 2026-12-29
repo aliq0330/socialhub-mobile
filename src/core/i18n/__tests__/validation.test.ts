@@ -79,7 +79,7 @@ const DYNAMIC_PREFIXES = [
   'venues.defaults.roles.',
   'multiplayer.landmarks.',
   'modules.',
-  'notifications.types.',
+  'moderation.admin.usage.buckets.',
   'common.time.ago.',
   'common.time.in.',
   'common.time.justNow',

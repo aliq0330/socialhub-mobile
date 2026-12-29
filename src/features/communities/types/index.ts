@@ -24,6 +24,8 @@ export interface Community {
   myStatus: MemberStatus;
   /** `pending` while my join request is waiting for an admin. */
   requestStatus: string | null;
+  /** Shown in the public list; undefined when the server does not say (before migration 20270303000000). */
+  discoverable?: boolean;
   rules: string | null;
   ownerId: string | null;
   full: boolean;

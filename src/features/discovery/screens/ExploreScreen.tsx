@@ -29,7 +29,10 @@ export function ExploreScreen() {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const [filter, setFilter] = useState<ExploreFilter>('all');
-  const venuesOn = useIsModuleAvailable('venues');
+  // A tile leads into the rooms of the world module (which needs `venues`).
+  const venuesOn = useIsModuleAvailable('world');
+  const eventsOn = useIsModuleAvailable('events');
+  const friendsOn = useIsModuleAvailable('friends');
   const communitiesOn = useIsModuleAvailable('communities');
   const types = useOpenVenueTypes();
   const live = useLiveVenues();
@@ -37,7 +40,7 @@ export function ExploreScreen() {
   const communities = useRecommendedCommunities();
 
   const people = (id: string) => live[id]?.people ?? 0;
-  const next = (id: string): EventItem | undefined => events.data?.find((e) => e.venueId === id);
+  const next = (id: string): EventItem | undefined => (eventsOn ? events.data : undefined)?.find((e) => e.venueId === id);
   const line = (id: string) => {
     if (people(id) > 0) return t('explore.screen.people', { count: people(id) });
     const event = next(id);
@@ -62,7 +65,7 @@ export function ExploreScreen() {
       refreshing={events.isRefetching}
       onRefresh={() => void events.refetch()}
     >
-      <NavBar title={t('common.shared.explore')} right={<IconButton icon="people" label={t('explore.screen.findFriends')} onPress={() => router.push(ROUTES.findFriends)} />} />
+      <NavBar title={t('common.shared.explore')} right={friendsOn ? <IconButton icon="people" label={t('explore.screen.findFriends')} onPress={() => router.push(ROUTES.findFriends)} /> : undefined} />
       <Pressable accessibilityRole="search" accessibilityLabel={t('explore.screen.searchPlaceholder')} onPress={() => router.push(ROUTES.search)} style={styles.search}>
         <Icon name="search" size={18} color={colors.textSecondary} />
         <Text variant="body" tone="secondary">

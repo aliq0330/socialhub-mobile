@@ -59,6 +59,8 @@ export interface GameManifest {
   voice?: 'judged';
   /** Two sides: a group enters as one of them (docs/GAME-GROUPS.md). `side` = most people of one side, `bots` = the server can fill places with the computer. */
   crew?: { side: number; bots: boolean };
+  /** The feature module its table lives in, when that is not the games module: the game is offered only while it is on (`hooks/offered.tsx`). */
+  module?: string;
   /** Platforms the client module runs on. */
   platforms: readonly ('ios' | 'android' | 'web')[];
 }

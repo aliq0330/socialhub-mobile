@@ -67,6 +67,12 @@ web and in Expo Go on Android (its permission call throws): the panel then has t
 - Drawn through the extension point `chat.shareCard` by `social`, `events` and `games`. If that module is off, the text stays. Lists, replies, search and notifications name the share (`useMessageWords`) instead of showing the link.
 - A game result is what the sender's app wrote into the link, not a proof: nothing is counted from it.
 
+## Cards made in the chat (2026-12-29)
+The attachment panel also sends a **place** (the phone's position once, or nothing without permission), a **person** (a friend's profile) and a **poll**. `domain/attached.ts` reads and writes them.
+- A place and a person are ordinary messages with `metadata`; the words in `content` are what an older app shows. A place opens the phone's map, a person their profile.
+- A poll lives in `polls` / `poll_votes` (migration `20270304000000_chat_polls.sql`): made by `create_poll`, voted by `vote_poll`, ended by `close_poll`. Only members see it; votes are anonymous, even its maker gets only sums (`poll_state`).
+- Check: `supabase/verification/local_chat_polls.py` (40 checks). An event is sent through the `ShareSheet` like before.
+
 ## Info page and the look of a chat
 Migration `20270127000000_chat_together.sql`. A tap on the name at the top of a chat opens `/chat/info/[id]` (`ChatInfoScreen`): `DirectInfoScreen` for two people
 (customise, profile, mute, options with pin, archive, block and report; counts, the games both finished, friends since), `GroupInfoScreen` for a group.
@@ -79,7 +85,7 @@ Migration `20270127000000_chat_together.sql`. A tap on the name at the top of a 
   A new pattern is a list of twelve icon names, a name in both languages, nothing on the server.
 
 ## Clearing, deleting and marking as unread
-Migration `20270303000000_chat_clear.sql` (2026-12-29). All three are **personal**: they are fields of `conversation_user_state`, no message is deleted and the other members see
+Migration `20270305000000_chat_clear.sql` (2026-12-29). All three are **personal**: they are fields of `conversation_user_state`, no message is deleted and the other members see
 no change.
 - `clear_conversation(cid, remove)`: `cleared_seq` moves to the newest message. Everything that reads messages (`list_messages`, `search_messages`, `list_shared`, `list_media`,
   `list_pinned_messages`, `conversation_overview`) starts behind it, and the row in the list shows no old text. With `remove` the chat also gets `hidden_at` and is in none of my lists
@@ -110,4 +116,4 @@ row of "shared content". A storage address is never opened in a browser by a tap
 CommunityMembers, CommunityManage, JoinCommunity). Routes: `app/chat/*`, `app/community/*`.
 
 ## Not here
-Push sending, voice/video calls, voice channels, end-to-end encryption (messages are protected by RLS and TLS, not E2EE), message forwarding of media.
+Voice/video calls, voice channels, end-to-end encryption (messages are protected by RLS and TLS, not E2EE), message forwarding of media.

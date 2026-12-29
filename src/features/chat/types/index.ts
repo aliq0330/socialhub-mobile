@@ -1,3 +1,4 @@
+import type { ChatAttached } from '../domain/attached.ts';
 import type { StickerId } from '../domain/stickers.ts';
 
 /** What a chat channel belongs to. Lets other modules (e.g. virtual venues) get a channel without owning chat. */
@@ -128,6 +129,8 @@ export interface ChatMessage {
   gameInvite: { roomId: string; gameId: string } | null;
   /** One of Catpa's stickers (`domain/stickers.ts`); `content` is then its emoji. */
   sticker: StickerId | null;
+  /** A place, a person or a poll (`domain/attached.ts`); `content` then says the same in words. */
+  attached: ChatAttached | null;
   status: DeliveryStatus;
 }
 
@@ -236,6 +239,8 @@ export interface OutgoingMessage {
   files?: PickedFile[];
   mentions?: string[];
   sticker?: StickerId | null;
+  /** What the card of a place or a person is drawn from. */
+  meta?: Record<string, unknown>;
 }
 
 /** What a group invite link leads to, shown before joining. */

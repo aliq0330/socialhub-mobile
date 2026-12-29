@@ -1,9 +1,9 @@
 # 3D avatars in rooms: migration 20260710000000_room_creator_avatars.sql (+ rollback) against a LOCAL throwaway Postgres
 # (shim.sql + shim_realtime.sql, then the Phase 1-4 migrations and the creator column). Not for production.
 # Usage: createdb -h /tmp -p 5544 -U postgres t8 && python3 local_room_creator_avatars.py
-import json, pathlib, subprocess, uuid
+import sys, json, pathlib, subprocess, uuid
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", "t8", "-At", "-F", "|", "-v", "ON_ERROR_STOP=0"]
+PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", sys.argv[1] if len(sys.argv) > 1 else "t8", "-At", "-F", "|", "-v", "ON_ERROR_STOP=0"]
 passed = failed = 0
 def run(sql, user=None, file=None, anon=False):
     pre = f"set role authenticated; select set_config('request.jwt.claim.sub','{user}',false);" if user else ("set role anon;" if anon else "")

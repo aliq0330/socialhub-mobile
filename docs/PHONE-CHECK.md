@@ -1,0 +1,33 @@
+# Telefonda deneme listesi (2026-12-29)
+
+Her madde bir iki dakika sürer. Yanına yazman yeter: ✅ oldu, ❌ olmadı (ekran görüntüsüyle), ⏭ denemedim. Sırayla gitmek zorunda değilsin; kalın olanlar önce.
+Bu listedekilerin hiçbiri telefonda denenmedi. Yarış oyununun ayrıntılı listesi: `docs/RACING-DEVICE-TEST.md`.
+
+## 1. Tek telefon, Expo Go (15 dakika)
+1. [ ] **Uygulama açılıyor, girişin duruyor.**
+2. [ ] **Ana sayfa: sokağım görünüyor, avatarım yürüyor.**
+3. [ ] **Oyun Salonu'nda bir oda aç.** Kart masasına otur, menüden mısır ısmarla. Büfedeki görevli mısırı yapıp masana getiriyor mu? Salonun makine sesi rahatsız ediyor mu? (Menüden kapanır.)
+4. [ ] **Sinema:** arkadaki perdeden fuayeye çık. Gişedeki ve büfedeki görevli adınla selam veriyor mu? Müzik film başlayınca susuyor mu?
+5. [ ] **Nikâh Salonu:** girişte karşılayan kişi görünüyor mu?
+6. [ ] Kafe ve gece kulübünde 5 dakika kal: takılma ya da ısınma var mı?
+7. [ ] **Sohbette ataş düğmesi:** konum, kişi ve anket gönder. Haritaya dokununca harita uygulaması açılıyor mu? Ankete oy verip değiştir.
+8. [ ] Bir topluluğunda ayarları aç: kanalın adını ve sırasını değiştir.
+9. [ ] Bir gönderi paylaş, fotoğraf ekle, beğen, sil.
+10. [ ] Zil: bildirime dokununca doğru sayfa açılıyor mu?
+
+## 2. İki telefon, iki hesap (15 dakika)
+1. [ ] **Aynı odada birbirinizi görüyor, yürüyüşü takılmadan izliyor musunuz?**
+2. [ ] Sohbet: mesaj, yazıyor işareti, okundu işareti.
+3. [ ] **Bir masa oyunu** (Okey ya da Batak) baştan sona.
+4. [ ] **Bir gerçek zamanlı oyun** (Dev Top ya da Körebe) baştan sona.
+5. [ ] Birinin interneti 20 saniye kapansın: oyuna geri dönebiliyor mu?
+6. [ ] Oyun odasında "Odayı bildir": bildirim yönetim panelinde görünüyor mu?
+
+## 3. Kendi derlememizle (Expo Go'da olmaz; Apple / Google hesabı gerekir)
+1. [ ] **Sesli konuşma:** iki telefon, aynı oda. İkisi de duyuyor mu, kulaklıkla da? Müzik konuşurken kısılıyor mu?
+2. [ ] **Telefon bildirimleri:** Ayarlar'dan aç, uygulamayı kapat, öbür telefondan mesaj at.
+3. [ ] 3D ekranlar kapanmadan açılıyor, avatarların teni doğru renkte.
+
+## 4. Yönetici olarak (2 dakika)
+1. [ ] Ayarlar → Yönetim paneli → Kullanım: sayılar geliyor mu?
+2. [ ] Bir özelliği kapat (`docs/INFRASTRUCTURE-SEAMS.md` §1), uygulamayı arka plana atıp geri aç: o özellik her yerden kayboluyor mu? Sonra geri aç.

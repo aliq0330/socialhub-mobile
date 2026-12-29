@@ -35,8 +35,8 @@ export function CommunityMembersScreen({ communityId }: { communityId: string })
     if (!r.ok) setError(r.error.message);
     else void queryClient.invalidateQueries({ queryKey: communityKeys.all });
   };
-  const ask = (title: string, action: () => void) =>
-    confirmAction({ title, message: '', confirmLabel: t('communities.manage.confirm'), cancelLabel: t('common.shared.cancel'), destructive: true, onConfirm: action });
+  const ask = (title: string, action: () => void, message = '') =>
+    confirmAction({ title, message, confirmLabel: t('communities.manage.confirm'), cancelLabel: t('common.shared.cancel'), destructive: true, onConfirm: action });
 
   const actionsFor = (m: CommunityMember): MenuAction[] => {
     const list: MenuAction[] = [{ key: 'profile', label: t('communities.members.profile'), icon: 'person-outline', onPress: () => router.push(ROUTES.user(m.username)) }];
@@ -51,6 +51,12 @@ export function CommunityMembersScreen({ communityId }: { communityId: string })
     }
     const muted = m.mutedUntil !== null && new Date(m.mutedUntil).getTime() > Date.now();
     if (can('community', myRole, 'mute_members')) list.push({ key: 'mute', label: muted ? t('communities.members.unmute') : t('communities.members.mute'), icon: 'volume-off', onPress: () => void run(communityService.mute(communityId, m.userId, muted ? 0 : 60)) });
+    if (can('community', myRole, 'transfer_ownership')) {
+      list.push({
+        key: 'transfer', label: t('communities.members.transfer'), icon: 'star', danger: true,
+        onPress: () => ask(t('communities.members.transferTitle', { name: m.displayName ?? m.username }), () => void run(communityService.transferOwnership(communityId, m.userId)), t('communities.members.transferText')),
+      });
+    }
     if (manage) {
       list.push({ key: 'kick', label: t('communities.members.kick'), icon: 'exit', danger: true, onPress: () => ask(t('communities.members.kick'), () => void run(communityService.kick(communityId, m.userId))) });
       list.push({ key: 'ban', label: t('communities.members.ban'), icon: 'ban', danger: true, onPress: () => ask(t('communities.members.ban'), () => void run(communityService.ban(communityId, m.userId))) });

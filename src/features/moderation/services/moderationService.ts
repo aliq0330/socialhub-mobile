@@ -7,13 +7,13 @@ import { fail, ok, type ServiceResult } from '@/shared/utils/result';
 import { mapModerationError, moderationError } from '../errors';
 import {
   deniedCode, mapAccountStatus, mapActions, mapAdminUsers, mapAppeals, mapAudit, mapCommunities, mapCommunityDetail, mapDashboard, mapDemoCounts, mapEconomyOverview, mapRewardConfigs,
-  mapMuted, mapMyReports, mapPerf, mapReasons, mapReportDetail, mapReportRows, mapRestrictions, mapRoomDetail, mapRooms, mapSecurityEvents, mapStaff, mapStaffRole,
+  mapMuted, mapMyReports, mapPerf, mapUsage, mapReasons, mapReportDetail, mapReportRows, mapRestrictions, mapRoomDetail, mapRooms, mapSecurityEvents, mapStaff, mapStaffRole,
   mapSubmit, mapUserDetail, mapWalletTxs,
 } from './mappers';
 import { readPage, type Page } from '@/shared/paging';
 import type {
   AccountStatus, AdminAppeal, AdminCommunity, AdminCommunityDetail, AdminReportDetail, AdminReportRow, AdminRoom, AdminRoomDetail, AdminUserDetail,
-  AdminUserRow, AuditEntry, DashboardStats, DemoCounts, EconomyOverview, ModerationActionEntry, MutedPerson, MyReport, PerfSummary, ReportReason, ReportStatus, ReportTargetKind,
+  AdminUserRow, AuditEntry, DashboardStats, DemoCounts, EconomyOverview, ModerationActionEntry, MutedPerson, MyReport, PerfSummary, PlanUsage, ReportReason, ReportStatus, ReportTargetKind,
   RestrictInput, Restriction, SecurityEvent, SecurityStatus, StaffMember, StaffRole, SubmitReportInput, SubmitReportResult, UserStatus, WalletTx,
   RewardConfig,
 } from '../types';
@@ -63,6 +63,7 @@ export interface ModerationService {
   economy(): Promise<EconomyOverview>;
   /** How smoothly the 3D games ran on which phones, over the last days. */
   perf(days: number): Promise<PerfSummary>;
+  usage(): Promise<PlanUsage>;
   rewardConfigs(): Promise<RewardConfig[]>;
   walletTxs(userId: string | null, limit: number, before: number | null): Promise<WalletTx[]>;
   adjustCoins(userId: string, coins: number, reason: string, requestId: string): Promise<ServiceResult<void>>;
@@ -183,6 +184,7 @@ export class SupabaseModerationService implements ModerationService {
   communityDetail = (communityId: string) => this.read('admin_community_detail', { cid: communityId }, mapCommunityDetail);
   closeCommunity = (communityId: string, reason: string) => this.act('admin_close_community', { cid: communityId, reason: reason.trim() }, none);
   economy = () => this.read('admin_economy_overview', undefined, mapEconomyOverview);
+  usage = () => this.read('admin_usage', {}, mapUsage);
   perf = (days: number) => this.read('admin_perf_summary', { days }, mapPerf);
   rewardConfigs = () => this.read('admin_list_reward_configs', undefined, mapRewardConfigs);
   walletTxs = (userId: string | null, limit: number, before: number | null) =>

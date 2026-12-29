@@ -3,13 +3,14 @@ import type { ModuleManifest } from '@/core/modules';
 export const manifest: ModuleManifest = {
   id: 'notifications',
   name: 'Notifications',
-  description: 'Notifications on the phone while the app is closed (push). Not built yet; the in-app notifications belong to chat.',
-  version: '0.0.1',
+  description: 'The bell and its page, banners for what just arrived, and notifications on the phone while the app is closed.',
+  version: '1.0.0',
   category: 'platform',
-  status: 'planned',
+  status: 'active',
   icon: 'notifications-outline',
-  dependencies: [],
-  defaultEnabled: false,
-  // Push notifications are not supported in Expo Go (SDK 53+); needs a development build.
-  requires: { backend: true, nativeBuild: true },
+  dependencies: ['account'],
+  // The server keeps one line for messages and news, which the code of chat holds open; the bell works while chat is off.
+  optionalDependencies: ['chat', 'friends', 'venues'],
+  defaultEnabled: true,
+  requires: { backend: true },
 };

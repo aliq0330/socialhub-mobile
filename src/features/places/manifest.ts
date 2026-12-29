@@ -8,7 +8,7 @@ export const manifest: ModuleManifest = {
   category: 'entertainment',
   status: 'active',
   icon: 'sparkles',
-  dependencies: ['world', 'games', 'rewards'],
-  optionalDependencies: [],
+  dependencies: ['world', 'games', 'rewards', 'account'],
+  optionalDependencies: ['avatar'],
   defaultEnabled: true,
 };

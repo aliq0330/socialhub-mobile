@@ -40,8 +40,8 @@ export default {
     name: 'Moderasyon',
   },
   notifications: {
-    description: 'Uygulama kapalıyken telefona gelen bildirimler. Henüz yok; uygulama içi bildirimler çalışıyor.',
-    name: 'Telefon bildirimleri',
+    description: 'Ana sayfadaki zil, yeni gelenlerin üstte çıkan şeridi ve uygulama kapalıyken telefona gelen bildirimler.',
+    name: 'Bildirimler',
   },
   rewards: {
     description: 'Çevrimiçi yarışlardan XP, seviye, jeton, seri, başarım ve açılan boyalar.',

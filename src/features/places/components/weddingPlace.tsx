@@ -10,13 +10,15 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { normalizeCreatorConfig, type AvatarCreatorConfig } from '@/features/avatar/public';
 import { useCreatorAvatarOf } from '@/features/avatar';
 import { useRefreshEconomy } from '@/features/rewards';
-import { useRoomPrices, WORLD_PLACE_NOTHING, type PlaceContext, type PlaceView } from '@/features/world';
+import { useRoomPrices, WORLD_PLACE_NOTHING, type PlaceContext, type PlaceView, type CrewMember } from '@/features/world';
 import { Avatar, Button, Coins, Confetti, Icon, Notice, Sheet, Text } from '@/shared/components';
 import { newId } from '@/shared/utils/id';
 
 import { CATCH_AT, FLASHES, guestSeats, musicOf, poseOf, registerAt, registrarAt, shotOf, STEP_SECONDS, THROW_AT, type Side } from '../engine/ceremony';
 import { weddingUrl } from '../engine/tracks';
 import { GIFTS, type GiftId, type Step, type WeddingNow } from '../engine/wedding';
+import { useGreeter } from './useGreeter';
+import { HOST_AT } from '../engine/venueStaff';
 import { useOnce } from '../hooks/useOnce';
 import { usePlaceMusic } from '../hooks/usePlaceMusic';
 import { usePlaceState } from '../hooks/usePlaceState';
@@ -27,6 +29,7 @@ import { GiftArt } from './WeddingArt';
 const REGISTRAR_LOOK: AvatarCreatorConfig = normalizeCreatorConfig({
   sex: 'female', top: 'female_top_black_blazer', bottom: 'female_bottom_black_pencil_skirt', shoes: 'female_shoes_black_ballet_flats', hair: 'female_hair_messy_updo',
 });
+const HOST_LOOK: AvatarCreatorConfig = normalizeCreatorConfig({ sex: 'male', top: 'male_top_black_tuxedo', bottom: 'male_bottom_black_dress_trousers', shoes: 'male_shoes_black_oxfords', hair: 'male_hair_black_crop' });
 /** Steps that are shown like a film: the couple is led, the others may look away. */
 const SHOWN: readonly Step[] = ['entrance', 'speech', 'ask_a', 'yes_a', 'ask_b', 'yes_b', 'witness', 'sign', 'pronounce', 'dance', 'bouquet', 'photo'];
 
@@ -134,13 +137,14 @@ export function useWeddingPlace(c: PlaceContext): PlaceView {
 
   // nobody stands behind the two on their photograph
   const her = w && step !== 'photo' ? registrarAt(step, at) : null;
-  const crew = her ? [{ id: 'registrar', avatar: REGISTRAR_LOOK, x: her.x, z: her.z, rot: her.rot, movement: her.movement === 'walk' ? ('walk' as const) : ('idle' as const), animation: her.animation ?? ('idle' as const), held: her.held ?? null }] : [];
+  const host = useGreeter(c, !led, { id: 'host', look: HOST_LOOK, post: HOST_AT, reach: 7, title: t('places.host.title'), hello: (name) => (w ? t('places.host.hello', { name, a: w.a.name, b: w.b.name }) : t('places.host.free', { name })) });
+  const crew: CrewMember[] = [...host, ...(her ? [{ id: 'registrar', avatar: REGISTRAR_LOOK, x: her.x, z: her.z, rot: her.rot, movement: her.movement === 'walk' ? ('walk' as const) : ('idle' as const), animation: her.animation ?? ('idle' as const), held: her.held ?? null }] : [])];
 
   if (!c.live || !c.frame) return WORLD_PLACE_NOTHING;
   const page = { key: 'wedding', icon: 'heart' as const, label: t('places.wedding.openPage'), onPress: () => { c.leaveView(); router.push(ROUTES.wedding); } };
   if (!w) {
     return {
-      scene: { boards: [{ id: 'hall', x: 0, y: 3.3, z: 11, title: t('places.wedding.hallFree'), note: t('places.wedding.hallFreeHint'), tone: 'wait' }], onSelectBoard: page.onPress },
+      scene: { crew, boards: [{ id: 'hall', x: 0, y: 3.3, z: 11, title: t('places.wedding.hallFree'), note: t('places.wedding.hallFreeHint'), tone: 'wait' }], onSelectBoard: (id) => (id === 'host' ? undefined : page.onPress()) },
       menu: [page],
     };
   }

@@ -82,6 +82,32 @@ export default {
     mute: 'Müziği kapat',
     unmute: 'Müziği aç',
   },
+  arcadeBar: {
+    title: 'Büfe görevlisi',
+    hello: 'Selam {{name}}! Oyuna mısır iyi gider.',
+    soon: '{{item}} hazırlanıyor!',
+    enjoy: 'Afiyet olsun {{name}}, bol şans!',
+    bar: '{{name}}, siparişin tezgâhta!',
+    mute: 'Salonun sesini kapat',
+    unmute: 'Salonun sesini aç',
+  },
+  cinemaBar: {
+    title: 'Büfe görevlisi',
+    hello: 'Hoş geldin {{name}}! Mısırlar taze.',
+    soon: '{{item}} hazırlanıyor!',
+    enjoy: 'İyi seyirler {{name}}!',
+    bar: 'Hazır {{name}}, iyi seyirler!',
+  },
+  tickets: {
+    title: 'Gişe görevlisi',
+    hello: 'Hoş geldin {{name}}! Salon arkada.',
+    running: 'Hoş geldin {{name}}! {{title}} oynuyor.',
+  },
+  host: {
+    title: 'Karşılama görevlisi',
+    hello: 'Hoş geldin {{name}}! {{a}} ile {{b}} evleniyor.',
+    free: 'Hoş geldin {{name}}! Bu salonda nikâh kıyabilirsiniz.',
+  },
   bartender: {
     title: 'Barmen',
     hello: 'Hoş geldin {{name}}, ne hazırlayayım?',

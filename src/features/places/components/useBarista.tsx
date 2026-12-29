@@ -6,6 +6,7 @@ import { worldKit, type CrewMember, type PlaceContext } from '@/features/world';
 
 import { atRest, CAFE_COUNTER, createBarista, type Barista, type BaristaLine, type Counter, type CounterSound, type Guest, type Order } from '../engine/barista';
 import { CLUB_COUNTER } from '../engine/clubStaff';
+import { ARCADE_COUNTER, CINEMA_COUNTER } from '../engine/venueStaff';
 import { isTreat } from '../engine/treats';
 
 /** Who stands behind the counter of which venue. */
@@ -14,7 +15,7 @@ interface Job {
   look: AvatarCreatorConfig;
   counter: Counter;
   /** Their words: `places.<words>.hello`, ... */
-  words: 'barista' | 'bartender';
+  words: 'barista' | 'bartender' | 'arcadeBar' | 'cinemaBar';
   /** Greets everybody who comes in, with the bell of the door; or only who comes this near to the counter for the first time (somebody else is on the door). */
   near: number | null;
   /** Offers a game to somebody who is alone. */
@@ -29,6 +30,14 @@ export const BARTENDER = 'bartender';
 export const CLUB_JOB: Job = {
   id: BARTENDER, words: 'bartender', counter: CLUB_COUNTER, near: 3.4, offers: false,
   look: normalizeCreatorConfig({ sex: 'female', top: 'female_top_white_blouse', bottom: 'female_bottom_black_pencil_skirt', shoes: 'female_shoes_black_ballet_flats', hair: 'female_hair_ponytail' }),
+};
+export const ARCADE_JOB: Job = {
+  id: 'arcade-bar', words: 'arcadeBar', counter: ARCADE_COUNTER, near: 4, offers: false,
+  look: normalizeCreatorConfig({ sex: 'male', top: 'male_top_grey_hoodie', bottom: 'male_bottom_black_jeans', shoes: 'male_shoes_white_sneakers', hair: 'male_hair_black_crop' }),
+};
+export const CINEMA_JOB: Job = {
+  id: 'cinema-bar', words: 'cinemaBar', counter: CINEMA_COUNTER, near: 3.6, offers: false,
+  look: normalizeCreatorConfig({ sex: 'female', top: 'female_top_white_blouse', bottom: 'female_bottom_black_pencil_skirt', shoes: 'female_shoes_black_ballet_flats', hair: 'female_hair_low_bun' }),
 };
 /** Somebody alone in the café is offered a game after this long (seconds). */
 const LONELY = 24;

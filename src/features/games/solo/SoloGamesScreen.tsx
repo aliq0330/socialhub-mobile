@@ -6,6 +6,7 @@ import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Badge, Card, Icon, IconButton, Screen, SectionHeader, Text } from '@/shared/components';
 
+import { useOffered } from '../hooks/offered';
 import { GameThumb } from '../components/Covers';
 import { RACING_TRACKS, useSubwayBest } from '../games/clients';
 import { GAME_MANIFESTS } from '../engine/catalog';
@@ -33,7 +34,7 @@ export function SoloGamesScreen() {
   const cards = [
     { id: 'subway', name: t('games.home.tileSubway'), text: t('games.local.subwayText'), pill: t('games.home.stars', { count: stars, total: all }), open: () => router.push(ROUTES.gameSolo('subway')) },
     { id: 'racing', name: t('games.racing.name'), text: t('games.local.racingText'), pill: t('games.home.tracks', { count: RACING_TRACKS.length }), open: () => router.push(ROUTES.gameSolo('racing')) },
-    ...GAME_MANIFESTS.filter((m) => m.referee && !m.onlineOnly).map((m) => {
+    ...useOffered(GAME_MANIFESTS).filter((m) => m.referee && !m.onlineOnly).map((m) => {
       const x = gameTexts(m.id);
       const range = m.minPlayers === m.maxPlayers ? String(m.minPlayers) : `${m.minPlayers}–${m.maxPlayers}`;
       return { id: m.id, name: x.name, text: x.tagline, pill: t('arcade.kit.soloPill', { range }), open: () => router.push(ROUTES.gameSolo(m.id)) };

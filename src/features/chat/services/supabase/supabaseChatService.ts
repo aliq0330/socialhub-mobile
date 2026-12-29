@@ -4,6 +4,7 @@ import { readPage } from '../../../../shared/paging/readPage.ts';
 import { mapChatError } from '../../../../shared/utils/messagingErrors.ts';
 import { belongsIn, conversationCursor } from '../../domain/conversationList.ts';
 import { chatError } from '../../errors.ts';
+import { mapPoll } from '../../domain/attached.ts';
 import { mapConversation, mapConversationDetail, mapInboxCounts, mapInvite, mapMessage, mapMessagePage, mapNotification, mapOverview, mapReceipts } from '../../domain/mappers.ts';
 import { SHARED_PAGE } from '../../domain/shared.ts';
 import { unreadConversations } from '../../domain/unread.ts';
@@ -143,7 +144,7 @@ export class SupabaseChatService implements ChatService {
         reply_to: message.replyToId ?? null,
         attachments,
         mentions: message.mentions ?? [],
-        ...(message.sticker ? { meta: { sticker: message.sticker } } : null),
+        ...(message.sticker ? { meta: { sticker: message.sticker } } : message.meta ? { meta: message.meta } : null),
       }),
       (raw) => mapMessage(raw, message.clientId),
     );
@@ -159,6 +160,22 @@ export class SupabaseChatService implements ChatService {
 
   toggleReaction(messageId: string, emoji: string) {
     return mapResult(call<unknown>(this.client, 'toggle_reaction', { message_id: messageId, emoji }), (v) => v === true);
+  }
+
+  createPoll(conversationId: string, clientId: string, poll: { question: string; options: string[]; multiple: boolean }) {
+    return mapResult(call<unknown>(this.client, 'create_poll', { cid: conversationId, poll_question: poll.question, poll_options: poll.options, many: poll.multiple, client_id: clientId }), (raw) => mapMessage(raw, clientId));
+  }
+
+  poll(messageId: string) {
+    return mapResult(call<unknown>(this.client, 'poll_state', { poll_message: messageId }), mapPoll);
+  }
+
+  votePoll(messageId: string, choices: number[]) {
+    return mapResult(call<unknown>(this.client, 'vote_poll', { poll_message: messageId, choices }), mapPoll);
+  }
+
+  closePoll(messageId: string) {
+    return mapResult(call<unknown>(this.client, 'close_poll', { poll_message: messageId }), mapPoll);
   }
 
   pin(messageId: string, pinned: boolean) {

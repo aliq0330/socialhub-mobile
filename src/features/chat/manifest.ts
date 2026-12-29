@@ -8,7 +8,8 @@ export const manifest: ModuleManifest = {
   category: 'social',
   status: 'active',
   icon: 'chatbubbles-outline',
-  dependencies: ['friends'],
+  dependencies: ['friends', 'account'],
+  optionalDependencies: ['moderation'],
   defaultEnabled: true,
   requires: { backend: true },
 };

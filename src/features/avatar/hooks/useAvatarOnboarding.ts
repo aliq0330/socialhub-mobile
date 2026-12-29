@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
-import { useFeatureDisabled } from '@/core/appGate';
 import { ROUTES } from '@/core/config';
 import { useSafeBoot } from '@/core/diagnostics';
 import { isWebGL2KnownUnsupported } from '@/core/gl';
+import { useIsModuleAvailable } from '@/core/modules';
 import { useAuthState, useCurrentUserId } from '@/features/account/public';
 
 import { useMyCreatorAvatar } from '../creator3d/hooks/creatorQueries';
@@ -26,8 +26,8 @@ export function useAvatarOnboardingRedirect(): void {
   const creator = useMyCreatorAvatar();
   // Safe mode: the previous launch closed by itself during start-up, so the heavy 3D creator is not opened automatically now.
   const safeBoot = useSafeBoot();
-  // Remote kill switch: while the avatar module is switched off the creator would only show "unavailable", so nobody is sent there.
-  const switchedOff = useFeatureDisabled('avatar');
+  // While the avatar module is off (remotely or in the settings) the creator would only show "unavailable", so nobody is sent there.
+  const switchedOff = !useIsModuleAvailable('avatar');
   const needed = needsCreatorOnboarding({
     signedIn: status === 'signedIn' && userId !== null,
     status: creator.isPending ? 'pending' : creator.isError ? 'error' : 'success',

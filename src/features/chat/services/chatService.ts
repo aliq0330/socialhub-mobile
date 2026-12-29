@@ -1,5 +1,6 @@
 import type { Page } from '../../../shared/paging/pages.ts';
 import type { ServiceResult } from '../../../shared/utils/result.ts';
+import type { Poll } from '../domain/attached.ts';
 import type { ConversationChanges, ConversationCursor, ConversationView, InvitePreview,
   ChatMessage,
   ChatNotification,
@@ -69,6 +70,11 @@ export interface ChatService {
   edit(messageId: string, content: string): Promise<ServiceResult<ChatMessage>>;
   remove(messageId: string): Promise<ServiceResult<true>>;
   toggleReaction(messageId: string, emoji: string): Promise<ServiceResult<boolean>>;
+  createPoll(conversationId: string, clientId: string, poll: { question: string; options: string[]; multiple: boolean }): Promise<ServiceResult<ChatMessage>>;
+  poll(messageId: string): Promise<ServiceResult<Poll>>;
+  /** My whole vote (1, 2, ...); an empty one takes it back. */
+  votePoll(messageId: string, choices: number[]): Promise<ServiceResult<Poll>>;
+  closePoll(messageId: string): Promise<ServiceResult<Poll>>;
   pin(messageId: string, pinned: boolean): Promise<ServiceResult<true>>;
   listPinned(conversationId: string): Promise<ServiceResult<ChatMessage[]>>;
   search(conversationId: string, options: SearchOptions): Promise<ServiceResult<ChatMessage[]>>;

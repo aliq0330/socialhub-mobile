@@ -1,9 +1,8 @@
-import { Asset } from 'expo-asset';
 import { Platform } from 'react-native';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-import { GAME_PACKS, packedBytes, packedPicture } from '@/core/packs';
+import { bundledFile, GAME_PACKS, packedBytes, packedPicture } from '@/core/packs';
 
 /** A bundled file: what Metro gives for it, or its name in the pack of a game (tools/packs.mjs). */
 export type FileRef = number | { game: keyof typeof GAME_PACKS; file: string };
@@ -20,9 +19,8 @@ export async function loadPicture(ref: FileRef, opts: { color?: boolean; repeat?
     if (Platform.OS === 'web') tex = await new THREE.TextureLoader().loadAsync(source.uri).finally(source.release);
     else tex = fromFile({ localUri: source.uri }, source.width, source.height);
   } else {
-    const asset = Asset.fromModule(ref);
-    await asset.downloadAsync();
-    if (Platform.OS === 'web') tex = await new THREE.TextureLoader().loadAsync(asset.localUri ?? asset.uri);
+    const asset = await bundledFile(ref);
+    if (Platform.OS === 'web') tex = await new THREE.TextureLoader().loadAsync(asset.localUri);
     else tex = fromFile(asset, asset.width ?? 1024, asset.height ?? 1024);
   }
   tex.flipY = opts.flipY ?? false;
@@ -54,9 +52,7 @@ export const loadClips = async (module: FileRef): Promise<THREE.AnimationClip[]>
 
 async function loadFile(module: FileRef): Promise<{ scene: THREE.Object3D; animations: THREE.AnimationClip[] }> {
   if (typeof module === 'object' && 'game' in module) return parseModel(await packedBytes(GAME_PACKS[module.game], module.file));
-  const asset = Asset.fromModule(module);
-  await asset.downloadAsync();
-  const res = await fetch(asset.localUri ?? asset.uri);
+  const res = await fetch((await bundledFile(module)).localUri);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return parseModel(await res.arrayBuffer());
 }

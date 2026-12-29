@@ -1,8 +1,8 @@
 # 3D avatar creator migration (20260701000000_avatar_creator_config.sql) against a LOCAL throwaway Postgres (see shim.sql).
 # Not for production. Usage: createdb -h /tmp -p 5544 -U postgres t7 && python3 local_avatar_creator.py
-import json, pathlib, subprocess, uuid
+import sys, json, pathlib, subprocess, uuid
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", "t7", "-At", "-F", "|", "-v", "ON_ERROR_STOP=0"]
+PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", sys.argv[1] if len(sys.argv) > 1 else "t7", "-At", "-F", "|", "-v", "ON_ERROR_STOP=0"]
 passed = failed = 0
 def run(sql, user=None, file=None, anon=False):
     pre = f"set role authenticated; select set_config('request.jwt.claim.sub','{user}',false);" if user else ("set role anon;" if anon else "")

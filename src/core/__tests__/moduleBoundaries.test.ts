@@ -20,6 +20,8 @@ const ALLOWED_INTERNAL_IMPORTERS: Record<string, string> = {
     'Lets the barista of the café serve every real chair of the world module\'s layout, on its own walking grid.',
   [join('src', 'features', 'places', '__tests__', 'clubStaff.test.ts')]:
     'The same for the night club: serves every seat and walks to the decks on the world module\'s layout, and compares the plan with it.',
+  [join('src', 'features', 'places', '__tests__', 'venueStaff.test.ts')]:
+    'The same for the arcade, the cinema and the wedding hall: serves every chair with a table on the world module\'s layouts.',
 };
 const PUBLIC_ENTRIES = new Set(['index', 'index.ts', 'public', 'public.ts']);
 
