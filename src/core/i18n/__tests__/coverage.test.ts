@@ -59,7 +59,7 @@ describe('data-driven text is translated in both languages', () => {
         assert.ok(tr.length > 0);
       }
     }
-    assert.ok(n > 30);
+    assert.ok(n > 15);
   });
 
   it('translates the module names and descriptions shown in Settings', () => {

@@ -2499,7 +2499,19 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Doğrulama:** `tsc` temiz; `npm test` 3376/3376; `i18n:check` 63/63; ESLint 0 hata; göç denetimi geçti (yeni göç yok). Canlı yerel deneme (gerçek yerel veritabanı, iki-üç tarayıcı, `tools/live/cafe.mjs`): yarıda ayrılma, geri tuşu, sonuç ekranı, izleme, kapatılan masa, maç ortasında uygulamanın yeniden açılması, kalkma, barista (selam, sipariş, bilgisayara karşı okey, aynı sandalyeye dönüş) geçti. İşlemci başka işle doluyken yapılan iki deneme zaman aşımına düştü; boş makinede geçti.
 - **Doğrulanması gerekiyor:** gerçek telefonda görüntü, ses düzeyi, kare hızı ve ısınma. `DEVICE_TESTED` değil.
 
+## 10hl. Dokuz gizli mekân silindi (2026-12-29, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği ve birleştirme onayı: "Evet sil ve merge et ama önce kafeyi merge et")
+- **Silinen:** park, plaj, stadyum, alışveriş merkezi, konser alanı, restoran, otel lobisi, mahkeme salonu, festival: sahneleri, ışıkları, oturma planları, Blender tarifleri ve yalnız onların kullandığı modeller, dokular, gökyüzleri. Git geçmişinden geri alınabilir.
+- **Kalan:** adları ve liste resimleri (eski paylaşım, etkinlik ve topluluklar gösteriyor), sunucudaki kapalı kayıtları (`venue_doors`: oda açılamaz), haritadaki bahçe ve kumsal (haritanın kendi çizimi), evlerde kullanılabilen eşyalar.
+- **Kazanç:** mekân dosyaları 59,4 MB idi, 42,2 MB oldu. Oyun hızlanmaz: telefon zaten yalnız girilen mekânı yüklüyordu.
+- **Doğrulama:** `tsc` temiz; `npm test` 3273/3273 (103 test silinen mekânlarındı); harita ve evlerin testleri geçti. Telefonda denenmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz kırk yedinci kayıt)
+- **Görev:** Dokuz gizli mekânın silinmesi (bölüm 10hl).
+- **Önemli dosyalar:** `src/features/venues/engine/open.ts`, `src/features/world/engine/layouts/index.ts`, `tools/venues/build.mjs`, `docs/PLACES.md` §1
+- **Son durum:** sahibin birleştirme onayı var.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırk altıncı kayıt)
 - **Görev:** Kafe, öteki mekânlara örnek: barista, üç ışık, sesler, kamera, oyundan dönüş (bölüm 10hk).
 - **Önemli dosyalar:** `src/features/places/{engine/barista.ts,components/useBarista.tsx,hooks/useCafeSound.ts}`, `src/shared/venue/camera.ts`, `src/features/world/rendering/three/{ThreeWorldView.tsx,crewThings.ts}`, `src/features/games/exit.ts`, `tools/venues/{scenes/cafe.py,hours.py,chalk.py}`, `tools/avatars/build_staff.py`, `tools/live/cafe.mjs`
