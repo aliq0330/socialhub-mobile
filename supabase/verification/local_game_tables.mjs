@@ -15,6 +15,8 @@ const NAME = '20270204000000_game_tables';
 const MORE = '20270205000000_more_tables';
 /** Three games more: local_last_sql_games.mjs. */
 const LAST = '20270206000000_last_sql_games';
+/** Okey came to the tables with its own migration (local_okey_rooms.mjs): it stays when the others go back. */
+const OKEY = '20270208000000_okey_rooms';
 let passed = 0;
 let failed = 0;
 const check = (name, ok, info = '') => { if (ok) passed += 1; else failed += 1; console.log(ok ? '  PASS' : '  FAIL', name, ok ? '' : JSON.stringify(info).slice(0, 400)); };
@@ -137,7 +139,7 @@ check('always exactly one of the two gets it', one === 12, one);
 console.log('== rollback');
 m = await match('chess', [a, b]);
 await server('table_open', { p_room: m.room, p_at: 't0' });
-check('the last three and the seventeen go back', file(`rollback/${LAST}.down.sql`) === '' && file(`rollback/${MORE}.down.sql`) === '' && (await games()) === 'batak,bluff,colorstorm,king,pisti,rummy51', await games());
+check('the last three and the seventeen go back', file(`rollback/${LAST}.down.sql`) === '' && file(`rollback/${MORE}.down.sql`) === '' && (await games()) === 'batak,bluff,colorstorm,king,okey,pisti,rummy51', await games());
 check('a match that runs there still ends there, a new one goes to the referee', (await put(m, 'end')).ok === true);
 await leave([a, b], m);
 m = await match('chess', [a, b]);
@@ -148,7 +150,7 @@ await server('table_open', { p_room: m.room, p_at: 't0' });
 check('goes', file(`rollback/${NAME}.down.sql`) === '');
 check('a held match is cancelled, the referee judges new ones', (await call('authenticated', a, 'game_state', { room: m.room })).value.room.status === 'cancelled' && !!(await refer(await match('bluff', [a, b]))).match);
 check('nothing is left', (await admin("select count(*) from information_schema.columns where table_name = 'game_sessions' and column_name in ('judge','table_at','table_lost_at');")) === '0' && (await admin("select to_regclass('public.table_games') is null;")) === 't');
-check('and they apply again', file(`migrations/${NAME}.sql`) === '' && file(`migrations/${MORE}.sql`) === '' && file(`migrations/${LAST}.sql`) === '' && (await games()) === [...TABLE_GAMES].sort().join(','));
+check('and they apply again', file(`migrations/${NAME}.sql`) === '' && file(`migrations/${MORE}.sql`) === '' && file(`migrations/${LAST}.sql`) === '' && file(`migrations/${OKEY}.sql`) === '' && (await games()) === [...TABLE_GAMES].sort().join(','));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 db.close();

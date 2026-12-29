@@ -1,5 +1,5 @@
 import subprocess, uuid, json, sys
-PG=["psql","-h","/tmp","-p","5544","-U","postgres","-d","t3","-At","-F","|","-v","ON_ERROR_STOP=0"]
+PG=["psql","-h","/tmp","-p","5544","-U","postgres","-d",sys.argv[1] if len(sys.argv)>1 else "t3","-At","-F","|","-v","ON_ERROR_STOP=0"]
 passed=failed=0
 def run(sql, user=None):
     pre = ""
