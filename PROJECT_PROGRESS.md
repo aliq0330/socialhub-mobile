@@ -2627,7 +2627,39 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Testler:** GitHub'da ara sıra kırmızı dönen iki denetimin sebebi bulundu: `rate_limit` test veritabanının 100 bağlantısından 90'ını alıyor, aynı anda çalışan `social_posts` beğenisi reddediliyordu (yerelde aynı hata üretildi); `together` hız ölçüyor ve kalabalıkta yavaşlıyordu. `run_all.mjs` ikisini sonda tek başına çalıştırır; sınırlar aynı.
 - **Durum:** `BACKEND_CONNECTED`. Tarayıcıda örnek sohbetlerle denendi, telefonda denenmedi.
 
+## 10hz. Balon Savaşı: beş mod, dört arena (2026-12-29, dal `claude/kind-bell-0huxyr`, sahibin isteği ve birleştirme onayı: "Tamam hepsini tek seferse eksiksiz ve kusursuz ... yap ve bitirince merge et")
+- **Modlar** (`engine/modes.ts`): Takım savaşı, Kral balon, Hayatta kalma, Balon kapmaca, Dev balon. Kral balon, Balon kapmaca ve Dev balonda düşen elenmez, birkaç saniye sonra döner. Kurallar oda ayarında, "Nasıl oynanır"da ve oyunda ipucu olarak yazar; üstte her modun kendi göstergesi var. Bilgisayar her modu amacına göre oynar.
+- **Arenalar** (`engine/maps.ts`; her biri ayrı paket): Gökyüzü Adaları; Şeker Dünyası (jöle, dönen lolipop), Korsan Filosu (halatlar, gülleler), Uzay İstasyonu (az ağırlık, enerji halkaları). Oda ayarından seçilir ya da "Sürpriz". Hepsi Blender'da bu depodaki betiklerle yapıldı (`tools/games/balloons/`), ışığı pişirildi; dışarıdan model yok, para harcanmadı.
+- **Düzeltmeler:** kural metni; balon patlayınca beden irkilir; yavaşken yürüyüş, hızlıyken koşu; ilk adaların zeminindeki siyah halkalar; korsan gemisinde kutlama sahnesi küpeştenin arkasında kalıyordu.
+- **Eski telefon:** Düşük kalitede adalar seyrek üçgenle, uzaktakiler daha da seyrek çizilir (`thinIndex`, renk sınırı korunur): en ağır arena 148 bin üçgen (sınır 150 bin).
+- **Veritabanı:** `20270308000000_games_wave18.sql` + geri alma; yalnız oda ayarlarının listesi değişir. Modu ve arenası yazılmamış eski oda eskisi gibi oynanır.
+- **Çalıştırılan denetimler:** `npm test` 3542/3542, `tsc` temiz, ESLint 0 hata, çeviri denetimi, 99 göç; `run_all.mjs` hepsi geçti (mod denetimi 16/16); hakem 72/72 ve platform 83/83; canlı sunucuda ikişer maç (Node ve Cloudflare sürümü); tarayıcıda 4 arena ve 5 mod, yatay ve dikey, Otomatik ve Düşük, maç sonu ve sonuç sayfası.
+- **GitHub'da ara sıra kırmızı dönen iki denetim:** `psql.mjs` yanıtı, hata kanalı bitmeden bitmiş sayıyordu (sıkışık durumda 12.000 yanıtın 5.939'u yanlış okundu; şimdi 0). `local_games.py` noktalı i içeren rastgele kelimeyi yanlış büyütüyordu.
+- **Durum:** `LOCAL_SQL_VERIFIED` (yerel Postgres, yerel oyun sunucusu, tarayıcı). **Denenmedi:** telefonda akıcılık ve dokunma hissi, gerçek kişilerle maç, modların kişiler arasındaki dengesi.
+
+## 10ia. Sohbette oyun ve hediye (2026-12-29, dal `claude/practical-mendel-lr05rb`, sahibin seçimi ve birleştirme onayı: "A olsun uyhulamaya gev bitirince merge et eksiksiz yap çok güzel olsun beni şaşırtacak 3-5 güzel biseyde ekle")
+- **İki simge:** mesaj kutusunun yanında kendi çizdiğimiz kedi kulaklı oyun kolu ve hediye kutusu (A · Renkli). Klavyenin yerine panel açarlar; kamera "+" panelinde, mikrofon yazı kutusunun içinde.
+- **Sekiz oyun sohbette:** sırayla Basket Atışı, Mini Golf, Bowling, Dörtle, Amiral Battı, Bilardo (her sıra 24 saat); canlı Hava Hokeyi, Kafa Topu. Direkt sohbet ve grup. Maç sohbetin üstünde açılır, kartta sıra, gizli puan ("?"), sonuç ve rövanş. Hakem sunucudadır.
+- **Sahibi şaşırtacak ekler:** atışları yeniden izleme, iki kişi arasındaki skor, "Dürt", grubun hafta şampiyonu, hediyeye tek dokunuşla teşekkür; ayrıca "Şaşırt beni" ve sıranı bekleyen oyun sayısı.
+- **Hediye:** yedi hediye doğrudan sohbete, isteğe bağlı notla; grupta önce kişi seçilir (yalnız arkadaşlar). "Hediyeyi al" tam ekran açılış, gönderen "Alındı" görür.
+- **Taşınanlar:** Basket, Mini Golf ve Hava Hokeyi Oyunlar sayfasından çıktı (yalnız sohbette ve Oyun Salonu makinelerinde). Hava Hokeyi'nin çip masaları kapandı; **hiçbir bakiye silinmedi**. Kimde ne kadar çip kaldığı canlıdan okunamadı: Supabase yönetim erişimi "yetkin yok" dedi.
+- **Veritabanı:** `20270309000000_chat_games.sql` + geri alma. `docs/CHAT-GAMES.md`.
+- **Denetim:** birim testleri, 86 yerel SQL denetimi, `tools/live/chat-games.mjs` (bu makinede iki telefon ekranı ve üç kişilik grup, gerçek veritabanı ve hakemle, koyu ve açık tema).
+- **Durum:** `BACKEND_CONNECTED`, `LOCAL_SQL_VERIFIED`, `WEB_TESTED`. **Denenmedi:** telefonda (parmak hissi, klavye ile hediye notu), gerçek kişilerle, canlı Supabase'de. Expo Go'da uygulama kapalıyken bildirim gelmez.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz altmış ikinci kayıt)
+- **Görev:** Sohbette oyun ve hediye (bölüm 10ia).
+- **Önemli dosyalar:** `src/features/games/chat/`, `src/features/rewards/chat/`, `src/features/chat/{messageCards.ts,components/{Composer,PanelHost}.tsx}`, `supabase/migrations/20270309000000_chat_games.sql`, `tools/live/chat-games.mjs`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-29 (yüz altmış birinci kayıt)
+- **Görev:** Balon Savaşı'na beş mod ve üç yeni arena (bölüm 10hz).
+- **Önemli dosyalar:** `src/features/games/games/balloons/{engine,view}/`, `tools/games/balloons/`, `assets/games/balloons{,candy,pirate,space}/`, `supabase/migrations/20270308000000_games_wave18.sql`, `docs/BALLOONS.md`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz altmışıncı kayıt)
 - **Görev:** Bağlantı yerine adı, silinen son mesaj, raptiye ve çark simgesi (bölüm 10hy).
 - **Önemli dosyalar:** `src/shared/utils/appLinks.ts`, `src/shared/hooks/useAppLinkWords.ts`, `src/features/chat/components/ConversationRow.tsx`, `src/shared/components/glyphs.ts`, `supabase/migrations/20270307000000_chat_deleted_last.sql`

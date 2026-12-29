@@ -25,6 +25,9 @@ once = lambda a, b, speed=1.0, place='lock': {'start': a, 'end': b, 'loop': Fals
 CLIPS = {
     'Idle': ('idle/general/male-standing-idle-01', {'end': 6}),
     'Run': (L + 'run/medium-speed-running', {}),
+    # in step with the run above, whatever foot that begins with
+    'Walk': (L + 'walk/male-walk-forward-01', {}),
+    'Walk.f': (L + 'walk/female-normal-walk', {}),
     'Back': (L + 'run/backwards-running', {}),
     'Left': ('sports-fitness/soccer/soccer-strafe-left', {}),
     'Right': ('sports-fitness/soccer/soccer-strafe-right', {}),
@@ -34,6 +37,8 @@ CLIPS = {
     'Flail': ('traversal/swim-float/floating-in-air-flailing-arms', {}, 'level'),
     'Hang': ('traversal/hang-ledge/hanging-by-hands-gently-swaying', {}, 'level'),
     'Thrown': ('reactions/hit-reaction/getting-hit-and-flipping-backwards', once(0.45, 1.75)),
+    # a balloon bursts right behind the head: only the upper half plays it, whatever the legs do
+    'Pop': ('reactions/hit-reaction/getting-hit-from-back', once(0.62, 3.0, 2.3)),
     'Aim': ('combat-armed/pistol/idle-with-aimed-pistol', {'end': 2}),
     'Lob': ('sports-fitness/football/quarterback-scramble-and-pass', once(5.0, 5.95)),
     'Pull': ('traversal/swing-rope/mime-pulling-a-rope', {'end': 5}),
@@ -45,7 +50,7 @@ CLIPS = {
     'Dance3': ('dance/latin/female-samba-pagode-variation-five-loop', {'end': 8}),
     'Dance4': ('traversal/jump/ecstatic-jumping-with-both-legs-and-arms', {}),
 }
-PACED = ('Run', 'Back', 'Left', 'Right')
+PACED = ('Walk', 'Run', 'Back', 'Left', 'Right')
 
 
 def one(job):
@@ -65,6 +70,10 @@ def main():
     f = R.ClipFile(R.Skeleton(BODY), 'tools/games/balloons/build_clips.py')
     with ProcessPoolExecutor(4) as pool:
         made = dict(pool.map(one, [(source, n) for n in CLIPS]))
+    sk = R.Skeleton(BODY)
+    ahead = R.left_ahead(sk, made['Run'])[:-1]
+    for n in ('Walk', 'Walk.f'):
+        made[n] = R.left_first(sk, made[n], int(ahead.argmax()) / len(ahead))
     for n in CLIPS:
         f.add(n, made[n])
     OUT.mkdir(parents=True, exist_ok=True)

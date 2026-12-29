@@ -10,17 +10,23 @@ import type { StageScene } from '../../../kit/stage/Stage3D';
 import { disposeScene, spotTexture } from '../../../kit/stage/studio';
 import { together } from '../../../kit/stage/together';
 import { TIME } from '../engine/body';
-import { GIFTS, HZ, ISLES, isleAt, rock, windAt, type Place } from '../engine/isles';
+import { HZ, isleAt, isles as groundAt, ringAt, solid, windAt, type Field } from '../engine/isles';
+import { ARENAS, type MapId, type ModeId } from '../engine/maps';
+import { GIANT } from '../engine/modes';
 import { FLAG, REACH, aimAt, flagsOf, helpFor, shotAt, type Happened, type View } from '../engine/sim';
 import { TEAMS, type BalloonLook, type SkyLook } from '../skins';
 
+import { createAims } from './aims';
 import { loadArena, type Foot } from './arena';
 import { createBalloons, createShreds } from './balloons';
 import type { Look } from './look';
 import { createPlayers, gunModel, type Shown } from './players';
-import { SUN } from './sky';
+import { SEA, SUN } from './sky';
+import { WORLDS } from './worlds';
 
 export interface BalloonsStyle {
+  /** What is played, and where: known before the match begins, so that nothing has to be built while playing. */
+  map: MapId; mode: ModeId;
   /** From the game's store. */
   balloon: BalloonLook; gun: readonly [string, string, string]; sky: SkyLook; burst: readonly string[]; trail: readonly string[] | null;
   camera: 'near' | 'normal' | 'far';
@@ -49,11 +55,17 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(60, 1, 0.25, 900);
-  const arena = await loadArena(quality, style.sky);
+  const { map, mode } = style;
+  const { isles: ISLES, gifts: GIFTS } = ARENAS[map];
+  const world = WORLDS[map];
+  const arena = await loadArena(quality, map, mode, style.sky);
+  /** Where the party at the end stands: on the ship further back, or its rail would hide them. */
+  const aft = map === 'pirate' ? -6.2 : 0;
+  const calm: Field = { map, mode: 'team', long: 1e7 };
   scene.add(arena.group);
   // only people and what they carry are lit by lamps; the isles bring their own light
-  const hemi = new THREE.HemisphereLight(new THREE.Color(style.sky.fill).lerp(new THREE.Color('#FFFFFF'), 0.4), '#8FB070', 2.1 * style.sky.fillPower);
-  const key = new THREE.DirectionalLight(style.sky.sun, 0.95 * style.sky.power);
+  const hemi = new THREE.HemisphereLight(new THREE.Color(arena.look.fill).lerp(new THREE.Color('#FFFFFF'), 0.4), { isles: '#8FB070', candy: '#E8A8C8', pirate: '#C8B088', space: '#5A6AC0' }[map], 2.1 * arena.look.fillPower);
+  const key = new THREE.DirectionalLight(arena.look.sun, 0.95 * arena.look.power);
   key.position.copy(SUN);
   scene.add(hemi, key);
   const seats = style.crew.length;
@@ -61,6 +73,8 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
   scene.add(balloons.group);
   const players = await createPlayers(scene, style.crew, style.mine, quality, balloons, { mine: style.balloon, gun: style.gun, trail: style.trail, trails: style.trails, motion: style.motion });
   await together(players.first, players.all);
+  const aims = createAims({ air: arena.air, map, mode, detail: quality.detail, seats });
+  scene.add(aims.group);
   const fx = createFx(quality.detail < 1 ? 150 : 320, -60);
   const shreds = createShreds(arena.air, quality.detail < 0.7 ? 60 : quality.detail < 1 ? 110 : 220);
   scene.add(fx.group, shreds.mesh);
@@ -91,7 +105,7 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
   const lights = style.crew.map(() => new THREE.Color(1, 1, 1));
   const eye = new THREE.Vector3(0, 30, 60); const aim = new THREE.Vector3(0, 4, 0);
   const [wantEye, wantAim, head, shot, muzzle, wind, hand] = Array.from({ length: 7 }, () => new THREE.Vector3()) as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
-  const place: Place[] = ISLES.map((_, i) => isleAt(i, 0, 2000));
+  const place = arena.place;
   const begun = new Map<number, { x: number; y: number; z: number; t: number }>();
   const sizes = style.crew.map(() => 1);
   let told = -1;
@@ -119,6 +133,12 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
     fx.wave(x, y, z, '#FFFFFF', 1.5 * big, 0.26);
   };
   const boom = (x: number, y: number, z: number, team: number) => {
+    if (team < 0) {
+      // a cannon ball: fire, black smoke, splinters
+      fx.wave(x, y, z, '#FFD08A', REACH.blast, 0.42); fx.burst(x, y, z, '#FF9A3C', quality.detail < 1 ? 16 : 30, 13, 1.3, 0.45, { bright: 1.7, grow: 1 });
+      fx.burst(x, y, z, '#4A4650', quality.detail < 1 ? 10 : 20, 7, 1.7, 1.2, { solid: 0.8, grow: 1.6, bright: 0.5, drag: 2.4 }); shreds.burst(x, y, z, ['#A8693A', '#6B4226', '#E0AE68'], quality.detail < 1 ? 12 : 26, 13, 0.4);
+      return;
+    }
     fx.wave(x, y, z, '#FFFFFF', REACH.blast * 0.95, 0.4); fx.wave(x, y, z, TEAMS[team === 1 ? 1 : 0], REACH.blast * 0.7, 0.55);
     puff(x, y, z, 26, 10, 1.5); shreds.burst(x, y, z, [TEAMS[team === 1 ? 1 : 0], '#FFFFFF'], quality.detail < 1 ? 14 : 30, 13, 0.4);
   };
@@ -126,11 +146,11 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
     const [, kind, seat, x, y, z, n] = e;
     const mine = seat === v.me && seat >= 0;
     if (kind === 'fire') { players.fired(seat); const has = players.muzzle(seat, muzzle); const [a, b, c] = has ? [muzzle.x, muzzle.y, muzzle.z] : [x, y, z]; fx.burst(a, b, c, '#FFF3C8', 5, 3, 0.42, 0.16, { bright: 1.5 }); if (mine) jolt = Math.max(jolt, 0.16); }
-    else if (kind === 'pop') { flash(x, y, z, seat, v.team[n]!, 1); players.struck(n); balloons.jolt(n, 1); if (n === v.me) jolt = Math.max(jolt, 0.6); }
+    else if (kind === 'pop') { flash(x, y, z, seat, v.team[n]!, 1); players.struck(n); players.startled(n); balloons.jolt(n, 1); if (n === v.me) jolt = Math.max(jolt, 0.6); }
     else if (kind === 'hit') { players.struck(n); fx.burst(x, y, z, '#FFE08A', 12, 7, 0.42, 0.5, { bright: 1.4 }); if (n === v.me) jolt = Math.max(jolt, 0.6); }
     else if (kind === 'miss' || kind === 'block') fx.burst(x, y, z, kind === 'block' ? '#BFE8FF' : '#FFFFFF', 6, 4, 0.34, 0.35, { bright: 1.1 });
     else if (kind === 'lob') players.lobbed(seat);
-    else if (kind === 'boom') { boom(x, y, z, v.team[seat] ?? 0); const o = v.own; if (o) jolt = Math.max(jolt, 1.1 - Math.hypot(o.x - x, o.y - y, o.z - z) / 16); }
+    else if (kind === 'boom') { boom(x, y, z, seat < 0 ? -1 : v.team[seat] ?? 0); const o = v.own; if (o) jolt = Math.max(jolt, 1.1 - Math.hypot(o.x - x, o.y - y, o.z - z) / 16); }
     else if (kind === 'thrown') { players.struck(n); balloons.jolt(n, 1); }
     else if (kind === 'dash') { players.pushed(seat); puff(x, y - 0.6, z, 5, 3, 0.5); }
     else if (kind === 'shove') { players.struck(n); balloons.jolt(n, 1); fx.burst(x, y, z, '#FFE08A', 14, 9, 0.5, 0.45, { bright: 1.5 }); fx.wave(x, y, z, '#FFFFFF', 1.8, 0.28); if (mine || n === v.me) jolt = Math.max(jolt, 0.7); }
@@ -141,7 +161,24 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
     else if (kind === 'got') { fx.wave(x, y, z, '#58D8A0', 3, 0.5); fx.burst(x, y, z, '#FFE68A', 24, 8, 0.5, 0.7, { bright: 1.4 }); }
     else if (kind === 'gift') fx.wave(x, y, z, '#FFE68A', 2.6, 0.6);
     else if (kind === 'saved') { fx.wave(x, y, z, '#7CFFC4', 3.4, 0.6); fx.burst(x, y, z, '#7CFFC4', 24, 8, 0.5, 0.7, { bright: 1.4 }); }
-    else if (kind === 'out') { puff(x, -13, z, 26, 9, 2.4); fx.wave(x, -13, z, TEAMS[v.team[n]!]!, 5, 0.6); }
+    else if (kind === 'out') {
+      const low = world.below === 'sea' ? SEA + 0.4 : -13; const many = quality.detail < 1 ? 16 : 26;
+      fx.burst(x, low, z, world.splash, many, 9, 2.4, 0.8, { solid: world.below === 'space' ? 0 : 0.75, grow: 2.2, bright: world.below === 'space' ? 1.4 : 0.85, drag: 2.6 }); fx.wave(x, low, z, TEAMS[v.team[n]!]!, 5, 0.6);
+      // water stands up where somebody fell in
+      if (world.below === 'sea') for (let i = 0; i < 12; i += 1) { const a = i * 0.5236; fx.bit(x + Math.sin(a) * 0.7, low, z + Math.cos(a) * 0.7, Math.sin(a) * 2.6, 9 + (i % 3) * 2.5, Math.cos(a) * 2.6, '#E8FAFF', 0.9, 1.3, { fall: 16, solid: 0.7, grow: 0.5, bright: 0.95 }); }
+    }
+    else if (kind === 'crown') { const c = n === 0 || n === 1 ? TEAMS[n]! : '#FFFFFF'; fx.wave(0, 7.5, 0, c, 6, 0.7); fx.burst(0, 8.5, 0, c, quality.detail < 1 ? 12 : 26, 8, 0.6, 0.8, { bright: 1.5 }); }
+    else if (kind === 'stole' || kind === 'home' || kind === 'spill') { const c = kind === 'home' ? '#7CFFC4' : '#FFE68A'; fx.wave(x, y, z, c, 2.8, 0.5); fx.burst(x, y, z, c, 18, 7, 0.5, 0.6, { bright: 1.4 }); if (mine) jolt = Math.max(jolt, 0.3); }
+    else if (kind === 'brought') { fx.wave(x, y, z, '#FFE68A', 4.5, 0.7); paper.burst(x, y + 2, z, 0.2, 9); fx.burst(x, y, z, TEAMS[v.team[seat]!]!, 26, 9, 0.6, 0.8, { bright: 1.4 }); }
+    else if (kind === 'bump') { aims.bump(n); fx.burst(x, y, z, '#FFFFFF', Math.min(16, 5 + n * 2), 6, 0.5, 0.35, { bright: 1.3 }); if (n > 3) fx.wave(x, y, z, '#FFB3C8', 2 + n * 0.3, 0.35); }
+    else if (kind === 'goal') { const t = n === 1 ? 1 : 0; aims.goal(t); fx.wave(x, y, z, TEAMS[t], 9, 0.9); fx.wave(x, y, z, '#FFFFFF', 6, 0.6); shreds.burst(x, y, z, ['#FF4F7B', '#FFF4DC', TEAMS[t]], quality.detail < 1 ? 40 : 90, 17, 0.6); paper.burst(x, y + 3, z, 0.3, 15); jolt = Math.max(jolt, 0.8); }
+    else if (kind === 'back') { fx.wave(x, y + 1, z, '#7CFFC4', 3, 0.6); fx.burst(x, y + 1, z, '#FFFFFF', 18, 6, 0.6, 0.6, { bright: 1.3 }); }
+    else if (kind === 'filled') { fx.burst(x, y + 1.2, z, '#7CFFC4', 14, 5, 0.4, 0.6, { bright: 1.4 }); balloons.jolt(seat, 0.8); }
+    else if (kind === 'swept') { fx.wave(x, y, z, '#FFB3DC', 2.4, 0.35); fx.burst(x, y, z, '#FFE08A', 14, 9, 0.5, 0.45, { bright: 1.4 }); players.struck(seat); if (mine) jolt = Math.max(jolt, 0.8); }
+    else if (kind === 'pulse') { fx.burst(x, y + 0.3, z, '#8CF4FF', 16, 8, 0.6, 0.5, { bright: 1.6 }); if (mine) jolt = Math.max(jolt, 0.9); }
+    else if (kind === 'ring') { fx.wave(x, y, z, '#8CF4FF', 3.4, 0.4); fx.burst(x, y, z, '#C6A8FF', 22, 10, 0.5, 0.6, { bright: 1.6 }); if (mine) jolt = Math.max(jolt, 0.4); }
+    else if (kind === 'ride') fx.burst(x, y, z, '#FFE68A', 10, 4, 0.4, 0.4, { bright: 1.4 });
+    else if (kind === 'bounce') { fx.wave(x, y + 0.2, z, '#FFB3DC', 2.6, 0.35); fx.burst(x, y + 0.2, z, '#FF8CC8', 12, 6, 0.45, 0.5, { bright: 1.2 }); }
     else if (kind === 'storm') { for (const [i, m] of v.men.entries()) if (!(m[7] & FLAG.out)) { flash(m[0], m[1] + 2.7, m[2], -1, v.team[i]!, 1); balloons.jolt(i, 1); } }
     else if (kind === 'round') { paper.burst(0, 9, 0, 0.3, 15); }
   };
@@ -150,11 +187,10 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
   const free = (from: THREE.Vector3, dx: number, dy: number, dz: number, far: number): number => {
     for (let t = 0.8; t <= far; t += 0.45) {
       const [x, y, z] = [from.x + dx * t, from.y + dy * t, from.z + dz * t];
-      for (let i = 0; i < ISLES.length; i += 1) { const [q, p] = [ISLES[i]!, place[i]!]; if (p.gone || y > p.y + 0.35 || y < p.y - q.deep - 0.3) continue; if (q.hx ? Math.abs(x - p.x) < q.hx + 0.3 && Math.abs(z - p.z) < q.hz! + 0.3 : Math.hypot(x - p.x, z - p.z) < rock(q, Math.max(0, p.y - y)) + 0.4) return Math.max(1.2, t - 0.6); }
+      for (let i = 0; i < ISLES.length; i += 1) if (solid(ISLES[i]!, place[i]!, x, y, z, 0.36)) return Math.max(1.2, t - 0.6);
     }
     return far;
   };
-  const watchPlace = (long: number) => { for (let i = 0; i < ISLES.length; i += 1) { const [a, b] = [isleAt(i, Math.floor(clock), long), isleAt(i, Math.floor(clock) + 1, long)]; const u = clock - Math.floor(clock); place[i] = { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, z: a.z + (b.z - a.z) * u, gone: a.gone }; } };
   const noFeet: (Foot | null)[] = Array.from({ length: seats }, () => null);
 
   /* ------------------------------------------------ the fitting room: one good at a time, no match */
@@ -189,7 +225,7 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
     camera.position.set(ex, ey, ez); camera.lookAt(lx, ly, lz); camera.fov = angle * (aspect < 0.95 ? 1.3 : 1); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     players.close(true);
     players.update(dt, time, men, camera, wind.set(0, 0, 0), null);
-    arena.update(dt, { c: (style.motion ? time : 2) * HZ, long: 1e7, windX: 0, windZ: 0, feet, motion: style.motion });
+    arena.update(dt, { c: (style.motion ? time : 2) * HZ, seed: 0, field: calm, windX: 0, windZ: 0, feet, motion: style.motion, hold: null, eye: camera.position });
     fx.update(dt); shreds.update(dt, wind);
     return true;
   };
@@ -207,7 +243,8 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
         // not here yet: round the isles
         const a = time * 0.08 * slow + 0.6;
         players.update(dt, time, [], camera, wind.set(0, 0, 0), null);
-        arena.update(dt, { c: time * HZ * slow, long: 1e7, windX: 0, windZ: 0, feet: noFeet, motion: style.motion });
+        arena.update(dt, { c: time * HZ * slow, seed: 0, field: calm, windX: 0, windZ: 0, feet: noFeet, motion: style.motion, hold: null, eye: camera.position });
+        aims.group.visible = false;
         fx.update(dt); shreds.update(dt, wind);
         camera.position.set(Math.sin(a) * 50, 20, Math.cos(a) * 50); camera.lookAt(0, 0, 0); camera.fov = aspect < 0.95 ? 74 : 56; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
         eye.copy(camera.position); aim.set(0, 0, 0);
@@ -222,7 +259,7 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
       since += dt;
       /* ---- the clock by which isles, darts and wind move: smooth, close to what the server says */
       if (clock < 0 || Math.abs(v.c - clock) > 12) clock = v.c; else { if (v.ph === 'play') clock += dt * HZ; clock += (v.c - clock) * Math.min(1, dt * 5); }
-      watchPlace(v.long);
+      const field: Field = { map: v.map, mode: v.mode, long: v.long };
 
       const all = told < 0 ? [] : v.ev.filter((e) => e[0] > told);
       told = Math.max(told, v.ev.at(-1)?.[0] ?? 0, 0);
@@ -232,10 +269,11 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
       if (v.own && v.ph === 'play') { const left = v.own.fc; if (left > ready + 6 && shotAgo > 0.25) { shotAgo = 0; const o = v.own; const e: Happened = [v.k, 'fire', v.me, o.x, o.y + 1.4, o.z, 0]; fresh.push(e); } ready = left; }
       const over = v.ph === 'end' || v.ph === 'over';
 
-      const w = windAt(clock, v.long, v.seed, v.ph === 'play' ? v.wind : 0);
+      const w = windAt(field, clock, v.seed, v.ph === 'play' ? v.wind : 0);
       wind.set(w.x * w.power, 0, w.z * w.power);
 
       /* ---- everybody */
+      const now = groundAt(field, Math.floor(clock));
       const men: (Shown | null)[] = [];
       const feet: (Foot | null)[] = [];
       const won = v.wins[0] === v.wins[1] ? -1 : v.wins[0] > v.wins[1] ? 0 : 1;
@@ -248,8 +286,8 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
         if (team === undefined || !m) { men[i] = null; feet[i] = null; continue; }
         if (over) {
           const q = best.indexOf(i);
-          if (q >= 0) { const row = q >= 4 ? 1 : 0; const j = q % 4; men[i] = { x: [-0.7, 0.7, -2.1, 2.1][j]!, y: 0, z: (j > 1 ? 3.7 : 4.4) - row * 1.3, r: 0, vx: 0, vy: 0, vz: 0, flags: FLAG.ground, n: 3, team, clip: DANCES[q % DANCES.length], light: arena.lightAt(0, 0, 4, light) }; }
-          else { const j = rest.indexOf(i); const s = j % 2 ? 1 : -1; men[i] = { x: s * (4.1 + Math.floor(j / 2) * 1.1), y: 0, z: 2.4 - Math.floor(j / 2) * 0.7, r: -s * 0.5, vx: 0, vy: 0, vz: 0, flags: FLAG.ground, n: 0, team, clip: j % 2 ? 'Clap' : 'Sad', light: arena.lightAt(0, 0, 4, light) }; } // i18n-ignore: clip names
+          if (q >= 0) { const row = q >= 4 ? 1 : 0; const j = q % 4; men[i] = { x: [-0.7, 0.7, -2.1, 2.1][j]!, y: 0, z: (j > 1 ? 3.7 : 4.4) - row * 1.3 + aft, r: 0, vx: 0, vy: 0, vz: 0, flags: FLAG.ground, n: 3, team, clip: DANCES[q % DANCES.length], light: arena.lightAt(0, 0, 4, light) }; }
+          else { const j = rest.indexOf(i); const s = j % 2 ? 1 : -1; men[i] = { x: s * (4.1 + Math.floor(j / 2) * 1.1), y: 0, z: 2.4 - Math.floor(j / 2) * 0.7 + aft, r: -s * 0.5, vx: 0, vy: 0, vz: 0, flags: FLAG.ground, n: 0, team, clip: j % 2 ? 'Clap' : 'Sad', light: arena.lightAt(0, 0, 4, light) }; } // i18n-ignore: clip names
           feet[i] = { x: men[i]!.x, y: 0, z: men[i]!.z, team, mine: false };
           continue;
         }
@@ -268,7 +306,7 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
         feet[i] = { x, y, z, team, mine: i === v.me };
       }
       players.close(over);
-      arena.update(dt, { c: clock, long: v.long, windX: wind.x, windZ: wind.z, feet, motion: style.motion });
+      arena.update(dt, { c: clock, seed: v.seed, field, windX: wind.x, windZ: wind.z, feet, motion: style.motion, hold: v.mode === 'king' && !over ? v.aim.hold : null, eye: camera.position, party: over });
 
       /* ---- camera */
       const me = v.me >= 0 && !over ? men[v.me] ?? null : null;
@@ -288,7 +326,7 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
       };
       if (over) {
         const d = portrait ? 9.6 : 6.6; const a = Math.sin(time * 0.25 * slow) * 0.25;
-        wantEye.set(Math.sin(a) * d, 2.1, 4 + Math.cos(a) * d); wantAim.set(0, portrait ? 2.3 : 2.05, 3.6); wantFov = portrait ? 60 : 50;
+        wantEye.set(Math.sin(a) * d, aft ? 2.6 : 2.1, 4 + aft + Math.cos(a) * d); wantAim.set(0, portrait ? 2.3 : 2.05, 3.6 + aft); wantFov = portrait ? 60 : 50;
         soft = 1 - Math.exp(-dt * 4);
       } else if (v.ph === 'intro') {
         // round the isles and down behind one's own back
@@ -328,6 +366,7 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
       balloons.window(me && v.ph === 'play' ? aspect : 0);
       players.update(dt, time, men, camera, wind, fx);
       for (const e of fresh) happened(e, v);
+      aims.update(dt, time, { aim: v.aim, k: v.k, team: v.team, me: v.me, men, ring: v.ph === 'intro' ? 1e6 : ringAt(field, clock), over, motion: style.motion }, style.trails ? fx : null);
 
       /* ---- darts and bombs: where they are follows from when they left */
       let [d, b] = [0, 0];
@@ -377,11 +416,11 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
       const own = v.own;
       const bodies = v.men.map((m, i) => ({ x: men[i]?.x ?? m[0], y: men[i]?.y ?? m[1], z: men[i]?.z ?? m[2], vx: m[4], vy: m[5], vz: m[6], n: m[8], team: v.team[i]! as 0 | 1, out: m[7] & FLAG.out ? 1 as const : 0 as const, safe: m[7] & FLAG.safe ? 9 : 0, fall: m[7] & FLAG.fall ? 1 as const : 0 as const, g: m[7] & FLAG.ground ? 1 as const : 0 as const, spent: 0 as const }));
       let found = -1;
-      if (me && own && v.ph === 'play' && own.fall === 0) found = aimAt(bodies, { x: me.x, y: me.y, z: me.z, team: v.team[v.me]! }, look.yaw, look.pitch, 36).seat;
-      ring.visible = style.guide && found >= 0 && !!men[found];
+      if (me && own && v.ph === 'play' && own.fall === 0) found = aimAt(bodies, { x: me.x, y: me.y, z: me.z, team: v.team[v.me]! }, look.yaw, look.pitch, 36, v.aim.big).seat;
+      ring.visible = style.guide && ((found >= 0 && !!men[found]) || (found === -2 && !!v.aim.big));
       if (ring.visible) {
-        const m = men[found]!;
-        shot.set(m.x, m.y + (m.n > 0 ? 2.6 : 1.1), m.z); if (m.n > 0) balloons.place(found, 0, shot);
+        const m = men[found];
+        if (m) { shot.set(m.x, m.y + (m.n > 0 ? 2.6 : 1.1), m.z); if (m.n > 0) balloons.place(found, 0, shot); } else { const b = v.aim.big!; shot.set(b[0], b[1], b[2]); shot.addScaledVector(head.copy(camera.position).sub(shot).normalize(), GIANT.r); }
         ring.position.lerp(shot, ring.userData.seat === found ? 0.5 : 1); ring.userData.seat = found;
         ring.quaternion.copy(camera.quaternion); const far = camera.position.distanceTo(ring.position); ring.scale.setScalar((0.75 + far * 0.022) * (1 + Math.sin(time * 7) * 0.05 * slow));
         ring.material.color.set(own && own.am > 0 ? '#FFFFFF' : '#FF8A7A');

@@ -10,21 +10,23 @@ export class Session {
     this.wait = null;
     this.queue = Promise.resolve();
     this.p.stdout.on('data', (d) => { this.buf += d; this.poll(); });
-    this.p.stderr.on('data', (d) => { this.err += d; });
+    this.p.stderr.on('data', (d) => { this.err += d; this.poll(); });
   }
   poll() {
     const end = this.buf.indexOf('\n~~end~~\n');
-    if (end < 0 || !this.wait) return;
+    // Errors arrive on a pipe of their own, sometimes later than the answer: both must have ended.
+    const errEnd = this.err.indexOf('~~end~~\n');
+    if (end < 0 || errEnd < 0 || !this.wait) return;
     const out = this.buf.slice(0, end).trim();
     this.buf = this.buf.slice(end + 9);
+    const err = this.err.slice(0, errEnd);
+    this.err = this.err.slice(errEnd + 8);
     const done = this.wait;
     this.wait = null;
-    // stderr arrives on its own pipe: give it a moment only when the answer is empty (an error leaves no row).
-    if (out === '') setTimeout(() => done({ out, err: this.take() }), 6); else done({ out, err: this.take() });
+    done({ out, err });
   }
-  take() { const e = this.err; this.err = ''; return e; }
   sql(text) {
-    const run = () => new Promise((resolve) => { this.wait = resolve; this.p.stdin.write(`${text}\n\\echo\n\\echo ~~end~~\n`); });
+    const run = () => new Promise((resolve) => { this.wait = resolve; this.p.stdin.write(`${text}\n\\echo\n\\echo ~~end~~\n\\warn ~~end~~\n`); });
     const r = this.queue.then(run);
     this.queue = r.catch(() => {});
     return r;

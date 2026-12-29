@@ -7,10 +7,14 @@ import type { BotLevel, Input } from '../../../kit/arena/types.ts';
 import { seeded } from '../../../referee/__tests__/support.ts';
 import { BTN, MOST, TIME } from '../engine/body.ts';
 import { balloonsEngine } from '../engine/engine.ts';
-import { GIFTS, GONE, HZ, ISLES, STONES, T, breaks, isleAt, isles, under, windAt } from '../engine/isles.ts';
+import { GONE, HZ, T, WAYS, breaks, cannonAt, isleAt, isles, pulseAt, ringAt, under, windAt, type Field } from '../engine/isles.ts';
+import { ARENAS, MAP_IDS, MODE_IDS, mapOf, type MapId, type ModeId } from '../engine/maps.ts';
+import { GIANT, KING, STEAL, gateZ, nestAt } from '../engine/modes.ts';
 import { FLAG, POINTS, REACH, SEATS, balloonsSim as sim, helpFor, shotAt, teamsFor, type State } from '../engine/sim.ts';
 
 const RULES = { rounds: 2, time: 75, wind: 'normal', gifts: 'on' };
+const { isles: ISLES, gifts: GIFTS } = ARENAS.isles;
+const field = (map: MapId = 'isles', mode: ModeId = 'team', long = T(75)): Field => ({ map, mode, long });
 const REST: Input = [0, 0, 0, 0, 0];
 const all = (s: State, mine: Input = REST, seat = 0): Input[] => s.men.map((_, i) => (i === seat ? mine : REST));
 function play(seed: number, level: BotLevel, each?: (s: State) => void, settings: Record<string, string | number> = RULES): State {
@@ -35,35 +39,52 @@ function duel(s: State, far: number, more: object = {}): void {
 const heard = (s: State, kind: string) => s.ev.filter((e) => e[1] === kind);
 
 describe('balloon battle: the isles', () => {
-  it('are the same for both teams, and every start and every gift stands on one', () => {
-    for (const c of [0, 400, 1500]) {
-      const at = isles(c, T(75));
-      ISLES.forEach((q, i) => {
-        const twin = ISLES.findIndex((o) => o.kind === q.kind && o.r === q.r && o.y === q.y && Math.abs(o.x + q.x) < 1e-9 && Math.abs(o.z + q.z) < 1e-9);
-        assert.ok(twin >= 0, `${i}`);
-        assert.ok(Math.abs(at[i]!.y - at[twin]!.y) < 1e-9 && Math.abs(at[i]!.z + at[twin]!.z) < 1e-9);
-      });
+  it('are the same for both teams in every arena, and every start, gift and nest stands on one', () => {
+    for (const map of MAP_IDS) {
+      const a = ARENAS[map];
+      const f = field(map);
+      const twin = (i: number): number => a.isles.findIndex((o, j) => o.kind === a.isles[i]!.kind && o.r === a.isles[i]!.r && o.y === a.isles[i]!.y && Math.abs(o.x + a.isles[i]!.x) < 1e-9 && Math.abs(o.z + a.isles[i]!.z) < 1e-9 && (i < 3 || j !== i || a.isles[i]!.x === 0));
+      for (const c of [0, 400, 1500]) {
+        const at = isles(f, c);
+        a.isles.forEach((q, i) => {
+          const t = twin(i);
+          assert.ok(t >= 0, `${map} ${i}`);
+          assert.ok(Math.abs(at[i]!.y - at[t]!.y) < 1e-9 && Math.abs(at[i]!.z + at[t]!.z) < 1e-6 && Math.abs(at[i]!.x + at[t]!.x) < 1e-6, `${map} ${i} ${q.kind}`);
+        });
+      }
+      for (const b of a.stones) assert.ok(a.stones.some((o) => Math.abs(o.x + b.x) < 1e-9 && Math.abs(o.z + b.z) < 1e-9 && o.r === b.r && o.h === b.h && (o.on === twin(b.on) || b.on === 0)), `${map} ${JSON.stringify(b)}`);
+      assert.deepEqual([a.isles[0]!.kind, WAYS[map].length], ['heart', a.isles.length]);
+      WAYS[map].forEach((w, i) => assert.ok(w.length > 0 && w.every((q) => q !== i && q < a.isles.length), `${map} ${i}`));
+      const s = ready({ ...RULES, wind: 'off', gifts: 'off', map });
+      for (const p of s.men) assert.ok(under(s, isles(s, 0), p.x, p.y, p.z) >= 0 && p.g === 1, map);
+      for (const t of [0, 1]) { const [x, y, z] = nestAt(map, t); assert.equal(under(f, isles(f, 0), x, y, z), t + 1, map); }
+      for (const g of a.gifts) { const o = a.isles[g.on]!; assert.ok(o.hx ? Math.abs(g.x) < o.hx && Math.abs(g.z) < o.hz! : Math.hypot(g.x, g.z) < o.r); for (const b of a.stones.filter((x) => x.on === g.on)) assert.ok(Math.hypot(b.x - g.x, b.z - g.z) > b.r, map); }
     }
-    const s = ready();
-    for (const p of s.men) assert.ok(under(isles(0, s.long), p.x, p.y, p.z) >= 0 && p.g === 1);
-    for (const g of GIFTS) { const o = ISLES[g.on]!; assert.ok(Math.hypot(g.x, g.z) < (o.hx ?? o.r)); for (const b of STONES.filter((x) => x.on === g.on)) assert.ok(Math.hypot(b.x - g.x, b.z - g.z) > b.r); }
   });
   it('the small ones break off when the storm comes, the heart never', () => {
-    const long = T(75);
-    ISLES.forEach((q, i) => {
-      if (q.kind === 'heart') { assert.ok(!isleAt(i, long + T(40), long).gone); return; }
-      assert.ok(!isleAt(i, breaks(i, long) - 1, long).gone);
-      assert.ok(isleAt(i, breaks(i, long) + T(6), long).gone, q.kind);
-    });
+    for (const map of MAP_IDS) {
+      const f = field(map);
+      ARENAS[map].isles.forEach((q, i) => {
+        if (q.falls === undefined) { assert.ok(!isleAt(f, i, f.long + T(40)).gone); return; }
+        assert.ok(!isleAt(f, i, breaks(f, i) - 1).gone);
+        assert.ok(isleAt(f, i, breaks(f, i) + T(6)).gone, `${map} ${q.kind}`);
+      });
+    }
+  });
+  it('the match says which arena a surprise is, the same everywhere; what is not known is the first one', () => {
+    const seen = new Set(Array.from({ length: 60 }, (_, i) => mapOf({ map: 'surprise', match: `match-${i}` })));
+    assert.deepEqual([...seen].toSorted(), [...MAP_IDS].toSorted());
+    assert.equal(mapOf({ map: 'surprise', match: 'x' }), mapOf({ map: 'surprise', match: 'x' }));
+    assert.deepEqual([mapOf({}), mapOf({ map: 'moon' }), mapOf({ map: 'candy' })], ['isles', 'isles', 'candy']);
   });
   it('gusts are foretold and the same for everybody', () => {
     let blown = 0; let told = 0;
     for (let c = 0; c < T(75); c += 1) {
-      const w = windAt(c, T(75), 5, 1);
-      assert.deepEqual(windAt(c, T(75), 5, 1), w);
+      const w = windAt(field(), c, 5, 1);
+      assert.deepEqual(windAt(field(), c, 5, 1), w);
       if (w.power > 0) blown += 1;
       if (w.soon) told += 1;
-      assert.equal(windAt(c, T(75), 5, 0).power, 0);
+      assert.equal(windAt(field(), c, 5, 0).power, 0);
     }
     assert.ok(blown > 60 && told > 20, `${blown} ${told}`);
   });
@@ -199,7 +220,7 @@ describe('balloon battle: the rules', () => {
     assert.ok(steps <= TIME.storm, `${steps}`);
   });
   it('a gift brings a balloon back, up to three; without gifts there are none', () => {
-    const s = ready(); const g = GIFTS[0]!; const o = isles(s.c, s.long)[g.on]!;
+    const s = ready(); const g = GIFTS[0]!; const o = isles(s, s.c)[g.on]!;
     s.gifts = true; s.gift = 0;
     Object.assign(s.men[0]!, { x: o.x + g.x, y: o.y, z: o.z + g.z, n: 1 });
     run(s, 1);
@@ -213,12 +234,144 @@ describe('balloon battle: the rules', () => {
   });
 });
 
+const at = (s: State, seat: number, more: object): void => { Object.assign(s.men[seat]!, { vx: 0, vy: 0, vz: 0, g: 1, fall: 0, ...more }); };
+const quiet = (mode: ModeId, map: MapId = 'isles'): State => ready({ ...RULES, wind: 'off', gifts: 'off', mode, map });
+
+describe('balloon battle: the ways to play', () => {
+  it('every way to play ends in time in every arena, with a winner and a result the platform accepts', () => {
+    MODE_IDS.forEach((mode, m) => MAP_IDS.forEach((map, n) => {
+      const s = play(20 + m * 4 + n, 'medium', (x) => { for (const p of x.men) assert.ok([p.x, p.y, p.z].every(Number.isFinite) && Math.hypot(p.x, p.z) < 80 && p.y < 60, `${mode} ${map}`); }, { ...RULES, rounds: 1, time: 60, mode, map });
+      assert.ok(sim.over(s), `${mode} ${map}`);
+      assert.deepEqual([s.map, s.mode], [map, mode]);
+      const r = sim.result(s);
+      assert.ok(readResult({ over: true, how: 'played', ...r }, SEATS, 99_999), `${mode} ${map}`);
+      assert.ok(s.men.reduce((a, p) => a + p.pops, 0) > 0, `${mode} ${map}`);
+    }));
+  });
+  it('King balloon: alone in the ring the bar rises, with a rival in it nothing moves, and the full bar takes the round', () => {
+    const s = quiet('king');
+    at(s, 0, { x: 3, y: 0, z: 0 });
+    run(s, HZ * 2);
+    assert.ok(s.aim.hold === 0 && s.aim.king[0] > 1.8 && s.aim.king[1] === 0 && s.men[0]!.feat >= 1, JSON.stringify(s.aim));
+    assert.equal(heard(s, 'crown')[0]![6], 0);
+    const held = s.aim.king[0];
+    at(s, 1, { x: -3.4, y: 0, z: 1 });
+    run(s, HZ);
+    assert.ok(s.aim.hold === 2 && s.aim.king[0] - held < 0.1);
+    at(s, 1, { x: 0, y: 1.2, z: 28 });
+    s.aim.king[0] = KING.need - 0.2;
+    run(s, HZ);
+    assert.deepEqual([s.ph, s.last], ['won', 0]);
+  });
+  it('King balloon: whoever falls comes back with three balloons, and nobody can touch them for a moment', () => {
+    const s = quiet('king');
+    at(s, 1, { x: 60, y: GONE + 1, z: 0, vy: -20, g: 0, fall: 1 });
+    run(s, 4);
+    assert.ok(s.men[1]!.out === 1 && s.ph === 'play' && sim.view(s, 1).back > 0);
+    run(s, TIME.back + 1);
+    const p = s.men[1]!;
+    assert.ok(p.out === 0 && p.n === MOST && p.safe > 0 && Math.abs(p.z - 28) < 7 && heard(s, 'back').length === 1);
+  });
+  it('Survival: the ring closes, isles far out go first, and outside it balloons burst', () => {
+    for (const map of MAP_IDS) {
+      const f = field(map, 'survival');
+      assert.ok(ringAt(f, 0) > 30 && ringAt(f, f.long) < 6 && ringAt(f, f.long / 2) < ringAt(f, 0));
+      const far = ARENAS[map].isles.map((q, i) => [q.orbit ? q.orbit.far : Math.hypot(q.x, q.z), breaks(f, i)] as const).filter((x) => x[1] < 1e8).toSorted((a, b) => b[0] - a[0]);
+      far.forEach((x, i) => { if (i) assert.ok(x[1] >= far[i - 1]![1], map); });
+    }
+    const s = quiet('survival');
+    s.c = s.long - T(6);
+    at(s, 0, { x: 0, y: 0, z: -9 }); at(s, 1, { x: 3, y: 0, z: 0 });
+    run(s, T(4));
+    assert.ok(s.men[0]!.n < 3 && s.men[1]!.n === 3, `${s.men[0]!.n} ${s.men[1]!.n}`);
+  });
+  it('Balloon heist: out of their nest, into the own one; three of them take the round', () => {
+    const s = quiet('steal');
+    const carry = () => {
+      const [x, y, z] = nestAt('isles', 1); at(s, 0, { x: x + 1, y, z, on: 2 }); for (const i of [1, 3, 5, 7]) at(s, i, { x: 19, y: 2.2, z: i - 4 });
+      run(s, STEAL.take + 2);
+      assert.equal(s.men[0]!.ld, 1);
+      const [hx, hy, hz] = nestAt('isles', 0); at(s, 0, { x: hx + 1, y: hy, z: hz, on: 1 });
+      run(s, 2);
+    };
+    carry();
+    assert.deepEqual([s.aim.nest, s.aim.got, s.men[0]!.feat, s.men[0]!.ld], [[STEAL.have, STEAL.have - 1], [1, 0], 1, 0]);
+    carry(); carry();
+    assert.deepEqual([s.ph, s.last], ['won', 0]);
+  });
+  it('Balloon heist: a push makes the thief drop it, a friend of the robbed takes it home, else it flies home itself', () => {
+    const s = quiet('steal');
+    duel(s, 2);
+    s.men[1]!.ld = 1; s.aim.nest[0] -= 1;
+    run(s, 8, [0, 100, 0, 0, BTN.push]);
+    assert.ok(s.men[1]!.ld === 0 && s.aim.loose.length === 1 && heard(s, 'spill').length === 1);
+    run(s, STEAL.wait + 2);
+    assert.deepEqual([s.aim.loose.length, s.aim.nest], [0, [STEAL.have, STEAL.have]]);
+  });
+  it('Giant balloon: darts, pushes and bombs move it, and through the gate it is a goal', () => {
+    const s = quiet('giant');
+    const b = s.aim.big!;
+    at(s, 0, { x: 0.5, y: 0, z: -7, r: 0 });
+    run(s, 30, [0, 0, 0, 40, BTN.fire]);
+    assert.ok(b[5] > 0.4 && heard(s, 'bump').length > 0 && s.men[0]!.points >= 1, JSON.stringify(b));
+    Object.assign(b, [0, GIANT.y, gateZ('isles') - 0.3, 0, 0, 5]);
+    run(s, 8);
+    assert.ok(s.ph === 'won' && s.last === 0 && heard(s, 'goal').length === 1, `${s.ph} ${s.last}`);
+  });
+});
+
+describe('balloon battle: what the arenas do', () => {
+  it('jelly throws up, and icing lets one slide', () => {
+    const s = quiet('team', 'candy');
+    const q = ARENAS.candy.isles[3]!;
+    at(s, 0, { x: q.x, y: q.y + 1, z: q.z, vy: -4, g: 0 });
+    let top = 0; run(s, 40, REST, () => { top = Math.max(top, s.men[0]!.y); });
+    assert.ok(top > q.y + 5 && heard(s, 'bounce').length >= 1, `${top}`);
+    const slid = (map: MapId): number => { const t = quiet('team', map); const o = ARENAS[map].isles[7]!; at(t, 0, { x: o.x - 1.5, y: o.y, z: o.z, vx: 6, on: 7 }); run(t, 12); return t.men[0]!.x - o.x + 1.5; };
+    assert.ok(slid('candy') > slid('isles') * 1.5, `${slid('candy')} ${slid('isles')}`);
+  });
+  it('the turning lollipop knocks over who does not jump', () => {
+    const s = quiet('team', 'candy');
+    at(s, 0, { x: 4, y: 0, z: 0.5 });
+    let swept = 0; run(s, HZ * 9, REST, () => { swept = Math.max(swept, heard(s, 'swept').length); });
+    assert.ok(swept > 0);
+  });
+  it('one glides along a rope of the fleet by holding jump, and lets go by pressing it again', () => {
+    const s = quiet('team', 'pirate');
+    const r = ARENAS.pirate.ropes[0]!;
+    at(s, 0, { x: r.ax + (r.bx - r.ax) * 0.2, y: r.ay + (r.by - r.ay) * 0.2 - 2.2, z: r.az + (r.bz - r.az) * 0.2, g: 0, vy: 1 });
+    const z = s.men[0]!.z;
+    run(s, 24, [0, 0, 0, 0, BTN.jump]);
+    assert.ok(s.men[0]!.ln >= 0 && heard(s, 'ride').length === 1 && s.men[0]!.z > z + 3, JSON.stringify(s.men[0]));
+    run(s, 2); run(s, 1, [0, 0, 0, 0, BTN.jump]);
+    assert.equal(s.men[0]!.ln, -1);
+  });
+  it('cannon balls and the core are foretold, and the same for both teams', () => {
+    const f = field('pirate');
+    let seen = 0;
+    for (let c = 0; c < f.long; c += 1) { const b = cannonAt(f, c, 3); if (!b) continue; seen += 1; assert.ok(Math.abs(b.at[0].x + b.at[1].x) < 1e-9 && Math.abs(b.at[0].z + b.at[1].z) < 1e-9); }
+    assert.ok(seen > T(8), `${seen}`);
+    assert.equal(cannonAt(field('isles'), 400, 3), null);
+    const core = field('space');
+    assert.ok(Array.from({ length: core.long }, (_, c) => pulseAt(core, c)).some((x) => x > 0 && x < 1));
+    const s = quiet('team', 'space');
+    at(s, 0, { x: 3, y: 0, z: 0 });
+    while (pulseAt(s, s.c) < 0.98 && s.c < s.long) { run(s, 1); at(s, 0, { x: 3, y: 0, z: 0 }); }
+    let top = 0; run(s, 30, REST, () => { top = Math.max(top, s.men[0]!.y); });
+    assert.ok(top > 3, `${top}`);
+  });
+  it('in space one falls slower and jumps higher', () => {
+    const high = (map: MapId): number => { const s = quiet('team', map); at(s, 0, { x: 0, y: ARENAS[map].isles[1]!.y, z: ARENAS[map].isles[1]!.z, on: 1 }); s.men[0]!.n = 0; s.men[0]!.air = 0; let top = 0; run(s, 50, [0, 0, 0, 0, BTN.jump], () => { top = Math.max(top, s.men[0]!.y - ARENAS[map].isles[1]!.y); }); return top; };
+    assert.ok(high('space') > high('isles') * 1.3, `${high('space')} ${high('isles')}`);
+  });
+});
+
 describe('balloon battle: on the line', () => {
-  it('a phone that is a quarter of a second behind sees its own body where the server has it', () => {
+  for (const [map, mode] of [['isles', 'team'], ['candy', 'steal'], ['pirate', 'giant'], ['space', 'king']] as const) it(`a phone that is a quarter of a second behind sees its own body where the server has it (${map}, ${mode})`, () => {
     let to: { at: number; m: string }[] = [];
     let now = 0;
     const rand = seeded(9);
-    const match = new PartyMatch(sim, RULES, ['a', 'b'], 1, 0, rand);
+    const match = new PartyMatch(sim, { ...RULES, map, mode }, ['a', 'b'], 1, 0, rand);
     match.join('a', '', (m) => to.push({ at: now + 120, m }), 0);
     match.join('b', '', () => undefined, 0);
     let line: PartyLine<State, ReturnType<typeof sim.view>> | null = null;
@@ -252,8 +405,9 @@ describe('balloon battle: on the line', () => {
   });
   it('a view is small', () => {
     let most = 0;
-    const s = play(3, 'hard', (x) => { if (x.k % 50 === 0) most = Math.max(most, JSON.stringify(sim.view(x, 0), (_, v: unknown) => (typeof v === 'number' ? Math.round(v * 1e3) / 1e3 : v)).length); });
-    assert.ok(most < 3200, `${most}`);
+    let s = play(3, 'hard');
+    for (const mode of MODE_IDS) s = play(3, 'hard', (x) => { if (x.k % 50 === 0) most = Math.max(most, JSON.stringify(sim.view(x, 0), (_, v: unknown) => (typeof v === 'number' ? Math.round(v * 1e3) / 1e3 : v)).length); }, { ...RULES, rounds: 1, mode, map: 'space' });
+    assert.ok(most < 3300, `${most}`);
     assert.equal(sim.view(s, -1).own, null);
   });
   it('the platform books it, and names the side that won together', () => {

@@ -33,7 +33,7 @@ export interface PlayerStyle { mine: BalloonLook; gun: readonly [string, string,
 interface Man {
   rig: CreatorAvatarRig | null; mover: Mover | null; thin: ReturnType<typeof thinFigure> | null; config: AvatarCreatorConfig; paint: Map<THREE.MeshStandardMaterial, THREE.Color>;
   back: THREE.Object3D | null; hand: THREE.Object3D | null; elbow: THREE.Object3D | null;
-  pack: THREE.Group; gun: THREE.Group; doll: THREE.Mesh; turn: Turner; tilt: THREE.Vector3; far: number; rest: number; was: number; flash: number; kick: number; tone: THREE.Color; dressed: number;
+  pack: THREE.Group; gun: THREE.Group; doll: THREE.Mesh; turn: Turner; tilt: THREE.Vector3; far: number; rest: number; was: number; flash: number; kick: number; start: number; tone: THREE.Color; dressed: number;
 }
 
 /** The balloon gun, drawn from a few round shapes: a fat barrel, a tank with a balloon in it, a grip. It points along +z. */
@@ -89,7 +89,7 @@ export async function createPlayers(scene: THREE.Scene, configs: readonly Avatar
     const doll = new THREE.Mesh(dollGeo, new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.8 }));
     gun.name = `gun${i}`; // i18n-ignore: name for the store's photographs
     for (const o of [pack, gun, doll]) { o.visible = false; o.traverse((q) => { q.frustumCulled = false; }); scene.add(o); }
-    return { rig: null, mover: null, thin: null, config, paint: new Map(), back: null, hand: null, elbow: null, pack, gun, doll, turn: new Turner(), tilt: new THREE.Vector3(0, 1, 0), far: 0, rest: 0, was: 0, flash: 0, kick: 0, tone: new THREE.Color(1, 1, 1), dressed: -1 };
+    return { rig: null, mover: null, thin: null, config, paint: new Map(), back: null, hand: null, elbow: null, pack, gun, doll, turn: new Turner(), tilt: new THREE.Vector3(0, 1, 0), far: 0, rest: 0, was: 0, flash: 0, kick: 0, start: 0, tone: new THREE.Color(1, 1, 1), dressed: -1 };
   });
   const build = async (i: number): Promise<void> => {
     const m = men[i]!;
@@ -142,6 +142,8 @@ export async function createPlayers(scene: THREE.Scene, configs: readonly Avatar
     lobbed(i: number) { men[i]!.mover?.arms('Lob', { at: 0.22, rate: 1.15, last: 0.6 }); }, // i18n-ignore: clip name
     pushed(i: number) { men[i]!.mover?.arms('Pull', { at: 2.55, rate: 2.2, last: 0.42 }); }, // i18n-ignore: clip name
     struck(i: number) { men[i]!.flash = 1; },
+    /** A balloon burst right behind the head: the arms fly out and the back bends, whatever the legs do. */
+    startled(i: number) { const m = men[i]!; m.start = 1; m.mover?.arms('Pop', { last: 0.92 }); }, // i18n-ignore: clip name
     update(dt: number, time: number, people: readonly (Shown | null)[], camera: THREE.Camera, wind: THREE.Vector3, fx: Fx | null) {
       picture += 1;
       sight.setFromProjectionMatrix(eyes.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -175,6 +177,9 @@ export async function createPlayers(scene: THREE.Scene, configs: readonly Avatar
         const root: THREE.Object3D = rig ? rig.root : m.doll;
         root.quaternion.setFromRotationMatrix(basis);
         if (!air) { root.rotateX(turn.pitch); root.rotateZ(turn.lean); }
+        // the burst throws the whole body forward for a moment
+        m.start = Math.max(0, m.start - dt * 1.8);
+        if (m.start > 0 && style.motion && !s.clip) { const k = Math.sin(m.start * Math.PI) * m.start; root.rotateX(k * 0.32); root.rotateZ(Math.sin(m.start * 19) * k * 0.12); }
         root.position.set(s.x, s.y + MID, s.z).addScaledVector(up, -MID);
         m.far = camera.position.distanceTo(root.position);
         m.rest = Math.min(0.2, m.rest + dt);
@@ -192,8 +197,10 @@ export async function createPlayers(scene: THREE.Scene, configs: readonly Avatar
           else {
             m.mover.body(null, { fade: 0.16 });
             // seen from where the body looks
-            const a = speed > 0.3 ? Math.atan2(s.vx, s.vz) - turn.yaw : 0; const [f, q] = [Math.cos(a), Math.sin(a)]; const go = Math.min(1, speed / 1.4);
-            m.mover.feet(speed < 0.35 ? { Idle: 1 } : { Idle: 1 - go, [f > -0.25 ? 'Run' : 'Back']: Math.max(0, Math.abs(f) - 0.15) * go, [q > 0 ? 'Left' : 'Right']: Math.max(0, Math.abs(q) - 0.4) * go }, speed); // i18n-ignore: clip names
+            const a = speed > 0.3 ? Math.atan2(s.vx, s.vz) - turn.yaw : 0; const [f, q] = [Math.cos(a), Math.sin(a)]; const go = Math.min(1, speed / 1.1);
+            // a stick pushed a little walks, further it runs
+            const fast = Math.max(0, Math.min(1, (speed - 1.9) / 1.7)); const ahead = Math.max(0, Math.abs(f) - 0.15) * go;
+            m.mover.feet(speed < 0.35 ? { Idle: 1 } : { Idle: 1 - go, ...(f > -0.25 ? { Walk: ahead * (1 - fast), Run: ahead * fast } : { Back: ahead }), [q > 0 ? 'Left' : 'Right']: Math.max(0, Math.abs(q) - 0.4) * go }, speed); // i18n-ignore: clip names
           }
           m.was = air ? 1 : 0;
           if (i !== mine && !near && !s.clip && (!seen || (m.far > 34 && (picture + i) % 2 === 0))) { /* its bones wait */ } else { m.mover.update(m.rest); m.rest = 0; }

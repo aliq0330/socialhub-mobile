@@ -2,65 +2,13 @@
 Balon Savaşı: the isles in the sky, made here from numbers (no foreign model or picture), with their light baked in Cycles (docs/BALLOONS.md).
   node tools/games/balloons/measures.mjs > <work>/measures.json
   python tools/games/balloons/isles.py <work> <repository> [preview|bake] [samples]     (Python with bpy 5, numpy, pillow)
-The measures are the engine's own (`engine/isles.ts`). Every isle is one mesh round its own middle (they move): colours in the corners, a pattern in metres
-(uv 0: `detail.jpg`), light in uv 1: for the ground a place in `light.jpg` (red = the sun, green = the sky), for all else the two values themselves, the sun's
-with 2 added; so that the game can make any hour of the day of it.
+The measures are the engine's own (`engine/maps.ts`), shapes and bake are shared with the other arenas (`kit.py`): the light is kept apart for sun and sky, so
+that the game can make any hour of the day of it.
 Meshes: isle0..12, far (the isles all around), sails (wind mills), water; `plants` = points for grass, flowers and leaves: colour = sun, kind, size.
 Blender: x right, y into the picture, z up; the game: x, z = -y.
 """
-import bpy, bmesh, json, math, os, sys, time
-import mathutils
-import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
-W, REPO, MODE = sys.argv[1], sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else 'preview'); SAMPLES = int(sys.argv[4]) if len(sys.argv) > 4 else 64
-OUT = f'{REPO}/assets/games/balloons'; os.makedirs(OUT, exist_ok=True); t0 = time.time()
-M = json.load(open(f'{W}/measures.json')); rng = np.random.default_rng(7)
-SUN = mathutils.Vector((.45, -.6, .66)).normalized()
-lin = lambda h: np.array([((int(h[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 if int(h[i:i + 2], 16) > 10 else int(h[i:i + 2], 16) / 255 / 12.92 for i in (1, 3, 5)])
+from kit import *
 C = {k: lin(v) for k, v in dict(grass='#7CC63F', grass2='#5FAE38', grass3='#A6DA55', rock='#B08D78', rock2='#8C6C66', rock3='#D0AE90', earth='#8A5A3C', path='#E9D3A2', path2='#CDB07C', wood='#B8763F', wood2='#8F5528', white='#F6EFE2', stone='#D8D2C6', stone2='#A9A4A6', yellow='#FFC21A', purple='#7A3EF0', red='#F0503C', roof='#E8573F', roof2='#3E8FE0', leaf='#4FA53A', leaf2='#7CC344', pink='#F59AC0', gold='#E9B23C', water='#58C8E8', dark='#4A3A44', rope='#E8D6A8').items()}
-
-# ------------------------------------------------------------------ noise
-G = rng.random((64, 64, 64))
-def noise(p, s):
-    p = np.asarray(p, float) * s; i = np.floor(p).astype(int); f = p - i; f = f * f * (3 - 2 * f); r = 0
-    for a in (0, 1):
-        for b in (0, 1):
-            for c in (0, 1): r = r + G[(i[..., 0] + a) % 64, (i[..., 1] + b) % 64, (i[..., 2] + c) % 64] * (f[..., 0] if a else 1 - f[..., 0]) * (f[..., 1] if b else 1 - f[..., 1]) * (f[..., 2] if c else 1 - f[..., 2])
-    return r * 2 - 1
-mix = lambda a, b, t: a + (b - a) * t
-
-class Shape:
-    """Corners are shared inside one part; every corner of a face carries colour and pattern: how much it is grass (1) or rock (0)."""
-    def __init__(s): s.v, s.f, s.c, s.k, s.smooth, s.pic = [], [], [], [], [], []
-    def add(s, v, f, color, kind=.5, smooth=False, pic=-1):
-        n = len(s.v); v = [tuple(map(float, p)) for p in v]; s.v += v; s.f += [tuple(i + n for i in q) for q in f]; s.smooth += [smooth] * len(f); s.pic += [pic] * len(f)
-        color = np.asarray(color, float); s.c += list(np.broadcast_to(color, (len(v), 3))); s.k += list(np.broadcast_to(kind, (len(v),)))
-    def box(s, lo, hi, color, yaw=0, to=(0, 0, 0), tilt=0):
-        p = np.array([(x, y, z) for z in (lo[2], hi[2]) for x, y in ((lo[0], lo[1]), (hi[0], lo[1]), (hi[0], hi[1]), (lo[0], hi[1]))], float)
-        if tilt: c, q = math.cos(tilt), math.sin(tilt); p = np.stack([p[:, 0], p[:, 1] * c - p[:, 2] * q, p[:, 1] * q + p[:, 2] * c], 1)
-        c, q = math.cos(yaw), math.sin(yaw); p = np.stack([p[:, 0] * c - p[:, 1] * q + to[0], p[:, 0] * q + p[:, 1] * c + to[1], p[:, 2] + to[2]], 1)
-        s.add(p, [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], color)
-    def tube(s, a, b, r0, r1, color, n=8, smooth=True, cap=True):
-        a, b = np.array(a, float), np.array(b, float); d = (b - a) / np.linalg.norm(b - a); u = np.cross(d, (0, 0, 1) if abs(d[2]) < .9 else (1, 0, 0)); u /= np.linalg.norm(u); w = np.cross(d, u)
-        ring = lambda o, r: [o + (u * math.cos(t) + w * math.sin(t)) * r for t in np.arange(n) / n * math.tau]
-        s.add(ring(a, r0) + ring(b, r1), [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], color, smooth=smooth)
-        if cap: s.add(ring(b, r1), [tuple(range(n))], color); s.add(ring(a, r0), [tuple(range(n))[::-1]], color)
-    def lathe(s, at, prof, n, color, smooth=True, kind=.5, stripes=None, pic=-1):
-        v = [(at[0] + r * math.cos(t), at[1] + r * math.sin(t), at[2] + z) for r, z in prof for t in np.arange(n) / n * math.tau]
-        for i in range(n):
-            f = [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(prof) - 1)]
-            if stripes: s.add([v[q] for h in f for q in h], [tuple(range(k * 4, k * 4 + 4)) for k in range(len(f))], stripes[i * len(stripes) // n], kind, smooth, pic)
-        if not stripes: s.add(v, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(prof) - 1) for i in range(n)], color, kind, smooth)
-    def ball(s, at, r, color, sub=2, bump=0, squash=1, kind=.5, smooth=True, low=None):
-        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1); v = np.array([q.co for q in bm.verts]); f = [tuple(q.index for q in g.verts) for g in bm.faces]; bm.free()
-        if bump: v *= (1 + bump * noise(v + np.array(at), 1.7))[:, None]
-        c = np.broadcast_to(np.asarray(color, float), (len(v), 3)) if low is None else mix(np.asarray(low)[None], np.asarray(color)[None], np.clip(v[:, 2:3] * .6 + .5, 0, 1))
-        v = v * np.array([r, r, r * squash]) + np.array(at); s.add(v, f, c, kind, smooth)
-rock = lambda r, deep, down: r * (.25 * max(0, 1 - down / deep) + .75 * math.sqrt(max(0, 1 - down / deep)))
-DISCS = []  # every round piece of ground: middle, radius, how much of the picture it deserves
-def disc(x, y, r, share=1): DISCS.append((x, y, r, share)); return len(DISCS) - 1
-plants = []  # x, y, z, sun, kind (0 grass, 1 flower, 2 leaves, 3 ivy), size, isle
-shapes, water = {}, Shape()
 
 def isle(s, r, deep, seed, streams=(), paths=(), at=(0, 0, 0), step=.75):
     """The green top with its overhanging edge, and the rock below. Flat where people walk."""
@@ -216,22 +164,15 @@ for x, y, z, a, h in ((-52, 46, 3, -.75, 34), (66, 34, 11, -2.4, 40), (-62, -40,
     for (d0, z0), (d1, z1) in zip(p, p[1:]): w0, w1 = 1.1 - z0 * .03, 1.1 - z1 * .03; q = lambda d, w, e: (x + ux * d - uy * w, y + uy * d + ux * w, z + e); water.add([q(d0, -w0, z0), q(d1, -w1, z1), q(d1, w1, z1), q(d0, w0, z0)], [(0, 1, 2, 3)], [(3, (d0 - z0) / 9, 0), (3, (d1 - z1) / 9, 0), (3, (d1 - z1) / 9, 1), (3, (d0 - z0) / 9, 1)])
 
 # ------------------------------------------------------------------ pictures: the pattern, and the leaves
-def pattern(n=512):
-    def tile(cells, seed, k=2):
-        r = np.random.default_rng(seed); p = r.random((cells, cells, 2)); y, x = np.mgrid[0:n, 0:n] / n * cells; d = np.full((k, n, n), 9.)
-        for i in range(-1, 2):
-            for j in range(-1, 2): a, b = np.floor(x).astype(int) + i, np.floor(y).astype(int) + j; q = p[b % cells, a % cells]; e = np.hypot(a + q[..., 0] - x, b + q[..., 1] - y); d = np.sort(np.concatenate([d, e[None]]), 0)[:k]
-        return d
-    def soft(cells, seed): r = np.random.default_rng(seed).random((cells, cells)); im = Image.fromarray((np.tile(r, (3, 3)) * 255).astype(np.uint8)).resize((n * 3, n * 3), Image.BICUBIC); return np.asarray(im, float)[n:2 * n, n:2 * n] / 255
+def grass(n=512):
     g = Image.new('L', (n * 2, n * 2), 105); d = ImageDraw.Draw(g); r = np.random.default_rng(3)
     for i in range(5200):
         x, y, a, l, v = *(r.random(2) * n * 2), r.normal(-1.57, .55), r.uniform(18, 46), int(np.clip(60 + i / 5200 * 130 + r.normal(0, 26), 20, 250))
         for ox in (0, -2 * n, 2 * n):
             for oy in (0, 2 * n): d.line((x + ox, y + oy, x + ox + math.cos(a) * l, y + oy + math.sin(a) * l), fill=v, width=int(r.integers(3, 7)))
-    grass = np.asarray(g.resize((n, n), Image.LANCZOS), float) / 255
-    a, b = tile(5, 1), tile(13, 2); stone_ = .5 + .22 * np.clip((a[1] - a[0]) * 5, 0, 1) - .16 + .12 * np.clip((b[1] - b[0]) * 6, 0, 1) - .06 + .28 * (soft(16, 4) - .5) + .16 * (soft(64, 5) - .5)
-    sand = .5 + .4 * (soft(24, 6) - .5) + .3 * (soft(90, 7) - .5) + .12 * np.clip((tile(9, 8)[1] - tile(9, 8)[0]) * 4, 0, 1) - .06
-    Image.fromarray((np.clip(np.stack([grass, stone_, sand], 2), 0, 1) * 255).astype(np.uint8)).save(f'{OUT}/detail.jpg', quality=84)
+    return np.asarray(g.resize((n, n), Image.LANCZOS), float) / 255
+def broken():
+    a, b = tile(5, 1), tile(13, 2); return .5 + .22 * np.clip((a[1] - a[0]) * 5, 0, 1) - .16 + .12 * np.clip((b[1] - b[0]) * 6, 0, 1) - .06 + .28 * (soft(16, 4) - .5) + .16 * (soft(64, 5) - .5)
 def leaves(n=256):
     """Red = shape, green = light and dark: grass, flowers, a bunch of leaves, ivy."""
     im = Image.new('RGB', (n * 8, n * 8)); d = ImageDraw.Draw(im); r = np.random.default_rng(5); N = n * 4
@@ -249,106 +190,8 @@ def leaves(n=256):
         x = N * (1.14 + s * .18); L = N * r.uniform(.5, .93); d.line((x, N, x + r.normal(0, 20), N + L), fill=(255, 80, 0), width=10)
         for k in range(int(L / 46)): leaf(x, N + k * 46, r.uniform(.2, 2.9), N * .09, N * .034, int(r.integers(110, 230)))
     im.resize((n * 2, n * 2), Image.LANCZOS).save(f'{OUT}/leaves.jpg', quality=88, subsampling=0)
-pattern(); leaves()
-
-# ------------------------------------------------------------------ to Blender
-bpy.ops.wm.read_factory_settings(use_empty=True); scene = bpy.context.scene; objs = {}
-def paint(name):
-    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .85; b.inputs['Specular IOR Level'].default_value = 0; a = nt.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'Color'; nt.links.new(a.outputs[0], b.inputs['Base Color']); return m
-mat = paint('isle')
-def build(name, s, to=(0, 0, 0), uv_scale=.42):
-    me = bpy.data.meshes.new(name); me.from_pydata(s.v, [], s.f); me.materials.append(mat); me.polygons.foreach_set('use_smooth', s.smooth); idx = np.empty(len(me.loops), int); me.loops.foreach_get('vertex_index', idx)
-    v = np.array(s.v); col = np.concatenate([np.clip(np.array(s.c), 0, 1), np.array(s.k)[:, None]], 1); at = me.color_attributes.new('Color', 'FLOAT_COLOR', 'CORNER'); at.data.foreach_set('color', col[idx].astype(np.float32).ravel())
-    nrm = np.empty(len(me.polygons) * 3); me.polygons.foreach_get('normal', nrm); nrm = nrm.reshape(-1, 3); of = np.empty(len(me.loops), int)
-    for p in me.polygons: of[p.loop_start:p.loop_start + p.loop_total] = p.index
-    p, n = v[idx], nrm[of]; up = np.abs(n[:, 2:3]) > .62; ax = np.abs(n[:, 0:1]) > np.abs(n[:, 1:2]); uv = np.where(up, p[:, :2], np.where(ax, p[:, [1, 2]], p[:, [0, 2]])) * uv_scale
-    l = me.uv_layers.new(name='UVMap'); l.data.foreach_set('uv', uv.astype(np.float32).ravel()); o = bpy.data.objects.new(name, me); o.location = to; scene.collection.objects.link(o); objs[name] = o; return o
-for n, s in shapes.items(): q = I[int(n[4:])] if n.startswith('isle') else None; build(n, s, (q['x'], -q['z'], q['y']) if q else (0, 0, 0), .42 if q else .2); print(n, sum(len(f) - 2 for f in s.f), 'triangles')
-still = {n: o for n, o in objs.items() if n == 'far' or I[int(n[4:])]['kind'] not in ('bridge', 'lift')}
-# whether the sun reaches a plant
-bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); kept = []
-for p in plants:
-    q = I[int(p[6])] if p[6] < 90 else None; o = mathutils.Vector((p[0] + (q['x'] if q else 0), p[1] - (q['z'] if q else 0), p[2] + (q['y'] if q else 0))); hit = scene.ray_cast(dg, o + SUN * (.32 if p[4] != 2 else .5) + mathutils.Vector((0, 0, .1)), SUN, distance=40)[0]; pink = p[3] == 2; kept.append((p[0], p[1], p[2], 0. if hit else 1., (p[4] + (.5 if pink else 0)) / 8, p[5] / 2, p[6] if p[6] < 90 else 15))
-print('plants', len(kept))
-P = Shape(); 
-wd = bpy.data.worlds.new('w'); scene.world = wd; wd.use_nodes = True; bg = wd.node_tree.nodes['Background']; sun = bpy.data.lights.new('s', 'SUN'); sun.angle = math.radians(1.6); so = bpy.data.objects.new('s', sun); so.rotation_euler = SUN.to_track_quat('Z', 'Y').to_euler(); scene.collection.objects.link(so)
-scene.render.engine = 'CYCLES'; scene.cycles.device = 'CPU'; scene.cycles.use_denoising = True; scene.cycles.max_bounces = 4; scene.cycles.diffuse_bounces = 3
-if MODE == 'preview':
-    bg.inputs[0].default_value = (.45, .68, 1, 1); bg.inputs[1].default_value = .9; sun.energy = 4; sun.color = (1, .93, .8)
-    for h in hubs: pass
-    cam = bpy.data.cameras.new('c'); cam.lens_unit = 'FOV'; cam.angle = math.radians(64); cam.clip_end = 900; ob = bpy.data.objects.new('c', cam); scene.collection.objects.link(ob); scene.camera = ob; scene.cycles.samples = 16; scene.view_settings.view_transform = 'Standard'
-    for i, (a, b) in enumerate([((0, 42, 7), (0, 0, 0)), ((30, -34, 24), (0, 4, -2)), ((7, -7, 3), (-6, 8, 1)), ((-12, 20, 7), (-60, 46, 4))]):
-        ob.location = a; ob.rotation_euler = (mathutils.Vector(b) - mathutils.Vector(a)).to_track_quat('-Z', 'Y').to_euler(); scene.render.resolution_x, scene.render.resolution_y = 900, 480; scene.render.filepath = f'{W}/view{i}.png'; bpy.ops.render.render(write_still=True)
-    print('done', round(time.time() - t0)); sys.exit()
-
-N = 2048
-def corners(o, pic): return np.array([pic[p.index] for p in o.data.polygons for _ in range(p.loop_total)])
-def pack(unit):
-    """The discs as squares in rows, the largest first; None if they do not fit."""
-    x = y = row = 0; at = {}
-    for i in sorted(range(len(DISCS)), key=lambda i: -DISCS[i][2] * DISCS[i][3]):
-        w = (2 * DISCS[i][2] * DISCS[i][3] * unit + 10) / N
-        if x + w > 1: x = 0; y += row; row = 0
-        if y + w > 1: return None
-        at[i] = (x + 5 / N, y + 5 / N); x += w; row = max(row, w)
-    return at
-unit = 90
-while (place := pack(unit)) is None: unit *= .99
-print('dots a metre', round(unit)); unwrapped = {}
-for n, o in objs.items():
-    pic = corners(o, shapes[n].pic); idx = np.empty(len(pic), int); o.data.loops.foreach_get('vertex_index', idx); v = np.array(shapes[n].v)[idx]; uv = np.zeros((len(pic), 2)); unwrapped[n] = pic >= 0
-    for i in set(pic[pic >= 0]): cx, cy, r, k = DISCS[i]; q = pic == i; uv[q] = np.array(place[i]) + (v[q, :2] - (cx, cy) + r) * k * unit / N
-    o.data.uv_layers.new(name='light').data.foreach_set('uv', uv.astype(np.float32).ravel()); o.data.uv_layers['light'].active = True
-nt = mat.node_tree; t = nt.nodes.new('ShaderNodeTexImage'); u = nt.nodes.new('ShaderNodeUVMap'); u.uv_map = 'light'; nt.links.new(u.outputs[0], t.inputs[0]); nt.nodes.active = t; scene.cycles.samples = SAMPLES
-lit = {n: np.zeros((len(o.data.loops), 2)) for n, o in objs.items()}
-for col_, which in enumerate(('sun', 'sky')):
-    bg.inputs[0].default_value = (1, 1, 1, 1); bg.inputs[1].default_value = 1 if which == 'sky' else 0; sun.energy = math.pi if which == 'sun' else 0; im = bpy.data.images.new(which, N, N, float_buffer=True); t.image = im
-    for part in (still, {n: o for n, o in objs.items() if n not in still}):   # what moves throws no shadow on the isles
-        for n, o in objs.items(): o.visible_shadow = o.visible_diffuse = n in still or part is not still
-        bpy.ops.object.select_all(action='DESELECT')
-        for n, o in part.items(): o.select_set(True); bpy.context.view_layer.objects.active = o; a = o.data.color_attributes.get('lamp') or o.data.color_attributes.new('lamp', 'FLOAT_COLOR', 'CORNER'); o.data.color_attributes.active_color = a
-        if any(unwrapped[n].any() for n in part): bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='IMAGE_TEXTURES', margin=5, margin_type='EXTEND', use_clear=part is still)
-        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS')
-        for n, o in part.items():
-            q = np.empty(len(o.data.loops) * 4, np.float32); o.data.color_attributes['lamp'].data.foreach_get('color', q); v = q.reshape(-1, 4)[:, :3].mean(1); idx = np.empty(len(v), int); o.data.loops.foreach_get('vertex_index', idx)
-            count = np.bincount(idx); mean = np.bincount(idx, v) / np.maximum(count, 1); smooth = np.array([p.use_smooth for p in o.data.polygons for _ in range(p.loop_total)]); lit[n][:, col_] = np.where(smooth, mean[idx], v)
-    x = np.empty(N * N * 4, np.float32); im.pixels.foreach_get(x); a = x.reshape(N, N, 4)[::-1, :, :3].mean(2); np.save(f'{W}/{which}.npy', a); print(which, np.percentile(a[a > .001], [5, 50, 95, 99.5]).round(3), round(time.time() - t0), flush=True)
-# Boxes and posts stand in one another, and a corner inside another thing is black: their flat faces look for the light themselves, a little away from the corners.
-bpy.context.view_layer.update(); up_ = mathutils.Vector((0, 0, 1)); G5 = math.pi * (3 - math.sqrt(5)); DOME = [(math.cos(k * G5) * math.sqrt((k + .5) / 28), math.sin(k * G5) * math.sqrt((k + .5) / 28), math.sqrt(1 - (k + .5) / 28)) for k in range(28)]
-for part in (still, {n: o for n, o in objs.items() if n not in still}):
-    for n, o in objs.items(): o.hide_viewport = n not in still and part is still
-    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
-    for n, o in part.items():
-        if n == 'far': continue
-        me = o.data; kinds = np.empty(len(me.loops) * 4, np.float32); me.color_attributes['Color'].data.foreach_get('color', kinds); kinds = kinds.reshape(-1, 4)[:, 3]
-        for f in me.polygons:
-            if f.use_smooth or abs(kinds[f.loop_start] - .5) > .1 or unwrapped[n][f.loop_start]: continue
-            nn = f.normal; c = f.center; t_ = nn.orthogonal().normalized(); b_ = nn.cross(t_)
-            for l_ in range(f.loop_start, f.loop_start + f.loop_total):
-                q = o.location + me.vertices[me.loops[l_].vertex_index].co.lerp(c, .3) + nn * .02; free = 0
-                for x, y, z in DOME: d = t_ * x + b_ * y + nn * z; hit = scene.ray_cast(dg, q, d, distance=9)[0]; free += (1 if d.z > 0 else .45) * (.22 if hit else 1)
-                lit[n][l_] = (max(0, nn.dot(SUN)) * (0 if nn.dot(SUN) <= 0 or scene.ray_cast(dg, q, SUN, distance=60)[0] else 1), free / len(DOME))
-for o in objs.values(): o.hide_viewport = False
-print('flat faces', round(time.time() - t0), flush=True)
-for n, o in objs.items():
-    a = o.data.color_attributes.get('lamp')
-    if a: o.data.color_attributes.remove(a)
-    o.data.color_attributes.active_color = o.data.color_attributes['Color']; l = o.data.uv_layers['light']; q = np.empty(len(o.data.loops) * 2, np.float32); l.data.foreach_get('uv', q); q = q.reshape(-1, 2); mine = np.clip(lit[n], 0, 1.25)
-    # the export turns a picture upside down (1 - v): so do the values
-    l.data.foreach_set('uv', np.where(unwrapped[n][:, None], q, np.stack([2 + mine[:, 0].round(2), 1 - mine[:, 1].round(2)], 1)).astype(np.float32).ravel())
-a = [np.clip(np.load(f'{W}/{k}.npy') / 1.25, 0, 1) ** (1 / 2.2) for k in ('sun', 'sky')]; Image.fromarray((np.stack([a[0], a[1], a[1] * 0], 2) * 255 + .5).astype(np.uint8)).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(.8)).save(f'{OUT}/light.jpg', quality=84, subsampling=0)
-# the other parts: water (colour = kind, along, across), sails, plants
+pattern(grass(), broken()); leaves()
 for x, y, z, yaw in hubs:
     for k in range(4):
         a = k * math.pi / 2; r = lambda u, w: (x + (u * math.cos(a) - w * math.sin(a)) * math.cos(yaw), y + (u * math.cos(a) - w * math.sin(a)) * math.sin(yaw), z + u * math.sin(a) + w * math.cos(a)); sails.add([r(.3, .1), r(3.9, .1), r(3.9, .95), r(.3, .75)], [(0, 1, 2, 3), (3, 2, 1, 0)], C['white']); sails.add([r(0, -.07), r(4, -.07), r(4, .1), r(0, .1)], [(0, 1, 2, 3), (3, 2, 1, 0)], C['wood2'])
-def plain(name, v, f, c):
-    me = bpy.data.meshes.new(name); me.from_pydata([tuple(map(float, p)) for p in v], [], f); me.materials.append(mat); at = me.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT'); at.data.foreach_set('color', np.asarray(c, np.float32).ravel()); o = bpy.data.objects.new(name, me); scene.collection.objects.link(o); objs[name] = o; return me
-w = np.array(water.c); plain('water', water.v, water.f, np.concatenate([w[:, :1] / 4, w[:, 1:2] / 16, w[:, 2:], np.ones((len(w), 1))], 1))
-sc = np.array(sails.c); plain('sails', sails.v, sails.f, np.concatenate([sc, np.ones((len(sc), 1))], 1))
-np.random.default_rng(1).shuffle(kept)
-# seven whole numbers each (hundredths): x, y, z, sun, kind (9 = the hub of a wind mill: its direction instead of the sun), size, isle
-rows = [(h[0], h[2], -h[1], h[3], 9, 1, 15) for h in hubs] + [(p[0], p[2], -p[1], p[3], p[4] * 8, p[5] * 2, p[6]) for p in kept]; (np.array(rows) * 100).round().astype('<i2').tofile(f'{OUT}/plants.bin')
-bpy.ops.object.select_all(action='DESELECT')
-for o in objs.values(): o.location = (0, 0, 0); o.select_set(True)
-bpy.ops.export_scene.gltf(filepath=f'{OUT}/isles.glb', export_format='GLB', use_selection=True, export_materials='EXPORT', export_vertex_color='ACTIVE', export_all_vertex_colors=True, export_active_vertex_color_when_no_material=True, export_normals=False, export_texcoords=True, export_apply=True, export_yup=True)
-print('done', round(time.time() - t0))
+finish([((0, 42, 7), (0, 0, 0)), ((30, -34, 24), (0, 4, -2)), ((7, -7, 3), (-6, 8, 1)), ((-12, 20, 7), (-60, 46, 4))], water, sails, hubs)

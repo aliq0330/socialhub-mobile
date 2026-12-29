@@ -22,18 +22,15 @@ const glossy = (extra: string) => /* i18n-ignore: shader code */ `
   float spot = smoothstep(0.93, 0.965, dot(r, uWay)) * 1.5 + smoothstep(0.955, 0.985, dot(r, normalize(vec3(-0.5, 0.6, 0.62)))) * 0.45;
   lit = mix(lit, air * mix(vec3(1.0), col, metal), (0.03 + 0.5 * rim) * (1.0 - metal) + metal * 0.62) + uSun * spot * 0.42;`;
 
-/** All balloons of everybody: they hang on strings, sway, follow the wind and push each other aside. Two drawings: balloons and strings. */
-export function createBalloons(air: Air, way: THREE.Vector3, seats: number, detail: number) {
-  const count = seats * PER;
-  const balls: Ball[] = Array.from({ length: count }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, size: 0, fresh: true }));
-  const [W, H] = detail < 0.7 ? [14, 10] : detail < 1 ? [18, 14] : [28, 20];
+const attr = (n: number, size: number) => new THREE.InstancedBufferAttribute(new Float32Array(n * size), size).setUsage(THREE.DynamicDrawUsage);
+/** `count` balloons in one drawing: a place and a size each, a direction, colours, a pattern. Also the king's, the giant and the stolen ones (`aims.ts`). */
+export function balloonMesh(air: Air, way: THREE.Vector3, count: number, W: number, H: number) {
   // a drop with a small knot; its foot at y = 0
   const profile: THREE.Vector2[] = [new THREE.Vector2(0.001, 0), new THREE.Vector2(0.15, 0.02), new THREE.Vector2(0.06, 0.14)];
   // round above, drawn out towards the knot
   for (let i = 1; i <= H; i += 1) { const a = (i / H) * Math.PI; const low = Math.max(0, Math.cos(a)); profile.push(new THREE.Vector2(Math.max(0.001, Math.sin(a) ** (1 + low * 0.25)), 1.42 - Math.cos(a) * (Math.cos(a) > 0 ? 1.3 : 1.04))); }
   const shape = new THREE.LatheGeometry(profile, W);
   const geo = new THREE.InstancedBufferGeometry(); geo.index = shape.index; geo.setAttribute('position', shape.attributes.position!); geo.setAttribute('normal', shape.attributes.normal!); geo.setAttribute('uv', shape.attributes.uv!); geo.instanceCount = count;
-  const attr = (n: number, size: number) => new THREE.InstancedBufferAttribute(new Float32Array(n * size), size).setUsage(THREE.DynamicDrawUsage);
   const [foot, up, tone, look, second] = [attr(count, 4), attr(count, 4), attr(count, 3), attr(count, 2), attr(count, 3)];
   geo.setAttribute('foot', foot); geo.setAttribute('up', up); geo.setAttribute('tone', tone); geo.setAttribute('look', look); geo.setAttribute('second', second);
   const uniforms = { ...air, uWay: { value: way }, uAim: { value: 0 } };
@@ -70,8 +67,11 @@ export function createBalloons(air: Air, way: THREE.Vector3, seats: number, deta
         #include <colorspace_fragment>
       }`,
   }));
-  mesh.frustumCulled = false; mesh.renderOrder = -1; mesh.name = 'balloons'; // i18n-ignore: name for the store's photographs
-
+  mesh.frustumCulled = false; mesh.renderOrder = -1;
+  return { mesh, uniforms, foot, up, tone, look, second };
+}
+/** `count` strings, each from `a` (with how far it hangs through) to `b`. */
+export function cordMesh(air: Air, count: number) {
   const cord = new THREE.InstancedBufferGeometry(); const rod = new THREE.CylinderGeometry(1, 1, 1, 4, 5, true).translate(0, 0.5, 0); cord.index = rod.index; cord.setAttribute('position', rod.attributes.position!); cord.instanceCount = count;
   const [from, to] = [attr(count, 4), attr(count, 3)];
   cord.setAttribute('a', from); cord.setAttribute('b', to);
@@ -82,6 +82,17 @@ export function createBalloons(air: Air, way: THREE.Vector3, seats: number, deta
     fragmentShader: /* i18n-ignore: shader code */ 'uniform vec3 uSun, uSky; void main() { gl_FragColor = vec4(vec3(0.95, 0.92, 0.84) * (uSun * 0.25 + uSky * 0.5), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
   }));
   strings.frustumCulled = false;
+  return { mesh: strings, from, to };
+}
+
+/** All balloons of everybody: they hang on strings, sway, follow the wind and push each other aside. Two drawings: balloons and strings. */
+export function createBalloons(air: Air, way: THREE.Vector3, seats: number, detail: number) {
+  const count = seats * PER;
+  const balls: Ball[] = Array.from({ length: count }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, size: 0, fresh: true }));
+  const [W, H] = detail < 0.7 ? [14, 10] : detail < 1 ? [18, 14] : [28, 20];
+  const { mesh, uniforms, foot, up, tone, look, second } = balloonMesh(air, way, count, W, H);
+  mesh.name = 'balloons'; // i18n-ignore: name for the store's photographs
+  const { mesh: strings, from, to } = cordMesh(air, count);
   const group = new THREE.Group(); group.add(mesh, strings);
   const colors = TEAMS.map((c) => new THREE.Color(c));
   const wob = new Float32Array(count);
