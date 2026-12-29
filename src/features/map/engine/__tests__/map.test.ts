@@ -10,7 +10,7 @@ import { decorSolid, islandSolid, lampsOf } from '../../rendering/islandModel.ts
 import { earsOf, Kit, type Solid } from '../../rendering/kit.ts';
 import { landMesh } from '../../rendering/landMesh.ts';
 import { along, roadsOf } from '../../rendering/roads.ts';
-import { hasModel, venueSolid } from '../../rendering/venueModels.ts';
+import { hasModel, TOWN, venueSolid } from '../../rendering/venueModels.ts';
 import { FOV, MapCamera, NEAREST } from '../camera.ts';
 import { goldAt, nightAt, skyOver } from '../daylight.ts';
 import { heightAt, makeGround } from '../ground.ts';
@@ -140,16 +140,21 @@ test('every venue has its model, its place on land and one zone', () => {
   for (const v of VENUE_SPOTS) {
     assert.ok(hasModel(v.id), v.id);
     assert.ok(landOf(1, v.x, v.z) > 3 && wetMain(v.x, v.z) < -4, v.id);
+    // the houses around it included
+    const now = venueSolid(v.id, standsAt(v.id));
+    assert.ok(now.count / 3 < 7000, `${v.id}: ${now.count / 3} triangles as it stands`);
+    // from the far view hardly more than walls and roofs are left
+    assert.ok(now.cuts[1]! / 3 < 2500, `${v.id}: ${now.cuts[1]! / 3} large triangles`);
     assert.ok(venueSolid(v.id).count / 3 < 7000, `${v.id}: ${venueSolid(v.id).count / 3} triangles`);
     assert.equal(ZONES.filter((z) => z.venues.includes(v.id)).length, 1, v.id);
   }
 });
 
-test('a hidden venue is a garden or scenery on the map, never a building nobody can enter', () => {
+test('a shut venue is a garden, scenery or a block of the old town on the map, never its own building', () => {
   for (const v of VENUE_SPOTS) {
     if (v.id === 'park-evening') continue;
     if (isVenueListed(v.id)) assert.equal(standsAt(v.id), v.id);
-    else assert.ok(['park', 'park-evening', 'beach'].includes(standsAt(v.id)), v.id);
+    else assert.ok(['park', 'beach', TOWN].includes(standsAt(v.id)), v.id);
   }
   // everybody has a home of their own: the ready-made one is not on the map
   assert.notEqual(standsAt('home'), 'home');

@@ -2516,7 +2516,21 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Dosya sınırı:** güncelleme 1000 dosyayı aşıyordu; kıyafet resimleri tek pakette (`avatar-pictures.bin`).
 - **Doğrulanmayan:** telefonda görünüm, hız, bellek, indirme süresi. **Bilinen:** ceket eteği otururken toplanıyor, bol ceketler kol kalkınca kabarıyor. Tek tek oyunların kendi karakterleri değişmedi.
 
+## 10hn. Dünya haritası gerçekçi bir Ege kasabası oldu (2026-12-29, dal `claude/awesome-albattani-o9sfw1`, sahibin isteği ve onayı: "uygulamaya geçir ve merge et bitince bu harita iyi oldu")
+- **Merkez:** kiremitli, panjurlu, tenteli bitişik evler; taş döşeli meydanlar, çeşmeler, çatı terasları (`rendering/town.ts`). Kapalı mekânların merkezdeki yerleri artık meydan, diğerleri park. Evler dekor: isim yok, dokunulmaz.
+- **Beş açık mekân yeniden çizildi:** kafe, tuğla oyun salonu, sinema, kubbeli nikâh salonu, çatı teraslı gece kulübü.
+- **Doğa ve yollar:** fıstık çamı, selvi, girintili ağaç tepeleri, kuru otlu çayır, açık renk kum, sıra sıra şemsiye, doğal deniz ve köpük, koyu asfalt, doğal araba renkleri, iskelede gece lambası, daha az bulanıklık.
+- **Değişmeyen:** arsalar, fiyatlar, evler, seçilen çatı renkleri, dokunma, altı ada teması, resim dosyası olmaması kuralı (P.1).
+- **Ölçüm (bilgisayarda):** `docs/MOBILE-3D-PERFORMANCE.md`; ekran kartı yükü en çok %9 arttı, sokakta aynı.
+- **Durum:** `CODE_COMPLETE`. **Doğrulanmayan:** telefonda hız, sıcaklık ve görünüm. **Bilinen:** Ana sayfadaki sokak resimlerinde bahçe ağaçları eski çizimle duruyor (`tools/street/`).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz kırk dokuzuncu kayıt)
+- **Görev:** Dünya haritasının gerçekçi görünümü (bölüm 10hn).
+- **Önemli dosyalar:** `src/features/map/rendering/{town,venueModels,islandModel,flora,paint,kit}.ts`, `docs/WORLD-MAP.md`
+- **Son durum:** sahibin birleştirme onayı var, GitHub testleri geçince birleşir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz kırk sekizinci kayıt)
 - **Görev:** Avatarların baştan yenilenmesi (bölüm 10hm).
 - **Önemli dosyalar:** `assets/avatars/`, `tools/avatars/{body,modern,hair,heads,polish}/`, `src/features/avatar/creator3d/`, `src/core/online/`, `server/files/`
