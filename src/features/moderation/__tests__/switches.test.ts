@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 import { ALWAYS_ON, closedBy, closedGames, gameState } from '../domain/switches.ts';
 import { mapSwitches } from '../services/mappers.ts';
 
-const SQL = readFileSync(join('supabase', 'migrations', '20270305000000_feature_switches.sql'), 'utf8');
+const SQL = readFileSync(join('supabase', 'migrations', '20270306000000_feature_switches.sql'), 'utf8');
 
 describe('the switches of the staff panel', () => {
   const s = mapSwitches({ disabled_features: ['venues', 3], games: { okey: 'staff', chess: 'off', ludo: 'on', x: 1 }, notes: { venues: 'Yarın', y: 2 } });

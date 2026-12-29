@@ -54,6 +54,9 @@ FILE, DOWN = ROOT / "migrations" / f"{NEW}.sql", ROOT / "rollback" / f"{NEW}.dow
 for n in ("once", "twice"):
     e = run(file=FILE)[1]
     check(f"applies ({n})", "ERROR" not in e, e)
+# This migration was just put over the newer versions of the chat lists: they come back, so that what is compared below is what is live.
+e = run(file=ROOT / "migrations" / "20270305000000_chat_clear.sql")[1]
+assert "ERROR" not in e, e
 names = sorted(set(re.findall(r"^create or replace function public\.(\w+)\(", FILE.read_text(), re.M)))
 grants = {r.split("|")[0]: r.split("|")[1:] for r in run(
     "select proname, has_function_privilege('anon', oid, 'execute'), has_function_privilege('authenticated', oid, 'execute'), prosecdef, coalesce(array_to_string(proconfig, ','), '') "

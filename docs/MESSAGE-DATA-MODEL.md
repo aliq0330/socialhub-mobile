@@ -6,7 +6,7 @@ Migrations: `20260601000000_chat_core.sql`, `20260602000000_communities.sql`, `2
 | --- | --- |
 | `conversations` | `type` direct/group/channel, title, description, avatar path, `max_members`, `closed_at`, `created_by` (nullable: deleted user) |
 | `conversation_members` | membership + `role` + `muted_until`; direct pairs are unique |
-| `conversation_user_state` | per member: `last_delivered_seq`, `last_read_seq`, muted/pinned/archived flags. **Pointers instead of one row per message and user**: receipts cost O(members) |
+| `conversation_user_state` | per member: `last_delivered_seq`, `last_read_seq`, muted/pinned/archived flags, `cleared_seq`, `hidden_at`, `marked_unread` (chat cleared, deleted or marked as unread, for me only). **Pointers instead of one row per message and user**: receipts cost O(members) |
 | `messages` | `id` (= client idempotency key), `seq` (server order, cursor), `type` text/image/video/audio/file/system, `content`, `reply_to`, `edited_at`, `deleted_at`, `pinned_at`, `metadata` |
 | `message_attachments` | bucket, path, name, mime, size, width/height/duration; always inside the conversation's folder |
 | `message_reactions` | one row per (message, user, emoji); allowed set ❤️ 😂 😮 😢 👏 👍 🔥 |

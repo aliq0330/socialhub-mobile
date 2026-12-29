@@ -84,6 +84,17 @@ Migration `20270127000000_chat_together.sql`. A tap on the name at the top of a 
   colours of the ground (contrast tested). `domain/wallpaper.ts` scatters the app's own line icons over a repeating tile and writes them as one path (`ChatWall`).
   A new pattern is a list of twelve icon names, a name in both languages, nothing on the server.
 
+## Clearing, deleting and marking as unread
+Migration `20270305000000_chat_clear.sql` (2026-12-29). All three are **personal**: they are fields of `conversation_user_state`, no message is deleted and the other members see
+no change.
+- `clear_conversation(cid, remove)`: `cleared_seq` moves to the newest message. Everything that reads messages (`list_messages`, `search_messages`, `list_shared`, `list_media`,
+  `list_pinned_messages`, `conversation_overview`) starts behind it, and the row in the list shows no old text. With `remove` the chat also gets `hidden_at` and is in none of my lists
+  until a message newer than `cleared_seq` is written; it then returns with the new messages only. The read pointer does not move, so nobody is told that I read what I threw away.
+  A new function that reads messages must respect `cleared_seq` too.
+- `mark_conversation_unread(cid)`: `marked_unread`, a dot without a number (`isUnread`), counted in the badge. `mark_read` takes it off, also when nothing new came.
+- In the app: a long press on a row opens `ConversationMenu` (read/unread, mute, pin, archive, block for a person, clear, delete; block, clear and delete ask first). A row pulled to
+  the right shows read/unread and pin, to the left more (the same menu) and archive: `SwipeRow` in `src/shared/components`, one row open at a time.
+
 ## The file screen
 `/chat/file?chat=&seq=` (`ChatFileScreen`), black, over the whole screen, for every file of a chat; opened by a tap on a photo, video or document in the chat and by every
 row of "shared content". A storage address is never opened in a browser by a tap (RULES.md I.15).

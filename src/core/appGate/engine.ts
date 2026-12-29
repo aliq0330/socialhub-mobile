@@ -1,5 +1,5 @@
 /**
- * App gate: the pure rules behind the remote switchboard (`public.app_gate()`, migrations 20261216000000 and 20270305000000).
+ * App gate: the pure rules behind the remote switchboard (`public.app_gate()`, migrations 20261216000000 and 20270306000000).
  *
  * The app asks the server for a small config at start-up and on return to the foreground. This file only decides what that
  * config means. It FAILS OPEN everywhere: a missing, unreadable or odd config never blocks the app. Only a well-formed

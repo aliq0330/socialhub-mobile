@@ -1,4 +1,4 @@
--- Undoes 20270305000000_feature_switches.sql. Games that were closed or open to the staff only are open again; modules stay as they are.
+-- Undoes 20270306000000_feature_switches.sql. Games that were closed or open to the staff only are open again; modules stay as they are.
 drop trigger if exists game_rooms_a_open on public.game_rooms;
 drop trigger if exists game_rooms_a_again on public.game_rooms;
 drop trigger if exists game_queue_a_open on public.game_matchmaking_queue;

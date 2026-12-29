@@ -59,6 +59,10 @@ export interface ChatService {
   /** The one canonical direct conversation with a person (created on first use). */
   startDirect(userId: string): Promise<ServiceResult<string>>;
   setState(conversationId: string, state: ConversationState): Promise<ServiceResult<true>>;
+  /** Puts my own unread mark on a chat. `markRead` takes it off. */
+  markUnread(conversationId: string): Promise<ServiceResult<true>>;
+  /** Empties a chat for me only; `remove` also takes it out of my lists until something new is written in it. */
+  clear(conversationId: string, remove: boolean): Promise<ServiceResult<true>>;
 
   listMessages(conversationId: string, options?: ListMessagesOptions): Promise<ServiceResult<MessagePage>>;
   /** Returns the confirmed message. `clientId` makes a repeated call return the same message. */

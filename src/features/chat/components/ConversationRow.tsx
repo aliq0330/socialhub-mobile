@@ -7,6 +7,7 @@ import { useTheme } from '@/core/theme';
 
 import { roomInviteIn } from '../domain/roomInvite';
 import { shareIn } from '../domain/share';
+import { isUnread } from '../domain/unread';
 import type { ChatMessage, Conversation } from '../types';
 
 /** What stands for a message without words: "Photo", "Voice message"... */
@@ -68,7 +69,7 @@ export function ConversationRow({ conversation, me, onPress, onLongPress }: { co
   const { colors } = useTheme();
   const t = useT();
   const preview = usePreview(me);
-  const unread = conversation.unreadCount > 0;
+  const unread = isUnread(conversation);
   const subtitle = conversation.blocked ? t('messages.errors.blocked') : preview(conversation);
   return (
     <Pressable
@@ -99,12 +100,14 @@ export function ConversationRow({ conversation, me, onPress, onLongPress }: { co
         </View>
         {unread ? (
           <View
-            accessibilityLabel={t('messages.list.unreadCount', { count: conversation.unreadCount })}
-            style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, backgroundColor: conversation.isMuted ? colors.borderStrong : colors.primary, alignItems: 'center', justifyContent: 'center' }}
+            accessibilityLabel={conversation.unreadCount > 0 ? t('messages.list.unreadCount', { count: conversation.unreadCount }) : t('messages.list.unread')}
+            style={{ ...(conversation.unreadCount > 0 ? { minWidth: 22, height: 22 } : { width: 14, height: 14, marginRight: 4 }), borderRadius: 11, paddingHorizontal: conversation.unreadCount > 0 ? 5 : 0, backgroundColor: conversation.isMuted ? colors.borderStrong : colors.primary, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Text variant="captionStrong" style={{ fontSize: 11, lineHeight: 14, fontWeight: '800', color: conversation.isMuted ? colors.text : colors.onPrimary }}>
-              {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
-            </Text>
+            {conversation.unreadCount > 0 ? (
+              <Text variant="captionStrong" style={{ fontSize: 11, lineHeight: 14, fontWeight: '800', color: conversation.isMuted ? colors.text : colors.onPrimary }}>
+                {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
+              </Text>
+            ) : null}
           </View>
         ) : null}
       </View>

@@ -1,4 +1,4 @@
-# The switches of the staff panel: 20270305000000_feature_switches.sql (+ rollback) against a LOCAL throwaway Postgres 16 with every other migration applied.
+# The switches of the staff panel: 20270306000000_feature_switches.sql (+ rollback) against a LOCAL throwaway Postgres 16 with every other migration applied.
 # Not for production.
 # Setup: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 fs && python3 local_feature_switches.py fs
 import json, pathlib, subprocess, sys, uuid
@@ -6,7 +6,7 @@ import json, pathlib, subprocess, sys, uuid
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = sys.argv[1] if len(sys.argv) > 1 else "fs"
 PG = ["psql", "-X", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
-NAME = "20270305000000_feature_switches"
+NAME = "20270306000000_feature_switches"
 passed = failed = 0
 
 

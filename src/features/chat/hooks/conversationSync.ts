@@ -64,6 +64,11 @@ export async function catchUpConversations(client: QueryClient, at: string | nul
   return result.value.at;
 }
 
+/** I deleted a chat: out of every list at once. */
+export function dropConversation(client: QueryClient, id: string): void {
+  eachList(client, (data, view, searched) => putConversations(data, view, [id], [], searched));
+}
+
 /** What I did to a chat, shown in the lists at once. */
 export function patchConversation(client: QueryClient, id: string, change: Partial<Conversation>): void {
   eachList(client, (data, view, searched) => changeConversation(data, view, id, change, searched));

@@ -14,7 +14,7 @@ throwaway Postgres (24 checks) and, after the merge, on the real project (see `P
 | Pure rules | `src/core/appGate/engine.ts` (tests in `__tests__/engine.test.ts`) |
 | Fetch + cache + screens | `src/core/appGate/{store.ts,AppGateScreen.tsx}`, mounted in `app/_layout.tsx` |
 | Per-feature switch | `src/core/modules/ModuleGate.tsx` (uses the module id), `src/features/games/hooks/offered.tsx` (single games) |
-| Staff panel | `/admin/features` and `/admin/games` (`src/features/moderation/screens/admin/AdminFeaturesScreen.tsx`); functions and the refusal of closed games in `supabase/migrations/20270305000000_feature_switches.sql` (rollback, `local_feature_switches.py`) |
+| Staff panel | `/admin/features` and `/admin/games` (`src/features/moderation/screens/admin/AdminFeaturesScreen.tsx`); functions and the refusal of closed games in `supabase/migrations/20270306000000_feature_switches.sql` (rollback, `local_feature_switches.py`) |
 
 How it behaves: the app renders at once; at start-up and whenever it returns to the foreground (at most once a minute) it calls `public.app_gate()`.
 - **Fails open.** No network, a timeout (5 s), a missing function (migration not applied) or a malformed answer: the app runs normally. A last good answer is cached for offline starts.
