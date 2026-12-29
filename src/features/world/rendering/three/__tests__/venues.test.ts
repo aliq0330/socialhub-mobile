@@ -13,7 +13,7 @@ import { decorFor, groundHeight } from '../decor/index.ts';
 import { bytesOf } from '../venue/glb.ts';
 import { ASSETS, assertSigns, jpegSize, readGlb, readScene, walkableFromSpawn } from './support.ts';
 
-const SCENES = [...BUILT_IN_LAYOUTS.map((l) => ({ id: l.venueId, layout: l })), ...[['park-evening', 'park'], ['cafe-sunset', 'cafe'], ['cafe-evening', 'cafe']].map(([id, of]) => ({ id: id!, layout: BUILT_IN_LAYOUTS.find((l) => l.venueId === of)! }))];
+const SCENES = [...BUILT_IN_LAYOUTS.map((l) => ({ id: l.venueId, layout: l })), ...[['cafe-sunset', 'cafe'], ['cafe-evening', 'cafe']].map(([id, of]) => ({ id: id!, layout: BUILT_IN_LAYOUTS.find((l) => l.venueId === of)! }))];
 const LIST = fs.readFileSync(path.join(import.meta.dirname, '../venue/assets.ts'), 'utf8');
 const listed = new Set([...LIST.matchAll(/'([^'/]+\/[^'/]+\.(?:glb|jpg|bin))'/g)].map((m) => m[1]!));
 const has = (file: string) => listed.has(file) && fs.existsSync(path.join(ASSETS, file));

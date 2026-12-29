@@ -4,8 +4,9 @@ The owner: too many venues and nothing of their own in them. Six stay open, each
 `20270216000000_places.sql` (tables, treats, club, cinema), `20270217000000_weddings.sql` (boutique, marriage). Checked by `supabase/verification/local_places.py` (parts `rooms`, `tables`, `club`, `cinema`, `wedding`).
 
 ## 1. Which venues
-Open: `cafe`, `game-arcade`, `nightclub`, `cinema-hall`, `wedding-registry-office`, `home`. The other nine are **hidden, not deleted**: `venue_doors.open` (SQL) says which; the app shows only open ones (`useOpenVenueTypes`),
-the server opens no room in a closed one. To bring one back: set `open`, and give it something to do first.
+Open: `cafe`, `game-arcade`, `nightclub`, `cinema-hall`, `wedding-registry-office`, `home`. The other nine (park, beach, stadium, shopping mall, concert arena, restaurant, hotel lobby, courtroom, festival) were
+**taken away on 2026-12-29** (the owner's decision, for the space): their scenes, light, layouts and the models nothing else used are gone; git history has them. What stays: their names and list pictures (old posts, events and
+communities still show them), their closed rows in `venue_doors` (the server refuses rooms in them), and the garden and beach on the map, which are the map's own models. The furniture people can put in their homes stays too.
 
 A venue's own content hangs on the extension `world.places` (`WorldPlace`: `usePlace(context)` returns signs, buttons, banner, sheets, camera; `Card` stands on the venue's page). The room itself stays the world module's.
 

@@ -6,23 +6,13 @@ export type PackRef = number;
 
 /** A venue's own pack: its building and the furniture only it has. */
 export const VENUE_PACKS: Readonly<Record<string, PackRef>> = {
-  beach: require('../../../assets/packs/venue-beach.bin'),
   cafe: require('../../../assets/packs/venue-cafe.bin'),
   'cafe-evening': require('../../../assets/packs/venue-cafe-evening.bin'),
   'cafe-sunset': require('../../../assets/packs/venue-cafe-sunset.bin'),
   'cinema-hall': require('../../../assets/packs/venue-cinema-hall.bin'),
-  'concert-arena': require('../../../assets/packs/venue-concert-arena.bin'),
-  courtroom: require('../../../assets/packs/venue-courtroom.bin'),
-  festival: require('../../../assets/packs/venue-festival.bin'),
   'game-arcade': require('../../../assets/packs/venue-game-arcade.bin'),
   home: require('../../../assets/packs/venue-home.bin'),
-  'hotel-lobby': require('../../../assets/packs/venue-hotel-lobby.bin'),
   nightclub: require('../../../assets/packs/venue-nightclub.bin'),
-  park: require('../../../assets/packs/venue-park.bin'),
-  'park-evening': require('../../../assets/packs/venue-park-evening.bin'),
-  restaurant: require('../../../assets/packs/venue-restaurant.bin'),
-  'shopping-mall': require('../../../assets/packs/venue-shopping-mall.bin'),
-  stadium: require('../../../assets/packs/venue-stadium.bin'),
   'wedding-registry-office': require('../../../assets/packs/venue-wedding-registry-office.bin'),
 };
 

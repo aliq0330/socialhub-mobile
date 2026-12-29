@@ -15,8 +15,10 @@ import { RoomManager } from '../roomManager.ts';
 import { encodeMove } from '../protocol.ts';
 import { createPlayerState } from '../movement.ts';
 import { WorldEngine, type WorldEngineEvent } from '../worldEngine.ts';
+import { FIELD } from './field.ts';
 
 const layouts = createBuiltInLayoutRegistry();
+layouts.register(FIELD, 'extension');
 const settle = () => new Promise<void>((r) => setImmediate(r));
 
 class Sim {
@@ -35,7 +37,7 @@ class Sim {
 
   async enter(id: string, opts: { venue?: string; roomId?: string; capacity?: number; watch?: boolean } = {}): Promise<WorldEngine> {
     const svc = this.service(id);
-    const venue = opts.venue ?? 'park';
+    const venue = opts.venue ?? 'field';
     const res = opts.roomId ? await svc.joinRoom(opts.roomId, undefined, opts.watch) : await svc.createRoom({ venueId: venue, capacity: opts.capacity ?? 25, name: `${id}'s room`, access: 'public' });
     assert.ok(res.ok, JSON.stringify(res));
     const engine = new WorldEngine({
@@ -236,7 +238,7 @@ describe('three or more players', () => {
 
   it('message volume per client stays near send-rate x (players-1) for a 10-player room', async () => {
     const s = new Sim();
-    await s.enter('p0', { venue: 'concert-arena'.replace('concert-arena', 'park') });
+    await s.enter('p0', { venue: 'field' });
     for (let i = 1; i < 10; i += 1) await s.enter(`p${i}`, { roomId: 'room-1' });
     await s.run(500);
     for (const e of s.engines.values()) e.setInput({ dx: Math.random() - 0.5, dz: Math.random() - 0.5 });
@@ -502,7 +504,7 @@ describe('room manager rules', () => {
     const a = new MockRoomService(backend, MOCK_PLAYER('a'));
     const b = new MockRoomService(backend, MOCK_PLAYER('b'));
     const r1 = await a.createRoom({ venueId: 'cafe', name: 'one', capacity: 4, access: 'public' });
-    const r2 = await b.createRoom({ venueId: 'park', name: 'two', capacity: 4, access: 'public' });
+    const r2 = await b.createRoom({ venueId: 'nightclub', name: 'two', capacity: 4, access: 'public' });
     assert.ok(r1.ok && r2.ok);
     const mgr = new RoomManager(a);
     mgr.current = r1.value;

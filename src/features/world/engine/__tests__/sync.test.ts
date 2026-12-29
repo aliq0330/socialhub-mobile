@@ -3,10 +3,10 @@ import { describe, it } from 'node:test';
 
 import { createPlayerState } from '../movement.ts';
 import { PROTOCOL_VERSION, encodeMove, isEmotePacket, isMovePacket } from '../protocol.ts';
-import { createBuiltInLayoutRegistry } from '../registry.ts';
 import { MoveReceiver, MoveSender } from '../sync.ts';
+import { FIELD } from './field.ts';
 
-const layout = createBuiltInLayoutRegistry().get('park')!;
+const layout = FIELD;
 const me = createPlayerState('me', { x: 0, z: 0, rot: 0 });
 
 describe('protocol', () => {

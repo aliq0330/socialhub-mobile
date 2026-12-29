@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { VENUE_TYPE_IDS } from '../../../venues/public.ts';
+import { SHUT_VENUES, VENUE_TYPE_IDS } from '../../../venues/public.ts';
 import { PLAYER_RADIUS, isSeatReachable, isWalkable, nearestInteractionPoint, nearestSeat, resolveCollisions, validateLayout } from '../layout.ts';
 import { BUILT_IN_LAYOUTS } from '../layouts/index.ts';
 import { WorldLayoutRegistry, createBuiltInLayoutRegistry } from '../registry.ts';
 import { TIER_CAPACITY } from '../types.ts';
 
 describe('world layouts', () => {
-  it('has a layout for every one of the 15 built-in venue types', () => {
+  it('has a layout for every venue one can enter, and none for those that were taken away', () => {
     const registry = createBuiltInLayoutRegistry();
-    assert.equal(registry.list().length, 15);
-    for (const id of Object.values(VENUE_TYPE_IDS)) assert.ok(registry.has(id), `no layout for ${id}`);
+    assert.equal(registry.list().length, 6);
+    for (const id of Object.values(VENUE_TYPE_IDS)) assert.equal(registry.has(id), !SHUT_VENUES.includes(id), id);
   });
 
   it('every layout is valid: walkable spawn points, unique seat ids, sane capacity', () => {
@@ -27,7 +27,7 @@ describe('world layouts', () => {
   });
 
   it('social venues have a game table that can be reached on foot', () => {
-    for (const id of ['cafe', 'restaurant', 'park', 'hotel-lobby', 'home']) {
+    for (const id of ['cafe', 'game-arcade', 'home']) {
       const l = BUILT_IN_LAYOUTS.find((x) => x.venueId === id)!;
       const table = l.interactionPoints.find((p) => p.id === 'games');
       assert.ok(table && table.kind === 'game', `${id}: game table`);
@@ -75,7 +75,7 @@ describe('layout registry', () => {
     assert.equal(registry.has('rooftop'), true);
     assert.ok(registry.register({ ...base, venueId: 'broken', spawnPoints: [] }, 'extension').length > 0);
     assert.equal(registry.has('broken'), false);
-    assert.equal(registry.list().length, 16);
+    assert.equal(registry.list().length, 7);
   });
 
   it('extension layouts cannot replace a built-in one, and syncing removes stale extension layouts', () => {
@@ -86,7 +86,7 @@ describe('layout registry', () => {
     assert.equal(registry.has('a-venue'), true);
     registry.syncExtensions([]);
     assert.equal(registry.has('a-venue'), false);
-    assert.equal(registry.list().length, 15);
+    assert.equal(registry.list().length, 6);
   });
 
   it('an empty registry has no layouts', () => {

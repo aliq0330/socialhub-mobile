@@ -91,9 +91,8 @@ describe('plain room (stands in when a venue\'s files cannot be read)', () => {
   });
 
   it('outdoor venues keep the sky open: boundary walls become low', () => {
-    const outdoor = BUILT_IN_LAYOUTS.find((l) => l.theme === 'outdoor');
-    assert.ok(outdoor);
-    const s = buildSceneSpec(outdoor);
+    const s = buildSceneSpec({ ...BUILT_IN_LAYOUTS.find((l) => l.venueId === 'cafe')!, theme: 'outdoor' });
+    assert.ok(s.boxes.some((b) => b.role === 'wall'));
     for (const b of s.boxes) if (b.role === 'wall') assert.ok(b.h < 1.5);
   });
 });
