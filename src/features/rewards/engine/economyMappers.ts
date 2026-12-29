@@ -1,6 +1,6 @@
 /** Server JSON (snake_case, untrusted shape) -> typed economy views. Defensive: a missing or unknown field gets a safe default, an older app on a newer server keeps working. */
 import type {
-  AchievementEntry, BoardEntry, BoardKind, BoardPeriod, CareerSummary, ClaimResult, DailyLogin, EconomyItem, EconomyMe, GameCareer, GiftDef, GiftEntry,
+  AchievementEntry, BoardEntry, BoardKind, BoardPeriod, CareerSummary, ChatGift, ClaimResult, DailyLogin, EconomyItem, EconomyMe, GameCareer, GiftDef, GiftEntry,
   GiftPage, ItemContext, Leaderboard, LedgerEntry, LedgerType, LoginClaim, MissionBoard, MissionPeriod, MissionsWaiting, PersonCardLite, PublicEconomy, PurchaseResult, Rarity,
   RecentGameReward, RewardFeedbackData, RuleKind, ScopeItems, SeasonInfo, StoreOffers, UnlockRule, UsageScope, WalletPage,
 } from '../types/economy.ts';
@@ -300,6 +300,15 @@ export function mapSeasonInfo(raw: unknown): SeasonInfo {
 
 export function mapGiftCatalog(raw: unknown): GiftDef[] {
   return arr(obj(raw).gifts).map(obj).filter((g) => typeof g.id === 'string').map((g) => ({ id: g.id as string, price: Math.max(0, int(g.price)), animation: str(g.animation), rarity: rarity(g.rarity) }));
+}
+
+/** A gift as the card in a chat shows it. The note comes only to the two people it is between. */
+export function mapChatGift(raw: unknown): ChatGift {
+  const r = obj(raw);
+  return {
+    giftId: str(r.gift_id), animation: str(r.animation), senderId: str(r.sender_id), recipientId: str(r.recipient_id), sender: mapPerson(r.sender), recipient: mapPerson(r.recipient),
+    note: nstr(r.note), accepted: r.accepted === true,
+  };
 }
 
 export function mapGiftPage(raw: unknown): GiftPage {

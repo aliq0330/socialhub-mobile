@@ -22,6 +22,9 @@ Bu listedekilerin hiçbiri telefonda denenmedi. Yarış oyununun ayrıntılı li
 4. [ ] **Bir gerçek zamanlı oyun** (Dev Top ya da Körebe) baştan sona.
 5. [ ] Birinin interneti 20 saniye kapansın: oyuna geri dönebiliyor mu?
 6. [ ] Oyun odasında "Odayı bildir": bildirim yönetim panelinde görünüyor mu?
+7. [ ] **Sohbette kedi simgesi:** Basket Atışı'nı seç, oyna. Öbür telefonda kart geldi mi, oynayınca sonuç iki yanda da çıktı mı? "Atışlarını izle"ye dokun.
+8. [ ] Dörtle'de sırayla birer hamle yapın; Hava Hokeyi'ni seçin, öbür telefon "Şimdi oyna"ya dokunsun: ikiniz de maça girdiniz mi, çıkınca sohbete döndünüz mü?
+9. [ ] **Hediye simgesi:** küçük bir hediye gönder; not yazarken klavye paneli kapatıyor mu? Öbür telefonda "Hediyeyi al" ve "Teşekkür et".
 
 ## 3. Kendi derlememizle (Expo Go'da olmaz; Apple / Google hesabı gerekir)
 1. [ ] **Sesli konuşma:** iki telefon, aynı oda. İkisi de duyuyor mu, kulaklıkla da? Müzik konuşurken kısılıyor mu?

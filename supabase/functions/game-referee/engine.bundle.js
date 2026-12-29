@@ -24,6 +24,117 @@ function shuffled(items, rand) {
 var die = (rand) => 1 + Math.floor(rand() * 6);
 var zeroScores = (players) => Object.fromEntries(players.map((p) => [p, 0]));
 
+// src/features/games/referee/core.ts
+var MAX_OVERDUE = 60;
+function referee(game, match, move2, ctx) {
+  const settings = match.state.settings ?? {};
+  const gone = [...match.state.gone ?? []];
+  let step29 = null;
+  let changed = false;
+  const take2 = (s2) => {
+    step29 = s2;
+    changed = true;
+  };
+  if (match.state.engine === void 0) take2(game.init(match.players, settings, ctx));
+  else step29 = { state: match.state.engine, phase: match.phase, deadline: match.deadline, round: match.round, scores: match.state.scores ?? {}, event: "STATE_CHANGED" };
+  const current = () => step29;
+  for (const p of match.players) {
+    if (current().done) break;
+    if (match.active.includes(p) || gone.includes(p)) continue;
+    gone.push(p);
+    take2(game.leave(current().state, p, ctx));
+  }
+  for (let i = 0; i < MAX_OVERDUE && !current().done; i += 1) {
+    const d = current().deadline;
+    if (d === null || d > ctx.now) break;
+    take2(game.timeout(current().state, ctx));
+  }
+  let error = null;
+  if (move2) {
+    if (current().done) error = "not_in_progress";
+    else if (!match.players.includes(move2.actor) || gone.includes(move2.actor)) error = "not_a_player";
+    else {
+      try {
+        take2(game.act(current().state, move2.actor, move2.action, ctx));
+      } catch (e) {
+        if (!(e instanceof RuleError)) throw e;
+        error = e.code;
+      }
+    }
+  }
+  if (!changed) return { step: null, error };
+  const s = current();
+  const views = { _: game.view(s.state, null) };
+  for (const p of match.players) views[p] = game.view(s.state, p);
+  return {
+    step: {
+      state: { settings, engine: s.state, gone, scores: s.scores, ...s.done && s.winners ? { winners: [...s.winners] } : {}, views },
+      phase: s.phase,
+      round: s.round,
+      deadline: s.done ? null : s.deadline,
+      done: s.done === true,
+      event: s.event,
+      payload: s.payload ?? {}
+    },
+    error
+  };
+}
+
+// src/features/games/chat/engine/judge.ts
+function seededBy(text2) {
+  let h = 1779033703 ^ text2.length;
+  for (let i = 0; i < text2.length; i += 1) {
+    h = Math.imul(h ^ text2.charCodeAt(i), 3432918353);
+    h = h << 13 | h >>> 19;
+  }
+  h = Math.imul(h ^ h >>> 16, 2246822507);
+  h = Math.imul(h ^ h >>> 13, 3266489909);
+  let a = (h ^ h >>> 16) >>> 0;
+  return () => {
+    a = a + 1831565813 >>> 0;
+    let t = a;
+    t = Math.imul(t ^ t >>> 15, t | 1);
+    t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function waitingFor(step29, players) {
+  if (!step29 || step29.done) return [];
+  const v = step29.state.views._;
+  const unready = v?.seas ? players.filter((p) => v.seas[p]?.ready === false) : [];
+  if (unready.length > 0) return unready;
+  return typeof v?.turn === "string" && players.includes(v.turn) ? [v.turn] : [...players];
+}
+var DEALS = 60;
+function chatReferee(game, m, move2, ctx) {
+  if (m.kind === "solo") return { ...referee(game, m.match, move2, { now: ctx.now, rand: seededBy(m.seed) }), waiting: [] };
+  const row = { ...m.match, deadline: null };
+  if (row.state.engine !== void 0 || move2) {
+    const out3 = referee(game, row, move2, ctx);
+    return { ...out3, waiting: waitingFor(out3.step, row.players) };
+  }
+  let out2 = referee(game, row, null, ctx);
+  for (let i = 0; i < DEALS; i += 1) {
+    const first = waitingFor(out2.step, row.players);
+    if (!m.want || first.length !== 1 || first[0] === m.want) break;
+    out2 = referee(game, row, null, ctx);
+  }
+  return { ...out2, waiting: waitingFor(out2.step, row.players) };
+}
+
+// src/features/games/chat/engine/kinds.ts
+var CHAT_GAMES = [
+  { id: "hoops", kind: "solo", maxSeats: 6, settings: { racks: 1, seconds: 30, aid: "normal", moving: "off" } },
+  { id: "golf", kind: "solo", maxSeats: 6, settings: { holes: 1, course: "mixed", seconds: 120 } },
+  { id: "bowling", kind: "solo", maxSeats: 6, settings: { frames: 3, seconds: 60, oil: "house", rails: "off" } },
+  { id: "fourup", kind: "turn", maxSeats: 2, settings: { rounds: 1, columns: 7, seconds: 90 } },
+  { id: "battleship", kind: "turn", maxSeats: 2, settings: { mode: "salvo", again: "off", seconds: 60 } },
+  { id: "pool", kind: "turn", maxSeats: 2, settings: { mode: "eight", frames: 1, guide: "long", call: "off", seconds: 60 } },
+  { id: "hockey", kind: "live", maxSeats: 2, settings: { goals: 5, length: 90, speed: "normal", extras: "on" } },
+  { id: "headball", kind: "live", maxSeats: 2, settings: { length: 60, goals: 5, extras: "on" } }
+];
+var chatGame = (id) => CHAT_GAMES.find((g) => g.id === id) ?? null;
+
 // src/features/games/games/memory/rules.ts
 var MEMORY_PAIR_POINTS = 100;
 var MEMORY_MISMATCH_MS = 1500;
@@ -7932,7 +8043,8 @@ var GAP_MS = 380;
 var GRACE_MS2 = 1600;
 var FIRE = 3;
 var ROUTES = { 3: ["free", "left", "deep"], 5: ["free", "left", "right", "wing", "deep"], 7: ["free", "left", "right", "wing", "corner", "deep", "logo"] };
-var spotOf = (s) => SPOTS2.find((x) => x.id === (ROUTES[s.racks] ?? ROUTES[5])[s.index]);
+var SINGLE = ["free", "left", "right", "wing", "corner", "deep"];
+var spotOf = (s) => SPOTS2.find((x) => x.id === (s.spot ?? (ROUTES[s.racks] ?? ROUTES[5])[s.index]));
 var swings = (s) => s.moving === "always" || s.moving === "late" && s.index >= s.racks - 2;
 var worth3 = (made, clean2, gold, fire) => made ? (clean2 ? 3 : 2) * (gold ? 2 : 1) + (fire ? 1 : 0) : 0;
 var log16 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-24) });
@@ -7951,13 +8063,15 @@ var hoopsEngine = {
   id: "hoops",
   init(players, settings, ctx) {
     const zero = () => Object.fromEntries(players.map((p) => [p, 0]));
-    const racks = ROUTES[Number(settings.racks)] ? Number(settings.racks) : 5;
+    const one = Number(settings.racks) === 1;
+    const racks = one ? 1 : ROUTES[Number(settings.racks)] ? Number(settings.racks) : 5;
     const s = {
       players: [...players],
       seconds: Number(settings.seconds) || 20,
       aid: settings.aid ?? "normal",
       moving: settings.moving ?? "late",
       racks,
+      ...one ? { spot: SINGLE[Math.floor(ctx.rand() * SINGLE.length)] } : {},
       index: 0,
       phase: "play",
       begun: ctx.now,
@@ -9636,62 +9750,6 @@ var SERVER_GAMES = [...REFEREE_GAMES, triviaEngine, wordChainEngine, memoryEngin
 var BY_ID3 = new Map(SERVER_GAMES.map((g) => [g.id, g]));
 var serverGame = (id) => BY_ID3.get(id) ?? null;
 
-// src/features/games/referee/core.ts
-var MAX_OVERDUE = 60;
-function referee(game, match, move2, ctx) {
-  const settings = match.state.settings ?? {};
-  const gone = [...match.state.gone ?? []];
-  let step29 = null;
-  let changed = false;
-  const take2 = (s2) => {
-    step29 = s2;
-    changed = true;
-  };
-  if (match.state.engine === void 0) take2(game.init(match.players, settings, ctx));
-  else step29 = { state: match.state.engine, phase: match.phase, deadline: match.deadline, round: match.round, scores: match.state.scores ?? {}, event: "STATE_CHANGED" };
-  const current = () => step29;
-  for (const p of match.players) {
-    if (current().done) break;
-    if (match.active.includes(p) || gone.includes(p)) continue;
-    gone.push(p);
-    take2(game.leave(current().state, p, ctx));
-  }
-  for (let i = 0; i < MAX_OVERDUE && !current().done; i += 1) {
-    const d = current().deadline;
-    if (d === null || d > ctx.now) break;
-    take2(game.timeout(current().state, ctx));
-  }
-  let error = null;
-  if (move2) {
-    if (current().done) error = "not_in_progress";
-    else if (!match.players.includes(move2.actor) || gone.includes(move2.actor)) error = "not_a_player";
-    else {
-      try {
-        take2(game.act(current().state, move2.actor, move2.action, ctx));
-      } catch (e) {
-        if (!(e instanceof RuleError)) throw e;
-        error = e.code;
-      }
-    }
-  }
-  if (!changed) return { step: null, error };
-  const s = current();
-  const views = { _: game.view(s.state, null) };
-  for (const p of match.players) views[p] = game.view(s.state, p);
-  return {
-    step: {
-      state: { settings, engine: s.state, gone, scores: s.scores, ...s.done && s.winners ? { winners: [...s.winners] } : {}, views },
-      phase: s.phase,
-      round: s.round,
-      deadline: s.done ? null : s.deadline,
-      done: s.done === true,
-      event: s.event,
-      payload: s.payload ?? {}
-    },
-    error
-  };
-}
-
 // src/features/games/referee/judge.ts
 var isArena = (gameId) => typeof gameId === "string" && serverGame(gameId)?.arena === true;
 function judge3(gameId, match, move2, ctx) {
@@ -9699,7 +9757,14 @@ function judge3(gameId, match, move2, ctx) {
   if (!game) return { step: null, error: "unknown_game" };
   return referee(game, match, move2, ctx);
 }
+function judgeChat(gameId, match, move2, ctx) {
+  const id = typeof gameId === "string" ? gameId : "";
+  const game = chatGame(id) ? serverGame(id) : null;
+  if (!game || game.arena) return { step: null, error: "unknown_game", waiting: [] };
+  return chatReferee(game, match, move2, ctx);
+}
 export {
   isArena,
-  judge3 as judge
+  judge3 as judge,
+  judgeChat
 };

@@ -9,7 +9,8 @@ import { DAILY_GAME_CAP } from '@/features/rewards/public';
 import { Avatar, Badge, Button, IconButton, ListGroup, ListRow, NavBar, Text } from '@/shared/components';
 
 import { ChipResult } from '../chips/ChipResult';
-import { leaveGame, venueOf } from '../exit';
+import { chatBelow } from '@/features/chat/public';
+import { leaveGame, leaveLabel, venueOf } from '../exit';
 import { useGameReward } from '../hooks/gameQueries';
 import { formatClock } from '../engine/sync';
 import type { RoomSnapshot } from '../engine/types';
@@ -40,7 +41,8 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
   const results = [...snapshot.results].sort((a, b) => a.rank - b.rank);
   const mine = results.find((r) => r.userId === me);
   const isHost = me === room.hostId;
-  const venue = venueOf(room.venueRoomId);
+  /** Opened from a venue or a chat: that is where one goes back to. */
+  const away = venueOf(room.venueRoomId) !== null || chatBelow() !== null;
   const back = () => leaveGame(room.venueRoomId);
   const duration = results[0]?.durationSeconds ?? 0;
   const reward = useGameReward(mine ? session?.id : null).data ?? null;
@@ -96,8 +98,8 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
       {mine ? <ResultShareSheet visible={sharing} onClose={() => setSharing(false)} gameId={room.gameId} rank={mine.rank} players={results.length} score={mine.score} /> : null}
 
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
-        {venue
-          ? <Button label={t('games.venue.back')} variant="secondary" flex onPress={back} />
+        {away
+          ? <Button label={t(leaveLabel(room.venueRoomId))} variant="secondary" flex onPress={back} />
           : <Button label={t('games.results.toLobby')} variant="secondary" flex onPress={isHost ? toLobby : back} />}
         <Button label={t('games.results.playAgain')} flex disabled={!isHost} loading={busy} onPress={() => void again()} />
       </View>

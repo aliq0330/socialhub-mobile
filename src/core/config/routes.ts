@@ -37,6 +37,8 @@ export const ROUTES = {
     const q = [stake ? `stake=${stake}` : '', choice ? `as=${encodeURIComponent(choice)}` : ''].filter(Boolean).join('&');
     return `/games/${encodeURIComponent(gameId)}/match${q ? `?${q}` : ''}`;
   },
+  /** A game played in a chat, over that chat; `watch`: the finished round of this person (docs/CHAT-GAMES.md). */
+  chatGame: (messageId: string, watch?: string) => `/games/chat/${encodeURIComponent(messageId)}${watch ? `?watch=${encodeURIComponent(watch)}` : ''}`,
   gameRoom: (roomId: string) => `/games/room/${encodeURIComponent(roomId)}`,
   /** The "play on your phone" page: the games that run on the phone alone. */
   gamesSolo: '/games/solo',

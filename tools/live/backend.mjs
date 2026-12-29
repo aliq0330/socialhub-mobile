@@ -88,6 +88,8 @@ export async function startApp({ database, dist, out }) {
       const u = { id: user, aud: 'authenticated', role: 'authenticated', email: 'l@x.co', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
       const session = { access_token: token(user), refresh_token: 'r', token_type: 'bearer', expires_in: 360_000, expires_at: Math.floor(Date.now() / 1000) + 360_000, user: u };
       await c.addInitScript((s) => localStorage.setItem('sb-127-auth-token', s), JSON.stringify(session));
+      // the account says how the app looks, not the phone
+      await db.admin(`insert into public.user_settings (user_id, theme) values ('${user}', '${theme}') on conflict (user_id) do update set theme = excluded.theme;`);
       const page = await c.newPage();
       if (before) await before(page);
       page.setDefaultTimeout(12_000);

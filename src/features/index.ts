@@ -116,7 +116,7 @@ export {
 } from './world';
 // Rewards, progression and the game economy (Phase 8).
 export { GameCareerScreen, GameItemsScreen, GiftsScreen, RewardsCenterScreen, RewardsLeaderboardScreen, ShowcaseScreen, WalletScreen } from './rewards';
-export { CrewRuntime, CreateGameRoomScreen, FittingRoomScreen, GameDetailScreen, GameGroupScreen, GameHistoryScreen, GameLeaderboardScreen, GameResultScreen, GameRoomScreen, GameShopScreen, GamesScreen, PracticeScreen, QuickMatchScreen, RacingLeaderboardScreen, RacingScreen, ShopHubScreen, SoloGamesScreen, SubwayGameScreen, SubwayLeaderboardScreen, TogetherScreen } from './games';
+export { ChatGameScreen, CrewRuntime, CreateGameRoomScreen, FittingRoomScreen, GameDetailScreen, GameGroupScreen, GameHistoryScreen, GameLeaderboardScreen, GameResultScreen, GameRoomScreen, GameShopScreen, GamesScreen, PracticeScreen, QuickMatchScreen, RacingLeaderboardScreen, RacingScreen, ShopHubScreen, SoloGamesScreen, SubwayGameScreen, SubwayLeaderboardScreen, TogetherScreen } from './games';
 export { useInboxCounts, ChatInfoScreen, ChatFileScreen, ChatScreen, ChatSearchScreen, JoinGroupScreen, MessagesScreen, NewChatScreen, NewGroupScreen } from './chat';
 export { CommunityPostsScreen, ComposePostScreen, CreateScreen, PostDetailScreen, PostMediaScreen, TagScreen } from './social';
 

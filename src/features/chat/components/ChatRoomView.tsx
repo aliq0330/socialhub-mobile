@@ -78,7 +78,8 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
   /** The reaction I gave last: it is shown big over its message once. */
   const [burst, setBurst] = useState<{ id: string; n: number; emoji: string } | null>(null);
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
-  const [stickers, setStickers] = useState(false);
+  /** What stands in the place of the keyboard: the stickers, the games, the gifts. */
+  const [dock, setDock] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   // "Reply" pressed in the file screen over this room.
@@ -105,6 +106,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
   const [away, setAway] = useState(false);
   const people = useMemo(() => (channel ? withSenders(members, room.messages) : members), [channel, members, room.messages]);
   const others = useMemo(() => (isGroup ? people.filter((m) => m.userId !== room.userId) : []), [isGroup, people, room.userId]);
+  const panelsFor = useMemo(() => ({ group: isGroup, people: members.filter((m) => m.userId !== room.userId) }), [isGroup, members, room.userId]);
   const toLatest = (animated: boolean) => list.current?.scrollToOffset({ offset: 0, animated });
 
   const names = useMemo(() => new Map(people.map((m) => [m.userId, m.displayName ?? m.username])), [people]);
@@ -137,9 +139,9 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
     tapFeedback('medium');
     Keyboard.dismiss();
     const show = () => measure((anchor) => setSelected({ message, anchor }));
-    if (!stickers) return show();
+    if (dock === null) return show();
     // The list grows when the stickers go: the message is measured where it stands afterwards.
-    setStickers(false);
+    setDock(null);
     return requestAnimationFrame(() => requestAnimationFrame(show));
   };
   /** A tap beside the messages puts the stickers away, as the list itself does with the keyboard; a drag only scrolls. */
@@ -203,12 +205,12 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
       {notice ? <View style={{ padding: 12 }}><Notice tone="info" message={notice} /></View> : null}
       <View
         style={{ flex: 1 }}
-        onStartShouldSetResponder={() => stickers}
+        onStartShouldSetResponder={() => dock !== null}
         onResponderGrant={(e) => { touch.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY }; }}
-        onResponderRelease={(e) => { if (isTap(e)) setStickers(false); }}
+        onResponderRelease={(e) => { if (isTap(e)) setDock(null); }}
       >
       {/* Beside the list, not in it: an inverted list is a turned one (on Android in both directions), and what stands in it can come out mirrored. */}
-      {data.length === 0 ? (
+      {data.length === 0 && dock === null ? (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { justifyContent: 'center' }]}>
           <EmptyState icon="people-outline" title={t('messages.room.emptyTitle')} description={t('messages.room.emptyText')} />
         </View>
@@ -282,8 +284,10 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
         replyTo={replyTo}
         editing={editing}
         attachmentsEnabled={!isDemoChat}
-        stickers={stickers}
-        onStickers={setStickers}
+        dock={dock}
+        onDock={setDock}
+        panelsFor={channel ? undefined : panelsFor}
+        onSent={() => { toLatest(false); void room.catchUp(false); }}
         onCancelContext={() => { setReplyTo(null); setEditing(null); }}
         onSendText={(text) => { void room.send({ type: 'text', content: text, replyTo, mentions: resolveMentions(text, others) }); setReplyTo(null); toLatest(false); }}
         onSendSticker={(sticker) => { void room.send({ type: 'text', content: stickerEmoji(sticker), sticker, replyTo }); setReplyTo(null); toLatest(false); }}

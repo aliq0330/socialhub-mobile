@@ -39,6 +39,7 @@ export { ProfileHero, PROFILE_HERO_HEIGHT, useHeroWall } from './ProfileHero';
 export { ProfileHead } from './ProfileHead';
 export { GlassBackdrop } from './GlassBackdrop';
 export { GlassSurface } from './GlassSurface';
+export { Overlay } from './Overlay';
 export { NavBar } from './NavBar';
 export { LookArt } from './LookArt';
 export { LookBanner } from './LookBanner';

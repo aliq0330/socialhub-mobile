@@ -1,4 +1,5 @@
 import { Stack, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
@@ -12,6 +13,7 @@ import { IconButton, LoadingState, ErrorState, Screen, Text } from '@/shared/com
 import { ConversationFace } from '../components/ConversationRow';
 import { ChatRoomView } from '../components/ChatRoomView';
 import { parseLook } from '../domain/chatLook';
+import { chatOpened } from '../domain/openChat';
 import { useConversationDetail } from '../hooks/chatQueries';
 
 /** Route screen for a direct or group conversation: loads who is in it, then shows the shared room view. */
@@ -25,6 +27,7 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
   const friends = useFriendsAmong(otherId ? [otherId] : []);
   const places = useFriendPlaces();
   const { colors } = useTheme();
+  useEffect(() => chatOpened(conversationId), [conversationId]);
 
   if (detail.isPending) return <Screen><LoadingState layout="list" count={5} /></Screen>;
   if (detail.isError || !data) return <Screen><ErrorState message={detail.error?.message} onRetry={() => void detail.refetch()} /></Screen>;

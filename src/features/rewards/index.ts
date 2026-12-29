@@ -1,6 +1,12 @@
 import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
 import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
 
+import { translate } from '@/core/i18n';
+import { CHAT_ATTACHED_CARD_EXTENSION, CHAT_PANEL_EXTENSION, type ChatAttachedCard, type ChatPanel } from '@/features/chat/public';
+
+import { ChatGiftCard } from './chat/ChatGiftCard';
+import { GiftIcon } from './chat/GiftIcon';
+import { GiftPanel } from './chat/GiftPanel';
 import { DailyBanner } from './components/DailyBanner';
 import { PublicEconomySection } from './components/PublicEconomySection';
 import { GiftsRow, LevelStat, RewardsRow } from './components/ProfileStatsBits';
@@ -19,6 +25,10 @@ installFrameLoader();
 
 const publicProfileSection: PublicProfileSection = { id: 'rewards.public', order: 60, component: withSectionGate(manifest.id, PublicEconomySection) };
 
+/** Gifts in a chat: the present beside the message box, and the card of a gift. */
+const chatPanel: ChatPanel = { id: 'gifts', order: 20, label: () => translate('rewards.inChat.title'), Icon: GiftIcon, Panel: GiftPanel, open: (c) => ({ ground: c.giftCard.bottom, ring: c.present.lid }) };
+const chatGiftCard: ChatAttachedCard = { kind: 'gift', component: ChatGiftCard };
+
 export const rewardsModule: FeatureModule = {
   manifest,
   contributions: {
@@ -29,7 +39,7 @@ export const rewardsModule: FeatureModule = {
       { id: 'rewards.gifts', order: 30, component: withSectionGate(manifest.id, GiftsRow) },
     ],
   },
-  extensions: { [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection] },
+  extensions: { [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection], [CHAT_PANEL_EXTENSION]: [chatPanel], [CHAT_ATTACHED_CARD_EXTENSION]: [chatGiftCard] },
 };
 
 export const RewardsCenterScreen = withModuleGate(manifest.id, RewardsCenterScreenBase);

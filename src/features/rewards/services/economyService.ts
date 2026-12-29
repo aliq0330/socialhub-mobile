@@ -10,11 +10,11 @@ import { SeenAnswers } from '@/shared/utils/seen';
 import { readyMissions, waitingOf } from '../engine/economy';
 import { mapRewardError } from '../engine/errors';
 import {
-  mapAchievements, mapClaim, mapDailyLogin, mapEconomyMe, mapGameCareer, mapGiftCatalog, mapGiftPage, mapLeaderboard, mapLoginClaim, mapMissions, mapMissionsWaiting, mapPublicEconomy,
+  mapAchievements, mapChatGift, mapClaim, mapDailyLogin, mapEconomyMe, mapGameCareer, mapGiftCatalog, mapGiftPage, mapLeaderboard, mapLoginClaim, mapMissions, mapMissionsWaiting, mapPublicEconomy,
   mapPurchase, mapRewardFeedback, mapScopeItems, mapSeasonInfo, mapStoreOffers, mapWalletPage,
 } from '../engine/economyMappers';
 import type {
-  AchievementEntry, BoardKind, BoardPeriod, ClaimResult, DailyLogin, EconomyMe, GameCareer, GiftDef, GiftPage, Leaderboard, LoginClaim, MissionBoard, MissionsWaiting, PublicEconomy,
+  AchievementEntry, BoardKind, BoardPeriod, ChatGift, ClaimResult, DailyLogin, EconomyMe, GameCareer, GiftDef, GiftPage, Leaderboard, LoginClaim, MissionBoard, MissionsWaiting, PublicEconomy,
   PurchaseResult, RewardFeedbackData, ScopeItems, SeasonInfo, StoreOffers, WalletPage,
 } from '../types/economy';
 
@@ -48,12 +48,20 @@ export interface EconomyService {
   claimMission(missionId: string): Promise<ServiceResult<ClaimResult>>;
   claimLogin(): Promise<ServiceResult<LoginClaim>>;
   sendGift(recipient: string, giftId: string, requestId: string, note: string | null): Promise<ServiceResult<{ replayed: boolean; balance: number }>>;
+  /** The same gift with a card in a chat both are in (docs/CHAT-GAMES.md); `requestId` is also the id of the message. */
+  sendGiftInChat(conversationId: string, recipient: string, giftId: string, requestId: string, note: string | null, words: string): Promise<ServiceResult<{ replayed: boolean; balance: number }>>;
+  chatGift(messageId: string): Promise<ChatGift>;
   markGiftsSeen(): Promise<ServiceResult<void>>;
   acceptGift(senderId: string, giftRequestId: string): Promise<ServiceResult<void>>;
   setShowcase(items: string[]): Promise<ServiceResult<void>>;
 }
 
 type Rpc = Pick<SupabaseClient, 'rpc'>;
+
+function mapGiftSent(raw: unknown): { replayed: boolean; balance: number } {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as { replayed?: unknown; balance?: unknown };
+  return { replayed: r.replayed === true, balance: typeof r.balance === 'number' ? r.balance : 0 };
+}
 
 export class SupabaseEconomyService implements EconomyService {
   private readonly client: Rpc;
@@ -129,10 +137,10 @@ export class SupabaseEconomyService implements EconomyService {
   claimMission = (missionId: string) => this.act('mission_claim', { mission: missionId }, mapClaim);
   claimLogin = () => this.act('daily_login_claim', undefined, mapLoginClaim);
   sendGift = (recipient: string, giftId: string, requestId: string, note: string | null) =>
-    this.act('gift_send', { recipient, gift: giftId, request: requestId, note }, (raw) => {
-      const r = (raw && typeof raw === 'object' ? raw : {}) as { replayed?: unknown; balance?: unknown };
-      return { replayed: r.replayed === true, balance: typeof r.balance === 'number' ? r.balance : 0 };
-    });
+    this.act('gift_send', { recipient, gift: giftId, request: requestId, note }, mapGiftSent);
+  sendGiftInChat = (conversationId: string, recipient: string, giftId: string, requestId: string, note: string | null, words: string) =>
+    this.act('chat_gift_send', { cid: conversationId, recipient, gift: giftId, request: requestId, note, words }, mapGiftSent);
+  chatGift = (messageId: string) => this.read('chat_gift_state', { message: messageId }, mapChatGift);
   markGiftsSeen = () => this.act('gift_mark_seen', undefined, () => undefined);
   acceptGift = (senderId: string, giftRequestId: string) => this.act('gift_accept', { sender: senderId, gift_request: giftRequestId }, () => undefined);
   setShowcase = (items: string[]) => this.act('showcase_set', { items }, () => undefined);

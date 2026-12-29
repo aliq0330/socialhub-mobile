@@ -14,7 +14,7 @@ import { LIKE_EMOJI } from '../domain/reactions';
 import { roomInviteIn } from '../domain/roomInvite';
 import { AttachedCard } from './AttachedCard';
 import { shareIn } from '../domain/share';
-import { useChatMessageCard, useChatShareCard } from '../messageCards';
+import { useChatAttachedCard, useChatMessageCard, useChatShareCard } from '../messageCards';
 import { attachmentKey, useAttachmentUrls } from '../hooks/useAttachmentUrls';
 import type { Attachment, ChatMessage, DeliveryStatus } from '../types';
 import { ReactionBurst } from './ReactionBurst';
@@ -165,7 +165,12 @@ export function MessageBox({ message, mine, channel = false, onHold }: { message
   const Shared = useChatShareCard(share?.kind);
   const sticker = !deleted && message.sticker ? <StickerView id={message.sticker} size={channel ? 128 : 148} label={td(`messages.stickers.${message.sticker}`, message.content ?? '')} /> : null;
 
-  const attached = !deleted && message.attached ? <AttachedCard message={message} /> : null;
+  // A game or a gift is drawn by the module that owns it; while it is switched off, the words of the message stand there.
+  const it = deleted ? null : message.attached;
+  const Owned = useChatAttachedCard(it?.kind);
+  const attached = !it ? null : it.kind === 'game' || it.kind === 'gift' ? (
+    Owned && message.seq !== null ? <Owned messageId={message.id} conversationId={message.conversationId} version={it.version} gameId={it.kind === 'game' ? it.gameId : null} mine={mine} words={message.content ?? ''} /> : null
+  ) : <AttachedCard message={message} />;
 
   if (channel) {
     if (isPictureOnly(message)) return <Attachments items={message.attachments} mine={false} wide onHold={onHold} />;

@@ -12,7 +12,7 @@ it('every way out of a match goes through leaveGame, which knows the venue', () 
     assert.match(text, /leaveGame\(/, f);
     assert.doesNotMatch(text, /(dismissTo|replace|push)\(ROUTES\.games\)/, `${f}: leaves past the venue`);
   }
-  assert.match(src('exit.ts'), /room \? ROUTES\.worldRoom\(room\) : ROUTES\.games/);
+  assert.match(src('exit.ts'), /room \? ROUTES\.worldRoom\(room\) : chat \? ROUTES\.chat\(chat\) : ROUTES\.games/);
 });
 
 it('a game against the computer opened from a table goes back to the screen under it', () => {

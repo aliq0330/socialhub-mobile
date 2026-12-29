@@ -28,6 +28,10 @@ Content: `tools/games/content.py`, then `npm run referee:build`; add questions a
 A call without an action is a **tick**: when a deadline has passed, any phone in the room may ask the referee to go on (`useGameRoom`, spread out by seat).
 The function checks the deadline by the server's clock, so an early tick does nothing.
 
+## A game in a chat
+`{chat: <message id>}` in place of `room` (`docs/CHAT-GAMES.md`): the same engines through `chat_judge_open` / `chat_judge_commit`. Two differences (`games/chat/engine/judge.ts`): a round played alone
+draws its chance from the seed of the message, so everybody gets the same course and the round can be replayed; a board in turns has no clock of the engine, the database gives a day for every turn.
+
 ## Empty chairs and live pictures
 - `cpu:n` ids inside a state are chairs played by the engine itself (Batak, Vampir Köylü): the engine moves them on `timeout`, so any phone's tick keeps them going.
 - **Live drawing (Çiz ve Tahmin Et):** the lines never go through the referee. The one who draws broadcasts on the private topic `game:<room>:draw:<their id>` through the relay on Cloudflare (`docs/ROOMS-SERVER.md`)

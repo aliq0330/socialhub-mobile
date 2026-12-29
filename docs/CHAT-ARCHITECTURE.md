@@ -78,6 +78,11 @@ The attachment panel also sends a **place** (the phone's position once, or nothi
 - A poll lives in `polls` / `poll_votes` (migration `20270304000000_chat_polls.sql`): made by `create_poll`, voted by `vote_poll`, ended by `close_poll`. Only members see it; votes are anonymous, even its maker gets only sums (`poll_state`).
 - Check: `supabase/verification/local_chat_polls.py` (40 checks). An event is sent through the `ShareSheet` like before.
 
+## Buttons and cards of other modules (2026-12-29)
+Beside the message box stand the buttons of `CHAT_PANEL_EXTENSION` (games, gifts); each opens its panel in the place of the keyboard (`PanelHost`: as high as its content, at most 62 % of the
+window, lower beside the keyboard). Its messages are drawn by `CHAT_ATTACHED_CARD_EXTENSION`; the metadata carries only a version, the card asks the server. The camera stands in the + panel
+only, the microphone inside the field. In channels and the demo chat there are no such buttons and the camera is back in its place. `docs/CHAT-GAMES.md`.
+
 ## Info page and the look of a chat
 Migration `20270127000000_chat_together.sql`. A tap on the name at the top of a chat opens `/chat/info/[id]` (`ChatInfoScreen`): `DirectInfoScreen` for two people
 (customise, profile, mute, options with pin, archive, block and report; counts, the games both finished, friends since), `GroupInfoScreen` for a group.

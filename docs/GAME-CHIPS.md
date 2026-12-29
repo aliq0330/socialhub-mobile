@@ -5,15 +5,18 @@ Owner's decisions of 2026-12-23. Migrations `20270124000000_coin_balance.sql` an
 
 | | Coins (jeton) | Chips (çip) |
 | --- | --- | --- |
-| What | one wallet for the whole app | one balance **per game**, only in 18 games |
+| What | one wallet for the whole app | one balance **per game**, only in 17 games |
 | Earned by | playing any game, missions, daily login | winning at a chip table; 1,000 to start; free ones when they run out |
 | Spent on | stores, frames, home, land | entries of that game's tables |
 | Lost in a match | never | yes, the entry |
 | Bought, given away, exchanged | no | no |
 
 ## Which games
-Chips: Batak, 51, King, Pişti, Blöf, Okey, Tavla, Domino, Satranç, Dama, Mangala, Dörtle, Amiral Battı, Kızma Birader, Bilardo, Hava Hokeyi, Kafa Topu, Hafıza (`chip_games`; the app's copy is `CHIP_GAMES`,
+Chips: Batak, 51, King, Pişti, Blöf, Okey, Tavla, Domino, Satranç, Dama, Mangala, Dörtle, Amiral Battı, Kızma Birader, Bilardo, Kafa Topu, Hafıza (`chip_games`; the app's copy is `CHIP_GAMES`,
 a test compares the two). Every other game has none and shows nothing of it. A new chip game is one row in `chip_games` and its rows in `chip_tables`.
+
+**Air hockey had chips until 2026-12-29** (owner: it moved into the chats, `docs/CHAT-GAMES.md`). Its rows in `chip_games` and `chip_tables` are `is_active = false`; balances, bookings and
+matches that still run are untouched. Whether the balances are to be made into something else is not decided.
 
 ## Rules
 - **Tables:** friendly (no chips), 50 (everybody), 250 (level 3 in that game), 1,000 (level 6; chess 500). Kızma Birader and Hafıza start with the friendly one chosen.

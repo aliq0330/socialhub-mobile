@@ -281,6 +281,18 @@ export interface GiftEntry {
   animation: string;
 }
 
+/** The gift of a message in a chat. */
+export interface ChatGift {
+  giftId: string;
+  animation: string;
+  senderId: string;
+  recipientId: string;
+  sender: PersonCardLite | null;
+  recipient: PersonCardLite | null;
+  note: string | null;
+  accepted: boolean;
+}
+
 export interface GiftPage {
   gifts: GiftEntry[];
   unseen: number;
