@@ -28,7 +28,7 @@ Also: "Şaşırt beni" picks a game; the pad carries the number of games of this
 ## Games that moved
 Basket Atışı, Mini Golf and Hava Hokeyi are played **in chats only** (`CHAT_ONLY`): they left the Games page, the home section and the picker of groups; their old page says where they are.
 The machines of the arcade venue still have them; their stores (link on the start page and in the store list), goods, missions and levels stay. Air hockey has no chips any more
-(`docs/GAME-CHIPS.md`): its tables are closed, no balance was touched. The staff panel still opens and closes each game; a closed game leaves the panel of the chat too.
+(`docs/GAME-CHIPS.md`): its tables and all its chips were deleted on the owner's decision. The staff panel still opens and closes each game; a closed game leaves the panel of the chat too.
 
 ## Server (`supabase/migrations/20270309000000_chat_games.sql`)
 - A game is a message (`type text`, `metadata {"chat_game": <version>, "game_id": …}`) with a row in `chat_games`; the rounds and boards lie in `chat_game_plays`. Clients read neither table; they

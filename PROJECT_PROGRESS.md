@@ -2647,7 +2647,19 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Denetim:** birim testleri, 86 yerel SQL denetimi, `tools/live/chat-games.mjs` (bu makinede iki telefon ekranı ve üç kişilik grup, gerçek veritabanı ve hakemle, koyu ve açık tema).
 - **Durum:** `BACKEND_CONNECTED`, `LOCAL_SQL_VERIFIED`, `WEB_TESTED`. **Denenmedi:** telefonda (parmak hissi, klavye ile hediye notu), gerçek kişilerle, canlı Supabase'de. Expo Go'da uygulama kapalıyken bildirim gelmez.
 
+## 10ib. Hava Hokeyi'nin çipleri tamamen kaldırıldı (2026-12-29, dal `claude/practical-mendel-lr05rb`, sahibin kararı: "tamamen kaldırılsin")
+- **Silinenler:** yalnız Hava Hokeyi'nin çip bakiyeleri, çip hareketleri, masadaki girişleri, masaları ve çip oyunu kaydı (`20270310000000_hockey_chips_gone.sql`). Bekleyen odalar ve kuyruk girişsiz (dostluk) devam eder. **Geri alınamaz:** geri alma dosyası masaları kapalı olarak geri getirir, bakiyeleri getirmez.
+- **Kalanlar:** diğer 17 oyunun çipleri; Hava Hokeyi'nin jetonları, eşyaları, seviyeleri, görevleri ve maç sonuçları.
+- **Denetim:** `local_hockey_chips.py` (20 denetim).
+- **Durum:** `LOCAL_SQL_VERIFIED`. Canlıda birleştirmeyle uygulanır.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz altmış üçüncü kayıt)
+- **Görev:** Hava Hokeyi'nin çiplerinin tamamen kaldırılması (bölüm 10ib).
+- **Önemli dosyalar:** `supabase/migrations/20270310000000_hockey_chips_gone.sql`, `supabase/verification/local_hockey_chips.py`, `docs/GAME-CHIPS.md`
+- **Son durum:** PR açık, sahibin birleştirme onayı bekleniyor. Sohbette oyun ve hediye (10ia, PR #271) birleşti ve yayında.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz altmış ikinci kayıt)
 - **Görev:** Sohbette oyun ve hediye (bölüm 10ia).
 - **Önemli dosyalar:** `src/features/games/chat/`, `src/features/rewards/chat/`, `src/features/chat/{messageCards.ts,components/{Composer,PanelHost}.tsx}`, `supabase/migrations/20270309000000_chat_games.sql`, `tools/live/chat-games.mjs`
