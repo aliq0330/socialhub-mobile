@@ -28,6 +28,9 @@ export const CLIPS_FILE: number = require('../../../../../assets/avatars/clips.g
 /** The movements of who works in a venue (`tools/avatars/build_staff.py`): only read where such a person is. */
 export const STAFF_FILE: number = require('../../../../../assets/avatars/staff.glb');
 
+/** What two people do together (`engine/pairs.ts`); fetched only when it is needed. */
+export const PAIRS_FILE: number = require('../../../../../assets/avatars/pairs.glb');
+
 /** The files of one garment, named as the packs list them (`CLOTHES_PACKS`; after a change run `node tools/packs.mjs`): the skinned mesh and its pictures; `alpha` only where parts of it are cut out by a picture (hair cards). */
 export interface ClothFiles {
   mesh: string;

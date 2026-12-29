@@ -226,7 +226,7 @@ of its collection; only models recorded as `by` or `cc0` were used. The link ope
 | `umbrellac` | [Beach Umbrella](https://sketchfab.com/3d-models/1014ad7c8a4c4aa8ba5e88fc6151aa4f) | stealth86 | CC BY 4.0 | 2026-12-21 | beach |
 | `vase1` | [Ceramic Vase 01](https://polyhaven.com/a/ceramic_vase_01) | James Ray Cock | CC0 1.0 | 2026-12-21 | festival, hotel-lobby, restaurant, shopping-mall |
 | `vase2` | [Ceramic Vase 02](https://polyhaven.com/a/ceramic_vase_02) | James Ray Cock | CC0 1.0 | 2026-12-21 | cafe, cafe-evening, cafe-sunset, home, hotel-lobby, restaurant, shopping-mall |
-| `vase3` | [Ceramic Vase 03](https://polyhaven.com/a/ceramic_vase_03) | James Ray Cock | CC0 1.0 | 2026-12-21 | cafe, cafe-evening, cafe-sunset, home, shopping-mall |
+| `vase3` | [Ceramic Vase 03](https://polyhaven.com/a/ceramic_vase_03) | James Ray Cock | CC0 1.0 | 2026-12-21 | cafe-evening, cafe-sunset, home, shopping-mall |
 | `vaseantique` | [Antique Ceramic Vase 01](https://polyhaven.com/a/antique_ceramic_vase_01) | James Ray Cock | CC0 1.0 | 2026-12-21 | festival, hotel-lobby, shopping-mall |
 | `vending1` | [[Stylized] Vending machine](https://sketchfab.com/3d-models/3c6de8d50fbd45909cf2efeb6d636113) | metrosp | CC BY 4.0 | 2026-12-21 | game-arcade |
 | `videocam` | [Vintage Video Camera](https://polyhaven.com/a/vintage_video_camera) | James Ray Cock, Jenelle van Heerden | CC0 1.0 | 2026-12-21 | stadium |
@@ -308,12 +308,13 @@ The buildings, stages, counters, signs, stands and everything not listed here ar
 
 Drawn for this project (`tools/venues/posters.py`): `arcadeweave`, `damask`, `deco`, `seatrow`, `zellige`.
 
-## Skies and far views (8)
+## Skies and far views (9)
 
 | File | Title and source | Author | Licence | Downloaded | Venues |
 | --- | --- | --- | --- | --- | --- |
-| `canal` | [San Giuseppe Bridge](https://polyhaven.com/a/san_giuseppe_bridge) | Greg Zaal, Rico Cilliers | CC0 1.0 | 2026-12-21 | cafe, cafe-sunset |
+| `canal` | [San Giuseppe Bridge](https://polyhaven.com/a/san_giuseppe_bridge) | Greg Zaal, Rico Cilliers | CC0 1.0 | 2026-12-21 | cafe |
 | `canal-night` | [San Giuseppe Bridge](https://polyhaven.com/a/san_giuseppe_bridge) | Greg Zaal, Rico Cilliers | CC0 1.0 | 2026-12-21 | cafe-evening |
+| `canal-sunset` | [San Giuseppe Bridge](https://polyhaven.com/a/san_giuseppe_bridge) | Greg Zaal, Rico Cilliers | CC0 1.0 | 2026-12-21 | cafe-sunset |
 | `city` | [Shanghai Bund](https://polyhaven.com/a/shanghai_bund) | Greg Zaal | CC0 1.0 | 2026-12-21 | cinema-hall, game-arcade, hotel-lobby |
 | `clouds` | [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest | CC0 1.0 | 2026-12-21 | park, shopping-mall |
 | `dusk` | [Qwantani Dusk 2 (Pure Sky)](https://polyhaven.com/a/qwantani_dusk_2_puresky) | Greg Zaal, Jarod Guest | CC0 1.0 | 2026-12-21 | festival, park-evening, stadium |
@@ -339,15 +340,15 @@ Public-domain works; pictures released as CC0 by the Art Institute of Chicago.
 | `heron` | [The Home of the Heron](https://www.artic.edu/artworks/64724) | George Inness | 1893 | courtroom, hotel-lobby |
 | `jatte` | [A Sunday on La Grande Jatte — 1884](https://www.artic.edu/artworks/27992) | Georges Seurat | 1884–86, border added 1888–89 | restaurant, wedding-registry-office |
 | `lilies` | [Water Lilies](https://www.artic.edu/artworks/16568) | Claude Monet | 1906 | cafe, cafe-evening, cafe-sunset, hotel-lobby |
-| `nocturne` | [Nocturne: Blue and Gold—Southampton Water](https://www.artic.edu/artworks/56905) | James McNeill Whistler | 1872 | cafe, cafe-sunset, nightclub |
-| `rainyday` | [Paris Street; Rainy Day](https://www.artic.edu/artworks/20684) | Gustave Caillebotte | 1877 | cafe-evening, courtroom |
+| `nocturne` | [Nocturne: Blue and Gold—Southampton Water](https://www.artic.edu/artworks/56905) | James McNeill Whistler | 1872 | nightclub |
+| `rainyday` | [Paris Street; Rainy Day](https://www.artic.edu/artworks/20684) | Gustave Caillebotte | 1877 | cafe, cafe-evening, cafe-sunset, courtroom |
 | `road` | [A Turn in the Road](https://www.artic.edu/artworks/96559) | Alfred Sisley | 1873 | cafe, cafe-evening, cafe-sunset, courtroom |
 | `sisters` | [Two Sisters (On the Terrace)](https://www.artic.edu/artworks/14655) | Pierre-Auguste Renoir | 1881 | restaurant, wedding-registry-office |
 | `stacks` | [Stacks of Wheat (End of Summer)](https://www.artic.edu/artworks/64818) | Claude Monet | 1890–91 | restaurant |
 | `stoke` | [Stoke-by-Nayland](https://www.artic.edu/artworks/4758) | John Constable | 1836 | game-arcade, hotel-lobby |
 | `wave` | [Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave, from the series "Thirty-Six Views of Mount Fuji (Fugaku sanjūrokkei)"](https://www.artic.edu/artworks/24645) | Katsushika Hokusai | 1830/33 | hotel-lobby |
 
-## Music, sounds and films (27)
+## Music, sounds and films (28)
 
 The music and the sounds were cut to length, levelled and coded again (`public/media/`, served by our own site, and `assets/venues/sounds/`); the films are streamed unchanged from the Internet Archive.
 
@@ -367,6 +368,7 @@ The music and the sounds were cut to length, levelled and coded again (`public/m
 | [Canon in D Major](https://incompetech.com/music/royalty-free/music.html#w1) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | wedding-registry-office |
 | [Court of the Queen](https://incompetech.com/music/royalty-free/music.html#w2) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | wedding-registry-office |
 | [There is Romance](https://incompetech.com/music/royalty-free/music.html#w3) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | wedding-registry-office |
+| [Notanico Merengue (cut and slowed down a little)](https://incompetech.com/music/royalty-free/music.html#w4) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | wedding-registry-office |
 | [Caminandes: Llama Drama](https://caminandes.com/#caminandes-llama-drama) | Blender Foundation | CC BY 3.0 | cinema-hall |
 | [Big Buck Bunny](https://peach.blender.org/#big-buck-bunny) | Blender Foundation | CC BY 3.0 | cinema-hall |
 | [Sintel](https://sintel.org/#sintel) | Blender Foundation | CC BY 3.0 | cinema-hall |

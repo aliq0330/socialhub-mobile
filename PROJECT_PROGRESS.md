@@ -82,7 +82,9 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Nikâhta dans ve imza yenilenecek (2026-12-28, bölüm 10he):** `NOT_STARTED`, yalnız araştırma yapıldı; sahibin hangi dansı istediğini seçmesi bekleniyor.
 - **Durum düzeltmesi (2026-12-28, bölüm 10ha):** aşağıda "PR açık" yazan eski kayıtlardan #15, #35, #57, #105 ve #106 GitHub'da **MERGED**; eski kayıtlar silinmedi.
+- **Nikâhta iki kişilik hareketler (2026-12-28, bölüm 10hi):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; iki telefonda bir nikâh denenmesi ve CMU koşullarının kendi sayfasından okunması gerekiyor.
 - **Gönderi kartı her yerde aynı (2026-12-28, bölüm 10gk):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
 - **Kullanım koşulları (2026-12-28, bölüm 10gg):** taslak yayında; sahibin okuması, işleten adı ve iletişim adresi eklenmesi gerekiyor.
 - **"Odam" kaldırıldı, tek ev "Evim" (2026-12-28, bölüm 10gf):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda ve bir arkadaşla ev ziyareti denenmesi gerekiyor.
@@ -2465,12 +2467,30 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Görsel denetim:** web çıktısı masaüstü Chromium'da uydurma sunucu cevaplarıyla: koyu ve açık tema, fotoğrafsız ve uzun isim, evli, arkadaş, istek ve seçme sayfası, İngilizce.
 - **Doğrulanmayan:** telefonda görünüm ve hız (iki canlı avatar), iki gerçek hesapla canlı deneme. El ele ve kol omuza hareketi yok.
 
-## 10hh. Sandalyelerin altındaki daireler kalktı; sanal Android testi (2026-12-28, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği: "sandalyede vs yeşil daire var kaldır onları", "sanal Android testini kurmaya başla")
+## 10hh. Araştırma: nikâhtaki dans ve imza, iki kişilik hareketler (2026-12-28, dal `claude/modest-feynman-6gl7nd`, sahibin isteği: "iki kisinin ortak dans hareketi bizim hareket reposunda var mı ... internetten araştır ... bunlar neler yaz sonra")
+Kod değişmedi. Dosyalar indirilip iki kişinin eklem yerleri ölçüldü ve çizdirildi; uygulamanın avatarlarında henüz denenmedi.
+- **Neden kötü:** `Slow_dance` / `Slow_follow` tek kişilik 2,4 saniyelik bir rumbanın yavaşlatılmış hali ve aynası, eller kodla yerleştirilmiş. `Sign` tuş takımına şifre girme hareketi; çift masanın önünde ayakta, kalem yok, defter (`binder`, x 2.35) çiftin (x ±0.55) önünde değil.
+- **Hareket reposunda (SeedeXR) gerçekten eşli olanlar:** `gestures/affection/kissing-a-shorter-person-*` + `kissing-a-taller-person-*` (7,1 ve 3,7 sn, kareler aynı, başlar 5-10 cm'ye yaklaşıyor); `gestures/greeting/2-people-shaking-hands-part-1/2` (4,4 sn, eller 9 cm). İmza için `postures/seated/male-writing-while-seated` (5 sn). Kucakta taşıma rolleri var ama süreleri farklı. `male-partner-salsa-variation-*` yalnız erkek tarafı, kadın karşılığı yok. Vals ya da slow yok.
+- **İnternette, ücretsiz:** CMU Motion Capture (GLB kopyası Hugging Face `codepawl/cmu-mocap-glb`): 60 + 61 numaralı kişiler 15 çekim çift salsası (20-57 sn, kareler aynı; en iyi temas 08, 13, 14, 15); 18-23: kol kola, el ele yürüme, tokalaşma, çak, omza el koyma, oturanı kaldırma, içecek uzatma. Koşul (ikincil kaynaktan, CMU'nun sitesi kapalıydı: **Doğrulanması gerekiyor**): ticari üründe olur, ham veri satılamaz, kaynak yazılır.
+- **Ücretli:** MocapDancer çift dansları (vals 60 bpm 24,5 sn, romantik 86 bpm 61 sn, tangolar 47-48 $), RamsterZ Couples Anim Pack (86 hareket, 24,99 $, yalnız Unreal). Bu depo herkese açık olduğu için dönüştürülmüş dosyayı koymanın lisansa uyup uymadığı satın almadan önce sorulmalı.
+- **Ücretsiz çift valsi ya da slow bulunamadı.**
+
+## 10hi. Nikâh: kol kola giriş, gerçek imza, öpüşme ve tokalaşma, iki kişilik dans (2026-12-28, dal `claude/modest-feynman-6gl7nd`, sahibin isteği ve birleştirme onayı: "Tamam önerilerinle 4 adımı da yap ve merge et")
+Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dördü kullanıldı.
+- **Giriş:** çift kol kola yürüyor. **İmza (32 sn):** masaya oturuyorlar, defter ve kalem var, sırayla yazıyorlar, mürekkep kalemin ucundan çıkıyor, kamera sayfaya iniyor. **İlan (19 sn):** öpüşme, sonra nikâh memuru masanın arkasından gelip ikisiyle tokalaşıyor. **İlk dans (52 sn):** gerçek bir çiftin salsası, "Notanico Merengue" (CC BY 4.0) ile.
+- **Dosyalar:** `assets/avatars/pairs.glb` (2,2 MB, yalnız nikâh salonunda yüklenir), `tools/avatars/build_pairs.py`, `creator3d/engine/pairs.ts` + `pairData.ts`, `places/engine/ceremony.ts`, `world/rendering/three/register.ts`, `public/media/wedding/merengue.m4a`.
+- **Veritabanı:** `20270301000000_wedding_steps.sql` (yalnız üç adımın süresi) ve geri alma dosyası; `local_places.py` 261/261.
+- **Denenen:** gerçek salon ve avatarlarla dört çift türü (kadın-erkek iki yönde, iki kadın, iki erkek) masaüstünde çizdirildi; web derlemesi iki sanal telefonla açıldı (`tools/live/wedding.mjs`): giriş, imza, evli olma, öpüşme, tokalaşma, dans.
+- **Durum:** `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`. Telefonda **denenmedi**.
+- **Doğrulanması gerekiyor:** salsa ve kol kola yürüyüş CMU Motion Capture verisi; koşulları ikincil kaynaktan biliniyor (CMU'nun sayfası 503 verdi). Mağazaya çıkmadan CMU'nun kendi sayfasından okunmalı.
+- **Açık:** kucakta taşıma ve gerçek bir slow/vals yok (ücretsiz kaynağı bulunamadı); profilde iki kişilik hareketler kullanılmıyor.
+
+## 10hj. Sandalyelerin altındaki daireler kalktı; sanal Android testi (2026-12-28, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği: "sandalyede vs yeşil daire var kaldır onları", "sanal Android testini kurmaya başla")
 - **Daireler:** mekânlarda koltukların altındaki boş/dolu/ayrılmış halkaları (`seatRings.ts`) silindi. Oturmak aynı: sandalyeye dokunmak ya da yanındayken çıkan "Otur" butonu. Sarı halkalar (etkileşim noktaları) duruyor, sahibine sorulacak.
 - **Sanal Android:** `.github/workflows/android.yml`, `tools/android/walk.py`, `docs/ANDROID-EMULATOR.md`: dalın kodunu Supabase'siz demo olarak derler, beş mekânı ve dokuz arena oyununu açar. İlk çalışma derlemede durdu (iOS izin metinleri, Android lint); ikinci çalışmanın sonucu bekleniyor.
 - **Test:** `tsc` temiz, `npm test` 3296/3296, web derlemesinde kafe açılıp bakıldı. **Telefonda denenmedi.** PR açılmadı.
 
-## 10hi. Kafe, öteki mekânlara örnek (2026-12-28, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği ve birleştirme onayı: "cafeyi bi yap tamamla diğerleri için bize örnek olacak ... npc yi dediğin gibi yap ... bitirince merge et")
+## 10hk. Kafe, öteki mekânlara örnek (2026-12-28, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği ve birleştirme onayı: "cafeyi bi yap tamamla diğerleri için bize örnek olacak ... npc yi dediğin gibi yap ... bitirince merge et")
 - **Bulunan ve düzeltilen hatalar:** (1) masadan kalkınca masanın içinde kalınıyordu: artık her sandalyeden açık zemine kalkılır; (2) masada başlayan oyundan çıkınca kafeye dönülmüyordu: yarıda ayrılma, geri tuşu, sonuç ekranı, izleme, masanın kapanması, uygulamanın maç ortasında yeniden açılması artık kafeye döner; (3) "Oyna" bazen yan masayı açıyordu; (4) duvar kenarındaki sandalyede kamera kafanın içine giriyordu: oturunca görüş yer olan yana kendisi döner, alçalıp yaklaşır; araya giren lamba ve kirişler saydamlaşır; (5) aynı kapıdan girenler iç içe doğuyordu.
 - **Barista:** adınla karşılar, el sallar, bardak siler, kahve yapar; siparişi hazırlayıp tepsiyle masana getirir; yalnızsan okey teklif eder ("Oynayalım" bilgisayara karşı masayı hemen açar, çıkınca aynı sandalyedesin). Oyuncu sayılmaz, listede yoktur, adının yerinde "Barista" yazar; sunucuya hiçbir şey yazmaz. Hareketler: `assets/avatars/staff.glb` (8 klip, 204 KB, SeedeXR deposu + kendi kol hareketlerimiz).
 - **Görünüm ve ses:** gündüz, gün batımı, akşam (telefonun saati ve aya göre); pencerede hep aynı kanal; güneş huzmesi ve toz, çaydan buhar, gerçek saati gösteren duvar saati, kedi neonu, tebeşir menü, pencere önü sediri, okuma köşesi; hafif caz (Kevin MacLeod, CC BY), kafe uğultusu, fincan, buhar ve kapı zili (CC0); menüden müzik kapatılır. Zemindeki sarı halkalar kafede kalktı.
@@ -2480,16 +2500,22 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulanması gerekiyor:** gerçek telefonda görüntü, ses düzeyi, kare hızı ve ısınma. `DEVICE_TESTED` değil.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-28 (yüz kırk beşinci kayıt)
-- **Görev:** Kafe, öteki mekânlara örnek: barista, üç ışık, sesler, kamera, oyundan dönüş (bölüm 10hi).
+- **Tarih:** 2026-12-28 (yüz kırk altıncı kayıt)
+- **Görev:** Kafe, öteki mekânlara örnek: barista, üç ışık, sesler, kamera, oyundan dönüş (bölüm 10hk).
 - **Önemli dosyalar:** `src/features/places/{engine/barista.ts,components/useBarista.tsx,hooks/useCafeSound.ts}`, `src/shared/venue/camera.ts`, `src/features/world/rendering/three/{ThreeWorldView.tsx,crewThings.ts}`, `src/features/games/exit.ts`, `tools/venues/{scenes/cafe.py,hours.py,chalk.py}`, `tools/avatars/build_staff.py`, `tools/live/cafe.mjs`
 - **Son durum:** sahibin birleştirme onayı var; telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
-- **Tarih:** 2026-12-28 (yüz kırk dördüncü kayıt)
-- **Görev:** Koltuk halkalarının kaldırılması, sanal Android testi (bölüm 10hh).
+- **Tarih:** 2026-12-28 (yüz kırk beşinci kayıt)
+- **Görev:** Koltuk halkalarının kaldırılması, sanal Android testi (bölüm 10hj).
 - **Önemli dosyalar:** `src/features/world/rendering/three/{ThreeWorldView.tsx,seatSpots.ts,quality.ts}`, `.github/workflows/android.yml`, `tools/android/walk.py`
-- **Son durum:** bölüm 10hh; dal itildi, PR yok, telefonda deneme bekliyor.
+- **Son durum:** bölüm 10hj; dal itildi, PR yok, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz kırk dördüncü kayıt)
+- **Görev:** Nikâhta iki kişilik hareketler (bölüm 10hh, 10hi).
+- **Önemli dosyalar:** `tools/avatars/build_pairs.py`, `src/features/places/engine/ceremony.ts`, `supabase/migrations/20270301000000_wedding_steps.sql`
+- **Son durum:** yayına alınıyor; telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırk üçüncü kayıt)

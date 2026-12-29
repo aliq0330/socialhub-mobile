@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeOut, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,7 +14,7 @@ import { useRoomPrices, WORLD_PLACE_NOTHING, type PlaceContext, type PlaceView }
 import { Avatar, Button, Coins, Confetti, Icon, Notice, Sheet, Text } from '@/shared/components';
 import { newId } from '@/shared/utils/id';
 
-import { CATCH_AT, FLASHES, guestSeats, musicOf, poseOf, REGISTRAR, registrarDoes, shotOf, STEP_SECONDS, THROW_AT, type Side } from '../engine/ceremony';
+import { CATCH_AT, FLASHES, guestSeats, musicOf, poseOf, registerAt, registrarAt, shotOf, STEP_SECONDS, THROW_AT, type Side } from '../engine/ceremony';
 import { weddingUrl } from '../engine/tracks';
 import { GIFTS, type GiftId, type Step, type WeddingNow } from '../engine/wedding';
 import { useOnce } from '../hooks/useOnce';
@@ -132,11 +132,9 @@ export function useWeddingPlace(c: PlaceContext): PlaceView {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per hint
   }, [n]);
 
-  const doing = registrarDoes(step, at);
-  const some = w !== null;
-  const posing = step === 'photo';
   // nobody stands behind the two on their photograph
-  const crew = useMemo(() => (some && !posing ? [{ id: 'registrar', avatar: REGISTRAR_LOOK, ...REGISTRAR, animation: doing }] : []), [some, posing, doing]);
+  const her = w && step !== 'photo' ? registrarAt(step, at) : null;
+  const crew = her ? [{ id: 'registrar', avatar: REGISTRAR_LOOK, x: her.x, z: her.z, rot: her.rot, movement: her.movement === 'walk' ? ('walk' as const) : ('idle' as const), animation: her.animation ?? ('idle' as const), held: her.held ?? null }] : [];
 
   if (!c.live || !c.frame) return WORLD_PLACE_NOTHING;
   const page = { key: 'wedding', icon: 'heart' as const, label: t('places.wedding.openPage'), onPress: () => { c.leaveView(); router.push(ROUTES.wedding); } };
@@ -164,7 +162,7 @@ export function useWeddingPlace(c: PlaceContext): PlaceView {
 
   return {
     quiet: film,
-    scene: { crew, shot },
+    scene: { crew, shot, register: registerAt(step, at, lead) },
     banner: step === 'gather' ? <Waiting w={w} mine={mine} busy={busy === 'start'} onStart={() => void act('start')} onDress={() => { c.leaveView(); router.push(ROUTES.weddingClothes); }} /> : null,
     actions: [
       ...(led && away ? [{ key: 'watch', main: true, icon: 'video' as const, label: t('places.wedding.watch'), onPress: () => setAway(false) }] : []),
@@ -177,7 +175,7 @@ export function useWeddingPlace(c: PlaceContext): PlaceView {
             <Text variant="display" style={styles.words}>{t('places.wedding.lines.yes')}</Text>
           </Animated.View>
         ) : null}
-        {step === 'pronounce' && at > 1.2 ? <View style={StyleSheet.absoluteFill} pointerEvents="none"><Confetti key={w.stepAt} colors={colors.accents} /></View> : null}
+        {step === 'pronounce' && at > 3.4 ? <View style={StyleSheet.absoluteFill} pointerEvents="none"><Confetti key={w.stepAt} colors={colors.accents} /></View> : null}
         {film && step === 'bouquet' && at >= THROW_AT + 0.7 && at < CATCH_AT && !reduce ? <Flying /> : null}
         {step === 'bouquet' && at >= CATCH_AT ? <Caught w={w} meId={c.me.userId} reduce={reduce} /> : null}
         {film && step === 'photo' ? <PhotoFrame w={w} at={at} top={insets.top + (c.wide ? 66 : 120)} bottom={bottom + 96} /> : null}

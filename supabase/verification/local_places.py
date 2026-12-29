@@ -1,4 +1,4 @@
-# The venues with something to do in them (docs/PLACES.md): migrations 20270215000000 to 20270219000000 (+ rollbacks) against a LOCAL throwaway Postgres 16 with every earlier migration applied first.
+# The venues with something to do in them (docs/PLACES.md): migrations 20270215000000 to 20270219000000 and 20270301000000 (+ rollbacks) against a LOCAL throwaway Postgres 16 with every earlier migration applied first.
 # Not for production. Users act through their own JWT claim; refusals must come from the DATABASE.
 # Setup: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 pl && python3 local_places.py pl [rooms] [tables] [club] [cinema] [wedding]
 # A database that already holds every earlier migration (createdb -T <that one>) is used as it is, which saves the slow part.
@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = sys.argv[1] if len(sys.argv) > 1 else "pl"
 PARTS = sys.argv[2:] or ["rooms", "tables", "club", "cinema", "youtube", "wedding"]
 PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
-NEW = ["20270215000000_open_rooms.sql", "20270216000000_places.sql", "20270217000000_weddings.sql", "20270218000000_cinema_youtube.sql", "20270219000000_cafe_tables.sql"]
+NEW = ["20270215000000_open_rooms.sql", "20270216000000_places.sql", "20270217000000_weddings.sql", "20270218000000_cinema_youtube.sql", "20270219000000_cafe_tables.sql", "20270301000000_wedding_steps.sql"]
 passed = failed = 0
 
 
@@ -572,12 +572,13 @@ if "wedding" in PARTS:
     check("guests do not sign", "not_allowed" in do(bora, "witness")[1])
     do(cem, "witness"); x, _ = do(dila, "witness")
     check("both witnesses signed", x["step"] == "sign" and x["signed"] == [True, True], x)
-    past(9); x = now()
+    past(31); check("the couple takes its time at the table", now()["step"] == "sign", now())
+    past(1); x = now()
     check("married", x["step"] == "pronounce" and x["married"] and home(ali)["couple"]["status"] == "married" and home(bora)["wedding"]["came"] == 2, x)
     c = js(f"select public.couple_of('{ali}')", cem)[0]
     check("the profile says so", c and c["status"] == "married" and c["partner"]["id"] == bora, c)
-    past(10); check("the first dance", now()["step"] == "dance")
-    past(50); x = now(); check("a guest catches the bouquet", x["step"] == "bouquet" and x["bouquet_to"]["id"] in (cem, dila), x)
+    past(19); check("the first dance", now()["step"] == "dance")
+    past(52); x = now(); check("a guest catches the bouquet", x["step"] == "bouquet" and x["bouquet_to"]["id"] in (cem, dila), x)
     past(34); check("the photograph, then the party", now()["step"] == "party")
     inv = home(cem)["invitations"]
     check("who left the party finds the way back", len(inv) == 1 and inv[0]["open"] and js(f"select public.wedding_enter('{inv[0]['id']}')", cem)[1] == "", inv)
