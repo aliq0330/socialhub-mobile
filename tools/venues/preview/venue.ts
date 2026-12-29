@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { parseGlb } from '../../../src/features/world/rendering/three/venue/glb.ts';
 import type { VenueSceneData } from '../../../src/features/world/rendering/three/venue/sceneFile.ts';
+import { createDanceLights } from '../../../src/features/world/rendering/three/danceLights.ts';
+import { LIGHTS } from '../../../src/features/places/engine/club.ts';
 import { sceneClock } from '../../../src/features/world/rendering/three/threeShared.ts';
 import { buildVenue, cornerLight, VENUE_HIGH, VENUE_LOW, VENUE_MEDIUM, type VenueScene } from '../../../src/features/world/rendering/three/venue/venueScene.ts';
 
@@ -16,6 +18,7 @@ const load = (url: string, repeat = true) =>
   });
 let r: THREE.WebGLRenderer;
 let venue: VenueScene;
+let dance: ReturnType<typeof createDanceLights> | null = null;
 const scene = new THREE.Scene();
 
 export async function open(root: string, id: string): Promise<object> {
@@ -55,7 +58,7 @@ export async function open(root: string, id: string): Promise<object> {
 }
 
 /** Camera in engine coordinates. */
-function shot(w: number, h: number, fov: number, eye: number[], at: number[], ratio = 1, clock = 12, quality = 'high'): { url: string; calls: number; tris: number } {
+function shot(w: number, h: number, fov: number, eye: number[], at: number[], ratio = 1, clock = 12, quality = 'high', music: { beat: number; energy: number; light: number; fog?: boolean; wild?: number; hands?: number } | null = null): { url: string; calls: number; tris: number } {
   r.setPixelRatio(ratio);
   r.setSize(w, h);
   venue.setQuality(quality === 'high' ? VENUE_HIGH : quality === 'medium' ? VENUE_MEDIUM : VENUE_LOW);
@@ -64,6 +67,14 @@ function shot(w: number, h: number, fov: number, eye: number[], at: number[], ra
   cam.position.set(eye[0]!, eye[1]!, -eye[2]!);
   cam.lookAt(at[0]!, at[1]!, -at[2]!);
   venue.sort(cam);
+  if (music) {
+    const now = 500 * music.beat;
+    const mood = { colors: LIGHTS[music.light]!, bpm: 120, beatAt: 0, energy: music.energy, fog: music.fog ?? false, wildAt: music.wild === undefined ? null : now - music.wild, handsAt: music.hands === undefined ? null : now - music.hands };
+    dance ??= createDanceLights();
+    scene.add(dance.root);
+    venue.show(mood, now, 100);
+    for (let i = 0; i < 40; i += 1) dance.update(mood, now, 0.5);
+  }
   r.info.reset();
   r.render(scene, cam);
   return { url: r.domElement.toDataURL('image/jpeg', 0.92), calls: r.info.render.calls, tris: r.info.render.triangles };

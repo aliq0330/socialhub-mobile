@@ -152,7 +152,8 @@ describe('barista', () => {
     const doc = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString()) as { animations: { name: string }[] };
     const names = new Set(doc.animations.map((a) => a.name));
     for (const n of ['Staff_greet', 'Staff_thanks', 'Staff_talk', 'Staff_wipe', 'Staff_brew', 'Staff_carry', 'Staff_carry_walk', 'Staff_serve']) assert.ok(names.has(n), n);
-    assert.ok(file.length < 260_000);
+    // with the movements of the club (bartender, DJ, doorman: clubStaff.test.ts) and the little finger of each hand, which fingers.py adds
+    assert.ok(file.length < 500_000);
   });
 });
 

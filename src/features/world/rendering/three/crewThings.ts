@@ -76,6 +76,18 @@ const PARTS: Readonly<Record<ThingLook, () => Part[]>> = {
     { shape: lathe([[0.001, 0], [0.036, 0], [0.04, 0.03], [0.034, 0.075], [0.037, 0.09], [0.0345, 0.09], [0.031, 0.075], [0.036, 0.03], [0.001, 0.006]]), color: '#d8dade', rough: 0.22, metal: 0.9 },
     { shape: new THREE.TorusGeometry(0.024, 0.0045, 6, 14).scale(0.8, 1.2, 1).translate(0.05, 0.048, 0), color: '#d8dade', rough: 0.22, metal: 0.9 },
   ],
+  shaker: () => [
+    { shape: lathe([[0.001, 0], [0.034, 0], [0.036, 0.006], [0.044, 0.12], [0.043, 0.124], [0.036, 0.15], [0.024, 0.176], [0.023, 0.186], [0.026, 0.19], [0.024, 0.216], [0.001, 0.222]]).translate(0, -0.09, 0), color: '#dfe2e8', rough: 0.16, metal: 0.95 },
+    { shape: lathe([[0.0445, 0.112], [0.0455, 0.116], [0.0445, 0.122]]).translate(0, -0.09, 0), color: '#c79a52', rough: 0.25, metal: 0.9 },
+  ],
+  // held by its middle and tipped over the glass
+  bottle: () => {
+    const tip = (g: THREE.BufferGeometry) => g.translate(0, -0.1, 0).rotateZ(-1.95).translate(0.02, 0.02, 0.02);
+    return [
+      { shape: tip(lathe([[0.001, 0], [0.034, 0], [0.036, 0.01], [0.036, 0.16], [0.028, 0.2], [0.013, 0.225], [0.012, 0.285], [0.001, 0.285]])), color: '#1f5a43', rough: 0.12 },
+      { shape: tip(lathe([[0.0366, 0.05], [0.0366, 0.13]])), color: '#ead9b4', rough: 0.7 },
+    ];
+  },
 };
 const HOT: ReadonlySet<ThingLook> = new Set(['tea', 'coffee']);
 /** From the wrist to where the thing is held: ahead, up. */

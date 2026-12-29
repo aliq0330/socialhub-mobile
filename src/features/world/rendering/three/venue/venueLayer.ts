@@ -8,6 +8,7 @@ import { plainSpace, type CameraSpace } from '@/shared/venue/camera';
 import { decorFor, groundHeight } from '../decor/index';
 import type { QualityLevel } from '../quality';
 import { buildSceneSpec } from '../sceneSpec';
+import type { WorldMood } from '../../rendererRegistry';
 
 import { hasVenueScene, loadVenue, sceneIdFor, type LoadedVenue } from './loader';
 import { buildVenue, spotLight, VENUE_HIGH, VENUE_LOW, VENUE_MEDIUM, VENUE_VERY_LOW, type VenueQuality, type VenueScene } from './venueScene';
@@ -36,17 +37,41 @@ export interface VenueLayer {
   /** Call once per picture, after the camera is placed. */
   /** `head`: where the player's head is, null when nobody has to be seen (a film, a photograph). */
   update(camera: THREE.PerspectiveCamera, level: QualityLevel, head?: THREE.Vector3 | null): void;
+  /** The hall's lights go with its music (`WorldMood`); null: they rest. Once per picture. */
+  show(mood: WorldMood | null, now: number, dt: number): void;
   /** Turns the two lights that fall on people to the venue's own light at an engine position. `dt` seconds since the last picture. */
   light(x: number, z: number, hemi: THREE.HemisphereLight, sun: THREE.DirectionalLight, dt: number): void;
+  /** How bright and of what colour the light on a person is at an engine position, for somebody who stands elsewhere than the player. White without a venue. */
+  tone(x: number, z: number, out: THREE.Color): THREE.Color;
   /** The phone's memory runs short: the large pictures of the venue shown now become half as wide and high. */
   lighten(): void;
   dispose(): void;
+}
+
+/** What a venue's light becomes on people: never too dark or too bright, and never one pure colour. */
+function lent(s: { fill: THREE.Color }, exposure: number): { gain: number; calm: (c: THREE.Color) => THREE.Color } {
+  const { r, g, b } = s.fill;
+  const all = (r * 0.3 + g * 0.59 + b * 0.11) * exposure;
+  const gain = exposure * (all < MIN_LIGHT ? MIN_LIGHT / Math.max(all, 0.02) : all > MAX_LIGHT ? MAX_LIGHT / all : 1);
+  const most = Math.max(r, g, b);
+  const pure = most > 0 ? 1 - Math.min(r, g, b) / most : 0;
+  // light that has to be lifted a lot loses part of its colour, or skin turns orange in a dark red cinema;
+  // and under a lamp of one pure colour (the violet stage of the club) people keep part of their own colours
+  const grey = Math.max(Math.min(0.6, Math.max(0, 1 - all / MIN_LIGHT)), Math.min(0.55, Math.max(0, (pure - 0.7) * 2.2)));
+  return {
+    gain,
+    calm: (c) => {
+      const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
+      return c.setRGB(c.r + (l - c.r) * grey, c.g + (l - c.g) * grey, c.b + (l - c.b) * grey);
+    },
+  };
 }
 
 /** Shows one venue at a time in a scene: loads it, uploads it piece by piece, swaps it in, frees it. Never throws: a venue that cannot be read becomes the plain room.
  * `small`: this phone gets the large pictures in half size, each one right after it arrived, so the whole ones never stand side by side. */
 export function createVenueLayer(scene: THREE.Scene, renderer: THREE.WebGLRenderer, onState: (s: VenueState) => void, small: () => boolean): VenueLayer {
   let ticket = 0;
+  const over = new THREE.Color();
   let state: VenueState = { kind: 'loading', done: 0 };
   let loaded: LoadedVenue | null = null;
   let venue: VenueScene | null = null;
@@ -155,19 +180,13 @@ export function createVenueLayer(scene: THREE.Scene, renderer: THREE.WebGLRender
       lastPos.copy(camera.position);
       venue.sort(camera);
     },
+    show(mood, now, dt) {
+      venue?.show(mood, now, dt);
+    },
     light(x, z, hemi, sun, dt) {
       if (!venue) return;
       const s = venue.lightAt(x, -z, spot);
-      const e = venue.data.exposure;
-      const bright = (c: THREE.Color) => (c.r * 0.3 + c.g * 0.59 + c.b * 0.11) * e;
-      const all = bright(s.fill);
-      const gain = e * (all < MIN_LIGHT ? MIN_LIGHT / Math.max(all, 0.02) : all > MAX_LIGHT ? MAX_LIGHT / all : 1);
-      // light that has to be lifted a lot loses part of its colour, or skin turns orange in a dark red cinema
-      const grey = Math.min(0.6, Math.max(0, 1 - all / MIN_LIGHT));
-      const calm = (c: THREE.Color) => {
-        const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
-        return c.setRGB(c.r + (l - c.r) * grey, c.g + (l - c.g) * grey, c.b + (l - c.b) * grey);
-      };
+      const { gain, calm } = lent(s, venue.data.exposure);
       const k = 1 - Math.exp(-dt * 5);
       // three divides by pi when light meets a surface; the venue's numbers are already what a white surface shows
       const scale = Math.PI * gain;
@@ -179,6 +198,12 @@ export function createVenueLayer(scene: THREE.Scene, renderer: THREE.WebGLRender
       calm(key.setRGB(Math.max(0, key.r), Math.max(0, key.g), Math.max(0, key.b))).multiplyScalar(scale * 1.2);
       sun.color.lerp(key, k);
       sun.position.lerp(dir.copy(s.dir).multiplyScalar(10), k);
+    },
+    tone(x, z, out) {
+      if (!venue) return out.setRGB(1, 1, 1);
+      const s = venue.lightAt(x, -z, spot);
+      const { gain, calm } = lent(s, venue.data.exposure);
+      return calm(out.copy(s.up).add(s.down).multiplyScalar(0.25).add(over.copy(s.fill).multiplyScalar(0.5))).multiplyScalar(gain);
     },
     lighten() {
       if (loaded) halvePictures(renderer, loaded.textures);

@@ -1,4 +1,5 @@
 /** node tools/venues/preview/run.cjs venue <venue> <out dir> <width> <height> <fov> <pixel ratio> <quality> name:ex,ey,ez,ax,ay,az ...   (engine coordinates: eye, looked-at point)
+ *  MUSIC='{"beat":70.1,"energy":0.8,"light":0}' before it: the lights of the club at this beat (also fog, wild and hands: ms since then)
  *  node tools/venues/preview/run.cjs sheet <models dir> <out.jpg> <view 0 three-quarter, 1 front, 2 back> <lod> <columns> id id ... */
 const { chromium } = require('playwright');
 const http = require('http');
@@ -42,7 +43,7 @@ const [, , kind, ...args] = process.argv;
     for (const v of views) {
       const [name, nums] = v.split(':');
       const n = nums.split(',').map(Number);
-      const s = await pg.evaluate((a) => window.shot(...a), [+w, +h, +fov, n.slice(0, 3), n.slice(3), +ratio, 12, quality]);
+      const s = await pg.evaluate((a) => window.shot(...a), [+w, +h, +fov, n.slice(0, 3), n.slice(3), +ratio, 12, quality, process.env.MUSIC ? JSON.parse(process.env.MUSIC) : null]);
       fs.writeFileSync(path.join(out, `${name}.jpg`), Buffer.from(s.url.split(',')[1], 'base64'));
       console.log(name, 'calls', s.calls, 'triangles', s.tris);
     }

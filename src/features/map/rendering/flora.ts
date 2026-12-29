@@ -5,7 +5,7 @@ import { streetsOf, trace } from '../engine/streets.ts';
 import { cloudy, dice, noise, themeOf, wetMain, type Theme } from '../engine/terrain.ts';
 import { Kit, M, type Solid } from './kit.ts';
 
-export const FLORA = ['oak', 'fir', 'palm', 'poplar', 'bush', 'rock'] as const;
+export const FLORA = ['oak', 'pine', 'cypress', 'fir', 'palm', 'poplar', 'bush', 'rock'] as const;
 export type Flora = (typeof FLORA)[number];
 export interface Plant {
   kind: Flora;
@@ -19,13 +19,13 @@ export interface Plant {
 }
 
 /** What grows on an island: kinds (how often) and colours. */
-const WOODS: Readonly<Record<Theme, { kinds: readonly [Flora, number][]; tints: Readonly<Record<Flora, readonly string[]>>; thick: number }>> = {
-  green: { kinds: [['oak', 6], ['fir', 3], ['poplar', 1]], thick: 1, tints: { oak: ['#86C24E', '#9BCF58', '#74B24C', '#B4D862', '#66A64C'], fir: ['#5CA068', '#4C9060', '#6DB06E'], palm: ['#5FA548', '#6FB04A'], poplar: ['#A2CF5C', '#B6DA66'], bush: ['#86C24E', '#A6CF5E', '#6DB050'], rock: ['#8F867C', '#A39A8E'] } },
+const WOODS: Readonly<Record<Theme, { kinds: readonly [Flora, number][]; tints: Readonly<Partial<Record<Flora, readonly string[]>>>; thick: number }>> = {
+  green: { kinds: [['oak', 6], ['pine', 3], ['cypress', 2], ['bush', 1]], thick: 1, tints: { oak: ['#6C9440', '#7FA24C', '#5C8438', '#93A95E', '#587A3C'], pine: ['#54803C', '#64903F', '#4C743A'], cypress: ['#456B36', '#507839'], palm: ['#6E9A45', '#7FA64C'], bush: ['#74984A', '#8CA35A', '#A9AE78', '#66893F'], rock: ['#A59C90', '#B8AE9F'] } },
   tropic: { kinds: [['palm', 5], ['oak', 4], ['bush', 2]], thick: 1.05, tints: { oak: ['#62C45C', '#7DD462', '#4FB060', '#A2DE62'], fir: ['#5CA068'], palm: ['#8AD862', '#A4E268', '#6FC860'], poplar: ['#6DB54A'], bush: ['#3FA04A', '#E0588C', '#F0B23C', '#58B04A'], rock: ['#8C8279'] } },
   snow: { kinds: [['fir', 9], ['poplar', 1]], thick: 1.1, tints: { oak: ['#C9D8DC'], fir: ['#8FB0A6', '#A9C3BE', '#6F9A8E', '#C4D6D6'], palm: ['#8FB0A6'], poplar: ['#D5DEE4', '#BFCDD6'], bush: ['#B7CBCB', '#8FB0A6'], rock: ['#9AA0AA'] } },
   autumn: { kinds: [['oak', 7], ['poplar', 2], ['fir', 1]], thick: 1.05, tints: { oak: ['#E2872F', '#D8602C', '#EDB23A', '#B8452C', '#C99A34'], fir: ['#5E7F45'], palm: ['#C99A34'], poplar: ['#F0BE45', '#E59A34'], bush: ['#D8602C', '#C99A34', '#8E9A45'], rock: ['#8F8272'] } },
   blossom: { kinds: [['oak', 8], ['poplar', 1], ['bush', 2]], thick: 0.95, tints: { oak: ['#F6B4CB', '#F09ABC', '#FAD0DE', '#EFA7C6', '#7FB255'], fir: ['#4A8650'], palm: ['#7FB255'], poplar: ['#8DBB4E'], bush: ['#E982AE', '#7FB255', '#B47BD0'], rock: ['#9A9290'] } },
-  sun: { kinds: [['poplar', 4], ['oak', 4], ['palm', 1], ['bush', 2]], thick: 0.7, tints: { oak: ['#7F9A45', '#93A652', '#6B8C42'], fir: ['#4F7F45'], palm: ['#7FA548'], poplar: ['#4C7A3E', '#5B8844'], bush: ['#B79AD6', '#8FA24C', '#D77FA0'], rock: ['#B5A58C'] } },
+  sun: { kinds: [['cypress', 3], ['pine', 2], ['oak', 4], ['palm', 1], ['bush', 2]], thick: 0.7, tints: { oak: ['#7F9A45', '#93A652', '#6B8C42'], fir: ['#4F7F45'], palm: ['#7FA548'], cypress: ['#456B36', '#507839'], pine: ['#5E8640', '#6D9445'], bush: ['#B79AD6', '#8FA24C', '#D77FA0'], rock: ['#B5A58C'] } },
 };
 
 /** Everything that grows wild, in small steps; the same for everybody. The most important come first, so that a slow phone may leave out the rest. */
@@ -43,7 +43,7 @@ function* makePlants(g: Ground): Generator<void, Plant[]> {
     for (const [k, w] of wood.kinds) if ((v -= w) <= 0) return k;
     return 'oak';
   };
-  const add = (k: Flora, x: number, z: number, s: number) => out.push({ kind: k, x, y: heightAt(g, x, z) - 0.08, z, s, turn: r() * 6.283, tint: pick(wood.tints[k]) });
+  const add = (k: Flora, x: number, z: number, s: number) => out.push({ kind: k, x, y: heightAt(g, x, z) - 0.08, z, s, turn: r() * 6.283, tint: pick(wood.tints[k] ?? wood.tints.oak!) });
   const w = (g.nx - 1) * g.step, d = (g.nz - 1) * g.step;
   const cell = 3.5;
   const used = (x: number, z: number) => {
@@ -84,7 +84,7 @@ function* makePlants(g: Ground): Generator<void, Plant[]> {
       }
       // woods and clearings
       const grove = cloudy(px * 0.022 + n * 5, pz * 0.022) + (h > 6 ? 0.3 : 0) - u * 0.5;
-      if (luck < Math.max(0.12, 0.52 + grove * 1.9) * wood.thick) add(h > 12 && theme === 'green' ? 'fir' : kind(), px, pz, 0.85 + size * 0.85);
+      if (luck < Math.max(0.12, 0.52 + grove * 1.9) * wood.thick) add(h > 12 && theme === 'green' ? 'pine' : kind(), px, pz, 0.85 + size * 0.85);
       else if (luck > 0.95) add('bush', px, pz, 0.5 + size * 0.6);
     }
     if (++row % 2 === 0) yield;
@@ -130,11 +130,25 @@ const W = '#FFFFFF';
 const SHAPES: Readonly<Record<Flora, readonly ((k: Kit) => void)[]>> = {
   oak: [
     (k) => {
-      k.cyl(0.1, 0.19, 1.1, '#7A5B42', 0, 0, 0, 6);
-      for (const [x, y, z, r, c] of [[0, 1.75, 0, 0.9, '#F4F4F4'], [0.62, 1.4, 0.2, 0.62, '#E4E4E4'], [-0.52, 1.45, 0.42, 0.6, '#E9E9E9'], [-0.15, 1.35, -0.6, 0.62, '#DDDDDD'], [0.15, 2.3, 0.1, 0.58, W]] as const) k.as(M.leaf).ball(r, c, x, y, z, 1);
+      k.cyl(0.1, 0.19, 1.2, '#7A6450', 0, 0, 0, 6).as(M.leaf).crown(1.02, '#F2F2F2', 0, 1.85, 0, 2, 0.84, 1);
+      for (const [x, y, z, r] of [[0.66, 1.45, 0.24, 0.62], [-0.56, 1.5, 0.46, 0.6], [-0.2, 1.4, -0.66, 0.62]] as const) k.as(M.leaf).crown(r, '#E6E6E6', x, y, z, 1, 0.85, x * 9);
     },
-    (k) => k.cyl(0.12, 0.18, 0.9, '#7A5B42', 0, 0, 0, 3).as(M.leaf).ball(0.98, '#EDEDED', 0, 1.7, 0, 1),
-    (k) => k.as(M.leaf).ball(1.08, '#EDEDED', 0, 1.6, 0, 0),
+    (k) => k.cyl(0.12, 0.18, 0.9, '#7A6450', 0, 0, 0, 3).as(M.leaf).crown(1.12, '#EDEDED', 0, 1.7, 0, 1, 0.88, 1),
+    (k) => k.as(M.leaf).ball(1.08, '#E4E4E4', 0, 1.6, 0, 0),
+  ],
+  // the umbrella pines of the coast
+  pine: [
+    (k) => {
+      k.cyl(0.09, 0.17, 2.5, '#8E5F42', 0, 0, 0, 6).as(M.leaf).crown(1.25, '#F0F0F0', 0, 2.75, 0, 2, 0.36, 2);
+      for (const [x, y, z, r] of [[0.62, 2.95, 0.2, 0.66], [-0.5, 3, 0.4, 0.62], [-0.1, 2.98, -0.6, 0.6]] as const) k.as(M.leaf).crown(r, '#FFFFFF', x, y, z, 1, 0.5, x * 7);
+    },
+    (k) => k.cyl(0.1, 0.17, 2.4, '#8E5F42', 0, 0, 0, 3).as(M.leaf).crown(1.35, '#EFEFEF', 0, 2.75, 0, 1, 0.42, 2),
+    (k) => k.as(M.leaf).cyl(0.7, 1.25, 0.8, '#E6E6E6', 0, 2.3, 0, 6),
+  ],
+  cypress: [
+    (k) => k.cyl(0.07, 0.1, 0.5, '#7A6450', 0, 0, 0, 5).as(M.leaf).crown(0.5, '#EDEDED', 0, 1.85, 0, 2, 3.4, 3),
+    (k) => k.as(M.leaf).crown(0.52, '#EDEDED', 0, 1.85, 0, 1, 3.3, 3),
+    (k) => k.as(M.leaf).cone(0.5, 3.6, '#E4E4E4', 0, 0.2, 0, 5),
   ],
   fir: [
     (k) => {
@@ -161,8 +175,8 @@ const SHAPES: Readonly<Record<Flora, readonly ((k: Kit) => void)[]>> = {
     (k) => k.as(M.leaf).cone(0.55, 3.2, '#EDEDED', 0, 0.3, 0, 5),
   ],
   bush: [
-    (k) => k.as(M.leaf).ball(0.62, '#EDEDED', 0, 0.35, 0, 1).as(M.leaf).ball(0.45, W, 0.45, 0.3, 0.2, 1).as(M.leaf).ball(0.42, '#E0E0E0', -0.38, 0.26, 0.28, 1),
-    (k) => k.as(M.leaf).ball(0.7, '#EDEDED', 0, 0.3, 0, 0),
+    (k) => k.as(M.leaf).crown(0.64, '#EDEDED', 0, 0.32, 0, 1, 0.8, 4).as(M.leaf).crown(0.46, '#FFFFFF', 0.46, 0.28, 0.2, 1, 0.8, 5).as(M.leaf).crown(0.42, '#E0E0E0', -0.38, 0.24, 0.28, 1, 0.8, 6),
+    (k) => k.as(M.leaf).ball(0.7, '#E4E4E4', 0, 0.3, 0, 0),
     () => {},
   ],
   rock: [

@@ -1,11 +1,12 @@
 import type { PlayerAnimation } from '../../../../../shared/venue/emotes.ts';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import { describe, it } from 'node:test';
 
 import { AVATAR_CLIPS, AVATAR_HEIGHT_CM } from '../../../../avatar/public.ts';
 import { BUILT_IN_LAYOUTS } from '../../../engine/layouts/index.ts';
 import { FULL_DETAIL_COUNT, MAX_PITCH, MAX_ZOOM, MIN_PITCH, MIN_ZOOM, chooseDetail, computeCamera, dragCamera, pinchZoom, toScene } from '../../../../../shared/venue/camera.ts';
-import { disposeStandIns, standInGeometry } from '../standIn.ts';
+import { disposeStandIns, standInGeometry, toneOf } from '../standIn.ts';
 import { TAG_HEIGHT, arrangeTags, tagAt, type TagSpot } from '../labelHit.ts';
 import { avatarHeightM, clipFor, defaultAvatarFor, sceneYaw, standInColors } from '../roomAvatars.ts';
 import { WALL_HEIGHT, buildSceneSpec, classifyCollider } from '../sceneSpec.ts';
@@ -45,10 +46,31 @@ describe('players drawn with their 3D avatars', () => {
   it('the far-away stand-in has the avatars\' colours (bald, peach skin, black briefs) and the avatar\'s height', () => {
     for (const sex of ['male', 'female'] as const) {
       const col = standInColors(defaultAvatarFor(sex === 'male' ? 'm' : 'f'));
-      for (const v of Object.values(col)) assert.match(v, /^#[0-9a-f]{6}$/i);
+      for (const v of Object.values(col)) if (typeof v === 'string') assert.match(v, /^#[0-9a-f]{6}$/i);
       assert.equal(avatarHeightM({ sex }), AVATAR_HEIGHT_CM[sex] / 100);
     }
     assert.ok(avatarHeightM({ sex: 'male' }) > avatarHeightM({ sex: 'female' }));
+  });
+  it('somebody in other light than mine is coloured by that light, within reason', () => {
+    const c = (r: number, g: number, b: number) => new THREE.Color(r, g, b);
+    assert.deepEqual(toneOf(c(0, 0, 0), c(0.4, 0.3, 0.2), c(0.4, 0.3, 0.2)).toArray(), [1, 1, 1]);
+    const t = toneOf(c(0, 0, 0), c(0.4, 0.3, 0.2), c(0.2, 0, 0.4)).toArray();
+    assert.ok(Math.abs(t[0]! - 2) < 1e-6 && t[1] === 6 && Math.abs(t[2]! - 0.5) < 1e-6, String(t));
+  });
+  it('the far-away stand-in is dressed like the person: colours, sleeves, trousers, shoes, hair; a gown goes to the ground', () => {
+    const man = { ...defaultAvatarFor('m'), sex: 'male' as const, top: 'male_top_green_tee' as const, bottom: 'male_bottom_black_jeans' as const, shoes: 'male_shoes_white_sneakers' as const, hair: 'male_hair_spiky' as const };
+    const c = standInColors(man);
+    assert.deepEqual([c.sleeves, c.trousers], [1, 2]);
+    assert.equal(new Set([c.skin, c.body, c.legs, c.shoes, c.hair]).size, 5);
+    // chosen colours of hair and skin show from afar as well; a hat keeps its own
+    const other = standInColors({ ...man, skinTone: 'espresso', hairColor: 'blue' });
+    assert.notEqual(other.skin, c.skin);
+    assert.notEqual(other.hair, c.hair);
+    assert.equal(standInColors({ ...man, hair: 'male_hair_king_crown', hairColor: 'blue' }).hair, standInColors({ ...man, hair: 'male_hair_king_crown' }).hair);
+    const gown = standInColors({ ...defaultAvatarFor('f'), sex: 'female', top: 'female_top_champagne_gown', bottom: undefined, shoes: undefined, hair: undefined });
+    assert.deepEqual([gown.legs, gown.trousers], [gown.body, 2]);
+    assert.notEqual(standInGeometry(1.8, false, c), standInGeometry(1.8, false, gown));
+    disposeStandIns();
   });
 });
 

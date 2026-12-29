@@ -7,7 +7,7 @@ people of Körebe.
 | Who | Built by | File |
 | --- | --- | --- |
 | The avatars (38 movements, six of them for weddings: `docs/PLACES.md` §7) | `tools/avatars/build_clips.py` | `assets/avatars/clips.glb` |
-| The café's barista (8 clips: greet, thank, talk, wipe, brew, carry standing and walking, serve; `docs/PLACES.md` §10) | `tools/avatars/build_staff.py` | `assets/avatars/staff.glb` |
+| Who works in the venues (17 clips). Café: greet, thank, talk, wipe, brew, carry standing and walking, serve. Night club: shake, pour, three at the decks, sway, stand guard, hand to the earpiece, welcome (`docs/PLACES.md` §10, §11) | `tools/avatars/build_staff.py` | `assets/avatars/staff.glb` |
 | Two avatars together (kiss, handshake, salsa, arm in arm; writing at a table) | `tools/avatars/build_pairs.py` | `assets/avatars/pairs.glb` |
 | Yakan Top, both avatars (24 clips) | `tools/games/dodgeball/build_clips.py` | `assets/games/dodgeball/clips.glb` |
 | Hırsız Polis, both avatars | `tools/games/copsrobbers/build_clips.py` | `assets/games/copsrobbers/clips.glb` |
@@ -32,8 +32,9 @@ for `clips.glb` then `body/arms.py`, which turns the arms out of the shoulder un
 another direction (an arm that hangs lower in the bind pose) are first swung to the clip's rest direction. Only turns and the hips' movement are written; bone
 lengths stay the model's own. Clips that travel are made "in place", their speed is written down so that the feet do not slide (`view/pace.ts`), and loops are closed.
 
-The repository has no waiter. `build_staff.py` therefore keeps the legs, hips and breath of the people in it (`male-standing-idle-01`, `male-hurried-walk`, `greeting-while-standing`, `being-thankful-while-standing`, `general-conversation`) and
-lays the arms of the work over them, solved from where the hand has to be: a cloth going round on the bar, a tray level on the palm, a cup set down in front of a guest. The file is loaded only where somebody works (`avatarRig.learn`), 204 KB.
+The repository has no waiter. `build_staff.py` therefore keeps the legs, hips and breath of the people in it (`male-standing-idle-01`, `male-hurried-walk`, `greeting-while-standing`, `being-thankful-while-standing`, `general-conversation`, and for the club `hip-hop-just-listening-dancing-variation`, `timid-dancing`, `happy-forward-hand-gesture`) and
+lays the arms of the work over them, solved from where the hand has to be: a cloth going round on the bar, a tray level on the palm, a cup set down in front of a guest, a shaker by the shoulder, hands on the two decks and the mixer. The clips of the DJ are cut to whole beats (0.5 s each, 120 a minute);
+the app plays them at the speed of the track and sets them to its beat (`inTime` in `places/engine/clubStaff.ts`, `AvatarRig.seek`). The file is loaded only where somebody works (`avatarRig.learn`), 452 KB.
 
 Look at the result before using it: `node tools/animations/sheet.mjs` draws a contact sheet of a file's clips.
 

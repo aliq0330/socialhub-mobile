@@ -26,5 +26,7 @@ export const TRACKS: readonly Track[] = [
 
 const HOST = 'https://aliq0330.github.io/socialhub-mobile/media';
 export const trackUrl = (id: string): string => `${HOST}/club/${id}.m4a`;
+/** The same track as one hears it from the next room: only its low half (made from the first with ffmpeg, docs/VENUE-SCENES.md). */
+export const trackFarUrl = (id: string): string => `${HOST}/club/far/${id}.m4a`;
 export const weddingUrl = (id: string): string => `${HOST}/wedding/${id}.m4a`;
 export const trackOf = (id: string | null): Track | null => TRACKS.find((t) => t.id === id) ?? null;

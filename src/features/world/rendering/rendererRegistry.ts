@@ -46,6 +46,9 @@ export interface WorldMood {
   /** 0..1: how lively. */
   energy: number;
   fog: boolean;
+  /** The hall goes wild from this moment on (ms), and hands go up at this one: light, smoke. */
+  wildAt?: number | null;
+  handsAt?: number | null;
 }
 
 export interface CrewMember {
@@ -86,9 +89,17 @@ export interface CrewPose {
   /** Metres a second over the floor: the feet keep pace with it. */
   speed: number;
   things: readonly CrewThing[];
+  /** Held at this second of the clip: who plays music moves with it. */
+  at?: number;
   /** Said out loud, already in the language of the phone. */
   say: string | null;
   look: { x: number; z: number } | null;
+}
+/** What a place asks of somebody of the room who stands still at the right spot (who has the decks plays): a movement of `staff.glb`, where they look, the second of it. */
+export interface Acting {
+  clip: string;
+  rot: number;
+  at?: number;
 }
 /** A thing in a hand, on the tray or put down in the room. The same `id` glides from one to the next. */
 export interface CrewThing {
@@ -96,7 +107,7 @@ export interface CrewThing {
   what: ThingLook;
   at: 'left' | 'right' | 'tray' | { x: number; y: number; z: number };
 }
-export type ThingLook = 'tea' | 'coffee' | 'cake' | 'lemonade' | 'cocktail' | 'popcorn' | 'soda' | 'tray' | 'glass' | 'cloth' | 'pot';
+export type ThingLook = 'tea' | 'coffee' | 'cake' | 'lemonade' | 'cocktail' | 'popcorn' | 'soda' | 'tray' | 'glass' | 'cloth' | 'pot' | 'shaker' | 'bottle';
 
 /** Points in metres, y above the floor. */
 export interface WorldShot {
@@ -142,6 +153,10 @@ export interface WorldRendererProps {
   mood?: WorldMood | null;
   /** People of the venue who are nobody's avatar (the registrar): drawn like the others, without a name tag. */
   crew?: readonly CrewMember[];
+  /** Asked for everybody who stands still, once a picture (`now` in ms of this phone's clock). */
+  /** Somebody everybody looks at from everywhere (the DJ at the decks): drawn complete however far away. */
+  star?: string | null;
+  acting?: (who: { userId: string; x: number; z: number }, now: number) => Acting | null;
   register?: WorldRegister | null;
   /** A camera on a tripod instead of the one behind the player: a ceremony is shown like a film. */
   shot?: WorldShot | null;

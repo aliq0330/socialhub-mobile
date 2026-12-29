@@ -2,6 +2,8 @@ import * as THREE from 'three';
 
 import { sceneClock } from '../threeShared.ts';
 
+import { SHOW, showUniforms, type ShowUniforms } from './show.ts';
+
 /**
  * The shaders of the dressed venues. All light is baked by tools/venues (Blender Cycles): buildings carry a light map, every piece of furniture carries the light
  * that arrives at it from six sides. So a venue costs no light loops and no shadow maps on the phone, only one or two texture reads per pixel,
@@ -9,7 +11,7 @@ import { sceneClock } from '../threeShared.ts';
  */
 
 /** Values every material of a venue shares; the renderer changes them, the materials never do. */
-export interface VenueUniforms {
+export interface VenueUniforms extends ShowUniforms {
   [name: string]: { value: unknown };
   uClock: { value: number };
   /** What to add to the clock for the seconds since midnight on the phone: the clocks on the walls tell the real time. */
@@ -25,8 +27,6 @@ export interface VenueUniforms {
   uFogFar: { value: number };
   /** The player's head (three.js axes): what hangs between it and the camera dissolves. w = 0: nobody to look at (a film, a photograph). */
   uHead: { value: THREE.Vector4 };
-  /** Slow colour wash of stages and dance floors (linear, 0 = off). */
-  uPulse: { value: THREE.Vector3 };
 }
 
 export function venueUniforms(): VenueUniforms {
@@ -43,7 +43,7 @@ export function venueUniforms(): VenueUniforms {
     uFog: { value: new THREE.Vector4(0, 0, 0, 1e6) },
     uFogFar: { value: 1e6 + 1 },
     uHead: { value: new THREE.Vector4(0, 0, 0, 0) },
-    uPulse: { value: new THREE.Vector3(0, 0, 0) },
+    ...showUniforms(),
   };
 }
 
@@ -139,10 +139,9 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
-const SURFACE_FRAGMENT = COMMON + VEIL + /* glsl */ `
+const SURFACE_FRAGMENT = COMMON + VEIL + SHOW + /* glsl */ `
 uniform sampler2D uMap, uLight, uDir, uBump;
 uniform float uGloss, uRough, uMetal, uAlpha;
-uniform vec3 uPulse;
 varying vec2 vUv, vUv2;
 varying vec4 vC;
 void main() {
@@ -150,7 +149,9 @@ void main() {
     if (veil(vW) < grain()) discard;
   #endif
   #ifdef GLOW
-    vec3 g = toLinear(vC.rgb) * (vC.a * vC.a * 16.0);
+    vec3 g = toLinear(vC.rgb);
+    if (g.b > g.g * 1.25) g = dyed(g, step(g.b, g.r)) * beatLight();
+    g *= vC.a * vC.a * 16.0;
     #ifdef MAP
       g *= toLinear(texture2D(uMap, vUv).rgb); // a lit picture: poster case, sign, menu
     #endif
@@ -202,6 +203,8 @@ void main() {
       float f = pow(1.0 - max(dot(n, v), 0.0), 5.0);
       vec3 f0 = mix(vec3(0.04), col, uMetal);
       vec3 r = roomAt(reflect(-v, n), rough * 7.0 + (0.5 - lum) * 1.2);
+      // the light wall in a polished floor has the colour of the wall now, not the one it was baked with
+      if (uBeat.w > 0.01 && r.b > r.g * 1.25) r = mix(r, dyed(r, 0.0) * (0.3 + 0.25 * uBeat.y), uBeat.w);
       float amount = uGloss * vC.a;
       // where the baked light is dim the mirror picture is dimmed too (under a table, in a corner)
       float open = clamp(dot(light, vec3(0.33)) * 2.2, 0.12, 1.0);

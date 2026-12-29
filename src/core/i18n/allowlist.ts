@@ -83,7 +83,8 @@ export const HARDCODED_TEXT_ALLOWLIST: readonly AllowEntry[] = [
     reason: 'GLSL shader source of the home builder (surfaces, light, sky, water, glass, effects); never shown to users.',
   },
   { pattern: /^src\/features\/map\/rendering\/(paint|water|fall|post|noise)\.ts$/, reason: 'GLSL shader source of the world map (GPU code, not text); never shown to users.' },
-  { pattern: /^src\/features\/places\/engine\/barista\.ts$/, reason: 'Names of movements in assets/avatars (Idle, Walk). What the barista says is a key of places.barista.*.' },
+  { pattern: /^src\/features\/places\/engine\/(barista|clubStaff)\.ts$/, reason: 'Names of movements in assets/avatars (Idle, Walk). What they say is a key of places.barista.*, bartender.*, houseDj.* and doorman.*.' },
+  { pattern: /^src\/features\/world\/rendering\/three\/danceLights\.ts$/, reason: 'GLSL shader source of the beams and the smoke of the night club (GPU code, not text); never shown to users.' },
   { pattern: /^src\/features\/places\/engine\/(films|tracks|cafeMusic)\.ts$/, reason: 'Titles of films and tracks and the names their licences ask for: proper names, the same in every language.' },
 ];
 
