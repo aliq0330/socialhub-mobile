@@ -36,6 +36,7 @@
       ]
     },
     "plugins": [
+      "./plugins/withoutGwpAsan",
       "expo-router",
       [
         "expo-splash-screen",

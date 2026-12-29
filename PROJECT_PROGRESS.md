@@ -2561,6 +2561,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Kapsam:** sahiple konuşulan plan gereği tek arena (Gökyüzü Adaları) ve tek mod (takım savaşı). Şeker Dünyası, Korsan Gemisi, Uzay Arenası ve öteki modlar sonraki adım, istenmeden başlanmaz.
 - **Bakarken bulunup düzeltilenler:** bilgisayar oyuncuları havada geri dönüp 49 saniye kavga etmiyordu; kendi balonların nişan aldığın yeri kapatıyordu; kameranın önüne giren ağaç ve direkler artık çözülüyor; Düşük kalite 182 binden 142 bin üçgene indi.
 - **Doğrulama:** `npm test`, `tsc`, i18n, lint (0 hata), migration denetimi; derlenmiş arena sunucusunda gerçek bağlantılarla ikişer maç (4'e 4 ve 3'e 4); yerel Postgres'te hakem 71/71, mağaza, jeton, teklif ve ses betikleri; Chromium'da yatay ve dikey, Auto ve Düşük, maç başından sonuç ekranına kadar bakıldı. Ayrıntı: `docs/BALLOONS.md`.
+- **Sanal Android telefon:** Balon Savaşı açıldı ve çizildi. Aynı koşuda iki yan arıza çıktı: sanal telefonun çekirdeği çöktü (sinema ve nikâh salonu denenemedi) ve Yakan Top açılırken Android'in rastgele bellek denetimi Hermes'in yığınında uygulamayı kapattı; ikincisi kendi derlemelerimiz için `plugins/withoutGwpAsan.js` ile kapatıldı (`docs/ANDROID-EMULATOR.md`).
 - **Durum:** `IMPLEMENTED`. **Telefonda denenmedi**; gerçek telefonda kare hızı, dokunma hissi, ses ve gerçek kişilerle maç doğrulanmadı.
 
 ## 11. Son güncelleme

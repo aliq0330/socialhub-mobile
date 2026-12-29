@@ -19,3 +19,7 @@ The APKs of EAS hold only ARM code and are not what is tested here.
 
 **First run that reached the phone (2026-12-28):** the start page was fine, every 3D screen closed the app: `Didn't find a correct constructor` for expo-gl's view. Expo's Android template shrinks release builds with R8 and drops it.
 The test build now switches the shrinking off. Expo Go is not affected; **a store build of our own would be** (`docs/KNOWN_LIMITATIONS.md`).
+
+**2026-12-29, a crash that comes only now and then:** SIGSEGV three seconds after a start, `android_unsafe_frame_pointer_chase` under `gwp_asan` and `libhermesvm.so`. Android checks the memory of a few starts at random
+(GWP-ASan) and its walk runs past the end of Hermes' own stack. `plugins/withoutGwpAsan.js` switches this check off in our own builds (Expo Go is not affected).
+In the same run the emulated phone once restarted by itself (`kernel_panic` in the log): then the places after it are reported as "the app died" although the app had no part in it.
