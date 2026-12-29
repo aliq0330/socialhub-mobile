@@ -34,6 +34,7 @@ export function useBarista(c: PlaceContext, on: boolean, sound: (s: CafeEffect) 
   const from = useRef(new Map<number, string>());
   const barista = useRef<Barista | null>(null);
   const seen = useRef(false);
+  const shownOnce = useRef(false);
   const since = useRef(0);
   const alone = useRef(0);
   const asked = useRef(false);
@@ -65,6 +66,7 @@ export function useBarista(c: PlaceContext, on: boolean, sound: (s: CafeEffect) 
       { served: (o) => setServed({ ...o, from: from.current.get(o.n) ?? o.to }), sound: (s) => now.current.sound(s) },
     );
     seen.current = false;
+    shownOnce.current = false;
     since.current = 0;
     alone.current = 0;
     // somebody has to live through the seconds when nothing is drawn (a game lies over the room, no 3D on this phone)
@@ -123,6 +125,11 @@ export function useBarista(c: PlaceContext, on: boolean, sound: (s: CafeEffect) 
     return [{
       id: BARISTA, avatar: LOOK, x: 0.62, z: 5.36, rot: Math.PI, animation: 'idle', title: t('places.barista.title'),
       live: (time, shown) => {
+        // a slow phone: the scene came after the hello, which nobody saw
+        if (shown && !shownOnce.current) {
+          shownOnce.current = true;
+          if (seen.current) barista.current?.greet(now.current.c.me.userId, true);
+        }
         if (shown && !seen.current) see();
         const pose = seen.current ? barista.current?.step(time, guests()) : null;
         return pose ? { ...pose, say: say(pose.line) } : AT_REST;

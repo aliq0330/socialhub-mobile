@@ -115,6 +115,25 @@ describe('barista', () => {
     assert.deepEqual(said, ['hello', 'offer']);
     assert.ok(waved > 60 && waved < 130, String(waved));
   });
+  it('says hello once more when nobody could see the first one', () => {
+    const b = createBarista(floor);
+    const g = at('okey-b-1');
+    b.step(0, [g]);
+    b.greet('ali');
+    const hellos = (from: number) => {
+      let n = 0;
+      let before = '';
+      live(b, () => [g], from, 15, (p) => {
+        if (p.line?.say === 'hello' && before !== 'hello') n += 1;
+        before = p.line?.say ?? '';
+      });
+      return n;
+    };
+    assert.equal(hellos(0), 1);
+    b.greet('ali', true);
+    b.greet('ali', true);
+    assert.equal(hellos(15), 1);
+  });
   it('works at both places when nothing happens, and lives through a pause of the app', () => {
     const b = createBarista(floor);
     const clips = new Set<string>();

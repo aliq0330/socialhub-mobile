@@ -42,11 +42,12 @@ const MAX_LIFTS = 3;
 
 /**
  * Tags people can read: the nearest person keeps their place, a tag that would cover a nearer one moves up a line (after three lines it is left out),
- * and none reaches the buttons at the top of the screen (`topEdge`). `far` is the distance to the player, own tag first.
+ * and none reaches the buttons at the top of the screen (`topEdge`). `far` is the distance to the player, own tag first. Who speaks is never left out: their
+ * words hang on the tag, which then stands as high as it may.
  */
-export function arrangeTags<T extends TagSpot & { far: number }>(tags: readonly T[], topEdge: number): T[] {
+export function arrangeTags<T extends TagSpot & { far: number; say?: string | null }>(tags: readonly T[], topEdge: number): T[] {
   const kept: T[] = [];
-  const order = [...tags].sort((a, b) => Number(b.self) - Number(a.self) || a.far - b.far);
+  const order = [...tags].sort((a, b) => Number(b.self) - Number(a.self) || Number(!!b.say) - Number(!!a.say) || a.far - b.far);
   for (const tag of order) {
     let y = tag.y;
     let lifts = 0;
@@ -55,7 +56,10 @@ export function arrangeTags<T extends TagSpot & { far: number }>(tags: readonly 
       y -= TAG_HEIGHT;
       lifts += 1;
     }
-    if (y - TAG_TOP < topEdge || covers()) continue;
+    if (y - TAG_TOP < topEdge || covers()) {
+      if (!tag.say) continue;
+      y = Math.max(tag.y, topEdge + TAG_TOP);
+    }
     kept.push(y === tag.y ? tag : { ...tag, y });
   }
   return kept;

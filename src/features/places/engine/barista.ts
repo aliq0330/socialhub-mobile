@@ -128,7 +128,8 @@ export interface Barista {
   /** To this second (any clock that only grows). A long gap is caught up with. */
   step(now: number, guests: readonly Guest[]): BaristaPose;
   order(o: Order): void;
-  greet(id: string): void;
+  /** Says hello to somebody, once; `again` when the first hello was said where nobody could see it. */
+  greet(id: string, again?: boolean): void;
   /** Says something where they stand, if they are not busy with an order. */
   offer(): void;
   readonly busy: boolean;
@@ -346,8 +347,8 @@ export function createBarista(floor: Floor, on: { served?: (o: Order) => void; s
       // work and greetings wait, an order that is being made does not
       if (!current) rest();
     },
-    greet(id) {
-      if (greeted.has(id)) return;
+    greet(id, again = false) {
+      if (hellos.includes(id) || (greeted.has(id) && !again)) return;
       greeted.add(id);
       hellos.push(id);
       if (!current && !(steps[0]?.do === 'stand' && steps[0].clip === 'Staff_greet')) rest();

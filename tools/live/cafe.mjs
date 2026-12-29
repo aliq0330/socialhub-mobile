@@ -45,8 +45,10 @@ try {
       await sleep(600);
       await a.getByText(game, { exact: true }).first().tap();
     }
-    await seen(button(a, 'Oyna'), 25_000);
-    await button(a, 'Oyna').tap();
+    // exactly this name: the sign over a free table says "otur ve oyna" while one walks to it
+    const start = a.getByRole('button', { name: 'Oyna', exact: true }).last();
+    await seen(start, 40_000);
+    await start.tap();
     check(`match ${n}: the first one waits at the table`, await seen(a.getByRole('button', { name: /^Bekliyor/ }), 8000));
     const go = e.getByRole('button', { name: /^(Otur|Masaya katıl)$/ }).first();
     await seen(go, 15_000);
@@ -128,9 +130,12 @@ try {
 
   if (does('barista')) {
     console.log('== the barista: hello, an order to the table, a game against the computer');
-    await button(a, 'Bir masa seç').tap();
-    await sleep(600);
-    await a.getByText('Tavla', { exact: true }).first().tap();
+    // beside a table the button to sit down stands in place of the list
+    if (await button(a, 'Bir masa seç').isVisible()) {
+      await button(a, 'Bir masa seç').tap();
+      await sleep(600);
+      await a.getByText('Tavla', { exact: true }).first().tap();
+    } else await a.getByRole('button', { name: 'Otur', exact: true }).last().tap();
     await seen(button(a, 'Ayağa kalk'), 25_000);
     await sleep(2500);
     await shot(a, 'cafe-seated');

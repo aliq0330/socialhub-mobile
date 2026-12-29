@@ -46,6 +46,9 @@ const BOARD_WIDTH = 168;
 const SAY_WIDTH = 230;
 /** The round buttons stand at the right edge: words are not hidden under them. */
 const SAY_ASIDE = 66;
+/** Words begin below the buttons at the top (and the row of the venue's own button under them), even when the head of the speaker is up there. */
+const SAY_BELOW = 52;
+const SAY_LINE = 36;
 const BOARD_RANGE = 13;
 /** The colour of the ring on the floor where something can be done (a counter, a stage, a game table). */
 /** Venues without rings on the floor: the furniture and the people behind the bar show what there is to do. */
@@ -756,6 +759,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
   const surface = surfaceSize(QUALITY_PROFILES[level], props.width, props.height, PixelRatio.get(), Platform.OS !== 'web');
   surfaceRef.current = surface;
   const { w: surfaceW, h: surfaceH } = surface;
+  const sayTop = (props.topEdge ?? 0) + SAY_BELOW;
+  const sayBottom = (y: number) => props.height - Math.max(y - 28, sayTop + SAY_LINE);
 
   return (
     <View style={{ width: props.width, height: props.height, overflow: 'hidden' }} accessibilityLabel={t('multiplayer.threeWorldViewBase.virtualWorld3DView')}>
@@ -790,15 +795,6 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           </View>
         ) : null,
       )}
-      {(venueState.kind === 'loading' ? [] : labels).map((l) =>
-        l.say ? (
-          <View key={`${l.id}-say`} pointerEvents="none" style={[styles.say, { left: Math.max(6, Math.min(props.width - SAY_WIDTH - SAY_ASIDE, l.x - SAY_WIDTH / 2)), bottom: props.height - l.y + 28 }]} accessibilityLiveRegion="polite">
-            <View style={[styles.sayCard, { backgroundColor: colors.onPhoto }]}>
-              <Text variant="bodyStrong" style={[styles.sayText, { color: colors.photoShade }]}>{l.say}</Text>
-            </View>
-          </View>
-        ) : null,
-      )}
       {(venueState.kind === 'loading' ? [] : signs).map((l) => (
         <View key={l.id} pointerEvents="none" style={[styles.sign, { left: l.x - 70, top: l.y - 12 }]}>
           <Text variant="caption" style={styles.signText} numberOfLines={1}>
@@ -806,7 +802,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           </Text>
         </View>
       ))}
-      {(venueState.kind === 'loading' ? [] : boards).map((b) => (
+      {(venueState.kind === 'loading' ? [] : boards.filter((b) => !labels.some((l) => l.say && Math.abs(l.x - b.left) < (SAY_WIDTH + BOARD_WIDTH) / 2 && b.top > l.y - 90 && b.top < Math.max(l.y, sayTop + SAY_LINE) + 30))).map((b) => (
         <View key={b.id} pointerEvents="none" style={[styles.board, { left: b.left - BOARD_WIDTH / 2, top: b.top - 22 }]} accessibilityRole="button" accessibilityLabel={b.note ? `${b.title}. ${b.note}` : b.title}>
           <View style={[styles.boardCard, { backgroundColor: colors.hud, borderColor: b.tone === 'wait' ? colors.primary : b.tone === 'live' ? colors.success : colors.hud }]}>
             <Text variant="captionStrong" style={[styles.boardTitle, { color: colors.onHud }]} numberOfLines={1}>{b.title}</Text>
@@ -814,6 +810,15 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           </View>
         </View>
       ))}
+      {(venueState.kind === 'loading' ? [] : labels).map((l) =>
+        l.say ? (
+          <View key={`${l.id}-say`} pointerEvents="none" style={[styles.say, { left: Math.max(6, Math.min(props.width - SAY_WIDTH - SAY_ASIDE, l.x - SAY_WIDTH / 2)), bottom: sayBottom(l.y) }]} accessibilityLiveRegion="polite">
+            <View style={[styles.sayCard, { backgroundColor: colors.onPhoto }]}>
+              <Text variant="bodyStrong" style={[styles.sayText, { color: colors.photoShade }]}>{l.say}</Text>
+            </View>
+          </View>
+        ) : null,
+      )}
       {props.showPerf && perf ? (
         <View style={styles.perf} pointerEvents="none" accessibilityLabel={t('multiplayer.perfOverlay.label')}>
           <Text variant="caption" style={styles.perfText}>
