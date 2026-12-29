@@ -87,10 +87,10 @@ void main(){
     if (night > 0.01) { vec3 g = texture2D(glow1, vUv).rgb * 0.6 + texture2D(glow2, vUv).rgb * 0.7; m = 1.0 - (1.0 - m) * exp(-g * mix(0.1, 0.62, night)); }
   #endif
   float l = luma(m);
-  m = mix(vec3(l), m, 0.97);
+  m = mix(vec3(l), m, 1.06);
   m = m * mix(vec3(1.02, 1.0, 0.97), vec3(1.07, 0.98, 0.88), gold) + vec3(0.012, 0.016, 0.03) * (1.0 - l) * (1.0 - l);
-  m = mix(m, m * m * (3.0 - 2.0 * m), 0.14);
-  vec2 q = (vUv - 0.5) * vec2(0.9, 1.0); m *= 1.0 - 0.2 * smoothstep(0.3, 0.8, length(q));
+  m = mix(m, m * m * (3.0 - 2.0 * m), 0.22);
+  vec2 q = (vUv - 0.5) * vec2(0.9, 1.0); m *= 1.0 - 0.34 * smoothstep(0.3, 0.8, length(q));
   m = pow(max(m, 0.0), vec3(1.0 / 2.2)) + (hash(gl_FragCoord.xy + fract(clock) * 61.0) - 0.5) / 140.0;
   gl_FragColor = vec4(m, 1.0);
 }`;

@@ -28,8 +28,8 @@ export interface Ring {
   z: number;
   size: number;
 }
-const DAY = { deep: '#0E6399', shallow: '#4CC9C4', haze: '#9CCBE6', sky: '#CFE6FF', ground: '#9C8B6A', sun: '#FFE9CB' };
-const NIGHT = { deep: '#0A2A60', shallow: '#1F6A94', haze: '#1D3468', sky: '#8AA6F0', ground: '#3A4570', sun: '#C9D6FF' };
+const DAY = { deep: '#127CB4', shallow: '#4ED6D6', haze: '#9CCBE6', sky: '#CFE6FF', ground: '#9C8B6A', sun: '#FFE9CB' };
+const NIGHT = { deep: '#0A2A60', shallow: '#1F6A94', haze: '#1D3468', sky: '#8AA6F0', ground: '#2E3A66', sun: '#BFD0FF' };
 const GOLD = new THREE.Color('#FFA45C');
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler();
 
@@ -442,7 +442,7 @@ export class MapRenderer {
     this.w.uSky.value.copy(mix('#BFE3FF', '#22356E')).lerp(new THREE.Color('#FFC79A'), gold * 0.45).lerp(grey, dull * 0.7);
     this.hemi.color.copy(mix(DAY.sky, NIGHT.sky));
     this.hemi.groundColor.copy(mix(DAY.ground, NIGHT.ground));
-    this.hemi.intensity = lerp(1.35, 1.4, n);
+    this.hemi.intensity = lerp(1.35, 1.15, n);
     this.sun.color.copy(mix(DAY.sun, NIGHT.sun)).lerp(GOLD, gold * 0.6);
     this.sun.intensity = lerp(3.6, 1.5, n) * (1 - dull * 0.5);
     this.w.uSunColor.value.copy(this.sun.color);
@@ -634,7 +634,7 @@ export class MapRenderer {
     const post = this.post!;
     this.renderer.setRenderTarget(post.target);
     this.renderer.render(this.scene, this.cam);
-    post.render({ tilt: this.can.tilt && !this.spare ? 0.12 + 0.22 * smooth(700, 150, cam.d) : 0, focus: 0.5 + cam.lift, night: this.night, gold: this.gold, time: t });
+    post.render({ tilt: this.can.tilt && !this.spare ? 0.3 + 0.42 * smooth(700, 150, cam.d) : 0, focus: 0.5 + cam.lift, night: this.night, gold: this.gold, time: t });
   }
   /** The picture the map is drawn into. A phone that cannot draw into half floats gets one of bytes, and all the materials pack their light accordingly. */
   private film(w: number, h: number, bytes = this.can.bytes): Post {

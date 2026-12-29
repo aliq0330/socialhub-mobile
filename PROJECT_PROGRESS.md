@@ -2538,7 +2538,11 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Bilinen küçük iz:** kanatların önündeki neon halka ışık hesabından sonra kaldırıldı; yerde belli belirsiz mor bir ışık izi kaldı (bir sonraki hesapta gider).
 - **Doğrulanması gerekiyor:** gerçek telefonda görüntü, kare hızı, ısınma, ses düzeyi ve iki müzik dosyasının geçişi. `DEVICE_TESTED` değil.
 
-## 10hp. Takım elbise kel kafada delik açıyordu (2026-12-29, dal `claude/awesome-fermat-ho0mrb`, sahibin telefondan bulduğu hata)
+## 10hp. Dünya haritası eski görünümüne döndü (2026-12-29, dal `claude/awesome-albattani-o9sfw1`, sahibin isteği ve birleştirme onayı: "Harita işini eski görünüme döndür ve merge et")
+- **Geri alınan:** PR #259'un (bölüm 10hn) bütün kodu, testleri ve belge değişiklikleri; harita kodu o PR'dan önceki halinin aynısı. Kasaba çizimi git geçmişinde duruyor (`dd040fd6`); istenmeden geri getirilmez.
+- **Durum:** `CODE_COMPLETE`. Telefonda denenmedi.
+
+## 10hq. Takım elbise kel kafada delik açıyordu (2026-12-29, dal `claude/awesome-fermat-ho0mrb`, sahibin telefondan bulduğu hata)
 - **Sebep:** takım elbisenin gizlediği ten listesine başın yanı (kulak, şakak) da girmişti; kulaklar omuz yüksekliğine bakmayan bir genişlik kuralına takılıyordu. PR #258'de kural genişletilince delik büyüdü. Saçlıyken görünmüyordu.
 - **Düzeltme:** kural başa uzanmıyor (`tools/avatars/modern/build.py`), takımın modeli yeniden yapıldı (altı rengi de aynı model). Yeni test on kafayı bütün üstlerle dener (ninja başlıklı olduğu için hariç); eski takımla kalıyor, yenisiyle geçiyor.
 - **Doğrulama:** kel kafa takımla dört yönden çizilip bakıldı.
@@ -2551,10 +2555,16 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Doğrulama:** `npm test` 3412/3412, `tsc`, i18n, lint (0 hata), stüdyo 32/32, migration denetimi temiz; tören sahnesinin içinden gelin ve damat, kalemi alırken, yazarken ve bırakırken çizilip bakıldı. `IMPLEMENTED`, telefonda denenmedi.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-29 (yüz elli birinci kayıt)
-- **Görev:** Takım elbiseyle kel kafadaki delik, imzada kalemin tutuluşu, gelinin parmakları (bölüm 10hp).
+- **Tarih:** 2026-12-29 (yüz elli ikinci kayıt)
+- **Görev:** Takım elbiseyle kel kafadaki delik, imzada kalemin tutuluşu, gelinin parmakları (bölüm 10hq).
 - **Önemli dosyalar:** `tools/avatars/body/pen.py`, `assets/avatars/pairs.glb`, `tools/avatars/modern/build.py`, `assets/avatars/clothes/male_top_groom_suit.glb`, `src/features/avatar/creator3d/__tests__/faceModels.test.ts`
 - **Son durum:** sahibin birleştirme onayı var, GitHub testleri geçince birleşir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-29 (yüz elli birinci kayıt)
+- **Görev:** Dünya haritasının eski görünümüne dönmesi (bölüm 10hp).
+- **Önemli dosyalar:** `src/features/map/rendering/`, `docs/WORLD-MAP.md`
+- **Son durum:** sahibin birleştirme onayı var, GitHub testleri geçince birleşir.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz ellinci kayıt)

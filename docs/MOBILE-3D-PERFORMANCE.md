@@ -298,7 +298,3 @@ The levels are tables: `map/engine/levels.ts`, `homes/rendering/levels.ts`. The 
 | Home, medium: turning / furniture / wall | 139 / 278 / 307 ms | 117 / 111 / 126 ms |
 
 On top of that `low` draws fewer pixels and a slow phone fewer still while something moves. Phone frame rates, warmth and memory: **not measured**.
-
-## Update 2026-12-29: the map's old town
-Measured with `tools/perf/run.cjs map <level>` before and after (this computer, not a phone). Work of the processor per picture stays between 1.0 and 1.8 ms. Graphics chip in the software renderer, medium, two runs each side by side: whole island 98.8 -> 104.8, neighbourhood 85.5 -> 91.3, street 71.1 -> 71.1, one house 73.9 -> 80.4. Building the ground of the first island takes about 15 % longer (2.4 s -> 2.7 s here, in small steps).
-Limits (tested in `map/engine/__tests__/map.test.ts`): a venue's place with the houses around it under 7,000 triangles, under 2,500 of them large (what is left from afar). Venue meshes are grouped in cells of 50 m so that blocks out of view are not drawn. Ragged crowns (`discard`, `CROWN` in `paint.ts`) only at level "high".
