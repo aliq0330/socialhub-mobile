@@ -6,9 +6,9 @@
  * Pure TypeScript (relative imports only) so `node --test` can load it.
  */
 
-/** The games with chips of their own (a test compares them with the migration). Without the server's answer nothing of this is shown. */
+/** The games with chips of their own (a test compares them with the migration). Air hockey had some until it moved into the chats: its balances still lie on the server (docs/GAME-CHIPS.md). Without the server's answer nothing of this is shown. */
 export const CHIP_GAMES: readonly string[] = [
-  'batak', 'rummy51', 'king', 'pisti', 'bluff', 'okey', 'backgammon', 'domino', 'chess', 'checkers', 'mangala', 'fourup', 'battleship', 'ludo', 'pool', 'hockey', 'headball', 'memory',
+  'batak', 'rummy51', 'king', 'pisti', 'bluff', 'okey', 'backgammon', 'domino', 'chess', 'checkers', 'mangala', 'fourup', 'battleship', 'ludo', 'pool', 'headball', 'memory',
 ];
 export const hasChips = (gameId: string): boolean => CHIP_GAMES.includes(gameId);
 

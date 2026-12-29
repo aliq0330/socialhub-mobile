@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { mapStoreOffers } from '../economyMappers.ts';
+import { mapChatGift, mapStoreOffers } from '../economyMappers.ts';
 import { demoRewardsSummary, mapRewardsSummary, ownedItemIds, summaryProgress } from '../mappers.ts';
 import { ACHIEVEMENTS, REWARD_ITEMS } from '../rewards.ts';
 
@@ -84,4 +84,10 @@ describe('offers of a store', () => {
     assert.equal(mapStoreOffers({ deal: { item: 'x', full: 100, price: 100 } }).deal, null);
     assert.equal(mapStoreOffers({ set: { items: ['a'], full: 100, price: 80 } }).set, null);
   });
+});
+
+it('the gift of a chat: the note is only there for the two people, a strange answer opens nothing', () => {
+  const g = mapChatGift({ gift_id: 'gift_crown', animation: 'burst', sender_id: 'a', recipient_id: 'b', sender: { id: 'a', username: 'ali', display_name: 'Ali', avatar_url: null }, note: 'n', accepted: true });
+  assert.deepEqual([g.giftId, g.sender?.displayName, g.recipient, g.note, g.accepted], ['gift_crown', 'Ali', null, 'n', true]);
+  assert.deepEqual([mapChatGift(null).giftId, mapChatGift({ accepted: 'yes' }).accepted, mapChatGift({}).note], ['', false, null]);
 });

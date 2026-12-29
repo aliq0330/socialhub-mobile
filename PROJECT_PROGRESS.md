@@ -2637,7 +2637,23 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **GitHub'da ara sıra kırmızı dönen iki denetim:** `psql.mjs` yanıtı, hata kanalı bitmeden bitmiş sayıyordu (sıkışık durumda 12.000 yanıtın 5.939'u yanlış okundu; şimdi 0). `local_games.py` noktalı i içeren rastgele kelimeyi yanlış büyütüyordu.
 - **Durum:** `LOCAL_SQL_VERIFIED` (yerel Postgres, yerel oyun sunucusu, tarayıcı). **Denenmedi:** telefonda akıcılık ve dokunma hissi, gerçek kişilerle maç, modların kişiler arasındaki dengesi.
 
+## 10ia. Sohbette oyun ve hediye (2026-12-29, dal `claude/practical-mendel-lr05rb`, sahibin seçimi ve birleştirme onayı: "A olsun uyhulamaya gev bitirince merge et eksiksiz yap çok güzel olsun beni şaşırtacak 3-5 güzel biseyde ekle")
+- **İki simge:** mesaj kutusunun yanında kendi çizdiğimiz kedi kulaklı oyun kolu ve hediye kutusu (A · Renkli). Klavyenin yerine panel açarlar; kamera "+" panelinde, mikrofon yazı kutusunun içinde.
+- **Sekiz oyun sohbette:** sırayla Basket Atışı, Mini Golf, Bowling, Dörtle, Amiral Battı, Bilardo (her sıra 24 saat); canlı Hava Hokeyi, Kafa Topu. Direkt sohbet ve grup. Maç sohbetin üstünde açılır, kartta sıra, gizli puan ("?"), sonuç ve rövanş. Hakem sunucudadır.
+- **Sahibi şaşırtacak ekler:** atışları yeniden izleme, iki kişi arasındaki skor, "Dürt", grubun hafta şampiyonu, hediyeye tek dokunuşla teşekkür; ayrıca "Şaşırt beni" ve sıranı bekleyen oyun sayısı.
+- **Hediye:** yedi hediye doğrudan sohbete, isteğe bağlı notla; grupta önce kişi seçilir (yalnız arkadaşlar). "Hediyeyi al" tam ekran açılış, gönderen "Alındı" görür.
+- **Taşınanlar:** Basket, Mini Golf ve Hava Hokeyi Oyunlar sayfasından çıktı (yalnız sohbette ve Oyun Salonu makinelerinde). Hava Hokeyi'nin çip masaları kapandı; **hiçbir bakiye silinmedi**. Kimde ne kadar çip kaldığı canlıdan okunamadı: Supabase yönetim erişimi "yetkin yok" dedi.
+- **Veritabanı:** `20270309000000_chat_games.sql` + geri alma. `docs/CHAT-GAMES.md`.
+- **Denetim:** birim testleri, 86 yerel SQL denetimi, `tools/live/chat-games.mjs` (bu makinede iki telefon ekranı ve üç kişilik grup, gerçek veritabanı ve hakemle, koyu ve açık tema).
+- **Durum:** `BACKEND_CONNECTED`, `LOCAL_SQL_VERIFIED`, `WEB_TESTED`. **Denenmedi:** telefonda (parmak hissi, klavye ile hediye notu), gerçek kişilerle, canlı Supabase'de. Expo Go'da uygulama kapalıyken bildirim gelmez.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz altmış ikinci kayıt)
+- **Görev:** Sohbette oyun ve hediye (bölüm 10ia).
+- **Önemli dosyalar:** `src/features/games/chat/`, `src/features/rewards/chat/`, `src/features/chat/{messageCards.ts,components/{Composer,PanelHost}.tsx}`, `supabase/migrations/20270309000000_chat_games.sql`, `tools/live/chat-games.mjs`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz altmış birinci kayıt)
 - **Görev:** Balon Savaşı'na beş mod ve üç yeni arena (bölüm 10hz).
 - **Önemli dosyalar:** `src/features/games/games/balloons/{engine,view}/`, `tools/games/balloons/`, `assets/games/balloons{,candy,pirate,space}/`, `supabase/migrations/20270308000000_games_wave18.sql`, `docs/BALLOONS.md`

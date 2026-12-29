@@ -24,6 +24,8 @@ export interface State {
   aid: Aid;
   moving: 'off' | 'late' | 'always';
   racks: number;
+  /** A match of one rack (a game in a chat): which spot, drawn from the seed. */
+  spot?: Spot['id'];
   index: number;
   phase: 'play' | 'card' | 'done';
   /** Server time when the throwing starts (after the countdown). */
@@ -45,7 +47,9 @@ export type View = State;
 
 /** Three racks: near, side, deep. More: all the way round. */
 const ROUTES: Readonly<Record<number, readonly Spot['id'][]>> = { 3: ['free', 'left', 'deep'], 5: ['free', 'left', 'right', 'wing', 'deep'], 7: ['free', 'left', 'right', 'wing', 'corner', 'deep', 'logo'] };
-export const spotOf = (s: Pick<State, 'racks' | 'index'>): Spot => SPOTS.find((x) => x.id === (ROUTES[s.racks] ?? ROUTES[5]!)[s.index])!;
+/** One rack: any spot from which the first throw may go in. */
+const SINGLE: readonly Spot['id'][] = ['free', 'left', 'right', 'wing', 'corner', 'deep'];
+export const spotOf = (s: Pick<State, 'racks' | 'index' | 'spot'>): Spot => SPOTS.find((x) => x.id === (s.spot ?? (ROUTES[s.racks] ?? ROUTES[5]!)[s.index]))!;
 export const swings = (s: Pick<State, 'moving' | 'racks' | 'index'>): boolean => s.moving === 'always' || (s.moving === 'late' && s.index >= s.racks - 2);
 /** Basket 2, without touching anything 3; gold doubles; on fire one more. */
 export const worth = (made: boolean, clean: boolean, gold: boolean, fire: boolean): number => (made ? (clean ? 3 : 2) * (gold ? 2 : 1) + (fire ? 1 : 0) : 0);
@@ -69,9 +73,10 @@ export const hoopsEngine: RefereeGame<State> = {
 
   init(players, settings: Settings, ctx) {
     const zero = () => Object.fromEntries(players.map((p) => [p, 0]));
-    const racks = ROUTES[Number(settings.racks)] ? Number(settings.racks) : 5;
+    const one = Number(settings.racks) === 1;
+    const racks = one ? 1 : ROUTES[Number(settings.racks)] ? Number(settings.racks) : 5;
     const s: State = {
-      players: [...players], seconds: Number(settings.seconds) || 20, aid: (settings.aid as Aid | undefined) ?? 'normal', moving: (settings.moving as State['moving'] | undefined) ?? 'late', racks, index: 0, phase: 'play', begun: ctx.now,
+      players: [...players], seconds: Number(settings.seconds) || 20, aid: (settings.aid as Aid | undefined) ?? 'normal', moving: (settings.moving as State['moving'] | undefined) ?? 'late', racks, ...(one ? { spot: SINGLE[Math.floor(ctx.rand() * SINGLE.length)]! } : {}), index: 0, phase: 'play', begun: ctx.now,
       shots: {}, row: zero(), points: zero(), card: Object.fromEntries(players.map((p) => [p, []])), made: zero(), thrown: zero(), best: zero(), gone: [], log: [], seq: 0,
     };
     return settle(begin(s, 0, ctx), 0, ctx, 'RACK');

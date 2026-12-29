@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentRef } from 'react';
-import { Keyboard, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatNumber, useT } from '@/core/i18n';
@@ -14,12 +14,17 @@ import { usePhotoLibrary } from '../hooks/usePhotoLibrary';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import type { PickedMedia, PickResult } from '../services/pickedFiles';
 import { openPhoto, type LibraryPhoto } from '../services/photoLibrary';
+import { useChatPanels, type ChatPanel } from '../messageCards';
 import type { ChatMessage, ConversationMember } from '../types';
 import type { StickerId } from '../domain/stickers';
 import { AttachSheets, type AttachSheet } from './AttachSheets';
 import { AttachPanel, type AttachKind } from './AttachPanel';
 import { useMessageKind, useMessageWords } from './ConversationRow';
+import { PanelHost } from './PanelHost';
 import { StickerPanel } from './StickerPanel';
+
+export const STICKERS = 'stickers';
+const NO_PANELS: readonly ChatPanel[] = [];
 
 /** What was typed but not sent, per conversation, for as long as the app runs. */
 const drafts = new Map<string, string>();
@@ -31,6 +36,9 @@ const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 6 },
   people: { gap: 8, paddingHorizontal: 10, paddingBottom: 4 },
   person: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, height: 44, paddingLeft: 6, paddingRight: 14, borderRadius: t.radius.pill, backgroundColor: t.colors.surfaceSecondary },
+  /** The pictures of the games and the gifts: a lit ground with a ring while their panel is open. */
+  pick: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 2 },
+  inside: { flexDirection: 'row' as const, alignItems: 'center' as const, height: 42, paddingRight: 2 },
   field: { flex: 1, minWidth: 0, flexDirection: 'row' as const, alignItems: 'flex-end' as const, borderRadius: 22, borderWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.surface },
   input: withFont({ flex: 1, minWidth: 0, minHeight: 42, maxHeight: 126, paddingLeft: 16, paddingRight: 2, paddingTop: 11, paddingBottom: 11, color: t.colors.text, fontSize: 15, lineHeight: 20, outlineWidth: 0, outlineStyle: 'solid' as const }),
 });
@@ -56,15 +64,22 @@ interface Props {
   onProblem(message: string): void;
   /** Which kinds of attachment this build can really send. Demo mode sends text only. */
   attachmentsEnabled: boolean;
-  /** Whether the stickers stand in the place of the keyboard; the room closes them too. */
-  stickers: boolean;
-  onStickers(open: boolean): void;
+  /** What stands in the place of the keyboard: `STICKERS`, or the id of a panel of another module; the room puts it away too. */
+  dock: string | null;
+  onDock(open: string | null): void;
+  /** Everybody else, for the panels of the games and the gifts; without it (a community channel) there are none. */
+  panelsFor?: { group: boolean; people: readonly ConversationMember[] };
+  /** A panel has sent something: it is on the server already. */
+  onSent(): void;
   /** What a screen reader calls the box; the visible hint stays short. */
   placeholder?: string;
 }
 
-/** Text input with reply/edit context, Catpa's stickers, the attachment panel (`AttachPanel`), the camera and voice recording. */
-export function Composer({ conversationId, people = [], disabled, disabledReason, replyTo, editing, onCancelContext, onSendText, onSendSticker, onSendAttached, onSendPoll, onSendFiles, onSubmitEdit, onTyping, onProblem, attachmentsEnabled, stickers, onStickers, placeholder }: Props) {
+/**
+ * Text input with reply/edit context, Catpa's stickers, the attachment panel (`AttachPanel`), voice recording and, while nothing is typed, the buttons of the
+ * games and the gifts (`CHAT_PANEL_EXTENSION`); without those the camera stands there.
+ */
+export function Composer({ conversationId, people = [], disabled, disabledReason, replyTo, editing, onCancelContext, onSendText, onSendSticker, onSendAttached, onSendPoll, onSendFiles, onSubmitEdit, onTyping, onProblem, attachmentsEnabled, dock, onDock, panelsFor, onSent, placeholder }: Props) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const t = useT();
@@ -76,13 +91,21 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
   const [sheet, setSheet] = useState<AttachSheet | null>(null);
   const [busy, setBusy] = useState(false);
   const closed = useCallback(() => setPanel(null), []);
+  const stickers = dock === STICKERS;
+  const offered = useChatPanels();
+  const panels = attachmentsEnabled && panelsFor && !editing ? offered : NO_PANELS;
+  const open = panels.find((p) => p.id === dock);
+  /** The keyboard (or something else) stood where the panel opens: it takes the place at once. */
+  const [instant, setInstant] = useState(false);
+  const undock = useCallback(() => onDock(null), [onDock]);
+  const narrow = useWindowDimensions().width < 350;
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const friendsOn = useIsModuleAvailable('friends');
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardOpen();
   // Over the keyboard the box needs only a little air; without it, the home bar's room.
   // The attachment panel reaches the edge of the screen and keeps that room itself.
-  const wrap = [styles.wrap, { paddingBottom: panel ? 0 : keyboard ? 8 : Math.max(insets.bottom, 12) }];
+  const wrap = [styles.wrap, { paddingBottom: panel || open ? 0 : keyboard ? 8 : Math.max(insets.bottom, 12) }];
 
   // Editing fills the box with the old text once; afterwards the unsent text is back.
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -171,15 +194,15 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
   const suggested = people.length > 0 ? suggestMentions(text, people) : [];
   const record = () => {
     setPanel(null);
-    onStickers(false);
+    onDock(null);
     void voice.start().then((problem) => {
       if (problem) onProblem(problem);
     });
   };
   const togglePanel = () => {
     if (panel && !panel.closing) return closePanel();
-    onStickers(false);
-    setPanel({ closing: false, instant: keyboard || stickers });
+    onDock(null);
+    setPanel({ closing: false, instant: keyboard || dock !== null });
     return Keyboard.dismiss();
   };
   const openSheet = (which: AttachSheet) => {
@@ -198,12 +221,18 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
   const toggleStickers = () => {
     setPanel(null);
     if (stickers) {
-      onStickers(false);
+      onDock(null);
       input.current?.focus();
     } else {
       Keyboard.dismiss();
-      onStickers(true);
+      onDock(STICKERS);
     }
+  };
+  const toggleDock = (id: string) => {
+    setInstant(keyboard || panel !== null || dock !== null);
+    setPanel(null);
+    Keyboard.dismiss();
+    onDock(dock === id ? null : id);
   };
   return (
     <View style={wrap}>
@@ -239,7 +268,7 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
             ref={input}
             value={text}
             onChangeText={change}
-            onFocus={() => { onStickers(false); setPanel(null); }}
+            onFocus={() => { onDock(null); setPanel(null); }}
             placeholder={t('messages.room.placeholder')}
             placeholderTextColor={colors.textSecondary}
             multiline
@@ -248,19 +277,41 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
             style={styles.input}
             accessibilityLabel={placeholder ?? t('messages.room.placeholder')}
           />
-          {editing ? null : <IconButton size={42} variant="ghost" icon={stickers ? 'keyboard' : 'sticker'} color={colors.textSecondary} label={stickers ? t('messages.stickers.keyboard') : t('messages.stickers.title')} onPress={toggleStickers} />}
+          <View style={styles.inside}>
+          {editing ? null : <IconButton size={38} variant="ghost" icon={stickers ? 'keyboard' : 'sticker'} color={colors.textSecondary} label={stickers ? t('messages.stickers.keyboard') : t('messages.stickers.title')} onPress={toggleStickers} />}
+          {attachmentsEnabled && !editing && !hasText && !narrow ? <IconButton size={38} variant="ghost" icon="mic" color={colors.textSecondary} disabled={busy} label={t('messages.attach.voice')} onPress={record} /> : null}
+          </View>
         </View>
-        {attachmentsEnabled && !editing && !hasText ? (
-          <>
-            <IconButton icon="camera" disabled={busy} label={t('messages.attach.camera')} onPress={() => void handle(picker.camera)} />
-            <IconButton icon="mic" disabled={busy} label={t('messages.attach.voice')} onPress={record} />
-          </>
+        {panels.length > 0 && !hasText ? (
+          panels.map((p) => {
+            const on = p.id === dock;
+            const look = p.open(colors);
+            return (
+              <Pressable
+                key={p.id}
+                accessibilityRole="button"
+                accessibilityLabel={p.label()}
+                accessibilityState={{ expanded: on }}
+                onPress={() => toggleDock(p.id)}
+                style={({ pressed }) => [styles.pick, { backgroundColor: on ? look.ground : colors.surfaceSecondary, borderColor: on ? look.ring : 'transparent', transform: [{ scale: pressed ? 0.92 : 1 }] }]}
+              >
+                <p.Icon conversationId={conversationId} size={29} />
+              </Pressable>
+            );
+          })
+        ) : attachmentsEnabled && !editing && !hasText ? (
+          <IconButton icon="camera" disabled={busy} label={t('messages.attach.camera')} onPress={() => void handle(picker.camera)} />
         ) : (
           <IconButton variant="solid" icon={editing ? 'check' : 'send'} disabled={!hasText} label={t('messages.room.send')} onPress={submit} />
         )}
       </View>
       <AttachSheets open={sheet} onClose={() => setSheet(null)} onSend={onSendAttached} onPoll={onSendPoll} />
       {stickers && !editing ? <StickerPanel onPick={onSendSticker} /> : null}
+      {open && panelsFor ? (
+        <PanelHost key={open.id} label={open.label()} instant={instant} onClose={undock}>
+          <open.Panel conversationId={conversationId} group={panelsFor.group} people={panelsFor.people} onSent={onSent} onClose={undock} />
+        </PanelHost>
+      ) : null}
       {panel && attachmentsEnabled && !editing ? <PhonePanel kinds={kinds} instant={panel.instant} closing={panel.closing} onClosed={closed} onSend={sendPhotos} onLimit={onProblem} /> : null}
     </View>
   );

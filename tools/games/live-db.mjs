@@ -6,7 +6,7 @@ import { Session, errCode, lit } from '../../supabase/verification/psql.mjs';
 
 export const token = (u) => `aaaa.${Buffer.from(JSON.stringify({ sub: u })).toString('base64url')}.${'x'.repeat(20)}`;
 export const userOf = (auth) => { try { return JSON.parse(Buffer.from((auth ?? '').split('.')[1], 'base64url').toString()).sub; } catch { return undefined; } };
-const list = (args) => Object.entries(args).map(([k, v]) => `${k} => ${k === 'value' && v !== null && typeof v === 'object' ? `${lit(JSON.stringify(v))}::jsonb` : Array.isArray(v) ? `array[${v.map((x) => lit(x)).join(',')}]::uuid[]` : lit(v)}`).join(', ');
+const list = (args) => Object.entries(args).map(([k, v]) => `${k} => ${['value', 'p_waiting', 'attachments'].includes(k) && v !== null && typeof v === 'object' ? `${lit(JSON.stringify(v))}::jsonb` : Array.isArray(v) ? `array[${v.map((x) => lit(x)).join(',')}]::uuid[]` : lit(v)}`).join(', ');
 const rows = (out) => { try { return JSON.parse(out || 'null'); } catch { return out === 't' ? true : out === 'f' ? false : out; } };
 
 /** `functions`: handlers for `/functions/v1/<name>`. */

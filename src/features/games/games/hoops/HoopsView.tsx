@@ -16,7 +16,7 @@ import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stag
 import { TimeRing } from '../../kit/TimeRing';
 import { useHeld, useWide } from '../../kit/orientation';
 import { useMatchKit } from '../../kit/useMatchKit';
-import { personName } from '../../labels';
+import { gameName, personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
 import type { GameViewProps } from '../types';
 
@@ -235,7 +235,7 @@ export function HoopsView({ session, me, playing, offset, act, onLeave, connecti
   return (
     <MatchFrame
       wide={wide} sheet={kit.sheet}
-      top={<MatchTop title={t('arcade.hoops.title', { n: v.index + 1, all: v.racks })} line={line} big={options.bigText} side={wide} onLeave={onLeave} onSettings={kit.openSettings} clock={v.phase === 'play' && ms >= 0 ? <TimeRing deadline={new Date(v.begun + v.seconds * 1000).toISOString()} offset={offset} total={v.seconds} /> : undefined} />}
+      top={<MatchTop title={v.racks === 1 ? gameName('hoops') : t('arcade.hoops.title', { n: v.index + 1, all: v.racks })} line={line} big={options.bigText} side={wide} onLeave={onLeave} onSettings={kit.openSettings} clock={v.phase === 'play' && ms >= 0 ? <TimeRing deadline={new Date(v.begun + v.seconds * 1000).toISOString()} offset={offset} total={v.seconds} /> : undefined} />}
       people={(
         <>
           <Seats

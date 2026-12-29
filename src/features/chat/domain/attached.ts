@@ -6,14 +6,19 @@ export type ChatAttached =
   | { kind: 'place'; lat: number; lng: number }
   | { kind: 'contact'; username: string }
   /** `version` grows with every vote; the numbers come from the server (`poll_state`). */
-  | { kind: 'poll'; version: number };
+  | { kind: 'poll'; version: number }
+  /** A game played in this chat (docs/CHAT-GAMES.md) and a gift: the modules that own them draw the card, from the server. `version` grows with every change. */
+  | { kind: 'game'; version: number; gameId: string }
+  | { kind: 'gift'; version: number };
 
 const isIn = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= max;
 
 export function attachedIn(metadata: unknown): ChatAttached | null {
   if (typeof metadata !== 'object' || metadata === null) return null;
-  const { place, contact, poll } = metadata as Record<string, unknown>;
+  const { place, contact, poll, chat_game: game, game_id: gameId, gift } = metadata as Record<string, unknown>;
   if (typeof poll === 'number') return { kind: 'poll', version: poll };
+  if (typeof game === 'number' && typeof gameId === 'string' && /^[a-z0-9_]{1,40}$/.test(gameId)) return { kind: 'game', version: game, gameId };
+  if (typeof gift === 'number') return { kind: 'gift', version: gift };
   if (typeof contact === 'string' && /^[a-z0-9_.]{1,40}$/i.test(contact)) return { kind: 'contact', username: contact };
   if (Array.isArray(place) && place.length === 2 && isIn(place[0], 90) && isIn(place[1], 180)) return { kind: 'place', lat: place[0], lng: place[1] };
   return null;

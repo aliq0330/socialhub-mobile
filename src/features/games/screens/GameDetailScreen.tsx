@@ -17,6 +17,7 @@ import { GameHero } from '../components/GameHero';
 import { RoomRow } from '../components/RoomRow';
 import { gameRegistry } from '../games/registry';
 import { useGameAction, useGameCatalog, useLeaderboard, useOpenRooms } from '../hooks/gameQueries';
+import { CHAT_ONLY } from '../chat/engine/kinds';
 import { GAME_MANIFESTS, quickField } from '../engine/catalog';
 import { gameTexts, personName, settingLabel, settingValueLabel } from '../labels';
 import { gamesService } from '../services';
@@ -54,6 +55,8 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
 
   if (gamesService.source === 'unavailable') return <Screen><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
   if (!me) return <Screen><Notice tone="info" title={t('games.home.signInTitle')} message={t('games.home.signInMessage')} /></Screen>;
+  // Old links and shared results still lead here.
+  if (CHAT_ONLY.has(gameId)) return <Screen><EmptyState icon="chatbubbles" title={t('games.inChat.movedTitle')} description={t('games.inChat.movedText')} actionLabel={t('games.inChat.toMessages')} onAction={() => router.navigate(ROUTES.messages)} /></Screen>;
   if (catalog.isSuccess && !game) return <Screen><EmptyState icon="gamepad" title={t('games.detail.notFound')} /></Screen>;
   if (!game) return <Screen>{catalog.isError ? <Notice tone="error" message={catalog.error.message} /> : null}</Screen>;
 

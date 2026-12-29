@@ -423,6 +423,6 @@ export function useChatRoom(conversationId: string, channel = false) {
   return {
     userId,
     messages, load, loadError, hasMore, loadingMore, connection, typers, errors,
-    reload: loadFirstPage, loadOlder, send, sendAll, sendPoll, retry, discard, edit, remove, react, pin, notifyTyping, statusOf, markRead,
+    reload: loadFirstPage, catchUp, loadOlder, send, sendAll, sendPoll, retry, discard, edit, remove, react, pin, notifyTyping, statusOf, markRead,
   };
 }

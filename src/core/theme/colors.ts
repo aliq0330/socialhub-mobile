@@ -153,6 +153,11 @@ export interface ColorPalette {
   gameCards: Readonly<Record<string, CardTone>>;
   /** The quick match card: left, right, lower edge. */
   quickMatch: CardTone;
+  /** The two pictures beside the message box, drawn by us: the cat pad (games) and the present whose bow is a pair of cat ears (gifts). */
+  gamePad: { body: string; edge: string; ink: string; buttons: readonly [string, string]; /** Under it while its panel is open. */ open: string };
+  present: { box: string; shade: string; lid: string; ribbon: string; ribbonShade: string; knot: string };
+  /** The card of a gift in a chat: light top, deep bottom. The same in both themes. */
+  giftCard: CardTone;
   /** Winners' blocks: first, second, third, with the dark number that stands on them. The same in both themes. */
   medals: readonly [CardTone, CardTone, CardTone];
   onMedal: string;
@@ -244,6 +249,8 @@ const GAME_CARDS: Readonly<Record<string, CardTone>> = {
   forbidden: { top: '#FFC93A', bottom: '#B8141F', edge: '#7C0A12' },
 };
 const QUICK_MATCH: CardTone = { top: '#D42E7E', bottom: '#6A2BE0', edge: '#4A1799' };
+const PRESENT = { box: '#F0397F', shade: '#B41C62', lid: '#FF6BA5', ribbon: '#D7FF3E', ribbonShade: '#86A60F', knot: '#F2FFB0' };
+const GIFT_CARD: CardTone = { top: '#FF6FB5', bottom: '#8A2BD0', edge: '#5B1590' };
 const MEDALS = [{ top: '#FFD65A', bottom: '#F0A800', edge: '#A86A00' }, { top: '#DCE6FF', bottom: '#9FB2E2', edge: '#63749F' }, { top: '#FFBE8A', bottom: '#D98549', edge: '#8F4C1C' }] as const;
 const OKEY_TILE = { face: '#FBF7EC', edge: '#CFC6AE', red: '#B4232E', blue: '#14304F' };
 const REACTION_ART = { face: '#E2BC5C', ink: '#2A2013', tear: '#3E8BD8', heart: '#C0302B' };
@@ -371,6 +378,9 @@ export const darkColors: ColorPalette = {
   covers: COVERS,
   gameCards: GAME_CARDS,
   quickMatch: QUICK_MATCH,
+  gamePad: { body: '#D7FF3E', edge: '#86A60F', ink: '#2B1266', buttons: ['#FF4F93', '#7A4DFF'], open: '#7A4DFF' },
+  present: PRESENT,
+  giftCard: GIFT_CARD,
   okeyTile: OKEY_TILE,
   reactionArt: REACTION_ART,
   ...PHOTO,
@@ -445,6 +455,9 @@ export const lightColors: ColorPalette = {
   covers: COVERS,
   gameCards: GAME_CARDS,
   quickMatch: QUICK_MATCH,
+  gamePad: { body: '#7A4DFF', edge: '#4520B0', ink: '#D7FF3E', buttons: ['#FF4F93', '#8FE3FF'], open: '#D0F92F' },
+  present: PRESENT,
+  giftCard: GIFT_CARD,
   okeyTile: OKEY_TILE,
   reactionArt: REACTION_ART,
   ...PHOTO,

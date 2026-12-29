@@ -15,7 +15,7 @@ import { ComputerPlaysFor } from '../components/StageNotice';
 import { LobbyView } from '../components/LobbyView';
 import { ResultsView } from '../components/ResultsView';
 import { isDealt, roomScreen } from '../engine/lifecycle';
-import { leaveGame, venueOf } from '../exit';
+import { leaveGame, leaveLabel } from '../exit';
 import { gameLook } from '../games/looks';
 import { gameRegistry } from '../games/registry';
 import { useGameRoom } from '../hooks/useGameRoom';
@@ -71,7 +71,7 @@ function RoomStage({ room, me }: { room: ReturnType<typeof useGameRoom>; me: str
     if (room.error) {
       return (
         <Screen>
-          <EmptyState icon="game-controller-outline" title={room.errorCode === 'not_found' ? t('games.errors.roomClosed') : room.error} actionLabel={t(venueOf() ? 'games.venue.back' : 'games.results.backToGames')} onAction={() => leaveGame()} />
+          <EmptyState icon="game-controller-outline" title={room.errorCode === 'not_found' ? t('games.errors.roomClosed') : room.error} actionLabel={t(leaveLabel())} onAction={() => leaveGame()} />
         </Screen>
       );
     }
@@ -203,7 +203,7 @@ function RoomStage({ room, me }: { room: ReturnType<typeof useGameRoom>; me: str
       <View style={styles.gap}>
         <Notice tone="info" message={snap.room.status === 'expired' ? t('games.results.expired') : t('games.results.cancelled')} />
         {snap.room.stake > 0 && session ? <Notice tone="info" message={t('chips.result.refunded')} /> : null}
-        <Button label={t(venueOf() ? 'games.venue.back' : 'games.results.backToGames')} onPress={() => leaveGame()} />
+        <Button label={t(leaveLabel())} onPress={() => leaveGame()} />
       </View>
     );
   }

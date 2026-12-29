@@ -26,6 +26,7 @@ import { InvitePanel } from '../components/InvitePanel';
 import { CrewStage } from '../crew/CrewStage';
 import { useCrewLine } from '../crew/crewVoice';
 import { useCrewTalk } from '../crew/useCrewTalk';
+import { notChatOnly } from '../chat/engine/kinds';
 import { GAME_MANIFESTS } from '../engine/catalog';
 import { CREW_MOST, crewBlocked, crewRange, crewSides, type Crew, type CrewMember } from '../engine/crews';
 import { formatClock } from '../engine/sync';
@@ -234,7 +235,7 @@ function Gathered({ crew, me, now, act, busy, upright }: { crew: Crew; me: strin
   const catalog = useGameCatalog();
   // Only games this app can show and the server offers.
   const offered = useOffered(GAME_MANIFESTS);
-  const games = useMemo(() => offered.filter((g) => !catalog.data?.length || catalog.data.some((c) => c.id === g.id)), [catalog.data, offered]);
+  const games = useMemo(() => offered.filter((g) => notChatOnly(g) && (!catalog.data?.length || catalog.data.some((c) => c.id === g.id))), [catalog.data, offered]);
   const [picking, setPicking] = useState(false);
   const [copied, setCopied] = useState(false);
   const leads = crew.leaderId === me;

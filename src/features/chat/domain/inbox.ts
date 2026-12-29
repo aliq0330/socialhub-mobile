@@ -48,7 +48,7 @@ export function staleAfter(type: string): string | null {
   if (type.startsWith('friend_request_')) return 'friends';
   if (type.startsWith('event_')) return 'events';
   if (type.startsWith('community_')) return 'communities';
-  if (type === 'game_invite' || type.startsWith('crew_')) return 'games';
+  if (type === 'game_invite' || type.startsWith('crew_') || type.startsWith('chat_game_')) return 'games';
   if (type === 'gift_received' || type === 'level_up') return 'rewards';
   return null;
 }

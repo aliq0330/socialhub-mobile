@@ -22,6 +22,12 @@ describe('cards made in the chat', () => {
     for (const x of [null, 5, {}, { place: [91, 0] }, { place: ['41', 28] }, { place: [1] }, { place: [Number.NaN, 0] }, { contact: 'a b' }, { contact: '../x' }, { contact: 4 }, { poll: '1' }, { sticker: 'dance' }]) assert.equal(attachedIn(x), null);
   });
 
+  it('a game and a gift carry only their number: the rest comes from the server', () => {
+    assert.deepEqual(attachedIn({ chat_game: 4, game_id: 'hoops' }), { kind: 'game', version: 4, gameId: 'hoops' });
+    assert.deepEqual(attachedIn({ gift: 2 }), { kind: 'gift', version: 2 });
+    for (const x of [{ chat_game: 1 }, { chat_game: '1', game_id: 'hoops' }, { chat_game: 1, game_id: '../x' }, { gift: true }]) assert.equal(attachedIn(x), null);
+  });
+
   it('is read from a text message only, and gone with a deleted one', () => {
     const raw = { id: 'm', type: 'text', content: 'x', metadata: { poll: 3 } };
     assert.deepEqual(mapMessage(raw).attached, { kind: 'poll', version: 3 });

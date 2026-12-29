@@ -5,6 +5,7 @@ import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { SectionHeader } from '@/shared/components';
 
+import { notChatOnly } from '../chat/engine/kinds';
 import { NO_ROWS, useOffered } from '../hooks/offered';
 import { homeSections } from '../engine/discovery';
 import { useGameCatalog } from '../hooks/gameQueries';
@@ -16,7 +17,7 @@ import { GameCard } from './Covers';
 export function PopularGamesSection() {
   const t = useT();
   const catalog = useGameCatalog();
-  const sections = homeSections(useOffered(catalog.data ?? NO_ROWS));
+  const sections = homeSections(useOffered(catalog.data ?? NO_ROWS).filter(notChatOnly));
   const seen = new Set<string>();
   const games = [...sections.popular, ...sections.featured, ...sections.multiplayer].filter((g) => !seen.has(g.id) && seen.add(g.id)).slice(0, 4);
   const cards = games.map((g) => ({ id: g.id, title: gameTexts(g.id).name, subtitle: g.openRooms > 0 ? t('games.home.waiting', { count: g.openRooms }) : t('games.home.openRoom'), open: () => router.push(ROUTES.gameDetail(g.id)) }));

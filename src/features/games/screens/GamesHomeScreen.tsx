@@ -15,6 +15,7 @@ import { GameShelves, ShelfChips } from '../components/GameShelves';
 import { StoreBanner } from '../shop/StoreBanner';
 import { PlayerBar, QuickMatchCard, RewardShortcuts } from '../components/GamesHeader';
 import { RoomRow } from '../components/RoomRow';
+import { notChatOnly } from '../chat/engine/kinds';
 import { GAME_MANIFESTS } from '../engine/catalog';
 import { EMPTY_FILTER, filterGames, homeSections, type GameFilter } from '../engine/discovery';
 import type { Shelf } from '../engine/shelves';
@@ -62,8 +63,8 @@ export function GamesHomeScreen() {
   const [searching, setSearching] = useState(false);
   const [filter, setFilter] = useState<GameFilter>(EMPTY_FILTER);
 
-  const rows = useOffered<CatalogEntry>(catalog.data ?? NO_ROWS);
-  const games: readonly Listed[] = useOffered<Listed>(catalog.data?.length ? catalog.data : GAME_MANIFESTS);
+  const rows = useOffered<CatalogEntry>(catalog.data ?? NO_ROWS).filter(notChatOnly);
+  const games: readonly Listed[] = useOffered<Listed>(catalog.data?.length ? catalog.data : GAME_MANIFESTS).filter(notChatOnly);
   const together = games.filter((g) => !PHONE_GAMES.has(g.id));
   const alone = useOffered(SOLO_GAMES);
   const quick = together.find((g) => g.maxPlayers > 1);

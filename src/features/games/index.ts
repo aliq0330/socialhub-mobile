@@ -1,10 +1,15 @@
 import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
 import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
-import { CHAT_MESSAGE_CARD_EXTENSION, CHAT_PERSON_EXTENSION, CHAT_SHARE_CARD_EXTENSION, type ChatMessageCard, type ChatPersonSection, type ChatShareCard } from '@/features/chat/public';
+import { CHAT_ATTACHED_CARD_EXTENSION, CHAT_MESSAGE_CARD_EXTENSION, CHAT_PANEL_EXTENSION, CHAT_PERSON_EXTENSION, CHAT_SHARE_CARD_EXTENSION, type ChatAttachedCard, type ChatMessageCard, type ChatPanel, type ChatPersonSection, type ChatShareCard } from '@/features/chat/public';
 
 import { FEATURE_PARTS_EXTENSION, type FeatureParts } from '@/features/moderation/public';
 
 import { withGameGate, withThisGame } from './hooks/offered';
+import { translate } from '@/core/i18n';
+import { ChatGameCard } from './chat/components/ChatGameCard';
+import { GamesPanel } from './chat/components/GamesPanel';
+import { PadIcon } from './chat/components/PadIcon';
+import { ChatGameScreen as ChatGameScreenBase } from './chat/screens/ChatGameScreen';
 import { BondCard, ProfileBond } from './components/BondCard';
 import { GameInviteCard } from './components/GameInviteCard';
 import { InviteBanner } from './components/InviteBanner';
@@ -37,6 +42,10 @@ const chatBond: ChatPersonSection = { id: 'games.bond', order: 10, component: wi
 const inviteCard: ChatMessageCard = { type: 'game_invite', component: GameInviteCard };
 const sharedResult: ChatShareCard<'game'> = { kind: 'game', component: SharedResultCard };
 
+/** The games of a chat (docs/CHAT-GAMES.md): the pad beside the message box, and the cards. */
+const chatPanel: ChatPanel = { id: 'games', order: 10, label: () => translate('games.inChat.title'), Icon: PadIcon, Panel: GamesPanel, open: (c) => ({ ground: c.gamePad.open, ring: c.primaryInk }) };
+const chatGameCard: ChatAttachedCard = { kind: 'game', component: ChatGameCard };
+
 // The staff panel opens and closes every game on its own (`/admin/games`).
 const switches: FeatureParts = {
   module: manifest.id,
@@ -50,9 +59,10 @@ export const gamesModule: FeatureModule = {
     homeSections: [{ id: 'games.invite', order: 3, component: withSectionGate(manifest.id, InviteBanner) }, { id: 'games.popular', order: 9, component: PopularGamesSection }],
   },
   // A game room shared in a chat is drawn by this module inside chat's message bubble (chat never imports games).
-  extensions: { [FEATURE_PARTS_EXTENSION]: [switches], [CHAT_MESSAGE_CARD_EXTENSION]: [inviteCard], [CHAT_PERSON_EXTENSION]: [chatBond], [CHAT_SHARE_CARD_EXTENSION]: [sharedResult], [PUBLIC_PROFILE_EXTENSION]: [profileBond] },
+  extensions: { [FEATURE_PARTS_EXTENSION]: [switches], [CHAT_MESSAGE_CARD_EXTENSION]: [inviteCard], [CHAT_PANEL_EXTENSION]: [chatPanel], [CHAT_ATTACHED_CARD_EXTENSION]: [chatGameCard], [CHAT_PERSON_EXTENSION]: [chatBond], [CHAT_SHARE_CARD_EXTENSION]: [sharedResult], [PUBLIC_PROFILE_EXTENSION]: [profileBond] },
 };
 
+export const ChatGameScreen = withModuleGate(manifest.id, ChatGameScreenBase);
 export const PracticeScreen = withModuleGate(manifest.id, withGameGate(PracticeScreenBase));
 export const SoloGamesScreen = withModuleGate(manifest.id, SoloGamesScreenBase);
 export const GamesScreen = withModuleGate(manifest.id, GamesHomeScreenBase);

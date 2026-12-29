@@ -1,11 +1,11 @@
-import { isArena, judge } from './engine.bundle.js';
+import { isArena, judge, judgeChat } from './engine.bundle.js';
 
 /*
  * game-referee: the judge of the games whose rules are a TypeScript engine (docs/GAME-REFEREE.md). A phone sends an intent
  * (`{room, action_id, action}`) or a tick (`{room}`: start the match, run overdue phases, take out players who left). This function loads
  * the match from the database (referee_open), runs the same engine the app and the tests run (engine.bundle.js) and stores the result
  * (referee_commit). Both database functions are service-role only. A version check makes two calls at once safe: the later one starts
- * again from the newer state. Kept free of Deno APIs so node --test runs it with a fake fetch.
+ * again from the newer state. A game in a chat (docs/CHAT-GAMES.md) comes with `chat`, the id of its message, in place of `room`. Kept free of Deno APIs so node --test runs it with a fake fetch.
  */
 
 export interface Env {
@@ -132,6 +132,32 @@ interface Opened {
   now_ms?: unknown;
 }
 
+/** One move or tick of a game in a chat: chat_judge_open -> the engine -> chat_judge_commit. */
+async function handleChat(env: Env, http: typeof fetch, rand: () => number, user: string, chat: string, actionId: string | null, action: unknown): Promise<Response> {
+  for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
+    const opened = await rpc(env, http, 'chat_judge_open', { p_user: user, p_message: chat, p_action_id: actionId, p_attempt: attempt });
+    if (!opened.ok) return reply(STATUS[opened.code] ?? 409, { error: opened.code });
+    const o = (opened.data ?? {}) as Opened & { kind?: unknown; seed?: unknown; want?: unknown };
+    let out: { step: unknown; error: string | null; waiting: string[] } = { step: null, error: null, waiting: [] };
+    if (o.duplicate === true) out.error = 'duplicate';
+    else if (!o.session) out.error = action === null ? null : 'not_in_progress';
+    // A tick of a duel that is dealt has nothing to do: no clock runs there.
+    else out = judgeChat(o.game_id, { kind: o.kind, seed: String(o.seed), want: typeof o.want === 'string' ? o.want : null, match: o.match }, action === null ? null : { actor: user, action }, { now: Number(o.now_ms), rand });
+    const good = out.error === null && action !== null;
+    const done = await rpc(env, http, 'chat_judge_commit', {
+      p_user: user, p_message: chat, p_version: o.version ?? null, p_action_id: good ? actionId : null, p_step: out.step, p_action: good ? action : null, p_waiting: out.waiting, p_now: o.now_ms ?? null,
+    });
+    if (!done.ok) return reply(STATUS[done.code] ?? 409, { error: done.code });
+    const d = (done.data ?? {}) as { conflict?: unknown; state?: unknown };
+    if (d.conflict === true) {
+      await new Promise((r) => setTimeout(r, 15 + rand() * 40 * (attempt + 1)));
+      continue;
+    }
+    return reply(200, { ok: out.error === null, error: out.error, state: d.state ?? null });
+  }
+  return reply(409, { error: 'server_busy' });
+}
+
 export async function handle(req: Request, env: Env, http: typeof fetch = fetch, rand: () => number = secureRandom): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return reply(405, { error: 'method_not_allowed' });
@@ -141,13 +167,14 @@ export async function handle(req: Request, env: Env, http: typeof fetch = fetch,
   if (!/^Bearer \S+$/.test(auth)) return reply(401, { error: 'not_signed_in' });
   const raw = await req.text();
   if (raw.length > MAX_BODY) return reply(413, { error: 'too_large' });
-  let body: { room?: unknown; action_id?: unknown; action?: unknown };
+  let body: { room?: unknown; chat?: unknown; action_id?: unknown; action?: unknown };
   try {
     body = JSON.parse(raw) as typeof body;
   } catch {
     return reply(400, { error: 'invalid_action' });
   }
-  if (!body || typeof body.room !== 'string' || !UUID.test(body.room)) return reply(400, { error: 'invalid_action' });
+  const chat = body && typeof body.chat === 'string' && UUID.test(body.chat) ? body.chat : null;
+  if (!body || (chat === null && (typeof body.room !== 'string' || !UUID.test(body.room)))) return reply(400, { error: 'invalid_action' });
   const action = body.action === undefined || body.action === null ? null : body.action;
   if (action !== null) {
     if (typeof action !== 'object' || Array.isArray(action) || typeof (action as { type?: unknown }).type !== 'string') return reply(400, { error: 'invalid_action' });
@@ -159,10 +186,12 @@ export async function handle(req: Request, env: Env, http: typeof fetch = fetch,
   const user = (await who.json()) as { id?: unknown };
   if (typeof user.id !== 'string' || !UUID.test(user.id)) return reply(401, { error: 'not_signed_in' });
   const actionId = action === null ? null : (body.action_id as string);
+  if (chat !== null) return handleChat(env, http, rand, user.id, chat, actionId, action);
+  const room = body.room as string;
 
   for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
     // Rate limit (first attempt only), membership, and the match as stored.
-    const opened = await rpc(env, http, 'referee_open', { p_user: user.id, p_room: body.room, p_action_id: actionId, p_attempt: attempt });
+    const opened = await rpc(env, http, 'referee_open', { p_user: user.id, p_room: room, p_action_id: actionId, p_attempt: attempt });
     if (!opened.ok) return reply(STATUS[opened.code] ?? 409, { error: opened.code });
     const o = (opened.data ?? {}) as Opened;
     if (typeof o.held === 'string') {
@@ -177,13 +206,13 @@ export async function handle(req: Request, env: Env, http: typeof fetch = fetch,
     if (o.duplicate === true) error = 'duplicate';
     else if (!o.session) error = action === null ? null : 'not_in_progress';
     else {
-      const said = isArena(o.game_id) && wantsReport(o.match, action, Number(o.now_ms)) ? await report(env, http, body.room, String(o.session), String(o.game_id)) : undefined;
+      const said = isArena(o.game_id) && wantsReport(o.match, action, Number(o.now_ms)) ? await report(env, http, room, String(o.session), String(o.game_id)) : undefined;
       const out = judge(o.game_id, o.match, action === null ? null : { actor: user.id, action }, { now: Number(o.now_ms), rand, report: said });
       step = out.step;
       error = out.error;
     }
     const done = await rpc(env, http, 'referee_commit', {
-      p_user: user.id, p_room: body.room, p_session: o.session ?? null, p_version: o.version ?? null,
+      p_user: user.id, p_room: room, p_session: o.session ?? null, p_version: o.version ?? null,
       p_action_id: error === null ? actionId : null, p_step: step,
     });
     if (!done.ok) return reply(STATUS[done.code] ?? 409, { error: done.code });

@@ -20,7 +20,7 @@ export function AttachedCard({ message }: { message: ChatMessage }) {
   const it = message.attached;
   if (it?.kind === 'place') return <PlaceCard lat={it.lat} lng={it.lng} />;
   if (it?.kind === 'contact') return <ContactCard username={it.username} />;
-  return it ? <PollCard message={message} version={it.version} /> : null;
+  return it?.kind === 'poll' ? <PollCard message={message} version={it.version} /> : null;
 }
 
 /** No map picture: that would tell a map service who looks at which place. */

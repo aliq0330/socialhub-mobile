@@ -28,7 +28,7 @@ import type { GamesService, RealtimeStatus } from '../gamesService.ts';
 export type GamesClient = Pick<SupabaseClient, 'rpc' | 'channel' | 'removeChannel' | 'realtime' | 'auth' | 'functions'>;
 
 /** The verifier answers `{error: code}` with a non-2xx status; supabase-js hands the Response over as `error.context`. */
-async function functionErrorCode(error: unknown): Promise<string> {
+export async function functionErrorCode(error: unknown): Promise<string> {
   const ctx = (error as { context?: unknown } | null)?.context;
   if (ctx && typeof (ctx as Response).json === 'function') {
     try {

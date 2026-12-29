@@ -14,6 +14,7 @@ export const GAME_CODE_KEYS: Record<string, TKey> = {
   invalid_settings: 'games.errors.invalidSettings',
   invalid_name: 'games.errors.invalidName',
   invalid_player_count: 'games.errors.invalidPlayerCount',
+  too_many_games: 'games.errors.tooManyGames',
   too_many_rooms: 'games.errors.tooManyRooms',
   not_allowed: 'games.errors.notAllowed',
   kicked: 'games.errors.kicked',

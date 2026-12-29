@@ -5,7 +5,7 @@ import { FRAME_ART, rememberFrame } from '@/core/frames';
 import { DEMO_USER_ID, useCurrentUserId } from '@/features/account/public';
 
 import { economyService, newRequestId } from '../services/economyService';
-import type { BoardKind, BoardPeriod } from '../types/economy';
+import type { BoardKind, BoardPeriod, ChatGift } from '../types/economy';
 
 export const economyKeys = {
   all: ['economy'] as const,
@@ -271,6 +271,33 @@ export function useSendGift() {
       return r.value;
     },
     onSettled: () => void refresh(),
+  });
+}
+
+/** A gift with a card in a chat. The same tap after a lost answer is the same gift: it is paid once. */
+export function useSendChatGift(conversationId: string) {
+  const refresh = useRefresh();
+  const pending = useRef(new Map<string, string>());
+  return useMutation({
+    mutationFn: async (v: { recipient: string; giftId: string; note: string | null; words: string }) => {
+      const key = `${v.recipient}:${v.giftId}:${v.note ?? ''}`;
+      const id = pending.current.get(key) ?? newRequestId();
+      pending.current.set(key, id);
+      const r = await need().sendGiftInChat(conversationId, v.recipient, v.giftId, id, v.note, v.words);
+      if (r.ok || (r.error.code !== 'network' && r.error.code !== 'unknown')) pending.current.delete(key);
+      if (!r.ok) throw Object.assign(new Error(r.error.message), { code: r.error.code });
+      return r.value;
+    },
+    onSettled: () => void refresh(),
+  });
+}
+
+/** The gift of a message; `version` rises when it was opened. */
+export function useChatGift(messageId: string, version: number) {
+  const { user, live } = useEconomyUser();
+  return useQuery({
+    queryKey: [...economyKeys.all, 'chatGift', user ?? 'none', messageId, version], queryFn: () => need().chatGift(messageId), enabled: live, staleTime: 5 * 60_000, retry: 1,
+    placeholderData: (before: ChatGift | undefined) => before,
   });
 }
 

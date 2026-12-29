@@ -122,6 +122,7 @@ function RootStack() {
           <Stack.Screen name="games/[gameId]/index" options={{ title: '' }} />
           <Stack.Screen name="games/[gameId]/new" options={{ title: t('games.create.title') }} />
           <Stack.Screen name="games/[gameId]/match" options={{ title: t('games.match.title') }} />
+          <Stack.Screen name="games/chat/[messageId]" options={{ headerShown: false, gestureEnabled: false, presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="games/room/[roomId]" options={{ title: t('common.shared.games') }} />
           <Stack.Screen name="games/shop/index" options={{ title: t('gameShop.hubTitle'), headerShown: false }} />
           <Stack.Screen name="games/shop/[gameId]" options={{ title: t('gameShop.title'), headerShown: false }} />
