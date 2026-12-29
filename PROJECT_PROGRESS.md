@@ -2634,6 +2634,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Eski telefon:** Düşük kalitede adalar seyrek üçgenle, uzaktakiler daha da seyrek çizilir (`thinIndex`, renk sınırı korunur): en ağır arena 148 bin üçgen (sınır 150 bin).
 - **Veritabanı:** `20270308000000_games_wave18.sql` + geri alma; yalnız oda ayarlarının listesi değişir. Modu ve arenası yazılmamış eski oda eskisi gibi oynanır.
 - **Çalıştırılan denetimler:** `npm test` 3542/3542, `tsc` temiz, ESLint 0 hata, çeviri denetimi, 99 göç; `run_all.mjs` hepsi geçti (mod denetimi 16/16); hakem 72/72 ve platform 83/83; canlı sunucuda ikişer maç (Node ve Cloudflare sürümü); tarayıcıda 4 arena ve 5 mod, yatay ve dikey, Otomatik ve Düşük, maç sonu ve sonuç sayfası.
+- **GitHub'da ara sıra kırmızı dönen iki denetim:** `psql.mjs` yanıtı, hata kanalı bitmeden bitmiş sayıyordu (sıkışık durumda 12.000 yanıtın 5.939'u yanlış okundu; şimdi 0). `local_games.py` noktalı i içeren rastgele kelimeyi yanlış büyütüyordu.
 - **Durum:** `LOCAL_SQL_VERIFIED` (yerel Postgres, yerel oyun sunucusu, tarayıcı). **Denenmedi:** telefonda akıcılık ve dokunma hissi, gerçek kişilerle maç, modların kişiler arasındaki dengesi.
 
 ## 11. Son güncelleme
