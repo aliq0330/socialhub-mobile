@@ -14,7 +14,7 @@ import { StakeBanner, useShortOfChips } from '../chips/StakeBanner';
 import { GAME_MANIFESTS, sanitizeSettings, shownSettings } from '../engine/catalog';
 import { lobbyState } from '../engine/lifecycle';
 import type { Participant, RoomSnapshot } from '../engine/types';
-import { autoStartTexts, gameName, gameTexts, personName, settingLabel, settingValueLabel } from '../labels';
+import { autoStartTexts, gameName, gameTexts, personName, settingLabel, settingNote, settingValueLabel } from '../labels';
 import { LobbyHallView } from '../kit/lobby/LobbyHallView';
 import type { LobbyHall } from '../kit/lobby/types';
 import { useLobbyView } from '../kit/lobby/useLobbyView';
@@ -155,6 +155,8 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
     .map((f): [string, string | number] => [f.key, settings[f.key]!])
     .map(([k, v]) => (k === 'rounds' ? t(room.gameId === 'trivia' ? 'games.lobby.questions' : 'games.lobby.rounds', { count: Number(v) }) : k === 'seconds' ? settingValueLabel(k, v) : `${settingLabel(k, room.gameId)}: ${settingValueLabel(k, v, room.gameId)}`))
     .join(' · ');
+  // what the chosen way to play and the chosen place mean, where the game says it
+  const notes = shownSettings(room.gameId, settings).flatMap((f) => settingNote(f.key, settings[f.key]!, room.gameId) ?? []).join(' ');
   const topicLine = settings.category === undefined ? t('games.lobby.settings') : t('games.lobby.topicLine', { topic: settingValueLabel('category', settings.category) });
 
   const emptySeats = Math.max(0, Math.min(room.maxPlayers - players.length, 6));
@@ -324,7 +326,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
           <ListRow
             icon="gear"
             title={summary || t('games.lobby.settings')}
-            subtitle={topicLine}
+            subtitle={notes || topicLine}
             onPress={lobby.isHost ? () => { setSaved(false); setEditing(true); } : undefined}
           />
         </ListGroup>

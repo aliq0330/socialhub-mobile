@@ -278,9 +278,10 @@ def left_ahead(sk, made):
     return pos[sk.by['LeftFoot']][:, 2] - pos[sk.by['RightFoot']][:, 2]
 
 
-def left_first(sk, made):
-    """A walk or a run that begins with the left foot furthest in front: clips made this way can take over from each other in the middle of a step."""
-    k = int(np.argmax(left_ahead(sk, made)[:-1]))
+def left_first(sk, made, at=0.0):
+    """A walk or a run that begins with the left foot furthest in front (or has it there at the share `at` of its step): clips made this way can take over from each other in the middle of a step."""
+    ahead = left_ahead(sk, made)[:-1]
+    k = (int(np.argmax(ahead)) - round(at * len(ahead))) % len(ahead)
 
     def turned(a):
         return np.concatenate([a[k:-1], a[:k], a[k:k + 1]])

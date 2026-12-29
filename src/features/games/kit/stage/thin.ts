@@ -4,16 +4,16 @@ import { roughSphere } from '../../../../core/gl/quickPose.ts';
 
 /**
  * The simplest thinning, for one closed body in one picture (the dragon): points that share a small cube of space become one of them. Only the list
- * of triangles is new. A dressed avatar needs `thinGeometry`: with seams in the picture this one tears.
+ * of triangles is new. `apart`: points for which it says something different never become one (another colour). A dressed avatar needs `thinGeometry`: with seams in the picture this one tears.
  */
-export function thinIndex(position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, uv: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined, index: ArrayLike<number>, cell: number): Uint32Array {
+export function thinIndex(position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, uv: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined, index: ArrayLike<number>, cell: number, apart?: (i: number) => string | number): Uint32Array {
   const n = position.count;
   const first = new Map<string, number>();
   const to = new Int32Array(n).fill(-1);
   for (let i = 0; i < index.length; i += 1) {
     const v = index[i]!;
     if (to[v]! >= 0) continue;
-    const key = `${Math.round(position.getX(v) / cell)},${Math.round(position.getY(v) / cell)},${Math.round(position.getZ(v) / cell)},${uv ? `${Math.round(uv.getX(v) * 6)},${Math.round(uv.getY(v) * 6)}` : ''}`;
+    const key = `${Math.round(position.getX(v) / cell)},${Math.round(position.getY(v) / cell)},${Math.round(position.getZ(v) / cell)},${uv ? `${Math.round(uv.getX(v) * 6)},${Math.round(uv.getY(v) * 6)}` : ''}${apart ? `|${apart(v)}` : ''}`;
     let k = first.get(key);
     if (k === undefined) { k = v; first.set(key, v); }
     to[v] = k;

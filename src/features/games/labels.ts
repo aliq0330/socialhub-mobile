@@ -1,4 +1,4 @@
-import { translate, translateDynamic } from '../../core/i18n/translate.ts';
+import { hasMessage, translate, translateDynamic } from '../../core/i18n/translate.ts';
 import { GAME_DEFINITIONS } from './games/definitions.ts';
 import type { TriviaCategory } from './games/trivia/rules.ts';
 import type { DriverStatus } from './games/racing/room.ts';
@@ -83,7 +83,7 @@ export function gameTexts(id: string): GameTexts {
   if (make) return make();
   if (REFEREE_IDS.has(id)) {
     const text = (key: string) => translateDynamic(`games.catalog.${id}.${key}`);
-    return { name: text('name'), tagline: text('tagline'), description: text('description'), rules: [text('rule1'), text('rule2'), text('rule3'), text('rule4')] };
+    return { name: text('name'), tagline: text('tagline'), description: text('description'), rules: ['rule1', 'rule2', 'rule3', 'rule4', 'rule5', 'rule6', 'rule7'].filter((k, i) => i < 4 || hasMessage(`games.catalog.${id}.${k}`)).map(text) };
   }
   return { name: translate('games.catalog.unknown.name'), tagline: '', description: '', rules: [] };
 }
@@ -109,6 +109,12 @@ export const OUTCOME_LABEL: Record<Outcome, string> = {
   get loss() { return translate('games.results.loss'); },
   get draw() { return translate('games.results.drawLabel'); },
 };
+
+/** What a chosen value means, in a sentence; only where the game has one (`arcade.<id>.room.<key>_<value>_note`). */
+export function settingNote(key: string, value: string | number, gameId: string): string | null {
+  const k = `arcade.${gameId}.room.${key}_${value}_note`;
+  return REFEREE_IDS.has(gameId) && hasMessage(k) ? translateDynamic(k) : null;
+}
 
 /** Label of one value of a room setting (category, language, difficulty, seconds...). */
 export function settingValueLabel(key: string, value: string | number, gameId?: string): string {

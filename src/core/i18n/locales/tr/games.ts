@@ -255,11 +255,14 @@ export default {
     balloons: {
       name: 'Balon Savaşı',
       tagline: 'Balonlarını koru, gökyüzünde kal',
-      description: 'Uçan adalarda dörde dört: herkesin sırtında üç balon var. Rakiplerinin balonlarını patlat, onları aşağı it, düşen arkadaşını halatla yakala.',
+      description: 'Dört arenada dörde dört: herkesin sırtında üç balon var. Rakiplerinin balonlarını patlat, onları aşağı it, düşen arkadaşını halatla yakala. Beş farklı mod seni bekliyor.',
       rule1: 'Balonlar can değil, uçuş gücüdür: üçüyle yükseklere çıkarsın, hiç yoksa uçamazsın ama koşar, iter ve ateş edersin.',
-      rule2: 'Yalnız adalardan düşen elenir. Karşı takımı gökyüzünden atan turu kazanır; iki tur alan maçı kazanır.',
+      rule2: 'Takım savaşında yalnız aşağı düşen elenir ve karşı takımı gökyüzünden atan turu kazanır. Kaç turun maçı kazandıracağını oda ayarı belirler; ayar değişmezse üç turdur.',
       rule3: 'Dört hareketin var: balon tabancası, itme, balon bombası ve süper zıplama. Rüzgâr esince balonlu olan daha çok savrulur.',
       rule4: 'Düşen arkadaşının yakınındaysan Tut düğmesini basılı tut: halatla yukarı çekersin. Kurtulan bir balon kaybeder; balonsuz biri turda bir kez kurtarılır.',
+      rule5: 'Öteki modlar: Kral balonda altın balonun altındaki halkada 20 saniye tek başınıza kalın. Hayatta kalmada halka daralır, adalar kırılır, son takım kazanır. Balon kapmacada rakip yuvadan üç balon getirin. Dev balonda dev balonu karşı kapıdan geçirin.',
+      rule6: 'Kral balon, balon kapmaca ve dev balonda düşen elenmez, birkaç saniye sonra döner; kendi adanda balonların da yenilenir.',
+      rule7: 'Her arenanın bir huyu var: adalarda rüzgâr, şeker dünyasında zıplatan jöle ve dönen lolipop, korsan filosunda halatlar ve gülleler, uzayda az ağırlık ve enerji halkaları.',
     },
     giantball: {
       name: 'Dev Top',

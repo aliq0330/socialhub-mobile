@@ -20,8 +20,9 @@ Bu listedekilerin hiçbiri telefonda denenmedi. Yarış oyununun ayrıntılı li
 2. [ ] Sohbet: mesaj, yazıyor işareti, okundu işareti.
 3. [ ] **Bir masa oyunu** (Okey ya da Batak) baştan sona.
 4. [ ] **Bir gerçek zamanlı oyun** (Dev Top ya da Körebe) baştan sona.
-5. [ ] Birinin interneti 20 saniye kapansın: oyuna geri dönebiliyor mu?
-6. [ ] Oyun odasında "Odayı bildir": bildirim yönetim panelinde görünüyor mu?
+5. [ ] **Balon Savaşı:** oda ayarından her modu ve her arenayı bir kez seç. Hangisi takılıyor, hangi modda ne yapacağını anlamadın? Halat, jöle ve gülleler parmakla rahat mı?
+6. [ ] Birinin interneti 20 saniye kapansın: oyuna geri dönebiliyor mu?
+7. [ ] Oyun odasında "Odayı bildir": bildirim yönetim panelinde görünüyor mu?
 
 ## 3. Kendi derlememizle (Expo Go'da olmaz; Apple / Google hesabı gerekir)
 1. [ ] **Sesli konuşma:** iki telefon, aynı oda. İkisi de duyuyor mu, kulaklıkla da? Müzik konuşurken kısılıyor mu?

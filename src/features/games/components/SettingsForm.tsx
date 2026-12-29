@@ -4,7 +4,7 @@ import { useStyles, type Theme } from '@/core/theme';
 import { Chip, Text } from '@/shared/components';
 
 import { shownSettings, type SettingField } from '../engine/catalog';
-import { settingLabel, settingValueLabel } from '../labels';
+import { settingLabel, settingNote, settingValueLabel } from '../labels';
 
 const createStyles = (t: Theme) => ({ field: { gap: t.spacing.xs }, chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.xs }, wrap: { gap: t.spacing.lg } });
 
@@ -21,7 +21,9 @@ export function SettingsForm({ gameId, value, onChange, disabled, without }: { g
   const fields = shownSettings(gameId, value).filter((f) => !without?.includes(f.key));
   return (
     <View style={styles.wrap}>
-      {fields.map((f) => (
+      {fields.map((f) => {
+        const note = settingNote(f.key, value[f.key]!, gameId);
+        return (
         <View key={f.key} style={styles.field}>
           <Text variant="captionStrong" tone="secondary">{settingLabel(f.key, gameId)}</Text>
           <View style={styles.chips}>
@@ -29,8 +31,10 @@ export function SettingsForm({ gameId, value, onChange, disabled, without }: { g
               <Chip key={String(o)} label={settingValueLabel(f.key, o, gameId)} selected={value[f.key] === o} onPress={disabled ? undefined : () => onChange({ ...value, [f.key]: o })} />
             ))}
           </View>
+          {note ? <Text variant="caption" tone="secondary">{note}</Text> : null}
         </View>
-      ))}
+        );
+      })}
     </View>
   );
 }

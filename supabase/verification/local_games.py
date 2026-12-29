@@ -245,7 +245,7 @@ check("non-Turkish letters refused", r and r["error"] in ("invalid_word", "unkno
 r, e, _ = act(W, cur, {"type": "word", "word": req + "şşşş"})
 check("unknown word refused", r and r["error"] == "unknown_word", e)
 good = val(f"select word from public.game_words where lang='tr' and first = '{req}' and word <> (select state->'words'->0->>'w' from public.game_sessions where id='{WS}') limit 1")[0]
-r, e, _ = act(W, cur, {"type": "word", "word": good.upper().replace("i", "İ")})
+r, e, _ = act(W, cur, {"type": "word", "word": good.replace("i", "İ").upper()})
 check("valid word in upper case accepted (Turkish İ)", r and r["ok"] is True, (good, e, r and r["error"]))
 v = r["state"]["session"]["view"] if r else {}
 check("points = letters in the word", r and r["state"]["session"]["scores"][cur] == len(good))

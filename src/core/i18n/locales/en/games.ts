@@ -255,11 +255,14 @@ export default {
     balloons: {
       name: 'Balloon Battle',
       tagline: 'Keep your balloons, stay in the sky',
-      description: 'Four against four on flying isles, three balloons on every back. Pop the balloons of your rivals, push them off, and catch a falling friend with a rope.',
+      description: 'Four against four in four arenas, three balloons on every back. Pop the balloons of your rivals, push them off, and catch a falling friend with a rope. Five modes to play.',
       rule1: 'Balloons are not lives, they carry you: with three you rise high, without any you cannot fly, but still run, push and shoot.',
-      rule2: 'Only who falls off the isles is out. The team that clears the sky takes the round; two rounds win the match.',
+      rule2: 'In Team battle only who falls is out, and the team that clears the sky takes the round. The room decides how many rounds win the match; three, unless it is changed.',
       rule3: 'You have four moves: the balloon gun, the push, the balloon bomb and the super jump. In a gust, those with balloons are blown further.',
       rule4: 'Near a falling friend, hold Catch: your rope pulls them up. The rescued one loses a balloon; without balloons a player can be rescued once a round.',
+      rule5: 'The other modes: in King balloon hold the ring under the golden balloon alone for 20 seconds. In Survival the ring closes, isles break, the last team wins. In Balloon heist bring three balloons from their nest. In Giant balloon get the giant one through their gate.',
+      rule6: 'In King balloon, Balloon heist and Giant balloon nobody is out: who falls comes back after a few seconds, and your own isle gives you new balloons.',
+      rule7: 'Every arena has its ways: gusts on the isles, bouncing jelly and a turning lollipop in the candy world, ropes and cannon balls in the pirate fleet, little weight and rings of energy in space.',
     },
     giantball: {
       name: 'Giant Ball',

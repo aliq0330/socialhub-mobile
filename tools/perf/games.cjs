@@ -15,6 +15,8 @@ const { chromium } = require('playwright');
 
 const LIMITS = path.join(__dirname, 'games.json');
 const limits = JSON.parse(fs.readFileSync(LIMITS, 'utf8'));
+/** Games with several arenas are measured in each of them: the setting that is tapped before the match (`balloons` alone = its first arena). */
+const ARENAS = { balloons: 'Gökyüzü Adaları', 'balloons+candy': 'Şeker Dünyası', 'balloons+pirate': 'Korsan Filosu', 'balloons+space': 'Uzay İstasyonu' };
 /** So much more than what was written down is still the same game (another street, other people in the picture). */
 const SLACK = 1.25;
 const ROOM = { draws: 12, triangles: 15, pictures: 6 };
@@ -91,7 +93,8 @@ function likePhone(missing) {
   for (const n of missing) if (n in gl) gl[n] = () => { throw new Error(`expo-gl has no ${n}`); };
 }
 
-async function measure(browser, base, game, quality) {
+async function measure(browser, base, entry, quality) {
+  const game = entry.split('+')[0];
   const context = await browser.newContext({ viewport: { width: 844, height: 390 }, locale: 'tr-TR', deviceScaleFactor: look ? 2 : 1 });
   try {
     await context.addInitScript(count, [game, quality, look]);
@@ -101,7 +104,9 @@ async function measure(browser, base, game, quality) {
     await page.getByText('Hesapsız gez').click({ timeout: 60_000 });
     await page.waitForTimeout(1200);
     await page.evaluate((to) => { history.pushState({}, '', to); dispatchEvent(new PopStateEvent('popstate', { state: {} })); }, `/games/solo/${game}`);
-    await page.getByRole('button', { name: /^(Başla|Oyna|Maçı başlat)/ }).last().click({ timeout: 25_000 });
+    const start = page.getByRole('button', { name: /^(Başla|Oyna|Maçı başlat)/ }).last();
+    if (ARENAS[entry]) { await start.waitFor({ timeout: 25_000 }); await page.getByText(ARENAS[entry], { exact: true }).last().click({ timeout: 25_000 }); }
+    await start.click({ timeout: 25_000 });
     const from = Date.now();
     const seen = await page.waitForFunction(() => {
       const text = document.body.innerText;
