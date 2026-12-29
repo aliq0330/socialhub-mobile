@@ -31,15 +31,15 @@ export function SoloGamesScreen() {
   const { colors } = useTheme();
   const { stars, all } = useSubwayBest();
 
-  const cards = [
+  const cards = useOffered([
     { id: 'subway', name: t('games.home.tileSubway'), text: t('games.local.subwayText'), pill: t('games.home.stars', { count: stars, total: all }), open: () => router.push(ROUTES.gameSolo('subway')) },
     { id: 'racing', name: t('games.racing.name'), text: t('games.local.racingText'), pill: t('games.home.tracks', { count: RACING_TRACKS.length }), open: () => router.push(ROUTES.gameSolo('racing')) },
-    ...useOffered(GAME_MANIFESTS).filter((m) => m.referee && !m.onlineOnly).map((m) => {
+    ...GAME_MANIFESTS.filter((m) => m.referee && !m.onlineOnly).map((m) => {
       const x = gameTexts(m.id);
       const range = m.minPlayers === m.maxPlayers ? String(m.minPlayers) : `${m.minPlayers}–${m.maxPlayers}`;
       return { id: m.id, name: x.name, text: x.tagline, pill: t('arcade.kit.soloPill', { range }), open: () => router.push(ROUTES.gameSolo(m.id)) };
     }),
-  ];
+  ]);
 
   return (
     <Screen gap={12}>

@@ -5,7 +5,6 @@ import type * as THREE from 'three';
 
 import { useCurrentUserId } from '@/features/account/public';
 import { useT } from '@/core/i18n';
-import { OkeyDisplay } from '@/features/okey';
 import { useWorn } from '@/features/rewards';
 import { REWARD_ITEMS } from '@/features/rewards/public';
 import { Button, EmptyState } from '@/shared/components';
@@ -13,6 +12,7 @@ import { Button, EmptyState } from '@/shared/components';
 import { ResultStage } from '../../components/ResultSummary';
 import { GAME_MANIFESTS, defaultSettings } from '../../engine/catalog';
 import type { GameAction, Person } from '../../engine/types';
+import { OkeyDisplay } from '../../games/okey/components/OkeyDisplay';
 import { DEFAULT_VEHICLE_ID } from '../../games/racing/engine/vehicles';
 import { buildCarStand } from '../../games/racing/rendering/stand';
 import { gameRegistry } from '../../games/registry';

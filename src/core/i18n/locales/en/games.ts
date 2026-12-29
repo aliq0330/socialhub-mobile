@@ -874,6 +874,7 @@ export default {
     tooFewPoints: 'You need at least 51 points to open.',
     notOpened: 'You have to open first.',
     sheetNotFull: 'Fill every line first.',
+    gameClosed: 'This game is closed for now.',
     unknownGame: 'This game is not available.',
     invalidSettings: 'These settings are not valid.',
     invalidName: 'The room name must be 1 to 60 characters.',

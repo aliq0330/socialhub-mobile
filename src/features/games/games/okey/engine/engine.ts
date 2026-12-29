@@ -1,12 +1,12 @@
 import {
   applyAction, botAction, gameWinners, makeConfig, newGame, parseAction, safeMove, startNextHand, teamTotals, thinkTime, viewFor, TURN_MS,
   type OkeyBotLevel, type OkeyGame, type PlayerView, type PublicEvent, type Seat,
-} from '../../../../okey/public.ts';
+} from '../rules.ts';
 import { RuleError } from '../../../referee/types.ts';
 import type { RefAction, RefereeContext, RefereeGame, Settings, Step } from '../../../referee/types.ts';
 
 /**
- * Okey and 101 Okey at the shared table (docs/OKEY.md). The rules are the okey module's own engine; this file only knows who sits where, whose clock
+ * Okey and 101 Okey at the shared table (docs/OKEY.md). The rules are Okey's own engine (`game.ts`); this file only knows who sits where, whose clock
  * runs and when the computer plays: in an empty chair (`cpu:1`..), for somebody who left, and for somebody who let two turns in a row run out, until
  * they move again.
  */

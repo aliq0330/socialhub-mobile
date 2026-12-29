@@ -7,7 +7,7 @@ export default {
     moduleUnavailable: 'Modül kullanılamıyor',
     needsModules: '{{name}} için önce şu modüller gerekli: {{modules}}.',
     notInstalled: '{{name}} modülü bu sürümde yüklü değil.',
-    turnedOff: '{{name}} modülü kapalı. Ayarlar\'dan açabilirsiniz.',
+    turnedOff: '{{name}} modülü kapalı.',
   },
   notFoundScreen: {
     goHome: 'Ana sayfaya dön',

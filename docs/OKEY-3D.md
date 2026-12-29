@@ -12,7 +12,7 @@ meshy.ai'dan ya da üretebilirim".
 
 | Stays as it is | Changes |
 | --- | --- |
-| Rules engine, solver, bots (`src/features/okey/engine/`) | The table drawing: a three.js scene in an expo-gl view replaces the felt, tiles, racks and piles of `components/TableView.tsx` |
+| Rules engine, solver, bots (`src/features/games/games/okey/engine/`) | The table drawing: a three.js scene in an expo-gl view replaces the felt, tiles, racks and piles of `components/TableView.tsx` |
 | Server, protocol, rooms, clocks (`server/okey/`, `client/session.ts`, `client/remote.ts`) | Input on the table: taps and drags hit 3D objects (raycast) instead of RN views |
 | Rack model: 30 slots, two rows of 15 (`engine/assist.ts` `RACK_SLOTS`), `client/rackModel.ts` (groups, işlek, add plans) | A thin 3D layout module maps seats, slots, piles and meld cells to world positions |
 | Everything around the table: buttons, sheets, score sheet, seat plates, turn ring, banners, confirm dialogs (RN, `t()`, design system) | Plates are placed at projected 3D anchor points (like the world's name tags) |
@@ -161,7 +161,7 @@ the backdrop (rebuild in code, or another Meshy try) and the rack wood (procedur
 
 | Phase | Content | Done when |
 | --- | --- | --- |
-| **3D-0** | `src/features/okey/render3d/`: GL view, renderer, camera presets, procedural table, lights, render-on-demand loop, setting + 2D fallback | the table renders on web; tests for camera presets and fallback logic |
+| **3D-0** | `src/features/games/games/okey/render3d/`: GL view, renderer, camera presets, procedural table, lights, render-on-demand loop, setting + 2D fallback | the table renders on web; tests for camera presets and fallback logic |
 | **3D-1** | tile atlas tool + instanced tiles; pile, indicator, ground tiles, opponents' racks and backs, all read from `SessionState` (view only) | a running hand looks right from both presets; `layout3d` tests (seat transforms, slot positions, pile height) |
 | **3D-2** | my rack in 3D; tap/drag/throw/draw/take via raycast + RNGH; RN overlay (plates on projected anchors, buttons, clock, banners) | a full classic hand playable against bots in the browser; hit-test tests (ray → slot/instance) |
 | **3D-3** | animations (fly, deal, flip, lift), işlek pulse, draw-place blink, Reduce Motion | tween tests (deterministic, end states) |

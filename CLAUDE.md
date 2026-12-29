@@ -21,7 +21,7 @@ Three.js + expo-gl. Tests: `node --test`.
 friends, world, places, venues, chat, communities, discovery, events, games, moderation, notifications, rewards, social, video, voice) · `src/shared/` shared UI ·
 `supabase/` migrations, rollback, verification · `docs/` phase and architecture docs · `tools/` scripts · `assets/`.
 Code sets the phone's audio mode only through `src/core/audio/mode.ts` (it protects a running conversation).
-Every module can be switched off from afar and names the modules it uses in its manifest (RULES.md A.14).
+Every module can be switched off for everybody and names the modules it uses in its manifest (RULES.md A.14); every game is a part of the games module with its own switch (open, staff only, closed). Admins do it in the staff panel, Özellikler (`/admin/features`, `/admin/games`: `docs/INFRASTRUCTURE-SEAMS.md` §1).
 Modules talk through their public entry points only (`index.ts` or `public.ts`); `npm test` fails on any import into another module's internals (`src/core/__tests__/moduleBoundaries.test.ts`). Details: `ARCHITECTURE.md`, `MODULES.md`, `DEVELOPMENT.md`.
 
 ## Standards (short; the full list is in RULES.md)

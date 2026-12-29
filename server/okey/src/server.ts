@@ -4,15 +4,15 @@ import { createServer } from 'node:http';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
 
-import { RoomManager } from '../../../src/features/okey/room/manager.ts';
-import type { Env } from '../../../src/features/okey/room/manager.ts';
-import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION } from '../../../src/features/okey/room/protocol.ts';
+import { RoomManager } from '../../../src/features/games/games/okey/room/manager.ts';
+import type { Env } from '../../../src/features/games/games/okey/room/manager.ts';
+import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION } from '../../../src/features/games/games/okey/room/protocol.ts';
 import { connect } from './connect.ts';
 import { SupabasePersistence } from './persistence.ts';
 
 /**
  * SocialHub Okey server: one Node process, HTTP for health/status, a WebSocket at /ws. The rules and the table logic are the shared
- * code in src/features/okey (engine + room manager); this file only does sockets, sign-in and storage.
+ * code in src/features/games/games/okey (engine + room manager); this file only does sockets, sign-in and storage.
  *
  * Environment: PORT, SUPABASE_URL + SUPABASE_ANON_KEY (public values: used to check a player's session token and read the profile),
  * SUPABASE_SERVICE_ROLE_KEY (SECRET, set in the hosting dashboard only: stores tables and results, and is needed for chip tables; optional),

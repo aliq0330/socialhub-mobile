@@ -1794,7 +1794,7 @@ var batakEngine = {
   }
 };
 
-// src/features/okey/engine/types.ts
+// src/features/games/games/okey/engine/types.ts
 var DEFAULT_HANDS = 3;
 var OPEN_POINTS = 101;
 var OPEN_PAIRS = 5;
@@ -1806,7 +1806,7 @@ var partnerOf = (seat) => (seat + 2) % 4;
 var nextSeat = (seat) => (seat + 1) % 4;
 var prevSeat = (seat) => (seat + 3) % 4;
 
-// src/features/okey/engine/config.ts
+// src/features/games/games/okey/engine/config.ts
 function configError(c) {
   if (c.mode !== "classic" && c.mode !== "e101") return "bad_mode";
   if (c.mode === "classic" && c.fold) return "fold_not_in_classic";
@@ -1817,7 +1817,7 @@ function makeConfig(mode, opts = {}) {
   return { mode, team: opts.team ?? false, fold: mode === "e101" ? opts.fold ?? false : false, assisted: opts.assisted ?? false, hands: opts.hands ?? DEFAULT_HANDS };
 }
 
-// src/features/okey/engine/tiles.ts
+// src/features/games/games/okey/engine/tiles.ts
 var COLOR_IDS = [0, 1, 2, 3];
 var TILE_COUNT = 106;
 function isFalseOkey(id) {
@@ -1875,7 +1875,7 @@ function deal(rng, starter, players = 4, starterTiles = 15) {
   return { hands, pile: deck, indicator, okey: okeyFor(indicator) };
 }
 
-// src/features/okey/engine/melds.ts
+// src/features/games/games/okey/engine/melds.ts
 var MAX_RUN = 13;
 var posValue = (p) => p === 14 ? 1 : p;
 var maxPosition = (okey) => okey.runWrap === false ? 13 : 14;
@@ -2003,7 +2003,7 @@ function extendMeld(m, id, okey) {
   return null;
 }
 
-// src/features/okey/engine/solver.ts
+// src/features/games/games/okey/engine/solver.ts
 var RUN_CAP = 5;
 function combos(items, size) {
   const out2 = [];
@@ -2173,7 +2173,7 @@ function findFinish(hand15, okey) {
   return out2;
 }
 
-// src/features/okey/engine/view.ts
+// src/features/games/games/okey/engine/view.ts
 function viewFor(g, seat) {
   const hs = g.hand;
   return {
@@ -2210,7 +2210,7 @@ function groundTile(v) {
   return d.length ? d[d.length - 1] : null;
 }
 
-// src/features/okey/engine/bots.ts
+// src/features/games/games/okey/engine/bots.ts
 function unseenCounts(v) {
   const seen = /* @__PURE__ */ new Map();
   const note = (id) => {
@@ -2454,7 +2454,7 @@ function thinkTime(level, rng) {
   return Math.round(base + rng() * 1300);
 }
 
-// src/features/okey/room/protocol.ts
+// src/features/games/games/okey/room/protocol.ts
 var isInt = (x, lo, hi) => typeof x === "number" && Number.isInteger(x) && x >= lo && x <= hi;
 var isTile = (x) => isInt(x, 0, 105);
 function isObj(x) {
@@ -2503,7 +2503,7 @@ function parseAction(x) {
   }
 }
 
-// src/features/okey/engine/classic.ts
+// src/features/games/games/okey/engine/classic.ts
 var CLASSIC_BASE_POINTS = 2;
 function checkClassicFinish(hs, seat, tile) {
   const hand = hs.hands[seat];
@@ -2527,7 +2527,7 @@ function classicDeltas(config, finisher, multiplier) {
   return d;
 }
 
-// src/features/okey/engine/e101.ts
+// src/features/games/games/okey/engine/e101.ts
 var WINNER_BONUS = 101;
 function newLimits() {
   return { points: OPEN_POINTS, pairs: OPEN_PAIRS };
@@ -2635,7 +2635,7 @@ function penalties101(config, hs, finisher, thrown, elden = false) {
   return { multiplier, deltas };
 }
 
-// src/features/okey/engine/game.ts
+// src/features/games/games/okey/engine/game.ts
 function newHandState(rng, starter, mode = "classic") {
   const e101 = mode === "e101";
   const d = deal(rng, starter, 4, e101 ? DEAL_101 : 15);

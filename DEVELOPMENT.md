@@ -106,12 +106,12 @@ The only existing files touched are the registration list and (optionally) the r
    Add `polls: '/polls'` to `ROUTES` in `src/core/config/routes.ts`, and an optional
    `<Stack.Screen name="polls" options={{ title: 'Polls' }} />` in `app/_layout.tsx` for a custom header title.
 
-8. **Verify**: `npm run typecheck`, `npm test`, start the app, and check *Settings → Modules*.
-   The new module appears there with its dependencies, can be toggled, and its Home section
+8. **Verify**: `npm run typecheck`, `npm test`, start the app, and check the staff panel, *Özellikler* (`/admin/features`).
+   The new module appears there, can be switched off with everything that needs it, and its Home section
    shows/hides accordingly.
 
 Existing modules gain nothing and lose nothing: Home and Profile render whatever contributions the
-registry reports, and Settings lists whatever manifests are registered.
+registry reports, and the staff panel lists whatever manifests are registered.
 
 ## Going from mock to Supabase (per module)
 

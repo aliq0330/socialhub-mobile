@@ -4,7 +4,7 @@
 Okey ve hakemli 26 oyun (kart, tahta, kelime, bilgi, fizik: `docs/TABLE-SERVER.md`) burada oynanır; Racing ve Rüzgâr Kuryeleri'nin sonuçlarını da burası kontrol eder. Mekanların sunucusundan (`socialhub-rooms`, `docs/ROOMS-SERVER.md`) ayrıdır: bir oyunun değişmesi mekanlardaki bağlantıları kesmez.
 
 Oyun kuralları burada yazılı değildir. Aynı ortak kod çalışır: `src/features/**/engine`, `server/arena/src/arena.ts`, `server/okey/src/connect.ts`,
-`src/features/okey/room/manager.ts`. Eski Node sunucuları (`server/arena`, `server/okey`) aynı dosyaları kullanır ve geri dönüş yolu olarak durur.
+`src/features/games/games/okey/room/manager.ts`. Eski Node sunucuları (`server/arena`, `server/okey`) aynı dosyaları kullanır ve geri dönüş yolu olarak durur.
 
 | Adres | Nesne | Kim girer |
 | --- | --- | --- |

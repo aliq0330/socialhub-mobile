@@ -1,5 +1,5 @@
 import type { useT } from '@/core/i18n';
-import type { TableSeat } from '@/features/okey';
+import type { TableSeat } from './client/table.ts';
 
 import type { View } from './engine/engine';
 

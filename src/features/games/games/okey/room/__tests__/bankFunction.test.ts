@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { handle, MAX_BODY } from '../../../../../supabase/functions/okey-bank/handler.ts';
+import { handle, MAX_BODY } from '../../../../../../../supabase/functions/okey-bank/handler.ts';
 
 const SECRET = 'a'.repeat(64);
 const ENV = { url: 'https://db', serviceKey: 'service', secret: SECRET };

@@ -15,6 +15,7 @@ import { AdminCommunityScreen as AdminCommunityBase } from './screens/admin/Admi
 import { AdminCommunitiesScreen as AdminCommunitiesBase, AdminRoomsScreen as AdminRoomsBase } from './screens/admin/AdminListScreen';
 import { AdminDemoScreen as AdminDemoBase } from './screens/admin/AdminDemoScreen';
 import { AdminEconomyScreen as AdminEconomyBase } from './screens/admin/AdminEconomyScreen';
+import { AdminFeaturesScreen as AdminFeaturesBase, AdminGamesScreen as AdminGamesBase } from './screens/admin/AdminFeaturesScreen';
 import { AdminUsageScreen as AdminUsageBase } from './screens/admin/AdminUsageScreen';
 import { AdminPerfScreen as AdminPerfBase } from './screens/admin/AdminPerfScreen';
 import { AdminHomeScreen as AdminHomeBase } from './screens/admin/AdminHomeScreen';
@@ -55,6 +56,8 @@ export const AdminRoomScreen = withModuleGate(manifest.id, AdminRoomBase);
 export const AdminCommunitiesScreen = withModuleGate(manifest.id, AdminCommunitiesBase);
 export const AdminCommunityScreen = withModuleGate(manifest.id, AdminCommunityBase);
 export const AdminEconomyScreen = withModuleGate(manifest.id, AdminEconomyBase);
+export const AdminFeaturesScreen = withModuleGate(manifest.id, AdminFeaturesBase);
+export const AdminGamesScreen = withModuleGate(manifest.id, AdminGamesBase);
 export const AdminUsageScreen = withModuleGate(manifest.id, AdminUsageBase);
 export const AdminPerfScreen = withModuleGate(manifest.id, AdminPerfBase);
 export const AdminDemoScreen = withModuleGate(manifest.id, AdminDemoBase);

@@ -1,6 +1,6 @@
 import { connect } from '../../okey/src/connect.ts';
-import { RoomManager, type Bank, type ChipRefusal, type FinishedGame, type MoveRecord, type Persistence, type RoomSnapshot } from '../../../src/features/okey/room/manager.ts';
-import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION } from '../../../src/features/okey/room/protocol.ts';
+import { RoomManager, type Bank, type ChipRefusal, type FinishedGame, type MoveRecord, type Persistence, type RoomSnapshot } from '../../../src/features/games/games/okey/room/manager.ts';
+import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION } from '../../../src/features/games/games/okey/room/protocol.ts';
 
 import { askBank } from './bank.ts';
 import type { Env } from './env.ts';

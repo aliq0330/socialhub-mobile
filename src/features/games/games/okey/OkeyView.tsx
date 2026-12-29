@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useT } from '@/core/i18n';
-import { OkeyTable, useRack, type TableHand, type TableState } from '@/features/okey';
-import type { OkeyAction } from '@/features/okey/public';
 import { Sheet } from '@/shared/components';
 
 import { RoomChat } from '../../components/RoomChat';
@@ -11,10 +9,14 @@ import { useTurned } from '../../kit/orientation';
 import { personName } from '../../labels';
 import type { GameViewProps } from '../types';
 
+import type { TableHand, TableState } from './client/table.ts';
+import { useRack } from './client/useRack.ts';
+import { OkeyTable } from './components/OkeyTable';
 import { isCpu, type View as Match } from './engine/engine';
+import type { OkeyAction } from './rules.ts';
 import { sentence, tableSeats } from './seats';
 
-/** Okey and 101 in a room like every other game: this file puts what the referee says onto the table of the okey module, and its moves back. */
+/** Okey and 101 in a room like every other game: this file puts what the referee says onto the table, and its moves back. */
 export function OkeyView({ snapshot, session, me, playing, offset, act, onLeave, connection, fitting }: GameViewProps) {
   const t = useT();
   const settled = useTurned(!fitting);

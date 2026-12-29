@@ -44,7 +44,7 @@ The shell does not know which features exist. Features **contribute** UI into na
 
 A module is registered with `{ manifest, contributions }`. The Home tab calls
 `useContributions('homeSections')`, which returns only contributions from **available** modules,
-sorted by `order`. Disable the Events module in Settings and its Home section disappears,
+sorted by `order`. Switch the Events module off (staff panel) and its Home section disappears,
 with no `if` anywhere in Home.
 
 **Auth guard.** `app/_layout.tsx` reads the auth state and uses `Stack.Protected`: app screens only when signed in (or in demo mode), the `(auth)` group only when signed out, `reset-password` only during password recovery. A loading screen is shown until the stored session is known. Every route must be declared inside a guard. See [docs/PHASE-2-AUTH-PROFILES.md](docs/PHASE-2-AUTH-PROFILES.md).
@@ -60,8 +60,8 @@ dependency resolution, validation (missing dependencies, cycles) and availabilit
 React binds to it with `useSyncExternalStore` (`src/core/modules/hooks.ts`).
 See [MODULES.md](MODULES.md).
 
-User toggles are saved in the settings store (AsyncStorage) as overrides on top of each manifest's
-`defaultEnabled`, and re-applied at launch by `core/bootstrap.ts`.
+Modules are switched for everybody by an admin in the staff panel (`/admin/features`); `core/bootstrap.ts` hands the
+switches of the remote gate to the registry (docs/INFRASTRUCTURE-SEAMS.md §1). People have no switches of their own.
 
 ## Design system
 

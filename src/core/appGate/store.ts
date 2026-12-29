@@ -81,6 +81,15 @@ export function startAppGate(): void {
     })
     .catch(() => {})
     .then(() => refreshAppGate());
+  // Who belongs to the staff sees the games that are being tried: another person on this phone, another answer.
+  let person: string | null | undefined;
+  supabase?.auth.onAuthStateChange((_event, session) => {
+    const now = session?.user.id ?? null;
+    const changed = person !== undefined && person !== now;
+    person = now;
+    // not inside the callback: the client waits for it before it asks anything
+    if (changed) setTimeout(() => void refreshAppGate(), 0);
+  });
   AppState.addEventListener('change', (state) => {
     if (state === 'active' && Date.now() - lastFetchAt > REFRESH_MIN_GAP_MS) void refreshAppGate();
   });

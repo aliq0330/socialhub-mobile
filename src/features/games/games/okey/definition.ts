@@ -5,7 +5,7 @@ export const okeyDefinition: GameDefinition = {
   manifest: {
     id: 'okey', version: '1.0.0', category: 'cards', icon: 'grid-outline', minPlayers: 2, maxPlayers: 4, estimatedMinutes: 20,
     multiplayer: true, teams: false, spectators: true, requiresRealtime: true, requiresVenue: false, hiddenInformation: true, turnBased: true,
-    referee: true, platforms: ['ios', 'android', 'web'], quickBy: 'mode', module: 'okey',
+    referee: true, platforms: ['ios', 'android', 'web'], quickBy: 'mode',
   },
   settings: [
     { key: 'mode', kind: 'choice', options: ['classic', 'e101'], default: 'classic' },

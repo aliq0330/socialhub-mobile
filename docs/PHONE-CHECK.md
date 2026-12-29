@@ -30,4 +30,5 @@ Bu listedekilerin hiçbiri telefonda denenmedi. Yarış oyununun ayrıntılı li
 
 ## 4. Yönetici olarak (2 dakika)
 1. [ ] Ayarlar → Yönetim paneli → Kullanım: sayılar geliyor mu?
-2. [ ] Bir özelliği kapat (`docs/INFRASTRUCTURE-SEAMS.md` §1), uygulamayı arka plana atıp geri aç: o özellik her yerden kayboluyor mu? Sonra geri aç.
+2. [ ] Yönetim paneli → Özellikler: bir bölümü notla kapat. İkinci telefonda uygulamayı bir dakika sonra arka plandan geri aç: bölüm kapandı mı, notun görünüyor mu? Sonra geri aç.
+3. [ ] Özellikler → Oyunlar: bir oyunu "Yalnız ekip" yap. Sende duruyor, ikinci telefonda listeden, mağazadan ve mekândaki masalardan kalkıyor mu? Sonra "Açık" yap.

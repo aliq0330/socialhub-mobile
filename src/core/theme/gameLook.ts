@@ -7,7 +7,7 @@ import { withAlpha } from './glass.ts';
  * without knowing about games. A look is the same in the app's dark and light theme: it belongs to the game, not to the app.
  *
  * Pure data (`node --test` checks that every text colour is readable on its surfaces). Each game keeps its look in its own folder
- * (`games/<id>/look.ts`, `okey/look.ts`). Rules and the list: docs/GAME-LOOKS.md.
+ * (`games/<id>/look.ts`). Rules and the list: docs/GAME-LOOKS.md.
  */
 export type LookArtId = 'curtain' | 'tiles' | 'chalkboard' | 'wind' | 'checkers' | 'felt' | 'scope' | 'fleet' | 'cross' | 'notebook' | 'knight' | 'points' | 'pile' | 'spade' | 'village' | 'easel' | 'balls' | 'links' | 'hoop' | 'rink' | 'pitch' | 'blindfold' | 'lane' | 'storm' | 'megaphone' | 'starship' | 'giantball' | 'balloons' | 'neighbourhood' | 'dodgeball' | 'flames' | 'disguise' | 'skyline' | 'crown' | 'steamer' | 'mask' | 'tulip' | 'discs' | 'hollows' | 'dominoes';
 

@@ -9,6 +9,7 @@ import { Chip, EmptyState, IconButton, LoadingState, Notice, Screen, Segmented, 
 import { BoardList } from '../components/Boards';
 import type { LeaderboardPeriod, LeaderboardScope } from '../engine/types';
 import { useLeaderboard } from '../hooks/gameQueries';
+import { useOffered } from '../hooks/offered';
 import { gameName, personName } from '../labels';
 
 const createStyles = (t: Theme) => ({
@@ -16,18 +17,19 @@ const createStyles = (t: Theme) => ({
   chips: { paddingHorizontal: t.layout.screenPadding, gap: 8 },
 });
 
-const BOARDS = ['trivia', 'word_chain', 'memory', 'okey'] as const;
+const BOARDS: readonly { id: string }[] = [{ id: 'trivia' }, { id: 'word_chain' }, { id: 'memory' }, { id: 'okey' }];
 
 /** Leaderboard computed by the server from `game_results` only (scores no client can write). Okey ranks by wins. */
 export function LeaderboardScreen() {
   const t = useT();
   const styles = useStyles(createStyles);
   const params = useLocalSearchParams<{ game?: string }>();
-  const [gameId, setGameId] = useState<string>(params.game || 'trivia');
+  const open = useOffered(BOARDS).map((b) => b.id);
+  const [gameId, setGameId] = useState<string>(params.game || open[0] || 'trivia');
   const [period, setPeriod] = useState<LeaderboardPeriod>('week');
   const [scope, setScope] = useState<LeaderboardScope>('global');
   const query = useLeaderboard(gameId, period, scope);
-  const boards: string[] = BOARDS.includes(gameId as (typeof BOARDS)[number]) ? [...BOARDS] : [...BOARDS, gameId];
+  const boards: string[] = open.includes(gameId) ? open : [...open, gameId];
   const rows = query.data ?? [];
 
   return (

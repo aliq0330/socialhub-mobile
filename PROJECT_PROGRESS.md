@@ -2605,7 +2605,21 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Doğrulanmayan:** gerçek telefon (hiçbir özellik `DEVICE_TESTED` değil), canlı veritabanı (göçler birleştirmeyle gider), gerçek bildirim, girişli iki kişiyle canlı sohbet kartları.
 - **Sahibin işleri:** telefon denemesi, Apple / Google / Firebase hesapları, işletici adı ve iletişim adresi, avukat, ücretli plan kararı.
 
+## 10hw. Özellikler yönetim panelinde, her oyun ayrı anahtarlı, Okey oyunların içinde (2026-12-29, dal `claude/sweet-meitner-w4l2g3`, sahibin isteği ve birleştirme onayı: "Hepsini tek pr da yap duzgunce ve merge et")
+- **Yönetim > Özellikler** (`/admin/features`): bölümler herkes için açılıp kapanır; kapatmadan önce birlikte kapanacaklar yazılır, isteğe bağlı not kapalı sayfada görünür. Moderatör görür, yalnız yönetici değiştirir; her değişiklik denetim kaydında. Hesap ve Moderasyon kapatılamaz. Ayarlar'daki kişisel modül anahtarları kalktı; o sayfa "Gelişmiş" oldu (3D kalitesi, kullanım verisi, sürüm). Önceden kendi telefonunda modül kapatmış olanlarda o modüller geri açılır.
+- **Oyunlar tek tek** (`/admin/games`, 39 oyun): Açık / Yalnız ekip / Kapalı. Kapalı oyun listelerden, aramadan, gruptan, mağazadan, görevlerden, bilgisayara karşı oyundan ve mekân masalarından kalkar; sunucu da yeni oda, rakip arama ve rövanş açmaz (`game_closed`). Süren maç biter; bekleyen odalar kapanır.
+- **Okey** artık `src/features/games/games/okey/`; `okey` modülü yok. Kurallar, masa, puan ve eşyalar aynı. Hakem paketi yeniden üretildi.
+- **Veritabanı:** `20270305000000_feature_switches.sql` (+ geri alma, `local_feature_switches.py` 52 denetim).
+- **Koşulan testler:** `tsc` temiz; `npm test` 3482 test, 0 hata; çeviri denetimi 70/70; ESLint 0 hata; beş sunucunun tip denetimi temiz; bütün yerel SQL denetimleri geçti; web derlemesinde 37 ekran sayfa hatası olmadan açıldı; gerçek veritabanı ve iki tarayıcıyla `tools/live/switches.mjs` 22/22; Okey masası 3D olarak açıldı.
+- **Durum:** `BACKEND_CONNECTED`. **Doğrulanmadı:** gerçek telefon; canlı projede yönetici olarak anahtar çevirmek (yayından sonra sahibin denemesi: `docs/PHONE-CHECK.md` §4). Güncellenmemiş eski uygulamada kapalı oyun bilgisayara karşı oynanabilir.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz elli sekizinci kayıt)
+- **Görev:** Özellikler yönetim panelinde, oyunlar ayrı anahtarlı, Okey oyunların içinde (bölüm 10hw).
+- **Önemli dosyalar:** `src/core/{appGate,modules}/`, `src/features/moderation/screens/admin/AdminFeaturesScreen.tsx`, `src/features/games/{hooks/offered.tsx,games/okey/}`, `supabase/migrations/20270305000000_feature_switches.sql`, `tools/live/switches.mjs`
+- **Son durum:** Tek PR; sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz elli yedinci kayıt)
 - **Görev:** İncelemede bulunanların hepsini tamamlamak (bölüm 10hv).
 - **Önemli dosyalar:** `src/core/modules/`, `src/features/{notifications/phone,chat,places,moderation}`, `supabase/functions/server-jobs/`, `supabase/migrations/2027030{3,4}000000_*.sql`, `supabase/verification/run_all.mjs`

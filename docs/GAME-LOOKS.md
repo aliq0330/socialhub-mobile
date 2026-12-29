@@ -35,7 +35,7 @@ colours in `colors.gameCards`, picture and name size in `components/coverArt.ts`
 The other arcade games: `games/<id>/look.ts`.
 
 ## How it works
-- A look is **data**: `games/<id>/look.ts` (Okey: `src/features/okey/look.ts`), type `GameLook` in `src/core/theme/gameLook.ts` (colours as `#RRGGBB`, one
+- A look is **data**: `games/<id>/look.ts`, type `GameLook` in `src/core/theme/gameLook.ts` (colours as `#RRGGBB`, one
   typeface, font scale, corner style, artwork id). The single list is `src/features/games/games/looks.ts`; `gameLook(id)` finds one.
 - `GameLookProvider` turns the look into a normal `Theme`, so every shared component inside a game takes the game's colours, corners and title font
   without knowing about it. Screens keep using `useTheme().colors` and `useStyles`. Glass is flat inside a look; the status bar is light.

@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import type { ComponentType, ReactNode } from 'react';
 
+import { gateNote } from '@/core/appGate/engine';
+import { useAppGateStore } from '@/core/appGate/store';
 import { ROUTES } from '@/core/config';
 import { Screen } from '@/shared/components/Screen';
 import { EmptyState } from '@/shared/components/StateViews';
@@ -25,27 +27,31 @@ function describeUnavailable(moduleId: ModuleId): string {
   }
 }
 
+/** Instead of something an admin has closed for now. `note`: whose words it shows (a module id or `game:<id>`), else the usual sentence. `back`: for a page without a header of its own. */
+export function ClosedPage({ note, back = false }: { note: string; back?: boolean }) {
+  const t = useT();
+  const words = useAppGateStore((s) => gateNote(s.config, note));
+  return (
+    <Screen scroll={false} safeTop>
+      <EmptyState icon="lock-closed-outline" title={t('common.appGate.featureOffTitle')} description={words ?? t('common.appGate.featureOffBody')} actionLabel={back ? t('common.shared.back') : undefined} onAction={back ? () => (router.canGoBack() ? router.back() : router.replace(ROUTES.home)) : undefined} />
+    </Screen>
+  );
+}
+
 /** Renders `children` only while `moduleId` is available; otherwise a clear fallback. */
 export function ModuleGate({ moduleId, children }: { moduleId: ModuleId; children: ReactNode }) {
   const t = useT();
   const available = useIsModuleAvailable(moduleId);
   if (available) return <>{children}</>;
-  // Remote kill switch (docs/INFRASTRUCTURE-SEAMS.md): the owner can switch a feature off for everyone without a release.
-  if (moduleRegistry.isSwitchedOff(moduleId)) {
-    return (
-      <Screen scroll={false} safeTop>
-        <EmptyState icon="lock-closed-outline" title={t('common.appGate.featureOffTitle')} description={t('common.appGate.featureOffBody')} />
-      </Screen>
-    );
-  }
+  // An admin can switch a feature off for everyone without a release (docs/INFRASTRUCTURE-SEAMS.md).
+  const by = moduleRegistry.switchedOffBy(moduleId);
+  if (by) return <ClosedPage note={by} />;
   return (
     <Screen scroll={false} safeTop>
       <EmptyState
         icon="lock-closed-outline"
         title={t('home.moduleGate.moduleUnavailable')}
         description={describeUnavailable(moduleId)}
-        actionLabel={t('common.shared.openSettings')}
-        onAction={() => router.push(ROUTES.settings)}
       />
     </Screen>
   );

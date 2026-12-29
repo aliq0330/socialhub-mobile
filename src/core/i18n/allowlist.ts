@@ -75,7 +75,7 @@ export const HARDCODED_TEXT_ALLOWLIST: readonly AllowEntry[] = [
   },
   { pattern: /^src\/features\/games\/games\/subway\/rendering\//, reason: 'GLSL shader source and debug names of the 3D objects of Rüzgâr Kuryeleri; never shown to users.' },
   {
-    pattern: /^src\/features\/okey\/engine\/bots\.ts$/,
+    pattern: /^src\/features\/games\/games\/okey\/engine\/bots\.ts$/,
     reason: 'Okey computer players sit under plain first names, like any other player name (user-generated content, never translated).',
   },
   {

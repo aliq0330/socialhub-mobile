@@ -10,6 +10,7 @@ import { Avatar, Badge, Button, EmptyState, ListGroup, ListRow, LoadingState, No
 import { ResultStage, RewardSummary, type PodiumEntry } from '../components/ResultSummary';
 import { GAME_MANIFESTS } from '../engine/catalog';
 import { useGameReward, useHistoryEntry } from '../hooks/gameQueries';
+import { useIsGameOpen } from '../hooks/offered';
 import { gameName, personName } from '../labels';
 
 /** The result of one finished game, opened from my history. */
@@ -18,6 +19,8 @@ export function GameResultScreen({ sessionId }: { sessionId: string }) {
   const { entry, isPending, error } = useHistoryEntry(sessionId);
   const me = useMyProfile().data;
   const reward = useGameReward(entry ? sessionId : null).data ?? null;
+
+  const again = useIsGameOpen(entry?.gameId ?? '');
 
   if (isPending) return <Screen><LoadingState layout="list" /></Screen>;
   if (!entry) return <Screen>{error ? <Notice tone="error" message={error.message} /> : <EmptyState icon="gamepad" title={t('games.history.notFound')} />}</Screen>;
@@ -39,7 +42,7 @@ export function GameResultScreen({ sessionId }: { sessionId: string }) {
       footer={
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Button label={t('games.results.toLobby')} variant="secondary" flex onPress={() => router.dismissTo(ROUTES.games)} />
-          <Button label={t('games.results.playAgain')} flex onPress={() => router.push(multi ? ROUTES.gameMatch(entry.gameId) : ROUTES.gameNew(entry.gameId))} />
+          {again ? <Button label={t('games.results.playAgain')} flex onPress={() => router.push(multi ? ROUTES.gameMatch(entry.gameId) : ROUTES.gameNew(entry.gameId))} /> : null}
         </View>
       }
     >

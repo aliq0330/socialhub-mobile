@@ -9,7 +9,10 @@ import { useEconomyLabels, useMissionList, useMissionsWaiting, useSyncWorn } fro
 import { Badge, ListGroup, ListRow } from '@/shared/components';
 
 import { GameThumb } from '../components/Covers';
+import { useOffered } from '../hooks/offered';
 import { SHOPS } from './catalog';
+
+const NONE: readonly { gameId: string; count: number }[] = [];
 
 /**
  * The row into a game's store, for pages before a match (game page, lobby, menus). It also reads what I wear in that game, so the skins
@@ -38,7 +41,7 @@ export function ShopEntry({ gameId, bare = false }: { gameId: string; bare?: boo
 export function ReadyMissions({ onLeave, withApp = true }: { onLeave?: () => void; withApp?: boolean }) {
   const t = useT();
   const labels = useEconomyLabels();
-  const waiting = (useMissionsWaiting().data ?? []).filter((w) => w.count > 0 && (withApp || w.gameId !== 'global'));
+  const waiting = useOffered((useMissionsWaiting().data ?? NONE).map((w) => ({ ...w, id: w.gameId }))).filter((w) => w.count > 0 && (withApp || w.gameId !== 'global'));
   if (waiting.length === 0) return null;
   return (
     <ListGroup title={t('gameShop.ready')}>

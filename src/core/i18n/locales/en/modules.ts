@@ -31,10 +31,6 @@ export default {
     description: 'Casual multiplayer games to play with friends and communities.',
     name: 'Games',
   },
-  okey: {
-    description: 'Okey and 101 Okey with real players or computer players.',
-    name: 'Okey',
-  },
   moderation: {
     description: 'Reporting, muting, blocking and restrictions, and the tools of community staff.',
     name: 'Moderation',

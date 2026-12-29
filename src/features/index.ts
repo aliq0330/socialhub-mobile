@@ -13,7 +13,6 @@ import { placesModule } from './places';
 import { mapModule } from './map';
 import { moderationModule } from './moderation';
 import { notificationsModule } from './notifications';
-import { okeyModule } from './okey';
 import { rewardsModule } from './rewards';
 import { socialModule } from './social';
 import { venuesModule } from './venues';
@@ -34,7 +33,6 @@ export const featureModules: readonly FeatureModule[] = [
   communitiesModule,
   eventsModule,
   gamesModule,
-  okeyModule,
   voiceModule,
   videoModule,
   avatarModule,
@@ -86,7 +84,7 @@ export {
   AdminCommunityScreen,
   AdminDemoScreen,
   AdminEconomyScreen,
-  AdminPerfScreen, AdminUsageScreen,
+  AdminPerfScreen, AdminFeaturesScreen, AdminGamesScreen, AdminUsageScreen,
   AdminHomeScreen,
   AdminReportScreen,
   AdminReportsScreen,

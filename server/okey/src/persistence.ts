@@ -1,4 +1,4 @@
-import type { Bank, ChipRefusal, FinishedGame, MoveRecord, Persistence, RoomSnapshot } from '../../../src/features/okey/room/manager.ts';
+import type { Bank, ChipRefusal, FinishedGame, MoveRecord, Persistence, RoomSnapshot } from '../../../src/features/games/games/okey/room/manager.ts';
 
 /**
  * Stores running tables and finished games in Supabase through its REST API with the SERVICE ROLE key. That key is a secret: it

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { compareVersions, decideGate, gatePlatformOf, parseAppGate, parseVersion } from '../engine.ts';
+import { compareVersions, decideGate, gameSwitch, gateNote, gatePlatformOf, isGameOpen, parseAppGate, parseVersion } from '../engine.ts';
 
 const DEFAULT_RAW = {
   version: 1,
@@ -42,6 +42,9 @@ describe('parseAppGate', () => {
       maintenance: false,
       minVersion: { ios: '0.0.0', android: '0.0.0', web: '0.0.0' },
       disabledFeatures: [],
+      games: {},
+      notes: {},
+      staff: false,
       storeUrl: {},
     });
   });
@@ -116,5 +119,32 @@ describe('kill switch and platform', () => {
     assert.equal(gatePlatformOf('android'), 'android');
     assert.equal(gatePlatformOf('web'), 'web');
     assert.equal(gatePlatformOf('windows'), 'web');
+  });
+});
+
+describe('games', () => {
+  const raw = { games: { okey: 'staff', word_chain: 'off', chess: 'on', ludo: 'maybe', 'Bad id': 'off' }, notes: { map: ' Bakımda ', 'game:okey': 'Deneniyor', x: 5, 'a b': 'no', ludo: '  ' } };
+
+  it('open, only for the staff, closed; anything odd is open', () => {
+    const all = parseAppGate(raw);
+    assert.deepEqual(all?.games, { okey: 'staff', word_chain: 'off' });
+    assert.deepEqual(['okey', 'word_chain', 'chess', 'ludo', 'unknown'].map((id) => isGameOpen(all, id)), [false, false, true, true, true]);
+    const staff = parseAppGate({ ...raw, staff: true });
+    assert.deepEqual(['okey', 'word_chain'].map((id) => isGameOpen(staff, id)), [true, false]);
+    assert.equal(gameSwitch(staff, 'okey'), 'staff');
+    assert.equal(parseAppGate({ staff: 'true' })?.staff, false);
+  });
+
+  it('without a config, or with an unreadable one, every game is open', () => {
+    assert.equal(isGameOpen(null, 'okey'), true);
+    for (const games of [null, 'off', ['okey'], 5]) assert.equal(isGameOpen(parseAppGate({ games }), 'okey'), true);
+  });
+
+  it('notes are read as they are meant and cut', () => {
+    const c = parseAppGate(raw);
+    assert.deepEqual(c?.notes, { map: 'Bakımda', 'game:okey': 'Deneniyor' });
+    assert.equal(gateNote(c, 'game:okey'), 'Deneniyor');
+    assert.equal(gateNote(c, 'home'), null);
+    assert.equal(parseAppGate({ notes: { map: 'x'.repeat(500) } })?.notes.map?.length, 200);
   });
 });

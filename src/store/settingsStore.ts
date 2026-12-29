@@ -13,8 +13,6 @@ export const viewQuality = (q: GraphicsQuality): Exclude<GraphicsQuality, 'veryl
 
 interface SettingsState {
   themePreference: ThemePreference;
-  /** Explicit user choices that override each module's `defaultEnabled`. */
-  moduleOverrides: Record<string, boolean>;
   /** Anonymous usage analytics (docs/ANALYTICS_SPECIFICATION.md). On by default; the person can switch it off in Settings. */
   analyticsEnabled: boolean;
   graphicsQuality: GraphicsQuality;
@@ -24,8 +22,6 @@ interface SettingsState {
   /** iOS only: real UIKit tab bar and sheets (Liquid Glass drawn by the system). Off by default; read once at start (docs/LIQUID-GLASS.md). */
   nativeUi: boolean;
   setThemePreference: (preference: ThemePreference) => void;
-  setModuleOverride: (moduleId: string, enabled: boolean) => void;
-  clearModuleOverrides: () => void;
   setAnalyticsEnabled: (enabled: boolean) => void;
   setGraphicsQuality: (quality: GraphicsQuality) => void;
   setGlassSetting: (setting: GlassSetting) => void;
@@ -37,16 +33,12 @@ export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
       themePreference: 'dark',
-      moduleOverrides: {},
       analyticsEnabled: true,
       graphicsQuality: 'auto',
       glassSetting: 'auto',
       glassIntensity: 'regular',
       nativeUi: false,
       setThemePreference: (themePreference) => set({ themePreference }),
-      setModuleOverride: (moduleId, enabled) =>
-        set((state) => ({ moduleOverrides: { ...state.moduleOverrides, [moduleId]: enabled } })),
-      clearModuleOverrides: () => set({ moduleOverrides: {} }),
       setAnalyticsEnabled: (analyticsEnabled) => set({ analyticsEnabled }),
       setGraphicsQuality: (graphicsQuality) => set({ graphicsQuality }),
       setGlassSetting: (glassSetting) => set({ glassSetting }),
@@ -58,7 +50,6 @@ export const useSettingsStore = create<SettingsState>()(
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
         themePreference: state.themePreference,
-        moduleOverrides: state.moduleOverrides,
         analyticsEnabled: state.analyticsEnabled,
         graphicsQuality: state.graphicsQuality,
         glassSetting: state.glassSetting,

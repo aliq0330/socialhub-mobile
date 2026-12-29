@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 
 import { en } from '../../../../core/i18n/locales/en/index.ts';
 import { tr } from '../../../../core/i18n/locales/tr/index.ts';
-import { CLOTHS, RACKS, TILE_LOOKS } from '../../../okey/public.ts';
+import { CLOTHS, RACKS, TILE_LOOKS } from '../../games/okey/skins.ts';
 import * as backgammon from '../../games/backgammon/skins.ts';
 import * as batak from '../../games/batak/skins.ts';
 import * as battleship from '../../games/battleship/skins.ts';

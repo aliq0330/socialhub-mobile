@@ -1,6 +1,6 @@
-import { botAction } from '../../src/features/okey/engine/bots.ts';
-import { seededRng } from '../../src/features/okey/engine/tiles.ts';
-import type { ServerMsg, StateMsg } from '../../src/features/okey/room/protocol.ts';
+import { botAction } from '../../src/features/games/games/okey/engine/bots.ts';
+import { seededRng } from '../../src/features/games/games/okey/engine/tiles.ts';
+import type { ServerMsg, StateMsg } from '../../src/features/games/games/okey/room/protocol.ts';
 
 /**
  * One independent Okey client process for tools/okey/live-match.mjs: its own WebSocket, only the public protocol, and its own
