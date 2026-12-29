@@ -28,7 +28,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | Faz 5 (yol haritası: Chat) | Realtime Messaging, Group Chats & Communities | **REVIEW** (PR [#15](https://github.com/aliq0330/socialhub-mobile/pull/15), birleştirilmedi) | DM, grup, topluluk, kanal, medya, makbuz, Realtime, uygulama içi bildirim kutusu. 3 migration canlıya elle uygulandı; yerel SQL 376/376, canlı çok kullanıcılı 147/147 (4 kullanıcı, tek makine). **Cihazda denenmedi; push gönderimi yok; sesli kanal yalnızca altyapı.** `docs/PHASE-5-CHAT-COMMUNITIES.md` |
 | Avatar Creator 3D | Gerçek erkek/kadın temel model, morph target'lı vücut/yüz, modüler gardırop, 12 kategorili oluşturucu | **MERGED** (PR [#20](https://github.com/aliq0330/socialhub-mobile/pull/20), sahibinin açık onayı "işlemi bitirince merge et"; CI yeşil; Deploy yeşil: migration uygulandı, EAS `preview` güncellemesi `45e5012e-1366-4636-a3bc-9f7eac222c08`) | `UI_ONLY` (3D) / `BACKEND_CONNECTED` (kayıt; canlıda uçtan uca denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | Avatar Creator düzeltmeleri + Web sitesi | Bilinen sorunların giderilmesi (bel, sakal boyutu, çil/ben, iris, ela/kehribar, cinsiyet değişimi yarışı) ve uygulamanın Expo web derlemesi olarak GitHub Pages'te yayınlanması | **MERGED** (PR [#22](https://github.com/aliq0330/socialhub-mobile/pull/22), sahibinin açık onayı "Sonra merge et"; CI, Deploy, Web yeşil) | Web sitesi `UI_ONLY` (yerel Chromium'da denendi). **Pages adresi henüz 404: sahibinin Pages ayarı gerekiyor** (bölüm 10d). **Telefonda ve Safari'de denenmedi.** `docs/WEB.md` |
-| **Avatarların baştan yenilenmesi (bölüm 10hm)** | Vücut, eller, yüz, saç, kıyafet, gelinlik ve takımlar, oluşturma ekranı, modellerin internetten inmesi | **REVIEW** (2026-12-29, dal `claude/awesome-fermat-ho0mrb`, birleştirme onayı görevle verildi) — `CODE_COMPLETE`, `WEB_TESTED` | **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
+| **Avatarların baştan yenilenmesi (bölüm 10hm)** | Vücut, eller, yüz, saç, kıyafet, gelinlik ve takımlar, oluşturma ekranı, modellerin internetten inmesi | **PR #258, testler geçince birleşir** (2026-12-29, dal `claude/awesome-fermat-ho0mrb`, birleştirme onayı görevle verildi) — `CODE_COMPLETE`, `WEB_TESTED` | **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatarlar: yalnız Meshy erkek + kadın (bölüm 10bd)** | Sahibin iki Meshy modeli oluşturma ekranında ve 3D odalarda tek avatar; diğer tüm avatar/karakter modelleri ve animasyonlar kaldırıldı | **MERGED** (PR [#94](https://github.com/aliq0330/socialhub-mobile/pull/94), 2026-12-16; birleşme sonrası CI/Web/Deploy başarılı) | `UI_ONLY` (3D, masaüstü Chromium'da görüldü) / `BACKEND_CONNECTED` (kayıt, bu değişiklikte canlıda denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatar kıyafeti: kadın bej örgü üst (bölüm 10be)** | Meshy gömleği kadının gövdesine uydurulup iskelete bağlandı; oluşturucuda "Kıyafet" seçimi, kayıt belgesine `top`; üretim betiği `tools/avatars/fit_garment.py` | **IN_PROGRESS** (2026-12-16, dal `claude/peaceful-gauss-wyovje`) | `UI_ONLY` (masaüstü Chromium). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatar görünümü baştan: tek parça başlar, yumuşak kıyafetler, hareket eden pelerin (bölüm 10di)** | Yüzdeki soluk renk, kulak kirleri ve birleşme izleri giderildi; bütün kıyafetler yumuşatıldı; pelerinler vücutla hareket ediyor; erkeğin omuzları düzeltildi | **MERGED** (2026-12-22, PR [#161](https://github.com/aliq0330/socialhub-mobile/pull/161)) — `CODE_COMPLETE`, telefonda denenmedi |
@@ -2520,13 +2520,13 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Tarih:** 2026-12-29 (yüz kırk sekizinci kayıt)
 - **Görev:** Avatarların baştan yenilenmesi (bölüm 10hm).
 - **Önemli dosyalar:** `assets/avatars/`, `tools/avatars/{body,modern,hair,heads,polish}/`, `src/features/avatar/creator3d/`, `src/core/online/`, `server/files/`
-- **Son durum:** sahibin birleştirme onayı var; telefonda deneme bekliyor.
+- **Son durum:** PR #258; sahibin birleştirme onayı var, GitHub testleri geçince birleşir. Telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırk altıncı kayıt)
 - **Görev:** Kafe, öteki mekânlara örnek: barista, üç ışık, sesler, kamera, oyundan dönüş (bölüm 10hk).
 - **Önemli dosyalar:** `src/features/places/{engine/barista.ts,components/useBarista.tsx,hooks/useCafeSound.ts}`, `src/shared/venue/camera.ts`, `src/features/world/rendering/three/{ThreeWorldView.tsx,crewThings.ts}`, `src/features/games/exit.ts`, `tools/venues/{scenes/cafe.py,hours.py,chalk.py}`, `tools/avatars/build_staff.py`, `tools/live/cafe.mjs`
-- **Son durum:** sahibin birleştirme onayı var; telefonda deneme bekliyor.
+- **Son durum:** PR #258; sahibin birleştirme onayı var, GitHub testleri geçince birleşir. Telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırk beşinci kayıt)
@@ -2556,7 +2556,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Tarih:** 2026-12-28 (yüz kırk birinci kayıt)
 - **Görev:** Odadan ayrılmak ve odayı kapatmak (bölüm 10he).
 - **Önemli dosyalar:** `src/features/world/{screens/WorldScreen.tsx,components/LeaveSheet.tsx,engine/leaving.ts,store/worldSessionStore.ts}`, `supabase/migrations/20270227000000_leave_or_close.sql`, `tools/live/leaving.mjs`
-- **Son durum:** sahibin birleştirme onayı var; telefonda deneme bekliyor.
+- **Son durum:** PR #258; sahibin birleştirme onayı var, GitHub testleri geçince birleşir. Telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırkıncı kayıt)
