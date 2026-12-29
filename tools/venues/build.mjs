@@ -22,7 +22,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = path.join(ROOT, 'assets/venues');
 const MODELS = path.join(OUT, 'models');
 const [bake, models, ...only] = process.argv.slice(2);
-const FILES = ['cafe', 'cinema-hall', 'wedding-registry-office', 'game-arcade', 'nightclub', 'concert-arena', 'restaurant', 'park', 'stadium', 'shopping-mall', 'beach', 'hotel-lobby', 'home', 'courtroom', 'festival', 'park-evening', 'cafe-sunset', 'cafe-evening'];
+const FILES = ['cafe', 'cinema-hall', 'wedding-registry-office', 'game-arcade', 'nightclub', 'home', 'cafe-sunset', 'cafe-evening'];
 /** The same place in another light: its furniture and seats are the ones of the day. */
 const OTHER_LIGHT = /-(evening|sunset)$/;
 const mod = (id) => id.replaceAll('-', '_');
