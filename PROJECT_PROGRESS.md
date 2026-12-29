@@ -2460,7 +2460,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bulgu:** `couple_of`, bağ puanı, bildirimler ve hareketler hazır; eksik olan istek/onay tablosu, iki avatarlı profil sahnesi ve duruş tablosu. İki avatar tek sahnede masaüstü Chromium'da mevcut hareketlerle çizildi (telefonda ölçülmedi). El ele ve kolu omuza atma için hareket yok.
 
 ## 10hg. Profil sayfası düzeni ve iki avatarın birlikte görünmesi (2026-12-28, dal `claude/affectionate-cray-5nwjzv`, sahibin kararı: "İki öneri bana uyuyor ... profil resmi ise 3. ... yap ve merge et")
-- **Durum:** PR #254 birleşti; web ve Expo Go yayını çıktı (güncelleme `3fc758f9`). **Migration canlıya henüz gitmedi:** Deploy işinde `database-plan` ve `games`, GitHub makinesi depoyu indirirken takılıp 10 dakikalık süreyi doldurdu; `pair_home` canlıda yok (PGRST202), uygulama bu yüzden "Birlikte görün"ü gizliyor. Oturumun yeniden çalıştırma yetkisi yok (403): Actions → Deploy → "Re-run failed jobs" gerekiyor. Telefonda **denenmedi**.
+- **Durum:** PR #254 birleşti; web ve Expo Go yayını çıktı. Migration 2026-12-29'da canlıya uygulandı: ilk Deploy işi GitHub makinesi depoyu indirirken takılınca yarım kaldı, PR #255'in Deploy işi (52413761563) onu da uyguladı; `pair_home`, `pair_friends`, `pair_end` canlıda var ve girişsiz erişimi reddediyor (42501). Telefonda **denenmedi**.
 - **Profil sayfası (kendi ve başkası):** arkada profil resminin bulanık renkleri, 3D avatar, altında ortada çerçeveli profil resmi, isim, yazı, rozetler, tek şeritte üç sayı. Fotoğraf yoksa temanın duvarı.
 - **Birlikte görünme:** istek ve kabul; en az 200 birliktelik puanı, nişanlı ya da evli; aynı anda tek kişi; duruş ve duvar ilişkiye göre; o an giyilen kıyafetle. Biri kapatınca, arkadaşlık, nişan ya da evlilik bitince kendiliğinden kalkar. Kurallar: RULES.md M.8, belge `docs/PROFILE-PAIRS.md`.
 - **Veritabanı:** `20270228000000_profile_pairs.sql` + geri alma + `local_profile_pairs.py`: yerel Postgres 16'da 47 geçti, 0 kaldı.
@@ -2495,7 +2495,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Tarih:** 2026-12-28 (yüz kırk üçüncü kayıt)
 - **Görev:** Profil sayfası düzeni ve iki avatarın birlikte görünmesi (bölüm 10hg).
 - **Önemli dosyalar:** `src/features/avatar/pair/`, `src/shared/components/{ProfileHero,ProfileHead,StatCell}.tsx`, `supabase/migrations/20270228000000_profile_pairs.sql`
-- **Son durum:** profil düzeni yayında; migration'ın canlıya gitmesi ve telefonda deneme bekliyor.
+- **Son durum:** yayında (veritabanı dahil); telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırk ikinci kayıt)
