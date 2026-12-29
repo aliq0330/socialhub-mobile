@@ -2559,7 +2559,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Tarih:** 2026-12-29 (yüz elli ikinci kayıt)
 - **Görev:** Takım elbiseyle kel kafadaki delik, imzada kalemin tutuluşu, gelinin parmakları (bölüm 10hq).
 - **Önemli dosyalar:** `tools/avatars/body/pen.py`, `assets/avatars/pairs.glb`, `tools/avatars/modern/build.py`, `assets/avatars/clothes/male_top_groom_suit.glb`, `src/features/avatar/creator3d/__tests__/faceModels.test.ts`
-- **Son durum:** sahibin birleştirme onayı var, GitHub testleri geçince birleşir. Telefonda deneme bekliyor.
+- **Son durum:** `MERGED` (PR #262, 2026-12-29), yayınlandı. Telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz elli birinci kayıt)
