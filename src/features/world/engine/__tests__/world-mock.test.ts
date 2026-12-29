@@ -468,6 +468,14 @@ describe('room events that end the session', () => {
   });
 });
 
+/** Chance that is the same in every run. */
+const seeded = (n: number) => () => {
+  n = (n + 0x6d2b79f5) | 0;
+  let t = Math.imul(n ^ (n >>> 15), 1 | n);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
 describe('room manager rules', () => {
   it('a failed join keeps the current room (full, wrong password, banned, missing)', async () => {
     const backend = new MockRoomBackend();
@@ -545,17 +553,23 @@ describe('room manager rules', () => {
   });
 
   it('latency, jitter and packet loss degrade smoothness but not correctness', async () => {
-    const s = new Sim({ latencyMs: 120, jitterMs: 80, loss: 0.2, random: Math.random });
-    const a = await s.enter('alice');
-    await s.enter('bob', { roomId: 'room-1' });
-    await s.run(1500);
-    a.setInput({ dx: 1, dz: 0 });
-    await s.run(3000);
-    a.setInput({ dx: 0, dz: 0 });
-    await s.run(2500);
-    const truth = a.getRenderState().self;
-    const seen = s.others('bob').find((p) => p.userId === 'alice')!;
-    assert.ok(Math.hypot(seen.x - truth.x, seen.z - truth.z) < 1.0, 'converges to the true position after stopping');
+    // many networks, always the same ones (one drawn by chance failed about once in a hundred runs): 66, 75 and 143 lose the last packets of the walk
+    const bad: number[] = [];
+    const seeds = Array.from({ length: 150 }, (_, i) => i + 1);
+    for (const seed of seeds) {
+      const s = new Sim({ latencyMs: 120, jitterMs: 80, loss: 0.2, random: seeded(seed) });
+      const a = await s.enter('alice');
+      await s.enter('bob', { roomId: 'room-1' });
+      await s.run(1500);
+      a.setInput({ dx: 1, dz: 0 });
+      await s.run(3000);
+      a.setInput({ dx: 0, dz: 0 });
+      await s.run(2500);
+      const truth = a.getRenderState().self;
+      const seen = s.others('bob').find((p) => p.userId === 'alice')!;
+      if (Math.hypot(seen.x - truth.x, seen.z - truth.z) >= 1.0) bad.push(seed);
+    }
+    assert.deepEqual(bad, [], 'converges to the true position after stopping');
   });
 });
 

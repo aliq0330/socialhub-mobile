@@ -27,6 +27,8 @@ Fixed interval (default 250 ms, configurable, floor 33 ms), change detection (po
 keep-alive every 10 s, immediate send on sit/stand/emote. Numbers are quantised to 2 decimals. `seq` increases per packet; `epoch` is the
 join time, so a rejoin always outranks the old session.
 
+Coming to rest (stopping, sitting down) is said once more half a second later (`REST_AGAIN_MS`): when the last packets of a walk are lost, others would see the walker a metre off until the next keep-alive.
+
 ## Receiver
 
 Drops: malformed, own echo, not in presence ("ghost"), older epoch, repeated/older `seq`, non-finite numbers, out of bounds,

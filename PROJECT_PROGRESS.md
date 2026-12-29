@@ -2553,6 +2553,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Gelinin parmakları:** üç uzun elbise, iki rengiyle altısı, el eteğin yanında dururken onu da "eteğin altında" sayıp parmakların bir bölümünü gizliyordu. Düzeltildi; yeni test her kıyafeti dener (ninja eldivenli olduğu için hariç), eski gelinlikle kalıyor, yenisiyle geçiyor.
 - **Gelinliğin göğsü:** astar yer yer kumaşın önüne geçip köşeli açık lekeler yapıyordu; kumaşın altına alındı. Koltuk altı kenarında çok yakından bir iki nokta kalabilir.
 - **Doğrulama:** `npm test` 3412/3412, `tsc`, i18n, lint (0 hata), stüdyo 32/32, migration denetimi temiz; tören sahnesinin içinden gelin ve damat, kalemi alırken, yazarken ve bırakırken çizilip bakıldı. `IMPLEMENTED`, telefonda denenmedi.
+- **Yan bulgu (GitHub denetimi düşürdü):** kayıplı ağda yürüyüşün son mesajları kaybolursa kişi başkasının ekranında 10-20 saniye bir metre yanlış yerde kalıyordu (benzetimde 4000'de 37). Durunca son yer yarım saniye sonra bir kez daha gönderiliyor (`world/engine/sync.ts`); testi artık rastgele değil, 150 sabit ağla çalışıyor.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-29 (yüz elli ikinci kayıt)
