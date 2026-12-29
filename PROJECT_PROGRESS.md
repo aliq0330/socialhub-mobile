@@ -2578,8 +2578,8 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Bulunan 2, bildirilmeyen bağımlılıklar:** 14 modül, manifestinde yazmadığı bir modülü kullanıyor (`games`: account, moderation, voice, avatar, world, okey; `social`: moderation, venues, chat, account ...). Bunu denetleyen test yok. Dokuz modül (okey, moderation, voice, world, friends, chat, games, rewards, avatar) içe aktarmada tek bir döngü.
 - **Bulunan 3, etkisiz düğme:** Ayarlar > Özellikler'de `okey` kapatılınca Okey oyunu kapanmıyor.
 - **Bulunan 4, bildirimler sohbete bağlı:** zil ve bildirim sayfası `chat` modülünde; sohbet (ya da arkadaşlar) kapanınca ev, nikâh, oyun daveti bildirimleri de görünmez olur. `notifications` modülü iskelet; 45 türlük metin listesini uygulama kullanmıyor, sohbetin kendi listesi kullanılıyor.
-- **Doğrulama:** `tsc` temiz; `npm test` kapsamı 3420/3420 + stüdyo testleri; `i18n:check` ve göç denetimi geçti; ESLint 0 hata, 748 uyarı; CI'da olmayan 14 SQL betiği yerel Postgres 16'da 1855/1855; tüm göçlerden sonra 170 tablonun hepsinde RLS açık, SECURITY DEFINER fonksiyonların hepsinde `search_path` var, anon yalnız 3 fonksiyonu çalıştırabiliyor. Web derlemesi demo kipinde 37 ekranda konsol hatası vermedi. Canlı sunucular (oda, oyun, okey, masa, ses) yanıt verdi.
-- **Doğrulanmayan:** canlı veritabanının içi (yönetim erişimi yok), girişli hesapla ekranlar, telefon. 32 yerel SQL betiği CI'da çalışmıyor.
+- **Doğrulama:** `tsc` temiz; `npm test` kapsamı 3420/3420 + stüdyo testleri; `i18n:check` ve göç denetimi geçti; ESLint (`src`, `app`) 0 hata, 748 uyarı; CI'da olmayan 14 SQL betiği yerel Postgres 16'da 1855/1855; tüm göçlerden sonra 170 tablonun hepsinde RLS açık, SECURITY DEFINER fonksiyonların hepsinde `search_path` var, anon yalnız 3 fonksiyonu çalıştırabiliyor. Web derlemesi demo kipinde 37 ekranda konsol hatası vermedi. Canlı sunucular (oda, oyun, okey, masa, ses) yanıt verdi.
+- **Doğrulanmayan:** canlı veritabanının içi (yönetim erişimi yok), girişli hesapla ekranlar, telefon. 34 yerel SQL betiği CI'da çalışmıyor.
 - **Açık:** düzeltmeler sahibin onayını bekliyor.
 
 ## 11. Son güncelleme
