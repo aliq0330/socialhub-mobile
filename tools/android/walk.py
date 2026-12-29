@@ -59,6 +59,37 @@ def alive():
     return bool(adb('shell', 'pidof', APP).strip())
 
 
+def boot():
+    """Another one after the phone itself restarted; empty while it is not there."""
+    return adb('shell', 'cat', '/proc/sys/kernel/random/boot_id').strip()
+
+
+def awake():
+    """Waits until a phone that restarted is ready again."""
+    end = time.time() + 300
+    while time.time() < end:
+        if boot() and adb('shell', 'getprop', 'sys.boot_completed').strip() == '1' and APP in adb('shell', 'pm', 'list', 'packages', APP):
+            time.sleep(20)
+            return
+        time.sleep(3)
+    sys.exit('the phone did not come back after it restarted')
+
+
+def visit(name, out):
+    """A phone that restarts (its kernel stopped) says nothing about the app: that place is tried once more, and the report says so. Twice at one place is broken."""
+    before = boot()
+    result = open_place(name, out)
+    if result['ok'] or boot() == before:
+        return result
+    log = out / f'{name.replace(":", "-")}.log'
+    log.rename(log.with_suffix('.restart.log'))
+    awake()
+    before = boot()
+    result = open_place(name, out)
+    result['why'] = '; '.join(filter(None, ['the phone itself restarted, tried again', result['why'], '' if boot() == before else 'and it restarted here again']))
+    return result
+
+
 def tap(pattern, seconds):
     end = time.time() + seconds
     seen = []
@@ -92,7 +123,7 @@ def flat(image):
     return max(n for n, _ in middle.quantize(16).getcolors()) / 4096
 
 
-def visit(name, out):
+def open_place(name, out):
     kind, _, which = name.partition(':')
     file = out / f'{name.replace(":", "-")}.png'
     adb('shell', 'am', 'force-stop', APP)
