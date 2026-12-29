@@ -2572,7 +2572,23 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Doğrulama:** `tsc` temiz; `npm test` 3384/3384 (güncel ana dalla birleşik); `i18n:check` geçti; kaynak kodda ESLint 0 hata; göç denetimi geçti (yeni göç yok). Canlı yerel deneme: kulüp 11/11; kafe bütün bölümleriyle iki koşuda geçti. İlk kafe koşularında deneme betiği, kişi masanın yanında belirince takıldı (belirme yeri kişi numarasından gelir); betik düzeltildi, uygulama doğruydu.
 - **Kanıtlanmadı:** çökme kaydı yok; kapanmanın bellekten olduğu güçlü olasılık, kesin değil. Kare hızı ve ısınma telefonda ölçülmedi. `DEVICE_TESTED` değil.
 
+## 10ht. Sokakta gerçek gündüz ve gece (2026-12-29, dal `claude/kind-fermat-8ofdd4`, sahibin isteği ve birleştirme onayı: "Tamam hazırlar önerilerle merge et sonra")
+- **Neden:** ana sayfadaki sokağın açık teması gecenin açık renklisiydi: gökte ay, yanan lambalar, akşam ışığında evler.
+- **Karar:** açık tema hep gündüz (sabah, öğlen, akşamüstü), koyu tema hep gece (alacakaranlık, gece); saat yalnız havayı değiştirir (`engine/sky.ts`). Tema varsayılanı koyudur; sokağın günle kendiliğinden dönmesi için tema "sistem" olmalı.
+- **Gündüz:** güneş, bulutlar, kuş sürüsü, lambada serçe (dokununca uçar, döner), kelebekler, sönük lambalar; evler gün ışığında yeniden çizildi. Evde olanın kapısı ve perdeleri açık, bacası olan evde duman; olmayanın kapısı kapalı, perdesi çekili.
+- **Gece:** kraterli ay, göz kırpan yıldızlar, kayan yıldız, baykuş (göz kırpar, başını çevirir, dokununca öter ve kanat açar), pervaneler, ateş böcekleri, uzak binalarda sönüp yanan pencereler; Catpa 23-05 arası uyur.
+- **Dosya:** 110 yeni resim, `assets/street` 1,35 MB'tan 2,9 MB'a çıktı; iki ses 15 KB. Hepsi kendi yapımız (`tools/street/`).
+- **Sınır:** bacası olmayan evlerde duman yok; kendi konağının cam kapısı açık çizilemiyor, yalnız perdeleri açılır.
+- **Doğrulama:** `tsc` temiz; `npm test` 3456/3456; `i18n:check` geçti; değişen klasörlerde ESLint 0 hata. Web derlemesi, örnek arkadaşlarla (geçici kopyada, sunucusuz), telefon boyutunda: beş saat, dört ev türü, baykuş ve serçeye dokunma.
+- **Denenmedi:** telefonda hiç açılmadı; akıcılık, ısınma ve seslerin kulağa gelişi bilinmiyor. `DEVICE_TESTED` değil.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz elli beşinci kayıt)
+- **Görev:** Ana sayfadaki sokakta gerçek gündüz ve gece (bölüm 10ht).
+- **Önemli dosyalar:** `src/features/map/street/`, `src/features/map/engine/sky.ts`, `assets/street/`, `tools/street/`, `docs/HOME-STREET.md`
+- **Son durum:** sahibin birleştirme onayı var, GitHub testleri geçince birleşir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz elli dördüncü kayıt)
 - **Görev:** Kulüpteki kapanma, mekânlarda kasma ve ısınma (bölüm 10hs).
 - **Önemli dosyalar:** `src/features/world/hooks/{screenPace,useWorldEngine}.ts`, `src/features/world/screens/WorldScreen.tsx`, `src/features/world/rendering/three/{ThreeWorldView.tsx,quality.ts}`, `tools/live/weight.mjs`

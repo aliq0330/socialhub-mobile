@@ -15,12 +15,16 @@ import { StickerView } from '@/features/chat';
 import { useFriendPlaces } from '@/features/friends';
 import { Avatar, Button, Icon, Notice, Text } from '@/shared/components';
 
+import { isDay, isLate, skyHour } from '../engine/sky';
 import { TALL, placeAt, placesOf, streetSize, whereIs, type StreetPlace } from '../engine/street';
 import { useStreet } from '../hooks/useStreet';
+import { useAwake, useHour, useStreetClock } from './clock';
 import { STREET_PICTURES } from './pictures';
 import { StreetHouse } from './StreetHouse';
+import { StreetGarden, StreetLamp, TownWindows } from './StreetLife';
 import { PANEL_HEIGHT, StreetPanel } from './StreetPanel';
 import { StreetPeople, type StreetScene } from './StreetPeople';
+import { StreetSky } from './StreetSky';
 
 /** Heights in points: the row of the app's name, the faces, the pavement, and the gap between a house's lower edge and the pavement. */
 const NAME = 62;
@@ -30,9 +34,8 @@ const PAVEMENT = 60;
 const BAR = 106;
 /** The far town is a picture of this size that repeats; it moves this much slower than the street. */
 const TOWN = { w: 1200, h: 300, shown: 0.62, slow: 0.22 };
-const STARS = [[8, 30, 2], [22, 66, 3], [37, 18, 2], [47, 88, 2], [58, 42, 3], [71, 12, 2], [79, 96, 2], [90, 58, 3], [14, 150, 2], [33, 190, 3], [64, 168, 2], [93, 205, 2]] as const;
 
-/** Opening of the Home tab: my street. My house, my friends' houses, their lights, and me walking from door to door (docs/HOME-STREET.md). */
+/** Opening of the Home tab: my street. My house, my friends' houses, who is in, the sky of the hour with what flies in it, and me walking from door to door (docs/HOME-STREET.md). */
 export function HomeStreet() {
   const t = useT();
   const { colors, isDark } = useTheme();
@@ -43,6 +46,10 @@ export function HomeStreet() {
   const { street, me, focused, failed, retry } = useStreet();
   const venues = useFriendPlaces();
   const inView = useHomeInView();
+  const time = useHour(focused);
+  const hour = skyHour(isDark, time);
+  const day = isDay(hour);
+  const clock = useStreetClock(useAwake(focused, still, inView));
 
   const { step, side, metre } = streetSize(width, height - insets.top - insets.bottom - NAME - FACES - PAVEMENT - PANEL_HEIGHT - 16 - BAR);
   const places = useMemo<StreetPlace[]>(() => (street ? placesOf(street) : []), [street]);
@@ -104,6 +111,7 @@ export function HomeStreet() {
     width,
     metre,
     still,
+    hour,
   };
   // with nobody to draw there is no 3D view at all
   const people3d = focused && !no3d && street !== undefined && (mine !== null || theirs !== null);
@@ -113,14 +121,14 @@ export function HomeStreet() {
 
   const top = insets.top + NAME;
   const sceneHeight = PAVEMENT + step * TALL;
-  const { sky, orb, star, town, ground, joint, kerb, pole, lamp } = colors.street;
+  const { sky, town, panes, ground, joint, kerb } = colors.street[hour];
   const short = (name: string) => name.trim().split(/\s+/)[0] ?? name;
   const length = side * 2 + step * Math.max(1, count);
 
   return (
     <View style={{ backgroundColor: colors.background }}>
       <LinearGradient colors={sky} style={{ paddingTop: top }}>
-        {isDark ? STARS.map(([x, y, s]) => <View key={`${x}`} style={{ position: 'absolute', left: `${x}%`, top: y + insets.top * 0.5, width: s, height: s, borderRadius: s, backgroundColor: star, opacity: 0.7 }} />) : null}
+        <StreetSky hour={hour} clock={clock} width={width} top={top + FACES} height={sceneHeight - PAVEMENT} />
 
         <ScrollView ref={faces} horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t('map.street.faces')} style={{ height: FACES, flexGrow: 0, zIndex: 2 }} contentContainerStyle={{ paddingHorizontal: 14, gap: 6 }}>
           {places.map((p, i) => {
@@ -157,13 +165,13 @@ export function HomeStreet() {
         </ScrollView>
 
         <View style={{ height: sceneHeight }}>
-          <View pointerEvents="none" style={{ position: 'absolute', right: 34, top: 14, width: 44, height: 44, borderRadius: 22, backgroundColor: orb, boxShadow: `0 0 34px 6px ${withAlpha(orb, 0.35)}` }} />
           <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: PAVEMENT, height: TOWN.h * TOWN.shown, overflow: 'hidden' }}>
             <Animated.View style={{ flexDirection: 'row', transform: [{ translateX: Animated.multiply(moved, -TOWN.slow) }] }}>
               {Array.from({ length: Math.ceil((width + length * TOWN.slow) / (TOWN.w * TOWN.shown)) }, (_, i) => (
                 <View key={i} style={{ width: TOWN.w * TOWN.shown, height: TOWN.h * TOWN.shown }}>
                   <Image source={STREET_PICTURES.town} style={{ position: 'absolute', width: '100%', height: '100%', tintColor: town }} />
-                  <Image source={STREET_PICTURES.panes} style={{ position: 'absolute', width: '100%', height: '100%', tintColor: lamp, opacity: isDark ? 0.75 : 0.6 }} />
+                  <Image source={STREET_PICTURES.panes} style={{ position: 'absolute', width: '100%', height: '100%', tintColor: panes, opacity: 0.75 }} />
+                  <TownWindows clock={clock}><Image source={STREET_PICTURES.panes_awake} style={{ position: 'absolute', width: '100%', height: '100%', tintColor: panes, opacity: day ? 0 : 0.75 }} /></TownWindows>
                 </View>
               ))}
             </Animated.View>
@@ -198,6 +206,8 @@ export function HomeStreet() {
                       id={f?.id ?? me.userId}
                       step={step}
                       lit={state === 'home'}
+                      hour={hour}
+                      clock={clock}
                       label={f ? t('map.street.house', { name: f.name }) : p.kind === 'me' ? t('map.street.mine') : t('map.street.invite')}
                       note={state === 'out' ? venue!.here : undefined}
                       face={face}
@@ -208,14 +218,14 @@ export function HomeStreet() {
               );
             })}
             {places.map((p, i) => (
-              <View key={`l${i}`} pointerEvents="none" style={{ position: 'absolute', left: side + i * step - 13, bottom: PAVEMENT * 0.52, width: 26, alignItems: 'center' }}>
-                <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: lamp, boxShadow: `0 0 22px 7px ${withAlpha(lamp, 0.4)}` }} />
-                <View style={{ width: 4, height: 128, backgroundColor: pole }} />
+              <View key={`l${i}`} pointerEvents="box-none" style={{ position: 'absolute', left: side + i * step - 13, bottom: PAVEMENT * 0.52 }}>
+                <StreetLamp hour={hour} clock={clock} animal={i % 3 === 0 && Math.abs(i - at) < 3} near={i === at || i === at + 1} />
               </View>
             ))}
+            {here ? <View pointerEvents="none" style={{ position: 'absolute', left: side + at * step, bottom: PAVEMENT }}><StreetGarden hour={hour} clock={clock} step={step} /></View> : null}
             {street && (street.friends.length === 0 || at < 2) ? (
               <View pointerEvents="none" style={{ position: 'absolute', left: side + step * 0.72, bottom: PAVEMENT * 0.36 }}>
-                <StickerView id={street.friends.length ? 'hello' : 'sleep'} size={84} loops={still ? 0 : -1} />
+                <StickerView id={!street.friends.length || isLate(hour, time) ? 'sleep' : hour === 'morning' ? 'morning' : 'hello'} size={84} loops={still ? 0 : -1} />
               </View>
             ) : null}
           </Animated.ScrollView>
@@ -235,7 +245,7 @@ export function HomeStreet() {
         {places.map((p, i) => <View key={i} style={{ width: i === at ? 18 : 6, height: 6, borderRadius: 3, backgroundColor: i === at ? colors.primaryInk : colors.borderStrong }} />)}
       </View>
       {here ? (
-        <StreetPanel place={here} where={friend ? venues[friend.id] : undefined} homesOn={homesOn} me={me.userId} />
+        <StreetPanel place={here} where={friend ? venues[friend.id] : undefined} homesOn={homesOn} me={me.userId} day={day} />
       ) : failed ? (
         <View style={{ padding: 16, gap: 10 }}>
           <Notice tone="error" message={t('map.street.failed')} />

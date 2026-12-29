@@ -7,6 +7,7 @@ import { fetchStreet } from '../../services/streetService.ts';
 import { MOST_FLOORS } from '../buildings.ts';
 import { ROOFS, STYLE_IDS } from '../land.ts';
 import { actAt, floorBand, gait, keepPlaces, pictureOf, placeAt, placesOf, STREET_FRIENDS, streetOf, streetSize, whereIs, type StreetFriend } from '../street.ts';
+import { chimneyOf, isDay, isLate, skyHour } from '../sky.ts';
 
 const row = (id: string, more: Record<string, unknown> = {}) => ({ id, username: `u_${id}`, name: `User ${id}`, avatar: null, online: true, built: true, can_visit: false, can_knock: true, people: 0, ...more });
 const friend = (id: string, more: Record<string, unknown> = {}): StreetFriend => streetOf({ friends: [row(id, more)] }).friends[0]!;
@@ -63,8 +64,8 @@ describe('the street: pictures', () => {
   const names = [...made.matchAll(/ {2}(\w+): require\('..\/..\/..\/..\/(.+?)'\)/g)];
   it('every home the map knows has its picture and its light', () => {
     const known = new Set(names.map((m) => m[1]));
-    const need = new Set(['free', 'town', 'panes']);
-    const look = (more: Record<string, unknown>) => Object.values(pictureOf(friend('a', more), 'a')).forEach((n) => need.add(n));
+    const need = new Set(['free', 'free_day', 'town', 'panes', 'panes_awake', 'owl', 'sparrow', 'bird', 'butterfly', 'moon', 'glow', 'cloud_0', 'cloud_1', 'cloud_2']);
+    const look = (more: Record<string, unknown>) => [false, true].forEach((day) => Object.values(pictureOf(friend('a', more), 'a', day)).forEach((n) => need.add(n)));
     for (const style of STYLE_IDS) for (let roof = 0; roof < ROOFS.length; roof++) look({ style, roof });
     for (const top of [0, 1, 2]) look({ style: 'own', top });
     look({ style: 'own', storeys: 2 });
@@ -75,7 +76,7 @@ describe('the street: pictures', () => {
   });
   it('the files are there and nothing else is', () => {
     for (const m of names) assert.ok(existsSync(m[2]!), m[2]);
-    assert.equal(readdirSync('assets/street').length, names.length);
+    assert.equal(readdirSync('assets/street').filter((f) => f.endsWith('.webp')).length, names.length);
   });
   it('somebody without a place on the map always has the same cottage', () => {
     assert.deepEqual(pictureOf(friend('zeynep'), 'zeynep'), pictureOf(friend('zeynep'), 'zeynep'));
@@ -90,6 +91,31 @@ describe('the street: pictures', () => {
         below = b.to;
       }
     }
+  });
+});
+
+describe('the street: its sky', () => {
+  const hours = Array.from({ length: 24 }, (_, h) => h);
+  it('the light theme is always day, the dark one always night', () => {
+    for (const h of hours) assert.deepEqual([isDay(skyHour(false, h)), isDay(skyHour(true, h))], [true, false], String(h));
+    assert.deepEqual([7, 13, 19].map((h) => skyHour(false, h)), ['morning', 'noon', 'golden']);
+    assert.deepEqual([6, 13, 19, 23].map((h) => skyHour(true, h)), ['dusk', 'night', 'dusk', 'night']);
+  });
+  it('Catpa sleeps only late at night', () => {
+    assert.deepEqual(hours.filter((h) => isLate(skyHour(true, h), h)), [0, 1, 2, 3, 4, 23]);
+    assert.ok(hours.every((h) => !isLate(skyHour(false, h), h)));
+  });
+  it('by day another picture of the same house, and the open door instead of the light', () => {
+    assert.deepEqual(pictureOf(friend('a', { style: 'castle', roof: 4 }), 'a', true), { house: 'castle_4_day', light: 'castle_in' });
+    assert.deepEqual(pictureOf(friend('a', { style: 'castle', roof: 4 }), 'a'), { house: 'castle_4', light: 'castle_lit' });
+  });
+  it('smoke only where there is a chimney, and inside the picture', () => {
+    for (const s of STYLE_IDS) {
+      const c = chimneyOf(`${s}_0_day`);
+      assert.equal(!!c, ['cottage', 'tower', 'lighthouse'].includes(s), s);
+      if (c) assert.ok(c.x > 0.5 && c.x < 0.9 && c.y > 0.3 && c.y < 0.7);
+    }
+    assert.equal(chimneyOf('flats_3_day'), null);
   });
 });
 
