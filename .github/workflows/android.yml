@@ -57,8 +57,8 @@ jobs:
         if: steps.built.outputs.cache-hit != 'true'
         run: |
           cd android
-          # Expo's template shrinks the code (R8) and thereby removes the constructor of expo-gl's view: every 3D screen closed the app. Expo Go is not shrunk.
-          ./gradlew app:assembleRelease -Pandroid.enableMinifyInReleaseBuilds=false -Pandroid.enableShrinkResourcesInReleaseBuilds=false -PreactNativeArchitectures=x86_64 -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g" --no-daemon --console=plain
+          # Shrinking (R8) is off through app.json (expo-build-properties), as in a store build: with it every 3D screen closed the app.
+          ./gradlew app:assembleRelease -PreactNativeArchitectures=x86_64 -Dorg.gradle.jvmargs="-Xmx5g -XX:MaxMetaspaceSize=1g" --no-daemon --console=plain
           mv app/build/outputs/apk/release/app-release.apk ..
       - uses: actions/upload-artifact@v4
         with:

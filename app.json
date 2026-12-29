@@ -96,6 +96,15 @@
           "microphonePermission": "Catpa uses the microphone when you talk to other players in a room and when you record a voice message.",
           "cameraPermission": "Catpa uses the camera when you take a photo or a video for a post or a chat."
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false,
+            "enableShrinkResourcesInReleaseBuilds": false
+          }
+        }
       ]
     ],
     "extra": {
