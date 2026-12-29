@@ -86,6 +86,9 @@ export const HEADBALL_PACKS: readonly PackRef[] = [
 /** assets/games/<game>: everything of the game but its sounds */
 export const GAME_PACKS = {
   balloons: [require('../../../assets/packs/game-balloons.bin')],
+  balloonscandy: [require('../../../assets/packs/game-balloonscandy.bin')],
+  balloonspirate: [require('../../../assets/packs/game-balloonspirate.bin')],
+  balloonsspace: [require('../../../assets/packs/game-balloonsspace.bin')],
   cards: [require('../../../assets/packs/game-cards.bin')],
   chess: [require('../../../assets/packs/game-chess.bin')],
   copsrobbers: [require('../../../assets/packs/game-copsrobbers.bin')],

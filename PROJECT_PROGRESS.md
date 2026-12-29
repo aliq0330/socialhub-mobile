@@ -2627,7 +2627,22 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Testler:** GitHub'da ara sıra kırmızı dönen iki denetimin sebebi bulundu: `rate_limit` test veritabanının 100 bağlantısından 90'ını alıyor, aynı anda çalışan `social_posts` beğenisi reddediliyordu (yerelde aynı hata üretildi); `together` hız ölçüyor ve kalabalıkta yavaşlıyordu. `run_all.mjs` ikisini sonda tek başına çalıştırır; sınırlar aynı.
 - **Durum:** `BACKEND_CONNECTED`. Tarayıcıda örnek sohbetlerle denendi, telefonda denenmedi.
 
+## 10hz. Balon Savaşı: beş mod, dört arena (2026-12-29, dal `claude/kind-bell-0huxyr`, sahibin isteği ve birleştirme onayı: "Tamam hepsini tek seferse eksiksiz ve kusursuz ... yap ve bitirince merge et")
+- **Modlar** (`engine/modes.ts`): Takım savaşı, Kral balon, Hayatta kalma, Balon kapmaca, Dev balon. Kral balon, Balon kapmaca ve Dev balonda düşen elenmez, birkaç saniye sonra döner. Kurallar oda ayarında, "Nasıl oynanır"da ve oyunda ipucu olarak yazar; üstte her modun kendi göstergesi var. Bilgisayar her modu amacına göre oynar.
+- **Arenalar** (`engine/maps.ts`; her biri ayrı paket): Gökyüzü Adaları; Şeker Dünyası (jöle, dönen lolipop), Korsan Filosu (halatlar, gülleler), Uzay İstasyonu (az ağırlık, enerji halkaları). Oda ayarından seçilir ya da "Sürpriz". Hepsi Blender'da bu depodaki betiklerle yapıldı (`tools/games/balloons/`), ışığı pişirildi; dışarıdan model yok, para harcanmadı.
+- **Düzeltmeler:** kural metni; balon patlayınca beden irkilir; yavaşken yürüyüş, hızlıyken koşu; ilk adaların zeminindeki siyah halkalar; korsan gemisinde kutlama sahnesi küpeştenin arkasında kalıyordu.
+- **Eski telefon:** Düşük kalitede adalar seyrek üçgenle, uzaktakiler daha da seyrek çizilir (`thinIndex`, renk sınırı korunur): en ağır arena 148 bin üçgen (sınır 150 bin).
+- **Veritabanı:** `20270308000000_games_wave18.sql` + geri alma; yalnız oda ayarlarının listesi değişir. Modu ve arenası yazılmamış eski oda eskisi gibi oynanır.
+- **Çalıştırılan denetimler:** `npm test` 3542/3542, `tsc` temiz, ESLint 0 hata, çeviri denetimi, 99 göç; `run_all.mjs` hepsi geçti (mod denetimi 16/16); hakem 72/72 ve platform 83/83; canlı sunucuda ikişer maç (Node ve Cloudflare sürümü); tarayıcıda 4 arena ve 5 mod, yatay ve dikey, Otomatik ve Düşük, maç sonu ve sonuç sayfası.
+- **Durum:** `TESTED`, `BACKEND_CONNECTED`. **Denenmedi:** telefonda akıcılık ve dokunma hissi, gerçek kişilerle maç, modların kişiler arasındaki dengesi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz altmış birinci kayıt)
+- **Görev:** Balon Savaşı'na beş mod ve üç yeni arena (bölüm 10hz).
+- **Önemli dosyalar:** `src/features/games/games/balloons/{engine,view}/`, `tools/games/balloons/`, `assets/games/balloons{,candy,pirate,space}/`, `supabase/migrations/20270308000000_games_wave18.sql`, `docs/BALLOONS.md`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz altmışıncı kayıt)
 - **Görev:** Bağlantı yerine adı, silinen son mesaj, raptiye ve çark simgesi (bölüm 10hy).
 - **Önemli dosyalar:** `src/shared/utils/appLinks.ts`, `src/shared/hooks/useAppLinkWords.ts`, `src/features/chat/components/ConversationRow.tsx`, `src/shared/components/glyphs.ts`, `supabase/migrations/20270307000000_chat_deleted_last.sql`

@@ -31,10 +31,11 @@ import { personName } from '../../labels';
 import type { GameViewProps } from '../types';
 
 import { BTN } from './engine/body';
+import { mapOf, modeOf, type MapId, type ModeId } from './engine/maps';
 import { balloonsSim, SEATS } from './engine/sim';
 import { balloonsKit } from './kit';
 import { BALLOONS, BURSTS, DROPS, GUNS, SKIES, TEAMS, TEAM_INK, TRAILS, pick } from './skins';
-import { clockText, digest } from './view/hud';
+import { clockText, digest, type BalloonsHud } from './view/hud';
 import { buildBalloons, type Moment } from './view/scene';
 import { useControls } from './view/useControls';
 
@@ -42,6 +43,9 @@ const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background, overflow: 'hidden' as const },
   fill: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0 },
   bar: { position: 'absolute' as const, left: 0, right: 0, top: 0, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 8 },
+  goal: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingHorizontal: 12, height: 30, borderRadius: 15, backgroundColor: withAlpha(t.colors.background, 0.85) },
+  track: { height: 12, borderRadius: 6, overflow: 'hidden' as const, backgroundColor: withAlpha(t.colors.text, 0.16), borderWidth: 1.5, borderColor: 'transparent' },
+  gate: { width: 6, height: 20, borderRadius: 3 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.7) },
   board: { flexDirection: 'row' as const, alignItems: 'stretch' as const, height: 48, borderRadius: 14, overflow: 'hidden' as const, backgroundColor: withAlpha(t.colors.background, 0.88) },
   side: { minWidth: 58, paddingHorizontal: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
@@ -70,6 +74,8 @@ const createStyles = (t: Theme) => ({
   dot: { width: 14, height: 14, borderRadius: 7 },
 });
 
+/** The giant balloon: the colour of the scene (`view/aims.ts`). */
+const GIANT_TONE = '#FF4F7B';
 /** Names of the players the computer plays. */
 const BOTS = ['bot1', 'bot2', 'bot3', 'bot4', 'bot5', 'bot6', 'bot7', 'bot8'] as const;
 
@@ -119,6 +125,60 @@ function Finder({ sos, w, h, top }: { sos: SharedValue<number[]>; w: number; h: 
   );
 }
 
+/** What to do now, by the way to play; every third of a minute what the arena itself can do. */
+function hintFor(g: BalloonsHud, team: number, t: ReturnType<typeof useT>): string {
+  const turn = Math.floor(g.left / 9) % 3;
+  if (turn === 2 && g.map === 'pirate') return t('arcade.balloons.hintRope');
+  if (turn === 2 && g.map === 'space') return t('arcade.balloons.hintRing');
+  if (turn === 1) return t('arcade.balloons.hint');
+  if (g.mode === 'king') return t(g.goal?.hold === team ? 'arcade.balloons.hintKingHold' : 'arcade.balloons.hintKing');
+  return t(g.mode === 'survival' ? 'arcade.balloons.hintSurvival' : g.mode === 'steal' ? 'arcade.balloons.hintSteal' : g.mode === 'giant' ? 'arcade.balloons.hintGiant' : 'arcade.balloons.hint');
+}
+
+/** What is played for, under the board: how long each team held the king's balloon, what it brought home, where the giant one hangs. */
+function Goal({ g, wide }: { g: BalloonsHud; wide: boolean }) {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const { colors } = useTheme();
+  const q = g.goal;
+  if (!q) return null;
+  const w = wide ? 96 : 84;
+  const label = g.mode === 'giant' ? t('arcade.balloons.barGiant', { side: t(q.at < 0 ? 'arcade.balloons.halfYellow' : 'arcade.balloons.halfPurple') }) : t(g.mode === 'king' ? 'arcade.balloons.barKing' : 'arcade.balloons.barSteal', { a: Math.floor(q.a), b: Math.floor(q.b), need: q.need });
+  if (g.mode === 'giant') return (
+    <View style={styles.goal} accessible accessibilityLabel={label}>
+      <View style={[styles.gate, { backgroundColor: TEAMS[0] }]} />
+      <View style={[styles.track, { width: w * 2 }]}>
+        <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${50 + q.at * 2.5}%`, backgroundColor: withAlpha(TEAMS[0], 0.55) }} />
+        <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: `${50 - q.at * 2.5}%`, backgroundColor: withAlpha(TEAMS[1], 0.7) }} />
+      </View>
+      <View style={[styles.gate, { backgroundColor: TEAMS[1] }]} />
+      <View style={{ position: 'absolute', left: 22 + w + (q.at / 20) * w - 11, top: 2 }}><GiantIcon /></View>
+    </View>
+  );
+  const side = (n: 0 | 1) => {
+    const have = n === 0 ? q.a : q.b;
+    const holds = q.hold === n;
+    if (g.mode === 'steal') return <View key={n} style={{ flexDirection: n === 0 ? 'row-reverse' : 'row', gap: 1, width: w, alignItems: 'center' }}>{Array.from({ length: q.need }, (_, i) => <Svg key={i} width={22} height={26} viewBox="0 0 22 26"><Path d="M11 22c-6 -4 -8 -7 -8 -11a8 8 0 0 1 16 0c0 4 -2 7 -8 11zM9 25h4l-2 -3z" fill={i < have ? DROPS[n === 0 ? 1 : 0] : withAlpha(colors.text, 0.14)} stroke={i < have ? TEAM_INK[n] : withAlpha(colors.text, 0.35)} strokeWidth={1.6} /></Svg>)}</View>;
+    return (
+      <View key={n} style={{ flexDirection: n === 0 ? 'row' : 'row-reverse', alignItems: 'center', gap: 6 }}>
+        <Text variant="bodyStrong" style={{ width: 24, textAlign: n === 0 ? 'right' : 'left', color: TEAM_INK[n], fontVariant: ['tabular-nums'] }}>{Math.floor(have)}</Text>
+        <View style={[styles.track, { width: w }, holds ? { borderColor: colors.text } : null]}><View style={{ position: 'absolute', top: 0, bottom: 0, ...(n === 0 ? { right: 0 } : { left: 0 }), width: `${Math.min(100, (have / q.need) * 100)}%`, backgroundColor: TEAMS[n] }} /></View>
+      </View>
+    );
+  };
+  return (
+    <View style={styles.goal} accessible accessibilityLabel={label}>
+      {side(0)}
+      {g.mode === 'king' ? <Svg width={30} height={24} viewBox="0 0 30 24"><Path d="M3 20L1.5 7l7 5L15 2l6.5 10l7 -5L27 20z" fill={q.hold === 0 || q.hold === 1 ? TEAMS[q.hold] : q.hold === 2 ? colors.danger : colors.warning} stroke={colors.text} strokeWidth={1.4} strokeLinejoin="round" /></Svg> : <Icon name="home" size={18} color={colors.text} />}
+      {side(1)}
+    </View>
+  );
+}
+function GiantIcon() {
+  const { colors } = useTheme();
+  return <Svg width={22} height={26} viewBox="0 0 22 26"><Path d="M11 23c-7 -5 -9 -8 -9 -12a9 9 0 0 1 18 0c0 4 -2 7 -9 12z" fill={GIANT_TONE} stroke={colors.text} strokeWidth={1.8} /></Svg>;
+}
+
 /** The avatar of every seat; seats without a person get a look of their own. `null` = still asking. */
 function useCrew(ids: readonly (string | null)[], seats: number): AvatarCreatorConfig[] | null {
   const q = [
@@ -149,8 +209,12 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
   // The match begins on its side; the picture is built once the phone has turned.
   const read = useOptionsRead('balloons');
   const turned = useTurned(!read ? null : options.hold === 'wide' && !fitting);
-  const { hud, frame } = useParty(balloonsSim, { snapshot, session, playing, act }, '', digest);
   const trying = useTryingSlot('balloons');
+  // arena and way to play are known before the first word from the server (`engine/maps.ts`); a match on this phone draws its own surprise
+  const own_ = useRef(`${Date.now()}`);
+  const [map, mode] = useMemo((): [MapId, ModeId] => (trying ? ['isles', 'team'] : [mapOf({ ...snapshot.room.settings, match: session.id === 'local' ? own_.current : session.id }), modeOf(snapshot.room.settings)]), [trying, session.id]); // eslint-disable-line react-hooks/exhaustive-deps -- the rules of one match
+  const played = useMemo(() => (session.id === 'local' ? { ...snapshot, room: { ...snapshot.room, settings: { ...snapshot.room.settings, map } } } : snapshot), [snapshot, session.id, map]);
+  const { hud, frame } = useParty(balloonsSim, { snapshot: played, session, playing, act }, '', digest);
   const seat = me ? session.players.findIndex((p) => p.id === me) : -1;
   const name = useCallback((n: number): string => { const p = session.players[n]; return p ? (p.id === me ? t('games.results.you') : personName(p)) : t(`arcade.balloons.${BOTS[n % 8]!}`); }, [session.players, me, t]);
   const g = hud.game;
@@ -204,9 +268,23 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
       else if (kind === 'got') { audio.play('power', { volume: loud }); if (mine) { feel('good'); say('g', t('arcade.balloons.gift'), colors.success, 1200, t('arcade.balloons.giftLine')); } }
       else if (kind === 'crack') audio.play('sand', { volume: Math.max(0.25, near(x, y, z, 70)), rate: 0.7 });
       else if (kind === 'storm') { audio.play('gong'); feel('hit'); say('w', t('arcade.balloons.storm'), colors.warning, 2200, t('arcade.balloons.stormLine')); }
-      else if (kind === 'out') { audio.play('splash', { volume: onMe ? 1 : 0.55 }); if (onMe) { feel('bad'); say('o', t('arcade.balloons.out'), colors.danger, 1600, t('arcade.balloons.outLine')); } }
-      else if (kind === 'go') { audio.play('whistle', { volume: 0.7 }); say('n', t('arcade.balloons.go'), colors.primary, 700); }
-      else if (kind === 'round') { const good = v.me === -1 || v.team[v.me] === n; audio.play(good ? 'roar' : 'cheer', { volume: good ? 1 : 0.4 }); feel(good ? 'good' : 'bad'); say('x', n === -1 ? t('arcade.balloons.roundNone') : t(n === 0 ? 'arcade.balloons.roundYellow' : 'arcade.balloons.roundPurple'), n === -1 ? colors.text : TEAMS[n]!, 2600, `${v.wins[0]} : ${v.wins[1]}`); }
+      else if (kind === 'out') { audio.play('splash', { volume: onMe ? 1 : 0.55 }); if (onMe) { feel('bad'); if (v.back > 0) say('o', t('arcade.balloons.comeBack'), colors.danger, 1300, t('arcade.balloons.comeBackLine')); else say('o', t('arcade.balloons.out'), colors.danger, 1600, t('arcade.balloons.outLine')); } }
+      else if (kind === 'go') { audio.play('whistle', { volume: 0.7 }); say('n', t('arcade.balloons.go'), colors.primary, 900, t(`arcade.balloons.aim_${v.mode}`)); }
+      else if (kind === 'crown') { if (n > 1) audio.play('tick', { volume: 0.6 }); else { const good = v.me === -1 || v.team[v.me] === n; audio.play(good ? 'perfect' : 'gong', { volume: 0.7 }); say('k', t(n === 0 ? 'arcade.balloons.crownYellow' : 'arcade.balloons.crownPurple'), TEAMS[n]!, 1000); } }
+      else if (kind === 'stole') { if (mine) { audio.play('power'); feel('good'); say('c', t('arcade.balloons.stole'), colors.success, 1300, t('arcade.balloons.stoleLine')); } else if (v.me !== -1 && v.team[v.me] === n) { audio.play('alarmbell', { volume: 0.7 }); say('c', t('arcade.balloons.robbed'), colors.danger, 1200); } else audio.play('grab', { volume: 0.6 }); }
+      else if (kind === 'spill') { audio.play('flutter', { volume: loud }); if (mine) { feel('bad'); say('c', t('arcade.balloons.spill'), colors.warning, 1100); } }
+      else if (kind === 'home') { if (v.me === -1 || v.team[v.me] === n) audio.play('glasschime', { volume: 0.7 }); if (mine) { feel('good'); say('c', t('arcade.balloons.home'), colors.success, 1100); } }
+      else if (kind === 'brought') { const t_ = v.team[who] ?? 0; const good = v.me === -1 || v.team[v.me] === t_; audio.play(good ? 'cheer' : 'gong', { volume: 0.8 }); if (mine) feel('good'); say('c', t('arcade.balloons.brought'), TEAMS[t_]!, 1400, `${v.aim.got[0]} : ${v.aim.got[1]}`); }
+      else if (kind === 'bump') { audio.play('thump', { volume: Math.min(1, 0.25 + n * 0.12) * loud, rate: 0.75 + Math.random() * 0.1 }); if (mine) feel('tap'); }
+      else if (kind === 'goal') audio.play('whistle');
+      else if (kind === 'back') { if (mine) { audio.play('launch', { volume: 0.6 }); feel('pick'); } }
+      else if (kind === 'filled') { if (mine) { audio.play('power', { volume: 0.6 }); feel('pick'); } }
+      else if (kind === 'swept') { audio.play('bonk', { volume: mine ? 1 : loud * 0.7 }); if (mine) { feel('heavy'); say('p', t('arcade.balloons.swept'), colors.warning, 1000); } }
+      else if (kind === 'pulse') { audio.play('boom', { volume: loud * 0.8, rate: 1.6 }); if (mine) { feel('heavy'); say('p', t('arcade.balloons.pulse'), colors.info, 1000); } }
+      else if (kind === 'ring') { audio.play('launch', { volume: loud, rate: 1.35 }); if (mine) feel('good'); }
+      else if (kind === 'ride') { audio.play('grapple', { volume: loud, rate: 1.2 }); if (mine) feel('pick'); }
+      else if (kind === 'bounce') { audio.play('bounce', { volume: loud, rate: 0.8 }); if (mine) feel('tap'); }
+      else if (kind === 'round') { const good = v.me === -1 || v.team[v.me] === n; audio.play(good ? 'roar' : 'cheer', { volume: good ? 1 : 0.4 }); feel(good ? 'good' : 'bad'); const goal = fresh.some((e) => e[1] === 'goal'); say('x', n === -1 ? t('arcade.balloons.roundNone') : t(goal ? (n === 0 ? 'arcade.balloons.goalYellow' : 'arcade.balloons.goalPurple') : n === 0 ? 'arcade.balloons.roundYellow' : 'arcade.balloons.roundPurple'), n === -1 ? colors.text : TEAMS[n]!, 2600, `${v.wins[0]} : ${v.wins[1]}`); }
     }
     if (o && o.g && v.ph === 'play' && Math.hypot(o.vx, o.vz) > 3) { if (v.k < steps.current) steps.current = v.k; if (v.k - steps.current >= 9) { steps.current = v.k; audio.play('footstep', { volume: 0.18, rate: 0.95 + Math.random() * 0.15 }); } }
   };
@@ -228,10 +306,11 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
     feel(good ? 'good' : 'hit');
   }, [ended]); // eslint-disable-line react-hooks/exhaustive-deps -- once at the end
 
-  const shape = [options.camera, options.guide, options.trails, options.shake, options.balloon ?? 'plain', options.gun ?? 'classic', options.sky ?? 'day', options.burst ?? 'team', options.trail ?? 'none', motion, crew !== null, trying ?? ''].map(String).join('|');
+  const shape = [options.camera, options.guide, options.trails, options.shake, options.balloon ?? 'plain', options.gun ?? 'classic', options.sky ?? 'day', options.burst ?? 'team', options.trail ?? 'none', motion, crew !== null, trying ?? '', map, mode].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [camera, guide, trails, shake, balloon, gun, sky, burst, trail, , , tried] = shape.split('|');
+    const [camera, guide, trails, shake, balloon, gun, sky, burst, trail, , , tried, place, way] = shape.split('|');
     return buildBalloons(renderer, quality, {
+      map: place as MapId, mode: way as ModeId,
       balloon: pick(BALLOONS, balloon), gun: pick(GUNS, gun), sky: pick(SKIES, sky), burst: pick(BURSTS, burst), trail: pick(TRAILS, trail),
       camera: camera as 'near', guide: guide === 'true', trails: trails === 'true', shake: shake === 'true', motion, crew: crew ?? [], mine: seat, show: tried ? (tried as 'balloon') : null,
     }, controls.look, { frame: (dt, input) => now.current.frame(dt, input), input: () => now.current.read(), moment: (m) => now.current.moment(m) });
@@ -257,10 +336,10 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
   const title = won === -1 ? t('games.results.draw') : seat === -1 ? t(won === 0 ? 'arcade.balloons.yellowWon' : 'arcade.balloons.purpleWon') : t(team === won ? 'games.results.youWon' : 'arcade.balloons.lost');
   const pops = g && ph === 'play' ? g : null;
   const hint = !plays || !pops ? null
-    : pops.out ? t('arcade.balloons.watching')
+    : pops.back > 0 ? null : pops.out ? t('arcade.balloons.watching')
       : pops.held ? t('arcade.balloons.hintHeld') : pops.holds ? t('arcade.balloons.hintHolds') : pops.help ? t('arcade.balloons.hintHelp')
-        : gust === 0 ? t('arcade.balloons.wind') : !options.hints ? null
-          : pops.n === 0 ? t('arcade.balloons.hintNone') : !pops.ground ? t('arcade.balloons.hintAir') : t('arcade.balloons.hint');
+        : pops.outside ? t('arcade.balloons.ringLeft') : gust === 0 ? t('arcade.balloons.wind') : pops.ride ? t('arcade.balloons.ride') : pops.load ? t('arcade.balloons.hintCarry') : !options.hints ? null
+          : pops.n === 0 ? t('arcade.balloons.hintNone') : !pops.ground ? t('arcade.balloons.hintAir') : hintFor(pops, team, t);
 
   const flat = colors.surfaceRaised;
   const pad = (bit: number, icon: 'hand-left' | 'balloon' | 'chevron-up-circle' | 'locate' | 'arrow-up', label: string, long: string, k: number, on: boolean, tone: string, ink: string, fill?: number) => (
@@ -289,7 +368,7 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
     <View style={styles.root} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setSpace((s) => (s?.width === width && s.height === height ? s : { width, height })); }}>
       {fitting ? null : <StatusBar hidden={wide} />}
       <View style={styles.fill}>
-        {crew && read && turned ? <Stage3D key={shape} ref={stage} build={build} options={options} label={t('arcade.balloons.sceneLabel', { a: g ? standing(0) : 4, b: g ? standing(1) : 4 })} onReady={() => stage.current?.wake()} lively /> : null}
+        {crew && read && turned ? <Stage3D key={shape} ref={stage} build={build} options={options} label={t('arcade.balloons.sceneLabel', { place: t(`arcade.balloons.map_${map}`), a: g ? standing(0) : 4, b: g ? standing(1) : 4 })} onReady={() => stage.current?.wake()} lively /> : null}
       </View>
       {plays ? <GestureDetector gesture={gaze}><View style={styles.fill} collapsable={false} accessibilityLabel={t('arcade.balloons.lookName')} /></GestureDetector> : null}
       {options.names && g && !trying ? <View style={styles.fill} pointerEvents="none">{Array.from({ length: SEATS }, (_, i) => <Tag key={i} i={i} text={name(i)} color={TEAM_INK[g.team[i] ?? 0]!} places={places} w={win.width} h={win.height} />)}</View> : null}
@@ -313,7 +392,7 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
       <View style={[styles.bar, { paddingTop: top, paddingHorizontal: side }]} pointerEvents="box-none">
         <StageClose onLeave={onLeave} color={colors.text} background={withAlpha(colors.background, 0.7)} />
         {g && !trying ? (
-          <View style={styles.board} pointerEvents="none" accessible accessibilityLabel={`${t('arcade.balloons.yellow')} ${g.wins[0]}, ${t('arcade.balloons.standing', { count: standing(0) })}. ${t('arcade.balloons.purple')} ${g.wins[1]}, ${t('arcade.balloons.standing', { count: standing(1) })}. ${g.storm ? t('arcade.balloons.storm') : t('games.play.timeLeft', { count: g.left })}`}>
+          <View style={styles.board} pointerEvents="none" accessible accessibilityLabel={`${t('arcade.balloons.yellow')} ${g.wins[0]}, ${t('arcade.balloons.standing', { count: standing(0) })}. ${t('arcade.balloons.purple')} ${g.wins[1]}, ${t('arcade.balloons.standing', { count: standing(1) })}. ${g.storm ? t(g.goal ? 'arcade.balloons.overtime' : 'arcade.balloons.storm') : t('games.play.timeLeft', { count: g.left })}`}>
             {[0, 1].flatMap((n) => {
               const box = (
                 <View key={n} style={[styles.side, { backgroundColor: withAlpha(TEAMS[n]!, n === 0 ? 0.12 : 0.26) }]}>
@@ -323,7 +402,7 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
               );
               const mid = (
                 <View key="t" style={[styles.time, wide ? null : { minWidth: 66, paddingHorizontal: 4 }]}>
-                  <Text variant={g.storm ? 'captionStrong' : 'heading'} numberOfLines={1} adjustsFontSizeToFit style={{ color: g.storm ? colors.warning : g.left <= 10 ? colors.danger : colors.text, fontVariant: ['tabular-nums'], lineHeight: 24 }}>{g.storm ? t('arcade.balloons.stormShort') : clockText(g.left)}</Text>
+                  <Text variant={g.storm ? 'captionStrong' : 'heading'} numberOfLines={1} adjustsFontSizeToFit style={{ color: g.storm ? colors.warning : g.left <= 10 ? colors.danger : colors.text, fontVariant: ['tabular-nums'], lineHeight: 24 }}>{g.storm ? t(g.goal ? 'arcade.balloons.overtime' : 'arcade.balloons.stormShort') : clockText(g.left)}</Text>
                   <View style={styles.wins}>{[0, 1].flatMap((q) => Array.from({ length: g.need }, (_, i) => <View key={`${q}${i}`} style={[styles.win, { borderColor: TEAM_INK[q], backgroundColor: (q === 0 ? i >= g.need - g.wins[0] : i < g.wins[1]) ? TEAMS[q] : 'transparent' }, q === 1 && i === 0 ? { marginLeft: 6 } : null]} />))}</View>
                 </View>
               );
@@ -336,6 +415,7 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
 
       <View style={{ position: 'absolute', left: 0, right: 0, top: top + 54, alignItems: 'center', gap: 6 }} pointerEvents="none">
         <StageNotice error={null} connection={connection} watching={!playing && !over} />
+        {g?.goal && !trying && !ended && ph !== 'intro' ? <Goal g={g} wide={wide} /> : null}
         {hint && !call ? <View style={styles.pill}><Text variant={options.bigText ? 'bodyStrong' : 'captionStrong'} style={styles.center}>{hint}</Text></View> : null}
       </View>
       {trying ? null : <ArenaWait hud={{ status: hud.status, count, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.balloons.others')} motion={motion} />}
@@ -344,8 +424,15 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
         <View style={[styles.over, { bottom: bottom + (wide ? 12 : 60) }]} pointerEvents="none">
           <View style={[styles.sign, { borderColor: TEAMS[team] }]}>
             <Text variant="heading" style={{ color: TEAM_INK[team] }}>{t(team === 0 ? 'arcade.balloons.youYellow' : 'arcade.balloons.youPurple')}</Text>
+            <Text variant="bodyStrong" style={styles.center}>{`${t(`arcade.balloons.mode_${g.mode}`)} · ${t(`arcade.balloons.map_${g.map}`)}`}</Text>
+            <Text variant="body" style={styles.center}>{t(`arcade.balloons.aim_${g.mode}`)}</Text>
             <Text variant="caption" style={styles.center}>{g.team.flatMap((x, i) => (x === team && i !== seat ? [name(i)] : [])).join(' · ')}</Text>
           </View>
+        </View>
+      ) : null}
+      {plays && g.out && g.back > 0 && ph === 'play' ? (
+        <View style={[styles.over, { bottom: bottom + 24 }]} pointerEvents="none">
+          <View style={[styles.pill, { minHeight: 44, paddingHorizontal: 20 }]} accessibilityLiveRegion="polite"><Drops n={3} color={TEAMS[team]!} size={20} /><Text variant="heading">{t('arcade.balloons.backIn', { count: g.back })}</Text></View>
         </View>
       ) : null}
       {call && !ended ? (
@@ -380,7 +467,9 @@ export function BalloonsResults({ snapshot, me }: { snapshot: RoomSnapshot; me: 
   const st = r?.stats;
   if (!r || !st?.team) return null;
   const name = (n: number) => { const p = session.players[n]; return p ? (p.id === me ? t('games.results.you') : personName(p)) : t(`arcade.balloons.${BOTS[n % 8]!}`); };
-  const columns = [['pops', 'colPops'], ['outs', 'colOuts'], ['saves', 'colSaves'], ['lost', 'colLost']] as const;
+  const mode = modeOf(snapshot.room.settings);
+  const feat = mode === 'king' ? 'featKing' : mode === 'steal' ? 'featSteal' : mode === 'giant' ? 'featGiant' : null;
+  const columns: [string, 'colPops' | 'colOuts' | 'colSaves' | 'colLost' | 'featKing' | 'featSteal' | 'featGiant'][] = [...(feat ? [['feat', feat] as [string, typeof feat]] : []), ['pops', 'colPops'], ['outs', 'colOuts'], ['saves', 'colSaves'], ...(feat ? [] : [['lost', 'colLost'] as [string, 'colLost']])];
   return (
     <View style={{ alignSelf: 'stretch', gap: 12 }}>
       {[0, 1].map((n) => {

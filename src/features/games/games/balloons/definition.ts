@@ -8,6 +8,8 @@ export const balloonsDefinition: GameDefinition = {
     referee: true, voice: 'judged', platforms: ['ios', 'android', 'web'],
   },
   settings: [
+    { key: 'mode', kind: 'choice', options: ['team', 'king', 'survival', 'steal', 'giant'], default: 'team' },
+    { key: 'map', kind: 'choice', options: ['surprise', 'isles', 'candy', 'pirate', 'space'], default: 'surprise' },
     { key: 'rounds', kind: 'choice', options: [1, 2, 3], default: 3 },
     { key: 'time', kind: 'choice', options: [60, 75, 90], default: 75 },
     { key: 'sides', kind: 'choice', options: ['split', 'together'], default: 'split' },

@@ -20,7 +20,7 @@ const COLORS = ['#FFC21A', '#7A3EF0', '#FF5A6A', '#46B9FF', '#35C98A', '#FF7AB8'
 /** The balloon workshop (`tools/games/lobby/halls/balloons.py`): the player's own balloons, twelve of them, pull at the basket and sway. */
 async function buildHall(quality: { reflections: boolean; detail: number }, options: GameOptions): Promise<LobbyRoom> {
   const group = new THREE.Group();
-  const balloons = createBalloons(airOf(pick(SKIES, 'day')), SUN, 4, quality.detail);
+  const balloons = createBalloons(airOf(pick(SKIES, 'day'), 0), SUN, 4, quality.detail);
   const look = pick(BALLOONS, options.balloon);
   for (let i = 0; i < 4; i += 1) balloons.dress(i, i % 2, look);
   group.add(balloons.group);

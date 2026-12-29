@@ -58,7 +58,10 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 | Gemideki Hain | 55 / 294 / 815 | 57 / 315 / 828 | 40 / 97 / 554 |
 | Yakan Top (new, 2026-12-24) | - | 67 / 145 / - | 70 / 95 / - |
 | Hırsız Polis (new, 2026-12-26; running through the streets, then the most: all of a gang close together, rain) | - | 28-42 / 68-140 / -, most 84 / 175 | 28-31 / 51-67 / -, most 78 / 130 (Very low, the dance at the end) |
-| Balon Savaşı (new, 2026-12-29) | - | 88 / 233 / - | 86 / 142 / - |
+| Balon Savaşı (Gökyüzü Adaları) | - | 88 / 233 / - | 86 / 133 / - |
+| Balon Savaşı, Şeker Dünyası | - | 84 / 278 / - | 83 / 148 / - |
+| Balon Savaşı, Korsan Filosu | - | 85 / 258 / - | 85 / 143 / - |
+| Balon Savaşı, Uzay İstasyonu | - | 86 / 229 / - | 86 / 126 / - |
 | Körebe | 26 / 122 / 289 | 34 / 173 / 317 | 16 / 54 / 142 |
 | Dev Top (High: every second picture draws the wet ground's mirror as well, counted in) | - | 82 / 154 / 1020 | 61 / 94 / 664 |
 | Hangisi Sahte? (hideseek, phone on its side; the school of 2026-12-24, eleven rooms measured) | - | 25-58 / 90-176 / - (corridor the most) | 30 / 60 / - (corridor) |
