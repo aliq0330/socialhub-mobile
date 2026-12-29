@@ -46,7 +46,7 @@ import { useRoomOrientation } from '@/shared/venue/orientation';
 import { countdown, phaseOf, roomTitle } from '../engine/roomClock';
 import { placeFor } from '../place';
 import { getActiveWorldRenderer } from '../rendering';
-import { QUALITY_PROFILES, type QualityLevel } from '../rendering/three/quality';
+import type { QualityLevel } from '../rendering/three/quality';
 import { pinchZoom, tiltPitch, turnYaw } from '@/shared/venue/camera';
 import { stageFor, type StageView } from '../stage';
 import { useWorldSessionStore } from '../store/worldSessionStore';
@@ -150,7 +150,7 @@ function WorldView({ roomId, stage, onExit }: { roomId: string; stage?: StageVie
   }, [standing, roomId]);
   // A game table opens on top of the world; while covered, the 3D view stops drawing and the UI updates slowly.
   const focused = useIsFocused();
-  /** What the 3D view draws with now; on the two lowest levels the screen around it is worked out less often. */
+  /** What the 3D view draws with now; from then on it reads the people from the engine, and the screen around it rests. */
   const [drawn, setDrawn] = useState<QualityLevel | null>(null);
   const calm = useRef(false);
   const { engine, frame, events, error } = useWorldEngine(active, !focused, stage ? stage.building : undefined, calm);
@@ -161,9 +161,8 @@ function WorldView({ roomId, stage, onExit }: { roomId: string; stage?: StageVie
   const typeName = useVenueTypes().find((x) => x.definition.id === active?.room.venueId)?.definition.name;
   const venueName = stage?.subtitle ?? typeName;
 
-  const [yaw, setYaw] = useState(0);
-  const [pitch, setPitch] = useState(0);
-  const [zoom, setZoom] = useState(1);
+  /** Read by the 3D view for every picture and changed in place: turning the camera must not work out the whole screen again. */
+  const [camera] = useState(() => ({ yaw: 0, pitch: 0, zoom: 1 }));
   const [cameraHint, setCameraHint] = useState(true);
   const [showPerf, setShowPerf] = useState(false);
   const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'settings' | 'games' | 'time' | 'graphics' | 'leave'>('none');
@@ -176,8 +175,6 @@ function WorldView({ roomId, stage, onExit }: { roomId: string; stage?: StageVie
   const joystick = useRef({ x: 0, y: 0 });
   /** The renderer puts its name-tag tap handler here; the camera surface calls it for a short tap. */
   const tapRef = useRef<((x: number, y: number) => void) | null>(null);
-  const yawRef = useRef(0);
-  yawRef.current = yaw;
 
   // No joined room for this id (deep link, app restart): go through the join flow.
   useEffect(() => {
@@ -187,13 +184,17 @@ function WorldView({ roomId, stage, onExit }: { roomId: string; stage?: StageVie
   const push = useCallback(() => {
     if (!engine) return;
     const { x, y } = joystick.current;
-    const t = yawRef.current;
+    const t = camera.yaw;
     // Screen-space stick → world: right = (cos t, -sin t), forward = (sin t, cos t); stick up is forward.
     const dx = x * Math.cos(t) + -y * Math.sin(t);
     const dz = x * -Math.sin(t) + -y * Math.cos(t);
     engine.setInput({ dx, dz });
-  }, [engine]);
-  useEffect(() => push(), [yaw, push]);
+  }, [engine, camera]);
+  useEffect(() => push(), [push]);
+  const setYaw = useCallback((yaw: number) => {
+    camera.yaw = yaw;
+    push();
+  }, [camera, push]);
 
   // Short messages for things that happen in the room.
   /** The server's number of the last change of the seats. */
@@ -221,22 +222,22 @@ function WorldView({ roomId, stage, onExit }: { roomId: string; stage?: StageVie
   }, [cameraHint]);
 
   const turnCamera = useCallback((dx: number, dy: number) => {
-    setYaw((y) => turnYaw(y, dx));
-    setPitch((p) => tiltPitch(p, dy));
-  }, []);
-  const zoomCamera = useCallback((ratio: number) => setZoom((z) => pinchZoom(z, ratio)), []);
+    camera.pitch = tiltPitch(camera.pitch, dy);
+    setYaw(turnYaw(camera.yaw, dx));
+  }, [camera, setYaw]);
+  const zoomCamera = useCallback((ratio: number) => { camera.zoom = pinchZoom(camera.zoom, ratio); }, [camera]);
   // The view starts, and is reset, behind the player: they come in looking at what the venue is about.
   const facing = useRef(0);
   facing.current = frame?.self.rot ?? 0;
   const inRoom = frame ? roomId : null;
   useEffect(() => {
     if (inRoom) setYaw(facing.current);
-  }, [inRoom]);
+  }, [inRoom, setYaw]);
   const resetCamera = useCallback(() => {
+    camera.pitch = 0;
+    camera.zoom = 1;
     setYaw(facing.current);
-    setPitch(0);
-    setZoom(1);
-  }, []);
+  }, [camera, setYaw]);
 
   const chat = useRoomChat(active?.room.id ?? null, sheet === 'chat' || !!active);
   const [chatMuted, setChatMuted] = useState(false);
@@ -352,7 +353,7 @@ function WorldView({ roomId, stage, onExit }: { roomId: string; stage?: StageVie
   });
 
   // a ceremony moves its camera and its people with the screen: there it keeps its full pace
-  calm.current = !stage && !!drawn && QUALITY_PROFILES[drawn].calmScreen && !place3d.scene?.shot;
+  calm.current = !stage && !!drawn && !place3d.scene?.shot;
 
   const talk = useRoomTalk({
     id: active?.room.id ?? '', me: me.userId, venueId: active?.room.venueId ?? '', live, inside: !!frame && !frame.ended, ghost, people: present.length + watchers, faces: knownPeople.map((p) => ({ id: p.userId, name: p.displayName, avatarUrl: p.avatarUrl })),
@@ -466,7 +467,7 @@ function WorldView({ roomId, stage, onExit }: { roomId: string; stage?: StageVie
       {Renderer && frame ? (
         <View style={[StyleSheet.absoluteFill, aside]}>
         <CameraSurface onDrag={turnCamera} onPinch={zoomCamera} onTap={(x, y) => (writing ? writer.stop() : chatting ? setSheet('none') : wheel.open ? wheel.close() : tapRef.current?.(x, y))} onGestureStart={() => setCameraHint(false)}>
-          <Renderer layout={layout} frame={frame} live={live3d} onLevel={setDrawn} camera={{ yaw, pitch, zoom }} onTurn={setYaw} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} onSelectSeat={(id) => engine?.goToSeat(id)} onSelectGround={(x, z) => { if (frame.self.movement !== 'sit') engine?.goNear(x, z, 0.35) || engine?.goNear(x, z, 1.4); }} tapRef={tapRef} speaking={talk.speaking} {...place3d.scene} topEdge={topEdge} paused={!focused} />
+          <Renderer layout={layout} frame={frame} live={live3d} onLevel={setDrawn} camera={camera} onTurn={setYaw} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} onSelectSeat={(id) => engine?.goToSeat(id)} onSelectGround={(x, z) => { if (frame.self.movement !== 'sit') engine?.goNear(x, z, 0.35) || engine?.goNear(x, z, 1.4); }} tapRef={tapRef} speaking={talk.speaking} {...place3d.scene} topEdge={topEdge} paused={!focused} />
         </CameraSurface>
         </View>
       ) : null}

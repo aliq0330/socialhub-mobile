@@ -150,6 +150,18 @@ describe('the level of a visit', () => {
     assert.equal(p.profile().level, 'verylow');
     assert.equal(p.drop(), null);
   });
+  it('automatic begins low, whatever the phone, and rises to medium when it runs smoothly', () => {
+    const p = createPilot('auto');
+    assert.equal(p.profile().level, 'low');
+    feed(p, 30, SETTLE_WINDOWS + SMOOTH_WINDOWS);
+    assert.equal(p.profile().level, 'medium');
+    feed(p, 30, 500);
+    assert.equal(p.profile().level, 'medium');
+  });
+  it('the light levels take small pictures and keep who works there as light figures farther off', () => {
+    assert.deepEqual((['verylow', 'low', 'medium', 'high'] as const).map((l) => QUALITY_PROFILES[l].spare), [true, true, false, false]);
+    assert.ok(QUALITY_PROFILES.verylow.staffRange < QUALITY_PROFILES.medium.staffRange);
+  });
   it('a weak phone begins very low on automatic only', () => {
     const a = createPilot('auto');
     a.weakPhone();

@@ -114,5 +114,7 @@ Three people work here, by the café's rules: the name of the job over the head,
 **One comes in on the carpet**, so that the doorman, the floor and the stage are in the first picture. The black marble is dull enough not to draw the rings of the ceiling on the floor; the lamps over the booths fade before the camera. The DJ is drawn complete from everywhere (`star`).
 Tried with two browsers and a real database: `tools/live/club.mjs` (not on a phone).
 
+**On light levels (2026-12-29):** who works in a venue is a full avatar only within `staffRange` (9 m at "Very low", 16 m at "Medium"), farther off the light figure in the same clothes, at work all the same; they are built after the venue. The muffled music file is opened when one first leaves the floor. Numbers: `docs/MOBILE-3D-PERFORMANCE.md`.
+
 ## Not there yet
 A tournament evening in the arcade, booths for groups in the club, a whisper to the neighbour in the cinema. Not seen on a phone: see `PROJECT_PROGRESS.md` 10fz.

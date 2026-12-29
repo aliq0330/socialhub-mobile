@@ -11,6 +11,26 @@ const app = await startApp({ database, dist, out });
 const { db, check, shot } = app;
 const button = (p, name) => p.getByRole('button', { name }).last();
 const seen = (l, ms = 20_000) => until(async () => l.isVisible(), ms);
+/** A finger on the joystick for some seconds: x to the right, y ahead. */
+const walk = async (p, x, y, seconds) => {
+  const pad = await p.getByLabel("Hareket joystick'i").first().boundingBox();
+  const c = await p.context().newCDPSession(p);
+  const at = { x: pad.x + pad.width / 2, y: pad.y + pad.height / 2 };
+  await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [at] });
+  for (let i = 1; i <= 5; i += 1) await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: at.x + (x * 50 * i) / 5, y: at.y - (y * 50 * i) / 5 }] });
+  await sleep(seconds * 1000);
+  await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+};
+/** One comes in at a place that depends on who one is: beside a table "sit" and "play" stand in place of the list, so a few steps away from it first. */
+const list = async (p, ms = 60_000) => {
+  const pick = button(p, 'Bir masa seç');
+  await until(async () => (await pick.isVisible()) || (await p.getByRole('button', { name: /^(Oyna|İzle)$/ }).last().isVisible()), ms);
+  for (const [x, y] of [[0, -1], [1, 0], [0, -1], [-1, 0]]) {
+    if (await seen(pick, 1200)) return true;
+    await walk(p, x, y, 1.5);
+  }
+  return seen(pick, 1200);
+};
 const LEAVE = /^(Oyundan ayrıl|Odadan ayrıl|İzlemeyi bırak)$/;
 const row = async (q) => JSON.parse((await db.admin(q)) || 'null');
 try {
@@ -21,7 +41,7 @@ try {
   const a = await app.phone(ali, '/world/create/cafe', { before: clock });
   a.on('dialog', (d) => void d.accept());
   await button(a, 'Odayı aç').tap();
-  check('the café is open', await seen(button(a, 'Bir masa seç'), 60_000));
+  check('the café is open', await list(a));
   if (does('barista')) {
     check('the barista says hello by name', await seen(a.getByText('Hoş geldin Ali!'), 40_000));
     await sleep(500);
@@ -30,7 +50,7 @@ try {
   const rid = await row(`select to_json(room_id) from public.room_participants where user_id = '${ali}' and left_at is null;`);
   const e = await app.phone(ece, `/world/join/${rid}?v=cafe`, { before: clock });
   e.on('dialog', (d) => void d.accept());
-  check('two are in it', await seen(button(e, 'Bir masa seç'), 60_000));
+  check('two are in it', await list(e));
   const inCafe = async (p, name, ms = 15_000, who = p === a ? ali : ece) => {
     const at = await until(async () => new URL(p.url()).pathname === `/world/room/${rid}`, ms);
     const hud = at && (await seen(button(p, 'Odadan ayrıl'), 8000));
@@ -41,6 +61,7 @@ try {
   const play = async (n, game = 'Tavla') => {
     const sitting = await button(a, 'Ayağa kalk').isVisible().catch(() => false);
     if (!sitting) {
+      await list(a);
       await button(a, 'Bir masa seç').tap();
       await sleep(600);
       await a.getByText(game, { exact: true }).first().tap();
@@ -102,7 +123,7 @@ try {
     const can = await app.person('Can', LOOKS[2]);
     const w = await app.phone(can, `/world/join/${rid}?v=cafe`, { before: clock });
     w.on('dialog', (d) => void d.accept());
-    await seen(button(w, 'Bir masa seç'), 60_000);
+    if (!(await list(w))) await shot(w, 'cafe-4-stuck');
     await button(w, 'Bir masa seç').tap();
     await sleep(700);
     await w.getByText(/Oynanıyor/).last().tap();

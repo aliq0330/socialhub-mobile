@@ -64,7 +64,7 @@ export async function startApp({ database, dist, out }) {
     createReadStream(f).pipe(s);
   }).listen(P + 4);
   process.env.WRANGLER_REGISTRY_PATH ??= mkdtempSync(path.join(tmpdir(), 'live-registry-'));
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--disable-features=WebRtcHideLocalIpsWithMdns', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+  const browser = await chromium.launch({ args: [...(process.env.JITLESS ? ['--js-flags=--jitless'] : []), '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--disable-features=WebRtcHideLocalIpsWithMdns', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
   let failed = 0;
   let passed = 0;
   return {

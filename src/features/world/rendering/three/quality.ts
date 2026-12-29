@@ -29,8 +29,10 @@ export interface QualityProfile {
   maxPixels: number;
   /** Milliseconds between two placings of the name tags and signs over the picture (they are the phone's own views, not part of it). */
   labelMs: number;
-  /** The buttons and texts around the picture are worked out ten times a second instead of thirty; people and camera still move with every picture. */
-  calmScreen: boolean;
+  /** Who works in the venue is a full avatar this near (metres), farther off the light figure in their clothes. */
+  staffRange: number;
+  /** Large pictures in half size (a quarter of the memory), and people farther off move with every second picture. */
+  spare: boolean;
 }
 
 /** The size of the drawing surface relative to the view (0..1): the picture is drawn smaller and stretched to the screen. */
@@ -48,10 +50,10 @@ export function surfaceSize(p: QualityProfile, width: number, height: number, sc
 }
 
 export const QUALITY_PROFILES: Record<QualityLevel, QualityProfile> = {
-  verylow: { level: 'verylow', frameMs: 33, fullDetailCount: 2, fullDetailRange: 6, seatTapRange: 8, pixelRatio: 1.15, maxPixels: 480_000, labelMs: 200, calmScreen: true },
-  low: { level: 'low', frameMs: 33, fullDetailCount: 3, fullDetailRange: 9, seatTapRange: 12, pixelRatio: 1.5, maxPixels: 900_000, labelMs: 120, calmScreen: true },
-  medium: { level: 'medium', frameMs: 33, fullDetailCount: 8, fullDetailRange: 14, seatTapRange: 22, pixelRatio: 2, maxPixels: 1_500_000, labelMs: 120, calmScreen: false },
-  high: { level: 'high', frameMs: 16, fullDetailCount: 12, fullDetailRange: 18, seatTapRange: 26, pixelRatio: 3, maxPixels: 2_000_000, labelMs: 120, calmScreen: false },
+  verylow: { level: 'verylow', frameMs: 33, fullDetailCount: 2, fullDetailRange: 6, seatTapRange: 8, pixelRatio: 1.15, maxPixels: 480_000, labelMs: 200, staffRange: 9, spare: true },
+  low: { level: 'low', frameMs: 33, fullDetailCount: 3, fullDetailRange: 9, seatTapRange: 12, pixelRatio: 1.5, maxPixels: 900_000, labelMs: 120, staffRange: 11, spare: true },
+  medium: { level: 'medium', frameMs: 33, fullDetailCount: 8, fullDetailRange: 14, seatTapRange: 22, pixelRatio: 2, maxPixels: 1_500_000, labelMs: 120, staffRange: 16, spare: false },
+  high: { level: 'high', frameMs: 16, fullDetailCount: 12, fullDetailRange: 18, seatTapRange: 26, pixelRatio: 3, maxPixels: 2_000_000, labelMs: 120, staffRange: 40, spare: false },
 };
 
 const ORDER: QualityLevel[] = ['verylow', 'low', 'medium', 'high'];
@@ -143,11 +145,11 @@ export function createAutoQuality(start: QualityLevel = 'medium', ceiling: Quali
   };
 }
 
-/** The level of one visit: what the person chose is where it starts and the most it gets, `auto` begins at MEDIUM (VERY LOW on a weak phone). A new choice begins again. */
+/** The level of one visit: what the person chose is where it starts and the most it gets, `auto` begins at LOW, so that a venue never loads heavier than the phone turns out to carry, and rises to MEDIUM when it runs smoothly (VERY LOW on a weak phone). A new choice begins again. */
 export function createPilot(first: QualitySetting) {
   let chosen = first;
   let weak = false;
-  const begin = () => (chosen === 'auto' ? createAutoQuality(weak ? 'verylow' : 'medium') : createAutoQuality(chosen, chosen));
+  const begin = () => (chosen === 'auto' ? createAutoQuality(weak ? 'verylow' : 'low') : createAutoQuality(chosen, chosen));
   let auto = begin();
   return {
     profile: (): QualityProfile => QUALITY_PROFILES[auto.level()],

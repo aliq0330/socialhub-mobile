@@ -5,13 +5,14 @@ import type { JoinedRoom } from '../engine/ports';
 import { worldLayouts } from '../layouts';
 import { WorldEngine, type Building, type RenderState, type WorldEngineEvent } from '../engine/worldEngine';
 
+import { QUICK_MS, readable, screenDue } from './screenPace';
 import { useWorldContext } from './useWorldContext';
 import { translate } from '../../../core/i18n/translate.ts';
 
 
 export interface EngineHandle {
   engine: WorldEngine | null;
-  /** Latest frame (updated ~30 times per second, ~10 while `calm`). */
+  /** Latest frame (~30 times per second; while `calm` when something readable changed, see `screenPace.ts`). */
   frame: RenderState | null;
   events: readonly WorldEngineEvent[];
   error: string | null;
@@ -21,8 +22,8 @@ export interface EngineHandle {
  * Starts a WorldEngine for a joined room and drives it from the display refresh: the engine ticks on every
  * animation frame; React re-renders at most ~30 times per second. Pauses with the app (background), and
  * leaves no timers behind when the screen closes. `building`: the storeys of a room another module draws (undefined for an ordinary venue,
- * null while they are being read); a new one replaces the old while people are inside. `calm`: an old phone is not asked to work out the whole
- * screen thirty times a second; the 3D view then reads the people from the engine itself.
+ * null while they are being read); a new one replaces the old while people are inside. `calm`: the 3D view reads the people from the engine itself,
+ * so the screen around it is only worked out when something on it changes.
  */
 export function useWorldEngine(joined: JoinedRoom | null, background = false, building?: Building | null, calm?: RefObject<boolean>): EngineHandle {
   const { services, me } = useWorldContext();
@@ -62,11 +63,26 @@ export function useWorldEngine(joined: JoinedRoom | null, background = false, bu
 
     let raf = 0;
     let lastRender = 0;
+    let lastLook = 0;
+    let shownAs = '';
+    let shownEvents = eventsRef.current;
+    let shownWatchers = 0;
     let alive = true;
     const loop = (t: number) => {
       if (!alive) return;
       engine.tick();
-      if (t - lastRender >= (covered.current ? 500 : calm?.current ? 100 : 33)) {
+      if (!covered.current && calm?.current) {
+        if (t - lastLook >= QUICK_MS) {
+          lastLook = t;
+          const frame = engine.getRenderState();
+          const as = `${readable(frame)}|${engine.walkingToSeat ?? ''}`;
+          const changed = as !== shownAs || shownEvents !== eventsRef.current || shownWatchers !== engine.watchers;
+          if (screenDue(t - lastRender, changed, frame.self.movement === 'walk' || frame.self.movement === 'run')) {
+            [lastRender, shownAs, shownEvents, shownWatchers] = [t, as, eventsRef.current, engine.watchers];
+            setHandle({ engine, frame, events: eventsRef.current, error: null });
+          }
+        }
+      } else if (t - lastRender >= (covered.current ? 500 : 33)) {
         lastRender = t;
         setHandle({ engine, frame: engine.getRenderState(), events: eventsRef.current, error: null });
       }
