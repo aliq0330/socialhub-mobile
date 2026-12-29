@@ -2653,6 +2653,14 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Denetim:** `local_hockey_chips.py` (20 denetim).
 - **Durum:** `LOCAL_SQL_VERIFIED`. Canlıda birleştirmeyle uygulanır.
 
+## 10ic. İnceleme: Balon Savaşı iPhone 14 Pro'da en düşük ayarda 38 kare (2026-12-29, dal `claude/nice-tesla-1p3hs7`, sahibin sorusu: "bu ayarlarla bu fps normal mi"; kod değişmedi, düzeltme sahibinin onayını bekliyor)
+- **Telefonun kayıtları (canlı `perf_sample`, A16, 23.46-23.52 UTC):** Oto/Düşük 59 ve 58,6 kare; sonraki kayıtlarda 36,1 ve 28,1 (30 kareye inmiş); elle "Çok düşük" 38,4 ve 27,2. Aynı akşam "Yüksek" 48,6 → 43,4 → 33,6 → 37,1. Aynı telefonda Yakan Top 59,5-60, Basket Atışı 59,8.
+- **Ölçüm (bu makine, JIT'siz tarayıcı, dikey, Korsan Filosu; telefon sayısı değildir), kare başına JavaScript:** Çok düşük 8,9 ms / 95 çizim, Yüksek 9,6 ms / 98 çizim; Takım savaşı 9,4 ms (mod fark etmiyor); Yakan Top (Düşük) 6,1 ms / 67 çizim. JavaScript'in yaklaşık üçte ikisi çizim komutları.
+- **Sonuç:** darboğaz işlemcidir; kalite ve çözünürlük ekran kartının yükünü azaltır, çizim sayısını ve kare hesabını neredeyse hiç azaltmaz.
+- **Kesin (kod):** çözünürlük elle seçilince `Stage3D` yavaşlayan telefonu hafifletmez (`relief` yalnız `auto`). `BalloonsView` `useParty`'yi `coarse` olmadan çağırır: göstergedeki her değişiklik bütün ekranı yeniden çizer (Hırsız Polis'te giderilmişti).
+- **Muhtemel, kanıtlanmadı:** düşüşün büyük kısmı ısınma (şarjda, arka arkaya maç). Sıcaklık kaydı yok; maçların modu ve arenası kayıtta yazmıyor.
+- **Önerilen düzeltme:** düşük seviyelerde daha az çizim, uzaktaki oyuncuların kemikleri iki karede bir, göstergenin parçalı çizilmesi, elle seçilen çözünürlükte de işin hafiflemesi.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-29 (yüz altmış üçüncü kayıt)
 - **Görev:** Hava Hokeyi'nin çiplerinin tamamen kaldırılması (bölüm 10ib).
