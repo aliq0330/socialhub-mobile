@@ -874,6 +874,7 @@ export default {
     tooFewPoints: 'Açmak için en az 51 puan gerek.',
     notOpened: 'Önce elini açmalısın.',
     sheetNotFull: 'Önce bütün satırları doldur.',
+    gameClosed: 'Bu oyun şimdilik kapalı.',
     unknownGame: 'Bu oyun kullanılamıyor.',
     invalidSettings: 'Bu ayarlar geçerli değil.',
     invalidName: 'Oda adı 1 ile 60 karakter arasında olmalı.',

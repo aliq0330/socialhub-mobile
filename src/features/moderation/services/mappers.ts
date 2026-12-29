@@ -2,7 +2,7 @@
 import { REPORT_STATUSES, REPORT_TARGET_KINDS, RESTRICTION_KINDS, SECURITY_SEVERITIES, SECURITY_STATUSES } from '../domain/policy.ts';
 import type {
   AccountStatus, AdminAppeal, AdminCommunity, AdminCommunityDetail, AdminReportDetail, AdminReportRow, AdminRoom, AdminRoomDetail, AdminUserDetail,
-  AdminUserRow, AppealStatus, AppealSummary, AuditEntry, DashboardStats, DemoCounts, EconomyOverview, Evidence, HistoryEntry, ModerationActionEntry, MutedPerson, PerfSummary, PlanUsage,
+  AdminUserRow, AppealStatus, AppealSummary, AuditEntry, DashboardStats, DemoCounts, EconomyOverview, Evidence, FeatureSwitches, GameSwitchState, HistoryEntry, ModerationActionEntry, MutedPerson, PerfSummary, PlanUsage,
   MyReport, Person, ReportNote, RewardConfig, ReportReason, ReportStatus, ReportTargetKind, Restriction, RestrictionKind, SecurityEvent, SecuritySeverity, SecurityStatus,
   StaffMember, StaffRole, SubmitReportResult, UserStatus, WalletTx,
 } from '../types/index.ts';
@@ -269,6 +269,15 @@ export function mapPerf(raw: unknown): PerfSummary {
       chips: arr(a.chips).map(obj).map((c) => ({ chip: str(c.chip, 'unknown'), ...pace(c), level: nstr(c.level) })),
     })),
   };
+}
+
+export function mapSwitches(raw: unknown): FeatureSwitches {
+  const r = obj(raw);
+  const games: Record<string, GameSwitchState> = {};
+  for (const [id, state] of Object.entries(obj(r.games))) if (state === 'staff' || state === 'off') games[id] = state;
+  const notes: Record<string, string> = {};
+  for (const [key, words] of Object.entries(obj(r.notes))) if (typeof words === 'string') notes[key] = words;
+  return { disabled: arr(r.disabled_features).filter((x): x is string => typeof x === 'string'), games, notes };
 }
 
 export function mapUsage(raw: unknown): PlanUsage {

@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "../../src/features/okey/engine/*.ts", "../../src/features/okey/room/*.ts"]
+  "include": ["src/**/*.ts", "../../src/features/games/games/okey/engine/*.ts", "../../src/features/games/games/okey/room/*.ts"]
 }

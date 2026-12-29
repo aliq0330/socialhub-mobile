@@ -1,5 +1,5 @@
 /**
- * App gate: the pure rules behind the remote switchboard (`public.app_gate()`, migration 20261216000000).
+ * App gate: the pure rules behind the remote switchboard (`public.app_gate()`, migrations 20261216000000 and 20270306000000).
  *
  * The app asks the server for a small config at start-up and on return to the foreground. This file only decides what that
  * config means. It FAILS OPEN everywhere: a missing, unreadable or odd config never blocks the app. Only a well-formed
@@ -10,6 +10,9 @@ export type GatePlatform = 'ios' | 'android' | 'web';
 
 export const GATE_PLATFORMS: readonly GatePlatform[] = ['ios', 'android', 'web'];
 
+/** A game: open to everybody, only to moderators and admins (to try it), or to nobody. */
+export type GameSwitch = 'on' | 'staff' | 'off';
+
 export interface AppGateConfig {
   /** Show the "back soon" screen to everyone. */
   maintenance: boolean;
@@ -17,6 +20,12 @@ export interface AppGateConfig {
   minVersion: Record<GatePlatform, string>;
   /** Feature module ids switched off remotely (kill switches). */
   disabledFeatures: string[];
+  /** Games that are not open to everybody. A game that is not named is open. */
+  games: Readonly<Record<string, Exclude<GameSwitch, 'on'>>>;
+  /** What the closed page says, by module id or `game:<game id>`. */
+  notes: Readonly<Record<string, string>>;
+  /** The person belongs to the staff (the server says so): games that are being tried are open to them. */
+  staff: boolean;
   /** Where the "update" button goes, per platform (only https links). */
   storeUrl: Partial<Record<GatePlatform, string>>;
 }
@@ -29,6 +38,8 @@ export type GateDecision =
 const OK: GateDecision = { state: 'ok' };
 const NO_LIMIT = '0.0.0';
 const FEATURE_ID = /^[a-z][a-z0-9-]{0,40}$/;
+const GAME_ID = /^[a-z][a-z0-9_]{1,30}$/;
+const NOTE_KEY = /^(game:)?[a-z][a-z0-9_-]{0,40}$/;
 
 /** `1.2.3` style versions; a build suffix such as `-beta.1` is ignored. Returns null when nothing numeric leads the string. */
 export function parseVersion(raw: unknown): number[] | null {
@@ -80,8 +91,25 @@ export function parseAppGate(raw: unknown): AppGateConfig | null {
     }
   }
 
-  return { maintenance: input.maintenance === true, minVersion, disabledFeatures, storeUrl };
+  const games: Record<string, 'staff' | 'off'> = {};
+  for (const [id, state] of entries(input.games)) if (GAME_ID.test(id) && (state === 'staff' || state === 'off')) games[id] = state;
+  const notes: Record<string, string> = {};
+  for (const [key, words] of entries(input.notes)) if (NOTE_KEY.test(key) && typeof words === 'string' && words.trim()) notes[key] = words.trim().slice(0, 200);
+
+  return { maintenance: input.maintenance === true, minVersion, disabledFeatures, games, notes, staff: input.staff === true, storeUrl };
 }
+
+const entries = (raw: unknown): [string, unknown][] => (raw && typeof raw === 'object' && !Array.isArray(raw) ? Object.entries(raw) : []);
+
+export const gameSwitch = (config: AppGateConfig | null, gameId: string): GameSwitch => config?.games[gameId] ?? 'on';
+
+/** May this person open the game? The server asks the same (`_game_open`), so a phone that knows better gains nothing. */
+export function isGameOpen(config: AppGateConfig | null, gameId: string): boolean {
+  const state = gameSwitch(config, gameId);
+  return state === 'on' || (state === 'staff' && config?.staff === true);
+}
+
+export const gateNote = (config: AppGateConfig | null, key: string): string | null => config?.notes[key] ?? null;
 
 /** What the app must show. Maintenance wins over an old version. An unknown app version never blocks. */
 export function decideGate(config: AppGateConfig | null, platform: GatePlatform, appVersion: string | null | undefined): GateDecision {

@@ -24,7 +24,7 @@ const MODULE_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 export class ModuleRegistry {
   private readonly modules = new Map<ModuleId, FeatureModule>();
   private readonly enabled = new Set<ModuleId>();
-  /** Switched off remotely for everyone. Kept apart from `enabled`, so the person's own choices come back when the switch does. */
+  /** Switched off remotely for everyone. Kept apart from `enabled` (what this build ships switched on). */
   private switchedOff: ReadonlySet<ModuleId> = new Set();
   private readonly listeners = new Set<() => void>();
   private version = 0;
@@ -121,11 +121,30 @@ export class ModuleRegistry {
   }
 
   /** Is `id`, or a module it requires (recursively), switched off remotely? */
-  isSwitchedOff(id: ModuleId, seen: Set<ModuleId> = new Set()): boolean {
-    if (this.switchedOff.has(id)) return true;
-    if (seen.has(id)) return false;
+  isSwitchedOff(id: ModuleId): boolean {
+    return this.switchedOffBy(id) !== null;
+  }
+
+  /** Which switch closes `id`: its own, or the one of a module it requires (recursively). */
+  switchedOffBy(id: ModuleId, seen: Set<ModuleId> = new Set()): ModuleId | null {
+    if (this.switchedOff.has(id)) return id;
+    if (seen.has(id)) return null;
     seen.add(id);
-    return this.getDependencies(id).some((dep) => this.isSwitchedOff(dep, seen));
+    for (const dep of this.getDependencies(id)) {
+      const by = this.switchedOffBy(dep, seen);
+      if (by) return by;
+    }
+    return null;
+  }
+
+  /** Everything that falls when `id` is switched off: the modules that require it, and those that require them. */
+  getAllDependents(id: ModuleId, found: Set<ModuleId> = new Set()): ModuleId[] {
+    for (const next of this.getDependents(id)) {
+      if (next === id || found.has(next)) continue;
+      found.add(next);
+      this.getAllDependents(next, found);
+    }
+    return [...found];
   }
 
   getUnavailableReason(id: ModuleId): ModuleUnavailableReason | null {

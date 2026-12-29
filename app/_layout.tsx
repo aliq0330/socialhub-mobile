@@ -114,6 +114,8 @@ function RootStack() {
           <Stack.Screen name="admin/community/[id]" options={{ title: t('moderation.titles.adminCommunity') }} />
           <Stack.Screen name="admin/economy" options={{ title: t('moderation.titles.adminEconomy') }} />
           <Stack.Screen name="admin/staff" options={{ title: t('moderation.titles.adminStaff') }} />
+          <Stack.Screen name="admin/features" options={{ title: t('moderation.titles.adminFeatures') }} />
+          <Stack.Screen name="admin/games" options={{ title: t('moderation.titles.adminGames') }} />
           <Stack.Screen name="admin/usage" options={{ title: t('moderation.titles.adminUsage') }} />
           <Stack.Screen name="admin/performance" options={{ title: t('moderation.titles.adminPerf') }} />
           <Stack.Screen name="admin/demo" options={{ title: t('moderation.titles.adminDemo') }} />

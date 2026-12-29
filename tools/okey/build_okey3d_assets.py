@@ -6,7 +6,7 @@
 Writes into assets/okey/:
   tiles_atlas.png  2048 x 2048 atlas of every tile face: 4 colours x 13 numbers + the false okey's star, each in three ring styles
                    (plain ring, filled red ring of the real okey, red bullseye of an "islek" tile), plus one cell of tile side colour
-                   and one of tile back colour. The cell order is mirrored in src/features/okey/render3d/atlas.ts (tested).
+                   and one of tile back colour. The cell order is mirrored in src/features/games/games/okey/render3d/atlas.ts (tested).
   rack_wood.png    512 x 128 honey-brown wood of the rack (seeded, so the same picture every run).
   table.glb        the Meshy table (owner's Meshy Pro account, task 01a297a1-d6c7-73af-aa2a-ae5939560f1b) with its picture removed:
   table.jpg        its picture as a separate 1024 x 1024 JPEG (React Native cannot decode pictures inside a GLB).
@@ -26,7 +26,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, 'assets', 'okey')
 
-# --- the atlas: keep in step with src/features/okey/render3d/atlas.ts ---
+# --- the atlas: keep in step with src/features/games/games/okey/render3d/atlas.ts ---
 ATLAS = 2048
 COLS = 16
 CELL_W = 128

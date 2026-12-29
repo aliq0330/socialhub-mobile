@@ -7,7 +7,7 @@ export default {
     moduleUnavailable: 'Module unavailable',
     needsModules: '{{name}} needs these modules first: {{modules}}.',
     notInstalled: 'The {{name}} module is not installed in this build.',
-    turnedOff: 'The {{name}} module is turned off. You can enable it in Settings.',
+    turnedOff: 'The {{name}} module is off.',
   },
   notFoundScreen: {
     goHome: 'Back to home',

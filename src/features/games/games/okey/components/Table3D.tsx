@@ -6,11 +6,16 @@ import * as THREE from 'three';
 
 import { SAVING, assertWebGL2, knownPhoneClass, lowPowerNow, phoneClass, useLowPower, watchView, withWebGL2Context, type PhoneClass, type ViewWatch } from '@/core/gl';
 import { useT } from '@/core/i18n';
-import {
-  bufferOf, createRelief, easedShare, fitScale, frameGap, pictureCost, plainScene, planName, planOf, screenQueueOf, shareOf, surfaceOf, tooEarly, useOptionsRead, usePictureOptions,
-} from '@/features/games';
 import { Text } from '@/shared/components';
 
+import { frameGap, surfaceOf } from '../../../kit/options';
+import { usePictureOptions } from '../../../kit/PictureSheet';
+import { bufferOf, pictureCost, screenQueueOf } from '../../../kit/stage/frameCost';
+import { fitScale, tooEarly } from '../../../kit/stage/pace';
+import { plainScene } from '../../../kit/stage/plain';
+import { planName, planOf, shareOf } from '../../../kit/stage/plan';
+import { createRelief, easedShare } from '../../../kit/stage/relief';
+import { useOptionsRead } from '../../../kit/useGameOptions';
 import { loadTableAssets } from '../render3d/assets.ts';
 import { introTime } from '../render3d/intro.ts';
 import { createOkeyScene } from '../render3d/scene.ts';

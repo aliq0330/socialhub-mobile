@@ -153,7 +153,7 @@ describe('no hardcoded UI text in code', () => {
 
 describe('long English text must not break layouts', () => {
   // Short labels live in buttons, chips, tabs and badges. They get one line; Turkish and English must both stay short.
-  const SHORT_NAMESPACES = ['common.shared.', 'navigation.tabs.', 'settings.status.', 'settings.moduleRow.', 'settings.language.title'];
+  const SHORT_NAMESPACES = ['common.shared.', 'navigation.tabs.', 'settings.language.title'];
   const LIMIT = 28;
 
   it('keeps shared labels, tab titles and badges under a one-line length in both languages', () => {

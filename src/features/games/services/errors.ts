@@ -10,6 +10,7 @@ import type { ServiceError } from '../../../shared/utils/result.ts';
  */
 export const GAME_CODE_KEYS: Record<string, TKey> = {
   unknown_game: 'games.errors.unknownGame',
+  game_closed: 'games.errors.gameClosed',
   invalid_settings: 'games.errors.invalidSettings',
   invalid_name: 'games.errors.invalidName',
   invalid_player_count: 'games.errors.invalidPlayerCount',

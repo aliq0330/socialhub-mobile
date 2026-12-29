@@ -13,17 +13,31 @@ throwaway Postgres (24 checks) and, after the merge, on the real project (see `P
 | Table + function | `supabase/migrations/20261216000000_app_gate.sql` (rollback in `supabase/rollback/`, local check `supabase/verification/local_app_gate.py`) |
 | Pure rules | `src/core/appGate/engine.ts` (tests in `__tests__/engine.test.ts`) |
 | Fetch + cache + screens | `src/core/appGate/{store.ts,AppGateScreen.tsx}`, mounted in `app/_layout.tsx` |
-| Per-feature switch | `src/core/modules/ModuleGate.tsx` (uses the module id) |
+| Per-feature switch | `src/core/modules/ModuleGate.tsx` (uses the module id), `src/features/games/hooks/offered.tsx` (single games) |
+| Staff panel | `/admin/features` and `/admin/games` (`src/features/moderation/screens/admin/AdminFeaturesScreen.tsx`); functions and the refusal of closed games in `supabase/migrations/20270306000000_feature_switches.sql` (rollback, `local_feature_switches.py`) |
 
 How it behaves: the app renders at once; at start-up and whenever it returns to the foreground (at most once a minute) it calls `public.app_gate()`.
 - **Fails open.** No network, a timeout (5 s), a missing function (migration not applied) or a malformed answer: the app runs normally. A last good answer is cached for offline starts.
 - Only a well-formed `maintenance: true`, or a well-formed `min_version` above the running app version, blocks the app.
 - A module id in `disabled_features` makes that module's screens show "temporarily unavailable". **Every module can be switched off (since 2026-12-29).** A switched-off module also closes what needs it: a module counts as closed when one of its `dependencies` is closed
-  (`useFeatureDisabled`), and its screens, tabs, sections, venue contents and settings rows go with it.
-  Only `account` stays reachable for signing in and out. A test (`src/core/__tests__/moduleDependencies.test.ts`) fails when a module uses another one without naming it in its manifest: `dependencies` when it cannot live without it, `optionalDependencies` otherwise.
+  (`useIsModuleAvailable`), and its screens, tabs, sections, venue contents and settings rows go with it.
+  `account` and `moderation` cannot be switched off in the staff panel: without them nobody could switch anything on again. A test (`src/core/__tests__/moduleDependencies.test.ts`) fails when a module uses another one without naming it in its manifest: `dependencies` when it cannot live without it, `optionalDependencies` otherwise.
 - The version compared is the **store (native) version** (`app.json` `version`, today 0.1.0). An `eas update` does not change it, so the gate is for retiring old store builds, not for OTA bundles.
 
-Change it with SQL (Supabase SQL editor, or the documented API path in `CLAUDE.md`). Examples:
+### The staff panel (since 2026-12-29)
+**Yönetim > Özellikler** (`/admin/features`) has the switches, for everybody at once; the people's own switches in Settings are gone (that page is now "Gelişmiş": 3D quality, usage data, version). Moderators see it, only
+an admin changes it (`admin_features`, `admin_set_feature`, `admin_set_game`; every change is in the audit log as `feature_switch` / `game_switch`, a refused try is a security event).
+- Closing a section first lists what falls with it (`moduleRegistry.getAllDependents`) and takes a note of up to 200 characters that the closed page shows instead of its usual sentence.
+- **Every game is a part of the games module with three states** (`/admin/games`): *open*, *staff only* (moderators and admins see it and open rooms, and may ask others into them, to try it), *closed*. A game that is not open to somebody leaves
+  their lists, search, group picker, store, missions, solo page and venue tables; its pages show the closed page. The panel names no game: games hands over its list through the extension `moderation.featureParts`.
+- **The server refuses as well** (`_game_open`, triggers on `game_rooms` and `game_matchmaking_queue`, error `game_closed`): no new room, search or rematch, also from an older app; `game_catalog()` leaves the game out. On closing, waiting rooms are
+  cancelled and searches ended; running matches are played to their end. Goods, chips and history stay.
+- In the row: `games: {"<id>": "staff"|"off"}`, `notes: {"<module>"|"game:<id>": "..."}`; `app_gate()` adds `staff: true` for the staff. All of it fails open.
+- What it cannot do: an app of before this change still offers a closed game against the computer (it needs no server), and the old direct Okey server (`/okey`, for apps of before Okey joined the shared rooms) does not ask.
+- Tried with two browsers and a real database: `tools/live/switches.mjs` (not on a phone).
+
+### With SQL
+Maintenance, minimum version and store addresses are changed with SQL only (Supabase SQL editor, or the documented API path in `CLAUDE.md`). Examples:
 ```sql
 -- maintenance on / off
 update public.app_config set value = jsonb_set(value, '{maintenance}', 'true'),  updated_at = now() where key = 'app_gate';

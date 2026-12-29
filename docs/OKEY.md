@@ -64,7 +64,7 @@ voice/video. Folding changes only the opening limits.
 ## Code map
 
 ```
-src/features/okey/
+src/features/games/games/okey/
   engine/    pure rules (no React, no network): tiles, melds, solver, classic, e101, game (the only judge), view, assist, bots
   room/      protocol.ts (wire types + strict parser), manager.ts (RoomManager: rooms, seats, timers, bot takeover, persistence hooks)
   client/    session.ts (interface), remote.ts (WebSocket), local.ts (offline vs bots), rackModel.ts, tableLayout.ts, host.ts, start.ts, config.ts
@@ -76,7 +76,7 @@ supabase/migrations/20261221000000_okey.sql   (+ rollback, + verification/local_
 tools/okey/  live-client.ts, live-match.mjs (real server process + 4 independent client processes)
 ```
 
-Modules talk only through `@/features/okey` (screens) and `@/features/okey/public` (pure types). Okey imports `@/features/friends` (block), `@/features/moderation`
+Okey is one of the games of the games module (since 2026-12-29; before, it was a module of its own). `rules.ts` is what the referee and the servers use of it. It imports `@/features/friends` (block), `@/features/moderation`
 (report) and `@/features/account/public` through their public entries only.
 
 ## Authority and hidden information

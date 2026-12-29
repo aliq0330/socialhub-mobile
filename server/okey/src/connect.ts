@@ -1,6 +1,6 @@
-import type { Conn, Identity, RoomManager } from '../../../src/features/okey/room/manager.ts';
-import { PROTOCOL_VERSION, parseClientMsg } from '../../../src/features/okey/room/protocol.ts';
-import type { ServerMsg } from '../../../src/features/okey/room/protocol.ts';
+import type { Conn, Identity, RoomManager } from '../../../src/features/games/games/okey/room/manager.ts';
+import { PROTOCOL_VERSION, parseClientMsg } from '../../../src/features/games/games/okey/room/protocol.ts';
+import type { ServerMsg } from '../../../src/features/games/games/okey/room/protocol.ts';
 
 /** What a connection does before and after its login is checked; the same for the Node server and the one on Cloudflare (`server/games/`). */
 export interface Socket { readonly open: boolean; send(text: string): void; close(code: number, reason: string): void }

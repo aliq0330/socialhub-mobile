@@ -23,6 +23,7 @@ import { RACING_TRACKS, useSubwayBest } from '../games/clients';
 import { useFriendsPlaying, useGameAction, useGameCatalog, useGameInvites, useMatchWait, useMyRooms, useOpenRooms } from '../hooks/gameQueries';
 import { gameName, gameTexts, personName } from '../labels';
 import { gamesService } from '../services';
+import { SOLO_GAMES } from '../solo/catalog';
 
 const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, gap: 12 },
@@ -64,6 +65,7 @@ export function GamesHomeScreen() {
   const rows = useOffered<CatalogEntry>(catalog.data ?? NO_ROWS);
   const games: readonly Listed[] = useOffered<Listed>(catalog.data?.length ? catalog.data : GAME_MANIFESTS);
   const together = games.filter((g) => !PHONE_GAMES.has(g.id));
+  const alone = useOffered(SOLO_GAMES);
   const quick = together.find((g) => g.maxPlayers > 1);
   // The label is earned: the game played most this week, by the server's numbers.
   const popular = homeSections(rows).popular.find((g) => !PHONE_GAMES.has(g.id))?.id;
@@ -160,12 +162,12 @@ export function GamesHomeScreen() {
 
       <GameShelves games={games} popular={popular} onShelfChange={setShelf} />
 
-      {shelf === 'race' || shelf === 'all' ? null : (
+      {shelf === 'race' || shelf === 'all' || alone.length === 0 ? null : (
         <>
           <SectionHeader flush title={t('games.home.phone')} actionLabel={t('games.home.all')} onActionPress={() => router.push(ROUTES.gamesSolo)} />
           <View style={styles.row}>
-            <GameCard gameId="subway" size="small" title={t('games.home.tileSubway')} subtitle={t('games.home.stars', { count: stars, total: all })} onPress={() => router.push(ROUTES.gameSolo('subway'))} />
-            <GameCard gameId="racing" size="small" title={t('games.home.tileRacing')} subtitle={t('games.home.tracks', { count: RACING_TRACKS.length })} onPress={() => router.push(ROUTES.gameSolo('racing'))} />
+            {alone.some((g) => g.id === 'subway') ? <GameCard gameId="subway" size="small" title={t('games.home.tileSubway')} subtitle={t('games.home.stars', { count: stars, total: all })} onPress={() => router.push(ROUTES.gameSolo('subway'))} /> : null}
+            {alone.some((g) => g.id === 'racing') ? <GameCard gameId="racing" size="small" title={t('games.home.tileRacing')} subtitle={t('games.home.tracks', { count: RACING_TRACKS.length })} onPress={() => router.push(ROUTES.gameSolo('racing'))} /> : null}
           </View>
         </>
       )}

@@ -33,7 +33,7 @@ export const manifest: ModuleManifest = {
 ```
 
 `dependencies` and `optionalDependencies` name **every** module whose public entry points are imported; a test compares them with the code (RULES.md A.14).
-A module switched off from afar (`docs/INFRASTRUCTURE-SEAMS.md` §1) closes the modules that need it and everything it puts into other screens.
+Admins switch modules off and on for everybody in the staff panel (`/admin/features`); people have no switches of their own. A module switched off (`docs/INFRASTRUCTURE-SEAMS.md` §1) closes the modules that need it and everything it puts into other screens.
 
 ## Registry API (`moduleRegistry`)
 
@@ -45,7 +45,9 @@ A module switched off from afar (`docs/INFRASTRUCTURE-SEAMS.md` §1) closes the 
 | `disable(id, { cascade? })` | Disable. Fails for locked modules and while dependents are enabled, unless `cascade`. |
 | `isEnabled(id)` | The raw flag. |
 | `isAvailable(id)` | Registered **and** enabled **and** all required dependencies (recursively) available. **Use this to gate UI.** |
-| `getUnavailableReason(id)` | `not-registered`, `disabled` or `missing-dependency`. |
+| `getUnavailableReason(id)` | `not-registered`, `switched-off`, `disabled` or `missing-dependency`. |
+| `setSwitchedOff(ids)` / `isSwitchedOff(id)` / `switchedOffBy(id)` | The switches of the staff panel; the last names the switch that closes `id` (its own or that of a module it needs). |
+| `getAllDependents(id)` | Everything that falls when `id` is switched off. |
 | `getManifest(id)` / `list()` | Metadata. |
 | `getDependencies(id)` / `getDependents(id)` / `getOptionalDependencies(id)` | Graph queries. |
 | `validate()` | Missing dependencies and cycles. Run in dev at startup. |
@@ -53,8 +55,8 @@ A module switched off from afar (`docs/INFRASTRUCTURE-SEAMS.md` §1) closes the 
 | `getContributions(slot)` | Section contributions from available modules, sorted. |
 | `subscribe` / `getSnapshot` | `useSyncExternalStore` binding. |
 
-React helpers (`@/core/modules`): `useIsModuleAvailable(id)`, `useModuleStates()`,
-`useContributions(slot)`, `ModuleGate`, `withModuleGate(id, Screen)`, `setModuleEnabled(id, enabled, opts)`.
+React helpers (`@/core/modules`): `useIsModuleAvailable(id)`, `ClosedPage`,
+`useContributions(slot)`, `ModuleGate`, `withModuleGate(id, Screen)`, `withSectionGate(id, Card)`.
 
 `enable`/`disable` return `{ ok: true, changed }` or `{ ok: false, reason, blockedBy }`; they do not throw.
 

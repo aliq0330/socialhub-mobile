@@ -42,6 +42,7 @@ function Dashboard({ role }: { role: StaffRole }) {
         <ListRow icon="shield" title={t('moderation.admin.nav.staff')} onPress={() => router.push(ROUTES.adminStaff)} />
         {acts ? <ListRow icon="coin" title={t('moderation.admin.nav.economy')} onPress={() => router.push(ROUTES.adminEconomy)} /> : null}
         {acts ? <ListRow icon="chart" title={t('moderation.admin.nav.log')} onPress={() => router.push(role === 'admin' ? ROUTES.adminAudit : ROUTES.adminSecurity)} /> : null}
+        {acts ? <ListRow icon="cube" title={t('moderation.titles.adminFeatures')} subtitle={t('moderation.admin.features.hint')} onPress={() => router.push(ROUTES.adminFeatures)} /> : null}
         {role === 'admin' ? <ListRow icon="server-outline" title={t('moderation.titles.adminUsage')} subtitle={t('moderation.admin.usage.hint')} onPress={() => router.push(ROUTES.adminUsage)} /> : null}
         {role === 'admin' ? <ListRow icon="speedometer-outline" title={t('moderation.admin.nav.perf')} subtitle={t('moderation.admin.perf.hint')} onPress={() => router.push(ROUTES.adminPerf)} /> : null}
         {role === 'admin' ? <ListRow icon="flask-outline" title={t('moderation.admin.nav.demo')} subtitle={t('moderation.admin.demo.hint')} onPress={() => router.push(ROUTES.adminDemo)} /> : null}

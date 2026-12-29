@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { applyAction, viewFor, type OkeyGame, type Seat } from '../../../../okey/public.ts';
+import { applyAction, viewFor, type OkeyGame, type Seat } from '../rules.ts';
 import { createLocalMatch } from '../../../referee/local.ts';
 import { makeMatch, playOut, seeded } from '../../../referee/__tests__/support.ts';
 import { BREAK_MS, isCpu, okeyEngine, type State, type View } from '../engine/engine.ts';

@@ -58,7 +58,7 @@ export function ShareSheet({ visible, onClose, ...rest }: ShareSheetProps) {
 
 function ShareBody({ share, text, preview, outside, onClose }: Omit<ShareSheetProps, 'visible'>) {
   const styles = useStyles(createStyles);
-  // The chat can be switched off (Settings > Features): then only the ways out of the app are left.
+  // The chat can be switched off (staff panel): then only the ways out of the app are left.
   const chat = useIsModuleAvailable('chat');
   return (
     <View style={{ gap: 12 }}>

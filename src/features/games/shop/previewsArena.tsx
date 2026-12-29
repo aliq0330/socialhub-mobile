@@ -1,14 +1,13 @@
 import type { ReactNode } from 'react';
 import { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
-import * as okey from '@/features/okey/public';
-
 import * as golf from '../games/golf/skins';
 import * as headball from '../games/headball/skins';
 import * as hideseek from '../games/hideseek/skins';
 import * as hockey from '../games/hockey/skins';
 import * as hoops from '../games/hoops/skins';
 import * as korebe from '../games/korebe/skins';
+import * as okey from '../games/okey/skins';
 import * as racing from '../games/racing/skins';
 import * as subway from '../games/subway/skins';
 import * as vampire from '../games/vampire/skins';

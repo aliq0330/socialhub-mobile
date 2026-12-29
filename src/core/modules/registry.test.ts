@@ -175,12 +175,25 @@ describe('ModuleRegistry: switched off remotely', () => {
     assert.deepEqual(r.getUnavailableReason('map'), { code: 'switched-off' });
     assert.deepEqual(r.getContributions('homeHero'), []);
     assert.deepEqual(r.getExtensions('point'), []);
-    // the person's own choice is untouched
+    // what the build ships switched on is untouched
     assert.equal(r.isEnabled('venues'), true);
     r.disable('map');
     r.setSwitchedOff([]);
     assert.equal(r.isAvailable('world'), true);
     assert.deepEqual(r.getUnavailableReason('map'), { code: 'disabled' });
+  });
+
+  it('names the switch that closes a module, and everything that falls with one', () => {
+    const r = new ModuleRegistry();
+    r.register(mod('venues'));
+    r.register(mod('world', ['venues']));
+    r.register(mod('map', ['world']));
+    r.register(mod('places', ['world', 'chat']));
+    r.register(mod('chat'));
+    assert.deepEqual(r.getAllDependents('venues').sort(), ['map', 'places', 'world']);
+    assert.deepEqual(r.getAllDependents('map'), []);
+    r.setSwitchedOff(['venues']);
+    assert.deepEqual(['venues', 'map', 'chat'].map((id) => r.switchedOffBy(id)), ['venues', 'venues', null]);
   });
 
   it('tells subscribers once per real change, also for a locked module; unknown ids are harmless', () => {

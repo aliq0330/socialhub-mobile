@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
-import { STAKES } from '../../../okey/public.ts';
+import { STAKES } from '../../games/okey/rules.ts';
 import { SupabaseGamesService } from '../../services/supabase/supabaseGamesService.ts';
 import { CHIP_GAMES, chipPrizes, chosenTable, firstTable, freeChips, hasChips, playsInPairs, mapChipMatch, mapChipRoom, mapChipsMe, type ChipsMe } from '../engine.ts';
 

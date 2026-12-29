@@ -11,10 +11,10 @@ import type { SceneAssets } from './scene.ts';
  * separate JPEG (React Native has no decoder for pictures inside a GLB), the tile atlas and the rack wood. Same technique as the
  * avatar creator: Asset -> bytes -> GLTFLoader.parse; on phones expo-gl uploads a picture from the Expo asset itself.
  */
-const TABLE_GLB = require('../../../../assets/okey/table.glb') as number;
-const TABLE_JPG = require('../../../../assets/okey/table.jpg') as number;
-const ATLAS_PNG = require('../../../../assets/okey/tiles_atlas.png') as number;
-const WOOD_PNG = require('../../../../assets/okey/rack_wood.png') as number;
+const TABLE_GLB = require('../../../../../../assets/okey/table.glb') as number;
+const TABLE_JPG = require('../../../../../../assets/okey/table.jpg') as number;
+const ATLAS_PNG = require('../../../../../../assets/okey/tiles_atlas.png') as number;
+const WOOD_PNG = require('../../../../../../assets/okey/rack_wood.png') as number;
 
 async function texture(module: number, mipmaps: boolean): Promise<THREE.Texture> {
   const asset = await bundledFile(module);

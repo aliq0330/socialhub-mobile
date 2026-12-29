@@ -1,4 +1,4 @@
-import type { GameLook } from '../../core/theme/gameLook.ts';
+import type { GameLook } from '../../../../core/theme/gameLook.ts';
 
 /** Okey is a coffeehouse: walnut, brass, ivory tiles and the blue felt of the table. */
 export const okeyLook: GameLook = {

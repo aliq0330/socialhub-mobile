@@ -1,5 +1,5 @@
 import type { GameLook } from '../../../core/theme/gameLook.ts';
-import { okeyLook } from '../../okey/public.ts';
+import { okeyLook } from './okey/look.ts';
 
 import { battleshipLook } from './battleship/look.ts';
 import { categoriesLook } from './categories/look.ts';

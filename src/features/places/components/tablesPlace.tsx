@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { isGameOpen, useAppGateStore } from '@/core/appGate';
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
@@ -50,7 +51,6 @@ export const tablesPlace = (venue: string) =>
     const t = useT();
     const styles = useStyles(createStyles);
     const { colors } = useTheme();
-    const spots = SPOTS[venue]!;
     const room = c.room.room.id;
     const [sheet, setSheet] = useState<'none' | 'board' | 'treat' | 'spots'>('none');
     const [busy, setBusy] = useState(false);
@@ -71,7 +71,11 @@ export const tablesPlace = (venue: string) =>
     }, job);
     const treat = useTreats(c, barista);
     const tables = state.data ?? NO_TABLES;
-    const boards = best.data ?? NO_BOARD;
+    // A game that is closed has no table: its sign and its place in the list go, and come back with it. One where a match runs stays until it ends.
+    const gate = useAppGateStore((s) => s.config);
+    const offered = (game: string) => isGameOpen(gate, game);
+    const spots = SPOTS[venue]!.filter((s) => offered(s.game) || tables.some((x) => x.spot === s.id && x.status === 'in_progress'));
+    const boards = (best.data ?? NO_BOARD).filter((b) => offered(b.game));
     const me = c.me.userId;
     const mine = tables.find((x) => x.status === 'waiting' && x.players.includes(me)) ?? null;
     if ((mine !== null) !== waits) setWaits(mine !== null);
@@ -195,7 +199,7 @@ export const tablesPlace = (venue: string) =>
           </View>
           {reachable(callSpot, calling) ? <Button compact label={t('places.tables.sitWith')} disabled={busy} onPress={() => join(callSpot)} /> : null}
         </View>
-      ) : barista.lonely && !mine && !over && !c.ghost ? (
+      ) : barista.lonely && offered('okey') && !mine && !over && !c.ghost ? (
         <View style={styles.offer} accessibilityLiveRegion="polite">
           <Text variant="captionStrong" style={styles.onHud}>{t('places.barista.offerCard')}</Text>
           <View style={styles.answers}>
@@ -260,7 +264,7 @@ export const tablesPlace = (venue: string) =>
         { key: 'spots', icon: 'gamepad', label: t(venue === 'cafe' ? 'places.tables.allTables' : 'places.tables.allMachines'), onPress: () => setSheet('spots') },
         { key: 'board', icon: 'trophy', label: t(venue === 'cafe' ? 'places.board.title' : 'places.board.records'), onPress: () => setSheet('board') },
         ...(c.ghost ? [] : [{ key: 'treat', icon: 'cafe' as const, label: t('places.treat.order'), onPress: () => setSheet('treat') }]),
-        ...(cafe && !c.ghost ? [{ key: 'practise', icon: 'gamepad' as const, label: t('places.barista.practise'), onPress: () => practise('okey') }] : []),
+        ...(cafe && !c.ghost && offered('okey') ? [{ key: 'practise', icon: 'gamepad' as const, label: t('places.barista.practise'), onPress: () => practise('okey') }] : []),
         musicItem,
       ],
     };

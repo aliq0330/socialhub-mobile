@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { isGameOpen, useAppGateStore } from '@/core/appGate';
 import { ROUTES } from '@/core/config';
 import { formatNumber, formatRelative, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
@@ -39,6 +40,7 @@ export function GameCareerScreen({ gameId }: { gameId: string }) {
   const q = useGameCareer(gameId);
   const season = useSeason(gameId);
   const name = labels.scope(gameId);
+  const open = useAppGateStore((g) => isGameOpen(g.config, gameId));
 
   if (!live) return <Screen><EmptyState icon="log-in-outline" title={t('rewards.economy.signInTitle')} description={t('rewards.economy.signInHint')} /></Screen>;
   if (q.isPending) return <Screen><LoadingState layout="list" count={3} /></Screen>;
@@ -105,7 +107,7 @@ export function GameCareerScreen({ gameId }: { gameId: string }) {
         </View>
         <View>
           <SectionHeader title={t('rewards.missions.title')} />
-          <MissionList scope={gameId} />
+          {open ? <MissionList scope={gameId} /> : null}
         </View>
         <View>
           <SectionHeader title={t('rewards.rewardsSection.achievements')} />

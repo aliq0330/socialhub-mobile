@@ -1,13 +1,12 @@
 import { featureModules } from '@/features';
 import { useAppGateStore } from '@/core/appGate';
-import { useSettingsStore } from '@/store/settingsStore';
 
-import { applyModuleOverrides, moduleRegistry } from './modules';
+import { moduleRegistry } from './modules';
 
 let bootstrapped = false;
 
 /**
- * Registers every feature module and applies the user's saved module toggles.
+ * Registers every feature module and follows the switches of the staff panel.
  * Idempotent; call once at app start.
  */
 export function bootstrapModules(): void {
@@ -20,13 +19,8 @@ export function bootstrapModules(): void {
     for (const issue of moduleRegistry.validate()) console.warn(`[modules] ${issue.message}`);
   }
 
-  // The remote kill switch: what the owner switched off for everyone is unavailable everywhere, with all that needs it.
+  // The remote kill switch: what an admin switched off for everyone is unavailable everywhere, with all that needs it.
   const switchOff = () => moduleRegistry.setSwitchedOff(useAppGateStore.getState().config?.disabledFeatures ?? []);
   switchOff();
   useAppGateStore.subscribe(switchOff);
-
-  // Persisted settings load asynchronously; apply overrides once they are in.
-  const apply = () => applyModuleOverrides(useSettingsStore.getState().moduleOverrides);
-  if (useSettingsStore.persist.hasHydrated()) apply();
-  useSettingsStore.persist.onFinishHydration(apply);
 }

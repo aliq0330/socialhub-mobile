@@ -31,10 +31,6 @@ export default {
     description: 'Arkadaşlarınız ve topluluklarınızla oynayabileceğiniz rahat çok oyunculu oyunlar.',
     name: 'Oyunlar',
   },
-  okey: {
-    description: 'Gerçek oyuncularla veya bilgisayarla Okey ve 101 Okey.',
-    name: 'Okey',
-  },
   moderation: {
     description: 'Bildirme, sessize alma, engelleme ve kısıtlamalar; topluluk yöneticilerinin araçları.',
     name: 'Moderasyon',

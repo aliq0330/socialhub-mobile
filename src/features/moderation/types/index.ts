@@ -344,6 +344,16 @@ export interface PerfArea extends Omit<PerfChip, 'chip' | 'level'> {
 export interface PerfSummary { days: number; samples: number; installs: number; areas: PerfArea[] }
 
 /** What the free plan holds and how much of it is used (sums only). */
+export type GameSwitchState = 'on' | 'staff' | 'off';
+
+/** The switches of the staff panel (`admin_features`): what is closed for everybody, and what the closed pages say. */
+export interface FeatureSwitches {
+  disabled: readonly string[];
+  games: Readonly<Record<string, GameSwitchState>>;
+  /** By module id or `game:<game id>`. */
+  notes: Readonly<Record<string, string>>;
+}
+
 export interface PlanUsage {
   databaseBytes: number;
   storageBytes: number;
