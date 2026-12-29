@@ -11,7 +11,7 @@ import { EYE_SLIDERS, FACE_SLIDERS, MOUTH_SLIDERS, SHAPE_SLIDERS, faceDeform, fa
 import { FACE_LANDMARKS } from '../engine/faceLandmarks.ts';
 import { faceSexOf, facesFor, isFaceFor, landmarksFor } from '../engine/faceModels.ts';
 import { FACE_IDS, SEXES, type Sex } from '../engine/types.ts';
-import { encodeBase64, maskBodyIndexAll, readTriangleSource } from '../runtime/bodyMask.ts';
+import { decodeBase64, encodeBase64, maskBodyIndexAll, readBodyMask, readTriangleSource } from '../runtime/bodyMask.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..', '..', '..');
 const AVATARS = join(ROOT, 'assets', 'avatars');
@@ -233,6 +233,24 @@ describe('the heads and the bodies the app draws (tools/avatars/heads)', () => {
       // straight down from the lip, not sloping back to the throat
       assert.ok(front(low + 0.024, low + 0.044) - chin < (sex === 'male' ? 0.016 : 0.023), 'the chin runs away');
     });
+    it(`${id}: a bald head is whole under every top (the groom's suit hid the ears and the temples with it)`, () => {
+      const { of } = readTriangleSource(file.doc.meshes[0]!.extras)!;
+      const jaw = sex === 'male' ? 1.66 : 1.645; // collars may hide the neck below it
+      const dir = join(AVATARS, 'clothes');
+      const tops = readdirSync(dir).filter((f) => f.startsWith(`${sex}_top_`) && f.endsWith('.glb') && f !== `${sex}_top_ninja.glb`); // the ninja's suit has a hood of its own
+      assert.ok(tops.length > 10);
+      for (const top of tops) {
+        const mask = readBodyMask(open(join(dir, top)).doc.meshes[0]!.extras);
+        if (!mask) continue;
+        const bits = decodeBase64(mask.mask);
+        let gone = 0;
+        of.forEach((s, t) => {
+          if (!((bits[s >> 3]! >> (s & 7)) & 1)) return;
+          if ([0, 1, 2].every((c) => pos[file.index[t * 3 + c]! * 3 + 1]! > jaw)) gone += 1;
+        });
+        assert.equal(gone, 0, `${top} hides ${gone} triangles of the head`);
+      }
+    });
     it(`${id}: the sliders never move the neck, and never turn the face inside out, alone or all together`, () => {
       const targets = faceTargets(sex, pos, lm);
       const shift = (face: FaceValues) => {
@@ -290,4 +308,24 @@ describe('the heads and the bodies the app draws (tools/avatars/heads)', () => {
       assert.ok(lm.skinLuminance > lm.irisLuminance && lm.skinLuminance > lm.browLuminance && lm.lipLuminance < lm.skinLuminance);
     });
   }
+});
+
+describe('hands stay whole', () => {
+  for (const sex of SEXES) it(`${sex}: no garment takes a piece of a finger (the long skirts took a third of them)`, () => {
+    const file = shown[sex];
+    const { of } = readTriangleSource(file.doc.meshes[0]!.extras)!;
+    const place = file.attribute('POSITION');
+    const reach = Math.max(...Array.from({ length: place.length / 3 }, (_, v) => place[v * 3]!)); // the arms lie out to the sides
+    const dir = join(AVATARS, 'clothes');
+    for (const name of readdirSync(dir).filter((f) => f.startsWith(`${sex}_`) && f.endsWith('.glb') && !f.includes('_top_ninja'))) { // the ninja wears gloves
+      const mask = readBodyMask(open(join(dir, name)).doc.meshes[0]!.extras);
+      if (!mask) continue;
+      const bits = decodeBase64(mask.mask);
+      let gone = 0;
+      of.forEach((s, t) => {
+        if ((bits[s >> 3]! >> (s & 7)) & 1 && [0, 1, 2].every((c) => Math.abs(place[file.index[t * 3 + c]! * 3]!) > reach - 0.085)) gone += 1;
+      });
+      assert.ok(gone < 3, `${name} hides ${gone} triangles of the fingers`);
+    }
+  });
 });

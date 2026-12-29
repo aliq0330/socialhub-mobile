@@ -84,6 +84,7 @@ film, stars. Films: the Blender Foundation's open films (CC BY), streamed from t
   Each half stands at the place it was made for (`pairPlace`) and both are held at the same second (`Pose.held`), so the hands meet on every phone. Before one begins and after it ends bodies blend for a quarter of a second.
 - **Signing** (32 seconds, `sign`): the two sit down at the table, one after the other takes the pen, writes and lays it down. The register, the pen and the ink are drawn by `rendering/three/register.ts`; what is written follows the tip
   of the pen (`registerAt`; `pairData.ts` is written by the same tool as the movement). The camera goes over the shoulder down to the page.
+  The hand holds the pen between thumb, first and middle finger with its side on the page (`tools/avatars/body/pen.py`); after a change of the pen's way or lean, build the movement again (`docs/ANIMATIONS.md`).
 - **How long steps take** stands twice: `STEP_SECONDS` in `ceremony.ts` and `_wedding_seconds` (`20270301000000_wedding_steps.sql`); a test compares them. An older app shows its own shorter pictures and waits for the step to end.
 - **Music:** Bridal Chorus, Pachelbel's canon, "Notanico Merengue" for the dance (cut and slowed by 5 % to the couple's step), "There is Romance" for the party. `waltz.m4a` stays for older apps.
 - **Looking at it without a phone:** `node tools/avatars/pictures/ceremony.mjs out.jpg sign:9,18 dance:12 --who ff` (pictures or a film from the real hall), `node tools/live/wedding.mjs` (the whole app, two phones).

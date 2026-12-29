@@ -148,6 +148,7 @@ How a garment is made (`tools/avatars/fit_garment.py`, needs scipy and fast-simp
    records which body triangles the garment covers (`hidesBodyTriangles`: a count and a base64 bit mask in the mesh's extras; 3 cm away
    from the neck, hem and cuffs, never the arms, so looking into a sleeve does not show the sky). `runtime/bodyMask.ts` rebuilds the body's
    index without them, which stops skin poking through in poses; a mask that does not match the body is ignored.
+   A top never hides anything of the head: hair can be taken off (`faceModels.test.ts` tries all ten heads with every top; only the ninja's hood may).
 3. Checks before merging (RULES.md M.5): front/side/back renders on the body, close-ups of neck and hem, and a few clip poses (running, sitting,
    cheering); the test checks joints, weights, height range and size.
 The landmarks are per garment and body (`PROFILES` in the tool, chosen with `--profile`): `female_top` (default) and `male_sweater`; another

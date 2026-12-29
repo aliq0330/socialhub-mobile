@@ -392,6 +392,17 @@ def finish(g, fig, P, G, on, inner, lab, high, out, t0, split=None, ramp=None, p
         P[lin] = Pin = (P[under] * under_w[..., None]).sum(1) - (ln[under] * under_w[..., None]).sum(1) * .0028
         W[lin] = fit.four((W[under] * under_w[..., None]).sum(1))
         ln[lin] = -unit((ln[under] * under_w[..., None]).sum(1))
+    if g.get('calm'):  # the lining of a smoothed bodice came out in front of the cloth here and there (sharp pale patches): it goes back under it
+        _, na = fig.gap(P, None, None)
+        look = np.cross(P[G[:, 1]] - P[G[:, 0]], P[G[:, 2]] - P[G[:, 0]])
+        inward = (unit(look) * unit(na[G].sum(1))).sum(1) < 0
+        only = np.setdiff1d(np.unique(G[inward]), np.unique(G[~inward]))  # never the edge, where the two meet
+        only = only[P[only, 1] > g['calm'][0]]
+        if len(only):
+            q, far, fi = trimesh.proximity.closest_point(trimesh.Trimesh(P, G[~inward], process=False), P[only])
+            near = far < .014
+            P[only[near]] = q[near] - trimesh.Trimesh(P, G[~inward], process=False).face_normals[fi[near]] * .003
+            print(g['id'], 'lining back under the cloth:', near.sum(), 'points')
     R, RN = fit.rest(fig, P, W, ln)
     if g.get('sewn'):  # jersey: the light flows over it, and no crease of the armpit stays a black tooth when the arm goes up
         RN = unit(even(R, G, RN, twin, .008 + .022 * soft))
@@ -412,11 +423,11 @@ def finish(g, fig, P, G, on, inner, lab, high, out, t0, split=None, ramp=None, p
     # ---- the skin it covers
     fl = fit.covers(fig, P, G) | fit.under(fig, P, G[~lin[G].all(1)] if lin.any() else G, g.get('hide', .05))
     if g.get('long'):  # under a long skirt there are only feet
-        c = fig.mesh.vertices[fig.mesh.faces][:, :, 1].mean(1)
+        c = fig.B.pos[fig.B.idx].mean(1)[:, 1]  # with the arms out: hands that hang beside the skirt are not under it
         fl |= (c < 1.0) & (c > P[:, 1].min() + g['long'])
     if g.get('closed'):  # a buttoned jacket with long sleeves: from beside the neck to the wrists nothing of the skin is ever seen
         q = fig.B.pos[fig.B.idx].mean(1)
-        fl |= (np.abs(q[:, 0]) > g['closed'][0]) & (np.abs(q[:, 0]) < g['closed'][1]) & (q[:, 1] > 1.05)
+        fl |= (np.abs(q[:, 0]) > g['closed'][0]) & (np.abs(q[:, 0]) < g['closed'][1]) & (q[:, 1] > 1.05) & (q[:, 1] < 1.655)  # the slope from shoulder to neck too, never the head: the ears are as wide
     look = dict(roughness=g.get('rough', .88))
     if g['slot'] == 'bottom' and not g.get('skirt'):
         look['hem'] = round(float(R[:, 1].min()) + .02, 3)

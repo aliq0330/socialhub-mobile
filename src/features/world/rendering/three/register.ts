@@ -159,8 +159,9 @@ export function createRegister(): Register {
   let shown: WorldRegister['names'] | null = null;
   const up = new THREE.Vector3(0, 1, 0);
   const way = new THREE.Vector3();
-  const lying = new THREE.Vector3(0.1, 0.045, 1).normalize();
-  const writing = new THREE.Vector3(-0.22, 1, -0.3).normalize();
+  // from the tip to the other end, as the writer sits; the hands of the clips close round it just so (tools/avatars/body/pen.py reads the two)
+  const lying = new THREE.Vector3(-0.08, 0.045, -1).normalize();
+  const writing = new THREE.Vector3(-0.42, 1, -0.62).normalize();
 
   return {
     root,

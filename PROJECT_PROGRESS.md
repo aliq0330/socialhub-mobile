@@ -28,7 +28,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | Faz 5 (yol haritası: Chat) | Realtime Messaging, Group Chats & Communities | **REVIEW** (PR [#15](https://github.com/aliq0330/socialhub-mobile/pull/15), birleştirilmedi) | DM, grup, topluluk, kanal, medya, makbuz, Realtime, uygulama içi bildirim kutusu. 3 migration canlıya elle uygulandı; yerel SQL 376/376, canlı çok kullanıcılı 147/147 (4 kullanıcı, tek makine). **Cihazda denenmedi; push gönderimi yok; sesli kanal yalnızca altyapı.** `docs/PHASE-5-CHAT-COMMUNITIES.md` |
 | Avatar Creator 3D | Gerçek erkek/kadın temel model, morph target'lı vücut/yüz, modüler gardırop, 12 kategorili oluşturucu | **MERGED** (PR [#20](https://github.com/aliq0330/socialhub-mobile/pull/20), sahibinin açık onayı "işlemi bitirince merge et"; CI yeşil; Deploy yeşil: migration uygulandı, EAS `preview` güncellemesi `45e5012e-1366-4636-a3bc-9f7eac222c08`) | `UI_ONLY` (3D) / `BACKEND_CONNECTED` (kayıt; canlıda uçtan uca denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | Avatar Creator düzeltmeleri + Web sitesi | Bilinen sorunların giderilmesi (bel, sakal boyutu, çil/ben, iris, ela/kehribar, cinsiyet değişimi yarışı) ve uygulamanın Expo web derlemesi olarak GitHub Pages'te yayınlanması | **MERGED** (PR [#22](https://github.com/aliq0330/socialhub-mobile/pull/22), sahibinin açık onayı "Sonra merge et"; CI, Deploy, Web yeşil) | Web sitesi `UI_ONLY` (yerel Chromium'da denendi). **Pages adresi henüz 404: sahibinin Pages ayarı gerekiyor** (bölüm 10d). **Telefonda ve Safari'de denenmedi.** `docs/WEB.md` |
-| **Avatarların baştan yenilenmesi (bölüm 10hm)** | Vücut, eller, yüz, saç, kıyafet, gelinlik ve takımlar, oluşturma ekranı, modellerin internetten inmesi | **PR #258, testler geçince birleşir** (2026-12-29, dal `claude/awesome-fermat-ho0mrb`, birleştirme onayı görevle verildi) — `CODE_COMPLETE`, `WEB_TESTED` | **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
+| **Avatarların baştan yenilenmesi (bölüm 10hm)** | Vücut, eller, yüz, saç, kıyafet, gelinlik ve takımlar, oluşturma ekranı, modellerin internetten inmesi | **MERGED, PR #258** (2026-12-29, dal `claude/awesome-fermat-ho0mrb`, birleştirme onayı görevle verildi) — `CODE_COMPLETE`, `WEB_TESTED` | **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatarlar: yalnız Meshy erkek + kadın (bölüm 10bd)** | Sahibin iki Meshy modeli oluşturma ekranında ve 3D odalarda tek avatar; diğer tüm avatar/karakter modelleri ve animasyonlar kaldırıldı | **MERGED** (PR [#94](https://github.com/aliq0330/socialhub-mobile/pull/94), 2026-12-16; birleşme sonrası CI/Web/Deploy başarılı) | `UI_ONLY` (3D, masaüstü Chromium'da görüldü) / `BACKEND_CONNECTED` (kayıt, bu değişiklikte canlıda denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatar kıyafeti: kadın bej örgü üst (bölüm 10be)** | Meshy gömleği kadının gövdesine uydurulup iskelete bağlandı; oluşturucuda "Kıyafet" seçimi, kayıt belgesine `top`; üretim betiği `tools/avatars/fit_garment.py` | **IN_PROGRESS** (2026-12-16, dal `claude/peaceful-gauss-wyovje`) | `UI_ONLY` (masaüstü Chromium). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatar görünümü baştan: tek parça başlar, yumuşak kıyafetler, hareket eden pelerin (bölüm 10di)** | Yüzdeki soluk renk, kulak kirleri ve birleşme izleri giderildi; bütün kıyafetler yumuşatıldı; pelerinler vücutla hareket ediyor; erkeğin omuzları düzeltildi | **MERGED** (2026-12-22, PR [#161](https://github.com/aliq0330/socialhub-mobile/pull/161)) — `CODE_COMPLETE`, telefonda denenmedi |
@@ -2542,19 +2542,38 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Geri alınan:** PR #259'un (bölüm 10hn) bütün kodu, testleri ve belge değişiklikleri; harita kodu o PR'dan önceki halinin aynısı. Kasaba çizimi git geçmişinde duruyor (`dd040fd6`); istenmeden geri getirilmez.
 - **Durum:** `CODE_COMPLETE`. Telefonda denenmedi.
 
-## 10hq. Gece kulübü telefonda kapandı, mekânlar kasıyor ve ısıtıyor (2026-12-29, dal `claude/dreamy-lamport-bfrsod`, sahibin bildirimi)
+## 10hq. Takım elbise kel kafada delik açıyordu (2026-12-29, dal `claude/awesome-fermat-ho0mrb`, sahibin telefondan bulduğu hata)
+- **Sebep:** takım elbisenin gizlediği ten listesine başın yanı (kulak, şakak) da girmişti; kulaklar omuz yüksekliğine bakmayan bir genişlik kuralına takılıyordu. PR #258'de kural genişletilince delik büyüdü. Saçlıyken görünmüyordu.
+- **Düzeltme:** kural başa uzanmıyor (`tools/avatars/modern/build.py`), takımın modeli yeniden yapıldı (altı rengi de aynı model). Yeni test on kafayı bütün üstlerle dener (ninja başlıklı olduğu için hariç); eski takımla kalıyor, yenisiyle geçiyor.
+- **Doğrulama:** kel kafa takımla dört yönden çizilip bakıldı.
+
+### İmza: kalem elde, ve bakarken bulunan kıyafet hataları (aynı dal)
+- **Kalem:** imza hareketlerinde el kalemin yanından gidiyordu. Yeni araç `tools/avatars/body/pen.py` iki bedenin gerçek elini kalemin çevresine kapatıyor: başparmak ve işaret parmağı iki yanda, orta parmak altta, elin yanı sayfada; bilek, dirsek ve omuz kalemi izliyor. Kalem artık sayfanın üstünde, kenarından taşmadan duruyor.
+- **Damadın omzu:** eğilince yakada görünen ten lekesi, takımın gizlediği alan omuz eğimini de kapsayınca gitti.
+- **Gelinin parmakları:** üç uzun elbise, iki rengiyle altısı, el eteğin yanında dururken onu da "eteğin altında" sayıp parmakların bir bölümünü gizliyordu. Düzeltildi; yeni test her kıyafeti dener (ninja eldivenli olduğu için hariç), eski gelinlikle kalıyor, yenisiyle geçiyor.
+- **Gelinliğin göğsü:** astar yer yer kumaşın önüne geçip köşeli açık lekeler yapıyordu; kumaşın altına alındı. Koltuk altı kenarında çok yakından bir iki nokta kalabilir.
+- **Doğrulama:** `npm test` 3412/3412, `tsc`, i18n, lint (0 hata), stüdyo 32/32, migration denetimi temiz; tören sahnesinin içinden gelin ve damat, kalemi alırken, yazarken ve bırakırken çizilip bakıldı. `IMPLEMENTED`, telefonda denenmedi.
+- **Yan bulgu (GitHub denetimi düşürdü):** kayıplı ağda yürüyüşün son mesajları kaybolursa kişi başkasının ekranında 10-20 saniye bir metre yanlış yerde kalıyordu (benzetimde 4000'de 37). Durunca son yer yarım saniye sonra bir kez daha gönderiliyor (`world/engine/sync.ts`); testi artık rastgele değil, 150 sabit ağla çalışıyor.
+
+## 10hr. Gece kulübü telefonda kapandı, mekânlar kasıyor ve ısıtıyor (2026-12-29, dal `claude/dreamy-lamport-bfrsod`, sahibin bildirimi)
 - **Bildirim:** sahip kulübe ilk kez, tek başına girince uygulama kapandı; "Çok düşük"te bile kasma, kafede kasma, bütün mekânlarda ısınma.
 - **Bulunan (gerçek uygulamada ölçüldü, `tools/live/weight.mjs`):** "Çok düşük" resim belleğini azaltmıyordu (kulüp 207 MB, kafe 213 MB); çalışanlar her kalitede tam avatardı; mekânın çevresindeki düğme ve yazılar kimse kıpırdamasa da saniyede 10-30 kez yeniden hesaplanıyordu ve bu 3D çizimin iki katı işlemci yiyordu; kulüp iki müzik dosyasını birden açıyordu.
 - **Yapılan:** "Çok düşük" ve "Düşük" her telefonda yarı boy resim alır; çalışanlar mekândan sonra sırayla kurulur, uzakta sade figürdür; ekran yalnız bir şey değişince hesaplanır, kamera ekranı yeniden hesaplatmaz; "Otomatik" düşükten başlar, akıcıysa ortaya çıkar; ikinci müzik dosyası gerekince açılır.
 - **Ölçü (önce -> sonra, "Çok düşük", tek kişi):** kulüp 207 -> 71 MB, 216 bin -> 126 bin üçgen; kafe 213 -> 97 MB. "Otomatik": kulüp en çok 75 MB, kafe en çok 104 MB.
-- **Doğrulama:** `tsc` temiz; `npm test` 4269/4269; `i18n:check` geçti; kaynak kodda ESLint 0 hata; göç denetimi geçti (yeni göç yok). Canlı yerel deneme: kulüp 11/11; kafe bütün bölümleriyle iki koşuda geçti. İlk kafe koşularında deneme betiği, kişi masanın yanında belirince takıldı (belirme yeri kişi numarasından gelir); betik düzeltildi, uygulama doğruydu.
+- **Doğrulama:** `tsc` temiz; `npm test` 3384/3384 (güncel ana dalla birleşik); `i18n:check` geçti; kaynak kodda ESLint 0 hata; göç denetimi geçti (yeni göç yok). Canlı yerel deneme: kulüp 11/11; kafe bütün bölümleriyle iki koşuda geçti. İlk kafe koşularında deneme betiği, kişi masanın yanında belirince takıldı (belirme yeri kişi numarasından gelir); betik düzeltildi, uygulama doğruydu.
 - **Kanıtlanmadı:** çökme kaydı yok; kapanmanın bellekten olduğu güçlü olasılık, kesin değil. Kare hızı ve ısınma telefonda ölçülmedi. `DEVICE_TESTED` değil.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-29 (yüz elli ikinci kayıt)
-- **Görev:** Kulüpteki kapanma, mekânlarda kasma ve ısınma (bölüm 10hq).
+- **Tarih:** 2026-12-29 (yüz elli üçüncü kayıt)
+- **Görev:** Kulüpteki kapanma, mekânlarda kasma ve ısınma (bölüm 10hr).
 - **Önemli dosyalar:** `src/features/world/hooks/{screenPace,useWorldEngine}.ts`, `src/features/world/screens/WorldScreen.tsx`, `src/features/world/rendering/three/{ThreeWorldView.tsx,quality.ts}`, `tools/live/weight.mjs`
 - **Son durum:** birleştirme onayı bekliyor; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-29 (yüz elli ikinci kayıt)
+- **Görev:** Takım elbiseyle kel kafadaki delik, imzada kalemin tutuluşu, gelinin parmakları (bölüm 10hq).
+- **Önemli dosyalar:** `tools/avatars/body/pen.py`, `assets/avatars/pairs.glb`, `tools/avatars/modern/build.py`, `assets/avatars/clothes/male_top_groom_suit.glb`, `src/features/avatar/creator3d/__tests__/faceModels.test.ts`
+- **Son durum:** sahibin birleştirme onayı var, GitHub testleri geçince birleşir. Telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz elli birinci kayıt)
@@ -2578,7 +2597,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Tarih:** 2026-12-29 (yüz kırk sekizinci kayıt)
 - **Görev:** Avatarların baştan yenilenmesi (bölüm 10hm).
 - **Önemli dosyalar:** `assets/avatars/`, `tools/avatars/{body,modern,hair,heads,polish}/`, `src/features/avatar/creator3d/`, `src/core/online/`, `server/files/`
-- **Son durum:** PR #258; sahibin birleştirme onayı var, GitHub testleri geçince birleşir. Telefonda deneme bekliyor.
+- **Son durum:** PR #258 birleşti (2026-12-29); dosya sunucusu (353 dosya), uygulama güncellemesi ve site yayında. Telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırk altıncı kayıt)
