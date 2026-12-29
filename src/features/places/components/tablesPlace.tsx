@@ -59,7 +59,7 @@ export const tablesPlace = (venue: string) =>
     const cafe = venue === 'cafe';
     const [music, setMusic] = useState(true);
     const sound = useCafeSound(cafe && music && !c.covered && c.frame !== null);
-    const barista = useBarista(c, cafe, sound);
+    const barista = useBarista(c, cafe, (s) => (s === 'cup' || s === 'steam' || s === 'bell' ? sound(s) : undefined));
     const treat = useTreats(c, cafe ? barista : undefined);
     const tables = state.data ?? NO_TABLES;
     const boards = best.data ?? NO_BOARD;

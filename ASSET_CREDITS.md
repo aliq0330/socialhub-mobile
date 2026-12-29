@@ -43,7 +43,7 @@ of its collection; only models recorded as `by` or `cc0` were used. The link ope
 | `bottlesc` | [Wine Bottle](https://sketchfab.com/3d-models/c810196bb3224ed2804084d77577336b) | Luan | CC BY 4.0 | 2026-12-21 | cafe, cafe-evening, cafe-sunset |
 | `bottleset` | [Whiskey and Wine Low-Poly Bottles](https://sketchfab.com/3d-models/99999f032f624e8cb05651f041dbf8eb) | THunter | CC BY 4.0 | 2026-12-21 | cafe, cafe-evening, cafe-sunset, cinema-hall, nightclub |
 | `bowl` | [Wooden Bowl 01](https://polyhaven.com/a/wooden_bowl_01) | Oliver Harries | CC0 1.0 | 2026-12-21 | home |
-| `brasspot` | [Brass Pot 01](https://polyhaven.com/a/brass_pot_01) | Rico Cilliers | CC0 1.0 | 2026-12-21 | home |
+| `brasspot` | [Brass Pot 01](https://polyhaven.com/a/brass_pot_01) | Rico Cilliers | CC0 1.0 | 2026-12-21 | home, nightclub |
 | `brassvase` | [Brass Vase 01](https://polyhaven.com/a/brass_vase_01) | Rico Cilliers | CC0 1.0 | 2026-12-27 | cafe, cafe-evening, cafe-sunset |
 | `brassvaseb` | [Brass Vase 03](https://polyhaven.com/a/brass_vase_03) | Rico Cilliers | CC0 1.0 | 2026-12-27 | cafe, cafe-evening, cafe-sunset |
 | `cabinet_modern` | [Modern Wooden Cabinet](https://polyhaven.com/a/modern_wooden_cabinet) | Patrik Pangerl | CC0 1.0 | 2026-12-21 | home |
@@ -68,10 +68,10 @@ of its collection; only models recorded as `by` or `cc0` were used. The link ope
 | `cocktail` | [Martini](https://sketchfab.com/3d-models/483878b469c545e98d02d06130874f83) | AndyBegg | CC BY 4.0 | 2026-12-21 | nightclub |
 | `coffeetable2` | [Modern Coffee Table 01](https://polyhaven.com/a/modern_coffee_table_01) | Amin | CC0 1.0 | 2026-12-21 | home |
 | `console` | [Gaming Console](https://polyhaven.com/a/gaming_console) | Sean Buckley | CC0 1.0 | 2026-12-21 | game-arcade, home |
-| `console2` | [Classic Console 01](https://polyhaven.com/a/ClassicConsole_01) | Kirill Sannikov | CC0 1.0 | 2026-12-27 | wedding-registry-office |
+| `console2` | [Classic Console 01](https://polyhaven.com/a/ClassicConsole_01) | Kirill Sannikov | CC0 1.0 | 2026-12-27 | nightclub, wedding-registry-office |
 | `croissant` | [Croissant](https://polyhaven.com/a/croissant) | Greg Zaal, Dario Barresi | CC0 1.0 | 2026-12-21 | cafe, cafe-evening, cafe-sunset, cinema-hall |
 | `cup` | [Coffee cup](https://sketchfab.com/3d-models/726b3328f213437dbfb4de89eedfd9e5) | beagleknight | CC BY 4.0 | 2026-12-21 | cafe, cafe-evening, cafe-sunset, home |
-| `cuttingboard` | [Wooden Cutting Board](https://polyhaven.com/a/wooden_cutting_board) | Kuutti Siitonen | CC0 1.0 | 2026-12-21 | cafe, cafe-evening, cafe-sunset, home |
+| `cuttingboard` | [Wooden Cutting Board](https://polyhaven.com/a/wooden_cutting_board) | Kuutti Siitonen | CC0 1.0 | 2026-12-21 | cafe, cafe-evening, cafe-sunset, home, nightclub |
 | `daisies` | [Margarita flower bush](https://sketchfab.com/3d-models/c88faac7729b49e688dbc4d95f182168) | Maf'j Alvarez | CC BY 4.0 | 2026-12-21 | homes |
 | `dancemachine` | [Dance Dance Revolution](https://sketchfab.com/3d-models/80e09c2daea44bf38f22545b04532d74) | Victoria Reinhold | CC BY 4.0 | 2026-12-21 | game-arcade |
 | `dartboard` | [Dartboard](https://polyhaven.com/a/dartboard) | Satyaki Mandal | CC0 1.0 | 2026-12-21 | game-arcade |
@@ -99,8 +99,8 @@ of its collection; only models recorded as `by` or `cc0` were used. The link ope
 | `gamepad` | [Gamepad](https://polyhaven.com/a/gamepad) | Josh Dean | CC0 1.0 | 2026-12-21 | home |
 | `gamingchair` | [Gaming Chair](https://sketchfab.com/3d-models/7f0c2f402d90406dacfb0cdf90dbe0f5) | vashishthadubey | CC BY 4.0 | 2026-12-21 | game-arcade |
 | `gnome` | [Garden Gnome](https://polyhaven.com/a/garden_gnome) | Bhargav Kubal | CC0 1.0 | 2026-12-21 | game-arcade |
-| `goblets` | [Brass Goblets](https://polyhaven.com/a/brass_goblets) | Tina | CC0 1.0 | 2026-12-27 | cafe, cafe-evening, cafe-sunset |
-| `goldmirror` | [Ornate Mirror 01](https://polyhaven.com/a/ornate_mirror_01) | James Ray Cock | CC0 1.0 | 2026-12-27 | wedding-registry-office |
+| `goblets` | [Brass Goblets](https://polyhaven.com/a/brass_goblets) | Tina | CC0 1.0 | 2026-12-27 | cafe, cafe-evening, cafe-sunset, nightclub |
+| `goldmirror` | [Ornate Mirror 01](https://polyhaven.com/a/ornate_mirror_01) | James Ray Cock | CC0 1.0 | 2026-12-27 | nightclub, wedding-registry-office |
 | `goldvase` | [Brass Vase 01](https://polyhaven.com/a/brass_vase_01) | Rico Cilliers | CC0 1.0 | 2026-12-21 | game-arcade, wedding-registry-office |
 | `grasstuft` | [Grass Medium 02](https://polyhaven.com/a/grass_medium_02) | Rico Cilliers | CC0 1.0 | 2026-12-21 | homes |
 | `greenchair` | [Green Chair 01](https://polyhaven.com/a/GreenChair_01) | Kirill Sannikov | CC0 1.0 | 2026-12-21 | wedding-registry-office |
@@ -184,14 +184,14 @@ of its collection; only models recorded as `by` or `cc0` were used. The link ope
 | `umbrellac` | [Beach Umbrella](https://sketchfab.com/3d-models/1014ad7c8a4c4aa8ba5e88fc6151aa4f) | stealth86 | CC BY 4.0 | 2026-12-21 | homes |
 | `vase1` | [Ceramic Vase 01](https://polyhaven.com/a/ceramic_vase_01) | James Ray Cock | CC0 1.0 | 2026-12-21 | homes |
 | `vase2` | [Ceramic Vase 02](https://polyhaven.com/a/ceramic_vase_02) | James Ray Cock | CC0 1.0 | 2026-12-21 | cafe, cafe-evening, cafe-sunset, home |
-| `vase3` | [Ceramic Vase 03](https://polyhaven.com/a/ceramic_vase_03) | James Ray Cock | CC0 1.0 | 2026-12-21 | cafe-evening, home |
+| `vase3` | [Ceramic Vase 03](https://polyhaven.com/a/ceramic_vase_03) | James Ray Cock | CC0 1.0 | 2026-12-21 | home |
 | `vaseantique` | [Antique Ceramic Vase 01](https://polyhaven.com/a/antique_ceramic_vase_01) | James Ray Cock | CC0 1.0 | 2026-12-21 | homes |
 | `vending1` | [[Stylized] Vending machine](https://sketchfab.com/3d-models/3c6de8d50fbd45909cf2efeb6d636113) | metrosp | CC BY 4.0 | 2026-12-21 | game-arcade |
 | `weddingcake` | [Wedding Cake](https://sketchfab.com/3d-models/a8bebb0d1a2646549ef42b60e1e85ded) | Jayasurya Aasaithambi | CC BY 4.0 | 2026-12-21 | wedding-registry-office |
 | `whale` | [Bronze Whale Statue](https://polyhaven.com/a/bronze_whale_statue) | Tina | CC0 1.0 | 2026-12-21 | game-arcade |
 | `winebarrel` | [Wine Barrel 01](https://polyhaven.com/a/wine_barrel_01) | James Ray Cock | CC0 1.0 | 2026-12-21 | homes |
 | `winebottles` | [Wine Bottles 01](https://polyhaven.com/a/wine_bottles_01) | Rico Cilliers, Jurita Burger | CC0 1.0 | 2026-12-21 | cafe, cafe-evening, cafe-sunset, nightclub |
-| `wineglass` | [Wine Glass](https://sketchfab.com/3d-models/480cfc5b09ce4a1bb6b262e3686077c7) | Gamedirection | CC BY 4.0 | 2026-12-21 | wedding-registry-office |
+| `wineglass` | [Wine Glass](https://sketchfab.com/3d-models/480cfc5b09ce4a1bb6b262e3686077c7) | Gamedirection | CC BY 4.0 | 2026-12-21 | nightclub, wedding-registry-office |
 
 ## Models made for this project (14)
 
@@ -276,9 +276,9 @@ Public-domain works; pictures released as CC0 by the Art Institute of Chicago.
 | `sisters` | [Two Sisters (On the Terrace)](https://www.artic.edu/artworks/14655) | Pierre-Auguste Renoir | 1881 | wedding-registry-office |
 | `stoke` | [Stoke-by-Nayland](https://www.artic.edu/artworks/4758) | John Constable | 1836 | game-arcade |
 
-## Music, sounds and films (28)
+## Music, sounds and films (31)
 
-The music and the sounds were cut to length, levelled and coded again (`public/media/`, served by our own site, and `assets/venues/sounds/`); the films are streamed unchanged from the Internet Archive.
+The music and the sounds were cut to length, levelled and coded again; each track of the night club also in a muffled version for the bar and the booths (`public/media/`, served by our own site, and `assets/venues/sounds/`); the films are streamed unchanged from the Internet Archive.
 
 | Title and source | Author | Licence | Venue |
 | --- | --- | --- | --- |
@@ -310,5 +310,8 @@ The music and the sounds were cut to length, levelled and coded again (`public/m
 | [Making an Espresso Americano Coffee](https://freesound.org/people/timothyd4y/sounds/475084/) | timothyd4y (freesound.org) | CC0 1.0 | cafe |
 | [Tea cup set down 2](https://freesound.org/people/TheHiraHira/sounds/460241/) | TheHiraHira (freesound.org) | CC0 1.0 | cafe |
 | [Ryuuzan shop door bell](https://freesound.org/people/ryuuzan/sounds/192761/) | ryuuzan (freesound.org) | CC0 1.0 | cafe |
+| [Cocktail Shaker](https://freesound.org/people/KenRT/sounds/319995/) | KenRT (freesound.org) | CC0 1.0 | nightclub |
+| [pouring a drink](https://freesound.org/people/nataliegonzalez19/sounds/636151/) | nataliegonzalez19 (freesound.org) | CC0 1.0 | nightclub |
+| [Short Crowd Cheer](https://freesound.org/people/qubodup/sounds/182571/) | qubodup (freesound.org) | CC0 1.0 | nightclub |
 
 Posters, murals and boards drawn for this project (`tools/venues/posters.py`, `chalk.py`): `canvas1`, `canvas2`, `canvas3`, `menuchalk`, `pixelmural`, `poster1`, `poster2`, `poster3`, `poster4`, `poster5`, `poster6`.

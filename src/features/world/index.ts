@@ -43,7 +43,7 @@ export { WORLD_LAYOUTS_EXTENSION } from './layouts';
 export type { WorldLayout } from './engine/types';
 export { WORLD_STAGES_EXTENSION, type StageControls, type StageView, type WorldStage } from './stage';
 export { WORLD_PLACES_EXTENSION, WORLD_PLACE_NOTHING, type PlaceContext, type PlaceView, type WorldPlace } from './place';
-export type { CrewMember, CrewPose, ScreenRect, WallScreen, WorldBoard, WorldMood, WorldShot } from './rendering/rendererRegistry';
+export type { Acting, CrewMember, CrewPose, ScreenRect, WallScreen, WorldBoard, WorldMood, WorldShot } from './rendering/rendererRegistry';
 export { countdown, roomTitle } from './engine/roomClock';
 export { useRoomPrices } from './hooks/useRoomPrices';
 export type { PlaceNews } from './hooks/useRoomChat';

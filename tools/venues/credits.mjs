@@ -114,7 +114,7 @@ ${painted.map((a) => { const p = paintings[art[a].id]; return `| \`${a}\` | [${c
 
 ## Music, sounds and films (${media.length})
 
-The music and the sounds were cut to length, levelled and coded again (\`public/media/\`, served by our own site, and \`assets/venues/sounds/\`); the films are streamed unchanged from the Internet Archive.
+The music and the sounds were cut to length, levelled and coded again; each track of the night club also in a muffled version for the bar and the booths (\`public/media/\`, served by our own site, and \`assets/venues/sounds/\`); the films are streamed unchanged from the Internet Archive.
 
 | Title and source | Author | Licence | Venue |
 | --- | --- | --- | --- |

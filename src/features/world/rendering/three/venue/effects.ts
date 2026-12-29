@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 import type { Effect } from './sceneFile.ts';
 import { VEIL, type VenueUniforms } from './shaders.ts';
+import { PICTURES, SHOW } from './show.ts';
 
 /**
  * The moving light of a venue: stage beams, lasers, LED walls, water, flames, flags, light strings. Everything moves in the shaders on the scene clock,
@@ -158,8 +159,9 @@ const LOOKS: Record<Effect['k'], Look> = {
     vertex: /* glsl */ `
       float swing = aInfo.z;
       float ph = aInfo.w;
-      float a = aInfo.y + swing * 0.38 * sin(uClock * 0.55 + ph);
-      float b = swing * 0.42 * cos(uClock * 0.42 + ph * 1.7);
+      // with music they go to and fro once in sixteen beats
+      float a = aInfo.y + swing * 0.38 * mix(sin(uClock * 0.55 + ph), sin(uBeat.x * 0.3927 + ph), uBeat.w);
+      float b = swing * 0.42 * mix(cos(uClock * 0.42 + ph * 1.7), cos(uBeat.x * 0.3927 + ph * 1.7), uBeat.w);
       float c1 = cos(b), s1 = sin(b);
       q = vec3(q.x * c1 - q.y * s1, q.x * s1 + q.y * c1, q.z);
       vW = turned(q, aInfo.x, a) + aAt;
@@ -170,7 +172,7 @@ const LOOKS: Record<Effect['k'], Look> = {
       float rim = pow(abs(dot(n, v)), 1.6);
       float fall = pow(1.0 - vUv.y, 1.5);
       float mixc = 0.5 + 0.5 * sin(uClock * 0.35 + vInfo.w);
-      vec3 c = mix(vCol, vCol2, mixc);
+      vec3 c = mix(dyed(vCol, vInfo.w), dyed(vCol2, vInfo.w + 1.0), mixc) * beatLight() * (1.0 + uWild);
       float dust = 0.75 + 0.25 * noise(vW.xy * 2.0 + vec2(uClock * 0.2, -uClock * 0.3));
       float near = smoothstep(0.4, 2.2, distance(cameraPosition, vW));
       gl_FragColor = vec4(c * rim * fall * dust * near * 0.55, 1.0);`,
@@ -179,14 +181,18 @@ const LOOKS: Record<Effect['k'], Look> = {
     additive: true,
     double: true,
     vertex: /* glsl */ `
-      float a = aInfo.y + aInfo.z * sin(uClock * 0.7 + aInfo.w);
+      float a = aInfo.y + aInfo.z * mix(sin(uClock * 0.7 + aInfo.w), sin(uBeat.x * 0.7854 + aInfo.w), uBeat.w);
       vW = turned(q, aInfo.x + 0.25 * aInfo.z * cos(uClock * 0.5 + aInfo.w * 2.0), a) + aAt;
       gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);`,
     fragment: /* glsl */ `
       float x = abs(vUv.x - 0.5) * 2.0;
       float core = exp(-x * x * 18.0) + 0.25 * exp(-x * x * 3.0);
       float on = smoothstep(-0.2, 0.3, sin(uClock * 0.6 + vInfo.w * 0.5));
-      gl_FragColor = vec4(vCol * core * on * (1.0 - vUv.y * 0.6) * 0.8, 1.0);`,
+      // with music: every second one in turn on the beat, only where somebody plays for the floor
+      float turn = step(0.5, fract((floor(uBeat.x) + vInfo.w) * 0.5)) * smoothstep(0.32, 0.6, uBeat.z);
+      on = mix(on, max(turn, uWild) * (0.5 + 0.5 * uBeat.y), uBeat.w);
+      vec3 ray = mix(vCol, tintOf(vInfo.w), uBeat.w);
+      gl_FragColor = vec4(ray * core * on * (1.0 - vUv.y * 0.6) * 0.8, 1.0);`,
   },
   // LED walls and screens: `v` picks the programme
   screen: {
@@ -205,12 +211,14 @@ const LOOKS: Record<Effect['k'], Look> = {
         }
         float ring = abs(length(q) - fract(t * 0.18) * 1.5);
         c += mix(vCol2, vec3(1.0), 0.25) * 0.004 / (ring + 0.008) * (1.0 - fract(t * 0.18));
+        if (uBeat.w > 0.01) c = mix(c, abs(vInfo.w) > 5.0 ? wall(p, 0.33, 1.0) : wall(p, 2.29, 0.0), uBeat.w);
       } else if (kind < 1.5) { // equaliser
         float n = 28.0;
         float i = floor(p.x * n);
         float h = 0.15 + 0.75 * noise(vec2(i * 0.7, t * 1.8)) * (0.6 + 0.4 * sin(t * 2.0 + i));
+        h *= mix(1.0, 0.45 + 0.75 * uBeat.y, uBeat.w);
         float bar = step(0.14, fract(p.x * n)) * step(fract(p.y * 18.0), 0.8) * step(p.y, h);
-        c = mix(vCol, vCol2, p.y * 1.2) * bar + vCol * 0.05;
+        c = mix(dyed(vCol, 0.0), dyed(vCol2, 1.0), p.y * 1.2) * bar + dyed(vCol, 0.0) * 0.05;
       } else if (kind < 2.5) { // a film: three slow scenes that fade into each other
         float cycle = mod(t, 54.0);
         float part = floor(cycle / 18.0);
@@ -319,7 +327,7 @@ const LOOKS: Record<Effect['k'], Look> = {
       float d = length(vUv - 0.5) * 2.0;
       float a = pow(max(0.0, 1.0 - d), 2.2);
       float beat = vInfo.z > 0.5 ? 0.6 + 0.4 * sin(uClock * vInfo.z + vInfo.w) : 1.0;
-      gl_FragColor = vec4(vCol * a * beat * 0.5, 1.0);`,
+      gl_FragColor = vec4(dyed(vCol, vW.x) * a * beat * beatLight() * 0.5, 1.0);`,
   },
   // the shine around a tube or a line of light: a soft capsule that always faces the camera. `c2` is the way the line runs, `s` half its length and how wide the shine is
   aura: {
@@ -334,7 +342,7 @@ const LOOKS: Record<Effect['k'], Look> = {
       // the ends: the capsule reaches one radius past the line
       vW = mid + across * aInfo.w * (uv.y * 2.0 - 1.0) + along * aInfo.w * position.x;
       vInfo = vec4(position.x, uv.y * 2.0 - 1.0, side, distance(cameraPosition, mid));
-      vCol *= veil(mid); // gone with its lamp
+      vCol = dyed(vCol, step(vCol.b, vCol.r)) * (vCol.b > vCol.g * 1.25 ? beatLight() : 1.0) * veil(mid); // gone with its lamp
       // brought forward by its own width, so the wall behind the lamp does not cut it in half
       vec4 e = viewMatrix * vec4(vW, 1.0);
       float k = max(0.2, 1.0 - aInfo.w * 1.2 / max(0.3, -e.z));
@@ -568,7 +576,17 @@ const LOOKS: Record<Effect['k'], Look> = {
       float h = hash(i + floor(uClock * 0.9 + hash(i) * 3.0));
       float on = smoothstep(0.35, 0.9, h) * (0.55 + 0.45 * sin(uClock * 2.2 + hash(i) * 6.28));
       vec2 e = smoothstep(vec2(0.47), vec2(0.36), abs(f));
-      gl_FragColor = vec4(mix(vCol, vCol2, hash(i + 2.0)) * on * e.x * e.y * 0.5, 1.0);`,
+      vec3 c = mix(vCol, vCol2, hash(i + 2.0));
+      if (uBeat.w > 0.01) { // three patterns, each for sixteen beats: chance, squares in turn, rings from the middle
+        float b = floor(uBeat.x), kind = mod(floor(uBeat.x / 16.0), 3.0), n = floor(vInfo.z + 0.5);
+        float ring = floor(length(i + 0.5 - n * 0.5));
+        float lit = kind < 0.5 ? step(0.6, hash(i + b * 3.1)) : kind < 1.5 ? step(0.5, fract((i.x + i.y + b) * 0.5)) : step(mod(ring - b + 0.25, 4.0), 0.5);
+        lit = max(lit, uWild * step(0.4, hash(i + floor(uBeat.x * 2.0))));
+        vec3 d = tintOf(kind < 1.5 ? floor(hash(i + b) * 3.0) : ring);
+        c = mix(c, d, uBeat.w);
+        on = mix(on, lit * (0.3 + (0.45 + 0.75 * uBeat.z) * uBeat.y) + 0.05, uBeat.w);
+      }
+      gl_FragColor = vec4(c * on * e.x * e.y * 0.5, 1.0);`,
   },
   // moving steps of an escalator: stripes that travel along the slope
   stairs: {
@@ -654,9 +672,9 @@ export function buildEffects(list: readonly Effect[], u: VenueUniforms): Effects
     const look = LOOKS[k];
     const g = merge(list.filter((e) => e.k === k).map((e) => ({ e, piece: PIECES[k](e) })));
     const m = new THREE.ShaderMaterial({
-      uniforms: { uClock: u.uClock, uDay: u.uDay, uHead: u.uHead, uEnv: u.uEnv, uEnvRange: u.uEnvRange },
-      vertexShader: [VERTEX, k === 'aura' ? VEIL.split('float grain')[0] : '', TURN, 'void main() {', PLACE, look.vertex ?? END, '}'].join(''),
-      fragmentShader: [HEAD, look.env ? 'uniform sampler2D uEnv; uniform float uEnvRange;' : '', 'void main() {', look.fragment, '}'].join(''),
+      uniforms: { uClock: u.uClock, uDay: u.uDay, uHead: u.uHead, uEnv: u.uEnv, uEnvRange: u.uEnvRange, uBeat: u.uBeat, uTint: u.uTint, uWild: u.uWild },
+      vertexShader: [VERTEX, SHOW, k === 'aura' ? VEIL.split('float grain')[0] : '', TURN, 'void main() {', PLACE, look.vertex ?? END, '}'].join(''),
+      fragmentShader: [HEAD, SHOW, k === 'screen' ? PICTURES : '', look.env ? 'uniform sampler2D uEnv; uniform float uEnvRange;' : '', 'void main() {', look.fragment, '}'].join(''),
       transparent: !!(look.additive || look.transparent),
       depthWrite: !(look.additive || look.transparent),
       blending: look.additive ? THREE.AdditiveBlending : THREE.NormalBlending,

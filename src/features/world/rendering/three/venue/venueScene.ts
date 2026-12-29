@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 
+import type { WorldMood } from '../../rendererRegistry';
+
 import { buildEffects } from './effects.ts';
+import { createShow } from './show.ts';
 import { bytesOf, type GlbFile } from './glb.ts';
 import { buildProps, type PropField } from './props.ts';
 import type { VenueSceneData } from './sceneFile.ts';
@@ -56,6 +59,8 @@ export interface VenueScene {
   sort(camera: THREE.PerspectiveCamera): void;
   /** Where the player's head is; null: nobody the camera has to see. */
   look(head: THREE.Vector3 | null): void;
+  /** Its lights in time with the music, or null (`show.ts`). */
+  show(mood: WorldMood | null, now: number, dt: number): void;
   setQuality(q: VenueQuality): void;
   lightAt(x: number, z: number, out: SpotLight): SpotLight;
   /** Triangles drawn right now. */
@@ -119,6 +124,7 @@ function uniformsOf(data: VenueSceneData, env: THREE.Texture): VenueUniforms {
 export function buildVenue(parts: VenueParts, quality: VenueQuality): VenueScene {
   const data = parts.file.extras as unknown as VenueSceneData;
   const u = uniformsOf(data, parts.env);
+  const show = createShow(u);
   const root = new THREE.Group();
   root.matrixAutoUpdate = false;
   let q = quality;
@@ -231,6 +237,7 @@ export function buildVenue(parts: VenueParts, quality: VenueQuality): VenueScene
       eye.setFromMatrixPosition(camera.matrixWorld);
       for (const f of fields) f.field.sort(frustum.planes, eye, q.reach);
     },
+    show: (mood, now, dt) => show.update(mood, now, dt),
     look(head) {
       if (head) u.uHead.value.set(head.x, head.y, head.z, 1);
       else u.uHead.value.w = 0;

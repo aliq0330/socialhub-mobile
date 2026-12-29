@@ -1,6 +1,8 @@
-import { AVATAR_HEIGHT_CM, IDLE_CLIP, createDefaultCreatorConfig, type AvatarClipId, type AvatarCreatorConfig } from '../../../avatar/public.ts';
+import { AVATAR_HEIGHT_CM, CLOTH_COLOURS, coveredBy, createDefaultCreatorConfig, HAIR_COLORS, IDLE_CLIP, SKIN_TONES, wornHairColor, type AvatarClipId, type AvatarCreatorConfig } from '../../../avatar/public.ts';
 import { EMOTE_CLIP, type PlayerAnimation } from '../../../../shared/venue/emotes.ts';
 import type { MovementState } from '../../engine/types.ts';
+
+import type { StandInColours } from './standIn.ts';
 
 /**
  * Pure helpers for drawing players with their 3D avatars (the app's man and woman) in a 3D room: which animation clip a player's
@@ -38,9 +40,30 @@ export function sceneYaw(rot: number): number {
   return Math.PI - rot;
 }
 
-/** The two avatars are bald with a peach skin and black briefs; the far-away stand-in figure has the same colours. */
-export function standInColors(_config: AvatarCreatorConfig): { skin: string; body: string; legs: string; hair: string } {
-  return { skin: '#f0b99c', body: '#17171a', legs: '#17171a', hair: '#f0b99c' };
+const SKIN = '#f0b99c';
+const BRIEFS = '#17171a';
+
+/** The far-away stand-in wears what the person wears: the colour of each garment and how far its sleeves and legs go. Nothing on: peach skin and black briefs, like the two avatars. */
+export function standInColors(config: AvatarCreatorConfig): StandInColours {
+  let c = dressed.get(config);
+  if (!c) dressed.set(config, (c = dress(config)));
+  return c;
+}
+const dressed = new WeakMap<AvatarCreatorConfig, StandInColours>();
+
+function dress(config: AvatarCreatorConfig): StandInColours {
+  const of = (id: keyof typeof CLOTH_COLOURS | undefined) => (id ? { colour: `#${CLOTH_COLOURS[id].slice(0, 6)}`, reach: Number(CLOTH_COLOURS[id][6]) } : null);
+  const skin = config.skinTone ? SKIN_TONES[config.skinTone] : SKIN;
+  const covered = coveredBy(config.top);
+  const top = of(config.top);
+  // a one-piece garment goes down to the feet
+  const bottom = covered.includes('bottom') && top ? { colour: top.colour, reach: 2 } : of(config.bottom);
+  const shoes = covered.includes('shoes') && top ? top : of(config.shoes);
+  const dyed = wornHairColor(config);
+  const hair = covered.includes('hair') && top ? top : dyed ? { colour: HAIR_COLORS[dyed][0] } : of(config.hair);
+  return {
+    skin, body: top?.colour ?? skin, sleeves: top?.reach ?? 0, legs: bottom?.colour ?? BRIEFS, trousers: bottom?.reach ?? 0, shoes: shoes?.colour ?? skin, hair: hair?.colour ?? skin,
+  };
 }
 
 /** Standing height of an avatar in metres (fixed per sex). */

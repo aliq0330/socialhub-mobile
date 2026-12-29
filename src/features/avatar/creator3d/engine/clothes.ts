@@ -294,3 +294,9 @@ export function isClothFor(id: unknown, sex: Sex, slot: ClothSlot = 'top'): id i
 export function hairColorOf(id: ClothId): HairColorId {
   return CLOTHES.find((c) => c.id === id)?.hairColor ?? 'brown';
 }
+
+/** The colour of the hair somebody wears: the chosen one or the style's own; null without hair and for a hat or a helmet, which keeps its picture. */
+export function wornHairColor(config: Pick<AvatarCreatorConfig, 'hair' | 'hairColor'>): HairColorId | null {
+  const own = CLOTHES.find((c) => c.id === config.hair)?.hairColor;
+  return own ? (config.hairColor ?? own) : null;
+}

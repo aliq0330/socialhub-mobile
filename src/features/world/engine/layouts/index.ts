@@ -32,7 +32,8 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   makeLayout({
     venueId: 'nightclub', width: 28, depth: 28, tier: 'medium', capacity: { default: 16, max: 16 }, theme: 'stage',
     colliders: venueSolids('nightclub'),
-    spawns: spawnRows(0, -7.6, 4, 2),
+    // on the carpet between the ropes: the person on the door, the floor and the stage are all in the first picture
+    spawns: spawnRows(0.1, -9.6, 2, 4, 0.12, 0.8),
     seats: clubSeats(),
     points: [point('dj', 'stage', 'DJ booth', 0, 8.6, 2.5, 'stage'), point('bar', 'bar', 'Bar', 8.6, -1.2, 2.4, 'bar'), point('door', 'door', 'Entrance', 0, -13, 1.6)],
   }),

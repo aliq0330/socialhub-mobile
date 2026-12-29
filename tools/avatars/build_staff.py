@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds assets/avatars/staff.glb: the movements of the people who work in the venues (the café's barista). Read only by a room that has such a person.
+"""Builds assets/avatars/staff.glb: the movements of the people who work in the venues (the café's barista; the club's bartender, DJ and doorman). Read only by a room that has such a person.
 
     v/bin/python tools/avatars/build_staff.py --source <folder of SeedeXR/fbx-animations-curated> [--out <folder for a look>]
 
@@ -50,6 +50,29 @@ def wiping(t, n):
 TRAY = (.25, 1.10, .33)
 SERVE = 2.6  # seconds: takes the cup at .75, lets go of it at 1.6
 MACHINE = .47
+BEAT = .5  # the club's clips are made at 120 beats a minute; the app plays them in time with the track
+LISTEN = A + 'dance/hip-hop/hip-hop-just-listening-dancing-variation'
+
+
+def beats(t, down=.35):
+    """0..1, once a beat: quickly down, softly up again."""
+    p = (t / BEAT) % 1
+    return np.where(p < down, np.sin(p / down * np.pi / 2), np.cos((p - down) / (1 - down) * np.pi / 2)) ** 2
+
+
+def shaking(t, n):
+    """The shaker beside the ear: to and fro three times a second, with a wide swing over it."""
+    w = TAU * round(n * 3.2) * t / n
+    k = (soft(0, .5, t) - soft(n - .55, n - .05, t))[:, None]
+    up = np.stack([-.16 + .012 * np.sin(w * .5), 1.42 + .035 * np.sin(w), .24 + .085 * np.cos(w)], -1)
+    return np.array((-.05, 1.14, .34)) * (1 - k) + up * k
+
+
+def on_deck(t, n, x, y, z, size):
+    """A hand on a turning record: to and fro in the half of the beat, still in the other."""
+    p = (t / BEAT) % 4
+    k = (soft(0, .25, p) - soft(.45, .7, p) + soft(1, 1.25, p) - soft(1.45, 1.7, p) + soft(3, 3.2, p) - soft(3.7, 3.95, p))[:, None]
+    return np.array((x, y, z)) + np.array((size, 0, -size * .5)) * k
 
 # name: (file, options, {side: (way of the hand, turn about the forearm in degrees, 'open' | 'grip')}, how far the back bends (degrees over the time))
 STAFF = {
@@ -70,7 +93,43 @@ STAFF = {
         'Left': (lambda t, n: way(t, (0, TRAY), (.7, TRAY), (1.5, (.34, 1.02, .22)), (1.8, (.34, 1.02, .22)), (2.5, TRAY)), 165, 'open'),
         'Right': (lambda t, n: way(t, (0, (-.27, .93, .10)), (.65, (.16, 1.19, .33)), (.85, (.13, 1.25, .36)), (1.5, (-.02, .87, .60)), (1.75, (-.05, .92, .55)), (2.5, (-.27, .93, .10))), 40, 'grip'),
     }, lambda t, n: 24 * (soft(.8, 1.5, t) - soft(1.75, 2.45, t))),
+    # the night club (docs/PLACES.md §11): who mixes the drinks, who plays, who is on the door
+    'Staff_shake': (A + 'idle/general/male-standing-idle-01', {'end': 5}, {
+        'Right': (lambda t, n: shaking(t, n) + np.array((-.012, -.075, 0)), 40, 'grip'),
+        'Left': (lambda t, n: shaking(t, n) + np.array((.02, .085, .01)), -30, 'grip'),
+    }, lambda t, n: -5 * (soft(0, .5, t) - soft(n - .55, n, t))),
+    'Staff_pour': (A + 'idle/general/male-standing-idle-01', {'end': 4}, {
+        'Right': (lambda t, n: way(t, (0, (-.16, 1.16, .34)), (.7, (-.05, 1.42, .40)), (2.9, (-.05, 1.47, .40)), (3.6, (-.16, 1.16, .34))), 75, 'grip'),
+        'Left': (lambda t, n: way(t, (0, (.12, 1.13, .40))), 60, 'grip'),
+    }, lambda t, n: 9 * (soft(.2, .8, t) - soft(3, 3.7, t))),
+    'Staff_dj': (LISTEN, {'end': 8, 'place': 'lock'}, {
+        'Left': (lambda t, n: on_deck(t, n, .47, 1.15, .50, .06), 95, 'open'),
+        'Right': (lambda t, n: way(t, (0, (-.10, 1.17, .50)), (2, (-.10, 1.17, .56)), (4, (-.16, 1.17, .52)), (6, (-.47, 1.15, .50)), (7, (-.47, 1.15, .50)), (7.9, (-.10, 1.17, .50))), 95, 'open'),
+    }, lambda t, n: 9 + 5 * beats(t)),
+    'Staff_dj_ear': (LISTEN, {'end': 8, 'place': 'lock'}, {
+        'Left': (lambda t, n: way(t, (0, (.47, 1.15, .50)), (.9, (.13, 1.56, .07)), (6.8, (.13, 1.56, .07)), (7.8, (.47, 1.15, .50))), 20, 'open'),
+        'Right': (lambda t, n: on_deck(t, n, -.47, 1.15, .50, -.06), 95, 'open'),
+    }, lambda t, n: 9 + 5 * beats(t)),
+    'Staff_dj_up': (LISTEN, {'end': 4, 'place': 'lock'}, {
+        'Left': (lambda t, n: way(t, (0, (.47, 1.15, .50))), 95, 'open'),
+        'Right': (lambda t, n: np.array((-.34, 1.80, .22)) + np.array((0, .14, .05)) * (1 - beats(t))[:, None], 10, 'open'),
+    }, lambda t, n: 2 + 4 * beats(t)),
+    'Staff_guard': (A + 'idle/general/male-standing-idle-01', {}, {
+        'Left': (lambda t, n: way(t, (0, (.035, .93, .19))), 60, 'grip'),
+        'Right': (lambda t, n: way(t, (0, (-.05, .95, .235))), 60, 'open'),
+    }, None),
+    'Staff_ear': (A + 'idle/general/male-standing-idle-01', {'end': 5}, {
+        'Left': (lambda t, n: way(t, (0, (.035, .93, .19)), (4.9, (.035, .93, .19))), 60, 'grip'),
+        'Right': (lambda t, n: way(t, (0, (-.05, .95, .235)), (.8, (-.125, 1.56, .08)), (3.9, (-.125, 1.56, .08)), (4.8, (-.05, .95, .235))), 20, 'open'),
+    }, None),
+    'Staff_groove': (A + 'dance/general/timid-dancing', {'end': 8, 'place': 'lock'}, {}, None),
+    'Staff_welcome': (A + 'gestures/taunt-misc/happy-forward-hand-gesture', {'loop': False}, {}, None),
 }
+
+
+def nods(name, t):
+    """How far the head goes with the beat (degrees)."""
+    return 9 * beats(t) - 3 if name.startswith('Staff_dj') else None
 
 
 def spin(axis, deg):
@@ -78,7 +137,7 @@ def spin(axis, deg):
     return np.concatenate([np.asarray(axis) * np.sin(a)[..., None], np.cos(a)[..., None]], -1)
 
 
-def lead(ways, bend, length):
+def lead(ways, bend, length, nod=None):
     """The arms (and the back) of a clip after its own movement is known: turns of the bones in the world."""
     def arms(sk, delta):
         frames = len(delta[sk.by['Hips']])
@@ -94,6 +153,10 @@ def lead(ways, bend, length):
                     continue
                 share = {'Spine': .33, 'Spine1': .66, 'Head': .75}.get(b, 1.0)
                 delta[i] = R.norm(R.qmul(spin(np.broadcast_to([1.0, 0, 0], (frames, 3)), deg * share), delta[i]))
+        if nod is not None:
+            for i in list(delta):
+                if name[i] == 'Head':
+                    delta[i] = R.norm(R.qmul(spin(np.broadcast_to([1.0, 0, 0], (frames, 3)), nod(t)), delta[i]))
         for side, sign in (('Left', 1), ('Right', -1)):
             if side not in ways:
                 continue
@@ -146,7 +209,7 @@ def main():
         if any(w[2] == 'grip' for w in ways.values()):
             sides = [s for s, w in ways.items() if w[2] == 'grip']
             clip = R.overlay(clip, fist, [s + 'Hand' for s in sides], B.SPINE)
-        made = R.retarget(clip, sk, **o, **({'arms': lead(ways, bend, lambda n, fps=clip['fps']: (n - 1) / fps)} if ways else {}))
+        made = R.retarget(clip, sk, **o, **({'arms': lead(ways, bend, lambda n, fps=clip['fps']: (n - 1) / fps, (lambda t, name=name: nods(name, t)) if name.startswith('Staff_dj') else None)} if ways else {}))
         if name.endswith('walk'):
             made = R.left_first(sk, made)
             print(name, round(made['speed'], 3), 'm/s on the 1.9 m model')

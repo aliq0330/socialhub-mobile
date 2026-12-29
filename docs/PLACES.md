@@ -49,7 +49,7 @@ Others can watch. **Boards:** the café's masters of the week (wins, new every M
 ## 4. Treats
 At the counter: tea, coffee, lemonade, cake, popcorn... for oneself or somebody in the room. Coins go through the ledger (`_place_pay`, one id per purchase); nothing is ever paid from person to person.
 
-## 5. Night club
+## 5. Night club (its people, lights and sound: §11)
 One desk, a queue of DJs, three tracks each. The server says what plays since when, so everybody hears the same second; light and dancers follow the beat. Flames for the DJ raise the energy; enough of them (half of the listeners, one where there is only one)
 and it rains confetti. "Hands up!" lifts everybody's hands. DJs earn titles by their flames. Music: ten tracks by Kevin MacLeod (CC BY 4.0), `public/media/club/`, served by our site.
 
@@ -100,6 +100,18 @@ film, stars. Films: the Blender Foundation's open films (CC BY), streamed from t
 **Getting up and coming back:** one stands up on open floor beside the chair at every seat (`standUp`, tested), and every way out of a game that began at a table leads back into the room (`games/exit.ts`): leaving half-way, the back button, the result, watching, a table that was closed, the app opened again in the middle.
 **Camera of who sits** (`seatYaw`, `src/shared/venue/camera.ts`): lower and nearer, turned by itself to where there is room, so that one sees oneself and the table also from a chair at the wall; lamps and beams between the camera and the head fade. No rings on the floor.
 **For the next venue the same list:** somebody behind the counter who does the venue's work, sounds, corners to sit in, light of the hour where there are windows, camera at every chair, every way back.
+
+## 11. The night club, finished after the café (2026-12-29)
+Three people work here, by the café's rules: the name of the job over the head, not in the list, not counted, worked out by every phone for itself, nothing sent or stored (`engine/clubStaff.ts`, `components/useClubStaff.tsx`).
+- **Bartender** (the café's engine `createBarista` with another `Counter`: `CLUB_COUNTER`): says hello to who comes to the bar, shakes a cocktail and pours it, pours the simple drinks, sets them on the bar or carries them to every booth and high table. For who dances the glass waits on the bar. A drink can be ordered at the bar, from any seat and from the menu.
+- **House DJ**: plays while nobody has the decks, every movement on the beat of the track that runs; steps aside when a player takes them and comes back afterwards. **The player who is DJ is brought up the steps to the decks** (once; they may walk away) and plays with the same movements for everybody who looks.
+- **Doorman**: at the desk by the entrance, says hello by name once to each who comes in.
+**The show** (`rendering/three/venue/show.ts`, `danceLights.ts`): one beat, three colours (the DJ's light) and one number for how wild the hall is go to all shaders. The dance floor has three patterns that take turns, the light wall five pictures (one is the cat of the app), neon and lamps take the DJ's colours, four nozzles blow smoke on "hands up", three times when the hall goes wild and now and then with a DJ. "Reduced motion" keeps it calm.
+**What one hears** (`hooks/useClubSound.ts`, `engine/clubSound.ts`): on the floor the track in full; at the bar, in the booths and by the doors the same second of a muffled file (`public/media/club/far/`), faded into each other; shaker, pouring, glass, and a cheer when the hall goes wild. Sources: `ASSET_CREDITS.md`.
+**The place**: steps to the stage on both sides, high tables, a corner with wings of light to be photographed at, a mirror and desk at the entrance, the cat in neon. The numbers of the plan stand in `layouts/nightclub.ts`, `scenes/nightclub.py` and `clubStaff.ts`; `clubStaff.test.ts` compares them, serves all seats and walks to the decks.
+**No rings on the floor in any venue** since this day (owner's wish): seats and places are offered by the button when one is near.
+**One comes in on the carpet**, so that the doorman, the floor and the stage are in the first picture. The black marble is dull enough not to draw the rings of the ceiling on the floor; the lamps over the booths fade before the camera. The DJ is drawn complete from everywhere (`star`).
+Tried with two browsers and a real database: `tools/live/club.mjs` (not on a phone).
 
 ## Not there yet
 A tournament evening in the arcade, booths for groups in the club, a whisper to the neighbour in the cinema. Not seen on a phone: see `PROJECT_PROGRESS.md` 10fz.

@@ -82,6 +82,21 @@ export default {
     mute: 'Turn the music off',
     unmute: 'Turn the music on',
   },
+  bartender: {
+    title: 'Bartender',
+    hello: 'Welcome {{name}}, what can I get you?',
+    soon: '{{item}} coming right up!',
+    enjoy: 'Enjoy, {{name}}!',
+    bar: '{{name}}, your drink is on the bar!',
+  },
+  doorman: {
+    title: 'Doorman',
+    hello: 'Welcome {{name}}! The dance floor is waiting.',
+  },
+  houseDj: {
+    title: 'House DJ',
+    yours: 'The decks are yours, {{name}}!',
+  },
   club: {
     desk: 'DJ desk',
     deskFree: 'The DJ desk is free',
