@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentRef, type React
 import { BackHandler, Keyboard, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 
+import { useAppLinkWords } from '@/shared/hooks';
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Avatar, Icon, Text, withFont, type IconName } from '@/shared/components';
@@ -163,6 +164,7 @@ export function RoomFeed({ layout, lines, typing, most, width, before, after, on
   /** Height of the notices over the lines. */
   onNotes?: (height: number) => void;
 }) {
+  const { words } = useAppLinkWords();
   const t = useT();
   const styles = useStyles(createStyles);
   const { pad } = useTheme().colors;
@@ -177,7 +179,7 @@ export function RoomFeed({ layout, lines, typing, most, width, before, after, on
           {last.map((l, i) => (
             <Text key={l.id} variant="caption" numberOfLines={i === last.length - 1 && most === undefined ? 2 : 1} style={styles.line}>
               <Text variant="captionStrong" style={[styles.line, { color: l.color ?? pad.lime }]}>{l.name}{'  '}</Text>
-              {l.body}
+              {words(l.body)}
             </Text>
           ))}
         </Pressable>

@@ -23,7 +23,7 @@ export function linksOf(messages: readonly ChatMessage[]): SharedLink[] {
   return messages.flatMap((m) => {
     if (m.deletedAt || !m.content || roomInviteIn(m.content)) return [];
     const parts = splitMentions(m.content);
-    const note = parts.filter((p) => !p.url).map((p) => p.text).join(' ').replace(/\s+/g, ' ').trim();
+    const note = parts.filter((p) => !p.url && !p.app).map((p) => p.text).join(' ').replace(/\s+/g, ' ').trim();
     return parts.filter((p) => p.url).map((p, i) => ({ key: `${m.id}:${i}`, url: p.url!, host: hostOf(p.url!), note: note || null, sender: m.sender?.displayName ?? m.sender?.username ?? null, at: m.createdAt }));
   });
 }

@@ -355,18 +355,21 @@ export function useChatRoom(conversationId: string, channel = false) {
     async (messageId: string, content: string) => {
       const result = await service.edit(messageId, content);
       if (result.ok) apply((cur) => mergeMessages(cur, [{ ...result.value, reactions: [] }]));
+      // The line under the name in the list of chats may have been this message.
+      if (result.ok) void syncConversations(queryClient, [conversationId]);
       return result;
     },
-    [service, apply],
+    [service, apply, queryClient, conversationId],
   );
 
   const remove = useCallback(
     async (messageId: string) => {
       const result = await service.remove(messageId);
       if (result.ok) apply((cur) => cur.map((m) => (m.id === messageId ? { ...m, deletedAt: new Date().toISOString(), content: null, attachments: [] } : m)));
+      if (result.ok) void syncConversations(queryClient, [conversationId]);
       return result;
     },
-    [service, apply],
+    [service, apply, queryClient, conversationId],
   );
 
   const react = useCallback(

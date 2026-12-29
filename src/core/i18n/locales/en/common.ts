@@ -1,4 +1,14 @@
 export default {
+  appLink: {
+    app: 'Catpa link',
+    community: 'Community',
+    event: 'Event',
+    game: 'Game',
+    group: 'Group invite',
+    person: 'Profile',
+    post: 'Post',
+    room: 'Room invite',
+  },
   appGate: {
     featureOffBody: 'This part of the app is switched off for now. Please try again later.',
     featureOffTitle: 'Temporarily unavailable',

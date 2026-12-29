@@ -157,6 +157,8 @@ export class MockChatService implements ChatService {
     if (!m || m.sender?.id !== DEMO_ME) return fail('forbidden', chatError('forbidden').message);
     m.deletedAt = new Date().toISOString();
     m.content = null;
+    const last = this.conversations.find((c) => c.id === m.conversationId && c.lastMessageSeq === m.seq);
+    if (last) Object.assign(last, { lastMessageType: 'deleted', lastMessagePreview: null });
     return ok(true);
   }
 

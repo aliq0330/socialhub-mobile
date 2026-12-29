@@ -4,8 +4,8 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { formatTime, useT, useTDynamic } from '@/core/i18n';
-import { Avatar, Icon, Photo, Text, type IconName, type MenuAnchor } from '@/shared/components';
-import { useDoubleTap } from '@/shared/hooks';
+import { AppLinkText, Avatar, Icon, Photo, Text, type IconName, type MenuAnchor } from '@/shared/components';
+import { useAppLinkWords, useDoubleTap } from '@/shared/hooks';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 
 import { fileView, openable } from '../domain/files';
@@ -87,10 +87,13 @@ interface Props {
 
 /** The text of a message: mentions in bold, web addresses underlined and open on a tap. */
 function Body({ text, tone, style }: { text: string; tone?: 'onPrimary' | 'primary'; style: { fontSize?: number; lineHeight: number } }) {
+  const { name } = useAppLinkWords();
   return (
     <Text variant="body" tone={tone} style={style}>
       {splitMentions(text).map((part, i) =>
-        part.url ? (
+        part.app ? (
+          <AppLinkText key={i} link={part.app} variant="body" tone={tone} style={{ ...style, textDecorationLine: 'underline' }}>{name(part.app.kind)}</AppLinkText>
+        ) : part.url ? (
           <Text key={i} variant="body" tone={tone} accessibilityRole="link" onPress={() => void Linking.openURL(part.url!)} style={{ ...style, textDecorationLine: 'underline' }}>{part.text}</Text>
         ) : (
           <Text key={i} variant={part.mention ? 'bodyStrong' : 'body'} tone={tone} style={style}>{part.text}</Text>

@@ -12,6 +12,7 @@ import { useCurrentUserId } from '@/features/account/public';
 import { Button, Icon, IconButton, Text, ZoomablePhoto, type IconName } from '@/shared/components';
 import { tapFeedback } from '@/shared/utils/haptics';
 
+import { useMessageWords } from '../components/ConversationRow';
 import { FileFace } from '../components/files/FileFace';
 import { FilePage } from '../components/files/FilePage';
 import { FileText } from '../components/files/FileText';
@@ -74,6 +75,7 @@ interface Props {
  * reactions, answer, copy, report or delete. Only somebody who may read the chat gets the message and a working address for its file.
  */
 export function ChatFileScreen({ conversationId, seq, fromShared = false, closed = false }: Props) {
+  const words = useMessageWords();
   const t = useT();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -174,7 +176,7 @@ export function ChatFileScreen({ conversationId, seq, fromShared = false, closed
         <View onLayout={(e) => setFoot(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 10, paddingBottom: insets.bottom + 10, paddingHorizontal: 12, gap: 10, backgroundColor: withAlpha(colors.photoStage, 0.45) }}>
           {notice ? <Text variant="caption" accessibilityLiveRegion="polite" style={{ color: colors.onPhoto, textAlign: 'center' }}>{notice}</Text> : null}
           {picking ? <View style={{ alignItems: 'center' }}><ReactionBar reactions={message.reactions} onPick={give} /></View> : null}
-          {message.content ? <Text variant="body" numberOfLines={4} style={{ color: colors.onPhoto, textAlign: 'center' }}>{message.content}</Text> : null}
+          {message.content ? <Text variant="body" numberOfLines={4} style={{ color: colors.onPhoto, textAlign: 'center' }}>{words(message.content)}</Text> : null}
           {message.reactions.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: 6 }}>
               {message.reactions.map((r) => (
