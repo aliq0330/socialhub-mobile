@@ -54,6 +54,12 @@
           "photosPermission": "Catpa shows your photos so you can choose a profile picture and a cover photo and send photos in a chat."
         }
       ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Catpa asks for your location only when you send it to a chat."
+        }
+      ],
       "expo-asset",
       [
         "expo-localization",

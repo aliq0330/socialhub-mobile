@@ -282,6 +282,8 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
         onCancelContext={() => { setReplyTo(null); setEditing(null); }}
         onSendText={(text) => { void room.send({ type: 'text', content: text, replyTo, mentions: resolveMentions(text, others) }); setReplyTo(null); toLatest(false); }}
         onSendSticker={(sticker) => { void room.send({ type: 'text', content: stickerEmoji(sticker), sticker, replyTo }); setReplyTo(null); toLatest(false); }}
+        onSendAttached={({ content, meta }) => { void room.send({ type: 'text', content, meta, replyTo }); setReplyTo(null); toLatest(false); }}
+        onSendPoll={async (clientId, poll) => { const sent = await room.sendPoll(clientId, poll); if (sent.ok) toLatest(false); return sent; }}
         onSendFiles={sendFiles}
         onSubmitEdit={(text) => {
           const target = editing;

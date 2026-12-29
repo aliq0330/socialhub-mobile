@@ -12,6 +12,7 @@ import { fileView, openable } from '../domain/files';
 import { splitMentions } from '../domain/mentions';
 import { LIKE_EMOJI } from '../domain/reactions';
 import { roomInviteIn } from '../domain/roomInvite';
+import { AttachedCard } from './AttachedCard';
 import { shareIn } from '../domain/share';
 import { useChatMessageCard, useChatShareCard } from '../messageCards';
 import { attachmentKey, useAttachmentUrls } from '../hooks/useAttachmentUrls';
@@ -161,6 +162,8 @@ export function MessageBox({ message, mine, channel = false, onHold }: { message
   const Shared = useChatShareCard(share?.kind);
   const sticker = !deleted && message.sticker ? <StickerView id={message.sticker} size={channel ? 128 : 148} label={td(`messages.stickers.${message.sticker}`, message.content ?? '')} /> : null;
 
+  const attached = !deleted && message.attached ? <AttachedCard message={message} /> : null;
+
   if (channel) {
     if (isPictureOnly(message)) return <Attachments items={message.attachments} mine={false} wide onHold={onHold} />;
     const extra = [message.pinnedAt && !deleted ? t('messages.list.pinned') : null, message.editedAt && !deleted ? t('messages.room.edited') : null];
@@ -176,7 +179,8 @@ export function MessageBox({ message, mine, channel = false, onHold }: { message
         ) : sticker ?? (
           <>
             {message.attachments.length ? <Attachments items={message.attachments} mine={false} onHold={onHold} /> : null}
-            {share && Shared ? <Shared share={share} mine={mine} /> : message.content ? (
+            {attached ?? null}
+            {attached ? null : share && Shared ? <Shared share={share} mine={mine} /> : message.content ? (
               <Body text={message.content} style={{ fontSize: 13, lineHeight: 19 }} />
             ) : null}
           </>
@@ -188,7 +192,7 @@ export function MessageBox({ message, mine, channel = false, onHold }: { message
   const textTone = mine ? 'onPrimary' : 'primary';
   const invite = !deleted && message.type === 'game_invite' ? message.gameInvite : null;
   const room = !deleted && message.type === 'text' ? roomInviteIn(message.content) : null;
-  const card = (invite && Card) || (room && RoomCard) || (share && Shared);
+  const card = (invite && Card) || (room && RoomCard) || (share && Shared) || attached;
   if (sticker && !message.replyTo) return sticker;
   return (
     <View style={[styles.bubble, mine ? styles.mine : styles.theirs, card ? styles.cardOnly : null]}>
@@ -204,6 +208,8 @@ export function MessageBox({ message, mine, channel = false, onHold }: { message
             <RoomCard.component messageId={message.id} roomId={room.roomId} gameId={room.venueId} mine={mine} />
           ) : share && Shared ? (
             <Shared share={share} mine={mine} />
+          ) : attached ? (
+            attached
           ) : message.type === 'game_invite' && !deleted ? (
             <Text variant="captionStrong" tone={textTone}>{t('messages.list.gameInvite')}</Text>
           ) : null}
