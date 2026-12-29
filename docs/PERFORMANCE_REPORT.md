@@ -39,7 +39,7 @@ The renderer's real knobs are now a profile:
 | MEDIUM (= the app before this phase) | 30 fps (33 ms) | 8 | 14 m | 22 m |
 | HIGH | 60 fps (16 ms) | 12 | 18 m | 26 m |
 
-Settings → 3D graphics: Automatic (default), Low, Medium, High. **Automatic** starts at MEDIUM, steps down after 4 one-second windows
+Settings → 3D graphics: Automatic (default), Low, Medium, High. **Automatic** starts at LOW in venue rooms (since 2026-12-29; it was MEDIUM), steps down after 4 one-second windows
 below 80 % of the target frame rate, waits 5 windows after any change, and steps back up only after 30 smooth windows, never above
 MEDIUM on its own. MEDIUM is exactly the old fixed behaviour (a test pins this), so phones that ran well before see no change.
 The render resolution is not part of the profile: expo-gl draws at the drawing-buffer size and the renderer already uses pixel ratio 1.

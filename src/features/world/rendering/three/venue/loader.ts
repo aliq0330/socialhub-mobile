@@ -117,7 +117,7 @@ export async function loadVenue(sceneId: string, onProgress: (done: number) => v
     if (files.dir) jobs.push(async () => void (dir = own(await picture(from, files.dir!, 'clamp', false))));
     if (files.corners) jobs.push(async () => void (corners = own(cornerLight(new Uint8Array(await packedBytes(from, files.corners!))))));
     const skyRef = data.sky ? VENUE_SKIES[data.sky.name] : undefined;
-    if (skyRef !== undefined) jobs.push(async () => void (sky = own(await picture(from, skyRef, 'round'))));
+    if (skyRef !== undefined) jobs.push(async () => void (sky = own(large(await picture(from, skyRef, 'round')))));
     for (const id of new Set(data.props.map((b) => b.m))) {
       const refs = VENUE_MODELS[id];
       if (!refs) continue;

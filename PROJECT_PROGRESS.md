@@ -2542,7 +2542,21 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Geri alınan:** PR #259'un (bölüm 10hn) bütün kodu, testleri ve belge değişiklikleri; harita kodu o PR'dan önceki halinin aynısı. Kasaba çizimi git geçmişinde duruyor (`dd040fd6`); istenmeden geri getirilmez.
 - **Durum:** `CODE_COMPLETE`. Telefonda denenmedi.
 
+## 10hq. Gece kulübü telefonda kapandı, mekânlar kasıyor ve ısıtıyor (2026-12-29, dal `claude/dreamy-lamport-bfrsod`, sahibin bildirimi)
+- **Bildirim:** sahip kulübe ilk kez, tek başına girince uygulama kapandı; "Çok düşük"te bile kasma, kafede kasma, bütün mekânlarda ısınma.
+- **Bulunan (gerçek uygulamada ölçüldü, `tools/live/weight.mjs`):** "Çok düşük" resim belleğini azaltmıyordu (kulüp 207 MB, kafe 213 MB); çalışanlar her kalitede tam avatardı; mekânın çevresindeki düğme ve yazılar kimse kıpırdamasa da saniyede 10-30 kez yeniden hesaplanıyordu ve bu 3D çizimin iki katı işlemci yiyordu; kulüp iki müzik dosyasını birden açıyordu.
+- **Yapılan:** "Çok düşük" ve "Düşük" her telefonda yarı boy resim alır; çalışanlar mekândan sonra sırayla kurulur, uzakta sade figürdür; ekran yalnız bir şey değişince hesaplanır, kamera ekranı yeniden hesaplatmaz; "Otomatik" düşükten başlar, akıcıysa ortaya çıkar; ikinci müzik dosyası gerekince açılır.
+- **Ölçü (önce -> sonra, "Çok düşük", tek kişi):** kulüp 207 -> 71 MB, 216 bin -> 126 bin üçgen; kafe 213 -> 97 MB. "Otomatik": kulüp en çok 75 MB, kafe en çok 104 MB.
+- **Doğrulama:** @@V@@
+- **Kanıtlanmadı:** çökme kaydı yok; kapanmanın bellekten olduğu güçlü olasılık, kesin değil. Kare hızı ve ısınma telefonda ölçülmedi. `DEVICE_TESTED` değil.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz elli ikinci kayıt)
+- **Görev:** Kulüpteki kapanma, mekânlarda kasma ve ısınma (bölüm 10hq).
+- **Önemli dosyalar:** `src/features/world/hooks/{screenPace,useWorldEngine}.ts`, `src/features/world/screens/WorldScreen.tsx`, `src/features/world/rendering/three/{ThreeWorldView.tsx,quality.ts}`, `tools/live/weight.mjs`
+- **Son durum:** birleştirme onayı bekliyor; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz elli birinci kayıt)
 - **Görev:** Dünya haritasının eski görünümüne dönmesi (bölüm 10hp).
 - **Önemli dosyalar:** `src/features/map/rendering/`, `docs/WORLD-MAP.md`

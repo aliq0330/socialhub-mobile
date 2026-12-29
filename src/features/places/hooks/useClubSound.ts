@@ -24,7 +24,10 @@ export function useClubSound(on: boolean, track: string | null, startedAt: numbe
   const was = useRef(true); // one comes in through the doors
   if (at) was.current = farFromFloor(at, was.current);
   const far = was.current;
-  usePlaceMusic(on && track ? trackUrl(track) : null, startedAt, FLOOR, far);
-  usePlaceMusic(on && track ? trackFarUrl(track) : null, startedAt, FAR, !far);
+  // each file is opened when it is first needed: two streams at once while the venue loads are too much for a phone
+  const used = useRef({ near: false, far: false });
+  if (at) used.current[far ? 'far' : 'near'] = true;
+  usePlaceMusic(on && track && used.current.near ? trackUrl(track) : null, startedAt, FLOOR, far);
+  usePlaceMusic(on && track && used.current.far ? trackFarUrl(track) : null, startedAt, FAR, !far);
   return { play: useSounds<ClubEffect>(on, FILES), far };
 }

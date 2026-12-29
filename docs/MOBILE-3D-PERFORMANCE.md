@@ -2,6 +2,26 @@
 
 The games have their own plan for old phones: `docs/GAME-PERFORMANCE.md`.
 
+
+## Venue rooms after the night club closed on a phone (2026-12-29)
+The owner's phone closed the club at the first visit, alone, and stuttered and warmed up in every venue, even at "Very low". Measured in the real app, one person at rest (`tools/live/weight.mjs`; exact counts, no phone):
+
+| | before | now |
+| --- | --- | --- |
+| Club, Very low: pictures on the graphics card | 207 MB | 71 MB (at most 75 while loading) |
+| Club, Very low: triangles | 216,000 | 126,000 |
+| Café, Very low: pictures | 213 MB | 97 MB (at most 101) |
+| Club, Automatic: most while loading | 143 MB with the first cuts below | 75 MB |
+| The screen around the picture is worked out, at rest | 10 to 30 times a second | once a second |
+| JavaScript it takes, per picture (browser without compiler and graphics card, few pictures a second) | 16 ms, twice the 3D drawing | 2 ms |
+
+* **The screen rests** (`world/hooks/screenPace.ts`): it was worked out 30 times a second (10 on the low levels) and for every move of the camera; now when something on it changes, four times a second while one walks, once a second at rest. People and camera are read by the 3D view itself; the camera is changed in place, never React state.
+* **"Very low" and "Low" mean small pictures** on every phone, not only on a weak one (`spare`); people farther than 6 m move with every second picture.
+* **Staff** are built after the venue, one by one, with small pictures at every level, and are light figures beyond `staffRange`.
+* **Automatic begins at Low.** The sky behind the windows is a `large` picture too. The club opens its muffled music file only when it is first needed.
+
+**Not proven:** there is no crash report, so that memory closed the app is the likely reason, not a certain one. Frame rate and heat on a phone are not measured.
+
 ## Update 2026-12-28 (second): "Very low", a level for old phones
 
 * **Why:** phones with an Adreno 610 drew about 18 pictures a second at "Low" in the rooms, with 16 stops a minute (`perf_sample`, before the first update of this day). 17 of 18 of those samples had "Low" chosen by hand.

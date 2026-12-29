@@ -102,6 +102,8 @@ interface Slot {
   /** The ring under whoever is talking. */
   talk: THREE.Mesh | null;
   standInKey: string;
+  /** Seconds its movement has not been worked out for yet. */
+  owed: number;
   cloth: THREE.MeshLambertMaterial;
   rig: CreatorAvatarRig | null;
   ready: boolean;
@@ -312,7 +314,13 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       let weak = false;
       void phoneClass(gl).then((is) => { weak = is === 'weak'; if (alive && weak) pilot.weakPhone(); });
       /** A phone that ran short of memory gets smaller pictures whatever was chosen: a softer wall is better than an app that closes. */
-      const smallPictures = () => memoryWasShort() || (weak && qualityRef.current !== 'medium' && qualityRef.current !== 'high');
+      const smallPictures = () => memoryWasShort() || pilot.profile().spare || (weak && qualityRef.current !== 'medium' && qualityRef.current !== 'high');
+      let areSmall = smallPictures();
+      const makeSmall = () => {
+        areSmall = true;
+        layer.lighten();
+        for (const slot of slots.values()) if (slot.rig && slot.ready) halveLarge(renderer, slot.rig.root);
+      };
       let warned = memoryWarnings();
       const watch = watchView('world', () => { const p = pilot.profile(); return { level: p.level, auto: qualityRef.current === 'auto', want: Math.min(60, targetFps(p)) }; });
 
@@ -340,7 +348,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               slot.rig = rig;
               rig.root.visible = false;
               scene.add(rig.root);
-              if (smallPictures()) halveLarge(renderer, rig.root);
+              // who works here is seen from a few steps away: small pictures are enough
+              if (staff || smallPictures()) halveLarge(renderer, rig.root);
               // where there is a register there is a ceremony: the movements for two are there before the couple comes in
               if (propsRef.current.register) void rig.ready('Arm_in_arm_lead');
             }
@@ -393,7 +402,9 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         const crew = new Map((p.crew ?? []).map((m) => [m.id, m]));
         const avatarOf = (id: string) => crew.get(id)?.avatar ?? p.avatars?.get(id) ?? defaultAvatarFor(id);
         poses.clear();
-        for (const m of p.crew ?? []) if (m.live) poses.set(m.id, m.live(Date.now() / 1000, inside && !!slots.get(m.id)?.ready));
+        // too far away to be a full avatar: at work as the light figure
+        const far = (m: { id: string; x: number; z: number }) => { const at = slots.get(m.id) ?? m; return Math.hypot(at.x - p.frame.self.x, at.z - p.frame.self.z) > pilot.profile().staffRange; };
+        for (const m of p.crew ?? []) if (m.live) poses.set(m.id, m.live(Date.now() / 1000, inside && (!!slots.get(m.id)?.ready || far(m))));
         const players = [...p.frame.others, p.frame.self, ...(p.crew ?? []).map((m) => crewPlayer(m, poses.get(m.id)))];
         const distances = new Map<string, number>();
         // a ceremony shows others from near: what it looks at is what must be complete, wherever I stand
@@ -404,6 +415,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           shownLevel = profile.level;
           p.onLevel?.(profile.level);
           setLevel(profile.level); // the drawing surface gets the profile's number of pixels
+          if (!areSmall && smallPictures()) makeSmall();
         }
         layer.tone(p.frame.self.x, p.frame.self.z, here);
         const wantFull = chooseDetail(distances, profile.fullDetailCount, profile.fullDetailRange);
@@ -416,7 +428,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           const key = config.sex;
           let slot = slots.get(pl.userId);
           if (!slot) {
-            slot = { standIn: new THREE.Mesh(standInGeometry(avatarHeightM(config), false, standInColors(config)), standInMaterial()), cloth: standInMaterial().clone(), shadow: new THREE.Mesh(geo.plane, contactShadowMaterial()), standInKey: key, rig: null, ready: false, busy: false, failed: false, clip: '', yaw: 0, placed: false, wantedAt: 0, sit: 0, talk: null, x: pl.x, z: pl.z, speed: 0, held: false, aside: { x: 0, z: 0 }, learned: 'no', gone: false };
+            slot = { standIn: new THREE.Mesh(standInGeometry(avatarHeightM(config), false, standInColors(config)), standInMaterial()), cloth: standInMaterial().clone(), shadow: new THREE.Mesh(geo.plane, contactShadowMaterial()), standInKey: key, owed: 0, rig: null, ready: false, busy: false, failed: false, clip: '', yaw: 0, placed: false, wantedAt: 0, sit: 0, talk: null, x: pl.x, z: pl.z, speed: 0, held: false, aside: { x: 0, z: 0 }, learned: 'no', gone: false };
             slots.set(pl.userId, slot);
             slot.shadow.rotation.x = -Math.PI / 2;
             slot.shadow.renderOrder = 3;
@@ -427,7 +439,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
 
           const act = pl.held || poses.has(pl.userId) || pl.movement !== 'idle' || pl.animation !== 'idle' ? null : (p.acting?.(pl, Date.now()) ?? null);
           // whom everybody watches is complete from everywhere in the hall
-          const wanted = pl.isSelf || crew.has(pl.userId) || wantFull.has(pl.userId) || p.star === pl.userId;
+          const wanted = pl.isSelf || (crew.has(pl.userId) ? !!p.shot || (distances.get(pl.userId) ?? 0) <= profile.staffRange : wantFull.has(pl.userId)) || (p.star === pl.userId && !profile.spare);
           if (wanted) slot.wantedAt = now;
           else if (slot.rig && !slot.busy && now - slot.wantedAt > KEEP_MS) freeRig(slot);
 
@@ -517,7 +529,11 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               rig.look(Math.abs(turn) < 1.9 ? turn : 0);
             }
             rig.applyLook(config); // the face settings (a no-op while they stay the same)
-            rig.update(dt, time);
+            slot.owed += dt;
+            if (!profile.spare || pl.isSelf || (distances.get(pl.userId) ?? 0) < 6 || slot.owed > profile.frameMs * 0.0015) {
+              rig.update(slot.owed, time);
+              slot.owed = 0;
+            }
             // Seated: ease the hips onto the seat's cushion (the sitting clip's own hip position is measured from the pose, not guessed).
             slot.sit = Math.min(1, Math.max(0, slot.sit + (pl.movement === 'sit' ? dt : -dt) / SIT_EASE));
             const hips = slot.sit > 0 || held ? rig.hipsLocal() : null;
@@ -543,7 +559,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           things.update(id, pose.things, (side, out) => !!slot?.rig && slot.ready && slot.rig.hand(side, out), slot?.yaw ?? 0, time, dt);
         }
         things.keep(new Set(poses.keys()));
-        if (!building && nextBuild) build(nextBuild.slot, nextBuild.config, nextBuild.staff);
+        // the venue first, then one after the other: everything at once is what a phone's memory does not survive
+        if (!building && nextBuild && (inside || nextBuild.d < 0)) build(nextBuild.slot, nextBuild.config, nextBuild.staff);
         for (const [id, slot] of slots) {
           if (seen.has(id)) continue;
           scene.remove(slot.standIn, slot.shadow);
@@ -727,8 +744,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               // the phone may close the app next: a lighter picture and smaller pictures at once
               warned = memoryWarnings();
               changed = pilot.drop();
-              layer.lighten();
-              for (const slot of slots.values()) if (slot.rig && slot.ready) halveLarge(renderer, slot.rig.root);
+              makeSmall();
             } else if (snap && inside) {
               changed = pilot.sample(snap); // the seconds behind the loading screen say nothing
             }
