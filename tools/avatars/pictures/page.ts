@@ -31,6 +31,8 @@ export interface Picture {
   /** The garment worn, seen close: the picture reaches from `top` to `bottom` (metres), and further where the garment does (never below `floor`). */
   close?: { garment: string; top: number; bottom: number; floor: number };
   shadow?: boolean;
+  /** Looks at this bone (a hand) wherever the clip has it; `span` then only says how much is seen. For checks. */
+  bone?: string;
 }
 
 const canvas = document.createElement('canvas');
@@ -73,6 +75,13 @@ async function draw(p: Picture): Promise<string> {
     target.x = -Math.cos(yaw) * (p.aside ?? 0);
     target.z = Math.sin(yaw) * (p.aside ?? 0);
     distance = (p.span[0] - p.span[1]) / 2 / half;
+    if (p.bone) {
+      rig.root.traverse((n) => {
+        if (!n.name.endsWith(p.bone!)) return;
+        n.updateWorldMatrix(true, false);
+        target.setFromMatrixPosition(n.matrixWorld);
+      });
+    }
   } else {
     const box = new THREE.Box3();
     rig.root.traverse((n) => {

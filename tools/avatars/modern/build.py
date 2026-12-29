@@ -21,6 +21,8 @@ from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 from bake import bake, charts, jpg, thin, unroll, write
+sys.path.append(str(Path(__file__).resolve().parents[1] / 'heads'))
+from geo import diffuse  # noqa: E402
 import tailor
 from shell import along, patches, shell
 from shell import smooth as fit_smooth
@@ -95,6 +97,29 @@ def legs_of(V, F, split):
     _, lab = connected_components(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)), directed=False)
     x = np.bincount(lab, np.bincount(w.ravel(), V[:, 0], n)) / np.bincount(lab, np.bincount(w.ravel(), minlength=n))
     return np.sign(x[lab[w.ravel()]])
+
+
+def even(P, G, X, twin, size):
+    """Values of the points, evened out over the cloth (`size` metres, one per point)."""
+    first = np.unique(twin, return_index=True)[1]
+    T = twin[G]
+    T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 2] != T[:, 0])]
+    n = len(first)
+    S_ = np.bincount(twin, size, n) / np.bincount(twin, minlength=n)
+    V = np.stack([np.bincount(twin, X[:, c], n) for c in range(X.shape[1])], 1) / np.bincount(twin, minlength=n)[:, None]
+    return diffuse(P[first], T, V, S_)[twin]
+
+
+def pits(P, G, sleeve, twin):
+    """1 in the armpits, 0 from a hand's breadth on."""
+    T = G[(sleeve[G] > .5).any(1) & (sleeve[G] <= .5).any(1)]
+    seam = P[np.unique(T)]
+    out = np.zeros(len(P))
+    for s_ in (1, -1):
+        q = seam[seam[:, 0] * s_ > 0]
+        q = q[q[:, 1] < np.percentile(q[:, 1], 18)].mean(0)
+        out = np.maximum(out, np.exp(-(np.linalg.norm(P - q, axis=1) / .085) ** 2))
+    return out
 
 
 def cut_and_sew(g, src):
@@ -323,6 +348,9 @@ def finish(g, fig, P, G, on, inner, lab, high, out, t0, split=None, ramp=None, p
     P = sewn(fit.clear(fig, P, e, P[:, 1] > .14))
     if g.get('taut'):
         W = fit.taut(fig, P, e, W, sleeve, tag[:, 1], g.get('taut', .28))
+    if g.get('sewn'):
+        soft = pits(P, G, sleeve, twin)
+        W = even(P, G, W, twin, .002 + .034 * soft)
     W = fit.four(sewn(W))
     ln = vnormals(P, G)
     # the inner side of hems and collars lies under the outer one, whatever the body does
@@ -332,11 +360,20 @@ def finish(g, fig, P, G, on, inner, lab, high, out, t0, split=None, ramp=None, p
         W[lin] = fit.four((W[under] * under_w[..., None]).sum(1))
         ln[lin] = -unit((ln[under] * under_w[..., None]).sum(1))
     R, RN = fit.rest(fig, P, W, ln)
+    if g.get('sewn'):  # jersey: the light flows over it, and no crease of the armpit stays a black tooth when the arm goes up
+        RN = unit(even(R, G, RN, twin, .008 + .022 * soft))
+        xy = maps['normal'][..., :2]
+        far = np.linalg.norm(xy, axis=-1, keepdims=True)
+        xy = xy * (.24 * np.tanh(far / .24) / np.maximum(far, 1e-6))
+        maps['normal'] = np.concatenate([xy, np.sqrt(1 - (xy ** 2).sum(-1, keepdims=True))], -1)
     if DEBUG:
         stage += [('pushed', P.copy()), ('rest', R.copy())]
         np.savez(out / f"{g['sex']}_{g['slot']}_{g['id']}.npz", G=G, sleeve=sleeve, body=fig.mesh.vertices, bodyF=fig.mesh.faces, back=tag[:, 1], **dict(stage))
     # ---- the skin it covers
     fl = fit.covers(fig, P, G) | fit.under(fig, P, G[~lin[G].all(1)] if lin.any() else G, g.get('hide', .05))
+    if g.get('long'):  # under a long skirt there are only feet
+        c = fig.mesh.vertices[fig.mesh.faces][:, :, 1].mean(1)
+        fl |= (c < 1.0) & (c > P[:, 1].min() + g['long'])
     look = dict(roughness=g.get('rough', .88))
     if g['slot'] == 'bottom' and not g.get('skirt'):
         look['hem'] = round(float(R[:, 1].min()) + .02, 3)
@@ -381,9 +418,13 @@ def paint(maps, dye, g):
         l = np.clip((l - a) / (b - a), 0, 1)[..., None]
         l = l * l * (3 - 2 * l)
         col = hexes(dye['ramp'][0]) * (1 - l) + hexes(dye['ramp'][1]) * l
-    for pieces, c in dye.get('parts', []):
-        m = np.isin(piece, pieces).astype(np.float32)
-        m = cv2.dilate(m, np.ones((5, 5))) * (np.isnan(piece) | np.isin(piece, pieces))
+    for pieces, c, *box in dye.get('parts', []):  # box: only this near to the middle, above this height, below that one
+        on = np.isin(piece, pieces)
+        if box:
+            x, y = np.nan_to_num(maps['place'][..., 0], nan=9), np.nan_to_num(maps['place'][..., 1], nan=-9)
+            on &= (np.abs(x) < box[0]) & (y > box[1]) & (y < (box[2] if len(box) > 2 else 9))
+        m = on.astype(np.float32)
+        m = cv2.dilate(m, np.ones((5, 5))) * (np.isnan(piece) | on)
         col = np.where(m[..., None] > .5, hexes(c), col)
     if dye.get('print'):
         col = dye['print'](col, maps)

@@ -202,7 +202,7 @@ describe('texts: every animation has English and Turkish text', () => {
 });
 
 describe('the avatar files (assets/avatars)', () => {
-  const files = ['male.glb', 'female.glb', 'clips.glb', 'male_base.jpg', 'male_normal.jpg', 'male_mr.jpg', 'female_base.jpg', 'female_normal.jpg', 'female_mr.jpg', 'info.json'];
+  const files = ['male.glb', 'female.glb', 'clips.glb', 'male_base.jpg', 'male_normal.jpg', 'male_mr.jpg', 'female_base.jpg', 'female_normal.jpg', 'female_mr.jpg', 'female_under_base.jpg', 'female_under_normal.jpg', 'female_under_mr.jpg', 'info.json'];
   it('are all there; what travels with the app stays small, the garments wait on the file server (docs/ONLINE-FILES.md)', () => {
     for (const f of files) assert.ok(existsSync(join(AVATARS, f)), f);
     const sizeOf = (p: string): number => (statSync(p).isDirectory() ? readdirSync(p).reduce((sum, f) => sum + sizeOf(join(p, f)), 0) : statSync(p).size);

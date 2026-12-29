@@ -106,7 +106,7 @@ class Figure:
         self.sw = (w[self.face[fi]] * bar[..., None]).sum(1)
         arm = [self.J(s + x) for s in ('Left', 'Right') for x in ('Arm', 'ForeArm', 'Hand')]
         self.sarm = self.sw[:, arm].sum(1)
-        self.whole = self.part(np.ones(len(pts), bool))
+        self.whole = self.part(self.sw[:, [i for i, x in enumerate(self.names) if 'Hand' in x]].sum(1) < .3)  # a hand beside the hip dents no hem
         return self
 
     AGREE = .035
@@ -176,7 +176,8 @@ def push(p, e, gapf, ease, rounds=9):
 
 def clear(fig, p, e, on, room=.0035):
     """The last hair: the real skin, not the softened one, stays under the cloth."""
-    t = trimesh.Trimesh(fig.p, fig.B.idx, process=False)
+    hand = fig.W[:, [i for i, x in enumerate(fig.names) if 'Hand' in x]].sum(1)
+    t = trimesh.Trimesh(fig.p, fig.B.idx[(hand[fig.B.idx] < .3).all(1)], process=False)
     s, fi = trimesh.sample.sample_surface(t, 90000, seed=2)
     n = t.face_normals[fi]
     tree = cKDTree(s)
@@ -309,9 +310,10 @@ class Between:
             pit = (fig.M[fig.J(side + 'Arm')] @ np.r_[fig.B.jp[side + 'Arm'], 1])[1]
             top_ = pit - .075
             y_, mid, az = [], [], []
+            arm_ = arm & (fig.sw[:, [i for i, n in enumerate(fig.names) if 'Hand' in n]].sum(1) < .1)
             for y in np.arange(.70, top_ + .03, .015):
                 m = np.abs(fig.s[:, 1] - y) < .012
-                a = m & arm & (x > 0)
+                a = m & arm_ & (x > 0)
                 if a.sum() < 8:
                     continue
                 z = np.median(fig.s[a][:, 2])
@@ -589,8 +591,9 @@ def legs(fig, P, o, others):
 
     def lay(q):
         q = q.copy()
+        wide = np.interp(q[:, 1], ys[order], np.array(o['wide'])[order]) if np.ndim(o['wide']) else o['wide']  # a dress: one number for each height of `from`
         q[:, 1] = np.interp(q[:, 1], ys[order], yt[order], left=None, right=None) + np.where(q[:, 1] > ys.max(), q[:, 1] - ys.max(), 0) + np.where(q[:, 1] < ys.min(), q[:, 1] - ys.min(), 0)
-        q[:, [0, 2]] = (q[:, [0, 2]] - o['mid']) * [o['wide'], o.get('deep', o['wide'])] + [0, o.get('forward', 0) + jp['Hips'][2]]
+        q[:, [0, 2]] = (q[:, [0, 2]] - o['mid']) * np.stack(np.broadcast_arrays(wide, o.get('deep', wide)), -1) + [0, o.get('forward', 0) + jp['Hips'][2]]
         return q
     P, others = lay(P), [lay(q) for q in others]
     crotch = o['to'][1]
@@ -627,8 +630,8 @@ def weights_legs(fig, p, e, o, rounds=6):
         r = S(-.11, .11, p[:, 0])
         low = S(knee + .12, knee - .25, p[:, 1]) if False else 1 - S(knee - .25, knee + .12, p[:, 1])
         for side, w in (('Left', r), ('Right', 1 - r)):
-            X[:, J(side + 'UpLeg')] = w * (1 - low * .55)
-            X[:, J(side + 'Leg')] = w * low * .55
+            X[:, J(side + 'UpLeg')] = w * (1 - low * o.get('swing', .55))
+            X[:, J(side + 'Leg')] = w * low * o.get('swing', .55)
         k = (1 - S(hip - .22, hip + .04, p[:, 1]))[:, None]
         # in the middle both legs pull: the hips hold it
         hold = (.45 * np.exp(-(p[:, 0] / .07) ** 2))[:, None] * k

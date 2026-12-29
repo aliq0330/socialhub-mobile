@@ -99,14 +99,14 @@ function clipsOnce(sex: Sex, hipsY: number): Promise<ReadonlyMap<string, THREE.A
   return p;
 }
 
-/** Both bodies play the shared set; the woman's own standing, walking and running ("<name>.f") replace the shared ones for her. The clips were made on the man's skeleton: the hips' height follows the body (ratio of the two rest heights). */
+/** Both bodies play the shared set; the woman's own standing, walking and running ("<name>.f") replace the shared ones for her, and "<name>.a" lays her own turn of the upper arms over a shared clip (her hands lie on the hip, not in it: tools/avatars/body/arms.py). The clips were made on the man's skeleton: the hips' height follows the body (ratio of the two rest heights). */
 function clipsFor(sex: Sex, gltf: Awaited<ReturnType<typeof parseGlb>>, hipsY: number): ReadonlyMap<string, THREE.AnimationClip> {
   const from = findHips(gltf.scene);
   const ratio = from && from.position.y > 0 && hipsY > 0 ? hipsY / from.position.y : 1;
   const clips = new Map<string, THREE.AnimationClip>();
   for (const own of [false, true]) {
     for (const c of gltf.animations) {
-      if (c.name.endsWith('.f') !== own || (own && sex !== 'female')) continue;
+      if (c.name.endsWith('.a') || c.name.endsWith('.f') !== own || (own && sex !== 'female')) continue;
       const clip = c.clone();
       clip.name = own ? c.name.slice(0, -2) : c.name;
       if (!own && ratio !== 1) for (const t of clip.tracks) if (/Hips\.position$/.test(t.name)) t.values = t.values.map((v) => v * ratio);
@@ -114,6 +114,12 @@ function clipsFor(sex: Sex, gltf: Awaited<ReturnType<typeof parseGlb>>, hipsY: n
     }
   }
   if (sex === 'male') straighten(gltf.scene, clips);
+  else {
+    for (const arms of gltf.animations) {
+      const clip = arms.name.endsWith('.a') ? clips.get(arms.name.slice(0, -2)) : undefined;
+      if (clip) clip.tracks = clip.tracks.map((t) => arms.tracks.find((own) => own.name === t.name)?.clone() ?? t);
+    }
+  }
   return clips;
 }
 
@@ -219,12 +225,14 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
   const started = Date.now();
   reportStage('rig:files');
   const files = AVATAR_FILES[sex];
+  // whoever wears a top wears no visible straps (what cannot be fetched is replaced by a top too)
+  const skin = files.under && asked.some((id) => slotOf(id) === 'top') ? files.under : files;
   const [bodyGltf, , base, normal, mr, headFiles, wingFiles, outfit] = await Promise.all([
     bytesOnce(files.body).then(parseGlb),
     bytesOnce(CLIPS_FILE),
-    loadTexture(files.base, true),
-    loadTexture(files.normal, false),
-    loadTexture(files.mr, false),
+    loadTexture(skin.base, true),
+    loadTexture(skin.normal, false),
+    loadTexture(skin.mr, false),
     loadHead(sex, faceId),
     // wings that cannot be loaded leave the avatar without them; the body is never lost for them
     wingsId ? loadWings(wingsId).catch(() => null) : Promise.resolve(null),

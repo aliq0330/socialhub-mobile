@@ -6,6 +6,8 @@ export interface AvatarFiles {
   base: number;
   normal: number;
   mr: number;
+  /** The same pictures without the straps of the underwear: worn under a top (`tools/avatars/body/straps.py`). */
+  under?: { base: number; normal: number; mr: number };
 }
 
 export const AVATAR_FILES: Readonly<Record<Sex, AvatarFiles>> = {
@@ -20,6 +22,11 @@ export const AVATAR_FILES: Readonly<Record<Sex, AvatarFiles>> = {
     base: require('../../../../../assets/avatars/female_base.jpg'),
     normal: require('../../../../../assets/avatars/female_normal.jpg'),
     mr: require('../../../../../assets/avatars/female_mr.jpg'),
+    under: {
+      base: require('../../../../../assets/avatars/female_under_base.jpg'),
+      normal: require('../../../../../assets/avatars/female_under_normal.jpg'),
+      mr: require('../../../../../assets/avatars/female_under_mr.jpg'),
+    },
   },
 };
 

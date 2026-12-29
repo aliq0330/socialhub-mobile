@@ -110,7 +110,7 @@ export function FamilyCard({ family, worn, width, height, priceOf, onPick }: { f
           return (
             <Press key={id} label={clothLabel(id)} selected={on} onPress={() => onPick(id)} style={{ width: DOT, height: DOT, borderRadius: DOT / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
               {/* the cloth itself, seen close: a check or a print shows as well as a colour (of trousers one leg, not the gap between them) */}
-              <Image source={CLOTH_PICTURES[id]} style={{ width: DOT * 4, height: DOT * 4, transform: [{ translateX: family.slot === 'bottom' ? DOT * 0.42 : 0 }] }} />
+              <Image source={CLOTH_PICTURES[id]} style={family.slot === 'bottom' ? { width: DOT * 8, height: DOT * 8, transform: [{ translateX: DOT * 0.72 }] } : { width: DOT * 4, height: DOT * 4 }} />
               <CardRing on={on} radius={DOT / 2} />
             </Press>
           );

@@ -44,7 +44,7 @@ export interface Skin {
 /** A garment worn under a top moves with it down to the hem and, this far below, by itself again: apart, a stride would push a hip through a jacket. */
 const TOGETHER = 0.1;
 /** Only under tops that end at the hips: a leg under a long coat goes its own way. */
-const HIPS: readonly [number, number] = [0.95, 1.05];
+const HIPS: readonly [number, number] = [0.88, 0.95];
 
 const turn = (x: number, z: number) => ((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1) * AROUND;
 

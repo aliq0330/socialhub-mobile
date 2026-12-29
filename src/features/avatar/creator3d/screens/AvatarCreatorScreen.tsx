@@ -234,7 +234,7 @@ export function AvatarCreatorScreen() {
   const bottomOf = (designBottom: number) => designBottom + layout.lift;
   const panelWidth = Math.min(width, MAX_WIDTH);
   const wide = mode !== 'edit';
-  const wear = part === 'clothes' && (wardrobePart === 'bottom' || wardrobePart === 'shoes' || wardrobePart === 'costume');
+  const wear = part === 'clothes' && (wardrobePart === 'bottom' || wardrobePart === 'shoes' || wardrobePart === 'costume' || wardrobePart === 'wedding');
   const frame: StudioFrame = wide ? 'saved' : part === 'face' || part === 'hair' ? part : part === 'animation' || wear ? 'full' : 'half';
   const clip = mode === 'saved' ? SAVED_CLIP : mode === 'preview' || part === 'animation' ? avatarClip(config) : POSING_CLIP;
   const word = upperCase(name.trim() || t('avatarCreator.ui.letters'), language);
