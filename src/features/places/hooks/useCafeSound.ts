@@ -1,21 +1,20 @@
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { setAppAudioMode } from '@/core/audio/mode';
 import { releasePlayer } from '@/features/games/public';
 
 import { CAFE_AMBIENCE, cafeSongAt, cafeSongUrl } from '../engine/cafeMusic';
 
 import { usePlaceMusic } from './usePlaceMusic';
+import { useSounds } from './useSounds';
 
 const EFFECTS = {
-  cup: require('../../../../assets/venues/sounds/cup.m4a') as number,
-  steam: require('../../../../assets/venues/sounds/espresso.m4a') as number,
-  bell: require('../../../../assets/venues/sounds/bell.m4a') as number,
-};
+  cup: [require('../../../../assets/venues/sounds/cup.m4a') as number, 0.5],
+  steam: [require('../../../../assets/venues/sounds/espresso.m4a') as number, 0.22],
+  bell: [require('../../../../assets/venues/sounds/bell.m4a') as number, 0.3],
+} as const;
 export type CafeEffect = keyof typeof EFFECTS;
-const LOUD: Readonly<Record<CafeEffect, number>> = { cup: 0.5, steam: 0.22, bell: 0.3 };
 const MUSIC = 0.16;
 const MURMUR = 0.2;
 
@@ -56,31 +55,5 @@ export function useCafeSound(on: boolean): (name: CafeEffect) => void {
     };
   }, [on]);
 
-  const players = useRef(new Map<CafeEffect, AudioPlayer>());
-  const live = useRef(on);
-  live.current = on;
-  useEffect(() => {
-    const all = players.current;
-    return () => {
-      for (const p of all.values()) releasePlayer(p);
-      all.clear();
-    };
-  }, []);
-  return useCallback((name) => {
-    if (!live.current) return;
-    try {
-      let p = players.current.get(name);
-      if (!p) {
-        void setAppAudioMode({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }).catch(() => undefined);
-        p = createAudioPlayer(EFFECTS[name]);
-        p.volume = LOUD[name];
-        players.current.set(name, p);
-      } else {
-        void p.seekTo(0);
-      }
-      p.play();
-    } catch {
-      /* sound is a bonus */
-    }
-  }, []);
+  return useSounds<CafeEffect>(on, EFFECTS);
 }

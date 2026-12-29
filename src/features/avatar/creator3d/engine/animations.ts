@@ -42,7 +42,7 @@ export function avatarClip(config: Pick<AvatarCreatorConfig, 'animation'>): Avat
 /** How fast the floor passes under a walking or running avatar, metres a second on the 1.9 m model (`assets/avatars/info.json`, tested; the barista's walk with the tray has the legs of Walk). */
 const GROUND_SPEED: Readonly<Record<Sex, Readonly<Record<string, number>>>> = {
   male: { Walk: 1.897, Run: 5.177, Staff_carry_walk: 1.897 },
-  female: { Walk: 2.019, Run: 6.139 },
+  female: { Walk: 2.019, Run: 6.139, Staff_carry_walk: 1.897 },
 };
 
 /** How fast a clip plays so that the feet keep pace with the floor: `speed` in metres a second, `height` of the avatar in metres. 1 for every clip that stays in place. */

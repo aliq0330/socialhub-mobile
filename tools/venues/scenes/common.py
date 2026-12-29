@@ -164,6 +164,23 @@ def neon(S, pts, r, color, v, shine=.3, level=None, closed=False):
             S.aura(a, b, shine, color, k)
 
 
+def neoncat(S, P, line_='#ffb45e', eyes='#c8f05a', nose='#ff8f7a', r=1.0):
+    """The outline of a cat's head bent from one tube, with eyes, nose and whiskers. P lays a point of the drawing (right, up) into the room, r makes the tubes thicker."""
+    face = [(-.42, .30), (-.40, .56), (-.36, .60), (-.18, .42), (0, .45), (.18, .42), (.36, .60), (.40, .56), (.42, .30), (.47, .08), (.42, -.16), (.26, -.33), (0, -.39), (-.26, -.33), (-.42, -.16), (-.47, .08)]
+    q = np.array(face + face[:3])
+    line = []
+    for i in range(len(face)):  # a smooth line through the points, sharp at the ears
+        a, b, c, d = (np.array(face[(i + k - 1) % len(face)]) for k in range(4))
+        for t in np.linspace(0, 1, 5)[:-1]:
+            line.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    neon(S, [P(*p) for p in line], .011 * r, line_, 5, .22, closed=True)
+    for e in (-1, 1):
+        neon(S, [P(e * .19 + .07 * math.cos(t), .1 + .06 * math.sin(t)) for t in np.linspace(math.pi, 0, 7)], .009 * r, eyes, 5, .1)
+        for b in (-.06, -.13):
+            neon(S, [P(e * .27, b), P(e * .62, b * 1.5 + .05)], .006 * r, line_, 4, .08)
+    neon(S, [P(-.12, -.13), P(-.06, -.18), P(0, -.12), P(.06, -.18), P(.12, -.13)], .008 * r, nose, 5, .1)
+
+
 def rope(S, pts, h=.95, metal='brass', cloth='#7d1226', r=.02, sag=.22, solid=False):
     """Stanchions with a velvet rope between them."""
     for x, z in pts:

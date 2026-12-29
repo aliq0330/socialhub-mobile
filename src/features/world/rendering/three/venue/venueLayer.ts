@@ -8,6 +8,7 @@ import { plainSpace, type CameraSpace } from '@/shared/venue/camera';
 import { decorFor, groundHeight } from '../decor/index';
 import type { QualityLevel } from '../quality';
 import { buildSceneSpec } from '../sceneSpec';
+import type { WorldMood } from '../../rendererRegistry';
 
 import { hasVenueScene, loadVenue, sceneIdFor, type LoadedVenue } from './loader';
 import { buildVenue, spotLight, VENUE_HIGH, VENUE_LOW, VENUE_MEDIUM, VENUE_VERY_LOW, type VenueQuality, type VenueScene } from './venueScene';
@@ -36,6 +37,8 @@ export interface VenueLayer {
   /** Call once per picture, after the camera is placed. */
   /** `head`: where the player's head is, null when nobody has to be seen (a film, a photograph). */
   update(camera: THREE.PerspectiveCamera, level: QualityLevel, head?: THREE.Vector3 | null): void;
+  /** The hall's lights go with its music (`WorldMood`); null: they rest. Once per picture. */
+  show(mood: WorldMood | null, now: number, dt: number): void;
   /** Turns the two lights that fall on people to the venue's own light at an engine position. `dt` seconds since the last picture. */
   light(x: number, z: number, hemi: THREE.HemisphereLight, sun: THREE.DirectionalLight, dt: number): void;
   /** The phone's memory runs short: the large pictures of the venue shown now become half as wide and high. */
@@ -154,6 +157,9 @@ export function createVenueLayer(scene: THREE.Scene, renderer: THREE.WebGLRender
       lastDir.copy(dir);
       lastPos.copy(camera.position);
       venue.sort(camera);
+    },
+    show(mood, now, dt) {
+      venue?.show(mood, now, dt);
     },
     light(x, z, hemi, sun, dt) {
       if (!venue) return;

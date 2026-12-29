@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeOut, ZoomIn, useReducedMotion } from 'react-native-reanimated';
 
@@ -8,22 +8,25 @@ import { WORLD_PLACE_NOTHING, type PlaceContext, type PlaceView } from '@/featur
 import { Confetti, Icon, Text } from '@/shared/components';
 
 import { beatOf, djTitle, energyOf, heartsNeeded, LIGHTS, type ClubNow } from '../engine/club';
-import { trackOf, trackUrl } from '../engine/tracks';
+import { CLUB_DECKS } from '../engine/clubStaff';
+import { trackOf } from '../engine/tracks';
+import { useClubSound } from '../hooks/useClubSound';
 import { useOnce } from '../hooks/useOnce';
-import { usePlaceMusic } from '../hooks/usePlaceMusic';
 import { usePlaceState } from '../hooks/usePlaceState';
 import { places } from '../services/placesService';
 
 import { DeskSheet } from './DeskSheet';
 import { TreatSheet, useTreats } from './Treats';
+import { BARTENDER, CLUB_JOB, useBarista } from './useBarista';
+import { useClubStaff } from './useClubStaff';
 
 const DESK = { x: 0, z: 8.6, reach: 3 };
-const BAR = { x: 8.6, z: -1.2, reach: 3.2 };
+/** The bar, along the east wall. Somebody of it is heard this near (metres). */
+const BAR = { x: 10, from: -6.7, to: 4.3, reach: 2.4, heard: 7 };
 /** Half the dance floor. */
 const FLOOR = 5.4;
 /** One dance for the whole floor per track: whoever joins in does the same steps in the same bar. */
 const DANCES = ['shuffle', 'dance', 'robot', 'twist', 'samba', 'macarena', 'salsa'] as const;
-const LEVEL = 0.75;
 
 const createStyles = (t: Theme) => ({
   bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, maxWidth: '100%' as const, minHeight: 46, paddingLeft: 14, paddingRight: 5, borderRadius: 23, backgroundColor: t.colors.hud, overflow: 'hidden' as const },
@@ -76,10 +79,17 @@ export function useClubPlace(c: PlaceContext): PlaceView {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const state = usePlaceState(c, 'club', places.club, 20_000, ['club']);
-  const treat = useTreats(c);
   const club = state.data ?? null;
   const now = Date.now();
-  usePlaceMusic(club?.track && music && !c.covered ? trackUrl(club.track) : null, club?.startedAt ?? 0, LEVEL);
+  const self = c.frame?.self ?? null;
+  const toBar = self ? Math.hypot(self.x - BAR.x, self.z - Math.max(BAR.from, Math.min(BAR.to, self.z))) : Infinity;
+  const { play } = useClubSound(music && !c.covered && c.frame !== null, club?.track ?? null, club?.startedAt ?? 0, self);
+  const bar = useBarista(c, true, (s) => {
+    // the drink that is put down is heard where it stands, the shaker only near the bar
+    const share = s === 'cup' ? 1 : Math.max(0, 1 - Math.max(0, toBar - 1.5) / BAR.heard);
+    if (share > 0.1 && (s === 'cup' || s === 'shake' || s === 'pour')) play(s, share);
+  }, CLUB_JOB);
+  const treat = useTreats(c, bar);
 
   // The next track: asked for as soon as this one is over.
   const over = !!club && now > club.endsAt + 300;
@@ -107,7 +117,6 @@ export function useClubPlace(c: PlaceContext): PlaceView {
     if (what === 'join') setSheet('none');
   };
 
-  const self = c.frame?.self ?? null;
   const standing = !!self && !c.ghost && self.movement !== 'sit';
   const onFloor = standing && Math.abs(self.x) < FLOOR && Math.abs(self.z) < FLOOR;
   // "Hands up": everybody who stands does it, wherever they are.
@@ -118,13 +127,22 @@ export function useClubPlace(c: PlaceContext): PlaceView {
   });
   const burst = club?.burstAt ?? null;
   const burstNow = burst !== null && now >= burst && now < burst + 6000;
-  useOnce(burstNow, () => c.toast(t('places.club.wild')));
+  useOnce(burstNow, () => {
+    c.toast(t('places.club.wild'));
+    play('cheer');
+  });
+  const staff = useClubStaff(c, club, handsNow || burstNow);
+  // whose turn it is goes up to the decks by themselves, once, if they are not on their way somewhere
+  const mySet = !!club && club.dj?.id === c.me.userId && !c.ghost;
+  useOnce(mySet && !!self && !c.covered, () => c.engine?.goNear(CLUB_DECKS.x, CLUB_DECKS.z, 0.25));
   const joining = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
     if (joining.current) clearTimeout(joining.current);
   }, []);
 
-  if (!c.live || !self) return WORLD_PLACE_NOTHING;
+  const crew = useMemo(() => [...bar.crew, ...staff.crew], [bar.crew, staff.crew]);
+  if (!self) return WORLD_PLACE_NOTHING;
+  if (!c.live) return { scene: { crew } };
 
   /** Steps in at the next bar of four beats: everybody on the floor moves together. */
   const dance = () => {
@@ -137,13 +155,15 @@ export function useClubPlace(c: PlaceContext): PlaceView {
     joining.current = setTimeout(() => c.engine?.emote(id), wait);
   };
   const atDesk = Math.hypot(self.x - DESK.x, self.z - DESK.z) < DESK.reach;
-  const atBar = Math.hypot(self.x - BAR.x, self.z - BAR.z) < BAR.reach;
+  const atBar = toBar < BAR.reach || self.seatId !== null;
   const next = club?.queue.filter((q) => q.id !== club.dj?.id).length ?? 0;
   return {
     scene: {
-      mood: club ? { colors: LIGHTS[club.light] ?? LIGHTS[0]!, ...beatOf(club), energy: burstNow ? 1 : energyOf(club), fog: club.fog } : null,
-      boards: club ? [{ id: 'desk', x: DESK.x, y: 3.1, z: DESK.z + 1.6, title: club.dj ? t('places.club.djName', { name: club.dj.name }) : t('places.club.deskFree'), note: next > 0 ? t('places.club.waiting', { count: next }) : t('places.club.deskHint'), tone: club.dj ? 'live' : 'wait' }] : [],
-      onSelectBoard: () => setSheet('desk'),
+      mood: club ? { colors: LIGHTS[club.light] ?? LIGHTS[0]!, ...beatOf(club), energy: reduce ? 0.2 : burstNow ? 1 : energyOf(club), fog: club.fog, wildAt: reduce ? null : burst, handsAt: reduce ? null : hands } : null,
+      crew,
+      acting: staff.acting,
+      boards: club ? [{ id: 'desk', x: DESK.x, y: 4.05, z: CLUB_DECKS.z - 0.6, title: club.dj ? t('places.club.djName', { name: club.dj.name }) : t('places.club.deskFree'), note: next > 0 ? t('places.club.waiting', { count: next }) : t('places.club.deskHint'), tone: club.dj ? 'live' : 'wait' }] : [],
+      onSelectBoard: (id) => (id === BARTENDER ? (c.ghost ? undefined : setSheet('treat')) : id === 'doorman' ? undefined : setSheet('desk')),
     },
     banner: club ? <NowPlaying club={club} meId={c.me.userId} onOpen={() => setSheet('desk')} onLike={() => void act('like')} /> : null,
     actions: c.ghost ? [] : [

@@ -18,6 +18,8 @@ const ALLOWED_INTERNAL_IMPORTERS: Record<string, string> = {
     'Checks that the translation tables cover every venue type, avatar item, animation and landmark, so it must read each module\'s data.',
   [join('src', 'features', 'places', '__tests__', 'barista.test.ts')]:
     'Lets the barista of the café serve every real chair of the world module\'s layout, on its own walking grid.',
+  [join('src', 'features', 'places', '__tests__', 'clubStaff.test.ts')]:
+    'The same for the night club: serves every seat and walks to the decks on the world module\'s layout, and compares the plan with it.',
 };
 const PUBLIC_ENTRIES = new Set(['index', 'index.ts', 'public', 'public.ts']);
 

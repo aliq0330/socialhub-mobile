@@ -51,7 +51,7 @@ export interface PlaceContext {
 /** What a venue adds to the room. */
 export interface PlaceView {
   /** Signs, light and the film camera of the 3D view. */
-  scene?: Pick<WorldRendererProps, 'boards' | 'onSelectBoard' | 'film' | 'mood' | 'crew' | 'register' | 'shot'>;
+  scene?: Pick<WorldRendererProps, 'boards' | 'onSelectBoard' | 'film' | 'mood' | 'crew' | 'acting' | 'register' | 'shot'>;
   /** Buttons for the right thumb: only what can be done where one stands. The first `main` one is the big button, before "Sit" and "Stand up". */
   actions?: readonly HudStep[];
   /** Under the room's name. */

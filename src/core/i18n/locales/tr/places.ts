@@ -82,6 +82,21 @@ export default {
     mute: 'Müziği kapat',
     unmute: 'Müziği aç',
   },
+  bartender: {
+    title: 'Barmen',
+    hello: 'Hoş geldin {{name}}, ne hazırlayayım?',
+    soon: '{{item}} hazırlanıyor!',
+    enjoy: 'Afiyet olsun {{name}}!',
+    bar: '{{name}}, içeceğin barda!',
+  },
+  doorman: {
+    title: 'Kapı görevlisi',
+    hello: 'Hoş geldin {{name}}! Pist seni bekliyor.',
+  },
+  houseDj: {
+    title: 'Mekânın DJ’i',
+    yours: 'Kabin senin, {{name}}!',
+  },
   club: {
     desk: 'DJ kabini',
     deskFree: 'DJ kabini boş',
