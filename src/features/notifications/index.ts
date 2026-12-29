@@ -2,11 +2,15 @@ import { withModuleGate, type FeatureModule } from '@/core/modules';
 
 import { NotificationBell } from './components/NotificationBell';
 import { manifest } from './manifest';
+import { PhoneNotificationsRow } from './phone/PhoneNotificationsRow';
 import { NotificationsScreen as NotificationsScreenBase } from './screens/NotificationsScreen';
 
 export const notificationsModule: FeatureModule = {
   manifest,
-  contributions: { homeHeaderActions: [{ id: 'notifications.bell', order: 10, component: NotificationBell }] },
+  contributions: {
+    homeHeaderActions: [{ id: 'notifications.bell', order: 10, component: NotificationBell }],
+    settingsLinks: [{ id: 'notifications.phone', order: 10, component: PhoneNotificationsRow }],
+  },
 };
 
 export const NotificationsScreen = withModuleGate(manifest.id, NotificationsScreenBase);

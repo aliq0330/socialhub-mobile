@@ -111,6 +111,11 @@ export function usePerfSummary(days: number) {
   return useQuery({ queryKey: key, queryFn: () => need().perf(days), enabled: live, staleTime: STALE });
 }
 
+export function usePlanUsage() {
+  const { key, live } = useAdminKey('usage');
+  return useQuery({ queryKey: key, queryFn: () => need().usage(), enabled: live, staleTime: STALE });
+}
+
 export function useEconomyOverview() {
   const { key, live } = useAdminKey('economy');
   return useQuery({ queryKey: key, queryFn: () => need().economy(), enabled: live, staleTime: STALE });

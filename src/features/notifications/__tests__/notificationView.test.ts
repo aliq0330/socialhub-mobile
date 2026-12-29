@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { notificationLook, notificationRoute, notificationWords } from '../domain/notificationView.ts';
+import { tappedRoute } from '../domain/tapped.ts';
 
 const BUILDING = ['building_invite', 'building_ask', 'building_ok', 'building_joined', 'building_leave', 'building_no', 'building_club', 'building_left', 'building_manager'];
 const to = (type: string, params: Record<string, unknown> = {}, conversationId: string | null = null) => notificationRoute({ type, params, conversationId });
@@ -47,5 +48,13 @@ describe('notification rows', () => {
     assert.equal(notificationLook('message_reply').icon, 'chatbubble-outline');
     assert.equal(notificationLook('report_update').accent, 'neutral');
     assert.equal(notificationLook('something_new').icon, 'notifications-outline');
+  });
+});
+
+describe('a tap on a notification of the phone', () => {
+  it('opens what the bell would open; strange data opens nothing', () => {
+    assert.equal(tappedRoute({ type: 'direct_message', params: {}, conversationId: 'c1' }), notificationRoute({ type: 'direct_message', params: {}, conversationId: 'c1' }));
+    assert.equal(tappedRoute({ type: 'game_invite', params: { room_id: 'r1' }, conversationId: null }), notificationRoute({ type: 'game_invite', params: { room_id: 'r1' }, conversationId: null }));
+    for (const x of [null, undefined, 'x', 5, {}, { type: 5 }, { type: 'game_invite', params: ['a'] }]) assert.equal(tappedRoute(x), null);
   });
 });

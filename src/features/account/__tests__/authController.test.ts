@@ -279,3 +279,17 @@ describe('hold()', () => {
     assert.equal(controller.getState().status, 'signedIn');
   });
 });
+
+describe('jobs before signing out', () => {
+  it('run while the session still exists, may fail, and can be taken back', async () => {
+    const { controller, service } = setup((s) => (s.stored = session('u1')));
+    await controller.start();
+    const seen: string[] = [];
+    controller.beforeSignOut(async () => { seen.push(`${controller.getState().status}:${service.calls.includes('signOut')}`); });
+    controller.beforeSignOut(async () => { throw new Error('no network'); });
+    controller.beforeSignOut(async () => { seen.push('never'); })();
+    assert.equal((await controller.signOut()).ok, true);
+    assert.deepEqual(seen, ['signedIn:false']);
+    assert.equal(controller.getState().status, 'signedOut');
+  });
+});

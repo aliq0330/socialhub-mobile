@@ -15,6 +15,7 @@ import { AdminCommunityScreen as AdminCommunityBase } from './screens/admin/Admi
 import { AdminCommunitiesScreen as AdminCommunitiesBase, AdminRoomsScreen as AdminRoomsBase } from './screens/admin/AdminListScreen';
 import { AdminDemoScreen as AdminDemoBase } from './screens/admin/AdminDemoScreen';
 import { AdminEconomyScreen as AdminEconomyBase } from './screens/admin/AdminEconomyScreen';
+import { AdminUsageScreen as AdminUsageBase } from './screens/admin/AdminUsageScreen';
 import { AdminPerfScreen as AdminPerfBase } from './screens/admin/AdminPerfScreen';
 import { AdminHomeScreen as AdminHomeBase } from './screens/admin/AdminHomeScreen';
 import { AdminReportScreen as AdminReportBase } from './screens/admin/AdminReportScreen';
@@ -54,12 +55,13 @@ export const AdminRoomScreen = withModuleGate(manifest.id, AdminRoomBase);
 export const AdminCommunitiesScreen = withModuleGate(manifest.id, AdminCommunitiesBase);
 export const AdminCommunityScreen = withModuleGate(manifest.id, AdminCommunityBase);
 export const AdminEconomyScreen = withModuleGate(manifest.id, AdminEconomyBase);
+export const AdminUsageScreen = withModuleGate(manifest.id, AdminUsageBase);
 export const AdminPerfScreen = withModuleGate(manifest.id, AdminPerfBase);
 export const AdminDemoScreen = withModuleGate(manifest.id, AdminDemoBase);
 export const AdminStaffScreen = withModuleGate(manifest.id, AdminStaffBase);
 
 // For other modules: the one report form and button, and the person's own standing.
 export { ReportButton, ReportSheet, type ReportSheetProps } from './components/ReportSheet';
-export { useAccountStatus, useStaffRole } from './hooks/useModeration';
+export { useAccountStatus, useModerationUser, useStaffRole } from './hooks/useModeration';
 export type { ModerationService } from './services/moderationService';
 export type { AccountStatus, ReportTargetKind, Restriction, RestrictionKind, StaffRole } from './types';

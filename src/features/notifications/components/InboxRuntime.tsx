@@ -4,9 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { useCurrentUserId, useUserSettings } from '@/features/account/public';
-
 import { useIsModuleAvailable } from '@/core/modules';
+import { useCurrentUserId, useUserSettings } from '@/features/account/public';
 import {
   catchUpConversations, chatServices, ConversationFace, isLookingAt, isQuietPlace, knownConversation, newestIncoming, refreshInbox, staleAfter, syncConversations,
   usePreview, type ChatNotification, type Conversation,
@@ -15,6 +14,7 @@ import {
 import { notificationRoute } from '../domain/notificationView';
 import { useNotificationText } from '../hooks/useNotificationText';
 import { manifest } from '../manifest';
+import { PhoneRuntime } from '../phone/PhoneRuntime';
 import { InboxBanner, type BannerContent } from './InboxBanner';
 import { NotificationFace } from './NotificationFace';
 
@@ -31,7 +31,12 @@ const COALESCE_MS = 400;
 export function InboxRuntime() {
   const news = useIsModuleAvailable(manifest.id);
   const chat = useIsModuleAvailable('chat');
-  return news || chat ? <Runtime newsOn={news} chatOn={chat} /> : null;
+  return (
+    <>
+      {news || chat ? <Runtime newsOn={news} chatOn={chat} /> : null}
+      {news ? <PhoneRuntime /> : null}
+    </>
+  );
 }
 
 /** The line is one for both: with one of the two modules off, only the other's things are fetched and announced. */

@@ -79,6 +79,13 @@
       "expo-video",
       "expo-image",
       [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#7A1FE8"
+        }
+      ],
+      [
         "expo-media-library",
         {
           "photosPermission": "Catpa shows your photos so you can choose a profile picture and a cover photo and send photos in a chat.",

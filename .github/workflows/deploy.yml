@@ -2,7 +2,7 @@ name: Deploy
 
 # On every merge to main:
 #   1. database  - apply pending Supabase migrations (after a plan you can read, and an optional approval)
-#   2. functions - deploy the Supabase Edge Functions in supabase/functions (today: subway-verify, racing-verify, game-referee, okey-bank, account-delete)
+#   2. functions - deploy the Supabase Edge Functions in supabase/functions (today: subway-verify, racing-verify, game-referee, okey-bank, account-delete, server-jobs)
 #   3. rooms     - deploy the room relay (server/rooms) to Cloudflare Workers (docs/ROOMS-SERVER.md)
 #   4. games     - deploy the real-time games (server/games) to Cloudflare Workers (docs/GAMES-SERVER.md)
 #   5. voice     - deploy the voice chat (server/voice) to Cloudflare Workers and connect it with Cloudflare Realtime (docs/VOICE.md)
@@ -147,6 +147,16 @@ jobs:
         # Server-side account deletion (docs/SECURITY_HARDENING.md). Checks the caller's session itself; the service key it uses is set by
         # the Edge runtime on Supabase and never exists in the app or the repository.
         run: supabase functions deploy account-delete --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
+
+      - name: Deploy server-jobs
+        # Notifications on phones and lost post files (docs/SERVER-JOBS.md). Anybody may call it: a call only starts work that is due anyway.
+        run: supabase functions deploy server-jobs --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
+      - name: Tell the database where it is
+        # Until this worked once no notification reaches a phone; everything else goes on, so it never stops a deploy.
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors -X POST -H 'Content-Type: application/json' -d '{"job":"register"}' \
+            "https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/server-jobs" \
+            || echo "::warning::server-jobs did not answer: phones get no notifications and lost files stay (docs/SERVER-JOBS.md)."
 
   rooms:
     needs: [database-plan, database]

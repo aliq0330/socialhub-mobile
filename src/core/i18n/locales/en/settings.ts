@@ -1,4 +1,15 @@
 export default {
+  phoneNotifications: {
+    title: 'While the app is closed',
+    on: 'Phone notifications are on',
+    off: 'Phone notifications are off',
+    askText: 'When somebody writes to you or invites you to a game or a room, your phone tells you even if the app is closed. You choose which news in the notification settings.',
+    onText: 'This phone tells you. You choose which news in the notification settings; to turn it off completely, use the settings of your phone.',
+    blockedText: 'Your phone does not allow notifications of this app. You can turn them on in the settings of your phone.',
+    allow: 'Turn on notifications',
+    openSettings: 'Open phone settings',
+    failed: 'Allowed, but this phone could not be registered. Check your connection and try again.',
+  },
   accountSettingsSection: {
     account: 'Account',
     account2: 'Your account',

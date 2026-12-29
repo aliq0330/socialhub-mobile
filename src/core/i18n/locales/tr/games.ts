@@ -593,6 +593,7 @@ export default {
     more: 'Artır',
   },
   lobby: {
+    report: 'Odayı bildir',
     shareToChat: 'Sohbette paylaş',
     code: 'Oda kodu',
     copyCode: 'Kopyala',

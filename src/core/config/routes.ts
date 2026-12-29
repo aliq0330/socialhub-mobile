@@ -129,6 +129,7 @@ export const ROUTES = {
   adminEconomy: '/admin/economy',
   adminStaff: '/admin/staff',
   adminPerf: '/admin/performance',
+  adminUsage: '/admin/usage',
   adminDemo: '/admin/demo',
   // Realtime virtual world (Phase 4)
   world: '/world',
