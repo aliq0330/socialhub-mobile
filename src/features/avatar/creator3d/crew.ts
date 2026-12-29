@@ -12,7 +12,7 @@ const LOOKS = [
   { sex: 'female', top: 'female_top_navy_puffer_coat', bottom: 'female_bottom_black_leggings', shoes: 'female_shoes_white_sneakers', hair: 'female_hair_ponytail' },
   { sex: 'male', top: 'male_top_ninja' },
   { sex: 'female', top: 'female_top_burgundy_cable_knit', bottom: 'female_bottom_blue_skinny_jeans', shoes: 'female_shoes_white_sneakers', hair: 'female_hair_auburn_bob_bangs' },
-  { sex: 'male', top: 'male_top_navy_polo', bottom: 'male_bottom_khaki_cargo', shoes: 'male_shoes_brown_boots', hair: 'male_hair_afro' },
+  { sex: 'male', top: 'male_top_varsity_jacket', bottom: 'male_bottom_khaki_cargo', shoes: 'male_shoes_brown_boots', hair: 'male_hair_afro' },
   { sex: 'female', top: 'female_top_elf', shoes: 'female_shoes_brown_boots', hair: 'female_hair_elf_hair' },
 ] as const;
 

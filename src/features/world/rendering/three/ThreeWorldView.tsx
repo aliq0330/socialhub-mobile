@@ -506,6 +506,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             if (dt > 0 && !cut) slot.speed += (Math.min(8, Math.hypot(pl.x - slot.x, pl.z - slot.z) / dt) - slot.speed) * Math.min(1, dt * 8);
             slot.x = pl.x;
             slot.z = pl.z;
+            rig.talk(p.speaking?.has(pl.userId) ?? false);
             slot.held = held !== null;
             if (held && slot.clip === clip) rig.seek(held.at);
             else rig.pace(clipPace(pose?.clip ?? usual, config.sex, pose?.speed ?? slot.speed, avatarHeightM(config)));

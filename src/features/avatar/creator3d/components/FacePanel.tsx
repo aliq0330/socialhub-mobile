@@ -12,7 +12,7 @@ import type { AvatarCreatorConfig, FaceId } from '../engine/types';
 import { browColorLabel, eyeColorLabel, faceGroupLabel, faceModelLabel, faceShortLabel, faceSliderLabel, lipColorLabel } from '../labels';
 import { FACE_PICTURES } from '../pictures';
 
-import { CardRail, CardRing, CreatorText, HEAVY, ICONS, LineIcon, MEDIUM, OriginalSwatch, Press, WordTab, useCreatorColors } from './creatorUi';
+import { CardRail, CardRing, CreatorText, HEAVY, ICONS, LineIcon, MEDIUM, Press, SwatchRow, WordTab, useCreatorColors } from './creatorUi';
 
 interface Props {
   config: AvatarCreatorConfig;
@@ -92,18 +92,14 @@ export function FacePanel({ config, width, onChange }: Props) {
           <Ruler label={faceSliderLabel(slider)} value={faceValue(config, slider)} onChange={setValue} />
 
           {colours ? (
-            <ScrollView key={colours.key} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }} accessibilityLabel={colours.title}>
-              {[null, ...colours.ids].map((id) => {
-                const on = (config[colours.key] ?? null) === id;
-                return (
-                  <Press key={id ?? 'original'} label={`${colours.title}: ${id ? colours.label(id) : t('avatarCreator.ui.colorOriginal')}`} selected={on} onPress={() => setColor(colours.key, id)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                    {/* the colour is data (the colour itself), not a theme colour */}
-                    {id ? <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colours.hex[id] }} /> : <OriginalSwatch />}
-                    <View pointerEvents="none" style={[{ position: 'absolute' }, on ? { width: 41, height: 41, borderRadius: 20.5, borderWidth: 2.5, borderColor: c.accentInk } : { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: c.tick }]} />
-                  </Press>
-                );
-              })}
-            </ScrollView>
+            <SwatchRow
+              key={colours.key}
+              title={colours.title}
+              width={width}
+              chosen={config[colours.key] ?? null}
+              swatches={[{ id: null, label: t('avatarCreator.ui.colorOriginal'), colors: null }, ...colours.ids.map((id) => ({ id, label: colours.label(id), colors: [colours.hex[id]!] as const }))]}
+              onPick={(id) => setColor(colours.key, id)}
+            />
           ) : null}
         </>
       )}

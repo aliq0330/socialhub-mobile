@@ -9,7 +9,9 @@
  *   store-<n>.bin                          the photographs of the game stores (assets/art/store)
  *   headball.bin                           the sculpted players of head football
  *   racing-<world>.bin, racing-worlds.bin   a world of SocialHub Racing; what several of its worlds use
- *   venues-<n>, clothes-<n>, racing-<n>, homes-<n>    everything else of the group. A file's content decides its pack: a new file changes one pack, not all of them,
+ *   avatar-pictures.bin                    the picture of every garment and hairstyle on the creator's cards (assets/avatars/pictures)
+ *   clothes-plain.bin                      the plain outfit; every other garment comes from the file server
+ *   venues-<n>, racing-<n>, homes-<n>      everything else of the group. A file's content decides its pack: a new file changes one pack, not all of them,
  *                                          and the same picture under two names is stored once.
  * One pack: 'SHVP', the length of the list (uint32), the list as JSON { name: [offset, bytes, width, height] } (ASCII), then the files, each on a multiple of 4.
  * The app reads single files out of a pack (`src/core/packs`). The same files always give the same packs, byte for byte.
@@ -97,7 +99,15 @@ for (const v of venues) write(`venue-${v}`, 'venues', [...files('venues', v), ..
 const shared = spread('venues', 'venues', [...files('venues', 'textures'), ...files('venues', 'art'), ...files('venues', 'skies'), ...models.filter((f) => !only(f))], 6);
 
 // ---------------------------------------------------------------- clothes, racing, homes
-const clothes = spread('clothes', 'avatars', files('avatars', 'clothes'), 10);
+// Only the plain outfit that stands in for a garment that cannot be fetched (`creator3d/engine/standIn.ts`) travels with the app; every other garment comes from
+// the file server (server/files, docs/ONLINE-FILES.md). `tools/files/collect.mjs` puts those files together for it, `src/core/online/files.ts` is the app's list of them.
+const PLAIN = /^clothes\/(female_top_pink_tee(_normal)?|female_top_white_tee_base|male_top_white_tee(_base|_normal)?|(fe)?male_bottom_baggy_jeans(_base|_normal)?|(fe)?male_shoes_chunky_sneakers(_base|_normal)?|female_hair_long_layers|male_hair_layered|hair_strands_(base|normal))\.(glb|jpg)$/;
+const garments = files('avatars', 'clothes');
+write('clothes-plain', 'avatars', garments.filter((f) => PLAIN.test(f)));
+const clothes = ['clothes-plain'];
+// the pictures of the garments' cards; busts, faces, costumes, wings and poses are few and stay ordinary files
+write('avatar-pictures', 'avatars', fs.readdirSync(path.join(ASSETS, 'avatars/pictures')).filter((f) => /^(fe)?male_/.test(f)).sort().map((f) => `pictures/${f}`));
+const online = garments.filter((f) => !PLAIN.test(f));
 // racing: the cars, one pack for each world, and what several worlds use
 const racing = spread('racing', 'racing', files('racing', 'cars'), 1);
 const worldList = fs.readFileSync(path.join(ROOT, 'src/features/games/games/racing/rendering/assetFiles.ts'), 'utf8').split('export const WORLD_FILES')[1];
@@ -140,8 +150,11 @@ ${venues.map((v) => `  ${key(v)}: ${req(`venue-${v}`)},`).join('\n')}
 /** Surfaces, paintings and skies, and the furniture that several venues use (assets/venues). */
 export const SHARED_VENUE_PACKS: readonly PackRef[] = ${list(shared)};
 
-/** assets/avatars/clothes */
+/** assets/avatars/clothes: the plain outfit; the other garments come from the file server (src/core/online) */
 export const CLOTHES_PACKS: readonly PackRef[] = ${list(clothes)};
+
+/** assets/avatars/pictures: the garments and hairstyles on the creator's cards */
+export const CLOTH_PICTURE_PACKS: readonly PackRef[] = ${list(['avatar-pictures'])};
 
 /** assets/racing (the menu pictures are ordinary files) */
 export const RACING_PACKS: readonly PackRef[] = ${list(racing)};
@@ -163,4 +176,22 @@ ${games.map((g) => `  ${g}: ${list([`game-${g}`]).replace(/\n/g, '').replace(/ +
 } satisfies Readonly<Record<string, readonly PackRef[]>>;
 `;
 if (!fs.existsSync(LIST) || fs.readFileSync(LIST, 'utf8') !== text) fs.writeFileSync(LIST, text);
+// ---------------------------------------------------------------- the list of the files on the file server
+const ONLINE = path.join(ROOT, 'src/core/online/files.ts');
+const row = (name) => {
+  const b = read('avatars', name);
+  const [w, h] = name.endsWith('.glb') ? [0, 0] : pictureSize(b, name);
+  return `  '${name}': ['${createHash('sha256').update(b).digest('hex').slice(0, 20)}', ${b.length}, ${w}, ${h}],`;
+};
+const onlineText = `/* Written by tools/packs.mjs: the files that come from the file server (docs/ONLINE-FILES.md). Do not edit by hand. */
+
+/** What the file is called on the server (the beginning of its SHA-256), its bytes, and the width and height of a picture (0 for a model). */
+export type OnlineFile = readonly [hash: string, bytes: number, width: number, height: number];
+
+/** Named by their place in assets/avatars. */
+export const ONLINE_FILES: Readonly<Record<string, OnlineFile>> = {
+${online.map(row).join('\n')}
+};
+`;
+if (!fs.existsSync(ONLINE) || fs.readFileSync(ONLINE, 'utf8') !== onlineText) fs.writeFileSync(ONLINE, onlineText);
 console.log(`${written.length} packs, ${(written.reduce((s, p) => s + fs.statSync(path.join(OUT, `${p}.bin`)).size, 0) / 1048576).toFixed(1)} MB`);

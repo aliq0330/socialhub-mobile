@@ -55,9 +55,14 @@ const EDGE = (color: string, power: string) => /* glsl */ `
 	reflectedLight.indirectDiffuse += uStudio * edgeLight * ( 0.35 + 0.65 * smoothstep( -0.6, 0.6, geometryNormal.y ) ) * ${color};
 `;
 
+/** Under the chin and the ear lobe light comes back from the chest and the shoulders: warm, never a brown stain. */
+const SKIN_BOUNCE = /* glsl */ `
+	reflectedLight.indirectDiffuse += uStudio * ( 1.0 - skinDry ) * material.diffuseColor * vec3( 0.36, 0.25, 0.21 ) * smoothstep( 0.25, -0.75, geometryNormal.y );
+`;
+
 type Shader = Parameters<THREE.Material['onBeforeCompile']>[0];
 
-function swap(source: string, from: string, to: string): string {
+export function swap(source: string, from: string, to: string): string {
   if (!source.includes(from)) throw new Error(`shader chunk not found: ${from.slice(0, 40)}`);
   return source.replace(from, to);
 }
@@ -69,10 +74,11 @@ function addStudio(shader: Shader, edge: string): void {
 }
 
 /** `skinDry` (0 skin, 1 anything else: the white of an eye) is a variable of the fragment shader; the head sets it, a body leaves it at 0. */
-export function shadeSkin(shader: Shader): void {
-  addStudio(shader, EDGE('( 1.0 - skinDry ) * material.diffuseColor * vec3( 0.34, 0.24, 0.20 )', '3.0'));
-  shader.fragmentShader = swap(shader.fragmentShader, '#include <common>', '#include <common>\nfloat skinDry = 0.0;');
-  if (shader.fragmentShader.includes('#include <map_fragment>')) shader.fragmentShader = swap(shader.fragmentShader, '#include <map_fragment>', `#include <map_fragment>\n\tdiffuseColor.rgb = ${SKIN_GRADE.replace('COLOR', 'diffuseColor.rgb')};`);
+export function shadeSkin(shader: Shader, tone: { value: THREE.Vector3 }): void {
+  shader.uniforms.uSkinTone = tone;
+  addStudio(shader, EDGE('( 1.0 - skinDry ) * material.diffuseColor * vec3( 0.34, 0.24, 0.20 )', '3.0') + SKIN_BOUNCE);
+  shader.fragmentShader = swap(shader.fragmentShader, '#include <common>', '#include <common>\nuniform vec3 uSkinTone;\nfloat skinDry = 0.0;');
+  if (shader.fragmentShader.includes('#include <map_fragment>')) shader.fragmentShader = swap(shader.fragmentShader, '#include <map_fragment>', `#include <map_fragment>\n\tdiffuseColor.rgb = uSkinTone * ${SKIN_GRADE.replace('COLOR', 'diffuseColor.rgb')};`);
   // the painted roughness has wet spots: skin is never glossier than this
   shader.fragmentShader = swap(shader.fragmentShader, '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = max( roughnessFactor, 0.46 );');
   const chunk = swap(THREE.ShaderChunk.lights_physical_pars_fragment, DIRECT, SKIN_LIGHT);

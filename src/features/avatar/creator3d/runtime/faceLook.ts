@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 
 import { lidHeight } from '../engine/blink';
-import { faceDeform, faceLookKey, faceShaderParams, faceTargets, type FaceLook } from '../engine/face';
+import type { Expression } from '../engine/expression';
+import { expressionTargets, faceDeform, faceLookKey, faceShaderParams, faceTargets, type FaceLook } from '../engine/face';
 import type { EyeSpot, FaceLandmarks } from '../engine/faceLandmarks';
+import { skinFactor } from '../engine/skin';
 import type { Sex } from '../engine/types';
 import { shadeSkin, SKIN_GRADE } from './studioShade';
 
@@ -21,6 +23,8 @@ export interface FaceController {
   apply(look: FaceLook): void;
   /** 0 = open, 1 = closed. */
   blink(amount: number): void;
+  /** What the face does now. */
+  express(e: Expression): void;
 }
 
 /** sRGB 0..1 to linear (what the shader works in: the pictures are decoded to linear when sampled). */
@@ -32,6 +36,9 @@ const EYES_ABOVE = 1.72;
 const VERTEX_HEAD = /* glsl */ `
 attribute vec3 aRest;
 attribute vec4 aSkin;
+attribute vec3 aSmile;
+attribute vec3 aJaw;
+uniform vec4 uMood;
 varying vec3 vRest;
 varying float vRestNz;
 varying vec4 vSkin;
@@ -51,6 +58,7 @@ const VERTEX_AXES = /* glsl */ `
 
 const VERTEX_MOVE = /* glsl */ `
 #include <begin_vertex>
+	transformed += aSmile * uMood.x + aJaw * uMood.y;
 	vRest = aRest;
 	vRestNz = normalize( normal ).z;
 	vSkin = aSkin;
@@ -79,6 +87,8 @@ uniform vec4 uIrisTint;
 uniform vec4 uBrowTint;
 uniform vec4 uLipTint;
 uniform vec4 uLum;
+uniform vec4 uMood;
+uniform vec4 uLipLine;
 uniform vec3 uPictureSkin[2];
 uniform sampler2D uFaceMap;
 uniform sampler2D uFaceMask;
@@ -113,7 +123,7 @@ float grain( vec3 p ) {
 
 // uLum: mean linear brightness of the painted iris, brows, lips and skin
 const FRAGMENT_PAINT = /* glsl */ `
-	vec3 skin = ${SKIN_GRADE.replace('COLOR', 'vSkin.rgb * vSkin.rgb')};
+	vec3 skin = uSkinTone * ${SKIN_GRADE.replace('COLOR', 'vSkin.rgb * vSkin.rgb')};
 	#ifdef STUBBLE
 		float hairs = 1.0 - vSkin.a;
 		float cut = 0.35 + 0.65 * grain( vRest * vec3( 1500.0, 800.0, 1500.0 ) );
@@ -124,17 +134,22 @@ const FRAGMENT_PAINT = /* glsl */ `
 		vec2 p = vRest.xy;
 		float seen = smoothstep( 0.05, 0.22, vRestNz );
 		for ( int i = 0; i < 2; i ++ ) {
-			vec2 r = p - uBrowA[ i ].xy - uBrowB[ i ].xy;
-			float cs = cos( - uBrowC[ i ].x );
-			float sn = sin( - uBrowC[ i ].x );
+			vec2 r = p - uBrowA[ i ].xy - uBrowB[ i ].xy - vec2( 0.0, uMood.z * 0.0042 );
+			float lean = uBrowC[ i ].x + ( i == 0 ? 0.20 : -0.20 ) * uMood.w;
+			float cs = cos( - lean );
+			float sn = sin( - lean );
 			vec2 src = uBrowA[ i ].xy + vec2( cs * r.x - sn * r.y, sn * r.x + cs * r.y ) / uBrowB[ i ].zw;
 			float own = 1.0 - smoothstep( 0.9, 1.0, length( ( src - uBrowA[ i ].xy ) / uBrowC[ i ].yz ) );
 			if ( own > 0.0 ) {
 				vec3 hair = texture2D( uFaceMap, faceUv( src ) ).rgb;
 				float lum = lumOf( hair );
 				float dark = clamp( ( uLum.w - lum ) / max( uLum.w - uLum.y, 0.02 ), 0.0, 1.0 );
-				hair = mix( hair, clamp( uBrowTint.rgb * mix( 1.0, min( lum / uLum.y, 1.5 ), 0.35 ), 0.0, 1.0 ), uBrowTint.a * smoothstep( 0.1, 0.5, dark ) );
-				face = mix( face, hair, texture2D( uFaceMask, faceUv( src ) ).g * own * seen * smoothstep( 0.02, 0.3, dark ) );
+				// the soft rim of the paint holds the picture's own skin: taken out, or a pale line stands round the brows of a dark skin
+				hair = clamp( ( hair - ( 1.0 - dark ) * uPictureSkin[ 0 ] ) / max( dark, 0.2 ), 0.0, 1.0 );
+				float painted = lumOf( hair );
+				hair *= clamp( lumOf( uSkinTone ) * 1.25, 0.12, 1.0 ); // the hair of a dark skin is black, unless a colour was chosen
+				hair = mix( hair, clamp( uBrowTint.rgb * mix( 1.0, min( painted / uLum.y, 1.5 ), 0.35 ), 0.0, 1.0 ), uBrowTint.a );
+				face = mix( face, hair, texture2D( uFaceMask, faceUv( src ) ).g * own * seen * smoothstep( 0.03, 0.75, dark ) );
 			}
 		}
 		vec4 mask = texture2D( uFaceMask, faceUv( p ) );
@@ -179,7 +194,7 @@ const FRAGMENT_PAINT = /* glsl */ `
 			float lid = smoothstep( 0.0, 0.12, arch ) * smoothstep( - 0.0035, 0.0005, p.y - lowY );
 			lidOver = 0.65 * lid * smoothstep( - 0.0005, 0.0015, high ) * ( 1.0 - smoothstep( 0.0045, 0.0125, high ) ) * seen;
 			if ( uBlink > 0.0 ) {
-				vec3 lidSkin = ${SKIN_GRADE.replace('COLOR', '( p.x < 0.0 ? uLidSkin[ 0 ] : uLidSkin[ 1 ] )')};
+				vec3 lidSkin = uSkinTone * ${SKIN_GRADE.replace('COLOR', '( p.x < 0.0 ? uLidSkin[ 0 ] : uLidSkin[ 1 ] )')};
 				// the lids meet in one round line close to the lower lid
 				float meet = mix( lowY, chord + dot( lower.xy, powers.xy ), 0.7 );
 				float edge = mix( upY, meet, uBlink );
@@ -227,12 +242,35 @@ const FRAGMENT_PAINT = /* glsl */ `
 			skinDry = eyeWet;
 			eyeTilt = d * ( 1.0 - smoothstep( 1.0, 2.2, ring ) );
 		} else {
-			vec3 lips = texture2D( uFaceMap, faceUv( p ) ).rgb;
+			// an open mouth: the lips are drawn further apart, most of it downwards, and between them it is dark
+			float xx = p.x * p.x;
+			float part = p.y - ( uLipLine.x + uLipLine.y * xx + uLipLine.z * xx * xx );
+			float wide = clamp( 1.0 - xx / ( uLipLine.w * uLipLine.w * 0.86 ), 0.0, 1.0 );
+			float up = uMood.y * 0.0026 * sqrt( wide );
+			float down = uMood.y * 0.0072 * wide;
+			float gap = part > 0.0 ? part - up : - part - down;
+			vec2 from = p;
+			from.y += part > 0.0 ? - up * exp( - max( gap, 0.0 ) / 0.006 ) : down * exp( - max( gap, 0.0 ) / 0.009 );
+			mask = texture2D( uFaceMask, faceUv( from ) );
+			vec3 lips = texture2D( uFaceMap, faceUv( from ) ).rgb;
 			float lum = lumOf( lips );
 			vec3 own = skin * clamp( lips / uPictureSkin[ 1 ], 0.0, 1.1 );
 			own = mix( own, clamp( uLipTint.rgb * lum / uLum.z, 0.0, 1.0 ) * mix( 1.0, lumOf( skin ) / uLum.w, 0.5 ), mask.r * uLipTint.a * 0.88 );
 			face = mix( face, own, max( mask.b, mask.r * uLipTint.a ) * seen );
 			lipWet = mask.r * seen;
+			if ( up + down > 0.0003 ) {
+				float fine = fwidth( part ) * 0.75 + 0.00015;
+				float inside = ( 1.0 - smoothstep( - fine, fine, gap ) ) * smoothstep( 0.0, 0.0008, up + down );
+				vec3 deepMouth = vec3( 0.085, 0.014, 0.014 );
+				// the upper teeth follow the lip, the tongue lies at the bottom
+				float teeth = smoothstep( - 0.0002, 0.0002, part + 0.0022 * wide - up * 0.4 ) * smoothstep( 0.0018, 0.0035, up + down ) * smoothstep( 0.12, 0.35, wide );
+				float tongue = 1.0 - smoothstep( 0.75, 1.0, length( vec2( p.x / ( uLipLine.w * 0.62 ), ( part + down ) / max( down * 0.62, 0.0002 ) ) ) );
+				vec3 mouth = mix( deepMouth, vec3( 0.42, 0.115, 0.105 ), tongue * smoothstep( 0.35, 0.7, uMood.y ) );
+				mouth = mix( mouth, vec3( 0.80, 0.77, 0.72 ), teeth );
+				mouth *= mix( 0.55, 1.0, smoothstep( 0.0, 0.0022, up - part ) );
+				face = mix( face, mouth, inside * seen );
+				lipWet *= 1.0 - inside;
+			}
 		}
 	}
 	diffuseColor.rgb = face * diffuse;
@@ -268,7 +306,7 @@ export function createHeadMaterial(stubble: boolean): THREE.MeshStandardMaterial
   return material;
 }
 
-export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE.MeshStandardMaterial, { lm, map, mask }: FacePictures): FaceController {
+export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE.MeshStandardMaterial, { lm, map, mask }: FacePictures, skinTone: { value: THREE.Vector3 }): FaceController {
   const geometry = mesh.geometry;
   const position = geometry.getAttribute('position') as THREE.BufferAttribute;
   const normal = geometry.getAttribute('normal') as THREE.BufferAttribute;
@@ -292,7 +330,13 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
 
   const lids = lm.eyes.map((eye) => lidOf(eye, rest, restNormal, geometry.getAttribute('aSkin') as THREE.BufferAttribute));
   const pair = (make: () => THREE.Vector4) => ({ value: [make(), make()] });
+  const { smile, jaw } = expressionTargets(rest, lm);
+  geometry.setAttribute('aSmile', new THREE.BufferAttribute(smile, 3));
+  geometry.setAttribute('aJaw', new THREE.BufferAttribute(jaw, 3));
+  let lidsDown = 0;
   const uniforms = {
+    uMood: { value: new THREE.Vector4() },
+    uLipLine: { value: new THREE.Vector4(lm.lipLine.at, lm.lipLine.two, lm.lipLine.four, lm.lipLine.half) },
     uBlink: { value: 0 },
     uFrontZ: { value: lm.frontZ + 0.02 },
     uView: { value: new THREE.Vector3() },
@@ -318,7 +362,7 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${VERTEX_HEAD}`).replace('#include <skinnormal_vertex>', VERTEX_AXES).replace('#include <begin_vertex>', VERTEX_MOVE);
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', FRAGMENT_PAINT);
-    shadeSkin(shader);
+    shadeSkin(shader, skinTone);
     shader.fragmentShader = shader.fragmentShader
       .replace('float skinDry = 0.0;', `float skinDry = 0.0;\n${FRAGMENT_HEAD}`)
       .replace('#include <roughnessmap_fragment>', FRAGMENT_ROUGH)
@@ -364,12 +408,17 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
 
   return {
     blink(amount) {
-      uniforms.uBlink.value = amount;
+      uniforms.uBlink.value = Math.max(amount, lidsDown);
+    },
+    express(e) {
+      uniforms.uMood.value.set(e.smile, e.open, e.brows, e.worry);
+      lidsDown = e.lids;
     },
     apply(look) {
       const next = faceLookKey(look);
       if (next === key) return;
       key = next;
+      skinTone.value.set(...skinFactor(look.skinTone));
       const p = faceShaderParams(sex, look, lm);
       uniforms.uView.value.set(p.view.x0, p.view.y0, p.view.span);
       p.brows.forEach((f, i) => {

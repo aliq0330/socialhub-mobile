@@ -25,7 +25,7 @@ env:
 jobs:
   web:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     steps:
@@ -52,6 +52,9 @@ jobs:
         run: |
           cp dist-web/index.html dist-web/404.html
           touch dist-web/.nojekyll
+      - name: Wait for the avatar files
+        # deploy.yml puts them on the file server (docs/ONLINE-FILES.md); a site published before that would ask for garments that are not there.
+        run: node tools/files/wait.mjs https://socialhub-files.aliq0330.workers.dev 25
       - name: Publish to the gh-pages branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

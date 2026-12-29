@@ -3,8 +3,8 @@
  * docs/AVATAR-CREATOR.md): every vertical position below is a pixel of that design, and `layoutFor` carries it to other phones.
  */
 
-/** What the creator frames: head to hips, the face, the whole body above the panel, the whole body on the full screen. */
-export type StudioFrame = 'half' | 'face' | 'full' | 'saved';
+/** What the creator frames: head to hips, the face, the head with its hair, the whole body above the panel, the whole body on the full screen. */
+export type StudioFrame = 'half' | 'face' | 'hair' | 'full' | 'saved';
 
 export const STUDIO_FOV = 24;
 export const DESIGN_HEIGHT = 844;
@@ -43,6 +43,7 @@ export type Shot = readonly [topMetres: number, bottomMetres: number, topPx: num
 export function studioShot(frame: StudioFrame, height: number, eye: number, l: StudioLayout): Shot {
   const y = (v: number) => mapY(v, l);
   if (frame === 'face') return [eye + 0.18, eye - 0.19, y(104), y(474)];
+  if (frame === 'hair') return [eye + 0.21, eye - 0.31, y(112), y(474)];
   if (frame === 'full') return [height * 1.05, -0.02, y(112), y(446)];
   if (frame === 'saved') return [height, -0.03, y(190), y(630)];
   return [height, height * 0.5, y(158), y(520)];
@@ -81,7 +82,7 @@ export function shortestTurn(from: number, target: number): number {
 }
 
 /** The side of the character each part of the creator shows (degrees). */
-export const PART_TURN = { body: -14, face: 0, clothes: -14, wings: 160, animation: 8, saved: 0 } as const;
+export const PART_TURN = { body: -14, face: 0, hair: -28, clothes: -14, wings: 160, animation: 8, saved: 0 } as const;
 
 // ---- the big name behind the character
 

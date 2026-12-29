@@ -17,9 +17,10 @@ import { showMessage } from '@/shared/utils';
 import { BoutiqueSheet } from '../components/BoutiqueSheet';
 import { CharacterPanel } from '../components/CharacterPanel';
 import { ClothesPanel, type WardrobePart } from '../components/ClothesPanel';
-import { CreatorStage, type CreatorStageHandle, type StageStatus } from '../components/CreatorStage';
+import { CreatorStage, type CreatorStageHandle, type FetchState, type StageStatus } from '../components/CreatorStage';
 import { CreatorText, HEAVY, ICONS, LineIcon, PillButton, RoundButton, useCreatorColors, useLetterFont } from '../components/creatorUi';
 import { FacePanel } from '../components/FacePanel';
+import { HairPanel } from '../components/HairPanel';
 import { MovePanel } from '../components/MovePanel';
 import { TurnDial } from '../components/TurnDial';
 import { avatarClip } from '../engine/animations';
@@ -30,6 +31,8 @@ import { wearCostume, type CostumeDef } from '../engine/costumes';
 import { POSING_CLIP, SAVED_CLIP, change, changeBody, outfitOf, startHistory, undo, type Look, type Wardrobe } from '../engine/creatorPanels';
 import { DESIGN_HEIGHT, PART_TURN, layoutFor, lettering, mapY, upperCase, wrapDegrees, type StudioFrame } from '../engine/studioShot';
 import { starterConfig, starterOutfit } from '../engine/starterLook';
+import type { HairColorId } from '../engine/hairColor';
+import type { SkinToneId } from '../engine/skin';
 import type { AvatarClipId, AvatarCreatorConfig, ClothId, ClothSlot, Sex, WingId } from '../engine/types';
 import { creatorKeys } from '../hooks/creatorQueries';
 import { useWardrobe } from '../hooks/useWardrobe';
@@ -39,8 +42,8 @@ import { clearCrumb, writeCrumb } from '../services/launchGuardStore';
 import { GUEST, cleanName, lookFor } from '../store/creatorLocal';
 import { useCreatorStore } from '../store/creatorStore';
 
-type Part = 'body' | 'face' | 'clothes' | 'animation';
-const PARTS: readonly Part[] = ['body', 'face', 'clothes', 'animation'];
+type Part = 'body' | 'face' | 'hair' | 'clothes' | 'animation';
+const PARTS: readonly Part[] = ['body', 'face', 'hair', 'clothes', 'animation'];
 /** What the screen shows: the panels, the character alone, or the moment after saving. */
 type Mode = 'edit' | 'preview' | 'saved';
 
@@ -55,7 +58,7 @@ function firstLook(owner: string, fresh: boolean, seed: string): Look {
 
 /**
  * The avatar creator: the live 3D character on the whole screen with its name in big letters behind it, a dial that turns it, one
- * panel at a time (character, face, clothes, animation) and a floating bar to go between them. Saving ends in a short celebration.
+ * panel at a time (character, face, hair, clothes, animation) and a floating bar to go between them. Saving ends in a short celebration.
  * Built one to one from the design canvas of 2026-12-22 (docs/AVATAR-CREATOR.md); positions are pixels of that design (`mapY`).
  *
  * It closes only with its X button (no swipe back: sideways drags turn the character). Opened with `?required=1` (first sign-in
@@ -102,6 +105,7 @@ export function AvatarCreatorScreen() {
   const [onAccount, setOnAccount] = useState(false);
   const [status, setStatus] = useState<StageStatus>('loading');
   const [error, setError] = useState<string | null>(null);
+  const [fetching, setFetching] = useState<FetchState>('none');
   const [stageKey, setStageKey] = useState(0);
   const stage = useRef<CreatorStageHandle>(null);
   const wardrobe = useRef<Wardrobe>({});
@@ -177,6 +181,14 @@ export function AvatarCreatorScreen() {
     const { wings: _old, ...rest } = config;
     edit({ config: id ? { ...rest, wings: id } : rest });
   };
+  const pickHairColor = (id: HairColorId | null) => {
+    const { hairColor: _old, ...rest } = config;
+    edit({ config: id ? { ...rest, hairColor: id } : rest });
+  };
+  const pickSkin = (id: SkinToneId | null) => {
+    const { skinTone: _old, ...rest } = config;
+    edit({ config: id ? { ...rest, skinTone: id } : rest });
+  };
   const pickClip = (animation: AvatarClipId) => edit({ config: { ...config, animation } });
   const changeFace = (next: AvatarCreatorConfig, kind: string) => edit({ config: next }, kind);
 
@@ -222,12 +234,12 @@ export function AvatarCreatorScreen() {
   const bottomOf = (designBottom: number) => designBottom + layout.lift;
   const panelWidth = Math.min(width, MAX_WIDTH);
   const wide = mode !== 'edit';
-  const wear = part === 'clothes' && (wardrobePart === 'bottom' || wardrobePart === 'shoes' || wardrobePart === 'costume');
-  const frame: StudioFrame = wide ? 'saved' : part === 'face' ? 'face' : part === 'animation' || wear ? 'full' : 'half';
+  const wear = part === 'clothes' && (wardrobePart === 'bottom' || wardrobePart === 'shoes' || wardrobePart === 'costume' || wardrobePart === 'wedding');
+  const frame: StudioFrame = wide ? 'saved' : part === 'face' || part === 'hair' ? part : part === 'animation' || wear ? 'full' : 'half';
   const clip = mode === 'saved' ? SAVED_CLIP : mode === 'preview' || part === 'animation' ? avatarClip(config) : POSING_CLIP;
   const word = upperCase(name.trim() || t('avatarCreator.ui.letters'), language);
   const letters = lettering(word, Math.min(width, 520), mode === 'saved', layout);
-  const lettersOn = wide || part !== 'face';
+  const lettersOn = wide || (part !== 'face' && part !== 'hair');
   const slow = (ms: number) => (calm ? 0 : ms);
 
   // the keyboard lifts the panel so that the name stays in sight (the field ends 116 px above the bottom edge)
@@ -251,6 +263,7 @@ export function AvatarCreatorScreen() {
   const labels: Record<Part, string> = {
     body: t('avatarCreator.ui.chooseBody'),
     face: t('avatarCreator.ui.chooseFace'),
+    hair: t('avatarCreator.ui.chooseHair'),
     clothes: t('avatarCreator.ui.chooseClothes'),
     animation: t('avatarCreator.ui.chooseAnimation'),
   };
@@ -286,7 +299,7 @@ export function AvatarCreatorScreen() {
         </Animated.Text>
       ) : null}
 
-      <CreatorStage key={stageKey} ref={stage} config={config} clip={clip} frame={frame} layout={layout} width={width} touchHeight={mapY(wide ? 640 : 466, layout)} onStatus={onStatus} onTurn={onTurn} />
+      <CreatorStage key={stageKey} ref={stage} config={config} clip={clip} frame={frame} layout={layout} width={width} touchHeight={mapY(wide ? 640 : 466, layout)} onStatus={onStatus} onFetch={setFetching} onTurn={onTurn} />
 
       <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, lifted]}>
         {/* the character goes down into the page colour; below the screen the colour goes on, for when the keyboard lifts it all */}
@@ -317,8 +330,9 @@ export function AvatarCreatorScreen() {
           </View>
 
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: bottomOf(104), height: 220 }}>
-            {part === 'body' ? <CharacterPanel sex={config.sex} name={name} onSex={pickSex} onName={(v) => edit({ name: v }, 'name')} /> : null}
+            {part === 'body' ? <CharacterPanel sex={config.sex} skinTone={config.skinTone} name={name} width={panelWidth} onSex={pickSex} onSkin={pickSkin} onName={(v) => edit({ name: v }, 'name')} /> : null}
             {part === 'face' ? <FacePanel config={config} width={panelWidth} onChange={changeFace} /> : null}
+            {part === 'hair' ? <HairPanel config={config} width={panelWidth} onHair={(id) => pickCloth('hair', id)} onColor={pickHairColor} /> : null}
             {part === 'clothes' ? <ClothesPanel config={config} part={wardrobePart} width={panelWidth} onPart={goToWardrobe} onCloth={pickCloth} onWings={pickWings} onCostume={pickCostume} priceOf={shop.priceOf} closed={shop.closed} /> : null}
             {part === 'animation' ? <MovePanel sex={config.sex} clip={avatarClip(config)} width={panelWidth} onClip={pickClip} /> : null}
           </View>
@@ -393,6 +407,17 @@ export function AvatarCreatorScreen() {
             />
           ) : null}
           {status === 'error' && required ? <PillButton label={t('avatarCreator.ui.skipForNow')} height={44} onPress={() => router.replace('/')} /> : null}
+        </View>
+      ) : null}
+
+      {status === 'ready' && fetching !== 'none' ? (
+        <View pointerEvents="none" accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 32, right: 32, top: layout.headerTop + 56, alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, backgroundColor: c.dock, boxShadow: `inset 0 0 0 1px ${c.edge}, 0 6px 18px ${c.shadow}` }}>
+            {fetching === 'busy' ? <ActivityIndicator size="small" color={c.accentInk} /> : null}
+            <CreatorText size={13} weight="600" color={c.text2} style={{ flexShrink: 1, lineHeight: 17, textAlign: 'center' }}>
+              {t(fetching === 'busy' ? 'avatarCreator.ui.fetching' : 'avatarCreator.ui.fetchFailed')}
+            </CreatorText>
+          </View>
         </View>
       ) : null}
 

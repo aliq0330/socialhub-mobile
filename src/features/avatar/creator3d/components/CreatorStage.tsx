@@ -31,9 +31,16 @@ interface Props {
   /** The part of the screen, from the top, where a finger turns the character. */
   touchHeight: number;
   onStatus: (status: StageStatus, error: string | null) => void;
+  /** How the garment just chosen is coming along while the character already stands there (docs/ONLINE-FILES.md). */
+  onFetch: (state: FetchState) => void;
   /** The turn on screen, in whole degrees, whenever it changes. */
   onTurn: (degrees: number) => void;
 }
+
+/** `busy`: a garment is on its way longer than a blink; `failed`: it did not come, a plain one stands in and it is tried again by itself. */
+export type FetchState = 'none' | 'busy' | 'failed';
+const BUSY_AFTER_MS = 250;
+const AGAIN_AFTER_MS = 8000;
 
 const DEGREES_PER_PX = 0.55;
 const TILT_PER_PX = 0.003;
@@ -153,6 +160,7 @@ export const CreatorStage = forwardRef<CreatorStageHandle, Props>(function Creat
     /** What was last asked for: a look that could not be loaded is not asked for again on every frame. */
     let asked = '';
     let loading = false;
+    let again: ReturnType<typeof setTimeout> | undefined;
     let playing = '';
     let shot: readonly number[] | null = null;
     let { yaw, pitch, zoom } = turn.current;
@@ -163,6 +171,8 @@ export const CreatorStage = forwardRef<CreatorStageHandle, Props>(function Creat
     const load = async (config: AvatarCreatorConfig) => {
       loading = true;
       asked = rigKeyOf(config);
+      clearTimeout(again);
+      const slow = rig ? setTimeout(() => alive && want.current.onFetch('busy'), BUSY_AFTER_MS) : undefined;
       try {
         const next = await createRigFor(config);
         if (!alive) {
@@ -175,10 +185,15 @@ export const CreatorStage = forwardRef<CreatorStageHandle, Props>(function Creat
         scene.add(rig.root);
         want.current.onStatus('ready', null);
         setShown(true);
+        clearTimeout(slow);
+        want.current.onFetch(next.incomplete ? 'failed' : 'none');
+        if (next.incomplete) again = setTimeout(() => (asked = ''), AGAIN_AFTER_MS);
       } catch (e) {
         // the character that is already there stays
         if (alive && !rig) fail(e);
+        else if (alive) want.current.onFetch('failed');
       } finally {
+        clearTimeout(slow);
         loading = false;
       }
     };
@@ -226,6 +241,7 @@ export const CreatorStage = forwardRef<CreatorStageHandle, Props>(function Creat
     stop.current = () => {
       alive = false;
       cancelAnimationFrame(raf);
+      clearTimeout(again);
       rig?.dispose();
       rig = null;
       studio.dispose();

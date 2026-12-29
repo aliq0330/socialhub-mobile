@@ -23,6 +23,10 @@ walking arm in arm (subjects 20 and 21) from the **CMU Motion Capture Database**
 - moves each half to its own start and writes the places to `creator3d/engine/pairData.ts` (`PAIR_STAND`), together with the way of the pen (`PEN_WAY`).
 The file is loaded only when a couple needs it (`AvatarRig.pairsOnce`), 2.2 MB. Look at the result: `node tools/avatars/pictures/film.mjs`. `--only <name>` builds others to look at, without shipping them.
 
+## Fingers and arms (2026-12-29)
+After any of the three files is built anew (`clips.glb`, `pairs.glb`, `staff.glb`): `tools/avatars/body/fingers.py --fix [--file pairs|staff]` leads every finger back to what a finger can do;
+for `clips.glb` then `body/arms.py`, which turns the arms out of the shoulder until the hands lie on the hip and not in it (the woman's own turn is the clip `<name>.a`, laid over the shared one).
+
 ## How a clip reaches our skeleton
 `retarget.py` reads the FBX, measures every bone's turn in the world from the clip's own T-pose and puts it on the same bone of our model. Limbs that rest in
 another direction (an arm that hangs lower in the bind pose) are first swung to the clip's rest direction. Only turns and the hips' movement are written; bone

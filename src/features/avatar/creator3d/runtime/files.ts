@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
+import { isOnline, onlineBytes, onlinePicture } from '@/core/online';
 import { CLOTHES_PACKS, packedBytes, packedPicture } from '@/core/packs';
 
 /**
@@ -10,11 +11,11 @@ import { CLOTHES_PACKS, packedBytes, packedPicture } from '@/core/packs';
  * character lab (verified in a desktop browser; on a phone this path has not run yet, see docs/AVATAR-CREATOR.md).
  * Pictures are separate files because React Native has no image decoder for pictures inside a GLB.
  */
-/** A bundled file: what `require` gives, or a garment's file by its name in the packs ('clothes/x.glb'). */
+/** A bundled file: what `require` gives, or a garment's file by its name ('clothes/x.glb'): in the app's pack or on the file server. */
 export type FileRef = number | string;
 
 /** On the web `require` gives an address, so the kind of value alone does not tell a packed file from another one. */
-const isPacked = (ref: FileRef): ref is string => typeof ref === 'string' && ref.startsWith('clothes/');
+const isGarment = (ref: FileRef): ref is string => typeof ref === 'string' && ref.startsWith('clothes/');
 
 async function assetUri(module: FileRef): Promise<string> {
   const asset = Asset.fromModule(module as number);
@@ -23,7 +24,7 @@ async function assetUri(module: FileRef): Promise<string> {
 }
 
 export async function readBytes(module: FileRef): Promise<ArrayBuffer> {
-  if (isPacked(module)) return packedBytes(CLOTHES_PACKS, module);
+  if (isGarment(module)) return isOnline(module) ? onlineBytes(module) : packedBytes(CLOTHES_PACKS, module);
   const res = await fetch(await assetUri(module));
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.arrayBuffer();
@@ -54,8 +55,8 @@ export function loadTexture(module: FileRef, srgb = true): Promise<THREE.Texture
 
 /** An address the browser can load, or something expo-gl can read a file from. */
 async function pictureOf(module: FileRef) {
-  if (isPacked(module)) {
-    const p = await packedPicture(CLOTHES_PACKS, module);
+  if (isGarment(module)) {
+    const p = await (isOnline(module) ? onlinePicture(module) : packedPicture(CLOTHES_PACKS, module));
     return { ...p, data: { localUri: p.uri } };
   }
   const asset = Asset.fromModule(module as number);

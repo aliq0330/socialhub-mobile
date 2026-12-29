@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
@@ -124,7 +124,7 @@ describe('the polished costumes (tools/avatars/polish)', () => {
   const caped = ['female_top_black_knight', 'female_top_elf', 'female_top_princess', 'female_top_queen', 'female_top_spartan', 'female_top_witch', 'male_top_black_knight', 'male_top_king', 'male_top_royal_guard', 'male_top_spartan'];
   it('every caped costume knows the place of its cloth on the cape, over the whole net; nothing else has a cape', () => {
     const found: string[] = [];
-    for (const { id } of CLOTHES.filter((c) => !c.dyeOf)) {
+    for (const { id } of CLOTHES.filter((c) => !c.dyeOf && existsSync(join(folder, `${c.id}.glb`)))) {
       const data = readFileSync(join(folder, `${id}.glb`));
       const length = data.readUInt32LE(12);
       const doc = JSON.parse(data.toString('utf8', 20, 20 + length)) as {

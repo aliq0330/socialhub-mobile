@@ -2,7 +2,7 @@
  * The whole app on this machine for the live tools: a real Postgres with every migration behind a pretend Supabase, the rooms relay and the voice server
  * as their real Workers, a stand-in for Cloudflare's voice network, and the web build on emulated phones. The build:
  *   EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:18750 EXPO_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_local EXPO_PUBLIC_VOICE_URL=ws://127.0.0.1:18752 \
- *   EXPO_PUBLIC_GAMES_URL= npx expo export -p web --output-dir <dist>
+ *   EXPO_PUBLIC_GAMES_URL= npx expo export -p web --output-dir <dist>      (garments not deployed yet: docs/ONLINE-FILES.md)
  * The database: `createdb`, the shims `supabase/verification/shim*.sql` (with `shim_net.sql`), every migration in order.
  */
 import { randomBytes } from 'node:crypto';

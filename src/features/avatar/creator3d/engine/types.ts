@@ -8,6 +8,8 @@
  * garment studio `tools/garment-studio/`) and the wings (`assets/avatars/wings/`, `tools/avatars/build_wings.py`). Body and height stay as made.
  */
 import type { BrowColorId, EyeColorId, FaceValues, LipColorId } from './face.ts';
+import type { HairColorId } from './hairColor.ts';
+import type { SkinToneId } from './skin.ts';
 
 export type Sex = 'male' | 'female';
 export const SEXES: readonly Sex[] = ['male', 'female'];
@@ -111,6 +113,12 @@ export const CLOTH_IDS = [
   'female_hair_wavy_ombre',
   'female_hair_lilac_bangs',
   'female_hair_messy_updo',
+  'female_hair_pixie',
+  'female_hair_half_bun',
+  'female_hair_low_bun',
+  'female_hair_curly_ponytail',
+  'female_hair_long_layers',
+  'female_hair_half_up',
   'male_top_white_tee',
   'male_top_green_tee',
   'male_top_yellow_tee',
@@ -155,6 +163,11 @@ export const CLOTH_IDS = [
   'male_hair_spiky',
   'male_hair_afro',
   'male_hair_slicked',
+  'male_hair_curtains',
+  'male_hair_messy_curls',
+  'male_hair_long_waves',
+  'male_hair_half_up',
+  'male_hair_bun',
   'male_top_knight',
   'male_top_black_knight',
   'male_hair_knight_helmet',
@@ -213,6 +226,44 @@ export const CLOTH_IDS = [
   'male_top_emerald_tuxedo',
   'male_bottom_black_dress_trousers',
   'male_shoes_white_oxfords',
+  'male_top_black_tee',
+  'male_top_catpa_tee',
+  'male_top_varsity_jacket',
+  'male_top_burgundy_varsity_jacket',
+  'male_top_black_hoodie',
+  'male_top_cream_hoodie',
+  'male_top_sage_sweatshirt',
+  'male_top_navy_sweatshirt',
+  'male_bottom_baggy_jeans',
+  'male_bottom_black_baggy_jeans',
+  'male_bottom_black_cargo',
+  'male_bottom_grey_joggers',
+  'male_bottom_black_track_pants',
+  'female_top_white_tee',
+  'female_top_catpa_tee',
+  'female_top_white_blazer',
+  'female_top_leather_jacket',
+  'female_top_red_leather_jacket',
+  'female_top_cream_hoodie',
+  'female_top_black_hoodie',
+  'female_top_pink_sweater',
+  'female_top_fitted_crop',
+  'female_top_white_fitted_crop',
+  'female_bottom_black_wide_trousers',
+  'female_bottom_black_cargo',
+  'female_bottom_sky_plaid_skirt',
+  'female_top_varsity_jacket',
+  'female_top_pink_varsity_jacket',
+  'female_top_floral_dress',
+  'female_bottom_baggy_jeans',
+  'female_bottom_white_baggy_jeans',
+  'male_shoes_chunky_sneakers',
+  'male_shoes_black_chunky_sneakers',
+  'female_shoes_chunky_sneakers',
+  'female_shoes_pink_chunky_sneakers',
+  'male_top_white_shirt',
+  'male_top_check_shirt',
+  'male_top_black_shirt',
 ] as const;
 export type ClothId = (typeof CLOTH_IDS)[number];
 
@@ -254,5 +305,9 @@ export interface AvatarCreatorConfig {
   eyeColor?: EyeColorId;
   browColor?: BrowColorId;
   lipColor?: LipColorId;
+  /** Absent = the colour the hairstyle is shown in (`hairColorOf`). Only new hair takes a colour. */
+  hairColor?: HairColorId;
+  /** Absent = the skin as painted. */
+  skinTone?: SkinToneId;
   updatedAt: string;
 }

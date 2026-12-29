@@ -26,16 +26,20 @@ export interface Mover {
 }
 const UPPER = /(Spine|Neck|Head|Shoulder|Arm|Hand)/;
 
-/** The clips of a file for a body whose hips stand at `hips`: made on the man, "<name>.f" is the woman's own. */
+/** The clips of a file for a body whose hips stand at `hips`: made on the man, "<name>.f" is the woman's own, "<name>.a" her own turn of the upper arms over a shared one. */
 export function clipsFor(list: readonly THREE.AnimationClip[], from: number, hips: number, female: boolean): Map<string, THREE.AnimationClip> {
   const set = new Map<string, THREE.AnimationClip>();
   const ratio = from > 0 && hips > 0 ? hips / from : 1;
   for (const own of [false, true]) for (const c of list) {
-    if (c.name.endsWith('.f') !== own || (own && !female)) continue;
+    if (c.name.endsWith('.a') || c.name.endsWith('.f') !== own || (own && !female)) continue;
     const clip = c.clone();
     clip.name = own ? c.name.slice(0, -2) : c.name;
     for (const t of clip.tracks) if (/Hips\.position$/.test(t.name)) t.values = t.values.map((v) => v * ratio);
     set.set(clip.name, clip);
+  }
+  if (female) for (const arms of list) {
+    const clip = arms.name.endsWith('.a') ? set.get(arms.name.slice(0, -2)) : undefined;
+    if (clip) clip.tracks = clip.tracks.map((t) => arms.tracks.find((own) => own.name === t.name)?.clone() ?? t);
   }
   return set;
 }

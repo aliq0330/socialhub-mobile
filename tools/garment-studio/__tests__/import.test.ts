@@ -1,5 +1,5 @@
 /**
- * The importer (`src/import/registry.ts`): a package made here (a tube top fitted to the man, the app's own knit pictures standing in
+ * The importer (`src/import/registry.ts`): a package made here (a tube top fitted to the man, the pictures of one of the app's garments standing in
  * for the studio's) is accepted, a broken one is refused with its reasons, and the registry's text changes land in the real files'
  * current text (in memory: nothing is written, no garment is committed).
  */
@@ -23,7 +23,7 @@ import {
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const avatars = join(root, 'assets', 'avatars');
 const bodyBytes = (sex: string) => new Uint8Array(readFileSync(join(avatars, `${sex}.glb`)));
-const picture = (kind: 'base' | 'normal') => new Uint8Array(readFileSync(join(avatars, 'clothes', `male_sweater_taupe_knit_${kind}.jpg`)));
+const picture = (kind: 'base' | 'normal') => new Uint8Array(readFileSync(join(avatars, 'clothes', `female_shoes_brown_boots_${kind}.jpg`)));
 
 function tube(): Uint8Array {
   const pos: number[] = [];

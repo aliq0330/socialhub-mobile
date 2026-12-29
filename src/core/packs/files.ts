@@ -26,18 +26,14 @@ export const SHARED_VENUE_PACKS: readonly PackRef[] = [
   require('../../../assets/packs/venues-6.bin'),
 ];
 
-/** assets/avatars/clothes */
+/** assets/avatars/clothes: the plain outfit; the other garments come from the file server (src/core/online) */
 export const CLOTHES_PACKS: readonly PackRef[] = [
-  require('../../../assets/packs/clothes-1.bin'),
-  require('../../../assets/packs/clothes-2.bin'),
-  require('../../../assets/packs/clothes-3.bin'),
-  require('../../../assets/packs/clothes-4.bin'),
-  require('../../../assets/packs/clothes-5.bin'),
-  require('../../../assets/packs/clothes-6.bin'),
-  require('../../../assets/packs/clothes-7.bin'),
-  require('../../../assets/packs/clothes-8.bin'),
-  require('../../../assets/packs/clothes-9.bin'),
-  require('../../../assets/packs/clothes-10.bin'),
+  require('../../../assets/packs/clothes-plain.bin'),
+];
+
+/** assets/avatars/pictures: the garments and hairstyles on the creator's cards */
+export const CLOTH_PICTURE_PACKS: readonly PackRef[] = [
+  require('../../../assets/packs/avatar-pictures.bin'),
 ];
 
 /** assets/racing (the menu pictures are ordinary files) */

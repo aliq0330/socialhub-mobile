@@ -128,7 +128,7 @@ function neckEdges(p: Float64Array, index: ArrayLike<number>, from: number, to: 
 describe('the heads and the bodies the app draws (tools/avatars/heads)', () => {
   const assets = readFileSync(join(ROOT, 'src/features/avatar/creator3d/runtime/avatarAssets.ts'), 'utf8');
   it('are exactly the files the app requires, and small', () => {
-    const limits: Record<string, number> = { heads: 450, bodies: 750, faces: 80 };
+    const limits: Record<string, number> = { heads: 450, bodies: 850, faces: 80 }; // bodies: 750 before the hands were built anew on 2026-12-29
     for (const [folder, limit] of Object.entries(limits)) {
       const files = readdirSync(join(AVATARS, folder)).sort();
       const required = [...assets.matchAll(new RegExp(`require\\('[^']*/avatars/${folder}/([^']+)'`, 'g'))].map((m) => m[1]!).sort();
@@ -218,6 +218,20 @@ describe('the heads and the bodies the app draws (tools/avatars/heads)', () => {
         assert.ok(Math.max(...under) < Math.min(...ys) - 0.015, `direction ${k}: the head ends at ${Math.max(...under)}, the body at ${Math.min(...ys)}`);
       }
       assert.ok(compared >= 13, `${compared} directions`);
+    });
+    it(`${id}: a chin stands out over the throat (the join of neck and body had drawn it flat into a double chin, tools/avatars/body/shoulders.py)`, () => {
+      // the skin under the chin on the middle of the face: how far forward it lies, height by height
+      const front = (y0: number, y1: number): number => {
+        let z = -1;
+        for (let i = 0; i < pos.length; i += 3) if (Math.abs(pos[i]!) < 0.012 && pos[i + 1]! > y0 && pos[i + 1]! < y1) z = Math.max(z, pos[i + 2]!);
+        return z;
+      };
+      const low = sex === 'male' ? 1.642 : 1.637;
+      const chin = front(low + 0.004, low + 0.012);
+      const throat = front(low - 0.032, low - 0.012);
+      assert.ok(chin - throat > 0.04, `the chin stands ${((chin - throat) * 1000).toFixed(0)} mm in front of the throat`);
+      // straight down from the lip, not sloping back to the throat
+      assert.ok(front(low + 0.024, low + 0.044) - chin < (sex === 'male' ? 0.016 : 0.023), 'the chin runs away');
     });
     it(`${id}: the sliders never move the neck, and never turn the face inside out, alone or all together`, () => {
       const targets = faceTargets(sex, pos, lm);
