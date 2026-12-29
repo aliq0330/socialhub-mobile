@@ -97,9 +97,13 @@ def check(dark, light, wide=.062, metre=.645):
     return on
 
 
+# the tailor's tie hangs open, a hand below the collar: its knot, drawn on the shirt up to where the collar closes (half its width, from, to)
+KNOT = [(.013, 1.46, 1.505), (.017, 1.495, 1.525), (.021, 1.515, 1.562)]
+
+
 def suit(cloth, lapel, tie, vest, shirt='#f1eee7'):
     """Jacket, lapels, tie, waistcoat and shirt of the tailor's suit."""
-    return dict(all=cloth, parts=[([2, 4, 5, 6, 14], vest, .16, .80), ([7, 15, 16, 36, 39, 40, 41, 51, 53], shirt, .14, 1.05), ([52], tie, .07, 1.0), ([17, 18], lapel, .17, 1.14)])
+    return dict(all=cloth, parts=[([2, 4, 5, 6, 14], vest, .16, .80), ([7, 15, 16, 40, 41], shirt, .072, 1.05), ([39, 51], lapel), ([39, 51], shirt, .062), ([39, 51], shirt, .09, 1.575), ([33], shirt, .06, 1.05), ([52], tie, .07, 1.0), ([17, 18], lapel, .17, 1.14), ([36, 53], lapel)], over=[([7, 15, 16, 33, 39, 40, 41, 51], tie, *k) for k in KNOT])
 
 
 GARMENTS = [
@@ -110,8 +114,8 @@ GARMENTS = [
     g('male', 'top', 'sage_sweatshirt', 'sweat', 'top', dict(), unit=MM, tris=8000, dyes={'sage_sweatshirt': '#8d9a80', 'navy_sweatshirt': '#2c3650', 'charcoal_sweater': dict(all='#55565e', print=knit), 'green_cable_knit': dict(all='#4c6b4d', print=knit), 'male_sweater_taupe_knit': dict(all='#9c8b76', print=knit)}, **M_LONG),
     g('male', 'top', 'blue_shirt', 'cowboy', 'top', R((0, 6), (7, 29)), unit=MM, up=-.055, pit=1.25, away=.34, fat=1.2, depth=.45, tris=10000, dyes={'blue_shirt': '#8fa9c8', 'white_shirt': '#eeece6', 'check_shirt': dict(all='#93333a', print=check('#1d2029', '#e6d9c8')), 'black_shirt': '#2a2a2f'}, **{**M_LONG, 'cuff': .97}),
     g('male', 'top', 'groom_suit', 'suitm', 'top', dict(lo=.8, over=1.2), skip=[8, 9, 10, 11, 12, 13, 19], unit=MM, tris=11000, least=400, dyes={
-        'groom_suit': suit('#1e1f24', '#1e1f24', '#e9e6df', '#25262c'), 'black_tuxedo': suit('#151518', '#09090b', '#0d0d10', '#151518'), 'wine_tuxedo': suit('#5b1c2b', '#121215', '#121215', '#1b1b1f'),
-        'emerald_tuxedo': suit('#16473a', '#101214', '#101214', '#1a1c1e'), 'dinner_jacket': suit('#e7e2d6', '#dcd6c8', '#131316', '#1c1c20'), 'navy_blazer': suit('#27324d', '#27324d', '#7c2b38', '#2e3a58')}, **M_LONG),
+        'groom_suit': suit('#1e1f24', '#1e1f24', '#a9adb8', '#25262c'), 'black_tuxedo': suit('#151518', '#09090b', '#0d0d10', '#151518'), 'wine_tuxedo': suit('#5b1c2b', '#121215', '#121215', '#1b1b1f'),
+        'emerald_tuxedo': suit('#16473a', '#101214', '#101214', '#1a1c1e'), 'dinner_jacket': suit('#e7e2d6', '#dcd6c8', '#131316', '#1c1c20'), 'navy_blazer': suit('#27324d', '#27324d', '#7c2b38', '#2e3a58')}, flow=.006, fat=.80, taper=.86,  **{**M_LONG, 'cuff': 1.035}, cuffs=True, dots=1.53, closed=(.115, .66)),
     g('male', 'bottom', 'baggy_jeans', 'varsity', 'legs', R(0, 1, 3, 4, 7, 11, (24, 27), 30, 31, (33, 36), 42, 43), unit=MM, **{'from': (1.118, .78, 0)}, to=(M_WAIST, .98, .045), mid=[0, -.02], wide=1.12, tris=8000, dyes={'baggy_jeans': dict(all='#5d7ba3', cloth=.6), 'black_baggy_jeans': dict(all='#34353a', cloth=.5)}),
     g('male', 'bottom', 'khaki_cargo', 'cargo', 'legs', R((0, 14), 27), unit=1, **{'from': (.987, .74, .064)}, to=(M_WAIST, .98, .05), mid=[0, -.07], wide=1.14, tris=8500, dyes={'khaki_cargo': dict(all='#8b8463', cloth=.6), 'black_cargo': dict(all='#303136', cloth=.5)}),
     g('male', 'bottom', 'khaki_shorts', 'teeshort', 'legs', dict(hi=1.11), unit=MM, **{'from': (1.105, .78, .505)}, to=(M_WAIST, .98, .66), mid=[0, 0], wide=1.12, tris=6000, dyes={'khaki_shorts': '#a3946f', 'navy_shorts': '#2c3650'}),
@@ -129,9 +133,9 @@ GARMENTS = [
     g('female', 'top', 'varsity_jacket', 'varsity', 'top', dict(lo=.86, over=.93), pit=1.23, sleeves=[17, 18, 19, 20, 21, 23, 39, 40], unit=MM, tris=10000, dyes={'varsity_jacket': dict(ramp=('#2f5747', '#ece4d6')), 'pink_varsity_jacket': dict(ramp=('#d98fa6', '#f7f0ea'))}, **F_LONG),
     g('female', 'top', 'floral_dress', 'sundress', 'legs', dict(), unit=.25, turn=-90, skirt=True, covers=True, **{'from': (1.226, .99, .75, .625, .22)}, to=(1.62, 1.44, 1.30, 1.08, .66), mid=[0, 0], wide=1.0, tris=8000, dyes={'floral_dress': dict()}),
     # dresses for a wedding or an evening: the heights of shoulder, bust, waist, hip, knee and hem of the tailor's figure and of ours
-    g('female', 'top', 'bridal_gown', 'tiered', 'legs', [0, 2, 3, 4, 5, 11], unit=1, skirt=True, covers=True, swing=.92, long=.05, low=.80, uneven=.004, **{'from': (1.445, 1.28, 1.12, .90, .50, .174)}, to=(1.585, 1.455, 1.305, 1.07, .60, .13), mid=[0, .02], wide=[1.0, 1.0, .93, 1.12, 1.10, 1.06], tris=11000, dyes={'bridal_gown': '#f2eee6', 'rose_gown': '#d693a2'}),
-    g('female', 'top', 'champagne_gown', 'satin', 'legs', dict(), unit=MM, skirt=True, covers=True, swing=.92, long=.05, low=.80, uneven=.004, rough=.42, **{'from': (1.553, 1.44, 1.28, 1.12, .90, .50, .18)}, to=(1.655, 1.575, 1.455, 1.305, 1.07, .60, .13), mid=[0, .02], wide=[.95, 1.0, 1.0, .95, 1.12, 1.10, 1.10], tris=9000, dyes={'champagne_gown': '#d3b88c', 'emerald_gown': '#125a45'}),
-    g('female', 'top', 'pearl_gown', 'halter', 'legs', [0, 2, 3, 4, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18], unit=1, skirt=True, covers=True, swing=.92, long=.05, low=.80, uneven=.004, **{'from': (1.455, 1.28, 1.12, .90, .50, .05)}, to=(1.60, 1.455, 1.305, 1.07, .60, .09), mid=[0, .02], wide=[1.0, 1.0, .93, 1.12, 1.12, 1.12], tris=11000, dyes={'pearl_gown': '#e9dfcd', 'midnight_gown': '#1d2850'}),
+    g('female', 'top', 'bridal_gown', 'tiered', 'legs', [0, 2, 3, 4, 5, 11], unit=1, skirt=True, covers=True, swing=.92, long=.05, flow=.014, hug=1.38, sleeveless=True, calm=(1.18, .016), low=.88, uneven=.004, **{'from': (1.445, 1.28, 1.12, .90, .50, .174)}, to=(1.585, 1.455, 1.305, 1.07, .60, .13), mid=[0, .02], wide=[1.0, 1.0, .93, 1.12, 1.10, 1.06], tris=11000, dyes={'bridal_gown': '#f2eee6', 'rose_gown': '#d693a2'}),
+    g('female', 'top', 'champagne_gown', 'satin', 'legs', dict(), unit=MM, skirt=True, covers=True, swing=.92, long=.05, flow=.012, hug=1.51, low=.88, uneven=.004, rough=.42, **{'from': (1.553, 1.44, 1.28, 1.12, .90, .50, .18)}, to=(1.655, 1.575, 1.455, 1.305, 1.07, .60, .13), mid=[0, .02], wide=[.95, 1.0, 1.0, .95, 1.12, 1.10, 1.10], tris=9000, dyes={'champagne_gown': '#d3b88c', 'emerald_gown': '#125a45'}),
+    g('female', 'top', 'pearl_gown', 'halter', 'legs', [0, 2, 3, 4, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18], unit=1, skirt=True, covers=True, swing=.92, long=.05, flow=.014, hug=1.46, low=.88, uneven=.004, **{'from': (1.455, 1.28, 1.12, .90, .50, .05)}, to=(1.60, 1.455, 1.305, 1.07, .60, .09), mid=[0, .02], wide=[1.0, 1.0, .93, 1.12, 1.12, 1.12], tris=11000, dyes={'pearl_gown': '#e9dfcd', 'midnight_gown': '#1d2850'}),
     g('female', 'bottom', 'baggy_jeans', 'varsity', 'legs', R(0, 1, 3, 4, 7, 11, (24, 27), 30, 31, (33, 36), 42, 43), unit=MM, **{'from': (1.118, .78, 0)}, to=(F_WAIST - .03, 1.03, .04), mid=[0, -.02], wide=1.0, tris=8000, dyes={'baggy_jeans': dict(all='#7f9cc0', cloth=.6), 'white_baggy_jeans': dict(all='#e6e2d9', cloth=.4)}),
 ]
 

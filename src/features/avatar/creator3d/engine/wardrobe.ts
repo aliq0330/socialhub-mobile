@@ -1,3 +1,4 @@
+import { costsCoins } from './boutique.ts';
 import { CLOTHES, type ClothDef } from './clothes.ts';
 import type { ClothId, ClothSlot, Sex } from './types.ts';
 
@@ -72,7 +73,7 @@ export interface Family {
   id: ClothId;
   slot: ClothSlot;
   kind: ClothKind;
-  /** At least one, the garment as made first. */
+  /** At least one: what costs nothing first (the card shows it), then the garment as made. */
   colours: readonly ClothId[];
 }
 
@@ -90,6 +91,7 @@ export function shelf(sex: Sex, wanted: (kind: ClothKind, slot: ClothSlot) => bo
     else family.colours.push(def.id);
   }
   const at = (f: Family) => ORDER.indexOf(`${f.slot}:${nameOf(f.id)}`);
+  for (const f of families.values()) f.colours.sort((a, b) => Number(costsCoins(a)) - Number(costsCoins(b)));
   return [...families.values()].filter((f) => f.colours.length > 0).sort((a, b) => at(a) - at(b));
 }
 

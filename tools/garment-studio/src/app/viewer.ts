@@ -220,7 +220,7 @@ export class Viewer {
         const clips = new Map<string, THREE.AnimationClip>();
         for (const c of clipsGltf.animations) {
           const own = c.name.endsWith('.f');
-          if (own && sex !== 'female') continue;
+          if (c.name.endsWith('.a') || (own && sex !== 'female')) continue; // ".a": only the woman's upper arms, laid over a clip by the app
           const clip = c.clone();
           clip.name = own ? c.name.slice(0, -2) : c.name;
           for (const t of clip.tracks) {

@@ -1,6 +1,6 @@
 """No hole in the skin beside a garment: small islands of hidden skin that no cloth covers are shown again.
 
-  python3 tools/avatars/polish/holes.py [--look]          needs numpy, scipy, trimesh, embreex
+  [CLOTHES=folder] python3 tools/avatars/polish/holes.py [--look]          needs numpy, scipy, trimesh, embreex
 
 A garment names the triangles of the body it hides (`extras.hidesBodyTriangles`). A few of them could lie away from the cloth (the bend of an elbow beside a
 short sleeve): there one saw through the arm. A group of up to SMALL hidden triangles stays hidden only when cloth lies over it.
@@ -8,6 +8,7 @@ And the other way round: skin that was left visible deep inside a closed top (th
 can be reached from the chest without coming within EDGE of neck, cuffs or hem is hidden.
 """
 import base64
+import os
 import sys
 from pathlib import Path
 
@@ -21,6 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'heads'))
 from smooth import Glb  # noqa: E402
 
 A = Path(__file__).resolve().parents[3] / 'assets/avatars'
+CLOTHES = Path(os.environ.get('CLOTHES', A / 'clothes'))  # another folder: garments that are not registered yet
 SMALL = 60
 EDGE = .045
 
@@ -78,7 +80,7 @@ def inside(P, F, c, pairs, count):
 def run(look):
     B = {s: body(s) for s in ('male', 'female')}
     changed = 0
-    for path in sorted((A / 'clothes').glob('*.glb')):
+    for path in sorted(CLOTHES.glob('*.glb')):
         g = Glb(path)
         holders = [x['extras'] for x in (*g.doc['meshes'], *g.doc['nodes']) if 'hidesBodyTriangles' in x.get('extras', {})]
         if not holders:

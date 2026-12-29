@@ -8,7 +8,6 @@ import { HAIR_COLORS, HAIR_COLOR_IDS, type HairColorId } from '../engine/hairCol
 import type { AvatarCreatorConfig, ClothId } from '../engine/types';
 import { HAIR_KINDS, kindsOn, shelf, type HairKind } from '../engine/wardrobe';
 import { clothKindLabel, clothLabel, hairColorLabel } from '../labels';
-import { CLOTH_PICTURES } from '../pictures';
 
 import { ChipRow, SwatchRow } from './creatorUi';
 import { NoneCard, PictureCard, WearRail } from './wearCards';
@@ -37,7 +36,7 @@ export function HairPanel({ config, width, onHair, onColor }: Props) {
       <WearRail railKey={`${config.sex}:${kind}`} at={shown.findIndex((f) => f.id === worn)} card={CARD} width={width}>
         <NoneCard on={!config.hair} height={132} onPress={() => onHair(null)} />
         {shown.map((f) => (
-          <PictureCard key={f.id} label={clothLabel(f.id)} picture={CLOTH_PICTURES[f.id]} on={f.id === worn} width={CARD} height={132} onPress={() => onHair(f.id)} />
+          <PictureCard key={f.id} label={clothLabel(f.id)} picture={f.id} on={f.id === worn} width={CARD} height={132} onPress={() => onHair(f.id)} />
         ))}
       </WearRail>
       <SwatchRow

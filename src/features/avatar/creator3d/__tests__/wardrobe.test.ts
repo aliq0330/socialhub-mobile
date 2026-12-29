@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { readPackIndex } from '../../../../core/packs/pack.ts';
+import { costsCoins } from '../engine/boutique.ts';
 import { CLOTHES, coveredBy, slotOf } from '../engine/clothes.ts';
 import { PLAIN_OUTFIT, standIns } from '../engine/standIn.ts';
 import { CLOTH_SLOTS, type ClothId, type Sex } from '../engine/types.ts';
@@ -35,7 +36,8 @@ describe('the shelves of the creator', () => {
     const seen = SEXES.flatMap((sex) => shelf(sex, () => true).flatMap((f) => f.colours));
     assert.equal(new Set(seen).size, seen.length);
     assert.deepEqual([...seen].sort(), CLOTHES.map((c) => c.id).sort());
-    for (const sex of SEXES) for (const f of shelf(sex, () => true)) assert.equal(f.colours[0], f.id);
+    // the card shows what costs nothing, where there is such a colour: a bought suit must not hide the free blazer behind it
+    for (const sex of SEXES) for (const f of shelf(sex, () => true)) assert.equal(f.colours[0], costsCoins(f.id) ? (f.colours.find((id) => !costsCoins(id)) ?? f.id) : f.id);
   });
 
   it('what is not for sale stays away, and so does a card without colours', () => {

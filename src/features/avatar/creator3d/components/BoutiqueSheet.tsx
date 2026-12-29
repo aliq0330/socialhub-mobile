@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 
 import { ROUTES } from '@/core/config/routes';
@@ -12,8 +12,9 @@ import { newId } from '@/shared/utils/id';
 import type { ClothId } from '../engine/types';
 import { useWardrobe } from '../hooks/useWardrobe';
 import { clothLabel } from '../labels';
-import { CLOTH_PICTURES } from '../pictures';
 import { wardrobeService } from '../services/wardrobeService';
+
+import { ClothPicture } from './ClothPicture';
 
 const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 14, padding: 10, paddingRight: 16, borderRadius: t.radius.xl, backgroundColor: t.colors.surface },
@@ -64,7 +65,7 @@ export function BoutiqueSheet({ items, visible, onClose, onBought, onTakeOff }: 
       <Text tone="secondary">{t('avatarCreator.boutique.hint')}</Text>
       {items.map((id) => (
         <View key={id} style={styles.row}>
-          <Image source={CLOTH_PICTURES[id]} resizeMode="contain" style={styles.picture} />
+          <ClothPicture id={id} style={styles.picture} />
           <Text variant="bodyStrong" style={{ flex: 1 }}>{clothLabel(id)}</Text>
           <Coins value={shop.priceOf(id) ?? 0} size={16} />
         </View>

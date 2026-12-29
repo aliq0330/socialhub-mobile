@@ -28,6 +28,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | Faz 5 (yol haritası: Chat) | Realtime Messaging, Group Chats & Communities | **REVIEW** (PR [#15](https://github.com/aliq0330/socialhub-mobile/pull/15), birleştirilmedi) | DM, grup, topluluk, kanal, medya, makbuz, Realtime, uygulama içi bildirim kutusu. 3 migration canlıya elle uygulandı; yerel SQL 376/376, canlı çok kullanıcılı 147/147 (4 kullanıcı, tek makine). **Cihazda denenmedi; push gönderimi yok; sesli kanal yalnızca altyapı.** `docs/PHASE-5-CHAT-COMMUNITIES.md` |
 | Avatar Creator 3D | Gerçek erkek/kadın temel model, morph target'lı vücut/yüz, modüler gardırop, 12 kategorili oluşturucu | **MERGED** (PR [#20](https://github.com/aliq0330/socialhub-mobile/pull/20), sahibinin açık onayı "işlemi bitirince merge et"; CI yeşil; Deploy yeşil: migration uygulandı, EAS `preview` güncellemesi `45e5012e-1366-4636-a3bc-9f7eac222c08`) | `UI_ONLY` (3D) / `BACKEND_CONNECTED` (kayıt; canlıda uçtan uca denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | Avatar Creator düzeltmeleri + Web sitesi | Bilinen sorunların giderilmesi (bel, sakal boyutu, çil/ben, iris, ela/kehribar, cinsiyet değişimi yarışı) ve uygulamanın Expo web derlemesi olarak GitHub Pages'te yayınlanması | **MERGED** (PR [#22](https://github.com/aliq0330/socialhub-mobile/pull/22), sahibinin açık onayı "Sonra merge et"; CI, Deploy, Web yeşil) | Web sitesi `UI_ONLY` (yerel Chromium'da denendi). **Pages adresi henüz 404: sahibinin Pages ayarı gerekiyor** (bölüm 10d). **Telefonda ve Safari'de denenmedi.** `docs/WEB.md` |
+| **Avatarların baştan yenilenmesi (bölüm 10hh)** | Vücut, eller, yüz, saç, kıyafet, gelinlik ve takımlar, oluşturma ekranı, modellerin internetten inmesi | **REVIEW** (2026-12-29, dal `claude/awesome-fermat-ho0mrb`, birleştirme onayı görevle verildi) — `CODE_COMPLETE`, `WEB_TESTED` | **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatarlar: yalnız Meshy erkek + kadın (bölüm 10bd)** | Sahibin iki Meshy modeli oluşturma ekranında ve 3D odalarda tek avatar; diğer tüm avatar/karakter modelleri ve animasyonlar kaldırıldı | **MERGED** (PR [#94](https://github.com/aliq0330/socialhub-mobile/pull/94), 2026-12-16; birleşme sonrası CI/Web/Deploy başarılı) | `UI_ONLY` (3D, masaüstü Chromium'da görüldü) / `BACKEND_CONNECTED` (kayıt, bu değişiklikte canlıda denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatar kıyafeti: kadın bej örgü üst (bölüm 10be)** | Meshy gömleği kadının gövdesine uydurulup iskelete bağlandı; oluşturucuda "Kıyafet" seçimi, kayıt belgesine `top`; üretim betiği `tools/avatars/fit_garment.py` | **IN_PROGRESS** (2026-12-16, dal `claude/peaceful-gauss-wyovje`) | `UI_ONLY` (masaüstü Chromium). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatar görünümü baştan: tek parça başlar, yumuşak kıyafetler, hareket eden pelerin (bölüm 10di)** | Yüzdeki soluk renk, kulak kirleri ve birleşme izleri giderildi; bütün kıyafetler yumuşatıldı; pelerinler vücutla hareket ediyor; erkeğin omuzları düzeltildi | **MERGED** (2026-12-22, PR [#161](https://github.com/aliq0330/socialhub-mobile/pull/161)) — `CODE_COMPLETE`, telefonda denenmedi |
@@ -2465,7 +2466,23 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Görsel denetim:** web çıktısı masaüstü Chromium'da uydurma sunucu cevaplarıyla: koyu ve açık tema, fotoğrafsız ve uzun isim, evli, arkadaş, istek ve seçme sayfası, İngilizce.
 - **Doğrulanmayan:** telefonda görünüm ve hız (iki canlı avatar), iki gerçek hesapla canlı deneme. El ele ve kol omuza hareketi yok.
 
+## 10hh. Avatarların baştan yenilenmesi: vücut, eller, yüz, saç, kıyafet, oluşturma ekranı (2026-12-28/29, dal `claude/awesome-fermat-ho0mrb`, sahibin kararı: "hepsini tek parça halinde … bu kısım bu uygulamanın kalbi … yapınca merge et")
+- **Durum:** `CODE_COMPLETE`, `UNIT_TESTED`, `WEB_TESTED` (masaüstü Chromium). Telefonda **denenmedi**. Meshy kredisi harcanmadı.
+- **Vücut:** erkeğin boynu omuzlarına bağlandı, dik duruyor. **Eller** iki bedende yeniden yapıldı (el, ön kolun yaklaşık dörtte üçü; boğum, tırnak); bütün hareketlerde parmaklar elin yapabileceği sınıra çekildi, kollar kalçanın dışında duruyor.
+- **Yüz:** 10 yüz izsiz ve pürüzsüz, 10 ten rengi, yüz ifadeleri, konuşurken dudak. **Gıdık** (sahibinin gördüğü): boyun ile omuzu birleştiren kendi aracımız çene noktalarını boğaza çekmişti; 10 yüzde çene geri geldi, araç düzeltildi, test eklendi.
+- **Saç:** 31 yeni model, 15 saç rengi. **Kıyafet:** 27 formda 76 modern parça (CC BY / CC0); üç yeni gelinlik/abiye kesimi ve takım elbise (gömlek, kravat, yelek) altı renkte. Koşarken karın ve kalçadaki çökme giderildi.
+- **Oluşturma ekranı:** Karakter, Yüz, Saç, Kıyafet, Hareket; saç rafında kask yok (Kostüm > Başlıklar); aynı parçanın renkleri tek kartta, ücretsiz renk önde.
+- **Modeller internetten:** uygulamada yalnız düz bir takım var, diğerleri bir kez iniyor (`docs/ONLINE-FILES.md`, Cloudflare `socialhub-files`).
+- **Dosya sınırı:** güncelleme 1000 dosyayı aşıyordu; kıyafet resimleri tek pakette (`avatar-pictures.bin`).
+- **Doğrulanmayan:** telefonda görünüm, hız, bellek, indirme süresi. **Bilinen:** ceket eteği otururken toplanıyor, bol ceketler kol kalkınca kabarıyor. Tek tek oyunların kendi karakterleri değişmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz kırk dördüncü kayıt)
+- **Görev:** Avatarların baştan yenilenmesi (bölüm 10hh).
+- **Önemli dosyalar:** `assets/avatars/`, `tools/avatars/{body,modern,hair,heads,polish}/`, `src/features/avatar/creator3d/`, `src/core/online/`, `server/files/`
+- **Son durum:** sahibin birleştirme onayı var; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırk üçüncü kayıt)
 - **Görev:** Profil sayfası düzeni ve iki avatarın birlikte görünmesi (bölüm 10hg).
 - **Önemli dosyalar:** `src/features/avatar/pair/`, `src/shared/components/{ProfileHero,ProfileHead,StatCell}.tsx`, `supabase/migrations/20270228000000_profile_pairs.sql`

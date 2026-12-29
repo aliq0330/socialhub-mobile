@@ -39,6 +39,11 @@ export const CLOTHES_PACKS: readonly PackRef[] = [
   require('../../../assets/packs/clothes-plain.bin'),
 ];
 
+/** assets/avatars/pictures: the garments and hairstyles on the creator's cards */
+export const CLOTH_PICTURE_PACKS: readonly PackRef[] = [
+  require('../../../assets/packs/avatar-pictures.bin'),
+];
+
 /** assets/racing (the menu pictures are ordinary files) */
 export const RACING_PACKS: readonly PackRef[] = [
   require('../../../assets/packs/racing-1.bin'),

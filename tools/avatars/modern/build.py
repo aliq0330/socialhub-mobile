@@ -265,6 +265,18 @@ def finish(g, fig, P, G, on, inner, lab, high, out, t0, split=None, ramp=None, p
     P, G, U, tag = thin(P, G, np.zeros((len(G), 3, 2)), tag, g.get('tris', 8000))
     comp = charts(P, G, (tag[:, 0] > 0)[G].mean(1) > .5, g['kind'] == 'legs' and not g.get('skirt'))
     P, G, U, tag = unroll(P, G, U, tag, comp, g.get('margin', .003))
+    # a strip that was unrolled to a dot takes the colour of whatever lies beside it on the picture: above `dots` it gets that of the cloth beside it on the body
+    area = np.linalg.norm(np.cross(P[G[:, 1]] - P[G[:, 0]], P[G[:, 2]] - P[G[:, 0]]), axis=1)
+    a_, b_ = U[:, 1] - U[:, 0], U[:, 2] - U[:, 0]
+    flat = np.abs(a_[:, 0] * b_[:, 1] - a_[:, 1] * b_[:, 0])
+    dot = flat < .007 * area * np.median(flat[area > 0] / area[area > 0])
+    dot &= P[G][:, :, 1].min(1) > g.get('dots', 9)
+    if dot.any() and not dot.all():
+        n_ = vnormals(P, G)
+        k = cKDTree(np.c_[P, n_ * .02][G[~dot]].mean(1)).query(np.c_[P, n_ * .02][G[dot]].mean(1))[1]
+        U = U.copy()
+        U[dot] = U[~dot][k].mean(1, keepdims=True)
+        print(g['id'], 'dots on the picture:', dot.sum(), 'triangles')
     sleeve = tag[:, 0]
     # two points that share a seam of the picture are one point of the cloth
     twin = np.unique(np.round(P / 1e-6).astype(np.int64), axis=0, return_inverse=True)[1].ravel()
@@ -345,12 +357,33 @@ def finish(g, fig, P, G, on, inner, lab, high, out, t0, split=None, ramp=None, p
         P = sewn(fit.push(P, e, both, ease))
     else:
         W = fit.weights_legs(fig, P, e, g)
+    if g.get('calm'):  # a bodice without the creases of the tailor's figure
+        w = fit.S(g['calm'][0], g['calm'][0] + .08, P[:, 1])
+        P = even(P, G, P, twin, .0005 + g['calm'][1] * w)
     P = sewn(fit.clear(fig, P, e, P[:, 1] > .14))
+    if g.get('hug'):  # shoulders of a dress: with the arms down the straps lie on the skin again
+        R = fit.rest(fig, P, W)
+        fig.stand('idle')
+        P = fit.put(fig, R, W)
+        w = fit.S(g['hug'], g['hug'] + .06, P[:, 1])
+        trunk = None if g.get('sleeveless') else fig.part(fig.sarm < .35)  # a wide shoulder lies on the arm too, a strap must not reach for it
+        for _ in range(8):
+            a, na = fig.gap(P, trunk, None)
+            P = sewn(P + even(P, G, -na * (np.clip(a - ease, -.01, .05) * w * .5)[:, None], twin, np.full(len(P), .010)))
     if g.get('taut'):
         W = fit.taut(fig, P, e, W, sleeve, tag[:, 1], g.get('taut', .28))
-    if g.get('sewn'):
+    if g.get('sewn') or g.get('cuffs'):
         soft = pits(P, G, sleeve, twin)
         W = even(P, G, W, twin, .002 + .034 * soft)
+    if g.get('cuffs'):  # a wide cuff hangs from the forearm: the hand turns inside it, the thumb never lifts it
+        names = fig.names
+        for side_ in ('Left', 'Right'):
+            hand = [i for i, n_ in enumerate(names) if side_ + 'Hand' in n_]
+            palm = W[:, fig.J(side_ + 'Hand')] * .25
+            lost = W[:, hand].sum(1) - palm
+            W[:, hand] = 0
+            W[:, fig.J(side_ + 'Hand')] = palm
+            W[:, fig.J(side_ + 'ForeArm')] += lost
     W = fit.four(sewn(W))
     ln = vnormals(P, G)
     # the inner side of hems and collars lies under the outer one, whatever the body does
@@ -362,6 +395,9 @@ def finish(g, fig, P, G, on, inner, lab, high, out, t0, split=None, ramp=None, p
     R, RN = fit.rest(fig, P, W, ln)
     if g.get('sewn'):  # jersey: the light flows over it, and no crease of the armpit stays a black tooth when the arm goes up
         RN = unit(even(R, G, RN, twin, .008 + .022 * soft))
+    if g.get('flow'):  # fine cloth: no crease of the source stays a hard dark or bright spot
+        RN = unit(even(R, G, RN, twin, np.full(len(P), g['flow'])))
+    if g.get('sewn') or g.get('flow'):
         xy = maps['normal'][..., :2]
         far = np.linalg.norm(xy, axis=-1, keepdims=True)
         xy = xy * (.24 * np.tanh(far / .24) / np.maximum(far, 1e-6))
@@ -374,6 +410,9 @@ def finish(g, fig, P, G, on, inner, lab, high, out, t0, split=None, ramp=None, p
     if g.get('long'):  # under a long skirt there are only feet
         c = fig.mesh.vertices[fig.mesh.faces][:, :, 1].mean(1)
         fl |= (c < 1.0) & (c > P[:, 1].min() + g['long'])
+    if g.get('closed'):  # a buttoned jacket with long sleeves: from beside the neck to the wrists nothing of the skin is ever seen
+        q = fig.B.pos[fig.B.idx].mean(1)
+        fl |= (np.abs(q[:, 0]) > g['closed'][0]) & (np.abs(q[:, 0]) < g['closed'][1]) & (q[:, 1] > 1.05)
     look = dict(roughness=g.get('rough', .88))
     if g['slot'] == 'bottom' and not g.get('skirt'):
         look['hem'] = round(float(R[:, 1].min()) + .02, 3)
@@ -418,14 +457,30 @@ def paint(maps, dye, g):
         l = np.clip((l - a) / (b - a), 0, 1)[..., None]
         l = l * l * (3 - 2 * l)
         col = hexes(dye['ramp'][0]) * (1 - l) + hexes(dye['ramp'][1]) * l
-    for pieces, c, *box in dye.get('parts', []):  # box: only this near to the middle, above this height, below that one
-        on = np.isin(piece, pieces)
-        if box:
-            x, y = np.nan_to_num(maps['place'][..., 0], nan=9), np.nan_to_num(maps['place'][..., 1], nan=-9)
-            on &= (np.abs(x) < box[0]) & (y > box[1]) & (y < (box[2] if len(box) > 2 else 9))
-        m = on.astype(np.float32)
-        m = cv2.dilate(m, np.ones((5, 5))) * (np.isnan(piece) | on)
-        col = np.where(m[..., None] > .5, hexes(c), col)
+    if dye.get('parts'):
+        inside = ~np.isnan(piece)
+        x, y = np.nan_to_num(maps['place'][..., 0], nan=9), np.nan_to_num(maps['place'][..., 1], nan=-9)
+        which, colours = np.zeros((size, size), int), [None]
+
+        def lay(parts):
+            for pieces, c, *box in parts:  # box: only this near to the middle, above this height, below that one
+                on = np.isin(piece, pieces)
+                if box:
+                    on &= (np.abs(x) < box[0]) & (y > (box[1] if len(box) > 1 else -9)) & (y < (box[2] if len(box) > 2 else 9))
+                if c not in colours:
+                    colours.append(c)
+                which[on] = colours.index(c)
+        lay(dye['parts'])
+        # no crumbs of a piece that lies just under another one
+        for k in range(1, len(colours)):
+            n_, lab, stat, _ = cv2.connectedComponentsWithStats((which == k).astype(np.uint8), connectivity=8)
+            which[np.isin(lab, [i for i in range(1, n_) if stat[i, 4] < 3e-4 * size * size])] = 0
+        lay(dye.get('over', []))  # drawn on a part, and may cut it in two
+        # an edge as clean as a seam; two pieces of one colour have none between them
+        w = np.stack([cv2.GaussianBlur(((which == k) & inside).astype(np.float32), (0, 0), 2.2) for k in range(len(colours))], -1) + 1e-6
+        w = (w / w.sum(-1, keepdims=True)) ** 5
+        w /= w.sum(-1, keepdims=True)
+        col = sum((col if c is None else hexes(c)) * w[..., k:k + 1] for k, c in enumerate(colours))
     if dye.get('print'):
         col = dye['print'](col, maps)
     # a breath of unevenness: cloth is never one number

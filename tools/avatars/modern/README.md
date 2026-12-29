@@ -21,7 +21,15 @@ node tools/packs.mjs && node tools/avatars/pictures/make.mjs
 | `shoes.py` | sneakers from one scanned shoe |
 | `stance.mjs` | writes how the avatars really stand; run it after a change of the Idle clip or of `runtime/posture.ts` |
 
+After `register.py` the polish, always in this order: `../polish/holes.py`, `../polish/iron.py`, `../polish/belly.py` (`CLOTHES=<built>` treats garments that are not registered yet).
+The built folder must hold every registered modern garment: `register.py` writes the whole list anew.
+
 Things learned:
+- **Gowns** (`skirt`, `covers`): `flow` evens the light of soft cloth, `calm` the creases of a bodice, `hug` lays straps and shoulders on the skin with the arms hanging. With arms held against it
+  a halter crumples, so only a dress with fallen sleeves asks the whole body (`sleeveless`).
+- **Suits** (`suit()`): every pattern piece has its colour. White flecks at a collar are strips of the layout that shrank to a dot (`dots`); the tie's knot is painted (`KNOT`, `over`: after the
+  crumbs are swept, or half the shirt counts as a crumb); cuffs follow the forearm, not the hand (`cuffs`).
+- A dent in the hem of a long top came from the hand hanging beside it: what the cloth is pushed off has no hands.
 - Weights are found with the **arms held away** (`weights_away`): with hanging arms the hand is next to the hem, and the hem flew up with it.
 - A t-shirt's baked shade is almost off (`low=.965`): on plain cloth every baked shadow looks like a stain.
 - What lies under a top is drawn in and moved with it while the avatar is dressed (`creator3d/runtime/tuck.ts`), so a garment is fitted to the body, not to other garments.

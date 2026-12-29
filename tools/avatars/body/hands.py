@@ -557,9 +557,32 @@ def write(g, path, arrays, F, own):
     g.save(path)
 
 
+def heads(sex, out):
+    """The heads carry the same skeleton as the body: its finger joints go along (no point of a head hangs on them)."""
+    b = Glb(out / f'bodies/{sex}.glb')
+    names = [b.doc['nodes'][j]['name'] for j in b.doc['skins'][0]['joints']]
+    ibm = np.asarray(b.view(b.doc['skins'][0]['inverseBindMatrices']))
+    rest = {n['name']: n for n in b.doc['nodes']}
+    for path in sorted((out / 'heads').glob('*.glb')):
+        if not path.stem.split('_')[0] == sex:
+            continue
+        g = Glb(path)
+        assert [g.doc['nodes'][j]['name'] for j in g.doc['skins'][0]['joints']] == names, path.name
+        g.view(g.doc['skins'][0]['inverseBindMatrices'])[:] = ibm
+        for j in g.doc['skins'][0]['joints']:
+            n = g.doc['nodes'][j]
+            for k in ('translation', 'rotation', 'scale'):
+                if k in rest[n['name']]:
+                    n[k] = rest[n['name']][k]
+        g.save(path)
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', type=Path, default=A)
+    ap.add_argument('--heads', action='store_true', help='only bring the skeleton of the heads into line (after a head was built anew)')
     a = ap.parse_args()
     for sex in ('male', 'female'):
-        build(sex, a.out)
+        if not a.heads:
+            build(sex, a.out)
+        heads(sex, a.out)

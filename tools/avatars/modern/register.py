@@ -26,6 +26,9 @@ THINGS = dict(chunky_sneakers=('chunky sneakers', 'kalın tabanlı spor ayakkab�
               cable_knit=('sweater', 'kazak'))
 OWN = dict(chunky_sneakers=('White chunky sneakers', 'Beyaz kalın tabanlı spor ayakkabı'), varsity_jacket=('Varsity jacket', 'Kolej ceketi'), check_shirt=('Red check shirt', 'Kırmızı ekose gömlek'), baggy_jeans=('Blue baggy jeans', 'Mavi bol jean'), leather_jacket=('Black leather jacket', 'Siyah deri ceket'),
            fitted_crop=('Black fitted top', 'Siyah dar üst'), sky_plaid_skirt=('Blue pleated skirt', 'Mavi pilili etek'),
+           bridal_gown=('Tiered wedding dress', 'Katlı gelinlik'), pearl_gown=('Pearl wedding dress', 'İnci gelinlik'), champagne_gown=('Champagne wedding dress', 'Şampanya gelinlik'),
+           rose_gown=('Rose evening gown', 'Gül abiye'), emerald_gown=('Emerald evening gown', 'Zümrüt abiye'), midnight_gown=('Midnight evening gown', 'Gece mavisi abiye'),
+           groom_suit=('Groom’s jacket', 'Damatlık ceket'), black_tuxedo=('Black tuxedo', 'Siyah smokin'), wine_tuxedo=('Burgundy tuxedo', 'Bordo smokin'), emerald_tuxedo=('Emerald tuxedo', 'Zümrüt smokin'), dinner_jacket=('White dinner jacket', 'Beyaz smokin ceketi'),
            floral_dress=('Floral dress', 'Çiçekli elbise'), male_sweater_taupe_knit=('Taupe sweater', 'Vizon kazak'), charcoal_sweater=('Charcoal sweater', 'Füme kazak'))
 SOURCES = {
     'dad': ('Clunky White Dad Sneaker Shoe Scan', 'lzou', '5630902088d14774aabb7d0bc9a2d672'),
@@ -41,6 +44,10 @@ SOURCES = {
     'croptop': ('Black Short Tight Knit Top', 'Style3DMeta', '516d117ac5754b1ea90c5da23d2511a8'),
     'wideleg': ('Black Floor-Length Wide-Leg Pants', 'Style3DMeta', '6664e7d7fcf146679324e833ad8ba5da'),
     'jk': ('Jk School Uniform', 'Style3DMeta', '3eb53d4915ed49da94a4edd983e73d48'),
+    'tiered': ('Pink backless dress', 'Style3DMeta', '8acbac3ea0e04d5da0d0870d22be928e'),
+    'satin': ('Black satin spaghetti strap dress', 'Style3DMeta', '3544d49251d2465f96e84b62b0734391'),
+    'halter': ('Red cross-halter dress', 'Style3DMeta', 'e20255aa8e564c349cd6c887aeec9f7c'),
+    'suitm': ('Man Black Business Suit', 'Style3DMeta', '7a669a06fb954d459985ccaa98672177'),
     'sundress': ('A floral strap sundress', 'Style3DMeta', '1f48479adea649fb8d519a9669e5e1ba'),
 }
 

@@ -18,7 +18,7 @@ const ROOT = join(import.meta.dirname, '..', '..', '..', '..', '..');
 const AVATARS = join(ROOT, 'assets', 'avatars');
 
 /** The JSON part and the binary part of a GLB file. */
-function glb(file: string): { doc: Record<string, unknown> & { nodes: Array<{ name: string }>; animations?: Array<{ name: string; channels: Array<{ target: { path: string } }> }>; skins?: Array<{ joints: number[] }>; meshes?: unknown[]; images?: unknown[]; textures?: unknown[] }; bytes: number } {
+function glb(file: string): { doc: Record<string, unknown> & { nodes: Array<{ name: string }>; animations?: Array<{ name: string; channels: Array<{ target: { path: string; node?: number } }> }>; skins?: Array<{ joints: number[] }>; meshes?: unknown[]; images?: unknown[]; textures?: unknown[] }; bytes: number } {
   const data = readFileSync(file);
   assert.equal(data.toString('utf8', 0, 4), 'glTF');
   const jsonLength = data.readUInt32LE(12);
@@ -232,7 +232,15 @@ describe('the avatar files (assets/avatars)', () => {
     const names = new Set(doc.animations!.map((a) => a.name));
     for (const clip of AVATAR_CLIPS) assert.ok(names.has(clip), clip);
     for (const own of ['Idle.f', 'Walk.f', 'Run.f']) assert.ok(names.has(own), own);
-    assert.equal(names.size, AVATAR_CLIPS.length + 3);
+    // "<clip>.a": her own turn of the upper arms over a shared clip, and nothing else (tools/avatars/body/arms.py)
+    const arms = doc.animations!.filter((a) => a.name.endsWith('.a'));
+    assert.ok(arms.length > 0);
+    for (const a of arms) {
+      assert.ok(names.has(a.name.slice(0, -2)), a.name);
+      const turned = a.channels.map((ch) => doc.nodes[ch.target.node!]!.name);
+      assert.ok(turned.length > 0 && turned.every((n) => n === 'mixamorig:LeftArm' || n === 'mixamorig:RightArm'), `${a.name}: ${turned}`);
+    }
+    assert.equal(names.size, AVATAR_CLIPS.length + 3 + arms.length);
     for (const a of doc.animations!) for (const ch of a.channels) assert.ok(ch.target.path === 'rotation' || ch.target.path === 'translation', `${a.name}: ${ch.target.path}`);
     assert.ok(!doc.meshes?.length && !doc.skins?.length);
   });

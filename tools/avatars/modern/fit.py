@@ -424,7 +424,8 @@ def top(fig, P, sleeve, o, others):
             t = (z - a0) @ d
             c = line(np.clip(t, from_, cuff))
             c = c + d * (t - (c - a0) @ d)[:, None]
-            goal = a0 + d * (t * np.where(t > 0, k, 1))[:, None] + (z - c) * fat + o.get('hang', np.zeros(3))
+            thin = fat * (1 - (1 - o.get('taper', 1)) * S(.2, .95, t / cuff))
+            goal = a0 + d * (t * np.where(t > 0, k, 1))[:, None] + (z - c) * thin[:, None] + o.get('hang', np.zeros(3))
             return q + (goal * flip - q) * w[:, None]
         for i, (q, s_) in enumerate([(P, sleeve), *others]):
             on_ = (s_ > 0) & (q[:, 0] * sg > 0)

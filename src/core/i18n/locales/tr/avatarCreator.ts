@@ -168,7 +168,7 @@ export default {
     female_top_green_tee: "Yeşil tişört",
     female_top_yellow_tee: "Sarı tişört",
     female_top_grey_tee: "Gri tişört",
-    female_top_bridal_gown: "Dantelli gelinlik",
+    female_top_bridal_gown: "Katlı gelinlik",
     female_top_pearl_gown: "İnci gelinlik",
     female_top_champagne_gown: "Şampanya gelinlik",
     female_top_rose_gown: "Gül abiye",

@@ -168,7 +168,7 @@ export default {
     female_top_green_tee: "Green tee",
     female_top_yellow_tee: "Yellow tee",
     female_top_grey_tee: "Grey tee",
-    female_top_bridal_gown: "Lace wedding dress",
+    female_top_bridal_gown: "Tiered wedding dress",
     female_top_pearl_gown: "Pearl wedding dress",
     female_top_champagne_gown: "Champagne wedding dress",
     female_top_rose_gown: "Rose evening gown",

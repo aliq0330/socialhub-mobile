@@ -1,12 +1,13 @@
 """The belly does not go with the legs: skin, trousers and tops.
 
-  python3 tools/avatars/polish/belly.py [--look] [name part]          needs numpy, scipy; writes asset.extras.belly: once for every file
+  [CLOTHES=folder] python3 tools/avatars/polish/belly.py [--look] [name part]          needs numpy, scipy; writes asset.extras.belly: once for every file
 
 The bodies came out of the auto-rigger with a say of the thighs up to the navel, and every garment took its weights from that skin. A thigh that goes up
 turns what lies above the hip joint backwards: in a run the belly caved in, shirt and all, and stood off again below (seen by the owner, 2026-12-29).
 Above the joint the legs now have less with every centimetre and nothing from SPAN on, what they lose goes to the hips; below the joint nothing changes.
 Skin and cloth get the same treatment, so what lay over the skin still does.
 """
+import os
 import re
 import sys
 from pathlib import Path
@@ -19,6 +20,7 @@ from geo import diffuse  # noqa: E402
 from smooth import Glb  # noqa: E402
 
 A = Path(__file__).resolve().parents[3] / 'assets/avatars'
+CLOTHES = Path(os.environ.get('CLOTHES', A / 'clothes'))  # another folder: garments that are not registered yet
 SPAN = .14  # so far above the hip joint a thigh has no say at all (body file units, 1.9 = the whole body)
 # (at the height of the joint; the limit opens to 1 within so much below it): a top hangs a little freer than the skin, what is worn under it follows (`tuck.ts`)
 SKIN, TOP = (.50, .10), (.46, .13)
@@ -99,9 +101,9 @@ def calm(P, F, J, W, names, joint, kind):
 
 def run(look, part):
     H = {s: joints(s) for s in ('male', 'female')}
-    files = [A / f'{s}.glb' for s in H] + sorted((A / 'bodies').glob('*.glb')) + sorted((A / 'clothes').glob('*_top_*.glb')) + sorted((A / 'clothes').glob('*_bottom_*.glb'))
+    files = [A / f'{s}.glb' for s in H] + sorted((A / 'bodies').glob('*.glb')) + sorted(CLOTHES.glob('*_top_*.glb')) + sorted(CLOTHES.glob('*_bottom_*.glb'))
     for path in files:
-        if part and not re.search(part, str(path.relative_to(A))):
+        if part and not re.search(part, f'{path.parent.name}/{path.name}'):
             continue
         g = Glb(path)
         if g.doc['asset'].get('extras', {}).get('belly'):
@@ -128,7 +130,7 @@ def run(look, part):
                         q = np.floor(q + .5)
                         q[np.arange(len(q)), q.argmax(1)] += one - q.sum(1)
                     J[:], Q[:] = J2, q
-        print(f'{str(path.relative_to(A)):44} {n:6} points')
+        print(f'{f'{path.parent.name}/{path.name}':44} {n:6} points')
         if not look:
             g.doc['asset'].setdefault('extras', {})['belly'] = 1
             g.save(path)

@@ -7,8 +7,8 @@ import { Coins } from '@/shared/components';
 import type { ClothId } from '../engine/types';
 import type { Family } from '../engine/wardrobe';
 import { clothLabel } from '../labels';
-import { CLOTH_PICTURES } from '../pictures';
 
+import { ClothPicture } from './ClothPicture';
 import { CardRail, CardRing, CreatorText, ICONS, LineIcon, Press, useCreatorColors } from './creatorUi';
 
 /** The cards of the wardrobe and the hair: nothing, a picture with its name, and a garment that comes in several colours. */
@@ -51,7 +51,8 @@ function Price({ value }: { value: number }) {
 
 interface CardProps {
   label: string;
-  picture: ImageSourcePropType;
+  /** A bundled picture, or the garment whose picture it is. */
+  picture: ImageSourcePropType | ClothId;
   /** The picture fills the width and is cut below (a figure from head to foot). */
   cover?: boolean;
   on: boolean;
@@ -69,7 +70,7 @@ export function PictureCard({ label, picture, cover, on, price = null, width, he
   return (
     <Press label={price === null ? label : `${label}, ${price}`} selected={on} onPress={onPress} style={{ width, height, borderRadius: 22, overflow: 'hidden', backgroundColor: c.tile }}>
       <View style={{ height: room, overflow: 'hidden', alignItems: 'center' }}>
-        <Image source={picture} resizeMode="contain" style={{ width, height: cover ? (width * 520) / 440 : room }} />
+        {typeof picture === 'string' ? <ClothPicture id={picture} style={{ width, height: room }} /> : <Image source={picture} resizeMode="contain" style={{ width, height: cover ? (width * 520) / 440 : room }} />}
       </View>
       <View style={{ height: LABEL, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: c.well2 }}>
         <CreatorText size={12.5} weight="600" numberOfLines={1}>
@@ -97,7 +98,7 @@ export function FamilyCard({ family, worn, width, height, priceOf, onPick }: { f
   const mine = family.colours.find((id) => id === worn);
   const shown = mine ?? family.colours[0]!;
   const card = (
-    <PictureCard label={clothLabel(shown)} picture={CLOTH_PICTURES[shown]} on={mine !== undefined} price={priceOf(shown)} width={width} height={height} colours={mine ? 1 : family.colours.length} onPress={() => onPick(shown)} />
+    <PictureCard label={clothLabel(shown)} picture={shown} on={mine !== undefined} price={priceOf(shown)} width={width} height={height} colours={mine ? 1 : family.colours.length} onPress={() => onPick(shown)} />
   );
   if (!mine || family.colours.length < 2) return card;
   const columns = Math.ceil(family.colours.length / 3);
@@ -110,7 +111,7 @@ export function FamilyCard({ family, worn, width, height, priceOf, onPick }: { f
           return (
             <Press key={id} label={clothLabel(id)} selected={on} onPress={() => onPick(id)} style={{ width: DOT, height: DOT, borderRadius: DOT / 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: c.tile }}>
               {/* the cloth itself, seen close: a check or a print shows as well as a colour (of trousers one leg, not the gap between them) */}
-              <Image source={CLOTH_PICTURES[id]} style={family.slot === 'bottom' ? { width: DOT * 8, height: DOT * 8, transform: [{ translateX: DOT * 0.72 }] } : { width: DOT * 4, height: DOT * 4 }} />
+              <ClothPicture id={id} style={family.slot === 'bottom' ? { width: DOT * 8, height: DOT * 8, transform: [{ translateX: DOT * 0.72 }] } : { width: DOT * 4, height: DOT * 4 }} />
               <CardRing on={on} radius={DOT / 2} />
             </Press>
           );

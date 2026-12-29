@@ -111,19 +111,17 @@ function wingSpan() {
 
 const failed = await drawPictures(jobs.filter((j) => !only || only.test(j.name)), out);
 
-// ---- the list of the pictures (Metro needs a literal require for each)
+// ---- the list of the pictures that are ordinary files (Metro needs a literal require for each)
 const line = (key, name) => `  ${key}: require('../../../../assets/avatars/pictures/${name}.webp'),`;
 writeFileSync(
   path.join(root, 'src', 'features', 'avatar', 'creator3d', 'pictures.ts'),
   `// Written by tools/avatars/pictures/make.mjs: do not edit by hand.
-import type { AvatarClipId, ClothId, FaceId, Sex, WingId } from './engine/types.ts';
+import type { AvatarClipId, FaceId, Sex, WingId } from './engine/types.ts';
 
-/** The pictures on the creator's cards (\`assets/avatars/pictures/\`), drawn from the avatars' own 3D files. */
-export const CLOTH_PICTURES: Readonly<Record<ClothId, number>> = {
-${CLOTHES.map((c) => line(c.id, c.id)).join('\n')}
-};
-
-/** The costumes, by their id. */
+/**
+ * The pictures on the creator's cards (\`assets/avatars/pictures/\`), drawn from the avatars' own 3D files. Those of the garments and hairstyles travel in one pack
+ * (\`components/ClothPicture.tsx\`, \`tools/packs.mjs\`). Here the costumes, by their id.
+ */
 export const COSTUME_PICTURES: Readonly<Record<string, number>> = {
 ${COSTUMES.map((c) => line(c.id, `costume_${c.id}`)).join('\n')}
 };

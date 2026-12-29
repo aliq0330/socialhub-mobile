@@ -154,7 +154,11 @@ describe('the pictures on the cards (assets/avatars/pictures)', () => {
     const dir = join(ROOT, 'assets', 'avatars', 'pictures');
     assert.deepEqual(readdirSync(dir).sort(), names.map((n) => `${n}.webp`).sort(), 'run: node tools/avatars/pictures/make.mjs');
     const list = readFileSync(join(import.meta.dirname, '..', 'pictures.ts'), 'utf8');
-    for (const n of names) assert.ok(list.includes(`pictures/${n}.webp'`), n);
+    // the garments' pictures travel in one pack (an app update holds at most 1000 files), the others are ordinary files
+    const pack = readFileSync(join(ROOT, 'assets', 'packs', 'avatar-pictures.bin'));
+    const packed = JSON.parse(pack.toString('utf8', 8, 8 + pack.readUInt32LE(4))) as Record<string, unknown>;
+    assert.deepEqual(Object.keys(packed).sort(), CLOTHES.map((c) => `pictures/${c.id}.webp`).sort(), 'run: node tools/packs.mjs');
+    for (const n of names) assert.ok(list.includes(`pictures/${n}.webp'`) !== `pictures/${n}.webp` in packed, n);
     for (const n of names) {
       const file = readFileSync(join(dir, `${n}.webp`));
       assert.equal(file.toString('latin1', 8, 12), 'WEBP', n);
