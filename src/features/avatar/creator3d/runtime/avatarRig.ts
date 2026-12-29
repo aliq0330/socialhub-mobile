@@ -9,9 +9,10 @@ import type { FaceLook } from '../engine/face';
 import { FACE_LANDMARKS } from '../engine/faceLandmarks';
 import { slotOf, wornClothes } from '../engine/clothes';
 import { landmarksFor } from '../engine/faceModels';
+import { isPairClip } from '../engine/pairs';
 import type { AvatarCreatorConfig, ClothId, ClothSlot, FaceId, Sex, WingId } from '../engine/types';
 import { wingMotionFor } from '../engine/wings';
-import { AVATAR_FILES, CLIPS_FILE, CLOTH_FILES, HEAD_FILES, WING_FILES } from './avatarAssets';
+import { AVATAR_FILES, CLIPS_FILE, CLOTH_FILES, HEAD_FILES, PAIRS_FILE, WING_FILES } from './avatarAssets';
 import { DEFAULT_GARMENT_LOOK, HEM_OVERLAP, indexBelow, maskBodyIndexAll, readBodyMask, readGarmentLook, readTriangleSource, type BodyMask } from './bodyMask';
 import { createBlinker } from '../engine/blink';
 import { createCapeMotion, newCapeUniforms, type CapeMotion } from './capeMotion';
@@ -39,8 +40,14 @@ export interface AvatarRig {
   /** What this rig draws (`rigKeyOf` of the config it was built for): the sex, the face model, the garments and the wings. */
   readonly key: string;
   readonly root: THREE.Group;
-  /** Plays a clip by name (a name of `AVATAR_CLIPS`); an unknown name is ignored. It glides in from whatever is seen now. */
-  play(clip: string): void;
+  /** Plays a clip by name (a name of `AVATAR_CLIPS` or `PAIR_CLIPS`); an unknown name is ignored. It glides in from whatever is seen now. False: not here yet (a pair's clip is fetched when it is first asked for), ask again. */
+  play(clip: string): boolean;
+  /** Holds the clip that plays at this second: two people who do something together are at the same moment of it on every phone. */
+  seek(seconds: number): void;
+  /** What is seen now is the clip that plays, all of it: no gliding (somebody was moved to another place, like a cut in a film). */
+  cut(): void;
+  /** Fetches a clip that is not among the everyday ones; answers how long it is. */
+  ready(clip: string): Promise<number>;
   /** One of its clips, for a game that moves the body with its own mixer (`games/kit/stage/mover.ts`); such a game never calls `play`. */
   clip(name: string): THREE.AnimationClip | null;
   /** How fast the clip plays (1 = as recorded): keeps walking feet on the floor (`clipPace`). */
@@ -84,6 +91,18 @@ function clipsOnce(sex: Sex, hipsY: number): Promise<ReadonlyMap<string, THREE.A
     p = bytesOnce(CLIPS_FILE).then(parseGlb).then((gltf) => clipsFor(sex, gltf, hipsY));
     sharedClips.set(sex, p);
     p.catch(() => sharedClips.delete(sex));
+  }
+  return p;
+}
+
+/** The movements for two (`assets/avatars/pairs.glb`): fetched when somebody first does one. Every half was made for each of the two bodies. */
+const sharedPairs = new Map<Sex, Promise<ReadonlyMap<string, THREE.AnimationClip>>>();
+export function pairsOnce(sex: Sex): Promise<ReadonlyMap<string, THREE.AnimationClip>> {
+  let p = sharedPairs.get(sex);
+  if (!p) {
+    p = bytesOnce(PAIRS_FILE).then(parseGlb).then((gltf) => clipsFor(sex, gltf, 0));
+    sharedPairs.set(sex, p);
+    p.catch(() => sharedPairs.delete(sex));
   }
   return p;
 }
@@ -333,6 +352,19 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
   const lm = FACE_LANDMARKS[sex];
   const eyeAboveHead = (lm.head.eyeY - lm.head.jointY) * scale;
   const clips = await clipsOnce(sex, hips?.position.y ?? 0);
+  let pairs: ReadonlyMap<string, THREE.AnimationClip> | null = null;
+  let fetching: Promise<void> | null = null;
+  const fetchPairs = (): Promise<void> => {
+    fetching ??= pairsOnce(sex).then(
+      (p) => {
+        pairs = p;
+      },
+      () => {
+        setTimeout(() => { fetching = null; }, 4000); // asked again a little later, not with every picture
+      },
+    );
+    return fetching;
+  };
 
   quickPose(root, bodyMesh);
 
@@ -347,9 +379,15 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
     key: rigKeyOfWorn(sex, worn, wingsId, faceId), // what was asked for, even if the wings or the face could not load: the world compares it with the config and must not rebuild for ever
     root,
     play(clip) {
-      if (clip === currentClip) return;
-      const c = clips.get(clip);
-      if (!c) return;
+      if (clip === currentClip) return true;
+      const c = clips.get(clip) ?? pairs?.get(clip);
+      if (!c) {
+        if (isPairClip(clip) && !pairs) {
+          void fetchPairs();
+          return false;
+        }
+        return true;
+      }
       const next = mixer.clipAction(c);
       if (!shares.has(next)) {
         // a walk becomes a run in the middle of the step (both clips begin with the same foot, `STEP_CLIPS`)
@@ -364,6 +402,26 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
       action = next;
       currentClip = clip;
       wings?.setMotion(wingMotionFor(clip));
+      return true;
+    },
+    seek(seconds) {
+      if (!action) return;
+      action.timeScale = 0;
+      action.time = Math.max(0, Math.min(action.getClip().duration - 1e-3, seconds));
+    },
+    cut() {
+      for (const a of [...shares.keys()]) {
+        if (a === action) continue;
+        a.stop();
+        shares.delete(a);
+      }
+      if (!action) return;
+      shares.set(action, 1);
+      action.setEffectiveWeight(1);
+    },
+    async ready(clip) {
+      if (!clips.has(clip)) await fetchPairs();
+      return (clips.get(clip) ?? pairs?.get(clip))?.duration ?? 0;
     },
     pace(rate) {
       if (action) action.timeScale = rate;

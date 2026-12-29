@@ -12,6 +12,7 @@ Honest list of what is not done, not verified, or deliberately limited. Keep it 
 - 3D on phones: only a few live `perf_sample` frame-rate readings exist (an iPhone 14 Pro in the wedding hall: 44-57 frames per second with freezes, then the app restarted; fixed on 2026-12-28,
   not tried on the phone again: `PROJECT_PROGRESS.md` 10gz). Memory and battery were never measured on a phone; other measurements come from desktop Chromium (`docs/GAME-PERFORMANCE.md`).
 - Two avatars on one profile (`docs/PROFILE-PAIRS.md`): drawn only in desktop Chromium, never on a phone; no holding hands or arm around the shoulder (no such movements).
+- The wedding ceremony with movements for two (`docs/PLACES.md` §7): seen only in desktop Chromium, never on a phone. The licence of its salsa and arm-in-arm movements (CMU Motion Capture) is known from other sites only; read CMU's own page before a store release.
 - Voice chat: the server is live and connected (`https://socialhub-voice.aliq0330.workers.dev/status`), but sound through the real Cloudflare SFU was never heard on a phone (`docs/VOICE.md` §8).
 
 ## Not built

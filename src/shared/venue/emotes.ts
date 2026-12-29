@@ -23,10 +23,7 @@ export type PlayerAnimation =
   // the wedding ceremony moves people itself (src/features/places/engine/ceremony.ts); no slice of the wheel
   | 'yes'
   | 'kneel'
-  | 'sign'
   | 'throw'
-  | 'slowDance'
-  | 'slowFollow'
   | DanceAnimation;
 
 /** The avatar clip (`assets/avatars/clips.glb`) of each emote; the rest stand. Clip names are file data. */
@@ -49,10 +46,7 @@ export const EMOTE_CLIP: Readonly<Partial<Record<PlayerAnimation, AvatarClipId>>
   shuffle: 'Shuffle', // i18n-ignore: clip name
   yes: 'Yes', // i18n-ignore: clip name
   kneel: 'Kneel', // i18n-ignore: clip name
-  sign: 'Sign', // i18n-ignore: clip name
   throw: 'Throw', // i18n-ignore: clip name
-  slowDance: 'Slow_dance', // i18n-ignore: clip name
-  slowFollow: 'Slow_follow', // i18n-ignore: clip name
 };
 
 /** Social actions. `duration` is how long the animation plays before returning to idle/walk. */

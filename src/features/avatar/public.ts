@@ -4,6 +4,9 @@
 // The 3D avatar (creator) settings document: what every player is drawn with in the 3D rooms.
 export { AVATAR_HEIGHT_CM, createDefaultCreatorConfig, normalizeCreatorConfig } from './creator3d/engine/config.ts';
 export { IDLE_CLIP, avatarClip, clipPace } from './creator3d/engine/animations.ts';
+/** Movements for two people, held at the same second for everybody (the wedding ceremony). */
+export { PAIR_SECONDS, pairPlace, type PairClipId, type PairPlace, type PairRole } from './creator3d/engine/pairs.ts';
+export { ARM_IN_ARM_PACE, PEN_REST, PEN_WAY, SIGNING } from './creator3d/engine/pairData.ts';
 export { AVATAR_CLIPS, type AvatarClipId } from './creator3d/engine/types.ts';
 export type { AvatarCreatorConfig, Sex as AvatarSex } from './creator3d/engine/types.ts';
 /** Where the eyes and the head joint of a face are in the rest pose (a game draws a mask there). */
