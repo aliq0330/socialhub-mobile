@@ -2538,7 +2538,17 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Bilinen küçük iz:** kanatların önündeki neon halka ışık hesabından sonra kaldırıldı; yerde belli belirsiz mor bir ışık izi kaldı (bir sonraki hesapta gider).
 - **Doğrulanması gerekiyor:** gerçek telefonda görüntü, kare hızı, ısınma, ses düzeyi ve iki müzik dosyasının geçişi. `DEVICE_TESTED` değil.
 
+## 10hp. Dünya haritası eski görünümüne döndü (2026-12-29, dal `claude/awesome-albattani-o9sfw1`, sahibin isteği ve birleştirme onayı: "Harita işini eski görünüme döndür ve merge et")
+- **Geri alınan:** PR #259'un (bölüm 10hn) bütün kodu, testleri ve belge değişiklikleri; harita kodu o PR'dan önceki halinin aynısı. Kasaba çizimi git geçmişinde duruyor (`dd040fd6`); istenmeden geri getirilmez.
+- **Durum:** `CODE_COMPLETE`. Telefonda denenmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz elli birinci kayıt)
+- **Görev:** Dünya haritasının eski görünümüne dönmesi (bölüm 10hp).
+- **Önemli dosyalar:** `src/features/map/rendering/`, `docs/WORLD-MAP.md`
+- **Son durum:** sahibin birleştirme onayı var, GitHub testleri geçince birleşir.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz ellinci kayıt)
 - **Görev:** Gece kulübü, kafenin düzeyinde (bölüm 10ho).
 - **Önemli dosyalar:** `src/features/places/{engine/clubStaff.ts,components/{clubPlace,useClubStaff,useBarista}.tsx,hooks/useClubSound.ts}`, `src/features/world/rendering/three/{danceLights.ts,venue/show.ts}`, `tools/venues/scenes/nightclub.py`, `tools/avatars/build_staff.py`, `tools/live/club.mjs`

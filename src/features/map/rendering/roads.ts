@@ -76,9 +76,9 @@ function strip(k: Kit, r: Road, half: number, lift: number, color: string, stuff
 /** Streets with pavements, white lines and crossings for walkers. */
 export function* drawRoads(k: Kit, g: Ground): Generator<void> {
   const all = roadsOf(g);
-  for (const r of all) strip(k, r, r.street.wide / 2 + 0.95, 0.02, '#BDB6A8', M.paving, 0.7);
+  for (const r of all) strip(k, r, r.street.wide / 2 + 0.95, 0.02, '#D3CBBC', M.paving, 0.7);
   yield;
-  for (const r of all) strip(k, r, r.street.wide / 2, 0.055, '#7A7977', M.asphalt);
+  for (const r of all) strip(k, r, r.street.wide / 2, 0.055, '#6E7178', M.asphalt);
   yield;
   for (const r of all) {
     const w = r.street.wide;
