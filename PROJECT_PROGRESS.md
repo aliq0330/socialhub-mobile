@@ -2572,7 +2572,23 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Doğrulama:** `tsc` temiz; `npm test` 3384/3384 (güncel ana dalla birleşik); `i18n:check` geçti; kaynak kodda ESLint 0 hata; göç denetimi geçti (yeni göç yok). Canlı yerel deneme: kulüp 11/11; kafe bütün bölümleriyle iki koşuda geçti. İlk kafe koşularında deneme betiği, kişi masanın yanında belirince takıldı (belirme yeri kişi numarasından gelir); betik düzeltildi, uygulama doğruydu.
 - **Kanıtlanmadı:** çökme kaydı yok; kapanmanın bellekten olduğu güçlü olasılık, kesin değil. Kare hızı ve ısınma telefonda ölçülmedi. `DEVICE_TESTED` değil.
 
+## 10ht. İnceleme: modüler sistem ve bütün modüller (2026-12-29, dal `claude/sweet-meitner-w4l2g3`, sahibin isteği: "Modüler sistemimiz tam mı eksik hata var mı her modülü de ayrı ayrı incele"; kod değişmedi)
+- **Sağlam:** 20 modülün hepsi kayıtlı, eksik ya da döngüsel zorunlu bağımlılık yok, hiçbir modül ötekinin içine uzanmıyor.
+- **Bulunan 1, uzaktan kapatma anahtarı yarım:** `useFeatureDisabled` yalnız `ModuleGate`, `withSectionGate` ve avatar yönlendirmesinde okunuyor. Web'de anahtar çevrilerek görüldü: `map` ve `venues` kapatılınca hiçbir şey değişmiyor; `world` kapalıyken harita ve Keşfet'teki mekânlar duruyor; `events` ve `games` kapalıyken Ana sayfadaki bölümleri duruyor. Kodda: `voice`, `okey` ve mekân içerikleri (`WORLD_PLACES_EXTENSION`) anahtarı hiç okumuyor. `docs/INFRASTRUCTURE-SEAMS.md` §1 ve RULES.md A.13.4 `voice` ve `venues` için "yapıldı" diyor: doğru değil.
+- **Bulunan 2, bildirilmeyen bağımlılıklar:** 14 modül, manifestinde yazmadığı bir modülü kullanıyor (`games`: account, moderation, voice, avatar, world, okey; `social`: moderation, venues, chat, account ...). Bunu denetleyen test yok. Dokuz modül (okey, moderation, voice, world, friends, chat, games, rewards, avatar) içe aktarmada tek bir döngü.
+- **Bulunan 3, etkisiz düğme:** Ayarlar > Özellikler'de `okey` kapatılınca Okey oyunu kapanmıyor.
+- **Bulunan 4, bildirimler sohbete bağlı:** zil ve bildirim sayfası `chat` modülünde; sohbet (ya da arkadaşlar) kapanınca ev, nikâh, oyun daveti bildirimleri de görünmez olur. `notifications` modülü iskelet; 45 türlük metin listesini uygulama kullanmıyor, sohbetin kendi listesi kullanılıyor.
+- **Doğrulama:** `tsc` temiz; `npm test` kapsamı 3420/3420 + stüdyo testleri; `i18n:check` ve göç denetimi geçti; ESLint 0 hata, 748 uyarı; CI'da olmayan 14 SQL betiği yerel Postgres 16'da 1855/1855; tüm göçlerden sonra 170 tablonun hepsinde RLS açık, SECURITY DEFINER fonksiyonların hepsinde `search_path` var, anon yalnız 3 fonksiyonu çalıştırabiliyor. Web derlemesi demo kipinde 37 ekranda konsol hatası vermedi. Canlı sunucular (oda, oyun, okey, masa, ses) yanıt verdi.
+- **Doğrulanmayan:** canlı veritabanının içi (yönetim erişimi yok), girişli hesapla ekranlar, telefon. 32 yerel SQL betiği CI'da çalışmıyor.
+- **Açık:** düzeltmeler sahibin onayını bekliyor.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz elli beşinci kayıt)
+- **Görev:** Modüler sistemin ve bütün modüllerin incelenmesi (bölüm 10ht).
+- **Önemli dosyalar:** yalnız bu dosya; kod değişmedi.
+- **Son durum:** bulgular yazıldı, düzeltme için sahibin onayı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz elli dördüncü kayıt)
 - **Görev:** Kulüpteki kapanma, mekânlarda kasma ve ısınma (bölüm 10hs).
 - **Önemli dosyalar:** `src/features/world/hooks/{screenPace,useWorldEngine}.ts`, `src/features/world/screens/WorldScreen.tsx`, `src/features/world/rendering/three/{ThreeWorldView.tsx,quality.ts}`, `tools/live/weight.mjs`
