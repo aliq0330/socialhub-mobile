@@ -2,13 +2,15 @@ import { heightAt, landAt, onceOn, type Ground } from '../engine/ground.ts';
 import { isVenueListed } from '../../venues/public.ts';
 import { VENUE_SPOTS } from '../engine/layout.ts';
 import { trace, type P2 } from '../engine/streets.ts';
-import { BROOK, dice, landMain, landOf, SEA, themeOf, type Theme } from '../engine/terrain.ts';
+import { BROOK, dice, landMain, landOf, noise, SEA, themeOf, type Theme } from '../engine/terrain.ts';
 import { crossing } from './flora.ts';
 import { Kit, M, type Solid } from './kit.ts';
 import { along, drawRoads, roadsOf } from './roads.ts';
-import { venueSolid } from './venueModels.ts';
+import { hasBlock } from './town.ts';
+import { TOWN, venueSolid } from './venueModels.ts';
 
-const PAINT = ['#E5484D', '#5B6CFF', '#F5F5F2', '#2A9D8F', '#2B2F3A', '#F2B134', '#A9B4C2', '#3B6FB6'] as const;
+const PAINT = ['#B4463F', '#5D6F9C', '#EFEDE6', '#4E837A', '#33363F', '#CFA04C', '#A9B4C2', '#46688F'] as const;
+const CARS = ['#F2F1EC', '#D5D8DB', '#33363C', '#9C3A34', '#F2F1EC', '#8E979F', '#3F5877', '#C2AE8A'] as const;
 const SKIN = ['#F2C6A0', '#C98E63', '#8A5A3C'] as const;
 const WHITE = '#F7F5F0';
 
@@ -38,9 +40,9 @@ function boat(k: Kit, x: number, z: number, ry: number, i: number): void {
 /** A wooden pier from the shore out to sea, with boats on both sides. */
 function pier(k: Kit, x: number, z: number, dx: number, dz: number, long: number, boats: number): void {
   const ry = Math.atan2(-dz, dx);
-  k.at(x, SEA, z, ry).as(M.wood).box(long, 0.16, 1.5, '#B98F63', long / 2, 0.85, 0);
+  k.at(x, SEA, z, ry).as(M.wood).box(long, 0.16, 1.5, '#A08463', long / 2, 0.85, 0);
   for (let i = 1; i < long; i += 3) for (const s of [-0.65, 0.65]) k.cyl(0.09, 0.09, 1.7, '#7D5E42', i, -0.6, s, 6);
-  k.as(M.wood).box(1.4, 0.16, 9, '#B98F63', long - 0.7, 0.85, 0);
+  k.as(M.wood).box(1.4, 0.16, 9, '#A08463', long - 0.7, 0.85, 0);
   k.up();
   const c = Math.cos(ry), s = Math.sin(ry);
   for (let i = 0; i < boats; i++) {
@@ -77,25 +79,27 @@ function* mainIsland(g: Ground): Generator<void, Solid> {
   }
   lighthouse(k, LIGHTHOUSE[0], heightAt(g, ...LIGHTHOUSE), LIGHTHOUSE[1]);
   for (const [x, z] of MILLS) k.cyl(0.2, 0.42, 13, '#F2F3F5', x, heightAt(g, x, z) - 0.2, z, 10).box(0.6, 0.6, 1.5, '#F2F3F5', x, heightAt(g, x, z) + 12.6, z - 0.1);
-  for (const [x, z, dx, dz, l, b] of [[44, 66, 0, 1, 22, 12], [66, 60, 0.35, 0.94, 18, 10], [-84, 70, -0.8, 0.6, 14, 6]] as const) pier(k, ...out(x, z, dx, dz), dx, dz, l, b);
+  for (const [x, z, dx, dz, l, b] of PIERS) pier(k, ...out(x, z, dx, dz), dx, dz, l, b);
   pier(k, LAKE_PIER[0], LAKE_PIER[1], 0.1, 0.99, 6, 2);
   yield;
   return k.solid();
 }
+/** Piers of the main island: from where, which way, how long, how many boats. */
+const PIERS = [[44, 66, 0, 1, 22, 12], [66, 60, 0.35, 0.94, 18, 10], [-84, 70, -0.8, 0.6, 14, 6]] as const;
 const LAKE_PIER: P2 = [2, -107.5];
 /** The venues of the main island, those close together in one mesh: what is not in the picture is not drawn. */
 /** Scenery that may stay without a name while its venue is shut. */
-const SCENERY = ['park', 'park-evening', 'beach'];
-/** What stands at a venue's place: a hidden venue leaves a town garden behind, never an empty square or a building nobody can enter. */
-export const standsAt = (id: string): string => (isVenueListed(id) || SCENERY.includes(id) ? id : id.length % 2 ? 'park' : 'park-evening');
+const SCENERY = ['park', 'beach'];
+/** What stands at a venue's place: where one is shut the centre has a block of the old town with a square, the rest of the island a garden; never a venue nobody can enter. */
+export const standsAt = (id: string): string => (id === 'park-evening' ? 'park' : isVenueListed(id) || SCENERY.includes(id) ? id : hasBlock(id) ? TOWN : 'park');
 
 export const venuesSolid = onceOn(function* (g): Generator<void, Solid[]> {
   const groups = new Map<string, Kit>();
   for (const v of g.n <= 1 ? VENUE_SPOTS : []) {
-    const key = `${Math.floor(v.x / 90)}:${Math.floor(v.z / 90)}`;
+    const key = `${Math.floor(v.x / 50)}:${Math.floor(v.z / 50)}`;
     let k = groups.get(key);
     if (!k) groups.set(key, (k = new Kit()));
-    k.at(v.x, Math.max(0, heightAt(g, v.x, v.z)) + 0.02, v.z, v.ry).put(venueSolid(standsAt(v.id))).up();
+    k.at(v.x, Math.max(0, heightAt(g, v.x, v.z)) + 0.02, v.z, v.ry).put(venueSolid(v.id, standsAt(v.id))).up();
     yield;
   }
   return [...groups.values()].map((k) => k.solid());
@@ -179,6 +183,10 @@ export function lampsOf(g: Ground): number[] {
       if (!crossing(g.n, r.street, q.x, q.z, 0.4)) at.push(q.x, q.y + 2.1, q.z);
     }
   }
+  if (g.n <= 1) for (const [x, z, dx, dz, long] of PIERS) {
+    const [px, pz] = out(x, z, dx, dz), l = Math.hypot(dx, dz);
+    for (let i = 1, side = 0.62; i < long; i += 3.4, side = -side) at.push(px + (dx * i - dz * side) / l, SEA + 3.1, pz + (dz * i + dx * side) / l);
+  }
   return at;
 }
 /** The small things one sees from near: lamps, benches, parked cars, sunshades and towels. */
@@ -207,23 +215,27 @@ function* makeDecor(g: Ground): Generator<void, Solid> {
   }
   // life on the beach
   yield;
-  const seen: P2[] = [];
-  for (let i = 0; i < 1500 && seen.length < (g.n <= 1 ? 90 : 60); i++) {
-    const x = g.x0 + r() * (g.nx - 1) * g.step, z = g.z0 + r() * (g.nz - 1) * g.step;
-    const land = landAt(g, x, z);
-    if (land < 3 || land > 7.5 || (g.n <= 1 && z < -60) || themeOf(g.n) === 'snow' || seen.some(([a, b]) => Math.hypot(a - x, b - z) < 3.4)) continue;
-    seen.push([x, z]);
-    const c = ['#E5484D', '#F2B134', '#2F9BD6', '#F7F5F0', '#2A9D8F'][seen.length % 5]!;
-    k.at(x, heightAt(g, x, z), z, r() * 6).cyl(0.04, 0.04, 1.5, WHITE, 0, 0, 0, 5).cone(1, 0.5, c, 0, 1.35, 0, 8).box(0.5, 0.12, 1.3, WHITE, 0.8, 0.02, 0.1).box(0.5, 0.05, 1.2, c, -0.9, 0.01, 0.2).up();
+  // sunshades in rows, as a beach keeps them
+  let many = 0;
+  const cold = themeOf(g.n) === 'snow', wide = (g.nx - 1) * g.step, long = (g.nz - 1) * g.step;
+  for (let z = g.z0; z < g.z0 + long && !cold && many < 170; z += 2.7) for (let x = g.x0; x < g.x0 + wide; x += 2.15) {
+    const land = landAt(g, x, z), y = heightAt(g, x, z);
+    if (land < 3.4 || land > 7.6 || y > 1.4 || (g.n <= 1 && z < -60) || noise(x * 0.045 + 3, z * 0.045) < 0.04 || r() < 0.12 || crossing(g.n, null, x, z, 1)) continue;
+    many++;
+    const c = r() < 0.55 ? '#E6D9BF' : r() < 0.5 ? '#C2604A' : '#3F8A8E';
+    k.at(x, y, z, (r() - 0.5) * 0.2);
+    k.cyl(0.03, 0.03, 1, '#D9C9AC', 0, 0, 0, 3).cone(0.8, 0.4, c, 0, 0.98, 0, 8);
+    for (const s of [-0.42, 0.42]) k.box(0.34, 0.14, 1.05, '#F1ECE0', s, 0, 0.55);
+    k.up();
   }
   return k.solid();
 }
 
 function car(k: Kit, i: number): void {
-  const c = PAINT[i % 8]!;
-  k.box(1.7, 0.34, 0.78, c, 0, 0.14, 0).box(0.95, 0.3, 0.68, c, -0.08, 0.46, 0).as(M.glass).box(0.99, 0.2, 0.6, '#4A6072', -0.08, 0.5, 0).as(M.glass).box(0.8, 0.2, 0.71, '#4A6072', -0.08, 0.5, 0);
-  for (const x of [-0.52, 0.52]) k.box(0.34, 0.3, 0.84, '#22252C', x, 0, 0);
-  k.box(0.04, 0.1, 0.62, '#FFF3C8', 0.86, 0.28, 0, { glow: 1 }).box(0.04, 0.1, 0.62, '#C62F2F', -0.86, 0.28, 0, { glow: 0.8 });
+  const c = CARS[i % 8]!;
+  k.box(1.74, 0.26, 0.74, c, 0, 0.13, 0).taper(1.7, 0.72, 1.56, 0.64, 0.09, c, 0, 0.39, 0).as(M.glass).taper(1.12, 0.66, 0.68, 0.54, 0.24, '#33424E', -0.1, 0.46, 0, -0.05).box(0.66, 0.02, 0.52, c, -0.15, 0.7, 0);
+  for (const x of [-0.54, 0.54]) k.cyl(0.16, 0.16, 0.79, '#1D1F24', x, -0.235, 0, 6, { rx: Math.PI / 2 });
+  k.box(0.03, 0.08, 0.58, '#FFF3C8', 0.87, 0.27, 0, { glow: 1 }).box(0.03, 0.08, 0.58, '#B3302C', -0.87, 0.29, 0, { glow: 0.8 });
 }
 export function carSolid(i: number): Solid {
   const k = new Kit();

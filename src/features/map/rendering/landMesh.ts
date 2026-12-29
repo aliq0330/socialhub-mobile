@@ -15,7 +15,7 @@ export interface LandMesh {
   coarse: Uint32Array;
 }
 const GRASS: Readonly<Record<Theme, readonly [string, string, string]>> = {
-  green: ['#93B470', '#7A9F5E', '#B5C684'],
+  green: ['#7E9552', '#688243', '#A39C62'],
   tropic: ['#8BB571', '#6C9E60', '#AEC985'],
   snow: ['#DCE6EE', '#C6D6E0', '#EEF4F9'],
   autumn: ['#B7A46C', '#9C9058', '#C8B27A'],

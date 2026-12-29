@@ -24,7 +24,7 @@ export function worth(cuts: readonly number[], least: number): number {
   return cuts[cuts.length - 1]!;
 }
 /** What a piece is made of. The numbers stand in the shader too (`paint.ts`). */
-export const M = { plain: 0, grass: 1, tile: 2, plaster: 3, brick: 4, wood: 5, glass: 6, asphalt: 7, pool: 8, paving: 9, leaf: 10, sand: 11, rock: 12, snow: 13, fall: 14, hedge: 15, room: 16 } as const;
+export const M = { plain: 0, grass: 1, tile: 2, plaster: 3, brick: 4, wood: 5, glass: 6, asphalt: 7, pool: 8, paving: 9, leaf: 10, sand: 11, rock: 12, snow: 13, fall: 14, hedge: 15, room: 16, cobble: 17 } as const;
 export type Stuff = (typeof M)[keyof typeof M];
 
 const srgb = (v: number): number => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -312,6 +312,28 @@ export class Kit {
     this.tri(a[0]!, a[1]!, a[2]!, b[0]!, b[1]!, b[2]!, c[0]!, c[1]!, c[2]!);
     return this;
   }
+  /** One flat piece with four corners, seen from the side they turn around counter-clockwise: windows, shutters, awnings. */
+  sheet(color: string, a: readonly number[], b: readonly number[], c: readonly number[], d: readonly number[], glow = 0): this {
+    this.begin(color, 0, 0, 0, glow ? { glow } : PLAIN);
+    this.quad(a, b, c, d);
+    return this;
+  }
+  /** An upright pane looking along +z, standing on y. */
+  pane(w: number, h: number, color: string, x = 0, y = 0, z = 0, glow = 0): this {
+    return this.sheet(color, [x - w / 2, y, z], [x + w / 2, y, z], [x + w / 2, y + h, z], [x - w / 2, y + h, z], glow);
+  }
+  /** A box whose top is smaller than its foot: cabins of cars, boats. */
+  taper(w: number, d: number, tw: number, td: number, h: number, color: string, x = 0, y = 0, z = 0, shift = 0): this {
+    this.begin(color, x, y, z, PLAIN);
+    const [a, c, e, f] = [w / 2, d / 2, tw / 2, td / 2];
+    const v = [[-a, 0, c], [a, 0, c], [shift + e, h, f], [shift - e, h, f], [-a, 0, -c], [a, 0, -c], [shift + e, h, -f], [shift - e, h, -f]];
+    this.quad(v[0]!, v[1]!, v[2]!, v[3]!);
+    this.quad(v[5]!, v[4]!, v[7]!, v[6]!);
+    this.quad(v[1]!, v[5]!, v[6]!, v[2]!);
+    this.quad(v[4]!, v[0]!, v[3]!, v[7]!);
+    this.quad(v[3]!, v[2]!, v[6]!, v[7]!);
+    return this;
+  }
   /** A box standing on y; turned pieces turn about their middle. */
   box(w: number, h: number, d: number, color: string, x = 0, y = 0, z = 0, t: Turn = PLAIN): this {
     this.begin(color, x, y + h / 2, z, t, h > 0.8 ? 0 : -1e9);
@@ -350,6 +372,37 @@ export class Kit {
     const from = this.k;
     for (let i = 0; i < b.length; i += 9) this.tri(b[i]! * r, b[i + 1]! * r, b[i + 2]! * r, b[i + 3]! * r, b[i + 4]! * r, b[i + 5]! * r, b[i + 6]! * r, b[i + 7]! * r, b[i + 8]! * r);
     this.round(from, 0, 0, 0);
+    return this;
+  }
+  /**
+   * A crown of leaves: a ball with dents and bumps, `tall` times as high as it is wide, light above and dark below. Its corners look a little to all sides, so that the
+   * light breaks on it as on leaves.
+   */
+  crown(r: number, color: string, x = 0, y = 0, z = 0, detail = 1, tall = 0.85, seed = 0): this {
+    this.begin(color, x, y, z, PLAIN);
+    const b = ballOf(detail);
+    const from = this.k;
+    const p = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < b.length; i += 9) {
+      for (let j = 0; j < 9; j += 3) {
+        const [u, v, w] = [b[i + j]!, b[i + j + 1]!, b[i + j + 2]!];
+        const k = r * (0.9 + 0.13 * Math.sin(u * 5.1 + seed + v * 3) * Math.cos(w * 4.7 - seed) + 0.1 * Math.sin(u * 11 - w * 9 + v * 10 + seed * 3));
+        p[j] = u * k;
+        p[j + 1] = v * k * tall;
+        p[j + 2] = w * k;
+      }
+      this.tri(p[0]!, p[1]!, p[2]!, p[3]!, p[4]!, p[5]!, p[6]!, p[7]!, p[8]!);
+    }
+    const hard = this.n.slice(from * 4, this.k * 4);
+    this.round(from, 0, 0, 0);
+    const [mid, high] = [this.f[3] + this.f[5] * y, this.f[5] * r * tall];
+    for (let q = from; q < this.k; q++) {
+      const up = (this.p[q * 3 + 1]! - mid) / high, light = 0.92 + 0.12 * Math.max(-1, Math.min(1, up));
+      for (let j = 0; j < 3; j++) {
+        this.c[q * 4 + j] = this.c[q * 4 + j]! * light;
+        this.n[q * 4 + j] = this.n[q * 4 + j]! * 0.62 + hard[(q - from) * 4 + j]! * 0.38;
+      }
+    }
     return this;
   }
   /** Half (or, with `half`, a quarter: open towards +z) of a ball lying on y. */
@@ -439,17 +492,17 @@ export class Kit {
     for (const [a, b, c] of earsOf(p)) this.tri(a[0], h, a[1], b[0], h, b[1], c[0], h, c[1]);
     return this;
   }
-  /** 0 round, 1 fir, 2 light, 3 in blossom, 4 palm. */
+  /** 0 round, 1 cypress, 2 light, 3 in blossom, 4 palm. */
   tree(x: number, z: number, s = 1, kind = 0, y = 0): this {
-    const leaf = ['#5E9B3C', '#3F7F4A', '#8DBB4E', '#F2A7C3', '#5FA548'][kind]!;
+    const leaf = ['#6B9440', '#4B7138', '#8BA855', '#EDB3C6', '#6E9A45'][kind]!;
     if (kind === 4) {
       this.cyl(0.09 * s, 0.16 * s, 2.5 * s, '#A98359', x, y, z, 6);
       for (let i = 0; i < 7; i++) this.at(x, y + 2.5 * s, z, i * 0.9).as(M.leaf).box(0.34 * s, 0.05 * s, 1.25 * s, leaf, 0, -0.16 * s, 0.6 * s, { rx: 0.42 }).up();
       return this;
     }
     this.cyl(0.1 * s, 0.17 * s, 0.9 * s, '#7A5B42', x, y, z, 6);
-    if (kind === 1) return this.as(M.leaf).cone(0.95 * s, 1.5 * s, leaf, x, y + 0.6 * s, z, 8).as(M.leaf).cone(0.72 * s, 1.3 * s, leaf, x, y + 1.4 * s, z, 8);
-    return this.as(M.leaf).ball(0.85 * s, leaf, x, y + 1.55 * s, z, 1).as(M.leaf).ball(0.55 * s, leaf, x + 0.5 * s, y + 1.25 * s, z + 0.25 * s, 1);
+    if (kind === 1) return this.as(M.leaf).crown(0.5 * s, leaf, x, y + 1.7 * s, z, 1, 2.9, x);
+    return this.as(M.leaf).crown(0.98 * s, leaf, x, y + 1.6 * s, z, 1, 0.86, x + z).as(M.leaf).crown(0.6 * s, leaf, x + 0.5 * s, y + 1.25 * s, z + 0.3 * s, 1, 0.85, z);
   }
 
   solid(): Solid {
