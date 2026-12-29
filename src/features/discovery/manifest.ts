@@ -9,7 +9,7 @@ export const manifest: ModuleManifest = {
   status: 'active',
   icon: 'compass-outline',
   dependencies: [],
+  optionalDependencies: ['world', 'venues', 'events', 'communities', 'friends', 'social'],
   // Each category tile only appears when its target module is available.
-  optionalDependencies: ['venues', 'events', 'games', 'communities', 'voice'],
   defaultEnabled: true,
 };

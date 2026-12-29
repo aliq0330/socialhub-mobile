@@ -8,6 +8,7 @@ import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Avatar, Button, Chip, ListGroup, ListRow, Notice, Screen, SearchField, SectionHeader, Sheet, Text, TextField } from '@/shared/components';
 
+import { NO_ROWS, useOffered } from '../hooks/offered';
 import { GameCard } from '../components/Covers';
 import { CrewBar } from '../components/CrewBar';
 import { GameShelves, ShelfChips } from '../components/GameShelves';
@@ -60,14 +61,15 @@ export function GamesHomeScreen() {
   const [searching, setSearching] = useState(false);
   const [filter, setFilter] = useState<GameFilter>(EMPTY_FILTER);
 
-  const games: readonly Listed[] = catalog.data?.length ? catalog.data : GAME_MANIFESTS;
+  const rows = useOffered<CatalogEntry>(catalog.data ?? NO_ROWS);
+  const games: readonly Listed[] = useOffered<Listed>(catalog.data?.length ? catalog.data : GAME_MANIFESTS);
   const together = games.filter((g) => !PHONE_GAMES.has(g.id));
   const quick = together.find((g) => g.maxPlayers > 1);
   // The label is earned: the game played most this week, by the server's numbers.
-  const popular = homeSections(catalog.data ?? []).popular.find((g) => !PHONE_GAMES.has(g.id))?.id;
+  const popular = homeSections(rows).popular.find((g) => !PHONE_GAMES.has(g.id))?.id;
 
   const friendGames = useMemo(() => new Set((friends.data ?? []).map((f) => f.room.gameId)), [friends.data]);
-  const found = filterGames(catalog.data ?? [], filter, (id) => {
+  const found = filterGames(rows, filter, (id) => {
     const x = gameTexts(id);
     return `${x.name} ${x.tagline} ${x.description}`;
   }, friendGames);

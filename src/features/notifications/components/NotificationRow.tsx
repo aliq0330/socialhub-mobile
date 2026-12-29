@@ -6,7 +6,7 @@ import { useTheme } from '@/core/theme';
 import { Text } from '@/shared/components';
 
 import { useNotificationText } from '../hooks/useNotificationText';
-import type { ChatNotification } from '../types';
+import type { ChatNotification } from '@/features/chat/public';
 import { NotificationFace } from './NotificationFace';
 
 interface Props {

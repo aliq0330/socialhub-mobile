@@ -9,6 +9,7 @@ export const manifest: ModuleManifest = {
   status: 'active',
   icon: 'people-outline',
   dependencies: ['account'],
+  optionalDependencies: ['venues', 'world', 'chat'],
   defaultEnabled: true,
   requires: { backend: true },
 };

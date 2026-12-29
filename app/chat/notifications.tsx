@@ -1,1 +1,1 @@
-export { ChatNotificationsScreen as default } from '@/features';
+export { NotificationsScreen as default } from '@/features';

@@ -8,8 +8,8 @@ export const manifest: ModuleManifest = {
   category: 'entertainment',
   status: 'active',
   icon: 'game-controller-outline',
-  dependencies: [],
-  optionalDependencies: ['friends', 'notifications', 'chat', 'rewards'],
+  dependencies: ['account'],
+  optionalDependencies: ['friends', 'chat', 'rewards', 'moderation', 'voice', 'avatar', 'world', 'okey'],
   defaultEnabled: true,
   requires: { backend: true },
 };

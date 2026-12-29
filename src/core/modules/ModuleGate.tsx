@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import type { ComponentType, ReactNode } from 'react';
 
-import { useFeatureDisabled } from '@/core/appGate';
 import { ROUTES } from '@/core/config';
 import { Screen } from '@/shared/components/Screen';
 import { EmptyState } from '@/shared/components/StateViews';
@@ -30,16 +29,15 @@ function describeUnavailable(moduleId: ModuleId): string {
 export function ModuleGate({ moduleId, children }: { moduleId: ModuleId; children: ReactNode }) {
   const t = useT();
   const available = useIsModuleAvailable(moduleId);
+  if (available) return <>{children}</>;
   // Remote kill switch (docs/INFRASTRUCTURE-SEAMS.md): the owner can switch a feature off for everyone without a release.
-  const switchedOff = useFeatureDisabled(moduleId);
-  if (switchedOff) {
+  if (moduleRegistry.isSwitchedOff(moduleId)) {
     return (
       <Screen scroll={false} safeTop>
         <EmptyState icon="lock-closed-outline" title={t('common.appGate.featureOffTitle')} description={t('common.appGate.featureOffBody')} />
       </Screen>
     );
   }
-  if (available) return <>{children}</>;
   return (
     <Screen scroll={false} safeTop>
       <EmptyState
@@ -54,14 +52,12 @@ export function ModuleGate({ moduleId, children }: { moduleId: ModuleId; childre
 }
 
 /**
- * HOC for a card a module adds to another screen (profile, public profile): while the remote kill switch is on for `moduleId`
- * the card is simply left out, so the screen around it keeps working.
+ * HOC for a card a module adds to another screen: while the module is not available the card is left out, so the screen around it keeps
+ * working. Contributions and extensions are filtered by the registry already; this is for cards that are placed by hand.
  */
 export function withSectionGate<P extends object>(moduleId: ModuleId, Component: ComponentType<P>): ComponentType<P> {
   function Gated(props: P) {
-    const switchedOff = useFeatureDisabled(moduleId);
-    if (switchedOff) return null;
-    return <Component {...props} />;
+    return useIsModuleAvailable(moduleId) ? <Component {...props} /> : null;
   }
   Gated.displayName = `SectionGate(${moduleId})`;
   return Gated;

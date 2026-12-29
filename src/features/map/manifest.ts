@@ -9,6 +9,6 @@ export const manifest: ModuleManifest = {
   status: 'active',
   icon: 'globe',
   dependencies: ['world', 'venues'],
-  optionalDependencies: ['homes', 'friends', 'communities', 'chat'],
+  optionalDependencies: ['avatar', 'homes', 'friends', 'communities', 'chat'],
   defaultEnabled: true,
 };

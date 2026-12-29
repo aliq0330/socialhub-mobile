@@ -20,7 +20,7 @@ Durum etiketleri: `UI_ONLY` = kod yazıldı, masaüstü tarayıcı (390 × 844, 
 | Oyun lobisi | `games/components/LobbyView.tsx` | sıcak başlık, oda kodu kutusu, 2 sütun koltuklar, kesik çizgili davet, "Nasıl oynanır", alt eylemler | Yalnız tsc |
 | Oyun sonucu | `games/components/ResultsView.tsx` | podyum, tablo, ödül satırı, alt eylemler. "9/10 doğru" sütunu yok (genel veri değil). | Yalnız tsc |
 | Sohbet | `chat/components/{MessageBubble,Composer}`, `ChatScreen` | balon köşeleri, davet kartı, yazıyor noktaları, yuvarlak gönder | Tarayıcıda görüldü (demo sohbet) |
-| Bildirimler | `chat/screens/ChatNotificationsScreen.tsx` | "Yeni" / "Daha önce" grupları. Arkadaşlık isteği kartı yok (istekler bu akışta değil). | Tarayıcıda boş durum görüldü |
+| Bildirimler | `chat/screens/NotificationsScreen.tsx` | "Yeni" / "Daha önce" grupları. Arkadaşlık isteği kartı yok (istekler bu akışta değil). | Tarayıcıda boş durum görüldü |
 | Topluluk | `communities/screens/CommunityScreen.tsx` | 168 kapak, 76 logo, düğmeler, sekmeler, kanal listesi. "Etkinlikler" sekmesi, etkinlik kutusu, üye yığını, "Davet et" yok. | Tarayıcıda görüldü (açık tema) |
 | Etkinlikler | `events/screens/EventsScreen.tsx` | 7 günlük şerit, çipler, gün grupları. Aylık/haftalık ajanda görünümü kaldırıldı. | Yalnız tsc |
 | Etkinlik ayrıntısı | `events/screens/EventDetailScreen.tsx` | koyu başlık, bilgi kartı, alt eylem çubuğu. "Gidiyorum/Belki/Gidemem" yerine mevcut katıl/ayrıl mantığı (Belki durumu yok). | Yalnız tsc |

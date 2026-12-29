@@ -20,7 +20,7 @@ export const CommunityScreen = withModuleGate(manifest.id, CommunityScreenBase);
 export const CommunityCreateScreen = withModuleGate(manifest.id, CommunityCreateScreenBase);
 export const CommunityMembersScreen = withModuleGate(manifest.id, CommunityMembersScreenBase);
 export const CommunityManageScreen = withModuleGate(manifest.id, CommunityManageScreenBase);
-export const ChannelScreen = withModuleGate(manifest.id, ChannelScreenBase);
+export const ChannelScreen = withModuleGate(manifest.id, withModuleGate('chat', ChannelScreenBase));
 export const JoinCommunityScreen = withModuleGate(manifest.id, JoinCommunityScreenBase);
 export { useCommunityImages, useDiscoverCommunities, useMyCommunities, useRecommendedCommunities } from './hooks/communityQueries';
 export type { Community, CommunityCategory } from './types';

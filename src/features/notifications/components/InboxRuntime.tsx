@@ -6,14 +6,15 @@ import { AppState } from 'react-native';
 import { ROUTES } from '@/core/config';
 import { useCurrentUserId, useUserSettings } from '@/features/account/public';
 
-import { isLookingAt, isQuietPlace, newestIncoming, staleAfter } from '../domain/inbox';
+import { useIsModuleAvailable } from '@/core/modules';
+import {
+  catchUpConversations, chatServices, ConversationFace, isLookingAt, isQuietPlace, knownConversation, newestIncoming, refreshInbox, staleAfter, syncConversations,
+  usePreview, type ChatNotification, type Conversation,
+} from '@/features/chat/public';
+
 import { notificationRoute } from '../domain/notificationView';
-import { refreshInbox } from '../hooks/chatQueries';
-import { catchUpConversations, knownConversation, syncConversations } from '../hooks/conversationSync';
 import { useNotificationText } from '../hooks/useNotificationText';
-import { chatServices } from '../services';
-import type { ChatNotification, Conversation } from '../types';
-import { ConversationFace, usePreview } from './ConversationRow';
+import { manifest } from '../manifest';
 import { InboxBanner, type BannerContent } from './InboxBanner';
 import { NotificationFace } from './NotificationFace';
 
@@ -28,6 +29,13 @@ const COALESCE_MS = 400;
  * a hint: after a reconnect and when the app comes back to the front everything is asked again.
  */
 export function InboxRuntime() {
+  const news = useIsModuleAvailable(manifest.id);
+  const chat = useIsModuleAvailable('chat');
+  return news || chat ? <Runtime newsOn={news} chatOn={chat} /> : null;
+}
+
+/** The line is one for both: with one of the two modules off, only the other's things are fetched and announced. */
+function Runtime({ newsOn, chatOn }: { newsOn: boolean; chatOn: boolean }) {
   const userId = useCurrentUserId();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -38,8 +46,8 @@ export function InboxRuntime() {
   const [arrived, setArrived] = useState<Arrived | null>(null);
 
   // The subscription lives as long as the session; what is on screen and what is switched on is read when something arrives.
-  const now = useRef({ pathname, prefs });
-  now.current = { pathname, prefs };
+  const now = useRef({ pathname, prefs, newsOn, chatOn });
+  now.current = { pathname, prefs, newsOn, chatOn };
 
   useEffect(() => {
     if (!userId || chatServices.realtime.source === 'mock') return undefined;
@@ -60,9 +68,9 @@ export function InboxRuntime() {
       const behind = away;
       away = false;
       refreshInbox(queryClient);
-      if (behind) at = await catchUpConversations(queryClient, at);
+      if (behind && now.current.chatOn) at = await catchUpConversations(queryClient, at);
       // Only the chats that were named, and not one whose row says it already (my own message, or read on this phone).
-      const stale = [...chats].filter(([id, seq]) => {
+      const stale = !now.current.chatOn ? [] : [...chats].filter(([id, seq]) => {
         const row = knownConversation(queryClient, id);
         return !row || seq === 0 || (row.lastMessageSeq ?? 0) < seq || row.unreadCount > 0;
       });
@@ -70,12 +78,12 @@ export function InboxRuntime() {
       if (!live) return undefined;
       if (AppState.currentState !== 'active' || isQuietPlace(now.current.pathname) || now.current.prefs?.push === false) return;
 
-      if (news.size > 0) {
+      if (news.size > 0 && now.current.newsOn) {
         const page = await chatServices.chat.listNotifications();
         const fresh = page.ok ? page.value.find((n) => news.has(n.id) && n.readAt === null) : undefined;
         if (live && fresh && !isLookingAt(now.current.pathname, notificationRoute(fresh), [ROUTES.chatNotifications])) return setArrived({ kind: 'notification', notification: fresh });
       }
-      if (chats.size > 0) {
+      if (chats.size > 0 && now.current.chatOn) {
         const next = newestIncoming(changed, chats, userId, shown);
         if (!live || !next) return undefined;
         shown.set(next.id, next.lastMessageSeq ?? 0);

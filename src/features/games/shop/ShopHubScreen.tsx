@@ -7,13 +7,14 @@ import { useTheme } from '@/core/theme';
 import { useEconomyLabels, useEconomyMe, useEconomyUser } from '@/features/rewards';
 import { Button, ListGroup, ListRow, NavBar, Screen, Text } from '@/shared/components';
 
+import { useOffered } from '../hooks/offered';
 import { GameCard } from '../components/Covers';
 import { SHOPS } from './catalog';
 import { VICTORIES } from './victory';
 import { ReadyMissions } from './ShopEntry';
 import { Coins } from './Coins';
 
-const GAMES = Object.keys(SHOPS);
+const GAMES = Object.keys(SHOPS).map((id) => ({ id }));
 const size = (id: string): number => SHOPS[id]!.slots.reduce((n, s) => n + Object.keys(s.items).length, 0) + Object.keys(VICTORIES[id] ?? {}).length;
 
 /** The way into every game's store: my coins, the missions waiting to be taken, the profile frames, then one bright card per game. */
@@ -23,6 +24,7 @@ export function ShopHubScreen() {
   const labels = useEconomyLabels();
   const { live } = useEconomyUser();
   const me = useEconomyMe();
+  const games = useOffered(GAMES);
   return (
     <Screen safeTop gap={14} refreshing={me.isRefetching} onRefresh={() => void me.refetch()}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -37,7 +39,7 @@ export function ShopHubScreen() {
       <Text variant="body" tone="secondary">{t('gameShop.hubLine')}</Text>
       {live ? <ReadyMissions /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {GAMES.map((id) => (
+        {games.map(({ id }) => (
           <View key={id} style={{ flexBasis: '45%', flexGrow: 1, maxWidth: '49%', flexDirection: 'row' }}>
             <GameCard gameId={id} title={labels.scope(id)} subtitle={t('gameShop.items', { count: size(id) })} onPress={() => router.push(ROUTES.gameShop(id))} />
           </View>

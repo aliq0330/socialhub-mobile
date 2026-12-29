@@ -5,21 +5,19 @@ import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
+import { chatServices, refreshInbox, useNotifications, type ChatNotification } from '@/features/chat/public';
 import { useRequestsFrom, useRespondToRequest } from '@/features/friends';
 import { ActionMenu, Button, EmptyState, ErrorState, IconButton, ListGroup, LoadingState, Notice, Screen, type MenuAction } from '@/shared/components';
 import type { ServiceResult } from '@/shared/utils';
 
 import { NotificationRow } from '../components/NotificationRow';
 import { notificationRoute } from '../domain/notificationView';
-import { refreshInbox, useNotifications } from '../hooks/chatQueries';
-import { chatServices } from '../services';
-import type { ChatNotification } from '../types';
 
 /**
  * The bell: everything the server recorded for me except direct and group messages, which live in the Messages tab.
- * Open friend requests are answered right here. Push delivery to a closed phone is not implemented (docs/CHAT-ARCHITECTURE.md).
+ * Open friend requests are answered right here. A closed phone: docs/PUSH-NOTIFICATIONS.md.
  */
-export function ChatNotificationsScreen() {
+export function NotificationsScreen() {
   const t = useT();
   const router = useRouter();
   const queryClient = useQueryClient();

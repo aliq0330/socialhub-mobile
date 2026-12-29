@@ -1,6 +1,6 @@
 // How one stored notification looks and where a tap on it leads. Pure, so it is tested without a screen.
 import { ROUTES } from '../../../core/config/routes.ts';
-import type { ChatNotification } from '../types/index.ts';
+import type { ChatNotification } from '../../chat/public.ts';
 
 /** Icon and tone of the square in front of a row; `accent` indexes `colors.accents`, `neutral` is the staff/safety grey. */
 export interface NotificationLook {

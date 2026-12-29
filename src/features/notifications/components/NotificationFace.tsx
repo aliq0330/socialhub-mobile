@@ -4,7 +4,7 @@ import { useTheme } from '@/core/theme';
 import { Avatar, Icon, IconBox } from '@/shared/components';
 
 import { notificationLook } from '../domain/notificationView';
-import type { ChatNotification } from '../types';
+import type { ChatNotification } from '@/features/chat/public';
 
 /** In front of a notification: the person who did it with a small sign of what it is, or the sign alone when nobody did it. */
 export function NotificationFace({ notification: n, size = 44 }: { notification: ChatNotification; size?: number }) {

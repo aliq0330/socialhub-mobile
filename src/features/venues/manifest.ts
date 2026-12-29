@@ -10,7 +10,6 @@ export const manifest: ModuleManifest = {
   icon: 'business-outline',
   dependencies: [],
   // Everything below enriches venues when present; none is required.
-  optionalDependencies: ['chat', 'avatar', 'friends', 'voice', 'video', 'moderation', 'notifications', 'rewards'],
   defaultEnabled: true,
   // Rooms are simulated in memory today. Real multiplayer needs Supabase Realtime;
   // 3D scenes and live audio/video need a development build later.

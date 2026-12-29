@@ -9,7 +9,7 @@ export const manifest: ModuleManifest = {
   status: 'active',
   icon: 'grid-outline',
   dependencies: [],
-  optionalDependencies: ['friends', 'moderation', 'account'],
+  optionalDependencies: ['games', 'friends', 'moderation', 'rewards'],
   defaultEnabled: true,
   requires: { backend: true },
 };

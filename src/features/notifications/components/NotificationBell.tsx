@@ -6,7 +6,7 @@ import { useT } from '@/core/i18n';
 import { HeaderOverPictureContext } from '@/core/screens/headerContext';
 import { IconButton } from '@/shared/components';
 
-import { useInboxCounts } from '../hooks/chatQueries';
+import { useInboxCounts } from '@/features/chat/public';
 
 /** Home header action: opens the notification inbox; a lime bubble counts what is unread. */
 export function NotificationBell() {
