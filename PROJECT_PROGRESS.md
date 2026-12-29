@@ -2647,7 +2647,20 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Denetim:** birim testleri, 86 yerel SQL denetimi, `tools/live/chat-games.mjs` (bu makinede iki telefon ekranı ve üç kişilik grup, gerçek veritabanı ve hakemle, koyu ve açık tema).
 - **Durum:** `BACKEND_CONNECTED`, `LOCAL_SQL_VERIFIED`, `WEB_TESTED`. **Denenmedi:** telefonda (parmak hissi, klavye ile hediye notu), gerçek kişilerle, canlı Supabase'de. Expo Go'da uygulama kapalıyken bildirim gelmez.
 
+## 10ib. İnceleme: 20 oyun tasarımı fikri ile oyunların karşılaştırması (2026-12-29, dal `claude/wizardly-dirac-jwa36p`, sahibin gönderdiği X paylaşımı; kod değişmedi)
+Kaynak: x.com/gognaa/status/2137959034422776174 (20 görsel). Belgeler ve kod aramasıyla bakıldı; hiçbir oyun çalıştırılmadı, telefonda denenmedi.
+- **Oyunlarda bulunanlar (örnek):** risk/ödül ve pes etmeden dönüş (Hırsız Polis, Ejderha Geçidi), seri (Basket Atışı: üç isabetten sonra +1), kusursuz an (Yakan Top: tutma, +50), haber veren tehlike (Ejderha Geçidi), kısa güç (Hava Hokeyi, Kafa Topu, Dev Top), daralan alan (Balon Savaşı `survival`), yolun yüzdesi (Rüzgâr Kuryeleri sonucu).
+- **Bulunamayanlar:** kendi en iyi turunun hayaleti (Racing antrenmanı, Rüzgâr Kuryeleri), gizli kestirme, geride kalana yardım, üçten birini seçme.
+- **Eksik kalanlar:** Rüzgâr Kuryeleri'nde her tekrar 4,2 sn giriş uçuşuyla başlar (`INTRO`); kaybedince en iyi deneme gösterilmez; art arda geçilen engel yalnız sayılır, ödülü yoktur.
+- **Önerilen sıra (sahibin kararı bekleniyor):** 1) hızlı tekrar + en iyi deneme çizgisi, 2) kendi hayaletin, 3) Basket Atışı'nda yükselen ses ve seri.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz altmış üçüncü kayıt)
+- **Görev:** 20 oyun tasarımı fikri ile oyunların karşılaştırması (bölüm 10ib).
+- **Önemli dosyalar:** yalnız bu dosya; kod değişmedi.
+- **Son durum:** Sahibin hangi öneriden başlanacağına karar vermesi bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz altmış ikinci kayıt)
 - **Görev:** Sohbette oyun ve hediye (bölüm 10ia).
 - **Önemli dosyalar:** `src/features/games/chat/`, `src/features/rewards/chat/`, `src/features/chat/{messageCards.ts,components/{Composer,PanelHost}.tsx}`, `supabase/migrations/20270309000000_chat_games.sql`, `tools/live/chat-games.mjs`
