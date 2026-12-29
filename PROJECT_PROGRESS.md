@@ -82,7 +82,9 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Nikâhta dans ve imza yenilenecek (2026-12-28, bölüm 10he):** `NOT_STARTED`, yalnız araştırma yapıldı; sahibin hangi dansı istediğini seçmesi bekleniyor.
 - **Durum düzeltmesi (2026-12-28, bölüm 10ha):** aşağıda "PR açık" yazan eski kayıtlardan #15, #35, #57, #105 ve #106 GitHub'da **MERGED**; eski kayıtlar silinmedi.
+- **Nikâhta iki kişilik hareketler (2026-12-28, bölüm 10hi):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; iki telefonda bir nikâh denenmesi ve CMU koşullarının kendi sayfasından okunması gerekiyor.
 - **Gönderi kartı her yerde aynı (2026-12-28, bölüm 10gk):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
 - **Kullanım koşulları (2026-12-28, bölüm 10gg):** taslak yayında; sahibin okuması, işleten adı ve iletişim adresi eklenmesi gerekiyor.
 - **"Odam" kaldırıldı, tek ev "Evim" (2026-12-28, bölüm 10gf):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda ve bir arkadaşla ev ziyareti denenmesi gerekiyor.
@@ -2465,7 +2467,31 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Görsel denetim:** web çıktısı masaüstü Chromium'da uydurma sunucu cevaplarıyla: koyu ve açık tema, fotoğrafsız ve uzun isim, evli, arkadaş, istek ve seçme sayfası, İngilizce.
 - **Doğrulanmayan:** telefonda görünüm ve hız (iki canlı avatar), iki gerçek hesapla canlı deneme. El ele ve kol omuza hareketi yok.
 
+## 10hh. Araştırma: nikâhtaki dans ve imza, iki kişilik hareketler (2026-12-28, dal `claude/modest-feynman-6gl7nd`, sahibin isteği: "iki kisinin ortak dans hareketi bizim hareket reposunda var mı ... internetten araştır ... bunlar neler yaz sonra")
+Kod değişmedi. Dosyalar indirilip iki kişinin eklem yerleri ölçüldü ve çizdirildi; uygulamanın avatarlarında henüz denenmedi.
+- **Neden kötü:** `Slow_dance` / `Slow_follow` tek kişilik 2,4 saniyelik bir rumbanın yavaşlatılmış hali ve aynası, eller kodla yerleştirilmiş. `Sign` tuş takımına şifre girme hareketi; çift masanın önünde ayakta, kalem yok, defter (`binder`, x 2.35) çiftin (x ±0.55) önünde değil.
+- **Hareket reposunda (SeedeXR) gerçekten eşli olanlar:** `gestures/affection/kissing-a-shorter-person-*` + `kissing-a-taller-person-*` (7,1 ve 3,7 sn, kareler aynı, başlar 5-10 cm'ye yaklaşıyor); `gestures/greeting/2-people-shaking-hands-part-1/2` (4,4 sn, eller 9 cm). İmza için `postures/seated/male-writing-while-seated` (5 sn). Kucakta taşıma rolleri var ama süreleri farklı. `male-partner-salsa-variation-*` yalnız erkek tarafı, kadın karşılığı yok. Vals ya da slow yok.
+- **İnternette, ücretsiz:** CMU Motion Capture (GLB kopyası Hugging Face `codepawl/cmu-mocap-glb`): 60 + 61 numaralı kişiler 15 çekim çift salsası (20-57 sn, kareler aynı; en iyi temas 08, 13, 14, 15); 18-23: kol kola, el ele yürüme, tokalaşma, çak, omza el koyma, oturanı kaldırma, içecek uzatma. Koşul (ikincil kaynaktan, CMU'nun sitesi kapalıydı: **Doğrulanması gerekiyor**): ticari üründe olur, ham veri satılamaz, kaynak yazılır.
+- **Ücretli:** MocapDancer çift dansları (vals 60 bpm 24,5 sn, romantik 86 bpm 61 sn, tangolar 47-48 $), RamsterZ Couples Anim Pack (86 hareket, 24,99 $, yalnız Unreal). Bu depo herkese açık olduğu için dönüştürülmüş dosyayı koymanın lisansa uyup uymadığı satın almadan önce sorulmalı.
+- **Ücretsiz çift valsi ya da slow bulunamadı.**
+
+## 10hi. Nikâh: kol kola giriş, gerçek imza, öpüşme ve tokalaşma, iki kişilik dans (2026-12-28, dal `claude/modest-feynman-6gl7nd`, sahibin isteği ve birleştirme onayı: "Tamam önerilerinle 4 adımı da yap ve merge et")
+Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dördü kullanıldı.
+- **Giriş:** çift kol kola yürüyor. **İmza (32 sn):** masaya oturuyorlar, defter ve kalem var, sırayla yazıyorlar, mürekkep kalemin ucundan çıkıyor, kamera sayfaya iniyor. **İlan (19 sn):** öpüşme, sonra nikâh memuru masanın arkasından gelip ikisiyle tokalaşıyor. **İlk dans (52 sn):** gerçek bir çiftin salsası, "Notanico Merengue" (CC BY 4.0) ile.
+- **Dosyalar:** `assets/avatars/pairs.glb` (2,2 MB, yalnız nikâh salonunda yüklenir), `tools/avatars/build_pairs.py`, `creator3d/engine/pairs.ts` + `pairData.ts`, `places/engine/ceremony.ts`, `world/rendering/three/register.ts`, `public/media/wedding/merengue.m4a`.
+- **Veritabanı:** `20270301000000_wedding_steps.sql` (yalnız üç adımın süresi) ve geri alma dosyası; `local_places.py` 261/261.
+- **Denenen:** gerçek salon ve avatarlarla dört çift türü (kadın-erkek iki yönde, iki kadın, iki erkek) masaüstünde çizdirildi; web derlemesi iki sanal telefonla açıldı (`tools/live/wedding.mjs`): giriş, imza, evli olma, öpüşme, tokalaşma, dans.
+- **Durum:** `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`. Telefonda **denenmedi**.
+- **Doğrulanması gerekiyor:** salsa ve kol kola yürüyüş CMU Motion Capture verisi; koşulları ikincil kaynaktan biliniyor (CMU'nun sayfası 503 verdi). Mağazaya çıkmadan CMU'nun kendi sayfasından okunmalı.
+- **Açık:** kucakta taşıma ve gerçek bir slow/vals yok (ücretsiz kaynağı bulunamadı); profilde iki kişilik hareketler kullanılmıyor.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-28 (yüz kırk dördüncü kayıt)
+- **Görev:** Nikâhta iki kişilik hareketler (bölüm 10hh, 10hi).
+- **Önemli dosyalar:** `tools/avatars/build_pairs.py`, `src/features/places/engine/ceremony.ts`, `supabase/migrations/20270301000000_wedding_steps.sql`
+- **Son durum:** yayına alınıyor; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırk üçüncü kayıt)
 - **Görev:** Profil sayfası düzeni ve iki avatarın birlikte görünmesi (bölüm 10hg).
 - **Önemli dosyalar:** `src/features/avatar/pair/`, `src/shared/components/{ProfileHero,ProfileHead,StatCell}.tsx`, `supabase/migrations/20270228000000_profile_pairs.sql`

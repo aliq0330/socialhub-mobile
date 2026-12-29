@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 
 import type { PlayerAnimation } from '@/shared/venue/emotes';
 import type { AvatarCreatorConfig } from '../../avatar/public.ts';
+import type { HeldClip } from '../engine/playerManager';
 import type { RenderState } from '../engine/worldEngine';
 import type { WorldLayout } from '../engine/types';
 
@@ -54,7 +55,21 @@ export interface CrewMember {
   z: number;
   /** Heading in radians, 0 = toward +z. */
   rot: number;
+  movement?: 'idle' | 'walk';
   animation: PlayerAnimation;
+  held?: HeldClip | null;
+}
+
+/** An open register on a table: people sign in it with a pen (`rendering/three/register.ts`). Metres; heights over the floor it stands on. */
+export interface WorldRegister {
+  /** The middle of the open book, and how high its pages are. It looks towards +z, where the signers sit. */
+  x: number;
+  y: number;
+  z: number;
+  /** The names: points from the middle of the book, as wide as the hall counts them, and how many of them are written by now. */
+  names: readonly { way: readonly (readonly [number, number])[]; drawn: number }[];
+  /** The tip of the pen, and how far it stands up in a hand: 0 it lies on the page, 1 it writes. */
+  pen: { x: number; y: number; z: number; held: number };
 }
 
 /** Points in metres, y above the floor. */
@@ -99,6 +114,7 @@ export interface WorldRendererProps {
   mood?: WorldMood | null;
   /** People of the venue who are nobody's avatar (the registrar): drawn like the others, without a name tag. */
   crew?: readonly CrewMember[];
+  register?: WorldRegister | null;
   /** A camera on a tripod instead of the one behind the player: a ceremony is shown like a film. */
   shot?: WorldShot | null;
   /** Where the buttons at the top of the screen end (pixels): no name tag is drawn above it. */

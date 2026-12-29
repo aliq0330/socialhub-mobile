@@ -7,11 +7,20 @@ people of Körebe.
 | Who | Built by | File |
 | --- | --- | --- |
 | The avatars (38 movements, six of them for weddings: `docs/PLACES.md` §7) | `tools/avatars/build_clips.py` | `assets/avatars/clips.glb` |
+| Two avatars together (kiss, handshake, salsa, arm in arm; writing at a table) | `tools/avatars/build_pairs.py` | `assets/avatars/pairs.glb` |
 | Yakan Top, both avatars (24 clips) | `tools/games/dodgeball/build_clips.py` | `assets/games/dodgeball/clips.glb` |
 | Hırsız Polis, both avatars | `tools/games/copsrobbers/build_clips.py` | `assets/games/copsrobbers/clips.glb` |
 | Körebe, girl and boy (21 clips each) | `tools/games/korebe/build_clips.py` | `assets/games/korebe/{girl,boy}_clips.glb` |
 | Hangisi Sahte?, woman and man | `tools/games/hideseek/build_clips.py` | `assets/games/hideseek/{girl,boy}_clips.glb` |
 | Ejderha Geçidi, both avatars (12 clips) | `tools/games/dragon/build_clips.py` | `assets/games/dragon/clips.glb` |
+
+## Movements for two (`build_pairs.py`, 2026-12-28)
+Two people were recorded together, so both halves have the same length and are played at the same second. Kiss, handshake and writing come from the repository above; the salsa (subjects 60 and 61, take 08) and
+walking arm in arm (subjects 20 and 21) from the **CMU Motion Capture Database**, because the repository has no dance for two and no walk for two. The tool:
+- puts each half on the man's and on the woman's body (`<Name>_lead`, `_follow`, with `.f` for the woman), so every couple works: a woman and a man, two women, two men;
+- mends lost markers, keeps the feet on the floor, and brings hands, arms and mouths together, since our bodies are not the size of the people recorded;
+- moves each half to its own start and writes the places to `creator3d/engine/pairData.ts` (`PAIR_STAND`), together with the way of the pen (`PEN_WAY`).
+The file is loaded only when a couple needs it (`AvatarRig.pairsOnce`), 2.2 MB. Look at the result: `node tools/avatars/pictures/film.mjs`. `--only <name>` builds others to look at, without shipping them.
 
 ## How a clip reaches our skeleton
 `retarget.py` reads the FBX, measures every bone's turn in the world from the clip's own T-pose and puts it on the same bone of our model. Limbs that rest in

@@ -344,7 +344,7 @@ Public-domain works; pictures released as CC0 by the Art Institute of Chicago.
 | `stoke` | [Stoke-by-Nayland](https://www.artic.edu/artworks/4758) | John Constable | 1836 | game-arcade, hotel-lobby |
 | `wave` | [Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave, from the series "Thirty-Six Views of Mount Fuji (Fugaku sanjūrokkei)"](https://www.artic.edu/artworks/24645) | Katsushika Hokusai | 1830/33 | hotel-lobby |
 
-## Music and films (20)
+## Music and films (21)
 
 The music was cut to length, levelled and coded again (`public/media/`, served by our own site); the films are streamed unchanged from the Internet Archive.
 
@@ -364,6 +364,7 @@ The music was cut to length, levelled and coded again (`public/media/`, served b
 | [Canon in D Major](https://incompetech.com/music/royalty-free/music.html#w1) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | wedding-registry-office |
 | [Court of the Queen](https://incompetech.com/music/royalty-free/music.html#w2) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | wedding-registry-office |
 | [There is Romance](https://incompetech.com/music/royalty-free/music.html#w3) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | wedding-registry-office |
+| [Notanico Merengue (cut and slowed down a little)](https://incompetech.com/music/royalty-free/music.html#w4) | Kevin MacLeod (incompetech.com) | CC BY 4.0 | wedding-registry-office |
 | [Caminandes: Llama Drama](https://caminandes.com/#caminandes-llama-drama) | Blender Foundation | CC BY 3.0 | cinema-hall |
 | [Big Buck Bunny](https://peach.blender.org/#big-buck-bunny) | Blender Foundation | CC BY 3.0 | cinema-hall |
 | [Sintel](https://sintel.org/#sintel) | Blender Foundation | CC BY 3.0 | cinema-hall |

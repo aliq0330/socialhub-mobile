@@ -5,7 +5,7 @@ import { isWalkable, nearestInteractionPoint, resolveCollisions } from './layout
 import { findSeatPath, pathNear, SEAT_REACH_FAR } from './pathfinding.ts';
 import { createPlayerState, NO_INPUT, seatToOffer, sitAt, sitDown, standUp, stepPlayer, WALK_SPEED, type MoveInput } from './movement.ts';
 import { canUseSeat, seatStates, type SeatState, type SeatUser } from './seating.ts';
-import { PlayerManager, type RenderPlayer } from './playerManager.ts';
+import { PlayerManager, type HeldClip, type RenderPlayer } from './playerManager.ts';
 import type { ControlEvent, HomeHint, JoinedRoom, PresenceMember, TransportHandlers, TransportStatus, WorldRoomService, WorldTransport } from './ports.ts';
 import { Roster } from './presence.ts';
 import { animationForMovement, PROTOCOL_VERSION, isEmotePacket } from './protocol.ts';
@@ -77,8 +77,10 @@ export interface StagePose {
   x: number;
   z: number;
   rot: number;
-  movement: 'idle' | 'walk';
+  /** Who sits is drawn on the seat that is nearest to them. */
+  movement: 'idle' | 'walk' | 'sit';
   animation?: PlayerAnimation;
+  held?: HeldClip | null;
 }
 export type Stage = (userId: string, now: number) => StagePose | null;
 
@@ -491,7 +493,7 @@ export class WorldEngine {
     const led = this.stage;
     const lead = (p: RenderPlayer): RenderPlayer => {
       const s = led?.(p.userId, t);
-      return s ? { ...p, x: s.x, z: s.z, rot: s.rot, movement: s.movement, seatId: null, animation: s.animation ?? animationForMovement(s.movement) } : p;
+      return s ? { ...p, x: s.x, z: s.z, rot: s.rot, movement: s.movement, seatId: null, animation: s.animation ?? animationForMovement(s.movement), held: s.held ?? null } : p;
     };
     return {
       self: led ? lead(self) : self,
