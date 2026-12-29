@@ -309,3 +309,23 @@ describe('the heads and the bodies the app draws (tools/avatars/heads)', () => {
     });
   }
 });
+
+describe('hands stay whole', () => {
+  for (const sex of SEXES) it(`${sex}: no garment takes a piece of a finger (the long skirts took a third of them)`, () => {
+    const file = shown[sex];
+    const { of } = readTriangleSource(file.doc.meshes[0]!.extras)!;
+    const place = file.attribute('POSITION');
+    const reach = Math.max(...Array.from({ length: place.length / 3 }, (_, v) => place[v * 3]!)); // the arms lie out to the sides
+    const dir = join(AVATARS, 'clothes');
+    for (const name of readdirSync(dir).filter((f) => f.startsWith(`${sex}_`) && f.endsWith('.glb') && !f.includes('_top_ninja'))) { // the ninja wears gloves
+      const mask = readBodyMask(open(join(dir, name)).doc.meshes[0]!.extras);
+      if (!mask) continue;
+      const bits = decodeBase64(mask.mask);
+      let gone = 0;
+      of.forEach((s, t) => {
+        if ((bits[s >> 3]! >> (s & 7)) & 1 && [0, 1, 2].every((c) => Math.abs(place[file.index[t * 3 + c]! * 3]!) > reach - 0.085)) gone += 1;
+      });
+      assert.ok(gone < 3, `${name} hides ${gone} triangles of the fingers`);
+    }
+  });
+});

@@ -2541,14 +2541,20 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 ## 10hp. Takım elbise kel kafada delik açıyordu (2026-12-29, dal `claude/awesome-fermat-ho0mrb`, sahibin telefondan bulduğu hata)
 - **Sebep:** takım elbisenin gizlediği ten listesine başın yanı (kulak, şakak) da girmişti; kulaklar omuz yüksekliğine bakmayan bir genişlik kuralına takılıyordu. PR #258'de kural genişletilince delik büyüdü. Saçlıyken görünmüyordu.
 - **Düzeltme:** kural başa uzanmıyor (`tools/avatars/modern/build.py`), takımın modeli yeniden yapıldı (altı rengi de aynı model). Yeni test on kafayı bütün üstlerle dener (ninja başlıklı olduğu için hariç); eski takımla kalıyor, yenisiyle geçiyor.
-- **Doğrulama:** `npm test` 3410/3410, `tsc`, i18n temiz; kel kafa takımla dört yönden çizilip bakıldı. Telefonda denenmedi.
-- **Bilinen:** nikâhta damat imzaya eğilince kulağının ucu ceketin yakasından görünüyor (PR #258'de "ten lekesi" sanılan yer).
+- **Doğrulama:** kel kafa takımla dört yönden çizilip bakıldı.
+
+### İmza: kalem elde, ve bakarken bulunan kıyafet hataları (aynı dal)
+- **Kalem:** imza hareketlerinde el kalemin yanından gidiyordu. Yeni araç `tools/avatars/body/pen.py` iki bedenin gerçek elini kalemin çevresine kapatıyor: başparmak ve işaret parmağı iki yanda, orta parmak altta, elin yanı sayfada; bilek, dirsek ve omuz kalemi izliyor. Kalem artık sayfanın üstünde, kenarından taşmadan duruyor.
+- **Damadın omzu:** eğilince yakada görünen ten lekesi, takımın gizlediği alan omuz eğimini de kapsayınca gitti.
+- **Gelinin parmakları:** üç uzun elbise, iki rengiyle altısı, el eteğin yanında dururken onu da "eteğin altında" sayıp parmakların bir bölümünü gizliyordu. Düzeltildi; yeni test her kıyafeti dener (ninja eldivenli olduğu için hariç), eski gelinlikle kalıyor, yenisiyle geçiyor.
+- **Gelinliğin göğsü:** astar yer yer kumaşın önüne geçip köşeli açık lekeler yapıyordu; kumaşın altına alındı. Koltuk altı kenarında çok yakından bir iki nokta kalabilir.
+- **Doğrulama:** `npm test` 3412/3412, `tsc`, i18n, lint (0 hata), stüdyo 32/32, migration denetimi temiz; tören sahnesinin içinden gelin ve damat, kalemi alırken, yazarken ve bırakırken çizilip bakıldı. `IMPLEMENTED`, telefonda denenmedi.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-29 (yüz elli birinci kayıt)
-- **Görev:** Takım elbiseyle kel kafadaki delik (bölüm 10hp).
-- **Önemli dosyalar:** `tools/avatars/modern/build.py`, `assets/avatars/clothes/male_top_groom_suit.glb`, `src/features/avatar/creator3d/__tests__/faceModels.test.ts`
-- **Son durum:** düzeltme dalda; birleştirme onayı bekliyor.
+- **Görev:** Takım elbiseyle kel kafadaki delik, imzada kalemin tutuluşu, gelinin parmakları (bölüm 10hp).
+- **Önemli dosyalar:** `tools/avatars/body/pen.py`, `assets/avatars/pairs.glb`, `tools/avatars/modern/build.py`, `assets/avatars/clothes/male_top_groom_suit.glb`, `src/features/avatar/creator3d/__tests__/faceModels.test.ts`
+- **Son durum:** sahibin birleştirme onayı var, GitHub testleri geçince birleşir. Telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz ellinci kayıt)
