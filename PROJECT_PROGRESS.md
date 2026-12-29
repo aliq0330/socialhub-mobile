@@ -2505,7 +2505,26 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Kazanç:** mekân dosyaları 59,4 MB idi, 42,2 MB oldu. Oyun hızlanmaz: telefon zaten yalnız girilen mekânı yüklüyordu.
 - **Doğrulama:** `tsc` temiz; `npm test` 3273/3273 (103 test silinen mekânlarındı); harita ve evlerin testleri geçti. Telefonda denenmedi.
 
+## 10hm. Gece kulübü, kafenin düzeyinde (2026-12-29, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği ve birleştirme onayı: "Evet gece kulübüne başla, bitirince merge et", "cafe kadar iyi olsun eksiği olmasin")
+- **Çalışanlar:** barmen (selam verir, kokteyli çalkalar, doldurur, bara koyar ya da 28 koltuğun ve ayakta masaların hepsine götürür), mekânın DJ'i (kabin boşken müziğin vuruşuna göre çalar; oyuncu gelince yerini bırakır), kapı görevlisi (gireni bir kez adıyla karşılar). Oyuncu sayılmazlar, adlarının yerinde görevleri yazar, sunucuya bir şey yazmazlar. Sırası gelen oyuncu merdivenden kabine kendisi çıkar ve DJ gibi çalar.
+- **Işık gösterisi:** zemin (3 desen), ışık duvarı (5 görüntü, biri Catpa), neonlar ve huzmeler aynı vuruşta ve DJ'in renginde; dört duman ağzı "Eller havaya" ve "Pist coştu" ile püskürtür. "Hareketi azalt" açıksa sakin; "Çok düşük" kalitede havada duran efekt yok.
+- **Ses:** pistte dolgun, barda, localarda ve kapıda boğuk (aynı şarkının aynı saniyesi, yumuşak geçiş); çalkalama, doldurma, bardak, tezahürat (CC0).
+- **Mekân:** sahneye iki yandan merdiven, ayakta masalar, kapı masası, kanat neonu, ayna, kedi neonu; ışık yeniden hesaplandı. Yerdeki halkalar bütün mekânlardan kalktı.
+- **Canlı denemede bulunup düzeltilen:** girenler kapı görevlisinin yanında beliriyor, onu görmüyordu (giriş halının başına alındı); tavandaki halka ışıkların mermerdeki yansıması yerde tırtıklı halka gibi duruyordu (mermer daha mat); locada oturunca avize kameranın önüne giriyordu (artık saydamlaşıyor).
+- **Çeviri denetimi:** iki teknik dosya (hareket adları, ekran kartı kodu) gerekçesiyle `src/core/i18n/allowlist.ts` listesine eklendi; `clubStaff.test.ts` dünya modülünün planını okuyabilsin diye modül sınırı testindeki test istisnalarına eklendi (barista testi gibi).
+- **Uzaktaki kişiler giyinik:** uzaktan sade figürle çizilenler artık kendi kıyafetlerinin renginde (`clothColours.ts`, bütün mekânlar ve evler); kabindeki DJ her mesafeden tam çizilir. Sahnedeki tek renkli ışık kişinin kendi rengini yutmuyor.
+- **Ölçü:** kulübün resimleri ekran kartında 95 MB (sınır 140), bütün mekânlar 42,6 MB (sınır 60); boğuk müzik dosyaları 6,5 MB, siteden gelir, uygulamanın içinde değil.
+- **Doğrulama:** `tsc` temiz; `npm test` 3322/3322; `i18n:check` 63/63; ESLint 0 hata; göç denetimi geçti (yeni göç yok). Canlı yerel deneme (gerçek yerel veritabanı, iki tarayıcı, `tools/live/club.mjs`) 11/11: karşılama, çalışanların sayılmaması, locaya oturma, sipariş ve getirilmesi, kalkma, DJ olma, "Eller havaya", "Pist coştu". Öteki dört mekânın görüntüsüne bakıldı. Birim testinde barmen 28 koltuğun hepsine servis yaptı.
+- **Bilinen küçük iz:** kanatların önündeki neon halka ışık hesabından sonra kaldırıldı; yerde belli belirsiz mor bir ışık izi kaldı (bir sonraki hesapta gider).
+- **Doğrulanması gerekiyor:** gerçek telefonda görüntü, kare hızı, ısınma, ses düzeyi ve iki müzik dosyasının geçişi. `DEVICE_TESTED` değil.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz kırk sekizinci kayıt)
+- **Görev:** Gece kulübü, kafenin düzeyinde (bölüm 10hm).
+- **Önemli dosyalar:** `src/features/places/{engine/clubStaff.ts,components/{clubPlace,useClubStaff,useBarista}.tsx,hooks/useClubSound.ts}`, `src/features/world/rendering/three/{danceLights.ts,venue/show.ts}`, `tools/venues/scenes/nightclub.py`, `tools/avatars/build_staff.py`, `tools/live/club.mjs`
+- **Son durum:** sahibin birleştirme onayı var; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz kırk yedinci kayıt)
 - **Görev:** Dokuz gizli mekânın silinmesi (bölüm 10hl).
 - **Önemli dosyalar:** `src/features/venues/engine/open.ts`, `src/features/world/engine/layouts/index.ts`, `tools/venues/build.mjs`, `docs/PLACES.md` §1

@@ -421,7 +421,9 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             slot.standInKey = key;
           }
 
-          const wanted = pl.isSelf || crew.has(pl.userId) || wantFull.has(pl.userId);
+          const act = pl.held || poses.has(pl.userId) || pl.movement !== 'idle' || pl.animation !== 'idle' ? null : (p.acting?.(pl, Date.now()) ?? null);
+          // whom everybody watches is complete from everywhere in the hall
+          const wanted = pl.isSelf || crew.has(pl.userId) || wantFull.has(pl.userId) || p.star === pl.userId;
           if (wanted) slot.wantedAt = now;
           else if (slot.rig && !slot.busy && now - slot.wantedAt > KEEP_MS) freeRig(slot);
 
@@ -432,7 +434,6 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             if (!nextBuild || d < nextBuild.d) nextBuild = { slot, config, d, staff: poses.has(pl.userId) };
           }
 
-          const act = pl.held || poses.has(pl.userId) || pl.movement !== 'idle' || pl.animation !== 'idle' ? null : (p.acting?.(pl, Date.now()) ?? null);
           if (act && slot.rig && slot.ready && slot.learned === 'no') {
             const s = slot;
             slot.learned = 'soon';

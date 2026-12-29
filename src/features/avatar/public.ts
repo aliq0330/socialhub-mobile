@@ -9,5 +9,8 @@ export { PAIR_SECONDS, pairPlace, type PairClipId, type PairPlace, type PairRole
 export { ARM_IN_ARM_PACE, PEN_REST, PEN_WAY, SIGNING } from './creator3d/engine/pairData.ts';
 export { AVATAR_CLIPS, type AvatarClipId } from './creator3d/engine/types.ts';
 export type { AvatarCreatorConfig, Sex as AvatarSex } from './creator3d/engine/types.ts';
+/** The colour and length of each garment, for figures seen from afar. */
+export { CLOTH_COLOURS } from './creator3d/engine/clothColours.ts';
+export { coveredBy } from './creator3d/engine/clothes.ts';
 /** Where the eyes and the head joint of a face are in the rest pose (a game draws a mask there). */
 export { landmarksFor } from './creator3d/engine/faceModels.ts';

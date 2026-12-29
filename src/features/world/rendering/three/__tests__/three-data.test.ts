@@ -45,10 +45,20 @@ describe('players drawn with their 3D avatars', () => {
   it('the far-away stand-in has the avatars\' colours (bald, peach skin, black briefs) and the avatar\'s height', () => {
     for (const sex of ['male', 'female'] as const) {
       const col = standInColors(defaultAvatarFor(sex === 'male' ? 'm' : 'f'));
-      for (const v of Object.values(col)) assert.match(v, /^#[0-9a-f]{6}$/i);
+      for (const v of Object.values(col)) if (typeof v === 'string') assert.match(v, /^#[0-9a-f]{6}$/i);
       assert.equal(avatarHeightM({ sex }), AVATAR_HEIGHT_CM[sex] / 100);
     }
     assert.ok(avatarHeightM({ sex: 'male' }) > avatarHeightM({ sex: 'female' }));
+  });
+  it('the far-away stand-in is dressed like the person: colours, sleeves, trousers, shoes, hair; a gown goes to the ground', () => {
+    const man = { ...defaultAvatarFor('m'), sex: 'male' as const, top: 'male_top_green_tee' as const, bottom: 'male_bottom_black_jeans' as const, shoes: 'male_shoes_white_sneakers' as const, hair: 'male_hair_spiky' as const };
+    const c = standInColors(man);
+    assert.deepEqual([c.sleeves, c.trousers], [1, 2]);
+    assert.equal(new Set([c.skin, c.body, c.legs, c.shoes, c.hair]).size, 5);
+    const gown = standInColors({ ...defaultAvatarFor('f'), sex: 'female', top: 'female_top_champagne_gown', bottom: undefined, shoes: undefined, hair: undefined });
+    assert.deepEqual([gown.legs, gown.trousers], [gown.body, 2]);
+    assert.notEqual(standInGeometry(1.8, false, c), standInGeometry(1.8, false, gown));
+    disposeStandIns();
   });
 });
 

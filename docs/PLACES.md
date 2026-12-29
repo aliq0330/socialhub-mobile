@@ -110,7 +110,8 @@ Three people work here, by the café's rules: the name of the job over the head,
 **What one hears** (`hooks/useClubSound.ts`, `engine/clubSound.ts`): on the floor the track in full; at the bar, in the booths and by the doors the same second of a muffled file (`public/media/club/far/`), faded into each other; shaker, pouring, glass, and a cheer when the hall goes wild. Sources: `ASSET_CREDITS.md`.
 **The place**: steps to the stage on both sides, high tables, a corner with wings of light to be photographed at, a mirror and desk at the entrance, the cat in neon. The numbers of the plan stand in `layouts/nightclub.ts`, `scenes/nightclub.py` and `clubStaff.ts`; `clubStaff.test.ts` compares them, serves all seats and walks to the decks.
 **No rings on the floor in any venue** since this day (owner's wish): seats and places are offered by the button when one is near.
-Tried on browsers with `tools/live/club.mjs`.
+**One comes in on the carpet**, so that the doorman, the floor and the stage are in the first picture. The black marble is dull enough not to draw the rings of the ceiling on the floor; the lamps over the booths fade before the camera. The DJ is drawn complete from everywhere (`star`).
+Tried with two browsers and a real database: `tools/live/club.mjs` (not on a phone).
 
 ## Not there yet
 A tournament evening in the arcade, booths for groups in the club, a whisper to the neighbour in the cinema. Not seen on a phone: see `PROJECT_PROGRESS.md` 10fz.

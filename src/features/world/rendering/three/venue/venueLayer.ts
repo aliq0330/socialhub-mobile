@@ -169,7 +169,10 @@ export function createVenueLayer(scene: THREE.Scene, renderer: THREE.WebGLRender
       const all = bright(s.fill);
       const gain = e * (all < MIN_LIGHT ? MIN_LIGHT / Math.max(all, 0.02) : all > MAX_LIGHT ? MAX_LIGHT / all : 1);
       // light that has to be lifted a lot loses part of its colour, or skin turns orange in a dark red cinema
-      const grey = Math.min(0.6, Math.max(0, 1 - all / MIN_LIGHT));
+      // and under a lamp of one pure colour (the violet stage of the club) people keep part of their own colours
+      const most = Math.max(s.fill.r, s.fill.g, s.fill.b);
+      const pure = most > 0 ? 1 - Math.min(s.fill.r, s.fill.g, s.fill.b) / most : 0;
+      const grey = Math.max(Math.min(0.6, Math.max(0, 1 - all / MIN_LIGHT)), Math.min(0.55, Math.max(0, (pure - 0.7) * 2.2)));
       const calm = (c: THREE.Color) => {
         const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
         return c.setRGB(c.r + (l - c.r) * grey, c.g + (l - c.g) * grey, c.b + (l - c.b) * grey);

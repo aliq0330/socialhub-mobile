@@ -72,7 +72,7 @@ def build(layouts):
     S.fine, S.size, S.key, S.grid, S.wb = True, 2048, .46, 1.7, .3
     S.envat = [0, 2.0, 1]
     metals(S)
-    S.mat('floor', 'marbleblack', 2.6, gloss=1, rough=.12, tint='#8d8898')
+    S.mat('floor', 'marbleblack', 2.6, gloss=.9, rough=.55, tint='#8d8898')
     S.mat('onyx', 'marblebeige', 1.3, gloss=.8, rough=.15, tint='#f0a04e')
     S.mat('dance', tint='#131218', gloss=1, rough=.05)
     S.mat('deck', 'parquetdark', 1.6, gloss=.5, rough=.25)
@@ -225,7 +225,7 @@ def build(layouts):
         S.solid_box(-12, z, .75, .75)
         S.prop('winebottles', -12.1, z + .1, i * 70, dh + .54)
         S.prop('cocktail', -11.6, z, 0, dh + .54)  # the places before the seats stay free: the bartender serves there
-        pendant(S, 'pendantring', -12, z, 2.75, 1.1, 80, AMB, ceiling=H, s=.72, spot=False)
+        pendant(S, 'pendantring', -12, z, 2.75, 1.1, 80, AMB, ceiling=H, s=.72, spot=False, hangs=True)
         S.box('wood', -X + .05, 1.75, z, .08, 2.6, 3.9)
         for q in range(9):
             S.box('brass', -X + .1, 1.75, z - 1.8 + q * .45, .03, 2.6, .02)
@@ -267,7 +267,7 @@ def build(layouts):
             if min(abs(z - q) for q in np.linspace(-6.7, 4.3, 6)) > .2:
                 S.prop('bottleset' if r.random() < .7 else 'winebottles', X - .27, z, -90 + r.uniform(-25, 25), y)
     for z in (-6.1, -4.1, -2.1, -.1, 1.9, 3.7):
-        pendant(S, 'pendantglobe', 10.2, z, 2.35, .95, 16, AMB, ceiling=H, s=.6, spot=False)
+        pendant(S, 'pendantglobe', 10.2, z, 2.35, .95, 16, AMB, ceiling=H, s=.6, spot=False, hangs=True)
     for z in (-5.15, -1.42, 1.08, 3.75):  # between the places of the stools
         S.prop('cocktail', 10.2, z, 0, 1.14)
     S.prop('register', 10.45, -3.92, 90, 1.14)
@@ -296,8 +296,6 @@ def build(layouts):
     wx = CLUB['wings']
     wings(S, wx, 1.2, -Z + .05)
     S.cyl('stone', wx, 0, -Z + .85, .62, .03, 36)
-    a = np.linspace(0, 2 * math.pi, 41)[:-1]
-    neon(S, np.stack([wx + .64 * np.sin(a), np.full(40, .02), -Z + .85 + .64 * np.cos(a)], 1), .012, VIO, 4, .16, closed=True)
     S.prop('console2', 4.75, -Z + .27, 0, solid=True)
     S.prop('goldmirror', 4.75, -Z + .05, 0, 1.25)
     for q in (-.55, .55):
@@ -327,7 +325,7 @@ def build(layouts):
         S.solid_box(s * 11.0, -13.2, .4, .4)
         S.prop('pachira', s * 12.8, -13.0, s * 60, s=1.35)
         S.solid_box(s * 12.8, -13.0, .6, .6)
-        pendant(S, 'lanternchand', cx, -11, 2.7, 1.3, 110, AMB, ceiling=H, s=.8, spot=False)
+        pendant(S, 'lanternchand', cx, -11, 2.7, 1.3, 110, AMB, ceiling=H, s=.8, spot=False, hangs=True)
         painting(S, 'nocturne' if s < 0 else 'canvas1', cx, 2.7, -Z + .02, 1.5, 0, 'brass')
         S.spot(cx, 5.2, -11.8, cx, 2.6, -Z, 60, AMB, 45, .8)
     S.cushion('l', .44), S.cushion('r', .44)

@@ -45,10 +45,14 @@ try {
 
   if (does('drink')) {
     console.log('== a drink in a booth');
-    await walk(a, -0.93, 0.37, 7);
-    await shot(a, 'club-booth-near');
+    // into the raised corner and on along it until a sofa offers itself
     const sit = a.getByRole('button', { name: 'Otur', exact: true }).last();
-    if (check('there is a seat to sit on', await seen(sit, 5000))) await sit.tap();
+    const free = () => sit.isVisible().catch(() => false);
+    await walk(a, -0.93, 0.37, 5);
+    for (let i = 0; i < 9 && !(await free()); i += 1) await walk(a, ...(i % 3 === 2 ? [0, 1] : [-1, 0.1]), 1.2);
+    await shot(a, 'club-booth-near');
+    check('there is a seat to sit on', await free());
+    await sit.tap();
     await seen(button(a, 'Ayağa kalk'), 20_000);
     await sleep(3000);
     await shot(a, 'club-seated');

@@ -162,6 +162,7 @@ export function useClubPlace(c: PlaceContext): PlaceView {
       mood: club ? { colors: LIGHTS[club.light] ?? LIGHTS[0]!, ...beatOf(club), energy: reduce ? 0.2 : burstNow ? 1 : energyOf(club), fog: club.fog, wildAt: reduce ? null : burst, handsAt: reduce ? null : hands } : null,
       crew,
       acting: staff.acting,
+      star: club?.dj?.id ?? null,
       boards: club ? [{ id: 'desk', x: DESK.x, y: 4.05, z: CLUB_DECKS.z - 0.6, title: club.dj ? t('places.club.djName', { name: club.dj.name }) : t('places.club.deskFree'), note: next > 0 ? t('places.club.waiting', { count: next }) : t('places.club.deskHint'), tone: club.dj ? 'live' : 'wait' }] : [],
       onSelectBoard: (id) => (id === BARTENDER ? (c.ghost ? undefined : setSheet('treat')) : id === 'doorman' ? undefined : setSheet('desk')),
     },

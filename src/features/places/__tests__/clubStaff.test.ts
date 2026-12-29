@@ -35,7 +35,7 @@ describe('the club: one plan', () => {
     assert.ok(scene.includes(line), line);
   });
   it('lets everybody walk up to the decks, over both flights of steps, and back', () => {
-    for (const from of [{ x: 0, z: -7.6 }, { x: -11, z: 0 }, { x: 8, z: 2 }]) {
+    for (const from of [{ x: 0, z: -9.2 }, { x: -11, z: 0 }, { x: 8, z: 2 }]) {
       const way = findPath(club, from, hall.CLUB_DECKS);
       assert.ok(way, JSON.stringify(from));
       assert.ok(findPath(club, hall.CLUB_DECKS, from));

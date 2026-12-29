@@ -63,7 +63,7 @@ The games have their own plan for old phones: `docs/GAME-PERFORMANCE.md`.
 * **No huge triangles near people:** `build.mjs` cuts every side longer than 6 m (`cutBig`, tested). A floor made of two triangles has corners right beside the camera; its depth is then so coarse on some devices that it covered the rugs 1 cm above it.
 * **Loading:** only the venue you enter is read, six files at a time, two pictures per step go to the GPU, a progress bar shows it; leaving or changing the venue frees everything. A file that cannot be read gives the plain room, never an error.
 * **Quality profiles** (`quality.ts`): `low` / `medium` / `high` now also set the pixels per point (1.5 / 2 / 3), the distance of the full meshes and how far small pieces are drawn. Automatic quality steps down as before.
-* **People far away** are one shared figure per height and pose: one draw call each (it was four).
+* **People far away** are one light figure: one draw call each (it was four), shared by everybody who wears the same. Since 2026-12-29 it is dressed like the person: colour, sleeves and trousers of each garment from `clothColours.ts` (`tools/avatars/cloth_colours.py`, run it again after adding a garment; a test asks for every one). Whom the hall watches (the DJ at the decks, `star`) is drawn complete from everywhere.
 * **App size:** all venues together were about 48 MB in the update (about 58.5 MB since 2026-12-27). Expo downloads them once with the update.
 * **Not measured on a phone:** frame rate, memory, heat and load time. First levers if it is slow: quality `low`, then fewer full meshes (`VENUE_*` in `venue/venueScene.ts`), then 256 px pictures.
 

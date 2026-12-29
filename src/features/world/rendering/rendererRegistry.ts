@@ -154,6 +154,8 @@ export interface WorldRendererProps {
   /** People of the venue who are nobody's avatar (the registrar): drawn like the others, without a name tag. */
   crew?: readonly CrewMember[];
   /** Asked for everybody who stands still, once a picture (`now` in ms of this phone's clock). */
+  /** Somebody everybody looks at from everywhere (the DJ at the decks): drawn complete however far away. */
+  star?: string | null;
   acting?: (who: { userId: string; x: number; z: number }, now: number) => Acting | null;
   register?: WorldRegister | null;
   /** A camera on a tripod instead of the one behind the player: a ceremony is shown like a film. */
