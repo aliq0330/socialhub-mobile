@@ -15,17 +15,21 @@ export interface SyncOptions {
 export const DEFAULT_SYNC: SyncOptions = { intervalMs: 250, heartbeatMs: 10_000, epsilon: 0.02 };
 /** A change others should see at once waits only this long after the last packet. */
 export const URGENT_MS = 100;
+/** Where somebody came to rest is said once more after this long: a lost last packet would leave them a metre off until the next keep-alive. */
+export const REST_AGAIN_MS = 500;
 const SHARP_TURN = 0.6;
 
 /**
  * Decides when the local state is worth sending. Pure: feed it the time and the state, get back a packet or null.
- * Standing still costs one packet per `heartbeatMs`; moving costs one per `intervalMs`.
+ * Standing still costs one packet per `heartbeatMs`, and one more after coming to rest; moving costs one per `intervalMs`.
  */
 export class MoveSender {
   readonly options: SyncOptions;
   private lastSentAt = -Infinity;
   private lastSent: MovePacket | null = null;
   private seq = 0;
+  /** The last packet said where they rest, and was not repeated yet. */
+  private again = false;
   epoch: number;
   sentCount = 0;
 
@@ -40,6 +44,7 @@ export class MoveSender {
     this.seq = 0;
     this.lastSent = null;
     this.lastSentAt = -Infinity;
+    this.again = false;
   }
 
   /** `route`: the way they walk now by themselves; everybody else draws it. */
@@ -59,7 +64,9 @@ export class MoveSender {
       next.l !== prev.l ||
       Math.abs(next.r - prev.r) > 0.05 ||
       Math.hypot(next.x - prev.x, next.z - prev.z) > this.options.epsilon;
-    if (!force && !changed && since < this.options.heartbeatMs) return null;
+    const repeat = !changed && this.again && since >= REST_AGAIN_MS;
+    if (!force && !changed && !repeat && since < this.options.heartbeatMs) return null;
+    this.again = changed && prev !== null && next.m !== 'w';
     this.seq += 1;
     this.lastSent = next;
     this.lastSentAt = now;

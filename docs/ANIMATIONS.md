@@ -26,6 +26,7 @@ The file is loaded only when a couple needs it (`AvatarRig.pairsOnce`), 2.2 MB. 
 ## Fingers and arms (2026-12-29)
 After any of the three files is built anew (`clips.glb`, `pairs.glb`, `staff.glb`): `tools/avatars/body/fingers.py --fix [--file pairs|staff]` leads every finger back to what a finger can do;
 for `clips.glb` then `body/arms.py`, which turns the arms out of the shoulder until the hands lie on the hip and not in it (the woman's own turn is the clip `<name>.a`, laid over the shared one).
+For `pairs.glb` then `tools/avatars/body/pen.py`: it closes the right hand round the pen in the four signing clips (once per built file; it reads the pen's way from `pairData.ts` and its lean from `register.ts`).
 
 ## How a clip reaches our skeleton
 `retarget.py` reads the FBX, measures every bone's turn in the world from the clip's own T-pose and puts it on the same bone of our model. Limbs that rest in
