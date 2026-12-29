@@ -1,11 +1,8 @@
-import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
-
-import { releasePlayer } from '@/features/games/public';
 
 import { CAFE_AMBIENCE, cafeSongAt, cafeSongUrl } from '../engine/cafeMusic';
 
+import { useLoop } from './useLoop';
 import { usePlaceMusic } from './usePlaceMusic';
 import { useSounds } from './useSounds';
 
@@ -30,30 +27,7 @@ export function useCafeSound(on: boolean): (name: CafeEffect) => void {
   }, [on, song]);
   usePlaceMusic(on ? cafeSongUrl(song.id) : null, song.startedAt, MUSIC);
 
-  useEffect(() => {
-    if (!on) return undefined;
-    let p: AudioPlayer | null = null;
-    try {
-      p = createAudioPlayer({ uri: CAFE_AMBIENCE.url });
-      p.loop = true;
-      p.volume = MURMUR;
-      p.play();
-    } catch {
-      /* sound is a bonus */
-    }
-    const sub = AppState.addEventListener('change', (s) => {
-      try {
-        if (s === 'active') p?.play();
-        else p?.pause();
-      } catch {
-        /* sound is a bonus */
-      }
-    });
-    return () => {
-      sub.remove();
-      releasePlayer(p);
-    };
-  }, [on]);
+  useLoop(on ? CAFE_AMBIENCE.url : null, MURMUR);
 
   return useSounds<CafeEffect>(on, EFFECTS);
 }

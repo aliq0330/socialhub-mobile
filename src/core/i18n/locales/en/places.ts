@@ -82,6 +82,32 @@ export default {
     mute: 'Turn the music off',
     unmute: 'Turn the music on',
   },
+  arcadeBar: {
+    title: 'Snack bar',
+    hello: 'Hi {{name}}! Popcorn goes well with a game.',
+    soon: '{{item}} coming up!',
+    enjoy: 'Enjoy, {{name}}, and good luck!',
+    bar: '{{name}}, your order is on the counter!',
+    mute: 'Mute the hall',
+    unmute: 'Turn the hall on',
+  },
+  cinemaBar: {
+    title: 'Snack bar',
+    hello: 'Welcome {{name}}! The popcorn is fresh.',
+    soon: '{{item}} coming up!',
+    enjoy: 'Enjoy the film, {{name}}!',
+    bar: 'Ready, {{name}}, enjoy the film!',
+  },
+  tickets: {
+    title: 'Ticket desk',
+    hello: 'Welcome {{name}}! The hall is at the back.',
+    running: 'Welcome {{name}}! {{title}} is on.',
+  },
+  host: {
+    title: 'Host',
+    hello: 'Welcome {{name}}! {{a}} and {{b}} are getting married.',
+    free: 'Welcome {{name}}! You can get married in this hall.',
+  },
   bartender: {
     title: 'Bartender',
     hello: 'Welcome {{name}}, what can I get you?',

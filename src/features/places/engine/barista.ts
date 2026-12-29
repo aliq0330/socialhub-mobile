@@ -64,7 +64,7 @@ export interface Task {
   hands: readonly Thing[];
   sound?: CounterSound;
 }
-export type CounterSound = 'cup' | 'steam' | 'shake' | 'ice' | 'pour';
+export type CounterSound = 'cup' | 'steam' | 'shake' | 'ice' | 'pour' | 'pop';
 /** The counter somebody works behind. Everything else about them is the same in every venue. */
 export interface Counter {
   /** Where they stand at first, and where they look while they work. */
