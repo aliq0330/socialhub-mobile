@@ -28,6 +28,7 @@ export { Tabs, type TabOption } from './Tabs';
 export { Check } from './Check';
 export { ListGroup, ListRow } from './ListGroup';
 export { Sheet, ActionMenu, ActionList, type MenuAction } from './Sheet';
+export { SwipeRow, type SwipeAction } from './SwipeRow';
 export { Slider } from './Slider';
 export { AvatarFigure, type FigureSex } from './AvatarFigure';
 export { SearchField } from './SearchField';

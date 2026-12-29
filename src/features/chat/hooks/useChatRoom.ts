@@ -101,12 +101,17 @@ export function useChatRoom(conversationId: string, channel = false) {
   const markRead = useCallback(() => {
     if (AppState.currentState !== 'active') return;
     const top = highestSeq(messagesRef.current);
+    if (top === null && knownConversation(queryClient, conversationId)?.markedUnread) {
+      // An empty chat with my own unread mark: opening it takes the mark off.
+      patchConversation(queryClient, conversationId, { markedUnread: false });
+      void service.markRead(conversationId, 0).then(() => refreshInbox(queryClient));
+    }
     if (top === null || top <= lastRead.current) return;
     lastRead.current = top;
     void service.markRead(conversationId, top).then((r) => {
       if (!r.ok) lastRead.current = Math.max(0, top - 1);
       else {
-        patchConversation(queryClient, conversationId, { unreadCount: 0 });
+        patchConversation(queryClient, conversationId, { unreadCount: 0, markedUnread: false });
         refreshInbox(queryClient);
       }
     });

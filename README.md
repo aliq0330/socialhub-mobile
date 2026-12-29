@@ -19,7 +19,7 @@ voice chat, avatars, 3D venues and homes, and rewards. Built with **React Native
 | --- | --- |
 | Accounts, profiles, friends | Real |
 | Posts, comments, likes, hashtags | Real (`docs/SOCIAL-POSTS.md`) |
-| Direct messages, groups, communities | Real; no push notifications (`docs/CHAT-ARCHITECTURE.md`) |
+| Direct messages, groups, communities | Real, with clearing, deleting and marking a chat as unread for oneself; no push notifications (`docs/CHAT-ARCHITECTURE.md`) |
 | Events | Real (`docs/PHASE-6-EVENTS.md`) |
 | Profile page with photo, frame and avatar; two people on one profile | Real, with a request and an answer; not seen on a phone (`docs/PROFILE-PAIRS.md`) |
 | 3D avatar creator | Real; two bodies, faces, clothes (`docs/AVATAR-CREATOR.md`) |

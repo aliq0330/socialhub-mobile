@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { useT } from '@/core/i18n';
-import { Avatar, Button, Chip, EmptyState, ErrorState, IconButton, ListGroup, ListRow, LoadingState, Screen, Sheet, Text, TextField } from '@/shared/components';
+import { Avatar, Button, Chip, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, Screen, SearchField, Sheet, Text } from '@/shared/components';
 
 import { shortWhen, useMessageKind, useMessageWords } from '../components/ConversationRow';
 import { useConversationDetail } from '../hooks/chatQueries';
@@ -61,7 +61,7 @@ export function ChatSearchScreen({ conversationId }: { conversationId: string })
 
   return (
     <Screen gap={12}>
-      <TextField label={t('messages.search.label')} placeholder={t('messages.room.searchPlaceholder')} icon="search" value={term} onChangeText={setTerm} autoCapitalize="none" autoCorrect={false} autoFocus trailing={term ? <IconButton icon="close" label={t('messages.search.clear')} onPress={() => setTerm('')} /> : undefined} />
+      <SearchField value={term} onChangeText={setTerm} placeholder={t('messages.room.searchPlaceholder')} autoFocus />
       {!active ? <Text variant="caption" tone="secondary">{t('messages.search.hint')}</Text> : null}
       {!busy && results ? <Text variant="caption" tone="secondary">{t('messages.search.count', { count: results.length })}</Text> : null}
       {busy ? <LoadingState layout="list" count={3} /> : null}

@@ -2582,7 +2582,20 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Doğrulama:** `tsc` temiz; `npm test` 3456/3456; `i18n:check` geçti; değişen klasörlerde ESLint 0 hata. Web derlemesi, örnek arkadaşlarla (geçici kopyada, sunucusuz), telefon boyutunda: beş saat, dört ev türü, baykuş ve serçeye dokunma.
 - **Denenmedi:** telefonda hiç açılmadı; akıcılık, ısınma ve seslerin kulağa gelişi bilinmiyor. `DEVICE_TESTED` değil.
 
+## 10hu. Sohbeti sil, temizle, okunmadı işaretle, engelle; satırı kaydırma; ters yazan arama kutusu (2026-12-29, dal `claude/focused-turing-912yq6`, sahibin isteği ve birleştirme onayı: "Önerilerinle hepsini yap ve merge et")
+- **İstek:** sohbetin kendisi silinemiyordu; uzun basınca sil, temizle, engelle ve okunmadı işaretle, WhatsApp'taki gibi yana kaydırma; aramada yazı sağdan sola gidiyor.
+- **Sunucu:** `20270303000000_chat_clear.sql` (+ geri alma). Silme ve temizleme yalnız yapan kişide geçerli, karşı taraf mesajları ve "görüldü"yü eskisi gibi görür. Silinen sohbet yeni mesajla, yalnız yeni mesajlarla döner.
+- **Uygulama:** `ConversationMenu`, ortak `SwipeRow` (sağa: okunmadı/okundu, sabitle; sola: diğer, arşivle), sayısız okunmadı noktası. Silme, temizleme ve engelleme önce sorar. `BACKEND_CONNECTED`.
+- **Ters yazı:** sebep kesin bulunamadı, burada tekrarlanamadı. `SearchField` artık her harfi kutuya geri yazmıyor (imleci başa atabilecek yol buydu) ve yönü soldan sağa sabit; sohbet içi arama da bu kutuyu kullanıyor. **Telefonda doğrulanması gerekiyor.**
+- **Test:** `local_chat_clear.py` 36/36, `local_lighter_lists` 89/89, `local_inbox` 51/51, `local_chat_together` 45/45, `local_message_notifications` 30/30; demo sohbetlerle tarayıcıda kaydırma, menü, temizleme, silme, arama denendi. iPhone'da denenmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz elli altıncı kayıt)
+- **Görev:** Sohbeti silme, temizleme, okunmadı işaretleme, engelleme; satırı kaydırma; arama kutusu (bölüm 10hu).
+- **Önemli dosyalar:** `supabase/migrations/20270303000000_chat_clear.sql`, `src/features/chat/{components/ConversationMenu.tsx,screens/MessagesScreen.tsx}`, `src/shared/components/{SwipeRow,SearchField}.tsx`
+- **Son durum:** sahibin birleştirme onayı var, GitHub testleri geçince birleşir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz elli beşinci kayıt)
 - **Görev:** Ana sayfadaki sokakta gerçek gündüz ve gece (bölüm 10ht).
 - **Önemli dosyalar:** `src/features/map/street/`, `src/features/map/engine/sky.ts`, `assets/street/`, `tools/street/`, `docs/HOME-STREET.md`

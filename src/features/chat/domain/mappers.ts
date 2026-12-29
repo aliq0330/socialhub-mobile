@@ -120,6 +120,7 @@ export function mapConversation(raw: unknown, now: number = Date.now()): Convers
     lastMessageSenderId: str(c.last_message_sender),
     lastMessageSenderName: str(c.last_message_sender_name),
     unreadCount: num(c.unread_count) ?? 0,
+    markedUnread: c.marked_unread === true,
     isMuted: c.is_muted === true,
     isPinned: c.is_pinned === true,
     archivedAt: str(c.archived_at),

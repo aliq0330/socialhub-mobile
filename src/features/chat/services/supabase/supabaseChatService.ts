@@ -94,6 +94,14 @@ export class SupabaseChatService implements ChatService {
     });
   }
 
+  markUnread(conversationId: string) {
+    return callVoid(this.client, 'mark_conversation_unread', { cid: conversationId });
+  }
+
+  clear(conversationId: string, remove: boolean) {
+    return callVoid(this.client, 'clear_conversation', { cid: conversationId, remove });
+  }
+
   listMessages(conversationId: string, options: ListMessagesOptions = {}) {
     return mapResult(
       call<unknown>(this.client, 'list_messages', {
