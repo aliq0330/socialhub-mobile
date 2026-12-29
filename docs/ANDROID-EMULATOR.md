@@ -24,3 +24,5 @@ The test build now switches the shrinking off. Expo Go is not affected; **a stor
 (GWP-ASan) and its walk runs past the end of Hermes' own stack. `plugins/withoutGwpAsan.js` switches this check off in our own builds (Expo Go is not affected).
 In the same run the emulated phone once restarted by itself (`kernel_panic` in the log): the places after it were reported as "the app died" although the app had no part in it.
 The walk now notices a restart (`boot_id`), waits for the phone, tries that place once more and writes the restart into the report; a second restart at the same place counts as broken. An app that dies is never tried again.
+
+**2026-12-29, run 52565045347:** start page, five venues and ten games all opened, without the special build switches for R8, and the avatars have skin instead of black (bundled pictures are copied to real files first). The person of the offline demo has no clothes chosen, so the body stands in its underwear there.

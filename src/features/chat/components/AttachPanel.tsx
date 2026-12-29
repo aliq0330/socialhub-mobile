@@ -16,14 +16,16 @@ import { LibraryImage, type LibraryPhoto } from '../services/photoLibrary';
 
 const COLUMNS = 4;
 /** Grabber and the row of kinds: the panel is only this high when there is no grid. */
-const HEAD = 128;
+const HEAD = 197;
+/** Kinds in a row; there are at most two rows. */
+const KINDS = 4;
 
 const createStyles = (t: Theme) => ({
   panel: { marginHorizontal: -10, marginTop: 4, overflow: 'hidden' as const, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: t.colors.surface },
   grabber: { alignSelf: 'center' as const, width: 40, height: 5, borderRadius: 3, marginTop: 8, marginBottom: 12, backgroundColor: t.colors.border },
-  kinds: { flexDirection: 'row' as const, gap: 8, paddingHorizontal: 14, paddingBottom: 14 },
-  kind: { flex: 1, minWidth: 0, alignItems: 'center' as const, gap: 7 },
-  kindFace: { alignSelf: 'stretch' as const, height: 60, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const },
+  kinds: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, rowGap: 12, paddingHorizontal: 10, paddingBottom: 14 },
+  kind: { width: `${100 / KINDS}%` as const, paddingHorizontal: 4, alignItems: 'center' as const, gap: 7 },
+  kindFace: { alignSelf: 'stretch' as const, height: 50, borderRadius: 20, alignItems: 'center' as const, justifyContent: 'center' as const },
   kindName: { fontSize: 12, lineHeight: 16 },
   cell: { width: `${100 / COLUMNS}%` as const, aspectRatio: 1, padding: 1.5 },
   photo: { flex: 1, borderRadius: 6, overflow: 'hidden' as const, backgroundColor: t.colors.surfaceSecondary },

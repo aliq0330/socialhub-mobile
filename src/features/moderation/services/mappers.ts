@@ -2,7 +2,7 @@
 import { REPORT_STATUSES, REPORT_TARGET_KINDS, RESTRICTION_KINDS, SECURITY_SEVERITIES, SECURITY_STATUSES } from '../domain/policy.ts';
 import type {
   AccountStatus, AdminAppeal, AdminCommunity, AdminCommunityDetail, AdminReportDetail, AdminReportRow, AdminRoom, AdminRoomDetail, AdminUserDetail,
-  AdminUserRow, AppealStatus, AppealSummary, AuditEntry, DashboardStats, DemoCounts, EconomyOverview, Evidence, HistoryEntry, ModerationActionEntry, MutedPerson, PerfSummary,
+  AdminUserRow, AppealStatus, AppealSummary, AuditEntry, DashboardStats, DemoCounts, EconomyOverview, Evidence, HistoryEntry, ModerationActionEntry, MutedPerson, PerfSummary, PlanUsage,
   MyReport, Person, ReportNote, RewardConfig, ReportReason, ReportStatus, ReportTargetKind, Restriction, RestrictionKind, SecurityEvent, SecuritySeverity, SecurityStatus,
   StaffMember, StaffRole, SubmitReportResult, UserStatus, WalletTx,
 } from '../types/index.ts';
@@ -268,6 +268,16 @@ export function mapPerf(raw: unknown): PerfSummary {
       area: a.area as string, installs: int(a.installs), ...pace(a), longestMs: int(a.ms), loadMs: int(a.load),
       chips: arr(a.chips).map(obj).map((c) => ({ chip: str(c.chip, 'unknown'), ...pace(c), level: nstr(c.level) })),
     })),
+  };
+}
+
+export function mapUsage(raw: unknown): PlanUsage {
+  const r = obj(raw);
+  return {
+    databaseBytes: num(r.database_bytes), storageBytes: num(r.storage_bytes), files: int(r.files), activeMonth: int(r.active_month), phones: int(r.phones),
+    buckets: arr(r.buckets).map(obj).map((b) => ({ name: str(b.name), files: int(b.files), bytes: num(b.bytes) })),
+    tables: arr(r.tables).map(obj).map((x) => ({ name: str(x.name), bytes: num(x.bytes) })),
+    filesCheckedAt: nstr(r.files_checked_at),
   };
 }
 

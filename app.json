@@ -54,6 +54,12 @@
           "photosPermission": "Catpa shows your photos so you can choose a profile picture and a cover photo and send photos in a chat."
         }
       ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Catpa asks for your location only when you send it to a chat."
+        }
+      ],
       "expo-asset",
       [
         "expo-localization",
@@ -79,6 +85,13 @@
       "expo-video",
       "expo-image",
       [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#7A1FE8"
+        }
+      ],
+      [
         "expo-media-library",
         {
           "photosPermission": "Catpa shows your photos so you can choose a profile picture and a cover photo and send photos in a chat.",
@@ -95,6 +108,15 @@
         {
           "microphonePermission": "Catpa uses the microphone when you talk to other players in a room and when you record a voice message.",
           "cameraPermission": "Catpa uses the camera when you take a photo or a video for a post or a chat."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": false,
+            "enableShrinkResourcesInReleaseBuilds": false
+          }
         }
       ]
     ],

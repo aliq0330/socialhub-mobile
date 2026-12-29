@@ -9,3 +9,9 @@ export { CHAT_SHARE_CARD_EXTENSION, type ChatShareCard } from './messageCards';
 export type { ChatShare } from './domain/share';
 export { ShareSheet } from './components/ShareSheet';
 export { ShareCard, SHARE_CARD_WIDTH } from './components/ShareCard';
+// The one line of messages and news (the inbox topic), for the notifications module.
+export type { ChatNotification } from './types';
+export { isLookingAt, isQuietPlace, newestIncoming, staleAfter } from './domain/inbox';
+export { refreshInbox, useInboxCounts, useNotifications } from './hooks/chatQueries';
+export { catchUpConversations, knownConversation, syncConversations } from './hooks/conversationSync';
+export { ConversationFace, useMessageWords, usePreview } from './components/ConversationRow';

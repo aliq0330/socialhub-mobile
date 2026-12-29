@@ -69,6 +69,8 @@ export interface FeatureModule {
 export type ModuleUnavailableReason =
   | { code: 'not-registered' }
   | { code: 'disabled' }
+  /** The owner switched it, or a module it needs, off for everyone (docs/INFRASTRUCTURE-SEAMS.md §1). */
+  | { code: 'switched-off' }
   | { code: 'missing-dependency'; moduleIds: ModuleId[] };
 
 export type ModuleActionResult =

@@ -9,5 +9,6 @@ export const manifest: ModuleManifest = {
   status: 'active',
   icon: 'happy-outline',
   dependencies: ['account'],
+  optionalDependencies: ['rewards'],
   defaultEnabled: true,
 };

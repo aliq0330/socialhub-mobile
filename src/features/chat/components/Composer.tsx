@@ -3,9 +3,11 @@ import { Keyboard, Platform, Pressable, ScrollView, TextInput, View } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatNumber, useT } from '@/core/i18n';
+import { useIsModuleAvailable } from '@/core/modules';
 import { Avatar, IconButton, Icon, Text, useKeyboardOpen, withFont } from '@/shared/components';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 
+import type { AttachedMessage } from '../domain/attached';
 import { completeMention, suggestMentions } from '../domain/mentions';
 import { useMediaPicker } from '../hooks/useMediaPicker';
 import { usePhotoLibrary } from '../hooks/usePhotoLibrary';
@@ -14,6 +16,7 @@ import type { PickedMedia, PickResult } from '../services/pickedFiles';
 import { openPhoto, type LibraryPhoto } from '../services/photoLibrary';
 import type { ChatMessage, ConversationMember } from '../types';
 import type { StickerId } from '../domain/stickers';
+import { AttachSheets, type AttachSheet } from './AttachSheets';
 import { AttachPanel, type AttachKind } from './AttachPanel';
 import { useMessageKind, useMessageWords } from './ConversationRow';
 import { StickerPanel } from './StickerPanel';
@@ -44,6 +47,8 @@ interface Props {
   onCancelContext(): void;
   onSendText(text: string): void;
   onSendSticker(sticker: StickerId): void;
+  onSendAttached(message: AttachedMessage): void;
+  onSendPoll: ComponentProps<typeof AttachSheets>['onPoll'];
   /** In the order they were chosen; each becomes its own message. */
   onSendFiles(files: readonly PickedMedia[]): void;
   onSubmitEdit(text: string): void;
@@ -59,7 +64,7 @@ interface Props {
 }
 
 /** Text input with reply/edit context, Catpa's stickers, the attachment panel (`AttachPanel`), the camera and voice recording. */
-export function Composer({ conversationId, people = [], disabled, disabledReason, replyTo, editing, onCancelContext, onSendText, onSendSticker, onSendFiles, onSubmitEdit, onTyping, onProblem, attachmentsEnabled, stickers, onStickers, placeholder }: Props) {
+export function Composer({ conversationId, people = [], disabled, disabledReason, replyTo, editing, onCancelContext, onSendText, onSendSticker, onSendAttached, onSendPoll, onSendFiles, onSubmitEdit, onTyping, onProblem, attachmentsEnabled, stickers, onStickers, placeholder }: Props) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const t = useT();
@@ -68,9 +73,11 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
   const [text, setText] = useState(() => drafts.get(conversationId) ?? '');
   /** `closing`: it is still going down. `instant`: it took the keyboard's place. */
   const [panel, setPanel] = useState<{ closing: boolean; instant: boolean } | null>(null);
+  const [sheet, setSheet] = useState<AttachSheet | null>(null);
   const [busy, setBusy] = useState(false);
   const closed = useCallback(() => setPanel(null), []);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const friendsOn = useIsModuleAvailable('friends');
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardOpen();
   // Over the keyboard the box needs only a little air; without it, the home bar's room.
@@ -175,11 +182,18 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
     setPanel({ closing: false, instant: keyboard || stickers });
     return Keyboard.dismiss();
   };
+  const openSheet = (which: AttachSheet) => {
+    closePanel();
+    setSheet(which);
+  };
   const kinds: AttachKind[] = [
     { key: 'photo', icon: 'images', label: t('messages.attach.photo'), color: colors.accents[1], onPress: () => void handle(picker.library) },
     { key: 'camera', icon: 'camera', label: t('messages.attach.camera'), color: colors.accents[2], onPress: () => void handle(picker.camera) },
     { key: 'file', icon: 'document', label: t('messages.attach.file'), color: colors.accents[3], onPress: () => void handle(picker.file) },
     { key: 'voice', icon: 'mic', label: t('messages.attach.voice'), color: colors.accents[4], onPress: record },
+    { key: 'place', icon: 'pin', label: t('messages.attach.place'), color: colors.accents[0], onPress: () => openSheet('place') },
+    ...(friendsOn ? [{ key: 'contact', icon: 'person' as const, label: t('messages.attach.contact'), color: colors.accents[2], onPress: () => openSheet('contact') }] : []),
+    { key: 'poll', icon: 'chart', label: t('messages.attach.poll'), color: colors.accents[1], onPress: () => openSheet('poll') },
   ];
   const toggleStickers = () => {
     setPanel(null);
@@ -245,6 +259,7 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
           <IconButton variant="solid" icon={editing ? 'check' : 'send'} disabled={!hasText} label={t('messages.room.send')} onPress={submit} />
         )}
       </View>
+      <AttachSheets open={sheet} onClose={() => setSheet(null)} onSend={onSendAttached} onPoll={onSendPoll} />
       {stickers && !editing ? <StickerPanel onPick={onSendSticker} /> : null}
       {panel && attachmentsEnabled && !editing ? <PhonePanel kinds={kinds} instant={panel.instant} closing={panel.closing} onClosed={closed} onSend={sendPhotos} onLimit={onProblem} /> : null}
     </View>

@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { useCurrentUserId } from '@/features/account/public';
 
+import { attachedIn } from '../domain/attached';
 import { applyReactionDelta, toggleMine } from '../domain/reactions';
 import { confirmedStatus, highestSeq, lowestSeq, markStatus, mergeMessages, mergeReceipts } from '../domain/messageList';
 import { roomLink } from '../domain/roomLink';
@@ -33,6 +34,7 @@ export interface SendInput {
   replyTo?: ChatMessage | null;
   mentions?: string[];
   sticker?: OutgoingMessage['sticker'];
+  meta?: OutgoingMessage['meta'];
 }
 
 /**
@@ -298,6 +300,7 @@ export function useChatRoom(conversationId: string, channel = false) {
         files: input.files,
         mentions: input.mentions,
         sticker: input.sticker ?? null,
+        meta: input.meta,
       };
       outbox.current.set(clientId, outgoing);
       stopTyping();
@@ -307,7 +310,7 @@ export function useChatRoom(conversationId: string, channel = false) {
         type: input.type, content: input.content?.trim() || null,
         replyTo: input.replyTo ? { id: input.replyTo.id, seq: input.replyTo.seq ?? 0, type: input.replyTo.type, deleted: false, content: input.replyTo.content?.slice(0, 120) ?? null, senderName: input.replyTo.sender?.displayName ?? input.replyTo.sender?.username ?? null } : null,
         attachments: (input.files ?? []).map((f, i) => ({ id: `${clientId}:${i}`, bucket: '', path: f.uri, name: f.name, mime: f.mime, size: f.size, durationMs: f.durationMs ?? null, width: f.width ?? null, height: f.height ?? null })),
-        reactions: [], createdAt: new Date().toISOString(), editedAt: null, deletedAt: null, pinnedAt: null, system: null, gameInvite: null, sticker: input.sticker ?? null, status: 'sending',
+        reactions: [], createdAt: new Date().toISOString(), editedAt: null, deletedAt: null, pinnedAt: null, system: null, gameInvite: null, sticker: input.sticker ?? null, attached: attachedIn(input.meta), status: 'sending',
       };
       apply((cur) => mergeMessages(cur, [optimistic]));
       return outgoing;
@@ -384,6 +387,16 @@ export function useChatRoom(conversationId: string, channel = false) {
     [service, apply],
   );
 
+  /** A poll is not shown before the server has it: the sheet it is written in stays open until then. */
+  const sendPoll = useCallback(
+    async (clientId: string, poll: { question: string; options: string[]; multiple: boolean }) => {
+      const result = await service.createPoll(conversationId, clientId, poll);
+      if (result.ok) apply((cur) => mergeMessages(cur, [result.value]));
+      return result;
+    },
+    [service, conversationId, apply],
+  );
+
   /** sending / failed are local; for my confirmed messages the other members' pointers decide sent/delivered/read. */
   const statusOf = useCallback(
     (message: ChatMessage): DeliveryStatus => {
@@ -402,6 +415,6 @@ export function useChatRoom(conversationId: string, channel = false) {
   return {
     userId,
     messages, load, loadError, hasMore, loadingMore, connection, typers, errors,
-    reload: loadFirstPage, loadOlder, send, sendAll, retry, discard, edit, remove, react, pin, notifyTyping, statusOf, markRead,
+    reload: loadFirstPage, loadOlder, send, sendAll, sendPoll, retry, discard, edit, remove, react, pin, notifyTyping, statusOf, markRead,
   };
 }

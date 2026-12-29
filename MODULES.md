@@ -32,6 +32,9 @@ export const manifest: ModuleManifest = {
 };
 ```
 
+`dependencies` and `optionalDependencies` name **every** module whose public entry points are imported; a test compares them with the code (RULES.md A.14).
+A module switched off from afar (`docs/INFRASTRUCTURE-SEAMS.md` §1) closes the modules that need it and everything it puts into other screens.
+
 ## Registry API (`moduleRegistry`)
 
 | Method | Purpose |

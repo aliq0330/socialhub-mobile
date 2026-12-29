@@ -43,14 +43,12 @@ jobs:
       - name: Migration files (names, rollbacks, RLS, no secrets)
         run: node tools/check-migrations.mjs
       - name: Expo dependency check (informational)
-        # Known, pre-existing: four patch versions behind the SDK's recommendation (docs/KNOWN_LIMITATIONS.md). Reported, not blocking,
-        # until the owner decides to take the patch updates (they change native code, so they need a phone test).
+        # Reported, not blocking: a new patch version of a package must not stop a change that has nothing to do with it.
         continue-on-error: true
         run: npx expo-doctor
 
   database:
-    # The Phase 9 and Phase 10 migrations on a throwaway Postgres with every earlier migration applied first, then rolled back and
-    # re-applied. Never touches a Supabase project.
+    # Every check of supabase/verification that needs no real project, on a throwaway Postgres (its README.md lists them). Never touches a Supabase project.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -61,54 +59,12 @@ jobs:
           echo "Using $PGBIN"
           sudo -u postgres "$PGBIN/initdb" -D /tmp/pgdata -A trust -U postgres
           sudo -u postgres "$PGBIN/pg_ctl" -D /tmp/pgdata -o "-p 5544 -k /tmp -c listen_addresses=''" -l /tmp/pg.log start
-      - name: Phase 9 trust and safety
-        run: createdb -h /tmp -p 5544 -U postgres ts && python3 supabase/verification/local_trust_safety.py ts
-      - name: Phase 10 release (account deletion, analytics, error reports)
-        run: createdb -h /tmp -p 5544 -U postgres rel && python3 supabase/verification/local_release_phase10.py rel
-      - name: Profile frames and gifts
-        run: createdb -h /tmp -p 5544 -U postgres fg && python3 supabase/verification/local_frames_gifts.py fg
-      - name: Message notifications (reactions, answers, reading clears the bell)
-        run: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 mn && python3 supabase/verification/local_message_notifications.py mn
-      - name: Game stores (missions, items and rewards of every game)
-        run: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 gs && python3 supabase/verification/local_game_stores.py gs
-      - name: Store offers (the deal of the day and the set in one purchase)
-        run: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 so && python3 supabase/verification/local_store_offers.py so
-      - name: Chips of the games and the coin balance
-        run: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 gc && python3 supabase/verification/local_game_chips.py gc
-      - name: Live hints of the database through the relay
-        run: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 lh && python3 supabase/verification/local_live_hints.py lh
-      - name: Wind Couriers on a local database
-        run: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 wc && python3 supabase/verification/local_wind_couriers.py wc
-      - name: Venues (rooms for coins, tables, club, cinema, YouTube, weddings)
-        run: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 pl && python3 supabase/verification/local_places.py pl
-      # reads the app's map layout with Node, which must run TypeScript files
+      # some checks run the app's own TypeScript
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Homes, land with knocking, apartment buildings, the inbox
-        run: |
-          for x in ho:homes la:land bu:buildings mo:moving le:leaving ib:inbox; do createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 "${x%%:*}"; done
-          python3 supabase/verification/local_homes.py ho
-          python3 supabase/verification/local_land.py la
-          python3 supabase/verification/local_buildings.py bu
-          python3 supabase/verification/local_moving.py mo
-          python3 supabase/verification/local_leaving.py le
-          python3 supabase/verification/local_inbox.py ib
-      - name: The street of the Home tab
-        run: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 hs && python3 supabase/verification/local_home_street.py hs
-      - name: How smoothly the games run (every migration in order, then who sees which sums)
-        run: |
-          createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 perf
-          node supabase/verification/local_referee.mjs perf none
-          node supabase/verification/local_perf_by_game.mjs perf
-      - name: Rooms people run themselves (seats, helpers, spectators, the group's chat and voice)
-        run: |
-          createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 hr
-          node supabase/verification/local_referee.mjs hr none
-          node supabase/verification/local_hosted_rooms.mjs hr
-          createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 lc
-          node supabase/verification/local_referee.mjs lc none
-          node supabase/verification/local_leave_or_close.mjs lc
+      - name: Every local check of the database, side by side
+        run: node supabase/verification/run_all.mjs
 
   export:
     # The JavaScript bundles Expo Go / EAS Update would load, for both phones. Output stays in the runner's temp folder.

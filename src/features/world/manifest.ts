@@ -8,9 +8,9 @@ export const manifest: ModuleManifest = {
   category: 'realtime',
   status: 'active',
   icon: 'globe-outline',
-  dependencies: ['venues'],
+  dependencies: ['venues', 'account'],
+  optionalDependencies: ['avatar', 'friends', 'chat', 'moderation', 'games', 'voice', 'rewards'],
   // Enrich the world when present; none is required.
-  optionalDependencies: ['account', 'avatar', 'friends', 'chat', 'moderation', 'notifications', 'games'],
   defaultEnabled: true,
   // Real rooms need Supabase (database + Realtime). Without it the app shows a clearly labelled simulated demo.
   requires: { backend: true },

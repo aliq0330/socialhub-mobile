@@ -161,3 +161,36 @@ describe('ModuleRegistry', () => {
     assert.deepEqual(r.getExtensions<string>('host.things'), ['b1']);
   });
 });
+
+describe('ModuleRegistry: switched off remotely', () => {
+  it('closes the module and everything that requires it, contributions and extensions included, and gives them back', () => {
+    const Dummy = () => null;
+    const r = new ModuleRegistry();
+    r.register(mod('venues'));
+    r.register({ ...mod('world', ['venues']), contributions: { homeHero: [{ id: 'w', order: 0, component: Dummy }] } });
+    r.register({ ...mod('map', ['world']), extensions: { point: ['m'] } });
+    r.register(mod('chat'));
+    r.setSwitchedOff(['venues']);
+    assert.deepEqual(['venues', 'world', 'map', 'chat'].map((id) => r.isAvailable(id)), [false, false, false, true]);
+    assert.deepEqual(r.getUnavailableReason('map'), { code: 'switched-off' });
+    assert.deepEqual(r.getContributions('homeHero'), []);
+    assert.deepEqual(r.getExtensions('point'), []);
+    // the person's own choice is untouched
+    assert.equal(r.isEnabled('venues'), true);
+    r.disable('map');
+    r.setSwitchedOff([]);
+    assert.equal(r.isAvailable('world'), true);
+    assert.deepEqual(r.getUnavailableReason('map'), { code: 'disabled' });
+  });
+
+  it('tells subscribers once per real change, also for a locked module; unknown ids are harmless', () => {
+    const r = new ModuleRegistry();
+    r.register({ manifest: { ...mod('feed').manifest, locked: true } });
+    let calls = 0;
+    r.subscribe(() => { calls += 1; });
+    r.setSwitchedOff(['feed', 'nothing']);
+    r.setSwitchedOff(['nothing', 'feed']);
+    assert.equal(calls, 1);
+    assert.equal(r.isAvailable('feed'), false);
+  });
+});

@@ -9,6 +9,7 @@ export const manifest: ModuleManifest = {
   status: 'preview',
   icon: 'mic-outline',
   dependencies: [],
+  optionalDependencies: ['moderation'],
   defaultEnabled: true,
   // Live audio needs WebRTC, which Expo Go does not ship. There the voice button is hidden.
   requires: { backend: true, nativeBuild: true },

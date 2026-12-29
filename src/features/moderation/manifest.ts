@@ -9,7 +9,7 @@ export const manifest: ModuleManifest = {
   status: 'active',
   icon: 'shield-checkmark-outline',
   dependencies: ['account'],
-  optionalDependencies: ['friends', 'chat', 'communities', 'rewards'],
+  optionalDependencies: ['friends'],
   defaultEnabled: true,
   locked: true,
   requires: { backend: true },

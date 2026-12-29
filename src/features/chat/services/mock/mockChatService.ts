@@ -3,6 +3,7 @@ import type { Page } from '../../../../shared/paging/pages.ts';
 import { belongsIn, compareConversations } from '../../domain/conversationList.ts';
 import { chatError } from '../../errors.ts';
 import { toggleMine } from '../../domain/reactions.ts';
+import { attachedIn, type Poll } from '../../domain/attached.ts';
 import { validateOutgoing } from '../../domain/validation.ts';
 import type { AttachmentService, ChatService, ConversationRealtimeHandlers, ConversationSubscription, RealtimeService } from '../chatService.ts';
 import type { ChatMessage, Conversation, ConversationChanges, ConversationCursor, ConversationDetail, ConversationFilter, ConversationView, InvitePreview, MessagePage, OutgoingMessage, SharedKind } from '../../types/index.ts';
@@ -24,7 +25,7 @@ function seed(): { conversations: DemoConversation[]; messages: Map<string, Chat
   const person = (id: string, name: string) => ({ id, username: id.replace('demo-', ''), displayName: name, avatarUrl: null });
   const mk = (id: string, cid: string, seq: number, senderId: string, name: string, content: string, ago: number): ChatMessage => ({
     id, clientId: id, seq, conversationId: cid, sender: person(senderId, name), type: 'text', content, replyTo: null, attachments: [], reactions: [],
-    createdAt: hoursAgo(ago), editedAt: null, deletedAt: null, pinnedAt: null, system: null, gameInvite: null, sticker: null, status: 'sent',
+    createdAt: hoursAgo(ago), editedAt: null, deletedAt: null, pinnedAt: null, system: null, gameInvite: null, sticker: null, attached: null, status: 'sent',
   });
   const base = { avatarUrl: null, avatarPath: null, lastMessageType: 'text' as const, isMuted: false, isPinned: false, archivedAt: null, blocked: false, myRole: null };
   const messages = new Map<string, ChatMessage[]>([
@@ -110,7 +111,7 @@ export class MockChatService implements ChatService {
     const m: ChatMessage = {
       id: message.clientId, clientId: message.clientId, seq: this.nextSeq++, conversationId: message.conversationId,
       sender: { id: DEMO_ME, username: 'you', displayName: 'You', avatarUrl: null }, type: 'text', content: message.content?.trim() ?? '',
-      replyTo: null, attachments: [], reactions: [], createdAt: new Date().toISOString(), editedAt: null, deletedAt: null, pinnedAt: null, system: null, gameInvite: null, sticker: message.sticker ?? null, status: 'sent',
+      replyTo: null, attachments: [], reactions: [], createdAt: new Date().toISOString(), editedAt: null, deletedAt: null, pinnedAt: null, system: null, gameInvite: null, sticker: message.sticker ?? null, attached: attachedIn(message.meta), status: 'sent',
     };
     this.messages.set(message.conversationId, [...list, m]);
     const c = this.conversations.find((x) => x.id === message.conversationId);
@@ -147,6 +148,22 @@ export class MockChatService implements ChatService {
     if (!m) return fail('not_found', chatError('not_found').message);
     m.reactions = toggleMine(m.reactions, emoji);
     return ok(m.reactions.some((r) => r.emoji === emoji && r.mine));
+  }
+
+  async createPoll(): Promise<ServiceResult<ChatMessage>> {
+    return this.unavailable();
+  }
+
+  async poll(): Promise<ServiceResult<Poll>> {
+    return this.unavailable();
+  }
+
+  async votePoll(): Promise<ServiceResult<Poll>> {
+    return this.unavailable();
+  }
+
+  async closePoll(): Promise<ServiceResult<Poll>> {
+    return this.unavailable();
   }
 
   async pin(messageId: string, pinned: boolean): Promise<ServiceResult<true>> {

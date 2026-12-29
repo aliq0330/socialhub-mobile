@@ -6,16 +6,17 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
+import { useIsModuleAvailable } from '@/core/modules';
 import { can } from '@/features/chat/public';
 import { Avatar, ErrorState, IconButton, ListGroup, ListRow, LoadingState, LoadMore, Notice, Screen, StatCell, Toggle } from '@/shared/components';
 import { usePaged } from '@/shared/paging';
 import { confirmAction } from '@/shared/utils/dialog';
 
-import { ChannelsSheet, EditCommunitySheet, ReportsSheet, RolesSheet, type Run } from '../components/ManageSheets';
+import { ChannelsSheet, EditCommunitySheet, InviteFriendsSheet, ReportsSheet, RolesSheet, type Run } from '../components/ManageSheets';
 import { communityKeys, unwrap, useCommunity, useCommunityChannels, useCommunityImages } from '../hooks/communityQueries';
 import { communityService } from '../services';
 
-type Open = 'edit' | 'channels' | 'roles' | 'reports' | null;
+type Open = 'edit' | 'channels' | 'roles' | 'reports' | 'invite' | null;
 
 /** Requests, settings, channels, roles with invite links, reports and closing. Each row shows only for roles that may. */
 export function CommunityManageScreen({ communityId }: { communityId: string }) {
@@ -32,6 +33,7 @@ export function CommunityManageScreen({ communityId }: { communityId: string }) 
   const canInvites = can('community', role, 'manage_invites');
   const canReports = can('community', role, 'view_reports');
 
+  const friendsOn = useIsModuleAvailable('friends');
   const [open, setOpen] = useState<Open>(null);
   const counts = useQuery({ queryKey: [...communityKeys.all, 'waiting', communityId], enabled: canRequests || canReports, queryFn: async () => unwrap(await communityService.waiting(communityId)) });
   const requests = usePaged({ queryKey: communityKeys.requests(communityId), enabled: canRequests, load: (at) => communityService.listRequests(communityId, at), idOf: (r) => r.id });
@@ -112,6 +114,7 @@ export function CommunityManageScreen({ communityId }: { communityId: string }) 
         <ListGroup>
           {canSettings ? <ListRow icon="pen" title={t('communities.manage.edit')} onPress={() => setOpen('edit')} /> : null}
           {canChannels ? <ListRow icon="messages" title={t('communities.manage.channels')} subtitle={t('communities.manage.channelCount', { count: channelCount })} onPress={() => setOpen('channels')} /> : null}
+          {canInvites && friendsOn ? <ListRow icon="people" title={t('communities.manage.inviteFriends')} onPress={() => setOpen('invite')} /> : null}
           {canInvites || canSettings ? <ListRow icon="shield" title={t('communities.manage.roles')} onPress={() => setOpen('roles')} /> : null}
           {canSettings ? (
             <ListRow
@@ -163,6 +166,7 @@ export function CommunityManageScreen({ communityId }: { communityId: string }) 
         run={run}
         onDelete={(ch) => { setOpen(null); ask(t('communities.manage.deleteChannelTitle'), t('communities.manage.deleteChannelText'), () => void run(communityService.deleteChannel(ch.id))); }}
       />
+      <InviteFriendsSheet visible={open === 'invite'} communityId={c.id} onClose={() => setOpen(null)} />
       <RolesSheet
         visible={open === 'roles'}
         invites={invites}

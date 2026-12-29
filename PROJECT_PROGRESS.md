@@ -2582,7 +2582,42 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Doğrulama:** `tsc` temiz; `npm test` 3456/3456; `i18n:check` geçti; değişen klasörlerde ESLint 0 hata. Web derlemesi, örnek arkadaşlarla (geçici kopyada, sunucusuz), telefon boyutunda: beş saat, dört ev türü, baykuş ve serçeye dokunma.
 - **Denenmedi:** telefonda hiç açılmadı; akıcılık, ısınma ve seslerin kulağa gelişi bilinmiyor. `DEVICE_TESTED` değil.
 
+## 10hu. İnceleme: modüler sistem ve bütün modüller (2026-12-29, dal `claude/sweet-meitner-w4l2g3`, sahibin isteği: "Modüler sistemimiz tam mı eksik hata var mı her modülü de ayrı ayrı incele"; kod değişmedi)
+- **Sağlam:** 20 modülün hepsi kayıtlı, eksik ya da döngüsel zorunlu bağımlılık yok, hiçbir modül ötekinin içine uzanmıyor.
+- **Bulunan 1, uzaktan kapatma anahtarı yarım:** `useFeatureDisabled` yalnız `ModuleGate`, `withSectionGate` ve avatar yönlendirmesinde okunuyor. Web'de anahtar çevrilerek görüldü: `map` ve `venues` kapatılınca hiçbir şey değişmiyor; `world` kapalıyken harita ve Keşfet'teki mekânlar duruyor; `events` ve `games` kapalıyken Ana sayfadaki bölümleri duruyor. Kodda: `voice`, `okey` ve mekân içerikleri (`WORLD_PLACES_EXTENSION`) anahtarı hiç okumuyor. `docs/INFRASTRUCTURE-SEAMS.md` §1 ve RULES.md A.13.4 `voice` ve `venues` için "yapıldı" diyor: doğru değil.
+- **Bulunan 2, bildirilmeyen bağımlılıklar:** 14 modül, manifestinde yazmadığı bir modülü kullanıyor (`games`: account, moderation, voice, avatar, world, okey; `social`: moderation, venues, chat, account ...). Bunu denetleyen test yok. Dokuz modül (okey, moderation, voice, world, friends, chat, games, rewards, avatar) içe aktarmada tek bir döngü.
+- **Bulunan 3, etkisiz düğme:** Ayarlar > Özellikler'de `okey` kapatılınca Okey oyunu kapanmıyor.
+- **Bulunan 4, bildirimler sohbete bağlı:** zil ve bildirim sayfası `chat` modülünde; sohbet (ya da arkadaşlar) kapanınca ev, nikâh, oyun daveti bildirimleri de görünmez olur. `notifications` modülü iskelet; 45 türlük metin listesini uygulama kullanmıyor, sohbetin kendi listesi kullanılıyor.
+- **Doğrulama:** `tsc` temiz; `npm test` kapsamı 3420/3420 + stüdyo testleri; `i18n:check` ve göç denetimi geçti; ESLint (`src`, `app`) 0 hata, 748 uyarı; CI'da olmayan 14 SQL betiği yerel Postgres 16'da 1855/1855; tüm göçlerden sonra 170 tablonun hepsinde RLS açık, SECURITY DEFINER fonksiyonların hepsinde `search_path` var, anon yalnız 3 fonksiyonu çalıştırabiliyor. Web derlemesi demo kipinde 37 ekranda konsol hatası vermedi. Canlı sunucular (oda, oyun, okey, masa, ses) yanıt verdi.
+- **Doğrulanmayan:** canlı veritabanının içi (yönetim erişimi yok), girişli hesapla ekranlar, telefon. 34 yerel SQL betiği CI'da çalışmıyor.
+- **Açık:** düzeltmeler sahibin onayını bekliyor.
+
+## 10hv. Sahibin "kalanların hepsini yap" isteği: modüller, sunucu işleri, sohbet kartları, mekân görevlileri (2026-12-29, dal `claude/sweet-meitner-w4l2g3`)
+- **Modüller (`CODE_COMPLETE`):** her modül uzaktan kapatılabiliyor, kapanan modül ona muhtaç olanları da kapatıyor; bağımlılık listeleri tam ve testle korunuyor (RULES.md A.14); Okey anahtarı oyunu kapatıyor; zil ve bildirim sayfası `notifications` modülünde; video arayüzü gizli. Kalan: içe aktarma döngüsü (acil değil, davranışı bozmuyor).
+- **Android:** gömülü resimler gerçek dosyaya kopyalanıyor (`bundledFile.ts`), R8 küçültmesi kapalı, paketler güncel. Öykünücü çalıştırması 52565045347: 16 yerin 16'sı açıldı, avatarların teni doğru (resimlere bakıldı).
+- **Sunucu işleri (`docs/SERVER-JOBS.md`):** telefon bildirimi, alındı denetimi, sahipsiz gönderi dosyalarını silme, ücretsiz plan kullanım ekranı. Canlıda denenmedi; bildirim için sahibin Firebase dosyası ve Apple hesabı gerekir (`docs/PUSH-NOTIFICATIONS.md`).
+- **Sohbet:** konum, kişi, anket. **Topluluk:** devretme, kanal sırası ve düzenleme, arkadaş davet etme. **Oyun odası:** "Odayı bildir".
+- **Mekânlar (`docs/PLACES.md` §12):** oyun salonunda büfe görevlisi (masaya getirir), sinemada büfe ve gişe, nikâhta karşılama görevlisi; kendi ürettiğimiz salon ve mısır sesi. Tarayıcı denemesi iki hata buldu, düzeltildi: karşılama görevlisi girenin arkasında kalıyordu, gişe duvarın ardından selam veriyordu.
+- **Veritabanı denetimleri:** `run_all.mjs` hepsini yan yana koşuyor, CI'da.
+- **Mağaza ve deneme listeleri:** `docs/STORE.md`, `docs/PHONE-CHECK.md`; `eas.json` production derlemesi arka ucun açık adresini taşıyor; gizlilik metnine konum ve bildirim yolu eklendi.
+- **Sesli sohbet:** kod ve belge gözden geçirildi, yeni hata bulunmadı; telefonda denenmedi.
+- **Doğrulama:** `main` birleştirildikten sonra: `tsc` temiz; testler 2066 + 1407 = 3473, 0 başarısız; `i18n:check` 70/70; göç denetimi geçti (95); web derlemesi ve 37 ekranlık demo gezintisi hatasız; kapatma anahtarı üç birleşimle denendi. Birleştirmeden önce: ESLint 0 hata, 779 uyarı; stüdyo 32/32; beş sunucunun tip denetimi temiz; bütün yerel SQL denetimleri tek çalıştırmada geçti. Gerçek veritabanıyla tarayıcı denemesi (`tools/live/staff.mjs`): üç mekân geçti.
+- **Doğrulanmayan:** gerçek telefon (hiçbir özellik `DEVICE_TESTED` değil), canlı veritabanı (göçler birleştirmeyle gider), gerçek bildirim, girişli iki kişiyle canlı sohbet kartları.
+- **Sahibin işleri:** telefon denemesi, Apple / Google / Firebase hesapları, işletici adı ve iletişim adresi, avukat, ücretli plan kararı.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz elli yedinci kayıt)
+- **Görev:** İncelemede bulunanların hepsini tamamlamak (bölüm 10hv).
+- **Önemli dosyalar:** `src/core/modules/`, `src/features/{notifications/phone,chat,places,moderation}`, `supabase/functions/server-jobs/`, `supabase/migrations/2027030{3,4}000000_*.sql`, `supabase/verification/run_all.mjs`
+- **Son durum:** PR açıldı, sahibin birleştirme onayı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-29 (yüz elli altıncı kayıt)
+- **Görev:** Modüler sistemin ve bütün modüllerin incelenmesi (bölüm 10hu).
+- **Önemli dosyalar:** yalnız bu dosya; kod değişmedi.
+- **Son durum:** bulgular yazıldı, düzeltme için sahibin onayı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz elli beşinci kayıt)
 - **Görev:** Ana sayfadaki sokakta gerçek gündüz ve gece (bölüm 10ht).
 - **Önemli dosyalar:** `src/features/map/street/`, `src/features/map/engine/sky.ts`, `assets/street/`, `tools/street/`, `docs/HOME-STREET.md`

@@ -116,5 +116,13 @@ Tried with two browsers and a real database: `tools/live/club.mjs` (not on a pho
 
 **On light levels (2026-12-29):** who works in a venue is a full avatar only within `staffRange` (9 m at "Very low", 16 m at "Medium"), farther off the light figure in the same clothes, at work all the same; they are built after the venue. The muffled music file is opened when one first leaves the floor. Numbers: `docs/MOBILE-3D-PERFORMANCE.md`.
 
+## 12. People at work in the arcade, the cinema and the wedding hall (2026-12-29)
+By the same rules as in the café and the club: the job over the head, not in the list, not counted, worked out by every phone, nothing sent. Places and jobs: `engine/venueStaff.ts` (`ARCADE_COUNTER`, `CINEMA_COUNTER`, `TICKETS_AT`, `HOST_AT`).
+- **Arcade, snack bar:** says hello to who comes near, pops corn, pours, and carries it to every chair at the card tables and to the two lounge seats at the round table. Who sits at a machine, on the stage or in the other armchairs, or stands, finds it on the counter. Orders from those chairs, at the counter and from the menu.
+- **Cinema, snack bar:** the same work, everything is fetched: nobody carries a tray through the dark hall. **Ticket desk:** welcomes by name and says what is on.
+- **Wedding hall, host:** stands on the edge of the runner before those who come in and names the couple, or says that the hall is free. Not there while a ceremony is led.
+- **Sounds:** the machines of the arcade from afar (`public/media/arcade/hall.m4a`, off in the menu) and popping corn, both made by `tools/venues/sounds.py`; in the foyer the café's jazz, quiet as soon as a film runs. Counter sounds fade with the distance.
+- `venueStaff.test.ts` serves every one of those chairs and compares the counters with the scenes. Tried in a browser with a real database: `tools/live/staff.mjs` (not on a phone).
+
 ## Not there yet
 A tournament evening in the arcade, booths for groups in the club, a whisper to the neighbour in the cinema. Not seen on a phone: see `PROJECT_PROGRESS.md` 10fz.

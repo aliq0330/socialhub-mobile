@@ -1,4 +1,15 @@
 export default {
+  phoneNotifications: {
+    title: 'Uygulama kapalıyken',
+    on: 'Telefon bildirimleri açık',
+    off: 'Telefon bildirimleri kapalı',
+    askText: 'Biri sana yazdığında, seni oyuna ya da odasına çağırdığında uygulama kapalı olsa da telefonun haber verir. Hangi haberlerin geleceğini bildirim ayarlarından seçersin.',
+    onText: 'Bu telefon haber veriyor. Hangi haberlerin geleceğini bildirim ayarlarından seçersin; tamamen kapatmak için telefonunun ayarlarını kullan.',
+    blockedText: 'Telefonun bu uygulamanın bildirimlerine izin vermiyor. Telefonunun ayarlarından açabilirsin.',
+    allow: 'Bildirimleri aç',
+    openSettings: 'Telefon ayarlarını aç',
+    failed: 'İzin verildi ama telefon kaydedilemedi. Bağlantını kontrol edip yeniden dene.',
+  },
   accountSettingsSection: {
     account: 'Hesap',
     account2: 'Hesabınız',

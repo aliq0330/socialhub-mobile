@@ -8,8 +8,8 @@ export const manifest: ModuleManifest = {
   category: 'entertainment',
   status: 'active',
   icon: 'calendar-outline',
-  dependencies: [],
-  optionalDependencies: ['voice', 'games', 'venues', 'moderation'],
+  dependencies: ['account'],
+  optionalDependencies: ['venues', 'chat', 'communities', 'friends', 'moderation', 'voice'],
   defaultEnabled: true,
   requires: { backend: true },
 };

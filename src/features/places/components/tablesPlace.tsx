@@ -19,7 +19,8 @@ import { recordText } from '../labels';
 import { BoardSheet } from './BoardSheet';
 import { SpotsSheet } from './SpotsSheet';
 import { TreatSheet, useTreats } from './Treats';
-import { BARISTA, useBarista } from './useBarista';
+import { ARCADE_JOB, CAFE_JOB, useBarista } from './useBarista';
+import { useArcadeSound } from '../hooks/useArcadeSound';
 import { useCafeSound } from '../hooks/useCafeSound';
 
 /** From this far an empty table says what it is for; a table with people on it is seen from everywhere. */
@@ -59,8 +60,16 @@ export const tablesPlace = (venue: string) =>
     const cafe = venue === 'cafe';
     const [music, setMusic] = useState(true);
     const sound = useCafeSound(cafe && music && !c.covered && c.frame !== null);
-    const barista = useBarista(c, cafe, (s) => (s === 'cup' || s === 'steam' || s === 'bell' ? sound(s) : undefined));
-    const treat = useTreats(c, cafe ? barista : undefined);
+    const arcadeSound = useArcadeSound(!cafe && music && !c.covered && c.frame !== null);
+    const job = cafe ? CAFE_JOB : ARCADE_JOB;
+    const barista = useBarista(c, true, (s) => {
+      if (cafe) return s === 'cup' || s === 'steam' || s === 'bell' ? sound(s) : undefined;
+      // the hall is large and loud: what happens at the counter is heard near it
+      const me = c.frame?.self;
+      const share = me ? Math.max(0, 1 - Math.hypot(me.x - job.counter.start.x, me.z - job.counter.start.z) / 9) : 0;
+      return share > 0 && (s === 'cup' || s === 'pop' || s === 'pour') ? arcadeSound(s, share) : undefined;
+    }, job);
+    const treat = useTreats(c, barista);
     const tables = state.data ?? NO_TABLES;
     const boards = best.data ?? NO_BOARD;
     const me = c.me.userId;
@@ -106,7 +115,7 @@ export const tablesPlace = (venue: string) =>
       if (leaving.current.waits) void places.standUp(leaving.current.room);
     }, []);
 
-    const musicItem = { key: 'music', icon: music ? ('volume-off' as const) : ('music' as const), label: t(music ? 'places.barista.mute' : 'places.barista.unmute'), onPress: () => setMusic((m) => !m) };
+    const musicItem = { key: 'music', icon: music ? ('volume-off' as const) : ('music' as const), label: t(cafe ? (music ? 'places.barista.mute' : 'places.barista.unmute') : music ? 'places.arcadeBar.mute' : 'places.arcadeBar.unmute'), onPress: () => setMusic((m) => !m) };
     /** The game of the café against the computer, at once; one comes back to the same chair. */
     const practise = (game: string) => {
       barista.answered();
@@ -114,7 +123,7 @@ export const tablesPlace = (venue: string) =>
       router.push({ pathname: '/games/solo/[gameId]', params: { gameId: game, now: '1' } });
     };
     if (!self) return WORLD_PLACE_NOTHING;
-    if (!c.live) return cafe ? { scene: { crew: barista.crew }, menu: [musicItem] } : WORLD_PLACE_NOTHING;
+    if (!c.live) return { scene: { crew: barista.crew }, menu: [musicItem] };
 
     const seatFor = (spot: Spot) => {
       if (spot.seats.length === 0) return void c.engine?.goNear(spot.x, spot.z, spot.reach);
@@ -202,9 +211,9 @@ export const tablesPlace = (venue: string) =>
       ),
       scene: {
         boards: signs,
-        crew: cafe ? barista.crew : undefined,
+        crew: barista.crew,
         onSelectBoard: (id) => {
-          if (id === BARISTA) return c.ghost ? undefined : setSheet('treat');
+          if (id === job.id) return c.ghost ? undefined : setSheet('treat');
           if (id === 'board') return setSheet('board');
           const spot = spots.find((s) => s.id === id);
           if (!spot) return undefined;
@@ -223,7 +232,7 @@ export const tablesPlace = (venue: string) =>
           onPress: () => void play(at),
         }] : []),
         ...(waiting ? [{ key: 'waiting', icon: 'crowd' as const, label: t('places.tables.waiting', { now: waiting.players.length, max: waiting.max }), onPress: () => c.toast(t('places.tables.startsAlone')) }] : []),
-        ...(atCounter && !c.ghost ? [{ key: 'treat', icon: 'cup' as const, label: t('places.treat.order'), onPress: () => setSheet('treat') }] : []),
+        ...((atCounter || (!cafe && !!self.seatId && !!job.counter.serve[self.seatId])) && !c.ghost ? [{ key: 'treat', icon: 'cup' as const, label: t('places.treat.order'), onPress: () => setSheet('treat') }] : []),
       ],
       overlay: (
         <>
@@ -252,7 +261,7 @@ export const tablesPlace = (venue: string) =>
         { key: 'board', icon: 'trophy', label: t(venue === 'cafe' ? 'places.board.title' : 'places.board.records'), onPress: () => setSheet('board') },
         ...(c.ghost ? [] : [{ key: 'treat', icon: 'cafe' as const, label: t('places.treat.order'), onPress: () => setSheet('treat') }]),
         ...(cafe && !c.ghost ? [{ key: 'practise', icon: 'gamepad' as const, label: t('places.barista.practise'), onPress: () => practise('okey') }] : []),
-        ...(cafe ? [musicItem] : []),
+        musicItem,
       ],
     };
   };

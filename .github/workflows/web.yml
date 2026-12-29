@@ -51,6 +51,8 @@ jobs:
       - name: Single-page fallback and no Jekyll
         run: |
           cp dist-web/index.html dist-web/404.html
+          # the addresses given to the app stores have to answer 200, not 404 (docs/STORE.md)
+          for page in privacy-text terms delete-account; do cp dist-web/index.html "dist-web/$page.html"; done
           touch dist-web/.nojekyll
       - name: Wait for the avatar files
         # deploy.yml puts them on the file server (docs/ONLINE-FILES.md); a site published before that would ask for garments that are not there.

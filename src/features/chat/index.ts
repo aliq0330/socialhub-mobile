@@ -1,12 +1,9 @@
-import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
+import { withModuleGate, type FeatureModule } from '@/core/modules';
 import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
 
-import { InboxRuntime as InboxRuntimeBase } from './components/InboxRuntime';
 import { MessageUserSection } from './components/MessageUserSection';
-import { NotificationBell } from './components/NotificationBell';
 
 import { manifest } from './manifest';
-import { ChatNotificationsScreen as ChatNotificationsScreenBase } from './screens/ChatNotificationsScreen';
 import { ChatFileScreen as ChatFileScreenBase } from './screens/ChatFileScreen';
 import { ChatSearchScreen as ChatSearchScreenBase } from './screens/ChatSearchScreen';
 import { ChatScreen as ChatScreenBase } from './screens/ChatScreen';
@@ -20,7 +17,6 @@ const messageSection: PublicProfileSection = { id: 'chat.message', order: 10, ar
 
 export const chatModule: FeatureModule = {
   manifest,
-  contributions: { homeHeaderActions: [{ id: 'chat.notification-bell', order: 10, component: withSectionGate(manifest.id, NotificationBell) }] },
   extensions: { [PUBLIC_PROFILE_EXTENSION]: [messageSection] },
 };
 
@@ -32,8 +28,6 @@ export const NewChatScreen = withModuleGate(manifest.id, NewChatScreenBase);
 export const NewGroupScreen = withModuleGate(manifest.id, NewGroupScreenBase);
 export const ChatInfoScreen = withModuleGate(manifest.id, ChatInfoScreenBase);
 export const JoinGroupScreen = withModuleGate(manifest.id, JoinGroupScreenBase);
-export const ChatNotificationsScreen = withModuleGate(manifest.id, ChatNotificationsScreenBase);
-export const InboxRuntime = withSectionGate(manifest.id, InboxRuntimeBase);
 export { useConversations, useInboxCounts } from './hooks/chatQueries';
 export { chatChannelsService, type ChatChannelsService } from './services/channelsService';
 export type { ChatChannelRef, ChatScope, Conversation } from './types';

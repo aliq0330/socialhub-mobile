@@ -1,8 +1,8 @@
 # App gate migration (20261216000000_app_gate.sql) + rollback against a LOCAL throwaway Postgres (see shim.sql). Not for production.
 # Usage: createdb -h /tmp -p 5544 -U postgres t11 && python3 local_app_gate.py
-import subprocess, json, pathlib
+import sys, subprocess, json, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", "t11", "-At", "-F", "|", "-v", "ON_ERROR_STOP=0"]
+PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", sys.argv[1] if len(sys.argv) > 1 else "t11", "-At", "-F", "|", "-v", "ON_ERROR_STOP=0"]
 passed = failed = 0
 def run(sql, role=None, file=None):
     pre = f"set role {role};" if role else ""

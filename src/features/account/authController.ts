@@ -27,6 +27,9 @@ interface PendingEvent {
 
 const INITIAL: AuthState = { status: 'loading', session: null, error: null };
 
+/** How long signing out waits for the jobs before it. */
+const LEAVE_MS = 3000;
+
 /**
  * Single source of truth for "who is signed in". Plain TypeScript so it can be unit-tested
  * without React; `hooks/useAuth.ts` binds it to components.
@@ -152,11 +155,21 @@ export class AuthController {
     return result;
   }
 
+  private readonly leaving = new Set<() => Promise<unknown>>();
+
+  /** Something to do while the session still exists. Returns the way to take it back. */
+  beforeSignOut(job: () => Promise<unknown>): () => void {
+    this.leaving.add(job);
+    return () => void this.leaving.delete(job);
+  }
+
   async signOut(): Promise<ServiceResult<true>> {
     if (this.state.status === 'demo') {
       this.set({ status: 'signedOut', session: null, error: null });
       return { ok: true, value: true };
     }
+    // what still needs the session (this phone's notifications); it never holds the person up
+    await Promise.race([Promise.allSettled([...this.leaving].map((f) => f())), new Promise((done) => setTimeout(done, LEAVE_MS))]);
     const result = await this.service.signOut();
     if (result.ok) this.set({ status: 'signedOut', session: null, error: null });
     return result;

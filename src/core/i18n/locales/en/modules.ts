@@ -40,8 +40,8 @@ export default {
     name: 'Moderation',
   },
   notifications: {
-    description: 'Notifications on the phone while the app is closed. Not available yet; notifications inside the app work.',
-    name: 'Phone notifications',
+    description: 'The bell on Home, banners for what just arrived, and notifications on the phone while the app is closed.',
+    name: 'Notifications',
   },
   rewards: {
     description: 'XP, levels, coins, streaks, achievements and unlockable paints from online races.',

@@ -9,6 +9,7 @@ import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { Badge, Button, Icon, ListItem, Notice, Text, type IconName } from '@/shared/components';
 
+import { useOffered } from '../hooks/offered';
 import { GAME_MANIFESTS } from '../engine/catalog';
 import type { GameRoom } from '../engine/types';
 import { gameKeys, unwrap } from '../hooks/gameQueries';
@@ -30,6 +31,7 @@ const venueKey = (venueRoomId: string) => [...gameKeys.all, 'venue', venueRoomId
  */
 export function VenueGameTables({ venueRoomId, onLeaveVenueView, timeUp = false }: { venueRoomId: string; onLeaveVenueView?: () => void; /** The room's time is over: no further table. */ timeUp?: boolean }) {
   const t = useT();
+  const offered = useOffered(GAME_MANIFESTS);
   const styles = useStyles(createStyles);
   const me = useCurrentUserId();
   const client = useQueryClient();
@@ -93,7 +95,7 @@ export function VenueGameTables({ venueRoomId, onLeaveVenueView, timeUp = false 
       {timeUp ? <Notice tone="warning" message={t('games.venue.timeUp')} /> : null}
       {timeUp ? null : <Text variant="captionStrong" tone="secondary">{t('games.venue.newTable')}</Text>}
       {timeUp ? null : <View style={styles.games}>
-        {GAME_MANIFESTS.map((m) => (
+        {offered.map((m) => (
           <Button
             key={m.id}
             label={gameName(m.id)}

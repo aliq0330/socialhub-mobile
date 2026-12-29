@@ -343,6 +343,18 @@ export interface PerfArea extends Omit<PerfChip, 'chip' | 'level'> {
 }
 export interface PerfSummary { days: number; samples: number; installs: number; areas: PerfArea[] }
 
+/** What the free plan holds and how much of it is used (sums only). */
+export interface PlanUsage {
+  databaseBytes: number;
+  storageBytes: number;
+  files: number;
+  activeMonth: number;
+  phones: number;
+  buckets: { name: string; files: number; bytes: number }[];
+  tables: { name: string; bytes: number }[];
+  filesCheckedAt: string | null;
+}
+
 /** What one game pays, as configured now. */
 export interface RewardConfig {
   gameId: string;

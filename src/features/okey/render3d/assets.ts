@@ -1,7 +1,8 @@
-import { Asset } from 'expo-asset';
 import { Platform } from 'react-native';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+import { bundledFile } from '@/core/packs';
 
 import type { SceneAssets } from './scene.ts';
 
@@ -16,11 +17,10 @@ const ATLAS_PNG = require('../../../../assets/okey/tiles_atlas.png') as number;
 const WOOD_PNG = require('../../../../assets/okey/rack_wood.png') as number;
 
 async function texture(module: number, mipmaps: boolean): Promise<THREE.Texture> {
-  const asset = Asset.fromModule(module);
-  await asset.downloadAsync();
+  const asset = await bundledFile(module);
   let tex: THREE.Texture;
   if (Platform.OS === 'web') {
-    tex = await new THREE.TextureLoader().loadAsync(asset.localUri ?? asset.uri);
+    tex = await new THREE.TextureLoader().loadAsync(asset.localUri);
   } else {
     tex = new THREE.Texture();
     (tex as unknown as { isDataTexture: boolean }).isDataTexture = true;
@@ -37,9 +37,7 @@ async function texture(module: number, mipmaps: boolean): Promise<THREE.Texture>
 }
 
 async function table(): Promise<THREE.Object3D> {
-  const asset = Asset.fromModule(TABLE_GLB);
-  await asset.downloadAsync();
-  const res = await fetch(asset.localUri ?? asset.uri);
+  const res = await fetch((await bundledFile(TABLE_GLB)).localUri);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const bytes = await res.arrayBuffer();
   const nav = (globalThis as { navigator?: { userAgent?: string } }).navigator;

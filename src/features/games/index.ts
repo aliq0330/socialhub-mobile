@@ -2,6 +2,7 @@ import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modu
 import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
 import { CHAT_MESSAGE_CARD_EXTENSION, CHAT_PERSON_EXTENSION, CHAT_SHARE_CARD_EXTENSION, type ChatMessageCard, type ChatPersonSection, type ChatShareCard } from '@/features/chat/public';
 
+import { withGameGate } from './hooks/offered';
 import { BondCard, ProfileBond } from './components/BondCard';
 import { GameInviteCard } from './components/GameInviteCard';
 import { InviteBanner } from './components/InviteBanner';
@@ -39,18 +40,18 @@ export const gamesModule: FeatureModule = {
   extensions: { [CHAT_MESSAGE_CARD_EXTENSION]: [inviteCard], [CHAT_PERSON_EXTENSION]: [chatBond], [CHAT_SHARE_CARD_EXTENSION]: [sharedResult], [PUBLIC_PROFILE_EXTENSION]: [profileBond] },
 };
 
-export const PracticeScreen = withModuleGate(manifest.id, PracticeScreenBase);
+export const PracticeScreen = withModuleGate(manifest.id, withGameGate(PracticeScreenBase));
 export const SoloGamesScreen = withModuleGate(manifest.id, SoloGamesScreenBase);
 export const GamesScreen = withModuleGate(manifest.id, GamesHomeScreenBase);
-export const GameDetailScreen = withModuleGate(manifest.id, GameDetailScreenBase);
-export const CreateGameRoomScreen = withModuleGate(manifest.id, CreateGameRoomScreenBase);
+export const GameDetailScreen = withModuleGate(manifest.id, withGameGate(GameDetailScreenBase));
+export const CreateGameRoomScreen = withModuleGate(manifest.id, withGameGate(CreateGameRoomScreenBase));
 export const GameRoomScreen = withModuleGate(manifest.id, GameRoomScreenBase);
-export const QuickMatchScreen = withModuleGate(manifest.id, QuickMatchScreenBase);
+export const QuickMatchScreen = withModuleGate(manifest.id, withGameGate(QuickMatchScreenBase));
 export const GameLeaderboardScreen = withModuleGate(manifest.id, LeaderboardScreenBase);
 export const GameGroupScreen = withModuleGate(manifest.id, GameGroupScreenBase);
 export const GameHistoryScreen = withModuleGate(manifest.id, GameHistoryScreenBase);
-export const FittingRoomScreen = withModuleGate(manifest.id, FittingRoomScreenBase);
-export const GameShopScreen = withModuleGate(manifest.id, GameShopScreenBase);
+export const FittingRoomScreen = withModuleGate(manifest.id, withGameGate(FittingRoomScreenBase));
+export const GameShopScreen = withModuleGate(manifest.id, withGameGate(GameShopScreenBase));
 export const ShopHubScreen = withModuleGate(manifest.id, ShopHubScreenBase);
 export const TogetherScreen = withModuleGate(manifest.id, TogetherScreenBase);
 export const GameResultScreen = withModuleGate(manifest.id, GameResultScreenBase);

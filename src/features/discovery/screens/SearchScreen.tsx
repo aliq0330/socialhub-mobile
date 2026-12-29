@@ -35,7 +35,10 @@ export function SearchScreen() {
 
   const needle = term.trim().toLocaleLowerCase();
   const active = needle.length >= 2;
-  const venuesOn = useIsModuleAvailable('venues');
+  const venuesOn = useIsModuleAvailable('world');
+  const eventsOn = useIsModuleAvailable('events');
+  const friendsOn = useIsModuleAvailable('friends');
+  const communitiesOn = useIsModuleAvailable('communities');
   const types = useOpenVenueTypes();
   const live = useLiveVenues();
   const events = useDiscoverEvents('upcoming', null, active ? term.trim() : '');
@@ -44,9 +47,9 @@ export function SearchScreen() {
 
   const wants = (s: Scope) => scope === 'all' || scope === s;
   const venueHits = active && venuesOn && wants('venues') ? types.filter((v) => v.definition.name.toLocaleLowerCase().includes(needle)) : [];
-  const eventHits = active && wants('events') ? (events.data ?? []) : [];
+  const eventHits = active && eventsOn && wants('events') ? (events.data ?? []) : [];
   const userHits = active && wants('people') ? (users.query.data ?? []) : [];
-  const communityHits = active && scope === 'all' ? (communities.data ?? []).slice(0, 5) : [];
+  const communityHits = active && communitiesOn && scope === 'all' ? (communities.data ?? []).slice(0, 5) : [];
   const tag = needle.startsWith('#') ? normalizeTag(needle) : null;
   const searching = active && (events.isFetching || users.query.isFetching || users.typing || communities.isFetching);
   const nothing = active && !searching && !tag && venueHits.length + eventHits.length + userHits.length + communityHits.length === 0;
@@ -72,9 +75,9 @@ export function SearchScreen() {
         onChange={setScope}
         options={[
           { value: 'all', label: t('explore.search.all') },
-          { value: 'venues', label: t('explore.search.venue') },
+          ...(venuesOn ? [{ value: 'venues' as const, label: t('explore.search.venue') }] : []),
           { value: 'people', label: t('explore.search.person') },
-          { value: 'events', label: t('explore.search.event') },
+          ...(eventsOn ? [{ value: 'events' as const, label: t('explore.search.event') }] : []),
         ]}
       />
 
@@ -105,7 +108,7 @@ export function SearchScreen() {
               leading={<Avatar name={u.displayName ?? u.username} uri={u.avatarUrl} userId={u.userId} size={52} />}
               title={u.displayName ?? u.username}
               subtitle={isDemoId(u.userId) ? `@${u.username} · ${t('common.demo.account')}` : u.mutual ? t('explore.search.personLine', { username: u.username, count: u.mutual }) : `@${u.username}`}
-              actions={<AddFriendAction result={u} />}
+              actions={friendsOn ? <AddFriendAction result={u} /> : undefined}
               onPress={() => router.push(ROUTES.user(u.username))}
             />
           ))}

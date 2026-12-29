@@ -46,6 +46,7 @@ export function mapCommunity(raw: unknown): Community {
     myRole: role(c.my_role),
     myStatus: (status === 'active' || status === 'banned' ? status : 'none') as MemberStatus,
     requestStatus: str(c.request_status),
+    ...(typeof c.discoverable === 'boolean' ? { discoverable: c.discoverable } : {}),
     rules: str(c.rules),
     ownerId: str(c.owner_id),
     full: c.full !== false,

@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatNumber, useT } from '@/core/i18n';
 import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
+import { useIsModuleAvailable } from '@/core/modules';
+import { ReportSheet, useModerationUser } from '@/features/moderation';
 import { ActionMenu, Avatar, Button, Icon, IconButton, ListGroup, ListRow, LookArt, NavBar, Notice, Sheet, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
@@ -86,6 +88,9 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
   const saidRef = useRef<(() => void) | null>(null);
   const [showPeople, setShowPeople] = useState(false);
   const [showHow, setShowHow] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const { live } = useModerationUser();
+  const canReport = useIsModuleAvailable('moderation') && live && room.hostId !== me;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Record<string, string | number>>(() => sanitizeSettings(room.gameId, room.settings));
   const [saved, setSaved] = useState(false);
@@ -220,6 +225,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
           {spectators.length > 0 ? <PlayerList people={spectators} hostId={room.hostId} me={me} canKick={lobby.isHost} onKick={kick} /> : null}
           {players.length < room.maxPlayers ? <Button label={t('games.lobby.invite')} onPress={() => { setShowPeople(false); setShowInvite(true); }} /> : null}
         </View>
+        {canReport ? <Button compact variant="ghost" icon="flag-outline" label={t('games.lobby.report')} onPress={() => { setShowPeople(false); setReporting(true); }} /> : null}
       </Sheet>
       <Sheet scroll visible={showShare} title={t('games.lobby.shareToChat')} onClose={() => setShowShare(false)}>
         <ShareToChatPanel roomId={room.id} />
@@ -227,6 +233,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
       <Sheet visible={showChat} title={t('games.lobby.chat')} onClose={() => setShowChat(false)}>
         {showChat ? <RoomChat roomId={room.id} onSaid={() => saidRef.current?.()} /> : null}
       </Sheet>
+      {canReport ? <ReportSheet visible={reporting} onClose={() => setReporting(false)} targetKind="game_room" targetId={room.id} /> : null}
       <Sheet scroll visible={showHow} title={t('games.lobby.howTo')} onClose={() => setShowHow(false)}>
         <View style={styles.inner}>
           <Text variant="body" tone="secondary">{texts.description}</Text>
@@ -322,6 +329,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
           />
         </ListGroup>
 
+        {canReport ? <Button compact variant="ghost" icon="flag-outline" label={t('games.lobby.report')} onPress={() => setReporting(true)} /> : null}
         {saved ? <Notice tone="success" message={t('games.lobby.settingsSaved')} /> : null}
         {autoStart || !lobby.canStart ? <Text variant="caption" tone="secondary">{waiting}</Text> : null}
 

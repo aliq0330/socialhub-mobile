@@ -17,7 +17,7 @@ export default {
     },
     messages: {
       title: 'Mesajlar',
-      text: 'Mesajlar ve ekleri, sohbetteki kişiler görebilsin diye sunucuda saklanır. Uçtan uca şifreli değildir. Bir mesaj şikayet edilirse moderatörler o mesajın kopyasını görebilir.',
+      text: 'Mesajlar ve ekleri, sohbetteki kişiler görebilsin diye sunucuda saklanır. Uçtan uca şifreli değildir. Bir mesaj şikayet edilirse moderatörler o mesajın kopyasını görebilir. Telefonunun konumu yalnızca sen bir sohbete gönderdiğinde, bir kez alınır; takip edilmez.',
     },
     places: {
       title: 'Mekânlar ve etkinlikler',
@@ -33,7 +33,7 @@ export default {
     },
     usage: {
       title: 'Kullanım verileri',
-      text: 'Açıksa, hangi ekranların kullanıldığı ve uygulamanın hızı rastgele bir kurulum numarasıyla gönderilir; adın ve mesajların gönderilmez. Ayarlardan kapatabilirsin. Bildirim alabilmen için telefonunun bildirim adresi de tutulabilir.',
+      text: 'Açıksa, hangi ekranların kullanıldığı ve uygulamanın hızı rastgele bir kurulum numarasıyla gönderilir; adın ve mesajların gönderilmez. Ayarlardan kapatabilirsin. Telefon bildirimlerini açarsan telefonunun bildirim adresi tutulur ve kısa bildirim metinleri Expo, Apple ve Google üzerinden iletilir; çıkış yapınca adres silinir.',
     },
     where: {
       title: 'Nerede tutulur',

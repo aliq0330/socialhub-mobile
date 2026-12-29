@@ -19,6 +19,7 @@ import { useRoomOrientation } from '@/shared/venue/orientation';
 import { useRoomWriter } from '@/shared/venue/RoomHud';
 import { wheelGeometry } from '@/shared/venue/wheelShape';
 
+import { useOffered } from '../hooks/offered';
 import { GameThumb } from '../components/Covers';
 import { CrewGamePicker } from '../components/CrewGamePicker';
 import { InvitePanel } from '../components/InvitePanel';
@@ -232,7 +233,8 @@ function Gathered({ crew, me, now, act, busy, upright }: { crew: Crew; me: strin
   const styles = useStyles(createStyles);
   const catalog = useGameCatalog();
   // Only games this app can show and the server offers.
-  const games = useMemo(() => GAME_MANIFESTS.filter((g) => !catalog.data?.length || catalog.data.some((c) => c.id === g.id)), [catalog.data]);
+  const offered = useOffered(GAME_MANIFESTS);
+  const games = useMemo(() => offered.filter((g) => !catalog.data?.length || catalog.data.some((c) => c.id === g.id)), [catalog.data, offered]);
   const [picking, setPicking] = useState(false);
   const [copied, setCopied] = useState(false);
   const leads = crew.leaderId === me;

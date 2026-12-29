@@ -4,12 +4,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatTime, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { normalizeCreatorConfig } from '@/features/avatar/public';
 import { countdown, WORLD_PLACE_NOTHING, type PlaceContext, type PlaceView, type ScreenRect } from '@/features/world';
 import { Button, Icon, Sheet, Text } from '@/shared/components';
 
 import { bestSeat, filmOf, SCREEN, showNow, showPhase, type Film } from '../engine/films';
 import { isOver, positionAt, type Tell } from '../engine/follow';
 import { clockOf, DESK, hasCard, LIST_MAX, playerBox, type VideoCard } from '../engine/youtube';
+import { TICKETS_AT } from '../engine/venueStaff';
+import { useFoyerSound } from '../hooks/useFoyerSound';
 import { useOnce } from '../hooks/useOnce';
 import { usePlaceState } from '../hooks/usePlaceState';
 import { places, type VideoAct } from '../services/placesService';
@@ -17,11 +20,16 @@ import { places, type VideoAct } from '../services/placesService';
 import { ProgrammeSheet, RateSheet } from './CinemaSheets';
 import { FilmLayer } from './FilmLayer';
 import { TreatSheet, useTreats } from './Treats';
+import { CINEMA_JOB, useBarista } from './useBarista';
+import { useGreeter } from './useGreeter';
 import { VideoLayer } from './youtube/VideoLayer';
 import { VideoList } from './youtube/VideoList';
 import { YoutubeBrowser } from './youtube/YoutubeBrowser';
 
 const SNACKS = { x: 7.4, z: -10.6, reach: 2.8 };
+/** The foyer ends at the wall with the two curtains. */
+const FOYER_END = -7.6;
+const TICKETS_LOOK = normalizeCreatorConfig({ sex: 'male', top: 'male_top_black_tuxedo', bottom: 'male_bottom_black_dress_trousers', shoes: 'male_shoes_black_oxfords', hair: 'male_hair_slicked' });
 /** Rows and sofas look at the screen; nothing else in the hall can be sat on. */
 const isPlace = (seat: string | null): boolean => !!seat && (seat.startsWith('row-') || seat.startsWith('couple-'));
 
@@ -45,7 +53,6 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
   const [error, setError] = useState<string | null>(null);
   const [rating, setRating] = useState<Film | null>(null);
   const state = usePlaceState(c, 'cinema', places.cinema, 60_000, ['cinema']);
-  const treat = useTreats(c);
   const cinema = state.data ?? null;
   const now = Date.now();
   const show = showNow(cinema, now);
@@ -57,6 +64,19 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
   const video = cinema?.video ?? null;
   const on = !!video || (phase === 'on' && !!film);
   const watching = sitting && !away && on;
+  // The foyer lies at -z behind the wall: there is music there as long as no film runs, and the snack bar is heard.
+  const spotNow = c.frame?.self ?? null;
+  const inFoyer = !!spotNow && spotNow.z < FOYER_END;
+  const [music, setMusic] = useState(true);
+  const sound = useFoyerSound(inFoyer && !c.covered, inFoyer && music && !on && !c.covered);
+  const bar = useBarista(c, true, (s) => {
+    const share = spotNow ? Math.max(0, 1 - Math.hypot(spotNow.x - SNACKS.x, spotNow.z - SNACKS.z) / 12) : 0;
+    if (share > 0 && (s === 'cup' || s === 'pour' || s === 'steam' || s === 'pop')) sound(s, share);
+  }, CINEMA_JOB);
+  const treat = useTreats(c, bar);
+  const playing = video ? video.title : phase === 'on' ? film?.title : undefined;
+  const tickets = useGreeter(c, true, { id: 'tickets', look: TICKETS_LOOK, post: TICKETS_AT, reach: 3.6, title: t('places.tickets.title'), hello: (name) => (playing ? t('places.tickets.running', { name, title: playing }) : t('places.tickets.hello', { name })) });
+  const crew = useMemo(() => [...bar.crew, ...tickets], [bar.crew, tickets]);
   useOnce(!sitting, () => setAway(false));
   const sitAndWatch = () => {
     const taken = new Set((c.frame?.seats ?? []).filter((x) => x.status !== 'free').map((x) => x.id));
@@ -119,7 +139,8 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
     [width, height, top, bottom, left, right, topEdge, chatOpen, chat?.width, chat?.height],
   );
 
-  if (!c.live || !c.frame) return WORLD_PLACE_NOTHING;
+  if (!c.frame) return WORLD_PLACE_NOTHING;
+  if (!c.live) return { scene: { crew } };
   const self = c.frame.self;
   const next = cinema?.open ? cinema.next.find((s) => s.startsAt > now) : phase === 'before' ? show : undefined;
   const nextFilm = filmOf(next?.film);
@@ -174,9 +195,11 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
     showing: on,
     clear: watching && video ? { ...box, height: box.height + (chatOpen ? DESK + 6 : 0) } : null,
     scene: {
+      // nobody is drawn behind the wall while the film fills the picture
+      crew: watching ? [] : crew,
       film: watching ? { screen: SCREEN, onScreen: setRect, fit: video ? box : null } : null,
       boards: watching ? [] : [{ id: 'screen', x: 0, y: 7.5, z: 11, title: video ? video.title : phase === 'on' && film ? film.title : (nextFilm?.title ?? t(cinema && !cinema.open ? 'places.youtube.title' : 'places.cinema.programme')), note: on ? t('places.cinema.sitDown') : next ? formatTime(new Date(next.startsAt)) : undefined, tone: on ? 'live' : 'wait' }],
-      onSelectBoard: () => setSheet('programme'),
+      onSelectBoard: (id) => (id === CINEMA_JOB.id ? (c.ghost ? undefined : setSheet('treat')) : setSheet('programme')),
     },
     banner: watching || !cinema ? null : (
       <Pressable style={styles.bar} onPress={() => setSheet('programme')} accessibilityRole="button" accessibilityLabel={line}>
@@ -232,6 +255,7 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
       </>
     ),
     menu: [
+      { key: 'music', icon: music ? 'volume-off' : 'music', label: t(music ? 'places.barista.mute' : 'places.barista.unmute'), onPress: () => setMusic((m) => !m) },
       { key: 'programme', icon: 'video', label: t(cinema && !cinema.open ? 'places.youtube.title' : 'places.cinema.programme'), onPress: () => setSheet('programme') },
       ...(c.ghost ? [] : [{ key: 'treat', icon: 'cafe' as const, label: t('places.treat.snacks'), onPress: () => setSheet('treat') }]),
     ],

@@ -163,9 +163,12 @@ export interface Doorman {
   /** Welcomes somebody, once; `again` when nobody could see the first one. */
   greet(id: string, again?: boolean): void;
 }
-/** Stands still, puts a hand to the ear now and then, follows who passes with the eyes, and welcomes everybody by name. */
-export function createDoorman(): Doorman {
-  let rot = Math.PI;
+export interface Post extends Spot2 {
+  rot: number;
+}
+/** Stands still, puts a hand to the ear now and then (`ear`), follows who passes with the eyes, and welcomes everybody by name. Also at other doors: `venueStaff.ts`. */
+export function createDoorman(post: Post = { ...DOORMAN_AT, rot: Math.PI }, ear = true): Doorman {
+  let rot = post.rot;
   let last = -1;
   let greeted = new Set<string>();
   const wait: string[] = [];
@@ -192,15 +195,15 @@ export function createDoorman(): Doorman {
       const g = who ? guests.find((q) => q.id === who) : undefined;
       let near: Guest | null = null;
       for (const q of guests) {
-        const d = Math.hypot(q.x - DOORMAN_AT.x, q.z - DOORMAN_AT.z);
-        if (d < 5 && (!near || d < Math.hypot(near.x - DOORMAN_AT.x, near.z - DOORMAN_AT.z))) near = q;
+        const d = Math.hypot(q.x - post.x, q.z - post.z);
+        if (d < 5 && (!near || d < Math.hypot(near.x - post.x, near.z - post.z))) near = q;
       }
       const eyes = g ?? near;
       // turns the whole body only for a welcome; otherwise the head is enough
-      const to = g ? Math.PI + Math.max(-1.7, Math.min(1.7, wrap(Math.atan2(g.x - DOORMAN_AT.x, g.z - DOORMAN_AT.z) - Math.PI))) : Math.PI;
+      const to = g ? post.rot + Math.max(-1.7, Math.min(1.7, wrap(Math.atan2(g.x - post.x, g.z - post.z) - post.rot))) : post.rot;
       rot = turned(rot, to, 3.4 * dt);
-      const clip: StaffClip = g && now - since < WELCOME ? 'Staff_welcome' : now % 26 < 4.43 ? 'Staff_ear' : 'Staff_guard';
-      return { ...DOORMAN_AT, rot, clip, speed: 0, look: eyes ? { x: eyes.x, z: eyes.z } : null, hello: who };
+      const clip: StaffClip = g && now - since < WELCOME ? 'Staff_welcome' : ear && now % 26 < 4.43 ? 'Staff_ear' : 'Staff_guard';
+      return { x: post.x, z: post.z, rot, clip, speed: 0, look: eyes ? { x: eyes.x, z: eyes.z } : null, hello: who };
     },
   };
 }

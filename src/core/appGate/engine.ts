@@ -93,10 +93,6 @@ export function decideGate(config: AppGateConfig | null, platform: GatePlatform,
   return OK;
 }
 
-export function isFeatureDisabled(config: AppGateConfig | null, featureId: string): boolean {
-  return !!config && config.disabledFeatures.includes(featureId);
-}
-
 /** Maps the React Native platform name to a gate platform; anything unknown counts as web (the loosest). */
 export function gatePlatformOf(os: string): GatePlatform {
   return os === 'ios' || os === 'android' ? os : 'web';

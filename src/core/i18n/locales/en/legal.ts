@@ -17,7 +17,7 @@ export default {
     },
     messages: {
       title: 'Messages',
-      text: 'Messages and attachments are stored on the server so that the people in the chat can read them. They are not end-to-end encrypted. If a message is reported, moderators can see a copy of it.',
+      text: 'Messages and attachments are stored on the server so that the people in the chat can read them. They are not end-to-end encrypted. If a message is reported, moderators can see a copy of it. The location of your phone is read only when you send it to a chat, once; you are not tracked.',
     },
     places: {
       title: 'Places and events',
@@ -33,7 +33,7 @@ export default {
     },
     usage: {
       title: 'Usage data',
-      text: 'If switched on, which screens are used and how fast the app is are sent with a random install number, never your name or messages. You can switch it off in Settings. The notification address of your phone may also be kept so that you can be notified.',
+      text: 'If switched on, which screens are used and how fast the app is are sent with a random install number, never your name or messages. You can switch it off in Settings. If you turn on phone notifications, the notification address of your phone is kept and the short texts travel through Expo, Apple and Google; signing out deletes the address.',
     },
     where: {
       title: 'Where it is kept',

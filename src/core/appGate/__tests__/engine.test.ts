@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { compareVersions, decideGate, gatePlatformOf, isFeatureDisabled, parseAppGate, parseVersion } from '../engine.ts';
+import { compareVersions, decideGate, gatePlatformOf, parseAppGate, parseVersion } from '../engine.ts';
 
 const DEFAULT_RAW = {
   version: 1,
@@ -107,9 +107,8 @@ describe('decideGate', () => {
 describe('kill switch and platform', () => {
   it('turns exactly the listed features off', () => {
     const c = parseAppGate({ disabled_features: ['games'] });
-    assert.equal(isFeatureDisabled(c, 'games'), true);
-    assert.equal(isFeatureDisabled(c, 'world'), false);
-    assert.equal(isFeatureDisabled(null, 'games'), false);
+    assert.equal(c?.disabledFeatures.includes('games'), true);
+    assert.equal(c?.disabledFeatures.includes('world'), false);
   });
 
   it('maps platform names, unknown ones to web', () => {
