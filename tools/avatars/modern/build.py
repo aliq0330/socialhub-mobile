@@ -416,7 +416,7 @@ def finish(g, fig, P, G, on, inner, lab, high, out, t0, split=None, ramp=None, p
         fl |= (c < 1.0) & (c > P[:, 1].min() + g['long'])
     if g.get('closed'):  # a buttoned jacket with long sleeves: from beside the neck to the wrists nothing of the skin is ever seen
         q = fig.B.pos[fig.B.idx].mean(1)
-        fl |= (np.abs(q[:, 0]) > g['closed'][0]) & (np.abs(q[:, 0]) < g['closed'][1]) & (q[:, 1] > 1.05)
+        fl |= (np.abs(q[:, 0]) > g['closed'][0]) & (np.abs(q[:, 0]) < g['closed'][1]) & (q[:, 1] > 1.05) & (q[:, 1] < 1.6)  # and never the head: the ears are as wide
     look = dict(roughness=g.get('rough', .88))
     if g['slot'] == 'bottom' and not g.get('skirt'):
         look['hem'] = round(float(R[:, 1].min()) + .02, 3)

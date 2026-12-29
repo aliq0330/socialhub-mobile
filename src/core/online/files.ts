@@ -369,7 +369,7 @@ export const ONLINE_FILES: Readonly<Record<string, OnlineFile>> = {
   'clothes/male_top_grey_hoodie_base.jpg': ['b8a6f73c8c3f766e13bf', 111142, 1024, 1024],
   'clothes/male_top_grey_hoodie_normal.jpg': ['8464204a39742961bdcc', 117371, 1024, 1024],
   'clothes/male_top_grey_tee_base.jpg': ['89c172949ea2da79dde5', 106251, 1024, 1024],
-  'clothes/male_top_groom_suit.glb': ['014b956eed6b6f85520c', 283836, 0, 0],
+  'clothes/male_top_groom_suit.glb': ['e196ee92fbc83442e84a', 283836, 0, 0],
   'clothes/male_top_groom_suit_base.jpg': ['0fdd069ec131771987c2', 72027, 1024, 1024],
   'clothes/male_top_groom_suit_normal.jpg': ['1e56655ae43d904876e5', 76016, 1024, 1024],
   'clothes/male_top_king.glb': ['7bd24d96c88da6755c5b', 302348, 0, 0],

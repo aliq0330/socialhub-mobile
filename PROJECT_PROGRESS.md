@@ -2538,7 +2538,19 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Bilinen küçük iz:** kanatların önündeki neon halka ışık hesabından sonra kaldırıldı; yerde belli belirsiz mor bir ışık izi kaldı (bir sonraki hesapta gider).
 - **Doğrulanması gerekiyor:** gerçek telefonda görüntü, kare hızı, ısınma, ses düzeyi ve iki müzik dosyasının geçişi. `DEVICE_TESTED` değil.
 
+## 10hp. Takım elbise kel kafada delik açıyordu (2026-12-29, dal `claude/awesome-fermat-ho0mrb`, sahibin telefondan bulduğu hata)
+- **Sebep:** takım elbisenin gizlediği ten listesine başın yanı (kulak, şakak) da girmişti; kulaklar omuz yüksekliğine bakmayan bir genişlik kuralına takılıyordu. PR #258'de kural genişletilince delik büyüdü. Saçlıyken görünmüyordu.
+- **Düzeltme:** kural başa uzanmıyor (`tools/avatars/modern/build.py`), takımın modeli yeniden yapıldı (altı rengi de aynı model). Yeni test on kafayı bütün üstlerle dener (ninja başlıklı olduğu için hariç); eski takımla kalıyor, yenisiyle geçiyor.
+- **Doğrulama:** `npm test` 3410/3410, `tsc`, i18n temiz; kel kafa takımla dört yönden çizilip bakıldı. Telefonda denenmedi.
+- **Bilinen:** nikâhta damat imzaya eğilince kulağının ucu ceketin yakasından görünüyor (PR #258'de "ten lekesi" sanılan yer).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz elli birinci kayıt)
+- **Görev:** Takım elbiseyle kel kafadaki delik (bölüm 10hp).
+- **Önemli dosyalar:** `tools/avatars/modern/build.py`, `assets/avatars/clothes/male_top_groom_suit.glb`, `src/features/avatar/creator3d/__tests__/faceModels.test.ts`
+- **Son durum:** düzeltme dalda; birleştirme onayı bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz ellinci kayıt)
 - **Görev:** Gece kulübü, kafenin düzeyinde (bölüm 10ho).
 - **Önemli dosyalar:** `src/features/places/{engine/clubStaff.ts,components/{clubPlace,useClubStaff,useBarista}.tsx,hooks/useClubSound.ts}`, `src/features/world/rendering/three/{danceLights.ts,venue/show.ts}`, `tools/venues/scenes/nightclub.py`, `tools/avatars/build_staff.py`, `tools/live/club.mjs`
