@@ -2605,7 +2605,20 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Doğrulanmayan:** gerçek telefon (hiçbir özellik `DEVICE_TESTED` değil), canlı veritabanı (göçler birleştirmeyle gider), gerçek bildirim, girişli iki kişiyle canlı sohbet kartları.
 - **Sahibin işleri:** telefon denemesi, Apple / Google / Firebase hesapları, işletici adı ve iletişim adresi, avukat, ücretli plan kararı.
 
+## 10hw. Sohbeti sil, temizle, okunmadı işaretle, engelle; satırı kaydırma; ters yazan boş sohbet yazısı (2026-12-29, dal `claude/focused-turing-912yq6`, sahibin isteği ve birleştirme onayı: "Önerilerinle hepsini yap ve merge et")
+- **İstek:** sohbetin kendisi silinemiyordu; uzun basınca sil, temizle, engelle ve okunmadı işaretle, WhatsApp'taki gibi yana kaydırma; "ilk mesajı siz gönderin" yazısı sağdan sola.
+- **Sunucu:** `20270305000000_chat_clear.sql` (+ geri alma). Silme ve temizleme yalnız yapan kişide geçerli, karşı taraf mesajları ve "görüldü"yü eskisi gibi görür. Silinen sohbet yeni mesajla, yalnız yeni mesajlarla döner.
+- **Uygulama:** `ConversationMenu`, ortak `SwipeRow` (sağa: okunmadı/okundu, sabitle; sola: diğer, arşivle), sayısız okunmadı noktası. Silme, temizleme ve engelleme önce sorar. `BACKEND_CONNECTED`.
+- **Ters yazı:** boş sohbetteki "Merhaba deyin" yazısı. Ters çevrilmiş listenin içindeydi ve elle yalnız dikeyde geri çevriliyordu; Android listeyi iki yönde çevirdiği için yazı ayna gibi sağdan sola kalıyordu. Artık listenin dışında, hiç çevrilmiyor (`ChatRoomView`). Telefonda denenmedi.
+- **Test:** `local_chat_clear.py` 36/36, `local_lighter_lists` 89/89, `local_inbox` 51/51, `local_chat_together` 45/45, `local_message_notifications` 30/30; demo sohbetlerle tarayıcıda kaydırma, menü, temizleme, silme, arama denendi. iPhone'da denenmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz elli sekizinci kayıt)
+- **Görev:** Sohbeti silme, temizleme, okunmadı işaretleme, engelleme; satırı kaydırma; boş sohbet yazısı (bölüm 10hw).
+- **Önemli dosyalar:** `supabase/migrations/20270305000000_chat_clear.sql`, `src/features/chat/{components/ConversationMenu.tsx,screens/MessagesScreen.tsx}`, `src/features/chat/components/ChatRoomView.tsx`, `src/shared/components/SwipeRow.tsx`
+- **Son durum:** sahibin birleştirme onayı var, GitHub testleri geçince birleşir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz elli yedinci kayıt)
 - **Görev:** İncelemede bulunanların hepsini tamamlamak (bölüm 10hv).
 - **Önemli dosyalar:** `src/core/modules/`, `src/features/{notifications/phone,chat,places,moderation}`, `supabase/functions/server-jobs/`, `supabase/migrations/2027030{3,4}000000_*.sql`, `supabase/verification/run_all.mjs`

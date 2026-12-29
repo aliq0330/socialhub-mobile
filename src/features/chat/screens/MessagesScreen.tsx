@@ -1,22 +1,25 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
-import { Chip, DemoDataNotice, IconButton, LoadMore, Notice, QueryBoundary, Screen, SearchField } from '@/shared/components';
+import { Chip, DemoDataNotice, IconButton, LoadMore, Notice, QueryBoundary, Screen, SearchField, SwipeRow } from '@/shared/components';
 
 import { useSettled } from '@/shared/paging';
 
 import { useCurrentUserId } from '@/features/account/public';
 import { GuestGate } from '@/features/account/public';
+import { useBlockUser, useUnblockUser } from '@/features/friends';
 
 import { ConversationMenu } from '../components/ConversationMenu';
 import { ConversationRow } from '../components/ConversationRow';
 import { NowRow } from '../components/NowRow';
-import { chatChanged, stateChange, useConversations, useInboxCounts } from '../hooks/chatQueries';
+import { chatChanged, chatDeleted, emptied, stateChange, useConversations, useInboxCounts } from '../hooks/chatQueries';
 import { chatServices, isDemoChat } from '../services';
+import { isUnread } from '../domain/unread';
 import type { ConversationState } from '../services/chatService';
 import type { Conversation, ConversationView } from '../types';
 
@@ -35,6 +38,8 @@ function MessagesScreenContent() {
   const query = useConversations(filter, useSettled(term));
   const requests = useInboxCounts().data?.friendRequests ?? 0;
   const [problem, setProblem] = useState<string | null>(null);
+  const block = useBlockUser();
+  const unblock = useUnblockUser();
 
   const labels: Record<ConversationView | 'requests', string> = {
     all: t('messages.list.filterAll'), unread: t('messages.list.filterUnread'), direct: t('messages.list.filterDirect'), groups: t('messages.list.filterGroups'), archived: t('messages.list.showArchived'), requests: requests > 0 ? t('messages.list.filterRequestsCount', { count: requests }) : t('messages.list.filterRequests'),
@@ -43,10 +48,36 @@ function MessagesScreenContent() {
     setProblem(null);
     void chatServices.chat.setState(c.id, state).then((r) => (r.ok ? chatChanged(queryClient, c.id, stateChange(state)) : setProblem(r.error.message)));
   };
-  const markRead = (c: Conversation) => {
+  const setRead = (c: Conversation, read: boolean) => {
     setProblem(null);
-    void chatServices.chat.markRead(c.id, c.lastMessageSeq ?? 0).then((r) => (r.ok ? chatChanged(queryClient, c.id, { unreadCount: 0 }) : setProblem(r.error.message)));
+    void (read ? chatServices.chat.markRead(c.id, c.lastMessageSeq ?? 0) : chatServices.chat.markUnread(c.id)).then((r) =>
+      r.ok ? chatChanged(queryClient, c.id, read ? { unreadCount: 0, markedUnread: false } : { markedUnread: true }) : setProblem(r.error.message),
+    );
   };
+  const clear = (c: Conversation, remove: boolean) => {
+    setProblem(null);
+    void chatServices.chat.clear(c.id, remove).then((r) => {
+      if (!r.ok) setProblem(r.error.message);
+      else if (remove) chatDeleted(queryClient, c.id);
+      else chatChanged(queryClient, c.id, emptied(c));
+    });
+  };
+  const ask = (title: string, text: string, yes: string, act: () => void) =>
+    Alert.alert(title, text, [
+      { text: t('common.shared.cancel'), style: 'cancel' },
+      { text: yes, style: 'destructive', onPress: act },
+    ]);
+  const askClear = (c: Conversation, remove: boolean) =>
+    remove
+      ? ask(t('messages.list.deleteTitle', { name: c.title }), t('messages.list.deleteText'), t('messages.list.delete'), () => clear(c, true))
+      : ask(t('messages.list.clearTitle', { name: c.title }), t('messages.list.clearText'), t('messages.list.clear'), () => clear(c, false));
+  const setBlocked = (c: Conversation, on: boolean) => {
+    if (!c.otherUserId) return;
+    setProblem(null);
+    (on ? block : unblock).mutate(c.otherUserId, { onSuccess: () => chatChanged(queryClient, c.id, { blocked: on }), onError: (e) => setProblem(e.message) });
+  };
+  const askBlock = (c: Conversation, on: boolean) =>
+    on ? ask(t('messages.person.blockTitle', { name: c.title }), t('messages.person.blockText'), t('messages.person.block'), () => setBlocked(c, true)) : setBlocked(c, false);
   const openWith = async (userId: string) => {
     setProblem(null);
     const r = await chatServices.chat.startDirect(userId);
@@ -87,15 +118,27 @@ function MessagesScreenContent() {
         emptyIcon="messages"
       >
         {(conversations) => (
-          <View style={{ gap: 4 }}>
+          <GestureHandlerRootView style={{ gap: 4 }}>
             {conversations.map((conversation) => (
-              <ConversationRow key={conversation.id} conversation={conversation} me={me} onPress={() => router.push(ROUTES.chat(conversation.id))} onLongPress={() => setMenu(conversation)} />
+              <SwipeRow
+                key={conversation.id}
+                left={[
+                  { key: 'read', strong: true, icon: isUnread(conversation) ? 'check' : 'mail', label: isUnread(conversation) ? t('messages.list.swipeRead') : t('messages.list.swipeUnread'), onPress: () => setRead(conversation, isUnread(conversation)) },
+                  { key: 'pin', icon: 'pin-outline', label: conversation.isPinned ? t('messages.list.swipeUnpin') : t('messages.list.swipePin'), onPress: () => change(conversation, { pinned: !conversation.isPinned }) },
+                ]}
+                right={[
+                  { key: 'more', icon: 'more', label: t('messages.list.swipeMore'), onPress: () => setMenu(conversation) },
+                  { key: 'archive', strong: true, icon: 'archive-outline', label: conversation.archivedAt ? t('messages.list.swipeUnarchive') : t('messages.list.archive'), onPress: () => change(conversation, { archived: conversation.archivedAt === null }) },
+                ]}
+              >
+                {(tap) => <ConversationRow conversation={conversation} me={me} onPress={tap(() => router.push(ROUTES.chat(conversation.id)))} onLongPress={tap(() => setMenu(conversation))} />}
+              </SwipeRow>
             ))}
             <LoadMore query={query} />
-          </View>
+          </GestureHandlerRootView>
         )}
       </QueryBoundary>
-      <ConversationMenu conversation={menu} onClose={() => setMenu(null)} onRead={markRead} onChange={change} />
+      <ConversationMenu conversation={menu} onClose={() => setMenu(null)} onRead={setRead} onChange={change} onClear={askClear} onBlock={askBlock} />
     </Screen>
   );
 }

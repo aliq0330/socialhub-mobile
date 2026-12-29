@@ -59,6 +59,8 @@ export interface Conversation {
   /** Who wrote last, in a group. Missing when the database is older than the inbox migration. */
   lastMessageSenderName?: string | null;
   unreadCount: number;
+  /** I put the unread mark on it myself; reading the chat takes it off. */
+  markedUnread?: boolean;
   isMuted: boolean;
   isPinned: boolean;
   archivedAt: string | null;

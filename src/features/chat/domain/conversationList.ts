@@ -1,4 +1,5 @@
 import type { Loaded, Page } from '../../../shared/paging/pages.ts';
+import { isUnread } from './unread.ts';
 import type { Conversation, ConversationCursor, ConversationView } from '../types/index.ts';
 
 /**
@@ -20,7 +21,7 @@ export function compareConversations(a: Conversation, b: Conversation): number {
 export function belongsIn(view: ConversationView, c: Conversation): boolean {
   if (view === 'archived') return c.archivedAt !== null;
   if (c.archivedAt !== null) return false;
-  if (view === 'unread') return c.unreadCount > 0;
+  if (view === 'unread') return isUnread(c);
   if (view === 'direct') return c.type === 'direct';
   if (view === 'groups') return c.type === 'group';
   return true;

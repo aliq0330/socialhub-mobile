@@ -9,7 +9,7 @@ import { SHARED_PAGE } from '../domain/shared';
 import { chatServices } from '../services';
 import type { ConversationState } from '../services/chatService';
 import type { Conversation, ConversationCursor, ConversationDetail, ConversationView, SharedKind } from '../types';
-import { CONVERSATIONS_KEY, patchConversation, syncConversations } from './conversationSync';
+import { CONVERSATIONS_KEY, dropConversation, patchConversation, syncConversations } from './conversationSync';
 
 export const chatKeys = {
   all: ['chat'] as const,
@@ -116,6 +116,16 @@ export function useInboxCounts() {
 /** I changed something in one chat (read, muted, pinned, archived): shown in the lists at once, then as the server has it. */
 export function chatChanged(queryClient: QueryClient, id: string, change: Partial<Conversation>): void {
   patchConversation(queryClient, id, change);
+  void syncConversations(queryClient, [id]);
+  refreshInbox(queryClient);
+}
+
+/** What a chat I just emptied looks like in the list; it keeps its place. */
+export const emptied = (c: Conversation): Partial<Conversation> => ({ unreadCount: 0, markedUnread: false, sortAt: c.sortAt ?? c.lastMessageAt, lastMessageAt: null, lastMessageType: null, lastMessagePreview: null, lastMessageSenderId: null, lastMessageSenderName: null });
+
+/** I deleted a chat: gone from the lists, then as the server has it (somebody may have written in the same moment). */
+export function chatDeleted(queryClient: QueryClient, id: string): void {
+  dropConversation(queryClient, id);
   void syncConversations(queryClient, [id]);
   refreshInbox(queryClient);
 }

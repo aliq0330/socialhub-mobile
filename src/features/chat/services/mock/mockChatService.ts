@@ -3,6 +3,7 @@ import type { Page } from '../../../../shared/paging/pages.ts';
 import { belongsIn, compareConversations } from '../../domain/conversationList.ts';
 import { chatError } from '../../errors.ts';
 import { toggleMine } from '../../domain/reactions.ts';
+import { isUnread } from '../../domain/unread.ts';
 import { attachedIn, type Poll } from '../../domain/attached.ts';
 import { validateOutgoing } from '../../domain/validation.ts';
 import type { AttachmentService, ChatService, ConversationRealtimeHandlers, ConversationSubscription, RealtimeService } from '../chatService.ts';
@@ -59,7 +60,7 @@ export class MockChatService implements ChatService {
   }
 
   async listConversations(filter: ConversationFilter): Promise<ServiceResult<Conversation[]>> {
-    const rows = this.conversations.filter((c) => !c.archivedAt && (filter === 'all' || (filter === 'unread' && c.unreadCount > 0) || (filter === 'direct' && c.type === 'direct') || (filter === 'groups' && c.type === 'group')));
+    const rows = this.conversations.filter((c) => !c.archivedAt && (filter === 'all' || (filter === 'unread' && isUnread(c)) || (filter === 'direct' && c.type === 'direct') || (filter === 'groups' && c.type === 'group')));
     return ok(rows.map(({ detail: _detail, ...c }) => c));
   }
 
@@ -90,6 +91,22 @@ export class MockChatService implements ChatService {
     if (state.pinned !== undefined) c.isPinned = state.pinned;
     if (state.archived !== undefined) c.archivedAt = state.archived ? new Date().toISOString() : null;
     c.detail = { ...c.detail, isMuted: c.isMuted, isPinned: c.isPinned, isArchived: c.archivedAt !== null };
+    return ok(true);
+  }
+
+  async markUnread(id: string): Promise<ServiceResult<true>> {
+    const c = this.conversations.find((x) => x.id === id);
+    if (!c) return fail('not_found', chatError('not_found').message);
+    c.markedUnread = true;
+    return ok(true);
+  }
+
+  async clear(id: string, remove: boolean): Promise<ServiceResult<true>> {
+    const c = this.conversations.find((x) => x.id === id);
+    if (!c) return fail('not_found', chatError('not_found').message);
+    this.messages.set(id, []);
+    Object.assign(c, { unreadCount: 0, markedUnread: false, sortAt: c.sortAt ?? c.lastMessageAt, lastMessageAt: null, lastMessageType: null, lastMessagePreview: null, lastMessageSenderId: null });
+    if (remove) this.conversations = this.conversations.filter((x) => x.id !== id);
     return ok(true);
   }
 
@@ -193,7 +210,7 @@ export class MockChatService implements ChatService {
   async markDelivered() { return ok(true as const); }
   async markRead(id: string) {
     const c = this.conversations.find((x) => x.id === id);
-    if (c) c.unreadCount = 0;
+    if (c) Object.assign(c, { unreadCount: 0, markedUnread: false });
     return ok(true as const);
   }
   async receipts() { return ok({ readUpTo: {}, deliveredUpTo: {} }); }
@@ -225,7 +242,7 @@ export class MockChatService implements ChatService {
   async joinByInvite() { return this.unavailable<string>(); }
   async previewInvite() { return this.unavailable<InvitePreview>(); }
   async listNotifications() { return ok([]); }
-  async inboxCounts() { return ok({ conversations: this.conversations.filter((c) => c.unreadCount > 0 && !c.isMuted && !c.archivedAt).length, notifications: 0, friendRequests: 0 }); }
+  async inboxCounts() { return ok({ conversations: this.conversations.filter((c) => isUnread(c) && !c.isMuted && !c.archivedAt).length, notifications: 0, friendRequests: 0 }); }
   async hideNotifications() { return ok(true as const); }
   async markNotificationsRead() { return ok(true as const); }
   async registerPushToken() { return this.unavailable<true>(); }
