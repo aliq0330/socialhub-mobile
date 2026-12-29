@@ -82,7 +82,15 @@ export const CINEMA_COUNTER: Counter = {
   onTop: () => true,
 };
 
+/** Who has just come within reach of a greeter; `known` remembers them until they have left the room. */
+export function arrivals(post: Spot2, reach: number, guests: readonly Guest[], known: Set<string>): string[] {
+  for (const id of known) if (!guests.some((g) => g.id === id)) known.delete(id);
+  const out = guests.filter((g) => !known.has(g.id) && Math.hypot(g.x - post.x, g.z - post.z) <= reach).map((g) => g.id);
+  for (const id of out) known.add(id);
+  return out;
+}
+
 /** Behind the ticket desk on the left of the foyer, between the two chairs. */
 export const TICKETS_AT = { x: -9.2, z: -10.8, rot: Math.PI / 2 } as const;
-/** Beside the table with the guest book, looking at the doors' carpet. */
-export const HOST_AT = { x: -4.5, z: -12.8, rot: Math.PI / 2 } as const;
+/** On the edge of the runner, before those who have just come in (they appear at z -8 and look into the hall). */
+export const HOST_AT = { x: -1.95, z: -3.7, rot: Math.PI - 0.45 } as const;

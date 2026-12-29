@@ -9,7 +9,7 @@ import type { WorldLayout } from '../../world/engine/types.ts';
 import { createBarista, standFor, type Barista, type BaristaPose, type Counter, type Guest, type Order } from '../engine/barista.ts';
 import { createDoorman } from '../engine/clubStaff.ts';
 import { TREATS } from '../engine/treats.ts';
-import { ARCADE_COUNTER, ARCADE_SERVE_AT, CINEMA_COUNTER, HOST_AT, TICKETS_AT } from '../engine/venueStaff.ts';
+import { arrivals, ARCADE_COUNTER, ARCADE_SERVE_AT, CINEMA_COUNTER, HOST_AT, TICKETS_AT } from '../engine/venueStaff.ts';
 
 const all = [...(BUILT_IN_LAYOUTS as unknown as Iterable<WorldLayout>)];
 const layout = (id: string) => all.find((l) => l.venueId === id)!;
@@ -103,10 +103,23 @@ describe('the snack bar of the cinema', () => {
 });
 
 describe('who welcomes at the entrance', () => {
+  it('greets once, when somebody is near, and again only after they were away', () => {
+    const known = new Set<string>();
+    const ali = (z: number): Guest => ({ id: 'ali', x: -8.4, z, seatId: null, sits: false });
+    // in the hall behind the wall, then in the foyer, out of reach, near again, gone, back
+    assert.deepEqual([-6, -8.6, -4, -9].map((z) => arrivals(TICKETS_AT, 3.6, [ali(z)], known).length), [0, 1, 0, 0]);
+    assert.deepEqual(arrivals(TICKETS_AT, 3.6, [], known), []);
+    assert.deepEqual(arrivals(TICKETS_AT, 3.6, [ali(-9)], known), ['ali']);
+    for (const q of wedding.spawnPoints) assert.ok(Math.hypot(q.x - HOST_AT.x, q.z - HOST_AT.z) < 7);
+    for (const q of cinema.spawnPoints) assert.ok(Math.hypot(q.x - TICKETS_AT.x, q.z - TICKETS_AT.z) > 3.6);
+  });
   it('stands on open floor and looks at who comes in', () => {
     for (const [l, p] of [[cinema, TICKETS_AT], [wedding, HOST_AT]] as const) assert.ok(free(l, p), l.venueId);
+    // whoever comes in has the host before their eyes, and the runner stays free
+    for (const q of wedding.spawnPoints) assert.ok((HOST_AT.x - q.x) * Math.sin(q.rot) + (HOST_AT.z - q.z) * Math.cos(q.rot) > 3);
+    assert.ok(Math.abs(HOST_AT.x) > 1);
     const host = createDoorman(HOST_AT, false);
-    const guest: Guest = { id: 'ali', x: 0, z: -12, seatId: null, sits: false };
+    const guest: Guest = { id: 'ali', x: 0, z: -7.8, seatId: null, sits: false };
     host.step(0, [guest]);
     host.greet('ali');
     let hello = false;
@@ -125,5 +138,4 @@ it('the counters stand where the scenes build them', () => {
   assert.ok(scene('game_arcade').includes("S.box('panel', 13.0, 0, 7.9, .7, 1.02, 4.6)"));
   assert.ok(scene('cinema_hall').includes("S.box('walnut', 8.7, .1, -10.6, 1.0, .92, 4.3, turn=True)"));
   assert.ok(scene('cinema_hall').includes("S.prop('officechair', -9.5, z, 90)"));
-  assert.ok(scene('wedding_registry_office').includes("S.prop('longtable', -6.0, -13.6, 0, s=1.25)"));
 });

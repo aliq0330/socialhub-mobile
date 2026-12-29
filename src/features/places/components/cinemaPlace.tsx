@@ -75,7 +75,7 @@ export function useCinemaPlace(c: PlaceContext): PlaceView {
   }, CINEMA_JOB);
   const treat = useTreats(c, bar);
   const playing = video ? video.title : phase === 'on' ? film?.title : undefined;
-  const tickets = useGreeter(c, true, { id: 'tickets', look: TICKETS_LOOK, post: TICKETS_AT, title: t('places.tickets.title'), hello: (name) => (playing ? t('places.tickets.running', { name, title: playing }) : t('places.tickets.hello', { name })) });
+  const tickets = useGreeter(c, true, { id: 'tickets', look: TICKETS_LOOK, post: TICKETS_AT, reach: 3.6, title: t('places.tickets.title'), hello: (name) => (playing ? t('places.tickets.running', { name, title: playing }) : t('places.tickets.hello', { name })) });
   const crew = useMemo(() => [...bar.crew, ...tickets], [bar.crew, tickets]);
   useOnce(!sitting, () => setAway(false));
   const sitAndWatch = () => {

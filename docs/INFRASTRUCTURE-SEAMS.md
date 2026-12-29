@@ -18,9 +18,9 @@ throwaway Postgres (24 checks) and, after the merge, on the real project (see `P
 How it behaves: the app renders at once; at start-up and whenever it returns to the foreground (at most once a minute) it calls `public.app_gate()`.
 - **Fails open.** No network, a timeout (5 s), a missing function (migration not applied) or a malformed answer: the app runs normally. A last good answer is cached for offline starts.
 - Only a well-formed `maintenance: true`, or a well-formed `min_version` above the running app version, blocks the app.
-- A module id in `disabled_features` makes that module's screens show "temporarily unavailable". **Only modules whose screens use `withModuleGate` can be switched off:**
-  account, chat, communities, discovery, events, games (all its screens, solo games included), social, venues, voice, world.
-  avatar (3D creator screen; its profile cards and the automatic first-time redirect to the creator also stop), friends (both screens and its cards on the profile and public profile) and rewards (profile card, via `withSectionGate`: the card is left out, the screen around it keeps working) are switchable too. **notifications and moderation have no screens of their own yet** (only services and types), so there is nothing to switch off for them today; wrap their screens with `withModuleGate` when they get any. Note: switching `friends` off does NOT switch off `chat` (the screen switch does not follow module dependencies).
+- A module id in `disabled_features` makes that module's screens show "temporarily unavailable". **Every module can be switched off (since 2026-12-29).** A switched-off module also closes what needs it: a module counts as closed when one of its `dependencies` is closed
+  (`useFeatureDisabled`), and its screens, tabs, sections, venue contents and settings rows go with it.
+  Only `account` stays reachable for signing in and out. A test (`src/core/__tests__/moduleDependencies.test.ts`) fails when a module uses another one without naming it in its manifest: `dependencies` when it cannot live without it, `optionalDependencies` otherwise.
 - The version compared is the **store (native) version** (`app.json` `version`, today 0.1.0). An `eas update` does not change it, so the gate is for retiring old store builds, not for OTA bundles.
 
 Change it with SQL (Supabase SQL editor, or the documented API path in `CLAUDE.md`). Examples:

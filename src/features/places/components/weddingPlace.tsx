@@ -137,7 +137,7 @@ export function useWeddingPlace(c: PlaceContext): PlaceView {
 
   // nobody stands behind the two on their photograph
   const her = w && step !== 'photo' ? registrarAt(step, at) : null;
-  const host = useGreeter(c, !led, { id: 'host', look: HOST_LOOK, post: HOST_AT, title: t('places.host.title'), hello: (name) => (w ? t('places.host.hello', { name, a: w.a.name, b: w.b.name }) : t('places.host.free', { name })) });
+  const host = useGreeter(c, !led, { id: 'host', look: HOST_LOOK, post: HOST_AT, reach: 7, title: t('places.host.title'), hello: (name) => (w ? t('places.host.hello', { name, a: w.a.name, b: w.b.name }) : t('places.host.free', { name })) });
   const crew: CrewMember[] = [...host, ...(her ? [{ id: 'registrar', avatar: REGISTRAR_LOOK, x: her.x, z: her.z, rot: her.rot, movement: her.movement === 'walk' ? ('walk' as const) : ('idle' as const), animation: her.animation ?? ('idle' as const), held: her.held ?? null }] : [])];
 
   if (!c.live || !c.frame) return WORLD_PLACE_NOTHING;

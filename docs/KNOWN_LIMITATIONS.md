@@ -27,9 +27,9 @@ Honest list of what is not done, not verified, or deliberately limited. Keep it 
 - A report button for a game room itself (the service supports it; the people in it and conversations can be reported).
 - Video calls: interface only (`src/features/video`).
 - Voice in Expo Go: WebRTC is native code, so voice needs our own build (on iPhone a paid Apple developer account) or the web version.
-- Push notifications: only the in-app inbox exists.
+- Push notifications: built, but never seen on a phone; they need the owner's Firebase file (Android) and a paid Apple account (`docs/PUSH-NOTIFICATIONS.md`).
 
-- Chat attachments of the kinds location, contact, poll and event, and a theme song on the info page: need new message types.
+- A theme song on the info page of a chat needs a source of music.
 
 ## Deliberate limits
 - The chat's photo grid needs `expo-media-library`, `expo-image` and `expo-image-manipulator` in the installed app: Expo Go on iPhone has them, Expo Go on Android
@@ -42,16 +42,13 @@ Honest list of what is not done, not verified, or deliberately limited. Keep it 
 - An account deletion blanks the person's messages for everyone and hands their groups/communities to the next admin or member.
 
 - Posts (`docs/SOCIAL-POSTS.md`): the migration, storage policies and upload path were verified only on a local Postgres and with unit tests, not against the live project or on a phone.
-- Posts: files of abandoned uploads and of posts removed by staff stay in Storage (Storage objects cannot be deleted from SQL and the storage delete policy only lets the uploader delete).
+- Posts: files that belong to nothing are deleted once a day by `server-jobs` (`docs/SERVER-JOBS.md`); not proven on the live project yet.
 - Liquid Glass (`docs/LIQUID-GLASS.md`): the native iOS 26+ glass and Android were never run in this project's sessions (only a web build); 3D rooms and HUD buttons are deliberately not glass; Android blur is experimental and off by default.
 
 ## Pre-existing
-- **Android builds of our own show the bodies of the avatars black** (emulator, 2026-12-28; the web build of the same code shows skin). Probable cause, not proven yet: pictures bundled with plain `require` get an address under `file:///android_res/` in such a build, which expo-gl cannot read; what travels in packs (venues, clothes) is right. Expo Go downloads them as files. To be solved before the first store build (put the pictures of the bodies into a pack too).
-- **Android builds of our own (not Expo Go) close at every 3D screen** as long as R8 shrinking is on (template default `android.enableMinifyInReleaseBuilds=true`; seen on the emulator 2026-12-28). Before the first store build: switch it off or keep `expo.modules.gl.**` with `expo-build-properties`.
-- `npx expo install --check` (2026-12-28): six packages are behind the SDK's recommendation (`expo` 58.1.2 vs ~58.1.5, `expo-router` 58.0.35 vs ~58.1.2,
-  `expo-linking` 58.0.17 vs ~58.0.18, `expo-splash-screen` 58.0.15 vs ~58.0.16, `react-native` 0.88.1 vs 0.88.2, `react-native-worklets` 0.13.0 vs 0.13.3).
-  Updating changes native code and needs a phone test. CI reports it without failing.
-- `npm audit --omit=dev` (2026-12-28): 9 advisories (2 high, 7 moderate), all in packages other packages bring in (`domutils`, `css-what`, `minimatch`, `node-forge`).
-  **Never run `npm audit fix --force`:** it would move Expo back to version 52. `node-forge` alone has a normal fix.
+- Android builds of our own: the black bodies and the closing 3D screens are solved (2026-12-29, `src/core/packs/bundledFile.ts`, code shrinking off): on the emulator all 16 places open and skin has its colour. Not tried on a real phone.
+- Packages are at the versions the SDK recommends (2026-12-29); the next update changes native code again and needs a phone test.
+- `npm audit --omit=dev` (2026-12-29): 8 advisories (2 high, 6 moderate) in packages other packages bring in.
+  **Never run `npm audit fix --force`:** it would move Expo back to version 52.
 - ESLint: 733 warnings (React Compiler rules, unused variables) in existing code; 0 errors in CI. Without `npm ci --prefix server/voice` one import in `tools/voice/sfu.mjs` is reported as unresolved.
 - Supabase Free plan: projects pause when idle, quotas apply.
