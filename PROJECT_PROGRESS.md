@@ -2526,7 +2526,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Tarih:** 2026-12-28 (yüz kırk altıncı kayıt)
 - **Görev:** Kafe, öteki mekânlara örnek: barista, üç ışık, sesler, kamera, oyundan dönüş (bölüm 10hk).
 - **Önemli dosyalar:** `src/features/places/{engine/barista.ts,components/useBarista.tsx,hooks/useCafeSound.ts}`, `src/shared/venue/camera.ts`, `src/features/world/rendering/three/{ThreeWorldView.tsx,crewThings.ts}`, `src/features/games/exit.ts`, `tools/venues/{scenes/cafe.py,hours.py,chalk.py}`, `tools/avatars/build_staff.py`, `tools/live/cafe.mjs`
-- **Son durum:** PR #258; sahibin birleştirme onayı var, GitHub testleri geçince birleşir. Telefonda deneme bekliyor.
+- **Son durum:** sahibin birleştirme onayı var; telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırk beşinci kayıt)
@@ -2556,7 +2556,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Tarih:** 2026-12-28 (yüz kırk birinci kayıt)
 - **Görev:** Odadan ayrılmak ve odayı kapatmak (bölüm 10he).
 - **Önemli dosyalar:** `src/features/world/{screens/WorldScreen.tsx,components/LeaveSheet.tsx,engine/leaving.ts,store/worldSessionStore.ts}`, `supabase/migrations/20270227000000_leave_or_close.sql`, `tools/live/leaving.mjs`
-- **Son durum:** PR #258; sahibin birleştirme onayı var, GitHub testleri geçince birleşir. Telefonda deneme bekliyor.
+- **Son durum:** sahibin birleştirme onayı var; telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırkıncı kayıt)
