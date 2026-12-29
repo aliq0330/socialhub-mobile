@@ -67,6 +67,11 @@ web and in Expo Go on Android (its permission call throws): the panel then has t
 - Drawn through the extension point `chat.shareCard` by `social`, `events` and `games`. If that module is off, the text stays. Lists, replies, search and notifications name the share (`useMessageWords`) instead of showing the link.
 - A game result is what the sender's app wrote into the link, not a proof: nothing is counted from it.
 
+## What a list says about the last message (2026-12-29)
+- **Links into the app are never written out.** `src/shared/utils/appLinks.ts` finds them (the app's scheme, Expo Go, the web site; also cut off at 80 characters) and `useAppLinkWords` names them: room invite, post, event, game, profile, group invite, community, or "Catpa link". Used by lists, replies, search, banners and notifications (`useMessageWords`), message bubbles, posts and comments (`RichText`), and the chat of the 3D rooms. In a bubble or a post a tap opens the place inside the app (`AppLinkText`). Other web addresses stay as they are.
+- A room invite is sent as `socialhub://world/join/<id>?v=<venue>` (`roomInviteLink`), which fits into 80 characters.
+- **A deleted last message** is `last_message_type = 'deleted'` (trigger `messages_last_deleted`, also for messages the staff or a deleted account takes away): the list says "This message was deleted". Test: `local_chat_deleted.py`.
+
 ## Cards made in the chat (2026-12-29)
 The attachment panel also sends a **place** (the phone's position once, or nothing without permission), a **person** (a friend's profile) and a **poll**. `domain/attached.ts` reads and writes them.
 - A place and a person are ordinary messages with `metadata`; the words in `content` are what an older app shows. A place opens the phone's map, a person their profile.

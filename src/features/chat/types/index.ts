@@ -53,7 +53,8 @@ export interface Conversation {
   /** Last message, or when the chat was made: the order of the list. */
   sortAt?: string | null;
   lastMessageSeq: number | null;
-  lastMessageType: MessageType | null;
+  /** 'deleted': the last message was taken away; its words are gone. */
+  lastMessageType: MessageType | 'deleted' | null;
   lastMessagePreview: string | null;
   lastMessageSenderId: string | null;
   /** Who wrote last, in a group. Missing when the database is older than the inbox migration. */

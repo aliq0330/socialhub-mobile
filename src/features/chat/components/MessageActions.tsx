@@ -33,7 +33,7 @@ export function MessageActions({ message, anchor, children, align, mine, canMode
     if (canReply) items.push({ action: 'reply', icon: 'reply', label: t('messages.actions.reply') });
     if (canCopy(message)) items.push({ action: 'copy', icon: 'copy', label: t('messages.actions.copy') });
     if (mine && canReply && message.type === 'text' && !message.sticker && !message.attached) items.push({ action: 'edit', icon: 'pen', label: t('messages.actions.edit') });
-    if (canModerate) items.push({ action: message.pinnedAt ? 'unpin' : 'pin', icon: 'pin', label: message.pinnedAt ? t('messages.actions.unpin') : t('messages.actions.pin') });
+    if (canModerate) items.push({ action: message.pinnedAt ? 'unpin' : 'pin', icon: 'pushpin', label: message.pinnedAt ? t('messages.actions.unpin') : t('messages.actions.pin') });
     if (mine || canModerate) items.push({ action: 'delete', icon: 'trash', label: t('messages.actions.delete'), danger: true });
     if (!mine) items.push({ action: 'report', icon: 'flag', label: t('messages.actions.report'), danger: true });
   }

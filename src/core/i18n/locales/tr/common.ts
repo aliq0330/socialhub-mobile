@@ -1,4 +1,14 @@
 export default {
+  appLink: {
+    app: 'Catpa bağlantısı',
+    community: 'Topluluk',
+    event: 'Etkinlik',
+    game: 'Oyun',
+    group: 'Grup daveti',
+    person: 'Profil',
+    post: 'Gönderi',
+    room: 'Oda daveti',
+  },
   appGate: {
     featureOffBody: 'Uygulamanın bu bölümü şimdilik kapalı. Lütfen daha sonra tekrar deneyin.',
     featureOffTitle: 'Geçici olarak kullanılamıyor',

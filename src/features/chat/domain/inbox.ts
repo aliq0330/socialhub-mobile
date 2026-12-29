@@ -36,7 +36,7 @@ export function newestIncoming(conversations: readonly Conversation[], announced
   let best: Conversation | null = null;
   for (const c of conversations) {
     if (announced.get(c.id) !== (c.lastMessageSeq ?? 0) || c.unreadCount === 0 || c.isMuted || c.archivedAt !== null || c.blocked) continue;
-    if (c.lastMessageSenderId === null || c.lastMessageSenderId === me || c.lastMessageType === null || c.lastMessageType === 'system') continue;
+    if (c.lastMessageSenderId === null || c.lastMessageSenderId === me || c.lastMessageType === null || c.lastMessageType === 'system' || c.lastMessageType === 'deleted') continue;
     if ((c.lastMessageSeq ?? 0) <= (shown.get(c.id) ?? 0)) continue;
     if (!best || (c.lastMessageAt ?? '') > (best.lastMessageAt ?? '')) best = c;
   }

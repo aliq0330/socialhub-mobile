@@ -2620,7 +2620,20 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Koşulan testler:** `tsc` temiz; `npm test` 3486 test (ana dalla birleştikten sonra), 0 hata; çeviri denetimi 70/70; ESLint 0 hata; beş sunucunun tip denetimi temiz; bütün yerel SQL denetimleri geçti; web derlemesinde 37 ekran sayfa hatası olmadan açıldı; gerçek veritabanı ve iki tarayıcıyla `tools/live/switches.mjs` 22/22; Okey masası 3D olarak açıldı.
 - **Durum:** `BACKEND_CONNECTED`. **Doğrulanmadı:** gerçek telefon; canlı projede yönetici olarak anahtar çevirmek (yayından sonra sahibin denemesi: `docs/PHONE-CHECK.md` §4). Güncellenmemiş eski uygulamada kapalı oyun bilgisayara karşı oynanabilir.
 
+## 10hy. Bağlantı yerine adı, silinen son mesaj, raptiye ve çark simgesi (2026-12-29, dal `claude/focused-turing-912yq6`, sahibin isteği ve birleştirme onayı: "oda daveti vs yazsin ... ve merge et komple hepsini yapınca")
+- **Bağlantılar:** uygulamaya giden bağlantı hiçbir yerde adres olarak görünmez; adı yazar (Oda daveti, Gönderi, Etkinlik, Oyun, Profil, Grup daveti, Topluluk). Sohbet listesi, yanıt, arama, bildirim, balon, gönderi, yorum ve 3D oda sohbeti. Balonda ve gönderide dokununca uygulamanın içinde açılır. Sebep: liste mesajın 80 harfini alıyor, Expo Go'nun davet bağlantısı daha uzundu; davet artık kısa bağlantıyla gider.
+- **Silinen son mesaj:** listede "Bu mesaj silindi" (`20270307000000_chat_deleted_last.sql` + geri alma); eskiden "Siz: Henüz mesaj yok" yazıyordu. Eski silinmişler de düzelir.
+- **Simgeler:** sabitleme raptiye (`pushpin`), konum iğnesi yerinde kaldı; ayarlar güneş gibi değil, dişli çark.
+- **Testler:** GitHub'da ara sıra kırmızı dönen iki denetimin sebebi bulundu: `rate_limit` test veritabanının 100 bağlantısından 90'ını alıyor, aynı anda çalışan `social_posts` beğenisi reddediliyordu (yerelde aynı hata üretildi); `together` hız ölçüyor ve kalabalıkta yavaşlıyordu. `run_all.mjs` ikisini sonda tek başına çalıştırır; sınırlar aynı.
+- **Durum:** `BACKEND_CONNECTED`. Tarayıcıda örnek sohbetlerle denendi, telefonda denenmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-29 (yüz altmışıncı kayıt)
+- **Görev:** Bağlantı yerine adı, silinen son mesaj, raptiye ve çark simgesi (bölüm 10hy).
+- **Önemli dosyalar:** `src/shared/utils/appLinks.ts`, `src/shared/hooks/useAppLinkWords.ts`, `src/features/chat/components/ConversationRow.tsx`, `src/shared/components/glyphs.ts`, `supabase/migrations/20270307000000_chat_deleted_last.sql`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz elli dokuzuncu kayıt)
 - **Görev:** Özellikler yönetim panelinde, oyunlar ayrı anahtarlı, Okey oyunların içinde (bölüm 10hx).
 - **Önemli dosyalar:** `src/core/{appGate,modules}/`, `src/features/moderation/screens/admin/AdminFeaturesScreen.tsx`, `src/features/games/{hooks/offered.tsx,games/okey/}`, `supabase/migrations/20270306000000_feature_switches.sql`, `tools/live/switches.mjs`

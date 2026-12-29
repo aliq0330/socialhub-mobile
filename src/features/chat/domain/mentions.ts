@@ -1,3 +1,5 @@
+import { splitAppLinks, type AppLink } from '../../../shared/utils/appLinks.ts';
+
 /** `@username` tokens in a message. Usernames are letters, digits, `_` and `.`; matching is case-insensitive. */
 const MENTION = /(^|[^A-Za-z0-9_.])@([A-Za-z0-9_.]{2,30})/g;
 
@@ -26,6 +28,8 @@ export interface TextPart {
   mention: boolean;
   /** Set for a web address: what a tap opens. */
   url?: string;
+  /** Set for a link into the app itself: shown by its name, never as an address. */
+  app?: AppLink;
 }
 
 const LINK = /\bhttps?:\/\/[^\s<>"']+/gi;
@@ -47,8 +51,9 @@ function splitLinks(text: string): TextPart[] {
 
 /** Splits a message into plain parts, mentions and web addresses, so the UI can highlight the first and open the second. */
 export function splitMentions(text: string): TextPart[] {
-  return splitLinks(text).flatMap((part) => {
-    if (part.url) return [part];
+  const pieces = splitAppLinks(text).flatMap((p): TextPart[] => (p.link ? [{ text: p.text, mention: false, app: p.link }] : splitLinks(p.text)));
+  return pieces.flatMap((part) => {
+    if (part.url || part.app) return [part];
     const parts: TextPart[] = [];
     let last = 0;
     for (const match of part.text.matchAll(MENTION)) {

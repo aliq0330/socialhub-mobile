@@ -160,7 +160,7 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
       </ListGroup>
 
       <ListGroup>
-        <ListRow icon="pin" title={t('messages.group.pinChat')} trailing={<Toggle value={data.isPinned} onValueChange={(v) => void run(chatServices.chat.setState(conversationId, { pinned: v }))} accessibilityLabel={t('messages.group.pinChat')} />} />
+        <ListRow icon="pushpin" title={t('messages.group.pinChat')} trailing={<Toggle value={data.isPinned} onValueChange={(v) => void run(chatServices.chat.setState(conversationId, { pinned: v }))} accessibilityLabel={t('messages.group.pinChat')} />} />
         {can('group', role, 'edit_info') ? <ListRow icon="pen" title={t('messages.group.edit')} onPress={() => setSheet('edit')} /> : null}
         {can('group', role, 'delete_group') ? <ListRow icon="trash" danger title={t('messages.group.close')} chevron={false} onPress={() => confirm(t('messages.group.closeTitle'), t('messages.group.closeText'), () => void chatServices.chat.closeGroup(conversationId).then(leftTo))} /> : null}
       </ListGroup>

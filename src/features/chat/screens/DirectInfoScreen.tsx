@@ -59,7 +59,7 @@ export function DirectInfoScreen({ detail, other }: { detail: ConversationDetail
     ]);
 
   const options: MenuAction[] = [
-    { key: 'pin', icon: 'pin', label: detail.isPinned ? t('messages.list.unpin') : t('messages.list.pin'), onPress: () => change({ pinned: !detail.isPinned }) },
+    { key: 'pin', icon: 'pushpin', label: detail.isPinned ? t('messages.list.unpin') : t('messages.list.pin'), onPress: () => change({ pinned: !detail.isPinned }) },
     { key: 'archive', icon: 'archive-outline', label: detail.isArchived ? t('messages.list.unarchive') : t('messages.list.archive'), onPress: () => change({ archived: !detail.isArchived }) },
     ...(blocked
       ? [{ key: 'unblock', icon: 'unlock' as const, label: t('common.shared.unblock'), onPress: () => unblock.mutate(other.userId) }]

@@ -117,7 +117,7 @@ export function mapConversation(raw: unknown, now: number = Date.now()): Convers
     lastMessageAt: str(c.last_message_at),
     sortAt: str(c.sort_at),
     lastMessageSeq: num(c.last_message_seq),
-    lastMessageType: c.last_message_type ? mtype(c.last_message_type) : null,
+    lastMessageType: c.last_message_type === 'deleted' ? 'deleted' : c.last_message_type ? mtype(c.last_message_type) : null,
     lastMessagePreview: str(c.last_message_preview),
     lastMessageSenderId: str(c.last_message_sender),
     lastMessageSenderName: str(c.last_message_sender_name),

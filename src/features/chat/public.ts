@@ -4,7 +4,7 @@ export { can, assignableRoles, outranks, type PermissionScope, type Role } from 
 export { chatServices, isDemoChat, newMessageId } from './services';
 export type { Conversation, ConversationMember, ChatMessage } from './types';
 export { CHAT_MESSAGE_CARD_EXTENSION, CHAT_PERSON_EXTENSION, type ChatPersonSection, type ChatMessageCard, type ChatMessageCardProps } from './messageCards';
-export { roomInviteIn } from './domain/roomInvite';
+export { roomInviteIn, roomInviteLink } from './domain/roomInvite';
 export { CHAT_SHARE_CARD_EXTENSION, type ChatShareCard } from './messageCards';
 export type { ChatShare } from './domain/share';
 export { ShareSheet } from './components/ShareSheet';

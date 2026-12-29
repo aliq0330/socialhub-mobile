@@ -1,3 +1,4 @@
+export { AppLinkText } from './AppLinkText';
 export { ArtTile } from './ArtTile';
 export { Avatar, toneIndex } from './Avatar';
 export { Badge, type BadgeTone } from './Badge';

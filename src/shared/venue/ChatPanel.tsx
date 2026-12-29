@@ -3,6 +3,7 @@ import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatTime, useT } from '@/core/i18n';
+import { useAppLinkWords } from '@/shared/hooks';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Avatar, Text, withFont } from '@/shared/components';
 import { KeyboardScreen, useKeyboardOpen } from '@/shared/components/KeyboardScreen';
@@ -86,6 +87,7 @@ function Inline(props: Props) {
 }
 
 function Panel({ onClose, messages, players, meId, canModerate, writer, onDelete, onReport, layout, phrases, title, inline = false }: Props) {
+  const { words } = useAppLinkWords();
   const t = useT();
   const styles = useStyles(createStyles);
   const { pad } = useTheme().colors;
@@ -132,7 +134,7 @@ function Panel({ onClose, messages, players, meId, canModerate, writer, onDelete
                   <Text variant="captionStrong" numberOfLines={1} style={[styles.ink, { flexShrink: 1 }]}>{name}</Text>
                   <Text variant="caption" style={styles.dim}>· {time(item.createdAt)}</Text>
                 </View>
-                <Text variant="body" style={styles.body}>{item.body}</Text>
+                <Text variant="body" style={styles.body}>{words(item.body)}</Text>
               </View>
             </Pressable>
           );

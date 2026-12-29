@@ -16,7 +16,7 @@ import { useVenueTypes } from '@/features/venues';
 import { useIsModuleAvailable } from '@/core/modules';
 import { VenueGameTables } from '@/features/games';
 import { ReportSheet } from '@/features/moderation';
-import { chatServices, newMessageId } from '@/features/chat/public';
+import { chatServices, newMessageId, roomInviteLink } from '@/features/chat/public';
 
 import { hudLayout, linesThatFit } from '@/shared/venue/hudLayout';
 import { RoomBottom, RoomFeed, RoomMenu, RoomPeople, RoomShade, RoomTop, nameColor, useRoomWriter } from '@/shared/venue/RoomHud';
@@ -623,7 +623,7 @@ function WorldView({ roomId, stage, onExit }: { roomId: string; stage?: StageVie
           // The invite also lands in the chat with them, as a card. If messaging them is not allowed, the invite alone stands.
           const direct = await chatServices.chat.startDirect(id);
           if (direct.ok) {
-            const link = Linking.createURL(`world/join/${active.room.id}`, { queryParams: { v: active.room.venueId } });
+            const link = roomInviteLink(active.room.id, active.room.venueId);
             await chatServices.chat.send({ conversationId: direct.value, clientId: newMessageId(), type: 'text', content: link });
           }
           return null;

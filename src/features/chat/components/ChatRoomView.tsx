@@ -192,7 +192,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
       <ConnectionBanner status={room.connection} demo={isDemoChat} />
       {pinned && channel ? (
         <View style={{ paddingHorizontal: 16, paddingBottom: 6 }}>
-          <Notice tone="info" icon="flag" message={t('messages.room.pinnedLine', { text: words(pinned.content) })} />
+          <Notice tone="info" icon="pushpin" message={t('messages.room.pinnedLine', { text: words(pinned.content) })} />
         </View>
       ) : pinned ? (
         <View style={styles.pinned}>
