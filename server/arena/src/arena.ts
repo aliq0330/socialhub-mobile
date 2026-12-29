@@ -4,6 +4,7 @@ import { hockeySim } from '../../../src/features/games/games/hockey/engine/sim.t
 import { hideseekSim } from '../../../src/features/games/games/hideseek/engine/sim.ts';
 import { korebeSim } from '../../../src/features/games/games/korebe/engine/sim.ts';
 import { copsrobbersSim } from '../../../src/features/games/games/copsrobbers/engine/sim.ts';
+import { balloonsSim } from '../../../src/features/games/games/balloons/engine/sim.ts';
 import { giantballSim } from '../../../src/features/games/games/giantball/engine/sim.ts';
 import { dragonSim } from '../../../src/features/games/games/dragon/engine/sim.ts';
 import { starshipSim } from '../../../src/features/games/games/starship/engine/sim.ts';
@@ -18,7 +19,7 @@ import type { Talk } from '../../../src/features/voice/public.ts';
  */
 const SIMS: Readonly<Record<string, ArenaSim>> = { hockey: hockeySim as unknown as ArenaSim, headball: headballSim as unknown as ArenaSim };
 /** Games with more than two seats; the computer plays the empty ones (docs/ARENA.md). */
-const PARTIES: Readonly<Record<string, { sim: PartySim; most: number }>> = { korebe: { sim: korebeSim as unknown as PartySim, most: 7 }, starship: { sim: starshipSim as unknown as PartySim, most: 8 }, dodgeball: { sim: dodgeballSim as unknown as PartySim, most: 8 }, copsrobbers: { sim: copsrobbersSim as unknown as PartySim, most: 8 }, giantball: { sim: giantballSim as unknown as PartySim, most: 8 }, dragon: { sim: dragonSim as unknown as PartySim, most: 8 }, hideseek: { sim: hideseekSim as unknown as PartySim, most: 8 } };
+const PARTIES: Readonly<Record<string, { sim: PartySim; most: number }>> = { balloons: { sim: balloonsSim as unknown as PartySim, most: 8 }, korebe: { sim: korebeSim as unknown as PartySim, most: 7 }, starship: { sim: starshipSim as unknown as PartySim, most: 8 }, dodgeball: { sim: dodgeballSim as unknown as PartySim, most: 8 }, copsrobbers: { sim: copsrobbersSim as unknown as PartySim, most: 8 }, giantball: { sim: giantballSim as unknown as PartySim, most: 8 }, dragon: { sim: dragonSim as unknown as PartySim, most: 8 }, hideseek: { sim: hideseekSim as unknown as PartySim, most: 8 } };
 
 /** What the database says about a person in a room. */
 export interface Ticket { user: string; session: string; game: string; players: string[]; /** Their names, in the same order. */ names?: string[]; settings: ArenaSettings; live: boolean }

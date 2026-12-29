@@ -2555,7 +2555,16 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Doğrulama:** `npm test` 3412/3412, `tsc`, i18n, lint (0 hata), stüdyo 32/32, migration denetimi temiz; tören sahnesinin içinden gelin ve damat, kalemi alırken, yazarken ve bırakırken çizilip bakıldı. `IMPLEMENTED`, telefonda denenmedi.
 - **Yan bulgu (GitHub denetimi düşürdü):** kayıplı ağda yürüyüşün son mesajları kaybolursa kişi başkasının ekranında 10-20 saniye bir metre yanlış yerde kalıyordu (benzetimde 4000'de 37). Durunca son yer yarım saniye sonra bir kez daha gönderiliyor (`world/engine/sync.ts`); testi artık rastgele değil, 150 sabit ağla çalışıyor.
 
-## 10hr. Gece kulübü telefonda kapandı, mekânlar kasıyor ve ısıtıyor (2026-12-29, dal `claude/dreamy-lamport-bfrsod`, sahibin bildirimi)
+## 10hr. Yeni oyun: Balon Savaşı (2026-12-29, dal `claude/quirky-mccarthy-4e4maf`, sahibin isteği ve birleştirme onayı: "Bitince merge et")
+- **Oyun (`balloons`, 39'uncu oyun):** gökyüzünde adalar, dörde dört, varsayılan yatay (ayardan dikey). Üç balon can değil uçma gücü; yalnız düşen elenir. Balon tabancası, itme, balon bombası, süper zıplama, iple arkadaş kurtarma, rüzgâr, yükselen hava, hediye balonlar, turun sonunda fırtına. Üç tur kazanan takım maçı alır. Boş yerleri bilgisayar doldurur, tek başına da oynanır.
+- **Çevresi:** balon atölyesinde 3D bekleme salonu, gruplar, sesli konuşma (maçta takım, sonra herkes), kendi görünümü, müziği, kapağı, 27 ürünlü mağazası ve fotoğrafları, görevleri. Migration `20270302000000_games_wave17.sql` (geri alması var).
+- **Kapsam:** sahiple konuşulan plan gereği tek arena (Gökyüzü Adaları) ve tek mod (takım savaşı). Şeker Dünyası, Korsan Gemisi, Uzay Arenası ve öteki modlar sonraki adım, istenmeden başlanmaz.
+- **Bakarken bulunup düzeltilenler:** bilgisayar oyuncuları havada geri dönüp 49 saniye kavga etmiyordu; kendi balonların nişan aldığın yeri kapatıyordu; kameranın önüne giren ağaç ve direkler artık çözülüyor; Düşük kalite 182 binden 142 bin üçgene indi.
+- **Doğrulama:** `npm test`, `tsc`, i18n, lint (0 hata), migration denetimi; derlenmiş arena sunucusunda gerçek bağlantılarla ikişer maç (4'e 4 ve 3'e 4); yerel Postgres'te hakem 71/71, mağaza, jeton, teklif ve ses betikleri; Chromium'da yatay ve dikey, Auto ve Düşük, maç başından sonuç ekranına kadar bakıldı. Ayrıntı: `docs/BALLOONS.md`.
+- **Sanal Android telefon:** Balon Savaşı açıldı ve çizildi. Aynı koşuda iki yan arıza çıktı: sanal telefonun çekirdeği çöktü (sinema ve nikâh salonu denenemedi) ve Yakan Top açılırken Android'in rastgele bellek denetimi Hermes'in yığınında uygulamayı kapattı; ikincisi kendi derlemelerimiz için `plugins/withoutGwpAsan.js` ile kapatıldı (`docs/ANDROID-EMULATOR.md`).
+- **Durum:** `IMPLEMENTED`. **Telefonda denenmedi**; gerçek telefonda kare hızı, dokunma hissi, ses ve gerçek kişilerle maç doğrulanmadı.
+
+## 10hs. Gece kulübü telefonda kapandı, mekânlar kasıyor ve ısıtıyor (2026-12-29, dal `claude/dreamy-lamport-bfrsod`, sahibin bildirimi)
 - **Bildirim:** sahip kulübe ilk kez, tek başına girince uygulama kapandı; "Çok düşük"te bile kasma, kafede kasma, bütün mekânlarda ısınma.
 - **Bulunan (gerçek uygulamada ölçüldü, `tools/live/weight.mjs`):** "Çok düşük" resim belleğini azaltmıyordu (kulüp 207 MB, kafe 213 MB); çalışanlar her kalitede tam avatardı; mekânın çevresindeki düğme ve yazılar kimse kıpırdamasa da saniyede 10-30 kez yeniden hesaplanıyordu ve bu 3D çizimin iki katı işlemci yiyordu; kulüp iki müzik dosyasını birden açıyordu.
 - **Yapılan:** "Çok düşük" ve "Düşük" her telefonda yarı boy resim alır; çalışanlar mekândan sonra sırayla kurulur, uzakta sade figürdür; ekran yalnız bir şey değişince hesaplanır, kamera ekranı yeniden hesaplatmaz; "Otomatik" düşükten başlar, akıcıysa ortaya çıkar; ikinci müzik dosyası gerekince açılır.
@@ -2564,10 +2573,16 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Kanıtlanmadı:** çökme kaydı yok; kapanmanın bellekten olduğu güçlü olasılık, kesin değil. Kare hızı ve ısınma telefonda ölçülmedi. `DEVICE_TESTED` değil.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-29 (yüz elli üçüncü kayıt)
-- **Görev:** Kulüpteki kapanma, mekânlarda kasma ve ısınma (bölüm 10hr).
+- **Tarih:** 2026-12-29 (yüz elli dördüncü kayıt)
+- **Görev:** Kulüpteki kapanma, mekânlarda kasma ve ısınma (bölüm 10hs).
 - **Önemli dosyalar:** `src/features/world/hooks/{screenPace,useWorldEngine}.ts`, `src/features/world/screens/WorldScreen.tsx`, `src/features/world/rendering/three/{ThreeWorldView.tsx,quality.ts}`, `tools/live/weight.mjs`
-- **Son durum:** birleştirme onayı bekliyor; telefonda deneme bekliyor.
+- **Son durum:** sahibin birleştirme onayı var ("Merge et"); telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-29 (yüz elli üçüncü kayıt)
+- **Görev:** Yeni oyun Balon Savaşı (bölüm 10hr).
+- **Önemli dosyalar:** `src/features/games/games/balloons/`, `tools/games/balloons/`, `assets/games/balloons/`, `supabase/migrations/20270302000000_games_wave17.sql`, `docs/BALLOONS.md`
+- **Son durum:** sahibin birleştirme onayı var, GitHub testleri geçince birleşir. Telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz elli ikinci kayıt)

@@ -12,7 +12,7 @@ NEW, DOWN = "20270104000000_game_stores.sql", "20270104000000_game_stores.down.s
 LATER = [("20270106000000_games_wave7", ["bowling", "colorstorm", "forbidden"]), ("20270109000000_games_wave8", ["starship"]), ("20270111000000_games_wave9", ["estate"]), ("20270120000000_games_wave10", ["checkers", "fourup", "mangala", "domino"]),
          ("20270121000000_games_wave11", ["king", "rummy51", "bluff"]), ("20270128000000_games_wave12", ["dragon"]), ("20270129000000_games_wave13", ["hideseek"]),
          ("20270130000000_games_wave14", ["giantball"]), ("20270131000000_games_wave15", ["dodgeball"]),
-         ("20270211000000_games_wave16", ["copsrobbers"])]
+         ("20270211000000_games_wave16", ["copsrobbers"]), ("20270302000000_games_wave17", ["balloons"])]
 ADDED = [g for _, games in LATER for g in games]
 JUDGED = ("chess backgammon ludo hockey headball hoops pool golf korebe battleship categories sketch vampire pisti batak trivia memory "
           "word_chain subway racing").split() + ADDED
@@ -207,7 +207,9 @@ check("worn", r and r["slot"] == "cloth", (r, e))
 check("no mission and no achievement promised", run("select (select count(*) from public.missions where game_id = 'okey') + (select count(*) from public.achievements where game_id = 'okey')")[0] == "0")
 
 print("== the later games: play, earn, buy, wear, roll back")
-for g in ADDED:
+for turn, g in enumerate(ADDED):
+    # twenty purchases a minute are allowed; a person would have waited
+    if turn % 10 == 0: run(f"delete from public.rate_events where user_id = '{C}'")
     r, e = match(A, g)
     check(f"{g}: a match is booked", r is not None, e)
     m, _ = js(f"select public.mission_list('{g}')", A)

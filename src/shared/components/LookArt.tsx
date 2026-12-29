@@ -71,6 +71,7 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
     case 'starship':
     case 'dodgeball':
     case 'giantball':
+    case 'balloons':
     case 'neighbourhood':
     case 'disguise':
     case 'flames':
@@ -382,6 +383,18 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
           <Path d="M0 182H390V210H0Z" fill={c.ground} />
           <G transform="translate(196 146) scale(2.1)"><Path d="M0 -15L4 -7.5L12.5 -8L8.5 0L12.5 8L4 7.5L0 15L-4 7.5L-12.5 8L-8.5 0L-12.5 -8L-4 -7.5Z" fill={c.accent} stroke={c.ground} strokeWidth={1.6} /><Circle cx={0} cy={0} r={4} fill={c.header} /></G>
           <G transform="translate(292 148) scale(2.4)"><Path d="M-5 -15L0 -12.5L5 -15L4 -8C11 -4 14 3 12 9C10.5 13.5 6 14 0 14C-6 14 -10.5 13.5 -12 9C-14 3 -11 -4 -4 -8Z" fill="#C6A06A" stroke={c.ground} strokeWidth={1.4} /><Path d="M-5 -8H5M-1.5 -2V9C3 9 5 7 5 4M-5 3L3 -1M-5 6L3 2" stroke="#5B3A20" strokeWidth={1.7} fill="none" strokeLinecap="round" /></G>
+        </>
+      );
+    case 'balloons':
+      // three balloons carry somebody over isles in the clouds
+      return (
+        <>
+          <Circle cx={318} cy={52} r={70} fill={c.warning} opacity={0.18} /><Circle cx={318} cy={52} r={40} fill={c.warning} opacity={0.26} />
+          <Path d="M-10 168C20 146 52 150 70 164C92 142 134 146 150 166C176 150 212 152 230 168C258 148 300 150 318 166C344 150 380 152 410 168V214H-10Z" fill={c.onHeader} opacity={0.9} />
+          <G opacity={0.95}><Path d="M20 112H128C126 122 112 128 98 134L76 162L54 134C38 128 24 122 20 112Z" fill={c.ground} /><Path d="M14 104C40 92 108 92 134 104C132 114 108 118 74 118C40 118 16 114 14 104Z" fill={c.success} /></G>
+          <Path d="M250 40C254 74 262 96 270 112M292 28C286 66 278 92 272 112M330 48C314 78 290 98 274 112" stroke={c.onHeader} strokeWidth={2} fill="none" />
+          <G transform="translate(248 30) scale(1.1)"><Path d="M0 30C-14 22 -20 12 -20 0C-20 -12 -11 -21 0 -21C11 -21 20 -12 20 0C20 12 14 22 0 30Z" fill={c.accent} /><Path d="M-4 34L0 28L4 34Z" fill={c.accent} /><Path d="M-11 -8C-9 -13 -5 -16 0 -16" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" fill="none" opacity={0.75} /></G><G transform="translate(332 36) scale(1.05)"><Path d="M0 30C-14 22 -20 12 -20 0C-20 -12 -11 -21 0 -21C11 -21 20 -12 20 0C20 12 14 22 0 30Z" fill={c.info} /><Path d="M-4 34L0 28L4 34Z" fill={c.info} /><Path d="M-11 -8C-9 -13 -5 -16 0 -16" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" fill="none" opacity={0.75} /></G><G transform="translate(290 18) scale(1.25)"><Path d="M0 30C-14 22 -20 12 -20 0C-20 -12 -11 -21 0 -21C11 -21 20 -12 20 0C20 12 14 22 0 30Z" fill={c.warning} /><Path d="M-4 34L0 28L4 34Z" fill={c.warning} /><Path d="M-11 -8C-9 -13 -5 -16 0 -16" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" fill="none" opacity={0.75} /></G>
+          <Circle cx={272} cy={122} r={10} fill={c.header} /><Path d="M262 134C268 130 277 130 282 134L286 156L296 172M282 136L298 128M264 138L250 146M264 134L266 156L256 174" stroke={c.header} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </>
       );
     case 'giantball':

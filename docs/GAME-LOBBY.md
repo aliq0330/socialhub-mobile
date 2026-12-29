@@ -10,6 +10,7 @@ In a game for more than two, the lobby is a place: everybody walks about as thei
 | Dev Top | a neon arcade beside the street | one's own giant ball turning over its stand, an old sign that flickers |
 | Yakan Top | the changing room beside the court | one's own ball jumping on the rack, changing sides with every bounce |
 | Hırsız Polis | inside the old depot | one's own sack beside the loot, glints on the gold, the police light turning over the cage |
+| Balon Savaşı | the balloon workshop | one's own balloons being filled at the bottle, spare balloons under the roof, sails turning in the window |
 | Körebe (seven) | the fountain court of the palace | running water, swinging lanterns, day or night by the game's setting |
 
 The list view stays. One tap changes between the two; the choice is kept on the phone for every game (`useLobbyView.ts`). Ready, start, invite, chat, stakes and

@@ -61,6 +61,11 @@ export const VICTORIES: Readonly<Record<string, Readonly<Record<string, VictoryS
     sheriff: { shape: 'badge', motion: 'burst', colours: ['#F2B632', '#FFFFFF', '#3D86FF'] },
     loot: { shape: 'sack', motion: 'orbit', colours: ['#C6A06A', '#FFC533', '#FF9A2E'] },
   },
+  balloons: {
+    balloons: { shape: 'balloon', motion: 'rise', colours: ['#FFC21A', '#7A3EF0', '#FF5A6A', '#46B9FF'] },
+    pops: { shape: 'star', motion: 'burst', colours: ['#FFC21A', '#FFFFFF', '#7A3EF0'] },
+    airship: { shape: 'crown', motion: 'orbit', colours: ['#FFD02E', '#FFF3B8', '#46B9FF'] },
+  },
   giantball: {
     footballs: { shape: 'football', motion: 'rain', colours: ['#FFFFFF', '#59E6FF', '#FF9A80'] },
     fireballs: { shape: 'flame', motion: 'burst', colours: ['#FF7A1A', '#FFD23F', '#FF3D2E'] },
