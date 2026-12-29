@@ -75,7 +75,7 @@ export function useWorldEngine(joined: JoinedRoom | null, background = false, bu
         if (t - lastLook >= QUICK_MS) {
           lastLook = t;
           const frame = engine.getRenderState();
-          const as = readable(frame);
+          const as = `${readable(frame)}|${engine.walkingToSeat ?? ''}`;
           const changed = as !== shownAs || shownEvents !== eventsRef.current || shownWatchers !== engine.watchers;
           if (screenDue(t - lastRender, changed, frame.self.movement === 'walk' || frame.self.movement === 'run')) {
             [lastRender, shownAs, shownEvents, shownWatchers] = [t, as, eventsRef.current, engine.watchers];
