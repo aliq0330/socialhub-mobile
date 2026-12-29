@@ -17,7 +17,7 @@ const crew = (n: number, over: object = {}): Crew => mapCrewState(raw(n, over)).
 
 describe('groups before a game', () => {
   it('team games take a group of two to four as one side', () => {
-    assert.deepEqual(GAME_MANIFESTS.filter((g) => g.crew).map((g) => g.id).toSorted(), ['copsrobbers', 'dodgeball', 'forbidden', 'giantball', 'hideseek']);
+    assert.deepEqual(GAME_MANIFESTS.filter((g) => g.crew).map((g) => g.id).toSorted(), ['balloons', 'copsrobbers', 'dodgeball', 'forbidden', 'giantball', 'hideseek']);
     assert.deepEqual(crewRange(game('dodgeball')), [2, 4]);
     // four people against four in one side, never more
     for (const g of GAME_MANIFESTS) if (g.crew) assert.ok(g.teams && g.crew.side * 2 <= g.maxPlayers, g.id);

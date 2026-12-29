@@ -955,7 +955,26 @@ def alarmbell():
     return room(fade(x, .001, .25), .25, .8)
 
 
-ALL = [fizz, flutter, siren, alarmbell, energy, smack, grab, perfect, flyby, skid, thump, bigkick, grapple, crash, glove, tackle, poof, shock, dazed, dragonroar, dragonfire, glasscrack, shatter, glasschime, sizzle, wind_jump, wind_land, wind_near, wind_bead, wind_turbo, wind_fall, wind_back, wind_rail, wind_flip, wind_count, wind_go, wind_finish, crown, disc, spill, line, pebble, store, scoop, domino, knock, build, landmark, coins, cash, plane, freeze, klaxon, vent, jobdone, meeting, launch, vote, door, blackout, reveal, steam, lane, clack, pins, gutter, machine, strike, spare, gust, whirl, hail, thunder, last, caught, slam, buzz, steal, handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
+def balloonpop():
+    """Balon Savaşı: a balloon bursts: a hard crack, the air that rushes out, shreds that slap."""
+    d = .34; t = t_(d); g = np.random.default_rng(21)
+    crack = highpass(noise(d), 1400) * np.exp(-t * 95) * 1.6 + bandpass(noise(d), 500, 2600) * np.exp(-t * 48) * 1.3
+    body = np.sin(2 * np.pi * np.cumsum(170 + 620 * np.exp(-t * 60)) / SR) * np.exp(-t * 30) * .9
+    x = np.tanh((crack + body) * 1.6)
+    for at in (.05, .083, .12): n = int(.02 * SR); i = int(at * SR); x[i:i + n] += bandpass(noise(.02), 900, 3600)[:n] * np.exp(-t_(.02)[:n] * 160) * g.uniform(.2, .4)
+    return room(fade(x, .0005, .05), .14, .35)
+
+
+def dart():
+    """Balon Savaşı: the balloon gun: a round, soft puff with a rubber twang behind it."""
+    d = .24; t = t_(d)
+    puff = bandpass(noise(d), 260, 2100) * np.exp(-t * 34) * 1.1
+    tube = np.sin(2 * np.pi * np.cumsum(240 + 520 * np.exp(-t * 26)) / SR) * np.exp(-t * 24) * .9
+    twang = np.sin(2 * np.pi * np.cumsum(620 - 900 * t) / SR) * np.exp(-t * 20) * np.clip(t / .02, 0, 1) * .25
+    return room(fade(puff + tube + twang, .001, .06), .1, .3)
+
+
+ALL = [balloonpop, dart, fizz, flutter, siren, alarmbell, energy, smack, grab, perfect, flyby, skid, thump, bigkick, grapple, crash, glove, tackle, poof, shock, dazed, dragonroar, dragonfire, glasscrack, shatter, glasschime, sizzle, wind_jump, wind_land, wind_near, wind_bead, wind_turbo, wind_fall, wind_back, wind_rail, wind_flip, wind_count, wind_go, wind_finish, crown, disc, spill, line, pebble, store, scoop, domino, knock, build, landmark, coins, cash, plane, freeze, klaxon, vent, jobdone, meeting, launch, vote, door, blackout, reveal, steam, lane, clack, pins, gutter, machine, strike, spare, gust, whirl, hail, thunder, last, caught, slam, buzz, steal, handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

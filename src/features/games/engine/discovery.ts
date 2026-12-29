@@ -73,7 +73,7 @@ export function homeSections(games: readonly CatalogEntry[]): HomeSections {
 }
 
 /** The eight games the Games page shows first: one or two of each kind, the ones that are most fun with friends. Everything else is one tap away. */
-export const FEATURED: readonly string[] = ['okey', 'backgammon', 'starship', 'copsrobbers', 'estate', 'pool', 'ludo', 'giantball'];
+export const FEATURED: readonly string[] = ['okey', 'balloons', 'backgammon', 'starship', 'copsrobbers', 'estate', 'pool', 'ludo', 'giantball'];
 
 /** The featured games in their order; the game played most this week comes first, also when it is none of them. */
 export function featuredGames<T extends { id: string }>(games: readonly T[], popular?: string): T[] {

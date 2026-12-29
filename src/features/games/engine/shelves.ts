@@ -3,7 +3,7 @@
  * field shared with the server. Every game stands on exactly one shelf (`__tests__/shelves.test.ts`); the order here is the order on the screen.
  */
 export const SHELVES = {
-  arena: ['copsrobbers', 'giantball', 'dodgeball', 'hideseek', 'starship', 'dragon', 'korebe'],
+  arena: ['balloons', 'copsrobbers', 'giantball', 'dodgeball', 'hideseek', 'starship', 'dragon', 'korebe'],
   cards: ['okey', 'pisti', 'batak', 'king', 'rummy51', 'bluff', 'colorstorm'],
   board: ['backgammon', 'chess', 'checkers', 'ludo', 'estate', 'mangala', 'domino', 'fourup', 'battleship'],
   sport: ['pool', 'golf', 'bowling', 'hoops', 'hockey', 'headball'],

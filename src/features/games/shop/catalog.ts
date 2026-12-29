@@ -180,6 +180,17 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
     set: ['jersey_royal', 'sack_gold', 'wave_gold'],
     earned: { jersey_ocean: 'level', cap_crimson: 'achievement' },
   },
+  balloons: {
+    slots: [
+      { slot: 'balloon', icon: 'balloon', items: { stripes: 'common', dots: 'common', chevron: 'rare', stars: 'rare', hearts: 'epic', swirl: 'epic', foil: 'legendary' } },
+      { slot: 'gun', icon: 'color-wand', items: { mint: 'common', cherry: 'rare', ocean: 'rare', royal: 'epic', gold: 'legendary' } },
+      { slot: 'sky', icon: 'cloud', items: { morning: 'rare', sunset: 'rare', candy: 'epic', night: 'epic' } },
+      { slot: 'burst', icon: 'sparkles', items: { confetti: 'common', snow: 'rare', petals: 'epic', coins: 'legendary' } },
+      { slot: 'trail', icon: 'rocket', items: { breeze: 'common', bubbles: 'rare', stardust: 'epic', rainbow: 'legendary' } },
+    ],
+    set: ['balloon_foil', 'gun_gold', 'burst_coins'],
+    earned: { gun_ocean: 'level', balloon_swirl: 'achievement' },
+  },
   giantball: {
     slots: [
       { slot: 'ball', icon: 'football', items: { beach: 'common', lava: 'rare', toxic: 'rare', mars: 'rare', candy: 'epic', disco: 'epic', planet: 'epic', gold: 'legendary' } },

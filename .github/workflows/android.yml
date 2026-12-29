@@ -80,7 +80,7 @@ jobs:
           - part: games-1
             places: game:hockey game:headball game:korebe game:starship game:dragon
           - part: games-2
-            places: game:hideseek game:giantball game:dodgeball game:copsrobbers
+            places: game:hideseek game:giantball game:dodgeball game:copsrobbers game:balloons
     env:
       # avdmanager and the emulator look in different folders unless told
       ANDROID_AVD_HOME: /home/runner/.android/avd

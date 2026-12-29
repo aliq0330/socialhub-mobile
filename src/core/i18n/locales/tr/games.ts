@@ -252,6 +252,15 @@ export default {
       rule3: 'Yarı bitince taraflar değişir. Hırsızken daha çok altın kaçıran takım kazanır; eşitlikte tek mücevherlik son tur oynanır.',
       rule4: 'Bütün çete hapse düşerse polis üç altın geri alır. Son 30 saniyede altınlar iki kat sayılır.',
     },
+    balloons: {
+      name: 'Balon Savaşı',
+      tagline: 'Balonlarını koru, gökyüzünde kal',
+      description: 'Uçan adalarda dörde dört: herkesin sırtında üç balon var. Rakiplerinin balonlarını patlat, onları aşağı it, düşen arkadaşını halatla yakala.',
+      rule1: 'Balonlar can değil, uçuş gücüdür: üçüyle yükseklere çıkarsın, hiç yoksa uçamazsın ama koşar, iter ve ateş edersin.',
+      rule2: 'Yalnız adalardan düşen elenir. Karşı takımı gökyüzünden atan turu kazanır; iki tur alan maçı kazanır.',
+      rule3: 'Dört hareketin var: balon tabancası, itme, balon bombası ve süper zıplama. Rüzgâr esince balonlu olan daha çok savrulur.',
+      rule4: 'Düşen arkadaşının yakınındaysan Tut düğmesini basılı tut: halatla yukarı çekersin. Kurtulan bir balon kaybeder; balonsuz biri turda bir kez kurtarılır.',
+    },
     giantball: {
       name: 'Dev Top',
       tagline: 'Dörde dört, ev kadar bir top',
