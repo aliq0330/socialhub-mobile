@@ -2,6 +2,7 @@ import { AnimationController } from './animation.ts';
 import { ROOM_INTERPOLATION, SnapshotBuffer, type InterpolationOptions } from './interpolation.ts';
 import { RemoteEmoteLimiter, type PlayerAnimation } from '../../../shared/venue/emotes.ts';
 import { normalizeAngle, shortestAngleDelta, WALK_SPEED } from './movement.ts';
+import type { PairClipId } from '../../avatar/public.ts';
 import type { PresenceMember } from './ports.ts';
 import { alongRoute } from './route.ts';
 import type { MovementState, PlayerInfo, PlayerState, Vec2 } from './types.ts';
@@ -27,6 +28,12 @@ export interface RemotePlayer {
 /** How quickly somebody on an announced way turns round a corner (per second). */
 const TURN_RATE = 9;
 
+/** A movement for two (or the signing) and the second of it that is shown now: calculated from the clock, so everybody sees the same. */
+export interface HeldClip {
+  clip: PairClipId;
+  at: number;
+}
+
 export interface RenderPlayer extends PlayerState {
   /** Reaction shown above the head (an emote id with `kind: 'reaction'`). */
   reaction?: string | null;
@@ -36,6 +43,8 @@ export interface RenderPlayer extends PlayerState {
   away?: boolean;
   /** A spectator on their own phone: only they see themselves, transparent. */
   ghost?: boolean;
+  /** A ceremony holds them in a movement at this second of it (`StagePose.held`). */
+  held?: HeldClip | null;
 }
 
 /** Placeholder identity shown until the roster has the real name (never blocks rendering). */

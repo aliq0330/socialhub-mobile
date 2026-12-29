@@ -73,8 +73,8 @@ describe('the hands of the two bodies (tools/avatars/body/hands.py)', () => {
 });
 
 describe('the fingers in every clip (tools/avatars/body/fingers.py)', () => {
-  it('no joint of a finger bends further than a finger can', () => {
-    const { doc, read } = open(join(AVATARS, 'clips.glb'));
+  for (const file of ['clips.glb', 'pairs.glb', 'staff.glb']) it(`${file}: no joint of a finger bends further than a finger can`, () => {
+    const { doc, read } = open(join(AVATARS, file));
     const rest = doc.nodes.map((n) => new THREE.Quaternion().fromArray((n.rotation ?? [0, 0, 0, 1]) as [number, number, number, number]));
     let joints = 0;
     for (const a of doc.animations!) for (const ch of a.channels) {
@@ -87,6 +87,6 @@ describe('the fingers in every clip (tools/avatars/body/fingers.py)', () => {
         assert.ok(turn < 115, `${a.name} ${name}: ${turn.toFixed(0)} degrees`);
       }
     }
-    assert.ok(joints > 500, `${joints} finger tracks`);
+    assert.ok(joints > 100, `${joints} finger tracks`);
   });
 });

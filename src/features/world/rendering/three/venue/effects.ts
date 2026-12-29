@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 import type { Effect } from './sceneFile.ts';
-import type { VenueUniforms } from './shaders.ts';
+import { VEIL, type VenueUniforms } from './shaders.ts';
 
 /**
  * The moving light of a venue: stage beams, lasers, LED walls, water, flames, flags, light strings. Everything moves in the shaders on the scene clock,
@@ -23,7 +23,7 @@ uniform float uClock;
 `;
 const HEAD = /* glsl */ `
 precision highp float;
-uniform float uClock;
+uniform float uClock, uDay;
 varying vec2 vUv;
 varying vec4 vInfo;
 varying vec3 vCol, vCol2, vW;
@@ -109,7 +109,7 @@ function merge(list: { e: Effect; piece: Piece }[]): THREE.BufferGeometry {
       at.set(e.p, v * 3);
       info.set(e.k === 'aura' ? [0, 0, e.s[0], e.s[1]] : [e.r?.[0] ?? 0, e.r?.[1] ?? 0, e.v ?? 0, e.t ?? 0], v * 4);
       col.set(e.c ?? [1, 1, 1], v * 3);
-      col2.set(e.c2 ?? e.c ?? [1, 1, 1], v * 3);
+      col2.set(e.k === 'motes' ? e.s : (e.c2 ?? e.c ?? [1, 1, 1]), v * 3);
     }
   }
   const g = new THREE.BufferGeometry();
@@ -334,6 +334,7 @@ const LOOKS: Record<Effect['k'], Look> = {
       // the ends: the capsule reaches one radius past the line
       vW = mid + across * aInfo.w * (uv.y * 2.0 - 1.0) + along * aInfo.w * position.x;
       vInfo = vec4(position.x, uv.y * 2.0 - 1.0, side, distance(cameraPosition, mid));
+      vCol *= veil(mid); // gone with its lamp
       // brought forward by its own width, so the wall behind the lamp does not cut it in half
       vec4 e = viewMatrix * vec4(vW, 1.0);
       float k = max(0.2, 1.0 - aInfo.w * 1.2 / max(0.3, -e.z));
@@ -452,6 +453,85 @@ const LOOKS: Record<Effect['k'], Look> = {
       vec3 c = mix(vec3(1.0, 0.75, 0.32), vec3(1.0, 0.25, 0.04), p.y * 1.1);
       gl_FragColor = vec4(c * a * 0.95, 1.0);`,
   },
+  // steam over a hot cup: a thin veil that rises, bends and thins out; `v` = how much
+  steam: {
+    transparent: true,
+    vertex: /* glsl */ `
+      vec3 to = cameraPosition - aAt;
+      vW = turned(q, atan(to.x, to.z), 0.0) + aAt;
+      vInfo = vec4(aInfo.z * smoothstep(9.0, 5.0, length(to)) * smoothstep(0.25, 0.7, length(to)), aInfo.w, 0.0, 0.0);
+      gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);`,
+    fragment: /* glsl */ `
+      if (vInfo.x < 0.01) discard; // too far away to be seen
+      vec2 p = vec2((vUv.x - 0.5) * 2.0, vUv.y);
+      float t = uClock * 0.55 + vInfo.y;
+      p.x += (noise(vec2(p.y * 2.2 - t, vInfo.y)) - 0.5) * 1.1 * p.y;
+      float wisp = noise(vec2(p.x * 2.6 + vInfo.y, p.y * 2.4 - t * 1.5)) * 0.65 + noise(vec2(p.x * 5.0, p.y * 5.0 - t * 2.4)) * 0.35;
+      float a = smoothstep(0.38, 0.78, wisp) * smoothstep(0.3 + 0.5 * p.y, 0.0, abs(p.x)) * smoothstep(0.0, 0.16, p.y) * smoothstep(1.0, 0.35, p.y);
+      gl_FragColor = vec4(show(vCol), a * vInfo.x);`,
+  },
+  // sunlight standing in the air of a room: a sheet from a line in the window along the sun's way (`c2`)
+  shaft: {
+    additive: true,
+    double: true,
+    vertex: /* glsl */ `
+      vW = aAt + vec3(0.0, q.y, 0.0) + aCol2 * q.x;
+      gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);`,
+    fragment: /* glsl */ `
+      float t = uClock * 0.05;
+      float along = vUv.x, up = vUv.y;
+      float dust = 0.55 + 0.45 * noise(vec2(along * 5.0 - t, up * 4.0 + vInfo.w)) + 0.25 * noise(vec2(along * 16.0 - t * 2.0, up * 14.0));
+      // the panes of the window: brighter and darker stripes along the way
+      float panes = 0.7 + 0.3 * smoothstep(0.1, 0.4, abs(fract(up * 3.0) - 0.5) * 2.0);
+      float edge = smoothstep(0.0, 0.12, up) * smoothstep(1.0, 0.88, up) * smoothstep(1.0, 0.25, along) * smoothstep(0.0, 0.3, along);
+      vec3 view = normalize(cameraPosition - vW);
+      vec3 flat_ = normalize(cross(vCol2, vec3(0.0, 1.0, 0.0)));
+      float side = smoothstep(0.08, 0.5, abs(dot(view, flat_))) * smoothstep(0.3, 1.6, distance(cameraPosition, vW));
+      gl_FragColor = vec4(show(vCol) * dust * panes * edge * side * 0.2 * step(0.02, vW.y), 1.0);`,
+  },
+  // dust that dances in the sun: `v` specks in a box
+  motes: {
+    additive: true,
+    vertex: /* glsl */ `
+      vec3 seed = position;
+      float t = uClock * 0.09;
+      vec3 off = vec3(sin(t * (0.7 + seed.x) + seed.y * 40.0), sin(t * (0.5 + seed.z) + seed.x * 40.0) * 0.7, cos(t * (0.6 + seed.y) + seed.z * 40.0)) * 0.35;
+      vec3 box = aCol2;
+      vec4 e = viewMatrix * vec4(aAt + (seed - 0.5) * box + off, 1.0);
+      vW = aAt;
+      vec2 corner = uv * 2.0 - 1.0;
+      e.xy += corner * 0.009;
+      vInfo = vec4(corner, 0.55 + 0.45 * sin(uClock * (0.6 + seed.x) + seed.z * 30.0), smoothstep(8.0, 3.0, -e.z) * smoothstep(0.4, 1.2, -e.z));
+      gl_Position = projectionMatrix * e;`,
+    fragment: /* glsl */ `
+      float a = max(0.0, 1.0 - length(vInfo.xy));
+      gl_FragColor = vec4(show(vCol) * a * a * vInfo.z * vInfo.w * 0.9, 1.0);`,
+  },
+  // a round clock whose hands show the phone's own time
+  clock: {
+    fragment: /* glsl */ `
+      vec2 p = (vUv - 0.5) * 2.0;
+      float r = length(p);
+      if (r > 1.0) discard;
+      float day = uDay + uClock;
+      float turn = atan(p.x, p.y) / 6.2831853;
+      float w = fwidth(r) + 0.004;
+      vec3 c = vCol * (0.62 + 0.12 * p.y);
+      float h = abs(fract(turn * 12.0 + 0.5) - 0.5) / 12.0 * 6.2831853 * r;
+      float m = abs(fract(turn * 60.0 + 0.5) - 0.5) / 60.0 * 6.2831853 * r;
+      float ink = smoothstep(0.018 + w, 0.018, h) * step(0.76, r) * step(r, 0.92) + smoothstep(0.006 + w, 0.006, m) * step(0.86, r) * step(r, 0.92);
+      vec3 hands = vec3(floor(day) / 60.0, day / 3600.0, day / 43200.0);
+      vec2 a = vec2(sin(hands.z * 6.2831853), cos(hands.z * 6.2831853));
+      vec2 b = vec2(sin(hands.y * 6.2831853), cos(hands.y * 6.2831853));
+      vec2 s = vec2(sin(hands.x * 6.2831853), cos(hands.x * 6.2831853));
+      ink = max(ink, smoothstep(0.034 + w, 0.034, abs(p.x * a.y - p.y * a.x)) * step(-0.08, dot(p, a)) * step(dot(p, a), 0.5));
+      ink = max(ink, smoothstep(0.022 + w, 0.022, abs(p.x * b.y - p.y * b.x)) * step(-0.1, dot(p, b)) * step(dot(p, b), 0.76));
+      ink = max(ink, smoothstep(0.05 + w, 0.05, r));
+      float red = smoothstep(0.008 + w, 0.008, abs(p.x * s.y - p.y * s.x)) * step(-0.16, dot(p, s)) * step(dot(p, s), 0.82);
+      c = mix(c, vCol2, min(ink, 1.0));
+      c = mix(c, vec3(0.5, 0.05, 0.03), red);
+      gl_FragColor = vec4(show(c), 1.0);`,
+  },
   // a turning mirror ball's spots wandering over floor and walls
   spin: {
     additive: true,
@@ -535,12 +615,37 @@ const PIECES: Record<Effect['k'], (e: Effect) => Piece> = {
     else for (let i = 1; i < s.position.length; i += 3) s.position[i] = s.position[i]! - e.s[1] / 2;
     return s;
   },
+  steam: (e) => {
+    const s = sheet(e.s[0], e.s[1]);
+    for (let i = 1; i < s.position.length; i += 3) s.position[i] = s.position[i]! + e.s[1] / 2;
+    return s;
+  },
+  // x runs from the window into the room
+  shaft: (e) => {
+    const s = sheet(e.s[1], e.s[0], 6, 1);
+    for (let i = 0; i < s.position.length; i += 3) s.position[i] = s.position[i]! + e.s[1] / 2;
+    return s;
+  },
+  // every speck is a small square whose four corners share three random numbers (its place in the box); the box travels in the second colour
+  motes: (e) => {
+    const p: Piece = { position: [], uv: [], index: [] };
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    for (let i = 0; i < (e.v ?? 40); i++) {
+      const at = [rnd(), rnd(), rnd()];
+      for (const c of [0, 0, 1, 0, 1, 1, 0, 1]) p.uv.push(c);
+      for (let k = 0; k < 4; k++) p.position.push(...at);
+      p.index.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+    }
+    return p;
+  },
+  clock: (e) => sheet(e.s[0], e.s[1]),
   floor: (e) => mat(e.s[0], e.s[2]),
   stairs: (e) => mat(e.s[0], e.s[2]),
 };
 
 /** Light that only hangs in the air: the first to go on an old phone. */
-const AIR: ReadonlySet<Effect['k']> = new Set<Effect['k']>(['beam', 'glow', 'aura']);
+const AIR: ReadonlySet<Effect['k']> = new Set<Effect['k']>(['beam', 'glow', 'aura', 'steam', 'shaft', 'motes']);
 
 export function buildEffects(list: readonly Effect[], u: VenueUniforms): Effects {
   const objects: THREE.Mesh[] = [];
@@ -549,8 +654,8 @@ export function buildEffects(list: readonly Effect[], u: VenueUniforms): Effects
     const look = LOOKS[k];
     const g = merge(list.filter((e) => e.k === k).map((e) => ({ e, piece: PIECES[k](e) })));
     const m = new THREE.ShaderMaterial({
-      uniforms: { uClock: u.uClock, uEnv: u.uEnv, uEnvRange: u.uEnvRange },
-      vertexShader: [VERTEX, TURN, 'void main() {', PLACE, look.vertex ?? END, '}'].join(''),
+      uniforms: { uClock: u.uClock, uDay: u.uDay, uHead: u.uHead, uEnv: u.uEnv, uEnvRange: u.uEnvRange },
+      vertexShader: [VERTEX, k === 'aura' ? VEIL.split('float grain')[0] : '', TURN, 'void main() {', PLACE, look.vertex ?? END, '}'].join(''),
       fragmentShader: [HEAD, look.env ? 'uniform sampler2D uEnv; uniform float uEnvRange;' : '', 'void main() {', look.fragment, '}'].join(''),
       transparent: !!(look.additive || look.transparent),
       depthWrite: !(look.additive || look.transparent),

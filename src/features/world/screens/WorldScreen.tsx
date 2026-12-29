@@ -140,6 +140,14 @@ function WorldView({ roomId, stage, onExit }: { roomId: string; stage?: StageVie
   const setJoined = useWorldSessionStore((s) => s.setJoined);
   const password = useWorldSessionStore((s) => s.password);
   const active = joined?.room.id === roomId ? joined : null;
+  const standing = active !== null;
+  useEffect(() => {
+    if (!standing) return undefined;
+    useWorldSessionStore.setState({ open: roomId });
+    return () => {
+      if (useWorldSessionStore.getState().open === roomId) useWorldSessionStore.setState({ open: null });
+    };
+  }, [standing, roomId]);
   // A game table opens on top of the world; while covered, the 3D view stops drawing and the UI updates slowly.
   const focused = useIsFocused();
   /** What the 3D view draws with now; on the two lowest levels the screen around it is worked out less often. */
@@ -458,7 +466,7 @@ function WorldView({ roomId, stage, onExit }: { roomId: string; stage?: StageVie
       {Renderer && frame ? (
         <View style={[StyleSheet.absoluteFill, aside]}>
         <CameraSurface onDrag={turnCamera} onPinch={zoomCamera} onTap={(x, y) => (writing ? writer.stop() : chatting ? setSheet('none') : wheel.open ? wheel.close() : tapRef.current?.(x, y))} onGestureStart={() => setCameraHint(false)}>
-          <Renderer layout={layout} frame={frame} live={live3d} onLevel={setDrawn} camera={{ yaw, pitch, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} onSelectSeat={(id) => engine?.goToSeat(id)} onSelectGround={(x, z) => { if (frame.self.movement !== 'sit') engine?.goNear(x, z, 0.35) || engine?.goNear(x, z, 1.4); }} tapRef={tapRef} speaking={talk.speaking} {...place3d.scene} topEdge={topEdge} paused={!focused} />
+          <Renderer layout={layout} frame={frame} live={live3d} onLevel={setDrawn} camera={{ yaw, pitch, zoom }} onTurn={setYaw} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} onSelectSeat={(id) => engine?.goToSeat(id)} onSelectGround={(x, z) => { if (frame.self.movement !== 'sit') engine?.goNear(x, z, 0.35) || engine?.goNear(x, z, 1.4); }} tapRef={tapRef} speaking={talk.speaking} {...place3d.scene} topEdge={topEdge} paused={!focused} />
         </CameraSurface>
         </View>
       ) : null}

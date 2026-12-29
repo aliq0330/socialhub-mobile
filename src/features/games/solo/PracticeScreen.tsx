@@ -1,5 +1,5 @@
 import { Stack, router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -37,8 +37,8 @@ const LEVELS: readonly BotLevel[] = ['easy', 'medium', 'hard'];
 /** More opponents than this do not fit the picker; games that need more fill the chairs themselves. */
 const MOST = 7;
 
-/** A referee game against the computer: choose the opponents and the rules, play, see the ranking. Nothing leaves the phone and nothing is earned. */
-export function PracticeScreen({ gameId }: { gameId: string }) {
+/** A referee game against the computer: choose the opponents and the rules, play, see the ranking. Nothing leaves the phone and nothing is earned. `atOnce`: opened from a table in a venue, so it is dealt straight away and leaving goes back there. */
+export function PracticeScreen({ gameId, atOnce = false }: { gameId: string; atOnce?: boolean }) {
   const manifest = GAME_MANIFESTS.find((m) => m.id === gameId && m.referee && !m.onlineOnly);
   const t = useT();
   if (!manifest) return <Screen><EmptyState icon="gamepad" title={t('games.detail.notFound')} actionLabel={t('games.results.backToGames')} onAction={() => router.dismissTo(ROUTES.games)} /></Screen>;
@@ -46,13 +46,13 @@ export function PracticeScreen({ gameId }: { gameId: string }) {
     <>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
       <GameLookProvider look={gameLook(gameId)}>
-        <Practice gameId={gameId} min={manifest.minPlayers} max={manifest.maxPlayers} turns={manifest.turnBased} />
+        <Practice gameId={gameId} min={manifest.minPlayers} max={manifest.maxPlayers} turns={manifest.turnBased} atOnce={atOnce} />
       </GameLookProvider>
     </>
   );
 }
 
-function Practice({ gameId, min, max, turns }: { gameId: string; min: number; max: number; turns: boolean }) {
+function Practice({ gameId, min, max, turns, atOnce }: { gameId: string; min: number; max: number; turns: boolean; atOnce: boolean }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const insets = useSafeAreaInsets();
@@ -78,9 +78,18 @@ function Practice({ gameId, min, max, turns }: { gameId: string; min: number; ma
   }, [running, module]);
 
   const start = () => setSetup({ gameId, me, bots: pickBots(bots, level), settings, clock: clock || !turns });
+  const dealt = useRef(false);
+  useEffect(() => {
+    if (!atOnce || dealt.current) return;
+    dealt.current = true;
+    start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when it opens
+  }, [atOnce]);
+  const close = () => (router.canGoBack() ? router.back() : router.dismissTo(ROUTES.games));
+  const out = () => (atOnce ? close() : setSetup(null));
   const leave = () => {
-    if (!running) return setSetup(null);
-    confirmAction({ title: t('games.play.leave'), message: t('arcade.kit.leavePractice'), confirmLabel: t('games.play.leave'), cancelLabel: t('common.shared.cancel'), destructive: true, onConfirm: () => setSetup(null) });
+    if (!running) return out();
+    confirmAction({ title: t('games.play.leave'), message: t('arcade.kit.leavePractice'), confirmLabel: t('games.play.leave'), cancelLabel: t('common.shared.cancel'), destructive: true, onConfirm: out });
   };
 
   if (setup && snapshot?.session && module && (running || finale)) {
@@ -93,7 +102,7 @@ function Practice({ gameId, min, max, turns }: { gameId: string; min: number; ma
     const title = headlineText(headline(snapshot.results, me.id), (id) => personName(byId.get(id)));
     return (
       <View style={styles.root}>
-        <View style={[styles.top, { paddingTop: insets.top }]}><NavBar title={t('games.results.screenTitle')} onBack={() => setSetup(null)} /></View>
+        <View style={[styles.top, { paddingTop: insets.top }]}><NavBar title={t('games.results.screenTitle')} onBack={out} /></View>
         <ScrollView contentContainerStyle={styles.body}>
           <ResultStage
             title={title}
@@ -122,7 +131,7 @@ function Practice({ gameId, min, max, turns }: { gameId: string; min: number; ma
   const counts = Array.from({ length: Math.min(MOST, max - 1) - least + 1 }, (_, i) => least + i);
   return (
     <View style={styles.root}>
-      <View style={[styles.top, { paddingTop: insets.top }]}><NavBar title={t('arcade.kit.practice')} onBack={() => (router.canGoBack() ? router.back() : router.dismissTo(ROUTES.games))} /></View>
+      <View style={[styles.top, { paddingTop: insets.top }]}><NavBar title={t('arcade.kit.practice')} onBack={close} /></View>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <LookBanner title={texts.name} subtitle={texts.tagline} />
         {counts.length > 1 ? (

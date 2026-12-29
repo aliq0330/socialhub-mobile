@@ -10,14 +10,44 @@ const here = import.meta.dirname;
 const root = path.join(here, '..', '..', '..');
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.png': 'image/png' };
-/** `trial`: garments that are not registered yet, { id: { mesh, base, normal, alpha? } } with the paths of the files on the disk. */
-/** Draws every job (one with `bones: true` writes the pose of the skeleton as JSON instead) ({ name, config, clip, ... }: `Picture` in page.ts) into `out`; answers how many failed. */
+/**
+ * Draws every job (one with `bones: true` writes the pose of the skeleton as JSON instead) ({ name, config, clip, ... }: `Picture` in page.ts) into `out`; answers how many failed.
+ * `trial`: garments that are not registered yet, { id: { mesh, base, normal, alpha? } } with the paths of the files on the disk.
+ */
 export async function drawPictures(queue, out, trial = {}) {
+  const { open, close } = await studio('page.ts', trial);
+  mkdirSync(out, { recursive: true });
+  let failed = 0;
+  await Promise.all(
+    [0, 1, 2, 3].map(async () => {
+      const page = await open();
+      for (let j = queue.shift(); j; j = queue.shift()) {
+        try {
+          if (j.bones) {
+            writeFileSync(path.join(out, `${j.name}.json`), await page.evaluate((p) => window.bones(p), j));
+            continue;
+          }
+          const data = await page.evaluate((p) => window.draw(p), j);
+          if (!data.startsWith('data:image/webp')) throw new Error('this browser cannot write WebP');
+          writeFileSync(path.join(out, `${j.name}.webp`), Buffer.from(data.split(',')[1], 'base64'));
+        } catch (e) {
+          failed += 1;
+          console.error(j.name, String(e));
+        }
+      }
+    }),
+  );
+  await close();
+  return failed;
+}
+
+/** A browser with the app's own avatar engine in it: `open` gives a page that runs `entry` (a file beside this one). */
+export async function studio(entry, trial = {}) {
   const tried = [];
   const at = (f) => `/trial/${tried.push(f) - 1}`;
   const files = Object.fromEntries(Object.entries(trial).map(([id, t]) => [id, Object.fromEntries(Object.entries(t).map(([k, f]) => [k, at(f)]))]));
   const bundle = await build({
-    entryPoints: [path.join(here, 'page.ts')],
+    entryPoints: [path.join(here, entry)],
     bundle: true,
     write: false,
     format: 'iife',
@@ -51,32 +81,18 @@ export async function drawPictures(queue, out, trial = {}) {
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
 
-  mkdirSync(out, { recursive: true });
   const { chromium } = createRequire('/')('playwright');
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  let failed = 0;
-  await Promise.all(
-    [0, 1, 2, 3].map(async () => {
+  return {
+    async open() {
       const page = await browser.newPage();
       page.on('pageerror', (e) => console.error(String(e)));
       await page.goto(`http://127.0.0.1:${server.address().port}/`);
-      for (let j = queue.shift(); j; j = queue.shift()) {
-        try {
-          if (j.bones) {
-            writeFileSync(path.join(out, `${j.name}.json`), await page.evaluate((p) => window.bones(p), j));
-            continue;
-          }
-          const data = await page.evaluate((p) => window.draw(p), j);
-          if (!data.startsWith('data:image/webp')) throw new Error('this browser cannot write WebP');
-          writeFileSync(path.join(out, `${j.name}.webp`), Buffer.from(data.split(',')[1], 'base64'));
-        } catch (e) {
-          failed += 1;
-          console.error(j.name, String(e));
-        }
-      }
-    }),
-  );
-  await browser.close();
-  server.close();
-  return failed;
+      return page;
+    },
+    async close() {
+      await browser.close();
+      server.close();
+    },
+  };
 }

@@ -871,9 +871,9 @@ b64 = lambda a: base64.b64encode(enc(a * gain, (rng, .5)).tobytes()).decode()
 batches = {}
 where = {}
 for i, p in enumerate(S.props):
-    key = (p['m'], bool(p['wind']), i in CORNERS)
+    key = (p['m'], bool(p['wind']), i in CORNERS, bool(p['hangs']))
     where.setdefault(key, []).append(i)
-    b = batches.setdefault(key, dict(m=p['m'], i=[], l=[], w=1 if p['wind'] else 0))
+    b = batches.setdefault(key, dict(m=p['m'], i=[], l=[], w=1 if p['wind'] else 0, h=1 if p['hangs'] else 0))
     b['i'] += [round(p['x'], 3), round(p['y'], 3), round(-p['z'], 3), round(math.pi - math.radians(p['ry']), 4), round(p['s'], 3), round(math.radians(p['tilt']), 4)]
     b['l'].append(props6[i])
 props = []
@@ -891,8 +891,9 @@ if S.fine:
     open(f'{OUT}/corners.bin', 'wb').write(np.concatenate(out).tobytes() if out else b'')
 for b in batches.values():
     b['l'] = b64(np.array(b['l']))
-    if not b['w']:
-        del b['w']
+    for k in ('w', 'h'):
+        if not b[k]:
+            del b[k]
     props.append(b)
 
 
@@ -904,9 +905,9 @@ def three_box(b):
 g3 = grid6[::-1]  # rows run along three.js +z = engine -z
 scene = dict(id=S.id, room=three_box(S.room), env=dict(at=[at[0], at[1], -at[2]], range=round(erng, 3), box=three_box(S.envbox or S.room), strength=S.envgain), range=round(rng, 4), exposure=S.exposure,
              props=props, fx=S.fx, occ=[three_box(o) for o in S.occ], grid=dict(x=gx0, z=-gz1, stepx=round(gsx, 4), stepz=round(gsz, 4), nx=gnx, nz=gnz, l=b64(g3)),
-             sky=dict(name=S.sky['name'], band=SKY[S.sky['name']]['band'], turn=S.sky.get('turn', 0), gain=S.sky.get('gain', 1), **({'tint': S.sky['tint']} if S.sky.get('tint') else {})) if S.sky else None,
+             sky=dict(name=S.sky.get('picture', S.sky['name']), band=S.sky.get('band', SKY[S.sky['name']]['band']), turn=S.sky.get('turn', 0), gain=S.sky.get('gain', 1), **({'tint': S.sky['tint']} if S.sky.get('tint') else {})) if S.sky else None,
              fog=S.fog, **({'fine': 1} if S.fine else {}))
-mats = {n: dict(kind=m.kind, tex=m.tex, gloss=m.gloss, rough=m.rough, metal=m.metal, double=m.double, picture=m.picture) for n, m in S.mats.items() if any(p['mat'] == n for p in S.patches)}
+mats = {n: dict(kind=m.kind, tex=m.tex, gloss=m.gloss, rough=m.rough, metal=m.metal, double=m.double, picture=m.picture, hangs=m.hangs) for n, m in S.mats.items() if any(p['mat'] == n for p in S.patches)}
 json.dump(dict(scene=scene, mats=mats, seats=S.seat_tops, solids=[[round(v, 3) for v in s] for s in S.solids + [tuple_ for tuple_ in S.colliders_extra]]), open(f'{OUT}/scene.json', 'w'))
 arr = {}
 for key, m in (('a', solid), ('b', extra)):

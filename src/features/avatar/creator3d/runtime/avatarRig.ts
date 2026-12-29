@@ -10,9 +10,10 @@ import { FACE_LANDMARKS } from '../engine/faceLandmarks';
 import { hairColorOf, slotOf, wornClothes } from '../engine/clothes';
 import { landmarksFor } from '../engine/faceModels';
 import type { HairColorId } from '../engine/hairColor';
+import { isPairClip } from '../engine/pairs';
 import type { AvatarCreatorConfig, ClothId, ClothSlot, FaceId, Sex, WingId } from '../engine/types';
 import { wingMotionFor } from '../engine/wings';
-import { AVATAR_FILES, CLIPS_FILE, CLOTH_FILES, HEAD_FILES, WING_FILES } from './avatarAssets';
+import { AVATAR_FILES, CLIPS_FILE, CLOTH_FILES, HEAD_FILES, PAIRS_FILE, WING_FILES } from './avatarAssets';
 import { DEFAULT_GARMENT_LOOK, HEM_OVERLAP, indexBelow, maskBodyIndexAll, readBodyMask, readGarmentLook, readTriangleSource, type BodyMask } from './bodyMask';
 import { createBlinker } from '../engine/blink';
 import { createFaceMover, expressionOf } from '../engine/expression';
@@ -48,8 +49,20 @@ export interface AvatarRig {
   readonly root: THREE.Group;
   /** A garment could not be fetched and a plain one stands in for it: building the rig again later may bring it. */
   readonly incomplete: boolean;
-  /** Plays a clip by name (a name of `AVATAR_CLIPS`); an unknown name is ignored. It glides in from whatever is seen now. */
-  play(clip: string): void;
+  /** Plays a clip by name (a name of `AVATAR_CLIPS` or `PAIR_CLIPS`); an unknown name is ignored. It glides in from whatever is seen now. False: not here yet (a pair's clip is fetched when it is first asked for), ask again. */
+  play(clip: string): boolean;
+  /** Holds the clip that plays at this second: two people who do something together are at the same moment of it on every phone. */
+  seek(seconds: number): void;
+  /** What is seen now is the clip that plays, all of it: no gliding (somebody was moved to another place, like a cut in a film). */
+  cut(): void;
+  /** Fetches a clip that is not among the everyday ones; answers how long it is. */
+  ready(clip: string): Promise<number>;
+  /** More movements for this body, from another file of the same skeleton (`staff.glb`: who works in a venue). */
+  learn(file: FileRef): Promise<void>;
+  /** The head turns this far (radians, left is positive), softly; 0 looks ahead. */
+  look(yaw: number): void;
+  /** Where a hand is, in the world, in the pose of the last picture. False without a skeleton. */
+  hand(side: 'left' | 'right', out: THREE.Vector3): boolean;
   /** One of its clips, for a game that moves the body with its own mixer (`games/kit/stage/mover.ts`); such a game never calls `play`. */
   clip(name: string): THREE.AnimationClip | null;
   /** How fast the clip plays (1 = as recorded): keeps walking feet on the floor (`clipPace`). */
@@ -95,6 +108,18 @@ function clipsOnce(sex: Sex, hipsY: number): Promise<ReadonlyMap<string, THREE.A
     p = bytesOnce(CLIPS_FILE).then(parseGlb).then((gltf) => clipsFor(sex, gltf, hipsY));
     sharedClips.set(sex, p);
     p.catch(() => sharedClips.delete(sex));
+  }
+  return p;
+}
+
+/** The movements for two (`assets/avatars/pairs.glb`): fetched when somebody first does one. Every half was made for each of the two bodies. */
+const sharedPairs = new Map<Sex, Promise<ReadonlyMap<string, THREE.AnimationClip>>>();
+export function pairsOnce(sex: Sex): Promise<ReadonlyMap<string, THREE.AnimationClip>> {
+  let p = sharedPairs.get(sex);
+  if (!p) {
+    p = bytesOnce(PAIRS_FILE).then(parseGlb).then((gltf) => clipsFor(sex, gltf, 0));
+    sharedPairs.set(sex, p);
+    p.catch(() => sharedPairs.delete(sex));
   }
   return p;
 }
@@ -402,12 +427,31 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
   // ---- clips
   const hips = findHips(model);
   let headBone: THREE.Object3D | null = null;
+  const hands: { left: THREE.Object3D | null; right: THREE.Object3D | null; neck: THREE.Object3D | null } = { left: null, right: null, neck: null };
   model.traverse((n) => {
     if (!headBone && /Head$/.test(n.name)) headBone = n;
+    if (/LeftHand$/.test(n.name)) hands.left = n;
+    if (/RightHand$/.test(n.name)) hands.right = n;
+    if (/Neck$/.test(n.name)) hands.neck = n;
   });
+  let lookYaw = 0;
+  let looksTo = 0;
   const lm = FACE_LANDMARKS[sex];
   const eyeAboveHead = (lm.head.eyeY - lm.head.jointY) * scale;
-  const clips = await clipsOnce(sex, hips?.position.y ?? 0);
+  let clips = await clipsOnce(sex, hips?.position.y ?? 0);
+  let pairs: ReadonlyMap<string, THREE.AnimationClip> | null = null;
+  let fetching: Promise<void> | null = null;
+  const fetchPairs = (): Promise<void> => {
+    fetching ??= pairsOnce(sex).then(
+      (p) => {
+        pairs = p;
+      },
+      () => {
+        setTimeout(() => { fetching = null; }, 4000); // asked again a little later, not with every picture
+      },
+    );
+    return fetching;
+  };
 
   quickPose(root, bodyMesh);
 
@@ -423,9 +467,15 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
     key: rigKeyOfWorn(sex, asked, wingsId, faceId), // what was asked for, even if a garment, the wings or the face could not load: the world compares it with the config and must not rebuild for ever
     root,
     play(clip) {
-      if (clip === currentClip) return;
-      const c = clips.get(clip);
-      if (!c) return;
+      if (clip === currentClip) return true;
+      const c = clips.get(clip) ?? pairs?.get(clip);
+      if (!c) {
+        if (isPairClip(clip) && !pairs) {
+          void fetchPairs();
+          return false;
+        }
+        return true;
+      }
       const next = mixer.clipAction(c);
       if (!shares.has(next)) {
         // a walk becomes a run in the middle of the step (both clips begin with the same foot, `STEP_CLIPS`)
@@ -440,6 +490,26 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
       action = next;
       currentClip = clip;
       wings?.setMotion(wingMotionFor(clip));
+      return true;
+    },
+    seek(seconds) {
+      if (!action) return;
+      action.timeScale = 0;
+      action.time = Math.max(0, Math.min(action.getClip().duration - 1e-3, seconds));
+    },
+    cut() {
+      for (const a of [...shares.keys()]) {
+        if (a === action) continue;
+        a.stop();
+        shares.delete(a);
+      }
+      if (!action) return;
+      shares.set(action, 1);
+      action.setEffectiveWeight(1);
+    },
+    async ready(clip) {
+      if (!clips.has(clip)) await fetchPairs();
+      return (clips.get(clip) ?? pairs?.get(clip))?.duration ?? 0;
     },
     pace(rate) {
       if (action) action.timeScale = rate;
@@ -450,6 +520,20 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
     },
     talk(on) {
       talking = on;
+    },
+    async learn(file) {
+      const gltf = await parseGlb(await bytesOnce(file));
+      clips = new Map([...clips, ...clipsFor(sex, gltf, hips?.position.y ?? 0)]);
+    },
+    look(yaw) {
+      looksTo = Math.max(-1.1, Math.min(1.1, yaw));
+    },
+    hand(side, out) {
+      const bone = hands[side];
+      if (!bone) return false;
+      bone.updateWorldMatrix(true, false);
+      bone.getWorldPosition(out);
+      return true;
     },
     clip: (name) => clips.get(name) ?? null,
     update(dt, time) {
@@ -473,6 +557,13 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
       }
       mixer.update(dt);
       face.express(moveFace(expressionOf(currentClip, sex, time, talking), dt));
+      lookYaw += (looksTo - lookYaw) * (1 - Math.exp(-5 * dt));
+      if (Math.abs(lookYaw) > 0.002) {
+        // the clips have just written both bones, so the turn is added afresh every picture
+        const head = headBone as THREE.Object3D | null;
+        hands.neck?.rotateY(lookYaw * 0.4);
+        head?.rotateY(lookYaw * (hands.neck ? 0.6 : 1));
+      }
       face.blink(blinker(dt));
       wings?.update(time);
       for (const cape of capes) cape.update(dt, time);

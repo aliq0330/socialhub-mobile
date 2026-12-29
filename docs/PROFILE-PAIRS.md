@@ -27,4 +27,5 @@ Two people can stand side by side on **both** their profiles. One asks, the othe
   power, draws two at 24 pictures a second at most.
 
 ## Not there yet
-Holding hands, an arm around the shoulder: there are no such movements in the owner's motion repository. Two avatars were never measured on a phone.
+Holding hands, an arm around the shoulder: the owner's motion repository has no such movements. Since the same day the weddings have movements for two from another source
+(kiss, handshake, salsa, walking arm in arm: `docs/ANIMATIONS.md`); the profile does not use them yet. Two avatars were never measured on a phone.

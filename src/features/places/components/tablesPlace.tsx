@@ -19,6 +19,8 @@ import { recordText } from '../labels';
 import { BoardSheet } from './BoardSheet';
 import { SpotsSheet } from './SpotsSheet';
 import { TreatSheet, useTreats } from './Treats';
+import { BARISTA, useBarista } from './useBarista';
+import { useCafeSound } from '../hooks/useCafeSound';
 
 /** From this far an empty table says what it is for; a table with people on it is seen from everywhere. */
 const IDLE_RANGE = 5.5;
@@ -28,6 +30,8 @@ const createStyles = (t: Theme) => ({
   call: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, maxWidth: '100%' as const, padding: 6, borderRadius: 26, backgroundColor: t.colors.hud },
   list: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, maxWidth: '100%' as const, minHeight: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: t.colors.hud },
   callText: { flexShrink: 1 },
+  offer: { gap: 8, maxWidth: '100%' as const, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 24, backgroundColor: t.colors.hud },
+  answers: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
   onHud: { color: t.colors.onHud },
 });
 const NO_TABLES: readonly Table[] = [];
@@ -52,7 +56,11 @@ export const tablesPlace = (venue: string) =>
     const [waits, setWaits] = useState(false);
     const state = usePlaceState(c, 'tables', places.tables, waits ? 6_000 : 14_000, ['tables']);
     const best = usePlaceState(c, `board:${venue}`, () => places.board(venue), 120_000, []);
-    const treat = useTreats(c);
+    const cafe = venue === 'cafe';
+    const [music, setMusic] = useState(true);
+    const sound = useCafeSound(cafe && music && !c.covered && c.frame !== null);
+    const barista = useBarista(c, cafe, sound);
+    const treat = useTreats(c, cafe ? barista : undefined);
     const tables = state.data ?? NO_TABLES;
     const boards = best.data ?? NO_BOARD;
     const me = c.me.userId;
@@ -72,7 +80,8 @@ export const tablesPlace = (venue: string) =>
     useOnce(!!running && !c.covered, () => running && open(running.room));
 
     const self = c.frame?.self ?? null;
-    const at = self ? spotAt(spots, self.x, self.z, self.seatId) : null;
+    // On the way to a chair the tables one walks past are not "here": their button would take a place at the wrong game.
+    const at = self && !c.engine?.walkingToSeat ? spotAt(spots, self.x, self.z, self.seatId) : null;
     const table = at ? tables.find((x) => x.spot === at.id) : undefined;
 
     /** The table I am on my way to join. */
@@ -97,7 +106,15 @@ export const tablesPlace = (venue: string) =>
       if (leaving.current.waits) void places.standUp(leaving.current.room);
     }, []);
 
-    if (!c.live || !self) return WORLD_PLACE_NOTHING;
+    const musicItem = { key: 'music', icon: music ? ('volume-off' as const) : ('music' as const), label: t(music ? 'places.barista.mute' : 'places.barista.unmute'), onPress: () => setMusic((m) => !m) };
+    /** The game of the café against the computer, at once; one comes back to the same chair. */
+    const practise = (game: string) => {
+      barista.answered();
+      c.leaveView();
+      router.push({ pathname: '/games/solo/[gameId]', params: { gameId: game, now: '1' } });
+    };
+    if (!self) return WORLD_PLACE_NOTHING;
+    if (!c.live) return cafe ? { scene: { crew: barista.crew }, menu: [musicItem] } : WORLD_PLACE_NOTHING;
 
     const seatFor = (spot: Spot) => {
       if (spot.seats.length === 0) return void c.engine?.goNear(spot.x, spot.z, spot.reach);
@@ -145,7 +162,8 @@ export const tablesPlace = (venue: string) =>
       const place = { id: s.id, x: s.x, y: s.y, z: s.z, title: gameName(s.game) };
       if (x?.status === 'in_progress') signs.push({ ...place, note: x.watching > 0 ? t('places.tables.liveWatching', { count: x.watching }) : t('places.tables.live'), tone: 'live' });
       else if (x) signs.push({ ...place, note: t('places.tables.missing', { now: x.players.length, max: x.max }), tone: 'wait' });
-      else if (near < IDLE_RANGE) signs.push({ ...place, note: s.metric !== 'wins' && first ? t('places.tables.record', { name: first.name, value: recordText(s.metric, first.value) }) : t('places.tables.free'), tone: 'idle' });
+      // who sits looks at the room, not at the names of tables
+      else if (near < IDLE_RANGE && !self.seatId) signs.push({ ...place, note: s.metric !== 'wins' && first ? t('places.tables.record', { name: first.name, value: recordText(s.metric, first.value) }) : t('places.tables.free'), tone: 'idle' });
     }
     const counter = COUNTER[venue]!;
     const master = venue === 'cafe' ? boards.map((b) => ({ b, first: b.rows[0] })).filter((x) => x.first) : [];
@@ -168,6 +186,14 @@ export const tablesPlace = (venue: string) =>
           </View>
           {reachable(callSpot, calling) ? <Button compact label={t('places.tables.sitWith')} disabled={busy} onPress={() => join(callSpot)} /> : null}
         </View>
+      ) : barista.lonely && !mine && !over && !c.ghost ? (
+        <View style={styles.offer} accessibilityLiveRegion="polite">
+          <Text variant="captionStrong" style={styles.onHud}>{t('places.barista.offerCard')}</Text>
+          <View style={styles.answers}>
+            <Button compact label={t('places.barista.play')} onPress={() => practise('okey')} />
+            <Button compact variant="secondary" label={t('places.barista.later')} onPress={barista.answered} />
+          </View>
+        </View>
       ) : over || at || mine || c.ghost ? null : (
         <Pressable style={styles.list} onPress={() => setSheet('spots')} accessibilityRole="button">
           <Icon name="gamepad" size={17} color={colors.onHud} />
@@ -176,7 +202,9 @@ export const tablesPlace = (venue: string) =>
       ),
       scene: {
         boards: signs,
+        crew: cafe ? barista.crew : undefined,
         onSelectBoard: (id) => {
+          if (id === BARISTA) return c.ghost ? undefined : setSheet('treat');
           if (id === 'board') return setSheet('board');
           const spot = spots.find((s) => s.id === id);
           if (!spot) return undefined;
@@ -223,6 +251,8 @@ export const tablesPlace = (venue: string) =>
         { key: 'spots', icon: 'gamepad', label: t(venue === 'cafe' ? 'places.tables.allTables' : 'places.tables.allMachines'), onPress: () => setSheet('spots') },
         { key: 'board', icon: 'trophy', label: t(venue === 'cafe' ? 'places.board.title' : 'places.board.records'), onPress: () => setSheet('board') },
         ...(c.ghost ? [] : [{ key: 'treat', icon: 'cafe' as const, label: t('places.treat.order'), onPress: () => setSheet('treat') }]),
+        ...(cafe && !c.ghost ? [{ key: 'practise', icon: 'gamepad' as const, label: t('places.barista.practise'), onPress: () => practise('okey') }] : []),
+        ...(cafe ? [musicItem] : []),
       ],
     };
   };

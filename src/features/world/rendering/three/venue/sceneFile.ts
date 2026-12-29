@@ -11,11 +11,13 @@ export interface PropBatch {
   l: string;
   /** Moves in the wind. */
   w?: 1;
+  /** Hangs into the room (a lamp): it dissolves where it would stand between the camera and the player. */
+  h?: 1;
   /** Where the light of this batch's corners begins in light.bin (counted in corners): piece after piece, every corner of the full mesh. Without it `l` is all there is. */
   v?: number;
 }
 
-export type EffectKind = 'beam' | 'screen' | 'glow' | 'water' | 'flame' | 'string' | 'spin' | 'laser' | 'flag' | 'floor' | 'jet' | 'stairs' | 'aura';
+export type EffectKind = 'beam' | 'screen' | 'glow' | 'water' | 'flame' | 'string' | 'spin' | 'laser' | 'flag' | 'floor' | 'jet' | 'stairs' | 'aura' | 'steam' | 'shaft' | 'motes' | 'clock';
 
 export interface Effect {
   k: EffectKind;

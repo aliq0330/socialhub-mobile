@@ -2,6 +2,7 @@
 
   python3 tools/avatars/body/fingers.py            the report: how far any joint leaves what a hand can do
   python3 tools/avatars/body/fingers.py --fix      lays the tracks that do so right again
+  ... --file pairs | staff                         the same for the movements for two and for who works in a venue
 
 The two skeletons came from an automatic rigger with their finger joints turned at random, and one set of clips plays on both: on the woman the middle joint of
 the index finger went 43 degrees sideways and turned 38 degrees about itself. `hands.py` gives both the same finger turns; here the clips follow (those that
@@ -173,7 +174,7 @@ def little(g, an, names, tracks, bends, r):
         an['channels'].append({'sampler': len(an['samplers']) - 1, 'target': {'node': names.index(to), 'path': 'rotation'}})
 
 
-def run(fix, first):
+def run(name, fix, first):
     new, girl = rig(H.A / 'male.glb'), rig(H.A / 'female.glb')
     old = None
     if first:  # the joints of the woman before 2026-12-28, for the clips that were made on them
@@ -183,15 +184,16 @@ def run(fix, first):
             old = rig(Path(t.name))
     worst = {}
     thumb = thumb_axis('male')
-    path = H.A / 'clips.glb'
+    path = H.A / f'{name}.glb'
     g = Glb(path)
     names = [n.get('name', '').split(':')[-1] for n in g.doc['nodes']]
     done = g.doc['asset'].setdefault('extras', {})
     if fix and done.get('fingers'):
-        raise SystemExit('clips.glb has been through this already')
+        raise SystemExit(f'{name}.glb has been through this already')
     seen = set()
     for an in g.doc['animations']:
-        r = girl if an['name'] in HERS else new
+        hers = an['name'] in HERS or an['name'].endswith('.f')
+        r = girl if hers else new
         tracks, bends = {}, {}
         for c in an['channels']:
             n = names[c['target']['node']]
@@ -206,7 +208,7 @@ def run(fix, first):
             scale = {5126: 1., 5122: 32767., 5120: 127.}[g.doc['accessors'][acc]['componentType']]
             R = mat(Q.astype(float) / scale)
             W = r['W'][r['up'][n]]
-            if old and an['name'] in HERS:
+            if old and hers:
                 Wo = old['W'][old['up'][n]]
                 R = W.T @ Wo @ R @ old['own'][n].T @ Wo.T @ W @ r['own'][n]
             F = r['hand']['Left' if n.startswith('Left') else 'Right']
@@ -242,11 +244,12 @@ def run(fix, first):
 
 
 OLD = '32c020b9'  # the last commit with the woman's old joints
-HERS = {'Idle.f', 'Walk.f', 'Run.f', 'Slow_follow'}
+HERS = {'Slow_follow'}  # and every "<name>.f"
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--fix', action='store_true')
     ap.add_argument('--first', action='store_true', help='with --fix, once: the clips made on the old joints of the woman')
+    ap.add_argument('--file', default='clips', help='clips, pairs (movements for two) or staff (who works in a venue)')
     a = ap.parse_args()
-    run(a.fix, a.first)
+    run(a.file, a.fix, a.first)

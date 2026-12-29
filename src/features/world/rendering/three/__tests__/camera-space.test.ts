@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { BUILT_IN_LAYOUTS } from '../../../engine/layouts/index.ts';
-import { CAMERA_NEAR, LANDSCAPE_FOV, MAX_PITCH, MAX_ZOOM, MIN_PITCH, MIN_ZOOM, PORTRAIT_FOV, computeCamera, easeReach, fitCamera, hiddenBehind, nearPlane, plainSpace, type CameraBox, type CameraSpace } from '../../../../../shared/venue/camera.ts';
+import { CAMERA_NEAR, LANDSCAPE_FOV, MAX_PITCH, MAX_ZOOM, MIN_PITCH, MIN_ZOOM, PORTRAIT_FOV, computeCamera, easeReach, fitCamera, hiddenBehind, nearPlane, plainSpace, seatYaw, type CameraBox, type CameraSpace } from '../../../../../shared/venue/camera.ts';
 import { decorFor, groundHeight } from '../decor/index.ts';
 import { readScene, walkableFromSpawn } from './support.ts';
 
@@ -39,6 +39,33 @@ describe('the camera stays inside the venue', () => {
       }
     });
   }
+});
+
+describe('the camera of somebody seated', () => {
+  for (const id of ['cafe', 'game-arcade', 'nightclub', 'wedding-registry-office']) {
+    it(`${id}: every chair is seen from far enough to see oneself, and the table lies before the camera`, () => {
+      const layout = BUILT_IN_LAYOUTS.find((l) => l.venueId === id)!;
+      const { data } = readScene(id);
+      const decor = decorFor(layout);
+      const space: CameraSpace = { room: data.room, solids: data.occ, ground: (x, z) => groundHeight(decor, x, z) };
+      for (const s of layout.seats) {
+        const ground = groundHeight(decor, s.x, s.z);
+        for (const landscape of [false, true]) {
+          const yaw = seatYaw(s, s.rot, space, { landscape, ground });
+          const f = fitCamera(s, computeCamera(s, yaw, 1, 0, { landscape, ground, sit: 1 }), space, ground, Infinity, 1);
+          assert.ok(f.distance > (id === 'cafe' ? 2 : 1.3), `${s.id} ${landscape ? 'landscape' : 'portrait'}: ${f.distance.toFixed(2)} m, turned ${(yaw - s.rot).toFixed(2)}`);
+        }
+      }
+    });
+  }
+
+  it('looks over the shoulder where there is room, and turns to the nearer side at a wall', () => {
+    const room = plainSpace({ minX: -6, maxX: 6, minZ: -6, maxZ: 6 }, 3.4);
+    assert.equal(seatYaw({ x: 0, z: 0 }, 0.3, room), 0.3);
+    const right = seatYaw({ x: 0, z: -5.4 }, 0, room, {}, 1);
+    const left = seatYaw({ x: 0, z: -5.4 }, 0, room, {}, -1);
+    assert.ok(right > 0.5 && left < -0.5 && Math.abs(right + left) < 1e-9);
+  });
 });
 
 describe('camera and walls', () => {

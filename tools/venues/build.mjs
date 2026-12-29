@@ -22,14 +22,16 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = path.join(ROOT, 'assets/venues');
 const MODELS = path.join(OUT, 'models');
 const [bake, models, ...only] = process.argv.slice(2);
-const FILES = ['cafe', 'cinema-hall', 'wedding-registry-office', 'game-arcade', 'nightclub', 'concert-arena', 'restaurant', 'park', 'stadium', 'shopping-mall', 'beach', 'hotel-lobby', 'home', 'courtroom', 'festival', 'park-evening'];
+const FILES = ['cafe', 'cinema-hall', 'wedding-registry-office', 'game-arcade', 'nightclub', 'concert-arena', 'restaurant', 'park', 'stadium', 'shopping-mall', 'beach', 'hotel-lobby', 'home', 'courtroom', 'festival', 'park-evening', 'cafe-sunset', 'cafe-evening'];
+/** The same place in another light: its furniture and seats are the ones of the day. */
+const OTHER_LIGHT = /-(evening|sunset)$/;
 const mod = (id) => id.replaceAll('-', '_');
 fs.mkdirSync(MODELS, { recursive: true });
 
 /** Longest triangle side near the people (metres); far away it may be half the distance to the room. */
 const MAX_SIDE = 6;
 /** Leaves, bottles and lamps of light: many copies, and no eye sees light change along them. The light from six sides is enough and saves about 2 MB. */
-const PLAIN = new Set(['flowerbunch', 'tree_bush2', 'tree_ficus', 'pachira', 'bottleset', 'bottlesb', 'bottlesc', 'winebottles', 'chandelier3']);
+const PLAIN = new Set(['flowerbunch', 'tree_bush2', 'tree_ficus', 'pachira', 'monstera', 'plantbush', 'plantsmall', 'bottleset', 'bottlesb', 'bottlesc', 'winebottles', 'chandelier3']);
 /** The light on corners without the pieces of PLAIN; the batches that stay are told where theirs begins now. */
 function compact(props, all) {
   const fine = props.filter((b) => b.v !== undefined).sort((a, b) => a.v - b.v);
@@ -124,7 +126,7 @@ for (const id of only) {
       const take = (a, w, scale = 1) => Float32Array.from(verts.flatMap((v) => Array.from({ length: w }, (_, j) => a[v * w + j] * scale)));
       groups.push({
         name,
-        extras: Object.fromEntries(Object.entries({ kind: m.kind, tex: m.tex, gloss: m.gloss, rough: m.rough, metal: m.metal, double: m.double || undefined }).filter(([, v]) => v !== null && v !== undefined && v !== 0)),
+        extras: Object.fromEntries(Object.entries({ kind: m.kind, tex: m.tex, gloss: m.gloss, rough: m.rough, metal: m.metal, double: m.double || undefined, hangs: m.hangs || undefined }).filter(([, v]) => v !== null && v !== undefined && v !== 0)),
         pos: take(p, 3),
         nor: take(n, 3),
         uv: take(uv, 2),
@@ -238,12 +240,12 @@ import type { Rect } from '../types.ts';
 type Box = readonly [minX: number, maxX: number, minZ: number, maxZ: number];
 
 const BOXES: Readonly<Record<string, readonly Box[]>> = {
-${[...scenes].filter(([id]) => id !== 'park-evening').map(([id, s]) => `  ${q(id)}: [\n${s.extras.solids.map((b) => `    [${b.join(', ')}],`).join('\n')}\n  ],`).join('\n')}
+${[...scenes].filter(([id]) => !OTHER_LIGHT.test(id)).map(([id, s]) => `  ${q(id)}: [\n${s.extras.solids.map((b) => `    [${b.join(', ')}],`).join('\n')}\n  ],`).join('\n')}
 };
 
 /** Height of the seat cushions above the floor they stand on, where a venue has different kinds of seats. */
 export const SEAT_TOPS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
-${[...scenes].filter(([id]) => id !== 'park-evening').map(([id, s]) => `  ${q(id)}: { ${Object.entries(s.extras.seats).map(([k, v]) => `${q(k)}: ${v}`).join(', ')} },`).join('\n')}
+${[...scenes].filter(([id]) => !OTHER_LIGHT.test(id)).map(([id, s]) => `  ${q(id)}: { ${Object.entries(s.extras.seats).map(([k, v]) => `${q(k)}: ${v}`).join(', ')} },`).join('\n')}
 };
 
 export function venueSolids(venueId: string): Rect[] {

@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 
 import type { PlayerAnimation } from '@/shared/venue/emotes';
 import type { AvatarCreatorConfig } from '../../avatar/public.ts';
+import type { HeldClip } from '../engine/playerManager';
 import type { RenderState } from '../engine/worldEngine';
 import type { WorldLayout } from '../engine/types';
 
@@ -54,8 +55,48 @@ export interface CrewMember {
   z: number;
   /** Heading in radians, 0 = toward +z. */
   rot: number;
+  movement?: 'idle' | 'walk';
   animation: PlayerAnimation;
+  /** Who works here moves by themselves: asked once a picture, with the seconds of this phone's clock and whether they can be seen yet. */
+  live?: (now: number, seen: boolean) => CrewPose;
+  /** What hangs over their head: "Barista". */
+  title?: string;
+  held?: HeldClip | null;
 }
+
+/** An open register on a table: people sign in it with a pen (`rendering/three/register.ts`). Metres; heights over the floor it stands on. */
+export interface WorldRegister {
+  /** The middle of the open book, and how high its pages are. It looks towards +z, where the signers sit. */
+  x: number;
+  y: number;
+  z: number;
+  /** The names: points from the middle of the book, as wide as the hall counts them, and how many of them are written by now. */
+  names: readonly { way: readonly (readonly [number, number])[]; drawn: number }[];
+  /** The tip of the pen, and how far it stands up in a hand: 0 it lies on the page, 1 it writes. */
+  pen: { x: number; y: number; z: number; held: number };
+}
+
+/** What somebody who works in the venue does right now (the café's barista: `src/features/places/engine/barista.ts`). */
+export interface CrewPose {
+  x: number;
+  z: number;
+  rot: number;
+  /** A movement of `assets/avatars/staff.glb` or `clips.glb`. */
+  clip: string;
+  /** Metres a second over the floor: the feet keep pace with it. */
+  speed: number;
+  things: readonly CrewThing[];
+  /** Said out loud, already in the language of the phone. */
+  say: string | null;
+  look: { x: number; z: number } | null;
+}
+/** A thing in a hand, on the tray or put down in the room. The same `id` glides from one to the next. */
+export interface CrewThing {
+  id: string;
+  what: ThingLook;
+  at: 'left' | 'right' | 'tray' | { x: number; y: number; z: number };
+}
+export type ThingLook = 'tea' | 'coffee' | 'cake' | 'lemonade' | 'cocktail' | 'popcorn' | 'soda' | 'tray' | 'glass' | 'cloth' | 'pot';
 
 /** Points in metres, y above the floor. */
 export interface WorldShot {
@@ -74,6 +115,8 @@ export interface WorldRendererProps {
   onLevel?: (level: QualityLevel) => void;
   /** Camera: yaw (radians, 0 = looking toward +z), pitch (radians, 0 = default tilt, see `MIN_PITCH`/`MAX_PITCH`), zoom (1 = default). */
   camera: { yaw: number; pitch: number; zoom: number };
+  /** Somebody sat down: the yaw from which they and their table are seen best. The view glides there by itself. */
+  onTurn?: (yaw: number) => void;
   width: number;
   height: number;
   /** 3D avatars (creator settings) of the players in the room, by user id. A player missing here gets the default 3D avatar. */
@@ -99,6 +142,7 @@ export interface WorldRendererProps {
   mood?: WorldMood | null;
   /** People of the venue who are nobody's avatar (the registrar): drawn like the others, without a name tag. */
   crew?: readonly CrewMember[];
+  register?: WorldRegister | null;
   /** A camera on a tripod instead of the one behind the player: a ceremony is shown like a film. */
   shot?: WorldShot | null;
   /** Where the buttons at the top of the screen end (pixels): no name tag is drawn above it. */

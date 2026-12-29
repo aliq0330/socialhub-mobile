@@ -7,16 +7,33 @@ people of Körebe.
 | Who | Built by | File |
 | --- | --- | --- |
 | The avatars (38 movements, six of them for weddings: `docs/PLACES.md` §7) | `tools/avatars/build_clips.py` | `assets/avatars/clips.glb` |
+| The café's barista (8 clips: greet, thank, talk, wipe, brew, carry standing and walking, serve; `docs/PLACES.md` §10) | `tools/avatars/build_staff.py` | `assets/avatars/staff.glb` |
+| Two avatars together (kiss, handshake, salsa, arm in arm; writing at a table) | `tools/avatars/build_pairs.py` | `assets/avatars/pairs.glb` |
 | Yakan Top, both avatars (24 clips) | `tools/games/dodgeball/build_clips.py` | `assets/games/dodgeball/clips.glb` |
 | Hırsız Polis, both avatars | `tools/games/copsrobbers/build_clips.py` | `assets/games/copsrobbers/clips.glb` |
 | Körebe, girl and boy (21 clips each) | `tools/games/korebe/build_clips.py` | `assets/games/korebe/{girl,boy}_clips.glb` |
 | Hangisi Sahte?, woman and man | `tools/games/hideseek/build_clips.py` | `assets/games/hideseek/{girl,boy}_clips.glb` |
 | Ejderha Geçidi, both avatars (12 clips) | `tools/games/dragon/build_clips.py` | `assets/games/dragon/clips.glb` |
 
+## Movements for two (`build_pairs.py`, 2026-12-28)
+Two people were recorded together, so both halves have the same length and are played at the same second. Kiss, handshake and writing come from the repository above; the salsa (subjects 60 and 61, take 08) and
+walking arm in arm (subjects 20 and 21) from the **CMU Motion Capture Database**, because the repository has no dance for two and no walk for two. The tool:
+- puts each half on the man's and on the woman's body (`<Name>_lead`, `_follow`, with `.f` for the woman), so every couple works: a woman and a man, two women, two men;
+- mends lost markers, keeps the feet on the floor, and brings hands, arms and mouths together, since our bodies are not the size of the people recorded;
+- moves each half to its own start and writes the places to `creator3d/engine/pairData.ts` (`PAIR_STAND`), together with the way of the pen (`PEN_WAY`).
+The file is loaded only when a couple needs it (`AvatarRig.pairsOnce`), 2.2 MB. Look at the result: `node tools/avatars/pictures/film.mjs`. `--only <name>` builds others to look at, without shipping them.
+
+## Fingers and arms (2026-12-29)
+After any of the three files is built anew (`clips.glb`, `pairs.glb`, `staff.glb`): `tools/avatars/body/fingers.py --fix [--file pairs|staff]` leads every finger back to what a finger can do;
+for `clips.glb` then `body/arms.py`, which turns the arms out of the shoulder until the hands lie on the hip and not in it (the woman's own turn is the clip `<name>.a`, laid over the shared one).
+
 ## How a clip reaches our skeleton
 `retarget.py` reads the FBX, measures every bone's turn in the world from the clip's own T-pose and puts it on the same bone of our model. Limbs that rest in
 another direction (an arm that hangs lower in the bind pose) are first swung to the clip's rest direction. Only turns and the hips' movement are written; bone
 lengths stay the model's own. Clips that travel are made "in place", their speed is written down so that the feet do not slide (`view/pace.ts`), and loops are closed.
+
+The repository has no waiter. `build_staff.py` therefore keeps the legs, hips and breath of the people in it (`male-standing-idle-01`, `male-hurried-walk`, `greeting-while-standing`, `being-thankful-while-standing`, `general-conversation`) and
+lays the arms of the work over them, solved from where the hand has to be: a cloth going round on the bar, a tray level on the palm, a cup set down in front of a guest. The file is loaded only where somebody works (`avatarRig.learn`), 204 KB.
 
 Look at the result before using it: `node tools/animations/sheet.mjs` draws a contact sheet of a file's clips.
 

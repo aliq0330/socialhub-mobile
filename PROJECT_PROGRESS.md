@@ -28,7 +28,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | Faz 5 (yol haritası: Chat) | Realtime Messaging, Group Chats & Communities | **REVIEW** (PR [#15](https://github.com/aliq0330/socialhub-mobile/pull/15), birleştirilmedi) | DM, grup, topluluk, kanal, medya, makbuz, Realtime, uygulama içi bildirim kutusu. 3 migration canlıya elle uygulandı; yerel SQL 376/376, canlı çok kullanıcılı 147/147 (4 kullanıcı, tek makine). **Cihazda denenmedi; push gönderimi yok; sesli kanal yalnızca altyapı.** `docs/PHASE-5-CHAT-COMMUNITIES.md` |
 | Avatar Creator 3D | Gerçek erkek/kadın temel model, morph target'lı vücut/yüz, modüler gardırop, 12 kategorili oluşturucu | **MERGED** (PR [#20](https://github.com/aliq0330/socialhub-mobile/pull/20), sahibinin açık onayı "işlemi bitirince merge et"; CI yeşil; Deploy yeşil: migration uygulandı, EAS `preview` güncellemesi `45e5012e-1366-4636-a3bc-9f7eac222c08`) | `UI_ONLY` (3D) / `BACKEND_CONNECTED` (kayıt; canlıda uçtan uca denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | Avatar Creator düzeltmeleri + Web sitesi | Bilinen sorunların giderilmesi (bel, sakal boyutu, çil/ben, iris, ela/kehribar, cinsiyet değişimi yarışı) ve uygulamanın Expo web derlemesi olarak GitHub Pages'te yayınlanması | **MERGED** (PR [#22](https://github.com/aliq0330/socialhub-mobile/pull/22), sahibinin açık onayı "Sonra merge et"; CI, Deploy, Web yeşil) | Web sitesi `UI_ONLY` (yerel Chromium'da denendi). **Pages adresi henüz 404: sahibinin Pages ayarı gerekiyor** (bölüm 10d). **Telefonda ve Safari'de denenmedi.** `docs/WEB.md` |
-| **Avatarların baştan yenilenmesi (bölüm 10hh)** | Vücut, eller, yüz, saç, kıyafet, gelinlik ve takımlar, oluşturma ekranı, modellerin internetten inmesi | **REVIEW** (2026-12-29, dal `claude/awesome-fermat-ho0mrb`, birleştirme onayı görevle verildi) — `CODE_COMPLETE`, `WEB_TESTED` | **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
+| **Avatarların baştan yenilenmesi (bölüm 10hl)** | Vücut, eller, yüz, saç, kıyafet, gelinlik ve takımlar, oluşturma ekranı, modellerin internetten inmesi | **REVIEW** (2026-12-29, dal `claude/awesome-fermat-ho0mrb`, birleştirme onayı görevle verildi) — `CODE_COMPLETE`, `WEB_TESTED` | **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatarlar: yalnız Meshy erkek + kadın (bölüm 10bd)** | Sahibin iki Meshy modeli oluşturma ekranında ve 3D odalarda tek avatar; diğer tüm avatar/karakter modelleri ve animasyonlar kaldırıldı | **MERGED** (PR [#94](https://github.com/aliq0330/socialhub-mobile/pull/94), 2026-12-16; birleşme sonrası CI/Web/Deploy başarılı) | `UI_ONLY` (3D, masaüstü Chromium'da görüldü) / `BACKEND_CONNECTED` (kayıt, bu değişiklikte canlıda denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatar kıyafeti: kadın bej örgü üst (bölüm 10be)** | Meshy gömleği kadının gövdesine uydurulup iskelete bağlandı; oluşturucuda "Kıyafet" seçimi, kayıt belgesine `top`; üretim betiği `tools/avatars/fit_garment.py` | **IN_PROGRESS** (2026-12-16, dal `claude/peaceful-gauss-wyovje`) | `UI_ONLY` (masaüstü Chromium). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatar görünümü baştan: tek parça başlar, yumuşak kıyafetler, hareket eden pelerin (bölüm 10di)** | Yüzdeki soluk renk, kulak kirleri ve birleşme izleri giderildi; bütün kıyafetler yumuşatıldı; pelerinler vücutla hareket ediyor; erkeğin omuzları düzeltildi | **MERGED** (2026-12-22, PR [#161](https://github.com/aliq0330/socialhub-mobile/pull/161)) — `CODE_COMPLETE`, telefonda denenmedi |
@@ -83,7 +83,9 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Nikâhta dans ve imza yenilenecek (2026-12-28, bölüm 10he):** `NOT_STARTED`, yalnız araştırma yapıldı; sahibin hangi dansı istediğini seçmesi bekleniyor.
 - **Durum düzeltmesi (2026-12-28, bölüm 10ha):** aşağıda "PR açık" yazan eski kayıtlardan #15, #35, #57, #105 ve #106 GitHub'da **MERGED**; eski kayıtlar silinmedi.
+- **Nikâhta iki kişilik hareketler (2026-12-28, bölüm 10hi):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; iki telefonda bir nikâh denenmesi ve CMU koşullarının kendi sayfasından okunması gerekiyor.
 - **Gönderi kartı her yerde aynı (2026-12-28, bölüm 10gk):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda denenmesi gerekiyor.
 - **Kullanım koşulları (2026-12-28, bölüm 10gg):** taslak yayında; sahibin okuması, işleten adı ve iletişim adresi eklenmesi gerekiyor.
 - **"Odam" kaldırıldı, tek ev "Evim" (2026-12-28, bölüm 10gf):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; telefonda ve bir arkadaşla ev ziyareti denenmesi gerekiyor.
@@ -2466,7 +2468,39 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Görsel denetim:** web çıktısı masaüstü Chromium'da uydurma sunucu cevaplarıyla: koyu ve açık tema, fotoğrafsız ve uzun isim, evli, arkadaş, istek ve seçme sayfası, İngilizce.
 - **Doğrulanmayan:** telefonda görünüm ve hız (iki canlı avatar), iki gerçek hesapla canlı deneme. El ele ve kol omuza hareketi yok.
 
-## 10hh. Avatarların baştan yenilenmesi: vücut, eller, yüz, saç, kıyafet, oluşturma ekranı (2026-12-28/29, dal `claude/awesome-fermat-ho0mrb`, sahibin kararı: "hepsini tek parça halinde … bu kısım bu uygulamanın kalbi … yapınca merge et")
+## 10hh. Araştırma: nikâhtaki dans ve imza, iki kişilik hareketler (2026-12-28, dal `claude/modest-feynman-6gl7nd`, sahibin isteği: "iki kisinin ortak dans hareketi bizim hareket reposunda var mı ... internetten araştır ... bunlar neler yaz sonra")
+Kod değişmedi. Dosyalar indirilip iki kişinin eklem yerleri ölçüldü ve çizdirildi; uygulamanın avatarlarında henüz denenmedi.
+- **Neden kötü:** `Slow_dance` / `Slow_follow` tek kişilik 2,4 saniyelik bir rumbanın yavaşlatılmış hali ve aynası, eller kodla yerleştirilmiş. `Sign` tuş takımına şifre girme hareketi; çift masanın önünde ayakta, kalem yok, defter (`binder`, x 2.35) çiftin (x ±0.55) önünde değil.
+- **Hareket reposunda (SeedeXR) gerçekten eşli olanlar:** `gestures/affection/kissing-a-shorter-person-*` + `kissing-a-taller-person-*` (7,1 ve 3,7 sn, kareler aynı, başlar 5-10 cm'ye yaklaşıyor); `gestures/greeting/2-people-shaking-hands-part-1/2` (4,4 sn, eller 9 cm). İmza için `postures/seated/male-writing-while-seated` (5 sn). Kucakta taşıma rolleri var ama süreleri farklı. `male-partner-salsa-variation-*` yalnız erkek tarafı, kadın karşılığı yok. Vals ya da slow yok.
+- **İnternette, ücretsiz:** CMU Motion Capture (GLB kopyası Hugging Face `codepawl/cmu-mocap-glb`): 60 + 61 numaralı kişiler 15 çekim çift salsası (20-57 sn, kareler aynı; en iyi temas 08, 13, 14, 15); 18-23: kol kola, el ele yürüme, tokalaşma, çak, omza el koyma, oturanı kaldırma, içecek uzatma. Koşul (ikincil kaynaktan, CMU'nun sitesi kapalıydı: **Doğrulanması gerekiyor**): ticari üründe olur, ham veri satılamaz, kaynak yazılır.
+- **Ücretli:** MocapDancer çift dansları (vals 60 bpm 24,5 sn, romantik 86 bpm 61 sn, tangolar 47-48 $), RamsterZ Couples Anim Pack (86 hareket, 24,99 $, yalnız Unreal). Bu depo herkese açık olduğu için dönüştürülmüş dosyayı koymanın lisansa uyup uymadığı satın almadan önce sorulmalı.
+- **Ücretsiz çift valsi ya da slow bulunamadı.**
+
+## 10hi. Nikâh: kol kola giriş, gerçek imza, öpüşme ve tokalaşma, iki kişilik dans (2026-12-28, dal `claude/modest-feynman-6gl7nd`, sahibin isteği ve birleştirme onayı: "Tamam önerilerinle 4 adımı da yap ve merge et")
+Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dördü kullanıldı.
+- **Giriş:** çift kol kola yürüyor. **İmza (32 sn):** masaya oturuyorlar, defter ve kalem var, sırayla yazıyorlar, mürekkep kalemin ucundan çıkıyor, kamera sayfaya iniyor. **İlan (19 sn):** öpüşme, sonra nikâh memuru masanın arkasından gelip ikisiyle tokalaşıyor. **İlk dans (52 sn):** gerçek bir çiftin salsası, "Notanico Merengue" (CC BY 4.0) ile.
+- **Dosyalar:** `assets/avatars/pairs.glb` (2,2 MB, yalnız nikâh salonunda yüklenir), `tools/avatars/build_pairs.py`, `creator3d/engine/pairs.ts` + `pairData.ts`, `places/engine/ceremony.ts`, `world/rendering/three/register.ts`, `public/media/wedding/merengue.m4a`.
+- **Veritabanı:** `20270301000000_wedding_steps.sql` (yalnız üç adımın süresi) ve geri alma dosyası; `local_places.py` 261/261.
+- **Denenen:** gerçek salon ve avatarlarla dört çift türü (kadın-erkek iki yönde, iki kadın, iki erkek) masaüstünde çizdirildi; web derlemesi iki sanal telefonla açıldı (`tools/live/wedding.mjs`): giriş, imza, evli olma, öpüşme, tokalaşma, dans.
+- **Durum:** `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`. Telefonda **denenmedi**.
+- **Doğrulanması gerekiyor:** salsa ve kol kola yürüyüş CMU Motion Capture verisi; koşulları ikincil kaynaktan biliniyor (CMU'nun sayfası 503 verdi). Mağazaya çıkmadan CMU'nun kendi sayfasından okunmalı.
+- **Açık:** kucakta taşıma ve gerçek bir slow/vals yok (ücretsiz kaynağı bulunamadı); profilde iki kişilik hareketler kullanılmıyor.
+
+## 10hj. Sandalyelerin altındaki daireler kalktı; sanal Android testi (2026-12-28, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği: "sandalyede vs yeşil daire var kaldır onları", "sanal Android testini kurmaya başla")
+- **Daireler:** mekânlarda koltukların altındaki boş/dolu/ayrılmış halkaları (`seatRings.ts`) silindi. Oturmak aynı: sandalyeye dokunmak ya da yanındayken çıkan "Otur" butonu. Sarı halkalar (etkileşim noktaları) duruyor, sahibine sorulacak.
+- **Sanal Android:** `.github/workflows/android.yml`, `tools/android/walk.py`, `docs/ANDROID-EMULATOR.md`: dalın kodunu Supabase'siz demo olarak derler, beş mekânı ve dokuz arena oyununu açar. İlk çalışma derlemede durdu (iOS izin metinleri, Android lint); ikinci çalışmanın sonucu bekleniyor.
+- **Test:** `tsc` temiz, `npm test` 3296/3296, web derlemesinde kafe açılıp bakıldı. **Telefonda denenmedi.** PR açılmadı.
+
+## 10hk. Kafe, öteki mekânlara örnek (2026-12-28, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği ve birleştirme onayı: "cafeyi bi yap tamamla diğerleri için bize örnek olacak ... npc yi dediğin gibi yap ... bitirince merge et")
+- **Bulunan ve düzeltilen hatalar:** (1) masadan kalkınca masanın içinde kalınıyordu: artık her sandalyeden açık zemine kalkılır; (2) masada başlayan oyundan çıkınca kafeye dönülmüyordu: yarıda ayrılma, geri tuşu, sonuç ekranı, izleme, masanın kapanması, uygulamanın maç ortasında yeniden açılması artık kafeye döner; (3) "Oyna" bazen yan masayı açıyordu; (4) duvar kenarındaki sandalyede kamera kafanın içine giriyordu: oturunca görüş yer olan yana kendisi döner, alçalıp yaklaşır; araya giren lamba ve kirişler saydamlaşır; (5) aynı kapıdan girenler iç içe doğuyordu.
+- **Barista:** adınla karşılar, el sallar, bardak siler, kahve yapar; siparişi hazırlayıp tepsiyle masana getirir; yalnızsan okey teklif eder ("Oynayalım" bilgisayara karşı masayı hemen açar, çıkınca aynı sandalyedesin). Oyuncu sayılmaz, listede yoktur, adının yerinde "Barista" yazar; sunucuya hiçbir şey yazmaz. Hareketler: `assets/avatars/staff.glb` (8 klip, 204 KB, SeedeXR deposu + kendi kol hareketlerimiz).
+- **Görünüm ve ses:** gündüz, gün batımı, akşam (telefonun saati ve aya göre); pencerede hep aynı kanal; güneş huzmesi ve toz, çaydan buhar, gerçek saati gösteren duvar saati, kedi neonu, tebeşir menü, pencere önü sediri, okuma köşesi; hafif caz (Kevin MacLeod, CC BY), kafe uğultusu, fincan, buhar ve kapı zili (CC0); menüden müzik kapatılır. Zemindeki sarı halkalar kafede kalktı.
+- **Boyut:** iki yeni ışık 2 MB istedi; 60 MB sınırı aşılmasın diye yalnız kapalı mekânların resimleri yeniden sıkıştırıldı (`docs/VENUE-SCENES.md`).
+- **Sanal Android:** önce her 3D ekranda kapanıyordu: test derlemesindeki kod küçültme (R8) expo-gl'yi bozuyordu, testte kapatıldı (Expo Go etkilenmez). Sonra beş mekânın beşi de çizildi (kafede barista görünüyor). Dokuz arena oyunundan yalnız üçü (Hava Hokeyi, Kafa Topu, Körebe) sahnesini çizdi; altısı resim alınırken hâlâ yükleniyordu ve test bunu "açıldı" saydı. Test sıkılaştırıldı ve yeniden çalıştırıldı (çalışma 52409156944): beş mekân ve dokuz arena oyununun hepsi sahnesini çizdi, resimlerine bakıldı. Bu, hız ölçmez (ekran kartsız çizer). Bulunan ayrı sorun: kendi Android derlememizde avatar gövdeleri siyah (`docs/KNOWN_LIMITATIONS.md`).
+- **Doğrulama:** `tsc` temiz; `npm test` 3376/3376; `i18n:check` 63/63; ESLint 0 hata; göç denetimi geçti (yeni göç yok). Canlı yerel deneme (gerçek yerel veritabanı, iki-üç tarayıcı, `tools/live/cafe.mjs`): yarıda ayrılma, geri tuşu, sonuç ekranı, izleme, kapatılan masa, maç ortasında uygulamanın yeniden açılması, kalkma, barista (selam, sipariş, bilgisayara karşı okey, aynı sandalyeye dönüş) geçti. İşlemci başka işle doluyken yapılan iki deneme zaman aşımına düştü; boş makinede geçti.
+- **Doğrulanması gerekiyor:** gerçek telefonda görüntü, ses düzeyi, kare hızı ve ısınma. `DEVICE_TESTED` değil.
+
+## 10hl. Avatarların baştan yenilenmesi: vücut, eller, yüz, saç, kıyafet, oluşturma ekranı (2026-12-28/29, dal `claude/awesome-fermat-ho0mrb`, sahibin kararı: "hepsini tek parça halinde … bu kısım bu uygulamanın kalbi … yapınca merge et")
 - **Durum:** `CODE_COMPLETE`, `UNIT_TESTED`, `WEB_TESTED` (masaüstü Chromium). Telefonda **denenmedi**. Meshy kredisi harcanmadı.
 - **Vücut:** erkeğin boynu omuzlarına bağlandı, dik duruyor. **Eller** iki bedende yeniden yapıldı (el, ön kolun yaklaşık dörtte üçü; boğum, tırnak); bütün hareketlerde parmaklar elin yapabileceği sınıra çekildi, kollar kalçanın dışında duruyor.
 - **Yüz:** 10 yüz izsiz ve pürüzsüz, 10 ten rengi, yüz ifadeleri, konuşurken dudak. **Gıdık** (sahibinin gördüğü): boyun ile omuzu birleştiren kendi aracımız çene noktalarını boğaza çekmişti; 10 yüzde çene geri geldi, araç düzeltildi, test eklendi.
@@ -2477,10 +2511,28 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulanmayan:** telefonda görünüm, hız, bellek, indirme süresi. **Bilinen:** ceket eteği otururken toplanıyor, bol ceketler kol kalkınca kabarıyor. Tek tek oyunların kendi karakterleri değişmedi.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-29 (yüz kırk dördüncü kayıt)
-- **Görev:** Avatarların baştan yenilenmesi (bölüm 10hh).
+- **Tarih:** 2026-12-29 (yüz kırk yedinci kayıt)
+- **Görev:** Avatarların baştan yenilenmesi (bölüm 10hl).
 - **Önemli dosyalar:** `assets/avatars/`, `tools/avatars/{body,modern,hair,heads,polish}/`, `src/features/avatar/creator3d/`, `src/core/online/`, `server/files/`
 - **Son durum:** sahibin birleştirme onayı var; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz kırk altıncı kayıt)
+- **Görev:** Kafe, öteki mekânlara örnek: barista, üç ışık, sesler, kamera, oyundan dönüş (bölüm 10hk).
+- **Önemli dosyalar:** `src/features/places/{engine/barista.ts,components/useBarista.tsx,hooks/useCafeSound.ts}`, `src/shared/venue/camera.ts`, `src/features/world/rendering/three/{ThreeWorldView.tsx,crewThings.ts}`, `src/features/games/exit.ts`, `tools/venues/{scenes/cafe.py,hours.py,chalk.py}`, `tools/avatars/build_staff.py`, `tools/live/cafe.mjs`
+- **Son durum:** sahibin birleştirme onayı var; telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz kırk beşinci kayıt)
+- **Görev:** Koltuk halkalarının kaldırılması, sanal Android testi (bölüm 10hj).
+- **Önemli dosyalar:** `src/features/world/rendering/three/{ThreeWorldView.tsx,seatSpots.ts,quality.ts}`, `.github/workflows/android.yml`, `tools/android/walk.py`
+- **Son durum:** bölüm 10hj; dal itildi, PR yok, telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-28 (yüz kırk dördüncü kayıt)
+- **Görev:** Nikâhta iki kişilik hareketler (bölüm 10hh, 10hi).
+- **Önemli dosyalar:** `tools/avatars/build_pairs.py`, `src/features/places/engine/ceremony.ts`, `supabase/migrations/20270301000000_wedding_steps.sql`
+- **Son durum:** yayına alınıyor; telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırk üçüncü kayıt)

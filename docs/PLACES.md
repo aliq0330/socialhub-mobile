@@ -79,7 +79,26 @@ film, stars. Films: the Blender Foundation's open films (CC BY), streamed from t
   Guests are led to chairs and may walk about instead. `WorldEngine.setStage` leads people, `scene.shot` is the camera, `scene.crew` the registrar.
 - **After:** certificate on `/wedding`, a card on both profiles (the two avatars can also stand together there: `docs/PROFILE-PAIRS.md`), a wish every month. Presents (flowers, gold coin, bracelet) are keepsakes, never coins.
 - **Boutique:** fourteen garments cost coins (`creator3d/engine/boutique.ts` = `wardrobe_items` + `place_prices`), everything else stays free. Trying on is free; the server refuses to save a look with something not bought.
-- **Movements:** Yes, Kneel, Sign, Throw, Slow_dance / Slow_follow in `clips.glb`. The two halves of the dance are built for bodies `HOLD_APART` = 0.5 m apart (`build_clips.py` and `ceremony.ts`, a test compares them).
+- **Movements for two** (2026-12-28, `assets/avatars/pairs.glb`, `docs/ANIMATIONS.md`): walking in arm in arm; the kiss; a handshake of the registrar with each of the two; 45 seconds of salsa danced by a real couple.
+  Each half stands at the place it was made for (`pairPlace`) and both are held at the same second (`Pose.held`), so the hands meet on every phone. Before one begins and after it ends bodies blend for a quarter of a second.
+- **Signing** (32 seconds, `sign`): the two sit down at the table, one after the other takes the pen, writes and lays it down. The register, the pen and the ink are drawn by `rendering/three/register.ts`; what is written follows the tip
+  of the pen (`registerAt`; `pairData.ts` is written by the same tool as the movement). The camera goes over the shoulder down to the page.
+- **How long steps take** stands twice: `STEP_SECONDS` in `ceremony.ts` and `_wedding_seconds` (`20270301000000_wedding_steps.sql`); a test compares them. An older app shows its own shorter pictures and waits for the step to end.
+- **Music:** Bridal Chorus, Pachelbel's canon, "Notanico Merengue" for the dance (cut and slowed by 5 % to the couple's step), "There is Romance" for the party. `waltz.m4a` stays for older apps.
+- **Looking at it without a phone:** `node tools/avatars/pictures/ceremony.mjs out.jpg sign:9,18 dance:12 --who ff` (pictures or a film from the real hall), `node tools/live/wedding.mjs` (the whole app, two phones).
+
+## 10. The café, finished as the example for the others (2026-12-28)
+**The barista** (`engine/barista.ts`, `components/useBarista.tsx`). Drawn like a person of the room, but with the name of the job in the app's own colour over the head; not in the list of people, not counted, nobody can take them for a player.
+- Says hello by name with a wave to who comes in (once more when the scene was drawn only after the first hello: a slow phone) and turns the head after people; wipes the bar and works at the coffee machine; takes an order, makes it (cup, steam), carries it on a tray around the furniture to the chair of the one it is for, puts it down and goes back. The card "Afiyet olsun" comes when the cup stands there. Who stands finds the order on the bar. What was served stays for four minutes, or until shortly after its owner has gone.
+- Somebody alone is asked once, after 24 seconds, whether to play Okey: "Oynayalım" opens `/games/solo/okey?now=1`, dealt at once against the computer; leaving goes back to the same chair. It is in the menu too, with the music.
+- A tap on the name opens the orders.
+- **Nothing is sent or stored for them**: every phone works the barista out from the people in the room and the server's news of an order, so two phones may see them at slightly different steps. The one with no 3D gets the same words and cards.
+- Movements: `assets/avatars/staff.glb` (`tools/avatars/build_staff.py`, `docs/ANIMATIONS.md`). Things in the hands: `world/rendering/three/crewThings.ts`. Where a cup stands for each chair: `SERVE_AT`; the test asks for a place to stand and a way to it for every chair, with every other chair taken.
+**What one hears** (`hooks/useCafeSound.ts`, `engine/cafeMusic.ts`): soft jazz, the same second of the same song on every phone from the clock alone; the murmur of a coffee house under it; the cup, the machine's steam, the bell of the door. Quiet while a game lies over the room; "Müziği kapat" in the menu. Sources: `ASSET_CREDITS.md`.
+**Light of the hour:** day, sunset (about an hour and a half around it, by month) and evening, with the same canal outside: `docs/VENUE-SCENES.md`.
+**Getting up and coming back:** one stands up on open floor beside the chair at every seat (`standUp`, tested), and every way out of a game that began at a table leads back into the room (`games/exit.ts`): leaving half-way, the back button, the result, watching, a table that was closed, the app opened again in the middle.
+**Camera of who sits** (`seatYaw`, `src/shared/venue/camera.ts`): lower and nearer, turned by itself to where there is room, so that one sees oneself and the table also from a chair at the wall; lamps and beams between the camera and the head fade. No rings on the floor.
+**For the next venue the same list:** somebody behind the counter who does the venue's work, sounds, corners to sit in, light of the hour where there are windows, camera at every chair, every way back.
 
 ## Not there yet
 A tournament evening in the arcade, booths for groups in the club, a whisper to the neighbour in the cinema. Not seen on a phone: see `PROJECT_PROGRESS.md` 10fz.

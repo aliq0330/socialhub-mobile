@@ -14,6 +14,7 @@ import path from 'node:path';
 
 import { createDefaultCreatorConfig } from '../../src/features/avatar/creator3d/engine/config.ts';
 import { creatorRowDefaults, toStoredDocument } from '../../src/features/avatar/creator3d/services/creatorService.ts';
+import { handle as referee } from '../../supabase/functions/game-referee/handler.ts';
 import { liveDb, token } from '../games/live-db.mjs';
 import { startWorker } from '../games/worker.mjs';
 import { startSfu } from '../voice/sfu.mjs';
@@ -34,7 +35,8 @@ export const LOOKS = [
 export async function startApp({ database, dist, out }) {
   // a Worker left over from a run that was cut off would answer in the place of the new one, with another secret
   for (const port of [P + 2, P + 3]) if (await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(2000) }).then(() => true, (e) => e.name === 'TimeoutError')) throw new Error(`port ${port} is taken: stop the Worker of an earlier run`);
-  const db = await liveDb(database, P);
+  // the judge of the table games, as its Edge Function (the build has no address of the games server)
+  const db = await liveDb(database, P, { 'game-referee': (req) => referee(req, { url: 'http://db', serviceKey: 'k' }, (u, i) => db.service(u, i)) });
   const sfu = startSfu(P + 1);
   const pushSecret = randomBytes(32).toString('hex');
   const [voice, rooms] = await Promise.all([
@@ -80,13 +82,14 @@ export async function startApp({ database, dist, out }) {
     },
     friends: (a, b) => db.admin(`insert into public.friendships (requester_id, addressee_id, status, responded_at) values ('${a}', '${b}', 'accepted', now());`),
     /** The app opened by this person at this address. */
-    async phone(user, where, { device = 'iPhone 14', theme = 'dark', language = 'tr-TR' } = {}) {
+    async phone(user, where, { device = 'iPhone 14', theme = 'dark', language = 'tr-TR', before = null } = {}) {
       const c = await browser.newContext({ ...devices[device], locale: language, colorScheme: theme });
       await c.route((u) => !['127.0.0.1', 'localhost'].includes(u.hostname), (r) => r.abort());
       const u = { id: user, aud: 'authenticated', role: 'authenticated', email: 'l@x.co', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
       const session = { access_token: token(user), refresh_token: 'r', token_type: 'bearer', expires_in: 360_000, expires_at: Math.floor(Date.now() / 1000) + 360_000, user: u };
       await c.addInitScript((s) => localStorage.setItem('sb-127-auth-token', s), JSON.stringify(session));
       const page = await c.newPage();
+      if (before) await before(page);
       page.setDefaultTimeout(12_000);
       page.on('pageerror', (e) => console.log('     page error', String(e).slice(0, 300)));
       await page.goto(`http://localhost:${P + 4}${where}`);

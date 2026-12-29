@@ -18,7 +18,7 @@ let r: THREE.WebGLRenderer;
 let venue: VenueScene;
 const scene = new THREE.Scene();
 
-async function open(root: string, id: string): Promise<object> {
+export async function open(root: string, id: string): Promise<object> {
   r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   document.body.appendChild(r.domElement);
   const file = parseGlb(await (await fetch(`${root}/${id}/scene.glb`)).arrayBuffer());
@@ -68,4 +68,7 @@ function shot(w: number, h: number, fov: number, eye: number[], at: number[], ra
   r.render(scene, cam);
   return { url: r.domElement.toDataURL('image/jpeg', 0.92), calls: r.info.render.calls, tris: r.info.render.triangles };
 }
+/** What `open` made, for a page that puts people into it (tools/avatars/pictures/ceremonyPage.ts). */
+export const made = () => ({ renderer: r, scene, venue });
+
 Object.assign(window, { open_: open, shot, ready: true });

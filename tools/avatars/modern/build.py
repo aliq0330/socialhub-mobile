@@ -397,10 +397,14 @@ def finish(g, fig, P, G, on, inner, lab, high, out, t0, split=None, ramp=None, p
         RN = unit(even(R, G, RN, twin, .008 + .022 * soft))
     if g.get('flow'):  # fine cloth: no crease of the source stays a hard dark or bright spot
         RN = unit(even(R, G, RN, twin, np.full(len(P), g['flow'])))
+        if g.get('skirt'):  # cloth under a bust looks at the floor, and the few points there make one dark spot of it: it never looks down further than this
+            low = np.where((R[:, 1] > 1.2) & (R[:, 1] < 1.52), .14, 9.)
+            RN = unit(even(R, G, unit(np.stack([RN[:, 0], np.where(RN[:, 1] < 0, -low * np.tanh(-RN[:, 1] / low), RN[:, 1]), RN[:, 2]], 1)), twin, np.where(low < 1, .03, .006)))
     if g.get('sewn') or g.get('flow'):
         xy = maps['normal'][..., :2]
         far = np.linalg.norm(xy, axis=-1, keepdims=True)
-        xy = xy * (.24 * np.tanh(far / .24) / np.maximum(far, 1e-6))
+        most = g.get('relief', .24)
+        xy = xy * (most * np.tanh(far / most) / np.maximum(far, 1e-6))
         maps['normal'] = np.concatenate([xy, np.sqrt(1 - (xy ** 2).sum(-1, keepdims=True))], -1)
     if DEBUG:
         stage += [('pushed', P.copy()), ('rest', R.copy())]
@@ -487,7 +491,7 @@ def paint(maps, dye, g):
     rng = np.random.default_rng(3)
     a = cv2.GaussianBlur(rng.normal(size=(size, size)).astype(np.float32), (0, 0), 1.1)
     b = cv2.GaussianBlur(rng.normal(size=(size, size)).astype(np.float32), (0, 0), 14)
-    col = col * (1 + .020 * a / a.std() + g.get('uneven', .012) * b / b.std())[..., None]
+    col = col * (1 + g.get('grain', .020) * a / a.std() + g.get('uneven', .012) * b / b.std())[..., None]
     # the shade was taken with the arms down: what lies under them may not stay black when they go up
     s = cv2.medianBlur(maps['shade'].astype(np.float32), 5)[..., None]
     low = g.get('low', .55)
