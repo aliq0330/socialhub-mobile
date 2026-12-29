@@ -2624,7 +2624,8 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Bağlantılar:** uygulamaya giden bağlantı hiçbir yerde adres olarak görünmez; adı yazar (Oda daveti, Gönderi, Etkinlik, Oyun, Profil, Grup daveti, Topluluk). Sohbet listesi, yanıt, arama, bildirim, balon, gönderi, yorum ve 3D oda sohbeti. Balonda ve gönderide dokununca uygulamanın içinde açılır. Sebep: liste mesajın 80 harfini alıyor, Expo Go'nun davet bağlantısı daha uzundu; davet artık kısa bağlantıyla gider.
 - **Silinen son mesaj:** listede "Bu mesaj silindi" (`20270307000000_chat_deleted_last.sql` + geri alma); eskiden "Siz: Henüz mesaj yok" yazıyordu. Eski silinmişler de düzelir.
 - **Simgeler:** sabitleme raptiye (`pushpin`), konum iğnesi yerinde kaldı; ayarlar güneş gibi değil, dişli çark.
-- **Durum:** `BACKEND_CONNECTED`. Telefonda denenmedi.
+- **Testler:** GitHub'da ara sıra kırmızı dönen iki denetimin sebebi bulundu: `rate_limit` test veritabanının 100 bağlantısından 90'ını alıyor, aynı anda çalışan `social_posts` beğenisi reddediliyordu (yerelde aynı hata üretildi); `together` hız ölçüyor ve kalabalıkta yavaşlıyordu. `run_all.mjs` ikisini sonda tek başına çalıştırır; sınırlar aynı.
+- **Durum:** `BACKEND_CONNECTED`. Tarayıcıda örnek sohbetlerle denendi, telefonda denenmedi.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-29 (yüz altmışıncı kayıt)

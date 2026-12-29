@@ -25,6 +25,8 @@ const CHECKS = [
 ];
 /** Scripts that need more than one database. */
 const TWO = new Set(['remove_nightfall']);
+/** Run one by one after the others: `rate_limit` takes 90 of the 100 connections, so another check's simultaneous writes are refused; `together` measures a time. */
+const ALONE = new Set(['rate_limit', 'together']);
 
 const run = (cmd, args) => new Promise((done) => {
   const p = spawn(cmd, args, { cwd: join(HERE, '../..'), env: { ...process.env, NODE_NO_WARNINGS: '1' } });
@@ -56,9 +58,10 @@ if (unknown.length > 0) {
   console.error(`unknown: ${unknown.join(', ')}`);
   process.exit(2);
 }
-const queue = CHECKS.filter((c) => wanted.length === 0 || wanted.includes(c.id));
+const chosen = CHECKS.filter((c) => wanted.length === 0 || wanted.includes(c.id));
+const queue = chosen.filter((c) => !ALONE.has(c.id));
 const READY_DB = 'all_ready';
-if (queue.some((c) => !c.own)) {
+if (chosen.some((c) => !c.own)) {
   await make(READY_DB, 'template0');
   const r = await run('node', ['supabase/verification/local_referee.mjs', READY_DB, 'none']);
   if (r.code !== 0) {
@@ -86,6 +89,8 @@ const worker = async () => {
 };
 let making = Promise.resolve();
 await Promise.all(Array.from({ length: Number(process.env.JOBS) || Math.min(4, availableParallelism()) }, worker));
+queue.push(...chosen.filter((c) => ALONE.has(c.id)));
+await worker();
 if (!wanted.length || READY.split(' ').some((s) => wanted.includes(name(s)))) await run('dropdb', [...PG, '--if-exists', READY_DB]);
 console.log(bad === 0 ? 'every check passed' : `${bad} failed`);
 process.exit(bad === 0 ? 0 : 1);
