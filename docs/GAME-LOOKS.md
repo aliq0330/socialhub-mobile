@@ -19,6 +19,7 @@ colours in `colors.gameCards`, picture and name size in `components/coverArt.ts`
 | Gemideki Hain (The Traitor Aboard) | Space ship at night: ice blue on deep navy, warning orange and red | Chakra Petch Bold | `starship` |
 | Yakan Top (Dodgeball) | Sports hall in the evening: cherry red and royal blue on deep navy, sun yellow | Racing Sans One | `dodgeball` |
 | Hırsız Polis (Cops & Robbers) | An old Istanbul neighbourhood in the evening: lamp amber and police blue on night ink | Grandstander | `neighbourhood` |
+| Balon Savaşı (Balloon Battle) | A clear morning above the clouds: sky blue, white clouds, sun yellow against grape purple | Cherry Bomb One | `balloons` |
 | Dev Top (Giant Ball) | Street at night before kick-off: neon turquoise and warm red on violet blue | Kanit Black Italic | `giantball` |
 | Ejderha Geçidi (Dragon Pass) | Inside a volcano: ember orange on plum black, violet rock | Metamorphous | `flames` |
 | Hangisi Sahte? (Spot the Fake) | An old school at night: ink blue, blackboard green, the warm yellow of a torch | Coiny | `disguise` |

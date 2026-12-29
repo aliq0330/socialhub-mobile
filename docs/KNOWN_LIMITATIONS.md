@@ -4,7 +4,7 @@ Honest list of what is not done, not verified, or deliberately limited. Keep it 
 
 ## Not verified
 - **No systematic test on a phone.** The owner opens the app in Expo Go and reports what they see, but no feature went through a written test plan, so nothing is `DEVICE_TESTED`.
-- **Behaviour on the live database.** All 88 migrations are applied by `deploy.yml` (last one 2026-12-28), but many features were checked only on a
+- **Behaviour on the live database.** All 93 migrations are applied by `deploy.yml` (last one 2026-12-28), but many features were checked only on a
   local Postgres, not by a run against the live project. Work sessions usually have no direct access to it.
 - The `account-delete` Edge Function is tested with a fake Supabase (11 tests), not against the real Auth and Storage APIs.
 - Supabase Auth: whether the migration role can set `auth.users.banned_until` and delete from `auth.sessions` (Phase 9 suspension).
@@ -13,6 +13,7 @@ Honest list of what is not done, not verified, or deliberately limited. Keep it 
   not tried on the phone again: `PROJECT_PROGRESS.md` 10gz). Memory and battery were never measured on a phone; other measurements come from desktop Chromium (`docs/GAME-PERFORMANCE.md`).
 - Two avatars on one profile (`docs/PROFILE-PAIRS.md`): drawn only in desktop Chromium, never on a phone; no holding hands or arm around the shoulder (no such movements).
 - The wedding ceremony with movements for two (`docs/PLACES.md` §7): seen only in desktop Chromium, never on a phone. The licence of its salsa and arm-in-arm movements (CMU Motion Capture) is known from other sites only; read CMU's own page before a store release.
+- Balon Savaşı (`docs/BALLOONS.md`): seen only in desktop Chromium, never on a phone; one arena and one way to play.
 - Voice chat: the server is live and connected (`https://socialhub-voice.aliq0330.workers.dev/status`), but sound through the real Cloudflare SFU was never heard on a phone (`docs/VOICE.md` §8).
 
 ## Not built

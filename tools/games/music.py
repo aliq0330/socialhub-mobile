@@ -1164,11 +1164,48 @@ def copsrobbers():
     return s.finish(.2, 1.0, 12500)
 
 
-PIECES = {f.__name__: f for f in (copsrobbers, battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, giantball, hideseek, estate, checkers, fourup, mangala, domino, king, rummy51, bluff, dragon, dodgeball, wind_reef, wind_canyon, wind_bosphorus, wind_glacier, wind_volcano)}
+def balloons():
+    """A fair above the clouds: a ukulele that never sits still, a tuba that hops, a whistled tune, a marimba that answers, claps and a small brass band.
+    G major, 138 bpm, 44 bars."""
+    s = Track(138, 44)
+    prog = ['G', 'Em', 'C', 'D', 'G', 'B7', 'C', 'D'] * 3 + ['Em', 'C', 'G', 'D', 'Em', 'C', 'Am', 'D'] + ['G', 'Em', 'C', 'D', 'G', 'B7', 'C', 'D'] + ['C', 'D', 'G', 'D']
+    low = {'G': ('G1', 'D2'), 'Em': ('E2', 'B1'), 'C': ('C2', 'G1'), 'D': ('D2', 'A1'), 'B7': ('B1', 'F#2'), 'Am': ('A1', 'E2')}
+    uke = {'G': ['G4', 'B4', 'D5'], 'Em': ['G4', 'B4', 'E5'], 'C': ['G4', 'C5', 'E5'], 'D': ['F#4', 'A4', 'D5'], 'B7': ['F#4', 'A4', 'D#5'], 'Am': ['A4', 'C5', 'E5']}
+    for i, c in enumerate(prog):
+        at = i * 4; part = min(5, i // 8)  # 0 the ukulele alone, 1 tune, 2 everything, 3 clouds go by, 4 tune with brass, 5 the way back
+        calm = part == 3
+        for k, (e, v) in enumerate(((0, .9), (1, .5), (1.5, .75), (2.5, .8), (3, .5), (3.5, .7)) if not calm else ((0, .7), (1.5, .5), (3, .5))):
+            up = k % 2
+            for j, n in enumerate(uke[c][::-1] if up else uke[c]): s.add(pluck(n, .34 if not calm else .8, v, .8), at + e + j * .018, .42, .3, .15)
+        for e, k in ((0, 0), (2, 1)):
+            if part > 0: s.add(upright(low[c][k], .3, .95), at + e, .9, -.05, .08); s.add(brass(low[c][k], .15, .7), at + e, .3, -.1, .15)
+        if part in (1, 2, 4, 5):
+            s.add(kick(.85), at, .55, 0, .06); s.add(kick(.7), at + 2, .5, 0, .06)
+            for e in (1, 3): s.add(snare(.6, .12), at + e, .34, .08, .15); s.add(clap(.6), at + e, .26, -.2, .3)
+        if part in (2, 4):
+            for e in (1, 3):
+                for n in uke[c]: s.add(brass(n, .12, .7), at + e + .5, .16, -.3, .25)
+        if calm:
+            for n, p in zip(uke[c], (-.5, 0, .5)): s.add(pad(n, 4.2 * s.beat, .8, 1500), at, .4, p, .7)
+            for k in range(4): s.add(bell(midi(uke[c][k % 3]) + 12, 1.4, .5), at + k + .5, .13, (-.6, .6)[k % 2], .8)
+        if i % 8 == 7:
+            for k in range(6): s.add(woodblock(.5 + .08 * k, 700 + 140 * k), at + 2.5 + k * .25, .3, .4 - .15 * k, .2)
+    s.beatline(shaker, 'x.xxx.xx', .5, 32, 16, gain=.34, pan=.45)
+    s.beatline(shaker, 'x.xxx.xx', .5, 128, 12, gain=.34, pan=.45)
+    a = 'D5:.5 G5:.5 B5:1 A5:.5 G5:.5 E5:1 G5:.5 A5:.5 G5:1 E5:.5 D5:.5 E5:1 C6:1 B5:.5 A5:.5 G5:1 E5:1 F#5:1 A5:.5 F#5:.5 D5:2 D5:.5 G5:.5 B5:1 D6:.5 B5:.5 G5:1 A5:.5 B5:.5 A5:1 F#5:.5 D#5:.5 F#5:1 E5:.5 G5:.5 C6:1 B5:.5 A5:.5 G5:1 A5:1 F#5:1 D5:2'
+    for at, g in ((32, .46), (64, .5), (128, .5)): s.line(whistle, a, at, g, -.12, .35)
+    s.line(lambda n, d, v: mallet(n, d, v), 'B5:.5 D6:.5 G6:.5 D6:.5 B5:1 G5:1 G5:.5 B5:.5 E6:.5 B5:.5 G5:2 E5:.5 G5:.5 C6:.5 G5:.5 E6:1 C6:1 D6:.5 A5:.5 F#5:.5 A5:.5 D6:2 B5:.5 D6:.5 G6:.5 D6:.5 B5:1 G5:1 B5:.5 F#5:.5 D#6:.5 B5:.5 F#5:2 C6:.5 E6:.5 G6:.5 E6:.5 C6:1 E6:1 D6:.5 C6:.5 A5:.5 F#5:.5 D5:2', 64, .34, .35, .4)
+    s.line(whistle, 'E5:3 G5:1 E5:3 C5:1 D5:3 G5:1 F#5:4 E5:3 G5:1 C6:3 B5:1 A5:2 C6:2 B5:1 A5:1 F#5:2', 96, .34, 0, .7)
+    s.line(brass, 'G4:1.5 B4:.5 D5:2 E5:1.5 D5:.5 B4:2 C5:1.5 E5:.5 G5:2 F#5:1 E5:1 D5:2 G4:1.5 B4:.5 D5:2 D#5:1.5 F#5:.5 B4:2 E5:1 G5:1 E5:1 C5:1 D5:1 F#5:1 A4:2', 128, .3, .2, .35)
+    s.line(whistle, 'E5:1 G5:1 C6:2 D6:1 C6:.5 B5:.5 A5:2 B5:1 G5:1 D5:2 F#5:.5 A5:.5 D6:1 -:2', 160, .46, -.12, .4)
+    return s.finish(.26, 1.4, 11500)
+
+
+PIECES = {f.__name__: f for f in (balloons, copsrobbers, battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, giantball, hideseek, estate, checkers, fourup, mangala, domino, king, rummy51, bluff, dragon, dodgeball, wind_reef, wind_canyon, wind_bosphorus, wind_glacier, wind_volcano)}
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[1:] or PIECES:
         x = PIECES[name]()
-        save(x, OUT / f'{name}.m4a', '96k' if x.shape[1] < 70 * SR else '92k' if x.shape[1] < 77 * SR else '84k')  # a long piece stays under 900 KB, too
+        save(x, OUT / f'{name}.m4a', '96k' if x.shape[1] < 70 * SR else '92k' if x.shape[1] < 76 * SR else '84k')  # a long piece stays under 900 KB, too
         print(name, f'{x.shape[1] / SR:.1f} s', f'{(OUT / f"{name}.m4a").stat().st_size // 1024} KB')

@@ -1,5 +1,6 @@
 {
   "backgammon": {"low":{"draws":7,"triangles":7,"pictures":7},"auto":{"draws":6,"triangles":9,"pictures":9}},
+  "balloons": {"auto":{"draws":88,"triangles":233,"pictures":185},"low":{"draws":86,"triangles":142,"pictures":87}},
   "bluff": {"auto":{"draws":5,"triangles":19,"pictures":30},"low":{"draws":5,"triangles":8,"pictures":29}},
   "bowling": {"auto":{"draws":26,"triangles":156,"pictures":1},"low":{"draws":19,"triangles":22,"pictures":1}},
   "checkers": {"auto":{"draws":17,"triangles":57,"pictures":23},"low":{"draws":17,"triangles":37,"pictures":21}},

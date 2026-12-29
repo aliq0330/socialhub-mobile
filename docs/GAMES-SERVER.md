@@ -1,6 +1,6 @@
 # Gerçek zamanlı oyunların sunucusu (Cloudflare)
 
-`server/games/`: adı `socialhub-games` olan Worker. Dokuz arena oyunu (Hava Hokeyi, Kafa Topu, Körebe, Gemideki Hain, Yakan Top, Dev Top, Ejderha Geçidi, Hangisi Sahte?, Hırsız Polis),
+`server/games/`: adı `socialhub-games` olan Worker. On arena oyunu (Hava Hokeyi, Kafa Topu, Körebe, Gemideki Hain, Yakan Top, Dev Top, Ejderha Geçidi, Hangisi Sahte?, Hırsız Polis, Balon Savaşı),
 Okey ve hakemli 26 oyun (kart, tahta, kelime, bilgi, fizik: `docs/TABLE-SERVER.md`) burada oynanır; Racing ve Rüzgâr Kuryeleri'nin sonuçlarını da burası kontrol eder. Mekanların sunucusundan (`socialhub-rooms`, `docs/ROOMS-SERVER.md`) ayrıdır: bir oyunun değişmesi mekanlardaki bağlantıları kesmez.
 
 Oyun kuralları burada yazılı değildir. Aynı ortak kod çalışır: `src/features/**/engine`, `server/arena/src/arena.ts`, `server/okey/src/connect.ts`,
@@ -52,7 +52,7 @@ Yazılamayan sonuç nesnede saklanır, 30 saniyede bir yeniden denenir (veritaba
 ## Denemeler
 ```bash
 npm run typecheck --prefix server/games
-CLOUDFLARE=1 node tools/games/arena-live.mjs 9 60       # dokuz arena oyunundan (9 60 = hepsi birer maç)
+CLOUDFLARE=1 node tools/games/arena-live.mjs 9 60       # on arena oyunundan (10 60 = hepsi birer maç)
 CLOUDFLARE=1 node tools/okey/live-match.mjs                 # dört oyuncu; kopma, bilgisayarın devralması, geri dönüş
 node tools/games/table-live.mjs tables cards                # ve board, words, sport: ortak masanın oyunları, yerel Postgres ile (docs/TABLE-SERVER.md)
 node tools/games/race-live.mjs races                       # iki yarış oyununun hakemi: bütün yarışlar, hileli bantlar, geri dönüş yolu

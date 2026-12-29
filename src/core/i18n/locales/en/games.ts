@@ -252,6 +252,15 @@ export default {
       rule3: 'After half time the sides change. The team that carried off more gold as thieves wins; a draw means a last round for one jewel.',
       rule4: 'If the whole gang is in jail, the police take three gold back. In the last 30 seconds gold counts double.',
     },
+    balloons: {
+      name: 'Balloon Battle',
+      tagline: 'Keep your balloons, stay in the sky',
+      description: 'Four against four on flying isles, three balloons on every back. Pop the balloons of your rivals, push them off, and catch a falling friend with a rope.',
+      rule1: 'Balloons are not lives, they carry you: with three you rise high, without any you cannot fly, but still run, push and shoot.',
+      rule2: 'Only who falls off the isles is out. The team that clears the sky takes the round; two rounds win the match.',
+      rule3: 'You have four moves: the balloon gun, the push, the balloon bomb and the super jump. In a gust, those with balloons are blown further.',
+      rule4: 'Near a falling friend, hold Catch: your rope pulls them up. The rescued one loses a balloon; without balloons a player can be rescued once a round.',
+    },
     giantball: {
       name: 'Giant Ball',
       tagline: 'Four against four, a ball as big as a house',

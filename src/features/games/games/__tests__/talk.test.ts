@@ -6,6 +6,7 @@ import { hears, readTalkWord, type Talk } from '../../../voice/public.ts';
 import { PartyMatch, type PartySim } from '../../kit/arena/party.ts';
 import type { Step } from '../../referee/types.ts';
 import { GAME_DEFINITIONS } from '../definitions.ts';
+import { balloonsSim } from '../balloons/engine/sim.ts';
 import { copsrobbersSim } from '../copsrobbers/engine/sim.ts';
 import { dodgeballSim } from '../dodgeball/engine/sim.ts';
 import { forbiddenEngine } from '../forbidden/engine/engine.ts';
@@ -30,7 +31,7 @@ const fine = (t: Talk, players: readonly string[]) => {
 describe('games with rules for talking', () => {
   it('are exactly the ones whose manifest says so, here and in the database', () => {
     const said = GAME_DEFINITIONS.filter((d) => d.manifest.voice === 'judged').map((d) => d.manifest.id).toSorted();
-    const parties: Record<string, PartySim> = Object.fromEntries([starshipSim, hideseekSim, copsrobbersSim, dodgeballSim, giantballSim].map((s) => [s.id, s as unknown as PartySim]));
+    const parties: Record<string, PartySim> = Object.fromEntries([balloonsSim, starshipSim, hideseekSim, copsrobbersSim, dodgeballSim, giantballSim].map((s) => [s.id, s as unknown as PartySim]));
     const real = [...REFEREE_GAMES.filter((e) => e.talk).map((e) => e.id), ...Object.values(parties).filter((s) => s.talk).map((s) => s.id)].toSorted();
     assert.deepEqual(said, real);
     const dir = new URL('../../../../../supabase/migrations/', import.meta.url);
@@ -124,6 +125,8 @@ describe('games with rules for talking', () => {
     party(hideseekSim, {}, (s, i) => s.men[i]!.side);
     party(dodgeballSim, { size: 4 }, (s, i) => s.men[i]!.team);
     party(dodgeballSim, { size: 4, sides: 'together' }, (s, i) => s.men[i]!.team);
+    party(balloonsSim, {}, (s, i) => s.men[i]!.team);
+    party(balloonsSim, { sides: 'together' }, (s, i) => s.men[i]!.team);
     party(giantballSim, { size: 4 }, (s, i) => s.men[i]!.team);
     party(copsrobbersSim, {}, (s, i) => s.men[i]!.side);
     party(copsrobbersSim, { sides: 'together' }, (s, i) => s.men[i]!.side);

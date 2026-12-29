@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { balloonsSim } from '../../games/balloons/engine/sim.ts';
 import { copsrobbersSim } from '../../games/copsrobbers/engine/sim.ts';
 import { dodgeballSim, teamsFor } from '../../games/dodgeball/engine/sim.ts';
 import { forbiddenEngine } from '../../games/forbidden/engine/engine.ts';
@@ -12,6 +13,7 @@ import { crewPlan } from '../crew.ts';
 
 const SHORT: ArenaSettings = { minutes: 1, goals: 99, wins: 1, seconds: 60, hide: 15, size: 4, halves: 2, sides: 'split' };
 const GAMES = [
+  { sim: balloonsSim as unknown as PartySim, side: (s: unknown) => (s as { men: { team: number }[] }).men.map((m) => m.team) },
   { sim: giantballSim as unknown as PartySim, side: (s: unknown) => (s as { men: { team: number }[] }).men.map((m) => m.team) },
   { sim: dodgeballSim as unknown as PartySim, side: (s: unknown) => (s as { men: { team: number }[] }).men.map((m) => m.team) },
   { sim: copsrobbersSim as unknown as PartySim, side: (s: unknown) => (s as { men: { side: number }[] }).men.map((m) => m.side) },

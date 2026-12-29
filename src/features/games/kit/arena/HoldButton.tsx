@@ -18,7 +18,7 @@ function Key({ icon, label, w, h, down, color, ink, fill, children }: { icon: Ic
     <View style={[styles.key, { width: w, height: h, borderRadius: Math.min(w, h) * 0.34, backgroundColor: color, borderColor: withAlpha('#000000', 0.28), overflow: 'hidden', transform: [{ translateY: down ? 4 : 0 }], borderBottomWidth: down ? 2 : 6, marginBottom: down ? 4 : 0 }]}>
       {fill !== undefined ? <View style={[styles.ring, { width: `${Math.round(fill * 100)}%` }]} /> : null}
       <Icon name={icon} size={Math.round(Math.min(w, h) * (label ? 0.4 : 0.5))} color={ink} />
-      {label ? <Text variant="captionStrong" numberOfLines={1} adjustsFontSizeToFit style={[styles.label, { color: ink }]}>{label}</Text> : null}
+      {label ? <Text variant="captionStrong" numberOfLines={1} adjustsFontSizeToFit style={[styles.label, w < 58 ? { fontSize: 11, lineHeight: 14 } : null, { color: ink }]}>{label}</Text> : null}
       {children}
     </View>
   );

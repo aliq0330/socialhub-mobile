@@ -5,7 +5,7 @@
  * Packed: the 3D venues, the clothes, the racing game, the homes and the players of head football. The files themselves stay where they are; assets/packs/ is made here and is not in git.
  *   venue-<venue>.bin                      the building, its light and mirror picture, and the furniture only this venue has
  *   homes-pictures.bin                     the small pictures of the home builder's lists
- *   game-<game>.bin                        everything of one arcade game (chess, copsrobbers, dodgeball, dragon, giantball, hideseek, korebe, starship), and the places around the tables (rooms), the surfaces every game shares (textures) the sheets of the 3D cards (cards) and the games with only a file or two (small)
+ *   game-<game>.bin                        everything of one arcade game (balloons, chess, copsrobbers, dodgeball, dragon, giantball, hideseek, korebe, starship), and the places around the tables (rooms), the surfaces every game shares (textures) the sheets of the 3D cards (cards) and the games with only a file or two (small)
  *   store-<n>.bin                          the photographs of the game stores (assets/art/store)
  *   headball.bin                           the sculpted players of head football
  *   racing-<world>.bin, racing-worlds.bin   a world of SocialHub Racing; what several of its worlds use
@@ -126,7 +126,7 @@ write('homes-pictures', 'homes', files('homes', 'thumbs'));
 const store = spread('store', 'art', fs.readdirSync(path.join(ASSETS, 'art/store')).filter((f) => f.endsWith('.webp')).sort().map((f) => `store/${f}`), 6);
 write('headball', 'games/headball', ['body.glb', ...files('games/headball', 'heads')]);
 // games whose scene always needs its files: one pack each
-const games = ['cards', 'chess', 'copsrobbers', 'dodgeball', 'dragon', 'giantball', 'hideseek', 'korebe', 'rooms', 'starship', 'textures'];
+const games = ['balloons', 'cards', 'chess', 'copsrobbers', 'dodgeball', 'dragon', 'giantball', 'hideseek', 'korebe', 'rooms', 'starship', 'textures'];
 for (const g of games) write(`game-${g}`, `games/${g}`, files(`games/${g}`, '.').map((f) => f.slice(2)));
 // games with only a file or two share a pack; there a name begins with its folder
 write('game-small', 'games', ['estate', 'golf', 'hockey', 'ornaments', 'pool'].flatMap((d) => files('games', d)));

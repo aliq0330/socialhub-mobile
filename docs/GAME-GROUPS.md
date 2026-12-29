@@ -17,7 +17,7 @@ for; any other game the group plays among itself. In code a group is called **cr
 
 | Game | Group of | Without a rival |
 | --- | --- | --- |
-| Hırsız Polis, Dev Top, Yakan Top, Hangisi Sahte? | 2–4, one side of up to four | computer, after the question |
+| Balon Savaşı, Hırsız Polis, Dev Top, Yakan Top, Hangisi Sahte? | 2–4, one side of up to four | computer, after the question |
 | Yasak Kelime | 2–4, one side of up to four | no computer players: a missing place stays empty when nobody is found |
 | every other game for more than one | what the game takes, 4 at most | a private room for the group; the leader changes the settings there and starts |
 
@@ -41,7 +41,7 @@ for; any other game the group plays among itself. In code a group is called **cr
   after 15 minutes, or when nobody of the group has looked for 40 seconds.
 - **Sides**: `game_rooms.sides` (seats of each side) and `game_room_participants.team`. When a match starts, a trigger on `game_sessions` writes `settings.plan`: one
   digit for each seat, people first, computers after them. "0001111" is three against four with seven seats. "Play again" writes it anew, so the sides stay.
-- **Engines** read the plan through `crewPlan` (`games/kit/crew.ts`): `giantball`, `dodgeball`, `copsrobbers`, `hideseek`, `forbidden`. A new team game: put `crew` in its
+- **Engines** read the plan through `crewPlan` (`games/kit/crew.ts`): `giantball`, `dodgeball`, `copsrobbers`, `balloons`, `hideseek`, `forbidden`. A new team game: put `crew` in its
   manifest (app and database), use `crewPlan` for its sides and `seats`, and add it to `kit/__tests__/crew.test.ts`.
 - **App**: `engine/crews.ts` (types, rules, calls), `hooks/useCrew.ts`, `components/Crew*.tsx`, `screens/GameGroupScreen.tsx` (`/games/group`). Without the migration
   the page does not show groups.
@@ -50,6 +50,6 @@ for; any other game the group plays among itself. In code a group is called **cr
 
 - `supabase/verification/local_game_groups.mjs`: every person their own login; choices, search in its stages, closed places, blocks, play again, quick match, rights, rollback.
 - `kit/__tests__/crew.test.ts`: the five engines with a plan, three against four to the end. `engine/__tests__/crews.test.ts`: the rules on the phone.
-- `PLAN=0001111 node tools/games/arena-live.mjs 4 60 hideseek,dodgeball,giantball,copsrobbers`: three against four on the built arena server.
+- `PLAN=0001111 node tools/games/arena-live.mjs 4 60 hideseek,dodgeball,giantball,copsrobbers,balloons`: three against four on the built arena server.
 
 Not there yet: a group entering a game in pairs (Okey, Batak) as partners, a name or ranking for a group.

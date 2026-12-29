@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 import { startWorker } from './worker.mjs';
 
+import { balloonsSim, helpFor as fallen } from '../../src/features/games/games/balloons/engine/sim.ts';
 import { copsrobbersSim } from '../../src/features/games/games/copsrobbers/engine/sim.ts';
 import { toward } from '../../src/features/games/games/copsrobbers/engine/nav.ts';
 import { PLACES } from '../../src/features/games/games/copsrobbers/engine/town.ts';
@@ -46,7 +47,7 @@ const check = (name, ok, info = '') => { console.log(ok ? '  PASS' : '  FAIL', n
 const uuid = (n) => `aaaaaaaa-bbbb-4ccc-8ddd-${String(n).padStart(12, '0')}`;
 
 // Rooms: hockey, head football, Körebe with five people (and two computers), Gemideki Hain with five (and three computers), Ejderha Geçidi with five (and three computers), Hangisi Sahte with six (and two computers), Dev Top with five (and three computers), Hırsız Polis with five (and three computers), and again. A token is "<user>........".
-const GAMES = [{ id: 'hockey', sim: hockeySim, people: 'ab' }, { id: 'headball', sim: headballSim, people: 'ab' }, { id: 'korebe', sim: korebeSim, people: 'abcde' }, { id: 'starship', sim: starshipSim, people: 'abcde' }, { id: 'dragon', sim: dragonSim, people: 'abcde' }, { id: 'hideseek', sim: hideseekSim, people: 'abcdef' }, { id: 'dodgeball', sim: dodgeballSim, people: 'abcde' }, { id: 'giantball', sim: giantballSim, people: 'abcde' }, { id: 'copsrobbers', sim: copsrobbersSim, people: 'abcde' }].filter((g) => !process.argv[4] || process.argv[4].split(',').includes(g.id));
+const GAMES = [{ id: 'hockey', sim: hockeySim, people: 'ab' }, { id: 'headball', sim: headballSim, people: 'ab' }, { id: 'korebe', sim: korebeSim, people: 'abcde' }, { id: 'starship', sim: starshipSim, people: 'abcde' }, { id: 'dragon', sim: dragonSim, people: 'abcde' }, { id: 'hideseek', sim: hideseekSim, people: 'abcdef' }, { id: 'dodgeball', sim: dodgeballSim, people: 'abcde' }, { id: 'giantball', sim: giantballSim, people: 'abcde' }, { id: 'copsrobbers', sim: copsrobbersSim, people: 'abcde' }, { id: 'balloons', sim: balloonsSim, people: 'abcde' }].filter((g) => !process.argv[4] || process.argv[4].split(',').includes(g.id));
 const gameOf = (n) => GAMES[n % GAMES.length];
 const pretend = createServer((req, res) => {
   const user = (req.headers.authorization ?? '').slice(7).split('.')[0];
@@ -58,7 +59,7 @@ const pretend = createServer((req, res) => {
     const n = Number(JSON.parse(body).room.slice(-12));
     const players = [...gameOf(n).people].map((c) => `p${n}${c}`);
     if (!players.includes(user)) { res.statusCode = 400; res.end('{"message":"room_not_found"}'); return; }
-    res.end(JSON.stringify({ room: { game_id: gameOf(n).id, settings: { length: LENGTH, goals: gameOf(n).id === 'hockey' ? 10 : 0, minutes: Math.max(1, Math.round(LENGTH / 60)), hide: 15, ...(process.env.PLAN ? { plan: process.env.PLAN } : {}), company: 8, traitors: 2, cold: 'fast', talk: 15, size: 4, wins: 1, seconds: 60 } }, session: { id: `s${n}`, status: 'in_progress', players: players.map((id) => ({ id })) } }));
+    res.end(JSON.stringify({ room: { game_id: gameOf(n).id, settings: { length: LENGTH, goals: gameOf(n).id === 'hockey' ? 10 : 0, minutes: Math.max(1, Math.round(LENGTH / 60)), hide: 15, ...(gameOf(n).id === 'balloons' ? { rounds: 1, time: 60 } : {}), ...(process.env.PLAN ? { plan: process.env.PLAN } : {}), company: 8, traitors: 2, cold: 'fast', talk: 15, size: 4, wins: 1, seconds: 60 } }, session: { id: `s${n}`, status: 'in_progress', players: players.map((id) => ({ id })) } }));
   });
 }).listen(DB);
 const worker = process.env.CLOUDFLARE ? await startWorker(PORT, { SUPABASE_URL: `http://127.0.0.1:${DB}`, SUPABASE_ANON_KEY: 'anon' }) : null;
@@ -190,7 +191,20 @@ const steal = (p) => {
   const to = d < 2.2 ? { x: (goal.x - me.x) / d, z: (goal.z - me.z) / d } : toward(me, goal) ?? { x: 0, z: 0 };
   return [Math.round(to.x * 100), Math.round(to.z * 100), 4 | (me.side === 1 && d < 1.9 && (v.k >> 2) % 2 ? 1 : 0) | (v.k % 200 < 3 ? 8 : 0)];
 };
-const DRIVE = { korebe: wander, starship: sail, dragon: cross, dodgeball: fling, hideseek: pretendToBe, giantball: kick, copsrobbers: steal };
+/** A person at Balon Savaşı: shoots at the nearest rival, runs towards the middle, holds the rope for a friend who falls, flies back when over the clouds. */
+const duel = (p) => {
+  const v = p.l.runner.sure;
+  const me = v.own;
+  if (!me || v.ph !== 'play') return [0, 0, 0, 0, 0];
+  const men = v.men.map((q, i) => ({ x: q[0], y: q[1], z: q[2], n: q[8], team: v.team[i], out: q[7] & 128 ? 1 : 0, fall: q[7] & 4 ? 1 : 0, g: q[7] & 1, spent: 0 }));
+  if (fallen(men, v.me) >= 0 || me.sv >= 0) return [0, 0, 0, 0, 4];
+  const foes = men.filter((q) => q.team !== v.team[v.me] && !q.out).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z));
+  const at = foes[0] ? Math.atan2(foes[0].x - me.x, foes[0].z - me.z) : 0;
+  const d = Math.hypot(me.x, me.z) || 1;
+  const go = d > 4 ? [-me.x / d, -me.z / d] : [Math.sin(v.k / 30), Math.cos(v.k / 30)];
+  return [Math.round(go[0] * 100), Math.round(go[1] * 100), Math.round(at * 100), 5, (me.g < 0 && v.k % 14 < 7 ? 1 : 0) | (v.k % 40 < 4 ? 1 : 0) | 2 | (v.k % 300 < 3 ? 8 : 0)];
+};
+const DRIVE = { balloons: duel, korebe: wander, starship: sail, dragon: cross, dodgeball: fling, hideseek: pretendToBe, giantball: kick, copsrobbers: steal };
 const phones = Array.from({ length: N }, (_, n) => [...gameOf(n).people].map((who) => link(n, who))).flat();
 const [t0, c0] = [Date.now(), await cpu()];
 let last = Date.now();
@@ -231,6 +245,8 @@ if (bridge.length > 0) {
   check('Ejderha Geçidi: people reached the nest in every match', bridge.every((p) => p.l.result?.stats.nest.some((x) => x > 0)), bridge.filter((p) => p.seat === 0).map((p) => `${p.l.result?.stats.nest.filter((x) => x > 0).length} of 8`).join(' '));
   check('Ejderha Geçidi: no phone was told which glass is false', bridge.every((p) => !p.leak));
 }
+const sky = phones.filter((p) => p.id === 'balloons');
+if (sky.length > 0) check('Balon Savaşı: balloons burst and people fell in every match', sky.every((p) => p.l.result && p.l.result.stats.lost.reduce((a, b) => a + b, 0) > 0 && p.l.result.stats.pops.length === (process.env.PLAN ?? '01010101').length), sky.filter((p) => p.seat === 0).map((p) => { const r = p.l.result?.stats; return `${r?.pops.reduce((a, b) => a + b, 0)} pops, ${r?.outs.reduce((a, b) => a + b, 0)} out, ${r?.saves.reduce((a, b) => a + b, 0)} saved`; }).join(' '));
 const street = phones.filter((p) => p.id === 'giantball' && p.seat === 0);
 if (street.length > 0) check('Dev Top: every match has a score, and somebody touched the ball', street.every((p) => p.l.result && p.l.result.stats.total.length === (process.env.PLAN ?? '01010101').length), street.map((p) => { const s = p.l.result?.stats; return s ? `${s.total[s.team.indexOf(0)]}:${s.total[s.team.indexOf(1)]}` : 'none'; }).join(' '));
 const town = phones.filter((p) => p.id === 'copsrobbers');

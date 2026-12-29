@@ -200,6 +200,7 @@ const GAME_CARDS: Readonly<Record<string, CardTone>> = {
   racing: { top: '#FF5564', bottom: '#9D1129', edge: '#6D0819' },
   subway: { top: '#2FD9E6', bottom: '#2A3BB8', edge: '#1A2478' },
   copsrobbers: { top: '#FFB03A', bottom: '#1F55B5', edge: '#123673' },
+  balloons: { top: '#FFC933', bottom: '#1B6FC4', edge: '#0E4C93' },
   giantball: { top: '#FF6A3D', bottom: '#5A1FA8', edge: '#2A0E5C' },
   dragon: { top: '#9A4BD6', bottom: '#3A1258', edge: '#200A34' },
   starship: { top: '#3E7BFF', bottom: '#1B1F6E', edge: '#10124A' },

@@ -5,7 +5,8 @@ import { spotTexture } from './studio';
 /** Everything that flies and fades: smoke, sparks, trails, one draw call; and bubbles of pressure that grow and vanish. */
 interface BitOpts { grow?: number; solid?: number; drag?: number; fall?: number; bright?: number }
 
-export function createFx(count: number) {
+/** `floor`: the height at which bits bounce; a game over the clouds has none. */
+export function createFx(count: number, floor = 0.06) {
   const geo = new THREE.InstancedBufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3));
   geo.setIndex([0, 1, 2, 0, 2, 3]);
@@ -70,7 +71,7 @@ export function createFx(count: number) {
         const k = Math.exp(-b.drag * dt);
         b.vx *= k; b.vy = b.vy * k - b.fall * dt; b.vz *= k;
         b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.size += b.grow * dt;
-        if (b.y < 0.06) { b.y = 0.06; b.vy = Math.abs(b.vy) * 0.35; }
+        if (b.y < floor) { b.y = floor; b.vy = Math.abs(b.vy) * 0.35; }
         const f = Math.max(0, b.life / b.span); const a = f * (2 - f);
         pa[n] = b.x; pa[n + 1] = b.y; pa[n + 2] = b.z; pa[n + 3] = b.size;
         ta[n] = b.r * a; ta[n + 1] = b.g * a; ta[n + 2] = b.b * a; ta[n + 3] = b.solid * a;
