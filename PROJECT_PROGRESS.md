@@ -28,6 +28,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | Faz 5 (yol haritası: Chat) | Realtime Messaging, Group Chats & Communities | **REVIEW** (PR [#15](https://github.com/aliq0330/socialhub-mobile/pull/15), birleştirilmedi) | DM, grup, topluluk, kanal, medya, makbuz, Realtime, uygulama içi bildirim kutusu. 3 migration canlıya elle uygulandı; yerel SQL 376/376, canlı çok kullanıcılı 147/147 (4 kullanıcı, tek makine). **Cihazda denenmedi; push gönderimi yok; sesli kanal yalnızca altyapı.** `docs/PHASE-5-CHAT-COMMUNITIES.md` |
 | Avatar Creator 3D | Gerçek erkek/kadın temel model, morph target'lı vücut/yüz, modüler gardırop, 12 kategorili oluşturucu | **MERGED** (PR [#20](https://github.com/aliq0330/socialhub-mobile/pull/20), sahibinin açık onayı "işlemi bitirince merge et"; CI yeşil; Deploy yeşil: migration uygulandı, EAS `preview` güncellemesi `45e5012e-1366-4636-a3bc-9f7eac222c08`) | `UI_ONLY` (3D) / `BACKEND_CONNECTED` (kayıt; canlıda uçtan uca denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | Avatar Creator düzeltmeleri + Web sitesi | Bilinen sorunların giderilmesi (bel, sakal boyutu, çil/ben, iris, ela/kehribar, cinsiyet değişimi yarışı) ve uygulamanın Expo web derlemesi olarak GitHub Pages'te yayınlanması | **MERGED** (PR [#22](https://github.com/aliq0330/socialhub-mobile/pull/22), sahibinin açık onayı "Sonra merge et"; CI, Deploy, Web yeşil) | Web sitesi `UI_ONLY` (yerel Chromium'da denendi). **Pages adresi henüz 404: sahibinin Pages ayarı gerekiyor** (bölüm 10d). **Telefonda ve Safari'de denenmedi.** `docs/WEB.md` |
+| **Avatarların baştan yenilenmesi (bölüm 10hm)** | Vücut, eller, yüz, saç, kıyafet, gelinlik ve takımlar, oluşturma ekranı, modellerin internetten inmesi | **PR #258, testler geçince birleşir** (2026-12-29, dal `claude/awesome-fermat-ho0mrb`, birleştirme onayı görevle verildi) — `CODE_COMPLETE`, `WEB_TESTED` | **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatarlar: yalnız Meshy erkek + kadın (bölüm 10bd)** | Sahibin iki Meshy modeli oluşturma ekranında ve 3D odalarda tek avatar; diğer tüm avatar/karakter modelleri ve animasyonlar kaldırıldı | **MERGED** (PR [#94](https://github.com/aliq0330/socialhub-mobile/pull/94), 2026-12-16; birleşme sonrası CI/Web/Deploy başarılı) | `UI_ONLY` (3D, masaüstü Chromium'da görüldü) / `BACKEND_CONNECTED` (kayıt, bu değişiklikte canlıda denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatar kıyafeti: kadın bej örgü üst (bölüm 10be)** | Meshy gömleği kadının gövdesine uydurulup iskelete bağlandı; oluşturucuda "Kıyafet" seçimi, kayıt belgesine `top`; üretim betiği `tools/avatars/fit_garment.py` | **IN_PROGRESS** (2026-12-16, dal `claude/peaceful-gauss-wyovje`) | `UI_ONLY` (masaüstü Chromium). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatar görünümü baştan: tek parça başlar, yumuşak kıyafetler, hareket eden pelerin (bölüm 10di)** | Yüzdeki soluk renk, kulak kirleri ve birleşme izleri giderildi; bütün kıyafetler yumuşatıldı; pelerinler vücutla hareket ediyor; erkeğin omuzları düzeltildi | **MERGED** (2026-12-22, PR [#161](https://github.com/aliq0330/socialhub-mobile/pull/161)) — `CODE_COMPLETE`, telefonda denenmedi |
@@ -2505,30 +2506,55 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Kazanç:** mekân dosyaları 59,4 MB idi, 42,2 MB oldu. Oyun hızlanmaz: telefon zaten yalnız girilen mekânı yüklüyordu.
 - **Doğrulama:** `tsc` temiz; `npm test` 3273/3273 (103 test silinen mekânlarındı); harita ve evlerin testleri geçti. Telefonda denenmedi.
 
-## 10hm. Gece kulübü, kafenin düzeyinde (2026-12-29, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği ve birleştirme onayı: "Evet gece kulübüne başla, bitirince merge et", "cafe kadar iyi olsun eksiği olmasin")
+## 10hm. Avatarların baştan yenilenmesi: vücut, eller, yüz, saç, kıyafet, oluşturma ekranı (2026-12-28/29, dal `claude/awesome-fermat-ho0mrb`, sahibin kararı: "hepsini tek parça halinde … bu kısım bu uygulamanın kalbi … yapınca merge et")
+- **Durum:** `CODE_COMPLETE`, `UNIT_TESTED`, `WEB_TESTED` (masaüstü Chromium). Telefonda **denenmedi**. Meshy kredisi harcanmadı.
+- **Vücut:** erkeğin boynu omuzlarına bağlandı, dik duruyor. **Eller** iki bedende yeniden yapıldı (el, ön kolun yaklaşık dörtte üçü; boğum, tırnak); bütün hareketlerde parmaklar elin yapabileceği sınıra çekildi, kollar kalçanın dışında duruyor.
+- **Yüz:** 10 yüz izsiz ve pürüzsüz, 10 ten rengi, yüz ifadeleri, konuşurken dudak. **Gıdık** (sahibinin gördüğü): boyun ile omuzu birleştiren kendi aracımız çene noktalarını boğaza çekmişti; 10 yüzde çene geri geldi, araç düzeltildi, test eklendi.
+- **Saç:** 31 yeni model, 15 saç rengi. **Kıyafet:** 27 formda 76 modern parça (CC BY / CC0); üç yeni gelinlik/abiye kesimi ve takım elbise (gömlek, kravat, yelek) altı renkte. Koşarken karın ve kalçadaki çökme giderildi.
+- **Oluşturma ekranı:** Karakter, Yüz, Saç, Kıyafet, Hareket; saç rafında kask yok (Kostüm > Başlıklar); aynı parçanın renkleri tek kartta, ücretsiz renk önde.
+- **Modeller internetten:** uygulamada yalnız düz bir takım var, diğerleri bir kez iniyor (`docs/ONLINE-FILES.md`, Cloudflare `socialhub-files`).
+- **Dosya sınırı:** güncelleme 1000 dosyayı aşıyordu; kıyafet resimleri tek pakette (`avatar-pictures.bin`).
+- **Doğrulanmayan:** telefonda görünüm, hız, bellek, indirme süresi. **Bilinen:** ceket eteği otururken toplanıyor, bol ceketler kol kalkınca kabarıyor. Tek tek oyunların kendi karakterleri değişmedi.
+
+## 10hn. Dünya haritası gerçekçi bir Ege kasabası oldu (2026-12-29, dal `claude/awesome-albattani-o9sfw1`, sahibin isteği ve onayı: "uygulamaya geçir ve merge et bitince bu harita iyi oldu")
+- **Merkez:** kiremitli, panjurlu, tenteli bitişik evler; taş döşeli meydanlar, çeşmeler, çatı terasları (`rendering/town.ts`). Kapalı mekânların merkezdeki yerleri artık meydan, diğerleri park. Evler dekor: isim yok, dokunulmaz.
+- **Beş açık mekân yeniden çizildi:** kafe, tuğla oyun salonu, sinema, kubbeli nikâh salonu, çatı teraslı gece kulübü.
+- **Doğa ve yollar:** fıstık çamı, selvi, girintili ağaç tepeleri, kuru otlu çayır, açık renk kum, sıra sıra şemsiye, doğal deniz ve köpük, koyu asfalt, doğal araba renkleri, iskelede gece lambası, daha az bulanıklık.
+- **Değişmeyen:** arsalar, fiyatlar, evler, seçilen çatı renkleri, dokunma, altı ada teması, resim dosyası olmaması kuralı (P.1).
+- **Ölçüm (bilgisayarda):** `docs/MOBILE-3D-PERFORMANCE.md`; ekran kartı yükü en çok %9 arttı, sokakta aynı.
+- **Durum:** `CODE_COMPLETE`. **Doğrulanmayan:** telefonda hız, sıcaklık ve görünüm. **Bilinen:** Ana sayfadaki sokak resimlerinde bahçe ağaçları eski çizimle duruyor (`tools/street/`).
+
+## 10ho. Gece kulübü, kafenin düzeyinde (2026-12-29, dal `claude/dreamy-lamport-bfrsod`, sahibin isteği ve birleştirme onayı: "Evet gece kulübüne başla, bitirince merge et", "cafe kadar iyi olsun eksiği olmasin")
 - **Çalışanlar:** barmen (selam verir, kokteyli çalkalar, doldurur, bara koyar ya da 28 koltuğun ve ayakta masaların hepsine götürür), mekânın DJ'i (kabin boşken müziğin vuruşuna göre çalar; oyuncu gelince yerini bırakır), kapı görevlisi (gireni bir kez adıyla karşılar). Oyuncu sayılmazlar, adlarının yerinde görevleri yazar, sunucuya bir şey yazmazlar. Sırası gelen oyuncu merdivenden kabine kendisi çıkar ve DJ gibi çalar.
 - **Işık gösterisi:** zemin (3 desen), ışık duvarı (5 görüntü, biri Catpa), neonlar ve huzmeler aynı vuruşta ve DJ'in renginde; dört duman ağzı "Eller havaya" ve "Pist coştu" ile püskürtür. "Hareketi azalt" açıksa sakin; "Çok düşük" kalitede havada duran efekt yok.
 - **Ses:** pistte dolgun, barda, localarda ve kapıda boğuk (aynı şarkının aynı saniyesi, yumuşak geçiş); çalkalama, doldurma, bardak, tezahürat (CC0).
 - **Mekân:** sahneye iki yandan merdiven, ayakta masalar, kapı masası, kanat neonu, ayna, kedi neonu; ışık yeniden hesaplandı. Yerdeki halkalar bütün mekânlardan kalktı.
 - **Canlı denemede bulunup düzeltilen:** girenler kapı görevlisinin yanında beliriyor, onu görmüyordu (giriş halının başına alındı); tavandaki halka ışıkların mermerdeki yansıması yerde tırtıklı halka gibi duruyordu (mermer daha mat); locada oturunca avize kameranın önüne giriyordu (artık saydamlaşıyor).
 - **Çeviri denetimi:** iki teknik dosya (hareket adları, ekran kartı kodu) gerekçesiyle `src/core/i18n/allowlist.ts` listesine eklendi; `clubStaff.test.ts` dünya modülünün planını okuyabilsin diye modül sınırı testindeki test istisnalarına eklendi (barista testi gibi).
-- **Uzaktaki kişiler giyinik:** uzaktan sade figürle çizilenler artık kendi kıyafetlerinin renginde (`clothColours.ts`, bütün mekânlar ve evler); kabindeki DJ her mesafeden tam çizilir. Sahnedeki tek renkli ışık kişinin kendi rengini yutmuyor.
+- **Uzaktaki kişiler giyinik:** uzaktan sade figürle çizilenler artık kendi kıyafetlerinin renginde (`clothColours.ts`, bütün mekânlar ve evler); kabindeki DJ her mesafeden tam çizilir. Sahnedeki tek renkli ışık kişinin kendi rengini yutmuyor; herkes kendi durduğu yerin ışığını alıyor (önceden bütün oda, bakan kişinin yerindeki ışıkla boyanıyordu).
+- **Yeni ellerle:** PR #258'in elleri ve internetten inen kıyafetleriyle birleştirildi; 17 çalışan hareketi yeni bedende baştan üretilip parmak düzeltmesinden geçti.
 - **Ölçü:** kulübün resimleri ekran kartında 95 MB (sınır 140), bütün mekânlar 42,6 MB (sınır 60); boğuk müzik dosyaları 6,5 MB, siteden gelir, uygulamanın içinde değil.
-- **Doğrulama:** `tsc` temiz; `npm test` 3322/3322; `i18n:check` 63/63; ESLint 0 hata; göç denetimi geçti (yeni göç yok). Canlı yerel deneme (gerçek yerel veritabanı, iki tarayıcı, `tools/live/club.mjs`) 11/11: karşılama, çalışanların sayılmaması, locaya oturma, sipariş ve getirilmesi, kalkma, DJ olma, "Eller havaya", "Pist coştu". Öteki dört mekânın görüntüsüne bakıldı. Birim testinde barmen 28 koltuğun hepsine servis yaptı.
+- **Doğrulama:** `tsc` temiz; `npm test` 3368/3368; `i18n:check` 63/63; ESLint 0 hata; göç denetimi geçti (yeni göç yok). Canlı yerel deneme (gerçek yerel veritabanı, iki tarayıcı, `tools/live/club.mjs`) 11/11: karşılama, çalışanların sayılmaması, locaya oturma, sipariş ve getirilmesi, kalkma, DJ olma, "Eller havaya", "Pist coştu". Öteki dört mekânın görüntüsüne bakıldı. Birim testinde barmen 28 koltuğun hepsine servis yaptı.
 - **Bilinen küçük iz:** kanatların önündeki neon halka ışık hesabından sonra kaldırıldı; yerde belli belirsiz mor bir ışık izi kaldı (bir sonraki hesapta gider).
 - **Doğrulanması gerekiyor:** gerçek telefonda görüntü, kare hızı, ısınma, ses düzeyi ve iki müzik dosyasının geçişi. `DEVICE_TESTED` değil.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-29 (yüz kırk sekizinci kayıt)
-- **Görev:** Gece kulübü, kafenin düzeyinde (bölüm 10hm).
+- **Tarih:** 2026-12-29 (yüz ellinci kayıt)
+- **Görev:** Gece kulübü, kafenin düzeyinde (bölüm 10ho).
 - **Önemli dosyalar:** `src/features/places/{engine/clubStaff.ts,components/{clubPlace,useClubStaff,useBarista}.tsx,hooks/useClubSound.ts}`, `src/features/world/rendering/three/{danceLights.ts,venue/show.ts}`, `tools/venues/scenes/nightclub.py`, `tools/avatars/build_staff.py`, `tools/live/club.mjs`
 - **Son durum:** sahibin birleştirme onayı var; telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
-- **Tarih:** 2026-12-29 (yüz kırk yedinci kayıt)
-- **Görev:** Dokuz gizli mekânın silinmesi (bölüm 10hl).
-- **Önemli dosyalar:** `src/features/venues/engine/open.ts`, `src/features/world/engine/layouts/index.ts`, `tools/venues/build.mjs`, `docs/PLACES.md` §1
-- **Son durum:** sahibin birleştirme onayı var.
+- **Tarih:** 2026-12-29 (yüz kırk dokuzuncu kayıt)
+- **Görev:** Dünya haritasının gerçekçi görünümü (bölüm 10hn).
+- **Önemli dosyalar:** `src/features/map/rendering/{town,venueModels,islandModel,flora,paint,kit}.ts`, `docs/WORLD-MAP.md`
+- **Son durum:** sahibin birleştirme onayı var, GitHub testleri geçince birleşir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-29 (yüz kırk sekizinci kayıt)
+- **Görev:** Avatarların baştan yenilenmesi (bölüm 10hm).
+- **Önemli dosyalar:** `assets/avatars/`, `tools/avatars/{body,modern,hair,heads,polish}/`, `src/features/avatar/creator3d/`, `src/core/online/`, `server/files/`
+- **Son durum:** PR #258; sahibin birleştirme onayı var, GitHub testleri geçince birleşir. Telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-28 (yüz kırk altıncı kayıt)

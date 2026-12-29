@@ -14,3 +14,6 @@ export const faceGroupLabel = (id: string) => translateDynamic(`avatarCreator.fa
 export const eyeColorLabel = (id: string) => translateDynamic(`avatarCreator.eyeColor.${id}`);
 export const browColorLabel = (id: string) => translateDynamic(`avatarCreator.browColor.${id}`);
 export const lipColorLabel = (id: string) => translateDynamic(`avatarCreator.lipColor.${id}`);
+export const skinToneLabel = (id: string) => translateDynamic(`avatarCreator.skinTone.${id}`);
+export const hairColorLabel = (id: string) => translateDynamic(`avatarCreator.hairColor.${id}`);
+export const clothKindLabel = (id: string) => translateDynamic(`avatarCreator.clothKind.${id}`);

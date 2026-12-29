@@ -3,7 +3,7 @@
     <python with numpy and Pillow> tools/avatars/cloth_colours.py      (again after adding or dyeing a garment)
 
 Writes src/features/avatar/creator3d/engine/clothColours.ts: `id: 'rrggbb' + reach`. The colour is the middle one of what the mesh really shows of its picture;
-the reach says how far the garment goes along the arm or the leg: 0 not at all, 1 to the elbow or knee, 2 to the wrist or ankle (from the joints it hangs on).
+the reach says how far the garment goes along the arm or the leg: 0 not at all, 1 to the elbow or knee, 2 to the wrist or ankle (from the joints it hangs on). Hair that takes a colour gets that colour in the app.
 """
 import json
 import re
@@ -40,15 +40,14 @@ def glb(path):
 
 def main():
     src = (ROOT / 'src/features/avatar/creator3d/engine/clothes.ts').read_text()
+    assets = (ROOT / 'src/features/avatar/creator3d/runtime/avatarAssets.ts').read_text()
+    files = {m[1]: (m[2], m[3]) for m in re.finditer(r"(\w+): \{\s*mesh: 'clothes/([^']+)',\s*base: 'clothes/([^']+)'", assets)}
     rows = []
     for m in re.finditer(r"\{ id: '(\w+)', slot: '(\w+)'[^}]*\}", src):
         name, slot = m[1], m[2]
-        if slot == 'hair' and not (CLOTHES / f'{name}_base.jpg').exists():
-            raise SystemExit(f'{name}: no picture')
-        dye = re.search(r"dyeOf: '(\w+)'", m[0])
-        mesh = dye[1] if dye else name
-        j, read = glb(CLOTHES / f'{mesh}.glb')
-        pic = np.asarray(Image.open(CLOTHES / f'{name}_base.jpg').convert('RGB')).astype(float)
+        mesh, base = files[name]
+        j, read = glb(CLOTHES / mesh)
+        pic = np.asarray(Image.open(CLOTHES / base).convert('RGB')).astype(float)
         cols, share = [], {}
         joints = [re.sub(r'^.*:', '', j['nodes'][n]['name']) for n in j['skins'][0]['joints']]
         for p in j['meshes'][0]['primitives']:

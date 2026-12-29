@@ -98,6 +98,15 @@ try {
     check('the hall goes wild', await seen(e.getByText('Pist coştu!').first(), 10_000));
     await sleep(1200);
     await Promise.all([shot(a, 'club-wild-a'), shot(e, 'club-wild-e')]);
+    // Ali looks around from the decks: people far away are light figures in their own clothes
+    for (let i = 0; i < 4; i += 1) {
+      await a.mouse.move(375, 470); // the right half: the left one walks
+      await a.mouse.down();
+      for (let x = 375; x >= 215; x -= 16) await a.mouse.move(x, 470);
+      await a.mouse.up();
+      await sleep(900);
+      await shot(a, `club-round-${i}`);
+    }
   }
 } catch (e) { check('no error', false, e.stack); }
 await app.stop();

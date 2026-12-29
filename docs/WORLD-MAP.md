@@ -9,6 +9,7 @@ Status: `CODE_COMPLETE`, engine `UNIT_TESTED`, database `LOCAL_SQL_VERIFIED`, sc
 
 ## How it looks
 A canlı maket şehir (a living model city), agreed with the owner: seen from above at a slant, soft shadows, real-looking stuff, small and very detailed; never flat cartoon and never satellite pictures.
+Since 2026-12-29 (the owner chose it from a drawing: a warm, realistic town on the Aegean) the centre is an old town: attached houses with tiled roofs, shutters, awnings and roof terraces around cobbled squares with fountains, umbrella pines and cypresses, dry patches in the meadows, pale sand with rows of sunshades, lamps on the piers, natural car colours, only a little of the model-city blur. The five open venues are buildings of that town (no giant cup, joystick or mirror ball). The houses are scenery: nobody lives there, they carry no name and cannot be tapped.
 
 | From | What is seen |
 | --- | --- |
@@ -33,6 +34,7 @@ Ground nobody has taken is a small meadow with trees, so that a street is green 
 | `rendering/kit.ts` | Pieces written straight into number arrays with a number for their stuff (wood, tile, glass, grass, ...); tested in Node |
 | `rendering/paint.ts`, `water.ts`, `fall.ts`, `post.ts` | Materials drawn by the graphics chip without pictures: patterns of every stuff, sea, rain and snow, film look (bloom at night, model-city blur, smooth edges). `post.ts` checks its own picture and gives way to plain drawing when the phone cannot do it |
 | `rendering/venueModels.ts`, `homeModels.ts`, `islandModel.ts`, `roads.ts`, `flora.ts`, `landMesh.ts` | Venues, houses (three finenesses), streets, plants, ground |
+| `rendering/town.ts` | The blocks of the old town: which edges of a block have houses (`BLOCKS`), a house, awnings, fountain, tables. `standsAt` in `islandModel.ts` says what a venue's place shows: the venue, a town square where a venue of the centre is shut, elsewhere a park or the beach |
 | `rendering/buildingModels.ts`, `pieces.ts` | Apartment buildings; windows, doors, railings and garden things shared with the houses |
 | `rendering/quarters.ts` | Houses of a neighbourhood: a coarse mesh always, a fine one only while somebody is near; one changed house does not rebuild the others |
 | `rendering/mapRenderer.ts` | The scene. Long work is cut into steps of a few milliseconds (`work`) |
@@ -89,6 +91,7 @@ The roof terrace belongs to everybody but is only a picture on the map: one cann
 - Levels are a table (`engine/levels.ts`); `core/gl/pacer.ts` picks the level for the phone and eases it while the map moves (`docs/MOBILE-3D-PERFORMANCE.md`). The last button on the right opens the choice.
 
 ## Not proven
+The town look of 2026-12-29 on a real phone (speed, warmth, night). The pictures of the Home tab's street (`tools/street/`) still show the garden trees as they were before it.
 Apartment buildings between real accounts; a street full of seven-floor buildings on a real phone (up to about 10,000 triangles each from near, 1,000 to 2,500 from above, under 600 from afar).
 Land and knocking between real accounts on Supabase; what many islands cost a phone (every open island is built).
 Frame rate, warmth, memory and touch on a real iPhone; how closely the signs follow the picture while dragging there.

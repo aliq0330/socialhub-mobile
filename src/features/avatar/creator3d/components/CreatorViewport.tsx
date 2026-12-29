@@ -121,6 +121,9 @@ export function CreatorViewport({ figures, background, onStatus, frame = 'full' 
     const slow = slots.length > 1 && (knownPhoneClass() === 'weak' || lowPowerNow());
     /** Seconds since everybody stands there. */
     let together = 0;
+    /** A garment that could not be fetched is tried again once the avatar stands there (a few times). */
+    let again: ReturnType<typeof setTimeout> | undefined;
+    let tries = 0;
     let shownHeight = 1.7;
     let camY = 1;
     let camD = 3;
@@ -143,6 +146,12 @@ export function CreatorViewport({ figures, background, onStatus, frame = 'full' 
         slot.rig = next;
         slot.key = rigKeyOf(config);
         slot.playing = '';
+        if (next.incomplete && tries < 5) {
+          clearTimeout(again);
+          again = setTimeout(() => {
+            for (const s of slots) if (s.rig?.incomplete) s.key = '';
+          }, 8000 * ++tries);
+        }
         // two people appear together, not one after the other
         const all = slots.every((s) => s.rig);
         scene.add(next.root);
@@ -222,6 +231,7 @@ export function CreatorViewport({ figures, background, onStatus, frame = 'full' 
     stop.current = () => {
       alive = false;
       cancelAnimationFrame(raf);
+      clearTimeout(again);
       for (const s of slots) {
         s.rig?.dispose();
         s.rig = null;

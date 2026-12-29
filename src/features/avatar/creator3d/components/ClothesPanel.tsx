@@ -1,21 +1,25 @@
-import { Image, ScrollView, View, type ImageSourcePropType } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, View } from 'react-native';
 
 import { useT } from '@/core/i18n';
-import { Coins } from '@/shared/components';
 
 import { WEDDING_WEAR } from '../engine/boutique';
-import { clothesFor } from '../engine/clothes';
 import { costumesFor, isWearing, type CostumeDef } from '../engine/costumes';
 import { CLOTH_SLOTS, type AvatarCreatorConfig, type ClothId, type ClothSlot, type WingId } from '../engine/types';
+import { WEAR_KINDS, kindsOn, shelf, type WearKind, type WearSlot } from '../engine/wardrobe';
 import { WINGS } from '../engine/wings';
-import { clothLabel, clothSlotLabel, costumeLabel, wingLabel } from '../labels';
-import { CLOTH_PICTURES, COSTUME_PICTURES, WING_PICTURES } from '../pictures';
+import { clothKindLabel, clothSlotLabel, costumeLabel, wingLabel } from '../labels';
+import { COSTUME_PICTURES, WING_PICTURES } from '../pictures';
 
-import { CardRail, CardRing, CreatorText, ICONS, LineIcon, Press, WordTab, useCreatorColors } from './creatorUi';
+import { ChipRow, CreatorText, WordTab, useCreatorColors } from './creatorUi';
+import { FamilyCard, NoneCard, PictureCard, WearRail } from './wearCards';
 
 /** `wedding`: what one can be married in, found in one place (docs/PLACES.md §7). */
-export type WardrobePart = 'costume' | 'wedding' | ClothSlot | 'wings';
-const PARTS: readonly WardrobePart[] = ['costume', ...CLOTH_SLOTS, 'wedding', 'wings'];
+export type WardrobePart = WearSlot | 'costume' | 'wedding' | 'wings';
+const PARTS: readonly WardrobePart[] = ['top', 'bottom', 'shoes', 'costume', 'wedding', 'wings'];
+/** The shelves of the costumes: whole outfits, what goes on the head, single pieces. */
+const COSTUME_SHELVES = ['sets', 'headwear', 'costume'] as const;
+type CostumeShelf = (typeof COSTUME_SHELVES)[number];
 
 interface Props {
   config: AvatarCreatorConfig;
@@ -28,93 +32,100 @@ interface Props {
   priceOf: (id: ClothId) => number | null;
   /** The boutique is not open on this server: what costs coins is not offered. */
   closed: boolean;
-  /** Width of the screen: two cards lie side by side. */
   width: number;
 }
 
-const GAP = 12;
-const SIDE = 20;
+const CARD = 128;
 
-/** "Kıyafet": every garment made for this body as a card with its own picture, one kind at a time; a costume is a whole look in one tap; the wings fit both bodies. */
+/**
+ * "Kıyafet": everyday clothes by place and kind, a card per garment with its colours; costumes apart, with their helmets, crowns and hats; the wedding; the wings.
+ * Hair has its own part of the creator (`HairPanel`).
+ */
 export function ClothesPanel({ config, part, onPart, onCloth, onWings, onCostume, priceOf, closed, width }: Props) {
   const t = useT();
   const c = useCreatorColors();
-  const card = (width - 2 * SIDE - GAP) / 2;
-  const slot = part === 'wings' || part === 'costume' ? null : part === 'wedding' ? 'top' : part;
-  const clothes = slot ? clothesFor(config.sex, slot).filter((g) => !closed || priceOf(g.id) === null || config[g.slot] === g.id).filter((g) => part !== 'wedding' || WEDDING_WEAR.includes(g.id)) : [];
-  const costumes = part === 'costume' ? costumesFor(config.sex) : [];
-  const chosen = slot ? clothes.findIndex((g) => g.id === config[slot]) : costumes.findIndex((k) => isWearing(config, k));
-  const bare = slot ? !config[slot] : part === 'wings' ? !config.wings : CLOTH_SLOTS.every((s) => !config[s]);
-  const none = (
-    <GarmentCard
-      key="none"
-      label={t('avatarCreator.ui.clothesNone')}
-      on={bare}
-      width={card}
-      onPress={() => (slot ? onCloth(slot, null) : part === 'wings' ? onWings(null) : onCostume(null))}
-    />
-  );
+  const [kinds, setKinds] = useState<Partial<Record<WearSlot, WearKind | null>>>({});
+  const [costumeShelf, setCostumeShelf] = useState<CostumeShelf>('sets');
+  const slot = part === 'top' || part === 'bottom' || part === 'shoes' ? part : null;
+
+  const offered = (id: ClothId) => !closed || priceOf(id) === null || CLOTH_SLOTS.some((s) => config[s] === id);
+  const all =
+    part === 'wedding'
+      ? shelf(config.sex, () => true, (id) => WEDDING_WEAR.includes(id) && offered(id))
+      : part === 'costume'
+        ? costumeShelf === 'sets'
+          ? []
+          : shelf(config.sex, (k) => k === costumeShelf, offered)
+        : slot
+          ? shelf(config.sex, (k, s) => s === slot && (WEAR_KINDS[slot] as readonly string[]).includes(k), offered)
+          : [];
+  const kind = slot ? (kinds[slot] ?? null) : null;
+  const shown = kind ? all.filter((f) => f.kind === kind) : all;
+  const isWorn = (id: ClothId) => CLOTH_SLOTS.some((s) => config[s] === id);
+  const costumes = costumesFor(config.sex);
+
+  const chips = slot
+    ? [null, ...kindsOn(all, WEAR_KINDS[slot])].map((k) => ({ key: k ?? 'all', label: k ? clothKindLabel(k) : t('avatarCreator.ui.kindAll'), on: k === kind, onPress: () => setKinds({ ...kinds, [slot]: k }) }))
+    : part === 'costume'
+      ? COSTUME_SHELVES.map((k) => ({ key: k, label: clothKindLabel(k), on: k === costumeShelf, onPress: () => setCostumeShelf(k) }))
+      : null;
+  const height = chips ? 134 : 168;
+  const word = (p: WardrobePart) => (p === 'wings' ? t('avatarCreator.ui.chooseWings') : p === 'costume' ? t('avatarCreator.ui.chooseCostume') : p === 'wedding' ? t('avatarCreator.boutique.wedding') : clothSlotLabel(p));
+
+  let cards;
+  let at: number;
+  if (part === 'wings') {
+    at = WINGS.findIndex((w) => w.id === config.wings);
+    cards = (
+      <>
+        <NoneCard on={!config.wings} height={height} onPress={() => onWings(null)} />
+        {WINGS.map((w) => (
+          <PictureCard key={w.id} label={wingLabel(w.id)} picture={WING_PICTURES[w.id]} cover on={config.wings === w.id} width={CARD * 1.2} height={height} onPress={() => onWings(w.id)} />
+        ))}
+      </>
+    );
+  } else if (part === 'costume' && costumeShelf === 'sets') {
+    at = costumes.findIndex((k) => isWearing(config, k));
+    cards = (
+      <>
+        <NoneCard on={CLOTH_SLOTS.every((s) => !config[s])} height={height} onPress={() => onCostume(null)} />
+        {costumes.map((k) => (
+          <PictureCard key={k.id} label={costumeLabel(k.id)} picture={COSTUME_PICTURES[k.id]!} on={isWearing(config, k)} width={CARD} height={height} onPress={() => onCostume(k)} />
+        ))}
+      </>
+    );
+  } else {
+    at = shown.findIndex((f) => f.colours.some(isWorn));
+    // what "none" takes off: the place these cards belong to; a shelf with pieces for several places has none
+    const place: ClothSlot | null = slot ?? (part === 'wedding' ? 'top' : costumeShelf === 'headwear' ? 'hair' : null);
+    cards = (
+      <>
+        {place ? <NoneCard on={!config[place]} height={height} onPress={() => onCloth(place, null)} /> : null}
+        {shown.map((f) => (
+          <FamilyCard key={f.id} family={f} worn={config[f.slot]} width={CARD} height={height} priceOf={priceOf} onPick={(id) => onCloth(f.slot, id)} />
+        ))}
+      </>
+    );
+  }
+
   return (
     <View style={{ gap: 4 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 20, paddingHorizontal: SIDE }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 20, paddingHorizontal: 20 }}>
         {PARTS.filter((p) => p !== 'wedding' || !closed).map((p) => (
-          <WordTab key={p} label={p === 'wings' ? t('avatarCreator.ui.chooseWings') : p === 'costume' ? t('avatarCreator.ui.chooseCostume') : p === 'wedding' ? t('avatarCreator.boutique.wedding') : clothSlotLabel(p)} on={p === part} onPress={() => onPart(p)} />
+          <WordTab key={p} label={word(p)} on={p === part} onPress={() => onPart(p)} />
         ))}
       </ScrollView>
-      {/* each kind opens at the garment that is worn */}
-      <CardRail key={`${config.sex}:${part}`} start={chosen > 1 ? (chosen - 1) * (card + GAP) : 0} snap={card + GAP} gap={GAP} side={SIDE}>
-        {part === 'wings' ? (
-          <>
-            {none}
-            {WINGS.map((w) => (
-              <GarmentCard key={w.id} label={wingLabel(w.id)} picture={WING_PICTURES[w.id]} cover on={config.wings === w.id} width={card} onPress={() => onWings(w.id)} />
-            ))}
-          </>
-        ) : (
-          <>
-            {costumes.map((k) => (
-              <GarmentCard key={k.id} label={costumeLabel(k.id)} picture={COSTUME_PICTURES[k.id]} on={isWearing(config, k)} width={card} onPress={() => onCostume(k)} />
-            ))}
-            {clothes.map((g) => (
-              <GarmentCard key={g.id} label={clothLabel(g.id)} picture={CLOTH_PICTURES[g.id]} on={config[g.slot] === g.id} price={priceOf(g.id)} width={card} onPress={() => onCloth(g.slot, g.id)} />
-            ))}
-            {none}
-            {/* the makers of the CC BY garments are named where the garments are chosen (assets/avatars/THIRD_PARTY.md) */}
-            <View style={{ width: card * 1.5, height: 160, justifyContent: 'center' }}>
-              <CreatorText size={12} color={c.text2}>
-                {t('avatarCreator.ui.clothesCredit')}
-              </CreatorText>
-            </View>
-          </>
-        )}
-      </CardRail>
+      {chips ? <ChipRow key={part} chips={chips} /> : null}
+      {/* each shelf opens at the garment that is worn */}
+      <WearRail railKey={`${config.sex}:${part}:${kind}:${costumeShelf}`} at={at} card={CARD} width={width}>
+        {cards}
+        {/* the makers of the CC BY garments are named where the garments are chosen (assets/avatars/THIRD_PARTY.md) */}
+        <View style={{ width: 250, height, justifyContent: 'center' }}>
+          <CreatorText size={11} color={c.text2}>
+            {t('avatarCreator.ui.clothesCredit')}
+          </CreatorText>
+        </View>
+      </WearRail>
     </View>
-  );
-}
-
-function GarmentCard({ label, picture, cover, on, price = null, width, onPress }: { label: string; picture?: ImageSourcePropType; cover?: boolean; on: boolean; price?: number | null; width: number; onPress: () => void }) {
-  const c = useCreatorColors();
-  return (
-    <Press label={price === null ? label : `${label}, ${price}`} selected={on} onPress={onPress} style={{ width, height: 160, borderRadius: 24, overflow: 'hidden', backgroundColor: c.tile }}>
-      <View style={{ height: 124, overflow: 'hidden', alignItems: 'center', justifyContent: picture ? 'flex-start' : 'center' }}>
-        {picture ? <Image source={picture} resizeMode="contain" style={{ width, height: cover ? (width * 520) / 440 : 124 }} /> : <LineIcon paths={ICONS.none} size={34} width={1.5} color={c.text2} />}
-      </View>
-      <View style={{ height: 36, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: c.well2 }}>
-        <CreatorText size={13} weight="600" numberOfLines={1}>
-          {label}
-        </CreatorText>
-      </View>
-      {price === null ? null : (
-        <View style={{ position: 'absolute', left: 10, top: 10, paddingHorizontal: 9, height: 26, borderRadius: 13, justifyContent: 'center', backgroundColor: c.dock, borderWidth: 1, borderColor: c.edge }}>
-          <Coins value={price} size={14} color={c.text} />
-        </View>
-      )}
-      {on ? (
-        <View style={{ position: 'absolute', right: 10, top: 10, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: c.accent }}>
-          <LineIcon paths={ICONS.check} size={14} width={3} color={c.onAccent} />
-        </View>
-      ) : null}
-      <CardRing on={on} radius={24} />
-    </Press>
   );
 }

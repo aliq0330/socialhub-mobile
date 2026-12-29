@@ -51,7 +51,7 @@ export function waterMaterial(w: Weather, open: boolean, defines: Defines = {}):
         #ifdef FINE
         // light nets on the sand
         float a = vn(p * 0.95 + uTime * 0.5), b = vn(p * 1.5 - uTime * 0.42 + 9.0);
-        c += pow(1.0 - abs(a - b), 9.0) * 0.16 * uDay * fine * (1.0 - smoothstep(0.6, 3.4, d));
+        c += pow(1.0 - abs(a - b), 7.0) * 0.06 * uDay * fine * (1.0 - smoothstep(0.6, 3.4, d));
         c *= 1.0 - 0.2 * shade(p, uTime) * uDay;
         #endif
         float fr = 0.03 + 0.55 * pow(1.0 - max(0.0, dot(n, v)), 4.0), away = max(0.0, dot(n, normalize(uSun + v)));
@@ -67,7 +67,7 @@ export function waterMaterial(w: Weather, open: boolean, defines: Defines = {}):
         float edge = 1.0 - smoothstep(0.05, 0.42, d + (rag - 0.5) * 0.5);
         float roll = fract(d * 0.62 + uTime * 0.11 + vn(p * 0.05) * 1.4);
         float surf = smoothstep(0.8, 0.95, roll) * (1.0 - smoothstep(0.95, 1.0, roll)) * smoothstep(2.6, 0.5, d) * smoothstep(0.4, 0.62, rag);
-        float foam = clamp(edge * 0.85 + surf * 0.75, 0.0, 1.0) * step(0.001, vDeep + 0.35);
+        float foam = clamp(edge * mix(0.95, 0.25, smoothstep(0.35, 0.68, rag)) + surf * 0.75, 0.0, 1.0) * step(0.001, vDeep + 0.35);
         float alpha = max(foam, smoothstep(-0.02, 0.35, vDeep) * mix(0.62, 1.0, smoothstep(0.3, 3.0, d)));`
         }
         c = mix(c, vec3(0.93, 0.97, 1.0) * mix(0.35, 1.0, uDay), foam);

@@ -1,6 +1,7 @@
 /** The venues drawn small, each on its own ground at 0, 0 with the front towards +z, and the squares they stand on. */
 import { dice } from '../engine/terrain.ts';
 import { Kit, M, type Solid } from './kit.ts';
+import { awning as stripes, block, fountain, hasBlock, planter, table as seats } from './town.ts';
 
 const WHITE = '#F8F4EC';
 const CREAM = '#EFE4D0';
@@ -65,16 +66,24 @@ function letter(k: Kit, w: number, x: number, y: number, z: number, c: string, s
 
 const MODELS: Readonly<Record<string, (k: Kit) => void>> = {
   cafe(k) {
-    k.as(M.brick).box(9, 3.1, 6.5, '#C98F6B', 0, 0, -1.8).as(M.plaster).box(9.2, 0.5, 6.7, CREAM, 0, 3.1, -1.8);
-    flat(k, 8.9, 6.4, 0, 3.6, -1.8, '#1F6B52', 2);
-    glass(k, 4.8, 1.9, 1.3, 0.45, 1.5, { bars: 5, frame: '#1F4F40' });
-    k.as(M.wood).box(1.2, 2.2, 0.12, '#1F4F40', -2.9, 0, 1.5).as(M.glass).box(0.75, 1.3, 0.16, LIT, -2.9, 0.65, 1.5, on);
-    awning(k, 8.8, 0, 2.65, 1.5, '#1F6B52', WHITE);
-    letter(k, 2.6, -2.2, 3.75, 1.65, '#FFE2A8', 1);
-    glass(k, 2.2, 1.4, 4.52, 0.8, -1.8, { ry: Math.PI / 2, bars: 3 });
-    for (const [x, c] of [[-3.2, '#E2703F'], [0, '#F0B94A'], [3.2, '#E2703F']] as const) table(k, x, 4.7, c);
-    // a cup on the roof, steaming
-    k.at(2, 3.8, -1.8).cyl(1.35, 1.35, 0.12, WHITE, 0, 0, 0, 20).cyl(1, 0.72, 1.25, WHITE, 0, 0.12, 0, 20).cyl(0.86, 0.86, 0.04, '#6B4226', 0, 1.34, 0, 18).box(0.12, 0.7, 0.5, WHITE, 1.08, 0.45, 0, { rz: -0.1 }).up();
+    k.at(0.8, 0, 0.6);
+    // an old corner house: plaster on a foot of stone, a striped awning, tables outside and on the roof
+    k.as(M.plaster).box(9.4, 3, 6, '#EDDCC0', 0, 0, -1.4).as(M.rock).box(9.48, 0.5, 6.08, '#C4AB84', 0, 0, -1.4).box(9.7, 0.16, 6.3, '#F7F0E2', 0, 2.9, -1.4);
+    k.as(M.wood).box(9.2, 0.08, 5.8, '#9A7650', 0, 3.04, -1.4);
+    for (const s of [-1, 1]) k.as(M.plaster).box(9.4, 0.4, 0.16, '#EDDCC0', 0, 3.06, -1.4 + s * 2.92).as(M.plaster).box(0.16, 0.4, 6, '#EDDCC0', s * 4.62, 3.06, -1.4);
+    for (let i = 0; i < 5; i++) glass(k, i === 2 ? 1.1 : 1.45, i === 2 ? 1.9 : 1.4, (i - 2) * 1.82, i === 2 ? 0.05 : 0.5, 1.64, { bars: 2, frame: '#6B4630' });
+    stripes(k, 9.3, 2.5, 1.62, 1.35, 0.5, '#2F6B52', '#F4EDDF');
+    k.as(M.wood).box(4.2, 0.46, 0.12, '#2C4A3D', 0, 2.52, 1.7);
+    letter(k, 2.4, 0, 2.6, 1.78, '#FFE2A8', 1);
+    for (const s of [-1, 1]) for (const z of [-3.2, -1.4, 0.4]) glass(k, 0.7, 1.2, s * 4.72, 0.8, z, { ry: (s * Math.PI) / 2, bars: 1, frame: '#6B4630' });
+    k.at(0, 3.1, 0);
+    for (const [x, z, c] of [[-3.4, -0.1, '#E9DCC4'], [-1.4, -0.3, '#C46A50'], [-3.2, -2.5, '#C46A50'], [-1.2, -2.7, '#E9DCC4']] as const) seats(k, x, z, c);
+    for (const x of [1.2, 4.1]) for (const z of [-3.6, 0.6]) k.as(M.wood).box(0.1, 1.3, 0.1, '#7D5B3E', x, 0, z);
+    for (let i = 0; i < 9; i++) k.as(M.wood).box(0.08, 0.08, 4.6, '#A58460', 1.05 + i * 0.4, 1.3, -1.5);
+    k.as(M.leaf).box(2.3, 0.2, 3.2, '#6E9145', 2.5, 1.36, -1.8).up();
+    for (const [i, x, z] of [[0, -3.9, 4.4], [1, -2, 5], [2, 0.6, 5], [3, 3.4, 4.5], [1, -3, 6.7], [0, -0.8, 6.9], [1, 1.4, 6.9], [2, 3.4, 6.5]] as const) seats(k, x, z, ['#E9DCC4', '#C46A50', '#E9DCC4', '#DDAA57'][i]!);
+    for (const x of [-5.2, 5.2]) for (const z of [3.4, 5, 6.6]) planter(k, x, z, 0.4, 1.1);
+    k.up();
   },
   restaurant(k) {
     k.as(M.plaster).box(8.4, 3, 7, '#E3C9A4', 0, 0, -1.2).as(M.rock).box(8.6, 0.5, 7.2, '#9A9086', 0, 0, -1.2);
@@ -93,17 +102,21 @@ const MODELS: Readonly<Record<string, (k: Kit) => void>> = {
     for (let i = 0; i < 12; i++) k.ball(0.07, '#FFE09A', -4 + i * 0.73, 2.62 - Math.sin(((i % 4) / 3) * Math.PI) * 0.2, 3.25, 0, on);
   },
   'cinema-hall'(k) {
-    k.as(M.brick).box(11.4, 5.2, 8, '#8F3B3E', 0, 0, -1.2);
-    flat(k, 11.2, 7.8, 0, 5.2, -1.2, '#E3CFA8', 5);
-    for (let i = 0; i < 5; i++) k.as(M.plaster).box(0.5, 5.2, 0.4, '#E3CFA8', -5.2 + i * 2.6, 0, 2.85);
-    // the screen above the entrance
-    k.box(8.6, 3.6, 0.5, DARK, 0, 4.6, 2.9).box(8, 3, 0.52, '#5AA9E8', 0, 4.9, 2.94, on).box(3.6, 3, 0.54, '#F08A4B', -2.2, 4.9, 2.95, on).cone(0.8, 1.6, '#FFFFFF', 2, 6.4, 3.2, 3, { rz: -Math.PI / 2, glow: 1 });
-    k.box(10.2, 0.55, 2.4, '#D3A843', 0, 2.75, 3.9).box(10, 0.32, 2.42, '#FFF0C8', 0, 2.86, 3.92, on);
-    for (let i = 0; i < 16; i++) k.ball(0.1, '#FFE9B0', -4.9 + i * 0.653, 2.7, 5.1, 0, on);
-    glass(k, 7.4, 2.3, 0, 0.1, 3.08, { bars: 8, frame: '#D3A843' });
-    k.box(2.2, 0.06, 3.4, '#A8262F', 0, 0.02, 5.4);
-    for (const x of [-1.3, 1.3]) for (const z of [4.2, 5.6, 7]) k.cyl(0.05, 0.05, 0.7, '#D3A843', x, 0, z, 6).ball(0.09, '#D3A843', x, 0.75, z, 0);
-    for (const x of [-4.6, 4.6]) k.box(1.2, 1.7, 0.1, '#5AA9E8', x, 0.5, 3.12, sign).box(1.36, 1.86, 0.08, '#D3A843', x, 0.42, 3.1);
+    k.at(-1, 0, 1);
+    // a picture palace of the thirties: pale plaster, pilasters, a red marquee and an upright sign
+    k.as(M.plaster).box(11, 4.9, 7.4, '#E6D3B2', 0, 0, -1.6).as(M.rock).box(11.1, 0.5, 7.5, '#BDA27C', 0, 0, -1.6).box(11.4, 0.2, 7.8, '#F3E8D0', 0, 4.8, -1.6);
+    k.as(M.paving).box(10.8, 0.06, 7.2, '#CFC6B6', 0, 4.98, -1.6).as(M.plaster).box(5.4, 1.6, 0.8, '#E6D3B2', 0, 4.9, 1.8).box(5.8, 0.16, 1, '#F3E8D0', 0, 6.5, 1.8);
+    for (const s of [-1, 1]) {
+      for (const x of [3, 5.2]) k.box(0.34, 4.4, 0.16, '#F3E8D0', s * x, 0.4, 2.14);
+      k.box(1.5, 1.8, 0.08, '#7A2A24', s * 4.1, 1.3, 2.14).as(M.glass).box(1.3, 1.6, 0.1, '#FFD9A0', s * 4.1, 1.4, 2.16, sign);
+      k.box(1.4, 0.7, 1.4, STEEL, s * 3.6, 5, -2.4);
+      planter(k, s * 4.4, 3.4);
+    }
+    k.box(6.2, 0.55, 1.9, '#8C2F28', 0, 2.1, 3).box(6, 0.4, 0.04, '#FFF0CC', 0, 2.17, 3.96, on).box(1.1, 4.3, 0.5, '#8C2F28', 0, 2.6, 2.4);
+    for (let i = 0; i < 6; i++) k.box(0.56, 0.42, 0.1, '#FFE3A6', 0, 6.2 - i * 0.62, 2.68, on);
+    glass(k, 5.2, 1.9, 0, 0.06, 2.16, { bars: 5, frame: '#8A6A3C' });
+    for (let i = 0; i < 20; i++) k.box(0.09, 0.07, 0.09, '#FFE3A6', -3 + i * 0.316, 2.03, 3.9, on);
+    k.box(2, 0.04, 3.6, '#8E2320', 0, 0.02, 4.2).up();
   },
   'shopping-mall'(k) {
     k.as(M.plaster).box(14, 4.4, 9, WHITE, 0, 0, -1);
@@ -136,31 +149,46 @@ const MODELS: Readonly<Record<string, (k: Kit) => void>> = {
     k.box(2, 0.05, 3.4, '#A8262F', 0, 0.01, 4.4);
   },
   'game-arcade'(k) {
-    k.as(M.plaster).box(10, 4.2, 7, '#3A3560', 0, 0, -1.4);
-    flat(k, 9.8, 6.8, 0, 4.2, -1.4, '#D9589A', -1);
-    for (const y of [1.0, 3.3]) k.box(10.12, 0.12, 7.12, y > 2 ? '#48D8E8' : '#FF5FA8', 0, y, -1.4, on);
-    k.box(3.2, 2.5, 0.2, DARK, 0, 0, 2.12).as(M.glass).box(2.8, 2.2, 0.26, '#FF9CC8', 0, 0, 2.14, on);
-    for (const [x, c] of [[-3.5, '#48D8E8'], [3.5, '#F4C04A']] as const) k.box(2.4, 1.8, 0.16, DARK, x, 0.9, 2.12).as(M.glass).box(2.1, 1.5, 0.22, c, x, 1.05, 2.14, on);
-    letter(k, 4.4, 0, 3.55, 2.25, '#FFE46A', 12);
-    // the joystick on the roof
-    k.cyl(1.9, 2.15, 0.8, '#262338', 0, 4.4, -1.4, 24).cyl(0.9, 1.1, 0.3, DARK, 0, 5.2, -1.4, 18).cyl(0.2, 0.2, 2, STEEL, 0.18, 5.4, -1.4, 10, { rz: -0.12 }).ball(0.85, '#E0413F', 0.42, 7.9, -1.4, 2, { glow: 0.25 });
-    for (let i = 0; i < 3; i++) k.cyl(0.32, 0.36, 0.2, ['#F4C04A', '#48D8E8', '#7CC46A'][i]!, 1.1 + i * 0.28, 5.2, -0.3 - i * 0.62, 12, sign);
+    k.at(1.6, 0, 1);
+    // an old workshop of brick under a saw-tooth roof, neon over the door
+    k.as(M.brick).box(10.6, 3.6, 7.6, '#AD6048', 0, 0, -1.2).box(10.8, 0.16, 7.8, '#D8C9AE', 0, 3.5, -1.2);
+    for (let i = 0; i < 3; i++) {
+      const z = -5 + i * 2.53, [a, b] = [3.64, 4.9];
+      k.as(M.asphalt).sheet('#8B949A', [-5.3, a, z], [-5.3, b, z + 2.4], [5.3, b, z + 2.4], [5.3, a, z]);
+      k.as(M.glass).sheet('#FFD9A0', [-5.3, a, z + 2.46], [5.3, a, z + 2.46], [5.3, b, z + 2.4], [-5.3, b, z + 2.4], 0.7);
+      for (let m = 0; m < 9; m++) k.box(0.07, 1.26, 0.06, '#E6E2D8', -5.1 + m * 1.275, a, z + 2.47);
+      for (const s of [-5.3, 5.3]) k.as(M.brick).face('#AD6048', [s, a, z], [s, a, z + 2.46], [s, b, z + 2.4]).as(M.brick).face('#AD6048', [s, a, z + 2.46], [s, a, z], [s, b, z + 2.4]);
+    }
+    for (let i = 0; i < 5; i++) glass(k, 1.45, 2.1, (i - 2) * 2.02, 0.2, 2.64, { bars: 3, rows: 3, color: i === 2 ? '#FF9ADF' : '#8FE3FF', glow: 1 });
+    k.box(6.2, 0.7, 0.14, '#1D2026', 0, 2.6, 2.76);
+    letter(k, 4.8, 0, 2.68, 2.86, '#FF6AB6', 12);
+    for (const [y, c] of [[2.56, '#5CDCF4'], [3.3, '#FF6AB6']] as const) k.box(6.3, 0.05, 0.06, c, 0, y, 2.82, on);
+    for (const x of [-4.8, 4.8]) planter(k, x, 3.5, 1, 0.5);
+    for (const [x, z] of [[-3, 4.8], [3, 5]] as const) seats(k, x, z, '#4C6E8E');
+    for (const x of [-3.5, -1.2, 1.2, 3.5]) k.as(M.wood).box(1.4, 0.24, 0.4, '#8A6242', x, 0, 6.9);
+    k.up();
   },
   'wedding-registry-office'(k) {
-    k.as(M.plaster).box(9, 3.6, 6.4, '#FBF1EC', 0, 0, -1.3).box(9.6, 0.36, 7, '#EBD3CC', 0, 3.6, -1.3).as(M.plaster).cyl(2.4, 2.4, 0.9, '#FBF1EC', 0, 3.96, -1.3, 24).dome(2.35, '#DDA3AE', 0, 4.86, -1.3, 24, 8).cyl(0.3, 0.36, 0.7, WHITE, 0, 7.1, -1.3, 10).ball(0.28, '#D3A843', 0, 8, -1.3, 1);
-    k.as(M.paving).box(8.4, 0.3, 2.6, '#E6DCCB', 0, 0, 3);
-    for (let i = 0; i < 6; i++) k.cyl(0.22, 0.27, 3, WHITE, -3.6 + i * 1.44, 0.3, 3.5, 14).box(0.62, 0.14, 0.62, WHITE, -3.6 + i * 1.44, 3.3, 3.5);
-    k.as(M.plaster).box(8.6, 0.4, 2.4, '#FBF1EC', 0, 3.42, 3).as(M.plaster).roof(8.8, 1.2, 2.8, '#FBF1EC', 0, 3.82, 2.6);
-    for (const x of [-2.7, 2.7]) glass(k, 1.2, 2, x, 0.8, 1.94, { bars: 2, frame: WHITE });
-    k.as(M.wood).box(1.8, 2.5, 0.14, '#8A5A3C', 0, 0.3, 1.94);
-    for (const s of [-1, 1]) for (const z of [-2.8, -1.3, 0.2]) glass(k, 1, 1.9, s * 4.52, 0.9, z, { ry: (s * Math.PI) / 2, bars: 2, frame: WHITE });
-    k.box(1.7, 0.05, 4.4, '#D98CA0', 0, 0.02, 6);
-    // an arch of flowers
-    for (let i = 0; i <= 14; i++) {
-      const a = (i / 14) * Math.PI;
-      k.as(M.leaf).ball(0.36, ['#F2B6C6', '#FFFFFF', '#E98CA8', '#A6CC7A'][i % 4]!, Math.cos(a) * 1.5, 0.4 + Math.sin(a) * 2.3, 6.4, 1);
+    k.at(0, 0, 1.4);
+    // white walls under a dome of old copper, columns and a wide stair
+    k.as(M.paving).box(11.4, 0.4, 8.8, '#E2D5BC', 0, 0, -1).as(M.plaster).box(9.8, 3.2, 6.8, '#F7F1E6', 0, 0.4, -1.6).box(10.2, 0.22, 7.2, '#FBF6EC', 0, 3.6, -1.6);
+    k.as(M.plaster).cyl(2.4, 2.4, 1.1, '#F7F1E6', 0, 3.8, -1.8, 24).cyl(2.56, 2.56, 0.14, '#FBF6EC', 0, 4.9, -1.8, 24).dome(2.36, '#86AA9E', 0, 5, -1.8, 24, 7).cyl(0.3, 0.3, 0.45, '#F7F1E6', 0, 7.2, -1.8, 10).dome(0.32, '#86AA9E', 0, 7.6, -1.8, 10, 3);
+    for (let i = 0; i < 10; i++) k.as(M.glass).box(0.4, 0.7, 0.1, LIT, Math.sin(i * 0.628) * 2.38, 4, -1.8 + Math.cos(i * 0.628) * 2.38, { ry: i * 0.628, glow: 1 });
+    for (let i = 0; i < 6; i++) k.cyl(0.14, 0.18, 2.6, '#FBF6EC', (i - 2.5) * 1.25, 0.4, 3, 10);
+    k.box(7.2, 0.42, 1.7, '#FBF6EC', 0, 3, 2.5).as(M.plaster).roof(1.9, 1.1, 7.3, '#FBF6EC', 0, 3.42, 2.45, Math.PI / 2);
+    const slope = Math.hypot(3.75, 1.13);
+    for (const s of [-1, 1]) k.as(M.tile).box(slope, 0.09, 2.2, '#B9593A', s * 1.87, 3.96, 2.35, { rz: -s * Math.atan2(1.13, 3.75) });
+    for (let i = 0; i < 4; i++) k.as(M.paving).box(7.4, 0.4 - i * 0.1, 0.34, '#E2D5BC', 0, 0, 3.55 + i * 0.33);
+    for (const x of [-2.2, 0, 2.2]) glass(k, 1, 2, x, 0.45, 1.84, { bars: 2, frame: '#7C5636' });
+    for (const s of [-1, 1]) for (const z of [-3.8, -1.6, 0.6]) glass(k, 0.8, 1.6, s * 4.92, 1.1, z, { ry: (s * Math.PI) / 2, bars: 1, frame: WHITE });
+    k.box(1.1, 0.04, 3, '#F3E6DC', 0, 0.02, 6.2);
+    // an arch of flowers between two rows of chairs
+    for (let i = 0; i <= 12; i++) {
+      const a = (i / 12) * Math.PI;
+      k.as(M.leaf).crown(0.24, ['#EDB9C4', '#FBF3EC', '#DE8FA6'][i % 3]!, Math.cos(a) * 1.1, 0.2 + Math.sin(a) * 1.7, 5.2, 0, 1, i);
     }
-    for (const x of [-2.2, 2.2]) for (const z of [5.2, 7.4]) k.as(M.leaf).ball(0.45, x * z > 0 ? '#F2B6C6' : '#FFFFFF', x, 0.45, z, 1);
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) k.box(0.24, 0.24, 0.24, WHITE, s * (1 + j * 0.42), 0, 6 + i * 0.5);
+    k.up();
   },
   courtroom(k) {
     for (let i = 0; i < 4; i++) k.as(M.paving).box(11 - i * 0.5, 0.2, 10 - i * 0.7, '#D8D0C0', 0, i * 0.2, -0.2);
@@ -213,27 +241,23 @@ const MODELS: Readonly<Record<string, (k: Kit) => void>> = {
   },
   park(k) {
     const r = dice(11);
-    k.as(M.grass).box(24, 0.09, 18, '#8DB866');
-    for (const [w, d] of [[24, 1.7], [1.7, 18]] as const) k.as(M.paving).box(w, 0.05, d, '#DDD0BA', 0, 0.09, 0);
-    k.as(M.paving).cyl(4.4, 4.4, 0.05, '#DDD0BA', 0, 0.1, 0, 28).as(M.paving).cyl(2.7, 2.8, 0.5, '#CFC4B0', 0, 0.1, 0, 24).as(M.pool).cyl(2.4, 2.4, 0.05, '#4CC4DA', 0, 0.56, 0, 24).cyl(0.3, 0.55, 1.1, '#CFC4B0', 0, 0.5, 0, 12).cyl(1.15, 0.4, 0.22, '#CFC4B0', 0, 1.6, 0, 18).as(M.pool).cyl(1.05, 1.05, 0.04, '#4CC4DA', 0, 1.8, 0, 18).as(M.fall).cone(0.35, 1.2, '#E8F8FC', 0, 1.8, 0, 8);
-    for (let i = 0; i < 30; i++) {
-      const x = r() * 22 - 11, z = r() * 16 - 8;
-      if (Math.hypot(x, z) > 5.2 && Math.abs(x) > 1.7 && Math.abs(z) > 1.7) k.tree(x, z, 0.85 + r() * 0.5, i % 3 ? 3 : i % 2 ? 0 : 2, 0.08);
-    }
-    for (let i = 0; i < 40; i++) {
-      const a = (i / 40) * 6.283;
-      if (Math.abs(Math.sin(a * 2)) > 0.42) k.ball(0.17, ['#E45C6E', '#F4C04A', '#FFFFFF', '#B77FE0'][i % 4]!, Math.cos(a) * 4.8, 0.2, Math.sin(a) * 4.8, 0);
-    }
-    for (const [x, z, ry] of [[-3.6, 1.4, 0.3], [3.6, 1.4, -0.3], [-7.5, -1.4, 0], [7.5, -1.4, 0], [1.4, 6.5, 1.57]] as const) k.at(x, 0.12, z, ry).as(M.wood).box(1.5, 0.1, 0.45, WOOD, 0, 0.34, 0).as(M.wood).box(1.5, 0.4, 0.08, WOOD, 0, 0.44, -0.2).box(0.08, 0.36, 0.4, DARK, -0.6).box(0.08, 0.36, 0.4, DARK, 0.6).up();
-    // swings and a slide
-    k.at(-8, 0.1, 5.4, 0.2).as(M.sand).cyl(2.1, 2.1, 0.05, '#E3C98F', 0, 0, 0, 18).box(0.08, 1.7, 0.08, '#D8543F', -1, 0, 0).box(0.08, 1.7, 0.08, '#D8543F', 1, 0, 0).box(2.1, 0.08, 0.08, '#D8543F', 0, 1.7, 0);
-    for (const x of [-0.45, 0.45]) k.box(0.02, 1.2, 0.02, DARK, x - 0.15, 0.5, 0).box(0.02, 1.2, 0.02, DARK, x + 0.15, 0.5, 0).box(0.36, 0.05, 0.2, '#F4C04A', x, 0.48, 0);
+    for (let a = 0; a < 8; a++) k.at(0, 0.02 + (a % 2) * 0.012, 0, a * 0.7854).as(M.cobble).box(6, 0.06, 1.15, '#CBB992', 5.8, 0, 0).up();
+    k.as(M.cobble).cyl(3.7, 3.7, 0.12, '#CBB992', 0, 0, 0, 26).at(0, 0.1, 0);
+    fountain(k);
     k.up();
+    for (let i = 0; i < 46; i++) {
+      const [a, q] = [r() * 6.283, 4.6 + r() * 6.2];
+      if (Math.abs(((a / 0.7854 + 0.5) % 1) - 0.5) * 0.7854 * q < 1.3) continue;
+      const kind = r(), [x, z] = [Math.cos(a) * q, Math.sin(a) * q * 0.86];
+      if (kind < 0.42) k.tree(x, z, 0.8 + r() * 0.5, kind < 0.05 ? 3 : kind < 0.15 ? 2 : kind < 0.25 ? 1 : 0);
+      else k.as(M.leaf).crown(0.35 + r() * 0.35, ['#74984A', '#A9AE78', '#66893F', '#C98AA0'][i % 4]!, x, 0.22, z, 1, 0.8, i);
+    }
+    for (let i = 0; i < 4; i++) k.at(0, 0, 0, i * 1.571 + 0.39).as(M.wood).box(1.4, 0.1, 0.4, WOOD, 0, 0.3, 4.2).as(M.wood).box(1.4, 0.36, 0.07, WOOD, 0, 0.4, 4.4).box(1.2, 0.3, 0.3, DARK, 0, 0, 4.2).up();
   },
   'park-evening'(k) {
     const r = dice(23);
-    k.as(M.grass).box(20, 0.09, 18, '#7FAE62').as(M.sand).cyl(5, 5, 0.06, '#D9C79E', 0, 0.07, -2, 30).as(M.pool).cyl(4.5, 4.5, 0.05, '#3FA3C4', 0, 0.11, -2, 30);
-    k.as(M.paving).box(1.5, 0.05, 6, '#DDD0BA', 0, 0.09, 6);
+    k.as(M.sand).cyl(5, 5, 0.06, '#D9C79E', 0, 0.07, -2, 30).as(M.pool).cyl(4.5, 4.5, 0.05, '#3FA3C4', 0, 0.11, -2, 30);
+    k.as(M.cobble).box(1.5, 0.05, 6, '#CBB992', 0, 0.09, 6);
     for (let i = 0; i < 9; i++) k.as(M.wood).box(1.3, 0.1, 0.95, '#8E5E3E', 0, 0.42 + Math.sin((i / 8) * Math.PI) * 0.7, 2 - i, { rx: Math.cos((i / 8) * Math.PI) * -0.25 });
     for (const x of [-0.65, 0.65]) for (let i = 0; i < 9; i++) k.box(0.05, 0.5, 0.05, '#6B432C', x, 0.46 + Math.sin((i / 8) * Math.PI) * 0.7, 2 - i).box(0.06, 0.06, 1.05, '#6B432C', x, 0.94 + Math.sin((i / 8) * Math.PI) * 0.7, 2 - i, { rx: Math.cos((i / 8) * Math.PI) * -0.25 });
     for (let i = 0; i < 11; i++) {
@@ -247,13 +271,13 @@ const MODELS: Readonly<Record<string, (k: Kit) => void>> = {
     k.as(M.tile).cone(2.2, 1.1, '#3E8279', 0, 2.1, 0, 8).up();
     for (let i = 0; i < 26; i++) {
       const x = r() * 18 - 9, z = r() * 16 - 8;
-      if (Math.hypot(x, z + 2) > 7 && Math.abs(x) > 1.4 && Math.hypot(x + 6.6, z - 5.4) > 2.8) k.tree(x, z, 0.85 + r() * 0.5, i % 3 ? 1 : 0, 0.08);
+      if (Math.hypot(x, z + 2) > 7 && Math.abs(x) > 1.4 && Math.hypot(x + 6.6, z - 5.4) > 2.8) k.tree(x, z, 0.85 + r() * 0.5, i % 3 ? 0 : i % 2 ? 1 : 2);
     }
   },
   beach(k) {
     for (let i = 0; i < 15; i++) {
       const x = (i % 3) * 3.6 - 3, z = Math.floor(i / 3) * 4.2 - 8.6;
-      const c = ['#E45C4F', '#F0B94A', '#3FA3C4', WHITE, '#3E8279'][i % 5]!;
+      const c = ['#C2604A', '#E6D9BF', '#3F8A8E', '#E6D9BF', '#3F8A8E'][i % 5]!;
       k.cyl(0.05, 0.05, 1.9, WHITE, x, 0, z, 6);
       for (let j = 0; j < 8; j++) k.at(x, 1.62, z, j * 0.785).face(j % 2 ? WHITE : c, [0, 0.55, 0], [-0.55, 0, 1.33], [0.55, 0, 1.33]).face(j % 2 ? WHITE : c, [0, 0.55, 0], [0.55, 0, 1.33], [-0.55, 0, 1.33]).up();
       for (const s of [-0.75, 0.75]) k.as(M.wood).box(0.55, 0.2, 1.5, WOOD, x + s, 0.1, z + 0.2).box(0.5, 0.08, 1.4, WHITE, x + s, 0.3, z + 0.2).box(0.5, 0.08, 0.6, WHITE, x + s, 0.42, z - 0.62, { rx: 0.5 });
@@ -295,20 +319,20 @@ const MODELS: Readonly<Record<string, (k: Kit) => void>> = {
     for (let i = 0; i < 22; i++) k.ball(0.09, ['#FFE09A', '#FF9C8A', '#9CE4F0'][i % 3]!, -8 + i * 0.75, 3.4 - Math.sin(((i % 7) / 6) * Math.PI) * 0.5, 7.2, 0, on);
   },
   nightclub(k) {
-    k.as(M.plaster).box(10, 4.6, 7.4, '#2B2B3A', 0, 0, -1.4).as(M.plaster).box(6.4, 1.8, 5, '#363649', -1, 4.6, -1.8);
-    flat(k, 6.2, 4.8, -1, 6.4, -1.8, '#D05CB8', -1);
-    for (const [y, c] of [[0.5, '#D05CB8'], [2.9, '#7D6BE8'], [4.4, '#D05CB8']] as const) k.box(10.12, 0.1, 7.52, c, 0, y, -1.4, on);
-    k.box(3.6, 2.8, 0.5, '#1E1E29', 0, 0, 2.5).as(M.glass).box(2.6, 2.3, 0.56, '#F08CDC', 0, 0, 2.52, on).box(4.4, 0.2, 2, '#1E1E29', 0, 2.8, 3.2).box(4.2, 0.08, 1.9, '#F0A8E4', 0, 2.74, 3.2, on);
-    letter(k, 3.4, 0, 3.15, 4.1, '#8CF0F4', 21);
-    for (const x of [-3.7, 3.7]) for (let i = 0; i < 5; i++) k.box(0.24, 2.2 - Math.abs(i - 2) * 0.5, 0.1, i % 2 ? '#8CF0F4' : '#F08CDC', x - 0.8 + i * 0.4, 0.9 + Math.abs(i - 2) * 0.25, 2.34, on);
-    // the mirror ball
-    k.cyl(0.08, 0.08, 1, STEEL, -1, 6.5, -1.8, 6).as(M.glass).ball(1.45, '#E8E4F4', -1, 8.4, -1.8, 2, { glow: 0.35 });
-    for (let i = 0; i < 26; i++) {
-      const [a, e] = [i * 2.4, Math.asin(1 - (2 * (i + 0.5)) / 26)];
-      k.box(0.26, 0.26, 0.08, ['#F08CDC', '#8CF0F4', '#FFE6A0'][i % 3]!, -1 + Math.sin(a) * Math.cos(e) * 1.44, 8.27 + Math.sin(e) * 1.44, -1.8 + Math.cos(a) * Math.cos(e) * 1.44, { ry: a, glow: 0.8 });
-    }
-    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.cyl(0.05, 0.05, 0.75, '#C79B4B', s * 1.3, 0, 3.8 + i * 1.1, 6).ball(0.08, '#C79B4B', s * 1.3, 0.8, 3.8 + i * 1.1, 0);
-    k.box(2, 0.05, 4, '#7E2050', 0, 0.02, 5.6);
+    // a dark house between slats of wood, a terrace with a pool on its roof, neon at the door
+    k.as(M.plaster).box(10.6, 4, 8.2, '#4A4E59', 0, 0, -1.2).as(M.rock).box(10.7, 0.8, 8.3, '#8D8377', 0, 0, -1.2).box(10.9, 0.22, 8.5, '#23262D', 0, 3.9, -1.2);
+    k.as(M.wood).box(10.2, 0.06, 7.8, '#96714F', 0, 4.1, -1.2);
+    for (let i = 0; i < 9; i++) if (Math.abs(i - 4) > 1) k.as(M.wood).box(0.16, 2.9, 0.18, '#7D5C40', (i - 4) * 1.15, 0.8, 2.96);
+    k.box(2.8, 2.4, 0.12, '#15161A', 0, 0, 2.94).as(M.glass).box(2.2, 1.95, 0.16, '#FF8AD6', 0, 0.1, 2.96, on).box(3.4, 0.14, 0.9, '#23262D', 0, 2.4, 3.3).box(3.3, 0.06, 0.06, '#FF6AB6', 0, 2.42, 3.76, on);
+    k.box(10.4, 0.07, 0.08, '#A583FF', 0, 3.7, 2.96, on);
+    letter(k, 3.6, 0, 2.86, 3.02, '#FF7AC4', 21);
+    k.as(M.pool).box(3.6, 0.08, 2, '#58C4DA', 2.5, 4.14, -1.4);
+    k.at(0, 4.14, 0);
+    for (const [x, z] of [[-4, -3.6], [-2, -3.4], [-4, -1.1], [-2, -1.3], [-3.8, 1.2], [-1.6, 1.2]] as const) seats(k, x, z, '#E9DCC4');
+    k.up();
+    k.box(1.8, 0.04, 4, '#7A1636', 0, 0.02, 5);
+    for (const x of [-4.6, -2.6, 2.6, 4.6]) planter(k, x, 4.2);
+    for (const x of [-6.4, 6.6]) for (const z of [-6, 0, 6]) k.tree(x, z, 0.95, 0);
   },
 };
 
@@ -331,18 +355,24 @@ function square(k: Kit): void {
     for (let i = 0; i < 12; i++) k.ball(0.14, ['#E45C6E', '#F4C04A', '#FFFFFF', '#B77FE0'][i % 4]!, s * 4.6 - 1.5 + (i % 6) * 0.6, 0.56, 7.55 + Math.floor(i / 6) * 0.3, 0);
   }
 }
+/** A block of the old town with a square in its middle: what stands where a venue of the centre is shut. */
+export const TOWN = 'town';
 const made = new Map<string, Solid>();
-/** A venue with its square, ready to be put on the map. */
-export function venueSolid(id: string): Solid {
-  let s = made.get(id);
+/** A venue with the ground it stands on, ready to be put on the map. `stands`: what is seen there now (`standsAt`). */
+export function venueSolid(id: string, stands: string = id): Solid {
+  const key = `${id}:${stands}`;
+  let s = made.get(key);
   if (!s) {
     const k = new Kit();
-    const own = OWN_GROUND.has(id);
-    if (!own) square(k);
-    k.at(0, own ? 0.02 : 0.15, 0, 0, id === 'concert-arena' ? 0.84 : 1);
-    MODELS[id]?.(k);
-    k.up();
-    made.set(id, (s = k.solid()));
+    const town = hasBlock(id) && !OWN_GROUND.has(stands);
+    if (town) block(k, id, stands === TOWN);
+    else if (!OWN_GROUND.has(stands)) square(k);
+    if (stands !== TOWN) {
+      k.at(0, town ? 0.13 : OWN_GROUND.has(stands) ? 0.02 : 0.15, 0, 0, stands === 'concert-arena' ? 0.84 : 1);
+      MODELS[stands]?.(k);
+      k.up();
+    }
+    made.set(key, (s = k.solid()));
   }
   return s;
 }

@@ -1,7 +1,7 @@
 /**
  * How heavy the 3D games of the kit are, and whether one became heavier than it may be (docs/GAME-PERFORMANCE.md). Plays each as a guest against the
  * computer in a web build of the app:
- *   EXPO_PUBLIC_STORE_PICTURES=1 npx expo export -p web --output-dir <folder outside the repository>
+ *   EXPO_PUBLIC_STORE_PICTURES=1 npx expo export -p web --output-dir <folder outside the repository>      (garments not deployed yet: docs/ONLINE-FILES.md)
  *   node tools/perf/games.cjs <folder> [games, or all] [auto,low] [--save]        drawing calls, triangles, memory of the pictures; compared with games.json
  *                                                                                 qualities also: verylow, medium, high, ultra, short (automatic after a memory warning)
  *   node tools/perf/games.cjs <folder> <game> <quality> --time [seconds]          JavaScript per picture, without the compiler (about how Hermes runs it)

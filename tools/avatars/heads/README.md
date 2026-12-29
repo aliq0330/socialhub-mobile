@@ -10,6 +10,13 @@ What the app draws since 2026-12-22 (the owner: the faces looked "simple and pal
 `COLOR_0` is soft shade (ears, neck, eye corners). The eyes close in the shader (`runtime/faceLook.ts`), along the lids' curves in the landmarks.
 `assets/avatars/{male,female}.glb` stay: they are the bodies every garment, clip and tool was made for (garment studio, `tools/free-clothes`, tests).
 
+## After the build (2026-12-28: "herhangi bir iz olmasın … pürüzsüz")
+`paint.py` draws eyes, brows and lips by numbers (`features.json`: brow lines and lip outline, both sides alike; lids from the landmarks): nothing of the pictures the
+models came with is left, so there are no smudges at the lids. `smooth.py` takes the last marks off the form and its colour (notches on the lids, streaks round the ears, blotches,
+folds at the throat); it changes each head once (`extras.smooth`). `../body/shoulders.py` runs the man's neck into his shoulders and evens the join of head and body, once per file
+(only the neck: on 2026-12-28 it drew the chin along and every head got a double chin; `--chin` gave it back).
+Order after a new build: `smooth.py`, `paint.py`, `../body/shoulders.py`, `../body/hands.py --heads` (the heads carry the body's skeleton), then the pictures. The skin colours are a factor on the paint (`engine/skin.ts`), so all heads must stay painted in `PAINTED`.
+
 ## Running it
 The full-resolution Meshy models are **not in the repository** (RULES.md M.3; task ids in `assets/avatars/THIRD_PARTY.md`). Then, as `build.py` says at its top:
 `python3 tools/avatars/heads/build.py --male … --female … --male-painted … --female-painted … [--only male_soft,…]`.

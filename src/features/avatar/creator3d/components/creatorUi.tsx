@@ -55,6 +55,7 @@ export const ICONS = {
   none: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M5.6 18.4L18.4 5.6'],
   body: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c.6-3.9 3.6-6 7.5-6s6.9 2.1 7.5 6'],
   face: ['M12 3.5c4.2 0 7 3 7 7.5 0 5-3.2 9.5-7 9.5S5 16 5 11c0-4.5 2.8-7.5 7-7.5zM9.2 11v.6M14.8 11v.6M9.8 15.6c1.3 1 3.1 1 4.4 0'],
+  hair: ['M5.500 20.500c-1.800-3.300-2.300-6.600-1.900-9.700C4.200 6.200 7.600 3.500 12 3.500s7.800 2.700 8.400 7.300c.4 3.100-.1 6.400-1.900 9.700', 'M7.800 12.200c3-.3 5.600-1.700 7.200-4.200.6 2.200 1.300 3.500 2.300 4.300', 'M7.800 12.200c.1 4.300 1.700 7 4.200 7s4.300-2.500 5.300-6.700'],
   clothes: ['M9 4L4 6.5 2.8 11l3.4.8V20h11.6v-8.2l3.4-.8L20 6.5 15 4c-.5 1.5-1.6 2.3-3 2.3S9.5 5.500 9 4z'],
   animation: ['M13.5 5.5a1.8 1.8 0 1 0 0-.1zM6 11l4-2.5 3.5 1.5 1.5 3 3.5 1M11.5 9.5L10 14l3.500 2.500L14 21M9.800 15l-1.300 3L5 19'],
 } as const;
@@ -140,6 +141,56 @@ export function CardRail({ start, snap, gap, side, paddingVertical, children }: 
     <ScrollView ref={rail} horizontal showsHorizontalScrollIndicator={false} contentOffset={{ x: first.current, y: 0 }} snapToInterval={snap} decelerationRate={snap ? 'fast' : 'normal'} contentContainerStyle={{ gap, paddingHorizontal: side, paddingVertical }}>
       {children}
     </ScrollView>
+  );
+}
+
+/** Small chips under the words: the kinds on one shelf ("all" first). */
+export function ChipRow({ chips }: { chips: readonly { key: string; label: string; on: boolean; onPress: () => void }[] }) {
+  const c = useCreatorColors();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ height: 34, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}>
+      {chips.map((k) => (
+        <Pressable
+          key={k.key}
+          accessibilityRole="button"
+          accessibilityLabel={k.label}
+          accessibilityState={{ selected: k.on }}
+          hitSlop={{ top: 6, bottom: 6 }}
+          onPress={k.onPress}
+          style={{ height: 32, paddingHorizontal: 14, borderRadius: 16, justifyContent: 'center', backgroundColor: k.on ? c.text : c.well, borderWidth: 1, borderColor: k.on ? c.text : c.edge }}
+        >
+          <CreatorText size={13} weight="600" color={k.on ? c.bg : c.text2} numberOfLines={1}>
+            {k.label}
+          </CreatorText>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
+/** A colour that is data (skin, hair, eyes): one colour, or two that run into each other. */
+export interface Swatch {
+  id: string | null;
+  label: string;
+  colors: readonly [string] | readonly [string, string] | null;
+}
+
+/** A row of round colours; the chosen one has the accent ring. Without colours: "as made". It opens with the chosen one on screen. */
+export function SwatchRow({ title, swatches, chosen, width, onPick }: { title: string; swatches: readonly Swatch[]; chosen: string | null; width: number; onPick: (id: string | null) => void }) {
+  const c = useCreatorColors();
+  const at = swatches.findIndex((s) => s.id === chosen);
+  return (
+    <CardRail start={Math.max(0, 16 + (at + 2) * 44 - width)} gap={0} side={16}>
+      {swatches.map(({ id, label, colors }) => {
+        const on = id === chosen;
+        return (
+          <Press key={id ?? 'original'} label={`${title}: ${label}`} selected={on} onPress={() => onPick(id)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            {colors === null ? <OriginalSwatch /> : <LinearGradient colors={[colors[0], colors[1] ?? colors[0]]} start={{ x: 0.2, y: 0.1 }} end={{ x: 0.8, y: 0.9 }} style={{ width: 30, height: 30, borderRadius: 15 }} />}
+            <View pointerEvents="none" style={[{ position: 'absolute' }, on ? { width: 41, height: 41, borderRadius: 20.5, borderWidth: 2.5, borderColor: c.accentInk } : { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: c.tick }]} />
+          </Press>
+        );
+      })}
+    </CardRail>
   );
 }
 

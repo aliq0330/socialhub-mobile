@@ -21,6 +21,31 @@ bodies with their hair/clothes/jewellery, the Rocketbox characters and the chara
 their animation clips (CMU, Quaternius, the older SeedeXR set, the 20 dances) and tools (`tools/avatar-creator`, `tools/avatar-stylized`,
 `tools/characters`). They stay in the git history (the last commit that has them is `901af18`).
 
+## The renewal of 2026-12-28 ("bu kısım bu uygulamanın kalbi")
+What it replaced is described further down; where the two differ, this holds.
+- **Body and stance:** the man's neck runs into his shoulders, he stands upright with his shoulders back (`runtime/posture.ts`, only clips in which the arms hang).
+- **Heads:** eyes, brows and lips drawn by numbers, the skin without marks (`tools/avatars/heads/README.md`); ten **skin tones** (`engine/skin.ts`, a factor on the paint).
+- **Expressions** (`engine/expression.ts`): every movement has a face (smile, laugh, tears, yawn), the mouth opens, a talking avatar moves its lips; a face glides from one to the next.
+- **Hands** (2026-12-29, the owner: "ellerinin oranı vücuda göre çok büyük ve kaba"): new hands with palm, joints and nails, a hand is about three quarters of the forearm long, on both bodies
+  with the same finger joints (`tools/avatars/body/hands.py`). Every clip was led back to what a finger can do (`fingers.py`), and the arms hang outside the hip (`arms.py`; the woman's own
+  turn of the upper arms is the clip `<name>.a`).
+- **Chin** (2026-12-29, the owner: "erkek karakterde neden bu kadar gıdık var"): the join of neck and shoulders had pulled the chin points onto the throat; every head has its own chin back
+  (`tools/avatars/body/shoulders.py --chin`), and the join now touches the neck only (tested on all ten heads).
+- **Belly** (2026-12-29): in running a loose top no longer caves in at the hip; the cloth there follows the trunk, not the thigh (`tools/avatars/polish/belly.py`).
+- **Hair:** 31 new styles of strand cards, 15 **hair colours** with their own brows, long hair swings (`tools/avatars/hair/README.md`). The ids of the old hair stayed.
+- **Clothes:** 76 modern garments in 27 forms (`tools/avatars/modern/README.md`), the t-shirts are our own pattern. Stains and hard folds are gone. The wedding and evening dresses (tiered,
+  satin, halter) and the suits (shirt, tie, waistcoat, jacket) are among them; ids and prices of the boutique stayed.
+- **What lies under a top** (`runtime/tuck.ts`) is drawn in below its hem, moves with it, and is not drawn where nobody sees it: no trousers through a jacket, in no movement looked at.
+- **The dock has five parts:** Karakter (woman/man, skin, name), Yüz (face, eyes, brows, mouth, shape), **Saç** (Tümü, Kısa, Orta, Uzun, Toplu + colours), Kıyafet (Üst, Alt, Ayakkabı,
+  Kostüm, Nikâh, Kanat, each with its own chips), Hareket. The shelves are data (`engine/wardrobe.ts`): a garment lies on exactly one, **helmets and hats lie under Kostüm → Başlıklar, never
+  under hair** (tested). Colours of one garment are one card that opens into colour circles (`components/wearCards.tsx`).
+- **The first avatar** also gets one of the friendly faces (`STARTER_FACES`). Existing avatars were not changed.
+- **Files:** only a plain outfit per body is in the app, the rest comes from the internet once: `docs/ONLINE-FILES.md`.
+- **Checked:** headless Chromium with the app's own renderer: every garment and hair near from several sides, in standing, walking, running, waving, sitting and dancing; the creator at 393x852 and
+  375x667, Turkish and English, online and offline. **Not checked: a phone** (look, frame rate, download time, memory).
+- **Known:** the skirts of a jacket bunch when sitting; loose jackets puff under raised arms; fingertips a little inside very loose trousers when sitting. The characters of single games
+  (`assets/games/*`) and their clips were not changed.
+
 ## The screen (2026-12-22, the owner's canvas design 1:1)
 `/avatar/creator` is one full-screen studio: the live 3D character stands in front of its own name in huge letters (Anton), over a soft studio light.
 Drag to turn, pinch to zoom, or drag the turning ruler (`TurnDial`); the arrows button shows the whole avatar without panels. A floating bar holds four parts:
@@ -33,7 +58,7 @@ after saving, a "hazır" moment with "Profilimde gör". It closes only with its 
 - Colours are the theme role `creator` (`src/core/theme/colors.ts`), the text is the phone's own typeface: this screen deliberately differs from "Canlı" (RULES.md C.10).
 - **The first avatar** (2026-12-27): plain t-shirt, matching trousers, shoes, hair and eye colour drawn from the account's id (`engine/starterLook.ts`), so every account starts differently.
   The draft on the device belongs to one account (`lookFor`, `store/creatorLocal.ts`).
-- **Pictures of the cards** (`assets/avatars/pictures/`, 222 webp, 3 MB, listed in the generated `creator3d/pictures.ts`): tops and bottoms alone, hair and headwear on a face, shoes on feet, the wings, both
+- **Pictures of the cards** (`assets/avatars/pictures/`, 305 webp, 4 MB, those of the garments in one pack, `components/ClothPicture.tsx`; the others listed in the generated `creator3d/pictures.ts`): tops and bottoms alone, hair and headwear on a face, shoes on feet, the wings, both
   busts, every face, every clip of both bodies. Made from the app's own models and lights by `node tools/avatars/pictures/make.mjs [name filter]` (about 40 s for all). **Run it after
   adding or changing a garment, wing, face or clip**; the test fails when one is missing or left over.
 - **Checked:** the web build in desktop Chromium (software WebGL, demo mode) beside the canvas, board by board, dark and light; 375x667, 440x956; English; the required

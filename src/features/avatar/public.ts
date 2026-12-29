@@ -11,6 +11,8 @@ export { AVATAR_CLIPS, type AvatarClipId } from './creator3d/engine/types.ts';
 export type { AvatarCreatorConfig, Sex as AvatarSex } from './creator3d/engine/types.ts';
 /** The colour and length of each garment, for figures seen from afar. */
 export { CLOTH_COLOURS } from './creator3d/engine/clothColours.ts';
-export { coveredBy } from './creator3d/engine/clothes.ts';
+export { coveredBy, wornHairColor } from './creator3d/engine/clothes.ts';
+export { HAIR_COLORS } from './creator3d/engine/hairColor.ts';
+export { SKIN_TONES } from './creator3d/engine/skin.ts';
 /** Where the eyes and the head joint of a face are in the rest pose (a game draws a mask there). */
 export { landmarksFor } from './creator3d/engine/faceModels.ts';

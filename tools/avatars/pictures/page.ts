@@ -3,8 +3,12 @@ import * as THREE from 'three';
 
 import type { AvatarCreatorConfig } from '../../../src/features/avatar/creator3d/engine/types';
 import { STUDIO_FOV } from '../../../src/features/avatar/creator3d/engine/studioShot';
+import { CLOTH_FILES } from '../../../src/features/avatar/creator3d/runtime/avatarAssets';
 import { createRigFor } from '../../../src/features/avatar/creator3d/runtime/avatarRig';
 import { addStudio, setUpStudioRenderer } from '../../../src/features/avatar/creator3d/runtime/studioScene';
+
+declare const TRIAL: Record<string, never>;
+Object.assign(CLOTH_FILES, TRIAL);
 
 export interface Picture {
   name: string;
@@ -27,6 +31,8 @@ export interface Picture {
   /** The garment worn, seen close: the picture reaches from `top` to `bottom` (metres), and further where the garment does (never below `floor`). */
   close?: { garment: string; top: number; bottom: number; floor: number };
   shadow?: boolean;
+  /** Looks at this bone (a hand) wherever the clip has it; `span` then only says how much is seen. For checks. */
+  bone?: string;
 }
 
 const canvas = document.createElement('canvas');
@@ -69,6 +75,13 @@ async function draw(p: Picture): Promise<string> {
     target.x = -Math.cos(yaw) * (p.aside ?? 0);
     target.z = Math.sin(yaw) * (p.aside ?? 0);
     distance = (p.span[0] - p.span[1]) / 2 / half;
+    if (p.bone) {
+      rig.root.traverse((n) => {
+        if (!n.name.endsWith(p.bone!)) return;
+        n.updateWorldMatrix(true, false);
+        target.setFromMatrixPosition(n.matrixWorld);
+      });
+    }
   } else {
     const box = new THREE.Box3();
     rig.root.traverse((n) => {
@@ -138,4 +151,23 @@ async function draw(p: Picture): Promise<string> {
   return out.toDataURL('image/webp', 0.86);
 }
 
-(window as unknown as { draw: typeof draw }).draw = draw;
+/** The turn of every bone in one moment of a clip (what the skin is multiplied with), by the bone's name: tools/avatars/modern fits clothes in it. */
+async function bones(p: Picture): Promise<string> {
+  const rig = await createRigFor(p.config);
+  rig.play(p.clip);
+  rig.update(p.at, 1);
+  const out: Record<string, number[]> = {};
+  rig.root.traverse((n) => {
+    const m = n as THREE.SkinnedMesh;
+    if (!m.isSkinnedMesh || Object.keys(out).length) return;
+    m.skeleton.bones.forEach((bone, i) => {
+      bone.updateWorldMatrix(true, false);
+      const k = m.bindMatrixInverse.clone().multiply(bone.matrixWorld).multiply(m.skeleton.boneInverses[i]!).multiply(m.bindMatrix);
+      out[bone.name] = k.elements.map((x) => Math.round(x * 1e6) / 1e6);
+    });
+  });
+  rig.dispose();
+  return JSON.stringify(out);
+}
+
+Object.assign(window, { draw, bones });

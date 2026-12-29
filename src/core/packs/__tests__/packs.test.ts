@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, it } from 'node:test';
 
+import { ONLINE_FILES } from '../../online/files.ts';
 import { PACK_HEAD_BYTES, packHeadSize, readPackIndex } from '../pack.ts';
 
 const ROOT = resolve(import.meta.dirname, '../../../..');
@@ -14,7 +15,7 @@ const LIST = src('core/packs/files.ts');
 const names = (file: string, re: RegExp) => new Set([...src(file).matchAll(re)].map((m) => m[1]!));
 const GROUPS: ReadonlyArray<{ pack: RegExp; root: string; asked: Set<string>; least?: number }> = [
   { pack: /^venues?-/, root: 'venues', asked: names('features/world/rendering/three/venue/assets.ts', /'([^'/]+\/[^'/]+\.(?:glb|jpg|bin))'/g) },
-  { pack: /^clothes-/, root: 'avatars', asked: names('features/avatar/creator3d/runtime/avatarAssets.ts', /[: ]'(clothes\/[^']+)'/g) },
+  { pack: /^clothes-/, root: 'avatars', asked: new Set([...names('features/avatar/creator3d/runtime/avatarAssets.ts', /[: ]'(clothes\/[^']+)'/g)].filter((f) => !(f in ONLINE_FILES))), least: 20 }, // the plain outfit; the rest: core/online
   { pack: /^racing-/, root: 'racing', asked: names('features/games/games/racing/rendering/assetFiles.ts', /'((?:cars|world|sounds)\/[^']+)'/g) },
   { pack: /^store-/, root: 'art', asked: new Set([...src('features/games/shop/pictures.ts').matchAll(/^ {2}(\w+): \[/gm)].map((m) => `store/${m[1]!}.webp`)) },
   { pack: /^headball/, root: 'games/headball', asked: new Set(['body.glb', ...[...src('features/games/games/headball/skins.ts').split('export const HAIR')[1]!.split('};')[0]!.matchAll(/(\w+): '#/g)].map((m) => `heads/${m[1]!}.glb`)]), least: 11 },

@@ -65,7 +65,7 @@ export function standInGeometry(height: number, sitting: boolean, c: StandInColo
     paint(new THREE.SphereGeometry(1, 10, 7).scale(0.085, 0.115, 0.1).translate(0, hip + h * 0.43, 0.012), c.skin),
   ];
   // a cap of hair over the crown and the back of the head
-  if (c.hair !== c.skin) parts.push(paint(new THREE.SphereGeometry(1, 10, 7).scale(0.092, 0.1, 0.1).translate(0, hip + h * 0.445, -0.012), c.hair));
+  if (c.hair !== c.skin) parts.push(paint(new THREE.SphereGeometry(1, 10, 7).scale(0.1, 0.112, 0.112).translate(0, hip + h * 0.45, -0.018), c.hair));
   for (const s of [-1, 1]) {
     const shoulder = v(s * 0.165, hip + h * 0.29);
     const elbow = sitting ? v(s * 0.2, hip + h * 0.14, 0.05) : v(s * 0.21, hip + h * 0.13, -0.01);
@@ -83,6 +83,27 @@ export function standInGeometry(height: number, sitting: boolean, c: StandInColo
 export function standInMaterial(): THREE.MeshLambertMaterial {
   material ??= new THREE.MeshLambertMaterial({ vertexColors: true });
   return material;
+}
+
+/** Everybody is lit by the two lamps that belong to the place of the player; a figure elsewhere is coloured by how its own place differs from that. */
+export function toneOf(out: THREE.Color, there: THREE.Color, here: THREE.Color): THREE.Color {
+  const part = (a: number, b: number) => Math.min(6, Math.max(0.15, a / Math.max(b, 0.02)));
+  return out.setRGB(part(there.r, here.r), part(there.g, here.g), part(there.b, here.b));
+}
+
+/** The same for a full avatar (every rig owns its materials: skin, garments, hair, wings). Cheap when nothing changed. */
+export function toneRig(root: THREE.Object3D, tone: THREE.Color): void {
+  let kept = root.userData.toned as { m: THREE.MeshStandardMaterial; own: THREE.Color }[] | undefined;
+  if (!kept) {
+    kept = [];
+    root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      for (const m of (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as THREE.MeshStandardMaterial[]) if (m.color) kept!.push({ m, own: m.color.clone() });
+    });
+    root.userData.toned = kept;
+  }
+  for (const { m, own } of kept) m.color.copy(own).multiply(tone);
 }
 
 export function disposeStandIns(): void {
