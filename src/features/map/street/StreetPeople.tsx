@@ -8,7 +8,15 @@ import { halveLarge } from '@/core/gl/halve';
 import { createRigFor, rigKeyOf, type CreatorAvatarRig } from '@/features/avatar';
 import { avatarClip, clipPace, type AvatarCreatorConfig } from '@/features/avatar/public';
 
+import { isDay, type SkyHour } from '../engine/sky';
 import { gait } from '../engine/street';
+
+/** The light of the houses' pictures on the people: the sky from above and below, the sun or a lamp from the front, a rim from behind (colour, strength), how bright all of it is. */
+const LIGHTS = {
+  day: { sky: '#eaf4ff', earth: '#b9a98c', soft: 1.5, key: ['#fff1d6', 2.5], rim: ['#d6e8ff', 0.9], bright: 1.08 },
+  golden: { sky: '#fff0de', earth: '#b58f72', soft: 1.35, key: ['#ffd49a', 2.6], rim: ['#ffc7b0', 1.1], bright: 1.08 },
+  evening: { sky: '#e6dcff', earth: '#5b4696', soft: 1.35, key: ['#fff0dc', 1.9], rim: ['#c9b8ff', 1.2], bright: 1.12 },
+} as const;
 
 export interface StreetGuest {
   id: string;
@@ -28,6 +36,7 @@ export interface StreetScene {
   metre: number;
   /** Nothing moves by itself: the phone asks for less motion. */
   still: boolean;
+  hour: SkyHour;
 }
 interface Props {
   scene: StreetScene;
@@ -81,16 +90,28 @@ export function StreetPeople({ scene, scroll, seen, style, onDrawn, onFailed }: 
     renderer.setSize(size().width, size().height, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
     renderer.setClearAlpha(0);
     const world = new THREE.Scene();
-    // the evening of the houses: a violet sky, a warm lamp from the side, a cool rim
-    world.add(new THREE.HemisphereLight('#e6dcff', '#5b4696', 1.35));
-    for (const [color, power, x, y, z] of [['#fff0dc', 1.9, 1.8, 2.4, 3], ['#c9b8ff', 1.2, -2.4, 2.2, -2]] as const) {
-      const l = new THREE.DirectionalLight(color, power);
-      l.position.set(x, y, z);
-      world.add(l);
-    }
+    const above = new THREE.HemisphereLight();
+    const key = new THREE.DirectionalLight();
+    const rim = new THREE.DirectionalLight();
+    key.position.set(1.8, 2.4, 3);
+    rim.position.set(-2.4, 2.2, -2);
+    world.add(above, key, rim);
+    let shone: SkyHour | null = null;
+    const shine = (hour: SkyHour) => {
+      if (hour === shone) return;
+      shone = hour;
+      const l = LIGHTS[!isDay(hour) ? 'evening' : hour === 'golden' ? 'golden' : 'day'];
+      above.color.set(l.sky);
+      above.groundColor.set(l.earth);
+      above.intensity = l.soft;
+      key.color.set(l.key[0]);
+      key.intensity = l.key[1];
+      rim.color.set(l.rim[0]);
+      rim.intensity = l.rim[1];
+      renderer.toneMappingExposure = l.bright;
+    };
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
     const disc = new THREE.CircleGeometry(0.42, 28);
     const dark = new THREE.MeshBasicMaterial({ color: '#12062e', transparent: true, opacity: 0.38, depthWrite: false });
@@ -171,6 +192,7 @@ export function StreetPeople({ scene, scroll, seen, style, onDrawn, onFailed }: 
       moved = scroll.current;
       const s = want.current.scene;
       fill();
+      shine(s.hour);
       const { width, height } = size();
       const metres = s.width / s.metre;
       camera.left = 0;

@@ -44,6 +44,8 @@ Category: Social Networking (App Store), Social (Play). Pictures: from a real ph
 | Operator, contact | ⟨name⟩, ⟨e-mail⟩ |
 | Account for the reviewers | ⟨make one in the app, write its password only into the store's own form⟩ |
 
+The three pages answer with 200 after the next merge (`web.yml` writes them as files of their own; before, they opened with the code 404, which a store refuses).
+
 ## Data (Apple "App Privacy", Play "Data safety")
 No advertising, no tracking across apps, nothing sold, everything encrypted on the way, people can have it deleted.
 

@@ -33,7 +33,7 @@ function Panel({ title, line, problem, children }: PanelProps) {
   );
 }
 
-function FriendPanel({ friend, place, homesOn }: { friend: StreetFriend; place: FriendPlace | undefined; homesOn: boolean }) {
+function FriendPanel({ friend, place, homesOn, day }: { friend: StreetFriend; place: FriendPlace | undefined; homesOn: boolean; day: boolean }) {
   const t = useT();
   const at = whereIs(friend, place?.venueId);
   const act = homesOn || at === 'out' ? actAt(friend, at) : 'profile';
@@ -54,7 +54,7 @@ function FriendPanel({ friend, place, homesOn }: { friend: StreetFriend; place: 
     : knocking && door.state === 'waiting' ? t('map.street.waiting')
     : knocking && door.state === 'refused' ? t('map.street.refused')
     : friend.people > 0 ? t('map.home.inside', { count: friend.people })
-    : at === 'home' ? (friend.floor !== null ? t('map.street.onlineFloor', { floor: floorName(t, friend.floor) }) : t('map.street.online'))
+    : at === 'home' ? (friend.floor !== null ? t('map.street.onlineFloor', { floor: floorName(t, friend.floor) }) : day ? t('map.street.onlineDay') : t('map.street.online'))
     : friend.canVisit ? t('map.street.open')
     : t('map.street.away');
   const label = act === 'join' ? t('map.street.join') : act === 'enter' || opened ? t('map.street.enter') : act === 'knock' ? t('map.street.knock') : act === 'ring' ? t('map.street.ring') : t('map.street.profile');
@@ -67,10 +67,10 @@ function FriendPanel({ friend, place, homesOn }: { friend: StreetFriend; place: 
 }
 
 /** Under the street: whose house this is, what they are doing as far as I may know, and the one thing to do here. */
-export function StreetPanel({ place, where, homesOn, me }: { place: StreetPlace; where: FriendPlace | undefined; homesOn: boolean; me: string }) {
+export function StreetPanel({ place, where, homesOn, me, day }: { place: StreetPlace; where: FriendPlace | undefined; homesOn: boolean; me: string; day: boolean }) {
   const t = useT();
   const { visit, busy, problem } = useVisit();
-  if (place.kind === 'friend') return <FriendPanel key={place.friend.id} friend={place.friend} place={where} homesOn={homesOn} />;
+  if (place.kind === 'friend') return <FriendPanel key={place.friend.id} friend={place.friend} place={where} homesOn={homesOn} day={day} />;
   if (place.kind === 'free') {
     return (
       <Panel title={t('map.street.free')} line={t('map.street.freeNote')}>
@@ -79,7 +79,7 @@ export function StreetPanel({ place, where, homesOn, me }: { place: StreetPlace;
     );
   }
   const { built, floor, people } = place.home;
-  const line = !built ? t('map.street.mineNone') : people > 0 ? t('map.home.inside', { count: people }) : floor !== null ? t('map.street.mineFloor', { floor: floorName(t, floor) }) : t('map.street.mineLit');
+  const line = !built ? t('map.street.mineNone') : people > 0 ? t('map.home.inside', { count: people }) : floor !== null ? t(day ? 'map.street.mineFloorDay' : 'map.street.mineFloor', { floor: floorName(t, floor) }) : t(day ? 'map.street.mineOpen' : 'map.street.mineLit');
   return (
     <Panel title={t('map.street.mine')} line={line} problem={problem}>
       {homesOn ? <Button label={built ? t('map.street.enter') : t('map.street.build')} height={50} loading={busy !== null} onPress={() => (built ? void visit(me) : router.push(ROUTES.homes))} /> : null}

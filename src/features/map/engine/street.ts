@@ -77,8 +77,12 @@ const hash = (s: string): number => {
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
   return h;
 };
-/** The pictures of a home (`street/pictures.ts`): the house with dark windows, and the light that is laid over it when somebody is in. */
-export function pictureOf(h: StreetHome, id: string): { house: string; light: string } {
+/** The pictures of a home (`street/pictures.ts`): the house, and what is laid over it when somebody is in: at night the light of its windows, by day the open door and curtains. */
+export function pictureOf(h: StreetHome, id: string, day = false): { house: string; light: string } {
+  const { house, light } = eveningOf(h, id);
+  return day ? { house: `${house}_day`, light: light.replace(/_lit$/, '_in') } : { house, light };
+}
+function eveningOf(h: StreetHome, id: string): { house: string; light: string } {
   if (h.floor !== null) return { house: `flats_${h.floors}`, light: `flats_${h.floors}_lit` };
   if (h.style === 'own') {
     const kind = h.top === 1 ? 'hip' : h.top !== null ? 'gable' : h.storeys > 1 ? 'flat' : 'low';
