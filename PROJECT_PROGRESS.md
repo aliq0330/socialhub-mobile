@@ -2547,7 +2547,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Bulunan (gerçek uygulamada ölçüldü, `tools/live/weight.mjs`):** "Çok düşük" resim belleğini azaltmıyordu (kulüp 207 MB, kafe 213 MB); çalışanlar her kalitede tam avatardı; mekânın çevresindeki düğme ve yazılar kimse kıpırdamasa da saniyede 10-30 kez yeniden hesaplanıyordu ve bu 3D çizimin iki katı işlemci yiyordu; kulüp iki müzik dosyasını birden açıyordu.
 - **Yapılan:** "Çok düşük" ve "Düşük" her telefonda yarı boy resim alır; çalışanlar mekândan sonra sırayla kurulur, uzakta sade figürdür; ekran yalnız bir şey değişince hesaplanır, kamera ekranı yeniden hesaplatmaz; "Otomatik" düşükten başlar, akıcıysa ortaya çıkar; ikinci müzik dosyası gerekince açılır.
 - **Ölçü (önce -> sonra, "Çok düşük", tek kişi):** kulüp 207 -> 71 MB, 216 bin -> 126 bin üçgen; kafe 213 -> 97 MB. "Otomatik": kulüp en çok 75 MB, kafe en çok 104 MB.
-- **Doğrulama:** @@V@@
+- **Doğrulama:** `tsc` temiz; `npm test` 4269/4269; `i18n:check` geçti; kaynak kodda ESLint 0 hata; göç denetimi geçti (yeni göç yok). Canlı yerel deneme: kulüp 11/11; kafe bütün bölümleriyle iki koşuda geçti. İlk kafe koşularında deneme betiği, kişi masanın yanında belirince takıldı (belirme yeri kişi numarasından gelir); betik düzeltildi, uygulama doğruydu.
 - **Kanıtlanmadı:** çökme kaydı yok; kapanmanın bellekten olduğu güçlü olasılık, kesin değil. Kare hızı ve ısınma telefonda ölçülmedi. `DEVICE_TESTED` değil.
 
 ## 11. Son güncelleme
