@@ -10,7 +10,7 @@ import { SubwayResults } from './SubwayResults';
 
 export const subwayClient = {
   id: 'subway',
-  room: { View: SubwayRaceView, fullScreen: true, Results: SubwayResults },
+  room: { feed: { tall: { left: 48, top: 176 } }, View: SubwayRaceView, fullScreen: true, Results: SubwayResults },
   // `play` is the solo time trial (/games/solo/subway); the multiplayer race is the room view above.
   screens: { play: withGameLook(subwayLook, SubwayGameScreen), leaderboard: withGameLook(subwayLook, SubwayLeaderboardScreen) },
 } satisfies GameClient;

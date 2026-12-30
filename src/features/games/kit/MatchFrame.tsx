@@ -1,9 +1,11 @@
 import { StatusBar } from 'expo-status-bar';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useStyles, type Theme } from '@/core/theme';
+
+import { usePicture } from './talk/desk';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
@@ -28,14 +30,17 @@ export function MatchFrame({ wide, top, people, stage, children, right, foot, st
   const { width } = useWindowDimensions();
   const inner = width - insets.left - insets.right;
   const panel = wide && right;
+  const column = insets.left + between(inner * 0.25, 168, 220);
+  const [bars, setBars] = useState(0);
+  usePicture(wide ? column : 0, wide ? Math.max(insets.top, 8) : bars);
   return (
     <View style={[styles.root, wide ? styles.row : null]}>
       {wide ? (
-        <View style={{ width: insets.left + between(inner * 0.25, 168, 220), paddingLeft: insets.left }}>
+        <View style={{ width: column, paddingLeft: insets.left }}>
           {top}
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.people, { paddingBottom: Math.max(insets.bottom, 10) }]}>{people}</ScrollView>
         </View>
-      ) : <View>{top}{people}</View>}
+      ) : <View onLayout={(e) => setBars(Math.round(e.nativeEvent.layout.height))}>{top}{people}</View>}
       <View style={[styles.stage, wide ? { marginTop: 0 } : { marginBottom: stageBottom }]}>
         {stage}
         <View style={[StyleSheet.absoluteFill, wide ? { right: panel ? 0 : insets.right, bottom: insets.bottom } : null]} pointerEvents="box-none">{children}</View>

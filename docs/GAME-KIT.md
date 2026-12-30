@@ -54,5 +54,9 @@ The board games of wave 10 fill the whole screen with a round table in one of te
 King, 51 and Blöf share one card table: `CardStage` draws the room, the table, all cards and the names at the chairs; the game only says where each card should be, and the cards fly there.
 Use it for every new card game: `docs/CARD-GAMES.md`.
 
+## Scoreboard, chat and gifts over a match (`kit/score/`, `kit/talk/`)
+Every game has a `score.ts`; `MatchTop` draws the buttons, a header of a game's own contains `DeskButtons`. A view that shows something on its way calls `useScoreHold(busy)`,
+a view with a frame of its own `usePicture(left, top)`. All of it: `docs/MATCH-TALK.md`.
+
 ## Looks from the store
 A setting's value can come from the game's store (`docs/GAME-STORE.md`): `useGameOptions` lays the worn looks over the free choices, `OptionsSheet` lists the owned ones. Views read `options.<slot>` as before.

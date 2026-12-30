@@ -19,3 +19,5 @@ export const BALLS: Readonly<Record<string, { color: string; metal: number; glow
   lime: { color: '#B9FF3C', metal: 0, glow: '#2A4A00' }, pink: { color: '#FF6AB8', metal: 0, glow: '#4A0A2E' }, sky: { color: '#5CC8FF', metal: 0, glow: '#06304A' },
   lava: { color: '#FF5A1E', metal: 0, glow: '#7A1E00' }, gold: { color: '#FFC93A', metal: 1, glow: '#3A2600' }, galaxy: { color: '#7A4CFF', metal: 0.6, glow: '#2E0F7A' },
 };
+
+export const BALL_INKS = ['#FFFFFF', '#F0484F', '#3B8BEB', '#FFC928', '#B45CF0', '#FF8A3D', '#2FBF8F', '#FF7FB5'] as const; // i18n-ignore: colours

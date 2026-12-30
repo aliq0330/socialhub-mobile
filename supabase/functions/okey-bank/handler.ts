@@ -12,7 +12,7 @@ export interface Env {
 }
 
 export const MAX_BODY = 512 * 1024;
-const FUNCTIONS = ['okey_chips_refusal', 'okey_chips_hold', 'okey_chips_refund', 'okey_record_game', 'table_open', 'table_who', 'table_put', 'racing_submit_record', 'subway_submit_record'];
+const FUNCTIONS = ['okey_chips_refusal', 'okey_chips_hold', 'okey_chips_refund', 'okey_record_game', 'table_open', 'table_who', 'table_put', 'game_talk_set', 'racing_submit_record', 'subway_submit_record'];
 /** Rows of a finished game's move log; a second try of the same rows changes nothing. */
 const EVENTS = 'events';
 const COLUMNS = ['game_id', 'seq', 'hand_no', 'seat', 'actor', 'action', 'at'];

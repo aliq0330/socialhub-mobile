@@ -7,6 +7,7 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useWorn } from '@/features/rewards';
 import { Avatar, LookArt, Text } from '@/shared/components';
 
+import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { StageClose } from '../../components/StageClose';
 import { StageNotice } from '../../components/StageNotice';
 import { memoryView } from '../../engine/mappers';
@@ -105,6 +106,7 @@ export function MemoryView({ session, me, playing, offset, act, pending, onLeave
             <Text variant="caption" style={{ color: colors.onLobbyDim }}>{t('games.memory.pairsLeft', { count: v.left })}</Text>
           </View>
           <Clock deadline={session.deadline} offset={offset} hidden={mismatch} />
+          <DeskButtons size={40} background={colors.surface} color={colors.primary} />
         </View>
       </View>
 

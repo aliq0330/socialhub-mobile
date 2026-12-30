@@ -41,3 +41,5 @@ Card faces and backs, places and table tops: 17 or 18 goods and three victory sh
 ## What it costs
 Desktop Chromium, software WebGL: 5 to 7 draw calls, about 22 000 triangles with some seventy cards on the table. Pictures are drawn only while something moves (a glowing card keeps it moving).
 **No phone has run them.**
+
+King's table of the hands played so far is the scoreboard since 2026-12-30 (`docs/MATCH-TALK.md`); its own button and sheet are gone.

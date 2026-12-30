@@ -8,6 +8,7 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useWorn } from '@/features/rewards';
 import { Icon, Text } from '@/shared/components';
 
+import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { StageClose } from '../../components/StageClose';
 import { StageNotice } from '../../components/StageNotice';
 import { wordView } from '../../engine/mappers';
@@ -139,6 +140,7 @@ export function WordChainView({ snapshot, session, me, playing, offset, act, pen
             <Text variant="caption" style={{ color: colors.onLobby }}>{t('games.word.played', { count: v.played, max: v.maxWords })}</Text>
           </View>
           <Seconds deadline={session.deadline} offset={offset} />
+          <DeskButtons size={40} background={wood.dark} color={colors.onLobby} />
         </View>
 
         <View style={[styles.board, { borderColor: wood.dark, backgroundColor: slate }]}>

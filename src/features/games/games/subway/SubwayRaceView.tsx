@@ -12,6 +12,7 @@ import { Button, Icon, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { countdownCue, formatRaceTime, raceSecond, standings, subwayView } from './room';
+import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { useHeld, useWide } from '../../kit/orientation';
 import { RIDER_STATUS_LABEL, personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
@@ -285,6 +286,7 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
       {riding ? (
         <>
           <View style={[styles.giveUp, { top: head + (wide ? 74 : 92), marginRight: edge }]}>
+            <View style={{ alignSelf: 'flex-end', marginBottom: 6 }}><DeskButtons /></View>
             <Button label={t('games.subway.race.giveUp')} variant="ghost" compact onPress={giveUp} />
           </View>
           <View style={[styles.bottom, { paddingBottom: insets.bottom + (wide ? 6 : 12), paddingHorizontal: SIDE_PADDING + edge }]} pointerEvents="box-none">

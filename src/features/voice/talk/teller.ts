@@ -1,7 +1,7 @@
 import type { Talk, TalkWord } from './ears.ts';
 
 /**
- * On the games server: tells the voice server who may talk, when that changes, and once a minute anyway. A word that did not arrive is sent again; the
+ * On the games server: tells the voice server (and the database, for what is written) who may talk, when that changes, and now and then (`again`) anyway. A word that did not arrive is sent again; the
  * voice server lets nobody talk in such a game before it has heard one, so a lost word never gives a secret away.
  */
 const AGAIN_MS = 60_000;
@@ -18,11 +18,13 @@ export class TalkTeller {
   private readonly tell: (word: TalkWord) => Promise<boolean>;
   private readonly now: () => number;
   private readonly wait: (ms: number) => Promise<void>;
+  private readonly again: number;
 
-  constructor(tell: (word: TalkWord) => Promise<boolean>, now: () => number = Date.now, wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => { setTimeout(r, ms); })) {
+  constructor(tell: (word: TalkWord) => Promise<boolean>, now: () => number = Date.now, wait: (ms: number) => Promise<void> = (ms) => new Promise((r) => { setTimeout(r, ms); }), again: number = AGAIN_MS) {
     this.tell = tell;
     this.now = now;
     this.wait = wait;
+    this.again = again;
   }
 
   /** `null` = the match is over; `undefined` = this game does not mind who talks. */
@@ -31,7 +33,7 @@ export class TalkTeller {
     const word: TalkWord = { room, session, talk };
     const text = JSON.stringify(talk);
     let row = this.rows.get(session);
-    if (row && row.text === text && this.now() - row.at < AGAIN_MS) return;
+    if (row && row.text === text && this.now() - row.at < this.again) return;
     if (!row) { row = { text, at: 0, busy: false, next: null, tries: 0 }; this.rows.set(session, row); }
     Object.assign(row, { text, at: this.now(), next: word, tries: 0 });
     if (!row.busy) void this.work(session, row);

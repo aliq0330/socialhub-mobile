@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { useScoreHold } from './talk/desk';
+
 /** Anything a referee game writes into its log. */
 export interface Numbered {
   seq: number;
@@ -38,5 +40,6 @@ export function usePlayback<E extends Numbered>(log: readonly E[], length: (e: E
 
   // Events of this render that the effect above has not taken in yet count as pending too, so a result never flashes up before its shell.
   const ahead = log.filter((e) => e.seq > seen.current && !queue.current.includes(e));
+  useScoreHold(now !== null || ahead.length > 0);
   return { now, pending: [...(now ? [now] : []), ...queue.current, ...ahead] };
 }

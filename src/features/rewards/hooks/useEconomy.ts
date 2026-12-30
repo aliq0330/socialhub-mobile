@@ -275,6 +275,17 @@ export function useSendGift() {
 }
 
 /** A gift with a card in a chat. The same tap after a lost answer is the same gift: it is paid once. */
+/** Sends rows of gifts in a game room (`kit/talk/combo.ts` holds the row); `done` reads the purse again. */
+export function useRoomGifts(roomId: string | null) {
+  const refresh = useRefresh();
+  const send = useCallback(async (recipient: string, giftId: string, total: number, requestId: string) => {
+    if (!economyService || !roomId) return { ok: false as const, error: { code: 'not_configured', message: '' } };
+    return economyService.sendGiftInRoom(roomId, recipient, giftId, total, requestId);
+  }, [roomId]);
+  const done = useCallback(() => { void refresh(); }, [refresh]);
+  return { send, done };
+}
+
 export function useSendChatGift(conversationId: string) {
   const refresh = useRefresh();
   const pending = useRef(new Map<string, string>());

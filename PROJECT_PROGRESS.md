@@ -61,6 +61,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | **NIGHTFALL: duruş, silah tutuşu, buton düzeni (bölüm 10dp)** | Dönen/bükülen gövde ve incelen bilek giderildi; tutuş yeniden ölçüldü; oyuncunun düzenlediği buton ekranı (yer, boyut, saydamlık, 3 kayıt, hazır düzenler) | **REVIEW** | `CODE_COMPLETE` + `WEB_TESTED`; telefonda denenmedi |
 | **NIGHTFALL: iki yeni harita (bölüm 10dm)** | Kızıl Pazar (çöl kasabası) ve Buzul Üssü (karlı üs): Poly Haven CC0 modelleri, önceden hesaplanmış ışık, menüde ve odada harita seçimi | **REVIEW** (2026-12-22, dal `claude/elegant-hamilton-6uj2vo`, PR açılmadı) — `CODE_COMPLETE` + `WEB_TESTED` | Yeni haritalar çevrimiçi sunucuda ancak birleştirmeden sonra açılır. **Telefonda denenmedi.** `docs/NIGHTFALL.md` §2 |
 | **NIGHTFALL mavi saat (bölüm 10ct)** | Önceden hesaplanmış ışık, gökyüzü, parlama, 4 Meshy askeri, eldivenli kollar, vuruş/hasar hissi, titreşim, ses tasarımı ve müzik, canlı menü sahnesi | **REVIEW** (dal `claude/laughing-euler-85fl54`; sahibin birleştirme onayı var) | `WEB_TESTED` (masaüstü, yazılım WebGL). **Telefonda denenmedi.** `docs/NIGHTFALL.md` |
+| **Maçta skor tabelası, yazılı sohbet, profil kartı ve seri hediye (bölüm 10id)** | 36 oyunda oyunun görünüşünde tabela; iki satır akan sohbet (takım oyunlarında yalnız takım); isme dokununca kart, mesaj, seri hediye | **REVIEW** (2026-12-30; sahibin birleştirme onayı var) | `BACKEND_CONNECTED` + `REALTIME_CONNECTED` (yerelde üç sanal telefon). **Telefonda denenmedi.** `docs/MATCH-TALK.md` |
 
 Faz 4 ile birlikte birleşen ek işler: PR #6 (CI/deploy boru hattı, CLAUDE.md), PR #7 / #8 (boru hattı düzeltmeleri), PR #9 (deneysel 3D karakter laboratuvarı).
 Bunlar faz değil, altyapı/deney olarak aşağıda izlenir.
@@ -2661,7 +2662,21 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Yük (bu makine):** sabit üç görünümde 58-61 → 101-104 çizim, 147-153 bin → 242-248 bin üçgen, ekran kartsız süre yaklaşık 3 kat.
 - **Durum:** `CODE_COMPLETE`, `WEB_TESTED` (akşam, öğle, gece; açık, yağmur, kar, sis). **Denenmedi:** telefon (fps, ısınma, expo-gl'de derinlik resmi).
 
+## 10id. Maçın üstünde: skor tabelası, yazılı sohbet, profil kartı, seri hediye (2026-12-30, dal `claude/zealous-keller-rs6txz`, sahibin isteği: "Oyunlarda skor tabelası olsun oyun tasarımına uygun olarak", "sohbetten veya tabeladan birinin ismine … tıklayınca onun profil kartı görünsün … seri hediye gönderilebilsin", "lobide yazılı sohbet herkesle maç içinde kendi takımınla"; seçimi: "A gibi olsun ama joystick kapatmasın yazılar ve en fazla iki satır … profil kartı b gibi olsun"; birleştirme onayı: "bitirince merge et")
+- **Tabela:** 36 oyunun kendi `score.ts` dosyası, oyunun renk ve yazısıyla on ayrı çerçeve. Okey, Racing ve Rüzgâr Kuryeleri'nin kendi tabelaları duruyor. King'in eski el listesi tabelaya geçti.
+- **Sohbet:** resmin üstünde en çok iki satır, 6,5 saniye; joystick bölgesine inmiyor (testli); düğmeyle ya da dokununca tamamı açılıyor. Kimin okuyacağına sunucu karar veriyor (sesle aynı kural).
+- **Kart ve hediye:** sohbet, tabela, lobi listesi ve bekleme odasındaki isimden açılıyor. Hediyede sınır yok, jeton bir kez düşüyor, odadaki herkes seriyi görüyor.
+- **Veritabanı:** `20270311000000_match_talk.sql` (geri alma ve doğrulama betiğiyle).
+- **Test:** `npm test`, tip denetimi, lint (0 hata), çeviri denetimi; `local_match_talk.py` 48/48; `tools/live/match-talk.mjs` üç sanal telefon.
+- **Doğrulanmayan:** gerçek telefon, yan tutuşta klavye, gerçek maçta kalabalık sohbet.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-30 (yüz altmış beşinci kayıt)
+- **Görev:** Maçta skor tabelası, yazılı sohbet, profil kartı ve seri hediye (bölüm 10id).
+- **Önemli dosyalar:** `src/features/games/kit/{score,talk}/`, `src/features/games/games/*/score.ts`, `supabase/migrations/20270311000000_match_talk.sql`, `docs/MATCH-TALK.md`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-30 (yüz altmış dördüncü kayıt)
 - **Görev:** Hırsız Polis'e Ultra görüntü (bölüm 10ic).
 - **Önemli dosyalar:** `src/features/games/games/copsrobbers/view/{fine,fineShaders,town,scene}.ts`, `src/features/games/kit/stage/ultra.ts`, `tools/games/copsrobbers/look.cjs`
