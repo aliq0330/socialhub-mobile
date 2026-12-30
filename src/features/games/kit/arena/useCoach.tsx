@@ -22,7 +22,7 @@ const createStyles = (t: Theme) => ({
 });
 
 /** The very first match against the computer teaches the buttons. `see` takes every input on its way to the match; `show` gives the step to do now, or else the game's own hint, over the picture: under the display (`top`) of an upright phone, on its side between the stick and the buttons (`bottom` points above the edge). */
-export function useCoach(id: string, active: boolean, steps: readonly CoachStep[], top: number, bottom = 10): { see<I extends Input>(input: I): I; show(hint: string | null | undefined, big?: boolean): React.ReactNode } {
+export function useCoach(id: string, active: boolean, steps: readonly CoachStep[], top: number, bottom = 10): { see<I extends Input>(input: I): I; on: boolean; show(hint: string | null | undefined, big?: boolean): React.ReactNode } {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -59,7 +59,7 @@ export function useCoach(id: string, active: boolean, steps: readonly CoachStep[
     </View>
     </View>
   ) : null;
-  return { see, show: (hint, big) => card ?? (hint ? <View style={spot} pointerEvents="none"><HintLine key={hint.replace(/\d+/g, '')} text={hint} big={big} most={most} /></View> : null) };
+  return { see, on: card !== null, show: (hint, big) => card ?? (hint ? <View style={spot} pointerEvents="none"><HintLine key={hint.replace(/\d+/g, '')} text={hint} big={big} most={most} /></View> : null) };
 }
 
 /** A hint is read once and then gives the picture back; one that counts down stays as long as it counts. */

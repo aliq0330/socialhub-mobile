@@ -113,7 +113,7 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
   const crew = useCrew(useMemo(() => Array.from({ length: SEATS }, (_, i) => session.players[i]?.id ?? null), [session.players]), SEATS);
   const looks = useMemo(() => { const l = [...hud.looks]; if (seat >= 0) { while (l.length <= seat) l.push(''); l[seat] = mineLook; } return l; }, [hud.looks, seat, mineLook]);
 
-  const coach = useCoach('copsrobbers', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + 130);
+  const coach = useCoach('copsrobbers', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + (win.width > win.height ? 130 : 176));
   const stage = useRef<StageHandle | null>(null);
   const tags = useMemo(() => Array.from({ length: SEATS }, (_, i) => (hud.game === null ? null : { text: name(i), color: i === seat ? colors.text : SIDE_INK[hud.game.side[i] ?? 0] })), [name, seat, colors, hud.game]);
   const names = useNameTags(tags, { w: win.width, h: win.height, top: insets.top + 50, first: seat });
@@ -286,7 +286,7 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
         <StageNotice error={null} connection={connection} watching={!playing && !over} />
         {ended ? null : <Notes signs={signs} look={face} />}
       </View>
-      {options.hints && plays && ph === 'play' ? <Hint store={store} look={face} style={[styles.over, wide ? { bottom: bottom + (cop ? 0 : 46) } : { top: top + 98 + mapW * 0.55 }]} /> : null}
+      {!coach.on && options.hints && plays && ph === 'play' ? <Hint store={store} look={face} style={[styles.over, wide ? { bottom: bottom + (cop ? 0 : 46) } : { top: top + 98 + mapW * 0.55 }]} /> : null}
       {trying ? null : <Wait store={store} hud={hud} other={t('arcade.copsrobbers.others')} motion={motion} seated={own} />}
       <Ticks store={store} audio={audio} seated={own} />
 

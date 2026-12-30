@@ -4,7 +4,8 @@ import { Platform } from 'react-native';
 import type { HeldControls } from '../engine/input';
 
 /** Keys of the web build: arrows / WASD, Space = drift, Shift or N = nitro. Writes the same `held` ref the touch pads write. */
-const KEYS: Record<string, keyof HeldControls> = {
+type Held = Exclude<keyof HeldControls, 'wheel'>;
+const KEYS: Record<string, Held> = {
   ArrowLeft: 'left', KeyA: 'left',
   ArrowRight: 'right', KeyD: 'right',
   ArrowUp: 'gas', KeyW: 'gas',
@@ -27,7 +28,7 @@ export function useRacingKeyboard(held: MutableRefObject<HeldControls>, enabled:
       if (k) held.current[k] = false;
     };
     const blur = () => {
-      for (const k of Object.keys(held.current) as (keyof HeldControls)[]) held.current[k] = false;
+      for (const k of ['left', 'right', 'gas', 'brake', 'nitro', 'drift'] as const) held.current[k] = false;
     };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);

@@ -24,8 +24,14 @@ export interface HeldControls {
   brake: boolean;
   nitro: boolean;
   drift: boolean;
+  /** The wheel itself, -1..1 (right positive), when it is steered by sliding or by turning the phone; null: the two buttons steer. */
+  wheel: number | null;
 }
-export const NO_CONTROLS: HeldControls = Object.freeze({ left: false, right: false, gas: false, brake: false, nitro: false, drift: false });
+export const NO_CONTROLS: HeldControls = Object.freeze({ left: false, right: false, gas: false, brake: false, nitro: false, drift: false, wheel: null });
+
+/** The ways to steer. */
+export const STEERINGS = ['buttons', 'slide', 'tilt'] as const;
+export type Steering = (typeof STEERINGS)[number];
 
 /** Steering sensitivity settings: how fast the virtual wheel turns toward full lock while a button is held (per second). */
 export const STEER_SENSITIVITY = { low: 3, medium: 5, high: 8 } as const;
@@ -38,12 +44,30 @@ export type SteerSensitivity = keyof typeof STEER_SENSITIVITY;
  */
 export function steerFromButtons(current: number, held: HeldControls, dt: number, sensitivity: SteerSensitivity = 'medium'): number {
   const rate = STEER_SENSITIVITY[sensitivity];
+  // a wheel is followed quickly, but never faster than a hand could turn it
+  if (held.wheel !== null) return quantizeSteer(approach(current, clamp(held.wheel, -1, 1), rate * 2.2 * dt));
   const target = (held.right ? 1 : 0) - (held.left ? 1 : 0);
   let next: number;
   if (target === 0) next = approach(current, 0, rate * 2 * dt);
   else if (Math.sign(current) !== 0 && Math.sign(current) !== target) next = approach(current, target, rate * 3 * dt);
   else next = approach(current, target, rate * dt);
   return quantizeSteer(next);
+}
+
+/** Turning the phone this far (radians) is full lock; less than `still` counts as straight on. */
+const TILT = { full: 0.56, still: 0.035 } as const;
+/**
+ * The wheel from how gravity lies in the phone. The phone may be held on either side or upright, leaned back as one likes, and the two systems count
+ * gravity with opposite signs: only the angle inside the screen counts, and it is the same for all of them. Null: the phone lies flat, nothing to go by.
+ */
+export function tiltWheel(gx: number, gy: number): number | null {
+  if (Math.hypot(gx, gy) < 2.2) return null;
+  const angle = Math.abs(gx) > Math.abs(gy) ? Math.atan(gy / gx) : Math.atan(-gx / gy);
+  const a = Math.abs(angle);
+  if (a < TILT.still) return 0;
+  // gentle in the middle, all of it at the end
+  const k = Math.min(1, (a - TILT.still) / (TILT.full - TILT.still));
+  return Math.sign(angle) * k * (0.55 + 0.45 * k);
 }
 
 export function quantizeSteer(v: number): number {

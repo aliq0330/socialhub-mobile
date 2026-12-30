@@ -332,7 +332,7 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
         const lead = blind || !e || !me ? 0 : Math.min(0.3, 1.4 / Math.max(1, far));
         const x = who[0] + (e && lead ? (e[0] - who[0]) * lead : 0);
         const z = who[1] + (e && lead ? (e[1] - who[1]) * lead : 0);
-        const cx = Math.max(-4.6 - tall * 0.9, Math.min(4.6 + tall * 0.9, x));
+        const cx = Math.max(-4.6 - tall * 1.7, Math.min(4.6 + tall * 1.7, x));
         const cz = Math.max(-3.2, Math.min(2.6 + tall * 0.9, z));
         // upright, the thumbs lie on the lower third: the player stands a little higher in the picture
         wantAim.set(cx, 0.5, cz - 0.35 + tall * 0.95); wantEye.set(cx, (5.3 + tall * 1.4) * near, cz + (5.9 + tall * 2.5) * near);

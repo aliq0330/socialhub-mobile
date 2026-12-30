@@ -59,7 +59,7 @@ function Dots({ px, pz }: { px: (x: number) => number; pz: (z: number) => number
     return (
       <View
         key={i}
-        style={[styles.dot, { width: r * 2, height: r * 2, borderRadius: r, zIndex: c.me ? 1 : 0, backgroundColor: c.me ? colors.primary : colors.danger, borderColor: colors.overlay, transform: [{ translateX: px(c.x) - r }, { translateY: pz(c.z) - r }] }]}
+        style={[styles.dot, { width: r * 2, height: r * 2, borderRadius: r, zIndex: c.me ? 1 : 0, backgroundColor: c.me ? colors.primary : colors.info, borderColor: colors.overlay, transform: [{ translateX: px(c.x) - r }, { translateY: pz(c.z) - r }] }]}
       />
     );
   });

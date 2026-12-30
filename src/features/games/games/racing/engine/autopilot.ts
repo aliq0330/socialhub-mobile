@@ -5,7 +5,7 @@ import type { CarState } from './vehiclePhysics.ts';
 
 /**
  * A simple line-following driver used by the tests (to prove every track can be driven lap after lap with the real physics) and by
- * the menu's background camera. It is NEVER used to stand in for a player in a race: a race only has real drivers.
+ * the computer's drivers of a race alone on one phone (`rivals.ts`). It never stands in for a player: an online race only has real drivers.
  */
 export function autopilot(c: CarState, track: Track, opts: { speedFactor?: number; lane?: number } = {}): CarInput {
   const ahead = 8 + Math.abs(c.speed) * 0.45;

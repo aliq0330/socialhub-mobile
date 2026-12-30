@@ -168,7 +168,7 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
   const crew = useCrew(useMemo(() => Array.from({ length: MOST }, (_, i) => session.players[i]?.id ?? null), [session.players]), seats);
   const rows = Number(snapshot.room.settings.rows) || 12;
 
-  const coach = useCoach('dragon', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + 130);
+  const coach = useCoach('dragon', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + 104);
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<DragonScene | null>(null);
   const tags = useMemo(() => Array.from({ length: seats }, (_, i) => ({ text: name(i), color: i === seat ? colors.text : SEAT_COLORS[i % 8]! })), [seats, name, seat, colors, hud.game]);
