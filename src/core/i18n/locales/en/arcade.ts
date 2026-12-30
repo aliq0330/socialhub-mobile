@@ -18,6 +18,12 @@ export default {
     hintsHint: 'Shows the moves you can make and short explanations',
     confirm: 'Ask before a move',
     confirmHint: 'The first tap selects, the second one plays',
+    zoom: 'Camera distance',
+    zoomNear: 'Close',
+    zoomNormal: 'Normal',
+    zoomFar: 'Far',
+    coachDone: 'You are ready, have fun!',
+    coachSkip: 'Skip',
     bigText: 'Large text',
     calmMotion: 'Less movement',
     calmMotionHint: 'Stops shaking, waves and decorative movement',
@@ -1666,6 +1672,7 @@ export default {
     },
   },
   copsrobbers: {
+    coach: { walk: 'Walk with the left stick, drag the picture to look', run: 'Hold Run and watch your breath', sides: 'Thief: carry gold to the truck. Cop: catch the thieves', main: 'The big button: thieves slide, cops leap' },
     goThief: 'Run!',
     goCop: 'They are off!',
     open: 'After them!',
@@ -1843,6 +1850,7 @@ export default {
     },
   },
   balloons: {
+    coach: { walk: 'Walk with the left stick', look: 'Drag the picture to look at a rival', fire: 'Tap Fire to pop their balloons', fly: 'Jump and tap again in the air to fly' },
     go: 'Fly!',
     left_one: '{{count}} balloon left',
     left_other: '{{count}} balloons left',
@@ -2039,6 +2047,7 @@ export default {
     },
   },
   giantball: {
+    coach: { walk: 'Run to the ball with the left stick', jump: 'Jump; hold it in the air to glide', swing: 'Hold Swing to hook onto the houses', shoot: 'Next to the ball, tap Kick' },
     goal: 'GOAL!',
     go: 'Go!',
     flat: 'Knocked over!',
@@ -2145,6 +2154,7 @@ export default {
     },
   },
   dragon: {
+    coach: { walk: 'Walk to the glass with the left stick', jump: 'Hold Jump to glide further', fake: 'One pane in every row is fake: step where others stood', push: 'Push moves the one in front of you away' },
     title: 'Dragon Pass',
     inNest: 'You are number {{n}}',
     watch: 'You are watching',
@@ -2253,6 +2263,7 @@ export default {
     },
   },
   starship: {
+    coach: { walk: 'Walk through the ship with the left stick', use: 'Go to a glowing job and tap Use', report: 'If you see somebody frozen, tap Report', map: 'The map shows your jobs and the rooms' },
     title: 'Traitor on Board',
     meeting: 'Meeting',
     crew: 'Crew',
@@ -2528,6 +2539,7 @@ export default {
     },
   },
   korebe: {
+    coach: { walk: 'Walk with the left stick', clap: 'Clap: it scores, but the blindfolded one hears you', run: 'Run is fast and loud', blind: 'Blindfolded, walk to the rings and tap Catch' },
     title: 'Blind Man\'s Buff',
     ebe: 'Blindfolded',
     youEbe: 'You are blindfolded!',
@@ -2652,6 +2664,7 @@ export default {
     },
   },
   dodgeball: {
+    coach: { walk: 'Run to a ball in the middle with the left stick', throw: 'With a ball: hold the big button, pull towards a rival, let go', catch: 'When a ball comes at you, tap Catch', dodge: 'Jump or slide to dodge' },
     title: 'Dodgeball',
     blue: 'Blue',
     red: 'Red',
@@ -2784,6 +2797,7 @@ export default {
     },
   },
   hideseek: {
+    coach: { walk: 'Walk with the left stick', main: 'The big button: become a thing while hiding, touch while seeking', look: 'Drag the picture to look around', sides: 'As a thing, keep still. As a seeker, look for what does not belong' },
     title: 'Spot the Fake',
     over: 'The game is over',
     sideWon: 'Your team won!',

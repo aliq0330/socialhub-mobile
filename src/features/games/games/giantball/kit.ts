@@ -5,11 +5,11 @@ export type GiantballSound = 'tap' | 'tick' | 'win' | 'lose' | 'cheer' | 'roar' 
 export const giantballKit: KitSpec<GiantballSound> = {
   id: 'giantball',
   is3d: true,
+  zoom: true,
   without: ['speed', 'confirm'],
   options: [
     { key: 'hold', kind: 'choice', options: ['wide', 'tall'], default: 'wide' },
     { key: 'follow', kind: 'choice', options: ['ball', 'free'], default: 'ball' },
-    { key: 'camera', kind: 'choice', options: ['near', 'normal', 'far'], default: 'normal' },
     { key: 'turn', kind: 'choice', options: ['slow', 'normal', 'fast'], default: 'normal' },
     { key: 'guide', kind: 'toggle', default: true },
     { key: 'names', kind: 'toggle', default: true },

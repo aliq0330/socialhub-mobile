@@ -61,7 +61,7 @@ function ChoiceRow<T extends string>({ icon, title, hint, options, value, onChan
   );
 }
 
-function LevelRow({ icon, title, value, onChange }: { icon: IconName; title: string; value: number; onChange: (v: number) => void }) {
+function LevelRow({ icon, title, value, said, onChange }: { icon: IconName; title: string; /** Shown instead of the percentage. */ said?: string; value: number; onChange: (v: number) => void }) {
   const styles = useStyles(createStyles);
   const t = useT();
   return (
@@ -69,7 +69,7 @@ function LevelRow({ icon, title, value, onChange }: { icon: IconName; title: str
       <View style={styles.head}>
         <Icon name={icon} size={20} tone="secondary" />
         <Text variant="bodyStrong" style={styles.grow}>{title}</Text>
-        <Text variant="captionStrong" tone="secondary">{value <= 0 ? t('arcade.kit.off') : t('arcade.kit.percent', { value: Math.round(value * 100) })}</Text>
+        <Text variant="captionStrong" tone="secondary">{said ?? (value <= 0 ? t('arcade.kit.off') : t('arcade.kit.percent', { value: Math.round(value * 100) }))}</Text>
       </View>
       <Slider value={value} onChange={(v) => onChange(v < 0.03 ? 0 : Math.round(v * 100) / 100)} accessibilityLabel={title} />
     </View>
@@ -102,7 +102,7 @@ export function PictureGroup({ handle }: { handle: OptionsHandle }) {
 }
 
 /** The wide settings page of a game: sound, feel, the game's own choices, picture. Changes count at once and stay on this phone. */
-export const OptionsSheet = memo(function OptionsSheet({ gameId, own, is3d, handle, visible, onClose, without = [], inline = false, action }: { inline?: boolean; action?: SheetAction; gameId: string; own: readonly GameOption[]; is3d: boolean; without?: readonly CommonOption[]; handle: OptionsHandle; visible: boolean; onClose: () => void }) {
+export const OptionsSheet = memo(function OptionsSheet({ gameId, own, is3d, handle, visible, onClose, without = [], inline = false, action, zoom = false }: { zoom?: boolean; inline?: boolean; action?: SheetAction; gameId: string; own: readonly GameOption[]; is3d: boolean; without?: readonly CommonOption[]; handle: OptionsHandle; visible: boolean; onClose: () => void }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { height } = useWindowDimensions();
@@ -136,6 +136,7 @@ export const OptionsSheet = memo(function OptionsSheet({ gameId, own, is3d, hand
           <ToggleRow icon="pulse" title={t('arcade.kit.haptics')} value={o.haptics} onChange={(haptics) => set({ haptics })} />
         </ListGroup>
         <ListGroup title={t('arcade.kit.groupPlay')}>
+          {zoom ? <LevelRow icon="camera" title={t('arcade.kit.zoom')} said={o.zoom < 0.4 ? t('arcade.kit.zoomNear') : o.zoom > 0.6 ? t('arcade.kit.zoomFar') : t('arcade.kit.zoomNormal')} value={o.zoom} onChange={(v) => set({ zoom: Math.abs(v - 0.5) < 0.04 ? 0.5 : Math.max(0, v) })} /> : null}
           {without.includes('speed') ? null : <ChoiceRow icon="flash" title={t('arcade.kit.speed')} options={SPEEDS.map((v) => ({ value: v, label: t(`arcade.kit.speed_${v}`) }))} value={o.speed} onChange={(speed) => set({ speed })} />}
           {without.includes('hints') ? null : <ToggleRow icon="sun" title={t('arcade.kit.hints')} hint={t('arcade.kit.hintsHint')} value={o.hints} onChange={(hints) => set({ hints })} />}
           {without.includes('confirm') ? null : <ToggleRow icon="shield" title={t('arcade.kit.confirm')} hint={t('arcade.kit.confirmHint')} value={o.confirm} onChange={(confirm) => set({ confirm })} />}

@@ -153,7 +153,7 @@ export async function loadStreet(quality: { reflections: boolean; detail: number
         #else
         for (int i = 0; i < 8; i++) { vec2 e = w.xz - feet[i].xy; shade *= 1.0 - 0.62 * exp(-dot(e, e) * 3.2) * max(0.0, 1.0 - feet[i].z * 0.12); }
         #endif
-        vec3 col = base * lit * shade * 1.25;
+        vec3 col = base * (lit + vec3(0.05, 0.055, 0.075)) * shade * 1.5;
         // wet: more in the hollows of the road than on the pavement
         vec3 eye = normalize(cameraPosition - w); float grazing = pow(1.0 - max(eye.y, 0.0), 3.0);
         float pool = smoothstep(0.30, 0.46, wide.r + grain.r * 0.18) * (1.0 - walk * 0.75);
@@ -167,14 +167,14 @@ export async function loadStreet(quality: { reflections: boolean; detail: number
         #endif
         {
           // without a mirror: where the look, bounced off the road, meets the houses, the light at their feet, drawn out into streaks
-          vec3 r = reflect(-eye, normalize(vec3((grain.r - 0.35) * 0.10, 1.0, (grain.g - 0.35) * 0.10)));
+          vec3 r = reflect(-eye, normalize(vec3((grain.r - 0.35) * 0.24, 1.0, (grain.g - 0.35) * 0.24)));
           vec2 k = (vec2(29.0, 71.0) * sign(r.xz) - w.xz) / (r.xz + sign(r.xz) * 0.0001); float hitAt = max(0.0, min(k.x, k.y)); vec3 h = w + r * hitAt;
           vec3 shone = texture2D(shine, vec2(h.x + 32.0, h.z + 88.0) / vec2(64.0, 176.0)).rgb * ${RANGE.toFixed(1)};
           vec3 o = ball.xyz - w; float t = max(dot(o, r), 0.0); float miss = length(o - r * t) / ball.w;
           float along = k.x < k.y ? h.z : h.x; float bay = fract(sin(floor(along / 3.2) * 12.98) * 43758.5); float soft = 0.5 - 0.5 * cos(along / 3.2 * 6.2832);
-          vec3 over = shone * shone * 0.62 * exp(-h.y * 0.10) * (0.85 + 0.3 * soft) + vec3(1.0, 0.66, 0.34) * (0.3 + 0.7 * bay) * soft * soft * 0.20 * smoothstep(44.0, 26.0, h.y) + haze * 0.16;
+          vec3 over = shone * shone * 0.62 * exp(-h.y * 0.10) * (0.94 + 0.12 * soft) + vec3(1.0, 0.66, 0.34) * (0.3 + 0.7 * bay) * soft * soft * 0.06 * smoothstep(44.0, 26.0, h.y) + haze * 0.16;
           over = mix(over, vec3(0.42, 0.42, 0.50) + ballTone * 0.05, smoothstep(1.15, 0.55, miss) * 0.6);
-          col = mix(col, over, clamp(gloss * 1.1, 0.0, 0.75));
+          col = mix(col, over, clamp(gloss * (0.35 + 0.75 * pool), 0.0, 0.72));
         }
         #ifdef CAST
         col *= 1.0 - 0.42 * dark;

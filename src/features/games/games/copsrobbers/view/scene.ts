@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
+import { zoom } from '../../../kit/arena/zoom';
 import type { Input } from '../../../kit/arena/types';
 import type { PartyScene } from '../../../kit/arena/useParty';
 import { createConfetti } from '../../../kit/stage/confetti';
@@ -31,7 +32,6 @@ export type Fitting = 'jersey' | 'cap' | 'sack' | 'smoke' | 'wave' | 'ring';
 export interface CopsStyle {
   crew: readonly AvatarCreatorConfig[]; mine: number;
   ring: string | null;
-  camera: 'near' | 'normal' | 'far';
   /** The arrow on the ground, small arrows at wires and drains; shaking; movement of the picture; prints and rings on the ground. */
   guide: boolean; shake: boolean; motion: boolean; prints: boolean;
   day: Day; air: Air;
@@ -249,7 +249,7 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
   /** The camera behind somebody: never in a wall; with something right behind the back it rises and looks over the head. */
   const behind = (x: number, y: number, z: number, dt: number, inside: boolean, van: View['van'] | null) => {
     const upright = aspect < 0.95;
-    const want = ({ near: 4.3, normal: 5.3, far: 6.7 }[style.camera] + (upright ? 1.4 : 0));
+    const want = (5.3 * zoom() + (upright ? 1.4 : 0));
     const p = look.pitch; const cp = Math.cos(p); const [s, c] = [Math.sin(look.yaw), Math.cos(look.yaw)];
     tall = cut ? y : ease(tall, y, y < tall ? 9 : 7, dt);
     const head = tall + 1.55;

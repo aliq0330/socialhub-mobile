@@ -23,6 +23,9 @@ import { useParty, type PartyScene } from '../../kit/arena/useParty';
 import { MatchTop } from '../../kit/MatchTop';
 import { OverSheet } from '../../kit/OverSheet';
 import { Pop } from '../../kit/Pop';
+import { pushed, told, type CoachStep } from '../../kit/arena/coach';
+import { NameTags, useNameTags } from '../../kit/arena/NameTags';
+import { useCoach } from '../../kit/arena/useCoach';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
 import { useOptionsRead } from '../../kit/useGameOptions';
 import { useHeld } from '../../kit/orientation';
@@ -58,9 +61,6 @@ const createStyles = (t: Theme) => ({
   sign: { paddingHorizontal: 22, paddingVertical: 10, borderRadius: 12, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.92), borderWidth: 2.5, maxWidth: 440 },
   role: { position: 'absolute' as const, left: 14, right: 14, gap: 8, padding: 18, borderRadius: 14, borderWidth: 2.5, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.93), alignSelf: 'center' as const, maxWidth: 480 },
   center: { textAlign: 'center' as const },
-  tag: { position: 'absolute' as const, left: 0, top: 0, width: 110, height: 18, marginLeft: -55, marginTop: -18, alignItems: 'center' as const, justifyContent: 'center' as const },
-  tagText: { fontSize: 12, lineHeight: 15, paddingHorizontal: 6, borderRadius: 5, overflow: 'hidden' as const, backgroundColor: withAlpha(t.colors.background, 0.66) },
-  tagBad: { backgroundColor: t.colors.danger, color: t.colors.background },
   chip: { minHeight: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 2, borderColor: t.colors.danger, alignItems: 'center' as const, justifyContent: 'center' as const, flexDirection: 'row' as const, gap: 6, backgroundColor: withAlpha(t.colors.background, 0.9) },
   table: { alignSelf: 'stretch' as const, borderRadius: t.radius.lg, borderWidth: 1.5, borderColor: t.colors.border, backgroundColor: t.colors.surface, paddingHorizontal: 14, paddingVertical: 6 },
   line: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingVertical: 8 },
@@ -70,6 +70,9 @@ const createStyles = (t: Theme) => ({
 
 /** Names of the players the computer plays. */
 const BOTS = ['bot1', 'bot2', 'bot3', 'bot4', 'bot5', 'bot6', 'bot7', 'bot8'] as const;
+
+/** What the first match teaches. */
+const COACH: readonly CoachStep[] = [{ key: 'walk', done: pushed, hold: 1200 }, { key: 'use', done: (i, b) => i[3] !== b?.[3] && i[3]! >> 2 === SAY.open }, told('report'), told('map')];
 
 /** Stick, the held button and the words. Every word stays long enough in the stream of inputs to reach the server. */
 function useControls(on: boolean) {
@@ -104,13 +107,6 @@ function useControls(on: boolean) {
     return () => { window.removeEventListener('keydown', d); window.removeEventListener('keyup', u); k.wasd.clear(); };
   }, [on]);
   return useMemo(() => ({ say, read, hold, stick, keys }), [say, read, hold, stick]);
-}
-
-/** Name over a head; the scene tells the place in every picture. */
-function Tag({ i, text, color, bad, places, w, h }: { i: number; text: string; color: string; /** A traitor, known only to traitors. */ bad: boolean; places: SharedValue<number[]>; w: number; h: number }) {
-  const styles = useStyles(createStyles);
-  const at = useAnimatedStyle(() => { const p = places.value; const on = p[i * 3 + 2] === 1; return { opacity: on ? 1 : 0, transform: [{ translateX: on ? p[i * 3]! * w : -400 }, { translateY: on ? p[i * 3 + 1]! * h : -400 }] }; });
-  return <Animated.View style={[styles.tag, at]} pointerEvents="none"><Text variant="captionStrong" numberOfLines={1} style={[styles.tagText, { color }, bad && styles.tagBad]}>{text}</Text></Animated.View>;
 }
 
 /** The avatar of every seat; seats without a person get a look of their own. `null` = still asking. */
@@ -174,10 +170,12 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
   const controls = useControls(seat !== -1 && hud.status === 'play');
   const crew = useCrew(useMemo(() => Array.from({ length: MOST }, (_, i) => session.players[i]?.id ?? null), [session.players]), seats);
 
+  const tags = useMemo(() => Array.from({ length: seats }, (_, i) => { const bad = hud.game !== null && (hud.game.mates.includes(i) || (hud.game.role === 1 && i === seat)); return { text: name(i), color: bad ? colors.background : i === seat ? colors.text : SEAT_COLORS[i % 8]!, ground: bad ? colors.danger : undefined }; }), [seats, name, seat, colors, hud.game]);
+  const names = useNameTags(tags, { w: win.width, h: win.height, top: insets.top + 52, first: seat });
+  const coach = useCoach('starship', local && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + 176);
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<StarshipScene | null>(null);
   const live = useRef<SimView | null>(null);
-  const places = useSharedValue<number[]>([]);
   const [map, setMap] = useState(false);
   const [chat, setChat] = useState(false);
   const [call, setCall] = useState<{ k: string; text: string; line?: string; color: string; hold: number } | null>(null);
@@ -191,7 +189,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
 
   const moment = ({ v, fresh, tags }: Moment) => {
     live.current = v;
-    places.value = tags;
+    names.put(tags);
     const o = v.own;
     const near = (x: number, z: number) => (o ? Math.max(0, 1 - Math.hypot(x - o.x, z - o.z) / 9) : 0.5);
     for (const [k, kind, who, x, z, n] of fresh) {
@@ -219,7 +217,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
     if (o && v.ph === 'play' && o.m === 1 && !o.ghost && o.vent < 0) { if (v.k < steps.current) steps.current = v.k; if (v.k - steps.current >= 10) { steps.current = v.k; audio.play('footstep', { volume: 0.22, rate: 0.95 + Math.random() * 0.15 }); } }
   };
   const now = useRef({ frame, moment, read: controls.read });
-  now.current = { frame: trying ? (dt, input) => showing(frame(dt, input), trying) : frame, moment, read: controls.read };
+  now.current = { frame: trying ? (dt, input) => showing(frame(dt, input), trying) : frame, moment, read: () => coach.see(controls.read()) };
 
   // who am I, the seconds of a vote, and how it ended
   useEffect(() => { if (ph === 'intro') audio.play('reveal', { volume: 0.7 }); }, [ph === 'intro', audio]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -231,17 +229,17 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
   // words cover the lower part at the table; on its side the right part
   const talkH = Math.round(win.height * 0.6);
   const talkW = Math.round(Math.min(win.width * 0.5, 460));
-  const covers = table || (over && !wide) ? (wide ? [0, talkW / win.width] : [table ? talkH / win.height : 0.12, 0]) : ph === 'intro' ? (wide ? [0.2, 0] : [0.36, 0]) : [0, 0];
+  const covers = table || (over && !wide) ? (wide ? [0, talkW / win.width] : [table ? talkH / win.height : 0.12, 0]) : ph === 'intro' ? (wide ? [0, 0.46] : [0.36, 0]) : [0, 0];
   const cover = useRef(covers);
   cover.current = covers;
   useEffect(() => { scene.current?.cover(covers[0]!, covers[1]!); }, [covers[0], covers[1]]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onReady = useCallback((s: StageScene) => { scene.current = s as StarshipScene; scene.current.cover(cover.current[0]!, cover.current[1]!); stage.current?.wake(); }, []);
-  const shape = [options.camera, options.guide, options.shake, options.light ?? 'white', options.screen ?? 'classic', options.ice ?? 'frost', options.ring ?? 'seat', options.space ?? 'deep', options.pod ?? 'classic', motion, crew !== null].map(String).join('|');
+  const shape = [options.guide, options.shake, options.light ?? 'white', options.screen ?? 'classic', options.ice ?? 'frost', options.ring ?? 'seat', options.space ?? 'deep', options.pod ?? 'classic', motion, crew !== null].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [camera, guide, shake, light, screen, ice, ring, space, pod] = shape.split('|');
+    const [guide, shake, light, screen, ice, ring, space, pod] = shape.split('|');
     return buildStarship(renderer, quality, {
-      camera: camera as 'near', guide: guide === 'true', shake: shake === 'true', motion, light: pick(LAMPS, light), screens: pick(SCREENS, screen), ice: pick(ICES, ice), ring: pick(RINGS, ring), space: pick(SPACES, space), pod: pick(PODS, pod),
+      guide: guide === 'true', shake: shake === 'true', motion, light: pick(LAMPS, light), screens: pick(SCREENS, screen), ice: pick(ICES, ice), ring: pick(RINGS, ring), space: pick(SPACES, space), pod: pick(PODS, pod),
       crew: crew ?? [], mine: seat,
     }, { frame: (dt, input) => now.current.frame(dt, input), input: () => now.current.read(), moment: (m) => now.current.moment(m) });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the crew is fixed once it is known (`shape`)
@@ -258,7 +256,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
     : g.won >= 0 ? (seat === -1 ? t(g.won === 1 ? 'arcade.starship.traitorWon' : 'arcade.starship.crewWon') : t(g.role === g.won ? 'games.results.youWon' : 'arcade.starship.youLost'))
     : table ? t('arcade.starship.meeting') : g.room >= 0 && play ? t(`arcade.starship.place.${ROOM_IDS[g.room]!}`) : t('arcade.starship.title');
   const why = g && g.won >= 0 && (g.why === 'found' || g.why === 'frozen' || g.why === 'jobs' || g.why === 'time' || g.why === 'melt') ? t(`arcade.starship.why.${g.why}`) : null;
-  const line = why ?? (!g || !options.hints || !play ? null : seat === -1 ? t('arcade.starship.watch') : dead ? t('arcade.starship.hintGhost') : g.inVent >= 0 ? t('arcade.starship.hintVent') : traitor ? t('arcade.starship.hintTraitor') : t('arcade.starship.hint'));
+  const hint = (!g || !options.hints || !play ? null : seat === -1 ? t('arcade.starship.watch') : dead ? t('arcade.starship.hintGhost') : g.inVent >= 0 ? t('arcade.starship.hintVent') : traitor ? t('arcade.starship.hintTraitor') : t('arcade.starship.hint'));
 
   const big = options.buttons === 'large' ? 1.15 : 1;
   const u = Math.round((wide ? 62 : Math.min(72, win.width * 0.178)) * big);
@@ -289,8 +287,8 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
 
   const bars = g && !away && !table && !over && g.won < 0 && ph !== 'intro' && ph !== 'eject' ? (
     <>
-      <View style={styles.strip} pointerEvents="box-none">
-        <View style={styles.bar} accessible accessibilityRole="progressbar" accessibilityLabel={t('arcade.starship.allJobs')} accessibilityValue={{ min: 0, max: 100, now: g.bar }}>
+      <View style={[styles.strip, wide ? { justifyContent: 'flex-end' } : null]} pointerEvents="box-none">
+        <View style={[styles.bar, wide ? { flexGrow: 0, flexBasis: 170 } : null]} accessible accessibilityRole="progressbar" accessibilityLabel={t('arcade.starship.allJobs')} accessibilityValue={{ min: 0, max: 100, now: g.bar }}>
           <View style={[styles.barFill, { width: `${g.bar}%` }]} />
           <Text variant="captionStrong" numberOfLines={1} style={[styles.center, { fontSize: 12, lineHeight: 15 }]}>{t('arcade.starship.allJobs')}</Text>
         </View>
@@ -310,7 +308,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
       <View style={styles.fill}>
         {crew && held ? <Stage3D key={shape} ref={stage} build={build} options={options} label={g && g.room >= 0 ? t('arcade.starship.sceneLabel', { room: t(`arcade.starship.place.${ROOM_IDS[g.room]!}`) }) : t('arcade.starship.title')} onReady={onReady} lively /> : null}
       </View>
-      {options.names && g && !over && ph !== 'eject' ? <View style={styles.fill} pointerEvents="none">{Array.from({ length: seats }, (_, i) => <Tag key={i} i={i} text={name(i)} bad={g.mates.includes(i) || (traitor && i === seat)} color={i === seat ? colors.text : SEAT_COLORS[i % 8]!} places={places} w={win.width} h={win.height} />)}</View> : null}
+      {options.names && g && !over && ph !== 'eject' ? <NameTags tags={tags} places={names.places} w={win.width} h={win.height} /> : null}
       {fitting ? null : <StatusBar hidden={wide} />}
       {buttons ? (
         <View style={[styles.bottom, options.swap ? { flexDirection: 'row-reverse' } : null, { paddingHorizontal: side, paddingBottom: bottom }]} pointerEvents="box-none">
@@ -319,12 +317,12 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
         </View>
       ) : null}
       <View style={[styles.top, wide ? { paddingHorizontal: Math.max(insets.left, insets.right), right: table ? talkW : 0 } : null]} pointerEvents="box-none">
-        <View style={{ backgroundColor: withAlpha(colors.background, 0.74) }}><MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over || !g || g.won >= 0 || table ? undefined : <ArenaClock hud={{ left: g.left }} />} /></View>
+        <MatchTop float title={title} line={why} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over || !g || g.won >= 0 || table ? undefined : <ArenaClock hud={{ left: g.left }} />} />
         {bars}
         <View pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over && seat === -1} /></View>
       </View>
 
-      {ph === 'intro' && g ? <Role g={g} name={name} bottom={bottom + 6} motion={motion} watching={seat === -1} seats={seats} /> : null}
+      {ph === 'intro' && g ? <Role g={g} name={name} bottom={bottom + 6} motion={motion} watching={seat === -1} seats={seats} aside={wide ? Math.round(win.width * 0.46) : 0} /> : null}
       {vents.length > 0 ? (
         <View style={[styles.over, { bottom: bottom + u * 3.2, flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }]} pointerEvents="box-none">
           {vents.map((i) => { const v = VENTS[i]!; const r = ROOM_IDS[Math.max(0, roomAt(v.x, v.z))]!; return <Pressable key={i} accessibilityRole="button" onPress={() => { press(SAY.crawl + i, false); audio.play('vent', { volume: 0.5 }); }} style={styles.chip}><Icon name="arrow-forward" size={16} color={colors.danger} /><Text variant="captionStrong">{t(`arcade.starship.place.${r}`)}</Text></Pressable>; })}
@@ -352,6 +350,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
           </Pop>
         </View>
       ) : null}
+      {coach.show(why ? null : hint, options.bigText)}
       <ArenaWait hud={{ status: hud.status, count: 0, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.starship.others')} motion={motion} />
       <ChatFrame visible={chat && table} title={t('arcade.starship.chat')} onClose={() => setChat(false)}><RoomChat roomId={snapshot.room.id} /></ChatFrame>
       {kit.sheet}
@@ -370,14 +369,14 @@ function Alert({ icon, text, motion }: { icon: IconName; text: string; motion: b
 }
 
 /** Crew or traitor: seen only on this phone. */
-function Role({ g, name, bottom, motion, watching, seats }: { g: StarshipHud; name(n: number): string; bottom: number; motion: boolean; watching: boolean; seats: number }) {
+function Role({ g, name, bottom, motion, watching, seats, aside }: { /** On its side: the width of the right part the card fills, so that it does not cover the player. */ aside: number; g: StarshipHud; name(n: number): string; bottom: number; motion: boolean; watching: boolean; seats: number }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const bad = g.role === 1;
   const c = watching ? colors.info : bad ? colors.danger : colors.primary;
   return (
-    <View style={[styles.over, { left: 0, right: 0, bottom }]} pointerEvents="none">
+    <View style={[styles.over, aside ? { left: 'auto', right: 0, width: aside, top: 0, bottom: 0, justifyContent: 'center' } : { left: 0, right: 0, bottom }]} pointerEvents="none">
       <Pop delay={650} still={!motion} style={{ alignSelf: 'stretch', alignItems: 'center' }}>
         <View style={[styles.role, { position: 'relative', left: 0, right: 0, marginHorizontal: 14, borderColor: c }]} accessibilityLiveRegion="assertive">
           <Icon name={watching ? 'eye' : bad ? 'snow' : 'construct'} size={34} color={c} />

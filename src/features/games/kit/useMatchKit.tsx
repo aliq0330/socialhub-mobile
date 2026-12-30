@@ -1,6 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { useReducedMotion } from 'react-native-reanimated';
 
+import { setZoom } from './arena/zoom';
 import { feel, type Feel } from './feel';
 import { speedFactor, type GameOption, type GameOptions } from './options';
 import { OptionsSheet, type CommonOption, type SheetAction } from './OptionsSheet';
@@ -13,6 +14,8 @@ export interface KitSpec<K extends string> {
   options: readonly GameOption[];
   sounds: GameSounds<K>;
   is3d: boolean;
+  /** The settings have a slider for the distance of the camera (`arena/zoom.ts`). */
+  zoom?: boolean;
   /** Shared settings that mean nothing in this game: not shown (`specs.test.ts` checks both ways). */
   without?: readonly CommonOption[];
 }
@@ -37,6 +40,7 @@ export function useMatchKit<K extends string>(spec: KitSpec<K>, { inline = false
   const [open, setOpen] = useState(false);
   const { options } = handle;
   const audio = useGameAudio(spec.sounds, options);
+  useLayoutEffect(() => setZoom(spec.zoom ? options.zoom : 0.5), [spec.zoom, options.zoom]);
   const reduced = useReducedMotion();
   const factor = speedFactor(options.speed);
   return useMemo(
@@ -47,7 +51,7 @@ export function useMatchKit<K extends string>(spec: KitSpec<K>, { inline = false
       motion: !reduced && !options.calmMotion,
       ms: (normal) => normal * factor,
       openSettings: () => setOpen(true),
-      sheet: <OptionsSheet gameId={spec.id} own={spec.options} is3d={spec.is3d} without={spec.without} handle={handle} visible={open} onClose={() => setOpen(false)} inline={inline} action={action} />,
+      sheet: <OptionsSheet gameId={spec.id} own={spec.options} is3d={spec.is3d} zoom={spec.zoom} without={spec.without} handle={handle} visible={open} onClose={() => setOpen(false)} inline={inline} action={action} />,
     }),
     [options, audio, reduced, factor, spec, handle, open, inline, action],
   );

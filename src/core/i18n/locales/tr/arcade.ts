@@ -18,6 +18,12 @@ export default {
     hintsHint: 'Yapabileceğin hamleleri ve kısa açıklamaları gösterir',
     confirm: 'Hamleden önce sor',
     confirmHint: 'İlk dokunuş seçer, ikinci dokunuş oynar',
+    zoom: 'Kamera uzaklığı',
+    zoomNear: 'Yakın',
+    zoomNormal: 'Normal',
+    zoomFar: 'Uzak',
+    coachDone: 'Hazırsın, iyi eğlenceler!',
+    coachSkip: 'Geç',
     bigText: 'Büyük yazı',
     calmMotion: 'Hareketi azalt',
     calmMotionHint: 'Sallanma, dalga ve süs hareketleri durur',
@@ -1666,6 +1672,7 @@ export default {
     },
   },
   copsrobbers: {
+    coach: { walk: 'Sol çubukla yürü, ekranı sürükleyip bak', run: 'Koş düğmesini basılı tut, nefesini izle', sides: 'Hırsızsan altını kamyona taşı, polissen hırsızı yakala', main: 'Büyük düğme: hırsız kayar, polis atılır' },
     goThief: 'Koş!',
     goCop: 'Kaçıyorlar!',
     open: 'Yakala!',
@@ -1843,6 +1850,7 @@ export default {
     },
   },
   balloons: {
+    coach: { walk: 'Sol çubukla yürü', look: 'Ekranı sürükle, rakibine bak', fire: 'Ateş düğmesiyle balonlarını patlat', fly: 'Zıpla, havada bir daha bas: uçarsın' },
     go: 'Uç!',
     left_one: '{{count}} balonun kaldı',
     left_other: '{{count}} balonun kaldı',
@@ -2039,6 +2047,7 @@ export default {
     },
   },
   giantball: {
+    coach: { walk: 'Sol çubukla topa koş', jump: 'Zıpla; havada basılı tutarsan süzülürsün', swing: 'Savrul düğmesini basılı tut, evlere kanca at', shoot: 'Topun yanında Vur düğmesine bas' },
     goal: 'GOOOL!',
     go: 'Başla!',
     flat: 'Yere serildin!',
@@ -2145,6 +2154,7 @@ export default {
     },
   },
   dragon: {
+    coach: { walk: 'Sol çubukla cama doğru yürü', jump: 'Zıpla düğmesini basılı tut, uzağa süzül', fake: 'Her sırada bir cam sahte: başkasının geçtiği cama bas', push: 'İt düğmesiyle öndekini uzaklaştır' },
     title: 'Ejderha Geçidi',
     inNest: '{{n}}. sıradasın',
     watch: 'Maçı izliyorsun',
@@ -2253,6 +2263,7 @@ export default {
     },
   },
   starship: {
+    coach: { walk: 'Sol çubukla gemide yürü', use: 'Işıklı görev yerine git, Kullan düğmesine dokun', report: 'Donmuş birini görürsen Bildir düğmesine dokun', map: 'Haritada görevlerin ve odalar yazar' },
     title: 'Gemideki Hain',
     meeting: 'Toplantı',
     crew: 'Mürettebat',
@@ -2528,6 +2539,7 @@ export default {
     },
   },
   korebe: {
+    coach: { walk: 'Sol çubukla yürü', clap: 'Alkışla: puan kazanırsın ama ebe seni duyar', run: 'Koş düğmesi hızlıdır ama çok ses çıkarır', blind: 'Ebe olursan halkalara yürü ve Yakala' },
     title: 'Körebe',
     ebe: 'Ebe',
     youEbe: 'Ebe sensin!',
@@ -2652,6 +2664,7 @@ export default {
     },
   },
   dodgeball: {
+    coach: { walk: 'Sol çubukla ortadaki topa koş', throw: 'Topla: büyük düğmeyi basılı tut, rakibe çek ve bırak', catch: 'Sana top gelirken Tut düğmesine bas', dodge: 'Zıpla ya da kay, toptan kaç' },
     title: 'Yakan Top',
     blue: 'Mavi',
     red: 'Kırmızı',
@@ -2784,6 +2797,7 @@ export default {
     },
   },
   hideseek: {
+    coach: { walk: 'Sol çubukla yürü', main: 'Sağdaki büyük düğme: saklanırken eşyaya dönüş, ararken dokun', look: 'Ekranı sürükle, etrafına bak', sides: 'Eşya olunca kıpırdama. Ararken yerinde durmayan eşyayı ara' },
     title: 'Hangisi Sahte?',
     over: 'Oyun bitti',
     sideWon: 'Takımın kazandı!',

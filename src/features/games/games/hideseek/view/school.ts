@@ -35,7 +35,7 @@ export interface Shared {
 }
 export const sharedOf = (light: string): Shared => ({
   beamAt: { value: Array.from({ length: BEAMS }, () => new THREE.Vector4()) }, beamTo: { value: Array.from({ length: BEAMS }, () => new THREE.Vector3(0, 0, 1)) }, beamTone: { value: Array.from({ length: BEAMS }, () => new THREE.Color('#FFF0D2')) },
-  flick: { value: 1 }, mood: { value: new THREE.Color(light) }, fill: { value: new THREE.Color(0.03, 0.04, 0.062) }, time: { value: 0 },
+  flick: { value: 1 }, mood: { value: new THREE.Color(light) }, fill: { value: new THREE.Color(0.055, 0.072, 0.1) }, time: { value: 0 },
 });
 
 /** Light of the torches on a surface, and how a colour reaches the eye. `beams` = how many are looked at (fewer on an old phone). */

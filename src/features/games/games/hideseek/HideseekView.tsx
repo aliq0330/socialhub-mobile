@@ -20,6 +20,8 @@ import { useParty } from '../../kit/arena/useParty';
 import { MatchTop } from '../../kit/MatchTop';
 import { useTurned } from '../../kit/orientation';
 import { Pop } from '../../kit/Pop';
+import { pressed, pushed, told, type CoachStep } from '../../kit/arena/coach';
+import { useCoach } from '../../kit/arena/useCoach';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
 import { useOptionsRead } from '../../kit/useGameOptions';
 import { useMatchKit } from '../../kit/useMatchKit';
@@ -59,6 +61,9 @@ const createStyles = (t: Theme) => ({
   line: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingVertical: 8 },
   cell: { width: 62, textAlign: 'right' as const, fontVariant: ['tabular-nums' as const] },
 });
+
+/** What the first match teaches. */
+const COACH: readonly CoachStep[] = [{ key: 'walk', done: pushed, hold: 1200 }, { key: 'main', done: pressed(2, BTN.main) }, told('look'), told('sides')];
 
 /** Names of the seats without a person. */
 const BOTS = ['bot1', 'bot2', 'bot3', 'bot4', 'bot5', 'bot6', 'bot7', 'bot8'] as const;
@@ -145,6 +150,7 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
   const out = !!g && seat >= 0 && g.dead[seat] === 1;
   const controls = useControls(seat !== -1 && hud.status === 'play' && !out);
 
+  const coach = useCoach('hideseek', session.id === 'local' && !fitting && (hud.game?.ph === 'hide' || hud.game?.ph === 'seek') && options.hints, COACH, insets.top + 130, 84);
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<HideScene | null>(null);
   const [call, setCall] = useState<{ k: string; text: string; line?: string; color: string; hold: number } | null>(null);
@@ -190,7 +196,7 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
     if (own.m === 1 && v.k - steps.current >= (own.form >= 0 ? 13 : 9)) { steps.current = v.k; audio.play('footstep', { volume: own.form >= 0 ? 0.12 : 0.25, rate: 0.95 + Math.random() * 0.15 }); }
   };
   const live = useRef({ frame, moment, read: controls.read });
-  live.current = { frame, moment, read: controls.read };
+  live.current = { frame, moment, read: () => coach.see(controls.read()) };
 
   // Which side I play on this time.
   const half = g?.half ?? 0;
@@ -216,10 +222,10 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
   const shown = useRef({ order, winners });
   shown.current = { order, winners };
   const onReady = useCallback((s: StageScene) => { scene.current = s as HideScene; if (shown.current.order) scene.current.finale(shown.current.order, shown.current.winners); stage.current?.wake(); }, []);
-  const shape = [options.camera, options.shake, options.marks, options.puff ?? 'white', options.wave ?? 'sun', options.mark ?? 'side', options.sky ?? 'noon', options.turn, motion, trying].map(String).join('|');
+  const shape = [options.shake, options.marks, options.puff ?? 'white', options.wave ?? 'sun', options.mark ?? 'side', options.sky ?? 'noon', options.turn, motion, trying].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [camera, shake, marks, puff, wave, mark, sky, turn, , trying] = shape.split('|') as [string, string, string, string, string, string, string, string, string, string];
-    return buildHideseek(renderer, quality, { camera, shake: shake === 'true', marks: marks === 'true', puff, wave, mark, sky, turn, motion, trying, alone: local },
+    const [shake, marks, puff, wave, mark, sky, turn, , trying] = shape.split('|') as [string, string, string, string, string, string, string, string, string, string];
+    return buildHideseek(renderer, quality, { shake: shake === 'true', marks: marks === 'true', puff, wave, mark, sky, turn, motion, trying, alone: local },
       { frame: (dt, input) => live.current.frame(dt, input), input: () => live.current.read(), moment: (m) => live.current.moment(m) });
   }, [shape, motion, local]);
 
@@ -315,18 +321,19 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
           {g ? (
             <View style={styles.hint} pointerEvents="none" accessibilityLiveRegion="polite">
               <Text variant="bodyStrong" numberOfLines={1} style={options.bigText ? { fontSize: 19, lineHeight: 25 } : null}>{title}</Text>
-              {line ? <Text variant="caption" tone="secondary" numberOfLines={1} style={[{ flexShrink: 1 }, options.bigText ? { fontSize: 15, lineHeight: 20 } : null]}>{line}</Text> : null}
+              {over && line ? <Text variant="caption" tone="secondary" numberOfLines={1} style={[{ flexShrink: 1 }, options.bigText ? { fontSize: 15, lineHeight: 20 } : null]}>{line}</Text> : null}
             </View>
           ) : null}
           <View pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over} /></View>
         </View>
       ) : (
         <View style={styles.top} pointerEvents="box-none">
-          <View style={{ backgroundColor: withAlpha(colors.background, 0.72) }}><MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={clock} /></View>
+          <View><MatchTop float title={title} line={over ? line : null} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={clock} /></View>
           {g ? <View style={styles.sides} pointerEvents="none"><Side g={g} me={seat} name={name} side={0} small={win.width < 360} /><Side g={g} me={seat} name={name} side={1} small={win.width < 360} /></View> : null}
           <View pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over} /></View>
         </View>
       )}
+      {coach.show(over ? null : line, options.bigText)}
       <ArenaWait hud={{ status: hud.status, count: 0, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.hideseek.others')} motion={motion} />
       {g?.ph === 'hide' && mySide === 1 && !over ? (
         <View style={[styles.blind, { bottom: wide ? '8%' : '16%' }]} pointerEvents="none">

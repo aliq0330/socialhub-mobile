@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
+import { zoom } from '../../../kit/arena/zoom';
 import type { Input } from '../../../kit/arena/types';
 import type { PartyScene } from '../../../kit/arena/useParty';
 import { createConfetti } from '../../../kit/stage/confetti';
@@ -29,7 +30,6 @@ export interface BalloonsStyle {
   map: MapId; mode: ModeId;
   /** From the game's store. */
   balloon: BalloonLook; gun: readonly [string, string, string]; sky: SkyLook; burst: readonly string[]; trail: readonly string[] | null;
-  camera: 'near' | 'normal' | 'far';
   /** The ring on the rival a shot would find. */
   guide: boolean; trails: boolean; shake: boolean; motion: boolean;
   crew: readonly AvatarCreatorConfig[]; mine: number;
@@ -314,7 +314,7 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
       const speed = me ? Math.hypot(me.vx, me.vy, me.vz) : 0;
       let wantFov = portrait ? 72 : 58;
       let soft = 1;
-      const reach = { near: 5.4, normal: 7.2, far: 9.8 }[style.camera] + (portrait ? 1.6 : 0);
+      const reach = 6.6 * zoom() + (portrait ? 1.6 : 0);
       const behind = (s: Shown, yaw: number, pitch: number, d: number) => {
         head.set(s.x, s.y + 2.05, s.z);
         const cp = Math.cos(pitch); const [fx_, fy, fz] = [Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp];

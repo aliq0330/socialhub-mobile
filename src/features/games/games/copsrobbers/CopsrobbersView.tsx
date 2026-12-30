@@ -21,13 +21,16 @@ import type { ArenaView } from '../../kit/arena/referee';
 import { useParty } from '../../kit/arena/useParty';
 import { useTurned } from '../../kit/orientation';
 import { Pop } from '../../kit/Pop';
+import { pressed, pushed, told, type CoachStep } from '../../kit/arena/coach';
+import { NameTags, useNameTags } from '../../kit/arena/NameTags';
+import { useCoach } from '../../kit/arena/useCoach';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
 import { useOptionsRead } from '../../kit/useGameOptions';
 import { useMatchKit } from '../../kit/useMatchKit';
 import { personName } from '../../labels';
 import type { GameViewProps } from '../types';
 
-import { AIRS, DAYS, M, SEATS, SEIZED, copsrobbersSim, type Air, type Day } from './engine/sim';
+import { AIRS, BTN, DAYS, M, SEATS, SEIZED, copsrobbersSim, type Air, type Day } from './engine/sim';
 import { skyOf } from './engine/sky';
 import { PLACES } from './engine/town';
 import { TRUCK } from './engine/truck';
@@ -53,23 +56,17 @@ const createStyles = (t: Theme) => ({
   sign: { paddingHorizontal: 26, paddingVertical: 8, borderRadius: 18, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.9), borderWidth: 3, maxWidth: 540 },
   pill: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7, paddingHorizontal: 14, minHeight: 34, borderRadius: 17, backgroundColor: withAlpha(t.colors.background, 0.82), maxWidth: 520 },
   center: { textAlign: 'center' as const },
-  tag: { position: 'absolute' as const, left: 0, top: 0, width: 120, height: 18, marginLeft: -60, marginTop: -18, alignItems: 'center' as const, justifyContent: 'center' as const },
-  tagText: { fontSize: 12, lineHeight: 15, paddingHorizontal: 6, borderRadius: 5, overflow: 'hidden' as const, backgroundColor: withAlpha(t.colors.background, 0.62) },
   table: { alignSelf: 'stretch' as const, borderRadius: t.radius.lg, borderWidth: 1.5, borderColor: t.colors.border, backgroundColor: t.colors.surface, paddingHorizontal: 14, paddingVertical: 6 },
   line: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingVertical: 8 },
   figureCell: { width: 48, textAlign: 'right' as const, fontVariant: ['tabular-nums' as const] },
 });
 
+/** What the first match teaches. */
+const COACH: readonly CoachStep[] = [{ key: 'walk', done: pushed, hold: 1200 }, { key: 'run', done: (i) => (i[2]! & BTN.run) !== 0, hold: 500 }, told('sides', 5500), { key: 'main', done: pressed(2, BTN.main) }];
+
 /** Names of the players the computer plays. */
 const BOTS = ['bot1', 'bot2', 'bot3', 'bot4', 'bot5', 'bot6', 'bot7', 'bot8'] as const;
 const PLACE_NAMES = { kuyumcu: 'placeKuyumcu', bakkal: 'placeBakkal', banka: 'placeBanka', konak: 'placeKonak', pazar: 'placePazar' } as const;
-
-/** Name over a head; the scene tells the place in every picture. */
-function Tag({ i, text, color, places, w, h }: { i: number; text: string; color: string; places: SharedValue<number[]>; w: number; h: number }) {
-  const styles = useStyles(createStyles);
-  const at = useAnimatedStyle(() => { const p = places.value; const on = p[i * 3 + 2] === 1; return { opacity: on ? 1 : 0, transform: [{ translateX: on ? p[i * 3]! * w : -400 }, { translateY: on ? p[i * 3 + 1]! * h : -400 }] }; });
-  return <Animated.View style={[styles.tag, at]} pointerEvents="none"><Text variant="captionStrong" numberOfLines={1} style={[styles.tagText, { color }]}>{text}</Text></Animated.View>;
-}
 
 /** The avatar of every seat; seats without a person get a look of their own. `null` = still asking. */
 function useCrew(ids: readonly (string | null)[], seats: number): AvatarCreatorConfig[] | null {
@@ -116,8 +113,10 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
   const crew = useCrew(useMemo(() => Array.from({ length: SEATS }, (_, i) => session.players[i]?.id ?? null), [session.players]), SEATS);
   const looks = useMemo(() => { const l = [...hud.looks]; if (seat >= 0) { while (l.length <= seat) l.push(''); l[seat] = mineLook; } return l; }, [hud.looks, seat, mineLook]);
 
+  const coach = useCoach('copsrobbers', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + 130);
   const stage = useRef<StageHandle | null>(null);
-  const places = useSharedValue<number[]>([]);
+  const tags = useMemo(() => Array.from({ length: SEATS }, (_, i) => (hud.game === null ? null : { text: name(i), color: i === seat ? colors.text : SIDE_INK[hud.game.side[i] ?? 0] })), [name, seat, colors, hud.game]);
+  const names = useNameTags(tags, { w: win.width, h: win.height, top: insets.top + 50, first: seat });
   const live = useSharedValue<number[]>([]);
   const drawn = useRef(0);
   const [signs] = useState(createSigns);
@@ -129,7 +128,7 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
   const ph = g?.ph;
 
   const moment = ({ v, fresh, tags, map, thunder, flutter }: Moment) => {
-    places.value = tags;
+    names.put(tags);
     // the map needs no sixty pictures a second
     drawn.current += 1;
     if (options.map && drawn.current % 3 === 0) live.value = [...map];
@@ -200,7 +199,7 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
     if (o && o.g && (v.ph === 'play' || v.ph === 'head') && Math.hypot(o.vx, o.vz) > 3) { const fast = Math.hypot(o.vx, o.vz) > 5.6; if (v.k < steps.current) steps.current = v.k; if (v.k - steps.current >= (fast ? 8 : 10)) { steps.current = v.k; audio.play('footstep', { volume: fast ? 0.24 : 0.16, rate: 0.95 + Math.random() * 0.15 }); } }
   };
   const now = useRef({ frame, moment, read: controls.read, looks });
-  now.current = { frame, moment, read: controls.read, looks };
+  now.current = { frame, moment, read: () => coach.see(controls.read()), looks };
 
   const ended = ph === 'end' || ph === 'over';
   const won = !!g && own && g.won.includes(seat);
@@ -213,11 +212,11 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
 
   const day: Day = DAYS[sky.day] ?? 'noon';
   const air: Air = AIRS[sky.air] ?? 'clear';
-  const shape = [options.camera, options.guide, options.prints, options.shake, options.ring ?? 'side', day, air, motion, crew !== null, trying ?? ''].map(String).join('|');
+  const shape = [options.guide, options.prints, options.shake, options.ring ?? 'side', day, air, motion, crew !== null, trying ?? ''].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number; ultra?: boolean }): Promise<StageScene> => {
-    const [camera, guide, prints, shake, ring] = shape.split('|');
+    const [guide, prints, shake, ring] = shape.split('|');
     return buildCopsrobbers(renderer, quality, {
-      crew: crew ?? [], mine: seat, ring: pick(RINGS, ring), camera: camera as 'near', alone: local, guide: guide === 'true', prints: prints === 'true', shake: shake === 'true', motion, day, air, show: trying ?? null,
+      crew: crew ?? [], mine: seat, ring: pick(RINGS, ring), alone: local, guide: guide === 'true', prints: prints === 'true', shake: shake === 'true', motion, day, air, show: trying ?? null,
     }, controls.look, { frame: (dt, input) => now.current.frame(dt, input), input: () => now.current.read(), moment: (m) => now.current.moment(m), looks: () => now.current.looks });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the avatars are fixed once they are known (`shape`)
   }, [shape, motion]);
@@ -255,7 +254,7 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
         {crew && read && turned ? <Stage3D key={shape} ref={stage} build={build} options={options} label={t('arcade.copsrobbers.sceneLabel', { a: g?.loot[0] ?? 0, b: g?.loot[1] ?? 0 })} lively /> : null}
       </View>
       {plays ? <GestureDetector gesture={gaze}><View style={styles.fill} collapsable={false} accessibilityLabel={t('arcade.copsrobbers.lookName')} /></GestureDetector> : null}
-      {options.names && g && !trying ? <View style={styles.fill} pointerEvents="none">{Array.from({ length: SEATS }, (_, i) => <Tag key={i} i={i} text={name(i)} color={SIDE_INK[g.side[i] ?? 0]} places={places} w={win.width} h={win.height} />)}</View> : null}
+      {options.names && g && !trying ? <NameTags tags={tags} places={names.places} w={win.width} h={win.height} /> : null}
 
       {plays ? (
         <View style={[styles.bottom, { paddingBottom: bottom, paddingHorizontal: edge, flexDirection: options.swap ? 'row-reverse' : 'row' }]} pointerEvents="box-none">
@@ -318,6 +317,7 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
           <View style={[styles.sign, { borderColor: won ? colors.warning : colors.text }]} accessibilityLiveRegion="polite"><Text variant="display" style={styles.center}>{title}</Text></View>
         </View>
       ) : null}
+      {coach.show(null)}
       {kit.sheet}
     </View>
   );

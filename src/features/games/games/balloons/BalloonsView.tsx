@@ -24,6 +24,9 @@ import type { ArenaView } from '../../kit/arena/referee';
 import { useParty } from '../../kit/arena/useParty';
 import { useTurned } from '../../kit/orientation';
 import { Pop } from '../../kit/Pop';
+import { pressed, pushed, type CoachStep } from '../../kit/arena/coach';
+import { NameTags, useNameTags } from '../../kit/arena/NameTags';
+import { useCoach } from '../../kit/arena/useCoach';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
 import { useOptionsRead } from '../../kit/useGameOptions';
 import { useMatchKit } from '../../kit/useMatchKit';
@@ -63,8 +66,6 @@ const createStyles = (t: Theme) => ({
   sign: { paddingHorizontal: 26, paddingVertical: 8, borderRadius: 18, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.9), borderWidth: 3, maxWidth: 520 },
   pill: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7, paddingHorizontal: 14, minHeight: 34, borderRadius: 17, backgroundColor: withAlpha(t.colors.background, 0.82), maxWidth: 520 },
   center: { textAlign: 'center' as const },
-  tag: { position: 'absolute' as const, left: 0, top: 0, width: 120, height: 18, marginLeft: -60, marginTop: -18, alignItems: 'center' as const, justifyContent: 'center' as const },
-  tagText: { fontSize: 12, lineHeight: 15, paddingHorizontal: 6, borderRadius: 5, overflow: 'hidden' as const, backgroundColor: withAlpha(t.colors.background, 0.62) },
   finder: { position: 'absolute' as const, left: 0, top: 0, width: 58, height: 58, marginLeft: -29, marginTop: -29, alignItems: 'center' as const, justifyContent: 'center' as const },
   finderDot: { width: 40, height: 40, borderRadius: 20, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.85), borderWidth: 2.5, borderColor: t.colors.warning },
   needle: { position: 'absolute' as const, width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderBottomWidth: 11, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: t.colors.warning, top: -4 },
@@ -76,6 +77,9 @@ const createStyles = (t: Theme) => ({
 
 /** The giant balloon: the colour of the scene (`view/aims.ts`). */
 const GIANT_TONE = '#FF4F7B';
+/** What the first match teaches. */
+const COACH: readonly CoachStep[] = [{ key: 'walk', done: pushed, hold: 1200 }, { key: 'look', done: (i, b) => b !== null && i[2] !== b[2], hold: 250 }, { key: 'fire', done: pressed(4, BTN.fire) }, { key: 'fly', done: pressed(4, BTN.jump) }];
+
 /** Names of the players the computer plays. */
 const BOTS = ['bot1', 'bot2', 'bot3', 'bot4', 'bot5', 'bot6', 'bot7', 'bot8'] as const;
 
@@ -85,13 +89,6 @@ const RUSH = Array.from({ length: 34 }, (_, i) => {
   const p = (r: number, b: number) => `${(Math.sin(b) * r).toFixed(1)} ${(Math.cos(b) * r).toFixed(1)}`;
   return `M${p(near, a)}L${p(150, a - w)}L${p(150, a + w)}Z`; // i18n-ignore: a path
 }).join('');
-
-/** Name over a head; the scene tells the place in every picture. */
-function Tag({ i, text, color, places, w, h }: { i: number; text: string; color: string; places: SharedValue<number[]>; w: number; h: number }) {
-  const styles = useStyles(createStyles);
-  const at = useAnimatedStyle(() => { const p = places.value; const on = p[i * 3 + 2] === 1; return { opacity: on ? 1 : 0, transform: [{ translateX: on ? p[i * 3]! * w : -400 }, { translateY: on ? p[i * 3 + 1]! * h : -400 }] }; });
-  return <Animated.View style={[styles.tag, at]} pointerEvents="none"><Text variant="captionStrong" numberOfLines={1} style={[styles.tagText, { color }]}>{text}</Text></Animated.View>;
-}
 
 /** Balloons of one player as small drops; none and out look different. */
 function Drops({ n, color, size }: { n: number; color: string; size: number }) {
@@ -222,8 +219,10 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
   const controls = useControls(seat !== -1 && hud.status === 'play', options.follow !== 'free', options.turn === 'slow' ? 0.65 : options.turn === 'fast' ? 1.5 : 1);
   const crew = useCrew(useMemo(() => Array.from({ length: SEATS }, (_, i) => session.players[i]?.id ?? null), [session.players]), SEATS);
 
+  const coach = useCoach('balloons', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + 130);
   const stage = useRef<StageHandle | null>(null);
-  const places = useSharedValue<number[]>([]);
+  const tags = useMemo(() => Array.from({ length: SEATS }, (_, i) => (hud.game === null ? null : { text: name(i), color: i === seat ? colors.text : TEAM_INK[hud.game.team[i] ?? 0]! })), [name, seat, colors, hud.game]);
+  const names = useNameTags(tags, { w: win.width, h: win.height, top: insets.top + 50, first: seat });
   const sos = useSharedValue<number[]>([0, 0, 2, 0]);
   const [call, setCall] = useState<{ k: string; text: string; line?: string; color: string; hold: number } | null>(null);
   // gone from the screen, it leaves its place to the hint
@@ -235,7 +234,7 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
   const ph = g?.ph;
 
   const moment = ({ v, fresh, tags, sos: s }: Moment) => {
-    places.value = tags;
+    names.put(tags);
     sos.value = s;
     const o = v.own;
     const near = (x: number, y: number, z: number, far = 45) => (o ? Math.max(0.06, 1 - Math.hypot(x - o.x, y - o.y, z - o.z) / far) : 0.5);
@@ -289,7 +288,7 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
     if (o && o.g && v.ph === 'play' && Math.hypot(o.vx, o.vz) > 3) { if (v.k < steps.current) steps.current = v.k; if (v.k - steps.current >= 9) { steps.current = v.k; audio.play('footstep', { volume: 0.18, rate: 0.95 + Math.random() * 0.15 }); } }
   };
   const now = useRef({ frame, moment, read: controls.read });
-  now.current = { frame, moment, read: controls.read };
+  now.current = { frame, moment, read: () => coach.see(controls.read()) };
 
   const count = ph === 'count' ? g!.t : 0;
   useEffect(() => { if (count > 0) audio.play('tick', { volume: 0.8 }); }, [count, audio]);
@@ -306,13 +305,13 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
     feel(good ? 'good' : 'hit');
   }, [ended]); // eslint-disable-line react-hooks/exhaustive-deps -- once at the end
 
-  const shape = [options.camera, options.guide, options.trails, options.shake, options.balloon ?? 'plain', options.gun ?? 'classic', options.sky ?? 'day', options.burst ?? 'team', options.trail ?? 'none', motion, crew !== null, trying ?? '', map, mode].map(String).join('|');
+  const shape = [options.guide, options.trails, options.shake, options.balloon ?? 'plain', options.gun ?? 'classic', options.sky ?? 'day', options.burst ?? 'team', options.trail ?? 'none', motion, crew !== null, trying ?? '', map, mode].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [camera, guide, trails, shake, balloon, gun, sky, burst, trail, , , tried, place, way] = shape.split('|');
+    const [guide, trails, shake, balloon, gun, sky, burst, trail, , , tried, place, way] = shape.split('|');
     return buildBalloons(renderer, quality, {
       map: place as MapId, mode: way as ModeId,
       balloon: pick(BALLOONS, balloon), gun: pick(GUNS, gun), sky: pick(SKIES, sky), burst: pick(BURSTS, burst), trail: pick(TRAILS, trail),
-      camera: camera as 'near', guide: guide === 'true', trails: trails === 'true', shake: shake === 'true', motion, crew: crew ?? [], mine: seat, show: tried ? (tried as 'balloon') : null,
+      guide: guide === 'true', trails: trails === 'true', shake: shake === 'true', motion, crew: crew ?? [], mine: seat, show: tried ? (tried as 'balloon') : null,
     }, controls.look, { frame: (dt, input) => now.current.frame(dt, input), input: () => now.current.read(), moment: (m) => now.current.moment(m) });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the avatars are fixed once they are known (`shape`)
   }, [shape, motion]);
@@ -371,7 +370,7 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
         {crew && read && turned ? <Stage3D key={shape} ref={stage} build={build} options={options} label={t('arcade.balloons.sceneLabel', { place: t(`arcade.balloons.map_${map}`), a: g ? standing(0) : 4, b: g ? standing(1) : 4 })} onReady={() => stage.current?.wake()} lively /> : null}
       </View>
       {plays ? <GestureDetector gesture={gaze}><View style={styles.fill} collapsable={false} accessibilityLabel={t('arcade.balloons.lookName')} /></GestureDetector> : null}
-      {options.names && g && !trying ? <View style={styles.fill} pointerEvents="none">{Array.from({ length: SEATS }, (_, i) => <Tag key={i} i={i} text={name(i)} color={TEAM_INK[g.team[i] ?? 0]!} places={places} w={win.width} h={win.height} />)}</View> : null}
+      {options.names && g && !trying ? <NameTags tags={tags} places={names.places} w={win.width} h={win.height} /> : null}
       {acts ? <Finder sos={sos} w={win.width} h={win.height} top={top + 78} /> : null}
 
       {acts ? (
@@ -416,8 +415,8 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
       <View style={{ position: 'absolute', left: 0, right: 0, top: top + 54, alignItems: 'center', gap: 6 }} pointerEvents="none">
         <StageNotice error={null} connection={connection} watching={!playing && !over} />
         {g?.goal && !trying && !ended && ph !== 'intro' ? <Goal g={g} wide={wide} /> : null}
-        {hint && !call ? <View style={styles.pill}><Text variant={options.bigText ? 'bodyStrong' : 'captionStrong'} style={styles.center}>{hint}</Text></View> : null}
       </View>
+      {coach.show(call ? null : hint, options.bigText)}
       {trying ? null : <ArenaWait hud={{ status: hud.status, count, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.balloons.others')} motion={motion} />}
 
       {ph === 'intro' && own && !trying ? (

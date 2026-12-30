@@ -5,12 +5,12 @@ export type KorebeSound = 'tap' | 'tick' | 'bad' | 'win' | 'lose' | 'cheer' | 'b
 export const korebeKit: KitSpec<KorebeSound> = {
   id: 'korebe',
   is3d: true,
+  zoom: true,
   without: ['speed', 'confirm'],
   options: [
     { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'wide' },
     { key: 'figure', kind: 'choice', options: ['girl', 'boy'], default: 'girl' },
     { key: 'hour', kind: 'choice', options: ['day', 'night'], default: 'day' },
-    { key: 'camera', kind: 'choice', options: ['wide', 'near'], default: 'wide' },
     { key: 'blindfold', kind: 'choice', options: ['dark', 'normal', 'light'], default: 'normal' },
     { key: 'run', kind: 'choice', options: ['hold', 'toggle'], default: 'hold' },
     { key: 'stick', kind: 'choice', options: ['free', 'fixed'], default: 'free' },
