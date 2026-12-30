@@ -27,6 +27,7 @@ const createStyles = (t: Theme) => ({
   meterMark: { position: 'absolute' as const, top: 0, bottom: 0, width: 1.5, backgroundColor: t.colors.hudLine },
   cue: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, borderRadius: t.radius.pill, backgroundColor: t.colors.hud },
   cueText: { color: t.colors.warning, fontSize: 22, lineHeight: 28, ...displayText(t) },
+  cueSmall: { fontSize: 18, lineHeight: 23 },
   count: { color: t.colors.onHud, fontSize: 132, lineHeight: 144, paddingHorizontal: 24, ...displayText(t), textShadowColor: withAlpha(t.colors.primary, 0.8), textShadowRadius: 26 },
   go: { color: t.colors.primary, fontSize: 92, lineHeight: 104 },
 });
@@ -94,11 +95,11 @@ export const TurboMeter = memo(function TurboMeter({ width }: { width: number })
 });
 
 /** What to do now. */
-export const RideCue = memo(function RideCue() {
+export const RideCue = memo(function RideCue({ small = false }: { small?: boolean }) {
   const styles = useStyles(createStyles);
   const { cue } = useHudPart((x) => ({ cue: x.cue }));
   if (!cue) return null;
-  return <View style={styles.cue} pointerEvents="none" accessibilityLiveRegion="polite"><Text style={styles.cueText}>{CUE_LABEL[cue]}</Text></View>;
+  return <View style={styles.cue} pointerEvents="none" accessibilityLiveRegion="polite"><Text style={[styles.cueText, small && styles.cueSmall]} numberOfLines={1}>{CUE_LABEL[cue]}</Text></View>;
 });
 
 /** 3, 2, 1, off! */

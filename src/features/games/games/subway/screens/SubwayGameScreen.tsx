@@ -182,12 +182,12 @@ export function SubwayGameScreen() {
               </Pressable>
             </View>
           </View>
-          <RideWay />
+          <View style={wide ? { alignSelf: 'center', width: Math.min(320, width * 0.4) } : null}><RideWay /></View>
         </View>
       ) : null}
       {riding && !paused ? (
         <>
-          <View style={[styles.centre, { top: wide ? 84 : insets.top + 128 }]} pointerEvents="none"><RideCue /></View>
+          <View style={[styles.centre, wide ? { top: head + 8, left: 118 + edge, right: width / 2 + 52 } : { top: insets.top + 122 }]} pointerEvents="none"><RideCue small={wide} /></View>
           <View style={[styles.centre, { top: height * (wide ? 0.2 : 0.26) }]} pointerEvents="none"><RideCount still={still} /></View>
           <View style={[styles.bottom, { paddingBottom: insets.bottom + (wide ? 6 : 14), paddingHorizontal: SIDE_PADDING + edge }]} pointerEvents="box-none">
             <View style={{ alignItems: 'flex-end' }}><TurboMeter width={hudWidth} /></View>
