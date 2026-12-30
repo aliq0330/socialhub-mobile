@@ -537,6 +537,7 @@ export default {
     avgWait_other: 'About {{count}} s wait',
     noWait: 'Starts as soon as a rival is found',
     people: '{{range}} players',
+    rewards: 'What you win',
     phone: 'Play on your phone',
     all: 'All',
     tileSubway: 'Wind Couriers',

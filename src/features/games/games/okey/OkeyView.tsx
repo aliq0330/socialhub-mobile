@@ -5,6 +5,7 @@ import { Sheet } from '@/shared/components';
 
 import { RoomChat } from '../../components/RoomChat';
 import { useRoomChat } from '../../hooks/gameQueries';
+import { TurnHint } from '../../kit/TurnHint';
 import { useTurned } from '../../kit/orientation';
 import { personName } from '../../labels';
 import type { GameViewProps } from '../types';
@@ -85,6 +86,7 @@ export function OkeyView({ snapshot, session, me, playing, offset, act, onLeave,
         onNext={() => send('next')} onBack={me !== null && v.asleep.includes(me) ? () => send('back') : null}
         onLeave={() => onLeave?.()} onChat={() => setChatting(true)}
       />
+      {fitting ? null : <TurnHint />}
       {online ? (
         <Sheet visible={chatting} title={t('okey.chat.title')} onClose={() => setChatting(false)} dim={false}>
           <RoomChat roomId={snapshot.room.id} quick={sentence(t)} />

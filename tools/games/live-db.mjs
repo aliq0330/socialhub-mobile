@@ -35,7 +35,7 @@ export async function liveDb(database, port, functions = {}) {
     if (req.method !== 'GET' || !/^[a-z_]+$/.test(name)) return Response.json([]);
     const asked = u.searchParams.get('select') ?? '*';
     // `a`, `name:a`, `name:a->>key`
-    const columns = /^[a-z_0-9, :>-]+$/.test(asked) ? asked.split(',').map((c) => c.trim().replace(/^([a-z_0-9]+):([a-z_0-9]+)(?:->>([a-z_0-9]+))?$/, (_, as, from, key) => `${from}${key ? `->>'${key}'` : ''} as ${as}`)).join(', ') : '*';
+    const columns = /^[a-zA-Z_0-9, :>-]+$/.test(asked) ? asked.split(',').map((c) => c.trim().replace(/^([a-z_0-9]+):([a-z_0-9]+)(?:->>([a-zA-Z_0-9]+))?$/, (_, as, from, key) => `${from}${key ? `->>'${key}'` : ''} as ${as}`)).join(', ') : '*';
     const where = [...u.searchParams].filter(([k, v]) => /^[a-z_]+$/.test(k) && /^(eq\.|in\.\()/.test(v)).map(([k, v]) => (v.startsWith('eq.') ? `x.${k}::text = ${lit(v.slice(3))}` : `x.${k}::text in (${v.slice(4, -1).split(',').map((o) => lit(o.replace(/^"|"$/g, ''))).join(',')})`));
     const { out, err } = await db().sql(`begin; set local role authenticated; do $c$ begin perform set_config('request.jwt.claim.sub', '${uid ?? ''}', true); end $c$; select coalesce(jsonb_agg(x), '[]') from (select ${columns} from public.${name} x ${where.length ? `where ${where.join(' and ')}` : ''} limit 50) x; commit;`);
     const list = errCode(err) ? [] : rows(out);

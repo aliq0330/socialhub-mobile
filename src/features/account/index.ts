@@ -1,5 +1,6 @@
 import { withModuleGate, type FeatureModule } from '@/core/modules';
 
+import { FirstSteps } from './components/FirstSteps';
 import { AccountSettingsSection, NotificationSettingsSection, PrivacySettingsRow, SignOutSection } from './components/SettingsSections';
 import { ProfileLinksSection, ProfileSection } from './components/ProfileSection';
 import { manifest } from './manifest';
@@ -24,6 +25,7 @@ export const accountModule: FeatureModule = {
       { id: 'account.profile', order: 0, component: ProfileSection },
       { id: 'account.links', order: 20, component: ProfileLinksSection },
     ],
+    homeSections: [{ id: 'account.first-steps', order: 1, component: FirstSteps }],
     settingsHeader: [{ id: 'account.settings', order: 0, component: AccountSettingsSection }],
     settingsSections: [{ id: 'account.notifications', order: 5, component: NotificationSettingsSection }],
     settingsLinks: [{ id: 'account.privacy', order: 10, component: PrivacySettingsRow }],

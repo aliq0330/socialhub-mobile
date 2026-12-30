@@ -23,6 +23,7 @@ import { gameTexts, headlineText, personName } from '../labels';
 import type { BotLevel } from '../referee/types';
 
 import { pickBots } from './bots';
+import { useMarkPlayed } from '../hooks/played';
 import { useLocalMatch, type LocalSetup } from './useLocalMatch';
 
 const createStyles = (t: Theme) => ({
@@ -42,7 +43,7 @@ const MOST = 7;
 export function PracticeScreen({ gameId, atOnce = false }: { gameId: string; atOnce?: boolean }) {
   const manifest = GAME_MANIFESTS.find((m) => m.id === gameId && m.referee && !m.onlineOnly);
   const t = useT();
-  if (!manifest) return <Screen><EmptyState icon="gamepad" title={t('games.detail.notFound')} actionLabel={t('games.results.backToGames')} onAction={() => router.dismissTo(ROUTES.games)} /></Screen>;
+  if (!manifest) return <Screen><Stack.Screen options={{ title: t('games.results.backToGames') }} /><EmptyState icon="gamepad" title={t('games.detail.notFound')} actionLabel={t('games.results.backToGames')} onAction={() => router.dismissTo(ROUTES.games)} /></Screen>;
   return (
     <>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
@@ -92,6 +93,8 @@ function Practice({ gameId, min, max, turns, atOnce }: { gameId: string; min: nu
     if (!running) return out();
     confirmAction({ title: t('games.play.leave'), message: t('arcade.kit.leavePractice'), confirmLabel: t('games.play.leave'), cancelLabel: t('common.shared.cancel'), destructive: true, onConfirm: out });
   };
+
+  useMarkPlayed(setup !== null);
 
   if (setup && snapshot?.session && module && (running || finale)) {
     return (

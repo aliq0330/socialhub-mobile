@@ -1,5 +1,8 @@
 export default {
   kit: {
+    turnTitle: 'Turn your phone on its side',
+    turnText: 'This table is made for a phone on its side: the tiles get bigger and the buttons find their place.',
+    turnAnyway: 'Carry on like this',
     settings: 'Game settings',
     groupGame: 'This game',
     groupSound: 'Sound and vibration',

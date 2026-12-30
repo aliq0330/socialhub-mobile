@@ -261,3 +261,9 @@ players. Tests: `__tests__/avatars.test.ts` (config, texts, the files themselves
 Phone (Expo Go iOS and Android: load time, memory with 2 textures + 52 joints x several players, fps), the live Supabase save of a
 schema-4 document (with `top` and `face`), the face shader and run-time morph targets on expo-gl (only desktop WebGL was used; a failing
 shader would show as a missing avatar), the knit texture on a phone (mipmaps of a repeating JPEG under expo-gl; it may shimmer), the garment on a phone (skinned meshes double the skinning cost of one avatar; not measured), licence of the Meshy output and clips (see `assets/avatars/THIRD_PARTY.md`), sitting height on every seat of every venue.
+
+## Round portraits (2026-12-30)
+Everybody without a photo is shown by their own avatar in lists, rooms and games. The phone does not draw 3D for it: `engine/portrait.ts` names the flat layers (face model in its skin tone, top, hair
+tinted in the hair's two colours) and `src/shared/components/Portrait.tsx` lays them over each other. The layers (`assets/avatars/portraits/`, about 1 MB together, one online pack) are drawn from the same
+models by `tools/avatars/pictures/portraits.mjs`. Not in them: the fine face settings (eye colour, brows, lips) and wings. `core/faces` asks for the avatars of the people on a page together.
+After a new face, top, hairstyle or helmet: `node tools/avatars/pictures/portraits.mjs <id>`, then `node tools/packs.mjs`; `portrait.test.ts` fails when a layer is missing.

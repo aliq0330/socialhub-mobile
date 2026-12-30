@@ -31,7 +31,8 @@ garments are asked from the live server, which does not have them, and the plain
 
 ## A new or changed garment
 1. Its files into `assets/avatars/clothes/` and its line in the registry (the tools do both), each file under 700 KB (tested).
-2. `node tools/packs.mjs` (also run by `npm install`), `node tools/avatars/pictures/make.mjs`.
+2. `node tools/packs.mjs` (also run by `npm install`), `node tools/avatars/pictures/make.mjs`. A top, a hairstyle, a helmet, a face or a body also needs its layer of the round portraits:
+   `node tools/avatars/pictures/portraits.mjs <its id>` before `tools/packs.mjs` (tested: `portrait.test.ts`).
 3. `npm test`: the hashes in the list are compared with the files. Nothing else to do: the merge deploys the files and then the app.
 
 ## Limits and what is not verified

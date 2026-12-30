@@ -42,10 +42,10 @@ export const typography: Record<TypographyVariant, TextStyle> = {
   title: { fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -1.4 },
   heading: { fontSize: 19, lineHeight: 25, fontWeight: '700', letterSpacing: -0.6 },
   subheading: { fontSize: 16, lineHeight: 21, fontWeight: '700', letterSpacing: -0.4 },
-  body: { fontSize: 14, lineHeight: 21, fontWeight: '400' },
-  bodyStrong: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
-  caption: { fontSize: 12, lineHeight: 17, fontWeight: '400' },
-  captionStrong: { fontSize: 12, lineHeight: 17, fontWeight: '700' },
+  body: { fontSize: 15, lineHeight: 22, fontWeight: '400' },
+  bodyStrong: { fontSize: 15, lineHeight: 21, fontWeight: '600' },
+  caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  captionStrong: { fontSize: 13, lineHeight: 18, fontWeight: '700' },
   overline: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
 };
 

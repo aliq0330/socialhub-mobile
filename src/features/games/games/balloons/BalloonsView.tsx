@@ -425,7 +425,7 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
       {trying ? null : <ArenaWait hud={{ status: hud.status, count, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.balloons.others')} motion={motion} />}
 
       {ph === 'intro' && own && !trying ? (
-        <View style={[styles.over, { bottom: bottom + (wide ? 12 : 60) }]} pointerEvents="none">
+        <View style={[styles.over, { bottom: bottom + (wide ? 12 : 236) }]} pointerEvents="none">
           <View style={[styles.sign, { borderColor: TEAMS[team] }]}>
             <Text variant="heading" style={{ color: TEAM_INK[team] }}>{t(team === 0 ? 'arcade.balloons.youYellow' : 'arcade.balloons.youPurple')}</Text>
             <Text variant="bodyStrong" style={styles.center}>{`${t(`arcade.balloons.mode_${g.mode}`)} · ${t(`arcade.balloons.map_${g.map}`)}`}</Text>

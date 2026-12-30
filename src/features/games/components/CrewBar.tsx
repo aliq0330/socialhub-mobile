@@ -24,8 +24,11 @@ const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, gap: 8 },
 });
 
-/** The group at the top of the Games page: everybody as their own avatar, what the group is doing, and the way to its page. Nothing where the server has no groups. */
-export function CrewBar() {
+/**
+ * The group on the Games page: everybody as their own avatar, what the group is doing, and the way to its page. `waiting` is a group I am in or was invited to (above the games),
+ * `start` the card that makes one (below them). Nothing where the server has no groups.
+ */
+export function CrewBar({ part }: { part: 'waiting' | 'start' }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -36,6 +39,7 @@ export function CrewBar() {
   const open = () => router.push(ROUTES.gameGroup());
   const start = async () => { if (await act({ type: 'create' })) open(); };
   const invite = invites[0];
+  if ((part === 'waiting') !== !!(crew || invite)) return null;
   if (crew) {
     const line = crew.searching ? t('games.group.searching') : crew.gameId ? gameName(crew.gameId) : t('games.group.noGame');
     return (

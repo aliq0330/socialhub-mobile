@@ -1,9 +1,15 @@
 import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
+import { router } from 'expo-router';
+
+import { ROUTES } from '@/core/config';
+import { FIRST_STEPS_EXTENSION, type FirstStep } from '@/core/firstSteps';
+import { translate } from '@/core/i18n';
 import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
 
 import { AvatarStage } from './components/AvatarStage';
 import { PublicAvatarSection } from './components/PublicAvatarSection';
 import { AvatarCreatorScreen as AvatarCreatorScreenBase } from './creator3d/screens/AvatarCreatorScreen';
+import { useMyCreatorAvatar as useMine } from './creator3d/hooks/creatorQueries';
 import { installFaceLoader } from './creator3d/services/faceService';
 import { manifest } from './manifest';
 import { MyPairBadge, PairBadge } from './pair/components/PairBadge';
@@ -14,13 +20,20 @@ installFaceLoader();
 const publicProfileSection: PublicProfileSection = { id: 'avatar.preview', order: 10, area: 'hero', component: withSectionGate(manifest.id, PublicAvatarSection) };
 const publicPairBadge: PublicProfileSection = { id: 'avatar.pair', order: 10, area: 'badge', component: withSectionGate(manifest.id, PairBadge) };
 
+/** Whether I have an avatar of my own; null while that is not known. */
+function useHasAvatar(): boolean | null {
+  const mine = useMine();
+  return mine.isSuccess ? mine.data !== null : null;
+}
+const firstAvatar: FirstStep = { id: 'avatar.first', order: 10, icon: 'shirt', title: () => translate('home.firstSteps.avatar'), text: () => translate('home.firstSteps.avatarText'), useDone: useHasAvatar, open: () => router.push(ROUTES.avatarCreator) };
+
 export const avatarModule: FeatureModule = {
   manifest,
   contributions: {
     profileHero: [{ id: 'avatar.stage', order: 0, component: withSectionGate(manifest.id, AvatarStage) }],
     profileBadges: [{ id: 'avatar.pair', order: 0, component: withSectionGate(manifest.id, MyPairBadge) }],
   },
-  extensions: { [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection, publicPairBadge] },
+  extensions: { [FIRST_STEPS_EXTENSION]: [firstAvatar], [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection, publicPairBadge] },
 };
 
 // For route files (which import through `@/features`) and other modules.

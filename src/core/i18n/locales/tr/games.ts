@@ -537,6 +537,7 @@ export default {
     avgWait_other: 'Ortalama {{count}} sn bekleme',
     noWait: 'Rakip bulunur bulunmaz başlar',
     people: '{{range}} kişi',
+    rewards: 'Kazandıkların',
     phone: 'Telefonda oyna',
     all: 'Tümü',
     tileSubway: 'Rüzgâr Kuryeleri',
