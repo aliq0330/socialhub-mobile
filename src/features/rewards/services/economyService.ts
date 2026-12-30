@@ -50,6 +50,8 @@ export interface EconomyService {
   sendGift(recipient: string, giftId: string, requestId: string, note: string | null): Promise<ServiceResult<{ replayed: boolean; balance: number }>>;
   /** The same gift with a card in a chat both are in (docs/CHAT-GAMES.md); `requestId` is also the id of the message. */
   sendGiftInChat(conversationId: string, recipient: string, giftId: string, requestId: string, note: string | null, words: string): Promise<ServiceResult<{ replayed: boolean; balance: number }>>;
+  /** A row of the same gift to somebody in the same game room: `total` is how many it is by now, and only the new ones are paid (docs/MATCH-TALK.md). */
+  sendGiftInRoom(roomId: string, recipient: string, giftId: string, total: number, requestId: string): Promise<ServiceResult<{ total: number; balance: number }>>;
   chatGift(messageId: string): Promise<ChatGift>;
   markGiftsSeen(): Promise<ServiceResult<void>>;
   acceptGift(senderId: string, giftRequestId: string): Promise<ServiceResult<void>>;
@@ -140,6 +142,11 @@ export class SupabaseEconomyService implements EconomyService {
     this.act('gift_send', { recipient, gift: giftId, request: requestId, note }, mapGiftSent);
   sendGiftInChat = (conversationId: string, recipient: string, giftId: string, requestId: string, note: string | null, words: string) =>
     this.act('chat_gift_send', { cid: conversationId, recipient, gift: giftId, request: requestId, note, words }, mapGiftSent);
+  sendGiftInRoom = (roomId: string, recipient: string, giftId: string, total: number, requestId: string) =>
+    this.act('game_gift_send', { room: roomId, recipient, gift: giftId, total, request: requestId }, (raw) => {
+      const r = (raw && typeof raw === 'object' ? raw : {}) as { total?: unknown; balance?: unknown };
+      return { total: typeof r.total === 'number' ? r.total : total, balance: typeof r.balance === 'number' ? r.balance : 0 };
+    });
   chatGift = (messageId: string) => this.read('chat_gift_state', { message: messageId }, mapChatGift);
   markGiftsSeen = () => this.act('gift_mark_seen', undefined, () => undefined);
   acceptGift = (senderId: string, giftRequestId: string) => this.act('gift_accept', { sender: senderId, gift_request: giftRequestId }, () => undefined);

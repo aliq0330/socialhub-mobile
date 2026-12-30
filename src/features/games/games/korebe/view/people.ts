@@ -9,14 +9,15 @@ import { FLAG, SPEED, type SeenMan } from '../engine/sim';
 
 import { PACE } from './pace';
 import { BANDS } from '../skins';
+import { SEAT_COLORS } from '../skins';
+
+export { SEAT_COLORS };
 
 const FILES = {
   girl: { model: packed('korebe', 'girl.glb'), low: packed('korebe', 'girl_low.glb'), skin: packed('korebe', 'girl.jpg'), dye: packed('korebe', 'girl_dye.jpg'), clips: packed('korebe', 'girl_clips.glb') },
   boy: { model: packed('korebe', 'boy.glb'), low: packed('korebe', 'boy_low.glb'), skin: packed('korebe', 'boy.jpg'), dye: packed('korebe', 'boy_dye.jpg'), clips: packed('korebe', 'boy_clips.glb') },
 };
 type Kind = keyof typeof FILES;
-/** Each seat's colour: its clothes, its ring on the floor, its name. Seven that stay apart from each other, also in the evening light. */
-export const SEAT_COLORS = ['#D8344A', '#3F7BFF', '#12B5A6', '#F08A1D', '#A45BE8', '#63B53A', '#F26FB2'] as const;
 
 const ARMS = /(Shoulder|Arm|ForeArm|Hand)/;
 const LOOPS = ['Idle', 'Alert', 'Walk', 'Run', 'Sneak', 'Crouch', 'Laugh', 'Cheer', 'Shock', 'Shame', 'BlindIdle', 'BlindWalk', 'BlindRun', 'Listen', 'Dance1', 'Dance2', 'Dance3'] as const; // i18n-ignore: clip names

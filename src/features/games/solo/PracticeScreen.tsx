@@ -16,6 +16,7 @@ import { GAME_MANIFESTS, defaultSettings } from '../engine/catalog';
 import { formatClock } from '../engine/sync';
 import type { Person } from '../engine/types';
 import { gameLook } from '../games/looks';
+import { MatchDesk } from '../kit/talk/MatchDesk';
 import { gameRegistry } from '../games/registry';
 import { headline } from '../engine/headline';
 import { gameTexts, headlineText, personName } from '../labels';
@@ -96,7 +97,11 @@ function Practice({ gameId, min, max, turns, atOnce }: { gameId: string; min: nu
   useMarkPlayed(setup !== null);
 
   if (setup && snapshot?.session && module && (running || finale)) {
-    return <module.View snapshot={snapshot} session={snapshot.session} me={me.id} playing={running} offset={offset} act={act} pending={false} onLeave={leave} />;
+    return (
+      <MatchDesk gameId={gameId} roomId={null} me={me.id} session={snapshot.session} people={[]} playing scores={module.scores} chat={false}>
+        <module.View snapshot={snapshot} session={snapshot.session} me={me.id} playing={running} offset={offset} act={act} pending={false} onLeave={leave} />
+      </MatchDesk>
+    );
   }
 
   if (setup && snapshot?.session && module) {

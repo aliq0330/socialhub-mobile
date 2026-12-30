@@ -8,8 +8,10 @@ import type { RoomSnapshot } from '../../../engine/types';
 import { personName } from '../../../labels';
 import type { View as Match } from '../engine/engine';
 import { isSpare, isStrike, mark, points, totals } from '../engine/score';
+import { SHOES } from '../skins';
 
-export const SHOES = ['#2BE0F5', '#FF5FA8', '#FFD04A', '#5CF0A8', '#B48CFF', '#FF8A4A'] as const; // i18n-ignore: colours
+export { SHOES };
+
 
 /** One row of the hall's score sheet: small boxes for the balls, the running total below. `live` marks the frame that is played. */
 export function SheetRow({ frames, color, live, compact }: { frames: readonly (readonly number[])[]; color: string; live: number; compact?: boolean }) {

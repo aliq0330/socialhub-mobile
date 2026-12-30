@@ -39,3 +39,5 @@ export const PINS: Readonly<Record<string, PinSkin>> = {
   neon: { body: '#2A1B5E', band: '#2BF0E0', neck: '#3D2A80', glow: '#160A4A' },
   gold: { body: '#F2BE3A', band: '#9C1A2E', neck: '#FFE08A', metal: 0.85 },
 };
+
+export const SHOES = ['#2BE0F5', '#FF5FA8', '#FFD04A', '#5CF0A8', '#B48CFF', '#FF8A4A'] as const; // i18n-ignore: colours

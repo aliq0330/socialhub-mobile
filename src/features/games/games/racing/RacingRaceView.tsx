@@ -11,6 +11,7 @@ import { confirmAction } from '@/shared/utils/dialog';
 
 import { racingStandings, racingView } from './room';
 import { raceSecond } from '../subway/room';
+import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { DRIVER_STATUS_LABEL, personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
 import { gamesService } from '../../services';
@@ -344,6 +345,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
             <OrientationToggle landscape={prefs.landscape} onChange={(landscape) => setPrefs({ landscape })} style={styles.round} />
             <CameraToggle mode={prefs.camera} onChange={(camera) => setPrefs({ camera })} style={styles.round} />
             <SoundToggle on={prefs.sound} onChange={(sound) => setPrefs({ sound })} style={styles.round} />
+            <DeskButtons />
           </View>
           {status === 'ready' && setup ? (
             <View pointerEvents="none">

@@ -56,7 +56,7 @@ Ekran kenar boşluğu 16, öğe aralığı 12. Köşe: 10 çip/rozet · 14 simge
 - Yatay `Chip` satırı ekran kenarına taşar (`marginHorizontal: -screenPadding` + içeride aynı boşluk). İçeriği uzayabilen `Sheet`: `scroll`.
 - Alta sabit yazı kutusu klavye açıkken alt güvenli boşluğu eklemez (`KeyboardScreen` içinde `useKeyboardOpen`).
 
-## Birlik kuralları (2026-12-30, bölüm 10id)
+## Birlik kuralları (2026-12-30, bölüm 10ie)
 - **Sayfa başlığı tek boy:** geri düğmesi olan her sayfada `heading` (19); büyük `title` yalnız sekme sayfalarında (Oyunlar, Mesajlar).
 - **Seçili olan limon yeşilidir** (`primary` / `onPrimary`): `Chip`, `Segmented`, `Tabs` aynı. Bir oyunun kendi renkleri (`GameLookProvider`) bunu kendi vurgu rengiyle değiştirir.
 - **Sayfanın "ekle / oluştur" düğmesi** sağ üstte `IconButton variant="solid"`; ana sayfada resmin üstünde olduğu için `glass`.

@@ -203,6 +203,7 @@ export async function handle(req: Request, env: Env, http: typeof fetch = fetch,
     }
     let step: unknown = null;
     let error: string | null = null;
+    let talk: unknown;
     if (o.duplicate === true) error = 'duplicate';
     else if (!o.session) error = action === null ? null : 'not_in_progress';
     else {
@@ -210,6 +211,7 @@ export async function handle(req: Request, env: Env, http: typeof fetch = fetch,
       const out = judge(o.game_id, o.match, action === null ? null : { actor: user.id, action }, { now: Number(o.now_ms), rand, report: said });
       step = out.step;
       error = out.error;
+      talk = out.talk;
     }
     const done = await rpc(env, http, 'referee_commit', {
       p_user: user.id, p_room: room, p_session: o.session ?? null, p_version: o.version ?? null,
@@ -221,6 +223,8 @@ export async function handle(req: Request, env: Env, http: typeof fetch = fetch,
       await new Promise((r) => setTimeout(r, 15 + rand() * 40 * (attempt + 1)));
       continue;
     }
+    // What is written goes only to those who may hear its writer; a word that is lost comes again with the next move.
+    if (talk !== undefined) await rpc(env, http, 'game_talk_set', { p_room: room, p_session: o.session, p_talk: talk });
     return reply(200, { ok: error === null, error, state: d.state ?? null });
   }
   return reply(409, { error: 'server_busy' });

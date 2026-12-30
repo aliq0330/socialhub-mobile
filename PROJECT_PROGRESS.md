@@ -61,6 +61,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | **NIGHTFALL: duruş, silah tutuşu, buton düzeni (bölüm 10dp)** | Dönen/bükülen gövde ve incelen bilek giderildi; tutuş yeniden ölçüldü; oyuncunun düzenlediği buton ekranı (yer, boyut, saydamlık, 3 kayıt, hazır düzenler) | **REVIEW** | `CODE_COMPLETE` + `WEB_TESTED`; telefonda denenmedi |
 | **NIGHTFALL: iki yeni harita (bölüm 10dm)** | Kızıl Pazar (çöl kasabası) ve Buzul Üssü (karlı üs): Poly Haven CC0 modelleri, önceden hesaplanmış ışık, menüde ve odada harita seçimi | **REVIEW** (2026-12-22, dal `claude/elegant-hamilton-6uj2vo`, PR açılmadı) — `CODE_COMPLETE` + `WEB_TESTED` | Yeni haritalar çevrimiçi sunucuda ancak birleştirmeden sonra açılır. **Telefonda denenmedi.** `docs/NIGHTFALL.md` §2 |
 | **NIGHTFALL mavi saat (bölüm 10ct)** | Önceden hesaplanmış ışık, gökyüzü, parlama, 4 Meshy askeri, eldivenli kollar, vuruş/hasar hissi, titreşim, ses tasarımı ve müzik, canlı menü sahnesi | **REVIEW** (dal `claude/laughing-euler-85fl54`; sahibin birleştirme onayı var) | `WEB_TESTED` (masaüstü, yazılım WebGL). **Telefonda denenmedi.** `docs/NIGHTFALL.md` |
+| **Maçta skor tabelası, yazılı sohbet, profil kartı ve seri hediye (bölüm 10id)** | 36 oyunda oyunun görünüşünde tabela; iki satır akan sohbet (takım oyunlarında yalnız takım); isme dokununca kart, mesaj, seri hediye | **REVIEW** (2026-12-30; sahibin birleştirme onayı var) | `BACKEND_CONNECTED` + `REALTIME_CONNECTED` (yerelde üç sanal telefon). **Telefonda denenmedi.** `docs/MATCH-TALK.md` |
 
 Faz 4 ile birlikte birleşen ek işler: PR #6 (CI/deploy boru hattı, CLAUDE.md), PR #7 / #8 (boru hattı düzeltmeleri), PR #9 (deneysel 3D karakter laboratuvarı).
 Bunlar faz değil, altyapı/deney olarak aşağıda izlenir.
@@ -2661,7 +2662,15 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Yük (bu makine):** sabit üç görünümde 58-61 → 101-104 çizim, 147-153 bin → 242-248 bin üçgen, ekran kartsız süre yaklaşık 3 kat.
 - **Durum:** `CODE_COMPLETE`, `WEB_TESTED` (akşam, öğle, gece; açık, yağmur, kar, sis). **Denenmedi:** telefon (fps, ısınma, expo-gl'de derinlik resmi).
 
-## 10id. Arayüz elden geçirme: gerçek yüzler, sade sayfalar, ilk adımlar (2026-12-30, dal `claude/ecstatic-goodall-kyi3uq`, sahibin isteği ve birleştirme onayı: "Hepsini yapa yapa git ve bitirdiğinde hepsi en kötüsü 9.5/10 olsun bitirince merge et ve kusursuzca yap")
+## 10id. Maçın üstünde: skor tabelası, yazılı sohbet, profil kartı, seri hediye (2026-12-30, dal `claude/zealous-keller-rs6txz`, sahibin isteği: "Oyunlarda skor tabelası olsun oyun tasarımına uygun olarak", "sohbetten veya tabeladan birinin ismine … tıklayınca onun profil kartı görünsün … seri hediye gönderilebilsin", "lobide yazılı sohbet herkesle maç içinde kendi takımınla"; seçimi: "A gibi olsun ama joystick kapatmasın yazılar ve en fazla iki satır … profil kartı b gibi olsun"; birleştirme onayı: "bitirince merge et")
+- **Tabela:** 36 oyunun kendi `score.ts` dosyası, oyunun renk ve yazısıyla on ayrı çerçeve. Okey, Racing ve Rüzgâr Kuryeleri'nin kendi tabelaları duruyor. King'in eski el listesi tabelaya geçti.
+- **Sohbet:** resmin üstünde en çok iki satır, 6,5 saniye; joystick bölgesine inmiyor (testli); düğmeyle ya da dokununca tamamı açılıyor. Kimin okuyacağına sunucu karar veriyor (sesle aynı kural).
+- **Kart ve hediye:** sohbet, tabela, lobi listesi ve bekleme odasındaki isimden açılıyor. Hediyede sınır yok, jeton bir kez düşüyor, odadaki herkes seriyi görüyor.
+- **Veritabanı:** `20270311000000_match_talk.sql` (geri alma ve doğrulama betiğiyle).
+- **Test:** `npm test`, tip denetimi, lint (0 hata), çeviri denetimi; `local_match_talk.py` 48/48; `tools/live/match-talk.mjs` üç sanal telefon.
+- **Doğrulanmayan:** gerçek telefon, yan tutuşta klavye, gerçek maçta kalabalık sohbet.
+
+## 10ie. Arayüz elden geçirme: gerçek yüzler, sade sayfalar, ilk adımlar (2026-12-30, dal `claude/ecstatic-goodall-kyi3uq`, sahibin isteği ve birleştirme onayı: "Hepsini yapa yapa git ve bitirdiğinde hepsi en kötüsü 9.5/10 olsun bitirince merge et ve kusursuzca yap")
 - **Profil resimleri:** fotoğrafı olmayan herkes listelerde, odalarda ve oyunlarda kendi avatarıyla görünür (yüz, ten, saç ve rengi, üst giysi). 307 düz katman, yaklaşık 1 MB, tek paket; telefonda 3D çizilmez. Eski iki ortak resim silindi.
 - **Oyunlar sayfası:** önce oyunlar; hızlı eşleşme altta, ödül ve mağaza tek başlıkta en altta; arama üst sıraya taşındı.
 - **İlk adımlar:** yeni gelene ana sayfada üç adım (avatar, oyun, arkadaş); sıradaki adım yanar, bitince ya da kapatılınca kart gider. Kart dururken açık evler ve yaklaşan etkinlikler bekler. "Oynadı mı" bilgisi biten maçlardan ve bu telefonda bilgisayara karşı oynanandan gelir.
@@ -2670,14 +2679,20 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Okey (yalnız web sitesi, dik telefon):** tarayıcı telefonu çeviremediği için "Telefonunu yan çevir" uyarısı. Uygulamada masa zaten kendiliğinden yan döner.
 - **Yan düzeltme:** kıyafet resimlerinin paketi önbellek listesinde eksikti, eklendi.
 - **Araç:** `tools/live/screens.mjs` (36 sayfa, 37 oyunun açılışı, bilgisayara karşı maçlar; iki tema, iki dil, telefon boyu, büyük yazı).
-- **Testler:** `tsc` temiz; `npm test` 3571/3571 (3 yeni); `i18n:check` 70/70; lint 0 hata; migration denetimi geçti. Yeni migration yok.
+- **Testler:** `tsc` temiz; `npm test` 3617/3617 (3 yeni; `main` ile birleşmiş kod); `i18n:check` 70/70; lint 0 hata; migration denetimi geçti. Yeni migration yok.
 - **Durum:** `CODE_COMPLETE`, `UNIT_TESTED`, `WEB_TESTED` (bu makinede, yerel sunucuyla). **Doğrulanmadı:** telefon (`DEVICE_TESTED` yok), gerçek kişilerle deneme (5 kişilik deneme sahibinde), telefonun kendi büyük yazı ayarı (tarayıcıda taklit edildi).
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-30 (yüz altmış beşinci kayıt)
-- **Görev:** Arayüz elden geçirme (bölüm 10id).
+- **Tarih:** 2026-12-30 (yüz altmış altıncı kayıt)
+- **Görev:** Arayüz elden geçirme (bölüm 10ie).
 - **Önemli dosyalar:** `src/shared/components/{Portrait,Text}.tsx`, `src/core/firstSteps/`, `src/features/account/components/FirstSteps.tsx`, `src/features/games/screens/GamesHomeScreen.tsx`, `tools/live/screens.mjs`
 - **Son durum:** Sahibin birleştirme onayı var; GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-30 (yüz altmış beşinci kayıt)
+- **Görev:** Maçta skor tabelası, yazılı sohbet, profil kartı ve seri hediye (bölüm 10id).
+- **Önemli dosyalar:** `src/features/games/kit/{score,talk}/`, `src/features/games/games/*/score.ts`, `supabase/migrations/20270311000000_match_talk.sql`, `docs/MATCH-TALK.md`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-30 (yüz altmış dördüncü kayıt)

@@ -3,7 +3,7 @@ import type { Page } from '../../../shared/paging/pages.ts';
 import type { BondGain, TogetherMatch, TogetherSummary } from '../engine/bond.ts';
 import type {
   ActResult, CatalogEntry, ChatInvite, FriendPlaying, GameAction, GameReward, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
-  LeaderboardScope, QueueEntry, RoomMessage, RoomSnapshot, Visibility,
+  LeaderboardScope, QueueEntry, RoomGift, RoomMessage, RoomTalk, RoomSnapshot, Visibility,
 } from '../engine/types.ts';
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
 import type { CrewAction, CrewEmote, CrewLine, CrewState } from '../engine/crews.ts';
@@ -32,6 +32,9 @@ export interface CreateRoomInput {
 }
 
 export type RealtimeStatus = 'connecting' | 'connected' | 'reconnecting' | 'closed';
+
+/** What the line of a room brings: something in the match changed, a line was written in the chat, somebody gave a gift. */
+export interface RoomHandlers { onChange(): void; onChat?(): void; onGift?(gift: RoomGift): void; onStatus(status: RealtimeStatus): void }
 
 /**
  * Games over the database functions of migration 20260901000000. The server decides everything (who may join, whose turn it is,
@@ -169,11 +172,13 @@ export interface GamesService {
 
   /** The room's chat, oldest first, only the lines after `after` (server: game_room_chat; joined people only). */
   roomChat(roomId: string, after: number): Promise<ServiceResult<RoomMessage[]>>;
+  /** Who reads what I write there now. */
+  roomTalk(roomId: string): Promise<ServiceResult<RoomTalk>>;
   /** Writes one line. `clientId` makes a retry harmless. */
   say(roomId: string, body: string, clientId: string): Promise<ServiceResult<number>>;
   /** Average quick-match waiting time in seconds by game id, over the last week (server: game_match_wait). */
   matchWait(): Promise<ServiceResult<Record<string, number>>>;
 
   /** Realtime "changed" hints for one room (private topic `game:<room id>`). Returns the unsubscribe function. */
-  subscribeRoom(roomId: string, handlers: { onChange(): void; onStatus(status: RealtimeStatus): void }): () => void;
+  subscribeRoom(roomId: string, handlers: RoomHandlers): () => void;
 }

@@ -2,6 +2,8 @@ import type { ComponentType } from 'react';
 
 import type { GameAction, RoomSnapshot, SessionSnapshot } from '../engine/types';
 import type { LobbyHall } from '../kit/lobby/types';
+import type { ScoreSource } from '../kit/score/types';
+import type { FeedPlaces } from '../kit/talk/place';
 import type { RealtimeStatus } from '../services';
 
 /** What every game module's play view receives. A view sends intents with `act`; it never computes scores or outcomes. */
@@ -31,6 +33,12 @@ export interface GameClientModule {
   finaleMs?: number;
   /** Against the computer: how many opponents at least and at first, and room settings that mean nothing there. */
   practice?: { least?: number; opponents?: number; without?: readonly string[] };
+  /** What the scoreboard of a running match shows (docs/MATCH-TALK.md); without it the game has a board of its own. */
+  scores?: ScoreSource;
+  /** `own`: the game has a written chat of its own (Okey, the meetings of Gemideki Hain); otherwise the desk of the match shows one. */
+  talk?: 'own';
+  /** Where the two lines of the chat stand on the picture, when something of the game is at the usual place. */
+  feed?: FeedPlaces;
   /** Shown above the common results (rank, points) when the game is over, e.g. race times. */
   Results?: ComponentType<{ snapshot: RoomSnapshot; me: string | null }>;
   /** The game's own part of the lobby, e.g. the racing car and paint picker. */

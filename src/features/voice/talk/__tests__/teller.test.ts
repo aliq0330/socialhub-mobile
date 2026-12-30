@@ -41,3 +41,14 @@ it('leaves a voice server alone that is not set up', async () => {
   t.say('r', 's', null); await flush();
   assert.equal(asked, 2);
 });
+
+it('tells the database less often than the voice server: a written word is kept there', async () => {
+  let now = 0;
+  let asked = 0;
+  const t = new TalkTeller(async () => { asked += 1; return true; }, () => now, async () => undefined, 10 * 60_000);
+  const open = talkOf(['a'], () => OPEN);
+  for (let i = 0; i < 10; i += 1) { t.say('r', 's', open); await flush(); now += 59_000; }
+  assert.equal(asked, 1);
+  now += 60_000; t.say('r', 's', open); await flush();
+  assert.equal(asked, 2);
+});

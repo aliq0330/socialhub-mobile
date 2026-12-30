@@ -1,5 +1,7 @@
 import { TalkTeller, type TalkWord } from '../../../src/features/voice/public.ts';
 
+import { askBank } from './bank.ts';
+
 export interface Env {
   ARENA: DurableObjectNamespace;
   OKEY: DurableObjectNamespace;
@@ -26,5 +28,17 @@ export interface Env {
   BUILD?: string;
 }
 
-/** Tells the voice server who may talk in the matches of this object. */
-export const tellerFor = (env: Env): TalkTeller => new TalkTeller(async (word) => (env.VOICE ? env.VOICE.tell(word) : false));
+const wait = (ms: number) => new Promise<void>((r) => { setTimeout(r, ms); });
+/** The database keeps what it was told; it is only repeated in case a word was lost. */
+const DATABASE_AGAIN_MS = 3 * 60_000;
+
+/** Tells the voice server who may talk in the matches of this object, and the database who may read whose lines (docs/MATCH-TALK.md). */
+export function tellerFor(env: Env): Pick<TalkTeller, 'say'> {
+  const voice = new TalkTeller(async (word) => (env.VOICE ? env.VOICE.tell(word) : false));
+  const lines = new TalkTeller(async (word) => {
+    if (!env.OKEY_BANK_SECRET) return false;
+    await askBank(env, 'game_talk_set', { p_room: word.room, p_session: word.session, p_talk: word.talk });
+    return true;
+  }, Date.now, wait, DATABASE_AGAIN_MS);
+  return { say: (...word) => { voice.say(...word); lines.say(...word); } };
+}

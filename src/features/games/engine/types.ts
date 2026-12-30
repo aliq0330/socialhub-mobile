@@ -175,7 +175,15 @@ export interface RoomMessage {
   body: string;
   createdAt: string;
   mine: boolean;
+  /** Only some could read it, and why (`team`, `dead`, ...); null = everybody in the room. */
+  note: string | null;
 }
+
+/** Who reads what I write in this room now (`game_room_talk`): `open` = I may write; `note` = the circle, or why not. */
+export interface RoomTalk { judged: boolean; open: boolean; note: string | null }
+
+/** A row of gifts somebody sends to somebody in this room; `total` grows with every tap and `row` stays the same. */
+export interface RoomGift { row: string; from: string; to: string; gift: string; total: number }
 
 /** What game_state adds for the lobby (migration 20261214000000_racing_lobby.sql); empty from an older server. */
 export interface LobbyInfo {

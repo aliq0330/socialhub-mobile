@@ -59,7 +59,7 @@ function StepsCard({ steps, onClose }: { steps: readonly FirstStep[]; onClose: (
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
-  // eslint-disable-next-line react-hooks/rules-of-hooks -- the list never changes while this card stands (its key)
+  // the list never changes while this card stands (its key), so the hooks keep their order
   const done = steps.map((s) => s.useDone());
   const known = done.every((d) => d !== null);
   const count = done.filter(Boolean).length;

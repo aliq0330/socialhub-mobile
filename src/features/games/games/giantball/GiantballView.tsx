@@ -14,6 +14,7 @@ import type { AvatarCreatorConfig } from '@/features/avatar/public';
 import { useTryingSlot } from '@/features/rewards';
 import { Icon, Text } from '@/shared/components';
 
+import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { StageClose } from '../../components/StageClose';
 import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
@@ -273,7 +274,10 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
             })}
           </View>
         ) : <View />}
-        <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.kit.settings')} onPress={kit.openSettings} style={({ pressed }) => [styles.round, { opacity: pressed ? 0.75 : 1 }]}><Icon name="gear" size={21} color={colors.text} /></Pressable>
+        <View>
+          <View style={[{ position: 'absolute' }, wide ? { right: 52, top: 0 } : { right: 0, top: 52 }]}><DeskButtons size={46} background={withAlpha(colors.background, 0.7)} column={!wide} /></View>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.kit.settings')} onPress={kit.openSettings} style={({ pressed }) => [styles.round, { opacity: pressed ? 0.75 : 1 }]}><Icon name="gear" size={21} color={colors.text} /></Pressable>
+        </View>
       </View>
 
       <View style={{ position: 'absolute', left: 0, right: 0, top: top + 54, alignItems: 'center', gap: 6 }} pointerEvents="none">

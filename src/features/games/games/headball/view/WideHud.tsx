@@ -5,6 +5,7 @@ import { useT } from '@/core/i18n';
 import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { Icon, Text, type IconName } from '@/shared/components';
 
+import { DeskButtons } from '../../../kit/talk/DeskButtons';
 import { StageClose } from '../../../components/StageClose';
 
 const createStyles = (t: Theme) => ({
@@ -41,6 +42,7 @@ export function WideHud({ names, colors: tint, score, clock, side, top, big, tit
           <View style={styles.team}><Text variant="bodyStrong" numberOfLines={1} style={[styles.who, large]}>{names[1]}</Text><View style={[styles.dot, { backgroundColor: tint[1] }]} /></View>
         </View>
         <View style={[styles.end, { justifyContent: 'flex-end' }]} pointerEvents="box-none">
+          <DeskButtons background={withAlpha(colors.background, 0.72)} />
           {onArrange ? round('move-outline', t('arcade.headball.arrange'), onArrange) : null}
           {round('gear', t('arcade.kit.settings'), onSettings)}
         </View>

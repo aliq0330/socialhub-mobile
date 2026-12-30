@@ -68,3 +68,6 @@ NIGHTFALL 2026-12-28'de kaldırıldı: `NightfallMatch` ve `NightfallLobby` nesn
 | Yerelde, workerd | dört kişilik Okey | 17/17 kontrol (fişsiz, misafir girişiyle) |
 
 **Doğrulanmadı:** telefon; gerçek hesaplarla arena ve Okey (Cloudflare'da); fişli Okey masası; ikiden çok maçın aynı anda gerçek Cloudflare'da oynanması.
+
+## Who may write to whom
+Beside the voice server the database is told too (`game_talk_set`, through `okey-bank`), when it changes and now and then: `docs/MATCH-TALK.md` §3.

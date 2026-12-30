@@ -46,6 +46,25 @@ describe('game-referee function', () => {
     assert.deepEqual(GAME_DEFINITIONS.filter((d) => d.manifest.referee).map((d) => d.manifest.id).sort(), SERVER_GAMES.map((g) => g.id).sort());
   });
 
+  it('tells the database who may read whom in a game with secrets, and nothing in the others (docs/MATCH-TALK.md)', async () => {
+    const people = [1, 2, 3, 4, 5, 6].map((n) => `${n}1111111-2222-4333-8444-555555555555`);
+    const session = 'dddddddd-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+    const opened = (game: string, players: string[], settings: object) => ({ status: 200, body: { session, game_id: game, version: 1, now_ms: 1_800_000_000_000, match: { players, active: players, phase: 'setup', round: 0, deadline: 1_800_000_000_000, state: { settings } } } });
+    const village = fake({ opened: opened('vampire', people, { seats: 6, roles: 'classic', reveal: 'on', seconds: 45 }) });
+    const r = await handle(post({ room: ROOM }), ENV, village.http);
+    assert.equal(r.status, 200, await r.clone().text());
+    const said = village.calls.find((c) => c.name === 'game_talk_set');
+    assert.ok(said);
+    assert.equal(said.body.p_room, ROOM);
+    assert.equal(said.body.p_session, session);
+    assert.deepEqual(Object.keys(said.body.p_talk as object).toSorted(), [...people].toSorted());
+    assert.equal(said.auth, `Bearer ${ENV.serviceKey}`);
+    assert.doesNotMatch(await r.text(), /"talk"/, 'the phones are not told who the others hear');
+    const plain = fake();
+    await handle(post({ room: ROOM }), ENV, plain.http);
+    assert.ok(!plain.calls.some((c) => c.name === 'game_talk_set'));
+  });
+
   it('refuses bad requests before the database is asked', async () => {
     const { http, calls } = fake();
     assert.equal((await handle(new Request('https://x', { method: 'OPTIONS' }), ENV, http)).status, 200);

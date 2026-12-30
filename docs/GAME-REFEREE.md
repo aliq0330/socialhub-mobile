@@ -67,3 +67,6 @@ They run on the arena server (docs/ARENA.md). Their referee game has `arena: tru
 2. One line in `games/referees.ts`, `definition.ts` with `referee: true`, one line in `games/definitions.ts`.
 3. A migration `..._games_wave<n>.sql` with the row in `games` (manifest with `"referee": true` and the settings) and the reward policy; its rollback.
 4. The screen (docs/GAME-KIT.md), then `npm run referee:build`; a test fails when the bundle is older than the engines.
+
+## Who may write to whom
+A game with `talk()` has its word told to the database after every step (`game_talk_set`), by this function or by the games server: `docs/MATCH-TALK.md` §3.

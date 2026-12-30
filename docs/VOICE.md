@@ -3,6 +3,8 @@
 Eklendi 2026-12-25 (sahibin isteği: "komple hepsinde ses sistemini Cloudflare Realtime SFU kur … konuşma olmazsa istek gitmesin, herkes zaten kapalı başlasın, açıksa da ses gelince gitsin …
 her oyunun kuralı farklı, onları da hesaba kat"). Bütün oyunların odalarında çalışır: bekleme odası, maç ve sonuç ekranı boyunca aynı konuşma sürer.
 
+What is **written** during a match follows the same words (`talk()`), kept in the database: `docs/MATCH-TALK.md` §3.
+
 ## 1. Kurallar
 - **Herkes kapalı başlar.** Her odada mikrofon kapalıdır; ilk dokunuşa kadar izin bile sorulmaz.
 - **Kimsenin mikrofonu açık değilse** ses sunucusuna hiçbir istek ve hiçbir veri gitmez; bağlantı bile kurulmaz.

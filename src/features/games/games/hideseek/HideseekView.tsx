@@ -12,6 +12,7 @@ import { Icon, Spinner, Text, type IconName } from '@/shared/components';
 import { StageClose } from '../../components/StageClose';
 import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
+import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { ArenaClock, ArenaWait } from '../../kit/arena/ArenaCards';
 import { HoldButton } from '../../kit/arena/HoldButton';
 import { Joystick } from '../../kit/arena/Joystick';
@@ -310,7 +311,10 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
               {clock}
               {g ? <Side g={g} me={seat} name={name} side={1} /> : null}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.kit.settings')} onPress={kit.openSettings} style={({ pressed }) => [styles.round, { opacity: pressed ? 0.75 : 1 }]}><Icon name="gear" size={21} color={colors.text} /></Pressable>
+            <View>
+              <View style={{ position: 'absolute', right: 52, top: 0 }}><DeskButtons size={46} background={withAlpha(colors.background, 0.72)} /></View>
+              <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.kit.settings')} onPress={kit.openSettings} style={({ pressed }) => [styles.round, { opacity: pressed ? 0.75 : 1 }]}><Icon name="gear" size={21} color={colors.text} /></Pressable>
+            </View>
           </View>
           {g ? (
             <View style={styles.hint} pointerEvents="none" accessibilityLiveRegion="polite">

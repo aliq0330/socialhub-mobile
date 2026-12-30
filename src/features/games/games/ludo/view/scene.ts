@@ -14,9 +14,10 @@ import { HOME, TRACK, YARD } from '../engine/engine';
 
 import { YARD_MIDDLE, pathOf, seatTurn, seatYaw, spotOf, type Spot } from './track';
 import { BOARDS, PROFILES } from '../skins';
+import { PAWN_INKS } from '../skins';
 
-/** Seat colours: red, blue, yellow, green. */
-export const PAWN_INKS = ['#DE3A30', '#2C7FDB', '#F0AC1E', '#2FA356'] as const;
+export { PAWN_INKS };
+
 
 const TOP = 0.5;
 const TRAY: Spot = { x: 0, z: 8.7 };

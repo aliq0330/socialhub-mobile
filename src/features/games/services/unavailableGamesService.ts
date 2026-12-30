@@ -49,6 +49,7 @@ export const unavailableGamesService: GamesService = {
   chipsMatch: () => no(),
   lobby: () => null,
   roomChat: () => no(),
+  roomTalk: () => no(),
   say: () => no(),
   matchWait: () => no(),
   leaderboard: () => no(),
