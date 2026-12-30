@@ -68,7 +68,7 @@ describe('the finest picture', () => {
     for (const c of ['weak', 'middle', 'strong'] as const) assert.ok(!planOf('auto', c).ultra);
     for (const q of QUALITIES) assert.equal(planOf(q, 'strong').ultra ?? false, q === 'ultra');
     for (const id of ULTRA_GAMES) assert.ok(qualitiesOf(id).includes('ultra') && /finish:/.test(readFileSync(`src/features/games/games/${id}/view/scene.ts`, 'utf8')), id);
-    assert.ok(!qualitiesOf('copsrobbers').includes('ultra'));
+    assert.ok(!qualitiesOf('dodgeball').includes('ultra'));
   });
 });
 

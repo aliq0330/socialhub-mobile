@@ -4,12 +4,14 @@ import { createRigFor, type CreatorAvatarRig } from '@/features/avatar';
 import { landmarksFor, type AvatarCreatorConfig } from '@/features/avatar/public';
 
 import { loadClips, loadModel, packed } from '../../../kit/stage/assets';
+import { CASTS } from '../../../kit/stage/castShadow';
 import { clipsFor, createMover, type Mover } from '../../../kit/stage/mover';
 import { Turner, ease, gait, soft } from '../../../kit/stage/soft';
 import { thinFigure } from '../../../kit/stage/thin';
 import { M, TIME, type Move } from '../engine/sim';
 import { SIDES, type Worn } from '../skins';
 
+import type { Fine } from './fine';
 import { PACE } from './pace';
 import { beanieShape, capShape, dye, hang, inUniform, masked, policeWord, pressed, sackShape, type Cloth } from './wear';
 
@@ -50,7 +52,8 @@ const swung = new THREE.Vector3();
  * Thieves and policemen: the players' own avatars in the clothes of the game (`wear.ts`), moved by the clips of `tools/games/copsrobbers/build_clips.py`
  * (`kit/stage/mover.ts`). Eight figures for the whole match: when the sides change, their colours, hats and masks do.
  */
-export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreatorConfig[], worn: readonly Worn[], mine: number, quality: { detail: number }) {
+export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreatorConfig[], worn: readonly Worn[], mine: number, quality: { detail: number }, finest: Promise<Fine | null> | null = null) {
+  let fine: Fine | null = null;
   let closed = false;
   const word = policeWord();
   const n = quality.detail < 0.7 ? 12 : 20;
@@ -74,6 +77,7 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
     const m = men[i]!;
     const [rig, { list, from }] = await Promise.all([createRigFor(m.config).catch(() => null), moves]);
     if (!rig) return;
+    fine = await finest;
     if (closed) { rig.dispose(); return; }
     const girl = rig.sex === 'female';
     rig.root.visible = false;
@@ -99,10 +103,13 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
     m.cap = prop(capShape(m.worn.cap, n), /Head$/);
     m.beanie = prop(beanieShape(m.worn.jersey[0], n), /Head$/);
     m.sack = prop(sackShape(m.worn.sack, n - 2), /Spine2$/);
+    if (fine) for (const mat of m.paint.keys()) fine.body(mat, m.tone);
     scene.add(rig.root);
     rig.root.updateMatrixWorld(true);
     // the player's own back is always the closest thing on the picture
     m.thin = i === mine ? thinFigure(rig.root, 0.018, 0.009) : quality.detail < 0.7 ? thinFigure(rig.root, 0.032, 0.015) : thinFigure(rig.root, 0.024, 0.011);
+    // the light one throws the shadow for both
+    if (fine) rig.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.layers.enable(CASTS); });
     const book = books.get(rig.sex) ?? clipsFor(list, from, m.hips, girl);
     books.set(rig.sex, book);
     const tall = rig.height() / 1.9;
@@ -221,7 +228,7 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
         // the light of the place; the policeman's whistle and the jail say more in the marks above the heads
         m.tone.lerp(s.tone, 1 - Math.exp(-7 * dt));
         const k = s.safe ? 1.12 + Math.sin(time * 13) * 0.3 : 1;
-        for (const [mat, own] of m.paint) mat.color.copy(own).multiply(m.tone).multiplyScalar(k);
+        for (const [mat, own] of m.paint) { mat.color.copy(own); if (!fine) mat.color.multiply(m.tone); mat.color.multiplyScalar(k); }
       });
     },
     dispose() { closed = true; for (const x of extra) x.dispose(); for (const m of men) { m.thin?.dispose(); m.mover?.dispose(); m.rig?.dispose(); (m.stand.material as THREE.Material).dispose(); } },

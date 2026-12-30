@@ -5,6 +5,8 @@ import { large } from '@/core/gl/halve';
 import type { Air, Day } from '../engine/sim';
 import { DEN, JAIL_DOOR } from '../engine/town';
 
+import { createFine, type Fine } from './fine';
+import * as FINE from './fineShaders';
 import { LIGHT } from './light';
 
 const MODEL = packed('copsrobbers', 'town.glb');
@@ -61,7 +63,7 @@ const AIR = /* i18n-ignore: shader code */ `
 export type Town = Awaited<ReturnType<typeof loadTown>>;
 
 /** The neighbourhood: walls, roofs and things in twelve parts (what is behind the camera is not drawn), leaves, cobbles and the sky. Its light was worked out in Blender. */
-export async function loadTown(quality: { detail: number }, day: Day, air: Air) {
+export async function loadTown(quality: { detail: number }, day: Day, air: Air, ultra: THREE.WebGLRenderer | null = null) {
   const look = lookOf(day, air);
   const lights = LIGHTS[look.map];
   const [model, tiles, leaf, cobbles, light, under] = await Promise.all([loadModel(MODEL), loadPicture(TILES), loadPicture(LEAVES), loadPicture(COBBLES, { repeat: 1 }), loadPicture(lights[0]), loadPicture(lights[1])]);
@@ -74,7 +76,10 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
     time: { value: 0 }, mood: { value: v3(look.mood) }, haze: { value: v3(look.haze) }, thick: { value: look.thick }, glow: { value: look.glow }, sky: { value: v3(look.mid) }, flash: { value: 0 }, wind: { value: air === 'rain' ? 1.6 : 1 },
     sunDir: { value: v3(at.dir) }, sunTone: { value: v3(at.sun).multiplyScalar(look.sun) },
   };
-  const defines: Record<string, string> = {};
+  // "Ultra": the same places in finer surfaces (fine.ts)
+  const fine: Fine | null = ultra ? createFine(ultra, { ...look, clear: air === 'clear', day }, at, NOISE) : null;
+  const all = fine ? { ...shared, ...fine.uniforms } : shared;
+  const defines: Record<string, string> = { ...fine?.defines };
   if (look.night) defines.DARK = '';
   if (look.exposure < 0.9) defines.BRIGHT = '';
   if (air === 'snow') defines.SNOW = '';
@@ -88,7 +93,7 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
       return textureGrad(map, cell + 0.015625 + fract(u) * 0.21875, dFdx(u) * 0.21875, dFdy(u) * 0.21875).rgb;
     }`;
   const solid = new THREE.ShaderMaterial({
-    uniforms: { ...shared, map: { value: tiles }, light: { value: light } }, defines,
+    uniforms: { ...all, map: { value: tiles }, light: { value: light } }, defines,
     vertexShader: /* i18n-ignore: shader code */ `
       attribute vec2 uv1; attribute vec2 uv2; attribute vec4 color; uniform float time; uniform float wind;
       varying vec2 u; varying vec2 l; varying vec4 c; varying vec3 w; flat varying float tile;
@@ -99,7 +104,7 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
         if (p.x > 26.3 && p.x < 28.08 && p.z > -5.4 && p.z < -0.6 && p.y < 4.45 && (p.y > 0.32 || (p.y > 0.2 && p.x > 26.74)) && cameraPosition.x > 25.9 && cameraPosition.y < 4.8 && cameraPosition.z > -5.9 && cameraPosition.z < -0.1) p.xyz = vec3(31.0, 1.5, -3.0);
         w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p;
       }`,
-    fragmentShader: /* i18n-ignore: shader code */ `
+    fragmentShader: fine ? FINE.SOLID({ range: RANGE, soft: SOFT, cell: CELL, porch: PORCH, place: PLACE, noise: NOISE, end: END }) : /* i18n-ignore: shader code */ `
       uniform sampler2D map; uniform sampler2D light; uniform float glow; varying vec2 u; varying vec2 l; varying vec4 c; varying vec3 w; flat varying float tile; ${AIR} ${PLACE} ${NOISE}
       void main() {
         vec3 own = picture(map, u, tile); vec3 base = own * c.rgb; vec3 L = texture2D(light, l).rgb * ${RANGE} * mood + flash * 0.5; ${SOFT} ${CELL} ${PORCH}
@@ -124,9 +129,9 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
 
   // the city behind: light by a formula, no picture of it
   add('far', new THREE.ShaderMaterial({
-    uniforms: { ...shared, map: { value: tiles }, high: { value: v3(at.high) } }, defines,
+    uniforms: { ...all, map: { value: tiles }, high: { value: v3(at.high) } }, defines,
     vertexShader: `attribute vec2 uv2; attribute vec4 color; varying vec2 u; varying vec4 c; varying vec3 w; flat varying float tile; void main() { u = uv; tile = uv2.x; c = vec4(color.rgb * color.rgb * ${TINT}, color.a); vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`, // i18n-ignore: shader code
-    fragmentShader: /* i18n-ignore: shader code */ `
+    fragmentShader: fine ? FINE.FAR({ place: PLACE, noise: NOISE, end: END }) : /* i18n-ignore: shader code */ `
       uniform sampler2D map; uniform float glow; uniform vec3 sunDir; uniform vec3 sunTone; uniform vec3 high; varying vec2 u; varying vec4 c; varying vec3 w; flat varying float tile; ${AIR} ${PLACE}
       void main() {
         vec3 n = normalize(cross(dFdx(w), dFdy(w))); vec3 own = picture(map, u, tile); vec3 base = own * c.rgb;
@@ -140,9 +145,9 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
 
   const dayIs = ['noon', 'golden', 'night', 'cloudy'].indexOf(look.map); // i18n-ignore: names of pictures
   const leaves = add('leaves', new THREE.ShaderMaterial({
-    uniforms: { ...shared, map: { value: leaf }, tone: { value: new THREE.Vector3(...({ noon: [1.0, 1.0, 0.86], golden: [1.28, 0.95, 0.60], night: [0.75, 0.98, 1.3], cloudy: [0.96, 1.0, 1.04] } as const)[look.map]) } }, defines, side: THREE.DoubleSide,
+    uniforms: { ...all, map: { value: leaf }, tone: { value: new THREE.Vector3(...({ noon: [1.0, 1.0, 0.86], golden: [1.28, 0.95, 0.60], night: [0.75, 0.98, 1.3], cloudy: [0.96, 1.0, 1.04] } as const)[look.map]) } }, defines, side: THREE.DoubleSide,
     vertexShader: `attribute vec4 color; uniform float time; uniform float wind; varying vec2 u; varying float k; varying vec3 w; void main() { u = uv; k = color[${dayIs}]; k = k * k * ${RANGE}; vec4 p = modelMatrix * vec4(position, 1.0); float a = time * 1.7 * wind + p.x * 0.7 + p.z * 0.9; float s = smoothstep(1.0, 5.0, p.y) * 0.06 * wind; p.x += sin(a) * s; p.y += sin(a * 1.7 + p.x) * s * 0.6; w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`, // i18n-ignore: shader code
-    fragmentShader: /* i18n-ignore: shader code */ `
+    fragmentShader: fine ? FINE.LEAVES({ noise: NOISE, end: END }) : /* i18n-ignore: shader code */ `
       uniform sampler2D map; uniform vec3 tone; varying vec2 u; varying float k; varying vec3 w; ${AIR}
       void main() {
         vec4 t = texture2D(map, u); if (t.a < 0.42) discard; vec3 base = t.rgb;
@@ -156,9 +161,9 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
 
   /* ------------------------------------------------ the cobbles, with chalk, puddles or snow on them */
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(56.6, 38).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-    uniforms: { ...shared, map: { value: cobbles }, light: { value: under }, atlas: { value: tiles }, den: { value: new THREE.Vector4(DEN.x, DEN.z, DEN.r, 0) }, door: { value: new THREE.Vector4(JAIL_DOOR.x, JAIL_DOOR.z, JAIL_DOOR.r, 0) } }, defines,
+    uniforms: { ...all, map: { value: cobbles }, light: { value: under }, atlas: { value: tiles }, den: { value: new THREE.Vector4(DEN.x, DEN.z, DEN.r, 0) }, door: { value: new THREE.Vector4(JAIL_DOOR.x, JAIL_DOOR.z, JAIL_DOOR.r, 0) } }, defines,
     vertexShader: 'varying vec3 w; void main() { vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
-    fragmentShader: /* i18n-ignore: shader code */ `
+    fragmentShader: fine ? FINE.GROUND({ range: RANGE, soft: SOFT, cell: CELL, noise: NOISE, end: END }) : /* i18n-ignore: shader code */ `
       uniform sampler2D map; uniform sampler2D light; uniform sampler2D atlas; uniform vec4 den; uniform vec4 door; uniform float time; uniform float glow; varying vec3 w; ${AIR} ${NOISE}
       float line(float d, float half_) { float e = fwidth(d) + 0.004; return 1.0 - smoothstep(half_ - e, half_ + e, abs(d)); }
       void main() {
@@ -194,9 +199,9 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
   /* ------------------------------------------------ the sky */
   const dome = new THREE.Mesh(new THREE.SphereGeometry(300, 24, 14), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, defines,
-    uniforms: { ...shared, top: { value: v3(look.top) }, mid: { value: v3(look.mid) }, low: { value: v3(look.low) }, night: { value: look.night * look.sun }, clouds: { value: look.clouds }, disc: { value: look.sun } },
+    uniforms: { ...all, top: { value: v3(look.top) }, mid: { value: v3(look.mid) }, low: { value: v3(look.low) }, night: { value: look.night * look.sun }, clouds: { value: look.clouds }, disc: { value: look.sun } },
     vertexShader: 'varying vec3 d; void main() { d = normalize(position); vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }',
-    fragmentShader: /* i18n-ignore: shader code */ `
+    fragmentShader: fine ? FINE.DOME({ noise: NOISE, end: END }) : /* i18n-ignore: shader code */ `
       uniform vec3 top; uniform vec3 mid; uniform vec3 low; uniform vec3 sunDir; uniform vec3 sunTone; uniform float night; uniform float clouds; uniform float disc; uniform float time; uniform float flash; varying vec3 d; ${NOISE}
       void main() {
         vec3 v = normalize(d); float y = max(v.y, 0.0); vec3 c = mix(mix(low, mid, smoothstep(0.0, 0.26, y)), top, smoothstep(0.18, 0.85, y)); float s = max(dot(v, sunDir), 0.0);
@@ -218,6 +223,13 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
   }));
   dome.frustumCulled = false; dome.renderOrder = -10; group.add(dome);
 
+  if (fine) {
+    const built = group.children.filter((o): o is THREE.Mesh => o !== floor && o !== dome && o !== leaves);
+    fine.shadows(built.map((m) => m.geometry), built.map((m) => m.scale.x), leaves.geometry, leaf);
+    // the street as windows and puddles see it: the same things once more, without rails and wires
+    for (const o of group.children as THREE.Mesh[]) if (!thin.includes(o)) { const m = new THREE.Mesh(o.geometry, o.material); m.scale.copy(o.scale); m.matrixAutoUpdate = false; m.updateMatrix(); m.renderOrder = o.renderOrder; m.frustumCulled = o.frustumCulled; fine.street.add(m); }
+  }
+
   const sunny = (x: number, z: number, y: number): number => {
     const list = y > 3 ? at.roofs : at.street;
     if (!list || look.sun === 0) return 0;
@@ -226,7 +238,7 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
     return (g(i, j) * (1 - a) + g(i + 1, j) * a) * (1 - b) + (g(i, j + 1) * (1 - a) + g(i + 1, j + 1) * a) * b;
   };
   return {
-    group, look, exposure: look.exposure,
+    group, look, fine, exposure: look.exposure,
     /** The sun and the sky for whoever stands here: `sun` 0..1 of the full sun, `sky` the light from everywhere. */
     lightAt(x: number, z: number, y: number, sky: THREE.Color): number {
       const i = Math.max(0, Math.min(28, Math.round((x + 28) / 2))); const j = Math.max(0, Math.min(18, Math.round((z + 18) / 2)));
@@ -241,6 +253,6 @@ export async function loadTown(quality: { detail: number }, day: Day, air: Air) 
     update(dt: number) { shared.time.value = (shared.time.value + dt) % 4000; },
     /** Too slow: rails and wires far from the middle go. */
     lighten() { thin.forEach((m, i) => { m.visible = i === 1 || i === 4; }); },
-    dispose() { for (const t of [tiles, leaf, cobbles, light, under]) t.dispose(); },
+    dispose() { fine?.dispose(); for (const t of [tiles, leaf, cobbles, light, under]) t.dispose(); },
   };
 }

@@ -27,7 +27,7 @@ export const bar = (x: number, y: number, z: number, a: number): THREE.BufferGeo
   return g.rotateY(a).translate(x, y, z);
 };
 
-export function createThings(side: { fill: string; bell: string }) {
+export function createThings(side: { fill: string; bell: string }, deep = false) {
   const group = new THREE.Group();
   const time = { value: 0 };
   /** Metal that shines without a picture of the sky: a bright edge that wanders over it. */
@@ -71,8 +71,10 @@ export function createThings(side: { fill: string; bell: string }) {
   const beamGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 14, 1, true).translate(0, 0.5, 0);
   const beams = new THREE.InstancedMesh(beamGeo, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { time },
+    // "Ultra" adds light up truly: paler colours there
+    defines: deep ? { DEEP: '' } : {},
     // no hard edge at the sides, and nothing when the camera stands in it or close by
-    vertexShader: 'varying float y; varying vec3 c; varying vec2 n; varying vec2 e; void main() { y = position.y; c = instanceColor; n = position.xz * 2.0; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); e = cameraPosition.xz - w.xz; gl_Position = projectionMatrix * viewMatrix * w; }', // i18n-ignore: shader code
+    vertexShader: 'varying float y; varying vec3 c; varying vec2 n; varying vec2 e; void main() { y = position.y; c = instanceColor;\n#ifdef DEEP\nc *= c * vec3(0.42, 0.34, 0.42);\n#endif\n n = position.xz * 2.0; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); e = cameraPosition.xz - w.xz; gl_Position = projectionMatrix * viewMatrix * w; }', // i18n-ignore: shader code
     fragmentShader: 'varying float y; varying vec3 c; varying vec2 n; varying vec2 e; void main() { float far = length(e); float side = abs(dot(normalize(n), e / max(far, 0.01))); gl_FragColor = vec4(c * pow(1.0 - y, 1.7) * side * side * 1.3 * smoothstep(1.6, 5.5, far), 1.0); }', // i18n-ignore: shader code
   }), N);
   beams.frustumCulled = false; beams.renderOrder = 6; group.add(beams);
