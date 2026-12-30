@@ -14,7 +14,8 @@ interface `RefereeGame` in `referee/types.ts`) that is run in three places:
 
 **`onlineOnly`** in a manifest: a referee game without a match against the computer and without a settings page of its own (Bil Bakalım, Kelime Zinciri, Hafıza). Their engines are in
 `games/serverGames.ts`, not in `games/referees.ts`: that list is part of the app, and with the questions in the app anybody could read the answers.
-Content: `tools/games/content.py`, then `npm run referee:build`; add questions at the end of the list (running matches know them by their place).
+Content: `tools/games/content.py` (questions) and `tools/games/words/` (dictionaries), then `npm run referee:build`; in a chat İsim Şehir and Çiz ve Tahmin Et have engines of their own
+(`games/chatEngines.ts`, `docs/CHAT-GAMES.md`). Add questions at the end of the list (running matches know them by their place).
 
 ## A move
 1. The phone calls the function with the room id and `{ actionId, action }`. The function checks the session itself.

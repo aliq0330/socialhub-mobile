@@ -314,4 +314,12 @@ The music and the sounds were cut to length, levelled and coded again; each trac
 | [pouring a drink](https://freesound.org/people/nataliegonzalez19/sounds/636151/) | nataliegonzalez19 (freesound.org) | CC0 1.0 | nightclub |
 | [Short Crowd Cheer](https://freesound.org/people/qubodup/sounds/182571/) | qubodup (freesound.org) | CC0 1.0 | nightclub |
 
+## Words and facts of the games
+| Source | Licence | Used in |
+| --- | --- | --- |
+| [Zemberek-NLP](https://github.com/ahmetaa/zemberek-nlp) (Ahmet A. Akın and others), word lists | Apache 2.0 | Turkish dictionary of Kelime Zinciri, names and places of İsim Şehir |
+| [hunspell-tr](https://github.com/tdd-ai/hunspell-tr), word list, through the package dictionary-tr | MIT | Turkish dictionary of Kelime Zinciri |
+| [SCOWL](http://wordlist.aspell.net/) (Kevin Atkinson), through wordlist-english | SCOWL licence (free use with the copyright notice) | English dictionary |
+| [Wikidata](https://www.wikidata.org/) | CC0 1.0 | facts of Bil Bakalım, cities, animals, plants and names of İsim Şehir |
+
 Posters, murals and boards drawn for this project (`tools/venues/posters.py`, `chalk.py`): `canvas1`, `canvas2`, `canvas3`, `menuchalk`, `pixelmural`, `poster1`, `poster2`, `poster3`, `poster4`, `poster5`, `poster6`.

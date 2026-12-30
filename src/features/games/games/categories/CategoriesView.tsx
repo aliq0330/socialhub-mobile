@@ -1,3 +1,4 @@
+import { confirmAction } from '@/shared/utils/dialog';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -81,7 +82,7 @@ function useSheet(v: Match, playing: boolean, send: (words: string[]) => void) {
   return { words, write, flush, forget: () => { sent.current = live.current.words.join('|'); } };
 }
 
-export function CategoriesView({ session, me, playing, offset, act, pending, onLeave, connection }: GameViewProps) {
+export function CategoriesView({ session, me, playing, offset, act, pending, onLeave, connection, keyboardTop }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -93,6 +94,8 @@ export function CategoriesView({ session, me, playing, offset, act, pending, onL
   const ink = INKS[String(options.ink)] ?? INKS.blue!;
   const [error, setError] = useState<string | null>(null);
   const [spinning, setSpinning] = useState(false);
+  // Not `pending`: the press takes the field its focus, which sends the words, and a busy button would lose the press.
+  const [stopping, setStopping] = useState(false);
   const fields = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
   const person = (id: string) => session.players.find((p) => p.id === id);
   const name = (id: string) => (id === me ? t('games.results.you') : personName(person(id)));
@@ -128,6 +131,7 @@ export function CategoriesView({ session, me, playing, offset, act, pending, onL
     if (v.phase === 'grace') { setSpinning(false); audio.play('bell'); feel('heavy'); }
     if (v.phase === 'table') { audio.play('stamp'); feel('pick'); }
     if (v.phase === 'done') {
+      if (v.alone) { audio.play('stamp'); return; }
       const best = Math.max(...Object.values(v.total));
       audio.play(me && v.total[me] === best ? 'win' : 'lose');
       feel('good');
@@ -146,6 +150,7 @@ export function CategoriesView({ session, me, playing, offset, act, pending, onL
   }, [v.phase, v.round, options.lastTen, session.deadline, offset, audio, feel]);
 
   const full = sheet.words.every((w) => fits(w, v.letter, v.lang));
+  const left = sheet.words.filter((w) => !fits(w, v.letter, v.lang)).length;
   const next = (i: number) => {
     if (!options.jump) return;
     const n = v.columns.length;
@@ -155,22 +160,27 @@ export function CategoriesView({ session, me, playing, offset, act, pending, onL
     }
     fields.current[i]?.blur();
   };
-  const stop = () => { sheet.forget(); audio.play('stamp'); void send({ type: 'stop', words: sheet.words }); };
+  // Alone (in a chat) nobody waits for me, so I may stop with lines left empty; that is asked first.
+  const stop = () => {
+    if (full || !v.alone) return stopNow();
+    confirmAction({ title: t('arcade.categories.stopTitle'), message: t('arcade.categories.left', { count: left }), confirmLabel: t('arcade.categories.done'), cancelLabel: t('common.shared.cancel'), onConfirm: stopNow });
+  };
+  const stopNow = () => { sheet.forget(); audio.play('stamp'); setStopping(true); void send({ type: 'stop', words: sheet.words }).finally(() => setStopping(false)); };
   const refuse = (player: string, column: number, on: boolean) => { audio.play(on ? 'stamp' : 'pen'); feel('pick'); void send({ type: 'refuse', player, column, on }); };
 
   const ranked = useMemo(() => [...v.players].sort((a, b) => (v.total[b] ?? 0) - (v.total[a] ?? 0)), [v.players, v.total]);
   const iAmReady = me !== null && v.ready.includes(me);
   const waitingFor = v.players.filter((p) => !v.gone.includes(p) && !v.ready.includes(p)).length;
   const total = v.phase === 'write' ? v.seconds : v.phase === 'grace' ? 4 : v.phase === 'review' ? REVIEW_SECONDS : TABLE_SECONDS;
-  const title = t('arcade.categories.round', { round: v.round, rounds: v.rounds });
+  const title = v.alone ? t('arcade.categories.withLetter', { letter: v.letter }) : t('arcade.categories.round', { round: v.round, rounds: v.rounds });
   const line = v.phase === 'write' ? (options.hints ? t('arcade.categories.writeHint', { letter: v.letter }) : null)
     : v.phase === 'grace' ? (v.stoppedBy && v.stoppedBy === me ? t('arcade.categories.youStopped') : v.stoppedBy ? t('arcade.categories.stopped', { name: name(v.stoppedBy) }) : t('arcade.categories.timeUp'))
-    : v.phase === 'review' ? (options.hints ? t('arcade.categories.reviewHint') : t('arcade.categories.review')) : t('arcade.categories.tableTitle');
+    : v.phase === 'review' ? (options.hints ? t('arcade.categories.reviewHint') : t('arcade.categories.review')) : v.alone ? null : t('arcade.categories.tableTitle');
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView keyboardVerticalOffset={keyboardTop ?? 0} style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over ? null : <TimeRing deadline={session.deadline} offset={offset} total={total} />} />
-      <ScrollView horizontal style={styles.strip} contentContainerStyle={styles.stripIn} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always">
+      {v.alone && over ? null : <ScrollView horizontal style={styles.strip} contentContainerStyle={styles.stripIn} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always">
         {v.players.map((id) => {
           const n = v.filled[id] ?? 0;
           const ready = v.ready.includes(id);
@@ -185,7 +195,7 @@ export function CategoriesView({ session, me, playing, offset, act, pending, onL
             </View>
           );
         })}
-      </ScrollView>
+      </ScrollView>}
       <StageNotice error={error} connection={connection} watching={!playing && !over} />
 
       {spinning ? (
@@ -200,7 +210,7 @@ export function CategoriesView({ session, me, playing, offset, act, pending, onL
               <LetterBadge letter={v.letter} size={84} ink={ink} font={HAND} draw={motion} />
               <View style={styles.grow}>
                 <Text variant="heading" style={{ color: RED_PEN, fontFamily: HAND }}>{t('arcade.categories.withLetter', { letter: v.letter })}</Text>
-                <Text variant="caption" style={{ color: INKS.black }} numberOfLines={1}>{t('arcade.categories.used', { letters: v.used.slice(0, -1).join(' ') || '–' })}</Text>
+                <Text variant="caption" style={{ color: INKS.black }} numberOfLines={1}>{v.alone ? t('arcade.categories.aloneHint') : t('arcade.categories.used', { letters: v.used.slice(0, -1).join(' ') || '–' })}</Text>
               </View>
             </View>
             {v.columns.map((c, i) => {
@@ -234,6 +244,18 @@ export function CategoriesView({ session, me, playing, offset, act, pending, onL
                 </View>
               );
             })}
+          </Paper>
+        </ScrollView>
+      ) : v.alone ? (
+        <ScrollView style={styles.fill} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+          <Paper kind={String(options.paper)} row={ROW}>
+            <View style={styles.head}><LetterBadge letter={v.letter} size={84} ink={ink} font={HAND} draw={false} /></View>
+            {v.columns.map((c, i) => (
+              <View key={c} style={styles.line}>
+                <Text variant="captionStrong" numberOfLines={1} adjustsFontSizeToFit style={[styles.label, { color: INKS.black }]}>{t(`arcade.categories.column_${c}`)}</Text>
+                <Text numberOfLines={1} style={[styles.input, { color: ink, height: undefined, lineHeight: ROW }]}>{v.mine?.[i] || '—'}</Text>
+              </View>
+            ))}
           </Paper>
         </ScrollView>
       ) : v.phase === 'review' && v.sheets ? (
@@ -300,7 +322,7 @@ export function CategoriesView({ session, me, playing, offset, act, pending, onL
 
       {playing && !over && !spinning ? (
         <View style={[styles.foot, { paddingBottom: insets.bottom + 12 }]}>
-          {writing ? <Button label={full ? t('arcade.categories.done') : t('arcade.categories.left', { count: sheet.words.filter((w) => !fits(w, v.letter, v.lang)).length })} icon={full ? 'flag' : 'pen'} fullWidth disabled={!full || v.phase !== 'write'} loading={pending && full} onPress={stop} />
+          {writing ? <Button label={full || v.alone ? t('arcade.categories.done') : t('arcade.categories.left', { count: left })} icon={full || v.alone ? 'flag' : 'pen'} fullWidth disabled={!(full || v.alone) || v.phase !== 'write'} loading={stopping} onPress={stop} />
             : <Button label={iAmReady ? t('arcade.categories.waiting', { count: waitingFor }) : v.phase === 'review' ? t('arcade.categories.approve') : v.round >= v.rounds ? t('arcade.categories.finish') : t('arcade.categories.nextLetter')} icon="check" fullWidth disabled={iAmReady} loading={pending} onPress={() => void send({ type: 'ready' }, true)} />}
         </View>
       ) : null}

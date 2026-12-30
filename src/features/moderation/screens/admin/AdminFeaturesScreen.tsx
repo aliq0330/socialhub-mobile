@@ -123,9 +123,10 @@ function Games({ s, may }: { s: FeatureSwitches; may: boolean }) {
   const parts = useMemo(() => partsOf('games'), []);
   const [picked, setPicked] = useState<FeaturePart | null>(null);
   if (!parts) return <EmptyState icon="lock-closed-outline" title={t('moderation.admin.features.gamesOff')} />;
-  const Picture = parts.Picture;
+  const { Picture, Extra } = parts;
   return (
     <>
+      {Extra ? <Extra /> : null}
       {parts.groups().map((g) => (
         <ListGroup key={g.title} title={g.title}>
           {g.parts.map((x) => {

@@ -9,7 +9,8 @@ import type { GameAction } from '../engine/types';
 import { mapGameError } from '../services/errors';
 import { functionErrorCode } from '../services/supabase/supabaseGamesService';
 
-import { mapBoard, mapCard, mapPicture, mapTape, type ChatBoard, type ChatCard, type ChatPicture, type WatchedTape } from './engine/wire';
+import type { Picks } from './engine/kinds';
+import { mapBoard, mapCard, mapPicture, mapSheets, mapTape, type ChatBoard, type ChatCard, type ChatPicture, type ChatSheets, type WatchedTape } from './engine/wire';
 
 type Client = Pick<SupabaseClient, 'rpc' | 'functions'>;
 
@@ -37,13 +38,14 @@ export class ChatGamesService {
 
   board = (conversationId: string): Promise<ServiceResult<ChatBoard>> => this.rpc('chat_game_board', { cid: conversationId }, mapBoard);
   /** `clientId` is also the id of the message: the same tap sent twice makes one game. */
-  create = (conversationId: string, gameId: string, words: string, clientId: string): Promise<ServiceResult<string>> =>
-    this.rpc('chat_game_create', { cid: conversationId, game: gameId, words, client_id: clientId }, (raw) => String((raw as { id?: unknown } | null)?.id ?? clientId));
+  create = (conversationId: string, gameId: string, words: string, clientId: string, picks: Picks | null = null): Promise<ServiceResult<string>> =>
+    this.rpc('chat_game_create', { cid: conversationId, game: gameId, words, client_id: clientId, picks }, (raw) => String((raw as { id?: unknown } | null)?.id ?? clientId));
   card = (messageId: string): Promise<ServiceResult<ChatCard>> => this.rpc('chat_game_state', { message: messageId }, mapCard);
   picture = (messageId: string): Promise<ServiceResult<ChatPicture>> => this.rpc('chat_game_picture', { message: messageId }, mapPicture);
   join = (messageId: string): Promise<ServiceResult<ChatCard>> => this.rpc('chat_game_join', { message: messageId }, mapCard);
   resign = (messageId: string): Promise<ServiceResult<ChatCard>> => this.rpc('chat_game_resign', { message: messageId }, mapCard);
   nudge = (messageId: string): Promise<ServiceResult<ChatCard>> => this.rpc('chat_game_nudge', { message: messageId }, mapCard);
+  sheets = (messageId: string): Promise<ServiceResult<ChatSheets>> => this.rpc('chat_game_sheets', { message: messageId }, mapSheets);
   tape = (messageId: string, userId: string): Promise<ServiceResult<WatchedTape>> => this.rpc('chat_game_tape', { message: messageId, player: userId }, mapTape);
 
   /** One move, or (without one) the deal and a clock that ran out: judged by the function `game-referee`. */

@@ -21,6 +21,8 @@ const createStyles = (t: Theme) => ({
   dot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.surfaceSecondary },
 });
 
+const SOLO = ['hoops', 'golf', 'bowling', 'trivia', 'categories', 'memory'] as const;
+
 /** Before my only round: what to do, that it counts, and who has played. The clock starts with the button. */
 export function StartPanel({ card, me, busy, error, onStart }: { card: ChatCard; me: string | null; busy: boolean; error: string | null; onStart(): void }) {
   const t = useT();
@@ -28,11 +30,10 @@ export function StartPanel({ card, me, busy, error, onStart }: { card: ChatCard;
   const { colors } = useTheme();
   const font = gameLook(card.gameId)?.font;
   const [loaded] = useFonts(font ? { [font]: GAME_FONTS[font] } : {});
-  const id = card.gameId as 'hoops' | 'golf' | 'bowling';
-  const known = id === 'hoops' || id === 'golf' || id === 'bowling';
+  const id = SOLO.find((x) => x === card.gameId);
   const done = card.seats.filter((s) => s.id !== me && s.status === 'done');
   const facts = [
-    ...(known ? [{ icon: 'gamepad' as const, text: t(`games.inChat.how.${id}`) }, { icon: 'trophy' as const, text: t(`games.inChat.goal.${id}`) }] : []),
+    ...(id ? [{ icon: 'gamepad' as const, text: t(`games.inChat.how.${id}`) }, { icon: 'trophy' as const, text: t(`games.inChat.goal.${id}`) }] : []),
     { icon: 'clock' as const, text: t('games.inChat.oneRound') },
     ...(done.length > 0 ? [{ icon: 'eye-off' as const, text: done.length === 1 ? t('games.inChat.playedBefore', { name: personName(done[0]!.person) }) : t('games.inChat.playedBeforeMany', { count: done.length }) }] : []),
   ];

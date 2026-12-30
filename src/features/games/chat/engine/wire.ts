@@ -30,6 +30,10 @@ export interface ChatCard {
   canWatch: boolean;
   canNudge: boolean;
   record: ChatRecord | null;
+  /** The topic of the questions of Bil Bakalım. */
+  topic: string | null;
+  /** Kelime Zinciri: the last word and the letter the next one begins with. */
+  hint: { word: string; letter: string } | null;
   serverNow: string;
 }
 
@@ -65,7 +69,7 @@ export function mapCard(raw: unknown): ChatCard {
       return { id: str(x.user_id), person: mapPerson(x.user), status: one(x.status, SEAT, 'waiting'), score: typeof x.score === 'number' ? x.score : null, hidden: bool(x.hidden) };
     }),
     seated: bool(r.seated), roomId: strOrNull(r.room_id), canPlay: bool(r.can_play), canJoin: bool(r.can_join), canWatch: bool(r.can_watch), canNudge: bool(r.can_nudge),
-    record: mapRecord(r.record), serverNow: str(r.now),
+    record: mapRecord(r.record), topic: strOrNull(r.topic), hint: typeof r.hint === 'object' && r.hint !== null ? { word: str(obj(r.hint).word), letter: str(obj(r.hint).letter) } : null, serverNow: str(r.now),
   };
 }
 
@@ -103,6 +107,20 @@ export function mapTape(raw: unknown): WatchedTape {
       moves: arr(r.tape).flatMap((m) => { const x = obj(m); const a = obj(x.action); return typeof a.type === 'string' ? [{ t: num(x.t), action: a as { type: string } }] : []; }),
     },
     person: mapPerson(r.user), userId: str(r.user_id), score: num(r.score),
+  };
+}
+
+/** The compared sheets of İsim Şehir (`chat_game_sheets`). */
+export interface ChatSheets { letter: string; columns: string[]; players: { id: string; person: Person | null; score: number; words: { word: string; known: boolean; points: number }[] }[] }
+
+export function mapSheets(raw: unknown): ChatSheets {
+  const r = obj(raw);
+  return {
+    letter: str(r.letter), columns: texts(r.columns),
+    players: arr(r.players).map((p) => {
+      const x = obj(p);
+      return { id: str(x.user_id), person: mapPerson(x.user), score: num(x.score), words: arr(x.words).map((w) => { const y = obj(w); return { word: str(y.word), known: bool(y.known), points: num(y.points) }; }) };
+    }),
   };
 }
 

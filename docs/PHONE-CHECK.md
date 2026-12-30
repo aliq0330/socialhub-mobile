@@ -26,6 +26,9 @@ Bu listedekilerin hiçbiri telefonda denenmedi. Yarış oyununun ayrıntılı li
 8. [ ] **Sohbette kedi simgesi:** Basket Atışı'nı seç, oyna. Öbür telefonda kart geldi mi, oynayınca sonuç iki yanda da çıktı mı? "Atışlarını izle"ye dokun.
 9. [ ] Dörtle'de sırayla birer hamle yapın; Hava Hokeyi'ni seçin, öbür telefon "Şimdi oyna"ya dokunsun: ikiniz de maça girdiniz mi, çıkınca sohbete döndünüz mü?
 10. [ ] **Hediye simgesi:** küçük bir hediye gönder; not yazarken klavye paneli kapatıyor mu? Öbür telefonda "Hediyeyi al" ve "Teşekkür et".
+11. [ ] **Çiz ve Tahmin Et (sohbette):** parmakla çizim rahat mı, gönderdiğin resim öbür telefonda çizilerek mi geliyor, tahmin yazarken klavye kutuyu kapatıyor mu?
+12. [ ] **İsim Şehir ve Kelime Zinciri (sohbette):** klavye açıkken yazdığın satır ve düğme görünüyor mu? İkiniz de bitirince kelimeler yan yana geldi mi?
+13. [ ] **Bil Bakalım (sohbette):** bir konu seç, beş soru oyna; yanlış bulduğun soruda "Bu soru hatalı"ya dokun, yönetim panelinde Oyunlar sayfasında görünüyor mu?
 
 ## 3. Kendi derlememizle (Expo Go'da olmaz; Apple / Google hesabı gerekir)
 1. [ ] **Sesli konuşma:** iki telefon, aynı oda. İkisi de duyuyor mu, kulaklıkla da? Müzik konuşurken kısılıyor mu?

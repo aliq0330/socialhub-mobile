@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { handle } from '../../../../../supabase/functions/game-referee/handler.ts';
+import { chatEngine } from '../../games/chatEngines.ts';
 import { serverGame } from '../../games/serverGames.ts';
 import { GAME_DEFINITIONS } from '../../games/definitions.ts';
 import type { CommittedStep, StoredMatch } from '../../referee/core.ts';
@@ -14,7 +15,7 @@ import { createReplay, skipTo, type Tape } from '../engine/tape.ts';
 
 const A = '11111111-2222-4333-8444-555555555555';
 const B = '22222222-2222-4333-8444-555555555555';
-const SQL = readFileSync(new URL('../../../../../supabase/migrations/20270309000000_chat_games.sql', import.meta.url), 'utf8');
+const SQL = readFileSync(new URL('../../../../../supabase/migrations/20270312000000_chat_games_more.sql', import.meta.url), 'utf8');
 
 /** A solo round played by the computer, like the server drives it: every state goes through JSON. */
 function round(id: string, seed: string, level: 'easy' | 'hard' = 'hard') {
@@ -51,8 +52,20 @@ function round(id: string, seed: string, level: 'easy' | 'hard' = 'hard') {
 
 describe('games of a chat', () => {
   it('the server has the same list', () => {
-    const rows = [...SQL.slice(SQL.indexOf('insert into public.chat_game_kinds')).matchAll(/^ {2}\('(\w+)', '(\w+)', (\d), '(\{.*?\})', \d\)/gm)].map((m) => ({ id: m[1], kind: m[2], maxSeats: Number(m[3]), settings: JSON.parse(m[4]!) as unknown }));
-    assert.deepEqual(rows, CHAT_GAMES.map((g) => ({ ...g })));
+    const rows = [...SQL.slice(SQL.indexOf('insert into public.chat_game_kinds')).matchAll(/^ {2}\('(\w+)', '(\w+)', (\d), '(\{.*?\})', '(\{.*?\})', (true|false), (true|false), (\d+)\)/gm)];
+    const picks = (m: RegExpMatchArray) => JSON.parse(m[5]!) as Record<string, unknown[]>;
+    assert.deepEqual(
+      rows.map((m) => ({ id: m[1], kind: m[2], maxSeats: Number(m[3]), settings: JSON.parse(m[4]!) as unknown, picks: Object.keys(picks(m)), secret: m[6] === 'false' })),
+      CHAT_GAMES.map((g) => ({ id: g.id, kind: g.kind, maxSeats: g.maxSeats, settings: g.settings, picks: g.picks ?? [], secret: g.secret ?? false })),
+    );
+    assert.deepEqual(rows.map((m) => Number(m[8])), CHAT_GAMES.map((_, i) => i + 1));
+    assert.deepEqual(rows.filter((m) => m[7] === 'true').map((m) => m[1]), ['categories'], 'sheets are compared');
+    // what may be asked for is what the game itself knows
+    for (const m of rows) for (const [key, values] of Object.entries(picks(m))) {
+      const def = GAME_DEFINITIONS.find((d) => d.manifest.id === m[1])!.settings.find((x) => x.key === key)!;
+      assert.ok(def.kind === 'choice');
+      assert.deepEqual(values, def.options);
+    }
   });
 
   it('the settings are ones the game knows (one hole, one rack and one round are the short ones of a chat)', () => {
@@ -61,7 +74,7 @@ describe('games of a chat', () => {
       for (const [key, value] of Object.entries(g.settings)) {
         const s = def.settings.find((x) => x.key === key);
         assert.ok(s, `${g.id}.${key}`);
-        if ((g.id === 'hoops' && key === 'racks') || (g.id === 'golf' && key === 'holes')) continue;
+        if ((g.id === 'hoops' && key === 'racks') || (g.id === 'golf' && key === 'holes') || (g.id === 'categories' && key === 'rounds') || (g.id === 'chess' && key === 'minutes')) continue;
         if (s.kind === 'choice') assert.ok((s.options as readonly unknown[]).includes(value), `${g.id}.${key}`);
         else if (s.kind === 'number') assert.ok(Number(value) >= s.min && Number(value) <= s.max, `${g.id}.${key}`);
       }
@@ -102,10 +115,10 @@ describe('games of a chat', () => {
     assert.equal(skipTo(8100, 1000, null), 8100);
   });
 
-  for (const id of ['fourup', 'battleship', 'pool']) {
+  for (const id of ['fourup', 'battleship', 'pool', 'word_chain', 'sketch', 'chess', 'checkers', 'mangala']) {
     it(`${id}: a duel without a clock, begun by the one who shall`, () => {
       const def = chatGame(id)!;
-      const game = serverGame(id)!;
+      const game = chatEngine(id)!;
       for (const want of [A, B]) {
         const rand = seededBy(`${id}${want}`);
         let now = 1_900_000_000_000;
@@ -119,7 +132,7 @@ describe('games of a chat', () => {
           now += 20 * 3_600_000;
           assert.ok(out.waiting.length > 0);
           const who = out.waiting[0]!;
-          const action = game.bot!(last.state.views[who], who, 'hard', rand)!;
+          const action = game.bot!(last.state.views[who], who, id === 'chess' || id === 'checkers' ? 'easy' : 'hard', rand)!;
           const next = chatReferee(game, { kind: 'turn', seed: 's', want, match: row }, { actor: who, action }, { now, rand });
           assert.equal(next.error, null, `${id}: ${JSON.stringify(action)}`);
           out = next;
@@ -134,6 +147,32 @@ describe('games of a chat', () => {
   it('golf shows strokes', () => {
     assert.equal(shownScore('golf', 8), 1);
     assert.equal(shownScore('hoops', 8), 8);
+  });
+
+  it('Hafıza shows moves, and none for a board that was not cleared', () => {
+    const m = serverGame('memory')!;
+    for (const misses of [0, 3, 10]) {
+      let now = 1_900_000_000_000;
+      let row: StoredMatch = { players: [A], active: [A], phase: 'start', round: 0, deadline: null, state: { settings: chatGame('memory')!.settings } };
+      const go = (action: RefAction | null) => {
+        const out = chatReferee(m, { kind: 'solo', seed: 'cards', want: null, match: row }, action ? { actor: A, action } : null, { now, rand: Math.random });
+        assert.equal(out.error, null);
+        row = { ...row, phase: out.step!.phase, round: out.step!.round, deadline: out.step!.deadline, state: out.step!.state };
+        return out.step!;
+      };
+      let last = go(null);
+      const deck = (last.state.engine as { deck: number[] }).deck;
+      for (let i = 0; i < misses; i += 1) {
+        const other = deck.findIndex((x) => x !== deck[0]);
+        go({ type: 'flip', index: 0 }); go({ type: 'flip', index: other });
+        now += 5000;
+        go(null);
+      }
+      for (let c = 0; c < 8; c += 1) { deck.forEach((x, index) => { if (x === c) last = go({ type: 'flip', index }); }); }
+      assert.ok(last.done);
+      assert.equal(shownScore('memory', last.state.scores[A]!), 8 + misses);
+    }
+    assert.equal(shownScore('memory', 300), null);
   });
 });
 
@@ -177,7 +216,7 @@ describe('the referee function and a chat', () => {
     assert.equal(r.out.ok, false);
     assert.equal(r.calls.at(-1)!.body.p_action_id, null);
     assert.equal(r.calls.at(-1)!.body.p_action, null);
-    for (const game_id of ['chess', 'hockey']) assert.equal((await run({ ...SOLO, game_id }, { chat: CHAT })).out.error, 'unknown_game');
+    for (const game_id of ['ludo', 'hockey']) assert.equal((await run({ ...SOLO, game_id }, { chat: CHAT })).out.error, 'unknown_game');
     assert.equal((await run({}, { chat: CHAT, action_id: ACT, action: { type: 'x' } })).out.error, 'not_in_progress');
     assert.equal((await run({}, { chat: 'nonsense' })).status, 400);
   });

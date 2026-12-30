@@ -1,7 +1,7 @@
 /**
  * Games and gifts in a chat on two phones (docs/CHAT-GAMES.md): the two pictures beside the message box, the panels, a round of my own against a friend,
  * the result, the rounds once more, a board in turns, a live table, a gift that is opened and thanked for; and a group.
- *   node tools/live/chat-games.mjs <database> <dist> <folder for pictures> [light|dark] [rounds,boards,gifts,group]      (backend.mjs says how both are made)
+ *   node tools/live/chat-games.mjs <database> <dist> <folder for pictures> [light|dark] [rounds,boards,gifts,group,words,sketch]      (backend.mjs says how both are made)
  */
 import { randomUUID } from 'node:crypto';
 
@@ -9,7 +9,7 @@ import { hoopsEngine } from '../../src/features/games/games/hoops/engine/engine.
 import { sleep, startApp, until } from './backend.mjs';
 import { token } from '../games/live-db.mjs';
 
-const [database, dist, out, theme = 'dark', parts = 'rounds,boards,gifts,group'] = process.argv.slice(2);
+const [database, dist, out, theme = 'dark', parts = 'rounds,boards,gifts,group,words,sketch'] = process.argv.slice(2);
 const app = await startApp({ database, dist, out });
 const { db, check } = app;
 const shot = (p, name) => app.shot(p, `${name}${theme === 'light' ? '-light' : ''}`);
@@ -74,7 +74,8 @@ try {
   check('my round comes to its end', await until(() => a.getByText(/puan yaptın|Turun bitti/).first().isVisible(), 60_000));
   await sleep(900);
   await shot(a, 'cg-05-waiting');
-  await button(a, 'Sohbete dön').click();
+  // The arena behind the panel is drawn by the processor here: a tap can take long.
+  await button(a, 'Sohbete dön').click({ timeout: 60_000 });
   await sleep(1200);
   await shot(a, 'cg-06-card-waits');
   await shot(e, 'cg-07-card-my-turn');
@@ -168,6 +169,150 @@ try {
     await until(() => t.getByText('Grupla oyna').isVisible());
     await sleep(1500);
     await shot(t, 'cg-20-group-panel');
+  }
+  if (wants('words')) {
+    const p = await app.phone(ali, `/chat/${chat}`, { theme });
+    await until(() => button(p, 'Oyunlar').isVisible(), 30_000);
+    await button(p, 'Oyunlar').click();
+    check('three shelves', (await until(() => p.getByText('Hızlı').isVisible())) && (await p.getByText('Sırayla').isVisible()) && (await p.getByText('Birlikte').count()) > 0);
+    await sleep(700);
+    await shot(p, 'cg-21-shelves');
+    await p.getByRole('button', { name: 'Bil Bakalım' }).click();
+    check('the topics are asked first', await until(() => button(p, 'Tarih').isVisible()));
+    await sleep(500);
+    await shot(p, 'cg-22-topics');
+    await button(p, 'Tarih').click();
+    await until(() => button(p, 'Başla').isVisible());
+    await sleep(800);
+    await shot(p, 'cg-23-trivia-start');
+    const quiz = await newest(chat);
+    await button(p, 'Başla').click();
+    await until(() => p.getByRole('button', { name: /^A / }).isVisible());
+    await sleep(600);
+    await shot(p, 'cg-24-trivia');
+    await p.getByRole('button', { name: /^A / }).click();
+    check('a wrong question can be reported', await until(() => button(p, 'Bu soru hatalı').isVisible()));
+    await button(p, 'Bu soru hatalı').click();
+    check('and was', await until(async () => (await db.admin('select count(*) from public.game_question_reports;')) === '1'));
+    await shot(p, 'cg-25-trivia-answer');
+    for (let i = 0; i < 4; i += 1) { await until(() => p.getByRole('button', { name: /^B /, disabled: false }).isVisible(), 20_000); await p.getByRole('button', { name: /^B / }).click(); await sleep(800); }
+    check('five questions are the round', await until(() => p.getByText(/puan yaptın|Turun bitti/).first().isVisible(), 20_000));
+    await sleep(900);
+    await shot(p, 'cg-26-trivia-end');
+    const other = await db.client(elif, 'chat_game_state', { message: quiz });
+    check('hidden from the friend, with its topic', ok(other).topic === 'history' && ok(other).players.some((x) => x.hidden), ok(other));
+    await button(p, 'Sohbete dön').click();
+
+    // İsim Şehir: my sheet on the phone, the friend's from here.
+    await until(() => button(p, 'Oyunlar').isVisible());
+    await sleep(800);
+    await button(p, 'Oyunlar').click();
+    await p.getByRole('button', { name: 'İsim Şehir' }).click();
+    await until(() => button(p, 'Başla').isVisible());
+    await sleep(700);
+    await shot(p, 'cg-27-categories-start');
+    const names = await newest(chat);
+    await button(p, 'Başla').click();
+    await until(() => p.getByLabel('Hayvan').isVisible(), 20_000);
+    const letter = ok(await db.client(ali, 'chat_game_picture', { message: names })).play.view.letter;
+    await p.getByLabel('İsim', { exact: true }).fill(`${letter}aaa`);
+    await p.getByLabel('Eşya', { exact: true }).fill(`${letter}eee`);
+    await sleep(500);
+    await shot(p, 'cg-28-categories');
+    p.once('dialog', (d) => void d.accept());
+    await button(p, 'Bitti!').click();
+    check('my sheet is in, without points yet', await until(() => p.getByText('Turun bitti').first().isVisible(), 20_000));
+    await sleep(700);
+    await shot(p, 'cg-29-categories-wait');
+    await judge(elif, names);
+    await judge(elif, names, { type: 'stop', words: [`${letter}aaa`, '', `${letter}ooo`, '', ''] });
+    check('the words stand side by side', await until(() => p.getByText(`${letter}ooo`).isVisible(), 20_000));
+    await sleep(700);
+    await shot(p, 'cg-30-categories-compared');
+    await button(p, 'Sohbete dön').click();
+
+    // Kelime Zinciri: the card says the word and its letter.
+    await until(() => button(p, 'Oyunlar').isVisible());
+    await sleep(800);
+    await button(p, 'Oyunlar').click();
+    await p.getByRole('button', { name: 'Kelime Zinciri' }).click();
+    await sleep(5000);
+    await shot(p, 'cg-31-chain');
+    const chain = await newest(chat);
+    const pic = ok(await db.client(ali, 'chat_game_picture', { message: chain })).play.view;
+    const { WORDS } = await import('../../src/features/games/games/word_chain/engine/words.ts');
+    const word = WORDS.tr.find((w) => w.startsWith(pic.required) && w.length > 3 && !w.endsWith('ğ'));
+    const said = await judge(ali, chain, { type: 'word', word });
+    check('a word of the big dictionary is taken', !said.error, said);
+    await p.goBack();
+    check('the card shows it', await until(() => p.getByLabel(new RegExp(`Son kelime ${word}`)).isVisible(), 20_000));
+    await sleep(500);
+    await shot(p, 'cg-32-chain-card');
+    for (const [game, name] of [['Hafıza', 'memory'], ['Satranç', 'chess'], ['Dama', 'checkers'], ['Mangala', 'mangala']]) {
+      await button(p, 'Oyunlar').click();
+      await p.getByRole('button', { name: game, exact: true }).click();
+      if (name === 'memory') { await until(() => button(p, 'Başla').isVisible()); await button(p, 'Başla').click(); }
+      await sleep(5000);
+      await shot(p, `cg-33-${name}`);
+      check(`${game} opens`, (await newest(chat)) !== chain && !(await p.getByText('Maç hazırlanıyor…').isVisible()));
+      await p.goto(p.url().replace(/\/games\/chat\/.*/, `/chat/${chat}`));
+      await until(() => button(p, 'Oyunlar').isVisible(), 30_000);
+      await sleep(600);
+    }
+    await p.close();
+  }
+
+  if (wants('sketch')) {
+    const p = await app.phone(ali, `/chat/${chat}`, { theme });
+    // Who starts a game begins: the friend.
+    const m = ok(await db.client(elif, 'chat_game_create', { cid: chat, game: 'sketch', words: '🎮 Çiz ve Tahmin Et', client_id: randomUUID() }));
+    await judge(elif, m.id);
+    let v;
+    {
+      // the friend draws first: a house from here
+      await judge(elif, m.id, { type: 'pick', index: 0 });
+      const at = (...xy) => xy.map((n) => n.toString(32).padStart(2, '0')).join('');
+      await judge(elif, m.id, { type: 'art', art: { paper: null, strokes: [{ c: 3, w: 1, p: at(200, 500, 500, 200, 800, 500, 200, 500), f: 4 }, { c: 14, w: 1, p: at(250, 500, 250, 850, 750, 850, 750, 500), f: 5 }] } });
+      await p.goto(p.url().replace(/\/chat\/.*/, `/games/chat/${m.id}`));
+      check('I watch it being drawn', await until(() => p.getByText('Elif bunu çizdi. Ne olabilir?').isVisible(), 30_000));
+      await sleep(1500);
+      await shot(p, 'cg-40-film');
+      const field = p.getByLabel('Tahminini yaz');
+      for (const w of ['zürafa', 'kalem']) { await field.fill(w); await button(p, 'Tahmini gönder').click(); await until(() => p.getByText(w, { exact: true }).isVisible()); }
+      await sleep(2000);
+      await shot(p, 'cg-41-guess');
+      const word = ok(await db.client(elif, 'chat_game_picture', { message: m.id })).play.view.word;
+      await field.fill(word);
+      await button(p, 'Tahmini gönder').click();
+    }
+    check('my turn to choose a word', await until(() => p.getByText('Bir kelime seç').isVisible(), 30_000));
+    await sleep(700);
+    await shot(p, 'cg-42-pick');
+    await p.getByRole('button', { name: /zorluk 2/ }).click();
+    check('my sheet', await until(() => p.getByLabel('Çizim kâğıdın').isVisible()));
+    await sleep(500);
+    const box = await p.getByLabel('Çizim kâğıdın').boundingBox();
+    const line = async (...xy) => { await p.mouse.move(box.x + box.width * xy[0], box.y + box.height * xy[1]); await p.mouse.down(); for (let i = 2; i < xy.length; i += 2) await p.mouse.move(box.x + box.width * xy[i], box.y + box.height * xy[i + 1], { steps: 8 }); await p.mouse.up(); await sleep(150); };
+    await line(0.2, 0.3, 0.5, 0.1, 0.8, 0.3, 0.8, 0.8, 0.2, 0.8, 0.2, 0.3);
+    await button(p, 'Kırmızı').click();
+    await line(0.4, 0.8, 0.4, 0.5, 0.6, 0.5, 0.6, 0.8);
+    await sleep(400);
+    await shot(p, 'cg-43-draw');
+    await button(p, 'Bitti, gönder').click();
+    check('sent, and kept by the server', await until(async () => ok(await db.client(elif, 'chat_game_picture', { message: m.id })).play.view.art?.strokes.length === 2));
+    await sleep(700);
+    await shot(p, 'cg-44-sent');
+    v = ok(await db.client(elif, 'chat_game_picture', { message: m.id })).play.view;
+    check('the word is not in what the friend gets', v.word === null && !v.options);
+    const word = ok(await db.client(ali, 'chat_game_picture', { message: m.id })).play.view.word;
+    await judge(elif, m.id, { type: 'guess', text: word });
+    v = ok(await db.client(elif, 'chat_game_picture', { message: m.id })).play;
+    if (!v.done) { await judge(elif, m.id, { type: 'pick', index: 0 }); await judge(elif, m.id, { type: 'art', art: v.view.history[0].art }); await judge(ali, m.id, { type: 'pass' }); }
+    await p.reload();
+    check('both drawings at the end', await until(() => p.getByText(/Kazandın!|Kaybettin|Berabere/).first().isVisible(), 40_000));
+    await sleep(900);
+    await shot(p, 'cg-45-end');
+    await p.close();
   }
 } catch (x) {
   check('no error', false, x.stack);

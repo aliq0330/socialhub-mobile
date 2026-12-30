@@ -18,6 +18,7 @@ import { TRIVIA_CATEGORY_LABEL, personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
 import type { GameViewProps } from '../types';
 
+import { ReportQuestion } from './ReportQuestion';
 import { litBulbs, marquee } from './bulbs';
 import { DESKS, FRAMES, LIGHTS } from './skins';
 
@@ -119,7 +120,7 @@ export function TriviaView({ session, me, playing, offset, act, pending, onLeave
     if (code && code !== 'duplicate') setFailed({ index: v.index, text: gameErrorText(code) });
   };
 
-  let status = { text: t('games.trivia.answered', { count: v.answered.length, total: session.active.length }), color: colors.textSecondary };
+  let status = { text: session.active.length < 2 ? '' : t('games.trivia.answered', { count: v.answered.length, total: session.active.length }), color: colors.textSecondary };
   if (!reveal && v.myChoice !== null) status = { ...status, color: colors.primaryInk };
   else if (reveal && playing && v.myChoice === null) status = { text: t('games.trivia.noAnswer'), color: colors.textSecondary };
   else if (reveal && playing && v.myChoice === v.correct) status = { text: t('games.trivia.correct', { points: v.myPoints ?? 0 }), color: colors.success };
@@ -182,6 +183,7 @@ export function TriviaView({ session, me, playing, offset, act, pending, onLeave
             })}
           </View>
           <Text variant="subheading" style={[styles.status, { color: status.color }]} accessibilityLiveRegion="polite">{status.text}</Text>
+          {reveal && playing && session.id !== 'local' ? <ReportQuestion key={v.index} question={v.question.tr} /> : null}
         </ScrollView>
       </View>
 

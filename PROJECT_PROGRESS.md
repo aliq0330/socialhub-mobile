@@ -2701,7 +2701,23 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Doğrulanmadı:** telefon (fps, ısınma, dokunuş, ses karışımı, telefonu çevirerek sürüş), gerçek kişilerle çevrim içi maç. Yeni puanlar bir değerlendirmedir, ölçüm değildir.
 - **Not:** telefonu çevirme için `app.json`'a `expo-sensors` izni eklendi; Expo Go'da hazır, kendi derlememizde yeni derleme ister.
 
+## 10ih. Sohbete sekiz oyun daha, büyük soru ve kelime bankası (2026-12-30, dal `claude/stoic-johnson-1hsqlx`, sahibin isteği ve birleştirme onayı: "Tamam önerilerinle devam edelim sekis oyunu da ekle bitirince merge et")
+- **Oyunlar:** Bil Bakalım, İsim Şehir, Hafıza (herkes kendi vaktinde); Kelime Zinciri, Çiz ve Tahmin Et, Satranç, Dama, Mangala (sırayla, 24 saat). Oyunlar sayfasında da kaldılar. Panel üç raf: Hızlı, Sırayla, Birlikte. Bil Bakalım'da konu seçilir.
+- **Bil Bakalım:** 85 → 2.178 soru (TR+EN). Aynı sohbette son 40 oyunda sorulan gelmez. "Bu soru hatalı" düğmesi; liste yönetim panelinde, Oyunlar sayfasında.
+- **Kelime Zinciri:** 72.523 Türkçe, 114.923 İngilizce kelime, yalnız sunucuda. Kart son kelimeyi ve sıradaki harfi gösterir.
+- **İsim Şehir:** itirazın yerine listeler ve kelimelerin karşılaştırılması; puanı veritabanı verir, sonunda herkesin kelimeleri yan yana.
+- **Çiz ve Tahmin Et:** çizim oyunla saklanır, arkadaşın çizilişini izler, beş hakta bilir, sonra yer değişir.
+- **Soruların kaynağı:** yaklaşık 1.640'ı Wikidata'dan; yaklaşık 400 elle yazılmış soru ile plaka, bölge, para birimi gibi listeler genel bilgiden, makineyle doğrulanmadı.
+- **Durum:** `CODE_COMPLETE`, `WEB_TESTED` (iki tarayıcı, gerçek veritabanı ve hakem, bu makinede). **Denenmedi:** telefon (klavye, parmakla çizim), İngilizce ekranlar gözle. Eski uygulama sürümü yeni İsim Şehir ve Çiz ve Tahmin Et'i doğru göstermez, güncelleme ister.
+- **Sonraya:** Kelime Bulmaca, "Beni Ne Kadar Tanıyorsun?", soru bankasını 10.000'e büyütmek.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-30 (yüz altmış sekizinci kayıt)
+- **Görev:** Sohbete sekiz oyun, büyük soru ve kelime bankası (bölüm 10ih).
+- **Önemli dosyalar:** `src/features/games/chat/`, `src/features/games/games/{chatEngines.ts,sketch/{SketchMail.tsx,engine/{chat,post}.ts},categories/engine/{chat,knowledge}.ts,word_chain/engine/lexicon.ts}`, `tools/games/{trivia,words}/`, `supabase/migrations/20270312000000_chat_games_more.sql`, `docs/CHAT-GAMES.md`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-30 (yüz altmış yedinci kayıt)
 - **Görev:** On oyunun iyileştirilmesi (bölüm 10ig; önceki inceleme 10if).
 - **Önemli dosyalar:** `src/features/games/kit/arena/{zoom,NameTags,tags,useCoach}`, `kit/stage/crewLooks.ts`, on oyunun `engine/` ve `view/` klasörleri, `racing/engine/rivals.ts`, `racing/components/{DriveOptions,useTilt}`, `docs/RACING-GAME.md` §16.

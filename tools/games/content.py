@@ -1,11 +1,17 @@
 """The content of Bil Bakalım (trivia questions) and Kelime Zinciri (word lists), written into their engines.
 
-The questions and words were written for SocialHub (no third-party source, nothing to license). To add content, edit the lists below, run
-`python3 tools/games/content.py` and `npm run referee:build`. Add questions at the END of the list: running matches know them by their place.
+The questions below, the common words and tools/games/trivia/hand.txt were written for this app; the rest of the bank is made from facts of Wikidata (CC0)
+by tools/games/trivia/ (facts.py asks, build.py makes the questions). To add content, edit those lists, run `python3 tools/games/content.py` and
+`npm run referee:build`. Running matches know their questions by their place. The big dictionary of Kelime Zinciri: tools/games/words/build.py.
 The database's copy (supabase/migrations/20260901000001_games_content.sql) is from the time when the rules were SQL; nothing reads it for new matches.
 """
 import json
 import pathlib
+import re
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "trivia"))
+import build as bank  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 GAMES = ROOT / "src" / "features" / "games" / "games"
@@ -189,6 +195,10 @@ zebra zero zipper zone zoo
 """
 
 
+# The country is called Türkiye in the app's English too.
+named = lambda s: re.sub(r"\bTurkey\b", "Türkiye", s)
+
+
 def words(text: str):
     out = []
     for w in text.split():
@@ -206,12 +216,13 @@ def main():
         assert set(w) <= trok and 2 <= len(w) <= 24, w
     for w in en:
         assert w.isascii() and w.isalpha() and w == w.lower(), w
-    one = lambda x: json.dumps(x, ensure_ascii=False)
-    rows = [f"  {one([c, n, a, b, x, y])}," for c, a, b, x, y, n in Q]
+    one = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+    # The first questions of the game keep their places; the big bank (tools/games/trivia/) follows them.
+    rows = [f"  {one([c, n, a, b, x, y, 1, 'first'])}," for c, a, b, x, y, n in Q] + [f"  {one([c, n, a, b, x, y, level, kind])}," for c, a, b, x, y, n, level, kind in ((r[0], r[1], named(r[2]), r[3], [named(e) for e in r[4]], *r[5:]) for r in bank.rows())]
     (GAMES / "trivia" / "engine" / "questions.ts").write_text("\n".join([
         NOTE,
         "// Server only: with the answers in the app anybody could look them up (docs/GAME-REFEREE.md). Only engine.ts may import this file.",
-        "type Row = readonly [category: string, answer: number, tr: string, en: string, choicesTr: readonly string[], choicesEn: readonly string[]];",
+        "type Row = readonly [category: string, answer: number, tr: string, en: string, choicesTr: readonly string[], choicesEn: readonly string[], level: number, kind: string];",
         "",
         "export const QUESTIONS: readonly Row[] = [",
         *rows,
@@ -226,7 +237,7 @@ def main():
         lines.append("  ).split(' '),")
     lines += ["} as const satisfies Record<'tr' | 'en', readonly string[]>;", ""]
     (GAMES / "word_chain" / "engine" / "words.ts").write_text("\n".join(lines))
-    print(f"{len(Q)} questions, {len(tr)} tr words, {len(en)} en words")
+    print(f"{len(rows)} questions, {len(tr)} tr words, {len(en)} en words")
 
 
 if __name__ == "__main__":

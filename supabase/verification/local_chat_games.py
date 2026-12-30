@@ -49,7 +49,8 @@ run("do $$ begin if not exists (select 1 from pg_roles where rolname = 'service_
 for m in sorted(p.name for p in (ROOT / "migrations").glob("*.sql")):
     e = apply(m)
     assert "ERROR" not in e, (m, e)
-check("applies again without an error", "ERROR" not in apply(NAME + ".sql"))
+LATER = "20270312000000_chat_games_more"
+check("applies again without an error", "ERROR" not in apply(NAME + ".sql") and "ERROR" not in apply(LATER + ".sql"))
 
 U = {n: str(uuid.uuid4()) for n in ("ali", "bora", "cem", "dora")}
 for n, i in U.items():
@@ -94,13 +95,13 @@ check("sent twice it is one", (create(ali, "golf", cid=cid)[0] or {}).get("id") 
 check("the id of somebody else's message is refused", "conflict" in create(bora, "golf", cid=cid)[1])
 check("somebody outside cannot", "not_member" in create(cem, "golf")[1])
 check("a visitor cannot", "permission denied" in run(f"select public.chat_game_create('{D}', 'golf', 'x', null)", role="anon")[1])
-check("a game that is none for a chat is refused", "unknown_game" in create(ali, "chess")[1] and "unknown_game" in create(ali, "nothing")[1])
+check("a game that is none for a chat is refused", "unknown_game" in create(ali, "ludo")[1] and "unknown_game" in create(ali, "nothing")[1])
 check("words are needed", "invalid_input" in create(ali, "golf", words=" ")[1] and "invalid_input" in create(ali, "golf", words="x" * 121)[1])
 run("""update public.app_config set value = value || '{"games": {"golf": "off"}}' where key = 'app_gate'""")
 check("a closed game cannot be started", "unknown_game" in create(ali, "golf")[1] or run("select count(*) from public.app_config where key = 'app_gate'")[0] == "0")
 run("""update public.app_config set value = value - 'games' where key = 'app_gate'""")
 b, e = call("chat_game_board", ali, D)
-check("the board has the eight games and what waits for me", bool(b) and len(b["games"]) == 8 and [w["message_id"] for w in b["waiting"]] == [cid] and b["record"] == {"me": 0, "other": 0, "draws": 0}, (b, e))
+check("the board has every game and what waits for me", bool(b) and len(b["games"]) == 16 and [w["message_id"] for w in b["waiting"]] == [cid] and b["record"] == {"me": 0, "other": 0, "draws": 0}, (b, e))
 check("somebody outside sees no board", "not_found" in call("chat_game_board", cem, D)[1])
 for t in ("chat_games", "chat_game_plays", "chat_game_kinds"):
     check(f"{t} is closed", "permission denied" in run(f"select * from public.{t}", ali)[1])
@@ -259,9 +260,10 @@ run(f"delete from auth.users where id = '{bora}'")
 check("a deleted person leaves the others their card", state(ali, A)[0] is not None and state(ali, cid)[0]["status"] == "over", state(ali, A))
 
 print("== rollback")
+check("the later one goes first", "ERROR" not in apply(LATER + ".down.sql", "rollback"))
 check("rollback", "ERROR" not in apply(NAME + ".down.sql", "rollback"), apply(NAME + ".down.sql", "rollback"))
 check("nothing is left", run("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and (proname like '%chat_game%' or proname like 'chat_judge%' or proname like '%chat_gift%')")[0] == "0")
 check("the finished ones keep their results", int(run("select count(*) from public.game_results where metadata @> '{\"chat\": true}'")[0]) > 0)
-check("and again", "ERROR" not in apply(NAME + ".sql"))
+check("and again", "ERROR" not in apply(NAME + ".sql") and "ERROR" not in apply(LATER + ".sql"))
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)
