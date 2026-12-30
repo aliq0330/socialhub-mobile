@@ -2,7 +2,7 @@ export { darkColors, lightColors, type CardTone, type ColorPalette, type Creator
 export { darkTheme, lightTheme, themes, type Theme, type ThemeName } from './theme';
 export { ThemeContext, ThemeProvider, useStyles, useTheme } from './ThemeProvider';
 export { ChatGroundProvider } from './ChatGroundProvider';
-export { GameLookProvider, buildLookTheme, displayText, useGameLook, withGameLook } from './GameLookProvider';
+export { GameLookProvider, PadInLook, buildLookTheme, displayText, useGameLook, withGameLook } from './GameLookProvider';
 export { dotted, type GameLook, type LookArtId } from './gameLook';
 export { useGlass } from './GlassProvider';
 export { GLASS_INTENSITIES, GLASS_SETTINGS, glassSpec, liteGlass, resolveGlassMode, withAlpha, type GlassIntensity, type LiteGlass, type GlassMode, type GlassRole, type GlassSetting } from './glass';

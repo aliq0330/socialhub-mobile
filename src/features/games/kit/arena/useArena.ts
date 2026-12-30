@@ -4,6 +4,8 @@ import { getSupabase } from '@/services/supabase/client';
 
 import type { GameViewProps } from '../../games/types';
 
+import { useLiveView } from '../talk/desk';
+
 import { ARENA_URL, ArenaLink, type LinkStatus } from './link';
 import { Predictor, Solo, type Runner } from './predict';
 import type { ArenaView } from './referee';
@@ -63,6 +65,7 @@ export function useArena<S extends ArenaState>(sim: ArenaSim<S>, { snapshot, ses
   }, [sim, start, look]);
   const now = useRef(tell);
   now.current = tell;
+  useLiveView(useCallback(() => (solo.current ?? link.current?.runner)?.sure ?? null, []));
 
   const mounted = useRef(look);
   useEffect(() => {

@@ -9755,7 +9755,8 @@ var isArena = (gameId) => typeof gameId === "string" && serverGame(gameId)?.aren
 function judge3(gameId, match, move2, ctx) {
   const game = typeof gameId === "string" ? serverGame(gameId) : null;
   if (!game) return { step: null, error: "unknown_game" };
-  return referee(game, match, move2, ctx);
+  const out2 = referee(game, match, move2, ctx);
+  return game.talk && out2.step ? { ...out2, talk: out2.step.done ? null : game.talk(out2.step.state.engine) } : out2;
 }
 function judgeChat(gameId, match, move2, ctx) {
   const id = typeof gameId === "string" ? gameId : "";

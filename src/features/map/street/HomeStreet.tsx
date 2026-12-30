@@ -6,6 +6,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
+import { useFirstStepsOpen } from '@/core/firstSteps';
 import { useT } from '@/core/i18n';
 import { useIsModuleAvailable } from '@/core/modules';
 import { useHomeInView } from '@/core/screens/headerContext';
@@ -30,6 +31,8 @@ import { StreetSky } from './StreetSky';
 const NAME = 62;
 const FACES = 92;
 const PAVEMENT = 60;
+/** While somebody new has their first steps to do, the street is this much lower, so that the card with them is seen under it. */
+const FIRST_STEPS = 150;
 /** The floating tab bar with its round button. */
 const BAR = 106;
 /** The far town is a picture of this size that repeats; it moves this much slower than the street. */
@@ -40,6 +43,7 @@ export function HomeStreet() {
   const t = useT();
   const { colors, isDark } = useTheme();
   const { width, height } = useWindowDimensions();
+  const newcomer = useFirstStepsOpen((s) => s.open);
   const insets = useSafeAreaInsets();
   const still = useReducedMotion();
   const homesOn = useIsModuleAvailable('homes');
@@ -51,7 +55,7 @@ export function HomeStreet() {
   const day = isDay(hour);
   const clock = useStreetClock(useAwake(focused, still, inView));
 
-  const { step, side, metre } = streetSize(width, height - insets.top - insets.bottom - NAME - FACES - PAVEMENT - PANEL_HEIGHT - 16 - BAR);
+  const { step, side, metre } = streetSize(width, height - insets.top - insets.bottom - NAME - FACES - PAVEMENT - PANEL_HEIGHT - 16 - BAR - (newcomer ? FIRST_STEPS : 0));
   const places = useMemo<StreetPlace[]>(() => (street ? placesOf(street) : []), [street]);
   const [index, setIndex] = useState(0);
   const at = Math.min(index, Math.max(0, places.length - 1));

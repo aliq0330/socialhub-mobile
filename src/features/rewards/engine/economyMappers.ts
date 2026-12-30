@@ -315,7 +315,7 @@ export function mapGiftPage(raw: unknown): GiftPage {
   const r = obj(raw);
   return {
     gifts: arr(r.gifts).map(obj).filter((g) => typeof g.id === 'string').map((g): GiftEntry => ({
-      id: g.id as string, giftId: str(g.gift_id), price: int(g.price), note: nstr(g.note), createdAt: str(g.created_at),
+      id: g.id as string, giftId: str(g.gift_id), amount: Math.max(1, int(g.amount)), price: int(g.price), note: nstr(g.note), createdAt: str(g.created_at),
       direction: g.direction === 'sent' ? 'sent' : 'received', seen: g.seen === true, other: mapPerson(g.other), animation: str(g.animation),
     })),
     unseen: Math.max(0, int(r.unseen)),

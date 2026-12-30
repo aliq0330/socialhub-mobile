@@ -108,6 +108,9 @@ someone else's profile page. Each entry is `{ id, order, component }` and the co
 `friends` contributes the friend count and relationship actions, `avatar` contributes the live 3D avatar. Because `account` only
 reads the point, it never imports either module; both declare `dependencies: ['account']`.
 
+**`home.first-steps`** (constant `FIRST_STEPS_EXTENSION` in `src/core/firstSteps/`, drawn by `account`) is what somebody new does first. Each entry is `{ id, order, icon, title, text, useDone, open }`;
+`useDone` answers null while that is not known. `avatar`, `games` and `friends` bring one each; with a module off, its step is gone. While the card stands, home sections with `later: true` wait.
+
 ## Virtual venues module (`venues`)
 
 `src/features/venues` has two halves:

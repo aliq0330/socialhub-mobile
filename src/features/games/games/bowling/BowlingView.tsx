@@ -15,6 +15,7 @@ import { Seats } from '../../kit/Seats';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
 import { TimeRing } from '../../kit/TimeRing';
 import { useHeld, useWide } from '../../kit/orientation';
+import { useScoreHold } from '../../kit/talk/desk';
 import { useMatchKit } from '../../kit/useMatchKit';
 import { personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
@@ -166,6 +167,7 @@ export function BowlingView({ session, me, playing, offset, act, onLeave, connec
 
   const now = Date.now() - offset;
   const rolling = moving.current.has(0);
+  useScoreHold(rolling);
   const done = complete(mine.current.balls, last);
   const can = !watching && v.phase === 'play' && now >= v.begun && now <= v.until && mine.current.sent && !rolling && !done;
   // The machine works a moment after the ball; then the next ball waits on the line.

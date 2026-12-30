@@ -1,12 +1,17 @@
-/** Which of the two avatar faces a person has, for the round pictures in lists. The avatar module registers how to read it. */
+/** The round pictures of people in lists: the face, the hair and the top of their own avatar, as pictures laid over each other. The avatar module registers how to read it. */
 import { createPersonCache, type PersonLoader } from '../personCache';
 
-export type FaceSex = 'female' | 'male';
-export type FaceLoader = PersonLoader<FaceSex>;
+/** One picture of the pack `PORTRAIT_PACKS` (assets/avatars/portraits), the lowest first. `tint`: only its shape counts, drawn in this colour. */
+export interface PortraitLayer {
+  file: string;
+  tint?: string;
+}
+export type Portrait = readonly PortraitLayer[];
+export type FaceLoader = PersonLoader<Portrait>;
 
-const cache = createPersonCache<FaceSex>();
+const cache = createPersonCache<Portrait>();
 
 export const registerFaceLoader = cache.register;
-/** Remember a face that is already known (my own avatar right after saving it). */
+/** Remember a portrait that is already known (my own avatar right after saving it). */
 export const rememberFace = cache.remember;
-export const useFaceSex = cache.useOf;
+export const usePortraitOf = cache.useOf;

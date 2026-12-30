@@ -2,10 +2,14 @@
 import * as THREE from 'three';
 
 import type { AvatarCreatorConfig } from '../../../src/features/avatar/creator3d/engine/types';
+import { HAIR_COLORS as COLORS } from '../../../src/features/avatar/creator3d/engine/hairColor';
 import { STUDIO_FOV } from '../../../src/features/avatar/creator3d/engine/studioShot';
 import { CLOTH_FILES } from '../../../src/features/avatar/creator3d/runtime/avatarAssets';
 import { createRigFor } from '../../../src/features/avatar/creator3d/runtime/avatarRig';
 import { addStudio, setUpStudioRenderer } from '../../../src/features/avatar/creator3d/runtime/studioScene';
+
+/** The colours the hair is drawn in, open to change here only. */
+const HAIR_COLORS = COLORS as unknown as Record<string, string[]>;
 
 declare const TRIAL: Record<string, never>;
 Object.assign(CLOTH_FILES, TRIAL);
@@ -33,6 +37,11 @@ export interface Picture {
   shadow?: boolean;
   /** Looks at this bone (a hand) wherever the clip has it; `span` then only says how much is seen. For checks. */
   bone?: string;
+  /**
+   * One layer of a round portrait (`portraits.mjs`): the body alone, or only the garment worn, cut where the body stands before it. Hair that takes a colour is
+   * three shapes (only their alpha counts) the phone lays over each other: the whole of it, its light parts, its shadows.
+   */
+  layer?: 'body' | 'garment' | 'whole' | 'light' | 'shade';
 }
 
 const canvas = document.createElement('canvas');
@@ -41,6 +50,8 @@ renderer.setPixelRatio(1);
 setUpStudioRenderer(renderer);
 
 async function draw(p: Picture): Promise<string> {
+  const shape = p.layer === 'whole' || p.layer === 'light' || p.layer === 'shade';
+  if (shape) HAIR_COLORS.black!.splice(0, 2, ...(p.layer === 'shade' ? ['#777777', '#777777'] : ['#000000', '#ffffff']));
   const scene = new THREE.Scene();
   const studio = addStudio(scene);
   studio.shadow.visible = !!p.shadow;
@@ -49,6 +60,13 @@ async function draw(p: Picture): Promise<string> {
   rig.play(p.clip);
   rig.applyLook(p.config);
   rig.update(p.at, 1);
+  if (p.layer === 'garment' || shape) {
+    rig.root.traverse((n) => {
+      const m = n as THREE.Mesh;
+      // the body hides what is behind it and is not seen itself
+      if (m.isMesh && !m.name.startsWith('Garment:')) for (const x of [m.material].flat()) x.colorWrite = false;
+    });
+  }
   // a cape needs time to swing: the clip runs on for `flow` seconds before the picture
   for (let t = 0; t < (p.flow ?? 0); t += 1 / 60) rig.update(1 / 60, 1 + t);
   rig.root.updateMatrixWorld(true);
@@ -120,7 +138,20 @@ async function draw(p: Picture): Promise<string> {
   out.height = p.height;
   const g = out.getContext('2d', { willReadFrequently: true })!;
   g.imageSmoothingQuality = 'high';
-  if (!alone) g.drawImage(canvas, 0, 0);
+  if (shape) {
+    g.drawImage(canvas, 0, 0);
+    const px = g.getImageData(0, 0, w, h);
+    const lit: number[] = [];
+    for (let i = 0; i < px.data.length; i += 4) if (px.data[i + 3]! > 200) lit.push(px.data[i]!);
+    const usual = Math.max(1, lit.sort((x, y) => x - y)[Math.floor(lit.length * 0.7)] ?? 1);
+    for (let i = 0; i < px.data.length; i += 4) {
+      const v = px.data[i]!;
+      if (p.layer === 'light') px.data[i + 3]! *= v / 255;
+      if (p.layer === 'shade') px.data[i + 3]! *= Math.max(0, 1 - v / usual) * 0.75;
+      px.data[i] = px.data[i + 1] = px.data[i + 2] = p.layer === 'shade' ? 0 : 255;
+    }
+    g.putImageData(px, 0, 0);
+  } else if (!alone) g.drawImage(canvas, 0, 0);
   else {
     // cut to the garment, then fit it into the box in the middle of the picture
     const copy = document.createElement('canvas');

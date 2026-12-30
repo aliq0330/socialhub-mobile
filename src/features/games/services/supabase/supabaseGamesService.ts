@@ -4,7 +4,7 @@ import { normalizeCreatorConfig } from '../../../avatar/public.ts';
 import { supabaseLive, type OpenLive } from '../../../../core/relay/live.ts';
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import {
-  list, mapActResult, mapCatalogEntry, mapChatInvite, mapFriendPlaying, mapGameReward, mapHistoryEntry, mapInvitation, mapLeaderboardRow, mapMatchWait, mapQueue, mapRoom, mapRoomMessage, mapSnapshot,
+  list, mapActResult, mapCatalogEntry, mapChatInvite, mapFriendPlaying, mapGameReward, mapHistoryEntry, mapInvitation, mapLeaderboardRow, mapMatchWait, mapQueue, mapRoom, mapRoomMessage, mapRoomTalk, readRoomHint, mapSnapshot,
 } from '../../engine/mappers.ts';
 import { mapRacingBoard, mapRacingHistory, mapRacingSubmit, type RacingBoardKey, type RacingPeriod, type RacingSubmitResult } from '../../games/racing/room.ts';
 import type { LobbyPacket } from '../../kit/lobby/walk.ts';
@@ -23,7 +23,7 @@ import { sendRun } from '../sendRun.ts';
 import { TableLink } from '../../table/link.ts';
 import { NO_CREWS, crewCall, mapCrewLine, mapCrewState, type CrewAction, type CrewEmote, type CrewLine, type CrewState } from '../../engine/crews.ts';
 import { mapGameError } from '../errors.ts';
-import type { GamesService, RealtimeStatus } from '../gamesService.ts';
+import type { GamesService, RealtimeStatus, RoomHandlers } from '../gamesService.ts';
 
 export type GamesClient = Pick<SupabaseClient, 'rpc' | 'channel' | 'removeChannel' | 'realtime' | 'auth' | 'functions'>;
 
@@ -263,6 +263,10 @@ export class SupabaseGamesService implements GamesService {
     return this.rpc('game_room_chat', { room: roomId, after_id: after }, (raw) => list(raw).map(mapRoomMessage));
   }
 
+  roomTalk(roomId: string) {
+    return this.rpc('game_room_talk', { room: roomId }, mapRoomTalk);
+  }
+
   async say(roomId: string, body: string, clientId: string) {
     const r = await this.rpc('game_room_say', { room: roomId, body, client_id: clientId }, Number);
     // During a match the others hear of it over the table's line and fetch it; nobody asks the database again and again.
@@ -421,9 +425,14 @@ export class SupabaseGamesService implements GamesService {
    * `game:<room>` is written only by the database. It carries no game data, only "changed": the snapshot is always fetched with game_state
    * (which applies the viewer's redaction). Subscribing is not authorisation: the server asks can_use_game_topic.
    */
-  subscribeRoom(roomId: string, handlers: { onChange(): void; onStatus(status: RealtimeStatus): void }) {
+  subscribeRoom(roomId: string, handlers: RoomHandlers) {
     handlers.onStatus('connecting');
-    const channel = this.hints(`game:${roomId}`, { events: ['changed'], onEvent: () => handlers.onChange(), onStatus: handlers.onStatus });
+    const channel = this.hints(`game:${roomId}`, { events: ['changed'], onEvent: (_, payload) => {
+      const hint = readRoomHint(payload);
+      if (hint.kind === 'gift') handlers.onGift?.(hint.gift);
+      else if (hint.kind === 'chat' && handlers.onChat) handlers.onChat();
+      else handlers.onChange();
+    }, onStatus: handlers.onStatus });
     return () => channel.close();
   }
 }

@@ -9,7 +9,10 @@ import { useTheme, withAlpha } from '@/core/theme';
 import { Photo } from './Photo';
 import { Text } from './Text';
 
-export const PROFILE_HERO_HEIGHT = 420;
+/** Half a small phone, so that the name and the line under it stay above the tab bar; never taller than on a usual phone. */
+export function useProfileHeroHeight(): number {
+  return Math.round(Math.min(420, Math.max(330, useWindowDimensions().height * 0.5)));
+}
 
 /** Two colours of a wall: deep (top and bottom) and bright (behind the heads). */
 type Wall = readonly [deep: string, bright: string];
@@ -40,6 +43,7 @@ interface ProfileHeroProps {
 export function ProfileHero({ name, photo, left, right, children }: ProfileHeroProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const height = useProfileHeroHeight();
   const language = useLanguage();
   const [wall, setWall] = useState<Wall | null>(null);
   const word = (name.trim().split(/\s+/)[0] ?? '').toLocaleUpperCase(language);
@@ -48,7 +52,7 @@ export function ProfileHero({ name, photo, left, right, children }: ProfileHeroP
   const size = Math.min(110, (useWindowDimensions().width - 16) / (0.64 * Math.max(1, word.length) + 0.4 * Math.max(0, word.length - 7)));
   const painted = !!wall || !!photo;
   return (
-    <View style={{ height: PROFILE_HERO_HEIGHT, overflow: 'hidden', backgroundColor: colors.profileStage }}>
+    <View style={{ height, overflow: 'hidden', backgroundColor: colors.profileStage }}>
       {wall ? (
         <LinearGradient colors={[wall[0], wall[1], wall[0]]} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
       ) : photo ? (

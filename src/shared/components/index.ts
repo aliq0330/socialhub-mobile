@@ -35,7 +35,7 @@ export { AvatarFigure, type FigureSex } from './AvatarFigure';
 export { SearchField } from './SearchField';
 export { EarthTile } from './EarthTile';
 export { StatCell, StatStrip } from './StatCell';
-export { ProfileHero, PROFILE_HERO_HEIGHT, useHeroWall } from './ProfileHero';
+export { ProfileHero, useProfileHeroHeight, useHeroWall } from './ProfileHero';
 export { ProfileHead } from './ProfileHead';
 export { GlassBackdrop } from './GlassBackdrop';
 export { GlassSurface } from './GlassSurface';

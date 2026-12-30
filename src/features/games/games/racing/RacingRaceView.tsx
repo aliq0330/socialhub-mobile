@@ -11,6 +11,7 @@ import { confirmAction } from '@/shared/utils/dialog';
 
 import { racingStandings, racingView } from './room';
 import { raceSecond } from '../subway/room';
+import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { DRIVER_STATUS_LABEL, personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
 import { gamesService } from '../../services';
@@ -349,6 +350,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
             <Pressable style={styles.round} onPress={() => setOptionsOpen(true)} accessibilityRole="button" accessibilityLabel={t('games.racing.drive.title')}>
               <Icon name="gear" size={20} color={colors.onAccent} />
             </Pressable>
+            <DeskButtons />
           </View>
           {status === 'ready' && setup ? (
             <View pointerEvents="none">

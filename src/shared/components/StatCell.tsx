@@ -25,14 +25,14 @@ export function StatCell({ value, label, onPress }: StatCellProps) {
       onPress={onPress}
       disabled={!onPress}
       style={({ pressed }) => [
-        { flex: 1, minWidth: 0, padding: strip ? 6 : 12, opacity: pressed ? 0.7 : 1 },
+        { flex: 1, minWidth: 0, paddingVertical: strip ? 6 : 12, paddingHorizontal: strip ? 6 : 10, opacity: pressed ? 0.7 : 1 },
         strip ? null : { borderRadius: radius.lg, backgroundColor: colors.surface, borderBottomWidth: 4, borderBottomColor: colors.edge },
       ]}
     >
       <Text variant="title" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 21, lineHeight: 27, letterSpacing: -1, fontVariant: ['tabular-nums'], textAlign: align }}>
         {value}
       </Text>
-      <Text variant="caption" tone="secondary" numberOfLines={2} style={{ fontSize: 11, lineHeight: 15, textAlign: align }}>
+      <Text variant="caption" tone="secondary" numberOfLines={label.includes(' ') ? 2 : 1} adjustsFontSizeToFit style={{ fontSize: 11, lineHeight: 15, textAlign: align }}>
         {label}
       </Text>
     </Pressable>

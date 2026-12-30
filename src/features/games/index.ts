@@ -5,7 +5,11 @@ import { CHAT_ATTACHED_CARD_EXTENSION, CHAT_MESSAGE_CARD_EXTENSION, CHAT_PANEL_E
 import { FEATURE_PARTS_EXTENSION, type FeatureParts } from '@/features/moderation/public';
 
 import { withGameGate, withThisGame } from './hooks/offered';
+import { router } from 'expo-router';
+import { ROUTES } from '@/core/config';
+import { FIRST_STEPS_EXTENSION, type FirstStep } from '@/core/firstSteps';
 import { translate } from '@/core/i18n';
+import { useHasPlayed, withPlayed } from './hooks/played';
 import { ChatGameCard } from './chat/components/ChatGameCard';
 import { GamesPanel } from './chat/components/GamesPanel';
 import { PadIcon } from './chat/components/PadIcon';
@@ -53,13 +57,15 @@ const switches: FeatureParts = {
   Picture: GameThumb,
 };
 
+const firstGame: FirstStep = { id: 'games.first', order: 20, icon: 'gamepad', title: () => translate('home.firstSteps.game'), text: () => translate('home.firstSteps.gameText'), useDone: useHasPlayed, open: () => router.navigate(ROUTES.games) };
+
 export const gamesModule: FeatureModule = {
   manifest,
   contributions: {
     homeSections: [{ id: 'games.invite', order: 3, component: withSectionGate(manifest.id, InviteBanner) }, { id: 'games.popular', order: 9, component: PopularGamesSection }],
   },
   // A game room shared in a chat is drawn by this module inside chat's message bubble (chat never imports games).
-  extensions: { [FEATURE_PARTS_EXTENSION]: [switches], [CHAT_MESSAGE_CARD_EXTENSION]: [inviteCard], [CHAT_PANEL_EXTENSION]: [chatPanel], [CHAT_ATTACHED_CARD_EXTENSION]: [chatGameCard], [CHAT_PERSON_EXTENSION]: [chatBond], [CHAT_SHARE_CARD_EXTENSION]: [sharedResult], [PUBLIC_PROFILE_EXTENSION]: [profileBond] },
+  extensions: { [FIRST_STEPS_EXTENSION]: [firstGame], [FEATURE_PARTS_EXTENSION]: [switches], [CHAT_MESSAGE_CARD_EXTENSION]: [inviteCard], [CHAT_PANEL_EXTENSION]: [chatPanel], [CHAT_ATTACHED_CARD_EXTENSION]: [chatGameCard], [CHAT_PERSON_EXTENSION]: [chatBond], [CHAT_SHARE_CARD_EXTENSION]: [sharedResult], [PUBLIC_PROFILE_EXTENSION]: [profileBond] },
 };
 
 export const ChatGameScreen = withModuleGate(manifest.id, ChatGameScreenBase);
@@ -78,10 +84,10 @@ export const GameShopScreen = withModuleGate(manifest.id, withGameGate(GameShopS
 export const ShopHubScreen = withModuleGate(manifest.id, ShopHubScreenBase);
 export const TogetherScreen = withModuleGate(manifest.id, TogetherScreenBase);
 export const GameResultScreen = withModuleGate(manifest.id, GameResultScreenBase);
-export const SubwayGameScreen = withModuleGate(manifest.id, withThisGame('subway', subwayClient.screens.play));
+export const SubwayGameScreen = withModuleGate(manifest.id, withThisGame('subway', withPlayed(subwayClient.screens.play)));
 export const SubwayLeaderboardScreen = withModuleGate(manifest.id, withThisGame('subway', subwayClient.screens.leaderboard));
 export const RacingLeaderboardScreen = withModuleGate(manifest.id, withThisGame('racing', racingClient.screens.leaderboard));
-export const RacingScreen = withModuleGate(manifest.id, withThisGame('racing', racingClient.screens.play));
+export const RacingScreen = withModuleGate(manifest.id, withThisGame('racing', withPlayed(racingClient.screens.play)));
 export { GameThumb } from './components/Covers';
 export { useGameCatalog } from './hooks/gameQueries';
 // The virtual venue (world module) shows a venue room's game tables with this panel.

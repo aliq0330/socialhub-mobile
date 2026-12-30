@@ -61,6 +61,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | **NIGHTFALL: duruş, silah tutuşu, buton düzeni (bölüm 10dp)** | Dönen/bükülen gövde ve incelen bilek giderildi; tutuş yeniden ölçüldü; oyuncunun düzenlediği buton ekranı (yer, boyut, saydamlık, 3 kayıt, hazır düzenler) | **REVIEW** | `CODE_COMPLETE` + `WEB_TESTED`; telefonda denenmedi |
 | **NIGHTFALL: iki yeni harita (bölüm 10dm)** | Kızıl Pazar (çöl kasabası) ve Buzul Üssü (karlı üs): Poly Haven CC0 modelleri, önceden hesaplanmış ışık, menüde ve odada harita seçimi | **REVIEW** (2026-12-22, dal `claude/elegant-hamilton-6uj2vo`, PR açılmadı) — `CODE_COMPLETE` + `WEB_TESTED` | Yeni haritalar çevrimiçi sunucuda ancak birleştirmeden sonra açılır. **Telefonda denenmedi.** `docs/NIGHTFALL.md` §2 |
 | **NIGHTFALL mavi saat (bölüm 10ct)** | Önceden hesaplanmış ışık, gökyüzü, parlama, 4 Meshy askeri, eldivenli kollar, vuruş/hasar hissi, titreşim, ses tasarımı ve müzik, canlı menü sahnesi | **REVIEW** (dal `claude/laughing-euler-85fl54`; sahibin birleştirme onayı var) | `WEB_TESTED` (masaüstü, yazılım WebGL). **Telefonda denenmedi.** `docs/NIGHTFALL.md` |
+| **Maçta skor tabelası, yazılı sohbet, profil kartı ve seri hediye (bölüm 10id)** | 36 oyunda oyunun görünüşünde tabela; iki satır akan sohbet (takım oyunlarında yalnız takım); isme dokununca kart, mesaj, seri hediye | **REVIEW** (2026-12-30; sahibin birleştirme onayı var) | `BACKEND_CONNECTED` + `REALTIME_CONNECTED` (yerelde üç sanal telefon). **Telefonda denenmedi.** `docs/MATCH-TALK.md` |
 
 Faz 4 ile birlikte birleşen ek işler: PR #6 (CI/deploy boru hattı, CLAUDE.md), PR #7 / #8 (boru hattı düzeltmeleri), PR #9 (deneysel 3D karakter laboratuvarı).
 Bunlar faz değil, altyapı/deney olarak aşağıda izlenir.
@@ -2661,16 +2662,35 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Yük (bu makine):** sabit üç görünümde 58-61 → 101-104 çizim, 147-153 bin → 242-248 bin üçgen, ekran kartsız süre yaklaşık 3 kat.
 - **Durum:** `CODE_COMPLETE`, `WEB_TESTED` (akşam, öğle, gece; açık, yağmur, kar, sis). **Denenmedi:** telefon (fps, ısınma, expo-gl'de derinlik resmi).
 
-## 10id. On oyunun incelemesi: sekiz arena oyunu, Racing, Rüzgâr Kuryeleri (2026-12-30, dal `claude/gifted-keller-gqfdvh`, sahibin isteği: "bu on oyunu komple incele ... suanki durumlarını bana bı söyle 10 uzerinden kaç")
+## 10id. Maçın üstünde: skor tabelası, yazılı sohbet, profil kartı, seri hediye (2026-12-30, dal `claude/zealous-keller-rs6txz`, sahibin isteği: "Oyunlarda skor tabelası olsun oyun tasarımına uygun olarak", "sohbetten veya tabeladan birinin ismine … tıklayınca onun profil kartı görünsün … seri hediye gönderilebilsin", "lobide yazılı sohbet herkesle maç içinde kendi takımınla"; seçimi: "A gibi olsun ama joystick kapatmasın yazılar ve en fazla iki satır … profil kartı b gibi olsun"; birleştirme onayı: "bitirince merge et")
+- **Tabela:** 36 oyunun kendi `score.ts` dosyası, oyunun renk ve yazısıyla on ayrı çerçeve. Okey, Racing ve Rüzgâr Kuryeleri'nin kendi tabelaları duruyor. King'in eski el listesi tabelaya geçti.
+- **Sohbet:** resmin üstünde en çok iki satır, 6,5 saniye; joystick bölgesine inmiyor (testli); düğmeyle ya da dokununca tamamı açılıyor. Kimin okuyacağına sunucu karar veriyor (sesle aynı kural).
+- **Kart ve hediye:** sohbet, tabela, lobi listesi ve bekleme odasındaki isimden açılıyor. Hediyede sınır yok, jeton bir kez düşüyor, odadaki herkes seriyi görüyor.
+- **Veritabanı:** `20270311000000_match_talk.sql` (geri alma ve doğrulama betiğiyle).
+- **Test:** `npm test`, tip denetimi, lint (0 hata), çeviri denetimi; `local_match_talk.py` 48/48; `tools/live/match-talk.mjs` üç sanal telefon.
+- **Doğrulanmayan:** gerçek telefon, yan tutuşta klavye, gerçek maçta kalabalık sohbet.
+
+## 10ie. Arayüz elden geçirme: gerçek yüzler, sade sayfalar, ilk adımlar (2026-12-30, dal `claude/ecstatic-goodall-kyi3uq`, sahibin isteği ve birleştirme onayı: "Hepsini yapa yapa git ve bitirdiğinde hepsi en kötüsü 9.5/10 olsun bitirince merge et ve kusursuzca yap")
+- **Profil resimleri:** fotoğrafı olmayan herkes listelerde, odalarda ve oyunlarda kendi avatarıyla görünür (yüz, ten, saç ve rengi, üst giysi). 307 düz katman, yaklaşık 1 MB, tek paket; telefonda 3D çizilmez. Eski iki ortak resim silindi.
+- **Oyunlar sayfası:** önce oyunlar; hızlı eşleşme altta, ödül ve mağaza tek başlıkta en altta; arama üst sıraya taşındı.
+- **İlk adımlar:** yeni gelene ana sayfada üç adım (avatar, oyun, arkadaş); sıradaki adım yanar, bitince ya da kapatılınca kart gider. Kart dururken açık evler ve yaklaşan etkinlikler bekler. "Oynadı mı" bilgisi biten maçlardan ve bu telefonda bilgisayara karşı oynanandan gelir.
+- **Birlik:** başlıklar tek boy, seçili olan limon yeşili, küçük yazılar 1 punto büyük, alt çubuğun arkasında içerik solar, uzun oyun adları kesilmez küçülür (tarayıcıda da), Keşfet'te mekânın altında "Cuma · etkinlik adı".
+- **Kafe:** konuşma balonları ve tabelalar artık bildirimin altından geçmez.
+- **Okey (yalnız web sitesi, dik telefon):** tarayıcı telefonu çeviremediği için "Telefonunu yan çevir" uyarısı. Uygulamada masa zaten kendiliğinden yan döner.
+- **Yan düzeltme:** kıyafet resimlerinin paketi önbellek listesinde eksikti, eklendi.
+- **Araç:** `tools/live/screens.mjs` (36 sayfa, 37 oyunun açılışı, bilgisayara karşı maçlar; iki tema, iki dil, telefon boyu, büyük yazı).
+- **Testler:** `tsc` temiz; `npm test` 3617/3617 (3 yeni; `main` ile birleşmiş kod); `i18n:check` 70/70; lint 0 hata; migration denetimi geçti. Yeni migration yok.
+- **Durum:** `CODE_COMPLETE`, `UNIT_TESTED`, `WEB_TESTED` (bu makinede, yerel sunucuyla). **Doğrulanmadı:** telefon (`DEVICE_TESTED` yok), gerçek kişilerle deneme (5 kişilik deneme sahibinde), telefonun kendi büyük yazı ayarı (tarayıcıda taklit edildi).
+
+## 10if. On oyunun incelemesi: sekiz arena oyunu, Racing, Rüzgâr Kuryeleri (2026-12-30, dal `claude/gifted-keller-gqfdvh`, sahibin isteği: "bu on oyunu komple incele ... suanki durumlarını bana bı söyle 10 uzerinden kaç")
 - **Yalnız inceleme; oyun kodu değişmedi.** Web derlemesi masaüstü Chromium'da (yazılım WebGL) bilgisayara karşı açıldı, klavyeyle oynandı; arena oyunları yan ve dik, dördü 667x375'te de. Puanlar bir değerlendirmedir, ölçüm değildir.
 - **Puanlar:** Hırsız Polis 8,5 · Balon Savaşı 8 · Rüzgâr Kuryeleri 8 · Körebe 8 · Ejderha Geçidi 8 · Yakan Top 7,5 · Racing 7 · Dev Top 6,5 · Hangisi Sahte? 6,5 · Gemideki Hain 6.
 - **Ölçülen denge (yalnız bilgisayar oyuncuları):** Gemideki Hain'de hain 120 maçın 4'ünü kazandı (kolay 2/40, orta 2/40, zor 0/40). Hangisi Sahte? 42 maçın 25'ini arayanlar aldı. Balon Savaşı orta: raunt 36 sn, ilk balon 3. saniyede, raunt başına 25 patlama.
 - **Görülen kusurlar:** Gemideki Hain: oyuncu alçak duvarın arkasında kayboluyor, görev çubuğu kişileri örtüyor. Dev Top: oyuncu ve uzaktaki top çok küçük, ıslak zeminde dikey çizgiler, dik ekranda takım kartı düğmelerin üstünde. Hangisi Sahte?: eşyayken kamera eşyaya yapışıyor, köşede duvar yarım ekranı kaplıyor. Yakan Top: ipucu yazısı ve üst şerit rakiplerin üstünde. Racing: tek başına rakip yok (1/1), müzik ve titreşim yok, direksiyon yalnız iki düğme.
 - **Testler (çalıştırıldı):** on oyunun ve arena takımının testleri 378/378.
-- **Doğrulanmadı:** telefon (hız, ısınma, dokunuş, ses), gerçek kişilerle çevrim içi maç, maç sonu ekranları. Düzeltmeler: 10ie.
+- **Doğrulanmadı:** telefon (hız, ısınma, dokunuş, ses), gerçek kişilerle çevrim içi maç, maç sonu ekranları. Düzeltmeler: 10ig.
 
-
-## 10ie. On oyunun iyileştirilmesi (2026-12-30, dal `claude/gifted-keller-gqfdvh`, sahibin isteği: "bu oyunların hepsini 10/10 yapmak için uğraş ... en kötü oyun 9.5 olsun ... hepsini merge et")
+## 10ig. On oyunun iyileştirilmesi (2026-12-30, dal `claude/gifted-keller-gqfdvh`, sahibin isteği: "bu oyunların hepsini 10/10 yapmak için uğraş ... en kötü oyun 9.5 olsun ... hepsini merge et")
 - **Ortak (sekiz arena oyunu):** kamera uzaklığı kaydırıcısı, çakışmayan isim etiketleri, ilk maçta düğmeleri öğreten kısa ders, kendiliğinden kaybolan ipuçları; dik ekranda kart ile ipucu üst üste gelmiyor. **Her kalitede herkes kendi avatarıyla** görünür (önce Orta ve Düşük'te dört kişiden sonrası piyondu).
 - **Gemideki Hain:** oyuncu duvar arkasında kaybolmuyor, denge düzeldi (hain önce %3, şimdi yedi kişide orta %43), haine ayrı ders, Alarm düğmesi beklerken geri sayıyor (önce parlak durup çalışmıyordu).
 - **Dev Top:** yakın kamera, çizgisiz ıslak zemin. **Hangisi Sahte?:** arayanlara okul gezisi, yakalanana şaşırtma, daha iyi eşya kamerası, aydınlık okul. **Yakan Top:** yakın kamera, daha çok yakalama. **Ejderha Geçidi:** itilen 1,4 sn korunuyor. **Balon Savaşı:** raunt başında 2 sn koruma. **Körebe, Hırsız Polis:** kamera ve başlangıç yeri.
@@ -2681,6 +2701,24 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Not:** telefonu çevirme için `app.json`'a `expo-sensors` izni eklendi; Expo Go'da hazır, kendi derlememizde yeni derleme ister.
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-30 (yüz altmış yedinci kayıt)
+- **Görev:** On oyunun iyileştirilmesi (bölüm 10ig; önceki inceleme 10if).
+- **Önemli dosyalar:** `src/features/games/kit/arena/{zoom,NameTags,tags,useCoach}`, `kit/stage/crewLooks.ts`, on oyunun `engine/` ve `view/` klasörleri, `racing/engine/rivals.ts`, `racing/components/{DriveOptions,useTilt}`, `docs/RACING-GAME.md` §16.
+- **Son durum:** Sahibin birleştirme onayı var; GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-30 (yüz altmış altıncı kayıt)
+- **Görev:** Arayüz elden geçirme (bölüm 10ie).
+- **Önemli dosyalar:** `src/shared/components/{Portrait,Text}.tsx`, `src/core/firstSteps/`, `src/features/account/components/FirstSteps.tsx`, `src/features/games/screens/GamesHomeScreen.tsx`, `tools/live/screens.mjs`
+- **Son durum:** Sahibin birleştirme onayı var; GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-30 (yüz altmış beşinci kayıt)
+- **Görev:** Maçta skor tabelası, yazılı sohbet, profil kartı ve seri hediye (bölüm 10id).
+- **Önemli dosyalar:** `src/features/games/kit/{score,talk}/`, `src/features/games/games/*/score.ts`, `supabase/migrations/20270311000000_match_talk.sql`, `docs/MATCH-TALK.md`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-30 (yüz altmış dördüncü kayıt)
 - **Görev:** Hırsız Polis'e Ultra görüntü (bölüm 10ic).
 - **Önemli dosyalar:** `src/features/games/games/copsrobbers/view/{fine,fineShaders,town,scene}.ts`, `src/features/games/kit/stage/ultra.ts`, `tools/games/copsrobbers/look.cjs`

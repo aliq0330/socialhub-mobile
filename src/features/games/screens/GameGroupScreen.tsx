@@ -151,7 +151,7 @@ export function GameGroupScreen() {
 
       <View style={[styles.top, { top: topRow, left: insets.left + 14, width: stageWidth - insets.left - 28 }]} pointerEvents="box-none">
         <IconButton icon="chevron-left" variant="hud" label={t('common.shared.back')} onPress={() => { turn.release(); if (router.canGoBack()) router.back(); else router.replace(ROUTES.games); }} />
-        <Text variant="title" numberOfLines={1} accessibilityRole="header" style={styles.title}>{t('games.group.title')}</Text>
+        <Text variant="heading" numberOfLines={1} accessibilityRole="header" style={styles.title}>{t('games.group.title')}</Text>
         {wide ? talkRow : null}
         {turn.available ? <IconButton icon={wide ? 'turn-portrait' : 'turn-landscape'} variant="hud" label={wide ? t('multiplayer.worldScreen.turnPortrait') : t('multiplayer.worldScreen.turnLandscape')} onPress={turn.toggle} /> : null}
       </View>

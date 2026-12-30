@@ -30,6 +30,7 @@ export const gameKeys = {
   bondsAfter: (sessionId: string) => [...gameKeys.all, 'bonds-after', sessionId] as const,
   matchWait: () => [...gameKeys.all, 'match-wait'] as const,
   chat: (roomId: string) => [...gameKeys.all, 'chat', roomId] as const,
+  talk: (roomId: string) => [...gameKeys.all, 'talk', roomId] as const,
   reward: (sessionId: string) => [...gameKeys.all, 'reward', sessionId] as const,
   chips: (gameId: string) => [...gameKeys.all, 'chips', gameId] as const,
   chipRoom: (roomId: string) => [...gameKeys.all, 'chip-room', roomId] as const,
@@ -161,6 +162,12 @@ export function useRoomChat(roomId: string, open: boolean, every: number | false
     enabled,
     refetchInterval: every,
   });
+}
+
+/** Who reads what I write in a running match; asked while the chat is open, because it changes with the match. */
+export function useRoomTalk(roomId: string, open: boolean) {
+  const enabled = useSignedIn() && roomId !== '';
+  return useQuery({ queryKey: gameKeys.talk(roomId), queryFn: async () => unwrap(await gamesService.roomTalk(roomId)), enabled, retry: false, refetchInterval: open ? 5000 : false });
 }
 
 /** Runs one service call (throws its message on failure) and refreshes the game lists afterwards. */

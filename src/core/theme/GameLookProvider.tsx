@@ -54,6 +54,18 @@ function LookScope({ look, children }: { look: GameLook; children: ReactNode }) 
   );
 }
 
+/** The panels of the rooms one walks in (chat, menu) in the colours of the look around them, for the chat over a match. */
+export function PadInLook({ children }: { children: ReactNode }) {
+  const theme = useContext(ThemeContext);
+  const look = useContext(LookContext);
+  const own = useMemo(() => {
+    if (!look) return theme;
+    const c = theme.colors;
+    return { ...theme, colors: { ...c, pad: { ...c.pad, body: c.surfaceRaised, edge: c.background, hair: c.border, well: c.surface, ink: c.text, dim: c.textSecondary, lime: c.primary, limeInk: c.onPrimary } } };
+  }, [theme, look]);
+  return <ThemeContext.Provider value={own}>{children}</ThemeContext.Provider>;
+}
+
 /**
  * Weight of big numbers and short shouts (score, clock, GO!) in style factories: the game's display typeface when a look with a loaded
  * typeface is on, otherwise the heavy app font. Never set `fontWeight` next to it (Android falls back to the system font then).

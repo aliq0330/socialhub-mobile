@@ -11,7 +11,7 @@ import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { useCurrentUserId, useMyProfile } from '@/features/account/public';
 import { DailyLoginCard, MissionList, useEconomyMe } from '@/features/rewards';
 import { ReadyMissions } from '../shop/ShopEntry';
-import { ArtTile, Avatar, Button, ProgressBar, Sheet, Text } from '@/shared/components';
+import { ArtTile, Avatar, Button, IconButton, ProgressBar, Sheet, Text } from '@/shared/components';
 
 const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12 },
@@ -22,7 +22,7 @@ const createStyles = (t: Theme) => ({
 });
 
 /** The head of the games page: my face, the page's name, how far my level is, and my coins (they open the wallet). */
-export function PlayerBar() {
+export function PlayerBar({ onSearch }: { /** Opens the search among the games. */ onSearch?: () => void }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const userId = useCurrentUserId();
@@ -50,6 +50,7 @@ export function PlayerBar() {
           </View>
         ) : null}
       </View>
+      {onSearch ? <IconButton icon="search" label={t('games.home.search')} onPress={onSearch} /> : null}
       {me ? (
         <Pressable accessibilityRole="button" accessibilityLabel={t('games.home.coinsLabel', { coins: formatNumber(me.wallet.balance) })} onPress={() => router.push(ROUTES.rewardsWallet)} style={({ pressed }) => [styles.coins, pressed && { opacity: 0.8 }]}>
           <Image source={ART.coin} accessibilityIgnoresInvertColors style={styles.coin} />

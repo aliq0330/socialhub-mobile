@@ -259,6 +259,8 @@ function WorldView({ roomId, stage, onExit }: { roomId: string; stage?: StageVie
 
   const place = hudLayout(width, height, insets, !!seats?.seats && !wasQuiet.current);
   const topEdge = place.topEdge + (wasQuiet.current && notes > 0 ? notes + 8 : 0);
+  // Signs, names and what somebody says stay below the notices too, or a greeting would cover the first hint in a room.
+  const wordsTop = place.topEdge + (notes > 0 ? Math.min(notes + 8, Math.round(height * 0.3)) : 0);
   const writer = useRoomWriter(async (body) => {
     const r = await chat.send(body);
     if (!r.ok && r.code === 'muted') setChatMuted(true);
@@ -467,7 +469,7 @@ function WorldView({ roomId, stage, onExit }: { roomId: string; stage?: StageVie
       {Renderer && frame ? (
         <View style={[StyleSheet.absoluteFill, aside]}>
         <CameraSurface onDrag={turnCamera} onPinch={zoomCamera} onTap={(x, y) => (writing ? writer.stop() : chatting ? setSheet('none') : wheel.open ? wheel.close() : tapRef.current?.(x, y))} onGestureStart={() => setCameraHint(false)}>
-          <Renderer layout={layout} frame={frame} live={live3d} onLevel={setDrawn} camera={camera} onTurn={setYaw} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} onSelectSeat={(id) => engine?.goToSeat(id)} onSelectGround={(x, z) => { if (frame.self.movement !== 'sit') engine?.goNear(x, z, 0.35) || engine?.goNear(x, z, 1.4); }} tapRef={tapRef} speaking={talk.speaking} {...place3d.scene} topEdge={topEdge} paused={!focused} />
+          <Renderer layout={layout} frame={frame} live={live3d} onLevel={setDrawn} camera={camera} onTurn={setYaw} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} onSelectSeat={(id) => engine?.goToSeat(id)} onSelectGround={(x, z) => { if (frame.self.movement !== 'sit') engine?.goNear(x, z, 0.35) || engine?.goNear(x, z, 1.4); }} tapRef={tapRef} speaking={talk.speaking} {...place3d.scene} topEdge={wordsTop} paused={!focused} />
         </CameraSurface>
         </View>
       ) : null}

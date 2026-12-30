@@ -15,6 +15,7 @@ import { Seats } from '../../kit/Seats';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
 import { TimeRing } from '../../kit/TimeRing';
 import { useHeld, useWide } from '../../kit/orientation';
+import { useScoreHold } from '../../kit/talk/desk';
 import { useMatchKit } from '../../kit/useMatchKit';
 import { gameName, personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
@@ -211,6 +212,7 @@ export function HoopsView({ session, me, playing, offset, act, onLeave, connecti
 
   const over = v.phase === 'done';
   const inAir = mine.some((x) => !x.landed);
+  useScoreHold(inAir);
   const showCard = (v.phase === 'card' || over) && !inAir;
   const fanfare = useRef(false);
   useEffect(() => {

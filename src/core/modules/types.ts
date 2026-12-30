@@ -52,6 +52,8 @@ export interface SectionContribution {
   /** Lower renders first. */
   order: number;
   component: ComponentType;
+  /** Home tab: waits while somebody new still has their first steps to do (`src/core/firstSteps`). */
+  later?: boolean;
 }
 
 /** What a feature's `index.ts` exports so it can be registered. */
