@@ -45,6 +45,11 @@ Gold a half on 2026-12-27 (medium / hard, 14 halves each, ±1 to 2): police chas
 - The ways of the computer's players are worked out behind the loading screen (`engine/nav.ts` `warmWays`), and the display (`view/Display.tsx`) hears only of what changed on it: neither may ever run through the whole view while playing.
 - Low and Very low: smaller picture first, less rain and snow, no sparks at the feet; the place itself stays the same.
 - "Reduce motion" of the phone: no shaking, no speed zoom, no flashes.
+- **Ultra** (2026-12-30, chosen by the player only; `view/fine.ts`, `view/fineShaders.ts`). The baked light stays, and on top of it:
+  one computed sky (air, haze, ozone, clouds) painted once and used for the dome, the fog and the reflections; the sun taken out of the baked light and put back with a crisp shadow (houses once, 2048;
+  people and the truck every picture, 1024); relief, dirt and uneven colour on walls and ground; rooms behind the windows; a small picture of the street for glass and puddles, renewed after 1.4 m;
+  people and the truck in the same light; darkness where things touch; glow, smoothing, colours. By night only the moon's own share is moved, the lamps stay baked. Layout, ways and rules are the same.
+  Fixed views before/after: `docs/design/hirsiz-polis/ultra/before-after.jpg` (left High, right Ultra). A phone that cannot do it shows High.
 - Measured numbers: `docs/GAME-PERFORMANCE.md`. Not measured on a real phone.
 
 ## Making the neighbourhood, movements and sounds
@@ -62,6 +67,7 @@ Walls, roofs, wires and stairs are moved in `engine/town.ts` only; the picture f
 The files reach the phone in one pack (`game-copsrobbers.bin`): run `node tools/packs.mjs` after changing one.
 
 ## Checks
+- `tools/games/copsrobbers/look.cjs`: the same places at the same second, to compare two versions of the look; `FILM=3` makes a short film with true blur of movement (never in the game: 16 pictures for one).
 - `tools/games/copsrobbers/balance.mjs`: is it still fair? (above)
 - `node --test src/features/games/games/copsrobbers/__tests__/*.test.ts`
 - `node tools/games/arena-live.mjs 2 60 copsrobbers`: the built server with real connections.

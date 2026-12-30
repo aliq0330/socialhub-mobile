@@ -8,6 +8,7 @@ import { createConfetti } from '../../../kit/stage/confetti';
 import { createFx } from '../../../kit/stage/fx';
 import { ease } from '../../../kit/stage/soft';
 import type { StageScene } from '../../../kit/stage/Stage3D';
+import { canShine, type FinishLook } from '../../../kit/stage/ultra';
 import { disposeScene } from '../../../kit/stage/studio';
 import { ALONE_WAIT_MS, MOST_WAIT_MS, inSteps, together } from '../../../kit/stage/together';
 import { warmBots } from '../engine/bot';
@@ -50,21 +51,26 @@ export interface Moment {
 const CELL = new THREE.Color(0.42, 0.33, 0.25);
 const STAGE = { x: 0, z: 1.7 } as const;
 const DANCES = ['Victory', 'Shuffle', 'Celebrate', 'Hip_hop', 'Macarena', 'Samba', 'Twist', 'K_pop'] as const; // i18n-ignore: clip names
+/** How "Ultra" ends every picture. */
+const ULTRA: FinishLook = { glow: 0.22, from: 2.2, shadows: [-0.001, 0.0008, 0.005], lights: [1.02, 1.0, 0.975], saturation: 1.03, corners: 0.22, grain: 0.01, contact: 0.55 };
 /** Is this seat a thief? In the last round too. */
 const cop = (v: View, i: number): boolean => v.side[i] === 1;
 
-export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }, style: CopsStyle, look: Look, on: { frame(dt: number, mine: Input): PartyScene<View> | null; input(): Input; moment(m: Moment): void; /** What everybody wears (`lookOf`), by seat; may come late. */ looks(): readonly string[] }): Promise<StageScene> {
+export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number; ultra?: boolean }, style: CopsStyle, look: Look, on: { frame(dt: number, mine: Input): PartyScene<View> | null; input(): Input; moment(m: Moment): void; /** What everybody wears (`lookOf`), by seat; may come late. */ looks(): readonly string[] }): Promise<StageScene> {
   const weak = quality.detail < 0.7;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(60, 1, 0.12, 420);
   const worn: Worn[] = style.crew.map((_, i) => readLook(on.looks()[i]));
   const heard: (string | undefined)[] = style.crew.map((_, i) => on.looks()[i]);
-  const people = createPeople(scene, style.crew, worn, style.mine, quality);
+  const ultra = !!quality.ultra && canShine(renderer);
+  const place = loadTown(quality, style.day, style.air, ultra ? renderer : null);
+  const people = createPeople(scene, style.crew, worn, style.mine, quality, ultra ? place.then((t) => t.fine, () => null) : null);
   const dressed = () => { const now = on.looks(); for (let i = 0; i < worn.length; i += 1) if (now[i] !== heard[i]) { heard[i] = now[i]; worn[i] = readLook(now[i]); people.wear(i, worn[i]!); } };
-  const town = await loadTown(quality, style.day, style.air);
+  const town = await place;
+  const { fine } = town;
   scene.add(town.group);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = town.exposure;
+  renderer.toneMappingExposure = town.exposure * (fine ? 0.92 : 1);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const { night } = town.look;
   // the street brings its own light; these two are for people, birds and gold, and every body is dyed by the light of its place
@@ -78,9 +84,9 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
   scene.add(life.group);
   const weather = createWeather(style.day, style.air, quality.detail, night);
   if (weather.mesh) scene.add(weather.mesh);
-  const things = createThings({ fill: '#FFC533', bell: '#FF3B3B' });
+  const things = createThings({ fill: '#FFC533', bell: '#FF3B3B' }, !!fine);
   scene.add(things.group);
-  const truck = createTruck(!!night);
+  const truck = createTruck(!!night, fine);
   scene.add(truck.group);
   const truckTone = new THREE.Color(1, 1, 1);
   const fx = createFx(weak ? 130 : 260);
@@ -108,9 +114,9 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
   const tones = style.crew.map(() => new THREE.Color(1, 1, 1));
   const [sr, sg, sb] = town.sun.tone;
   /** The light on somebody: the sky of the place and as much sun as reaches it. */
-  const lit = (x: number, z: number, y: number, out: THREE.Color): number => { const s = town.lightAt(x, z, y, out); out.r = out.r * 0.9 + sr * s * 0.42; out.g = out.g * 0.9 + sg * s * 0.42; out.b = out.b * 0.9 + sb * s * 0.42; const low = night ? 0.13 : 0.2; out.r = Math.max(low, out.r); out.g = Math.max(low, out.g); out.b = Math.max(low * 1.1, out.b); return s; };
+  const lit = (x: number, z: number, y: number, out: THREE.Color): number => { const s = town.lightAt(x, z, y, out); if (fine) return s; out.r = out.r * 0.9 + sr * s * 0.42; out.g = out.g * 0.9 + sg * s * 0.42; out.b = out.b * 0.9 + sb * s * 0.42; const low = night ? 0.13 : 0.2; out.r = Math.max(low, out.r); out.g = Math.max(low, out.g); out.b = Math.max(low * 1.1, out.b); return s; };
   const flatSun = Math.hypot(town.sun.dir[0], town.sun.dir[2]);
-  const shade = { a: Math.atan2(-town.sun.dir[0], -town.sun.dir[2]), long: Math.min(3.3, (1.8 * flatSun) / Math.max(0.2, town.sun.dir[1])), k: town.look.sun * (night ? 0.5 : 1) };
+  const shade = { a: Math.atan2(-town.sun.dir[0], -town.sun.dir[2]), long: Math.min(3.3, (1.8 * flatSun) / Math.max(0.2, town.sun.dir[1])), k: fine ? 0 : town.look.sun * (night ? 0.5 : 1) };
 
   const eye = new THREE.Vector3(20, 14, 16);
   const aim = new THREE.Vector3(0, 1, 0);
@@ -236,6 +242,7 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
     town.update(style.motion ? dt : 0); life.update(dt, feet, style.motion); fx.update(dt); lay(dt); paper.step(dt, 9);
     camera.position.set(at.x + 0.35, up, at.z + far * (aspect < 0.95 ? 1.3 : 1)); camera.lookAt(at.x, to, at.z); camera.fov = 42; camera.aspect = aspect; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
     air(dt);
+    fine?.frame(scene, camera, at.x, at.z);
     return true;
   };
 
@@ -261,6 +268,7 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
 
   return {
     scene, camera,
+    ...(ultra ? { finish: ULTRA } : {}),
     resize(w, h) { aspect = w / Math.max(1, h); cut = true; },
     lighten() { lighter = true; town.lighten(); weather.lighten(); },
     update(dt) {
@@ -275,6 +283,7 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
         camera.position.set(Math.sin(a) * 25, 13, Math.cos(a) * 17); camera.lookAt(0, 1, 0); camera.fov = 56; camera.aspect = aspect; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
         eye.copy(camera.position); aim.set(0, 1, 0);
         air(dt);
+        fine?.frame(scene, camera, 0, 0);
         return true;
       }
       const v = f.v;
@@ -407,6 +416,7 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
       }
       map.push(truck.now.x, truck.now.z, truck.now.r, truck.now.shown ? 1 : 0);
       const thunder = air(dt);
+      fine?.frame(scene, camera, me?.x ?? aim.x, me?.z ?? aim.z);
       on.moment({ v, seat: f.seat, fresh, tags, map, speed: me?.speed ?? 0, thunder, flutter: flew ? Math.max(0, 1 - Math.hypot(flew[0] - eye.x, flew[1] - eye.z) / 22) : 0 });
       return true;
     },
