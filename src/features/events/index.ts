@@ -15,7 +15,7 @@ const sharedEvent: ChatShareCard<'event'> = { kind: 'event', component: SharedEv
 export const eventsModule: FeatureModule = {
   manifest,
   contributions: {
-    homeSections: [{ id: 'events.upcoming', order: 20, component: UpcomingEventsSection }],
+    homeSections: [{ id: 'events.upcoming', order: 20, later: true, component: UpcomingEventsSection }],
     profileStats: [{ id: 'events.stat', order: 30, component: withSectionGate(manifest.id, EventsStat) }],
   },
   extensions: { [CHAT_SHARE_CARD_EXTENSION]: [sharedEvent] },

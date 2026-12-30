@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { isDemoId } from '@/core/demo';
-import { useT } from '@/core/i18n';
+import { translate, useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { useMyProfile } from '@/features/account/public';
 import { useVenueTypes } from '@/features/venues';
@@ -18,7 +18,7 @@ import { isDemoSocial } from '../services';
 import { displayNameOf, type FriendSuggestion } from '../types';
 
 /** The app's name and my handle: not a sentence, so it is not translated. */
-const handle = (username: string) => ['socialhub', `@${username}`].join(' · ');
+const handle = (username: string) => [translate('auth.welcomeScreen.brand'), `@${username}`].join(' · ');
 
 /** Search by username or display name, pass my own link on, or pick from people I may know. */
 export function FindFriendsScreen() {

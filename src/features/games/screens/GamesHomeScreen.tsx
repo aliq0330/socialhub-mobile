@@ -30,6 +30,7 @@ const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, gap: 12 },
   code: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 8 },
   grow: { flex: 1, minWidth: 0 },
+  block: { gap: 14 },
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
   buttons: { flexDirection: 'row' as const, gap: 8, paddingBottom: 12 },
 });
@@ -40,8 +41,9 @@ const PHONE_GAMES = new Set(['subway', 'racing']);
 type Listed = Pick<CatalogEntry, 'id' | 'minPlayers' | 'maxPlayers'> | Pick<GameManifest, 'id' | 'minPlayers' | 'maxPlayers'>;
 
 /**
- * The Games tab (colourful design, docs/design/RENK-ANALIZI.md): who I am and what is waiting for me, quick match, what is going on right now
- * (invitations, rooms to go back to), every game as a bright card on its shelf (engine/shelves.ts), the games that run on the phone, friends playing, open rooms, joining with a code.
+ * The Games tab (colourful design, docs/design/RENK-ANALIZI.md): the games come first. Above them only what waits for me (invitations, my group, rooms to go back to); below
+ * them quick match, the games that run on the phone, a group to start, everything one wins (ranking, missions, daily reward, gifts, stores) in one place, friends playing,
+ * open rooms and joining with a code. Search is at the top.
  */
 export function GamesHomeScreen() {
   const t = useT();
@@ -122,24 +124,13 @@ export function GamesHomeScreen() {
       refreshing={catalog.isRefetching || openRooms.isRefetching}
       onRefresh={refresh}
     >
-      <PlayerBar />
+      <PlayerBar onSearch={online ? () => setSearching(true) : undefined} />
       {error ? <Notice tone="error" message={error} /> : null}
       {gamesService.source === 'unavailable' ? <Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /> : null}
       {gamesService.source !== 'unavailable' && !signedIn ? <Notice tone="info" title={t('games.home.signInTitle')} message={t('games.home.signInMessage')} /> : null}
       {catalog.isError ? <Notice tone="error" message={catalog.error.message} /> : null}
 
-      <CrewBar />
-      <RewardShortcuts />
-      <StoreBanner />
-
-      {quick ? (
-        <QuickMatchCard
-          game={gameName(quick.id)}
-          wait={quickWait ? t('games.home.avgWait', { count: quickWait }) : t('games.home.noWait')}
-          onPress={() => router.push(online ? ROUTES.gameMatch(quick.id) : ROUTES.gameDetail(quick.id))}
-        />
-      ) : null}
-
+      <CrewBar part="waiting" />
       {(invites.data ?? []).length > 0 ? (
         <ListGroup title={t('games.home.invites')}>
           {(invites.data ?? []).map((inv) => (
@@ -163,6 +154,14 @@ export function GamesHomeScreen() {
 
       <GameShelves games={games} popular={popular} onShelfChange={setShelf} />
 
+      {quick ? (
+        <QuickMatchCard
+          game={gameName(quick.id)}
+          wait={quickWait ? t('games.home.avgWait', { count: quickWait }) : t('games.home.noWait')}
+          onPress={() => router.push(online ? ROUTES.gameMatch(quick.id) : ROUTES.gameDetail(quick.id))}
+        />
+      ) : null}
+
       {shelf === 'race' || shelf === 'all' || alone.length === 0 ? null : (
         <>
           <SectionHeader flush title={t('games.home.phone')} actionLabel={t('games.home.all')} onActionPress={() => router.push(ROUTES.gamesSolo)} />
@@ -172,6 +171,14 @@ export function GamesHomeScreen() {
           </View>
         </>
       )}
+
+      <CrewBar part="start" />
+
+      <View style={styles.block}>
+        <SectionHeader flush title={t('games.home.rewards')} />
+        <RewardShortcuts />
+        <StoreBanner />
+      </View>
 
       {online ? (
         <>
@@ -203,7 +210,6 @@ export function GamesHomeScreen() {
           </View>
 
           <ListGroup>
-            <ListRow icon="search" iconColor={colors.covers.memory} title={t('games.home.search')} onPress={() => setSearching(true)} />
             <ListRow icon="chart" iconColor={colors.covers.trivia} title={t('games.home.historyLabel')} onPress={() => router.push(ROUTES.gameHistory)} />
           </ListGroup>
         </>

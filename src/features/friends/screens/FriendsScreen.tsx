@@ -185,7 +185,7 @@ export function FriendsScreen() {
 
   return (
     <Screen gap={12} refreshing={friends.isRefetching} onRefresh={() => { void summary.refetch(); void friends.refetch(); void incoming.refetch(); void outgoing.refetch(); }}>
-      <Stack.Screen options={{ headerRight: () => <IconButton icon="plus" label={t('common.shared.findPeople')} onPress={() => router.push(ROUTES.findFriends)} /> }} />
+      <Stack.Screen options={{ headerRight: () => <IconButton icon="plus" variant="solid" label={t('common.shared.findPeople')} onPress={() => router.push(ROUTES.findFriends)} /> }} />
       {isDemoSocial ? <DemoDataNotice message={t('friends.friendsScreen.demoPeopleSignRealAccount')} /> : null}
       <Segmented<Tab>
         accessibilityLabel={t('common.shared.friends')}

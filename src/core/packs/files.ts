@@ -36,6 +36,11 @@ export const CLOTH_PICTURE_PACKS: readonly PackRef[] = [
   require('../../../assets/packs/avatar-pictures.bin'),
 ];
 
+/** assets/avatars/portraits: the layers of the round pictures of people */
+export const PORTRAIT_PACKS: readonly PackRef[] = [
+  require('../../../assets/packs/portraits.bin'),
+];
+
 /** assets/racing (the menu pictures are ordinary files) */
 export const RACING_PACKS: readonly PackRef[] = [
   require('../../../assets/packs/racing-1.bin'),

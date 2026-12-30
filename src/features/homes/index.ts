@@ -16,7 +16,7 @@ const stages: WorldStage[] = [homeStage];
 export const homesModule: FeatureModule = {
   manifest,
   contributions: {
-    homeSections: [{ id: 'homes.open', order: 12, component: withSectionGate(manifest.id, OpenHomesSection) }],
+    homeSections: [{ id: 'homes.open', order: 12, later: true, component: withSectionGate(manifest.id, OpenHomesSection) }],
     profileSections: [{ id: 'homes.mine', order: 8, component: withSectionGate(manifest.id, MyHomeSection) }],
   },
   extensions: { [PUBLIC_PROFILE_EXTENSION]: [visit], [WORLD_STAGES_EXTENSION]: stages },

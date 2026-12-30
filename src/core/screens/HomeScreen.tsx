@@ -5,6 +5,7 @@ import { RefreshControl, ScrollView, View, type NativeScrollEvent, type NativeSy
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
+import { useFirstStepsOpen } from '@/core/firstSteps';
 import { useT } from '@/core/i18n';
 import { useContributions } from '@/core/modules';
 import { useTabBarSpace } from '@/core/navigation/useTabBarSpace';
@@ -32,7 +33,9 @@ export function HomeScreen() {
   const tabBar = useTabBarSpace();
   const queryClient = useQueryClient();
   const Hero = useContributions('homeHero')[0]?.component;
-  const sections = useContributions('homeSections');
+  const all = useContributions('homeSections');
+  const newcomer = useFirstStepsOpen((s) => s.open);
+  const sections = newcomer ? all.filter((s) => !s.later) : all;
   const headerActions = useContributions('homeHeaderActions');
   const [refreshing, setRefreshing] = useState(false);
   const [below, setBelow] = useState(false);

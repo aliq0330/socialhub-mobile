@@ -172,7 +172,7 @@ function Deal({ item, offers, level, width, onPress, onOver }: { item: EconomyIt
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text variant="captionStrong" style={{ color: RARITY_INK[item.rarity][0] }}>{labels.rarity(item.rarity)}</Text>
             <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.onAccent }}>{name}</Text>
-            <Text variant="caption" numberOfLines={1} style={{ color: withAlpha(colors.onAccent, 0.75) }}>{locked ? t('gameShop.needsLevelLong', { level: price.minLevel }) : t('gameShop.dealLine')}</Text>
+            <Text variant="caption" numberOfLines={2} style={{ color: withAlpha(colors.onAccent, 0.75) }}>{locked ? t('gameShop.needsLevelLong', { level: price.minLevel }) : t('gameShop.dealLine')}</Text>
           </View>
           <PriceTag price={price} size={22} color={colors.onAccent} faint={withAlpha(colors.onAccent, 0.65)} />
         </View>
