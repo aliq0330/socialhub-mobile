@@ -78,7 +78,7 @@ function Seconds({ deadline, offset }: { deadline: string | null; offset: number
  * letter of the next, and what you type appears on the board as you write. Turn order, the required letter and the dictionary check are
  * all on the server; this view only sends a word.
  */
-export function WordChainView({ snapshot, session, me, playing, offset, act, pending, onLeave, connection }: GameViewProps) {
+export function WordChainView({ snapshot, session, me, playing, offset, act, pending, onLeave, connection, keyboardTop }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors, typography } = useTheme();
@@ -130,7 +130,7 @@ export function WordChainView({ snapshot, session, me, playing, offset, act, pen
   const chalkFont = typography.title.fontFamily;
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.root, { backgroundColor: wood.face }]}>
+    <KeyboardAvoidingView keyboardVerticalOffset={keyboardTop ?? 0} behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.root, { backgroundColor: wood.face }]}>
       <View style={[styles.column, { paddingTop: insets.top + 8 }]}>
         <View style={styles.bar}>
           <StageClose onLeave={onLeave} color={colors.onLobby} background={wood.dark} />

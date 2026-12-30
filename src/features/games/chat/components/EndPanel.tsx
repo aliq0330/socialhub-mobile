@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { personName } from '../../labels';
 import { shownScore } from '../engine/kinds';
 import { outcomeOf, type ChatCard } from '../engine/wire';
 import { Duel, Ranking } from './Seats';
+import { SheetsTable } from './SheetsTable';
 
 /** The panel reaches this far below the edge, so that nothing shows under it while it swings into its place. */
 const BELOW = 48;
@@ -26,6 +27,7 @@ export function EndPanel({ card, me, busy, error, onAgain, onWatch, onClose }: {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
   const reduce = useReducedMotion();
   const outcome = outcomeOf(card, me);
   const mine = card.seats.find((s) => s.id === me);
@@ -39,7 +41,7 @@ export function EndPanel({ card, me, busy, error, onAgain, onWatch, onClose }: {
   const style = useAnimatedStyle(() => ({ opacity: Math.min(1, rise.value * 2), transform: [{ translateY: (1 - rise.value) * 260 }] }));
   const points = mine?.score !== null && mine?.score !== undefined ? shownScore(card.gameId, mine.score) : null;
   const title = outcome === 'win' ? t('games.inChat.won') : outcome === 'loss' ? t('games.inChat.lost') : outcome === 'draw' ? t('games.inChat.draw')
-    : !points ? t('games.inChat.roundOver') : card.gameId === 'golf' ? t('games.inChat.strokes', { count: points }) : t('games.inChat.points', { count: points });
+    : !points ? t('games.inChat.roundOver') : card.gameId === 'golf' ? t('games.inChat.strokes', { count: points }) : card.gameId === 'memory' ? t('games.inChat.moves', { count: points }) : t('games.inChat.points', { count: points });
   const wait = card.status === 'playing' && others.length > 0 && card.kind === 'solo'
     ? card.group ? t('games.inChat.tellMany') : others[0]!.hidden ? null : t('games.inChat.tellOne', { name: personName(others[0]!.person) })
     : card.status === 'playing' ? t('games.inChat.tellMany') : null;
@@ -50,6 +52,7 @@ export function EndPanel({ card, me, busy, error, onAgain, onWatch, onClose }: {
       <Animated.View style={[styles.panel, { paddingBottom: Math.max(insets.bottom, 12) + 4 + BELOW }, style]} accessibilityLiveRegion="polite">
         <Lettering size={38} color={outcome === 'loss' ? colors.text : colors.medals[0].top} edge={colors.quickMatch.edge}>{title}</Lettering>
         {card.group && card.kind === 'solo' ? <Ranking card={card} me={me} onWatch={onWatch} /> : <Duel card={card} me={me} size={46} big />}
+        {card.gameId === 'categories' && card.status === 'over' ? <SheetsTable messageId={card.messageId} me={me} height={window.height * 0.3} /> : null}
         {wait || record ? <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>{wait ?? record}</Text> : null}
         {error ? <Notice tone="error" message={error} /> : null}
         <View style={{ flexDirection: 'row', gap: 10 }}>

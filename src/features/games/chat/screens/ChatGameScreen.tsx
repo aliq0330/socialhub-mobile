@@ -58,13 +58,21 @@ function Ground({ children }: { children: ReactNode }) {
   return <View style={styles.ground}><View style={styles.grabber} />{children}</View>;
 }
 
+/** How high the sheet is, and with it where its content begins (under the grabber). */
+function useSheet(): { height: number; keyboardTop: number } {
+  const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
+  const [top] = useState(insets.top); // inside the sheet the inset is another one
+  const height = Math.round(window.height - Math.max(top, 12) - (window.height > 700 ? 44 : 10));
+  return { height, keyboardTop: window.height - height + 13 };
+}
+
 function Frame({ onLeave, leaving, children }: { onLeave(): void; leaving: boolean; children: ReactNode }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const insets = useSafeAreaInsets();
-  const window = useWindowDimensions();
+  const { height } = useSheet();
   const reduce = useReducedMotion();
-  const height = Math.round(window.height - Math.max(insets.top, 12) - (window.height > 700 ? 44 : 10));
   const up = useSharedValue(reduce ? 1 : 0);
   useEffect(() => {
     up.value = withTiming(leaving ? 0 : 1, { duration: reduce ? 0 : leaving ? 200 : 280, easing: leaving ? Easing.in(Easing.cubic) : Easing.out(Easing.cubic) }, (done) => {
@@ -109,6 +117,7 @@ function Play({ messageId }: { messageId: string }) {
   const card = picture?.card ?? null;
   const play = picture?.play ?? null;
   const again = useStartChatGame(card?.conversationId ?? '');
+  const { keyboardTop } = useSheet();
   const [error, setError] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const close = () => setLeaving(true);
@@ -148,7 +157,7 @@ function Play({ messageId }: { messageId: string }) {
   const rematch = () => {
     if (!card) return;
     setError(null);
-    again.mutate({ gameId: card.gameId, words: gameWords(gameName(card.gameId)) }, {
+    again.mutate({ gameId: card.gameId, words: gameWords(gameName(card.gameId)), topic: card.topic }, {
       onError: (e) => setError(e.message),
       // In a group a duel waits in the chat for whoever takes it.
       onSuccess: (id) => (card.kind === 'turn' && card.group ? close() : router.replace(ROUTES.chatGame(id))),
@@ -158,9 +167,10 @@ function Play({ messageId }: { messageId: string }) {
   let body: ReactNode;
   if (!card) body = match.error ? <View style={styles.middle}><EmptyState icon="gamepad" title={match.error} actionLabel={t('common.shared.tryAgain')} onAction={match.refresh} /></View> : <Middle />;
   else if (snapshot?.session && module) {
+    const Match = module.ChatView ?? module.View;
     body = (
       <View style={{ flex: 1 }}>
-        <module.View snapshot={snapshot} session={snapshot.session} me={me} playing={!finished} offset={match.offset} act={match.act} pending={match.pending} onLeave={leave} fitting />
+        <Match snapshot={snapshot} session={snapshot.session} me={me} playing={!finished} offset={match.offset} act={match.act} pending={match.pending} onLeave={leave} keyboardTop={keyboardTop} fitting />
         {ended ? <EndPanel card={card} me={me} busy={again.isPending} error={error} onAgain={rematch} onWatch={(id) => router.replace(ROUTES.chatGame(messageId, id))} onClose={close} /> : null}
       </View>
     );

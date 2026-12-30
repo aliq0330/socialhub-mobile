@@ -3,11 +3,14 @@
 Owner's request of 2026-12-29. Two pictures of our own stand beside the message box of every chat between people (direct and group, not in community channels): the **cat pad** opens
 the games, the **present with cat ears** opens the gifts. Both open a panel in the place of the keyboard. While something is written they give way to the send button.
 
-## The eight games
+## The sixteen games
+The panel has three shelves: **Hızlı** (`solo`), **Sırayla** (`turn`), **Birlikte** (`live`). The eight of 2026-12-30 (marked *) also stay on the Games page.
+
 | Game | Kind | In a direct chat | In a group |
 | --- | --- | --- | --- |
 | Basket Atışı, Mini Golf (one hole), Bowling (three frames) | `solo` | both play the same course alone, the better score wins | up to six, a ranking on the card |
-| Dörtle, Amiral Battı, Bilardo | `turn` | one board, in turns | the first who says "Ben varım" plays |
+| Bil Bakalım*, İsim Şehir*, Hafıza* | `solo` | the same questions, letter or cards for everybody, each in their own time | up to six |
+| Dörtle, Amiral Battı, Bilardo, Kelime Zinciri*, Çiz ve Tahmin Et*, Satranç*, Dama*, Mangala* | `turn` | one board, in turns | the first who says "Ben varım" plays |
 | Hava Hokeyi, Kafa Topu | `live` | a room of their own, both at once | the first who comes plays |
 
 - A turn lasts **24 hours**; a live table waits 15 minutes. Who does not play loses; nobody played: the game closes ("Kapandı").
@@ -24,6 +27,26 @@ the games, the **present with cat ears** opens the gifts. Both open a panel in t
 5. **Teşekkür et**: one tap after opening a gift answers it.
 
 Also: "Şaşırt beni" picks a game; the pad carries the number of games of this chat that wait for me, and the panel lists them.
+
+## The eight games of 2026-12-30 (`supabase/migrations/20270312000000_chat_games_more.sql`)
+- **Bil Bakalım:** five questions of 15 seconds, on a topic the starter picks (`picks`; "Karışık" is all of them), one of a kind, easy ones first. The settings of a new game carry `avoid`: what the last
+  forty games of the same chat asked. Nobody can watch the round of another one (`watch = false`, `secret`), because it shows the answers. "Bu soru hatalı" under an answer (also in rooms) →
+  `game_question_reports`; the staff reads them on `/admin/games` and takes them off with "Baktım". The question itself is corrected in the content and comes with the next deploy.
+- **Kelime Zinciri:** up to 20 words, a wrong word costs nothing, one point a letter. The card shows the last word and the next letter (`hint`).
+- **Hafıza:** the same sixteen cards; the fewest moves win (`shownScore` turns the points back into moves; a board not cleared has none).
+- **İsim Şehir:** one letter, 90 seconds, gaps allowed. An engine of its own (`categories/engine/chat.ts`): it only says which words fit the letter and stand in our lists (`knowledge.ts`). The points
+  come when everybody is done or the day is over, in SQL (`_chat_sheets_compare`): the only word 20, a different one 10, a shared one or one that is not on the lists 5, a wrong letter 0. This
+  takes the place of the objections of the room game. `chat_game_sheets` then shows the words side by side. Until then no score is told, not even one's own.
+- **Çiz ve Tahmin Et:** an engine of its own (`sketch/engine/chat.ts`): pick a word, draw, send; the friend watches it being drawn and has five tries (100, 80, 60, 40, 20 points; the one who drew gets
+  half), a letter opens after the second miss; then they change places. The drawing is kept with the game (`sketch/engine/post.ts`: at most 220 lines and 4,400 numbers, so that it fits a
+  request to the referee). A drawing that is not sent yet stays on the phone only as long as the app runs. View: `SketchMail.tsx` (`ChatView` of the client).
+- **Satranç** without a clock (`minutes: 0`, `free`), **Dama** and **Mangala** as in the rooms: 24 hours a move.
+- `games/chatEngines.ts` says which engine judges in a chat. An older app shows the new İsim Şehir and Çiz ve Tahmin Et in the view of the rooms, which does not fit; it needs the update.
+
+### Questions and words
+- Questions: `tools/games/content.py` + `tools/games/trivia/` (`facts.json` from Wikidata by `facts.py`, patterns in `build.py`, `hand.txt` written by hand). 2,178 in both languages. New ones go to the **end**.
+- Words: `tools/games/words/build.py` → `word_chain/engine/dictionary.ts` (72,523 Turkish, 114,923 English; no swear words, no names), `places.py` → `categories/engine/atlas.ts` (names, cities, animals,
+  plants). All of it on the server only; a test fails when the app imports it. Sources: `ASSET_CREDITS.md`.
 
 ## Games that moved
 Basket Atışı, Mini Golf and Hava Hokeyi are played **in chats only** (`CHAT_ONLY`): they left the Games page, the home section and the picker of groups; their old page says where they are.
@@ -55,5 +78,5 @@ opens it (`gift_accept`) with the gift's own animation over the whole screen; th
 - The demo chat (no Supabase) and channels have no buttons.
 
 ## Checks
-`src/features/games/chat/__tests__/` (engines, judge, replay, mapping) · `supabase/verification/local_chat_games.py` · `node tools/live/chat-games.mjs <db> <dist> <folder>`: two phones and a group on
+`src/features/games/chat/__tests__/` (engines, judge, replay, mapping) · `supabase/verification/local_chat_games.py`, `local_chat_games_more.py` · `node tools/live/chat-games.mjs <db> <dist> <folder>`: two phones and a group on
 this machine with the real database and judge, with pictures. **Not tried on a phone.** Notifications while the app is closed do not come in Expo Go (`docs/PUSH-NOTIFICATIONS.md`).

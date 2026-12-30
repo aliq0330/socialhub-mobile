@@ -29,6 +29,8 @@ export interface State {
   since: number;
   log: ChessEvent[];
   seen: string[];
+  /** No clock at all: a game in a chat, with a day for every move (docs/CHAT-GAMES.md). */
+  free?: true;
   offer: string | null;
   /** Move number at which this player last offered a draw (one offer per own move). */
   offered: Record<string, number>;
@@ -48,7 +50,7 @@ function step(s: State, event: string): Step<State> {
   const over = s.ending !== null;
   const points = (p: string) => (!over ? 0 : s.winner === null ? 1 : s.winner === p ? 2 : 0);
   return {
-    state: s, phase: over ? 'done' : 'move', deadline: over ? null : s.since + s.clock[mover(s)]!, round: s.log.length,
+    state: s, phase: over ? 'done' : 'move', deadline: over || s.free ? null : s.since + s.clock[mover(s)]!, round: s.log.length,
     scores: { [s.white]: points(s.white), [s.black]: points(s.black) }, event, payload: s.ending ? { ending: s.ending } : undefined, done: over,
   };
 }
@@ -84,12 +86,13 @@ export const chessEngine: RefereeGame<State> = {
   id: 'chess',
 
   init(players, settings: Settings, ctx) {
-    const minutes = [3, 5, 10, 20].includes(Number(settings.minutes)) ? Number(settings.minutes) : 10;
+    const free = Number(settings.minutes) === 0;
+    const minutes = free ? 0 : [3, 5, 10, 20].includes(Number(settings.minutes)) ? Number(settings.minutes) : 10;
     const flip = ctx.rand() < 0.5;
     const [white, black] = flip ? [players[1]!, players[0]!] : [players[0]!, players[1]!];
     const pos = startPosition();
     return step({
-      white, black, pos, clock: { [white]: minutes * 60000, [black]: minutes * 60000 }, bonus: Math.max(0, Math.min(10, Number(settings.bonus) || 0)), since: ctx.now,
+      white, black, pos, clock: { [white]: minutes * 60000, [black]: minutes * 60000 }, bonus: free ? 0 : Math.max(0, Math.min(10, Number(settings.bonus) || 0)), since: ctx.now, ...(free ? { free: true as const } : {}),
       log: [], seen: [keyOf(pos)], offer: null, offered: {}, winner: null, ending: null,
     }, 'DEALT');
   },

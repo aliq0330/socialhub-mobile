@@ -25,11 +25,14 @@ export function seededBy(text: string): () => number {
 /** Whose move a duel waits for, read from the picture everybody may see. */
 export function waitingFor(step: CommittedStep | null, players: readonly string[]): string[] {
   if (!step || step.done) return [];
-  const v = step.state.views._ as { turn?: unknown; seas?: Record<string, { ready?: boolean }> } | null;
+  const v = step.state.views._ as { turn?: unknown; current?: unknown; pos?: { turn?: unknown }; white?: unknown; black?: unknown; seas?: Record<string, { ready?: boolean }> } | null;
   // Battleship: first both set their ships, in any order.
   const unready = v?.seas ? players.filter((p) => v.seas![p]?.ready === false) : [];
   if (unready.length > 0) return unready;
-  return typeof v?.turn === 'string' && players.includes(v.turn) ? [v.turn] : [...players];
+  // The board games name the side, Kelime Zinciri calls the turn `current`.
+  const turn = v?.pos?.turn ?? v?.turn ?? v?.current;
+  const who = turn === 'w' ? v?.white : turn === 'b' ? v?.black : turn;
+  return typeof who === 'string' && players.includes(who) ? [who] : [...players];
 }
 
 export interface ChatMatch { kind: ChatGameKind; seed: string; /** Who shall begin a duel. */ want: string | null; match: StoredMatch }

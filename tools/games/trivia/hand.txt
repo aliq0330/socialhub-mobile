@@ -1,0 +1,422 @@
+# general daily
+1 | Bir asır kaç yıldır? | How many years are in a century? | 100 | 10 | 50 | 1000
+1 | Artık yılda şubat ayı kaç gün çeker? | How many days does February have in a leap year? | 29 | 28 | 30 | 31
+1 | Bir üçgenin kaç kenarı vardır? | How many sides does a triangle have? | 3 | 4 | 5 | 6
+1 | Bir günde kaç saat vardır? | How many hours are in a day? | 24 | 12 | 20 | 36
+2 | Bir günde kaç dakika vardır? | How many minutes are in a day? | 1440 | 1240 | 1600 | 2400
+1 | Bal hangi hayvan tarafından üretilir? | Which animal makes honey? | Arı=Bee | Karınca=Ant | Kelebek=Butterfly | Uğur böceği=Ladybird
+2 | Roma rakamıyla “L” kaçtır? | What number is the Roman numeral “L”? | 50 | 100 | 500 | 5
+2 | Roma rakamıyla “D” kaçtır? | What number is the Roman numeral “D”? | 500 | 50 | 100 | 1000
+2 | Roma rakamıyla “XC” kaçtır? | What number is the Roman numeral “XC”? | 90 | 110 | 60 | 40
+2 | Roma rakamıyla “M” kaçtır? | What number is the Roman numeral “M”? | 1000 | 500 | 100 | 50
+2 | Peynir altı suyundan yapılan peynir hangisidir? | Which cheese is made from whey? | Lor=Lor (curd cheese) | Kaşar=Kashar | Gravyer=Gruyère | Tulum=Tulum
+2 | Guakamolenin ana malzemesi nedir? | What is the main ingredient of guacamole? | Avokado=Avocado | Bezelye=Peas | Kabak=Courgette | Ispanak=Spinach
+2 | Humusun ana malzemesi nedir? | What is the main ingredient of hummus? | Nohut=Chickpeas | Mercimek=Lentils | Fasulye=Beans | Bakla=Broad beans
+2 | Tofu hangi bitkiden yapılır? | Which plant is tofu made from? | Soya=Soy | Pirinç=Rice | Buğday=Wheat | Mısır=Maize
+2 | Suşi hangi ülke mutfağının yemeğidir? | Which country's cuisine does sushi belong to? | Japonya=Japan | Çin=China | Tayland=Thailand | Kore=Korea
+2 | Paella hangi ülke mutfağının yemeğidir? | Which country's cuisine does paella belong to? | İspanya=Spain | İtalya=Italy | Portekiz=Portugal | Meksika=Mexico
+2 | Kimchi hangi ülke mutfağıyla özdeşleşmiştir? | Which country is kimchi associated with? | Kore=Korea | Vietnam | Hindistan=India | Endonezya=Indonesia
+2 | Dünyanın en pahalı baharatı olarak bilinen hangisidir? | Which is known as the most expensive spice in the world? | Safran=Saffron | Tarçın=Cinnamon | Kimyon=Cumin | Zerdeçal=Turmeric
+2 | Safran hangi bitkinin çiçeğinden elde edilir? | Saffron comes from the flower of which plant? | Çiğdem=Crocus | Lale=Tulip | Gül=Rose | Papatya=Daisy
+1 | Kuru üzüm hangi meyvenin kurutulmuşudur? | Raisins are dried what? | Üzüm=Grapes | Erik=Plums | İncir=Figs | Kiraz=Cherries
+2 | Kahve çekirdeği aslında hangi bitki bölümünden gelir? | What part of the plant is a coffee bean really? | Tohum=Seed | Kök=Root | Yaprak=Leaf | Kabuk=Bark
+2 | Siyah çay da yeşil çay da hangi bitkinin yaprağından yapılır? | Black and green tea both come from which plant? | Camellia sinensis | Mentha piperita | Coffea arabica | Rosa canina
+3 | Uluslararası Çalışma Örgütü'nün kısaltması hangisidir? | What is the abbreviation of the International Labour Organization? | ILO | WHO | IMF | WTO
+2 | Dünya Sağlık Örgütü'nün İngilizce kısaltması hangisidir? | What is the abbreviation of the World Health Organization? | WHO | WTO | IMF | UNHCR
+2 | Birleşmiş Milletler'in genel merkezi hangi şehirdedir? | In which city are the headquarters of the United Nations? | New York | Cenevre=Geneva | Paris | Londra=London
+2 | NATO'nun genel merkezi hangi şehirdedir? | In which city is the headquarters of NATO? | Brüksel=Brussels | Washington | Lahey=The Hague | Berlin
+2 | UNESCO'nun merkezi hangi şehirdedir? | In which city is UNESCO based? | Paris | Cenevre=Geneva | Roma=Rome | Viyana=Vienna
+3 | Uluslararası Adalet Divanı hangi şehirdedir? | In which city is the International Court of Justice? | Lahey=The Hague | Strazburg=Strasbourg | Brüksel=Brussels | Cenevre=Geneva
+3 | Avrupa İnsan Hakları Mahkemesi hangi şehirdedir? | In which city is the European Court of Human Rights? | Strazburg=Strasbourg | Lahey=The Hague | Brüksel=Brussels | Lüksemburg=Luxembourg
+1 | Türkiye'de itfaiyenin eski telefon numarası hangisiydi? | What used to be the number of the fire brigade in Turkey? | 110 | 155 | 156 | 118
+1 | Türkiye'de tek acil çağrı numarası hangisidir? | What is the single emergency number in Turkey? | 112 | 911 | 999 | 182
+2 | Origami nedir? | What is origami? | Kâğıt katlama sanatı=The art of folding paper | Çiçek düzenleme sanatı=The art of arranging flowers | Bir dövüş sanatı=A martial art | Bir çay töreni=A tea ceremony
+2 | İkebana nedir? | What is ikebana? | Çiçek düzenleme sanatı=The art of arranging flowers | Kâğıt katlama sanatı=The art of folding paper | Bir tiyatro türü=A kind of theatre | Bir kılıç=A sword
+2 | Bonsai nedir? | What is a bonsai? | Saksıda küçük tutulan ağaç=A tree kept small in a pot | Bir çorba=A soup | Bir şiir türü=A kind of poem | Bir giysi=A garment
+3 | Araknofobi neyin korkusudur? | Arachnophobia is the fear of what? | Örümcek=Spiders | Yükseklik=Heights | Kapalı alan=Closed spaces | Karanlık=The dark
+2 | Klostrofobi neyin korkusudur? | Claustrophobia is the fear of what? | Kapalı alan=Closed spaces | Yükseklik=Heights | Örümcek=Spiders | Su=Water
+3 | Akrofobi neyin korkusudur? | Acrophobia is the fear of what? | Yükseklik=Heights | Kalabalık=Crowds | Ateş=Fire | Köpek=Dogs
+3 | “Filateli” hangi nesneleri toplama merakıdır? | Philately is the hobby of collecting what? | Pul=Stamps | Madeni para=Coins | Kelebek=Butterflies | Kartpostal=Postcards
+3 | Nümizmatik neyi inceler? | What does numismatics study? | Paraları=Coins and money | Bayrakları=Flags | Pulları=Stamps | Haritaları=Maps
+2 | İskambil kâğıtlarında kupalar hangi renktir? | What colour are the hearts in a deck of cards? | Kırmızı=Red | Siyah=Black | Mavi=Blue | Yeşil=Green
+1 | Sarı ile mavi karışınca hangi renk olur? | Which colour do you get by mixing yellow and blue? | Yeşil=Green | Mor=Purple | Turuncu=Orange | Kahverengi=Brown
+1 | Kırmızı ile sarı karışınca hangi renk olur? | Which colour do you get by mixing red and yellow? | Turuncu=Orange | Yeşil=Green | Mor=Purple | Pembe=Pink
+1 | Kırmızı ile mavi karışınca hangi renk olur? | Which colour do you get by mixing red and blue? | Mor=Purple | Yeşil=Green | Turuncu=Orange | Gri=Grey
+2 | Bir mil yaklaşık kaç kilometredir? | About how many kilometres are in a mile? | 1,6=1.6 | 0,6=0.6 | 2,5=2.5 | 3,2=3.2
+3 | Bir inç kaç santimetredir? | How many centimetres are in an inch? | 2,54=2.54 | 1,85=1.85 | 3,05=3.05 | 2,10=2.10
+2 | Bir dönüm bugünkü kullanımla kaç metrekaredir? | How many square metres is a Turkish dönüm today? | 1000 | 100 | 10000 | 500
+2 | Bir hektar kaç metrekaredir? | How many square metres are in a hectare? | 10000 | 1000 | 100000 | 100
+2 | Bir çeyrek altın yaklaşık kaç gramdır? | About how many grams does a Turkish quarter gold coin weigh? | 1,75=1.75 | 3,5=3.5 | 7 | 0,5=0.5
+2 | 23 Nisan Türkiye'de hangi bayramdır? | What is celebrated in Turkey on 23 April? | Ulusal Egemenlik ve Çocuk Bayramı=National Sovereignty and Children's Day | Zafer Bayramı=Victory Day | Cumhuriyet Bayramı=Republic Day | Gençlik ve Spor Bayramı=Youth and Sports Day
+2 | 30 Ağustos Türkiye'de hangi bayramdır? | What is celebrated in Turkey on 30 August? | Zafer Bayramı=Victory Day | Cumhuriyet Bayramı=Republic Day | Çocuk Bayramı=Children's Day | İşçi Bayramı=Labour Day
+1 | Cumhuriyet Bayramı hangi gün kutlanır? | On which day is Republic Day celebrated in Turkey? | 29 Ekim=29 October | 23 Nisan=23 April | 30 Ağustos=30 August | 19 Mayıs=19 May
+2 | 19 Mayıs 1919'da Mustafa Kemal hangi şehre çıktı? | In which city did Mustafa Kemal land on 19 May 1919? | Samsun | Trabzon | Sinop | Ordu
+# geography world
+1 | Dünyanın en yüksek dağı hangisidir? | What is the highest mountain in the world? | Everest | K2 | Kilimanjaro | Mont Blanc
+2 | Dünyanın en küçük bağımsız ülkesi hangisidir? | What is the smallest independent country in the world? | Vatikan=Vatican City | Monako=Monaco | San Marino | Malta
+1 | Yüzölçümü en büyük ülke hangisidir? | Which country has the largest area? | Rusya=Russia | Kanada=Canada | Çin=China | ABD=United States
+2 | Dünyanın en büyük adası hangisidir? | What is the largest island in the world? | Grönland=Greenland | Madagaskar=Madagascar | Borneo | Yeni Gine=New Guinea
+2 | Dünyanın en derin gölü hangisidir? | What is the deepest lake in the world? | Baykal=Baikal | Tanganika=Tanganyika | Van | Superior
+2 | Türkiye'nin en büyük gölü hangisidir? | What is the largest lake in Turkey? | Van Gölü=Lake Van | Tuz Gölü=Lake Tuz | Beyşehir Gölü=Lake Beyşehir | İznik Gölü=Lake İznik
+1 | Yüzölçümü en küçük kıta hangisidir? | Which is the smallest continent? | Avustralya=Australia | Avrupa=Europe | Antarktika=Antarctica | Güney Amerika=South America
+2 | Dünyanın en derin okyanus çukuru hangisidir? | What is the deepest trench in the oceans? | Mariana Çukuru=Mariana Trench | Porto Riko Çukuru=Puerto Rico Trench | Java Çukuru=Java Trench | Tonga Çukuru=Tonga Trench
+2 | Süveyş Kanalı hangi iki denizi bağlar? | Which two seas does the Suez Canal connect? | Akdeniz ve Kızıldeniz=Mediterranean and Red Sea | Karadeniz ve Akdeniz=Black Sea and Mediterranean | Kızıldeniz ve Basra Körfezi=Red Sea and Persian Gulf | Akdeniz ve Atlas Okyanusu=Mediterranean and Atlantic
+2 | Panama Kanalı hangi iki okyanusu bağlar? | Which two oceans does the Panama Canal connect? | Atlas ve Büyük Okyanus=Atlantic and Pacific | Atlas ve Hint=Atlantic and Indian | Hint ve Büyük Okyanus=Indian and Pacific | Atlas ve Arktik=Atlantic and Arctic
+2 | Karadeniz'i Marmara Denizi'ne bağlayan boğaz hangisidir? | Which strait connects the Black Sea to the Sea of Marmara? | İstanbul Boğazı=Bosphorus | Çanakkale Boğazı=Dardanelles | Cebelitarık=Gibraltar | Hürmüz=Hormuz
+2 | Marmara'yı Ege'ye bağlayan boğaz hangisidir? | Which strait connects the Sea of Marmara to the Aegean? | Çanakkale Boğazı=Dardanelles | İstanbul Boğazı=Bosphorus | Messina Boğazı=Strait of Messina | Kerç Boğazı=Kerch Strait
+2 | İspanya ile Fas arasındaki boğaz hangisidir? | Which strait lies between Spain and Morocco? | Cebelitarık=Gibraltar | Bering | Malakka=Malacca | Dover
+3 | Asya ile Kuzey Amerika'yı ayıran boğaz hangisidir? | Which strait separates Asia from North America? | Bering | Magellan | Hudson | Cook
+2 | Enlemi 0 derece olan çizgiye ne denir? | What is the line at 0 degrees latitude called? | Ekvator=Equator | Yengeç Dönencesi=Tropic of Cancer | Başlangıç meridyeni=Prime meridian | Kutup dairesi=Polar circle
+3 | Başlangıç meridyeni hangi şehrin yakınındaki gözlemevinden geçer? | The prime meridian passes through an observatory in which city? | Londra=London | Paris | Roma=Rome | Madrid
+2 | And Dağları hangi kıtadadır? | On which continent are the Andes? | Güney Amerika=South America | Asya=Asia | Afrika=Africa | Avrupa=Europe
+2 | Alp Dağları hangi kıtadadır? | On which continent are the Alps? | Avrupa=Europe | Asya=Asia | Güney Amerika=South America | Afrika=Africa
+2 | Brezilya'da resmî dil hangisidir? | What is the official language of Brazil? | Portekizce=Portuguese | İspanyolca=Spanish | Fransızca=French | İtalyanca=Italian
+2 | Arjantin'de en çok konuşulan dil hangisidir? | What language is mostly spoken in Argentina? | İspanyolca=Spanish | Portekizce=Portuguese | İtalyanca=Italian | İngilizce=English
+2 | Avusturya'da resmî dil hangisidir? | What is the official language of Austria? | Almanca=German | Fransızca=French | Macarca=Hungarian | Çekçe=Czech
+2 | Hangi ülkenin bayrağında akçaağaç yaprağı vardır? | Which country has a maple leaf on its flag? | Kanada=Canada | ABD=United States | Lübnan=Lebanon | Norveç=Norway
+2 | Hangi ülkenin bayrağında sedir ağacı vardır? | Which country has a cedar tree on its flag? | Lübnan=Lebanon | Suriye=Syria | Ürdün=Jordan | Kıbrıs=Cyprus
+3 | Dikdörtgen olmayan bayrak hangi ülkenindir? | Which country has a flag that is not a rectangle? | Nepal | Bhutan | İsviçre=Switzerland | Sri Lanka
+2 | İtalya haritada neye benzetilir? | What does Italy look like on a map? | Çizme=A boot | Eldiven=A glove | Şapka=A hat | Anahtar=A key
+2 | “Doğan güneşin ülkesi” hangi ülkedir? | Which country is the “Land of the Rising Sun”? | Japonya=Japan | Çin=China | Kore=Korea | Tayland=Thailand
+2 | “Bin göl ülkesi” olarak bilinen Avrupa ülkesi hangisidir? | Which European country is the “land of a thousand lakes”? | Finlandiya=Finland | Norveç=Norway | Polonya=Poland | Danimarka=Denmark
+2 | Venedik hangi ülkededir? | In which country is Venice? | İtalya=Italy | Yunanistan=Greece | Hırvatistan=Croatia | İspanya=Spain
+2 | Efes Antik Kenti hangi ilimizdedir? | In which Turkish province is the ancient city of Ephesus? | İzmir | Aydın | Muğla | Antalya
+2 | Göbeklitepe hangi ilimizdedir? | In which Turkish province is Göbeklitepe? | Şanlıurfa | Mardin | Diyarbakır | Gaziantep
+2 | Nemrut Dağı'ndaki dev heykeller hangi ilimizdedir? | In which Turkish province are the giant statues of Mount Nemrut? | Adıyaman | Bitlis | Malatya | Van
+2 | Pamukkale travertenleri hangi ilimizdedir? | In which Turkish province are the travertines of Pamukkale? | Denizli | Burdur | Uşak | Aydın
+2 | Sümela Manastırı hangi ilimizdedir? | In which Turkish province is the Sumela Monastery? | Trabzon | Rize | Gümüşhane | Artvin
+2 | Safranbolu hangi ilimize bağlıdır? | To which Turkish province does Safranbolu belong? | Karabük | Bartın | Kastamonu | Zonguldak
+2 | Ani Harabeleri hangi ilimizdedir? | In which Turkish province are the ruins of Ani? | Kars | Ağrı | Iğdır | Erzurum
+2 | İshak Paşa Sarayı hangi ilimizdedir? | In which Turkish province is the Ishak Pasha Palace? | Ağrı | Van | Kars | Bitlis
+2 | Aspendos Antik Tiyatrosu hangi ilimizdedir? | In which Turkish province is the theatre of Aspendos? | Antalya | Mersin | Muğla | Denizli
+2 | Peribacalarıyla ünlü Göreme hangi ilimizdedir? | In which Turkish province is Göreme with its fairy chimneys? | Nevşehir | Niğde | Aksaray | Kayseri
+2 | Uzungöl hangi ilimizdedir? | In which Turkish province is Uzungöl? | Trabzon | Rize | Bolu | Artvin
+2 | Selimiye Camii hangi ilimizdedir? | In which Turkish city is the Selimiye Mosque? | Edirne | Bursa | İstanbul | Konya
+2 | Mevlânâ Müzesi hangi ilimizdedir? | In which Turkish city is the Mevlana Museum? | Konya | Karaman | Kayseri | Sivas
+3 | Hattuşa Antik Kenti hangi ilimizdedir? | In which Turkish province is ancient Hattusa? | Çorum | Yozgat | Amasya | Tokat
+2 | Truva Antik Kenti hangi ilimizdedir? | In which Turkish province is ancient Troy? | Çanakkale | Balıkesir | İzmir | Manisa
+3 | Zeugma mozaikleri hangi ilimizdeki müzededir? | In which Turkish city is the Zeugma mosaic museum? | Gaziantep | Hatay | Adana | Şanlıurfa
+2 | Afrika'nın en büyük yüzölçümlü ülkesi hangisidir? | Which is the largest country in Africa by area? | Cezayir=Algeria | Mısır=Egypt | Sudan | Nijerya=Nigeria
+3 | Dört yanı Güney Afrika ile çevrili ülke hangisidir? | Which country is completely surrounded by South Africa? | Lesotho | Botsvana=Botswana | Namibya=Namibia | Zimbabve=Zimbabwe
+2 | Türkiye'nin kara sınırı olmayan ülke hangisidir? | Which country has no land border with Turkey? | Romanya=Romania | Bulgaristan=Bulgaria | Gürcistan=Georgia | Ermenistan=Armenia
+3 | Türkiye'nin en uzun kara sınırı hangi ülkeyledir? | With which country does Turkey have its longest land border? | Suriye=Syria | İran=Iran | Irak=Iraq | Yunanistan=Greece
+2 | Türkiye'nin yüzölçümü en büyük ili hangisidir? | Which is the largest province of Turkey by area? | Konya | Ankara | Sivas | Erzurum
+# science nature
+1 | Örümceğin kaç bacağı vardır? | How many legs does a spider have? | 8 | 6 | 10 | 4
+1 | Böceklerin kaç bacağı vardır? | How many legs does an insect have? | 6 | 8 | 4 | 10
+2 | Ahtapotun kaç kalbi vardır? | How many hearts does an octopus have? | 3 | 1 | 2 | 8
+1 | Dünyanın en büyük hayvanı hangisidir? | What is the largest animal in the world? | Mavi balina=Blue whale | Afrika fili=African elephant | Balina köpekbalığı=Whale shark | Zürafa=Giraffe
+1 | Karada en hızlı koşan hayvan hangisidir? | Which is the fastest land animal? | Çita=Cheetah | Aslan=Lion | At=Horse | Tazı=Greyhound
+2 | Uçabilen tek memeli hangisidir? | Which is the only mammal that can truly fly? | Yarasa=Bat | Uçan sincap=Flying squirrel | Penguen=Penguin | Lemur
+2 | Yunus hangi hayvan sınıfındandır? | To which class of animals do dolphins belong? | Memeli=Mammals | Balık=Fish | Sürüngen=Reptiles | Amfibi=Amphibians
+2 | Kurbağa hangi hayvan sınıfındandır? | To which class of animals do frogs belong? | İki yaşamlı (amfibi)=Amphibians | Sürüngen=Reptiles | Memeli=Mammals | Balık=Fish
+2 | Timsah hangi hayvan sınıfındandır? | To which class of animals do crocodiles belong? | Sürüngen=Reptiles | İki yaşamlı (amfibi)=Amphibians | Memeli=Mammals | Balık=Fish
+2 | Yumurtlayan memeli hangisidir? | Which mammal lays eggs? | Ornitorenk=Platypus | Kanguru=Kangaroo | Koala | Kirpi=Hedgehog
+2 | Yetişkin bir insanda kaç kemik vardır? | How many bones does an adult human have? | 206 | 186 | 226 | 306
+2 | İnsan vücudundaki en uzun kemik hangisidir? | Which is the longest bone in the human body? | Uyluk=Thigh bone (femur) | Kaval=Shin bone | Pazı=Upper arm bone | Kaburga=Rib
+3 | İnsan vücudundaki en küçük kemik nerededir? | Where is the smallest bone of the human body? | Kulakta=In the ear | Burunda=In the nose | Parmakta=In a finger | Ayakta=In the foot
+1 | Kalp ne işe yarar? | What does the heart do? | Kan pompalar=Pumps blood | Besin öğütür=Digests food | Hava süzer=Filters air | Ses üretir=Makes sound
+2 | İnsülini hangi organ üretir? | Which organ makes insulin? | Pankreas=Pancreas | Karaciğer=Liver | Böbrek=Kidney | Dalak=Spleen
+2 | Kanı süzüp idrarı oluşturan organ hangisidir? | Which organ filters blood and makes urine? | Böbrek=Kidney | Karaciğer=Liver | Mide=Stomach | Akciğer=Lung
+2 | Kana kırmızı rengini veren madde hangisidir? | What makes blood red? | Hemoglobin=Haemoglobin | Klorofil=Chlorophyll | Melanin | Keratin
+2 | Yapraklara yeşil rengini veren madde hangisidir? | What makes leaves green? | Klorofil=Chlorophyll | Hemoglobin=Haemoglobin | Karoten=Carotene | Melanin
+2 | Güneş ışığıyla deride oluşan vitamin hangisidir? | Which vitamin does the skin make in sunlight? | D | A | C | K
+2 | Eksikliği iskorbüt yapan vitamin hangisidir? | A lack of which vitamin causes scurvy? | C | A | D | K
+2 | Genel verici kan grubu hangisidir? | Which blood group is the universal donor? | 0 Rh− | AB Rh+ | A Rh+ | B Rh−
+3 | Genel alıcı kan grubu hangisidir? | Which blood group is the universal recipient? | AB Rh+ | 0 Rh− | A Rh− | B Rh+
+2 | İnsanın vücut hücrelerinde kaç kromozom vardır? | How many chromosomes are in a human body cell? | 46 | 23 | 48 | 64
+2 | Hücrenin enerji santrali olarak bilinen organel hangisidir? | Which part is known as the powerhouse of the cell? | Mitokondri=Mitochondrion | Ribozom=Ribosome | Çekirdek=Nucleus | Golgi
+1 | Güneş'e en yakın gezegen hangisidir? | Which planet is closest to the Sun? | Merkür=Mercury | Venüs=Venus | Mars | Dünya=Earth
+2 | Güneş'e en uzak gezegen hangisidir? | Which planet is farthest from the Sun? | Neptün=Neptune | Uranüs=Uranus | Satürn=Saturn | Jüpiter=Jupiter
+2 | Güneş Sistemi'nde kaç gezegen vardır? | How many planets are in the Solar System? | 8 | 7 | 9 | 10
+2 | Güneş Sistemi'nin en sıcak gezegeni hangisidir? | Which is the hottest planet in the Solar System? | Venüs=Venus | Merkür=Mercury | Mars | Jüpiter=Jupiter
+2 | Dünya'dan bakınca en parlak görünen gezegen hangisidir? | Which planet looks the brightest from Earth? | Venüs=Venus | Mars | Satürn=Saturn | Merkür=Mercury
+2 | Güneş ışığı Dünya'ya yaklaşık kaç dakikada ulaşır? | About how many minutes does sunlight take to reach Earth? | 8 | 1 | 24 | 60
+2 | Ay, Dünya'nın çevresini yaklaşık kaç günde dolanır? | About how many days does the Moon take to go round the Earth? | 27 | 7 | 14 | 365
+2 | Halkalarıyla en çok bilinen gezegen hangisidir? | Which planet is best known for its rings? | Satürn=Saturn | Mars | Venüs=Venus | Merkür=Mercury
+2 | Dünya'nın bir uydusu varken Mars'ın kaç uydusu vardır? | Earth has one moon; how many does Mars have? | 2 | 0 | 1 | 5
+2 | Havanın en büyük bölümünü hangi gaz oluşturur? | Which gas makes up most of the air? | Azot=Nitrogen | Oksijen=Oxygen | Karbondioksit=Carbon dioxide | Argon
+2 | Evrende en bol bulunan element hangisidir? | What is the most common element in the universe? | Hidrojen=Hydrogen | Oksijen=Oxygen | Demir=Iron | Karbon=Carbon
+2 | Oda sıcaklığında sıvı olan metal hangisidir? | Which metal is liquid at room temperature? | Cıva=Mercury | Kurşun=Lead | Kalay=Tin | Çinko=Zinc
+2 | Elmas hangi elementten oluşur? | Which element is a diamond made of? | Karbon=Carbon | Silisyum=Silicon | Kalsiyum=Calcium | Demir=Iron
+2 | Sofra tuzunun kimyasal formülü nedir? | What is the chemical formula of table salt? | NaCl | H₂O | CO₂ | KCl
+3 | Bronz hangi iki metalin alaşımıdır? | Bronze is an alloy of which two metals? | Bakır ve kalay=Copper and tin | Bakır ve çinko=Copper and zinc | Demir ve karbon=Iron and carbon | Altın ve gümüş=Gold and silver
+3 | Pirinç alaşımı hangi iki metalden oluşur? | Brass is an alloy of which two metals? | Bakır ve çinko=Copper and zinc | Bakır ve kalay=Copper and tin | Demir ve nikel=Iron and nickel | Kurşun ve kalay=Lead and tin
+2 | Saf suyun pH değeri kaçtır? | What is the pH of pure water? | 7 | 0 | 5 | 14
+2 | Su kaç santigrat derecede donar? | At how many degrees Celsius does water freeze? | 0 | −10 | 4 | 32
+3 | Mutlak sıfır yaklaşık kaç santigrat derecedir? | About how many degrees Celsius is absolute zero? | −273 | −100 | −459 | 0
+2 | Kuvvet birimi hangisidir? | What is the unit of force? | Newton | Watt | Joule | Volt
+2 | Güç birimi hangisidir? | What is the unit of power? | Watt | Newton | Pascal | Amper=Ampere
+3 | Elektrik direncinin birimi hangisidir? | What is the unit of electrical resistance? | Ohm | Volt | Amper=Ampere | Watt
+3 | Frekans birimi hangisidir? | What is the unit of frequency? | Hertz | Desibel=Decibel | Lümen=Lumen | Pascal
+2 | Ses şiddeti hangi birimle ölçülür? | In which unit is loudness measured? | Desibel=Decibel | Hertz | Watt | Lümen=Lumen
+2 | Depremlerin büyüklüğü hangi ölçekle bilinir? | Which scale is known for the size of earthquakes? | Richter | Beaufort | Celsius | Mohs
+3 | Minerallerin sertliği hangi ölçekle belirtilir? | Which scale gives the hardness of minerals? | Mohs | Richter | Beaufort | Scoville
+3 | Biberlerin acılığı hangi ölçekle belirtilir? | Which scale gives the heat of chilli peppers? | Scoville | Mohs | Kelvin | Beaufort
+3 | Rüzgârın şiddeti hangi ölçekle belirtilir? | Which scale describes the force of the wind? | Beaufort | Mohs | Richter | Scoville
+2 | Yerçekimi yasasını ortaya koyan bilim insanı kimdir? | Who formulated the law of gravity? | Isaac Newton | Albert Einstein | Galileo Galilei | Nikola Tesla
+2 | Görelilik kuramı kime aittir? | Whose theory is relativity? | Albert Einstein | Isaac Newton | Niels Bohr | Stephen Hawking
+2 | “Türlerin Kökeni”ni kim yazdı? | Who wrote “On the Origin of Species”? | Charles Darwin | Gregor Mendel | Louis Pasteur | Carl Linnaeus
+3 | Bezelyelerle kalıtımı inceleyen bilim insanı kimdir? | Who studied heredity with pea plants? | Gregor Mendel | Charles Darwin | Alexander Fleming | Robert Koch
+2 | İki ayrı bilim dalında Nobel alan kadın bilim insanı kimdir? | Which woman won Nobel Prizes in two different sciences? | Marie Curie | Rosalind Franklin | Ada Lovelace | Lise Meitner
+2 | Nobel Kimya Ödülü alan Türk bilim insanı kimdir? | Which Turkish scientist won the Nobel Prize in Chemistry? | Aziz Sancar | Cahit Arf | Oktay Sinanoğlu | Gazi Yaşargil
+3 | 10 liralık banknotların arkasında resmi bulunan Türk matematikçi kimdir? | Which Turkish mathematician is on the back of the 10 lira note? | Cahit Arf | Ali Kuşçu | Aydın Sayılı | Buhurizade Itri
+2 | Pi sayısının ilk üç basamağı hangisidir? | What are the first three digits of pi? | 3,14=3.14 | 2,71=2.71 | 1,61=1.61 | 3,41=3.41
+2 | Bir üçgenin iç açıları toplamı kaç derecedir? | How many degrees do the angles of a triangle add up to? | 180 | 90 | 360 | 270
+2 | En küçük asal sayı hangisidir? | What is the smallest prime number? | 2 | 1 | 3 | 0
+2 | 12'nin karesi kaçtır? | What is 12 squared? | 144 | 124 | 132 | 156
+2 | 2 üzeri 10 kaçtır? | What is 2 to the power of 10? | 1024 | 1000 | 512 | 2048
+2 | Bir altıgenin kaç kenarı vardır? | How many sides does a hexagon have? | 6 | 5 | 7 | 8
+3 | Fibonacci dizisinde 5 ve 8'den sonra hangi sayı gelir? | In the Fibonacci sequence, which number follows 5 and 8? | 13 | 11 | 12 | 16
+2 | Fosilleri inceleyen bilim dalı hangisidir? | Which science studies fossils? | Paleontoloji=Palaeontology | Arkeoloji=Archaeology | Jeoloji=Geology | Antropoloji=Anthropology
+2 | Kuşları inceleyen bilim dalı hangisidir? | Which science studies birds? | Ornitoloji=Ornithology | Entomoloji=Entomology | İhtiyoloji=Ichthyology | Botanik=Botany
+3 | Böcekleri inceleyen bilim dalı hangisidir? | Which science studies insects? | Entomoloji=Entomology | Ornitoloji=Ornithology | Herpetoloji=Herpetology | Mikoloji=Mycology
+3 | Mantarları inceleyen bilim dalı hangisidir? | Which science studies fungi? | Mikoloji=Mycology | Botanik=Botany | Viroloji=Virology | Entomoloji=Entomology
+2 | Uzaya çıkan ilk insan kimdir? | Who was the first human in space? | Yuri Gagarin | Neil Armstrong | Buzz Aldrin | John Glenn
+3 | Uzaya çıkan ilk kadın kimdir? | Who was the first woman in space? | Valentina Tereşkova=Valentina Tereshkova | Sally Ride | Mae Jemison | Svetlana Savitskaya
+2 | Uzaya gönderilen ilk yapay uydu hangisidir? | What was the first artificial satellite? | Sputnik 1 | Explorer 1 | Vostok 1 | Apollo 1
+2 | Uzaya çıkan ilk Türk kimdir? | Who was the first Turkish person in space? | Alper Gezeravcı | Tuva Cihangir Atasever | Vecihi Hürkuş | Aziz Sancar
+3 | Yörüngeye çıkan köpeğin adı neydi? | What was the name of the first dog in orbit? | Layka=Laika | Belka | Strelka | Ham
+2 | Bambuyla beslenen siyah beyaz hayvan hangisidir? | Which black and white animal lives on bamboo? | Panda | Zebra | Penguen=Penguin | Porsuk=Badger
+2 | Dünyanın en uzun boylu hayvanı hangisidir? | Which is the tallest animal in the world? | Zürafa=Giraffe | Fil=Elephant | Devekuşu=Ostrich | Deve=Camel
+2 | Dünyanın en büyük kuşu hangisidir? | Which is the largest bird in the world? | Devekuşu=Ostrich | Kartal=Eagle | Albatros=Albatross | Emu
+3 | Geriye doğru uçabilen kuş hangisidir? | Which bird can fly backwards? | Sinek kuşu=Hummingbird | Serçe=Sparrow | Kırlangıç=Swallow | Martı=Seagull
+2 | Penguenler doğal olarak daha çok hangi yarımkürede yaşar? | In which hemisphere do almost all penguins live? | Güney=Southern | Kuzey=Northern | Doğu=Eastern | Batı=Western
+2 | Kutup ayıları doğal olarak nerede yaşar? | Where do polar bears live in the wild? | Kuzey Kutbu çevresinde=Around the North Pole | Güney Kutbu'nda=At the South Pole | Himalayalar'da=In the Himalayas | Patagonya'da=In Patagonia
+2 | Kelebek olmadan önceki dönemde tırtılın girdiği evre hangisidir? | What stage does a caterpillar enter before becoming a butterfly? | Pupa (krizalit)=Pupa (chrysalis) | Yumurta=Egg | Larva | Polen=Pollen
+# technology it
+2 | “USB” kısaltmasındaki “U” neyi ifade eder? | What does the “U” in “USB” stand for? | Universal | United | User | Ultra
+2 | “RAM” ne tür bir bellektir? | What kind of memory is “RAM”? | Geçici bellek=Temporary memory | Kalıcı bellek=Permanent memory | Bulut bellek=Cloud storage | Optik bellek=Optical storage
+2 | Bir gigabayt yaklaşık kaç megabayttır? | About how many megabytes are in a gigabyte? | 1000 | 100 | 10 | 10000
+2 | “GPS” ne işe yarar? | What is “GPS” for? | Konum bulmaya=Finding where you are | Dosya sıkıştırmaya=Compressing files | Ses kaydetmeye=Recording sound | Şarj etmeye=Charging
+2 | “PDF” biçimini hangi şirket geliştirdi? | Which company developed the “PDF” format? | Adobe | Microsoft | Apple | IBM
+2 | Microsoft'un kurucularından biri kimdir? | Who is one of the founders of Microsoft? | Bill Gates | Steve Jobs | Larry Page | Jeff Bezos
+2 | Apple'ın kurucularından biri kimdir? | Who is one of the founders of Apple? | Steve Wozniak | Paul Allen | Sergey Brin | Jack Dorsey
+2 | Facebook'u kuran kişi kimdir? | Who founded Facebook? | Mark Zuckerberg | Jack Dorsey | Elon Musk | Kevin Systrom
+2 | Amazon'un kurucusu kimdir? | Who founded Amazon? | Jeff Bezos | Jack Ma | Larry Ellison | Reed Hastings
+2 | Google'ın kurucuları kimlerdir? | Who founded Google? | Larry Page ve Sergey Brin=Larry Page and Sergey Brin | Bill Gates ve Paul Allen=Bill Gates and Paul Allen | Steve Jobs ve Steve Wozniak=Steve Jobs and Steve Wozniak | Biz Stone ve Evan Williams=Biz Stone and Evan Williams
+3 | World Wide Web'i kim tasarladı? | Who invented the World Wide Web? | Tim Berners-Lee | Vint Cerf | Alan Turing | Linus Torvalds
+3 | Linux çekirdeğini kim başlattı? | Who started the Linux kernel? | Linus Torvalds | Richard Stallman | Ken Thompson | Bill Gates
+2 | Linux'un maskotu hangi hayvandır? | Which animal is the mascot of Linux? | Penguen=Penguin | Kedi=Cat | Tilki=Fox | Fil=Elephant
+2 | Android'in simgesi nedir? | What is the symbol of Android? | Yeşil robot=A green robot | Penguen=A penguin | Isırılmış elma=A bitten apple | Tilki=A fox
+2 | İlk bilgisayar programcısı olarak anılan kişi kimdir? | Who is known as the first computer programmer? | Ada Lovelace | Grace Hopper | Marie Curie | Hedy Lamarr
+3 | Enigma şifresinin çözülmesinde öncü olan matematikçi kimdir? | Which mathematician led the work of breaking Enigma? | Alan Turing | John von Neumann | Claude Shannon | Kurt Gödel
+2 | İnternette “https” adresindeki “s” neyi belirtir? | What does the “s” in “https” stand for? | Güvenli (secure)=Secure | Hızlı (speed)=Speed | Sunucu (server)=Server | Site
+2 | Klavyede kopyalama kısayolu genellikle hangisidir? | Which keyboard shortcut usually copies? | Ctrl+C | Ctrl+V | Ctrl+X | Ctrl+Z
+2 | Klavyede yapıştırma kısayolu genellikle hangisidir? | Which keyboard shortcut usually pastes? | Ctrl+V | Ctrl+C | Ctrl+P | Ctrl+S
+2 | Klavyede geri alma kısayolu genellikle hangisidir? | Which keyboard shortcut usually undoes? | Ctrl+Z | Ctrl+U | Ctrl+B | Ctrl+A
+2 | Bluetooth adını kimden almıştır? | After whom is Bluetooth named? | Bir Viking kralından=A Viking king | Bir balıktan=A fish | Bir mühendisten=An engineer | Bir şehirden=A city
+3 | Bluetooth adını hangi kraldan almıştır? | Which king gave Bluetooth its name? | Harald Blåtand=Harald Bluetooth | Ragnar Lodbrok | Büyük Knud=Cnut the Great | Erik Raude=Erik the Red
+3 | Onaltılık sayı sisteminde “F” kaçtır? | What is “F” in the hexadecimal system? | 15 | 16 | 14 | 10
+3 | İkili sistemde 101 onluk sistemde kaçtır? | What is binary 101 in decimal? | 5 | 3 | 6 | 4
+2 | Ampulü ticari olarak yaygınlaştıran mucit kimdir? | Which inventor made the light bulb a commercial success? | Thomas Edison | Nikola Tesla | Alexander Graham Bell | Guglielmo Marconi
+2 | Telefonun patentini 1876'da kim aldı? | Who patented the telephone in 1876? | Alexander Graham Bell | Thomas Edison | Samuel Morse | Guglielmo Marconi
+2 | İlk motorlu uçuşu yapan kardeşler kimlerdir? | Which brothers made the first powered flight? | Wright | Montgolfier | Lumière | Grimm
+2 | Matbaayı Avrupa'da geliştiren kişi kimdir? | Who developed the printing press in Europe? | Johannes Gutenberg | Leonardo da Vinci | Galileo Galilei | Isaac Newton
+2 | Buhar makinesini geliştirmesiyle bilinen mühendis kimdir? | Which engineer is known for improving the steam engine? | James Watt | Henry Ford | Rudolf Diesel | Karl Benz
+2 | Telsiz telgrafın öncüsü olarak bilinen mucit kimdir? | Who is known as the pioneer of wireless telegraphy? | Guglielmo Marconi | Alexander Graham Bell | James Watt | George Eastman
+# history past
+2 | İkinci Dünya Savaşı hangi yıl bitti? | In which year did the Second World War end? | 1945 | 1939 | 1918 | 1950
+2 | İkinci Dünya Savaşı hangi yıl başladı? | In which year did the Second World War begin? | 1939 | 1945 | 1914 | 1936
+2 | Birinci Dünya Savaşı hangi yıl bitti? | In which year did the First World War end? | 1918 | 1914 | 1923 | 1939
+2 | TBMM hangi yıl açıldı? | In which year was the Grand National Assembly of Turkey opened? | 1920 | 1919 | 1923 | 1922
+2 | İstanbul'u fetheden padişah kimdir? | Which sultan conquered Constantinople? | Fatih Sultan Mehmet=Mehmed II | Kanuni Sultan Süleyman=Suleiman the Magnificent | Yavuz Sultan Selim=Selim I | Yıldırım Bayezid=Bayezid I
+2 | En uzun süre tahtta kalan Osmanlı padişahı kimdir? | Which Ottoman sultan reigned the longest? | Kanuni Sultan Süleyman=Suleiman the Magnificent | Fatih Sultan Mehmet=Mehmed II | II. Abdülhamid=Abdul Hamid II | IV. Murad=Murad IV
+3 | Osmanlı'nın son padişahı kimdir? | Who was the last Ottoman sultan? | VI. Mehmed (Vahdettin)=Mehmed VI | V. Mehmed (Reşad)=Mehmed V | II. Abdülhamid=Abdul Hamid II | Abdülaziz=Abdulaziz
+2 | Ankara Savaşı'nda Yıldırım Bayezid'i kim yendi? | Who defeated Bayezid I at the Battle of Ankara? | Timur | Cengiz Han=Genghis Khan | Hülagü=Hulagu | Uzun Hasan
+2 | Moğol İmparatorluğu'nun kurucusu kimdir? | Who founded the Mongol Empire? | Cengiz Han=Genghis Khan | Kubilay Han=Kublai Khan | Timur | Attila
+2 | Avrupa'yı sarsan Hun hükümdarı kimdir? | Which Hun ruler shook Europe? | Attila | Mete Han=Modu Chanyu | Alparslan | Cengiz Han=Genghis Khan
+2 | Malazgirt'te Bizans'ı yenen Selçuklu sultanı kimdir? | Which Seljuk sultan defeated Byzantium at Manzikert? | Alparslan | Melikşah=Malik-Shah | Tuğrul Bey=Tughril | Kılıç Arslan
+3 | Büyük Selçuklu Devleti'nin ünlü veziri kimdir? | Who was the famous vizier of the Great Seljuks? | Nizamülmülk=Nizam al-Mulk | Sokollu Mehmed Paşa=Sokollu Mehmed Pasha | Çandarlı Halil Paşa=Çandarlı Halil Pasha | Köprülü Mehmed Paşa=Köprülü Mehmed Pasha
+2 | Preveze'yi kazanan Osmanlı kaptanıderyası kimdir? | Which Ottoman admiral won the Battle of Preveza? | Barbaros Hayreddin Paşa=Hayreddin Barbarossa | Piri Reis | Turgut Reis | Seydi Ali Reis
+2 | 1513 tarihli ünlü dünya haritasını kim çizdi? | Who drew the famous world map of 1513? | Piri Reis | Kâtip Çelebi | Evliya Çelebi | Matrakçı Nasuh
+3 | Osmanlı'da ilk Türk matbaasını kuran kişi kimdir? | Who set up the first Turkish printing press in the Ottoman Empire? | İbrahim Müteferrika | Namık Kemal | Kâtip Çelebi | Ali Kuşçu
+2 | Mısır'ın ünlü çocuk firavunu kimdir? | Who was the famous boy pharaoh of Egypt? | Tutankhamun | II. Ramses=Ramesses II | Keops=Khufu | Akhenaton=Akhenaten
+2 | Kleopatra hangi ülkenin kraliçesiydi? | Cleopatra was the queen of which country? | Mısır=Egypt | Yunanistan=Greece | Roma=Rome | Pers İmparatorluğu=Persia
+2 | Büyük İskender hangi krallığın hükümdarıydı? | Alexander the Great ruled which kingdom? | Makedonya=Macedon | Sparta | Roma=Rome | Mısır=Egypt
+2 | Büyük İskender'in hocası olan filozof kimdir? | Which philosopher taught Alexander the Great? | Aristoteles=Aristotle | Sokrates=Socrates | Platon=Plato | Herakleitos=Heraclitus
+2 | Platon'un hocası kimdir? | Who was the teacher of Plato? | Sokrates=Socrates | Aristoteles=Aristotle | Thales | Pisagor=Pythagoras
+2 | Yazıyı bulan uygarlık olarak hangisi bilinir? | Which civilisation is known for inventing writing? | Sümerler=Sumerians | Hititler=Hittites | Lidyalılar=Lydians | Fenikeliler=Phoenicians
+2 | Madeni parayı ilk basan uygarlık hangisidir? | Which civilisation is known for the first coins? | Lidyalılar=Lydians | Sümerler=Sumerians | Frigler=Phrygians | Urartular=Urartians
+3 | Hititlerin başkenti neresiydi? | What was the capital of the Hittites? | Hattuşa=Hattusa | Gordion | Sardes=Sardis | Tuşpa=Tushpa
+3 | Friglerin başkenti neresiydi? | What was the capital of the Phrygians? | Gordion | Hattuşa=Hattusa | Sardes=Sardis | Efes=Ephesus
+3 | Urartuların başkenti Tuşpa bugün hangi ilimizdedir? | In which Turkish city was Tushpa, the capital of Urartu? | Van | Kars | Ağrı | Bitlis
+3 | Kadeş Antlaşması hangi iki devlet arasında yapıldı? | Between which two states was the Treaty of Kadesh made? | Hitit ve Mısır=Hittites and Egypt | Roma ve Kartaca=Rome and Carthage | Atina ve Sparta=Athens and Sparta | Pers ve Yunan=Persia and Greece
+2 | ABD'nin ilk başkanı kimdir? | Who was the first president of the United States? | George Washington | Abraham Lincoln | Thomas Jefferson | John Adams
+2 | ABD'de köleliğe son veren başkan olarak kim bilinir? | Which US president is known for ending slavery? | Abraham Lincoln | George Washington | John F. Kennedy | Theodore Roosevelt
+2 | Güney Afrika'nın ilk siyahi devlet başkanı kimdir? | Who was the first Black president of South Africa? | Nelson Mandela | Desmond Tutu | Kofi Annan | Jacob Zuma
+2 | Hindistan'ın bağımsızlık mücadelesinin simge ismi kimdir? | Who is the symbol of India's struggle for independence? | Mahatma Gandhi | Jawaharlal Nehru | Indira Gandhi | Rabindranath Tagore
+2 | “Bir hayalim var” konuşmasını kim yaptı? | Who gave the speech “I Have a Dream”? | Martin Luther King Jr. | Malcolm X | Barack Obama | Nelson Mandela
+2 | Waterloo'da yenilen Fransız imparatoru kimdir? | Which French emperor was defeated at Waterloo? | Napolyon Bonapart=Napoleon Bonaparte | XVI. Louis=Louis XVI | Şarlman=Charlemagne | Charles de Gaulle
+2 | Fransız ordusuna önderlik eden genç kadın kahraman kimdir? | Which young woman led French troops in the Hundred Years' War? | Jeanne d'Arc=Joan of Arc | Marie Antoinette | Marie Curie | Katherina de Medici=Catherine de' Medici
+3 | Hint deniz yolunu Ümit Burnu'nu dolaşarak bulan denizci kimdir? | Who reached India by sea around the Cape of Good Hope? | Vasco da Gama | Kristof Kolomb=Christopher Columbus | Ferdinand Macellan=Ferdinand Magellan | James Cook
+3 | Dünya çevresindeki ilk seferi başlatan denizci kimdir? | Who began the first voyage around the world? | Ferdinand Macellan=Ferdinand Magellan | Vasco da Gama | Amerigo Vespucci | Francis Drake
+2 | Amerika kıtası adını kimden almıştır? | After whom is America named? | Amerigo Vespucci | Kristof Kolomb=Christopher Columbus | Ferdinand Macellan=Ferdinand Magellan | Hernán Cortés
+2 | Çin'e yolculuğuyla ünlü Venedikli gezgin kimdir? | Which Venetian traveller is famous for his journey to China? | Marco Polo | Vasco da Gama | İbn Battuta=Ibn Battuta | Evliya Çelebi
+3 | Machu Picchu'yu hangi uygarlık kurdu? | Which civilisation built Machu Picchu? | İnka=Inca | Maya | Aztek=Aztec | Olmek=Olmec
+3 | Tenochtitlan hangi uygarlığın başkentiydi? | Tenochtitlan was the capital of which civilisation? | Aztek=Aztec | İnka=Inca | Maya | Toltek=Toltec
+2 | Truva Savaşı'nda şehre girmek için kullanılan hile neydi? | What trick was used to enter Troy? | Tahta at=A wooden horse | Gizli tünel=A secret tunnel | Sahte gemi=A false ship | Altın kapı=A golden gate
+2 | Türkiye'de kadınlara milletvekili seçme ve seçilme hakkı hangi yıl verildi? | In which year did women in Turkey get the right to vote and stand for parliament? | 1934 | 1923 | 1950 | 1928
+2 | Türkiye'de yeni Türk harfleri hangi yıl kabul edildi? | In which year did Turkey adopt the new Turkish alphabet? | 1928 | 1923 | 1934 | 1938
+2 | Mustafa Kemal'e “Atatürk” soyadı hangi yıl verildi? | In which year was Mustafa Kemal given the surname Atatürk? | 1934 | 1923 | 1928 | 1938
+1 | Atatürk hangi şehirde doğdu? | In which city was Atatürk born? | Selanik=Thessaloniki | İstanbul | Manastır=Bitola | Ankara
+2 | Atatürk'ün annesinin adı nedir? | What was the name of Atatürk's mother? | Zübeyde Hanım | Makbule Hanım | Latife Hanım | Fikriye Hanım
+2 | Türkiye'nin ikinci cumhurbaşkanı kimdir? | Who was the second president of Turkey? | İsmet İnönü | Celâl Bayar | Fevzi Çakmak | Adnan Menderes
+3 | Dünyanın ilk kadın savaş pilotu olarak bilinen Türk kimdir? | Which Turkish woman is known as the world's first female fighter pilot? | Sabiha Gökçen | Halide Edib Adıvar | Afet İnan | Bedriye Tahir Gökmen
+2 | Çin Seddi en çok hangi amaçla yapıldı? | What was the Great Wall of China mainly built for? | Savunma=Defence | Sulama=Irrigation | Ticaret=Trade | İbadet=Worship
+2 | Kara Ölüm olarak bilinen salgın hangi hastalıktı? | Which disease was the Black Death? | Veba=Plague | Kolera=Cholera | Çiçek=Smallpox | Tifüs=Typhus
+3 | Magna Carta hangi yıl imzalandı? | In which year was Magna Carta sealed? | 1215 | 1066 | 1348 | 1492
+2 | Vikingler hangi bölgeden geldiler? | Where did the Vikings come from? | İskandinavya=Scandinavia | Balkanlar=The Balkans | İber Yarımadası=Iberia | Sibirya=Siberia
+# sports rules
+2 | Bir futbol maçı uzatmasız kaç dakikadır? | How many minutes is a football match without extra time? | 90 | 80 | 60 | 100
+2 | Basketbolda bir takım sahada kaç oyuncuyla oynar? | How many players does a basketball team have on court? | 5 | 6 | 7 | 11
+2 | Hentbolda bir takım sahada kaleciyle birlikte kaç oyuncuyla oynar? | How many players, keeper included, does a handball team have on court? | 7 | 6 | 5 | 11
+2 | Beyzbolda bir takım savunmada kaç oyuncuyla oynar? | How many players does a baseball team field? | 9 | 11 | 7 | 8
+2 | Ragbi birliğinde bir takım kaç oyuncuyla oynar? | How many players are in a rugby union team? | 15 | 11 | 13 | 7
+2 | Futbolda penaltı noktası kaleye kaç metre uzaklıktadır? | How many metres is the penalty spot from the goal line? | 11 | 9 | 16 | 7
+2 | Basketbolda serbest atış kaç sayıdır? | How many points is a free throw in basketball? | 1 | 2 | 3 | 5
+2 | Voleybolda ilk dört set kaç sayıda biter? | To how many points are the first four sets of volleyball played? | 25 | 21 | 15 | 30
+2 | Teniste “grand slam” sayılan kaç turnuva vardır? | How many Grand Slam tournaments are there in tennis? | 4 | 3 | 5 | 6
+2 | Çim kortta oynanan Grand Slam turnuvası hangisidir? | Which Grand Slam is played on grass? | Wimbledon | Roland Garros | US Open | Avustralya Açık=Australian Open
+2 | Toprak kortta oynanan Grand Slam turnuvası hangisidir? | Which Grand Slam is played on clay? | Roland Garros | Wimbledon | US Open | Avustralya Açık=Australian Open
+2 | Fransa Bisiklet Turu'nda genel lider hangi renk mayo giyer? | What colour jersey does the leader of the Tour de France wear? | Sarı=Yellow | Yeşil=Green | Kırmızı=Red | Pembe=Pink
+3 | İtalya Bisiklet Turu'nda genel lider hangi renk mayo giyer? | What colour jersey does the leader of the Giro d'Italia wear? | Pembe=Pink | Sarı=Yellow | Yeşil=Green | Beyaz=White
+2 | Judo hangi ülkede doğmuştur? | In which country was judo born? | Japonya=Japan | Çin=China | Kore=Korea | Tayland=Thailand
+2 | Tekvando hangi ülkede doğmuştur? | In which country was taekwondo born? | Kore=Korea | Japonya=Japan | Çin=China | Vietnam
+2 | Muay Thai hangi ülkenin dövüş sporudur? | Muay Thai is the martial art of which country? | Tayland=Thailand | Kamboçya=Cambodia | Japonya=Japan | Brezilya=Brazil
+2 | Sumo güreşi hangi ülkenin geleneksel sporudur? | Sumo is the traditional sport of which country? | Japonya=Japan | Moğolistan=Mongolia | Kore=Korea | Çin=China
+2 | Kırkpınar Yağlı Güreşleri hangi ilimizde yapılır? | In which Turkish city is the Kırkpınar oil wrestling festival held? | Edirne | Bursa | Balıkesir | Antalya
+2 | Bowlingde bir atışta en çok kaç lobut devrilebilir? | How many pins can you knock down with one ball in bowling? | 10 | 9 | 12 | 8
+3 | Bowlingde kusursuz bir oyun kaç sayıdır? | What is a perfect score in bowling? | 300 | 200 | 100 | 250
+2 | Golfte bir turda kaç delik oynanır? | How many holes are in a full round of golf? | 18 | 9 | 12 | 20
+2 | Boksta yere düşenin sayım bitmeden kalkamamasına ne denir? | What is it called when a boxer cannot get up before the count ends? | Nakavt=Knockout | Berabere=Draw | Ace | Ofsayt=Offside
+2 | Teniste rakibin dokunamadığı servise ne denir? | What is a serve the opponent cannot touch called in tennis? | Ace | Smaç=Smash | Lob | Vole=Volley
+2 | Satrançta oyunu bitiren hamleye ne denir? | What is the move that ends a chess game called? | Mat=Checkmate | Rok=Castling | Pat=Stalemate | Gambit
+2 | Dekatlonda kaç dalda yarışılır? | How many events are in a decathlon? | 10 | 7 | 5 | 12
+3 | Heptatlonda kaç dalda yarışılır? | How many events are in a heptathlon? | 7 | 10 | 5 | 8
+3 | Triatlonda hangisi yoktur? | Which is not part of a triathlon? | Atıcılık=Shooting | Yüzme=Swimming | Bisiklet=Cycling | Koşu=Running
+3 | Biatlon hangi iki sporu birleştirir? | Which two sports does biathlon combine? | Kayaklı koşu ve atıcılık=Cross-country skiing and shooting | Yüzme ve koşu=Swimming and running | Bisiklet ve kürek=Cycling and rowing | Kayak ve paten=Skiing and skating
+2 | Galatasaray hangi yıl UEFA Kupası'nı kazandı? | In which year did Galatasaray win the UEFA Cup? | 2000 | 1996 | 2002 | 2008
+2 | Türkiye 2002 Dünya Kupası'nı kaçıncı bitirdi? | Where did Turkey finish at the 2002 World Cup? | Üçüncü=Third | İkinci=Second | Dördüncü=Fourth | Sekizinci=Eighth
+2 | Galatasaray'ın renkleri hangileridir? | What are the colours of Galatasaray? | Sarı-kırmızı=Yellow and red | Sarı-lacivert=Yellow and navy | Siyah-beyaz=Black and white | Bordo-mavi=Claret and blue
+2 | Trabzonspor'un renkleri hangileridir? | What are the colours of Trabzonspor? | Bordo-mavi=Claret and blue | Sarı-kırmızı=Yellow and red | Yeşil-beyaz=Green and white | Siyah-beyaz=Black and white
+2 | Beşiktaş'ın simgesi hangi hayvandır? | Which animal is the symbol of Beşiktaş? | Kartal=Eagle | Aslan=Lion | Kanarya=Canary | Timsah=Crocodile
+2 | Bursaspor'un simgesi hangi hayvandır? | Which animal is the symbol of Bursaspor? | Timsah=Crocodile | Kartal=Eagle | Aslan=Lion | Boğa=Bull
+# music sound
+2 | Kemanın kaç teli vardır? | How many strings does a violin have? | 4 | 6 | 5 | 8
+2 | Ut hangi çalgı ailesindendir? | To which family does the oud belong? | Telli çalgılar=String instruments | Üflemeli çalgılar=Wind instruments | Vurmalı çalgılar=Percussion | Tuşlu çalgılar=Keyboards
+2 | Ney hangi malzemeden yapılır? | What is a ney made of? | Kamış=Reed | Pirinç=Brass | Kemik=Bone | Deri=Leather
+2 | Zurna hangi tür çalgıdır? | What kind of instrument is a zurna? | Üflemeli=Wind | Telli=String | Vurmalı=Percussion | Tuşlu=Keyboard
+2 | Kemençe en çok hangi bölgemizle özdeşleşmiştir? | With which region of Turkey is the kemençe associated? | Karadeniz=Black Sea | Ege=Aegean | Akdeniz=Mediterranean | Marmara
+2 | Zeybek en çok hangi bölgemizin oyunudur? | From which region of Turkey is the zeybek dance? | Ege=Aegean | Karadeniz=Black Sea | Doğu Anadolu=Eastern Anatolia | Marmara
+2 | Horon en çok hangi bölgemizin oyunudur? | From which region of Turkey is the horon dance? | Karadeniz=Black Sea | Ege=Aegean | İç Anadolu=Central Anatolia | Akdeniz=Mediterranean
+2 | Gayda hangi ülkeyle özdeşleşmiştir? | With which country are bagpipes most associated? | İskoçya=Scotland | İspanya=Spain | İtalya=Italy | İsveç=Sweden
+2 | Tango hangi ülkede doğmuştur? | In which country was the tango born? | Arjantin=Argentina | Meksika=Mexico | Küba=Cuba | İspanya=Spain
+2 | Samba hangi ülkeyle özdeşleşmiştir? | With which country is samba associated? | Brezilya=Brazil | Küba=Cuba | Arjantin=Argentina | Portekiz=Portugal
+2 | Flamenko hangi ülkede doğmuştur? | In which country was flamenco born? | İspanya=Spain | Portekiz=Portugal | İtalya=Italy | Meksika=Mexico
+2 | Fado hangi ülkenin müziğidir? | Fado is the music of which country? | Portekiz=Portugal | İspanya=Spain | Yunanistan=Greece | Brezilya=Brazil
+2 | Reggae hangi ülkede doğmuştur? | In which country was reggae born? | Jamaika=Jamaica | Küba=Cuba | Haiti | ABD=United States
+2 | Sertab Erener Eurovision'u hangi yıl kazandı? | In which year did Sertab Erener win Eurovision? | 2003 | 2001 | 2005 | 1997
+2 | Sertab Erener Eurovision'u hangi şarkıyla kazandı? | With which song did Sertab Erener win Eurovision? | Everyway That I Can | Düm Tek Tek | Super Star | We Could Be the Same
+2 | “Uzun İnce Bir Yoldayım” kimin türküsüdür? | Whose folk song is “Uzun İnce Bir Yoldayım”? | Âşık Veysel | Neşet Ertaş | Pir Sultan Abdal | Barış Manço
+2 | “Dağlar Dağlar” şarkısıyla ünlenen sanatçı kimdir? | Which singer became famous with “Dağlar Dağlar”? | Barış Manço | Cem Karaca | Erkin Koray | Fikret Kızılok
+2 | “Tamirci Çırağı” kimin şarkısıdır? | Whose song is “Tamirci Çırağı”? | Cem Karaca | Barış Manço | Erkin Koray | Selda Bağcan
+2 | “Bozkırın Tezenesi” olarak anılan sanatçı kimdir? | Who is known as “Bozkırın Tezenesi”? | Neşet Ertaş | Âşık Veysel | Arif Sağ | Musa Eroğlu
+2 | “Şımarık” şarkısını kim söyler? | Who sings “Şımarık”? | Tarkan | Mustafa Sandal | Kenan Doğulu | Serdar Ortaç
+2 | İstiklal Marşı'nın bestecisi kimdir? | Who composed the Turkish national anthem? | Osman Zeki Üngör | Ahmed Adnan Saygun | Cemal Reşit Rey | Ulvi Cemal Erkin
+2 | “Onuncu Yıl Marşı”nın bestecisi kimdir? | Who composed the “Tenth Anniversary March” of Turkey? | Cemal Reşit Rey | Osman Zeki Üngör | Ahmed Adnan Saygun | Muammer Sun
+3 | “Yunus Emre Oratoryosu” kimin eseridir? | Who composed the “Yunus Emre Oratorio”? | Ahmed Adnan Saygun | Cemal Reşit Rey | Ulvi Cemal Erkin | Fazıl Say
+2 | Beethoven yaşamının son yıllarında hangi duyusunu yitirdi? | Which sense did Beethoven lose? | İşitme=Hearing | Görme=Sight | Koku=Smell | Tat=Taste
+2 | “Forte” müzikte ne demektir? | What does “forte” mean in music? | Gür=Loud | Hafif=Soft | Hızlı=Fast | Yavaş=Slow
+2 | “Piano” terimi müzikte nasıl çalmayı anlatır? | As a marking, how does “piano” tell you to play? | Hafif=Softly | Gür=Loudly | Hızlı=Fast | Yavaş=Slowly
+3 | “Allegro” müzikte ne demektir? | What does “allegro” mean in music? | Hızlı ve canlı=Fast and lively | Çok yavaş=Very slow | Çok hafif=Very soft | Kesik kesik=Detached
+3 | En kalın erkek sesi hangisidir? | What is the lowest male voice? | Bas=Bass | Tenor | Bariton=Baritone | Soprano
+2 | En tiz kadın sesi hangisidir? | What is the highest female voice? | Soprano | Alto | Mezzosoprano=Mezzo-soprano | Tenor
+# cinema screen
+2 | “Yüzüklerin Efendisi” filmlerinde yüzük nerede yok edilir? | Where is the ring destroyed in “The Lord of the Rings”? | Hüküm Dağı=Mount Doom | Ayrıkvadi=Rivendell | Shire | Minas Tirith
+1 | “Buz Devri”nde meşe palamudunun peşindeki hayvan hangisidir? | Which animal chases an acorn in “Ice Age”? | Scrat | Sid | Manny | Diego
+2 | “Aslan Kral”da Simba'nın babasının adı nedir? | What is the name of Simba's father in “The Lion King”? | Mufasa | Scar | Rafiki | Pumbaa
+1 | “Kayıp Balık Nemo” ne tür bir balıktır? | What kind of fish is Nemo? | Palyaço balığı=Clownfish | Köpekbalığı=Shark | Japon balığı=Goldfish | Balon balığı=Pufferfish
+2 | “Oyuncak Hikâyesi”ndeki kovboyun adı nedir? | What is the name of the cowboy in “Toy Story”? | Woody | Buzz | Andy | Rex
+2 | “Oyuncak Hikâyesi”ni hangi stüdyo yaptı? | Which studio made “Toy Story”? | Pixar | DreamWorks | Studio Ghibli | Illumination
+2 | “Shrek”i hangi stüdyo yaptı? | Which studio made “Shrek”? | DreamWorks | Pixar | Illumination | Aardman
+1 | Shrek nasıl bir yaratıktır? | What kind of creature is Shrek? | Dev (ogre)=An ogre | Ejderha=A dragon | Cüce=A dwarf | Büyücü=A wizard
+2 | “Karlar Ülkesi”ndeki kardan adamın adı nedir? | What is the name of the snowman in “Frozen”? | Olaf | Sven | Kristoff | Hans
+2 | Harry Potter hangi okula gider? | Which school does Harry Potter attend? | Hogwarts | Durmstrang | Beauxbatons | Narnia
+2 | “Matrix”te Neo hangi renk hapı seçer? | Which pill does Neo take in “The Matrix”? | Kırmızı=Red | Mavi=Blue | Yeşil=Green | Sarı=Yellow
+2 | Batman'in gerçek kimliği kimdir? | Who is Batman? | Bruce Wayne | Clark Kent | Peter Parker | Tony Stark
+2 | Örümcek Adam'ın gerçek kimliği kimdir? | Who is Spider-Man? | Peter Parker | Bruce Wayne | Steve Rogers | Barry Allen
+2 | Iron Man'in gerçek kimliği kimdir? | Who is Iron Man? | Tony Stark | Bruce Banner | Steve Rogers | Clark Kent
+2 | Süperman'in zayıf noktası olan madde nedir? | What is the weakness of Superman? | Kriptonit=Kryptonite | Vibranyum=Vibranium | Gümüş=Silver | Su=Water
+2 | “Yıldız Savaşları”nda Luke Skywalker'ın babası kimdir? | Who is the father of Luke Skywalker in “Star Wars”? | Darth Vader | Obi-Wan Kenobi | Han Solo | Yoda
+2 | James Bond'un kod numarası kaçtır? | What is the code number of James Bond? | 007 | 008 | 005 | 700
+2 | “Titanik”te Jack'i kim oynar? | Who plays Jack in “Titanic”? | Leonardo DiCaprio | Brad Pitt | Johnny Depp | Matt Damon
+2 | “Karayip Korsanları”nda Jack Sparrow'u kim oynar? | Who plays Jack Sparrow in “Pirates of the Caribbean”? | Johnny Depp | Orlando Bloom | Tom Cruise | Hugh Jackman
+2 | “Terminatör”ü oynayan oyuncu kimdir? | Who plays the Terminator? | Arnold Schwarzenegger | Sylvester Stallone | Bruce Willis | Jean-Claude Van Damme
+2 | “Rocky”yi oynayan oyuncu kimdir? | Who plays Rocky? | Sylvester Stallone | Arnold Schwarzenegger | Al Pacino | Robert De Niro
+2 | “Hababam Sınıfı”nda İnek Şaban'ı kim oynar? | Who plays İnek Şaban in “Hababam Sınıfı”? | Kemal Sunal | Şener Şen | Halit Akçatepe | Tarık Akan
+2 | “Hababam Sınıfı”nda Mahmut Hoca'yı kim oynar? | Who plays Mahmut Hoca in “Hababam Sınıfı”? | Münir Özkul | Adile Naşit | Şener Şen | Hulusi Kentmen
+2 | “Eşkıya” filminde başrolü kim oynar? | Who plays the lead in the Turkish film “Eşkıya”? | Şener Şen | Kemal Sunal | Tarık Akan | Kadir İnanır
+2 | “Selvi Boylum Al Yazmalım”da Asya'yı kim oynar? | Who plays Asya in “Selvi Boylum Al Yazmalım”? | Türkan Şoray | Fatma Girik | Hülya Koçyiğit | Filiz Akın
+2 | Altın Palmiye hangi festivalin ödülüdür? | The Palme d'Or is the prize of which festival? | Cannes | Venedik=Venice | Berlin | Antalya
+2 | Altın Aslan hangi festivalin ödülüdür? | The Golden Lion is the prize of which festival? | Venedik=Venice | Cannes | Berlin | Locarno
+2 | İlk sinema gösterimini yapan kardeşler kimlerdir? | Which brothers gave the first public film show? | Lumière | Wright | Coen | Grimm
+2 | Bollywood hangi ülkenin sinema endüstrisidir? | Bollywood is the film industry of which country? | Hindistan=India | Pakistan | Nijerya=Nigeria | Endonezya=Indonesia
+3 | On bir Oscar kazanan üç filmden biri hangisidir? | Which film is one of the three that won eleven Oscars? | Ben-Hur | Avatar | Gladyatör=Gladiator | Yurttaş Kane=Citizen Kane
+# art culture
+2 | “Düşünen Adam” heykelini kim yaptı? | Who made the sculpture “The Thinker”? | Auguste Rodin | Michelangelo | Donatello | Constantin Brâncuși
+2 | Floransa'daki ünlü “Davut” heykelini kim yaptı? | Who made the famous “David” in Florence? | Michelangelo | Auguste Rodin | Gian Lorenzo Bernini | Leonardo da Vinci
+2 | Sistina Şapeli'nin tavanını kim boyadı? | Who painted the ceiling of the Sistine Chapel? | Michelangelo | Raffaello=Raphael | Leonardo da Vinci | Botticelli
+2 | Kendi kulağını kesmesiyle bilinen ressam kimdir? | Which painter is known for cutting his ear? | Vincent van Gogh | Paul Gauguin | Claude Monet | Edgar Degas
+2 | Nilüferleriyle ünlü ressam kimdir? | Which painter is famous for his water lilies? | Claude Monet | Paul Cézanne | Pablo Picasso | Henri Matisse
+2 | Balerin resimleriyle ünlü ressam kimdir? | Which painter is famous for his ballet dancers? | Edgar Degas | Claude Monet | Vincent van Gogh | Gustav Klimt
+3 | Damlatma tekniğiyle bilinen Amerikalı ressam kimdir? | Which American painter is known for dripping paint? | Jackson Pollock | Andy Warhol | Edward Hopper | Mark Rothko
+2 | Sagrada Família'nın mimarı kimdir? | Who was the architect of the Sagrada Família? | Antoni Gaudí | Le Corbusier | Gustave Eiffel | Frank Gehry
+2 | Eyfel Kulesi hangi yıl tamamlandı? | In which year was the Eiffel Tower completed? | 1889 | 1789 | 1914 | 1850
+2 | İstiklal Marşı'nın şairi kimdir? | Who wrote the words of the Turkish national anthem? | Mehmet Âkif Ersoy | Namık Kemal | Yahya Kemal Beyatlı | Ziya Gökalp
+2 | Nobel Edebiyat Ödülü alan Türk yazar kimdir? | Which Turkish writer won the Nobel Prize in Literature? | Orhan Pamuk | Yaşar Kemal | Nazım Hikmet | Elif Şafak
+2 | “Garip” akımının öncüsü olan şair kimdir? | Which poet led the Turkish “Garip” movement? | Orhan Veli Kanık | Cemal Süreya | Nazım Hikmet | Attilâ İlhan
+2 | “İstanbul'u Dinliyorum” şiiri kimindir? | Whose poem is “I Am Listening to Istanbul”? | Orhan Veli Kanık | Yahya Kemal Beyatlı | Necip Fazıl Kısakürek | Ahmet Haşim
+2 | “Kaldırımlar” şiiri kimindir? | Whose poem is “Kaldırımlar”? | Necip Fazıl Kısakürek | Orhan Veli Kanık | Cemal Süreya | Behçet Necatigil
+3 | “Merdiven” şiiri kimindir? | Whose poem is “Merdiven”? | Ahmet Haşim | Yahya Kemal Beyatlı | Tevfik Fikret | Cenap Şahabettin
+2 | “Ne olursan ol yine gel” sözü en çok kiminle anılır? | “Come, whoever you are” is associated with whom? | Mevlânâ=Rumi | Yunus Emre | Hacı Bektaş Veli=Haji Bektash Veli | Ahmed Yesevi=Ahmad Yasawi
+2 | Üç dizeden oluşan Japon şiiri hangisidir? | Which Japanese poem has three lines? | Haiku | Sone=Sonnet | Gazel=Ghazal | Mani
+3 | Sone kaç dizeden oluşur? | How many lines does a sonnet have? | 14 | 12 | 16 | 10
+2 | Sherlock Holmes'u yaratan yazar kimdir? | Who created Sherlock Holmes? | Arthur Conan Doyle | Agatha Christie | Edgar Allan Poe | Maurice Leblanc
+2 | Hercule Poirot'yu yaratan yazar kimdir? | Who created Hercule Poirot? | Agatha Christie | Arthur Conan Doyle | Georges Simenon | Dan Brown
+2 | Su üzerinde boyayla yapılan geleneksel sanat hangisidir? | Which traditional art is made with paint on water? | Ebru=Marbling (ebru) | Hat=Calligraphy | Minyatür=Miniature | Tezhip=Illumination
+2 | Güzel yazı sanatına ne denir? | What is the art of beautiful Ottoman writing called? | Hat=Calligraphy (hat) | Ebru=Marbling | Çini=Tile making | Telkâri=Filigree
+2 | Çinileriyle ünlü ilçe hangisidir? | Which Turkish town is famous for its tiles? | İznik | Safranbolu | Ürgüp | Bergama
+# entertainment play
+2 | Monopoly'de başlangıç karesinden geçince ne olur? | What happens when you pass the start in Monopoly? | Para alırsın=You collect money | Hapse girersin=You go to jail | Vergi ödersin=You pay tax | Sıranı kaybedersin=You lose a turn
+2 | Scrabble'da amaç nedir? | What is the aim of Scrabble? | Kelime oluşturmak=Making words | Taş yemek=Taking pieces | Arsa almak=Buying land | Zar tutmak=Rolling dice
+2 | Okeyde kaç oyuncu oynar? | How many people play Okey? | 4 | 2 | 6 | 3
+2 | Tavlada her oyuncunun kaç pulu vardır? | How many checkers does each player have in backgammon? | 15 | 12 | 16 | 20
+2 | Satrançta her oyuncu oyuna kaç taşla başlar? | With how many pieces does each player start chess? | 16 | 15 | 12 | 8
+2 | Satrançta “L” çizerek giden taş hangisidir? | Which chess piece moves in an “L”? | At=Knight | Kale=Rook | Fil=Bishop | Piyon=Pawn
+2 | Satrançta en güçlü taş hangisidir? | Which is the strongest chess piece? | Vezir=Queen | Şah=King | Kale=Rook | At=Knight
+2 | Mangalada her oyuncunun kaç küçük kuyusu vardır? | How many small pits does each player have in Turkish mangala? | 6 | 5 | 7 | 8
+2 | Klasik Sudoku kaça kaçlık bir tablodur? | What is the size of a classic Sudoku? | 9×9 | 6×6 | 8×8 | 10×10
+2 | Tetris hangi ülkede yaratıldı? | In which country was Tetris created? | Sovyetler Birliği=Soviet Union | Japonya=Japan | ABD=United States | Çin=China
+3 | Tetris'i kim yarattı? | Who created Tetris? | Aleksey Pajitnov=Alexey Pajitnov | Shigeru Miyamoto | Hideo Kojima | Sid Meier
+2 | Super Mario'nun mesleği nedir? | What is the job of Super Mario? | Tesisatçı=Plumber | Aşçı=Cook | Doktor=Doctor | İtfaiyeci=Firefighter
+2 | Mario'nun kardeşinin adı nedir? | What is the name of Mario's brother? | Luigi | Wario | Toad | Yoshi
+2 | Sonic nasıl bir hayvandır? | What kind of animal is Sonic? | Kirpi=Hedgehog | Tilki=Fox | Tavşan=Rabbit | Kedi=Cat
+2 | En ünlü sarı Pokémon hangisidir? | Which is the most famous yellow Pokémon? | Pikachu | Bulbasaur | Charmander | Squirtle
+1 | Tom ve Jerry hangi hayvanlardır? | Which animals are Tom and Jerry? | Kedi ve fare=Cat and mouse | Köpek ve kedi=Dog and cat | Tilki ve tavşan=Fox and rabbit | Kurt ve kuzu=Wolf and lamb
+1 | Mickey hangi hayvandır? | Which animal is Mickey? | Fare=Mouse | Ördek=Duck | Köpek=Dog | Kedi=Cat
+1 | Sünger Bob nerede yaşar? | What does SpongeBob live in? | Bir ananasta=A pineapple | Bir taşta=A rock | Bir gemide=A ship | Bir ağaçta=A tree
+2 | Red Kit'in atının adı nedir? | What is the name of Lucky Luke's horse? | Düldül=Jolly Jumper | Rin Tin Can=Rantanplan | Silver | Spirit
+2 | Asteriks'in en yakın arkadaşı kimdir? | Who is Asterix's best friend? | Oburiks=Obelix | Büyüfiks=Getafix | Toptoriks=Vitalstatistix | İdefiks=Dogmatix
+2 | Tenten'in köpeğinin adı nedir? | What is the name of Tintin's dog? | Milu=Snowy | Pluto | Snoopy | Lassie
+2 | Snoopy hangi çizgi dizinin köpeğidir? | Snoopy is the dog of which comic strip? | Peanuts | Garfield | Tenten=Tintin | Asteriks=Asterix
+1 | Garfield'in en sevdiği yemek hangisidir? | What is Garfield's favourite food? | Lazanya=Lasagne | Balık=Fish | Pizza | Hamburger
+2 | “Simpsonlar”da babanın adı nedir? | What is the name of the father in “The Simpsons”? | Homer | Bart | Ned | Moe
+2 | “Friends” dizisindeki kafenin adı nedir? | What is the name of the café in “Friends”? | Central Perk | MacLaren's | Monk's Café | Los Pollos Hermanos
+2 | “Breaking Bad”de kimya öğretmeninin adı nedir? | What is the name of the chemistry teacher in “Breaking Bad”? | Walter White | Jesse Pinkman | Saul Goodman | Gus Fring
+2 | “Game of Thrones”ta “Kış Geliyor” hangi hanenin sözüdür? | Whose words are “Winter Is Coming” in “Game of Thrones”? | Stark | Lannister | Targaryen | Baratheon
+2 | “La Casa de Papel”de soyguncular hangi ressamın maskesini takar? | Whose mask do the robbers wear in “Money Heist”? | Salvador Dalí | Pablo Picasso | Vincent van Gogh | Frida Kahlo
+2 | Taş, kâğıt, makas oyununda kâğıt neyi yener? | What does paper beat in rock, paper, scissors? | Taş=Rock | Makas=Scissors | Kâğıt=Paper | Hiçbirini=Nothing
+2 | Pişti oyununda yerdeki bütün kartları alan kart hangisidir? | Which card takes everything on the table in the Turkish game Pişti? | Vale (J)=Jack | As=Ace | Papaz=King | İkili=Two
+2 | Batakta en yüksek kart hangisidir? | Which is the highest card in Batak? | As=Ace | Papaz=King | Joker | Vale=Jack
+2 | Karagöz oyunu hangi tekniğe dayanır? | What technique is the Karagöz play based on? | Gölge=Shadow | İplik=Strings | Pandomim=Mime | Maske=Masks

@@ -23,7 +23,8 @@ describe('bil bakalım', () => {
       assert.ok(answer >= 0 && answer < 4 && tr && en && new Set(a).size === 4 && new Set(b).size === 4, tr);
     }
     assert.equal(new Set(QUESTIONS.map((q) => q[2])).size, QUESTIONS.length);
-    for (const c of TRIVIA_CATEGORIES) assert.ok(QUESTIONS.filter((q) => q[0] === c).length >= 5, c);
+    for (const c of TRIVIA_CATEGORIES) assert.ok(QUESTIONS.filter((q) => q[0] === c).length >= 60, c);
+    assert.ok(QUESTIONS.length >= 2000);
   });
 
   it('is never in the app: only the server bundles and the tests load the questions', () => {
@@ -32,8 +33,25 @@ describe('bil bakalım', () => {
     const importers = (what: RegExp) => files.filter((f) => what.test(readFileSync(new URL(f, root), 'utf8'))).map((f) => f.split('/').slice(-2).join('/')).sort();
     assert.deepEqual(importers(/from '[^']*\/questions(\.ts)?'/), ['engine/engine.ts']);
     assert.deepEqual(importers(/from '[^']*trivia\/engine\/engine(\.ts)?'/), ['games/serverGames.ts', 'games/tables.ts']);
-    assert.deepEqual(importers(/from '[^']*(serverGames|\/tables)\.ts'/).filter((f) => !f.startsWith('stage/')), ['referee/judge.ts']);
+    assert.deepEqual(importers(/from '[^']*(serverGames|\/tables)\.ts'/).filter((f) => !f.startsWith('stage/')), ['games/chatEngines.ts', 'referee/judge.ts']);
     assert.deepEqual(importers(/from '[^']*referee\/judge(\.ts)?'/), []);
+  });
+
+  it('asks one question of a kind, easy ones first, and not what a chat was asked lately', () => {
+    const asked = (settings: object, seed: number) => (start(['a'], settings, seed).last.state.engine as { asked: number[] }).asked;
+    const lately = new Set<number>();
+    for (let seed = 1; seed <= 40; seed += 1) {
+      const q = asked({ avoid: [...lately].join(',') }, seed);
+      assert.equal(q.length, 5);
+      assert.ok(q.every((i) => !lately.has(i)));
+      assert.equal(new Set(q.map((i) => `${QUESTIONS[i]![0]} ${QUESTIONS[i]![7]}`)).size, 5);
+      assert.deepEqual(q.map((i) => QUESTIONS[i]![6]), q.map((i) => QUESTIONS[i]![6]).sort());
+      for (const i of q) lately.add(i);
+    }
+    // when nothing else is left, it comes again
+    const music = QUESTIONS.map((_, i) => i).filter((i) => QUESTIONS[i]![0] === 'music');
+    assert.equal(asked({ category: 'music', avoid: music.join(',') }, 1).length, 5);
+    assert.deepEqual(asked({}, 9), asked({}, 9), 'the same seed asks everybody the same');
   });
 
   it('counts the points by the time left, shows nothing before everybody has answered', () => {

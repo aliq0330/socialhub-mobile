@@ -1,11 +1,12 @@
 import { RuleError, shuffled, zeroScores, type RefAction, type RefereeContext, type RefereeGame, type Settings, type Step } from '../../../referee/types.ts';
 import { WORD_SURVIVOR_BONUS, isWellFormed, nextLetter, normalizeWord, wordPoints, type WordLang } from '../rules.ts';
 
+import { known } from './lexicon.ts';
 import { WORDS } from './words.ts';
 
 /**
- * Kelime Zinciri: every word begins with the last letter of the one before, is in the word list and was not used yet. One point a letter. A turn that
- * runs out costs a life; the last one standing gets a bonus. When no unused word begins with the letter, any word will do.
+ * Kelime Zinciri: every word begins with the last letter of the one before, is in the dictionary and was not used yet. One point a letter. A turn that
+ * runs out costs a life; the last one standing gets a bonus. When no unused everyday word (words.ts) begins with the letter, any word will do.
  */
 interface State {
   lang: WordLang;
@@ -38,7 +39,6 @@ export interface View {
 }
 /** Words the board can show. */
 const SHOWN = 40;
-const DICTIONARY: Readonly<Record<WordLang, ReadonlySet<string>>> = { tr: new Set(WORDS.tr), en: new Set(WORDS.en) };
 
 const used = (s: State): Set<string> => new Set(s.words.map((x) => x.w));
 const anyLetter = (s: State): boolean => { const u = used(s); return !WORDS[s.lang].some((w) => w.startsWith(s.required) && !u.has(w)); };
@@ -82,7 +82,7 @@ export const wordChainEngine: RefereeGame<State> = {
     if (!isWellFormed(s.lang, w)) throw new RuleError('invalid_word');
     if (!w.startsWith(s.required) && !anyLetter(s)) throw new RuleError('wrong_letter');
     if (used(s).has(w)) throw new RuleError('word_used');
-    if (!DICTIONARY[s.lang].has(w)) throw new RuleError('unknown_word');
+    if (!known(s.lang, w)) throw new RuleError('unknown_word');
     const n: State = { ...s, words: [...s.words, { w, by: actor }], required: nextLetter(s.lang, w), scores: { ...s.scores, [actor]: s.scores[actor]! + wordPoints(w) }, idle: 0 };
     return step(n.words.length > n.max ? { ...n, phase: 'done' } : pass(n, ctx), 'WORD_PLAYED');
   },
@@ -109,9 +109,9 @@ export const wordChainEngine: RefereeGame<State> = {
   bot(raw, me, level, rand): RefAction | null {
     const v = raw as View;
     if (v.current !== me || !(v.lives[me]! > 0) || v.played >= v.max_words) return null;
-    const known = new Set(v.words.map((x) => x.w));
+    const said = new Set(v.words.map((x) => x.w));
     // The board shows the last words only; one from before is refused and another one is tried.
-    const fit = WORDS[v.lang].filter((w) => (v.any_letter || w.startsWith(v.required)) && !known.has(w));
+    const fit = WORDS[v.lang].filter((w) => (v.any_letter || w.startsWith(v.required)) && !said.has(w));
     if (fit.length === 0) return null;
     const pick = () => fit[Math.floor(rand() * fit.length)]!;
     const [x, y] = [pick(), pick()];

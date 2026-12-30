@@ -51,13 +51,32 @@ const allIn = (s: State): boolean => s.players.every((p) => s.gone.includes(p) |
 const ask = (s: State, i: number, ctx: RefereeContext): State => ({ ...s, i, phase: 'question', answers: {}, from: ctx.now, until: ctx.now + s.seconds * 1000 });
 const reveal = (s: State, ctx: RefereeContext): State => ({ ...s, phase: 'reveal', until: ctx.now + TRIVIA_REVEAL_MS });
 
+/**
+ * The questions of a match: one of a kind (capitals, inventors ..) while there are kinds left, none of `avoid` (places in QUESTIONS with commas: what
+ * a chat was asked lately) while there are others, and the easy ones first.
+ */
+function choose(category: string, rounds: number, avoid: string, ctx: RefereeContext): number[] {
+  const lately = new Set(avoid.split(',').filter(Boolean).map(Number));
+  const bank = shuffled(QUESTIONS.map((_, i) => i).filter((i) => category === 'mixed' || QUESTIONS[i]![0] === category), ctx.rand);
+  const order = [...bank.filter((i) => !lately.has(i)), ...bank.filter((i) => lately.has(i))];
+  const kinds = new Set<string>();
+  const out: number[] = [];
+  const rest: number[] = [];
+  for (const i of order) {
+    const [group, , , , , , , kind] = QUESTIONS[i]!;
+    const key = `${group} ${kind}`;
+    if (kinds.has(key) || lately.has(i)) rest.push(i);
+    else { kinds.add(key); out.push(i); }
+  }
+  return [...out, ...rest].slice(0, rounds).sort((a, b) => QUESTIONS[a]![6] - QUESTIONS[b]![6]);
+}
+
 export const triviaEngine: RefereeGame<State> = {
   id: 'trivia',
 
   init(players, settings: Settings, ctx) {
     const category = String(settings.category ?? 'mixed');
-    const bank = QUESTIONS.map((_, i) => i).filter((i) => category === 'mixed' || QUESTIONS[i]![0] === category);
-    const asked = shuffled(bank, ctx.rand).slice(0, Number(settings.rounds) || 10);
+    const asked = choose(category, Number(settings.rounds) || 10, String(settings.avoid ?? ''), ctx);
     const s: State = {
       players: [...players], gone: [], asked, perms: asked.map(() => shuffled([0, 1, 2, 3], ctx.rand)), i: 0, seconds: Number(settings.seconds) || 15, phase: 'question', from: ctx.now, until: ctx.now,
       answers: {}, scores: zeroScores(players), correct: zeroScores(players),

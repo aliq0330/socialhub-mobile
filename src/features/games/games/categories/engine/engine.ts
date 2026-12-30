@@ -75,6 +75,8 @@ export interface View {
   against: Record<string, string[]>;
   ready: string[];
   total: Record<string, number>;
+  /** A sheet filled alone, in a chat (chat.ts): it may be handed in with gaps. */
+  alone?: boolean;
 }
 
 /** One word as typed, made comparable: trimmed, single spaces, lower case of the room's language. */

@@ -225,7 +225,7 @@ export function ChessView({ session, me, playing, offset, act, pending, onLeave,
             {plus > 0 ? <Text variant="caption" tone="secondary" style={{ marginLeft: 4 }}>{`+${plus}`}</Text> : got.length === 0 ? <Text variant="caption" tone="secondary" numberOfLines={1}>{t('arcade.chess.noTaken')}</Text> : null}
           </View>
         </View>
-        <Clock running={active} left={v.clock[id]!} deadline={session.deadline} offset={offset} onLow={id === me && options.lowTime ? () => audio.play('tick', { volume: 0.6 }) : undefined} />
+        {v.free ? null : <Clock running={active} left={v.clock[id]!} deadline={session.deadline} offset={offset} onLow={id === me && options.lowTime ? () => audio.play('tick', { volume: 0.6 }) : undefined} />}
       </View>
     );
   };

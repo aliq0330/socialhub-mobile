@@ -27,4 +27,6 @@ export interface FeatureParts {
   module: string;
   groups: () => readonly { title: string; parts: readonly FeaturePart[] }[];
   Picture: ComponentType<{ gameId: string; size?: number }>;
+  /** What else the module has for the staff on this page. */
+  Extra?: ComponentType;
 }

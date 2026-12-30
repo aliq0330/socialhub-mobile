@@ -10,7 +10,8 @@ import { ranked, type ChatCard, type ChatSeat } from '../engine/wire';
 
 /** The number of a seat as people read it: a question mark while it is not for me to see. */
 export function seatScore(card: ChatCard, seat: ChatSeat): string | null {
-  return seat.hidden ? '?' : seat.score === null ? null : formatNumber(shownScore(card.gameId, seat.score));
+  const shown = seat.score === null ? null : shownScore(card.gameId, seat.score);
+  return seat.hidden ? '?' : shown === null ? null : formatNumber(shown);
 }
 
 export function useSeatWords() {

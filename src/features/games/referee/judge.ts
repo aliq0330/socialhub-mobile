@@ -1,5 +1,6 @@
 import { chatReferee, type ChatMatch, type ChatOutcome } from '../chat/engine/judge.ts';
 import { chatGame } from '../chat/engine/kinds.ts';
+import { chatEngine } from '../games/chatEngines.ts';
 import { serverGame } from '../games/serverGames.ts';
 
 import { referee, type RefereeOutcome, type StoredMatch } from './core.ts';
@@ -18,7 +19,7 @@ export function judge(gameId: unknown, match: unknown, move: { actor: string; ac
 /** The same for a game in a chat (docs/CHAT-GAMES.md). */
 export function judgeChat(gameId: unknown, match: unknown, move: { actor: string; action: unknown } | null, ctx: RefereeContext): ChatOutcome {
   const id = typeof gameId === 'string' ? gameId : '';
-  const game = chatGame(id) ? serverGame(id) : null;
+  const game = chatGame(id) ? chatEngine(id) : null;
   if (!game || game.arena) return { step: null, error: 'unknown_game', waiting: [] };
   return chatReferee(game, match as ChatMatch, move as { actor: string; action: RefAction } | null, ctx);
 }

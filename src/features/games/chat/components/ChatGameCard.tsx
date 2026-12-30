@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { formatNumber, useT } from '@/core/i18n';
+import { formatNumber, getActiveLanguage, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useCurrentUserId } from '@/features/account/public';
 import { SHARE_CARD_WIDTH, type ChatAttachedCardProps } from '@/features/chat/public';
@@ -11,7 +11,7 @@ import { Button, Icon, Lettering, Text, type IconName } from '@/shared/component
 import { tapFeedback } from '@/shared/utils/haptics';
 
 import { gameTone } from '../../components/Covers';
-import { gameName, personName } from '../../labels';
+import { TRIVIA_CATEGORY_LABEL, gameName, personName } from '../../labels';
 import { moodOf, outcomeOf, timeLeft, type CardMood, type ChatCard } from '../engine/wire';
 import { useCardAction, useChatCard, useStartChatGame } from '../hooks/useChatGames';
 import { gameWords, openChatGame } from '../open';
@@ -76,12 +76,12 @@ function Known({ card }: { card: ChatCard }) {
   const left = card.status === 'open' || (card.status === 'playing' && card.kind !== 'live') ? timeLeft(card.deadline, Date.now()) : null;
   const tag = mood === 'myTurn' ? t(solo && card.group && !card.seated ? 'games.inChat.tag.open' : 'games.inChat.tag.mine')
     : mood === 'void' ? t('games.inChat.tag.void') : mood === 'over' ? t('games.inChat.tag.over')
-    : card.kind === 'live' ? t('games.inChat.live') : solo && card.group ? t('games.inChat.tag.played', { count: played, all: card.seats.length })
+    : card.kind === 'live' ? t('games.inChat.tag.live') : solo && card.group ? t('games.inChat.tag.played', { count: played, all: card.seats.length })
     : mood === 'waiting' && card.seated ? t('games.inChat.tag.theirs') : t('games.inChat.oneOnOne');
   const verdict = outcome === 'win' ? t('games.inChat.won') : outcome === 'loss' ? (card.group && card.winners.length === 1 ? t('games.inChat.wonBy', { name: personName(card.seats.find((s) => s.id === card.winners[0])?.person) }) : t('games.inChat.lost')) : outcome === 'draw' ? t('games.inChat.draw') : null;
 
   const run = (then: () => void) => () => { tapFeedback(); setError(null); then(); };
-  const rematch = run(() => again.mutate({ gameId: card.gameId, words: gameWords(name) }, { ...fail, onSuccess: (id) => { if (solo || (card.kind === 'turn' && !card.group)) openChatGame(id); } }));
+  const rematch = run(() => again.mutate({ gameId: card.gameId, words: gameWords(name), topic: card.topic }, { ...fail, onSuccess: (id) => { if (solo || (card.kind === 'turn' && !card.group)) openChatGame(id); } }));
   const take = run(() => join.mutate(card.messageId, { ...fail, // Into a live match both go the same way: the card sees that it has begun.
     onSuccess: (c) => { if (c.kind === 'turn' && c.canPlay) openChatGame(c.messageId); } }));
   const watched = others.find((s) => s.status === 'done');
@@ -107,6 +107,7 @@ function Known({ card }: { card: ChatCard }) {
   }
 
   const free = card.maxSeats - card.seats.length;
+  const topic = card.topic && card.topic !== 'mixed' ? TRIVIA_CATEGORY_LABEL[card.topic as keyof typeof TRIVIA_CATEGORY_LABEL] ?? null : null;
   const line = card.status === 'void' ? t('games.inChat.voided')
     : mood === 'join' ? t(card.kind === 'live' ? 'games.inChat.waitsForYou' : 'games.inChat.seeks', { name: personName(host?.person) })
     : mood === 'invite' ? t(card.group ? 'games.inChat.seekMine' : 'games.inChat.waitsLive')
@@ -114,7 +115,7 @@ function Known({ card }: { card: ChatCard }) {
     : null;
   const time = left ? t(left.unit === 'hours' ? 'games.inChat.leftHours' : 'games.inChat.leftMinutes', { count: left.count }) : null;
   const record = card.record && card.record.me + card.record.other > 1 ? t('games.inChat.between', { me: formatNumber(card.record.me), other: formatNumber(card.record.other) }) : null;
-  const small = [line, time ?? record].filter(Boolean).join(' · ');
+  const small = [topic, line, time ?? record].filter(Boolean).join(' · ');
 
   return (
     <View style={styles.card}>
@@ -131,6 +132,13 @@ function Known({ card }: { card: ChatCard }) {
         </View>
         {solo && card.group ? <Ranking card={card} me={me} onWatch={(id) => openChatGame(card.messageId, id)} /> : card.seats.length > 1 ? (
           <Pressable accessibilityRole="button" accessibilityLabel={name} disabled={card.kind !== 'turn' || !card.seated} onPress={() => openChatGame(card.messageId)}><Duel card={card} me={me} /></Pressable>
+        ) : null}
+        {card.hint ? (
+          <View style={[styles.row, { justifyContent: 'center' }]} accessible accessibilityLabel={t('games.inChat.chain', { word: card.hint.word, letter: card.hint.letter })}>
+            <Text variant="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>{card.hint.word}</Text>
+            <Icon name="arrow-forward" size={14} color={colors.textSecondary} />
+            <Lettering size={24} color={colors.primaryInk} edge={colors.surfaceSecondary}>{card.hint.letter.toLocaleUpperCase(getActiveLanguage())}</Lettering>
+          </View>
         ) : null}
         {small ? <Text variant="caption" tone="secondary" style={{ fontSize: 12, lineHeight: 16 }}>{small}</Text> : null}
         {error ? <Text variant="caption" tone="danger">{error}</Text> : null}

@@ -16,6 +16,7 @@ import { InviteBanner } from './components/InviteBanner';
 import { PopularGamesSection } from './components/PopularGamesSection';
 import { SharedResultCard } from './components/SharedResultCard';
 import { racingClient, subwayClient } from './games/clients';
+import { QuestionReports } from './components/QuestionReports';
 import { GameThumb } from './components/Covers';
 import { GAME_MANIFESTS } from './engine/catalog';
 import { shelved } from './engine/shelves';
@@ -51,6 +52,7 @@ const switches: FeatureParts = {
   module: manifest.id,
   groups: () => shelved(GAME_MANIFESTS).map((s) => ({ title: SHELF_LABEL[s.shelf], parts: s.games.map((g) => ({ id: g.id, name: gameName(g.id) })) })),
   Picture: GameThumb,
+  Extra: QuestionReports,
 };
 
 export const gamesModule: FeatureModule = {

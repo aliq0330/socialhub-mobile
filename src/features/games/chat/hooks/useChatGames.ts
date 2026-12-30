@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { getActiveLanguage } from '@/core/i18n';
+
 import { clockOffset, msLeft } from '../../engine/sync';
 import type { GameAction } from '../../engine/types';
 import { gameKeys, unwrap } from '../../hooks/gameQueries';
 import { newActionId } from '../../services';
+import { picksFor } from '../engine/kinds';
 import { newerPicture, type ChatCard, type ChatPicture } from '../engine/wire';
 import { chatGames } from '../service';
 
@@ -13,6 +16,7 @@ export const chatGameKeys = {
   board: (conversationId: string) => [...chatGameKeys.all, 'board', conversationId] as const,
   card: (messageId: string) => [...chatGameKeys.all, 'card', messageId] as const,
   picture: (messageId: string) => [...chatGameKeys.all, 'picture', messageId] as const,
+  sheets: (messageId: string) => [...chatGameKeys.all, 'sheets', messageId] as const,
   tape: (messageId: string, userId: string) => [...chatGameKeys.all, 'tape', messageId, userId] as const,
 };
 
@@ -54,10 +58,10 @@ export function useStartChatGame(conversationId: string) {
   const client = useQueryClient();
   const ids = useRef(new Map<string, string>());
   return useMutation({
-    mutationFn: async (v: { gameId: string; words: string }) => {
+    mutationFn: async (v: { gameId: string; words: string; topic?: string | null }) => {
       const id = ids.current.get(v.gameId) ?? newActionId();
       ids.current.set(v.gameId, id);
-      const r = await need().create(conversationId, v.gameId, v.words, id);
+      const r = await need().create(conversationId, v.gameId, v.words, id, picksFor(v.gameId, getActiveLanguage(), v.topic ?? null));
       if (r.ok || r.error.code !== 'network') ids.current.delete(v.gameId);
       return unwrap(r);
     },
@@ -76,6 +80,10 @@ export function useCardAction(what: 'join' | 'resign' | 'nudge') {
     },
   });
 }
+
+/** Everybody's words of İsim Şehir, once the game is over. */
+export const useChatSheets = (messageId: string, on: boolean) =>
+  useQuery({ queryKey: chatGameKeys.sheets(messageId), queryFn: async () => unwrap(await need().sheets(messageId)), enabled: chatGames !== null && on, staleTime: Infinity, retry: 1 });
 
 export const useTape = (messageId: string, userId: string | null) =>
   useQuery({ queryKey: chatGameKeys.tape(messageId, userId ?? ''), queryFn: async () => unwrap(await need().tape(messageId, userId!)), enabled: chatGames !== null && userId !== null, staleTime: Infinity, retry: 1 });
@@ -113,7 +121,7 @@ export function useChatMatch(messageId: string): ChatMatch {
     retry: 1,
     refetchInterval: (query) => {
       const d = query.state.data;
-      return d && d.card.kind === 'turn' && d.card.status === 'playing' && !d.card.canPlay ? 6000 : false;
+      return d && d.card.kind === 'turn' && d.card.status === 'playing' && !d.card.canPlay ? (d.card.gameId === 'sketch' ? 30_000 : 6000) : false;
     },
   });
   const judge = useCallback(async (move: { actionId: string; action: GameAction } | null): Promise<string | null> => {

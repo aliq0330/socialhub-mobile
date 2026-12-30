@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { Person, RoomSnapshot } from '../../engine/types';
-import { refereeGame } from '../../games/referees';
+import { replayGame } from '../../games/replays';
 import { createReplay, REPLAY_START, skipTo } from '../engine/tape';
 import { pictureSnapshot, type WatchedTape } from '../engine/wire';
 
@@ -20,7 +20,7 @@ export function useReplay(watched: WatchedTape | undefined): { snapshot: RoomSna
   const person = useMemo<Person | null>(() => (watched ? (watched.person ?? { id: watched.userId, username: '', displayName: null, avatarUrl: null }) : null), [watched]);
   const at = useRef(0);
   useEffect(() => {
-    const game = watched ? refereeGame(watched.tape.gameId) : null;
+    const game = watched ? replayGame(watched.tape.gameId) : null;
     if (!watched || !person || !game) return;
     const replay = createReplay(game, watched.userId, watched.tape);
     let version = 0;

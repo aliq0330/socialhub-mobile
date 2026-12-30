@@ -19,12 +19,16 @@ export interface GameViewProps {
   onLeave?: () => void;
   /** State of the live channel, for views that own the whole screen (the header badge is hidden then). */
   connection?: RealtimeStatus;
+  /** In a sheet that does not begin at the top of the screen (a chat): how far below it, for what makes way for the keyboard. */
+  keyboardTop?: number;
   /** Shown in the store's fitting room, beside the goods: the phone stays as it is held. */
   fitting?: boolean;
 }
 
 export interface GameClientModule {
   View: ComponentType<GameViewProps>;
+  /** The view of a game whose rules are other ones in a chat (docs/CHAT-GAMES.md). */
+  ChatView?: ComponentType<GameViewProps>;
   /** The view takes the whole screen while the game runs (no header, no scrolling), e.g. the 3D Subway race. */
   fullScreen?: boolean;
   /** How long the finished match stays on screen before the results (ms), for the last move and the winner's moment. */
