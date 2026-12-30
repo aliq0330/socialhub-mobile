@@ -40,7 +40,12 @@ export const COMMON = /* i18n-ignore: shader code */ `
     #ifdef SUNNY
       float face = dot(n, sunDir); s = 0.0;
       if (face < 0.03) return L;
-      s = sunAt(at, n); vec3 S = sunTone * face; float near = smoothstep(0.0, 0.30, border(at, n));
+      s = sunAt(at, n); vec3 S = sunTone * face;
+      #ifdef DARK
+        // by night most light comes from the lamps: only the moon's own share moves
+        return mix(L, max(L - S, soft * 0.4), s);
+      #endif
+      float near = smoothstep(0.0, 0.30, border(at, n));
       // the corners' darkness stays, the coloured noise of a small picture does not
       vec3 open = soft * clamp(luma(L) / luma(S + soft), 0.45, 1.05);
       return mix(mix(L, min(L, soft), near), open, max(s, near * 0.5));
@@ -187,13 +192,16 @@ export const GROUND = (P: { range: string; soft: string; cell: string; noise: st
     #endif
     base = mix(base, vec3(0.92, 0.90, 0.85), chalk); base *= mix(vec3(1.0), vec3(1.04, 1.0, 0.93), smoothstep(0.2, -0.6, d));
     #ifdef WET
-      float pool = smoothstep(0.50, 0.68, wide + (0.3 - grain) * 0.25); base *= mix(0.62, 0.40, pool); rough = mix(0.30, 0.05, pool); vec2 c0 = floor(q * 1.6); vec2 f = fract(q * 1.6) - 0.5; float t = fract(time * 0.9 + hash(c0)); vec2 o = f - (vec2(hash(c0 + floor(time * 0.9 + hash(c0))), hash(c0 + 7.0)) - 0.5) * 0.5; float r = length(o); vec2 rip = o * sin((r - t * 0.42) * 44.0) * smoothstep(0.09, 0.0, abs(r - t * 0.42)) * (1.0 - t) * 1.6;
-      n = normalize(mix(n, N, 0.35 + 0.6 * pool) + vec3(rip.x, 0.0, rip.y) * 0.6);
+      float pool = smoothstep(0.50, 0.68, wide + (0.3 - grain) * 0.25); base *= mix(0.62, 0.40, pool); rough = mix(0.20, 0.04, pool); vec2 c0 = floor(q * 1.6); vec2 f = fract(q * 1.6) - 0.5; float t = fract(time * 0.9 + hash(c0)); vec2 o = f - (vec2(hash(c0 + floor(time * 0.9 + hash(c0))), hash(c0 + 7.0)) - 0.5) * 0.5; float r = length(o); vec2 rip = o * sin((r - t * 0.42) * 44.0) * smoothstep(0.09, 0.0, abs(r - t * 0.42)) * (1.0 - t) * 1.6;
+      n = normalize(mix(n, N, 0.80 + 0.18 * pool) + vec3(rip.x, 0.0, rip.y) * 0.6);
     #endif
     float nv = max(dot(n, e), 0.02); float lit = max(dot(n, sunDir), 0.0) * s; vec3 col = base * (A * (0.60 + 0.40 * n.y) + sunTone * lit); float F = schlick(nv, rough);
     vec3 r3 = reflect(-e, n); r3.y = abs(r3.y);
     #ifdef WET
-      F = max(F, (0.05 + 0.7 * pow(1.0 - max(e.y, 0.0), 3.0)) * (0.35 + 0.65 * pool));
+      F = max(F, (0.10 + 0.75 * pow(1.0 - max(e.y, 0.0), 3.0)) * (0.5 + 0.5 * pool));
+      // the small picture of the street loses the lamps: their warm light on the wet stones comes back here
+      vec2 k2 = (vec2(28.0, 6.4) * sign(r3.xz) - q) / (r3.xz + sign(r3.xz) * 0.0001); vec3 m = w + r3 * max(0.6, min(max(k2.x, 0.0), max(k2.y, 0.0))); float bay = 0.5 + 0.5 * cos((k2.x < k2.y ? m.z : m.x) * 2.1);
+      col += vec3(1.0, 0.56, 0.24) * glow * 0.42 * bay * bay * smoothstep(3.4, 1.6, m.y) * F;
     #endif
     col = col * (1.0 - F) + around(r3, rough, free) * F * min(1.0, 0.35 + free) + sunTone * lit * ggx(n, e, sunDir, rough);
     gl_FragColor = vec4(misty(col, w), 1.0); ${P.end}
@@ -205,7 +213,7 @@ export const DOME = (P: { noise: string; end: string }): string => /* i18n-ignor
   void main() {
     vec3 v = normalize(d); float y = max(v.y, 0.0); vec4 p = textureLod(pano, vec2(atan(v.z, v.x) * 0.15915494 + 0.5, asin(clamp(max(v.y, 0.004), -1.0, 1.0)) * 0.31830989 + 0.5), 0.0); vec3 c = p.rgb; float open = 1.0 - p.a; float s = max(dot(v, sunDir), 0.0);
     c += discs * disc * open * mix(sunTone * 7.0 * smoothstep(0.99955, 0.99975, s), vec3(1.0, 0.96, 0.86) * (smoothstep(0.9984, 0.9988, s) * (0.8 + 0.2 * noise(v.xy * 60.0)) + pow(s, 260.0) * 0.35), night);
-    if (night > 0.5) { vec3 g = floor(v * 140.0); float k = hash(g.xy + g.z * 17.3); c += step(0.9945, k) * smoothstep(0.08, 0.4, y) * open * (0.5 + 0.4 * sin(time * 2.0 + k * 900.0)) * discs; }
+    if (night > 0.5) { vec3 g = floor(v * 140.0); float k = hash(g.xy + g.z * 17.3); c += step(0.9945, k) * smoothstep(0.34, 0.10, length(fract(v * 140.0) - 0.5) - 0.12) * smoothstep(0.08, 0.4, y) * open * (0.5 + 0.4 * sin(time * 2.0 + k * 900.0)) * discs; }
     gl_FragColor = vec4(c + flash * 0.45, 1.0); ${P.end}
   }`;
 

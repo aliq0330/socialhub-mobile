@@ -104,7 +104,6 @@ export function createFine(renderer: THREE.WebGLRenderer, look: FineLook, at: Fi
     const undo = kept();
     // it must not look into itself, and the sun's disc would sparkle in every pane
     uniforms.scenic.value = empty.texture; const on = uniforms.scenicOn.value; uniforms.scenicOn.value = 0; uniforms.discs.value = 0;
-    hidden.texture.generateMipmaps = n === 5;
     renderer.setRenderTarget(hidden, n);
     renderer.clear();
     renderer.render(street, eyes.children[n] as THREE.Camera);
@@ -128,7 +127,7 @@ export function createFine(renderer: THREE.WebGLRenderer, look: FineLook, at: Fi
       Object.assign(s.uniforms, uniforms, { uSky: { value: sky }, uSun: bodies, sunDir: { value: way }, sunTone: { value: v3(at.sun).multiplyScalar(look.sun) } });
       s.fragmentShader = s.fragmentShader
         .replace('#include <packing>', '')
-        .replace('void main() {', `uniform vec3 uSky; uniform vec3 uSun;\n${sunny ? '#define SUNNY\n' : ''} ${COMMON.replaceAll('luma(', 'luma_(')}\nvoid main() {`)
+        .replace('void main() {', /* i18n-ignore: shader code */ `uniform vec3 uSky; uniform vec3 uSun;\n${sunny ? '#define SUNNY\n' : ''} ${COMMON.replaceAll('luma(', 'luma_(')}\nvoid main() {`)
         .replace('#include <lights_fragment_end>', /* i18n-ignore: shader code */ `
           #include <lights_fragment_end>
           mat3 toWorld = transpose(mat3(viewMatrix)); vec3 wAt = cameraPosition - toWorld * vViewPosition; vec3 wN = normalize(toWorld * normal); float sunHere = sunAt(wAt + sunDir * 0.05, wN);

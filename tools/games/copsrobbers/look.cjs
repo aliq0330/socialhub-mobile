@@ -3,16 +3,20 @@
  *   EXPO_PUBLIC_STORE_PICTURES=1 npx expo export -p web --output-dir <folder outside the repository>
  *   node tools/games/copsrobbers/look.cjs <folder> <out folder> [quality=ultra] [day=golden] [air=clear] [views=wide,street,low,play] [seconds=0]
  * A guest plays against the computer; the clock of the page belongs to this script (33 ms a picture), so the same second looks the same every time.
+ * FILM=<seconds> makes <out>/film.mp4 instead: 24 pictures a second, each the mean of 16 moments of a half-open shutter (true blur of movement; about 20 minutes, needs ffmpeg).
  * With `seconds` the match runs on and `play` is saved every half second (<out>/run_00.png ...). Prints drawing calls and triangles a picture. It is no phone: no frame rate.
  */
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const { chromium } = require('playwright');
+const { execFileSync } = require('child_process');
 
 const [, , folder, out, quality = 'ultra', day = 'golden', air = 'clear', names = 'wide,street,low,play', seconds = '0'] = process.argv;
 const WORDS = { golden: 'Akşamüstü', noon: 'Öğlen', night: 'Gece', clear: 'Açık', rain: 'Yağmur (yer kaygan)', snow: 'Kar (ayak izi kalır)', fog: 'Sis' };
 /** Three fixed places (the skill's step 0) and the player's own camera. */
+const FILM = Number(process.env.FILM ?? 0);
+const SIZE = FILM ? { width: 960, height: 540 } : { width: 1280, height: 720 };
 const VIEWS = {
   wide: { pos: [14.1, 13, 14], at: [-2, 1, -1], fov: 54 },
   street: { pos: [19.5, 1.75, 2.2], at: [-2, 1.7, -0.6], fov: 55 },
@@ -26,7 +30,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
 function before([q]) {
   let a = 7;
   Math.random = () => (a = (a * 1664525 + 1013904223) % 4294967296) / 4294967296;
-  localStorage.setItem('games.copsrobbers.options.v1', JSON.stringify({ quality: q, resolution: '100' }));
+  localStorage.setItem('games.copsrobbers.options.v1', JSON.stringify({ quality: q, resolution: '100', fps: 'max' }));
   const get = HTMLCanvasElement.prototype.getContext;
   HTMLCanvasElement.prototype.getContext = function (kind, o) { return get.call(this, kind, { ...o, preserveDrawingBuffer: true }); };
   // the clock: the browser's own until `hold`, then 33 ms for every picture that is asked for with `go`
@@ -39,7 +43,7 @@ function before([q]) {
   globalThis.requestAnimationFrame = (f) => own.raf(function wait(t) {
     if (!c.held) return void f(t);
     if (c.go <= 0 && last !== t) return void own.raf(wait);
-    if (last !== t) { last = t; c.go -= 1; c.at += c.still ? 14.5 : 33.3; c.drawn += 1; }
+    if (last !== t) { last = t; c.go -= 1; c.at += c.step ?? (c.still ? 14.5 : 33.3); c.drawn += 1; }
     f(c.at);
   });
   const link = WebGL2RenderingContext.prototype.linkProgram;
@@ -64,7 +68,7 @@ function before([q]) {
   await new Promise((r) => server.once('listening', r));
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   try {
-    const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: 'tr-TR' })).newPage();
+    const page = await (await browser.newContext({ viewport: SIZE, locale: 'tr-TR' })).newPage();
     page.on('console', (x) => { if (x.type() === 'error' && /THREE|shader|GLSL/i.test(x.text())) console.log(x.text().slice(0, 1500)); });
     page.on('pageerror', (e) => console.log('page:', String(e).slice(0, 300)));
     await page.addInitScript(before, [quality]);
@@ -100,9 +104,29 @@ function before([q]) {
     await run(Number(process.env.WARM ?? 230), false);
     await page.evaluate(() => { globalThis.__clock.blind = false; }); // the opening is over, everybody runs
     for (const x of await page.evaluate(() => globalThis.__programs.filter(([gl, p]) => gl.isProgram(p) && !gl.getProgramParameter(p, gl.LINK_STATUS)).map(([gl, p]) => gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s)).join(' ').trim() || gl.getProgramInfoLog(p)))) console.log('SHADER', x.slice(0, 900));
+    if (FILM) {
+      const frames = Math.round(FILM * 24);
+      for (let i = 0; i < frames; i += 1) {
+        const k = i / frames;
+        const url = await page.evaluate(async ([x, w, h]) => {
+          const c = globalThis.__clock; const gl = globalThis.__drawn.renderer.domElement;
+          globalThis.__view = { pos: [x, 1.75, -2.0], at: [x + 20, 1.6, 0.8], fov: 55 };
+          const on = async (n, step, each) => { for (let j = 0; j < n; j += 1) { const to = c.drawn + 1; c.step = step; c.go = 1; while (c.drawn < to) await new Promise((f) => setTimeout(f, 2)); await new Promise((f) => setTimeout(f, 0)); each?.(); } };
+          c.blind = true; await on(1, 1000 / 48); c.blind = false;
+          const flat = Object.assign(document.createElement('canvas'), { width: w, height: h }); const d = flat.getContext('2d', { willReadFrequently: true }); const sum = new Float32Array(w * h * 4);
+          // light adds up before the curve of the screen (2.2), not after it
+          await on(16, 1000 / 48 / 16, () => { d.drawImage(gl, 0, 0, w, h); const p = d.getImageData(0, 0, w, h).data; for (let a = 0; a < p.length; a += 1) sum[a] += (p[a] / 255) ** 2.2; });
+          const all = d.createImageData(w, h); for (let a = 0; a < sum.length; a += 1) all.data[a] = a % 4 === 3 ? 255 : (sum[a] / 16) ** (1 / 2.2) * 255 + 0.5;
+          d.putImageData(all, 0, 0); return flat.toDataURL('image/png');
+        }, [-19 + 3.5 * k, SIZE.width, SIZE.height]);
+        fs.writeFileSync(path.join(out, `film_${String(i).padStart(4, '0')}.png`), Buffer.from(url.split(',')[1], 'base64'));
+      }
+      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '24', '-i', path.join(out, 'film_%04d.png'), '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(out, 'film.mp4')]);
+      return;
+    }
     for (const name of names.split(',').filter(Boolean)) {
       await page.evaluate((v) => { globalThis.__view = v; }, VIEWS[name]);
-      await run(3, true);
+      await run(quality === 'ultra' ? 9 : 3, true); // the street in the windows needs six pictures
       await page.evaluate(() => { globalThis.__m.draws = globalThis.__m.triangles = 0; });
       const from = Date.now();
       await run(3, true);
