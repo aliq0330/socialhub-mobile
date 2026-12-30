@@ -32,6 +32,9 @@ import { useRideOptions } from './options';
 import { useRideChoice } from './store';
 import type { GameViewProps } from '../types';
 
+/** The microphone hangs on the left edge (`VoiceDock`): the list of riders begins beside it. */
+const MIC = 42;
+
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   top: { position: 'absolute' as const, left: 0, right: 0, paddingHorizontal: t.spacing.md, gap: 10 },
@@ -247,10 +250,10 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
           <RideClock />
           <View style={[styles.corner, { alignItems: 'flex-end' }]}><RideLives /></View>
         </View>
-        <RideWay />
+        <View style={wide ? { alignSelf: 'center', width: Math.min(320, width * 0.4) } : null}><RideWay /></View>
       </View>
 
-      <View style={[styles.board, { top: head + (wide ? 74 : 92), marginLeft: edge }]} pointerEvents="none">
+      <View style={[styles.board, { top: head + (wide ? 74 : 92), marginLeft: edge + MIC }]} pointerEvents="none">
         {standings(view.runs).map((r) => {
           const name = r.userId === me ? t('games.subway.race.you') : personName(byId.get(r.userId));
           const right = r.status === 'finished' && r.timeMs !== null ? seconds(r.timeMs) : RIDER_STATUS_LABEL[r.status];
@@ -275,7 +278,7 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
         </View>
       ) : null}
 
-      {riding ? <View style={[styles.center, { top: wide ? 84 : insets.top + 128 }]} pointerEvents="none"><RideCue /></View> : null}
+      {riding ? <View style={[styles.center, wide ? { top: head + 8, left: 118 + edge, right: width / 2 + 52 } : { top: insets.top + 122 }]} pointerEvents="none"><RideCue small={wide} /></View> : null}
 
       {frame.phase === 'down' && !out ? (
         <View style={[styles.center, { top: wide ? height * 0.36 : insets.top + 180 }]} pointerEvents="none">

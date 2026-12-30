@@ -5,11 +5,11 @@ export type BalloonsSound = 'tap' | 'tick' | 'win' | 'lose' | 'cheer' | 'roar' |
 export const balloonsKit: KitSpec<BalloonsSound> = {
   id: 'balloons',
   is3d: true,
+  zoom: true,
   without: ['speed', 'confirm'],
   options: [
     { key: 'hold', kind: 'choice', options: ['wide', 'tall'], default: 'wide' },
     { key: 'follow', kind: 'choice', options: ['rival', 'free'], default: 'rival' },
-    { key: 'camera', kind: 'choice', options: ['near', 'normal', 'far'], default: 'normal' },
     { key: 'turn', kind: 'choice', options: ['slow', 'normal', 'fast'], default: 'normal' },
     { key: 'guide', kind: 'toggle', default: true },
     { key: 'names', kind: 'toggle', default: true },

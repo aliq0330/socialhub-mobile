@@ -24,6 +24,9 @@ import { useParty, type PartyScene } from '../../kit/arena/useParty';
 import { MatchTop } from '../../kit/MatchTop';
 import { useTurned } from '../../kit/orientation';
 import { Pop } from '../../kit/Pop';
+import { pressed, pushed, told, type CoachStep } from '../../kit/arena/coach';
+import { NameTags, useNameTags } from '../../kit/arena/NameTags';
+import { useCoach } from '../../kit/arena/useCoach';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
 import { useOptionsRead } from '../../kit/useGameOptions';
 import { useMatchKit } from '../../kit/useMatchKit';
@@ -58,14 +61,15 @@ const createStyles = (t: Theme) => ({
   bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const },
   row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 10 },
   view: { position: 'absolute' as const, width: 46, height: 46, borderRadius: 23, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1.5, borderColor: t.colors.borderStrong, backgroundColor: withAlpha(t.colors.background, 0.78) },
-  tag: { position: 'absolute' as const, left: -60, top: -20, width: 120, alignItems: 'center' as const },
-  tagText: { fontSize: 12, lineHeight: 15, paddingHorizontal: 7, borderRadius: 8, overflow: 'hidden' as const, backgroundColor: withAlpha(t.colors.background, 0.66) },
   center: { textAlign: 'center' as const },
   table: { alignSelf: 'stretch' as const, borderRadius: t.radius.xl, borderWidth: 1.5, borderColor: t.colors.border, backgroundColor: t.colors.surface, paddingHorizontal: 14, paddingVertical: 6 },
   line: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingVertical: 8 },
   cell: { width: 62, textAlign: 'right' as const, fontVariant: ['tabular-nums' as const] },
   dot: { width: 14, height: 14, borderRadius: 7 },
 });
+
+/** What the first match teaches. */
+const COACH: readonly CoachStep[] = [{ key: 'walk', done: pushed, hold: 1000 }, { key: 'jump', done: (i) => (i[2]! & BTN.jump) !== 0, hold: 500 }, told('fake'), { key: 'push', done: pressed(2, BTN.push) }];
 
 /** Names of the players the computer plays. */
 const BOTS = ['bot1', 'bot2', 'bot3', 'bot4', 'bot5', 'bot6', 'bot7', 'bot8'] as const;
@@ -113,13 +117,6 @@ function useControls(on: boolean) {
     return () => { window.removeEventListener('keydown', d); window.removeEventListener('keyup', u); k.wasd.clear(); };
   }, [on, press]);
   return useMemo(() => ({ press, read, stick }), [press, read, stick]);
-}
-
-/** Name over a head; the scene tells the place in every picture. */
-function Tag({ i, text, color, places, w, h }: { i: number; text: string; color: string; places: SharedValue<number[]>; w: number; h: number }) {
-  const styles = useStyles(createStyles);
-  const at = useAnimatedStyle(() => { const p = places.value; const on = p[i * 3 + 2] === 1; return { opacity: on ? 1 : 0, transform: [{ translateX: on ? p[i * 3]! * w : -400 }, { translateY: on ? p[i * 3 + 1]! * h : -400 }] }; });
-  return <Animated.View style={[styles.tag, at]} pointerEvents="none"><Text variant="captionStrong" numberOfLines={1} style={[styles.tagText, { color }]}>{text}</Text></Animated.View>;
 }
 
 /** The avatar of every seat; seats without a person get a look of their own. `null` = still asking. */
@@ -172,16 +169,18 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
   const crew = useCrew(useMemo(() => Array.from({ length: MOST }, (_, i) => session.players[i]?.id ?? null), [session.players]), seats);
   const rows = Number(snapshot.room.settings.rows) || 12;
 
+  const coach = useCoach('dragon', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + 104);
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<DragonScene | null>(null);
-  const places = useSharedValue<number[]>([]);
+  const tags = useMemo(() => Array.from({ length: seats }, (_, i) => ({ text: name(i), color: i === seat ? colors.text : SEAT_COLORS[i % 8]! })), [seats, name, seat, colors, hud.game]);
+  const names = useNameTags(tags, { w: win.width, h: win.height, top: insets.top + 50, first: seat });
   const [aside, setAside] = useState(false);
   const [call, setCall] = useState<{ k: string; text: string; line?: string; color: string; hold: number } | null>(null);
   const steps = useRef(0);
   const air = useRef(false);
 
   const moment = ({ v, fresh, tags }: Moment) => {
-    places.value = tags;
+    names.put(tags);
     const away = Math.abs(scene.current?.turned() ?? 0) > 6;
     if (away !== aside) setAside(away);
     const o = v.own;
@@ -218,7 +217,7 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
     if (o.m === 1 && o.out === 0 && v.k - steps.current >= 9) { steps.current = v.k; audio.play('footstep', { volume: 0.25, rate: 0.95 + Math.random() * 0.15 }); }
   };
   const live = useRef({ frame, moment, read: controls.read });
-  live.current = { frame: trying ? (dt, input) => showing(frame(dt, input), trying) : frame, moment, read: controls.read };
+  live.current = { frame: trying ? (dt, input) => showing(frame(dt, input), trying) : frame, moment, read: () => coach.see(controls.read()) };
 
   // the seconds before the start, before the glass comes back and at the end
   const beat = !g || over ? 0 : g.ph === 'intro' ? 0 : g.left <= 10 ? g.left : g.brawl > 0 && g.brawl <= 5 ? g.brawl : g.renew <= 3 ? g.renew : 0;
@@ -234,10 +233,10 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
   const shown = useRef(order);
   shown.current = order;
   const onReady = useCallback((s: StageScene) => { scene.current = s as DragonScene; if (shown.current) scene.current.finale(shown.current); stage.current?.wake(); }, []);
-  const shape = [options.camera, options.shake, options.glass ?? 'ember', options.dragon ?? 'ruby', options.lava ?? 'fire', options.egg ?? 'gold', options.ring ?? 'seat', motion, rows, crew !== null].map(String).join('|');
+  const shape = [options.shake, options.glass ?? 'ember', options.dragon ?? 'ruby', options.lava ?? 'fire', options.egg ?? 'gold', options.ring ?? 'seat', motion, rows, crew !== null].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [camera, shake, glass, dragon, lava, egg, ring] = shape.split('|') as [string, string, string, string, string, string, string];
-    return buildDragon(renderer, quality, { camera: camera as 'near', shake: shake === 'true', motion, glass, dragon, lava, egg, ring, crew: crew ?? [], mine: seat, rows },
+    const [shake, glass, dragon, lava, egg, ring] = shape.split('|') as [string, string, string, string, string, string, string];
+    return buildDragon(renderer, quality, { shake: shake === 'true', motion, glass, dragon, lava, egg, ring, crew: crew ?? [], mine: seat, rows },
       { frame: (dt, input) => live.current.frame(dt, input), input: () => live.current.read(), moment: (m) => live.current.moment(m) });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the crew is fixed once it is known (`shape`)
   }, [shape, motion]);
@@ -279,7 +278,7 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
       <View style={styles.fill}>
         {crew && read && settled ? <Stage3D key={shape} ref={stage} build={build} options={options} label={t('arcade.dragon.sceneLabel')} onReady={onReady} lively /> : null}
       </View>
-      {options.names && !over ? <View style={styles.fill} pointerEvents="none">{Array.from({ length: seats }, (_, i) => (i === seat ? null : <Tag key={i} i={i} text={name(i)} color={SEAT_COLORS[i % 8]!} places={places} w={win.width} h={win.height} />))}</View> : null}
+      {options.names && !over ? <NameTags tags={tags} places={names.places} w={win.width} h={win.height} /> : null}
       {fitting ? null : <StatusBar hidden={wide} />}
       <View style={styles.top} pointerEvents="box-none">
         {wide ? (
@@ -293,7 +292,7 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
           </View>
         ) : (
           <>
-            <View style={{ backgroundColor: withAlpha(colors.background, 0.72) }}><MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={clock} /></View>
+            <View><MatchTop float title={title} line={over ? line : null} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={clock} /></View>
             {chips ? <View style={styles.strip} pointerEvents="none">{chips}</View> : null}
           </>
         )}
@@ -314,6 +313,7 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
           <Icon name="compass" size={24} color={colors.text} />
         </Pressable>
       ) : null}
+      {coach.show(over ? null : line, options.bigText)}
       <ArenaWait hud={{ status: hud.status, count, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.dragon.others')} motion={motion} />
       {warning ? (
         <View style={[styles.over, { top: wide ? '25%' : '20%' }]} pointerEvents="none">

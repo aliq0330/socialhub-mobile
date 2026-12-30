@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BEST_KEY, improveBestTable, parseBestTable, type BestTable } from './engine/best';
 import { parseSavedRace, type SavedRace } from './engine/resume';
 import type { RaceResult } from './engine/race';
-import { STEER_SENSITIVITY, type SteerSensitivity } from './engine/input';
+import { STEER_SENSITIVITY, STEERINGS, type Steering, type SteerSensitivity } from './engine/input';
+import { RIVAL_LEVELS, type RivalLevel } from './engine/rivals';
 import { DEFAULT_LAPS, LAP_OPTIONS } from './engine/config';
 import { getMode } from './engine/modes';
 import { QUALITY_CHOICES, type QualityChoice } from './engine/quality';
@@ -52,6 +53,14 @@ export interface RacingPrefs {
   sensitivity: SteerSensitivity;
   /** Race sounds (engine, tyres, nitro, hits). */
   sound: boolean;
+  music: boolean;
+  haptics: boolean;
+  /** Two buttons, a slide under the thumb, or the phone itself as the wheel. */
+  steering: Steering;
+  /** The car gives gas by itself; only the brake takes it away. */
+  autoGas: boolean;
+  /** The computer's drivers of a race alone (never online). */
+  rivals: RivalLevel;
   /** Race screens in landscape (phase 7); the rest of the app stays portrait. */
   landscape: boolean;
   /** Where the camera is while driving. */
@@ -88,7 +97,7 @@ export function useRacingPrefs(defaults: RacingPrefs): [RacingPrefs, (patch: Par
   return [prefs, update, loaded];
 }
 
-export const DEFAULT_RACING_PREFS: RacingPrefs = { trackId: 'coastal_highway', vehicleId: DEFAULT_VEHICLE_ID, paint: 0, laps: DEFAULT_LAPS, mode: 'classic', picture: 'auto', resolution: 'auto', sensitivity: 'medium', sound: true, landscape: true, camera: 'chase' };
+export const DEFAULT_RACING_PREFS: RacingPrefs = { music: true, haptics: true, steering: 'buttons', autoGas: false, rivals: 'medium', trackId: 'coastal_highway', vehicleId: DEFAULT_VEHICLE_ID, paint: 0, laps: DEFAULT_LAPS, mode: 'classic', picture: 'auto', resolution: 'auto', sensitivity: 'medium', sound: true, landscape: true, camera: 'chase' };
 const SENSITIVITIES = Object.keys(STEER_SENSITIVITY) as SteerSensitivity[];
 
 /** Stored choices from an older app version or a damaged value are mapped back to valid ones. */
@@ -102,6 +111,11 @@ export function sanitizeRacingPrefs(p: RacingPrefs): RacingPrefs {
     picture: QUALITY_CHOICES.includes(p.picture) ? p.picture : 'auto',
     resolution: RESOLUTIONS.includes(p.resolution) ? p.resolution : 'auto',
     sensitivity: SENSITIVITIES.includes(p.sensitivity) ? p.sensitivity : 'medium',
+    music: typeof p.music === 'boolean' ? p.music : true,
+    haptics: typeof p.haptics === 'boolean' ? p.haptics : true,
+    steering: STEERINGS.includes(p.steering) ? p.steering : 'buttons',
+    autoGas: p.autoGas === true,
+    rivals: RIVAL_LEVELS.includes(p.rivals) ? p.rivals : 'medium',
     sound: typeof p.sound === 'boolean' ? p.sound : true,
     landscape: typeof p.landscape === 'boolean' ? p.landscape : true,
     camera: isCameraMode(p.camera) ? p.camera : 'chase',

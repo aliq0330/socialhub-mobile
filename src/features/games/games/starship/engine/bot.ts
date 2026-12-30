@@ -12,7 +12,7 @@ import { BTN, FLAG, PANEL, REACH, SAY, TALK, talkWord, usable, ventNear, ventsFr
  */
 type Memory = Record<string, number>;
 const SKILL: Readonly<Record<BotLevel, { react: number; slow: number; notice: number; lie: number; sure: number }>> = {
-  easy: { react: 40, slow: 1.7, notice: 0.45, lie: 0.3, sure: 4.6 }, medium: { react: 20, slow: 1.15, notice: 0.75, lie: 0.6, sure: 3.4 }, hard: { react: 9, slow: 0.8, notice: 1, lie: 0.9, sure: 2.6 },
+  easy: { react: 40, slow: 1.7, notice: 0.55, lie: 0.3, sure: 4.2 }, medium: { react: 20, slow: 1.15, notice: 0.62, lie: 0.6, sure: 4.2 }, hard: { react: 9, slow: 0.9, notice: 0.64, lie: 0.9, sure: 4.3 },
 };
 const EVERY = 5;
 

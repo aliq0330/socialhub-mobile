@@ -24,7 +24,8 @@ const BUTTONS = 3;
  */
 export const SPEED = { run: 4.3, float: 3.9, air: 0.26, jump: 4.75, fall: 14, hang: 0.72, glide: 1.7, sink: 1.5, drop: 9.5 } as const;
 export const TIME = {
-  intro: T(4), quiet: T(12), brawl: T(12), two: T(60), warnGlass: T(3), crack: T(0.24), pushAgain: T(1.15), pushAt: T(0.1), stun: T(0.36), safe: T(1.6), arrive: T(1.8), back: T(2.3), late: T(0.12), early: T(0.13), blame: T(2.6),
+  /** After a push nobody can be pushed again for this long: two in a row left no chance at all. */
+  spare: T(1.4), intro: T(4), quiet: T(12), brawl: T(12), two: T(60), warnGlass: T(3), crack: T(0.24), pushAgain: T(1.15), pushAt: T(0.1), stun: T(0.36), safe: T(1.6), arrive: T(1.8), back: T(1.8), late: T(0.12), early: T(0.13), blame: T(2.6),
 } as const;
 /** Who is pushed turns towards the one who pushed and shoots backwards, on the ground, so that the next edge is the end of it (the scene shows a throw). */
 export const PUSH = { reach: 1.35, power: 8.2, air: 6.2, wide: 0.25 } as const;
@@ -286,7 +287,7 @@ export function step(s: State, inputs: readonly Input[]): void {
     const [fx, fz] = [sin(p.r), cos(p.r)];
     for (let j = 0; j < n; j += 1) {
       const q = s.men[j]!;
-      if (j === i || q.out > 0 || q.safe > 0 || Math.abs(q.y - p.y) > 0.9) continue;
+      if (j === i || q.out > 0 || q.safe > 0 || (q.byAt > 0 && s.k - q.byAt < TIME.spare) || Math.abs(q.y - p.y) > 0.9) continue;
       const [dx, dz] = [q.x - p.x, q.z - p.z];
       const d = length(dx, dz);
       if (d > PUSH.reach || (d > 0.35 && (dx * fx + dz * fz) / d < PUSH.wide)) continue;

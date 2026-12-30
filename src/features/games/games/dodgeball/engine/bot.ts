@@ -10,9 +10,9 @@ import { BTN, THROW, TIME, standing, target, type State } from './sim.ts';
  */
 const SKILL: Readonly<Record<BotLevel, { see: number; react: number; grab: number; miss: number; power: number; wait: number; dash: number; pass: number }>> = {
   //      see: chance to notice  react: steps  grab: chance to try a catch  miss: aim error, radians  power: 0..1  wait: steps with the ball  dash: share of full speed
-  easy: { see: 0.6, react: 10, grab: 0.14, miss: 0.29, power: 0.3, wait: 150, dash: 0.78, pass: 0.1 },
-  medium: { see: 0.8, react: 5, grab: 0.24, miss: 0.19, power: 0.55, wait: 115, dash: 0.92, pass: 0.2 },
-  hard: { see: 0.93, react: 3, grab: 0.36, miss: 0.12, power: 0.8, wait: 80, dash: 1, pass: 0.25 },
+  easy: { see: 0.6, react: 10, grab: 0.24, miss: 0.29, power: 0.3, wait: 150, dash: 0.78, pass: 0.1 },
+  medium: { see: 0.8, react: 5, grab: 0.46, miss: 0.19, power: 0.55, wait: 115, dash: 0.92, pass: 0.2 },
+  hard: { see: 0.93, react: 3, grab: 0.6, miss: 0.12, power: 0.8, wait: 80, dash: 1, pass: 0.25 },
 };
 type Memory = Record<string, number>;
 const stick = (x: number, z: number, push: number, b: number, ax = 0, az = 0): Input => {
@@ -120,7 +120,7 @@ function threat(s: State, seat: number, k: (typeof SKILL)[BotLevel], m: Memory, 
     const r = rand();
     m.plan = rand() > k.see ? 0 : p.h < 0 && r < k.grab ? 1 : r < 0.68 ? 2 : r < 0.84 ? 3 : 4;
     // hands too early or too late are how a catch fails
-    m.jit = (rand() - 0.5) * (0.42 - k.see * 0.25);
+    m.jit = (rand() - 0.5) * (0.32 - k.see * 0.2);
   }
   if (m.plan === 0 || s.k < m.seen!) return null;
   const n = 1 / Math.max(1e-6, length(b.vx, b.vz));

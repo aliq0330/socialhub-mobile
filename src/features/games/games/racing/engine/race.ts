@@ -1,7 +1,7 @@
 import { advanceProgress, compareProgress, newProgress, type Progress } from './checkpoints.ts';
 import { collideCars, type CarBody } from './collision.ts';
 import { COUNTDOWN_SECONDS, PHYSICS_HZ } from './config.ts';
-import { NO_INPUT, type CarInput } from './input.ts';
+import { NO_INPUT, stopInput, type CarInput } from './input.ts';
 import { getMode, type RaceModeId } from './modes.ts';
 import { checkpointDistances, getTrack, getTrackDef, type TrackDef } from './tracks.ts';
 import type { Track } from './trackGeometry.ts';
@@ -137,7 +137,7 @@ export function stepRace(r: RaceState, inputs: Readonly<Record<string, CarInput 
   const frozenAll = r.phase === 'countdown';
   for (const car of r.cars) {
     const done = car.progress.finishTick !== null;
-    const input = done ? { ...NO_INPUT, brake: 1 } : (inputs[car.id] ?? NO_INPUT);
+    const input = done ? stopInput(car.state.speed) : (inputs[car.id] ?? NO_INPUT);
     const s0 = car.state.s;
     const rep = stepVehicle(car.state, car.spec, input, r.track, r.rules, frozenAll);
     const c = car.state;

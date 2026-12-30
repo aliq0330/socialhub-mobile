@@ -521,3 +521,18 @@ Before (2026-12-22, High): city 69-75 calls / 212-254, coast 57 / 435, mountain 
 the six worlds, one after the other in the same renderer.
 
 **Not checked:** any phone (frame rate, heat, memory, how the sounds sound), an online race on the new circuits with real people.
+
+## 16. Rivals, steering and music (2026-12-30)
+
+- **Alone means against rivals:** up to five drivers of the computer (three on an old phone), off / easy / medium / hard (`engine/rivals.ts`). They are real cars of the same race with the same physics
+  and contact; they change their line, go round slower cars, use nitro on the straights and are put back on the road when stuck. Slightly pulled towards the player (4 to 7 %), so that there is somebody
+  to fight with. Never in an online race; none in drift mode. The race ends for the player 1.6 s after their own finish; whoever is still driving stands in the list as "Yolda".
+  Measured over six circuits, two laps, a steady driver: 1st against easy, 3rd against medium, 3rd or 4th against hard; 18 to 58 touches a race.
+- **Steering:** two buttons, a slide under the thumb, or the phone itself (`expo-sensors`, `components/useTilt.ts`, `tiltWheel` in `engine/input.ts`); a phone without the sensor or the permission gets the
+  slide. The tape already holds the wheel in 1/127 steps, so the judge needs nothing new. Automatic gas by a switch. Also in an online race (gear button).
+- **Music** of our own (`race_day`, `race_night`: `tools/games/music.py`), vibration (contact, nitro, lap, checkpoint, landing), both with a switch.
+- Pictures of the circuits in the menu (`assets/games/racing/*.jpg`, taken from the game's own scenes), blue dots for the others on the map, a smaller speedometer beside the steering, cards in two columns
+  when the phone is on its side, a start camera that looks over the barrier upright.
+- **A car nobody drives stops** (`stopInput` in `engine/input.ts`): away, given up or home. Before, the brake stayed held and drove it backwards at 40 km/h.
+- Online the list of drivers begins beside the microphone on the left edge, and "Pes et" is in the sheet behind the gear.
+- **Not checked:** the tilt of a real phone, how the music mixes with the engine on a phone, frame rate on a phone with six cars.

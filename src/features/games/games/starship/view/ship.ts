@@ -34,6 +34,8 @@ export interface Ship {
   group: THREE.Group;
   /** The baked light of the floor under a place. */
   lightAt(x: number, z: number, out: THREE.Color): THREE.Color;
+  /** Opens the walls that stand between the camera and this person (`null`: none does). */
+  clear(who: THREE.Vector3 | null, eye: THREE.Vector3): void;
   update(dt: number, time: number, s: ShipState, sight: Sight, motion: boolean): void;
   /** The picture of the rooms and the light, for other things that look like the ship (the pod). */
   material: THREE.ShaderMaterial;
@@ -56,6 +58,7 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
   const group = new THREE.Group();
   const shared = {
     sight: { value: null as THREE.Texture | null }, frame: { value: new THREE.Vector3() }, all: { value: 0 }, dark: { value: 0 }, alarm: { value: 0 }, time: { value: 0 },
+    man: { value: new THREE.Vector4() }, eye: { value: new THREE.Vector3() },
     mood: { value: new THREE.Color(style.light) }, screenTone: { value: new THREE.Color(style.screens) },
   };
   const vertex = /* i18n-ignore: shader code */ `
@@ -67,12 +70,24 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
     #endif
     varying vec2 u; varying vec2 l; varying vec3 c; varying vec3 w;
     void main() { u = uv; l = uv1; c = color * color * ${TINT.toFixed(1)}; vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`;
-  const solid = (over: Partial<THREE.ShaderMaterialParameters> = {}, hull = false) => new THREE.ShaderMaterial({
-    uniforms: { ...shared, map: { value: tiles }, light: { value: light }, solid: { value: 1 } }, vertexShader: vertex, defines: hull ? { HULL: '' } : {}, // the hull's light is part of its colours
+  const solid = (over: Partial<THREE.ShaderMaterialParameters> = {}, hull = false, opens = false) => new THREE.ShaderMaterial({
+    uniforms: { ...shared, map: { value: tiles }, light: { value: light }, solid: { value: 1 } }, vertexShader: vertex, defines: { ...(hull ? { HULL: '' } : {}), ...(opens ? { OPENS: '' } : {}) }, // the hull's light is part of its colours
     fragmentShader: /* i18n-ignore: shader code */ `
       uniform sampler2D map; uniform sampler2D light; uniform vec3 mood; uniform float solid;
+      #ifdef OPENS
+      uniform vec4 man; uniform vec3 eye;
+      #endif
       varying vec2 u; varying vec2 l; varying vec3 c; varying vec3 w; ${FOG}
       void main() {
+        #ifdef OPENS
+        // a round window in whatever hides the player: a fine grid of holes, denser towards the middle, and never lower than the knee
+        if (man.w > 0.01 && w.y > 0.34 && w.z > man.z + 0.3) {
+          vec3 d = normalize(man.xyz - eye); vec3 q = w - eye; float k = dot(q, d); float off = length(q - d * k);
+          vec2 g = mod(floor(gl_FragCoord.xy), 2.0);
+          float grid = (g.x + g.y * 2.0 == 3.0 ? 1.0 : g.x + g.y * 2.0) * 0.25 + 0.2;
+          if ((1.0 - smoothstep(0.55, 1.0, off)) * man.w * 0.9 > grid) discard;
+        }
+        #endif
         vec3 base = texture2D(map, u).rgb * c;
         #ifdef HULL
         vec3 lit = base * mood * 1.6;
@@ -108,7 +123,7 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
         #include <colorspace_fragment>
       }`,
   });
-  const wall = solid();
+  const wall = solid({}, false, true);
   const floor = solid();
   const plants = solid({ side: THREE.DoubleSide });
   const roof = solid({}, true);
@@ -216,6 +231,12 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
       const v = [0, 0, 0];
       for (let k = 0; k < 3; k += 1) v[k] = (cell(ix, iz, k) * (1 - tx) + cell(ix + 1, iz, k) * tx) * (1 - tz) + (cell(ix, iz + 1, k) * (1 - tx) + cell(ix + 1, iz + 1, k) * tx) * tz;
       return out.setRGB(v[0]!, v[1]!, v[2]!);
+    },
+    clear(who, eye) {
+      const m = shared.man.value;
+      if (who) { m.x = who.x; m.y = who.y; m.z = who.z; }
+      m.w = who ? 1 : 0;
+      shared.eye.value.copy(eye);
     },
     update(dt, time, s, sight, motion) {
       shared.sight.value = sight.texture;

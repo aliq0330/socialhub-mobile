@@ -110,7 +110,9 @@ export function createChaseCamera(cam: T.PerspectiveCamera, baseFov = 58): Chase
         const i = smooth(0, 1, api.intro);
         const a = t.heading + Math.PI * 0.84 * i;
         const orbitR = 6 + 2 * tall;
-        const orbit = new T.Vector3(t.x - Math.sin(a) * orbitR, t.y + 0.85 + (height - 0.85) * (1 - i), t.z - Math.cos(a) * orbitR);
+        // upright the camera stands further away and would look through the barrier: over it
+        const low = 0.85 + 1.5 * Math.min(1, tall);
+        const orbit = new T.Vector3(t.x - Math.sin(a) * orbitR, t.y + low + (height - low) * (1 - i), t.z - Math.cos(a) * orbitR);
         tmp.lerp(orbit, smooth(0, 0.35, api.intro));
       }
       // The view point moves a little into the bend, so that the car sits towards the outside.

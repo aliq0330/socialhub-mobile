@@ -2682,7 +2682,32 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Testler:** `tsc` temiz; `npm test` 3617/3617 (3 yeni; `main` ile birleşmiş kod); `i18n:check` 70/70; lint 0 hata; migration denetimi geçti. Yeni migration yok.
 - **Durum:** `CODE_COMPLETE`, `UNIT_TESTED`, `WEB_TESTED` (bu makinede, yerel sunucuyla). **Doğrulanmadı:** telefon (`DEVICE_TESTED` yok), gerçek kişilerle deneme (5 kişilik deneme sahibinde), telefonun kendi büyük yazı ayarı (tarayıcıda taklit edildi).
 
+## 10if. On oyunun incelemesi: sekiz arena oyunu, Racing, Rüzgâr Kuryeleri (2026-12-30, dal `claude/gifted-keller-gqfdvh`, sahibin isteği: "bu on oyunu komple incele ... suanki durumlarını bana bı söyle 10 uzerinden kaç")
+- **Yalnız inceleme; oyun kodu değişmedi.** Web derlemesi masaüstü Chromium'da (yazılım WebGL) bilgisayara karşı açıldı, klavyeyle oynandı; arena oyunları yan ve dik, dördü 667x375'te de. Puanlar bir değerlendirmedir, ölçüm değildir.
+- **Puanlar:** Hırsız Polis 8,5 · Balon Savaşı 8 · Rüzgâr Kuryeleri 8 · Körebe 8 · Ejderha Geçidi 8 · Yakan Top 7,5 · Racing 7 · Dev Top 6,5 · Hangisi Sahte? 6,5 · Gemideki Hain 6.
+- **Ölçülen denge (yalnız bilgisayar oyuncuları):** Gemideki Hain'de hain 120 maçın 4'ünü kazandı (kolay 2/40, orta 2/40, zor 0/40). Hangisi Sahte? 42 maçın 25'ini arayanlar aldı. Balon Savaşı orta: raunt 36 sn, ilk balon 3. saniyede, raunt başına 25 patlama.
+- **Görülen kusurlar:** Gemideki Hain: oyuncu alçak duvarın arkasında kayboluyor, görev çubuğu kişileri örtüyor. Dev Top: oyuncu ve uzaktaki top çok küçük, ıslak zeminde dikey çizgiler, dik ekranda takım kartı düğmelerin üstünde. Hangisi Sahte?: eşyayken kamera eşyaya yapışıyor, köşede duvar yarım ekranı kaplıyor. Yakan Top: ipucu yazısı ve üst şerit rakiplerin üstünde. Racing: tek başına rakip yok (1/1), müzik ve titreşim yok, direksiyon yalnız iki düğme.
+- **Testler (çalıştırıldı):** on oyunun ve arena takımının testleri 378/378.
+- **Doğrulanmadı:** telefon (hız, ısınma, dokunuş, ses), gerçek kişilerle çevrim içi maç, maç sonu ekranları. Düzeltmeler: 10ig.
+
+## 10ig. On oyunun iyileştirilmesi (2026-12-30, dal `claude/gifted-keller-gqfdvh`, sahibin isteği: "bu oyunların hepsini 10/10 yapmak için uğraş ... en kötü oyun 9.5 olsun ... hepsini merge et")
+- **Ortak (sekiz arena oyunu):** kamera uzaklığı kaydırıcısı, çakışmayan isim etiketleri, ilk maçta düğmeleri öğreten kısa ders, kendiliğinden kaybolan ipuçları; dik ekranda kart ile ipucu üst üste gelmiyor. **Her kalitede herkes kendi avatarıyla** görünür (önce Orta ve Düşük'te dört kişiden sonrası piyondu).
+- **Gemideki Hain:** oyuncu duvar arkasında kaybolmuyor, denge düzeldi (hain önce %3, şimdi yedi kişide orta %43), haine ayrı ders, Alarm düğmesi beklerken geri sayıyor (önce parlak durup çalışmıyordu).
+- **Dev Top:** yakın kamera, çizgisiz ıslak zemin. **Hangisi Sahte?:** arayanlara okul gezisi, yakalanana şaşırtma, daha iyi eşya kamerası, aydınlık okul. **Yakan Top:** yakın kamera, daha çok yakalama. **Ejderha Geçidi:** itilen 1,4 sn korunuyor. **Balon Savaşı:** raunt başında 2 sn koruma. **Körebe, Hırsız Polis:** kamera ve başlangıç yeri.
+- **Racing:** yalnızken 5 bilgisayar rakibi (eski telefonda 3; yok/kolay/orta/zor), kaydırma ve telefonu çevirme ile direksiyon, otomatik gaz, iki özgün müzik, titreşim, pist resimleri, sonuç sıralaması. **Rüzgâr Kuryeleri:** kamera uzaklığı, yolun önünü kapatmayan uyarılar.
+- **Son bakışta bulunup düzeltilenler:** Racing'de telefon arkaya alınınca ya da yarış bırakılınca araba 40 km/s geri geri gidiyordu (eskiden beri); iki yarışta mikrofon çubuğu sıralama listesinin üstündeydi; Körebe'de ebeye kaçanın dersi gösteriliyordu.
+- **Durum:** `CODE_COMPLETE`, `UNIT_TESTED`, `WEB_TESTED`; tarayıcıda (yazılım WebGL, 844x390, 667x375, 390x844; Auto ve Düşük) açılıp bakıldı. `DEVICE_TESTED` değil.
+- **Ağırlık (`tools/perf/games.cjs`):** arena oyunları bütçenin içinde; Düşük en çok 86 çizim, 147 bin üçgen, 87 MB resim.
+- **Doğrulanmadı:** telefon (fps, ısınma, dokunuş, ses karışımı, telefonu çevirerek sürüş), gerçek kişilerle çevrim içi maç. Yeni puanlar bir değerlendirmedir, ölçüm değildir.
+- **Not:** telefonu çevirme için `app.json`'a `expo-sensors` izni eklendi; Expo Go'da hazır, kendi derlememizde yeni derleme ister.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-30 (yüz altmış yedinci kayıt)
+- **Görev:** On oyunun iyileştirilmesi (bölüm 10ig; önceki inceleme 10if).
+- **Önemli dosyalar:** `src/features/games/kit/arena/{zoom,NameTags,tags,useCoach}`, `kit/stage/crewLooks.ts`, on oyunun `engine/` ve `view/` klasörleri, `racing/engine/rivals.ts`, `racing/components/{DriveOptions,useTilt}`, `docs/RACING-GAME.md` §16.
+- **Son durum:** Sahibin birleştirme onayı var; GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-30 (yüz altmış altıncı kayıt)
 - **Görev:** Arayüz elden geçirme (bölüm 10ie).
 - **Önemli dosyalar:** `src/shared/components/{Portrait,Text}.tsx`, `src/core/firstSteps/`, `src/features/account/components/FirstSteps.tsx`, `src/features/games/screens/GamesHomeScreen.tsx`, `tools/live/screens.mjs`

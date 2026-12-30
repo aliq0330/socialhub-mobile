@@ -29,6 +29,9 @@ export const TIME = {
 } as const;
 export const POINTS = { job: 20, vote: 40, stay: 60, find: 30, freeze: 60, win: 500 } as const;
 
+/** The wait between two freezings, by how many of the crew there are for each traitor (measured: `docs/STARSHIP.md`, balance). */
+export const pace = (crew: number, bad: number): number => clamp(3.8 - (crew / Math.max(1, bad)) * 0.54, 0.56, 2.1);
+
 /** Words of an input. */
 export const SAY = {
   none: 0, alarm: 1, close: 2, open: 3, freeze: 4, report: 5, vent: 6, skip: 7,
@@ -412,6 +415,8 @@ export function create(settings: ArenaSettings, seats: number, seed: number): St
     });
   }
   const bad = Math.min(Number(settings.traitors) === 2 ? 2 : 1, seats >= 7 ? 2 : 1);
+  // one alone against six has to be quicker than two who share the work
+  s.cold = Math.round(s.cold * pace(seats - bad, bad));
   // against the computer one may wish for a side; the server's rules have no such word
   if (settings.wish === 'traitor') s.men[0]!.role = 1;
   while (s.men.filter((p) => p.role === 1).length < bad) { const i = Math.floor(draw(s) * seats); if (!(settings.wish === 'crew' && i === 0)) s.men[i]!.role = 1; }

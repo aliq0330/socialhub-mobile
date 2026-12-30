@@ -38,6 +38,9 @@ node --experimental-strip-types tools/games/copsrobbers/balance.mjs 16 medium,ha
 ```
 Gold a half on 2026-12-27 (medium / hard, 14 halves each, ±1 to 2): police chase 9.4 / 9.1 · two wait ahead of the truck 8.4 / 6.1 · two stay at it 11.2 / 16.1 · all four stay at it 13.6 / 14.4 · thieves who hide in the depot 0 / 0. Last round: thieves win 59 of 120. Staying at the truck must never pay. These are the computer's players, not people.
 
+## Camera and start (2026-12-30)
+The camera stands nearer (a slider moves it); the policemen start on the open side of the square, so that no wall is behind them.
+
 ## Look and speed
 - **Light without lamps.** The light of the sun, the sky and every street lamp is worked out in Blender (Cycles) for noon, evening, night and a cloudy day; the app draws one of them as a picture. No shadow maps, no live lamps. Rain, snow and fog are done on top of it in the shader, so four pictures give twelve moods.
 - **The whole neighbourhood is a handful of draw calls:** one picture for all surfaces (`tiles.jpg`), joined meshes, far parts left out.

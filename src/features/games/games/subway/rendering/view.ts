@@ -1,5 +1,6 @@
 import * as T from 'three';
 
+import { zoom } from '../../../kit/arena/zoom.ts';
 import type { CourseId, RiderId } from '../engine/rules.ts';
 import { DOWN_TIME, type EventType, type Run } from '../engine/sim.ts';
 import { PLAIN_RIDER, type RiderStyle } from '../skins.ts';
@@ -308,10 +309,11 @@ export function createView(renderer: T.WebGLRenderer, width: number, height: num
     let dark = 0;
     const tall = cam.aspect < 0.8;
     const chase = (): void => {
-      const far = (tall ? 6.9 : 6.3) + rush * 0.9 - hit * 0.3;
+      const near = zoom();
+      const far = ((tall ? 6.9 : 6.3) + rush * 0.9) * near - hit * 0.3;
       road.at(s - far, b);
       const cs = Math.cos(side * Math.PI);
-      const high = mix(mix(2.75, 2.55, onRail), -2.3, side) + sh * 0.42;
+      const high = mix(mix(2.75, 2.55, onRail) * mix(1, near, 0.75), -2.3, side) + sh * 0.42;
       pos.copy(b.p).addScaledVector(b.r, sx * 0.74 + Math.sin(sa) * 0.9 * onRail * cs).addScaledVector(b.u, high);
       up.copy(b.u);
       road.at(s + 9, b);

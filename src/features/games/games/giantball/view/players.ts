@@ -5,6 +5,7 @@ import { clipPace, type AvatarCreatorConfig } from '@/features/avatar/public';
 
 import { Softener } from '../../../kit/stage/mover';
 import { Turner } from '../../../kit/stage/soft';
+import { thinOf } from '../../../kit/stage/crewLooks';
 import { thinFigure } from '../../../kit/stage/thin';
 import { MID } from '../engine/body';
 import { FLAG } from '../engine/sim';
@@ -105,7 +106,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
     });
     scene.add(rig.root);
     rig.root.updateMatrixWorld(true);
-    m.thin = thinFigure(rig.root, 0.026, 0.012);
+    m.thin = thinFigure(rig.root, ...thinOf(quality.detail));
     rig.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.layers.enable(CASTS); }); // the thin ones too
     m.ease = new Softener(PARTS.map((n) => m.bones[n]).filter((o): o is THREE.Object3D => !!o));
     rig.play('Idle'); // i18n-ignore: clip name
@@ -117,9 +118,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
   const all = (async () => {
     await first;
     // on a weak phone the furthest stay simple figures in the colour of their team
-    const most = quality.detail < 1 ? 4 : configs.length;
-    let n = 1;
-    for (let i = 0; i < configs.length && n < most && !closed; i += 1) if (i !== (mine >= 0 ? mine : 0)) { await build(i); n += 1; await new Promise((r) => setTimeout(r, 16)); }
+    for (let i = 0; i < configs.length && !closed; i += 1) if (i !== (mine >= 0 ? mine : 0)) { await build(i); await new Promise((r) => setTimeout(r, 16)); }
   })();
 
   /* ------------------------------------------------ poses */
@@ -209,7 +208,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
         m.far = camera.position.distanceTo(root.position);
 
         if (rig) {
-          m.thin?.show(!near || (quality.detail < 0.7 && i !== mine));
+          m.thin?.show(!near || (i !== mine && (quality.detail < 0.7 || (quality.detail < 1 && i > 3))));
           const clip = s.clip ?? (air || down || has(FLAG.pull) ? 'Idle' : speed > 2 ? 'Run' : speed > 0.3 ? 'Walk' : 'Idle'); // i18n-ignore: clip names
           if (clip !== m.clip) { rig.play(clip); m.clip = clip; }
           rig.pace(s.clip ? 1 : clipPace(clip, rig.sex, speed, rig.height()));
@@ -257,7 +256,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
 
         /* ring, sign over the head */
         if (!s.clip) {
-          m.ring.visible = s.y < 9; m.ring.position.set(s.x, 0.05, s.z); m.ring.scale.setScalar((i === mine ? 1.15 : 1) * (1 + s.y * 0.1)); m.ring.material.opacity = Math.max(0, 0.95 - s.y * 0.1);
+          m.ring.visible = s.y < 9; m.ring.position.set(s.x, 0.05, s.z); m.ring.scale.setScalar((i === mine ? 1.35 : 1) * (1 + s.y * 0.1)); m.ring.material.opacity = Math.max(0, 0.95 - s.y * 0.1);
           if (i !== mine) { m.mark.visible = true; m.mark.position.set(s.x, s.y + 2.75 + Math.sin(time * 3 + i) * 0.08, s.z); m.mark.rotation.y = time * 2; m.mark.scale.setScalar(1 + Math.min(2.4, m.far * 0.022)); }
         }
         /* wings */

@@ -4,7 +4,7 @@ import type { PartySim } from '../../../kit/arena/party.ts';
 import { clamp, cos, heading, length, sin } from '../../../kit/physics/num.ts';
 
 import { botInput } from './bot.ts';
-import { BODY, HIDE_FROM, SEEK_FROM, SPOTS, THINGS, WALLS, away, clear, reach, settle, thing } from './school.ts';
+import { BODY, HIDE_FROM, ROOMS, SEEK_FROM, SPOTS, THINGS, WALLS, away, clear, reach, roomAt, settle, thing } from './school.ts';
 import { inTeams, openTalk } from '../../../../voice/public.ts';
 import { crewPlan } from '../../../kit/crew.ts';
 
@@ -24,13 +24,16 @@ const BUTTONS = 31;
 const T = (seconds: number): number => Math.round(seconds * HZ);
 /** `turn`, `strike`: the wait grows by this much with every use. */
 export const TIME = {
-  meet: T(4), swap: T(5), end: T(6), turn: T(3), strike: T(10), radar: T(60), look: T(3), stun: T(3), awake: T(1.4), flee: T(2.8), safe: T(1.4), lock: T(2.5), swing: T(0.42), swingFor: T(0.22), burst: T(0.35), idle: T(0.2),
+  meet: T(4), swap: T(5), end: T(6), turn: T(3), strike: T(10), radar: T(60), look: T(3), stun: T(3), awake: T(1.4), flee: T(2.8), safe: T(1.4), lock: T(2.5), swing: T(0.42), swingFor: T(0.22), burst: T(0.35), idle: T(0.2), rattle: T(9),
 } as const;
 export const SPEED = { hide: 3.5, flee: 4.5, seek: 3.75, thing: 1.75, lunge: 5.2 } as const;
 /** How fast a thing turns (radians a second). */
 const SPIN = 2.6;
 export const REACH = { copy: 1.75, touch: 0.62, catch: 1.0, strike: 2.6, near: 1.5 } as const;
 export const POINTS = { found: 15, caught: 60, stun: 15, alive: 40, tenth: 4, win: 50 } as const;
+/** While the others hide, every seeker is shown four rooms as they really are; together the four of them see every one of these twice. */
+export const TOUR = ['classa', 'gym', 'library', 'canteen', 'classb', 'music', 'corridor', 'lab'] as const;
+export const TOUR_STOPS = 4;
 /** How many of the places have something standing on them. */
 export const FULL: Readonly<Record<string, number>> = { few: 0.5, normal: 0.7, many: 0.9 };
 
@@ -101,6 +104,10 @@ export interface View {
   side: (0 | 1)[]; dead: (0 | 1)[]; girl: (0 | 1)[];
   own: (Man & { look: number; safe: number }) | null;
   things: Seen[];
+  /** The room a counting seeker is shown (its number in `ROOMS`), else -1. */
+  tour: number;
+  /** Steps until somebody who is out may rattle a thing again. */
+  prank: number;
   /** The other side as my radar shows it. */
   red: (readonly [seat: number, x: number, z: number, r: number])[];
   won: 0 | 1 | -1;
@@ -276,10 +283,31 @@ function setOut(s: State): void {
   }
 }
 
+/** Who is out helps the friends: a real thing near a seeker, and near no friend, makes a noise. */
+function rattle(s: State, i: number): void {
+  const p = s.men[i]!;
+  const hunters = s.men.filter((q) => q.side === 1);
+  const free = s.things.filter((t) => alive(s).every((q) => length(q.x - t[2], q.z - t[3]) > 4) && hunters.some((q) => { const d = length(q.x - t[2], q.z - t[3]); return d > 2 && d < 9; }));
+  if (free.length === 0) return;
+  const t = free[Math.floor(draw(s) * free.length)]!;
+  p.cm = TIME.rattle;
+  say(s, 'rattle', i, t[2], t[3], t[0]);
+}
+
+/** Which room a counting seeker is shown now. */
+function tourOf(s: State, seat: number): number {
+  if (s.ph !== 'hide' || s.men[seat]?.side !== 1) return -1;
+  const rank = s.men.slice(0, seat).filter((p) => p.side === 1).length;
+  const n = Math.min(TOUR_STOPS - 1, Math.floor(((s.hide - s.t) / s.hide) * TOUR_STOPS));
+  const id = TOUR[(rank * 2 + n) % TOUR.length];
+  return ROOMS.findIndex((r) => r.id === id);
+}
+
 function press(s: State, i: number, was: number, b: number): void {
   const p = s.men[i]!;
   const hit = (n: number): boolean => (b & n) !== 0 && (was & n) === 0;
-  if (p.dead || p.stun > 0) return;
+  if (p.dead) { if (p.side === 0 && s.ph === 'seek' && p.cm === 0 && hit(BTN.main)) rattle(s, i); return; }
+  if (p.stun > 0) return;
   if (hit(BTN.radar) && s.radar && s.ph === 'seek' && p.cr === 0) { p.cr = TIME.radar; p.look = TIME.look; say(s, 'radar', i, p.x, p.z, 0, i); }
   if (p.side === 0) {
     if (hit(BTN.main) && p.cm === 0) {
@@ -416,20 +444,22 @@ export function view(s: State, seat: number): View {
     if (!told && (p.form >= 0 || !sees(s, seat, p.x, p.z, BODY))) return null;
     return { x: p.x, z: p.z, r: p.r, a: p.a, m: p.m, form: p.form };
   });
-  const things = blind ? [] : open || me.side === 0 ? s.things : listed(s, seat);
+  const tour = blind ? tourOf(s, seat) : -1;
+  // the numbers of this walk say nothing later on, and a thing that somebody became is not among them
+  const things = blind ? s.things.flatMap((t, n): Seen[] => (tour >= 0 && roomAt(t[2], t[3]) === ROOMS[tour]!.id ? [[-1 - n, t[1], t[2], t[3], t[4]]] : [])) : open || me.side === 0 ? s.things : listed(s, seat);
   const red = me && me.look > 0 ? s.men.flatMap((p, i) => (p.side !== me.side && !p.dead ? [[i, p.x, p.z, p.r] as const] : [])) : [];
   const last = s.sheet.at(-1);
   return {
     k: s.k, me: seat, ph: s.ph, t: s.t, half: s.half, halves: s.halves, radar: s.radar,
     men, side: s.men.map((p) => p.side), dead: s.men.map((p) => p.dead), girl: s.men.map((p) => p.girl),
     own: me && !me.dead ? { x: me.x, z: me.z, vx: me.vx, vz: me.vz, r: me.r, a: me.a, m: me.m, form: me.form, side: me.side, stun: me.stun, flee: me.flee, swing: me.swing, cm: me.cm, cs: me.cs, cr: me.cr, b: me.b, look: me.look, safe: me.safe } : null,
-    things, red,
+    things, red, tour, prank: me?.dead ? me.cm : 0,
     won: (s.ph === 'swap' || s.ph === 'end' || s.ph === 'over') && last ? last.won : -1,
     sheet: s.sheet,
     ev: s.ev.flatMap(({ e, to }) => {
       const [, kind, who, x, z] = e;
       if (to >= 0 && to !== seat && me) return [];
-      if (open || who < 0 || kind === 'caught' || who === seat) return [e];
+      if (open || who < 0 || kind === 'caught' || kind === 'rattle' || who === seat) return [e];
       if (blind) return [];
       // somebody becoming a thing is told to their friends, and to a seeker only who looks on
       return s.men[who]!.side === me.side || sees(s, seat, x, z) ? [e] : [];

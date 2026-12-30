@@ -17,6 +17,8 @@ import type { ArenaView } from '../../kit/arena/referee';
 import { useParty } from '../../kit/arena/useParty';
 import { MatchTop } from '../../kit/MatchTop';
 import { Pop } from '../../kit/Pop';
+import { pressed, pushed, told, type CoachStep } from '../../kit/arena/coach';
+import { useCoach } from '../../kit/arena/useCoach';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
 import { useHeld } from '../../kit/orientation';
 import { useMatchKit } from '../../kit/useMatchKit';
@@ -55,6 +57,11 @@ const createStyles = (t: Theme) => ({
   line: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingVertical: 8 },
   cell: { width: 66, textAlign: 'right' as const, fontVariant: ['tabular-nums' as const] },
 });
+
+/** What the first match teaches. */
+const COACH: readonly CoachStep[] = [{ key: 'walk', done: pushed, hold: 1200 }, { key: 'clap', done: pressed(2, BTN.main) }, { key: 'run', done: pressed(2, BTN.run) }, told('blind')];
+/** The blindfolded one has a lesson of their own. */
+const EBE: readonly CoachStep[] = [{ key: 'rings', done: pushed, hold: 1200 }, { key: 'listen', done: pressed(2, BTN.listen) }, { key: 'catch', done: pressed(2, BTN.main) }];
 
 /** Names of the seats without a person: the names of their colours. */
 const BOTS = ['bot1', 'bot2', 'bot3', 'bot4', 'bot5', 'bot6', 'bot7'] as const;
@@ -132,6 +139,7 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
   const blind = !!g && seat !== -1 && g.ebe === seat;
   const controls = useControls(seat !== -1 && hud.status === 'play', options.run === 'toggle');
 
+  const coach = useCoach('korebe', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, blind ? EBE : COACH, insets.top + 130, 10, blind ? '.ebe' : '');
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<KorebeScene | null>(null);
   const [call, setCall] = useState<{ k: string; text: string; line?: string; color: string; hold: number } | null>(null);
@@ -181,7 +189,7 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
     if (stride && v.k - steps.current >= stride) { steps.current = v.k; audio.play('footstep', { volume: own.m === 2 ? 0.3 : 0.17, rate: 0.95 + Math.random() * 0.15 }); }
   };
   const live = useRef({ frame, moment, read: controls.read });
-  live.current = { frame, moment, read: controls.read };
+  live.current = { frame, moment, read: () => coach.see(controls.read()) };
 
   // Who wears the blindfold now.
   const ebe = g?.ebe ?? -1;
@@ -208,10 +216,10 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
   const shown = useRef(order);
   shown.current = order;
   const onReady = useCallback((s: StageScene) => { scene.current = s as KorebeScene; if (shown.current) scene.current.finale(shown.current); stage.current?.wake(); }, []);
-  const shape = [options.hour, options.camera, options.rings, options.blindfold, options.shake, options.band ?? 'red', options.ring ?? 'seat', options.lantern ?? 'amber', motion].map(String).join('|');
+  const shape = [options.hour, options.rings, options.blindfold, options.shake, options.band ?? 'red', options.ring ?? 'seat', options.lantern ?? 'amber', motion].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [hour, camera, rings, blindfold, shake, band, ring, lantern] = shape.split('|') as [Hour, string, string, string, string, string, string, string];
-    return buildKorebe(renderer, quality, { hour, near: camera === 'near', rings: rings === 'true', blindfold, shake: shake === 'true', band, ring, lantern, motion },
+    const [hour, rings, blindfold, shake, band, ring, lantern] = shape.split('|') as [Hour, string, string, string, string, string, string, string];
+    return buildKorebe(renderer, quality, { hour, rings: rings === 'true', blindfold, shake: shake === 'true', band, ring, lantern, motion },
       { frame: (dt, input) => live.current.frame(dt, input), input: () => live.current.read(), moment: (m) => live.current.moment(m) });
   }, [shape, motion]);
 
@@ -268,10 +276,11 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
         </View>
       ) : null}
       <View style={[styles.top, wide ? { paddingHorizontal: Math.max(insets.left, insets.right) } : null]} pointerEvents="box-none">
-        <View style={{ backgroundColor: withAlpha(colors.background, 0.72) }}><MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over || !g ? undefined : <ArenaClock hud={{ left: Math.max(1, g.left) }} />} /></View>
-        {g ? <People g={g} seats={seats} me={seat} name={name} slim={wide} /> : null}
+        <View><MatchTop float title={title} line={over ? line : null} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over || !g ? undefined : <ArenaClock hud={{ left: Math.max(1, g.left) }} />} /></View>
+        {g ? <View style={wide ? { marginTop: -52 } : null} pointerEvents="none"><People g={g} seats={seats} me={seat} name={name} slim={wide} /></View> : null}
         <View pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over} /></View>
       </View>
+      {coach.show(over ? null : line, options.bigText)}
       <ArenaWait hud={{ status: hud.status, count: 0, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.korebe.others')} motion={motion} />
       {call && !mustGuess && !over ? (
         <View style={[styles.over, { top: wide ? '26%' : '18.5%' }]} pointerEvents="none">

@@ -36,3 +36,9 @@ Bu listedekilerin hiçbiri telefonda denenmedi. Yarış oyununun ayrıntılı li
 1. [ ] Ayarlar → Yönetim paneli → Kullanım: sayılar geliyor mu?
 2. [ ] Yönetim paneli → Özellikler: bir bölümü notla kapat. İkinci telefonda uygulamayı bir dakika sonra arka plandan geri aç: bölüm kapandı mı, notun görünüyor mu? Sonra geri aç.
 3. [ ] Özellikler → Oyunlar: bir oyunu "Yalnız ekip" yap. Sende duruyor, ikinci telefonda listeden, mağazadan ve mekândaki masalardan kalkıyor mu? Sonra "Açık" yap.
+
+## On oyun (2026-12-30)
+- [ ] Racing: dişli → "Direksiyon" → telefonu çevir. İki yana çevirince araba doğru yöne dönüyor mu, düz tutunca düz gidiyor mu?
+- [ ] Racing: titreşim (çarpma, nitro), müzik ile motor sesi birbirini boğuyor mu? Beş rakiple akıcı mı?
+- [ ] Yarışta ana ekrana çık, 5 sn sonra dön: araba durmuş olmalı, geri gitmemeli.
+- [ ] Sekiz arena oyunu: ilk maçtaki kısa ders, ayarlardaki "Kamera uzaklığı", sekiz kişi görünürken akıcılık ve ısınma.

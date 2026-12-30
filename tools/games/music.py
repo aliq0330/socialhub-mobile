@@ -1201,7 +1201,75 @@ def balloons():
     return s.finish(.26, 1.4, 11500)
 
 
-PIECES = {f.__name__: f for f in (balloons, copsrobbers, battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, giantball, hideseek, estate, checkers, fourup, mangala, domino, king, rummy51, bluff, dragon, dodgeball, wind_reef, wind_canyon, wind_bosphorus, wind_glacier, wind_volcano)}
+def race_day():
+    """Racing by daylight: drums that run straight ahead, a driving bass in eighths, a clipped guitar-like saw and a wide open tune. E minor to G, 150 bpm, 40 bars."""
+    s = Track(150, 40)
+    prog = ['Em', 'Em', 'C', 'D', 'Em', 'G', 'C', 'D'] * 2 + ['G', 'D', 'Em', 'C', 'G', 'D', 'C', 'D'] + ['Em', 'C', 'G', 'D', 'Am', 'C', 'D', 'D'] + ['G', 'D', 'Em', 'C', 'G', 'D', 'C', 'D']
+    low = {'Em': 'E2', 'C': 'C2', 'D': 'D2', 'G': 'G1', 'Am': 'A1'}
+    tri = {'Em': ['E4', 'G4', 'B4'], 'C': ['E4', 'G4', 'C5'], 'D': ['D4', 'F#4', 'A4'], 'G': ['D4', 'G4', 'B4'], 'Am': ['E4', 'A4', 'C5']}
+    for i, c in enumerate(prog):
+        at = i * 4; part = i // 8  # 0 the engine starts, 1 the first tune, 2 open road, 3 a breath, 4 open road again
+        calm = part == 3
+        for k in range(8):
+            up = 12 if k in (3, 6) and not calm else 0
+            s.add(bass(midi(low[c]) + up, .2 if not calm else .3, .95 if k % 2 == 0 else .7, .55), at + k * .5, .62 if not calm else .42, 0, .05)
+        for j, n in enumerate(tri[c]):
+            for e in ((0, .75, 1.5, 2.5, 3.25) if not calm else (0, 2)):
+                s.add(saw(n, .13 if not calm else .9, .7, 2600 if part else 1500), at + e, .2, (-.55, 0, .55)[j], .25)
+            s.add(pad(midi(n) + (12 if part in (2, 4) else 0), 4 * s.beat, .7, 1900), at, .3, (.5, 0, -.5)[j], .6)
+        if not calm:
+            for e in (0, 1.5, 2) if i % 2 else (0, 2, 2.75): s.add(kick(1.0, 140, 48, .24), at + e, .82, 0, .04)
+            for e in (1, 3): s.add(snare(1.0, .18), at + e, .55, .05, .2)
+        else:
+            for e in range(4): s.add(kick(.7, 130, 46, .2), at + e, .5, 0, .04)
+        if i % 8 == 7:
+            for k in range(8): s.add(tom(['D3', 'B2', 'A2', 'E2'][k // 2], .6 + .05 * k), at + 2 + k * .25, .55, -.5 + k * .14, .2)
+        if i % 8 == 0 and i: s.add(bell('E6', 2.2, .5), at, .16, .3, .8)
+    s.beatline(hat, 'x.xxx.xxx.xxx.xo', .25, 0, 96, gain=.33, pan=.35)
+    s.beatline(hat, 'x.xxx.xxx.xxx.xo', .25, 128, 32, gain=.36, pan=.35)
+    s.beatline(shaker, 'xoxo', .5, 32, 64, gain=.32, pan=-.4)
+    s.line(lead, 'B4:1 E5:1.5 F#5:.5 G5:1 G5:.5 F#5:.5 E5:1 D5:1 B4:1 C5:1 E5:1.5 G5:.5 E5:1 F#5:1.5 E5:.5 D5:2 B4:1 E5:1.5 F#5:.5 G5:1 B5:1.5 A5:.5 G5:1 D5:1 E5:1 G5:1 C6:1 B5:1 A5:3 -:1', 32, .4, .08, .35)
+    a = 'B5:2 D6:1 B5:1 A5:1.5 F#5:.5 D5:2 G5:1.5 B5:.5 E6:1 D6:1 C6:1.5 B5:.5 G5:2 B5:2 D6:1 G6:1 F#6:1.5 D6:.5 A5:2 E6:1 D6:1 C6:1 B5:1 A5:1.5 B5:.5 D6:2'
+    for at, g in ((64, .42), (128, .46)): s.line(lead, a, at, g, .08, .4)
+    s.line(brass, 'G4:2 B4:2 A4:2 F#4:2 G4:2 B4:2 E5:1 D5:1 C5:2 B4:2 D5:2 D5:1.5 A4:.5 F#4:2 G4:1 A4:1 C5:2 A4:1 B4:1 D5:2', 128, .34, -.3, .35)
+    s.line(lambda n, d, v: mallet(n, d, v, False), 'E5:.5 G5:.5 B5:.5 E6:.5 B5:.5 G5:.5 E5:1 C5:.5 E5:.5 G5:.5 C6:.5 G5:.5 E5:.5 C5:1 D5:.5 G5:.5 B5:.5 D6:.5 B5:.5 G5:.5 D5:1 D5:.5 F#5:.5 A5:.5 D6:.5 A5:.5 F#5:.5 D5:1 C5:.5 E5:.5 A5:.5 C6:.5 A5:.5 E5:.5 C5:1 C5:.5 E5:.5 G5:.5 C6:.5 E6:1 C6:1 D5:.5 F#5:.5 A5:.5 D6:.5 F#6:2 D6:.25 A5:.25 F#5:.25 D5:.25 D6:.25 A5:.25 F#5:.25 D5:.25 D6:2', 96, .36, .25, .6)
+    return s.finish(.22, 1.0, 13000)
+
+
+def race_night():
+    """Racing by night: a machine heart on every beat, a bass that breathes round it, glass arpeggios and a slow neon tune. A minor, 124 bpm, 32 bars."""
+    s = Track(124, 32)
+    prog = ['Am', 'Am', 'F', 'G', 'Am', 'Em', 'F', 'G'] * 2 + ['F', 'G', 'Em', 'Am', 'F', 'G', 'Am', 'Am'] + ['Am', 'C', 'F', 'G', 'Am', 'C', 'F', 'G']
+    low = {'Am': 'A1', 'F': 'F1', 'G': 'G1', 'Em': 'E1', 'C': 'C2'}
+    tri = {'Am': ['A4', 'C5', 'E5'], 'F': ['A4', 'C5', 'F5'], 'G': ['G4', 'B4', 'D5'], 'Em': ['G4', 'B4', 'E5'], 'C': ['G4', 'C5', 'E5']}
+    for i, c in enumerate(prog):
+        at = i * 4; part = i // 8  # 0 lights come on, 1 tune, 2 a bridge, 3 everything
+        for e in range(4): s.add(kick(1.0, 128, 44, .3), at + e, .82, 0, .03)
+        for e in range(4):
+            for k, v in ((.25, .6), (.5, .95), (.75, .7)): s.add(bass(midi(low[c]) + (12 if k == .75 and e % 2 else 0), .17, v, .45), at + e + k, .66, 0, .04)
+        if part or i > 3:
+            for e in (1, 3): s.add(snare(.9, .22), at + e, .42, 0, .5); s.add(clap(.7), at + e, .3, .1, .4)
+        ch = tri[c]
+        for k in range(16):
+            n = midi(ch[(k * 2 + k // 3) % 3]) + (12 if k % 4 > 1 else 0)
+            s.add(pluck(n, .16, .55 + .3 * (k % 3 == 0), .9), at + k * .25, .24 if part != 2 else .16, .6 * np.sin(k * .8), .45)
+        for j, n in enumerate(ch):
+            s.add(pad(midi(n) - 12, 4 * s.beat, .85, 1300 + 500 * part), at, .42, (-.5, 0, .5)[j], .7)
+            if part == 3: s.add(saw(n, 3.6 * s.beat, .35, 1900), at, .13, (.6, 0, -.6)[j], .5)
+        if i % 8 == 7:
+            for k in range(4): s.add(tom(['A2', 'F2', 'E2', 'A1'][k], .9), at + 2 + k * .5, .5, -.4 + k * .25, .4)
+        if i % 8 == 0: s.add(bell('A5', 3, .5), at, .16, -.3, 1.0)
+    s.beatline(hat, '..x...x...x...xo', .25, 16, 28, gain=.4, pan=.25)
+    s.beatline(shaker, 'xoxx', .25, 32, 96, gain=.22, pan=-.4)
+    a = 'E5:3 D5:1 C5:2 E5:2 A5:3 G5:1 B4:2 D5:2 E5:3 G5:1 B5:2 G5:2 A5:1.5 G5:.5 F5:1 E5:1 D5:3 -:1'
+    s.line(lead, a, 32, .4, .1, .55)
+    s.line(lead, 'C6:2 A5:1 C6:1 D6:2 B5:2 B5:1.5 G5:.5 E5:2 E5:1 A5:1 C6:2 A5:2 C6:1 F6:1 E6:1.5 D6:.5 B5:2 A5:6 -:2', 64, .36, .1, .6)
+    s.line(lead, 'E6:3 D6:1 E6:1.5 D6:.5 C6:2 A5:3 C6:1 B5:2 D6:2 E6:3 D6:1 G6:1.5 E6:.5 C6:2 F6:1.5 E6:.5 C6:2 D6:3 -:1', 96, .36, .1, .5)
+    s.line(brass, 'A4:3 G4:1 G4:2 C5:2 F4:3 A4:1 G4:2 B4:2 A4:3 B4:1 C5:2 E5:2 C5:2 A4:2 B4:3 -:1', 96, .3, -.3, .5)
+    return s.finish(.34, 1.8, 12000)
+
+
+PIECES = {f.__name__: f for f in (race_day, race_night, balloons, copsrobbers, battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, giantball, hideseek, estate, checkers, fourup, mangala, domino, king, rummy51, bluff, dragon, dodgeball, wind_reef, wind_canyon, wind_bosphorus, wind_glacier, wind_volcano)}
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

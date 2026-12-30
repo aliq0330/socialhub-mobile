@@ -32,6 +32,9 @@ Game id `dragon`. Two to eight people cross a glass bridge over boiling lava, in
 
 **Nobody can cheat with the phone.** Which glass is false is never in a message (`View` has no field for it); the server alone decides whether a glass holds. The phone moves only its own body ahead.
 
+## Pushes (2026-12-30)
+After a push nobody can be pushed again for 1.4 s (`TIME.spare`), one comes back after 1.8 s, and the computer pushes less on easy and medium: 51 falls a match on medium instead of 73.
+
 ## Look and speed
 - All light on rock, ledge and nest is baked (`near`: what is close, `far`: the crater); the lamps only light people and dragon. No shadow maps: round shadows under feet.
 - **The pit is 13 m deep** (`LAKE`). A fall takes about a second and a half: the camera of the one who falls dives after them (from the side of the gap, or from outside when they are thrown out of the nest), stays above

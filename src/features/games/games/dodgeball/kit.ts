@@ -5,10 +5,11 @@ export type DodgeballSound = 'tap' | 'tick' | 'good' | 'bad' | 'win' | 'lose' | 
 export const dodgeballKit: KitSpec<DodgeballSound> = {
   id: 'dodgeball',
   is3d: true,
+  zoom: true,
   without: ['speed', 'confirm'],
   options: [
     { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'wide' },
-    { key: 'camera', kind: 'choice', options: ['near', 'normal', 'high'], default: 'normal' },
+    { key: 'camera', kind: 'choice', options: ['normal', 'high'], default: 'normal' },
     { key: 'timing', kind: 'toggle', default: true },
     { key: 'names', kind: 'toggle', default: true },
     { key: 'stick', kind: 'choice', options: ['free', 'fixed'], default: 'free' },
