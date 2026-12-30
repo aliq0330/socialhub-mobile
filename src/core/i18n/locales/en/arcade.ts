@@ -2676,7 +2676,7 @@ export default {
     },
   },
   korebe: {
-    coach: { walk: 'Walk with the left stick', clap: 'Clap: it scores, but the blindfolded one hears you', run: 'Run is fast and loud', blind: 'Blindfolded, walk to the rings and tap Catch' },
+    coach: { walk: 'Walk with the left stick', clap: 'Clap: it scores, but the blindfolded one hears you', run: 'Run is fast and loud', blind: 'Blindfolded, walk to the rings and tap Catch', rings: 'Walk to the glowing rings with the left stick: a sound came from there', listen: 'Listen shows sounds further away too', catch: 'Close to somebody, tap Catch' },
     title: 'Blind Man\'s Buff',
     ebe: 'Blindfolded',
     youEbe: 'You are blindfolded!',

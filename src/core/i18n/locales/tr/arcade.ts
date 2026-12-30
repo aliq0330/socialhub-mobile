@@ -2676,7 +2676,7 @@ export default {
     },
   },
   korebe: {
-    coach: { walk: 'Sol çubukla yürü', clap: 'Alkışla: puan kazanırsın ama ebe seni duyar', run: 'Koş düğmesi hızlıdır ama çok ses çıkarır', blind: 'Ebe olursan halkalara yürü ve Yakala' },
+    coach: { walk: 'Sol çubukla yürü', clap: 'Alkışla: puan kazanırsın ama ebe seni duyar', run: 'Koş düğmesi hızlıdır ama çok ses çıkarır', blind: 'Ebe olursan halkalara yürü ve Yakala', rings: 'Sol çubukla parlayan halkalara yürü: ses oradan geliyor', listen: 'Dinle düğmesi uzaktaki sesleri de gösterir', catch: 'Birine yaklaşınca Yakala' },
     title: 'Körebe',
     ebe: 'Ebe',
     youEbe: 'Ebe sensin!',

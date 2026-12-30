@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { autopilot } from '../autopilot.ts';
-import { NO_CONTROLS, steerFromButtons, tiltWheel } from '../input.ts';
+import { NO_CONTROLS, steerFromButtons, stopInput, tiltWheel } from '../input.ts';
 import { createRace, stepRace, type RaceState } from '../race.ts';
 import { isRival, rivalEntries, rivalInput, RIVALS, type Minds, type RivalLevel } from '../rivals.ts';
 import { SETTINGS } from './support.ts';
@@ -71,4 +71,16 @@ test('a wheel is followed smoothly and wins over the buttons', () => {
   assert.ok(s > 0 && s < 0.5);
   for (let i = 0; i < 60; i++) s = steerFromButtons(s, held, 1 / 60);
   assert.ok(Math.abs(s - 0.5) < 0.01);
+});
+
+test('a car nobody drives stops and stays: it never rolls backwards', () => {
+  const race = createRace({ ...SETTINGS, laps: 1 }, [ME]);
+  const me = race.cars[0]!;
+  let least = 0;
+  for (let i = 0; i < 60 * 24; i += 1) {
+    stepRace(race, { me: i < 60 * 12 ? autopilot(me.state, race.track, { speedFactor: 0.8 }) : stopInput(me.state.speed) });
+    least = Math.min(least, me.state.speed);
+  }
+  assert.ok(Math.abs(me.state.speed) < 0.6, `still ${me.state.speed} m/s`);
+  assert.ok(least > -1, `backwards at ${least} m/s`);
 });

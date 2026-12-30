@@ -60,6 +60,8 @@ const createStyles = (t: Theme) => ({
 
 /** What the first match teaches. */
 const COACH: readonly CoachStep[] = [{ key: 'walk', done: pushed, hold: 1200 }, { key: 'clap', done: pressed(2, BTN.main) }, { key: 'run', done: pressed(2, BTN.run) }, told('blind')];
+/** The blindfolded one has a lesson of their own. */
+const EBE: readonly CoachStep[] = [{ key: 'rings', done: pushed, hold: 1200 }, { key: 'listen', done: pressed(2, BTN.listen) }, { key: 'catch', done: pressed(2, BTN.main) }];
 
 /** Names of the seats without a person: the names of their colours. */
 const BOTS = ['bot1', 'bot2', 'bot3', 'bot4', 'bot5', 'bot6', 'bot7'] as const;
@@ -137,7 +139,7 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
   const blind = !!g && seat !== -1 && g.ebe === seat;
   const controls = useControls(seat !== -1 && hud.status === 'play', options.run === 'toggle');
 
-  const coach = useCoach('korebe', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + 130);
+  const coach = useCoach('korebe', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, blind ? EBE : COACH, insets.top + 130, 10, blind ? '.ebe' : '');
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<KorebeScene | null>(null);
   const [call, setCall] = useState<{ k: string; text: string; line?: string; color: string; hold: number } | null>(null);

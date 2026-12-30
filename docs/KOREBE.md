@@ -28,7 +28,7 @@ say who it is**; then the blindfold moves on. Added 2026-12-22 at the owner's re
 only sounds with their error, and bodies within an arm's length without a name. Spectators see everything, five seconds late. Tested in `engine` tests and with real connections.
 
 ## Camera and display (2026-12-30)
-Slightly nearer, with more room upright; the points stand beside the title when the phone is on its side. The distance is a slider.
+Slightly nearer, with more room upright; the points stand beside the title when the phone is on its side. The distance is a slider. The blindfolded one has a first lesson of their own.
 
 ## Look and speed
 - The hall is one mesh group with one 2048 px picture and light that was worked out beforehand (afternoon and lantern evening). No lamp is computed for it, there are no

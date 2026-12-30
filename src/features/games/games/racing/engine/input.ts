@@ -15,6 +15,9 @@ export interface CarInput {
 }
 
 export const NO_INPUT: CarInput = Object.freeze({ steer: 0, throttle: 0, brake: 0, nitro: false, drift: false, respawn: false });
+const BRAKE: CarInput = Object.freeze({ ...NO_INPUT, brake: 1 });
+/** Nobody drives (away, given up, home): the car brakes until it stands. The brake held any longer would drive it backwards. */
+export const stopInput = (speed: number): CarInput => (speed > 0.6 ? BRAKE : NO_INPUT);
 
 /** Touch buttons held right now (a ref the controls write and the game loop reads). */
 export interface HeldControls {

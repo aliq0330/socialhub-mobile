@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { ClockFollower, stepPlan, targetTick } from '../engine/clock';
 import { COUNTDOWN_SECONDS, GHOST_HZ, MAX_STEPS_PER_FRAME, PHYSICS_HZ, STEP } from '../engine/config';
 import type { GhostCar, GhostPose } from '../engine/ghost';
-import { inputFromControls, NO_INPUT, steerFromButtons, type HeldControls, type SteerSensitivity } from '../engine/input';
+import { inputFromControls, steerFromButtons, stopInput, type HeldControls, type SteerSensitivity } from '../engine/input';
 import { smooth } from '../engine/math';
 import { levelFor, lowerQuality, QUALITY, type QualityChoice, type QualityLevel } from '../engine/quality';
 import { feel } from '../../../kit/feel';
@@ -40,7 +40,6 @@ const FLASH_MS = 1600;
 const FPS = 60;
 /** An online race hands its tape so far to the screen this often, to be kept on the phone (resume after the app was closed). */
 const SAVE_INTERVAL_MS = 3000;
-const AWAY_INPUT = Object.freeze({ ...NO_INPUT, brake: 1 });
 const PLAYER = 'me';
 
 export type StageStatus = 'loading' | 'ready' | 'error';
@@ -411,7 +410,7 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
           const mine = race.cars[0]!;
           const step = (away: boolean) => {
             let input;
-            if (away) input = AWAY_INPUT;
+            if (away) input = stopInput(mine.state.speed);
             else {
               steer = steerFromButtons(steer, held.current, STEP, sensitivity.current);
               input = inputFromControls(steer, held.current, respawnAsk.current);
@@ -420,7 +419,7 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
             const out = net?.stopped.current === true;
             // The tape holds exactly the inputs the car got, up to and including the step that crosses the line.
             const recording = recorder !== null && !out && mine.progress.finishTick === null;
-            if (out) input = AWAY_INPUT;
+            if (out) input = stopInput(mine.state.speed);
             else if (recording) input = recorder!.input(input);
             const inputs: Record<string, typeof input> = { [PLAYER]: input };
             const level = setupRef.current.rivals ?? 'off';

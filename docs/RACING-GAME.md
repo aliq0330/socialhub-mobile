@@ -533,4 +533,6 @@ the six worlds, one after the other in the same renderer.
 - **Music** of our own (`race_day`, `race_night`: `tools/games/music.py`), vibration (contact, nitro, lap, checkpoint, landing), both with a switch.
 - Pictures of the circuits in the menu (`assets/games/racing/*.jpg`, taken from the game's own scenes), blue dots for the others on the map, a smaller speedometer beside the steering, cards in two columns
   when the phone is on its side, a start camera that looks over the barrier upright.
+- **A car nobody drives stops** (`stopInput` in `engine/input.ts`): away, given up or home. Before, the brake stayed held and drove it backwards at 40 km/h.
+- Online the list of drivers begins beside the microphone on the left edge, and "Pes et" is in the sheet behind the gear.
 - **Not checked:** the tilt of a real phone, how the music mixes with the engine on a phone, frame rate on a phone with six cars.

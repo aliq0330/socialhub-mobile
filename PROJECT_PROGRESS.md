@@ -2695,7 +2695,8 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Gemideki Hain:** oyuncu duvar arkasında kaybolmuyor, denge düzeldi (hain önce %3, şimdi yedi kişide orta %43), haine ayrı ders, Alarm düğmesi beklerken geri sayıyor (önce parlak durup çalışmıyordu).
 - **Dev Top:** yakın kamera, çizgisiz ıslak zemin. **Hangisi Sahte?:** arayanlara okul gezisi, yakalanana şaşırtma, daha iyi eşya kamerası, aydınlık okul. **Yakan Top:** yakın kamera, daha çok yakalama. **Ejderha Geçidi:** itilen 1,4 sn korunuyor. **Balon Savaşı:** raunt başında 2 sn koruma. **Körebe, Hırsız Polis:** kamera ve başlangıç yeri.
 - **Racing:** yalnızken 5 bilgisayar rakibi (eski telefonda 3; yok/kolay/orta/zor), kaydırma ve telefonu çevirme ile direksiyon, otomatik gaz, iki özgün müzik, titreşim, pist resimleri, sonuç sıralaması. **Rüzgâr Kuryeleri:** kamera uzaklığı, yolun önünü kapatmayan uyarılar.
-- **Durum:** `IMPLEMENTED`; tarayıcıda (yazılım WebGL, 844x390, 667x375, 390x844; Auto ve Düşük) açılıp bakıldı. `DEVICE_TESTED` değil.
+- **Son bakışta bulunup düzeltilenler:** Racing'de telefon arkaya alınınca ya da yarış bırakılınca araba 40 km/s geri geri gidiyordu (eskiden beri); iki yarışta mikrofon çubuğu sıralama listesinin üstündeydi; Körebe'de ebeye kaçanın dersi gösteriliyordu.
+- **Durum:** `CODE_COMPLETE`, `UNIT_TESTED`, `WEB_TESTED`; tarayıcıda (yazılım WebGL, 844x390, 667x375, 390x844; Auto ve Düşük) açılıp bakıldı. `DEVICE_TESTED` değil.
 - **Ağırlık (`tools/perf/games.cjs`):** arena oyunları bütçenin içinde; Düşük en çok 86 çizim, 147 bin üçgen, 87 MB resim.
 - **Doğrulanmadı:** telefon (fps, ısınma, dokunuş, ses karışımı, telefonu çevirerek sürüş), gerçek kişilerle çevrim içi maç. Yeni puanlar bir değerlendirmedir, ölçüm değildir.
 - **Not:** telefonu çevirme için `app.json`'a `expo-sensors` izni eklendi; Expo Go'da hazır, kendi derlememizde yeni derleme ister.

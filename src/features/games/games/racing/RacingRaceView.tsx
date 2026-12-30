@@ -36,6 +36,9 @@ import { sameRows, setRacingHud, useRacingHud } from './hudStore';
 import { DEFAULT_RACING_PREFS, dropSavedRace, keepSavedRace, loadSavedRace, sanitizeRacingPrefs, useRacingPrefs } from './store';
 import type { GameViewProps } from '../types';
 
+/** The microphone hangs on the left edge (`VoiceDock`): the list of drivers begins beside it. */
+const MIC = 58;
+
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   top: { position: 'absolute' as const, left: 0, right: 0, paddingHorizontal: t.spacing.md, flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'space-between' as const, gap: t.spacing.sm },
@@ -360,7 +363,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
         </View>
       </View>
 
-      <View style={[styles.leftCol, { top: insets.top + (landscape ? 60 : 108), left: insets.left + 12 }]} pointerEvents="box-none">
+      <View style={[styles.leftCol, { top: insets.top + (landscape ? 60 : 108), left: insets.left + MIC }]} pointerEvents="none">
         <View style={styles.board} pointerEvents="none">
           {(rows.length ? rows : racingStandings(view.runs, view.settings.mode).map((r) => ({ id: r.userId, state: r.status === 'finished' ? 'finished' : 'driving', lap: null }) as LiveRow)).map((row, i) => {
             const r = view.runs.find((x) => x.userId === row.id);
@@ -383,7 +386,6 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
             <CutClock cutMs={view.cutMs} raceClock={raceClock} />
           ) : null}
         </View>
-        {driving ? <Button label={t('games.racingRoom.race.giveUp')} variant="ghost" compact onPress={giveUp} /> : null}
       </View>
 
       {status === 'ready' && beforeLights && !out ? (
@@ -452,6 +454,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
       <Sheet visible={optionsOpen} title={t('games.racing.drive.title')} onClose={() => setOptionsOpen(false)}>
         <ScrollView style={{ flexGrow: 0 }}>
           <DriveOptions prefs={prefs} onChange={setPrefs} />
+          {driving ? <Button label={t('games.racingRoom.race.giveUp')} variant="secondary" onPress={() => { setOptionsOpen(false); /* iOS drops a question asked while the sheet still closes */ setTimeout(giveUp, 400); }} /> : null}
         </ScrollView>
       </Sheet>
     </GestureHandlerRootView>
