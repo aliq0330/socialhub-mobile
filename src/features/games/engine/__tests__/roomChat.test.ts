@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 
+import { mapRoomTalk, readRoomHint } from '../mappers.ts';
 import { addLines, askAfter } from '../roomChat.ts';
 import type { RoomMessage } from '../types.ts';
 
@@ -13,4 +14,11 @@ it('puts new lines under the old ones, each once, and keeps a hundred', () => {
   assert.deepEqual(addLines(have, [line(2), line(3)]).map((m) => m.id), [1, 2, 3]);
   assert.equal(addLines(have, []), have);
   assert.equal(addLines(Array.from({ length: 100 }, (_, i) => line(i + 1)), [line(101)]).length, 100);
+});
+
+it('knows what a hint on the line of a room is about, and takes everything unknown for the match', () => {
+  assert.deepEqual(readRoomHint({ kind: 'chat' }), { kind: 'chat' });
+  assert.deepEqual(readRoomHint({ kind: 'gift', row: 'r', from: 'a', to: 'b', gift: 'gift_rose', total: 8 }), { kind: 'gift', gift: { row: 'r', from: 'a', to: 'b', gift: 'gift_rose', total: 8 } });
+  assert.deepEqual([readRoomHint({}), readRoomHint({ kind: 'lobby' })], [{ kind: 'match' }, { kind: 'match' }]);
+  assert.deepEqual(mapRoomTalk({ judged: true, open: false, note: 'duty' }), { judged: true, open: false, note: 'duty' });
 });

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,7 +15,7 @@ import type { ScoreRow, ScoreTable } from './types';
 
 const ROW = 46;
 const HEAD = 26;
-const NAME_LEAST = 132;
+const NAME_LEAST = 152;
 const TOTAL = 66;
 
 const createStyles = (t: Theme) => ({
@@ -48,6 +48,9 @@ export function ScoreSheet({ gameId, table, people, onClose, onPerson }: { gameI
   const insets = useSafeAreaInsets();
   const still = useReducedMotion();
   const [width, setWidth] = useState(0);
+  const screen = useWindowDimensions();
+  // Two teams stand beside each other on a phone on its side.
+  const pair = screen.width > screen.height && screen.width > 640 && table?.groups.length === 2;
   const stuff = boardStuff(gameId);
   const onHead = look?.colors.onHeader ?? colors.text;
   const rows = table?.groups.flatMap((g) => g.rows) ?? [];
@@ -56,7 +59,7 @@ export function ScoreSheet({ gameId, table, people, onClose, onPerson }: { gameI
     <Animated.View entering={FadeIn.duration(120)} exiting={FadeOut.duration(120)} style={StyleSheet.absoluteFill}>
       <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('games.talk.close')} />
       <View style={[styles.middle, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]} pointerEvents="box-none">
-        <Animated.View entering={still ? undefined : ZoomIn.duration(180)} style={{ width: '100%', maxWidth: 560, maxHeight: '100%' }} accessibilityViewIsModal>
+        <Animated.View entering={still ? undefined : ZoomIn.duration(180)} style={{ width: '100%', maxWidth: pair ? 760 : 560, maxHeight: '100%' }} accessibilityViewIsModal>
           <Board stuff={stuff}>
             <View style={styles.head}>
               <LookArt quiet />
@@ -68,7 +71,12 @@ export function ScoreSheet({ gameId, table, people, onClose, onPerson }: { gameI
             </View>
             {!table ? <Text variant="body" style={[styles.note, { paddingVertical: 28 }]}>{t('arcade.score.empty')}</Text> : (
               <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} showsVerticalScrollIndicator={false} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-                {width > 0 ? <Table table={table} width={width} cells={cells} stuff={stuff} people={people} onPerson={onPerson} /> : null}
+                {width > 0 && pair ? (
+                  <View style={{ flexDirection: 'row', gap: 12 }}>
+                    {table.groups.map((g, i) => <View key={i} style={{ width: (width - 12) / 2 }}><Table table={{ ...table, groups: [g] }} width={(width - 12) / 2} cells={cells} stuff={stuff} people={people} onPerson={onPerson} /></View>)}
+                  </View>
+                ) : null}
+                {width > 0 && !pair ? <Table table={table} width={width} cells={cells} stuff={stuff} people={people} onPerson={onPerson} /> : null}
                 <Text variant="caption" style={styles.note}>{table.note}</Text>
               </ScrollView>
             )}
@@ -112,7 +120,7 @@ function Table({ table, width, cells, stuff, people, onPerson }: { table: ScoreT
                 const said = [r.name, r.tag, r.lead ? t('arcade.score.leader') : null, ...table.columns.map((c, i) => `${c} ${r.cells[i] ?? ''}`), totals ? `${table.total} ${r.total}` : null].filter(Boolean).join(', ');
                 return (
                   <Pressable key={r.key} disabled={!p || !onPerson} onPress={() => p && onPerson?.(p.id)} accessibilityRole={p && onPerson ? 'button' : 'text'} accessibilityLabel={said} style={[styles.row, styles.who, line, ground(r)]}>
-                    <Text variant="captionStrong" style={styles.rank}>{g.title ? '' : k + 1}</Text>
+                    {g.title ? null : <Text variant="captionStrong" style={styles.rank}>{k + 1}</Text>}
                     <View style={r.color ? { borderRadius: 18, borderWidth: 2.5, borderColor: r.color } : null}><Avatar name={r.name} userId={p?.id} uri={p?.avatarUrl ?? null} size={28} /></View>
                     <View style={styles.names}>
                       <Text variant={r.mine ? 'bodyStrong' : 'body'} numberOfLines={1} style={{ fontSize: 14.5, lineHeight: 19 }}>{r.name}</Text>
@@ -136,7 +144,7 @@ function Table({ table, width, cells, stuff, people, onPerson }: { table: ScoreT
                 <View style={{ height: head, justifyContent: 'center' }}><Text numberOfLines={2} style={[styles.label, { width: TOTAL }]}>{table.total}</Text></View>
                 {g.rows.map((r) => (
                   <View key={r.key} style={[styles.row, line, ground(r)]}>
-                    <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.total, typeof r.total === 'number' || /\d/.test(r.total) ? displayText(theme) : null, { color: r.lead ? colors.primaryInk : colors.text, fontSize: typeof r.total === 'number' || /\d/.test(r.total) ? 20 : 13, lineHeight: 26 }]}>{r.total}</Text>
+                    <Text variant="bodyStrong" numberOfLines={1} adjustsFontSizeToFit style={[styles.total, { color: r.lead ? colors.primaryInk : colors.text, fontSize: typeof r.total === 'number' || /\d/.test(r.total) ? 18 : 13, lineHeight: 26 }]}>{r.total}</Text>
                   </View>
                 ))}
               </View>

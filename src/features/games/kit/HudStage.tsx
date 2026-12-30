@@ -33,7 +33,8 @@ export function HudStage({ stage, top, bottom, card, cardLow = false, children, 
   tell.current = onPads;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- whether there is a card, not which one
   useEffect(() => { if (pads.top > 0 && pads.height > 0) tell.current(pads.top, pads.bottom, card ? pads.card : 0, pads.height); }, [pads, !card]);
-  usePicture(0, Math.round(pads.top));
+  // Under the name of the person opposite: the two lines lie on the backs of that hand, not on the words.
+  usePicture(0, Math.round(pads.top) + 48);
   const set = (key: 'top' | 'bottom' | 'card' | 'height', h: number) => setPads((p) => (Math.abs(p[key] - h) < 1 ? p : { ...p, [key]: h }));
   return (
     <View style={styles.root} onLayout={(e) => set('height', e.nativeEvent.layout.height)}>

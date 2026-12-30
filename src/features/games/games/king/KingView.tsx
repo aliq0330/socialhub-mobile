@@ -68,7 +68,6 @@ export function KingView({ session, me, playing, offset, act, pending, onLeave, 
   const [gone, setGone] = useState<{ cards: number[]; by: string } | null>(null);
   const [call, setCall] = useState<{ k: number; text: string; sub?: string; contract?: Contract; hold: number } | null>(null);
   const [float, setFloat] = useState<{ k: number; by: string; points: number } | null>(null);
-  const [table, setTable] = useState(false);
   const later = useLater();
   const contractName = (c: Contract) => (isTrump(c) ? t('arcade.king.trumpOf', { suit: t(`arcade.kit.suit${c}`) }) : t(`arcade.king.c_${c}`));
 
@@ -204,24 +203,6 @@ export function KingView({ session, me, playing, offset, act, pending, onLeave, 
       ),
     }];
   }));
-  const history = (
-    <View>
-      <View style={styles.line}>
-        <View style={styles.first}><Text variant="captionStrong" tone="secondary">{t('arcade.king.contract')}</Text></View>
-        {v.seats.map((id) => <Text key={id} variant="captionStrong" numberOfLines={1} style={styles.num}>{name(id)}</Text>)}
-      </View>
-      {v.history.map((h, i) => (
-        <View key={i} style={styles.line}>
-          <View style={styles.first}><ContractMark contract={h.contract} size={24} /><Text variant="caption" numberOfLines={1} style={{ flex: 1 }}>{contractName(h.contract)}</Text></View>
-          {h.gains.map((x, k) => <Text key={k} variant="body" style={[styles.num, { fontSize: 14, color: x < 0 ? colors.danger : x > 0 ? colors.success : colors.textMuted, textDecorationLine: v.seats[k] === h.by ? 'underline' : 'none' }]}>{signed(x)}</Text>)}
-        </View>
-      ))}
-      <View style={[styles.line, { borderBottomWidth: 0, minHeight: 42 }]}>
-        <View style={styles.first}><Text variant="bodyStrong">{t('arcade.king.total')}</Text></View>
-        {v.seats.map((id) => <Text key={id} variant="bodyStrong" style={[styles.num, { color: v.points[id] === best ? colors.primaryInk : colors.text }]}>{signed(v.points[id]!)}</Text>)}
-      </View>
-    </View>
-  );
   const contract = board.contract;
   const left = (c: Contract) => (isTrump(c) || v.plan === 2 ? 0 : 2 - v.history.filter((h) => h.contract === c).length);
 
@@ -247,12 +228,6 @@ export function KingView({ session, me, playing, offset, act, pending, onLeave, 
                   <Text variant="caption" tone="secondary" numberOfLines={1} style={{ fontSize: 11, lineHeight: 14 }}>{costLine(contract)}</Text>
                 </View>
               </View>
-            ) : null}
-            {v.history.length > 0 ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.king.scores')} onPress={() => { audio.play('tap'); setTable(true); }} style={({ pressed }) => [styles.chip, { borderColor: withAlpha(colors.text, 0.2), paddingLeft: 12, opacity: pressed ? 0.7 : 1 }]}>
-                <Icon name="list" size={18} color={colors.text} />
-                <Text variant="captionStrong">{t('arcade.king.scores')}</Text>
-              </Pressable>
             ) : null}
           </View>
         )}
@@ -313,9 +288,6 @@ export function KingView({ session, me, playing, offset, act, pending, onLeave, 
           </View>
         ) : null}
       </CardStage>
-      <Sheet visible={table} onClose={() => setTable(false)} title={t('arcade.king.scores')}>
-        <ScrollView style={{ maxHeight: 460 }}>{history}</ScrollView>
-      </Sheet>
       {kit.sheet}
     </>
   );

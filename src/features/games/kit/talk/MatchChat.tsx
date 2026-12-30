@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore } from 'zustand';
 
 import { useT, type TFunction } from '@/core/i18n';
-import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
+import { PadInLook, useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { ReportSheet } from '@/features/moderation';
 import { Text } from '@/shared/components';
 import { ChatPanel } from '@/shared/venue/ChatPanel';
@@ -23,6 +23,7 @@ import { feedAt, type FeedPlaces } from './place';
 
 const createStyles = (t: Theme) => ({
   feed: { position: 'absolute' as const },
+  strip: { alignSelf: 'flex-start' as const, maxWidth: '100%' as const, borderRadius: 6, paddingHorizontal: 6, backgroundColor: withAlpha(t.colors.background, 0.42) },
   line: { fontSize: 12.5, lineHeight: 17, color: t.colors.text, textShadowColor: withAlpha(t.colors.background, 0.95), textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
   tag: { fontSize: 9.5, lineHeight: 17, letterSpacing: 0.4 },
 });
@@ -102,7 +103,7 @@ export function MatchChat({ roomId, me, desk, place, version }: { roomId: string
             {fresh.map((m) => {
               const who = circle(t, m.note);
               return (
-                <Text key={m.id} variant="caption" numberOfLines={1} style={styles.line}>
+                <Text key={m.id} variant="caption" numberOfLines={1} style={[styles.line, styles.strip]}>
                   {who || talk?.judged ? <Text variant="captionStrong" style={[styles.line, styles.tag, { color: who ? colors.success : colors.warning }]}>{who ?? t('games.talk.all')}{'  '}</Text> : null}
                   <Text variant="captionStrong" style={[styles.line, { color: colors.primaryInk }]}>{m.mine ? t('games.results.you') : personName(m.user)}{'  '}</Text>
                   {m.body}
@@ -113,12 +114,14 @@ export function MatchChat({ roomId, me, desk, place, version }: { roomId: string
         </Animated.View>
       ) : null}
       {box ? (
-        <ChatPanel
-          inline visible={open} onClose={close} title={t('games.talk.title')} meId={me ?? ''} canModerate={false} writer={writer} notice={noticeOf(t, talk)}
-          messages={(lines ?? []).map((m) => ({ id: String(m.id), userId: m.userId, body: m.body, createdAt: m.createdAt }))} players={people}
-          layout={hudLayout(box.w, box.h, insets)} onDelete={() => {}} onPerson={(id) => { if (id !== me) desk.person((lines ?? []).find((m) => m.userId === id)?.user ?? id); }}
-          onReport={(id) => { close(); setReport(id); }}
-        />
+        <PadInLook>
+          <ChatPanel
+            inline visible={open} onClose={close} title={t('games.talk.title')} meId={me ?? ''} canModerate={false} writer={writer} notice={noticeOf(t, talk)}
+            messages={(lines ?? []).map((m) => ({ id: String(m.id), userId: m.userId, body: m.body, createdAt: m.createdAt }))} players={people}
+            layout={hudLayout(box.w, box.h, insets)} onDelete={() => {}} onPerson={(id) => { if (id !== me) desk.person((lines ?? []).find((m) => m.userId === id)?.user ?? id); }}
+            onReport={(id) => { close(); setReport(id); }}
+          />
+        </PadInLook>
       ) : null}
       {report ? <ReportSheet visible onClose={() => setReport(null)} targetKind="user" targetId={report} /> : null}
     </View>

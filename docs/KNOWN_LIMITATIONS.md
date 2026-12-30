@@ -44,6 +44,7 @@ Honest list of what is not done, not verified, or deliberately limited. Keep it 
 - Posts (`docs/SOCIAL-POSTS.md`): the migration, storage policies and upload path were verified only on a local Postgres and with unit tests, not against the live project or on a phone.
 - Posts: files that belong to nothing are deleted once a day by `server-jobs` (`docs/SERVER-JOBS.md`); not proven on the live project yet.
 - Liquid Glass (`docs/LIQUID-GLASS.md`): the native iOS 26+ glass and Android were never run in this project's sessions (only a web build); 3D rooms and HUD buttons are deliberately not glass; Android blur is experimental and off by default.
+- Scoreboards, chat, cards and gifts during a match (`docs/MATCH-TALK.md`): tried on emulated phones only; the keyboard over a match on its side was not seen on a real one.
 
 ## Pre-existing
 - Android builds of our own: the black bodies and the closing 3D screens are solved (2026-12-29, `src/core/packs/bundledFile.ts`, code shrinking off): on the emulator all 16 places open and skin has its colour. Not tried on a real phone.

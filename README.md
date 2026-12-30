@@ -84,6 +84,7 @@ client if it detects one). See [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md) 
 - [MODULES.md](MODULES.md): module system, manifests, registry API, the modules
 - [DEVELOPMENT.md](DEVELOPMENT.md): workflow, conventions, **how to add a new feature module**
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): merge → Supabase migrations → Expo update pipeline (GitHub Actions) and its one-time setup
+- [docs/MATCH-TALK.md](docs/MATCH-TALK.md): scoreboards, written chat, person cards and rows of gifts during a match
 - [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md): what is not built or not verified
 - [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md): state and history of the project (Turkish); [RULES.md](RULES.md): permanent rules
 - [CLAUDE.md](CLAUDE.md): context for Claude Code sessions (public project facts, rules, how things are deployed)

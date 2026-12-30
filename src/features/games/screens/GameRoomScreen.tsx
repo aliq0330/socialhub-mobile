@@ -43,12 +43,12 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
         playing={snap?.session?.status === 'in_progress'} scores={module?.scores} chat={module?.fullScreen === true && module.talk !== 'own'} feed={module?.feed}
       >
         <RoomStage room={room} me={me} />
+        {me && snap ? (
+          <GameLookProvider look={gameLook(snap.room.gameId)}>
+            <VoiceDock low={snap.room.status === 'waiting'} roomId={roomId} me={me} here={open && snap.me?.status === 'joined'} faces={faces} stamp={`${snap.room.status}:${snap.session?.id ?? ''}:${faces.map((f) => f.id).join()}`} />
+          </GameLookProvider>
+        ) : null}
       </MatchDesk>
-      {me && snap ? (
-        <GameLookProvider look={gameLook(snap.room.gameId)}>
-          <VoiceDock low={snap.room.status === 'waiting'} roomId={roomId} me={me} here={open && snap.me?.status === 'joined'} faces={faces} stamp={`${snap.room.status}:${snap.session?.id ?? ''}:${faces.map((f) => f.id).join()}`} />
-        </GameLookProvider>
-      ) : null}
     </>
   );
 }

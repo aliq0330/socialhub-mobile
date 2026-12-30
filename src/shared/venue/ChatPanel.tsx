@@ -23,6 +23,7 @@ const createStyles = (t: Theme) => {
     below: { right: 0, borderTopLeftRadius: 26, borderTopRightRadius: 26, borderTopWidth: 1.3 },
     beside: { top: 0, borderTopRightRadius: 26, borderBottomRightRadius: 26, borderRightWidth: 1.3 },
     /** In the flow of the keyboard's own root, so it ends where the keyboard begins. */
+    column: { height: '100%' as const },
     standing: { position: 'relative' as const, flexShrink: 1 },
     over: { justifyContent: 'flex-end' as const },
     head: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 8 },
@@ -110,6 +111,8 @@ function Panel({ onClose, messages, players, meId, canModerate, writer, onDelete
         styles.panel, { paddingLeft: beside ? insets.left + EDGE : EDGE + 2, paddingRight: EDGE + (beside ? 0 : 2), paddingBottom: inline && keyboard ? 8 : Math.max(insets.bottom, 12) + (beside ? 0 : 4) },
         beside ? [styles.beside, { width: layout.chatWidth!, paddingTop: Math.max(insets.top, 6) }] : [styles.below, { height: layout.chatHeight }],
         inline && styles.standing,
+        // A column over the whole height, however few lines there are; the keyboard pushes it together.
+        inline && beside && styles.column,
       ]}
       accessibilityViewIsModal={false}
     >

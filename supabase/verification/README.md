@@ -56,3 +56,6 @@ Storage objects cannot be deleted with SQL (`storage.protect_delete`), so tests 
 ## Table server (20270204000000)
 `local_game_tables.mjs <db>`: who may call the `table_*` functions, one judge per match, results, rollback (run it on a copy: it rolls the migration back and applies it again).
 Whole matches against the real Worker: `tools/games/table-live.mjs` (docs/TABLE-SERVER.md). `psql.mjs` is the shared psql session of these tools.
+
+## Chat and gifts of a match (20270311000000)
+`local_match_talk.py`: who may read a line in a game with teams or secrets, closed writing, rows of gifts, coins taken once, rights, rollback. On screens: `tools/live/match-talk.mjs`.
