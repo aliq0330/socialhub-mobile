@@ -53,10 +53,10 @@ try {
   const fresh = await app.person('Deniz', LOOKS[1]);
   const first = [['first', '/', 9000], ['firstgames', '/games'], ['firstfriends', '/friends']].filter(([n]) => !only || only.split(',').includes(n));
   const half = (l, i) => l.filter((_, n) => n % 2 === i);
-  // a match has its own colours in both themes, and drawing 3D without a graphics card is slow: two phones, one theme
+  // a match has its own colours in both themes, and drawing 3D without a graphics card is slow: two phones, one theme, people of their own (the theme is kept with the account)
   const matches = PAGES.filter(([n]) => n.startsWith('p_'));
   const pages = PAGES.filter(([n]) => !n.startsWith('p_'));
-  const parts = [[a, 'dark', half(pages, 0)], [a, 'dark', half(pages, 1)], [b, 'light', half(pages, 0)], [b, 'light', half(pages, 1)], [fresh, 'light', first], [a, 'dark', half(matches, 0)], [b, 'dark', half(matches, 1)]];
+  const parts = [[a, 'dark', half(pages, 0)], [a, 'dark', half(pages, 1)], [b, 'light', half(pages, 0)], [b, 'light', half(pages, 1)], [fresh, 'light', first], [c, 'dark', half(matches, 0)], [d, 'dark', half(matches, 1)]];
   await Promise.all(parts.filter(([, , l]) => l.length).map(([u, th, l]) => run(u, th, l)));
 } finally {
   await app.stop();

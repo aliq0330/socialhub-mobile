@@ -7,7 +7,7 @@ export default {
     avatar: 'Make your avatar',
     avatarText: 'Choose your face, hair and clothes',
     game: 'Play a game',
-    gameText: 'Pick one, an opponent is found for you',
+    gameText: 'We find you an opponent',
     friend: 'Add a friend',
     friendText: 'Search by name, send a request, play together',
   },

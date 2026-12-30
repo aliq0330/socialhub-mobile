@@ -7,7 +7,7 @@ export default {
     avatar: 'Avatarını yap',
     avatarText: 'Yüzünü, saçını ve kıyafetini seç',
     game: 'Bir oyun oyna',
-    gameText: 'Hemen bir oyun seç, rakip kendiliğinden bulunur',
+    gameText: 'Rakip kendiliğinden bulunur',
     friend: 'Arkadaşını ekle',
     friendText: 'Adıyla ara, istek gönder, birlikte oynayın',
   },
