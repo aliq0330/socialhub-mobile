@@ -2653,6 +2653,14 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Denetim:** `local_hockey_chips.py` (20 denetim).
 - **Durum:** `LOCAL_SQL_VERIFIED`. Canlıda birleştirmeyle uygulanır.
 
+## 10ic. On oyunun incelemesi: sekiz arena oyunu, Racing, Rüzgâr Kuryeleri (2026-12-30, dal `claude/gifted-keller-gqfdvh`, sahibin isteği: "bu on oyunu komple incele ... suanki durumlarını bana bı söyle 10 uzerinden kaç")
+- **Yalnız inceleme; oyun kodu değişmedi.** Web derlemesi masaüstü Chromium'da (yazılım WebGL) bilgisayara karşı açıldı, klavyeyle oynandı; arena oyunları yan ve dik, dördü 667x375'te de. Puanlar bir değerlendirmedir, ölçüm değildir.
+- **Puanlar:** Hırsız Polis 8,5 · Balon Savaşı 8 · Rüzgâr Kuryeleri 8 · Körebe 8 · Ejderha Geçidi 8 · Yakan Top 7,5 · Racing 7 · Dev Top 6,5 · Hangisi Sahte? 6,5 · Gemideki Hain 6.
+- **Ölçülen denge (yalnız bilgisayar oyuncuları):** Gemideki Hain'de hain 120 maçın 4'ünü kazandı (kolay 2/40, orta 2/40, zor 0/40). Hangisi Sahte? 42 maçın 25'ini arayanlar aldı. Balon Savaşı orta: raunt 36 sn, ilk balon 3. saniyede, raunt başına 25 patlama.
+- **Görülen kusurlar:** Gemideki Hain: oyuncu alçak duvarın arkasında kayboluyor, görev çubuğu kişileri örtüyor. Dev Top: oyuncu ve uzaktaki top çok küçük, ıslak zeminde dikey çizgiler, dik ekranda takım kartı düğmelerin üstünde. Hangisi Sahte?: eşyayken kamera eşyaya yapışıyor, köşede duvar yarım ekranı kaplıyor. Yakan Top: ipucu yazısı ve üst şerit rakiplerin üstünde. Racing: tek başına rakip yok (1/1), müzik ve titreşim yok, direksiyon yalnız iki düğme.
+- **Testler (çalıştırıldı):** on oyunun ve arena takımının testleri 378/378.
+- **Doğrulanmadı:** telefon (hız, ısınma, dokunuş, ses), gerçek kişilerle çevrim içi maç, maç sonu ekranları. Düzeltmeler sahibin onayını bekliyor.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-29 (yüz altmış üçüncü kayıt)
 - **Görev:** Hava Hokeyi'nin çiplerinin tamamen kaldırılması (bölüm 10ib).
