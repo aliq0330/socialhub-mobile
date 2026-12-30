@@ -83,6 +83,7 @@
         }
       ],
       "expo-video",
+      ["expo-sensors", { "motionPermission": "Catpa feels how you hold the phone when you choose to steer a racing car by turning it." }],
       "expo-image",
       [
         "expo-notifications",

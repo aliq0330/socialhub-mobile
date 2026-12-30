@@ -27,6 +27,9 @@ computer; also alone against the computer. Added 2026-12-24 at the owner's reque
 It runs on the arena server like Körebe (`docs/ARENA.md`); the server decides everything, the phone only guesses its own movement. The kit learnt two things for it: people have a height, and things (ball, cars)
 are smoothed like people (`Place`, `things` in `kit/arena/party.ts`).
 
+## Camera (2026-12-30)
+Nearer than before and with less widening at speed (`view/scene.ts`), the slider of the kit moves it. The wet ground has no stripes any more (`view/street.ts`), one's own ring is larger.
+
 ## Look and speed
 - The street is one mesh of 29,000 triangles with one picture of light worked out beforehand in Blender; 4 MB with everything. No shadow maps: the ball, the people and the glow of the seams come from formulas.
 - **Wet ground.** On good phones (quality High, or Auto on a strong phone) the street is drawn once more upside down into a small picture, every second time. All others get streaks worked out from the

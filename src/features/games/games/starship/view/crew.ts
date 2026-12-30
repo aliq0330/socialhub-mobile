@@ -4,6 +4,7 @@ import { createRigFor, type CreatorAvatarRig } from '@/features/avatar';
 import { clipPace, type AvatarCreatorConfig } from '@/features/avatar/public';
 
 import { Turner } from '../../../kit/stage/soft';
+import { thinOf } from '../../../kit/stage/crewLooks';
 import { thinFigure } from '../../../kit/stage/thin';
 import { spotTexture } from '../../../kit/stage/studio';
 import { SEAT_COLORS } from '../skins';
@@ -81,7 +82,7 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
     rig.root.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const mat = mesh.material as THREE.MeshStandardMaterial; if (mat.color && !m.paint.has(mat)) m.paint.set(mat, mat.color.clone()); });
     scene.add(rig.root);
     rig.root.updateMatrixWorld(true);
-    m.thin = thinFigure(rig.root, 0.026, 0.012);
+    m.thin = thinFigure(rig.root, ...thinOf(quality.detail));
     rig.play('Idle'); // i18n-ignore: clip name
     rig.update(0.01 + i * 0.37, 0);
     m.rig = rig;
@@ -90,9 +91,7 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
   const first = build(mine >= 0 ? mine : 0);
   const all = (async () => {
     await first;
-    const most = quality.detail < 1 ? 4 : configs.length;
-    let n = 1;
-    for (let i = 0; i < configs.length && n < most && !closed; i += 1) if (i !== (mine >= 0 ? mine : 0)) { await build(i); n += 1; await new Promise((r) => setTimeout(r, 16)); }
+    for (let i = 0; i < configs.length && !closed; i += 1) if (i !== (mine >= 0 ? mine : 0)) { await build(i); await new Promise((r) => setTimeout(r, 16)); }
   })();
 
   const cold = new THREE.Color(0.55, 1.0, 1.55);
@@ -131,8 +130,8 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
         rig.root.position.set(s.x, s.y ?? 0, s.z);
         m.turn.step(s.r, s.speed, dt);
         if (s.as === 'ice') rig.root.rotation.set(0, s.r, 0); else rig.root.rotation.set(m.turn.pitch, m.turn.yaw, m.turn.lean, 'YXZ'); // i18n-ignore: order of the axes
-        // on an old phone only one's own figure is whole when the camera comes close
-        m.thin?.show(!near || (quality.detail < 0.7 && i !== mine));
+        // when the camera comes close: whole figures; on an old phone only one's own, else four or five
+        m.thin?.show(!near || (i !== mine && (quality.detail < 0.7 || i > (quality.detail < 1 ? 3 : 4))));
         const frozen = s.as === 'ice';
         if (frozen) {
           m.ice.position.set(s.x, 0, s.z); m.ice.rotation.y = s.r;

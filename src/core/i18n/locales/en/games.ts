@@ -1427,11 +1427,6 @@ export default {
       hard: 'Hard',
       you: 'You',
       onTheWay: 'On the way',
-      name_0: 'Rüzgâr',
-      name_1: 'Defne',
-      name_2: 'Atlas',
-      name_3: 'Mira',
-      name_4: 'Tuna',
     },
     drive: {
       title: 'Driving settings',

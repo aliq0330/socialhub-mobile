@@ -6,6 +6,7 @@ import type { AvatarCreatorConfig } from '@/features/avatar/public';
 import { loadClips, loadModel, packed } from '../../../kit/stage/assets';
 import { clipsFor, createMover, type Mover } from '../../../kit/stage/mover';
 import { Turner, ease, gait } from '../../../kit/stage/soft';
+import { thinOf } from '../../../kit/stage/crewLooks';
 import { thinFigure } from '../../../kit/stage/thin';
 import { SEAT_COLORS } from '../skins';
 
@@ -68,7 +69,7 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
     return { rig: null, mover: null, thin: null, config, paint: new Map(), stand, ring, rest: 0, tone: new THREE.Color(), turn: new Turner(), pace: {}, hips: 1, up: 0, land: 0, hop: 0, down: 0, back: 0, shove: 0, pushed: false, thrown: false };
   });
 
-  /** One avatar after the other, one's own first; on a weak phone only some, the others stay spirits. */
+  /** One avatar after the other, one's own first. Everybody comes as themselves, on a weak phone with fewer triangles. */
   const build = async (i: number): Promise<void> => {
     const m = men[i]!;
     const [rig, { list, from }] = await Promise.all([createRigFor(m.config).catch(() => null), moves]);
@@ -86,7 +87,7 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
     scene.add(rig.root);
     rig.root.updateMatrixWorld(true);
     // the player's own back is always the closest thing on the picture
-    m.thin = i === mine ? thinFigure(rig.root, 0.018, 0.009) : thinFigure(rig.root, 0.026, 0.012);
+    m.thin = i === mine ? thinFigure(rig.root, 0.018, 0.009) : thinFigure(rig.root, ...thinOf(quality.detail));
     const book = books.get(rig.sex) ?? clipsFor(list, from, m.hips, rig.sex === 'female');
     books.set(rig.sex, book);
     const tall = rig.height() / 1.9;
@@ -100,9 +101,7 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
   const first = build(mine >= 0 ? mine : 0);
   const all = (async () => {
     await first;
-    const most = quality.detail < 1 ? 4 : configs.length;
-    let n = 1;
-    for (let i = 0; i < configs.length && n < most && !closed; i += 1) if (i !== (mine >= 0 ? mine : 0)) { await build(i); n += 1; await new Promise((r) => setTimeout(r, 16)); }
+    for (let i = 0; i < configs.length && !closed; i += 1) if (i !== (mine >= 0 ? mine : 0)) { await build(i); await new Promise((r) => setTimeout(r, 16)); }
   })();
 
   /** What the whole body does: leap, glide, thrown, falling, landing. The feet have it for the rest of the time. */

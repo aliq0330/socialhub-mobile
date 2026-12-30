@@ -23,6 +23,12 @@ All numbers: `TIME`, `SPEED`, `REACH`, `POINTS` in `games/hideseek/engine/sim.ts
 
 The radar draws whoever is outside the picture as a red arrow on the ground around the player, pointing to them.
 
+## While the others hide, and after being caught (2026-12-30)
+- **The tour:** while the things hide, the seekers are shown four real rooms (`TOUR`, `tourOf` in the engine) as they are without fakes; whoever remembers them finds more. No real place of a player is sent.
+- **The rattle:** a thing that was caught may make a real thing near a seeker clatter (button "Şaşırt", every nine seconds): the caught still play.
+- A thing sees itself from further away and higher, and the camera turns to the roomiest side. Between computers the seekers won 9 (easy), 14 (medium) and 16 (hard) of 24 matches before
+  the last small change of their doubt.
+
 ## The camera and the hands
 - The left thumb walks, the right one looks: a finger on the free part of the picture turns it (`orbit.drag` in `view/scene.ts`; speed and distance in the settings). Where the player looks travels with every input as a
   fourth number (whole degrees, `Man.a`): the seeker's hand and torch follow it, and a hider copies what they look at.

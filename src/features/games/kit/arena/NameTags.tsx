@@ -18,7 +18,7 @@ export interface NameTag { text: string; color: string; /** Another ground for t
 /** Where the names are. The scene gives the places of the heads to `put` once per picture. */
 export function useNameTags(tags: readonly (NameTag | null)[], space: { w: number; h: number; top: number; first: number }) {
   const places = useSharedValue<number[]>([]);
-  const keep = useMemo(createTagKeeper, []);
+  const keep = useMemo(() => createTagKeeper(), []);
   const room = useRef<TagSpace>({ ...space, wide: [] });
   room.current = { ...space, wide: tags.map((n) => (n ? tagWidth(n.text) : 0)) };
   const put = useCallback((heads: readonly number[]) => { places.value = keep(heads, room.current); }, [places, keep]);

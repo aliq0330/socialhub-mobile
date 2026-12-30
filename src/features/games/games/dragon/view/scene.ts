@@ -5,6 +5,7 @@ import type { AvatarCreatorConfig } from '@/features/avatar/public';
 import { zoom as farther } from '../../../kit/arena/zoom';
 import type { Input } from '../../../kit/arena/types';
 import type { PartyScene } from '../../../kit/arena/useParty';
+import { crewLooks } from '../../../kit/stage/crewLooks';
 import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import type { StageScene } from '../../../kit/stage/Stage3D';
@@ -65,7 +66,7 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
 
   const bridge = createBridge(rows, pick(GLASSES, style.glass), volcano.heat, quality, style.motion);
   scene.add(bridge.group);
-  const people = createPeople(scene, style.crew, style.mine, quality, pick(RINGS, style.ring));
+  const people = createPeople(scene, crewLooks(style.crew, quality.detail), style.mine, quality, pick(RINGS, style.ring));
   const shadows = createShadows(TAGS + 2, 0.6);
   shadows.mesh.renderOrder = 2;
   scene.add(shadows.mesh);

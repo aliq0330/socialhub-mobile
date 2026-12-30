@@ -2,9 +2,18 @@ import { useEffect, type ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
+/** A card in the middle of an upright screen is read before the hint under it: until when, and who wants to know (`arena/useCoach.tsx`). */
+export const cardUp = { until: 0, told: new Set<() => void>() };
+const CARD_MS = 900;
+
 /** Springs in when it appears (or when `k` changes); with `hold` it goes away again after that many ms. */
 export function Pop({ children, k, hold, delay = 0, still, style }: { children: ReactNode; k?: string | number; hold?: number; delay?: number; still?: boolean; style?: StyleProp<ViewStyle> }) {
   const s = useSharedValue(still ? 1 : 0);
+  useEffect(() => {
+    if (hold === undefined || hold < CARD_MS) return;
+    cardUp.until = Date.now() + delay + hold + 220;
+    for (const f of cardUp.told) f();
+  }, [k, hold, delay]);
   useEffect(() => {
     if (still) {
       s.value = 1;

@@ -72,7 +72,10 @@ const createStyles = (t: Theme) => ({
 const BOTS = ['bot1', 'bot2', 'bot3', 'bot4', 'bot5', 'bot6', 'bot7', 'bot8'] as const;
 
 /** What the first match teaches. */
-const COACH: readonly CoachStep[] = [{ key: 'walk', done: pushed, hold: 1200 }, { key: 'use', done: (i, b) => i[3] !== b?.[3] && i[3]! >> 2 === SAY.open }, told('report'), told('map')];
+const COACH: readonly CoachStep[] = [{ key: 'walk', done: pushed, hold: 1200 }, { key: 'use', done: (i, b) => says(SAY.open)(i, b) }, told('report'), told('map')];
+const says = (word: number) => (i: readonly number[], b: readonly number[] | null): boolean => i[3] !== b?.[3] && i[3]! >> 2 === word;
+/** The traitor learns another trade. */
+const TRAITOR: readonly CoachStep[] = [{ key: 'walk', done: pushed, hold: 1200 }, { key: 'freeze', done: says(SAY.freeze) }, { key: 'vent', done: says(SAY.vent) }, told('sabotage')];
 
 /** Stick, the held button and the words. Every word stays long enough in the stream of inputs to reach the server. */
 function useControls(on: boolean) {
@@ -172,7 +175,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
 
   const tags = useMemo(() => Array.from({ length: seats }, (_, i) => { const bad = hud.game !== null && (hud.game.mates.includes(i) || (hud.game.role === 1 && i === seat)); return { text: name(i), color: bad ? colors.background : i === seat ? colors.text : SEAT_COLORS[i % 8]!, ground: bad ? colors.danger : undefined }; }), [seats, name, seat, colors, hud.game]);
   const names = useNameTags(tags, { w: win.width, h: win.height, top: insets.top + 52, first: seat });
-  const coach = useCoach('starship', local && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + 176);
+  const coach = useCoach('starship', local && !fitting && hud.game?.ph === 'play' && options.hints, hud.game?.role === 1 ? TRAITOR : COACH, insets.top + 176, 10, hud.game?.role === 1 ? '.traitor' : '');
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<StarshipScene | null>(null);
   const live = useRef<SimView | null>(null);
@@ -264,7 +267,9 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
   const side = Math.max(insets.left, insets.right, 14);
   const panel = !!own && play && g.at >= 0 && g.at !== PANEL.monitor;
   const useIcon: IconName = g ? (g.use === 200 ? 'megaphone' : g.use >= 0 ? JOB_ICONS[kindOf(g.use)] ?? 'construct' : 'hand-left') : 'hand-left';
-  const useText = g ? (g.use === 200 ? t('arcade.starship.alarm') : g.use >= 0 ? t(g.use >= PANEL.lights && g.use < PANEL.monitor ? 'arcade.starship.repair' : g.use === PANEL.monitor ? 'arcade.starship.look' : 'arcade.starship.work') : t('arcade.starship.use')) : '';
+  /** The table cannot be called again at once: the button counts. */
+  const calling = !!g && g.use === 200 && g.callIn > 0;
+  const useText = g ? (g.use === 200 ? (calling ? t('arcade.starship.alarmIn', { n: g.callIn }) : t('arcade.starship.alarm')) : g.use >= 0 ? t(g.use >= PANEL.lights && g.use < PANEL.monitor ? 'arcade.starship.repair' : g.use === PANEL.monitor ? 'arcade.starship.look' : 'arcade.starship.work') : t('arcade.starship.use')) : '';
   const tap = (word: number) => (down: boolean) => { if (down) press(word); };
   const away = trying === 'pod' || trying === 'space';
   const buttons = !!own && play && !over && !away ? (
@@ -279,7 +284,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
         {!dead ? <HoldButton icon="notifications" label={t('arcade.starship.report')} name={t('arcade.starship.reportName')} size={{ w: u, h: u }} color={g.report ? colors.warning : colors.surfaceRaised} ink={g.report ? colors.background : colors.textMuted} dim={!g.report} onChange={tap(SAY.report)} /> : null}
         {traitor && !dead
           ? <HoldButton icon="snow" label={g.coldLeft > 0 ? String(g.coldLeft) : t('arcade.starship.freeze')} name={t('arcade.starship.freezeName')} size={{ w: Math.round(u * 1.28), h: Math.round(u * 1.28) }} color={g.prey && g.coldLeft === 0 ? colors.info : colors.surfaceRaised} ink={g.prey && g.coldLeft === 0 ? colors.background : colors.info} fill={g.coldLeft > 0 ? g.cold / 8 : undefined} dim={!g.prey || g.coldLeft > 0} onChange={tap(SAY.freeze)} />
-          : <HoldButton icon={useIcon} label={useText} name={useText} size={{ w: Math.round(u * 1.28), h: Math.round(u * 1.28) }} color={g.use >= 0 ? (g.use === 200 ? colors.danger : colors.primary) : colors.surfaceRaised} ink={g.use >= 0 ? (g.use === 200 ? colors.background : colors.onPrimary) : colors.textMuted} dim={g.use < 0} onChange={(d) => { if (d) doIt(); }} />}
+          : <HoldButton icon={useIcon} label={useText} name={useText} size={{ w: Math.round(u * 1.28), h: Math.round(u * 1.28) }} color={g.use >= 0 && !calling ? (g.use === 200 ? colors.danger : colors.primary) : colors.surfaceRaised} ink={g.use >= 0 && !calling ? (g.use === 200 ? colors.background : colors.onPrimary) : colors.textMuted} dim={g.use < 0 || calling} onChange={(d) => { if (d) doIt(); }} />}
       </View>
       {traitor && !dead && g.use >= 0 ? <HoldButton icon={useIcon} label={useText} name={useText} size={{ w: u * 2 + 10, h: Math.round(u * 0.74) }} color={colors.surfaceRaised} ink={colors.text} onChange={(d) => { if (d) doIt(); }} /> : null}
     </View>

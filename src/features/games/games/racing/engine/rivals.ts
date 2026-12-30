@@ -20,6 +20,9 @@ const PACE: Readonly<Record<Exclude<RivalLevel, 'off'>, { from: number; to: numb
   hard: { from: 1.0, to: 1.14, nitro: 1, pull: 0.04 },
 };
 export const RIVALS = { most: 5, few: 3 } as const;
+/** People's names are the same in every language. */
+export const RIVAL_NAMES = ['Rüzgâr', 'Defne', 'Atlas', 'Mira', 'Tuna'] as const; // i18n-ignore: people's names
+export const rivalName = (id: string): string => RIVAL_NAMES[Number(id.slice(5)) % RIVAL_NAMES.length] ?? id;
 export const isRival = (id: string): boolean => id.startsWith('rival');
 
 /** Who stands on the grid: the player starts from the last place, everybody else in front. */

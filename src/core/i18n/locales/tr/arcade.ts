@@ -2263,7 +2263,7 @@ export default {
     },
   },
   starship: {
-    coach: { walk: 'Sol çubukla gemide yürü', use: 'Işıklı görev yerine git, Kullan düğmesine dokun', report: 'Donmuş birini görürsen Bildir düğmesine dokun', map: 'Haritada görevlerin ve odalar yazar' },
+    coach: { walk: 'Sol çubukla gemide yürü', use: 'Işıklı görev yerine git, Kullan düğmesine dokun', report: 'Donmuş birini görürsen Bildir düğmesine dokun', map: 'Haritada görevlerin ve odalar yazar', freeze: 'Yalnız kalan birine yaklaş, Dondur düğmesine dokun', vent: 'Kapaktan gir, başka bir odadan çık', sabotage: 'Boz düğmesi ışıkları söndürür, kapıları kilitler' },
     title: 'Gemideki Hain',
     meeting: 'Toplantı',
     crew: 'Mürettebat',
@@ -2294,6 +2294,7 @@ export default {
     work: 'Çalış',
     repair: 'Onar',
     look: 'Bak',
+    alarmIn: 'Alarm {{n}} sn',
     alarm: 'Alarm',
     report: 'Bildir',
     reportName: 'Donan birini haber ver',

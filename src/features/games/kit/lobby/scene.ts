@@ -96,7 +96,7 @@ export async function buildLobby(
   let busy = false;
   /** Dressing whoever is in the room now. */
   let dressing: Promise<void> = Promise.resolve();
-  const whole = quality.detail < 1 ? 5 : MOST;
+  const whole = quality.detail < 0.7 ? 5 : MOST;
 
   const undress = (f: Figure) => { if (!f.rig) return; scene.remove(f.rig.root); f.rig.dispose(); f.rig = null; f.paint.clear(); f.clip = ''; };
   /** One avatar after the other, one's own first. */

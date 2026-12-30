@@ -2,6 +2,7 @@
   "CFBundleDisplayName": "Catpa",
   "NSPhotoLibraryUsageDescription": "Catpa, profil ve kapak fotoğrafı seçebilmeniz ve sohbette fotoğraf gönderebilmeniz için fotoğraflarınızı gösterir.",
   "NSMicrophoneUsageDescription": "Catpa, bir odada diğer oyuncularla konuştuğunuzda ve sesli mesaj kaydettiğinizde mikrofonu kullanır.",
+  "NSMotionUsageDescription": "Catpa, yarış arabasını telefonu çevirerek sürmeyi seçtiğinizde telefonu nasıl tuttuğunuzu algılar.",
   "NSCameraUsageDescription": "Catpa, bir gönderi veya sohbet için fotoğraf ya da video çektiğinizde kamerayı kullanır.",
   "NSLocationWhenInUseUsageDescription": "Catpa, konumunuzu yalnızca onu bir sohbete gönderdiğinizde ister."
 }

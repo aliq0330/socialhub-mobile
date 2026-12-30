@@ -4,6 +4,7 @@ import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
 import type { PartyScene } from '../../../kit/arena/useParty';
 import type { Input } from '../../../kit/arena/types';
+import { crewLooks } from '../../../kit/stage/crewLooks';
 import { createConfetti } from '../../../kit/stage/confetti';
 import type { StageScene } from '../../../kit/stage/Stage3D';
 import { zoom } from '../../../kit/arena/zoom';
@@ -60,7 +61,7 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
   scene.add(key);
 
   const seats = style.crew.length;
-  const crew = createCrew(scene, style.crew, style.mine, quality, { ice: style.ice, ring: style.ring });
+  const crew = createCrew(scene, crewLooks(style.crew, quality.detail), style.mine, quality, { ice: style.ice, ring: style.ring });
   await together(crew.first, Promise.all([crew.all, inSteps(warmWays())]));
   const shadows = createShadows(seats, 0.6);
   scene.add(shadows.mesh);

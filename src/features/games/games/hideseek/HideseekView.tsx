@@ -150,7 +150,7 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
   const out = !!g && seat >= 0 && g.dead[seat] === 1;
   const controls = useControls(seat !== -1 && hud.status === 'play');
 
-  const coach = useCoach('hideseek', session.id === 'local' && !fitting && ((hud.game?.ph === 'hide' && mySide === 0) || hud.game?.ph === 'seek') && !out && options.hints, COACH, insets.top + 130, 84);
+  const coach = useCoach('hideseek', session.id === 'local' && !fitting && ((hud.game?.ph === 'hide' && mySide === 0) || hud.game?.ph === 'seek') && !out && options.hints, COACH, insets.top + 130);
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<HideScene | null>(null);
   const [call, setCall] = useState<{ k: string; text: string; line?: string; color: string; hold: number } | null>(null);
@@ -289,7 +289,7 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
         </View>
       ) : null}
       {pads && own && hider && own.form >= 0 ? (
-        <View style={[styles.spin, wide ? { bottom } : { bottom: bottom + padH + 24, justifyContent: 'space-between', paddingHorizontal: side }]} pointerEvents="box-none">
+        <View style={[styles.spin, wide ? { bottom: bottom + Math.round(u * 1.28) + 14, justifyContent: options.swap ? 'flex-start' : 'flex-end', paddingHorizontal: side } : { bottom: bottom + padH + 24, justifyContent: 'space-between', paddingHorizontal: side }]} pointerEvents="box-none">
           {(['left', 'right'] as const).map((way) => (
             <HoldButton key={way} icon={way === 'left' ? 'arrow-undo' : 'arrow-redo'} label={t('arcade.hideseek.spin')} name={t(way === 'left' ? 'arcade.hideseek.spinLeft' : 'arcade.hideseek.spinRight')}
               size={{ w: Math.round(u * 0.9), h: Math.round(u * 0.9) }} color={colors.surfaceRaised} ink={colors.text} onChange={(d) => controls.press(BTN[way], d)} />

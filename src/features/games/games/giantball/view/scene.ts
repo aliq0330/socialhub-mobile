@@ -5,6 +5,7 @@ import type { AvatarCreatorConfig } from '@/features/avatar/public';
 import { zoom } from '../../../kit/arena/zoom';
 import type { Input } from '../../../kit/arena/types';
 import type { PartyScene } from '../../../kit/arena/useParty';
+import { crewLooks } from '../../../kit/stage/crewLooks';
 import { createConfetti } from '../../../kit/stage/confetti';
 import type { FinishLook } from '../../../kit/stage/ultra';
 import type { StageScene } from '../../../kit/stage/Stage3D';
@@ -61,7 +62,7 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
   const ball = createBall(style.ball, quality.detail, street.shine, street.haze);
   scene.add(ball.group);
   const cars = await loadCars(scene, street.lightAt);
-  const players = createPlayers(scene, style.crew, style.mine, quality, { rope: style.rope, glider: style.glider, trails: style.trails });
+  const players = createPlayers(scene, crewLooks(style.crew, quality.detail), style.mine, quality, { rope: style.rope, glider: style.glider, trails: style.trails });
   await together(players.first, players.all);
   const fx = createFx(quality.detail < 1 ? 150 : 340);
   scene.add(fx.group);

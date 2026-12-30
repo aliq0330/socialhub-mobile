@@ -278,3 +278,19 @@ describe('starship: on the arena', () => {
     assert.deepEqual(lost.winners, [], 'a computer won alone: everybody else lost');
   });
 });
+
+describe('the traitor and the crew both have a chance', () => {
+  it('seven players of the computer, medium: neither side wins nearly always', () => {
+    const matches = 24;
+    let traitor = 0;
+    for (let g = 1; g <= matches; g += 1) {
+      const settings = {};
+      const s = sim.create(settings, 7, g * 77, 1);
+      const rand = rng(g);
+      const minds = s.men.map(() => ({}));
+      while (!sim.over(s) && s.k < 30 * 900) sim.step(s, s.men.map((_, i) => sim.bot(s, i, 'medium', minds[i]!, rand)));
+      if (s.won === 1) traitor += 1;
+    }
+    assert.ok(traitor >= matches * 0.2 && traitor <= matches * 0.75, `the traitor won ${traitor} of ${matches}`);
+  });
+});

@@ -2263,7 +2263,7 @@ export default {
     },
   },
   starship: {
-    coach: { walk: 'Walk through the ship with the left stick', use: 'Go to a glowing job and tap Use', report: 'If you see somebody frozen, tap Report', map: 'The map shows your jobs and the rooms' },
+    coach: { walk: 'Walk through the ship with the left stick', use: 'Go to a glowing job and tap Use', report: 'If you see somebody frozen, tap Report', map: 'The map shows your jobs and the rooms', freeze: 'Get close to somebody who is alone and tap Freeze', vent: 'Go in through a shaft and come out in another room', sabotage: 'Break puts out the lights and locks the doors' },
     title: 'Traitor on Board',
     meeting: 'Meeting',
     crew: 'Crew',
@@ -2294,6 +2294,7 @@ export default {
     work: 'Work',
     repair: 'Repair',
     look: 'Look',
+    alarmIn: 'Alarm {{n}} s',
     alarm: 'Alarm',
     report: 'Report',
     reportName: 'Report a frozen player',

@@ -29,7 +29,7 @@ import { RESOLUTIONS } from '../../../kit/options';
 import { DEFAULT_SETTINGS, type RaceResult } from '../engine/race';
 import { TRACKS } from '../engine/tracks';
 import { VEHICLES, getVehicle, statBars } from '../engine/vehicles';
-import { RIVAL_LEVELS } from '../engine/rivals';
+import { RIVAL_LEVELS, rivalName } from '../engine/rivals';
 import { TRACK_PICTURES } from '../pictures';
 import { DriveOptions } from '../components/DriveOptions';
 import { CarPicture } from '../components/CarPicture';
@@ -432,7 +432,7 @@ export function RacingScreen() {
                 <View style={styles.note}>
                   {results.map((r) => (
                     <View key={r.id} style={styles.kv}>
-                      <Text variant={r.id === 'me' ? 'bodyStrong' : 'body'}>{`${formatNumber(r.place)}  ${r.id === 'me' ? t('games.racing.rivals.you') : td(`games.racing.rivals.name_${r.id.slice(5)}`)}`}</Text>
+                      <Text variant={r.id === 'me' ? 'bodyStrong' : 'body'}>{`${formatNumber(r.place)}  ${r.id === 'me' ? t('games.racing.rivals.you') : rivalName(r.id)}`}</Text>
                       <Text variant={r.id === 'me' ? 'bodyStrong' : 'body'} tone="secondary">{r.timeMs === null ? t('games.racing.rivals.onTheWay') : formatLapTime(r.timeMs)}</Text>
                     </View>
                   ))}

@@ -32,6 +32,11 @@ for a traitor (the other traitor) and at the end. Which touches a job needs is c
 - The crew are the app's two avatars in the registered clothes; no new character model (RULES.md M.6). Each one has a colour, a ring on the floor and a name, so the colour is never the only sign.
 - What one cannot see is darkened with the real line of sight, and nobody is drawn there.
 
+## Balance and first match (2026-12-30)
+The crew has its own pace (`pace()` by the number of players), the computer's players notice and report by level, low walls open in front of one's own figure, the camera stands nearer. The
+Alarm button counts while the table cannot be called again. Crew and traitor have a first lesson of their own. Of 60 matches between computers with seven people the traitor won 57 % (easy),
+43 % (medium) and 35 % (hard); with five 80 / 65 / 40 %. `starship.test.ts` keeps the medium one between 20 and 75 %.
+
 ## Making the ship (`tools/games/starship/`)
 Python with `bpy`, `numpy`, `pillow`; everything is code, nothing is downloaded.
 ```bash
