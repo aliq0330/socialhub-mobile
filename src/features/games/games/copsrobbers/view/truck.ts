@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 
+import { CASTS } from '../../../kit/stage/castShadow';
 import { floorAt } from '../engine/town';
 import { LAP, TRUCK, placeOf, stands, type Truck } from '../engine/truck';
 
+import type { Fine } from './fine';
 import { Lump, bar } from './things';
 
 /** The gang's old truck, made of a few boxes: green cab, wooden sides, the gold that was brought home lies in it. Five draw calls. */
@@ -30,11 +32,13 @@ function body(): THREE.BufferGeometry {
   return l.geometry();
 }
 
-export function createTruck(night: boolean) {
+export function createTruck(night: boolean, fine: Fine | null = null) {
   const group = new THREE.Group();
   group.name = 'truck'; // i18n-ignore: name in the scene
   group.visible = false;
   const paint = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const sky = new THREE.Color(1, 1, 1);
+  fine?.body(paint, sky, true);
   const car = new THREE.Mesh(body(), paint);
   const wheel = new Lump().add(new THREE.CylinderGeometry(0.37, 0.37, 0.22, 14).rotateZ(Math.PI / 2), '#22252B').add(new THREE.CylinderGeometry(0.2, 0.2, 0.24, 8).rotateZ(Math.PI / 2), '#F1E3C2').add(new THREE.BoxGeometry(0.25, 0.08, 0.3), '#7D848F').geometry();
   const wheels = new THREE.InstancedMesh(wheel, paint, 4);
@@ -58,6 +62,7 @@ export function createTruck(night: boolean) {
   ground.renderOrder = 1;
   group.add(ground, car, wheels, lamps, gold);
   for (const m of [car, wheels, lamps, gold, ground]) m.frustumCulled = false;
+  if (fine) for (const m of [car, wheels, gold]) m.layers.enable(CASTS);
 
   const o = new THREE.Object3D();
   for (let i = 0; i < PILE; i += 1) { const row = Math.floor(i / 9); const n = i % 9; o.position.set(-0.45 + (n % 3) * 0.45, 0.9 + row * 0.13, -0.3 - Math.floor(n / 3) * 0.55); o.rotation.set(0, Math.sin(i * 5) * 0.35, 0); o.scale.setScalar(1.75); o.updateMatrix(); gold.setMatrixAt(i, o.matrix); }
@@ -84,7 +89,7 @@ export function createTruck(night: boolean) {
       group.position.set(x, now.y, z); group.rotation.y = now.r;
       const hum = motion ? Math.sin(time * 34) * 0.012 * shake : 0;
       car.position.y = lamps.position.y = gold.position.y = hum; car.rotation.z = lamps.rotation.z = gold.rotation.z = motion ? Math.sin(time * 27) * 0.008 * shake : 0;
-      paint.color.copy(light);
+      if (fine) sky.copy(light); else paint.color.copy(light);
       for (let i = 0; i < 4; i += 1) { o.position.set(i % 2 ? 0.72 : -0.72, 0.37, i < 2 ? 1.4 : -1.3); o.rotation.set(turn, 0, 0); o.scale.setScalar(1); o.updateMatrix(); wheels.setMatrixAt(i, o.matrix); }
       wheels.instanceMatrix.needsUpdate = true;
       gold.count = Math.min(PILE, loot);

@@ -83,6 +83,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Hırsız Polis, Ultra görüntü (2026-12-30, bölüm 10ic):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı (2026-12-30); sahibin iPhone'da denemesi (akıcılık, ısınma) ve kamera önerisine karar vermesi gerekiyor.
 - **Nikâhta dans ve imza yenilenecek (2026-12-28, bölüm 10he):** `NOT_STARTED`, yalnız araştırma yapıldı; sahibin hangi dansı istediğini seçmesi bekleniyor.
 - **Durum düzeltmesi (2026-12-28, bölüm 10ha):** aşağıda "PR açık" yazan eski kayıtlardan #15, #35, #57, #105 ve #106 GitHub'da **MERGED**; eski kayıtlar silinmedi.
 - **Nikâhta iki kişilik hareketler (2026-12-28, bölüm 10hi):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; iki telefonda bir nikâh denenmesi ve CMU koşullarının kendi sayfasından okunması gerekiyor.
@@ -2653,7 +2654,20 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Denetim:** `local_hockey_chips.py` (20 denetim).
 - **Durum:** `LOCAL_SQL_VERIFIED`. Canlıda birleştirmeyle uygulanır.
 
+## 10ic. Hırsız Polis: Ultra görüntü (2026-12-30, dal `claude/intelligent-carson-ov9g7c`, sahibin isteği: "Hepsini tek bir oyunda deneyemez miyiz")
+- **Ne yapıldı:** "realistic-scene" yöntemi (`.claude/skills/realistic-scene/`) tek oyunda, oyuncunun seçtiği yeni Ultra seviyesinde denendi: hesaplanan gökyüzü, keskin güneş gölgesi, kabartma ve kir, pencerelerin arkasında odalar, cam ve su birikintisinde sokağın yansıması, kişiler aynı ışıkta, temas karanlığı, renk. Yerleşim, hareket, süre, çarpışma değişmedi.
+- **Güneş yüksekliği** yöntemdeki 20° değil, 31°: Blender'da pişmiş ışıkla aynı kalmalı.
+- **Kamera (7. adım) uygulanmadı:** oynanışa dokunduğu için sahibe soruldu. **Hareket bulanıklığı (9. adım)** yalnız tanıtım videosu aracında (`look.cjs`, `FILM=`).
+- **Yük (bu makine):** sabit üç görünümde 58-61 → 101-104 çizim, 147-153 bin → 242-248 bin üçgen, ekran kartsız süre yaklaşık 3 kat.
+- **Durum:** `CODE_COMPLETE`, `WEB_TESTED` (akşam, öğle, gece; açık, yağmur, kar, sis). **Denenmedi:** telefon (fps, ısınma, expo-gl'de derinlik resmi).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-30 (yüz altmış dördüncü kayıt)
+- **Görev:** Hırsız Polis'e Ultra görüntü (bölüm 10ic).
+- **Önemli dosyalar:** `src/features/games/games/copsrobbers/view/{fine,fineShaders,town,scene}.ts`, `src/features/games/kit/stage/ultra.ts`, `tools/games/copsrobbers/look.cjs`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme ve kamera kararı bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz altmış üçüncü kayıt)
 - **Görev:** Hava Hokeyi'nin çiplerinin tamamen kaldırılması (bölüm 10ib).
 - **Önemli dosyalar:** `supabase/migrations/20270310000000_hockey_chips_gone.sql`, `supabase/verification/local_hockey_chips.py`, `docs/GAME-CHIPS.md`

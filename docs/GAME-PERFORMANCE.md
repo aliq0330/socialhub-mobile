@@ -23,7 +23,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 | Medium | 1.05 M | full, no polish | 0.8 | 2 / 0 |
 | Auto on a strong phone | 2.3 M | all | 1 | 4 / 0 |
 | High | the screen's own | all | 1 | 4 / 2 |
-| Ultra (only games in `ULTRA_GAMES`: Dev Top) | the screen's own | all | 1 | 0 (the finishing pass smooths) |
+| Ultra (only games in `ULTRA_GAMES`: Dev Top, Hırsız Polis) | the screen's own | all | 1 | 0 (the finishing pass smooths) |
 
 - **Simple materials** (`stage/plain.ts`): the scene's materials are changed in place to a cheap light model. Avatars keep theirs (their shader is written into the full material).
 - **Fewer draws** (`stage/still.ts`): `joinStill(root, moving)` joins what never moves; `swarm` draws only living sparks; `crowd.ts` writes only the height of the spectators.
@@ -36,6 +36,8 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 - **Ultra** (`stage/ultra.ts`, `stage/castShadow.ts`; Dev Top is the first, 2026-12-26): the scene is drawn into a picture brighter than white, then glow, edge smoothing and colours; people
   and cars throw a real shadow on the ground. Only the player chooses it, Auto never does. A phone that cannot draw such a picture, or gets a black one, shows High. A scene gets `ultra` in its
   `build` and answers with `finish`; what is mixed over the picture (nets, curtains of light) needs paler colours there, because light now adds up truly (`DEEP` in `street.ts`).
+  `FinishLook` can also ask for `contact` (darkness where things touch, half the picture's size; needs depths that can be read, else it is left out) and `grain`. Hırsız Polis: 58-61 -> 101-104 drawing calls
+  and 147-153k -> 242-248k triangles in the three fixed views, about three times the time of High on a computer without a graphics chip. No phone has been measured.
 - **Large pictures in half size on weak phones** (`core/gl/halve.ts`): `large(texture)` marks a picture without writing or faces; on simple materials, or after the phone reported short memory,
   `halveLarge` makes it half as wide and high on the graphics chip. Never cards, signs, written surfaces or faces.
 - **Ways of the computer's players** (`kit/arena/ways.ts`): `warm(goals)` works them out in small steps behind the loading screen (`inSteps`). Found while playing they stopped the picture.

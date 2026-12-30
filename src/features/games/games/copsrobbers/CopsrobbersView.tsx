@@ -214,7 +214,7 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
   const day: Day = DAYS[sky.day] ?? 'noon';
   const air: Air = AIRS[sky.air] ?? 'clear';
   const shape = [options.camera, options.guide, options.prints, options.shake, options.ring ?? 'side', day, air, motion, crew !== null, trying ?? ''].map(String).join('|');
-  const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
+  const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number; ultra?: boolean }): Promise<StageScene> => {
     const [camera, guide, prints, shake, ring] = shape.split('|');
     return buildCopsrobbers(renderer, quality, {
       crew: crew ?? [], mine: seat, ring: pick(RINGS, ring), camera: camera as 'near', alone: local, guide: guide === 'true', prints: prints === 'true', shake: shake === 'true', motion, day, air, show: trying ?? null,
