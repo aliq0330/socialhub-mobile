@@ -97,7 +97,7 @@ export async function loadSchool(quality: { reflections: boolean; detail: number
       uniform sampler2D map; uniform sampler2D light; uniform sampler2D flicker; varying vec2 u; varying vec2 l; varying vec3 c; varying vec3 w; varying vec3 n; ${TORCH}
       void main() {
         vec3 lit = texture2D(light, l).rgb * mood + texture2D(flicker, l).r * vec3(0.84, 0.97, 1.04) * flick;
-        vec3 col = texture2D(map, u).rgb * c * (lit * ${RANGE.toFixed(1)} + fill + torches(w, normalize(n)));
+        vec3 col = texture2D(map, u).rgb * c * (lit * ${(RANGE * 1.28).toFixed(1)} + fill + torches(w, normalize(n)));
         ${END}
       }`,
   });

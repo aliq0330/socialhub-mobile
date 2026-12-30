@@ -1,3 +1,4 @@
+import { ROOMS } from '../engine/school.ts';
 import { copyable, reachable, HZ, TIME, type View } from '../engine/sim.ts';
 
 /** The colours of the two sides: who hides, who seeks. */
@@ -10,6 +11,8 @@ export interface HideHud {
   left: number;
   side: (0 | 1)[]; dead: (0 | 1)[]; girl: (0 | 1)[];
   alive: number;
+  /** The room a counting seeker looks at; seconds until somebody who is out may make a noise again. */
+  tour: string | null; prank: number;
   won: View['won'];
   own: {
     side: 0 | 1; form: number;
@@ -30,6 +33,7 @@ export function digest(v: View): HideHud {
   const o = v.own;
   return {
     ph: v.ph, half: v.half, halves: v.halves, left: Math.max(0, secs(v.t)), side: v.side, dead: v.dead, girl: v.girl, won: v.won,
+    tour: ROOMS[v.tour]?.id ?? null, prank: secs(v.prank ?? 0),
     alive: v.side.filter((s, i) => s === 0 && !v.dead[i]).length,
     own: o ? {
       side: o.side, form: o.form, main: secs(o.cm), strike: secs(o.cs), radar: secs(o.cr), radarFill: Math.round((1 - Math.min(1, o.cr / TIME.radar)) * 12) / 12,

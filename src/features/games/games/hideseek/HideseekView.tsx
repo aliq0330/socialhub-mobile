@@ -3,7 +3,7 @@ import { Platform, Pressable, StatusBar, View, type LayoutChangeEvent } from 're
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type * as THREE from 'three';
 
-import { useT } from '@/core/i18n';
+import { translateDynamic, useT } from '@/core/i18n';
 import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { useMyCreatorAvatar } from '@/features/avatar';
 import { useTryingSlot } from '@/features/rewards';
@@ -148,9 +148,9 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
   const mySide = g && seat >= 0 ? g.side[seat]! : -1;
   const hider = mySide === 0;
   const out = !!g && seat >= 0 && g.dead[seat] === 1;
-  const controls = useControls(seat !== -1 && hud.status === 'play' && !out);
+  const controls = useControls(seat !== -1 && hud.status === 'play');
 
-  const coach = useCoach('hideseek', session.id === 'local' && !fitting && (hud.game?.ph === 'hide' || hud.game?.ph === 'seek') && options.hints, COACH, insets.top + 130, 84);
+  const coach = useCoach('hideseek', session.id === 'local' && !fitting && ((hud.game?.ph === 'hide' && mySide === 0) || hud.game?.ph === 'seek') && !out && options.hints, COACH, insets.top + 130, 84);
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<HideScene | null>(null);
   const [call, setCall] = useState<{ k: string; text: string; line?: string; color: string; hold: number } | null>(null);
@@ -175,6 +175,7 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
       } else if (kind === 'strike') { audio.play('shock', { volume: mine ? 1 : near(x, z) }); if (mine) feel('good'); }
       else if (kind === 'stun') { audio.play('dazed', { volume: mine ? 1 : near(x, z) * 0.6 }); if (mine) { feel('heavy'); setCall({ k: `s${k}`, text: t('arcade.hideseek.dazed'), color: colors.warning, hold: 1500 }); } }
       else if (kind === 'tap') { audio.play('bump', { volume: mine ? 0.7 : near(x, z) * 0.4, rate: 1.25 }); if (mine) feel('tap'); }
+      else if (kind === 'rattle') { audio.play('bump', { volume: mine ? 0.8 : near(x, z), rate: 0.9 }); if (mine) { feel('good'); setCall({ k: `r${k}`, text: t('arcade.hideseek.rattled'), color: SIDE_COLORS[0], hold: 1100 }); } }
       else if (kind === 'swing') audio.play('whoosh', { volume: mine ? 0.5 : near(x, z) * 0.3, rate: 1.2 });
       else if (kind === 'radar') { audio.play('sonar'); feel('pick'); }
       else if (kind === 'hide') { audio.play('schoolbell', { volume: 0.55, rate: 0.9 }); const h = v.me >= 0 && v.side[v.me] === 0; if (v.me >= 0) setCall({ k: `h${k}`, text: t(h ? 'arcade.hideseek.hideNow' : 'arcade.hideseek.count'), line: t(h ? 'arcade.hideseek.hideNowLine' : 'arcade.hideseek.countLine'), color: h ? SIDE_COLORS[0] : SIDE_COLORS[1], hold: 2200 }); }
@@ -256,7 +257,7 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
   const side = Math.max(insets.left, insets.right, 14);
   const clock = over || !g || g.ph === 'end' || g.ph === 'swap' ? undefined : <ArenaClock hud={{ left: Math.max(1, g.left) }} />;
   /** A button with its waiting time: the seconds stand on it, and it is bright when it can be used. */
-  const pad = (icon: IconName, key: 'turn' | 'touch' | 'strike' | 'radar', bit: number, wait: number, ready: boolean, tone: string, ink: string, size: number, fill?: number) => (
+  const pad = (icon: IconName, key: 'turn' | 'touch' | 'strike' | 'radar' | 'rattle', bit: number, wait: number, ready: boolean, tone: string, ink: string, size: number, fill?: number) => (
     <HoldButton
       icon={icon} label={wait > 0 ? t('arcade.hideseek.wait', { n: wait }) : t(`arcade.hideseek.${key}`)} name={wait > 0 ? `${t(`arcade.hideseek.${key}Name`)}, ${t('arcade.hideseek.wait', { n: wait })}` : t(`arcade.hideseek.${key}Name`)}
       size={{ w: size, h: size }} color={ready ? tone : colors.surfaceRaised} ink={ready ? ink : colors.text} fill={fill} dim={!ready} onChange={(d) => controls.press(bit, d)}
@@ -288,7 +289,7 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
         </View>
       ) : null}
       {pads && own && hider && own.form >= 0 ? (
-        <View style={[styles.spin, { bottom: wide ? bottom : bottom + padH + 10 }]} pointerEvents="box-none">
+        <View style={[styles.spin, wide ? { bottom } : { bottom: bottom + padH + 24, justifyContent: 'space-between', paddingHorizontal: side }]} pointerEvents="box-none">
           {(['left', 'right'] as const).map((way) => (
             <HoldButton key={way} icon={way === 'left' ? 'arrow-undo' : 'arrow-redo'} label={t('arcade.hideseek.spin')} name={t(way === 'left' ? 'arcade.hideseek.spinLeft' : 'arcade.hideseek.spinRight')}
               size={{ w: Math.round(u * 0.9), h: Math.round(u * 0.9) }} color={colors.surfaceRaised} ink={colors.text} onChange={(d) => controls.press(BTN[way], d)} />
@@ -296,7 +297,8 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
         </View>
       ) : null}
       {g && !over && (out || seat === -1) && (g.ph === 'seek' || g.ph === 'hide') ? (
-        <View style={[styles.watch, { bottom: bottom + 8 }]} pointerEvents="box-none">
+        <View style={[styles.watch, { bottom: bottom + 8, flexDirection: 'row', justifyContent: 'center', gap: 12 }]} pointerEvents="box-none">
+          {out && hider && g.ph === 'seek' ? pad('volume-high', 'rattle', BTN.main, g.prank, g.prank === 0, SIDE_COLORS[0], colors.background, 64) : null}
           <View style={styles.watchCard}>
             <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.hideseek.previous')} style={styles.arrow} onPress={() => { scene.current?.next(-1); audio.play('tap'); }}><Icon name="chevron-back" size={24} color={colors.text} /></Pressable>
             <View style={{ alignItems: 'center', paddingHorizontal: 6 }}>
@@ -336,9 +338,12 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
       {coach.show(over ? null : line, options.bigText)}
       <ArenaWait hud={{ status: hud.status, count: 0, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.hideseek.others')} motion={motion} />
       {g?.ph === 'hide' && mySide === 1 && !over ? (
-        <View style={[styles.blind, { bottom: wide ? '8%' : '16%' }]} pointerEvents="none">
-          <Text variant="display" style={{ fontSize: wide ? 76 : 112, lineHeight: wide ? 90 : 130, color: SIDE_COLORS[1], fontVariant: ['tabular-nums'] }}>{g.left}</Text>
-          <View style={[styles.sign, { borderColor: SIDE_COLORS[1] }]}><Text variant="body" style={styles.center}>{t('arcade.hideseek.countLine')}</Text></View>
+        <View style={[styles.blind, { bottom: wide ? 16 : '14%' }]} pointerEvents="none">
+          {g.left <= 5 ? <Text variant="display" style={{ fontSize: wide ? 64 : 112, lineHeight: wide ? 76 : 130, color: SIDE_COLORS[1], fontVariant: ['tabular-nums'] }}>{g.left}</Text> : null}
+          <View style={[styles.sign, wide ? { paddingVertical: 6 } : null, { borderColor: SIDE_COLORS[1] }]} accessibilityLiveRegion="polite">
+            {g.tour ? <Text variant="bodyStrong" style={styles.center}>{translateDynamic(`arcade.hideseek.tourRoom.${g.tour}`)}</Text> : null}
+            <Text variant="caption" style={styles.center}>{t('arcade.hideseek.countLine')}</Text>
+          </View>
         </View>
       ) : null}
       {call && !over ? (

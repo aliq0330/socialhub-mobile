@@ -11,9 +11,9 @@ import { BTN, GLASS, type Man, type State } from './sim.ts';
  */
 interface Skill { /** Steps until a danger is noticed. */ notice: number; /** Longest wait before unknown glass, in steps. */ doubt: number; /** Chance to jump the tail in time. */ hop: number; /** Chance a second to push somebody in reach. */ push: number; /** Remembers which glass has held. */ recall: number; pace: number }
 const SKILL: Readonly<Record<BotLevel, Skill>> = {
-  easy: { notice: 34, doubt: 260, hop: 0.45, push: 0.28, recall: 0.45, pace: 0.7 },
-  medium: { notice: 20, doubt: 170, hop: 0.7, push: 0.55, recall: 0.74, pace: 0.84 },
-  hard: { notice: 10, doubt: 90, hop: 0.9, push: 1.3, recall: 0.95, pace: 1 },
+  easy: { notice: 34, doubt: 260, hop: 0.45, push: 0.14, recall: 0.45, pace: 0.7 },
+  medium: { notice: 20, doubt: 170, hop: 0.7, push: 0.16, recall: 0.74, pace: 0.84 },
+  hard: { notice: 10, doubt: 90, hop: 0.9, push: 0.4, recall: 0.95, pace: 1 },
 };
 type Memory = Record<string, number>;
 

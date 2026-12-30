@@ -8,7 +8,7 @@ import type { StageScene } from '../../../kit/stage/Stage3D';
 import { createShadows, disposeScene, spotTexture } from '../../../kit/stage/studio';
 import { inSteps } from '../../../kit/stage/together';
 import { warmBots } from '../engine/bot';
-import { HIGH, THINGS, WALLS, ceiling, clear, reach, roomAt } from '../engine/school';
+import { HIGH, ROOMS, THINGS, WALLS, ceiling, clear, reach, roomAt } from '../engine/school';
 import { REACH, TIME, copyable, reachable, type Happened, type View } from '../engine/sim';
 import { MARKS, PUFFS, SKIES, WAVES } from '../skins';
 
@@ -217,7 +217,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
     const [px, pz] = [x - k * out, z + s * out];
     const p = Math.min(0.95, look.p + (thing ? 0.3 : 0) + down); // `down`: a watcher has buttons in the lower middle, the friend belongs above them
     const cp = Math.cos(p);
-    let want = (1.95 * zoom()) * (thing ? 1.16 + Math.min(0.3, tall * 0.15) : 1);
+    let want = (1.95 * zoom()) * (thing ? 1.16 + Math.min(0.3, tall * 0.15) + (aspect < 1 ? 0.2 + tall * 0.25 : 0) : 1);
     if (p > 0.05) want = Math.min(want, (2.12 - height) / Math.sin(p)); // under the frame of a door
     if (p < -0.05) want = Math.min(want, (height - 0.16) / -Math.sin(p));
     const free = Math.max(0.05, reach(px, pz, -s, -k, want * cp, HIGH, 0.14) / cp);
@@ -240,6 +240,8 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
     return best;
   };
   /** Turning into a thing beside a wall: the camera goes round to where the thing and whoever comes can be seen. */
+  let toured = -1;
+  let tourAt = 0;
   let swing: number | null = null;
   let was = -1;
 
@@ -280,6 +282,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
       if (style.shake && (mine || n === v.me)) jolt = 0.9;
       if (n >= 0) figures[n]?.shot('Touch'); // i18n-ignore: clip names
     } else if (kind === 'tap') { f?.shot('Touch'); things.shake(n); sparks.burst(6, x, 0.6, z, 1.6, 0.12, ['#FFFFFF']); } // i18n-ignore: clip names
+    else if (kind === 'rattle') things.shake(n);
     else if (kind === 'swing') f?.shot('Touch'); // i18n-ignore: clip names
     else if (kind === 'radar') { sweep = 1; const tone = '#FF5A5A'; for (let i = 0; i < 3; i += 1) { wave(x, z, 9 + i * 4, 1.1 + i * 0.25, tone, 0.75); } }
     if (kind === 'found' && n >= 0) figures[n]?.shot('Touch'); // i18n-ignore: clip names
@@ -342,6 +345,16 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
         const show = left.length > 0 ? f.at[left[n]!]! : ([lx, lz, 0] as const);
         if (n !== shows) { shows = n; cut = true; }
         round(show[0], show[1], 0.5 + n * 1.9 + since * 0.22, 2.3 + tall * 0.6, 0.75, 0.75); lens = 56 + tall * 8;
+      } else if (blind && v.tour >= 0) {
+        // the rooms as they really are, from under the ceiling: whoever looks well finds the false things later
+        const q = ROOMS[v.tour]!;
+        const [mx, mz] = [(q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2];
+        const [w, d] = [(q.x1 - q.x0) / 2 - 0.45, (q.z1 - q.z0) / 2 - 0.45];
+        if (v.tour !== toured) { toured = v.tour; cut = true; things.clear(); tourAt = time; }
+        const a = (style.motion ? (time - tourAt) * 0.16 : 0) + v.tour * 1.3 + 0.7;
+        const long = w > d * 3;
+        const [ex, ez] = long ? [mx + Math.cos(a) * w * 0.92, mz] : [mx + Math.max(-1, Math.min(1, Math.sin(a) * 1.4)) * w, mz + Math.max(-1, Math.min(1, Math.cos(a) * 1.4)) * d];
+        wantEye.set(ex, Math.min(ceiling(q.id) - 0.35, 3.4), ez); wantAim.set(long ? mx - Math.cos(a) * w * 0.4 : mx, 0.55, mz); speed = 9; lens = 66 + tall * 10;
       } else if (blind) { round(lx, lz, Math.PI + Math.sin(time * 0.4) * 0.3, 2.6 + tall * 0.6, 0.35, 1.25); speed = 4; lens = 52 + tall * 8; }
       else {
         const form = own ? own.form : (v.men[who]?.form ?? -1);
@@ -494,7 +507,8 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
 
       /* ---- things */
       const looks = at ? (x: number, z: number) => Math.hypot(x - lx, z - lz) < 1.2 || (clear(lx, lz, x, z) && clear(lx, lz, x + 0.2, z) && clear(lx, lz, x, z + 0.2)) : null;
-      if (blind) things.clear(); else things.told(v.things, dt, looks);
+      if (!blind && toured >= 0) { toured = -1; things.clear(); }
+      if (blind && v.tour < 0) things.clear(); else things.told(v.things, dt, blind ? null : looks);
       const thing = own && playing && !blind && own.cm === 0 && own.stun === 0 ? (hidesMe ? copyable(own, v.things) : (() => { const r = reachable(own, v.things, seenPeople(v)); return r?.at ?? null; })()) : null;
       const prey = own && !hidesMe && v.ph === 'seek' ? reachable(own, [], seenPeople(v)) : null;
       things.draw(time, thing?.[0] ?? null, style.motion, who, over ? (x, z, wide) => Math.hypot(x - STAGE.x, z - STAGE.z) > 4.6 && wanted(x, z, wide) : (x, z, wide, tall) => wanted(x, z, wide) && !inTheWay(x, z, wide, tall), (x, z, r) => { if (shades < 112) { shadows.set(shades, x, 0.018, z, r); shades += 1; } });
