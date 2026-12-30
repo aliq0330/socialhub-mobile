@@ -1,4 +1,16 @@
 export default {
+  firstSteps: {
+    title: 'Your first steps',
+    progress: '{{done}} of {{total}} done',
+    close: 'Close the first steps',
+    done: 'Done',
+    avatar: 'Make your avatar',
+    avatarText: 'Choose your face, hair and clothes',
+    game: 'Play a game',
+    gameText: 'We find you an opponent',
+    friend: 'Add a friend',
+    friendText: 'Search by name, send a request, play together',
+  },
   homeScreen: {
     allContentModulesTurnedOff: 'All content modules are turned off. Enable some in Settings.',
     nothingShow: 'Nothing to show',

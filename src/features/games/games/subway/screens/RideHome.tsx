@@ -191,7 +191,7 @@ export function RideHome({ choice, choose, handle, onStart, onClose }: Props) {
           <Text variant="caption" tone="muted">{t('games.solo.subway.about')}</Text>
         </ScrollView>
       </Frame>
-      <OptionsSheet gameId="subway" own={RIDE_OPTIONS} inline={wide} without={WITHOUT} is3d handle={handle} visible={sheet === 'options'} onClose={() => setSheet(null)} />
+      <OptionsSheet gameId="subway" own={RIDE_OPTIONS} zoom inline={wide} without={WITHOUT} is3d handle={handle} visible={sheet === 'options'} onClose={() => setSheet(null)} />
     </View>
   );
 }

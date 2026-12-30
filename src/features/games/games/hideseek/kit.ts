@@ -5,13 +5,13 @@ export type HideSound = 'tap' | 'tick' | 'bad' | 'win' | 'lose' | 'cheer' | 'bum
 export const hideseekKit: KitSpec<HideSound> = {
   id: 'hideseek',
   is3d: true,
+  zoom: true,
   without: ['speed', 'confirm'],
   options: [
     { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'wide' },
     { key: 'figure', kind: 'choice', options: ['mine', 'girl', 'boy'], default: 'mine' },
     { key: 'side', kind: 'choice', options: ['any', 'hide', 'seek'], default: 'any' },
     { key: 'turn', kind: 'choice', options: ['slow', 'normal', 'fast'], default: 'normal' },
-    { key: 'camera', kind: 'choice', options: ['near', 'wide', 'far'], default: 'wide' },
     { key: 'stick', kind: 'choice', options: ['free', 'fixed'], default: 'free' },
     { key: 'buttons', kind: 'choice', options: ['normal', 'large'], default: 'normal' },
     { key: 'swap', kind: 'toggle', default: false },

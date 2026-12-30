@@ -4,8 +4,10 @@ import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
 import type { PartyScene } from '../../../kit/arena/useParty';
 import type { Input } from '../../../kit/arena/types';
+import { crewLooks } from '../../../kit/stage/crewLooks';
 import { createConfetti } from '../../../kit/stage/confetti';
 import type { StageScene } from '../../../kit/stage/Stage3D';
+import { zoom } from '../../../kit/arena/zoom';
 import { createShadows, disposeScene, spotTexture } from '../../../kit/stage/studio';
 import { inSteps, together } from '../../../kit/stage/together';
 import { trail, warmWays } from '../engine/paths';
@@ -21,7 +23,6 @@ import { createPod, createSpace } from './space';
 export interface StarshipStyle {
   /** Light and screens of the ship, ice, ring, colours of space: from the game's store. */
   light: string; screens: string; ice: string; ring: string | null; space: readonly [string, string]; pod: readonly [string, string];
-  camera: 'near' | 'normal' | 'far';
   /** The row of lights on the floor to the next job. */
   guide: boolean; shake: boolean; motion: boolean;
   crew: readonly AvatarCreatorConfig[]; mine: number;
@@ -60,7 +61,7 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
   scene.add(key);
 
   const seats = style.crew.length;
-  const crew = createCrew(scene, style.crew, style.mine, quality, { ice: style.ice, ring: style.ring });
+  const crew = createCrew(scene, crewLooks(style.crew, quality.detail), style.mine, quality, { ice: style.ice, ring: style.ring });
   await together(crew.first, Promise.all([crew.all, inSteps(warmWays())]));
   const shadows = createShadows(seats, 0.6);
   scene.add(shadows.mesh);
@@ -318,11 +319,10 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
         const d = 1.95 + tall * 0.55;
         wantAim.set(me[0], 1.24 + tall * 0.12, me[1]); wantEye.set(me[0] + rx * d, 1.62, me[1] + rz * d); speed = 4;
       } else {
-        const zoom = style.camera === 'near' ? 0.84 : style.camera === 'far' ? 1.2 : 1;
         // upright the width decides: about eight metres of the ship; on its side the height does
-        const d = Math.max(11.2, 8.3 / (2 * Math.tan((42 * Math.PI) / 360) * aspect)) * zoom * (flies ? 1.15 : 1);
+        const d = Math.max(9.7, 7.4 / (2 * Math.tan((42 * Math.PI) / 360) * aspect)) * zoom() * (flies ? 1.15 : 1);
         const x = Math.max(2, Math.min(34, looks[0])); const z = Math.max(1, Math.min(22, looks[1]));
-        const down = 1.03;
+        const down = 0.95;
         wantAim.set(x, 0.5, z + tall * 0.9); wantEye.set(x, 0.5 + Math.sin(down) * d, z + tall * 0.9 + Math.cos(down) * d); speed = v.ph === 'intro' ? 2.4 : 9;
       }
       const k = cut || !style.motion ? 1 : 1 - Math.exp(-dt * speed);
@@ -346,6 +346,7 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
       reach += (want - reach) * Math.min(1, dt * 4);
       if (!deep) {
         sight.update(looks[0], looks[1], Math.min(reach, 20), v.shut);
+        ship.clear(play && me && !flies ? shot.set(me[0], 1.1, me[1]) : null, eye);
         ship.update(dt, time, { shut: v.shut, dark: v.dark > 0 ? 1 : 0, alarm: v.melt > 0 ? 1 : 0, drift: v.drift > 0 ? 1 : 0, valves: v.valves, scan: v.men.some((m) => m && m.f & FLAG.scan), all: flies || !play }, sight, style.motion);
       }
       space.update(still, aspect, eye.x, eye.z, v.ph === 'eject' ? 1 + since * 0.4 : 1, deep ? [-0.35, 0.3 + (over ? 0.25 : 0), 0.5] : [2.2, 0.6, 0.5]);

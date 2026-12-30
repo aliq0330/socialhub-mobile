@@ -94,9 +94,10 @@ export const DEN = { x: -28, z: 0.3, half: 2.7, deep: 5.4, r: 4.4 } as const;
 /** The police station and the cage beside it. */
 export const JAIL = { x0: 28.55, z0: 2.75, x1: 32.4, z1: 8.05 } as const;
 export const JAIL_DOOR = { x: 26.7, z: 5.4, r: 1.7 } as const;
+/** Everybody has room behind the back for the camera. */
 export const START = {
   thieves: [[-24.2, -1.8], [-23.4, 0.2], [-24.2, 2.2], [-25.2, 0.2]],
-  cops: [[26.2, -5.4], [25.4, -3.6], [26.2, -1.8], [24.6, -1.4]],
+  cops: [[22.8, -3.2], [21.9, -1.3], [22.8, 0.7], [21.9, 2.6]],
 } as const satisfies Record<string, readonly (readonly [number, number])[]>;
 
 /** Where there is something to take: the middle of the circle, how much, seconds one has to stand there. */

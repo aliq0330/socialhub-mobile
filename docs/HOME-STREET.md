@@ -66,3 +66,6 @@ Reduced motion: no walking animation of the street, friends stand still.
 
 ## Status
 `BACKEND_CONNECTED` after the migration; run in a desktop browser only. **Never run on a phone**: frame rate, memory and heat of the 3D view on the Home tab are not known.
+
+## First steps (2026-12-30)
+While somebody new has their first steps to do (`useFirstStepsOpen`), the street is up to 150 points lower, so that the card under it is seen.

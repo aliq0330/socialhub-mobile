@@ -35,7 +35,7 @@ export interface Shared {
 }
 export const sharedOf = (light: string): Shared => ({
   beamAt: { value: Array.from({ length: BEAMS }, () => new THREE.Vector4()) }, beamTo: { value: Array.from({ length: BEAMS }, () => new THREE.Vector3(0, 0, 1)) }, beamTone: { value: Array.from({ length: BEAMS }, () => new THREE.Color('#FFF0D2')) },
-  flick: { value: 1 }, mood: { value: new THREE.Color(light) }, fill: { value: new THREE.Color(0.03, 0.04, 0.062) }, time: { value: 0 },
+  flick: { value: 1 }, mood: { value: new THREE.Color(light) }, fill: { value: new THREE.Color(0.055, 0.072, 0.1) }, time: { value: 0 },
 });
 
 /** Light of the torches on a surface, and how a colour reaches the eye. `beams` = how many are looked at (fewer on an old phone). */
@@ -97,7 +97,7 @@ export async function loadSchool(quality: { reflections: boolean; detail: number
       uniform sampler2D map; uniform sampler2D light; uniform sampler2D flicker; varying vec2 u; varying vec2 l; varying vec3 c; varying vec3 w; varying vec3 n; ${TORCH}
       void main() {
         vec3 lit = texture2D(light, l).rgb * mood + texture2D(flicker, l).r * vec3(0.84, 0.97, 1.04) * flick;
-        vec3 col = texture2D(map, u).rgb * c * (lit * ${RANGE.toFixed(1)} + fill + torches(w, normalize(n)));
+        vec3 col = texture2D(map, u).rgb * c * (lit * ${(RANGE * 1.28).toFixed(1)} + fill + torches(w, normalize(n)));
         ${END}
       }`,
   });

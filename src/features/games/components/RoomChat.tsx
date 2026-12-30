@@ -8,6 +8,7 @@ import { Avatar, Chip, IconButton, Notice, Text, TextField } from '@/shared/comp
 
 import type { RoomMessage } from '../engine/types';
 import { useRoomChat } from '../hooks/gameQueries';
+import { useOpenPerson } from '../kit/talk/desk';
 import { personName } from '../labels';
 import { gamesService, newActionId } from '../services';
 
@@ -28,6 +29,7 @@ export function RoomChat({ roomId, onSaid, quick }: { roomId: string; /** A line
   const t = useT();
   const styles = useStyles(createStyles);
   const chat = useRoomChat(roomId, true);
+  const open = useOpenPerson();
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,9 +62,9 @@ export function RoomChat({ roomId, onSaid, quick }: { roomId: string; /** A line
           const name = personName(m.user);
           return (
             <View key={m.id} style={[styles.row, m.mine && styles.mine]}>
-              {m.mine ? null : <Avatar name={name} userId={m.userId} uri={m.user?.avatarUrl ?? null} size={28} />}
+              {m.mine ? null : <Pressable disabled={!open} onPress={() => open?.(m.user)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('games.talk.person', { name })}><Avatar name={name} userId={m.userId} uri={m.user?.avatarUrl ?? null} size={28} /></Pressable>}
               <Pressable accessibilityLabel={m.mine ? m.body : `${name}: ${m.body}`} accessibilityHint={m.mine ? undefined : t('games.chat.reportHint')} onLongPress={m.mine ? undefined : () => setReport(m)} style={[styles.bubble, m.mine && styles.bubbleMine]}>
-                {m.mine ? null : <Text variant="caption" tone="secondary" style={{ fontSize: 11 }}>{name}</Text>}
+                {m.mine ? null : <Text variant="caption" tone="secondary" style={{ fontSize: 11 }} onPress={open ? () => open(m.user) : undefined}>{name}</Text>}
                 <Text variant="body" tone={m.mine ? 'onPrimary' : 'primary'}>{m.body}</Text>
               </Pressable>
             </View>

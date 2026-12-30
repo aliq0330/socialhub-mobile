@@ -19,3 +19,5 @@ export const BALL_GLOW: Readonly<Record<string, string>> = { neon: '#0E7A58', la
 export const NETS: Readonly<Record<string, string>> = { white: '#FFFFFF', chain: '#C8D2DE', color: '#FF7A3D', fire: '#FF4A1E', ocean: '#38B6FF', neon: '#5CFFB0', gold: '#FFD23F' };
 /** Nets of metal instead of cord. */
 export const METAL_NETS: readonly string[] = ['chain', 'gold'];
+
+export const JERSEYS = ['#FF7A2E', '#3FB8FF', '#5FE08C', '#FFC93A', '#FF6FB5', '#B48CFF', '#F4F1EA', '#FF6B6B'] as const; // i18n-ignore: colours

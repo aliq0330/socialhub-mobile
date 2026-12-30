@@ -14,6 +14,7 @@ import type { AvatarCreatorConfig } from '@/features/avatar/public';
 import { useTryingSlot } from '@/features/rewards';
 import { Icon, Text } from '@/shared/components';
 
+import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { StageClose } from '../../components/StageClose';
 import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
@@ -24,6 +25,9 @@ import type { ArenaView } from '../../kit/arena/referee';
 import { useParty } from '../../kit/arena/useParty';
 import { useTurned } from '../../kit/orientation';
 import { Pop } from '../../kit/Pop';
+import { pressed, pushed, type CoachStep } from '../../kit/arena/coach';
+import { NameTags, useNameTags } from '../../kit/arena/NameTags';
+import { useCoach } from '../../kit/arena/useCoach';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
 import { useOptionsRead } from '../../kit/useGameOptions';
 import { useMatchKit } from '../../kit/useMatchKit';
@@ -55,8 +59,6 @@ const createStyles = (t: Theme) => ({
   sign: { paddingHorizontal: 26, paddingVertical: 8, borderRadius: 18, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.9), borderWidth: 3, maxWidth: 520 },
   pill: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7, paddingHorizontal: 14, minHeight: 34, borderRadius: 17, backgroundColor: withAlpha(t.colors.background, 0.82), maxWidth: 520 },
   center: { textAlign: 'center' as const },
-  tag: { position: 'absolute' as const, left: 0, top: 0, width: 120, height: 18, marginLeft: -60, marginTop: -18, alignItems: 'center' as const, justifyContent: 'center' as const },
-  tagText: { fontSize: 12, lineHeight: 15, paddingHorizontal: 6, borderRadius: 5, overflow: 'hidden' as const, backgroundColor: withAlpha(t.colors.background, 0.62) },
   finder: { position: 'absolute' as const, left: 0, top: 0, width: 58, height: 58, marginLeft: -29, marginTop: -29, alignItems: 'center' as const, justifyContent: 'center' as const },
   finderDot: { width: 40, height: 40, borderRadius: 20, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.85), borderWidth: 2.5, borderColor: t.colors.primary },
   needle: { position: 'absolute' as const, width: 0, height: 0, borderLeftWidth: 8, borderRightWidth: 8, borderBottomWidth: 11, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: t.colors.primary, top: -4 },
@@ -65,6 +67,9 @@ const createStyles = (t: Theme) => ({
   cell: { width: 44, textAlign: 'right' as const, fontVariant: ['tabular-nums' as const] },
   dot: { width: 14, height: 14, borderRadius: 7 },
 });
+
+/** What the first match teaches. */
+const COACH: readonly CoachStep[] = [{ key: 'walk', done: pushed, hold: 1200 }, { key: 'jump', done: pressed(4, BTN.jump) }, { key: 'swing', done: (i) => (i[4]! & BTN.swing) !== 0, hold: 500 }, { key: 'shoot', done: pressed(4, BTN.kick) }];
 
 /** Names of the players the computer plays. */
 const BOTS = ['bot1', 'bot2', 'bot3', 'bot4', 'bot5', 'bot6', 'bot7', 'bot8'] as const;
@@ -75,13 +80,6 @@ const RUSH = Array.from({ length: 34 }, (_, i) => {
   const p = (r: number, b: number) => `${(Math.sin(b) * r).toFixed(1)} ${(Math.cos(b) * r).toFixed(1)}`;
   return `M${p(near, a)}L${p(150, a - w)}L${p(150, a + w)}Z`; // i18n-ignore: a path
 }).join('');
-
-/** Name over a head; the scene tells the place in every picture. */
-function Tag({ i, text, color, places, w, h }: { i: number; text: string; color: string; places: SharedValue<number[]>; w: number; h: number }) {
-  const styles = useStyles(createStyles);
-  const at = useAnimatedStyle(() => { const p = places.value; const on = p[i * 3 + 2] === 1; return { opacity: on ? 1 : 0, transform: [{ translateX: on ? p[i * 3]! * w : -400 }, { translateY: on ? p[i * 3 + 1]! * h : -400 }] }; });
-  return <Animated.View style={[styles.tag, at]} pointerEvents="none"><Text variant="captionStrong" numberOfLines={1} style={[styles.tagText, { color }]}>{text}</Text></Animated.View>;
-}
 
 /** At the edge of the picture: where the ball is when it is out of sight. */
 function Finder({ ball, w, h, top }: { ball: SharedValue<number[]>; w: number; h: number; top: number }) {
@@ -142,8 +140,10 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
   const controls = useControls(seat !== -1 && hud.status === 'play', options.follow !== 'free', options.turn === 'slow' ? 0.65 : options.turn === 'fast' ? 1.5 : 1);
   const crew = useCrew(useMemo(() => Array.from({ length: SEATS }, (_, i) => session.players[i]?.id ?? null), [session.players]), SEATS);
 
+  const coach = useCoach('giantball', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + 130);
   const stage = useRef<StageHandle | null>(null);
-  const places = useSharedValue<number[]>([]);
+  const tags = useMemo(() => Array.from({ length: SEATS }, (_, i) => (hud.game === null ? null : { text: name(i), color: i === seat ? colors.text : TEAM_INK[hud.game.team[i] ?? 0]! })), [name, seat, colors, hud.game]);
+  const names = useNameTags(tags, { w: win.width, h: win.height, top: insets.top + 50, first: seat });
   const ball = useSharedValue<number[]>([0, 0, 1, 0, 0]);
   const rush = useSharedValue(0);
   const [call, setCall] = useState<{ k: string; text: string; line?: string; color: string; hold: number } | null>(null);
@@ -154,7 +154,7 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
   const ph = g?.ph;
 
   const moment = ({ v, fresh, tags, ball: b, speed }: Moment) => {
-    places.value = tags;
+    names.put(tags);
     ball.value = b;
     rush.value = motion ? Math.max(0, Math.min(1, (speed - 19) / 16)) : 0;
     const o = v.own;
@@ -186,7 +186,7 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
     if (o && o.g && v.ph === 'play' && Math.hypot(o.vx, o.vz) > 6) { if (v.k < steps.current) steps.current = v.k; if (v.k - steps.current >= 8) { steps.current = v.k; audio.play('footstep', { volume: 0.18, rate: 0.95 + Math.random() * 0.15 }); } }
   };
   const now = useRef({ frame, moment, read: controls.read });
-  now.current = { frame, moment, read: controls.read };
+  now.current = { frame, moment, read: () => coach.see(controls.read()) };
 
   const count = ph === 'count' ? g!.t : 0;
   useEffect(() => { if (count > 0) audio.play('tick', { volume: 0.8 }); }, [count, audio]);
@@ -201,12 +201,12 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
     feel(good ? 'good' : 'hit');
   }, [ended]); // eslint-disable-line react-hooks/exhaustive-deps -- once at the end
 
-  const shape = [options.camera, options.guide, options.trails, options.shake, options.ball ?? 'classic', options.rope ?? 'team', options.glider ?? 'team', options.sky ?? 'night', options.boom ?? 'team', motion, crew !== null, trying ?? ''].map(String).join('|');
+  const shape = [options.guide, options.trails, options.shake, options.ball ?? 'classic', options.rope ?? 'team', options.glider ?? 'team', options.sky ?? 'night', options.boom ?? 'team', motion, crew !== null, trying ?? ''].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number; ultra?: boolean }): Promise<StageScene> => {
-    const [camera, guide, trails, shake, skin, rope, glider, sky, boom, , , tried] = shape.split('|');
+    const [guide, trails, shake, skin, rope, glider, sky, boom, , , tried] = shape.split('|');
     return buildGiantball(renderer, quality, {
       ball: pick(BALLS, skin), rope: pick(ROPES, rope), glider: pick(GLIDERS, glider), sky: pick(SKIES, sky), boom: pick(BOOMS, boom),
-      camera: camera as 'near', guide: guide === 'true', trails: trails === 'true', shake: shake === 'true', motion, crew: crew ?? [], mine: seat, show: tried ? (tried as 'ball') : null,
+      guide: guide === 'true', trails: trails === 'true', shake: shake === 'true', motion, crew: crew ?? [], mine: seat, show: tried ? (tried as 'ball') : null,
     }, controls.look, { frame: (dt, input) => now.current.frame(dt, input), input: () => now.current.read(), moment: (m) => now.current.moment(m) });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the avatars are fixed once they are known (`shape`)
   }, [shape, motion]);
@@ -253,7 +253,7 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
       </View>
       <Animated.View style={[styles.fill, speedLines]} pointerEvents="none"><Svg width="100%" height="100%" viewBox="-100 -100 200 200" preserveAspectRatio="none"><Path d={RUSH} fill={withAlpha(colors.text, 0.3)} /></Svg></Animated.View>
       {plays ? <GestureDetector gesture={gaze}><View style={styles.fill} collapsable={false} accessibilityLabel={t('arcade.giantball.lookName')} /></GestureDetector> : null}
-      {options.names && g && !trying ? <View style={styles.fill} pointerEvents="none">{Array.from({ length: SEATS }, (_, i) => <Tag key={i} i={i} text={name(i)} color={TEAM_INK[g.team[i] ?? 0]!} places={places} w={win.width} h={win.height} />)}</View> : null}
+      {options.names && g && !trying ? <NameTags tags={tags} places={names.places} w={win.width} h={win.height} /> : null}
       {plays ? <Finder ball={ball} w={win.width} h={win.height} top={top + 78} /> : null}
 
       {plays ? (
@@ -273,17 +273,20 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
             })}
           </View>
         ) : <View />}
-        <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.kit.settings')} onPress={kit.openSettings} style={({ pressed }) => [styles.round, { opacity: pressed ? 0.75 : 1 }]}><Icon name="gear" size={21} color={colors.text} /></Pressable>
+        <View>
+          <View style={[{ position: 'absolute' }, wide ? { right: 52, top: 0 } : { right: 0, top: 52 }]}><DeskButtons size={46} background={withAlpha(colors.background, 0.7)} column={!wide} /></View>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.kit.settings')} onPress={kit.openSettings} style={({ pressed }) => [styles.round, { opacity: pressed ? 0.75 : 1 }]}><Icon name="gear" size={21} color={colors.text} /></Pressable>
+        </View>
       </View>
 
       <View style={{ position: 'absolute', left: 0, right: 0, top: top + 54, alignItems: 'center', gap: 6 }} pointerEvents="none">
         <StageNotice error={null} connection={connection} watching={!playing && !over} />
-        {hint ? <View style={styles.pill}><Text variant={options.bigText ? 'bodyStrong' : 'captionStrong'} style={styles.center}>{hint}</Text></View> : null}
       </View>
+      {coach.show(hint, options.bigText)}
       {trying ? null : <ArenaWait hud={{ status: hud.status, count, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.giantball.others')} motion={motion} />}
 
       {ph === 'intro' && own && !trying ? (
-        <View style={[styles.over, { bottom: bottom + (wide ? 12 : 60) }]} pointerEvents="none">
+        <View style={[styles.over, wide ? { bottom: bottom + 12 } : { top: '52%' }]} pointerEvents="none">
           <View style={[styles.sign, { borderColor: TEAMS[team] }]}>
             <Text variant="heading" style={{ color: TEAM_INK[team] }}>{t(team === 0 ? 'arcade.giantball.youRed' : 'arcade.giantball.youBlue')}</Text>
             <Text variant="caption" style={styles.center}>{g.team.flatMap((x, i) => (x === team && i !== seat ? [name(i)] : [])).join(' · ')}</Text>

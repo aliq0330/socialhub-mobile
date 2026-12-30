@@ -23,6 +23,9 @@ import type { ArenaSettings, Input } from '../../kit/arena/types';
 import { useParty, type PartyScene } from '../../kit/arena/useParty';
 import { MatchTop } from '../../kit/MatchTop';
 import { Pop } from '../../kit/Pop';
+import { pressed, pushed, told, type CoachStep } from '../../kit/arena/coach';
+import { NameTags, useNameTags } from '../../kit/arena/NameTags';
+import { useCoach } from '../../kit/arena/useCoach';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
 import { useOptionsRead } from '../../kit/useGameOptions';
 import { useTurned } from '../../kit/orientation';
@@ -51,13 +54,14 @@ const createStyles = (t: Theme) => ({
   side: { flex: 1, maxWidth: 230, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, minHeight: 36, paddingHorizontal: 11, borderRadius: 18, borderWidth: 2, backgroundColor: withAlpha(t.colors.background, 0.8) },
   dots: { flex: 1, flexDirection: 'row' as const, gap: 3 },
   wins: { flexDirection: 'row' as const, gap: 2 },
-  tag: { position: 'absolute' as const, left: 0, top: 0, width: 110, height: 18, marginLeft: -55, marginTop: -18, alignItems: 'center' as const, justifyContent: 'center' as const },
-  tagText: { fontSize: 12, lineHeight: 16, paddingHorizontal: 7, borderRadius: 8, overflow: 'hidden' as const, backgroundColor: withAlpha(t.colors.background, 0.62) },
   table: { alignSelf: 'stretch' as const, borderRadius: t.radius.xl, borderWidth: 1.5, borderColor: t.colors.border, backgroundColor: t.colors.surface, paddingHorizontal: 14, paddingVertical: 6 },
   line: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingVertical: 8 },
   cell: { width: 48, textAlign: 'right' as const, fontVariant: ['tabular-nums' as const] },
   dot: { width: 14, height: 14, borderRadius: 7 },
 });
+
+/** What the first match teaches. */
+const COACH: readonly CoachStep[] = [{ key: 'walk', done: pushed, hold: 1200 }, { key: 'throw', done: (i, b) => ((b?.[2] ?? 0) & BTN.main) !== 0 && (i[2]! & BTN.main) === 0 }, told('catch'), { key: 'dodge', done: (i, b) => pressed(2, BTN.jump)(i, b) || pressed(2, BTN.slide)(i, b) }];
 
 /** Names of the players the computer plays. */
 const BOTS = ['bot1', 'bot2', 'bot3', 'bot4', 'bot5', 'bot6', 'bot7', 'bot8'] as const;
@@ -113,13 +117,6 @@ function useControls(on: boolean, team: number) {
     stick: (x: number, z: number) => { ref.current.x = x; ref.current.z = z; },
     main: (down: boolean, x: number, y: number) => { const k = ref.current; k.ax = x; k.az = y; if (down) { if (!(k.held & BTN.main)) press(BTN.main, true); } else { k.aimUntil = Date.now() + 260; press(BTN.main, false); } },
   }), [press, read]);
-}
-
-/** Name over a head; the scene tells the place in every picture. */
-function Tag({ i, text, color, places, w, h }: { i: number; text: string; color: string; places: SharedValue<number[]>; w: number; h: number }) {
-  const styles = useStyles(createStyles);
-  const at = useAnimatedStyle(() => { const p = places.value; const on = p[i * 3 + 2] === 1; return { opacity: on ? 1 : 0, transform: [{ translateX: on ? p[i * 3]! * w : -400 }, { translateY: on ? p[i * 3 + 1]! * h : -400 }] }; });
-  return <Animated.View style={[styles.tag, at]} pointerEvents="none"><Text variant="captionStrong" numberOfLines={1} style={[styles.tagText, { color }]}>{text}</Text></Animated.View>;
 }
 
 /** The avatar of every seat; seats without a person get a look of their own. `null` = still asking. */
@@ -184,9 +181,11 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
   const controls = useControls(seat !== -1 && hud.status === 'play', myTeam);
   const crew = useCrew(useMemo(() => Array.from({ length: 8 }, (_, i) => session.players[i]?.id ?? null), [session.players]), seats);
 
+  const coach = useCoach('dodgeball', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + 130);
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<DodgeballScene | null>(null);
-  const places = useSharedValue<number[]>([]);
+  const tags = useMemo(() => Array.from({ length: seats }, (_, i) => (hud.game === null ? null : { text: name(i), color: i === seat ? colors.text : i === seat ? colors.text : TEAM_INK[team[i] === 1 ? 1 : 0] })), [seats, name, seat, colors, hud.game, team]);
+  const names = useNameTags(tags, { w: win.width, h: win.height, top: insets.top + 50, first: seat });
   const [call, setCall] = useState<{ k: string; text: string; line?: string; color: string; hold: number } | null>(null);
   const [plus, setPlus] = useState<{ k: string; n: number } | null>(null);
   const steps = useRef(0);
@@ -238,8 +237,8 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
     if (o.m === 1 && v.k - steps.current >= 9) { steps.current = v.k; audio.play('footstep', { volume: 0.2, rate: 0.98 + Math.random() * 0.2 }); }
   };
   const looks = useMemo(() => { const l = [...hud.looks]; if (seat >= 0) { while (l.length <= seat) l.push(''); l[seat] = mineLook; } return l; }, [hud.looks, seat, mineLook]);
-  const live = useRef({ frame, moment, read: controls.read, looks });
-  live.current = { frame: trying ? (dt, input) => showing(frame(dt, input), trying) : frame, moment, read: controls.read, looks };
+  const live = useRef({ frame, moment, read: controls.read, looks, put: names.put });
+  live.current = { frame: trying ? (dt, input) => showing(frame(dt, input), trying) : frame, moment, read: () => coach.see(controls.read()), looks, put: names.put };
 
   const count = g?.count ?? 0;
   useEffect(() => { if (count > 0) { audio.play('tick', { rate: 1 + (3 - count) * 0.12 }); feel('tap'); } }, [count]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -263,7 +262,7 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [camera, timing, shake, flash, ball, floor, light, ring] = shape.split('|') as [string, string, string, string, string, string, string, string];
     return buildDodgeball(renderer, quality, { camera, timing: timing === 'true', shake: shake === 'true', flash: flash === 'true', motion, ball, floor, light, ring, mine: seat, crew: crew ?? [], numbers: NUMBERS, team }, {
-      frame: (dt, input) => live.current.frame(dt, input), input: () => live.current.read(), moment: (m) => live.current.moment(m), tags: (at) => { places.value = at; }, looks: () => live.current.looks,
+      frame: (dt, input) => live.current.frame(dt, input), input: () => live.current.read(), moment: (m) => live.current.moment(m), tags: (at) => live.current.put(at), looks: () => live.current.looks,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the players are fixed once they are known (`shape`)
   }, [shape, motion]);
@@ -312,7 +311,7 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
         {crew && settled ? <Stage3D key={shape} ref={stage} build={build} options={options} label={t('arcade.dodgeball.sceneLabel')} onReady={onReady} lively /> : null}
       </View>
       {fitting ? null : <StatusBar hidden={wide} />}
-      {options.names && g && !over ? <View style={styles.fill} pointerEvents="none">{Array.from({ length: seats }, (_, i) => <Tag key={i} i={i} text={name(i)} color={i === seat ? colors.text : TEAM_INK[team[i] === 1 ? 1 : 0]} places={places} w={win.width} h={win.height} />)}</View> : null}
+      {options.names && g && !over ? <NameTags tags={tags} places={names.places} w={win.width} h={win.height} /> : null}
       {buttons ? (
         <View style={[styles.bottom, flip ? { flexDirection: 'row-reverse' } : null, { paddingHorizontal: side, paddingBottom: bottom }]} pointerEvents="box-none">
           <Joystick size={Math.round(u * 2)} area={{ w: Math.min(win.width * 0.46, 250), h: Math.round(wide ? Math.min(win.height * 0.62, 230) : 220) }} fixed={options.stick === 'fixed'} label={t('arcade.dodgeball.stick')} onChange={controls.stick} />
@@ -320,11 +319,12 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
         </View>
       ) : null}
       <View style={[styles.top, wide ? { paddingHorizontal: Math.max(insets.left, insets.right) } : null]} pointerEvents="box-none">
-        <View style={{ backgroundColor: withAlpha(colors.background, 0.7) }}><MatchTop title={!wide ? title : over ? t('arcade.arena.finished') : g ? t('arcade.dodgeball.roundShort', { n: g.round }) : title} line={wide ? null : line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over || !g || g.ph !== 'play' ? undefined : g.left > 0 ? <ArenaClock hud={{ left: g.left }} /> : <Text variant="captionStrong" style={{ color: colors.warning }}>{t('arcade.dodgeball.extraShort')}</Text>} /></View>
+        <View><MatchTop float title={over ? (wide ? t('arcade.arena.finished') : title) : g ? t('arcade.dodgeball.roundShort', { n: g.round }) : title} line={wide || !over ? null : line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over || !g || g.ph !== 'play' ? undefined : g.left > 0 ? <ArenaClock hud={{ left: g.left }} /> : <Text variant="captionStrong" style={{ color: colors.warning }}>{t('arcade.dodgeball.extraShort')}</Text>} /></View>
         {g ? <View style={wide ? { position: 'absolute', left: side + 146, right: side + 132, top: insets.top + 12 } : null} pointerEvents="none"><Sides g={g} small={wide && win.width - side * 2 < 700} name={teamName} own={seat === -1 ? -1 : myTeam} /></View> : null}
-        {wide && (over || line) ? <View style={styles.strip} pointerEvents="none"><Text variant={over ? 'heading' : 'caption'} style={styles.hint} numberOfLines={1}>{over ? title : line}</Text></View> : null}
+        {wide && over ? <View style={styles.strip} pointerEvents="none"><Text variant={over ? 'heading' : 'caption'} style={styles.hint} numberOfLines={1}>{title}</Text></View> : null}
         <View pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over && seat === -1} /></View>
       </View>
+      {coach.show(over ? null : line, options.bigText)}
       <ArenaWait hud={{ status: hud.status, count, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.dodgeball.others')} motion={motion} />
       {call && !over && count === 0 ? (
         <View style={[styles.over, { top: wide ? '27%' : '23%' }]} pointerEvents="none">

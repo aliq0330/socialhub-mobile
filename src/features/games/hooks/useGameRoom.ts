@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { AppState } from 'react-native';
 
 import { GAME_MANIFESTS } from '../engine/catalog';
 import { clockOffset, isNewer, msLeft, pollInterval } from '../engine/sync';
-import type { GameAction, RoomSnapshot } from '../engine/types';
+import type { GameAction, RoomGift, RoomSnapshot } from '../engine/types';
 import { gamesService, newActionId, type RealtimeStatus } from '../services';
 import type { TableLink, TableStatus } from '../table/link';
 import { missing, withTable } from '../table/overlay';
@@ -31,6 +31,8 @@ export interface GameRoomState {
   /** Sends one move. Resolves with the server's answer code (null = accepted). */
   act(action: GameAction): Promise<string | null>;
   pendingAction: boolean;
+  /** Set by who shows the gifts of the room. */
+  gift: RefObject<((g: RoomGift) => void) | null>;
 }
 
 /**
@@ -58,6 +60,8 @@ export function useGameRoom(roomId: string, me: string | null = null): GameRoomS
   const inFlight = useRef(false);
   const again = useRef(false);
   const mounted = useRef(true);
+  /** Who shows a gift that arrives (`kit/talk/`). */
+  const gift = useRef<((g: RoomGift) => void) | null>(null);
 
   const accept = useCallback((next: RoomSnapshot) => {
     if (!isNewer(next, latest.current)) return;
@@ -103,7 +107,11 @@ export function useGameRoom(roomId: string, me: string | null = null): GameRoomS
   useEffect(() => {
     mounted.current = true;
     void refresh();
-    const unsubscribe = gamesService.subscribeRoom(roomId, { onChange: () => void refresh(), onStatus: setRealtime });
+    const unsubscribe = gamesService.subscribeRoom(roomId, {
+      onChange: () => void refresh(),
+      onChat: () => void queries.refetchQueries({ queryKey: gameKeys.chat(roomId), type: 'active' }),
+      onGift: (g) => gift.current?.(g), onStatus: setRealtime,
+    });
     const sub = AppState.addEventListener('change', (s) => {
       if (s !== 'active') return;
       link.current?.wake();
@@ -114,7 +122,7 @@ export function useGameRoom(roomId: string, me: string | null = null): GameRoomS
       unsubscribe();
       sub.remove();
     };
-  }, [roomId, refresh]);
+  }, [roomId, refresh, queries]);
 
   // The running match on the table server.
   const live = stored?.session?.status === 'in_progress' && stored.me?.status === 'joined' && isTableGame(stored.room.gameId) ? stored.session.id : null;
@@ -207,7 +215,7 @@ export function useGameRoom(roomId: string, me: string | null = null): GameRoomS
   // During a match on the table server its line is the one that counts.
   const line: RealtimeStatus = held && picture ? (table?.status === 'connect' ? 'reconnecting' : 'connected') : realtime;
 
-  return { snapshot, error, errorCode, realtime: line, offset, refresh, act, pendingAction };
+  return { snapshot, error, errorCode, realtime: line, offset, refresh, act, pendingAction, gift };
 }
 
 /** Re-renders every `stepMs` while a deadline is running; returns the milliseconds left (display only). */

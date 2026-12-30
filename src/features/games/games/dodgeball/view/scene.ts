@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
+import { zoom } from '../../../kit/arena/zoom';
 import type { PartyScene } from '../../../kit/arena/useParty';
 import type { Input } from '../../../kit/arena/types';
 import { createConfetti } from '../../../kit/stage/confetti';
@@ -394,11 +395,11 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
         wantAim.set(cx, 1 + tall * 0.8, cz); wantEye.set(cx * 0.6 + 1.2, 2.2 + tall * 0.4, cz - s * (5 + tall * 3)); speed = 4;
       } else if (me < 0) { wantAim.set(0, 0.2, 0); wantEye.set(9.6 + tall * 3.5, 7.2 + tall * 4, 0.01); speed = 4; }
       else {
-        const near = style.camera === 'near' ? 0.86 : style.camera === 'high' ? 1.12 : 1;
+        const near = (style.camera === 'high' ? 0.96 : 0.82) * zoom();
         const up = style.camera === 'high' ? 1.3 : 1;
         // the camera never turns sideways, so that the lines of the court stay level
-        const x = px * (0.34 + tall * 0.42);
-        wantAim.set(x, 1 - tall * 0.5, h * (depth * 0.62 - 1 + tall * 0.6));
+        const x = px * (0.56 + tall * 0.24);
+        wantAim.set(x, 1.1 - tall * 0.6, h * (depth * 0.62 - 1.15 + tall * 0.75));
         wantEye.set(x, (6.3 + tall * 1.6) * near * up, h * (depth * 0.62 + (9.6 + tall * 1.8) * near));
       }
       const k = cut || !style.motion ? 1 : 1 - Math.exp(-dt * speed);

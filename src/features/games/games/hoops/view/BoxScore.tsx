@@ -7,8 +7,10 @@ import { Text } from '@/shared/components';
 import type { RoomSnapshot } from '../../../engine/types';
 import { personName } from '../../../labels';
 import type { View as Match } from '../engine/engine';
+import { JERSEYS } from '../skins';
 
-export const JERSEYS = ['#FF7A2E', '#3FB8FF', '#5FE08C', '#FFC93A', '#FF6FB5', '#B48CFF', '#F4F1EA', '#FF6B6B'] as const; // i18n-ignore: colours
+export { JERSEYS };
+
 
 /** The box score: points of every rack, hits out of throws and the longest streak. */
 export function BoxScore({ v, name }: { v: Match; name: (id: string) => string }) {

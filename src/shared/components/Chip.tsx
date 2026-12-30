@@ -12,10 +12,10 @@ interface ChipProps {
   onPress?: () => void;
 }
 
-/** A 44 pt filter pill. Selected = inverse (text colour fill, background colour label). */
+/** A 44 pt filter pill. Selected = lime, like every other chosen thing (`Segmented`, `Tabs`). */
 export function Chip({ label, icon, selected, onPress }: ChipProps) {
   const { colors, radius } = useTheme();
-  const fg = selected ? colors.onInverse : colors.text;
+  const fg = selected ? colors.onPrimary : colors.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -29,7 +29,7 @@ export function Chip({ label, icon, selected, onPress }: ChipProps) {
         paddingHorizontal: 16,
         height: 44,
         borderRadius: radius.pill,
-        backgroundColor: selected ? colors.inverse : colors.surfaceSecondary,
+        backgroundColor: selected ? colors.primary : colors.surfaceSecondary,
         opacity: pressed ? 0.8 : 1,
       })}
     >

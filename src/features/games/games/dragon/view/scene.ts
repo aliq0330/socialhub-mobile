@@ -2,8 +2,10 @@ import * as THREE from 'three';
 
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
+import { zoom as farther } from '../../../kit/arena/zoom';
 import type { Input } from '../../../kit/arena/types';
 import type { PartyScene } from '../../../kit/arena/useParty';
+import { crewLooks } from '../../../kit/stage/crewLooks';
 import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import type { StageScene } from '../../../kit/stage/Stage3D';
@@ -28,7 +30,7 @@ const HIDE = packed('dragon', 'dragon.jpg');
 const DYE = packed('dragon', 'dragon_dye.jpg');
 
 export interface DragonStyle {
-  camera: 'near' | 'normal' | 'far'; shake: boolean; motion: boolean; glass: string; dragon: string; lava: string; egg: string; ring: string;
+  shake: boolean; motion: boolean; glass: string; dragon: string; lava: string; egg: string; ring: string;
   crew: readonly AvatarCreatorConfig[]; mine: number; rows: number;
 }
 /** Told to the words around the picture in every picture: what happened, and where the heads are (x, y in shares of the picture, 1 = to be seen). */
@@ -64,7 +66,7 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
 
   const bridge = createBridge(rows, pick(GLASSES, style.glass), volcano.heat, quality, style.motion);
   scene.add(bridge.group);
-  const people = createPeople(scene, style.crew, style.mine, quality, pick(RINGS, style.ring));
+  const people = createPeople(scene, crewLooks(style.crew, quality.detail), style.mine, quality, pick(RINGS, style.ring));
   const shadows = createShadows(TAGS + 2, 0.6);
   shadows.mesh.renderOrder = 2;
   scene.add(shadows.mesh);
@@ -141,7 +143,6 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
   /** From where the camera looks at the player who falls. */
   const from = new THREE.Vector3();
   let fell = false;
-  const size = style.camera === 'near' ? 0.84 : style.camera === 'far' ? 1.24 : 1;
 
   const happened = (e: Happened, v: View) => {
     const [, kind, seat, x, z] = e;
@@ -251,7 +252,7 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
         const flung = !over && ((own ? own.stun > 0 : (flags & FLAG.stun) !== 0) || (lost && p.burnt > 0.5));
         const push = !over && !lost && (own ? own.cp > TIME.pushAgain - 6 : (flags & FLAG.push) !== 0);
         const s = (list[i] ??= { x: 0, y: 0, z: 0, r: 0, speed: 0, air: false, lost: false, flung: false, push: false, burnt: 0, safe: false, full: false });
-        Object.assign(s, { x, y: p.y, z, r, speed: over || v.ph === 'intro' ? 0 : p.v, air, lost, flung, push, burnt: p.burnt, safe: !over && style.motion && v.ph === 'play' && (own ? own.safe > 0 : (flags & FLAG.safe) !== 0), clip, full: over || (i === v.me && (style.camera === 'near' || lost)) });
+        Object.assign(s, { x, y: p.y, z, r, speed: over || v.ph === 'intro' ? 0 : p.v, air, lost, flung, push, burnt: p.burnt, safe: !over && style.motion && v.ph === 'play' && (own ? own.safe > 0 : (flags & FLAG.safe) !== 0), clip, full: over || (i === v.me && (farther() < 0.86 || lost)) });
         if (!show) list[i] = null;
         if (show && !lost && groundAt(x, z, rows) !== NOTHING) shadows.set(i, x, 0.022, z, 0.4 * Math.max(0.5, 1 - Math.max(0, p.y) * 0.35)); else shadows.hide(i);
       }
@@ -274,6 +275,7 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
       } else {
         // a spectator follows who leads
         const lead = me ?? seen[v.order[0] ?? v.way.indexOf(Math.max(...v.way))] ?? seen[0]!;
+        const size = farther();
         const reach = (6.0 + tall * 1.1) * size;
         const high = 3.7 * size + tall * 0.5 + tilt * 3.4;
         if (lead.lost) {

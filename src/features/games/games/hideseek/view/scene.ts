@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { zoom } from '../../../kit/arena/zoom';
 import type { Input } from '../../../kit/arena/types';
 import type { PartyScene } from '../../../kit/arena/useParty';
 import { createConfetti } from '../../../kit/stage/confetti';
@@ -7,7 +8,7 @@ import type { StageScene } from '../../../kit/stage/Stage3D';
 import { createShadows, disposeScene, spotTexture } from '../../../kit/stage/studio';
 import { inSteps } from '../../../kit/stage/together';
 import { warmBots } from '../engine/bot';
-import { HIGH, THINGS, WALLS, ceiling, clear, reach, roomAt } from '../engine/school';
+import { HIGH, ROOMS, THINGS, WALLS, ceiling, clear, reach, roomAt } from '../engine/school';
 import { REACH, TIME, copyable, reachable, type Happened, type View } from '../engine/sim';
 import { MARKS, PUFFS, SKIES, WAVES } from '../skins';
 
@@ -16,7 +17,7 @@ import { loadPeople, type Figure, type Loop } from './people';
 import { BEAMS, loadSchool, sharedOf } from './school';
 import { loadThings } from './things';
 
-export interface HideStyle { /** The match runs on this phone, with the computer's players. */ alone?: boolean; camera: string; shake: boolean; marks: boolean; motion: boolean; /** How fast the picture turns under the finger. */ turn: string; puff: string; wave: string; mark: string; sky: string; /** The counter of the store one stands at in the fitting room: its goods show themselves again and again. */ trying: string }
+export interface HideStyle { /** The match runs on this phone, with the computer's players. */ alone?: boolean; shake: boolean; marks: boolean; motion: boolean; /** How fast the picture turns under the finger. */ turn: string; puff: string; wave: string; mark: string; sky: string; /** The counter of the store one stands at in the fitting room: its goods show themselves again and again. */ trying: string }
 export interface Moment { v: View; seat: number; running: boolean; fresh: Happened[]; /** Where I look from. */ at: readonly [number, number] }
 export interface HideScene extends StageScene {
   /** The end: the winners dance in the gym, the others stand behind them. */
@@ -211,12 +212,12 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
   const behind = (x: number, z: number, tall: number, dt: number, down: number) => {
     const thing = tall > 0;
     const [s, k] = [Math.sin(look.a), Math.cos(look.a)];
-    height += ((thing ? Math.max(0.62, Math.min(1.5, tall * 0.8 + 0.3)) : 1.42) - height) * (cut ? 1 : Math.min(1, dt * 7));
+    height += ((thing ? Math.max(1.05, Math.min(1.5, tall * 0.7 + 0.6)) : 1.42) - height) * (cut ? 1 : Math.min(1, dt * 7));
     const out = Math.max(0, reach(x, z, -k, s, thing ? 0.16 : 0.36, HIGH, 0.13));
     const [px, pz] = [x - k * out, z + s * out];
-    const p = Math.min(0.95, look.p + (thing ? 0.16 : 0) + down); // `down`: a watcher has buttons in the lower middle, the friend belongs above them
+    const p = Math.min(0.95, look.p + (thing ? 0.3 : 0) + down); // `down`: a watcher has buttons in the lower middle, the friend belongs above them
     const cp = Math.cos(p);
-    let want = (style.camera === 'near' ? 1.6 : style.camera === 'far' ? 2.3 : 1.95) * (thing ? 0.86 + Math.min(0.3, tall * 0.15) : 1);
+    let want = (1.95 * zoom()) * (thing ? 1.16 + Math.min(0.3, tall * 0.15) + (aspect < 1 ? 0.2 + tall * 0.25 : 0) : 1);
     if (p > 0.05) want = Math.min(want, (2.12 - height) / Math.sin(p)); // under the frame of a door
     if (p < -0.05) want = Math.min(want, (height - 0.16) / -Math.sin(p));
     const free = Math.max(0.05, reach(px, pz, -s, -k, want * cp, HIGH, 0.14) / cp);
@@ -224,10 +225,25 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
     away += (want - away) * (cut || want < away ? 1 : Math.min(1, dt * 5));
     near = away;
     // with something right behind the back the camera rises and looks over the head
-    const lift = thing ? 0 : Math.max(0, 1.1 - away) * 0.55;
+    const lift = Math.max(0, (thing ? 1.7 : 1.1) - away) * 0.55;
     wantEye.set(px - s * cp * away, Math.min(2.1, height + Math.sin(p) * away + lift), pz - k * cp * away);
     wantAim.set(px + s * cp * 4, height - Math.sin(p) * 4 - lift * 3, pz + k * cp * 4);
+    // a thing is always seen whole: the less room behind it, the more the camera looks down at it
+    if (thing) wantAim.lerp(shot.set(x, Math.min(1.1, tall * 0.6 + 0.2), z), Math.max(0.12, Math.min(0.9, 1.15 - (away - 0.5) / 1.7)));
   };
+
+  /** The direction in which the camera has the most room behind somebody; the one it has now, if that is nearly as good. */
+  const roomiest = (x: number, z: number, from: number): number => {
+    let most = 0;
+    let best = from;
+    for (let n = 0; n < 8; n += 1) { const a = from + n * 0.7854; const room = reach(x, z, -Math.sin(a), -Math.cos(a), 2.6, HIGH, 0.2); if (room > most + 0.35) { most = room; best = a; } }
+    return best;
+  };
+  /** Turning into a thing beside a wall: the camera goes round to where the thing and whoever comes can be seen. */
+  let toured = -1;
+  let tourAt = 0;
+  let swing: number | null = null;
+  let was = -1;
 
   const ensure = (girl: readonly number[]) => {
     girl.forEach((g, i) => {
@@ -266,6 +282,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
       if (style.shake && (mine || n === v.me)) jolt = 0.9;
       if (n >= 0) figures[n]?.shot('Touch'); // i18n-ignore: clip names
     } else if (kind === 'tap') { f?.shot('Touch'); things.shake(n); sparks.burst(6, x, 0.6, z, 1.6, 0.12, ['#FFFFFF']); } // i18n-ignore: clip names
+    else if (kind === 'rattle') things.shake(n);
     else if (kind === 'swing') f?.shot('Touch'); // i18n-ignore: clip names
     else if (kind === 'radar') { sweep = 1; const tone = '#FF5A5A'; for (let i = 0; i < 3; i += 1) { wave(x, z, 9 + i * 4, 1.1 + i * 0.25, tone, 0.75); } }
     if (kind === 'found' && n >= 0) figures[n]?.shot('Touch'); // i18n-ignore: clip names
@@ -315,7 +332,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
       /* ---- camera: behind the shoulder, inside the rooms */
       const tall = Math.max(0, Math.min(1, (1.25 - aspect) / 0.8));
       let speed = 30;
-      let lens = (style.camera === 'near' ? 54 : style.camera === 'far' ? 64 : 59) + tall * 12;
+      let lens = 59 + tall * 12;
       near = 9;
       /** Around a place, as far as the walls let it. */
       const round = (x: number, z: number, a: number, d: number, up: number, y: number) => { const l = Math.max(0.5, reach(x, z, Math.sin(a), Math.cos(a), d, HIGH, 0.2)); wantAim.set(x, y, z); wantEye.set(x + Math.sin(a) * l, y + up * (l / d), z + Math.cos(a) * l); };
@@ -328,6 +345,16 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
         const show = left.length > 0 ? f.at[left[n]!]! : ([lx, lz, 0] as const);
         if (n !== shows) { shows = n; cut = true; }
         round(show[0], show[1], 0.5 + n * 1.9 + since * 0.22, 2.3 + tall * 0.6, 0.75, 0.75); lens = 56 + tall * 8;
+      } else if (blind && v.tour >= 0) {
+        // the rooms as they really are, from under the ceiling: whoever looks well finds the false things later
+        const q = ROOMS[v.tour]!;
+        const [mx, mz] = [(q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2];
+        const [w, d] = [(q.x1 - q.x0) / 2 - 0.45, (q.z1 - q.z0) / 2 - 0.45];
+        if (v.tour !== toured) { toured = v.tour; cut = true; things.clear(); tourAt = time; }
+        const a = (style.motion ? (time - tourAt) * 0.16 : 0) + v.tour * 1.3 + 0.7;
+        const long = w > d * 3;
+        const [ex, ez] = long ? [mx + Math.cos(a) * w * 0.92, mz] : [mx + Math.max(-1, Math.min(1, Math.sin(a) * 1.4)) * w, mz + Math.max(-1, Math.min(1, Math.cos(a) * 1.4)) * d];
+        wantEye.set(ex, Math.min(ceiling(q.id) - 0.35, 3.4), ez); wantAim.set(long ? mx - Math.cos(a) * w * 0.4 : mx, 0.55, mz); speed = 9; lens = 66 + tall * 10;
       } else if (blind) { round(lx, lz, Math.PI + Math.sin(time * 0.4) * 0.3, 2.6 + tall * 0.6, 0.35, 1.25); speed = 4; lens = 52 + tall * 8; }
       else {
         const form = own ? own.form : (v.men[who]?.form ?? -1);
@@ -345,6 +372,10 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
             }
           }
         }
+        if (own && form >= 0 && was < 0) { const a = roomiest(lx, lz, look.a); swing = a === look.a ? null : a; }
+        if (form < 0 || !own) swing = null;
+        was = own ? form : -1;
+        if (swing !== null) { let d = (swing - look.a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; look.a += d * Math.min(1, dt * 5); if (Math.abs(d) < 0.03) swing = null; }
         behind(lx, lz, form >= 0 ? THINGS[form]!.h : 0, dt, own ? 0 : 0.3);
       }
       if (eye.distanceToSquared(wantEye) > 9) cut = true;
@@ -476,7 +507,8 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
 
       /* ---- things */
       const looks = at ? (x: number, z: number) => Math.hypot(x - lx, z - lz) < 1.2 || (clear(lx, lz, x, z) && clear(lx, lz, x + 0.2, z) && clear(lx, lz, x, z + 0.2)) : null;
-      if (blind) things.clear(); else things.told(v.things, dt, looks);
+      if (!blind && toured >= 0) { toured = -1; things.clear(); }
+      if (blind && v.tour < 0) things.clear(); else things.told(v.things, dt, blind ? null : looks);
       const thing = own && playing && !blind && own.cm === 0 && own.stun === 0 ? (hidesMe ? copyable(own, v.things) : (() => { const r = reachable(own, v.things, seenPeople(v)); return r?.at ?? null; })()) : null;
       const prey = own && !hidesMe && v.ph === 'seek' ? reachable(own, [], seenPeople(v)) : null;
       things.draw(time, thing?.[0] ?? null, style.motion, who, over ? (x, z, wide) => Math.hypot(x - STAGE.x, z - STAGE.z) > 4.6 && wanted(x, z, wide) : (x, z, wide, tall) => wanted(x, z, wide) && !inTheWay(x, z, wide, tall), (x, z, r) => { if (shades < 112) { shadows.set(shades, x, 0.018, z, r); shades += 1; } });

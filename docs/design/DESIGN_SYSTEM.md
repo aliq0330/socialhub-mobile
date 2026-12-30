@@ -21,7 +21,7 @@ Kod: `src/core/theme/{colors,tokens,theme,fonts}.ts`, `src/shared/components/*`.
 Kategori renkleri `accents` / `covers` iki temada aynıdır. İki palet ayrı tasarlanmıştır; biri diğerinden türetilmez.
 
 ## Yazı
-Sora (400/600/700/800; `fonts.ts`). `Text` kalınlığa göre dosya seçer; `TextInput` için `withFont`. Ölçek: display 34 · title 30 · heading 19 · subheading 16 · body 14 · caption 12.
+Sora (400/600/700/800; `fonts.ts`). `Text` kalınlığa göre dosya seçer; `TextInput` için `withFont`. Ölçek: display 34 · title 30 · heading 19 · subheading 16 · body 15 · caption 13. Sığmayan tek satırlık ad: `numberOfLines={1} adjustsFontSizeToFit` (tarayıcıda da çalışır, `Text`).
 
 **Tek istisna: `/avatar/creator`.** Sahibin kendi tuval tasarımı (2026-12-22): renkleri `colors.creator`, yazısı telefonun sistem yazısı, büyük isim Anton (SIL OFL 1.1, `@expo-google-fonts/anton`), parçaları `creator3d/components/creatorUi.tsx`. Başka ekranda kullanılmaz.
 
@@ -55,3 +55,13 @@ Ekran kenar boşluğu 16, öğe aralığı 12. Köşe: 10 çip/rozet · 14 simge
 - `ListRow` sonunda kendi işi olan düğme `actions`, yalnız gösterge (rozet, tik) `trailing`.
 - Yatay `Chip` satırı ekran kenarına taşar (`marginHorizontal: -screenPadding` + içeride aynı boşluk). İçeriği uzayabilen `Sheet`: `scroll`.
 - Alta sabit yazı kutusu klavye açıkken alt güvenli boşluğu eklemez (`KeyboardScreen` içinde `useKeyboardOpen`).
+
+## Birlik kuralları (2026-12-30, bölüm 10ie)
+- **Sayfa başlığı tek boy:** geri düğmesi olan her sayfada `heading` (19); büyük `title` yalnız sekme sayfalarında (Oyunlar, Mesajlar).
+- **Seçili olan limon yeşilidir** (`primary` / `onPrimary`): `Chip`, `Segmented`, `Tabs` aynı. Bir oyunun kendi renkleri (`GameLookProvider`) bunu kendi vurgu rengiyle değiştirir.
+- **Sayfanın "ekle / oluştur" düğmesi** sağ üstte `IconButton variant="solid"`; ana sayfada resmin üstünde olduğu için `glass`.
+- **Alt çubuğun arkası:** içerik çubuğa varmadan solar (`AppTabBar`), harita sekmesi hariç.
+- **Bir sayfanın tek ana işi:** o iş en üstte. Oyunlar sayfasında önce oyun rafları, sonra hızlı eşleşme, en altta ödül ve mağaza.
+- **Profil resmi:** fotoğrafı olmayan herkesin yuvarlak resmi kendi avatarıdır (`Portrait.tsx`: yüz, üst ve saç katmanları; `docs/AVATAR-CREATOR.md`). Avatarı da yoksa baş harfi.
+- **İlk adımlar:** yeni gelen, ana sayfada avatar / oyun / arkadaş kartını görür (`FirstSteps`, uzantı noktası `home.first-steps`); kart dururken `later: true` işaretli bölümler bekler.
+- **Tarama:** `node tools/live/screens.mjs` her sayfayı iki temada resimler ve kesilen yazıyı, küçük düğmeyi, adsız düğmeyi yazar (telefon modeli, dil ve `TEXT=1.3` büyük yazı seçilir).

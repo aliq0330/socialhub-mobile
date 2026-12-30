@@ -8,6 +8,7 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useWorn } from '@/features/rewards';
 import { Avatar, Icon, LookArt, Text } from '@/shared/components';
 
+import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { StageClose } from '../../components/StageClose';
 import { StageNotice } from '../../components/StageNotice';
 import { triviaView } from '../../engine/mappers';
@@ -141,6 +142,7 @@ export function TriviaView({ session, me, playing, offset, act, pending, onLeave
           <View style={styles.ticket}>
             <Text variant="captionStrong" style={styles.ticketText} numberOfLines={1}>{TRIVIA_CATEGORY_LABEL[v.category as keyof typeof TRIVIA_CATEGORY_LABEL] ?? v.category}</Text>
           </View>
+          <DeskButtons size={40} background={colors.background} />
         </View>
 
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>

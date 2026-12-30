@@ -13,7 +13,7 @@ import { Text } from './Text';
 
 interface ScreenProps {
   children: ReactNode;
-  /** Large in-screen title. Omit when a native stack header is shown. */
+  /** In-screen title: large on a tab, the size of every other header behind a `back` button. Omit when a native stack header is shown. */
   title?: string;
   subtitle?: string;
   /** Right-aligned element next to the title (e.g. an icon button). */
@@ -44,7 +44,7 @@ const createStyles = (t: Theme) => ({
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
-    gap: t.spacing.sm,
+    gap: 10,
     paddingTop: t.spacing.xs,
   },
   headerTitles: { flex: 1, gap: t.spacing.xxs },
@@ -82,7 +82,7 @@ export function Screen({
         {back ? <IconButton icon="chevron-left" label={t('common.shared.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : null}
         <View style={styles.headerTitles}>
           {title ? (
-            <Text variant="display" numberOfLines={back ? 1 : undefined} adjustsFontSizeToFit={back} minimumFontScale={0.7} accessibilityRole="header">
+            <Text variant={back ? 'heading' : 'display'} numberOfLines={back ? 1 : undefined} accessibilityRole="header">
               {title}
             </Text>
           ) : null}

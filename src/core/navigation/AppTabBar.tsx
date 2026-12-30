@@ -18,6 +18,7 @@ const BUTTON = 62;
 const createStyles = (t: Theme) => ({
   /** The bar floats over the screens (they scroll under it); `Screen` adds the matching bottom padding. */
   dock: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: RISE },
+  fade: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0 },
   bar: { height: t.layout.tabBarHeight },
   /** Over the glass, not in it: the glass clips its content and the middle button stands out of it. */
   tabs: { position: 'absolute' as const, left: 14, right: 14, top: RISE, height: t.layout.tabBarHeight, flexDirection: 'row' as const },
@@ -43,6 +44,10 @@ export function AppTabBar({ state, descriptors, emitter, navigateToTab, insets }
       pointerEvents="box-none"
       onLayout={(e) => reportHeight?.(e.nativeEvent.layout.height)}
     >
+      {/* What scrolls under the bar fades out before it, so no line of it is read behind the names of the tabs. Not over the map, which fills the screen. */}
+      {state.routes[state.index]?.name === 'world' ? null : (
+        <LinearGradient pointerEvents="none" colors={[withAlpha(colors.background, 0), withAlpha(colors.background, 0.86), colors.background]} locations={[0, 0.42, 0.7]} style={styles.fade} />
+      )}
       <GlassSurface radius={35} role="bar" flatColor={colors.glassBar} tint={colors.glassFlat} contentStyle={styles.bar} />
       <View style={styles.tabs} accessibilityRole="tablist" pointerEvents="box-none">
         {state.routes.map((route, index) => {

@@ -5,12 +5,12 @@ export type CopsSound = 'tap' | 'tick' | 'win' | 'lose' | 'cheer' | 'roar' | 'wh
 export const copsrobbersKit: KitSpec<CopsSound> = {
   id: 'copsrobbers',
   is3d: true,
+  zoom: true,
   without: ['speed', 'confirm'],
   options: [
     { key: 'hold', kind: 'choice', options: ['wide', 'tall'], default: 'wide' },
     { key: 'run', kind: 'choice', options: ['hold', 'edge', 'always'], default: 'hold' },
     { key: 'follow', kind: 'choice', options: ['way', 'free'], default: 'way' },
-    { key: 'camera', kind: 'choice', options: ['near', 'normal', 'far'], default: 'normal' },
     { key: 'turn', kind: 'choice', options: ['slow', 'normal', 'fast'], default: 'normal' },
     { key: 'guide', kind: 'toggle', default: true },
     { key: 'map', kind: 'toggle', default: true },

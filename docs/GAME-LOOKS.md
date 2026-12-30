@@ -34,6 +34,8 @@ colours in `colors.gameCards`, picture and name size in `components/coverArt.ts`
 
 The other arcade games: `games/<id>/look.ts`.
 
+The scoreboard of a match is drawn from the look too; its frame (paper, wood, LED ...) is named in `kit/score/boards.ts` (`docs/MATCH-TALK.md` §2).
+
 ## How it works
 - A look is **data**: `games/<id>/look.ts`, type `GameLook` in `src/core/theme/gameLook.ts` (colours as `#RRGGBB`, one
   typeface, font scale, corner style, artwork id). The single list is `src/features/games/games/looks.ts`; `gameLook(id)` finds one.

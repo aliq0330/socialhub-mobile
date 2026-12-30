@@ -1,30 +1,23 @@
-import { Image, View, type ImageSourcePropType } from 'react-native';
+import { Image, View } from 'react-native';
 
 import { demoPortrait } from '@/core/demo';
-import { useFaceSex, type FaceSex } from '@/core/faces';
+import { usePortraitOf } from '@/core/faces';
 import { FRAME_ART, FRAME_HOLE, useFrameOf } from '@/core/frames';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 
 import { Photo } from './Photo';
+import { Portrait } from './Portrait';
 import { Text } from './Text';
-
-/** Head renders of the app's two avatars (assets/canli, made from assets/avatars). */
-const FACES: Record<FaceSex, ImageSourcePropType> = {
-  female: require('../../../assets/canli/face_female.webp'),
-  male: require('../../../assets/canli/face_male.webp'),
-};
 
 interface AvatarProps {
   name: string;
   size?: number;
   online?: boolean;
-  /** Photo URL. Without one the person's avatar face is shown, and without an avatar their initials. */
+  /** Photo URL. Without one the head of the person's own avatar is shown, and without an avatar their initials. */
   uri?: string | null;
   /** Whose face to show. */
   userId?: string | null;
-  /** The face, when the caller already knows it. */
-  sex?: FaceSex | null;
   /** Rounded square instead of a circle (groups, communities). */
   square?: boolean;
   /** Lime ring (selected, or online). */
@@ -55,12 +48,11 @@ export function toneIndex(key: string, count: number): number {
 const FRAMED = 0.8;
 const FRAMED_SNUG = 0.7;
 
-export function Avatar({ name, size: place = 40, online, uri, userId, sex, square, ring, frame, snug, tone: fixedTone }: AvatarProps) {
+export function Avatar({ name, size: place = 40, online, uri, userId, square, ring, frame, snug, tone: fixedTone }: AvatarProps) {
   const t = useT();
   const { colors } = useTheme();
-  const portrait = square ? null : demoPortrait(userId);
-  const loaded = useFaceSex(uri || sex || square || portrait ? null : userId);
-  const face = sex ?? loaded;
+  const demo = square ? null : demoPortrait(userId);
+  const portrait = usePortraitOf(uri || square || demo ? null : userId);
   const worn = useFrameOf(square || frame ? null : userId);
   const art = square ? undefined : FRAME_ART[frame ?? worn ?? ''];
   const size = art ? Math.round(place * (snug ? FRAMED_SNUG : FRAMED)) : place;
@@ -72,10 +64,10 @@ export function Avatar({ name, size: place = 40, online, uri, userId, sex, squar
       <View style={{ width: size, height: size, borderRadius: r, overflow: 'hidden', backgroundColor: tone, alignItems: 'center', justifyContent: 'center' }}>
         {uri ? (
           <Photo source={{ uri }} style={inner} />
+        ) : demo ? (
+          <Image source={demo} accessibilityIgnoresInvertColors style={inner} />
         ) : portrait ? (
-          <Image source={portrait} accessibilityIgnoresInvertColors style={inner} />
-        ) : face && !square ? (
-          <Image source={FACES[face]} accessibilityIgnoresInvertColors style={inner} />
+          <Portrait layers={portrait} size={size} />
         ) : (
           <Text variant="captionStrong" style={{ color: colors.onAccent, fontSize: Math.round(size * 0.34), lineHeight: Math.round(size * 0.46) }}>
             {initials(name)}

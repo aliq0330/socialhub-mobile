@@ -1,11 +1,12 @@
 import type { ComponentType } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { Avatar, Badge, Button, Text } from '@/shared/components';
 
 import type { Participant, RoomSnapshot } from '../engine/types';
+import { useOpenPerson } from '../kit/talk/desk';
 import { personName } from '../labels';
 
 const createStyles = (t: Theme) => ({
@@ -32,6 +33,7 @@ interface Props {
 export function PlayerList({ people, hostId, me, canKick, onKick, onMakeHost, Tag, snapshot }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
+  const open = useOpenPerson();
   return (
     <View>
       {people.map((p) => {
@@ -39,9 +41,11 @@ export function PlayerList({ people, hostId, me, canKick, onKick, onMakeHost, Ta
         const isHost = p.userId === hostId;
         return (
           <View key={p.userId} style={styles.row}>
-            <Avatar name={name} userId={p.userId} uri={p.user?.avatarUrl ?? null} size={40} online={p.online} />
+            <Pressable disabled={!open} onPress={() => open?.(p.user)} hitSlop={6} accessibilityRole="button" accessibilityLabel={t('games.talk.person', { name })}>
+              <Avatar name={name} userId={p.userId} uri={p.user?.avatarUrl ?? null} size={40} online={p.online} />
+            </Pressable>
             <View style={styles.body}>
-              <Text variant="bodyStrong" numberOfLines={1}>{name}</Text>
+              <Text variant="bodyStrong" numberOfLines={1} onPress={open ? () => open(p.user) : undefined}>{name}</Text>
               {Tag && snapshot && p.role === 'player' ? <Tag snapshot={snapshot} userId={p.userId} /> : null}
               <View style={styles.badges}>
                 {isHost ? <Badge label={t('games.lobby.host')} tone="primary" icon="star" /> : null}

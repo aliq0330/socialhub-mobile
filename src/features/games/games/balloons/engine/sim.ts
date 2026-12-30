@@ -605,7 +605,7 @@ function step(s: State, inputs: readonly Input[]): void {
   }
   if (s.t > 0) return;
   if (s.ph === 'intro') { s.ph = 'count'; s.t = TIME.count; }
-  else if (s.ph === 'count') { s.ph = 'play'; tell(s, 'go', -1, 0, 0, 0, s.round); }
+  else if (s.ph === 'count') { s.ph = 'play'; for (const p of s.men) p.safe = Math.max(p.safe, T(2)); /* nobody loses a balloon before the hands are on the buttons */ tell(s, 'go', -1, 0, 0, 0, s.round); }
   else if (s.ph === 'won') {
     if (Math.max(...s.wins) >= s.need || s.round >= s.need * 2 + 1) { s.ph = 'end'; s.t = TIME.end; tell(s, 'end', -1, 0, 0, 0, winner(s)); } else { s.round += 1; place(s); s.ph = 'count'; s.t = TIME.count; }
   } else if (s.ph === 'end') s.ph = 'over';

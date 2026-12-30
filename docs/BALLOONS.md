@@ -51,6 +51,9 @@ When the time is over in a mode with an aim, who is further wins; if both are eq
 
 It runs on the arena server (`docs/ARENA.md`, `docs/GAMES-SERVER.md`); the server decides everything, the phone only guesses its own movement.
 
+## Start of a round (2026-12-30)
+For two seconds after the start nobody loses a balloon (before, the first one was gone after three seconds). The camera distance is a slider.
+
 ## Look and speed
 - **Light without lamps.** Sun and sky on the isles are worked out in Blender: a picture for the ground, two numbers a corner for everything else. No shadow maps; the round shadow under everybody comes from a formula and shows where one will land.
 - **The sky is one picture without colours** (light of the sun, light of the sky, how thick the cloud is) and is painted in the colours of the hour: five skies from one file. Grass, flowers and leaves are one draw call and bend in the wind.

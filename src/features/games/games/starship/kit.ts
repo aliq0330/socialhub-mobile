@@ -5,11 +5,11 @@ export type StarshipSound = 'tap' | 'tick' | 'good' | 'bad' | 'win' | 'lose' | '
 export const starshipKit: KitSpec<StarshipSound> = {
   id: 'starship',
   is3d: true,
+  zoom: true,
   without: ['speed', 'confirm'],
   options: [
     { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'wide' },
     { key: 'side', kind: 'choice', options: ['any', 'crew', 'traitor'], default: 'any' },
-    { key: 'camera', kind: 'choice', options: ['near', 'normal', 'far'], default: 'normal' },
     { key: 'guide', kind: 'toggle', default: true },
     { key: 'names', kind: 'toggle', default: true },
     { key: 'stick', kind: 'choice', options: ['free', 'fixed'], default: 'free' },

@@ -28,6 +28,8 @@ function play(seed: number, level: BotLevel, each?: (s: State) => void, settings
 function ready(settings: Record<string, string | number> = { ...RULES, wind: 'off', gifts: 'off' }): State {
   const s = sim.create(settings, SEATS, 1, 2);
   while (s.ph !== 'play') sim.step(s, all(s));
+  // the first two seconds of a round protect everybody; the tests below begin after them
+  for (const p of s.men) p.safe = 0;
   return s;
 }
 const run = (s: State, steps: number, mine: Input = REST, each?: () => void): void => { for (let i = 0; i < steps; i += 1) { sim.step(s, all(s, mine)); each?.(); } };
@@ -117,6 +119,11 @@ describe('balloon battle: the rules', () => {
       if (sides === 'together' && people <= 4) assert.ok(t.slice(0, people).every((x) => x === 0));
       else assert.deepEqual(t.slice(0, 2), [0, 1]);
     }
+  });
+  it('nobody loses a balloon in the first two seconds of a round', () => {
+    const s = sim.create({ ...RULES, wind: 'off', gifts: 'off' }, 8, 3);
+    while (s.ph !== 'play') sim.step(s, all(s));
+    assert.ok(s.men.every((p) => p.safe >= HZ * 2 - 1));
   });
   it('a dart bursts one balloon, never two at once, and never a friend', () => {
     const s = ready(); duel(s, 6);

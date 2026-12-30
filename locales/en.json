@@ -2,6 +2,7 @@
   "CFBundleDisplayName": "Catpa",
   "NSPhotoLibraryUsageDescription": "Catpa shows your photos so you can choose a profile picture and a cover photo and send photos in a chat.",
   "NSMicrophoneUsageDescription": "Catpa uses the microphone when you talk to other players in a room and when you record a voice message.",
+  "NSMotionUsageDescription": "Catpa feels how you hold the phone when you choose to steer a racing car by turning it.",
   "NSCameraUsageDescription": "Catpa uses the camera when you take a photo or a video for a post or a chat.",
   "NSLocationWhenInUseUsageDescription": "Catpa asks for your location only when you send it to a chat."
 }

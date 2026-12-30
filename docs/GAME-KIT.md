@@ -7,6 +7,11 @@
   `ms(n)` (animation length at the player's speed), `openSettings`, `sheet`.
 - **Shared settings**: music, effects, vibration, animation speed, hints, ask before a move, large text, less movement; in 3D also quality, resolution, frame rate limit, frame rate display.
   They are kept on the phone per game. A setting that means nothing in a game is listed in `without` and not shown; `specs.test.ts` fails when a game shows a setting it does not use.
+- **Arena games** (`kit/arena/`): one slider "Kamera uzaklığı" for the distance of the camera (`zoom: true` in the spec, `zoom.ts`; the scene multiplies its distance by `zoom()` in every
+  picture), names over the heads that keep out of each other's way and off the top bar (`NameTags.tsx`, `tags.ts`), a first match that teaches the buttons one after the other
+  (`useCoach.tsx`: steps `arcade.<id>.coach.<key>`, only against the computer, once per phone; a second role has its own `variant`), hints that go away after 6.5 s. Upright a card in the
+  middle (`Pop` with `hold`) and a hint are never shown over each other.
+- **Everybody is a person at every quality** (`stage/crewLooks.ts`): on an old phone figures further away are thinned more and the computer's players share four looks, nobody stays a stand-in.
 - **`usePlayback(log, ...)`**: events of the match are played one after another; a result is not shown before its animation.
 - **`MatchTop`, `Seats`, `TimeRing`, `Pop`**: the top row, the players, the clock, and short calls.
 - **`stage/Stage3D`**: owns the GL context, the frame loop, touches and picture quality. It draws **only while something moves**; quality and resolution follow the phone
@@ -53,6 +58,10 @@ The board games of wave 10 fill the whole screen with a round table in one of te
 ## Cards in three dimensions (`kit/cards3d/`)
 King, 51 and Blöf share one card table: `CardStage` draws the room, the table, all cards and the names at the chairs; the game only says where each card should be, and the cards fly there.
 Use it for every new card game: `docs/CARD-GAMES.md`.
+
+## Scoreboard, chat and gifts over a match (`kit/score/`, `kit/talk/`)
+Every game has a `score.ts`; `MatchTop` draws the buttons, a header of a game's own contains `DeskButtons`. A view that shows something on its way calls `useScoreHold(busy)`,
+a view with a frame of its own `usePicture(left, top)`. All of it: `docs/MATCH-TALK.md`.
 
 ## Looks from the store
 A setting's value can come from the game's store (`docs/GAME-STORE.md`): `useGameOptions` lays the worn looks over the free choices, `OptionsSheet` lists the owned ones. Views read `options.<slot>` as before.

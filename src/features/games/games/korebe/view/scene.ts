@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { zoom } from '../../../kit/arena/zoom';
 import type { PartyScene } from '../../../kit/arena/useParty';
 import type { Input } from '../../../kit/arena/types';
 import { createConfetti } from '../../../kit/stage/confetti';
@@ -11,7 +12,7 @@ import { loadHall, type Hour } from './hall';
 import { BANDS, LANTERNS, RINGS } from '../skins';
 import { SEAT_COLORS, loadPeople, type Figure, type Loop } from './people';
 
-export interface KorebeStyle { hour: Hour; near: boolean; rings: boolean; blindfold: string; shake: boolean; motion: boolean; band: string; ring: string; lantern: string }
+export interface KorebeStyle { hour: Hour; rings: boolean; blindfold: string; shake: boolean; motion: boolean; band: string; ring: string; lantern: string }
 export interface Moment { v: View; seat: number; running: boolean; fresh: Happened[]; heard: View['heard'] }
 export interface KorebeScene extends StageScene {
   /** The end: the three best on the fountain's steps, the rest around them. */
@@ -327,11 +328,11 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
         if (blind && tall === 0) { const [dx, dz] = [x - wantEye.x, z - wantEye.z]; const f = 1.15 / Math.max(0.5, Math.hypot(dx, dz)); wantAim.x += dz * f; wantAim.z -= dx * f; }
       } else if (v.ph === 'intro' && e && v.t > TIME.turn * 0.45) { const d = 3.6 + tall * 2; wantAim.set(e[0], 0.95 - tall * 0.25, e[1]); wantEye.set(e[0] + Math.sin(time * 0.5) * 1.2, 2.1, e[1] + d); speed = 3.4; }
       else {
-        const near = blind ? 0.8 : style.near ? 0.86 : 1;
+        const near = (blind ? 0.8 : 0.93) * zoom();
         const lead = blind || !e || !me ? 0 : Math.min(0.3, 1.4 / Math.max(1, far));
         const x = who[0] + (e && lead ? (e[0] - who[0]) * lead : 0);
         const z = who[1] + (e && lead ? (e[1] - who[1]) * lead : 0);
-        const cx = Math.max(-4.6 - tall * 0.9, Math.min(4.6 + tall * 0.9, x));
+        const cx = Math.max(-4.6 - tall * 1.7, Math.min(4.6 + tall * 1.7, x));
         const cz = Math.max(-3.2, Math.min(2.6 + tall * 0.9, z));
         // upright, the thumbs lie on the lower third: the player stands a little higher in the picture
         wantAim.set(cx, 0.5, cz - 0.35 + tall * 0.95); wantEye.set(cx, (5.3 + tall * 1.4) * near, cz + (5.9 + tall * 2.5) * near);

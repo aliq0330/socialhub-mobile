@@ -270,11 +270,21 @@ describe('Hangisi Sahte: what a phone is told', () => {
     tap(s, h, BTN.main);
     assert.notEqual(s.men[h]!.id, id, 'a new number for every disguise');
   });
-  it('what is behind a wall is not told, and nothing while the eyes are closed', () => {
+  it('what is behind a wall is not told, and while the others hide only real things of one room', () => {
     const s = create({}, SEATS, 5);
     until(s, 'hide');
     const q = side(s, 1)[0]!;
-    assert.equal(view(s, q).things.length, 0);
+    const real = new Set(s.things.map((t) => `${t[1]}:${t[2]}:${t[3]}`));
+    const rooms = new Set<number>();
+    while (s.ph === 'hide') {
+      const v = view(s, q);
+      rooms.add(v.tour);
+      assert.ok(v.tour >= 0 && v.things.every((t) => t[0] < 0 && real.has(`${t[1]}:${t[2]}:${t[3]}`) && roomAt(t[2], t[3]) === ROOMS[v.tour]!.id));
+      assert.ok(side(s, 0).every((i) => v.men[i] === null && view(s, i).tour === -1));
+      if (s.t === 2) break;
+      step(s, []);
+    }
+    assert.equal(rooms.size, 4);
     assert.ok(side(s, 0).every((i) => view(s, q).men[i] === null));
     until(s, 'seek');
     const all = s.things.length;
@@ -282,6 +292,27 @@ describe('Hangisi Sahte: what a phone is told', () => {
     assert.ok(told.length < all && told.every((t) => sees(s, q, t[2], t[3], 0.6)));
     const h = side(s, 0)[0]!;
     assert.equal(view(s, h).things.length, all, 'who hides knows every real thing');
+  });
+  it('who is out rattles a real thing near a seeker, far from the friends, and waits before the next', () => {
+    let rattled = 0;
+    for (let seed = 1; seed < 12; seed += 1) {
+      const s = create({}, SEATS, seed);
+      until(s, 'seek');
+      const [h, friend] = side(s, 0);
+      s.men[h!]!.dead = 1;
+      const press = () => step(s, Array.from({ length: SEATS }, (_, i) => [0, 0, i === h ? BTN.main : 0]));
+      press();
+      const e = s.ev.find((x) => x.e[1] === 'rattle')?.e;
+      if (!e) continue;
+      rattled += 1;
+      assert.ok(s.things.some((t) => t[0] === e[5]));
+      assert.ok(Math.hypot(s.men[friend!]!.x - e[3], s.men[friend!]!.z - e[4]) > 4);
+      assert.ok(view(s, side(s, 1)[0]!).ev.some((x) => x[1] === 'rattle'));
+      assert.ok(view(s, h!).prank > 0);
+      step(s, []); press();
+      assert.equal(s.ev.filter((x) => x.e[1] === 'rattle').length, 1);
+    }
+    assert.ok(rattled > 3);
   });
   it('pictures shrink to what changed and come out whole', () => {
     const s = create({}, SEATS, 9);

@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Pressable, View, useWindowDimensions } from 'react-native';
+import { AppState, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
 import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, Icon, Text } from '@/shared/components';
+import { Button, Icon, Sheet, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { racingStandings, racingView } from './room';
 import { raceSecond } from '../subway/room';
+import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { DRIVER_STATUS_LABEL, personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
 import { gamesService } from '../../services';
@@ -22,10 +23,10 @@ import { SAVED_RACE_VERSION, type SavedRace } from './engine/resume';
 import { liveOrder, livePosition, type LiveDriver, type LiveRow } from './engine/standings';
 import type { RaceTape } from './engine/tape';
 import { raceSettingsOf } from './engine/verify';
+import { DriveOptions } from './components/DriveOptions';
 import { RacingControls } from './components/RacingControls';
 import { HudCenter, HudMap, HudSpeed, HudTop, hudLayout } from './components/RacingHud';
 import { CameraToggle } from './components/CameraToggle';
-import { SoundToggle } from './components/SoundToggle';
 import { OrientationToggle } from './components/OrientationToggle';
 import { useRaceOrientation } from './components/orientation';
 import { RacingLoading } from './components/RacingLoading';
@@ -34,6 +35,9 @@ import { useRacingKeyboard } from './components/useRacingKeyboard';
 import { sameRows, setRacingHud, useRacingHud } from './hudStore';
 import { DEFAULT_RACING_PREFS, dropSavedRace, keepSavedRace, loadSavedRace, sanitizeRacingPrefs, useRacingPrefs } from './store';
 import type { GameViewProps } from '../types';
+
+/** The microphone hangs on the left edge (`VoiceDock`): the list of drivers begins beside it. */
+const MIC = 58;
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
@@ -130,6 +134,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
   const sensitivity = useRef<SteerSensitivity>(prefs.sensitivity);
   sensitivity.current = prefs.sensitivity;
   const [status, setStatus] = useState<StageStatus>('loading');
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [loaded, setLoaded] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -330,6 +335,8 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
           onProgress={setLoaded}
           attempt={attempt}
           sound={prefs.sound}
+          music={prefs.music}
+          haptics={prefs.haptics}
           camera={prefs.camera}
         />
       ) : null}
@@ -343,7 +350,10 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
           <View style={styles.buttons} pointerEvents="box-none">
             <OrientationToggle landscape={prefs.landscape} onChange={(landscape) => setPrefs({ landscape })} style={styles.round} />
             <CameraToggle mode={prefs.camera} onChange={(camera) => setPrefs({ camera })} style={styles.round} />
-            <SoundToggle on={prefs.sound} onChange={(sound) => setPrefs({ sound })} style={styles.round} />
+            <Pressable style={styles.round} onPress={() => setOptionsOpen(true)} accessibilityRole="button" accessibilityLabel={t('games.racing.drive.title')}>
+              <Icon name="gear" size={20} color={colors.onAccent} />
+            </Pressable>
+            <DeskButtons />
           </View>
           {status === 'ready' && setup ? (
             <View pointerEvents="none">
@@ -353,7 +363,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
         </View>
       </View>
 
-      <View style={[styles.leftCol, { top: insets.top + (landscape ? 60 : 108), left: insets.left + 12 }]} pointerEvents="box-none">
+      <View style={[styles.leftCol, { top: insets.top + (landscape ? 60 : 108), left: insets.left + MIC }]} pointerEvents="none">
         <View style={styles.board} pointerEvents="none">
           {(rows.length ? rows : racingStandings(view.runs, view.settings.mode).map((r) => ({ id: r.userId, state: r.status === 'finished' ? 'finished' : 'driving', lap: null }) as LiveRow)).map((row, i) => {
             const r = view.runs.find((x) => x.userId === row.id);
@@ -376,7 +386,6 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
             <CutClock cutMs={view.cutMs} raceClock={raceClock} />
           ) : null}
         </View>
-        {driving ? <Button label={t('games.racingRoom.race.giveUp')} variant="ghost" compact onPress={giveUp} /> : null}
       </View>
 
       {status === 'ready' && beforeLights && !out ? (
@@ -393,10 +402,10 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
 
       {status === 'ready' && !crossed && !out ? (
         <View style={[styles.bottom, { paddingBottom: insets.bottom + 12, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]} pointerEvents="box-none">
-          <View style={[styles.gauge, landscape ? { left: insets.left + 200, bottom: insets.bottom + 12 } : { left: insets.left + 28, bottom: insets.bottom + 104 }]} pointerEvents="none">
-            <HudSpeed showDrift={drift} size={landscape ? 124 : 136} />
+          <View style={[styles.gauge, landscape ? { left: insets.left + 194, bottom: insets.bottom + 10 } : { left: insets.left + 28, bottom: insets.bottom + 104 }]} pointerEvents="none">
+            <HudSpeed showDrift={drift} size={landscape ? (width < 740 ? 84 : 104) : 124} />
           </View>
-          <RacingControls held={held} />
+          <RacingControls held={held} steering={prefs.steering} autoGas={prefs.autoGas} onNoTilt={() => setPrefs({ steering: 'slide' })} />
         </View>
       ) : null}
 
@@ -442,6 +451,12 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
           </View>
         </View>
       ) : null}
+      <Sheet visible={optionsOpen} title={t('games.racing.drive.title')} onClose={() => setOptionsOpen(false)}>
+        <ScrollView style={{ flexGrow: 0 }}>
+          <DriveOptions prefs={prefs} onChange={setPrefs} />
+          {driving ? <Button label={t('games.racingRoom.race.giveUp')} variant="secondary" onPress={() => { setOptionsOpen(false); /* iOS drops a question asked while the sheet still closes */ setTimeout(giveUp, 400); }} /> : null}
+        </ScrollView>
+      </Sheet>
     </GestureHandlerRootView>
   );
 }

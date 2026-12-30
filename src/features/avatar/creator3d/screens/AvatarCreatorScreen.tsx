@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { cubicBezier, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { rememberFace } from '@/core/faces';
 import { ROUTES } from '@/core/config/routes';
 import { useLanguage, useT } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
@@ -27,6 +28,7 @@ import { avatarClip } from '../engine/animations';
 import { withoutTried } from '../engine/boutique';
 import { putOn, withoutClothes, wornClothes } from '../engine/clothes';
 import { normalizeCreatorConfig } from '../engine/config';
+import { portraitOf } from '../engine/portrait';
 import { wearCostume, type CostumeDef } from '../engine/costumes';
 import { POSING_CLIP, SAVED_CLIP, change, changeBody, outfitOf, startHistory, undo, type Look, type Wardrobe } from '../engine/creatorPanels';
 import { DESIGN_HEIGHT, PART_TURN, layoutFor, lettering, mapY, upperCase, wrapDegrees, type StudioFrame } from '../engine/studioShot';
@@ -220,6 +222,7 @@ export function AvatarCreatorScreen() {
     if (r.ok) {
       // profiles and rooms show the new avatar right away
       queryClient.setQueryData(creatorKeys.of(userId), { config: saved, name: clean });
+      rememberFace(userId, portraitOf(saved));
       setOnAccount(true);
       celebrate(t('avatarCreator.ui.savedHint'));
     } else if (r.error.code === 'garment_not_owned') {

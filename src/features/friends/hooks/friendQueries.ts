@@ -68,6 +68,14 @@ export function useFriendsSummary() {
   return useQuery({ queryKey: [...friendKeys.all, 'summary', me ?? 'none'], queryFn: () => unwrap(socialServices.friendship.summary()), enabled: me !== null });
 }
 
+/** Whether I have a friend, or asked somebody to be one; null while that is not known. */
+export function useHasFriend(): boolean | null {
+  const summary = useFriendsSummary().data;
+  const sent = useFriendRequests('outgoing').data;
+  if (summary && summary.friends > 0) return true;
+  return summary && sent ? sent.length > 0 : null;
+}
+
 export function useFriendRequests(direction: RequestDirection) {
   const me = useMe();
   return usePaged({ queryKey: friendKeys.requests(me ?? 'none', direction), load: (at) => socialServices.friendship.requestsPage(direction, at), idOf: personId, enabled: me !== null });

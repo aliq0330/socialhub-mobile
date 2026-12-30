@@ -1,4 +1,16 @@
 export default {
+  firstSteps: {
+    title: 'İlk adımların',
+    progress: '{{total}} adımdan {{done}} tamam',
+    close: 'İlk adımları kapat',
+    done: 'Tamam',
+    avatar: 'Avatarını yap',
+    avatarText: 'Yüzünü, saçını ve kıyafetini seç',
+    game: 'Bir oyun oyna',
+    gameText: 'Rakip kendiliğinden bulunur',
+    friend: 'Arkadaşını ekle',
+    friendText: 'Adıyla ara, istek gönder, birlikte oynayın',
+  },
   homeScreen: {
     allContentModulesTurnedOff: 'Tüm içerik modülleri kapalı. Ayarlar\'dan bazılarını açın.',
     nothingShow: 'Gösterilecek bir şey yok',

@@ -1,5 +1,5 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PixelRatio, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import * as THREE from 'three';
 
@@ -9,6 +9,7 @@ import { useTheme } from '@/core/theme';
 import { useWorn } from '@/features/rewards';
 import { Text } from '@/shared/components';
 
+import { setZoom } from '../../../kit/arena/zoom';
 import { surfaceOf, type FpsLimit } from '../../../kit/options';
 import { usePictureOptions } from '../../../kit/PictureSheet';
 import { bufferOf, pictureCost, screenQueueOf } from '../../../kit/stage/frameCost';
@@ -65,6 +66,8 @@ export function SubwaySurface(props: Props) {
   const { colors } = useTheme();
   const { options } = usePictureOptions('subway');
   const read = useOptionsRead('subway');
+  // The distance of the camera is read in every picture: a change is seen at once.
+  useLayoutEffect(() => setZoom(options.zoom), [options.zoom]);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [phone, setPhone] = useState<PhoneClass>(() => knownPhoneClass() ?? 'middle');
   const [fit, setFit] = useState(1);

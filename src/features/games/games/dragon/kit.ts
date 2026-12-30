@@ -5,10 +5,10 @@ export type DragonSound = 'tap' | 'tick' | 'good' | 'win' | 'lose' | 'cheer' | '
 export const dragonKit: KitSpec<DragonSound> = {
   id: 'dragon',
   is3d: true,
+  zoom: true,
   without: ['speed', 'confirm'],
   options: [
     { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'wide' },
-    { key: 'camera', kind: 'choice', options: ['near', 'normal', 'far'], default: 'normal' },
     { key: 'stick', kind: 'choice', options: ['free', 'fixed'], default: 'free' },
     { key: 'buttons', kind: 'choice', options: ['normal', 'large'], default: 'normal' },
     { key: 'swap', kind: 'toggle', default: false },

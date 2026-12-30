@@ -12,8 +12,8 @@ import { BODY, HIDE_FROM, PLACE, SPOTS, THINGS, free, thing } from './school.ts'
 const SKILL: Readonly<Record<BotLevel, { think: number; doubt: number; eye: number; speed: number; nerve: number; strike: number; hold: number }>> = {
   //     think: steps  doubt: share of things checked  eye: metres a small move is noticed at  speed  nerve: metres until one runs  strike: chance a second  hold: chance a second to change the place
   easy: { think: 22, doubt: 0.26, eye: 2.5, speed: 0.8, nerve: 1.2, strike: 0.8, hold: 0.05 },
-  medium: { think: 13, doubt: 0.4, eye: 4.5, speed: 0.93, nerve: 1.0, strike: 2.4, hold: 0.035 },
-  hard: { think: 6, doubt: 0.7, eye: 9, speed: 1, nerve: 0.8, strike: 6, hold: 0.025 },
+  medium: { think: 13, doubt: 0.37, eye: 4.5, speed: 0.93, nerve: 1.0, strike: 2.4, hold: 0.035 },
+  hard: { think: 6, doubt: 0.58, eye: 9, speed: 1, nerve: 0.8, strike: 6, hold: 0.025 },
 };
 /** One grid for every half: wherever something may stand counts as taken. */
 const SPOT_R = SPOTS.map((p) => Math.max(...p.k.map((k) => THINGS[thing(k)]!.r)));
@@ -45,6 +45,7 @@ function unstick(s: State, seat: number, m: Memory, i: Input, rand: () => number
 
 export function botInput(s: State, seat: number, level: BotLevel, m: Memory, rand: () => number): Input {
   const p = s.men[seat]!;
+  if (p.dead && p.side === 0 && s.ph === 'seek') return p.cm === 0 && !(p.b & BTN.main) && rand() < 0.01 ? [0, 0, BTN.main] : NONE;
   if (p.dead || (s.ph !== 'seek' && s.ph !== 'hide')) return NONE;
   if (m.half !== s.half) { for (const k of Object.keys(m)) delete m[k]; m.half = s.half; }
   if (p.side === 1) return s.ph === 'seek' ? unstick(s, seat, m, seeker(s, seat, level, m, rand), rand) : NONE;
@@ -152,6 +153,8 @@ function seeker(s: State, seat: number, level: BotLevel, m: Memory, rand: () => 
     let best = -1e9;
     let goal = -1;
     const before = m.goal;
+    // a noise nearby is worth a look, whoever made it
+    for (const { e } of s.ev) if (e[1] === 'rattle' && e[0] > (m.ear ?? 0)) { m.ear = e[0]; if (length(e[3] - p.x, e[4] - p.z) < 7 && rand() < 0.9) m[`w${e[5]}`] = s.k; }
     for (const t of listed(s, seat)) {
       const [id, kind, x, z] = t;
       const d = length(x - p.x, z - p.z);

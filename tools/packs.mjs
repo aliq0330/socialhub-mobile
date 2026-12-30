@@ -11,6 +11,7 @@
  *   racing-<world>.bin, racing-worlds.bin   a world of SocialHub Racing; what several of its worlds use
  *   avatar-pictures.bin                    the picture of every garment and hairstyle on the creator's cards (assets/avatars/pictures)
  *   clothes-plain.bin                      the plain outfit; every other garment comes from the file server
+ *   portraits.bin                          heads, tops and hair of the round pictures of people (assets/avatars/portraits)
  *   venues-<n>, racing-<n>, homes-<n>      everything else of the group. A file's content decides its pack: a new file changes one pack, not all of them,
  *                                          and the same picture under two names is stored once.
  * One pack: 'SHVP', the length of the list (uint32), the list as JSON { name: [offset, bytes, width, height] } (ASCII), then the files, each on a multiple of 4.
@@ -107,6 +108,8 @@ write('clothes-plain', 'avatars', garments.filter((f) => PLAIN.test(f)));
 const clothes = ['clothes-plain'];
 // the pictures of the garments' cards; busts, faces, costumes, wings and poses are few and stay ordinary files
 write('avatar-pictures', 'avatars', fs.readdirSync(path.join(ASSETS, 'avatars/pictures')).filter((f) => /^(fe)?male_/.test(f)).sort().map((f) => `pictures/${f}`));
+// the layers of the round portraits (tools/avatars/pictures/portraits.mjs)
+write('portraits', 'avatars', fs.readdirSync(path.join(ASSETS, 'avatars/portraits')).filter((f) => f.endsWith('.webp')).sort().map((f) => `portraits/${f}`));
 const online = garments.filter((f) => !PLAIN.test(f));
 // racing: the cars, one pack for each world, and what several worlds use
 const racing = spread('racing', 'racing', files('racing', 'cars'), 1);
@@ -155,6 +158,9 @@ export const CLOTHES_PACKS: readonly PackRef[] = ${list(clothes)};
 
 /** assets/avatars/pictures: the garments and hairstyles on the creator's cards */
 export const CLOTH_PICTURE_PACKS: readonly PackRef[] = ${list(['avatar-pictures'])};
+
+/** assets/avatars/portraits: the layers of the round pictures of people */
+export const PORTRAIT_PACKS: readonly PackRef[] = ${list(['portraits'])};
 
 /** assets/racing (the menu pictures are ordinary files) */
 export const RACING_PACKS: readonly PackRef[] = ${list(racing)};

@@ -47,6 +47,7 @@ export function GiftsScreen() {
   const coins = me.data?.wallet.balance ?? 0;
   const chosen = gifts.find((g) => g.id === giftId);
   const nameOf = (g: GiftEntry) => g.other?.displayName ?? g.other?.username ?? '–';
+  const giftOf = (g: { giftId: string; amount: number }) => (g.amount > 1 ? `${labels.gift(g.giftId)} ×${g.amount}` : labels.gift(g.giftId));
 
   const take = async (g: GiftEntry) => {
     if (!g.other) return;
@@ -85,7 +86,7 @@ export function GiftsScreen() {
             <ListRow
               key={g.id}
               leading={<Image source={giftArt(g.giftId)} accessibilityIgnoresInvertColors style={{ width: 52, height: 52 }} />}
-              title={`${nameOf(g)} · ${labels.gift(g.giftId)}`}
+              title={`${nameOf(g)} · ${giftOf(g)}`}
               subtitle={dayLabel(g.createdAt)}
               trailing={<Button label={t('rewards.login.claim')} compact loading={accept.isPending && accept.variables?.giftRequestId === g.id} onPress={() => void take(g)} />}
             />
@@ -118,7 +119,7 @@ export function GiftsScreen() {
             <ListRow
               key={`${g.direction}-${g.id}`}
               leading={g.other ? <Avatar name={nameOf(g)} uri={g.other.avatarUrl} userId={g.other.id} size={44} /> : undefined}
-              title={t(g.direction === 'sent' ? 'rewards.gifts.toLine' : 'rewards.gifts.fromLine', { gift: labels.gift(g.giftId), name: nameOf(g) })}
+              title={t(g.direction === 'sent' ? 'rewards.gifts.toLine' : 'rewards.gifts.fromLine', { gift: giftOf(g), name: nameOf(g) })}
               subtitle={dayLabel(g.createdAt)}
               trailing={<Image source={giftArt(g.giftId)} accessibilityIgnoresInvertColors style={{ width: 40, height: 40 }} />}
             />

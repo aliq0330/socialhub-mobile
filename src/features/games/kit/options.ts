@@ -41,10 +41,12 @@ export interface CommonOptions {
   /** Ask again before a move that cannot be taken back. */
   confirm: boolean;
   bigText: boolean;
+  /** Distance of the camera, 0..1; the middle is the game's own (`arena/zoom.ts`). Only games whose kit says `zoom`. */
+  zoom: number;
 }
 
 export const COMMON_DEFAULTS: CommonOptions = {
-  music: 0.6, effects: 0.9, haptics: true, speed: 'normal', calmMotion: false, quality: 'auto', resolution: 'auto', fps: '60', showFps: false, hints: true, confirm: false, bigText: false,
+  music: 0.6, effects: 0.9, haptics: true, speed: 'normal', calmMotion: false, quality: 'auto', resolution: 'auto', fps: '60', showFps: false, hints: true, confirm: false, bigText: false, zoom: 0.5,
 };
 
 export type GameOptions = CommonOptions & Record<string, OptionValue>;
@@ -64,7 +66,7 @@ export function readOptions(raw: unknown, own: readonly GameOption[]): GameOptio
   return {
     music: unit(o.music, d.music), effects: unit(o.effects, d.effects), haptics: flag(o.haptics, d.haptics), speed: oneOf(SPEEDS, o.speed, d.speed),
     calmMotion: flag(o.calmMotion, d.calmMotion), quality: oneOf(QUALITIES, o.quality, d.quality), resolution: oneOf(RESOLUTIONS, o.resolution, d.resolution), fps: oneOf(FPS_LIMITS, o.fps, d.fps), showFps: flag(o.showFps, d.showFps),
-    hints: flag(o.hints, d.hints), confirm: flag(o.confirm, d.confirm), bigText: flag(o.bigText, d.bigText),
+    hints: flag(o.hints, d.hints), confirm: flag(o.confirm, d.confirm), bigText: flag(o.bigText, d.bigText), zoom: unit(o.zoom, d.zoom),
     ...Object.fromEntries(own.map((x) => [x.key, x.kind === 'toggle' ? flag(o[x.key], x.default) : oneOf(x.options, o[x.key], x.default)])),
   };
 }

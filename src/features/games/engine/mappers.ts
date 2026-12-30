@@ -1,5 +1,7 @@
 import type {
   RoomMessage,
+  RoomGift,
+  RoomTalk,
   ActResult, Bilingual, CatalogEntry, ChatInvite, ChatInviteState, FriendPlaying, GameCategory, GameReward, GameRoom, HistoryEntry, Invitation, LeaderboardRow, LobbyInfo, MemoryView,
   Participant, Person, QueueEntry, ResultRow, RoomSnapshot, SessionSnapshot, TriviaView, WordView,
 } from './types.ts';
@@ -285,7 +287,19 @@ export function mapFriendPlaying(v: unknown): FriendPlaying {
 
 export function mapRoomMessage(v: unknown): RoomMessage {
   const o = obj(v);
-  return { id: Number(o.id) || 0, user: mapPerson(o.user), userId: str(o.user_id), body: str(o.body), createdAt: str(o.created_at), mine: o.mine === true };
+  return { id: Number(o.id) || 0, user: mapPerson(o.user), userId: str(o.user_id), body: str(o.body), createdAt: str(o.created_at), mine: o.mine === true, note: strOrNull(o.note) };
+}
+
+export function mapRoomTalk(v: unknown): RoomTalk {
+  const o = obj(v);
+  return { judged: o.judged === true, open: o.open !== false, note: strOrNull(o.note) };
+}
+
+/** What a hint on a room's line is about: a new line of the chat, a gift, or the match itself. */
+export function readRoomHint(payload: Record<string, unknown>): { kind: 'chat' } | { kind: 'gift'; gift: RoomGift } | { kind: 'match' } {
+  if (payload.kind === 'chat') return { kind: 'chat' };
+  if (payload.kind !== 'gift') return { kind: 'match' };
+  return { kind: 'gift', gift: { row: str(payload.row), from: str(payload.from), to: str(payload.to), gift: str(payload.gift), total: Math.max(1, num(payload.total, 1)) } };
 }
 
 /** `{game id: average seconds}`; anything that is not a positive number is dropped. */

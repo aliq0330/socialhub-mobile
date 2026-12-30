@@ -272,6 +272,8 @@ export interface GiftDef {
 export interface GiftEntry {
   id: string;
   giftId: string;
+  /** How many of it: more than one from a row of gifts in a game. */
+  amount: number;
   price: number;
   note: string | null;
   createdAt: string;
