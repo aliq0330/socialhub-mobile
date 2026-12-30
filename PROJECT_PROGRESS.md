@@ -83,7 +83,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Hırsız Polis, Ultra görüntü (2026-12-30, bölüm 10ib):** `CODE_COMPLETE`, dalda, PR açılmadı; sahibin iPhone'da denemesi (akıcılık, ısınma) ve kamera önerisine karar vermesi gerekiyor.
+- **Hırsız Polis, Ultra görüntü (2026-12-30, bölüm 10ib):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı (2026-12-30); sahibin iPhone'da denemesi (akıcılık, ısınma) ve kamera önerisine karar vermesi gerekiyor.
 - **Nikâhta dans ve imza yenilenecek (2026-12-28, bölüm 10he):** `NOT_STARTED`, yalnız araştırma yapıldı; sahibin hangi dansı istediğini seçmesi bekleniyor.
 - **Durum düzeltmesi (2026-12-28, bölüm 10ha):** aşağıda "PR açık" yazan eski kayıtlardan #15, #35, #57, #105 ve #106 GitHub'da **MERGED**; eski kayıtlar silinmedi.
 - **Nikâhta iki kişilik hareketler (2026-12-28, bölüm 10hi):** `CODE_COMPLETE`, sahip birleştirmeyi onayladı; iki telefonda bir nikâh denenmesi ve CMU koşullarının kendi sayfasından okunması gerekiyor.
@@ -2659,7 +2659,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Tarih:** 2026-12-30 (yüz altmış üçüncü kayıt)
 - **Görev:** Hırsız Polis'e Ultra görüntü (bölüm 10ib).
 - **Önemli dosyalar:** `src/features/games/games/copsrobbers/view/{fine,fineShaders,town,scene}.ts`, `src/features/games/kit/stage/ultra.ts`, `tools/games/copsrobbers/look.cjs`
-- **Son durum:** Dalda, PR açılmadı. Telefonda deneme ve kamera kararı bekliyor.
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme ve kamera kararı bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-29 (yüz altmış ikinci kayıt)
