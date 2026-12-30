@@ -74,7 +74,8 @@ try {
   check('my round comes to its end', await until(() => a.getByText(/puan yaptın|Turun bitti/).first().isVisible(), 60_000));
   await sleep(900);
   await shot(a, 'cg-05-waiting');
-  await button(a, 'Sohbete dön').click();
+  // The arena behind the panel is drawn by the processor here: a tap can take long.
+  await button(a, 'Sohbete dön').click({ timeout: 60_000 });
   await sleep(1200);
   await shot(a, 'cg-06-card-waits');
   await shot(e, 'cg-07-card-my-turn');
