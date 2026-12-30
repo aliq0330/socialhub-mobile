@@ -27,6 +27,7 @@ import type { RoomSnapshot } from '../../engine/types';
 import { useRoomChat } from '../../hooks/gameQueries';
 import { personName } from '../../labels';
 import { gamesService, newActionId, type RealtimeStatus } from '../../services';
+import { useOpenPerson } from '../talk/desk';
 import { Stage3D, type StageHandle, type StageScene } from '../stage/Stage3D';
 import { together } from '../stage/together';
 import { useOptionsRead } from '../useGameOptions';
@@ -284,6 +285,7 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
     return null;
   };
   const writer = useRoomWriter(say, { max: 300 });
+  const openPerson = useOpenPerson();
   // while one writes the stick is gone: nobody walks on by themselves
   const closeWheel = wheel.close;
   useEffect(() => { if (writer.writing) { w.stick.x = 0; w.stick.z = 0; setPanel('none'); setUnread(0); } }, [w, writer.writing]);
@@ -357,7 +359,7 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
         messages={(chat.data ?? []).map((m) => ({ id: String(m.id), userId: m.userId, body: m.body, createdAt: m.createdAt }))}
         players={(chat.data ?? []).map((m) => ({ userId: m.userId, displayName: m.mine ? t('games.results.you') : m.user ? personName(m.user) : nameOf(m.userId), avatarUrl: m.user?.avatarUrl ?? null }))}
         layout={place} phrases={mine ? [t('multiplayer.roomHud.phraseReady'), t('multiplayer.roomHud.phraseWait'), t('multiplayer.roomHud.phraseStart')] : undefined}
-        onDelete={() => {}} onReport={(id) => { setChatting(false); setReport(id); }}
+        onPerson={(id) => { if (id !== me) openPerson?.((chat.data ?? []).find((m) => m.userId === id)?.user ?? id); }} onDelete={() => {}} onReport={(id) => { setChatting(false); setReport(id); }}
       />
       {report ? <ReportSheet visible onClose={() => setReport(null)} targetKind="user" targetId={report} /> : null}
       {sheet}

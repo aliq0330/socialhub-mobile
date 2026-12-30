@@ -4,6 +4,8 @@ import { getSupabase } from '@/services/supabase/client';
 
 import type { GameViewProps } from '../../games/types';
 
+import { useLiveView } from '../talk/desk';
+
 import { ARENA_URL, ArenaLink, type LinkStatus } from './link';
 import { createPartyStore } from './partyStore';
 import { PartyLine, PartySolo, type PartyFrame, type PartyRunner, type PartySim, type PartyView } from './party';
@@ -59,6 +61,7 @@ export function useParty<S, V extends PartyView, H>(sim: PartySim<S, V>, { snaps
   }, [sim, look, digest, coarse, store]);
   const now = useRef(tell);
   now.current = tell;
+  useLiveView(useCallback(() => (solo.current ?? link.current?.runner)?.sure ?? null, []));
 
   const mounted = useRef(look);
   /** Opens the line: the match waits for people who are not there yet, so a phone says it is there once its scene can be drawn and misses nothing of the opening. */

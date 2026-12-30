@@ -14,6 +14,7 @@ import { Button, EmptyState, IconButton, Spinner, Text } from '@/shared/componen
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { gameLook } from '../../games/looks';
+import { MatchDesk } from '../../kit/talk/MatchDesk';
 import { gameRegistry } from '../../games/registry';
 import { gameName, personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
@@ -160,7 +161,9 @@ function Play({ messageId }: { messageId: string }) {
   else if (snapshot?.session && module) {
     body = (
       <View style={{ flex: 1 }}>
-        <module.View snapshot={snapshot} session={snapshot.session} me={me} playing={!finished} offset={match.offset} act={match.act} pending={match.pending} onLeave={leave} fitting />
+        <MatchDesk gameId={card.gameId} roomId={null} me={me} session={snapshot.session} people={people} playing scores={module.scores} chat={false}>
+          <module.View snapshot={snapshot} session={snapshot.session} me={me} playing={!finished} offset={match.offset} act={match.act} pending={match.pending} onLeave={leave} fitting />
+        </MatchDesk>
         {ended ? <EndPanel card={card} me={me} busy={again.isPending} error={error} onAgain={rematch} onWatch={(id) => router.replace(ROUTES.chatGame(messageId, id))} onClose={close} /> : null}
       </View>
     );

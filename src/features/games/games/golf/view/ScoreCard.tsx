@@ -7,6 +7,9 @@ import { Text } from '@/shared/components';
 import type { RoomSnapshot } from '../../../engine/types';
 import { personName } from '../../../labels';
 import { LIMIT, parOf, type View as Match } from '../engine/engine';
+import { BALL_INKS } from '../skins';
+
+export { BALL_INKS };
 
 const CELL = 34;
 
@@ -58,7 +61,6 @@ export function ScoreCard({ v, name, colors: inks }: { v: Match; name: (id: stri
   );
 }
 
-export const BALL_INKS = ['#FFFFFF', '#F0484F', '#3B8BEB', '#FFC928', '#B45CF0', '#FF8A3D', '#2FBF8F', '#FF7FB5'] as const; // i18n-ignore: colours
 
 /** The same card above the results of the match. */
 export function GolfResults({ snapshot, me }: { snapshot: RoomSnapshot; me: string | null }) {

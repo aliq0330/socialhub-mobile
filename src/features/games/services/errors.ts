@@ -18,6 +18,7 @@ export const GAME_CODE_KEYS: Record<string, TKey> = {
   too_many_rooms: 'games.errors.tooManyRooms',
   not_allowed: 'games.errors.notAllowed',
   kicked: 'games.errors.kicked',
+  chat_closed: 'games.errors.chatClosed',
   room_full: 'games.errors.roomFull',
   room_closed: 'games.errors.roomClosed',
   game_in_progress: 'games.errors.gameInProgress',

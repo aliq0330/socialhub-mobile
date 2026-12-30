@@ -13,6 +13,7 @@ import type { AvatarCreatorConfig } from '@/features/avatar/public';
 import { useTryingSlot } from '@/features/rewards';
 import { Icon, Text } from '@/shared/components';
 
+import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { StageClose } from '../../components/StageClose';
 import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
@@ -272,7 +273,10 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
         </View>
         {g && !trying ? <Board store={store} seat={own} /> : <View />}
         <View style={{ gap: 8, alignItems: 'flex-end', width: wide ? mapW : 46 }} pointerEvents="box-none">
-          <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.kit.settings')} onPress={kit.openSettings} style={({ pressed }) => [styles.round, { opacity: pressed ? 0.75 : 1 }]}><Icon name="gear" size={21} color={colors.text} /></Pressable>
+          <View style={{ flexDirection: wide ? 'row-reverse' : 'column', gap: 6 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.kit.settings')} onPress={kit.openSettings} style={({ pressed }) => [styles.round, { opacity: pressed ? 0.75 : 1 }]}><Icon name="gear" size={21} color={colors.text} /></Pressable>
+            <DeskButtons size={46} background={withAlpha(colors.background, 0.7)} column={!wide} />
+          </View>
           {g && !trying && !ended && ph !== 'swap' ? (
             <View style={styles.cells} pointerEvents="none" accessible accessibilityLabel={t('arcade.copsrobbers.jailed', { count: jailed.filter(Boolean).length })}>
               <Icon name="lock" size={15} color={colors.text} />

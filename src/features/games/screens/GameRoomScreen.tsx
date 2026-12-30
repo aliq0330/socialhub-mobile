@@ -17,6 +17,7 @@ import { ResultsView } from '../components/ResultsView';
 import { isDealt, roomScreen } from '../engine/lifecycle';
 import { leaveGame, leaveLabel } from '../exit';
 import { gameLook } from '../games/looks';
+import { MatchDesk } from '../kit/talk/MatchDesk';
 import { gameRegistry } from '../games/registry';
 import { useGameRoom } from '../hooks/useGameRoom';
 import { useRoomCommand } from '../hooks/useRoomCommand';
@@ -32,10 +33,17 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
   const snap = room.snapshot;
   const people = snap?.participants;
   const faces = useMemo(() => (people ?? []).map((p) => ({ id: p.userId, name: personName(p.user), avatarUrl: p.user?.avatarUrl })), [people]);
+  const known = useMemo(() => (people ?? []).flatMap((p) => p.user ?? []), [people]);
+  const module = gameRegistry.get(snap?.room.gameId ?? '')?.module;
   const open = snap?.room.status === 'waiting' || snap?.room.status === 'in_progress' || snap?.room.status === 'completed';
   return (
     <>
-      <RoomStage room={room} me={me} />
+      <MatchDesk
+        gameId={snap?.room.gameId ?? ''} roomId={me && snap?.me?.status === 'joined' ? roomId : null} me={me} session={snap?.session ?? null} people={known} gift={room.gift}
+        playing={snap?.session?.status === 'in_progress'} scores={module?.scores} chat={module?.fullScreen === true && module.talk !== 'own'} feed={module?.feed}
+      >
+        <RoomStage room={room} me={me} />
+      </MatchDesk>
       {me && snap ? (
         <GameLookProvider look={gameLook(snap.room.gameId)}>
           <VoiceDock low={snap.room.status === 'waiting'} roomId={roomId} me={me} here={open && snap.me?.status === 'joined'} faces={faces} stamp={`${snap.room.status}:${snap.session?.id ?? ''}:${faces.map((f) => f.id).join()}`} />

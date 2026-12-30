@@ -54,6 +54,10 @@ interface Props {
   canModerate: boolean;
   writer: RoomWriter;
   onDelete: (id: string) => void;
+  /** A tap on a face or a name. */
+  onPerson?: (userId: string) => void;
+  /** Why nothing can be written now, or who reads it (the match of a game). */
+  notice?: string;
   /** A long press on somebody else's line reports it (rooms of the games, where nobody can delete). */
   onReport?: (userId: string) => void;
   layout: HudLayout;
@@ -86,7 +90,7 @@ function Inline(props: Props) {
   return <KeyboardScreen style={[StyleSheet.absoluteFill, styles.over]} pointerEvents="box-none"><Panel {...props} /></KeyboardScreen>;
 }
 
-function Panel({ onClose, messages, players, meId, canModerate, writer, onDelete, onReport, layout, phrases, title, inline = false }: Props) {
+function Panel({ onClose, messages, players, meId, canModerate, writer, onDelete, onReport, onPerson, notice, layout, phrases, title, inline = false }: Props) {
   const { words } = useAppLinkWords();
   const t = useT();
   const styles = useStyles(createStyles);
@@ -128,10 +132,12 @@ function Panel({ onClose, messages, players, meId, canModerate, writer, onDelete
               onLongPress={canModerate && item.userId !== meId ? () => onDelete(item.id) : onReport && item.userId !== meId ? () => onReport(item.userId) : undefined}
               accessibilityHint={canModerate ? t('multiplayer.chatPanel.longPressDeleteMessage') : onReport && item.userId !== meId ? t('games.chat.reportHint') : undefined}
             >
-              <Avatar name={name} userId={item.userId} uri={byId.get(item.userId)?.avatarUrl} size={36} />
+              <Pressable disabled={!onPerson} onPress={() => onPerson?.(item.userId)} hitSlop={6} accessibilityRole="button" accessibilityLabel={onPerson ? t('games.talk.person', { name }) : name}>
+                <Avatar name={name} userId={item.userId} uri={byId.get(item.userId)?.avatarUrl} size={36} />
+              </Pressable>
               <View style={styles.bubble}>
                 <View style={styles.meta}>
-                  <Text variant="captionStrong" numberOfLines={1} style={[styles.ink, { flexShrink: 1 }]}>{name}</Text>
+                  <Text variant="captionStrong" numberOfLines={1} style={[styles.ink, { flexShrink: 1 }]} onPress={onPerson ? () => onPerson(item.userId) : undefined}>{name}</Text>
                   <Text variant="caption" style={styles.dim}>· {time(item.createdAt)}</Text>
                 </View>
                 <Text variant="body" style={styles.body}>{words(item.body)}</Text>
@@ -140,7 +146,7 @@ function Panel({ onClose, messages, players, meId, canModerate, writer, onDelete
           );
         }}
       />
-      {muted ? <Text style={styles.dim}>{t('multiplayer.chatPanel.mutedRoom')}</Text> : null}
+      {notice ? <Text variant="caption" style={styles.dim} accessibilityLiveRegion="polite">{notice}</Text> : muted ? <Text style={styles.dim}>{t('multiplayer.chatPanel.mutedRoom')}</Text> : null}
       {writer.error ? <Text style={styles.ink} accessibilityRole="alert">{writer.error}</Text> : null}
       {phrases && !quick ? (
         <View style={styles.chips}>
