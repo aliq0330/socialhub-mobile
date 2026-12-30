@@ -19,8 +19,8 @@ describe('chips: the server and the app speak about the same games', () => {
   test('the list of chip games is the one in the migration', () => {
     const block = SQL.slice(SQL.indexOf('insert into public.chip_games'));
     const ids = [...block.slice(0, block.indexOf(';')).matchAll(/\('([a-z0-9_]+)'/g)].map((m) => m[1]);
-    // Air hockey went into the chats: the server closed its tables, so the app must not offer them.
-    assert.match(readFileSync(new URL('../../../../../supabase/migrations/20270309000000_chat_games.sql', import.meta.url), 'utf8'), /update public\.chip_games set is_active = false where game_id = 'hockey'/);
+    // Air hockey went into the chats: the server deleted its chips, so the app must not offer them.
+    assert.match(readFileSync(new URL('../../../../../supabase/migrations/20270310000000_hockey_chips_gone.sql', import.meta.url), 'utf8'), /delete from public\.chip_games where game_id = 'hockey'/);
     assert.deepEqual(ids.filter((id) => id !== 'hockey').sort(), [...CHIP_GAMES].sort());
     assert.equal(CHIP_GAMES.length, 17);
     assert.equal(hasChips('hockey'), false);

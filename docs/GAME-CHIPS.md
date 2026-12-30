@@ -15,8 +15,8 @@ Owner's decisions of 2026-12-23. Migrations `20270124000000_coin_balance.sql` an
 Chips: Batak, 51, King, Pişti, Blöf, Okey, Tavla, Domino, Satranç, Dama, Mangala, Dörtle, Amiral Battı, Kızma Birader, Bilardo, Kafa Topu, Hafıza (`chip_games`; the app's copy is `CHIP_GAMES`,
 a test compares the two). Every other game has none and shows nothing of it. A new chip game is one row in `chip_games` and its rows in `chip_tables`.
 
-**Air hockey had chips until 2026-12-29** (owner: it moved into the chats, `docs/CHAT-GAMES.md`). Its rows in `chip_games` and `chip_tables` are `is_active = false`; balances, bookings and
-matches that still run are untouched. Whether the balances are to be made into something else is not decided.
+**Air hockey had chips until 2026-12-29** (owner: it moved into the chats, `docs/CHAT-GAMES.md`). Its tables were closed first and then, on the owner's decision, everything of it was deleted:
+balances, bookings, entries on tables, tables and its row in `chip_games` (`20270310000000_hockey_chips_gone.sql`, check `local_hockey_chips.py`). This cannot be undone. Its coins, goods, levels, missions and results stay.
 
 ## Rules
 - **Tables:** friendly (no chips), 50 (everybody), 250 (level 3 in that game), 1,000 (level 6; chess 500). Kızma Birader and Hafıza start with the friendly one chosen.
