@@ -42,7 +42,7 @@ const MOST = 7;
 export function PracticeScreen({ gameId, atOnce = false }: { gameId: string; atOnce?: boolean }) {
   const manifest = GAME_MANIFESTS.find((m) => m.id === gameId && m.referee && !m.onlineOnly);
   const t = useT();
-  if (!manifest) return <Screen><EmptyState icon="gamepad" title={t('games.detail.notFound')} actionLabel={t('games.results.backToGames')} onAction={() => router.dismissTo(ROUTES.games)} /></Screen>;
+  if (!manifest) return <Screen><Stack.Screen options={{ title: t('games.results.backToGames') }} /><EmptyState icon="gamepad" title={t('games.detail.notFound')} actionLabel={t('games.results.backToGames')} onAction={() => router.dismissTo(ROUTES.games)} /></Screen>;
   return (
     <>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />

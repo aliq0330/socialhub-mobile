@@ -2661,7 +2661,25 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Yük (bu makine):** sabit üç görünümde 58-61 → 101-104 çizim, 147-153 bin → 242-248 bin üçgen, ekran kartsız süre yaklaşık 3 kat.
 - **Durum:** `CODE_COMPLETE`, `WEB_TESTED` (akşam, öğle, gece; açık, yağmur, kar, sis). **Denenmedi:** telefon (fps, ısınma, expo-gl'de derinlik resmi).
 
+## 10id. Arayüz elden geçirme: gerçek yüzler, sade sayfalar, ilk adımlar (2026-12-30, dal `claude/ecstatic-goodall-kyi3uq`, sahibin isteği ve birleştirme onayı: "Hepsini yapa yapa git ve bitirdiğinde hepsi en kötüsü 9.5/10 olsun bitirince merge et ve kusursuzca yap")
+- **Profil resimleri:** fotoğrafı olmayan herkes listelerde, odalarda ve oyunlarda kendi avatarıyla görünür (yüz, ten, saç ve rengi, üst giysi). 307 düz katman, yaklaşık 1 MB, tek paket; telefonda 3D çizilmez. Eski iki ortak resim silindi.
+- **Oyunlar sayfası:** önce oyunlar; hızlı eşleşme altta, ödül ve mağaza tek başlıkta en altta; arama üst sıraya taşındı.
+- **İlk adımlar:** yeni gelene ana sayfada üç adım (avatar, oyun, arkadaş); sıradaki adım yanar, bitince ya da kapatılınca kart gider. Kart dururken açık evler ve yaklaşan etkinlikler bekler. "Oynadı mı" bilgisi biten maçlardan ve bu telefonda bilgisayara karşı oynanandan gelir.
+- **Birlik:** başlıklar tek boy, seçili olan limon yeşili, küçük yazılar 1 punto büyük, alt çubuğun arkasında içerik solar, uzun oyun adları kesilmez küçülür (tarayıcıda da), Keşfet'te mekânın altında "Cuma · etkinlik adı".
+- **Kafe:** konuşma balonları ve tabelalar artık bildirimin altından geçmez.
+- **Okey (yalnız web sitesi, dik telefon):** tarayıcı telefonu çeviremediği için "Telefonunu yan çevir" uyarısı. Uygulamada masa zaten kendiliğinden yan döner.
+- **Yan düzeltme:** kıyafet resimlerinin paketi önbellek listesinde eksikti, eklendi.
+- **Araç:** `tools/live/screens.mjs` (36 sayfa, 37 oyunun açılışı, bilgisayara karşı maçlar; iki tema, iki dil, telefon boyu, büyük yazı).
+- **Testler:** `tsc` temiz; `npm test` 3571/3571 (3 yeni); `i18n:check` 70/70; lint 0 hata; migration denetimi geçti. Yeni migration yok.
+- **Durum:** `CODE_COMPLETE`, `UNIT_TESTED`, `WEB_TESTED` (bu makinede, yerel sunucuyla). **Doğrulanmadı:** telefon (`DEVICE_TESTED` yok), gerçek kişilerle deneme (5 kişilik deneme sahibinde), telefonun kendi büyük yazı ayarı (tarayıcıda taklit edildi).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-30 (yüz altmış beşinci kayıt)
+- **Görev:** Arayüz elden geçirme (bölüm 10id).
+- **Önemli dosyalar:** `src/shared/components/{Portrait,Text}.tsx`, `src/core/firstSteps/`, `src/features/account/components/FirstSteps.tsx`, `src/features/games/screens/GamesHomeScreen.tsx`, `tools/live/screens.mjs`
+- **Son durum:** Sahibin birleştirme onayı var; GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-30 (yüz altmış dördüncü kayıt)
 - **Görev:** Hırsız Polis'e Ultra görüntü (bölüm 10ic).
 - **Önemli dosyalar:** `src/features/games/games/copsrobbers/view/{fine,fineShaders,town,scene}.ts`, `src/features/games/kit/stage/ultra.ts`, `tools/games/copsrobbers/look.cjs`

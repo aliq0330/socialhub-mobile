@@ -283,7 +283,7 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
       {trying ? null : <ArenaWait hud={{ status: hud.status, count, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.giantball.others')} motion={motion} />}
 
       {ph === 'intro' && own && !trying ? (
-        <View style={[styles.over, { bottom: bottom + (wide ? 12 : 60) }]} pointerEvents="none">
+        <View style={[styles.over, { bottom: bottom + (wide ? 12 : 236) }]} pointerEvents="none">
           <View style={[styles.sign, { borderColor: TEAMS[team] }]}>
             <Text variant="heading" style={{ color: TEAM_INK[team] }}>{t(team === 0 ? 'arcade.giantball.youRed' : 'arcade.giantball.youBlue')}</Text>
             <Text variant="caption" style={styles.center}>{g.team.flatMap((x, i) => (x === team && i !== seat ? [name(i)] : [])).join(' · ')}</Text>

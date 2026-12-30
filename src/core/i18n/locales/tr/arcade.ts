@@ -1,5 +1,8 @@
 export default {
   kit: {
+    turnTitle: 'Telefonunu yan çevir',
+    turnText: 'Bu masa yan tutulan telefon için: taşlar büyür, düğmeler yerine oturur.',
+    turnAnyway: 'Böyle devam et',
     settings: 'Oyun ayarları',
     groupGame: 'Bu oyun',
     groupSound: 'Ses ve titreşim',

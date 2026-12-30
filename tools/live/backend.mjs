@@ -19,6 +19,8 @@ import { liveDb, token } from '../games/live-db.mjs';
 import { startWorker } from '../games/worker.mjs';
 import { startSfu } from '../voice/sfu.mjs';
 
+/** The whole screen of a phone held upright. */
+const whole = ({ screen, viewport: v }) => { const s = screen ?? v; return v.width > v.height ? { width: Math.max(s.width, s.height), height: Math.min(s.width, s.height) } : { width: Math.min(s.width, s.height), height: Math.max(s.width, s.height) }; };
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const P = 18750;
 const RELAY = 'wss://socialhub-rooms.aliq0330.workers.dev';
@@ -83,7 +85,7 @@ export async function startApp({ database, dist, out }) {
     friends: (a, b) => db.admin(`insert into public.friendships (requester_id, addressee_id, status, responded_at) values ('${a}', '${b}', 'accepted', now());`),
     /** The app opened by this person at this address, on the whole screen of the phone (an app has no browser bars). */
     async phone(user, where, { device = 'iPhone 14', theme = 'dark', language = 'tr-TR', before = null } = {}) {
-      const c = await browser.newContext({ ...devices[device], viewport: devices[device].screen, locale: language, colorScheme: theme });
+      const c = await browser.newContext({ ...devices[device], viewport: whole(devices[device]), locale: language, colorScheme: theme });
       await c.route((u) => !['127.0.0.1', 'localhost'].includes(u.hostname), (r) => r.abort());
       const u = { id: user, aud: 'authenticated', role: 'authenticated', email: 'l@x.co', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
       const session = { access_token: token(user), refresh_token: 'r', token_type: 'bearer', expires_in: 360_000, expires_at: Math.floor(Date.now() / 1000) + 360_000, user: u };
