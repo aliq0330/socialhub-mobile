@@ -15,7 +15,7 @@ export function judge(
   match: unknown,
   move: { actor: string; action: unknown } | null,
   ctx: { now: number; rand(): number; report?: unknown },
-): { step: JudgedStep | null; error: string | null };
+): { step: JudgedStep | null; error: string | null; talk?: Record<string, unknown> | null };
 /** The same judge for a game in a chat (docs/CHAT-GAMES.md): `match` is `{kind, seed, want, match}`; `waiting` says whose move a duel waits for. */
 export function judgeChat(
   gameId: unknown,
