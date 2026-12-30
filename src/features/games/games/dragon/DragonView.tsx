@@ -15,6 +15,7 @@ import { Icon, IconButton, Text, type IconName } from '@/shared/components';
 import { StageClose } from '../../components/StageClose';
 import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
+import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { ArenaClock, ArenaWait } from '../../kit/arena/ArenaCards';
 import { HoldButton } from '../../kit/arena/HoldButton';
 import { Joystick } from '../../kit/arena/Joystick';
@@ -288,7 +289,7 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
               {clock}
               {over || g?.place || (line && g?.ph === 'intro') ? <View style={styles.word} accessibilityLiveRegion="polite"><Text variant="bodyStrong" numberOfLines={1} adjustsFontSizeToFit style={[styles.center, options.bigText ? { fontSize: 18, lineHeight: 23 } : null]}>{over || g?.place ? title : line}</Text></View> : null}
             </View>
-            <View style={[styles.end, { justifyContent: 'flex-end' }]} pointerEvents="box-none"><IconButton icon="gear" variant="hud" size={42} label={t('arcade.kit.settings')} onPress={kit.openSettings} /></View>
+            <View style={[styles.end, { justifyContent: 'flex-end' }]} pointerEvents="box-none"><DeskButtons size={42} background={withAlpha(colors.background, 0.72)} /><IconButton icon="gear" variant="hud" size={42} label={t('arcade.kit.settings')} onPress={kit.openSettings} /></View>
           </View>
         ) : (
           <>

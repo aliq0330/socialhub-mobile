@@ -54,7 +54,7 @@ export function ScoreSheet({ gameId, table, people, onClose, onPerson }: { gameI
   const stuff = boardStuff(gameId);
   const onHead = look?.colors.onHeader ?? colors.text;
   const rows = table?.groups.flatMap((g) => g.rows) ?? [];
-  const cells = (table?.columns ?? []).map((c, i) => Math.min(92, Math.max(40, 7 * Math.max(longest([c]) * 0.92, longest(rows.map((r) => r.cells[i] ?? '')) * 1.2) + 10)));
+  const cells = (table?.columns ?? []).map((c, i) => Math.min(92, Math.max(40, 7 * Math.max(longest([c]) * 0.92, longest(rows.map((r) => r.cells[i] ?? '')) * 1.35) + 14)));
   return (
     <Animated.View entering={FadeIn.duration(120)} exiting={FadeOut.duration(120)} style={StyleSheet.absoluteFill}>
       <Pressable style={styles.scrim} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('games.talk.close')} />

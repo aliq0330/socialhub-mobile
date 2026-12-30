@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { memoryView, triviaView, wordView } from '../../../engine/mappers.ts';
@@ -57,6 +57,13 @@ describe('scoreboards', () => {
       assert.ok(existsSync(new URL(`../../../games/${id}/score.ts`, import.meta.url)), id);
       assert.equal(typeof (await source(id)), 'function', id);
     }
+  });
+
+  it('every header with a gear of its own has the buttons of the desk beside it, sideways too', () => {
+    const dir = new URL('../../../games/', import.meta.url);
+    const files = readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.tsx'));
+    const missing = files.filter((f) => { const s = readFileSync(new URL(f, dir), 'utf8'); return s.includes("t('arcade.kit.settings')") && !s.includes('<DeskButtons'); });
+    assert.deepEqual(missing, []);
   });
 
   for (const game of REFEREE_GAMES.filter((g) => !g.arena && !OWN.includes(g.id))) {
