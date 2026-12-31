@@ -1,0 +1,68 @@
+export default {
+  firstSteps: {
+    title: 'Seus primeiros passos',
+    progress: '{{done}} de {{total}} feitos',
+    close: 'Fechar os primeiros passos',
+    done: 'Pronto',
+    avatar: 'Crie seu avatar',
+    avatarText: 'Escolha seu rosto, cabelo e roupas',
+    game: 'Jogue uma partida',
+    gameText: 'Encontramos um adversário para você',
+    friend: 'Adicione um amigo',
+    friendText: 'Busque pelo nome, envie um pedido e joguem juntos',
+  },
+  homeScreen: {
+    allContentModulesTurnedOff: 'Todos os módulos de conteúdo estão desativados. Ative alguns em Configurações.',
+    nothingShow: 'Nada para mostrar',
+  },
+  moduleGate: {
+    moduleUnavailable: 'Módulo indisponível',
+    needsModules: '{{name}} precisa antes destes módulos: {{modules}}.',
+    notInstalled: 'O módulo {{name}} não está instalado nesta versão.',
+    turnedOff: 'O módulo {{name}} está desativado.',
+  },
+  notFoundScreen: {
+    goHome: 'Voltar ao início',
+    linkDoesLeadAnywhereSocialHub: 'Este link não leva a nenhum lugar do Catpa.',
+    pageFound: 'Página não encontrada',
+  },
+  registry: {
+    coreModuleCannotDisabled: '"{{name}}" é um módulo básico e não pode ser desativado.',
+    dependencyCycle: 'Ciclo de dependências: {{cycle}}.',
+    missingRequiredModuleS: 'Faltam módulos necessários: {{value}}.',
+    moduleRegistered: 'O módulo "{{id}}" não está registrado.',
+    requiredCoreModuleS: 'Necessário para módulos básicos: {{value}}.',
+    requiredDisableThoseFirst: 'Necessário para {{value}}. Desative isso primeiro.',
+    requiresEnabledFirst: 'É preciso ativar {{value}} primeiro.',
+    requiresWhichRegistered: '"{{id}}" precisa de "{{dep}}", que não está registrado.',
+  },
+  hero: {
+    enter: 'Entrar',
+    oneFriend: '{{name}} está {{spot}}',
+    twoFriends: '{{first}} e {{second}} estão {{spot}}',
+    manyFriends: '{{name}} e {{count}} dos seus amigos estão {{spot}}',
+    inside: '{{count}} lá dentro',
+    empty: 'Ninguém aqui ainda, seja o primeiro',
+    next: 'Próximo lugar',
+    inviteFriends: 'Chamar amigos',
+    somewhere: 'lá dentro',
+  },
+  header: {
+    notifications: 'Notificações',
+    notificationsUnread: 'Notificações, {{count}} não lidas',
+  },
+  games: {
+    invite: '{{name}} convida você para {{game}}',
+    sit: 'Sentar',
+    title: 'Joguem juntos',
+  },
+  links: {
+    all: 'Tudo',
+    calendar: 'Calendário',
+    write: 'Escrever',
+  },
+  events: {
+    line_one: '{{day}} {{time}} · {{count}} vão',
+    line_other: '{{day}} {{time}} · {{count}} vão',
+  },
+} as const;

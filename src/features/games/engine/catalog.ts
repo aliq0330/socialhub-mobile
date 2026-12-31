@@ -1,5 +1,7 @@
 import { GAME_DEFINITIONS } from '../games/definitions.ts';
 
+import { wordLanguage } from './wordLanguage.ts';
+
 import type { GameDefinition, SettingField } from './definition.ts';
 import type { GameManifest } from './types.ts';
 
@@ -22,6 +24,12 @@ export function defaultSettings(gameId: string): Record<string, string | number>
   const out: Record<string, string | number> = {};
   for (const f of GAME_SETTINGS[gameId] ?? []) out[f.key] = f.default;
   return out;
+}
+
+/** What a form opens with: the defaults, a word game in the language of whoever opens it. */
+export function openingSettings(gameId: string, language: string): Record<string, string | number> {
+  const out = defaultSettings(gameId);
+  return 'lang' in out ? { ...out, lang: wordLanguage(language) } : out;
 }
 
 /** Clamps / replaces values the form cannot produce (same rules as the server, so a valid form never gets `invalid_settings`). */

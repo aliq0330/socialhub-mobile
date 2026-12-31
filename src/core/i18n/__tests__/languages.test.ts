@@ -4,10 +4,13 @@ import { describe, it } from 'node:test';
 import { DEFAULT_LANGUAGE, LANGUAGE_NAMES, SUPPORTED_LANGUAGES, isLanguage, matchLanguage, resolveInitialLanguage, restoreLanguage } from '../languages.ts';
 
 describe('language selection (device language, manual choice, fallback)', () => {
-  it('supports exactly Turkish and English, each named in its own language', () => {
-    assert.deepEqual([...SUPPORTED_LANGUAGES], ['tr', 'en']);
+  it('supports exactly these five, each named in its own language', () => {
+    assert.deepEqual([...SUPPORTED_LANGUAGES], ['tr', 'en', 'es', 'pt', 'id']);
     assert.equal(LANGUAGE_NAMES.tr, 'Türkçe');
     assert.equal(LANGUAGE_NAMES.en, 'English');
+    assert.equal(LANGUAGE_NAMES.es, 'Español');
+    assert.equal(LANGUAGE_NAMES.pt, 'Português');
+    assert.equal(LANGUAGE_NAMES.id, 'Bahasa Indonesia');
   });
 
   it('follows a Turkish device', () => {
@@ -17,6 +20,13 @@ describe('language selection (device language, manual choice, fallback)', () => 
 
   it('follows an English device', () => {
     for (const tag of ['en-US', 'en-GB', 'en_AU', 'EN']) assert.equal(resolveInitialLanguage({ chosen: null, deviceLocales: [tag] }), 'en', tag);
+  });
+
+  it('follows a Spanish, Portuguese or Indonesian device of any country (old Android phones call Indonesian "in")', () => {
+    const of = (tag: string) => resolveInitialLanguage({ chosen: null, deviceLocales: [tag] });
+    for (const tag of ['es-ES', 'es-MX', 'es-419', 'es']) assert.equal(of(tag), 'es', tag);
+    for (const tag of ['pt-BR', 'pt-PT', 'pt']) assert.equal(of(tag), 'pt', tag);
+    for (const tag of ['id-ID', 'id', 'in-ID', 'in_ID']) assert.equal(of(tag), 'id', tag);
   });
 
   it('falls back to Turkish for an unsupported device language', () => {

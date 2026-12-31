@@ -5,14 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCurrentUserId } from '@/features/account/public';
 import { ROUTES } from '@/core/config';
-import { useT } from '@/core/i18n';
+import { getActiveLanguage, useT } from '@/core/i18n';
 import { GameLookProvider, useStyles, type Theme } from '@/core/theme';
 import { Avatar, Badge, Button, Card, EmptyState, ListGroup, ListRow, LookBanner, NavBar, Screen, SectionHeader, Segmented, Text, Toggle } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { ResultStage } from '../components/ResultSummary';
 import { SettingsForm } from '../components/SettingsForm';
-import { GAME_MANIFESTS, defaultSettings } from '../engine/catalog';
+import { GAME_MANIFESTS, openingSettings } from '../engine/catalog';
 import { formatClock } from '../engine/sync';
 import type { Person } from '../engine/types';
 import { gameLook } from '../games/looks';
@@ -65,7 +65,7 @@ function Practice({ gameId, min, max, turns, atOnce }: { gameId: string; min: nu
   const [bots, setBots] = useState(own?.opponents ?? Math.min(max, Math.max(min, 4)) - 1);
   const [level, setLevel] = useState<BotLevel>('medium');
   const [clock, setClock] = useState(true);
-  const [settings, setSettings] = useState<Record<string, string | number>>(() => defaultSettings(gameId));
+  const [settings, setSettings] = useState<Record<string, string | number>>(() => openingSettings(gameId, getActiveLanguage()));
   const [setup, setSetup] = useState<LocalSetup | null>(null);
   const [finale, setFinale] = useState(false);
   const { snapshot, offset, act } = useLocalMatch(setup);

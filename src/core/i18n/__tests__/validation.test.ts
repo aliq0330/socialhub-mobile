@@ -4,46 +4,56 @@ import { describe, it } from 'node:test';
 
 import { allowReason } from '../allowlist.ts';
 import { scanSource } from '../hardcodedScan.ts';
+import { SUPPORTED_LANGUAGES } from '../languages.ts';
 import { allMessageKeys, placeholdersOf, rawMessage } from '../translate.ts';
 import { ROOT, read, sourceFiles } from './support.ts';
 
 const EN = allMessageKeys('en');
-const TR = allMessageKeys('tr');
+const OTHERS = SUPPORTED_LANGUAGES.filter((l) => l !== 'en');
 
-describe('translation files: both languages stay in step', () => {
-  it('has the same keys in Turkish and English (no key missing in either)', () => {
-    const tr = new Set(TR);
-    const en = new Set(EN);
-    assert.deepEqual(EN.filter((k) => !tr.has(k)), [], 'keys missing in Turkish');
-    assert.deepEqual(TR.filter((k) => !en.has(k)), [], 'keys missing in English');
-  });
+describe('translation files: every language stays in step with English', () => {
+  for (const lang of OTHERS) {
+    it(`${lang}: has the same keys as English (no key missing in either)`, () => {
+      const own = new Set(allMessageKeys(lang));
+      const en = new Set(EN);
+      assert.deepEqual(EN.filter((k) => !own.has(k)), [], `keys missing in ${lang}`);
+      assert.deepEqual([...own].filter((k) => !en.has(k)), [], 'keys missing in English');
+    });
+
+    it(`${lang}: uses the same {{parameters}} as English for every key`, () => {
+      const wrong = EN.filter((k) => placeholdersOf(rawMessage('en', k) ?? '').join() !== placeholdersOf(rawMessage(lang, k) ?? '').join());
+      assert.deepEqual(wrong, [], `parameter names differ between en and ${lang}`);
+    });
+  }
 
   it('has no empty or whitespace-only value', () => {
-    const empty = [...EN.map((k) => ['en', k] as const), ...TR.map((k) => ['tr', k] as const)].filter(([l, k]) => (rawMessage(l, k) ?? '').trim() === '');
+    const empty = SUPPORTED_LANGUAGES.flatMap((l) => allMessageKeys(l).filter((k) => (rawMessage(l, k) ?? '').trim() === '').map((k) => `${l} ${k}`));
     assert.deepEqual(empty, []);
   });
 
-  it('uses the same {{parameters}} in both languages for every key', () => {
-    const wrong = EN.filter((k) => placeholdersOf(rawMessage('en', k) ?? '').join() !== placeholdersOf(rawMessage('tr', k) ?? '').join());
-    assert.deepEqual(wrong, [], 'parameter names differ between en and tr');
-  });
-
   it('writes plural keys as complete pairs (_one + _other) with the same {{count}} use', () => {
-    for (const lang of ['en', 'tr'] as const) {
-      const keys = allMessageKeys(lang);
-      for (const k of keys.filter((x) => x.endsWith('_one'))) assert.ok(keys.includes(k.replace(/_one$/, '_other')), `${lang}: ${k} has no _other`);
-      for (const k of keys.filter((x) => x.endsWith('_other'))) assert.ok(keys.includes(k.replace(/_other$/, '_one')), `${lang}: ${k} has no _one`);
+    for (const lang of SUPPORTED_LANGUAGES) {
+      const keys = new Set(allMessageKeys(lang));
+      for (const k of keys) {
+        if (k.endsWith('_one')) assert.ok(keys.has(k.replace(/_one$/, '_other')), `${lang}: ${k} has no _other`);
+        if (k.endsWith('_other')) assert.ok(keys.has(k.replace(/_other$/, '_one')), `${lang}: ${k} has no _one`);
+      }
     }
   });
 
   it('has no malformed placeholders such as {name} or {{ }}', () => {
-    const bad = [...EN, ...TR].filter((k, i) => {
-      const lang = i < EN.length ? 'en' : 'tr';
-      const text = rawMessage(lang, k) ?? '';
-      const stripped = text.replace(/\{\{\s*[A-Za-z0-9_]+\s*\}\}/g, '');
-      return /[{}]/.test(stripped);
-    });
+    const bad = SUPPORTED_LANGUAGES.flatMap((l) => allMessageKeys(l).filter((k) => /[{}]/.test((rawMessage(l, k) ?? '').replace(/\{\{\s*[A-Za-z0-9_]+\s*\}\}/g, ''))).map((k) => `${l} ${k}`));
     assert.deepEqual(bad, []);
+  });
+
+  it('has sentences that are really translated in Spanish, Portuguese and Indonesian (names and loanwords are short)', () => {
+    for (const lang of ['es', 'pt', 'id'] as const) {
+      const same = EN.filter((k) => {
+        const en = rawMessage('en', k) ?? '';
+        return en === rawMessage(lang, k) && en.replace(/\{\{[^}]*\}\}/g, '').split(/\s+/).filter((w) => /\p{L}{2}/u.test(w)).length >= 4;
+      });
+      assert.deepEqual(same, [], `${lang} value identical to English (untranslated?)`);
+    }
   });
 
   it('has Turkish text that is really translated (not the English placeholder)', () => {
@@ -152,13 +162,13 @@ describe('no hardcoded UI text in code', () => {
 });
 
 describe('long English text must not break layouts', () => {
-  // Short labels live in buttons, chips, tabs and badges. They get one line; Turkish and English must both stay short.
+  // Short labels live in buttons, chips, tabs and badges. They get one line; every language must stay short.
   const SHORT_NAMESPACES = ['common.shared.', 'navigation.tabs.', 'settings.language.title'];
   const LIMIT = 28;
 
-  it('keeps shared labels, tab titles and badges under a one-line length in both languages', () => {
+  it('keeps shared labels, tab titles and badges under a one-line length in every language', () => {
     const tooLong: string[] = [];
-    for (const lang of ['en', 'tr'] as const) {
+    for (const lang of SUPPORTED_LANGUAGES) {
       for (const key of allMessageKeys(lang).filter((k) => SHORT_NAMESPACES.some((p) => k.startsWith(p)))) {
         const text = rawMessage(lang, key) ?? '';
         // A full sentence (ends with punctuation) is body text and wraps; only labels are limited.
@@ -168,12 +178,11 @@ describe('long English text must not break layouts', () => {
     assert.deepEqual(tooLong, []);
   });
 
-  it('keeps the Turkish text of every key within a sane factor of the English text (no unbounded growth)', () => {
-    const grown = EN.filter((k) => {
+  it('keeps the text of every key within a sane factor of the English text (no unbounded growth)', () => {
+    const grown = OTHERS.flatMap((lang) => EN.filter((k) => {
       const en = (rawMessage('en', k) ?? '').length;
-      const tr = (rawMessage('tr', k) ?? '').length;
-      return en >= 8 && tr > en * 2.2 + 12;
-    });
+      return en >= 8 && (rawMessage(lang, k) ?? '').length > en * 2.2 + 12;
+    }).map((k) => `${lang} ${k}`));
     assert.deepEqual(grown, []);
   });
 });

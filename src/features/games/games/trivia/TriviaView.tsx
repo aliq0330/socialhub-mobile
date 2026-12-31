@@ -13,6 +13,7 @@ import { StageClose } from '../../components/StageClose';
 import { StageNotice } from '../../components/StageNotice';
 import { triviaView } from '../../engine/mappers';
 import type { SessionSnapshot } from '../../engine/types';
+import { wordLanguage } from '../../engine/wordLanguage';
 import { useCountdown } from '../../hooks/useGameRoom';
 import { TRIVIA_CATEGORY_LABEL, personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
@@ -108,7 +109,7 @@ export function TriviaView({ session, me, playing, offset, act, pending, onLeave
   // iPhone SE and phones like it: smaller contestants, so the question and its four answers fit above them.
   const short = height < 720;
   const v = triviaView(session.view);
-  const lang = getActiveLanguage() === 'en' ? 'en' : 'tr';
+  const lang = wordLanguage(getActiveLanguage());
   const [failed, setFailed] = useState<{ index: number; text: string } | null>(null);
   const reveal = session.phase !== 'question';
   // A refused answer belongs to its own question: the message goes away with the next one.
