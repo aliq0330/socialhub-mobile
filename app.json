@@ -67,11 +67,17 @@
           "supportedLocales": {
             "ios": [
               "tr",
-              "en"
+              "en",
+              "es",
+              "pt",
+              "id"
             ],
             "android": [
               "tr",
-              "en"
+              "en",
+              "es",
+              "pt",
+              "id"
             ]
           }
         }
@@ -135,7 +141,10 @@
     },
     "locales": {
       "tr": "./locales/tr.json",
-      "en": "./locales/en.json"
+      "en": "./locales/en.json",
+      "es": "./locales/es.json",
+      "pt": "./locales/pt.json",
+      "id": "./locales/id.json"
     },
     "web": {
       "bundler": "metro",

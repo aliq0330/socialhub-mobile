@@ -1,3 +1,4 @@
+import { wordLanguage } from '../../engine/wordLanguage.ts';
 import type { Settings } from '../../referee/types.ts';
 
 /**
@@ -35,7 +36,7 @@ export const CHAT_GAMES: readonly ChatGameDef[] = [
 /** What to say when this game is started: the app's language, and the topic somebody chose. */
 export function picksFor(gameId: string, lang: string, topic: string | null): Picks | null {
   const picks = chatGame(gameId)?.picks ?? [];
-  const out: Picks = { ...(picks.includes('lang') ? { lang: lang === 'en' ? 'en' : 'tr' } : {}), ...(picks.includes('category') && topic ? { category: topic } : {}) };
+  const out: Picks = { ...(picks.includes('lang') ? { lang: wordLanguage(lang) } : {}), ...(picks.includes('category') && topic ? { category: topic } : {}) };
   return Object.keys(out).length > 0 ? out : null;
 }
 

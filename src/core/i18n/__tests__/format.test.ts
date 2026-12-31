@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 
 import { formatCompactNumber, formatDate, formatDateTime, formatNumber, formatPercent, formatRelative, formatTime } from '../format.ts';
-import { setActiveLanguage } from '../translate.ts';
+import { setActiveLanguage, translateIn } from '../translate.ts';
 
 afterEach(() => setActiveLanguage('en'));
 
@@ -59,6 +59,23 @@ describe('date, time and number formatting per language', () => {
     assert.equal(formatCompactNumber(2_500_000, 'en'), '2.5M');
     assert.equal(formatCompactNumber(2_500_000, 'tr'), '2,5 Mn');
     assert.equal(formatCompactNumber(3_000_000_000, 'tr'), '3 Mr');
+  });
+
+  it('writes dates, times and numbers in Spanish, Portuguese and Indonesian', () => {
+    assert.equal(formatDate(DATE, 'long', 'es', 'UTC'), '9 de diciembre de 2026');
+    assert.equal(formatDate(DATE, 'long', 'pt', 'UTC'), '9 de dezembro de 2026');
+    assert.equal(formatDate(DATE, 'long', 'id', 'UTC'), '9 Desember 2026');
+    assert.equal(formatTime(DATE, 'pt', 'UTC'), '18:30');
+    assert.equal(formatNumber(1234567.5, undefined, 'pt'), '1.234.567,5');
+    assert.equal(formatNumber(1234567.5, undefined, 'id'), '1.234.567,5');
+    assert.equal(formatCompactNumber(1200, 'es'), '1.2 mil');
+    assert.equal(formatCompactNumber(2_500_000, 'pt'), '2,5 mi');
+    assert.equal(formatCompactNumber(2_500_000, 'id'), '2,5 jt');
+  });
+
+  it('uses the plural forms of each language; millions in Spanish and Portuguese ("many") take the ordinary plural', () => {
+    assert.equal(translateIn('es', 'common.time.ago.days', { count: 1 }), 'hace 1 día');
+    for (const lang of ['es', 'pt', 'id'] as const) for (const count of [0, 1, 2, 1_000_000]) assert.doesNotMatch(translateIn(lang, 'common.time.ago.days', { count }), /common\./);
   });
 
   it('writes relative times in the language', () => {

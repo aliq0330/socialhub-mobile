@@ -1,0 +1,68 @@
+export default {
+  firstSteps: {
+    title: 'Langkah pertamamu',
+    progress: '{{done}} dari {{total}} selesai',
+    close: 'Tutup langkah pertama',
+    done: 'Selesai',
+    avatar: 'Buat avatarmu',
+    avatarText: 'Pilih wajah, rambut, dan pakaianmu',
+    game: 'Mainkan game',
+    gameText: 'Kami carikan lawan untukmu',
+    friend: 'Tambahkan teman',
+    friendText: 'Cari nama, kirim permintaan, main bersama',
+  },
+  homeScreen: {
+    allContentModulesTurnedOff: 'Semua modul konten dimatikan. Nyalakan beberapa di Pengaturan.',
+    nothingShow: 'Tidak ada yang ditampilkan',
+  },
+  moduleGate: {
+    moduleUnavailable: 'Modul tidak tersedia',
+    needsModules: '{{name}} memerlukan modul ini dulu: {{modules}}.',
+    notInstalled: 'Modul {{name}} tidak terpasang di versi ini.',
+    turnedOff: 'Modul {{name}} nonaktif.',
+  },
+  notFoundScreen: {
+    goHome: 'Kembali ke beranda',
+    linkDoesLeadAnywhereSocialHub: 'Tautan ini tidak mengarah ke mana pun di Catpa.',
+    pageFound: 'Halaman tidak ditemukan',
+  },
+  registry: {
+    coreModuleCannotDisabled: '"{{name}}" adalah modul inti dan tidak bisa dimatikan.',
+    dependencyCycle: 'Siklus ketergantungan: {{cycle}}.',
+    missingRequiredModuleS: 'Modul wajib tidak ada: {{value}}.',
+    moduleRegistered: 'Modul "{{id}}" tidak terdaftar.',
+    requiredCoreModuleS: 'Diperlukan oleh modul inti: {{value}}.',
+    requiredDisableThoseFirst: 'Diperlukan oleh {{value}}. Matikan itu dulu.',
+    requiresEnabledFirst: '{{value}} harus dinyalakan dulu.',
+    requiresWhichRegistered: '"{{id}}" memerlukan "{{dep}}", yang tidak terdaftar.',
+  },
+  hero: {
+    enter: 'Masuk',
+    oneFriend: '{{name}} ada {{spot}}',
+    twoFriends: '{{first}} dan {{second}} ada {{spot}}',
+    manyFriends: '{{name}} dan {{count}} temanmu ada {{spot}}',
+    inside: '{{count}} di dalam',
+    empty: 'Belum ada siapa-siapa, jadilah yang pertama',
+    next: 'Tempat berikutnya',
+    inviteFriends: 'Panggil teman',
+    somewhere: 'di dalam',
+  },
+  header: {
+    notifications: 'Notifikasi',
+    notificationsUnread: 'Notifikasi, {{count}} belum dibaca',
+  },
+  games: {
+    invite: '{{name}} mengundangmu ke {{game}}',
+    sit: 'Duduk',
+    title: 'Main bersama',
+  },
+  links: {
+    all: 'Semua',
+    calendar: 'Kalender',
+    write: 'Tulis',
+  },
+  events: {
+    line_one: '{{day}} {{time}} · {{count}} ikut',
+    line_other: '{{day}} {{time}} · {{count}} ikut',
+  },
+} as const;

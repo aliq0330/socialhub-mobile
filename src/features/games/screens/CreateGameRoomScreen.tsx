@@ -3,14 +3,14 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { formatNumber, useT } from '@/core/i18n';
+import { formatNumber, getActiveLanguage, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { ActionMenu, Badge, Button, Chip, EmptyState, IconButton, ListGroup, ListRow, Notice, Screen, SectionHeader, Segmented, Text, TextField, Toggle } from '@/shared/components';
 
 import { TablePicker } from '../chips/TablePicker';
 import { useChips } from '../chips/useChips';
 import { chosenTable, playsInPairs } from '../chips/engine';
-import { GAME_MANIFESTS, quickField, sanitizeSettings, shownSettings, type SettingField } from '../engine/catalog';
+import { GAME_MANIFESTS, openingSettings, quickField, sanitizeSettings, shownSettings, type SettingField } from '../engine/catalog';
 import type { Visibility } from '../engine/types';
 import { useGameAction } from '../hooks/gameQueries';
 import { autoStartTexts, gameTexts, settingLabel, settingValueLabel } from '../labels';
@@ -61,7 +61,7 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
   const fewest = Math.max(manifest?.minPlayers ?? 2, stake > 0 ? 2 : 1);
   const maxPlayers = fixedSeats ?? Math.max(fewest, wantedPlayers);
   const [spectators, setSpectators] = useState(true);
-  const [settings, setSettings] = useState(() => sanitizeSettings(gameId, { [quickField(gameId)?.key ?? '']: choice }));
+  const [settings, setSettings] = useState(() => sanitizeSettings(gameId, { ...openingSettings(gameId, getActiveLanguage()), [quickField(gameId)?.key ?? '']: choice }));
   const [error, setError] = useState<string | null>(null);
   const [picking, setPicking] = useState<string | null>(null);
   const [more, setMore] = useState(false);

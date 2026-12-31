@@ -7,29 +7,29 @@ import { BUILT_IN_LAYOUTS } from '../../../features/world/engine/layouts/index.t
 import { EMOTES } from '../../../shared/venue/emotes.ts';
 import { eventTimeLabel } from '../../../features/world/engine/worldEvents.ts';
 import { rawMessage, setActiveLanguage, translate } from '../translate.ts';
+import { SUPPORTED_LANGUAGES } from '../languages.ts';
 import { labelKey, labelOr } from '../keys.ts';
 import { read, ROOT } from './support.ts';
 
-const both = (key: string) => {
-  assert.ok(rawMessage('en', key), `en: ${key}`);
-  assert.ok(rawMessage('tr', key), `tr: ${key}`);
+const inAll = (key: string) => {
+  for (const lang of SUPPORTED_LANGUAGES) assert.ok(rawMessage(lang, key), `${lang}: ${key}`);
 };
 
-describe('data-driven text is translated in both languages', () => {
+describe('data-driven text is translated in every language', () => {
   it('translates every field of the 15 built-in venues (name, tagline, roles, zones, interactions, settings, phases)', () => {
     assert.equal(BUILT_IN_VENUES.length, 15);
     for (const def of BUILT_IN_VENUES) {
       const base = `venues.types.${def.id}`;
-      for (const leaf of ['name', 'description', 'tagline']) both(`${base}.${leaf}`);
+      for (const leaf of ['name', 'description', 'tagline']) inAll(`${base}.${leaf}`);
       for (const r of def.roles) {
         // Roles without their own text fall back to the shared default roles (host, guest).
         const own = rawMessage('tr', `${base}.roles.${r.id}.label`) ?? rawMessage('tr', `venues.defaults.roles.${r.id}.label`);
         assert.ok(own, `${def.id} role ${r.id}`);
       }
-      for (const z of def.zones) both(`${base}.zones.${z.id}`);
-      for (const i of def.interactions) both(`${base}.interactions.${i.id}`);
-      for (const s of def.settings) both(`${base}.settings.${s.key}`);
-      for (const p of def.phases?.phases ?? []) both(`${base}.phases.${p.id}`);
+      for (const z of def.zones) inAll(`${base}.zones.${z.id}`);
+      for (const i of def.interactions) inAll(`${base}.interactions.${i.id}`);
+      for (const s of def.settings) inAll(`${base}.settings.${s.key}`);
+      for (const p of def.phases?.phases ?? []) inAll(`${base}.phases.${p.id}`);
     }
   });
 
@@ -68,8 +68,8 @@ describe('data-driven text is translated in both languages', () => {
     for (const dir of ids) {
       const manifest = read(`${ROOT}/src/features/${dir}/manifest.ts`);
       const id = /id: '([a-z-]+)'/.exec(manifest)![1]!;
-      both(`modules.${id}.name`);
-      both(`modules.${id}.description`);
+      inAll(`modules.${id}.name`);
+      inAll(`modules.${id}.description`);
     }
   });
 

@@ -29,7 +29,7 @@ voice chat, avatars, 3D venues and homes, and rewards. Built with **React Native
 | XP, coins, stores, missions, chips | Real, booked only on the server (`docs/PHASE-8-ECONOMY.md`, `docs/GAME-STORE.md`) |
 | Voice chat in games, venues and groups | Server live. Works on the web and in our own builds, **not in Expo Go**; not yet heard on a phone (`docs/VOICE.md`) |
 | Reports, moderation, staff panel, account deletion | Real (`docs/PHASE-9-TRUST-SAFETY.md`) |
-| Turkish and English | Complete, checked by `npm run i18n:check` |
+| Turkish, English, Spanish, Brazilian Portuguese, Indonesian | Complete (word lists and questions of the word games: Turkish and English), checked by `npm run i18n:check` |
 | Video calls, push notifications | **Not built** |
 
 **Demo mode:** without a Supabase project, or without an account, the app shows local sample data and bots. It is labelled as demo and never mixed with real data.

@@ -65,8 +65,10 @@ describe('server-jobs: notifications on phones', () => {
     const view = readFileSync('src/features/notifications/domain/notificationView.ts', 'utf8');
     const types = [...view.slice(view.indexOf('const LOOKS'), view.indexOf('/** What the sentence')).matchAll(/^ {2}([a-z_]+): \{/gm)].map((m) => m[1]!);
     assert.ok(types.length > 50);
-    for (const lang of ['tr', 'en'] as const) for (const type of types) assert.ok(TEXTS[lang][type], `${lang}: ${type}`);
+    for (const lang of ['tr', 'en', 'es', 'pt', 'id'] as const) for (const type of types) assert.ok(TEXTS[lang][type], `${lang}: ${type}`);
     assert.equal(sentence('no_such_type', {}, 'tr'), TEXTS.tr.unknown);
+    assert.equal(sentence('no_such_type', {}, 'pt'), TEXTS.pt.unknown);
+    assert.equal(sentence('no_such_type', {}, 'xx'), TEXTS.tr.unknown);
     assert.ok(!sentence('building_ok', { building_name: null }, 'en').includes('{{'));
     assert.ok(sentence('building_ok', { building_name: null }, 'en').includes(TEXTS.en.unnamed_building!));
   });

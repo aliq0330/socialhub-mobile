@@ -42,7 +42,11 @@ export async function registerPhone(): Promise<void> {
   await channel(N);
   const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId;
   const { data: token } = await N.getExpoPushTokenAsync(projectId ? { projectId } : undefined);
-  const { error } = await supabase.rpc('register_push_device', { push_token: token, device_platform: Platform.OS, device_language: getActiveLanguage() });
+  const db = supabase;
+  const register = (language: string) => db.rpc('register_push_device', { push_token: token, device_platform: Platform.OS, device_language: language });
+  let { error } = await register(getActiveLanguage());
+  // a server from before the newer languages (20270313000000_more_languages.sql) refuses them: this phone is told in English meanwhile
+  if (error?.message === 'invalid_input') ({ error } = await register('en'));
   if (error) throw new Error(error.message);
   registered = token;
 }

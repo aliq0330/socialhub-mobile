@@ -1,24 +1,28 @@
 /** Languages the app is translated into. Add a language here, then add its folder under `locales/`. */
-export const SUPPORTED_LANGUAGES = ['tr', 'en'] as const;
+export const SUPPORTED_LANGUAGES = ['tr', 'en', 'es', 'pt', 'id'] as const;
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 
 /** Used when the device language is not supported and the user has not chosen one. */
 export const DEFAULT_LANGUAGE: Language = 'tr';
 
 /** Names are written in their own language on purpose, so a user can always find theirs. */
-export const LANGUAGE_NAMES: Record<Language, string> = { tr: 'Türkçe', en: 'English' };
+export const LANGUAGE_NAMES: Record<Language, string> = { tr: 'Türkçe', en: 'English', es: 'Español', pt: 'Português', id: 'Bahasa Indonesia' };
 
-/** `Intl` locale used for dates, numbers and plural rules. */
-export const INTL_LOCALES: Record<Language, string> = { tr: 'tr-TR', en: 'en-US' };
+/** `Intl` locale used for dates, numbers and plural rules. Spanish is the neutral one of Latin America, Portuguese the one of Brazil. */
+export const INTL_LOCALES: Record<Language, string> = { tr: 'tr-TR', en: 'en-US', es: 'es-419', pt: 'pt-BR', id: 'id-ID' };
 
 export function isLanguage(value: unknown): value is Language {
   return typeof value === 'string' && (SUPPORTED_LANGUAGES as readonly string[]).includes(value);
 }
 
-/** "tr-TR" -> "tr", "EN_us" -> "en", "de" -> null. */
+/** Android still calls Indonesian "in" (the old code) on some phones. */
+const OLD_CODES: Record<string, string> = { in: 'id' };
+
+/** "tr-TR" -> "tr", "EN_us" -> "en", "in-ID" -> "id", "de" -> null. */
 export function matchLanguage(tag: string | null | undefined): Language | null {
   if (!tag) return null;
-  const base = tag.toLowerCase().split(/[-_]/)[0];
+  const code = tag.toLowerCase().split(/[-_]/)[0]!;
+  const base = OLD_CODES[code] ?? code;
   return isLanguage(base) ? base : null;
 }
 

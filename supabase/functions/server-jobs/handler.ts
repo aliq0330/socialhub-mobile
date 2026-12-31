@@ -49,7 +49,7 @@ async function rpc(env: Env, http: Http, name: string, args: Json = {}): Promise
 
 /** The sentence of a notification, as the bell of the app would say it. */
 export function sentence(type: string, params: Json, language: string): string {
-  const texts = TEXTS[language === 'en' ? 'en' : 'tr'];
+  const texts = (TEXTS as Readonly<Record<string, Readonly<Record<string, string>>>>)[language] ?? TEXTS.tr;
   const words: Record<string, string> = {};
   for (const [k, v] of Object.entries(params)) words[k] = typeof v === 'string' || typeof v === 'number' ? String(v) : '';
   if ('building_name' in words && !words.building_name) words.building_name = texts.unnamed_building ?? '';

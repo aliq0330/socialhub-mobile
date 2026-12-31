@@ -18,16 +18,17 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 7. Third-party assets are added only with their licence recorded next to them (see `assets/avatars/THIRD_PARTY.md`).
 8. Label features honestly: `MOCK`, `UI_ONLY`, `BACKEND_CONNECTED`, `REALTIME_CONNECTED`, `MULTI_DEVICE_TESTED`, `DEVICE_TESTED`, `PRODUCTION_READY`.
    Do not say something works on a phone unless it was run on a phone; a desktop-browser run is reported as exactly that.
-9. **Internationalization (Turkish `tr` default, English `en`):**
-   1. No hard-coded user-visible text in code. Every string is a key in `src/core/i18n/locales/{en,tr}/<namespace>.ts`, read with `useT()` / `translate()`.
-   2. A new key is added to **both** languages in the same change, with the same `{{params}}`; plurals use `_one` / `_other`.
+9. **Internationalization (Turkish `tr` default, English `en`; since 2026-12-31 also Spanish `es`, Brazilian Portuguese `pt`, Indonesian `id`):**
+   1. No hard-coded user-visible text in code. Every string is a key in `src/core/i18n/locales/{en,tr,es,pt,id}/<namespace>.ts`, read with `useT()` / `translate()`.
+   2. A new key is added to **all five** languages in the same change (a test fails otherwise), with the same `{{params}}`; plurals use `_one` / `_other`.
    3. Do not concatenate translated fragments, do not call `t()` in default parameters, module-level label tables use getters.
    4. Dates, times, numbers and relative times use `src/core/i18n/format.ts`, never `toLocale*` with the default locale.
    5. Language order: explicit user choice > device language > Turkish. The plain device default is never uploaded to the account; the newer explicit choice wins a conflict.
    6. Data-driven labels (venues, avatar catalogue, animations, landmarks, modules) are translated by id; notifications are stored as `type` + `params`, never as finished text.
    7. Use the terms in `docs/TRANSLATION-GLOSSARY.md`; add new terms there.
    8. `npm run i18n:check` passes. An entry in `src/core/i18n/allowlist.ts` or a `// i18n-ignore: reason` comment needs a stated reason; user-generated and MOCK demo content is the only standing exception.
-   9. A new screen is not done until it is translated in both languages and checked for long English text.
+   9. A new screen is not done until it is translated in every language and checked for long text (Spanish and Portuguese are the longest).
+   10. The words of the word games and the questions of Trivia exist in Turkish and English only: any other language plays with the English ones (`games/engine/wordLanguage.ts`). Never fall back to Turkish there.
 
 10. **Web build:** the app is also exported for the web and published to GitHub Pages (`docs/WEB.md`). Code must not break the web export
     (`npx expo export --platform web`). `Alert.alert` does nothing on React Native Web; `installWebAlert()` in `app/_layout.tsx` maps it

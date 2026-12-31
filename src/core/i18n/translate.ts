@@ -69,7 +69,7 @@ function pluralCategory(language: Language, count: number): string {
     }
     return rules.select(count);
   } catch {
-    // Engines without Intl.PluralRules: both supported languages use "one" for exactly 1 and "other" otherwise.
+    // Engines without Intl.PluralRules: the supported languages use "one" for exactly 1 and "other" otherwise.
     return count === 1 ? 'one' : 'other';
   }
 }

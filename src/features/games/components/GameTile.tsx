@@ -41,7 +41,7 @@ export function GameTile({ game, fullWidth, variant = 'row' }: { game: CatalogEn
           <View style={styles.body}>
             <Icon name={game.icon as IconName} size={22} tone="accent" />
             <View style={styles.text}>
-              <Text variant="bodyStrong" numberOfLines={1}>{texts.name}</Text>
+              <Text variant="bodyStrong" numberOfLines={2}>{texts.name}</Text>
               <Text variant="caption" tone="secondary" numberOfLines={2}>{line}</Text>
             </View>
           </View>
@@ -56,7 +56,7 @@ export function GameTile({ game, fullWidth, variant = 'row' }: { game: CatalogEn
           <Icon name={game.icon as IconName} size={26} color={colors.onAccent} />
         </View>
         <View style={styles.rowText}>
-          <Text variant="bodyStrong" numberOfLines={1}>{texts.name}</Text>
+          <Text variant="bodyStrong" numberOfLines={2}>{texts.name}</Text>
           <Text variant="caption" tone="secondary" numberOfLines={1}>
             {t('games.card.players', { count: game.maxPlayers, range })} · {t('games.card.minutes', { count: game.estimatedMinutes })}
           </Text>

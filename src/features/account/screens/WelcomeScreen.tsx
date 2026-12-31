@@ -1,11 +1,12 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Image, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES, useLanguage, useLanguageStore, useT } from '@/core/i18n';
 import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
-import { Button, Notice, Text } from '@/shared/components';
+import { ActionMenu, Button, Notice, Text } from '@/shared/components';
 
 import { useAuthState } from '../hooks/useAuth';
 import { authController } from '../services';
@@ -34,7 +35,7 @@ export function WelcomeScreen() {
   const chooseLanguage = useLanguageStore((s) => s.choose);
   useAuthState();
   const configured = authController.isBackendConfigured;
-  const nextLanguage = SUPPORTED_LANGUAGES.find((code) => code !== language) ?? language;
+  const [pickLanguage, setPickLanguage] = useState(false);
   // The design's proportions (a 560 px picture and a fade starting at 300 px on an 844 px tall screen).
   const heroHeight = Math.round((height * 560) / 844);
   const fadeTop = Math.round((height * 300) / 844);
@@ -51,7 +52,7 @@ export function WelcomeScreen() {
         <View style={styles.brand}>
           <Text variant="bodyStrong" style={{ fontWeight: '800' }}>{t('auth.welcomeScreen.brand')}</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('auth.welcomeScreen.changeLanguage')} onPress={() => chooseLanguage(nextLanguage)} style={styles.language}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('auth.welcomeScreen.changeLanguage')} onPress={() => setPickLanguage(true)} style={styles.language}>
           <Text variant="bodyStrong" style={{ fontSize: 13, fontWeight: '700' }}>{LANGUAGE_NAMES[language]}</Text>
         </Pressable>
       </View>
@@ -63,6 +64,12 @@ export function WelcomeScreen() {
         <Button label={t('common.shared.sign')} variant="secondary" fullWidth onPress={() => router.push('/login')} disabled={!configured} />
         <Button label={t('auth.welcomeScreen.browseDemo')} variant="ghost" compact fullWidth onPress={() => authController.enterGuest()} />
       </View>
+      <ActionMenu
+        visible={pickLanguage}
+        title={t('settings.language.title')}
+        onClose={() => setPickLanguage(false)}
+        actions={SUPPORTED_LANGUAGES.map((code) => ({ key: code, label: LANGUAGE_NAMES[code], selected: language === code, onPress: () => chooseLanguage(code) }))}
+      />
     </View>
   );
 }

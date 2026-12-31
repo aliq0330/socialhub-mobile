@@ -1,0 +1,8 @@
+{
+  "CFBundleDisplayName": "Catpa",
+  "NSPhotoLibraryUsageDescription": "Catpa menampilkan fotomu agar kamu bisa memilih foto profil dan sampul serta mengirim foto di obrolan.",
+  "NSMicrophoneUsageDescription": "Catpa memakai mikrofon saat kamu berbicara dengan pemain lain di ruangan dan saat merekam pesan suara.",
+  "NSMotionUsageDescription": "Catpa merasakan cara kamu memegang ponsel saat kamu memilih menyetir mobil balap dengan memutarnya.",
+  "NSCameraUsageDescription": "Catpa memakai kamera saat kamu mengambil foto atau video untuk postingan atau obrolan.",
+  "NSLocationWhenInUseUsageDescription": "Catpa meminta lokasimu hanya saat kamu mengirimnya ke obrolan."
+}
