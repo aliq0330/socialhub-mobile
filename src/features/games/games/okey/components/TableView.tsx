@@ -238,6 +238,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   const flatRack = () => (
       <View style={abs(L.rack)}>
         <RackView rack={rack} okey={view.okey} metrics={L.metrics} below={height - L.rack.y - L.rack.h} selected={selected} islek={islek} canThrow={acting}
+          throwAt={{ x: L.discard[0].x + L.discard[0].w / 2 - L.rack.x - L.metrics.tileW / 2, y: L.discard[0].y + L.discard[0].h / 2 - L.rack.y - L.metrics.tileH / 2 }}
           onSelect={setSelected} onRack={(next) => session.setRack(next)} onThrow={throwTile} onBlocked={() => undefined} />
       </View>
   );
@@ -342,7 +343,8 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
         <>
           {ready.map((g) => <ReadyLine key={g.slot} from={shownRack.slots[g.slot]} to={shownRack.slots[g.slot + g.len - 1]} />)}
           <Rack3DTouch slots={shownRack.slots} rackBox={shownRack.rackBox} rack={rack} okey={view.okey} selected={selected} islek={islek} canThrow={acting}
-            onSelect={setSelected} onRack={(next) => session.setRack(next)} onThrow={throwTile} onBlocked={() => undefined} onDrag={setDragging} />
+            throwAt={{ x: spots.discard[0].x + spots.discard[0].w / 2, y: spots.discard[0].y + spots.discard[0].h / 2 }}
+            onSelect={setSelected} onRack={(next) => session.setRack(next)} onThrow={throwTile} onBlocked={() => undefined} onDrag={setDragging} onDrop={(id) => setDragging((d) => (d === id ? null : d))} />
         </>
       ) : null) : (
         <>

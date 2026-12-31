@@ -44,6 +44,8 @@ cloth), `MeldsView.tsx`. Colours only in `components/art.ts`; worn looks of the 
 - My rack is a scene of its own, drawn over the foot of the picture, and fills the rectangle of the flat rack.
 - Neutral tone mapping, so ink and cloth keep their colours. No shadow maps: contact shadows are painted.
 - A finger touches invisible React Native places (`Rack3DTouch.tsx`), never the scene.
+- **A tile that is let go moves from the finger straight to where it belongs** (`components/useCarry.ts`, the same for the flat rack): its place on the rack, or the place for thrown tiles, where it waits
+  for the server's answer (2.5 s, then back to the rack). It is never put back first: until 2026-12-31 it was, and the owner saw it jump to its old place and back on the phone.
 - Reduce Motion jumps to the end of every movement.
 
 Counted on the web build at 844 x 390 (not measured on a phone): classic 23 draw calls and 29,000 triangles, 101 with a full cloth 11 draw calls and 26,000.

@@ -2834,7 +2834,22 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **DOĞRULANMADI:** hiçbir telefon (iPhone, Android), gerçek çentik payları, Safari, gerçek kişilerle bir masa. Batak ve Pişti'de ekran kayması hâlâ ölçülmedi.
 - **Belgeler:** `docs/OKEY-3D.md` (yeniden yazıldı), `docs/OKEY.md`, `assets/okey/THIRD_PARTY.md`.
 
+## 10iw. Okey'de taş taşırken sıçrama (2026-12-31, dal `claude/tender-lovelace-fu7614`, sahibin isteği: "Okeyde taşı taşırken sıçrama gibi bişey oluyor çekip koyuyorum eski yerinde iz çıkıyor gibi gidip geliyor ... şu sıçramayı bi bul önce")
+**Durum: REVIEW** — `CODE_COMPLETE`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**.
+- **Neden:** taş bırakılınca kod onu önce eski yerine koyuyor, yeni yerini ıstaka değişince çiziyordu (ölçüm: yazılan yerler 16, sonra 403). Atılan taş da sunucu cevap verene kadar ıstakaya dönüyordu.
+- **Düzeltme:** taşın yeri tek değerdir (`components/useCarry.ts`, 2D ve 3D ortak); bırakılan taş parmaktan doğruca gideceği yere kayar, atılan taş atma yerinde cevabı bekler. "Seri Diz" ve yer değiştirmede taşlar artık kayarak gider.
+- **Ölçüm (web, kare kare; 2D ve 3D):** taşıma, yer değiştirme, sıra bende değilken atma ve 0,7 sn geciktirilmiş cevapla atma: taş hiçbir karede eski yerine uğramıyor.
+- **Test:** `tsc` temiz; `npm test` (dört parça) 4007 geçti, 0 kaldı; ESLint (Okey) 0 hata.
+- **DOĞRULANMADI:** telefon.
+- **Sahibin sorusu:** 3D masa kaldırılsın mı? Karar bekleniyor.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-31 (yüz seksen birinci kayıt)
+- **Görev:** Okey'de taş taşırken sıçrama (bölüm 10iw).
+- **Önemli dosyalar:** `src/features/games/games/okey/components/{useCarry.ts,RackView.tsx,Rack3DTouch.tsx}`
+- **Son durum:** PR açıldı, sahibin birleştirme onayı ve 3D masa kararı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz sekseninci kayıt)
 - **Görev:** Okey'in yeni masası, 2D ve 3D (bölüm 10iv).
 - **Önemli dosyalar:** `src/features/games/games/okey/{client/tableLayout.ts,client/board.ts,components/TableView.tsx,render3d/scene.ts,render3d/tableScene.ts}`, `docs/OKEY-3D.md`

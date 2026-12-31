@@ -70,7 +70,7 @@ src/features/games/games/okey/
   engine/    pure rules (no React, no network): tiles, melds, solver, classic, e101, game (the only judge), view, assist, bots
   room/      protocol.ts (wire types + strict parser), manager.ts (RoomManager: rooms, seats, timers, bot takeover, persistence hooks)
   client/    session.ts (interface), remote.ts (WebSocket), local.ts (offline vs bots), rackModel.ts, tableLayout.ts, board.ts (what lies on the cells), meldGrid.ts, host.ts, start.ts, config.ts
-  components/  OkeyTile, RackView, TableView, TableCloth, Table3D, Person, TurnRing, MeldsView, ScoreBoard, WaitingRoom, TableSheets, RulesForm
+  components/  OkeyTile, RackView, TableView, TableCloth, Table3D, useCarry (a tile under the finger), Person, TurnRing, MeldsView, ScoreBoard, WaitingRoom, TableSheets, RulesForm
   screens/   OkeyLobbyScreen, OkeyTableScreen
   services/  stats.ts (my numbers and history, RPC), totals.ts
 server/okey/ Node + ws process around RoomManager, Supabase Auth check, persistence (src/server.ts, src/persistence.ts)
