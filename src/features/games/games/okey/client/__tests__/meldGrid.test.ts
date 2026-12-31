@@ -4,13 +4,13 @@ import test from 'node:test';
 import { extendMeld, readMeld, readPair } from '../../engine/melds.ts';
 import { makeConfig } from '../../engine/config.ts';
 import { newGame } from '../../engine/game.ts';
-import { makeTile as T, seededRng } from '../../engine/tiles.ts';
+import { FALSE_OKEY_A, makeTile as T, seededRng } from '../../engine/tiles.ts';
 import type { Okey } from '../../engine/tiles.ts';
 import type { OnTable } from '../../engine/types.ts';
 import { viewFor } from '../../engine/view.ts';
-import { boardFields, boardOf } from '../board.ts';
+import { boardFields, boardOf, dropTarget } from '../board.ts';
 import { GRID_COLS, GRID_ROWS, growthCol, placeMelds, placePairs, spanOf } from '../meldGrid.ts';
-import { addPlans, addTargets, islekTiles } from '../rackModel.ts';
+import { addPlans, addTargets, allPlans, islekTiles } from '../rackModel.ts';
 import { tableLayout } from '../tableLayout.ts';
 
 const okey: Okey = { color: 3, value: 9, runWrap: false };
@@ -76,7 +76,7 @@ test('the cloth has the owner\'s order on every phone: two halves of 13 columns 
   assert.equal(tableLayout(844, 390, { left: 0, right: 0, top: 0, bottom: 0 }, { mode: 'classic' }).grid, null);
 });
 
-test('the board: a tile lies in the column of its number and in the row of its group, a group carries its owner, an okey standing in is a star, the aim is the empty cell beside the group', () => {
+test('the board: a tile lies in the column of its number and in the row of its group, a group carries its owner, every tile keeps its own look, the aim is the empty cell beside the group', () => {
   const L = tableLayout(844, 390, { left: 0, right: 0, top: 0, bottom: 0 });
   const g = L.grid as NonNullable<typeof L.grid>;
   const wild = readMeld([T(1, 5), T(3, 9), T(1, 7)], okey) as NonNullable<ReturnType<typeof readMeld>>;
@@ -87,14 +87,19 @@ test('the board: a tile lies in the column of its number and in the row of its g
   const at = (id: number) => b.tiles.find((t) => t.id === id) as (typeof b.tiles)[number];
   assert.deepEqual(at(T(0, 5)).rect, { x: g.laneX[0] + 4 * g.cellW, y: g.y, w: g.cellW, h: g.cellH }, 'red 5: fifth column, first row');
   assert.deepEqual([at(T(1, 7)).rect.x, at(T(1, 7)).rect.y], [g.laneX[0] + 6 * g.cellW, g.y + g.cellH], 'the second group has the second row');
-  assert.equal(at(T(3, 9)).face, null, 'the okey lies in the 6 as a star');
+  assert.deepEqual([at(T(3, 9)).face, at(T(3, 9)).okey], [{ color: 3, value: 9 }, true], 'the okey lies in the place of the 6 and is still a golden 9');
+  assert.equal(at(T(0, 4)).okey, false);
+  const fake = boardOf([{ id: 1, owner: 0, meld: readMeld([T(3, 8), FALSE_OKEY_A, T(3, 10)], okey) as NonNullable<ReturnType<typeof readMeld>> }], g).tiles.find((t) => t.id === FALSE_OKEY_A);
+  assert.deepEqual([fake?.face, fake?.okey], [null, false], 'only a false okey is a star');
+  const swap = addPlans({ ...viewFor(newGame(makeConfig('e101'), seededRng(1), 0), 0), okey, melds }, T(1, 6));
+  assert.deepEqual(boardOf(melds, g, swap).aims, [{ id: 2, rect: at(T(3, 9)).rect }], 'the real tile aims at the place of the okey');
   assert.deepEqual(at(T(0, 4)).face, { color: 0, value: 4 });
   assert.deepEqual([at(T(2, 4)).rect.x, at(T(2, 4, 1)).rect.x], [g.pairX[0], g.pairX[0] + g.cellW]);
   assert.deepEqual(b.melds.map((m) => [m.id, m.owner, m.rect.w]), [[1, 2, g.cellW * 3], [2, 0, g.cellW * 3], [3, 3, g.cellW * 2]]);
   assert.deepEqual(b.aims, [{ id: 1, rect: { x: g.laneX[0] + 6 * g.cellW, y: g.y, w: g.cellW, h: g.cellH } }]);
 });
 
-test('işlek: only on assisted 101 tables, on my turn, after opening by series; never the okey or the last tile', () => {
+test('işlek: only on assisted 101 tables, on my turn, opened or not; never the okey or the last tile', () => {
   const g = newGame(makeConfig('e101', { assisted: true }), seededRng(3), 0);
   const hs = g.hand;
   hs.okey = okey;
@@ -107,7 +112,7 @@ test('işlek: only on assisted 101 tables, on my turn, after opening by series; 
   assert.deepEqual(addTargets(v, T(0, 10)), [1]);
   assert.deepEqual(addTargets(v, T(1, 4)), []);
   hs.opened[0] = false;
-  assert.equal(islekTiles(viewFor(g, 0)).size, 0, 'not opened yet');
+  assert.equal(islekTiles(viewFor(g, 0)).size, 1, 'also before opening: throwing it costs 101');
   hs.opened[0] = true; hs.phase = 'draw';
   assert.equal(islekTiles(viewFor(g, 0)).size, 0, 'only while I may play');
   hs.phase = 'act';
@@ -135,4 +140,27 @@ test('the empty cell where a tile would go: left of a run, right of a short set,
   const v = viewFor(g, 0);
   assert.deepEqual(addPlans(v, T(0, 6)).map((p) => p.id), [1, 2], 'two places for one tile');
   assert.deepEqual(addTargets(v, T(1, 1)), []);
+});
+
+test('a black 9 that fits two places: both glow without a tap, and the finger decides which one it goes to', () => {
+  const L = tableLayout(844, 390, { top: 0, left: 47, right: 47, bottom: 21 }, { mode: 'e101', turn: true });
+  const g = L.grid as NonNullable<typeof L.grid>;
+  const ok: Okey = { color: 3, value: 4, runWrap: false };
+  const m = (ids: number[]) => readMeld(ids, ok) as NonNullable<ReturnType<typeof readMeld>>;
+  const melds: OnTable[] = [{ id: 1, owner: 1, meld: m([T(2, 6), T(2, 7), T(2, 8)]) }, { id: 2, owner: 2, meld: m([T(0, 9), T(1, 9), T(3, 9)]) }, { id: 3, owner: 3, meld: m([T(0, 1), T(0, 2), T(0, 3)]) }];
+  const base = viewFor(newGame(makeConfig('e101', { assisted: true }), seededRng(1), 0), 0);
+  const view = { ...base, okey: ok, melds, hand: [T(2, 9), T(1, 12), T(3, 4)] };
+  const all = allPlans(view);
+  assert.deepEqual(all.map((a) => [a.tile, a.id]), [[T(2, 9), 1], [T(2, 9), 2]], 'only the 9, not the okey that fits everywhere');
+  const board = boardOf(melds, g, addPlans(view, T(2, 9)));
+  assert.equal(boardOf(melds, g, all).aims.length, 2);
+  for (const a of board.aims) {
+    const mid = { x: a.rect.x + a.rect.w / 2, y: a.rect.y + a.rect.h / 2 };
+    assert.deepEqual(dropTarget(board, mid), { id: a.id, rect: a.rect, fits: true });
+    assert.equal(dropTarget(board, { x: mid.x + 6, y: mid.y - 6 })?.fits, true, 'a finger need not be exact');
+  }
+  const red = board.melds.find((x) => x.id === 3)?.rect as { x: number; y: number };
+  const far = dropTarget(boardOf(melds, g, []), { x: red.x + 2, y: red.y + 2 });
+  assert.deepEqual([far?.id, far?.fits], [3, false], 'a group that does not take it');
+  assert.equal(dropTarget(board, { x: g.laneX[1] + g.cellW * 6, y: g.y + g.cellH * 12 }), null, 'an empty place of the cloth: the tile is thrown');
 });

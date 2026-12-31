@@ -7,12 +7,11 @@ import Svg, { Line, Rect as SvgRect } from 'react-native-svg';
 import { useT } from '@/core/i18n';
 import { Avatar, Icon, Text } from '@/shared/components';
 
-import { boardOf } from '../client/board.ts';
+import { boardOf, type Aim } from '../client/board.ts';
 import { GRID_COLS, GRID_ROWS, PAIR_LANES } from '../client/meldGrid.ts';
 import type { TableSeat } from '../client/table.ts';
 import type { GridPlan, Rect, Rel } from '../client/tableLayout.ts';
 import { turnRgb } from '../client/turnColor.ts';
-import type { TableMeld } from '../engine/melds.ts';
 import type { Opening } from '../engine/openings.ts';
 import type { OnTable } from '../engine/types.ts';
 import { TABLE_ART, TILE, TILE_INK } from './art.ts';
@@ -196,7 +195,7 @@ function Field({ w, h, cols, every, grid: g }: { w: number; h: number; cols: num
  * The 101 cloth with everything laid on it. When my turn begins or ends the cells are laid out in their new size at once and the picture
  * grows or shrinks into it (only a scale, on the native side), from the edge that stays where it is.
  */
-export function GrowingCloth({ grid, melds, aims }: { grid: GridPlan; melds: readonly OnTable[]; aims: readonly { id: number; next: TableMeld }[] }) {
+export function GrowingCloth({ grid, melds, aims }: { grid: GridPlan; melds: readonly OnTable[]; aims: readonly Aim[] }) {
   const still = useReducedMotion();
   const [shown, setShown] = useState(() => ({ grid, sx: 1, sy: 1, v: new Animated.Value(1) }));
   if (shown.grid !== grid) {

@@ -125,21 +125,38 @@ export function runEnds(m: RunMeld, top = 14): { low: Face | null; high: Face | 
   return { low, high };
 }
 
-/** Adds one tile to a table meld ("işleme"). A wildcard may be added where it is needed. Returns the grown meld or null. */
-export function extendMeld(m: TableMeld, id: TileId, okey: Okey): Meld | null {
+/**
+ * Adds one tile to a table meld ("işleme"). A wildcard may be added where it is needed. Returns the grown meld or null. `full`: ends of a run that
+ * take no more this turn. An okey in a set of three has no colour of its own yet: it makes room for either missing colour.
+ */
+export function extendMeld(m: TableMeld, id: TileId, okey: Okey, full: { low?: boolean; high?: boolean } = {}): Meld | null {
   if (m.kind === 'pair') return null;
   const wild = isWild(id, okey);
   const f = faceOf(id, okey);
   if (m.kind === 'set') {
     if (m.tiles.length >= 4) return null;
-    const free = COLOR_IDS.filter((c) => !m.tiles.some((t) => t.color === c));
-    if (wild) return { kind: 'set', value: m.value, tiles: [...m.tiles, slotOf(id, { color: free[0] as Color, value: m.value }, okey)].sort((a, b) => a.color - b.color) };
-    if (!f || f.value !== m.value || !free.includes(f.color)) return null;
-    return { kind: 'set', value: m.value, tiles: [...m.tiles, slotOf(id, f, okey)].sort((a, b) => a.color - b.color) };
+    if (!wild && f?.value !== m.value) return null;
+    return readSet([...m.tiles.map((t) => t.id), id], okey);
   }
   const { low, high } = runEnds(m, maxPosition(okey));
   const fits = (want: Face | null): boolean => !!want && (wild || (!!f && f.color === want.color && f.value === want.value));
-  if (fits(high)) return { kind: 'run', color: m.color, start: m.start, tiles: [...m.tiles, slotOf(id, high as Face, okey)] };
-  if (fits(low)) return { kind: 'run', color: m.color, start: m.start - 1, tiles: [slotOf(id, low as Face, okey), ...m.tiles] };
+  if (!full.high && fits(high)) return { kind: 'run', color: m.color, start: m.start, tiles: [...m.tiles, slotOf(id, high as Face, okey)] };
+  if (!full.low && fits(low)) return { kind: 'run', color: m.color, start: m.start - 1, tiles: [slotOf(id, low as Face, okey), ...m.tiles] };
   return null;
+}
+
+/**
+ * Lays the real tile in the place of an okey and gives the okey back: in a run the tile it stands for; in a set only once all four colours are there
+ * with one okey (before that the tile is simply added); in a pair the twin. Null when the tile does not replace an okey here.
+ */
+export function swapOkey(m: TableMeld, id: TileId, okey: Okey): { next: TableMeld; okey: TileId } | null {
+  const f = faceOf(id, okey);
+  if (!f) return null;
+  const wilds = m.tiles.filter((t) => t.wild);
+  if (m.kind !== 'run' && wilds.length !== 1) return null;
+  if (m.kind === 'set' && m.tiles.length < 4) return null;
+  const at = m.tiles.findIndex((t) => t.wild && t.color === f.color && t.value === f.value);
+  if (at < 0) return null;
+  const out = (m.tiles[at] as Slot).id;
+  return { next: { ...m, tiles: m.tiles.map((t, i) => (i === at ? slotOf(id, f, okey) : t)) } as TableMeld, okey: out };
 }

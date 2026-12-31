@@ -7,6 +7,7 @@ import { Icon, Text } from '@/shared/components';
 
 import type { TableState } from '../client/table.ts';
 import type { Seat } from '../engine/types.ts';
+import { shownScores } from '../engine/view.ts';
 import { MELD_OWNER, SCORE_ART } from './art.ts';
 import { tableRules } from './labels.ts';
 
@@ -35,7 +36,7 @@ export function ScoreBoard({ visible, onClose, state }: { visible: boolean; onCl
   const classic = v.config.mode === 'classic';
   const hands = Math.max(v.config.hands, v.history.length, v.handNo);
   const seats = [0, 1, 2, 3] as Seat[];
-  const scores = seats.map((s) => v.scores[s] ?? 0);
+  const scores = shownScores(v);
   const best = classic ? Math.max(...scores) : Math.min(...scores);
   const played = v.history.length;
   const live = v.status === 'playing';
@@ -64,7 +65,7 @@ export function ScoreBoard({ visible, onClose, state }: { visible: boolean; onCl
                   {Array.from({ length: hands }, (_, h) => (
                     <Text key={h} variant="caption" numberOfLines={1} style={[styles.cell, styles.colHead, h === played && live && styles.nowText]}>{t('okey.score.hand', { no: h + 1 })}</Text>
                   ))}
-                  <Text variant="caption" numberOfLines={1} style={[styles.total, styles.colHead]}>{t('okey.score.total')}</Text>
+                  <Text variant="caption" numberOfLines={1} style={[styles.total, styles.colHead]}>{t(v.config.team ? 'okey.score.team' : 'okey.score.total')}</Text>
                 </View>
                 {seats.map((s) => {
                   const lead = scores[s] === best && played > 0;

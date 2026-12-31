@@ -28,11 +28,15 @@ interface Props {
   onRack: (next: Rack) => void;
   /** A tile was dragged up out of the rack: throw it. */
   onThrow: (id: TileId) => void;
+  /** What letting go of a tile over the table does besides throwing it: it is laid somewhere (`middle`: where it comes to lie, from the rack's corner), or goes home. null = it is thrown. */
+  over?: (id: TileId, middle: Point) => { middle: Point; put: () => void } | 'home' | null;
+  /** The tile under the finger and its middle, from the rack's corner; null when it is let go. */
+  onCarry?: (id: TileId, middle: Point | null) => void;
   onBlocked: () => void;
 }
 
 /** The rack: two shelves of dark oak with 15 places each, brass lips and caps. Tap lifts a tile, drag re-orders (drop on a place swaps), drag up and out throws it. */
-export function RackView({ rack, okey, metrics, selected, below = 0, islek, canThrow, throwAt, onSelect, onRack, onThrow, onBlocked }: Props) {
+export function RackView({ rack, okey, metrics, selected, below = 0, islek, canThrow, throwAt, onSelect, onRack, onThrow, over, onCarry, onBlocked }: Props) {
   const { tileW, tileH, stepY, cap, lip, rackW, rackH } = metrics;
   const pos = (slot: number) => slotSpot(metrics, slot);
   const shelf = stepY - lip;
@@ -49,7 +53,7 @@ export function RackView({ rack, okey, metrics, selected, below = 0, islek, canT
       {[0, rackW - cap].map((left) => <LinearGradient key={left} colors={[...RACK_ART.cap]} locations={[0, 0.4, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.cap, { left, width: cap, height: rackH + below + 4 }]} />)}
       {rack.map((id, slot) => (id === null ? null : (
         <RackTile key={id} id={id} slot={slot} okey={okey} metrics={metrics} x={pos(slot).x} y={pos(slot).y} selected={selected === id} islek={islek?.has(id) ?? false}
-          canThrow={canThrow} throwAt={throwAt} onSelect={onSelect} rack={rack} onRack={onRack} onThrow={onThrow} onBlocked={onBlocked} />
+          canThrow={canThrow} throwAt={throwAt} onSelect={onSelect} rack={rack} onRack={onRack} onThrow={onThrow} over={over} onCarry={onCarry} onBlocked={onBlocked} />
       )))}
       {/* tapping an empty place moves the selected tile there */}
       {rack.map((id, slot) => (id !== null || selected === null ? null : (
@@ -62,17 +66,21 @@ export function RackView({ rack, okey, metrics, selected, below = 0, islek, canT
 
 interface TileProps {
   id: TileId; slot: number; okey: Okey; metrics: TileMetrics; x: number; y: number; selected: boolean; islek: boolean; canThrow: boolean; throwAt: Point;
-  rack: Rack; onSelect: (id: TileId | null) => void; onRack: (next: Rack) => void; onThrow: (id: TileId) => void; onBlocked: () => void;
+  rack: Rack; onSelect: (id: TileId | null) => void; onRack: (next: Rack) => void; onThrow: (id: TileId) => void; over: Props['over']; onCarry: Props['onCarry']; onBlocked: () => void;
 }
 
-function RackTile({ id, slot, okey, metrics: m, x, y, selected, islek, canThrow, throwAt, rack, onSelect, onRack, onThrow, onBlocked }: TileProps) {
+function RackTile({ id, slot, okey, metrics: m, x, y, selected, islek, canThrow, throwAt, rack, onSelect, onRack, onThrow, over, onCarry, onBlocked }: TileProps) {
   const { tileW, tileH } = m;
   const carry = useCarry({ x, y }, {
     onTap: () => onSelect(selected ? null : id),
+    track: onCarry ? (by) => onCarry(id, by && { x: x + tileW / 2 + by.x, y: y + tileH / 2 + by.y }) : undefined,
     land: (by) => {
       const cx = x + tileW / 2 + by.x;
       const cy = y + tileH / 2 + by.y;
       if (cy < -tileH * 0.35) {
+        const to = canThrow ? over?.(id, { x: cx, y: cy }) : null;
+        if (to === 'home') return { to: 'home' };
+        if (to) return { to: 'thrown', at: { x: to.middle.x - tileW / 2, y: to.middle.y - tileH / 2 }, put: to.put };
         if (canThrow) return { to: 'thrown', at: throwAt, put: () => onThrow(id) };
         onBlocked();
         return { to: 'home' };

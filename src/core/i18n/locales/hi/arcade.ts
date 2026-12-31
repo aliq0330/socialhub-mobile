@@ -631,6 +631,8 @@ export default {
       mode: 'गेम', mode_classic: 'क्लासिक Okey', mode_e101: '101 Okey',
       sides: 'खिलाड़ी', sides_single: 'सब अकेले', sides_pairs: 'जोड़ियों में',
       fold: 'फ़ोल्डिंग', fold_off: 'फ़ोल्डिंग नहीं', fold_on: 'फ़ोल्डिंग: हर खोल सीमा बढ़ाता है',
+      penalty: 'जुर्माना', penalty_normal: 'सामान्य', penalty_extra: 'ज़्यादा: हर ग़लत चाल पर अंक लगते हैं',
+      record: 'रिकॉर्ड', record_off: 'नहीं', record_on: 'हाँ: 150+ अंक या 7+ जोड़ों से खोलने पर -101',
       assist: 'टाइल सहायक', assist_off: 'नहीं', assist_on: 'सजाता और गिनता है',
       hands: 'हाथ', hands_1: '1 हाथ', hands_3: '3 हाथ', hands_5: '5 हाथ',
       bots: 'ख़ाली कुर्सियों पर कंप्यूटर', bots_easy: 'आसान', bots_medium: 'मध्यम', bots_hard: 'कठिन',

@@ -631,6 +631,8 @@ export default {
       mode: 'Jogo', mode_classic: 'Okey clássico', mode_e101: '101 okey',
       sides: 'Jogadores', sides_single: 'Cada um por si', sides_pairs: 'Em duplas',
       fold: 'Aumento', fold_off: 'Sem aumento', fold_on: 'Aumento: cada abertura sobe o limite',
+      penalty: 'Penalidades', penalty_normal: 'Normais', penalty_extra: 'Extra: cada jogada errada custa pontos',
+      record: 'Recorde', record_off: 'Não', record_on: 'Sim: abrir com 150+ pontos ou 7+ pares vale -101',
       assist: 'Ajuda com as peças', assist_off: 'Nenhum', assist_on: 'Ordena e conta',
       hands: 'Mãos', hands_1: '1 mão', hands_3: '3 mãos', hands_5: '5 mãos',
       bots: 'Computador nas cadeiras vazias', bots_easy: 'Fácil', bots_medium: 'Média', bots_hard: 'Difícil',

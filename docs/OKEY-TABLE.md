@@ -30,6 +30,8 @@ Tests: nothing overlaps and nothing leaves the screen on five phone sizes and a 
 - Thrown tiles: lower left is the one I may take, lower right is mine, upper right the next player's, upper left that of the person across.
 - After opening, small tiles beside the bar say **what somebody opened with** ("102", for pairs "5×2"; `engine/openings.ts`, kept by the referee, so who comes back late sees it too; a match begun before this shows a tick).
 - The balloon over the rack: blue = worth of the groups on my rack, green = enough to open, red = points I still hold after opening. With folding above 101 it shows "96/113".
+- The rules in the middle column: four plates. Folding, extra penalties and records take the place of "no folding" and then of the helper's plate; the score card lists all of them.
+- A tile looks the same on the cloth as on the rack: the okey golden with its own number, the false okey a star (2026-12-31, the owner: "hiçbir taş şekil değiştirmez"). Laying by hand and the green cells: `docs/OKEY.md`.
 - Çift Diz left and Seri Diz right of the rack, only on assisted tables. The rack keeps 15 places a shelf (the owner's pictures have 16).
 - Not shown any more: how many tiles the others hold, the words under indicator and pile (screen readers still get the pile).
 

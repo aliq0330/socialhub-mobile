@@ -631,6 +631,8 @@ export default {
       mode: 'اللعبة', mode_classic: 'Okey كلاسيكي', mode_e101: 'Okey 101',
       sides: 'اللاعبون', sides_single: 'كلٌّ لنفسه', sides_pairs: 'أزواج',
       fold: 'الرفع', fold_off: 'دون رفع', fold_on: 'الرفع: كل فتح يرفع الحد',
+      penalty: 'الجزاءات', penalty_normal: 'عادية', penalty_extra: 'إضافية: كل حركة خاطئة تكلف نقاطًا',
+      record: 'الرقم القياسي', record_off: 'بدون', record_on: 'مع: الفتح بـ150 نقطة أو أكثر أو 7 أزواج أو أكثر يمنح -101',
       assist: 'مساعد الحجارة', assist_off: 'لا شيء', assist_on: 'يرتب ويعدّ',
       hands: 'الأيدي', hands_1: 'يد واحدة', hands_3: '3 أيدٍ', hands_5: '5 أيدٍ',
       bots: 'الكمبيوتر في الكراسي الفارغة', bots_easy: 'سهل', bots_medium: 'متوسطة', bots_hard: 'صعب',

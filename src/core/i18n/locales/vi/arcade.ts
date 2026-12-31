@@ -631,6 +631,8 @@ export default {
       mode: 'Trò chơi', mode_classic: 'Okey cổ điển', mode_e101: 'Okey 101',
       sides: 'Người chơi', sides_single: 'Đơn', sides_pairs: 'Theo cặp',
       fold: 'Nâng mức', fold_off: 'Không nâng mức', fold_on: 'Nâng mức: mỗi lần mở làm tăng giới hạn',
+      penalty: 'Mức phạt', penalty_normal: 'Bình thường', penalty_extra: 'Phạt thêm: mỗi nước sai đều mất điểm',
+      record: 'Kỷ lục', record_off: 'Không', record_on: 'Có: mở với 150+ điểm hoặc 7+ đôi được -101',
       assist: 'Trợ giúp xếp quân', assist_off: 'Không', assist_on: 'Xếp và đếm',
       hands: 'Số ván', hands_1: '1 ván', hands_3: '3 ván', hands_5: '5 ván',
       bots: 'Máy ngồi ghế trống', bots_easy: 'Dễ', bots_medium: 'Vừa', bots_hard: 'Khó',

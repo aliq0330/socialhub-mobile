@@ -1,4 +1,5 @@
-import { extendMeld, readPair } from './melds.ts';
+import { growMeld, isIslek } from './e101.ts';
+import { extendMeld, readPair, swapOkey } from './melds.ts';
 import { bestPacking, bestPairs, candidates, findFinish } from './solver.ts';
 import type { Face, Okey, Rng, TileId } from './tiles.ts';
 import { COLOR_IDS, faceOf, isWild, printedFace } from './tiles.ts';
@@ -95,6 +96,8 @@ function chooseDiscard(v: PlayerView, hand: readonly TileId[], level: BotLevel, 
     const rest = hand.filter((_, j) => j !== i);
     let s = evaluate(rest, v.okey, level, unseen, v.config.mode).score;
     if (isWild(id, v.okey)) s -= 6; // do not throw the okey lightly
+    // 101: throwing the okey or a tile that fits the table costs 101, except as the last tile
+    if (v.config.mode === 'e101' && hand.length > 1 && (isWild(id, v.okey) || isIslek(v.melds, id, v.okey, v.ends))) s -= 60;
     if (level === 'hard') s -= danger(v, id);
     if (level === 'easy') s += (rng() - 0.5) * 14;
     scored.push({ id, s });
@@ -131,17 +134,13 @@ function wantsGround(v: PlayerView, level: BotLevel, rng: Rng): boolean {
   const withTop = [...v.hand, top];
   if (v.config.mode === 'classic' && findFinish(withTop, v.okey).length > 0) return true;
   if (v.config.mode === 'e101' && !v.opened[v.seat]) {
-    // may only take it if it lets me open this turn
-    const pack = bestPacking(withTop.length, candidates(withTop, v.okey), 'points');
-    const inUse = pack.melds.some((c) => c.ids.includes(top));
-    if (pack.points >= v.limit.points && inUse && withTop.length - pack.covered >= 1) return true;
-    const pr = bestPairs(withTop, v.okey);
-    return pr.pairs.length >= v.limit.pairs && pr.pairs.some((p) => p.includes(top)) && withTop.length - pr.pairs.length * 2 >= 1;
+    // may only take it if it lets me open this turn: the very opening I would lay
+    return openPlanFor({ ...v, hand: withTop, fromGround: top }) !== null;
   }
   if (v.config.mode === 'e101' && v.opened[v.seat]) {
-    // an opened player must use the taken tile this turn: add it to a meld on the table (sets/runs openers) or pair it up (pair openers)
-    if (v.openedByPairs[v.seat]) return v.hand.some((h) => readPair([h, top], v.okey) !== null) && v.hand.length >= 2;
-    if (!v.melds.some((m) => m.meld.kind !== 'pair' && extendMeld(m.meld, top, v.okey))) return false;
+    // an opened player must use the taken tile this turn: add it to a meld on the table, or pair it up (pair openers)
+    if (v.openedByPairs[v.seat] && v.hand.length >= 2 && v.hand.some((h) => readPair([h, top], v.okey) !== null)) return true;
+    if (!v.melds.some((m) => extendMeld(m.meld, top, v.okey))) return false;
   }
   if (level === 'easy') return rng() < 0.25 && evaluate(withTop, v.okey, level, null, v.config.mode).covered > base.covered;
   // best score after taking it and throwing the least useful tile
@@ -214,8 +213,8 @@ export function botAction(v: PlayerView, level: BotLevel, rng: Rng): Action {
   // 101
   if (!v.opened[v.seat]) {
     const taken = v.fromGround !== null && hand.includes(v.fromGround);
-    // a tile taken from the ground has to be used to open; when that does not work out it goes back (free)
-    if (level === 'easy' && rng() < 0.15) return taken ? { t: 'takeBack' } : { t: 'discard', tile: chooseDiscard(v, hand, level, rng, v.fromGround) };
+    // a tile taken from the ground has to be used to open; when that does not work out it goes back
+    if (level === 'easy' && !(taken && v.config.strict) && rng() < 0.15) return taken ? { t: 'takeBack' } : { t: 'discard', tile: chooseDiscard(v, hand, level, rng, v.fromGround) };
     const plan = openPlanFor(v);
     if (plan) return plan;
     return taken ? { t: 'takeBack' } : { t: 'discard', tile: chooseDiscard(v, hand, level, rng, v.fromGround) };
@@ -223,23 +222,21 @@ export function botAction(v: PlayerView, level: BotLevel, rng: Rng): Action {
   if (v.fromGround !== null && hand.includes(v.fromGround)) {
     // opened already and took from the ground: that tile has to go onto the table now
     const g = v.fromGround;
-    if (!v.openedByPairs[v.seat]) {
-      for (const m of v.melds) if (m.meld.kind !== 'pair' && hand.length >= 2 && extendMeld(m.meld, g, v.okey)) return { t: 'add', tile: g, meld: m.id };
-    } else {
-      for (const h of hand) if (h !== g && hand.length >= 3 && readPair([h, g], v.okey)) return { t: 'openPairs', pairs: [[h, g]] };
-    }
+    if (v.openedByPairs[v.seat]) for (const h of hand) if (h !== g && hand.length >= 3 && readPair([h, g], v.okey)) return { t: 'openPairs', pairs: [[h, g]] };
+    for (const m of v.melds) if (hand.length >= 2 && growMeld(m, g, v.okey, v.ends)) return { t: 'add', tile: g, meld: m.id };
     return { t: 'takeBack' };
   }
+  // the real tile for an okey on the table: the okey comes to my hand
+  if (level !== 'easy') for (const id of hand) for (const m of v.melds) if (!growMeld(m, id, v.okey, v.ends) && swapOkey(m.meld, id, v.okey)) return { t: 'add', tile: id, meld: m.id };
+  const adding = (): Action | null => {
+    for (const id of hand) for (const m of v.melds) if ((level === 'hard' || !isWild(id, v.okey)) && growMeld(m, id, v.okey, v.ends)) return { t: 'add', tile: id, meld: m.id };
+    return null;
+  };
   if (!v.openedByPairs[v.seat]) {
     if (hand.length >= 2 && (level !== 'easy' || rng() < 0.6)) {
       // process a tile onto the table
-      for (const id of hand) {
-        for (const m of v.melds) {
-          if (m.meld.kind === 'pair') continue;
-          if (isWild(id, v.okey) && level !== 'hard') continue;
-          if (extendMeld(m.meld, id, v.okey)) return { t: 'add', tile: id, meld: m.id };
-        }
-      }
+      const add = adding();
+      if (add) return add;
       // lay down further complete groups
       if (hand.length >= 4) {
         const pk = bestPacking(hand.length, candidates(hand, v.okey), 'covered');
@@ -248,9 +245,11 @@ export function botAction(v: PlayerView, level: BotLevel, rng: Rng): Action {
         if (room.length > 0 && hand.length - used >= 1) return { t: 'open', groups: room.map((c) => c.ids) };
       }
     }
-  } else if (hand.length >= 3) {
-    const pr = bestPairs(hand, v.okey);
-    if (pr.pairs.length > 0 && hand.length - 2 >= 1) return { t: 'openPairs', pairs: [pr.pairs[0] as [TileId, TileId]] };
+  } else if (hand.length >= 2) {
+    const pair = hand.length >= 3 ? bestPairs(hand, v.okey).pairs[0] : undefined;
+    if (pair) return { t: 'openPairs', pairs: [pair] };
+    const add = level !== 'easy' || rng() < 0.6 ? adding() : null;
+    if (add) return add;
   }
   return { t: 'discard', tile: chooseDiscard(v, hand, level, rng, v.fromGround) };
 }

@@ -16,6 +16,7 @@ import type { TableHand, TableState } from './client/table.ts';
 import { useRack } from './client/useRack.ts';
 import { OkeyTable } from './components/OkeyTable';
 import { isCpu, type View as Match } from './engine/engine';
+import { shownScores } from './engine/view.ts';
 import { okeyKit } from './kit';
 import type { OkeyAction } from './rules.ts';
 import { sentence, tableSeats } from './seats';
@@ -78,6 +79,7 @@ export function OkeyView({ snapshot, session, me, playing, offset, act, onLeave,
       else if (e.e === 'discard') audio.play('drop', { rate: 0.95 + (e.tile % 5) * 0.025 });
       else if (e.e === 'open' || e.e === 'add') { audio.play('lay'); if (e.seat === v.table.seat) feel('hit'); }
       else if (e.e === 'penalty') { audio.play('bad'); if (e.seat === v.table.seat) feel('bad'); }
+      else if (e.e === 'record') audio.play('good');
       else if (e.e === 'handStart') audio.play('shuffle', { volume: 0.7 });
       else if (e.e === 'handOver') audio.play('good');
     }
@@ -87,7 +89,7 @@ export function OkeyView({ snapshot, session, me, playing, offset, act, onLeave,
   useEffect(() => {
     if (!over || wasOver.current) return;
     wasOver.current = true;
-    const s = v.table.scores;
+    const s = shownScores(v.table);
     const best = v.table.config.mode === 'classic' ? Math.max(...s) : Math.min(...s);
     const won = watching || s[v.table.seat] === best;
     audio.play(won ? 'win' : 'lose');

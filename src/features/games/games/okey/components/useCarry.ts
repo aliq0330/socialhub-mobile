@@ -16,15 +16,15 @@ const THROWN_MS = 2500;
  * tile that is let go moves from the finger straight to where it belongs. It must not be put back first and moved when the rack has changed: that shows it in its old
  * place for a picture or two (and for as long as the server needs when it is thrown).
  */
-export function useCarry(home: Point, { onTap, land }: { onTap: () => void; land: (moved: Point) => Landing }) {
+export function useCarry(home: Point, { onTap, land, track }: { onTap: () => void; land: (moved: Point) => Landing; /** Where the finger has it, and null when it is let go. */ track?: (moved: Point | null) => void }) {
   const still = useReducedMotion();
   const x = useSharedValue(home.x);
   const y = useSharedValue(home.y);
   /** 1: in the hand, a little larger. */
   const held = useSharedValue(0);
   const [lifted, setLifted] = useState(false);
-  const live = useRef({ home, onTap, land, still });
-  live.current = { home, onTap, land, still };
+  const live = useRef({ home, onTap, land, track, still });
+  live.current = { home, onTap, land, track, still };
   const aim = useRef(home);
   const busy = useRef(false);
   const moved = useRef(false);
@@ -66,11 +66,13 @@ export function useCarry(home: Point, { onTap, land }: { onTap: () => void; land
       last.current = { x: e.translationX, y: e.translationY };
       x.value = aim.current.x + e.translationX;
       y.value = aim.current.y + e.translationY;
+      live.current.track?.(last.current);
     },
     onFinalize: () => {
       const c = live.current;
       if (!moved.current) { c.onTap(); return; }
       moved.current = false;
+      c.track?.(null);
       held.value = c.still ? 0 : withTiming(0, { duration: SLIDE_MS });
       const l = c.land(last.current);
       if (l.to === 'home') { go(c.home); homeAfter(0); landed(SLIDE_MS); return; }

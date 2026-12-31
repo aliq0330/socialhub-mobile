@@ -631,6 +631,8 @@ export default {
       mode: 'Игра', mode_classic: 'Классический Okey', mode_e101: 'Okey 101',
       sides: 'Игроки', sides_single: 'Каждый за себя', sides_pairs: 'Парами',
       fold: 'Повышение', fold_off: 'Без повышения', fold_on: 'Повышение: каждое открытие поднимает порог',
+      penalty: 'Штрафы', penalty_normal: 'Обычные', penalty_extra: 'Дополнительные: каждая ошибка стоит очков',
+      record: 'Рекорд', record_off: 'Нет', record_on: 'Есть: открытие на 150+ очков или 7+ пар даёт -101',
       assist: 'Помощник фишек', assist_off: 'Нет', assist_on: 'Раскладывает и считает',
       hands: 'Раздачи', hands_1: '1 раздача', hands_3: '3 раздачи', hands_5: '5 раздач',
       bots: 'Компьютер на пустых местах', bots_easy: 'Легко', bots_medium: 'Среднее', bots_hard: 'Сложно',

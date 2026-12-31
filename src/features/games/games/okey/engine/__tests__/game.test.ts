@@ -159,7 +159,7 @@ test('101: a tile taken from the ground must be used to open in the same turn', 
   assert.deepEqual(applyAction(g, 1, { t: 'discard', tile: hand[0] as number }), { ok: false, error: 'must_open_with_taken_tile' });
 });
 
-test('101: processing (işleme) adds to table melds only after opening; pair openers cannot process; the last tile cannot be added', () => {
+test('101: processing (işleme) adds to table melds only after opening; a tile that does not fit stays in the hand (101 on a strict table); the last tile cannot be added', () => {
   const run = [T(0, 11), T(0, 12), T(0, 13)];
   const set = [T(0, 13, 1), T(1, 13), T(2, 13)];
   const set2 = [T(0, 12, 1), T(1, 12), T(2, 12)];
@@ -171,9 +171,9 @@ test('101: processing (işleme) adds to table melds only after opening; pair ope
   assert.equal(applyAction(g, 0, { t: 'add', tile: T(0, 10), meld: runId }).ok, true, 'red 10 before 11-12-13');
   assert.equal(applyAction(g, 0, { t: 'add', tile: T(3, 13), meld: setId }).ok, true, 'yellow 13 completes the four 13s');
   const bad = applyAction(g, 0, { t: 'add', tile: T(1, 4), meld: runId });
-  assert.equal(bad.ok && bad.events[0]?.e === 'penalty', true, 'a tile that does not fit costs 101');
-  assert.equal(g.hand.extra[0], 101);
-  g.hand.extra[0] = 0;
+  assert.deepEqual(bad, { ok: false, error: 'cannot_add' }, 'a tile that does not fit goes back, free');
+  assert.equal(g.hand.extra[0], 0);
+  g.config.strict = true;
   const gone = applyAction(g, 0, { t: 'add', tile: T(1, 4), meld: 99 });
   assert.equal(gone.ok && gone.events[0]?.e === 'penalty', true);
   g.hand.extra[0] = 0;
@@ -227,7 +227,7 @@ test('101: an okey left in an opened hand counts its value + 101 (the 101 is not
   assert.deepEqual(h.hand.over?.deltas, [-101, 9 + 3 + 101, 202 + 101, 202]);
 });
 
-test('101 team game: the winner\'s partner takes no penalty; draw hand has no multiplier and no exemption', () => {
+test('101 team game: the winner\'s partner writes the same minus; draw hand has no multiplier and no exemption', () => {
   const run = [T(0, 11), T(0, 12), T(0, 13)];
   const set = [T(0, 13, 1), T(1, 13), T(2, 13)];
   const set2 = [T(0, 12, 1), T(1, 12), T(2, 12)];
@@ -235,7 +235,7 @@ test('101 team game: the winner\'s partner takes no penalty; draw hand has no mu
   applyAction(g, 0, { t: 'open', groups: [run, set, set2] });
   applyAction(g, 0, { t: 'discard', tile: T(1, 2) });
   assert.equal(g.hand.over?.multiplier, 2, 'opened and finished in one turn: elden');
-  assert.deepEqual(g.hand.over?.deltas, [-202, 404, 0, 404]);
+  assert.deepEqual(g.hand.over?.deltas, [-202, 404, -202, 404]);
   const d = rigged(makeConfig('e101', { team: true }), [filler(15, 0), filler(14, 30), filler(14, 50), filler(14, 70)], { pile: [] });
   applyAction(d, 0, { t: 'discard', tile: 0 });
   assert.equal(d.hand.over?.kind, 'draw');

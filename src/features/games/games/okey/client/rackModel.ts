@@ -1,7 +1,8 @@
 import type { Rack } from '../engine/assist.ts';
 import { RACK_COLS, RACK_SLOTS } from '../engine/assist.ts';
-import { extendMeld, meldPoints, readMeld, readPair } from '../engine/melds.ts';
-import type { Meld } from '../engine/melds.ts';
+import { endKey, growMeld, isIslek } from '../engine/e101.ts';
+import { meldPoints, readMeld, readPair, swapOkey } from '../engine/melds.ts';
+import type { TableMeld } from '../engine/melds.ts';
 import type { Okey, TileId } from '../engine/tiles.ts';
 import { faceOf, isWild } from '../engine/tiles.ts';
 import type { Action } from '../engine/types.ts';
@@ -133,21 +134,22 @@ export function openableGroups(rack: Rack, okey: Okey): { groups: TileId[][]; pa
   return { groups, pairs, points };
 }
 
-/** "Taşları İşle": every tile (not the okey, and never the last one) that fits a set or run on the table, planned on a copy so later tiles see earlier ones. */
+/** "Taşları İşle": every tile (not the okey, and never the last one) that fits a set or run on the table, planned on a copy so later tiles see earlier ones; never more than two at one end. */
 export function planAutoAdd(view: PlayerView): Action[] {
   const out: Action[] = [];
   const hand = view.hand.slice();
   const melds = view.melds.map((m) => ({ id: m.id, meld: m.meld }));
+  const ends: Record<string, number> = { ...view.ends };
   for (let pass = 0; pass < 6; pass++) {
     let moved = false;
     for (const id of hand.slice()) {
       if (hand.length <= 1) return out;
       if (isWild(id, view.okey)) continue;
       for (const m of melds) {
-        if (m.meld.kind === 'pair') continue;
-        const next = extendMeld(m.meld, id, view.okey);
-        if (!next) continue;
-        m.meld = next;
+        const grown = growMeld(m, id, view.okey, ends);
+        if (!grown) continue;
+        m.meld = grown.next;
+        if (grown.end) ends[endKey(m.id, grown.end)] = (ends[endKey(m.id, grown.end)] ?? 0) + 1;
         out.push({ t: 'add', tile: id, meld: m.id });
         hand.splice(hand.indexOf(id), 1);
         moved = true;
@@ -160,16 +162,20 @@ export function planAutoAdd(view: PlayerView): Action[] {
 }
 
 
-/** Every table meld (not pairs) a tile can be added to, with the meld it would become. One tile can fit several places. */
-export function addPlans(view: PlayerView, id: TileId): { id: number; next: Meld }[] {
+/** Every table meld a tile can be added to, or whose okey it can take the place of, with the meld it would become. One tile can fit several places. */
+export function addPlans(view: PlayerView, id: TileId): { id: number; next: TableMeld }[] {
   if (isWild(id, view.okey)) return [];
-  const out: { id: number; next: Meld }[] = [];
+  const out: { id: number; next: TableMeld }[] = [];
   for (const m of view.melds) {
-    if (m.meld.kind === 'pair') continue;
-    const next = extendMeld(m.meld, id, view.okey);
+    const next = (growMeld(m, id, view.okey, view.ends) ?? swapOkey(m.meld, id, view.okey))?.next;
     if (next) out.push({ id: m.id, next });
   }
   return out;
+}
+
+/** Every place where one of my tiles can go right now, with the tile that goes there: what glows on an assisted table before anything is chosen. Not for an okey: it fits nearly everywhere. */
+export function allPlans(view: PlayerView): { tile: TileId; id: number; next: TableMeld }[] {
+  return view.hand.filter((tile) => !isWild(tile, view.okey)).flatMap((tile) => addPlans(view, tile).filter((p) => view.hand.length > 1 || p.next.tiles.length === view.melds.find((m) => m.id === p.id)?.meld.tiles.length).map((p) => ({ tile, ...p })));
 }
 
 /** Ids of the melds a tile can be added to. */
@@ -177,12 +183,17 @@ export function addTargets(view: PlayerView, id: TileId): number[] {
   return addPlans(view, id).map((p) => p.id);
 }
 
-/** "İşlek" tiles: the ones in my hand that fit a meld on the table right now (never the okey, never the last tile). Assisted tables only. */
+/** "İşlek" tiles: the ones in my hand that fit a meld on the table right now (never the okey, never the last tile), so that throwing one costs 101, opened or not. Assisted tables only. */
 export function islekTiles(view: PlayerView): Set<TileId> {
   const out = new Set<TileId>();
   if (!view.config.assisted || view.config.mode !== 'e101' || view.hand.length <= 1) return out;
   if (view.turn !== view.seat || view.status !== 'playing' || view.phase !== 'act') return out;
-  if (view.opened[view.seat] !== true || view.openedByPairs[view.seat] === true) return out;
-  for (const id of view.hand) if (addTargets(view, id).length > 0) out.add(id);
+  for (const id of view.hand) if (isIslek(view.melds, id, view.okey, view.ends)) out.add(id);
   return out;
+}
+
+/** What throwing this tile would cost 101 for: the okey, or a tile that fits the table. The last tile is free. */
+export function throwCosts(view: PlayerView, id: TileId): 'okey' | 'islek' | null {
+  if (view.config.mode !== 'e101' || view.hand.length <= 1) return null;
+  return isWild(id, view.okey) ? 'okey' : isIslek(view.melds, id, view.okey, view.ends) ? 'islek' : null;
 }
