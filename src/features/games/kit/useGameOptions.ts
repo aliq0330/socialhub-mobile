@@ -49,6 +49,10 @@ export interface OptionsHandle {
   reset(): void;
 }
 
+const NOTHING_OWN: readonly GameOption[] = [];
+/** The shared options of a game (picture, movement) for the parts of it that need none of its own. */
+export const usePictureOptions = (gameId: string): OptionsHandle => useGameOptions(gameId, NOTHING_OWN);
+
 export function useGameOptions(gameId: string, own: readonly GameOption[]): OptionsHandle {
   const raw = useStore((s) => s.raw[gameId]);
   const put = useStore((s) => s.put);

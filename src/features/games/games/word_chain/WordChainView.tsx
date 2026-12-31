@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -9,6 +9,8 @@ import { useWorn } from '@/features/rewards';
 import { Icon, Text } from '@/shared/components';
 
 import { DeskButtons } from '../../kit/talk/DeskButtons';
+import { useMatchKit } from '../../kit/useMatchKit';
+import { useTicking } from '../../kit/useTicking';
 import { StageClose } from '../../components/StageClose';
 import { StageNotice } from '../../components/StageNotice';
 import { wordView } from '../../engine/mappers';
@@ -19,6 +21,7 @@ import type { GameViewProps } from '../types';
 
 import { Chalkboard } from './Chalkboard';
 import { boardFit, upperWord } from './chain';
+import { wordChainKit } from './kit';
 import { precheckWord, wordPoints } from './rules';
 import { CHALKS, MY_CHALKS, SLATES, WOODS } from './skins';
 
@@ -32,10 +35,11 @@ const Stars = () => (
 );
 
 const createStyles = (t: Theme) => ({
-  root: { flex: 1, backgroundColor: WOOD.face },
+  root: { flex: 1, overflow: 'hidden' as const, backgroundColor: WOOD.face },
   column: { flex: 1, width: '100%' as const, maxWidth: 620, alignSelf: 'center' as const },
   bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingHorizontal: 16, paddingBottom: 10 },
-  titles: { flex: 1 },
+  space: { flex: 1 },
+  titles: { flexDirection: 'row' as const, alignItems: 'baseline' as const, justifyContent: 'space-between' as const, gap: 12, marginTop: 8, paddingHorizontal: 16 },
   board: { flex: 1, marginHorizontal: 8, borderRadius: 6, borderWidth: 6, borderColor: WOOD.dark, backgroundColor: t.colors.background, overflow: 'hidden' as const },
   roster: { flexGrow: 0, borderBottomWidth: 1, borderBottomColor: t.colors.border },
   rosterInner: { paddingHorizontal: 14, paddingVertical: 8, gap: 18 },
@@ -96,6 +100,25 @@ export function WordChainView({ snapshot, session, me, playing, offset, act, pen
   const current = session.players.find((p) => p.id === v.current);
   const used = v.words.map((w) => w.w);
   const order = v.order.length > 0 ? v.order : session.players.map((p) => p.id);
+  const kit = useMatchKit(wordChainKit);
+  const { options, audio, feel } = kit;
+  useTicking(kit, myTurn ? session.deadline : null, offset);
+  const myLives = me ? (v.lives[me] ?? 0) : 0;
+  const over = session.phase !== 'turn' && session.status !== 'in_progress';
+  const heard = useRef({ played: v.played, myLives, myTurn: false, over: false });
+  useEffect(() => {
+    const was = heard.current;
+    heard.current = { played: v.played, myLives, myTurn, over };
+    if (over && !was.over) {
+      const won = !me || !playing || (session.scores[me] ?? 0) >= Math.max(...Object.values(session.scores));
+      audio.play(won ? 'win' : 'lose');
+      feel(won ? 'good' : 'heavy');
+      return;
+    }
+    if (v.played > was.played) audio.play('chalk');
+    if (myLives < was.myLives) { audio.play('heart'); feel('bad'); }
+    if (myTurn && !was.myTurn) { audio.play('turn', { volume: 0.5 }); feel('tap'); }
+  }, [v.played, myLives, myTurn, over, me, playing, session.scores, audio, feel]);
   const chalkOf = (id: string | null): string => (id === null ? colors.textMuted : ((id === me ? MY_CHALKS[worn.chalk ?? ''] : null) ?? CHALKS[Math.max(0, order.indexOf(id)) % CHALKS.length] ?? CHALKS[0]));
   const lives = snapshot.room.settings.lives;
   const totalLives = typeof lives === 'number' ? lives : 0;
@@ -109,10 +132,10 @@ export function WordChainView({ snapshot, session, me, playing, offset, act, pen
     setError(null);
     setAccepted(null);
     const pre = precheckWord(v.lang, input, v.required, v.anyLetter, used);
-    if (!pre.ok) return setError(gameErrorText(pre.code));
+    if (!pre.ok) { audio.play('bad'); feel('bad'); return setError(gameErrorText(pre.code)); }
     const code = await act({ type: 'word', word: pre.word });
-    if (code) setError(gameErrorText(code));
-    else {
+    if (code) { setError(gameErrorText(code)); audio.play('bad'); feel('bad'); } else {
+      audio.play('good', { volume: 0.7 });
       setAccepted(wordPoints(pre.word));
       setInput('');
     }
@@ -135,12 +158,16 @@ export function WordChainView({ snapshot, session, me, playing, offset, act, pen
       <View style={[styles.column, { paddingTop: insets.top + 8 }]}>
         <View style={styles.bar}>
           <StageClose onLeave={onLeave} color={colors.onLobby} background={wood.dark} />
-          <View style={styles.titles}>
-            <Text variant="heading" style={{ color: colors.onLobby }} numberOfLines={1} accessibilityLiveRegion="polite">{title}</Text>
-            <Text variant="caption" style={{ color: colors.onLobby }}>{t('games.word.played', { count: v.played, max: v.maxWords })}</Text>
-          </View>
+          <View style={styles.space} />
           <Seconds deadline={session.deadline} offset={offset} />
           <DeskButtons size={40} background={wood.dark} color={colors.onLobby} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.kit.settings')} onPress={kit.openSettings} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: wood.dark, opacity: pressed ? 0.75 : 1 })}>
+            <Icon name="gear" size={20} color={colors.onLobby} />
+          </Pressable>
+        </View>
+        <View style={styles.titles}>
+          <Text variant="heading" style={{ flexShrink: 1, color: colors.onLobby }} numberOfLines={1} accessibilityLiveRegion="polite">{title}</Text>
+          <Text variant="caption" style={{ color: colors.onLobby }}>{t('games.word.played', { count: v.played, max: v.maxWords })}</Text>
         </View>
 
         <View style={[styles.board, { borderColor: wood.dark, backgroundColor: slate }]}>
@@ -153,7 +180,7 @@ export function WordChainView({ snapshot, session, me, playing, offset, act, pen
               const now = v.current === p.id;
               return (
                 <View key={p.id} style={[styles.pupil, gone || left <= 0 ? styles.off : null]} accessible accessibilityState={{ selected: now }} accessibilityLabel={`${personName(p)}, ${t('games.results.points', { count: session.scores[p.id] ?? 0 })}, ${t('games.word.lives')}: ${left}`}>
-                  <Text numberOfLines={1} style={{ fontFamily: chalkFont, fontSize: 18, lineHeight: 23, color, textDecorationLine: now ? 'underline' : 'none' }}>{p.id === me ? t('games.results.you') : personName(p)}</Text>
+                  <Text numberOfLines={1} style={{ fontFamily: chalkFont, fontSize: options.bigText ? 22 : 18, lineHeight: options.bigText ? 28 : 23, color, textDecorationLine: now ? 'underline' : 'none' }}>{p.id === me ? t('games.results.you') : personName(p)}</Text>
                   <View style={styles.pupilRow}>
                     <Text style={{ fontFamily: chalkFont, fontSize: 20, lineHeight: 24, color }}>{session.scores[p.id] ?? 0}</Text>
                     {gone ? <Text variant="caption" tone="secondary">{t('games.play.left')}</Text> : left > 0 ? <Tally left={left} total={totalLives} color={color} /> : <Text variant="caption" tone="secondary">{t('games.word.out')}</Text>}
@@ -168,9 +195,11 @@ export function WordChainView({ snapshot, session, me, playing, offset, act, pen
           <View style={styles.notice}>
             {error || !accepted ? <StageNotice error={error} connection={connection} watching={!playing} /> : <Text variant="heading" tone="success" style={styles.waiting}>{t('games.word.accepted', { points: accepted })}</Text>}
           </View>
+          {options.history ? (
           <ScrollView horizontal style={styles.history} contentContainerStyle={styles.historyInner} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             {older.map((w, i) => <Text key={`${w.w}-${i}`} variant="caption" style={{ color: chalkOf(w.by) }}>{w.by ? w.w : `${w.w} (${t('games.word.openingWord')})`}</Text>)}
           </ScrollView>
+          ) : null}
         </View>
 
         <View style={[styles.tray, { backgroundColor: wood.face, borderTopColor: wood.light, paddingBottom: Math.max(insets.bottom, 12) }]}>
@@ -207,6 +236,7 @@ export function WordChainView({ snapshot, session, me, playing, offset, act, pen
           )}
         </View>
       </View>
+      {kit.sheet}
     </KeyboardAvoidingView>
   );
 }

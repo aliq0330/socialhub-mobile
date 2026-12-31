@@ -1,4 +1,5 @@
 import type { KitSpec } from '../../kit/useMatchKit';
+import { headballKeys } from './keys';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 export type HeadballSound = 'tap' | 'kickball' | 'bonk' | 'bounce' | 'bar' | 'jump' | 'whistle' | 'roar' | 'cheer' | 'power' | 'ice' | 'fire' | 'bump' | 'tick' | 'bad' | 'win' | 'lose';
@@ -6,7 +7,8 @@ export type HeadballSound = 'tap' | 'kickball' | 'bonk' | 'bounce' | 'bar' | 'ju
 export const headballKit: KitSpec<HeadballSound> = {
   id: 'headball',
   is3d: true,
-  without: ['speed', 'confirm'],
+  keys: headballKeys,
+  without: ['speed', 'confirm', 'zoom'],
   options: [
     { key: 'head', kind: 'choice', options: ['short', 'mohawk', 'curly', 'beard', 'cap', 'ponytail'], default: 'short' },
     { key: 'skin', kind: 'choice', options: ['light', 'tan', 'brown', 'dark'], default: 'tan' },

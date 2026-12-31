@@ -6,6 +6,7 @@ export type StormSound = 'tap' | 'turn' | 'card' | 'shuffle' | 'deal' | 'gust' |
 export const colorstormKit: KitSpec<StormSound> = {
   id: 'colorstorm',
   is3d: false,
+  decor: ['motes'],
   options: [
     { key: 'pack', kind: 'choice', options: ['bold', 'paper', 'night'], default: 'bold' },
     { key: 'cover', kind: 'choice', options: ['storm', 'wave', 'sun'], default: 'storm' },

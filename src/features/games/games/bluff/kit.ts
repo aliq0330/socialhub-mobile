@@ -6,6 +6,7 @@ export type BluffSound = 'tap' | 'turn' | 'card' | 'shuffle' | 'call' | 'honest'
 export const bluffKit: KitSpec<BluffSound> = {
   id: 'bluff',
   is3d: true,
+  zoom: true,
   without: ['confirm'],
   options: [
     { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'upright' },

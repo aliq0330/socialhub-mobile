@@ -1403,9 +1403,6 @@ export default {
     paintLocked: 'Kilitli boya: Profil > Ödüller’den açın (seviye {{level}}, {{coins}} jeton).',
     paintLockedLabel: 'Kilitli boya',
     orientation: {
-      label: 'Yarışta ekran',
-      landscape: 'Yatay',
-      portrait: 'Dikey',
       toLandscape: 'Yatay ekranda yarış',
       toPortrait: 'Dikey ekranda yarış',
     },
@@ -1413,7 +1410,6 @@ export default {
     lapsValue_one: '{{count}} tur',
     lapsValue_other: '{{count}} tur',
     mode: 'Mod',
-    quality: 'Grafik',
     start: 'Tek başına',
     loading: 'Pist hazırlanıyor…',
     errorTitle: '3D başlatılamadı',
@@ -1421,9 +1417,6 @@ export default {
     retry: 'Tekrar dene',
     close: 'Kapat',
     credits: 'Araçlar: uygulama sahibinin Meshy modelleri ve mint.gg (CC0). Motor sesi: “Racing car engine sound loops”, OpenGameArt (CC0). Dokular ve gökyüzü: ambientCG, Poly Haven (CC0).',
-    sound: {
-      label: 'Yarış sesleri',
-    },
     camera: {
       label: 'Kamera',
       next: 'Kamerayı değiştir: {{name}}',
@@ -1528,6 +1521,7 @@ export default {
       desert_mirage: 'Çöl',
     },
     trackRecord: 'Pist rekoru',
+    settingsNote: 'Ses, görüntü, direksiyon, kamera',
     moreSettings: 'Diğer ayarlar',
     rivals: {
       title: 'Bilgisayar rakipleri',
@@ -1539,7 +1533,6 @@ export default {
       onTheWay: 'Yolda',
     },
     drive: {
-      title: 'Sürüş ayarları',
       steering: 'Direksiyon',
       steer_buttons: 'Düğmeler',
       steer_slide: 'Kaydırma',
@@ -1549,8 +1542,6 @@ export default {
       steerNote_tilt: 'Telefonu direksiyon gibi tut ve çevir. Fren sol başparmağa geçer.',
       autoGas: 'Otomatik gaz',
       autoGasNote: 'Araç kendi hızlanır, frene basınca yavaşlar.',
-      music: 'Müzik',
-      haptics: 'Titreşim',
     },
   },
   talk: {

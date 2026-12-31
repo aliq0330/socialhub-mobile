@@ -1403,9 +1403,6 @@ export default {
     paintLocked: 'สีล็อกอยู่ ปลดล็อกที่โปรไฟล์ > รางวัล (เลเวล {{level}}, {{coins}} เหรียญ)',
     paintLockedLabel: 'สีล็อกอยู่',
     orientation: {
-      label: 'หน้าจอขณะแข่ง',
-      landscape: 'แนวนอน',
-      portrait: 'แนวตั้ง',
       toLandscape: 'แข่งแนวนอน',
       toPortrait: 'แข่งแนวตั้ง',
     },
@@ -1413,7 +1410,6 @@ export default {
     lapsValue_one: '{{count}} รอบ',
     lapsValue_other: '{{count}} รอบ',
     mode: 'โหมด',
-    quality: 'กราฟิก',
     start: 'คนเดียว',
     loading: 'กำลังสร้างสนาม…',
     errorTitle: 'เริ่ม 3D ไม่ได้',
@@ -1421,9 +1417,6 @@ export default {
     retry: 'ลองใหม่',
     close: 'ปิด',
     credits: 'รถ: โมเดล Meshy ของเจ้าของแอปและ mint.gg (CC0) เครื่องยนต์: “Racing car engine sound loops”, OpenGameArt (CC0) พื้นผิวและท้องฟ้า: ambientCG, Poly Haven (CC0)',
-    sound: {
-      label: 'เสียงการแข่ง',
-    },
     camera: {
       label: 'กล้อง',
       next: 'เปลี่ยนกล้อง: {{name}}',
@@ -1528,6 +1521,7 @@ export default {
       desert_mirage: 'ทะเลทราย',
     },
     trackRecord: 'สถิติสนาม',
+    settingsNote: 'เสียง ภาพ พวงมาลัย กล้อง',
     moreSettings: 'ตั้งค่าเพิ่มเติม',
     rivals: {
       title: 'คู่แข่งคอมพิวเตอร์',
@@ -1539,7 +1533,6 @@ export default {
       onTheWay: 'กำลังมา',
     },
     drive: {
-      title: 'ตั้งค่าการขับ',
       steering: 'การเลี้ยว',
       steer_buttons: 'ปุ่ม',
       steer_slide: 'เลื่อน',
@@ -1549,8 +1542,6 @@ export default {
       steerNote_tilt: 'ถือโทรศัพท์เหมือนพวงมาลัยแล้วหมุน เบรกย้ายไปนิ้วโป้งซ้าย',
       autoGas: 'คันเร่งอัตโนมัติ',
       autoGasNote: 'รถเร่งเองและช้าลงเมื่อคุณเบรก',
-      music: 'เพลง',
-      haptics: 'การสั่น',
     },
   },
   talk: {

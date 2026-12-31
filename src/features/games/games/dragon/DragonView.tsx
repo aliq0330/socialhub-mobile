@@ -18,7 +18,8 @@ import type { RoomSnapshot } from '../../engine/types';
 import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { ArenaClock, ArenaWait } from '../../kit/arena/ArenaCards';
 import { HoldButton } from '../../kit/arena/HoldButton';
-import { Joystick } from '../../kit/arena/Joystick';
+import { KeySpot, StickSpot } from '../../kit/arena/KeySpot';
+import { useKeyPlaces } from '../../kit/arena/useKeyPlaces';
 import type { ArenaView } from '../../kit/arena/referee';
 import { useParty, type PartyScene } from '../../kit/arena/useParty';
 import { MatchTop } from '../../kit/MatchTop';
@@ -37,6 +38,7 @@ import { nestMid, tileX, tileZ } from './engine/course';
 import { EYE, LANE, TAIL, WALL } from './engine/drakes';
 import { BTN, MOST, dragonSim, type View as SimView } from './engine/sim';
 import { dragonKit } from './kit';
+import { dragonKeys } from './keys';
 import { SEAT_COLORS } from './skins';
 import { digest, ranking, type DragonHud } from './view/hud';
 import { buildDragon, type DragonScene, type Moment } from './view/scene';
@@ -58,9 +60,7 @@ const createStyles = (t: Theme) => ({
   over: { position: 'absolute' as const, left: 14, right: 14, alignItems: 'center' as const },
   sign: { paddingHorizontal: 22, paddingVertical: 9, borderRadius: 20, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.88), borderWidth: 2.5 },
   alarm: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 9, paddingHorizontal: 18, minHeight: 44, borderRadius: 22, backgroundColor: t.colors.danger },
-  bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const },
-  row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 10 },
-  view: { position: 'absolute' as const, width: 46, height: 46, borderRadius: 23, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1.5, borderColor: t.colors.borderStrong, backgroundColor: withAlpha(t.colors.background, 0.78) },
+  view: { borderRadius: 40, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1.5, borderColor: t.colors.borderStrong, backgroundColor: withAlpha(t.colors.background, 0.78) },
   center: { textAlign: 'center' as const },
   table: { alignSelf: 'stretch' as const, borderRadius: t.radius.xl, borderWidth: 1.5, borderColor: t.colors.border, backgroundColor: t.colors.surface, paddingHorizontal: 14, paddingVertical: 6 },
   line: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingVertical: 8 },
@@ -247,11 +247,8 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
     : !g || !options.hints ? null
     : g.ph === 'intro' ? t('arcade.dragon.hintStart') : seat === -1 ? t('arcade.dragon.watch') : g.place > 0 ? t('arcade.dragon.hintNest') : g.out ? t('arcade.dragon.hintOut') : t('arcade.dragon.hint');
 
-  const big = options.buttons === 'large' ? 1.16 : 1;
-  const u = Math.round((wide ? 66 : Math.min(76, win.width * 0.19)) * big);
+  const desk = useKeyPlaces('dragon', dragonKeys, win, insets, options);
   const buttons = own && !over && hud.status === 'play';
-  const padW = Math.min(win.width * 0.5, 250);
-  const padH = Math.round((wide ? Math.min(win.height * 0.6, 230) : 210) * (big > 1 ? 1.08 : 1));
   const bottom = Math.max(insets.bottom, 12) + 6;
   const side = Math.max(insets.left, insets.right, 14);
   const alarm = !over && g?.ph === 'play' ? g.alarm[g.alarm.length - 1] : undefined;
@@ -300,18 +297,16 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
       </View>
       {g && options.ladder && !over ? <Ladder g={g} me={seat} name={name} few={wide || win.height < 700} style={wide ? { left: side, top: 62 } : { left: 10, top: '19%' }} /> : null}
       {buttons ? (
-        <View style={[styles.bottom, options.swap ? { flexDirection: 'row-reverse' } : null, { paddingHorizontal: side, paddingBottom: bottom }]} pointerEvents="box-none">
-          <Joystick size={Math.round(u * 1.9)} area={{ w: padW, h: padH }} fixed={options.stick === 'fixed'} label={t('arcade.dragon.stick')} onChange={controls.stick} />
-          <View style={[styles.row, options.swap ? { flexDirection: 'row-reverse' } : null]}>
-            <HoldButton icon="hand-left" label={t('arcade.dragon.push')} name={t('arcade.dragon.pushName')} size={{ w: u, h: u }} color={colors.surfaceRaised} ink={colors.text} fill={g.push < 1 ? g.push : undefined} dim={g.push < 1} onChange={(d) => controls.press(BTN.push, d)} />
-            <HoldButton icon="arrow-up" label={t('arcade.dragon.jump')} name={t('arcade.dragon.jumpName')} size={{ w: Math.round(u * 1.28), h: Math.round(u * 1.28) }} color={alarm === TAIL ? colors.warning : colors.primary} ink={alarm === TAIL ? colors.background : colors.onPrimary} onChange={(d) => controls.press(BTN.jump, d)} />
-          </View>
+        <View style={styles.fill} pointerEvents="box-none">
+          <StickSpot desk={desk} fixed={options.stick === 'fixed'} label={t('arcade.dragon.stick')} onChange={controls.stick} />
+          <KeySpot at={desk.at.push}><HoldButton icon="hand-left" label={t('arcade.dragon.push')} name={t('arcade.dragon.pushName')} size={desk.at.push!} color={colors.surfaceRaised} ink={colors.text} fill={g.push < 1 ? g.push : undefined} dim={g.push < 1} onChange={(d) => controls.press(BTN.push, d)} /></KeySpot>
+          <KeySpot at={desk.at.jump}><HoldButton icon="arrow-up" label={t('arcade.dragon.jump')} name={t('arcade.dragon.jumpName')} size={desk.at.jump!} color={alarm === TAIL ? colors.warning : colors.primary} ink={alarm === TAIL ? colors.background : colors.onPrimary} onChange={(d) => controls.press(BTN.jump, d)} /></KeySpot>
         </View>
       ) : null}
       {aside && !over ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.dragon.straighten')} onPress={() => { scene.current?.straighten(); audio.play('tap'); }} style={[styles.view, options.swap ? { left: side } : { right: side }, { bottom: bottom + Math.round(u * 1.28) + 18 }]}>
+        <KeySpot at={desk.at.straighten}><Pressable accessibilityRole="button" accessibilityLabel={t('arcade.dragon.straighten')} onPress={() => { scene.current?.straighten(); audio.play('tap'); }} style={[styles.view, { width: desk.at.straighten!.w, height: desk.at.straighten!.h }]}>
           <Icon name="compass" size={24} color={colors.text} />
-        </Pressable>
+        </Pressable></KeySpot>
       ) : null}
       {coach.show(over ? null : line, options.bigText)}
       <ArenaWait hud={{ status: hud.status, count, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.dragon.others')} motion={motion} />

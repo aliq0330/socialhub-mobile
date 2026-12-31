@@ -6,6 +6,7 @@ export type DominoSound = 'tap' | 'turn' | 'lay' | 'take' | 'pass' | 'good' | 'b
 export const dominoKit: KitSpec<DominoSound> = {
   id: 'domino',
   is3d: true,
+  zoom: true,
   options: [
     { key: 'view', kind: 'choice', options: ['seat', 'low', 'top'], default: 'seat' },
     { key: 'room', kind: 'choice', options: ['fireside', 'umbrellas', 'tavern'], default: 'fireside' },

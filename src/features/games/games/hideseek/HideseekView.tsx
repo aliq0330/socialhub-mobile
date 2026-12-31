@@ -15,7 +15,8 @@ import type { RoomSnapshot } from '../../engine/types';
 import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { ArenaClock, ArenaWait } from '../../kit/arena/ArenaCards';
 import { HoldButton } from '../../kit/arena/HoldButton';
-import { Joystick } from '../../kit/arena/Joystick';
+import { KeySpot, StickSpot } from '../../kit/arena/KeySpot';
+import { useKeyPlaces } from '../../kit/arena/useKeyPlaces';
 import type { ArenaView } from '../../kit/arena/referee';
 import { useParty } from '../../kit/arena/useParty';
 import { MatchTop } from '../../kit/MatchTop';
@@ -32,6 +33,7 @@ import type { GameViewProps } from '../types';
 import { THINGS } from './engine/school';
 import { BTN, hideseekSim } from './engine/sim';
 import { hideseekKit } from './kit';
+import { hideseekKeys } from './keys';
 import { SIDE_COLORS, digest, ranking, type HideHud } from './view/hud';
 import { buildHideseek, type HideScene, type Moment } from './view/scene';
 
@@ -47,10 +49,6 @@ const createStyles = (t: Theme) => ({
   hint: { alignSelf: 'center' as const, maxWidth: '76%' as const, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingHorizontal: 16, paddingVertical: 5, borderRadius: 18, backgroundColor: withAlpha(t.colors.background, 0.72) },
   over: { position: 'absolute' as const, left: 14, right: 14, alignItems: 'center' as const },
   sign: { paddingHorizontal: 24, paddingVertical: 10, borderRadius: 26, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.9), borderWidth: 3 },
-  bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const },
-  keys: { alignItems: 'flex-end' as const, gap: 10 },
-  row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 10 },
-  spin: { position: 'absolute' as const, left: 0, right: 0, flexDirection: 'row' as const, justifyContent: 'center' as const, gap: 18 },
   watch: { position: 'absolute' as const, left: 14, right: 14, alignItems: 'center' as const },
   watchCard: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, padding: 8, borderRadius: 30, borderWidth: 2, borderColor: SIDE_COLORS[0], backgroundColor: withAlpha(t.colors.background, 0.9) },
   arrow: { width: 48, height: 48, borderRadius: 24, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.surfaceRaised },
@@ -248,12 +246,9 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
     : hider ? (own.form >= 0 ? t('arcade.hideseek.asThing', { thing: form }) : own.flee ? t('arcade.hideseek.runLine') : t(own.can ? 'arcade.hideseek.hintCopy' : 'arcade.hideseek.hintNear'))
     : g.ph === 'hide' ? null : t(own.can ? 'arcade.hideseek.hintTouch' : 'arcade.hideseek.hintSeek');
 
-  const big = options.buttons === 'large' ? 1.16 : 1;
-  const u = Math.round((wide ? 62 : Math.min(70, win.width * 0.172)) * big);
+  const desk = useKeyPlaces('hideseek', hideseekKeys, win, insets, options);
   const busy = g?.ph === 'seek' || (g?.ph === 'hide' && hider);
   const pads = own && !over && busy;
-  const padW = Math.min(win.width * 0.48, 250);
-  const padH = Math.round((wide ? Math.min(win.height * 0.62, 230) : 210) * (big > 1 ? 1.08 : 1));
   const bottom = Math.max(insets.bottom, 12) + 6;
   const side = Math.max(insets.left, insets.right, 14);
   const clock = over || !g || g.ph === 'end' || g.ph === 'swap' ? undefined : <ArenaClock hud={{ left: Math.max(1, g.left) }} />;
@@ -264,7 +259,6 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
       size={{ w: size, h: size }} color={ready ? tone : colors.surfaceRaised} ink={ready ? ink : colors.text} fill={fill} dim={!ready} onChange={(d) => controls.press(bit, d)}
     />
   );
-  const flip = options.swap ? ({ flexDirection: 'row-reverse' } as const) : null;
 
   return (
     <View style={styles.root} onLayout={onLayout}>
@@ -274,27 +268,23 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
       </View>
       {own?.flee && !over ? <View style={styles.edge} pointerEvents="none" /> : null}
       {pads && own ? (
-        <View style={[styles.bottom, flip, { paddingHorizontal: side, paddingBottom: bottom }]} pointerEvents="box-none">
-          <Joystick size={Math.round(u * 2)} area={{ w: padW, h: padH }} fixed={options.stick === 'fixed'} half={false} label={t('arcade.hideseek.stick')} onChange={controls.stick} />
-          <View style={[styles.keys, options.swap ? { alignItems: 'flex-start' } : null]} pointerEvents="box-none">
-            <View style={[styles.row, flip]}>
-              {g?.ph === 'seek' && own.radar >= 0 && snapshot.room.settings.radar !== 'off' ? pad('radio', 'radar', BTN.radar, own.radar, own.radar === 0, colors.danger, colors.background, u, own.radar > 0 ? own.radarFill : undefined) : null}
-            </View>
-            <View style={[styles.row, flip]}>
-              {hider && g?.ph === 'seek' ? pad('flash', 'strike', BTN.strike, own.strike, own.strike === 0 && own.strikes, colors.warning, colors.background, u) : null}
-              {hider
-                ? pad('color-wand', 'turn', BTN.main, own.main, own.main === 0 && own.can, SIDE_COLORS[0], colors.background, Math.round(u * 1.28))
-                : pad('hand-left', 'touch', BTN.main, 0, own.can && !own.stun, SIDE_COLORS[1], colors.background, Math.round(u * 1.28))}
-            </View>
-          </View>
-        </View>
-      ) : null}
-      {pads && own && hider && own.form >= 0 ? (
-        <View style={[styles.spin, wide ? { bottom: bottom + Math.round(u * 1.28) + 14, justifyContent: options.swap ? 'flex-start' : 'flex-end', paddingHorizontal: side } : { bottom: bottom + padH + 24, justifyContent: 'space-between', paddingHorizontal: side }]} pointerEvents="box-none">
-          {(['left', 'right'] as const).map((way) => (
-            <HoldButton key={way} icon={way === 'left' ? 'arrow-undo' : 'arrow-redo'} label={t('arcade.hideseek.spin')} name={t(way === 'left' ? 'arcade.hideseek.spinLeft' : 'arcade.hideseek.spinRight')}
-              size={{ w: Math.round(u * 0.9), h: Math.round(u * 0.9) }} color={colors.surfaceRaised} ink={colors.text} onChange={(d) => controls.press(BTN[way], d)} />
-          ))}
+        <View style={styles.fill} pointerEvents="box-none">
+          <StickSpot desk={desk} fixed={options.stick === 'fixed'} half={false} label={t('arcade.hideseek.stick')} onChange={controls.stick} />
+          {g?.ph === 'seek' && own.radar >= 0 && snapshot.room.settings.radar !== 'off' ? <KeySpot at={desk.at.radar}>{pad('radio', 'radar', BTN.radar, own.radar, own.radar === 0, colors.danger, colors.background, desk.at.radar!.w, own.radar > 0 ? own.radarFill : undefined)}</KeySpot> : null}
+          {hider && g?.ph === 'seek' ? <KeySpot at={desk.at.strike}>{pad('flash', 'strike', BTN.strike, own.strike, own.strike === 0 && own.strikes, colors.warning, colors.background, desk.at.strike!.w)}</KeySpot> : null}
+          <KeySpot at={desk.at.main}>
+            {hider
+              ? pad('color-wand', 'turn', BTN.main, own.main, own.main === 0 && own.can, SIDE_COLORS[0], colors.background, desk.at.main!.w)
+              : pad('hand-left', 'touch', BTN.main, 0, own.can && !own.stun, SIDE_COLORS[1], colors.background, desk.at.main!.w)}
+          </KeySpot>
+          {hider && own.form >= 0 ? (['left', 'right'] as const).map((way) => {
+            const at = desk.at[way === 'left' ? 'spinLeft' : 'spinRight']!;
+            return (
+              <KeySpot key={way} at={at}>
+                <HoldButton icon={way === 'left' ? 'arrow-undo' : 'arrow-redo'} label={t('arcade.hideseek.spin')} name={t(way === 'left' ? 'arcade.hideseek.spinLeft' : 'arcade.hideseek.spinRight')} size={at} color={colors.surfaceRaised} ink={colors.text} onChange={(d) => controls.press(BTN[way], d)} />
+              </KeySpot>
+            );
+          }) : null}
         </View>
       ) : null}
       {g && !over && (out || seat === -1) && (g.ph === 'seek' || g.ph === 'hide') ? (

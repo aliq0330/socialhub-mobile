@@ -14,6 +14,7 @@ import { frameGap, surfaceOf, type GameOptions } from '../options';
 
 import { bufferOf, pictureCost, screenQueueOf } from './frameCost';
 import { createFinish, type Finish, type FinishLook } from './ultra';
+import { lens } from '../arena/zoom';
 import type { OrbitCamera } from './orbit';
 import { fitScale, LEAST_FIT } from './pace';
 import { plainScene, uncoated } from './plain';
@@ -50,7 +51,7 @@ export interface StageHandle {
 
 interface Props {
   build: (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number; ultra?: boolean }) => Promise<StageScene>;
-  options: Pick<GameOptions, 'quality' | 'resolution' | 'fps' | 'showFps'>;
+  options: Pick<GameOptions, 'quality' | 'resolution' | 'fps' | 'showFps'> & { zoom?: number };
   /** Called once the first picture can be drawn. */
   onReady?: (scene: StageScene) => void;
   ref?: Ref<StageHandle>;
@@ -109,8 +110,8 @@ const Stage = memo(function Stage({ build, options, onReady, ref, label, lively 
   const last = useRef(0);
   const meter = useRef({ since: 0, frames: 0 });
   const calm = useRef(false);
-  const live = useRef({ options, size, onReady, scale, lively, fit, area, saving });
-  live.current = { options, size, onReady, scale, lively, fit, area, saving };
+  const live = useRef({ options, size, onReady, scale, lively, fit, area, saving, part });
+  live.current = { options, size, onReady, scale, lively, fit, area, saving, part };
   const buffer = useRef('');
   /** Pictures still to be drawn behind the loading screen. */
   const unseen = useRef(UNSEEN);
@@ -144,6 +145,9 @@ const Stage = memo(function Stage({ build, options, onReady, ref, label, lively 
         stage.camera.updateProjectionMatrix();
         more = true;
       }
+      // the distance chosen in the settings, for a game whose camera does not move by it itself
+      const near = 1 / lens(live.current.part !== undefined);
+      if (stage.camera.zoom !== near) { stage.camera.zoom = near; stage.camera.updateProjectionMatrix(); more = true; }
       more = (stage.orbit?.step(dt) ?? false) || more;
       more = stage.update(dt) || more;
       waited = h.queue.wait();
@@ -194,7 +198,7 @@ const Stage = memo(function Stage({ build, options, onReady, ref, label, lively 
     const a = setTimeout(wake, 60);
     const b = setTimeout(wake, 260);
     return () => { clearTimeout(a); clearTimeout(b); };
-  }, [size, scale, ready, wake]);
+  }, [size, scale, ready, options.zoom, wake]);
 
   /** Which start is the current one: a scene still being built for an earlier one is thrown away. */
   const turn = useRef(0);

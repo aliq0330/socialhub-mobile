@@ -3,7 +3,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { BAR, BTN, MOUTH, headballSim, type HeadState } from '../engine/sim.ts';
-import { PAD_KEYS, dropped, fromSaved, keyWidth, mirrored, padArea, settled, standard, steerAt, toSaved, type PadArea, type Places } from '../pad.ts';
+import { dropped, fromSaved, groundOf, mirrored, rectsOf, standard, toSaved } from '../../../kit/arena/keys.ts';
+import { headballKeys, PAD_KEYS, steerAt } from '../keys.ts';
 import { EYES, FLESH, HAIR, SHIRT, SKIN } from '../skins.ts';
 import { mouthAt, mouthPlace } from '../view/face.ts';
 
@@ -69,59 +70,24 @@ describe('head football: two kinds of shot', () => {
   });
 });
 
-const SCREENS: [name: string, w: number, h: number][] = [['iPhone 14 Pro', 734, 393], ['iPhone SE', 635, 375], ['small Android', 608, 360], ['fitting room', 390, 390]];
-const areas = (): PadArea[] => [...SCREENS.flatMap(([, w, h]) => [padArea(w, h, true, false), padArea(w, h, true, true)]), ...[390, 375, 360, 320, 430].flatMap((w) => [padArea(w - 28, 800, false, false), padArea(w - 28, 800, false, true)])];
-const free = (p: Places, a: PadArea) => {
-  for (const k of PAD_KEYS) {
-    assert.ok(p[k][0] - keyWidth(k, a) / 2 >= -0.6 && p[k][0] + keyWidth(k, a) / 2 <= a.w + 0.6 && p[k][1] - a.u / 2 >= -0.6 && p[k][1] + a.u / 2 <= a.h + 0.6, `${k} leaves the strip ${a.w}x${a.h}`);
-    for (const q of PAD_KEYS) if (q !== k) assert.ok(Math.abs(p[k][0] - p[q][0]) >= (keyWidth(k, a) + keyWidth(q, a)) / 2 - 0.6 || Math.abs(p[k][1] - p[q][1]) >= a.u - 0.6, `${k} lies on ${q} (${a.w}x${a.h}, ${a.u})`);
-  }
-};
-
-describe('head football: the strip with the buttons', () => {
-  it('fits every phone, upright and on its side, normal and large', () => {
-    for (const a of areas()) { free(standard(a), a); assert.ok(a.u >= 42, `${a.u} points are too small for a thumb`); }
-  });
-  it('a button dropped on another one changes places with it', () => {
-    const a = padArea(734, 393, true, false);
-    const p = standard(a);
-    const q = dropped(p, 'jump', p.high[0] + 5, p.high[1], a);
-    free(q, a);
-    assert.ok(Math.abs(q.jump[0] - p.high[0]) < 1 && Math.abs(q.high[0] - p.jump[0]) < 1);
-  });
-  it('wherever a button is dropped, nothing overlaps and nothing is lost', () => {
-    let r = 7;
-    const rand = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
-    for (const a of areas()) {
-      let p = standard(a);
-      for (let i = 0; i < 120; i += 1) {
-        p = dropped(p, PAD_KEYS[Math.floor(rand() * 6)]!, (rand() * 1.4 - 0.2) * a.w, (rand() * 1.4 - 0.2) * a.h, a);
-        free(p, a);
-      }
-      const back = fromSaved(JSON.parse(JSON.stringify(toSaved(p, a))), a);
-      for (const k of PAD_KEYS) assert.ok(Math.abs(back[k][0] - p[k][0]) < 1.5 && Math.abs(back[k][1] - p[k][1]) < 1.5, k);
-    }
-  });
-  it('a layout made on one phone also fits another one, a broken one is the standard', () => {
-    const a = padArea(734, 393, true, false);
-    const saved = toSaved(dropped(standard(a), 'super', 300, 30, a), a);
-    for (const b of areas()) free(fromSaved(saved, b), b);
-    for (const bad of [null, 5, {}, { left: [2, 2] }, { ...saved, jump: ['x', 0] }]) assert.deepEqual(fromSaved(bad, a), standard(a));
-  });
-  it('for the other hand the strip is mirrored, but left stays left', () => {
-    for (const a of areas()) {
-      const m = mirrored(standard(a), a);
-      free(m, a);
-      assert.ok(m.left[0] < m.right[0] && m.left[0] > m.high[0]);
-      assert.deepEqual(mirrored(m, a), standard(a));
-    }
-  });
+/** That the keys fit, never overlap and come back from memory is tested for all games in `kit/arena/__tests__/keys.test.ts`. */
+describe('head football: the strip with the keys', () => {
+  const flat = { top: 0, bottom: 21, left: 59, right: 59 };
+  const g = groundOf(headballKeys, 852, 393, flat, false);
   it('a thumb that slides from one arrow to the other changes the direction', () => {
-    const a = padArea(734, 393, true, false);
-    const p = standard(a);
-    assert.equal(steerAt(p.left[0], 20, p), -1);
-    assert.equal(steerAt(p.right[0] - 5, 90, p), 1);
-    assert.ok(settled(p, a));
+    const at = rectsOf(g, standard(g));
+    assert.equal(steerAt(at.left!.x + 10, at.left!.y, at), -1);
+    assert.equal(steerAt(at.right!.x + at.right!.w / 2 - 5, at.right!.y + 60, at), 1);
+  });
+  it('a layout kept by an older version (without sizes) still stands', () => {
+    const now = toSaved(g, dropped(g, standard(g), 'jump', standard(g).high![0], standard(g).high![1]));
+    const old = Object.fromEntries(Object.entries(now).map(([k, v]) => [k, v.slice(0, 2)]));
+    const p = fromSaved(g, old);
+    for (const k of PAD_KEYS) assert.ok(Math.abs(p[k]![0] - now[k]![0]! * g.field.w) < 1.5 && p[k]![2] === 1, k);
+  });
+  it('for the other hand left stays left of right', () => {
+    const m = mirrored(g, standard(g));
+    assert.ok(m.left![0] < m.right![0] && m.left![0] > m.high![0]);
   });
 });
 

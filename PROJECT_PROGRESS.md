@@ -2785,7 +2785,24 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Eskimiş araç düzeltildi:** `tools/games/cheat-arena.mjs`, salon oylaması geldiğinden beri `main`'de de 26 hata veriyordu (takım oyunlarında oy vermediği için maç başlamıyordu; uygulamada sorun yoktu). `live-db.mjs` artık oy veriyor: 66/66.
 - **Bilinen eksik:** arkadaş maçlarıyla doldurulan görevin ödülü XP ve jeton sıralamasına sayılır.
 
+## 10ir. Tek tip oyun ayarları ve tuş düzeni (2026-12-31, dal `claude/epic-edison-661dmk`, sahibin isteği ve birleştirme onayı: "Bitirince merge et")
+**Durum: REVIEW** — `CODE_COMPLETE`, `WEB_TESTED` (yerel); `DEVICE_TESTED` değil. Kılavuz: `docs/GAME-KIT.md`, kural RULES.md J.27.
+- **Tek ekran:** bütün oyunlar aynı ayar ekranını açar (Ses · Görüntü · Oynanış · Bu oyun; Tuşlar yalnız arena oyunlarında), oyunun kendi rengi ve yazı tipiyle (sahibin seçtiği E seçeneği). İşe yaramayan ayar o oyunda görünmez.
+- **Her oyunda:** müzik, efekt, görüntü kalitesi, kare hızı göstergesi. Ultra yalnız Dev Top ve Hırsız Polis'te kaldı.
+- **Yeni müzik ve efekt:** Okey, Hafıza, Bil Bakalım, Kelime Zinciri.
+- **Yarış ve Rüzgâr Kuryeleri:** aynı ekran menüde, duraklatmada ve yarış sırasında; yarışta ses artık açık/kapalı değil, kaydırmalı.
+- **Tuş düzeni:** dokuz arena oyununda tuşlar ve yürüme kolu sürüklenir, büyütülür, yer değiştirir, solağa çevrilir; dik ve yatay ayrı saklanır. Hava Hokeyi'nde tuş yok. Kafa Topu'nun eski düzeni bu yeni sisteme geçti (eskiden taşınmış tuşlar yerinde kalır).
+- **Kamera uzaklığı** 3D oyunların hepsine geldi (Kafa Topu ve Hava Hokeyi dışında: sahanın tamamı görünmeli; Okey 3D masada da yok).
+- **Bu arada bulunan ve düzeltilen:** Arapçada bir oyun odasında maç, sohbet ve mikrofon katmanları ekranı üçe bölüyordu (`GameLookProvider over`); mikrofon kutusu yatay oyunlarda ayarların üstünde kalıyordu (`useVoiceAside`); üç oyunun üst çubuğunda yazı sığmıyordu.
+- **Araç:** `tools/live/game-settings.mjs` her oyunun ayar sayfalarını ve tuş düzenini bu makinede açıp resimler.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-31 (yüz yetmiş altıncı kayıt)
+- **Görev:** Tek tip oyun ayarları ve tuş düzeni (bölüm 10ir).
+- **Önemli dosyalar:** `src/features/games/kit/settings/`, `src/features/games/kit/arena/{keys.ts,useKeyPlaces.ts,KeySpot.tsx}`, `games/<id>/keys.ts`, `docs/GAME-KIT.md`, `RULES.md` J.27
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz yetmiş beşinci kayıt)
 - **Görev:** Oyun istatistikleri, tek maç listesi, adil kazanç (bölüm 10iq).
 - **Önemli dosyalar:** `supabase/migrations/20270322000000_game_stats.sql`, `src/features/games/stats/`, `docs/GAME-STATS.md`, `RULES.md` L.11, L.12

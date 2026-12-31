@@ -6,7 +6,7 @@ export type HockeySound = 'tap' | 'puck' | 'boards' | 'horn' | 'power' | 'whistl
 export const hockeyKit: KitSpec<HockeySound> = {
   id: 'hockey',
   is3d: true,
-  without: ['speed', 'confirm'],
+  without: ['speed', 'confirm', 'zoom'],
   options: [
     { key: 'table', kind: 'choice', options: ['neon', 'ice', 'space', 'retro'], default: 'neon' },
     { key: 'color', kind: 'choice', options: ['red', 'orange', 'green', 'pink', 'gold'], default: 'red' },

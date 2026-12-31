@@ -535,4 +535,6 @@ the six worlds, one after the other in the same renderer.
   when the phone is on its side, a start camera that looks over the barrier upright.
 - **A car nobody drives stops** (`stopInput` in `engine/input.ts`): away, given up or home. Before, the brake stayed held and drove it backwards at 40 km/h.
 - Online the list of drivers begins beside the microphone on the left edge, and "Pes et" is in the sheet behind the gear.
+- **Settings (2026-12-31):** the screen every game shares (`components/RacingSettings.tsx`, `docs/GAME-KIT.md`), from the menu, the pause and during a race: picture quality, frame rate limit and display,
+  sliders for music and effects (kept as 0..1; an old on/off becomes the usual loudness or none), steering, gas, camera, how the phone is held. The old "Sürüş seçenekleri" sheet and the speaker buttons are gone.
 - **Not checked:** the tilt of a real phone, how the music mixes with the engine on a phone, frame rate on a phone with six cars.

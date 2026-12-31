@@ -1,10 +1,12 @@
 import type { KitSpec } from '../../kit/useMatchKit';
+import { dragonKeys } from './keys';
 
 export type DragonSound = 'tap' | 'tick' | 'good' | 'win' | 'lose' | 'cheer' | 'bump' | 'whoosh' | 'footstep' | 'jump' | 'roar' | 'fire' | 'crack' | 'shatter' | 'chime' | 'sizzle' | 'horn';
 
 export const dragonKit: KitSpec<DragonSound> = {
   id: 'dragon',
   is3d: true,
+  keys: dragonKeys,
   zoom: true,
   without: ['speed', 'confirm'],
   options: [

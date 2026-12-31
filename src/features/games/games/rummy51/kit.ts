@@ -6,6 +6,7 @@ export type RummySound = 'tap' | 'turn' | 'card' | 'shuffle' | 'draw' | 'take' |
 export const rummy51Kit: KitSpec<RummySound> = {
   id: 'rummy51',
   is3d: true,
+  zoom: true,
   without: ['confirm'],
   options: [
     { key: 'view', kind: 'choice', options: ['seat', 'low', 'top'], default: 'seat' },

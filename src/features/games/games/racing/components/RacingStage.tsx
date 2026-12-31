@@ -112,8 +112,11 @@ interface Props {
   onProgress?: (share: number) => void;
   attempt: number;
   /** Race sounds on (the player's choice; default on). */
-  sound?: boolean;
-  music?: boolean;
+  /** Volumes, 0..1. */
+  sound?: number;
+  music?: number;
+  /** Pictures a second at most. */
+  fps?: number;
   haptics?: boolean;
   /** Where the camera is (the player's choice); changes glide, also in the middle of a race. */
   camera?: CameraMode;
@@ -124,7 +127,7 @@ interface Props {
  * steps (an accumulator, at most MAX_STEPS_PER_FRAME per frame); the view draws between the last two steps. Touch buttons are
  * read from `held` every physics step; the HUD gets a snapshot ten times a second.
  */
-export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function RacingStage({ setup, online, quality, resolution, held, sensitivity, onHud, onFinish, onStatus, onProgress, attempt, sound = true, music = true, haptics = true, camera = 'chase' }, ref) {
+export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function RacingStage({ setup, online, quality, resolution, held, sensitivity, onHud, onFinish, onStatus, onProgress, attempt, sound = 0.9, music = 0.6, fps = FPS, haptics = true, camera = 'chase' }, ref) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   // The quality now in use: a phone that cannot carry the chosen one starts lower. `fit`: what this phone can carry of its sharpness;
   // `eased`: the steps taken while racing where there is no finishing pass to take them (Low).
@@ -142,8 +145,8 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
   const scaleAt = useRef<(l: QualityLevel) => number>(() => 1);
   scaleAt.current = (l) => (own ? Number(resolution) / 100 : size ? Math.min(QUALITY[l].renderScale, shareFor(size, PixelRatio.get(), QUALITY[l].pixels)) : QUALITY[l].renderScale);
   const scale = scaleAt.current(level) * (own ? 1 : fit * eased);
-  const wanted = useRef({ quality, own });
-  wanted.current = { quality, own };
+  const wanted = useRef({ quality, own, fps });
+  wanted.current = { quality, own, fps };
   const surface = useRef({ size, scale });
   surface.current = { size, scale };
   // Read when the picture is built; a race is never built again for a skin.
@@ -212,7 +215,7 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
       let using: QualityLevel = levelFor(wanted.current.quality, is);
       const queue = screenQueueOf(gl);
       /** The phone saves power: 30 pictures a second (the race itself is worked out as often as always), unless the quality was chosen by hand. */
-      const rate = () => (lowPowerNow() && wanted.current.quality === 'auto' ? SAVING.fps : FPS);
+      const rate = () => (lowPowerNow() && wanted.current.quality === 'auto' ? SAVING.fps : Math.min(FPS, wanted.current.fps));
       const newRelief = () => createRelief({ fps: rate, workSteps: 1, measures: queue.measures });
       let relief = newRelief();
       const ease = (r: Readonly<Relief>) => {

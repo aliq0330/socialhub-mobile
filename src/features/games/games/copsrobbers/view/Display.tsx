@@ -9,6 +9,8 @@ import { Icon, Text, type IconName } from '@/shared/components';
 
 import { ArenaWait } from '../../../kit/arena/ArenaCards';
 import { HoldButton } from '../../../kit/arena/HoldButton';
+import { KeySpot } from '../../../kit/arena/KeySpot';
+import type { Rect } from '../../../kit/arena/keys';
 import { usePartyPart, type PartyStore } from '../../../kit/arena/partyStore';
 import type { PartyHud } from '../../../kit/arena/useParty';
 import { Pop } from '../../../kit/Pop';
@@ -23,7 +25,7 @@ import { clockText, hintOf, type CopsHud } from './hud';
  * draws one bar again and not the whole view with the 3D stage in it (RULES.md J.14 c).
  */
 type Store = PartyStore<CopsHud>;
-export interface DisplayLook { /** Size of a small button. */ u: number; swap: boolean; /** There is a button to run. */ run: boolean; bigText: boolean; motion: boolean }
+export interface DisplayLook { /** Where the player put the keys. */ at: Readonly<Record<string, Rect>>; bigText: boolean; motion: boolean }
 
 const createStyles = (t: Theme) => ({
   board: { flexDirection: 'row' as const, alignItems: 'stretch' as const, height: 48, borderRadius: 14, overflow: 'hidden' as const, backgroundColor: withAlpha(t.colors.background, 0.88) },
@@ -31,7 +33,6 @@ const createStyles = (t: Theme) => ({
   mine: { position: 'absolute' as const, bottom: 4, left: 14, right: 14, height: 3, borderRadius: 2, backgroundColor: t.colors.text },
   figure: { fontSize: 27, lineHeight: 36, fontVariant: ['tabular-nums' as const] },
   time: { minWidth: 84, paddingHorizontal: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
-  row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 10 },
   sign: { paddingHorizontal: 26, paddingVertical: 8, borderRadius: 18, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.9), borderWidth: 3, maxWidth: 540 },
   pill: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7, paddingHorizontal: 14, minHeight: 34, borderRadius: 17, backgroundColor: withAlpha(t.colors.background, 0.82), maxWidth: 520 },
   center: { textAlign: 'center' as const },
@@ -123,24 +124,17 @@ const Breath = memo(function Breath({ store, width }: { store: Store; width: num
 });
 
 export const Buttons = memo(function Buttons({ store, look, press }: { store: Store; look: DisplayLook; press: Press }) {
-  const styles = useStyles(createStyles);
   const free = usePartyPart(store, (h) => !!h?.own && h.own.jail === 0 && !h.own.held);
-  if (!free) return <View />;
-  const { u } = look;
-  const [big, run] = [Math.round(u * 1.42), Math.round(u * 1.18)];
-  const row = [styles.row, look.swap ? { flexDirection: 'row-reverse' as const } : null];
+  if (!free) return null;
+  const { at } = look;
   return (
-    <View style={{ gap: 9, alignItems: look.swap ? 'flex-start' : 'flex-end' }} pointerEvents="box-none">
-      <View style={row} pointerEvents="box-none">
-        <UseButton store={store} size={u} press={press} />
-        <JumpButton store={store} size={u} press={press} />
-      </View>
-      <View style={row} pointerEvents="box-none">
-        {look.run ? <RunButton store={store} size={run} press={press} /> : null}
-        <MainButton store={store} size={big} press={press} />
-      </View>
-      <Breath store={store} width={big + (look.run ? run + 10 : 0)} />
-    </View>
+    <>
+      <KeySpot at={at.use}><UseButton store={store} size={at.use!.w} press={press} /></KeySpot>
+      <KeySpot at={at.jump}><JumpButton store={store} size={at.jump!.w} press={press} /></KeySpot>
+      {at.run ? <KeySpot at={at.run}><RunButton store={store} size={at.run.w} press={press} /></KeySpot> : null}
+      <KeySpot at={at.main}><MainButton store={store} size={at.main!.w} press={press} /></KeySpot>
+      <KeySpot at={at.breath}><Breath store={store} width={at.breath!.w} /></KeySpot>
+    </>
   );
 });
 

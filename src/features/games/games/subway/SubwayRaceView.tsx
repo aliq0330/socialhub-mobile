@@ -28,7 +28,8 @@ import type { RunSetup } from './engine/rules';
 import type { Run } from './engine/sim';
 import type { OtherRider } from './rendering/view';
 import { COURSE_LABEL, LEVEL_LABEL } from './labels';
-import { useRideOptions } from './options';
+import { KitSheet, type Open } from '../../kit/settings/KitSheet';
+import { RIDE_KIT, useRideOptions } from './options';
 import { useRideChoice } from './store';
 import type { GameViewProps } from '../types';
 
@@ -74,7 +75,9 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
   const view = subwayView(session.view);
   const { width, height } = useWindowDimensions();
   const still = useReducedMotion();
-  const { options } = useRideOptions();
+  const handle = useRideOptions();
+  const { options } = handle;
+  const [settings, setSettings] = useState<Open>(null);
   // the race turns the phone on its side; the world is built once it has turned
   const wide = useWide();
   const stands = useHeld('subway', options.hold);
@@ -289,7 +292,12 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
       {riding ? (
         <>
           <View style={[styles.giveUp, { top: head + (wide ? 74 : 92), marginRight: edge }]}>
-            <View style={{ alignSelf: 'flex-end', marginBottom: 6 }}><DeskButtons /></View>
+            <View style={{ alignSelf: 'flex-end', marginBottom: 6, flexDirection: 'row', gap: 6 }}>
+              <DeskButtons />
+              <Pressable style={styles.round} onPress={() => setSettings('settings')} accessibilityRole="button" accessibilityLabel={t('arcade.kit.settings')}>
+                <Icon name="gear" size={20} color={colors.onHud} />
+              </Pressable>
+            </View>
             <Button label={t('games.subway.race.giveUp')} variant="ghost" compact onPress={giveUp} />
           </View>
           <View style={[styles.bottom, { paddingBottom: insets.bottom + (wide ? 6 : 12), paddingHorizontal: SIDE_PADDING + edge }]} pointerEvents="box-none">
@@ -341,6 +349,7 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
           </View>
         </View>
       ) : null}
+      <KitSheet spec={RIDE_KIT} handle={handle} open={settings} inline onOpen={setSettings} />
     </GestureHandlerRootView>
   );
 }
