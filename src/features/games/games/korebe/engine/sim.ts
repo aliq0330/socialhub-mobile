@@ -1,6 +1,6 @@
 import type { ArenaSettings, BotLevel, Input } from '../../../kit/arena/types.ts';
 import { draw } from '../../../kit/arena/types.ts';
-import { hasQuit, noteQuit, type Quits } from '../../../kit/arena/party.ts';
+import { hasQuit, isPerson, noteQuit, type Quits } from '../../../kit/arena/party.ts';
 import type { PartySim } from '../../../kit/arena/party.ts';
 import { clamp, cos, heading, length, sin } from '../../../kit/physics/num.ts';
 
@@ -54,7 +54,7 @@ interface Person extends Man {
   way: number; still: number;
   girl: boolean; tall: boolean;
   /** Steps spent blindfolded; how often: caught, caught somebody, touched, clapped. */
-  blind: number; got: number; hits: number; touch: number; claps: number; sweets: number;
+  blind: number; got: number; hits: number; /** Between people only. */ mancaught: number; manheld: number; touch: number; claps: number; sweets: number;
 }
 export type Kind = 'step' | 'clap' | 'touch' | 'giggle' | 'gong' | 'sweet' | 'dash';
 /** A sound the blindfolded player heard: step, kind, about where, how far off that may be (metres). */
@@ -112,7 +112,7 @@ export interface View {
 
 const man = (x: number, z: number): Person => ({
   x, z, vx: 0, vz: 0, r: 0, m: 0, st: 1, puff: 0, dash: 0, stun: 0, lis: 0, cd: 0, cm: 0, ct: 0, cl: 0, b: 0, safe: 0,
-  score: 0, frac: 0, way: 0, still: 0, girl: false, tall: false, blind: 0, got: 0, hits: 0, touch: 0, claps: 0, sweets: 0,
+  score: 0, frac: 0, way: 0, still: 0, girl: false, tall: false, blind: 0, got: 0, hits: 0, mancaught: 0, manheld: 0, touch: 0, claps: 0, sweets: 0,
 });
 const down = (v: number): number => (v > 0 ? v - 1 : 0);
 const wrap = (a: number): number => { let v = a; while (v > 3.141592653589793) v -= 6.283185307179586; while (v < -3.141592653589793) v += 6.283185307179586; return v; };
@@ -232,6 +232,7 @@ function grab(s: State, seat: number): void {
   s.t = TIME.guess;
   s.grab = { seat, options, at: s.k, pick: -1, right: false, swap: false };
   s.heard = [];
+  if (isPerson(s, s.ebe) && isPerson(s, seat)) { s.men[s.ebe]!.mancaught += 1; p.manheld += 1; }
   s.men[s.ebe]!.got += 1;
   p.hits += 1;
   give(s.men[s.ebe]!, POINTS.catch);
@@ -401,10 +402,10 @@ export function step(s: State, inputs: readonly Input[]): void {
 const FIGURES = [true, false, true, false, true, false, true];
 const TALL = [false, true, true, false, false, true, false];
 
-export function create(settings: ArenaSettings, seats: number, seed: number): State {
+export function create(settings: ArenaSettings, seats: number, seed: number, people = 1): State {
   const minutes = Number(settings.minutes);
   const s: State = {
-    k: 0, rng: seed >>> 0, ph: 'intro', t: TIME.intro, left: T((minutes >= 1 && minutes <= 10 ? minutes : 4) * 60), ebe: 0, worn: 0, gong: TIME.gong,
+    people, k: 0, rng: seed >>> 0, ph: 'intro', t: TIME.intro, left: T((minutes >= 1 && minutes <= 10 ? minutes : 4) * 60), ebe: 0, worn: 0, gong: TIME.gong,
     pace: PACE[String(settings.pace)] ?? 1, ears: EARS[String(settings.ears)] ?? 1, men: [], sweets: [], sweetIn: TIME.sweet >> 1, grab: null, then: Array.from({ length: seats }, () => 0), heard: [], ev: [],
   };
   const turn = draw(s) * 6.283185307179586;
@@ -489,7 +490,7 @@ export const korebeSim: PartySim<State, View> = {
     const first = score.indexOf(best);
     return {
       score, won: score.lastIndexOf(best) === first ? first : -1,
-      stats: { caught: s.men.map((p) => p.got), held: s.men.map((p) => p.hits), touches: s.men.map((p) => p.touch), claps: s.men.map((p) => p.claps), sweets: s.men.map((p) => p.sweets), blind: s.men.map((p) => Math.round(p.blind / HZ)) },
+      stats: { caught: s.men.map((p) => p.got), held: s.men.map((p) => p.hits), touches: s.men.map((p) => p.touch), claps: s.men.map((p) => p.claps), sweets: s.men.map((p) => p.sweets), blind: s.men.map((p) => Math.round(p.blind / HZ)), mancaught: s.men.map((p) => p.mancaught), manheld: s.men.map((p) => p.manheld) },
     };
   },
 };

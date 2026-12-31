@@ -58,8 +58,10 @@ export interface PartyView {
 }
 
 /** States of games note who is out for good as bits. */
-export interface Quits { quit?: number }
+export interface Quits { quit?: number; /** The first seats are people. */ people?: number }
 export const hasQuit = (s: Quits, seat: number): boolean => (((s.quit ?? 0) >> seat) & 1) === 1;
+/** People sit on the first seats. What they do to a computer is not in their statistics: a game counts what happens between people apart (`man…`, docs/GAME-STATS.md). */
+export const isPerson = (s: { people?: number }, seat: number): boolean => seat >= 0 && seat < (s.people ?? 0);
 export const noteQuit = (s: Quits, seat: number): void => { s.quit = (s.quit ?? 0) | (1 << seat); };
 
 export const PARTY_HZ = 30;
@@ -298,7 +300,10 @@ export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements
     // who is left alone stands above everybody, the computers too
     const first = won === undefined ? {} : { won, score: said.score.map((x, i) => (i === won ? Math.max(x, ...said.score.map((y, j) => (j === won ? 0 : y + 1))) : x)) };
     const idle = this.chairs.flatMap((c, i) => (c.id !== null && c.out ? [i] : []));
-    this.result = { over: true, how, ...said, ...first, ...(idle.length > 0 ? { idle } : {}) };
+    // who played for which side: the database asks whether a real person stood on the other one
+    const side = this.sim.sideOf?.bind(this.sim);
+    const sides = side ? { sides: this.chairs.map((_, i) => side(this.state, i)) } : {};
+    this.result = { over: true, how, ...said, ...first, ...sides, ...(idle.length > 0 ? { idle } : {}) };
     for (let i = 0; i < this.chairs.length; i += 1) this.chairs[i]!.send?.(JSON.stringify({ t: 'over', result: this.result, s: this.view(i) }, short));
     for (const w of this.watchers) w(JSON.stringify({ t: 'over', result: this.result, s: this.view(-1) }, short));
   }

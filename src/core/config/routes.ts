@@ -61,6 +61,9 @@ export const ROUTES = {
   /** My group before a game: gather, choose, look for a rival (docs/GAME-GROUPS.md). */
   gameGroup: () => '/games/group',
   gameHistory: '/games/history',
+  /** Game statistics: mine, or somebody else's as far as they show them; and one game of them. */
+  gameStats: (userId?: string) => `/games/stats${userId ? `?user=${encodeURIComponent(userId)}` : ''}`,
+  gameStatsOf: (gameId: string, userId?: string) => `/games/stats/${encodeURIComponent(gameId)}${userId ? `?user=${encodeURIComponent(userId)}` : ''}`,
   /** What I and one other person played together, and our bond. */
   gamesTogether: (userId: string) => `/games/together/${encodeURIComponent(userId)}`,
   // Rewards, progression and the game economy (Phase 8)

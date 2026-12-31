@@ -28,10 +28,10 @@ Yeni bir arena oyunu `cheat.test.ts` listesine yazılmazsa `npm test` kırmızı
 
 ## İşaretler (`security_events`, tür `game_cheating`)
 `refused` uygulamanın göndermeyeceği bir mesaj · `flooding` mesaj yağmuru · `dropping` çok sık kopan hat · `stalling` geri dönmeyip hükmen kaybeden, hattı birden çok kez kopan · `absent` maçın çoğunda yok ·
-`given_away` bir günde aynı kişi hep ayrıldığı için altı ya da daha çok galibiyet. Kopan hat kötü internet de olabilir: tek işaret kanıt değildir, tekrarlayan işarete bakılır.
+`given_away` bir günde aynı kişi hep ayrıldığı için altı ya da daha çok galibiyet · `arranged` aynı kişiler bir günde on ya da daha çok, çok kısa maç yapmış ve galibiyetler sırayla dönmüş. Kopan hat kötü internet de olabilir: tek işaret kanıt değildir, tekrarlayan işarete bakılır.
 
 ## Hâlâ mümkün olanlar (açıkça)
 - **Kendi telefonunu değiştiren biri** kendi ekranına gelen bilgiyi daha iyi kullanabilir: nişan yardımı, Hırsız Polis'te bütün haritayı görmek, Hangisi Sahte?'de turda gördüğü eşyaları sonrakilerle karşılaştırmak. Bu bilgi oyunun çizilmesi için gereklidir.
 - İki arkadaş telefonla konuşabilir; Körebe izleyicisi beş saniye geriden her şeyi görür.
 - Maçta giyilen mağaza görünümü (kafa, forma, iz) telefonun sözüdür: satın alınmamış bir görünüm giyilebilir, oyuna etkisi yoktur.
-- Anlaşmalı oyun (bilerek yenilmek) engellenemez; aynı kişilerle çok maçta jeton yarıya iner, `given_away` gösterir.
+- Anlaşmalı oyun (bilerek yenilmek) engellenemez; aynı kişilerle 10 maçtan sonra jeton yarıya, 20'den sonra sıfıra iner; arkadaş odaları günde 5 maç jeton verir ve sıralamaya girmez (`GAME-STATS.md`); `given_away` ve `arranged` gösterir.

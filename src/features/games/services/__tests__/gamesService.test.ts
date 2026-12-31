@@ -23,7 +23,7 @@ function fake(answer: (name: string) => { data?: unknown; error?: unknown } = ()
 
 /** Parameter names of every public game function in the migration. */
 function signatures(): Map<string, string[]> {
-  const sql = ['20260901000000_games_phase7.sql', '20261001000000_games_venue_chat.sql', '20261217000000_game_rewards.sql', '20261225000000_canli_design.sql', '20270203000000_lighter_lists.sql']
+  const sql = ['20260901000000_games_phase7.sql', '20261001000000_games_venue_chat.sql', '20261217000000_game_rewards.sql', '20261225000000_canli_design.sql', '20270203000000_lighter_lists.sql', '20270322000000_game_stats.sql']
     .map((f) => readFileSync(new URL(`../../../../../supabase/migrations/${f}`, import.meta.url), 'utf8'))
     .join('\n');
   const out = new Map<string, string[]>();
@@ -60,6 +60,9 @@ describe('games service calls the database functions with their real parameter n
     await service.queueLeave();
     await service.leaderboard(null, 'week', 'friends');
     await service.history('2026-12-01T00:00:00Z');
+    await service.matches({ gameId: 'chess', userId: null, kind: 'quick' }, null);
+    await service.stats('u2');
+    await service.statsOf('chess', null);
     await service.venueRooms('v1');
     await service.createVenueRoom('v1', { gameId: 'memory', name: ' Table ', visibility: 'private', maxPlayers: 4, settings: { difficulty: 'easy' } });
     await service.joinVenueRoom('r2');
@@ -92,11 +95,21 @@ describe('games service calls the database functions with their real parameter n
     assert.deepEqual(byName('okey_leaderboard'), { period: 'month', scope: 'global', lim: 50 });
   });
 
+  it('the list of matches falls back to the older function while the server lacks the new one', async () => {
+    const { calls, service } = fake((name) => (name === 'game_matches' ? { error: { code: 'PGRST202', message: 'no function' } } : { data: [{ session_id: 's', game_id: 'chess', opponents: [{ user: null }] }] }));
+    const r = await service.history();
+    assert.deepEqual(calls.map((c) => c.name), ['game_matches', 'game_history']);
+    assert.ok(r.ok);
+    assert.deepEqual([r.value[0]?.players, r.value[0]?.quick, r.value[0]?.open, r.value[0]?.counted], [2, null, true, true]);
+    const old = await fake(() => ({ error: { code: 'PGRST202', message: 'no function' } })).service.stats(null);
+    assert.ok(old.ok && old.value === null);
+  });
+
   it('myReward maps the server answer and treats nothing booked as null', async () => {
     const some = fake(() => ({ data: { xp: 120, coins: 28, detail: { capped: false, first_today: true, place: 1 } } }));
     const r = await some.service.myReward('s1');
     assert.ok(r.ok);
-    assert.deepEqual(r.value, { xp: 120, coins: 28, capped: false, firstToday: true, short: false, halved: false });
+    assert.deepEqual(r.value, { xp: 120, coins: 28, capped: false, firstToday: true, short: false, halved: false, roomFull: false, sameFull: false });
     const less = await fake(() => ({ data: { xp: 60, coins: 6, detail: { short: true, halved: true } } })).service.myReward('s1');
     assert.ok(less.ok);
     assert.deepEqual([less.value?.short, less.value?.halved], [true, true]);

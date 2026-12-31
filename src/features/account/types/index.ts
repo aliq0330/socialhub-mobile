@@ -98,6 +98,8 @@ export interface PrivacySettings {
   searchable: boolean;
   /** Everybody sees my profile frame; off: only people who may see my profile. */
   showFrame: boolean;
+  /** Who may see my game statistics; missing while the server does not know the setting. */
+  showGameStats?: ProfileVisibility;
   updatedAt: string | null;
 }
 
@@ -153,5 +155,6 @@ export const DEFAULT_PRIVACY_SETTINGS: PrivacySettings = {
   showLocation: true,
   searchable: true,
   showFrame: true,
+  showGameStats: 'friends',
   updatedAt: null,
 };

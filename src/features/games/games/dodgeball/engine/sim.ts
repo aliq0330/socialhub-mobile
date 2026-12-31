@@ -1,6 +1,6 @@
 import type { ArenaSettings, Input } from '../../../kit/arena/types.ts';
 import { draw } from '../../../kit/arena/types.ts';
-import { hasQuit, noteQuit, type Quits } from '../../../kit/arena/party.ts';
+import { hasQuit, isPerson, noteQuit, type Quits } from '../../../kit/arena/party.ts';
 import type { PartySim } from '../../../kit/arena/party.ts';
 import { clamp, cos, heading, length, sin } from '../../../kit/physics/num.ts';
 
@@ -62,7 +62,7 @@ interface Person extends Man {
   gone: number; seat: number;
   /** Steps until it may pick up a ball again (after one was taken away for being kept too long). */
   no: number;
-  hits: number; catches: number; dodges: number; passes: number; stood: number; outs: number;
+  hits: number; catches: number; dodges: number; passes: number; stood: number; outs: number; /** Between people only. */ manhits: number; manouts: number; mancatches: number;
   /** Who passed the ball it holds, and when. */
   from: number; at: number;
 }
@@ -330,6 +330,7 @@ function hit(s: State, b: Flying, seat: number): void {
   p.r = heading(-ux, -uz);
   sendOut(s, seat, ux * (2.6 + 3 * b.p), uz * (2.6 + 3 * b.p), 3.2 + 1.6 * b.p);
   by.hits += 1;
+  if (isPerson(s, b.by) && isPerson(s, seat)) { by.manhits += 1; p.manouts += 1; }
   by.score += POINTS.hit;
   if (by.from >= 0 && s.k - by.at < TIME.assist) { const m = s.men[by.from]!; m.score += POINTS.assist; m.passes += 1; }
   Object.assign(b, { s: 0, to: -1, vx: -b.vx * 0.22 + (draw(s) - 0.5) * 2.4, vz: -b.vz * 0.22, vy: 2.6 + draw(s) * 1.6 });
@@ -341,12 +342,14 @@ function caught(s: State, n: number, seat: number): void {
   const t = s.men[by]!;
   const perfect = s.window - p.cc <= TIME.perfect;
   p.catches += 1;
+  if (isPerson(s, by) && isPerson(s, seat)) p.mancatches += 1;
   p.score += POINTS.catch + (perfect ? POINTS.perfect : 0);
   say(s, perfect ? 'perfect' : 'catch', seat, b, b.p, by);
   hold(s, seat, n);
   p.cb = 0;
   p.from = -1;
   if (standing(t)) {
+    if (isPerson(s, by) && isPerson(s, seat)) t.manouts += 1;
     const h = half(t.team);
     say(s, 'back', by, t, 0, seat);
     sendOut(s, by, 0, h * 2.2, 3);
@@ -562,9 +565,9 @@ const pickOf = (raw: unknown, list: readonly number[], other: number): number =>
 export function create(settings: ArenaSettings, seats: number, seed: number, people = 1): State {
   const teams = teamsFor(settings, seats, people);
   const s: State = {
-    k: 0, rng: seed >>> 0, ph: 'count', t: TIME.meet, left: 0, length: T(pickOf(settings.seconds, [60, 90, 120], 90)), round: 1, wins: [0, 0], need: pickOf(settings.wins, [1, 2, 3], 2), last: -1, back: COURT.z,
+    people, k: 0, rng: seed >>> 0, ph: 'count', t: TIME.meet, left: 0, length: T(pickOf(settings.seconds, [60, 90, 120], 90)), round: 1, wins: [0, 0], need: pickOf(settings.wins, [1, 2, 3], 2), last: -1, back: COURT.z,
     window: WINDOW[String(settings.catch)] ?? WINDOW.normal!, rescue: settings.rescue === true || settings.rescue === 'on',
-    men: Array.from({ length: seats }, (_, i) => ({ team: teams[i]!, b: 0, score: 0, hits: 0, catches: 0, dodges: 0, passes: 0, stood: 0, outs: 0 }) as Person),
+    men: Array.from({ length: seats }, (_, i) => ({ team: teams[i]!, b: 0, score: 0, hits: 0, catches: 0, dodges: 0, passes: 0, stood: 0, outs: 0, manhits: 0, manouts: 0, mancatches: 0 }) as Person),
     balls: Array.from({ length: pickOf(settings.balls, [3, 5, 6], 5) }, () => ({ n: 0 }) as Flying),
     ev: [],
   };
@@ -639,7 +642,7 @@ export const dodgeballSim: PartySim<State, View> = {
     s.men.forEach((p, i) => { if (p.team === winner && (won === -1 || p.score > score[won]!)) won = i; });
     return {
       score, won, side: s.men.flatMap((p, i) => (p.team === winner ? [i] : [])),
-      stats: { hits: s.men.map((p) => p.hits), catches: s.men.map((p) => p.catches), dodges: s.men.map((p) => p.dodges), passes: s.men.map((p) => p.passes), stood: s.men.map((p) => p.stood), outs: s.men.map((p) => p.outs), rounds: s.men.map((p) => s.wins[p.team === 1 ? 1 : 0]) },
+      stats: { hits: s.men.map((p) => p.hits), catches: s.men.map((p) => p.catches), dodges: s.men.map((p) => p.dodges), passes: s.men.map((p) => p.passes), stood: s.men.map((p) => p.stood), outs: s.men.map((p) => p.outs), rounds: s.men.map((p) => s.wins[p.team === 1 ? 1 : 0]), manhits: s.men.map((p) => p.manhits), manouts: s.men.map((p) => p.manouts), mancatches: s.men.map((p) => p.mancatches) },
     };
   },
 };

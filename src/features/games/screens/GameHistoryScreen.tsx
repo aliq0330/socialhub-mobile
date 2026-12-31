@@ -5,7 +5,7 @@ import { ScrollView } from 'react-native';
 import { ROUTES } from '@/core/config';
 import { formatDate, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Badge, Button, Chip, EmptyState, ListGroup, ListRow, LoadingState, Notice, Screen } from '@/shared/components';
+import { Badge, Button, Chip, EmptyState, ListGroup, ListRow, LoadingState, Notice, Screen, Text } from '@/shared/components';
 
 import { GameThumb } from '../components/Covers';
 import type { HistoryEntry } from '../engine/types';
@@ -87,14 +87,15 @@ export function GameHistoryScreen() {
                 key={h.sessionId}
                 leading={<GameThumb gameId={h.gameId} size={48} />}
                 title={gameName(h.gameId)}
-                subtitle={`${when(h)} · ${t('games.history.players', { count: h.opponents.length + 1 })}`}
+                subtitle={[when(h), t('games.history.players', { count: h.players }), h.quick === null ? null : t(h.quick ? 'games.stats.quick' : 'games.stats.room')].filter(Boolean).join(' · ')}
                 trailing={<Badge label={`${h.rank}.`} tone={h.rank === 1 ? 'live' : 'neutral'} />}
-                onPress={() => open(h)}
+                onPress={h.open ? () => open(h) : undefined}
               />
             );
           })}
         </ListGroup>
       ))}
+      <Text variant="caption" tone="secondary">{t('games.history.noComputer')}</Text>
       {all.length >= 30 && !done ? <Button label={t('games.history.loadMore')} variant="secondary" loading={loading} onPress={() => void loadMore()} /> : null}
     </Screen>
   );

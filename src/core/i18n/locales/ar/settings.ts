@@ -48,6 +48,12 @@ export default {
     eventReminders: 'تذكيرات الأحداث',
     other: 'إشعارات أخرى',
   },
+  gameStats: {
+    onlyMe: 'أنا فقط',
+    group: 'إحصاءات الألعاب',
+    who: 'من يرى إحصاءات ألعابي',
+    note: 'من لا يستطيع رؤية ملفك لا يرى إحصاءاتك أيضًا. يبقى اسمك في الترتيب، ومن لعب معك يرى نتيجة تلك المباراة.',
+  },
   privacySettingsScreen: {
     activityContact: 'النشاط والتواصل',
     allowFriendRequests: 'السماح بطلبات الصداقة',

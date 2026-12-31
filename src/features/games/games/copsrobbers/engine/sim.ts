@@ -1,6 +1,6 @@
 import type { ArenaSettings, BotLevel, Input } from '../../../kit/arena/types.ts';
 import { draw } from '../../../kit/arena/types.ts';
-import { hasQuit, noteQuit, type Quits } from '../../../kit/arena/party.ts';
+import { hasQuit, isPerson, noteQuit, type Quits } from '../../../kit/arena/party.ts';
 import type { PartySim } from '../../../kit/arena/party.ts';
 import { clamp, cos, heading, length, sin } from '../../../kit/physics/num.ts';
 import { inTeams, openTalk } from '../../../../voice/public.ts';
@@ -78,7 +78,7 @@ interface Person extends Man {
   /** Police: steps at the truck, of coughing. Thieves: steps until the next throw, steps in the depot. */
   near: number; choke: number; toss: number; hide: number;
   /** Over the whole match. */
-  gold: number; caught: number; freed: number; back: number; jails: number;
+  gold: number; caught: number; freed: number; back: number; jails: number; /** Between people only. */ mancaught: number; manjails: number;
 }
 export type Happened = readonly [k: number, kind: string, seat: number, x: number, z: number, n: number, y: number];
 export type Phase = 'meet' | 'head' | 'play' | 'swap' | 'end' | 'over';
@@ -266,6 +266,7 @@ function catchOne(s: State, by: number, seat: number): void {
   const q = s.men[by]!;
   scatter(s, p);
   p.held = TIME.held; p.vx = p.vz = 0; p.vy = Math.min(p.vy, 0); p.slide = p.dive = p.down = 0; p.wire = -1; p.g = 0; p.busy = p.save = 0; p.spot = -1; p.mark = 0; p.rush = 0; p.jails += 1;
+  if (isPerson(s, by) && isPerson(s, seat)) { q.mancaught += 1; p.manjails += 1; }
   q.caught += 1; q.dive = 0; q.down = 0; q.cm = T(0.6); q.vx *= 0.3; q.vz *= 0.3;
   say(s, 'caught', seat, p.x, p.z, by, p.y);
 }
@@ -482,7 +483,7 @@ export function step(s: State, inputs: readonly Input[]): void {
 
 export function create(settings: ArenaSettings, seats: number, seed: number, people = 1): State {
   const s: State = {
-    k: 0, rng: seed >>> 0, ph: 'meet', t: TIME.meet, play: T(clamp(Number(settings.minutes) || 3, 1, 6) * 60), half: 1, day: 0, air: 0, extras: settings.extras === 'off' ? 0 : 1,
+    people, k: 0, rng: seed >>> 0, ph: 'meet', t: TIME.meet, play: T(clamp(Number(settings.minutes) || 3, 1, 6) * 60), half: 1, day: 0, air: 0, extras: settings.extras === 'off' ? 0 : 1,
     men: [], empty: [], bell: [], fizz: [], drops: [], ids: 0, clouds: [], gem: 0, loot: [], thieves: [], gangs: [], won: [], ev: [], van: park(0), bay: 0, debt: 0,
   };
   const from = draw(s);
@@ -499,7 +500,7 @@ export function create(settings: ArenaSettings, seats: number, seed: number, peo
     room[side]! -= 1;
     sides.push(side);
   }
-  for (let i = 0; i < seats; i += 1) s.men.push({ side: sides[i]!, b: 0, gold: 0, caught: 0, freed: 0, back: 0, jails: 0 } as Person);
+  for (let i = 0; i < seats; i += 1) s.men.push({ side: sides[i]!, b: 0, gold: 0, caught: 0, freed: 0, back: 0, jails: 0, mancaught: 0, manjails: 0 } as Person);
   s.bay = draw(s) < 0.5 ? 0 : 1;
   setOut(s);
   return s;
@@ -561,7 +562,7 @@ export const copsrobbersSim: PartySim<State, View> = {
     const score = s.men.map((p, i) => p.gold * POINTS.gold + p.caught * POINTS.caught + p.freed * POINTS.freed + p.back * POINTS.back + (s.won.includes(i) ? POINTS.win : 0));
     return {
       score, side: s.won, won: s.won.length > 0 ? s.won.reduce((a, b) => (score[b]! > score[a]! ? b : a)) : -1,
-      stats: { gold: s.men.map((p) => p.gold), caught: s.men.map((p) => p.caught), freed: s.men.map((p) => p.freed), jails: s.men.map((p) => p.jails), first: s.men.map((_, i) => (s.thieves[0]?.includes(i) ? 0 : 1)), loot: s.men.map((_, i) => (s.thieves[0]?.includes(i) ? s.loot[0] : s.loot[1]) ?? 0) },
+      stats: { gold: s.men.map((p) => p.gold), caught: s.men.map((p) => p.caught), freed: s.men.map((p) => p.freed), jails: s.men.map((p) => p.jails), mancaught: s.men.map((p) => p.mancaught), manjails: s.men.map((p) => p.manjails), first: s.men.map((_, i) => (s.thieves[0]?.includes(i) ? 0 : 1)), loot: s.men.map((_, i) => (s.thieves[0]?.includes(i) ? s.loot[0] : s.loot[1]) ?? 0) },
     };
   },
 };

@@ -133,6 +133,8 @@ function RootStack() {
           <Stack.Screen name="games/result/[sessionId]" options={{ title: t('games.results.screenTitle') }} />
           <Stack.Screen name="games/together/[userId]" options={{ title: t('games.together.title') }} />
           <Stack.Screen name="games/group" options={{ title: t('games.group.title'), headerShown: false }} />
+          <Stack.Screen name="games/stats/index" options={{ title: t('games.stats.title') }} />
+          <Stack.Screen name="games/stats/[gameId]" options={{ title: t('games.stats.title') }} />
           <Stack.Screen name="games/history" options={{ title: t('games.history.title') }} />
           <Stack.Screen name="games/solo/subway" options={{ headerShown: false }} />
           <Stack.Screen name="games/solo/racing" options={{ headerShown: false }} />

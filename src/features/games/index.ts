@@ -19,6 +19,9 @@ import { GameInviteCard } from './components/GameInviteCard';
 import { InviteBanner } from './components/InviteBanner';
 import { PopularGamesSection } from './components/PopularGamesSection';
 import { SharedResultCard } from './components/SharedResultCard';
+import { GameStatsOfScreen as GameStatsOfScreenBase } from './stats/GameStatsOfScreen';
+import { GameStatsScreen as GameStatsScreenBase } from './stats/GameStatsScreen';
+import { ProfileStats, StatsRow } from './stats/parts';
 import { racingClient, subwayClient } from './games/clients';
 import { QuestionReports } from './components/QuestionReports';
 import { GameThumb } from './components/Covers';
@@ -43,6 +46,7 @@ import { PracticeScreen as PracticeScreenBase } from './solo/PracticeScreen';
 import { SoloGamesScreen as SoloGamesScreenBase } from './solo/SoloGamesScreen';
 
 const profileBond: PublicProfileSection = { id: 'games.bond', order: 5, component: withSectionGate(manifest.id, ProfileBond) };
+const profileStats: PublicProfileSection = { id: 'games.stats', order: 50, component: withSectionGate(manifest.id, ProfileStats) };
 const chatBond: ChatPersonSection = { id: 'games.bond', order: 10, component: withSectionGate(manifest.id, BondCard) };
 const inviteCard: ChatMessageCard = { type: 'game_invite', component: GameInviteCard };
 const sharedResult: ChatShareCard<'game'> = { kind: 'game', component: SharedResultCard };
@@ -65,9 +69,10 @@ export const gamesModule: FeatureModule = {
   manifest,
   contributions: {
     homeSections: [{ id: 'games.invite', order: 3, component: withSectionGate(manifest.id, InviteBanner) }, { id: 'games.popular', order: 9, component: PopularGamesSection }],
+    profileLinks: [{ id: 'games.stats', order: 15, component: withSectionGate(manifest.id, StatsRow) }],
   },
   // A game room shared in a chat is drawn by this module inside chat's message bubble (chat never imports games).
-  extensions: { [FIRST_STEPS_EXTENSION]: [firstGame], [FEATURE_PARTS_EXTENSION]: [switches], [CHAT_MESSAGE_CARD_EXTENSION]: [inviteCard], [CHAT_PANEL_EXTENSION]: [chatPanel], [CHAT_ATTACHED_CARD_EXTENSION]: [chatGameCard], [CHAT_PERSON_EXTENSION]: [chatBond], [CHAT_SHARE_CARD_EXTENSION]: [sharedResult], [PUBLIC_PROFILE_EXTENSION]: [profileBond] },
+  extensions: { [FIRST_STEPS_EXTENSION]: [firstGame], [FEATURE_PARTS_EXTENSION]: [switches], [CHAT_MESSAGE_CARD_EXTENSION]: [inviteCard], [CHAT_PANEL_EXTENSION]: [chatPanel], [CHAT_ATTACHED_CARD_EXTENSION]: [chatGameCard], [CHAT_PERSON_EXTENSION]: [chatBond], [CHAT_SHARE_CARD_EXTENSION]: [sharedResult], [PUBLIC_PROFILE_EXTENSION]: [profileBond, profileStats] },
 };
 
 export const ChatGameScreen = withModuleGate(manifest.id, ChatGameScreenBase);
@@ -81,6 +86,8 @@ export const QuickMatchScreen = withModuleGate(manifest.id, withGameGate(QuickMa
 export const GameLeaderboardScreen = withModuleGate(manifest.id, LeaderboardScreenBase);
 export const GameGroupScreen = withModuleGate(manifest.id, GameGroupScreenBase);
 export const GameHistoryScreen = withModuleGate(manifest.id, GameHistoryScreenBase);
+export const GameStatsScreen = withModuleGate(manifest.id, GameStatsScreenBase);
+export const GameStatsOfScreen = withModuleGate(manifest.id, GameStatsOfScreenBase);
 export const FittingRoomScreen = withModuleGate(manifest.id, withGameGate(FittingRoomScreenBase));
 export const GameShopScreen = withModuleGate(manifest.id, withGameGate(GameShopScreenBase));
 export const ShopHubScreen = withModuleGate(manifest.id, ShopHubScreenBase);

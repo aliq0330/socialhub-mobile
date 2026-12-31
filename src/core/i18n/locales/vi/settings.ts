@@ -48,6 +48,12 @@ export default {
     eventReminders: 'Nhắc sự kiện',
     other: 'Thông báo khác',
   },
+  gameStats: {
+    onlyMe: 'Chỉ mình tôi',
+    group: 'Thống kê trò chơi',
+    who: 'Ai xem được thống kê trò chơi của tôi',
+    note: 'Người không xem được hồ sơ của bạn cũng không xem được thống kê. Tên bạn vẫn có trên bảng xếp hạng, và người đã chơi cùng bạn thấy kết quả trận đó.',
+  },
   privacySettingsScreen: {
     activityContact: 'Hoạt động và liên hệ',
     allowFriendRequests: 'Cho phép lời mời kết bạn',

@@ -24,6 +24,7 @@ Honest list of what is not done, not verified, or deliberately limited. Keep it 
 - A web page for account-deletion requests (Google Play asks for one in addition to the in-app button).
 - Terms and privacy texts are in the app (`/terms`, `/privacy-text`), but as a draft: no lawyer read them, and the operator's name and contact address are missing. There is no support address.
 - Store builds and submissions; no Apple/Google accounts are connected to this repository.
+- Game statistics: numbers between people (KD and the like) of matches with computers exist only from 2026-12-31 on; missions filled in matches with friends still give XP and coins that count in the rankings (`docs/GAME-STATS.md`).
 - A report button for a game room itself (the service supports it; the people in it and conversations can be reported).
 - Video calls: interface only (`src/features/video`).
 - Voice in Expo Go: WebRTC is native code, so voice needs our own build (on iPhone a paid Apple developer account) or the web version.

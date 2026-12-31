@@ -2774,7 +2774,23 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 ## 10ip. İki kalıcı kural: her yeni şey 11 dilde, yeni ekranlar Arapça düzende de kontrol edilir (2026-12-31, dal `claude/kind-davinci-trknmo`, sahibin isteği ve birleştirme onayı)
 **Durum: REVIEW** — yalnız belge. RULES.md A.9 madde 9 (genişletildi) ve 11 (yeni), kısa hali CLAUDE.md i18n satırında.
 
+## 10iq. Oyun istatistikleri, tek maç listesi ve adil kazanç (2026-12-31, dal `claude/nice-mendel-68mi1z`, sahibin isteği ve birleştirme onayı: "Tamam hepsini yap ve merge et")
+**Durum: REVIEW** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, `WEB_TESTED` (yerel); `DEVICE_TESTED` değil. Kılavuz: `docs/GAME-STATS.md`, kurallar RULES.md L.11 ve L.12.
+- **Kazanç:** karşıda gerçek kişi yoksa hiçbir şey (XP, jeton, görev, başarım, istatistik, sıralama, bağ puanı). Arkadaş maçları günde ilk 5 maçta jeton verir, XP her zaman; sıralamaya girmez. Aynı kişilerle 10 maç tam, 11-20 yarım, sonra jeton yok. Günlük jeton tavanı 3000 yerine 1500. Eski kazançlara dokunulmadı.
+- **İstatistik sayfası:** profilden açılır; Eşleme ve Arkadaş maçları ayrı sekme; kazanma oranı, seri, son 10 maç, süre, oyun oyun döküm; oyunun kendi sayıları (KD, gol, tutuş, balon …), başarımlar, maç listesi. Başkasının profilinden de açılır (izin verdiyse).
+- **Tek liste:** eski Okey sunucusunun masaları da listeye alındı (Racing, Rüzgâr Kuryeleri ve yeni Okey zaten oradaydı).
+- **Gizlilik:** herkes / arkadaşlar / yalnız ben (varsayılan arkadaşlar), hem gizlilik sayfasında hem kendi istatistik sayfasında aynı ayar; sunucu uygular.
+- **Oyun motorları:** altı takım oyununda kişiler arası sayaçlar ayrı; sonuç kimin hangi tarafta olduğunu yazar.
+- **Ekip:** güvenlik kaydına `arranged` işareti.
+- **Bilinen eksik:** arkadaş maçlarıyla doldurulan görevin ödülü XP ve jeton sıralamasına sayılır.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-31 (yüz yetmiş beşinci kayıt)
+- **Görev:** Oyun istatistikleri, tek maç listesi, adil kazanç (bölüm 10iq).
+- **Önemli dosyalar:** `supabase/migrations/20270322000000_game_stats.sql`, `src/features/games/stats/`, `docs/GAME-STATS.md`, `RULES.md` L.11, L.12
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz yetmiş dördüncü kayıt)
 - **Görev:** İki kalıcı dil kuralı (bölüm 10ip).
 - **Önemli dosyalar:** `RULES.md`, `CLAUDE.md`

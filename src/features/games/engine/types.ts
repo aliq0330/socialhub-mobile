@@ -27,6 +27,10 @@ export interface GameReward {
   short: boolean;
   /** Many matches with the same people today: half the coins. */
   halved: boolean;
+  /** A match among friends after the ones that pay coins today: XP only. */
+  roomFull: boolean;
+  /** Too many matches with exactly the same people today: XP only. */
+  sameFull: boolean;
 }
 
 /** Static description of a game, shipped with the client module and checked against the server catalogue. */
@@ -263,6 +267,16 @@ export interface HistoryEntry {
   durationSeconds: number;
   playedAt: string;
   opponents: { user: Person | null; score: number; rank: number }[];
+  /** People in the match. */
+  players: number;
+  /** Found by quick match; null: an older server did not say. */
+  quick: boolean | null;
+  /** In the statistics; a match given up at once is not. */
+  counted: boolean;
+  /** I left before the end. */
+  left: boolean;
+  /** It has a page with the result: only my own, and not the tables of the first Okey server. */
+  open: boolean;
 }
 
 export interface FriendPlaying {

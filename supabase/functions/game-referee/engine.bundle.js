@@ -4686,10 +4686,11 @@ function readResult(raw, most = 2, points2 = 999) {
   const seats = r.score.length;
   if (!Number.isInteger(r.won) || r.won < -1 || r.won >= seats) return null;
   const stats = {};
-  for (const [k, v] of Object.entries(r.stats ?? {}).slice(0, 8)) if (/^[a-z]{2,12}$/.test(k) && Array.isArray(v) && v.length === seats && v.every((x) => typeof x === "number" && Number.isFinite(x))) stats[k] = v.map(Number);
+  for (const [k, v] of Object.entries(r.stats ?? {}).slice(0, 12)) if (/^[a-z]{2,12}$/.test(k) && Array.isArray(v) && v.length === seats && v.every((x) => typeof x === "number" && Number.isFinite(x))) stats[k] = v.map(Number);
   const side = Array.isArray(r.side) && r.side.length < seats && r.side.every((x) => Number.isInteger(x) && x >= 0 && x < seats) ? { side: [...new Set(r.side)] } : {};
+  const sides = Array.isArray(r.sides) && r.sides.length === seats && r.sides.every((x) => Number.isInteger(x) && x >= -1 && x < 16) ? { sides: [...r.sides] } : {};
   const idle = Array.isArray(r.idle) ? [...new Set(r.idle)].filter((x) => Number.isInteger(x) && x >= 0 && x < seats) : [];
-  return { over: true, score: [...r.score], won: r.won, how: r.how === "walkover" ? "walkover" : "played", stats, ...side, ...idle.length > 0 ? { idle } : {} };
+  return { over: true, score: [...r.score], won: r.won, how: r.how === "walkover" ? "walkover" : "played", stats, ...side, ...sides, ...idle.length > 0 ? { idle } : {} };
 }
 function arenaReferee(id, seconds) {
   const finish11 = (s, result, how) => {

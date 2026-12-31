@@ -5,6 +5,7 @@ import { ROUTES } from '@/core/config';
 import { translate, useT } from '@/core/i18n';
 import { ActionMenu, Button, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, Notice, Screen, Toggle } from '@/shared/components';
 
+import { GameStatsVisibility } from '../components/GameStatsVisibility';
 import { usePrivacySettings, useUpdatePrivacySettings } from '../hooks/useAccountData';
 import { useAuthState } from '../hooks/useAuth';
 import type { MessagePolicy, PrivacySettings, ProfileVisibility } from '../types';
@@ -71,6 +72,7 @@ export function PrivacySettingsScreen() {
         {toggle('searchable', 'search', t('settings.privacySettingsScreen.searchable'))}
         {toggle('showFrame', 'palette', t('settings.privacySettingsScreen.showFrame'), t(settings.showFrame ? 'settings.privacySettingsScreen.showFrameOn' : 'settings.privacySettingsScreen.showFrameOff'))}
       </ListGroup>
+      <GameStatsVisibility />
       <Notice tone="info" icon="shield" message={t('settings.privacySettingsScreen.textNote')} />
       <Button label={t('settings.privacySettingsScreen.readText')} variant="secondary" fullWidth onPress={() => router.push(ROUTES.privacyText)} />
       <Button label={t('settings.privacySettingsScreen.readTerms')} variant="secondary" fullWidth onPress={() => router.push(ROUTES.terms)} />

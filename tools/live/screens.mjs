@@ -16,7 +16,7 @@ const PAGES = [
   ['rewards', '/rewards'], ['wallet', '/rewards/wallet'], ['gifts', '/rewards/gifts'], ['ranking', '/games/leaderboard'], ['showcase', '/rewards/showcase'], ['store', '/games/shop'], ['storeludo', '/games/shop/ludo'],
   ['events', '/events'], ['eventnew', '/events/new'], ['communities', '/communities'], ['communitynew', '/community/new'], ['friends', '/friends'], ['findfriends', '/find-friends'], ['search', '/search'],
   ['notifications', '/chat/notifications'], ['chatnew', '/chat/new'], ['groupnew', '/chat/new-group'], ['editprofile', '/edit-profile'], ['privacy', '/privacy'], ['safety', '/safety'], ['compose', '/compose'],
-  ['homes', '/homes'], ['cafe', '/world/venue/cafe'], ['rooms', '/world/rooms/cafe'], ['roomnew', '/world/create/cafe'], ['history', '/games/history'], ['solo', '/games/solo'], ['group', '/games/group'], ['room', '/world/create/cafe', 24000], ['creator', '/avatar/creator', 9000],
+  ['homes', '/homes'], ['cafe', '/world/venue/cafe'], ['rooms', '/world/rooms/cafe'], ['roomnew', '/world/create/cafe'], ['history', '/games/history'], ['stats', '/games/stats'], ['statsgame', '/games/stats/dodgeball'], ['solo', '/games/solo'], ['group', '/games/group'], ['room', '/world/create/cafe', 24000], ['creator', '/avatar/creator', 9000],
   // p_<game>: a match against the computer, on the table
   ...GAMES.map((g) => [`p_${g}`, `/games/solo/${g}`, 15000]),
   ...GAMES.flatMap((g) => [[`g_${g}`, `/games/${g}`, 2600], [`new_${g}`, `/games/${g}/new`, 2600]]),
@@ -35,6 +35,10 @@ try {
   await db.admin('select public._demo_load();').catch((e) => console.log('no demo content:', e.message));
   const [a, b, c, d] = [await app.person('Ayşe', LOOKS[1]), await app.person('Mert', LOOKS[0]), await app.person('Kaan', LOOKS[2]), await app.person('Zeynep', LOOKS[1])];
   for (const u of [a, b]) { await app.friends(u, c); await app.friends(u, d); await db.admin(`insert into public.wallets (user_id, balance) values ('${u}', 500) on conflict (user_id) do update set balance = 500;`); }
+  // finished matches for the statistics: quick ones and some among friends
+  for (const u of [a, b]) await db.admin(`insert into public.player_matches (match_id, user_id, game_id, played_at, outcome, rank, score, players, seconds, quick, real, counted, ranked, stats)
+    select gen_random_uuid(), '${u}', (array['dodgeball','dodgeball','balloons','chess','okey'])[1 + n % 5], now() - n * interval '7 hours', case when n % 3 = 1 then 'loss' when n % 11 = 0 then 'draw' else 'win' end, 1, 120 + n, 2 + n % 7, 240 + n * 9,
+      n % 4 > 0, true, n % 9 <> 5, n % 4 > 0, case when n % 5 < 2 then jsonb_build_object('hits', 3 + n % 6, 'outs', 2 + n % 3, 'catches', n % 4, 'dodges', 5) else '{}'::jsonb end from generate_series(1, 48) n;`).catch((e) => console.log('no matches:', e.message));
   const run = async (user, theme, list) => {
     const p = await app.phone(user, list[0][1], { theme, language, device });
     for (const [name, at, wait = 3200] of list) {

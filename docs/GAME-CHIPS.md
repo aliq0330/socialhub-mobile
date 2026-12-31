@@ -48,7 +48,8 @@ An app that is newer than its database gets "no such function" and shows no chip
   - Long: Tavla, Kızma Birader, Vampir Köylü, Batak, King, 51, Satranç, Şehrin Sahibi, Okey.
 - A long match under 5 minutes and a medium one under 3 pays the coins of a short one; XP in full.
 - **Daily missions:** 20 coins each, five rewards a day over all games together. Weekly and one-time missions are as they were.
-- **The same people again and again:** after ten matches in a day with exactly the same people the coins are halved, never zero; XP in full.
-- The earlier limits stay (20 rewarded matches a game, 3,000 coins from matches a day). Nobody's coins or goods were changed.
+- **The same people again and again:** after ten matches in a day with exactly the same people the coins are halved, after twenty there are none; XP in full.
+- **With friends** (rooms, invitations, chats) only the first five matches of a day pay coins; without a real rival nothing is paid (since 2026-12-31, `GAME-STATS.md`).
+- The earlier limits stay (20 rewarded matches a game, 1,500 coins from matches a day, 3,000 until 2026-12-31). Nobody's coins or goods were changed.
 
 The numbers are data (`game_reward_configs` version 2, `economy_settings`): a new balance is a migration, not an app update.
