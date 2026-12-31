@@ -20,7 +20,8 @@ import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
 import { ArenaWait } from '../../kit/arena/ArenaCards';
 import { HoldButton } from '../../kit/arena/HoldButton';
-import { Joystick } from '../../kit/arena/Joystick';
+import { KeySpot, StickSpot } from '../../kit/arena/KeySpot';
+import { useKeyPlaces } from '../../kit/arena/useKeyPlaces';
 import type { ArenaView } from '../../kit/arena/referee';
 import { useParty } from '../../kit/arena/useParty';
 import { useTurned } from '../../kit/orientation';
@@ -37,6 +38,7 @@ import type { GameViewProps } from '../types';
 import { BTN } from './engine/body';
 import { SEATS, giantballSim } from './engine/sim';
 import { giantballKit } from './kit';
+import { giantballKeys } from './keys';
 import { BALLS, BOOMS, GLIDERS, ROPES, SKIES, TEAMS, TEAM_INK, pick } from './skins';
 import { clockText, digest } from './view/hud';
 import { buildGiantball, type Moment } from './view/scene';
@@ -52,12 +54,8 @@ const createStyles = (t: Theme) => ({
   mine: { position: 'absolute' as const, bottom: 4, left: 14, right: 14, height: 3, borderRadius: 2, backgroundColor: t.colors.text },
   figure: { fontSize: 28, lineHeight: 36, fontVariant: ['tabular-nums' as const] },
   time: { minWidth: 82, paddingHorizontal: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
-  bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const },
-  row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 10 },
-  middle: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const },
   over: { position: 'absolute' as const, left: 14, right: 14, alignItems: 'center' as const },
   sign: { paddingHorizontal: 26, paddingVertical: 8, borderRadius: 18, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.9), borderWidth: 3, maxWidth: 520 },
-  pill: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7, paddingHorizontal: 14, minHeight: 34, borderRadius: 17, backgroundColor: withAlpha(t.colors.background, 0.82), maxWidth: 520 },
   center: { textAlign: 'center' as const },
   finder: { position: 'absolute' as const, left: 0, top: 0, width: 58, height: 58, marginLeft: -29, marginTop: -29, alignItems: 'center' as const, justifyContent: 'center' as const },
   finderDot: { width: 40, height: 40, borderRadius: 20, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.85), borderWidth: 2.5, borderColor: t.colors.primary },
@@ -219,8 +217,8 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
     onUpdate: (e) => { controls.drag(e.x - from.current.x, e.y - from.current.y); from.current = { x: e.x, y: e.y }; },
   });
 
-  const big = options.buttons === 'large' ? 1.16 : 1;
-  const u = Math.round((wide ? Math.min(70, win.height * 0.18) : Math.min(72, win.width * 0.175)) * big);
+  const desk = useKeyPlaces('giantball', giantballKeys, win, insets, options);
+  const u = desk.ground.u;
   const bottom = Math.max(insets.bottom, 10) + 8;
   const side = Math.max(insets.left, insets.right, 14);
   const top = wide ? (fitting ? Math.max(insets.top, 6) : 8) : insets.top + 6;
@@ -231,19 +229,13 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
   const speedLines = useAnimatedStyle(() => ({ opacity: rush.value }));
 
   const buttons = plays ? (
-    <View style={{ gap: 10, alignItems: options.swap ? 'flex-start' : 'flex-end' }} pointerEvents="box-none">
-      <View style={[styles.row, options.swap ? { flexDirection: 'row-reverse' } : null]} pointerEvents="box-none">
-        <HoldButton icon="magnet" label={t('arcade.giantball.pull')} name={t('arcade.giantball.pullName')} size={{ w: u, h: u }} color={g.way === 3 ? colors.primary : colors.surfaceRaised} ink={g.way === 3 ? colors.onPrimary : colors.text} onChange={press(BTN.pull)} />
-        <HoldButton icon="flash" label={t('arcade.giantball.shoot')} name={t('arcade.giantball.shootName')} size={{ w: Math.round(u * 1.22), h: Math.round(u * 1.22) }} color={g.near && g.cd === 8 ? (g.pow > 0 ? colors.warning : TEAM_INK[team]) : colors.surfaceRaised} ink={g.near && g.cd === 8 ? colors.background : colors.text} fill={g.cd < 8 ? g.cd / 8 : undefined} dim={g.cd < 8} onChange={press(BTN.kick)} />
-      </View>
-      <View style={[styles.row, options.swap ? { flexDirection: 'row-reverse' } : null]} pointerEvents="box-none">
-        <HoldButton icon="git-commit" label={t('arcade.giantball.swing')} name={t('arcade.giantball.swingName')} size={{ w: Math.round(u * 1.22), h: Math.round(u * 1.22) }} color={g.way === 2 ? colors.primary : colors.surfaceRaised} ink={g.way === 2 ? colors.onPrimary : colors.text} onChange={press(BTN.swing)} />
-        <HoldButton icon="arrow-up" label={t(g.way === 1 ? 'arcade.giantball.glide' : 'arcade.giantball.jump')} name={t('arcade.giantball.jumpName')} size={{ w: Math.round(u * 1.22), h: Math.round(u * 1.22) }} color={colors.surfaceRaised} ink={colors.text} onChange={press(BTN.jump)} />
-      </View>
-    </View>
-  ) : <View />;
-  const stickW = Math.round(win.width * (wide ? 0.36 : 0.42));
-  const stickH = Math.round(Math.min(win.height * (wide ? 0.66 : 0.34), 300));
+    <>
+      <KeySpot at={desk.at.pull}><HoldButton icon="magnet" label={t('arcade.giantball.pull')} name={t('arcade.giantball.pullName')} size={desk.at.pull!} color={g.way === 3 ? colors.primary : colors.surfaceRaised} ink={g.way === 3 ? colors.onPrimary : colors.text} onChange={press(BTN.pull)} /></KeySpot>
+      <KeySpot at={desk.at.shoot}><HoldButton icon="flash" label={t('arcade.giantball.shoot')} name={t('arcade.giantball.shootName')} size={desk.at.shoot!} color={g.near && g.cd === 8 ? (g.pow > 0 ? colors.warning : TEAM_INK[team]) : colors.surfaceRaised} ink={g.near && g.cd === 8 ? colors.background : colors.text} fill={g.cd < 8 ? g.cd / 8 : undefined} dim={g.cd < 8} onChange={press(BTN.kick)} /></KeySpot>
+      <KeySpot at={desk.at.swing}><HoldButton icon="git-commit" label={t('arcade.giantball.swing')} name={t('arcade.giantball.swingName')} size={desk.at.swing!} color={g.way === 2 ? colors.primary : colors.surfaceRaised} ink={g.way === 2 ? colors.onPrimary : colors.text} onChange={press(BTN.swing)} /></KeySpot>
+      <KeySpot at={desk.at.jump}><HoldButton icon="arrow-up" label={t(g.way === 1 ? 'arcade.giantball.glide' : 'arcade.giantball.jump')} name={t('arcade.giantball.jumpName')} size={desk.at.jump!} color={colors.surfaceRaised} ink={colors.text} onChange={press(BTN.jump)} /></KeySpot>
+    </>
+  ) : null;
 
   return (
     <View style={styles.root} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setSpace((s) => (s?.width === width && s.height === height ? s : { width, height })); }}>
@@ -257,8 +249,8 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
       {plays ? <Finder ball={ball} w={win.width} h={win.height} top={top + 78} /> : null}
 
       {plays ? (
-        <View style={[styles.bottom, { paddingBottom: bottom, paddingHorizontal: side, flexDirection: options.swap ? 'row-reverse' : 'row' }]} pointerEvents="box-none">
-          <Joystick size={Math.round(u * 1.9)} area={{ w: stickW, h: stickH }} fixed={options.stick === 'fixed'} label={t('arcade.giantball.walk')} onChange={controls.stick} />
+        <View style={styles.fill} pointerEvents="box-none">
+          <StickSpot desk={desk} fixed={options.stick === 'fixed'} label={t('arcade.giantball.walk')} onChange={controls.stick} />
           {buttons}
         </View>
       ) : null}

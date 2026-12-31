@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, type ComponentType, type FunctionComponent, type ReactNode } from 'react';
-import { I18nManager, Platform, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { I18nManager, Platform, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { isRightToLeft, useLanguage } from '@/core/i18n';
 
@@ -17,12 +17,12 @@ export function useInputSide(): TextStyle | null {
   return Platform.OS === 'web' && side === 'rtl' ? { textAlign: 'right' } : null;
 }
 
-function Turned({ side, style, children }: { side: Side; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+function Turned({ side, style, over = false, children }: { side: Side; style?: StyleProp<ViewStyle>; over?: boolean; children: ReactNode }) {
   // The web needs the attribute as well: React Native Web reads it for `marginStart` and the like.
   const web = Platform.OS === 'web' ? { dir: side } : null;
   return (
     <SideContext.Provider value={side}>
-      <View {...web} style={[{ direction: side }, style ?? { flex: 1 }]}>{children}</View>
+      <View {...web} pointerEvents={over ? 'box-none' : undefined} style={[{ direction: side }, over ? StyleSheet.absoluteFill : (style ?? { flex: 1 })]}>{children}</View>
     </SideContext.Provider>
   );
 }
@@ -41,9 +41,9 @@ export function ReadingRoot({ children }: { children: ReactNode }) {
   return <Turned side={side}>{children}</Turned>;
 }
 
-/** Boards, 3D scenes, thumb controls and maps stay as they are in every language: left is left. Text in them is still written in its own direction. */
-export function LeftToRight({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return useSide() === 'ltr' ? <>{children}</> : <Turned side="ltr" style={style}>{children}</Turned>;
+/** Boards, 3D scenes, thumb controls and maps stay as they are in every language: left is left. Text in them is still written in its own direction. `over`: a layer over what lies beside it, touches go through where it is empty. */
+export function LeftToRight({ children, style, over }: { children: ReactNode; style?: StyleProp<ViewStyle>; over?: boolean }) {
+  return useSide() === 'ltr' ? <>{children}</> : <Turned side="ltr" style={style} over={over}>{children}</Turned>;
 }
 
 /** A side on purpose, whatever is around it: the content of a row that is swiped, or a window of its own (a `Modal` does not take the layout's direction over). */

@@ -6,7 +6,18 @@
 - **`useMatchKit(spec)`** -> `options`, `audio.play(name)`, `feel(kind)`, `motion` (false with "less movement" or the phone's reduced motion),
   `ms(n)` (animation length at the player's speed), `openSettings`, `sheet`.
 - **Shared settings**: music, effects, vibration, animation speed, hints, ask before a move, large text, less movement; in 3D also quality, resolution, frame rate limit, frame rate display.
-  They are kept on the phone per game. A setting that means nothing in a game is listed in `without` and not shown; `specs.test.ts` fails when a game shows a setting it does not use.
+  Turn-based games also have the ticking of the last seconds (`countdown`, `useTicking.ts`). They are kept on the phone per game. A setting that means nothing in a game is listed in `without` and not shown; `specs.test.ts` fails when a game shows a setting it does not use.
+- **The settings screen** (`kit/settings/`, RULES.md J.27) is one for all games, Racing and Okey too:
+  - `SettingsScreen.tsx` draws rows (`tabs.ts`: `pick`, `toggle`, `level`, `act`) on up to five tabs in the colours and typeface of the game around it; two columns on a phone on its side; it closes with "Oyuna dön".
+  - `useKitTabs.ts` sorts the common settings and the game's own onto the tabs (`SHARED` names what a game shares with others, so it has one name everywhere). `KitSheet.tsx` is what `useMatchKit().sheet` shows: screen, key editor, frame rate.
+  - A game without a kit (Racing: `racing/components/RacingSettings.tsx`) hands its own rows to the same screen; one more row of a game goes in through `useMatchKit(spec, { extra })` (Okey: table in 2D / 3D).
+  - Games without a 3D scene: `kit/fine.ts` turns the quality into fewer sparks and still decoration, `FpsMeter.tsx` counts the pictures of the screen. 3D games count their own.
+  - Camera distance: `zoom()` for scenes that move their own camera (`zoom: true` in the spec), `lens()` for all others (`Stage3D` does it). Not in Kafa Topu and Hava Hokeyi, where the whole field has to be seen.
+  - Pictures of all pages of all games: `tools/live/game-settings.mjs`.
+- **Keys of the arena games** (`kit/arena/keys.ts`, pure, with tests; `useKeyPlaces.ts`; `KeySpot.tsx`; `settings/KeyEditor.tsx`): a game writes its keys down once in `games/<id>/keys.ts` (where they stand
+  by itself for a window) and names them in its spec (`keys`). The view puts every key into a `KeySpot`, the stick into a `StickSpot`. The player drags them, drops one on another to change places, makes them
+  bigger or smaller, mirrors all (left-handed) and takes everything back. Keys never overlap, keep off the top bar and stay in reach; upright and sideways are kept apart on this phone
+  (`games.<id>.keys.v1`). A live match does not wait meanwhile.
 - **Arena games** (`kit/arena/`): one slider "Kamera uzaklığı" for the distance of the camera (`zoom: true` in the spec, `zoom.ts`; the scene multiplies its distance by `zoom()` in every
   picture), names over the heads that keep out of each other's way and off the top bar (`NameTags.tsx`, `tags.ts`), a first match that teaches the buttons one after the other
   (`useCoach.tsx`: steps `arcade.<id>.coach.<key>`, only against the computer, once per phone; a second role has its own `variant`), hints that go away after 6.5 s. Upright a card in the
@@ -19,7 +30,7 @@
   dice and confetti.
 
 **Landscape** (option `hold`: `wide` / `upright`). Every 3D game for more than four people has it. Games played with one's own avatar or the game's character begin on their side
-(`default: 'wide'`: Gemideki Hain, Körebe, Ejderha Geçidi, Hangisi Sahte?, Dev Top (values `wide`/`tall`), Yakan Top, Hırsız Polis, Balon Savaşı, Rüzgâr Kuryeleri; Racing is always so); Mini Golf, Bowling,
+(`default: 'wide'`: Gemideki Hain, Körebe, Ejderha Geçidi, Hangisi Sahte?, Dev Top, Yakan Top, Hırsız Polis, Balon Savaşı, Rüzgâr Kuryeleri; Racing is always so); Mini Golf, Bowling,
 Basket Atışı, Şehrin Sahibi and Blöf begin upright and are turned in their settings.
 - `useHeld(id, options.hold, fitting)` (`kit/orientation.ts`) turns the phone and says when the 3D view may be built; `useWide(fitting)` says what the window is now. The layout follows the window, so a refused lock or a browser works too.
 - `MatchFrame`: a match whose picture lies below its bars. On its side the bars and players become a column on the left, the game's panel (`right`) one on the right; the picture keeps its place in the tree and is not built again.
@@ -64,4 +75,4 @@ Every game has a `score.ts`; `MatchTop` draws the buttons, a header of a game's 
 a view with a frame of its own `usePicture(left, top)`. All of it: `docs/MATCH-TALK.md`.
 
 ## Looks from the store
-A setting's value can come from the game's store (`docs/GAME-STORE.md`): `useGameOptions` lays the worn looks over the free choices, `OptionsSheet` lists the owned ones. Views read `options.<slot>` as before.
+A setting's value can come from the game's store (`docs/GAME-STORE.md`): `useGameOptions` lays the worn looks over the free choices, the settings screen lists the owned ones. Views read `options.<slot>` as before.

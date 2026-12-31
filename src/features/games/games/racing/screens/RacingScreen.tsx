@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
-import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
+import { GameLookProvider, displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { useOwnedRewardItems } from '@/features/rewards';
 import { paintUnlocked, usableVehicle, vehicleUnlocked } from '@/features/rewards/public';
 import { ShopEntry } from '../../../shop/ShopEntry';
@@ -23,19 +23,18 @@ import { bestKey, formatLapTime } from '../engine/best';
 import { LAP_OPTIONS } from '../engine/config';
 import { NO_CONTROLS, type HeldControls, type SteerSensitivity } from '../engine/input';
 import { RACE_MODES, getMode } from '../engine/modes';
-import { QUALITY_CHOICES } from '../engine/quality';
-import { CAMERA_MODES } from '../rendering/chaseCamera';
-import { RESOLUTIONS } from '../../../kit/options';
 import { DEFAULT_SETTINGS, type RaceResult } from '../engine/race';
 import { TRACKS } from '../engine/tracks';
 import { VEHICLES, getVehicle, statBars } from '../engine/vehicles';
 import { RIVAL_LEVELS, rivalName } from '../engine/rivals';
 import { TRACK_PICTURES } from '../pictures';
-import { DriveOptions } from '../components/DriveOptions';
+import { FpsMeter } from '../../../kit/settings/FpsMeter';
+import { RacingSettings } from '../components/RacingSettings';
 import { CarPicture } from '../components/CarPicture';
 import { PaintPicker } from '../components/PaintPicker';
 import { RacingControls } from '../components/RacingControls';
 import { setRacingHud } from '../hudStore';
+import { racingLook } from '../look';
 import { HudCenter, HudMap, HudSpeed, HudTop, hudLayout } from '../components/RacingHud';
 import { RacingLoading } from '../components/RacingLoading';
 import { RacingStage, type RaceSetup, type RacingStageHandle, type StageStatus } from '../components/RacingStage';
@@ -122,6 +121,7 @@ export function RacingScreen() {
   const [newBest, setNewBest] = useState(false);
   const [paused, setPausedState] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
+  const [settings, setSettings] = useState(false);
   const board = useRacingLeaderboard(racingBoardKey({ track: prefs.trackId, laps: prefs.laps, mode: prefs.mode }), 'all');
   const stage = useRef<RacingStageHandle>(null);
   const held = useRef<HeldControls>({ ...NO_CONTROLS });
@@ -256,6 +256,7 @@ export function RacingScreen() {
           <ListGroup>
             <ShopEntry gameId="racing" bare />
             <ListRow icon="trophy" title={t('games.racing.trackRecord')} subtitle={record_} onPress={() => router.push(ROUTES.racingLeaderboard({ track: prefs.trackId, laps: prefs.laps, mode: prefs.mode }))} />
+            <ListRow icon="gear" title={t('arcade.kit.settings')} subtitle={t('games.racing.settingsNote')} onPress={() => setSettings(true)} />
             <ListRow icon="sliders" title={t('games.racing.moreSettings')} subtitle={`${t('games.racing.lapsValue', { count: prefs.laps })} · ${td(`games.racing.modes.${prefs.mode}.name`)}`} onPress={() => setShowOptions(true)} />
           </ListGroup>
         </ScrollView>
@@ -301,46 +302,11 @@ export function RacingScreen() {
               </View>
               <Text variant="caption" tone="secondary">{td(`games.racing.modes.${prefs.mode}.tagline`)}</Text>
             </View>
-            <View style={styles.section}>
-              <Text variant="subheading">{t('games.racing.drive.title')}</Text>
-              <DriveOptions prefs={prefs} onChange={setPrefs} />
-            </View>
-            <View style={styles.section}>
-              <Text variant="subheading">{t('games.racing.orientation.label')}</Text>
-              <View style={styles.chips}>
-                <Chip label={t('games.racing.orientation.landscape')} selected={prefs.landscape} onPress={() => setPrefs({ landscape: true })} />
-                <Chip label={t('games.racing.orientation.portrait')} selected={!prefs.landscape} onPress={() => setPrefs({ landscape: false })} />
-              </View>
-            </View>
-            <View style={styles.section}>
-              <Text variant="subheading">{t('games.racing.camera.label')}</Text>
-              <View style={styles.chips}>
-                {CAMERA_MODES.map((c) => (
-                  <Chip key={c} label={t(`games.racing.camera.${c}`)} selected={prefs.camera === c} onPress={() => setPrefs({ camera: c })} />
-                ))}
-              </View>
-            </View>
-            <View style={styles.section}>
-              <Text variant="subheading">{t('games.racing.quality')}</Text>
-              <View style={styles.chips}>
-                {QUALITY_CHOICES.map((q) => (
-                  <Chip key={q} label={t(`arcade.kit.quality_${q}`)} selected={prefs.picture === q} onPress={() => setPrefs({ picture: q })} />
-                ))}
-              </View>
-              <Text variant="caption" tone="secondary">{t('arcade.kit.qualityHint')}</Text>
-            </View>
-            <View style={styles.section}>
-              <Text variant="subheading">{t('arcade.kit.resolution')}</Text>
-              <View style={styles.chips}>
-                {RESOLUTIONS.map((r) => (
-                  <Chip key={r} label={r === 'auto' ? t('arcade.kit.quality_auto') : t('arcade.kit.percent', { value: r })} selected={prefs.resolution === r} onPress={() => setPrefs({ resolution: r })} />
-                ))}
-              </View>
-            </View>
             <Text variant="caption" tone="muted">{t('games.racing.practiceNote')}</Text>
             <Text variant="caption" tone="muted">{t('games.racing.controls.hint')}</Text>
           </ScrollView>
         </Sheet>
+        <GameLookProvider over look={racingLook}><RacingSettings visible={settings} inline={false} onClose={() => setSettings(false)} prefs={prefs} onChange={setPrefs} /></GameLookProvider>
       </View>
     );
   }
@@ -352,7 +318,7 @@ export function RacingScreen() {
   return (
     <GestureHandlerRootView style={styles.root}>
       {orientReady ? (
-        <RacingStage ref={stage} setup={setup} quality={prefs.picture} resolution={prefs.resolution} held={held} sensitivity={sensitivity} onHud={setRacingHud} onFinish={onFinish} onStatus={onStatus} onProgress={setLoaded} attempt={attempt} sound={prefs.sound} music={prefs.music} haptics={prefs.haptics} camera={prefs.camera} />
+        <RacingStage ref={stage} setup={setup} quality={prefs.picture} resolution={prefs.resolution} held={held} sensitivity={sensitivity} onHud={setRacingHud} onFinish={onFinish} onStatus={onStatus} onProgress={setLoaded} attempt={attempt} sound={prefs.sound} music={prefs.music} haptics={prefs.haptics} fps={Number(prefs.fps)} camera={prefs.camera} />
       ) : null}
 
       <View style={[styles.top, { top: insets.top + 8, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]} pointerEvents="box-none">
@@ -409,10 +375,10 @@ export function RacingScreen() {
               <Button label={t('games.racing.pause.resume')} icon="play" onPress={() => setPaused(false)} fullWidth />
               <Button label={t('games.racing.controls.respawn')} icon="return-up-back-outline" variant="secondary" onPress={() => { stage.current?.respawn(); setPaused(false); }} fullWidth />
               <Button label={t('games.racing.pause.restart')} icon="refresh" variant="secondary" onPress={again} fullWidth />
-              <Button label={t('games.racing.pause.menu')} variant="ghost" onPress={toMenu} fullWidth />
               </View>
               <View style={landscape ? styles.column : styles.cardGap}>
-                <DriveOptions prefs={prefs} onChange={setPrefs} />
+              <Button label={t('arcade.kit.settings')} icon="gear" variant="secondary" onPress={() => setSettings(true)} fullWidth />
+              <Button label={t('games.racing.pause.menu')} variant="ghost" onPress={toMenu} fullWidth />
               </View>
               </View>
             </ScrollView>
@@ -480,6 +446,8 @@ export function RacingScreen() {
           </View>
         </View>
       ) : null}
+      {prefs.showFps && status === 'ready' ? <FpsMeter /> : null}
+      <GameLookProvider over look={racingLook}><RacingSettings visible={settings} inline onClose={() => setSettings(false)} prefs={prefs} onChange={setPrefs} /></GameLookProvider>
     </GestureHandlerRootView>
   );
 }

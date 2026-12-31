@@ -202,7 +202,7 @@ changed. The 2D table is still there.
 Differences from the plan, found while building:
 
 - **Default is 3D** (the owner asked to integrate it), with the automatic 2D fallback and the menu switch. The plan said 2D until a device run.
-- **The switch is in the table menu**, not in the Okey settings sheet (it is used at the table).
+- **The switch is in the table menu** (it is used at the table) and, since 2026-12-31, on the "Bu oyun" tab of the shared settings screen (`docs/GAME-KIT.md`), with music and effects.
 - **My rack has its own small scene and camera** and is drawn in a second pass over the bottom of the screen (the 2D rack's place). Hung on the
   table camera it was stretched by the wide angle at the screen edge. It is seen from the front, 34° above, and is as large as that place allows.
 - **The camera is close, like a player leaning in** (changed the same day after the owner's "masa çok uzak kalıyor"): the picture fills the

@@ -20,7 +20,8 @@ import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
 import { ArenaWait } from '../../kit/arena/ArenaCards';
 import { HoldButton } from '../../kit/arena/HoldButton';
-import { Joystick } from '../../kit/arena/Joystick';
+import { KeySpot, StickSpot } from '../../kit/arena/KeySpot';
+import { useKeyPlaces } from '../../kit/arena/useKeyPlaces';
 import type { ArenaView } from '../../kit/arena/referee';
 import { useParty } from '../../kit/arena/useParty';
 import { useTurned } from '../../kit/orientation';
@@ -38,6 +39,7 @@ import { BTN } from './engine/body';
 import { mapOf, modeOf, type MapId, type ModeId } from './engine/maps';
 import { balloonsSim, SEATS } from './engine/sim';
 import { balloonsKit } from './kit';
+import { balloonsKeys } from './keys';
 import { BALLOONS, BURSTS, DROPS, GUNS, SKIES, TEAMS, TEAM_INK, TRAILS, pick } from './skins';
 import { clockText, digest, type BalloonsHud } from './view/hud';
 import { buildBalloons, type Moment } from './view/scene';
@@ -58,11 +60,7 @@ const createStyles = (t: Theme) => ({
   wins: { flexDirection: 'row' as const, gap: 4, marginTop: 4 },
   win: { width: 9, height: 9, borderRadius: 5, borderWidth: 1.5, borderColor: t.colors.text },
   mineRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
-  figure: { fontSize: 28, lineHeight: 36, fontVariant: ['tabular-nums' as const] },
   time: { minWidth: 82, paddingHorizontal: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
-  bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const },
-  row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 10 },
-  middle: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const },
   over: { position: 'absolute' as const, left: 14, right: 14, alignItems: 'center' as const },
   sign: { paddingHorizontal: 26, paddingVertical: 8, borderRadius: 18, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.9), borderWidth: 3, maxWidth: 520 },
   pill: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7, paddingHorizontal: 14, minHeight: 34, borderRadius: 17, backgroundColor: withAlpha(t.colors.background, 0.82), maxWidth: 520 },
@@ -325,8 +323,8 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
     onUpdate: (e) => { controls.drag(e.x - from.current.x, e.y - from.current.y); from.current = { x: e.x, y: e.y }; },
   });
 
-  const big = options.buttons === 'large' ? 1.16 : 1;
-  const u = Math.round((wide ? Math.min(66, win.height * 0.17) : Math.min(68, win.width * 0.16)) * big);
+  const desk = useKeyPlaces('balloons', balloonsKeys, win, insets, options);
+  const u = desk.ground.u;
   const bottom = Math.max(insets.bottom, 10) + 8;
   const side = Math.max(insets.left, insets.right, 14);
   const top = wide ? (fitting ? Math.max(insets.top, 6) : 8) : insets.top + 6;
@@ -342,24 +340,18 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
           : pops.n === 0 ? t('arcade.balloons.hintNone') : !pops.ground ? t('arcade.balloons.hintAir') : hintFor(pops, team, t);
 
   const flat = colors.surfaceRaised;
-  const pad = (bit: number, icon: 'hand-left' | 'balloon' | 'chevron-up-circle' | 'locate' | 'arrow-up', label: string, long: string, k: number, on: boolean, tone: string, ink: string, fill?: number) => (
-    <HoldButton icon={icon} label={label} name={long} size={{ w: Math.round(u * k), h: Math.round(u * k) }} color={on ? tone : flat} ink={on ? ink : colors.text} fill={fill !== undefined && fill < 8 ? fill / 8 : undefined} dim={fill !== undefined && fill < 8} onChange={press(bit)} />
+  const pad = (bit: number, icon: 'hand-left' | 'balloon' | 'chevron-up-circle' | 'locate' | 'arrow-up', label: string, long: string, slot: string, on: boolean, tone: string, ink: string, fill?: number) => (
+    <KeySpot at={desk.at[slot]}><HoldButton icon={icon} label={label} name={long} size={desk.at[slot]!} color={on ? tone : flat} ink={on ? ink : colors.text} fill={fill !== undefined && fill < 8 ? fill / 8 : undefined} dim={fill !== undefined && fill < 8} onChange={press(bit)} /></KeySpot>
   );
   const buttons = acts ? (
-    <View style={{ gap: 9, alignItems: options.swap ? 'flex-start' : 'flex-end' }} pointerEvents="box-none">
-      <View style={[styles.row, options.swap ? { flexDirection: 'row-reverse' } : null]} pointerEvents="box-none">
-        {pad(BTN.super, 'chevron-up-circle', t('arcade.balloons.super'), t('arcade.balloons.superName'), 1, g.super === 8, colors.info, colors.background, g.super)}
-        {pad(BTN.bomb, 'balloon', t('arcade.balloons.bomb'), t('arcade.balloons.bombName'), 1, g.bomb === 8, TEAM_INK[team]!, colors.background, g.bomb)}
-        {pad(BTN.push, 'hand-left', t(g.help || g.holds ? 'arcade.balloons.save' : 'arcade.balloons.push'), t(g.help || g.holds ? 'arcade.balloons.saveName' : 'arcade.balloons.pushName'), g.help || g.holds ? 1.12 : 1, g.help || g.holds || g.push === 8, g.help || g.holds ? colors.success : colors.warning, colors.background, g.help || g.holds ? undefined : g.push)}
-      </View>
-      <View style={[styles.row, options.swap ? { flexDirection: 'row-reverse' } : null]} pointerEvents="box-none">
-        {pad(BTN.jump, 'arrow-up', t(g.ground ? 'arcade.balloons.jump' : g.air > 0 ? 'arcade.balloons.flap' : 'arcade.balloons.glide'), t('arcade.balloons.jumpName'), 1.28, false, flat, colors.text)}
-        {pad(BTN.fire, 'locate', t('arcade.balloons.fire'), t('arcade.balloons.fireName'), 1.42, g.ammo > 0, colors.primary, colors.onPrimary, g.ammo * 2)}
-      </View>
-    </View>
-  ) : <View />;
-  const stickW = Math.round(win.width * (wide ? 0.36 : 0.4));
-  const stickH = Math.round(Math.min(win.height * (wide ? 0.66 : 0.34), 300));
+    <>
+      {pad(BTN.super, 'chevron-up-circle', t('arcade.balloons.super'), t('arcade.balloons.superName'), 'super', g.super === 8, colors.info, colors.background, g.super)}
+      {pad(BTN.bomb, 'balloon', t('arcade.balloons.bomb'), t('arcade.balloons.bombName'), 'bomb', g.bomb === 8, TEAM_INK[team]!, colors.background, g.bomb)}
+      {pad(BTN.push, 'hand-left', t(g.help || g.holds ? 'arcade.balloons.save' : 'arcade.balloons.push'), t(g.help || g.holds ? 'arcade.balloons.saveName' : 'arcade.balloons.pushName'), 'push', g.help || g.holds || g.push === 8, g.help || g.holds ? colors.success : colors.warning, colors.background, g.help || g.holds ? undefined : g.push)}
+      {pad(BTN.jump, 'arrow-up', t(g.ground ? 'arcade.balloons.jump' : g.air > 0 ? 'arcade.balloons.flap' : 'arcade.balloons.glide'), t('arcade.balloons.jumpName'), 'jump', false, flat, colors.text)}
+      {pad(BTN.fire, 'locate', t('arcade.balloons.fire'), t('arcade.balloons.fireName'), 'fire', g.ammo > 0, colors.primary, colors.onPrimary, g.ammo * 2)}
+    </>
+  ) : null;
   const drops = wide ? 17 : 13;
   const seatsOf = (n: number) => (g ? g.team.flatMap((x, i) => (x === n ? [i] : [])) : []);
   const standing = (n: number) => seatsOf(n).filter((i) => g!.men[i]! >= 0).length;
@@ -375,8 +367,8 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
       {acts ? <Finder sos={sos} w={win.width} h={win.height} top={top + 78} /> : null}
 
       {acts ? (
-        <View style={[styles.bottom, { paddingBottom: bottom, paddingHorizontal: side, flexDirection: options.swap ? 'row-reverse' : 'row' }]} pointerEvents="box-none">
-          <Joystick size={Math.round(u * 1.9)} area={{ w: stickW, h: stickH }} fixed={options.stick === 'fixed'} label={t('arcade.balloons.walk')} onChange={controls.stick} />
+        <View style={styles.fill} pointerEvents="box-none">
+          <StickSpot desk={desk} fixed={options.stick === 'fixed'} label={t('arcade.balloons.walk')} onChange={controls.stick} />
           {buttons}
         </View>
       ) : null}

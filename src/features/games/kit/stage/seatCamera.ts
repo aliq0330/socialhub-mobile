@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { zoom } from '../arena/zoom';
 import { eyeAt, fitDistance, type Point } from './frame';
 import { createOrbit, type OrbitLimits } from './orbit';
 
@@ -29,6 +30,7 @@ export function createSeatCamera(o: { corners: Point[]; target?: Point; pitch: n
   let [w, h, top, bottom] = [1, 1, 0, 0];
   const look = { x: 0, y: 0, z: 0 };
   let far = 0;
+  let near = 1;
   let fresh = true;
   let time = 0;
   const seat: SeatCamera = {
@@ -46,7 +48,11 @@ export function createSeatCamera(o: { corners: Point[]; target?: Point; pitch: n
       for (const key of ['x', 'y', 'z'] as const) { const d = seat.target[key] - look[key]; if (Math.abs(d) > 0.002) more = true; look[key] += d * k; }
       if (Math.abs(want - far) > 0.002) more = true;
       far += (want - far) * k;
-      const e = eyeAt(look, orbit.now.yaw, orbit.now.pitch, far * orbit.now.zoom);
+      // the distance chosen in the settings; what hangs in front of the camera (my hand of cards) keeps its place and size
+      const chosen = 1 + (zoom() - 1) * 0.6;
+      if (Math.abs(chosen - near) > 0.002) more = true;
+      near += (chosen - near) * k;
+      const e = eyeAt(look, orbit.now.yaw, orbit.now.pitch, far * near * orbit.now.zoom);
       const s = seat.shake * seat.shake * far * 0.006;
       camera.position.set(e.x + Math.sin(time * 61) * s, e.y + Math.sin(time * 47) * s, e.z);
       camera.up.set(-Math.sin(orbit.now.yaw) * Math.sin(orbit.now.pitch), Math.cos(orbit.now.pitch), -Math.cos(orbit.now.yaw) * Math.sin(orbit.now.pitch));

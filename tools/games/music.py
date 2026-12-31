@@ -1269,7 +1269,101 @@ def race_night():
     return s.finish(.34, 1.8, 12000)
 
 
-PIECES = {f.__name__: f for f in (race_day, race_night, balloons, copsrobbers, battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, giantball, hideseek, estate, checkers, fourup, mangala, domino, king, rummy51, bluff, dragon, dodgeball, wind_reef, wind_canyon, wind_bosphorus, wind_glacier, wind_volcano)}
+def okey():
+    """The coffee house at nine in the evening: G nihavent, kanun over a slow sofyan, a violin that answers. 96 bpm, 24 bars."""
+    s = Track(96, 24)
+    prog = ['Gm', 'Cm', 'D', 'Gm', 'Eb', 'Cm', 'D', 'Gm'] * 3
+    low = {'Gm': ('G2', 'D2'), 'Cm': ('C2', 'G2'), 'D': ('D2', 'A2'), 'Eb': ('Eb2', 'Bb2')}
+    tri = {'Gm': ['G3', 'Bb3', 'D4'], 'Cm': ['G3', 'C4', 'Eb4'], 'D': ['F#3', 'A3', 'D4'], 'Eb': ['G3', 'Bb3', 'Eb4']}
+    for i, c in enumerate(prog):
+        at = i * 4; a, b = low[c]
+        s.add(upright(a, .8, .85), at, .8); s.add(upright(b, .5, .7), at + 2, .7); s.add(upright(a, .3, .6), at + 3.5, .55)
+        for e in (1, 1.5, 3):
+            for k, n in enumerate(tri[c]): s.add(pluck(n, .2, .45, .7), at + e + k * .02, .34, -.4, .3)
+        if i >= 8:
+            for k, n in enumerate(tri[c]): s.add(pad(n, 4 * s.beat, .7, 900), at, .42, (-.5, 0, .5)[k], .5)
+    s.beatline(dum, 'x.......x.......', .25, 0, 24, gain=.55, wet=.15)
+    s.beatline(tek, '....x.o.....x.oo', .25, 0, 24, gain=.42, pan=.25, wet=.15)
+    a = 'D5:1 Eb5:.5 D5:.5 C5:.5 Bb4:.5 A4:1 C5:1.5 Bb4:.5 A4:.5 G4:.5 C5:1 A4:1 Bb4:.5 C5:.5 D5:1 F#4:1 G4:3 -:1 '
+    b = 'G5:1.5 F5:.5 Eb5:1 Bb4:1 Eb5:1 D5:.5 C5:.5 G4:1 C5:1 D5:.5 C5:.5 Bb4:.5 A4:.5 F#4:1 A4:1 G4:3 -:1 '
+    s.line(pluck, a + b, 0, .72, .1, .3, bright=.55)
+    s.line(bow, 'G4:2 D5:2 Eb5:3 C5:1 D5:2 A4:2 Bb4:4 Bb4:2 Eb5:2 C5:3 Eb5:1 D5:1 C5:1 A4:2 G4:4', 32, .46, -.15, .6)
+    s.line(pluck, a + b, 64, .7, .1, .3, bright=.55)
+    s.line(bow, 'Bb4:4 G4:2 C5:2 A4:4 G4:2 Bb4:2 G4:4 Eb4:2 G4:2 F#4:4 G4:4', 64, .34, -.3, .6)
+    return s.finish(.32, 1.8, 10000)
+
+
+def memory():
+    """The tile workshop: a music box over a harp in E, brush by brush. 88 bpm, 24 bars of three."""
+    s = Track(88, 24, 3)
+    prog = ['E', 'C#m', 'A', 'B', 'E', 'G#m', 'A', 'B'] * 3
+    low = {'E': 'E2', 'C#m': 'C#3', 'A': 'A2', 'B': 'B2', 'G#m': 'G#2'}
+    tri = {'E': ['B3', 'E4', 'G#4'], 'C#m': ['C#4', 'E4', 'G#4'], 'A': ['A3', 'C#4', 'E4'], 'B': ['B3', 'D#4', 'F#4'], 'G#m': ['B3', 'D#4', 'G#4']}
+    for i, c in enumerate(prog):
+        at = i * 3; ch = tri[c]
+        s.add(pluck(low[c], .6, .7, .5), at, .6, -.15, .4)
+        for k, n in enumerate((ch[0], ch[1], ch[2], ch[1], ch[2])): s.add(pluck(n, .3, .45, .65), at + .5 * (k + 1), .4, -.45 + k * .2, .5)
+        s.add(woodblock(.25, 1700), at + 1, .26, .5, .4); s.add(woodblock(.2, 1400), at + 2, .24, .5, .4)
+        if i >= 8:
+            for k, n in enumerate(ch): s.add(pad(n, 3 * s.beat, .7, 1100), at, .4, (-.5, 0, .5)[k], .6)
+        if i % 8 == 7: s.add(bell('B5', 2.4, .5), at + 2, .16, .3, .8)
+    box = lambda n, d, v: mallet(n, d, v, False)
+    s.line(box, 'B5:1 G#5:.5 E5:.5 F#5:1 E5:2 G#5:1 C#6:1 B5:.5 A5:.5 E5:1 D#5:2 F#5:1 G#5:1 B5:.5 E6:.5 D#6:1 B5:2 G#5:1 A5:1 C#6:1 A5:1 F#5:3', 0, .66, .15, .55)
+    s.line(piano, 'E5:3 G#5:2 E5:1 C#5:2 E5:1 D#5:3 B4:2 E5:1 D#5:3 C#5:1 E5:1 A5:1 F#5:3', 24, .5, -.1, .5)
+    s.line(box, 'E6:1 B5:1 G#5:1 C#6:1.5 B5:.5 G#5:1 A5:1 E5:1 C#6:1 B5:3 G#5:.5 B5:.5 E6:1 B5:1 D#6:1.5 B5:.5 G#5:1 A5:.5 B5:.5 C#6:1 E6:1 D#6:3', 48, .62, .15, .55)
+    s.line(piano, 'G#4:3 E4:3 E4:3 F#4:3 G#4:3 G#4:3 A4:3 B4:3', 48, .4, -.2, .5)
+    return s.finish(.5, 2.4, 10000)
+
+
+def trivia():
+    """Quiz night at the old theatre: a sneaking walk on the double bass, finger snaps, cheeky brass. B flat, 126 bpm, 24 bars, swung."""
+    s = Track(126, 24)
+    prog = ['Bb', 'Gm', 'Cm', 'F', 'Bb', 'Gm', 'Eb', 'F'] * 3
+    walk = {'Bb': ['Bb2', 'D3', 'F3', 'F#3'], 'Gm': ['G2', 'Bb2', 'D3', 'C#3'], 'Cm': ['C3', 'Eb3', 'G2', 'E2'], 'F': ['F2', 'A2', 'C3', 'A2'], 'Eb': ['Eb3', 'G2', 'Bb2', 'E3']}
+    tri = {'Bb': ['D4', 'F4', 'A4'], 'Gm': ['D4', 'F4', 'Bb4'], 'Cm': ['Eb4', 'G4', 'Bb4'], 'F': ['Eb4', 'A4', 'C5'], 'Eb': ['D4', 'G4', 'Bb4']}
+    for i, c in enumerate(prog):
+        at = i * 4
+        for k, n in enumerate(walk[c]): s.add(upright(n, .42, .9 if k % 2 == 0 else .75), at + k, .85)
+        if i >= 8:
+            for e in (1.58, 3):
+                for n in tri[c]: s.add(keys(n, .3 * s.beat, .65), at + e, .3, -.3, .25)
+        if i % 8 == 7:
+            for k in range(6): s.add(snare(.4 + .08 * k, .12), at + 2 + k / 3, .38, .1, .2)
+    s.beatline(clap, '.x.x', 1, 0, 24, gain=.34, wet=.25)
+    s.beatline(hat, 'x.xox.xo', .5, 0, 48, gain=.42, pan=.35, swing=.08)
+    s.beatline(kick, 'x...', 1, 32, 16, gain=.5)
+    s.line(lambda n, d, v: mallet(n, d, v, False), '-:.5 F5:.5 D5:.5 F5:.5 A5:1 F5:1 G5:.5 F5:.5 D5:1 -:2 -:.5 G5:.5 Eb5:.5 G5:.5 Bb5:1 G5:1 A5:.5 G5:.5 F5:1 -:2 -:.5 F5:.5 D5:.5 F5:.5 Bb5:1 A5:1 G5:.5 Bb5:.5 D6:1 -:2 Eb6:1 D6:.5 Bb5:.5 G5:1 Bb5:1 C6:1 A5:1 F5:2', 0, .6, .2, .3, swing=.055)
+    s.line(brass, 'D5:1.5 F5:.5 Bb4:1 -:1 D5:.5 C#5:.5 D5:1 G4:2 Eb5:1.5 G5:.5 C5:1 -:1 Eb5:.5 D5:.5 C5:1 A4:2 D5:1.5 F5:.5 Bb5:1 A5:1 G5:.5 F5:.5 D5:1 Bb4:2 G4:1 Bb4:1 Eb5:1 G5:1 F5:3 -:1', 32, .46, -.1, .35, swing=.055)
+    s.line(brass, '-:1 [D4,F4,Bb4]:.5 -:2.5 -:1 [D4,F4,Bb4]:.5 -:2.5 -:1 [Eb4,G4,C5]:.5 -:2.5 -:1 [Eb4,A4,C5]:.5 -:1.5 [Eb4,A4,C5]:.5 -:.5 -:1 [D4,F4,Bb4]:.5 -:2.5 -:1 [D4,G4,Bb4]:.5 -:2.5 [Eb4,G4,Bb4]:1 -:1 [Eb4,G4,Bb4]:1 -:1 [F4,A4,Eb5]:3 -:1', 64, .42, -.25, .3)
+    s.line(keys, 'Bb5:.5 A5:.5 F5:.5 D5:.5 F5:2 G5:.5 F5:.5 D5:.5 Bb4:.5 D5:2 C5:.5 Eb5:.5 G5:.5 Bb5:.5 G5:2 A5:.5 G5:.5 Eb5:.5 C5:.5 F5:2 Bb5:.5 A5:.5 F5:.5 D5:.5 F5:2 G5:.5 A5:.5 Bb5:.5 D6:.5 Bb5:2 G5:.5 Bb5:.5 Eb6:.5 D6:.5 Bb5:2 C6:1 A5:1 F5:2', 64, .5, .25, .3, swing=.055)
+    return s.finish(.26, 1.2, 11000)
+
+
+def word_chain():
+    """Break time in the school yard: a skipping C major tune, a whistle and hands that clap along. 112 bpm, 24 bars."""
+    s = Track(112, 24)
+    prog = ['C', 'Am', 'F', 'G', 'C', 'Em', 'F', 'G'] * 3
+    low = {'C': ('C2', 'G2'), 'Am': ('A2', 'E2'), 'F': ('F2', 'C3'), 'G': ('G2', 'D2'), 'Em': ('E2', 'B2')}
+    tri = {'C': ['G3', 'C4', 'E4'], 'Am': ['A3', 'C4', 'E4'], 'F': ['A3', 'C4', 'F4'], 'G': ['G3', 'B3', 'D4'], 'Em': ['G3', 'B3', 'E4']}
+    for i, c in enumerate(prog):
+        at = i * 4; a, b = low[c]
+        s.add(piano(a, .8 * s.beat, .6), at, .55, -.2, .2); s.add(piano(b, .8 * s.beat, .5), at + 2, .5, -.2, .2)
+        for e in (1, 2.5, 3):
+            for n in tri[c]: s.add(piano(n, .4 * s.beat, .4), at + e, .36, .1, .2)
+        s.add(bass(a, .4, .6, .35), at, .5); s.add(bass(b, .3, .5, .35), at + 2, .45)
+    s.beatline(woodblock, 'x..x..x.', .5, 0, 24, gain=.32, pan=.45)
+    s.beatline(clap, '..x...xx', .5, 32, 16, gain=.36, wet=.2)
+    s.beatline(shaker, 'xoxo', .5, 32, 32, gain=.4, pan=-.4)
+    a = 'E5:.5 G5:.5 G5:1 E5:.5 D5:.5 C5:1 C5:.5 E5:.5 A5:1 G5:.5 E5:.5 C5:1 F5:.5 A5:.5 A5:.5 G5:.5 F5:1 A5:1 G5:.5 F5:.5 D5:1 G5:2 '
+    b = 'E5:.5 G5:.5 C6:1 B5:.5 A5:.5 G5:1 B5:1 G5:.5 E5:.5 G5:2 A5:.5 G5:.5 F5:.5 E5:.5 F5:1 A5:1 G5:1 B4:1 D5:2 '
+    s.line(piano, a + b, 0, .62, .15, .25)
+    s.line(whistle, 'G5:2 E5:2 A5:3 G5:1 F5:2 C5:2 D5:4 E5:2 C6:2 B5:2 G5:2 A5:1 G5:1 F5:2 D5:1 E5:1 D5:2', 32, .3, .2, .5)
+    s.line(piano, a + b, 64, .55, .15, .25)
+    s.line(lambda n, d, v: mallet(n, d, v, True), 'C5:1 E5:1 G5:2 A4:1 C5:1 E5:2 F5:1 C5:1 A4:2 B4:1 D5:1 G5:2 C5:1 E5:1 G5:2 E5:1 B4:1 G4:2 A4:1 C5:1 F5:2 D5:1 G5:1 B5:2', 64, .42, -.3, .3)
+    return s.finish(.28, 1.3, 11500)
+
+
+PIECES = {f.__name__: f for f in (okey, memory, trivia, word_chain, race_day, race_night, balloons, copsrobbers, battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, giantball, hideseek, estate, checkers, fourup, mangala, domino, king, rummy51, bluff, dragon, dodgeball, wind_reef, wind_canyon, wind_bosphorus, wind_glacier, wind_volcano)}
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

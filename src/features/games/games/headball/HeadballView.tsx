@@ -12,6 +12,7 @@ import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
 import { ArenaClock, ArenaStats, ArenaWait } from '../../kit/arena/ArenaCards';
 import type { ArenaView } from '../../kit/arena/referee';
+import { useKeyPlaces } from '../../kit/arena/useKeyPlaces';
 import { useArena, type Frame } from '../../kit/arena/useArena';
 import { MatchTop } from '../../kit/MatchTop';
 import { useTurned } from '../../kit/orientation';
@@ -24,14 +25,13 @@ import { personName } from '../../labels';
 import type { GameViewProps } from '../types';
 
 import { BTN, FULL, headballSim, type HeadState } from './engine/sim';
+import { headballKeys, padBottom } from './keys';
 import { headballKit } from './kit';
-import { padArea } from './pad';
 import { HAIR, SHIRT, SKIN } from './skins';
 import { RIVAL_SHIRT, type Outfit } from './view/figure';
 import { Pad } from './view/Pad';
 import { SoilStrip } from './view/padArt';
 import { EXTRA_COLORS, buildHeadball, type HeadballScene } from './view/scene';
-import { usePad } from './view/usePad';
 import { WideHud } from './view/WideHud';
 
 const createStyles = (t: Theme) => ({
@@ -41,8 +41,6 @@ const createStyles = (t: Theme) => ({
   sign: { paddingHorizontal: 26, paddingVertical: 8, borderRadius: 24, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.9), borderWidth: 3 },
   strip: { alignItems: 'center' as const, paddingTop: 14 },
   corner: { position: 'absolute' as const, right: 10, top: 10 },
-  arrange: { position: 'absolute' as const, left: 14, right: 14, bottom: 8, alignItems: 'center' as const },
-  card: { maxWidth: 560, flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, justifyContent: 'flex-end' as const, gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, backgroundColor: withAlpha(t.colors.background, 0.94), borderWidth: 1.5, borderColor: t.colors.border },
 });
 
 /** What the other phone says about its figure; anything unknown, and a shirt like mine, is replaced. */
@@ -88,11 +86,9 @@ export function HeadballView({ snapshot, session, me, playing, act, onLeave, con
   // The screen as it is laid out (in the store's fitting room only a part of the phone).
   const [box, setBox] = useState({ w: 0, h: 0 });
   const wide = box.w > box.h;
-  const [arranging, setArranging] = useState(false);
   const inGame = playing && session.players.some((p) => p.id === me);
-  const action = useMemo(() => (inGame ? { icon: 'move-outline' as const, label: t('arcade.headball.arrange'), onPress: () => setArranging(true) } : undefined), [inGame, t]);
-  const kit = useMatchKit(headballKit, { inline: wide && !fitting, action });
-  const { options, audio, feel, motion } = kit;
+  const kit = useMatchKit(headballKit, { inline: wide && !fitting });
+  const { options, audio, feel, motion, arranging } = kit;
   // The match begins on its side; the picture is built once the phone has turned.
   const read = useOptionsRead('headball');
   const turned = useTurned(!read ? null : options.hold === 'wide' && !fitting);
@@ -168,11 +164,11 @@ export function HeadballView({ snapshot, session, me, playing, act, onLeave, con
   const line = over ? (over.how === 'walkover' ? t('arcade.arena.walkover') : t('arcade.arena.finished')) : options.hints && seat !== -1 ? (energy >= FULL ? t('arcade.headball.ready') : t('arcade.headball.hint')) : null;
 
   const side = Math.max(insets.left, insets.right, 14);
-  const area = box.w > 0 ? padArea(box.w - side * 2, box.h, wide, options.buttons === 'large') : null;
-  const pad = usePad(area, options.swap === true);
-  const strip = seat !== -1 && area && pad.places;
+  const desk = useKeyPlaces('headball', headballKeys, { width: box.w, height: box.h }, insets, options);
+  const area = box.w > 0;
+  const strip = seat !== -1 && area;
   const press = (bit: number, down: boolean) => { if (bit === BTN.power && down && energy >= FULL) feel('heavy'); keys.set(bit, down); };
-  const arrange = inGame && !over ? () => setArranging((v) => !v) : undefined;
+  const arrange = inGame && !over ? kit.arrange : undefined;
   const clock = over ? undefined : <ArenaClock hud={hud} />;
   const onLayout = (e: LayoutChangeEvent) => { const { width: w, height: h } = e.nativeEvent.layout; setBox((p) => (p.w === w && p.h === h ? p : { w, h })); };
   return (
@@ -185,7 +181,7 @@ export function HeadballView({ snapshot, session, me, playing, act, onLeave, con
         {wide ? <WideHud names={[name(0), name(1)]} colors={[tint[0]!, tint[1]!]} score={hud.score} side={side} top={fitting ? Math.max(insets.top, 6) : 8} big={options.bigText} clock={clock} title={over ? title : null} line={over ? line : null} onLeave={onLeave} onSettings={kit.openSettings} onArrange={arrange} /> : null}
         <View style={{ position: 'absolute', left: 0, right: 0, top: wide ? 60 : 6 }} pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over} /></View>
         {arranging ? null : <ArenaWait hud={hud} other={name(seat === 0 ? 1 : 0)} motion={motion} />}
-        {!wide && arrange && !arranging ? <View style={styles.corner}><IconButton icon="move-outline" variant="hud" size={40} label={t('arcade.headball.arrange')} onPress={arrange} /></View> : null}
+        {!wide && arrange && !arranging ? <View style={styles.corner}><IconButton icon="move-outline" variant="hud" size={40} label={t('arcade.kit.arrange')} onPress={arrange} /></View> : null}
         {call && !arranging ? (
           <View style={styles.over} pointerEvents="none">
             <Pop k={call.k} hold={950} still={!motion}>
@@ -196,21 +192,12 @@ export function HeadballView({ snapshot, session, me, playing, act, onLeave, con
             </Pop>
           </View>
         ) : null}
-        {arranging && !over ? (
-          <View style={styles.arrange} pointerEvents="box-none">
-            <View style={styles.card} accessibilityLiveRegion="polite">
-              <Text variant="caption" style={{ flexGrow: 1, flexBasis: 220 }}>{t('arcade.headball.arrangeHint')}</Text>
-              <Button label={t('arcade.headball.arrangeReset')} variant="secondary" compact onPress={pad.reset} />
-              <Button label={t('arcade.headball.arrangeDone')} compact onPress={() => setArranging(false)} />
-            </View>
-          </View>
-        ) : null}
       </View>
       {strip ? (
-        <View style={[styles.strip, { paddingBottom: wide ? Math.max(insets.bottom - 8, 8) : Math.max(insets.bottom, 12) }]}>
+        <View style={[styles.strip, { paddingBottom: padBottom(insets.bottom, wide) }]}>
           <SoilStrip />
           <View style={over ? { opacity: 0.45 } : null} pointerEvents={over ? 'none' : 'auto'}>
-            <Pad area={area} places={pad.places!} labels={options.labels === true} energy={energy} arranging={arranging && !over} onKey={press} onMove={pad.move} />
+            <Pad field={desk.ground.field} at={desk.at} labels={options.labels === true} energy={energy} onKey={press} />
           </View>
         </View>
       ) : <View style={{ height: wide ? 0 : insets.bottom, backgroundColor: colors.background }} />}

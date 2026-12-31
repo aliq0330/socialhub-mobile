@@ -9,13 +9,12 @@ import { useT } from '@/core/i18n';
 import { Text } from '@/shared/components';
 
 import { frameGap, surfaceOf } from '../../../kit/options';
-import { usePictureOptions } from '../../../kit/PictureSheet';
 import { bufferOf, pictureCost, screenQueueOf } from '../../../kit/stage/frameCost';
 import { fitScale, tooEarly } from '../../../kit/stage/pace';
 import { plainScene } from '../../../kit/stage/plain';
 import { planName, planOf, shareOf } from '../../../kit/stage/plan';
 import { createRelief, easedShare } from '../../../kit/stage/relief';
-import { useOptionsRead } from '../../../kit/useGameOptions';
+import { useOptionsRead, usePictureOptions } from '../../../kit/useGameOptions';
 import { loadTableAssets } from '../render3d/assets.ts';
 import { introTime } from '../render3d/intro.ts';
 import { createOkeyScene } from '../render3d/scene.ts';
@@ -71,7 +70,8 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
   // the switch animation runs while this is true; the tiles and slots move, so no touch targets are reported meanwhile
   const animating = useRef(intro === true);
 
-  const reduce = useReducedMotion();
+  const system = useReducedMotion();
+  const reduce = system || options.calmMotion;
   const reduceRef = useRef(reduce);
   useEffect(() => { reduceRef.current = reduce; }, [reduce]);
   const loop = useRef<number | null>(null);

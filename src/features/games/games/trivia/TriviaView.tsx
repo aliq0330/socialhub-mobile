@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -9,6 +9,8 @@ import { useWorn } from '@/features/rewards';
 import { Avatar, Icon, LookArt, Text } from '@/shared/components';
 
 import { DeskButtons } from '../../kit/talk/DeskButtons';
+import { useMatchKit } from '../../kit/useMatchKit';
+import { useTicking } from '../../kit/useTicking';
 import { StageClose } from '../../components/StageClose';
 import { StageNotice } from '../../components/StageNotice';
 import { triviaView } from '../../engine/mappers';
@@ -21,6 +23,7 @@ import type { GameViewProps } from '../types';
 
 import { ReportQuestion } from './ReportQuestion';
 import { litBulbs, marquee } from './bulbs';
+import { triviaKit } from './kit';
 import { DESKS, FRAMES, LIGHTS } from './skins';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
@@ -28,10 +31,10 @@ const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 const SEATS_ACROSS = 5;
 
 const createStyles = (t: Theme) => ({
-  root: { flex: 1, backgroundColor: t.colors.background },
+  root: { flex: 1, overflow: 'hidden' as const, backgroundColor: t.colors.background },
   column: { flex: 1, width: '100%' as const, maxWidth: 560, alignSelf: 'center' as const },
   bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingHorizontal: 16 },
-  barTitle: { flex: 1, textAlign: 'center' as const },
+  titles: { flex: 1, minWidth: 0, gap: 4, alignItems: 'flex-start' as const },
   ticket: { minWidth: 44, maxWidth: 130, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 5, backgroundColor: t.colors.primary },
   ticketText: { color: t.colors.onPrimary, textAlign: 'center' as const },
   scroll: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, gap: 12, justifyContent: 'center' as const },
@@ -70,7 +73,7 @@ const Bulbs = memo(function Bulbs({ width, height, left, seconds, on, off }: { w
   );
 });
 
-function Marquee({ question, session, seconds, offset, open, won, short, styles }: { question: string; session: SessionSnapshot; seconds: number; offset: number; open: boolean; won: boolean; short: boolean; styles: Styles }) {
+function Marquee({ question, session, seconds, offset, open, won, short, bulbs, big, styles }: { bulbs: boolean; big: boolean; question: string; session: SessionSnapshot; seconds: number; offset: number; open: boolean; won: boolean; short: boolean; styles: Styles }) {
   const t = useT();
   const { colors } = useTheme();
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -85,9 +88,9 @@ function Marquee({ question, session, seconds, offset, open, won, short, styles 
   };
   return (
     <View style={[styles.frame, frame ? { backgroundColor: frame.ground, borderColor: frame.edge, borderWidth: 2 } : null]} onLayout={onLayout}>
-      {size ? <Bulbs width={size.w} height={size.h} left={won ? seconds * 1000 : left} seconds={seconds} on={LIGHTS[worn.lights ?? ''] ?? gold} off={colors.background} /> : null}
+      {size && bulbs ? <Bulbs width={size.w} height={size.h} left={won ? seconds * 1000 : left} seconds={seconds} on={LIGHTS[worn.lights ?? ''] ?? gold} off={colors.background} /> : null}
       <View style={[styles.board, short ? styles.boardShort : null]}>
-        <Text style={styles.question} accessibilityRole="header">{question}</Text>
+        <Text style={[styles.question, big ? { fontSize: 24, lineHeight: 32 } : null]} accessibilityRole="header">{question}</Text>
         {open ? <Text variant="heading" style={[styles.clock, { color: colors.lobby }]}>{t('games.play.timeLeft', { count: secs })}</Text> : null}
       </View>
     </View>
@@ -112,11 +115,37 @@ export function TriviaView({ session, me, playing, offset, act, pending, onLeave
   const lang = wordLanguage(getActiveLanguage());
   const [failed, setFailed] = useState<{ index: number; text: string } | null>(null);
   const reveal = session.phase !== 'question';
+  const kit = useMatchKit(triviaKit);
+  const { options, audio, feel } = kit;
+  useTicking(kit, playing && !reveal && v.myChoice === null ? session.deadline : null, offset);
+  const last = reveal && v.index + 1 >= v.total;
+  const right = v.myChoice !== null && v.myChoice === v.correct;
+  const heard = useRef('');
+  useEffect(() => {
+    const now = `${v.index}|${reveal}`;
+    if (heard.current === now) return;
+    const first = heard.current === '';
+    heard.current = now;
+    if (!reveal) { if (!first) audio.play('next', { volume: 0.7 }); return; }
+    if (!playing) return;
+    audio.play(right ? 'right' : 'wrong', { volume: 0.8 });
+    feel(right ? 'good' : 'bad');
+  }, [v.index, reveal, playing, right, audio, feel]);
+  // after the last answer: did it reach the top?
+  useEffect(() => {
+    if (!last) return undefined;
+    const mine = me ? (session.scores[me] ?? 0) : 0;
+    const id = setTimeout(() => audio.play(!playing || mine >= Math.max(...Object.values(session.scores)) ? 'win' : 'lose'), 1100);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the last question is answered
+  }, [last]);
   // A refused answer belongs to its own question: the message goes away with the next one.
   const error = failed && failed.index === v.index ? failed.text : null;
 
   const answer = async (choice: number) => {
     setFailed(null);
+    audio.play('pick');
+    feel('pick');
     const code = await act({ type: 'answer', choice });
     if (code && code !== 'duplicate') setFailed({ index: v.index, text: gameErrorText(code) });
   };
@@ -139,16 +168,21 @@ export function TriviaView({ session, me, playing, offset, act, pending, onLeave
       <View style={[styles.column, { paddingTop: insets.top + 8 }]}>
         <View style={styles.bar}>
           <StageClose onLeave={onLeave} color={colors.text} background={colors.background} />
-          <Text variant="heading" style={styles.barTitle} numberOfLines={1}>{t('games.trivia.question', { index: v.index + 1, total: v.total })}</Text>
-          <View style={styles.ticket}>
-            <Text variant="captionStrong" style={styles.ticketText} numberOfLines={1}>{TRIVIA_CATEGORY_LABEL[v.category as keyof typeof TRIVIA_CATEGORY_LABEL] ?? v.category}</Text>
+          <View style={styles.titles}>
+            <Text variant="heading" numberOfLines={2}>{t('games.trivia.question', { index: v.index + 1, total: v.total })}</Text>
+            <View style={styles.ticket}>
+              <Text variant="captionStrong" style={styles.ticketText} numberOfLines={1}>{TRIVIA_CATEGORY_LABEL[v.category as keyof typeof TRIVIA_CATEGORY_LABEL] ?? v.category}</Text>
+            </View>
           </View>
           <DeskButtons size={40} background={colors.background} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.kit.settings')} onPress={kit.openSettings} style={({ pressed }) => ({ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background, opacity: pressed ? 0.75 : 1 })}>
+            <Icon name="gear" size={20} color={colors.text} />
+          </Pressable>
         </View>
 
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <StageNotice error={error} connection={connection} watching={!playing} />
-          <Marquee question={v.question[lang]} session={session} seconds={v.seconds} offset={offset} open={!reveal} won={reveal && v.myChoice !== null && v.myChoice === v.correct} short={short} styles={styles} />
+          <Marquee question={v.question[lang]} session={session} seconds={v.seconds} offset={offset} open={!reveal} won={reveal && v.myChoice !== null && v.myChoice === v.correct} short={short} bulbs={options.bulbs === true} big={options.bigText} styles={styles} />
           <View style={styles.answers}>
             {v.choices.map((c, i) => {
               const mine = v.myChoice === i;
@@ -176,7 +210,7 @@ export function TriviaView({ session, me, playing, offset, act, pending, onLeave
                   <View style={[styles.disc, { backgroundColor: picked ? colors.onPrimary : edge }]}>
                     <Text variant="heading" style={{ color: picked ? colors.primary : colors.onPrimary }}>{LETTERS[i] ?? ''}</Text>
                   </View>
-                  <Text variant="bodyStrong" style={[styles.answerText, { color: picked ? colors.onPrimary : colors.text }]}>{c[lang]}</Text>
+                  <Text variant="bodyStrong" style={[styles.answerText, options.bigText ? { fontSize: 20, lineHeight: 26 } : null, { color: picked ? colors.onPrimary : colors.text }]}>{c[lang]}</Text>
                   {isCorrect ? <Icon name="checkmark-circle" size={24} color={colors.success} /> : null}
                   {isWrong ? <Icon name="close-circle" size={24} color={colors.danger} /> : null}
                 </Pressable>
@@ -208,6 +242,7 @@ export function TriviaView({ session, me, playing, offset, act, pending, onLeave
           })}
         </ScrollView>
       </View>
+      {kit.sheet}
     </View>
   );
 }

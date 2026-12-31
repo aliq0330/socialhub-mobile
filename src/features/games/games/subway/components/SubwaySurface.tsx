@@ -11,14 +11,13 @@ import { Text } from '@/shared/components';
 
 import { setZoom } from '../../../kit/arena/zoom';
 import { surfaceOf, type FpsLimit } from '../../../kit/options';
-import { usePictureOptions } from '../../../kit/PictureSheet';
 import { bufferOf, pictureCost, screenQueueOf } from '../../../kit/stage/frameCost';
 import { fitScale, LEAST_FIT, tooEarly } from '../../../kit/stage/pace';
 import { plainScene } from '../../../kit/stage/plain';
 import { planName, planOf, shareOf } from '../../../kit/stage/plan';
 import { createRelief, easedShare } from '../../../kit/stage/relief';
 import { showingAll } from '../../../kit/stage/warm';
-import { useOptionsRead } from '../../../kit/useGameOptions';
+import { useOptionsRead, usePictureOptions } from '../../../kit/useGameOptions';
 import type { CourseId, RiderId } from '../engine/rules';
 import type { Run } from '../engine/sim';
 import { createView, type DrawOptions, type SubwayView } from '../rendering/view';

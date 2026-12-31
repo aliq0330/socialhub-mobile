@@ -38,8 +38,8 @@ server process (`server/arena/src/arena.ts`; WebSocket `/arena`). Lobby, invitat
 - **On its side.** The match turns the phone itself (`useTurned`, setting `hold`, default `wide`); it says when the turn has settled and only then the 3D view is built.
   The settings open as a view over the match (`kit/OverSheet.tsx`), never as a window of their own. The fitting room (`fitting`) leaves the phone as it is.
 - **Two shots.** `BTN.low` (32) is hard and along the grass, `BTN.kick` (8) goes over the rival; `Man.flat` tells which one is under way. The computer uses both.
-- **The strip.** All buttons stand on a strip of their own under the picture (`headball/pad.ts` pure layout with tests, `view/Pad.tsx`, artwork `view/padArt.tsx`, places on this
-  phone `view/usePad.ts`, key `games.headball.pad.v1`, one set per way to hold the phone). The player drags them; on another button they change places; they never overlap.
+- **The strip.** All buttons stand on a strip of their own under the picture (`headball/keys.ts`, `view/Pad.tsx`, artwork `view/padArt.tsx`), moved
+  with the key editor all arena games share since 2026-12-31 (`docs/GAME-KIT.md`). The player drags them; on another button they change places; they never overlap.
   Against the computer the match waits meanwhile.
 
 ### The players of head football

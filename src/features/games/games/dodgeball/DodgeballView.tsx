@@ -17,7 +17,8 @@ import type { RoomSnapshot } from '../../engine/types';
 import { AimButton } from '../../kit/arena/AimButton';
 import { ArenaClock, ArenaWait } from '../../kit/arena/ArenaCards';
 import { HoldButton } from '../../kit/arena/HoldButton';
-import { Joystick } from '../../kit/arena/Joystick';
+import { KeySpot, StickSpot } from '../../kit/arena/KeySpot';
+import { useKeyPlaces } from '../../kit/arena/useKeyPlaces';
 import type { ArenaView } from '../../kit/arena/referee';
 import type { ArenaSettings, Input } from '../../kit/arena/types';
 import { useParty, type PartyScene } from '../../kit/arena/useParty';
@@ -35,6 +36,7 @@ import type { GameViewProps } from '../types';
 
 import { BTN, dodgeballSim, teamsFor, type View as SimView } from './engine/sim';
 import { dodgeballKit } from './kit';
+import { dodgeballKeys } from './keys';
 import { TEAMS, TEAM_INK, lookOf } from './skins';
 import { digest, ranking, type DodgeballHud } from './view/hud';
 import { buildDodgeball, type DodgeballScene, type Moment } from './view/scene';
@@ -46,7 +48,6 @@ const createStyles = (t: Theme) => ({
   over: { position: 'absolute' as const, left: 14, right: 14, alignItems: 'center' as const },
   sign: { paddingHorizontal: 24, paddingVertical: 9, borderRadius: 24, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.88), borderWidth: 3, maxWidth: 440 },
   points: { paddingHorizontal: 14, paddingVertical: 3, borderRadius: 18, backgroundColor: withAlpha(t.colors.background, 0.82) },
-  bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const },
   strip: { alignItems: 'center' as const },
   hint: { paddingHorizontal: 12, paddingVertical: 3, borderRadius: 12, overflow: 'hidden' as const, color: t.colors.text, backgroundColor: withAlpha(t.colors.background, 0.7) },
   center: { textAlign: 'center' as const },
@@ -280,29 +281,26 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
     : own.ball ? (own.hurry > 0 ? t('arcade.dodgeball.hintHurry', { count: own.hurry }) : own.cold ? t('arcade.dodgeball.hintCold') : t('arcade.dodgeball.hintBall'))
     : t('arcade.dodgeball.hint');
 
-  const big = options.buttons === 'large' ? 1.14 : 1;
-  const u = Math.round((wide ? 60 : Math.min(68, win.width * 0.168)) * big);
-  const main = Math.round(u * 1.5);
+  const desk = useKeyPlaces('dodgeball', dodgeballKeys, win, insets, options);
+  const u = desk.ground.u;
   const side = Math.max(insets.left, insets.right, 14);
   const bottom = Math.max(insets.bottom, 12) + 8;
   const buttons = !!own && !over && g?.ph !== 'over' && !own.out;
-  const flip = options.swap === true;
-  const at = (right: number, up: number) => ({ position: 'absolute' as const, bottom: up, ...(flip ? { left: right } : { right }) });
   const charging = own?.charging === true;
   const pads = own && buttons ? (
-    <View style={{ width: main + u + 16, height: main + u * 1.35 }} pointerEvents="box-none">
-      <View style={at(main * 0.5 - u * 0.62, main + 12)}>
+    <>
+      <KeySpot at={desk.at.pass}>
         {charging
-          ? <HoldButton icon="close" label={t('arcade.dodgeball.drop')} name={t('arcade.dodgeball.dropName')} size={{ w: u, h: u }} color={colors.danger} ink={colors.background} onChange={(d) => controls.press(BTN.drop, d)} />
-          : <HoldButton icon={own.ball ? 'swap-horizontal' : 'megaphone'} label={t(own.ball ? 'arcade.dodgeball.pass' : 'arcade.dodgeball.callShort')} name={t(own.ball ? 'arcade.dodgeball.passName' : 'arcade.dodgeball.callName')} size={{ w: u, h: u }} color={own.calling ? colors.info : colors.surfaceRaised} ink={own.calling ? colors.background : colors.text} dim={own.calling} onChange={(d) => controls.press(BTN.pass, d)} />}
-      </View>
-      <View style={at(main + 4, main * 0.72)}><HoldButton icon="arrow-up" label={t('arcade.dodgeball.jump')} name={t('arcade.dodgeball.jumpName')} size={{ w: u, h: u }} color={colors.surfaceRaised} ink={colors.text} onChange={(d) => controls.press(BTN.jump, d)} /></View>
-      <View style={at(main + 14, -2)}><HoldButton icon="arrow-down" label={t('arcade.dodgeball.slide')} name={t('arcade.dodgeball.slideName')} size={{ w: u, h: u }} color={colors.surfaceRaised} ink={colors.text} fill={own.slide < 1 ? own.slide : undefined} dim={own.slide < 1} onChange={(d) => controls.press(BTN.slide, d)} /></View>
-      <View style={at(0, 0)}>
-        <AimButton icon={own.ball ? 'flame' : 'hand-left'} label={t(own.ball ? 'arcade.dodgeball.throw' : 'arcade.dodgeball.catch')} name={t(own.ball ? 'arcade.dodgeball.throwName' : 'arcade.dodgeball.catchName')} size={main} aims={own.ball} color={own.ball ? (own.cold ? colors.surfaceRaised : colors.primary) : colors.success} ink={own.ball && own.cold ? colors.text : own.ball ? colors.onPrimary : colors.background}
+          ? <HoldButton icon="close" label={t('arcade.dodgeball.drop')} name={t('arcade.dodgeball.dropName')} size={desk.at.pass!} color={colors.danger} ink={colors.background} onChange={(d) => controls.press(BTN.drop, d)} />
+          : <HoldButton icon={own.ball ? 'swap-horizontal' : 'megaphone'} label={t(own.ball ? 'arcade.dodgeball.pass' : 'arcade.dodgeball.callShort')} name={t(own.ball ? 'arcade.dodgeball.passName' : 'arcade.dodgeball.callName')} size={desk.at.pass!} color={own.calling ? colors.info : colors.surfaceRaised} ink={own.calling ? colors.background : colors.text} dim={own.calling} onChange={(d) => controls.press(BTN.pass, d)} />}
+      </KeySpot>
+      <KeySpot at={desk.at.jump}><HoldButton icon="arrow-up" label={t('arcade.dodgeball.jump')} name={t('arcade.dodgeball.jumpName')} size={desk.at.jump!} color={colors.surfaceRaised} ink={colors.text} onChange={(d) => controls.press(BTN.jump, d)} /></KeySpot>
+      <KeySpot at={desk.at.slide}><HoldButton icon="arrow-down" label={t('arcade.dodgeball.slide')} name={t('arcade.dodgeball.slideName')} size={desk.at.slide!} color={colors.surfaceRaised} ink={colors.text} fill={own.slide < 1 ? own.slide : undefined} dim={own.slide < 1} onChange={(d) => controls.press(BTN.slide, d)} /></KeySpot>
+      <KeySpot at={desk.at.main}>
+        <AimButton icon={own.ball ? 'flame' : 'hand-left'} label={t(own.ball ? 'arcade.dodgeball.throw' : 'arcade.dodgeball.catch')} name={t(own.ball ? 'arcade.dodgeball.throwName' : 'arcade.dodgeball.catchName')} size={desk.at.main!.w} aims={own.ball} color={own.ball ? (own.cold ? colors.surfaceRaised : colors.primary) : colors.success} ink={own.ball && own.cold ? colors.text : own.ball ? colors.onPrimary : colors.background}
           fill={own.ball ? (charging ? own.charge : undefined) : own.guard < 1 ? own.guard : undefined} dim={!own.ball && own.guard < 1} onChange={controls.main} />
-      </View>
-    </View>
+      </KeySpot>
+    </>
   ) : null;
 
   return (
@@ -313,8 +311,8 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
       {fitting ? null : <StatusBar hidden={wide} />}
       {options.names && g && !over ? <NameTags tags={tags} places={names.places} w={win.width} h={win.height} /> : null}
       {buttons ? (
-        <View style={[styles.bottom, flip ? { flexDirection: 'row-reverse' } : null, { paddingHorizontal: side, paddingBottom: bottom }]} pointerEvents="box-none">
-          <Joystick size={Math.round(u * 2)} area={{ w: Math.min(win.width * 0.46, 250), h: Math.round(wide ? Math.min(win.height * 0.62, 230) : 220) }} fixed={options.stick === 'fixed'} label={t('arcade.dodgeball.stick')} onChange={controls.stick} />
+        <View style={styles.fill} pointerEvents="box-none">
+          <StickSpot desk={desk} fixed={options.stick === 'fixed'} label={t('arcade.dodgeball.stick')} onChange={controls.stick} />
           {pads}
         </View>
       ) : null}

@@ -43,7 +43,7 @@ export function WideHud({ names, colors: tint, score, clock, side, top, big, tit
         </View>
         <View style={[styles.end, { justifyContent: 'flex-end' }]} pointerEvents="box-none">
           <DeskButtons background={withAlpha(colors.background, 0.72)} />
-          {onArrange ? round('move-outline', t('arcade.headball.arrange'), onArrange) : null}
+          {onArrange ? round('move-outline', t('arcade.kit.arrange'), onArrange) : null}
           {round('gear', t('arcade.kit.settings'), onSettings)}
         </View>
       </View>

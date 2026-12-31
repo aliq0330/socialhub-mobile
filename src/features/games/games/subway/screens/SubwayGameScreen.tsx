@@ -26,7 +26,8 @@ import { bestKey } from '../engine/best';
 import { COURSE_IDS, type RunSetup } from '../engine/rules';
 import { freshSeed, type RunResult, type SessionMode } from '../engine/session';
 import { COURSE_LABEL, FALL_HINT, LEVEL_LABEL, RIDER_LABEL } from '../labels';
-import { useRideOptions } from '../options';
+import { KitSheet, type Open } from '../../../kit/settings/KitSheet';
+import { RIDE_KIT, useRideOptions } from '../options';
 import { RIVAL_OF } from '../riders';
 import { formatRaceTime } from '../room';
 import { recordRun, useRideChoice, useSubwayBest } from '../store';
@@ -95,6 +96,7 @@ export function SubwayGameScreen() {
   const [result, setResult] = useState<RunResult | null>(null);
   const [newBest, setNewBest] = useState(false);
   const [paused, setPausedState] = useState(false);
+  const [settings, setSettings] = useState<Open>(null);
   const [verify, setVerify] = useState<Verify>({ state: 'idle' });
   const rival = RIVAL_OF[choice.rider];
   /** The world behind the home page; its obstacles are nobody's next run. */
@@ -215,10 +217,12 @@ export function SubwayGameScreen() {
             <Text variant="caption" tone="secondary">{`${COURSE_LABEL[choice.course]} · ${LEVEL_LABEL[choice.level]}`}</Text>
             <Button label={t('games.solo.subway.pause.resume')} icon="play" onPress={() => setPaused(false)} fullWidth />
             <Button label={t('games.solo.subway.pause.restart')} icon="refresh" variant="secondary" onPress={start} fullWidth />
+            <Button label={t('arcade.kit.settings')} icon="gear" variant="secondary" onPress={() => setSettings('settings')} fullWidth />
             <Button label={t('games.solo.subway.result.menu')} variant="ghost" onPress={goHome} fullWidth />
           </View>
         </View>
       ) : null}
+      <KitSheet spec={RIDE_KIT} handle={handle} open={settings} inline onOpen={setSettings} />
 
       {mode === 'result' && result ? (
         <View style={[styles.result, { bottom: insets.bottom + 14 }]}>

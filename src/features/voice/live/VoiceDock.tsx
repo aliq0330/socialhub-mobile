@@ -11,6 +11,7 @@ import { Icon, Spinner, Text } from '@/shared/components';
 
 import { ME } from './call';
 import { useVoice, type Voice } from './useVoice';
+import { useStandsAside } from './aside';
 import { VoiceSheet } from './VoiceSheet';
 
 export interface VoiceFace { id: string; name: string; avatarUrl?: string | null }
@@ -29,7 +30,8 @@ const NOTE_MS = 3500;
 const MOST_NAMES = 3;
 
 const createStyles = (t: Theme) => ({
-  layer: { position: 'absolute' as const, top: 0, left: 0, right: 0, bottom: 0 },
+  // on its way in it lies left of the screen: cut off, or a browser makes the page wider
+  layer: { position: 'absolute' as const, top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' as const },
   dock: { position: 'absolute' as const, top: 0, left: 0, width: SIZE, height: HEIGHT, borderRadius: SIZE / 2, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, opacity: 0.92 },
   half: { width: SIZE - 2, height: SIZE - 1, borderRadius: SIZE / 2, alignItems: 'center' as const, justifyContent: 'center' as const },
   on: { backgroundColor: t.colors.primary },
@@ -59,6 +61,7 @@ export function VoiceDockView({ voice, me, faces, title, action, low = false }: 
   const { colors } = useTheme();
   const { state } = voice;
   const [sheet, setSheet] = useState(false);
+  const aside = useStandsAside();
 
   // ---- where it lies
   const { width, height } = useWindowDimensions();
@@ -120,7 +123,7 @@ export function VoiceDockView({ voice, me, faces, title, action, low = false }: 
     voice.setMic(!on);
   };
   return (
-    <View style={styles.layer} pointerEvents="box-none">
+    <View style={[styles.layer, aside ? { opacity: 0 } : null]} pointerEvents={aside ? 'none' : 'box-none'}>
       <Animated.View style={[styles.dock, { transform: at.getTranslateTransform() }]} {...pan.panHandlers}>
         <Pressable accessibilityRole="switch" aria-checked={on} aria-busy={state.mic === 'opening'} accessibilityLabel={t('voice.chat.mic')} accessibilityHint={on ? t('voice.chat.closeMic') : t('voice.chat.openMic')} onPress={tap} style={[styles.half, state.mic === 'on' && styles.on, held && styles.held, state.speaking.includes(ME) && styles.talking]}>
           {state.mic === 'opening' || state.line === 'connecting' ? <Spinner size={20} /> : <Icon name={on ? 'mic' : 'mic-off-outline'} size={21} color={ink} />}

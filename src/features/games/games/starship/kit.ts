@@ -1,10 +1,12 @@
 import type { KitSpec } from '../../kit/useMatchKit';
+import { starshipKeys } from './keys';
 
 export type StarshipSound = 'tap' | 'tick' | 'good' | 'bad' | 'win' | 'lose' | 'footstep' | 'freeze' | 'klaxon' | 'vent' | 'jobdone' | 'meeting' | 'launch' | 'vote' | 'door' | 'blackout' | 'reveal' | 'steam';
 
 export const starshipKit: KitSpec<StarshipSound> = {
   id: 'starship',
   is3d: true,
+  keys: starshipKeys,
   zoom: true,
   without: ['speed', 'confirm'],
   options: [
