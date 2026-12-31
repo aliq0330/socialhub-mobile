@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { useT } from '@/core/i18n';
 import { useIsModuleAvailable } from '@/core/modules';
+import { LeftToRight } from '@/core/theme';
 import { useVisit } from '@/features/homes';
 import { WorldDiscoverScreen } from '@/features/world';
 
@@ -46,5 +47,5 @@ export function WorldTabScreen() {
       />
     );
   }
-  return <WorldMapScreen onList={() => setList(true)} onFail={setFailed} />;
+  return <LeftToRight><WorldMapScreen onList={() => setList(true)} onFail={setFailed} /></LeftToRight>;
 }

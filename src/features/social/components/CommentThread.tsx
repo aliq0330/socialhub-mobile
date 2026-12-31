@@ -33,7 +33,7 @@ export function CommentThread({ comment, post, expandId, onReply, onEdit }: Comm
     <View style={{ gap: 12 }}>
       <CommentItem comment={comment} post={post} onReply={onReply} onEdit={onEdit} />
       {comment.replyCount > 0 ? (
-        <View style={{ paddingLeft: 46, gap: 12 }}>
+        <View style={{ paddingStart: 46, gap: 12 }}>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen((v) => !v)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 }}>
             <View style={{ width: 22, height: 1, backgroundColor: colors.borderStrong }} />
             <Text variant="captionStrong" tone="secondary">{open ? t('posts.detail.hideReplies') : t('posts.detail.showReplies', { count: comment.replyCount })}</Text>

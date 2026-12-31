@@ -28,7 +28,7 @@ export function NowRow({ onPress }: { onPress: (userId: string) => void }) {
           >
             <Image source={venueCardArt(place.venueId)} resizeMode="cover" style={{ position: 'absolute', width: '100%', height: '100%' }} />
             <LinearGradient colors={[withAlpha(colors.photoShade, 0.05), withAlpha(colors.photoShade, 0.9)]} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }} />
-            <View style={{ position: 'absolute', left: 10, top: 10 }}>
+            <View style={{ position: 'absolute', start: 10, top: 10 }}>
               <Avatar name={name} userId={f.userId} uri={f.avatarUrl} size={34} ring />
             </View>
             <View style={{ position: 'absolute', left: 10, right: 6, bottom: 10 }}>

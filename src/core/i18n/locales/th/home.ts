@@ -1,0 +1,68 @@
+export default {
+  firstSteps: {
+    title: 'ก้าวแรกของคุณ',
+    progress: 'เสร็จ {{done}} จาก {{total}}',
+    close: 'ปิดก้าวแรก',
+    done: 'เสร็จ',
+    avatar: 'สร้างอวตารของคุณ',
+    avatarText: 'เลือกหน้า ผม และเสื้อผ้า',
+    game: 'เล่นเกมสักเกม',
+    gameText: 'เราจะหาคู่แข่งให้',
+    friend: 'เพิ่มเพื่อนสักคน',
+    friendText: 'ค้นหาชื่อ ส่งคำขอ เล่นด้วยกัน',
+  },
+  homeScreen: {
+    allContentModulesTurnedOff: 'โมดูลทั้งหมดปิดอยู่ เปิดได้ในการตั้งค่า',
+    nothingShow: 'ไม่มีอะไรให้แสดง',
+  },
+  moduleGate: {
+    moduleUnavailable: 'ใช้โมดูลไม่ได้',
+    needsModules: '{{name}} ต้องมีโมดูลเหล่านี้ก่อน: {{modules}}',
+    notInstalled: 'ไม่มีโมดูล {{name}} ในบิลด์นี้',
+    turnedOff: 'โมดูล {{name}} ปิดอยู่',
+  },
+  notFoundScreen: {
+    goHome: 'กลับหน้าแรก',
+    linkDoesLeadAnywhereSocialHub: 'ลิงก์นี้ไม่พาไปไหนใน Catpa',
+    pageFound: 'ไม่พบหน้า',
+  },
+  registry: {
+    coreModuleCannotDisabled: '“{{name}}” เป็นโมดูลหลัก ปิดไม่ได้',
+    dependencyCycle: 'การพึ่งพาวนกัน: {{cycle}}',
+    missingRequiredModuleS: 'ขาดโมดูลที่จำเป็น: {{value}}',
+    moduleRegistered: 'ยังไม่ได้ลงทะเบียนโมดูล “{{id}}”',
+    requiredCoreModuleS: 'โมดูลหลักต้องใช้: {{value}}',
+    requiredDisableThoseFirst: '{{value}} ต้องใช้โมดูลนี้ ปิดก่อน',
+    requiresEnabledFirst: 'ต้องเปิด {{value}} ก่อน',
+    requiresWhichRegistered: '“{{id}}” ต้องใช้ “{{dep}}” ซึ่งยังไม่ลงทะเบียน',
+  },
+  hero: {
+    enter: 'เข้าไป',
+    oneFriend: '{{name}} อยู่{{spot}}',
+    twoFriends: '{{first}} กับ {{second}} อยู่{{spot}}',
+    manyFriends: '{{name}} กับเพื่อนคุณ {{count}} คนอยู่{{spot}}',
+    inside: 'ข้างใน {{count}} คน',
+    empty: 'ยังไม่มีใคร มาเป็นคนแรกเลย',
+    next: 'ที่ถัดไป',
+    inviteFriends: 'ชวนเพื่อน',
+    somewhere: 'ข้างใน',
+  },
+  header: {
+    notifications: 'การแจ้งเตือน',
+    notificationsUnread: 'การแจ้งเตือน ยังไม่อ่าน {{count}}',
+  },
+  games: {
+    invite: '{{name}} ชวนคุณเล่น {{game}}',
+    sit: 'นั่ง',
+    title: 'เล่นด้วยกัน',
+  },
+  links: {
+    all: 'ทั้งหมด',
+    calendar: 'ปฏิทิน',
+    write: 'เขียน',
+  },
+  events: {
+    line_one: '{{day}} {{time}} · ไป {{count}} คน',
+    line_other: '{{day}} {{time}} · ไป {{count}} คน',
+  },
+} as const;

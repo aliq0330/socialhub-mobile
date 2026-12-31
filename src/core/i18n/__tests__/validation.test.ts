@@ -4,11 +4,17 @@ import { describe, it } from 'node:test';
 
 import { allowReason } from '../allowlist.ts';
 import { scanSource } from '../hardcodedScan.ts';
-import { SUPPORTED_LANGUAGES } from '../languages.ts';
+import { SUPPORTED_LANGUAGES, type Language } from '../languages.ts';
 import { allMessageKeys, placeholdersOf, rawMessage } from '../translate.ts';
 import { ROOT, read, sourceFiles } from './support.ts';
 
 const EN = allMessageKeys('en');
+/** Russian and Arabic count in more ways than "one" and "other": they may have these forms of a message English has `_other` of. */
+const MORE_FORMS: Partial<Record<Language, readonly string[]>> = { ru: ['few', 'many'], ar: ['two', 'few', 'many'] };
+const extra = (lang: Language, key: string): string | null => {
+  const m = /^(.*)_(two|few|many)$/.exec(key);
+  return m && MORE_FORMS[lang]?.includes(m[2]!) && rawMessage('en', `${m[1]}_other`) !== undefined && rawMessage('en', key) === undefined ? `${m[1]}_other` : null;
+};
 const OTHERS = SUPPORTED_LANGUAGES.filter((l) => l !== 'en');
 
 describe('translation files: every language stays in step with English', () => {
@@ -17,12 +23,18 @@ describe('translation files: every language stays in step with English', () => {
       const own = new Set(allMessageKeys(lang));
       const en = new Set(EN);
       assert.deepEqual(EN.filter((k) => !own.has(k)), [], `keys missing in ${lang}`);
-      assert.deepEqual([...own].filter((k) => !en.has(k)), [], 'keys missing in English');
+      assert.deepEqual([...own].filter((k) => !en.has(k) && !extra(lang, k)), [], 'keys missing in English');
     });
 
     it(`${lang}: uses the same {{parameters}} as English for every key`, () => {
       const wrong = EN.filter((k) => placeholdersOf(rawMessage('en', k) ?? '').join() !== placeholdersOf(rawMessage(lang, k) ?? '').join());
       assert.deepEqual(wrong, [], `parameter names differ between en and ${lang}`);
+      const more = allMessageKeys(lang).filter((k) => {
+        const of = extra(lang, k);
+        // "two rooms" is said without the number in Arabic
+        return of !== null && placeholdersOf(rawMessage('en', of)!).filter((p) => p !== 'count').join() !== placeholdersOf(rawMessage(lang, k)!).filter((p) => p !== 'count').join();
+      });
+      assert.deepEqual(more, [], `parameter names differ in a plural form of ${lang}`);
     });
   }
 
@@ -41,13 +53,23 @@ describe('translation files: every language stays in step with English', () => {
     }
   });
 
+  it('has all plural forms of Russian and Arabic or none (a sentence written so that the number changes nothing, "Штраф: {{count}}")', () => {
+    for (const [lang, forms] of Object.entries(MORE_FORMS) as [Language, readonly string[]][]) {
+      const partly = EN.filter((k) => k.endsWith('_other')).filter((k) => {
+        const has = forms.filter((f) => rawMessage(lang, k.replace(/_other$/, `_${f}`)) !== undefined).length;
+        return has !== 0 && has !== forms.length;
+      });
+      assert.deepEqual(partly, [], lang);
+    }
+  });
+
   it('has no malformed placeholders such as {name} or {{ }}', () => {
     const bad = SUPPORTED_LANGUAGES.flatMap((l) => allMessageKeys(l).filter((k) => /[{}]/.test((rawMessage(l, k) ?? '').replace(/\{\{\s*[A-Za-z0-9_]+\s*\}\}/g, ''))).map((k) => `${l} ${k}`));
     assert.deepEqual(bad, []);
   });
 
-  it('has sentences that are really translated in Spanish, Portuguese and Indonesian (names and loanwords are short)', () => {
-    for (const lang of ['es', 'pt', 'id'] as const) {
+  it('has sentences that are really translated in every language but Turkish, which has a stricter test (names and loanwords are short)', () => {
+    for (const lang of OTHERS.filter((l) => l !== 'tr')) {
       const same = EN.filter((k) => {
         const en = rawMessage('en', k) ?? '';
         return en === rawMessage(lang, k) && en.replace(/\{\{[^}]*\}\}/g, '').split(/\s+/).filter((w) => /\p{L}{2}/u.test(w)).length >= 4;
@@ -171,8 +193,10 @@ describe('long English text must not break layouts', () => {
     for (const lang of SUPPORTED_LANGUAGES) {
       for (const key of allMessageKeys(lang).filter((k) => SHORT_NAMESPACES.some((p) => k.startsWith(p)))) {
         const text = rawMessage(lang, key) ?? '';
-        // A full sentence (ends with punctuation) is body text and wraps; only labels are limited.
-        if (!/[.!?]$/.test(text) && text.length > LIMIT) tooLong.push(`${lang} ${key} (${text.length}): ${text}`);
+        // A full sentence (ends with punctuation in English; Thai writes none) is body text and wraps; only labels are limited.
+        // Marks above and below a letter take no room of their own.
+        const length = text.replace(/\p{M}/gu, '').length;
+        if (!/[.!?]$/.test(rawMessage('en', key) ?? text) && !/[.!?]$/.test(text) && length > LIMIT) tooLong.push(`${lang} ${key} (${length}): ${text}`);
       }
     }
     assert.deepEqual(tooLong, []);

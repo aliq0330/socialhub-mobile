@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import Swipeable, { type SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
-import { useTheme } from '@/core/theme';
+import { LeftToRight, ReadingSide, useSide, useTheme } from '@/core/theme';
 
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -61,6 +61,7 @@ function Actions({ actions, side, moved, close }: { actions: readonly SwipeActio
 export function SwipeRow({ left, right, inset = 16, children }: { left: readonly SwipeAction[]; right: readonly SwipeAction[]; inset?: number; children(tap: (act: () => void) => () => void): ReactNode }) {
   const row = useRef<SwipeableMethods>(null);
   const close = () => row.current?.close();
+  const side = useSide();
   const pulledAt = useRef(0);
   const pulled = () => {
     pulledAt.current = Date.now();
@@ -69,6 +70,7 @@ export function SwipeRow({ left, right, inset = 16, children }: { left: readonly
     if (Date.now() - pulledAt.current > AFTER_PULL_MS) act();
   };
   return (
+    <LeftToRight style={{ marginHorizontal: 0 }}>
     <View style={{ marginHorizontal: -inset }}>
       <Swipeable
         ref={row}
@@ -93,8 +95,9 @@ export function SwipeRow({ left, right, inset = 16, children }: { left: readonly
         renderRightActions={(_progress, moved) => <Actions actions={right} side="right" moved={moved} close={close} />}
         childrenContainerStyle={{ paddingHorizontal: inset }}
       >
-        {children(tap)}
+        <ReadingSide side={side} style={{}}>{children(tap)}</ReadingSide>
       </Swipeable>
     </View>
+    </LeftToRight>
   );
 }

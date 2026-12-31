@@ -54,13 +54,13 @@ export function IconButton({ icon, label, onPress, variant = 'outline', size, do
     >
       {busy ? <ActivityIndicator size="small" color={fg} /> : <Icon name={icon} size={20} color={fg} />}
       {count ? (
-        <View style={{ position: 'absolute', right: -2, top: -2, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary }}>
+        <View style={{ position: 'absolute', end: -2, top: -2, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary }}>
           <Text variant="captionStrong" style={{ color: colors.onPrimary, fontSize: 11, lineHeight: 14, fontWeight: '800' }}>
             {count > 99 ? '99+' : count}
           </Text>
         </View>
       ) : dot ? (
-        <View style={{ position: 'absolute', top: 10, right: 11, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary }} />
+        <View style={{ position: 'absolute', top: 10, end: 11, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary }} />
       ) : null}
     </Pressable>
   );

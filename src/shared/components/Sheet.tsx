@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/core/i18n';
 import { NativeUiBoundary } from '@/core/navigation/NativeUiBoundary';
 import { disableNativeUi, useNativeUiActive } from '@/core/navigation/nativeUi';
-import { useTheme } from '@/core/theme';
+import { ReadingSide, useTheme } from '@/core/theme';
 
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
@@ -115,6 +115,7 @@ function DrawnSheet({ visible, title, onClose, children, dim = true, minHeight }
     >
       {/* a Modal is a window of its own: gestures in it need a root of their own (RULES.md C.7) */}
       <GestureHandlerRootView style={{ flex: 1 }}>
+        <ReadingSide>
         {dim ? <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.overlay }, fade]} /> : null}
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
           {/* Behind the sheet, never around it: on iOS a list inside a Pressable that took the touch does not scroll. */}
@@ -145,6 +146,7 @@ function DrawnSheet({ visible, title, onClose, children, dim = true, minHeight }
             </View>
           </Animated.View>
         </KeyboardAvoidingView>
+        </ReadingSide>
       </GestureHandlerRootView>
     </Modal>
   );

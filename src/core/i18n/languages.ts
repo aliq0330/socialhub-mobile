@@ -1,15 +1,24 @@
 /** Languages the app is translated into. Add a language here, then add its folder under `locales/`. */
-export const SUPPORTED_LANGUAGES = ['tr', 'en', 'es', 'pt', 'id'] as const;
+export const SUPPORTED_LANGUAGES = ['tr', 'en', 'es', 'pt', 'fr', 'ru', 'ar', 'hi', 'id', 'vi', 'th'] as const;
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 
 /** Used when the device language is not supported and the user has not chosen one. */
 export const DEFAULT_LANGUAGE: Language = 'tr';
 
 /** Names are written in their own language on purpose, so a user can always find theirs. */
-export const LANGUAGE_NAMES: Record<Language, string> = { tr: 'Türkçe', en: 'English', es: 'Español', pt: 'Português', id: 'Bahasa Indonesia' };
+export const LANGUAGE_NAMES: Record<Language, string> = {
+  tr: 'Türkçe', en: 'English', es: 'Español', pt: 'Português', fr: 'Français', ru: 'Русский', ar: 'العربية', hi: 'हिन्दी', id: 'Bahasa Indonesia', vi: 'Tiếng Việt', th: 'ไทย',
+};
 
-/** `Intl` locale used for dates, numbers and plural rules. Spanish is the neutral one of Latin America, Portuguese the one of Brazil. */
-export const INTL_LOCALES: Record<Language, string> = { tr: 'tr-TR', en: 'en-US', es: 'es-419', pt: 'pt-BR', id: 'id-ID' };
+/** `Intl` locale used for dates, numbers and plural rules. Spanish is the neutral one of Latin America, Portuguese the one of Brazil. Arabic writes its numbers with the digits 0-9, as the games do. */
+export const INTL_LOCALES: Record<Language, string> = {
+  tr: 'tr-TR', en: 'en-US', es: 'es-419', pt: 'pt-BR', fr: 'fr-FR', ru: 'ru-RU', ar: 'ar-u-nu-latn', hi: 'hi-IN', id: 'id-ID', vi: 'vi-VN', th: 'th-TH',
+};
+
+/** Written from right to left: the pages are mirrored (`ReadingSide`). */
+export function isRightToLeft(language: Language): boolean {
+  return language === 'ar';
+}
 
 export function isLanguage(value: unknown): value is Language {
   return typeof value === 'string' && (SUPPORTED_LANGUAGES as readonly string[]).includes(value);

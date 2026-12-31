@@ -3,9 +3,13 @@ import { StatusBar } from 'expo-status-bar';
 import { useContext, useMemo, createContext, type ComponentType, type FunctionComponent, type ReactNode } from 'react';
 import type { TextStyle } from 'react-native';
 
+import { useLanguage } from '@/core/i18n';
+
+import { fontHasLanguage } from './fontLanguages';
 import { GAME_FONTS } from './gameFonts';
 import { LOOK_RADIUS, lookPalette, type GameLook } from './gameLook';
 import { FlatGlassProvider } from './GlassProvider';
+import { LeftToRight } from './ReadingSide';
 import { themes, type Theme } from './theme';
 import { ThemeContext } from './ThemeProvider';
 import type { TypographyVariant } from './tokens';
@@ -32,7 +36,7 @@ export function buildLookTheme(look: GameLook, family: string | null): Theme {
 
 /**
  * Draws everything below it in a game's own look (docs/GAME-LOOKS.md): palette, corners, display typeface, solid (not glass) controls and
- * light status-bar icons (every look has a dark header). Without a look the app theme stays.
+ * light status-bar icons (every look has a dark header). Boards, scores and thumb controls stay left to right in Arabic (`LeftToRight`). Without a look the app theme stays.
  */
 export function GameLookProvider({ look, children }: { look: GameLook | null | undefined; children: ReactNode }) {
   if (!look) return <>{children}</>;
@@ -40,14 +44,17 @@ export function GameLookProvider({ look, children }: { look: GameLook | null | u
 }
 
 function LookScope({ look, children }: { look: GameLook; children: ReactNode }) {
-  const [loaded] = useFonts({ [look.font]: GAME_FONTS[look.font] });
-  const theme = useMemo(() => buildLookTheme(look, loaded ? look.font : null), [look, loaded]);
+  const language = useLanguage();
+  // a typeface without the letters of the language is not used: titles are in the heavy app font then
+  const has = fontHasLanguage(look.font, language);
+  const [loaded] = useFonts(has ? { [look.font]: GAME_FONTS[look.font] } : {});
+  const theme = useMemo(() => buildLookTheme(look, loaded && has ? look.font : null), [look, loaded, has]);
   return (
     <LookContext.Provider value={look}>
       <ThemeContext.Provider value={theme}>
         <FlatGlassProvider>
           <StatusBar style="light" />
-          {children}
+          <LeftToRight>{children}</LeftToRight>
         </FlatGlassProvider>
       </ThemeContext.Provider>
     </LookContext.Provider>

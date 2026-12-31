@@ -1,4 +1,5 @@
 import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
+import { leftToRight } from '@/core/theme';
 import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
 import { CHAT_MESSAGE_CARD_EXTENSION, type ChatMessageCard } from '@/features/chat/public';
 
@@ -36,7 +37,7 @@ export const WorldCreateRoomScreen = withModuleGate(manifest.id, CreateRoomScree
 export const WorldJoinRoomScreen = withModuleGate(manifest.id, JoinRoomScreenBase);
 export const WorldCreditsScreen = withModuleGate(manifest.id, CreditsScreenBase);
 export const WorldCodeJoinScreen = withModuleGate(manifest.id, CodeJoinScreenBase);
-export const WorldScreen = withModuleGate(manifest.id, WorldScreenBase);
+export const WorldScreen = withModuleGate(manifest.id, leftToRight(WorldScreenBase));
 
 // Public API for other modules.
 export { WORLD_LAYOUTS_EXTENSION } from './layouts';

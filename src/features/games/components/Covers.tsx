@@ -77,9 +77,9 @@ export function GameCard({ gameId, title, subtitle, size = 'large', tag, onPress
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <CardPaint tone={tone} radius={small ? 22 : 26} />
         {cover ? (
-          <Image source={cover.picture} accessibilityIgnoresInvertColors style={{ position: 'absolute', right: small ? 4 : 6, top: -pop, width: art, height: art }} />
+          <Image source={cover.picture} accessibilityIgnoresInvertColors style={{ position: 'absolute', end: small ? 4 : 6, top: -pop, width: art, height: art }} />
         ) : (
-          <View style={{ position: 'absolute', right: 16, top: 16 }}>
+          <View style={{ position: 'absolute', end: 16, top: 16 }}>
             <Icon name={ICONS[gameId] ?? 'gamepad'} size={small ? 44 : 60} color={withAlpha(colors.onAccent, 0.9)} />
           </View>
         )}
@@ -100,7 +100,7 @@ export function GameCard({ gameId, title, subtitle, size = 'large', tag, onPress
           </Text>
         </View>
         {tag ? (
-          <View style={{ position: 'absolute', left: 10, top: 10, height: 24, borderRadius: 12, paddingHorizontal: 9, justifyContent: 'center', backgroundColor: colors.primary }}>
+          <View style={{ position: 'absolute', start: 10, top: 10, height: 24, borderRadius: 12, paddingHorizontal: 9, justifyContent: 'center', backgroundColor: colors.primary }}>
             <Text variant="captionStrong" style={{ color: colors.onPrimary, fontSize: 11, lineHeight: 14, fontWeight: '800' }}>{tag}</Text>
           </View>
         ) : null}
@@ -133,7 +133,7 @@ export function CoverHero({ gameId, title, subtitle }: { gameId: string; title: 
   if (look) return <LookBanner title={title} subtitle={subtitle} />;
   return (
     <View style={{ height: 220, borderRadius: 28, justifyContent: 'flex-end', gap: 6, padding: 20, overflow: 'hidden', backgroundColor: cover.color }}>
-      <View style={{ position: 'absolute', right: -10, top: -6, opacity: 0.22 }} pointerEvents="none">
+      <View style={{ position: 'absolute', end: -10, top: -6, opacity: 0.22 }} pointerEvents="none">
         <Icon name={cover.icon} size={180} color={colors.onAccent} />
       </View>
       <Text variant="display" accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit style={{ color: colors.onAccent }}>

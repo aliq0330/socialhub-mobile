@@ -48,7 +48,7 @@ export function ImageTile({ source, height, width, title, subtitle, badge, radiu
         </LinearGradient>
       ) : null}
       {badge ? (
-        <View style={{ position: 'absolute', left: 10, top: 10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: withAlpha(colors.photoShade, 0.72) }}>
+        <View style={{ position: 'absolute', start: 10, top: 10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: withAlpha(colors.photoShade, 0.72) }}>
           <Text variant="captionStrong" style={{ color: colors.onPhoto, fontSize: 11 }}>
             {badge}
           </Text>

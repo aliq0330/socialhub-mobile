@@ -1,0 +1,8 @@
+{
+  "CFBundleDisplayName": "Catpa",
+  "NSPhotoLibraryUsageDescription": "Catpa показывает твои фото, чтобы выбрать фото профиля и обложку и отправлять фото в чат.",
+  "NSMicrophoneUsageDescription": "Catpa использует микрофон, когда ты говоришь с другими игроками в комнате и записываешь голосовое сообщение.",
+  "NSMotionUsageDescription": "Catpa чувствует, как ты держишь телефон, если ты управляешь гоночной машиной, поворачивая его.",
+  "NSCameraUsageDescription": "Catpa использует камеру, когда ты снимаешь фото или видео для публикации или чата.",
+  "NSLocationWhenInUseUsageDescription": "Catpa запрашивает твоё местоположение, только когда ты отправляешь его в чат."
+}

@@ -3,7 +3,7 @@ import { Image, Platform, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { useStyles, useInputSide, useTheme, type Theme } from '@/core/theme';
 import { Icon, IconButton, Notice, Text, useKeyboardOpen, withFont, type TextFieldHandle } from '@/shared/components';
 
 import { MAX_COMMENT_CHARS, validateComment } from '../domain/validation';
@@ -12,7 +12,7 @@ import type { PickedMedia, PostComment } from '../types';
 
 const createStyles = (t: Theme) => ({
   wrap: { paddingHorizontal: 12, paddingTop: 8, gap: 8 },
-  context: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.sm, paddingVertical: t.spacing.xs, borderLeftWidth: 3, borderLeftColor: t.colors.primary, backgroundColor: t.colors.surfaceSecondary, borderRadius: t.radius.sm },
+  context: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.sm, paddingVertical: t.spacing.xs, borderStartWidth: 3, borderStartColor: t.colors.primary, backgroundColor: t.colors.surfaceSecondary, borderRadius: t.radius.sm },
   row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 8 },
   box: { flex: 1, borderRadius: 22, borderWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.surface },
   input: { minHeight: 42, maxHeight: 120, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, color: t.colors.text, fontSize: 15, lineHeight: 20, outlineWidth: 0 },
@@ -35,6 +35,7 @@ export const CommentComposer = forwardRef<TextFieldHandle, CommentComposerProps>
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
+  const inputSide = useInputSide();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardOpen();
   const picker = usePostMediaPicker();
@@ -96,7 +97,7 @@ export const CommentComposer = forwardRef<TextFieldHandle, CommentComposerProps>
         <View style={styles.box}>
           <TextInput
             ref={ref}
-            style={withFont(styles.input)}
+            style={withFont([styles.input, inputSide])}
             value={text}
             onChangeText={setText}
             multiline

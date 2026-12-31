@@ -75,7 +75,7 @@ describe('date, time and number formatting per language', () => {
 
   it('uses the plural forms of each language; millions in Spanish and Portuguese ("many") take the ordinary plural', () => {
     assert.equal(translateIn('es', 'common.time.ago.days', { count: 1 }), 'hace 1 día');
-    for (const lang of ['es', 'pt', 'id'] as const) for (const count of [0, 1, 2, 1_000_000]) assert.doesNotMatch(translateIn(lang, 'common.time.ago.days', { count }), /common\./);
+    for (const lang of ['es', 'pt', 'id', 'fr', 'ru', 'ar', 'hi', 'vi', 'th'] as const) for (const count of [0, 1, 2, 3, 11, 21, 1_000_000]) assert.doesNotMatch(translateIn(lang, 'common.time.ago.days', { count }), /common\./);
   });
 
   it('writes relative times in the language', () => {

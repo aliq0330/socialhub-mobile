@@ -28,7 +28,7 @@ const createStyles = (t: Theme) => ({
 });
 
 /** Style keys that lay out the card's content: they go to the inner view (the children's parent). Everything else sizes the card itself. */
-const CONTENT_KEYS = new Set(['gap', 'rowGap', 'columnGap', 'flexDirection', 'alignItems', 'justifyContent', 'flexWrap', 'alignContent', 'padding', 'paddingHorizontal', 'paddingVertical', 'paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight']);
+const CONTENT_KEYS = new Set(['gap', 'rowGap', 'columnGap', 'flexDirection', 'alignItems', 'justifyContent', 'flexWrap', 'alignContent', 'padding', 'paddingHorizontal', 'paddingVertical', 'paddingTop', 'paddingBottom', 'paddingLeft', 'paddingRight', 'paddingStart', 'paddingEnd']);
 
 function splitStyle(style: StyleProp<ViewStyle>): { outer: ViewStyle; content: ViewStyle } {
   const flat = StyleSheet.flatten(style) ?? {};

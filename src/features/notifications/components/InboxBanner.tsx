@@ -42,13 +42,13 @@ export function InboxBanner({ content, onOpen, onClose }: { content: BannerConte
       <View
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
-        style={{ width: '100%', maxWidth: 520, flexDirection: 'row', alignItems: 'center', gap: 4, paddingRight: 6, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, ...shadow.floating }}
+        style={{ width: '100%', maxWidth: 520, flexDirection: 'row', alignItems: 'center', gap: 4, paddingEnd: 6, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, ...shadow.floating }}
       >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={[content.title, content.text].filter(Boolean).join(', ')}
           onPress={() => onOpen(content.route)}
-          style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 12, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}
+          style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingStart: 12, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}
         >
           {content.leading}
           <View style={{ flex: 1, minWidth: 0 }}>

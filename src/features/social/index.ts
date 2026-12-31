@@ -1,5 +1,6 @@
 import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
 import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
+import { leftToRight } from '@/core/theme';
 import { CHAT_SHARE_CARD_EXTENSION, type ChatShareCard } from '@/features/chat/public';
 
 import { FeedSection } from './components/FeedSection';
@@ -32,7 +33,7 @@ export const socialModule: FeatureModule = {
 
 export const CreateScreen = withModuleGate(manifest.id, CreateScreenBase);
 export const PostDetailScreen = withModuleGate(manifest.id, PostDetailScreenBase);
-export const PostMediaScreen = withModuleGate(manifest.id, PostMediaScreenBase);
+export const PostMediaScreen = withModuleGate(manifest.id, leftToRight(PostMediaScreenBase));
 export const ComposePostScreen = withModuleGate(manifest.id, ComposePostScreenBase);
 export const TagScreen = withModuleGate(manifest.id, TagScreenBase);
 export const CommunityPostsScreen = withModuleGate(manifest.id, CommunityPostsScreenBase);

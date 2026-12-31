@@ -33,10 +33,10 @@ function Preview({ look, width }: { look: ChatLook; width: number }) {
   return (
     <View style={{ height: PREVIEW, borderRadius: radius.xl, overflow: 'hidden', padding: 14, gap: 8, justifyContent: 'center' }}>
       <ChatWall look={look} width={width} height={PREVIEW} zoom={0.8} />
-      <View style={{ alignSelf: 'flex-start', maxWidth: '80%', paddingHorizontal: 15, paddingVertical: 11, borderRadius: 22, borderBottomLeftRadius: 6, backgroundColor: colors.surface }}>
+      <View style={{ alignSelf: 'flex-start', maxWidth: '80%', paddingHorizontal: 15, paddingVertical: 11, borderRadius: 22, borderBottomStartRadius: 6, backgroundColor: colors.surface }}>
         <Text variant="body">{t('messages.look.sampleTheirs')}</Text>
       </View>
-      <View style={{ alignSelf: 'flex-end', maxWidth: '80%', paddingHorizontal: 15, paddingVertical: 11, borderRadius: 22, borderBottomRightRadius: 6, backgroundColor: colors.primary }}>
+      <View style={{ alignSelf: 'flex-end', maxWidth: '80%', paddingHorizontal: 15, paddingVertical: 11, borderRadius: 22, borderBottomEndRadius: 6, backgroundColor: colors.primary }}>
         <Text variant="body" tone="onPrimary">{t('messages.look.sampleMine')}</Text>
       </View>
     </View>

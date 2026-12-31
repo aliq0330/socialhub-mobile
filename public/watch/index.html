@@ -13,7 +13,7 @@
 <div id="p"></div>
 <script>
 (function () {
-  var lang = (/[?&]lang=(tr|en|es|pt|id)\b/.exec(location.search) || [])[1] || 'tr';
+  var lang = (/[?&]lang=(tr|en|es|pt|fr|ru|ar|hi|id|vi|th)\b/.exec(location.search) || [])[1] || 'tr';
   // the app draws its own buttons under the player; an older app does not ask for that and keeps YouTube's
   var own = /[?&]controls=0/.test(location.search), muted = false;
   var player = null, ready = false, wanted = null;

@@ -43,7 +43,7 @@ export function NotificationRow({ notification: n, onPress, onLongPress, actions
         </View>
         {n.readAt === null ? <View accessibilityLabel={t('messages.notifications.groupNew')} style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary }} /> : null}
       </Pressable>
-      {actions ? <View style={{ flexDirection: 'row', gap: 8, paddingLeft: 58, paddingBottom: 10 }}>{actions}</View> : null}
+      {actions ? <View style={{ flexDirection: 'row', gap: 8, paddingStart: 58, paddingBottom: 10 }}>{actions}</View> : null}
     </View>
   );
 }

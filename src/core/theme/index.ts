@@ -9,3 +9,5 @@ export { GLASS_INTENSITIES, GLASS_SETTINGS, glassSpec, liteGlass, resolveGlassMo
 export { layout, radius, spacing, typography, type TypographyVariant } from './tokens';
 export { fontFamilyFor, FONT_BOLD, FONT_EXTRABOLD, FONT_REGULAR, FONT_SEMIBOLD } from './fontFamily';
 export { useAppFonts } from './fonts';
+export { fontHasLanguage, leastLine, plainSpacing } from './fontLanguages';
+export { LeftToRight, leftToRight, ReadingRoot, ReadingSide, useInputSide, useSide, type Side } from './ReadingSide';

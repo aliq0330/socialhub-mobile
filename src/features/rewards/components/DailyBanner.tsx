@@ -31,8 +31,8 @@ export function DailyBanner() {
               <LinearGradient colors={[withAlpha(colors.onAccent, 0.4), withAlpha(colors.onAccent, 0)]} style={{ height: 26 }} />
             </LinearGradient>
           </View>
-          <Image source={ART.chest} accessibilityIgnoresInvertColors style={{ position: 'absolute', right: 10, top: -4, width: 122, height: 122 }} />
-          <View style={{ position: 'absolute', left: 18, right: 134, top: 14, bottom: 7, justifyContent: 'center' }}>
+          <Image source={ART.chest} accessibilityIgnoresInvertColors style={{ position: 'absolute', end: 10, top: -4, width: 122, height: 122 }} />
+          <View style={{ position: 'absolute', start: 18, end: 134, top: 14, bottom: 7, justifyContent: 'center' }}>
             <Text variant="heading" numberOfLines={2} adjustsFontSizeToFit style={{ color: colors.onMedal, fontWeight: '800' }}>{t('rewards.login.ready')}</Text>
             <Text variant="captionStrong" style={{ color: colors.onMedal, marginTop: 2 }}>{line}</Text>
           </View>
