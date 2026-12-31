@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = sys.argv[1] if len(sys.argv) > 1 else "pl"
 PARTS = sys.argv[2:] or ["rooms", "tables", "club", "cinema", "youtube", "wedding"]
 PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
-NEW = ["20270215000000_open_rooms.sql", "20270216000000_places.sql", "20270217000000_weddings.sql", "20270218000000_cinema_youtube.sql", "20270219000000_cafe_tables.sql", "20270301000000_wedding_steps.sql"]
+NEW = ["20270215000000_open_rooms.sql", "20270216000000_places.sql", "20270217000000_weddings.sql", "20270218000000_cinema_youtube.sql", "20270219000000_cafe_tables.sql", "20270301000000_wedding_steps.sql", "20270314000000_month_end_anniversary.sql"]
 passed = failed = 0
 
 
@@ -586,8 +586,11 @@ if "wedding" in PARTS:
     x, err = do(cem, "gift", "'gift_gold'", f"'{g}'", "40"); do(cem, "gift", "'gift_gold'", f"'{g}'", "40")
     check("a gift is paid once and shown", x and x["gifts"][0]["item"] == "gift_gold" and len(now()["gifts"]) == 1 and balance(cem) == before - 40, (err, balance(cem)))
     refused("the couple cannot plan a second wedding", "already_couple", f"select public.wedding_plan(now(), '{cem}', '{dila}', 'invite', '{{}}', '{uuid.uuid4()}', 200)", ali)
-    run(f"update public.couples set married_at = now() - interval '1 month' where status = 'married'"); home(ali)
-    check("the monthly anniversary is remembered", one(f"select params ->> 'months' from public.notification_events where user_id = '{ali}' and type = 'wedding_anniversary'") == "1")
+    run(f"update public.couples set married_at = now() - interval '1 year' * 4 where status = 'married'"); home(ali)
+    check("the monthly anniversary is remembered", one(f"select params ->> 'months' from public.notification_events where user_id = '{ali}' and type = 'wedding_anniversary'") == "48")
+    for married, today, months in (("2026-10-31", "2026-11-30", 1), ("2026-10-31", "2026-12-31", 2), ("2026-11-30", "2026-12-31", 0), ("2026-11-30", "2026-12-30", 1), ("2027-01-31", "2027-02-28", 1), ("2027-01-29", "2028-02-29", 13), ("2026-12-15", "2026-12-15", 0), ("2026-12-15", "2027-01-14", 0), ("2026-12-15", "2027-12-15", 12)):
+        got = one(f"select public._anniversary_months('{married}', '{today}')")
+        check(f"married {married}, on {today}: {months} months", got == str(months), got)
 
     print("== the end")
     before = balance(ali)
