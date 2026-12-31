@@ -14,6 +14,9 @@ import { useDesk } from './talk/desk';
 const createStyles = (t: Theme) => ({
   bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingHorizontal: 12, paddingBottom: 8 },
   words: { flex: 1, minWidth: 0 },
+  // The title and two lines under it: a hint that comes, goes or needs a second line must not push the picture below (docs/GAME-KIT.md).
+  steady: { minHeight: 61, justifyContent: 'center' as const },
+  steadyBig: { minHeight: 64 },
   floating: { flexGrow: 0, flexShrink: 1, flexBasis: 'auto' as const, minHeight: 44, justifyContent: 'center' as const, paddingHorizontal: 14, paddingVertical: 4, borderRadius: 22, backgroundColor: withAlpha(t.colors.background, 0.7) },
   title: { color: t.colors.text },
   side: { paddingHorizontal: 10, paddingBottom: 6, gap: 4 },
@@ -33,7 +36,7 @@ export function MatchTop({ title, line, clock, onLeave, onSettings, big, side, f
   const small = !side && desk !== null && (desk.scores || desk.chat);
   const close = <StageClose onLeave={onLeave} color={colors.text} background={withAlpha(colors.surfaceRaised, 0.85)} />;
   const words = (
-    <View style={side ? null : [styles.words, float && styles.floating]} accessibilityLiveRegion="polite">
+    <View style={side ? null : [styles.words, float ? styles.floating : line !== undefined && styles.steady, !float && line !== undefined && big && styles.steadyBig]} accessibilityLiveRegion="polite">
       <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.title, big ? { fontSize: 22, lineHeight: 28 } : null]}>{title}</Text>
       {line ? <Text variant="caption" tone="secondary" numberOfLines={2} style={big ? { fontSize: 14, lineHeight: 18 } : null}>{line}</Text> : null}
     </View>

@@ -26,7 +26,7 @@ export interface TableLayout {
   pile: Rect;
   /** Narrow strip for the pairs laid by players who opened with pairs. */
   pairs: Rect;
-  /** Column of action buttons on my turn (101: Seri Aç, Çift Aç, Geri Topla, Taşları İşle). */
+  /** Column of action buttons (101: Seri Aç, Çift Aç, Geri Topla, Taşları İşle). */
   actions: Rect;
   /** The number pill above the rack: sum of the groups arranged in the rack (before opening) or of the tiles left (after). */
   pill: Rect;
@@ -60,7 +60,7 @@ export function tableLayout(width: number, height: number, insets: Insets, withA
   const usable = right - left;
   const sideW = clamp(Math.round(usable * 0.06), 40, 58);
   const infoW = clamp(Math.round(usable * 0.09), 60, 76);
-  // the action column only exists on my turn in 101; otherwise its room goes to the felt
+  // the action column only exists in 101, the whole match: nothing on the table may move when the turn changes
   const actW = withActions ? clamp(Math.round(usable * 0.1), 64, 96) : 0;
   const gap = 4;
   const rackW = metrics.rackW + 28;

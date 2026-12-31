@@ -58,7 +58,7 @@ function Pop({ tileKey, children }: { tileKey: number | string; children: React.
 
 interface Confirm { title: string; body: string; go: string; run: () => void }
 
-/** The landscape Okey table: felt in two halves, four seats with the corner ground slots, indicator and draw pile, melds and the pairs strip, the rack with its buttons, and (101, my turn) the action column and the turn clock. */
+/** The landscape Okey table: felt in two halves, four seats with the corner ground slots, indicator and draw pile, melds and the pairs strip, the rack with its buttons, (101) the action column and, on my turn, the turn clock. */
 export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSeat }: Props) {
   const t = useT();
   const { width, height } = useWindowDimensions();
@@ -69,8 +69,8 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [scoreOpen, setScoreOpen] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
-  // the action column (101, my turn) is the only thing that needs the room right of the pairs strip: on other turns the felt takes it
-  const actionCol = !state.watching && view.config.mode === 'e101' && view.turn === view.seat && view.status === 'playing';
+  // 101: the room of the action column stays the whole match, or the felt would get narrower and wider again with every turn
+  const actionCol = !state.watching && view.config.mode === 'e101';
   const L = useMemo(() => tableLayout(width, height, insets, actionCol), [width, height, insets, actionCol]);
   const clockOn = state.turnEndsAt > 0;
   const now = useNow(true, clockOn ? 250 : 1000);
@@ -193,7 +193,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
     setSelected(null);
   };
 
-  const showActions = is101 && mine;
+  const showActions = actionCol && view.status === 'playing';
   const islek = acting ? islekTiles(view) : undefined;
   const canAdd = acting && selected !== null && opened && !byPairs && is101;
   // where the selected tile fits (assisted tables only): the empty cell at the end of each meld it can join
@@ -387,7 +387,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
         </View>
       ) : null}
 
-      {/* 101: the action column on my turn */}
+      {/* 101: the action column; dimmed while others play */}
       {showActions ? (
         <View style={[abs(L.actions), styles.actions101]} pointerEvents="box-none">
           <ActionButton label={t('okey.action.openSeries')} icon="albums-outline" enabled={acting && !byPairs} onPress={attemptSeries} />

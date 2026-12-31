@@ -14,6 +14,7 @@ import { fitScale, tooEarly } from '../../../kit/stage/pace';
 import { plainScene } from '../../../kit/stage/plain';
 import { planName, planOf, shareOf } from '../../../kit/stage/plan';
 import { createRelief, easedShare } from '../../../kit/stage/relief';
+import { SETTLE_MS } from '../../../kit/stage/settle';
 import { useOptionsRead, usePictureOptions } from '../../../kit/useGameOptions';
 import { loadTableAssets } from '../render3d/assets.ts';
 import { introTime } from '../render3d/intro.ts';
@@ -76,6 +77,8 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
   useEffect(() => { reduceRef.current = reduce; }, [reduce]);
   const loop = useRef<number | null>(null);
   const introStart = useRef<number | null>(null);
+  /** Until when pictures follow one another although nothing moves: the view has just taken another size (`kit/stage/settle.ts`). */
+  const settling = useRef(0);
 
   /** One picture: the switch animation's next step, moving tiles and the camera where they are now. Touch targets once all is still. */
   const paint = useCallback((fresh: boolean): boolean => {
@@ -129,7 +132,7 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
       // Slow while things move: a softer picture, never a slower game. A player's own resolution is left alone.
       const eased = surface.current.options.resolution === 'auto' ? p.relief.frame(ms, p.waited) : null;
       if (eased) setEased(easedShare(eased.picture, surface.current.fit));
-      if (more) loop.current = requestAnimationFrame(step);
+      if (more || performance.now() < settling.current) loop.current = requestAnimationFrame(step);
     };
     loop.current = requestAnimationFrame(step);
   }, [paint]);
@@ -137,12 +140,16 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
   const draw = useCallback(() => { if (paint(true)) kick(); }, [paint, kick]);
 
   useEffect(() => {
-    if (!ready) return undefined;
+    if (!ready) return;
     draw();
-    // the drawing buffer follows a size change a moment later: draw again then
-    const h = setTimeout(draw, 80);
-    return () => clearTimeout(h);
-  }, [ready, model, frame, scale, size, draw]);
+  }, [ready, model, frame, draw]);
+
+  // the drawing buffer follows a size change a moment later: pictures one after another until it has
+  useEffect(() => {
+    if (!ready) return;
+    settling.current = performance.now() + SETTLE_MS;
+    kick();
+  }, [ready, frame, scale, size, kick]);
 
   // the 2D -> 3D switch animation (render3d/intro.ts) starts once the first picture is drawn; tiles do not fly meanwhile
   useEffect(() => {

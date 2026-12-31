@@ -25,6 +25,9 @@
 - **Everybody is a person at every quality** (`stage/crewLooks.ts`): on an old phone figures further away are thinned more and the computer's players share four looks, nobody stays a stand-in.
 - **`usePlayback(log, ...)`**: events of the match are played one after another; a result is not shown before its animation.
 - **`MatchTop`, `Seats`, `TimeRing`, `Pop`**: the top row, the players, the clock, and short calls.
+- **The picture never changes its size during a match (2026-12-31).** What comes and goes around a `Stage3D` (dice, a question, buttons, a hint of two lines) has a place of a
+  fixed height; `MatchTop` keeps room for two lines under the title. A new size is a new drawing surface: on Android the first picture after it still lands on the old one, shifted and
+  cut, so `Stage3D` and Okey's `Table3D` go on drawing for `SETTLE_MS` (`stage/settle.ts`) after every change of size or sharpness instead of stopping after one or two pictures.
 - **`stage/Stage3D`**: owns the GL context, the frame loop, touches and picture quality. It draws **only while something moves**; quality and resolution follow the phone
   (`docs/GAME-PERFORMANCE.md`): materials, pixels and detail are chosen before the match, small steps while playing. `stage/` also has the light, contact shadows (no shadow maps), camera (`orbit`, `frame`),
   dice and confetti.
