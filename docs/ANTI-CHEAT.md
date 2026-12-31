@@ -16,7 +16,7 @@ Kural: hilenin işe yaramaması. Sunucu karar verir, telefon yalnız ister. Fark
 | Ne | Nerede |
 | --- | --- |
 | Saçma hamle, yabancı, arayı uzatma, ayrılma, gizli bilgi, uyuyarak kazanma: 27 oyunun hepsine aynı saldırılar; oyuna özel hileler | `src/features/games/referee/__tests__/cheat.test.ts` (`npm test`; `TABLE_GAMES` listesindeki her oyuna kendiliğinden uygulanır) |
-| Yalan söyleyen telefonlar gerçek Worker, Postgres ve hakemle: uydurma mesaj, veritabanı kapıları, aynı hamle iki kez, hattı çekmek, hiç oynamamak, hep birlikte kopmak | `node tools/games/cheat-tables.mjs <veritabanı> [1/3]` (üç parça aynı anda çalışabilir) |
+| Yalan söyleyen telefonlar gerçek Worker, Postgres ve hakemle: uydurma mesaj, veritabanı kapıları, aynı hamle iki kez, hattı çekmek, hiç oynamamak, internetin gidip gelmesi (beş kısa, bir uzun), hep birlikte kopmak | `node tools/games/cheat-tables.mjs <veritabanı> [1/3]` (üç parça aynı anda çalışabilir) |
 | Maç sonucu, ağır çekim, erken "bitirdim", başkasının arabası: önce açık hali, sonra kapalı hali | `supabase/verification/local_table_cheats.py`, `tools/games/race-live.mjs` |
 | Yarış kaydına azar azar eklenen değerler | `games/racing/engine/__tests__/verify.test.ts` |
 
@@ -61,6 +61,7 @@ Yeni bir arena oyunu `cheat.test.ts` listesine yazılmazsa `npm test` kırmızı
 - İki arkadaş telefonla konuşabilir; Körebe izleyicisi beş saniye geriden her şeyi görür.
 - Maçta giyilen mağaza görünümü (kafa, forma, iz) telefonun sözüdür: satın alınmamış bir görünüm giyilebilir, oyuna etkisi yoktur.
 - Anlaşmalı oyun (bilerek yenilmek) engellenemez; aynı kişilerle 10 maçtan sonra jeton yarıya, 20'den sonra sıfıra iner; arkadaş odaları günde 5 maç jeton verir ve sıralamaya girmez (`GAME-STATS.md`); `given_away` ve `arranged` gösterir.
+- **Yarışın bitiş anında internet yoksa** telefon sonucu yaklaşık yarım dakika kendiliğinden yeniden yollar; sunucu 10 sn + yüzde 5'ten geç geleni yine de reddeder, çünkü ağır çekimden ayırt edemez.
 - **Kopma payı:** 30 saniyelik kopma payı içinde biten maçta kopan kişi oynamış sayılır (kötü internet için).
 - **Hep aynı sonucu veren fizik:** Bilardo, Bowling, Mini Golf, Basket Atışı'nda aynı atış hep aynı sonucu verir; bir program kusursuz atışı bulup tekrarlayabilir. Sunucu atışın kurallara uyduğunu bilir, insan eli olup olmadığını bilemez. Yarışlarda da program kusursuz bir tur yapabilir.
 - **Rüzgâr Kuryeleri tek başına:** yolun numarasını telefon seçer; kolay yolu arayıp bulan listede öne geçer (hesaplanan fark 1,5 saniye kadar).

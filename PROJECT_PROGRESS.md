@@ -2807,6 +2807,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 **Durum: REVIEW** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, `WEB_TESTED` (yerel); `DEVICE_TESTED` değil. Kılavuz: `docs/ANTI-CHEAT.md`, kural RULES.md J.24.
 - **Yöntem:** 27 masa oyununun hepsine aynı saldırılar (`referee/__tests__/cheat.test.ts`), gerçek Worker ve Postgres'te yalan söyleyen telefonlar (`tools/games/cheat-tables.mjs`), yarışlar ve maç sonu veritabanında önce açık sonra kapalı haliyle (`local_table_cheats.py`). Aynı saldırılar eski kodda da çalıştırıldı: açıklar gerçek.
 - **En önemlileri:** bilgisayar kopan ya da uyuyan kişi adına kazanıyordu; Rüzgâr Kuryeleri'nde ağır çekim denetimi yoktu; Racing'de bitiş işareti erken yollanabiliyor ve sahip olunmayan arabayla yarışılabiliyordu; Çiz ve Tahmin Et ve Yasak Kelime'de kelime listesi programla denenebiliyordu. Tam liste belgede.
+- **İnternet gidip gelirse** (sahibin sorusu): 27 masa oyununda `flapping`, on arena oyununda üç kopma denendi; yer geri alınıyor, saat uzamıyor, maç bitiyor. Yarışlarda bitiş anında kopan telefon artık sonucu yarım dakika kendiliğinden yolluyor (önce 2-3 saniye).
 - **Hâlâ mümkün olanlar** aynı belgede.
 - **Eskimiş denemeler güncellendi:** `table-live.mjs` (kopma süresi yeni sınırdan kısa olmalı; Hafıza yerine Bil Bakalım, çünkü kısa maç şansa kalıyordu, `main`'de de), `race-live.mjs` (herkeste olan araba).
 

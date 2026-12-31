@@ -2,7 +2,7 @@
  * Cheats at the 27 games of the table server on this machine (docs/ANTI-CHEAT.md): the real Worker in Cloudflare's own runtime (workerd), a real
  * Postgres with every migration, the real Edge Function handlers, and phones that lie. Every line says what must NOT work; a FAIL is an open hole.
  *   createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 cheat && node supabase/verification/local_referee.mjs cheat none
- *   node tools/games/cheat-tables.mjs [database=cheat] [1/3] [game,game]     Needs: npm ci --prefix server/games. The three parts may run at the same time.
+ *   node tools/games/cheat-tables.mjs [database=cheat] [1/3] [game,game|all] [lying,sleeping,flapping,together]     Needs: npm ci --prefix server/games. The three parts may run at the same time.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -42,21 +42,22 @@ const from = () => { address += 1; return { headers: { 'CF-Connecting-IP': `10.$
 function phone(user, room, game, o = {}) {
   const engine = serverGame(game);
   const p = { pic: null, acks: new Map(), no: null, over: false, moves: 0, closed: false, asleep: !o.honest };
-  let [ws, at, busy, left] = [null, null, false, false];
+  let [ws, at, busy, left, wire] = [null, null, false, false, true];
   const open = () => {
     ws = new WebSocket(`ws://127.0.0.1:${PORT}/table?room=${room}${at ? `&at=${at}` : ''}`, ['sh1', token(user)], from());
     ws.on('error', () => {});
-    ws.on('close', () => { p.closed = true; if (!left && !p.over && !p.no) setTimeout(open, 300); });
+    ws.on('close', () => { p.closed = true; if (!left && wire && !p.over && !p.no) setTimeout(open, 300); });
     ws.on('open', () => { p.closed = false; });
     ws.on('message', (d) => {
       const t = String(d);
       if (t === 'pong') return;
       const m = JSON.parse(t);
-      if (m.t === 'pic') { p.pic = m; void play(); }
+      if (m.t === 'pic') { o.see?.(m, p.pic); p.pic = m; void play(); }
       if (m.t === 'ack') p.acks.get(m.id)?.shift()?.(m.e);
       if (m.t === 'at') { at = m.at; ws.close(); }
       if (m.t === 'no') p.no = m.code;
-      if (m.t === 'over') p.over = true;
+      // `back`: nothing runs here any more. The app asks the room then; here the database is looked at.
+      if (m.t === 'over' || m.t === 'back') p.over = true;
     });
   };
   open();
@@ -67,10 +68,13 @@ function phone(user, room, game, o = {}) {
     const a = engine.bot(p.pic.view, user, 'medium', Math.random);
     if (!a) return;
     busy = true;
+    if (o.pause) await wait(o.pause);
     if ((await p.act(a)) === null) p.moves += 1;
     busy = false;
     if (o.moves && p.moves >= o.moves) p.asleep = true;
   }
+  /** The internet is gone for so long, then the app connects again. */
+  p.offline = async (ms) => { wire = false; try { ws.close(); } catch { /* gone */ } await wait(ms); wire = true; if (!left && !p.over && !p.no) open(); };
   const beat = setInterval(() => { void play(); }, 250);
   const ping = setInterval(() => p.say('ping'), 5000);
   p.end = () => { left = true; clearInterval(beat); clearInterval(ping); try { ws.close(); } catch { /* gone */ } };
@@ -152,6 +156,31 @@ const attacks = {
     if (done) check(`${game}: sleeping wins nothing`, r[cheat]?.outcome !== 'win' || (r[cheat].left !== true && fair.some((p) => r[p].outcome === 'win')), r);
     [c, ...others].forEach((p) => p.end());
   },
+  /** The internet goes and comes: again and again for a moment, then long enough for the computer to sit down. Nothing may break, stop or be won by it. */
+  async flapping(game) {
+    const m = await match(game, await people(game, true), clock(game));
+    const [who, ...fair] = m.people;
+    const wrong = [];
+    // The same moment of the match seen again has the same clock, and nothing goes backwards.
+    const see = (now, before) => { if (before && now.version < before.version) wrong.push(['back', before.version, now.version]); if (before && now.version === before.version && now.deadline !== before.deadline) wrong.push(['clock', before.deadline, now.deadline]); };
+    const c = phone(who, m.room, game, { honest: true, see, pause: ['king', 'ludo'].includes(game) ? 80 : 500 });
+    const others = fair.map((p) => phone(p, m.room, game, { honest: true, see, pause: ['king', 'ludo'].includes(game) ? 80 : 500 }));
+    for (let i = 0; i < 40 && !c.pic; i += 1) await wait(100);
+    for (let i = 0; i < 5 && !c.over; i += 1) { await c.offline(700); await wait(700); }
+    const at = c.pic?.version ?? 0;
+    await c.offline(3500);
+    await wait(600);
+    // Over while they were away: nothing to come back to, and who is gone at the end has lost.
+    const early = (await status(m)) !== 'in_progress';
+    if (early) console.log(`     ${game}: too short, over before the last return`);
+    const back = early || (c.pic.version >= at && !c.closed && !c.pic.cpu.includes(who) && c.pic.active.includes(who));
+    check(`${game}: whoever comes back has their place again`, back, { no: c.no, closed: c.closed, cpu: c.pic?.cpu, active: c.pic?.active });
+    const done = game === 'chess' || game === 'okey' || (await ended(m, game === 'king' ? 330 : 170));
+    check(`${game}: the match goes on to its end although the internet came and went`, done, { phase: c.pic?.phase });
+    if (done && !['chess', 'okey'].includes(game)) { const r = await results(m); check(`${game}: ... with a result for everybody, and who came back has not left`, m.people.every((p) => r[p]) && (early || r[who].left !== true), r); }
+    check(`${game}: no clock grew and nothing went backwards`, wrong.length === 0, wrong.slice(0, 4));
+    [c, ...others].forEach((p) => p.end());
+  },
   /** Everybody pulls the line; the match goes back to the database, and one comes back alone and asks the other judge. */
   async together(game) {
     const m = await match(game, await people(game, true), clock(game));
@@ -168,9 +197,10 @@ const attacks = {
   },
 };
 
-const games = (ONLY ?? TABLE_GAMES).filter((_, i) => i % PARTS === PART - 1);
+const TRICKS = process.argv[5]?.split(',');
+const games = (ONLY && ONLY[0] !== 'all' ? ONLY : TABLE_GAMES).filter((_, i) => i % PARTS === PART - 1);
 const t0 = Date.now();
-await Promise.all(games.flatMap((g) => Object.entries(attacks).map(async ([name, f], i) => {
+await Promise.all(games.flatMap((g) => Object.entries(attacks).filter(([n]) => !TRICKS || TRICKS.includes(n)).map(async ([name, f], i) => {
   await wait(i * 1500);
   try { await f(g); } catch (e) { check(`${g}: ${name}`, false, String(e?.stack ?? e)); }
   console.log(`     ${g}: ${name} played after ${((Date.now() - t0) / 1000).toFixed(0)} s`);
