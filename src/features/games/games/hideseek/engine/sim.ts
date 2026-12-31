@@ -1,5 +1,6 @@
 import type { ArenaSettings, BotLevel, Input } from '../../../kit/arena/types.ts';
 import { draw } from '../../../kit/arena/types.ts';
+import { hasQuit, isPerson, noteQuit, type Quits } from '../../../kit/arena/party.ts';
 import type { PartySim } from '../../../kit/arena/party.ts';
 import { clamp, cos, heading, length, sin } from '../../../kit/physics/num.ts';
 
@@ -66,7 +67,7 @@ interface Person extends Man {
   look: number; safe: number; awake: number;
   girl: 0 | 1;
   /** Over the whole match. */
-  found: number; caught: number; stuns: number; life: number; lived: number; was: number;
+  found: number; caught: number; /** Between people only. */ manfound: number; mancaught: number; stuns: number; life: number; lived: number; was: number;
 }
 /** A thing somebody may see: number, kind, place and direction. */
 export type Seen = readonly [id: number, kind: number, x: number, z: number, r: number];
@@ -74,7 +75,7 @@ export type Seen = readonly [id: number, kind: number, x: number, z: number, r: 
 export type Happened = readonly [k: number, kind: string, seat: number, x: number, z: number, n: number];
 export type Phase = 'meet' | 'hide' | 'seek' | 'swap' | 'end' | 'over';
 
-export interface State {
+export interface State extends Quits {
   k: number; rng: number;
   ph: Phase;
   /** Steps left of the phase. */
@@ -276,9 +277,9 @@ function setOut(s: State): void {
     s.things.push([freshId(s), kind, Math.round(p.x * 1000) / 1000, Math.round(p.z * 1000) / 1000, Math.round(((spot.r + (draw(s) - 0.5) * 16) / 180) * 3141.59) / 1000]);
   }
   let [h, q] = [0, 0];
-  for (const p of s.men) {
+  for (const [i, p] of s.men.entries()) {
     const [x, z] = p.side === 1 ? SEEK_FROM[q++]! : [HIDE_FROM.x + (h % 2 === 0 ? -0.6 : 0.6), HIDE_FROM.z + (h++ < 2 ? -0.45 : 0.6)];
-    Object.assign(p, { x, z, vx: 0, vz: 0, r: p.side === 1 ? 0 : 3.1416, a: p.side === 1 ? 0 : 3.1416, m: 0, form: -1, id: 0, dead: 0, stun: 0, flee: 0, swing: 0, cm: 0, cs: 0, cr: 0, turns: 0, strikes: 0, look: 0, safe: 0, awake: 0, life: 0 });
+    Object.assign(p, { x, z, vx: 0, vz: 0, r: p.side === 1 ? 0 : 3.1416, a: p.side === 1 ? 0 : 3.1416, m: 0, form: -1, id: 0, dead: hasQuit(s, i) ? 1 : 0, stun: 0, flee: 0, swing: 0, cm: 0, cs: 0, cr: 0, turns: 0, strikes: 0, look: 0, safe: 0, awake: 0, life: 0 });
     settle(p, BODY);
   }
 }
@@ -286,7 +287,7 @@ function setOut(s: State): void {
 /** Who is out helps the friends: a real thing near a seeker, and near no friend, makes a noise. */
 function rattle(s: State, i: number): void {
   const p = s.men[i]!;
-  const hunters = s.men.filter((q) => q.side === 1);
+  const hunters = s.men.filter((q) => q.side === 1 && q.dead === 0);
   const free = s.things.filter((t) => alive(s).every((q) => length(q.x - t[2], q.z - t[3]) > 4) && hunters.some((q) => { const d = length(q.x - t[2], q.z - t[3]); return d > 2 && d < 9; }));
   if (free.length === 0) return;
   const t = free[Math.floor(draw(s) * free.length)]!;
@@ -306,6 +307,7 @@ function tourOf(s: State, seat: number): number {
 function press(s: State, i: number, was: number, b: number): void {
   const p = s.men[i]!;
   const hit = (n: number): boolean => (b & n) !== 0 && (was & n) === 0;
+  if (hasQuit(s, i)) return;
   if (p.dead) { if (p.side === 0 && s.ph === 'seek' && p.cm === 0 && hit(BTN.main)) rattle(s, i); return; }
   if (p.stun > 0) return;
   if (hit(BTN.radar) && s.radar && s.ph === 'seek' && p.cr === 0) { p.cr = TIME.radar; p.look = TIME.look; say(s, 'radar', i, p.x, p.z, 0, i); }
@@ -321,7 +323,7 @@ function press(s: State, i: number, was: number, b: number): void {
       }
     }
     if (hit(BTN.strike) && p.cs === 0 && s.ph === 'seek') {
-      const near = s.men.filter((q) => q.side === 1 && q.awake === 0 && q.stun === 0 && length(q.x - p.x, q.z - p.z) < REACH.strike && clear(p.x, p.z, q.x, q.z));
+      const near = s.men.filter((q) => q.side === 1 && q.dead === 0 && q.awake === 0 && q.stun === 0 && length(q.x - p.x, q.z - p.z) < REACH.strike && clear(p.x, p.z, q.x, q.z));
       if (near.length > 0) {
         p.strikes += 1; p.cs = p.strikes * TIME.strike; p.stuns += near.length;
         if (p.form >= 0) { p.form = -1; p.id = 0; }
@@ -343,6 +345,7 @@ function press(s: State, i: number, was: number, b: number): void {
     const q = s.men[at.seat]!;
     q.dead = 1; q.vx = 0; q.vz = 0; q.m = 0; q.look = 0;
     p.caught += 1;
+    if (isPerson(s, i) && isPerson(s, at.seat)) p.mancaught += 1;
     say(s, 'caught', at.seat, q.x, q.z, i);
     return;
   }
@@ -354,7 +357,14 @@ function press(s: State, i: number, was: number, b: number): void {
   // away from the hand that touched
   q.r = heading(q.x - p.x, q.z - p.z);
   p.found += 1;
+  if (isPerson(s, i) && isPerson(s, n)) p.manfound += 1;
   say(s, 'found', n, q.x, q.z, i);
+}
+
+/** Somebody leaves the match: out for this half and the next. */
+function quit(s: State, seat: number): void {
+  noteQuit(s, seat);
+  Object.assign(s.men[seat]!, { dead: 1, form: -1, id: 0, vx: 0, vz: 0, m: 0, look: 0, swing: 0 });
 }
 
 function close(s: State, won: 0 | 1): void {
@@ -416,7 +426,7 @@ const REST: Input = [0, 0, 0];
 
 export function create(settings: ArenaSettings, seats: number, seed: number, people = 1): State {
   const s: State = {
-    k: 0, rng: seed >>> 0, ph: 'meet', t: TIME.meet, hide: T(clamp(Number(settings.hide) || 25, 10, 60)), seek: T(clamp(Number(settings.minutes) || 3, 1, 6) * 60), half: 1, halves: Number(settings.halves) === 2 ? 2 : 1,
+    people, k: 0, rng: seed >>> 0, ph: 'meet', t: TIME.meet, hide: T(clamp(Number(settings.hide) || 25, 10, 60)), seek: T(clamp(Number(settings.minutes) || 3, 1, 6) * 60), half: 1, halves: Number(settings.halves) === 2 ? 2 : 1,
     full: FULL[String(settings.things)] ?? FULL.normal!, radar: settings.radar === 'off' ? 0 : 1, men: [], things: [], spots: [], ids: [], sheet: [], won: [], ev: [],
   };
   // two groups: each stays together, and chance says who hides first
@@ -427,7 +437,7 @@ export function create(settings: ArenaSettings, seats: number, seed: number, peo
   const wish = settings.wish === 'hide' ? 0 : settings.wish === 'seek' ? 1 : -1;
   if (wish >= 0 && sides[0] !== wish) { const n = sides.lastIndexOf(wish as 0 | 1); [sides[0], sides[n]] = [sides[n]!, sides[0]!]; }
   for (let i = 0; i < seats; i += 1) {
-    s.men.push({ x: 0, z: 0, vx: 0, vz: 0, r: 0, a: 0, m: 0, form: -1, side: sides[i]!, stun: 0, flee: 0, swing: 0, cm: 0, cs: 0, cr: 0, b: 0, id: 0, dead: 0, turns: 0, strikes: 0, look: 0, safe: 0, awake: 0, girl: draw(s) < 0.5 ? 1 : 0, found: 0, caught: 0, stuns: 0, life: 0, lived: 0, was: 0 });
+    s.men.push({ x: 0, z: 0, vx: 0, vz: 0, r: 0, a: 0, m: 0, form: -1, side: sides[i]!, stun: 0, flee: 0, swing: 0, cm: 0, cs: 0, cr: 0, b: 0, id: 0, dead: 0, turns: 0, strikes: 0, look: 0, safe: 0, awake: 0, girl: draw(s) < 0.5 ? 1 : 0, found: 0, caught: 0, manfound: 0, mancaught: 0, stuns: 0, life: 0, lived: 0, was: 0 });
   }
   setOut(s);
   return s;
@@ -495,6 +505,9 @@ export const hideseekSim: PartySim<State, View> = {
   },
   places: (v) => v.men.map((m, i) => (i === v.me && v.own ? [v.own.x, v.own.z, v.own.r] : m ? [m.x, m.z, m.r] : null)),
   over: (s) => s.ph === 'over',
+  quit,
+  sideOf: (s, seat) => s.men[seat]!.side,
+  award(s, side) { s.ph = 'over'; s.won = s.men.flatMap((p, i) => (p.side === side ? [i] : [])); },
   // Only the own team hears what it plans.
   talk: (s, players) => (s.ph === 'end' || s.ph === 'over' ? openTalk(players) : inTeams(players, (_, i) => s.men[i]!.side)),
   result(s) {
@@ -502,7 +515,7 @@ export const hideseekSim: PartySim<State, View> = {
     const score = s.men.map((p, i) => p.found * POINTS.found + p.caught * POINTS.caught + p.stuns * POINTS.stun + p.lived * POINTS.alive + Math.floor(life(p) / 10) * POINTS.tenth + (s.won.includes(i) ? POINTS.win : 0));
     return {
       score, side: s.won, won: s.won.length > 0 ? s.won.reduce((a, b) => (score[b]! > score[a]! ? b : a)) : -1,
-      stats: { seeker: s.men.map((_, i) => (s.sheet[0] ? (s.sheet[0].hid.includes(i) ? 0 : 1) : s.men[i]!.side)), found: s.men.map((p) => p.found), caught: s.men.map((p) => p.caught), stuns: s.men.map((p) => p.stuns), lived: s.men.map((p) => p.lived), life: s.men.map((p) => Math.round(life(p))) },
+      stats: { seeker: s.men.map((_, i) => (s.sheet[0] ? (s.sheet[0].hid.includes(i) ? 0 : 1) : s.men[i]!.side)), found: s.men.map((p) => p.found), caught: s.men.map((p) => p.caught), stuns: s.men.map((p) => p.stuns), lived: s.men.map((p) => p.lived), life: s.men.map((p) => Math.round(life(p))), manfound: s.men.map((p) => p.manfound), mancaught: s.men.map((p) => p.mancaught) },
     };
   },
 };

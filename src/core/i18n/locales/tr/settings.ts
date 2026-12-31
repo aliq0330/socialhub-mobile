@@ -48,6 +48,12 @@ export default {
     eventReminders: 'Etkinlik hatırlatmaları',
     other: 'Diğer bildirimler',
   },
+  gameStats: {
+    onlyMe: 'Yalnız ben',
+    group: 'Oyun istatistikleri',
+    who: 'Oyun istatistiklerimi kimler görsün',
+    note: 'Profilini göremeyen hiç kimse istatistiklerini de göremez. Sıralamalarda adın yine görünür; seninle oynayanlar o maçın sonucunu görür.',
+  },
   privacySettingsScreen: {
     activityContact: 'Etkinlik ve iletişim',
     allowFriendRequests: 'Arkadaşlık isteklerine izin ver',

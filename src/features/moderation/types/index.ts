@@ -365,6 +365,47 @@ export interface PlanUsage {
   filesCheckedAt: string | null;
 }
 
+/** The numbers of a game's quick-match hall that an admin may change (docs/GAME-HALLS.md). Seconds, except `extras` and `openAt`. */
+export interface MatchNumbers {
+  wait: number;
+  extra: number;
+  extras: number;
+  vote: number;
+  openAt: number;
+  alone: number;
+}
+
+export interface MatchHall {
+  matches: number;
+  /** Real people in a match, on average. */
+  people: number | null;
+  withBots: number;
+  waited: number | null;
+  votes: number;
+  bots: number;
+  plain: number;
+  more: number;
+  /** Went out of the hall themselves / their line was lost. */
+  left: number;
+  lost: number;
+  seats: number;
+  numbers: MatchNumbers;
+  standard: MatchNumbers;
+}
+
+/** How quick match did in one game. `hall` is null in the games that are not on the arena server. */
+export interface MatchGame {
+  gameId: string;
+  searches: number;
+  people: number;
+  found: number;
+  gaveUp: number;
+  wait: number | null;
+  /** Busiest first, hours of Türkiye. */
+  hours: { hour: number; n: number }[];
+  hall: MatchHall | null;
+}
+
 /** What one game pays, as configured now. */
 export interface RewardConfig {
   gameId: string;

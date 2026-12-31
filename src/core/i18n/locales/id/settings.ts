@@ -48,6 +48,12 @@ export default {
     eventReminders: 'Pengingat acara',
     other: 'Notifikasi lainnya',
   },
+  gameStats: {
+    onlyMe: 'Hanya saya',
+    group: 'Statistik game',
+    who: 'Siapa yang melihat statistik game saya',
+    note: 'Orang yang tidak bisa melihat profilmu juga tidak bisa melihat statistikmu. Namamu tetap ada di peringkat, dan yang bermain denganmu melihat hasil pertandingan itu.',
+  },
   privacySettingsScreen: {
     activityContact: 'Aktivitas dan kontak',
     allowFriendRequests: 'Izinkan permintaan pertemanan',

@@ -1,3 +1,4 @@
+import { hasQuit, isPerson, noteQuit, type Quits } from '../../../kit/arena/party.ts';
 import type { PartySim } from '../../../kit/arena/party.ts';
 import { draw, type ArenaSettings, type BotLevel, type Input } from '../../../kit/arena/types.ts';
 import { clamp, cos, length, sin } from '../../../kit/physics/num.ts';
@@ -24,7 +25,7 @@ export type Happened = readonly [k: number, kind: string, seat: number, x: numbe
 export type Phase = 'intro' | 'count' | 'play' | 'won' | 'end' | 'over';
 interface Player extends Body {
   team: 0 | 1;
-  points: number; pops: number; outs: number; saves: number; lost: number;
+  points: number; pops: number; outs: number; saves: number; lost: number; /** Between people only. */ manpops: number; manouts: number; /** Into the clouds, and by the hand of a person. */ fell: number; manfell: number;
   /** What was done for the aim of the way to play: seconds in the ring, balloons brought home, goals. */
   feat: number;
   /** Steps until they are back; steps at a nest, on the own isle, in the storm. */
@@ -38,7 +39,7 @@ interface Player extends Body {
 }
 /** A dart (0) or a bomb (1): number, kind, seat, step of the round it left, place and speed then. Where it is now follows from that. */
 export type Shot = [id: number, kind: 0 | 1, by: number, c0: number, x: number, y: number, z: number, vx: number, vy: number, vz: number];
-export interface State {
+export interface State extends Quits {
   k: number; rng: number; seed: number;
   map: MapId; mode: ModeId; aim: Aim;
   ph: Phase; t: number;
@@ -90,7 +91,7 @@ function put(s: State, p: Player, n: number): void {
 }
 function place(s: State): void {
   const n = [0, 0];
-  for (const p of s.men) { put(s, p, n[p.team]!); n[p.team]! += 1; }
+  s.men.forEach((p, i) => { put(s, p, n[p.team]!); if (hasQuit(s, i)) Object.assign(p, { out: 1, on: -1, n: 0 }); else n[p.team]! += 1; });
   s.shots = []; s.c = 0; s.gift = -1; s.gt = T(8); s.aim = newAim(s.mode);
 }
 const tell = (s: State, kind: string, seat: number, x: number, y: number, z: number, n: number): void => {
@@ -111,9 +112,9 @@ function create(settings: ArenaSettings, seats: number, seed: number, people = 1
   const teams = teamsFor(settings, people);
   const mode = modeOf(settings);
   const s: State = {
-    k: 0, rng: seed >>> 0, seed: (seed >>> 0) % 100_000, map: mapOf(settings), mode, aim: newAim(mode), ph: 'intro', t: TIME.intro, c: 0, long: T(Number(settings.time) || 75), round: 1, need: Number(settings.rounds) || 3, wins: [0, 0], last: -1,
+    people, k: 0, rng: seed >>> 0, seed: (seed >>> 0) % 100_000, map: mapOf(settings), mode, aim: newAim(mode), ph: 'intro', t: TIME.intro, c: 0, long: T(Number(settings.time) || 75), round: 1, need: Number(settings.rounds) || 3, wins: [0, 0], last: -1,
     wind: settings.wind === 'off' ? 0 : settings.wind === 'strong' ? 1.6 : 1, gifts: settings.gifts !== 'off',
-    men: Array.from({ length: seats }, (_, i) => ({ ...newBody(0, 0, 0, 0, -1), team: teams[i % SEATS]!, points: 0, pops: 0, outs: 0, saves: 0, lost: 0, feat: 0, back: 0, tk: 0, hm: 0, sm: 0, by: -1, at: 0, spent: 0, rope: -1, rt: 0, hx: 0, hy: 0, hz: 0 })),
+    men: Array.from({ length: seats }, (_, i) => ({ ...newBody(0, 0, 0, 0, -1), team: teams[i % SEATS]!, points: 0, pops: 0, outs: 0, saves: 0, lost: 0, manpops: 0, manouts: 0, fell: 0, manfell: 0, feat: 0, back: 0, tk: 0, hm: 0, sm: 0, by: -1, at: 0, spent: 0, rope: -1, rt: 0, hx: 0, hy: 0, hz: 0 })),
     shots: [], next: 1, gift: -1, gt: 0, ev: [],
   };
   place(s);
@@ -132,7 +133,7 @@ function struck(s: State, seat: number, by: number, vx: number, vz: number): voi
     // a dart alone does not take the stolen balloon out of the arms, the last own balloon does
     if (q.n === 0) spill(s, seat);
     if (q.fall === 0) { q.vy = Math.max(q.vy, 2.5); q.vx += vx * 0.1; q.vz += vz * 0.1; }
-    if (by >= 0) { const p = s.men[by]!; p.pops += 1; p.points += POINTS.pop; }
+    if (by >= 0) { const p = s.men[by]!; p.pops += 1; p.points += POINTS.pop; if (isPerson(s, by) && isPerson(s, seat)) p.manpops += 1; }
     tell(s, 'pop', by, q.x, q.y + 2.5, q.z, seat);
   } else {
     const l = length(vx, vz) || 1;
@@ -460,9 +461,10 @@ function play(s: State, inputs: readonly Input[]): void {
     if (p.out || p.y > GONE) return;
     free(s, i);
     spill(s, i);
+    p.fell += 1;
     p.out = 1; p.back = RETURNS[s.mode] ? TIME.back : 0; p.n = 0; p.fall = 0; p.vx = p.vy = p.vz = 0;
     const by = p.by >= 0 && s.k - p.at < T(8) ? p.by : -1;
-    if (by >= 0) { const q = s.men[by]!; q.outs += 1; q.points += POINTS.out; }
+    if (by >= 0) { const q = s.men[by]!; q.outs += 1; q.points += POINTS.out; if (isPerson(s, by) && isPerson(s, i)) { q.manouts += 1; p.manfell += 1; } }
     tell(s, 'out', by, p.x, p.y, p.z, i);
   });
   arenaOf(s).isles.forEach((_, i) => { const at = breaks(s, i); if (s.c === at - WARN) { const o = isles(s, s.c)[i]!; tell(s, 'crack', -1, o.x, o.y, o.z, i); } });
@@ -476,6 +478,17 @@ function play(s: State, inputs: readonly Input[]): void {
   if (won < 0 && a > 0) { const sum = (t: number) => s.men.reduce((n, p) => n + (p.team === t && !p.out ? p.n : 0), 0); const d = sum(0) - sum(1); won = d === 0 ? -1 : d > 0 ? 0 : 1; }
   end(s, won);
 }
+
+/** Somebody leaves the match: out, and no way to play brings them back. What they carried goes its way, a friend on their rope falls. */
+function quit(s: State, seat: number): void {
+  noteQuit(s, seat);
+  const p = s.men[seat]!;
+  free(s, seat);
+  spill(s, seat);
+  for (const q of s.men) if (q.rope === seat) { q.rope = -1; q.rt = 0; q.fall = 1; } else if (q.sv === seat) q.sv = -1;
+  Object.assign(p, { out: 1, back: 0, n: 0, on: -1, fall: 0, rope: -1, rt: 0, sv: -1, ds: 0, vx: 0, vy: 0, vz: 0, tk: 0 });
+}
+const award = (s: State, side: number): void => { s.wins[side as 0 | 1] = Math.max(s.wins[side as 0 | 1], s.wins[1 - side]! + 1); s.ph = 'over'; };
 
 /** What is played for in this way to play. The team that has won the round, -1 = nobody, or null: it goes on. */
 function aims(s: State): number | null {
@@ -669,6 +682,9 @@ export const balloonsSim: PartySim<State, View> = {
   things: (v) => (v.aim.big ? [v.aim.big.slice(0, 3)] : []),
   jump: 7,
   over: (s) => s.ph === 'over',
+  quit,
+  sideOf: (s, seat) => s.men[seat]!.team,
+  award,
   // Only the own team hears what it plans.
   talk: (s, players) => (s.ph === 'over' ? openTalk(players) : inTeams(players, (_, i) => s.men[i]!.team)),
   result(s) {
@@ -676,7 +692,7 @@ export const balloonsSim: PartySim<State, View> = {
     const side = won === -1 ? [] : s.men.flatMap((p, i) => (p.team === won ? [i] : []));
     const best = [...side].sort((a, b) => s.men[b]!.points - s.men[a]!.points || a - b)[0] ?? -1;
     const of = (f: (p: Player) => number): number[] => s.men.map(f);
-    return { score: of((p) => p.points), won: best, side, stats: { pops: of((p) => p.pops), outs: of((p) => p.outs), saves: of((p) => p.saves), lost: of((p) => p.lost), feat: of((p) => p.feat), team: of((p) => p.team), total: of((p) => s.wins[p.team]) } };
+    return { score: of((p) => p.points), won: best, side, stats: { pops: of((p) => p.pops), outs: of((p) => p.outs), saves: of((p) => p.saves), lost: of((p) => p.lost), feat: of((p) => p.feat), team: of((p) => p.team), total: of((p) => s.wins[p.team]), manpops: of((p) => p.manpops), manouts: of((p) => p.manouts), fell: of((p) => p.fell), manfell: of((p) => p.manfell) } };
   },
 };
 export { above, hidden, windAt };

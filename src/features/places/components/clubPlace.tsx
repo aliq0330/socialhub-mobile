@@ -29,7 +29,7 @@ const FLOOR = 5.4;
 const DANCES = ['shuffle', 'dance', 'robot', 'twist', 'samba', 'macarena', 'salsa'] as const;
 
 const createStyles = (t: Theme) => ({
-  bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, maxWidth: '100%' as const, minHeight: 46, paddingLeft: 14, paddingRight: 5, borderRadius: 23, backgroundColor: t.colors.hud, overflow: 'hidden' as const },
+  bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, maxWidth: '100%' as const, minHeight: 46, paddingStart: 14, paddingEnd: 5, borderRadius: 23, backgroundColor: t.colors.hud, overflow: 'hidden' as const },
   text: { flexShrink: 1, minWidth: 0, maxWidth: 200 },
   title: { color: t.colors.onHud },
   sub: { color: t.colors.onHud, opacity: 0.75, fontSize: 11, lineHeight: 14 },
@@ -49,7 +49,7 @@ function NowPlaying({ club, meId, onOpen, onLike }: { club: ClubNow; meId: strin
   const track = trackOf(club.track);
   const own = club.dj?.id === meId;
   return (
-    <View style={[styles.bar, !club.dj && { paddingRight: 16 }]}>
+    <View style={[styles.bar, !club.dj && { paddingEnd: 16 }]}>
       <Pressable style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 }} onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${track?.title ?? ''}. ${club.dj ? club.dj.name : t('places.club.radio')}. ${t('places.club.desk')}`}>
         <Icon name="music" size={18} color={colors.onHud} />
         <View style={styles.text}>

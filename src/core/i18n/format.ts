@@ -65,7 +65,10 @@ export function formatNumber(value: number, options?: Intl.NumberFormatOptions, 
 }
 
 /** Compact suffixes per language (CLDR short forms): thousand, million, billion. */
-const COMPACT: Record<Language, readonly [string, string, string]> = { en: ['K', 'M', 'B'], tr: [' B', ' Mn', ' Mr'], es: [' mil', ' M', ' mil M'], pt: [' mil', ' mi', ' bi'], id: [' rb', ' jt', ' M'] };
+const COMPACT: Record<Language, readonly [string, string, string]> = {
+  en: ['K', 'M', 'B'], tr: [' B', ' Mn', ' Mr'], es: [' mil', ' M', ' mil M'], pt: [' mil', ' mi', ' bi'], id: [' rb', ' jt', ' M'],
+  fr: ['\u00a0k', '\u00a0M', '\u00a0Md'], ru: ['\u00a0тыс.', '\u00a0млн', '\u00a0млрд'], ar: ['\u00a0ألف', '\u00a0مليون', '\u00a0مليار'], hi: ['\u00a0हज़ार', '\u00a0मि॰', '\u00a0अ॰'], vi: ['\u00a0N', '\u00a0Tr', '\u00a0T'], th: ['K', 'M', 'B'],
+};
 
 /**
  * 1200 -> "1.2K" / "1,2 B". Written by hand instead of `notation: 'compact'` so the result is the same on every JS engine.

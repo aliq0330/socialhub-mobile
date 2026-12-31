@@ -6,7 +6,7 @@ import { Session, errCode, lit } from '../../supabase/verification/psql.mjs';
 
 export const token = (u) => `aaaa.${Buffer.from(JSON.stringify({ sub: u })).toString('base64url')}.${'x'.repeat(20)}`;
 export const userOf = (auth) => { try { return JSON.parse(Buffer.from((auth ?? '').split('.')[1], 'base64url').toString()).sub; } catch { return undefined; } };
-const list = (args) => Object.entries(args).map(([k, v]) => `${k} => ${['value', 'p_waiting', 'attachments', 'p_signals'].includes(k) && v !== null && typeof v === 'object' ? `${lit(JSON.stringify(v))}::jsonb` : Array.isArray(v) ? `array[${v.map((x) => lit(x)).join(',')}]::uuid[]` : lit(v)}`).join(', ');
+const list = (args) => Object.entries(args).map(([k, v]) => `${k} => ${['value', 'p_waiting', 'attachments', 'p_signals', 'numbers'].includes(k) && v !== null && typeof v === 'object' ? `${lit(JSON.stringify(v))}::jsonb` : Array.isArray(v) ? `array[${v.map((x) => lit(x)).join(',')}]::uuid[]` : lit(v)}`).join(', ');
 const rows = (out) => { try { return JSON.parse(out || 'null'); } catch { return out === 't' ? true : out === 'f' ? false : out; } };
 
 /** `functions`: handlers for `/functions/v1/<name>`. */
@@ -91,7 +91,11 @@ export async function liveDb(database, port, functions = {}) {
     },
     async start(id, players) {
       for (const p of players.slice(1)) await call('authenticated', p, 'game_set_ready', { room: id, ready: true });
-      return ok(await call('authenticated', players[0], 'game_start', { room: id }));
+      const session = ok(await call('authenticated', players[0], 'game_start', { room: id }));
+      if (session !== id) return session;
+      // Empty places: the hall asks everybody first (docs/GAME-HALLS.md). The match begins as soon as all have said yes to the computer.
+      for (const p of players) ok(await call('authenticated', p, 'game_hall_vote', { room: id, choice: 'bots' }));
+      return admin(`select id from public.game_sessions where room_id = '${id}' order by started_at desc limit 1;`);
     },
     stop: () => { api.close(); api.closeAllConnections(); for (const p of pool) p.close?.(); },
   };

@@ -5,9 +5,14 @@
  * 1. If an open quick-match room of the game has a free seat, join it.
  * 2. Otherwise, if enough compatible people wait (at least 2, at most 4 per room), build a room for them, all marked ready.
  * 3. Otherwise wait. Compatibility = skill difference within a tolerance that grows with waiting time, so nobody waits for ever.
- * Entries expire after 5 minutes. One waiting entry per user.
+ * An entry lasts as long as its phone asks for it, and is over 20 seconds after the last question. One waiting entry per user.
+ * The games of the arena server open a hall instead (docs/GAME-HALLS.md): two people open it, up to all seats, and nobody owns it.
  */
-export const QUEUE_EXPIRY_SECONDS = 300;
+export const QUEUE_GONE_SECONDS = 20;
+/** Alone for this long: keep waiting, or play the computer? */
+export const ALONE_ASK_SECONDS = 120;
+/** From here on the screen says that few people are playing now. */
+export const FEW_SECONDS = 60;
 export const MATCH_ROOM_SIZE = 4;
 
 export function tolerance(waitedSeconds: number): number {

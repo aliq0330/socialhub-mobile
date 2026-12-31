@@ -2722,7 +2722,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Ekranlar:** üç dilde bütün sayfalar, oyun sayfaları ve oda açma sayfaları tarandı, taşan yazılar kısaltıldı. **Açık:** 320 noktalık en dar telefonda bazı satırlar hâlâ kesiliyor ya da kelime ortasından bölünüyor (ör. "Jugador-es"); Türkçe ve İngilizcede de benzerleri var. Maçların içi yeni dillerde resimle denenmedi.
 
 ## 10ij. Ay sonunda evlenenlerin yıldönümü ve iki kırmızı denetim (2026-12-31, dal `claude/kind-davinci-trknmo`, sahibin isteği ve birleştirme onayı: "Evet hatayi bul düzelt sonra merge et")
-**Durum: REVIEW** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`.
+**Durum: MERGED (#279)** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`.
 - **Uygulama hatası (`places`):** ayın 29, 30 ya da 31'inde evlenenler, o günün olmadığı aylarda aylık kutlama almıyordu. Artık ayın son günü sayılır: `20270314000000_month_end_anniversary.sql` (+ rollback), `_anniversary_months`. Testin kendi hesabı da ay sonunda yanlıştı; artık sabit tarihlerle de denetleniyor.
 - **Yalnız test hatası (`store_offers`):** günün indirimli ürünü bugün satrancın takımından bir parçaydı ve test kişisi onu önceden almıştı, geriye teklif edilecek iki parça kalmıyordu. Mağaza doğru çalışıyordu; test artık hiçbir şeyi olmayan kişilerle yapılıyor.
 - `places` 274/274, `store_offers` 51/51, migration denetimi temiz.
@@ -2735,17 +2735,103 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Değişen davranış:** izleyici Gemideki Hain'de oyun sırasında insanların yerini görmez, Hangisi Sahte?'de saklanma süresinde boş okul görür. İki kişilik maçta toplam 30 saniyeden uzun kopan kaybeder.
 - **Açık iş:** masa oyunları ve yarışlar için aynı tarama; satın alınmamış görünümün maçta giyilebilmesi (oyuna etkisi yok); telefonda deneme.
 
-## 10il. Topluluk kanalında "Kim yazabilir" ayarı (2026-12-31, dal `claude/intelligent-mayer-4s3aqq`, sahibin isteği ve birleştirme onayı: "Evet bunu yap ve merge et")
+## 10il. Arena oyunlarında çıkan kaybeder, yerine bilgisayar oynamaz (2026-12-31, dal `claude/kind-lovelace-a3u9w1`, sahibin isteği ve birleştirme onayı: "Tamam başla, üçünü de sırayla yap ve merge et"; üç işin birincisi)
+**Durum: REVIEW** — `CODE_COMPLETE`; bu makinede gerçek Worker + Postgres + hakem ve gerçek web uygulamasıyla denendi. `DEVICE_TESTED` değil. Kural RULES.md J.25, kılavuz `docs/ARENA.md` ("Who leaves").
+- **Kural:** ayrılan o anda kaybeder, figürü gider, takımı eksik oynar. Hattı kopanın figürü yerinde durur; maç boyunca toplam 30 saniye hakkı var, dolunca o da düşer. Bir takımın son insanı çıkınca karşı taraf o anda kazanır (bilgisayarlar insan sayılmaz). Körebe ve Ejderha Geçidi'nde son kalan kazanır; ebe çıkarsa bağ başkasına geçer. Gemideki Hain'de hainler çıkınca mürettebat, mürettebat çıkınca hainler kazanır; çıkanın görevleri silinir. Hakkı aynı anda dolanlar birlikte düşer, o maç kimsenindir.
+- **Ekran:** "X oyundan çıktı" (5 dil), skor tablosunda çıkan soluk, bitiş sahnesinde yok.
+- **Testler:** `kit/arena/__tests__/leave.test.ts` (60: sekiz oyun, her durum), `tools/games/cheat-arena.mjs` (66 denetim; on oyunda çıkan kaybetti, kalan kazandı), `tools/live/arena-leave.mjs` (gerçek uygulama, sekiz oyun, resimli).
+- **Açık iş:** ikinci iş (yeni hızlı eşleşme), üçüncü iş (yönetim panelinde eşleşme); telefonda deneme.
+
+## 10im. Yeni hızlı eşleşme: sahipsiz salon, geri sayım, oylama (2026-12-31, dal `claude/kind-lovelace-a3u9w1`, sahibin isteği ve birleştirme onayı: "Tamam başla, üçünü de sırayla yap ve merge et"; üç işin ikincisi)
+**Durum: REVIEW** — `CODE_COMPLETE`; bu makinede gerçek Postgres, gerçek Worker ve gerçek web uygulamasıyla denendi. `DEVICE_TESTED` değil. Kural RULES.md J.26, kılavuz `docs/GAME-HALLS.md`.
+- **Hızlı eşleşme (on arena oyunu):** oda sahibi yok; iki kişi salonu açar, 2 dakika (Gemideki Hain 3) beklenir, dolarsa hemen başlar. Süre bitince 15 saniyelik oylama: botlu, botsuz, ek süre (1 dk); üçüncü seferde yalnız botlu / botsuz. Tek kalan kişiyle maç başlamaz, biri gelince süre sıfırdan başlar. Hava Hokeyi ve Kafa Topu ikinci kişiyle hemen başlar. Salondan çıkmak kaybettirmez; hattı kopan 20 saniyede çıkar.
+- **Botsuz sınırı:** Körebe en az 4, Gemideki Hain en az 5 gerçek kişi. Botlu dolum: Körebe 5, Gemideki Hain 7, öbürleri 8. Takımlar eşit bölünür (5 kişi 3-2).
+- **Arama (bütün oyunlar):** ekran açık kaldıkça sürer, uygulamayı kapatan 20 saniyede düşer; olağan süre dürüstçe yazılır; 2 dakika sonra beklemek ya da ödülsüz bilgisayar maçı sorulur.
+- **Arkadaş odası:** sahibi kalır; boş yerle başlatınca aynı soru gelir (ek süresiz).
+- **Bulunan ve düzeltilen açık:** Hangisi Sahte? oyununda botlarla dolan maçta gerçek kişilerin hepsi aynı takıma düşebiliyordu; artık iki takıma bölünür.
+- **Göç:** `20270316000000_quick_halls.sql` (geri alması ve denetimi var).
+- **Testler:** `local_quick_halls.mjs` (96), `kit/arena/__tests__/hall.test.ts` (13), `tools/live/quick-halls.mjs` (gerçek uygulama, 20 denetim, resimli), bütün yerel veritabanı denetimleri.
+- **Açık iş:** üçüncü iş (yönetim panelinde eşleşme); telefonda deneme.
+
+## 10in. Yönetim paneli: Eşleşme (2026-12-31, dal `claude/kind-lovelace-a3u9w1`, sahibin isteği ve birleştirme onayı: "Tamam başla, üçünü de sırayla yap ve merge et"; üç işin üçüncüsü)
+**Durum: REVIEW** — `CODE_COMPLETE`; bu makinede gerçek Postgres ve gerçek web uygulamasıyla denendi. `DEVICE_TESTED` değil. Kılavuz `docs/GAME-HALLS.md`.
+- **İstatistik (oyun başına, bugün / 7 / 30 gün):** ortalama eşleşme süresi, arayan, eşleşen, vazgeçen, en yoğun saatler; salonlu on oyunda ayrıca maç başına gerçek kişi, bilgisayarla başlayanların oranı, salonda bekleme, oylar, salondan çıkan ve hattı kopan.
+- **Ayar (yalnız yönetici, moderatör bakar):** salonda bekleme, ek süre ve kaç kez, oylama süresi, salonu kaç kişi açar, tek başına arayana soru, "Baştaki ayarlara dön". Uygulama güncellemesi gerekmez; bundan sonra açılan salonlarda geçerli; kim değiştirdiyse kayda geçer (`match_settings`).
+- **Öneri:** en az on maç ya da arama varsa cümleyle söylenir; kendiliğinden hiçbir şey değişmez.
+- **Göç:** `20270317000000_match_panel.sql` (geri alması ve denetimi var). Kişi adı dönmez; günlük 180 gün tutulur.
+- **Testler:** `local_match_panel.mjs` (35), `moderation/__tests__/match.test.ts` (3), `tools/live/match-panel.mjs` (9, resimli).
+- **Açık iş:** telefonda deneme. Sıradaki (istenirse): masa oyunları ve yarışlar için hile taraması.
+
+## 10io. Altı yeni dil: Arapça, Hintçe, Vietnamca, Tayca, Rusça, Fransızca (2026-12-31, dal `claude/kind-davinci-trknmo`, sahibin isteği ve birleştirme onayı: "Arapça … Hintçe … Vietnamca … Tayca … Rusça … Fransızca Eklensin Bu dilleride ekle ve merge et")
+**Durum: MERGED** (PR #283, 2026-12-31; Deploy ve Web yeşil) — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, `UI_ONLY`; `DEVICE_TESTED` değil. Kılavuz: `docs/I18N-ARCHITECTURE.md` (§10 sağdan sola düzen ve yazı tipleri), sözlük `docs/TRANSLATION-GLOSSARY.md`.
+- **Kapsam:** her dilde yaklaşık 12.600 metin: bütün sayfalar, oyunlar, mağazalar, kurallar, gizlilik metni, yönetim paneli, telefon bildirimleri, iPhone izin cümleleri. Kelime oyunlarının kelimeleri ve soruları Türkçe ve İngilizce kaldı; yeni diller İngilizcesiyle oynar.
+- **Çoğul:** Rusça ve Arapçanın kendi sayı biçimleri var (`_few`, `_many`, `_two`); testler biçimlerin tam olduğunu denetler.
+- **Arapça sağdan sola:** sayfalar aynalanır; maçlar, oyun mağazaları, 3D odalar, harita ve avatar yapıcı soldan sağa kalır (`src/core/theme/ReadingSide.tsx`).
+- **Yazı tipleri:** Sora bu dillerin (Fransızca dışında) harflerini taşımaz, telefonun yazı tipi kullanılır; oyun başlıklarında oyunun yazı tipi o dili yazabiliyorsa kalır (`fontLanguages.ts`).
+- **Veritabanı:** `20270320000000_six_languages.sql` (+ rollback): bildirim dili listesi on bir dile çıktı; `local_six_languages.py` 25/25.
+- **Doğrulanmadı:** gerçek telefon (özellikle Arapça düzen ve iPhone yazı tipleri), ana dili bu diller olan birinin okuması, bütün oyunların maç içi bu dillerde. Mağaza metinleri (`docs/STORE.md`) yalnız Türkçe ve İngilizce.
+
+## 10ip. İki kalıcı kural: her yeni şey 11 dilde, yeni ekranlar Arapça düzende de kontrol edilir (2026-12-31, dal `claude/kind-davinci-trknmo`, sahibin isteği ve birleştirme onayı)
+**Durum: REVIEW** — yalnız belge. RULES.md A.9 madde 9 (genişletildi) ve 11 (yeni), kısa hali CLAUDE.md i18n satırında.
+
+## 10iq. Oyun istatistikleri, tek maç listesi ve adil kazanç (2026-12-31, dal `claude/nice-mendel-68mi1z`, sahibin isteği ve birleştirme onayı: "Tamam hepsini yap ve merge et")
+**Durum: REVIEW** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, `WEB_TESTED` (yerel); `DEVICE_TESTED` değil. Kılavuz: `docs/GAME-STATS.md`, kurallar RULES.md L.11 ve L.12.
+- **Kazanç:** karşıda gerçek kişi yoksa hiçbir şey (XP, jeton, görev, başarım, istatistik, sıralama, bağ puanı). Arkadaş maçları günde ilk 5 maçta jeton verir, XP her zaman; sıralamaya girmez. Aynı kişilerle 10 maç tam, 11-20 yarım, sonra jeton yok. Günlük jeton tavanı 3000 yerine 1500. Eski kazançlara dokunulmadı.
+- **İstatistik sayfası:** profilden açılır; Eşleme ve Arkadaş maçları ayrı sekme; kazanma oranı, seri, son 10 maç, süre, oyun oyun döküm; oyunun kendi sayıları (KD, gol, tutuş, balon …), başarımlar, maç listesi. Başkasının profilinden de açılır (izin verdiyse).
+- **Tek liste:** eski Okey sunucusunun masaları da listeye alındı (Racing, Rüzgâr Kuryeleri ve yeni Okey zaten oradaydı).
+- **Gizlilik:** herkes / arkadaşlar / yalnız ben (varsayılan arkadaşlar), hem gizlilik sayfasında hem kendi istatistik sayfasında aynı ayar; sunucu uygular.
+- **Oyun motorları:** altı takım oyununda kişiler arası sayaçlar ayrı; sonuç kimin hangi tarafta olduğunu yazar.
+- **Ekip:** güvenlik kaydına `arranged` işareti.
+- **Eskimiş araç düzeltildi:** `tools/games/cheat-arena.mjs`, salon oylaması geldiğinden beri `main`'de de 26 hata veriyordu (takım oyunlarında oy vermediği için maç başlamıyordu; uygulamada sorun yoktu). `live-db.mjs` artık oy veriyor: 66/66.
+- **Bilinen eksik:** arkadaş maçlarıyla doldurulan görevin ödülü XP ve jeton sıralamasına sayılır.
+
+## 10ir. Topluluk kanalında "Kim yazabilir" ayarı (2026-12-31, dal `claude/intelligent-mayer-4s3aqq`, sahibin isteği ve birleştirme onayı: "Evet bunu yap ve merge et")
 **Durum: REVIEW** — `BACKEND_CONNECTED` (sunucu kuralı 2026-06'dan beri vardı), `LOCAL_SQL_VERIFIED`, `WEB_TESTED`. `DEVICE_TESTED` değil. Migration yok.
 - **Eksik:** `community_channels.who_can_post` ve `update_channel(poster)` hazırdı ama uygulama ne gösteriyor ne gönderiyordu; her kanal varsayılanda kalıyordu.
-- **Yapılan:** Yönet → Kanallar → kanal: **Kim yazabilir** (Herkes / Moderatör ve yöneticiler / Yalnız yöneticiler), beş dilde. Duyuru kanalında seçenek yerine sabit kural yazar; sesli kanalda hiçbir şey görünmez. Yeni kanal "Herkes" ile başlar.
-- **Doğrulama:** `tsc` temiz; `npm test` 3711/3711; `i18n:check` 80/80; `run_all.mjs chat` 383/383 (7'si yeni: yetki reddi, izin, üyenin ayarı değiştirememesi). Web derlemesi yerel Postgres ile: koyu tema (Türkçe, iPhone 14) ve açık tema (Portekizce, iPhone SE) seç, kaydet, yeniden aç. Lint'in tek hatası bu işten değil (`tools/voice/sfu.mjs`, `server/voice` bağımlılıkları o sırada kurulu değildi).
+- **Yapılan:** Yönet → Kanallar → kanal: **Kim yazabilir** (Herkes / Moderatör ve yöneticiler / Yalnız yöneticiler), on bir dilde. Duyuru kanalında seçenek yerine sabit kural yazar; sesli kanalda hiçbir şey görünmez. Yeni kanal "Herkes" ile başlar.
+- **Doğrulama:** aşağıdaki "Son güncelleme" kaydındaki dal üzerinde: `tsc`, `npm test`, `i18n:check`, yerel SQL `run_all.mjs chat` (7 yeni denetim: yetki reddi, izin, üyenin ayarı değiştirememesi) temiz. Web derlemesi yerel Postgres ile: koyu tema Türkçe, açık tema Portekizce ve Arapça (sağdan sola); seç, kaydet, yeniden aç.
 - **Doğrulanmadı:** telefon; canlı veritabanındaki fonksiyon doğrudan okunamadı (yönetim API'si reddetti).
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-31 (yüz yetmişinci kayıt)
-- **Görev:** Topluluk kanalında "Kim yazabilir" ayarı (bölüm 10il).
+- **Tarih:** 2026-12-31 (yüz yetmiş altıncı kayıt)
+- **Görev:** Topluluk kanalında "Kim yazabilir" ayarı (bölüm 10ir).
 - **Önemli dosyalar:** `src/features/communities/components/ManageSheets.tsx`, `services/{communityService.ts,supabase/supabaseCommunityService.ts}`, `supabase/verification/local_chat.py`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-31 (yüz yetmiş beşinci kayıt)
+- **Görev:** Oyun istatistikleri, tek maç listesi, adil kazanç (bölüm 10iq).
+- **Önemli dosyalar:** `supabase/migrations/20270322000000_game_stats.sql`, `src/features/games/stats/`, `docs/GAME-STATS.md`, `RULES.md` L.11, L.12
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-31 (yüz yetmiş dördüncü kayıt)
+- **Görev:** İki kalıcı dil kuralı (bölüm 10ip).
+- **Önemli dosyalar:** `RULES.md`, `CLAUDE.md`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-31 (yüz yetmiş üçüncü kayıt)
+- **Görev:** Altı yeni dil (bölüm 10io).
+- **Önemli dosyalar:** `src/core/i18n/`, `src/core/theme/{ReadingSide.tsx,fontLanguages.ts}`, `src/shared/components/Text.tsx`, `supabase/migrations/20270320000000_six_languages.sql`, `locales/`, `docs/I18N-ARCHITECTURE.md`
+- **Son durum:** PR #283 birleşti ve yayında. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-31 (yüz yetmiş ikinci kayıt)
+- **Görev:** Yönetim paneli, Eşleşme (bölüm 10in).
+- **Önemli dosyalar:** `supabase/migrations/20270317000000_match_panel.sql`, `src/features/moderation/{screens/admin/AdminMatchScreen.tsx,domain/match.ts}`, `docs/GAME-HALLS.md`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-31 (yüz yetmiş birinci kayıt)
+- **Görev:** Yeni hızlı eşleşme (bölüm 10im).
+- **Önemli dosyalar:** `supabase/migrations/20270316000000_quick_halls.sql`, `src/features/games/components/HallBoard.tsx`, `src/features/games/{hooks/useQuickMatch.ts,screens/QuickMatchScreen.tsx}`, `docs/GAME-HALLS.md`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-31 (yüz yetmişinci kayıt)
+- **Görev:** Arena oyunlarında çıkan kaybeder, yerine bilgisayar oynamaz (bölüm 10il).
+- **Önemli dosyalar:** `src/features/games/kit/arena/{party,referee,link,useParty,goers}.ts`, sekiz oyunun `engine/sim.ts` ve `view/scene.ts` dosyaları, `server/arena/src/arena.ts`, `supabase/functions/game-referee/engine.bundle.js`, `docs/ARENA.md`
 - **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**

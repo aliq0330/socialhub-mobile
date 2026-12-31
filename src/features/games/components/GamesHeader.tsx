@@ -104,7 +104,7 @@ export function QuickMatchCard({ game, wait, onPress }: { game: string; wait: st
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${t('games.home.quickTitle')}, ${game}, ${wait}`} onPress={onPress} style={({ pressed }) => ({ height: 214, paddingTop: 36, transform: pressed ? [{ translateY: 3 }] : [] })}>
       <View style={{ flex: 1, paddingBottom: 8 }}>
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 90, borderBottomLeftRadius: 32, borderBottomRightRadius: 32, backgroundColor: q.edge }} />
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 90, borderBottomLeftRadius: 32, borderBottomEndRadius: 32, backgroundColor: q.edge }} />
         <View style={{ flex: 1, borderRadius: 32, overflow: 'hidden' }}>
           <LinearGradient colors={[q.top, q.bottom]} start={{ x: 0, y: 0.2 }} end={{ x: 1, y: 0.7 }} style={{ flex: 1 }}>
             <Svg style={{ position: 'absolute', right: 0, top: 0 }} width="100%" height="100%" viewBox="0 0 240 170" preserveAspectRatio="xMaxYMid slice">
@@ -114,11 +114,11 @@ export function QuickMatchCard({ game, wait, onPress }: { game: string; wait: st
           </LinearGradient>
         </View>
         {/* The figures are cut at the lower edge of the card and free above it. */}
-        <View pointerEvents="none" style={{ position: 'absolute', right: 0, top: -36, bottom: 8, width: 260, overflow: 'hidden', borderBottomRightRadius: 32 }}>
-          <Image source={ART.wizard} accessibilityIgnoresInvertColors style={{ position: 'absolute', right: -84, top: 14, width: 236, height: 236 }} />
-          <Image source={ART.king} accessibilityIgnoresInvertColors style={{ position: 'absolute', right: -16, top: 0, width: 250, height: 250 }} />
+        <View pointerEvents="none" style={{ position: 'absolute', end: 0, top: -36, bottom: 8, width: 260, overflow: 'hidden', borderBottomRightRadius: 32 }}>
+          <Image source={ART.wizard} accessibilityIgnoresInvertColors style={{ position: 'absolute', end: -84, top: 14, width: 236, height: 236 }} />
+          <Image source={ART.king} accessibilityIgnoresInvertColors style={{ position: 'absolute', end: -16, top: 0, width: 250, height: 250 }} />
         </View>
-        <View style={{ position: 'absolute', left: 18, top: 16, bottom: 22, width: 160, justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <View style={{ position: 'absolute', start: 18, top: 16, bottom: 22, width: 160, justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View>
             <Text variant="title" numberOfLines={2} adjustsFontSizeToFit style={{ color: colors.onAccent, fontSize: 24, lineHeight: 29 }}>{t('games.home.quickTitle')}</Text>
             <Text variant="captionStrong" numberOfLines={2} style={{ color: colors.onAccent, marginTop: 2 }}>{`${game} · ${wait}`}</Text>

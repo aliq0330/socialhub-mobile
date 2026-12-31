@@ -24,7 +24,7 @@ const createStyles = (_t: Theme) => ({
     marginBottom: 10,
   },
   titles: { flex: 1, gap: 2 },
-  action: { flexDirection: 'row' as const, alignItems: 'center' as const, paddingLeft: 12, minHeight: 28 },
+  action: { flexDirection: 'row' as const, alignItems: 'center' as const, paddingStart: 12, minHeight: 28 },
 });
 
 export function SectionHeader({ title, subtitle, actionLabel, onActionPress, large, flush }: SectionHeaderProps) {

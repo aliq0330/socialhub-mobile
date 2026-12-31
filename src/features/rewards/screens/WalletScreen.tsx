@@ -61,10 +61,10 @@ export function WalletScreen() {
           <Rays color={colors.onAccent} opacity={0.2} />
           <View accessible accessibilityLabel={`${t('rewards.wallet.balance')}: ${formatNumber(w.balance)} ${t('rewards.center.coins')}`}>
             <Text variant="captionStrong" style={{ color: colors.onMedal }}>{t('rewards.wallet.balance')}</Text>
-            <Text variant="display" numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.onMedal, fontSize: 46, lineHeight: 54, letterSpacing: -2, paddingRight: 130 }}>{formatNumber(w.balance)}</Text>
+            <Text variant="display" numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.onMedal, fontSize: 46, lineHeight: 54, letterSpacing: -2, paddingEnd: 130 }}>{formatNumber(w.balance)}</Text>
             <Text variant="captionStrong" style={{ color: colors.onMedal }}>{t('rewards.center.coins')}</Text>
           </View>
-          <Image source={ART.coins} accessibilityIgnoresInvertColors style={{ position: 'absolute', right: 10, top: 12, width: 128, height: 128 }} />
+          <Image source={ART.coins} accessibilityIgnoresInvertColors style={{ position: 'absolute', end: 10, top: 12, width: 128, height: 128 }} />
         </LinearGradient>
       </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>

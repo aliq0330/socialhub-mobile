@@ -165,7 +165,7 @@ export function useGameRoom(roomId: string, me: string | null = null): GameRoomS
       : snapshot?.session?.status === 'in_progress'
       ? snapshot.session.deadline
       : snapshot?.room.status === 'waiting'
-        ? snapshot.lobby.autoStartAt
+        ? snapshot.lobby.hall?.until ?? snapshot.lobby.autoStartAt
         : null;
   useEffect(() => {
     const left = msLeft(deadline, offset, Date.now());

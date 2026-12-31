@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatNumber, useT } from '@/core/i18n';
 import { useIsModuleAvailable } from '@/core/modules';
 import { Avatar, IconButton, Icon, Text, useKeyboardOpen, withFont } from '@/shared/components';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { useStyles, useInputSide, useTheme, type Theme } from '@/core/theme';
 
 import type { AttachedMessage } from '../domain/attached';
 import { completeMention, suggestMentions } from '../domain/mentions';
@@ -31,16 +31,16 @@ const drafts = new Map<string, string>();
 
 const createStyles = (t: Theme) => ({
   wrap: { paddingHorizontal: 10, paddingTop: 8, gap: t.spacing.xs },
-  context: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.sm, paddingVertical: t.spacing.xs, borderLeftWidth: 3, borderLeftColor: t.colors.primary, backgroundColor: t.colors.surfaceSecondary, borderRadius: t.radius.sm },
+  context: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.sm, paddingVertical: t.spacing.xs, borderStartWidth: 3, borderStartColor: t.colors.primary, backgroundColor: t.colors.surfaceSecondary, borderRadius: t.radius.sm },
   /** The buttons stay at the last line while the text grows. */
   row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 6 },
   people: { gap: 8, paddingHorizontal: 10, paddingBottom: 4 },
-  person: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, height: 44, paddingLeft: 6, paddingRight: 14, borderRadius: t.radius.pill, backgroundColor: t.colors.surfaceSecondary },
+  person: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, height: 44, paddingStart: 6, paddingEnd: 14, borderRadius: t.radius.pill, backgroundColor: t.colors.surfaceSecondary },
   /** The pictures of the games and the gifts: a lit ground with a ring while their panel is open. */
   pick: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 2 },
-  inside: { flexDirection: 'row' as const, alignItems: 'center' as const, height: 42, paddingRight: 2 },
+  inside: { flexDirection: 'row' as const, alignItems: 'center' as const, height: 42, paddingEnd: 2 },
   field: { flex: 1, minWidth: 0, flexDirection: 'row' as const, alignItems: 'flex-end' as const, borderRadius: 22, borderWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.surface },
-  input: withFont({ flex: 1, minWidth: 0, minHeight: 42, maxHeight: 126, paddingLeft: 16, paddingRight: 2, paddingTop: 11, paddingBottom: 11, color: t.colors.text, fontSize: 15, lineHeight: 20, outlineWidth: 0, outlineStyle: 'solid' as const }),
+  input: withFont({ flex: 1, minWidth: 0, minHeight: 42, maxHeight: 126, paddingStart: 16, paddingEnd: 2, paddingTop: 11, paddingBottom: 11, color: t.colors.text, fontSize: 15, lineHeight: 20, outlineWidth: 0, outlineStyle: 'solid' as const }),
 });
 
 interface Props {
@@ -82,6 +82,7 @@ interface Props {
 export function Composer({ conversationId, people = [], disabled, disabledReason, replyTo, editing, onCancelContext, onSendText, onSendSticker, onSendAttached, onSendPoll, onSendFiles, onSubmitEdit, onTyping, onProblem, attachmentsEnabled, dock, onDock, panelsFor, onSent, placeholder }: Props) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
+  const inputSide = useInputSide();
   const t = useT();
   const picker = useMediaPicker();
   const voice = useVoiceRecorder();
@@ -274,7 +275,7 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
             multiline
             {...(Platform.OS === 'web' ? { rows: 1 } : null)}
             maxLength={4000}
-            style={styles.input}
+            style={[styles.input, inputSide]}
             accessibilityLabel={placeholder ?? t('messages.room.placeholder')}
           />
           <View style={styles.inside}>

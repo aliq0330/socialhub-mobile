@@ -2,9 +2,10 @@ import type {
   RoomMessage,
   RoomGift,
   RoomTalk,
-  ActResult, Bilingual, CatalogEntry, ChatInvite, ChatInviteState, FriendPlaying, GameCategory, GameReward, GameRoom, HistoryEntry, Invitation, LeaderboardRow, LobbyInfo, MemoryView,
+  ActResult, Bilingual, CatalogEntry, ChatInvite, ChatInviteState, FriendPlaying, GameCategory, GameReward, GameRoom, HistoryEntry, Invitation, HallChoice, HallInfo, LeaderboardRow, LobbyInfo, MemoryView,
   Participant, Person, QueueEntry, ResultRow, RoomSnapshot, SessionSnapshot, TriviaView, WordView,
 } from './types.ts';
+import { ALONE_ASK_SECONDS } from './matchmaking.ts';
 import { GAME_CATEGORIES } from './types.ts';
 
 /** Raw JSON from the game functions -> typed objects. Defensive: a missing field becomes a safe default, never a crash. */
@@ -160,7 +161,19 @@ export function mapSnapshot(v: unknown): RoomSnapshot {
 
 function mapLobby(v: unknown): LobbyInfo {
   const l = obj(v);
-  return { autoStartAt: strOrNull(l.auto_start_at), raw: l };
+  return { autoStartAt: strOrNull(l.auto_start_at), hall: l.hall ? mapHall(obj(l.hall)) : null, raw: l };
+}
+
+const HALL_CHOICES = ['bots', 'plain', 'more'] as const;
+const hallChoice = (v: unknown): HallChoice | null => HALL_CHOICES.find((c) => c === v) ?? null;
+
+function mapHall(h: Record<string, unknown>): HallInfo {
+  const votes = obj(h.votes);
+  return {
+    kind: h.kind === 'own' ? 'own' : 'quick', phase: h.phase === 'wait' || h.phase === 'vote' ? h.phase : 'alone', until: strOrNull(h.until), round: num(h.round, 1),
+    options: arr(h.options).flatMap((c) => hallChoice(c) ?? []), figures: num(h.figures), votes: Object.fromEntries(HALL_CHOICES.map((c) => [c, num(votes[c])])),
+    voted: arr(h.voted).map((x) => str(x)), mine: hallChoice(h.mine),
+  };
 }
 
 export function mapActResult(v: unknown): ActResult {
@@ -243,6 +256,7 @@ export function mapQueue(v: unknown): QueueEntry | null {
     roomId: strOrNull(q.room_id),
     queuedAt: str(q.queued_at),
     stake: Math.max(0, num(q.stake)),
+    aloneSeconds: num(q.alone_s, ALONE_ASK_SECONDS),
   };
 }
 
@@ -260,7 +274,7 @@ export function mapGameReward(v: unknown): GameReward | null {
   const xp = n(r.xp);
   const coins = n(r.coins);
   if (xp === null || coins === null) return null;
-  return { xp, coins, capped: d.capped === true, firstToday: d.first_today === true, short: d.short === true, halved: d.halved === true };
+  return { xp, coins, capped: d.capped === true, firstToday: d.first_today === true, short: d.short === true, halved: d.halved === true, roomFull: d.room_full === true, sameFull: d.same_full === true };
 }
 
 export function mapHistoryEntry(v: unknown): HistoryEntry {
@@ -277,6 +291,11 @@ export function mapHistoryEntry(v: unknown): HistoryEntry {
     durationSeconds: num(h.duration_seconds),
     playedAt: str(h.played_at),
     opponents: arr(h.opponents).map((o) => ({ user: mapPerson(obj(o).user), score: num(obj(o).score), rank: num(obj(o).rank, 1) })),
+    players: num(h.players, arr(h.opponents).length + 1),
+    quick: typeof h.quick === 'boolean' ? h.quick : null,
+    counted: h.counted !== false,
+    left: h.left === true,
+    open: h.open !== false,
   };
 }
 

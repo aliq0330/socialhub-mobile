@@ -2545,6 +2545,7 @@ export default {
       jobs: 'Bütün görevler bitti',
       time: 'Süre doldu, hain gemiyi ele geçiremedi',
       melt: 'Reaktör zamanında soğutulamadı',
+      left: 'Karşı taraf oyundan çıktı',
     },
     break: { lights: 'Işığı kes', melt: 'Reaktörü ısıt', drift: 'Yer çekimini azalt' },
     job: {

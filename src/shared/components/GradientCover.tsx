@@ -35,7 +35,7 @@ export function GradientCover({ color, icon, picture, height = 96, children, sty
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '70%' }}
       />
       {icon && !picture ? (
-        <View style={{ position: 'absolute', right: -6, top: -6, opacity: 0.2 }}>
+        <View style={{ position: 'absolute', end: -6, top: -6, opacity: 0.2 }}>
           <Icon name={icon} size={Math.round(height * 0.95)} color={colors.onAccent} />
         </View>
       ) : null}

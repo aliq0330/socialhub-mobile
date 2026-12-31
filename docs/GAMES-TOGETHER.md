@@ -28,4 +28,4 @@ Verification: `supabase/verification/local_together.py`; the rules of the levels
 200 points also let two friends stand together on their profiles (`docs/PROFILE-PAIRS.md`).
 
 ## Not counted
-Okey matches from before the shared game rooms (kept only in `okey_games`), games alone, matches against the computer only.
+Okey matches from before the shared game rooms (kept only in `okey_games`), games alone, matches against the computer only. Since 2026-12-31 also not: side by side against the computer without a real rival (matches from before keep their points, `GAME-STATS.md`).

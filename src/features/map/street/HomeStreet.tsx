@@ -10,7 +10,7 @@ import { useFirstStepsOpen } from '@/core/firstSteps';
 import { useT } from '@/core/i18n';
 import { useIsModuleAvailable } from '@/core/modules';
 import { useHomeInView } from '@/core/screens/headerContext';
-import { useTheme, withAlpha } from '@/core/theme';
+import { LeftToRight, useTheme, withAlpha } from '@/core/theme';
 import { useCreatorAvatarOf } from '@/features/avatar';
 import { StickerView } from '@/features/chat';
 import { useFriendPlaces } from '@/features/friends';
@@ -131,6 +131,8 @@ export function HomeStreet() {
 
   return (
     <View style={{ backgroundColor: colors.background }}>
+      {/* the street is a picture: my house is on its left in every language */}
+      <LeftToRight style={{}}>
       <LinearGradient colors={sky} style={{ paddingTop: top }}>
         <StreetSky hour={hour} clock={clock} width={width} top={top + FACES} height={sceneHeight - PAVEMENT} />
 
@@ -248,6 +250,7 @@ export function HomeStreet() {
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, paddingTop: 10 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {places.map((p, i) => <View key={i} style={{ width: i === at ? 18 : 6, height: 6, borderRadius: 3, backgroundColor: i === at ? colors.primaryInk : colors.borderStrong }} />)}
       </View>
+      </LeftToRight>
       {here ? (
         <StreetPanel place={here} where={friend ? venues[friend.id] : undefined} homesOn={homesOn} me={me.userId} day={day} />
       ) : failed ? (

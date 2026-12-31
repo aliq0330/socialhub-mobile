@@ -127,3 +127,69 @@ Hitap: İspanyolca **tú** (çoğulda *ustedes*; Latin Amerika'da ve İspanya'da
 | Spot the Fake / Giant Ball | Encuentra al Falso / Pelota Gigante | Ache o Falso / Bola Gigante | Temukan yang Palsu / Bola Raksasa |
 | Balloon Battle / Cops and Robbers | Batalla de Globos / Policías y Ladrones | Batalha de Balões / Polícia e Ladrão | Perang Balon / Polisi dan Pencuri |
 | Wind Couriers / Word Chain | Mensajeros del Viento / Palabras Encadenadas | Entregadores do Vento / Corrente de Palavras | Kurir Angin / Sambung Kata |
+
+## Fransızca, Rusça, Arapça, Hintçe, Vietnamca, Tayca (2026-12-31)
+
+Hitap: Fransızca **tu**, Rusça **ты** (cinsiyet belli eden geçmiş zaman yazılmaz), Arapça eril tekil, Hintçe **आप**, Vietnamca **bạn**, Tayca **คุณ** (ครับ/ค่ะ yok). Rakamlar hep 0-9. Çevrilmez: Catpa, Okey, Pişti, Batak, Mangala, King, 51, Racing, araba ve rüzgâr adları, XP.
+Bu altı dili ana dili olarak konuşan biri metinleri henüz okumadı.
+
+| English | Français | Русский | العربية | हिन्दी | Tiếng Việt | ไทย |
+| --- | --- | --- | --- | --- | --- | --- |
+| room | salon | комната | غرفة | रूम | phòng | ห้อง |
+| venue | lieu | заведение | مكان | जगह | địa điểm | สถานที่ |
+| community | communauté | сообщество | مجتمع | कम्युनिटी | cộng đồng | ชุมชน |
+| post | publication | пост | منشور | पोस्ट | bài viết | โพสต์ |
+| coins | pièces | монеты | عملات | सिक्के | xu | เหรียญ |
+| chips | jetons | фишки | فيش | चिप्स | chip | ชิป |
+| items | objets | предметы | عناصر | आइटम | vật phẩm | ไอเทม |
+| reward | récompense | награда | مكافأة | इनाम | phần thưởng | รางวัล |
+| streak | série | серия | سلسلة | स्ट्रीक | chuỗi | สตรีค |
+| mission | mission | задание | مهمة | मिशन | nhiệm vụ | ภารกิจ |
+| achievement | succès | достижение | إنجاز | उपलब्धि | thành tựu | ความสำเร็จ |
+| report | signaler | пожаловаться | إبلاغ | रिपोर्ट करें | báo cáo | รายงาน |
+| block | bloquer | заблокировать | حظر | ब्लॉक करें | chặn | บล็อก |
+| mute | mettre en sourdine | заглушить | كتم | म्यूट करें | tắt tiếng | ปิดเสียง |
+| host | hôte | хозяин | المضيف | होस्ट | chủ phòng | เจ้าของห้อง |
+| match | partie | матч | مباراة | मैच | trận | แมตช์ |
+| round | manche | раунд | جولة | राउंड | vòng | รอบ |
+| team | équipe | команда | فريق | टीम | đội | ทีม |
+| computer | ordinateur | компьютер | الكمبيوتر | कंप्यूटर | máy | คอมพิวเตอร์ |
+| leaderboard | classement | рейтинг | الترتيب | लीडरबोर्ड | bảng xếp hạng | อันดับ |
+| store | boutique | магазин | المتجر | स्टोर | cửa hàng | ร้านค้า |
+| badge | badge | значок | شارة | बैज | huy hiệu | ตรา |
+| seat | place | место | مقعد | सीट | ghế | ที่นั่ง |
+| emote | émote | эмоция | تعبير | इमोट | biểu cảm | อีโมต |
+| settings | Réglages | Настройки | الإعدادات | सेटिंग | Cài đặt | การตั้งค่า |
+| Dear Friends | Amis Proches | Близкие Друзья | أصدقاء مقربون | जिगरी दोस्त | Bạn Thân | เพื่อนรัก |
+| Chess | Échecs | Шахматы | الشطرنج | शतरंज | Cờ Vua | หมากรุก |
+| Backgammon | Backgammon | Нарды | طاولة الزهر | बैकगैमन | Backgammon | แบ็กแกมมอน |
+| Ludo | Ludo | Лудо | لودو | लूडो | Ludo | ลูโด |
+| Air Hockey | Air Hockey | Аэрохоккей | هوكي الهواء | एयर हॉकी | Air Hockey | แอร์ฮอกกี้ |
+| Head Ball | Foot de Tête | Футбол Головами | كرة الرؤوس | हेड बॉल | Bóng Đầu | บอลหัวโต |
+| Hoops | Paniers | Броски в Кольцо | رميات السلة | बास्केट शॉट | Ném Bóng Rổ | ชู้ตบาส |
+| Pool | Billard | Бильярд | بلياردو | पूल | Bi-a | พูล |
+| Mini Golf | Mini-golf | Мини-гольф | جولف مصغر | मिनी गोल्फ | Mini Golf | มินิกอล์ฟ |
+| Blind Man's Buff | Colin-maillard | Жмурки | الغميضة | आँख मिचौली | Bịt Mắt Bắt Dê | ปิดตาไล่จับ |
+| Battleship | Bataille Navale | Морской Бой | حرب السفن | बैटलशिप | Bắn Tàu | เรือรบ |
+| Name City Animal | Petit Bac | Имя, Город, Зверь | اسم مدينة حيوان | नाम शहर जानवर | Tên, Thành Phố, Con Vật | ชื่อ เมือง สัตว์ |
+| Draw and Guess | Dessine et Devine | Рисуй и Угадывай | ارسم وخمّن | बनाओ और पहचानो | Vẽ và Đoán | วาดแล้วทาย |
+| Vampire Village | Village des Vampires | Деревня Вампиров | قرية مصاصي الدماء | वैम्पायर गाँव | Làng Ma Cà Rồng | หมู่บ้านแวมไพร์ |
+| Trivia | Quiz | Викторина | مسابقة المعلومات | क्विज़ | Đố Vui | ควิซ |
+| Memory | Mémoire | Память | الذاكرة | मेमोरी | Trí Nhớ | จับคู่ความจำ |
+| Word Chain | Chaîne de Mots | Цепочка Слов | سلسلة الكلمات | शब्द श्रृंखला | Nối Từ | ต่อคำ |
+| Wind Couriers | Coursiers du Vent | Курьеры Ветра | سعاة الريح | विंड कूरियर | Sứ Giả Gió | คูเรียร์สายลม |
+| Bowling | Bowling | Боулинг | بولينغ | बॉलिंग | Bowling | โบว์ลิ่ง |
+| Bluff | Menteur | Блеф | الخداع | ब्लफ़ | Lừa Bài | บลัฟ |
+| Checkers | Dames | Шашки | الداما | चेकर्स | Cờ Đam | หมากฮอส |
+| Four Up | Quatre en Ligne | Четыре в Ряд | أربعة على التوالي | चार की कतार | Bốn Liên Tiếp | สี่เรียง |
+| Dominoes | Dominos | Домино | دومينو | डोमिनो | Domino | โดมิโน |
+| City Tycoon | Magnat des Villes | Магнат Городов | ملك المدينة | सिटी टाइकून | Trùm Thành Phố | เจ้าพ่อเมือง |
+| Spot the Fake | Trouve le Faux | Найди Подделку | اكتشف المزيّف | नकली पहचानो | Tìm Đồ Giả | จับของปลอม |
+| Cops and Robbers | Police et Voleurs | Казаки-Разбойники | شرطة وحرامية | चोर पुलिस | Cảnh Sát và Cướp | ตำรวจจับโจร |
+| Balloon Battle | Bataille de Ballons | Битва Шаров | معركة البالونات | गुब्बारा युद्ध | Đại Chiến Bóng Bay | ศึกลูกโป่ง |
+| Giant Ball | Ballon Géant | Гигантский Мяч | الكرة العملاقة | विशाल गेंद | Bóng Khổng Lồ | บอลยักษ์ |
+| Dragon Pass | Col du Dragon | Драконий Перевал | ممر التنين | ड्रैगन पास | Đèo Rồng | ช่องเขามังกร |
+| Traitor on Board | Traître à Bord | Предатель на Борту | خائن على السفينة | जहाज़ पर गद्दार | Kẻ Phản Bội | คนทรยศบนยาน |
+| Dodgeball | Balle aux Prisonniers | Вышибалы | كرة التصويب | डॉजबॉल | Bóng Ném | ดอดจ์บอล |
+| Color Storm | Tempête de Couleurs | Цветной Шторм | عاصفة الألوان | कलर स्टॉर्म | Bão Màu | พายุสี |
+| Forbidden Words | Mots Interdits | Запретные Слова | كلمات ممنوعة | वर्जित शब्द | Từ Cấm | คำต้องห้าม |

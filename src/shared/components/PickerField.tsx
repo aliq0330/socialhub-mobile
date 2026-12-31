@@ -20,7 +20,7 @@ export function PickerField({ label, value, icon, chevron, onPress, flex }: Pick
   const { colors } = useTheme();
   return (
     <View style={[{ gap: 6 }, flex && { flex: 1, minWidth: 0 }]}>
-      <Text variant="caption" style={{ marginLeft: 4, lineHeight: 15, color: colors.textSecondary, fontWeight: '600' }}>
+      <Text variant="caption" style={{ marginStart: 4, lineHeight: 15, color: colors.textSecondary, fontWeight: '600' }}>
         {label}
       </Text>
       <Pressable

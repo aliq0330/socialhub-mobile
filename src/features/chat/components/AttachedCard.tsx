@@ -104,7 +104,7 @@ function PollCard({ message, version }: { message: ChatMessage; version: number 
             onPress={() => { tapFeedback(); vote.mutate(tapVote(poll, i)); }}
             style={({ pressed }) => ({ minHeight: 44, borderRadius: 14, overflow: 'hidden', justifyContent: 'center', backgroundColor: colors.surfaceSecondary, opacity: pressed ? 0.75 : 1 })}
           >
-            <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.round(part * 100)}%`, backgroundColor: withAlpha(colors.primary, o.mine ? 0.32 : 0.16) }} />
+            <View style={{ position: 'absolute', start: 0, top: 0, bottom: 0, width: `${Math.round(part * 100)}%`, backgroundColor: withAlpha(colors.primary, o.mine ? 0.32 : 0.16) }} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8 }}>
               {o.mine ? <Icon name="check" size={16} color={colors.primaryInk} /> : null}
               <Text variant={o.mine ? 'bodyStrong' : 'body'} style={{ flex: 1 }}>{o.text}</Text>

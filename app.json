@@ -64,20 +64,33 @@
       [
         "expo-localization",
         {
+          "supportsRTL": false,
           "supportedLocales": {
             "ios": [
               "tr",
               "en",
               "es",
               "pt",
-              "id"
+              "fr",
+              "ru",
+              "ar",
+              "hi",
+              "id",
+              "vi",
+              "th"
             ],
             "android": [
               "tr",
               "en",
               "es",
               "pt",
-              "id"
+              "fr",
+              "ru",
+              "ar",
+              "hi",
+              "id",
+              "vi",
+              "th"
             ]
           }
         }
@@ -144,7 +157,13 @@
       "en": "./locales/en.json",
       "es": "./locales/es.json",
       "pt": "./locales/pt.json",
-      "id": "./locales/id.json"
+      "fr": "./locales/fr.json",
+      "ru": "./locales/ru.json",
+      "ar": "./locales/ar.json",
+      "hi": "./locales/hi.json",
+      "id": "./locales/id.json",
+      "vi": "./locales/vi.json",
+      "th": "./locales/th.json"
     },
     "web": {
       "bundler": "metro",

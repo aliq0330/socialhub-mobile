@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useCurrentUserId } from '@/features/account/public';
 import { getSupabase } from '@/services/supabase/client';
 
+import { personName } from '../../labels';
 import type { GameViewProps } from '../../games/types';
 
 import { useLiveView } from '../talk/desk';
 
 import { ARENA_URL, ArenaLink, type LinkStatus } from './link';
+import { goers } from './goers';
 import { createPartyStore } from './partyStore';
 import { PartyLine, PartySolo, type PartyFrame, type PartyRunner, type PartySim, type PartyView } from './party';
 import type { ArenaView } from './referee';
@@ -26,18 +29,21 @@ export interface PartyHud<H> {
   error: string | null;
   tries: number;
   waitUntil: number | null;
+  /** Seats of people who are out for good, as bits. */
+  gone: number;
 }
 
 /** A match for more than two for a game's view (`party.ts`): on the arena server, or here with the computers. The scene calls `frame` once per picture.
  * `coarse`: what of the summary the view itself shows. With it `hud.game` is only as fresh as that, and the parts that follow the rest read `store` (`partyStore.ts`). */
 export function useParty<S, V extends PartyView, H>(sim: PartySim<S, V>, { snapshot, session, playing, act }: Pick<GameViewProps, 'snapshot' | 'session' | 'playing' | 'act'>, look: string, digest: (v: V) => H, coarse?: (h: H) => unknown) {
+  const me = useCurrentUserId();
   const local = session.id === 'local';
   const link = useRef<ArenaLink<V, PartyLine<S, V>> | null>(null);
   const solo = useRef<PartySolo<S, V> | null>(null);
   const levels = (snapshot.lobby.raw as { levels?: Record<string, BotLevel> } | undefined)?.levels;
   const people = session.players.length;
   const settings = useMemo<ArenaSettings>(() => (local ? { ...snapshot.room.settings, company: people } : snapshot.room.settings) as ArenaSettings, [local, session.id]); // eslint-disable-line react-hooks/exhaustive-deps -- the rules of one match do not change
-  const [hud, setHud] = useState<PartyHud<H>>({ status: local ? 'play' : 'connect', game: null, looks: [], result: null, error: null, tries: 0, waitUntil: null });
+  const [hud, setHud] = useState<PartyHud<H>>({ status: local ? 'play' : 'connect', game: null, looks: [], result: null, error: null, tries: 0, waitUntil: null, gone: 0 });
   const [store] = useState(() => createPartyStore<H>());
   const key = useRef('');
   const view = session.view as ArenaView | null;
@@ -52,7 +58,7 @@ export function useParty<S, V extends PartyView, H>(sim: PartySim<S, V>, { snaps
     const next: PartyHud<H> = {
       status: solo.current ? (over ? 'over' : 'play') : (l?.status ?? 'connect'), game, looks: l?.looks ?? [look],
       result: l?.result ?? (solo.current && over ? { over: true, how: 'played', ...sim.result(solo.current.state) } : null),
-      error: l?.error ?? null, tries: l?.tries ?? 0, waitUntil: l?.wait ? l.wait.at + l.wait.ms : null,
+      error: l?.error ?? null, tries: l?.tries ?? 0, waitUntil: l?.wait ? l.wait.at + l.wait.ms : null, gone: r?.sure.gone ?? 0,
     };
     const k = JSON.stringify(coarse && game ? { ...next, game: coarse(game) } : next);
     if (k === key.current) return;
@@ -106,6 +112,21 @@ export function useParty<S, V extends PartyView, H>(sim: PartySim<S, V>, { snaps
   const report = useRef(act);
   report.current = act;
   const result = hud.result;
+
+  // who goes is named for a few seconds; who was away for too long is told so until the match ends
+  const gone = hud.gone;
+  const named = useRef(0);
+  const mine = session.players.findIndex((p) => p.id === me);
+  useEffect(() => {
+    const fresh = session.players.filter((_, i) => ((gone & ~named.current) >> i) & 1);
+    named.current = gone;
+    if (fresh.length === 0) return;
+    goers.setState({ names: fresh.map(personName).join(', '), me: mine >= 0 && ((gone >> mine) & 1) === 1 });
+    const id = setTimeout(() => goers.setState({ names: '' }), 5000);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per person who goes
+  }, [gone]);
+  useEffect(() => () => goers.setState({ names: '', me: false }), [session.id]);
   useEffect(() => {
     if (!result || !playing || ended) return;
     let alive = true;

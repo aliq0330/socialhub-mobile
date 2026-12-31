@@ -17,7 +17,7 @@ import { HeaderOverPictureContext, HomeInViewContext } from './headerContext';
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   sections: { paddingHorizontal: t.layout.screenPadding, gap: t.spacing.md },
-  header: { position: 'absolute' as const, left: 0, right: 0, top: 0, flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingRight: t.spacing.lg },
+  header: { position: 'absolute' as const, left: 0, right: 0, top: 0, flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingEnd: t.spacing.lg },
   brand: { flex: 1, fontSize: 18, fontWeight: '800' as const, letterSpacing: -0.6 },
 });
 
@@ -96,7 +96,7 @@ export function HomeScreen() {
 
       <View
         pointerEvents="box-none"
-        style={[styles.header, overPicture ? { paddingTop: insets.top + 8, paddingLeft: 20 } : { paddingTop: insets.top, paddingBottom: 10, paddingLeft: 16, backgroundColor: colors.background }]}
+        style={[styles.header, overPicture ? { paddingTop: insets.top + 8, paddingStart: 20 } : { paddingTop: insets.top, paddingBottom: 10, paddingStart: 16, backgroundColor: colors.background }]}
       >
         <Text variant="heading" accessibilityRole="header" style={styles.brand}>
           {t('auth.welcomeScreen.brand')}

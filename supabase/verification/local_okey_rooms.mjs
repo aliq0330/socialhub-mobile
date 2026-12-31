@@ -101,7 +101,10 @@ check('is played by the rules to the end', (await play(m1, four)) === null);
   check('and sees the match in the history, with names', mine.length === 1 && mine[0].players.every((p) => p.name.startsWith('Okey ')), mine);
   const coins = await json(`select coalesce(jsonb_agg(jsonb_build_object('u', user_id, 'c', coins, 'won', detail->>'won')), '[]') from public.reward_events where session_id = '${m1.session}';`);
   check('coins and XP come once per person, of a long game', coins.length === 4 && coins.every((c) => c.c >= 25), coins);
-  check('the ranking counts it', (await me(four[0], 'okey_leaderboard', { period: 'week', scope: 'global' })).value.length === 4);
+  const board = async () => (await me(four[0], 'okey_leaderboard', { period: 'week', scope: 'global' })).value;
+  check('a room of friends is not in the ranking', (await board()).length === 0);
+  await admin(`update public.player_matches set quick = true, ranked = true where match_id = '${m1.session}';`);
+  check('a match found by quick match is', (await board()).length === 4);
   await admin(`update public.game_sessions set phase = 'done' where id = '${m1.session}';`);
   check('a later change of the row books nothing again', (await admin(`select count(*) from public.okey_games;`)) === '1');
 }
@@ -117,7 +120,7 @@ check('is played to the end', (await play(m2, two)) === null);
   const rows = await json(`select jsonb_agg(p order by p.seat) from public.okey_game_players p where p.game_id = '${m2.session}';`);
   check('the computers stand in the book as computers', g?.with_bots && g.bot_fill === 'hard' && rows.filter((r) => r.is_bot && r.bot_level === 'hard' && r.user_id === null).length === 2, rows);
   check('it is kept apart from matches between people', (await json(`select jsonb_agg(s) from public.okey_player_stats s where s.user_id = '${two[0]}';`)).filter((s) => s.with_bots).length === 1);
-  check('and does not count for the ranking', (await me(two[0], 'okey_leaderboard', { period: 'week', scope: 'global' })).value.find((r) => r.is_me).games === 1);
+  check('and does not count for the ranking', (await me(two[0], 'okey_leaderboard', { period: 'week', scope: 'global' })).value.find((r) => r.is_me)?.games === 1);
   check('two people earn like at Batak', (await admin(`select count(*) from public.reward_events where session_id = '${m2.session}';`)) === '2');
 }
 await leave(m2, two);

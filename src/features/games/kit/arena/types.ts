@@ -49,7 +49,7 @@ export const HZ = 60;
 export const DT = 1 / HZ;
 
 /** What the arena says about a session, once it is over. */
-export interface ArenaResult { over: true; /** By seat. */ score: number[]; /** The winner's seat, -1 = a draw. */ won: number; how: 'played' | 'walkover'; stats: Record<string, number[]>; /** Seats that won together, in a game of sides; an empty list = the sides drew. */ side?: number[]; /** People who were not there for most of the match: they win nothing (docs/ANTI-CHEAT.md). */ idle?: number[] }
+export interface ArenaResult { over: true; /** By seat. */ score: number[]; /** The winner's seat, -1 = a draw. */ won: number; how: 'played' | 'walkover'; stats: Record<string, number[]>; /** Seats that won together, in a game of sides; an empty list = the sides drew. */ side?: number[]; /** Which side each seat was on at the end, in a game of sides. */ sides?: number[]; /** People who went, or were away for too long: they win nothing (docs/ANTI-CHEAT.md). */ idle?: number[] }
 /** Something a fair phone hardly ever does; the staff read it, nobody is punished by it. */
 export interface ArenaSign { seat: number; kind: 'refused' | 'flooding' | 'dropping' | 'stalling' | 'absent'; n: number }
 
@@ -63,6 +63,8 @@ export interface ArenaMatchLike {
   drop(send: (text: string) => void, now: number): void;
   input(seat: number, from: number, list: readonly unknown[]): boolean;
   tick(now: number): void;
+  /** This seat goes for good and says so. */
+  leave(seat: number, now: number): void;
   /** Who may talk to whom: `null` = everybody again, the match is over; `undefined` = always everybody. */
   talk?(): Talk | null | undefined;
   /** What was odd about the lines of the players. */

@@ -1,0 +1,68 @@
+export default {
+  firstSteps: {
+    title: 'خطواتك الأولى',
+    progress: '{{done}} من {{total}} تمت',
+    close: 'إغلاق الخطوات الأولى',
+    done: 'تم',
+    avatar: 'اصنع أفاتارك',
+    avatarText: 'اختر وجهك وشعرك وملابسك',
+    game: 'العب لعبة',
+    gameText: 'سنجد لك خصمًا',
+    friend: 'أضف صديقًا',
+    friendText: 'ابحث بالاسم، أرسل طلبًا، والعبا معًا',
+  },
+  homeScreen: {
+    allContentModulesTurnedOff: 'كل الوحدات متوقفة. فعّل بعضها من الإعدادات.',
+    nothingShow: 'لا شيء لعرضه',
+  },
+  moduleGate: {
+    moduleUnavailable: 'الوحدة غير متاحة',
+    needsModules: 'يحتاج {{name}} أولًا إلى هذه الوحدات: {{modules}}.',
+    notInstalled: 'وحدة {{name}} غير موجودة في هذه النسخة.',
+    turnedOff: 'وحدة {{name}} متوقفة.',
+  },
+  notFoundScreen: {
+    goHome: 'العودة إلى الرئيسية',
+    linkDoesLeadAnywhereSocialHub: 'هذا الرابط لا يؤدي إلى أي مكان في Catpa.',
+    pageFound: 'الصفحة غير موجودة',
+  },
+  registry: {
+    coreModuleCannotDisabled: '«{{name}}» وحدة أساسية لا يمكن إيقافها.',
+    dependencyCycle: 'دورة اعتماد: {{cycle}}.',
+    missingRequiredModuleS: 'وحدات مطلوبة ناقصة: {{value}}.',
+    moduleRegistered: 'الوحدة «{{id}}» غير مسجلة.',
+    requiredCoreModuleS: 'تحتاجه وحدات أساسية: {{value}}.',
+    requiredDisableThoseFirst: 'يحتاجه {{value}}. أوقفها أولًا.',
+    requiresEnabledFirst: 'يجب تفعيل {{value}} أولًا.',
+    requiresWhichRegistered: '«{{id}}» تحتاج «{{dep}}» غير المسجلة.',
+  },
+  hero: {
+    enter: 'ادخل',
+    oneFriend: '{{name}} {{spot}}',
+    twoFriends: '{{first}} و{{second}} {{spot}}',
+    manyFriends: '{{name}} و{{count}} من أصدقائك {{spot}}',
+    inside: '{{count}} في الداخل',
+    empty: 'لا أحد بعد، كن الأول',
+    next: 'المكان التالي',
+    inviteFriends: 'نادِ أصدقاءك',
+    somewhere: 'في الداخل',
+  },
+  header: {
+    notifications: 'الإشعارات',
+    notificationsUnread: 'الإشعارات، {{count}} غير مقروءة',
+  },
+  games: {
+    invite: '{{name}} يدعوك إلى {{game}}',
+    sit: 'اجلس',
+    title: 'العبوا معًا',
+  },
+  links: {
+    all: 'الكل',
+    calendar: 'التقويم',
+    write: 'اكتب',
+  },
+  events: {
+    line_one: '{{day}} {{time}} · {{count}} سيحضرون',
+    line_other: '{{day}} {{time}} · {{count}} سيحضرون',
+  },
+} as const;

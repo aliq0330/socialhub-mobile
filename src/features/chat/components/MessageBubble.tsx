@@ -31,10 +31,10 @@ const createStyles = (t: Theme) => ({
   /** The bubble with its like and reply buttons beside it. */
   line: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 2 },
   bubble: { maxWidth: 270, paddingHorizontal: 15, paddingVertical: 11, gap: t.spacing.xs, borderTopLeftRadius: 22, borderTopRightRadius: 22 },
-  mine: { backgroundColor: t.colors.primary, borderBottomLeftRadius: 22, borderBottomRightRadius: 6, alignSelf: 'flex-end' as const },
-  theirs: { backgroundColor: t.colors.surface, borderBottomLeftRadius: 6, borderBottomRightRadius: 22, alignSelf: 'flex-start' as const },
-  cardOnly: { backgroundColor: 'transparent', padding: 0, borderRadius: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
-  reply: { borderLeftWidth: 3, paddingLeft: t.spacing.sm, gap: 1, opacity: 0.85 },
+  mine: { backgroundColor: t.colors.primary, borderBottomStartRadius: 22, borderBottomEndRadius: 6, alignSelf: 'flex-end' as const },
+  theirs: { backgroundColor: t.colors.surface, borderBottomStartRadius: 6, borderBottomEndRadius: 22, alignSelf: 'flex-start' as const },
+  cardOnly: { backgroundColor: 'transparent', padding: 0, borderRadius: 0, borderBottomStartRadius: 0, borderBottomEndRadius: 0 },
+  reply: { borderStartWidth: 3, paddingStart: t.spacing.sm, gap: 1, opacity: 0.85 },
   reactions: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.xs, marginTop: 2 },
   chip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, borderRadius: t.radius.pill, paddingHorizontal: t.spacing.sm, height: 34, borderWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.surface },
   chipMine: { borderColor: t.colors.primary, backgroundColor: t.colors.primarySoft },
@@ -142,7 +142,7 @@ function ReplyLine({ message, tone, border }: { message: ChatMessage; tone?: 'on
   const words = useMessageWords();
   if (!message.replyTo) return null;
   return (
-    <View style={[styles.reply, { borderLeftColor: border }]}>
+    <View style={[styles.reply, { borderStartColor: border }]}>
       <Text variant="captionStrong" tone={tone} numberOfLines={1}>{message.replyTo.senderName ?? ''}</Text>
       <Text variant="caption" tone={tone ?? 'secondary'} numberOfLines={2}>{message.replyTo.deleted ? t('messages.list.messageDeleted') : words(message.replyTo.content)}</Text>
     </View>
@@ -329,7 +329,7 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
           </View>
         )}
         {failed}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingLeft: pictureOnly ? 0 : 46 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingStart: pictureOnly ? 0 : 46 }}>
           {quick}
           {reactions}
         </View>

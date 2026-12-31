@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { isGone } from '../../../kit/arena/party';
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
 import { zoom } from '../../../kit/arena/zoom';
@@ -302,13 +303,13 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
 
       /* ---- everybody */
       const jailed = v.men.some((m) => m.f & FLAG.jail);
-      const lineUp = over ? (v.won.length ? v.won : v.side.map((_, i) => i)) : [];
-      const losers = over ? v.side.flatMap((_, i) => (lineUp.includes(i) ? [] : [i])) : [];
+      const lineUp = over ? (v.won.length ? v.won : v.side.map((_, i) => i)).filter((i) => !isGone(v, i)) : [];
+      const losers = over ? v.side.flatMap((_, i) => (lineUp.includes(i) || isGone(v, i) ? [] : [i])) : [];
       let close = -1;
       let closest = 4.6;
       for (let i = 0; i < style.crew.length; i += 1) {
         const at = f.at[i]; const m = v.men[i]; const q = before[i]!;
-        if (!at || !m) { men[i] = null; feet[i]![1] = -99; continue; }
+        if (!at || !m || isGone(v, i)) { men[i] = null; feet[i]![1] = -99; continue; }
         if (over) {
           const w = lineUp.indexOf(i); const l = losers.indexOf(i);
           const [x, z, r] = w >= 0 ? [STAGE.x + [-0.6, 0.6, -1.75, 1.75][w % 4]!, STAGE.z + (w % 4 > 1 ? -0.35 : 0.4) - Math.floor(w / 4) * 1.3, 0] : [STAGE.x + (l % 2 ? 1 : -1) * (3.0 + Math.floor(l / 2) * 1.0), STAGE.z - 0.4 - Math.floor(l / 2) * 0.7, l % 2 ? -0.7 : 0.7];

@@ -2,7 +2,7 @@ import type { ServiceResult } from '../../../shared/utils/result.ts';
 import type { Page } from '../../../shared/paging/pages.ts';
 import type { BondGain, TogetherMatch, TogetherSummary } from '../engine/bond.ts';
 import type {
-  ActResult, CatalogEntry, ChatInvite, FriendPlaying, GameAction, GameReward, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
+  ActResult, CatalogEntry, ChatInvite, FriendPlaying, GameAction, GameReward, HallChoice, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
   LeaderboardScope, QueueEntry, RoomGift, RoomMessage, RoomTalk, RoomSnapshot, Visibility,
 } from '../engine/types.ts';
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
@@ -11,6 +11,7 @@ import type { ChipMatch, ChipRoom, ChipsMe } from '../chips/engine.ts';
 import type { SubwayBoard, SubwayBoardKey, SubwayMode, SubwaySubmitResult } from '../games/subway/room.ts';
 import type { RunSetup } from '../games/subway/engine/rules.ts';
 import type { GhostPacket } from '../games/subway/engine/ghost.ts';
+import type { GameStats, GameStatsOf, MatchKind } from '../stats/engine.ts';
 import type { RacingBoard, RacingBoardKey, RacingHistoryItem, RacingPeriod, RacingSubmitResult } from '../games/racing/room.ts';
 import type { TableLink } from '../table/link.ts';
 import type { LobbyPacket } from '../kit/lobby/walk.ts';
@@ -57,6 +58,8 @@ export interface GamesService {
   kick(roomId: string, userId: string): Promise<ServiceResult<true>>;
   updateRoom(roomId: string, patch: { name?: string; visibility?: Visibility; maxPlayers?: number; settings?: Record<string, string | number>; allowSpectators?: boolean }): Promise<ServiceResult<true>>;
   start(roomId: string): Promise<ServiceResult<string>>;
+  /** My answer to how the hall begins (docs/GAME-HALLS.md). */
+  hallVote(roomId: string, choice: HallChoice): Promise<ServiceResult<true>>;
   rematch(roomId: string): Promise<ServiceResult<true>>;
   /** The host hands the room to another joined player (lobby or results; server: game_transfer_host). */
   transferHost(roomId: string, userId: string): Promise<ServiceResult<true>>;
@@ -106,7 +109,13 @@ export interface GamesService {
   chipsMatch(matchId: string): Promise<ServiceResult<ChipMatch | null>>;
 
   leaderboard(gameId: string | null, period: LeaderboardPeriod, scope: LeaderboardScope): Promise<ServiceResult<LeaderboardRow[]>>;
+  /** My finished matches of every game, newest first, 30 at a time. */
   history(before?: string | null): Promise<ServiceResult<HistoryEntry[]>>;
+  /** One page of a person's matches of one game (`userId` null: mine), as far as they show them (server: game_matches). */
+  matches(of: { gameId: string; userId: string | null; kind: MatchKind }, before: string | null): Promise<ServiceResult<Page<HistoryEntry, string>>>;
+  /** Everything a person played, summed; null while the server does not know statistics (server: game_stats, game_stats_of). */
+  stats(userId: string | null): Promise<ServiceResult<GameStats | null>>;
+  statsOf(gameId: string, userId: string | null): Promise<ServiceResult<GameStatsOf | null>>;
   /** What I and one other person played together: numbers, game by game, and our bond points (server: together_summary). */
   together(userId: string): Promise<ServiceResult<TogetherSummary>>;
   /** One page of those matches, newest first. */

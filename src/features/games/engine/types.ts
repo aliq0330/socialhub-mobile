@@ -27,6 +27,10 @@ export interface GameReward {
   short: boolean;
   /** Many matches with the same people today: half the coins. */
   halved: boolean;
+  /** A match among friends after the ones that pay coins today: XP only. */
+  roomFull: boolean;
+  /** Too many matches with exactly the same people today: XP only. */
+  sameFull: boolean;
 }
 
 /** Static description of a game, shipped with the client module and checked against the server catalogue. */
@@ -185,10 +189,30 @@ export interface RoomTalk { judged: boolean; open: boolean; note: string | null 
 /** A row of gifts somebody sends to somebody in this room; `total` grows with every tap and `row` stays the same. */
 export interface RoomGift { row: string; from: string; to: string; gift: string; total: number }
 
+/** An answer to "how do we begin?": with the computer in the empty places, without it, or a little more time. */
+export type HallChoice = 'bots' | 'plain' | 'more';
+/** The hall of a quick match (`quick`: nobody owns it), or the question after the owner of a room pressed start (`own`). */
+export interface HallInfo {
+  kind: 'quick' | 'own';
+  phase: 'alone' | 'wait' | 'vote';
+  /** End of the wait or of the vote (server time). */
+  until: string | null;
+  round: number;
+  options: HallChoice[];
+  /** Seats of the match with the computer in it. */
+  figures: number;
+  votes: Partial<Record<HallChoice, number>>;
+  /** Who has answered (not what). */
+  voted: string[];
+  mine: HallChoice | null;
+}
+
 /** What game_state adds for the lobby (migration 20261214000000_racing_lobby.sql); empty from an older server. */
 export interface LobbyInfo {
   /** Quick match of a race game: when the room starts by itself (server time), null otherwise. */
   autoStartAt: string | null;
+  /** What the room waits for (docs/GAME-HALLS.md); missing where nobody counts. */
+  hall?: HallInfo | null;
   /** Game-specific lobby data as the server sent it (racing: `cars`), read by the game's own mapper. */
   raw: Record<string, unknown>;
 }
@@ -218,6 +242,8 @@ export interface QueueEntry {
   roomId: string | null;
   queuedAt: string;
   stake: number;
+  /** Alone for this many seconds: the screen asks whether to go on. */
+  aloneSeconds: number;
 }
 
 export interface LeaderboardRow {
@@ -241,6 +267,16 @@ export interface HistoryEntry {
   durationSeconds: number;
   playedAt: string;
   opponents: { user: Person | null; score: number; rank: number }[];
+  /** People in the match. */
+  players: number;
+  /** Found by quick match; null: an older server did not say. */
+  quick: boolean | null;
+  /** In the statistics; a match given up at once is not. */
+  counted: boolean;
+  /** I left before the end. */
+  left: boolean;
+  /** It has a page with the result: only my own, and not the tables of the first Okey server. */
+  open: boolean;
 }
 
 export interface FriendPlaying {

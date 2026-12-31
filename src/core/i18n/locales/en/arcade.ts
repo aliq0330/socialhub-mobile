@@ -2545,6 +2545,7 @@ export default {
       jobs: 'Every job is done',
       time: 'Time is up and the traitor did not take the ship',
       melt: 'The reactor was not cooled in time',
+      left: 'The other side left the match',
     },
     break: { lights: 'Cut the lights', melt: 'Heat the reactor', drift: 'Weaken gravity' },
     job: {

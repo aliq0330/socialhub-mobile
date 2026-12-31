@@ -1,0 +1,68 @@
+export default {
+  firstSteps: {
+    title: 'आपके पहले क़दम',
+    progress: '{{total}} में से {{done}} पूरे',
+    close: 'पहले क़दम बंद करें',
+    done: 'हो गया',
+    avatar: 'अपना अवतार बनाएँ',
+    avatarText: 'चेहरा, बाल और कपड़े चुनें',
+    game: 'एक गेम खेलें',
+    gameText: 'हम प्रतिद्वंद्वी ढूँढेंगे',
+    friend: 'एक दोस्त जोड़ें',
+    friendText: 'नाम से खोजें, अनुरोध भेजें, साथ खेलें',
+  },
+  homeScreen: {
+    allContentModulesTurnedOff: 'सभी मॉड्यूल बंद हैं। सेटिंग में कुछ चालू करें।',
+    nothingShow: 'दिखाने को कुछ नहीं',
+  },
+  moduleGate: {
+    moduleUnavailable: 'मॉड्यूल उपलब्ध नहीं',
+    needsModules: '{{name}} को पहले ये मॉड्यूल चाहिए: {{modules}}।',
+    notInstalled: '{{name}} मॉड्यूल इस बिल्ड में नहीं है।',
+    turnedOff: '{{name}} मॉड्यूल बंद है।',
+  },
+  notFoundScreen: {
+    goHome: 'होम पर वापस',
+    linkDoesLeadAnywhereSocialHub: 'यह लिंक Catpa में कहीं नहीं जाता।',
+    pageFound: 'पेज नहीं मिला',
+  },
+  registry: {
+    coreModuleCannotDisabled: '“{{name}}” मुख्य मॉड्यूल है, बंद नहीं हो सकता।',
+    dependencyCycle: 'निर्भरता का चक्र: {{cycle}}।',
+    missingRequiredModuleS: 'ज़रूरी मॉड्यूल नहीं हैं: {{value}}।',
+    moduleRegistered: 'मॉड्यूल “{{id}}” रजिस्टर नहीं है।',
+    requiredCoreModuleS: 'मुख्य मॉड्यूल को चाहिए: {{value}}।',
+    requiredDisableThoseFirst: '{{value}} को इसकी ज़रूरत है। पहले उन्हें बंद करें।',
+    requiresEnabledFirst: 'पहले {{value}} चालू करें।',
+    requiresWhichRegistered: '“{{id}}” को “{{dep}}” चाहिए, जो रजिस्टर नहीं है।',
+  },
+  hero: {
+    enter: 'अंदर जाएँ',
+    oneFriend: '{{name}} {{spot}} है',
+    twoFriends: '{{first}} और {{second}} {{spot}} हैं',
+    manyFriends: '{{name}} और आपके {{count}} दोस्त {{spot}} हैं',
+    inside: '{{count}} अंदर',
+    empty: 'अभी कोई नहीं, पहले आप आएँ',
+    next: 'अगली जगह',
+    inviteFriends: 'दोस्तों को बुलाएँ',
+    somewhere: 'अंदर',
+  },
+  header: {
+    notifications: 'सूचनाएँ',
+    notificationsUnread: 'सूचनाएँ, {{count}} अनपढ़ी',
+  },
+  games: {
+    invite: '{{name}} ने आपको {{game}} में बुलाया',
+    sit: 'बैठें',
+    title: 'साथ खेलें',
+  },
+  links: {
+    all: 'सब',
+    calendar: 'कैलेंडर',
+    write: 'लिखें',
+  },
+  events: {
+    line_one: '{{day}} {{time}} · {{count}} जा रहे हैं',
+    line_other: '{{day}} {{time}} · {{count}} जा रहे हैं',
+  },
+} as const;

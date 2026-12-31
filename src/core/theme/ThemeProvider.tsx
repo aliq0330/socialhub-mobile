@@ -1,8 +1,11 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
 
+import { useLanguage } from '@/core/i18n';
 import { useSettingsStore } from '@/store/settingsStore';
 
+import { FONT_REGULAR } from './fontFamily';
+import { fontHasLanguage } from './fontLanguages';
 import { GlassProvider } from './GlassProvider';
 import { themes, type Theme } from './theme';
 
@@ -13,10 +16,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const preference = useSettingsStore((s) => s.themePreference);
   const systemScheme = useColorScheme();
 
+  // Styles are kept per theme object and hold a typeface: a language with other letters needs its own.
+  const own = !fontHasLanguage(FONT_REGULAR, useLanguage());
   const theme = useMemo<Theme>(() => {
-    if (preference === 'system') return systemScheme === 'light' ? themes.light : themes.dark;
-    return themes[preference];
-  }, [preference, systemScheme]);
+    const picked = preference === 'system' ? (systemScheme === 'light' ? themes.light : themes.dark) : themes[preference];
+    return own ? { ...picked } : picked;
+  }, [preference, systemScheme, own]);
 
   return (
     <ThemeContext.Provider value={theme}>

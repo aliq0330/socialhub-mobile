@@ -1,5 +1,6 @@
 import type { ArenaSettings, BotLevel, Input } from '../../../kit/arena/types.ts';
 import { draw } from '../../../kit/arena/types.ts';
+import { hasQuit, isPerson, noteQuit, type Quits } from '../../../kit/arena/party.ts';
 import type { PartySim } from '../../../kit/arena/party.ts';
 import { clamp, cos, heading, length, sin } from '../../../kit/physics/num.ts';
 import { inTeams, openTalk } from '../../../../voice/public.ts';
@@ -77,7 +78,7 @@ interface Person extends Man {
   /** Police: steps at the truck, of coughing. Thieves: steps until the next throw, steps in the depot. */
   near: number; choke: number; toss: number; hide: number;
   /** Over the whole match. */
-  gold: number; caught: number; freed: number; back: number; jails: number;
+  gold: number; caught: number; freed: number; back: number; jails: number; /** Between people only. */ mancaught: number; manjails: number;
 }
 export type Happened = readonly [k: number, kind: string, seat: number, x: number, z: number, n: number, y: number];
 export type Phase = 'meet' | 'head' | 'play' | 'swap' | 'end' | 'over';
@@ -85,7 +86,7 @@ export type Phase = 'meet' | 'head' | 'play' | 'swap' | 'end' | 'over';
 export type Drop = [id: number, x: number, z: number, y: number, n: number, left: number];
 export const JEWEL = 9;
 
-export interface State {
+export interface State extends Quits {
   k: number; rng: number;
   ph: Phase; t: number;
   play: number;
@@ -242,7 +243,7 @@ export function drive(p: Man, input: Input, still: boolean, wet: boolean, prey: 
 }
 
 /** Can this person be taken now? */
-const taken = (p: Person): boolean => p.held > 0 || p.jail > 0 || p.hole > 0;
+const taken = (p: Person): boolean => away(p) || p.held > 0 || p.jail > 0 || p.hole > 0;
 export const loose = (p: Person): boolean => !taken(p) && p.safe === 0 && !(p.hide < TIME.hide && inDen(p.x, p.z));
 
 function scatter(s: State, p: Person): void {
@@ -265,6 +266,7 @@ function catchOne(s: State, by: number, seat: number): void {
   const q = s.men[by]!;
   scatter(s, p);
   p.held = TIME.held; p.vx = p.vz = 0; p.vy = Math.min(p.vy, 0); p.slide = p.dive = p.down = 0; p.wire = -1; p.g = 0; p.busy = p.save = 0; p.spot = -1; p.mark = 0; p.rush = 0; p.jails += 1;
+  if (isPerson(s, by) && isPerson(s, seat)) { q.mancaught += 1; p.manjails += 1; }
   q.caught += 1; q.dive = 0; q.down = 0; q.cm = T(0.6); q.vx *= 0.3; q.vz *= 0.3;
   say(s, 'caught', seat, p.x, p.z, by, p.y);
 }
@@ -284,6 +286,7 @@ function rules(s: State, inputs: readonly Input[], was: readonly number[]): void
 
   truck(s);
   s.men.forEach((p, i) => {
+    if (away(p)) return;
     const b = inputs[i]?.[2] ?? 0;
     p.safe = down(p.safe); p.mark = down(p.mark); p.cs = down(p.cs);
     if (p.held > 0) {
@@ -370,16 +373,28 @@ function rules(s: State, inputs: readonly Input[], was: readonly number[]): void
   if (s.ph === 'play' && s.extras && s.half < 3 && s.gem === 0 && s.t <= s.play * (1 - TIME.gem)) { s.gem = 1; lay(s, GEM.x, GEM.z, 0, JEWEL); say(s, 'gemhere', -1, GEM.x, GEM.z); }
   if (s.ph === 'play' && s.half < 3 && s.t === TIME.last) say(s, 'last', -1, 0, 0);
   if (s.half === 3 && s.loot[2]! > 0) { close(s); return; }
-  if (!s.men.every((p) => p.side !== 0 || p.jail > 0)) return;
+  if (!s.men.every((p) => p.side !== 0 || p.jail > 0 || away(p))) return;
   // the whole gang behind bars: the police take back a part of the gold and it begins anew; in the last round that is the end
   if (s.half === 3) { close(s); return; }
   const back = Math.min(SEIZED, s.loot[s.half - 1]!);
   s.loot[s.half - 1]! -= back;
   s.debt += SEIZED - back;
   s.gangs[s.half - 1]! += 1;
-  s.men.filter((p) => p.side === 0).forEach((p, n) => { release(s, p, n); p.rush = 0; });
+  s.men.filter((p) => p.side === 0 && !away(p)).forEach((p, n) => { release(s, p, n); p.rush = 0; });
   say(s, 'gang', -1, JAIL_DOOR.x, JAIL_DOOR.z, back);
 }
+
+/** Under the street, where nobody is. */
+const GONE = -60;
+const away = (p: { y: number }): boolean => p.y === GONE;
+/** Somebody leaves the match: the gold in the sack stays on the ground, and neither side has to do with them any more. */
+function quit(s: State, seat: number): void {
+  const p = s.men[seat]!;
+  noteQuit(s, seat);
+  if (s.ph === 'play') scatter(s, p);
+  vanish(p);
+}
+const vanish = (p: Person): void => { Object.assign(p, { x: 900, z: 900, y: GONE, vx: 0, vz: 0, vy: 0, m: 0, g: 1, dive: 0, down: 0, slide: 0, rush: 0, wire: -1, hole: 0, held: 0, jail: 0, bag: 0, gem: 0, spot: -1, busy: 0, save: 0, near: 0, choke: 0, mark: 0, slow: 0 }); };
 
 /** The truck drives on; a policeman who stays at it too long hears the horn, then comes the gas. */
 function truck(s: State): void {
@@ -391,7 +406,7 @@ function truck(s: State): void {
   const close: Person[] = [];
   for (const p of s.men) {
     p.choke = down(p.choke);
-    if (p.side !== 1) continue;
+    if (p.side !== 1 || away(p)) continue;
     const at = p.y < TRUCK.tall && length(p.x - x, p.z - z) < TRUCK.guard;
     p.near = at ? Math.min(TRUCK.warn, p.near + 1) : Math.max(0, p.near - 2);
     if (p.near >= TRUCK.warn) ripe = true;
@@ -406,9 +421,10 @@ function truck(s: State): void {
 
 function setOut(s: State): void {
   let [h, c] = [0, 0];
-  for (const p of s.men) {
+  for (const [i, p] of s.men.entries()) {
     const [x, z] = p.side === 0 ? START.thieves[h++ % 4]! : START.cops[c++ % 4]!;
     Object.assign(p, { x, z, y: 0, vx: 0, vz: 0, vy: 0, r: p.side === 0 ? 1.5708 : -1.5708, m: 0, g: 1, off: 0, wind: TIME.breath, dive: 0, down: 0, slide: 0, land: 0, rush: 0, cm: 0, spent: 0, wire: -1, at: 0, hole: 0, to: 0, ch: 0, held: 0, jail: 0, bag: 0, slow: 0, safe: 0, mark: 0, cs: 0, gem: 0, spot: -1, busy: 0, save: 0, camp: 0, near: 0, choke: 0, toss: 0, hide: 0 });
+    if (hasQuit(s, i)) vanish(p);
   }
   s.empty = PLACES.map(() => 0); s.bell = PLACES.map(() => 0); s.fizz = FIZZ.map(() => 0);
   s.drops = []; s.clouds = []; s.gem = 0; s.debt = 0; s.van = park(s.half === 3 ? 0 : s.bay);
@@ -440,6 +456,7 @@ export function step(s: State, inputs: readonly Input[]): void {
   const wet = AIRS[s.air] === 'rain';
   const prey = s.men.flatMap((p) => (p.side === 0 && loose(p) ? [[p.x, p.z, p.y] as const] : []));
   s.men.forEach((p, i) => {
+    if (away(p)) return;
     const input = inputs[i] ?? REST;
     drive(p, input, quiet(s, p.side), wet, prey, s.van);
     p.b = input[2] ?? 0;
@@ -466,7 +483,7 @@ export function step(s: State, inputs: readonly Input[]): void {
 
 export function create(settings: ArenaSettings, seats: number, seed: number, people = 1): State {
   const s: State = {
-    k: 0, rng: seed >>> 0, ph: 'meet', t: TIME.meet, play: T(clamp(Number(settings.minutes) || 3, 1, 6) * 60), half: 1, day: 0, air: 0, extras: settings.extras === 'off' ? 0 : 1,
+    people, k: 0, rng: seed >>> 0, ph: 'meet', t: TIME.meet, play: T(clamp(Number(settings.minutes) || 3, 1, 6) * 60), half: 1, day: 0, air: 0, extras: settings.extras === 'off' ? 0 : 1,
     men: [], empty: [], bell: [], fizz: [], drops: [], ids: 0, clouds: [], gem: 0, loot: [], thieves: [], gangs: [], won: [], ev: [], van: park(0), bay: 0, debt: 0,
   };
   const from = draw(s);
@@ -483,7 +500,7 @@ export function create(settings: ArenaSettings, seats: number, seed: number, peo
     room[side]! -= 1;
     sides.push(side);
   }
-  for (let i = 0; i < seats; i += 1) s.men.push({ side: sides[i]!, b: 0, gold: 0, caught: 0, freed: 0, back: 0, jails: 0 } as Person);
+  for (let i = 0; i < seats; i += 1) s.men.push({ side: sides[i]!, b: 0, gold: 0, caught: 0, freed: 0, back: 0, jails: 0, mancaught: 0, manjails: 0 } as Person);
   s.bay = draw(s) < 0.5 ? 0 : 1;
   setOut(s);
   return s;
@@ -536,13 +553,16 @@ export const copsrobbersSim: PartySim<State, View> = {
   places: (v) => v.men.map((m, i) => (i === v.me && v.own ? [v.own.x, v.own.z, v.own.r, v.own.y] : [m.x, m.z, m.r, m.y])),
   jump: 2.2,
   over: (s) => s.ph === 'over',
+  quit,
+  sideOf: (s, seat) => s.men[seat]!.side,
+  award(s, side) { s.ph = 'over'; s.won = s.men.flatMap((p, i) => (p.side === side ? [i] : [])); },
   // only the own side hears what it plans
   talk: (s, players) => (s.ph === 'end' || s.ph === 'over' ? openTalk(players) : inTeams(players, (_, i) => s.men[i]!.side)),
   result(s) {
     const score = s.men.map((p, i) => p.gold * POINTS.gold + p.caught * POINTS.caught + p.freed * POINTS.freed + p.back * POINTS.back + (s.won.includes(i) ? POINTS.win : 0));
     return {
       score, side: s.won, won: s.won.length > 0 ? s.won.reduce((a, b) => (score[b]! > score[a]! ? b : a)) : -1,
-      stats: { gold: s.men.map((p) => p.gold), caught: s.men.map((p) => p.caught), freed: s.men.map((p) => p.freed), jails: s.men.map((p) => p.jails), first: s.men.map((_, i) => (s.thieves[0]?.includes(i) ? 0 : 1)), loot: s.men.map((_, i) => (s.thieves[0]?.includes(i) ? s.loot[0] : s.loot[1]) ?? 0) },
+      stats: { gold: s.men.map((p) => p.gold), caught: s.men.map((p) => p.caught), freed: s.men.map((p) => p.freed), jails: s.men.map((p) => p.jails), mancaught: s.men.map((p) => p.mancaught), manjails: s.men.map((p) => p.manjails), first: s.men.map((_, i) => (s.thieves[0]?.includes(i) ? 0 : 1)), loot: s.men.map((_, i) => (s.thieves[0]?.includes(i) ? s.loot[0] : s.loot[1]) ?? 0) },
     };
   },
 };

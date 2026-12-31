@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { isGone } from '../../../kit/arena/party';
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
 import { zoom } from '../../../kit/arena/zoom';
@@ -277,13 +278,13 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
       const men: (Shown | null)[] = [];
       const feet: (Foot | null)[] = [];
       const won = v.wins[0] === v.wins[1] ? -1 : v.wins[0] > v.wins[1] ? 0 : 1;
-      const best = over ? v.team.flatMap((x, i) => (won === -1 || x === won ? [i] : [])).sort((p, q) => v.points[q]! - v.points[p]!) : [];
-      const rest = over ? v.team.flatMap((_, i) => (best.includes(i) ? [] : [i])) : [];
+      const best = over ? v.team.flatMap((x, i) => (!isGone(v, i) && (won === -1 || x === won) ? [i] : [])).sort((p, q) => v.points[q]! - v.points[p]!) : [];
+      const rest = over ? v.team.flatMap((_, i) => (best.includes(i) || isGone(v, i) ? [] : [i])) : [];
       for (let i = 0; i < seats; i += 1) {
         const light = lights[i]!;
         const team = v.team[i];
         const m = v.men[i];
-        if (team === undefined || !m) { men[i] = null; feet[i] = null; continue; }
+        if (team === undefined || !m || isGone(v, i)) { men[i] = null; feet[i] = null; continue; }
         if (over) {
           const q = best.indexOf(i);
           if (q >= 0) { const row = q >= 4 ? 1 : 0; const j = q % 4; men[i] = { x: [-0.7, 0.7, -2.1, 2.1][j]!, y: 0, z: (j > 1 ? 3.7 : 4.4) - row * 1.3 + aft, r: 0, vx: 0, vy: 0, vz: 0, flags: FLAG.ground, n: 3, team, clip: DANCES[q % DANCES.length], light: arena.lightAt(0, 0, 4, light) }; }

@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { GAME_MANIFESTS, GAME_SETTINGS, defaultSettings, sanitizeSettings } from '../catalog.ts';
 import { EMPTY_FILTER, FEATURED, featuredGames, filterGames, fold, homeSections } from '../discovery.ts';
-import { ROOM_TRANSITIONS, canTransition, isDealt, isOpen, lobbyState, roomScreen } from '../lifecycle.ts';
+import { ROOM_TRANSITIONS, canTransition, isDealt, isOpen, isQuickHall, lobbyState, roomScreen } from '../lifecycle.ts';
 import { matchesServer, validateManifest } from '../manifest.ts';
 import { compatible, skillFrom, tolerance } from '../matchmaking.ts';
 import { mapActResult, mapCatalogEntry, mapChatInvite, mapQueue, mapRoom, mapSnapshot, memoryView, triviaView, wordView } from '../mappers.ts';
@@ -161,6 +161,19 @@ describe('game rules (mirrors of the server)', () => {
     assert.equal(soloBonus(6, 100), 0);
     assert.equal(cardSide(320, 4, 8), 74);
     assert.equal(cardSide(100, 5, 8), 44);
+  });
+
+  it('the hall of a quick match: nobody owns it, looked at every five seconds, read without trust', () => {
+    const s = snapshot({ noSession: true });
+    assert.equal(s.lobby.hall ?? null, null);
+    assert.equal(isQuickHall(s), false);
+    assert.equal(lobbyState(s, 'h').isHost, true);
+    const lobby = mapSnapshot({ lobby: { hall: { kind: 'quick', phase: 'vote', until: '2026-12-31T10:00:15Z', round: 2, options: ['bots', 'more', 'cheat'], figures: 7, votes: { bots: 2, x: 9 }, voted: ['a', 3], mine: 'cheat' } } }).lobby;
+    assert.deepEqual(lobby.hall, { kind: 'quick', phase: 'vote', until: '2026-12-31T10:00:15Z', round: 2, options: ['bots', 'more'], figures: 7, votes: { bots: 2, plain: 0, more: 0 }, voted: ['a', ''], mine: null });
+    const q = { ...s, lobby };
+    assert.equal(isQuickHall(q), true);
+    assert.deepEqual([lobbyState(q, 'h').isHost, lobbyState(q, 'h').canStart], [false, false]);
+    assert.ok(pollInterval(q, true)! <= 5000, 'the server takes people out after twenty seconds');
   });
 
   it('matchmaking: tolerance grows with waiting, skill from recent results', () => {

@@ -5,6 +5,7 @@ import { ROUTES } from '@/core/config';
 import { FIRST_STEPS_EXTENSION, type FirstStep } from '@/core/firstSteps';
 import { translate } from '@/core/i18n';
 import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
+import { leftToRight } from '@/core/theme';
 
 import { AvatarStage } from './components/AvatarStage';
 import { PublicAvatarSection } from './components/PublicAvatarSection';
@@ -38,7 +39,7 @@ export const avatarModule: FeatureModule = {
 
 // For route files (which import through `@/features`) and other modules.
 export { useAvatarOnboardingRedirect } from './hooks/useAvatarOnboarding';
-export const AvatarCreatorScreen = withModuleGate(manifest.id, AvatarCreatorScreenBase);
+export const AvatarCreatorScreen = withModuleGate(manifest.id, leftToRight(AvatarCreatorScreenBase));
 export { AvatarHomeRedirect } from './components/AvatarHomeRedirect';
 // The 3D avatar for other modules (the 3D rooms draw every player with it).
 export { STAFF_FILE } from './creator3d/runtime/avatarAssets';

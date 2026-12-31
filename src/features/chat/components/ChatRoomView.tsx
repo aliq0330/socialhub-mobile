@@ -36,7 +36,7 @@ const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   pinned: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, backgroundColor: t.colors.surface, borderBottomWidth: 1, borderBottomColor: t.colors.border },
   day: { alignItems: 'center' as const, paddingVertical: 8 },
-  jump: { position: 'absolute' as const, right: 16, bottom: 12, borderRadius: 22, ...t.shadow.floating },
+  jump: { position: 'absolute' as const, end: 16, bottom: 12, borderRadius: 22, ...t.shadow.floating },
   older: { alignItems: 'center' as const, paddingVertical: t.spacing.md },
 });
 

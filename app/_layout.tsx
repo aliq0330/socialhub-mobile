@@ -116,6 +116,7 @@ function RootStack() {
           <Stack.Screen name="admin/staff" options={{ title: t('moderation.titles.adminStaff') }} />
           <Stack.Screen name="admin/features" options={{ title: t('moderation.titles.adminFeatures') }} />
           <Stack.Screen name="admin/games" options={{ title: t('moderation.titles.adminGames') }} />
+          <Stack.Screen name="admin/match" options={{ title: t('moderation.titles.adminMatch') }} />
           <Stack.Screen name="admin/usage" options={{ title: t('moderation.titles.adminUsage') }} />
           <Stack.Screen name="admin/performance" options={{ title: t('moderation.titles.adminPerf') }} />
           <Stack.Screen name="admin/demo" options={{ title: t('moderation.titles.adminDemo') }} />
@@ -132,6 +133,8 @@ function RootStack() {
           <Stack.Screen name="games/result/[sessionId]" options={{ title: t('games.results.screenTitle') }} />
           <Stack.Screen name="games/together/[userId]" options={{ title: t('games.together.title') }} />
           <Stack.Screen name="games/group" options={{ title: t('games.group.title'), headerShown: false }} />
+          <Stack.Screen name="games/stats/index" options={{ title: t('games.stats.title') }} />
+          <Stack.Screen name="games/stats/[gameId]" options={{ title: t('games.stats.title') }} />
           <Stack.Screen name="games/history" options={{ title: t('games.history.title') }} />
           <Stack.Screen name="games/solo/subway" options={{ headerShown: false }} />
           <Stack.Screen name="games/solo/racing" options={{ headerShown: false }} />

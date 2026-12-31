@@ -1,7 +1,7 @@
 # Arena: games of reflexes (Hava Hokeyi, Kafa Topu for two; Körebe for two to seven; Gemideki Hain, Dev Top, Yakan Top, Hırsız Polis and Balon Savaşı for two to eight)
 
 These games need a simulation that never stops, so they do not run in the Edge Function. They run on the **arena**, their own
-server process (`server/arena/src/arena.ts`; WebSocket `/arena`). Lobby, invitations, quick match, results and rewards stay with the platform.
+server process (`server/arena/src/arena.ts`; WebSocket `/arena`). Lobby, invitations, quick match (`docs/GAME-HALLS.md`), results and rewards stay with the platform.
 
 | Step | Who |
 | --- | --- |
@@ -21,9 +21,13 @@ server process (`server/arena/src/arena.ts`; WebSocket `/arena`). Lobby, invitat
 
 ## Matches for more than two (`party.ts`; Körebe, `docs/KOREBE.md`; Gemideki Hain, `docs/STARSHIP.md`; Ejderha Geçidi, `docs/DRAGON.md`; Hangisi Sahte?, `docs/HIDE-SEEK.md`; Dev Top, `docs/GIANTBALL.md`; Yakan Top, `docs/DODGEBALL.md`; Hırsız Polis, `docs/COPS-ROBBERS.md`; Balon Savaşı, `docs/BALLOONS.md`)
 - **`PartySim`**: like `ArenaSim`, but with as many seats as the rules want and **a view per seat**: `view(state, seat)` is all that a phone is ever sent. Hidden things are not in the message.
-- **`PartyMatch`**: 30 steps and 15 pictures a second. The computer plays the empty seats and takes over, after 5 seconds, the seat of a person whose line broke, until they are back; the match never
-  pauses, also when everybody is away (after 40 s of nobody the computer plays the rest eight times as fast). It starts when everybody is there, 25 seconds after the first at the latest. Who was away for half of it or more
-  (`ArenaResult.idle`) wins nothing. Spectators get the picture five seconds late, and in Gemideki Hain and Hangisi Sahte? without what a player must not hear from them.
+- **`PartyMatch`**: 30 steps and 15 pictures a second. The computer plays the seats that were empty from the start, **never a person's seat**. It starts when everybody is there,
+  25 seconds after the first at the latest. Spectators get the picture five seconds late, and in Gemideki Hain and Hangisi Sahte? without what a player must not hear from them.
+- **Who leaves (2026-12-31, owner's rule).** Whoever presses "leave" has lost at once: the app says `bye` (`sayBye`, `link.ts`), the figure is gone and the side plays on without them. A broken line: the figure stands still;
+  30 seconds in the whole match, each break costs at least two (`PARTY_AWAY_STEPS`), then the person is out, too. When the last person of a side has gone, the other side has won at once, also when the computer still stands on the
+  empty side; without sides (Körebe, Ejderha Geçidi) the last person who is left has won. Seats that run out at the same moment go together: nobody wins then. They stand in `ArenaResult.idle` and have no share in a win or a reward.
+  A simulation says what goes with them: **`quit`** (body, ball, sack, jobs, blindfold; for the whole match, also after a new round or half), **`sideOf`** and **`award`**. Every picture carries `gone` (seats as bits): `isGone` hides figure, name
+  and place in the last picture, `StageNotice` names who went. Tests: `leave.test.ts` (a new game must be entered there), live `tools/games/cheat-arena.mjs` and, with the picture, `tools/live/arena-leave.mjs`.
 - **Only what changed travels**: a value that is the same as in the last picture is left out (`thin`, put back by `whole`); lists named in `rows` of the simulation (each row starts with its number) send only the rows that changed. `Send` answers `false` when the hub dropped a picture for a slow phone; the next one is then measured against the last picture that really went out.
 - **`PartyLine`**: the phone moves only its own body ahead of the server and smooths the others; **`PartySolo`**: the same match against the computer, on the phone. **`useParty.ts`** is the hook,
   **`Joystick.tsx`** the stick.
@@ -61,6 +65,6 @@ server process (`server/arena/src/arena.ts`; WebSocket `/arena`). Lobby, invitat
 - `kit/arena/__tests__/cheat.test.ts`: the cheats, over every arena game (a new game must be entered there); `node tools/games/cheat-arena.mjs`: the same against the real Worker and a real database.
 - `src/features/games/kit/arena/__tests__/arena.test.ts`: simulations, matches, prediction with a 120 ms line, two phones and the hub with a broken line, who may join, the referee.
 - `src/features/games/games/headball/__tests__/headball.test.ts`: the two shots, the strip on every screen size, every head with its parts and size.
-- `party.test.ts` (same folder) and `games/{korebe,dragon,hideseek,giantball,dodgeball,copsrobbers,balloons}/__tests__/*.test.ts`: seven seats, computers taking over, what each seat is told, late spectators, the referee.
+- `party.test.ts` (same folder) and `games/{korebe,dragon,hideseek,giantball,dodgeball,copsrobbers,balloons}/__tests__/*.test.ts`: seven seats, who leaves, what each seat is told, late spectators, the referee.
 - `node tools/games/arena-live.mjs 16 60` (a third word = only these games, e.g. `3 30 hideseek,dodgeball`): the built server process, a pretend Supabase, real WebSockets, sixteen matches at once (the nine games in turn, five or six people in the last seven); prints the server's CPU. A match of Gemideki Hain needs up to ten minutes; `3 60` leaves the later games out.
 - `supabase/verification/local_referee.sh hockey headball korebe starship dragon hideseek giantball dodgeball copsrobbers balloons`: result, double reports and rewards in a real Postgres.

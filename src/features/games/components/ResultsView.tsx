@@ -6,7 +6,7 @@ import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { SessionRewardFeedback } from '@/features/rewards';
 import { DAILY_GAME_CAP } from '@/features/rewards/public';
-import { Avatar, Badge, Button, IconButton, ListGroup, ListRow, NavBar, Text } from '@/shared/components';
+import { Avatar, Badge, Button, IconButton, ListGroup, ListRow, NavBar, Notice, Text } from '@/shared/components';
 
 import { ChipResult } from '../chips/ChipResult';
 import { chatBelow } from '@/features/chat/public';
@@ -15,6 +15,7 @@ import { useGameReward } from '../hooks/gameQueries';
 import { formatClock } from '../engine/sync';
 import type { RoomSnapshot } from '../engine/types';
 import { headline } from '../engine/headline';
+import { isQuickHall } from '../engine/lifecycle';
 import { gameName, headlineText, personName } from '../labels';
 import { gamesService } from '../services';
 
@@ -40,12 +41,16 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
   const byId = new Map((session?.players ?? []).map((p) => [p.id, p]));
   const results = [...snapshot.results].sort((a, b) => a.rank - b.rank);
   const mine = results.find((r) => r.userId === me);
-  const isHost = me === room.hostId;
+  // after a quick match anybody may ask for another one
+  const isHost = me === room.hostId || isQuickHall(snapshot);
   /** Opened from a venue or a chat: that is where one goes back to. */
   const away = venueOf(room.venueRoomId) !== null || chatBelow() !== null;
   const back = () => leaveGame(room.venueRoomId);
   const duration = results[0]?.durationSeconds ?? 0;
-  const reward = useGameReward(mine ? session?.id : null).data ?? null;
+  const booked = useGameReward(mine ? session?.id : null).data;
+  const reward = booked ?? null;
+  // people against the computer: nothing is earned and nothing counts, and the page says why
+  const noRival = booked === null && mine && !mine.left && room.maxPlayers > 1 && (results.length === 1 || room.settings.sides === 'together');
 
   const [sharing, setSharing] = useState(false);
   // Back to the waiting room is the host's call (server: game_rematch); alone in the room, playing again starts straight away.
@@ -72,7 +77,8 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
         <ResultStage title={title} subtitle={subtitle} entries={podium} />
         <BondGains risen sessionId={mine ? session?.id : null} />
         <ChipResult gameId={room.gameId} matchId={session?.id ?? null} stake={room.stake} me={me} nameOf={(id) => personName(byId.get(id))} />
-        {reward ? <RewardSummary gameId={room.gameId} xp={reward.xp} coins={reward.coins} capped={reward.capped} note={t('games.results.reward.capped', { cap: DAILY_GAME_CAP })} hint={reward.short ? t('games.results.reward.short') : reward.halved ? t('games.results.reward.halved') : undefined} /> : null}
+        {noRival ? <Notice tone="info" message={t('games.results.reward.computer')} /> : null}
+        {reward ? <RewardSummary gameId={room.gameId} xp={reward.xp} coins={reward.coins} capped={reward.capped} note={t('games.results.reward.capped', { cap: DAILY_GAME_CAP })} hint={reward.sameFull ? t('games.results.reward.sameFull') : reward.roomFull ? t('games.results.reward.roomFull') : reward.short ? t('games.results.reward.short') : reward.halved ? t('games.results.reward.halved') : undefined} /> : null}
         <BondGains sessionId={mine ? session?.id : null} />
         {results.length > 3 ? (
           <ListGroup>
@@ -100,7 +106,7 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
         {away
           ? <Button label={t(leaveLabel(room.venueRoomId))} variant="secondary" flex onPress={back} />
-          : <Button label={t('games.results.toLobby')} variant="secondary" flex onPress={isHost ? toLobby : back} />}
+          : <Button label={t(isQuickHall(snapshot) ? 'games.lobby.leaveShort' : 'games.results.toLobby')} variant="secondary" flex onPress={isHost && !isQuickHall(snapshot) ? toLobby : back} />}
         <Button label={t('games.results.playAgain')} flex disabled={!isHost} loading={busy} onPress={() => void again()} />
       </View>
     </View>

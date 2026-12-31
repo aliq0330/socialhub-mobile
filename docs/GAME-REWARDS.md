@@ -1,6 +1,7 @@
 # Rewards for every server-judged game
 
 > Since 2026-12-23 the coins depend on the length of the match, and there is a daily limit for mission rewards: `docs/GAME-CHIPS.md`, section Coins. The formula below is that of a short game.
+> Since 2026-12-31 nothing is paid without a real person on the other side, and matches with friends pay coins five times a day: `docs/GAME-STATS.md`.
 
 Added 2026-12-13 (migration `20261217000000_game_rewards.sql`, rollback `supabase/rollback/20261217000000_game_rewards.down.sql`).
 Before this, XP, coins, levels and the daily streak were booked only for SocialHub Racing (`docs/RACING-GAME.md` §11). Now every

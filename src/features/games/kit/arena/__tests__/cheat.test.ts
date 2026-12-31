@@ -18,7 +18,7 @@ import { JOB_KINDS } from '../../../games/starship/engine/ship.ts';
 import { starshipSim, type State as ShipState } from '../../../games/starship/engine/sim.ts';
 import { seeded } from '../../../referee/__tests__/support.ts';
 import { AWAY_BUDGET_MS, ArenaMatch, GONE_MS } from '../match.ts';
-import { PARTY_GONE_MS, PartyMatch, type PartySim } from '../party.ts';
+import { PartyMatch, type PartySim } from '../party.ts';
 import { arenaReferee, partyReferee, readResult } from '../referee.ts';
 import { UNKNOWN, type ArenaSim, type Input } from '../types.ts';
 
@@ -141,15 +141,16 @@ describe('cheats at the arena: the line switched off and on', () => {
   }
 
   for (const [id, sim] of Object.entries(PARTIES)) {
-    it(`${id}: everybody leaves: the match does not stop, and gives nobody anything`, () => {
+    it(`${id}: everybody's line breaks: the match is over after their thirty seconds, and gives nobody anything`, () => {
       const m = new PartyMatch(sim, LENGTH[id] ?? {}, ['a', 'b'], 9, 0, seeded(2));
       const [a, b] = [line(), line()];
       m.join('a', '', a, 0); m.join('b', '', b, 0);
       let now = 0;
       for (let i = 0; i < 120; i += 1) m.tick((now += 1000 / 60));
       m.drop(a, now); m.drop(b, now);
-      while (!m.result && now < PARTY_GONE_MS + 600_000) m.tick((now += 1000 / 60));
-      assert.equal(m.result?.how, 'played');
+      while (!m.result && now < 60_000) m.tick((now += 1000 / 60));
+      assert.ok(now < 40_000, `${now}`);
+      assert.equal(m.result?.how, 'walkover');
       assert.deepEqual(m.result?.idle, [0, 1]);
       const engine = serverGame(id)!;
       const ctx = { now: 1, rand: seeded(1), report: m.result };
