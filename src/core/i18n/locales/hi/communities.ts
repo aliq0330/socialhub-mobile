@@ -133,6 +133,8 @@ export default {
     channelAbout: 'चैनल किस बारे में है',
     channelAccess: 'कौन देखता है',
     access: { everyone: 'सब', admins: 'सिर्फ़ एडमिन' },
+    channelPosting: 'कौन लिख सकता है',
+    posting: { everyone: 'सब', moderators: 'मॉडरेटर और एडमिन', admins: 'सिर्फ़ एडमिन' },
     channelUp: '{{name}} ऊपर करें',
     channelDown: '{{name}} नीचे करें',
     inviteFriends: 'दोस्तों को बुलाएँ',

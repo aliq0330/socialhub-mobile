@@ -2785,7 +2785,20 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Eskimiş araç düzeltildi:** `tools/games/cheat-arena.mjs`, salon oylaması geldiğinden beri `main`'de de 26 hata veriyordu (takım oyunlarında oy vermediği için maç başlamıyordu; uygulamada sorun yoktu). `live-db.mjs` artık oy veriyor: 66/66.
 - **Bilinen eksik:** arkadaş maçlarıyla doldurulan görevin ödülü XP ve jeton sıralamasına sayılır.
 
+## 10ir. Topluluk kanalında "Kim yazabilir" ayarı (2026-12-31, dal `claude/intelligent-mayer-4s3aqq`, sahibin isteği ve birleştirme onayı: "Evet bunu yap ve merge et")
+**Durum: REVIEW** — `BACKEND_CONNECTED` (sunucu kuralı 2026-06'dan beri vardı), `LOCAL_SQL_VERIFIED`, `WEB_TESTED`. `DEVICE_TESTED` değil. Migration yok.
+- **Eksik:** `community_channels.who_can_post` ve `update_channel(poster)` hazırdı ama uygulama ne gösteriyor ne gönderiyordu; her kanal varsayılanda kalıyordu.
+- **Yapılan:** Yönet → Kanallar → kanal: **Kim yazabilir** (Herkes / Moderatör ve yöneticiler / Yalnız yöneticiler), on bir dilde. Duyuru kanalında seçenek yerine sabit kural yazar; sesli kanalda hiçbir şey görünmez. Yeni kanal "Herkes" ile başlar.
+- **Doğrulama:** aşağıdaki "Son güncelleme" kaydındaki dal üzerinde: `tsc`, `npm test`, `i18n:check`, yerel SQL `run_all.mjs chat` (7 yeni denetim: yetki reddi, izin, üyenin ayarı değiştirememesi) temiz. Web derlemesi yerel Postgres ile: koyu tema Türkçe, açık tema Portekizce ve Arapça (sağdan sola); seç, kaydet, yeniden aç.
+- **Doğrulanmadı:** telefon; canlı veritabanındaki fonksiyon doğrudan okunamadı (yönetim API'si reddetti).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-31 (yüz yetmiş altıncı kayıt)
+- **Görev:** Topluluk kanalında "Kim yazabilir" ayarı (bölüm 10ir).
+- **Önemli dosyalar:** `src/features/communities/components/ManageSheets.tsx`, `services/{communityService.ts,supabase/supabaseCommunityService.ts}`, `supabase/verification/local_chat.py`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz yetmiş beşinci kayıt)
 - **Görev:** Oyun istatistikleri, tek maç listesi, adil kazanç (bölüm 10iq).
 - **Önemli dosyalar:** `supabase/migrations/20270322000000_game_stats.sql`, `src/features/games/stats/`, `docs/GAME-STATS.md`, `RULES.md` L.11, L.12

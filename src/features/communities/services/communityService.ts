@@ -64,7 +64,7 @@ export interface CommunityService {
   /** Stores a picture in the community's folder and returns its path, to be saved with `update`. */
   uploadImage(id: string, image: CommunityImage): Promise<ServiceResult<string>>;
   createChannel(id: string, draft: ChannelDraft): Promise<ServiceResult<string>>;
-  updateChannel(channelId: string, changes: { name?: string; description?: string; access?: string }): Promise<ServiceResult<true>>;
+  updateChannel(channelId: string, changes: { name?: string; description?: string; access?: string; whoCanPost?: string }): Promise<ServiceResult<true>>;
   deleteChannel(channelId: string): Promise<ServiceResult<true>>;
   reorderChannels(id: string, orderedIds: string[]): Promise<ServiceResult<true>>;
 

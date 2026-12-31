@@ -540,6 +540,21 @@ check("channel unread flag", [c for c in js(f"select public.list_channels('{CP}'
 last = n(f"select last_message_seq from public.conversations where id='{general['conversation_id']}'")
 q(f"select public.mark_read('{general['conversation_id']}', {last})", C)
 check("...cleared after mark_read", [c for c in js(f"select public.list_channels('{CP}')", C) if c["name"] == "general"][0]["has_unread"] is False)
+# who may write in an ordinary channel: C is a moderator, F a plain member, B an admin
+says = f"select public.send_message('{general['conversation_id']}','text','who writes')"
+allowed = lambda u: js(says, u) is not None
+writes = lambda u: [c for c in js(f"select public.list_channels('{CP}')", u) if c["name"] == "general"][0]["can_post"]
+q(f"select public.update_channel('{general['id']}', poster => 'moderators')", B)
+check("write: moderators only refuses a member", refused(says, F, "forbidden") and writes(F) is False)
+check("write: moderators only lets the moderator and the admin", allowed(C) and allowed(B))
+q(f"select public.update_channel('{general['id']}', poster => 'admins')", B)
+check("write: admins only refuses the moderator", refused(says, C, "forbidden") and writes(C) is False)
+check("write: admins only lets the admin", allowed(B) and writes(B) is True)
+check("write: a member cannot change who writes", refused(f"select public.update_channel('{general['id']}', poster => 'everyone')", F, "forbidden"))
+q(f"select public.update_channel('{general['id']}', ch_description => 'about')", B)
+check("write: a change of something else keeps the choice", n(f"select who_can_post from public.community_channels where id='{general['id']}'") == "admins")
+q(f"select public.update_channel('{general['id']}', poster => 'everyone')", B)
+check("write: everyone again", allowed(F))
 check("renaming a channel renames its conversation", (q(f"select public.update_channel('{evt}', 'big-events')", B), n(f"select title from public.conversations where id='{conv(evt)}'") == "big-events")[1])
 check("reorder", (q(f"select public.reorder_channels('{CP}', array['{med}','{evt}']::uuid[])", B), n(f"select position from public.community_channels where id='{med}'") == "0")[1])
 check("member cannot delete a channel", refused(f"select public.delete_channel('{med}')", F, "forbidden"))

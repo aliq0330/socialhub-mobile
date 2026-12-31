@@ -133,6 +133,8 @@ export default {
     channelAbout: 'Kanalın konusu',
     channelAccess: 'Kim görür',
     access: { everyone: 'Herkes', admins: 'Yalnız yöneticiler' },
+    channelPosting: 'Kim yazabilir',
+    posting: { everyone: 'Herkes', moderators: 'Moderatör ve yöneticiler', admins: 'Yalnız yöneticiler' },
     channelUp: '{{name}} kanalını yukarı taşı',
     channelDown: '{{name}} kanalını aşağı taşı',
     inviteFriends: 'Arkadaşlarını davet et',

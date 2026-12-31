@@ -133,6 +133,8 @@ export default {
     channelAbout: 'Kênh nói về gì',
     channelAccess: 'Ai thấy',
     access: { everyone: 'Mọi người', admins: 'Chỉ quản trị viên' },
+    channelPosting: 'Ai được viết',
+    posting: { everyone: 'Mọi người', moderators: 'Người kiểm duyệt và quản trị viên', admins: 'Chỉ quản trị viên' },
     channelUp: 'Đưa {{name}} lên',
     channelDown: 'Đưa {{name}} xuống',
     inviteFriends: 'Mời bạn bè',

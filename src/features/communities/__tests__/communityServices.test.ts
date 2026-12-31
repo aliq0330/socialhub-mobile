@@ -62,6 +62,15 @@ describe('SupabaseCommunityService', () => {
     if (r.ok) assert.equal(r.value.name, 'Pixel');
   });
 
+  it('sends who may write in a channel only when it was chosen', async () => {
+    const { client, calls } = fakeRpc({ update_channel: () => ({ data: null }) });
+    const service = new SupabaseCommunityService(client);
+    await service.updateChannel(CID, { whoCanPost: 'moderators' });
+    await service.updateChannel(CID, { description: 'x' });
+    assert.equal(calls[0]?.args?.poster, 'moderators');
+    assert.equal(calls[1]?.args?.poster, null);
+  });
+
   it('turns database error codes into stable, translated failures and never leaks raw text', async () => {
     const { client } = fakeRpc({ join_community: () => ({ error: { message: 'P0001: banned', code: 'P0001' } }), kick_community_member: () => ({ error: { message: 'insufficient_rank', code: 'P0001' } }) });
     const service = new SupabaseCommunityService(client);
