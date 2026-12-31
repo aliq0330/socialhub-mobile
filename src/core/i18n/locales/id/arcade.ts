@@ -627,7 +627,6 @@ export default {
   trivia: { options: { bulbs: 'Lampu yang menghitung waktu' } },
   word_chain: { options: { history: 'Kata sebelumnya di bawah papan' } },
   okey: {
-    options: { table: 'Meja', table_3d: '3D', table_2d: 'Datar' },
     room: {
       mode: 'Game', mode_classic: 'Okey klasik', mode_e101: '101 okey',
       sides: 'Pemain', sides_single: 'Masing-masing sendiri', sides_pairs: 'Berpasangan',

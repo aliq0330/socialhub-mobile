@@ -12,7 +12,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 ## How it works now
 - **Phone class** (`src/core/gl/phone.ts`, `phoneMemory.ts`): `weak` / `middle` / `strong` from the name of the graphics chip (iPhone: A12 and older / A13-A15 / newer).
   A game that finds the phone slower than its name keeps that for 14 days. An unknown chip is `middle`, a browser is `strong`.
-- **Quality**: Auto, Very low, Low, Medium, High. **Resolution**: Auto, 35, 50, 70, 100 %. Both on the "Görüntü" tab of the settings screen every game shares (`docs/GAME-KIT.md`), in Racing, Rüzgâr Kuryeleri and Okey too. A game without a 3D scene has Auto, Low, Medium and High only: Low stills decoration and sparks (`kit/fine.ts`).
+- **Quality**: Auto, Very low, Low, Medium, High. **Resolution**: Auto, 35, 50, 70, 100 %. Both on the "Görüntü" tab of the settings screen every game shares (`docs/GAME-KIT.md`), in Racing and Rüzgâr Kuryeleri too. A game without a 3D scene (Okey since 2026-12-31) has Auto, Low, Medium and High only: Low stills decoration and sparks (`kit/fine.ts`).
   Auto resolution measures the phone behind the loading screen and steps down while playing (`stage/relief.ts`); a number the player chose is never changed.
 - **What a level means** (`kit/stage/plan.ts`; Auto = Low / Medium / full picture for the three classes):
 

@@ -107,7 +107,7 @@ Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım 
 - **Racing yenilemesi (2026-12-22, bölüm 10cv):** yeni araçlar, pistler, sesler ve kamera uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **13 yeni oyun (2026-12-22, bölüm 10cp, 10cq):** 1. dalga (3 oyun, PR #144 `MERGED`) 2. dalga (Satranç, Tavla, Pişti, Batak; PR #145 `MERGED`) 3. dalga (Vampir Köylü, Çiz ve Tahmin Et; bölüm 10cr, PR #146 `MERGED`) 4. dalga (Bilardo, Mini Golf, Basket Atışı; bölüm 10cs, PR #147 `MERGED`) ve 5. dalga (Hava Hokeyi, Kafa Topu; bölüm 10cw) bitti: 13 oyunun 13'ü yazıldı. Açık: hepsinin telefonda denenmesi.
 - **Avatar oluşturma ekranı (2026-12-22, bölüm 10ch tasarım, 10ci uygulama):** tuval tasarımı uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
-- **Okey 3D masa (2026-12-21, bölüm 10ca):** v1 uygulamada (PR #125, #126, #127 birleşti), varsayılan 3D, masa menüsünden 2D'ye geçilir; sandalye yok; 2D -> 3D geçiş animasyonu, taş hareketleri (3D-3), rakip perlerine yakından bakma, kahvehane arka planı ve masanın üstünde açılan skor tablosu eklendi. Telefonda denenmedi. Açık: telefonda deneme, işlek nabzı / çekme yeri yanıp sönmesi, avatarlar (RULES M; sahibin açık isteği gerekir).
+- **KALDIRILDI (2026-12-31, bölüm 10iy): Okey 3D masa (2026-12-21, bölüm 10ca):** v1 uygulamada (PR #125, #126, #127 birleşti), varsayılan 3D, masa menüsünden 2D'ye geçilir; sandalye yok; 2D -> 3D geçiş animasyonu, taş hareketleri (3D-3), rakip perlerine yakından bakma, kahvehane arka planı ve masanın üstünde açılan skor tablosu eklendi. Telefonda denenmedi. Açık: telefonda deneme, işlek nabzı / çekme yeri yanıp sönmesi, avatarlar (RULES M; sahibin açık isteği gerekir).
 - **Uygulama geneli yeniden tasarım (2026-12-17, bölüm 10bj + 10bk):** mockup'a göre tüm ekranlar ve paylaşılan bileşenler yazıldı (`UI_ONLY`, masaüstü Chromium'da görüldü, **telefonda denenmedi**); dalda, PR açılmadı. Açık: telefon denemesi, mockup farkları listesi (10bk), demo kipinde görülemeyen ekranlar.
 - **YERİNE GEÇİLDİ (2026-12-16, bölüm 10bd): aşağıdaki stilize avatar sistemi (gövdeler, öğeler, kıyafetler, danslar) kaldırıldı; yalnız iki yeni Meshy modeli var.** Eski kayıt:
 - **Stilize avatarlar (2026-12-14, bölüm 10at):** iki sabit gövde (Meshy), Fizik/Kıyafet oluşturucu, cinsiyete özel öğeler; PR [#80](https://github.com/aliq0330/socialhub-mobile/pull/80). Kıyafetler bedene oturtuldu, erkek tişörtü içeride (bölüm 10av, PR #83). **Gövdeler değişti (bölüm 10aw):** erkek = Meshy "Bald_Avatar_T-Pose", kadın = Meshy "Open_Arms_Avatar"; tüm öğeler yeni gövdelere yeniden oturtuldu. **Eller ve kulak üstü saç düzeltildi (bölüm 10ax):** bilek eklemi gerçek bilekte, eller %88, saç kulağın üstünde bitiyor. Açık: sahibin iPhone'da denemesi (yükleme, fps, görünüm), eski MakeHuman modellerinin kaldırılması, küçük öğe kusurları, daha çok kıyafet. **Karar bekliyor (bölüm 10bc, 2026-12-15):** yeni Meshy kadın modeli kadın gövdesinin yerini alsın mı (iskelet/klip uyumlu, oluşturucu katmanı yeniden yapılmalı, erkekle stil uyumu, lisans).
@@ -1234,17 +1234,17 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 ## 10ca. Okey 3D: görsel taslak + masa ekranı planı (2026-12-21, dal `claude/awesome-keller-nmohag`, sahibin isteği: "Okey oyununu 3d yapmak istiyorum nasıl görünürdü onu gösterir misin tuvalde" ve "Masa ekranının da 3d görünümünü planla gerekirse 3d asset bulabilirim meshy.ai dan yada üretebilirim")
 - **Durum:** taslak + plan, ardından **v1 uygulamada** (son iki madde).
 - **Tuval:** claude.ai'da özel tasarım tuvali "3D Okey masası" (https://claude.ai/artifact/KQbA1Ry6iaNH7vkxik7oHa, yalnız sahibine açık): "Sıra sende · 3D masa" (844x390, CSS 3D; taş seçme, At, Kamera 3D/Üstten tıklanır) ve "Taşlar ve ıstaka yakından". Renkler `okey/components/art.ts`'den. Tarayıcı CSS 3D'si, uygulamadaki three.js değil.
-- **Plan:** `docs/OKEY-3D.md`. Özet: motor/sunucu/oturum/raf modeli aynen kalır; yalnız masa çizimi expo-gl + three.js sahnesine geçer, düğmeler/levhalar/sayfalar RN üst katmanı olarak kalır; 2D masa yedek ve ayar ("Masa görünümü" 2D/3D, cihaz denemesine kadar varsayılan 2D). Taşlar Meshy değil: tek `InstancedMesh` (106 taş, 1 çizim) + derleme anında üretilen taş atlası; ıstaka ve masa v1'de kodla; Meshy'den isteğe bağlı: okey masası, kahvehane arka planı, çay bardağı, ahşap doku (bütçe ve istem önerileri planda). Fazlar 3D-0 … 3D-5.
-- **Meshy assetleri (2026-12-21, sahibin seçimi "Geniş: ~154 kredi"):** bu ortamın Meshy bağlantısıyla 6 referans görsel + 5 model üretildi; bakiye 840 → 686 (**154 kredi**). İyi: okey masası, sandalye, sarkıt lamba; kullanılabilir: çay bardağı (cam mat kırmızı, kodda saydamlaştırılacak); **kullanılamaz:** kahvehane köşesi (duvarlar çerçeveye dönüştü) ve ıstaka ahşap dokusu (koyu, döşenemez). Görev kimlikleri `docs/OKEY-3D.md` §5'te; kaynak GLB'ler repoya konmadı. Masaüstü Chromium'da three.js deneme sahnesi çizildi (gerçek boyut, oturma kamerası); telefonda görülmedi.
-- **101 el açma görünümü (deneme çizimi):** oturma kamerasında 13x13 ızgaradaki perler okunmuyor; seçilen: ~70° üstten kamera, oyun ölçüsünde masa (1,42 m, taşlar gerçeğin 1,1 katı), ıstaka kameraya sabit. Istaka ızgaranın alt 3-4 satırını örtüyor (çözüm planda). Ayrıntı `docs/OKEY-3D.md` §3.
+- **Plan:** `docs/OKEY-TABLE.md`. Özet: motor/sunucu/oturum/raf modeli aynen kalır; yalnız masa çizimi expo-gl + three.js sahnesine geçer, düğmeler/levhalar/sayfalar RN üst katmanı olarak kalır; 2D masa yedek ve ayar ("Masa görünümü" 2D/3D, cihaz denemesine kadar varsayılan 2D). Taşlar Meshy değil: tek `InstancedMesh` (106 taş, 1 çizim) + derleme anında üretilen taş atlası; ıstaka ve masa v1'de kodla; Meshy'den isteğe bağlı: okey masası, kahvehane arka planı, çay bardağı, ahşap doku (bütçe ve istem önerileri planda). Fazlar 3D-0 … 3D-5.
+- **Meshy assetleri (2026-12-21, sahibin seçimi "Geniş: ~154 kredi"):** bu ortamın Meshy bağlantısıyla 6 referans görsel + 5 model üretildi; bakiye 840 → 686 (**154 kredi**). İyi: okey masası, sandalye, sarkıt lamba; kullanılabilir: çay bardağı (cam mat kırmızı, kodda saydamlaştırılacak); **kullanılamaz:** kahvehane köşesi (duvarlar çerçeveye dönüştü) ve ıstaka ahşap dokusu (koyu, döşenemez). Görev kimlikleri `docs/OKEY-TABLE.md` §5'te; kaynak GLB'ler repoya konmadı. Masaüstü Chromium'da three.js deneme sahnesi çizildi (gerçek boyut, oturma kamerası); telefonda görülmedi.
+- **101 el açma görünümü (deneme çizimi):** oturma kamerasında 13x13 ızgaradaki perler okunmuyor; seçilen: ~70° üstten kamera, oyun ölçüsünde masa (1,42 m, taşlar gerçeğin 1,1 katı), ıstaka kameraya sabit. Istaka ızgaranın alt 3-4 satırını örtüyor (çözüm planda). Ayrıntı `docs/OKEY-TABLE.md` §3.
 - **Eğimli ıstaka (sahibin isteği "dik olması iyi değil eğimli olmalı"):** iki basamaklı eğimli profil, taşlar ~37-40° geriye yaslanıyor, rakip ıstakaları %80-85 boyutta, ahşap damarı kodla. Klasik oturma, yandan ve 101 üstten görünümde çizildi (masaüstü Chromium); telefonda görülmedi.
 - **Istaka sahibin fotoğrafına göre yeniden yapıldı:** klasik üçgen kesit (dik düz arka, iki basamaklı eğimli ön yüz, alt rafta kenar), açık kayın ahşap, iki ucunda vidalı beyaz kapak, taşlar ~27-30° yaslanıyor, yumuşak temas gölgeleri. Oturma, yakın çapraz ve 101 üstten görünümde çizildi (masaüstü Chromium); telefonda görülmedi. Önceki "iki basamaklı eğimli profil" kaydının yerine geçer.
-- **Istaka koyulaştırıldı** (bal-kahve ahşap). **Açılan taşların yeri için iki seçenek çizildi:** A) ortak 13x13 ızgara (2D ile aynı), B) herkesin perleri kendi önünde, tüm taşlar izleyene dönük. Karar sahipte (`docs/OKEY-3D.md` §3).
+- **Istaka koyulaştırıldı** (bal-kahve ahşap). **Açılan taşların yeri için iki seçenek çizildi:** A) ortak 13x13 ızgara (2D ile aynı), B) herkesin perleri kendi önünde, tüm taşlar izleyene dönük. Karar sahipte (`docs/OKEY-TABLE.md` §3).
 - **Sahibin seçimi: gerçek masa düzeni.** Herkes perini kendi ıstakasının önüne, ıstakasına paralel ve kendine dönük açar; deste ve gösterge ortada, atılanlar köşelerde; ıstakam ekranın altında sabit. Rakip perleri küçük ve yan/ters görünüyor (yardım: dokununca o bölgeye yakınlaşma). 2D masa ızgarada kalır. Çizildi (masaüstü Chromium), telefonda görülmedi.
 - **Perler alt alta (sahibin isteği):** her oyuncunun her peri kendi satırında; ilki ıstakanın önünde, sonrakiler ortaya doğru sırayla, sahibinin soluna hizalı; çiftler de satır başına bir çift. Çizildi (masaüstü Chromium).
 - **Sahibe açık sorular:** varsayılan görünüm, arka plan (düz / kahvehane), oyuncuların avatarlarıyla masada oturması (RULES M gereği sahibin açık isteği olmadan yok), 101 kamerası.
 - **Doğrulandı:** tuval masaüstü görünümünde incelendi (masa taşları büyütüldü, sarı mürekkep koyulaştırıldı, ıstaka yukarı alındı). **Doğrulanmadı:** telefonda hiçbir şey; performans bütçesi ölçülmedi (plan hedefleri tahmindir). Yalnız belge değişti; yine de `npx tsc --noEmit` temiz, `npm test` 1533/1533 (2026-12-21).
-- **Uygulamaya entegre edildi (sahibin isteği: "Tamam siteye entegre et ancak o sandalyeler gözükmesin yap ve merge et"):** `src/features/okey/render3d/` (saf: `atlas.ts`, `rackShape.ts`, `tableScene.ts` + testleri; three.js: `scene.ts`, `assets.ts`), `components/Table3D.tsx` (GLView, yalnız değişince çizer, hata olursa 2D'ye düşer), `components/Rack3DTouch.tsx` (3D ıstakanın üstünde görünmez dokunma katmanı: dokun-kaldır, sürükle-yer değiştir, yukarı sürükle-at), `client/tableViewPref.ts` + masa menüsünde "2D masaya geç / 3D masaya geç". Dosyalar `assets/okey/` (Meshy masası dokusu ayrılmış GLB + JPEG, taş atlası, ıstaka ahşabı; 828 KB; lisanslar `assets/okey/THIRD_PARTY.md`), üretici `tools/okey/build_okey3d_assets.py`. **Sandalye, lamba, çay bardağı yok.** Plandan farklar: varsayılan 3D; ıstakam ayrı kamerayla ikinci geçişte çiziliyor (geniş açı bozulması yüzünden); kamera eğimi ekrana göre aranıyor (42-60°); yakın köşelerdeki atılanlar içeri çekildi; masadaki taşlar ıstakadakilerin 1,2 katı. Ayrıntı `docs/OKEY-3D.md` §10.
+- **Uygulamaya entegre edildi (sahibin isteği: "Tamam siteye entegre et ancak o sandalyeler gözükmesin yap ve merge et"):** `src/features/okey/render3d/` (saf: `atlas.ts`, `rackShape.ts`, `tableScene.ts` + testleri; three.js: `scene.ts`, `assets.ts`), `components/Table3D.tsx` (GLView, yalnız değişince çizer, hata olursa 2D'ye düşer), `components/Rack3DTouch.tsx` (3D ıstakanın üstünde görünmez dokunma katmanı: dokun-kaldır, sürükle-yer değiştir, yukarı sürükle-at), `client/tableViewPref.ts` + masa menüsünde "2D masaya geç / 3D masaya geç". Dosyalar `assets/okey/` (Meshy masası dokusu ayrılmış GLB + JPEG, taş atlası, ıstaka ahşabı; 828 KB; lisanslar `assets/okey/THIRD_PARTY.md`), üretici `tools/okey/build_okey3d_assets.py`. **Sandalye, lamba, çay bardağı yok.** Plandan farklar: varsayılan 3D; ıstakam ayrı kamerayla ikinci geçişte çiziliyor (geniş açı bozulması yüzünden); kamera eğimi ekrana göre aranıyor (42-60°); yakın köşelerdeki atılanlar içeri çekildi; masadaki taşlar ıstakadakilerin 1,2 katı. Ayrıntı `docs/OKEY-TABLE.md` §10.
 - **Kamera yakınlaştırıldı (sahibin geri bildirimi: "Görünüm çok kötü masa çok uzak kalıyor örnek göster düzelt"):** eski kamera tüm masayı (uzak köşeler, bütün ıstakalar) üst çubuk ile oyuncu levhası arasındaki ince şeride sığdırıyordu; geniş ekranda masa ortada küçük kalıyordu. Yeni: resim tüm ekranı kaplıyor, masanın ön kenarı ıstakamın arkasına giriyor, karşı ıstaka üstten kırpılabiliyor; eğim 40° sabit, görüş açısı ve dikey kaydırma perlerim/yakın köşeler levhanın üstünde, karşı oyuncunun ilk per satırı/uzak köşeler üst çubuğun altında kalacak şekilde hesaplanıyor (`tableScene.ts` `planCamera`, testli). Sahibe eski / 40° / 52° karşılaştırması gösterildi (masaüstü Chromium, 844x390 2x); telefonda denenmedi.
 - **Test sonuçları (entegrasyon):** `npx tsc --noEmit` temiz; `npm test` 1542/1542 (yeni: 8 saf modül testi + Okey varlık envanteri testi; avatar envanteri testi `assets/okey/` klasörünü NIGHTFALL gibi ayrı denetleyecek şekilde genişletildi, hiçbir test kapatılmadı); `npm run i18n:check` 63/63; lint 0 hata (247 uyarı, 11'i yeni React Compiler uyarısı). Web dışa aktarımı masaüstü Chromium'da (SwiftShader WebGL 2) 844x390 (1x/2x) ve 667x375'te oynandı: desteden çekme, taş seçip "At", sürükleyip yer değiştirme, yukarı sürükleyip atma, bilgisayarların perleri kendi önlerine alt alta açması, menüden 2D'ye ve geri 3D'ye geçiş. **Telefonda denenmedi** (Expo Go'da doku yükleme, atlas mipmap'i, gölgelendirici yaması, kare süresi bilinmiyor); çevrimiçi masada gerçek oyuncularla denenmedi.
 - **Birleştirmeler:** PR [#125](https://github.com/aliq0330/socialhub-mobile/pull/125) (entegrasyon, sandalyesiz) `ea56765` ve PR [#126](https://github.com/aliq0330/socialhub-mobile/pull/126) (yakın kamera, sahibin seçimi "A yap ve merge et": 40°) `f2902e4` olarak `main`'e squash-merge edildi; ikisinde de PR'da CI, merge sonrası Deploy (EAS `preview`), Web ve CI yeşil.
@@ -2832,19 +2832,19 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Test:** `tsc` temiz; `npm test` (dört parça) 3819 geçti, `main` ile birleştikten sonra 4007 geçti, 0 kaldı; `i18n:check` 94/94; ESLint 0 hata; göç denetimi temiz. Web'de 640x360'tan 1133x744'e beş ekranda, klasik ve 101'de, 2D ve 3D'de bakıldı; 101 iki görünümde de oynandı (çekme, taşıma, işleme, dokunarak ve sürükleyerek atma).
 - **Sayılan (web derlemesi, 844 x 390):** klasik 23 çizim ve 29 bin üçgen, 101 dolu masa 11 çizim ve 26 bin üçgen.
 - **DOĞRULANMADI:** hiçbir telefon (iPhone, Android), gerçek çentik payları, Safari, gerçek kişilerle bir masa. Batak ve Pişti'de ekran kayması hâlâ ölçülmedi.
-- **Belgeler:** `docs/OKEY-3D.md` (yeniden yazıldı), `docs/OKEY.md`, `assets/okey/THIRD_PARTY.md`.
+- **Belgeler:** `docs/OKEY-TABLE.md` (yeniden yazıldı), `docs/OKEY.md`, `assets/okey/THIRD_PARTY.md`.
 
 ## 10iw. Okey'de taş taşırken sıçrama (2026-12-31, dal `claude/tender-lovelace-fu7614`, sahibin isteği: "Okeyde taşı taşırken sıçrama gibi bişey oluyor çekip koyuyorum eski yerinde iz çıkıyor gibi gidip geliyor ... şu sıçramayı bi bul önce")
-**Durum: REVIEW** — `CODE_COMPLETE`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**.
+**Durum: MERGED** (PR #292, 2026-12-31, sahibin onayı: "1 ve 2 evet yap merge ey") — `CODE_COMPLETE`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**.
 - **Neden:** taş bırakılınca kod onu önce eski yerine koyuyor, yeni yerini ıstaka değişince çiziyordu (ölçüm: yazılan yerler 16, sonra 403). Atılan taş da sunucu cevap verene kadar ıstakaya dönüyordu.
 - **Düzeltme:** taşın yeri tek değerdir (`components/useCarry.ts`, 2D ve 3D ortak); bırakılan taş parmaktan doğruca gideceği yere kayar, atılan taş atma yerinde cevabı bekler. "Seri Diz" ve yer değiştirmede taşlar artık kayarak gider.
 - **Ölçüm (web, kare kare; 2D ve 3D):** taşıma, yer değiştirme, sıra bende değilken atma ve 0,7 sn geciktirilmiş cevapla atma: taş hiçbir karede eski yerine uğramıyor.
 - **Test:** `tsc` temiz; `npm test` (dört parça) 4007 geçti, 0 kaldı; ESLint (Okey) 0 hata.
 - **DOĞRULANMADI:** telefon.
-- **Sahibin sorusu:** 3D masa kaldırılsın mı? Karar bekleniyor.
+- **Sahibin kararı:** 3D masa kalksın (bölüm 10iy).
 
 ## 10ix. 101 masasının yeni düzeni: dik isimlikler, sırada büyüyen orta kısım (2026-12-31, aynı dal ve PR, sahibin isteği: üç ekran görüntüsü, "Orta kısım büyüyor vs sen bizimkinin burdaki gibi yap"; çizim onayı: "Tamam bu şekilde uygulamaya geçir bi")
-**Durum: REVIEW** — `CODE_COMPLETE`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**.
+**Durum: MERGED** (PR #292, 2026-12-31, sahibin onayı: "1 ve 2 evet yap merge ey") — `CODE_COMPLETE`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**.
 - **Sıra başkasında:** herkesin uzun isimliği var (yanlarda dik, karşıda üstte, ben ıstakanın üstünde); oynayanın isimliği kalan süresiyle dolu, süre bittikçe boşalıyor.
 - **Sıra bizde:** isimlikler kalkıyor; üstte süre çubuğu ve ne yapılacağı, sağda dört tuş, orta kısım ve çiftlerin yeri büyüyor. Istaka, deste, gösterge, atılan taşlar yerinden oynamıyor (test).
 - **Açtıktan sonra:** kaçla açıldığı isimliğin yanında (102; çiftte 5×2), balon kırmızı ve elde kalan toplam.
@@ -2856,11 +2856,27 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Görülen, düzeltilmeyen:** hakemin günlüğünde yalnız ceza ve geri toplama var (`TOLD`, `engine/engine.ts`); `OkeyView` taş çekme, atma ve açma seslerini bu günlükten beklediği için o sesler çalmıyor olabilir. Doğrulanması gerekiyor.
 - **DOĞRULANMADI:** telefon, gerçek çentik, Safari, gerçek kişilerle masa.
 
+## 10iy. Okey'in 3D masası kaldırıldı (2026-12-31, dal `claude/tender-lovelace-fu7614`, sahibin isteği: "3d ile 2d birebir aynı olmuş 3d yi kaldır ozaman", kararı: "1 ve 2 evet yap merge ey")
+**Durum: REVIEW** — `CODE_COMPLETE`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**. Bölüm 10ca'nın (3D masa) ve 10iv'deki 3D kısmın yerine geçer.
+- **Kalkanlar:** `render3d/`, `Table3D`, `Rack3DTouch`, `tableViewPref`, masa menüsündeki ve ayarlardaki 2D/3D seçimi, 3D sahnenin iki resmi, mağazanın o sahnede çekilmiş üç fotoğraf sayfası, on bir dildeki metinleri. Eskiden 3D seçmiş telefon doğrudan düz masayı açar.
+- **Yerine gelenler:** mağazada ürünler kendi renklerinden çizilir (`previewsArena.tsx`); deneme odasında gerçek masanın parçaları görünür (`components/OkeyDisplay.tsx`): büyük taşlar, ıstaka, örtü.
+- **Ayarlar:** Okey artık 3D sahnesi olmayan oyunların ayarlarını gösterir (kalite, kare hızı, hareketi azalt); çözünürlük kalktı.
+- **Taşınan:** taş resimleri `tools/okey/tiles_atlas.png` (uygulamada değil): mekânlardaki okey masalarının modeli onunla üretiliyor.
+- **Test:** `tsc` temiz; `npm test` (dört parça) 3994 geçti, 0 kaldı (azalanlar 3D sahnenin kendi testleri); `i18n:check` 94 geçti; ESLint (Okey, mağaza) 0 hata.
+- **Ekranda bakıldı (web):** klasik ve 101 (telefonda 3D kayıtlıyken), menü, ayarlar, mağaza, deneme odası (taş, ıstaka, çuha; dik ve yan, 360x640 da).
+- **DOĞRULANMADI:** telefon.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-31 (yüz seksen üçüncü kayıt)
+- **Görev:** Okey'in 3D masası kaldırıldı (bölüm 10iy); PR #292 birleştirildi.
+- **Önemli dosyalar:** `src/features/games/games/okey/components/{TableView,OkeyDisplay,OkeyTable}.tsx`, `src/features/games/shop/fitting/stages.tsx`, `docs/OKEY-TABLE.md`
+- **Son durum:** ayrı PR açıldı.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz seksen ikinci kayıt)
 - **Görev:** 101 masasının yeni düzeni (bölüm 10ix).
-- **Önemli dosyalar:** `src/features/games/games/okey/{client/tableLayout.ts,engine/openings.ts,components/PlusParts.tsx,components/TableView.tsx}`, `docs/OKEY-3D.md`
-- **Son durum:** PR #292'ye eklendi, sahibin birleştirme onayı ve 3D masa kararı bekleniyor.
+- **Önemli dosyalar:** `src/features/games/games/okey/{client/tableLayout.ts,engine/openings.ts,components/PlusParts.tsx,components/TableView.tsx}`, `docs/OKEY-TABLE.md`
+- **Son durum:** PR #292 ile birleştirildi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz seksen birinci kayıt)
@@ -2871,7 +2887,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz sekseninci kayıt)
 - **Görev:** Okey'in yeni masası, 2D ve 3D (bölüm 10iv).
-- **Önemli dosyalar:** `src/features/games/games/okey/{client/tableLayout.ts,client/board.ts,components/TableView.tsx,render3d/scene.ts,render3d/tableScene.ts}`, `docs/OKEY-3D.md`
+- **Önemli dosyalar:** `src/features/games/games/okey/{client/tableLayout.ts,client/board.ts,components/TableView.tsx,render3d/scene.ts,render3d/tableScene.ts}`, `docs/OKEY-TABLE.md`
 - **Son durum:** PR #291 birleşti ve yayımlandı. Telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
@@ -3784,24 +3800,24 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (yirmi yedinci kayıt)
 - **Görev:** Okey 3D açık işleri (taş hareketleri, rakip perlerine yakından bakma, kahvehane arka planı) ve masanın üstünde açılan skor tablosu (bölüm 10ca); sahibin "Yapınca merge et" onayıyla. PR #127'nin birleşmesi kaydedildi.
-- **Önemli dosyalar:** `src/features/okey/render3d/{tween,room,scene}.ts`, `src/features/okey/components/{ScoreBoard,Table3D,TableView}.tsx`, `art.ts`, `docs/OKEY-3D.md` §10, `docs/OKEY.md`.
+- **Önemli dosyalar:** `src/features/okey/render3d/{tween,room,scene}.ts`, `src/features/okey/components/{ScoreBoard,Table3D,TableView}.tsx`, `art.ts`, `docs/OKEY-TABLE.md` §10, `docs/OKEY.md`.
 - **Son durum:** `tsc` temiz; `npm test` 1553/1553; `i18n:check` 63/63; lint 0 hata; masaüstü Chromium'da oynandı; **telefonda denenmedi.**
 
 - **Tarih:** 2026-12-21 (yirmi altıncı kayıt)
 - **Görev:** Okey 2D -> 3D geçiş animasyonu (bölüm 10ca); önce örnek video, sonra sahibin "Yap ve merge et" onayı. PR #125 ve #126'nın birleşmesi de kaydedildi.
-- **Önemli dosyalar:** `src/features/okey/render3d/{intro,scene}.ts`, `src/features/okey/components/{Table3D,TableView}.tsx`, `src/features/okey/client/tableViewPref.ts`, `docs/OKEY-3D.md` §10.
+- **Önemli dosyalar:** `src/features/okey/render3d/{intro,scene}.ts`, `src/features/okey/components/{Table3D,TableView}.tsx`, `src/features/okey/client/tableViewPref.ts`, `docs/OKEY-TABLE.md` §10.
 - **Son durum:** `tsc` temiz; `npm test` 1545/1545; `i18n:check` 63/63; lint 0 hata; masaüstü Chromium'da menüden geçişle oynatıldı; **telefonda denenmedi.**
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (yirmi beşinci kayıt)
 - **Görev:** Okey 3D masanın uygulamaya entegrasyonu, sandalyesiz (bölüm 10ca, son iki madde); sahibin "yap ve merge et" onayıyla.
-- **Önemli dosyalar:** `src/features/okey/render3d/*`, `src/features/okey/components/{Table3D,Rack3DTouch,TableView}.tsx`, `src/features/okey/client/tableViewPref.ts`, `src/features/okey/screens/OkeyTableScreen.tsx`, `assets/okey/*`, `tools/okey/build_okey3d_assets.py`, `docs/OKEY-3D.md` §10.
+- **Önemli dosyalar:** `src/features/okey/render3d/*`, `src/features/okey/components/{Table3D,Rack3DTouch,TableView}.tsx`, `src/features/okey/client/tableViewPref.ts`, `src/features/okey/screens/OkeyTableScreen.tsx`, `assets/okey/*`, `tools/okey/build_okey3d_assets.py`, `docs/OKEY-TABLE.md` §10.
 - **Son durum:** `tsc` temiz; `npm test` 1542/1542; `i18n:check` 63/63; lint 0 hata; masaüstü Chromium'da oynandı; **telefonda denenmedi.**
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (yirmi dördüncü kayıt)
 - **Görev:** Okey 3D görsel taslağı (tuval) ve masa ekranı planı (bölüm 10ca).
-- **Önemli dosyalar:** `docs/OKEY-3D.md`, `docs/OKEY.md` (plana bağlantı).
+- **Önemli dosyalar:** `docs/OKEY-TABLE.md`, `docs/OKEY.md` (plana bağlantı).
 - **Son durum:** plan; kod yok. Meshy ile 5 model üretildi (154 kredi; 3 iyi, 1 kullanılabilir, 1 kullanılamaz). Sahibin açık sorulara cevabı bekleniyor; sonra faz 3D-0.
 
 **Önceki güncelleme (korunuyor):**

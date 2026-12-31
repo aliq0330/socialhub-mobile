@@ -44,8 +44,8 @@ function places(L: TableLayout): Record<string, Rect> {
 }
 
 test('both tables fit every phone and tablet: everything on the screen and inside the safe areas, nothing on top of something else', () => {
-  for (const p of PHONES) for (const mode of ['classic', 'e101'] as const) for (const assisted of [true, false]) for (const watching of [false, true]) for (const turn of [false, true]) for (const grow of [true, false]) {
-    const L = tableLayout(p.w, p.h, p.insets, { mode, assisted, watching, turn, grow });
+  for (const p of PHONES) for (const mode of ['classic', 'e101'] as const) for (const assisted of [true, false]) for (const watching of [false, true]) for (const turn of [false, true]) {
+    const L = tableLayout(p.w, p.h, p.insets, { mode, assisted, watching, turn });
     const at = `${p.name}, ${mode}${assisted ? ', helper' : ''}${watching ? ', watching' : ''}${turn ? ', my turn' : ''}`;
     const all = Object.entries(places(L));
     for (const [k, r] of all) {
@@ -75,8 +75,6 @@ test('my turn in 101: the cloth grows from its fixed edge, bars make room for cl
     assert.equal(wait.actions.length, 0);
     assert.equal(mine.actions.length, 4);
     assert.ok(a.cellW >= 11.5 && a.cellH >= 12, `${p.name}: numbers on the cloth stay readable (${a.cellW}x${a.cellH})`);
-    // the 3D table keeps one size
-    assert.deepEqual(tableLayout(p.w, p.h, p.insets, { mode: 'e101', assisted, turn: true, grow: false }).grid, a);
   }
   const i = { left: 47, right: 47, top: 0, bottom: 21 };
   assert.deepEqual(tableLayout(844, 390, i, { mode: 'classic', turn: true }), tableLayout(844, 390, i, { mode: 'classic' }), 'classic never moves');

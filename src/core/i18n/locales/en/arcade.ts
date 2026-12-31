@@ -627,7 +627,6 @@ export default {
   trivia: { options: { bulbs: 'Bulbs that count the time' } },
   word_chain: { options: { history: 'Earlier words under the board' } },
   okey: {
-    options: { table: 'Table', table_3d: 'In 3D', table_2d: 'Flat' },
     room: {
       mode: 'Game', mode_classic: 'Classic okey', mode_e101: '101 okey',
       sides: 'Players', sides_single: 'Everyone alone', sides_pairs: 'In pairs',

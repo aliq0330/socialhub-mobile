@@ -113,8 +113,7 @@ export default {
     title: 'Sohbet',
   },
   emote: { clap: 'Alkış', laugh: 'Kahkaha', wow: 'Vay!', sad: 'Üzgün', angry: 'Kızgın', thumb: 'Güzel', fire: 'Ateş', gg: 'İyi oyun' },
-  menu: { title: 'Masa', leave: 'Masadan ayrıl', view3d: '3D masaya geç', view2d: '2D masaya geç' },
-  table3d: { loading: '3D masa hazırlanıyor…', failed: '3D masa bu cihazda açılamadı; 2D masa gösteriliyor.' },
+  menu: { title: 'Masa', leave: 'Masadan ayrıl' },
   score: {
     close: 'Skor tablosunu kapat',
     handOf: '{{no}}. el / {{of}}',

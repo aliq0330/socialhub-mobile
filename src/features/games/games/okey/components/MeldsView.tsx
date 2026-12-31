@@ -32,7 +32,7 @@ export function MeldTiles({ board, from, to }: { board: Board; from: number; to:
   );
 }
 
-/** Where a chosen tile can be laid, over the flat and the 3D cloth: every group may be tapped (a wrong try costs 101 points), and the green cells where it fits. */
+/** Where a chosen tile can be laid, over the cloth: every group may be tapped (a wrong try costs 101 points), and the green cells where it fits. */
 export function MeldTargets({ melds, grid, aims, onAdd }: Props & { onAdd: (meldId: number) => void }) {
   const board = useMemo(() => boardOf(melds, grid, aims), [melds, grid, aims]);
   const t = useT();

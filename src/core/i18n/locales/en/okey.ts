@@ -113,8 +113,7 @@ export default {
     title: 'Chat',
   },
   emote: { clap: 'Clap', laugh: 'Haha', wow: 'Wow!', sad: 'Sad', angry: 'Angry', thumb: 'Nice', fire: 'Fire', gg: 'Good game' },
-  menu: { title: 'Table', leave: 'Leave table', view3d: 'Switch to the 3D table', view2d: 'Switch to the 2D table' },
-  table3d: { loading: 'Preparing the 3D table…', failed: 'The 3D table could not start on this device; showing the 2D table.' },
+  menu: { title: 'Table', leave: 'Leave table' },
   score: {
     close: 'Close the scoreboard',
     handOf: 'Hand {{no}} of {{of}}',

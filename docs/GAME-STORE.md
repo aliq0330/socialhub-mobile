@@ -30,7 +30,7 @@ see (head football's head and shirt, air hockey's mallet), which travel as a sho
 ## Fitting room (added 2026-12-22)
 `/games/shop/<game>/try?item=<id>` (`FittingRoomScreen`): any look can be tried before it is bought, in the real view of the game, for everybody, guests too. `stages.tsx` chooses the stage: games of the
 referee and the arena open a real practice match on the phone (`useLocalMatch`, `solo/bots.ts`); trivia, memory and word chain a sample round (`samples.ts`); Racing a car on a turning stand,
- Rüzgâr Kuryeleri a running ride, Okey its table and rack; victory shows play over the podium. The tried look lives in the `TryOn` context of `useWorn`: it reaches the scene the way a worn one does and
+ Rüzgâr Kuryeleri a running ride, Okey its tiles, rack and cloth (flat); victory shows play over the podium. The tried look lives in the `TryOn` context of `useWorn`: it reaches the scene the way a worn one does and
 is never sent to the server. Buying, wearing and "not enough coins" are the same code as on the item sheet (`useShopAction.ts`).
 
 ## Offers (added 2026-12-22, migration `20270105000000_store_offers.sql`)
@@ -59,7 +59,7 @@ The app never computes a price: `store_offers(scope)` tells it, `store_buy` / `s
 1. The palette in `games/<id>/skins.ts` (the scene and the picture then know it). 2. The row in `shop/catalog.ts`. 3. Name in `gameStores.ts`, both languages.
 4. For a 3D good its photograph (above). 5. A new migration: item `<game>_<slot>_<value>` in category `<game>_<slot>`, its rule and its `game_store_products` row, with rollback and verification.
 `shop/__tests__/catalog.test.ts` fails when one of them is missing. Paint over a photographed texture must drop the texture's own colour first
-(`felt` in `kit/stage/table.ts`, `lacquer` in `okey/render3d/scene.ts`): a green tint on red velvet is black.
+(`felt` in `kit/stage/table.ts`): a green tint on red velvet is black.
 
 ## What is verified (and what is not)
 - `supabase/verification/local_game_stores.py`, 91 checks on a local Postgres 16, also in CI: every game has a full store, buying, levels, coins, the set, missions, achievements, concurrency, refusals,

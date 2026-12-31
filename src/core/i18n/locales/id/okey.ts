@@ -113,8 +113,7 @@ export default {
     title: 'Obrolan',
   },
   emote: { clap: 'Tepuk tangan', laugh: 'Haha', wow: 'Wow!', sad: 'Sedih', angry: 'Marah', thumb: 'Bagus', fire: 'Api', gg: 'Permainan bagus' },
-  menu: { title: 'Meja', leave: 'Tinggalkan meja', view3d: 'Ganti ke meja 3D', view2d: 'Ganti ke meja 2D' },
-  table3d: { loading: 'Menyiapkan meja 3D…', failed: 'Meja 3D tidak bisa dibuka di perangkat ini; menampilkan meja 2D.' },
+  menu: { title: 'Meja', leave: 'Tinggalkan meja' },
   score: {
     close: 'Tutup papan skor',
     handOf: 'Ronde {{no}} dari {{of}}',

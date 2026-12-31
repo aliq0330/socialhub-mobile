@@ -113,8 +113,7 @@ export default {
     title: 'Chat',
   },
   emote: { clap: 'Palmas', laugh: 'Haha', wow: 'Uau!', sad: 'Triste', angry: 'Bravo', thumb: 'Boa', fire: 'Fogo', gg: 'Bom jogo' },
-  menu: { title: 'Mesa', leave: 'Sair da mesa', view3d: 'Mudar para a mesa 3D', view2d: 'Mudar para a mesa 2D' },
-  table3d: { loading: 'Preparando a mesa 3D…', failed: 'A mesa 3D não abriu neste aparelho; mostrando a mesa 2D.' },
+  menu: { title: 'Mesa', leave: 'Sair da mesa' },
   score: {
     close: 'Fechar o placar',
     handOf: 'Mão {{no}} de {{of}}',

@@ -12,19 +12,19 @@ const PLACED_MS = 400;
 const THROWN_MS = 2500;
 
 /**
- * One tile under the finger, the same for the flat and the 3D rack. Where it stands is one value only (`x`, `y`: never the layout plus an offset), and a
+ * One tile under the finger. Where it stands is one value only (`x`, `y`: never the layout plus an offset), and a
  * tile that is let go moves from the finger straight to where it belongs. It must not be put back first and moved when the rack has changed: that shows it in its old
  * place for a picture or two (and for as long as the server needs when it is thrown).
  */
-export function useCarry(home: Point, { onTap, onLift, onLand, land }: { onTap: () => void; onLift?: () => void; /** It lies still again. */ onLand?: () => void; land: (moved: Point) => Landing }) {
+export function useCarry(home: Point, { onTap, land }: { onTap: () => void; land: (moved: Point) => Landing }) {
   const still = useReducedMotion();
   const x = useSharedValue(home.x);
   const y = useSharedValue(home.y);
   /** 1: in the hand, a little larger. */
   const held = useSharedValue(0);
   const [lifted, setLifted] = useState(false);
-  const live = useRef({ home, onTap, onLift, onLand, land, still });
-  live.current = { home, onTap, onLift, onLand, land, still };
+  const live = useRef({ home, onTap, land, still });
+  live.current = { home, onTap, land, still };
   const aim = useRef(home);
   const busy = useRef(false);
   const moved = useRef(false);
@@ -40,7 +40,7 @@ export function useCarry(home: Point, { onTap, onLift, onLand, land }: { onTap: 
   const forget = () => { for (const id of timers.current) clearTimeout(id); timers.current = []; };
   /** What it was aimed at did not come true (a refused move): back to where the rack has it. */
   const homeAfter = (ms: number) => timers.current.push(setTimeout(() => { busy.current = false; const h = live.current.home; if (aim.current.x !== h.x || aim.current.y !== h.y) go(h); }, ms));
-  const landed = (ms: number) => timers.current.push(setTimeout(() => { setLifted(false); live.current.onLand?.(); }, ms));
+  const landed = (ms: number) => timers.current.push(setTimeout(() => { setLifted(false); }, ms));
 
   // the rack has it somewhere else now (another tile was put in its place, Seri Diz, another size of the screen)
   useEffect(() => {
@@ -48,7 +48,7 @@ export function useCarry(home: Point, { onTap, onLift, onLand, land }: { onTap: 
     if (aim.current.x !== home.x || aim.current.y !== home.y) go(home);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `go` only touches refs and shared values
   }, [home.x, home.y]);
-  useEffect(() => () => { for (const id of timers.current) clearTimeout(id); if (busy.current) live.current.onLand?.(); }, []);
+  useEffect(() => () => { for (const id of timers.current) clearTimeout(id); }, []);
 
   const pan = usePanGesture({
     runOnJS: true,
@@ -62,7 +62,6 @@ export function useCarry(home: Point, { onTap, onLift, onLand, land }: { onTap: 
         aim.current = live.current.home;
         held.value = 1;
         setLifted(true);
-        live.current.onLift?.();
       }
       last.current = { x: e.translationX, y: e.translationY };
       x.value = aim.current.x + e.translationX;

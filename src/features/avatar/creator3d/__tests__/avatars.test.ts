@@ -567,9 +567,9 @@ describe('the old models and animations are gone', () => {
     const licence = readFileSync(join(ROOT, 'assets', 'games', 'THIRD_PARTY.md'), 'utf8');
     for (const p of found) assert.ok(licence.includes(`\`${p.replace('assets/games/', '')}\``), `${p} is not in assets/games/THIRD_PARTY.md`);
   });
-  it('Okey has no model at all (its table is made in code: no chairs, no people), its pictures are listed with their licence', () => {
-    assert.deepEqual(glbs(join(ROOT, 'assets', 'okey')), [], 'docs/OKEY-3D.md');
-    const found = ['assets/okey/tiles_atlas.png', 'assets/okey/ornament.png', 'assets/okey/room.jpg'];
+  it('Okey has no model at all (its table is flat: no chairs, no people), its one picture is listed with its licence', () => {
+    assert.deepEqual(glbs(join(ROOT, 'assets', 'okey')), [], 'docs/OKEY-TABLE.md');
+    const found = ['assets/okey/ornament.png'];
     const licence = readFileSync(join(ROOT, 'assets', 'okey', 'THIRD_PARTY.md'), 'utf8');
     for (const p of found) assert.ok(licence.includes(`\`${p.replace('assets/okey/', '')}\``), `${p} is not in assets/okey/THIRD_PARTY.md`);
   });

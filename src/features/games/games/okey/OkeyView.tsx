@@ -5,7 +5,6 @@ import { Sheet } from '@/shared/components';
 
 import { RoomChat } from '../../components/RoomChat';
 import { useRoomChat } from '../../hooks/gameQueries';
-import type { SettingTabs } from '../../kit/settings/tabs';
 import { TurnHint } from '../../kit/TurnHint';
 import { useMatchKit } from '../../kit/useMatchKit';
 import { useTicking } from '../../kit/useTicking';
@@ -14,7 +13,6 @@ import { personName } from '../../labels';
 import type { GameViewProps } from '../types';
 
 import type { TableHand, TableState } from './client/table.ts';
-import { useTableView } from './client/tableViewPref.ts';
 import { useRack } from './client/useRack.ts';
 import { OkeyTable } from './components/OkeyTable';
 import { isCpu, type View as Match } from './engine/engine';
@@ -26,11 +24,7 @@ import { sentence, tableSeats } from './seats';
 export function OkeyView({ snapshot, session, me, playing, offset, act, onLeave, connection, fitting }: GameViewProps) {
   const t = useT();
   const settled = useTurned(!fitting);
-  const mode = useTableView((s) => s.mode);
-  const extra = useMemo<SettingTabs>(() => ({
-    game: [{ key: 'table', kind: 'pick', title: t('arcade.okey.options.table'), value: mode, options: [{ value: '3d', label: t('arcade.okey.options.table_3d') }, { value: '2d', label: t('arcade.okey.options.table_2d') }], onChange: (m) => useTableView.getState().setMode(m === '2d' ? '2d' : '3d') }],
-  }), [mode, t]);
-  const kit = useMatchKit(okeyKit, { inline: true, extra });
+  const kit = useMatchKit(okeyKit, { inline: true });
   const { audio, feel } = kit;
   const v = session.view as unknown as Match;
   const watching = v.seat === null || !playing;

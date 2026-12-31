@@ -11,8 +11,8 @@ const OAK = require('../../../../../../assets/games/textures/oak.jpg') as number
 const FELT = require('../../../../../../assets/games/textures/felt.jpg') as number;
 const ORNAMENT = require('../../../../../../assets/okey/ornament.png') as number;
 
-/** The flat table without anything on it: a frame of dark oak, the cloth in the worn colour with a brass line and light in the middle. The fields of 101 lie on it (`GrowingCloth`). */
-function TableClothBase({ layout }: { layout: TableLayout }) {
+/** The table without anything on it: a frame of dark oak, the cloth in the worn colour with a brass line and light in the middle. The fields of 101 lie on it (`GrowingCloth`). */
+function TableClothBase({ layout }: { layout: Pick<TableLayout, 'cloth' | 'width' | 'height' | 'grid' | 'pile'> }) {
   const { cloth: skin } = useOkeySkin();
   const { cloth: c, width, height, grid } = layout;
   const round = { borderTopLeftRadius: 18, borderTopRightRadius: 18 };
@@ -53,7 +53,7 @@ function Lamp({ width, height, edge, light }: { width: number; height: number; e
   );
 }
 
-/** Dark oak in the colour of the worn rack: the flat rack and what lies under it down to the edge of the screen. */
+/** Dark oak in the colour of the worn rack: the rack and what lies under it down to the edge of the screen. */
 export function RackWood({ rect }: { rect: Rect }) {
   const { rack: skin, key } = useOkeySkin();
   const bare = key.split('|')[1] === '' || key.split('|')[1] === 'oak';

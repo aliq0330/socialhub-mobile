@@ -1,6 +1,6 @@
 /**
  * Where the camera stands for each counter of the stores with 3D goods. `pos`, `at` and `fov` are in the units of the game's own scene
- * (games/<id>/view/scene.ts). `back` = so many scenes before the last one drawn (Okey draws the table, then the rack); `tap` = a
+ * (games/<id>/view/scene.ts). `back` = so many scenes before the last one drawn; `tap` = a
  * button of the game pressed first (the dice must lie on the board); `wait` = seconds until the picture is worth taking;
  * `clicks` = points tapped first, 2.6 s apart;
  * `near` = the camera stands beside something that moves (`turned`: seen from its own axes); `drag` = a finger on the picture first (the cue
@@ -107,9 +107,6 @@ export const SHOTS = {
   balloons_sky: { pos: [-20, 15, -46], at: [4, 5, 4], fov: 60, wait: 14 },
   balloons_burst: { pos: [0, 4.2, -34.8], at: [0, 4.0, -30], fov: 46, wait: 14 },
   balloons_trail: { pos: [0, 4.6, -36.2], at: [0, 4.2, -30], fov: 56, wait: 18, moving: true },
-  okey_cloth: { back: 1, pos: [0.42, 1.36, 0.6], at: [0.02, 0.93, -0.04], fov: 50, light: 1.4 },
-  okey_rack: { pos: [0.03, 0.27, 0.46], at: [0.0, 0.03, 0], fov: 49 },
-  okey_tile: { back: 1, pos: [0.25, 1.2, 0.32], at: [0.012, 0.95, -0.03], fov: 32, light: 1.25 },
   racing_wheels: { pos: [2.9, 0.75, 3.1], at: [0.75, 0.4, 1.15], fov: 28 },
   racing_livery: { pos: [3.7, 1.55, 4.3], at: [0, 0.5, 0], fov: 30 },
   racing_neon: { pos: [4.2, 1.2, 4.1], at: [0, 0.35, 0], fov: 34 },

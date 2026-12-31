@@ -627,7 +627,6 @@ export default {
   trivia: { options: { bulbs: 'Лампочки, отсчитывающие время' } },
   word_chain: { options: { history: 'Прошлые слова под доской' } },
   okey: {
-    options: { table: 'Стол', table_3d: '3D', table_2d: 'Плоский' },
     room: {
       mode: 'Игра', mode_classic: 'Классический Okey', mode_e101: 'Okey 101',
       sides: 'Игроки', sides_single: 'Каждый за себя', sides_pairs: 'Парами',

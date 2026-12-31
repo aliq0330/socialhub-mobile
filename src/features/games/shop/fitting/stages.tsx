@@ -31,7 +31,7 @@ export function FittingStage({ gameId, slot, onLeave }: { gameId: string; slot: 
   if (slot === 'victory') return <Podium gameId={gameId} />;
   if (gameId === 'racing') return <Showroom />;
   if (gameId === 'subway') return <Ride />;
-  if (gameId === 'okey') return <OkeyTable />;
+  if (gameId === 'okey') return <OkeyDisplay />;
   if (SAMPLES[gameId]) return <Sampled gameId={gameId} onLeave={onLeave} />;
   return <Match gameId={gameId} onLeave={onLeave} />;
 }
@@ -143,13 +143,6 @@ function Ride() {
       onState={() => {}} onFinish={again} onOut={again}
     />
   );
-}
-
-function OkeyTable() {
-  const t = useT();
-  const [failed, setFailed] = useState(false);
-  if (failed) return <EmptyState icon="gamepad" title={t('gameShop.tryFailed')} />;
-  return <OkeyDisplay onFailed={() => setFailed(true)} />;
 }
 
 const styles = StyleSheet.create({

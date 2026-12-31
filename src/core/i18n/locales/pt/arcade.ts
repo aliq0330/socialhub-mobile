@@ -627,7 +627,6 @@ export default {
   trivia: { options: { bulbs: 'Lâmpadas que contam o tempo' } },
   word_chain: { options: { history: 'Palavras anteriores abaixo do quadro' } },
   okey: {
-    options: { table: 'Mesa', table_3d: 'Em 3D', table_2d: 'Plana' },
     room: {
       mode: 'Jogo', mode_classic: 'Okey clássico', mode_e101: '101 okey',
       sides: 'Jogadores', sides_single: 'Cada um por si', sides_pairs: 'Em duplas',

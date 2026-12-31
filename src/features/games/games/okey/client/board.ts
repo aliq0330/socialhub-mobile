@@ -12,7 +12,7 @@ export interface Board { tiles: BoardTile[]; melds: BoardMeld[]; aims: { id: num
 
 /**
  * The 101 cloth as a picture: where every laid tile lies (`meldGrid.ts` gives the order the owner asked for: column = number, one group a
- * row, 13 rows, then the second half; pairs far right). The flat table draws it as it is, the 3D table puts its tiles under the same places.
+ * row, 13 rows, then the second half; pairs far right).
  */
 export function boardOf(melds: readonly OnTable[], g: GridPlan, aims: readonly { id: number; next: TableMeld }[] = []): Board {
   const byId = new Map(melds.map((m) => [m.id, m] as const));

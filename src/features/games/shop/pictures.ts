@@ -104,9 +104,6 @@ export const PICTURES: Readonly<Record<string, readonly string[]>> = {
   racing_wheels: ['red', 'bronze', 'neon', 'sport', 'chrome', 'gold'],
   racing_livery: ['checker', 'camo', 'galaxy', 'stripes', 'flames', 'carbon', 'launch'],
   racing_neon: ['green', 'violet', 'gold', 'blue', 'pink'],
-  okey_tile: ['snow', 'mint', 'rose', 'night', 'gold'],
-  okey_rack: ['cherry', 'ebony', 'turquoise', 'violet', 'gold'],
-  okey_cloth: ['green', 'burgundy', 'violet', 'black', 'gold'],
   racing_vehicle: ['aurora_gt', 'vortex_r', 'nomad_x', 'falcon_s', 'pulse_e'],
   racing_paint: ['neon_pink', 'neon_cyan', 'chrome', 'gold', 'lime', 'copper'],
 };

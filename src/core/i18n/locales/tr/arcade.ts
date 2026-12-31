@@ -627,7 +627,6 @@ export default {
   trivia: { options: { bulbs: 'Süreyi sayan ampuller' } },
   word_chain: { options: { history: 'Tahtanın altında eski kelimeler' } },
   okey: {
-    options: { table: 'Masa', table_3d: '3D', table_2d: 'Düz' },
     room: {
       mode: 'Oyun', mode_classic: 'Klasik okey', mode_e101: '101 okey',
       sides: 'Oyuncu düzeni', sides_single: 'Herkes tek', sides_pairs: 'Eşli',

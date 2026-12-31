@@ -627,7 +627,6 @@ export default {
   trivia: { options: { bulbs: 'समय गिनने वाले बल्ब' } },
   word_chain: { options: { history: 'बोर्ड के नीचे पिछले शब्द' } },
   okey: {
-    options: { table: 'टेबल', table_3d: '3D में', table_2d: 'सपाट' },
     room: {
       mode: 'गेम', mode_classic: 'क्लासिक Okey', mode_e101: '101 Okey',
       sides: 'खिलाड़ी', sides_single: 'सब अकेले', sides_pairs: 'जोड़ियों में',

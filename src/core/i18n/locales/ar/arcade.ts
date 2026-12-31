@@ -627,7 +627,6 @@ export default {
   trivia: { options: { bulbs: 'مصابيح تعدّ الوقت' } },
   word_chain: { options: { history: 'الكلمات السابقة أسفل السبورة' } },
   okey: {
-    options: { table: 'الطاولة', table_3d: 'ثلاثية الأبعاد', table_2d: 'مسطّحة' },
     room: {
       mode: 'اللعبة', mode_classic: 'Okey كلاسيكي', mode_e101: 'Okey 101',
       sides: 'اللاعبون', sides_single: 'كلٌّ لنفسه', sides_pairs: 'أزواج',

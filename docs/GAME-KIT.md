@@ -10,7 +10,7 @@
 - **The settings screen** (`kit/settings/`, RULES.md J.27) is one for all games, Racing and Okey too:
   - `SettingsScreen.tsx` draws rows (`tabs.ts`: `pick`, `toggle`, `level`, `act`) on up to five tabs in the colours and typeface of the game around it; two columns on a phone on its side; it closes with "Oyuna dön".
   - `useKitTabs.ts` sorts the common settings and the game's own onto the tabs (`SHARED` names what a game shares with others, so it has one name everywhere). `KitSheet.tsx` is what `useMatchKit().sheet` shows: screen, key editor, frame rate.
-  - A game without a kit (Racing: `racing/components/RacingSettings.tsx`) hands its own rows to the same screen; one more row of a game goes in through `useMatchKit(spec, { extra })` (Okey: table in 2D / 3D).
+  - A game without a kit (Racing: `racing/components/RacingSettings.tsx`) hands its own rows to the same screen; one more row of a game goes in through `useMatchKit(spec, { extra })`.
   - Games without a 3D scene: `kit/fine.ts` turns the quality into fewer sparks and still decoration, `FpsMeter.tsx` counts the pictures of the screen. 3D games count their own.
   - Camera distance: `zoom()` for scenes that move their own camera (`zoom: true` in the spec), `lens()` for all others (`Stage3D` does it). Not in Kafa Topu and Hava Hokeyi, where the whole field has to be seen.
   - Pictures of all pages of all games: `tools/live/game-settings.mjs`.
@@ -27,7 +27,7 @@
 - **`MatchTop`, `Seats`, `TimeRing`, `Pop`**: the top row, the players, the clock, and short calls.
 - **The picture never changes its size during a match (2026-12-31).** What comes and goes around a `Stage3D` (dice, a question, buttons, a hint of two lines) has a place of a
   fixed height; `MatchTop` keeps room for two lines under the title. A new size is a new drawing surface: on Android the first picture after it still lands on the old one, shifted and
-  cut, so `Stage3D` and Okey's `Table3D` go on drawing for `SETTLE_MS` (`stage/settle.ts`) after every change of size or sharpness instead of stopping after one or two pictures.
+  cut, so `Stage3D` goes on drawing for `SETTLE_MS` (`stage/settle.ts`) after every change of size or sharpness instead of stopping after one or two pictures.
 - **`stage/Stage3D`**: owns the GL context, the frame loop, touches and picture quality. It draws **only while something moves**; quality and resolution follow the phone
   (`docs/GAME-PERFORMANCE.md`): materials, pixels and detail are chosen before the match, small steps while playing. `stage/` also has the light, contact shadows (no shadow maps), camera (`orbit`, `frame`),
   dice and confetti.

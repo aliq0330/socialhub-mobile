@@ -24,7 +24,7 @@ def picture(cards=False):
     c = Image.new('RGB', (P_, P_), '#efe6cf')
     n = np.zeros((P_, P_, 3))
     n[..., :2], n[..., 2] = .5, .22
-    c.paste(Image.open(f'{ASSETS}/okey/tiles_atlas.png').convert('RGB').resize((1024, 1288), Image.LANCZOS).crop((0, 0, 1024, 368)), (0, 0))
+    c.paste(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'okey', 'tiles_atlas.png')).convert('RGB').resize((1024, 1288), Image.LANCZOS).crop((0, 0, 1024, 368)), (0, 0))
     if cards:  # five cards of 128 x 184: four colours and a back, no letters
         d = ImageDraw.Draw(c)
         for i, h in enumerate(['#d8323c', '#2f6fd0', '#2f9e55', '#eeb52c', '#23233a']):
