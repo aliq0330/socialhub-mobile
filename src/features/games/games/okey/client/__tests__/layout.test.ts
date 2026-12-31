@@ -18,32 +18,38 @@ const PHONES: { name: string; w: number; h: number; insets: { left: number; righ
   { name: 'iPad mini (1133x744)', w: 1133, h: 744, insets: { left: 0, right: 0, top: 24, bottom: 20 } },
 ];
 
-/** Every place of a table with its name; what a player looks at or touches. */
+/** Every place of a table with its name; what a player looks at or touches in this state. */
 function places(L: TableLayout): Record<string, Rect> {
-  const out: Record<string, Rect> = { rack: L.rack, indicator: L.indicator, pile: L.pile, menu: L.menu, hand: L.hand, scores: L.scores, chat: L.chat, hint: L.hint, drop: L.drop, sum: L.sum };
+  const out: Record<string, Rect> = { rack: L.rack, indicator: L.indicator, pile: L.pile, menu: L.menu, chat: L.chat, drop: L.drop, sum: L.sum };
+  if (!L.turn) out.scores = L.scores;
+  if (L.turn || !L.names) out.hint = L.hint;
+  if (!L.chips) out.hand = L.hand;
+  L.chips?.forEach((r, i) => { out[`rule ${i}`] = r; });
   for (const rel of [0, 1, 2, 3] as const) {
     const p = L.people[rel];
-    out[`face ${rel}`] = { x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 };
-    if (p.plate) out[`plate ${rel}`] = p.plate;
+    if (L.names) { if (!L.turn) out[`bar ${rel}`] = L.names[rel]; } else {
+      out[`face ${rel}`] = { x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 };
+      if (p.plate) out[`plate ${rel}`] = p.plate;
+    }
     if (rel !== 0) out[`discard ${rel}`] = L.discard[rel];
   }
   L.sort?.forEach((r, i) => { out[`sort ${i}`] = r; });
   L.actions.forEach((r, i) => { out[`action ${i}`] = r; });
   if (L.grid) {
     const g = L.grid;
-    g.laneX.forEach((x, i) => { out[`half ${i}`] = { x, y: g.y, w: g.cellW * 13, h: g.cellH * 13 }; });
-    g.pairX.forEach((x, i) => { out[`pairs ${i}`] = { x, y: g.y, w: g.cellW * 2, h: g.cellH * 13 }; });
+    out.halves = { x: g.laneX[0], y: g.y, w: g.cellW * 26, h: g.cellH * 13 };
+    out.pairs = { x: g.pairX[0], y: g.y, w: g.cellW * 6, h: g.cellH * 13 };
   }
   return out;
 }
 
 test('both tables fit every phone and tablet: everything on the screen and inside the safe areas, nothing on top of something else', () => {
-  for (const p of PHONES) for (const mode of ['classic', 'e101'] as const) for (const assisted of [true, false]) for (const watching of [false, true]) {
-    const L = tableLayout(p.w, p.h, p.insets, { mode, assisted, watching });
-    const at = `${p.name}, ${mode}${assisted ? ', helper' : ''}${watching ? ', watching' : ''}`;
+  for (const p of PHONES) for (const mode of ['classic', 'e101'] as const) for (const assisted of [true, false]) for (const watching of [false, true]) for (const turn of [false, true]) for (const grow of [true, false]) {
+    const L = tableLayout(p.w, p.h, p.insets, { mode, assisted, watching, turn, grow });
+    const at = `${p.name}, ${mode}${assisted ? ', helper' : ''}${watching ? ', watching' : ''}${turn ? ', my turn' : ''}`;
     const all = Object.entries(places(L));
     for (const [k, r] of all) {
-      assert.ok(inside(r, p.w, p.h), `${at}: ${k} on the screen ${JSON.stringify(r)}`);
+      assert.ok(r.w > 8 && r.h > 8 && inside(r, p.w, p.h), `${at}: ${k} on the screen ${JSON.stringify(r)}`);
       assert.ok(r.x >= p.insets.left - 1 && r.x + r.w <= p.w - p.insets.right + 1, `${at}: ${k} inside the side safe areas ${JSON.stringify(r)}`);
     }
     assert.ok(L.rack.y + L.rack.h <= p.h - p.insets.bottom + 0.5, `${at}: rack above the home indicator`);
@@ -56,10 +62,25 @@ test('both tables fit every phone and tablet: everything on the screen and insid
   }
 });
 
-test('nothing moves when the turn changes or tiles are laid: the layout knows only the phone and the rules of the table', () => {
+test('my turn in 101: the cloth grows from its fixed edge, bars make room for clock and buttons; rack, piles, thrown tiles, rules and points stay where they are', () => {
+  for (const p of PHONES) for (const assisted of [true, false]) {
+    const wait = tableLayout(p.w, p.h, p.insets, { mode: 'e101', assisted });
+    const mine = tableLayout(p.w, p.h, p.insets, { mode: 'e101', assisted, turn: true });
+    for (const k of ['rack', 'metrics', 'indicator', 'pile', 'discard', 'drop', 'chips', 'sum', 'sort', 'menu', 'chat', 'cloth'] as const) assert.deepEqual(mine[k], wait[k], `${p.name}: ${k} does not move`);
+    const [a, b] = [wait.grid, mine.grid];
+    assert.ok(a && b);
+    assert.ok(b.cellW > a.cellW && b.cellH > a.cellH, `${p.name}: larger cells on my turn (${a.cellW}x${a.cellH} -> ${b.cellW}x${b.cellH})`);
+    assert.equal(b.laneX[0] + b.cellW * 26, a.laneX[0] + a.cellW * 26, 'the right edge of the halves stays');
+    assert.equal(b.pairX[0], a.pairX[0], 'the left edge of the pairs stays');
+    assert.equal(wait.actions.length, 0);
+    assert.equal(mine.actions.length, 4);
+    assert.ok(a.cellW >= 11.5 && a.cellH >= 12, `${p.name}: numbers on the cloth stay readable (${a.cellW}x${a.cellH})`);
+    // the 3D table keeps one size
+    assert.deepEqual(tableLayout(p.w, p.h, p.insets, { mode: 'e101', assisted, turn: true, grow: false }).grid, a);
+  }
   const i = { left: 47, right: 47, top: 0, bottom: 21 };
-  assert.deepEqual(tableLayout(844, 390, i, { mode: 'e101' }), tableLayout(844, 390, i, { mode: 'e101' }));
-  assert.equal(tableLayout.length <= 4, true);
+  assert.deepEqual(tableLayout(844, 390, i, { mode: 'classic', turn: true }), tableLayout(844, 390, i, { mode: 'classic' }), 'classic never moves');
+  assert.deepEqual(tableLayout(844, 390, i, { mode: 'e101', watching: true, turn: true }), tableLayout(844, 390, i, { mode: 'e101', watching: true }), 'somebody who watches has no turn');
 });
 
 test('tiles stay readable and pickable: at least 24 points wide on the smallest phone, larger on bigger screens, all thirty places inside the rack', () => {

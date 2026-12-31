@@ -602,7 +602,7 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
     const place = (id: number, pose: Pose, rel: Rel, cell: number, shadow: number | null) => {
       const key = `t${id}`;
       const move: Move = tweens.has(key) ? { kind: 'fly', dur: SHIFT_MS, arc: 0.02 }
-        : deal ? { kind: 'snap' }
+        : deal || before?.hidden === id ? { kind: 'snap' } // the finger has carried it here
         : { kind: 'fly', from: fromRack(wasMine.has(id) ? 0 : rel, pose), dur: FLY_MS, arc: FLY_ARC };
       aim({ key, pose, cell, shadow, tint: WHITE }, move);
     };

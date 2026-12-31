@@ -4,6 +4,7 @@ import {
 } from '../rules.ts';
 import { RuleError } from '../../../referee/types.ts';
 import type { RefAction, RefereeContext, RefereeGame, Settings, Step } from '../../../referee/types.ts';
+import { openingsAfter, type Opening } from './openings.ts';
 
 /**
  * Okey and 101 Okey at the shared table (docs/OKEY.md). The rules are Okey's own engine (`game.ts`); this file only knows who sits where, whose clock
@@ -36,6 +37,8 @@ export interface State {
   /** What everybody has to be told in words (penalties, a tile put back). */
   log: { seq: number; e: PublicEvent }[];
   seq: number;
+  /** 101: what every chair opened with in this hand. Missing in a match that began before 2026-12-31. */
+  openings?: Opening[];
 }
 
 export interface View {
@@ -52,6 +55,8 @@ export interface View {
   gone: string[];
   ready: string[];
   log: State['log'];
+  /** 101: what every chair opened with in this hand; missing from an older server. */
+  openings?: Opening[];
   /** Everybody who won, when the match is over (computers too). */
   winners: string[];
 }
@@ -115,12 +120,12 @@ const told = (s: State, events: readonly PublicEvent[]): State => {
   const log = [...s.log, ...events.filter((e) => TOLD.has(e.e)).map((e) => ({ seq: (seq += 1), e }))].slice(-12);
   return { ...s, log, seq };
 };
-const after = (s: State, game: OkeyGame, events: readonly PublicEvent[]): State => told({ ...s, game, phase: phaseOf(game), ready: [] }, events);
+const after = (s: State, game: OkeyGame, events: readonly PublicEvent[]): State => told({ ...s, game, phase: phaseOf(game), ready: [], openings: openingsAfter(s.openings, events, game.hand.opened) }, events);
 
 function nextHand(s: State, ctx: RefereeContext): Step<State> {
   const game = copy(s.game);
   startNextHand(game, ctx.rand);
-  return step({ ...s, game, phase: phaseOf(game), ready: [], clock: null }, ctx, 'NEXT_HAND');
+  return step({ ...s, game, phase: phaseOf(game), ready: [], clock: null, openings: openingsAfter(undefined, [], []) }, ctx, 'NEXT_HAND');
 }
 
 /** The computer's move for the chair whose turn it is; a move the rules refuse becomes the simplest legal one. */
@@ -200,7 +205,7 @@ export const okeyEngine: RefereeGame<State> = {
     const table = viewFor(s.game, (at < 0 ? 0 : at) as Seat);
     return {
       table: at < 0 ? { ...table, hand: [] } : table, seat: at < 0 ? null : (at as Seat), seats: s.seats, bots: s.bots, phase: s.phase, turnEndsAt: s.clock?.endsAt ?? null,
-      asleep: s.asleep, gone: s.gone, ready: s.ready, log: s.log, winners: s.phase === 'done' ? winnersOf(s) : [],
+      asleep: s.asleep, gone: s.gone, ready: s.ready, log: s.log, openings: s.openings, winners: s.phase === 'done' ? winnersOf(s) : [],
     };
   },
 

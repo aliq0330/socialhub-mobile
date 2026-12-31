@@ -116,7 +116,7 @@ export function OkeyView({ snapshot, session, me, playing, offset, act, onLeave,
   const state: TableState = {
     view: v.table, watching, seats, code: online ? snapshot.room.code : null, rack,
     turnEndsAt: session.deadline !== null && v.turnEndsAt !== null ? v.turnEndsAt + offset : 0,
-    events, eventSeq: last, connected: connection !== 'reconnecting' && connection !== 'closed', said, assist: result,
+    events, openings: v.openings ?? [], eventSeq: last, connected: connection !== 'reconnecting' && connection !== 'closed', said, assist: result,
   };
   const there = v.seats.filter((id) => !isCpu(id) && !v.gone.includes(id) && !v.asleep.includes(id));
   return (

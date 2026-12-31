@@ -46,7 +46,6 @@ export default {
     hintUseTaken: 'नीचे से ली गोटी किसी सेट में जोड़ें (या “वापस लें” से लौटाएँ)',
     indicator: 'संकेतक',
     deck: 'गड्डी',
-    threw: '{{name}} ने फेंकी',
     throwHere: 'यहाँ फेंकें',
     mine: 'आपका हाथ',
     yourTurn: 'आपकी बारी',

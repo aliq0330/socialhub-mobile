@@ -46,7 +46,6 @@ export default {
     hintUseTaken: 'Añade a una combinación la pieza que tomaste de la mesa (o devuélvela con Recoger)',
     indicator: 'Indicador',
     deck: 'Mazo',
-    threw: 'Tiró {{name}}',
     throwHere: 'Tira aquí',
     mine: 'Tu mano',
     yourTurn: 'Te toca',

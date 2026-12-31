@@ -46,7 +46,6 @@ export default {
     hintUseTaken: 'Thêm quân vừa lấy trên bàn vào một bộ (hoặc trả lại bằng Lấy lại)',
     indicator: 'Quân chỉ thị',
     deck: 'Chồng bài',
-    threw: '{{name}} đánh',
     throwHere: 'Đánh đây',
     mine: 'Tay bạn',
     yourTurn: 'Đến lượt bạn',

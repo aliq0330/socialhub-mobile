@@ -25,35 +25,41 @@ export interface TableLayout {
   /** My rack with its caps; the wood goes on below it to the edge of the screen. */
   rack: Rect;
   metrics: TileMetrics;
+  /** Classic: the round pictures. In 101 the picture stands in the name bar (`names`); `x`, `y` is its middle. */
   people: Record<Rel, Person>;
+  /** 101 only: a long bar for everybody, upright at the sides, lying at the top and over my rack. Not drawn while it is my turn. */
+  names: Record<Rel, Rect> | null;
+  /** 101 only: the rules of the table, one under the other: single or team, helper, fold, which hand. */
+  chips: Rect[] | null;
+  /** 101 only: true while it is my turn. The bars of the people make room for the clock, the four buttons and a larger cloth. */
+  turn: boolean;
   /** The last tile thrown by the seat with this relative index; 3 is the one I may take, 0 is where I throw. */
   discard: Record<Rel, Rect>;
   /** The field I throw into: my own discard with room for the words around it. */
   drop: Rect;
   indicator: Rect;
   pile: Rect;
-  /** Words under a tile: whose tile I may take (101), indicator, pile. */
-  takeLabel: Rect | null;
-  indicatorLabel: Rect;
-  pileLabel: Rect;
+  /** Words under a tile: indicator, pile (classic). */
+  indicatorLabel: Rect | null;
+  pileLabel: Rect | null;
   menu: Rect;
   /** Which hand of the match (101), or the kind of table with it (classic). */
   hand: Rect;
   scores: Rect;
   chat: Rect;
-  /** What to do next. Always there, so nothing moves when the turn changes. */
+  /** What to do next. In 101 the long bar at the top with the clock, only on my turn. */
   hint: Rect;
   /** 101: the points of my groups or of the tiles I still hold. Classic: which tile is the okey. */
   sum: Rect;
-  /** The arranging buttons left of the rack (tables with the helper). */
+  /** The arranging buttons (tables with the helper): in 101 pairs left of the rack and series right of it, in classic both on its left. */
   sort: [Rect, Rect] | null;
-  /** The buttons right of the rack: 101 two by two (series, pairs, take back, add), classic one under the other (finish, helper). */
+  /** 101: series, pairs, take back, add, one under the other in the place of the next player's bar, only on my turn. Classic: finish, helper, right of the rack. */
   actions: Rect[];
   /** 101 only. */
   grid: GridPlan | null;
 }
 
-export interface LayoutOptions { mode?: Mode; assisted?: boolean; watching?: boolean }
+export interface LayoutOptions { mode?: Mode; assisted?: boolean; watching?: boolean; /** 101: it is my turn. */ turn?: boolean; /** 101: the cloth grows on my turn (the flat table; the 3D one keeps its size). */ grow?: boolean }
 
 const R = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
@@ -66,13 +72,11 @@ const box = (cx: number, cy: number, w: number, h: number): Rect => R(half(cx - 
  * All positions of the landscape table for a screen size and safe-area insets. Pure, so it is tested for several phones, and shared by
  * the flat and the 3D table: the 3D scene of a 101 table puts its tiles exactly under these rectangles.
  *
- * 101, from left to right: the player before me with the tile I may take, and me | the cloth in two halves, column k = number k, one
- * group a row, 13 rows | the player across, indicator, pile, my points | the pairs, three fields of 13 rows | the next player, what to
- * do, where I throw. Below: arranging buttons, my rack, the four 101 buttons. The cloth reaches the top of the screen.
+ * 101 is laid out like the table the owner knows (`layout101`), classic is a round of four pictures around the pile.
  */
 export function tableLayout(width: number, height: number, insets: Insets, options: LayoutOptions = {}): TableLayout {
   const { mode = 'e101', assisted = true, watching = false } = options;
-  const is101 = mode === 'e101';
+  if (mode === 'e101') return layout101(width, height, insets, options);
   const left = insets.left + 5;
   const right = width - insets.right - 5;
   const usable = right - left;
@@ -81,128 +85,175 @@ export function tableLayout(width: number, height: number, insets: Insets, optio
   const tall = bottom - top;
 
   // ---- the rack and the buttons beside it ----
-  const sortW = is101 ? clamp(usable * 0.073, 48, 92) : clamp(usable * 0.085, 54, 104);
-  const actW = is101 ? clamp(usable * 0.0715, 47, 92) : sortW;
+  const sortW = clamp(usable * 0.085, 54, 104);
   const sideL = !watching && assisted ? sortW + 6 : 0;
-  const sideR = watching ? 0 : (is101 ? actW * 2 + 4 : actW) + 6;
-  const metrics = rackMetrics(usable - sideL - sideR, tall * (is101 ? 0.3 : 0.365));
+  const sideR = watching ? 0 : sortW + 6;
+  const metrics = rackMetrics(usable - sideL - sideR, tall * 0.365);
   const rack = R(half(left + sideL + (usable - sideL - sideR - metrics.rackW) / 2), half(bottom - metrics.rackH), metrics.rackW, metrics.rackH);
   const btnH = half((metrics.rackH - 10) / 2);
   const col = (x: number, w: number): [Rect, Rect] => [R(half(x), rack.y + 3, half(w), btnH), R(half(x), rack.y + 7 + btnH, half(w), btnH)];
   const sort = !watching && assisted ? col(left, sortW) : null;
-  const actions = watching ? [] : is101
-    ? ((a, b) => [a[0], b[0], a[1], b[1]])(col(right - actW * 2 - 4, actW), col(right - actW, actW))
-    : col(right - actW, actW);
+  const actions = watching ? [] : col(right - sortW, sortW);
   const zone = rack.y - top;
   const at = (v: number, of: number): number => top + (v * zone) / of;
 
-  if (!is101) {
-    const f = 262;
-    const s = clamp(Math.min(zone / f, usable / 860), 0.72, 1.55);
-    const y = (v: number): number => at(v, f);
-    const cx = (left + right) / 2;
-    const cloth = R(14, Math.max(8, top + 6), width - 28, height);
-    const btn = clamp(40 * s, 34, 48);
-    const tw = 41 * s;
-    const th = 57 * s;
-    const sideX = 118 * Math.max(s, usable / 905);
-    const plateW = 78 * s;
-    const plateH = 36 * s;
-    const face = 25 * s;
-    const discard: Record<Rel, Rect> = {
-      0: box(right - sideX, y(218), tw, th),
-      1: box(right - sideX, y(90), tw, th),
-      2: box(left + sideX, y(90), tw, th),
-      3: box(left + sideX, y(218), tw, th),
-    };
-    const faceX = 38 * s;
-    const people: Record<Rel, Person> = {
-      0: { x: half(left + faceX), y: half(y(229)), r: half(22 * s), plate: null },
-      1: { x: half(right - faceX), y: half(y(112)), r: half(face), plate: box(right - faceX, y(112) + face + 4 * s + plateH / 2, plateW, plateH) },
-      2: { x: half(cx - 34 * s), y: half(Math.max(y(30), top + 23 * s + 5)), r: half(23 * s), plate: box(cx + 32 * s, Math.max(y(30), top + 23 * s + 5), plateW, plateH) },
-      3: { x: half(left + faceX), y: half(y(112)), r: half(face), plate: box(left + faceX, y(112) + face + 4 * s + plateH / 2, plateW, plateH) },
-    };
-    const pw = 48 * s;
-    const ph = 66 * s;
-    const pile = box(cx - 44 * s, y(137), pw, ph);
-    const indicator = box(cx + 40 * s, y(137), pw, ph);
-    const labelH = 14;
-    const barY = Math.max(top + 6, y(10));
-    return {
-      mode, width, height, cloth, rack, metrics, people, discard,
-      drop: R(discard[0].x - 7, discard[0].y - 7, discard[0].w + 14, discard[0].h + 14),
-      indicator, pile,
-      takeLabel: null,
-      indicatorLabel: R(half(cx + 40 * s - 42), half(indicator.y + ph + 9 * s), 84, labelH),
-      pileLabel: R(half(cx - 44 * s - 42), half(pile.y + ph + 9 * s), 84, labelH),
-      menu: R(left + 5, half(barY), btn, btn),
-      hand: R(left + 5 + btn + 8, half(barY + btn / 2 - 13), half(Math.min(128, cx - 62 * s - left - btn - 20)), 26),
-      scores: R(half(right - 5 - btn * 2 - 6), half(barY), btn, btn),
-      chat: R(half(right - 5 - btn), half(barY), btn, btn),
-      sum: box(cx, y(217), Math.min(150, 124 * Math.max(1, s)), clamp(24 * s, 22, 30)),
-      hint: box(cx, y(247), Math.min(300, usable * 0.34), clamp(24 * s, 22, 30)),
-      sort, actions, grid: null,
-    };
-  }
-
-  // ---- 101 ----
-  const f = 289;
+  const f = 262;
+  const s = clamp(Math.min(zone / f, usable / 860), 0.72, 1.55);
   const y = (v: number): number => at(v, f);
-  const leftW = clamp(usable * 0.088, 60, 104);
-  const midW = clamp(usable * 0.068, 52, 88);
-  const rightW = clamp(usable * 0.08, 64, 100);
-  const padY = 8;
-  const cellH = downHalf((zone - padY - 6) / GRID_ROWS);
-  const between = 5 + 7 + 7 + 7 + 8 + 4;
-  const cellW = Math.min(downHalf(cellH * 1.12), downHalf((usable - leftW - midW - rightW - between) / (GRID_COLS * 2 + PAIR_LANES * 2)));
-  // on a tablet the cells are as large as the rows allow; what is left over becomes air between the columns
-  const spare = Math.max(0, usable - leftW - midW - rightW - between - cellW * (GRID_COLS * 2 + PAIR_LANES * 2)) / 4;
-  const gridY = half(top + padY);
-  const x0 = half(left + leftW + 5 + spare);
-  const x1 = half(x0 + cellW * GRID_COLS + 7);
-  const midX = x1 + cellW * GRID_COLS + 7 + spare;
-  const p0 = half(midX + midW + 7 + spare);
-  const grid: GridPlan = { cellW, cellH, y: gridY, laneX: [x0, x1], pairX: [p0, half(p0 + cellW * 2 + 4), half(p0 + (cellW * 2 + 4) * 2)] };
-  const rightX = right - rightW;
-  const s = clamp(zone / f, 0.8, 1.5);
-  const sl = Math.min(s, leftW / 78);
-  const sm = Math.min(s, midW / 61);
-  const sr = Math.min(s, rightW / 72);
-  const btn = Math.min(40, downHalf((rightW - 3) / 2));
-  const lx = left + leftW / 2;
-  const mx = midX + midW / 2;
-  const rx = rightX + rightW / 2;
-  const plate = (cx: number, w: number, k: number): Rect => box(cx, y(105), Math.min(w, 68 * k), 30 * Math.max(0.94, k));
-  const people: Record<Rel, Person> = {
-    0: { x: half(lx), y: half(y(240)), r: half(19 * sl), plate: null },
-    1: { x: half(right - 19 * sr - 1), y: half(y(68)), r: half(17.5 * sr), plate: plate(rx, rightW, sr) },
-    2: { x: half(mx - 13 * sm), y: half(y(25)), r: half(15 * sm), plate: box(mx, y(61), Math.min(midW, 68 * sm), 30 * Math.max(0.94, sm)) },
-    3: { x: half(lx), y: half(y(68)), r: half(19 * sl), plate: plate(lx, leftW, sl) },
-  };
-  const drop = box(rx, y(217), 60 * sr, 78 * s);
-  const throwH = Math.min(54 * sr, drop.h - 14);
+  const cx = (left + right) / 2;
+  const cloth = R(14, Math.max(8, top + 6), width - 28, height);
+  const btn = clamp(40 * s, 34, 48);
+  const tw = 41 * s;
+  const th = 57 * s;
+  const sideX = 118 * Math.max(s, usable / 905);
+  const plateW = 78 * s;
+  const plateH = 36 * s;
+  const face = 25 * s;
   const discard: Record<Rel, Rect> = {
-    0: box(rx, drop.y + drop.h / 2, throwH / 1.32, throwH),
-    1: box(rightX + 15 * sr, y(68), 28 * sr, 37 * sr),
-    2: box(mx + 19 * sm, y(25), 23 * sm, 31 * sm),
-    3: box(lx, y(154), 40 * sl, 52 * sl),
+    0: box(right - sideX, y(218), tw, th),
+    1: box(right - sideX, y(90), tw, th),
+    2: box(left + sideX, y(90), tw, th),
+    3: box(left + sideX, y(218), tw, th),
   };
-  const indicator = box(mx, y(114.5), 38 * sm, 49 * sm);
-  const pile = box(mx, y(190.5), 38 * sm, 49 * sm);
-  const under = (r: Rect, w: number, cx: number): Rect => R(half(cx - w / 2), half(r.y + r.h + 4), half(w), 13);
+  const faceX = 38 * s;
+  const people: Record<Rel, Person> = {
+    0: { x: half(left + faceX), y: half(y(229)), r: half(22 * s), plate: null },
+    1: { x: half(right - faceX), y: half(y(112)), r: half(face), plate: box(right - faceX, y(112) + face + 4 * s + plateH / 2, plateW, plateH) },
+    2: { x: half(cx - 34 * s), y: half(Math.max(y(30), top + 23 * s + 5)), r: half(23 * s), plate: box(cx + 32 * s, Math.max(y(30), top + 23 * s + 5), plateW, plateH) },
+    3: { x: half(left + faceX), y: half(y(112)), r: half(face), plate: box(left + faceX, y(112) + face + 4 * s + plateH / 2, plateW, plateH) },
+  };
+  const pw = 48 * s;
+  const ph = 66 * s;
+  const pile = box(cx - 44 * s, y(137), pw, ph);
+  const indicator = box(cx + 40 * s, y(137), pw, ph);
+  const labelH = 14;
+  const barY = Math.max(top + 6, y(10));
   return {
-    mode, width, height, rack, metrics, people, discard, drop, indicator, pile, grid,
+    mode, width, height, cloth, rack, metrics, people, discard,
+    drop: R(discard[0].x - 7, discard[0].y - 7, discard[0].w + 14, discard[0].h + 14),
+    indicator, pile,
+    indicatorLabel: R(half(cx + 40 * s - 42), half(indicator.y + ph + 9 * s), 84, labelH),
+    pileLabel: R(half(cx - 44 * s - 42), half(pile.y + ph + 9 * s), 84, labelH),
+    menu: R(left + 5, half(barY), btn, btn),
+    hand: R(left + 5 + btn + 8, half(barY + btn / 2 - 13), half(Math.min(128, cx - 62 * s - left - btn - 20)), 26),
+    scores: R(half(right - 5 - btn * 2 - 6), half(barY), btn, btn),
+    chat: R(half(right - 5 - btn), half(barY), btn, btn),
+    sum: box(cx, y(217), Math.min(150, 124 * Math.max(1, s)), clamp(24 * s, 22, 30)),
+    hint: box(cx, y(247), Math.min(300, usable * 0.34), clamp(24 * s, 22, 30)),
+    sort, actions, grid: null, names: null, chips: null, turn: false,
+  };
+}
+
+/**
+ * 101, the way the owner's reference pictures have it. From left to right: a tile thrown to the player before me, that player's upright bar,
+ * the tile I may take | the cloth in two halves, column k = number k, one group a row, 13 rows | the rules, indicator, pile, my points |
+ * three fields for pairs | a tile thrown to the next player, their bar, where I throw. The player across is at the top, I am over my rack.
+ *
+ * On my turn the bars go: the clock runs along the top, the four buttons stand where the next player's bar was, and the cloth grows to the left
+ * and down to the rack (its right edge and the top of the pair fields stay where they are). The rack, the piles and the thrown tiles never move.
+ */
+function layout101(width: number, height: number, insets: Insets, options: LayoutOptions): TableLayout {
+  const { assisted = true, watching = false, turn: asked = false, grow = true } = options;
+  const turn = asked && !watching;
+  // clear of the brass line around the cloth on a phone without a notch
+  const left = Math.max(insets.left + 5, 14);
+  const right = width - Math.max(insets.right + 5, 14);
+  const usable = right - left;
+  const top = insets.top;
+  const bottom = height - insets.bottom;
+  const tall = bottom - top;
+  const k = clamp(usable / 740, 0.84, 1.6);
+
+  // ---- the rack between its two buttons ----
+  const keyW = half(44 * k);
+  const side = watching || assisted ? keyW + 5 : 0;
+  const metrics = rackMetrics(usable - side * 2, tall * 0.305);
+  const rack = R(half(left + (usable - metrics.rackW) / 2), half(bottom - metrics.rackH), metrics.rackW, metrics.rackH);
+  const key = (x: number): Rect => R(half(x), rack.y + 2, keyW, metrics.rackH - 6);
+  const sort: [Rect, Rect] | null = !watching && assisted ? [key(left), key(right - keyW)] : null;
+
+  // ---- the lines of the table: the row at the top, the field, my bar ----
+  const barH = half(clamp(24 * Math.min(k, tall / 369), 22, 34));
+  const barY = half(top + 3);
+  const y0 = barY + barH + 4;
+  const y1 = rack.y - 5;
+  const room = y1 - y0;
+  const myBarY = rack.y - 4 - barH;
+
+  // ---- columns ----
+  const midW = half(48 * k);
+  const actW = half(Math.max(62, 68 * k));
+  const leftW = half(44 * k);
+  const gap = 5;
+  const cells = GRID_COLS * 2 + PAIR_LANES * 2;
+  const free = usable - leftW - midW - actW - gap * 5 - 2;
+  let cellW = downHalf(free / cells);
+  let cellH = downHalf(Math.min(room / GRID_ROWS, cellW * 1.4));
+  // wide and low phones: numbers need no wider cell than this
+  cellW = Math.min(cellW, downHalf(cellH * 1.16));
+  const spare = (free - cellW * cells) / 2;
+  const pairs0 = half(right - actW - gap - spare * 0.7 - cellW * PAIR_LANES * 2);
+  const midX = half(pairs0 - gap - midW);
+  const halves1 = midX - gap;
+  if (!(turn && grow)) {
+    const low = downHalf(Math.min(cellH, (myBarY - 4 - y0) / GRID_ROWS));
+    cellW = Math.max(downHalf(cellW * 0.8), downHalf((cellW * low) / cellH));
+    cellH = low;
+  }
+  const x0 = halves1 - cellW * GRID_COLS * 2;
+  const grid: GridPlan = { cellW, cellH, y: y0, laneX: [x0, x0 + cellW * GRID_COLS], pairX: [pairs0, pairs0 + cellW * 2, pairs0 + cellW * 4] };
+
+  // ---- the two sides: tile, bar, tile ----
+  const s = Math.min(k, room / 226);
+  const tw = half(30 * s);
+  const th = half(39 * s);
+  const edge = 2;
+  const barW = half(30 * k);
+  const inL = left + half(10 * k);
+  const inR = right - half(10 * k) - tw;
+  const upY = y0 + edge;
+  const lowY = y1 - edge - th - 2;
+  const discard: Record<Rel, Rect> = { 0: R(inR, lowY, tw, th), 1: R(inR, upY, tw, th), 2: R(inL, upY, tw, th), 3: R(inL, lowY, tw, th) };
+  const sideY = upY + th + edge + 7;
+  const sideH = lowY - edge - 6 - sideY;
+  const lyingW = half(140 * k);
+  const cx = (left + right) / 2;
+  const names: Record<Rel, Rect> = {
+    0: R(half(cx - lyingW / 2), myBarY, lyingW, barH),
+    1: R(right - barW, sideY, barW, sideH),
+    2: R(half(cx - lyingW / 2), barY, lyingW, barH),
+    3: R(left, sideY, barW, sideH),
+  };
+  const actH = Math.min(46, downHalf((sideH - 9) / 4));
+  const actY = sideY + (sideH - actH * 4 - 9) / 2;
+  const actions = turn ? [0, 1, 2, 3].map((i) => R(right - actW, half(actY + i * (actH + 3)), actW, actH)) : [];
+
+  // ---- the middle column: rules, indicator, pile, my points ----
+  const chipH = half(19 * s);
+  const chips = [0, 1, 2, 3].map((i) => R(midX, half(y0 + i * (chipH + 3 * s)), midW, chipH));
+  const sumH = half(23 * s);
+  const sum = R(midX, y1 - sumH - 2, midW, sumH);
+  const from = (chips[3] as Rect).y + chipH;
+  const air = (sum.y - from - th * 2) / 3;
+  const mx = midX + midW / 2;
+  const indicator = R(half(mx - tw / 2), half(from + air), tw, th);
+  const pile = R(indicator.x, half(from + air * 2 + th - 1), tw, th);
+
+  const btnW = half(34 * k);
+  const top3 = (i: number): Rect => R(half(right - btnW * (i + 1) - 4 * i), barY, btnW, barH);
+  const people = Object.fromEntries(([0, 1, 2, 3] as Rel[]).map((rel) => {
+    const n = names[rel];
+    const r = Math.min(n.w, n.h) / 2 - 3;
+    return [rel, { x: n.x + r + 3, y: n.y + r + 3, r, plate: null }];
+  })) as Record<Rel, Person>;
+  return {
+    mode: 'e101', width, height, rack, metrics, people, names, chips, turn, discard, indicator, pile, grid, sum, sort, actions,
     cloth: R(8, 4, width - 16, height),
-    takeLabel: under(discard[3], leftW + 4, lx),
-    indicatorLabel: under(indicator, midW + 6, mx),
-    pileLabel: under(pile, midW + 6, mx),
-    menu: R(half(left), half(top + 6), btn, btn),
-    hand: R(half(left + btn + 3), half(top + 6 + btn / 2 - 12), half(leftW - btn - 3), 24),
-    scores: R(half(rightX), half(top + 6), btn, btn),
-    chat: R(half(right - btn), half(top + 6), btn, btn),
-    hint: box(rx, y(144), rightW, Math.min(44, 42 * s)),
-    sum: box(mx, y(258), midW, Math.min(38, 34 * s)),
-    sort, actions,
+    drop: R(discard[0].x - 3, discard[0].y - 3, tw + 6, th + 7),
+    indicatorLabel: null, pileLabel: null,
+    menu: top3(0), chat: top3(1), scores: top3(2),
+    hand: chips[3] as Rect,
+    hint: R(left, barY, half(right - btnW * 2 - 12 - left), barH),
   };
 }
 

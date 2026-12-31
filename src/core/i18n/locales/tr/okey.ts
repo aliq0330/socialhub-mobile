@@ -46,7 +46,6 @@ export default {
     hintUseTaken: 'Yerden aldığın taşı masaya işle (ya da Geri Topla ile bırak)',
     indicator: 'Gösterge',
     deck: 'Deste',
-    threw: '{{name}} attı',
     throwHere: 'Buraya at',
     mine: 'Elin',
     yourTurn: 'Sıra sende',

@@ -63,11 +63,14 @@ test('the cloth has the owner\'s order on every phone: two halves of 13 columns 
   for (const [w, h, i] of [[667, 375, { left: 0, right: 0, top: 0, bottom: 0 }], [844, 390, { left: 47, right: 47, top: 0, bottom: 21 }], [932, 430, { left: 59, right: 59, top: 0, bottom: 21 }], [640, 360, { left: 0, right: 0, top: 24, bottom: 0 }], [1133, 744, { left: 0, right: 0, top: 24, bottom: 20 }]] as const) {
     const L = tableLayout(w, h, i);
     const g = L.grid as NonNullable<typeof L.grid>;
-    assert.ok(g.laneX[0] + g.cellW * GRID_COLS < g.laneX[1], `${w}x${h}: the second half begins after the 13th column of the first`);
+    // the fields touch, a brass line parts them (the owner's pictures of 2026-12-31)
+    assert.ok(g.laneX[0] + g.cellW * GRID_COLS <= g.laneX[1], `${w}x${h}: the second half begins after the 13th column of the first`);
     assert.ok(g.laneX[1] + g.cellW * GRID_COLS < g.pairX[0], `${w}x${h}: the pairs lie right of both halves`);
-    assert.ok(g.pairX[0] + g.cellW * 2 < g.pairX[1] && g.pairX[1] + g.cellW * 2 < g.pairX[2], `${w}x${h}: three lanes`);
+    assert.ok(g.pairX[0] + g.cellW * 2 <= g.pairX[1] && g.pairX[1] + g.cellW * 2 <= g.pairX[2], `${w}x${h}: three lanes`);
     assert.ok(g.y + g.cellH * GRID_ROWS <= L.rack.y, `${w}x${h}: thirteen rows above the rack`);
-    assert.ok(g.cellW >= 11 && g.cellH >= 14, `${w}x${h}: a cell is large enough to read (${g.cellW}x${g.cellH})`);
+    assert.ok(g.cellW >= 11 && g.cellH >= 13, `${w}x${h}: a cell is large enough to read (${g.cellW}x${g.cellH})`);
+    const mine = tableLayout(w, h, i, { turn: true }).grid as NonNullable<typeof L.grid>;
+    assert.ok(mine.cellW >= 13 && mine.cellH >= 15, `${w}x${h}: larger while I play (${mine.cellW}x${mine.cellH})`);
     assert.deepEqual(boardFields(g).map((f) => f.cols), [13, 13, 2, 2, 2]);
   }
   assert.equal(tableLayout(844, 390, { left: 0, right: 0, top: 0, bottom: 0 }, { mode: 'classic' }).grid, null);

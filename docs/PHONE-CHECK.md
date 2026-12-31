@@ -44,6 +44,6 @@ Bu listedekilerin hiçbiri telefonda denenmedi. Yarış oyununun ayrıntılı li
 - [ ] Racing: dişli → "Direksiyon" → telefonu çevir. İki yana çevirince araba doğru yöne dönüyor mu, düz tutunca düz gidiyor mu?
 - [ ] Racing: titreşim (çarpma, nitro), müzik ile motor sesi birbirini boğuyor mu? Beş rakiple akıcı mı?
 - [ ] Yarışta ana ekrana çık, 5 sn sonra dön: araba durmuş olmalı, geri gitmemeli.
-- [ ] **Okey'in yeni masası (yeni):** klasik ve 101'i 2D ve 3D'de birer el oyna. Sayılar okunuyor mu, tuşlar parmağa yetiyor mu, bir yer çentiğin altında kalıyor mu? Taş koyunca ya da sıra değişince ekran kayıyor mu (Android'de özellikle; Tavla'da da bak)?
+- [ ] **Okey'in yeni masası (yeni):** klasik ve 101'i 2D ve 3D'de birer el oyna. Sayılar okunuyor mu, tuşlar parmağa yetiyor mu, bir yer çentiğin altında kalıyor mu? Taş koyunca ekran kayıyor mu (Android'de özellikle; Tavla'da da bak)? 101'de sıra sana gelince orta kısım yumuşak büyüyor mu, sağdaki dört tuşa rahat basılıyor mu, dik isimlikler okunuyor mu?
 - [ ] **Oyun ayarları (yeni):** birkaç oyunda çarka dokun; sekmeler, satırlar ve "Oyuna dön" rahat mı? Bir arena oyununda Tuşlar > Düzenle: tuşu sürükle, büyüt, iki tuşun yerini değiştir, çık, yeni maçta yerinde mi? Yarışta, Okey'de, Hafıza, Bil Bakalım ve Kelime Zinciri'nde müzik ve efektler kulağa hoş geliyor mu?
 - [ ] Sekiz arena oyunu: ilk maçtaki kısa ders, ayarlardaki "Kamera uzaklığı", sekiz kişi görünürken akıcılık ve ısınma.
