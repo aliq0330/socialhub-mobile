@@ -69,7 +69,7 @@ Bildirim, bitmiş metin yerine `type` + `params` olarak saklanır (ör. `friend_
 - **Yeni metin:** önce `locales/en/<ns>.ts`, sonra aynı dosya öteki on dilin klasöründe (aynı anahtar, aynı `{{param}}`'lar). `npm run i18n:check` çalıştır.
 - **Yeni dil:** `languages.ts` içindeki `SUPPORTED_LANGUAGES`, `LANGUAGE_NAMES`, `INTL_LOCALES`'a ekle; `locales/<dil>/` klasörünü ve `resources.ts` kaydını ekle; `app.json`
   `expo-localization.supportedLocales` ve `locales/<dil>.json` (iOS izin metinleri) güncelle. Parite testleri yeni dili otomatik kapsar.
-  Ayrıca: telefon bildirimleri (`node tools/push/build-texts.mjs` + `push_tokens.language` ve `push_claim` listesini genişleten bir migration, örnek `20270317000000_six_languages.sql`), `public/watch/index.html` dil listesi, sözlük, `src/core/theme/fontLanguages.ts` (hangi yazı tipi bu dilin harflerini yazar).
+  Ayrıca: telefon bildirimleri (`node tools/push/build-texts.mjs` + `push_tokens.language` ve `push_claim` listesini genişleten bir migration, örnek `20270320000000_six_languages.sql`), `public/watch/index.html` dil listesi, sözlük, `src/core/theme/fontLanguages.ts` (hangi yazı tipi bu dilin harflerini yazar).
 - **Kelime oyunları:** kelimeler ve sorular yalnız Türkçe ve İngilizcedir; başka dilde uygulamayı kullanan İngilizcesiyle oynar (`games/engine/wordLanguage.ts`). Oda ve antrenman ekranı da bu dille açılır (`openingSettings`); oda sahibi değiştirebilir.
 
 ## 8. Doğrulama (`npm run i18n:check`, `npm test` içinde de çalışır)

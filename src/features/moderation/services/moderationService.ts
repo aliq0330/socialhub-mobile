@@ -7,13 +7,13 @@ import { fail, ok, type ServiceResult } from '@/shared/utils/result';
 import { mapModerationError, moderationError } from '../errors';
 import {
   deniedCode, mapAccountStatus, mapActions, mapAdminUsers, mapAppeals, mapAudit, mapCommunities, mapCommunityDetail, mapDashboard, mapDemoCounts, mapEconomyOverview, mapRewardConfigs,
-  mapMuted, mapMyReports, mapPerf, mapUsage, mapReasons, mapReportDetail, mapReportRows, mapRestrictions, mapRoomDetail, mapRooms, mapSwitches, mapSecurityEvents, mapStaff, mapStaffRole,
+  mapMatch, mapMatchNumbers, mapMuted, mapMyReports, mapPerf, mapUsage, mapReasons, mapReportDetail, mapReportRows, mapRestrictions, mapRoomDetail, mapRooms, mapSwitches, mapSecurityEvents, mapStaff, mapStaffRole,
   mapSubmit, mapUserDetail, mapWalletTxs,
 } from './mappers';
 import { readPage, type Page } from '@/shared/paging';
 import type {
   AccountStatus, AdminAppeal, AdminCommunity, AdminCommunityDetail, AdminReportDetail, AdminReportRow, AdminRoom, AdminRoomDetail, AdminUserDetail,
-  AdminUserRow, AuditEntry, DashboardStats, DemoCounts, EconomyOverview, FeatureSwitches, GameSwitchState, ModerationActionEntry, MutedPerson, MyReport, PerfSummary, PlanUsage, ReportReason, ReportStatus, ReportTargetKind,
+  AdminUserRow, AuditEntry, DashboardStats, DemoCounts, EconomyOverview, FeatureSwitches, GameSwitchState, MatchGame, MatchNumbers, ModerationActionEntry, MutedPerson, MyReport, PerfSummary, PlanUsage, ReportReason, ReportStatus, ReportTargetKind,
   RestrictInput, Restriction, SecurityEvent, SecurityStatus, StaffMember, StaffRole, SubmitReportInput, SubmitReportResult, UserStatus, WalletTx,
   RewardConfig,
 } from '../types';
@@ -64,6 +64,9 @@ export interface ModerationService {
   /** How smoothly the 3D games ran on which phones, over the last days. */
   perf(days: number): Promise<PerfSummary>;
   usage(): Promise<PlanUsage>;
+  match(days: number): Promise<MatchGame[]>;
+  /** `null`: back to the numbers the game began with. */
+  setMatch(gameId: string, numbers: MatchNumbers | null): Promise<ServiceResult<MatchNumbers>>;
   switches(): Promise<FeatureSwitches>;
   setFeature(id: string, on: boolean, note: string): Promise<ServiceResult<FeatureSwitches>>;
   setGame(id: string, state: GameSwitchState, note: string): Promise<ServiceResult<FeatureSwitches>>;
@@ -187,6 +190,9 @@ export class SupabaseModerationService implements ModerationService {
   communityDetail = (communityId: string) => this.read('admin_community_detail', { cid: communityId }, mapCommunityDetail);
   closeCommunity = (communityId: string, reason: string) => this.act('admin_close_community', { cid: communityId, reason: reason.trim() }, none);
   economy = () => this.read('admin_economy_overview', undefined, mapEconomyOverview);
+  match = (days: number) => this.read('admin_match', { days }, mapMatch);
+  setMatch = (gameId: string, n: MatchNumbers | null) =>
+    this.act('admin_set_match', { game: gameId, numbers: n && { wait_s: n.wait, extra_s: n.extra, extras: n.extras, vote_s: n.vote, open_at: n.openAt, alone_s: n.alone } }, (raw) => mapMatchNumbers((raw as { numbers?: unknown } | null)?.numbers));
   usage = () => this.read('admin_usage', {}, mapUsage);
   switches = () => this.read('admin_features', undefined, mapSwitches);
   setFeature = (id: string, on: boolean, note: string) => this.act('admin_set_feature', { feature: id, enabled: on, note: note.trim() || null }, mapSwitches);

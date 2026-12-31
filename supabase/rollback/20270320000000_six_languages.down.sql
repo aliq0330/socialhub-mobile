@@ -1,4 +1,4 @@
--- Takes 20270317000000_six_languages.sql back. Phones in one of the six languages get their notifications in English, which the app sends for them too.
+-- Takes 20270320000000_six_languages.sql back. Phones in one of the six languages get their notifications in English, which the app sends for them too.
 update public.push_tokens set language = 'en' where language in ('fr', 'ru', 'ar', 'hi', 'vi', 'th');
 alter table public.push_tokens drop constraint if exists push_tokens_language_check;
 alter table public.push_tokens add constraint push_tokens_language_check check (language in ('tr', 'en', 'es', 'pt', 'id'));

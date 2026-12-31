@@ -132,6 +132,7 @@ export const ROUTES = {
   adminStaff: '/admin/staff',
   adminPerf: '/admin/performance',
   adminUsage: '/admin/usage',
+  adminMatch: '/admin/match',
   adminFeatures: '/admin/features',
   adminGames: '/admin/games',
   adminDemo: '/admin/demo',

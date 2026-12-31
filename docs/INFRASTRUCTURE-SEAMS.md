@@ -28,6 +28,7 @@ How it behaves: the app renders at once; at start-up and whenever it returns to 
 **Yönetim > Özellikler** (`/admin/features`) has the switches, for everybody at once; the people's own switches in Settings are gone (that page is now "Gelişmiş": 3D quality, usage data, version). Moderators see it, only
 an admin changes it (`admin_features`, `admin_set_feature`, `admin_set_game`; every change is in the audit log as `feature_switch` / `game_switch`, a refused try is a security event).
 - Closing a section first lists what falls with it (`moduleRegistry.getAllDependents`) and takes a note of up to 200 characters that the closed page shows instead of its usual sentence.
+- **Quick match has a page of its own** (`/admin/match`): numbers per game and the waiting times of the halls, `docs/GAME-HALLS.md`.
 - **Every game is a part of the games module with three states** (`/admin/games`): *open*, *staff only* (moderators and admins see it and open rooms, and may ask others into them, to try it), *closed*. A game that is not open to somebody leaves
   their lists, search, group picker, store, missions, solo page and venue tables; its pages show the closed page. The panel names no game: games hands over its list through the extension `moderation.featureParts`.
 - **The server refuses as well** (`_game_open`, triggers on `game_rooms` and `game_matchmaking_queue`, error `game_closed`): no new room, search or rematch, also from an older app; `game_catalog()` leaves the game out. On closing, waiting rooms are

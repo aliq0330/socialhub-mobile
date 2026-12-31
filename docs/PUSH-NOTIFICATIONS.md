@@ -4,7 +4,7 @@ What stands in the app's own list (`notifications`) also appears on the locked p
 
 - **Client:** `src/features/notifications/phone/` (`expo-notifications`, loaded only when needed). Only in our own builds: Expo Go and the web hide the row.
 - **Address:** `register_push_token` / `unregister_push_token`. Signing out forgets the address of this phone (at most 3 s, never holds up the sign-out).
-- **What is sent:** the same switches as in the app decide; the text is short, in the person's language (one of the app's eleven; a phone whose server is older than `20270317000000_six_languages.sql` is told in English), from `messages.notifications.*` (`node tools/push/build-texts.mjs` writes `server-jobs/texts.ts` after a change of those texts). The content of a message is not sent.
+- **What is sent:** the same switches as in the app decide; the text is short, in the person's language (one of the app's eleven; a phone whose server is older than `20270320000000_six_languages.sql` is told in English), from `messages.notifications.*` (`node tools/push/build-texts.mjs` writes `server-jobs/texts.ts` after a change of those texts). The content of a message is not sent.
 - **A tap** opens the page of the notification (`notifications/domain/tapped.ts`: only known addresses).
 - **Way:** our database → Edge Function `server-jobs` → Expo → Apple / Google. Named in the privacy text.
 

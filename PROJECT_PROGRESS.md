@@ -2753,19 +2753,34 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Testler:** `local_quick_halls.mjs` (96), `kit/arena/__tests__/hall.test.ts` (13), `tools/live/quick-halls.mjs` (gerçek uygulama, 20 denetim, resimli), bütün yerel veritabanı denetimleri.
 - **Açık iş:** üçüncü iş (yönetim panelinde eşleşme); telefonda deneme.
 
-## 10in. Altı yeni dil: Arapça, Hintçe, Vietnamca, Tayca, Rusça, Fransızca (2026-12-31, dal `claude/kind-davinci-trknmo`, sahibin isteği ve birleştirme onayı: "Arapça … Hintçe … Vietnamca … Tayca … Rusça … Fransızca Eklensin Bu dilleride ekle ve merge et")
+## 10in. Yönetim paneli: Eşleşme (2026-12-31, dal `claude/kind-lovelace-a3u9w1`, sahibin isteği ve birleştirme onayı: "Tamam başla, üçünü de sırayla yap ve merge et"; üç işin üçüncüsü)
+**Durum: REVIEW** — `CODE_COMPLETE`; bu makinede gerçek Postgres ve gerçek web uygulamasıyla denendi. `DEVICE_TESTED` değil. Kılavuz `docs/GAME-HALLS.md`.
+- **İstatistik (oyun başına, bugün / 7 / 30 gün):** ortalama eşleşme süresi, arayan, eşleşen, vazgeçen, en yoğun saatler; salonlu on oyunda ayrıca maç başına gerçek kişi, bilgisayarla başlayanların oranı, salonda bekleme, oylar, salondan çıkan ve hattı kopan.
+- **Ayar (yalnız yönetici, moderatör bakar):** salonda bekleme, ek süre ve kaç kez, oylama süresi, salonu kaç kişi açar, tek başına arayana soru, "Baştaki ayarlara dön". Uygulama güncellemesi gerekmez; bundan sonra açılan salonlarda geçerli; kim değiştirdiyse kayda geçer (`match_settings`).
+- **Öneri:** en az on maç ya da arama varsa cümleyle söylenir; kendiliğinden hiçbir şey değişmez.
+- **Göç:** `20270317000000_match_panel.sql` (geri alması ve denetimi var). Kişi adı dönmez; günlük 180 gün tutulur.
+- **Testler:** `local_match_panel.mjs` (35), `moderation/__tests__/match.test.ts` (3), `tools/live/match-panel.mjs` (9, resimli).
+- **Açık iş:** telefonda deneme. Sıradaki (istenirse): masa oyunları ve yarışlar için hile taraması.
+
+## 10io. Altı yeni dil: Arapça, Hintçe, Vietnamca, Tayca, Rusça, Fransızca (2026-12-31, dal `claude/kind-davinci-trknmo`, sahibin isteği ve birleştirme onayı: "Arapça … Hintçe … Vietnamca … Tayca … Rusça … Fransızca Eklensin Bu dilleride ekle ve merge et")
 **Durum: REVIEW** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, `UI_ONLY`; `DEVICE_TESTED` değil. Kılavuz: `docs/I18N-ARCHITECTURE.md` (§10 sağdan sola düzen ve yazı tipleri), sözlük `docs/TRANSLATION-GLOSSARY.md`.
 - **Kapsam:** her dilde yaklaşık 12.600 metin: bütün sayfalar, oyunlar, mağazalar, kurallar, gizlilik metni, yönetim paneli, telefon bildirimleri, iPhone izin cümleleri. Kelime oyunlarının kelimeleri ve soruları Türkçe ve İngilizce kaldı; yeni diller İngilizcesiyle oynar.
 - **Çoğul:** Rusça ve Arapçanın kendi sayı biçimleri var (`_few`, `_many`, `_two`); testler biçimlerin tam olduğunu denetler.
 - **Arapça sağdan sola:** sayfalar aynalanır; maçlar, oyun mağazaları, 3D odalar, harita ve avatar yapıcı soldan sağa kalır (`src/core/theme/ReadingSide.tsx`).
 - **Yazı tipleri:** Sora bu dillerin (Fransızca dışında) harflerini taşımaz, telefonun yazı tipi kullanılır; oyun başlıklarında oyunun yazı tipi o dili yazabiliyorsa kalır (`fontLanguages.ts`).
-- **Veritabanı:** `20270317000000_six_languages.sql` (+ rollback): bildirim dili listesi on bir dile çıktı; `local_six_languages.py` 25/25.
+- **Veritabanı:** `20270320000000_six_languages.sql` (+ rollback): bildirim dili listesi on bir dile çıktı; `local_six_languages.py` 25/25.
 - **Doğrulanmadı:** gerçek telefon (özellikle Arapça düzen ve iPhone yazı tipleri), ana dili bu diller olan birinin okuması, bütün oyunların maç içi bu dillerde. Mağaza metinleri (`docs/STORE.md`) yalnız Türkçe ve İngilizce.
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-31 (yüz yetmiş üçüncü kayıt)
+- **Görev:** Altı yeni dil (bölüm 10io).
+- **Önemli dosyalar:** `src/core/i18n/`, `src/core/theme/{ReadingSide.tsx,fontLanguages.ts}`, `src/shared/components/Text.tsx`, `supabase/migrations/20270320000000_six_languages.sql`, `locales/`, `docs/I18N-ARCHITECTURE.md`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz yetmiş ikinci kayıt)
-- **Görev:** Altı yeni dil (bölüm 10in).
-- **Önemli dosyalar:** `src/core/i18n/`, `src/core/theme/{ReadingSide.tsx,fontLanguages.ts}`, `src/shared/components/Text.tsx`, `supabase/migrations/20270317000000_six_languages.sql`, `locales/`, `docs/I18N-ARCHITECTURE.md`
+- **Görev:** Yönetim paneli, Eşleşme (bölüm 10in).
+- **Önemli dosyalar:** `supabase/migrations/20270317000000_match_panel.sql`, `src/features/moderation/{screens/admin/AdminMatchScreen.tsx,domain/match.ts}`, `docs/GAME-HALLS.md`
 - **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
