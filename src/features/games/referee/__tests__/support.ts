@@ -42,6 +42,8 @@ export function makeMatch(game: RefereeGame, players: string[], settings: Settin
     put: (engine: unknown) => { row = { ...row, state: { ...row.state, engine } }; },
     get last() { return last!; },
     get done() { return last!.done; },
+    get now() { return now; },
+    get gone() { return row.state.gone ?? []; },
   };
 }
 
@@ -55,6 +57,8 @@ export function playOut(game: RefereeGame, m: ReturnType<typeof makeMatch>, play
       const a = game.bot!(m.view(players[i]!), players[i]!, levels[i % levels.length]!, m.rand);
       if (!a) continue;
       const err = m.act(players[i]!, a);
+      // Too soon for a "stop" or the next guess: time passes, as it does for the computer on the server.
+      if (err === 'stop_soon' || err === 'guess_slow') { m.wait(1500); if (m.last.deadline !== null && m.last.deadline <= m.now) m.tick(); moved = true; moves += 1; continue; }
       if (err) throw new Error(`${game.id}: the computer's ${JSON.stringify(a)} was refused: ${err}`);
       moved = true;
       moves += 1;

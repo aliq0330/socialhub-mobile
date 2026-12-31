@@ -137,11 +137,11 @@ const t0 = Date.now();
 const cpu0 = worker.cpu();
 const sixRun = Promise.all(first.map((r) => table(r).then((x) => { console.log(`     ${r.game} over after ${((Date.now() - t0) / 1000).toFixed(0)} s`); return x; })));
 // Which game loses a line, loses a player for good, and gets an app without the table line.
-const [LOST, LEFT, OLD] = { cards: [['pisti', 2, 4], ['batak', 4, 30], ['rummy51', 3]], board: [['ludo', 2, 10], ['estate', 4, 8], ['battleship', 2]], words: [['sketch', 3, 2], ['vampire', 6, 2], ['categories', 3]], sport: [['golf', 3, 2], ['bowling', 4, 3], ['pool', 2]], quiz: [['memory', 2, 5], ['trivia', 3, 2], ['word_chain', 3]] }[GROUP];
+const [LOST, LEFT, OLD] = { cards: [['pisti', 2, 4], ['batak', 4, 30], ['rummy51', 3]], board: [['ludo', 2, 10], ['estate', 4, 8], ['battleship', 2]], words: [['sketch', 3, 2], ['vampire', 6, 2], ['categories', 3]], sport: [['golf', 3, 2], ['bowling', 4, 3], ['pool', 2]], quiz: [['trivia', 2, 2], ['trivia', 3, 2], ['word_chain', 3]] }[GROUP];
 const quick = async (game, n) => room(game, await people(n), { ...(await shortest(game)), ...(game === 'pisti' ? { target: 51 } : {}) });
 const [lost, left, old] = [await quick(...LOST), await quick(...LEFT), await quick(...OLD)];
 const [sleepy, plain] = CARDS ? [await quick('king', 4), await quick('colorstorm', 2)] : [];
-const lostRun = table(lost, { 0: { pause: 120 }, 1: { dropAfter: LOST[2], offlineMs: 6000, pause: 120 } });
+const lostRun = table(lost, [0, 1].reduce((a, i) => ({ ...a, [i]: { pause: GROUP === 'quiz' ? 500 : 120, ...(i === 1 ? { dropAfter: LOST[2], offlineMs: 4500 } : {}) } }), {}));
 const leftRun = table(left, { [LEFT[1] - 1]: { outAfter: LEFT[2] } });
 const oldRun = (async () => {
   const last = old.players.length - 1;

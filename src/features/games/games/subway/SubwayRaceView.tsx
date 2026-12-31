@@ -170,9 +170,11 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
   const onFinish = useCallback(
     (finished: number[]) => {
       tape.current = finished;
+      // The server notes its own clock for the crossing (the slow-motion bound), then the tape goes to the judge.
+      void act({ type: 'crossed' });
       void send();
     },
-    [send],
+    [send, act],
   );
 
   // The race clock may not pass the cut (3 minutes, or one minute after the first finisher).

@@ -270,7 +270,7 @@ export function CategoriesView({ session, me, playing, offset, act, pending, onL
                 const points = v.points?.[id]?.[i] ?? 0;
                 const against = v.against[`${id}|${i}`] ?? [];
                 const mine = me !== null && against.includes(me);
-                const can = playing && id !== me && word !== '' && fits(word, v.letter, v.lang) && !iAmReady;
+                const can = playing && id !== me && word !== '' && fits(word, v.letter, v.lang) && !iAmReady && !v.book?.[id]?.[i];
                 return (
                   <View key={id} style={styles.word}>
                     <Avatar name={personName(person(id))} uri={person(id)?.avatarUrl ?? null} userId={id} size={26} />

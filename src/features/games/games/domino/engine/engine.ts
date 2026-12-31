@@ -214,9 +214,9 @@ export const dominoEngine: RefereeGame<State> = {
     if (slept > SLEEPS && !s.players.some((p) => p !== who && (s.sleeps[p] ?? 0) <= SLEEPS && !s.gone.includes(p))) return step({ ...base, phase: 'done', ending: 'asleep', winner: null }, 'ABANDONED');
     let n = base;
     while (n.phase === 'move' && n.turn === who && movesOf(n.hands[who]!, n.ends, n.opener).length === 0 && n.stock.length > 0) n = draw(n, ctx);
-    if (n.phase !== 'move' || n.turn !== who) return step(n, 'TURN_TIMEOUT');
+    if (n.phase !== 'move' || n.turn !== who) return { ...step(n, 'TURN_TIMEOUT'), slept: who };
     const m = best(dominoEngine.view(n, who) as View, who, 'medium', ctx.rand);
-    return { ...lay(n, m.tile, m.side, ctx), event: 'TURN_TIMEOUT' };
+    return { ...lay(n, m.tile, m.side, ctx), event: 'TURN_TIMEOUT', slept: who };
   },
 
   leave(s, actor, ctx) {

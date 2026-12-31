@@ -1,3 +1,4 @@
+import { guessed, type Pace } from '../../../referee/pace.ts';
 import { RuleError, int, shuffled } from '../../../referee/types.ts';
 import type { BotLevel, RefAction, RefereeContext, RefereeGame, Settings, Step } from '../../../referee/types.ts';
 
@@ -11,6 +12,9 @@ import { ALL, OPEN, talkOf } from '../../../../voice/public.ts';
 export const PICK_MS = 15_000;
 export const REVEAL_MS = 7_000;
 export const MAX_GUESS = 32;
+/** So many guesses may follow each other at once, then one every GUESS_GAP_MS. */
+export const GUESSES = 6;
+export const GUESS_GAP_MS = 2500;
 /** Without seeing the paper the computer guesses only among so few words. */
 const BLIND_GUESSES = 12;
 type Lang = 'tr' | 'en';
@@ -52,6 +56,10 @@ export interface State {
   gone: string[];
   history: Drawn[];
   silent: number;
+  /** The one who draws has chosen the word or laid a first line. Without that a word somebody guesses from its letters earns them nothing. */
+  drew?: boolean;
+  /** How fast each of them guesses (`referee/pace.ts`). */
+  pace?: Pace;
   log: SketchEvent[];
   seq: number;
 }
@@ -76,6 +84,8 @@ export interface View {
   mask: string;
   solved: { by: string; points: number }[];
   likes: string[];
+  /** The word was chosen by the clock and no line is drawn yet. */
+  drew: boolean;
   points: Record<string, number>;
   gone: string[];
   history: Drawn[];
@@ -135,7 +145,7 @@ function turn(s: State, ctx: RefereeContext): State {
     if (lap > s.laps) return { ...s, phase: 'done' };
     if (!s.gone.includes(s.order[at]!)) break;
   }
-  const n: State = { ...s, at, lap, drawer: s.order[at]!, phase: 'pick', word: null, open: [], hints: 0, solved: [], likes: [], from: ctx.now, until: ctx.now + PICK_MS };
+  const n: State = { ...s, at, lap, drawer: s.order[at]!, phase: 'pick', word: null, open: [], hints: 0, solved: [], likes: [], pace: {}, from: ctx.now, until: ctx.now + PICK_MS };
   return log({ ...n, options: offer(n, ctx) }, { kind: 'turn', by: n.drawer });
 }
 
@@ -147,7 +157,7 @@ function choose(s: State, i: number, ctx: RefereeContext): State {
 /** Everybody sees the word; the one who drew earns more the more people found it, and the faster. */
 function reveal(s: State, ctx: RefereeContext): State {
   const others = here(s).filter((p) => p !== s.drawer).length;
-  const mine = s.solved.length === 0 || s.gone.includes(s.drawer) ? 0 : Math.round((s.solved.reduce((a, x) => a + 100 + 150 * x.left, 0) / Math.max(1, others, s.solved.length)) / 5) * 5;
+  const mine = s.solved.length === 0 || s.drew === false || s.gone.includes(s.drawer) ? 0 : Math.round((s.solved.reduce((a, x) => a + 100 + 150 * x.left, 0) / Math.max(1, others, s.solved.length)) / 5) * 5;
   const gains: Record<string, number> = Object.fromEntries(s.solved.map((x) => [x.by, x.points]));
   if (mine > 0) gains[s.drawer] = mine;
   const points = { ...s.points, [s.drawer]: s.points[s.drawer]! + mine };
@@ -173,7 +183,13 @@ export const sketchEngine: RefereeGame<State> = {
     if (a.type === 'pick') {
       if (s.phase !== 'pick') throw new RuleError('wrong_phase');
       if (actor !== s.drawer) throw new RuleError('not_your_turn');
-      return step(choose(s, int(a.index, 0, s.options.length - 1), ctx), ctx, 'WORD');
+      return step({ ...choose(s, int(a.index, 0, s.options.length - 1), ctx), drew: true }, ctx, 'WORD');
+    }
+    if (a.type === 'drew') {
+      if (s.phase !== 'draw') throw new RuleError('wrong_phase');
+      if (actor !== s.drawer) throw new RuleError('not_your_turn');
+      if (s.drew !== false) throw new RuleError('duplicate');
+      return step({ ...s, drew: true }, ctx, 'DREW');
     }
     if (a.type === 'like') {
       if (s.phase === 'pick' || s.phase === 'done' || actor === s.drawer) throw new RuleError('wrong_phase');
@@ -187,6 +203,7 @@ export const sketchEngine: RefereeGame<State> = {
     const text = a.text.replace(/\s+/g, ' ').trim().slice(0, MAX_GUESS);
     const mine = plain(text);
     if (mine.length === 0) throw new RuleError('invalid_action');
+    s = { ...s, pace: guessed(s.pace, actor, ctx.now, GUESSES, GUESS_GAP_MS) };
     const word = plain(wordOf(s.word!, s.lang));
     if (mine !== word) return step(log(s, nearly(mine, word) ? { kind: 'close', by: actor, text } : { kind: 'guess', by: actor, text }), ctx, 'GUESS');
     const left = Math.max(0, (s.until - ctx.now) / (s.until - s.from));
@@ -197,7 +214,7 @@ export const sketchEngine: RefereeGame<State> = {
   },
 
   timeout(s, ctx) {
-    if (s.phase === 'pick') return step(choose(s, 0, ctx), ctx, 'WORD');
+    if (s.phase === 'pick') return step({ ...choose(s, 0, ctx), drew: false }, ctx, 'WORD');
     if (s.phase === 'reveal') {
       // Nobody has written anything for a whole lap: the room is asleep.
       if (s.silent > s.order.length) return step({ ...s, phase: 'done' }, ctx, 'ABANDONED');
@@ -232,7 +249,7 @@ export const sketchEngine: RefereeGame<State> = {
       players: s.players, order: s.order, lang: s.lang, laps: s.laps, lap: Math.min(s.lap, s.laps), turn: s.history.length + (s.phase === 'reveal' || s.phase === 'done' ? 0 : 1), drawer: s.drawer, phase: s.phase, seconds: s.seconds, until: s.until,
       options: s.phase === 'pick' && viewer === s.drawer ? s.options.map((i) => ({ text: wordOf(i, s.lang), level: WORDS[i]!.level })) : null,
       word: s.word !== null && knows ? word : null, mask: [...word].map((c, i) => (c === ' ' ? ' ' : s.open.includes(i) || s.phase === 'reveal' ? c : '_')).join(''),
-      solved: s.solved.map(({ by, points }) => ({ by, points })), likes: s.likes, points: s.points, gone: s.gone, history: s.history,
+      solved: s.solved.map(({ by, points }) => ({ by, points })), likes: s.likes, points: s.points, gone: s.gone, history: s.history, drew: s.drew !== false,
       art: s.word !== null && s.drawer.startsWith('bot-') ? (WORDS[s.word]!.art ?? null) : null,
       // How close somebody is stays between them and the referee.
       log: s.log.map((e) => (e.kind === 'close' && e.by !== viewer ? { seq: e.seq, kind: 'close' as const, by: e.by } : e)), seq: s.seq,

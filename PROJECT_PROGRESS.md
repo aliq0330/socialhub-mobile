@@ -2785,7 +2785,20 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Eskimiş araç düzeltildi:** `tools/games/cheat-arena.mjs`, salon oylaması geldiğinden beri `main`'de de 26 hata veriyordu (takım oyunlarında oy vermediği için maç başlamıyordu; uygulamada sorun yoktu). `live-db.mjs` artık oy veriyor: 66/66.
 - **Bilinen eksik:** arkadaş maçlarıyla doldurulan görevin ödülü XP ve jeton sıralamasına sayılır.
 
+## 10it. Bütün oyunlarda hile taraması: masa oyunları, yarışlar, sohbet (2026-12-31, dal `claude/kind-lovelace-a3u9w1`, sahibin isteği)
+**Durum: REVIEW** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, `WEB_TESTED` (yerel); `DEVICE_TESTED` değil. Kılavuz: `docs/ANTI-CHEAT.md`, kural RULES.md J.24.
+- **Yöntem:** 27 masa oyununun hepsine aynı saldırılar (`referee/__tests__/cheat.test.ts`), gerçek Worker ve Postgres'te yalan söyleyen telefonlar (`tools/games/cheat-tables.mjs`), yarışlar ve maç sonu veritabanında önce açık sonra kapalı haliyle (`local_table_cheats.py`). Aynı saldırılar eski kodda da çalıştırıldı: açıklar gerçek.
+- **En önemlileri:** bilgisayar kopan ya da uyuyan kişi adına kazanıyordu; Rüzgâr Kuryeleri'nde ağır çekim denetimi yoktu; Racing'de bitiş işareti erken yollanabiliyor ve sahip olunmayan arabayla yarışılabiliyordu; Çiz ve Tahmin Et ve Yasak Kelime'de kelime listesi programla denenebiliyordu. Tam liste belgede.
+- **Hâlâ mümkün olanlar** aynı belgede.
+- **Eskimiş denemeler güncellendi:** `table-live.mjs` (kopma süresi yeni sınırdan kısa olmalı; Hafıza yerine Bil Bakalım, çünkü kısa maç şansa kalıyordu, `main`'de de), `race-live.mjs` (herkeste olan araba).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-31 (yüz yetmiş sekizinci kayıt)
+- **Görev:** Bütün oyunlarda hile taraması (bölüm 10it).
+- **Önemli dosyalar:** `supabase/migrations/20270324000000_table_cheats.sql`, `src/features/games/referee/core.ts`, `src/features/games/table/hub.ts`, `tools/games/cheat-tables.mjs`, `docs/ANTI-CHEAT.md`
+- **Son durum:** PR açık, sahibin birleştirme onayı bekleniyor. Telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz yetmiş beşinci kayıt)
 - **Görev:** Oyun istatistikleri, tek maç listesi, adil kazanç (bölüm 10iq).
 - **Önemli dosyalar:** `supabase/migrations/20270322000000_game_stats.sql`, `src/features/games/stats/`, `docs/GAME-STATS.md`, `RULES.md` L.11, L.12

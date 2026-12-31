@@ -52,6 +52,8 @@ export interface State {
   tally: Tally[] | null;
   ready: string[];
   gone: string[];
+  /** End of the running pause, ms: "ready" does not move it. */
+  pause?: number | null;
   idle: number;
   /** The face-down cards the taker of the first pile may look at. */
   peek: { by: string; cards: number[] } | null;
@@ -89,12 +91,13 @@ export const sideOf = (s: { sides: string[][] }, p: string): number => s.sides.f
 const log = (s: State, e: Omit<PistiEvent, 'seq'>): State => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-14) });
 const present = (s: State): string[] => s.players.filter((p) => !s.gone.includes(p));
 
-function step(s: State, ctx: RefereeContext, event: string): Step<State> {
+function step(now: State, ctx: RefereeContext, event: string): Step<State> {
+  const s: State = { ...now, pause: now.phase === 'break' ? (now.pause ?? ctx.now + BREAK_MS) : null };
   const over = s.phase === 'done';
   const away = s.gone.includes(s.turn);
   return {
     state: s, phase: s.phase, round: s.hand, scores: Object.fromEntries(s.players.map((p) => [p, s.points[sideOf(s, p)]!])), event, done: over,
-    deadline: over ? null : ctx.now + (s.phase === 'break' ? BREAK_MS : away ? 1200 : s.seconds * 1000),
+    deadline: over ? null : s.phase === 'break' ? s.pause! : ctx.now + (away ? 1200 : s.seconds * 1000),
   };
 }
 
@@ -216,7 +219,7 @@ export const pistiEngine: RefereeGame<State> = {
     const idle = s.idle + (away ? 0 : 1);
     if (idle > IDLE_TURNS * s.players.length) return step({ ...s, idle, phase: 'done' }, ctx, 'ABANDONED');
     const v = pistiEngine.view(s, s.turn) as View;
-    return step(play({ ...s, idle }, s.turn, choose(v, away ? 'medium' : 'easy', ctx.rand)), ctx, away ? 'CARD_PLAYED' : 'TURN_TIMEOUT');
+    return { ...step(play({ ...s, idle }, s.turn, choose(v, away ? 'medium' : 'easy', ctx.rand)), ctx, away ? 'CARD_PLAYED' : 'TURN_TIMEOUT'), ...(away ? {} : { slept: s.turn }) };
   },
 
   leave(s, actor, ctx) {

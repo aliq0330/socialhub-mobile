@@ -77,6 +77,8 @@ export function SketchView({ snapshot, session, me, playing, offset, act, onLeav
 
   const send = useCallback(async (action: { type: string; [key: string]: unknown }) => {
     const code = await act(action);
+    // Too quick: the guess comes back, to be sent again a moment later.
+    if (code === 'guess_slow') setText((now) => now || String(action.text ?? ''));
     // A guess that arrives just after the bell is nobody's mistake.
     if (code && code !== 'duplicate' && code !== 'wrong_phase') { setError(gameErrorText(code)); audio.play('bad'); return false; }
     setError(null);
@@ -115,9 +117,12 @@ export function SketchView({ snapshot, session, me, playing, offset, act, onLeav
   /* My pen. */
   const pos = (x: number, y: number): [number, number] => [(x / inner) * SIDE, (y / inner) * SIDE];
   const scratch = useRef(0);
+  /** The clock chose my word: the server hears of my first line, or a word found from its letters earns me nothing. */
+  const started = () => { if (v.phase === 'draw' && v.drew === false) void act({ type: 'drew' }); };
   const pen = usePanGesture({
     runOnJS: true, enabled: draws, maxPointers: 1, minDistance: 0,
     onBegin: (e) => {
+      started();
       const [x, y] = pos(e.x, e.y);
       if (tool === 'fill') { paper.change({ k: 'fill', id: shapeAt(paper.ink, x, y), c: color }); audio.play('like', { rate: 0.7 }); feel('pick'); return; }
       paper.down(x, y, tool === 'erase' ? ERASER : color, width);

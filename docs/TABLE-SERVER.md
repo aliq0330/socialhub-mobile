@@ -38,7 +38,7 @@ Eski SQL kuralları veritabanında durur (biten eski maçların sonuç ekranı v
 5. Biten maç `table_put(…, 'end')` ile bir kez yazılır: sonuç, fiş, ödül, görev, hepsi eski yolun fonksiyonlarıyla. Yazılamazsa bellekte ve yedekte durur, yeniden denenir.
 
 ## Kopma, ayrılma, boş masa
-- **Hattı kopan:** 30 saniye beklenir, sonra onun yerine **bilgisayar** oynar (motorun kendi `bot`'u, orta seviye). Ekranda "… için bilgisayar oynuyor" yazar. Dönen kişi yerini hemen geri alır.
+- **Hattı kopan:** 30 saniye beklenir, sonra onun yerine **bilgisayar** oynar (motorun kendi `bot`'u, orta seviye). Ekranda "… için bilgisayar oynuyor" yazar. Dönen kişi yerini hemen geri alır. Bilgisayarın hamleleri ona **kazandırmaz**: maç bitince yerinde olmayan ayrılmış sayılır (`state.absent`), iki kişilik maçta 2 dakika dönmeyen kaybeder (`outMs`). Hatta olup hiç oynamayan da üst üste dördüncü kaçırdığı sırada oyundan düşer (`Step.slept`, `referee/core.ts`; karşısındaki de uyuyorsa düşmez).
   Çiz ve Tahmin Et'te bilgisayar kâğıdı göremez: çizen koptuysa yeni çizgi gelmez (tur süresi dolar, eskisi gibi), tahmin edenin yerine ancak açılan harfler az kelime bırakınca tahmin yazar.
 - **Odadan ayrılan:** eskisi gibi maçtan çıkar (motorun `leave` kuralı, kayıp yazılır).
 - **Herkes koptu:** 3 dakika sonra maç veritabanına geri konur (`judge = 'free'`). İlk dönen onu kaldığı yerden sürdürür. Kimse dönmezse odayı Supabase'in eski temizliği kapatır.
