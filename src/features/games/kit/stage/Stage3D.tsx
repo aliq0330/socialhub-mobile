@@ -21,6 +21,7 @@ import { plainScene, uncoated } from './plain';
 import { planName, planOf, shareOf } from './plan';
 import { createRelief, easedShare, type ReliefWatch } from './relief';
 import type { ScreenQueue } from './screenQueue';
+import { SETTLE_MS } from './settle';
 import { showingAll } from './warm';
 
 /** What a game's 3D scene gives the stage. The stage owns the graphics context, the frame loop, the touches and the picture quality. */
@@ -113,6 +114,8 @@ const Stage = memo(function Stage({ build, options, onReady, ref, label, lively 
   const live = useRef({ options, size, onReady, scale, lively, fit, area, saving, part });
   live.current = { options, size, onReady, scale, lively, fit, area, saving, part };
   const buffer = useRef('');
+  /** Until when pictures follow one another although nothing moves: the view has just taken another size (`settle.ts`). */
+  const settling = useRef(0);
   /** Pictures still to be drawn behind the loading screen. */
   const unseen = useRef(UNSEEN);
 
@@ -181,7 +184,7 @@ const Stage = memo(function Stage({ build, options, onReady, ref, label, lively 
       if (step.work >= LIGHTER) h.stage.lighten?.();
       calm.current = step.work >= CALM;
     } else if (h.relief.spent && live.current.options.quality === 'auto') phoneWasSlow(h.phone);
-    if (more) frame.current = requestAnimationFrame(loop);
+    if (more || performance.now() < settling.current) frame.current = requestAnimationFrame(loop);
     else {
       last.current = 0;
       meter.current = { since: 0, frames: 0 };
@@ -194,10 +197,8 @@ const Stage = memo(function Stage({ build, options, onReady, ref, label, lively 
   useImperativeHandle(ref, () => ({ wake }), [wake]);
   useEffect(() => {
     // The drawing buffer follows a size change a moment later.
+    settling.current = performance.now() + SETTLE_MS;
     wake();
-    const a = setTimeout(wake, 60);
-    const b = setTimeout(wake, 260);
-    return () => { clearTimeout(a); clearTimeout(b); };
   }, [size, scale, ready, options.zoom, wake]);
 
   /** Which start is the current one: a scene still being built for an earlier one is thrown away. */
