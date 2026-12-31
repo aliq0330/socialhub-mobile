@@ -2782,6 +2782,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Gizlilik:** herkes / arkadaşlar / yalnız ben (varsayılan arkadaşlar), hem gizlilik sayfasında hem kendi istatistik sayfasında aynı ayar; sunucu uygular.
 - **Oyun motorları:** altı takım oyununda kişiler arası sayaçlar ayrı; sonuç kimin hangi tarafta olduğunu yazar.
 - **Ekip:** güvenlik kaydına `arranged` işareti.
+- **Eskimiş araç düzeltildi:** `tools/games/cheat-arena.mjs`, salon oylaması geldiğinden beri `main`'de de 26 hata veriyordu (takım oyunlarında oy vermediği için maç başlamıyordu; uygulamada sorun yoktu). `live-db.mjs` artık oy veriyor: 66/66.
 - **Bilinen eksik:** arkadaş maçlarıyla doldurulan görevin ödülü XP ve jeton sıralamasına sayılır.
 
 ## 11. Son güncelleme

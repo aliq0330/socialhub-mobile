@@ -91,7 +91,11 @@ export async function liveDb(database, port, functions = {}) {
     },
     async start(id, players) {
       for (const p of players.slice(1)) await call('authenticated', p, 'game_set_ready', { room: id, ready: true });
-      return ok(await call('authenticated', players[0], 'game_start', { room: id }));
+      const session = ok(await call('authenticated', players[0], 'game_start', { room: id }));
+      if (session !== id) return session;
+      // Empty places: the hall asks everybody first (docs/GAME-HALLS.md). The match begins as soon as all have said yes to the computer.
+      for (const p of players) ok(await call('authenticated', p, 'game_hall_vote', { room: id, choice: 'bots' }));
+      return admin(`select id from public.game_sessions where room_id = '${id}' order by started_at desc limit 1;`);
     },
     stop: () => { api.close(); api.closeAllConnections(); for (const p of pool) p.close?.(); },
   };
