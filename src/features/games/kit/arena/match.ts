@@ -74,6 +74,9 @@ export class ArenaMatch<S extends ArenaState = ArenaState> implements ArenaMatch
     if (this.phase === 'play' && this.seats.some((s) => !s.send)) { this.phase = 'gone'; this.tellWait(now); }
   }
 
+  /** Somebody goes and says so: the other one has won. */
+  leave(n: number): void { if (this.phase !== 'over' && (n === 0 || n === 1)) this.end('walkover', n === 0 ? 1 : 0); }
+
   input(n: number, from: number, list: readonly unknown[]): boolean {
     const s = this.seats[n];
     if (!s || this.phase !== 'play') return true;

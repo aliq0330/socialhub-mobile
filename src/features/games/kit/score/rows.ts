@@ -1,3 +1,4 @@
+import { isGone, type PartyView } from '../arena/party.ts';
 import type { ScoreGroup, ScoreInput, ScoreRow } from './types.ts';
 
 export type Bot = 'bot1' | 'bot2' | 'bot3' | 'bot4' | 'bot5' | 'bot6' | 'bot7' | 'bot8';
@@ -17,7 +18,7 @@ export const isComputer = (id: string): boolean => id.startsWith('cpu:') || id.s
 /** Row of a seat in a game of real time: people sit on the first seats, the computer on the rest. */
 export function seatRow(i: ScoreInput, seat: number, bot: (b: Bot) => string, rest: Rest): ScoreRow {
   const p = i.session.players[seat];
-  return p ? { ...rowOf(i, p.id, rest), key: `s${seat}` } : { key: `s${seat}`, who: null, name: bot(BOTS[seat % BOTS.length]!), mine: false, ...rest };
+  return p ? { ...rowOf(i, p.id, rest), key: `s${seat}`, ...(isGone(i.live as PartyView | null, seat) ? { out: true } : {}) } : { key: `s${seat}`, who: null, name: bot(BOTS[seat % BOTS.length]!), mine: false, ...rest };
 }
 
 /** Best first (`least`: the smallest total is the best); equal ones keep their order. Marks who leads, unless everybody has the same. */

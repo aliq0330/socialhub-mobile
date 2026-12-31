@@ -62,8 +62,8 @@ export function arenaReferee(id: string, seconds: (settings: Settings) => number
 }
 
 /**
- * A match for more than two (`kit/arena/party.ts`): people sit in the first seats, the computer in the rest. Who leaves is played on by the computer
- * and ranks last; the match only stops here when nobody is left.
+ * A match for more than two (`kit/arena/party.ts`): people sit in the first seats, the computer in the rest. Nobody plays for
+ * who leaves: they are out and rank last. The arena says when a side has no people any more; the match only stops here when nobody is left at all.
  */
 export function partyReferee(id: string, seconds: (settings: Settings) => number, most = 8): RefereeGame<ArenaMatchState> {
   const read = (ctx: RefereeContext, s: ArenaMatchState): ArenaResult | null => { const r = readResult(ctx.report, most, 99_999); return r && r.score.length >= s.players.length ? r : null; };
@@ -73,7 +73,7 @@ export function partyReferee(id: string, seconds: (settings: Settings) => number
   // Sides that drew: everybody who stayed gets the same score, otherwise the platform would name the best of them as the winner.
   const drawn = (s: ArenaMatchState, r: ArenaResult | null): number | null => (r?.side?.length === 0 ? Math.max(1, ...s.players.map((_, i) => (absent(s, r, i) ? 0 : r.score[i]!))) : null);
   // A match in which nobody was there is nobody's: no reward for it either (`_game_award`).
-  const finish = (s: ArenaMatchState, said: ArenaResult | null, why: ArenaMatchState['how']): Step<ArenaMatchState> => (said && why !== 'left' && s.players.every((_, i) => absent(s, said, i)) ? close(s, null, 'lost') : close(s, said, why));
+  const finish = (s: ArenaMatchState, said: ArenaResult | null, why: ArenaMatchState['how']): Step<ArenaMatchState> => (said && s.players.every((_, i) => absent(s, said, i)) ? close(s, null, 'lost') : close(s, said, why));
   const close = (s: ArenaMatchState, result: ArenaResult | null, how: ArenaMatchState['how']): Step<ArenaMatchState> => ({
     // Who stayed to the end has at least one point: somebody who left has none and ranks behind them.
     state: { ...s, result, how }, phase: 'done', round: 1, scores: Object.fromEntries(s.players.map((p, i) => [p, result && !absent(s, result, i) ? drawn(s, result) ?? Math.max(1, result.score[i]!) : 0])), event: 'MATCH_OVER', deadline: null, done: true,
@@ -105,8 +105,7 @@ export function partyReferee(id: string, seconds: (settings: Settings) => number
       if (r) return finish(s, r, r.how);
       const gone = [...(s.gone ?? []), actor];
       const rest = s.players.filter((p) => !gone.includes(p));
-      // One person among computers would play for a ranking nobody else is in.
-      if (rest.length < 2) { return finish({ ...s, gone }, { over: true, score: s.players.map(() => 0), won: s.players.indexOf(rest[0] ?? ''), how: 'walkover', stats: {} }, 'left'); }
+      if (rest.length === 0) return finish({ ...s, gone }, null, 'lost');
       return going({ ...s, gone }, 'LEFT', s.until ?? ctx.now + AGAIN_MS);
     },
     view: (s) => s,

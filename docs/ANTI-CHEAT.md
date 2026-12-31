@@ -19,8 +19,8 @@ Yeni bir arena oyunu `cheat.test.ts` listesine yazılmazsa `npm test` kırmızı
 | --- | --- | --- |
 | İkinci sunucu | Hakem, yeni sunucuda sonuç yoksa eski (hâlâ açık) sunucuya soruyordu. Hileci orada aynı odada 45 saniye tek başına bekleyip **istediği maçı hükmen kazanıyordu** (Kafa Topu'nda denenip doğrulandı; kapı on oyunun hepsine açıktı) | tek sunucuya sorulur |
 | İnternet kapat-aç | geride olan her 19 saniyede bir dönerek maçı durduruyor, maç sonuçsuz bitip berabere sayılıyordu | maç boyunca toplam 30 saniye hak; bitince rakip kazanır |
-| Hep birlikte çıkmak | sekiz oyunda bütün insanlar çıkınca maç duruyor, o anki skor sonuç oluyordu: öndeyken çıkan kazanıyordu | maç durmaz, bilgisayar sonuna kadar oynar |
-| Bilgisayara oynatmak | maça hiç gelmeyen ya da çoğunda olmayan kişi galibiyet ve jeton alıyordu | maçın yarısı ya da fazlasında yoksa puan, galibiyet ve ödül yok; kimsenin oynamadığı maç ödülsüz |
+| Hep birlikte çıkmak | sekiz oyunda bütün insanlar çıkınca maç duruyor, o anki skor sonuç oluyordu: öndeyken çıkan kazanıyordu | bir takımın son insanı çıkınca karşı taraf o anda kazanır; herkes aynı anda düşerse maç kimsenindir |
+| Bilgisayara oynatmak | maça hiç gelmeyen ya da çoğunda olmayan kişi galibiyet ve jeton alıyordu | çıkan ya da toplam 30 saniyeden çok kopan oyundan düşer ve kaybeder, yerine bilgisayar oynamaz; kimsenin oynamadığı maç ödülsüz |
 | Yabancı izleyici | herkese açık odanın maçını, odaya hiç girmeden ve "izleyici kapalı" iken izlemek; odadan ayrılanın oynamaya devam etmesi | yalnız odadaki oyuncu ve izleyici olarak girmiş kişi |
 | İzleyiciden bilgi | ikinci hesap Gemideki Hain'de haini, Hangisi Sahte?'de saklananı 5 saniye geriden görüyordu | izleyiciye yalnız herkesin bildiği gönderilir |
 | Geleceği bilmek | hokey ve Kafa Topu'nda sıradaki ekstranın ne olduğu, nerede ve ne zaman çıkacağı telefona gönderiliyordu; öteki oyunlarda sayılar tahmin edilebiliyordu | gönderilmez; her adıma dışarıdan rastgelelik katılır |

@@ -1,3 +1,4 @@
+import { hasQuit, noteQuit, type Quits } from '../../../kit/arena/party.ts';
 import type { PartySim } from '../../../kit/arena/party.ts';
 import type { ArenaSettings, Input } from '../../../kit/arena/types.ts';
 import { draw } from '../../../kit/arena/types.ts';
@@ -67,7 +68,7 @@ interface Person extends Man {
 export type Happened = readonly [k: number, kind: string, seat: number, x: number, z: number, n: number];
 export type Phase = 'intro' | 'play' | 'over';
 
-export interface State {
+export interface State extends Quits {
   k: number; rng: number; ph: Phase; t: number; left: number;
   rows: number; renew: number; every: number;
   /** Everybody stands in the nest: steps until the match ends early; 0 = not everybody is there. */
@@ -199,6 +200,14 @@ function lose(s: State, p: Person, seat: number, burnt: boolean): void {
   say(s, burnt ? 'burnt' : 'fell', seat, p.x, p.z, lost);
 }
 
+/** Somebody leaves the match: the figure is gone and never comes back to the ledge. */
+function quit(s: State, seat: number): void {
+  noteQuit(s, seat);
+  Object.assign(s.men[seat]!, { out: 1, there: 0, g: NOTHING, burnt: false, by: -1, y: GONE, vx: 0, vy: 0, vz: 0 });
+}
+/** Far below the lava. */
+const GONE = -60;
+
 function dragons(s: State): void {
   const played = s.k - TIME.intro;
   if (s.drakes.length === 1 && s.left <= TIME.two) { s.drakes.push({ kind: REST, a: 0, side: -s.drakes[0]!.side || 1, t: T(2), warn: WARN[s.temper]! }); say(s, 'second', -1, 0, 0); }
@@ -253,6 +262,7 @@ export function step(s: State, inputs: readonly Input[]): void {
   if (s.ph === 'intro') { if ((s.t -= 1) <= 0) { s.ph = 'play'; say(s, 'go', -1, 0, 0); } } else if (s.ph === 'play') s.left -= 1;
   const glass = (n: number): number => s.glass[n] ?? GLASS.gone;
   s.men.forEach((p, i) => {
+    if (hasQuit(s, i)) return;
     const was = { g: p.g, out: p.out };
     drive(p, inputs[i]!, s.rows, glass, held);
     if (p.out === 1 && was.out === 0) lose(s, p, i, false);
@@ -310,7 +320,7 @@ export function step(s: State, inputs: readonly Input[]): void {
   if (s.ph !== 'play') return;
   dragons(s);
   // everybody has arrived: one last brawl for the places, and it is over early
-  if (s.men.every((p) => p.there > 0 && p.out === 0)) { if (s.brawl === 0) { s.brawl = TIME.brawl; say(s, 'brawl', -1, 0, 0); } else s.brawl -= 1; if (s.brawl === 1) s.left = 0; } else s.brawl = 0;
+  if (s.men.every((p, i) => hasQuit(s, i) || (p.there > 0 && p.out === 0))) { if (s.brawl === 0) { s.brawl = TIME.brawl; say(s, 'brawl', -1, 0, 0); } else s.brawl -= 1; if (s.brawl === 1) s.left = 0; } else s.brawl = 0;
   if (s.left <= 0) { s.ph = 'over'; say(s, 'end', -1, 0, 0); }
 }
 
@@ -355,7 +365,7 @@ function view(s: State, seat: number): View {
     own: me ? body(me) : null,
     drakes: s.drakes.map((d) => ({ ...d })),
     order: inNest(s),
-    way: s.men.map((p) => way(p, s.rows)),
+    way: s.men.map((p, i) => (hasQuit(s, i) ? 0 : way(p, s.rows))),
     // without footprints a proof is not told either
     ev: s.prints ? [...s.ev] : s.ev.filter((e) => e[1] !== 'proven'),
   };
@@ -363,7 +373,7 @@ function view(s: State, seat: number): View {
 
 function result(s: State): { score: number[]; won: number; stats: Record<string, number[]> } {
   const order = inNest(s);
-  const score = s.men.map((p, i) => { const n = order.indexOf(i); return n >= 0 ? POINTS[n]! : way(p, s.rows); });
+  const score = s.men.map((p, i) => { const n = order.indexOf(i); return hasQuit(s, i) ? 0 : n >= 0 ? POINTS[n]! : way(p, s.rows); });
   const top = Math.max(...score);
   const first = score.indexOf(top);
   return { score, won: score.indexOf(top, first + 1) === -1 ? first : -1, stats: { nest: s.men.map((_, i) => order.indexOf(i) + 1), falls: s.men.map((p) => p.falls), drops: s.men.map((p) => p.drops), secs: s.men.map((p) => p.secs) } };
@@ -379,5 +389,6 @@ export const dragonSim: PartySim<State, View> = {
   predict(v, i) { if (v.own) drive(v.own, i, v.rows, (n) => (n >= 0 && n < v.glass.length ? v.glass.charCodeAt(n) - 48 : GLASS.gone), v.ph !== 'play'); },
   places: (v) => v.men.map((p, i) => { const q = i === v.me && v.own ? v.own : p; return [q.x, q.z, q.r, q.y] as const; }),
   over: (s) => s.ph === 'over',
+  quit,
   result,
 };

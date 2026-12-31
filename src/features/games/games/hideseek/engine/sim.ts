@@ -1,5 +1,6 @@
 import type { ArenaSettings, BotLevel, Input } from '../../../kit/arena/types.ts';
 import { draw } from '../../../kit/arena/types.ts';
+import { hasQuit, noteQuit, type Quits } from '../../../kit/arena/party.ts';
 import type { PartySim } from '../../../kit/arena/party.ts';
 import { clamp, cos, heading, length, sin } from '../../../kit/physics/num.ts';
 
@@ -74,7 +75,7 @@ export type Seen = readonly [id: number, kind: number, x: number, z: number, r: 
 export type Happened = readonly [k: number, kind: string, seat: number, x: number, z: number, n: number];
 export type Phase = 'meet' | 'hide' | 'seek' | 'swap' | 'end' | 'over';
 
-export interface State {
+export interface State extends Quits {
   k: number; rng: number;
   ph: Phase;
   /** Steps left of the phase. */
@@ -276,9 +277,9 @@ function setOut(s: State): void {
     s.things.push([freshId(s), kind, Math.round(p.x * 1000) / 1000, Math.round(p.z * 1000) / 1000, Math.round(((spot.r + (draw(s) - 0.5) * 16) / 180) * 3141.59) / 1000]);
   }
   let [h, q] = [0, 0];
-  for (const p of s.men) {
+  for (const [i, p] of s.men.entries()) {
     const [x, z] = p.side === 1 ? SEEK_FROM[q++]! : [HIDE_FROM.x + (h % 2 === 0 ? -0.6 : 0.6), HIDE_FROM.z + (h++ < 2 ? -0.45 : 0.6)];
-    Object.assign(p, { x, z, vx: 0, vz: 0, r: p.side === 1 ? 0 : 3.1416, a: p.side === 1 ? 0 : 3.1416, m: 0, form: -1, id: 0, dead: 0, stun: 0, flee: 0, swing: 0, cm: 0, cs: 0, cr: 0, turns: 0, strikes: 0, look: 0, safe: 0, awake: 0, life: 0 });
+    Object.assign(p, { x, z, vx: 0, vz: 0, r: p.side === 1 ? 0 : 3.1416, a: p.side === 1 ? 0 : 3.1416, m: 0, form: -1, id: 0, dead: hasQuit(s, i) ? 1 : 0, stun: 0, flee: 0, swing: 0, cm: 0, cs: 0, cr: 0, turns: 0, strikes: 0, look: 0, safe: 0, awake: 0, life: 0 });
     settle(p, BODY);
   }
 }
@@ -286,7 +287,7 @@ function setOut(s: State): void {
 /** Who is out helps the friends: a real thing near a seeker, and near no friend, makes a noise. */
 function rattle(s: State, i: number): void {
   const p = s.men[i]!;
-  const hunters = s.men.filter((q) => q.side === 1);
+  const hunters = s.men.filter((q) => q.side === 1 && q.dead === 0);
   const free = s.things.filter((t) => alive(s).every((q) => length(q.x - t[2], q.z - t[3]) > 4) && hunters.some((q) => { const d = length(q.x - t[2], q.z - t[3]); return d > 2 && d < 9; }));
   if (free.length === 0) return;
   const t = free[Math.floor(draw(s) * free.length)]!;
@@ -306,6 +307,7 @@ function tourOf(s: State, seat: number): number {
 function press(s: State, i: number, was: number, b: number): void {
   const p = s.men[i]!;
   const hit = (n: number): boolean => (b & n) !== 0 && (was & n) === 0;
+  if (hasQuit(s, i)) return;
   if (p.dead) { if (p.side === 0 && s.ph === 'seek' && p.cm === 0 && hit(BTN.main)) rattle(s, i); return; }
   if (p.stun > 0) return;
   if (hit(BTN.radar) && s.radar && s.ph === 'seek' && p.cr === 0) { p.cr = TIME.radar; p.look = TIME.look; say(s, 'radar', i, p.x, p.z, 0, i); }
@@ -321,7 +323,7 @@ function press(s: State, i: number, was: number, b: number): void {
       }
     }
     if (hit(BTN.strike) && p.cs === 0 && s.ph === 'seek') {
-      const near = s.men.filter((q) => q.side === 1 && q.awake === 0 && q.stun === 0 && length(q.x - p.x, q.z - p.z) < REACH.strike && clear(p.x, p.z, q.x, q.z));
+      const near = s.men.filter((q) => q.side === 1 && q.dead === 0 && q.awake === 0 && q.stun === 0 && length(q.x - p.x, q.z - p.z) < REACH.strike && clear(p.x, p.z, q.x, q.z));
       if (near.length > 0) {
         p.strikes += 1; p.cs = p.strikes * TIME.strike; p.stuns += near.length;
         if (p.form >= 0) { p.form = -1; p.id = 0; }
@@ -355,6 +357,12 @@ function press(s: State, i: number, was: number, b: number): void {
   q.r = heading(q.x - p.x, q.z - p.z);
   p.found += 1;
   say(s, 'found', n, q.x, q.z, i);
+}
+
+/** Somebody leaves the match: out for this half and the next. */
+function quit(s: State, seat: number): void {
+  noteQuit(s, seat);
+  Object.assign(s.men[seat]!, { dead: 1, form: -1, id: 0, vx: 0, vz: 0, m: 0, look: 0, swing: 0 });
 }
 
 function close(s: State, won: 0 | 1): void {
@@ -495,6 +503,9 @@ export const hideseekSim: PartySim<State, View> = {
   },
   places: (v) => v.men.map((m, i) => (i === v.me && v.own ? [v.own.x, v.own.z, v.own.r] : m ? [m.x, m.z, m.r] : null)),
   over: (s) => s.ph === 'over',
+  quit,
+  sideOf: (s, seat) => s.men[seat]!.side,
+  award(s, side) { s.ph = 'over'; s.won = s.men.flatMap((p, i) => (p.side === side ? [i] : [])); },
   // Only the own team hears what it plans.
   talk: (s, players) => (s.ph === 'end' || s.ph === 'over' ? openTalk(players) : inTeams(players, (_, i) => s.men[i]!.side)),
   result(s) {

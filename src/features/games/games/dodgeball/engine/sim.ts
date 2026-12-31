@@ -1,5 +1,6 @@
 import type { ArenaSettings, Input } from '../../../kit/arena/types.ts';
 import { draw } from '../../../kit/arena/types.ts';
+import { hasQuit, noteQuit, type Quits } from '../../../kit/arena/party.ts';
 import type { PartySim } from '../../../kit/arena/party.ts';
 import { clamp, cos, heading, length, sin } from '../../../kit/physics/num.ts';
 
@@ -84,7 +85,7 @@ interface Flying extends Ball { /** Bits of the seats it has just missed. */ mis
 export type Happened = readonly [k: number, kind: string, seat: number, x: number, y: number, z: number, n: number, other: number];
 export type Phase = 'count' | 'play' | 'point' | 'over';
 
-export interface State {
+export interface State extends Quits {
   k: number; rng: number;
   ph: Phase;
   /** Steps left of the phase (count, point). */
@@ -353,7 +354,7 @@ function caught(s: State, n: number, seat: number): void {
   if (!s.rescue) return;
   // a catch brings a teammate back: who has been out the longest
   let to = -1;
-  for (let i = 0; i < s.men.length; i += 1) { const q = s.men[i]!; if (q.team === p.team && !standing(q) && q.gone > T(1) && (to === -1 || q.gone > s.men[to]!.gone)) to = i; }
+  for (let i = 0; i < s.men.length; i += 1) { const q = s.men[i]!; if (q.team === p.team && !standing(q) && !hasQuit(s, i) && q.gone > T(1) && (to === -1 || q.gone > s.men[to]!.gone)) to = i; }
   if (to === -1) return;
   const q = s.men[to]!;
   Object.assign(q, { x: clamp(q.x, -COURT.x, COURT.x), y: 0, vx: 0, vz: 0, vy: 0, m: 0, safe: TIME.safe, h: -1 });
@@ -399,9 +400,10 @@ function fly(s: State, n: number): void {
 }
 
 function lineUp(s: State): void {
-  const sizes = [0, 1].map((t) => s.men.filter((p) => p.team === t).length);
+  const sizes = [0, 1].map((t) => s.men.filter((p, i) => p.team === t && !hasQuit(s, i)).length);
   const at = [0, 0];
-  for (const p of s.men) {
+  for (const [i, p] of s.men.entries()) {
+    if (hasQuit(s, i)) continue;
     const h = half(p.team);
     const n = at[p.team]!++;
     const size = sizes[p.team]!;
@@ -441,6 +443,7 @@ export function step(s: State, inputs: readonly Input[]): void {
     const was = { m: p.m, cc: p.cc, call: p.call };
     // after the last hit everybody still stands in the round until the next one is lined up; the bodies come to rest
     const act = drive(p, inputs[i]!, frozen, s.back, s.window);
+    if (hasQuit(s, i)) continue;
     if (p.m >= 4) { fallen(s, p); continue; }
     if (p.m === 2 && was.m !== 2) say(s, 'jump', i, p);
     if (p.m === 3 && was.m !== 3) say(s, 'slide', i, p);
@@ -522,6 +525,15 @@ export function step(s: State, inputs: readonly Input[]): void {
     }
   }
 }
+
+/** Somebody leaves the match: the ball falls out of the hands, and no catch and no new round brings them back. */
+function quit(s: State, seat: number): void {
+  const p = s.men[seat]!;
+  noteQuit(s, seat);
+  lose(s, p);
+  Object.assign(p, { m: 5, gone: 0, vx: 0, vz: 0, vy: 0, y: 0, cc: 0, sl: 0, ch: 0, wi: 0, call: 0, safe: 0 });
+}
+const award = (s: State, side: number): void => { s.wins[side as 0 | 1] = Math.max(s.wins[side as 0 | 1], s.wins[1 - side]! + 1); s.ph = 'over'; };
 
 /** Somebody who is out: flung back, down on the floor, up again and over to the side to watch. */
 function fallen(s: State, p: Person): void {
@@ -615,6 +627,9 @@ export const dodgeballSim: PartySim<State, View> = {
   predict,
   places: (v) => v.men.map((m, i) => (i === v.me && v.own && m.m < 4 ? [v.own.x, v.own.z, v.own.r] : [m.x, m.z, m.r])),
   over: (s) => s.ph === 'over',
+  quit,
+  sideOf: (s, seat) => s.men[seat]!.team,
+  award,
   // Only the own team hears what it plans.
   talk: (s, players) => (s.ph === 'over' ? openTalk(players) : inTeams(players, (_, i) => s.men[i]!.team)),
   result(s) {

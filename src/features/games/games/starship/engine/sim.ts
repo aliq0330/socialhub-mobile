@@ -1,3 +1,4 @@
+import { hasQuit, noteQuit, type Quits } from '../../../kit/arena/party.ts';
 import type { PartySim } from '../../../kit/arena/party.ts';
 import { draw, type ArenaSettings, type BotLevel, type Input } from '../../../kit/arena/types.ts';
 import { clamp, heading, length } from '../../../kit/physics/num.ts';
@@ -78,7 +79,7 @@ export type Happened = readonly [k: number, kind: string, seat: number, x: numbe
 /** Said at the table: step, by, what, about whom, where. */
 export type Said = readonly [k: number, by: number, kind: number, seat: number, room: number];
 
-export interface State {
+export interface State extends Quits {
   k: number; rng: number;
   ph: Phase; t: number; left: number; hard: number;
   men: Person[];
@@ -225,6 +226,18 @@ function judge(s: State): boolean {
   if (bad >= crew) { end(s, 1, 'frozen'); return true; }
   if (progress(s) >= 100) { end(s, 0, 'jobs'); return true; }
   return false;
+}
+/** Somebody leaves the match: gone like in a pod, without a block of ice, and their jobs are nobody's any more. */
+function quit(s: State, seat: number): void {
+  const p = s.men[seat]!;
+  noteQuit(s, seat);
+  Object.assign(p, { out: 2, ghost: 1, ice: null, jobs: [], at: -1, game: null, vent: -1, vote: -2, vx: 0, vz: 0, m: 0, b: 0 });
+  // a vote against them is a vote for nobody
+  for (const q of s.men) if (q.vote === seat) q.vote = -1;
+  if (s.ph === 'end' || s.ph === 'over') return;
+  judge(s);
+  // the last traitor was not found: they went
+  if (p.role === 1 && s.won === 0) s.why = 'left';
 }
 function progress(s: State): number {
   let all = 0;
@@ -432,6 +445,7 @@ export function view(s: State, seat: number): View {
   const seen = (i: number): SeenMan | null => {
     const p = s.men[i]!;
     const mine = i === seat;
+    if (hasQuit(s, i)) return null;
     if (!mine && !over) {
       if (p.out !== 0 && !flies && !(s.ph === 'eject' && s.leaves === i)) return null;
       if (p.vent >= 0 && !(me && me.role === 1)) return null;
@@ -493,6 +507,9 @@ export const starshipSim: PartySim<State, View> = {
   },
   places: (v) => v.men.map((m, i) => (i === v.me && v.own ? [v.own.x, v.own.z, v.own.r] : m ? [m.x, m.z, m.r] : null)),
   over: (s) => s.ph === 'over',
+  quit,
+  sideOf: (s, seat) => s.men[seat]!.role,
+  award(s, side) { if (s.won < 0) Object.assign(s, { won: side, why: 'left' }); s.ph = 'over'; },
   // Talking is for the meetings; whoever is out hears them and talks only to the others who are out.
   talk: (s, players) => talkOf(players, (_, i) => {
     if (s.ph === 'end' || s.ph === 'over') return OPEN;

@@ -1,3 +1,4 @@
+import { hasQuit, noteQuit, type Quits } from '../../../kit/arena/party.ts';
 import type { PartySim } from '../../../kit/arena/party.ts';
 import { draw, type ArenaSettings, type BotLevel, type Input } from '../../../kit/arena/types.ts';
 import { clamp, cos, length, sin } from '../../../kit/physics/num.ts';
@@ -38,7 +39,7 @@ interface Player extends Body {
 }
 /** A dart (0) or a bomb (1): number, kind, seat, step of the round it left, place and speed then. Where it is now follows from that. */
 export type Shot = [id: number, kind: 0 | 1, by: number, c0: number, x: number, y: number, z: number, vx: number, vy: number, vz: number];
-export interface State {
+export interface State extends Quits {
   k: number; rng: number; seed: number;
   map: MapId; mode: ModeId; aim: Aim;
   ph: Phase; t: number;
@@ -90,7 +91,7 @@ function put(s: State, p: Player, n: number): void {
 }
 function place(s: State): void {
   const n = [0, 0];
-  for (const p of s.men) { put(s, p, n[p.team]!); n[p.team]! += 1; }
+  s.men.forEach((p, i) => { put(s, p, n[p.team]!); if (hasQuit(s, i)) Object.assign(p, { out: 1, on: -1, n: 0 }); else n[p.team]! += 1; });
   s.shots = []; s.c = 0; s.gift = -1; s.gt = T(8); s.aim = newAim(s.mode);
 }
 const tell = (s: State, kind: string, seat: number, x: number, y: number, z: number, n: number): void => {
@@ -477,6 +478,17 @@ function play(s: State, inputs: readonly Input[]): void {
   end(s, won);
 }
 
+/** Somebody leaves the match: out, and no way to play brings them back. What they carried goes its way, a friend on their rope falls. */
+function quit(s: State, seat: number): void {
+  noteQuit(s, seat);
+  const p = s.men[seat]!;
+  free(s, seat);
+  spill(s, seat);
+  for (const q of s.men) if (q.rope === seat) { q.rope = -1; q.rt = 0; q.fall = 1; } else if (q.sv === seat) q.sv = -1;
+  Object.assign(p, { out: 1, back: 0, n: 0, on: -1, fall: 0, rope: -1, rt: 0, sv: -1, ds: 0, vx: 0, vy: 0, vz: 0, tk: 0 });
+}
+const award = (s: State, side: number): void => { s.wins[side as 0 | 1] = Math.max(s.wins[side as 0 | 1], s.wins[1 - side]! + 1); s.ph = 'over'; };
+
 /** What is played for in this way to play. The team that has won the round, -1 = nobody, or null: it goes on. */
 function aims(s: State): number | null {
   const a = s.aim;
@@ -669,6 +681,9 @@ export const balloonsSim: PartySim<State, View> = {
   things: (v) => (v.aim.big ? [v.aim.big.slice(0, 3)] : []),
   jump: 7,
   over: (s) => s.ph === 'over',
+  quit,
+  sideOf: (s, seat) => s.men[seat]!.team,
+  award,
   // Only the own team hears what it plans.
   talk: (s, players) => (s.ph === 'over' ? openTalk(players) : inTeams(players, (_, i) => s.men[i]!.team)),
   result(s) {

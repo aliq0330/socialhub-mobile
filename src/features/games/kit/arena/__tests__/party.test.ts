@@ -33,7 +33,7 @@ describe('party: one match on the server', () => {
     assert.ok(pictures.length >= 98 && pictures.length <= 104, `${pictures.length} pictures in 200 steps`);
     assert.ok(JSON.stringify(pictures.at(-1)).length < 1500, `${JSON.stringify(pictures.at(-1)).length} bytes`);
   });
-  it('starts without a person who does not come, and the computer takes over who goes', () => {
+  it('starts without a person who does not come; who goes stands still, and is out after thirty seconds', () => {
     const m = new PartyMatch(korebeSim, SETTINGS, ['a', 'b', 'c'], 4, 0, seeded(1));
     const a = (_: string) => {};
     const b = (_: string) => {};
@@ -48,20 +48,17 @@ describe('party: one match on the server', () => {
     m.state.ebe = 3;
     now = beat(m, now, 130);
     m.drop(b, now);
-    const stood = { ...m.state.men[1]! };
+    const claps = m.state.men[1]!.claps;
     now = beat(m, now, 300);
-    assert.ok(Math.hypot(m.state.men[1]!.x - stood.x, m.state.men[1]!.z - stood.z) > 0.02 || m.state.men[1]!.claps > 0 || m.state.ebe === 1);
+    assert.equal(m.state.men[1]!.claps, claps, 'no computer claps for them');
+    assert.equal(m.join('b', '', b, now), 1);
+    m.drop(b, now);
+    now = beat(m, now, 400);
+    assert.equal(m.join('c', '', a, now), 2, 'still in time');
     m.drop(a, now);
-    assert.equal(m.phase, 'play', 'the match goes on without people');
-    m.join('a', '', a, now);
-    m.drop(a, now);
-    const k = m.state.k;
-    now = beat(m, now, 60);
-    assert.equal(m.state.k, k + 60);
-    now += PARTY_GONE_MS;
-    for (let i = 0; i < 100 * 60 && !m.result; i += 1) { now += 1000 / 60; m.tick(now); }
-    assert.equal(m.result?.how, 'played', 'and soon comes to its end');
-    assert.deepEqual(m.result?.idle, [0, 1, 2], 'the one who never came, and the two who went');
+    now = beat(m, now, 700);
+    assert.equal(m.phase, 'over');
+    assert.equal(m.result?.how, 'walkover');
     assert.ok(readResult(m.result, 8, 99_999));
   });
   it('spectators see it late', () => {
@@ -182,13 +179,15 @@ describe('party: the referee', () => {
     assert.equal(readResult(RESULT), null, 'two seats stay two seats');
     assert.deepEqual(readResult(RESULT, 8, 99_999), RESULT);
   });
-  it('goes on when one of three leaves, and stops when one is left', () => {
+  it('goes on while somebody is there: the arena says who has won', () => {
     const m = makeMatch(korebeEngine, ['a', 'b', 'c'], { minutes: 3 });
     m.leave('b');
     assert.equal(m.done, false);
     m.leave('c');
+    assert.equal(m.done, false);
+    m.leave('a');
     assert.ok(m.done);
-    assert.deepEqual(m.last.state.scores, { a: 1, b: 0, c: 0 });
+    assert.deepEqual(m.last.state.scores, { a: 0, b: 0, c: 0 });
   });
   it('on the phone the local result counts, for everybody in it', () => {
     const person = (id: string) => ({ id, username: id, displayName: id, avatarUrl: null });

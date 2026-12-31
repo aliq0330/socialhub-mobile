@@ -1,5 +1,6 @@
 import type { ArenaSettings, BotLevel, Input } from '../../../kit/arena/types.ts';
 import { draw } from '../../../kit/arena/types.ts';
+import { hasQuit, noteQuit, type Quits } from '../../../kit/arena/party.ts';
 import type { PartySim } from '../../../kit/arena/party.ts';
 import { clamp, cos, heading, length, sin } from '../../../kit/physics/num.ts';
 
@@ -63,7 +64,7 @@ export type Happened = readonly [k: number, kind: string, seat: number, x: numbe
 export type Phase = 'intro' | 'play' | 'guess' | 'reveal' | 'over';
 interface Grab { seat: number; options: number[]; at: number; pick: number; right: boolean; swap: boolean }
 
-export interface State {
+export interface State extends Quits {
   k: number; rng: number;
   ph: Phase;
   /** Steps left in the phase (intro, guess, reveal). */
@@ -222,7 +223,7 @@ function clap(s: State, p: Person, seat: number): void {
 function grab(s: State, seat: number): void {
   const p = s.men[seat]!;
   // The three names: the caught one, one who feels the same at first touch, and one more; mixed.
-  const rest = s.men.map((_, i) => i).filter((i) => i !== s.ebe && i !== seat);
+  const rest = s.men.map((_, i) => i).filter((i) => i !== s.ebe && i !== seat && !hasQuit(s, i));
   for (let i = rest.length - 1; i > 0; i -= 1) { const j = Math.floor(draw(s) * (i + 1)); [rest[i], rest[j]] = [rest[j]!, rest[i]!]; }
   rest.sort((a, b) => Number(s.men[b]!.girl === p.girl) - Number(s.men[a]!.girl === p.girl));
   const options = [seat, ...rest.slice(0, 2)];
@@ -235,6 +236,26 @@ function grab(s: State, seat: number): void {
   p.hits += 1;
   give(s.men[s.ebe]!, POINTS.catch);
   say(s, 'caught', seat, p.x, p.z, POINTS.catch);
+}
+
+/** Whoever wore the blindfold least takes it next. */
+function next(s: State): number {
+  let to = -1;
+  for (let i = 0; i < s.men.length; i += 1) if (i !== s.ebe && !hasQuit(s, i) && (to === -1 || s.men[i]!.blind < s.men[to]!.blind)) to = i;
+  return to;
+}
+/** Somebody leaves the match. A blindfold goes to the next one, a held person's place is empty and it goes on. */
+function quit(s: State, seat: number): void {
+  noteQuit(s, seat);
+  Object.assign(s.men[seat]!, { score: 0, vx: 0, vz: 0, m: 0 });
+  s.then[seat] = 0;
+  if (s.ph === 'over') return;
+  const to = next(s);
+  if (seat === s.ebe && to >= 0) {
+    const e = s.men[to]!;
+    say(s, 'pass', to, e.x, e.z);
+    blindfold(s, to, TIME.turn);
+  } else if (s.grab?.seat === seat) { s.grab = null; s.ph = s.left <= 0 ? 'over' : 'play'; }
 }
 
 function answer(s: State, pick: number): void {
@@ -254,7 +275,7 @@ export function step(s: State, inputs: readonly Input[]): void {
   const held = s.ph === 'guess' || s.ph === 'reveal';
   const n = s.men.length;
   const was = s.men.map((p) => p.b);
-  for (let i = 0; i < n; i += 1) drive(s.men[i]!, inputs[i]!, i === s.ebe, held || (i === s.ebe && s.ph === 'intro'), s.pace);
+  for (let i = 0; i < n; i += 1) if (!hasQuit(s, i)) drive(s.men[i]!, inputs[i]!, i === s.ebe, held || (i === s.ebe && s.ph === 'intro'), s.pace);
   const e = s.men[s.ebe]!;
 
   if (s.ph === 'intro') {
@@ -283,6 +304,7 @@ export function step(s: State, inputs: readonly Input[]): void {
 
   // ---- everybody else: sounds, claps, touches, sweets, points
   for (let i = 0; i < n; i += 1) {
+    if (hasQuit(s, i)) continue;
     if (i === s.ebe) { s.men[i]!.blind += 1; continue; }
     const p = s.men[i]!;
     const pressed = p.b & ~was[i]!;
@@ -320,7 +342,7 @@ export function step(s: State, inputs: readonly Input[]): void {
   }
   // friends do not stand inside each other
   for (let i = 0; i < n; i += 1) for (let j = i + 1; j < n; j += 1) {
-    if (i === s.ebe || j === s.ebe) continue;
+    if (i === s.ebe || j === s.ebe || hasQuit(s, i) || hasQuit(s, j)) continue;
     const [a, b] = [s.men[i]!, s.men[j]!];
     const d = apart(a, b);
     if (d > 0.5) continue;
@@ -350,7 +372,7 @@ export function step(s: State, inputs: readonly Input[]): void {
     let best = 9;
     for (let i = 0; i < n; i += 1) {
       const p = s.men[i]!;
-      if (i === s.ebe || p.safe > 0) continue;
+      if (i === s.ebe || p.safe > 0 || hasQuit(s, i)) continue;
       const d = apart(p, e);
       const ahead = d > 1e-6 ? ((p.x - e.x) * sin(e.r) + (p.z - e.z) * cos(e.r)) / d : 1;
       if ((d < REACH.bump || (e.m === 4 && d < REACH.catch && ahead > 0.35)) && d < best) { best = d; caught = i; }
@@ -361,12 +383,11 @@ export function step(s: State, inputs: readonly Input[]): void {
       if ((s.gong -= 1) <= 0) {
         s.gong = s.worn > TIME.late ? TIME.gongLate : TIME.gong;
         say(s, 'gong', -1, 0, 0);
-        for (let i = 0; i < n; i += 1) if (i !== s.ebe && s.men[i]!.safe === 0) sound(s, 'gong', s.men[i]!.x, s.men[i]!.z, CARRY.gong);
+        for (let i = 0; i < n; i += 1) if (i !== s.ebe && !hasQuit(s, i) && s.men[i]!.safe === 0) sound(s, 'gong', s.men[i]!.x, s.men[i]!.z, CARRY.gong);
       }
       if (s.worn > TIME.pass) {
         // nobody caught for long: whoever wore it least takes the blindfold
-        let to = -1;
-        for (let i = 0; i < n; i += 1) if (i !== s.ebe && (to === -1 || s.men[i]!.blind < s.men[to]!.blind)) to = i;
+        const to = next(s);
         const old = s.ebe;
         say(s, 'pass', to, e.x, e.z);
         blindfold(s, to, TIME.turn);
@@ -410,6 +431,7 @@ export function view(s: State, seat: number): View {
   const open = !blind || (s.ph === 'reveal' && g!.swap);
   const knows = !blind || s.ph === 'reveal';
   const seen = (i: number): SeenMan | null => {
+    if (hasQuit(s, i) && s.ph !== 'over') return null;
     if (!open && i !== seat && !(knows && g?.seat === i)) return null;
     const p = s.men[i]!;
     return { x: p.x, z: p.z, r: p.r, m: p.m, f: (p.safe > 0 ? 1 : 0) + (p.dash > 0 ? 2 : 0) + (p.stun > 0 ? 4 : 0) + (p.lis > 0 ? 8 : 0) };
@@ -426,7 +448,7 @@ export function view(s: State, seat: number): View {
     pace: s.pace,
     sweets: open ? s.sweets : [],
     heard: blind && s.ph === 'play' ? s.heard : [],
-    near: blind && s.ph === 'play' ? s.men.filter((p, i) => i !== s.ebe && apart(p, e) < REACH.feel).sort((a, b) => apart(a, e) - apart(b, e)).map((p) => [Math.round(p.x * 20) / 20, Math.round(p.z * 20) / 20]) : [],
+    near: blind && s.ph === 'play' ? s.men.filter((p, i) => i !== s.ebe && !hasQuit(s, i) && apart(p, e) < REACH.feel).sort((a, b) => apart(a, e) - apart(b, e)).map((p) => [Math.round(p.x * 20) / 20, Math.round(p.z * 20) / 20]) : [],
     // what the others do reaches the blindfolded player as sounds only
     ev: open ? s.ev : s.ev.filter((x) => x[2] === seat || x[2] === -1 || (knows && x[1] === 'wrong') || x[1] === 'go' || x[1] === 'pass' || x[1] === 'right').map((x) => x),
     grab: g && c ? { seat: knows ? g.seat : -1, options: g.options, x: c.x, z: c.z, pick: g.pick, right: g.right, swap: g.swap, girl: knows || since > 6 ? c.girl : null, tall: knows || since > TIME.clue2 ? c.tall : null, not: since > TIME.clue3 ? g.options.find((o) => o !== g.seat)! : -1 } : null,
@@ -460,6 +482,7 @@ export const korebeSim: PartySim<State, View> = {
   },
   places: (v) => v.men.map((m, i) => (i === v.me && v.own && v.ph !== 'over' ? [v.own.x, v.own.z, v.own.r] : m ? [m.x, m.z, m.r] : null)),
   over: (s) => s.ph === 'over',
+  quit,
   result(s) {
     const score = s.men.map((p) => p.score);
     const best = Math.max(...score);
