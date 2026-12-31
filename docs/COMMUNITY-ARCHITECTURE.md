@@ -25,6 +25,8 @@ Acting on someone needs a **strictly higher rank**; only the owner creates admin
 ## Channels
 Types `text`, `announcement`, `voice`, `event`, `media`. Access `everyone`, `roles` (list), `admins`, `invited`. `who_can_post` is `everyone`, `moderators` or `admins`
 ; posting into an `announcement` channel needs the `post_announcements` permission (owner, admin, moderator). The server filters `list_channels` so hidden channels are not even listed; `send_message` re-checks channel posting rights.
+Who may write is chosen on the manage page, on a channel's own sheet (2026-12-31); an `announcement` channel shows its fixed rule instead, a voice channel nothing.
+A new channel starts with `everyone`.
 Announcements fan out a notification to members (capped at 1000). **Voice channels are rows only**: no audio, the screen explains it.
 **Events/Venue integration contract:** `community_channels.event_id` is nullable and unused; an event channel is a normal conversation. Linking real
 events and Virtual Venue rooms to channels is future work.

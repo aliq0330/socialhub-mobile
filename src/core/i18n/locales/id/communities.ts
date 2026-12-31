@@ -133,6 +133,8 @@ export default {
     channelAbout: 'Tentang apa kanal ini',
     channelAccess: 'Siapa yang melihatnya',
     access: { everyone: 'Semua orang', admins: 'Hanya admin' },
+    channelPosting: 'Siapa yang bisa menulis',
+    posting: { everyone: 'Semua orang', moderators: 'Moderator dan admin', admins: 'Hanya admin' },
     channelUp: 'Naikkan {{name}}',
     channelDown: 'Turunkan {{name}}',
     inviteFriends: 'Undang teman',

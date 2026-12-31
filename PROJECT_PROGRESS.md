@@ -2735,7 +2735,20 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Değişen davranış:** izleyici Gemideki Hain'de oyun sırasında insanların yerini görmez, Hangisi Sahte?'de saklanma süresinde boş okul görür. İki kişilik maçta toplam 30 saniyeden uzun kopan kaybeder.
 - **Açık iş:** masa oyunları ve yarışlar için aynı tarama; satın alınmamış görünümün maçta giyilebilmesi (oyuna etkisi yok); telefonda deneme.
 
+## 10il. Topluluk kanalında "Kim yazabilir" ayarı (2026-12-31, dal `claude/intelligent-mayer-4s3aqq`, sahibin isteği ve birleştirme onayı: "Evet bunu yap ve merge et")
+**Durum: REVIEW** — `BACKEND_CONNECTED` (sunucu kuralı 2026-06'dan beri vardı), `LOCAL_SQL_VERIFIED`, `WEB_TESTED`. `DEVICE_TESTED` değil. Migration yok.
+- **Eksik:** `community_channels.who_can_post` ve `update_channel(poster)` hazırdı ama uygulama ne gösteriyor ne gönderiyordu; her kanal varsayılanda kalıyordu.
+- **Yapılan:** Yönet → Kanallar → kanal: **Kim yazabilir** (Herkes / Moderatör ve yöneticiler / Yalnız yöneticiler), beş dilde. Duyuru kanalında seçenek yerine sabit kural yazar; sesli kanalda hiçbir şey görünmez. Yeni kanal "Herkes" ile başlar.
+- **Doğrulama:** `tsc` temiz; `npm test` 3711/3711; `i18n:check` 80/80; `run_all.mjs chat` 383/383 (7'si yeni: yetki reddi, izin, üyenin ayarı değiştirememesi). Web derlemesi yerel Postgres ile: koyu tema (Türkçe, iPhone 14) ve açık tema (Portekizce, iPhone SE) seç, kaydet, yeniden aç. Lint'in tek hatası bu işten değil (`tools/voice/sfu.mjs`, `server/voice` bağımlılıkları o sırada kurulu değildi).
+- **Doğrulanmadı:** telefon; canlı veritabanındaki fonksiyon doğrudan okunamadı (yönetim API'si reddetti).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-31 (yüz yetmişinci kayıt)
+- **Görev:** Topluluk kanalında "Kim yazabilir" ayarı (bölüm 10il).
+- **Önemli dosyalar:** `src/features/communities/components/ManageSheets.tsx`, `services/{communityService.ts,supabase/supabaseCommunityService.ts}`, `supabase/verification/local_chat.py`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz altmış dokuzuncu kayıt)
 - **Görev:** Hile denetimi, birinci aşama: on arena oyunu (bölüm 10ik).
 - **Önemli dosyalar:** `src/features/games/kit/arena/{match,party,referee,types}.ts`, `server/{arena,games}/src/arena.ts`, `supabase/functions/game-referee/`, `supabase/migrations/20270315000000_anti_cheat.sql`, `tools/games/cheat-arena.mjs`, `docs/ANTI-CHEAT.md`
