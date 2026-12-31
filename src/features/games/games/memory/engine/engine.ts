@@ -90,11 +90,13 @@ export const memoryEngine: RefereeGame<State> = {
     const n: State = { ...s, idle: s.idle + 1 };
     // Two whole rounds without a move: over with the points so far.
     if (n.idle >= 2 * n.order.filter((p) => !n.gone.includes(p)).length) return step({ ...n, flipped: [], phase: 'done' }, 'TURN_TIMEOUT');
-    return step(pass(n, ctx), 'TURN_TIMEOUT');
+    return { ...step(pass(n, ctx), 'TURN_TIMEOUT'), slept: s.current };
   },
 
   leave(s, actor, ctx) {
     const n: State = { ...s, gone: [...s.gone, actor] };
+    // Nobody is left to play against: the match is over.
+    if (n.order.filter((p) => !n.gone.includes(p)).length < 2) return step({ ...n, flipped: [], phase: 'done' }, 'PLAYER_LEFT');
     return step(s.current === actor ? pass(n, ctx) : n, 'PLAYER_LEFT');
   },
 

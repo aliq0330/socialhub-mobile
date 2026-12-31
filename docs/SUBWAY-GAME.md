@@ -123,3 +123,6 @@ The settings are the screen every game shares (`docs/GAME-KIT.md`), from the hom
 * The engine uses only `+ - x /`, rounding and whole-number randomness, which every JavaScript engine must compute the same way (a test keeps `sin`,
   `exp` and the like out). That a phone's Hermes and the server's V8 agree was still not measured on a device.
 * The music was made by code and checked by its numbers, not by ear.
+
+## Slow motion in a race (2026-12-31)
+Crossing the line sends `game_act {"type": "crossed"}`; the server notes its own clock. A tape more than 10 s + 5 % shorter than that clock is refused (`behind_clock`), as in SocialHub Racing (`20270324000000_table_cheats.sql`). An older app sends no mark and is measured when its tape arrives.

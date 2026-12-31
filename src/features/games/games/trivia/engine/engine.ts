@@ -105,6 +105,8 @@ export const triviaEngine: RefereeGame<State> = {
 
   leave(s, actor, ctx) {
     const n: State = { ...s, gone: [...s.gone, actor] };
+    // Nobody is left to play against: the match is over.
+    if (n.players.filter((p) => !n.gone.includes(p)).length < 2) return step({ ...n, phase: 'done' }, 'PLAYER_LEFT');
     return n.phase === 'question' && allIn(n) ? step(reveal(n, ctx), 'ROUND_ENDED') : step(n, 'PLAYER_LEFT');
   },
 

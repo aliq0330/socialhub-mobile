@@ -92,6 +92,8 @@ export function ForbiddenView({ session, me, playing, offset, act, onLeave, conn
 
   const send = useCallback(async (action: { type: string; [key: string]: unknown }) => {
     const code = await act(action);
+    // Too quick: the guess comes back, to be sent again a moment later.
+    if (code === 'guess_slow') setText((now) => now || String(action.text ?? ''));
     // What arrives just after the bell is nobody's mistake.
     if (code && code !== 'duplicate' && code !== 'wrong_phase' && code !== 'not_your_turn') { setError(gameErrorText(code)); audio.play('bad'); return; }
     setError(null);

@@ -4,7 +4,7 @@ import { SNAPSHOT_EVERY_TICKS } from '../config.ts';
 import { encodeInput } from '../input.ts';
 import type { RaceSettings } from '../race.ts';
 import {
-  decodeInputs, decodeSnapshots, encodeInputs, encodeSnapshots, fromBase64, snapshotOf, stateOf, toBase64,
+  decodeInputs, decodeSnapshots, encodeInputs, encodeSnapshots, fromBase64, snapshotOf, stateOf, toBase64, SNAPSHOT_FIELDS,
   type RaceTape,
 } from '../tape.ts';
 import { maxTapeTicks, verifyRun } from '../verify.ts';
@@ -90,6 +90,15 @@ describe('racing tape verification (ghost race)', () => {
     const snaps = decodeSnapshots(tape.snaps, Math.floor(tape.ticks / SNAPSHOT_EVERY_TICKS))!;
     snaps[2]![15] = 1;
     assert.equal(verifyRun(SETTINGS, ENTRY, { ...tape, snaps: encodeSnapshots(snaps) }).ok, false);
+  });
+
+  it('refuses a tape that is a little ahead at every snapshot, each time within the tolerance', () => {
+    const { tape } = drive({ ...SETTINGS, laps: 2 });
+    const snaps = decodeSnapshots(tape.snaps, Math.floor(tape.ticks / SNAPSHOT_EVERY_TICKS))!;
+    const nitro = SNAPSHOT_FIELDS.indexOf('nitro');
+    for (const s of snaps) s[nitro] = Math.min(1, s[nitro]! + 0.0099);
+    const out = verifyRun({ ...SETTINGS, laps: 2 }, ENTRY, { ...tape, snaps: encodeSnapshots(snaps) });
+    assert.ok(!out.ok && out.reason === 'diverged', JSON.stringify(out));
   });
 
   it('refuses inputs edited after the run (the snapshots no longer match)', () => {

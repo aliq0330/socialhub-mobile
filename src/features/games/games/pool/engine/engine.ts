@@ -195,7 +195,7 @@ export const poolEngine: RefereeGame<State> = {
     // Nobody has touched a cue for six turns.
     if (idle >= 6) return step({ ...s, idle, phase: 'done' }, ctx, 'ABANDONED');
     const n = log({ ...s, idle, rolled: 0, hand: true, turn: other(s, s.turn) }, { kind: 'time', by: s.turn, foul: 'time' });
-    return step(n, ctx, 'TIME');
+    return { ...step(n, ctx, 'TIME'), slept: s.turn };
   },
 
   leave(s, actor, ctx) {

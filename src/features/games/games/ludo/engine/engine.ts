@@ -207,7 +207,7 @@ export const ludoEngine: RefereeGame<State> = {
       const best = legalMoves(next, next.turn, next.dice).sort((x, y) => rateMove(next, next.turn, y, next.dice!) - rateMove(next, next.turn, x, next.dice!))[0]!;
       next = move(next, best);
     }
-    return step(next, ctx, 'TURN_TIMEOUT');
+    return { ...step(next, ctx, 'TURN_TIMEOUT'), slept: s.turn };
   },
 
   leave(s, actor, ctx) {

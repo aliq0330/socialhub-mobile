@@ -104,7 +104,7 @@ function step(old: State, ctx: RefereeContext, event: string): Step<State> {
   const winners = over && s.game.config.team && all.length < 4 ? all.filter((p) => s.players.includes(p)) : undefined;
   const turn = s.seats[s.game.hand.turn]!;
   return {
-    state: s, phase: s.phase, round: s.game.handNo, scores: scoresOf(s), winners, event, done: over,
+    state: s, phase: s.phase, round: s.game.handNo, scores: scoresOf(s), winners, event, done: over, absent: s.asleep,
     deadline: over ? null : s.phase === 'break' ? s.until : s.clock ? s.clock.endsAt : ctx.now + thinkTime(levelOf(s, turn), ctx.rand),
   };
 }

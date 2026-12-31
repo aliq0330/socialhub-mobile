@@ -123,9 +123,12 @@ function call(s: State, by: string): State {
   const cards = s.pile.slice(-last.n);
   const honest = cards.every((c) => fits(c, s.rank!));
   const to = honest ? by : last.by;
-  const n = log({ ...s, hands: { ...s.hands, [to]: [...s.hands[to]!, ...s.pile] }, pile: [], laid: [], passes: 0, guard: 0, trust: [] }, { kind: 'call', by, of: last.by, cards, honest, to, n: s.pile.length, rank: s.rank! });
+  // Whoever laid may have left since: a hand that is out neither wins the round nor takes the pile.
+  const away = s.gone.includes(last.by);
+  const lost = s.gone.includes(to);
+  const n = log({ ...s, hands: lost ? s.hands : { ...s.hands, [to]: [...s.hands[to]!, ...s.pile] }, burned: s.burned + (lost ? s.pile.length : 0), pile: [], laid: [], passes: 0, guard: 0, trust: [] }, { kind: 'call', by, of: last.by, cards, honest, to, n: s.pile.length, rank: s.rank! });
   // The last cards were what was said: the round is won.
-  if (honest && n.hands[last.by]!.length === 0) return finishRound(n, last.by);
+  if (honest && !away && n.hands[last.by]!.length === 0) return finishRound(n, last.by);
   // Who was right begins with a new rank.
   const lead = honest ? last.by : by;
   return { ...n, phase: 'play', rank: null, turn: s.gone.includes(lead) ? next(s, lead) : lead };
@@ -196,7 +199,7 @@ export const bluffEngine: RefereeGame<State> = {
     const hand = s.hands[s.turn]!;
     const n = s.rank !== null ? pass(s) : lay(s, [hand[0]!], isJoker(hand[0]!) ? 0 : rankOf(hand[0]!), ctx);
     const out = step(n, ctx, 'TURN_TIMEOUT');
-    return { ...out, state: { ...out.state, idle } };
+    return { ...out, state: { ...out.state, idle }, slept: s.turn };
   },
 
   leave(s, actor, ctx) {

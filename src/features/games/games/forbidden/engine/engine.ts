@@ -1,9 +1,10 @@
+import { guessed, type Pace } from '../../../referee/pace.ts';
 import { RuleError, shuffled } from '../../../referee/types.ts';
 import type { BotLevel, RefAction, RefereeContext, RefereeGame, Settings, Step } from '../../../referee/types.ts';
 
 import { CARDS_EN } from './cards.en.ts';
 import { CARDS_TR } from './cards.tr.ts';
-import { foul, hits, words, type Lang } from './judge.ts';
+import { foul, hits, latin, words, type Lang } from './judge.ts';
 import { ALL, OPEN, talkOf } from '../../../../voice/public.ts';
 import { crewPlan } from '../../../kit/crew.ts';
 
@@ -17,6 +18,9 @@ export const RECAP_MS = 7_000;
 export const PASSES = 3;
 export const MAX_CLUE = 90;
 export const MAX_GUESS = 32;
+/** So many guesses may follow each other at once, then one every GUESS_GAP_MS. */
+export const GUESSES = 6;
+export const GUESS_GAP_MS = 1500;
 const ASLEEP = 4;
 
 export interface Card { word: string; banned: readonly string[]; hints: readonly string[]; level: number }
@@ -51,11 +55,13 @@ export interface State {
   spoke: [number, number];
   gone: string[];
   silent: number;
+  /** How fast each of them guesses (`referee/pace.ts`). */
+  pace?: Pace;
   busy: boolean;
   log: TalkEvent[];
   seq: number;
 }
-export interface View extends Omit<State, 'order' | 'next' | 'card' | 'silent' | 'busy'> { team: 0 | 1; card: { word: string; banned: readonly string[] } | null; /** Number of the card in the match. */ number: number }
+export interface View extends Omit<State, 'order' | 'next' | 'card' | 'silent' | 'busy' | 'pace'> { team: 0 | 1; card: { word: string; banned: readonly string[] } | null; /** Number of the card in the match. */ number: number }
 
 export const teamOf = (s: Pick<State, 'teams'>, p: string): 0 | 1 => (s.teams[0].includes(p) ? 0 : 1);
 const log = (s: State, e: Omit<TalkEvent, 'seq'>): State => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-36) });
@@ -126,6 +132,7 @@ export const forbiddenEngine: RefereeGame<State> = {
       if (s.phase !== 'play') throw new RuleError('wrong_phase');
       if (actor !== s.speaker) throw new RuleError('not_your_turn');
       const clue = text(a.text, MAX_CLUE);
+      if (!latin(clue)) throw new RuleError('invalid_action');
       const { word, banned } = wordNow(s);
       const bad = foul(clue, word, banned, s.lang);
       if (bad === null) return step(log({ ...s, clues: s.clues + 1, busy: true }, { kind: 'clue', by: actor, text: clue }), 'CLUE');
@@ -143,6 +150,9 @@ export const forbiddenEngine: RefereeGame<State> = {
     const { word } = wordNow(s);
     if (s.phase === 'play' ? mine !== team || actor === s.speaker : s.phase !== 'steal' || mine === team) throw new RuleError(s.phase === 'play' || s.phase === 'steal' ? 'not_your_turn' : 'wrong_phase');
     const guess = text(a.text, MAX_GUESS);
+    // One guess is one thing, not a list of everything it could be.
+    if (words(guess).length > words(word).length + 2) throw new RuleError('one_guess');
+    s = { ...s, pace: guessed(s.pace, actor, ctx.now, GUESSES, GUESS_GAP_MS) };
     // Nothing was said about this card yet.
     if (!hits(guess, word, s.lang) || s.clues === 0) return step(log(s, { kind: 'guess', by: actor, text: guess }), 'GUESS');
     const n: State = { ...s, busy: true, points: point(s, mine, 1), found: plus(s.found, actor) };
@@ -178,7 +188,7 @@ export const forbiddenEngine: RefereeGame<State> = {
 
   // The clues are written, because the referee reads them: whoever describes cannot be heard until the turn is over.
   talk: (s) => talkOf(s.players, (p) => (p === s.speaker && (s.phase === 'ready' || s.phase === 'play' || s.phase === 'steal') ? { say: null, hear: [ALL], note: 'describing' } : OPEN)),
-  view({ order: _o, next, card, silent: _s, busy: _b, ...s }, viewer): View {
+  view({ order: _o, next, card, silent: _s, busy: _b, pace: _p, ...s }, viewer): View {
     const c = CARDS[s.lang][card]!;
     return { ...s, team: teamOf(s, s.speaker), number: next, card: viewer !== null && viewer === s.speaker && (s.phase === 'play' || s.phase === 'steal' || s.phase === 'ready') ? { word: c.word, banned: c.banned } : null };
   },

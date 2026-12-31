@@ -41,6 +41,8 @@ export interface TableWire { send(text: string): void; close(code: number, reaso
 export interface TableTiming {
   /** A line may be gone this long before the computer plays for its owner. */
   graceMs: number;
+  /** With only two left in the match: gone this long, and whoever stayed has won. In bigger groups the chair is kept until the end. */
+  outMs: number;
   /** With nobody there for this long the match goes back to the database. */
   emptyMs: number;
   /** Multiplies the computer's thinking time. */
@@ -48,9 +50,9 @@ export interface TableTiming {
   /** Moves a second a line may send for long. */
   rate: number;
 }
-export const TABLE_TIMING: TableTiming = { graceMs: 30_000, emptyMs: 180_000, pace: 1, rate: 4 };
+export const TABLE_TIMING: TableTiming = { graceMs: 30_000, outMs: 120_000, emptyMs: 180_000, pace: 1, rate: 4 };
 /** Short clocks for the tests on this machine. */
-export const TABLE_FAST: TableTiming = { graceMs: 2500, emptyMs: 8000, pace: 0.1, rate: 200 };
+export const TABLE_FAST: TableTiming = { graceMs: 2500, outMs: 6000, emptyMs: 8000, pace: 0.1, rate: 200 };
 
 /** What is kept of a match in case the object stops. */
 export interface SavedMatch { session: string; room: string; game: string; version: number; members: Record<string, string>; row: StoredMatch; ids: Record<string, string[]>; done: boolean; last: Pick<CommittedStep, 'event' | 'payload'> }
@@ -300,6 +302,12 @@ export class TableHub {
     return out.error;
   }
 
+  /** Who still plays: in the room and not out of the match. */
+  private playing(m: Match): string[] {
+    const gone = m.row.state.gone;
+    return gone?.length ? m.row.active.filter((p) => !gone.includes(p)) : m.row.active;
+  }
+
   private speak(m: Match): void {
     if (m.engine.talk && this.o.talk) this.o.talk(m.room, m.session, m.done ? null : m.engine.talk(m.row.state.engine));
   }
@@ -308,7 +316,7 @@ export class TableHub {
 
   private picture(m: Match, user: string): FromTable {
     return {
-      t: 'pic', session: m.session, version: m.version, phase: m.row.phase, round: m.row.round, deadline: m.row.deadline, now: this.o.now(), active: m.row.active, scores: m.row.state.scores ?? {},
+      t: 'pic', session: m.session, version: m.version, phase: m.row.phase, round: m.row.round, deadline: m.row.deadline, now: this.o.now(), active: this.playing(m), scores: m.row.state.scores ?? {},
       cpu: [...m.cpu], view: m.row.players.includes(user) ? m.views[user] : m.views._,
     };
   }
@@ -362,6 +370,9 @@ export class TableHub {
       state: { settings: state.settings ?? {}, engine: state.engine, gone: state.gone ?? [], scores: state.scores ?? {}, ...('winners' in state ? { winners: (state as { winners: string[] }).winners } : {}), views: m.views },
       phase, round, deadline, done: mode === 'end', event: m.last.event, payload: m.last.payload,
     };
+    // Whoever is not back when the match ends has left it: the computer's moves win nothing for them (docs/ANTI-CHEAT.md).
+    const absent = [...new Set([...(state.absent ?? []), ...m.cpu])];
+    if (mode === 'end' && absent.length > 0) step.state.absent = absent;
     const present = m.row.players.filter((p) => !m.away.has(p));
     let ours: boolean;
     try {
@@ -413,6 +424,13 @@ export class TableHub {
       // Perhaps they did not lose the line but left the room.
       if (took) { this.show(m); void this.ask(m); }
       try {
+        const lost = this.lost(m);
+        if (lost && now >= m.away.get(lost)! + this.timing.outMs) {
+          m.cpu.delete(lost);
+          m.row = { ...m.row, active: m.row.active.filter((p) => p !== lost) };
+          this.run(m, null);
+          if (m.done) continue;
+        }
         if (m.row.deadline !== null && m.row.deadline <= now) this.run(m, null);
         if (!m.done) this.computers(m, now);
       } catch (e) {
@@ -421,6 +439,14 @@ export class TableHub {
         m.retryAt = now;
       }
     }
+  }
+
+  /** A match of two: the one who is gone while the other one sits there. */
+  private lost(m: Match): string | null {
+    if (m.away.size === 0 || m.done) return null;
+    const two = this.playing(m);
+    const gone = two.filter((p) => m.away.has(p));
+    return two.length === 2 && gone.length === 1 ? gone[0]! : null;
   }
 
   private computers(m: Match, now: number): void {
@@ -451,6 +477,8 @@ export class TableHub {
       if (m.emptySince !== null && m.retryAt === null) by(m.emptySince + this.timing.emptyMs);
       if (m.engine.bot) for (const [p, since] of m.away) if (!m.cpu.has(p) && m.row.active.includes(p)) by(since + this.timing.graceMs);
       for (const p of m.cpu) by(m.think.get(p) ?? 0);
+      const lost = this.lost(m);
+      if (lost) by(m.away.get(lost)! + this.timing.outMs);
     }
     return at;
   }

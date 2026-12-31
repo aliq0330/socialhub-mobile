@@ -34,13 +34,25 @@ function formOf(token: string, banned: string, lang: Lang): boolean {
   return forms.some((f) => token === f || (token.startsWith(f) && ((f === banned && f.length >= 5) || ENDS_TR.test(token.slice(f.length)))));
 }
 
+/** Written with the letters of the two languages: a Cyrillic "к" looks like a k to the team and like nothing to the referee. */
+export const latin = (raw: string): boolean => !/[^\p{Script=Latin}\P{L}]/u.test(raw.normalize('NFKC'));
+/** "k1t@p" reads like kitap. */
+const DIGITS: Readonly<Record<string, string>> = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's' };
+const undisguised = (raw: string): string => raw.replace(/[0134578@$]/g, (c, i: number) => (/\p{L}/u.test(raw[i - 1] ?? '') || /\p{L}/u.test(raw[i + 1] ?? '') ? DIGITS[c]! : c));
+
 /** The forbidden word a clue uses, or null when it is fair. The word itself, its parts and its letters one by one count too. */
-export function foul(clue: string, word: string, banned: readonly string[], lang: Lang): string | null {
+export function foul(raw: string, word: string, banned: readonly string[], lang: Lang): string | null {
+  const clue = raw.normalize('NFKC');
+  return fouled(clue, word, banned, lang) ?? fouled(undisguised(clue), word, banned, lang);
+}
+function fouled(clue: string, word: string, banned: readonly string[], lang: Lang): string | null {
   const tokens = words(clue);
   const all = tokens.join('');
   const target = joined(word);
   for (const part of words(word)) if (part.length > 2 && tokens.some((t) => formOf(t, part, lang))) return word;
   if (target.length >= 4 && all.includes(target)) return word;
+  // Backwards is the word as well.
+  if (target.length >= 4 && tokens.includes([...target].reverse().join(''))) return word;
   // Half of the word is the word: "kalem" for "kalemlik".
   if (tokens.some((t) => t.length >= 4 && t.length * 2 > target.length && target.startsWith(t))) return word;
   for (const b of banned) {

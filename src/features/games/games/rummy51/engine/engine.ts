@@ -211,7 +211,7 @@ export const rummy51Engine: RefereeGame<State> = {
     if (n.phase === 'draw') n = draw(n, n.turn);
     n = throwCard(n, n.turn, worst(n.hands[n.turn]!, n.melds.map((m) => m.meld), 'medium'), ctx);
     const out = step(n, ctx, 'TURN_TIMEOUT');
-    return { ...out, state: { ...out.state, idle } };
+    return { ...out, state: { ...out.state, idle }, slept: s.turn };
   },
 
   leave(s, actor, ctx) {

@@ -15,6 +15,8 @@ export const SHEETS: Readonly<Record<string, readonly Column[]>> = {
 };
 export const LETTERS: Readonly<Record<'tr' | 'en', string>> = { tr: 'ABCÇDEFGHIİKLMNOÖPRSŞTUÜVYZ', en: 'ABCDEFGHIJKLMNOPRSTUVWY' };
 export const GRACE_MS = 4000;
+/** Before a quarter of the time is over nobody can stop the round: rubbish written in a second would rob everybody else of it. */
+export const stopAfter = (seconds: number): number => seconds * 250;
 export const REVIEW_SECONDS = 45;
 export const TABLE_SECONDS = 12;
 export const MAX_WORD = 24;
@@ -89,7 +91,7 @@ const OK_CHARS = /^[\p{L}\p{M}' .-]*$/u;
 /** Starts with the round's letter and is a real word in length. */
 export function fits(word: string, letter: string, lang: 'tr' | 'en'): boolean {
   const w = normal(word, lang);
-  return w.length >= 2 && w.startsWith(normal(letter, lang));
+  return w.replace(/[^\p{L}\p{M}]/gu, '').length >= 2 && w.startsWith(normal(letter, lang));
 }
 
 const clean = (v: unknown): string => {
@@ -103,13 +105,18 @@ const active = (s: State): string[] => s.players.filter((p) => !s.gone.includes(
 /** Refusals needed to strike a word: more than half of the other players. */
 export const needed = (judges: number): number => Math.max(1, Math.floor(judges / 2) + 1);
 
+/** The word without spaces, points and strokes: "ali", "Ali." and "a-li" are one word. */
+const same = (word: string, lang: 'tr' | 'en'): string => normal(word, lang).replace(/[^\p{L}\p{M}]/gu, '');
+
 export function marks(s: Pick<State, 'players' | 'gone' | 'columns' | 'sheets' | 'letter' | 'lang' | 'against'>): Record<string, number[]> {
   const judges = s.players.filter((p) => !s.gone.includes(p)).length - 1;
   const good = (p: string, c: number): string | null => {
     const w = s.sheets[p]?.[c] ?? '';
     if (!fits(w, s.letter, s.lang)) return null;
-    if (judges > 0 && (s.against[`${p}|${c}`] ?? []).length >= needed(judges)) return null;
-    return normal(w, s.lang);
+    // Only who is still there judges, and a word of the game's own book stands whatever the others say.
+    const against = (s.against[`${p}|${c}`] ?? []).filter((q) => !s.gone.includes(q)).length;
+    if (judges > 0 && against >= needed(judges) && !inBook(s.lang, s.columns[c]!, normal(w, s.lang))) return null;
+    return same(w, s.lang);
   };
   return Object.fromEntries(s.players.map((p) => [p, s.columns.map((_, c) => {
     const w = good(p, c);
@@ -176,12 +183,14 @@ export const categoriesEngine: RefereeGame<State> = {
       if (a.type === 'sheet') return step(next, 'SHEET');
       if (s.phase !== 'write') throw new RuleError('wrong_phase');
       if (!mine.every((w) => fits(w, s.letter, s.lang))) throw new RuleError('sheet_not_full');
+      if (s.players.length > 1 && ctx.now < s.deadline - s.seconds * 1000 + stopAfter(s.seconds)) throw new RuleError('stop_soon');
       return step({ ...next, phase: 'grace', stoppedBy: actor, deadline: ctx.now + GRACE_MS }, 'STOPPED');
     }
     if (a.type === 'refuse') {
       if (s.phase !== 'review') throw new RuleError('wrong_phase');
       const column = typeof a.column === 'number' && Number.isInteger(a.column) && a.column >= 0 && a.column < s.columns.length ? a.column : -1;
       if (column < 0 || typeof a.player !== 'string' || !s.players.includes(a.player) || a.player === actor) throw new RuleError('invalid_action');
+      if (a.on !== false && inBook(s.lang, s.columns[column]!, normal(s.sheets[a.player]?.[column] ?? '', s.lang))) throw new RuleError('illegal_move');
       const key = `${a.player}|${column}`;
       const rest = (s.against[key] ?? []).filter((p) => p !== actor);
       return step({ ...s, against: { ...s.against, [key]: a.on === false ? rest : [...rest, actor] } }, 'JUDGED');

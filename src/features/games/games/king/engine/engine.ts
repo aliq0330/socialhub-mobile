@@ -170,7 +170,7 @@ export const kingEngine: RefereeGame<State> = {
     if (idle > IDLE_TURNS * s.players.length) return step({ ...s, idle, phase: 'done' }, ctx, 'ABANDONED');
     const actor = s.turn;
     const out = kingEngine.act(s, actor, kingEngine.bot!(kingEngine.view(s, actor), actor, 'medium', ctx.rand)!, ctx);
-    return { ...out, state: { ...out.state, idle }, event: computer ? out.event : 'TURN_TIMEOUT' };
+    return { ...out, state: { ...out.state, idle }, event: computer ? out.event : 'TURN_TIMEOUT', ...(computer ? {} : { slept: actor }) };
   },
 
   leave(s, actor, ctx) {

@@ -22,7 +22,7 @@ describe('matches against the computer', () => {
           match.advance(250);
           const a = i % 6 === 0 ? game.bot!(match.snapshot().session!.view, 'me', 'medium', rand) : null;
           // Where everybody plays at once I may be too early: my last ball still rolls. In Blöf the others may call first (GUARD_MS).
-          if (a) { const code = match.act(a); assert.ok(code === null || (!m.turnBased && code === 'too_fast') || (game.id === 'bluff' && code === 'too_early'), String(code)); }
+          if (a) { const code = match.act(a); assert.ok(code === null || (!m.turnBased && code === 'too_fast') || (game.id === 'bluff' && code === 'too_early') || code === 'stop_soon' || code === 'guess_slow', String(code)); }
         }
         const s = match.snapshot();
         assert.equal(s.room.status, 'completed');
