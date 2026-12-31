@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { newId } from '@/shared/utils/id';
 
-import type { ReportQueueFilter, ReportStatus, RestrictInput, SecurityStatus, StaffRole, UserStatus } from '../types';
+import type { MatchNumbers, ReportQueueFilter, ReportStatus, RestrictInput, SecurityStatus, StaffRole, UserStatus } from '../types';
 import { moderationKeys, need, unwrap, useModerationUser, useRefreshModeration } from './useModeration';
 
 const PAGE = 25;
@@ -114,6 +114,20 @@ export function usePerfSummary(days: number) {
 export function usePlanUsage() {
   const { key, live } = useAdminKey('usage');
   return useQuery({ queryKey: key, queryFn: () => need().usage(), enabled: live, staleTime: STALE });
+}
+
+export function useMatch(days: number) {
+  const { key, live } = useAdminKey('match', days);
+  return useQuery({ queryKey: key, queryFn: () => need().match(days), enabled: live, staleTime: STALE });
+}
+
+export function useSetMatch() {
+  const { key } = useAdminKey('match');
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { gameId: string; numbers: MatchNumbers | null }) => unwrap(need().setMatch(v.gameId, v.numbers)),
+    onSettled: () => void qc.invalidateQueries({ queryKey: key }),
+  });
 }
 
 export function useEconomyOverview() {

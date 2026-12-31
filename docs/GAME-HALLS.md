@@ -45,7 +45,28 @@ everybody is asked with or without the computer, without "more time". Somebody n
   `engine/types.ts`.
 - A new arena game needs a row in `game_hall_conf` and a line in `kit/arena/__tests__/hall.test.ts`.
 
+## The staff panel: Eşleşme (`/admin/match`)
+Moderators and admins see, for today, 7 and 30 days (days and hours of Türkiye), every game somebody searched and all ten games with a hall: how long it took to
+be matched, how many searched, were matched and gave up, the busiest hours; for the halls also matches begun, real people in a match, how many began with the
+computer, the wait in the hall, what was voted, who left and whose line was lost. Sums only, no names (`admin_match`); the log keeps 180 days.
+
+| An admin changes | From | To | At first |
+| --- | --- | --- | --- |
+| Wait in the hall | 30 s | 5 min | 2 min, Gemideki Hain 3 |
+| Extra time | 30 s | 5 min | 1 min |
+| How often it is offered | 0 | 5 | 2 |
+| Length of the vote | 10 s | 30 s | 15 s |
+| People who open a hall | 2 | 8, never more than seats | 2 |
+| When somebody alone is asked | 30 s | 5 min | 2 min |
+
+A change counts for the clocks that start from then on, without an update of the app, and is in the audit log (`match_settings`: who, from, to). "Back to the first
+settings" takes the numbers of `_hall_standard`. In the games of two only the last row is shown. The page marks a game when its numbers point at something (from ten
+matches or searches on: `moderation/domain/match.ts`), but nothing ever changes by itself. The fewest people without the computer and the seats it fills are not on
+the page: the engines depend on them.
+
 ## Tried by
+- `supabase/verification/local_match_panel.mjs`, `moderation/__tests__/match.test.ts` and `tools/live/match-panel.mjs`: the sums, who may look and change, limits, and
+  that the next hall uses the new number.
 - `supabase/verification/local_quick_halls.mjs`: every person their own login; every row of the table above, votes, lost lines, eight searches at the same moment,
   rights, rollback.
 - `kit/arena/__tests__/hall.test.ts`: every game with and without the computer, sides and seats.

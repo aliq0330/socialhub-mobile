@@ -2753,7 +2753,22 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Testler:** `local_quick_halls.mjs` (96), `kit/arena/__tests__/hall.test.ts` (13), `tools/live/quick-halls.mjs` (gerçek uygulama, 20 denetim, resimli), bütün yerel veritabanı denetimleri.
 - **Açık iş:** üçüncü iş (yönetim panelinde eşleşme); telefonda deneme.
 
+## 10in. Yönetim paneli: Eşleşme (2026-12-31, dal `claude/kind-lovelace-a3u9w1`, sahibin isteği ve birleştirme onayı: "Tamam başla, üçünü de sırayla yap ve merge et"; üç işin üçüncüsü)
+**Durum: REVIEW** — `CODE_COMPLETE`; bu makinede gerçek Postgres ve gerçek web uygulamasıyla denendi. `DEVICE_TESTED` değil. Kılavuz `docs/GAME-HALLS.md`.
+- **İstatistik (oyun başına, bugün / 7 / 30 gün):** ortalama eşleşme süresi, arayan, eşleşen, vazgeçen, en yoğun saatler; salonlu on oyunda ayrıca maç başına gerçek kişi, bilgisayarla başlayanların oranı, salonda bekleme, oylar, salondan çıkan ve hattı kopan.
+- **Ayar (yalnız yönetici, moderatör bakar):** salonda bekleme, ek süre ve kaç kez, oylama süresi, salonu kaç kişi açar, tek başına arayana soru, "Baştaki ayarlara dön". Uygulama güncellemesi gerekmez; bundan sonra açılan salonlarda geçerli; kim değiştirdiyse kayda geçer (`match_settings`).
+- **Öneri:** en az on maç ya da arama varsa cümleyle söylenir; kendiliğinden hiçbir şey değişmez.
+- **Göç:** `20270317000000_match_panel.sql` (geri alması ve denetimi var). Kişi adı dönmez; günlük 180 gün tutulur.
+- **Testler:** `local_match_panel.mjs` (35), `moderation/__tests__/match.test.ts` (3), `tools/live/match-panel.mjs` (9, resimli).
+- **Açık iş:** telefonda deneme. Sıradaki (istenirse): masa oyunları ve yarışlar için hile taraması.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-31 (yüz yetmiş ikinci kayıt)
+- **Görev:** Yönetim paneli, Eşleşme (bölüm 10in).
+- **Önemli dosyalar:** `supabase/migrations/20270317000000_match_panel.sql`, `src/features/moderation/{screens/admin/AdminMatchScreen.tsx,domain/match.ts}`, `docs/GAME-HALLS.md`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz yetmiş birinci kayıt)
 - **Görev:** Yeni hızlı eşleşme (bölüm 10im).
 - **Önemli dosyalar:** `supabase/migrations/20270316000000_quick_halls.sql`, `src/features/games/components/HallBoard.tsx`, `src/features/games/{hooks/useQuickMatch.ts,screens/QuickMatchScreen.tsx}`, `docs/GAME-HALLS.md`
