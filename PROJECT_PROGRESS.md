@@ -2711,6 +2711,16 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Durum:** `CODE_COMPLETE`, `WEB_TESTED` (iki tarayıcı, gerçek veritabanı ve hakem, bu makinede). **Denenmedi:** telefon (klavye, parmakla çizim), İngilizce ekranlar gözle. Eski uygulama sürümü yeni İsim Şehir ve Çiz ve Tahmin Et'i doğru göstermez, güncelleme ister.
 - **Sonraya:** Kelime Bulmaca, "Beni Ne Kadar Tanıyorsun?", soru bankasını 10.000'e büyütmek.
 
+## 10ii. Üç yeni dil: İspanyolca, Brezilya Portekizcesi, Endonezce (2026-12-31, dal `claude/kind-davinci-trknmo`, sahibin isteği: "Evet başla, üç dili birlikte ekle")
+**Durum: REVIEW** — `CODE_COMPLETE`, `WEB_TESTED`, `LOCAL_SQL_VERIFIED`. **Telefonda denenmedi; çeviriler ana dili bu diller olan birine okutulmadı.**
+- **Çevrilen:** uygulamanın bütün yazıları (oyunlar, mağazalar, kurallar, yönetim paneli, yasal metinler), telefon bildirimleri, iOS izin metinleri. Terimler ve oyun adları: `docs/TRANSLATION-GLOSSARY.md`.
+- **Dil seçimi:** Ayarlar ve karşılama ekranında beş dil; telefonun dili bunlardan biriyse uygulama onunla açılır.
+- **Kelime ve sorular çevrilmedi:** kelime oyunları ve Bilgi Yarışması yeni dillerde İngilizce içerikle oynanır (`games/engine/wordLanguage.ts`). Yan etkisi: uygulamayı İngilizce kullananın kelime odası artık İngilizce kelimelerle açılır (önce Türkçeydi); oda sahibi değiştirebilir.
+- **Migration:** `20270313000000_more_languages.sql` (+ rollback, `local_more_languages.py` 16/16). Canlıya uygulanmadı; birleşince `deploy.yml` uygular. Eski sunucuya bağlanan telefon bildirimlerini İngilizce alır.
+- **Testler:** tsc temiz, `npm test` 3662/3662, `i18n:check` temiz, `check-migrations` temiz. ESLint 0 hata (827 eski uyarı).
+- **Yerel SQL denetimlerinin tamamı:** iki denetim kaldı, `main` dalında da aynen kalıyor: `store_offers` ("with one piece owned the other two are offered") ve `places` ("the monthly anniversary is remembered"). Tarihe bağlı görünüyorlar (31 Aralık); **nedeni incelenmedi.**
+- **Ekranlar:** üç dilde bütün sayfalar, oyun sayfaları ve oda açma sayfaları tarandı, taşan yazılar kısaltıldı. **Açık:** 320 noktalık en dar telefonda bazı satırlar hâlâ kesiliyor ya da kelime ortasından bölünüyor (ör. "Jugador-es"); Türkçe ve İngilizcede de benzerleri var. Maçların içi yeni dillerde resimle denenmedi.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-30 (yüz altmış sekizinci kayıt)
 - **Görev:** Sohbete sekiz oyun, büyük soru ve kelime bankası (bölüm 10ih).

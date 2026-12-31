@@ -6,11 +6,11 @@ export default {
   open: 'Sobre suas fichas',
   tables: {
     title: 'Escolha sua mesa',
-    friendly: 'Mesa amistosa',
+    friendly: 'Mesa livre',
     friendlyHint: 'Sem fichas, só diversão',
     entry: '{{stake}} fichas',
     prizeTwo: 'Quem vence recebe {{prize}}',
-    prizeMany: 'Com {{n}} jogadores, o primeiro recebe {{prize}}',
+    prizeMany: '{{n}} jogadores: o primeiro ganha {{prize}}',
     prizePairs: 'A dupla vencedora divide {{prize}}',
     locked: 'Nível {{level}}',
     short: 'Fichas insuficientes',

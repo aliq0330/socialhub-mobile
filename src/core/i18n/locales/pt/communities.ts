@@ -5,7 +5,7 @@ export default {
   communityCard: {
     members_one: '{{formatted}} membro',
     members_other: '{{formatted}} membros',
-    public: 'aberta a todos',
+    public: 'aberta',
     private: 'com aprovação',
     inviteOnly: 'oculta',
   },

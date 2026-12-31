@@ -3246,7 +3246,7 @@ export default {
     mine_one: '{{name}} · {{points}} poin · {{count}} kartu',
     mine_other: '{{name}} · {{points}} poin · {{count}} kartu',
     room: {
-      stack: 'Penalti bertumpuk',
+      stack: 'Tumpuk penalti',
       stack_on: 'Nyala: +2 dan +4 dijumlahkan',
       stack_off: 'Mati',
       draw: 'Jika tidak ada yang cocok',

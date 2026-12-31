@@ -266,7 +266,7 @@ export default {
     },
     giantball: {
       name: 'Bola Gigante',
-      tagline: 'Quatro contra quatro, uma bola do tamanho de uma casa',
+      tagline: 'Quatro contra quatro, uma bola gigante',
       description: 'Uma partida quatro contra quatro em uma rua neon. A bola tem dez metros de altura: jogue seu gancho, puxe a bola, balance entre as casas e bata com tudo.',
       rule1: 'O time que põe a bola no gol rival marca. Vence quem estiver na frente quando o tempo acabar; empate leva ao gol de ouro com bola em chamas.',
       rule2: 'Seu gancho prende nas casas e na bola: balance de uma casa ou puxe a bola. Dois puxando juntos a deixam muito rápida.',

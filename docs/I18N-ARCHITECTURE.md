@@ -1,11 +1,11 @@
 # Dil altyapısı (i18n) mimarisi
 
-Desteklenen diller: `tr` (Türkçe, varsayılan) ve `en` (English). Kod: `src/core/i18n/`. Harici kütüphane yoktur (i18next kullanılmadı): tüm
+Desteklenen diller: `tr` (Türkçe, varsayılan), `en` (English), 2026-12-31'den beri `es` (İspanyolca, Latin Amerika'nın tarafsız dili), `pt` (Brezilya Portekizcesi) ve `id` (Endonezce). Kod: `src/core/i18n/`. Harici kütüphane yoktur (i18next kullanılmadı): tüm
 motor saf TypeScript'tir, `node --test` ile test edilir. Cihaz dili için yalnızca `expo-localization` kullanılır.
 
 ## 1. Hangi dil açılır? (öncelik sırası)
 1. Kullanıcının **açıkça yaptığı seçim** (Ayarlar > Dil). Cihaz dilini her zaman geçersiz kılar.
-2. Cihazın ilk desteklenen dili (`tr-TR` → `tr`, `en-GB` → `en`).
+2. Cihazın ilk desteklenen dili (`tr-TR` → `tr`, `en-GB` → `en`, `es-MX` → `es`, `pt-PT` → `pt`; eski Android'in `in-ID` kodu → `id`).
 3. Hiçbiri desteklenmiyorsa **Türkçe**.
 
 Yalnızca açık seçim saklanır (`{ chosen, chosenAt }`, AsyncStorage, zustand persist). "Cihaz dilini izliyorum" durumu saklanmaz; cihaz dili
@@ -31,7 +31,7 @@ yayınlansa da çalışır, yalnızca eşitleme o zamana kadar zamansız olur.
 
 ## 3. Çeviri dosyaları ve anahtarlar
 - `locales/<dil>/<ad alanı>.ts`: tiplenmiş nesne ağaçları. 20 ad alanı: auth, avatar, common, communities, create, events, explore, friends, games, home,
-  messages, modules, multiplayer, navigation, notifications, profile, rewards, settings, venues, voice. Toplam **1548 anahtar**, her ikisinde de dolu.
+  messages, modules, multiplayer, navigation, notifications, profile, rewards, settings, venues, voice. (Faz 5'teki sayı; bugün 31 ad alanı.) Toplam **12.620 metin**, beş dilde de dolu (2026-12-31).
 - `TKey` tipi **İngilizce ağaçtan türetilir**: var olmayan anahtar derleme hatasıdır (`npx tsc --noEmit`). Türkçe ağaç İngilizce ile aynı şekle zorlanır.
 - Anahtar: `namespace.alan.alt` (ör. `friends.requests.accept`). Parametre: `{{ad}}` (ör. `"{{name}} seni arkadaş olarak ekledi"`).
 - Çoğul: `anahtar_one` / `anahtar_other` çifti + `count` parametresi. `Intl.PluralRules` kullanılır; yoksa (eski motor) `count === 1` yedeği çalışır.
@@ -56,7 +56,7 @@ translateIn('en', 'key');    // belirli dil (ör. bildirimi alıcının diliyle)
 ## 5. Tarih, saat, sayı
 `format.ts` Intl tabanlıdır: `formatDate(d, 'short'|'medium'|'long'|'weekday'|'monthYear')`, `formatTime`, `formatDateTime`, `formatNumber`, `formatCompactNumber`, `formatRelative`.
 `long`: tr `09 Aralık 2026`, en `December 9, 2026`. Saat dilimi cihazın dilimidir; UTC'de saklanan zaman görüntülenirken yerel dilime çevrilir (testli).
-`formatCompactNumber` elle yazılmıştır (K/M/B; tr `B`/`Mn`/`Mr`). `formatRelative` Hermes'te `Intl.RelativeTimeFormat` olmayabileceği için çevrilmiş ifadeler
+`formatCompactNumber` elle yazılmıştır (K/M/B; tr `B`/`Mn`/`Mr`; es `mil`/`M`; pt `mil`/`mi`/`bi`; id `rb`/`jt`/`M`). `formatRelative` Hermes'te `Intl.RelativeTimeFormat` olmayabileceği için çevrilmiş ifadeler
 kullanır (`common.time.*`). **Doğrulanması gerekiyor:** Hermes'in `Intl.DateTimeFormat`/`NumberFormat`/`PluralRules` desteği gerçek cihazda denenmedi.
 
 ## 6. Bildirimler
@@ -65,12 +65,14 @@ Bildirim, bitmiş metin yerine `type` + `params` olarak saklanır (ör. `friend_
 Şu an bildirim tablosu/modülü yok (yalnızca manifest); bu iş yardımcı, anahtarlar ve sözleşmedir.
 
 ## 7. Yeni metin / yeni dil ekleme
-- **Yeni metin:** önce `locales/en/<ns>.ts`, sonra `locales/tr/<ns>.ts` (aynı anahtar, aynı `{{param}}`'lar). `npm run i18n:check` çalıştır.
+- **Yeni metin:** önce `locales/en/<ns>.ts`, sonra aynı dosya `tr`, `es`, `pt` ve `id` altında (aynı anahtar, aynı `{{param}}`'lar). `npm run i18n:check` çalıştır.
 - **Yeni dil:** `languages.ts` içindeki `SUPPORTED_LANGUAGES`, `LANGUAGE_NAMES`, `INTL_LOCALES`'a ekle; `locales/<dil>/` klasörünü ve `resources.ts` kaydını ekle; `app.json`
   `expo-localization.supportedLocales` ve `locales/<dil>.json` (iOS izin metinleri) güncelle. Parite testleri yeni dili otomatik kapsar.
+  Ayrıca: telefon bildirimleri (`node tools/push/build-texts.mjs` + `push_tokens.language` ve `push_claim` listesini genişleten bir migration, örnek `20270313000000_more_languages.sql`), `public/watch/index.html` dil listesi, sözlük.
+- **Kelime oyunları:** kelimeler ve sorular yalnız Türkçe ve İngilizcedir; başka dilde uygulamayı kullanan İngilizcesiyle oynar (`games/engine/wordLanguage.ts`). Oda ve antrenman ekranı da bu dille açılır (`openingSettings`); oda sahibi değiştirebilir.
 
 ## 8. Doğrulama (`npm run i18n:check`, `npm test` içinde de çalışır)
-`src/core/i18n/__tests__/validation.test.ts`: iki dilde anahtar eşitliği · boş değer yok · `{{param}}` eşitliği · çoğul çiftleri · bozuk yer tutucu yok ·
+`src/core/i18n/__tests__/validation.test.ts`: beş dilde anahtar eşitliği · boş değer yok · `{{param}}` eşitliği · çoğul çiftleri · bozuk yer tutucu yok ·
 Türkçe değer İngilizce ile aynı kalmamış (izinli istisnalar dışında) · **kullanılmayan anahtar yok** · **kodda geçen ama olmayan anahtar yok** ·
 **sabit metin taraması** (TypeScript derleyici API'siyle JSX metni, `title`/`label`/`placeholder`/`Alert` metinleri, şablon dizeleri) ·
 kısa etiketlerin uzunluk sınırı (≤ 28) · tr/en uzunluk oranı. `tools/i18n-scan.mjs --check` aynı taramayı komut satırında verir.

@@ -70,7 +70,7 @@ export default {
     who: 'Siapa',
     visibility: 'Visibilitas',
     showLocation: 'Tampilkan tempat aku berada',
-    searchable: 'Izinkan orang menemukanku di pencarian',
+    searchable: 'Muncul di pencarian',
     showFrame: 'Semua orang melihat bingkaiku',
     showFrameOn: 'Semua orang kecuali yang kamu blokir.',
     showFrameOff: 'Hanya orang yang bisa melihat profilmu.',

@@ -85,3 +85,45 @@ Tutarlılık için her yeni metin bu sözlüğe uyar. Yeni terim eklenirse buray
 
 Yazım kuralları: Türkçe karakterler (ç, ğ, ı, İ, ö, ş, ü) her zaman doğru yazılır; büyük/küçük harf dönüşümü `toLocaleUpperCase('tr-TR')` ile yapılır (İ/ı sorunu).
 Tarih `09 Aralık 2026`, saat 24 saatlik (tr) / 12 saatlik AM-PM (en). Sayılar tr: `1.234,5`; en: `1,234.5`.
+
+## İspanyolca, Portekizce, Endonezce (2026-12-31)
+
+Hitap: İspanyolca **tú** (çoğulda *ustedes*; Latin Amerika'da ve İspanya'da anlaşılan tarafsız kelimeler), Portekizce **você** (Brezilya), Endonezce **kamu**. Metinler kısa tutulur: telefon ekranında İngilizceden uzun
+çıkarlar. Tırnak: es `«»`, pt ve id `“ ”`. Çevrilmez: Catpa, Okey, Pişti, Batak, Mangala, King, 51, Racing, araba ve rüzgâr adları, nitro, XP. Oyun adlarında başkasının markası kullanılmaz.
+
+| English | Español | Português (BR) | Bahasa Indonesia |
+| --- | --- | --- | --- |
+| settings | Ajustes | Configurações | Pengaturan |
+| sign in / sign out | Iniciar sesión / Cerrar sesión | Entrar / Sair da conta | Masuk / Keluar |
+| password | contraseña | senha | kata sandi |
+| save / delete / try again | Guardar / Eliminar / Inténtalo de nuevo | Salvar / Excluir / Tente de novo | Simpan / Hapus / Coba lagi |
+| room / venue | sala / lugar | sala / lugar | ruangan / tempat |
+| host / spectator / seat | anfitrión / espectador / asiento | anfitrião / espectador / lugar | tuan rumah / penonton / kursi |
+| friend request | solicitud de amistad | pedido de amizade | permintaan pertemanan |
+| community / event / post | comunidad / evento / publicación | comunidade / evento / publicação | komunitas / acara / postingan |
+| report / block / mute | denunciar / bloquear / silenciar | denunciar / bloquear / silenciar | laporkan / blokir / bisukan |
+| coins / chips / items | monedas / fichas / artículos | moedas / fichas / itens | koin / chip / barang |
+| level / streak / missions / achievements | nivel / racha / misiones / logros | nível / sequência / missões / conquistas | level / runtutan / misi / pencapaian |
+| leaderboard / place | clasificación / puesto | ranking / posição | papan peringkat / peringkat |
+| badge / title / frame | insignia / título / marco | emblema / título / moldura | lencana / gelar / bingkai |
+| game / match / round | juego / partida / ronda | jogo / partida / rodada | game / pertandingan / ronde |
+| team / rival / computer | equipo / rival / computadora | time / rival / computador | tim / lawan / komputer |
+| store / look | tienda / estilo | loja / visual | toko / tampilan |
+| emote / joystick | gesto / joystick | gesto / direcional | emote / tuas |
+| plot (map) | terreno | terreno | lahan |
+| trump / trick / bid | triunfo / baza / oferta | trunfo / vaza / lance | truf / trik / tawaran |
+| phone / link | teléfono / enlace | celular / link | ponsel / tautan |
+| Ludo / Chess / Backgammon | Ludo / Ajedrez / Backgammon | Ludo / Xadrez / Gamão | Ludo / Catur / Backgammon |
+| Battleship / Checkers / Dominoes | Batalla Naval / Damas / Dominó | Batalha Naval / Damas / Dominó | Perang Kapal / Dam / Domino |
+| Four Up (no trademark such as Conecta 4, Lig 4) | Cuatro en Línea | Quatro em Linha | Empat Sejajar |
+| Pool / Bowling / Mini Golf | Billar / Bolos / Minigolf | Bilhar / Boliche / Minigolfe | Biliar / Boling / Mini Golf |
+| Name City Animal / Draw and Guess | Nombre, Ciudad, Animal / Dibuja y Adivina | Nome, Cidade, Animal / Desenhe e Adivinhe | Nama Kota Hewan / Gambar dan Tebak |
+| Vampire Village / Bluff | Pueblo de Vampiros / Mentiroso | Vila dos Vampiros / Blefe | Desa Vampir / Bohong |
+| City Tycoon | Magnate de Ciudades | Magnata das Cidades | Raja Kota |
+| Color Storm / Forbidden Words | Tormenta de Colores / Palabras Prohibidas | Tempestade de Cores / Palavras Proibidas | Badai Warna / Kata Terlarang |
+| Air Hockey / Head Ball / Hoops | Hockey de Aire / Fútbol de Cabezas / Tiros a la Canasta | Hóquei de Ar / Futebol de Cabeça / Arremessos | Hoki Udara / Bola Kepala / Lempar Basket |
+| Blind Man's Buff / Dodgeball | Gallina Ciega / Balón Prisionero | Cabra-Cega / Queimada | Tutup Mata / Bola Lempar |
+| Traitor on Board / Dragon Pass | Traidor a Bordo / Paso del Dragón | Traidor a Bordo / Passo do Dragão | Pengkhianat di Kapal / Celah Naga |
+| Spot the Fake / Giant Ball | Encuentra al Falso / Pelota Gigante | Ache o Falso / Bola Gigante | Temukan yang Palsu / Bola Raksasa |
+| Balloon Battle / Cops and Robbers | Batalla de Globos / Policías y Ladrones | Batalha de Balões / Polícia e Ladrão | Perang Balon / Polisi dan Pencuri |
+| Wind Couriers / Word Chain | Mensajeros del Viento / Palabras Encadenadas | Entregadores do Vento / Corrente de Palavras | Kurir Angin / Sambung Kata |

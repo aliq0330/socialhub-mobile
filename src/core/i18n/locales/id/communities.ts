@@ -5,7 +5,7 @@ export default {
   communityCard: {
     members_one: '{{formatted}} anggota',
     members_other: '{{formatted}} anggota',
-    public: 'terbuka untuk semua',
+    public: 'terbuka',
     private: 'dengan persetujuan',
     inviteOnly: 'tersembunyi',
   },

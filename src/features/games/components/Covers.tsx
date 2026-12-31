@@ -87,7 +87,7 @@ export function GameCard({ gameId, title, subtitle, size = 'large', tag, onPress
           <Text
             numberOfLines={1}
             adjustsFontSizeToFit
-            minimumFontScale={0.7}
+            minimumFontScale={0.6}
             style={[
               { color: colors.onAccent, fontSize: px, lineHeight: Math.round(px * 1.3), textShadowColor: tone.edge, textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 0 },
               font && loaded ? { fontFamily: font } : { fontWeight: '800', fontSize: Math.min(px, 18) },

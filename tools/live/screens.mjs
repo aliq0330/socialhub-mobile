@@ -39,8 +39,8 @@ try {
     const p = await app.phone(user, list[0][1], { theme, language, device });
     for (const [name, at, wait = 3200] of list) {
       await p.goto(`http://localhost:18754${at}`).catch(() => undefined);
-      if (name.startsWith('p_')) await p.getByRole('button', { name: /^(Başla|Start)/ }).last().click({ timeout: 20000 }).catch((e) => console.log(name, e.message.slice(0, 60)));
-      if (name === 'room') await p.getByRole('button', { name: /^(Odayı aç|Open the room|Create room)/ }).last().click({ timeout: 20000 }).catch((e) => console.log(name, e.message.slice(0, 60)));
+      if (name.startsWith('p_')) await p.getByRole('button', { name: /^(Başla|Start|Empezar|Comenzar|Iniciar|Começar|Mulai)/ }).last().click({ timeout: 20000 }).catch((e) => console.log(name, e.message.slice(0, 60)));
+      if (name === 'room') await p.getByRole('button', { name: /^(Odayı aç|Open the room|Create room|Abrir la sala|Abrir a sala|Buka ruangan|Crear sala|Criar sala|Buat ruangan)/ }).last().click({ timeout: 20000 }).catch((e) => console.log(name, e.message.slice(0, 60)));
       await sleep(wait);
       if (process.env.TEXT) await p.evaluate((k) => { for (const e of document.querySelectorAll('div[dir],span[dir],input,textarea')) { const c = getComputedStyle(e); e.dataset.fs ??= `${parseFloat(c.fontSize)} ${parseFloat(c.lineHeight)}`; const [f, l] = e.dataset.fs.split(' ').map(Number); e.style.setProperty('font-size', `${f * k}px`, 'important'); if (l) e.style.setProperty('line-height', `${l * k}px`, 'important'); } }, Number(process.env.TEXT)).catch(() => undefined);
       await app.shot(p, `${name}-${theme}`).catch((e) => console.log(name, e.message.slice(0, 80)));

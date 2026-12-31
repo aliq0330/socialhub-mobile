@@ -70,7 +70,7 @@ export default {
     who: 'Quién',
     visibility: 'Visibilidad',
     showLocation: 'Mostrar el lugar en el que estoy',
-    searchable: 'Permitir que me encuentren en la búsqueda',
+    searchable: 'Aparecer en la búsqueda',
     showFrame: 'Todos ven mi marco',
     showFrameOn: 'Todos menos las personas que bloqueaste.',
     showFrameOff: 'Solo quienes pueden ver tu perfil.',
