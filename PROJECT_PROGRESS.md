@@ -2825,7 +2825,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Tek yerleşim:** 2D ve 3D aynı dikdörtgenlerden çizilir (`client/tableLayout.ts`); kişiler, yazılar ve tuşlar iki görünümde aynı parçalardır. Sıra değişince hiçbir şey yer değiştirmez.
 - **101 çuhası:** iki yarı, her yarı 13 sütun x 13 satır, her satırda bir per; çiftler en sağda üç sıralı kendi yerinde. Taş yeri 915 x 412 ekranda 20 x 21 (eskiden yaklaşık 14 x 15).
 - **3D:** masa, ıstaka ve taşlar kodla çizilir. Klasikte oturduğum yerden, 101'de neredeyse tam yukarıdan bakılır ve taşlar 2D'dekiyle aynı hücrelere konur. Meshy masası (`table.glb`, `table.jpg`), ıstaka dokusu ve "rakibin perlerine yakından bakma" **kaldırıldı** (git geçmişinde duruyor).
-- **Ne yapacağım belli:** sıra bendeyken sağda altın not (taş çek, aldığını kullan, n taş işle, taş at), uygun tuş altın olur; seçili taşın gidebileceği hücre yeşil yanar.
+- **Ne yapacağım belli:** sıra bendeyken sağda altın not (taş çek, aldığını kullan, n taş işle, taş at), uygun tuş altın olur; seçili taşın gidebileceği hücre yeşil yanar. **Yardımlar yalnız yardımlı masada** (sahibin sorusu üzerine denetlendi: altın "Seri Aç / Çift Aç" yardımsızda da yanıyordu, düzeltildi).
 - **"Seri Diz" düzeltildi:** hiçbir pere girmeyen taşlar artık renk ve sayıya göre sıralanıyor.
 - **Mağaza:** taş, ıstaka ve çuha görünümleri yeni masada çalışıyor; 15 mağaza fotoğrafı yeni sahnede yeniden çekildi, deneme odasında masa ekranın ortasında durur.
 - **Diller:** yeni yazılar on bir dilde; Rusça, Fransızca, Endonezce, Portekizce, Hintçe, Vietnamca ve Arapça ekranlara bakıldı, tuşlarda bölünen uzun sözcükler düzeltildi.

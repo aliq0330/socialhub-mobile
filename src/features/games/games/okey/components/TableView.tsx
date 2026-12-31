@@ -325,8 +325,8 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
       ) : null}
       {watching ? null : is101 ? (
         <>
-          <Key rect={L.actions[0] as Rect} icon="layers-outline" label={t('okey.action.openSeries')} off={!acting || byPairs} go={acting && !byPairs && (open?.points ?? 0) > 0 && (opened || (open?.points ?? 0) >= view.limit.points)} onPress={attemptSeries} />
-          <Key rect={L.actions[1] as Rect} icon="duplicate-outline" label={t('okey.action.openPairsBtn')} off={!acting || (opened && !byPairs && !tablePairs)} go={acting && (open?.pairs.length ?? 0) >= (opened ? 1 : view.limit.pairs) && (!opened || byPairs || tablePairs)} onPress={attemptPairs} />
+          <Key rect={L.actions[0] as Rect} icon="layers-outline" label={t('okey.action.openSeries')} off={!acting || byPairs} go={assisted && acting && !byPairs && (open?.points ?? 0) > 0 && (opened || (open?.points ?? 0) >= view.limit.points)} onPress={attemptSeries} />
+          <Key rect={L.actions[1] as Rect} icon="duplicate-outline" label={t('okey.action.openPairsBtn')} off={!acting || (opened && !byPairs && !tablePairs)} go={assisted && acting && (open?.pairs.length ?? 0) >= (opened ? 1 : view.limit.pairs) && (!opened || byPairs || tablePairs)} onPress={attemptPairs} />
           <Key rect={L.actions[2] as Rect} icon="arrow-undo-outline" label={t('okey.action.takeBack')} off={!acting || !(view.laid || takenInHand)} onPress={attemptTakeBack} />
           <Key rect={L.actions[3] as Rect} icon="add-outline" label={t('okey.action.addTiles')} off={!acting || !opened || byPairs || view.hand.length <= 1} go={fitting > 0} onPress={attemptAdd} />
         </>
@@ -406,7 +406,7 @@ function Round({ rect, icon, label, onPress }: { rect: Rect; icon: IconName; lab
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} style={[abs(rect), styles.round, { borderRadius: rect.w / 2 }]}><Icon name={icon} size={Math.round(rect.w * 0.52)} color={TABLE_ART.text} /></Pressable>;
 }
 
-/** A wooden button beside the rack: dimmed while it cannot be used, golden when it is the thing to do. */
+/** A wooden button beside the rack: dimmed while it cannot be used, golden when it is the thing to do (only on tables with the helper). */
 function Key({ rect, icon, label, off, go, onPress }: { rect: Rect; icon: IconName; label: string; off?: boolean; go?: boolean; onPress: () => void }) {
   const gold = go === true && off !== true;
   const ink = gold ? TABLE_ART.onGold : TABLE_ART.text;
