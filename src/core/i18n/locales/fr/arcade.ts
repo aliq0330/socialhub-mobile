@@ -631,6 +631,8 @@ export default {
       mode: 'Jeu', mode_classic: 'Okey classique', mode_e101: 'Okey 101',
       sides: 'Joueurs', sides_single: 'Chacun pour soi', sides_pairs: 'En équipes',
       fold: 'Enchérissement', fold_off: 'Sans enchérissement', fold_on: 'Enchérissement : chaque ouverture relève la limite',
+      penalty: 'Pénalités', penalty_normal: 'Normales', penalty_extra: 'En plus : chaque erreur coûte des points',
+      record: 'Record', record_off: 'Non', record_on: 'Oui : ouvrir avec 150+ points ou 7+ paires donne -101',
       assist: 'Aide aux tuiles', assist_off: 'Aucun', assist_on: 'Trie et compte',
       hands: 'Donnes', hands_1: '1 donne', hands_3: '3 donnes', hands_5: '5 donnes',
       bots: 'Ordinateur sur les chaises vides', bots_easy: 'Facile', bots_medium: 'Moyenne', bots_hard: 'Difficile',

@@ -6,9 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/core/i18n';
 import { Button, Icon, Sheet, Text, type IconName } from '@/shared/components';
 
-import { groundTile } from '../engine/view.ts';
+import { groundTile, shownScores } from '../engine/view.ts';
 import type { TableHand, TableState } from '../client/table.ts';
-import { addPlans, groupsOfRack, islekTiles, openableGroups, planAutoAdd, readyGroups, slotSpot } from '../client/rackModel.ts';
+import { addPlans, allPlans, groupsOfRack, islekTiles, openableGroups, planAutoAdd, readyGroups, slotSpot, throwCosts } from '../client/rackModel.ts';
+import { boardOf, dropTarget } from '../client/board.ts';
 import { tableLayout } from '../client/tableLayout.ts';
 import type { Rect, Rel, TableLayout } from '../client/tableLayout.ts';
 import type { TileId } from '../engine/tiles.ts';
@@ -80,7 +81,9 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   useEffect(() => {
     let text: string | null = null;
     for (const e of state.events) {
-      if (e.e === 'penalty') text = t(`okey.toast.penalty.${e.reason}` as 'okey.toast.penalty.wrong_open', { name: seats[e.seat]?.name ?? '' });
+      if (e.e === 'penalty') text = t(`okey.toast.penalty.${e.reason}` as 'okey.toast.penalty.fed', { name: seats[e.seat]?.name ?? '', points: e.points });
+      else if (e.e === 'okeyTaken') text = t('okey.toast.okeyTaken', { name: seats[e.seat]?.name ?? '' });
+      else if (e.e === 'record') text = t('okey.toast.record', { name: seats[e.seat]?.name ?? '' });
       else if (e.e === 'takeBack' && e.ground && e.seat === view.seat) text = t('okey.toast.groundBack');
     }
     if (!text) return undefined;
@@ -101,6 +104,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   }, [took]);
 
   const me = view.seat;
+  const scores = shownScores(view);
   const drawing = mine && view.phase === 'draw';
   const acting = mine && view.phase === 'act';
   const ground = groundTile(view);
@@ -118,10 +122,15 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
     if (from === 'discard' && ground === null) return;
     session.move({ t: 'draw', from });
   };
+  // a table with the helper says so before a throw that costs 101 (not while the tile from the ground still has to be used: that is refused anyway)
+  const warned = (id: TileId) => (assisted && !takenInHand ? throwCosts(view, id) : null);
   const throwTile = (id: TileId) => {
     if (!acting) return;
     setSelected(null);
-    session.move({ t: 'discard', tile: id });
+    const run = () => session.move({ t: 'discard', tile: id });
+    const cost = warned(id);
+    if (cost) setConfirm({ title: t(cost === 'okey' ? 'okey.confirm.okeyTitle' : 'okey.confirm.islekTitle'), body: t(cost === 'okey' ? 'okey.confirm.okeyBody' : 'okey.confirm.islekBody'), go: t('okey.confirm.throwGo'), run });
+    else run();
   };
   const say = (text: string) => { setBanner(text); setTimeout(() => setBanner((b) => (b === text ? null : b)), 3200); };
   // ---- 101 actions ----
@@ -148,10 +157,13 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   const attemptTakeBack = () => {
     if (!acting) return;
     if (view.laid) { setConfirm({ title: t('okey.confirm.takeBackTitle'), body: t('okey.confirm.takeBackBody'), go: t('okey.confirm.takeBackGo'), run: () => session.move({ t: 'takeBack' }) }); return; }
-    if (takenInHand) session.move({ t: 'takeBack' });
+    if (!takenInHand) return;
+    const run = () => session.move({ t: 'takeBack' });
+    if (view.config.strict) setConfirm({ title: t('okey.action.putBack'), body: t('okey.confirm.putBackBody'), go: t('okey.confirm.putBackGo'), run });
+    else run();
   };
   const attemptAdd = () => {
-    if (!acting || !opened || byPairs) return;
+    if (!acting || !opened) return;
     const plan = planAutoAdd(view);
     if (plan.length === 0) { say(t('okey.toast.nothingToAdd')); return; }
     for (const a of plan) session.move(a);
@@ -159,12 +171,35 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   };
 
   const islek = acting ? islekTiles(view) : undefined;
-  const canAdd = acting && selected !== null && opened && !byPairs && is101;
-  // where the selected tile fits (assisted tables only): the empty cell at the end of each meld it can join
-  const aims = useMemo(() => (canAdd && view.config.assisted && selected !== null ? addPlans(view, selected) : []), [canAdd, view, selected]);
-  const addTo = (meld: number) => { if (selected !== null) { session.move({ t: 'add', tile: selected, meld }); setSelected(null); } };
+  const canAdd = acting && selected !== null && opened && is101;
+  // Where tiles fit glows on assisted tables: of the one under the finger or the chosen one, else of all of mine.
+  const [carried, setCarried] = useState<{ tile: TileId; over: number | null } | null>(null);
+  const mayAdd = acting && opened && is101;
+  const inHand = carried?.tile ?? selected;
+  const aims = useMemo(() => (!mayAdd || !view.config.assisted ? [] : inHand === null ? allPlans(view) : addPlans(view, inHand)), [mayAdd, view, inHand]);
+  const addTo = (meld: number, tile: TileId | null = selected) => { if (tile !== null) { session.move({ t: 'add', tile, meld }); setSelected(null); } };
+  const onPlace = (meld: number, tile?: TileId) => { if (selected === null) setSelected(tile ?? null); else addTo(meld); };
+  const plansOf = (tile: TileId) => boardOf(view.melds, L.grid as NonNullable<typeof L.grid>, addPlans(view, tile));
+  /** The place on the cloth under a carried tile, for whoever may add. `p` from the rack's corner. */
+  const target = (tile: TileId, p: { x: number; y: number }) => (mayAdd && L.grid ? dropTarget(plansOf(tile), { x: L.rack.x + p.x, y: L.rack.y + p.y }) : null);
+  const onCarry = (tile: TileId, p: { x: number; y: number } | null) => {
+    const to = p && assisted ? target(tile, p) : null;
+    const over = to?.fits ? to.id : null;
+    setCarried((was) => (p === null ? null : was?.tile === tile && was.over === over ? was : { tile, over }));
+  };
+  const overTable = (tile: TileId, p: { x: number; y: number }) => {
+    const to = target(tile, p);
+    // on a group: it is laid there. A tile that fits nowhere is simply thrown; the helper does not let a wrong try happen by accident.
+    const nowhere = addPlans(view, tile).length === 0;
+    // a wrong try on a table without the helper is judged as one, and the tile goes home at once
+    if (to && !nowhere && !to.fits && !assisted) { addTo(to.id, tile); return 'home' as const; }
+    if (to?.fits) return { middle: { x: to.rect.x + to.rect.w / 2 - L.rack.x, y: to.rect.y + to.rect.h / 2 - L.rack.y }, put: () => addTo(to.id, tile) };
+    if (to && !nowhere) { say(t('okey.err.cannot_add')); return 'home' as const; }
+    if (warned(tile)) { throwTile(tile); return 'home' as const; }
+    return null;
+  };
   const playing = view.status === 'playing';
-  const fitting = acting && opened && !byPairs && assisted ? planAutoAdd(view).length : 0;
+  const fitting = acting && opened && assisted ? planAutoAdd(view).length : 0;
   const hint = !playing ? t('okey.table.handOver')
     : !mine ? t('okey.table.waiting', { name: seats[view.turn]?.name ?? '' })
     : !is101 ? (drawing ? t('okey.table.hintDraw') : t('okey.table.hintThrow'))
@@ -173,10 +208,12 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
     : fitting > 0 ? t('okey.table.turnAdd', { n: fitting })
     : t('okey.table.turnThrow');
   const helper = assisted && !watching;
+  // two places for what this table plays by: what is out of the ordinary comes first (all of it stands on the score card)
+  const special = [...(view.config.fold ? [{ key: 'fold', text: t('okey.badge.fold') }] : []), ...(view.config.strict ? [{ key: 'strict', text: t('okey.badge.strict') }] : []), ...(view.config.record ? [{ key: 'record', text: t('okey.badge.record') }] : [])];
+  const rulePlates = [...special.slice(0, 2), { key: 'assist', text: t(assisted ? 'okey.badge.assisted' : 'okey.badge.plain') }, { key: 'nofold', text: t('okey.badge.nofold') }].slice(0, 2).sort((a, b) => (a.key === 'assist' ? -1 : b.key === 'assist' ? 1 : 0));
   const ruleTexts = [
     { key: 'team', text: t(view.config.team ? 'okey.badge.team' : 'okey.badge.single') },
-    { key: 'assist', text: t(assisted ? 'okey.badge.assisted' : 'okey.badge.plain') },
-    { key: 'fold', text: t(view.config.fold ? 'okey.badge.fold' : 'okey.badge.nofold') },
+    ...rulePlates,
     { key: 'hand', text: t('okey.badge.hand', { no: view.handNo, total: view.config.hands }) },
   ];
   const ready = !watching && assisted ? readyGroups(rack, view.okey) : [];
@@ -220,13 +257,13 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
         const active = view.turn === seat && playing;
         const tint = MELD_OWNER[seat] ?? MELD_OWNER[0] as string;
         if (!L.names) return (
-          <Person key={`p${rel}`} seat={seats[seat]} place={L.people[rel]} score={view.scores[seat] ?? 0} tiles={rel === 0 && !watching ? null : (view.counts[seat] ?? 0)}
+          <Person key={`p${rel}`} seat={seats[seat]} place={L.people[rel]} score={scores[seat] ?? 0} tiles={rel === 0 && !watching ? null : (view.counts[seat] ?? 0)}
             active={active} clock={view.turn === seat ? clockFrac : null} bubble={bubble}
             side={rel === 2 ? 'below' : rel === 1 ? 'left' : 'right'} onPress={() => onSeat(seat)} />
         );
         return (
           <Fragment key={`p${rel}`}>
-            {L.turn ? null : <NameBar seat={seats[seat]} rel={rel} rect={L.names[rel]} score={view.scores[seat] ?? 0} active={active} clock={active ? clockFrac : null}
+            {L.turn ? null : <NameBar seat={seats[seat]} rel={rel} rect={L.names[rel]} score={scores[seat] ?? 0} active={active} clock={active ? clockFrac : null}
               opened={view.opened[seat] === true} with={state.openings[seat] ?? null} tint={tint} onPress={() => onSeat(seat)} />}
             {bubble ? <NameBubble rect={L.names[rel]} rel={rel} text={bubble} /> : null}
           </Fragment>
@@ -279,8 +316,8 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
         <>
           <TileKey rect={L.actions[0] as Rect} tiles="123" label={t('okey.action.openSeries')} off={!acting || byPairs} go={assisted && acting && !byPairs && (open?.points ?? 0) > 0 && (opened || (open?.points ?? 0) >= view.limit.points)} onPress={attemptSeries} />
           <TileKey rect={L.actions[1] as Rect} tiles="55" label={t('okey.action.openPairsBtn')} off={!acting || (opened && !byPairs && !tablePairs)} go={assisted && acting && (open?.pairs.length ?? 0) >= (opened ? 1 : view.limit.pairs) && (!opened || byPairs || tablePairs)} onPress={attemptPairs} />
-          <TileKey rect={L.actions[2] as Rect} label={t('okey.action.takeBack')} off={!acting || !(view.laid || takenInHand)} onPress={attemptTakeBack} />
-          <TileKey rect={L.actions[3] as Rect} label={t('okey.action.addTiles')} off={!acting || !opened || byPairs || view.hand.length <= 1} go={fitting > 0} onPress={attemptAdd} />
+          <TileKey rect={L.actions[2] as Rect} label={t(takenInHand && !view.laid ? 'okey.action.putBack' : 'okey.action.takeBack')} off={!acting || !(view.laid || takenInHand)} onPress={attemptTakeBack} />
+          <TileKey rect={L.actions[3] as Rect} label={t('okey.action.addTiles')} off={!acting || !opened || view.hand.length <= 1} go={fitting > 0} onPress={attemptAdd} />
         </>
       ) : null) : (
         <>
@@ -293,10 +330,10 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
       <View style={abs(L.rack)}>
         <RackView rack={rack} okey={view.okey} metrics={L.metrics} below={height - L.rack.y - L.rack.h} selected={selected} islek={islek} canThrow={acting}
           throwAt={{ x: L.discard[0].x + L.discard[0].w / 2 - L.rack.x - L.metrics.tileW / 2, y: L.discard[0].y + L.discard[0].h / 2 - L.rack.y - L.metrics.tileH / 2 }}
-          onSelect={setSelected} onRack={(next) => session.setRack(next)} onThrow={throwTile} onBlocked={() => undefined} />
+          onSelect={setSelected} onRack={(next) => session.setRack(next)} onThrow={throwTile} over={overTable} onCarry={mayAdd ? onCarry : undefined} onBlocked={() => undefined} />
       </View>
       {ready.map((g) => <ReadyLine key={g.slot} {...readyEnds(L, g.slot, g.len)} />)}
-      {canAdd && L.grid ? <MeldTargets melds={view.melds} grid={L.grid} aims={aims} onAdd={addTo} /> : null}
+      {mayAdd && L.grid ? <MeldTargets melds={view.melds} grid={L.grid} aims={aims} any={canAdd} over={carried?.over ?? null} onAdd={onPlace} /> : null}
 
       {!state.connected ? <View pointerEvents="none" style={[styles.offline, { left: L.menu.x + L.menu.w - 12, top: L.menu.y + L.menu.h - 12 }]}><Icon name="cloud-offline-outline" size={13} color={TABLE_ART.hurry} /></View> : null}
 

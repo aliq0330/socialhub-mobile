@@ -2857,7 +2857,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **DOĞRULANMADI:** telefon, gerçek çentik, Safari, gerçek kişilerle masa.
 
 ## 10iy. Okey'in 3D masası kaldırıldı (2026-12-31, dal `claude/tender-lovelace-fu7614`, sahibin isteği: "3d ile 2d birebir aynı olmuş 3d yi kaldır ozaman", kararı: "1 ve 2 evet yap merge ey")
-**Durum: REVIEW** — `CODE_COMPLETE`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**. Bölüm 10ca'nın (3D masa) ve 10iv'deki 3D kısmın yerine geçer.
+**Durum: MERGED** (PR #293, `d58b7233`, 2026-12-31; CI, Web, Deploy yeşil) — `CODE_COMPLETE`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**. Bölüm 10ca'nın (3D masa) ve 10iv'deki 3D kısmın yerine geçer.
 - **Kalkanlar:** `render3d/`, `Table3D`, `Rack3DTouch`, `tableViewPref`, masa menüsündeki ve ayarlardaki 2D/3D seçimi, 3D sahnenin iki resmi, mağazanın o sahnede çekilmiş üç fotoğraf sayfası, on bir dildeki metinleri. Eskiden 3D seçmiş telefon doğrudan düz masayı açar.
 - **Yerine gelenler:** mağazada ürünler kendi renklerinden çizilir (`previewsArena.tsx`); deneme odasında gerçek masanın parçaları görünür (`components/OkeyDisplay.tsx`): büyük taşlar, ıstaka, örtü.
 - **Ayarlar:** Okey artık 3D sahnesi olmayan oyunların ayarlarını gösterir (kalite, kare hızı, hareketi azalt); çözünürlük kalktı.
@@ -2866,7 +2866,25 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Ekranda bakıldı (web):** klasik ve 101 (telefonda 3D kayıtlıyken), menü, ayarlar, mağaza, deneme odası (taş, ıstaka, çuha; dik ve yan, 360x640 da).
 - **DOĞRULANMADI:** telefon.
 
+## 10iz. 101 Okey gerçek kurallarıyla, işlek yerler ve taşı elle yerine bırakma (2026-12-31, dal `claude/tender-lovelace-fu7614`, sahibin isteği: "gerçek 101 okeyin bütün kurallarını araştır … a dan z ye", onayı: "Tamam çoğu dogru … Bu şekilde yap"; eki: "elimde islek varsa direk tiklamadanda islek yerler gözüksün")
+**Durum: REVIEW** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**. Kuralların tamamı: `docs/OKEY.md`.
+- **Taşlar şekil değiştirmez:** okey masada kendi sayısıyla (altın), sahte okey hep yıldız.
+- **Yeni kurallar:** çiftle açan da işler; bir uca turda en fazla iki taş; masadaki okey gerçek taşıyla alınır (sahibine 101, eşe ceza yok); işlek taş ya da okey atmak 101; Geri Bırak; bitiş çarpanı en fazla 4; çiftle açanın eli iki kat; eşlide ortak da aynı eksiyi yazar; katlamalı eşlide yalnız rakibin açışı geçilir.
+- **Odaya iki seçenek:** Ekstra cezalı, Rekorlu (ikisi de kapalı başlar). Hızlı eşleşme 1 el (`20270326000000_okey_rules.sql`).
+- **İşlek yerler:** yardımlıda, açtıktan sonra hiç dokunmadan yeşil; taş iki yere uyuyorsa parmak nereye bırakırsa oraya işlenir; okey ya da işlek taş atılırken sorulur.
+- **Test:** `tsc` temiz; `npm test` (dört parça) 4008 geçti, 0 kaldı; `i18n:check` 94 geçti; ESLint (Okey) 0 hata; yerel Postgres: `okey_rules` 11, `okey_rooms` 44, `quick_halls` 96 geçti.
+- **Ekranda bakıldı (web, bilgisayar):** siyah 9'u iki yerden birine ayrı ayrı bırakma, okeyi alma, boşa bırakma, yanlış pere bırakma (yardımlı ve yardımsız); eşli, ekstra cezalı; Arapça.
+- **Bilinenler:** ekstra cezalıda atılan işlek taşı sıradaki kullanırsa iki ceza üst üste gelir (101 + sayı x 10). Bir ellik maçın coin'i süreye bağlı olduğundan az olabilir.
+- **Görülen, düzeltilmeyen (eski hata):** salonu olmayan oyunlarda (Okey, Batak, Ludo...) hızlı eşleşme 4 kişi toplanmadan oda açmıyor: `_game_try_match` içinde `least(null, 4)` 4 veriyor, niyet 2 idi (`20270316000000_quick_halls.sql`). Sahibin kararı gerekir.
+- **DOĞRULANMADI:** telefon, gerçek kişilerle masa, canlı veritabanı.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-31 (yüz seksen dördüncü kayıt)
+- **Görev:** 101 Okey gerçek kurallarıyla, işlek yerler ve elle bırakma (bölüm 10iz); PR #293 birleştirildi.
+- **Önemli dosyalar:** `src/features/games/games/okey/engine/{e101,melds,game,view}.ts`, `client/{board,rackModel}.ts`, `components/TableView.tsx`, `supabase/migrations/20270326000000_okey_rules.sql`, `docs/OKEY.md`
+- **Son durum:** PR açıldı; sahibin sözü: "hep birlikte en son bu da merge olsun".
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz seksen üçüncü kayıt)
 - **Görev:** Okey'in 3D masası kaldırıldı (bölüm 10iy); PR #292 birleştirildi.
 - **Önemli dosyalar:** `src/features/games/games/okey/components/{TableView,OkeyDisplay,OkeyTable}.tsx`, `src/features/games/shop/fitting/stages.tsx`, `docs/OKEY-TABLE.md`

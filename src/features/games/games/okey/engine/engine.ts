@@ -65,7 +65,7 @@ export const isCpu = (id: string): boolean => id.startsWith('cpu:');
 const auto = (s: State, id: string): boolean => isCpu(id) || s.gone.includes(id) || s.asleep.includes(id);
 const levelOf = (s: State, id: string): OkeyBotLevel => (isCpu(id) ? s.bots : 'medium');
 const copy = (g: OkeyGame): OkeyGame => JSON.parse(JSON.stringify(g)) as OkeyGame;
-const TOLD: ReadonlySet<PublicEvent['e']> = new Set<PublicEvent['e']>(['penalty', 'takeBack']);
+const TOLD: ReadonlySet<PublicEvent['e']> = new Set<PublicEvent['e']>(['penalty', 'takeBack', 'record', 'okeyTaken']);
 
 /** Points for the ranking, more is better: in 101 the penalty points count against you, and partners have one score. */
 function scoresOf(s: State): Record<string, number> {
@@ -148,6 +148,7 @@ export const okeyEngine: RefereeGame<State> = {
     const seats = players.length === 2 ? [players[0]!, cpus[0]!, players[1]!, cpus[1]!] : [...players, ...cpus];
     const config = makeConfig(settings.mode === 'e101' ? 'e101' : 'classic', {
       team: settings.sides === 'pairs', fold: settings.fold === 'on', assisted: settings.assist === 'on', hands: Number(settings.hands) || 3,
+      strict: settings.penalty === 'extra', record: settings.record === 'on',
     });
     const game = newGame(config, ctx.rand, Math.floor(ctx.rand() * 4) as Seat);
     const bots = settings.bots === 'easy' || settings.bots === 'hard' ? settings.bots : 'medium';

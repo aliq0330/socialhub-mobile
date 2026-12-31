@@ -2760,7 +2760,13 @@ var OPEN_PAIRS = 5;
 var UNOPENED_PENALTY = 202;
 var DEAL_101 = 22;
 var WRONG_MOVE_PENALTY = 101;
+var MAX_MULTIPLIER = 4;
+var ADDS_PER_END = 2;
+var RECORD_POINTS = 150;
+var RECORD_PAIRS = 7;
+var FED_TIMES = 10;
 var TURN_MS = 6e4;
+var teamOf = (seat) => seat % 2;
 var partnerOf = (seat) => (seat + 2) % 4;
 var nextSeat = (seat) => (seat + 1) % 4;
 var prevSeat = (seat) => (seat + 3) % 4;
@@ -2773,7 +2779,15 @@ function configError(c) {
   return null;
 }
 function makeConfig(mode, opts = {}) {
-  return { mode, team: opts.team ?? false, fold: mode === "e101" ? opts.fold ?? false : false, assisted: opts.assisted ?? false, hands: opts.hands ?? DEFAULT_HANDS };
+  return {
+    mode,
+    team: opts.team ?? false,
+    fold: mode === "e101" ? opts.fold ?? false : false,
+    assisted: opts.assisted ?? false,
+    hands: opts.hands ?? DEFAULT_HANDS,
+    ...mode === "e101" && opts.strict ? { strict: true } : {},
+    ...mode === "e101" && opts.record ? { record: true } : {}
+  };
 }
 
 // src/features/games/games/okey/engine/tiles.ts
@@ -2944,22 +2958,143 @@ function runEnds(m, top = 14) {
   const high = endPos < top && len < MAX_RUN ? { color: m.color, value: posValue(endPos + 1) } : null;
   return { low, high };
 }
-function extendMeld(m, id, okey) {
+function extendMeld(m, id, okey, full = {}) {
   if (m.kind === "pair") return null;
   const wild = isWild(id, okey);
   const f = faceOf(id, okey);
   if (m.kind === "set") {
     if (m.tiles.length >= 4) return null;
-    const free = COLOR_IDS.filter((c) => !m.tiles.some((t) => t.color === c));
-    if (wild) return { kind: "set", value: m.value, tiles: [...m.tiles, slotOf(id, { color: free[0], value: m.value }, okey)].sort((a, b) => a.color - b.color) };
-    if (!f || f.value !== m.value || !free.includes(f.color)) return null;
-    return { kind: "set", value: m.value, tiles: [...m.tiles, slotOf(id, f, okey)].sort((a, b) => a.color - b.color) };
+    if (!wild && f?.value !== m.value) return null;
+    return readSet([...m.tiles.map((t) => t.id), id], okey);
   }
   const { low, high } = runEnds(m, maxPosition(okey));
   const fits5 = (want) => !!want && (wild || !!f && f.color === want.color && f.value === want.value);
-  if (fits5(high)) return { kind: "run", color: m.color, start: m.start, tiles: [...m.tiles, slotOf(id, high, okey)] };
-  if (fits5(low)) return { kind: "run", color: m.color, start: m.start - 1, tiles: [slotOf(id, low, okey), ...m.tiles] };
+  if (!full.high && fits5(high)) return { kind: "run", color: m.color, start: m.start, tiles: [...m.tiles, slotOf(id, high, okey)] };
+  if (!full.low && fits5(low)) return { kind: "run", color: m.color, start: m.start - 1, tiles: [slotOf(id, low, okey), ...m.tiles] };
   return null;
+}
+function swapOkey(m, id, okey) {
+  const f = faceOf(id, okey);
+  if (!f) return null;
+  const wilds = m.tiles.filter((t) => t.wild);
+  if (m.kind !== "run" && wilds.length !== 1) return null;
+  if (m.kind === "set" && m.tiles.length < 4) return null;
+  const at = m.tiles.findIndex((t) => t.wild && t.color === f.color && t.value === f.value);
+  if (at < 0) return null;
+  const out2 = m.tiles[at].id;
+  return { next: { ...m, tiles: m.tiles.map((t, i) => i === at ? slotOf(id, f, okey) : t) }, okey: out2 };
+}
+
+// src/features/games/games/okey/engine/e101.ts
+var WINNER_BONUS = 101;
+function newLimits() {
+  return { points: OPEN_POINTS, pairs: OPEN_PAIRS };
+}
+var limitFor = (hs, seat) => hs.teamLimits?.[teamOf(seat)] ?? hs.limit;
+function uniqueInHand(hs, seat, ids) {
+  const hand = hs.hands[seat];
+  const seen = /* @__PURE__ */ new Set();
+  for (const id of ids) {
+    if (seen.has(id)) return "duplicate_tile";
+    seen.add(id);
+    if (!hand.includes(id)) return "tile_not_in_hand";
+  }
+  return null;
+}
+function planOpen(hs, config, seat, groups) {
+  if (hs.openedByPairs[seat]) return "already_opened_by_pairs";
+  if (groups.length === 0) return "bad_action";
+  const all = groups.flat();
+  const bad = uniqueInHand(hs, seat, all);
+  if (bad) return bad;
+  const melds = [];
+  for (const g of groups) {
+    const m = readMeld(g, hs.okey);
+    if (!m) return "invalid_group";
+    melds.push(m);
+  }
+  const total = melds.reduce((s, m) => s + meldPoints(m), 0);
+  const first = !hs.opened[seat];
+  if (first) {
+    if (total < limitFor(hs, seat).points) return "below_limit";
+    if (hs.fromGround !== null && !all.includes(hs.fromGround)) return "must_open_with_taken_tile";
+  }
+  if (hs.hands[seat].length - all.length < 1) return "keep_one_tile";
+  void config;
+  return { melds, total, pairs: false, first };
+}
+function planOpenPairs(hs, config, seat, pairs) {
+  if (hs.opened[seat] && !hs.openedByPairs[seat] && !hs.melds.some((m) => m.meld.kind === "pair")) return "bad_action";
+  if (pairs.length === 0) return "bad_action";
+  const all = pairs.flat();
+  const bad = uniqueInHand(hs, seat, all);
+  if (bad) return bad;
+  const melds = [];
+  for (const p of pairs) {
+    const m = readPair(p, hs.okey);
+    if (!m) return "invalid_group";
+    melds.push(m);
+  }
+  const first = !hs.opened[seat];
+  if (first) {
+    if (melds.length < limitFor(hs, seat).pairs) return "pairs_below_limit";
+    if (hs.fromGround !== null && !all.includes(hs.fromGround)) return "must_open_with_taken_tile";
+  }
+  if (hs.hands[seat].length - all.length < 1) return "keep_one_tile";
+  void config;
+  return { melds, total: melds.length, pairs: true, first };
+}
+function applyOpen(hs, config, seat, plan3, ids) {
+  const hand = hs.hands[seat];
+  for (const id of ids) hand.splice(hand.indexOf(id), 1);
+  const placed = plan3.melds.map((meld) => ({ id: hs.nextMeldId++, owner: seat, meld }));
+  hs.melds.push(...placed);
+  if (plan3.first) {
+    hs.opened[seat] = true;
+    hs.openedByPairs[seat] = plan3.pairs;
+    if (config.fold) {
+      if (config.team) hs.teamLimits ??= [{ ...hs.limit }, { ...hs.limit }];
+      const rise = config.team ? limitFor(hs, seat + 1) : hs.limit;
+      if (plan3.pairs) rise.pairs = Math.max(rise.pairs, plan3.total + 1);
+      else rise.points = Math.max(rise.points, plan3.total + 1);
+    }
+  }
+  return placed;
+}
+var endKey = (meld, end) => `${meld}:${end}`;
+function growMeld(m, tile, okey, ends = {}) {
+  const isFull = (e) => (ends[endKey(m.id, e)] ?? 0) >= ADDS_PER_END;
+  const next6 = extendMeld(m.meld, tile, okey, { low: isFull("low"), high: isFull("high") });
+  if (!next6) return null;
+  return { next: next6, end: next6.kind !== "run" || m.meld.kind !== "run" ? null : next6.start < m.meld.start ? "low" : "high" };
+}
+var isIslek = (melds, tile, okey, ends = {}) => !isWild(tile, okey) && melds.some((m) => growMeld(m, tile, okey, ends) !== null);
+function planAdd(hs, seat, tile, meldId) {
+  if (!hs.opened[seat]) return "not_opened";
+  const hand = hs.hands[seat];
+  if (!hand.includes(tile)) return "tile_not_in_hand";
+  const index2 = hs.melds.findIndex((m2) => m2.id === meldId);
+  if (index2 < 0) return "cannot_add";
+  const m = hs.melds[index2];
+  const grown = growMeld(m, tile, hs.okey, hs.ends);
+  if (grown) return hand.length < 2 ? "keep_one_tile" : { index: index2, ...grown, okey: null };
+  const swap = swapOkey(m.meld, tile, hs.okey);
+  if (swap) return { index: index2, next: swap.next, end: null, okey: swap.okey };
+  return extendMeld(m.meld, tile, hs.okey) ? "two_per_end" : "cannot_add";
+}
+function penalties101(config, hs, finisher, thrown, elden = false) {
+  const pairs = finisher !== null && hs.openedByPairs[finisher];
+  const okeyThrow = thrown !== null && isWild(thrown, hs.okey);
+  const multiplier = finisher === null ? 1 : Math.min(MAX_MULTIPLIER, (okeyThrow ? 2 : 1) * (pairs ? 2 : 1) * (elden ? 2 : 1));
+  const deltas = [0, 1, 2, 3].map((s) => {
+    const extra = hs.extra[s] ?? 0;
+    if (finisher !== null && (s === finisher || config.team && s === partnerOf(finisher))) return extra - WINNER_BONUS * multiplier;
+    if (!hs.opened[s]) return extra + UNOPENED_PENALTY * multiplier;
+    const hand = hs.hands[s];
+    const okeys = hand.filter((id) => isWild(id, hs.okey)).length;
+    return extra + hand.reduce((sum, id) => sum + leftoverPoints(id, hs.okey), 0) * multiplier * (hs.openedByPairs[s] ? 2 : 1) + okeys * WRONG_MOVE_PENALTY;
+  });
+  return { multiplier, deltas };
 }
 
 // src/features/games/games/okey/engine/solver.ts
@@ -3156,7 +3291,8 @@ function viewFor(g, seat) {
     starter: hs.starter,
     opened: hs.opened.slice(),
     openedByPairs: hs.openedByPairs.slice(),
-    limit: { ...hs.limit },
+    limit: { ...limitFor(hs, seat) },
+    ends: { ...hs.ends },
     extra: hs.extra.slice(),
     laid: hs.undo !== null,
     fromGround: hs.turn === seat ? hs.fromGround : null,
@@ -3262,6 +3398,7 @@ function chooseDiscard(v, hand, level, rng, forbid) {
     const rest2 = hand.filter((_, j) => j !== i);
     let s = evaluate2(rest2, v.okey, level, unseen, v.config.mode).score;
     if (isWild(id, v.okey)) s -= 6;
+    if (v.config.mode === "e101" && hand.length > 1 && (isWild(id, v.okey) || isIslek(v.melds, id, v.okey, v.ends))) s -= 60;
     if (level === "hard") s -= danger(v, id);
     if (level === "easy") s += (rng() - 0.5) * 14;
     scored.push({ id, s });
@@ -3295,15 +3432,11 @@ function wantsGround(v, level, rng) {
   const withTop = [...v.hand, top];
   if (v.config.mode === "classic" && findFinish(withTop, v.okey).length > 0) return true;
   if (v.config.mode === "e101" && !v.opened[v.seat]) {
-    const pack = bestPacking(withTop.length, candidates(withTop, v.okey), "points");
-    const inUse = pack.melds.some((c) => c.ids.includes(top));
-    if (pack.points >= v.limit.points && inUse && withTop.length - pack.covered >= 1) return true;
-    const pr = bestPairs(withTop, v.okey);
-    return pr.pairs.length >= v.limit.pairs && pr.pairs.some((p) => p.includes(top)) && withTop.length - pr.pairs.length * 2 >= 1;
+    return openPlanFor({ ...v, hand: withTop, fromGround: top }) !== null;
   }
   if (v.config.mode === "e101" && v.opened[v.seat]) {
-    if (v.openedByPairs[v.seat]) return v.hand.some((h) => readPair([h, top], v.okey) !== null) && v.hand.length >= 2;
-    if (!v.melds.some((m) => m.meld.kind !== "pair" && extendMeld(m.meld, top, v.okey))) return false;
+    if (v.openedByPairs[v.seat] && v.hand.length >= 2 && v.hand.some((h) => readPair([h, top], v.okey) !== null)) return true;
+    if (!v.melds.some((m) => extendMeld(m.meld, top, v.okey))) return false;
   }
   if (level === "easy") return rng() < 0.25 && evaluate2(withTop, v.okey, level, null, v.config.mode).covered > base.covered;
   let bestAfter = -Infinity;
@@ -3372,29 +3505,30 @@ function botAction(v, level, rng) {
   }
   if (!v.opened[v.seat]) {
     const taken = v.fromGround !== null && hand.includes(v.fromGround);
-    if (level === "easy" && rng() < 0.15) return taken ? { t: "takeBack" } : { t: "discard", tile: chooseDiscard(v, hand, level, rng, v.fromGround) };
+    if (level === "easy" && !(taken && v.config.strict) && rng() < 0.15) return taken ? { t: "takeBack" } : { t: "discard", tile: chooseDiscard(v, hand, level, rng, v.fromGround) };
     const plan3 = openPlanFor(v);
     if (plan3) return plan3;
     return taken ? { t: "takeBack" } : { t: "discard", tile: chooseDiscard(v, hand, level, rng, v.fromGround) };
   }
   if (v.fromGround !== null && hand.includes(v.fromGround)) {
     const g = v.fromGround;
-    if (!v.openedByPairs[v.seat]) {
-      for (const m of v.melds) if (m.meld.kind !== "pair" && hand.length >= 2 && extendMeld(m.meld, g, v.okey)) return { t: "add", tile: g, meld: m.id };
-    } else {
+    if (v.openedByPairs[v.seat]) {
       for (const h of hand) if (h !== g && hand.length >= 3 && readPair([h, g], v.okey)) return { t: "openPairs", pairs: [[h, g]] };
     }
+    for (const m of v.melds) if (hand.length >= 2 && growMeld(m, g, v.okey, v.ends)) return { t: "add", tile: g, meld: m.id };
     return { t: "takeBack" };
   }
+  if (level !== "easy") {
+    for (const id of hand) for (const m of v.melds) if (!growMeld(m, id, v.okey, v.ends) && swapOkey(m.meld, id, v.okey)) return { t: "add", tile: id, meld: m.id };
+  }
+  const adding = () => {
+    for (const id of hand) for (const m of v.melds) if ((level === "hard" || !isWild(id, v.okey)) && growMeld(m, id, v.okey, v.ends)) return { t: "add", tile: id, meld: m.id };
+    return null;
+  };
   if (!v.openedByPairs[v.seat]) {
     if (hand.length >= 2 && (level !== "easy" || rng() < 0.6)) {
-      for (const id of hand) {
-        for (const m of v.melds) {
-          if (m.meld.kind === "pair") continue;
-          if (isWild(id, v.okey) && level !== "hard") continue;
-          if (extendMeld(m.meld, id, v.okey)) return { t: "add", tile: id, meld: m.id };
-        }
-      }
+      const add = adding();
+      if (add) return add;
       if (hand.length >= 4) {
         const pk = bestPacking(hand.length, candidates(hand, v.okey), "covered");
         const room = pk.melds.filter((c) => !c.ids.some((id) => isWild(id, v.okey)));
@@ -3402,9 +3536,11 @@ function botAction(v, level, rng) {
         if (room.length > 0 && hand.length - used3 >= 1) return { t: "open", groups: room.map((c) => c.ids) };
       }
     }
-  } else if (hand.length >= 3) {
-    const pr = bestPairs(hand, v.okey);
-    if (pr.pairs.length > 0 && hand.length - 2 >= 1) return { t: "openPairs", pairs: [pr.pairs[0]] };
+  } else if (hand.length >= 2) {
+    const pair = hand.length >= 3 ? bestPairs(hand, v.okey).pairs[0] : void 0;
+    if (pair) return { t: "openPairs", pairs: [pair] };
+    const add = level !== "easy" || rng() < 0.6 ? adding() : null;
+    if (add) return add;
   }
   return { t: "discard", tile: chooseDiscard(v, hand, level, rng, v.fromGround) };
 }
@@ -3486,114 +3622,6 @@ function classicDeltas(config, finisher, multiplier) {
   return d;
 }
 
-// src/features/games/games/okey/engine/e101.ts
-var WINNER_BONUS = 101;
-function newLimits() {
-  return { points: OPEN_POINTS, pairs: OPEN_PAIRS };
-}
-function uniqueInHand(hs, seat, ids) {
-  const hand = hs.hands[seat];
-  const seen = /* @__PURE__ */ new Set();
-  for (const id of ids) {
-    if (seen.has(id)) return "duplicate_tile";
-    seen.add(id);
-    if (!hand.includes(id)) return "tile_not_in_hand";
-  }
-  return null;
-}
-function planOpen(hs, config, seat, groups) {
-  if (hs.openedByPairs[seat]) return "already_opened_by_pairs";
-  if (groups.length === 0) return "bad_action";
-  const all = groups.flat();
-  const bad = uniqueInHand(hs, seat, all);
-  if (bad) return bad;
-  const melds = [];
-  for (const g of groups) {
-    const m = readMeld(g, hs.okey);
-    if (!m) return "invalid_group";
-    melds.push(m);
-  }
-  const total = melds.reduce((s, m) => s + meldPoints(m), 0);
-  const first = !hs.opened[seat];
-  if (first) {
-    if (total < hs.limit.points) return "below_limit";
-    if (hs.fromGround !== null && !all.includes(hs.fromGround)) return "must_open_with_taken_tile";
-  }
-  if (hs.hands[seat].length - all.length < 1) return "keep_one_tile";
-  void config;
-  return { melds, total, pairs: false, first };
-}
-function planOpenPairs(hs, config, seat, pairs) {
-  if (hs.opened[seat] && !hs.openedByPairs[seat] && !hs.melds.some((m) => m.meld.kind === "pair")) return "bad_action";
-  if (pairs.length === 0) return "bad_action";
-  const all = pairs.flat();
-  const bad = uniqueInHand(hs, seat, all);
-  if (bad) return bad;
-  const melds = [];
-  for (const p of pairs) {
-    const m = readPair(p, hs.okey);
-    if (!m) return "invalid_group";
-    melds.push(m);
-  }
-  const first = !hs.opened[seat];
-  if (first) {
-    if (melds.length < hs.limit.pairs) return "pairs_below_limit";
-    if (hs.fromGround !== null && !all.includes(hs.fromGround)) return "must_open_with_taken_tile";
-  }
-  if (hs.hands[seat].length - all.length < 1) return "keep_one_tile";
-  void config;
-  return { melds, total: melds.length, pairs: true, first };
-}
-function applyOpen(hs, config, seat, plan3, ids) {
-  const hand = hs.hands[seat];
-  for (const id of ids) hand.splice(hand.indexOf(id), 1);
-  const placed = plan3.melds.map((meld) => ({ id: hs.nextMeldId++, owner: seat, meld }));
-  hs.melds.push(...placed);
-  if (plan3.first) {
-    hs.opened[seat] = true;
-    hs.openedByPairs[seat] = plan3.pairs;
-    if (config.fold) {
-      if (plan3.pairs) hs.limit.pairs = Math.max(hs.limit.pairs, plan3.total + 1);
-      else hs.limit.points = Math.max(hs.limit.points, plan3.total + 1);
-    }
-  }
-  return placed;
-}
-function planAdd(hs, seat, tile, meldId) {
-  if (!hs.opened[seat]) return "not_opened";
-  if (hs.openedByPairs[seat]) return "pair_opener";
-  const hand = hs.hands[seat];
-  if (!hand.includes(tile)) return "tile_not_in_hand";
-  if (hand.length < 2) return "keep_one_tile";
-  const index2 = hs.melds.findIndex((m) => m.id === meldId);
-  if (index2 < 0) return "cannot_add";
-  const next6 = extendMeld(hs.melds[index2].meld, tile, hs.okey);
-  if (!next6) return "cannot_add";
-  return { index: index2, next: next6 };
-}
-function penalties101(config, hs, finisher, thrown, elden = false) {
-  const pairs = finisher !== null && hs.openedByPairs[finisher];
-  const okeyThrow = thrown !== null && isWild(thrown, hs.okey);
-  const multiplier = finisher === null ? 1 : (okeyThrow ? 2 : 1) * (pairs ? 2 : 1) * (elden ? 2 : 1);
-  const deltas = [0, 0, 0, 0];
-  for (let s = 0; s < 4; s++) {
-    const extra = hs.extra[s] ?? 0;
-    if (finisher !== null && s === finisher) {
-      deltas[s] = -WINNER_BONUS * multiplier + extra;
-      continue;
-    }
-    if (finisher !== null && config.team && s === partnerOf(finisher)) continue;
-    const hand = hs.hands[s];
-    let base;
-    if (hs.opened[s]) {
-      const okeys = hand.filter((id) => isWild(id, hs.okey)).length;
-      base = hand.reduce((sum, id) => sum + leftoverPoints(id, hs.okey), 0) * multiplier + okeys * WRONG_MOVE_PENALTY;
-    } else base = UNOPENED_PENALTY * multiplier;
-    deltas[s] = base + extra;
-  }
-  return { multiplier, deltas };
-}
-
 // src/features/games/games/okey/engine/game.ts
 function newHandState(rng, starter, mode = "classic") {
   const e101 = mode === "e101";
@@ -3665,9 +3693,14 @@ function pass101Kind(hs, finisher, thrown) {
   return okey && pairs ? "okey_pairs" : okey ? "okey" : pairs ? "pairs" : "normal";
 }
 var WRONG_OPEN = /* @__PURE__ */ new Set(["invalid_group", "below_limit", "pairs_below_limit", "must_open_with_taken_tile", "already_opened_by_pairs"]);
-function penalise(hs, seat, reason, events) {
-  hs.extra[seat] = (hs.extra[seat] ?? 0) + WRONG_MOVE_PENALTY;
-  events.push({ e: "penalty", seat, points: WRONG_MOVE_PENALTY, reason });
+function penalise(hs, seat, reason, events, points2 = WRONG_MOVE_PENALTY) {
+  hs.extra[seat] = (hs.extra[seat] ?? 0) + points2;
+  events.push({ e: "penalty", seat, points: points2, reason });
+}
+function owe(hs, seat, points2) {
+  if (!hs.undo) return;
+  hs.undo.owed ??= [0, 0, 0, 0];
+  hs.undo.owed[seat] = (hs.undo.owed[seat] ?? 0) + points2;
 }
 function markUndo(hs, seat) {
   if (hs.undo) return;
@@ -3678,7 +3711,8 @@ function markUndo(hs, seat) {
     nextMeldId: hs.nextMeldId,
     opened: hs.opened[seat],
     openedByPairs: hs.openedByPairs[seat],
-    limit: { ...hs.limit }
+    limit: { ...hs.limit },
+    ...hs.teamLimits ? { teamLimits: hs.teamLimits.map((x) => ({ ...x })) } : {}
   };
 }
 function applyAction(g, seat, action) {
@@ -3719,8 +3753,14 @@ function applyAction(g, seat, action) {
       hand.splice(hand.indexOf(action.tile), 1);
       hs.discards[seat].push(action.tile);
       events.push({ e: "discard", seat, tile: action.tile });
+      if (mode === "e101") {
+        if (hand.length > 0 && isWild(action.tile, hs.okey)) penalise(hs, seat, "okey_throw", events);
+        else if (hand.length > 0 && isIslek(hs.melds, action.tile, hs.okey, hs.ends)) penalise(hs, seat, "islek", events);
+        if (g.config.strict && hs.fromGround !== null) penalise(hs, prevSeat(seat), "fed", events, leftoverPoints(hs.fromGround, hs.okey) * FED_TIMES);
+      }
       hs.fromGround = null;
       hs.undo = null;
+      delete hs.ends;
       if (mode === "e101" && hand.length === 0) {
         endHand2(g, seat, pass101Kind(hs, seat, action.tile), action.tile, events, elden);
         break;
@@ -3758,6 +3798,11 @@ function applyAction(g, seat, action) {
       markUndo(hs, seat);
       const placed = applyOpen(hs, g.config, seat, plan3, groups.flat());
       events.push({ e: "open", seat, melds: placed, total: plan3.total, pairs: plan3.pairs });
+      if (g.config.record && plan3.first && plan3.total >= (plan3.pairs ? RECORD_PAIRS : RECORD_POINTS)) {
+        hs.extra[seat] = (hs.extra[seat] ?? 0) - WRONG_MOVE_PENALTY;
+        owe(hs, seat, -WRONG_MOVE_PENALTY);
+        events.push({ e: "record", seat, points: -WRONG_MOVE_PENALTY });
+      }
       break;
     }
     case "add": {
@@ -3765,7 +3810,7 @@ function applyAction(g, seat, action) {
       if (hs.phase !== "act") return fail("wrong_phase");
       const plan3 = planAdd(hs, seat, action.tile, action.meld);
       if (typeof plan3 === "string") {
-        if (plan3 === "cannot_add") {
+        if (plan3 === "cannot_add" && g.config.strict) {
           penalise(hs, seat, "wrong_add", events);
           break;
         }
@@ -3775,7 +3820,17 @@ function applyAction(g, seat, action) {
       hand.splice(hand.indexOf(action.tile), 1);
       const target = hs.melds[plan3.index];
       if (target) target.meld = plan3.next;
+      if (plan3.end) hs.ends = { ...hs.ends, [endKey(action.meld, plan3.end)]: (hs.ends?.[endKey(action.meld, plan3.end)] ?? 0) + 1 };
       events.push({ e: "add", seat, tile: action.tile, meld: action.meld });
+      if (plan3.okey !== null && target) {
+        const { owner } = target;
+        hand.push(plan3.okey);
+        events.push({ e: "okeyTaken", seat, owner, tile: plan3.okey, meld: action.meld });
+        if (owner !== seat && !(g.config.team && owner === partnerOf(seat))) {
+          penalise(hs, owner, "okey_taken", events);
+          owe(hs, owner, WRONG_MOVE_PENALTY);
+        }
+      }
       break;
     }
     case "takeBack": {
@@ -3789,6 +3844,12 @@ function applyAction(g, seat, action) {
         hs.opened[seat] = u.opened;
         hs.openedByPairs[seat] = u.openedByPairs;
         hs.limit = { ...u.limit };
+        if (u.teamLimits) hs.teamLimits = u.teamLimits.map((x) => ({ ...x }));
+        else delete hs.teamLimits;
+        u.owed?.forEach((n, s) => {
+          hs.extra[s] = (hs.extra[s] ?? 0) - n;
+        });
+        delete hs.ends;
         hs.undo = null;
         events.push({ e: "takeBack", seat, ground: false });
         penalise(hs, seat, "take_back", events);
@@ -3804,6 +3865,7 @@ function applyAction(g, seat, action) {
         hs.fromGround = null;
         hs.phase = "draw";
         events.push({ e: "takeBack", seat, ground: true });
+        if (g.config.strict) penalise(hs, seat, "ground_back", events);
         break;
       }
       return fail("nothing_to_take_back");
@@ -3835,7 +3897,9 @@ function safeMove(game, seat) {
   if (hs.phase === "draw") return { t: "draw", from: "pile" };
   const hand = hs.hands[seat];
   if (game.config.mode === "e101" && hs.fromGround !== null && hand.includes(hs.fromGround)) return { t: "takeBack" };
-  const pick = [...hand].reverse().find((t) => t !== hs.fromGround) ?? hand[hand.length - 1];
+  const rest2 = [...hand].reverse().filter((t) => t !== hs.fromGround);
+  const free = game.config.mode === "e101" && hand.length > 1 ? rest2.find((t) => !isWild(t, hs.okey) && !isIslek(hs.melds, t, hs.okey, hs.ends)) : void 0;
+  const pick = free ?? rest2[0] ?? hand[hand.length - 1];
   return { t: "discard", tile: pick };
 }
 
@@ -3855,7 +3919,7 @@ var isCpu2 = (id) => id.startsWith("cpu:");
 var auto = (s, id) => isCpu2(id) || s.gone.includes(id) || s.asleep.includes(id);
 var levelOf = (s, id) => isCpu2(id) ? s.bots : "medium";
 var copy = (g) => JSON.parse(JSON.stringify(g));
-var TOLD = /* @__PURE__ */ new Set(["penalty", "takeBack"]);
+var TOLD = /* @__PURE__ */ new Set(["penalty", "takeBack", "record", "okeyTaken"]);
 function scoresOf(s) {
   const { game: g } = s;
   const teams = teamTotals(g);
@@ -3936,7 +4000,9 @@ var okeyEngine = {
       team: settings.sides === "pairs",
       fold: settings.fold === "on",
       assisted: settings.assist === "on",
-      hands: Number(settings.hands) || 3
+      hands: Number(settings.hands) || 3,
+      strict: settings.penalty === "extra",
+      record: settings.record === "on"
     });
     const game = newGame(config, ctx.rand, Math.floor(ctx.rand() * 4));
     const bots = settings.bots === "easy" || settings.bots === "hard" ? settings.bots : "medium";
@@ -6052,14 +6118,14 @@ var read = (list2) => list2.trim().split("\n").map((l) => {
   return { word, banned: banned.split(","), hints: hints.split(";"), level: Number(level) };
 });
 var CARDS2 = { tr: read(CARDS_TR), en: read(CARDS_EN) };
-var teamOf = (s, p) => s.teams[0].includes(p) ? 0 : 1;
+var teamOf2 = (s, p) => s.teams[0].includes(p) ? 0 : 1;
 var log8 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-36) });
 var live = (s, team) => s.teams[team].filter((p) => !s.gone.includes(p));
 var step14 = (s, event) => ({
   state: s,
   phase: s.phase,
   round: Math.min(s.turns, s.turn + 1),
-  scores: Object.fromEntries(s.players.map((p) => [p, s.points[teamOf(s, p)]])),
+  scores: Object.fromEntries(s.players.map((p) => [p, s.points[teamOf2(s, p)]])),
   winners: s.points[0] === s.points[1] ? void 0 : s.teams[s.points[0] > s.points[1] ? 0 : 1],
   event,
   done: s.phase === "done",
@@ -6141,8 +6207,8 @@ var forbiddenEngine = {
   },
   act(s, actor, a, ctx) {
     if (!s.players.includes(actor) || s.gone.includes(actor)) throw new RuleError("wrong_phase");
-    const mine2 = teamOf(s, actor);
-    const team = teamOf(s, s.speaker);
+    const mine2 = teamOf2(s, actor);
+    const team = teamOf2(s, s.speaker);
     if (a.type === "go") {
       if (s.phase !== "ready") throw new RuleError("wrong_phase");
       if (actor !== s.speaker) throw new RuleError("not_your_turn");
@@ -6186,7 +6252,7 @@ var forbiddenEngine = {
   },
   leave(s, actor, ctx) {
     let n = { ...s, gone: [...s.gone, actor] };
-    const short = teamOf(n, actor);
+    const short = teamOf2(n, actor);
     const other6 = 1 - short;
     if (live(n, short).length < 2) {
       const lend = live(n, other6).filter((p) => p !== n.speaker);
@@ -6203,7 +6269,7 @@ var forbiddenEngine = {
   talk: (s) => talkOf(s.players, (p) => p === s.speaker && (s.phase === "ready" || s.phase === "play" || s.phase === "steal") ? { say: null, hear: [ALL2], note: "describing" } : OPEN),
   view({ order: _o, next: next6, card: card2, silent: _s, busy: _b, pace: _p, ...s }, viewer) {
     const c = CARDS2[s.lang][card2];
-    return { ...s, team: teamOf(s, s.speaker), number: next6, card: viewer !== null && viewer === s.speaker && (s.phase === "play" || s.phase === "steal" || s.phase === "ready") ? { word: c.word, banned: c.banned } : null };
+    return { ...s, team: teamOf2(s, s.speaker), number: next6, card: viewer !== null && viewer === s.speaker && (s.phase === "play" || s.phase === "steal" || s.phase === "ready") ? { word: c.word, banned: c.banned } : null };
   },
   think(raw, me, level, rand) {
     const v = raw;
@@ -6222,7 +6288,7 @@ var forbiddenEngine = {
       if (hint) return { type: "clue", text: hint };
       return v.passes > 0 && rand() < 0.45 ? { type: "pass" } : null;
     }
-    const mine2 = teamOf(v, me) === v.team;
+    const mine2 = teamOf2(v, me) === v.team;
     if (!(v.phase === "play" && mine2) && !(v.phase === "steal" && !mine2)) return null;
     const from = v.log.slice(sinceCard(v));
     const clues = from.filter((e) => e.kind === "clue").map((e) => e.text);

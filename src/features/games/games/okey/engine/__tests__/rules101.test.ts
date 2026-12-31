@@ -132,15 +132,15 @@ test('101: an already opened player who takes the ground tile has to add it to a
   assert.equal(applyAction(g, 1, { t: 'discard', tile: T(1, 2) }).ok, true);
 });
 
-test('101: finishing with pairs is x2, pairs + okey throw x4; an okey left in an unopened hand is just the 202', () => {
+test('101: finishing with pairs is x2, pairs + okey throw x4, never more; an okey left in an unopened hand is just the 202', () => {
   const pairs = [[T(0, 1), T(0, 1, 1)], [T(1, 2), T(1, 2, 1)], [T(2, 3), T(2, 3, 1)], [T(0, 4), T(0, 4, 1)], [T(0, 6), T(0, 6, 1)]];
   const g = rigged([[...pairs.flat(), T(3, 9)], [T(0, 3)], [T(3, 9, 1), T(1, 5)], filler(14, 70)]);
   g.hand.opened[1] = true;
   assert.equal(applyAction(g, 0, { t: 'openPairs', pairs }).ok, true);
   assert.equal(applyAction(g, 0, { t: 'discard', tile: T(3, 9) }).ok, true);
   assert.equal(g.hand.over?.kind, 'okey_pairs');
-  assert.equal(g.hand.over?.multiplier, 8, 'pairs x2, okey x2, elden x2');
-  assert.deepEqual(g.hand.over?.deltas, [-808, 24, 1616, 1616]);
+  assert.equal(g.hand.over?.multiplier, 4, 'pairs, okey and elden together: x4 at most');
+  assert.deepEqual(g.hand.over?.deltas, [-404, 12, 808, 808]);
 });
 
 test('101: timeout and the player clock: a turn is one minute', () => {

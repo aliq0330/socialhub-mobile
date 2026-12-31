@@ -631,6 +631,8 @@ export default {
       mode: 'Game', mode_classic: 'Okey klasik', mode_e101: '101 okey',
       sides: 'Pemain', sides_single: 'Masing-masing sendiri', sides_pairs: 'Berpasangan',
       fold: 'Lipat', fold_off: 'Tanpa lipat', fold_on: 'Lipat: setiap pembukaan menaikkan batas',
+      penalty: 'Penalti', penalty_normal: 'Normal', penalty_extra: 'Ekstra: setiap langkah salah kena poin',
+      record: 'Rekor', record_off: 'Tidak', record_on: 'Ya: membuka dengan 150+ poin atau 7+ pasangan dapat -101',
       assist: 'Bantuan ubin', assist_off: 'Tidak ada', assist_on: 'Mengurutkan dan menghitung',
       hands: 'Ronde', hands_1: '1 ronde', hands_3: '3 ronde', hands_5: '5 ronde',
       bots: 'Komputer di kursi kosong', bots_easy: 'Mudah', bots_medium: 'Sedang', bots_hard: 'Sulit',

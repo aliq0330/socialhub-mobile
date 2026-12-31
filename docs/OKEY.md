@@ -15,10 +15,10 @@ Two games on one engine, played at a table of four:
 | | Classic Okey | 101 Okey |
 | --- | --- | --- |
 | Goal | finish the hand: 14 tiles in sets/runs + one thrown, or seven pairs | open with 101 points (or 5 pairs), add tiles to melds, get rid of all tiles |
-| Score | winner `+` / losers `-` per hand (zero-sum). Finishing on the okey tile x2, with seven pairs x2, both x4 | penalty points, **lowest total wins**: winner -101, unopened 202, opened = sum of the tiles left + 101 for every okey left; x2 okey throw, x2 pairs finish, x2 "elden" (opened and finished in the same turn); the multipliers multiply (up to x8) |
-| Options | single or teams, assisted or not | single or teams, assisted or not, **folding** (katlamalı) |
+| Score | winner `+` / losers `-` per hand (zero-sum). Finishing on the okey tile x2, with seven pairs x2, both x4 | penalty points, **lowest total wins**: see "Points of a hand" |
+| Options | single or teams, assisted or not | single or teams, assisted or not, **folding** (katlamalı), **extra penalties** (ekstra cezalı), **records** (rekorlu) |
 
-12 table kinds exist (`engine/config.ts`, `allCombinations`); folding is 101 only, and nothing else can be created (also checked by the server).
+12 table kinds exist (`engine/config.ts`, `allCombinations`); folding is 101 only, and nothing else can be created (also checked by the server). `strict` (extra penalties) and `record` come on top of a 101 table and are not part of its kind in the statistics.
 
 Tiles: ids 0..105. 0..103 are the 104 numbered tiles (4 colours x 13 x 2); 104 and 105 are the two **false okeys**. The indicator is never a false okey;
 the real okey is the indicator's colour with value + 1 (13 wraps to 1). **Only the real okey is a wildcard. A false okey is an ordinary tile that wears
@@ -26,42 +26,75 @@ the okey's face** (the solver of the ZIP the owner sent treated it as a wildcard
 
 Turn order runs to the right; a player takes the top tile of the previous seat's ground pile or the draw pile, then throws. Classic: the starter has 15 tiles, the others 14 (48 in the pile). **101: the starter has 22, the others 21, 20 tiles stay in the pile** (the owner's rule text; pagat.com says the same).
 
-### 101 details implemented (rules of the owner's text "101 Okey – A'dan Z'ye", checked against pagat.com and okey.gg, 2026-12-19)
+### The rules of 101 (settled with the owner on 2026-12-31, after comparing ours with the rules on the internet; his words: "Bu şekilde yap")
+
+This replaces the list of 2026-12-19. Tests: `engine/__tests__/rules101real.test.ts`.
 
 - **Deal** 22 / 21 / 21 / 21, indicator, 20 in the pile. **12-13-1 is not a run** (classic: it is; the flag `Okey.runWrap === false` travels with the round's okey), 13-1-2 never.
-- **Opening:** groups worth >= 101 in total (an okey counts as the tile it stands for), or >= 5 pairs. Folding: after an opening, the next opener needs that total + 1 (pairs: count + 1).
-- **Ground tile:** a tile taken from the previous player's ground pile must be used in the same turn: by an unopened player in the opening, by an opened player added to a meld (`must_use_taken_tile`).
-  If it cannot be used, `takeBack` with nothing laid puts it back on the ground **for free** and the player draws from the pile instead.
-- **Wrong opening** (not enough points/pairs, invalid group, opening without the taken tile, a tile that does not fit a meld): accepted as a move, nothing is laid, the tiles stay in the hand, **101 penalty** (`PublicEvent penalty`). The screen asks first.
-- **Geri Topla** (`takeBack` action): everything laid or added in this turn goes back to the hand (opening, limits and melds are restored from `hand.undo`), **101 penalty**.
-- After opening: more melds and adding single tiles to melds on the table (işleme, own or other players'); "Taşları İşle" in the app adds every fitting tile at once. Pair openers cannot add. The last tile cannot be added, it must be thrown.
-- **Scoring:** winner -101 x multiplier; unopened 202 x multiplier; opened = value of the tiles left x multiplier + 101 for every okey left (the 101 is not multiplied); penalties of the hand (wrong opening, Geri Topla) are added to the player who caused them.
-  Multipliers: finishing by throwing the real okey x2, finishing with pairs x2, **elden** (the finisher opened in this very turn) x2, they multiply. Teams: the finisher's partner takes 0.
-  A drawn game (empty pile) has no winner and no multiplier.
+- **No tile changes its look on the table.** The okey keeps its own number (golden, as on the rack): with okey 10 a run 7-8-9 made with it is drawn 7-**10**-9. A false okey is always the star.
+- **Opening:** groups worth >= 101 (an okey counts as the tile it stands for), or >= 5 pairs; also for whoever finishes in the same turn (elden).
+- **The tile of the player before me** must be used in the same turn: in the opening, or added to a group. Otherwise **Geri Bırak** puts it back (free) and I draw from the pile. The button is the one of Geri Topla while nothing has been laid.
+- **Adding (işleme):** whoever has opened, **also with pairs**, to any run or set; **at most two tiles at one end in a turn** (`HandState.ends`, `two_per_end`). A set with an okey takes either missing colour. The last tile cannot be added, it must be thrown.
+- **Taking the okey from the table** (`swapOkey`): whoever has opened lays the real tile in its place and gets the okey. In a set only when all four tiles are there. Whoever had laid the okey pays 101, unless they take it themselves or their partner does.
+- **Pairs after a series opening:** only once somebody has pairs on the table; a pair opener may always lay more pairs, never a series.
+- **Folding:** the next opener has to beat the last opening by one (pairs: one more pair). **In teams only the rivals' openings count:** rival 106, partner 121: 107 is enough (`HandState.teamLimits`).
+- **An empty pile** ends the hand without a winner: the column x1, nobody gets a minus.
+
+**Penalties** (`PublicEvent penalty`; they are added to what the hand gives, and a partner's finish does not take them away):
+
+| What | Normal | Extra penalties |
+| --- | --- | --- |
+| Wrong opening (too few points, a group that is none, without the taken tile) | 101 | 101 |
+| Geri Topla (taking back what was laid in this turn) | 101 | 101 |
+| Throwing a tile that fits a group on the table (işlek), opened or not; not as the last tile | 101 | 101 |
+| Throwing the okey; not as the last tile | 101 | 101 |
+| My okey is taken from the table by a rival | 101 | 101 |
+| Putting back the tile of the player before me | 0 | 101 |
+| Adding a tile where it does not fit | 0, it goes back | 101 |
+| The next player takes and uses the tile I threw | 0 | its number x 10 |
+
+**Points of a hand.** A special finish is one by throwing the okey, with pairs, or elden (opened and finished in one turn). None: x1, one: x2, two or three: x4, never more.
+
+| | x1 | x2 | x4 |
+| --- | --- | --- | --- |
+| Who finishes | -101 | -202 | -404 |
+| Not opened | 202 | 404 | 808 |
+| Opened with a series | what is left x1 | x2 | x4 |
+| Opened with pairs | what is left x2 | x4 | x8 |
+| Each okey left in an opened hand | +101 | +101 | +101 |
+
+**Teams:** the partner of whoever finishes writes the same minus (the team gets -202 / -404 / -808); the two rivals pay what each would pay alone (both unopened: 404 / 808 / 1616). There is no other doubling. The table, the score card and the result show the
+team's total for both partners (`shownScores` in `engine/view.ts`); the engine keeps them apart.
+
+**Choices of a room** (Ayarlar, 101 only, both off): **Ceza: Ekstra cezalı** = the third column above. **Rekor: Rekorlu** = opening with 150+ points or 7+ pairs gives -101 at once (Geri Topla takes it back).
+**Quick match:** single, assisted, no folding, normal penalties, no records, **one hand** (`manifest.quickWith`, migration `20270326000000_okey_rules.sql`); a room of one's own keeps 1, 3 or 5 (3 at first).
+
+- **What the helper adds** (assisted tables): arranging, counting, the marks below, and a question before an işlek tile or the okey is thrown. Plain tables have Taşları İşle and Geri Bırak too, but no marks and no questions.
 - **Clocks:** one minute per turn for every person (server and offline game). The clock is per turn, a move does not restart it; **when the player opens, a fresh minute starts** (for adding and laying more).
-  Running out plays the rest of the turn for the person (medium level); after 2 missed turns a bot takes the seat.
-- Not taken from the sources, said plainly: pagat/okey.gg also give 101 for throwing the okey, 101 for throwing a tile that could have been added to a meld, a "siler" bonus (opening with 150+) and swapping an okey out of a meld. The owner's text does not list them, so they are **not** implemented.
+  Running out plays the rest of the turn for the person (medium level); after 2 missed turns a bot takes the seat. The move made for a sleeping person avoids işlek tiles and the okey when there is another.
 
 ### The table screen (felt grid, işlek)
 
 Places and looks: `docs/OKEY-TABLE.md`.
 
-- **Felt grid** (`client/meldGrid.ts`, `components/MeldsView.tsx`): each half of the felt is 13 columns x 13 rows, column k is tile number k. A run starts under its first number; a set of value v starts at v when v <= 7 and ends at v above 7 (this reproduces the reference picture: 5-5-5 at 5..7, 9-9-9 at 7..9, 13-13-13 at 11..13). One meld per row, left half top to bottom, then the right half; in order of the meld id, so the picture is the same on every phone and a meld keeps its row when it grows. Okey sits in the column of the number it stands for.
+- **Felt grid** (`client/meldGrid.ts`, `components/MeldsView.tsx`): each half of the felt is 13 columns x 13 rows, column k is tile number k. A run starts under its first number; a set of value v starts at v when v <= 7 and ends at v above 7 (this reproduces the reference picture: 5-5-5 at 5..7, 9-9-9 at 7..9, 13-13-13 at 11..13). One meld per row, left half top to bottom, then the right half; in order of the meld id, so the picture is the same on every phone and a meld keeps its row when it grows. An okey lies in the column of the number it stands for and shows its own.
 - **Pairs strip:** three lanes of 13 rows, one pair per row, filled lane by lane (the reference shows them stacked vertically; the exact fill order of the real game is not known).
-- **İşlek:** on assisted tables only, on my turn, after opening with runs/sets, a tile of my rack that fits a meld on the table gets a red bullseye in its ring (`OkeyTile islek`, `rackModel.islekTiles`). The real okey is never marked, nor the last tile. Selecting a tile makes the melds that can take it glow; tapping one adds it. Unassisted tables show nothing.
+- **İşlek:** on assisted tables only, on my turn, opened or not, a tile of my rack that fits a group on the table gets a red bullseye in its ring (`rackModel.islekTiles`). The real okey is never marked, nor the last tile.
 - **Two states of the 101 table (2026-12-31, the owner's pictures):** on another's turn the four name bars; on my turn the clock along the top with what to do (draw, use the taken tile, add n tiles, throw), Seri Aç, Çift Aç, Geri Topla and Taşları İşle at the right, and a larger cloth. Rack, piles and thrown tiles never move: `docs/OKEY-TABLE.md` section 2a. **On assisted tables only** the button that fits turns golden and the bar counts the tiles that can be added; without the helper there is no Çift Diz, no Seri Diz, no green line under finished groups, no bullseye and no green cell. The classic table is one screen that never changes.
 - **Turn clock:** in 101 the name bar of the seat to move is filled with the time that is left, mine is the bar at the top; in classic it is the ring around the picture (`components/TurnRing.tsx`). Colour from `client/turnColor.ts`: green 100-70 %, yellow 70-35 %, red 35-0 %, blended smoothly at the borders. Only people have a clock.
 - **Where to draw from:** while I still have to draw, the draw pile and the previous player's top discard pulse softly in green (`Blink`).
 - **Seri Diz** also sorts the tiles that belong to no group: by colour, then by number (`sortLoose` in `engine/assist.ts`, 2026-12-31).
-- **İşlek places (assisted tables):** selecting a tile that fits one or more melds makes the **empty cell where it would go** pulse green (left of the red 7-8-9 for a red 6, right of a set of 5s, left of a set of 12s). One tile can light several places. Tapping the cell (or the meld) adds the tile. Without assistance nothing glows, but a meld can still be tapped (a wrong add costs 101).
-- **Pairs after a series opening:** a player who opened with runs/sets may lay pairs too, once somebody has pairs on the table (`planOpenPairs`); a pair opener may always lay more pairs. Without pairs on the table laying pairs after a series opening is refused (no penalty). Our reading of the owner's text; the real-game rule was not found in the sources.
+- **İşlek places (assisted tables, 2026-12-31: "zaten işlek varsa elimde direkt tıklamadan da işlek yerler gözüksün"):** once I have opened, every empty cell where one of my tiles goes pulses green **without touching anything** (`allPlans`; not for an okey, which fits nearly everywhere). Choosing or lifting a tile
+  leaves only its own places, also the cell of an okey it can take. A tap on a green cell with nothing chosen lifts the tile that goes there, the next tap lays it.
+- **Laying by hand:** a tile carried over the cloth and let go on a place where it fits is laid **there** (a black 9 that fits 6-7-8 and 9-9-9 goes where the finger lets go; `dropTarget` in `client/board.ts`, 26 pt around a cell). The place it would go to is framed while the finger is over it. On an empty part of the cloth it is thrown.
+  On a group that does not take it: assisted tables say so and it goes home; plain tables judge it as a try (101 with extra penalties). A tile that fits nowhere is thrown wherever it is let go.
 - **Scoreboard:** the podium button in the top bar opens it at any time, also in the first hand: every seat, one column per hand (finished hands show their points, the running one shows "…"), and the total; lowest wins in 101, highest in classic. Since 2026-12-21 it is a score card in a wooden frame laid over the table (`components/ScoreBoard.tsx`), not a full-screen sheet; the leader's total is circled.
 - Cells are small but larger than before 2026-12-31, because the cloth reaches the top of the screen: 13 x 19 pt at 640x360, 18.5 x 20 at 844x390, 20 x 21 at 915x412.
 
 ### Not implemented (said plainly)
 
-Swapping the okey out of a laid meld, ending a hand by *adding* the last tile (101 variant), "ceza" extras, XP/rewards for Okey (stats are separate on purpose),
-voice/video. Folding changes only the opening limits.
+Ending a hand by *adding* the last tile (101 variant), XP/rewards for Okey (stats are separate on purpose),
+voice/video. 
 
 ## Code map
 
@@ -120,7 +153,7 @@ closed lists) and rate-limited per connection. Moves are never replayed after a 
 `okey_games`, `okey_game_players`, `okey_game_history`, `okey_game_events`, `okey_player_stats` (own rows readable by their players only through RLS and `okey_in_game`),
 `okey_room_snapshots` (RLS on, no policy: service role only). `okey_record_game(jsonb)` is `service_role`-only and idempotent (a finished game is stored once);
 `okey_my_stats`, `okey_my_history`, `okey_user_summary` (respects `user_blocks`). Stats are separate from XP and every other game. Offline games against bots are **not** recorded
-(a score sent by a phone cannot be trusted, RULES.md J.9). Rollback: `supabase/rollback/20261221000000_okey.down.sql`. Second migration `20261222000000_okey_multiplier_up_to_8.sql` (+ rollback): the hand multiplier CHECK is 1..8 because okey throw, pairs and elden multiply. Verification: `python3 supabase/verification/local_okey.py ok`
+(a score sent by a phone cannot be trusted, RULES.md J.9). Rollback: `supabase/rollback/20261221000000_okey.down.sql`. Second migration `20261222000000_okey_multiplier_up_to_8.sql` (+ rollback): the hand multiplier CHECK is 1..8 (since 2026-12-31 the engine never goes above 4). Verification: `python3 supabase/verification/local_okey.py ok`
 (49 checks against a throw-away Postgres). **Not applied to the live project**: the `deploy.yml` workflow applies it after the merge to `main`.
 
 ## Chip tables (`docs/GAME-CHIPS.md`)

@@ -631,6 +631,8 @@ export default {
       mode: 'เกม', mode_classic: 'Okey คลาสสิก', mode_e101: 'Okey 101',
       sides: 'ผู้เล่น', sides_single: 'ต่างคนต่างเล่น', sides_pairs: 'เป็นคู่',
       fold: 'เพิ่มขั้น', fold_off: 'ไม่เพิ่มขั้น', fold_on: 'เพิ่มขั้น: ทุกการเปิดเพิ่มเกณฑ์',
+      penalty: 'การปรับ', penalty_normal: 'ปกติ', penalty_extra: 'ปรับเพิ่ม: ทุกตาที่ผิดเสียแต้ม',
+      record: 'สถิติ', record_off: 'ไม่มี', record_on: 'มี: เปิดด้วย 150+ แต้มหรือ 7+ คู่ได้ -101',
       assist: 'ตัวช่วยไทล์', assist_off: 'ไม่มี', assist_on: 'เรียงและนับ',
       hands: 'จำนวนมือ', hands_1: '1 มือ', hands_3: '3 มือ', hands_5: '5 มือ',
       bots: 'คอมพิวเตอร์นั่งที่ว่าง', bots_easy: 'ง่าย', bots_medium: 'กลาง', bots_hard: 'ยาก',

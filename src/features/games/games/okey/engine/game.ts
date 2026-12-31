@@ -1,10 +1,10 @@
 import { checkClassicFinish, classicDeltas } from './classic.ts';
 import { configError } from './config.ts';
-import { applyOpen, newLimits, penalties101, planAdd, planOpen, planOpenPairs } from './e101.ts';
+import { applyOpen, endKey, isIslek, newLimits, penalties101, planAdd, planOpen, planOpenPairs } from './e101.ts';
 import type { Rng, TileId } from './tiles.ts';
-import { deal, isWild } from './tiles.ts';
-import type { Action, ApplyResult, ErrorCode, FinishKind, GameConfig, GameState, HandState, HandSummary, Mode, PublicEvent, Seat } from './types.ts';
-import { DEAL_101, WRONG_MOVE_PENALTY, nextSeat, prevSeat } from './types.ts';
+import { deal, isWild, leftoverPoints } from './tiles.ts';
+import type { Action, ApplyResult, ErrorCode, FinishKind, GameConfig, GameState, HandState, HandSummary, Mode, PenaltyReason, PublicEvent, Seat } from './types.ts';
+import { DEAL_101, FED_TIMES, RECORD_PAIRS, RECORD_POINTS, WRONG_MOVE_PENALTY, nextSeat, partnerOf, prevSeat } from './types.ts';
 
 /**
  * The game: one state object (plain JSON, so it can be stored and restored), changed only by `applyAction`. This is the single
@@ -72,9 +72,15 @@ function pass101Kind(hs: HandState, finisher: Seat, thrown: TileId): FinishKind 
 /** Reasons that make an opening a wrong opening (101 penalty) instead of a plain rejected message. */
 const WRONG_OPEN: ReadonlySet<ErrorCode> = new Set<ErrorCode>(['invalid_group', 'below_limit', 'pairs_below_limit', 'must_open_with_taken_tile', 'already_opened_by_pairs']);
 
-function penalise(hs: HandState, seat: Seat, reason: 'wrong_open' | 'wrong_add' | 'take_back', events: PublicEvent[]): void {
-  hs.extra[seat] = (hs.extra[seat] ?? 0) + WRONG_MOVE_PENALTY;
-  events.push({ e: 'penalty', seat, points: WRONG_MOVE_PENALTY, reason });
+function penalise(hs: HandState, seat: Seat, reason: PenaltyReason, events: PublicEvent[], points = WRONG_MOVE_PENALTY): void {
+  hs.extra[seat] = (hs.extra[seat] ?? 0) + points;
+  events.push({ e: 'penalty', seat, points, reason });
+}
+/** Points that go away again when the turn's laying is taken back. */
+function owe(hs: HandState, seat: Seat, points: number): void {
+  if (!hs.undo) return;
+  hs.undo.owed ??= [0, 0, 0, 0];
+  hs.undo.owed[seat] = (hs.undo.owed[seat] ?? 0) + points;
 }
 
 /** Remembers the state before the first thing a player lays this turn, so "Geri Topla" can undo the turn's laying. */
@@ -83,6 +89,7 @@ function markUndo(hs: HandState, seat: Seat): void {
   hs.undo = {
     seat, hand: (hs.hands[seat] as TileId[]).slice(), melds: JSON.parse(JSON.stringify(hs.melds)) as typeof hs.melds, nextMeldId: hs.nextMeldId,
     opened: hs.opened[seat] as boolean, openedByPairs: hs.openedByPairs[seat] as boolean, limit: { ...hs.limit },
+    ...(hs.teamLimits ? { teamLimits: hs.teamLimits.map((x) => ({ ...x })) } : {}),
   };
 }
 
@@ -127,8 +134,16 @@ export function applyAction(g: GameState, seat: Seat, action: Action): ApplyResu
       hand.splice(hand.indexOf(action.tile), 1);
       (hs.discards[seat] as TileId[]).push(action.tile);
       events.push({ e: 'discard', seat, tile: action.tile });
+      if (mode === 'e101') {
+        // The last tile may be anything: it ends the hand.
+        if (hand.length > 0 && isWild(action.tile, hs.okey)) penalise(hs, seat, 'okey_throw', events);
+        else if (hand.length > 0 && isIslek(hs.melds, action.tile, hs.okey, hs.ends)) penalise(hs, seat, 'islek', events);
+        // Strict table: whoever threw the tile this player took and laid pays for it.
+        if (g.config.strict && hs.fromGround !== null) penalise(hs, prevSeat(seat), 'fed', events, leftoverPoints(hs.fromGround, hs.okey) * FED_TIMES);
+      }
       hs.fromGround = null;
       hs.undo = null;
+      delete hs.ends;
       if (mode === 'e101' && hand.length === 0) {
         endHand(g, seat, pass101Kind(hs, seat, action.tile), action.tile, events, elden);
         break;
@@ -164,6 +179,11 @@ export function applyAction(g: GameState, seat: Seat, action: Action): ApplyResu
       markUndo(hs, seat);
       const placed = applyOpen(hs, g.config, seat, plan, groups.flat());
       events.push({ e: 'open', seat, melds: placed, total: plan.total, pairs: plan.pairs });
+      if (g.config.record && plan.first && plan.total >= (plan.pairs ? RECORD_PAIRS : RECORD_POINTS)) {
+        hs.extra[seat] = (hs.extra[seat] ?? 0) - WRONG_MOVE_PENALTY;
+        owe(hs, seat, -WRONG_MOVE_PENALTY);
+        events.push({ e: 'record', seat, points: -WRONG_MOVE_PENALTY });
+      }
       break;
     }
     case 'add': {
@@ -171,14 +191,25 @@ export function applyAction(g: GameState, seat: Seat, action: Action): ApplyResu
       if (hs.phase !== 'act') return fail('wrong_phase');
       const plan = planAdd(hs, seat, action.tile, action.meld);
       if (typeof plan === 'string') {
-        if (plan === 'cannot_add') { penalise(hs, seat, 'wrong_add', events); break; }
+        // The tile stays in the hand; only a strict table takes points for the try.
+        if (plan === 'cannot_add' && g.config.strict) { penalise(hs, seat, 'wrong_add', events); break; }
         return fail(plan);
       }
       markUndo(hs, seat);
       hand.splice(hand.indexOf(action.tile), 1);
       const target = hs.melds[plan.index];
       if (target) target.meld = plan.next;
+      if (plan.end) hs.ends = { ...hs.ends, [endKey(action.meld, plan.end)]: (hs.ends?.[endKey(action.meld, plan.end)] ?? 0) + 1 };
       events.push({ e: 'add', seat, tile: action.tile, meld: action.meld });
+      if (plan.okey !== null && target) {
+        const { owner } = target;
+        hand.push(plan.okey);
+        events.push({ e: 'okeyTaken', seat, owner, tile: plan.okey, meld: action.meld });
+        if (owner !== seat && !(g.config.team && owner === partnerOf(seat))) {
+          penalise(hs, owner, 'okey_taken', events);
+          owe(hs, owner, WRONG_MOVE_PENALTY);
+        }
+      }
       break;
     }
     case 'takeBack': {
@@ -193,6 +224,9 @@ export function applyAction(g: GameState, seat: Seat, action: Action): ApplyResu
         hs.opened[seat] = u.opened;
         hs.openedByPairs[seat] = u.openedByPairs;
         hs.limit = { ...u.limit };
+        if (u.teamLimits) hs.teamLimits = u.teamLimits.map((x) => ({ ...x })); else delete hs.teamLimits;
+        u.owed?.forEach((n, s) => { hs.extra[s] = (hs.extra[s] ?? 0) - n; });
+        delete hs.ends;
         hs.undo = null;
         events.push({ e: 'takeBack', seat, ground: false });
         penalise(hs, seat, 'take_back', events);
@@ -200,7 +234,7 @@ export function applyAction(g: GameState, seat: Seat, action: Action): ApplyResu
       }
       const gt = hs.fromGround;
       if (gt !== null && hand.includes(gt)) {
-        // Nothing laid: the tile from the ground goes back where it came from (free) and the player draws from the pile instead.
+        // Nothing laid: the tile from the ground goes back where it came from (free, 101 on a strict table) and the player draws from the pile instead.
         hand.splice(hand.indexOf(gt), 1);
         (hs.discards[prevSeat(seat)] as TileId[]).push(gt);
         const tk = hs.taken[seat] as TileId[];
@@ -209,6 +243,7 @@ export function applyAction(g: GameState, seat: Seat, action: Action): ApplyResu
         hs.fromGround = null;
         hs.phase = 'draw';
         events.push({ e: 'takeBack', seat, ground: true });
+        if (g.config.strict) penalise(hs, seat, 'ground_back', events);
         break;
       }
       return fail('nothing_to_take_back');
@@ -249,6 +284,8 @@ export function safeMove(game: GameState, seat: Seat): Action {
   if (hs.phase === 'draw') return { t: 'draw', from: 'pile' };
   const hand = hs.hands[seat] as TileId[];
   if (game.config.mode === 'e101' && hs.fromGround !== null && hand.includes(hs.fromGround)) return { t: 'takeBack' };
-  const pick = [...hand].reverse().find((t) => t !== hs.fromGround) ?? (hand[hand.length - 1] as TileId);
+  const rest = [...hand].reverse().filter((t) => t !== hs.fromGround);
+  const free = game.config.mode === 'e101' && hand.length > 1 ? rest.find((t) => !isWild(t, hs.okey) && !isIslek(hs.melds, t, hs.okey, hs.ends)) : undefined;
+  const pick = free ?? rest[0] ?? (hand[hand.length - 1] as TileId);
   return { t: 'discard', tile: pick };
 }

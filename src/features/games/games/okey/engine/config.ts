@@ -10,7 +10,10 @@ export function configError(c: GameConfig): 'bad_mode' | 'fold_not_in_classic' |
 }
 
 export function makeConfig(mode: Mode, opts: Partial<Omit<GameConfig, 'mode'>> = {}): GameConfig {
-  return { mode, team: opts.team ?? false, fold: mode === 'e101' ? opts.fold ?? false : false, assisted: opts.assisted ?? false, hands: opts.hands ?? DEFAULT_HANDS };
+  return {
+    mode, team: opts.team ?? false, fold: mode === 'e101' ? opts.fold ?? false : false, assisted: opts.assisted ?? false, hands: opts.hands ?? DEFAULT_HANDS,
+    ...(mode === 'e101' && opts.strict ? { strict: true } : {}), ...(mode === 'e101' && opts.record ? { record: true } : {}),
+  };
 }
 
 /** All 12 supported table kinds (classic: team x help = 4; 101: team x fold x help = 8). Anything else cannot be selected. */

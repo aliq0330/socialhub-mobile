@@ -9,6 +9,7 @@ import { ActionList, Button, Sheet, Text, type MenuAction } from '@/shared/compo
 
 import type { TableHand, TableSeat, TableState } from '../client/table.ts';
 import type { Seat } from '../engine/types.ts';
+import { shownScores } from '../engine/view.ts';
 
 const createStyles = (t: Theme) => ({
   col: { gap: t.spacing.md },
@@ -105,7 +106,7 @@ export function ResultSheet({ state, pause, onNext }: {
           <View key={s} style={styles.rowBetween}>
             <Text variant={s === v.seat && !state.watching ? 'bodyStrong' : 'body'} numberOfLines={1} style={{ flex: 1 }}>{state.seats[s]?.name ?? ''}</Text>
             <Text variant="caption" tone="secondary">{`${(over.deltas[s] ?? 0) > 0 && classic ? '+' : ''}${over.deltas[s] ?? 0}`}</Text>
-            <Text variant="bodyStrong">{v.scores[s] ?? 0}</Text>
+            <Text variant="bodyStrong">{shownScores(v)[s] ?? 0}</Text>
           </View>
         ))}
         <Text variant="caption" tone="secondary">{classic ? t('okey.result.noteClassic') : t('okey.result.note101')}</Text>

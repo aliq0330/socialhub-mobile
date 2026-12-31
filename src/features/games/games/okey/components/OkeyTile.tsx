@@ -57,15 +57,15 @@ function Star({ size, top }: { size: number; top: number }) {
   return <RNText style={{ fontSize: Math.round(size), color: TILE_INK[1], lineHeight: Math.round(size * 1.12), marginTop: Math.round(top) }} allowFontScaling={false}>★</RNText>;
 }
 
-/** A tile laid on the 101 cloth: it fills its cell, only the number counts. An okey standing in for another tile is a golden star. */
-function LaidTileBase({ face, w, h }: { face: { color: number; value: number } | null; w: number; h: number }) {
+/** A tile laid on the 101 cloth: it fills its cell, only the number counts. It looks as on the rack: the real okey golden with its own number, the false okey a star. */
+function LaidTileBase({ face, okey, w, h }: { face: { color: number; value: number } | null; okey: boolean; w: number; h: number }) {
   const { tile: look } = useOkeySkin();
   const size = Math.round(Math.min(h * 0.82, w * 0.92));
   // two digits are as tall as one, only closer together
   const narrow = face !== null && face.value >= 10 ? 0.8 : 1;
   return (
-    <View style={[styles.laid, { width: w, height: h, borderBottomColor: face ? look.edgeDark : TILE.goldEdge }]}>
-      <LinearGradient colors={face ? [look.face, look.faceLow] : [TILE.goldA, TILE.goldB]} style={StyleSheet.absoluteFill} />
+    <View style={[styles.laid, { width: w, height: h, borderBottomColor: okey ? TILE.goldEdge : look.edgeDark }]}>
+      <LinearGradient colors={okey ? [TILE.goldA, TILE.goldB] : [look.face, look.faceLow]} style={StyleSheet.absoluteFill} />
       <RNText numberOfLines={1} style={[digits(face?.value ?? 1, size), { lineHeight: Math.round(h * 0.98), color: face ? TILE_INK[face.color as 0 | 1 | 2 | 3] : TILE_INK[1], width: w * 1.5, textAlign: 'center', transform: [{ scaleX: narrow }] }]} allowFontScaling={false}>
         {face ? face.value : '★'}
       </RNText>

@@ -631,6 +631,8 @@ export default {
       mode: 'Game', mode_classic: 'Classic okey', mode_e101: '101 okey',
       sides: 'Players', sides_single: 'Everyone alone', sides_pairs: 'In pairs',
       fold: 'Folding', fold_off: 'No folding', fold_on: 'Folding: each opening raises the limit',
+      penalty: 'Penalties', penalty_normal: 'Normal', penalty_extra: 'Extra: every wrong move costs points',
+      record: 'Record', record_off: 'Off', record_on: 'On: opening with 150+ points or 7+ pairs earns -101',
       assist: 'Tile helper', assist_off: 'None', assist_on: 'Sorts and counts',
       hands: 'Hands', hands_1: '1 hand', hands_3: '3 hands', hands_5: '5 hands',
       bots: 'Computer in empty chairs', bots_easy: 'Easy', bots_medium: 'Medium', bots_hard: 'Hard',

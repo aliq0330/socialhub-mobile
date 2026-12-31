@@ -1,3 +1,4 @@
+import { limitFor } from './e101.ts';
 import type { Okey, TileId } from './tiles.ts';
 import type { GameConfig, GameState, HandSummary, OnTable, Seat } from './types.ts';
 
@@ -26,7 +27,10 @@ export interface PlayerView {
   starter: Seat;
   opened: boolean[];
   openedByPairs: boolean[];
+  /** What I have to reach to open. */
   limit: { points: number; pairs: number };
+  /** 101: tiles added this turn, by meld and end. Missing from an older server. */
+  ends?: Record<string, number>;
   /** 101 penalty points collected so far in this hand (wrong open / geri topla), per seat. */
   extra: number[];
   /** True when the player to move has laid or added something this turn, so "Geri Topla" would cost 101. */
@@ -60,13 +64,18 @@ export function viewFor(g: GameState, seat: Seat): PlayerView {
     starter: hs.starter,
     opened: hs.opened.slice(),
     openedByPairs: hs.openedByPairs.slice(),
-    limit: { ...hs.limit },
+    limit: { ...limitFor(hs, seat) },
+    ends: { ...hs.ends },
     extra: hs.extra.slice(),
     laid: hs.undo !== null,
     fromGround: hs.turn === seat ? hs.fromGround : null,
     over: hs.over ? { ...hs.over, hands: hs.over.hands.map((x) => x.slice()) } : null,
   };
 }
+
+/** The points beside every name: in teams both partners show what the team has. */
+export const shownScores = (v: Pick<PlayerView, 'config' | 'scores'>): number[] =>
+  v.scores.map((n, s) => (v.config.team ? n + (v.scores[(s + 2) % 4] ?? 0) : n));
 
 /** The tile on top of the ground pile this player may take (the previous seat's last discard), or null. */
 export function groundTile(v: PlayerView): TileId | null {
