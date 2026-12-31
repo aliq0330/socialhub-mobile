@@ -27,7 +27,7 @@ const createStyles = (t: Theme) => ({
   time: { fontSize: 12, lineHeight: 16 },
   text: { fontSize: 13, lineHeight: 19 },
   photo: { marginTop: 6, width: '100%' as const, height: 160, borderRadius: 14, overflow: 'hidden' as const, backgroundColor: t.colors.surfaceSecondary },
-  actions: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 18, marginLeft: 14 },
+  actions: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 18, marginStart: 14 },
   action: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, minHeight: 28 },
 });
 

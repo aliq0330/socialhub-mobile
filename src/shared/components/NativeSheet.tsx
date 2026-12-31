@@ -4,7 +4,7 @@ import { ScreenStack, ScreenStackItem } from 'react-native-screens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
-import { useGlass, useTheme } from '@/core/theme';
+import { ReadingSide, useGlass, useTheme } from '@/core/theme';
 
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -71,6 +71,7 @@ export function NativeSheet({ visible, title, onClose, children }: NativeSheetPr
             style={StyleSheet.absoluteFill}
             contentStyle={{ backgroundColor: fill }}
           >
+            <ReadingSide style={{}}>
             <KeyboardAvoidingView behavior="padding" enabled={Platform.OS === 'ios'}>
               <View style={{ maxHeight: height * 0.82, paddingHorizontal: 20, paddingTop: 22, paddingBottom: Math.max(insets.bottom, 12) + 8, gap: 14 }}>
                 {title ? (
@@ -82,7 +83,7 @@ export function NativeSheet({ visible, title, onClose, children }: NativeSheetPr
                       onPress={onClose}
                       accessibilityRole="button"
                       accessibilityLabel={t('common.shared.close')}
-                      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 }}
+                      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginEnd: -10 }}
                     >
                       <Icon name="close" size={22} tone="secondary" />
                     </Pressable>
@@ -91,6 +92,7 @@ export function NativeSheet({ visible, title, onClose, children }: NativeSheetPr
                 {children}
               </View>
             </KeyboardAvoidingView>
+            </ReadingSide>
           </ScreenStackItem>
         ) : null}
       </ScreenStack>

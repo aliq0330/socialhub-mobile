@@ -14,7 +14,7 @@ export function ListGroup({ children, title }: { children: ReactNode; title?: st
   return (
     <View style={{ gap: 8 }}>
       {title ? (
-        <Text variant="overline" style={{ paddingLeft: 4 }} accessibilityRole="header">
+        <Text variant="overline" style={{ paddingStart: 4 }} accessibilityRole="header">
           {title}
         </Text>
       ) : null}

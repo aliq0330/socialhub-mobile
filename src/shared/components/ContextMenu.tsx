@@ -4,7 +4,7 @@ import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useReducedMotion,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
-import { useGlass, useTheme, withAlpha } from '@/core/theme';
+import { ReadingSide, useGlass, useSide, useTheme, withAlpha } from '@/core/theme';
 import { BlurViewNative } from '@/core/theme/glassModules';
 
 import { placeContextMenu } from '../utils/overlayLayout';
@@ -50,8 +50,10 @@ interface ContextMenuProps {
  * The press-and-hold menu: the pressed thing stays where it is, the screen behind it goes soft (never black), the bar opens above it and
  * the actions below it. For things in a list that are pressed in place (a message); an ordinary menu is `ActionMenu`.
  */
-export function ContextMenu({ anchor, align, children, bar, barHeight = 0, header, actions, onClose }: ContextMenuProps) {
+export function ContextMenu({ anchor, align: edge, children, bar, barHeight = 0, header, actions, onClose }: ContextMenuProps) {
   const t = useT();
+  // own messages stand on the other side of an Arabic page
+  const align = useSide() === 'rtl' ? (edge === 'right' ? 'left' : 'right') : edge;
   const { colors, isDark, shadow } = useTheme();
   const { blurBehind } = useGlass();
   const insets = useSafeAreaInsets();
@@ -82,6 +84,7 @@ export function ContextMenu({ anchor, align, children, bar, barHeight = 0, heade
 
   return (
     <Modal visible transparent statusBarTranslucent navigationBarTranslucent animationType="none" onRequestClose={onClose}>
+      <ReadingSide>
       <View style={{ flex: 1 }} accessibilityViewIsModal>
         {Blur ? <Blur animatedProps={blur} tint={isDark ? 'dark' : 'light'} style={StyleSheet.absoluteFill} /> : null}
         <Animated.View style={[StyleSheet.absoluteFill, fade]}>
@@ -119,6 +122,7 @@ export function ContextMenu({ anchor, align, children, bar, barHeight = 0, heade
           </Animated.View>
         ) : null}
       </View>
+      </ReadingSide>
     </Modal>
   );
 }

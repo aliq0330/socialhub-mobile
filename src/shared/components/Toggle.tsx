@@ -22,7 +22,7 @@ export function Toggle({ value, onValueChange, disabled, accessibilityLabel }: T
       hitSlop={8}
       style={{ width: 52, height: 32, borderRadius: 16, backgroundColor: value ? colors.primary : colors.surfaceSecondary, opacity: disabled ? 0.45 : 1 }}
     >
-      <View style={{ position: 'absolute', top: 3, left: value ? 23 : 3, width: 26, height: 26, borderRadius: 13, backgroundColor: value ? colors.onPrimary : colors.textSecondary }} />
+      <View style={{ position: 'absolute', top: 3, start: value ? 23 : 3, width: 26, height: 26, borderRadius: 13, backgroundColor: value ? colors.onPrimary : colors.textSecondary }} />
     </Pressable>
   );
 }

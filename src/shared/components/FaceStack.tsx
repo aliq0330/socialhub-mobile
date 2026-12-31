@@ -18,7 +18,7 @@ export function FaceStack({ people, size = 32, max = 4 }: { people: ReadonlyArra
   return (
     <View style={{ flexDirection: 'row' }}>
       {people.slice(0, max).map((p, i) => (
-        <View key={p.id ?? `${p.name}-${i}`} style={{ marginLeft: i === 0 ? 0 : -8, borderRadius: (size + 4) / 2, borderWidth: 2, borderColor: colors.background }}>
+        <View key={p.id ?? `${p.name}-${i}`} style={{ marginStart: i === 0 ? 0 : -8, borderRadius: (size + 4) / 2, borderWidth: 2, borderColor: colors.background }}>
           <Avatar name={p.name} userId={p.id} uri={p.uri} tone={p.tone} size={size} snug />
         </View>
       ))}

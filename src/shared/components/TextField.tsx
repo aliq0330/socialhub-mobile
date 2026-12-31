@@ -1,7 +1,7 @@
 import { useState, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { useStyles, useInputSide, useTheme, type Theme } from '@/core/theme';
 
 import { Icon } from './Icon';
 import { Text, withFont } from './Text';
@@ -49,7 +49,7 @@ export interface TextFieldProps
 
 const createStyles = (t: Theme) => ({
   wrap: { gap: 6 },
-  label: { marginLeft: 4, lineHeight: 15, color: t.colors.textSecondary, fontWeight: '600' as const },
+  label: { marginStart: 4, lineHeight: 15, color: t.colors.textSecondary, fontWeight: '600' as const },
   box: {
     minHeight: t.layout.fieldHeight,
     flexDirection: 'row' as const,
@@ -70,6 +70,7 @@ export function TextField({ label, error, success, helper, secure, icon, trailin
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
+  const inputSide = useInputSide();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const message = error ?? success ?? helper;
@@ -98,7 +99,7 @@ export function TextField({ label, error, success, helper, secure, icon, trailin
           selectionColor={colors.primaryInk}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          style={withFont([styles.input, multiline && styles.multiline, { color: colors.text }])}
+          style={withFont([styles.input, multiline && styles.multiline, { color: colors.text }, inputSide])}
         />
         {success != null ? <Icon name="checkmark" size={18} color={colors.success} /> : null}
         {trailing}
@@ -120,7 +121,7 @@ export function TextField({ label, error, success, helper, secure, icon, trailin
           tone={error ? 'danger' : success ? 'success' : 'secondary'}
           accessibilityRole={error ? 'alert' : undefined}
           accessibilityLiveRegion="polite"
-          style={{ marginLeft: 4 }}
+          style={{ marginStart: 4 }}
         >
           {message}
         </Text>

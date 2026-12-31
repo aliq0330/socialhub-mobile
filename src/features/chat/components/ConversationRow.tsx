@@ -105,7 +105,7 @@ export function ConversationRow({ conversation, me, onPress, onLongPress }: { co
         {unread ? (
           <View
             accessibilityLabel={conversation.unreadCount > 0 ? t('messages.list.unreadCount', { count: conversation.unreadCount }) : t('messages.list.unread')}
-            style={{ ...(conversation.unreadCount > 0 ? { minWidth: 22, height: 22 } : { width: 14, height: 14, marginRight: 4 }), borderRadius: 11, paddingHorizontal: conversation.unreadCount > 0 ? 5 : 0, backgroundColor: conversation.isMuted ? colors.borderStrong : colors.primary, alignItems: 'center', justifyContent: 'center' }}
+            style={{ ...(conversation.unreadCount > 0 ? { minWidth: 22, height: 22 } : { width: 14, height: 14, marginEnd: 4 }), borderRadius: 11, paddingHorizontal: conversation.unreadCount > 0 ? 5 : 0, backgroundColor: conversation.isMuted ? colors.borderStrong : colors.primary, alignItems: 'center', justifyContent: 'center' }}
           >
             {conversation.unreadCount > 0 ? (
               <Text variant="captionStrong" style={{ fontSize: 11, lineHeight: 14, fontWeight: '800', color: conversation.isMuted ? colors.text : colors.onPrimary }}>

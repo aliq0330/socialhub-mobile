@@ -26,7 +26,7 @@ const createStyles = (t: Theme) => ({
   raised: { justifyContent: 'flex-end' as const, paddingBottom: 7 },
   ring: { position: 'absolute' as const, top: -RISE, width: BUTTON + 10, height: BUTTON + 10, borderRadius: (BUTTON + 10) / 2, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.glassFlat },
   button: { width: BUTTON, height: BUTTON, borderRadius: BUTTON / 2, overflow: 'hidden' as const, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.primary, borderBottomWidth: 5, borderBottomColor: t.colors.buttonEdge },
-  badge: { position: 'absolute' as const, left: 14, top: -6, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.primary },
+  badge: { position: 'absolute' as const, start: 14, top: -6, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.primary },
   label: { fontSize: 11, lineHeight: 14 },
   pressed: { opacity: 0.7 },
 });

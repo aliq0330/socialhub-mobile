@@ -2722,7 +2722,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Ekranlar:** üç dilde bütün sayfalar, oyun sayfaları ve oda açma sayfaları tarandı, taşan yazılar kısaltıldı. **Açık:** 320 noktalık en dar telefonda bazı satırlar hâlâ kesiliyor ya da kelime ortasından bölünüyor (ör. "Jugador-es"); Türkçe ve İngilizcede de benzerleri var. Maçların içi yeni dillerde resimle denenmedi.
 
 ## 10ij. Ay sonunda evlenenlerin yıldönümü ve iki kırmızı denetim (2026-12-31, dal `claude/kind-davinci-trknmo`, sahibin isteği ve birleştirme onayı: "Evet hatayi bul düzelt sonra merge et")
-**Durum: REVIEW** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`.
+**Durum: MERGED (#279)** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`.
 - **Uygulama hatası (`places`):** ayın 29, 30 ya da 31'inde evlenenler, o günün olmadığı aylarda aylık kutlama almıyordu. Artık ayın son günü sayılır: `20270314000000_month_end_anniversary.sql` (+ rollback), `_anniversary_months`. Testin kendi hesabı da ay sonunda yanlıştı; artık sabit tarihlerle de denetleniyor.
 - **Yalnız test hatası (`store_offers`):** günün indirimli ürünü bugün satrancın takımından bir parçaydı ve test kişisi onu önceden almıştı, geriye teklif edilecek iki parça kalmıyordu. Mağaza doğru çalışıyordu; test artık hiçbir şeyi olmayan kişilerle yapılıyor.
 - `places` 274/274, `store_offers` 51/51, migration denetimi temiz.
@@ -2735,7 +2735,22 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Değişen davranış:** izleyici Gemideki Hain'de oyun sırasında insanların yerini görmez, Hangisi Sahte?'de saklanma süresinde boş okul görür. İki kişilik maçta toplam 30 saniyeden uzun kopan kaybeder.
 - **Açık iş:** masa oyunları ve yarışlar için aynı tarama; satın alınmamış görünümün maçta giyilebilmesi (oyuna etkisi yok); telefonda deneme.
 
+## 10il. Altı yeni dil: Arapça, Hintçe, Vietnamca, Tayca, Rusça, Fransızca (2026-12-31, dal `claude/kind-davinci-trknmo`, sahibin isteği ve birleştirme onayı: "Arapça … Hintçe … Vietnamca … Tayca … Rusça … Fransızca Eklensin Bu dilleride ekle ve merge et")
+**Durum: REVIEW** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, `UI_ONLY`; `DEVICE_TESTED` değil. Kılavuz: `docs/I18N-ARCHITECTURE.md` (§10 sağdan sola düzen ve yazı tipleri), sözlük `docs/TRANSLATION-GLOSSARY.md`.
+- **Kapsam:** her dilde yaklaşık 12.600 metin: bütün sayfalar, oyunlar, mağazalar, kurallar, gizlilik metni, yönetim paneli, telefon bildirimleri, iPhone izin cümleleri. Kelime oyunlarının kelimeleri ve soruları Türkçe ve İngilizce kaldı; yeni diller İngilizcesiyle oynar.
+- **Çoğul:** Rusça ve Arapçanın kendi sayı biçimleri var (`_few`, `_many`, `_two`); testler biçimlerin tam olduğunu denetler.
+- **Arapça sağdan sola:** sayfalar aynalanır; maçlar, oyun mağazaları, 3D odalar, harita ve avatar yapıcı soldan sağa kalır (`src/core/theme/ReadingSide.tsx`).
+- **Yazı tipleri:** Sora bu dillerin (Fransızca dışında) harflerini taşımaz, telefonun yazı tipi kullanılır; oyun başlıklarında oyunun yazı tipi o dili yazabiliyorsa kalır (`fontLanguages.ts`).
+- **Veritabanı:** `20270316000000_six_languages.sql` (+ rollback): bildirim dili listesi on bir dile çıktı; `local_six_languages.py` 25/25.
+- **Doğrulanmadı:** gerçek telefon (özellikle Arapça düzen ve iPhone yazı tipleri), ana dili bu diller olan birinin okuması, bütün oyunların maç içi bu dillerde. Mağaza metinleri (`docs/STORE.md`) yalnız Türkçe ve İngilizce.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-31 (yüz yetmişinci kayıt)
+- **Görev:** Altı yeni dil (bölüm 10il).
+- **Önemli dosyalar:** `src/core/i18n/`, `src/core/theme/{ReadingSide.tsx,fontLanguages.ts}`, `src/shared/components/Text.tsx`, `supabase/migrations/20270316000000_six_languages.sql`, `locales/`, `docs/I18N-ARCHITECTURE.md`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz altmış dokuzuncu kayıt)
 - **Görev:** Hile denetimi, birinci aşama: on arena oyunu (bölüm 10ik).
 - **Önemli dosyalar:** `src/features/games/kit/arena/{match,party,referee,types}.ts`, `server/{arena,games}/src/arena.ts`, `supabase/functions/game-referee/`, `supabase/migrations/20270315000000_anti_cheat.sql`, `tools/games/cheat-arena.mjs`, `docs/ANTI-CHEAT.md`

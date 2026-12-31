@@ -1,0 +1,68 @@
+export default {
+  firstSteps: {
+    title: 'Первые шаги',
+    progress: 'Готово {{done}} из {{total}}',
+    close: 'Закрыть первые шаги',
+    done: 'Готово',
+    avatar: 'Создай аватар',
+    avatarText: 'Выбери лицо, причёску и одежду',
+    game: 'Сыграй в игру',
+    gameText: 'Мы найдём соперника',
+    friend: 'Добавь друга',
+    friendText: 'Найди по имени, отправь заявку, играйте вместе',
+  },
+  homeScreen: {
+    allContentModulesTurnedOff: 'Все модули выключены. Включи нужные в настройках.',
+    nothingShow: 'Показывать нечего',
+  },
+  moduleGate: {
+    moduleUnavailable: 'Модуль недоступен',
+    needsModules: 'Для «{{name}}» сначала нужны модули: {{modules}}.',
+    notInstalled: 'Модуля «{{name}}» нет в этой сборке.',
+    turnedOff: 'Модуль «{{name}}» выключен.',
+  },
+  notFoundScreen: {
+    goHome: 'На главную',
+    linkDoesLeadAnywhereSocialHub: 'Эта ссылка в Catpa никуда не ведёт.',
+    pageFound: 'Страница не найдена',
+  },
+  registry: {
+    coreModuleCannotDisabled: '«{{name}}» — основной модуль, его нельзя отключить.',
+    dependencyCycle: 'Циклическая зависимость: {{cycle}}.',
+    missingRequiredModuleS: 'Не хватает модулей: {{value}}.',
+    moduleRegistered: 'Модуль «{{id}}» не зарегистрирован.',
+    requiredCoreModuleS: 'Нужен основным модулям: {{value}}.',
+    requiredDisableThoseFirst: 'Нужен для: {{value}}. Сначала отключи их.',
+    requiresEnabledFirst: 'Сначала включи: {{value}}.',
+    requiresWhichRegistered: '«{{id}}» требует «{{dep}}», который не зарегистрирован.',
+  },
+  hero: {
+    enter: 'Войти',
+    oneFriend: '{{name}} {{spot}}',
+    twoFriends: '{{first}} и {{second}} {{spot}}',
+    manyFriends: '{{name}} и ещё друзья ({{count}}) {{spot}}',
+    inside: 'Внутри: {{count}}',
+    empty: 'Пока никого, стань первым',
+    next: 'Следующее место',
+    inviteFriends: 'Позвать друзей',
+    somewhere: 'внутри',
+  },
+  header: {
+    notifications: 'Уведомления',
+    notificationsUnread: 'Уведомления, новых: {{count}}',
+  },
+  games: {
+    invite: '{{name}} зовёт тебя в игру «{{game}}»',
+    sit: 'Сесть',
+    title: 'Играть вместе',
+  },
+  links: {
+    all: 'Все',
+    calendar: 'Календарь',
+    write: 'Написать',
+  },
+  events: {
+    line_one: '{{day}} {{time}} · идут: {{count}}',
+    line_other: '{{day}} {{time}} · идут: {{count}}',
+  },
+} as const;

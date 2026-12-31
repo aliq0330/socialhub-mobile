@@ -1,0 +1,68 @@
+export default {
+  firstSteps: {
+    title: 'Những bước đầu tiên',
+    progress: 'Xong {{done}}/{{total}}',
+    close: 'Đóng các bước đầu',
+    done: 'Xong',
+    avatar: 'Tạo avatar của bạn',
+    avatarText: 'Chọn khuôn mặt, tóc và quần áo',
+    game: 'Chơi một ván',
+    gameText: 'Chúng tôi tìm đối thủ cho bạn',
+    friend: 'Kết bạn',
+    friendText: 'Tìm theo tên, gửi lời mời, chơi cùng nhau',
+  },
+  homeScreen: {
+    allContentModulesTurnedOff: 'Tất cả mô-đun đang tắt. Hãy bật trong Cài đặt.',
+    nothingShow: 'Không có gì để hiện',
+  },
+  moduleGate: {
+    moduleUnavailable: 'Mô-đun không khả dụng',
+    needsModules: '{{name}} cần các mô-đun này trước: {{modules}}.',
+    notInstalled: 'Mô-đun {{name}} không có trong bản dựng này.',
+    turnedOff: 'Mô-đun {{name}} đang tắt.',
+  },
+  notFoundScreen: {
+    goHome: 'Về trang chủ',
+    linkDoesLeadAnywhereSocialHub: 'Liên kết này không dẫn tới đâu trong Catpa.',
+    pageFound: 'Không tìm thấy trang',
+  },
+  registry: {
+    coreModuleCannotDisabled: '“{{name}}” là mô-đun lõi, không thể tắt.',
+    dependencyCycle: 'Vòng phụ thuộc: {{cycle}}.',
+    missingRequiredModuleS: 'Thiếu mô-đun bắt buộc: {{value}}.',
+    moduleRegistered: 'Mô-đun “{{id}}” chưa được đăng ký.',
+    requiredCoreModuleS: 'Mô-đun lõi cần đến: {{value}}.',
+    requiredDisableThoseFirst: '{{value}} cần đến mô-đun này. Hãy tắt chúng trước.',
+    requiresEnabledFirst: 'Cần bật {{value}} trước.',
+    requiresWhichRegistered: '“{{id}}” cần “{{dep}}” nhưng chưa được đăng ký.',
+  },
+  hero: {
+    enter: 'Vào',
+    oneFriend: '{{name}} đang {{spot}}',
+    twoFriends: '{{first}} và {{second}} đang {{spot}}',
+    manyFriends: '{{name}} và {{count}} bạn của bạn đang {{spot}}',
+    inside: '{{count}} người bên trong',
+    empty: 'Chưa có ai, hãy là người đầu tiên',
+    next: 'Nơi tiếp theo',
+    inviteFriends: 'Gọi bạn bè',
+    somewhere: 'ở bên trong',
+  },
+  header: {
+    notifications: 'Thông báo',
+    notificationsUnread: 'Thông báo, {{count}} chưa đọc',
+  },
+  games: {
+    invite: '{{name}} mời bạn chơi {{game}}',
+    sit: 'Ngồi vào',
+    title: 'Chơi cùng nhau',
+  },
+  links: {
+    all: 'Tất cả',
+    calendar: 'Lịch',
+    write: 'Viết',
+  },
+  events: {
+    line_one: '{{day}} {{time}} · {{count}} tham gia',
+    line_other: '{{day}} {{time}} · {{count}} tham gia',
+  },
+} as const;

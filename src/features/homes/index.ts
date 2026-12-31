@@ -1,4 +1,5 @@
 import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
+import { leftToRight } from '@/core/theme';
 import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
 import { WORLD_STAGES_EXTENSION, type WorldStage } from '@/features/world';
 
@@ -29,4 +30,4 @@ export { useMyMini } from './hooks/useMyMini';
 export { useVisit } from './hooks/useVisit';
 
 export const MyHomeScreen = withModuleGate(manifest.id, MyHomeScreenBase);
-export const HomeEditorScreen = withModuleGate(manifest.id, HomeEditorScreenBase);
+export const HomeEditorScreen = withModuleGate(manifest.id, leftToRight(HomeEditorScreenBase));

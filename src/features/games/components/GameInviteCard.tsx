@@ -62,7 +62,7 @@ export function GameInviteCard({ messageId, gameId }: ChatMessageCardProps) {
   return (
     <View style={styles.card}>
       <View style={styles.head}>
-        {c && c.stake > 0 ? <View style={{ position: 'absolute', right: 10, top: 8 }}><StakeTag gameId={c.gameId ?? gameId} stake={c.stake} color={colors.onLobby} /></View> : null}
+        {c && c.stake > 0 ? <View style={{ position: 'absolute', end: 10, top: 8 }}><StakeTag gameId={c.gameId ?? gameId} stake={c.stake} color={colors.onLobby} /></View> : null}
         <Text variant="overline" style={{ color: colors.onLobbyDim }}>{t('games.chatInvite.overline')}</Text>
         <Text variant="subheading" numberOfLines={1} style={{ color: colors.onLobby, fontSize: 16, fontWeight: '600' }}>
           {c ? t('games.chatInvite.headline', { game: gameName(c.gameId ?? gameId), players: c.players, max: c.maxPlayers }) : t('games.chatInvite.loading')}

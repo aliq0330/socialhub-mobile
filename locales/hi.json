@@ -1,0 +1,8 @@
+{
+  "CFBundleDisplayName": "Catpa",
+  "NSPhotoLibraryUsageDescription": "Catpa आपकी फ़ोटो दिखाता है ताकि आप प्रोफ़ाइल और कवर फ़ोटो चुन सकें और चैट में फ़ोटो भेज सकें।",
+  "NSMicrophoneUsageDescription": "जब आप किसी रूम में दूसरे खिलाड़ियों से बात करते हैं या वॉइस मैसेज रिकॉर्ड करते हैं, तब Catpa माइक्रोफ़ोन इस्तेमाल करता है।",
+  "NSMotionUsageDescription": "जब आप फ़ोन घुमाकर रेसिंग कार चलाना चुनते हैं, तब Catpa महसूस करता है कि आपने फ़ोन कैसे पकड़ा है।",
+  "NSCameraUsageDescription": "जब आप पोस्ट या चैट के लिए फ़ोटो या वीडियो लेते हैं, तब Catpa कैमरा इस्तेमाल करता है।",
+  "NSLocationWhenInUseUsageDescription": "Catpa आपकी लोकेशन सिर्फ़ तब माँगता है जब आप उसे चैट में भेजते हैं।"
+}

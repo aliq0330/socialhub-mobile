@@ -1,0 +1,8 @@
+{
+  "CFBundleDisplayName": "Catpa",
+  "NSPhotoLibraryUsageDescription": "Catpa hiển thị ảnh của bạn để bạn chọn ảnh đại diện, ảnh bìa và gửi ảnh trong cuộc trò chuyện.",
+  "NSMicrophoneUsageDescription": "Catpa dùng micro khi bạn nói chuyện với người chơi khác trong phòng và khi bạn ghi tin nhắn thoại.",
+  "NSMotionUsageDescription": "Catpa cảm nhận cách bạn cầm điện thoại khi bạn chọn lái xe đua bằng cách xoay điện thoại.",
+  "NSCameraUsageDescription": "Catpa dùng máy ảnh khi bạn chụp ảnh hoặc quay video cho bài viết hoặc cuộc trò chuyện.",
+  "NSLocationWhenInUseUsageDescription": "Catpa chỉ hỏi vị trí khi bạn gửi vị trí vào cuộc trò chuyện."
+}

@@ -1,16 +1,18 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { DEFAULT_LANGUAGE, LANGUAGE_NAMES, SUPPORTED_LANGUAGES, isLanguage, matchLanguage, resolveInitialLanguage, restoreLanguage } from '../languages.ts';
+import { DEFAULT_LANGUAGE, LANGUAGE_NAMES, SUPPORTED_LANGUAGES, isLanguage, isRightToLeft, matchLanguage, resolveInitialLanguage, restoreLanguage } from '../languages.ts';
 
 describe('language selection (device language, manual choice, fallback)', () => {
-  it('supports exactly these five, each named in its own language', () => {
-    assert.deepEqual([...SUPPORTED_LANGUAGES], ['tr', 'en', 'es', 'pt', 'id']);
+  it('supports exactly these eleven, each named in its own language', () => {
+    assert.deepEqual([...SUPPORTED_LANGUAGES], ['tr', 'en', 'es', 'pt', 'fr', 'ru', 'ar', 'hi', 'id', 'vi', 'th']);
     assert.equal(LANGUAGE_NAMES.tr, 'Türkçe');
     assert.equal(LANGUAGE_NAMES.en, 'English');
     assert.equal(LANGUAGE_NAMES.es, 'Español');
     assert.equal(LANGUAGE_NAMES.pt, 'Português');
     assert.equal(LANGUAGE_NAMES.id, 'Bahasa Indonesia');
+    assert.deepEqual([LANGUAGE_NAMES.fr, LANGUAGE_NAMES.ru, LANGUAGE_NAMES.ar, LANGUAGE_NAMES.hi, LANGUAGE_NAMES.vi, LANGUAGE_NAMES.th], ['Français', 'Русский', 'العربية', 'हिन्दी', 'Tiếng Việt', 'ไทย']);
+    assert.deepEqual(SUPPORTED_LANGUAGES.filter(isRightToLeft), ['ar']);
   });
 
   it('follows a Turkish device', () => {
@@ -29,15 +31,19 @@ describe('language selection (device language, manual choice, fallback)', () => 
     for (const tag of ['id-ID', 'id', 'in-ID', 'in_ID']) assert.equal(of(tag), 'id', tag);
   });
 
+  it('follows a French, Russian, Arabic, Hindi, Vietnamese or Thai device of any country', () => {
+    for (const [tag, want] of [['fr-CA', 'fr'], ['ru-KZ', 'ru'], ['ar-SA', 'ar'], ['ar-EG', 'ar'], ['hi-IN', 'hi'], ['vi-VN', 'vi'], ['th-TH', 'th'], ['th', 'th']] as const) assert.equal(resolveInitialLanguage({ chosen: null, deviceLocales: [tag] }), want, tag);
+  });
+
   it('falls back to Turkish for an unsupported device language', () => {
     assert.equal(DEFAULT_LANGUAGE, 'tr');
-    for (const tag of ['de-DE', 'fr', 'ja-JP', 'ar-SA']) assert.equal(resolveInitialLanguage({ chosen: null, deviceLocales: [tag] }), 'tr', tag);
+    for (const tag of ['de-DE', 'it', 'ja-JP', 'ko-KR']) assert.equal(resolveInitialLanguage({ chosen: null, deviceLocales: [tag] }), 'tr', tag);
     assert.equal(resolveInitialLanguage({ chosen: null, deviceLocales: [] }), 'tr');
   });
 
   it('uses the first SUPPORTED language of the device list', () => {
     assert.equal(resolveInitialLanguage({ chosen: null, deviceLocales: ['de-DE', 'en-GB', 'tr-TR'] }), 'en');
-    assert.equal(resolveInitialLanguage({ chosen: null, deviceLocales: ['fr-FR', 'tr-TR'] }), 'tr');
+    assert.equal(resolveInitialLanguage({ chosen: null, deviceLocales: ['it-IT', 'tr-TR'] }), 'tr');
   });
 
   it('a manual choice beats the device language, both ways', () => {
