@@ -6,6 +6,7 @@ import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts
 import {
   list, mapActResult, mapCatalogEntry, mapChatInvite, mapFriendPlaying, mapGameReward, mapHistoryEntry, mapInvitation, mapLeaderboardRow, mapMatchWait, mapQueue, mapRoom, mapRoomMessage, mapRoomTalk, readRoomHint, mapSnapshot,
 } from '../../engine/mappers.ts';
+import { mapGameStats, mapGameStatsOf } from '../../stats/engine.ts';
 import { mapRacingBoard, mapRacingHistory, mapRacingSubmit, type RacingBoardKey, type RacingPeriod, type RacingSubmitResult } from '../../games/racing/room.ts';
 import type { LobbyPacket } from '../../kit/lobby/walk.ts';
 import type { GhostPacket as RacingGhostPacket } from '../../games/racing/engine/ghost.ts';
@@ -22,7 +23,7 @@ import type { RaceGame } from '../../games/raceJudge.ts';
 import { sendRun } from '../sendRun.ts';
 import { TableLink } from '../../table/link.ts';
 import { NO_CREWS, crewCall, mapCrewLine, mapCrewState, type CrewAction, type CrewEmote, type CrewLine, type CrewState } from '../../engine/crews.ts';
-import type { HallChoice } from '../../engine/types.ts';
+import type { HallChoice, HistoryEntry } from '../../engine/types.ts';
 import { mapGameError } from '../errors.ts';
 import type { GamesService, RealtimeStatus, RoomHandlers } from '../gamesService.ts';
 
@@ -237,8 +238,8 @@ export class SupabaseGamesService implements GamesService {
     return this.done('game_queue_leave', {});
   }
 
-  /** A read of the chips. A server without them (the app can be newer than the database) means: no chips here. */
-  private async chips<T>(name: string, args: Record<string, unknown>, map: (raw: unknown) => T | null): Promise<ServiceResult<T | null>> {
+  /** A read of something newer (chips, statistics). A server without it (the app can be newer than the database) means: null. */
+  private async maybe<T>(name: string, args: Record<string, unknown>, map: (raw: unknown) => T | null): Promise<ServiceResult<T | null>> {
     try {
       const { data, error } = await this.client.rpc(name, args);
       if (!error) return ok(map(data));
@@ -251,16 +252,16 @@ export class SupabaseGamesService implements GamesService {
     }
   }
   chipsMe(gameId: string) {
-    return this.chips('chips_me', { game: gameId }, (raw) => mapChipsMe(raw, Date.now()));
+    return this.maybe('chips_me', { game: gameId }, (raw) => mapChipsMe(raw, Date.now()));
   }
   chipsFree(gameId: string) {
-    return this.chips('chips_claim_free', { game: gameId }, (raw) => mapChipsMe(raw, Date.now()));
+    return this.maybe('chips_claim_free', { game: gameId }, (raw) => mapChipsMe(raw, Date.now()));
   }
   chipsRoom(roomId: string) {
-    return this.chips('chips_room', { room: roomId }, mapChipRoom);
+    return this.maybe('chips_room', { room: roomId }, mapChipRoom);
   }
   chipsMatch(matchId: string) {
-    return this.chips('chips_match', { match: matchId }, mapChipMatch);
+    return this.maybe('chips_match', { match: matchId }, mapChipMatch);
   }
 
   roomChat(roomId: string, after: number) {
@@ -290,8 +291,22 @@ export class SupabaseGamesService implements GamesService {
   myReward(sessionId: string) {
     return this.rpc('game_my_reward', { sid: sessionId }, mapGameReward);
   }
-  history(before: string | null = null) {
+  async history(before: string | null = null) {
+    const all = await this.maybe('game_matches', { lim: 30, before_time: before }, (raw) => list(raw).map(mapHistoryEntry));
+    if (!all.ok || all.value) return all as ServiceResult<HistoryEntry[]>;
     return this.rpc('game_history', { lim: 30, before_time: before }, (raw) => list(raw).map(mapHistoryEntry));
+  }
+  matches(of: Parameters<GamesService['matches']>[0], before: string | null) {
+    return this.rpc('game_matches', { target: of.userId, gid: of.gameId, is_quick: of.kind === 'quick', lim: PAGE_SIZE, before_time: before }, (raw) => {
+      const items = list(raw).map(mapHistoryEntry);
+      return { items, next: items.length >= PAGE_SIZE ? items[items.length - 1]!.playedAt : null };
+    });
+  }
+  stats(userId: string | null) {
+    return this.maybe('game_stats', { target: userId }, mapGameStats);
+  }
+  statsOf(gameId: string, userId: string | null) {
+    return this.maybe('game_stats_of', { gid: gameId, target: userId }, mapGameStatsOf);
   }
   together(userId: string) {
     return this.rpc('together_summary', { other: userId }, mapTogetherSummary);

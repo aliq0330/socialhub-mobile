@@ -1,4 +1,4 @@
-import { hasQuit, noteQuit, type Quits } from '../../../kit/arena/party.ts';
+import { hasQuit, isPerson, noteQuit, type Quits } from '../../../kit/arena/party.ts';
 import type { PartySim } from '../../../kit/arena/party.ts';
 import type { ArenaSettings, BotLevel, Input } from '../../../kit/arena/types.ts';
 import { length } from '../../../kit/physics/num.ts';
@@ -21,7 +21,7 @@ export type Happened = readonly [k: number, kind: string, seat: number, x: numbe
 export type Phase = 'intro' | 'count' | 'play' | 'goal' | 'end' | 'over';
 interface Player extends Body {
   team: 0 | 1;
-  points: number; goals: number; assists: number; saves: number; tackles: number;
+  points: number; goals: number; assists: number; saves: number; tackles: number; /** Of people only. */ mantackles: number;
   /** Steps until a save or a bump counts again. */
   wait: number;
 }
@@ -107,10 +107,10 @@ export function teamsFor(settings: ArenaSettings, people: number): (0 | 1)[] {
 function create(settings: ArenaSettings, seats: number, _seed: number, people = 1): State {
   const teams = teamsFor(settings, people);
   const s: State = {
-    k: 0, ph: 'intro', t: TIME.intro, left: T((Number(settings.minutes) || 4) * 60), gold: 0, score: [0, 0],
+    people, k: 0, ph: 'intro', t: TIME.intro, left: T((Number(settings.minutes) || 4) * 60), gold: 0, score: [0, 0],
     most: Number(settings.goals) || 99, ease: settings.ball === 'light' ? 1.25 : settings.ball === 'heavy' ? 0.8 : 1, orbsOn: settings.orbs !== 'off',
     ball: { x: 0, y: 13, z: 0, vx: 0, vy: 0, vz: 0, hot: 0 }, cars: [], orbs: ORBS.map(() => 0),
-    men: Array.from({ length: seats }, (_, i) => ({ ...newBody(0, 0, 0, 0), team: teams[i % SEATS]!, points: 0, goals: 0, assists: 0, saves: 0, tackles: 0, wait: 0 })),
+    men: Array.from({ length: seats }, (_, i) => ({ ...newBody(0, 0, 0, 0), team: teams[i % SEATS]!, points: 0, goals: 0, assists: 0, saves: 0, tackles: 0, mantackles: 0, wait: 0 })),
     touch: [], ev: [],
   };
   place(s);
@@ -217,6 +217,7 @@ function play(s: State, inputs: readonly Input[], w: World): void {
       knock(q, p.cx * 15, 8, p.cz * 15, TIME.tackled);
       p.ch = 0; p.vx *= 0.3; p.vy = 5; p.vz *= 0.3;
       p.tackles += 1; p.points += POINTS.tackle;
+      if (isPerson(s, i) && isPerson(s, j)) p.mantackles += 1;
       tell(s, 'tackle', i, q.x, q.y + 1, q.z, j);
     });
   });
@@ -345,7 +346,7 @@ export const giantballSim: PartySim<State, View> = {
     const of = (f: (p: Player) => number): number[] => s.men.map(f);
     return {
       score: of((p) => p.points), won: best, side,
-      stats: { goals: of((p) => p.goals), assists: of((p) => p.assists), saves: of((p) => p.saves), tackles: of((p) => p.tackles), team: of((p) => p.team), total: of((p) => s.score[p.team]) },
+      stats: { goals: of((p) => p.goals), assists: of((p) => p.assists), saves: of((p) => p.saves), tackles: of((p) => p.tackles), mantackles: of((p) => p.mantackles), team: of((p) => p.team), total: of((p) => s.score[p.team]) },
     };
   },
 };

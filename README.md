@@ -27,6 +27,7 @@ voice chat, avatars, 3D venues and homes, and rewards. Built with **React Native
 | World map, plots, homes, visits | Real (`docs/WORLD-MAP.md`, `docs/HOMES.md`) |
 | Games: cards, boards, word, party, physics, races and real-time team games | Real, judged by servers (`docs/GAME-REFEREE.md`, `docs/TABLE-SERVER.md`, `docs/GAMES-SERVER.md`) |
 | XP, coins, stores, missions, chips | Real, booked only on the server (`docs/PHASE-8-ECONOMY.md`, `docs/GAME-STORE.md`) |
+| Game statistics: every match of every game in one list, numbers per game (KD, goals, catches …), quick matches apart from matches with friends, who may see them | Real; not seen on a phone (`docs/GAME-STATS.md`) |
 | Voice chat in games, venues and groups | Server live. Works on the web and in our own builds, **not in Expo Go**; not yet heard on a phone (`docs/VOICE.md`) |
 | Reports, moderation, staff panel, account deletion | Real (`docs/PHASE-9-TRUST-SAFETY.md`) |
 | Turkish, English, Spanish, Brazilian Portuguese, French, Russian, Arabic (right to left), Hindi, Indonesian, Vietnamese, Thai | Complete (word lists and questions of the word games: Turkish and English), checked by `npm run i18n:check` |

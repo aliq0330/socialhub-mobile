@@ -274,7 +274,7 @@ export function mapGameReward(v: unknown): GameReward | null {
   const xp = n(r.xp);
   const coins = n(r.coins);
   if (xp === null || coins === null) return null;
-  return { xp, coins, capped: d.capped === true, firstToday: d.first_today === true, short: d.short === true, halved: d.halved === true };
+  return { xp, coins, capped: d.capped === true, firstToday: d.first_today === true, short: d.short === true, halved: d.halved === true, roomFull: d.room_full === true, sameFull: d.same_full === true };
 }
 
 export function mapHistoryEntry(v: unknown): HistoryEntry {
@@ -291,6 +291,11 @@ export function mapHistoryEntry(v: unknown): HistoryEntry {
     durationSeconds: num(h.duration_seconds),
     playedAt: str(h.played_at),
     opponents: arr(h.opponents).map((o) => ({ user: mapPerson(obj(o).user), score: num(obj(o).score), rank: num(obj(o).rank, 1) })),
+    players: num(h.players, arr(h.opponents).length + 1),
+    quick: typeof h.quick === 'boolean' ? h.quick : null,
+    counted: h.counted !== false,
+    left: h.left === true,
+    open: h.open !== false,
   };
 }
 

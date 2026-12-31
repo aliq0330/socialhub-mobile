@@ -11,14 +11,14 @@ Migration: `supabase/migrations/20261218000000_economy_phase8.sql` · rollback: 
 A game's XP, level and unlocks are never read for another game: every table carries `game_id`, every unlock rule is checked against the item's own `game_id`, and changing one game's config creates a new version for that game only. Adding a game needs data (a `games` row + config rows), not code.
 
 ## Server-only rewards
-`_reward_book_session` is the single engine. It runs from the award triggers on `game_results` / racing results; clients cannot call it. It books XP and coins idempotently (`xp_transactions` unique on user + scope + source + event; `wallet_transactions` idempotency key), applies the config version, event multipliers (capped), daily caps (global 8000 XP / 3000 coins; per game daily reward count) and flags. The wallet row lock is the per-user mutex for concurrent purchases, gifts and claims.
+`_reward_book_session` is the single engine. It runs from the award triggers on `game_results` / racing results; clients cannot call it. It books XP and coins idempotently (`xp_transactions` unique on user + scope + source + event; `wallet_transactions` idempotency key), applies the config version, event multipliers (capped), daily caps (global 8000 XP / 1500 coins since 2026-12-31; per game daily reward count) and flags. The wallet row lock is the per-user mutex for concurrent purchases, gifts and claims.
 Clients only read through SECURITY DEFINER functions (`rewards_me`, `game_career`, `economy_items`, `mission_list`, `achievement_list`, `wallet_history`, `leaderboard_get`, `season_info`, `gift_history`, `economy_public_profile`, `game_my_reward`) and write through `store_purchase`, `inventory_equip/unequip`, `mission_claim`, `daily_login_claim`, `gift_send`, `showcase_set`. All new tables have RLS on and no client grants. No `service_role` key is in the app.
 
 ## Items and usage scope
 `game_items.usage_scope`: `game_only`, `socialhub_global`, `multi_context` (+ `contexts`: game, profile, venue, chat). Unlock rules: starter, level, wins, achievement, mission, event, coin, collection (several per item = several ways). Duplicate policy per item: `deny` or `coins` (refund). Racing: 5 cars (starters nomad_x, falcon_s; aurora_gt level 5 or 500 coins; vortex_r level 10 / 900 coins; pulse_e level 15), paints, wheels, liveries, neon, titles, badges, a garage collection. The racing lobby only offers owned cars (`usableVehicle`).
 
 ## Leaderboards and seasons
-Boards: `xp`, `wins`, `coins` (coins = `earned_play` ledger entries only, so spending or gifts cannot move it). Periods: all, week, season. Seasons roll lazily; closing is idempotent, rewards are paid once, items stay.
+Boards: `xp`, `wins`, `coins` (coins = `earned_play` ledger entries only, so spending or gifts cannot move it). Since 2026-12-31 only quick matches move them: what matches with friends gave stands beside the sums (`room_xp`, `room_wins`, `room_coins`) and is left out (`GAME-STATS.md`). Periods: all, week, season. Seasons roll lazily; closing is idempotent, rewards are paid once, items stay.
 
 ## Rate limits
 `inventory_equip`, purchases, gifts, claims are rate limited. A refused call rolls its own counter back, so the limit counts successful calls.

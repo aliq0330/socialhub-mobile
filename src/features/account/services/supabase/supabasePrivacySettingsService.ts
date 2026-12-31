@@ -6,9 +6,10 @@ import type { PrivacySettingsService, PrivacySettingsUpdate } from '../privacySe
 import type { DbClient } from './supabaseProfileService.ts';
 import { translate } from '../../../../core/i18n/translate.ts';
 
-/** Before their migrations are applied the last four columns do not exist; the app then keeps working without them. */
+/** Before their migrations are applied the newer columns do not exist; the app then keeps working without them, one step at a time. */
 const LEGACY_COLUMNS = 'profile_visibility, show_online_status, allow_friend_requests, allow_messages, updated_at';
-const COLUMNS = `${LEGACY_COLUMNS}, allow_invites, show_location, searchable, show_frame`;
+const OLDER_COLUMNS = `${LEGACY_COLUMNS}, allow_invites, show_location, searchable, show_frame`;
+const COLUMN_SETS = [`${OLDER_COLUMNS}, show_game_stats`, OLDER_COLUMNS, LEGACY_COLUMNS] as const;
 const VISIBILITIES: readonly string[] = ['public', 'friends', 'private'];
 const MESSAGE_POLICIES: readonly string[] = ['everyone', 'friends', 'nobody'];
 
@@ -21,6 +22,7 @@ interface PrivacyRow {
   show_location?: boolean;
   searchable?: boolean;
   show_frame?: boolean;
+  show_game_stats?: string;
   updated_at: string;
 }
 
@@ -36,6 +38,7 @@ export function toPrivacySettings(row: PrivacyRow): PrivacySettings {
     showLocation: typeof row.show_location === 'boolean' ? row.show_location : d.showLocation,
     searchable: typeof row.searchable === 'boolean' ? row.searchable : d.searchable,
     showFrame: typeof row.show_frame === 'boolean' ? row.show_frame : d.showFrame,
+    ...(row.show_game_stats === undefined ? {} : { showGameStats: VISIBILITIES.includes(row.show_game_stats) ? (row.show_game_stats as ProfileVisibility) : 'private' }),
     updatedAt: row.updated_at,
   };
 }
@@ -44,28 +47,28 @@ export class SupabasePrivacySettingsService implements PrivacySettingsService {
   readonly source = 'supabase' as const;
 
   private readonly client: DbClient;
-  /** True once the backend reported that the newest columns are missing (migration not applied yet). */
-  private legacy = false;
+  /** Which set of columns the backend knows: it moves on when one is missing (migration not applied yet). */
+  private set = 0;
 
   constructor(client: DbClient) {
     this.client = client;
   }
 
   private get columns(): string {
-    return this.legacy ? LEGACY_COLUMNS : COLUMNS;
+    return COLUMN_SETS[this.set]!;
   }
 
   /** PostgREST reports an unknown column as 42703 (Postgres "undefined_column"). */
   private missingColumn(error: { code?: string } | null): boolean {
-    return !this.legacy && error?.code === '42703';
+    return this.set < COLUMN_SETS.length - 1 && error?.code === '42703';
   }
 
   async get(userId: string): Promise<ServiceResult<PrivacySettings>> {
     try {
       const read = () => this.client.from('user_privacy_settings').select(this.columns).eq('user_id', userId).maybeSingle();
       let { data, error } = await read();
-      if (this.missingColumn(error)) {
-        this.legacy = true;
+      while (this.missingColumn(error)) {
+        this.set += 1;
         ({ data, error } = await read());
       }
       if (error) {
@@ -104,6 +107,10 @@ export class SupabasePrivacySettingsService implements PrivacySettingsService {
     if (update.showLocation !== undefined) row.show_location = update.showLocation;
     if (update.searchable !== undefined) row.searchable = update.searchable;
     if (update.showFrame !== undefined) row.show_frame = update.showFrame;
+    if (update.showGameStats !== undefined) {
+      if (!VISIBILITIES.includes(update.showGameStats)) return fail('invalid_value', translate('settings.supabasePrivacySettingsService.choosePublicFriendsPrivate'));
+      row.show_game_stats = update.showGameStats;
+    }
     if (Object.keys(row).length === 0) return fail('nothing_to_update', translate('common.shared.thereNothingSave'));
     try {
       const { data, error } = await this.client.from('user_privacy_settings').update(row).eq('user_id', userId).select(this.columns).maybeSingle();

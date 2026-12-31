@@ -203,7 +203,7 @@ test('whole matches of computers: they end, nobody leaves their half, the number
     assert.ok(r.score.every((x) => Number.isInteger(x) && x >= 0 && x < 99_999));
     assert.ok(r.side!.length <= s.men.length / 2);
     if (r.side!.length) wins[s.men[r.side![0]!]!.team]! += 1;
-    assert.ok(Object.keys(r.stats).length <= 8);
+    assert.ok(Object.keys(r.stats).length <= 12);
   }
   assert.ok(Math.min(...wins) > 10, String(wins));
 });

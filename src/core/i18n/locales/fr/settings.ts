@@ -48,6 +48,12 @@ export default {
     eventReminders: 'Rappels d’événements',
     other: 'Autres notifications',
   },
+  gameStats: {
+    onlyMe: 'Moi seulement',
+    group: 'Statistiques de jeu',
+    who: 'Qui voit mes statistiques de jeu',
+    note: 'Qui ne peut pas voir ton profil ne voit pas non plus tes statistiques. Ton nom reste dans les classements, et les personnes qui ont joué avec toi voient le résultat de cette partie.',
+  },
   privacySettingsScreen: {
     activityContact: 'Activité et contact',
     allowFriendRequests: 'Autoriser les demandes d’ami',

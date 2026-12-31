@@ -48,6 +48,12 @@ export default {
     eventReminders: 'Event reminders',
     other: 'Other notifications',
   },
+  gameStats: {
+    onlyMe: 'Only me',
+    group: 'Game statistics',
+    who: 'Who can see my game statistics',
+    note: 'People who cannot see your profile cannot see your statistics either. Your name still appears in the rankings, and people who played with you see the result of that match.',
+  },
   privacySettingsScreen: {
     activityContact: 'Activity and contact',
     allowFriendRequests: 'Allow friend requests',
