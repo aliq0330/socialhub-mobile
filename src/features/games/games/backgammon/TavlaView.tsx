@@ -32,7 +32,10 @@ const createStyles = (t: Theme) => ({
   stage: { flex: 1, minHeight: 0 },
   foot: { paddingHorizontal: 12, paddingTop: 10, gap: 10, width: '100%' as const, maxWidth: 560, alignSelf: 'center' as const },
   row: { flexDirection: 'row' as const, gap: 10, alignItems: 'center' as const },
+  // Dice, question and buttons come and go in places of a fixed height: the board above them must never change its size.
   dice: { flexDirection: 'row' as const, gap: 6, alignItems: 'center' as const, justifyContent: 'center' as const, minHeight: 28 },
+  buttons: { minHeight: 56 },
+  notice: { height: 6, zIndex: 2 },
   call: { position: 'absolute' as const, left: 16, right: 16, top: '32%' as const, alignItems: 'center' as const },
   callBox: { paddingHorizontal: 26, paddingVertical: 14, borderRadius: t.radius.xl, borderWidth: 2, borderColor: t.colors.primary, backgroundColor: withAlpha(t.colors.background, 0.94), alignItems: 'center' as const, gap: 4 },
 });
@@ -255,7 +258,7 @@ export function TavlaView({ session, me, playing, offset, act, pending, onLeave,
           person: session.players.find((p) => p.id === id)!, color: inks[(id === meId ? myInk : 1 - myInk) as 0 | 1], line: seatLine(id), score: `${v.points[id]}/${v.target}`, active: v.turn === id && !over && v.phase !== 'break', out: !session.active.includes(id),
         }))}
       />
-      <View style={{ paddingTop: 6 }}><StageNotice error={error} connection={connection} watching={!playing && !over} /></View>
+      <View style={styles.notice}><StageNotice error={error} connection={connection} watching={!playing && !over} /></View>
       <View style={styles.stage}>
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.backgammon.boardLabel')}
@@ -270,24 +273,23 @@ export function TavlaView({ session, me, playing, offset, act, pending, onLeave,
         ) : null}
       </View>
       <View style={[styles.foot, { paddingBottom: insets.bottom + 12 }]}>
-        {dice.length > 0 ? (
-          <View style={styles.dice} accessible accessibilityLabel={t('arcade.backgammon.diceLeft', { dice: here.left.join(', ') })}>
+        {offered ? (
+          <View style={styles.dice}><Text variant="bodyStrong" numberOfLines={1} adjustsFontSizeToFit style={{ textAlign: 'center' }}>{t('arcade.backgammon.doubleAsk', { name: name(v.turn), value: v.cube!.value * 2 })}</Text></View>
+        ) : (
+          <View style={styles.dice} accessible={dice.length > 0} accessibilityLabel={dice.length > 0 ? t('arcade.backgammon.diceLeft', { dice: here.left.join(', ') }) : undefined}>
             {dice.map((d, i) => { const k = rest.indexOf(d); if (k >= 0) rest.splice(k, 1); return <DieFace key={i} value={d} faded={k < 0} />; })}
           </View>
-        ) : null}
-        {offered ? (
-          <>
-            <Text variant="bodyStrong" style={{ textAlign: 'center' }}>{t('arcade.backgammon.doubleAsk', { name: name(v.turn), value: v.cube!.value * 2 })}</Text>
-            <View style={styles.row}>
-              <Button flex variant="secondary" loading={pending} label={t('arcade.backgammon.drop')} onPress={() => void send({ type: 'drop' })} />
-              <Button flex loading={pending} label={t('arcade.backgammon.take')} onPress={() => void send({ type: 'take' })} />
-            </View>
-          </>
-        ) : pause && playing && seated ? (
-          <Button fullWidth disabled={v.ready.includes(me!)} label={v.ready.includes(me!) ? t('arcade.backgammon.waiting') : t('arcade.backgammon.next')} onPress={() => void send({ type: 'next' })} />
-        ) : playing && seated && !over ? (
-          <View style={styles.row}>
-            {moving ? (
+        )}
+        {!seated ? null : (
+          <View style={[styles.row, styles.buttons]}>
+            {!playing || over ? null : offered ? (
+              <>
+                <Button flex variant="secondary" loading={pending} label={t('arcade.backgammon.drop')} onPress={() => void send({ type: 'drop' })} />
+                <Button flex loading={pending} label={t('arcade.backgammon.take')} onPress={() => void send({ type: 'take' })} />
+              </>
+            ) : pause ? (
+              <Button flex disabled={v.ready.includes(me!)} label={v.ready.includes(me!) ? t('arcade.backgammon.waiting') : t('arcade.backgammon.next')} onPress={() => void send({ type: 'next' })} />
+            ) : moving ? (
               <>
                 <Button flex variant="secondary" icon="undo" disabled={hops.length === 0} label={t('arcade.backgammon.undo')} onPress={undo} />
                 <Button flex icon="check" loading={pending} disabled={!complete} label={t('arcade.backgammon.end')} onPress={finish} />
@@ -299,7 +301,7 @@ export function TavlaView({ session, me, playing, offset, act, pending, onLeave,
               </>
             )}
           </View>
-        ) : null}
+        )}
       </View>
       <View style={{ backgroundColor: colors.background }}>{kit.sheet}</View>
     </View>

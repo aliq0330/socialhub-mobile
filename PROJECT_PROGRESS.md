@@ -2803,7 +2803,22 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Bu arada bulunan ve düzeltilen:** Arapçada bir oyun odasında maç, sohbet ve mikrofon katmanları ekranı üçe bölüyordu (`GameLookProvider over`); mikrofon kutusu yatay oyunlarda ayarların üstünde kalıyordu (`useVoiceAside`); üç oyunun üst çubuğunda yazı sığmıyordu.
 - **Araç:** `tools/live/game-settings.mjs` her oyunun ayar sayfalarını ve tuş düzenini bu makinede açıp resimler.
 
+## 10it. Masa oyunlarında hamleden sonra ekran kayması ve Okey'in yeni görünüm taslağı (2026-12-31, dal `claude/tender-lovelace-fu7614`, sahibin isteği: "Okey oyunu görüntü olarak berbat 2d ve 3d de ... mockup yap göster ... androidde taş koyduktan sonra tavlada bunda vs ekran kayma oluyor gibi bir bak onada")
+**Durum: REVIEW** — kayma: `CODE_COMPLETE`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**. Okey görünümü: yalnız taslak resimler, uygulamada **yok** (`NOT_STARTED`, sahibin seçimi bekleniyor).
+- **Tavla:** zar satırı, düğmeler ve iki satırlık ipucu gelip gittikçe 3D sahnenin boyu değişiyordu. Yerel ölçüm (412 x 915): 55 saniyede 5 değişim, 664 ile 714 arası; düzeltmeden sonra 35 saniyede 0. Bilardo 1'den 0'a indi (`MatchTop` başlığın altında iki satırlık yer tutar).
+- **101 Okey, 2D:** eylem sütunu yalnız sıra bendeyken yer kapladığı için bütün masa her turda 404 ile 352 arasında daralıp genişliyordu. Sütun artık maç boyunca yerinde, sıra başkasındayken soluk (10bs'deki "sıra bende değilken geniş fanila" kararının yerine geçti).
+- **Android, bütün 3D masa oyunları ve Okey 3D:** görüntü boyutu ya da keskinliği değişince ilk kareler eski çizim yüzeyine düşer, sahne durunca kaymış kare ekranda kalabilir. Boyut değişince 320 ms çizmeye devam edilir (`kit/stage/settle.ts`). Bu neden koddan çıkarıldı, Android telefonda görülmedi: **Doğrulanması gerekiyor.**
+- **Test:** `tsc` çıkış kodu 0; `node --test` (src, dört parça) 3819 geçti, 0 kaldı; ESLint 0 hata (dokunulan klasörler).
+- **Ölçülen ve kaymayan oyunlar:** satranç, dama, mangala, domino, kızma birader, dörtle, king, blöf, 51, mini golf, Şehrin Sahibi (her biri yaklaşık 30 saniye). Batak ve Pişti ölçülemedi.
+- **101 taslağı, sahibin kararı (aynı gün, gönderdiği örnek ekranla):** masa iki yarı, her yarı **soldan sağa 13 sütun, yukarıdan aşağı 13 satır**, her satırda bir per (`client/meldGrid.ts`'deki bugünkü düzen); **çiftler en sağda, 13 satırlık üç sıralı kendi yerinde**. Satır paylaşma ve az satır denemeleri reddedildi. Taslak 2D ve 3D'de bu düzenle yenilendi: masa ekranın üstüne kadar uzar, gösterge ve deste ortadaki dar sütunda, taş yeri yaklaşık 20 x 21 (bugün yaklaşık 14 x 15). Oyunun motoru ve bilgisayar oyuncularıyla 10.000 el: en çok 22 per (yer 26) ve 29 çift (yer 39). Uygulamada hâlâ **yok**, sahibin onayı bekleniyor. Bulunan eksik: "Seri Diz" hiçbir pere girmeyen taşları sıralamıyor (`engine/assist.ts`, `arrangeStraight`).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-31 (yüz yetmiş sekizinci kayıt)
+- **Görev:** Masa oyunlarında ekran kayması, Okey görünüm taslağı (bölüm 10it).
+- **Önemli dosyalar:** `src/features/games/kit/{MatchTop.tsx,stage/settle.ts,stage/Stage3D.tsx}`, `games/backgammon/TavlaView.tsx`, `games/okey/components/{TableView,Table3D}.tsx`
+- **Son durum:** Dal gönderildi, PR açılmadı. Sahibin taslak seçimi ve Android telefonda deneme bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz yetmiş yedinci kayıt)
 - **Görev:** Tek tip oyun ayarları ve tuş düzeni (bölüm 10is).
 - **Önemli dosyalar:** `src/features/games/kit/settings/`, `src/features/games/kit/arena/{keys.ts,useKeyPlaces.ts,KeySpot.tsx}`, `games/<id>/keys.ts`, `docs/GAME-KIT.md`, `RULES.md` J.27
