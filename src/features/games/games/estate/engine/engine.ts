@@ -406,7 +406,8 @@ export const estateEngine: RefereeGame<State> = {
     if (s.phase === 'roll') s = check(roll(s, ctx));
     else if (s.phase === 'debt') while (s.phase === 'debt' && s.turn === s0.turn) s = check(sell(s, cheapest(s, s.turn)));
     else s = next(s);
-    return step(s, ctx, 'TURN_TIMEOUT');
+    // One turn has several clocks; the one of the dice counts.
+    return { ...step(s, ctx, 'TURN_TIMEOUT'), ...(s0.phase === 'roll' || s0.phase === 'debt' ? { slept: s0.turn } : {}) };
   },
 
   leave(s0, actor, ctx) {

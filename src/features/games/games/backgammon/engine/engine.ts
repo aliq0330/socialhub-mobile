@@ -37,6 +37,8 @@ export interface State {
   crawford: 'before' | 'now' | 'after';
   game: number;
   ready: string[];
+  /** End of the running pause, ms: "ready" does not move it. */
+  pause?: number | null;
   idle: number;
   last: { winner: string; points: number; mars: boolean; drop: boolean } | null;
   log: TavlaEvent[];
@@ -51,11 +53,12 @@ const log = (s: State, e: Omit<TavlaEvent, 'seq'>): State => ({ ...s, seq: s.seq
 export const mayDouble = (s: Pick<State, 'phase' | 'turn' | 'cube' | 'crawford' | 'points' | 'target'>, p: string): boolean =>
   s.phase === 'roll' && s.turn === p && s.cube !== null && s.crawford !== 'now' && (s.cube.owner === null || s.cube.owner === p) && s.cube.value < 64 && s.points[p]! + s.cube.value < s.target;
 
-function step(s: State, ctx: RefereeContext, event: string): Step<State> {
+function step(now: State, ctx: RefereeContext, event: string): Step<State> {
+  const s: State = { ...now, pause: now.phase === 'break' ? (now.pause ?? ctx.now + BREAK_MS) : null };
   const over = s.phase === 'done';
   return {
     state: s, phase: s.phase, round: s.game, scores: { ...s.points }, event, done: over,
-    deadline: over ? null : ctx.now + (s.phase === 'break' ? BREAK_MS : s.phase === 'move' ? s.seconds * 1000 : Math.min(s.seconds, 20) * 1000),
+    deadline: over ? null : s.phase === 'break' ? s.pause! : ctx.now + (s.phase === 'move' ? s.seconds * 1000 : Math.min(s.seconds, 20) * 1000),
   };
 }
 
@@ -147,11 +150,11 @@ export const backgammonEngine: RefereeGame<State> = {
     if (idle > IDLE_TURNS * 2) return step({ ...old, phase: 'done' }, ctx, 'ABANDONED');
     let s: State = { ...old, idle };
     // Sleeping on an offer takes it: a slow connection must not lose the game.
-    if (s.phase === 'offer') return step(log({ ...s, phase: 'roll', cube: { value: s.cube!.value * 2, owner: rival(s, s.turn) } }, { kind: 'take', by: rival(s, s.turn) }), ctx, 'TAKEN');
+    if (s.phase === 'offer') return { ...step(log({ ...s, phase: 'roll', cube: { value: s.cube!.value * 2, owner: rival(s, s.turn) } }, { kind: 'take', by: rival(s, s.turn) }), ctx, 'TAKEN'), slept: rival(s, s.turn) };
     const who = s.turn;
     if (s.phase === 'roll') s = roll(s, ctx);
     if (s.phase === 'move' && s.turn === who) s = play(s, bestTurn(s.men[who]!, s.men[rival(s, who)]!, spread(s.dice), 12, ctx.rand)!.hops);
-    return step(s, ctx, 'TURN_TIMEOUT');
+    return { ...step(s, ctx, 'TURN_TIMEOUT'), slept: who };
   },
 
   leave(s, actor, ctx) {

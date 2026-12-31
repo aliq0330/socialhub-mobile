@@ -35,6 +35,8 @@ describe('isim şehir rules', () => {
   it('only a full sheet of fitting words stops the round, then everyone has a short grace', () => {
     const m = round({ a: FULL, b: ['', '', '', '', ''], c: ['', '', '', '', ''] });
     assert.equal(m.act('b', { type: 'stop', words: ['Kaya', 'Ankara', 'Kaz', 'Kiraz', 'Kutu'] }), 'sheet_not_full');
+    assert.equal(m.act('a', { type: 'stop', words: FULL }), 'stop_soon', 'nobody closes the round in the first seconds');
+    m.wait(20_000);
     assert.equal(m.act('a', { type: 'stop', words: FULL }), null);
     assert.equal(m.last.phase, 'grace');
     assert.equal(m.act('b', { type: 'sheet', words: ['Kaya', '', '', '', ''] }), null, 'the last words still arrive');

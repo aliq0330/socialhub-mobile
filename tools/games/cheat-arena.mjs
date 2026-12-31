@@ -202,6 +202,7 @@ const attacks = {
     back.end();
   },
   async 'who leaves loses, and nobody plays in their place'() {
+    // Gemideki Hain without a computer on board: were it the traitor, it would win by the rules as soon as only one of the crew is left.
     // people go one after another, as the button does it, until the match is decided
     const go = async (game, n, settings = {}) => {
       const m = await match(game, n, settings);
@@ -236,7 +237,7 @@ const attacks = {
       ps.forEach((p) => p.end());
     };
     await Promise.all([
-      go('dodgeball', 4), go('giantball', 4), go('hideseek', 4), go('copsrobbers', 4), go('balloons', 4), go('starship', 6), go('korebe', 3), go('dragon', 3), go('hockey', 2), go('headball', 2),
+      go('dodgeball', 4), go('giantball', 4), go('hideseek', 4), go('copsrobbers', 4), go('balloons', 4), go('starship', 6, { company: 6 }), go('korebe', 3), go('dragon', 3), go('hockey', 2), go('headball', 2),
     ]);
   },
   async 'a line that breaks: thirty seconds in the whole match'() {
@@ -256,6 +257,29 @@ const attacks = {
     await wait(7000);
     if (!ps[1].over) check('more than thirty: out', ((ps[1].last?.gone ?? 0) & 1) === 1, ps[1].last?.gone);
     ps.forEach((p) => p.end());
+  },
+  async 'the internet goes and comes, in every arena game'() {
+    await Promise.all(Object.keys(REST).map(async (game) => {
+      const m = await match(game, ['korebe', 'dragon'].includes(game) ? 3 : game === 'starship' ? 6 : 2);
+      const others = m.people.slice(1).map((p) => hold(phone(p, m.room), game));
+      let me = hold(phone(m.people[0], m.room), game);
+      await Promise.all([me, ...others].map((p) => p.ready));
+      await wait(1000);
+      const seat = me.seat;
+      const seats = [];
+      for (const away of [400, 1500, 5000]) {
+        me.end();
+        await wait(away);
+        if (others[0].over) break;
+        me = hold(phone(m.people[0], m.room), game);
+        await me.ready;
+        await wait(900);
+        seats.push(me.seat, (me.last?.k ?? 0) > 0);
+      }
+      check(`${game}: three breaks, back on the same seat each time, and the match runs`, seat !== null && (others[0].over !== null || seats.every((x) => x === seat || x === true)), { seat, seats, over: others[0].over?.how });
+      check(`${game}: ... nobody was thrown out or has lost by it`, others[0].over?.how !== 'walkover' && ((others[0].last?.gone ?? 0) & 1) === 0, { over: others[0].over?.how, gone: others[0].last?.gone });
+      [me, ...others].forEach((p) => p.end());
+    }));
   },
   async 'messages nobody would send'() {
     const m = await match('dodgeball', 3);

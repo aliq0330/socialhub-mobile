@@ -49,6 +49,8 @@ export interface State {
   history: { bid: number; by: string; gains: number[] }[];
   ready: string[];
   gone: string[];
+  /** End of the running pause, ms: "ready" does not move it. */
+  pause?: number | null;
   idle: number;
   log: BatakEvent[];
   seq: number;
@@ -93,7 +95,8 @@ export function legalCards(hand: readonly number[], trick: readonly { by: string
   return higher.length > 0 ? higher : trumps;
 }
 
-function step(s: State, ctx: RefereeContext, event: string): Step<State> {
+function step(now: State, ctx: RefereeContext, event: string): Step<State> {
+  const s: State = { ...now, pause: now.phase === 'break' ? (now.pause ?? ctx.now + BREAK_MS) : null };
   const over = s.phase === 'done';
   // Partners win together; everybody for themselves keeps the rule of the best score.
   const top = Math.max(...s.points);
@@ -102,7 +105,7 @@ function step(s: State, ctx: RefereeContext, event: string): Step<State> {
   const pause = s.trick.length === 0 && s.phase === 'play' ? 1500 : 0;
   return {
     state: s, phase: s.phase, round: s.hand, scores: Object.fromEntries(s.players.map((p) => [p, s.points[sideOf(s, p)]!])), winners, event, done: over,
-    deadline: over ? null : ctx.now + (s.phase === 'break' ? BREAK_MS : away(s, s.turn) ? 1100 + pause : s.seconds * 1000 + pause),
+    deadline: over ? null : s.phase === 'break' ? s.pause! : ctx.now + (away(s, s.turn) ? 1100 + pause : s.seconds * 1000 + pause),
   };
 }
 
@@ -255,7 +258,7 @@ export const batakEngine: RefereeGame<State> = {
     // A sleeping player passes; a computer's chair plays on.
     const action = !computer && s.phase === 'bid' ? { type: 'bid', value: 0 } : batakEngine.bot!(batakEngine.view(s, actor), actor, 'medium', ctx.rand)!;
     const out = batakEngine.act(s, actor, action, ctx);
-    return { ...out, state: { ...out.state, idle }, event: computer ? out.event : 'TURN_TIMEOUT' };
+    return { ...out, state: { ...out.state, idle }, event: computer ? out.event : 'TURN_TIMEOUT', ...(computer ? {} : { slept: actor }) };
   },
 
   leave(s, actor, ctx) {

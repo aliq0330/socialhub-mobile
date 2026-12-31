@@ -62,7 +62,7 @@ export function createLocalMatch(input: LocalMatchInput): LocalMatch {
 
   const run = (move: { actor: string; action: RefAction } | null): string | null => {
     // Without a clock an overdue turn of mine is simply still my turn.
-    const out = referee(game, mine() ? { ...row, deadline: null } : row, move, { now, rand, report: arena ? move?.action.result : undefined });
+    const out = referee(game, mine() ? { ...row, deadline: null } : row, move, { now, rand, patient: true, report: arena ? move?.action.result : undefined });
     if (out.step) {
       // Within a phase the others go on thinking: in games where everybody plays at once, one move must not set all of them back to the start.
       if (last?.phase !== out.step.phase || last.round !== out.step.round) waiting.clear();

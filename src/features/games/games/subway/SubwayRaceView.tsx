@@ -61,6 +61,9 @@ const NO_RUN = { time: 0 } as Run;
 
 type Submit = { state: 'idle' } | { state: 'sending' } | { state: 'verified'; timeMs: number } | { state: 'failed'; message: string };
 
+/** How often the finished run is sent while the internet is away. */
+const SEND_TRIES = 12;
+
 /**
  * A race of Rüzgâr Kuryeleri in a game room, full screen. The server starts it (countdown deadline), keeps every rider's status and decides
  * the places from verified times. This phone rides, shows the others as ghosts, and sends its input tape when it crosses the line.
@@ -151,11 +154,11 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
     };
   }, [me, roomId, others, n, raceClock, choice.rider]);
 
-  // The tape goes to the verifier; a network failure is retried a few times, a refusal is shown.
+  // The tape goes to the verifier; a network failure is retried for about half a minute (the internet may be gone just at the line), a refusal is shown.
   const send = useCallback(async () => {
     if (!tape.current || !roomId || !setup) return;
     setSubmit({ state: 'sending' });
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < SEND_TRIES; i++) {
       const r = await gamesService.submitSubway({ mode: 'race', roomId, tape: tape.current, setup });
       if (r.ok) {
         setSubmit({ state: 'verified', timeMs: r.value.timeMs });
@@ -165,7 +168,7 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
         setSubmit({ state: 'failed', message: r.error.message });
         return;
       }
-      await new Promise((done) => setTimeout(done, 800 * (i + 1)));
+      await new Promise((done) => setTimeout(done, Math.min(2500, 800 * (i + 1))));
     }
     setSubmit({ state: 'failed', message: gameErrorText('server_error') });
   }, [roomId, setup]);
@@ -173,9 +176,11 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
   const onFinish = useCallback(
     (finished: number[]) => {
       tape.current = finished;
+      // The server notes its own clock for the crossing (the slow-motion bound), then the tape goes to the judge.
+      void act({ type: 'crossed' });
       void send();
     },
-    [send],
+    [send, act],
   );
 
   // The race clock may not pass the cut (3 minutes, or one minute after the first finisher).

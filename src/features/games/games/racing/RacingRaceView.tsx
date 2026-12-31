@@ -81,6 +81,9 @@ function CutClock({ cutMs, raceClock }: { cutMs: number; raceClock: () => number
   return <Text variant="captionStrong" style={styles.boardMe}>{t('games.racingRoom.race.left', { time: formatLapTime(left) })}</Text>;
 }
 
+/** How often the finished run is sent while the internet is away. */
+const SEND_TRIES = 12;
+
 /**
  * A SocialHub Racing race in a game room, full screen (owner's decision: the other drivers are ghosts, docs/RACING-GAME.md §3).
  * The server starts it (`start_at`), keeps every driver's status and decides the places from verified results. This phone drives
@@ -228,12 +231,12 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
     // The slot never changes during a race; the kept race is read once before the stage starts.
   }, [mine?.slot, me, raceClock, saved.race, sessionId]);
 
-  // The tape goes to the verifier; a network failure is retried a few times, a refusal is shown.
+  // The tape goes to the verifier; a network failure is retried for about half a minute (the internet may be gone just at the line), a refusal is shown.
   const send = useCallback(async () => {
     const s = setupRef.current;
     if (!tape.current || !roomId || !s) return;
     setSubmit({ state: 'sending' });
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < SEND_TRIES; i++) {
       const r = await gamesService.submitRacing({ roomId, car: { vehicleId: s.vehicleId, paint: s.paint }, tape: tape.current });
       if (r.ok) {
         setSubmit({ state: 'verified', timeMs: r.value.timeMs, driftScore: r.value.driftScore });
@@ -243,7 +246,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
         setSubmit({ state: 'failed', message: r.error.message });
         return;
       }
-      await new Promise((done) => setTimeout(done, 800 * (i + 1)));
+      await new Promise((done) => setTimeout(done, Math.min(2500, 800 * (i + 1))));
     }
     setSubmit({ state: 'failed', message: gameErrorText('server_error') });
   }, [roomId]);

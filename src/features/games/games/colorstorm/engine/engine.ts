@@ -57,6 +57,8 @@ export interface State {
   ready: string[];
   gone: string[];
   idle: number;
+  /** Let their last turn run out: they get a short clock until they answer again. */
+  slow?: string[];
   /** When the turn (or the pause) ends. */
   due: number;
   log: StormEvent[];
@@ -95,7 +97,7 @@ const same = (s: State, event: string): Step<State> => ({ state: s, phase: s.pha
 
 function step(s: State, ctx: RefereeContext, event: string): Step<State> {
   // Someone who does not answer keeps the others waiting only a little.
-  const ms = s.phase === 'break' ? BREAK_MS : s.idle > 0 ? Math.min(s.seconds, 10) * 1000 : s.seconds * 1000;
+  const ms = s.phase === 'break' ? BREAK_MS : (s.slow ?? []).includes(s.turn) ? Math.min(s.seconds, 10) * 1000 : s.seconds * 1000;
   return same({ ...s, due: ctx.now + ms }, event);
 }
 
@@ -217,6 +219,7 @@ export const colorstormEngine: RefereeGame<State> = {
       return same(log(log(got.state, { kind: 'caught', by: actor }), { kind: 'draw', by: who, count: got.cards.length, why: 'caught' }), 'CAUGHT');
     }
     if (s.turn !== actor) throw new RuleError('not_your_turn');
+    s = { ...s, idle: 0, slow: (s.slow ?? []).filter((p) => p !== actor) };
     if (a.type === 'card') {
       const card = int(a.card, 0, CARDS - 1);
       if (!s.hands[actor]!.includes(card)) throw new RuleError('invalid_action');
@@ -227,7 +230,7 @@ export const colorstormEngine: RefereeGame<State> = {
     }
     if (a.type === 'draw') {
       if (s.drawn !== null) throw new RuleError('duplicate');
-      return step({ ...draw(s, ctx, true), idle: 0 }, ctx, 'DRAW');
+      return step(draw(s, ctx, true), ctx, 'DRAW');
     }
     if (a.type === 'pass') {
       if (s.drawn === null) throw new RuleError('illegal_move');
@@ -240,7 +243,7 @@ export const colorstormEngine: RefereeGame<State> = {
     if (s.phase === 'break') return step(deal(s, s.round + 1, ctx), ctx, 'DEAL');
     const idle = s.idle + 1;
     if (idle >= ASLEEP * here(s).length) return step({ ...s, phase: 'done' }, ctx, 'ABANDONED');
-    return step({ ...(s.drawn !== null ? pass(s) : draw(s, ctx, false)), idle }, ctx, 'TIME');
+    return { ...step({ ...(s.drawn !== null ? pass(s) : draw(s, ctx, false)), idle, slow: [...(s.slow ?? []).filter((p) => p !== s.turn), s.turn] }, ctx, 'TIME'), slept: s.turn };
   },
 
   leave(s, actor, ctx) {

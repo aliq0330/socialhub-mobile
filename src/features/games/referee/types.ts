@@ -14,6 +14,8 @@ export interface RefereeContext {
   rand(): number;
   /** What the arena server says about this match (games with `arena`), unchecked. */
   report?: unknown;
+  /** A match against the computer on the phone: whoever sleeps keeps their place. */
+  patient?: true;
 }
 
 export type Settings = Record<string, string | number | boolean>;
@@ -33,6 +35,10 @@ export interface Step<S> {
   event: string;
   payload?: Record<string, unknown>;
   done?: boolean;
+  /** After a timeout: whose turn it was that ran out. Whoever sleeps too often in a row is out of the match (`core.ts`). */
+  slept?: string;
+  /** Players for whom a computer is playing (their chair is kept for them). Whoever is still among them at the end has left. */
+  absent?: readonly string[];
 }
 
 export type BotLevel = 'easy' | 'medium' | 'hard';

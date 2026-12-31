@@ -43,6 +43,11 @@ const TOLERANCE: Readonly<Record<string, number>> = {
   wheelSpin: 10,
 };
 const DEFAULT_TOLERANCE = 0.05;
+/**
+ * How much of the tolerance a whole run may use, summed over its snapshots. The last bits of two engines differ by next to nothing; a tape that is a
+ * little ahead at every snapshot was written by a program (a third of a second and sixteen drift points in two laps).
+ */
+export const SLACK = 1;
 /** Search hints and visual-only values are taken from the replay, never from the tape. */
 const FROM_REPLAY = new Set(['seg', 'px', 'py', 'pz', 'pHeading', 'wheelSpin']);
 
@@ -72,6 +77,20 @@ export function snapshotMismatch(replayed: CarState, snap: CarState): string | n
   return null;
 }
 
+/** The largest difference as a share of what is allowed, 0..1. */
+export function snapshotGap(replayed: CarState, snap: CarState): number {
+  let most = 0;
+  for (const k of SNAPSHOT_FIELDS) {
+    if (FROM_REPLAY.has(k)) continue;
+    const a = replayed[k],
+      b = snap[k];
+    if (typeof a === 'boolean' || typeof b === 'boolean') continue;
+    const d = k === 'heading' ? Math.abs(wrapAngle(a - b)) : Math.abs(a - b);
+    most = Math.max(most, d / (TOLERANCE[k] ?? DEFAULT_TOLERANCE));
+  }
+  return most;
+}
+
 /** Ghost race settings: one car, no car-to-car contact. */
 export function ghostSettings(s: RaceSettings): RaceSettings {
   return { ...s, collisions: false, finishWindowSeconds: 0 };
@@ -99,6 +118,7 @@ export function verifyRun(settings: RaceSettings, entry: RunEntry, tape: RaceTap
 
   const race = createRace(ghostSettings(settings), [{ id: 'run', vehicleId: entry.vehicleId, paint: entry.paint, slot: entry.slot }], COUNTDOWN_SECONDS);
   const car = race.cars[0]!;
+  let slack = 0;
   for (let t = 1; t <= codes.length; t++) {
     stepRace(race, { run: decodeInput(codes[t - 1]!) });
     if (car.progress.finishTick !== null) {
@@ -110,6 +130,8 @@ export function verifyRun(settings: RaceSettings, entry: RunEntry, tape: RaceTap
       const snap = snaps[t / every - 1]!;
       const field = snapshotMismatch(car.state, snap);
       if (field) return { ok: false, reason: 'diverged', tick: t, field };
+      slack += snapshotGap(car.state, snap);
+      if (slack > SLACK) return { ok: false, reason: 'diverged', tick: t, field: 'sum' };
       const keep: Partial<CarState> = {};
       for (const k of FROM_REPLAY) (keep as Record<string, unknown>)[k] = car.state[k as keyof CarState];
       Object.assign(car.state, snap, keep);

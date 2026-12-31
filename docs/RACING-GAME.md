@@ -126,7 +126,7 @@ starts, and the verifier replays with it. A driver without a lobby choice (an ap
   killed, the room was left and opened), the same engine replays the kept tape to exactly the same car, the recorder continues the same
   tape and the time in between is caught up as away time; the screen says so. The verifier sees one unbroken run.
 - **Crossing mark** (phase 3): when the phone crosses the line it sends `game_act {"type": "crossed"}`; the server stores ITS OWN race
-  clock (`crossed_ms`, once). The board shows the driver as finishing and the verified result is bound by it (below).
+  clock (`crossed_ms`, once). A mark earlier than the replayed race can be over counts for nothing, and the tape has to follow within 25 s (2026-12-31). Without internet the phone sends the run again for about half a minute. The board shows the driver as finishing and the verified result is bound by it (below).
 - **Tape:** the phone records every input it applied, from the first countdown step to the step that crosses the line, plus a full car
   state snapshot every 240 steps (`racing/engine/tape.ts`, base64, version 1).
 - **Verification:** since 2026-12-25 on Cloudflare (`docs/GAMES-SERVER.md`, `games/raceJudge.ts`), with the Edge Function below as the way back; both do the same.

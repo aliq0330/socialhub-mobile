@@ -95,8 +95,8 @@ export const hoopsEngine: RefereeGame<State> = {
     let n = s;
     let last = s.shots[actor]!.at(-1)?.throw.t ?? -GAP_MS;
     let rest = 0;
-    for (const raw of list as readonly Record<string, unknown>[]) {
-      const w: Throw = { side: int(raw.side, -1000, 1000), power: int(raw.power, 0, 1000), t: int(raw.t, 0, 3_600_000) };
+    for (const raw of list as readonly (Record<string, unknown> | null)[]) {
+      const w: Throw = { side: int(raw?.side, -1000, 1000), power: int(raw?.power, 0, 1000), t: int(raw?.t, 0, 3_600_000) };
       if (w.t < last + GAP_MS || w.t > now + 1500) throw new RuleError('too_fast');
       if (w.t > s.seconds * 1000 + 100) throw new RuleError('time_up');
       last = w.t;
