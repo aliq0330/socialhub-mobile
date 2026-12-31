@@ -13,6 +13,8 @@ In a game for more than two, the lobby is a place: everybody walks about as thei
 | Balon Savaşı | the balloon workshop | one's own balloons being filled at the bottle, spare balloons under the roof, sails turning in the window |
 | Körebe (seven) | the fountain court of the palace | running water, swinging lanterns, day or night by the game's setting |
 
+In a quick match the room belongs to nobody: a clock and a question stand where the owner's start button would be (`docs/GAME-HALLS.md`).
+
 The list view stays. One tap changes between the two; the choice is kept on the phone for every game (`useLobbyView.ts`). Ready, start, invite, chat, stakes and
 the host's menu are the same code in both (`components/LobbyView.tsx`).
 

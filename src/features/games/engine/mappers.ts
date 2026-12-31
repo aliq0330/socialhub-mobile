@@ -2,9 +2,10 @@ import type {
   RoomMessage,
   RoomGift,
   RoomTalk,
-  ActResult, Bilingual, CatalogEntry, ChatInvite, ChatInviteState, FriendPlaying, GameCategory, GameReward, GameRoom, HistoryEntry, Invitation, LeaderboardRow, LobbyInfo, MemoryView,
+  ActResult, Bilingual, CatalogEntry, ChatInvite, ChatInviteState, FriendPlaying, GameCategory, GameReward, GameRoom, HistoryEntry, Invitation, HallChoice, HallInfo, LeaderboardRow, LobbyInfo, MemoryView,
   Participant, Person, QueueEntry, ResultRow, RoomSnapshot, SessionSnapshot, TriviaView, WordView,
 } from './types.ts';
+import { ALONE_ASK_SECONDS } from './matchmaking.ts';
 import { GAME_CATEGORIES } from './types.ts';
 
 /** Raw JSON from the game functions -> typed objects. Defensive: a missing field becomes a safe default, never a crash. */
@@ -160,7 +161,19 @@ export function mapSnapshot(v: unknown): RoomSnapshot {
 
 function mapLobby(v: unknown): LobbyInfo {
   const l = obj(v);
-  return { autoStartAt: strOrNull(l.auto_start_at), raw: l };
+  return { autoStartAt: strOrNull(l.auto_start_at), hall: l.hall ? mapHall(obj(l.hall)) : null, raw: l };
+}
+
+const HALL_CHOICES = ['bots', 'plain', 'more'] as const;
+const hallChoice = (v: unknown): HallChoice | null => HALL_CHOICES.find((c) => c === v) ?? null;
+
+function mapHall(h: Record<string, unknown>): HallInfo {
+  const votes = obj(h.votes);
+  return {
+    kind: h.kind === 'own' ? 'own' : 'quick', phase: h.phase === 'wait' || h.phase === 'vote' ? h.phase : 'alone', until: strOrNull(h.until), round: num(h.round, 1),
+    options: arr(h.options).flatMap((c) => hallChoice(c) ?? []), figures: num(h.figures), votes: Object.fromEntries(HALL_CHOICES.map((c) => [c, num(votes[c])])),
+    voted: arr(h.voted).map((x) => str(x)), mine: hallChoice(h.mine),
+  };
 }
 
 export function mapActResult(v: unknown): ActResult {
@@ -243,6 +256,7 @@ export function mapQueue(v: unknown): QueueEntry | null {
     roomId: strOrNull(q.room_id),
     queuedAt: str(q.queued_at),
     stake: Math.max(0, num(q.stake)),
+    aloneSeconds: num(q.alone_s, ALONE_ASK_SECONDS),
   };
 }
 

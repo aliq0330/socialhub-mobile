@@ -45,7 +45,7 @@ export async function registerPhone(): Promise<void> {
   const db = supabase;
   const register = (language: string) => db.rpc('register_push_device', { push_token: token, device_platform: Platform.OS, device_language: language });
   let { error } = await register(getActiveLanguage());
-  // a server from before the newer languages (20270316000000_six_languages.sql) refuses them: this phone is told in English meanwhile
+  // a server from before the newer languages (20270317000000_six_languages.sql) refuses them: this phone is told in English meanwhile
   if (error?.message === 'invalid_input') ({ error } = await register('en'));
   if (error) throw new Error(error.message);
   registered = token;

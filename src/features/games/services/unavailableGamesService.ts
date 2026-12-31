@@ -43,6 +43,7 @@ export const unavailableGamesService: GamesService = {
   crewLive: () => () => undefined,
   crewStage: () => null,
   queueLeave: () => no(),
+  hallVote: () => no(),
   chipsMe: () => no(),
   chipsFree: () => no(),
   chipsRoom: () => no(),

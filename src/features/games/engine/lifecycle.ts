@@ -35,10 +35,14 @@ export interface LobbyState {
   isHost: boolean;
 }
 
+/** The hall of a quick match: it belongs to nobody (docs/GAME-HALLS.md). */
+export const isQuickHall = (snapshot: RoomSnapshot): boolean => snapshot.lobby.hall?.kind === 'quick';
+
 /** What the lobby shows: who still has to press Ready, how many seats are missing, whether I (the host) may start. */
 export function lobbyState(snapshot: RoomSnapshot, me: string | null): LobbyState {
   const players = snapshot.participants.filter((p) => p.role === 'player');
-  const hostId = snapshot.room.hostId;
+  // a quick match has no owner: nobody is the host, whoever plays has said so
+  const hostId = isQuickHall(snapshot) ? null : snapshot.room.hostId;
   const notReady = players.filter((p) => !p.isReady && p.userId !== hostId).map((p) => p.userId);
   const missingPlayers = Math.max(0, snapshot.room.minPlayers - players.length);
   const isHost = me !== null && me === hostId;

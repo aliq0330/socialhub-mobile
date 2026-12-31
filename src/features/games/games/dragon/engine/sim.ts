@@ -381,7 +381,7 @@ function result(s: State): { score: number[]; won: number; stats: Record<string,
 
 export const dragonSim: PartySim<State, View> = {
   id: 'dragon',
-  seats: (settings, people) => clamp(Math.max(people, pick(Number(settings.company), [4, 5, 6, 7, 8], MOST)), 2, MOST),
+  seats: (settings, people) => clamp(Math.max(people, pick(Number(settings.company), [2, 3, 4, 5, 6, 7, 8], MOST)), 2, MOST),
   create, clean, step,
   rest: REST_INPUT,
   bot: (s, seat, level, memory, rand) => botInput(s, seat, level, memory, rand),

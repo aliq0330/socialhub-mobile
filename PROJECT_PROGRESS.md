@@ -2742,19 +2742,36 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Testler:** `kit/arena/__tests__/leave.test.ts` (60: sekiz oyun, her durum), `tools/games/cheat-arena.mjs` (66 denetim; on oyunda çıkan kaybetti, kalan kazandı), `tools/live/arena-leave.mjs` (gerçek uygulama, sekiz oyun, resimli).
 - **Açık iş:** ikinci iş (yeni hızlı eşleşme), üçüncü iş (yönetim panelinde eşleşme); telefonda deneme.
 
-## 10im. Altı yeni dil: Arapça, Hintçe, Vietnamca, Tayca, Rusça, Fransızca (2026-12-31, dal `claude/kind-davinci-trknmo`, sahibin isteği ve birleştirme onayı: "Arapça … Hintçe … Vietnamca … Tayca … Rusça … Fransızca Eklensin Bu dilleride ekle ve merge et")
+## 10im. Yeni hızlı eşleşme: sahipsiz salon, geri sayım, oylama (2026-12-31, dal `claude/kind-lovelace-a3u9w1`, sahibin isteği ve birleştirme onayı: "Tamam başla, üçünü de sırayla yap ve merge et"; üç işin ikincisi)
+**Durum: REVIEW** — `CODE_COMPLETE`; bu makinede gerçek Postgres, gerçek Worker ve gerçek web uygulamasıyla denendi. `DEVICE_TESTED` değil. Kural RULES.md J.26, kılavuz `docs/GAME-HALLS.md`.
+- **Hızlı eşleşme (on arena oyunu):** oda sahibi yok; iki kişi salonu açar, 2 dakika (Gemideki Hain 3) beklenir, dolarsa hemen başlar. Süre bitince 15 saniyelik oylama: botlu, botsuz, ek süre (1 dk); üçüncü seferde yalnız botlu / botsuz. Tek kalan kişiyle maç başlamaz, biri gelince süre sıfırdan başlar. Hava Hokeyi ve Kafa Topu ikinci kişiyle hemen başlar. Salondan çıkmak kaybettirmez; hattı kopan 20 saniyede çıkar.
+- **Botsuz sınırı:** Körebe en az 4, Gemideki Hain en az 5 gerçek kişi. Botlu dolum: Körebe 5, Gemideki Hain 7, öbürleri 8. Takımlar eşit bölünür (5 kişi 3-2).
+- **Arama (bütün oyunlar):** ekran açık kaldıkça sürer, uygulamayı kapatan 20 saniyede düşer; olağan süre dürüstçe yazılır; 2 dakika sonra beklemek ya da ödülsüz bilgisayar maçı sorulur.
+- **Arkadaş odası:** sahibi kalır; boş yerle başlatınca aynı soru gelir (ek süresiz).
+- **Bulunan ve düzeltilen açık:** Hangisi Sahte? oyununda botlarla dolan maçta gerçek kişilerin hepsi aynı takıma düşebiliyordu; artık iki takıma bölünür.
+- **Göç:** `20270316000000_quick_halls.sql` (geri alması ve denetimi var).
+- **Testler:** `local_quick_halls.mjs` (96), `kit/arena/__tests__/hall.test.ts` (13), `tools/live/quick-halls.mjs` (gerçek uygulama, 20 denetim, resimli), bütün yerel veritabanı denetimleri.
+- **Açık iş:** üçüncü iş (yönetim panelinde eşleşme); telefonda deneme.
+
+## 10in. Altı yeni dil: Arapça, Hintçe, Vietnamca, Tayca, Rusça, Fransızca (2026-12-31, dal `claude/kind-davinci-trknmo`, sahibin isteği ve birleştirme onayı: "Arapça … Hintçe … Vietnamca … Tayca … Rusça … Fransızca Eklensin Bu dilleride ekle ve merge et")
 **Durum: REVIEW** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, `UI_ONLY`; `DEVICE_TESTED` değil. Kılavuz: `docs/I18N-ARCHITECTURE.md` (§10 sağdan sola düzen ve yazı tipleri), sözlük `docs/TRANSLATION-GLOSSARY.md`.
 - **Kapsam:** her dilde yaklaşık 12.600 metin: bütün sayfalar, oyunlar, mağazalar, kurallar, gizlilik metni, yönetim paneli, telefon bildirimleri, iPhone izin cümleleri. Kelime oyunlarının kelimeleri ve soruları Türkçe ve İngilizce kaldı; yeni diller İngilizcesiyle oynar.
 - **Çoğul:** Rusça ve Arapçanın kendi sayı biçimleri var (`_few`, `_many`, `_two`); testler biçimlerin tam olduğunu denetler.
 - **Arapça sağdan sola:** sayfalar aynalanır; maçlar, oyun mağazaları, 3D odalar, harita ve avatar yapıcı soldan sağa kalır (`src/core/theme/ReadingSide.tsx`).
 - **Yazı tipleri:** Sora bu dillerin (Fransızca dışında) harflerini taşımaz, telefonun yazı tipi kullanılır; oyun başlıklarında oyunun yazı tipi o dili yazabiliyorsa kalır (`fontLanguages.ts`).
-- **Veritabanı:** `20270316000000_six_languages.sql` (+ rollback): bildirim dili listesi on bir dile çıktı; `local_six_languages.py` 25/25.
+- **Veritabanı:** `20270317000000_six_languages.sql` (+ rollback): bildirim dili listesi on bir dile çıktı; `local_six_languages.py` 25/25.
 - **Doğrulanmadı:** gerçek telefon (özellikle Arapça düzen ve iPhone yazı tipleri), ana dili bu diller olan birinin okuması, bütün oyunların maç içi bu dillerde. Mağaza metinleri (`docs/STORE.md`) yalnız Türkçe ve İngilizce.
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-31 (yüz yetmiş ikinci kayıt)
+- **Görev:** Altı yeni dil (bölüm 10in).
+- **Önemli dosyalar:** `src/core/i18n/`, `src/core/theme/{ReadingSide.tsx,fontLanguages.ts}`, `src/shared/components/Text.tsx`, `supabase/migrations/20270317000000_six_languages.sql`, `locales/`, `docs/I18N-ARCHITECTURE.md`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz yetmiş birinci kayıt)
-- **Görev:** Altı yeni dil (bölüm 10im).
-- **Önemli dosyalar:** `src/core/i18n/`, `src/core/theme/{ReadingSide.tsx,fontLanguages.ts}`, `src/shared/components/Text.tsx`, `supabase/migrations/20270316000000_six_languages.sql`, `locales/`, `docs/I18N-ARCHITECTURE.md`
+- **Görev:** Yeni hızlı eşleşme (bölüm 10im).
+- **Önemli dosyalar:** `supabase/migrations/20270316000000_quick_halls.sql`, `src/features/games/components/HallBoard.tsx`, `src/features/games/{hooks/useQuickMatch.ts,screens/QuickMatchScreen.tsx}`, `docs/GAME-HALLS.md`
 - **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
