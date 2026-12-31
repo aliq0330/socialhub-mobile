@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { isGone } from '../../../kit/arena/party';
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
 import type { PartyScene } from '../../../kit/arena/useParty';
@@ -185,10 +186,11 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
       /* ---- everybody */
       const men: (Shown | null)[] = [];
       const ghosts: (Shown | null)[] = [];
-      const winners = over ? v.men.flatMap((_, i) => ((v.sides?.[i] ?? 0) === v.won ? [i] : [])) : [];
-      const others = over ? v.men.flatMap((_, i) => (winners.includes(i) ? [] : [i])) : [];
+      const winners = over ? v.men.flatMap((_, i) => ((v.sides?.[i] ?? 0) === v.won && !isGone(v, i) ? [i] : [])) : [];
+      const others = over ? v.men.flatMap((_, i) => (winners.includes(i) || isGone(v, i) ? [] : [i])) : [];
       for (let i = 0; i < seats; i += 1) {
         men[i] = ghosts[i] = null;
+        if (isGone(v, i)) continue;
         const light = lights[i]!;
         if (over) {
           const w = winners.indexOf(i);

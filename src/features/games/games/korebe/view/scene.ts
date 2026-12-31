@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { zoom } from '../../../kit/arena/zoom';
+import { isGone } from '../../../kit/arena/party';
 import type { PartyScene } from '../../../kit/arena/useParty';
 import type { Input } from '../../../kit/arena/types';
 import { createConfetti } from '../../../kit/stage/confetti';
@@ -217,7 +218,7 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
           if (rank >= 3 && Math.floor(time * 0.7 + i) % 3 === 0 && Math.random() < dt * 2) p.shot('Clap'); // i18n-ignore: clip names
         }
         const ring = seatRings[i]!;
-        if (!at) { p.root.visible = false; ring.visible = false; shadows.hide(i); before[i]!.v = 0; return; }
+        if (!at || isGone(v, i)) { p.root.visible = false; ring.visible = false; shadows.hide(i); before[i]!.v = 0; return; }
         const [x, z, r] = at;
         const q = before[i]!;
         const moved = Math.hypot(x - q.x, z - q.z) / Math.max(dt, 1e-3);

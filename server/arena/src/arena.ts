@@ -88,6 +88,7 @@ export class ArenaHub {
     }
     if (!m || typeof m !== 'object') return this.refuse(c, 'invalid_action');
     if (m.t === 'ping') return c.wire.send(JSON.stringify({ t: 'pong', at: typeof m.at === 'number' ? m.at : 0 }));
+    if (m.t === 'bye') { if (c.match && c.seat !== -1) c.match.leave(c.seat, now); return; }
     if (m.t === 'i') {
       if (!c.match || c.seat === -1) return;
       if (!Number.isInteger(m.q) || (m.q as number) < 1 || !Array.isArray(m.l) || m.l.length > MAX_LIST || !c.match.input(c.seat, m.q as number, m.l)) return this.refuse(c, 'invalid_action');

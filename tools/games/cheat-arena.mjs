@@ -12,6 +12,8 @@ import WebSocket from 'ws';
 import { handle as bank } from '../../supabase/functions/okey-bank/handler.ts';
 import { handle as referee } from '../../supabase/functions/game-referee/handler.ts';
 
+import { whole } from '../../src/features/games/kit/arena/party.ts';
+
 import { liveDb, token } from './live-db.mjs';
 import { startWorker } from './worker.mjs';
 
@@ -51,7 +53,7 @@ function phone(user, room, o = {}) {
   ws.onerror = () => {};
   ws.onmessage = (e) => {
     const m = JSON.parse(String(e.data));
-    if (m.t === 's') { p.last = m.s; o.see?.(m.s); return; }
+    if (m.t === 's') { p.last = whole(m.s, p.last); o.see?.(p.last); return; }
     p.got.push(m);
     if (m.t === 'hello') p.seat = m.seat;
     if (m.t === 'over') { p.over = m.result; p.last = m.s; }
@@ -198,6 +200,62 @@ const attacks = {
     await wait(700);
     check('the match went on without them', (back.last?.k ?? 0) > k + 150, [k, back.last?.k]);
     back.end();
+  },
+  async 'who leaves loses, and nobody plays in their place'() {
+    // people go one after another, as the button does it, until the match is decided
+    const go = async (game, n, settings = {}) => {
+      const m = await match(game, n, settings);
+      const ps = m.people.map((p) => hold(phone(p, m.room), game));
+      await Promise.all(ps.map((p) => p.ready));
+      await wait(6000 + Math.random() * 3000);
+      const left = [];
+      for (let i = 0; i < n - 1 && !ps.some((p) => p.over); i += 1) {
+        ps[i].say({ t: 'bye' });
+        const r = await db.client(m.people[i], 'game_leave_room', { room: m.room });
+        if (r.error) check(`${game}: leaving works`, false, r);
+        await ask(m.people[i], m.room);
+        ps[i].end();
+        left.push(i);
+        // eleven matches at once on one machine: the answer may take a moment
+        await Promise.race([Promise.any(ps.slice(i + 1).map((p) => p.done)), wait(2500)]);
+        if (i === 0 && n > 2 && !ps[1].over) {
+          const seen = ps[1].last;
+          check(`${game}: the others are told who is gone`, ((seen?.gone ?? 0) & 1) === 1, seen?.gone);
+          const again = phone(m.people[0], m.room);
+          await again.ready;
+          await wait(400);
+          check(`${game}: ... who does not come back`, again.seat === null || again.seat === -1, again.seat);
+          again.end();
+        }
+      }
+      const rest = m.people.filter((_, i) => !left.includes(i));
+      check(`${game}: the last one of a side ends it at once`, ps.some((p) => p.over?.how === 'walkover'), { left, over: ps.map((p) => p.over?.how ?? null) });
+      await ask(rest[0], m.room, { type: 'report' });
+      const r = await results(m);
+      check(`${game}: who left has lost, who stayed has won`, left.every((i) => r[m.people[i]] !== 'win' && r[m.people[i]] !== 'draw') && rest.some((p) => r[p] === 'win'), { left, r: m.people.map((p) => r[p] ?? null) });
+      ps.forEach((p) => p.end());
+    };
+    await Promise.all([
+      go('dodgeball', 4), go('giantball', 4), go('hideseek', 4), go('copsrobbers', 4), go('balloons', 4), go('starship', 6), go('korebe', 3), go('dragon', 3), go('hockey', 2), go('headball', 2),
+    ]);
+  },
+  async 'a line that breaks: thirty seconds in the whole match'() {
+    const m = await match('dodgeball', 4);
+    const ps = m.people.map((p) => hold(phone(p, m.room), 'dodgeball'));
+    await Promise.all(ps.map((p) => p.ready));
+    await wait(4000);
+    ps[0].end();
+    await wait(12_000);
+    const back = hold(phone(m.people[0], m.room), 'dodgeball');
+    await back.ready;
+    await wait(500);
+    check('back after twelve seconds: the same seat', back.seat === 0, back.seat);
+    back.end();
+    await wait(15_000);
+    if (!ps[1].over) check('twenty-seven seconds in all: still in it', ((ps[1].last?.gone ?? 0) & 1) === 0, ps[1].last?.gone);
+    await wait(7000);
+    if (!ps[1].over) check('more than thirty: out', ((ps[1].last?.gone ?? 0) & 1) === 1, ps[1].last?.gone);
+    ps.forEach((p) => p.end());
   },
   async 'messages nobody would send'() {
     const m = await match('dodgeball', 3);

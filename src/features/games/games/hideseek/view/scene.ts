@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { zoom } from '../../../kit/arena/zoom';
+import { isGone } from '../../../kit/arena/party';
 import type { Input } from '../../../kit/arena/types';
 import type { PartyScene } from '../../../kit/arena/useParty';
 import { createConfetti } from '../../../kit/stage/confetti';
@@ -419,7 +420,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
         let fade = 1;
         if (over && v.side[i] !== undefined) {
           const won = winners.length === 0 || winners.includes(i);
-          const group = order!.filter((s) => (winners.length === 0 || winners.includes(s)) === won);
+          const group = order!.filter((s) => !isGone(v, s) && (winners.length === 0 || winners.includes(s)) === won);
           const n = group.indexOf(i);
           const wide = won ? 1.15 : 0.95;
           place = [STAGE.x + (n - (group.length - 1) / 2) * wide, STAGE.z + (won ? 0.9 + (n % 2) * 0.35 : -1.2), 0];
@@ -431,7 +432,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
           place = [d.x, d.z, d.r];
           fade = Math.max(0, Math.min(1, (3 - d.age) / 0.8));
         } else if (!m || (v.dead[i] && !over)) place = null;
-        if (style.trying && i !== v.me) place = null; // the fitting room is for one
+        if ((style.trying && i !== v.me) || isGone(v, i)) place = null; // the fitting room is for one
         const form = over || !place || fallen[i] ? -1 : i === v.me && own ? own.form : (m?.form ?? -1);
         if (!place || fade <= 0) { p.root.visible = false; ring.visible = tip.visible = false; things.noPerson(i); q.v = 0; q.hid = true; continue; }
         const [x, z, r] = place;

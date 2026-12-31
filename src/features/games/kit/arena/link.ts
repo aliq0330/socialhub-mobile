@@ -35,6 +35,11 @@ const PING_MS = 3000;
 /** Without a word for this long the line counts as broken. */
 const SILENCE_MS = 9000;
 
+/** Lines that are open now, by room. */
+const OPEN = new Map<string, () => void>();
+/** The player leaves the match for good: the arena is told at once, so that nobody waits for them. */
+export const sayBye = (room: string): void => OPEN.get(room)?.();
+
 export class ArenaLink<S, R extends LineRunner<S>> {
   status: LinkStatus = 'connect';
   /** Milliseconds the server still waits (`wait`, `gone`), counted from `at`. */
@@ -57,8 +62,11 @@ export class ArenaLink<S, R extends LineRunner<S>> {
 
   constructor(o: LinkOptions<S, R>) {
     this.o = o;
+    OPEN.set(o.room, this.bye);
     void this.connect();
   }
+
+  private readonly bye = (): void => { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ t: 'bye' })); };
 
   private async connect(): Promise<void> {
     this.timer = null;
@@ -142,6 +150,7 @@ export class ArenaLink<S, R extends LineRunner<S>> {
   }
 
   close(): void {
+    if (OPEN.get(this.o.room) === this.bye) OPEN.delete(this.o.room);
     this.status = 'closed';
     if (this.timer) clearTimeout(this.timer);
     if (this.beat) clearInterval(this.beat);

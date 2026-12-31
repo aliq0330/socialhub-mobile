@@ -2545,6 +2545,7 @@ export default {
       jobs: 'Todas as tarefas estão feitas',
       time: 'O tempo acabou e o traidor não tomou a nave',
       melt: 'O reator não esfriou a tempo',
+      left: 'O outro lado abandonou a partida',
     },
     break: { lights: 'Cortar a luz', melt: 'Aquecer o reator', drift: 'Enfraquecer a gravidade' },
     job: {
