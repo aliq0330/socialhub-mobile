@@ -2810,6 +2810,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Android, bütün 3D masa oyunları ve Okey 3D:** görüntü boyutu ya da keskinliği değişince ilk kareler eski çizim yüzeyine düşer, sahne durunca kaymış kare ekranda kalabilir. Boyut değişince 320 ms çizmeye devam edilir (`kit/stage/settle.ts`). Bu neden koddan çıkarıldı, Android telefonda görülmedi: **Doğrulanması gerekiyor.**
 - **Test:** `tsc` çıkış kodu 0; `node --test` (src, dört parça) 3819 geçti, 0 kaldı; ESLint 0 hata (dokunulan klasörler).
 - **Ölçülen ve kaymayan oyunlar:** satranç, dama, mangala, domino, kızma birader, dörtle, king, blöf, 51, mini golf, Şehrin Sahibi (her biri yaklaşık 30 saniye). Batak ve Pişti ölçülemedi.
+- **101 taslağı, sahibin düzeltmesi (aynı gün):** ilk taslak açılan taşlara yer bırakmıyordu ve sütun düzenini bozmuştu. Sahibin kararı: **bugünkü 2D düzeni kalır, her taş 1'den 13'e kendi sayısının sütununda durur** (iki yarı, `client/meldGrid.ts`). Yeni taslak 2D ve 3D'de böyle: 7 satır, boş satır varken her satırda bir per, sonra sütunları çakışmayan perler aynı satırı paylaşır, boy hiç değişmez. Oyunun motoru ve bilgisayar oyuncularıyla 10.000 el oynatıldı: masada en çok 81 taş ve 29 per; hepsi 7 satıra sığdı, ellerin yaklaşık %98'inde açılmış hiçbir per yer değiştirmedi. Uygulamada hâlâ **yok**, sahibin onayı bekleniyor.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-31 (yüz yetmiş sekizinci kayıt)
