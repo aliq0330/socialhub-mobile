@@ -2821,7 +2821,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Eskimiş denemeler güncellendi:** `table-live.mjs` (kopma süresi yeni sınırdan kısa olmalı; Hafıza yerine Bil Bakalım, çünkü kısa maç şansa kalıyordu, `main`'de de), `race-live.mjs` (herkeste olan araba).
 
 ## 10iv. Okey'in yeni masası, 2D ve 3D (2026-12-31, dal `claude/tender-lovelace-fu7614`, sahibin onayı: "Tamam uygula bu şekilde merge et")
-**Durum: REVIEW** — PR [#291](https://github.com/aliq0330/socialhub-mobile/pull/291). `CODE_COMPLETE`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**. Kurallar, botlar, sunucu ve veritabanı değişmedi (hakem paketi yeniden derlendi, fark yok).
+**Durum: MERGED** — PR [#291](https://github.com/aliq0330/socialhub-mobile/pull/291), `d481166c`; `main` üzerinde CI, Web ve Deploy yeşil, EAS `preview` "Published!", grup `4b27fc83-4078-4550-8bfe-90eee5e844a1`. `CODE_COMPLETE`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**. Kurallar, botlar, sunucu ve veritabanı değişmedi (hakem paketi yeniden derlendi, fark yok).
 - **Tek yerleşim:** 2D ve 3D aynı dikdörtgenlerden çizilir (`client/tableLayout.ts`); kişiler, yazılar ve tuşlar iki görünümde aynı parçalardır. Sıra değişince hiçbir şey yer değiştirmez.
 - **101 çuhası:** iki yarı, her yarı 13 sütun x 13 satır, her satırda bir per; çiftler en sağda üç sıralı kendi yerinde. Taş yeri 915 x 412 ekranda 20 x 21 (eskiden yaklaşık 14 x 15).
 - **3D:** masa, ıstaka ve taşlar kodla çizilir. Klasikte oturduğum yerden, 101'de neredeyse tam yukarıdan bakılır ve taşlar 2D'dekiyle aynı hücrelere konur. Meshy masası (`table.glb`, `table.jpg`), ıstaka dokusu ve "rakibin perlerine yakından bakma" **kaldırıldı** (git geçmişinde duruyor).
@@ -2838,7 +2838,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Tarih:** 2026-12-31 (yüz sekseninci kayıt)
 - **Görev:** Okey'in yeni masası, 2D ve 3D (bölüm 10iv).
 - **Önemli dosyalar:** `src/features/games/games/okey/{client/tableLayout.ts,client/board.ts,components/TableView.tsx,render3d/scene.ts,render3d/tableScene.ts}`, `docs/OKEY-3D.md`
-- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+- **Son durum:** PR #291 birleşti ve yayımlandı. Telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz yetmiş dokuzuncu kayıt)
