@@ -57,6 +57,8 @@ Only rows of the list that changed travel (`rows` of a `PartySim`, `thin`/`whole
 | `HideseekView.tsx`, `view/hud.ts` | buttons with their waiting time, who is left, spectator, results |
 | `skins.ts`, `shop/` | clouds of the disguise, waves of the counter-attack, marks on the ground, skies: looks only |
 
+**Spectators** are told what the seekers know together: nothing while people hide, and then a disguised person is one of the things. Until the end no name goes with it (`docs/ANTI-CHEAT.md`).
+
 ## Light and weight
 - **All light is worked out beforehand** (Cycles): `light.jpg` = moon, lamps that shine all the time, exit signs; `flicker.jpg` = what the tired tubes add, multiplied in the game by how they shine now (never faster than twice a
   second, and steady when the phone asks for less motion). Surfaces = one picture of sixteen small tiles x light. Every surface has its own rectangle in the light (`pack` in `school.py`), at least one point apart; the light has no smaller versions of itself (mipmaps), they would mix neighbours. Small ornaments carry the light in their points; things and people take the light of the ground where they stand (`view/shine.ts`).

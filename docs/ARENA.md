@@ -12,7 +12,7 @@ server process (`server/arena/src/arena.ts`; WebSocket `/arena`). Lobby, invitat
 
 ## The pieces (`src/features/games/kit/arena/`)
 - **`types.ts`**: `ArenaSim` = `create, clean, step, snap, points, bot, stats`. A simulation is pure, deterministic (`+ - * /`, `sqrt`, `kit/physics/num.ts`) and its state is plain JSON.
-- **`match.ts`** `ArenaMatch`: seats, countdown, pause when a line breaks, walkover (45 s to come at the start, 20 s to come back), the queue of inputs. A burst of
+- **`match.ts`** `ArenaMatch`: seats, countdown, pause when a line breaks, walkover (45 s to come at the start, 20 s to come back, 30 s of absence in the whole match, every break costing at least 2 s), the queue of inputs. A burst of
   inputs never gains extra steps.
 - **`predict.ts`**: `Predictor` shows my own move at once and corrects itself softly when the server disagrees; `Solo` is the match against the computer, without any
   network. Goals and other important events are told only when the server has confirmed them.
@@ -22,7 +22,8 @@ server process (`server/arena/src/arena.ts`; WebSocket `/arena`). Lobby, invitat
 ## Matches for more than two (`party.ts`; Körebe, `docs/KOREBE.md`; Gemideki Hain, `docs/STARSHIP.md`; Ejderha Geçidi, `docs/DRAGON.md`; Hangisi Sahte?, `docs/HIDE-SEEK.md`; Dev Top, `docs/GIANTBALL.md`; Yakan Top, `docs/DODGEBALL.md`; Hırsız Polis, `docs/COPS-ROBBERS.md`; Balon Savaşı, `docs/BALLOONS.md`)
 - **`PartySim`**: like `ArenaSim`, but with as many seats as the rules want and **a view per seat**: `view(state, seat)` is all that a phone is ever sent. Hidden things are not in the message.
 - **`PartyMatch`**: 30 steps and 15 pictures a second. The computer plays the empty seats and takes over, after 5 seconds, the seat of a person whose line broke, until they are back; the match never
-  pauses. It starts when everybody is there, 25 seconds after the first at the latest, and ends when fewer than two people are left. Spectators get the picture five seconds late.
+  pauses, also when everybody is away (after 40 s of nobody the computer plays the rest eight times as fast). It starts when everybody is there, 25 seconds after the first at the latest. Who was away for half of it or more
+  (`ArenaResult.idle`) wins nothing. Spectators get the picture five seconds late, and in Gemideki Hain and Hangisi Sahte? without what a player must not hear from them.
 - **Only what changed travels**: a value that is the same as in the last picture is left out (`thin`, put back by `whole`); lists named in `rows` of the simulation (each row starts with its number) send only the rows that changed. `Send` answers `false` when the hub dropped a picture for a slow phone; the next one is then measured against the last picture that really went out.
 - **`PartyLine`**: the phone moves only its own body ahead of the server and smooths the others; **`PartySolo`**: the same match against the computer, on the phone. **`useParty.ts`** is the hook,
   **`Joystick.tsx`** the stick.
@@ -45,7 +46,9 @@ server process (`server/arena/src/arena.ts`; WebSocket `/arena`). Lobby, invitat
 ## Rules the server enforces
 - Inputs are cleaned (`clean`): whole numbers in range or nothing. A mallet has a top speed and cannot leave its half, whatever the phone says.
 - 75 messages a second (bursts of three times that), 8 KB a message, 16 matches being played and 30 spectators a match. More: `server_busy`.
-- Only the players of a running session move something; everybody else in the room watches.
+- Only the players of a running session move something; only who joined the room as a spectator watches (`supabaseAdmit` reads `me` of `game_state`; a public room can be read by everybody, that is no seat).
+- What the state of a duel hides from the phones: the random numbers to come and when the next extra appears (`UNKNOWN`); a phone never makes up an extra by itself.
+- Everything about cheating, the attacks and what is still possible: `docs/ANTI-CHEAT.md`.
 - Results stay in memory for 15 minutes. **After a restart of the server a running match starts again from 0 : 0**; a match whose result never arrives ends without a winner
   (`how: 'lost'`), the referee stops waiting about 3 minutes after the time that the match could have taken.
 
@@ -55,6 +58,7 @@ server process (`server/arena/src/arena.ts`; WebSocket `/arena`). Lobby, invitat
 `/status` shows `arena: { matches, connections }`.
 
 ## Tests
+- `kit/arena/__tests__/cheat.test.ts`: the cheats, over every arena game (a new game must be entered there); `node tools/games/cheat-arena.mjs`: the same against the real Worker and a real database.
 - `src/features/games/kit/arena/__tests__/arena.test.ts`: simulations, matches, prediction with a 120 ms line, two phones and the hub with a broken line, who may join, the referee.
 - `src/features/games/games/headball/__tests__/headball.test.ts`: the two shots, the strip on every screen size, every head with its parts and size.
 - `party.test.ts` (same folder) and `games/{korebe,dragon,hideseek,giantball,dodgeball,copsrobbers,balloons}/__tests__/*.test.ts`: seven seats, computers taking over, what each seat is told, late spectators, the referee.

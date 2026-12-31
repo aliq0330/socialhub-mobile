@@ -12,7 +12,7 @@ const SPARE_MS = 150_000;
 const AGAIN_MS = 30_000;
 
 /** Reads what the arena (or, on the phone against the computer, the local match) reports. Never trusts a field it did not check. */
-export function readResult(raw: unknown, most = 2, points = 99): ArenaResult | null {
+export function readResult(raw: unknown, most = 2, points = 999): ArenaResult | null {
   const r = raw as Partial<ArenaResult> | null | undefined;
   if (!r || r.over !== true || !Array.isArray(r.score) || r.score.length < 2 || r.score.length > most || !r.score.every((x) => Number.isInteger(x) && x >= 0 && x <= points)) return null;
   const seats = r.score.length;
@@ -20,7 +20,8 @@ export function readResult(raw: unknown, most = 2, points = 99): ArenaResult | n
   const stats: Record<string, number[]> = {};
   for (const [k, v] of Object.entries(r.stats ?? {}).slice(0, 8)) if (/^[a-z]{2,12}$/.test(k) && Array.isArray(v) && v.length === seats && v.every((x) => typeof x === 'number' && Number.isFinite(x))) stats[k] = v.map(Number);
   const side = Array.isArray(r.side) && r.side.length < seats && r.side.every((x) => Number.isInteger(x) && x >= 0 && x < seats) ? { side: [...new Set(r.side)] } : {};
-  return { over: true, score: [...r.score], won: r.won!, how: r.how === 'walkover' ? 'walkover' : 'played', stats, ...side };
+  const idle = Array.isArray(r.idle) ? [...new Set(r.idle)].filter((x) => Number.isInteger(x) && x >= 0 && x < seats) : [];
+  return { over: true, score: [...r.score], won: r.won!, how: r.how === 'walkover' ? 'walkover' : 'played', stats, ...side, ...(idle.length > 0 ? { idle } : {}) };
 }
 
 export function arenaReferee(id: string, seconds: (settings: Settings) => number): RefereeGame<ArenaMatchState> {
@@ -67,13 +68,17 @@ export function arenaReferee(id: string, seconds: (settings: Settings) => number
 export function partyReferee(id: string, seconds: (settings: Settings) => number, most = 8): RefereeGame<ArenaMatchState> {
   const read = (ctx: RefereeContext, s: ArenaMatchState): ArenaResult | null => { const r = readResult(ctx.report, most, 99_999); return r && r.score.length >= s.players.length ? r : null; };
   const zero = (s: ArenaMatchState) => Object.fromEntries(s.players.map((p) => [p, 0]));
+  /** Left, or left the playing to the computer: no points, no share in a win. */
+  const absent = (s: ArenaMatchState, r: ArenaResult | null, i: number): boolean => Boolean(s.gone?.includes(s.players[i]!) || r?.idle?.includes(i));
   // Sides that drew: everybody who stayed gets the same score, otherwise the platform would name the best of them as the winner.
-  const drawn = (s: ArenaMatchState, r: ArenaResult | null): number | null => (r?.side?.length === 0 ? Math.max(1, ...s.players.map((p, i) => (s.gone?.includes(p) ? 0 : r.score[i]!))) : null);
-  const finish = (s: ArenaMatchState, result: ArenaResult | null, how: ArenaMatchState['how']): Step<ArenaMatchState> => ({
+  const drawn = (s: ArenaMatchState, r: ArenaResult | null): number | null => (r?.side?.length === 0 ? Math.max(1, ...s.players.map((_, i) => (absent(s, r, i) ? 0 : r.score[i]!))) : null);
+  // A match in which nobody was there is nobody's: no reward for it either (`_game_award`).
+  const finish = (s: ArenaMatchState, said: ArenaResult | null, why: ArenaMatchState['how']): Step<ArenaMatchState> => (said && why !== 'left' && s.players.every((_, i) => absent(s, said, i)) ? close(s, null, 'lost') : close(s, said, why));
+  const close = (s: ArenaMatchState, result: ArenaResult | null, how: ArenaMatchState['how']): Step<ArenaMatchState> => ({
     // Who stayed to the end has at least one point: somebody who left has none and ranks behind them.
-    state: { ...s, result, how }, phase: 'done', round: 1, scores: Object.fromEntries(s.players.map((p, i) => [p, result && !s.gone?.includes(p) ? drawn(s, result) ?? Math.max(1, result.score[i]!) : 0])), event: 'MATCH_OVER', deadline: null, done: true,
+    state: { ...s, result, how }, phase: 'done', round: 1, scores: Object.fromEntries(s.players.map((p, i) => [p, result && !absent(s, result, i) ? drawn(s, result) ?? Math.max(1, result.score[i]!) : 0])), event: 'MATCH_OVER', deadline: null, done: true,
     // sides win together; who left early wins with nobody
-    ...(result?.side?.length ? { winners: s.players.filter((p, i) => result.side!.includes(i) && !s.gone?.includes(p)) } : {}),
+    ...(result?.side?.length ? { winners: s.players.filter((p, i) => result.side!.includes(i) && !absent(s, result, i)) } : {}),
   });
   const going = (s: ArenaMatchState, event: string, deadline: number | null): Step<ArenaMatchState> => ({ state: s, phase: 'play', round: 1, scores: zero(s), event, deadline });
   return {

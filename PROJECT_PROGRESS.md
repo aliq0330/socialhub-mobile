@@ -2727,7 +2727,21 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Yalnız test hatası (`store_offers`):** günün indirimli ürünü bugün satrancın takımından bir parçaydı ve test kişisi onu önceden almıştı, geriye teklif edilecek iki parça kalmıyordu. Mağaza doğru çalışıyordu; test artık hiçbir şeyi olmayan kişilerle yapılıyor.
 - `places` 274/274, `store_offers` 51/51, migration denetimi temiz.
 
+## 10ik. Hile denetimi, birinci aşama: on arena oyunu (2026-12-31, dal `claude/kind-lovelace-a3u9w1`, sahibin isteği ve birleştirme onayı: "ilk aşamada sadece arena oyunlarını yap gerçek olarak test et … bütün aşamaları uygula … hataları kesinlikle bul kapat ve merge et")
+**Durum: REVIEW** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`; bu makinede gerçek Worker + Postgres ile denendi. `DEVICE_TESTED` değil. Kılavuz: `docs/ANTI-CHEAT.md`, kural RULES.md J.24.
+- **Bulunan ve kapatılan açıklar:** hakemin eski sunucuya da inanması (tek başına bekleyip istediği maçı kazanmak); interneti kapatıp açarak maçı berabere bitirmek; bütün insanlar çıkınca maçın o anki skorla bitmesi; maçta olmayanın bilgisayar sayesinde kazanması ve ödül alması; odaya girmemiş birinin maçı izlemesi, odadan ayrılanın oynaması; ikinci hesabın izleyici olarak haini ya da saklananı görmesi; sıradaki ekstranın telefona önceden gönderilmesi; Gemideki Hain'de görevin bir anda bitirilmesi.
+- **Canlı tespit:** arena sunucusu işaretleri `okey-bank` üzerinden `arena_signals` ile yazar, tarama hep aynı kişinin ayrıldığı maçları bulur; Yönetim paneli → Güvenlik. Otomatik ceza yok. `20270315000000_anti_cheat.sql` (+ rollback).
+- **Kalıcı testler:** `kit/arena/__tests__/cheat.test.ts` (48 test; eski kurallarla çalıştırılınca 21'i kırmızı), `node tools/games/cheat-arena.mjs` (27 saldırı denetimi), `supabase/verification/local_anti_cheat.py` (16).
+- **Değişen davranış:** izleyici Gemideki Hain'de oyun sırasında insanların yerini görmez, Hangisi Sahte?'de saklanma süresinde boş okul görür. İki kişilik maçta toplam 30 saniyeden uzun kopan kaybeder.
+- **Açık iş:** masa oyunları ve yarışlar için aynı tarama; satın alınmamış görünümün maçta giyilebilmesi (oyuna etkisi yok); telefonda deneme.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-31 (yüz altmış dokuzuncu kayıt)
+- **Görev:** Hile denetimi, birinci aşama: on arena oyunu (bölüm 10ik).
+- **Önemli dosyalar:** `src/features/games/kit/arena/{match,party,referee,types}.ts`, `server/{arena,games}/src/arena.ts`, `supabase/functions/game-referee/`, `supabase/migrations/20270315000000_anti_cheat.sql`, `tools/games/cheat-arena.mjs`, `docs/ANTI-CHEAT.md`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-30 (yüz altmış sekizinci kayıt)
 - **Görev:** Sohbete sekiz oyun, büyük soru ve kelime bankası (bölüm 10ih).
 - **Önemli dosyalar:** `src/features/games/chat/`, `src/features/games/games/{chatEngines.ts,sketch/{SketchMail.tsx,engine/{chat,post}.ts},categories/engine/{chat,knowledge}.ts,word_chain/engine/lexicon.ts}`, `tools/games/{trivia,words}/`, `supabase/migrations/20270312000000_chat_games_more.sql`, `docs/CHAT-GAMES.md`

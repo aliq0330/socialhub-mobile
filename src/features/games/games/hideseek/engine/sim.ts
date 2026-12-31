@@ -433,20 +433,25 @@ export function create(settings: ArenaSettings, seats: number, seed: number, peo
   return s;
 }
 
+/** A spectator can whisper to a player: until the end they are told what the seekers know together, and nothing while people hide. */
+const watched = (s: State): Seen[] => (s.ph !== 'seek' ? [] : [...s.things, ...s.men.flatMap((p): Seen[] => (p.form >= 0 && p.dead === 0 ? [[p.id, p.form, p.x, p.z, p.r]] : []))].sort((a, b) => a[0] - b[0]));
+const spotted = (s: State, p: { x: number; z: number }): boolean => s.ph === 'seek' && s.men.some((q, i) => q.side === 1 && q.dead === 0 && sees(s, i, p.x, p.z, BODY));
+
 export function view(s: State, seat: number): View {
   const me = s.men[seat];
-  const open = s.ph === 'swap' || s.ph === 'end' || s.ph === 'over' || !me;
+  const open = s.ph === 'swap' || s.ph === 'end' || s.ph === 'over';
   const blind = me?.side === 1 && (s.ph === 'hide' || s.ph === 'meet');
   // friends know each other's disguise; a seeker finds a disguised person only in the list of things
   const men = s.men.map((p, i) => {
     if (p.dead || (blind && i !== seat && p.side === 0)) return null;
-    const told = open || i === seat || p.side === me.side;
+    if (!me && !open && p.side === 0 && (p.form >= 0 || !spotted(s, p))) return null;
+    const told = open || !me || i === seat || p.side === me.side;
     if (!told && (p.form >= 0 || !sees(s, seat, p.x, p.z, BODY))) return null;
     return { x: p.x, z: p.z, r: p.r, a: p.a, m: p.m, form: p.form };
   });
   const tour = blind ? tourOf(s, seat) : -1;
   // the numbers of this walk say nothing later on, and a thing that somebody became is not among them
-  const things = blind ? s.things.flatMap((t, n): Seen[] => (tour >= 0 && roomAt(t[2], t[3]) === ROOMS[tour]!.id ? [[-1 - n, t[1], t[2], t[3], t[4]]] : [])) : open || me.side === 0 ? s.things : listed(s, seat);
+  const things = blind ? s.things.flatMap((t, n): Seen[] => (tour >= 0 && roomAt(t[2], t[3]) === ROOMS[tour]!.id ? [[-1 - n, t[1], t[2], t[3], t[4]]] : [])) : open || me?.side === 0 ? s.things : me ? listed(s, seat) : watched(s);
   const red = me && me.look > 0 ? s.men.flatMap((p, i) => (p.side !== me.side && !p.dead ? [[i, p.x, p.z, p.r] as const] : [])) : [];
   const last = s.sheet.at(-1);
   return {
@@ -458,9 +463,10 @@ export function view(s: State, seat: number): View {
     sheet: s.sheet,
     ev: s.ev.flatMap(({ e, to }) => {
       const [, kind, who, x, z] = e;
-      if (to >= 0 && to !== seat && me) return [];
+      if (to >= 0 && to !== seat && (me || !open)) return [];
       if (open || who < 0 || kind === 'caught' || kind === 'rattle' || who === seat) return [e];
       if (blind) return [];
+      if (!me) return s.men[who]!.side === 1 ? [e] : [];
       // somebody becoming a thing is told to their friends, and to a seeker only who looks on
       return s.men[who]!.side === me.side || sees(s, seat, x, z) ? [e] : [];
     }),

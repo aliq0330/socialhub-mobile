@@ -4680,7 +4680,7 @@ var turns = (a) => (Math.round(a / (2 * Math.PI) * TURN) % TURN + TURN) % TURN;
 // src/features/games/kit/arena/referee.ts
 var SPARE_MS = 15e4;
 var AGAIN_MS = 3e4;
-function readResult(raw, most = 2, points2 = 99) {
+function readResult(raw, most = 2, points2 = 999) {
   const r = raw;
   if (!r || r.over !== true || !Array.isArray(r.score) || r.score.length < 2 || r.score.length > most || !r.score.every((x) => Number.isInteger(x) && x >= 0 && x <= points2)) return null;
   const seats = r.score.length;
@@ -4688,7 +4688,8 @@ function readResult(raw, most = 2, points2 = 99) {
   const stats = {};
   for (const [k, v] of Object.entries(r.stats ?? {}).slice(0, 8)) if (/^[a-z]{2,12}$/.test(k) && Array.isArray(v) && v.length === seats && v.every((x) => typeof x === "number" && Number.isFinite(x))) stats[k] = v.map(Number);
   const side = Array.isArray(r.side) && r.side.length < seats && r.side.every((x) => Number.isInteger(x) && x >= 0 && x < seats) ? { side: [...new Set(r.side)] } : {};
-  return { over: true, score: [...r.score], won: r.won, how: r.how === "walkover" ? "walkover" : "played", stats, ...side };
+  const idle = Array.isArray(r.idle) ? [...new Set(r.idle)].filter((x) => Number.isInteger(x) && x >= 0 && x < seats) : [];
+  return { over: true, score: [...r.score], won: r.won, how: r.how === "walkover" ? "walkover" : "played", stats, ...side, ...idle.length > 0 ? { idle } : {} };
 }
 function arenaReferee(id, seconds) {
   const finish11 = (s, result, how) => {
@@ -4730,18 +4731,20 @@ function partyReferee(id, seconds, most = 8) {
     return r && r.score.length >= s.players.length ? r : null;
   };
   const zero = (s) => Object.fromEntries(s.players.map((p) => [p, 0]));
-  const drawn = (s, r) => r?.side?.length === 0 ? Math.max(1, ...s.players.map((p, i) => s.gone?.includes(p) ? 0 : r.score[i])) : null;
-  const finish11 = (s, result, how) => ({
+  const absent = (s, r, i) => Boolean(s.gone?.includes(s.players[i]) || r?.idle?.includes(i));
+  const drawn = (s, r) => r?.side?.length === 0 ? Math.max(1, ...s.players.map((_, i) => absent(s, r, i) ? 0 : r.score[i])) : null;
+  const finish11 = (s, said, why) => said && why !== "left" && s.players.every((_, i) => absent(s, said, i)) ? close2(s, null, "lost") : close2(s, said, why);
+  const close2 = (s, result, how) => ({
     // Who stayed to the end has at least one point: somebody who left has none and ranks behind them.
     state: { ...s, result, how },
     phase: "done",
     round: 1,
-    scores: Object.fromEntries(s.players.map((p, i) => [p, result && !s.gone?.includes(p) ? drawn(s, result) ?? Math.max(1, result.score[i]) : 0])),
+    scores: Object.fromEntries(s.players.map((p, i) => [p, result && !absent(s, result, i) ? drawn(s, result) ?? Math.max(1, result.score[i]) : 0])),
     event: "MATCH_OVER",
     deadline: null,
     done: true,
     // sides win together; who left early wins with nobody
-    ...result?.side?.length ? { winners: s.players.filter((p, i) => result.side.includes(i) && !s.gone?.includes(p)) } : {}
+    ...result?.side?.length ? { winners: s.players.filter((p, i) => result.side.includes(i) && !absent(s, result, i)) } : {}
   });
   const going = (s, event, deadline) => ({ state: s, phase: "play", round: 1, scores: zero(s), event, deadline });
   return {

@@ -52,12 +52,16 @@ describe('party: one match on the server', () => {
     now = beat(m, now, 300);
     assert.ok(Math.hypot(m.state.men[1]!.x - stood.x, m.state.men[1]!.z - stood.z) > 0.02 || m.state.men[1]!.claps > 0 || m.state.ebe === 1);
     m.drop(a, now);
-    assert.equal(m.phase, 'gone');
+    assert.equal(m.phase, 'play', 'the match goes on without people');
     m.join('a', '', a, now);
-    assert.equal(m.phase, 'play', 'back again');
     m.drop(a, now);
-    m.tick(now + PARTY_GONE_MS + 100); m.tick(now + PARTY_GONE_MS + 100);
-    assert.equal(m.result?.how, 'walkover');
+    const k = m.state.k;
+    now = beat(m, now, 60);
+    assert.equal(m.state.k, k + 60);
+    now += PARTY_GONE_MS;
+    for (let i = 0; i < 100 * 60 && !m.result; i += 1) { now += 1000 / 60; m.tick(now); }
+    assert.equal(m.result?.how, 'played', 'and soon comes to its end');
+    assert.deepEqual(m.result?.idle, [0, 1, 2], 'the one who never came, and the two who went');
     assert.ok(readResult(m.result, 8, 99_999));
   });
   it('spectators see it late', () => {

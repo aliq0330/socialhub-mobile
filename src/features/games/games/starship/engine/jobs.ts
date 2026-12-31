@@ -61,36 +61,45 @@ export function meteors(g: Game, k: number): { n: number; x: number; y: number; 
   return out;
 }
 
+/** Nobody joins wires or types a number faster than this (steps); a script would. A job that is finished sooner counts when the time is up. */
+const LEAST: Partial<Record<JobKind, number>> = { wires: 45, code: 45, needle: 45, order: 60, sort: 45 };
+const full = (g: Game): boolean => {
+  const kind = JOB_KINDS[g.kind];
+  return kind === 'wires' ? g.p === (1 << WIRES) - 1 : kind === 'code' ? g.p === DIGITS : kind === 'needle' ? g.p === NEEDLE.hits : kind === 'order' ? g.p === CELLS : kind === 'sort' ? g.p === SAMPLES : false;
+};
+const settle = (g: Game, k: number): void => { if (full(g) && k - g.t >= LEAST[JOB_KINDS[g.kind]!]!) g.done = 1; };
+
 const wrong = (g: Game, k: number): void => { g.bad = k; };
 
 /** Something was touched. */
 export function touch(g: Game, value: number, k: number): void {
-  if (g.done) return;
+  if (g.done || full(g)) return;
   const kind = JOB_KINDS[g.kind];
   if (kind === 'wires') {
     const [a, b] = [value >> 2, value & 3];
     if (g.p & (1 << a)) return;
-    if (g.d[b] === a) { g.p |= 1 << a; if (g.p === (1 << WIRES) - 1) g.done = 1; } else wrong(g, k);
+    if (g.d[b] === a) { g.p |= 1 << a; settle(g, k); } else wrong(g, k);
   } else if (kind === 'code') {
-    if (g.d[g.p] === value) { g.p += 1; if (g.p === DIGITS) g.done = 1; } else { g.p = 0; wrong(g, k); }
+    if (g.d[g.p] === value) { g.p += 1; settle(g, k); } else { g.p = 0; wrong(g, k); }
   } else if (kind === 'needle') {
     const real = (k - g.t) % NEEDLE.turn;
     const off = Math.abs(((real - value + NEEDLE.turn * 1.5) % NEEDLE.turn) - NEEDLE.turn / 2);
-    if (value < NEEDLE.turn && off <= LATE && Math.abs(needleAt(value) - g.d[g.p]!) <= NEEDLE.wide) { g.p += 1; if (g.p === NEEDLE.hits) g.done = 1; } else wrong(g, k);
+    if (value < NEEDLE.turn && off <= LATE && Math.abs(needleAt(value) - g.d[g.p]!) <= NEEDLE.wide) { g.p += 1; settle(g, k); } else wrong(g, k);
   } else if (kind === 'order') {
     const cell = g.d[value];
-    if (cell === g.p) { g.p += 1; if (g.p === CELLS) g.done = 1; } else if (cell === undefined || cell > g.p) { g.p = 0; wrong(g, k); }
+    if (cell === g.p) { g.p += 1; settle(g, k); } else if (cell === undefined || cell > g.p) { g.p = 0; wrong(g, k); }
   } else if (kind === 'aim') {
     const age = k - g.t - value * METEORS.every;
     if (age >= 0 && age <= METEORS.life + LATE && !g.h.includes(value)) { g.h.push(value); if (g.h.length > 12) g.h.shift(); g.p += 1; if (g.p === METEORS.need) g.done = 1; }
   } else if (kind === 'sort') {
-    if (g.d[SAMPLES + value] === g.d[g.p]) { g.p += 1; if (g.p === SAMPLES) g.done = 1; } else { g.p = Math.max(0, g.p - 1); wrong(g, k); }
+    if (g.d[SAMPLES + value] === g.d[g.p]) { g.p += 1; settle(g, k); } else { g.p = Math.max(0, g.p - 1); wrong(g, k); }
   }
 }
 
 /** Every step: what runs by itself. `held` = the finger is on the button. */
 export function run(g: Game, k: number, held: boolean): void {
   if (g.done) return;
+  if (full(g)) return settle(g, k);
   const kind = JOB_KINDS[g.kind];
   if (kind === 'scan') { g.p += 1; if (g.p >= SCAN_STEPS) g.done = 1; } else if (kind === 'fuel') {
     if (held) { g.p += TANK.rise; if (g.p > TANK.full) { g.p = 0; wrong(g, k); } } else if (g.p >= TANK.from && g.p <= TANK.to) g.done = 1; else if (g.p > TANK.to) { g.p = 0; wrong(g, k); }
@@ -108,7 +117,7 @@ export function share(g: Game): number {
 /** What a practised hand does next: a value for `touch`, `hold` for the tank, or nothing yet. */
 export function nextTouch(g: Game, k: number): { touch?: number; hold?: boolean } {
   const kind = JOB_KINDS[g.kind];
-  if (g.done) return {};
+  if (g.done || full(g)) return {};
   if (kind === 'wires') { const a = [0, 1, 2, 3].find((i) => !(g.p & (1 << i)))!; return { touch: a * 4 + g.d.indexOf(a) }; }
   if (kind === 'code') return { touch: g.d[g.p]! };
   if (kind === 'needle') { const phase = (k - g.t) % NEEDLE.turn; return Math.abs(needleAt(phase) - g.d[g.p]!) <= NEEDLE.wide - 4 ? { touch: phase } : {}; }

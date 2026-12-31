@@ -16,7 +16,7 @@ export const RESTRICTION_KINDS: readonly RestrictionKind[] = ['suspended', 'chat
 
 export const SECURITY_KINDS = [
   'unauthorized_access', 'role_change', 'report_abuse', 'mass_reporting', 'spam_suspected', 'suspicious_reward', 'suspicious_wallet',
-  'suspicious_session', 'restricted_attempt', 'account_takeover_suspected', 'abnormal_api_usage',
+  'suspicious_session', 'restricted_attempt', 'account_takeover_suspected', 'abnormal_api_usage', 'game_cheating',
 ] as const;
 export type SecurityKind = (typeof SECURITY_KINDS)[number];
 

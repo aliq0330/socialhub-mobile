@@ -2737,7 +2737,7 @@ export default {
     hintBlind: 'Halkalara yürü, yakınlaşınca Yakala',
     hintSafe: 'Kısa bir süre yakalanamazsın',
     hintTouch: 'Tam arkasında! Dokun ve kaç',
-    watch: 'Birkaç saniye geriden izliyorsun',
+    watch: 'Toplantıları görürsün; gemide kimin nerede olduğu izleyiciye gösterilmez',
     others: 'Diğer oyuncular',
     run: 'Koş',
     running: 'Koşuyor',

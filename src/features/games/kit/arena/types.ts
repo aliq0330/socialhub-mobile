@@ -49,7 +49,9 @@ export const HZ = 60;
 export const DT = 1 / HZ;
 
 /** What the arena says about a session, once it is over. */
-export interface ArenaResult { over: true; /** By seat. */ score: number[]; /** The winner's seat, -1 = a draw. */ won: number; how: 'played' | 'walkover'; stats: Record<string, number[]>; /** Seats that won together, in a game of sides; an empty list = the sides drew. */ side?: number[] }
+export interface ArenaResult { over: true; /** By seat. */ score: number[]; /** The winner's seat, -1 = a draw. */ won: number; how: 'played' | 'walkover'; stats: Record<string, number[]>; /** Seats that won together, in a game of sides; an empty list = the sides drew. */ side?: number[]; /** People who were not there for most of the match: they win nothing (docs/ANTI-CHEAT.md). */ idle?: number[] }
+/** Something a fair phone hardly ever does; the staff read it, nobody is punished by it. */
+export interface ArenaSign { seat: number; kind: 'refused' | 'flooding' | 'dropping' | 'stalling' | 'absent'; n: number }
 
 /** What the server needs of a running match, whatever the number of seats. */
 export interface ArenaMatchLike {
@@ -63,6 +65,8 @@ export interface ArenaMatchLike {
   tick(now: number): void;
   /** Who may talk to whom: `null` = everybody again, the match is over; `undefined` = always everybody. */
   talk?(): Talk | null | undefined;
+  /** What was odd about the lines of the players. */
+  signs(): ArenaSign[];
 }
 
 /** Keeps a list of events short. */
@@ -71,8 +75,11 @@ export function note(s: ArenaState, kind: string, x: number, y: number, power: n
   if (s.ev.length > 10) s.ev.splice(0, s.ev.length - 10);
 }
 
-/** Random numbers that live in the state, so server and phone draw the same ones (mulberry32). */
+/** On a phone the numbers to come are not known (`UNKNOWN`): what chance decides, only the server says. */
+export const UNKNOWN = -1;
+/** Random numbers that live in the state (mulberry32). */
 export function draw(s: { rng: number }): number {
+  if (s.rng < 0) return 0.5;
   s.rng = (s.rng + 0x6d2b79f5) >>> 0;
   let t = s.rng;
   t = Math.imul(t ^ (t >>> 15), t | 1);

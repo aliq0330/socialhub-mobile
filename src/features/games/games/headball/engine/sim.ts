@@ -206,7 +206,7 @@ export const headballSim: ArenaSim<HeadState> = {
         s.next = Math.round((8 + draw(s) * 6) * HZ);
       }
     } else if (s.next > 0) s.next -= 1;
-    else { s.token = [(draw(s) - 0.5) * 6, 2.1 + draw(s) * 1.1, (1 + Math.floor(draw(s) * 4)) as Extra]; note(s, 'token', s.token[0], s.token[1], 1); }
+    else if (s.rng >= 0) { s.token = [(draw(s) - 0.5) * 6, 2.1 + draw(s) * 1.1, (1 + Math.floor(draw(s) * 4)) as Extra]; note(s, 'token', s.token[0], s.token[1], 1); }
   },
 
   snap: 2.2,

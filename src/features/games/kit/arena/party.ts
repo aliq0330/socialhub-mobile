@@ -1,6 +1,6 @@
 import type { Talk } from '../../../voice/public.ts';
 
-import type { ArenaMatchLike, ArenaResult, ArenaSettings, BotLevel, Input } from './types.ts';
+import type { ArenaMatchLike, ArenaResult, ArenaSign, ArenaSettings, BotLevel, Input } from './types.ts';
 import type { Send } from './match.ts';
 
 /**
@@ -56,15 +56,19 @@ export const PARTY_WAIT_MS = 25_000;
 /** After this long without a line the computer takes a person's seat until they are back. */
 const AWAY_MS = 4000;
 const AWAY_STEPS = 5 * 30;
-/** The match ends when nobody has been there for so long. */
+/** Nobody there for so long: the computer plays the rest out quickly. The match never stops for people who are away, or a side could keep its lead (or hold up a defeat) by leaving. */
 export const PARTY_GONE_MS = 40_000;
+const HURRY = 8;
+/** Away for more than this share of the match: it was the computer's match, not theirs. */
+const MOST_AWAY = 0.5;
+const MANY_BREAKS = 8;
 /** A picture every so many steps (15 a second). */
 const EVERY = 2;
 const QUEUE = 6;
 /** Spectators see everything, so they see it late: a friend's second phone must not help the blindfolded. */
 export const LATE_STEPS = 5 * PARTY_HZ;
 
-interface Chair { id: string | null; send: Send | null; look: string; queue: { q: number; i: Input }[]; ack: number; last: Input; goneAt: number; /** Steps without a line from a phone that is connected. */ dry: number; memory: Record<string, number>; /** What this phone was told last. */ told: PartyView | null }
+interface Chair { id: string | null; send: Send | null; look: string; queue: { q: number; i: Input }[]; ack: number; last: Input; goneAt: number; /** Steps without a line from a phone that is connected. */ dry: number; /** Steps the computer played for the person, and how often the line broke. */ away: number; breaks: number; memory: Record<string, number>; /** What this phone was told last. */ told: PartyView | null }
 
 const short = (_: string, v: unknown): unknown => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1e3) / 1e3 : v);
 
@@ -104,7 +108,7 @@ export function whole<V extends PartyView>(got: V, last: V | null): V {
 
 export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements ArenaMatchLike {
   readonly players: readonly string[];
-  phase: 'wait' | 'play' | 'gone' | 'over' = 'wait';
+  phase: 'wait' | 'play' | 'over' = 'wait';
   result: ArenaResult | null = null;
   idleSince: number;
   state: S;
@@ -114,12 +118,14 @@ export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements
   private readonly born: number;
   private readonly rand: () => number;
   private readonly level: BotLevel;
+  private readonly stir: (() => number) | null;
   private late: string[] = [];
   private half = false;
   private steps = 0;
 
-  constructor(sim: PartySim<S, V>, settings: ArenaSettings, players: readonly string[], seed: number, now: number, rand: () => number = Math.random) {
+  constructor(sim: PartySim<S, V>, settings: ArenaSettings, players: readonly string[], seed: number, now: number, rand: () => number = Math.random, stir: (() => number) | null = null) {
     this.sim = sim;
+    this.stir = stir;
     this.players = players;
     this.born = now;
     this.idleSince = now;
@@ -127,7 +133,7 @@ export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements
     this.level = settings.bots === 'easy' || settings.bots === 'hard' ? settings.bots : 'medium';
     const n = sim.seats(settings, players.length);
     this.state = sim.create(settings, n, seed, players.length);
-    this.chairs = Array.from({ length: n }, (_, i) => ({ id: players[i] ?? null, send: null, look: '', queue: [], ack: 0, last: sim.rest, goneAt: now, dry: 0, memory: {}, told: null }));
+    this.chairs = Array.from({ length: n }, (_, i) => ({ id: players[i] ?? null, send: null, look: '', queue: [], ack: 0, last: sim.rest, goneAt: now, dry: 0, away: 0, breaks: 0, memory: {}, told: null }));
   }
 
   talk(): Talk | null | undefined {
@@ -146,7 +152,6 @@ export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements
     send(JSON.stringify({ t: 'hello', seat: n, looks: this.looks() }));
     this.everyone({ t: 'looks', looks: this.looks() });
     if (this.phase === 'over') { send(JSON.stringify({ t: 'over', result: this.result, s: this.sim.view(this.state, n) }, short)); return n; }
-    if (this.phase === 'gone') this.phase = 'play';
     if (this.phase === 'wait' && this.people.every((x) => x.send)) this.begin();
     else if (this.phase === 'play') send(JSON.stringify({ t: 'go' }));
     else this.tellWait(now);
@@ -161,8 +166,7 @@ export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements
 
   drop(send: Send, now: number): void {
     this.watchers.delete(send);
-    for (const c of this.chairs) if (c.send === send) Object.assign(c, { send: null, goneAt: now, queue: [], last: this.sim.rest });
-    if (this.phase === 'play' && !this.people.some((c) => c.send)) this.phase = 'gone';
+    for (const c of this.chairs) if (c.send === send) Object.assign(c, { send: null, goneAt: now, queue: [], last: this.sim.rest, breaks: c.breaks + (this.phase === 'play' ? 1 : 0) });
   }
 
   input(n: number, from: number, list: readonly unknown[]): boolean {
@@ -182,7 +186,8 @@ export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements
   /** The hub's clock: sixty times a second; this game takes every second beat. */
   tick(now: number): void {
     const here = this.people.some((c) => c.send);
-    if (here || this.watchers.size > 0) this.idleSince = now;
+    // while it is played it is needed: the referee asks for the end
+    if (here || this.watchers.size > 0 || this.phase === 'play') this.idleSince = now;
     this.half = !this.half;
     if (this.phase === 'over' || this.half) return;
     if (this.phase === 'wait') {
@@ -190,12 +195,17 @@ export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements
       if (here) this.begin(); else if (now - this.born > PARTY_GONE_MS) this.close('walkover');
       return;
     }
-    if (this.phase === 'gone') {
-      if (this.people.every((c) => now - c.goneAt > PARTY_GONE_MS)) this.close('walkover');
-      return;
-    }
+    const alone = !here && this.people.every((c) => now - c.goneAt > PARTY_GONE_MS);
+    for (let i = alone ? HURRY : 1; i > 0 && !this.ended; i -= 1) this.beat(now);
+  }
+
+  private get ended(): boolean { return this.phase === 'over'; }
+
+  private beat(now: number): void {
+    // chance from outside goes in at every step: who learned some numbers cannot work out the next ones
+    if (this.stir) { const s = this.state as { rng?: number }; if (typeof s.rng === 'number') s.rng = (s.rng ^ this.stir()) >>> 0; }
     this.sim.step(this.state, this.chairs.map((c, i) => {
-      if (c.id === null || c.dry > AWAY_STEPS || (!c.send && now - c.goneAt > AWAY_MS)) return this.sim.bot(this.state, i, this.level, c.memory, this.rand);
+      if (c.id === null || c.dry > AWAY_STEPS || (!c.send && now - c.goneAt > AWAY_MS)) { c.away += 1; return this.sim.bot(this.state, i, this.level, c.memory, this.rand); }
       const next = c.queue.shift();
       if (next) { c.last = next.i; c.ack = next.q; c.dry = 0; } else if ((c.dry += 1) > PARTY_HZ / 2) c.last = this.sim.rest; // an app in the background: the figure stops, then the computer takes over
       // more waiting than a step or two: a phone that sent a burst; its hand catches up a step at a time
@@ -226,9 +236,17 @@ export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements
 
   private close(how: ArenaResult['how']): void {
     this.phase = 'over';
-    this.result = { over: true, how, ...this.sim.result(this.state) };
+    const idle = this.chairs.flatMap((c, i) => (c.id !== null && c.away >= this.steps * MOST_AWAY ? [i] : []));
+    this.result = { over: true, how, ...this.sim.result(this.state), ...(idle.length > 0 ? { idle } : {}) };
     for (let i = 0; i < this.chairs.length; i += 1) this.chairs[i]!.send?.(JSON.stringify({ t: 'over', result: this.result, s: this.sim.view(this.state, i) }, short));
     for (const w of this.watchers) w(JSON.stringify({ t: 'over', result: this.result, s: this.sim.view(this.state, -1) }, short));
+  }
+
+  signs(): ArenaSign[] {
+    return this.chairs.flatMap((c, seat): ArenaSign[] => (c.id === null ? [] : [
+      ...(c.breaks >= MANY_BREAKS ? [{ seat, kind: 'dropping' as const, n: c.breaks }] : []),
+      ...(this.result?.idle?.includes(seat) ? [{ seat, kind: 'absent' as const, n: Math.round((c.away / Math.max(1, this.steps)) * 100) }] : []),
+    ]));
   }
 
   private looks(): string[] { return this.chairs.map((c) => c.look); }

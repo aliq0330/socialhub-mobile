@@ -191,7 +191,7 @@ export const hockeySim: ArenaSim<HockeyState> = {
         break;
       }
     } else if (s.next > 0) s.next -= 1;
-    else {
+    else if (s.rng >= 0) {
       const kind = (1 + Math.floor(draw(s) * 4)) as Extra;
       s.token = [(draw(s) - 0.5) * 0.7, (draw(s) - 0.5) * 0.3, s.pucks.length > 1 && kind === 2 ? 1 : kind];
       note(s, 'token', s.token[0], s.token[1], 1);

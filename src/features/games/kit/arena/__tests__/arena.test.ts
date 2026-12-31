@@ -267,16 +267,19 @@ describe('arena: phones and server together', () => {
 
   it('asks the database with the login of the player', async () => {
     const asked: string[] = [];
+    let me: unknown = { role: 'player', status: 'joined' };
     const http = (async (url: string, init: { headers: Record<string, string>; body?: string }) => {
       asked.push(`${url} ${init.headers.Authorization} ${init.body ?? ''}`);
       if (url.endsWith('/auth/v1/user')) return new Response('{"id":"u1"}');
-      return new Response(JSON.stringify({ room: { game_id: 'hockey', settings: { goals: 5 } }, session: { id: 's', status: 'in_progress', players: [{ id: 'u1', username: 'ayse', display_name: 'Ayşe' }, { id: 'u2', username: 'can', display_name: null }] } }));
+      return new Response(JSON.stringify({ room: { game_id: 'hockey', settings: { goals: 5 } }, session: { id: 's', status: 'in_progress', players: [{ id: 'u1', username: 'ayse', display_name: 'Ayşe' }, { id: 'u2', username: 'can', display_name: null }] }, me }));
     }) as unknown as typeof fetch;
     const token = 'x'.repeat(30);
     assert.deepEqual(await supabaseAdmit('https://db', 'anon', http)(token, ROOM), { user: 'u1', session: 's', game: 'hockey', players: ['u1', 'u2'], names: ['Ayşe', 'can'], settings: { goals: 5 }, live: true });
     assert.equal(asked.length, 2);
     assert.ok(asked.every((x) => x.includes(`Bearer ${token}`)));
     assert.equal(await supabaseAdmit('https://db', 'anon', http)('bad token\n', ROOM), null);
+    // a public room can be read by everybody: that is no seat in the match, and no place to look on from
+    for (me of [null, { role: 'player', status: 'left' }, { role: 'player', status: 'kicked' }, { role: 'spectator', status: 'left' }]) assert.equal(await supabaseAdmit('https://db', 'anon', http)(token, ROOM), null, JSON.stringify(me));
   });
 });
 

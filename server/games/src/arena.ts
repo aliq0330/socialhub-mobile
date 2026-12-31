@@ -1,6 +1,7 @@
 import { ArenaHub, type Ticket } from '../../arena/src/arena.ts';
 import { RELAY_SUBPROTOCOL } from '../../../src/core/relay/wire.ts';
 
+import { askBank } from './bank.ts';
 import { tellerFor, type Env } from './env.ts';
 import { Clock, accept, type Line } from './line.ts';
 
@@ -25,9 +26,11 @@ export class Arena implements DurableObject {
   private beats = 0;
   private room = '';
   private readonly teller: ReturnType<typeof tellerFor>;
+  private readonly env: Env;
 
   constructor(ctx: DurableObjectState, env: Env) {
     this.ctx = ctx;
+    this.env = env;
     this.teller = tellerFor(env);
   }
 
@@ -65,6 +68,8 @@ export class Arena implements DurableObject {
       if (!r.over) continue;
       this.sessions.delete(id);
       void this.ctx.storage.put(`r:${id}`, r);
+      const signs = this.hub.signs(id);
+      if (signs.length > 0 && this.env.OKEY_BANK_SECRET) this.ctx.waitUntil(askBank(this.env, 'arena_signals', { p_room: this.room, p_session: id, p_signals: signs }).catch((e: unknown) => console.error('arena signs', String(e))));
       void this.ctx.storage.setAlarm(Date.now() + KEEP_MS);
     }
     if (this.beats % 60 !== 0) return;

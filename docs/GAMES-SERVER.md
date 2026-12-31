@@ -45,8 +45,8 @@ Yazılamayan sonuç nesnede saklanır, 30 saniyede bir yeniden denenir (veritaba
 - `main`'e birleştirmede `deploy.yml` içindeki `games` işi, yalnız kod değiştiyse yükler. Hakem ve uygulama onu bekler.
 - **Plan:** ücretsiz plan birkaç kişilik denemeye yeter (hesap: günde yaklaşık 40 tane 5 kişilik arena maçı). Hak biterse o gün mekanlar, hayaletler
   ve çizim de durur; 03.00'te (Türkiye) yenilenir. Gerçek kullanıcılara açılmadan önce Workers Paid (5 $/ay) alınmalıdır; kodda değişiklik gerekmez.
-- Geri dönüş (arena; Render servisinin adı eski, adresi ondan geliyor): `EXPO_PUBLIC_GAMES_URL=wss://nightfall-server-73fm.onrender.com` ile uygulama güncellemesi. Hakem, yeni sunucuda sonuç yoksa eskisine de sorar;
-  bu sayede güncellemeyi almamış telefonların maçları da sonuçlanır. Render, sahibin onayıyla en son kapatılır; o gün `ARENA_BEFORE` da silinir.
+- Geri dönüş (arena; Render servisinin adı eski, adresi ondan geliyor): `EXPO_PUBLIC_GAMES_URL=wss://nightfall-server-73fm.onrender.com` ile uygulama güncellemesi. Hakem yalnız **bir** sunucuya sorar
+  (2026-12-31'e kadar eskisine de soruyordu: hileci orada tek başına bekleyip hükmen galibiyet alabiliyordu, `docs/ANTI-CHEAT.md`). Geri dönülürse fonksiyonun `ARENA_URL` değeri de aynı anda değiştirilir. Render sahibin onayıyla kapatılır.
 - Aynı maçtaki herkes aynı sunucuda olmalıdır: eski sürümdeki telefon yeni sürümdekiyle buluşamaz.
 
 ## Denemeler
