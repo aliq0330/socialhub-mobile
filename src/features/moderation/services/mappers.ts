@@ -2,7 +2,7 @@
 import { REPORT_STATUSES, REPORT_TARGET_KINDS, RESTRICTION_KINDS, SECURITY_SEVERITIES, SECURITY_STATUSES } from '../domain/policy.ts';
 import type {
   AccountStatus, AdminAppeal, AdminCommunity, AdminCommunityDetail, AdminReportDetail, AdminReportRow, AdminRoom, AdminRoomDetail, AdminUserDetail,
-  AdminUserRow, AppealStatus, AppealSummary, AuditEntry, DashboardStats, DemoCounts, EconomyOverview, Evidence, FeatureSwitches, GameSwitchState, HistoryEntry, ModerationActionEntry, MutedPerson, PerfSummary, PlanUsage,
+  AdminUserRow, AppealStatus, AppealSummary, AuditEntry, DashboardStats, DemoCounts, EconomyOverview, Evidence, FeatureSwitches, GameSwitchState, MatchGame, MatchNumbers, HistoryEntry, ModerationActionEntry, MutedPerson, PerfSummary, PlanUsage,
   MyReport, Person, ReportNote, RewardConfig, ReportReason, ReportStatus, ReportTargetKind, Restriction, RestrictionKind, SecurityEvent, SecuritySeverity, SecurityStatus,
   StaffMember, StaffRole, SubmitReportResult, UserStatus, WalletTx,
 } from '../types/index.ts';
@@ -288,6 +288,26 @@ export function mapUsage(raw: unknown): PlanUsage {
     tables: arr(r.tables).map(obj).map((x) => ({ name: str(x.name), bytes: num(x.bytes) })),
     filesCheckedAt: nstr(r.files_checked_at),
   };
+}
+
+export function mapMatchNumbers(raw: unknown): MatchNumbers {
+  const r = obj(raw);
+  return { wait: int(r.wait_s), extra: int(r.extra_s), extras: int(r.extras), vote: int(r.vote_s), openAt: int(r.open_at), alone: int(r.alone_s) };
+}
+
+export function mapMatch(raw: unknown): MatchGame[] {
+  const maybe = (v: unknown) => (typeof v === 'number' ? v : null);
+  return arr(obj(raw).games).map(obj).filter((g) => typeof g.game_id === 'string').map((g) => {
+    const h = g.hall ? obj(g.hall) : null;
+    return {
+      gameId: g.game_id as string, searches: int(g.searches), people: int(g.people), found: int(g.found), gaveUp: int(g.gave_up), wait: maybe(g.wait_s),
+      hours: arr(g.hours).map(obj).map((x) => ({ hour: int(x.hour), n: int(x.n) })),
+      hall: h && {
+        matches: int(h.matches), people: maybe(h.people), withBots: int(h.with_bots), waited: maybe(h.waited_s), votes: int(h.votes), bots: int(h.bots), plain: int(h.plain), more: int(h.more),
+        left: int(h.left), lost: int(h.lost), seats: int(h.seats), numbers: mapMatchNumbers(h.numbers), standard: mapMatchNumbers(h.standard),
+      },
+    };
+  });
 }
 
 export function mapWalletTxs(raw: unknown): WalletTx[] {

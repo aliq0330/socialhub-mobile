@@ -84,7 +84,7 @@ export {
   AdminCommunityScreen,
   AdminDemoScreen,
   AdminEconomyScreen,
-  AdminPerfScreen, AdminFeaturesScreen, AdminGamesScreen, AdminUsageScreen,
+  AdminPerfScreen, AdminFeaturesScreen, AdminGamesScreen, AdminUsageScreen, AdminMatchScreen,
   AdminHomeScreen,
   AdminReportScreen,
   AdminReportsScreen,
