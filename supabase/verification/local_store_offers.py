@@ -91,11 +91,11 @@ for f in LATER:
     e = apply(f)
     check(f"{f[15:-4]} joins in", "ERROR" not in e, e)
 
-U = {n: str(uuid.uuid4()) for n in "abcd"}
+U = {n: str(uuid.uuid4()) for n in "abcdef"}
 for n_, i in U.items():
     run(f"insert into auth.users(id,email,raw_user_meta_data) values('{i}','{n_}@x.co','{{\"username\":\"user_{n_}x\",\"display_name\":\"User {n_}\"}}')")
     js("select public.economy_me()", i)
-A, B, C, D = (U[n_] for n_ in "abcd")
+A, B, C, D, E, F = (U[n_] for n_ in "abcdef")
 
 print("== the deal of the day")
 games = JUDGED + STORE_ONLY
@@ -113,9 +113,9 @@ check("an unknown store is refused", "not_found" in offers(A, "nope")[1])
 print("== buying at today's price")
 deal = all_["chess"]["deal"]
 check("no coins, no purchase", "not_enough_coins" in buy_at(A, deal["item"], deal["price"])[1] or "level_too_low" in buy_at(A, deal["item"], deal["price"])[1])
-for u in (A, B, C, D):
+for u in (A, B, C, D, E):
     give(u, 9000)
-for u in (A, B, D):
+for u in (A, B, D, E, F):
     for g in games:
         level(u, g)
 c0 = coins(A)
@@ -152,19 +152,20 @@ check("the collector's prize follows", prize == "1", run(f"select source, item_i
 check("no set left to buy", offers(D, g)[0]["set"] is None and "not_for_sale" in buy_set(D, g, s["price"])[1])
 one = s["items"][0]
 price = int(run(f"select public._store_price('{one}', price_coins) from public.game_unlock_rules where item_id = '{one}' and kind = 'coin'")[0])
-buy_at(A, one, price)
-left = offers(A, g)[0]["set"]
+# E and F own nothing yet: A and B bought the deal of the day, which on some days is a piece of this very set.
+buy_at(E, one, price)
+left = offers(E, g)[0]["set"]
 check("with one piece owned the other two are offered", left and len(left["items"]) == 2 and one not in left["items"] and left["price"] < s["price"], left)
 req = str(uuid.uuid4())
-buy_set(A, g, left["price"], req)
-r, e = buy_set(A, g, left["price"], req)
+buy_set(E, g, left["price"], req)
+r, e = buy_set(E, g, left["price"], req)
 check("a repeated request is a replay", r and r["replayed"] and r["price"] == left["price"], (r, e))
-check("a request id of another set is refused", "request_conflict" in buy_set(A, "ludo", 1, req)[1])
-run(f"select public._wallet_apply('{B}', {100 - coins(B)}, 'admin_adjustment', null, 'test:poor')")
-had = owned(B)
-want = offers(B, g)[0]["set"]["price"]
-e = buy_set(B, g, want)[1]
-check("not enough coins: none of the pieces", "not_enough_coins" in e and owned(B) == had and coins(B) == 100, (e, had, owned(B), coins(B)))
+check("a request id of another set is refused", "request_conflict" in buy_set(E, "ludo", 1, req)[1])
+run(f"select public._wallet_apply('{F}', {100 - coins(F)}, 'admin_adjustment', null, 'test:poor')")
+had = owned(F)
+want = offers(F, g)[0]["set"]["price"]
+e = buy_set(F, g, want)[1]
+check("not enough coins: none of the pieces", "not_enough_coins" in e and owned(F) == had and coins(F) == 100, (e, had, owned(F), coins(F)))
 
 print("== closed doors")
 for f in ("store_offers('chess')", f"store_buy('{other}', gen_random_uuid(), 240)", "store_buy_set('chess', gen_random_uuid(), 1)"):
