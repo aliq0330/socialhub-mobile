@@ -11,7 +11,7 @@ Bu listedekilerin hiçbiri telefonda denenmedi. Yarış oyununun ayrıntılı li
 5. [ ] **Nikâh Salonu:** girişte karşılayan kişi görünüyor mu?
 6. [ ] Kafe ve gece kulübünde 5 dakika kal: takılma ya da ısınma var mı?
 7. [ ] **Sohbette ataş düğmesi:** konum, kişi ve anket gönder. Haritaya dokununca harita uygulaması açılıyor mu? Ankete oy verip değiştir.
-8. [ ] Bir topluluğunda ayarları aç: kanalın adını ve sırasını değiştir.
+8. [ ] Bir topluluğunda ayarları aç: kanalın adını ve sırasını değiştir. Bir kanalda "Kim yazabilir"i "Yalnız yöneticiler" yap: sıradan üye yazamıyor mu? Sonra "Herkes"e geri al.
 9. [ ] Bir gönderi paylaş, fotoğraf ekle, beğen, sil.
 10. [ ] Zil: bildirime dokununca doğru sayfa açılıyor mu?
 

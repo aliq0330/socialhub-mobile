@@ -116,8 +116,8 @@ export class SupabaseCommunityService implements CommunityService {
   createChannel(id: string, draft: { name: string; type: string; description?: string | null; access?: string }) {
     return call<string>(this.client, 'create_channel', { cid: id, ch_name: draft.name.trim(), ch_type: draft.type, ch_description: draft.description?.trim() || null, ch_access: draft.access ?? 'everyone' });
   }
-  updateChannel(channelId: string, changes: { name?: string; description?: string; access?: string }) {
-    return callVoid(this.client, 'update_channel', { chid: channelId, ch_name: changes.name ?? null, ch_description: changes.description ?? null, ch_access: changes.access ?? null });
+  updateChannel(channelId: string, changes: { name?: string; description?: string; access?: string; whoCanPost?: string }) {
+    return callVoid(this.client, 'update_channel', { chid: channelId, ch_name: changes.name ?? null, ch_description: changes.description ?? null, ch_access: changes.access ?? null, poster: changes.whoCanPost ?? null });
   }
   deleteChannel(channelId: string) { return callVoid(this.client, 'delete_channel', { chid: channelId }); }
   reorderChannels(id: string, orderedIds: string[]) { return callVoid(this.client, 'reorder_channels', { cid: id, ordered_ids: orderedIds }); }
