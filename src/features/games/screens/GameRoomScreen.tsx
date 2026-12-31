@@ -17,6 +17,7 @@ import { ResultsView } from '../components/ResultsView';
 import { isDealt, roomScreen } from '../engine/lifecycle';
 import { leaveGame, leaveLabel } from '../exit';
 import { gameLook } from '../games/looks';
+import { sayBye } from '../kit/arena/link';
 import { MatchDesk } from '../kit/talk/MatchDesk';
 import { gameRegistry } from '../games/registry';
 import { useGameRoom } from '../hooks/useGameRoom';
@@ -102,6 +103,8 @@ function RoomStage({ room, me }: { room: ReturnType<typeof useGameRoom>; me: str
       destructive: true,
       onConfirm: () =>
         void (async () => {
+          // a game in real time hears it at once: nobody waits for who goes
+          if (screen === 'playing' && playing) sayBye(snap.room.id);
           const ok = await cmd.run(() => gamesService.leaveRoom(snap.room.id));
           if (ok) leaveGame(snap.room.venueRoomId);
         })(),

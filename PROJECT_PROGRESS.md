@@ -2735,7 +2735,14 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Değişen davranış:** izleyici Gemideki Hain'de oyun sırasında insanların yerini görmez, Hangisi Sahte?'de saklanma süresinde boş okul görür. İki kişilik maçta toplam 30 saniyeden uzun kopan kaybeder.
 - **Açık iş:** masa oyunları ve yarışlar için aynı tarama; satın alınmamış görünümün maçta giyilebilmesi (oyuna etkisi yok); telefonda deneme.
 
-## 10il. Altı yeni dil: Arapça, Hintçe, Vietnamca, Tayca, Rusça, Fransızca (2026-12-31, dal `claude/kind-davinci-trknmo`, sahibin isteği ve birleştirme onayı: "Arapça … Hintçe … Vietnamca … Tayca … Rusça … Fransızca Eklensin Bu dilleride ekle ve merge et")
+## 10il. Arena oyunlarında çıkan kaybeder, yerine bilgisayar oynamaz (2026-12-31, dal `claude/kind-lovelace-a3u9w1`, sahibin isteği ve birleştirme onayı: "Tamam başla, üçünü de sırayla yap ve merge et"; üç işin birincisi)
+**Durum: REVIEW** — `CODE_COMPLETE`; bu makinede gerçek Worker + Postgres + hakem ve gerçek web uygulamasıyla denendi. `DEVICE_TESTED` değil. Kural RULES.md J.25, kılavuz `docs/ARENA.md` ("Who leaves").
+- **Kural:** ayrılan o anda kaybeder, figürü gider, takımı eksik oynar. Hattı kopanın figürü yerinde durur; maç boyunca toplam 30 saniye hakkı var, dolunca o da düşer. Bir takımın son insanı çıkınca karşı taraf o anda kazanır (bilgisayarlar insan sayılmaz). Körebe ve Ejderha Geçidi'nde son kalan kazanır; ebe çıkarsa bağ başkasına geçer. Gemideki Hain'de hainler çıkınca mürettebat, mürettebat çıkınca hainler kazanır; çıkanın görevleri silinir. Hakkı aynı anda dolanlar birlikte düşer, o maç kimsenindir.
+- **Ekran:** "X oyundan çıktı" (5 dil), skor tablosunda çıkan soluk, bitiş sahnesinde yok.
+- **Testler:** `kit/arena/__tests__/leave.test.ts` (60: sekiz oyun, her durum), `tools/games/cheat-arena.mjs` (66 denetim; on oyunda çıkan kaybetti, kalan kazandı), `tools/live/arena-leave.mjs` (gerçek uygulama, sekiz oyun, resimli).
+- **Açık iş:** ikinci iş (yeni hızlı eşleşme), üçüncü iş (yönetim panelinde eşleşme); telefonda deneme.
+
+## 10im. Altı yeni dil: Arapça, Hintçe, Vietnamca, Tayca, Rusça, Fransızca (2026-12-31, dal `claude/kind-davinci-trknmo`, sahibin isteği ve birleştirme onayı: "Arapça … Hintçe … Vietnamca … Tayca … Rusça … Fransızca Eklensin Bu dilleride ekle ve merge et")
 **Durum: REVIEW** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, `UI_ONLY`; `DEVICE_TESTED` değil. Kılavuz: `docs/I18N-ARCHITECTURE.md` (§10 sağdan sola düzen ve yazı tipleri), sözlük `docs/TRANSLATION-GLOSSARY.md`.
 - **Kapsam:** her dilde yaklaşık 12.600 metin: bütün sayfalar, oyunlar, mağazalar, kurallar, gizlilik metni, yönetim paneli, telefon bildirimleri, iPhone izin cümleleri. Kelime oyunlarının kelimeleri ve soruları Türkçe ve İngilizce kaldı; yeni diller İngilizcesiyle oynar.
 - **Çoğul:** Rusça ve Arapçanın kendi sayı biçimleri var (`_few`, `_many`, `_two`); testler biçimlerin tam olduğunu denetler.
@@ -2745,9 +2752,15 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Doğrulanmadı:** gerçek telefon (özellikle Arapça düzen ve iPhone yazı tipleri), ana dili bu diller olan birinin okuması, bütün oyunların maç içi bu dillerde. Mağaza metinleri (`docs/STORE.md`) yalnız Türkçe ve İngilizce.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-31 (yüz yetmişinci kayıt)
-- **Görev:** Altı yeni dil (bölüm 10il).
+- **Tarih:** 2026-12-31 (yüz yetmiş birinci kayıt)
+- **Görev:** Altı yeni dil (bölüm 10im).
 - **Önemli dosyalar:** `src/core/i18n/`, `src/core/theme/{ReadingSide.tsx,fontLanguages.ts}`, `src/shared/components/Text.tsx`, `supabase/migrations/20270316000000_six_languages.sql`, `locales/`, `docs/I18N-ARCHITECTURE.md`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-31 (yüz yetmişinci kayıt)
+- **Görev:** Arena oyunlarında çıkan kaybeder, yerine bilgisayar oynamaz (bölüm 10il).
+- **Önemli dosyalar:** `src/features/games/kit/arena/{party,referee,link,useParty,goers}.ts`, sekiz oyunun `engine/sim.ts` ve `view/scene.ts` dosyaları, `server/arena/src/arena.ts`, `supabase/functions/game-referee/engine.bundle.js`, `docs/ARENA.md`
 - **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**

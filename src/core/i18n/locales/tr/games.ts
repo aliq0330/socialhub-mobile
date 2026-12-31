@@ -790,6 +790,8 @@ export default {
     spectating: 'İzliyorsun',
     preparing: 'Maç hazırlanıyor…',
     computerFor: 'Bağlantısı koptu, dönene kadar bilgisayar oynuyor: {{name}}',
+    wentOut: '{{name}} oyundan çıktı',
+    droppedOut: 'Uzun süre yoktun: oyundan düştün',
     left: 'ayrıldı',
     updating: 'Sunucu bekleniyor…',
     unsupported: 'Bu uygulama sürümü bu oyunu gösteremiyor. Uygulamayı güncelle.',

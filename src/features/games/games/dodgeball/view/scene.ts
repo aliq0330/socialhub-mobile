@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { isGone } from '../../../kit/arena/party';
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
 import { zoom } from '../../../kit/arena/zoom';
@@ -237,19 +238,21 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
       const me = v.me;
       const myTeam = me >= 0 ? v.team[me]! : 0;
       const h = half(myTeam);
-      const losers = over ? men.map((_, i) => i).filter((i) => !winners!.includes(i)) : [];
+      const losers = over ? men.map((_, i) => i).filter((i) => !winners!.includes(i) && !isGone(v, i)) : [];
+      const there = over ? winners!.filter((i) => !isGone(v, i)) : [];
       const tones = v.balls.map((b) => (b.by >= 0 ? lookAt(b.by).trail : null));
       men.forEach((p, i) => {
         const m = v.men[i]!;
         const s = seen[i]!;
+        if (isGone(v, i)) { p.root.visible = rings[i]!.visible = bubbles[i]!.visible = false; shadows.hide(i); return; }
         let [x, z, r] = f.at[i] ?? [m.x, m.z, m.r];
         let loop = pastime(v, i);
         let doing: Doing;
         s.cheer = Math.max(0, s.cheer - dt);
         if (over) {
           // the winners dance in the middle, the others stand aside and watch
-          const w = winners!.indexOf(i);
-          const list = w >= 0 ? winners! : losers;
+          const w = there.indexOf(i);
+          const list = w >= 0 ? there : losers;
           const k = w >= 0 ? w : losers.indexOf(i);
           const c = k - (list.length - 1) / 2;
           [x, z, r] = w >= 0 || winners!.length === 0 ? [c * 1.35 * h, (Math.abs(c) * 0.3 + (winners!.length ? 0 : (i % 2) * 1.2)) * -h, h > 0 ? 0 : Math.PI] : [(k % 2 === 0 ? 1 : -1) * (3.6 + (k >> 1) * 0.8), h * (-1.1 - (k >> 1) * 0.7), 0];
@@ -424,7 +427,7 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
         const p = men[i]!.root.position;
         const lying = v.men[i]!.m === 4 && !over;
         v3.set(p.x, p.y + (lying ? 1.1 : 2.02), p.z).project(camera);
-        tagAt[i * 3] = v3.x * 0.5 + 0.5; tagAt[i * 3 + 1] = 0.5 - v3.y * 0.5; tagAt[i * 3 + 2] = v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05 ? 1 : 0;
+        tagAt[i * 3] = v3.x * 0.5 + 0.5; tagAt[i * 3 + 1] = 0.5 - v3.y * 0.5; tagAt[i * 3 + 2] = v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05 && !isGone(v, i) ? 1 : 0;
       }
       on.tags(tagAt.slice());
       return true;

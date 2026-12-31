@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { isGone } from '../../../kit/arena/party';
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
 import { zoom } from '../../../kit/arena/zoom';
@@ -257,9 +258,10 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
       /* ---- everybody */
       const men: (Shown | null)[] = [];
       const won = v.score[0] === v.score[1] ? -1 : v.score[0] > v.score[1] ? 0 : 1;
-      const best = over ? v.team.flatMap((x, i) => (won === -1 || x === won ? [i] : [])).sort((p, q) => v.points[q]! - v.points[p]!) : [];
-      const rest = over ? v.team.flatMap((_, i) => (best.includes(i) ? [] : [i])) : [];
+      const best = over ? v.team.flatMap((x, i) => (!isGone(v, i) && (won === -1 || x === won) ? [i] : [])).sort((p, q) => v.points[q]! - v.points[p]!) : [];
+      const rest = over ? v.team.flatMap((_, i) => (best.includes(i) || isGone(v, i) ? [] : [i])) : [];
       for (let i = 0; i < seats; i += 1) {
+        if (isGone(v, i)) { men[i] = null; continue; }
         const light = lights[i]!;
         const team = v.team[i]!;
         if (over && v.men[i]) {

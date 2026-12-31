@@ -2545,6 +2545,7 @@ export default {
       jobs: 'Mọi việc đã xong',
       time: 'Hết giờ và kẻ phản bội không chiếm được tàu',
       melt: 'Không làm nguội lò phản ứng kịp',
+      left: 'Phe kia đã rời trận',
     },
     break: { lights: 'Tắt đèn', melt: 'Làm nóng lò phản ứng', drift: 'Làm yếu trọng lực' },
     job: {

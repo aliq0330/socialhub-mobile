@@ -790,6 +790,8 @@ export default {
     spectating: 'Você está assistindo',
     preparing: 'Preparando a partida…',
     computerFor: 'Desconectado; o computador joga até voltar: {{name}}',
+    wentOut: '{{name}} saiu da partida',
+    droppedOut: 'Você ficou ausente por muito tempo: está fora',
     left: 'saiu',
     updating: 'Esperando o servidor…',
     unsupported: 'Esta versão do app não pode mostrar este jogo. Atualize o app.',

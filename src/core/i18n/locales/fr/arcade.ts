@@ -2545,6 +2545,7 @@ export default {
       jobs: 'Toutes les tâches sont finies',
       time: 'Temps écoulé : le traître n’a pas pris le vaisseau',
       melt: 'Le réacteur n’a pas été refroidi à temps',
+      left: 'L’autre camp a quitté la partie',
     },
     break: { lights: 'Couper la lumière', melt: 'Chauffer le réacteur', drift: 'Affaiblir la gravité' },
     job: {

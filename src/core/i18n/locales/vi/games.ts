@@ -790,6 +790,8 @@ export default {
     spectating: 'Bạn đang xem',
     preparing: 'Đang chuẩn bị trận…',
     computerFor: 'Mất kết nối, máy chơi thay đến khi quay lại: {{name}}',
+    wentOut: '{{name}} đã rời trận',
+    droppedOut: 'Bạn vắng mặt quá lâu: bạn bị loại',
     left: 'đã rời',
     updating: 'Đang chờ máy chủ…',
     unsupported: 'Phiên bản này không hiện được trò này. Hãy cập nhật ứng dụng.',

@@ -1,3 +1,4 @@
+import { hasQuit, noteQuit, type Quits } from '../../../kit/arena/party.ts';
 import type { PartySim } from '../../../kit/arena/party.ts';
 import type { ArenaSettings, BotLevel, Input } from '../../../kit/arena/types.ts';
 import { length } from '../../../kit/physics/num.ts';
@@ -24,7 +25,7 @@ interface Player extends Body {
   /** Steps until a save or a bump counts again. */
   wait: number;
 }
-export interface State {
+export interface State extends Quits {
   k: number;
   ph: Phase;
   t: number;
@@ -76,6 +77,7 @@ const PLACES: readonly (readonly [number, number])[] = [[0, 15], [-15, 24], [15,
 function place(s: State): void {
   const n = [0, 0];
   for (const p of s.men) {
+    if (away(p)) continue;
     const [x, z] = PLACES[n[p.team]! % 4]!;
     n[p.team]! += 1;
     const h = homeOf(p.team);
@@ -161,6 +163,18 @@ function cars(s: State): void {
   }
 }
 
+/** Below the street, where nobody is. */
+const GONE = -60;
+const away = (p: Body): boolean => p.y === GONE;
+/** Somebody leaves the match: no body, no rope, no touch of the ball any more. */
+function quit(s: State, seat: number): void {
+  const p = s.men[seat]!;
+  noteQuit(s, seat);
+  Object.assign(p, newBody(900, GONE, 900, 0), { y: GONE, b: 0, pow: 0 });
+  s.touch = s.touch.filter((x) => x[0] !== seat);
+}
+const award = (s: State, side: number): void => { s.score[side as 0 | 1] = Math.max(s.score[side as 0 | 1], s.score[1 - side]! + 1); s.ph = 'over'; };
+
 function goal(s: State, team: 0 | 1): void {
   s.score[team] += 1;
   const last = [...s.touch].reverse();
@@ -177,6 +191,7 @@ function goal(s: State, team: 0 | 1): void {
   tell(s, 'goal', scorer, b.x, b.y, b.z, team);
   // the ball bursts: everybody near the goal is blown away
   for (const p of s.men) {
+    if (away(p)) continue;
     const [dx, dy, dz] = [p.x - b.x, p.y + 1 - b.y, p.z - b.z];
     const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
     if (d < 34) { const f = 34 * (1 - d / 42); knock(p, (dx / d) * f, 9 + f * 0.3, (dz / d) * f, T(1.5)); }
@@ -188,6 +203,7 @@ function goal(s: State, team: 0 | 1): void {
 function play(s: State, inputs: readonly Input[], w: World): void {
   const live = s.ph === 'play';
   s.men.forEach((p, i) => {
+    if (away(p)) return;
     p.wait = p.wait > 0 ? p.wait - 1 : 0;
     move(p, inputs[i]!, w, (kind, x, y, z, n) => tell(s, kind, i, x, y, z, n));
   });
@@ -212,6 +228,7 @@ function play(s: State, inputs: readonly Input[], w: World): void {
   s.men.forEach((p, i) => { if (p.rope === 2 && (s.k + i) % 8 === 0) touched(s, i); });
   roll(w, ropes, (kind, x, y, z, n) => tell(s, kind, -1, x, y, z, n));
   if (live) s.men.forEach((p, i) => {
+    if (away(p)) return;
     // was it on its way into this team's goal?
     const home = homeOf(p.team);
     const danger = b.vz * home > 9 && (Z - b.z * home) < 46 && Math.abs(b.x + (b.vx / (b.vz || 1)) * (home * Z - b.z)) < GOAL.half + 3;
@@ -221,7 +238,7 @@ function play(s: State, inputs: readonly Input[], w: World): void {
     if (did === 'shot' && p.wait === 0) { p.points += POINTS.shot; p.wait = T(1); }
     if (danger && did && b.vz * home < 4 && p.wait <= T(1)) { p.saves += 1; p.points += POINTS.save; p.wait = T(2); tell(s, 'save', i, p.x, p.y + 1, p.z, 0); }
   });
-  else s.men.forEach((p, i) => { meet(p, inputs[i]!, w, 0, () => undefined); inside(p); });
+  else s.men.forEach((p, i) => { if (away(p)) return; meet(p, inputs[i]!, w, 0, () => undefined); inside(p); });
   cars(s);
 
   /* ---- burning spheres */
@@ -315,6 +332,9 @@ export const giantballSim: PartySim<State, View> = {
   things: (v) => [[v.ball.x, v.ball.y, v.ball.z]],
   jump: 9,
   over: (s) => s.ph === 'over',
+  quit,
+  sideOf: (s, seat) => s.men[seat]!.team,
+  award,
   // Only the own team hears what it plans.
   talk: (s, players) => (s.ph === 'over' ? openTalk(players) : inTeams(players, (_, i) => s.men[i]!.team)),
   result(s) {

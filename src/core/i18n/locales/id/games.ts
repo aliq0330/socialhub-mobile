@@ -790,6 +790,8 @@ export default {
     spectating: 'Kamu sedang menonton',
     preparing: 'Menyiapkan pertandingan…',
     computerFor: 'Terputus, komputer bermain sampai kembali: {{name}}',
+    wentOut: '{{name}} keluar dari permainan',
+    droppedOut: 'Kamu terlalu lama pergi: kamu keluar dari permainan',
     left: 'pergi',
     updating: 'Menunggu server…',
     unsupported: 'Versi aplikasi ini tidak bisa menampilkan game ini. Perbarui aplikasi.',

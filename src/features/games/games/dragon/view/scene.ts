@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { isGone } from '../../../kit/arena/party';
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
 import { zoom as farther } from '../../../kit/arena/zoom';
@@ -224,7 +225,7 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
         const p = seen[i]!;
         const m = v.men[i];
         let at = f.at[i] ?? null;
-        if (!m || i >= style.crew.length) { list[i] = null; shadows.hide(i); continue; }
+        if (!m || i >= style.crew.length || isGone(v, i)) { list[i] = null; shadows.hide(i); continue; }
         const own = i === v.me && v.own ? v.own : null;
         let clip: string | undefined;
         if (over) {

@@ -2545,6 +2545,7 @@ export default {
       jobs: 'Semua tugas selesai',
       time: 'Waktu habis dan pengkhianat gagal menguasai kapal',
       melt: 'Reaktor tidak didinginkan tepat waktu',
+      left: 'Pihak lain meninggalkan permainan',
     },
     break: { lights: 'Matikan lampu', melt: 'Panaskan reaktor', drift: 'Lemahkan gravitasi' },
     job: {

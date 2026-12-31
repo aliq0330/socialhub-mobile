@@ -258,7 +258,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
   const title = !g ? t('arcade.starship.title')
     : g.won >= 0 ? (seat === -1 ? t(g.won === 1 ? 'arcade.starship.traitorWon' : 'arcade.starship.crewWon') : t(g.role === g.won ? 'games.results.youWon' : 'arcade.starship.youLost'))
     : table ? t('arcade.starship.meeting') : g.room >= 0 && play ? t(`arcade.starship.place.${ROOM_IDS[g.room]!}`) : t('arcade.starship.title');
-  const why = g && g.won >= 0 && (g.why === 'found' || g.why === 'frozen' || g.why === 'jobs' || g.why === 'time' || g.why === 'melt') ? t(`arcade.starship.why.${g.why}`) : null;
+  const why = g && g.won >= 0 && (g.why === 'found' || g.why === 'frozen' || g.why === 'jobs' || g.why === 'time' || g.why === 'melt' || g.why === 'left') ? t(`arcade.starship.why.${g.why}`) : null;
   const hint = (!g || !options.hints || !play ? null : seat === -1 ? t('arcade.starship.watch') : dead ? t('arcade.starship.hintGhost') : g.inVent >= 0 ? t('arcade.starship.hintVent') : traitor ? t('arcade.starship.hintTraitor') : t('arcade.starship.hint'));
 
   const big = options.buttons === 'large' ? 1.15 : 1;
