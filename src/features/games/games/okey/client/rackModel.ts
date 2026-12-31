@@ -48,27 +48,63 @@ export function sortRack(rack: Rack, okey: Okey, by: SortKey): Rack {
   return out;
 }
 
+/** Sizes of the flat rack: two shelves of 15 places in dark wood, a brass lip under each, brass caps at both ends. */
 export interface TileMetrics {
   tileW: number;
   tileH: number;
-  gap: number;
+  /** From one place to the next, and from the upper shelf to the lower one. */
+  stepX: number;
+  stepY: number;
+  /** The upper left corner of the first tile, inside the rack. */
+  x0: number;
+  y0: number;
+  cap: number;
+  lip: number;
   rackW: number;
   rackH: number;
-  /** Smallest side of a tile, always at least `MIN_TOUCH` so a finger can pick it. */
-  fits: boolean;
 }
-export const MIN_TOUCH = 30;
+export const RACK_ROWS = RACK_SLOTS / RACK_COLS;
+/** Height of a tile for one of width; the tiles of a real set. */
+export const TILE_SHAPE = 1.32;
 
-/** Tile size from the screen: 15 columns across about 62% of the width, limited by the height available for two rows. */
-export function tileMetrics(screenW: number, screenH: number, insets: { left: number; right: number; top: number; bottom: number }): TileMetrics {
-  const usableW = Math.max(0, screenW - insets.left - insets.right);
-  const usableH = Math.max(0, screenH - insets.top - insets.bottom);
-  const gap = Math.max(1, Math.round(usableW / 420));
-  const byWidth = (usableW * 0.66 - gap * (RACK_COLS + 1)) / RACK_COLS;
-  const byHeight = ((usableH * 0.40) - gap * 3) / 2 / 1.38;
-  const tileW = Math.floor(Math.max(18, Math.min(byWidth, byHeight, 54)));
-  const tileH = Math.round(tileW * 1.38);
-  return { tileW, tileH, gap, rackW: tileW * RACK_COLS + gap * (RACK_COLS + 1), rackH: tileH * 2 + gap * 3, fits: tileW >= MIN_TOUCH * 0.7 };
+/** The largest rack that fits a room of this width and height. */
+export function rackMetrics(roomW: number, roomH: number): TileMetrics {
+  const cap = Math.round(Math.max(7, Math.min(13, roomW / 55)));
+  const lip = Math.round(Math.max(4, Math.min(8, roomH / 18)));
+  const airTop = 4;
+  const airLow = 2;
+  const air = airTop + airLow + lip;
+  const byHeight = Math.floor((roomH - air * RACK_ROWS) / RACK_ROWS / TILE_SHAPE);
+  const inner = roomW - cap * 2 - 4;
+  const gapOf = (w: number): number => Math.max(2, Math.round(w * 0.09));
+  let tileW = Math.max(16, Math.min(58, byHeight, Math.floor(inner / RACK_COLS)));
+  while (tileW > 16 && (tileW + gapOf(tileW)) * RACK_COLS > inner) tileW -= 1;
+  // a little more air between the tiles when the height decides, never so much that groups fall apart
+  const stepX = Math.floor(Math.min(inner / RACK_COLS, tileW * 1.22) * 2) / 2;
+  const tileH = Math.round(tileW * TILE_SHAPE);
+  const stepY = tileH + air;
+  return { tileW, tileH, stepX, stepY, cap, lip, rackW: Math.ceil(stepX * RACK_COLS + cap * 2 + 4), rackH: stepY * RACK_ROWS, x0: cap + 2 + (stepX - tileW) / 2, y0: airTop };
+}
+
+/** Upper left corner of a place inside the rack. */
+export function slotSpot(m: TileMetrics, slot: number): { x: number; y: number } {
+  return { x: m.x0 + (slot % RACK_COLS) * m.stepX, y: m.y0 + Math.floor(slot / RACK_COLS) * m.stepY };
+}
+
+/** Where finished sets and runs lie on the rack: their first place and how many tiles, for the green line under them. */
+export function readyGroups(rack: Rack, okey: Okey): { slot: number; len: number }[] {
+  const out: { slot: number; len: number }[] = [];
+  let from = 0;
+  for (let i = 0; i <= RACK_SLOTS; i++) {
+    const edge = i % RACK_COLS === 0;
+    const empty = i === RACK_SLOTS || rack[i] === null || rack[i] === undefined;
+    if (edge || empty) {
+      const ids = rack.slice(from, i).filter((x): x is TileId => x !== null && x !== undefined);
+      if (ids.length >= 3 && readMeld(ids, okey) !== null) out.push({ slot: from, len: ids.length });
+      from = empty ? i + 1 : i;
+    }
+  }
+  return out;
 }
 
 /**

@@ -25,8 +25,10 @@ function Display({ onFailed }: { onFailed: () => void }) {
   const frame = useMemo<SceneFrame | null>(() => {
     if (!box) return null;
     const w = Math.min(box.w - 16, box.h * 1.7);
-    const h = w * 0.235;
-    return { width: box.w, height: box.h, bandTop: box.h * 0.1, bandBottom: box.h - h - 26, rack: { x: (box.w - w) / 2, y: box.h - h - 14, w, h } };
+    const h = w * 0.21;
+    // on a tall screen the table stands in the middle, not at the foot of an empty room
+    const y = Math.min(box.h - h - 14, box.h * 0.5 + w * 0.34);
+    return { width: box.w, height: box.h, bandTop: box.h * 0.1, bandBottom: y, board: null, rack: { x: (box.w - w) / 2, y, w, h } };
   }, [box]);
   return (
     <View style={StyleSheet.absoluteFill} onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>

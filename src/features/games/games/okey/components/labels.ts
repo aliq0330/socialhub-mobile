@@ -25,6 +25,13 @@ export function configBadges(t: T, c: GameConfig): { key: string; label: string 
   return out;
 }
 
+/** The rules a table is played by, for its score card. */
+export function tableRules(t: T, c: GameConfig): string[] {
+  const out = [c.team ? t('okey.badge.team') : t('okey.badge.single'), c.assisted ? t('okey.badge.assisted') : t('okey.badge.plain')];
+  if (c.mode === 'e101') out.push(c.fold ? t('okey.badge.fold') : t('okey.badge.nofold'));
+  return out;
+}
+
 /** What a refusal of the server means, in words. */
 export function errorText(t: T, e: string): string {
   const map: Record<string, string> = {

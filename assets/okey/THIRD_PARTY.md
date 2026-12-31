@@ -1,13 +1,13 @@
-# Okey 3D table: files and licences
+# Okey table: files and licences
 
-Files of the 3D Okey table (`docs/OKEY-3D.md`). Built by `tools/okey/build_okey3d_assets.py`; the script says how each one is made.
+Pictures of the Okey table (`docs/OKEY-3D.md`), built by `tools/okey/build_okey3d_assets.py`; the script says how each one is made. The table, the racks and the tiles of the 3D picture are made in code: there is no model here, no chair and no character (RULES.md M).
 
 | File | What | Source and licence |
 | --- | --- | --- |
-| `table.glb` | The game table (geometry only, ~6k triangles, picture removed) | Generated with Meshy (meshy.ai) in the owner's Meshy Pro account on 2026-12-21, image-to-3D task `01a297a1-d6c7-73af-aa2a-ae5939560f1b`. Under Meshy's terms for paid plans the account owner may use generated assets in their own products. The source GLB stays in the owner's Meshy account and is not in this repository. |
-| `table.jpg` | The table's picture, 1024 x 1024, taken out of the Meshy GLB | Same Meshy task, same terms. |
-| `tiles_atlas.png` | Every tile face (numbers, star, rings) in one 2048 x 2048 picture | Drawn by the build script for this project. The numbers use **DejaVu Sans Bold** (system font): DejaVu fonts licence (Bitstream Vera derivative, free to use, embed and redistribute; the glyphs are only rendered into the picture, the font file is not shipped). |
-| `rack_wood.png` | Honey-brown wood of the rack, 512 x 128 | Drawn procedurally by the build script for this project (seeded noise). |
+| `tiles_atlas.png` | Every tile face (numbers, star, golden okey, bullseye), the back of a tile and the faces of the tiles laid on the 101 cloth, in one 2048 x 2576 picture | Drawn by the build script for this project. The numbers use **Sora ExtraBold**, the app's own typeface: SIL Open Font Licence 1.1 (`node_modules/@expo-google-fonts/sora`). |
+| `ornament.png` | The stitched flower in the middle of the cloth, 512 x 512 | Drawn by the build script for this project. |
+| `room.jpg` | The coffeehouse behind the 3D table, 512 x 256, out of focus | Made from `assets/venues/cafe-evening/env.jpg`, the panorama of our own cafe scene; its models are CC0 / CC BY and listed in `ASSET_CREDITS.md`. |
 
-Not used: the Meshy chair, lamp, tea glass and coffee-house corner made in the same session. The owner asked for no chairs at the table;
-no character or avatar is drawn at the table (RULES.md M).
+The wood and the cloth are the shared pictures `assets/games/textures/oak.jpg` and `felt.jpg` (Poly Haven, CC0: `assets/games/THIRD_PARTY.md`).
+
+Until 2026-12-31 the 3D table was a Meshy model (`table.glb`, `table.jpg`) with a painted rack wood (`rack_wood.png`); they are in the git history.

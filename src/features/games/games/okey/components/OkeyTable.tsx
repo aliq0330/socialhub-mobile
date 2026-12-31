@@ -64,6 +64,7 @@ function Table({ state, hand, settled, refused, pause, onNext, onBack, onLeave, 
     mode === '3d'
       ? { key: 'view', label: t('okey.menu.view2d'), icon: 'grid-outline', onPress: () => setMode('2d') }
       : { key: 'view', label: t('okey.menu.view3d'), icon: 'cube-outline', onPress: () => setMode('3d') },
+    ...(state.view.config.assisted && !state.watching ? [{ key: 'assist', label: t('okey.assist.more'), icon: 'bulb-outline' as const, onPress: () => { setTimeout(() => setAssist(true), 50); } }] : []),
     { key: 'settings', label: t('arcade.kit.settings'), icon: 'settings-outline', onPress: () => { /* iOS: the menu must be gone first */ setTimeout(onSettings, 50); } },
     { key: 'leave', label: t('okey.menu.leave'), icon: 'exit-outline', danger: true, onPress: onLeave },
   ];

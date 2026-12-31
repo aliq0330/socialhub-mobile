@@ -1,4 +1,5 @@
 import { bestPacking, bestPairs, candidates, findFinish } from './solver.ts';
+import { faceOf, isWild } from './tiles.ts';
 import type { Okey, TileId } from './tiles.ts';
 import { OPEN_PAIRS, OPEN_POINTS } from './types.ts';
 import type { Mode } from './types.ts';
@@ -64,17 +65,23 @@ export function straightGroups(hand: readonly TileId[], okey: Okey): { groups: T
   return { groups, leftover, points: pack.points };
 }
 
-/** "Düz Diz": sets and runs together, best-scoring first, loose tiles after. */
+/** Tiles in no group the way a player keeps them: colour by colour, each from low to high, the okey last. */
+export function sortLoose(tiles: readonly TileId[], okey: Okey): TileId[] {
+  const key = (id: TileId): number => { const f = isWild(id, okey) ? null : faceOf(id, okey); return f ? f.color * 20 + f.value : 999; };
+  return tiles.slice().sort((a, b) => key(a) - key(b) || a - b);
+}
+
+/** "Seri Diz": sets and runs together, longest first, the loose tiles after them by colour and number. */
 export function arrangeStraight(hand: readonly TileId[], okey: Okey): Rack {
   const s = straightGroups(hand, okey);
   const ordered = s.groups.slice().sort((a, b) => (b.length - a.length));
-  return layout(ordered, s.leftover);
+  return layout(ordered, sortLoose(s.leftover, okey));
 }
 
 /** "Çift Diz": identical pairs side by side, loose tiles after. */
 export function arrangePairs(hand: readonly TileId[], okey: Okey): Rack {
   const r = bestPairs(hand, okey);
-  return layout(r.pairs.map((p) => [p[0], p[1]]), r.singles);
+  return layout(r.pairs.map((p) => [p[0], p[1]]), sortLoose(r.singles, okey));
 }
 
 /** "Otomatik Diz": the better of the two, judged by how many tiles end up in valid groups. */

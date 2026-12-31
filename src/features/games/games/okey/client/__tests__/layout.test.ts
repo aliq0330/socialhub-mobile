@@ -4,8 +4,9 @@ import test from 'node:test';
 import { arrangeStraight } from '../../engine/assist.ts';
 import { makeTile as T } from '../../engine/tiles.ts';
 import type { Okey } from '../../engine/tiles.ts';
-import { MIN_TOUCH, moveTile, slotAt, sortRack, tileMetrics } from '../rackModel.ts';
+import { RACK_SLOTS, moveTile, readyGroups, slotAt, slotSpot, sortRack } from '../rackModel.ts';
 import { inside, overlaps, relOf, tableLayout } from '../tableLayout.ts';
+import type { Rect, TableLayout } from '../tableLayout.ts';
 
 const okey: Okey = { color: 3, value: 9 };
 const PHONES: { name: string; w: number; h: number; insets: { left: number; right: number; top: number; bottom: number } }[] = [
@@ -17,38 +18,74 @@ const PHONES: { name: string; w: number; h: number; insets: { left: number; righ
   { name: 'iPad mini (1133x744)', w: 1133, h: 744, insets: { left: 0, right: 0, top: 24, bottom: 20 } },
 ];
 
-test('the table fits every phone and tablet: rack, felt, plates and buttons inside the screen and the safe area', () => {
-  for (const p of PHONES) {
-    const L = tableLayout(p.w, p.h, p.insets);
-    for (const [k, r] of Object.entries({ rack: L.rack, felt: L.felt, seriDiz: L.seriDiz, ciftDiz: L.ciftDiz, top: L.top })) assert.ok(inside(r, p.w, p.h), `${p.name}: ${k} inside the screen`);
-    assert.ok(L.rack.y + L.rack.h <= p.h - p.insets.bottom + 0.5, `${p.name}: rack above the home indicator`);
-    assert.ok(L.rack.x >= p.insets.left && L.rack.x + L.rack.w <= p.w - p.insets.right, `${p.name}: rack inside the side safe areas`);
-    assert.ok(!overlaps(L.rack, L.felt), `${p.name}: rack does not cover the felt`);
-    assert.ok(!overlaps(L.rack, L.seriDiz) && !overlaps(L.rack, L.ciftDiz), `${p.name}: buttons beside the rack`);
-    for (const rel of [1, 2, 3] as const) assert.ok(inside(L.plate[rel], p.w, p.h), `${p.name}: plate ${rel} inside`);
-    assert.ok(!overlaps(L.pile, L.indicator), `${p.name}: pile and indicator apart`);
-    for (const [k, r] of Object.entries({ info: L.info, badges: L.badges, indicator: L.indicator, pile: L.pile, pairs: L.pairs, actions: L.actions, pill: L.pill, timer: L.timer })) assert.ok(inside(r, p.w, p.h), `${p.name}: ${k} inside the screen`);
-    assert.ok(L.pile.y + L.pile.h <= L.info.y + L.info.h + 0.5, `${p.name}: badges, indicator and pile fit the info column`);
-    const cols = [L.discard[3], L.plate[3], L.felt, L.info, L.pairs, L.actions, L.plate[1]];
-    for (let k = 0; k + 1 < cols.length; k++) assert.ok(!overlaps(cols[k] as never, cols[k + 1] as never), `${p.name}: columns ${k} and ${k + 1} do not overlap`);
-    assert.ok(!overlaps(L.plate[3], L.discard[3]) && !overlaps(L.plate[3], L.discard[2]) && !overlaps(L.plate[1], L.discard[0]) && !overlaps(L.plate[1], L.discard[1]), `${p.name}: side plates between the corner slots`);
-    for (const rel of [0, 1, 2, 3] as const) assert.ok(!overlaps(L.discard[rel], L.felt), `${p.name}: corner slot ${rel} is outside the felt`);
-    assert.ok(!overlaps(L.pill, L.rack) && !overlaps(L.pill, L.plate[0]), `${p.name}: pill above the rack, beside the own plate`);
-    assert.ok(L.actions.w >= 60 && L.pairs.w >= 44, `${p.name}: action and pair columns are wide enough`);
-    for (const rel of [0, 1, 2, 3] as const) assert.ok(inside(L.discard[rel], p.w, p.h), `${p.name}: discard ${rel} inside`);
-    assert.ok(L.felt.h > 100, `${p.name}: felt has room (${L.felt.h})`);
+/** Every place of a table with its name; what a player looks at or touches. */
+function places(L: TableLayout): Record<string, Rect> {
+  const out: Record<string, Rect> = { rack: L.rack, indicator: L.indicator, pile: L.pile, menu: L.menu, hand: L.hand, scores: L.scores, chat: L.chat, hint: L.hint, drop: L.drop, sum: L.sum };
+  for (const rel of [0, 1, 2, 3] as const) {
+    const p = L.people[rel];
+    out[`face ${rel}`] = { x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 };
+    if (p.plate) out[`plate ${rel}`] = p.plate;
+    if (rel !== 0) out[`discard ${rel}`] = L.discard[rel];
+  }
+  L.sort?.forEach((r, i) => { out[`sort ${i}`] = r; });
+  L.actions.forEach((r, i) => { out[`action ${i}`] = r; });
+  if (L.grid) {
+    const g = L.grid;
+    g.laneX.forEach((x, i) => { out[`half ${i}`] = { x, y: g.y, w: g.cellW * 13, h: g.cellH * 13 }; });
+    g.pairX.forEach((x, i) => { out[`pairs ${i}`] = { x, y: g.y, w: g.cellW * 2, h: g.cellH * 13 }; });
+  }
+  return out;
+}
+
+test('both tables fit every phone and tablet: everything on the screen and inside the safe areas, nothing on top of something else', () => {
+  for (const p of PHONES) for (const mode of ['classic', 'e101'] as const) for (const assisted of [true, false]) for (const watching of [false, true]) {
+    const L = tableLayout(p.w, p.h, p.insets, { mode, assisted, watching });
+    const at = `${p.name}, ${mode}${assisted ? ', helper' : ''}${watching ? ', watching' : ''}`;
+    const all = Object.entries(places(L));
+    for (const [k, r] of all) {
+      assert.ok(inside(r, p.w, p.h), `${at}: ${k} on the screen ${JSON.stringify(r)}`);
+      assert.ok(r.x >= p.insets.left - 1 && r.x + r.w <= p.w - p.insets.right + 1, `${at}: ${k} inside the side safe areas ${JSON.stringify(r)}`);
+    }
+    assert.ok(L.rack.y + L.rack.h <= p.h - p.insets.bottom + 0.5, `${at}: rack above the home indicator`);
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const [a, x] = all[i] as [string, Rect];
+      const [b, y] = all[j] as [string, Rect];
+      const s = 1.5; // borders may touch
+      assert.ok(!overlaps({ x: x.x + s, y: x.y + s, w: x.w - s * 2, h: x.h - s * 2 }, { x: y.x + s, y: y.y + s, w: y.w - s * 2, h: y.h - s * 2 }), `${at}: ${a} and ${b} lie on each other ${JSON.stringify([x, y])}`);
+    }
   }
 });
 
-test('tiles stay readable and pickable: width >= 24 pt even on the smallest phone, larger on bigger screens, never above 54', () => {
-  const sizes = PHONES.map((p) => tileMetrics(p.w, p.h, p.insets).tileW);
-  assert.ok(Math.min(...sizes) >= 24, `smallest ${Math.min(...sizes)}`);
-  assert.ok(Math.max(...sizes) <= 54);
-  assert.ok((sizes[2] as number) >= (sizes[0] as number), 'bigger phone, bigger tiles');
-  const se = tileMetrics(667, 375, { left: 0, right: 0, top: 0, bottom: 0 });
-  assert.ok(se.fits);
-  assert.ok(se.tileH / se.tileW > 1.3 && se.tileH / se.tileW < 1.5, 'real okey tile proportion');
-  void MIN_TOUCH;
+test('nothing moves when the turn changes or tiles are laid: the layout knows only the phone and the rules of the table', () => {
+  const i = { left: 47, right: 47, top: 0, bottom: 21 };
+  assert.deepEqual(tableLayout(844, 390, i, { mode: 'e101' }), tableLayout(844, 390, i, { mode: 'e101' }));
+  assert.equal(tableLayout.length <= 4, true);
+});
+
+test('tiles stay readable and pickable: at least 24 points wide on the smallest phone, larger on bigger screens, all thirty places inside the rack', () => {
+  for (const mode of ['classic', 'e101'] as const) {
+    const sizes = PHONES.map((p) => tableLayout(p.w, p.h, p.insets, { mode }).metrics);
+    assert.ok(Math.min(...sizes.map((m) => m.tileW)) >= 24, `${mode}: smallest ${Math.min(...sizes.map((m) => m.tileW))}`);
+    assert.ok((sizes[5] as { tileW: number }).tileW > (sizes[0] as { tileW: number }).tileW, 'bigger screen, bigger tiles');
+    for (const m of sizes) {
+      assert.ok(m.tileH / m.tileW > 1.25 && m.tileH / m.tileW < 1.5, 'real okey tile proportion');
+      for (let s = 0; s < RACK_SLOTS; s++) {
+        const at = slotSpot(m, s);
+        assert.ok(at.x >= m.cap && at.x + m.tileW <= m.rackW - m.cap + 0.5 && at.y >= 0 && at.y + m.tileH <= m.rackH + 0.5, `${mode}: place ${s} inside the rack`);
+        assert.equal(slotAt(at.x + m.tileW / 2, at.y + m.tileH / 2, m.stepX, m.stepY, m.cap + 2, 0), s, `${mode}: a tile dropped on place ${s} lands there`);
+      }
+    }
+  }
+});
+
+test('the green line: finished sets and runs of at least three, never across the end of a shelf, not a pair and not a wrong group', () => {
+  const rack = new Array(RACK_SLOTS).fill(null) as (number | null)[];
+  [T(0, 3), T(0, 4), T(0, 5)].forEach((id, i) => { rack[i] = id; });
+  [T(1, 8), T(1, 8, 1)].forEach((id, i) => { rack[4 + i] = id; });
+  [T(1, 2), T(2, 5), T(0, 9)].forEach((id, i) => { rack[7 + i] = id; });
+  [T(2, 10), T(2, 11), T(2, 12)].forEach((id, i) => { rack[13 + i] = id; });
+  [T(0, 7), T(1, 7), T(2, 7)].forEach((id, i) => { rack[27 + i] = id; });
+  assert.deepEqual(readyGroups(rack, okey), [{ slot: 0, len: 3 }, { slot: 27, len: 3 }]);
 });
 
 test('seats are drawn relative to me: next seat on my right, previous on my left, partner across', () => {

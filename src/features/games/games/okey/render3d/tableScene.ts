@@ -1,35 +1,18 @@
-import type { TableMeld } from '../engine/melds.ts';
 import type { TileId } from '../engine/tiles.ts';
-import type { OnTable } from '../engine/types.ts';
 import { RACK_COLS, RACK_SLOTS } from '../engine/assist.ts';
 import { TILE_D } from './rackShape.ts';
 
 /**
- * Where everything lies on the 3D table (docs/OKEY-3D.md, "the real-table layout"). Pure numbers in metres on the felt plane
- * (x right, z toward me, y up from the felt), so the picture is the same on every phone and is tested. Seats are relative to the
- * viewer like the 2D table: 0 = me (front), 1 = right, 2 = across, 3 = left.
- *
- * Opened melds: every player lays them in front of their own rack, rows parallel to that rack, tiles facing their owner, one meld per
- * row: the first next to the rack, each next one a row closer to the centre, aligned to the owner's left. The draw pile and the
- * indicator lie in the centre, the discards in the four corners (the discards of a seat lie in front of the NEXT seat).
+ * Where everything lies on the 3D table of classic Okey (docs/OKEY-3D.md). Pure numbers in metres on the cloth (x right, z toward me, y up
+ * from the cloth), so the picture is the same on every phone and is tested. Seats are relative to the viewer like the flat table:
+ * 0 = me (front), 1 = right, 2 = across, 3 = left. A 101 table does not use this file: its tiles lie exactly under the places of the flat
+ * layout (`client/tableLayout.ts`), seen from above.
  */
-export const TABLE_WIDTH = 1.42;
-/** Cell of a laid tile (the tile plus a hair of space) and the distance between meld rows. */
-export const CELL_W = 0.036;
-export const CELL_H = 0.052;
-export const ROW_GAP = 0.058;
-/** Tiles on the felt are drawn this much larger than the rack tiles, so they stay readable from my seat. */
-export const FLAT_SCALE = 1.2;
-/** Distance from the centre to the first meld row of a seat, and the x (owner's view) where melds start. */
-export const MELD_D0 = 0.37;
-export const MELD_X0 = -0.2;
-/** Rows per column of melds; beyond it a second column starts to the right. */
-export const MELD_ROWS = 5;
-export const RACK_D = 0.63;
-export const DISCARD_X = 0.55;
-/** The two corners near me are pulled in a little so they stay above my rack; the far corners lie further out. */
-export const DISCARD_Z_NEAR = 0.43;
-export const DISCARD_Z_FAR = 0.5;
+export const TABLE_W = 1.5;
+export const TABLE_L = 0.94;
+/** Tiles on the cloth are drawn this much larger than the rack tiles, so they stay readable from my seat. */
+export const CORNER_SCALE = 1.7;
+export const MIDDLE_SCALE = 1.8;
 
 export type Rel = 0 | 1 | 2 | 3;
 export const relOf = (seat: number, me: number): Rel => ((seat - me + 4) % 4) as Rel;
@@ -39,150 +22,73 @@ export function seatAngle(rel: Rel): number {
   return rel === 0 ? 0 : rel === 1 ? Math.PI / 2 : rel === 2 ? Math.PI : -Math.PI / 2;
 }
 
-/** A point in a seat's own frame (x = to the seat's right, z = toward the seat) turned into table coordinates. */
-export function toTable(rel: Rel, x: number, z: number): { x: number; z: number } {
-  const a = seatAngle(rel);
-  const c = Math.cos(a);
-  const s = Math.sin(a);
-  const wx = x * c + z * s;
-  const wz = -x * s + z * c;
-  return { x: Math.abs(wx) < 1e-12 ? 0 : wx, z: Math.abs(wz) < 1e-12 ? 0 : wz };
-}
+/** A tile lying on the cloth: centre, height of its centre, turn about y. */
+export interface FlatTile { id: TileId; x: number; y: number; z: number; yaw: number }
 
-/** A tile lying on the felt: centre, height of its centre above the felt, turn about y, face up or down. */
-export interface FlatTile { id: TileId; x: number; y: number; z: number; yaw: number; up: boolean; stands: { color: number; value: number } | null }
-
-export interface MeldPlace {
-  id: number;
-  owner: number;
-  rel: Rel;
-  tiles: FlatTile[];
-  /** The owner-colour line under the meld (centre, length, turn). */
-  strip: { x: number; z: number; w: number; yaw: number };
-  /** The empty cells left and right of the meld (where an added tile would go). */
-  ends: { left: { x: number; z: number }; right: { x: number; z: number } };
-  /** Corners of the meld's area (for tap targets). */
-  corners: { x: number; z: number }[];
-  yaw: number;
-}
-
-/** One meld per row per owner, in the order they were laid (by id). */
-export function placeMelds3d(melds: readonly OnTable[], me: number): MeldPlace[] {
-  const out: MeldPlace[] = [];
-  const bySeat = new Map<number, OnTable[]>();
-  for (const m of [...melds].sort((a, b) => a.id - b.id)) {
-    const list = bySeat.get(m.owner) ?? [];
-    list.push(m);
-    bySeat.set(m.owner, list);
-  }
-  for (const [owner, list] of bySeat) {
-    const rel = relOf(owner, me);
-    const yaw = seatAngle(rel);
-    let colX = MELD_X0;
-    let widest = 0;
-    list.forEach((m, i) => {
-      const row = i % MELD_ROWS;
-      if (i > 0 && row === 0) { colX += widest + CELL_W; widest = 0; }
-      const n = m.meld.tiles.length;
-      widest = Math.max(widest, n * CELL_W);
-      const z = MELD_D0 - row * ROW_GAP;
-      const tiles: FlatTile[] = m.meld.tiles.map((s, k) => {
-        const p = toTable(rel, colX + k * CELL_W + CELL_W / 2, z);
-        return { id: s.id, x: p.x, y: TILE_D / 2, z: p.z, yaw, up: true, stands: s.wild ? { color: s.color, value: s.value } : null };
-      });
-      const sp = toTable(rel, colX + (n * CELL_W) / 2, z + CELL_H / 2 + 0.001);
-      const left = toTable(rel, colX - CELL_W / 2, z);
-      const right = toTable(rel, colX + n * CELL_W + CELL_W / 2, z);
-      const corners = [
-        toTable(rel, colX - CELL_W, z - CELL_H / 2),
-        toTable(rel, colX + (n + 1) * CELL_W, z - CELL_H / 2),
-        toTable(rel, colX + (n + 1) * CELL_W, z + CELL_H / 2),
-        toTable(rel, colX - CELL_W, z + CELL_H / 2),
-      ];
-      out.push({ id: m.id, owner, rel, tiles, strip: { x: sp.x, z: sp.z, w: n * CELL_W, yaw }, ends: { left, right }, corners, yaw });
-    });
-  }
-  return out;
-}
-
-/** Which end of a meld a tile goes to when the meld grows from `old` to `next` (the tile not in `old`). */
-export function growthEnd(old: TableMeld, next: TableMeld): 'left' | 'right' {
-  const had = new Set(old.tiles.map((s) => s.id));
-  const i = next.tiles.findIndex((s) => !had.has(s.id));
-  return i === 0 ? 'left' : 'right';
-}
-
-/** The corner where the discards of a seat lie (in front of the next seat): mine bottom right, right player's top right, and so on. */
+/** The corner where the discards of a seat lie (in front of the next seat): mine bottom right, the right player's top right, and so on. */
 export function discardSpot(rel: Rel): { x: number; z: number } {
-  if (rel === 0) return { x: DISCARD_X, z: DISCARD_Z_NEAR };
-  if (rel === 1) return { x: DISCARD_X, z: -DISCARD_Z_FAR };
-  if (rel === 2) return { x: -DISCARD_X, z: -DISCARD_Z_FAR };
-  return { x: -DISCARD_X, z: DISCARD_Z_NEAR };
+  if (rel === 0) return { x: 0.5, z: 0.17 };
+  if (rel === 1) return { x: 0.47, z: -0.27 };
+  if (rel === 2) return { x: -0.47, z: -0.27 };
+  return { x: -0.5, z: 0.17 };
 }
 
-/** At most this many discards are drawn per corner (the top one face up, the ones below slightly fanned). */
-export const DISCARD_SHOWN = 4;
+/** So many discards are drawn in a corner: the newest on top, the ones before it peeping out from under it. */
+export const DISCARD_SHOWN = 3;
 
-/** The discards of one seat: a small fanned stack, the newest on top, every tile face up and readable from my seat. */
 export function discardTiles(pile: readonly TileId[], rel: Rel): FlatTile[] {
   const spot = discardSpot(rel);
+  const out = spot.x > 0 ? 1 : -1;
   const shown = pile.slice(-DISCARD_SHOWN);
   return shown.map((id, i) => {
-    const k = i - (shown.length - 1);
-    return { id, x: spot.x + k * 0.004 * (spot.x > 0 ? 1 : -1), y: TILE_D / 2 + i * TILE_D, z: spot.z + k * 0.006, yaw: (rel % 2 === 0 ? 0.06 : -0.06) * (i % 2 ? 1 : -1), up: true, stands: null };
+    const k = shown.length - 1 - i;
+    return { id, x: spot.x + out * k * 0.021, y: TILE_D / 2 + i * TILE_D, z: spot.z + k * 0.004, yaw: -out * k * 0.12 };
   });
 }
 
-export const PILE_SPOT = { x: -0.05, z: 0 };
-export const INDICATOR_SPOT = { x: 0.04, z: 0.005 };
-/** Face-down tiles drawn for the draw pile: one per four tiles, in two stacks, at most 12. */
+export const PILE_SPOT = { x: -0.087, z: -0.05 };
+export const INDICATOR_SPOT = { x: 0.085, z: -0.05 };
+/** The brass frame under the indicator (width, height, length) and the wood inside it. */
+export const INDICATOR_FRAME = { w: 0.086, h: 0.012, l: 0.108 };
+
+/** Face-down tiles drawn for the draw pile: two stacks, one tile for every five, at most five high. */
 export function pileTiles(count: number): { x: number; y: number; z: number; yaw: number }[] {
-  const n = count <= 0 ? 0 : Math.min(12, Math.max(1, Math.ceil(count / 4)));
-  const out: { x: number; y: number; z: number; yaw: number }[] = [];
-  for (let i = 0; i < n; i++) {
-    const stack = i % 2;
+  const n = count <= 0 ? 0 : Math.min(10, Math.max(1, Math.ceil(count / 5)));
+  return Array.from({ length: n }, (_, i) => {
+    const side = i % 2 ? 1 : -1;
     const level = Math.floor(i / 2);
-    out.push({ x: PILE_SPOT.x + (stack ? -0.019 : 0.019), y: TILE_D / 2 + level * TILE_D, z: PILE_SPOT.z + (stack ? 0.0005 : -0.0005), yaw: 0.02 * level + (stack ? 0.01 : -0.01) });
-  }
-  return out;
+    return { x: PILE_SPOT.x + side * 0.0272, y: TILE_D / 2 + level * TILE_D, z: PILE_SPOT.z, yaw: side * 0.008 * (level % 3) };
+  });
 }
 
-/** Height of the draw pile (top of the stack above the felt): where its count label sits. */
+/** Height of the draw pile (top of the stack above the cloth, before its scale): where its count sits. */
 export function pileTop(count: number): number {
-  const n = pileTiles(count).length;
-  return Math.ceil(n / 2) * TILE_D;
+  return Math.ceil(pileTiles(count).length / 2) * TILE_D;
 }
 
-/** A rack around the table: centre on the felt and turn about y. Mine is not here (it is fixed to the camera). */
+/** A rack around the table: centre on the cloth and turn about y. Mine is not here (it stands in its own picture at the bottom of the screen). */
 export function rackSpot(rel: Rel): { x: number; z: number; yaw: number } {
-  const p = toTable(rel, 0, RACK_D);
-  return { x: p.x, z: p.z, yaw: seatAngle(rel) };
+  if (rel === 0) return { x: 0, z: 0.55, yaw: 0 };
+  if (rel === 2) return { x: 0, z: -0.4, yaw: seatAngle(2) };
+  return { x: rel === 1 ? 0.67 : -0.67, z: -0.07, yaw: seatAngle(rel) };
 }
 
 /** Rack slots of an opponent's hidden tiles: filled from the left, alternating rows, like a real player keeps them. */
 export function hiddenSlots(count: number): number[] {
   const n = Math.max(0, Math.min(RACK_SLOTS, count));
-  const out: number[] = [];
-  for (let i = 0; i < n; i++) {
-    const row = i % 2;
-    const col = Math.floor(i / 2);
-    out.push(row * RACK_COLS + col);
-  }
-  return out;
+  return Array.from({ length: n }, (_, i) => (i % 2) * RACK_COLS + Math.floor(i / 2));
 }
 
 /**
- * The camera: above my seat, looking down at the table, close like a player leaning in. The picture fills the whole screen; the table's
- * near edge goes on behind my rack and the far rack may be cut by the top of the screen. What must be seen is framed between two lines
- * (screen points from the top): `top` (the top bar) and `near` (just above my seat plate): my meld rows and the two near corners stay
- * above `near`, the far player's first meld row and the far corners below `top`. The camera tilt is fixed (`CAMERA_PITCH`); the field
- * of view and a vertical shift of the picture centre (a view offset) are solved so both lines hold. If the width does not fit, the
- * picture zooms out keeping the near line.
+ * The camera of the classic table: above my seat, looking down like a player leaning in. The picture fills the whole screen; the table's
+ * near edge goes on behind my rack. What must be seen is framed between two lines (screen points from the top): the far rack below `top`,
+ * the two near corners above `near` (my rack) and `side` points in from the edges of the screen (my picture stands there). The tilt is fixed (`CAMERA_PITCH`); the field of view and a vertical shift of the picture
+ * centre (a view offset) are solved so both lines hold. If the width does not fit, the picture zooms out keeping the near line.
  */
-export const CAMERA_PITCH = 40;
-export const NEAR_POINTS: readonly (readonly [number, number, number])[] = [[-0.58, 0, 0.46], [0.58, 0, 0.46], [0, 0, 0.41]];
-export const FAR_POINTS: readonly (readonly [number, number, number])[] = [[0, 0, -0.42], [-0.55, 0.01, -0.52], [0.55, 0.01, -0.52]];
-const CAM_DIST = 1.55;
+export const CAMERA_PITCH = 52;
+export const NEAR_POINTS: readonly (readonly [number, number, number])[] = [[-0.56, 0, 0.225], [0.56, 0, 0.225]];
+export const FAR_POINTS: readonly (readonly [number, number, number])[] = [[0, 0.092, -0.4], [-0.67, 0.092, -0.32], [0.67, 0.092, -0.32]];
+const CAM_DIST = 1.65;
 
 export interface CameraPlan {
   position: [number, number, number];
@@ -212,19 +118,49 @@ export function screenRow(plan: CameraPlan, height: number, pitch: number, p: re
   return (c - t / (2 * h)) * height;
 }
 
-export function planCamera(width: number, height: number, lines: { top: number; near: number }, pitchDeg = CAMERA_PITCH): CameraPlan {
+export function planCamera(width: number, height: number, lines: { top: number; near: number; side?: number }, pitchDeg = CAMERA_PITCH): CameraPlan {
   const pitch = (pitchDeg * Math.PI) / 180;
   const sTop = lines.top / height;
   const sNear = Math.max(sTop + 0.2, lines.near / height);
   const tn = Math.min(...NEAR_POINTS.map((p) => tangentOf(pitch, p).y));
   const tf = Math.max(...FAR_POINTS.map((p) => tangentOf(pitch, p).y));
-  const xm = Math.max(...[...NEAR_POINTS, ...FAR_POINTS].map((p) => Math.abs(tangentOf(pitch, p).x)));
+  const wide = (points: readonly (readonly [number, number, number])[]) => Math.max(...points.map((p) => Math.abs(tangentOf(pitch, p).x)));
   const aspect = width / height;
+  const clear = Math.max(0.5, 1 - (2 * (lines.side ?? 0)) / width);
+  const xm = Math.max(wide(FAR_POINTS), wide(NEAR_POINTS) / clear);
   // h = tan of half the screen's vertical view; c = where the picture centre sits (fraction of the screen from the top)
-  const h = Math.max((tf - tn) / (2 * (sNear - sTop)), xm / (aspect * 0.96));
+  const h = Math.max((tf - tn) / (2 * (sNear - sTop)), xm / (aspect * 0.98));
   const c = sNear + tn / (2 * h);
   const fullHeight = 2 * Math.max(c, 1 - c) * height;
   const offsetY = fullHeight / 2 - c * height;
   const fov = 2 * Math.atan(h * (fullHeight / height)) * (180 / Math.PI);
   return { position: [0, Math.sin(pitch) * CAM_DIST, Math.cos(pitch) * CAM_DIST], target: [0, 0, 0], fov, aspect: width / fullHeight, fullHeight, offsetY };
+}
+
+/**
+ * The camera of a 101 table: almost straight down through a long lens, so the cloth is the flat table's cloth and a tile still shows its
+ * front edge. The scene asks which point of the cloth lies under a point of the screen (`onCloth`) and lays the tiles there.
+ */
+export const BOARD_PITCH = 79;
+export const BOARD_FOV = 13.5;
+const BOARD_DIST = 3.08;
+const BOARD_LOOK_Z = 0.03;
+
+export function boardCamera(pitchDeg = BOARD_PITCH): { position: [number, number, number]; target: [number, number, number]; fov: number } {
+  const p = (pitchDeg * Math.PI) / 180;
+  return { position: [0, Math.sin(p) * BOARD_DIST, BOARD_LOOK_Z + Math.cos(p) * BOARD_DIST], target: [0, 0, BOARD_LOOK_Z], fov: BOARD_FOV };
+}
+
+/** The point of the cloth (y = 0) under a point of the screen, seen with the camera of a 101 table at rest. */
+export function onCloth(width: number, height: number, x: number, y: number): { x: number; z: number } {
+  const p = (BOARD_PITCH * Math.PI) / 180;
+  const h = Math.tan((BOARD_FOV * Math.PI) / 360);
+  const u = ((x / width) * 2 - 1) * h * (width / height);
+  const v = (1 - (y / height) * 2) * h;
+  // forward (0, -sin, -cos), up (0, cos, -sin), right (1, 0, 0)
+  const dy = -Math.sin(p) + v * Math.cos(p);
+  const dz = -Math.cos(p) - v * Math.sin(p);
+  const cam = boardCamera().position;
+  const k = cam[1] / -dy;
+  return { x: u * k, z: cam[2] + dz * k };
 }

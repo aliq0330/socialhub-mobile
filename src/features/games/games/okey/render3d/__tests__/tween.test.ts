@@ -76,3 +76,13 @@ test('tween book: snap, settle and drop', () => {
   assert.equal(tw.has('b'), false);
   assert.equal(tw.at('c', 0), undefined);
 });
+
+test('a tile that lies down in a cell of the 101 cloth changes its shape on the way: from one size to one for each side', () => {
+  const tw = createTweens();
+  const q = [0, 0, 0, 1] as const;
+  tw.aim('t', { p: [0, 0, 0], q: [...q], s: 1 }, 0, { kind: 'snap' });
+  tw.aim('t', { p: [1, 0, 0], q: [...q], s: [2, 0.5, 1] }, 0, { kind: 'fly', dur: 100, arc: 0 });
+  const mid = tw.at('t', 50)!.s;
+  assert.ok(Array.isArray(mid) && mid[0] > 1 && mid[0] < 2 && mid[1] < 1 && mid[1] > 0.5 && mid[2] === 1);
+  assert.deepEqual(tw.at('t', 100)!.s, [2, 0.5, 1]);
+});

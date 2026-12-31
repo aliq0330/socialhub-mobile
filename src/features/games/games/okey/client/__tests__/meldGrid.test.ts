@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { extendMeld, readMeld } from '../../engine/melds.ts';
+import { extendMeld, readMeld, readPair } from '../../engine/melds.ts';
 import { makeConfig } from '../../engine/config.ts';
 import { newGame } from '../../engine/game.ts';
 import { makeTile as T, seededRng } from '../../engine/tiles.ts';
 import type { Okey } from '../../engine/tiles.ts';
 import type { OnTable } from '../../engine/types.ts';
 import { viewFor } from '../../engine/view.ts';
-import { GRID_COLS, growthCol, placeMelds, placePairs, spanOf } from '../meldGrid.ts';
+import { boardFields, boardOf } from '../board.ts';
+import { GRID_COLS, GRID_ROWS, growthCol, placeMelds, placePairs, spanOf } from '../meldGrid.ts';
 import { addPlans, addTargets, islekTiles } from '../rackModel.ts';
 import { tableLayout } from '../tableLayout.ts';
 
@@ -58,17 +59,36 @@ test('pairs fill three lanes of 13 rows, one pair per row, lane by lane', () => 
   assert.equal(placeMelds(pairs).length, 0, 'pairs are not on the felt');
 });
 
-test('the grid fits the felt and the pairs strip on every phone', () => {
+test('the cloth has the owner\'s order on every phone: two halves of 13 columns and 13 rows, the pairs in three lanes at the far right, cells large enough to read', () => {
   for (const [w, h, i] of [[667, 375, { left: 0, right: 0, top: 0, bottom: 0 }], [844, 390, { left: 47, right: 47, top: 0, bottom: 21 }], [932, 430, { left: 59, right: 59, top: 0, bottom: 21 }], [640, 360, { left: 0, right: 0, top: 24, bottom: 0 }], [1133, 744, { left: 0, right: 0, top: 24, bottom: 20 }]] as const) {
     const L = tableLayout(w, h, i);
-    const g = L.grid;
-    assert.ok((g.laneX[1] + g.cellW * 13) <= L.felt.w - 6 + 0.5, `${w}x${h}: both lanes inside the felt`);
-    assert.ok(g.pad + g.cellH * 13 <= L.felt.h - 6 + 0.5, `${w}x${h}: 13 rows inside the felt`);
-    const pg = L.pairGrid;
-    assert.ok(pg.laneX[2] + pg.cellW * 2 <= L.pairs.w - 6 + 0.5, `${w}x${h}: three pair lanes inside the strip`);
-    assert.ok(pg.pad + pg.cellH * 13 <= L.pairs.h - 6 + 0.5, `${w}x${h}: 13 pair rows inside the strip`);
-    assert.ok(g.cellW >= 10 && g.cellH >= 12, `${w}x${h}: a cell is large enough to read (${g.cellW}x${g.cellH})`);
+    const g = L.grid as NonNullable<typeof L.grid>;
+    assert.ok(g.laneX[0] + g.cellW * GRID_COLS < g.laneX[1], `${w}x${h}: the second half begins after the 13th column of the first`);
+    assert.ok(g.laneX[1] + g.cellW * GRID_COLS < g.pairX[0], `${w}x${h}: the pairs lie right of both halves`);
+    assert.ok(g.pairX[0] + g.cellW * 2 < g.pairX[1] && g.pairX[1] + g.cellW * 2 < g.pairX[2], `${w}x${h}: three lanes`);
+    assert.ok(g.y + g.cellH * GRID_ROWS <= L.rack.y, `${w}x${h}: thirteen rows above the rack`);
+    assert.ok(g.cellW >= 11 && g.cellH >= 14, `${w}x${h}: a cell is large enough to read (${g.cellW}x${g.cellH})`);
+    assert.deepEqual(boardFields(g).map((f) => f.cols), [13, 13, 2, 2, 2]);
   }
+  assert.equal(tableLayout(844, 390, { left: 0, right: 0, top: 0, bottom: 0 }, { mode: 'classic' }).grid, null);
+});
+
+test('the board: a tile lies in the column of its number and in the row of its group, a group carries its owner, an okey standing in is a star, the aim is the empty cell beside the group', () => {
+  const L = tableLayout(844, 390, { left: 0, right: 0, top: 0, bottom: 0 });
+  const g = L.grid as NonNullable<typeof L.grid>;
+  const wild = readMeld([T(1, 5), T(3, 9), T(1, 7)], okey) as NonNullable<ReturnType<typeof readMeld>>;
+  const pair = readPair([T(2, 4), T(2, 4, 1)], okey) as NonNullable<ReturnType<typeof readPair>>;
+  const melds: OnTable[] = [{ id: 1, owner: 2, meld: run(0, 4, 6) }, { id: 2, owner: 0, meld: wild }, { id: 3, owner: 3, meld: pair }];
+  const next = extendMeld(run(0, 4, 6), T(0, 7), okey) as NonNullable<ReturnType<typeof extendMeld>>;
+  const b = boardOf(melds, g, [{ id: 1, next }]);
+  const at = (id: number) => b.tiles.find((t) => t.id === id) as (typeof b.tiles)[number];
+  assert.deepEqual(at(T(0, 5)).rect, { x: g.laneX[0] + 4 * g.cellW, y: g.y, w: g.cellW, h: g.cellH }, 'red 5: fifth column, first row');
+  assert.deepEqual([at(T(1, 7)).rect.x, at(T(1, 7)).rect.y], [g.laneX[0] + 6 * g.cellW, g.y + g.cellH], 'the second group has the second row');
+  assert.equal(at(T(3, 9)).face, null, 'the okey lies in the 6 as a star');
+  assert.deepEqual(at(T(0, 4)).face, { color: 0, value: 4 });
+  assert.deepEqual([at(T(2, 4)).rect.x, at(T(2, 4, 1)).rect.x], [g.pairX[0], g.pairX[0] + g.cellW]);
+  assert.deepEqual(b.melds.map((m) => [m.id, m.owner, m.rect.w]), [[1, 2, g.cellW * 3], [2, 0, g.cellW * 3], [3, 3, g.cellW * 2]]);
+  assert.deepEqual(b.aims, [{ id: 1, rect: { x: g.laneX[0] + 6 * g.cellW, y: g.y, w: g.cellW, h: g.cellH } }]);
 });
 
 test('işlek: only on assisted 101 tables, on my turn, after opening by series; never the okey or the last tile', () => {
