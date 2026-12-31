@@ -17,7 +17,8 @@ import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { StageClose } from '../../components/StageClose';
 import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
-import { Joystick } from '../../kit/arena/Joystick';
+import { KeySpot, StickSpot } from '../../kit/arena/KeySpot';
+import { useKeyPlaces } from '../../kit/arena/useKeyPlaces';
 import type { ArenaView } from '../../kit/arena/referee';
 import { useParty } from '../../kit/arena/useParty';
 import { useTurned } from '../../kit/orientation';
@@ -36,6 +37,7 @@ import { skyOf } from './engine/sky';
 import { PLACES } from './engine/town';
 import { TRUCK } from './engine/truck';
 import { copsrobbersKit } from './kit';
+import { copsrobbersKeys } from './keys';
 import { RINGS, SIDES, SIDE_INK, lookOf, pick } from './skins';
 import { Bag, Board, Buttons, Hint, Notes, Signs, Ticks, Wait, createSigns, type DisplayLook } from './view/Display';
 import { coarse, digest } from './view/hud';
@@ -47,15 +49,11 @@ const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background, overflow: 'hidden' as const },
   fill: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0 },
   bar: { position: 'absolute' as const, left: 0, right: 0, top: 0, flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'space-between' as const, gap: 8 },
-  end: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.7) },
   cells: { height: 34, borderRadius: 17, paddingHorizontal: 12, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, backgroundColor: withAlpha(t.colors.background, 0.78) },
   cell: { width: 13, height: 13, borderRadius: 7, borderWidth: 2 },
-  bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const },
-  row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 10 },
   over: { position: 'absolute' as const, left: 14, right: 14, alignItems: 'center' as const },
   sign: { paddingHorizontal: 26, paddingVertical: 8, borderRadius: 18, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.9), borderWidth: 3, maxWidth: 540 },
-  pill: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7, paddingHorizontal: 14, minHeight: 34, borderRadius: 17, backgroundColor: withAlpha(t.colors.background, 0.82), maxWidth: 520 },
   center: { textAlign: 'center' as const },
   table: { alignSelf: 'stretch' as const, borderRadius: t.radius.lg, borderWidth: 1.5, borderColor: t.colors.border, backgroundColor: t.colors.surface, paddingHorizontal: 14, paddingVertical: 6 },
   line: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingVertical: 8 },
@@ -230,8 +228,7 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
     onUpdate: (e) => { controls.drag(e.x - from.current.x, e.y - from.current.y); from.current = { x: e.x, y: e.y }; },
   });
 
-  const big = options.buttons === 'large' ? 1.16 : 1;
-  const u = Math.round((wide ? Math.min(66, win.height * 0.17) : Math.min(68, win.width * 0.165)) * big);
+  const desk = useKeyPlaces('copsrobbers', copsrobbersKeys, win, insets, options);
   const bottom = Math.max(insets.bottom, 10) + 8;
   const edge = Math.max(insets.left, insets.right, 14);
   const top = wide ? (fitting ? Math.max(insets.top, 6) : 8) : insets.top + 6;
@@ -239,8 +236,7 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
   const acting = plays && (ph === 'play' || ph === 'head' || ph === 'meet');
   const cop = side === 1;
   const jailed = g ? g.jail.flatMap((n, i) => (g.side[i] === 0 ? [n > 0] : [])) : [];
-  const face = useMemo<DisplayLook>(() => ({ u, swap: options.swap === true, run: options.run === 'hold', bigText: options.bigText === true, motion }), [u, options.swap, options.run, options.bigText, motion]);
-  const stickW = Math.round(win.width * (wide ? 0.36 : 0.42));
+  const face = useMemo<DisplayLook>(() => ({ at: desk.at, bigText: options.bigText === true, motion }), [desk.at, options.bigText, motion]);
   const stickH = Math.round(Math.min(win.height * (wide ? 0.66 : 0.34), 300));
   const mapW = Math.round(wide ? Math.min(158, win.width * 0.19) : Math.min(150, win.width * 0.38));
   const title = !g ? '' : seat === -1 ? t('arcade.copsrobbers.overWatch') : t(won ? 'games.results.youWon' : 'arcade.copsrobbers.lost');
@@ -257,10 +253,10 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
       {plays ? <GestureDetector gesture={gaze}><View style={styles.fill} collapsable={false} accessibilityLabel={t('arcade.copsrobbers.lookName')} /></GestureDetector> : null}
       {options.names && g && !trying ? <NameTags tags={tags} places={names.places} w={win.width} h={win.height} /> : null}
 
-      {plays ? (
-        <View style={[styles.bottom, { paddingBottom: bottom, paddingHorizontal: edge, flexDirection: options.swap ? 'row-reverse' : 'row' }]} pointerEvents="box-none">
-          {acting ? <Joystick size={Math.round(u * 1.95)} area={{ w: stickW, h: stickH }} fixed={options.stick === 'fixed'} label={t('arcade.copsrobbers.walk')} onChange={controls.stick} /> : <View />}
-          {acting ? <Buttons store={store} look={face} press={controls.press} /> : <View />}
+      {acting ? (
+        <View style={styles.fill} pointerEvents="box-none">
+          <StickSpot desk={desk} fixed={options.stick === 'fixed'} label={t('arcade.copsrobbers.walk')} onChange={controls.stick} />
+          <Buttons store={store} look={face} press={controls.press} />
         </View>
       ) : null}
       {bag && wide ? <View style={[styles.over, { bottom }]} pointerEvents="none">{bag}</View> : null}

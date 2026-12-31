@@ -1413,9 +1413,6 @@ export default {
     paintLocked: 'طلاء مقفل: افتحه من الملف > المكافآت (المستوى {{level}}، {{coins}} عملة).',
     paintLockedLabel: 'طلاء مقفل',
     orientation: {
-      label: 'الشاشة أثناء السباق',
-      landscape: 'أفقي',
-      portrait: 'عمودي',
       toLandscape: 'السباق أفقيًا',
       toPortrait: 'السباق عموديًا',
     },
@@ -1423,7 +1420,6 @@ export default {
     lapsValue_one: '{{count}} لفة',
     lapsValue_other: '{{count}} لفة', lapsValue_two: '{{count}} لفتان', lapsValue_few: '{{count}} لفات', lapsValue_many: '{{count}} لفة',
     mode: 'النمط',
-    quality: 'الرسوميات',
     start: 'فردي',
     loading: 'جارٍ بناء الحلبة…',
     errorTitle: 'تعذّر تشغيل العرض ثلاثي الأبعاد',
@@ -1431,9 +1427,6 @@ export default {
     retry: 'حاول مجددًا',
     close: 'إغلاق',
     credits: 'السيارات: نماذج Meshy من المالك و mint.gg (CC0). المحرك: «Racing car engine sound loops»، OpenGameArt (CC0). الخامات والسماء: ambientCG و Poly Haven (CC0).',
-    sound: {
-      label: 'أصوات السباق',
-    },
     camera: {
       label: 'الكاميرا',
       next: 'غيّر الكاميرا: {{name}}',
@@ -1538,6 +1531,7 @@ export default {
       desert_mirage: 'الصحراء',
     },
     trackRecord: 'رقم المسار',
+    settingsNote: 'الصوت والصورة والمقود والكاميرا',
     moreSettings: 'إعدادات أخرى',
     rivals: {
       title: 'منافسو الكمبيوتر',
@@ -1549,7 +1543,6 @@ export default {
       onTheWay: 'في الطريق',
     },
     drive: {
-      title: 'إعدادات القيادة',
       steering: 'التوجيه',
       steer_buttons: 'الأزرار',
       steer_slide: 'سحب',
@@ -1559,8 +1552,6 @@ export default {
       steerNote_tilt: 'أمسك الهاتف كمقود وأدره. تنتقل الفرامل إلى إبهامك الأيسر.',
       autoGas: 'بنزين تلقائي',
       autoGasNote: 'تتسارع السيارة وحدها وتبطئ عند الفرملة.',
-      music: 'الموسيقى',
-      haptics: 'الاهتزاز',
     },
   },
   talk: {

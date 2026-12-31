@@ -6,6 +6,7 @@ export type MangalaSound = 'tap' | 'turn' | 'stone' | 'store' | 'lift' | 'take' 
 export const mangalaKit: KitSpec<MangalaSound> = {
   id: 'mangala',
   is3d: true,
+  zoom: true,
   options: [
     { key: 'lie', kind: 'choice', options: ['upright', 'across'], default: 'upright' },
     { key: 'view', kind: 'choice', options: ['seat', 'low', 'top'], default: 'seat' },

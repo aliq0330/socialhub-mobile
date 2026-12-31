@@ -133,6 +133,8 @@ export default {
     channelAbout: 'موضوع القناة',
     channelAccess: 'من يراها',
     access: { everyone: 'الجميع', admins: 'المشرفون فقط' },
+    channelPosting: 'من يمكنه الكتابة',
+    posting: { everyone: 'الجميع', moderators: 'المراقبون والمشرفون', admins: 'المشرفون فقط' },
     channelUp: 'نقل {{name}} لأعلى',
     channelDown: 'نقل {{name}} لأسفل',
     inviteFriends: 'ادعُ أصدقاء',

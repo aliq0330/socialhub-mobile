@@ -6,6 +6,7 @@ export type VampireSound = 'tap' | 'howl' | 'rooster' | 'bite' | 'gavel' | 'bubb
 export const vampireKit: KitSpec<VampireSound> = {
   id: 'vampire',
   is3d: false,
+  decor: ['bats'],
   without: ['hints'],
   options: [
     { key: 'scene', kind: 'choice', options: ['village', 'castle', 'forest'], default: 'village' },

@@ -10,19 +10,18 @@ import { displayText, useStyles, useTheme, withAlpha, type Theme } from '@/core/
 import { useSyncWorn } from '@/features/rewards';
 import { Button, Icon, Segmented, Sheet, Text, type IconName } from '@/shared/components';
 
-import { OptionsSheet } from '../../../kit/OptionsSheet';
+import { KitSheet } from '../../../kit/settings/KitSheet';
 import { OverSheet } from '../../../kit/OverSheet';
 import type { OptionsHandle } from '../../../kit/useGameOptions';
 import { bestKey } from '../engine/best';
 import { COURSE_IDS, COURSES, LEVEL_IDS, RIDER_IDS, type CourseId, type LevelId, type RiderId } from '../engine/rules';
 import { COURSE_LABEL, COURSE_PLACE, LEVEL_LABEL, RIDER_LABEL, RIDER_LINE } from '../labels';
 import { COURSE_PICTURE, RIDER_PICTURE } from '../pictures';
-import { RIDE_OPTIONS } from '../options';
+import { RIDE_KIT } from '../options';
 import { formatRaceTime } from '../room';
 import { useSubwayBest, type RideChoice } from '../store';
 
 const CARD = 132;
-const WITHOUT = ['speed', 'confirm'] as const;
 
 const createStyles = (t: Theme) => ({
   root: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'space-between' as const },
@@ -191,7 +190,7 @@ export function RideHome({ choice, choose, handle, onStart, onClose }: Props) {
           <Text variant="caption" tone="muted">{t('games.solo.subway.about')}</Text>
         </ScrollView>
       </Frame>
-      <OptionsSheet gameId="subway" own={RIDE_OPTIONS} zoom inline={wide} without={WITHOUT} is3d handle={handle} visible={sheet === 'options'} onClose={() => setSheet(null)} />
+      <KitSheet spec={RIDE_KIT} handle={handle} open={sheet === 'options' ? 'settings' : null} inline onOpen={() => setSheet(null)} />
     </View>
   );
 }

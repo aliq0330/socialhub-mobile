@@ -7,7 +7,8 @@ import { useStyles, withAlpha, type Theme } from '@/core/theme';
 import { Text } from '@/shared/components';
 
 import { BTN, FULL } from '../engine/sim';
-import { PAD_KEYS, dropped, keyWidth, steerAt, type PadArea, type PadKey, type Places } from '../pad';
+import type { Field, Rect } from '../../../kit/arena/keys';
+import { PAD_KEYS, steerAt, type PadKey } from '../keys';
 
 import { ICON_SHAPE, KeyCap, PadIcon, toneOf } from './padArt';
 
@@ -15,7 +16,6 @@ const createStyles = (t: Theme) => ({
   key: { position: 'absolute' as const, alignItems: 'center' as const, justifyContent: 'center' as const },
   label: { fontSize: 12, lineHeight: 14, marginTop: 1, fontWeight: '800' as const },
   charge: { position: 'absolute' as const, left: 5, right: 5, bottom: 7, borderRadius: 12, backgroundColor: withAlpha(t.colors.warning, 0.5) },
-  loose: { borderWidth: 2, borderStyle: 'dashed' as const, borderColor: t.colors.primary, borderRadius: 18, position: 'absolute' as const, left: -3, right: -3, top: -3, bottom: -3 },
 });
 
 const BIT: Record<PadKey, number> = { left: BTN.left, right: BTN.right, jump: BTN.jump, low: BTN.low, high: BTN.kick, super: BTN.power };
@@ -55,7 +55,7 @@ function ActionKey({ x, y, title, onChange, ...face }: KeyProps & { onChange(dow
 }
 
 /** An arrow: the thumb may slide over to the other one without lifting. */
-function ArrowKey({ x, y, title, places, down, onSteer, ...face }: KeyProps & { places: Places; down: boolean; onSteer(dir: -1 | 0 | 1): void }) {
+function ArrowKey({ x, y, title, places, down, onSteer, ...face }: KeyProps & { places: Readonly<Record<string, Rect>>; down: boolean; onSteer(dir: -1 | 0 | 1): void }) {
   const styles = useStyles(createStyles);
   const at = useRef({ places, onSteer, x: 0, y: 0 });
   at.current = { places, onSteer, x: x - face.w / 2, y: y - face.h / 2 };
@@ -68,35 +68,8 @@ function ArrowKey({ x, y, title, places, down, onSteer, ...face }: KeyProps & { 
   );
 }
 
-/** While the buttons are being arranged: hold it and pull it somewhere else. */
-function LooseKey({ x, y, title, onDrop, ...face }: KeyProps & { onDrop(x: number, y: number): void }) {
-  const styles = useStyles(createStyles);
-  const [off, setOff] = useState<{ x: number; y: number } | null>(null);
-  const at = useRef({ x, y, onDrop, held: false, dx: 0, dy: 0 });
-  at.current = { ...at.current, x, y, onDrop };
-  const pan = usePanGesture({
-    runOnJS: true, minDistance: 0, shouldCancelWhenOutside: false,
-    onBegin: () => { at.current = { ...at.current, held: true, dx: 0, dy: 0 }; setOff({ x: 0, y: 0 }); },
-    onUpdate: (e) => { if (!at.current.held) return; at.current.dx = e.translationX; at.current.dy = e.translationY; setOff({ x: e.translationX, y: e.translationY }); },
-    onFinalize: () => {
-      const { held, dx, dy } = at.current;
-      at.current.held = false;
-      setOff(null);
-      if (held && Math.abs(dx) + Math.abs(dy) > 4) at.current.onDrop(at.current.x + dx, at.current.y + dy);
-    },
-  });
-  return (
-    <GestureDetector gesture={pan}>
-      <View accessibilityRole="button" accessibilityLabel={title} style={[styles.key, { left: x - face.w / 2, top: y - face.h / 2, width: face.w, height: face.h, zIndex: off ? 5 : 0, transform: [{ translateX: off?.x ?? 0 }, { translateY: off?.y ?? 0 }, { scale: off ? 1.08 : 1 }] }]}>
-        <Face {...face} down={false} />
-        <View style={styles.loose} pointerEvents="none" />
-      </View>
-    </GestureDetector>
-  );
-}
-
 /** The strip under the pitch: six buttons in the places the player chose, nothing of them over the game. */
-export function Pad({ area, places, labels, energy, arranging, onKey, onMove }: { area: PadArea; places: Places; labels: boolean; energy: number; arranging: boolean; onKey(bit: number, down: boolean): void; onMove(p: Places): void }) {
+export function Pad({ field, at, labels, energy, onKey }: { field: Field; at: Readonly<Record<string, Rect>>; labels: boolean; energy: number; onKey(bit: number, down: boolean): void }) {
   const t = useT();
   const [dir, setDir] = useState<-1 | 0 | 1>(0);
   const steer = (d: -1 | 0 | 1) => { if (d !== dir) setDir(d); onKey(BTN.left, d === -1); onKey(BTN.right, d === 1); };
@@ -104,13 +77,14 @@ export function Pad({ area, places, labels, energy, arranging, onKey, onMove }: 
     left: [t('arcade.headball.steer'), null], right: [t('arcade.headball.steer'), null], jump: [t('arcade.headball.jump'), t('arcade.headball.jump')],
     low: [t('arcade.headball.lowName'), t('arcade.headball.low')], high: [t('arcade.headball.highName'), t('arcade.headball.high')], super: [t('arcade.headball.super'), energy > FULL ? t('arcade.headball.loaded') : t('arcade.headball.superShort')],
   };
+  // The keys are known on the screen; the strip counts from its own corner.
+  const here = Object.fromEntries(Object.entries(at).map(([k, r]) => [k, { ...r, x: r.x - field.x, y: r.y - field.y }]));
   return (
-    <View style={{ width: area.w, height: area.h }}>
+    <View style={{ width: field.w, height: field.h }}>
       {PAD_KEYS.map((name) => {
-        const [x, y] = places[name];
-        const p = { name, x, y, w: keyWidth(name, area), h: area.u, title: words[name][0], label: labels ? words[name][1] : null, charge: name === 'super' ? Math.min(1, energy / FULL) : undefined };
-        if (arranging) return <LooseKey key={name} {...p} onDrop={(nx, ny) => onMove(dropped(places, name, nx, ny, area))} />;
-        if (name === 'left' || name === 'right') return <ArrowKey key={name} {...p} places={places} down={dir === (name === 'left' ? -1 : 1)} onSteer={steer} />;
+        const r = here[name]!;
+        const p = { name, x: r.x + r.w / 2, y: r.y + r.h / 2, w: r.w, h: r.h, title: words[name][0], label: labels ? words[name][1] : null, charge: name === 'super' ? Math.min(1, energy / FULL) : undefined };
+        if (name === 'left' || name === 'right') return <ArrowKey key={name} {...p} places={here} down={dir === (name === 'left' ? -1 : 1)} onSteer={steer} />;
         return <ActionKey key={name} {...p} onChange={(d) => onKey(BIT[name], d)} />;
       })}
     </View>

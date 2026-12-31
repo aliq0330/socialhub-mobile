@@ -14,7 +14,9 @@ export const QUALITIES = ['auto', 'verylow', 'low', 'medium', 'high', 'ultra'] a
 export type Quality = (typeof QUALITIES)[number];
 /** Games whose scene has real shadows and a finishing pass (`stage/ultra.ts`). */
 export const ULTRA_GAMES: ReadonlySet<string> = new Set(['copsrobbers', 'giantball']);
-export const qualitiesOf = (gameId: string): readonly Quality[] => (ULTRA_GAMES.has(gameId) ? QUALITIES : QUALITIES.filter((q) => q !== 'ultra'));
+/** Levels of a game that is drawn with views (`fine.ts`). */
+const FLAT: readonly Quality[] = ['auto', 'low', 'medium', 'high'];
+export const qualitiesOf = (gameId: string, is3d = true): readonly Quality[] => (!is3d ? FLAT : ULTRA_GAMES.has(gameId) ? QUALITIES : QUALITIES.filter((q) => q !== 'ultra'));
 /** Sharpness of the 3D picture in percent of the screen's own (each side); `auto`: what the quality and the phone allow. */
 export const RESOLUTIONS = ['auto', '35', '50', '70', '100'] as const;
 export type Resolution = (typeof RESOLUTIONS)[number];
@@ -41,7 +43,7 @@ export interface CommonOptions {
   /** Ask again before a move that cannot be taken back. */
   confirm: boolean;
   bigText: boolean;
-  /** Distance of the camera, 0..1; the middle is the game's own (`arena/zoom.ts`). Only games whose kit says `zoom`. */
+  /** Distance of the camera, 0..1; the middle is the game's own (`arena/zoom.ts`). Only 3D games. */
   zoom: number;
 }
 
@@ -61,8 +63,10 @@ const flag = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : 
 
 /** Whatever is stored (an older version, a broken file) becomes valid options. */
 export function readOptions(raw: unknown, own: readonly GameOption[]): GameOptions {
-  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  let o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const d = COMMON_DEFAULTS;
+  // three games called the upright phone `tall` until 2026-12-31
+  if (o.hold === 'tall') o = { ...o, hold: 'upright' };
   return {
     music: unit(o.music, d.music), effects: unit(o.effects, d.effects), haptics: flag(o.haptics, d.haptics), speed: oneOf(SPEEDS, o.speed, d.speed),
     calmMotion: flag(o.calmMotion, d.calmMotion), quality: oneOf(QUALITIES, o.quality, d.quality), resolution: oneOf(RESOLUTIONS, o.resolution, d.resolution), fps: oneOf(FPS_LIMITS, o.fps, d.fps), showFps: flag(o.showFps, d.showFps),
@@ -83,3 +87,6 @@ export function surfaceOf(size: { w: number; h: number }, scale: number, screenR
   const h = Math.max(1, Math.round(size.h * scale));
   return { w, h, pixelW: Math.round(w * screenRatio), pixelH: Math.round(h * screenRatio) };
 }
+
+/** A loudness that was kept: 0..1; a switch of an older version becomes the usual loudness or none. */
+export const loudness = (v: unknown, first: number): number => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : v === false ? 0 : first);

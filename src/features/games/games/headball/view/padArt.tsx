@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
-import type { PadKey } from '../pad';
+import type { PadKey } from '../keys';
 
 /** Artwork of the buttons and of the strip they stand on. Drawn once per size; a press only moves the finished picture. */
 interface Tone { top: string; low: string; edge: string; ink: string; mark: string }

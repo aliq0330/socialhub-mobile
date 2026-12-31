@@ -129,7 +129,7 @@ function usePackedSounds(world: EnvironmentKind): Uris | null {
   return uris;
 }
 
-export function useRacingSound(enabled: boolean, world: EnvironmentKind): RacingSoundSink {
+export function useRacingSound(volume: number, world: EnvironmentKind): RacingSoundSink {
   const idle = useAudioPlayer(require('../assets/sounds/engine_idle.m4a'), GAME_PLAYER);
   const low = useAudioPlayer(require('../assets/sounds/engine_low.m4a'), GAME_PLAYER);
   const mid = useAudioPlayer(require('../assets/sounds/engine_mid.m4a'), GAME_PLAYER);
@@ -147,6 +147,10 @@ export function useRacingSound(enabled: boolean, world: EnvironmentKind): Racing
   const rain = useAudioPlayer(uris?.rain ?? null, GAME_PLAYER);
   const tunnel = useAudioPlayer(uris?.tunnel ?? null, GAME_PLAYER);
   const thunder = useAudioPlayer(uris?.thunder ?? null, GAME_PLAYER);
+  const enabled = volume > 0;
+  // the first volume (0.9) is as loud as the race was before it could be set
+  const loud = useRef(0);
+  loud.current = Math.min(1.1, volume / 0.9);
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
 
@@ -170,7 +174,7 @@ export function useRacingSound(enabled: boolean, world: EnvironmentKind): Racing
     }
     const once = (player: AudioPlayer, volume: number) =>
       guard(() => {
-        player.volume = volume;
+        player.volume = Math.min(1, volume * loud.current);
         void player.seekTo(0).catch(() => {});
         player.play();
       });
@@ -198,7 +202,7 @@ export function useRacingSound(enabled: boolean, world: EnvironmentKind): Racing
         for (let i = 0; i < all.length; i++) {
           const k = (turn + i) % all.length;
           const l = level(m, k);
-          if (!setLoop(all[k]!, l.volume, l.rate, now)) continue;
+          if (!setLoop(all[k]!, Math.min(1, l.volume * loud.current), l.rate, now)) continue;
           turn = k + 1;
           break;
         }

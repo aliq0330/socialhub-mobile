@@ -2785,6 +2785,24 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Eskimiş araç düzeltildi:** `tools/games/cheat-arena.mjs`, salon oylaması geldiğinden beri `main`'de de 26 hata veriyordu (takım oyunlarında oy vermediği için maç başlamıyordu; uygulamada sorun yoktu). `live-db.mjs` artık oy veriyor: 66/66.
 - **Bilinen eksik:** arkadaş maçlarıyla doldurulan görevin ödülü XP ve jeton sıralamasına sayılır.
 
+## 10ir. Topluluk kanalında "Kim yazabilir" ayarı (2026-12-31, dal `claude/intelligent-mayer-4s3aqq`, sahibin isteği ve birleştirme onayı: "Evet bunu yap ve merge et")
+**Durum: REVIEW** — `BACKEND_CONNECTED` (sunucu kuralı 2026-06'dan beri vardı), `LOCAL_SQL_VERIFIED`, `WEB_TESTED`. `DEVICE_TESTED` değil. Migration yok.
+- **Eksik:** `community_channels.who_can_post` ve `update_channel(poster)` hazırdı ama uygulama ne gösteriyor ne gönderiyordu; her kanal varsayılanda kalıyordu.
+- **Yapılan:** Yönet → Kanallar → kanal: **Kim yazabilir** (Herkes / Moderatör ve yöneticiler / Yalnız yöneticiler), on bir dilde. Duyuru kanalında seçenek yerine sabit kural yazar; sesli kanalda hiçbir şey görünmez. Yeni kanal "Herkes" ile başlar.
+- **Doğrulama:** aşağıdaki "Son güncelleme" kaydındaki dal üzerinde: `tsc`, `npm test`, `i18n:check`, yerel SQL `run_all.mjs chat` (7 yeni denetim: yetki reddi, izin, üyenin ayarı değiştirememesi) temiz. Web derlemesi yerel Postgres ile: koyu tema Türkçe, açık tema Portekizce ve Arapça (sağdan sola); seç, kaydet, yeniden aç.
+- **Doğrulanmadı:** telefon; canlı veritabanındaki fonksiyon doğrudan okunamadı (yönetim API'si reddetti).
+
+## 10is. Tek tip oyun ayarları ve tuş düzeni (2026-12-31, dal `claude/epic-edison-661dmk`, sahibin isteği ve birleştirme onayı: "Bitirince merge et")
+**Durum: REVIEW** — `CODE_COMPLETE`, `WEB_TESTED` (yerel); `DEVICE_TESTED` değil. Kılavuz: `docs/GAME-KIT.md`, kural RULES.md J.27.
+- **Tek ekran:** bütün oyunlar aynı ayar ekranını açar (Ses · Görüntü · Oynanış · Bu oyun; Tuşlar yalnız arena oyunlarında), oyunun kendi rengi ve yazı tipiyle (sahibin seçtiği E seçeneği). İşe yaramayan ayar o oyunda görünmez.
+- **Her oyunda:** müzik, efekt, görüntü kalitesi, kare hızı göstergesi. Ultra yalnız Dev Top ve Hırsız Polis'te kaldı.
+- **Yeni müzik ve efekt:** Okey, Hafıza, Bil Bakalım, Kelime Zinciri.
+- **Yarış ve Rüzgâr Kuryeleri:** aynı ekran menüde, duraklatmada ve yarış sırasında; yarışta ses artık açık/kapalı değil, kaydırmalı.
+- **Tuş düzeni:** dokuz arena oyununda tuşlar ve yürüme kolu sürüklenir, büyütülür, yer değiştirir, solağa çevrilir; dik ve yatay ayrı saklanır. Hava Hokeyi'nde tuş yok. Kafa Topu'nun eski düzeni bu yeni sisteme geçti (eskiden taşınmış tuşlar yerinde kalır).
+- **Kamera uzaklığı** 3D oyunların hepsine geldi (Kafa Topu ve Hava Hokeyi dışında: sahanın tamamı görünmeli; Okey 3D masada da yok).
+- **Bu arada bulunan ve düzeltilen:** Arapçada bir oyun odasında maç, sohbet ve mikrofon katmanları ekranı üçe bölüyordu (`GameLookProvider over`); mikrofon kutusu yatay oyunlarda ayarların üstünde kalıyordu (`useVoiceAside`); üç oyunun üst çubuğunda yazı sığmıyordu.
+- **Araç:** `tools/live/game-settings.mjs` her oyunun ayar sayfalarını ve tuş düzenini bu makinede açıp resimler.
+
 ## 10it. Bütün oyunlarda hile taraması: masa oyunları, yarışlar, sohbet (2026-12-31, dal `claude/kind-lovelace-a3u9w1`, sahibin isteği)
 **Durum: REVIEW** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, `WEB_TESTED` (yerel); `DEVICE_TESTED` değil. Kılavuz: `docs/ANTI-CHEAT.md`, kural RULES.md J.24.
 - **Yöntem:** 27 masa oyununun hepsine aynı saldırılar (`referee/__tests__/cheat.test.ts`), gerçek Worker ve Postgres'te yalan söyleyen telefonlar (`tools/games/cheat-tables.mjs`), yarışlar ve maç sonu veritabanında önce açık sonra kapalı haliyle (`local_table_cheats.py`). Aynı saldırılar eski kodda da çalıştırıldı: açıklar gerçek.
@@ -2797,6 +2815,18 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Görev:** Bütün oyunlarda hile taraması (bölüm 10it).
 - **Önemli dosyalar:** `supabase/migrations/20270324000000_table_cheats.sql`, `src/features/games/referee/core.ts`, `src/features/games/table/hub.ts`, `tools/games/cheat-tables.mjs`, `docs/ANTI-CHEAT.md`
 - **Son durum:** PR açık, sahibin birleştirme onayı bekleniyor. Telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-31 (yüz yetmiş yedinci kayıt)
+- **Görev:** Tek tip oyun ayarları ve tuş düzeni (bölüm 10is).
+- **Önemli dosyalar:** `src/features/games/kit/settings/`, `src/features/games/kit/arena/{keys.ts,useKeyPlaces.ts,KeySpot.tsx}`, `games/<id>/keys.ts`, `docs/GAME-KIT.md`, `RULES.md` J.27
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-31 (yüz yetmiş altıncı kayıt)
+- **Görev:** Topluluk kanalında "Kim yazabilir" ayarı (bölüm 10ir).
+- **Önemli dosyalar:** `src/features/communities/components/ManageSheets.tsx`, `services/{communityService.ts,supabase/supabaseCommunityService.ts}`, `supabase/verification/local_chat.py`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz yetmiş beşinci kayıt)

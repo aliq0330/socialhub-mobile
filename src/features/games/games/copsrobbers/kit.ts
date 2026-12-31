@@ -1,14 +1,16 @@
 import type { KitSpec } from '../../kit/useMatchKit';
+import { copsrobbersKeys } from './keys';
 
 export type CopsSound = 'tap' | 'tick' | 'win' | 'lose' | 'cheer' | 'roar' | 'whistle' | 'klaxon' | 'coins' | 'cash' | 'grab' | 'jump' | 'thump' | 'whoosh' | 'slide' | 'footstep' | 'rail' | 'door' | 'slam' | 'tackle' | 'glasschime' | 'fizz' | 'flutter' | 'siren' | 'alarmbell' | 'thunder' | 'skid' | 'power' | 'horn' | 'steam';
 
 export const copsrobbersKit: KitSpec<CopsSound> = {
   id: 'copsrobbers',
   is3d: true,
+  keys: copsrobbersKeys,
   zoom: true,
   without: ['speed', 'confirm'],
   options: [
-    { key: 'hold', kind: 'choice', options: ['wide', 'tall'], default: 'wide' },
+    { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'wide' },
     { key: 'run', kind: 'choice', options: ['hold', 'edge', 'always'], default: 'hold' },
     { key: 'follow', kind: 'choice', options: ['way', 'free'], default: 'way' },
     { key: 'turn', kind: 'choice', options: ['slow', 'normal', 'fast'], default: 'normal' },

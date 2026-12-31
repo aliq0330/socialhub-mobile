@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { AppState, Pressable, View, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
 import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, Icon, Sheet, Text } from '@/shared/components';
+import { Button, Icon, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { racingStandings, racingView } from './room';
@@ -23,7 +23,8 @@ import { SAVED_RACE_VERSION, type SavedRace } from './engine/resume';
 import { liveOrder, livePosition, type LiveDriver, type LiveRow } from './engine/standings';
 import type { RaceTape } from './engine/tape';
 import { raceSettingsOf } from './engine/verify';
-import { DriveOptions } from './components/DriveOptions';
+import { FpsMeter } from '../../kit/settings/FpsMeter';
+import { RacingSettings } from './components/RacingSettings';
 import { RacingControls } from './components/RacingControls';
 import { HudCenter, HudMap, HudSpeed, HudTop, hudLayout } from './components/RacingHud';
 import { CameraToggle } from './components/CameraToggle';
@@ -58,7 +59,6 @@ const createStyles = (t: Theme) => ({
   bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: t.spacing.md, gap: t.spacing.sm },
   gauge: { position: 'absolute' as const, alignItems: 'center' as const },
   scrim: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, padding: t.spacing.lg, backgroundColor: t.colors.overlay },
-  centerCol: { alignItems: 'center' as const, gap: t.spacing.md },
   card: { alignSelf: 'stretch' as const, maxWidth: 460, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, padding: t.spacing.xl, gap: t.spacing.md },
 });
 
@@ -337,6 +337,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
           sound={prefs.sound}
           music={prefs.music}
           haptics={prefs.haptics}
+          fps={Number(prefs.fps)}
           camera={prefs.camera}
         />
       ) : null}
@@ -350,7 +351,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
           <View style={styles.buttons} pointerEvents="box-none">
             <OrientationToggle landscape={prefs.landscape} onChange={(landscape) => setPrefs({ landscape })} style={styles.round} />
             <CameraToggle mode={prefs.camera} onChange={(camera) => setPrefs({ camera })} style={styles.round} />
-            <Pressable style={styles.round} onPress={() => setOptionsOpen(true)} accessibilityRole="button" accessibilityLabel={t('games.racing.drive.title')}>
+            <Pressable style={styles.round} onPress={() => setOptionsOpen(true)} accessibilityRole="button" accessibilityLabel={t('arcade.kit.settings')}>
               <Icon name="gear" size={20} color={colors.onAccent} />
             </Pressable>
             <DeskButtons />
@@ -451,12 +452,8 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
           </View>
         </View>
       ) : null}
-      <Sheet visible={optionsOpen} title={t('games.racing.drive.title')} onClose={() => setOptionsOpen(false)}>
-        <ScrollView style={{ flexGrow: 0 }}>
-          <DriveOptions prefs={prefs} onChange={setPrefs} />
-          {driving ? <Button label={t('games.racingRoom.race.giveUp')} variant="secondary" onPress={() => { setOptionsOpen(false); /* iOS drops a question asked while the sheet still closes */ setTimeout(giveUp, 400); }} /> : null}
-        </ScrollView>
-      </Sheet>
+      {prefs.showFps && status === 'ready' ? <FpsMeter /> : null}
+      <RacingSettings visible={optionsOpen} inline onClose={() => setOptionsOpen(false)} prefs={prefs} onChange={setPrefs} onGiveUp={driving ? () => { setOptionsOpen(false); giveUp(); } : undefined} />
     </GestureHandlerRootView>
   );
 }

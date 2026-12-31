@@ -6,6 +6,7 @@ export type BatakSound = 'tap' | 'turn' | 'card' | 'shuffle' | 'trick' | 'trump'
 export const batakKit: KitSpec<BatakSound> = {
   id: 'batak',
   is3d: false,
+  decor: ['lamps'],
   options: [
     { key: 'face', kind: 'choice', options: ['classic', 'big', 'night'], default: 'classic' },
     { key: 'back', kind: 'choice', options: ['royal', 'wave', 'star'], default: 'royal' },

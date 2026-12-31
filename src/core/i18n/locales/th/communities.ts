@@ -133,6 +133,8 @@ export default {
     channelAbout: 'ช่องนี้เกี่ยวกับอะไร',
     channelAccess: 'ใครเห็นได้',
     access: { everyone: 'ทุกคน', admins: 'เฉพาะแอดมิน' },
+    channelPosting: 'ใครเขียนได้',
+    posting: { everyone: 'ทุกคน', moderators: 'ผู้ดูแลและแอดมิน', admins: 'เฉพาะแอดมิน' },
     channelUp: 'เลื่อน {{name}} ขึ้น',
     channelDown: 'เลื่อน {{name}} ลง',
     inviteFriends: 'เชิญเพื่อน',

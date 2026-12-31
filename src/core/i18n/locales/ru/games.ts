@@ -1411,9 +1411,6 @@ export default {
     paintLocked: 'Покраска закрыта: открой в Профиль > Награды (уровень {{level}}, {{coins}} монет).',
     paintLockedLabel: 'Покраска закрыта',
     orientation: {
-      label: 'Экран в гонке',
-      landscape: 'Горизонтально',
-      portrait: 'Вертикально',
       toLandscape: 'Гонка горизонтально',
       toPortrait: 'Гонка вертикально',
     },
@@ -1421,7 +1418,6 @@ export default {
     lapsValue_one: '{{count}} круг',
     lapsValue_other: '{{count}} круга', lapsValue_few: '{{count}} круга', lapsValue_many: '{{count}} кругов',
     mode: 'Режим',
-    quality: 'Графика',
     start: 'Одному',
     loading: 'Строим трассу…',
     errorTitle: '3D не запустилась',
@@ -1429,9 +1425,6 @@ export default {
     retry: 'Повторить',
     close: 'Закрыть',
     credits: 'Машины: модели Meshy владельца и mint.gg (CC0). Двигатель: «Racing car engine sound loops», OpenGameArt (CC0). Текстуры и небо: ambientCG, Poly Haven (CC0).',
-    sound: {
-      label: 'Звуки гонки',
-    },
     camera: {
       label: 'Камера',
       next: 'Сменить камеру: {{name}}',
@@ -1536,6 +1529,7 @@ export default {
       desert_mirage: 'Пустыня',
     },
     trackRecord: 'Рекорд трассы',
+    settingsNote: 'Звук, изображение, руль, камера',
     moreSettings: 'Ещё настройки',
     rivals: {
       title: 'Соперники-компьютеры',
@@ -1547,7 +1541,6 @@ export default {
       onTheWay: 'В пути',
     },
     drive: {
-      title: 'Настройки вождения',
       steering: 'Руление',
       steer_buttons: 'Кнопки',
       steer_slide: 'Пальцем',
@@ -1557,8 +1550,6 @@ export default {
       steerNote_tilt: 'Держи телефон как руль и поворачивай. Тормоз — под левым большим пальцем.',
       autoGas: 'Автогаз',
       autoGasNote: 'Машина разгоняется сама и замедляется, когда тормозишь.',
-      music: 'Музыка',
-      haptics: 'Вибрация',
     },
   },
   talk: {

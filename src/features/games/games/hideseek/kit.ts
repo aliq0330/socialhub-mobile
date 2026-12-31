@@ -1,10 +1,12 @@
 import type { KitSpec } from '../../kit/useMatchKit';
+import { hideseekKeys } from './keys';
 
 export type HideSound = 'tap' | 'tick' | 'bad' | 'win' | 'lose' | 'cheer' | 'bump' | 'whoosh' | 'gong' | 'heart' | 'footstep' | 'seized' | 'good' | 'poof' | 'sonar' | 'dazed' | 'shock' | 'boards' | 'gust' | 'howl' | 'schoolbell';
 
 export const hideseekKit: KitSpec<HideSound> = {
   id: 'hideseek',
   is3d: true,
+  keys: hideseekKeys,
   zoom: true,
   without: ['speed', 'confirm'],
   options: [

@@ -1,10 +1,12 @@
 import type { KitSpec } from '../../kit/useMatchKit';
+import { korebeKeys } from './keys';
 
 export type KorebeSound = 'tap' | 'tick' | 'bad' | 'win' | 'lose' | 'cheer' | 'bump' | 'handclap' | 'giggle' | 'whoosh' | 'gong' | 'lokum' | 'heart' | 'footstep' | 'seized' | 'good';
 
 export const korebeKit: KitSpec<KorebeSound> = {
   id: 'korebe',
   is3d: true,
+  keys: korebeKeys,
   zoom: true,
   without: ['speed', 'confirm'],
   options: [

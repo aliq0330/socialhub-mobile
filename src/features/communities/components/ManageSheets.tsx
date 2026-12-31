@@ -139,8 +139,9 @@ export function EditCommunitySheet({ visible, community, coverUrl, logoUrl, busy
 }
 
 const ACCESS = ['everyone', 'admins'] as const;
+const POSTERS = ['everyone', 'moderators', 'admins'] as const;
 
-/** The channels in their order (moved with the arrows), a tap opens one to rename it, describe it or say who sees it; a new one at the end. */
+/** The channels in their order (moved with the arrows), a tap opens one to rename it, describe it or say who sees it and who writes in it; a new one at the end. */
 export function ChannelsSheet({ visible, communityId, channels, busy, onClose, run, onDelete }: {
   visible: boolean;
   communityId: string;
@@ -155,7 +156,7 @@ export function ChannelsSheet({ visible, communityId, channels, busy, onClose, r
   const [name, setName] = useState('');
   const [type, setType] = useState<ChannelType>('text');
   const [edited, setEdited] = useState<CommunityChannel | null>(null);
-  const [draft, setDraft] = useState<{ name: string; description: string; access: string }>({ name: '', description: '', access: 'everyone' });
+  const [draft, setDraft] = useState<{ name: string; description: string; access: string; whoCanPost: string }>({ name: '', description: '', access: 'everyone', whoCanPost: 'everyone' });
   useEffect(() => {
     if (!visible) setEdited(null);
   }, [visible]);
@@ -166,7 +167,7 @@ export function ChannelsSheet({ visible, communityId, channels, busy, onClose, r
   };
   const edit = (ch: CommunityChannel) => {
     setEdited(ch);
-    setDraft({ name: ch.name, description: ch.description ?? '', access: ch.access });
+    setDraft({ name: ch.name, description: ch.description ?? '', access: ch.access, whoCanPost: ch.whoCanPost });
   };
   const save = async () => {
     if (!edited) return;
@@ -175,6 +176,7 @@ export function ChannelsSheet({ visible, communityId, channels, busy, onClose, r
       ...(draft.name.trim().toLowerCase() === edited.name ? {} : { name: draft.name.trim().toLowerCase() }),
       description: draft.description.trim(),
       ...(draft.access === edited.access ? {} : { access: draft.access }),
+      ...(draft.whoCanPost === edited.whoCanPost ? {} : { whoCanPost: draft.whoCanPost }),
     }), t('communities.manage.saved'));
     if (ok) setEdited(null);
   };
@@ -192,6 +194,12 @@ export function ChannelsSheet({ visible, communityId, channels, busy, onClose, r
           <TextField label={t('communities.manage.channelAbout')} value={draft.description} onChangeText={(v) => setDraft({ ...draft, description: v })} multiline maxLength={200} />
           <Text variant="bodyStrong">{t('communities.manage.channelAccess')}</Text>
           <View style={chips}>{ACCESS.map((k) => <Chip key={k} label={td(`communities.manage.access.${k}`, k)} selected={draft.access === k} onPress={() => setDraft({ ...draft, access: k })} />)}</View>
+          {/* a voice channel has no written messages; in an announcement channel the role decides, whatever is stored */}
+          {edited.type !== 'voice' ? <Text variant="bodyStrong">{t('communities.manage.channelPosting')}</Text> : null}
+          {edited.type === 'announcement' ? <Text tone="secondary">{t('communities.channelTypes.announcementOnly')}</Text> : null}
+          {edited.type !== 'voice' && edited.type !== 'announcement' ? (
+            <View style={chips}>{POSTERS.map((k) => <Chip key={k} label={td(`communities.manage.posting.${k}`, k)} selected={draft.whoCanPost === k} onPress={() => setDraft({ ...draft, whoCanPost: k })} />)}</View>
+          ) : null}
           <Button label={t('communities.manage.save')} fullWidth loading={busy} disabled={draft.name.trim().length < 1} onPress={() => void save()} />
           <Button label={t('communities.manage.deleteChannel')} variant="ghost" icon="trash" fullWidth onPress={() => onDelete(edited)} />
         </Body>

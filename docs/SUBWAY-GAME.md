@@ -114,7 +114,7 @@ says which courier somebody rides as (`r`, optional, checked on receipt).
 * Web build in desktop Chromium (software GL): home page, ride, fall, result, race view with a stand-in room; Turkish and English, 390 x 844 and 375 x 667.
 
 ### Display and camera (2026-12-30)
-The distance of the camera is a slider in the settings. On its side the course line is short and under the clock, and what to do now stands beside the clock, not over the road.
+The settings are the screen every game shares (`docs/GAME-KIT.md`), from the home page, the pause and during a race; the distance of the camera is a slider there. On its side the course line is short and under the clock, and what to do now stands beside the clock, not over the road.
 
 ### Honest limits
 * **No phone run** (`DEVICE_TESTED` not claimed): frame rate, touch feel, loudness of the music, building time of a world are unknown.

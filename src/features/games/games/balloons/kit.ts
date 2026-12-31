@@ -1,14 +1,16 @@
 import type { KitSpec } from '../../kit/useMatchKit';
+import { balloonsKeys } from './keys';
 
 export type BalloonsSound = 'tap' | 'tick' | 'win' | 'lose' | 'cheer' | 'roar' | 'whistle' | 'gong' | 'boom' | 'bounce' | 'jump' | 'whoosh' | 'power' | 'footstep' | 'grapple' | 'thump' | 'smack' | 'throw' | 'whirl' | 'bonk' | 'flutter' | 'launch' | 'grab' | 'alarmbell' | 'perfect' | 'glasschime' | 'sand' | 'splash' | 'gust' | 'dart' | 'balloonpop';
 
 export const balloonsKit: KitSpec<BalloonsSound> = {
   id: 'balloons',
   is3d: true,
+  keys: balloonsKeys,
   zoom: true,
   without: ['speed', 'confirm'],
   options: [
-    { key: 'hold', kind: 'choice', options: ['wide', 'tall'], default: 'wide' },
+    { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'wide' },
     { key: 'follow', kind: 'choice', options: ['rival', 'free'], default: 'rival' },
     { key: 'turn', kind: 'choice', options: ['slow', 'normal', 'fast'], default: 'normal' },
     { key: 'guide', kind: 'toggle', default: true },

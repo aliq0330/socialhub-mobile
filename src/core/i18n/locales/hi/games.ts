@@ -1407,9 +1407,6 @@ export default {
     paintLocked: 'पेंट बंद है: प्रोफ़ाइल > इनाम में खोलें (लेवल {{level}}, {{coins}} सिक्के)।',
     paintLockedLabel: 'बंद पेंट',
     orientation: {
-      label: 'रेस के दौरान स्क्रीन',
-      landscape: 'आड़ा',
-      portrait: 'खड़ा',
       toLandscape: 'आड़े में रेस',
       toPortrait: 'खड़े में रेस',
     },
@@ -1417,7 +1414,6 @@ export default {
     lapsValue_one: '{{count}} लैप',
     lapsValue_other: '{{count}} लैप',
     mode: 'मोड',
-    quality: 'ग्राफ़िक्स',
     start: 'अकेले',
     loading: 'सर्किट बन रहा है…',
     errorTitle: '3D शुरू नहीं हो सका',
@@ -1425,9 +1421,6 @@ export default {
     retry: 'फिर कोशिश करें',
     close: 'बंद करें',
     credits: 'कारें: मालिक के Meshy मॉडल और mint.gg (CC0)। इंजन: “Racing car engine sound loops”, OpenGameArt (CC0)। टेक्सचर और आसमान: ambientCG, Poly Haven (CC0)।',
-    sound: {
-      label: 'रेस की आवाज़ें',
-    },
     camera: {
       label: 'कैमरा',
       next: 'कैमरा बदलें: {{name}}',
@@ -1532,6 +1525,7 @@ export default {
       desert_mirage: 'रेगिस्तान',
     },
     trackRecord: 'ट्रैक रिकॉर्ड',
+    settingsNote: 'आवाज़, तस्वीर, स्टीयरिंग, कैमरा',
     moreSettings: 'और सेटिंग',
     rivals: {
       title: 'कंप्यूटर विरोधी',
@@ -1543,7 +1537,6 @@ export default {
       onTheWay: 'रास्ते में',
     },
     drive: {
-      title: 'ड्राइविंग सेटिंग',
       steering: 'स्टीयरिंग',
       steer_buttons: 'बटन',
       steer_slide: 'सरकाएँ',
@@ -1553,8 +1546,6 @@ export default {
       steerNote_tilt: 'फ़ोन को स्टीयरिंग की तरह पकड़कर घुमाएँ। ब्रेक बाएँ अँगूठे पर आ जाता है।',
       autoGas: 'अपने आप गैस',
       autoGasNote: 'कार अपने आप तेज़ होती है और ब्रेक पर धीमी।',
-      music: 'संगीत',
-      haptics: 'कंपन',
     },
   },
   talk: {

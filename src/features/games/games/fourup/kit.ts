@@ -6,6 +6,7 @@ export type FourupSound = 'tap' | 'turn' | 'drop' | 'spill' | 'line' | 'good' | 
 export const fourupKit: KitSpec<FourupSound> = {
   id: 'fourup',
   is3d: true,
+  zoom: true,
   options: [
     { key: 'view', kind: 'choice', options: ['seat', 'side', 'high'], default: 'seat' },
     { key: 'room', kind: 'choice', options: ['harbour', 'umbrellas', 'arena'], default: 'harbour' },

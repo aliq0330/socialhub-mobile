@@ -30,6 +30,7 @@ export interface OkeyTableProps {
   onBack: (() => void) | null;
   onLeave(): void;
   onChat(): void;
+  onSettings(): void;
 }
 
 /** The Okey table with everything that opens over it: menu, helper, a player's card, the result of a hand. Who plays and by what clock comes from outside. */
@@ -37,7 +38,7 @@ export function OkeyTable(props: OkeyTableProps) {
   return <OkeySkinProvider><Table {...props} /></OkeySkinProvider>;
 }
 
-function Table({ state, hand, settled, refused, pause, onNext, onBack, onLeave, onChat }: OkeyTableProps) {
+function Table({ state, hand, settled, refused, pause, onNext, onBack, onLeave, onChat, onSettings }: OkeyTableProps) {
   const t = useT();
   const [menu, setMenu] = useState(false);
   const [assist, setAssist] = useState(false);
@@ -63,6 +64,7 @@ function Table({ state, hand, settled, refused, pause, onNext, onBack, onLeave, 
     mode === '3d'
       ? { key: 'view', label: t('okey.menu.view2d'), icon: 'grid-outline', onPress: () => setMode('2d') }
       : { key: 'view', label: t('okey.menu.view3d'), icon: 'cube-outline', onPress: () => setMode('3d') },
+    { key: 'settings', label: t('arcade.kit.settings'), icon: 'settings-outline', onPress: () => { /* iOS: the menu must be gone first */ setTimeout(onSettings, 50); } },
     { key: 'leave', label: t('okey.menu.leave'), icon: 'exit-outline', danger: true, onPress: onLeave },
   ];
   const line = toast ?? (state.connected ? (state.watching ? t('games.play.spectating') : null) : t('okey.status.reconnecting'));

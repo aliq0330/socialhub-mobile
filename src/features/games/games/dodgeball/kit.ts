@@ -1,10 +1,12 @@
 import type { KitSpec } from '../../kit/useMatchKit';
+import { dodgeballKeys } from './keys';
 
 export type DodgeballSound = 'tap' | 'tick' | 'good' | 'bad' | 'win' | 'lose' | 'whistle' | 'throwlow' | 'throwhigh' | 'smack' | 'grab' | 'perfect' | 'nearby' | 'skid' | 'jump' | 'thud' | 'bounce' | 'cheer' | 'footstep' | 'buzzer';
 
 export const dodgeballKit: KitSpec<DodgeballSound> = {
   id: 'dodgeball',
   is3d: true,
+  keys: dodgeballKeys,
   zoom: true,
   without: ['speed', 'confirm'],
   options: [

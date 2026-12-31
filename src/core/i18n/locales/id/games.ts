@@ -1407,9 +1407,6 @@ export default {
     paintLocked: 'Cat terkunci: buka di Profil > Hadiah (level {{level}}, {{coins}} koin).',
     paintLockedLabel: 'Cat terkunci',
     orientation: {
-      label: 'Layar saat balapan',
-      landscape: 'Lanskap',
-      portrait: 'Potret',
       toLandscape: 'Balapan lanskap',
       toPortrait: 'Balapan potret',
     },
@@ -1417,7 +1414,6 @@ export default {
     lapsValue_one: '{{count}} putaran',
     lapsValue_other: '{{count}} putaran',
     mode: 'Mode',
-    quality: 'Grafis',
     start: 'Sendiri',
     loading: 'Membangun sirkuit…',
     errorTitle: '3D tidak bisa dimulai',
@@ -1425,9 +1421,6 @@ export default {
     retry: 'Coba lagi',
     close: 'Tutup',
     credits: 'Mobil: model Meshy dari pemilik dan mint.gg (CC0). Mesin: “Racing car engine sound loops”, OpenGameArt (CC0). Tekstur dan langit: ambientCG, Poly Haven (CC0).',
-    sound: {
-      label: 'Suara balapan',
-    },
     camera: {
       label: 'Kamera',
       next: 'Ganti kamera: {{name}}',
@@ -1532,6 +1525,7 @@ export default {
       desert_mirage: 'Gurun',
     },
     trackRecord: 'Rekor lintasan',
+    settingsNote: 'Suara, gambar, kemudi, kamera',
     moreSettings: 'Pengaturan lain',
     rivals: {
       title: 'Lawan komputer',
@@ -1543,7 +1537,6 @@ export default {
       onTheWay: 'Di jalan',
     },
     drive: {
-      title: 'Pengaturan mengemudi',
       steering: 'Setir',
       steer_buttons: 'Tombol',
       steer_slide: 'Geser',
@@ -1553,8 +1546,6 @@ export default {
       steerNote_tilt: 'Pegang ponsel seperti setir dan putar. Rem pindah ke jempol kirimu.',
       autoGas: 'Gas otomatis',
       autoGasNote: 'Mobil melaju sendiri dan melambat saat kamu mengerem.',
-      music: 'Musik',
-      haptics: 'Getaran',
     },
   },
   talk: {

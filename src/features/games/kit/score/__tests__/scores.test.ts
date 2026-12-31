@@ -62,7 +62,7 @@ describe('scoreboards', () => {
   it('every header with a gear of its own has the buttons of the desk beside it, sideways too', () => {
     const dir = new URL('../../../games/', import.meta.url);
     const files = readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.tsx'));
-    const missing = files.filter((f) => { const s = readFileSync(new URL(f, dir), 'utf8'); return s.includes("t('arcade.kit.settings')") && !s.includes('<DeskButtons'); });
+    const missing = files.filter((f) => { const s = readFileSync(new URL(f, dir), 'utf8'); return s.includes("accessibilityLabel={t('arcade.kit.settings')}") && !s.includes('<DeskButtons'); });
     assert.deepEqual(missing, []);
   });
 

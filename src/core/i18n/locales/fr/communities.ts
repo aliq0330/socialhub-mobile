@@ -133,6 +133,8 @@ export default {
     channelAbout: 'Le sujet du canal',
     channelAccess: 'Qui le voit',
     access: { everyone: 'Tout le monde', admins: 'Admins seulement' },
+    channelPosting: 'Qui peut écrire',
+    posting: { everyone: 'Tout le monde', moderators: 'Modérateurs et admins', admins: 'Admins seulement' },
     channelUp: 'Monter {{name}}',
     channelDown: 'Descendre {{name}}',
     inviteFriends: 'Inviter des amis',

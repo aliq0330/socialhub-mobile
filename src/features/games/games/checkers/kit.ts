@@ -6,6 +6,7 @@ export type CheckersSound = 'tap' | 'turn' | 'place' | 'slide' | 'capture' | 'cr
 export const checkersKit: KitSpec<CheckersSound> = {
   id: 'checkers',
   is3d: true,
+  zoom: true,
   without: ['confirm'],
   options: [
     { key: 'view', kind: 'choice', options: ['seat', 'low', 'top'], default: 'seat' },

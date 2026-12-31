@@ -1,14 +1,16 @@
 import type { KitSpec } from '../../kit/useMatchKit';
+import { giantballKeys } from './keys';
 
 export type GiantballSound = 'tap' | 'tick' | 'win' | 'lose' | 'cheer' | 'roar' | 'whistle' | 'horn' | 'boom' | 'bounce' | 'bar' | 'jump' | 'fire' | 'whoosh' | 'power' | 'footstep' | 'grapple' | 'thump' | 'crash' | 'glove' | 'tackle' | 'bigkick';
 
 export const giantballKit: KitSpec<GiantballSound> = {
   id: 'giantball',
   is3d: true,
+  keys: giantballKeys,
   zoom: true,
   without: ['speed', 'confirm'],
   options: [
-    { key: 'hold', kind: 'choice', options: ['wide', 'tall'], default: 'wide' },
+    { key: 'hold', kind: 'choice', options: ['wide', 'upright'], default: 'wide' },
     { key: 'follow', kind: 'choice', options: ['ball', 'free'], default: 'ball' },
     { key: 'turn', kind: 'choice', options: ['slow', 'normal', 'fast'], default: 'normal' },
     { key: 'guide', kind: 'toggle', default: true },

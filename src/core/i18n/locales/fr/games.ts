@@ -1407,9 +1407,6 @@ export default {
     paintLocked: 'Peinture verrouillée : à débloquer dans Profil > Récompenses (niveau {{level}}, {{coins}} pièces).',
     paintLockedLabel: 'Peinture verrouillée',
     orientation: {
-      label: 'Écran pendant la course',
-      landscape: 'Paysage',
-      portrait: 'Portrait',
       toLandscape: 'Course en paysage',
       toPortrait: 'Course en portrait',
     },
@@ -1417,7 +1414,6 @@ export default {
     lapsValue_one: '{{count}} tour',
     lapsValue_other: '{{count}} tours',
     mode: 'Mode',
-    quality: 'Graphismes',
     start: 'Solo',
     loading: 'Construction du circuit…',
     errorTitle: 'La 3D n’a pas pu démarrer',
@@ -1425,9 +1421,6 @@ export default {
     retry: 'Réessayer',
     close: 'Fermer',
     credits: 'Voitures : modèles Meshy du propriétaire et mint.gg (CC0). Moteur : « Racing car engine sound loops », OpenGameArt (CC0). Textures et ciels : ambientCG, Poly Haven (CC0).',
-    sound: {
-      label: 'Sons de course',
-    },
     camera: {
       label: 'Caméra',
       next: 'Changer de caméra : {{name}}',
@@ -1532,6 +1525,7 @@ export default {
       desert_mirage: 'Désert',
     },
     trackRecord: 'Record du circuit',
+    settingsNote: 'Son, image, direction, caméra',
     moreSettings: 'Plus de réglages',
     rivals: {
       title: 'Rivaux de l’ordinateur',
@@ -1543,7 +1537,6 @@ export default {
       onTheWay: 'En route',
     },
     drive: {
-      title: 'Réglages de conduite',
       steering: 'Direction',
       steer_buttons: 'Boutons',
       steer_slide: 'Glisser',
@@ -1553,8 +1546,6 @@ export default {
       steerNote_tilt: 'Tiens le téléphone comme un volant et tourne-le. Le frein passe sous ton pouce gauche.',
       autoGas: 'Accélération automatique',
       autoGasNote: 'La voiture accélère toute seule et ralentit quand tu freines.',
-      music: 'Musique',
-      haptics: 'Vibration',
     },
   },
   talk: {

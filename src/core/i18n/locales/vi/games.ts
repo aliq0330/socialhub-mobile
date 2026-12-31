@@ -1407,9 +1407,6 @@ export default {
     paintLocked: 'Màu sơn bị khóa: mở trong Hồ sơ > Phần thưởng (cấp {{level}}, {{coins}} xu).',
     paintLockedLabel: 'Màu sơn bị khóa',
     orientation: {
-      label: 'Màn hình khi đua',
-      landscape: 'Ngang',
-      portrait: 'Dọc',
       toLandscape: 'Đua màn hình ngang',
       toPortrait: 'Đua màn hình dọc',
     },
@@ -1417,7 +1414,6 @@ export default {
     lapsValue_one: '{{count}} vòng',
     lapsValue_other: '{{count}} vòng',
     mode: 'Chế độ',
-    quality: 'Đồ họa',
     start: 'Một mình',
     loading: 'Đang dựng đường đua…',
     errorTitle: 'Không khởi động được 3D',
@@ -1425,9 +1421,6 @@ export default {
     retry: 'Thử lại',
     close: 'Đóng',
     credits: 'Xe: mô hình Meshy của chủ ứng dụng và mint.gg (CC0). Động cơ: “Racing car engine sound loops”, OpenGameArt (CC0). Kết cấu và bầu trời: ambientCG, Poly Haven (CC0).',
-    sound: {
-      label: 'Âm thanh đua',
-    },
     camera: {
       label: 'Camera',
       next: 'Đổi camera: {{name}}',
@@ -1532,6 +1525,7 @@ export default {
       desert_mirage: 'Sa mạc',
     },
     trackRecord: 'Kỷ lục đường đua',
+    settingsNote: 'Âm thanh, hình ảnh, lái, máy quay',
     moreSettings: 'Cài đặt khác',
     rivals: {
       title: 'Đối thủ máy',
@@ -1543,7 +1537,6 @@ export default {
       onTheWay: 'Đang chạy',
     },
     drive: {
-      title: 'Cài đặt lái',
       steering: 'Cách lái',
       steer_buttons: 'Nút',
       steer_slide: 'Trượt',
@@ -1553,8 +1546,6 @@ export default {
       steerNote_tilt: 'Cầm điện thoại như vô lăng và xoay. Phanh chuyển sang ngón cái trái.',
       autoGas: 'Ga tự động',
       autoGasNote: 'Xe tự tăng tốc và chậm lại khi bạn phanh.',
-      music: 'Nhạc',
-      haptics: 'Rung',
     },
   },
   talk: {

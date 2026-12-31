@@ -17,7 +17,8 @@ import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
 import { ArenaClock, ArenaWait } from '../../kit/arena/ArenaCards';
 import { HoldButton } from '../../kit/arena/HoldButton';
-import { Joystick } from '../../kit/arena/Joystick';
+import { KeySpot, StickSpot } from '../../kit/arena/KeySpot';
+import { useKeyPlaces } from '../../kit/arena/useKeyPlaces';
 import type { ArenaView } from '../../kit/arena/referee';
 import { useParty, type PartyScene } from '../../kit/arena/useParty';
 import { MatchTop } from '../../kit/MatchTop';
@@ -36,6 +37,7 @@ import type { GameViewProps } from '../types';
 import { ROOM_IDS, VENTS, roomAt } from './engine/ship';
 import { BTN, MOST, PANEL, SAY, starshipSim, ventsFrom, wordOf, type View as SimView } from './engine/sim';
 import { starshipKit } from './kit';
+import { starshipKeys } from './keys';
 import { ICES, LAMPS, PODS, RINGS, SCREENS, SEAT_COLORS, SPACES, pick } from './skins';
 import { digest, kindOf, roomOf, type StarshipHud } from './view/hud';
 import { JOB_ICONS, JobPanel } from './view/Jobs';
@@ -53,9 +55,6 @@ const createStyles = (t: Theme) => ({
   square: { width: 46, height: 46, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1.5, borderColor: t.colors.borderStrong, backgroundColor: withAlpha(t.colors.background, 0.82) },
   pill: { alignSelf: 'flex-start' as const, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7, marginHorizontal: 12, paddingHorizontal: 11, minHeight: 30, borderRadius: 8, backgroundColor: withAlpha(t.colors.background, 0.82) },
   alert: { marginHorizontal: 12, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 9, paddingHorizontal: 14, minHeight: 40, borderRadius: 9, backgroundColor: t.colors.danger },
-  bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const },
-  keys: { alignItems: 'flex-end' as const, gap: 10 },
-  row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 10 },
   middle: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const },
   over: { position: 'absolute' as const, left: 14, right: 14, alignItems: 'center' as const },
   sign: { paddingHorizontal: 22, paddingVertical: 10, borderRadius: 12, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.92), borderWidth: 2.5, maxWidth: 440 },
@@ -261,8 +260,8 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
   const why = g && g.won >= 0 && (g.why === 'found' || g.why === 'frozen' || g.why === 'jobs' || g.why === 'time' || g.why === 'melt' || g.why === 'left') ? t(`arcade.starship.why.${g.why}`) : null;
   const hint = (!g || !options.hints || !play ? null : seat === -1 ? t('arcade.starship.watch') : dead ? t('arcade.starship.hintGhost') : g.inVent >= 0 ? t('arcade.starship.hintVent') : traitor ? t('arcade.starship.hintTraitor') : t('arcade.starship.hint'));
 
-  const big = options.buttons === 'large' ? 1.15 : 1;
-  const u = Math.round((wide ? 62 : Math.min(72, win.width * 0.178)) * big);
+  const desk = useKeyPlaces('starship', starshipKeys, win, insets, options);
+  const u = desk.ground.u;
   const bottom = Math.max(insets.bottom, 12) + 6;
   const side = Math.max(insets.left, insets.right, 14);
   const panel = !!own && play && g.at >= 0 && g.at !== PANEL.monitor;
@@ -273,21 +272,19 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
   const tap = (word: number) => (down: boolean) => { if (down) press(word); };
   const away = trying === 'pod' || trying === 'space';
   const buttons = !!own && play && !over && !away ? (
-    <View style={[styles.keys, options.swap ? { alignItems: 'flex-start' } : null]}>
+    <>
       {traitor && !dead ? (
-        <View style={[styles.row, options.swap ? { flexDirection: 'row-reverse' } : null]}>
-          <HoldButton icon="skull" label={g.sabLeft > 0 ? String(g.sabLeft) : t('arcade.starship.sabotageShort')} name={t('arcade.starship.sabotage')} size={{ w: u, h: u }} color={colors.surfaceRaised} ink={colors.danger} fill={g.sab < 8 ? g.sab / 8 : undefined} dim={g.sab < 8} onChange={(d) => { if (d) { setMap(true); audio.play('tap'); } }} />
-          <HoldButton icon={g.inVent >= 0 ? 'exit' : 'enter'} label={t('arcade.starship.vent')} name={t(g.inVent >= 0 ? 'arcade.starship.ventOut' : 'arcade.starship.ventIn')} size={{ w: u, h: u }} color={g.vent >= 0 || g.inVent >= 0 ? colors.danger : colors.surfaceRaised} ink={g.vent >= 0 || g.inVent >= 0 ? colors.background : colors.textMuted} dim={g.vent < 0 && g.inVent < 0} onChange={tap(SAY.vent)} />
-        </View>
+        <>
+          <KeySpot at={desk.at.sabotage}><HoldButton icon="skull" label={g.sabLeft > 0 ? String(g.sabLeft) : t('arcade.starship.sabotageShort')} name={t('arcade.starship.sabotage')} size={desk.at.sabotage!} color={colors.surfaceRaised} ink={colors.danger} fill={g.sab < 8 ? g.sab / 8 : undefined} dim={g.sab < 8} onChange={(d) => { if (d) { setMap(true); audio.play('tap'); } }} /></KeySpot>
+          <KeySpot at={desk.at.vent}><HoldButton icon={g.inVent >= 0 ? 'exit' : 'enter'} label={t('arcade.starship.vent')} name={t(g.inVent >= 0 ? 'arcade.starship.ventOut' : 'arcade.starship.ventIn')} size={desk.at.vent!} color={g.vent >= 0 || g.inVent >= 0 ? colors.danger : colors.surfaceRaised} ink={g.vent >= 0 || g.inVent >= 0 ? colors.background : colors.textMuted} dim={g.vent < 0 && g.inVent < 0} onChange={tap(SAY.vent)} /></KeySpot>
+        </>
       ) : null}
-      <View style={[styles.row, options.swap ? { flexDirection: 'row-reverse' } : null]}>
-        {!dead ? <HoldButton icon="notifications" label={t('arcade.starship.report')} name={t('arcade.starship.reportName')} size={{ w: u, h: u }} color={g.report ? colors.warning : colors.surfaceRaised} ink={g.report ? colors.background : colors.textMuted} dim={!g.report} onChange={tap(SAY.report)} /> : null}
+        {!dead ? <KeySpot at={desk.at.report}><HoldButton icon="notifications" label={t('arcade.starship.report')} name={t('arcade.starship.reportName')} size={desk.at.report!} color={g.report ? colors.warning : colors.surfaceRaised} ink={g.report ? colors.background : colors.textMuted} dim={!g.report} onChange={tap(SAY.report)} /></KeySpot> : null}
         {traitor && !dead
-          ? <HoldButton icon="snow" label={g.coldLeft > 0 ? String(g.coldLeft) : t('arcade.starship.freeze')} name={t('arcade.starship.freezeName')} size={{ w: Math.round(u * 1.28), h: Math.round(u * 1.28) }} color={g.prey && g.coldLeft === 0 ? colors.info : colors.surfaceRaised} ink={g.prey && g.coldLeft === 0 ? colors.background : colors.info} fill={g.coldLeft > 0 ? g.cold / 8 : undefined} dim={!g.prey || g.coldLeft > 0} onChange={tap(SAY.freeze)} />
-          : <HoldButton icon={useIcon} label={useText} name={useText} size={{ w: Math.round(u * 1.28), h: Math.round(u * 1.28) }} color={g.use >= 0 && !calling ? (g.use === 200 ? colors.danger : colors.primary) : colors.surfaceRaised} ink={g.use >= 0 && !calling ? (g.use === 200 ? colors.background : colors.onPrimary) : colors.textMuted} dim={g.use < 0 || calling} onChange={(d) => { if (d) doIt(); }} />}
-      </View>
-      {traitor && !dead && g.use >= 0 ? <HoldButton icon={useIcon} label={useText} name={useText} size={{ w: u * 2 + 10, h: Math.round(u * 0.74) }} color={colors.surfaceRaised} ink={colors.text} onChange={(d) => { if (d) doIt(); }} /> : null}
-    </View>
+          ? <KeySpot at={desk.at.main}><HoldButton icon="snow" label={g.coldLeft > 0 ? String(g.coldLeft) : t('arcade.starship.freeze')} name={t('arcade.starship.freezeName')} size={desk.at.main!} color={g.prey && g.coldLeft === 0 ? colors.info : colors.surfaceRaised} ink={g.prey && g.coldLeft === 0 ? colors.background : colors.info} fill={g.coldLeft > 0 ? g.cold / 8 : undefined} dim={!g.prey || g.coldLeft > 0} onChange={tap(SAY.freeze)} /></KeySpot>
+          : <KeySpot at={desk.at.main}><HoldButton icon={useIcon} label={useText} name={useText} size={desk.at.main!} color={g.use >= 0 && !calling ? (g.use === 200 ? colors.danger : colors.primary) : colors.surfaceRaised} ink={g.use >= 0 && !calling ? (g.use === 200 ? colors.background : colors.onPrimary) : colors.textMuted} dim={g.use < 0 || calling} onChange={(d) => { if (d) doIt(); }} /></KeySpot>}
+      {traitor && !dead && g.use >= 0 ? <KeySpot at={desk.at.work}><HoldButton icon={useIcon} label={useText} name={useText} size={desk.at.work!} color={colors.surfaceRaised} ink={colors.text} onChange={(d) => { if (d) doIt(); }} /></KeySpot> : null}
+    </>
   ) : null;
 
   const bars = g && !away && !table && !over && g.won < 0 && ph !== 'intro' && ph !== 'eject' ? (
@@ -316,8 +313,8 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
       {options.names && g && !over && ph !== 'eject' ? <NameTags tags={tags} places={names.places} w={win.width} h={win.height} /> : null}
       {fitting ? null : <StatusBar hidden={wide} />}
       {buttons ? (
-        <View style={[styles.bottom, options.swap ? { flexDirection: 'row-reverse' } : null, { paddingHorizontal: side, paddingBottom: bottom }]} pointerEvents="box-none">
-          <Joystick size={Math.round(u * 2)} area={{ w: Math.min(win.width * 0.5, 250), h: Math.round(wide ? Math.min(win.height * 0.62, 230) : 210) }} fixed={options.stick === 'fixed'} label={t('arcade.starship.stick')} onChange={controls.stick} />
+        <View style={styles.fill} pointerEvents="box-none">
+          <StickSpot desk={desk} fixed={options.stick === 'fixed'} label={t('arcade.starship.stick')} onChange={controls.stick} />
           {buttons}
         </View>
       ) : null}

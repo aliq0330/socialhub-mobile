@@ -133,6 +133,8 @@ export default {
     channelAbout: 'О чём канал',
     channelAccess: 'Кто видит',
     access: { everyone: 'Все', admins: 'Только админы' },
+    channelPosting: 'Кто может писать',
+    posting: { everyone: 'Все', moderators: 'Модераторы и админы', admins: 'Только админы' },
     channelUp: 'Поднять «{{name}}»',
     channelDown: 'Опустить «{{name}}»',
     inviteFriends: 'Пригласить друзей',

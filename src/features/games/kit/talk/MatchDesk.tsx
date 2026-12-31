@@ -63,7 +63,7 @@ export function MatchDesk({ gameId, roomId, me, session, people, scores, chat, f
   return (
     <DeskContext.Provider value={desk}>
       {children}
-      <GameLookProvider look={gameLook(gameId)}>
+      <GameLookProvider over look={gameLook(gameId)}>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           {hasChat ? <MatchChat roomId={roomId!} me={me} desk={desk} place={feed} version={session?.version ?? 0} /> : null}
           {hasScores && session ? <MatchScores gameId={gameId} desk={desk} source={scores} session={session} me={me} holds={holds} released={released} /> : null}

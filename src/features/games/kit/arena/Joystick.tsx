@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -15,14 +15,15 @@ const createStyles = (t: Theme) => ({
  * One stick under the thumb. It stands where the finger lands (or stays put with `fixed`), and how far it is pushed counts: `onChange(x, y)`, -1..1, y down.
  * The dashed circle is the half way mark (`half`), for games in which a small push means something else.
  */
-export function Joystick({ size, area, fixed, half, label, onChange }: { size: number; area: { w: number; h: number }; fixed: boolean; half?: boolean; label: string; onChange(x: number, y: number): void }) {
+export function Joystick({ size, area, rest, fixed, half, label, onChange }: { size: number; area: { w: number; h: number }; /** Where it waits for the thumb, inside its area. */ rest: { x: number; y: number }; fixed: boolean; half?: boolean; label: string; onChange(x: number, y: number): void }) {
   const styles = useStyles(createStyles);
-  const rest = { x: Math.min(area.w / 2, size * 0.75), y: area.h - size * 0.62 };
   const [cx, cy, kx, ky, on] = [useSharedValue(rest.x), useSharedValue(rest.y), useSharedValue(0), useSharedValue(0), useSharedValue(0)];
   const cb = useRef(onChange);
   cb.current = onChange;
   const from = useRef(rest);
   const reach = size * 0.36;
+  // It was arranged somewhere else, or the phone was turned.
+  useEffect(() => { from.current = { x: rest.x, y: rest.y }; cx.value = rest.x; cy.value = rest.y; }, [rest.x, rest.y, cx, cy]);
   const move = (x: number, y: number) => {
     let [dx, dy] = [(x - from.current.x) / reach, (y - from.current.y) / reach];
     const l = Math.hypot(dx, dy);
@@ -33,7 +34,7 @@ export function Joystick({ size, area, fixed, half, label, onChange }: { size: n
   const pan = usePanGesture({
     runOnJS: true, minDistance: 0, shouldCancelWhenOutside: false,
     onBegin: (e) => {
-      from.current = fixed ? rest : { x: Math.max(size * 0.5, Math.min(area.w - size * 0.3, e.x)), y: Math.max(size * 0.5, Math.min(area.h - size * 0.5, e.y)) };
+      from.current = fixed ? rest : { x: Math.max(size * 0.5, Math.min(area.w - size * 0.5, e.x)), y: Math.max(size * 0.5, Math.min(area.h - size * 0.5, e.y)) };
       cx.value = from.current.x; cy.value = from.current.y; on.value = 1;
       move(e.x, e.y);
     },

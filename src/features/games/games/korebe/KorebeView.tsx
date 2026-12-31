@@ -12,7 +12,8 @@ import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
 import { ArenaClock, ArenaWait } from '../../kit/arena/ArenaCards';
 import { HoldButton } from '../../kit/arena/HoldButton';
-import { Joystick } from '../../kit/arena/Joystick';
+import { KeySpot, StickSpot } from '../../kit/arena/KeySpot';
+import { useKeyPlaces } from '../../kit/arena/useKeyPlaces';
 import type { ArenaView } from '../../kit/arena/referee';
 import { useParty } from '../../kit/arena/useParty';
 import { MatchTop } from '../../kit/MatchTop';
@@ -27,6 +28,7 @@ import type { GameViewProps } from '../types';
 
 import { BTN, WHO, korebeSim } from './engine/sim';
 import { korebeKit } from './kit';
+import { korebeKeys } from './keys';
 import type { Hour } from './view/hall';
 import { digest, ranking, ruledOut, type KorebeHud } from './view/hud';
 import { SEAT_COLORS } from './view/people';
@@ -43,9 +45,6 @@ const createStyles = (t: Theme) => ({
   over: { position: 'absolute' as const, left: 14, right: 14, alignItems: 'center' as const },
   sign: { paddingHorizontal: 24, paddingVertical: 10, borderRadius: 26, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.9), borderWidth: 3 },
   points: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: 18, backgroundColor: withAlpha(t.colors.background, 0.85) },
-  bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const },
-  keys: { alignItems: 'flex-end' as const, gap: 10 },
-  row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 10 },
   breath: { height: 12, borderRadius: 6, overflow: 'hidden' as const, borderWidth: 1.5, borderColor: withAlpha(t.colors.text, 0.45), backgroundColor: withAlpha(t.colors.background, 0.6) },
   guess: { position: 'absolute' as const, left: 12, right: 12, alignSelf: 'center' as const, maxWidth: 520, gap: 10, padding: 14, borderRadius: t.radius.xl, borderWidth: 2, borderColor: t.colors.primary, backgroundColor: withAlpha(t.colors.surface, 0.96) },
   names: { flexDirection: 'row' as const, gap: 8 },
@@ -237,30 +236,28 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
     : seat === -1 ? t('arcade.korebe.watch')
     : blind ? t('arcade.korebe.hintBlind') : g.own?.safe ? t('arcade.korebe.hintSafe') : g.own?.close ? t('arcade.korebe.hintTouch') : t('arcade.korebe.hint');
 
-  const big = options.buttons === 'large' ? 1.16 : 1;
-  const u = Math.round((wide ? 64 : Math.min(72, win.width * 0.178)) * big);
+  const desk = useKeyPlaces('korebe', korebeKeys, win, insets, options);
+  const u = desk.ground.u;
   const own = g?.own ?? null;
   const buttons = seat !== -1 && !over && !!own && !mustGuess && g?.ph !== 'reveal';
-  const padW = Math.min(win.width * 0.5, 250);
-  const padH = Math.round((wide ? Math.min(win.height * 0.62, 230) : 210) * (big > 1 ? 1.08 : 1));
   const bottom = Math.max(insets.bottom, 12) + 6;
   const running = options.run === 'toggle' && controls.running;
   const breath = own ? (
-    <View style={[styles.breath, { width: u * 2 + 26 }]} accessible accessibilityRole="progressbar" accessibilityLabel={t('arcade.korebe.breath')} accessibilityValue={{ min: 0, max: 100, now: Math.round(own.breath * 100) }}>
+    <View style={[styles.breath, { width: desk.at.breath!.w, height: desk.at.breath!.h }]} accessible accessibilityRole="progressbar" accessibilityLabel={t('arcade.korebe.breath')} accessibilityValue={{ min: 0, max: 100, now: Math.round(own.breath * 100) }}>
       <View style={{ width: `${Math.round(own.breath * 100)}%`, height: '100%', backgroundColor: own.puff ? colors.danger : own.breath < 0.3 ? colors.warning : colors.success }} />
     </View>
   ) : null;
   const pads = own ? (
-    <View style={[styles.keys, options.swap ? { alignItems: 'flex-start' } : null]}>
-      {breath}
-      <View style={[styles.row, options.swap ? { flexDirection: 'row-reverse' } : null]}>
+    <>
+      <KeySpot at={desk.at.breath}>{breath}</KeySpot>
+      <KeySpot at={desk.at.dash}>
         {blind
-          ? <HoldButton icon="ear" label={t('arcade.korebe.listen')} name={t('arcade.korebe.listenName')} size={{ w: u, h: u }} color={own.listening ? colors.info : colors.surfaceRaised} ink={own.listening ? colors.background : colors.text} fill={own.listen < 1 ? own.listen : undefined} dim={own.listen < 1} onChange={(d) => controls.press(BTN.listen, d)} />
-          : <HoldButton icon="flash" label={t('arcade.korebe.dash')} name={t('arcade.korebe.dashName')} size={{ w: u, h: u }} color={colors.surfaceRaised} ink={colors.text} fill={own.dash < 1 ? own.dash : undefined} dim={own.dash < 1} onChange={(d) => controls.press(BTN.dash, d)} />}
-        <HoldButton icon={blind ? 'hand-left' : own.close ? 'hand-left' : 'megaphone'} label={t(blind ? 'arcade.korebe.catch' : own.close ? 'arcade.korebe.touch' : 'arcade.korebe.clap')} name={t(blind ? 'arcade.korebe.catchName' : own.close ? 'arcade.korebe.touchName' : 'arcade.korebe.clapName')} size={{ w: Math.round(u * 1.22), h: Math.round(u * 1.22) }} color={own.close ? colors.warning : colors.primary} ink={own.close ? colors.background : colors.onPrimary} fill={own.main < 1 && !own.close ? own.main : undefined} dim={own.main < 1 && !own.close} onChange={(d) => controls.press(BTN.main, d)} />
-      </View>
-      <HoldButton icon="walk" label={t(running ? 'arcade.korebe.running' : 'arcade.korebe.run')} name={t('arcade.korebe.runName')} size={{ w: u * 2 + 26, h: Math.round(u * 0.78) }} color={own.puff ? colors.surface : running ? colors.success : colors.info} ink={own.puff ? colors.text : colors.background} dim={own.puff} onChange={(d) => controls.press(BTN.run, d)} />
-    </View>
+          ? <HoldButton icon="ear" label={t('arcade.korebe.listen')} name={t('arcade.korebe.listenName')} size={desk.at.dash!} color={own.listening ? colors.info : colors.surfaceRaised} ink={own.listening ? colors.background : colors.text} fill={own.listen < 1 ? own.listen : undefined} dim={own.listen < 1} onChange={(d) => controls.press(BTN.listen, d)} />
+          : <HoldButton icon="flash" label={t('arcade.korebe.dash')} name={t('arcade.korebe.dashName')} size={desk.at.dash!} color={colors.surfaceRaised} ink={colors.text} fill={own.dash < 1 ? own.dash : undefined} dim={own.dash < 1} onChange={(d) => controls.press(BTN.dash, d)} />}
+      </KeySpot>
+      <KeySpot at={desk.at.main}><HoldButton icon={blind ? 'hand-left' : own.close ? 'hand-left' : 'megaphone'} label={t(blind ? 'arcade.korebe.catch' : own.close ? 'arcade.korebe.touch' : 'arcade.korebe.clap')} name={t(blind ? 'arcade.korebe.catchName' : own.close ? 'arcade.korebe.touchName' : 'arcade.korebe.clapName')} size={desk.at.main!} color={own.close ? colors.warning : colors.primary} ink={own.close ? colors.background : colors.onPrimary} fill={own.main < 1 && !own.close ? own.main : undefined} dim={own.main < 1 && !own.close} onChange={(d) => controls.press(BTN.main, d)} /></KeySpot>
+      <KeySpot at={desk.at.run}><HoldButton icon="walk" label={t(running ? 'arcade.korebe.running' : 'arcade.korebe.run')} name={t('arcade.korebe.runName')} size={desk.at.run!} color={own.puff ? colors.surface : running ? colors.success : colors.info} ink={own.puff ? colors.text : colors.background} dim={own.puff} onChange={(d) => controls.press(BTN.run, d)} /></KeySpot>
+    </>
   ) : null;
 
   return (
@@ -270,8 +267,8 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
       </View>
       {fitting ? null : <StatusBar hidden={wide} />}
       {buttons ? (
-        <View style={[styles.bottom, options.swap ? { flexDirection: 'row-reverse' } : null, { paddingHorizontal: Math.max(insets.left, insets.right, 14), paddingBottom: bottom }]} pointerEvents="box-none">
-          <Joystick size={Math.round(u * 2)} area={{ w: padW, h: padH }} fixed={options.stick === 'fixed'} half={!blind} label={t('arcade.korebe.stick')} onChange={controls.stick} />
+        <View style={styles.fill} pointerEvents="box-none">
+          <StickSpot desk={desk} fixed={options.stick === 'fixed'} half={!blind} label={t('arcade.korebe.stick')} onChange={controls.stick} />
           {pads}
         </View>
       ) : null}

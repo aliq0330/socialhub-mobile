@@ -67,3 +67,5 @@ The scoreboard of a match is drawn from the look too; its frame (paper, wood, LE
 ## Not proven
 No phone run (`UI_ONLY`): font loading in Expo Go, VoiceOver order, keyboard behaviour of the blackboard on a real iPhone. Checked only in desktop Chromium
 (390×844, 375×667, 844×390) with made-up room data for the room games.
+
+`<GameLookProvider over>` is for something that lies over a match beside it (chat, gifts, microphone, settings): in Arabic the provider draws a left-to-right layer of its own, and without `over` that layer takes a share of the screen.

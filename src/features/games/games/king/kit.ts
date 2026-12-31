@@ -6,6 +6,7 @@ export type KingSound = 'tap' | 'turn' | 'card' | 'shuffle' | 'trick' | 'choose'
 export const kingKit: KitSpec<KingSound> = {
   id: 'king',
   is3d: true,
+  zoom: true,
   options: [
     { key: 'view', kind: 'choice', options: ['seat', 'low', 'top'], default: 'seat' },
     { key: 'room', kind: 'choice', options: ['ballroom', 'lounge', 'concert'], default: 'ballroom' },

@@ -37,13 +37,14 @@ export function buildLookTheme(look: GameLook, family: string | null): Theme {
 /**
  * Draws everything below it in a game's own look (docs/GAME-LOOKS.md): palette, corners, display typeface, solid (not glass) controls and
  * light status-bar icons (every look has a dark header). Boards, scores and thumb controls stay left to right in Arabic (`LeftToRight`). Without a look the app theme stays.
+ * `over`: what is inside lies over the match beside it; without this its own left-to-right layer takes a share of the screen in Arabic.
  */
-export function GameLookProvider({ look, children }: { look: GameLook | null | undefined; children: ReactNode }) {
+export function GameLookProvider({ look, over = false, children }: { look: GameLook | null | undefined; over?: boolean; children: ReactNode }) {
   if (!look) return <>{children}</>;
-  return <LookScope look={look}>{children}</LookScope>;
+  return <LookScope look={look} over={over}>{children}</LookScope>;
 }
 
-function LookScope({ look, children }: { look: GameLook; children: ReactNode }) {
+function LookScope({ look, over, children }: { look: GameLook; over: boolean; children: ReactNode }) {
   const language = useLanguage();
   // a typeface without the letters of the language is not used: titles are in the heavy app font then
   const has = fontHasLanguage(look.font, language);
@@ -54,7 +55,7 @@ function LookScope({ look, children }: { look: GameLook; children: ReactNode }) 
       <ThemeContext.Provider value={theme}>
         <FlatGlassProvider>
           <StatusBar style="light" />
-          <LeftToRight>{children}</LeftToRight>
+          <LeftToRight over={over}>{children}</LeftToRight>
         </FlatGlassProvider>
       </ThemeContext.Provider>
     </LookContext.Provider>

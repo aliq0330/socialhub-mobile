@@ -1407,9 +1407,6 @@ export default {
     paintLocked: 'Locked paint: unlock it in Profile > Rewards (level {{level}}, {{coins}} coins).',
     paintLockedLabel: 'Locked paint',
     orientation: {
-      label: 'Screen while racing',
-      landscape: 'Landscape',
-      portrait: 'Portrait',
       toLandscape: 'Race in landscape',
       toPortrait: 'Race in portrait',
     },
@@ -1417,7 +1414,6 @@ export default {
     lapsValue_one: '{{count}} lap',
     lapsValue_other: '{{count}} laps',
     mode: 'Mode',
-    quality: 'Graphics',
     start: 'Solo',
     loading: 'Building the circuit…',
     errorTitle: '3D could not start',
@@ -1425,9 +1421,6 @@ export default {
     retry: 'Try again',
     close: 'Close',
     credits: 'Cars: Meshy models from the owner and mint.gg (CC0). Engine: “Racing car engine sound loops”, OpenGameArt (CC0). Textures and skies: ambientCG, Poly Haven (CC0).',
-    sound: {
-      label: 'Race sounds',
-    },
     camera: {
       label: 'Camera',
       next: 'Change camera: {{name}}',
@@ -1532,6 +1525,7 @@ export default {
       desert_mirage: 'Desert',
     },
     trackRecord: 'Track record',
+    settingsNote: 'Sound, picture, steering, camera',
     moreSettings: 'More settings',
     rivals: {
       title: 'Computer rivals',
@@ -1543,7 +1537,6 @@ export default {
       onTheWay: 'On the way',
     },
     drive: {
-      title: 'Driving settings',
       steering: 'Steering',
       steer_buttons: 'Buttons',
       steer_slide: 'Slide',
@@ -1553,8 +1546,6 @@ export default {
       steerNote_tilt: 'Hold the phone like a wheel and turn it. The brake moves to your left thumb.',
       autoGas: 'Automatic gas',
       autoGasNote: 'The car speeds up by itself and slows down when you brake.',
-      music: 'Music',
-      haptics: 'Vibration',
     },
   },
   talk: {
