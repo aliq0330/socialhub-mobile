@@ -113,8 +113,7 @@ export default {
     title: 'Chat',
   },
   emote: { clap: 'Vỗ tay', laugh: 'Haha', wow: 'Ồ!', sad: 'Buồn', angry: 'Giận', thumb: 'Hay', fire: 'Lửa', gg: 'Trận hay' },
-  menu: { title: 'Bàn', leave: 'Rời bàn', view3d: 'Chuyển sang bàn 3D', view2d: 'Chuyển sang bàn 2D' },
-  table3d: { loading: 'Đang chuẩn bị bàn 3D…', failed: 'Bàn 3D không chạy được trên máy này; đang hiện bàn 2D.' },
+  menu: { title: 'Bàn', leave: 'Rời bàn' },
   score: {
     close: 'Đóng bảng điểm',
     handOf: 'Ván {{no}}/{{of}}',

@@ -6,7 +6,7 @@ checked in headless Chromium only. **Nothing was tested on a phone (`DEVICE_TEST
 
 **Since 2026-12-25 Okey is a game of the shared rooms** like every other card game: room, invitations, quick match, chips, coins, missions and results come from the games module (migration `20270208000000_okey_rooms.sql`), the match runs on the table server (`docs/TABLE-SERVER.md`). The rules engine and the table screens are unchanged. What this page says about the separate server, its lobby and its room manager describes the way old apps still play.
 
-The table is drawn in 3D by default (switch to the flat 2D table from the table menu): `docs/OKEY-3D.md`.
+The table is flat; how it is laid out: `docs/OKEY-TABLE.md` (there was a 3D table until 2026-12-31).
 
 ## What it is
 
@@ -44,12 +44,12 @@ Turn order runs to the right; a player takes the top tile of the previous seat's
 
 ### The table screen (felt grid, işlek)
 
-Places and looks of both pictures, flat and 3D: `docs/OKEY-3D.md`.
+Places and looks: `docs/OKEY-TABLE.md`.
 
 - **Felt grid** (`client/meldGrid.ts`, `components/MeldsView.tsx`): each half of the felt is 13 columns x 13 rows, column k is tile number k. A run starts under its first number; a set of value v starts at v when v <= 7 and ends at v above 7 (this reproduces the reference picture: 5-5-5 at 5..7, 9-9-9 at 7..9, 13-13-13 at 11..13). One meld per row, left half top to bottom, then the right half; in order of the meld id, so the picture is the same on every phone and a meld keeps its row when it grows. Okey sits in the column of the number it stands for.
 - **Pairs strip:** three lanes of 13 rows, one pair per row, filled lane by lane (the reference shows them stacked vertically; the exact fill order of the real game is not known).
 - **İşlek:** on assisted tables only, on my turn, after opening with runs/sets, a tile of my rack that fits a meld on the table gets a red bullseye in its ring (`OkeyTile islek`, `rackModel.islekTiles`). The real okey is never marked, nor the last tile. Selecting a tile makes the melds that can take it glow; tapping one adds it. Unassisted tables show nothing.
-- **Two states of the 101 table (2026-12-31, the owner's pictures):** on another's turn the four name bars; on my turn the clock along the top with what to do (draw, use the taken tile, add n tiles, throw), Seri Aç, Çift Aç, Geri Topla and Taşları İşle at the right, and a larger cloth. Rack, piles and thrown tiles never move: `docs/OKEY-3D.md` section 2a. **On assisted tables only** the button that fits turns golden and the bar counts the tiles that can be added; without the helper there is no Çift Diz, no Seri Diz, no green line under finished groups, no bullseye and no green cell. The classic table is one screen that never changes.
+- **Two states of the 101 table (2026-12-31, the owner's pictures):** on another's turn the four name bars; on my turn the clock along the top with what to do (draw, use the taken tile, add n tiles, throw), Seri Aç, Çift Aç, Geri Topla and Taşları İşle at the right, and a larger cloth. Rack, piles and thrown tiles never move: `docs/OKEY-TABLE.md` section 2a. **On assisted tables only** the button that fits turns golden and the bar counts the tiles that can be added; without the helper there is no Çift Diz, no Seri Diz, no green line under finished groups, no bullseye and no green cell. The classic table is one screen that never changes.
 - **Turn clock:** in 101 the name bar of the seat to move is filled with the time that is left, mine is the bar at the top; in classic it is the ring around the picture (`components/TurnRing.tsx`). Colour from `client/turnColor.ts`: green 100-70 %, yellow 70-35 %, red 35-0 %, blended smoothly at the borders. Only people have a clock.
 - **Where to draw from:** while I still have to draw, the draw pile and the previous player's top discard pulse softly in green (`Blink`).
 - **Seri Diz** also sorts the tiles that belong to no group: by colour, then by number (`sortLoose` in `engine/assist.ts`, 2026-12-31).
@@ -70,7 +70,7 @@ src/features/games/games/okey/
   engine/    pure rules (no React, no network): tiles, melds, solver, classic, e101, game (the only judge), view, assist, bots
   room/      protocol.ts (wire types + strict parser), manager.ts (RoomManager: rooms, seats, timers, bot takeover, persistence hooks)
   client/    session.ts (interface), remote.ts (WebSocket), local.ts (offline vs bots), rackModel.ts, tableLayout.ts, board.ts (what lies on the cells), meldGrid.ts, host.ts, start.ts, config.ts
-  components/  OkeyTile, RackView, TableView, TableCloth, Table3D, useCarry (a tile under the finger), Person (classic), TurnRing, PlusParts (the 101 table: name bars, clock, buttons, growing cloth), MeldsView, ScoreBoard, WaitingRoom, TableSheets, RulesForm
+  components/  OkeyTile, RackView, TableView, TableCloth, OkeyDisplay (fitting room), useCarry (a tile under the finger), Person (classic), TurnRing, PlusParts (the 101 table: name bars, clock, buttons, growing cloth), MeldsView, ScoreBoard, WaitingRoom, TableSheets, RulesForm
   screens/   OkeyLobbyScreen, OkeyTableScreen
   services/  stats.ts (my numbers and history, RPC), totals.ts
 server/okey/ Node + ws process around RoomManager, Supabase Auth check, persistence (src/server.ts, src/persistence.ts)

@@ -4,8 +4,7 @@ export type OkeySound = 'tap' | 'draw' | 'drop' | 'lay' | 'shuffle' | 'turn' | '
 
 export const okeyKit: KitSpec<OkeySound> = {
   id: 'okey',
-  is3d: true,
-  meter: true,
+  is3d: false,
   without: ['speed', 'hints', 'confirm', 'bigText', 'zoom'],
   options: [
     { key: 'countdown', kind: 'toggle', default: true },

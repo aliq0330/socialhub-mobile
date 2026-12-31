@@ -5,7 +5,6 @@ import { useT } from '@/core/i18n';
 import { ActionMenu, Button, Text, type MenuAction } from '@/shared/components';
 
 import type { TableHand, TableState } from '../client/table.ts';
-import { useTableView } from '../client/tableViewPref.ts';
 import type { Seat } from '../engine/types.ts';
 import { TABLE_ART } from './art.ts';
 import { errorText } from './labels.ts';
@@ -44,12 +43,7 @@ function Table({ state, hand, settled, refused, pause, onNext, onBack, onLeave, 
   const [assist, setAssist] = useState(false);
   const [seat, setSeat] = useState<Seat | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const mode = useTableView((s) => s.mode);
-  const setMode = useTableView((s) => s.setMode);
   const now = useNow(pause !== null, 500);
-
-  // the 2D/3D choice saved on this phone
-  useEffect(() => { void useTableView.getState().load(); }, []);
 
   useEffect(() => {
     if (!refused) return undefined;
@@ -61,9 +55,6 @@ function Table({ state, hand, settled, refused, pause, onNext, onBack, onLeave, 
   if (!settled) return <View style={[styles.fill, { backgroundColor: TABLE_ART.bgB }]} />;
 
   const actions: MenuAction[] = [
-    mode === '3d'
-      ? { key: 'view', label: t('okey.menu.view2d'), icon: 'grid-outline', onPress: () => setMode('2d') }
-      : { key: 'view', label: t('okey.menu.view3d'), icon: 'cube-outline', onPress: () => setMode('3d') },
     ...(state.view.config.assisted && !state.watching ? [{ key: 'assist', label: t('okey.assist.more'), icon: 'bulb-outline' as const, onPress: () => { setTimeout(() => setAssist(true), 50); } }] : []),
     { key: 'settings', label: t('arcade.kit.settings'), icon: 'settings-outline', onPress: () => { /* iOS: the menu must be gone first */ setTimeout(onSettings, 50); } },
     { key: 'leave', label: t('okey.menu.leave'), icon: 'exit-outline', danger: true, onPress: onLeave },

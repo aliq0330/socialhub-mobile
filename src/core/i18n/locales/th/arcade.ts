@@ -627,7 +627,6 @@ export default {
   trivia: { options: { bulbs: 'หลอดไฟนับเวลา' } },
   word_chain: { options: { history: 'คำก่อนหน้าใต้กระดาน' } },
   okey: {
-    options: { table: 'โต๊ะ', table_3d: '3 มิติ', table_2d: 'แบน' },
     room: {
       mode: 'เกม', mode_classic: 'Okey คลาสสิก', mode_e101: 'Okey 101',
       sides: 'ผู้เล่น', sides_single: 'ต่างคนต่างเล่น', sides_pairs: 'เป็นคู่',

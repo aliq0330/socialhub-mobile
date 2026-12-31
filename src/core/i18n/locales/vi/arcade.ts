@@ -627,7 +627,6 @@ export default {
   trivia: { options: { bulbs: 'Bóng đèn đếm thời gian' } },
   word_chain: { options: { history: 'Các từ trước ở dưới bảng' } },
   okey: {
-    options: { table: 'Bàn', table_3d: '3D', table_2d: 'Phẳng' },
     room: {
       mode: 'Trò chơi', mode_classic: 'Okey cổ điển', mode_e101: 'Okey 101',
       sides: 'Người chơi', sides_single: 'Đơn', sides_pairs: 'Theo cặp',

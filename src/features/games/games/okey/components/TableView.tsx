@@ -23,12 +23,7 @@ import { Person } from './Person.tsx';
 import { GrowingCloth, NameBar, NameBubble, PointsBalloon, RuleChip, TileKey, TurnBar } from './PlusParts.tsx';
 import { RackView } from './RackView.tsx';
 import { ScoreBoard } from './ScoreBoard.tsx';
-import { Rack3DTouch } from './Rack3DTouch.tsx';
-import { Table3D } from './Table3D.tsx';
 import { TableCloth } from './TableCloth.tsx';
-import { useTableView } from '../client/tableViewPref.ts';
-import { INTRO_FADE_MS } from '../render3d/intro.ts';
-import type { SceneFrame, SceneHits, SceneModel } from '../render3d/scene.ts';
 import { useNow } from './useNow.ts';
 
 interface Props {
@@ -57,7 +52,7 @@ function Pop({ tileKey, children }: { tileKey: number | string; children: React.
 interface Confirm { title: string; body: string; go: string; run: () => void }
 
 /**
- * The landscape Okey table, flat or in 3D under the same people, words and buttons (`client/tableLayout.ts`). Classic never moves: when the
+ * The landscape Okey table, laid out by `client/tableLayout.ts`. Classic never moves: when the
  * turn changes only light and colour change. In 101 the name bars make room on my turn for the clock, the four buttons and a larger cloth;
  * the rack, the piles and the thrown tiles stay where they are.
  */
@@ -75,39 +70,9 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   const clockOn = state.turnEndsAt > 0;
   const now = useNow(true, clockOn ? 250 : 1000);
 
-  // 3D table (default) or the flat one; a phone that cannot draw it falls back to 2D for this table
-  const mode = useTableView((s) => s.mode);
-  // the 2D -> 3D switch animation (render3d/intro.ts): the flat table stays on top of the 3D picture until that is drawn, then fades out
-  const intro = useTableView((s) => s.intro);
-  const [flatGoneFor, setFlatGoneFor] = useState(0);
-  const [flatFade, setFlatFade] = useState<{ intro: number; value: Animated.Value } | null>(null);
-  const [failed3d, setFailed3d] = useState(false);
-  const use3d = mode === '3d' && !failed3d;
   const mine = !watching && view.turn === view.seat && view.status === 'playing';
   const { left, right, top, bottom } = insets;
-  const L = useMemo(() => tableLayout(width, height, { left, right, top, bottom }, { mode: rules, assisted, watching, turn: mine, grow: !use3d }), [width, height, left, right, top, bottom, rules, assisted, watching, mine, use3d]);
-  const [hits, setHits] = useState<SceneHits | null>(null);
-  const [dragging, setDragging] = useState<TileId | null>(null);
-  const frame: SceneFrame = useMemo(() => ({
-    width, height, bandTop: 4, bandBottom: L.rack.y, bandSide: L.people[0].x + L.people[0].r + 8, rack: L.rack,
-    board: L.grid ? { cloth: L.cloth, grid: L.grid, discard: L.discard, indicator: L.indicator, pile: L.pile } : null,
-  }), [width, height, L]);
-  const model: SceneModel = useMemo(() => {
-    const acting3d = !state.watching && view.turn === view.seat && view.status === 'playing' && view.phase === 'act';
-    const canAdd3d = acting3d && selected !== null && view.opened[view.seat] === true && view.openedByPairs[view.seat] !== true && view.config.mode === 'e101';
-    return {
-      view, rack, selected, hidden: dragging,
-      islek: acting3d ? islekTiles(view) : undefined,
-      aims: canAdd3d && view.config.assisted && selected !== null ? addPlans(view, selected) : [],
-    };
-  }, [view, rack, selected, dragging, state.watching]);
-  const fail3d = useMemo(() => () => {
-    useTableView.getState().endIntro();
-    setFailed3d(true);
-    setBanner(t('okey.table3d.failed'));
-    setTimeout(() => setBanner(null), 4000);
-  }, [t]);
-
+  const L = useMemo(() => tableLayout(width, height, { left, right, top, bottom }, { mode: rules, assisted, watching, turn: mine }), [width, height, left, right, top, bottom, rules, assisted, watching, mine]);
   // A tile that left the hand (thrown, laid down) cannot stay selected.
   useEffect(() => { if (selected !== null && !view.hand.includes(selected)) setSelected(null); }, [view, selected]);
 
@@ -159,13 +124,6 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
     session.move({ t: 'discard', tile: id });
   };
   const say = (text: string) => { setBanner(text); setTimeout(() => setBanner((b) => (b === text ? null : b)), 3200); };
-  const startIntro = () => {
-    setHits(null);
-    const value = new Animated.Value(1);
-    setFlatFade({ intro, value });
-    Animated.timing(value, { toValue: 0, duration: INTRO_FADE_MS, useNativeDriver: true }).start(() => setFlatGoneFor(intro));
-  };
-  const showFlatFade = use3d && intro !== 0 && flatGoneFor !== intro;
   // ---- 101 actions ----
   const attemptSeries = () => {
     if (!acting || !open || byPairs) return;
@@ -221,16 +179,10 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
     { key: 'fold', text: t(view.config.fold ? 'okey.badge.fold' : 'okey.badge.nofold') },
     { key: 'hand', text: t('okey.badge.hand', { no: view.handNo, total: view.config.hands }) },
   ];
-  const shownRack = hits === null || !use3d ? null : hits;
   const ready = !watching && assisted ? readyGroups(rack, view.okey) : [];
-  // in the 3D picture the words lie under what they name, wherever the camera shows it
-  const under = (r: Rect, label: Rect, y: number): Rect => ({ ...label, x: r.x + r.w / 2 - label.w / 2, y });
-  const wordsAt = hits ? hits.indicator.y + hits.indicator.h + 6 : 0;
-  const named = use3d && hits && L.indicatorLabel && L.pileLabel ? { indicator: under(hits.indicator, L.indicatorLabel, wordsAt), pile: under(hits.pile, L.pileLabel, wordsAt) } : { indicator: L.indicatorLabel, pile: L.pileLabel };
-  const spots = use3d && hits ? { pile: hits.pile, discard: hits.discards } : { pile: L.pile, discard: L.discard };
-
-  // the flat table: shown in 2D mode, and once more, untouchable, while it fades out over the 3D picture after a switch
-  const flatBoard = () => (<>
+  return (
+    <View style={StyleSheet.absoluteFill}>
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: TABLE_ART.bgB }]} />
       <TableCloth layout={L} />
       {L.grid ? <GrowingCloth melds={view.melds} grid={L.grid} aims={aims} /> : null}
       {([0, 1, 2, 3] as Rel[]).map((rel) => <Discards key={rel} pile={view.discards[seatOf(rel)] ?? []} rel={rel} rect={L.discard[rel]} fan={is101 ? 1 : 3} okey={view.okey} />)}
@@ -243,45 +195,22 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
           <View key={i} style={{ position: 'absolute', left: (all - 1 - i) * 1.5, top: (all - 1 - i) * 2.5 }}><TileBack box={L.pile} /></View>
         ))}
       </View>
-  </>);
-  const flatRack = () => (
-      <View style={abs(L.rack)}>
-        <RackView rack={rack} okey={view.okey} metrics={L.metrics} below={height - L.rack.y - L.rack.h} selected={selected} islek={islek} canThrow={acting}
-          throwAt={{ x: L.discard[0].x + L.discard[0].w / 2 - L.rack.x - L.metrics.tileW / 2, y: L.discard[0].y + L.discard[0].h / 2 - L.rack.y - L.metrics.tileH / 2 }}
-          onSelect={setSelected} onRack={(next) => session.setRack(next)} onThrow={throwTile} onBlocked={() => undefined} />
-      </View>
-  );
-
-  return (
-    <View style={StyleSheet.absoluteFill}>
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: TABLE_ART.bgB }]} />
-      {use3d ? (
-        <Table3D model={model} frame={frame} onHits={setHits} onFailed={fail3d}
-          intro={intro !== 0} onIntroStart={startIntro} onIntroEnd={() => useTableView.getState().endIntro()} />
-      ) : null}
-      {showFlatFade ? (
-        <Animated.View style={[StyleSheet.absoluteFill, { opacity: flatFade?.intro === intro ? flatFade.value : 1 }]} pointerEvents="none">
-          {flatBoard()}
-          {flatRack()}
-        </Animated.View>
-      ) : null}
-      {!use3d ? flatBoard() : null}
 
       {/* words under the tiles beside the cloth */}
-      {named.indicator ? <Label rect={named.indicator} text={t('okey.table.indicator')} /> : null}
-      {named.pile ? <Label rect={named.pile} text={t('okey.table.deck')} /> : null}
+      {L.indicatorLabel ? <Label rect={L.indicatorLabel} text={t('okey.table.indicator')} /> : null}
+      {L.pileLabel ? <Label rect={L.pileLabel} text={t('okey.table.deck')} /> : null}
 
       {/* the pile and the tile I may take */}
-      <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.pile', { count: view.pileCount })} disabled={!drawing} onPress={() => draw('pile')} hitSlop={4} style={[abs(spots.pile), styles.centre]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.pile', { count: view.pileCount })} disabled={!drawing} onPress={() => draw('pile')} hitSlop={4} style={[abs(L.pile), styles.centre]}>
         {drawing ? <Blink /> : null}
         <View style={[styles.pileCount, is101 && styles.pileCountLow]}><Text variant="caption" maxFontSizeMultiplier={1} style={styles.pileText}>{view.pileCount}</Text></View>
       </Pressable>
       {drawing && ground !== null ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.ground')} onPress={() => draw('discard')} hitSlop={6} style={abs(spots.discard[3])}><Blink /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.ground')} onPress={() => draw('discard')} hitSlop={6} style={abs(L.discard[3])}><Blink /></Pressable>
       ) : null}
 
       {/* where I throw: drag a tile up, or choose one and tap here */}
-      {watching || (use3d && !is101 && hits === null) ? null : <DropPlace rect={is101 || !use3d ? L.drop : grow(spots.discard[0], 7)} on={acting} chosen={acting && selected !== null} empty={(view.discards[me]?.length ?? 0) === 0} label={is101 ? null : t('okey.table.throwHere')}
+      {watching ? null : <DropPlace rect={L.drop} on={acting} chosen={acting && selected !== null} empty={(view.discards[me]?.length ?? 0) === 0} label={is101 ? null : t('okey.table.throwHere')}
         action={t('okey.action.throw')} onPress={() => { if (selected !== null) throwTile(selected); }} />}
 
       {/* everybody at the table; in 101 their bars make room for my turn */}
@@ -361,20 +290,13 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
       )}
 
       {/* the rack last: a tile under the finger goes over everything */}
-      {use3d ? (shownRack && !showFlatFade ? (
-        <>
-          {ready.map((g) => <ReadyLine key={g.slot} from={shownRack.slots[g.slot]} to={shownRack.slots[g.slot + g.len - 1]} />)}
-          <Rack3DTouch slots={shownRack.slots} rackBox={shownRack.rackBox} rack={rack} okey={view.okey} selected={selected} islek={islek} canThrow={acting}
-            throwAt={{ x: spots.discard[0].x + spots.discard[0].w / 2, y: spots.discard[0].y + spots.discard[0].h / 2 }}
-            onSelect={setSelected} onRack={(next) => session.setRack(next)} onThrow={throwTile} onBlocked={() => undefined} onDrag={setDragging} onDrop={(id) => setDragging((d) => (d === id ? null : d))} />
-        </>
-      ) : null) : (
-        <>
-          {flatRack()}
-          {ready.map((g) => <ReadyLine key={g.slot} {...flatEnds(L, g.slot, g.len)} />)}
-        </>
-      )}
-      {canAdd && L.grid && !showFlatFade ? <MeldTargets melds={view.melds} grid={L.grid} aims={aims} onAdd={addTo} /> : null}
+      <View style={abs(L.rack)}>
+        <RackView rack={rack} okey={view.okey} metrics={L.metrics} below={height - L.rack.y - L.rack.h} selected={selected} islek={islek} canThrow={acting}
+          throwAt={{ x: L.discard[0].x + L.discard[0].w / 2 - L.rack.x - L.metrics.tileW / 2, y: L.discard[0].y + L.discard[0].h / 2 - L.rack.y - L.metrics.tileH / 2 }}
+          onSelect={setSelected} onRack={(next) => session.setRack(next)} onThrow={throwTile} onBlocked={() => undefined} />
+      </View>
+      {ready.map((g) => <ReadyLine key={g.slot} {...readyEnds(L, g.slot, g.len)} />)}
+      {canAdd && L.grid ? <MeldTargets melds={view.melds} grid={L.grid} aims={aims} onAdd={addTo} /> : null}
 
       {!state.connected ? <View pointerEvents="none" style={[styles.offline, { left: L.menu.x + L.menu.w - 12, top: L.menu.y + L.menu.h - 12 }]}><Icon name="cloud-offline-outline" size={13} color={TABLE_ART.hurry} /></View> : null}
 
@@ -392,8 +314,6 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
     </View>
   );
 }
-
-const grow = (r: Rect, by: number): Rect => ({ x: r.x - by, y: r.y - by, w: r.w + by * 2, h: r.h + by * 2 });
 
 /** What a seat has thrown: the newest tile, in classic with the two before it peeping out from under it. */
 function Discards({ pile, rel, rect, fan, okey }: { pile: readonly TileId[]; rel: Rel; rect: Rect; fan: number; okey: TableState['view']['okey'] }) {
@@ -448,11 +368,10 @@ function Key({ rect, icon, label, off, go, onPress }: { rect: Rect; icon: IconNa
 }
 
 /** The green line under a finished set or run on the rack (tables with the helper). */
-function ReadyLine({ from, to }: { from?: Rect; to?: Rect }) {
-  if (!from || !to) return null;
+function ReadyLine({ from, to }: { from: Rect; to: Rect }) {
   return <View pointerEvents="none" style={[styles.ready, { left: from.x + 3, width: to.x + to.w - from.x - 6, top: from.y + from.h }]} />;
 }
-function flatEnds(L: TableLayout, slot: number, len: number): { from: Rect; to: Rect } {
+function readyEnds(L: TableLayout, slot: number, len: number): { from: Rect; to: Rect } {
   const place = (i: number): Rect => { const p = slotSpot(L.metrics, i); return { x: L.rack.x + p.x, y: L.rack.y + p.y, w: L.metrics.tileW, h: L.metrics.tileH + 3 }; };
   return { from: place(slot), to: place(slot + len - 1) };
 }

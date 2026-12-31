@@ -113,8 +113,7 @@ export default {
     title: 'แชท',
   },
   emote: { clap: 'ปรบมือ', laugh: 'ฮ่าๆ', wow: 'ว้าว!', sad: 'เศร้า', angry: 'โกรธ', thumb: 'เยี่ยม', fire: 'ไฟ', gg: 'เล่นดีมาก' },
-  menu: { title: 'โต๊ะ', leave: 'ออกจากโต๊ะ', view3d: 'เปลี่ยนเป็นโต๊ะ 3D', view2d: 'เปลี่ยนเป็นโต๊ะ 2D' },
-  table3d: { loading: 'กำลังเตรียมโต๊ะ 3D…', failed: 'โต๊ะ 3D เปิดบนเครื่องนี้ไม่ได้ แสดงโต๊ะ 2D แทน' },
+  menu: { title: 'โต๊ะ', leave: 'ออกจากโต๊ะ' },
   score: {
     close: 'ปิดตารางคะแนน',
     handOf: 'มือที่ {{no}} จาก {{of}}',

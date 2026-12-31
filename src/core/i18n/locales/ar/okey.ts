@@ -113,8 +113,7 @@ export default {
     title: 'محادثة',
   },
   emote: { clap: 'تصفيق', laugh: 'هاها', wow: 'واو!', sad: 'حزين', angry: 'غاضب', thumb: 'جميل', fire: 'نار', gg: 'لعبة جيدة' },
-  menu: { title: 'الطاولة', leave: 'مغادرة الطاولة', view3d: 'التبديل إلى طاولة 3D', view2d: 'التبديل إلى طاولة 2D' },
-  table3d: { loading: 'جارٍ تجهيز طاولة 3D…', failed: 'تعذّر تشغيل الطاولة 3D على هذا الجهاز؛ نعرض 2D.' },
+  menu: { title: 'الطاولة', leave: 'مغادرة الطاولة' },
   score: {
     close: 'إغلاق لوحة النتائج',
     handOf: 'اليد {{no}} من {{of}}',

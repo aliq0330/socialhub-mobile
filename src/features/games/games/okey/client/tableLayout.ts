@@ -59,7 +59,7 @@ export interface TableLayout {
   grid: GridPlan | null;
 }
 
-export interface LayoutOptions { mode?: Mode; assisted?: boolean; watching?: boolean; /** 101: it is my turn. */ turn?: boolean; /** 101: the cloth grows on my turn (the flat table; the 3D one keeps its size). */ grow?: boolean }
+export interface LayoutOptions { mode?: Mode; assisted?: boolean; watching?: boolean; /** 101: it is my turn. */ turn?: boolean }
 
 const R = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
@@ -69,8 +69,7 @@ const downHalf = (v: number): number => Math.floor(v * 2) / 2;
 const box = (cx: number, cy: number, w: number, h: number): Rect => R(half(cx - w / 2), half(cy - h / 2), half(w), half(h));
 
 /**
- * All positions of the landscape table for a screen size and safe-area insets. Pure, so it is tested for several phones, and shared by
- * the flat and the 3D table: the 3D scene of a 101 table puts its tiles exactly under these rectangles.
+ * All positions of the landscape table for a screen size and safe-area insets. Pure, so it is tested for several phones.
  *
  * 101 is laid out like the table the owner knows (`layout101`), classic is a round of four pictures around the pile.
  */
@@ -153,7 +152,7 @@ export function tableLayout(width: number, height: number, insets: Insets, optio
  * and down to the rack (its right edge and the top of the pair fields stay where they are). The rack, the piles and the thrown tiles never move.
  */
 function layout101(width: number, height: number, insets: Insets, options: LayoutOptions): TableLayout {
-  const { assisted = true, watching = false, turn: asked = false, grow = true } = options;
+  const { assisted = true, watching = false, turn: asked = false } = options;
   const turn = asked && !watching;
   // clear of the brass line around the cloth on a phone without a notch
   const left = Math.max(insets.left + 5, 14);
@@ -195,7 +194,7 @@ function layout101(width: number, height: number, insets: Insets, options: Layou
   const pairs0 = half(right - actW - gap - spare * 0.7 - cellW * PAIR_LANES * 2);
   const midX = half(pairs0 - gap - midW);
   const halves1 = midX - gap;
-  if (!(turn && grow)) {
+  if (!turn) {
     const low = downHalf(Math.min(cellH, (myBarY - 4 - y0) / GRID_ROWS));
     cellW = Math.max(downHalf(cellW * 0.8), downHalf((cellW * low) / cellH));
     cellH = low;

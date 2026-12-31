@@ -113,8 +113,7 @@ export default {
     title: 'चैट',
   },
   emote: { clap: 'ताली', laugh: 'हाहा', wow: 'वाह!', sad: 'उदास', angry: 'ग़ुस्सा', thumb: 'बढ़िया', fire: 'आग', gg: 'अच्छा खेले' },
-  menu: { title: 'टेबल', leave: 'टेबल छोड़ें', view3d: '3D टेबल पर जाएँ', view2d: '2D टेबल पर जाएँ' },
-  table3d: { loading: '3D टेबल तैयार हो रही है…', failed: 'इस डिवाइस पर 3D टेबल नहीं चली; 2D टेबल दिख रही है।' },
+  menu: { title: 'टेबल', leave: 'टेबल छोड़ें' },
   score: {
     close: 'स्कोरबोर्ड बंद करें',
     handOf: '{{of}} में से हाथ {{no}}',

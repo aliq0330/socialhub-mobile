@@ -627,7 +627,6 @@ export default {
   trivia: { options: { bulbs: 'Bombillas que cuentan el tiempo' } },
   word_chain: { options: { history: 'Palabras anteriores bajo la pizarra' } },
   okey: {
-    options: { table: 'Mesa', table_3d: 'En 3D', table_2d: 'Plana' },
     room: {
       mode: 'Juego', mode_classic: 'Okey clásico', mode_e101: '101 okey',
       sides: 'Jugadores', sides_single: 'Cada uno por su cuenta', sides_pairs: 'Por parejas',
