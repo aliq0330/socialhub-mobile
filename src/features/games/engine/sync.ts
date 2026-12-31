@@ -44,6 +44,8 @@ export function pollInterval(snapshot: RoomSnapshot | null, realtimeConnected: b
   if (status === 'cancelled' || status === 'expired') return null;
   if (status === 'completed') return realtimeConnected ? 30000 : 10000;
   if (status === 'in_progress') return realtimeConnected ? 8000 : 2500;
+  // The hall of a quick match takes out whoever is not seen for twenty seconds, and its clock goes on with every look.
+  if (snapshot.lobby.hall) return 5000;
   // Lobby: also our heartbeat (game_state marks us as present), so other players see us online.
   return realtimeConnected ? 15000 : 4000;
 }

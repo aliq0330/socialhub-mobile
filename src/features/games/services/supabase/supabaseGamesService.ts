@@ -22,6 +22,7 @@ import type { RaceGame } from '../../games/raceJudge.ts';
 import { sendRun } from '../sendRun.ts';
 import { TableLink } from '../../table/link.ts';
 import { NO_CREWS, crewCall, mapCrewLine, mapCrewState, type CrewAction, type CrewEmote, type CrewLine, type CrewState } from '../../engine/crews.ts';
+import type { HallChoice } from '../../engine/types.ts';
 import { mapGameError } from '../errors.ts';
 import type { GamesService, RealtimeStatus, RoomHandlers } from '../gamesService.ts';
 
@@ -147,6 +148,9 @@ export class SupabaseGamesService implements GamesService {
   }
   start(roomId: string) {
     return this.rpc('game_start', { room: roomId }, String);
+  }
+  hallVote(roomId: string, choice: HallChoice) {
+    return this.done('game_hall_vote', { room: roomId, choice });
   }
   rematch(roomId: string) {
     return this.done('game_rematch', { room: roomId });

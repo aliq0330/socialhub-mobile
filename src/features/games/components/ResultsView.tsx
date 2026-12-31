@@ -15,6 +15,7 @@ import { useGameReward } from '../hooks/gameQueries';
 import { formatClock } from '../engine/sync';
 import type { RoomSnapshot } from '../engine/types';
 import { headline } from '../engine/headline';
+import { isQuickHall } from '../engine/lifecycle';
 import { gameName, headlineText, personName } from '../labels';
 import { gamesService } from '../services';
 
@@ -40,7 +41,8 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
   const byId = new Map((session?.players ?? []).map((p) => [p.id, p]));
   const results = [...snapshot.results].sort((a, b) => a.rank - b.rank);
   const mine = results.find((r) => r.userId === me);
-  const isHost = me === room.hostId;
+  // after a quick match anybody may ask for another one
+  const isHost = me === room.hostId || isQuickHall(snapshot);
   /** Opened from a venue or a chat: that is where one goes back to. */
   const away = venueOf(room.venueRoomId) !== null || chatBelow() !== null;
   const back = () => leaveGame(room.venueRoomId);
@@ -100,7 +102,7 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
         {away
           ? <Button label={t(leaveLabel(room.venueRoomId))} variant="secondary" flex onPress={back} />
-          : <Button label={t('games.results.toLobby')} variant="secondary" flex onPress={isHost ? toLobby : back} />}
+          : <Button label={t(isQuickHall(snapshot) ? 'games.lobby.leaveShort' : 'games.results.toLobby')} variant="secondary" flex onPress={isHost && !isQuickHall(snapshot) ? toLobby : back} />}
         <Button label={t('games.results.playAgain')} flex disabled={!isHost} loading={busy} onPress={() => void again()} />
       </View>
     </View>

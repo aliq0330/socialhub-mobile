@@ -2,7 +2,7 @@ import type { ServiceResult } from '../../../shared/utils/result.ts';
 import type { Page } from '../../../shared/paging/pages.ts';
 import type { BondGain, TogetherMatch, TogetherSummary } from '../engine/bond.ts';
 import type {
-  ActResult, CatalogEntry, ChatInvite, FriendPlaying, GameAction, GameReward, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
+  ActResult, CatalogEntry, ChatInvite, FriendPlaying, GameAction, GameReward, HallChoice, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
   LeaderboardScope, QueueEntry, RoomGift, RoomMessage, RoomTalk, RoomSnapshot, Visibility,
 } from '../engine/types.ts';
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
@@ -57,6 +57,8 @@ export interface GamesService {
   kick(roomId: string, userId: string): Promise<ServiceResult<true>>;
   updateRoom(roomId: string, patch: { name?: string; visibility?: Visibility; maxPlayers?: number; settings?: Record<string, string | number>; allowSpectators?: boolean }): Promise<ServiceResult<true>>;
   start(roomId: string): Promise<ServiceResult<string>>;
+  /** My answer to how the hall begins (docs/GAME-HALLS.md). */
+  hallVote(roomId: string, choice: HallChoice): Promise<ServiceResult<true>>;
   rematch(roomId: string): Promise<ServiceResult<true>>;
   /** The host hands the room to another joined player (lobby or results; server: game_transfer_host). */
   transferHost(roomId: string, userId: string): Promise<ServiceResult<true>>;

@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
@@ -43,6 +43,7 @@ const createStyles = (t: Theme) => ({
   toast: { maxWidth: '100%' as const, paddingHorizontal: 14, paddingVertical: 6, borderRadius: t.radius.pill, backgroundColor: t.colors.hud },
   toastText: { color: t.colors.onHud },
   stick: { position: 'absolute' as const },
+  ask: { position: 'absolute' as const, zIndex: 5 },
   tag: { position: 'absolute' as const, left: 0, top: 0, width: 170, height: 130, marginLeft: -85, marginTop: -130, alignItems: 'center' as const, justifyContent: 'flex-end' as const, gap: 4 },
   name: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, maxWidth: 120, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 7, backgroundColor: withAlpha(t.colors.background, 0.7) },
   nameText: { fontSize: 12, lineHeight: 16, flexShrink: 1 },
@@ -59,6 +60,10 @@ interface Props {
   hall: LobbyHall;
   snapshot: RoomSnapshot;
   me: string | null;
+  /** A quick match: nobody owns the room. */
+  quick: boolean;
+  /** Its clock, or the question how to begin. */
+  board: ReactNode;
   /** Who or what everybody waits for. */
   line: string;
   error?: string | null;
@@ -99,7 +104,7 @@ export function LobbyHallView(props: Props) {
   return ready ? <Hall {...props} /> : <View style={styles.root} />;
 }
 
-function Hall({ hall, snapshot, me, line, error, connection, action, said, onLeave, onList, onInvite, onPeople, onPerson }: Props) {
+function Hall({ hall, snapshot, me, quick, board, line, error, connection, action, said, onLeave, onList, onInvite, onPeople, onPerson }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -123,7 +128,7 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
   const mine = players.some((p) => p.userId === me) ? me : null;
   const place = hudLayout(win.width, win.height, insets);
   const guests = players.map((p, i): LobbyGuest => ({
-    id: p.userId, color: hall.colors[i % hall.colors.length]!, ready: p.isReady || p.userId === room.hostId, away: !p.online && p.userId !== me,
+    id: p.userId, color: hall.colors[i % hall.colors.length]!, ready: p.isReady || (!quick && p.userId === room.hostId), away: !p.online && p.userId !== me,
     avatar: looks[i]!.data?.config ?? (looks[i]!.isLoading ? null : crewCreatorConfig(i)),
   }));
   const allReady = guests.length >= room.minPlayers && guests.every((g) => g.ready && !g.away);
@@ -302,7 +307,8 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
   }, [w, mine]);
 
   const readyCount = guests.filter((g) => g.ready && !g.away).length;
-  const code = room.code;
+  const asking = snapshot.lobby.hall?.phase === 'vote';
+  const code = quick ? null : room.code;
   const items: HudAction[] = [
     { key: 'invite', icon: 'person-add', label: t('games.lobby.invite'), onPress: onInvite },
     { key: 'list', icon: 'list', label: t('games.hall.list'), onPress: onList },
@@ -327,10 +333,10 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
         <RoomFeed
           layout={place} typing={writer.writing} onPress={openChat}
           lines={chatting ? [] : (chat.data ?? []).slice(-5).map((m) => ({ id: String(m.id), name: m.mine ? t('games.results.you') : m.user ? personName(m.user) : nameOf(m.userId), body: m.body, color: guests.find((g) => g.id === m.userId && !m.mine)?.color }))}
-          before={<StageNotice error={error ?? null} connection={connection} watching={!mine} />}
-          after={
+          before={<><StageNotice error={error ?? null} connection={connection} watching={!mine} />{asking ? null : board}</>}
+          after={asking ? null :
             <View style={{ gap: 6 }} pointerEvents="none">
-              {toast || news ? <View style={styles.toast}><Text variant="caption" accessibilityLiveRegion="polite" style={styles.toastText}>{toast ?? line}</Text></View> : null}
+              {toast || (news && line) ? <View style={styles.toast}><Text variant="caption" accessibilityLiveRegion="polite" style={styles.toastText}>{toast ?? line}</Text></View> : null}
               {hint && !toast ? <View style={styles.toast}><Text variant="caption" style={styles.toastText}>{t('multiplayer.worldScreen.cameraHint')}</Text></View> : null}
             </View>
           }
@@ -338,6 +344,7 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
       )}
       {mine && !chatting && !writer.writing ? <View style={[styles.stick, place.stick]} pointerEvents="box-none"><Joystick onChange={(x, y) => { w.stick.x = x; w.stick.z = y; }} /></View> : null}
       {chatting ? null : <RoomBottom layout={place} writer={writer} unread={unread} onChat={openChat} covered={wheel.open} steps={action ? [{ ...action, key: 'ready', main: true, soft: !action.main }] : []} />}
+      {asking && !writer.writing ? <View pointerEvents="box-none" style={[styles.ask, { top: place.feed.top, left: insets.left + 12, right: insets.right + 12 }]}>{board}</View> : null}
       <EmoteWheel wheel={wheel} geometry={place.wheel} />
       <RoomPeople
         open={panel === 'people'} layout={place} onClose={closePanel} title={t('common.shared.people')} count={`${readyCount}/${guests.length}`}
@@ -346,7 +353,7 @@ function Hall({ hall, snapshot, me, line, error, connection, action, said, onLea
       />
       <RoomMenu open={panel === 'menu'} layout={place} items={items} onClose={closePanel} />
       <RoomTop
-        layout={place} beside={beside} title={room.name} onLeave={onLeave} open={panel}
+        layout={place} beside={beside} title={quick ? t('games.match.title') : room.name} onLeave={onLeave} open={panel}
         onPeople={() => setPanel((p) => (p === 'people' ? 'none' : 'people'))} onMenu={() => setPanel((p) => (p === 'menu' ? 'none' : 'menu'))}
         info={code ? `${t('games.lobby.code')}: ${code}` : t('games.hall.people', { count: players.length, max: room.maxPlayers })}
         copy={code ? { label: t('games.lobby.copyCode'), onPress: () => { void Clipboard.setStringAsync(code).then(() => setToast(t('games.lobby.copied'))); } } : undefined}

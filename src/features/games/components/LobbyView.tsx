@@ -12,7 +12,7 @@ import { confirmAction } from '@/shared/utils/dialog';
 
 import { StakeBanner, useShortOfChips } from '../chips/StakeBanner';
 import { GAME_MANIFESTS, sanitizeSettings, shownSettings } from '../engine/catalog';
-import { lobbyState } from '../engine/lifecycle';
+import { isQuickHall, lobbyState } from '../engine/lifecycle';
 import type { Participant, RoomSnapshot } from '../engine/types';
 import { autoStartTexts, gameName, gameTexts, personName, settingLabel, settingNote, settingValueLabel } from '../labels';
 import { LobbyHallView } from '../kit/lobby/LobbyHallView';
@@ -22,6 +22,7 @@ import { useCountdown } from '../hooks/useGameRoom';
 import { gamesService } from '../services';
 
 import { ConnectionBadge } from './ConnectionBadge';
+import { HallBoard } from './HallBoard';
 import { InvitePanel } from './InvitePanel';
 import { ShopEntry } from '../shop/ShopEntry';
 import { PlayerList } from './PlayerList';
@@ -55,12 +56,13 @@ type GamePart<P> = ComponentType<P> | undefined;
  * Waiting room: code, people, ready state, host controls (start, kick, hand over, settings), invitations, and the game's own part
  * (racing: car and paint). A quick-match room of a race game counts down to its own start (server: game_rooms.auto_start_at).
  */
-export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra, hall, PlayerTag, error, connection }: {
+export function LobbyView({ snapshot, me, run, busy, onLeave, refresh, offset = 0, Extra, hall, PlayerTag, error, connection }: {
   snapshot: RoomSnapshot;
   me: string | null;
   run: Run;
   busy: boolean;
   onLeave: () => void;
+  refresh: () => void;
   /** Device clock minus server clock (ms), for the quick-match countdown. */
   offset?: number;
   Extra?: GamePart<{ snapshot: RoomSnapshot; me: string | null }>;
@@ -78,6 +80,9 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
   const [seatMenu, setSeatMenu] = useState<Participant | null>(null);
   const { room } = snapshot;
   const lobby = lobbyState(snapshot, me);
+  // a quick match belongs to nobody: no owner's sign, no owner's buttons
+  const quick = isQuickHall(snapshot);
+  const hostId = quick ? null : room.hostId;
   const short = useShortOfChips(snapshot);
   const [copied, setCopied] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
@@ -90,7 +95,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
   const [showHow, setShowHow] = useState(false);
   const [reporting, setReporting] = useState(false);
   const { live } = useModerationUser();
-  const canReport = useIsModuleAvailable('moderation') && live && room.hostId !== me;
+  const canReport = useIsModuleAvailable('moderation') && live && !quick && room.hostId !== me;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Record<string, string | number>>(() => sanitizeSettings(room.gameId, room.settings));
   const [saved, setSaved] = useState(false);
@@ -141,6 +146,8 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
     ? autoStartTexts(room.gameId).quick(Math.ceil(quickLeft / 1000))
     : autoStart
     ? autoStartTexts(room.gameId).lobby(seatsLeft)
+    : quick
+    ? (lobby.notReady.length > 0 ? t('games.lobby.waitingForReady', { count: lobby.notReady.length }) : snapshot.lobby.hall?.phase === 'alone' ? '' : t('games.quickHall.nobodyStarts'))
     : lobby.missingPlayers > 0
     ? t('games.lobby.waitingForPlayers', { count: lobby.missingPlayers })
     : lobby.notReady.length > 0
@@ -165,7 +172,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
   const texts = gameTexts(room.gameId);
   const seatState = (p: Participant): { label: string; ok: boolean } => {
     if (!p.online) return { label: t('games.lobby.offline'), ok: false };
-    if (p.userId === room.hostId) return { label: `${t('games.lobby.host')} · ${t('games.lobby.ready').toLowerCase()}`, ok: true };
+    if (p.userId === hostId) return { label: `${t('games.lobby.host')} · ${t('games.lobby.ready').toLowerCase()}`, ok: true };
     return p.isReady ? { label: t('games.lobby.ready'), ok: true } : { label: t('games.lobby.notReady'), ok: false };
   };
 
@@ -193,14 +200,15 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
 
   // the same step as a button of the 3D room
   const ready = snapshot.me?.isReady === true;
-  const act = lobby.isHost
+  const asking = snapshot.lobby.hall?.phase === 'vote';
+  const act = asking ? null : lobby.isHost
     ? { label: room.stake > 0 ? t('chips.lobby.start', { n: formatNumber(room.stake) }) : t('games.lobby.startShort'), icon: 'play' as const, main: true, disabled: busy || !lobby.canStart || short.size > 0, onPress: () => void run(() => gamesService.start(room.id)) }
-    : myRole === 'player'
+    : myRole === 'player' && !(quick && ready)
       ? { label: ready ? t('games.lobby.setNotReady') : room.stake > 0 ? t('chips.lobby.ready', { n: formatNumber(room.stake) }) : t('games.lobby.setReady'), icon: ready ? ('close' as const) : ('check' as const), main: !ready, disabled: busy || (!ready && me !== null && short.has(me)), onPress: () => void run(() => gamesService.setReady(room.id, !ready)) }
       : null;
   const actions = (
     <>
-      {myRole === 'player' && !lobby.isHost ? (
+      {myRole === 'player' && !lobby.isHost && !(quick && ready) ? (
         <Button
           label={snapshot.me?.isReady ? t('games.lobby.setNotReady') : room.stake > 0 ? t('chips.lobby.ready', { n: formatNumber(room.stake) }) : t('games.lobby.setReady')}
           variant={snapshot.me?.isReady ? 'secondary' : 'primary'}
@@ -210,7 +218,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
           onPress={() => void run(() => gamesService.setReady(room.id, !snapshot.me?.isReady))}
         />
       ) : null}
-      {lobby.isHost ? (
+      {lobby.isHost && !asking ? (
         <Button label={room.stake > 0 ? t('chips.lobby.start', { n: formatNumber(room.stake) }) : t('games.lobby.startShort')} flex loading={busy} disabled={!lobby.canStart || short.size > 0} onPress={() => void run(() => gamesService.start(room.id))} />
       ) : null}
     </>
@@ -223,8 +231,8 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
       <Sheet visible={showPeople} title={t('common.shared.people')} onClose={() => setShowPeople(false)} scroll>
         <View style={styles.inner}>
           {room.code ? <Button label={copied ? t('games.lobby.copied') : `${t('games.lobby.copyCode')} · ${room.code}`} variant="secondary" onPress={() => void copy()} /> : null}
-          <PlayerList people={players} hostId={room.hostId} me={me} canKick={lobby.isHost} onKick={kick} onMakeHost={lobby.isHost ? makeHost : undefined} Tag={PlayerTag} snapshot={snapshot} />
-          {spectators.length > 0 ? <PlayerList people={spectators} hostId={room.hostId} me={me} canKick={lobby.isHost} onKick={kick} /> : null}
+          <PlayerList people={players} hostId={hostId} me={me} canKick={lobby.isHost} onKick={kick} onMakeHost={lobby.isHost ? makeHost : undefined} Tag={PlayerTag} snapshot={snapshot} />
+          {spectators.length > 0 ? <PlayerList people={spectators} hostId={hostId} me={me} canKick={lobby.isHost} onKick={kick} /> : null}
           {players.length < room.maxPlayers ? <Button label={t('games.lobby.invite')} onPress={() => { setShowPeople(false); setShowInvite(true); }} /> : null}
         </View>
         {canReport ? <Button compact variant="ghost" icon="flag-outline" label={t('games.lobby.report')} onPress={() => { setShowPeople(false); setReporting(true); }} /> : null}
@@ -267,6 +275,8 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
           hall={hall}
           snapshot={snapshot}
           me={me}
+          board={<HallBoard snapshot={snapshot} me={me} offset={offset} refresh={refresh} />}
+          quick={quick}
           line={short.size > 0 ? t('chips.lobby.shortSeat') : waiting}
           error={error}
           connection={connection}
@@ -292,6 +302,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {error ? <Notice tone="error" message={error} /> : null}
         {connection === 'reconnecting' || connection === 'closed' ? <ConnectionBadge status={connection} /> : null}
+        <HallBoard snapshot={snapshot} me={me} offset={offset} refresh={refresh} />
 
         {room.code ? (
           <View style={styles.sign}>
@@ -333,12 +344,12 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
 
         {canReport ? <Button compact variant="ghost" icon="flag-outline" label={t('games.lobby.report')} onPress={() => setReporting(true)} /> : null}
         {saved ? <Notice tone="success" message={t('games.lobby.settingsSaved')} /> : null}
-        {autoStart || !lobby.canStart ? <Text variant="caption" tone="secondary">{waiting}</Text> : null}
+        {waiting && (autoStart || !lobby.canStart) ? <Text variant="caption" tone="secondary">{waiting}</Text> : null}
 
         {spectators.length > 0 ? (
           <>
             <Text variant="captionStrong" tone="secondary">{t('games.lobby.spectators')}</Text>
-            <PlayerList people={spectators} hostId={room.hostId} me={me} canKick={lobby.isHost} onKick={kick} />
+            <PlayerList people={spectators} hostId={hostId} me={me} canKick={lobby.isHost} onKick={kick} />
           </>
         ) : null}
       </ScrollView>

@@ -13,8 +13,10 @@ import { useMyProfile } from '@/features/account/public';
 import { Avatar, Button, GlassBackdrop, IconButton, Lettering, Notice, Rays, Text } from '@/shared/components';
 
 import { StakeTag } from '../chips/StakeBanner';
-import { quickField } from '../engine/catalog';
+import { GAME_MANIFESTS, quickField } from '../engine/catalog';
+import { FEW_SECONDS } from '../engine/matchmaking';
 import { formatClock } from '../engine/sync';
+import { useMatchWait } from '../hooks/gameQueries';
 import { useQuickMatch } from '../hooks/useQuickMatch';
 import { gameName, settingValueLabel } from '../labels';
 
@@ -30,6 +32,9 @@ const createStyles = (t: Theme) => ({
 
 /** The moment between "found" and the room: long enough to read it, short enough not to wait. */
 const FOUND_MS = 700;
+
+/** A match without other people exists for every game but those whose questions stay on the server. */
+const canPractise = (gameId: string): boolean => GAME_MANIFESTS.some((m) => m.id === gameId && (m.referee || m.autoStart) && !m.onlineOnly);
 
 /** One half of the screen: colours, rays, a name and a figure that stands on the lower edge. */
 function Side({ tone, name, line, art, hidden, avatar }: { tone: CardTone; name: string; line?: string; art: ImageSourcePropType; /** Only the outline: nobody is there yet. */ hidden?: boolean; avatar?: { url: string | null; userId: string } }) {
@@ -86,7 +91,15 @@ export function QuickMatchScreen({ gameId, stake: wanted, choice }: { gameId: st
   const ring = useAnimatedStyle(() => ({ transform: [{ scale: beat.value }] }));
 
   const waited = state.phase === 'waiting' ? Math.max(0, (now - new Date(state.entry.queuedAt).getTime()) / 1000) : 0;
-  const status = state.phase === 'joining' ? t('games.match.joining') : state.phase === 'waiting' ? t('games.match.searching') : state.phase === 'matched' ? t('games.match.found') : state.phase === 'expired' ? t('games.match.expired') : null;
+  // two minutes without anybody: go on, or play the computer; asked again after as long again
+  const usual = useMatchWait().data?.[gameId];
+  const [asked, setAsked] = useState(0);
+  const every = state.phase === 'waiting' ? state.entry.aloneSeconds : 0;
+  const asking = state.phase === 'waiting' && canPractise(gameId) && waited >= every * (asked + 1);
+  useEffect(() => { if (state.phase === 'joining') setAsked(0); }, [state.phase]);
+  const minutes = Math.floor((usual ?? 0) / 60);
+  const honest = [usual === undefined ? null : minutes < 1 ? t('games.match.usualShort') : t('games.match.usual', { from: minutes, to: minutes + 1 }), waited >= FEW_SECONDS ? t('games.match.few') : null].filter(Boolean).join(' ');
+  const status = state.phase === 'joining' ? t('games.match.joining') : state.phase === 'waiting' ? t('games.match.searching') : state.phase === 'matched' ? t('games.match.found') : state.phase === 'stopped' ? t('games.match.stopped') : null;
   const leave = () => (router.canGoBack() ? router.back() : router.replace(ROUTES.games));
 
   return (
@@ -114,11 +127,17 @@ export function QuickMatchScreen({ gameId, stake: wanted, choice }: { gameId: st
           {stake > 0 ? <View style={{ alignSelf: 'center' }}><StakeTag gameId={gameId} stake={stake} /></View> : null}
           {kind && choice ? <Text variant="bodyStrong" tone="accent" style={{ textAlign: 'center' }}>{settingValueLabel(kind.key, choice, gameId)}</Text> : null}
           {status ? <Text variant="heading" style={{ textAlign: 'center' }}>{status}</Text> : null}
-          {searching ? <Text variant="body" tone="secondary" style={{ textAlign: 'center' }}>{t('games.match.hint')}</Text> : null}
+          {searching ? <Text variant="body" tone="secondary" style={{ textAlign: 'center' }}>{asking ? t('games.match.askAlone') : honest || t('games.match.hint')}</Text> : null}
         </View>
         {state.phase === 'error' ? <Notice tone="error" message={state.message} /> : null}
+        {asking ? (
+          <>
+            <Button label={t('games.match.keepWaiting')} icon="hourglass-outline" onPress={() => setAsked(Math.floor(waited / every))} />
+            <Button label={t('games.match.computer')} icon="hardware-chip-outline" variant="inverse" onPress={() => { void cancel(); router.replace(ROUTES.gameSolo(gameId)); }} />
+          </>
+        ) : null}
         {searching ? <Button label={t('games.match.cancel')} variant="secondary" onPress={() => void cancel()} /> : null}
-        {state.phase === 'expired' || state.phase === 'error' ? (
+        {state.phase === 'stopped' || state.phase === 'error' ? (
           <>
             <Button label={t('games.match.retry')} icon="refresh" onPress={() => void retry()} />
             <Button label={t('games.detail.shortCreate')} variant="secondary" onPress={() => router.replace(ROUTES.gameNew(gameId, undefined, stake, choice))} />

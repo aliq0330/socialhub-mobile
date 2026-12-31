@@ -18,7 +18,8 @@ const createStyles = (t: Theme) => ({
 
 interface Props {
   people: Participant[];
-  hostId: string;
+  /** Null: the room belongs to nobody (a quick match). */
+  hostId: string | null;
   me: string | null;
   canKick: boolean;
   onKick: (p: Participant) => void;
