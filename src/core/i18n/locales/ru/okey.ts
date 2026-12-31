@@ -46,7 +46,6 @@ export default {
     hintUseTaken: 'Доложи взятый со стола камень к комбинации (или верни кнопкой «Забрать»)',
     indicator: 'Индикатор',
     deck: 'Колода',
-    threw: 'Сброс: {{name}}',
     throwHere: 'Сюда',
     mine: 'Рука',
     yourTurn: 'Твой ход',

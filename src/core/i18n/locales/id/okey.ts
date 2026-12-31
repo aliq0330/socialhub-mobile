@@ -46,7 +46,6 @@ export default {
     hintUseTaken: 'Tambahkan ubin yang kamu ambil dari meja ke kombinasi (atau kembalikan dengan Tarik kembali)',
     indicator: 'Penunjuk',
     deck: 'Tumpukan',
-    threw: 'Dibuang {{name}}',
     throwHere: 'Buang',
     mine: 'Tanganmu',
     yourTurn: 'Giliranmu',

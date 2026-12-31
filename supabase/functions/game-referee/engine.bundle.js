@@ -3839,6 +3839,15 @@ function safeMove(game, seat) {
   return { t: "discard", tile: pick };
 }
 
+// src/features/games/games/okey/engine/openings.ts
+function openingsAfter(was, events, opened) {
+  const by = [0, 1, 2, 3].map((i) => was?.[i] ?? null);
+  for (const e of events) {
+    if (e.e === "open" && !by[e.seat]) by[e.seat] = { total: e.total, pairs: e.pairs };
+  }
+  return by.map((x, i) => opened[i] ? x : null);
+}
+
 // src/features/games/games/okey/engine/engine.ts
 var BREAK_MS4 = 14e3;
 var MISSES = 2;
@@ -3904,11 +3913,11 @@ var told = (s, events) => {
   const log20 = [...s.log, ...events.filter((e) => TOLD.has(e.e)).map((e) => ({ seq: seq += 1, e }))].slice(-12);
   return { ...s, log: log20, seq };
 };
-var after = (s, game, events) => told({ ...s, game, phase: phaseOf(game), ready: [] }, events);
+var after = (s, game, events) => told({ ...s, game, phase: phaseOf(game), ready: [], openings: openingsAfter(s.openings, events, game.hand.opened) }, events);
 function nextHand(s, ctx) {
   const game = copy(s.game);
   startNextHand(game, ctx.rand);
-  return step9({ ...s, game, phase: phaseOf(game), ready: [], clock: null }, ctx, "NEXT_HAND");
+  return step9({ ...s, game, phase: phaseOf(game), ready: [], clock: null, openings: openingsAfter(void 0, [], []) }, ctx, "NEXT_HAND");
 }
 function computer(game, level, rand) {
   const seat = game.hand.turn;
@@ -3988,6 +3997,7 @@ var okeyEngine = {
       gone: s.gone,
       ready: s.ready,
       log: s.log,
+      openings: s.openings,
       winners: s.phase === "done" ? winnersOf(s) : []
     };
   },

@@ -46,7 +46,6 @@ export default {
     hintUseTaken: 'Add the tile you took from the ground to a meld (or put it back with Take Back)',
     indicator: 'Indicator',
     deck: 'Pile',
-    threw: '{{name}} threw',
     throwHere: 'Throw here',
     mine: 'Yours',
     yourTurn: 'Your turn',

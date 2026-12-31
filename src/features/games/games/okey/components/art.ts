@@ -39,7 +39,9 @@ export const TABLE_ART = {
   gold: '#E7B766', goldHi: '#FFDF8F', goldLow: '#E3A83F', goldEdge: '#FFF0C0', onGold: '#2A1606', accent: '#F0CB8A',
   button: ['#4A2F18', '#33200F'] as const, buttonEdge: 'rgba(231,183,102,0.5)',
   fit: '#6FE0A0', fitFill: 'rgba(111,224,160,0.42)', drop: '#FFD97A', dropFill: 'rgba(255,217,122,0.13)', dropText: '#FFE7A8',
-  pile: 'rgba(24,13,7,0.88)',
+  pile: 'rgba(24,13,7,0.88)', bar: 'rgba(24,13,7,0.88)', field101: 'rgba(3,20,30,0.56)',
+  /** The points over my rack (fill, edge): collecting, enough to open, what I still hold. */
+  points: { collect: ['#1C5E94', '#A9D4F5'], ready: ['#2F7F4A', '#8FE0A8'], held: ['#A92E2A', '#F3B0A8'] } as const,
 };
 /** Colour of a player's groups on the cloth and of the dot beside the name, by seat. */
 export const MELD_OWNER: readonly string[] = ['#58D3B4', '#E9A64A', '#B98AE8', '#6FB0F2'];

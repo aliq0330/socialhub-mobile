@@ -46,7 +46,6 @@ export default {
     hintUseTaken: 'أضف القطعة التي أخذتها من الأرض إلى مجموعة (أو أعدها بـ«استرجاع»)',
     indicator: 'المؤشر',
     deck: 'الكومة',
-    threw: 'رمى {{name}}',
     throwHere: 'ارمِ هنا',
     mine: 'يدك',
     yourTurn: 'دورك',

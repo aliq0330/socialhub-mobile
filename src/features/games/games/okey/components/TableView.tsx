@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,9 +17,10 @@ import type { Seat } from '../engine/types.ts';
 import { TURN_MS } from '../engine/types.ts';
 import { MELD_OWNER, RACK_ART, TABLE_ART, TILE_INK } from './art.ts';
 import { Blink } from './Blink.tsx';
-import { MeldTargets, MeldsView } from './MeldsView.tsx';
+import { MeldTargets } from './MeldsView.tsx';
 import { OkeyTile, TileBack } from './OkeyTile.tsx';
 import { Person } from './Person.tsx';
+import { GrowingCloth, NameBar, NameBubble, PointsBalloon, RuleChip, TileKey, TurnBar } from './PlusParts.tsx';
 import { RackView } from './RackView.tsx';
 import { ScoreBoard } from './ScoreBoard.tsx';
 import { Rack3DTouch } from './Rack3DTouch.tsx';
@@ -56,8 +57,9 @@ function Pop({ tileKey, children }: { tileKey: number | string; children: React.
 interface Confirm { title: string; body: string; go: string; run: () => void }
 
 /**
- * The landscape Okey table, flat or in 3D under the same people, words and buttons (`client/tableLayout.ts`). Everything is always in its
- * place: when the turn changes only light and colour change, nothing appears, moves or is laid out again.
+ * The landscape Okey table, flat or in 3D under the same people, words and buttons (`client/tableLayout.ts`). Classic never moves: when the
+ * turn changes only light and colour change. In 101 the name bars make room on my turn for the clock, the four buttons and a larger cloth;
+ * the rack, the piles and the thrown tiles stay where they are.
  */
 export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSeat }: Props) {
   const t = useT();
@@ -70,7 +72,6 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   const [banner, setBanner] = useState<string | null>(null);
   const { mode: rules, assisted } = view.config;
   const watching = state.watching;
-  const L = useMemo(() => tableLayout(width, height, insets, { mode: rules, assisted, watching }), [width, height, insets, rules, assisted, watching]);
   const clockOn = state.turnEndsAt > 0;
   const now = useNow(true, clockOn ? 250 : 1000);
 
@@ -82,6 +83,9 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   const [flatFade, setFlatFade] = useState<{ intro: number; value: Animated.Value } | null>(null);
   const [failed3d, setFailed3d] = useState(false);
   const use3d = mode === '3d' && !failed3d;
+  const mine = !watching && view.turn === view.seat && view.status === 'playing';
+  const { left, right, top, bottom } = insets;
+  const L = useMemo(() => tableLayout(width, height, { left, right, top, bottom }, { mode: rules, assisted, watching, turn: mine, grow: !use3d }), [width, height, left, right, top, bottom, rules, assisted, watching, mine, use3d]);
   const [hits, setHits] = useState<SceneHits | null>(null);
   const [dragging, setDragging] = useState<TileId | null>(null);
   const frame: SceneFrame = useMemo(() => ({
@@ -132,7 +136,6 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   }, [took]);
 
   const me = view.seat;
-  const mine = !state.watching && view.turn === me && view.status === 'playing';
   const drawing = mine && view.phase === 'draw';
   const acting = mine && view.phase === 'act';
   const ground = groundTile(view);
@@ -212,18 +215,24 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
     : fitting > 0 ? t('okey.table.turnAdd', { n: fitting })
     : t('okey.table.turnThrow');
   const helper = assisted && !watching;
+  const ruleTexts = [
+    { key: 'team', text: t(view.config.team ? 'okey.badge.team' : 'okey.badge.single') },
+    { key: 'assist', text: t(assisted ? 'okey.badge.assisted' : 'okey.badge.plain') },
+    { key: 'fold', text: t(view.config.fold ? 'okey.badge.fold' : 'okey.badge.nofold') },
+    { key: 'hand', text: t('okey.badge.hand', { no: view.handNo, total: view.config.hands }) },
+  ];
   const shownRack = hits === null || !use3d ? null : hits;
   const ready = !watching && assisted ? readyGroups(rack, view.okey) : [];
   // in the 3D picture the words lie under what they name, wherever the camera shows it
   const under = (r: Rect, label: Rect, y: number): Rect => ({ ...label, x: r.x + r.w / 2 - label.w / 2, y });
   const wordsAt = hits ? hits.indicator.y + hits.indicator.h + 6 : 0;
-  const named = use3d && hits && !is101 ? { indicator: under(hits.indicator, L.indicatorLabel, wordsAt), pile: under(hits.pile, L.pileLabel, wordsAt) } : { indicator: L.indicatorLabel, pile: L.pileLabel };
+  const named = use3d && hits && L.indicatorLabel && L.pileLabel ? { indicator: under(hits.indicator, L.indicatorLabel, wordsAt), pile: under(hits.pile, L.pileLabel, wordsAt) } : { indicator: L.indicatorLabel, pile: L.pileLabel };
   const spots = use3d && hits ? { pile: hits.pile, discard: hits.discards } : { pile: L.pile, discard: L.discard };
 
   // the flat table: shown in 2D mode, and once more, untouchable, while it fades out over the 3D picture after a switch
   const flatBoard = () => (<>
       <TableCloth layout={L} />
-      {L.grid ? <MeldsView melds={view.melds} grid={L.grid} aims={aims} /> : null}
+      {L.grid ? <GrowingCloth melds={view.melds} grid={L.grid} aims={aims} /> : null}
       {([0, 1, 2, 3] as Rel[]).map((rel) => <Discards key={rel} pile={view.discards[seatOf(rel)] ?? []} rel={rel} rect={L.discard[rel]} fan={is101 ? 1 : 3} okey={view.okey} />)}
       <View style={abs(L.indicator)} pointerEvents="none">
         {is101 ? null : <LinearGradient colors={[...RACK_ART.cap]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.frame}><View style={styles.frameIn} /></LinearGradient>}
@@ -259,51 +268,58 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
       {!use3d ? flatBoard() : null}
 
       {/* words under the tiles beside the cloth */}
-      <Label rect={named.indicator} text={t('okey.table.indicator')} />
-      <Label rect={named.pile} text={t('okey.table.deck')} />
-      {L.takeLabel && (view.discards[seatOf(3)]?.length ?? 0) > 0 ? <Label rect={L.takeLabel} text={t('okey.table.threw', { name: seats[seatOf(3)]?.name ?? '' })} /> : null}
+      {named.indicator ? <Label rect={named.indicator} text={t('okey.table.indicator')} /> : null}
+      {named.pile ? <Label rect={named.pile} text={t('okey.table.deck')} /> : null}
 
       {/* the pile and the tile I may take */}
       <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.pile', { count: view.pileCount })} disabled={!drawing} onPress={() => draw('pile')} hitSlop={4} style={[abs(spots.pile), styles.centre]}>
         {drawing ? <Blink /> : null}
-        <View style={styles.pileCount}><Text variant="caption" maxFontSizeMultiplier={1} style={styles.pileText}>{view.pileCount}</Text></View>
+        <View style={[styles.pileCount, is101 && styles.pileCountLow]}><Text variant="caption" maxFontSizeMultiplier={1} style={styles.pileText}>{view.pileCount}</Text></View>
       </Pressable>
       {drawing && ground !== null ? (
         <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.ground')} onPress={() => draw('discard')} hitSlop={6} style={abs(spots.discard[3])}><Blink /></Pressable>
       ) : null}
 
       {/* where I throw: drag a tile up, or choose one and tap here */}
-      {watching || (use3d && !is101 && hits === null) ? null : <DropPlace rect={is101 || !use3d ? L.drop : grow(spots.discard[0], 7)} on={acting} chosen={acting && selected !== null} empty={(view.discards[me]?.length ?? 0) === 0} label={t('okey.table.throwHere')} above={!is101}
+      {watching || (use3d && !is101 && hits === null) ? null : <DropPlace rect={is101 || !use3d ? L.drop : grow(spots.discard[0], 7)} on={acting} chosen={acting && selected !== null} empty={(view.discards[me]?.length ?? 0) === 0} label={is101 ? null : t('okey.table.throwHere')}
         action={t('okey.action.throw')} onPress={() => { if (selected !== null) throwTile(selected); }} />}
 
-      {/* everybody at the table, always */}
+      {/* everybody at the table; in 101 their bars make room for my turn */}
       {([0, 1, 2, 3] as Rel[]).map((rel) => {
         const seat = seatOf(rel);
-        return (
+        const bubble = tableBubbles(state, seat, now);
+        const active = view.turn === seat && playing;
+        const tint = MELD_OWNER[seat] ?? MELD_OWNER[0] as string;
+        if (!L.names) return (
           <Person key={`p${rel}`} seat={seats[seat]} place={L.people[rel]} score={view.scores[seat] ?? 0} tiles={rel === 0 && !watching ? null : (view.counts[seat] ?? 0)}
-            active={view.turn === seat && playing} clock={view.turn === seat ? clockFrac : null} opened={view.opened[seat] === true}
-            tint={is101 ? MELD_OWNER[seat] ?? MELD_OWNER[0] as string : null} bubble={tableBubbles(state, seat, now)}
+            active={active} clock={view.turn === seat ? clockFrac : null} bubble={bubble}
             side={rel === 2 ? 'below' : rel === 1 ? 'left' : 'right'} onPress={() => onSeat(seat)} />
+        );
+        return (
+          <Fragment key={`p${rel}`}>
+            {L.turn ? null : <NameBar seat={seats[seat]} rel={rel} rect={L.names[rel]} score={view.scores[seat] ?? 0} active={active} clock={active ? clockFrac : null}
+              opened={view.opened[seat] === true} with={state.openings[seat] ?? null} tint={tint} onPress={() => onSeat(seat)} />}
+            {bubble ? <NameBubble rect={L.names[rel]} rel={rel} text={bubble} /> : null}
+          </Fragment>
         );
       })}
 
       <Round rect={L.menu} icon="menu" label={t('okey.table.menu')} onPress={onMenu} />
-      <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.scores')} onPress={() => setScoreOpen(true)} hitSlop={8} style={[abs(L.hand), styles.chip, !is101 && styles.chipWide]}>
-        <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.chipText}>
-          {is101 ? `${view.handNo}/${view.config.hands}` : [t(view.config.team ? 'okey.badge.team' : 'okey.badge.single'), t('okey.badge.hand', { no: view.handNo, total: view.config.hands })].join(' · ')}
-        </Text>
-      </Pressable>
-      <Round rect={L.scores} icon="podium-outline" label={t('okey.table.scores')} onPress={() => setScoreOpen(true)} />
+      {L.chips ? ruleTexts.map((x, i) => <RuleChip key={x.key} rect={(L.chips as Rect[])[i] as Rect} text={x.text} on={x.key === 'assist' && assisted} onPress={() => setScoreOpen(true)} />) : (
+        <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.scores')} onPress={() => setScoreOpen(true)} hitSlop={8} style={[abs(L.hand), styles.chip, styles.chipWide]}>
+          <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.chipText}>
+            {[t(view.config.team ? 'okey.badge.team' : 'okey.badge.single'), t('okey.badge.hand', { no: view.handNo, total: view.config.hands })].join(' · ')}
+          </Text>
+        </Pressable>
+      )}
+      {L.turn ? null : <Round rect={L.scores} icon="podium-outline" label={t('okey.table.scores')} onPress={() => setScoreOpen(true)} />}
       <Round rect={L.chat} icon="chatbubble-ellipses-outline" label={t('okey.table.chat')} onPress={onChat} />
 
       {/* 101: my points and what opening asks for. Classic: which tile is the okey */}
       {is101 ? (watching ? null : (
-        <View style={[abs(L.sum), styles.sum]} accessible accessibilityLabel={`${t('okey.table.mine')} ${opened ? '' : t('okey.table.limitLine', { points: view.limit.points, pairs: view.limit.pairs })}`}>
-          <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.sumLabel}>{t('okey.table.mine')}</Text>
-          <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.sumText, !opened && (open?.points ?? 0) >= view.limit.points && styles.sumReady]}>
-            {opened ? view.hand.reduce((sum, id) => sum + leftoverPoints(id, view.okey), 0) : `${open?.points ?? 0}/${view.limit.points}`}
-          </Text>
-        </View>
+        <PointsBalloon rect={L.sum} kind={opened ? 'held' : (open?.points ?? 0) >= view.limit.points ? 'ready' : 'collect'}
+          text={opened ? String(view.hand.reduce((sum, id) => sum + leftoverPoints(id, view.okey), 0)) : view.limit.points > 101 ? `${open?.points ?? 0}/${view.limit.points}` : String(open?.points ?? 0)}
+          label={`${t('okey.table.mine')} ${opened ? '' : t('okey.table.limitLine', { points: view.limit.points, pairs: view.limit.pairs })}`} />
       )) : (
         <View style={[abs(L.sum), styles.chip, styles.okeyIs]} pointerEvents="none">
           <View style={[styles.okeyDot, { backgroundColor: TILE_INK[view.okey.color] }]} />
@@ -312,26 +328,32 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
       )}
 
       {/* what to do next; on tables with the helper a tap opens it */}
-      <Pressable accessibilityRole={helper ? 'button' : 'text'} disabled={!helper} onPress={onAssist} style={[abs(L.hint), styles.hint, is101 && styles.hintBox]}>
-        {mine ? <LinearGradient colors={[TABLE_ART.goldHi, TABLE_ART.goldLow]} style={StyleSheet.absoluteFill} /> : null}
-        {is101 && mine ? <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.hintText, styles.hintOn]}>{t('okey.table.yourTurn')}</Text> : null}
-        <Text variant="caption" numberOfLines={is101 && !mine ? 2 : 1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.hintText, mine && styles.hintOn]}>{hint}</Text>
-      </Pressable>
+      {is101 ? (L.turn ? <TurnBar rect={L.hint} title={t('okey.table.yourTurn')} hint={hint} clock={clockFrac} onPress={helper ? onAssist : null} /> : null) : (
+        <Pressable accessibilityRole={helper ? 'button' : 'text'} disabled={!helper} onPress={onAssist} style={[abs(L.hint), styles.hint]}>
+          {mine ? <LinearGradient colors={[TABLE_ART.goldHi, TABLE_ART.goldLow]} style={StyleSheet.absoluteFill} /> : null}
+          <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.hintText, mine && styles.hintOn]}>{hint}</Text>
+        </Pressable>
+      )}
 
-      {L.sort ? (
+      {L.sort ? (is101 ? (
+        <>
+          <TileKey rect={L.sort[0]} tiles="55" label={t('okey.assist.pairs')} onPress={() => session.assist('pairs')} />
+          <TileKey rect={L.sort[1]} tiles="123" label={t('okey.assist.straight')} onPress={() => session.assist('straight')} />
+        </>
+      ) : (
         <>
           <Key rect={L.sort[0]} icon="copy-outline" label={t('okey.assist.pairs')} onPress={() => session.assist('pairs')} />
           <Key rect={L.sort[1]} icon="albums-outline" label={t('okey.assist.straight')} onPress={() => session.assist('straight')} />
         </>
-      ) : null}
-      {watching ? null : is101 ? (
+      )) : null}
+      {watching ? null : is101 ? (L.turn ? (
         <>
-          <Key rect={L.actions[0] as Rect} icon="layers-outline" label={t('okey.action.openSeries')} off={!acting || byPairs} go={assisted && acting && !byPairs && (open?.points ?? 0) > 0 && (opened || (open?.points ?? 0) >= view.limit.points)} onPress={attemptSeries} />
-          <Key rect={L.actions[1] as Rect} icon="duplicate-outline" label={t('okey.action.openPairsBtn')} off={!acting || (opened && !byPairs && !tablePairs)} go={assisted && acting && (open?.pairs.length ?? 0) >= (opened ? 1 : view.limit.pairs) && (!opened || byPairs || tablePairs)} onPress={attemptPairs} />
-          <Key rect={L.actions[2] as Rect} icon="arrow-undo-outline" label={t('okey.action.takeBack')} off={!acting || !(view.laid || takenInHand)} onPress={attemptTakeBack} />
-          <Key rect={L.actions[3] as Rect} icon="add-outline" label={t('okey.action.addTiles')} off={!acting || !opened || byPairs || view.hand.length <= 1} go={fitting > 0} onPress={attemptAdd} />
+          <TileKey rect={L.actions[0] as Rect} tiles="123" label={t('okey.action.openSeries')} off={!acting || byPairs} go={assisted && acting && !byPairs && (open?.points ?? 0) > 0 && (opened || (open?.points ?? 0) >= view.limit.points)} onPress={attemptSeries} />
+          <TileKey rect={L.actions[1] as Rect} tiles="55" label={t('okey.action.openPairsBtn')} off={!acting || (opened && !byPairs && !tablePairs)} go={assisted && acting && (open?.pairs.length ?? 0) >= (opened ? 1 : view.limit.pairs) && (!opened || byPairs || tablePairs)} onPress={attemptPairs} />
+          <TileKey rect={L.actions[2] as Rect} label={t('okey.action.takeBack')} off={!acting || !(view.laid || takenInHand)} onPress={attemptTakeBack} />
+          <TileKey rect={L.actions[3] as Rect} label={t('okey.action.addTiles')} off={!acting || !opened || byPairs || view.hand.length <= 1} go={fitting > 0} onPress={attemptAdd} />
         </>
-      ) : (
+      ) : null) : (
         <>
           <Key rect={L.actions[0] as Rect} icon="flag-outline" label={t('okey.action.finish')} off={!acting || selected === null} onPress={() => { if (selected !== null) { session.move({ t: 'finish', tile: selected }); setSelected(null); } }} />
           {assisted ? <Key rect={L.actions[1] as Rect} icon="bulb-outline" label={t('okey.assist.more')} onPress={onAssist} /> : null}
@@ -389,13 +411,13 @@ function Discards({ pile, rel, rect, fan, okey }: { pile: readonly TileId[]; rel
   );
 }
 
-/** The dashed field on my right: always there, bright while I may throw. */
-function DropPlace({ rect, on, chosen, empty, label, action, above, onPress }: { rect: Rect; on: boolean; chosen: boolean; empty: boolean; label: string; action: string; above: boolean; onPress: () => void }) {
-  const words = <Text variant="caption" numberOfLines={empty && !above ? 2 : 1} maxFontSizeMultiplier={1} style={[styles.dropText, !(empty && !above) && styles.dropPillText]}>{label}</Text>;
+/** The place on my right where I throw, bright while I may. Classic says so in words over it; in 101 the bar at the top does, and an arrow stands in the empty place. */
+function DropPlace({ rect, on, chosen, empty, label, action, onPress }: { rect: Rect; on: boolean; chosen: boolean; empty: boolean; label: string | null; action: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={action} accessibilityState={{ disabled: !chosen }} disabled={!chosen} onPress={onPress} hitSlop={6} style={[abs(rect), styles.drop, on ? styles.dropOn : null, empty && on && styles.dropFill]}>
       {chosen ? <Blink radius={10} /> : null}
-      {!on ? null : empty && !above ? words : <View style={[styles.dropPill, above ? styles.dropAbove : styles.dropBelow]} pointerEvents="none">{words}</View>}
+      {on && label ? <View style={styles.dropPill} pointerEvents="none"><Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} style={styles.dropText}>{label}</Text></View> : null}
+      {on && !label && empty ? <Icon name="arrow-down" size={18} color={TABLE_ART.drop} /> : null}
     </Pressable>
   );
 }
@@ -405,7 +427,7 @@ function Label({ rect, text }: { rect: Rect; text: string }) {
 }
 
 function Round({ rect, icon, label, onPress }: { rect: Rect; icon: IconName; label: string; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} style={[abs(rect), styles.round, { borderRadius: rect.w / 2 }]}><Icon name={icon} size={Math.round(rect.w * 0.52)} color={TABLE_ART.text} /></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} style={[abs(rect), styles.round, { borderRadius: Math.min(rect.w / 2, rect.h * 0.42) }]}><Icon name={icon} size={Math.round(Math.min(rect.w * 0.52, rect.h * 0.72))} color={TABLE_ART.text} /></Pressable>;
 }
 
 /** A wooden button beside the rack: dimmed while it cannot be used, golden when it is the thing to do (only on tables with the helper). */
@@ -447,6 +469,7 @@ const styles = StyleSheet.create({
   frame: { position: 'absolute', left: -7, right: -7, top: -7, bottom: -8, borderRadius: 12, padding: 3 },
   frameIn: { flex: 1, borderRadius: 9, backgroundColor: 'rgba(10,30,40,0.92)' },
   pileCount: { minWidth: 26, height: 21, paddingHorizontal: 6, borderRadius: 11, backgroundColor: TABLE_ART.pile, alignItems: 'center', justifyContent: 'center' },
+  pileCountLow: { position: 'absolute', bottom: '12%', height: 17 },
   pileText: { color: TABLE_ART.text, fontSize: 12, lineHeight: 16, fontWeight: '800' },
   label: { color: TABLE_ART.label, fontSize: 9.5, lineHeight: 12.5, textAlign: 'center' },
   round: { alignItems: 'center', justifyContent: 'center', backgroundColor: TABLE_ART.plate, borderWidth: 1, borderColor: TABLE_ART.plateEdge },
@@ -455,22 +478,14 @@ const styles = StyleSheet.create({
   chipText: { color: TABLE_ART.accent, fontSize: 11, lineHeight: 15, fontWeight: '700' },
   okeyIs: { flexDirection: 'row', gap: 6, paddingHorizontal: 10 },
   okeyDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 1, borderColor: 'rgba(255,255,255,0.75)' },
-  sum: { alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: TABLE_ART.plate, borderWidth: 1, borderColor: TABLE_ART.plateEdge, paddingHorizontal: 2 },
-  sumLabel: { color: TABLE_ART.text, fontSize: 9, lineHeight: 12 },
-  sumText: { color: TABLE_ART.accent, fontSize: 12, lineHeight: 15, fontWeight: '800' },
-  sumReady: { color: TABLE_ART.fit },
   hint: { borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, backgroundColor: TABLE_ART.plate, borderWidth: 1, borderColor: TABLE_ART.plateEdge },
-  hintBox: { paddingHorizontal: 3 },
   hintText: { color: TABLE_ART.text, fontSize: 10.5, lineHeight: 14, fontWeight: '600', textAlign: 'center' },
   hintOn: { color: TABLE_ART.onGold, fontWeight: '700' },
   drop: { borderRadius: 10, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
   dropOn: { borderWidth: 2, borderColor: TABLE_ART.drop },
   dropFill: { backgroundColor: TABLE_ART.dropFill },
-  dropText: { color: TABLE_ART.dropText, fontSize: 10, lineHeight: 13, textAlign: 'center' },
-  dropPill: { position: 'absolute', left: -14, right: -14, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 1, backgroundColor: TABLE_ART.goldHi },
-  dropPillText: { color: TABLE_ART.onGold, fontWeight: '700', fontSize: 9.5 },
-  dropAbove: { top: -19 },
-  dropBelow: { bottom: -11, left: -6, right: -6 },
+  dropText: { color: TABLE_ART.onGold, fontSize: 9.5, lineHeight: 13, fontWeight: '700', textAlign: 'center' },
+  dropPill: { position: 'absolute', top: -19, left: -14, right: -14, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 1, backgroundColor: TABLE_ART.goldHi },
   key: { borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 3, borderWidth: 1, borderColor: TABLE_ART.buttonEdge },
   keyGold: { borderColor: TABLE_ART.goldEdge },
   keyOff: { opacity: 0.55 },

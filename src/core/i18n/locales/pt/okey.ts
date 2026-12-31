@@ -46,7 +46,6 @@ export default {
     hintUseTaken: 'Adicione a uma combinação a peça que pegou da mesa (ou devolva com Recolher)',
     indicator: 'Indicador',
     deck: 'Monte',
-    threw: '{{name}} descartou',
     throwHere: 'Aqui',
     mine: 'Sua mão',
     yourTurn: 'Sua vez',

@@ -20,6 +20,8 @@ interface AvatarProps {
   userId?: string | null;
   /** Rounded square instead of a circle (groups, communities). */
   square?: boolean;
+  /** A person's face with corners of this radius instead of a circle, without their frame (a narrow name bar). */
+  corners?: number;
   /** Lime ring (selected, or online). */
   ring?: boolean;
   /** The profile frame to draw (item id), to show one in the store. Left out: the one the person wears. It is drawn at every size, everywhere. */
@@ -48,15 +50,15 @@ export function toneIndex(key: string, count: number): number {
 const FRAMED = 0.8;
 const FRAMED_SNUG = 0.7;
 
-export function Avatar({ name, size: place = 40, online, uri, userId, square, ring, frame, snug, tone: fixedTone }: AvatarProps) {
+export function Avatar({ name, size: place = 40, online, uri, userId, square, corners, ring, frame, snug, tone: fixedTone }: AvatarProps) {
   const t = useT();
   const { colors } = useTheme();
   const demo = square ? null : demoPortrait(userId);
   const portrait = usePortraitOf(uri || square || demo ? null : userId);
-  const worn = useFrameOf(square || frame ? null : userId);
+  const worn = useFrameOf(square || corners !== undefined || frame ? null : userId);
   const art = square ? undefined : FRAME_ART[frame ?? worn ?? ''];
   const size = art ? Math.round(place * (snug ? FRAMED_SNUG : FRAMED)) : place;
-  const r = square ? Math.round(size / 3) : size / 2;
+  const r = corners ?? (square ? Math.round(size / 3) : size / 2);
   const tone = colors.accents[(fixedTone ?? toneIndex(userId || name, colors.accents.length)) % colors.accents.length]!;
   const inner = { position: 'absolute' as const, width: size, height: size, borderRadius: r };
   return (

@@ -1,11 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useId } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import Svg, { Defs, G, Line, RadialGradient, Rect as SvgRect, Stop } from 'react-native-svg';
+import Svg, { Defs, RadialGradient, Rect as SvgRect, Stop } from 'react-native-svg';
 
-import { boardFields } from '../client/board.ts';
-import { GRID_ROWS } from '../client/meldGrid.ts';
-import type { GridPlan, Rect, TableLayout } from '../client/tableLayout.ts';
+import type { Rect, TableLayout } from '../client/tableLayout.ts';
 import { TABLE_ART } from './art.ts';
 import { useOkeySkin } from './skin.ts';
 
@@ -13,7 +11,7 @@ const OAK = require('../../../../../../assets/games/textures/oak.jpg') as number
 const FELT = require('../../../../../../assets/games/textures/felt.jpg') as number;
 const ORNAMENT = require('../../../../../../assets/okey/ornament.png') as number;
 
-/** The flat table without anything on it: a frame of dark oak, the cloth in the worn colour with a brass line, light in the middle, and for 101 the two halves and the three pair fields with their fine lines. */
+/** The flat table without anything on it: a frame of dark oak, the cloth in the worn colour with a brass line and light in the middle. The fields of 101 lie on it (`GrowingCloth`). */
 function TableClothBase({ layout }: { layout: TableLayout }) {
   const { cloth: skin } = useOkeySkin();
   const { cloth: c, width, height, grid } = layout;
@@ -32,7 +30,6 @@ function TableClothBase({ layout }: { layout: TableLayout }) {
         <View style={[StyleSheet.absoluteFill, round, styles.inner]} />
       </View>
       <View style={[{ position: 'absolute', left: c.x, top: c.y, width: c.w, height: c.h }, round, styles.brass]} />
-      {grid ? <Fields grid={grid} width={width} height={height} /> : null}
     </View>
   );
 }
@@ -52,20 +49,6 @@ function Lamp({ width, height, edge, light }: { width: number; height: number; e
         </RadialGradient>
       </Defs>
       <SvgRect x={0} y={0} width={width} height={height} fill={`url(#g${id})`} />
-    </Svg>
-  );
-}
-
-function Fields({ grid, width, height }: { grid: GridPlan; width: number; height: number }) {
-  return (
-    <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
-      {boardFields(grid).map(({ rect: r, cols }) => (
-        <G key={r.x}>
-          <SvgRect x={r.x - 2} y={r.y - 2} width={r.w + 4} height={r.h + 4} rx={5} fill={TABLE_ART.field} stroke={TABLE_ART.fieldEdge} strokeWidth={1} />
-          {Array.from({ length: cols - 1 }, (_, i) => <Line key={`c${i}`} x1={r.x + (i + 1) * grid.cellW} x2={r.x + (i + 1) * grid.cellW} y1={r.y} y2={r.y + r.h} stroke={TABLE_ART.gridLine} strokeWidth={1} />)}
-          {Array.from({ length: GRID_ROWS - 1 }, (_, i) => <Line key={`r${i}`} x1={r.x} x2={r.x + r.w} y1={r.y + (i + 1) * grid.cellH} y2={r.y + (i + 1) * grid.cellH} stroke={TABLE_ART.gridLine} strokeWidth={1} />)}
-        </G>
-      ))}
     </Svg>
   );
 }

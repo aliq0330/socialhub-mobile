@@ -2843,7 +2843,26 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **DOĞRULANMADI:** telefon.
 - **Sahibin sorusu:** 3D masa kaldırılsın mı? Karar bekleniyor.
 
+## 10ix. 101 masasının yeni düzeni: dik isimlikler, sırada büyüyen orta kısım (2026-12-31, aynı dal ve PR, sahibin isteği: üç ekran görüntüsü, "Orta kısım büyüyor vs sen bizimkinin burdaki gibi yap"; çizim onayı: "Tamam bu şekilde uygulamaya geçir bi")
+**Durum: REVIEW** — `CODE_COMPLETE`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**.
+- **Sıra başkasında:** herkesin uzun isimliği var (yanlarda dik, karşıda üstte, ben ıstakanın üstünde); oynayanın isimliği kalan süresiyle dolu, süre bittikçe boşalıyor.
+- **Sıra bizde:** isimlikler kalkıyor; üstte süre çubuğu ve ne yapılacağı, sağda dört tuş, orta kısım ve çiftlerin yeri büyüyor. Istaka, deste, gösterge, atılan taşlar yerinden oynamıyor (test).
+- **Açtıktan sonra:** kaçla açıldığı isimliğin yanında (102; çiftte 5×2), balon kırmızı ve elde kalan toplam.
+- **Ortada:** masanın kuralları (Tek/Eşli, Yardımlı/Yardımsız, Katlama, el), gösterge, deste, puan balonu.
+- **Kalkanlar:** başkasının elindeki taş sayısı, gösterge ve destenin altındaki yazılar. Klasik Okey değişmedi. 3D 101 aynı parçaları kullanır, ortası büyümez.
+- **Kod:** `client/tableLayout.ts` (`layout101`), `components/PlusParts.tsx`, `engine/openings.ts` (hakem kaçla açıldığını tutar; sunucuyla birlikte yayımlanır); `Avatar`'a köşe ayarı (`corners`). Kullanılmayan `okey.table.threw` metni 11 dilden silindi.
+- **Test:** `tsc` temiz; `npm test` (dört parça) 4009 geçti, 0 kaldı; `i18n:check` temiz; ESLint (Okey) 0 hata. Yeni testler: iki durumda da beş telefon ve bir tablette hiçbir şey üst üste binmiyor, sabit kalması gerekenler yerinde, kaçla açıldığı.
+- **Ekranda bakıldı (web, bilgisayar):** 640x360, 667x375, 844x390, 1133x744; Türkçe, Rusça, İspanyolca, Fransızca, Endonezce, Arapça, Vietnamca, Hintçe; bir tur baştan sona (diz, aç, at, sıra dönünce çek). Büyüme kare kare ölçüldü: sağ kenar hep aynı yerde, sıçrama yok.
+- **Görülen, düzeltilmeyen:** hakemin günlüğünde yalnız ceza ve geri toplama var (`TOLD`, `engine/engine.ts`); `OkeyView` taş çekme, atma ve açma seslerini bu günlükten beklediği için o sesler çalmıyor olabilir. Doğrulanması gerekiyor.
+- **DOĞRULANMADI:** telefon, gerçek çentik, Safari, gerçek kişilerle masa.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-31 (yüz seksen ikinci kayıt)
+- **Görev:** 101 masasının yeni düzeni (bölüm 10ix).
+- **Önemli dosyalar:** `src/features/games/games/okey/{client/tableLayout.ts,engine/openings.ts,components/PlusParts.tsx,components/TableView.tsx}`, `docs/OKEY-3D.md`
+- **Son durum:** PR #292'ye eklendi, sahibin birleştirme onayı ve 3D masa kararı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz seksen birinci kayıt)
 - **Görev:** Okey'de taş taşırken sıçrama (bölüm 10iw).
 - **Önemli dosyalar:** `src/features/games/games/okey/components/{useCarry.ts,RackView.tsx,Rack3DTouch.tsx}`

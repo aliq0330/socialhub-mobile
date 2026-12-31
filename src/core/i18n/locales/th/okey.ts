@@ -46,7 +46,6 @@ export default {
     hintUseTaken: 'เพิ่มตัวที่หยิบจากพื้นเข้าชุด (หรือคืนด้วย “เอาคืน”)',
     indicator: 'ตัวชี้',
     deck: 'กองจั่ว',
-    threw: '{{name}} ทิ้ง',
     throwHere: 'ทิ้งที่นี่',
     mine: 'มือคุณ',
     yourTurn: 'ตาของคุณ',

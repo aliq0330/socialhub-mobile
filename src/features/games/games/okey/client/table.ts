@@ -1,4 +1,5 @@
 import type { Rack } from '../engine/assist.ts';
+import type { Opening } from '../engine/openings.ts';
 import type { Action, GameConfig, PublicEvent, Seat } from '../engine/types.ts';
 import type { PlayerView } from '../engine/view.ts';
 import type { AssistKind } from '../room/protocol.ts';
@@ -40,6 +41,8 @@ export interface TableState {
   turnEndsAt: number;
   /** What happened since the last picture, with a counter so that it is told once. */
   events: readonly PublicEvent[];
+  /** What every seat opened with, for the number beside the name; empty where the server does not say it. */
+  openings: readonly Opening[];
   eventSeq: number;
   connected: boolean;
   /** Lines of the room's chat, newest last. */
