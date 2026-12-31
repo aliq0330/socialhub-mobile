@@ -5,7 +5,7 @@ import { RACK_SLOTS, arrangeAuto, arrangePairs, arrangeStraight, countPairs, cou
 import type { Rack } from '../assist.ts';
 import { readMeld, readPair } from '../melds.ts';
 import { F1 } from './support.ts';
-import { makeTile as T, seededRng, shuffle } from '../tiles.ts';
+import { makeTile as T, okeyFor, seededRng, shuffle } from '../tiles.ts';
 import type { Okey, TileId } from '../tiles.ts';
 
 const okey: Okey = { color: 3, value: 9 }; // yellow 9 is the real okey
@@ -115,3 +115,9 @@ test('rackOf keeps the player\'s own order across draws and throws, and a new ti
   assert.equal(withNew.indexOf(drawn), next.indexOf(null));
 });
 
+
+test('Seri Diz: the tiles that belong to nothing lie sorted by colour and number, the okey last', () => {
+  const okey = okeyFor(T(3, 6));
+  const rack = arrangeStraight([T(3, 13), T(1, 9), T(0, 11), T(1, 2), T(0, 2), T(2, 6)], okey).filter((x): x is number => x !== null);
+  assert.deepEqual(rack, [T(0, 2), T(0, 11), T(1, 2), T(1, 9), T(2, 6), T(3, 13)]);
+});

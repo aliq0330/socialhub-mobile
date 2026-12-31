@@ -4,34 +4,31 @@ import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
-import { Button, Icon, Sheet, Text } from '@/shared/components';
+import { Button, Icon, Sheet, Text, type IconName } from '@/shared/components';
 
 import { groundTile } from '../engine/view.ts';
 import type { TableHand, TableState } from '../client/table.ts';
-import { addPlans, groupsOfRack, islekTiles, openableGroups, planAutoAdd } from '../client/rackModel.ts';
+import { addPlans, groupsOfRack, islekTiles, openableGroups, planAutoAdd, readyGroups, slotSpot } from '../client/rackModel.ts';
 import { tableLayout } from '../client/tableLayout.ts';
-import { turnColor } from '../client/turnColor.ts';
-import type { Rect, Rel } from '../client/tableLayout.ts';
+import type { Rect, Rel, TableLayout } from '../client/tableLayout.ts';
 import type { TileId } from '../engine/tiles.ts';
 import { leftoverPoints } from '../engine/tiles.ts';
 import type { Seat } from '../engine/types.ts';
 import { TURN_MS } from '../engine/types.ts';
-import { MELD_OWNER, TABLE_ART, TILE } from './art.ts';
+import { MELD_OWNER, RACK_ART, TABLE_ART, TILE_INK } from './art.ts';
 import { Blink } from './Blink.tsx';
-import { MeldsView } from './MeldsView.tsx';
+import { MeldTargets, MeldsView } from './MeldsView.tsx';
 import { OkeyTile, TileBack } from './OkeyTile.tsx';
-import { useOkeySkin } from './skin.ts';
+import { Person } from './Person.tsx';
 import { RackView } from './RackView.tsx';
-import { SeatPlate } from './SeatPlate.tsx';
 import { ScoreBoard } from './ScoreBoard.tsx';
 import { Rack3DTouch } from './Rack3DTouch.tsx';
 import { Table3D } from './Table3D.tsx';
+import { TableCloth } from './TableCloth.tsx';
 import { useTableView } from '../client/tableViewPref.ts';
 import { INTRO_FADE_MS } from '../render3d/intro.ts';
-import type { FocusRel, SceneFrame, SceneHits, SceneModel } from '../render3d/scene.ts';
+import type { SceneFrame, SceneHits, SceneModel } from '../render3d/scene.ts';
 import { useNow } from './useNow.ts';
-
-type T = ReturnType<typeof useT>;
 
 interface Props {
   hand: TableHand;
@@ -58,20 +55,22 @@ function Pop({ tileKey, children }: { tileKey: number | string; children: React.
 
 interface Confirm { title: string; body: string; go: string; run: () => void }
 
-/** The landscape Okey table: felt in two halves, four seats with the corner ground slots, indicator and draw pile, melds and the pairs strip, the rack with its buttons, (101) the action column and, on my turn, the turn clock. */
+/**
+ * The landscape Okey table, flat or in 3D under the same people, words and buttons (`client/tableLayout.ts`). Everything is always in its
+ * place: when the turn changes only light and colour change, nothing appears, moves or is laid out again.
+ */
 export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSeat }: Props) {
   const t = useT();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const skin = useOkeySkin();
   const { view, seats, rack } = state;
   const [selected, setSelected] = useState<TileId | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [scoreOpen, setScoreOpen] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
-  // 101: the room of the action column stays the whole match, or the felt would get narrower and wider again with every turn
-  const actionCol = !state.watching && view.config.mode === 'e101';
-  const L = useMemo(() => tableLayout(width, height, insets, actionCol), [width, height, insets, actionCol]);
+  const { mode: rules, assisted } = view.config;
+  const watching = state.watching;
+  const L = useMemo(() => tableLayout(width, height, insets, { mode: rules, assisted, watching }), [width, height, insets, rules, assisted, watching]);
   const clockOn = state.turnEndsAt > 0;
   const now = useNow(true, clockOn ? 250 : 1000);
 
@@ -84,10 +83,11 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   const [failed3d, setFailed3d] = useState(false);
   const use3d = mode === '3d' && !failed3d;
   const [hits, setHits] = useState<SceneHits | null>(null);
-  // a close look at another player's melds (3D): tapping their meld area moves the camera there, "back" or a tap returns
-  const [focus, setFocus] = useState<FocusRel | null>(null);
   const [dragging, setDragging] = useState<TileId | null>(null);
-  const frame: SceneFrame = useMemo(() => ({ width, height, bandTop: L.felt.y, bandBottom: L.plate[0].y, rack: L.rack }), [width, height, L]);
+  const frame: SceneFrame = useMemo(() => ({
+    width, height, bandTop: 4, bandBottom: L.rack.y, bandSide: L.people[0].x + L.people[0].r + 8, rack: L.rack,
+    board: L.grid ? { cloth: L.cloth, grid: L.grid, discard: L.discard, indicator: L.indicator, pile: L.pile } : null,
+  }), [width, height, L]);
   const model: SceneModel = useMemo(() => {
     const acting3d = !state.watching && view.turn === view.seat && view.status === 'playing' && view.phase === 'act';
     const canAdd3d = acting3d && selected !== null && view.opened[view.seat] === true && view.openedByPairs[view.seat] !== true && view.config.mode === 'e101';
@@ -121,6 +121,16 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.eventSeq]);
 
+  // the tile I took from the ground must be used: said once in full, the short words stay beside the cloth
+  const took = view.config.mode === 'e101' && !watching && view.turn === view.seat && view.fromGround !== null && view.hand.includes(view.fromGround);
+  useEffect(() => {
+    if (!took) return undefined;
+    setBanner(t('okey.table.hintUseTaken'));
+    const h = setTimeout(() => setBanner(null), 4200);
+    return () => clearTimeout(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [took]);
+
   const me = view.seat;
   const mine = !state.watching && view.turn === me && view.status === 'playing';
   const drawing = mine && view.phase === 'draw';
@@ -145,7 +155,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
     setSelected(null);
     session.move({ t: 'discard', tile: id });
   };
-  const say = (text: string) => { setBanner(text); };
+  const say = (text: string) => { setBanner(text); setTimeout(() => setBanner((b) => (b === text ? null : b)), 3200); };
   const startIntro = () => {
     setHits(null);
     const value = new Animated.Value(1);
@@ -153,12 +163,6 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
     Animated.timing(value, { toValue: 0, duration: INTRO_FADE_MS, useNativeDriver: true }).start(() => setFlatGoneFor(intro));
   };
   const showFlatFade = use3d && intro !== 0 && flatGoneFor !== intro;
-  // touch targets are measured again once the camera has moved (the old ones point at the other view)
-  const look = (rel: FocusRel | null) => { setHits(null); setFocus(rel); };
-  // the close look ends by itself when the table is not 3D, the switch animation plays, or that player has no melds any more (new hand)
-  const focused = focus !== null && use3d && !showFlatFade && intro === 0 && view.melds.some((m) => m.owner === seatOf(focus)) ? focus : null;
-  const badges = tableBadges(view.config, t, view.handNo);
-
   // ---- 101 actions ----
   const attemptSeries = () => {
     if (!acting || !open || byPairs) return;
@@ -193,235 +197,162 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
     setSelected(null);
   };
 
-  const showActions = actionCol && view.status === 'playing';
   const islek = acting ? islekTiles(view) : undefined;
   const canAdd = acting && selected !== null && opened && !byPairs && is101;
   // where the selected tile fits (assisted tables only): the empty cell at the end of each meld it can join
-  const aims = canAdd && view.config.assisted && selected !== null ? addPlans(view, selected) : [];
-  const pillValue = !is101 ? null : opened ? view.hand.reduce((sum, id) => sum + leftoverPoints(id, view.okey), 0) : (open?.points ?? 0);
-  const hint = view.status !== 'playing' ? t('okey.table.handOver')
-    : drawing ? t('okey.table.hintDraw')
-    : acting ? (takenInHand && is101 ? t('okey.table.hintUseTaken') : is101 && !opened ? t('okey.table.hintOpen') : t('okey.table.hintThrow'))
-    : t('okey.table.waiting', { name: seats[view.turn]?.name ?? '' });
+  const aims = useMemo(() => (canAdd && view.config.assisted && selected !== null ? addPlans(view, selected) : []), [canAdd, view, selected]);
+  const addTo = (meld: number) => { if (selected !== null) { session.move({ t: 'add', tile: selected, meld }); setSelected(null); } };
+  const playing = view.status === 'playing';
+  const fitting = acting && opened && !byPairs && assisted ? planAutoAdd(view).length : 0;
+  const hint = !playing ? t('okey.table.handOver')
+    : !mine ? t('okey.table.waiting', { name: seats[view.turn]?.name ?? '' })
+    : !is101 ? (drawing ? t('okey.table.hintDraw') : t('okey.table.hintThrow'))
+    : drawing ? t('okey.table.turnDraw')
+    : takenInHand ? t('okey.table.turnUse')
+    : fitting > 0 ? t('okey.table.turnAdd', { n: fitting })
+    : t('okey.table.turnThrow');
+  const helper = assisted && !watching;
+  const shownRack = hits === null || !use3d ? null : hits;
+  const ready = !watching && assisted ? readyGroups(rack, view.okey) : [];
+  // in the 3D picture the words lie under what they name, wherever the camera shows it
+  const under = (r: Rect, label: Rect, y: number): Rect => ({ ...label, x: r.x + r.w / 2 - label.w / 2, y });
+  const wordsAt = hits ? hits.indicator.y + hits.indicator.h + 6 : 0;
+  const named = use3d && hits && !is101 ? { indicator: under(hits.indicator, L.indicatorLabel, wordsAt), pile: under(hits.pile, L.pileLabel, wordsAt) } : { indicator: L.indicatorLabel, pile: L.pileLabel };
+  const spots = use3d && hits ? { pile: hits.pile, discard: hits.discards } : { pile: L.pile, discard: L.discard };
 
-  // the flat (2D) table: shown in 2D mode, and once more, untouchable, while it fades out over the 3D picture after a switch
+  // the flat table: shown in 2D mode, and once more, untouchable, while it fades out over the 3D picture after a switch
   const flatBoard = () => (<>
-      {/* corner slots: the ground piles lie outside the felt, in front of the player who may take the top tile */}
-      {([0, 1, 2, 3] as Rel[]).map((rel) => {
-        const seat = seatOf(rel);
-        const pile = view.discards[seat] ?? [];
-        const top = pile.length ? (pile[pile.length - 1] as TileId) : null;
-        const takeable = rel === 3 && drawing && top !== null;
-        return (
-          <Pressable key={`d${rel}`} accessibilityRole="button" accessibilityLabel={t('okey.table.ground')} disabled={!takeable} onPress={() => draw('discard')} style={[abs(L.discard[rel]), styles.slot, top === null && styles.slotEmpty]}>
-            {top !== null ? (
-              <Pop tileKey={top}><OkeyTile id={top} okey={view.okey} box={L.small} /></Pop>
-            ) : null}
-            {takeable ? <Blink /> : null}
-            {pile.length > 1 ? <View style={styles.count}><Text variant="caption" style={styles.countText}>{pile.length}</Text></View> : null}
-          </Pressable>
-        );
-      })}
-
-      {/* the felt: two halves with a line between them */}
-      <View style={[abs(L.felt), styles.felt, { backgroundColor: skin.cloth.b }]}>
-        <View style={styles.gridV} />
-      </View>
-      {/* the strip of pairs laid by pair openers: three lanes of 13 rows */}
-      <View style={[abs(L.pairs), styles.felt, { backgroundColor: skin.cloth.b }]}>
-        <MeldsView mode="pairs" melds={view.melds} okey={view.okey} layout={L} onAdd={() => undefined} />
-      </View>
-      {/* sets and runs: both halves are a 13 x 13 grid, column k = tile number k */}
-      <View style={abs(L.felt)} pointerEvents="box-none">
-        <View style={{ position: 'absolute', left: 3, top: 3, width: L.felt.w - 6, height: L.felt.h - 6 }} pointerEvents="box-none">
-          <MeldsView melds={view.melds} okey={view.okey} layout={L} aims={aims} canAdd={canAdd}
-            onAdd={(id) => { if (selected !== null) { session.move({ t: 'add', tile: selected, meld: id }); setSelected(null); } }} />
-        </View>
-      </View>
-
-  </>);
-  const flatInfo = () => (<>
+      <TableCloth layout={L} />
+      {L.grid ? <MeldsView melds={view.melds} grid={L.grid} aims={aims} /> : null}
+      {([0, 1, 2, 3] as Rel[]).map((rel) => <Discards key={rel} pile={view.discards[seatOf(rel)] ?? []} rel={rel} rect={L.discard[rel]} fan={is101 ? 1 : 3} okey={view.okey} />)}
       <View style={abs(L.indicator)} pointerEvents="none">
-        <OkeyTile id={view.indicator} okey={view.okey} box={L.infoTile} />
+        {is101 ? null : <LinearGradient colors={[...RACK_ART.cap]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.frame}><View style={styles.frameIn} /></LinearGradient>}
+        <OkeyTile id={view.indicator} okey={view.okey} box={L.indicator} />
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.pile', { count: view.pileCount })} disabled={!drawing} onPress={() => draw('pile')} style={[abs(L.pile), styles.slot]}>
-        <TileBack box={L.infoTile} />
-        {drawing ? <Blink /> : null}
-        <View style={styles.pileCount}><Text variant="caption" style={styles.countText}>{view.pileCount}</Text></View>
-      </Pressable>
+      <View style={abs(L.pile)} pointerEvents="none">
+        {Array.from({ length: Math.min(4, Math.ceil(view.pileCount / 5)) }, (_, i, all = Math.min(4, Math.ceil(view.pileCount / 5))) => (
+          <View key={i} style={{ position: 'absolute', left: (all - 1 - i) * 1.5, top: (all - 1 - i) * 2.5 }}><TileBack box={L.pile} /></View>
+        ))}
+      </View>
   </>);
   const flatRack = () => (
       <View style={abs(L.rack)}>
-        <RackView
-          rack={rack}
-          okey={view.okey}
-          metrics={L.metrics}
-          selected={selected}
-          islek={islek}
-          canThrow={acting}
-          onSelect={setSelected}
-          onRack={(next) => session.setRack(next)}
-          onThrow={throwTile}
-          onBlocked={() => undefined}
-        />
+        <RackView rack={rack} okey={view.okey} metrics={L.metrics} below={height - L.rack.y - L.rack.h} selected={selected} islek={islek} canThrow={acting}
+          onSelect={setSelected} onRack={(next) => session.setRack(next)} onThrow={throwTile} onBlocked={() => undefined} />
       </View>
   );
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <LinearGradient colors={[TABLE_ART.bgA, TABLE_ART.bgB]} style={StyleSheet.absoluteFill} />
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: TABLE_ART.bgB }]} />
       {use3d ? (
         <Table3D model={model} frame={frame} onHits={setHits} onFailed={fail3d}
-          intro={intro !== 0} onIntroStart={startIntro} onIntroEnd={() => useTableView.getState().endIntro()} focus={focused} />
+          intro={intro !== 0} onIntroStart={startIntro} onIntroEnd={() => useTableView.getState().endIntro()} />
       ) : null}
       {showFlatFade ? (
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: flatFade?.intro === intro ? flatFade.value : 1 }]} pointerEvents="none">
-          <LinearGradient colors={[TABLE_ART.bgA, TABLE_ART.bgB]} style={StyleSheet.absoluteFill} />
           {flatBoard()}
-          {flatInfo()}
           {flatRack()}
         </Animated.View>
       ) : null}
-      {use3d && hits && !showFlatFade && focused === null ? (
-        <>
-          {/* the other players' meld areas: a tap looks at them closely (not while a lifted tile can be added to melds) */}
-          {canAdd ? null : hits.zones.map((z) => (
-            <Pressable key={`z${z.rel}`} accessibilityRole="button" accessibilityLabel={t('okey.table3d.zoom', { name: seats[seatOf(z.rel)]?.name ?? '' })} onPress={() => look(z.rel)} style={abs(z.rect)} />
-          ))}
-          {/* touch targets over the 3D picture: the corner the left player threw to, the draw pile, the melds and the cells where the tile fits */}
-          {([0, 1, 2, 3] as Rel[]).map((rel) => {
-            const pile = view.discards[seatOf(rel)] ?? [];
-            const takeable = rel === 3 && drawing && pile.length > 0;
-            const lbl = hits.discardLabels[rel];
-            return (
-              <View key={`d3${rel}`} style={StyleSheet.absoluteFill} pointerEvents="box-none">
-                {takeable ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.ground')} onPress={() => draw('discard')} style={abs(hits.discards[rel])}><Blink /></Pressable>
-                ) : null}
-                {pile.length > 1 ? <View pointerEvents="none" style={[styles.badge3d, { left: lbl.x - 9, top: lbl.y - 9 }]}><Text variant="caption" style={styles.countText}>{pile.length}</Text></View> : null}
-              </View>
-            );
-          })}
-          <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.pile', { count: view.pileCount })} disabled={!drawing} onPress={() => draw('pile')} style={abs(hits.pile)}>
-            {drawing ? <Blink /> : null}
-          </Pressable>
-          <View pointerEvents="none" style={[styles.pile3d, { left: hits.pileLabel.x - 11, top: hits.pileLabel.y - 24 }]}><Text variant="caption" style={styles.countText}>{view.pileCount}</Text></View>
-          {canAdd ? hits.melds.map((m) => (
-            <Pressable key={`m3${m.id}`} accessibilityRole="button" onPress={() => { if (selected !== null) { session.move({ t: 'add', tile: selected, meld: m.id }); setSelected(null); } }} style={abs(m.rect)} />
-          )) : null}
-          {hits.aims.map((a) => (
-            <Pressable key={`a3${a.id}`} accessibilityRole="button" onPress={() => { if (selected !== null) { session.move({ t: 'add', tile: selected, meld: a.id }); setSelected(null); } }} style={abs(a.rect)}><Blink /></Pressable>
-          ))}
-        </>
-      ) : null}
-
       {!use3d ? flatBoard() : null}
 
-      {focused !== null ? (
-        <>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table3d.back')} onPress={() => look(null)} style={[styles.focusArea, { top: L.felt.y, height: Math.max(40, L.rack.y - 30 - L.felt.y) }]} />
-          <View style={[styles.focusBar, { top: L.felt.y + 6, left: L.felt.x, width: Math.max(160, L.badges.x - 8 - L.felt.x) }]} pointerEvents="box-none">
-            <View style={styles.focusName} pointerEvents="none">
-              <View style={[styles.focusDot, { backgroundColor: MELD_OWNER[seatOf(focused)] ?? MELD_OWNER[0] }]} />
-              <Text variant="caption" numberOfLines={1} style={styles.chipText}>{t('okey.table3d.melds', { name: seats[seatOf(focused)]?.name ?? '' })}</Text>
-            </View>
-            <Chip label={t('okey.table3d.back')} primary onPress={() => look(null)} />
-          </View>
-        </>
+      {/* words under the tiles beside the cloth */}
+      <Label rect={named.indicator} text={t('okey.table.indicator')} />
+      <Label rect={named.pile} text={t('okey.table.deck')} />
+      {L.takeLabel && (view.discards[seatOf(3)]?.length ?? 0) > 0 ? <Label rect={L.takeLabel} text={t('okey.table.threw', { name: seats[seatOf(3)]?.name ?? '' })} /> : null}
+
+      {/* the pile and the tile I may take */}
+      <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.pile', { count: view.pileCount })} disabled={!drawing} onPress={() => draw('pile')} hitSlop={4} style={[abs(spots.pile), styles.centre]}>
+        {drawing ? <Blink /> : null}
+        <View style={styles.pileCount}><Text variant="caption" maxFontSizeMultiplier={1} style={styles.pileText}>{view.pileCount}</Text></View>
+      </Pressable>
+      {drawing && ground !== null ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.ground')} onPress={() => draw('discard')} hitSlop={6} style={abs(spots.discard[3])}><Blink /></Pressable>
       ) : null}
 
-      {/* seats: all four plates when it is not my turn; on my turn none (the turn clock and the actions take their place) */}
+      {/* where I throw: drag a tile up, or choose one and tap here */}
+      {watching || (use3d && !is101 && hits === null) ? null : <DropPlace rect={is101 || !use3d ? L.drop : grow(spots.discard[0], 7)} on={acting} chosen={acting && selected !== null} empty={(view.discards[me]?.length ?? 0) === 0} label={t('okey.table.throwHere')} above={!is101}
+        action={t('okey.action.throw')} onPress={() => { if (selected !== null) throwTile(selected); }} />}
+
+      {/* everybody at the table, always */}
       {([0, 1, 2, 3] as Rel[]).map((rel) => {
-        if (mine) return null;
         const seat = seatOf(rel);
-        const info = seats[seat];
-        const c = tableBubbles(state, seat, now);
         return (
-          <View key={`p${rel}`} style={abs(L.plate[rel])}>
-            <SeatPlate
-              seat={info}
-              score={view.scores[seat] ?? 0}
-              tiles={rel === 0 ? null : (view.counts[seat] ?? 0)}
-              active={view.turn === seat && view.status === 'playing'}
-              clock={view.turn === seat ? clockFrac : null}
-              opened={view.opened[seat] === true}
-              tint={MELD_OWNER[seat] ?? MELD_OWNER[0] as string}
-              width={L.plate[rel].w}
-              height={L.plate[rel].h}
-              compact={rel === 1 || rel === 3}
-              bubble={c}
-              onPress={() => onSeat(seat)}
-            />
-          </View>
+          <Person key={`p${rel}`} seat={seats[seat]} place={L.people[rel]} score={view.scores[seat] ?? 0} tiles={rel === 0 && !watching ? null : (view.counts[seat] ?? 0)}
+            active={view.turn === seat && playing} clock={view.turn === seat ? clockFrac : null} opened={view.opened[seat] === true}
+            tint={is101 ? MELD_OWNER[seat] ?? MELD_OWNER[0] as string : null} bubble={tableBubbles(state, seat, now)}
+            side={rel === 2 ? 'below' : rel === 1 ? 'left' : 'right'} onPress={() => onSeat(seat)} />
         );
       })}
 
-      {/* info column: badges, indicator, draw pile with its count */}
-      <View style={[abs(L.badges), styles.badges]} pointerEvents="none">
-        {badges.map((b) => (<View key={b.key} style={[styles.badge, b.tone === 'on' && styles.badgeOn, b.tone === 'fold' && styles.badgeFold]}><Text variant="caption" style={styles.badgeText} numberOfLines={1}>{b.label}</Text></View>))}
-      </View>
-      {!use3d ? flatInfo() : null}
+      <Round rect={L.menu} icon="menu" label={t('okey.table.menu')} onPress={onMenu} />
+      <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.scores')} onPress={() => setScoreOpen(true)} hitSlop={8} style={[abs(L.hand), styles.chip, !is101 && styles.chipWide]}>
+        <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.chipText}>
+          {is101 ? `${view.handNo}/${view.config.hands}` : [t(view.config.team ? 'okey.badge.team' : 'okey.badge.single'), t('okey.badge.hand', { no: view.handNo, total: view.config.hands })].join(' · ')}
+        </Text>
+      </Pressable>
+      <Round rect={L.scores} icon="podium-outline" label={t('okey.table.scores')} onPress={() => setScoreOpen(true)} />
+      <Round rect={L.chat} icon="chatbubble-ellipses-outline" label={t('okey.table.chat')} onPress={onChat} />
 
-      {/* what to do next, left of the rack */}
-      <View style={[abs(L.hint), styles.hint]} pointerEvents="none">
-        {is101 && !opened && view.status === 'playing' ? <Text variant="caption" style={styles.limitText} numberOfLines={1}>{t('okey.table.limitLine', { points: view.limit.points, pairs: view.limit.pairs })}</Text> : null}
-        <Text variant="caption" style={styles.hintText} numberOfLines={is101 && !opened && view.status === 'playing' ? 1 : 2}>{hint}</Text>
-      </View>
-
-      {/* top bar: my turn shows the green turn clock across it */}
-      <View style={[abs(L.top), styles.top]} pointerEvents="box-none">
-        <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.menu')} onPress={onMenu} style={styles.topBtn}><Icon name="menu" size={20} color={TABLE_ART.text} /></Pressable>
-        <View style={styles.topRight}>
-          {state.code === null ? null : <Text variant="caption" style={styles.topCode}>{state.code}</Text>}
-          <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.scores')} onPress={() => setScoreOpen(true)} style={styles.topBtn}><Icon name="podium-outline" size={20} color={TABLE_ART.text} /></Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.chat')} onPress={onChat} style={styles.topBtn}><Icon name="chatbubble-ellipses-outline" size={20} color={TABLE_ART.text} /></Pressable>
-          {!state.connected ? <View style={styles.topBtn}><Icon name="cloud-offline-outline" size={20} color={TABLE_ART.hurry} /></View> : null}
+      {/* 101: my points and what opening asks for. Classic: which tile is the okey */}
+      {is101 ? (watching ? null : (
+        <View style={[abs(L.sum), styles.sum]} accessible accessibilityLabel={`${t('okey.table.mine')} ${opened ? '' : t('okey.table.limitLine', { points: view.limit.points, pairs: view.limit.pairs })}`}>
+          <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.sumLabel}>{t('okey.table.mine')}</Text>
+          <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.sumText, !opened && (open?.points ?? 0) >= view.limit.points && styles.sumReady]}>
+            {opened ? view.hand.reduce((sum, id) => sum + leftoverPoints(id, view.okey), 0) : `${open?.points ?? 0}/${view.limit.points}`}
+          </Text>
         </View>
-      </View>
-      {mine && clockFrac !== null ? (
-        <View style={[abs(L.timer), styles.timer]} pointerEvents="none" accessibilityLabel={t('okey.table.clock')}>
-          <Icon name="time-outline" size={16} color={TABLE_ART.text} />
-          <View style={styles.timerTrack}>
-            <View style={[styles.timerFill, { width: `${Math.round(clockFrac * 100)}%`, backgroundColor: turnColor(clockFrac) }]} />
-          </View>
+      )) : (
+        <View style={[abs(L.sum), styles.chip, styles.okeyIs]} pointerEvents="none">
+          <View style={[styles.okeyDot, { backgroundColor: TILE_INK[view.okey.color] }]} />
+          <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.chipText}>{t(`okey.table.okeyIs.${view.okey.color}` as 'okey.table.okeyIs.0', { value: view.okey.value })}</Text>
         </View>
-      ) : null}
-
-      {/* 101: the action column; dimmed while others play */}
-      {showActions ? (
-        <View style={[abs(L.actions), styles.actions101]} pointerEvents="box-none">
-          <ActionButton label={t('okey.action.openSeries')} icon="albums-outline" enabled={acting && !byPairs} onPress={attemptSeries} />
-          <ActionButton label={t('okey.action.openPairsBtn')} icon="copy-outline" enabled={acting && (!opened || byPairs || tablePairs)} onPress={attemptPairs} />
-          <ActionButton label={t('okey.action.takeBack')} enabled={acting && (view.laid || takenInHand)} onPress={attemptTakeBack} />
-          <ActionButton label={t('okey.action.addTiles')} enabled={acting && opened && !byPairs && view.hand.length > 1} onPress={attemptAdd} />
-        </View>
-      ) : null}
-
-      {/* the number pill: arranged groups (blue, before opening) or tiles left (red, after opening) */}
-      {pillValue !== null ? (
-        <View style={[abs(L.pill), styles.pill, opened ? styles.pillRed : styles.pillBlue]} pointerEvents="none">
-          <Text variant="caption" style={styles.pillText}>{pillValue}</Text>
-        </View>
-      ) : null}
-
-      {/* rack, its side buttons and the actions */}
-      {use3d ? (hits && !showFlatFade ? (
-        <Rack3DTouch slots={hits.slots} rackBox={hits.rackBox} rack={rack} okey={view.okey} selected={selected} islek={islek} canThrow={acting}
-          onSelect={setSelected} onRack={(next) => session.setRack(next)} onThrow={throwTile} onBlocked={() => undefined} onDrag={setDragging} />
-      ) : null) : (
-      flatRack()
       )}
-      {view.config.assisted ? (
+
+      {/* what to do next; on tables with the helper a tap opens it */}
+      <Pressable accessibilityRole={helper ? 'button' : 'text'} disabled={!helper} onPress={onAssist} style={[abs(L.hint), styles.hint, is101 && styles.hintBox]}>
+        {mine ? <LinearGradient colors={[TABLE_ART.goldHi, TABLE_ART.goldLow]} style={StyleSheet.absoluteFill} /> : null}
+        {is101 && mine ? <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.hintText, styles.hintOn]}>{t('okey.table.yourTurn')}</Text> : null}
+        <Text variant="caption" numberOfLines={is101 && !mine ? 2 : 1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.hintText, mine && styles.hintOn]}>{hint}</Text>
+      </Pressable>
+
+      {L.sort ? (
         <>
-          <SideButton rect={L.ciftDiz} label={t('okey.assist.pairs')} onPress={() => session.assist('pairs')} />
-          <SideButton rect={L.seriDiz} label={t('okey.assist.straight')} onPress={() => session.assist('straight')} />
+          <Key rect={L.sort[0]} icon="copy-outline" label={t('okey.assist.pairs')} onPress={() => session.assist('pairs')} />
+          <Key rect={L.sort[1]} icon="albums-outline" label={t('okey.assist.straight')} onPress={() => session.assist('straight')} />
         </>
       ) : null}
-      <View style={[styles.actions, { left: L.rack.x, width: L.rack.w, top: L.rack.y - 28 }]} pointerEvents="box-none">
-        {view.config.assisted ? <Chip label={t('okey.assist.more')} onPress={onAssist} /> : null}
-        {acting && selected !== null ? <Chip label={t('okey.action.throw')} primary onPress={() => throwTile(selected)} /> : null}
-        {acting && selected !== null && view.config.mode === 'classic' ? <Chip label={t('okey.action.finish')} primary onPress={() => { session.move({ t: 'finish', tile: selected }); setSelected(null); }} /> : null}
-      </View>
+      {watching ? null : is101 ? (
+        <>
+          <Key rect={L.actions[0] as Rect} icon="layers-outline" label={t('okey.action.openSeries')} off={!acting || byPairs} go={acting && !byPairs && (open?.points ?? 0) > 0 && (opened || (open?.points ?? 0) >= view.limit.points)} onPress={attemptSeries} />
+          <Key rect={L.actions[1] as Rect} icon="duplicate-outline" label={t('okey.action.openPairsBtn')} off={!acting || (opened && !byPairs && !tablePairs)} go={acting && (open?.pairs.length ?? 0) >= (opened ? 1 : view.limit.pairs) && (!opened || byPairs || tablePairs)} onPress={attemptPairs} />
+          <Key rect={L.actions[2] as Rect} icon="arrow-undo-outline" label={t('okey.action.takeBack')} off={!acting || !(view.laid || takenInHand)} onPress={attemptTakeBack} />
+          <Key rect={L.actions[3] as Rect} icon="add-outline" label={t('okey.action.addTiles')} off={!acting || !opened || byPairs || view.hand.length <= 1} go={fitting > 0} onPress={attemptAdd} />
+        </>
+      ) : (
+        <>
+          <Key rect={L.actions[0] as Rect} icon="flag-outline" label={t('okey.action.finish')} off={!acting || selected === null} onPress={() => { if (selected !== null) { session.move({ t: 'finish', tile: selected }); setSelected(null); } }} />
+          {assisted ? <Key rect={L.actions[1] as Rect} icon="bulb-outline" label={t('okey.assist.more')} onPress={onAssist} /> : null}
+        </>
+      )}
+
+      {/* the rack last: a tile under the finger goes over everything */}
+      {use3d ? (shownRack && !showFlatFade ? (
+        <>
+          {ready.map((g) => <ReadyLine key={g.slot} from={shownRack.slots[g.slot]} to={shownRack.slots[g.slot + g.len - 1]} />)}
+          <Rack3DTouch slots={shownRack.slots} rackBox={shownRack.rackBox} rack={rack} okey={view.okey} selected={selected} islek={islek} canThrow={acting}
+            onSelect={setSelected} onRack={(next) => session.setRack(next)} onThrow={throwTile} onBlocked={() => undefined} onDrag={setDragging} />
+        </>
+      ) : null) : (
+        <>
+          {flatRack()}
+          {ready.map((g) => <ReadyLine key={g.slot} {...flatEnds(L, g.slot, g.len)} />)}
+        </>
+      )}
+      {canAdd && L.grid && !showFlatFade ? <MeldTargets melds={view.melds} grid={L.grid} aims={aims} onAdd={addTo} /> : null}
+
+      {!state.connected ? <View pointerEvents="none" style={[styles.offline, { left: L.menu.x + L.menu.w - 12, top: L.menu.y + L.menu.h - 12 }]}><Icon name="cloud-offline-outline" size={13} color={TABLE_ART.hurry} /></View> : null}
 
       <ScoreBoard visible={scoreOpen} onClose={() => setScoreOpen(false)} state={state} />
       {banner ? (
@@ -438,97 +369,113 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   );
 }
 
-function ActionButton({ label, icon, enabled, onPress }: { label: string; icon?: 'albums-outline' | 'copy-outline'; enabled: boolean; onPress: () => void }) {
+const grow = (r: Rect, by: number): Rect => ({ x: r.x - by, y: r.y - by, w: r.w + by * 2, h: r.h + by * 2 });
+
+/** What a seat has thrown: the newest tile, in classic with the two before it peeping out from under it. */
+function Discards({ pile, rel, rect, fan, okey }: { pile: readonly TileId[]; rel: Rel; rect: Rect; fan: number; okey: TableState['view']['okey'] }) {
+  const shown = pile.slice(-fan);
+  const out = rel === 2 || rel === 3 ? -1 : 1;
+  if (shown.length === 0) return rel === 0 ? null : <View pointerEvents="none" style={[abs(rect), styles.empty]} />;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !enabled }} disabled={!enabled} onPress={onPress} style={[styles.act, enabled ? styles.actOn : styles.actOff]}>
-      {icon ? <Icon name={icon} size={14} color={enabled ? '#2B1A05' : '#DCC49A'} /> : null}
-      <Text variant="caption" numberOfLines={2} style={[styles.actText, !enabled && styles.actTextOff]}>{label}</Text>
+    <View style={abs(rect)} pointerEvents="none">
+      {shown.map((id, i) => {
+        const k = shown.length - 1 - i;
+        const tile = <OkeyTile id={id} okey={okey} box={rect} />;
+        return <View key={id} style={{ position: 'absolute', transform: [{ translateX: out * k * rect.w * 0.22 }, { translateY: k * 1.5 }, { rotate: `${out * k * 4}deg` }] }}>{k === 0 ? <Pop tileKey={id}>{tile}</Pop> : tile}</View>;
+      })}
+    </View>
+  );
+}
+
+/** The dashed field on my right: always there, bright while I may throw. */
+function DropPlace({ rect, on, chosen, empty, label, action, above, onPress }: { rect: Rect; on: boolean; chosen: boolean; empty: boolean; label: string; action: string; above: boolean; onPress: () => void }) {
+  const words = <Text variant="caption" numberOfLines={empty && !above ? 2 : 1} maxFontSizeMultiplier={1} style={[styles.dropText, !(empty && !above) && styles.dropPillText]}>{label}</Text>;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={action} accessibilityState={{ disabled: !chosen }} disabled={!chosen} onPress={onPress} hitSlop={6} style={[abs(rect), styles.drop, on ? styles.dropOn : null, empty && on && styles.dropFill]}>
+      {chosen ? <Blink radius={10} /> : null}
+      {!on ? null : empty && !above ? words : <View style={[styles.dropPill, above ? styles.dropAbove : styles.dropBelow]} pointerEvents="none">{words}</View>}
     </Pressable>
   );
 }
 
-function SideButton({ rect, label, onPress }: { rect: Rect; label: string; onPress: () => void }) {
+function Label({ rect, text }: { rect: Rect; text: string }) {
+  return <View pointerEvents="none" style={abs(rect)}><Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.label}>{text}</Text></View>;
+}
+
+function Round({ rect, icon, label, onPress }: { rect: Rect; icon: IconName; label: string; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} style={[abs(rect), styles.round, { borderRadius: rect.w / 2 }]}><Icon name={icon} size={Math.round(rect.w * 0.52)} color={TABLE_ART.text} /></Pressable>;
+}
+
+/** A wooden button beside the rack: dimmed while it cannot be used, golden when it is the thing to do. */
+function Key({ rect, icon, label, off, go, onPress }: { rect: Rect; icon: IconName; label: string; off?: boolean; go?: boolean; onPress: () => void }) {
+  const gold = go === true && off !== true;
+  const ink = gold ? TABLE_ART.onGold : TABLE_ART.text;
+  // a long word is written smaller, never broken in two
+  const words = label.split(' ');
+  const longest = Math.max(...words.map((w) => w.length));
+  const size = Math.max(8, Math.min(12.5, rect.w * 0.163, (rect.w - 6) / (longest * 0.74)));
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[abs(rect), styles.side]}>
-      <Text variant="caption" style={styles.sideText} numberOfLines={3}>{label}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off === true }} disabled={off} onPress={onPress} style={[abs(rect), styles.key, gold && styles.keyGold, off && styles.keyOff]}>
+      <LinearGradient colors={gold ? [TABLE_ART.goldHi, TABLE_ART.goldLow] : [...TABLE_ART.button]} style={StyleSheet.absoluteFill} />
+      <View><Icon name={icon} size={Math.round(Math.min(20, rect.h * 0.32))} color={gold ? TABLE_ART.onGold : TABLE_ART.accent} /></View>
+      <Text variant="caption" numberOfLines={Math.min(2, words.length)} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.keyText, { color: ink, fontSize: size, lineHeight: Math.round(size * 1.22) }]}>{label}</Text>
     </Pressable>
   );
 }
 
-function Chip({ label, onPress, primary }: { label: string; onPress: () => void; primary?: boolean }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.chip, primary && styles.chipPrimary]}>
-      <Text variant="caption" numberOfLines={1} style={[styles.chipText, primary && styles.chipTextPrimary]}>{label}</Text>
-    </Pressable>
-  );
+/** The green line under a finished set or run on the rack (tables with the helper). */
+function ReadyLine({ from, to }: { from?: Rect; to?: Rect }) {
+  if (!from || !to) return null;
+  return <View pointerEvents="none" style={[styles.ready, { left: from.x + 3, width: to.x + to.w - from.x - 6, top: from.y + from.h }]} />;
+}
+function flatEnds(L: TableLayout, slot: number, len: number): { from: Rect; to: Rect } {
+  const place = (i: number): Rect => { const p = slotSpot(L.metrics, i); return { x: L.rack.x + p.x, y: L.rack.y + p.y, w: L.metrics.tileW, h: L.metrics.tileH + 3 }; };
+  return { from: place(slot), to: place(slot + len - 1) };
 }
 
-/** What somebody has just written in the room's chat, over their plate. */
+/** What somebody has just written in the room's chat, beside their picture. */
 function tableBubbles(state: TableState, seat: Seat, now: number): string | null {
   const nowMs = Math.max(now, Date.now());
   return state.said.findLast((x) => x.seat === seat && nowMs - x.at < 6000)?.text ?? null;
 }
 
-function tableBadges(c: { mode: string; team: boolean; fold: boolean; assisted: boolean; hands: number }, t: T, handNo: number) {
-  const out: { key: string; label: string; tone?: 'on' | 'fold' }[] = [
-    { key: 'team', label: c.team ? t('okey.badge.team') : t('okey.badge.single') },
-    { key: 'assist', label: c.assisted ? t('okey.badge.assisted') : t('okey.badge.plain'), tone: c.assisted ? 'on' : undefined },
-  ];
-  if (c.mode === 'e101') out.push({ key: 'fold', label: c.fold ? t('okey.badge.fold') : t('okey.badge.nofold'), tone: c.fold ? 'fold' : undefined });
-  out.push({ key: 'hand', label: t('okey.badge.hand', { no: handNo, total: c.hands }) });
-  return out;
-}
-
 const styles = StyleSheet.create({
-  felt: { borderRadius: 10, backgroundColor: TABLE_ART.feltB, borderWidth: 3, borderColor: TABLE_ART.rim, overflow: 'hidden' },
-  gridV: { position: 'absolute', top: 0, bottom: 0, left: '50%', width: 2, backgroundColor: 'rgba(214,190,140,0.35)' },
-  slot: { alignItems: 'center', justifyContent: 'center' },
-  slotEmpty: { borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.22)' },
-  count: { position: 'absolute', right: -6, bottom: -6, minWidth: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: TABLE_ART.rim, alignItems: 'center' },
-  countText: { color: TABLE_ART.text, fontSize: 11, lineHeight: 15, fontWeight: '700' },
-  label: { position: 'absolute', bottom: -18, left: -24, right: -24, textAlign: 'center', color: TABLE_ART.textDim, fontSize: 10 },
-  backsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  backsCol: { alignItems: 'center', justifyContent: 'flex-start', overflow: 'hidden' },
-  badges: { gap: 2, alignItems: 'stretch' },
-  badge: { paddingHorizontal: 2, paddingVertical: 1, borderRadius: 5, backgroundColor: TABLE_ART.badge, borderWidth: 1, borderColor: TABLE_ART.plateEdge, alignItems: 'center' },
-  badgeOn: { backgroundColor: '#1F7A52' },
-  badgeFold: { backgroundColor: '#A8342F' },
-  badgeText: { color: TABLE_ART.text, fontSize: 9, lineHeight: 12, fontWeight: '700' },
-  hint: { justifyContent: 'flex-end', gap: 1 },
-  hintText: { color: TABLE_ART.text, textAlign: 'center', fontSize: 10, lineHeight: 13, backgroundColor: 'rgba(34,20,11,0.7)', paddingHorizontal: 6, borderRadius: 8, overflow: 'hidden' },
-  limitText: { color: TABLE_ART.turn, textAlign: 'center', fontSize: 10, lineHeight: 13, fontWeight: '700', backgroundColor: 'rgba(34,20,11,0.7)', paddingHorizontal: 6, borderRadius: 8, overflow: 'hidden' },
-  badge3d: { position: 'absolute', minWidth: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: TABLE_ART.rim, alignItems: 'center' },
-  pile3d: { position: 'absolute', minWidth: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(34,20,11,0.75)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
-  pileCount: { position: 'absolute', alignSelf: 'center', top: '35%', minWidth: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(34,20,11,0.75)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
-  timer: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 9, backgroundColor: 'rgba(34,20,11,0.7)', paddingHorizontal: 6 },
-  timerTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
-  timerFill: { height: 6, borderRadius: 3 },
-  actions101: { gap: 6, justifyContent: 'flex-start' },
-  act: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 32, flexGrow: 1, flexShrink: 1, borderRadius: 8, paddingHorizontal: 4, borderWidth: 1 },
-  actOn: { backgroundColor: '#F3F0E6', borderColor: '#FFFFFF' },
-  actOff: { backgroundColor: 'rgba(74,47,24,0.7)', borderColor: 'rgba(255,255,255,0.18)' },
-  actText: { color: '#2B1A05', fontWeight: '800', fontSize: 11, lineHeight: 13, textAlign: 'center', flexShrink: 1 },
-  actTextOff: { color: '#DCC49A' },
-  pill: { alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1.5 },
-  pillBlue: { backgroundColor: '#1F4E8C', borderColor: '#7FB0F0' },
-  pillRed: { backgroundColor: '#A8342F', borderColor: '#F09A96' },
-  pillText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14, lineHeight: 18 },
+  centre: { alignItems: 'center', justifyContent: 'center' },
+  empty: { borderRadius: 7, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(3,22,32,0.2)' },
+  frame: { position: 'absolute', left: -7, right: -7, top: -7, bottom: -8, borderRadius: 12, padding: 3 },
+  frameIn: { flex: 1, borderRadius: 9, backgroundColor: 'rgba(10,30,40,0.92)' },
+  pileCount: { minWidth: 26, height: 21, paddingHorizontal: 6, borderRadius: 11, backgroundColor: TABLE_ART.pile, alignItems: 'center', justifyContent: 'center' },
+  pileText: { color: TABLE_ART.text, fontSize: 12, lineHeight: 16, fontWeight: '800' },
+  label: { color: TABLE_ART.label, fontSize: 9.5, lineHeight: 12.5, textAlign: 'center' },
+  round: { alignItems: 'center', justifyContent: 'center', backgroundColor: TABLE_ART.plate, borderWidth: 1, borderColor: TABLE_ART.plateEdge },
+  chip: { alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: TABLE_ART.plate, borderWidth: 1, borderColor: TABLE_ART.plateEdge, paddingHorizontal: 3 },
+  chipWide: { paddingHorizontal: 10 },
+  chipText: { color: TABLE_ART.accent, fontSize: 11, lineHeight: 15, fontWeight: '700' },
+  okeyIs: { flexDirection: 'row', gap: 6, paddingHorizontal: 10 },
+  okeyDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 1, borderColor: 'rgba(255,255,255,0.75)' },
+  sum: { alignItems: 'center', justifyContent: 'center', borderRadius: 11, backgroundColor: TABLE_ART.plate, borderWidth: 1, borderColor: TABLE_ART.plateEdge, paddingHorizontal: 2 },
+  sumLabel: { color: TABLE_ART.text, fontSize: 9, lineHeight: 12 },
+  sumText: { color: TABLE_ART.accent, fontSize: 12, lineHeight: 15, fontWeight: '800' },
+  sumReady: { color: TABLE_ART.fit },
+  hint: { borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, backgroundColor: TABLE_ART.plate, borderWidth: 1, borderColor: TABLE_ART.plateEdge },
+  hintBox: { paddingHorizontal: 3 },
+  hintText: { color: TABLE_ART.text, fontSize: 10.5, lineHeight: 14, fontWeight: '600', textAlign: 'center' },
+  hintOn: { color: TABLE_ART.onGold, fontWeight: '700' },
+  drop: { borderRadius: 10, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
+  dropOn: { borderWidth: 2, borderColor: TABLE_ART.drop },
+  dropFill: { backgroundColor: TABLE_ART.dropFill },
+  dropText: { color: TABLE_ART.dropText, fontSize: 10, lineHeight: 13, textAlign: 'center' },
+  dropPill: { position: 'absolute', left: -14, right: -14, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 1, backgroundColor: TABLE_ART.goldHi },
+  dropPillText: { color: TABLE_ART.onGold, fontWeight: '700', fontSize: 9.5 },
+  dropAbove: { top: -19 },
+  dropBelow: { bottom: -11, left: -6, right: -6 },
+  key: { borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 3, borderWidth: 1, borderColor: TABLE_ART.buttonEdge },
+  keyGold: { borderColor: TABLE_ART.goldEdge },
+  keyOff: { opacity: 0.55 },
+  keyText: { fontWeight: '700', textAlign: 'center' },
+  ready: { position: 'absolute', height: 3, borderRadius: 2, backgroundColor: RACK_ART.ready },
+  offline: { position: 'absolute', width: 20, height: 20, borderRadius: 10, backgroundColor: TABLE_ART.bgB, alignItems: 'center', justifyContent: 'center' },
   bannerWrap: { position: 'absolute', left: 0, right: 0, top: 64, alignItems: 'center' },
   banner: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 14, backgroundColor: TABLE_ART.text, maxWidth: 460 },
   bannerText: { color: TABLE_ART.bg, fontWeight: '700', textAlign: 'center' },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 },
-  topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  topCode: { color: TABLE_ART.textDim, fontWeight: '700', letterSpacing: 1 },
-  topBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: TABLE_ART.badge, borderWidth: 1, borderColor: TABLE_ART.plateEdge },
-  side: { borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#C98E3C', borderWidth: 2, borderColor: '#E7B766', padding: 2 },
-  sideText: { color: '#2B1A05', fontWeight: '800', textAlign: 'center', fontSize: 12, lineHeight: 15 },
-  actions: { position: 'absolute', flexDirection: 'row', justifyContent: 'flex-end', gap: 6, height: 26 },
-  chip: { height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: 'center', backgroundColor: TABLE_ART.badge, borderWidth: 1, borderColor: TABLE_ART.plateEdge },
-  focusArea: { position: 'absolute', left: 0, right: 0 },
-  focusBar: { position: 'absolute', flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
-  focusName: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: TABLE_ART.badge, borderWidth: 1, borderColor: TABLE_ART.plateEdge, flexShrink: 1 },
-  focusDot: { width: 8, height: 8, borderRadius: 4 },
-  chipPrimary: { backgroundColor: TILE.select, borderColor: TILE.select },
-  chipText: { color: TABLE_ART.text, fontWeight: '700', fontSize: 12, lineHeight: 16 },
-  chipTextPrimary: { color: '#2B1A05' },
 });

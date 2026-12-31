@@ -19,7 +19,7 @@ import { useOptionsRead, usePictureOptions } from '../../../kit/useGameOptions';
 import { loadTableAssets } from '../render3d/assets.ts';
 import { introTime } from '../render3d/intro.ts';
 import { createOkeyScene } from '../render3d/scene.ts';
-import type { FocusRel, OkeyScene, SceneFrame, SceneHits, SceneModel } from '../render3d/scene.ts';
+import type { OkeyScene, SceneFrame, SceneHits, SceneModel } from '../render3d/scene.ts';
 import { TABLE_ART } from './art.ts';
 import { useOkeySkin } from './skin.ts';
 
@@ -36,12 +36,10 @@ interface Props {
   onIntroStart?: () => void;
   /** The animation reached the playing view; touch targets are reported from now on. */
   onIntroEnd?: () => void;
-  /** Another player whose melds the camera looks at closely (1 right, 2 across, 3 left), or null for the playing view. */
-  focus?: FocusRel | null;
 }
 
-/** The 3D table picture (docs/OKEY-3D.md). Drawn when something changes, and frame by frame only while tiles or the camera move; all controls stay React Native. */
-export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, onIntroEnd, focus }: Props) {
+/** The 3D table picture (docs/OKEY-3D.md). Drawn when something changes, and frame by frame only while tiles move; all controls stay React Native. */
+export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, onIntroEnd }: Props) {
   const t = useT();
   const sceneRef = useRef<OkeyScene | null>(null);
   const glRef = useRef<ExpoWebGLRenderingContext | null>(null);
@@ -80,7 +78,7 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
   /** Until when pictures follow one another although nothing moves: the view has just taken another size (`kit/stage/settle.ts`). */
   const settling = useRef(0);
 
-  /** One picture: the switch animation's next step, moving tiles and the camera where they are now. Touch targets once all is still. */
+  /** One picture: the switch animation's next step, moving tiles where they are now. Touch targets once all is still. */
   const paint = useCallback((fresh: boolean): boolean => {
     const s = sceneRef.current;
     const gl = glRef.current;
@@ -164,13 +162,6 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
     if (ready && !animating.current) sceneRef.current?.setMotion(!reduce);
   }, [ready, reduce]);
 
-  // looking at another player's melds (or back): the camera moves there
-  useEffect(() => {
-    if (!ready) return;
-    sceneRef.current?.setFocus(focus ?? null, !reduce);
-    kick();
-  }, [ready, focus, reduce, kick]);
-
   useEffect(() => () => { if (loop.current !== null) cancelAnimationFrame(loop.current); loop.current = null; }, []);
 
   useEffect(() => () => {
@@ -215,7 +206,7 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
         const wanted = planOf(o.quality, is);
         const start = bufferOf(gl, view, view ? shareOf(wanted, o.resolution, view, PixelRatio.get()) : 1);
         renderer.setSize(start.w, start.h, false);
-        const scene = createOkeyScene(renderer, assets, worn.current);
+        const scene = createOkeyScene(renderer, assets, worn.current, latest.current.frame);
         if (animating.current) { scene.setIntro(0); scene.setMotion(false); }
         if (wanted.plain) plainScene(scene.scene);
         if (o.resolution === 'auto') {

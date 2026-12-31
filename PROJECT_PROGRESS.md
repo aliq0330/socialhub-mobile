@@ -2804,19 +2804,39 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Araç:** `tools/live/game-settings.mjs` her oyunun ayar sayfalarını ve tuş düzenini bu makinede açıp resimler.
 
 ## 10it. Masa oyunlarında hamleden sonra ekran kayması ve Okey'in yeni görünüm taslağı (2026-12-31, dal `claude/tender-lovelace-fu7614`, sahibin isteği: "Okey oyunu görüntü olarak berbat 2d ve 3d de ... mockup yap göster ... androidde taş koyduktan sonra tavlada bunda vs ekran kayma oluyor gibi bir bak onada")
-**Durum: REVIEW** — kayma: `CODE_COMPLETE`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**. Okey görünümü: yalnız taslak resimler, uygulamada **yok** (`NOT_STARTED`, sahibin seçimi bekleniyor).
+**Durum: MERGED** — PR [#290](https://github.com/aliq0330/socialhub-mobile/pull/290), `ea337c0e`, sahibin onayı "Tamam uygula bu şekilde merge et"; `main` üzerinde CI, Web ve Deploy yeşil. Kayma: `CODE_COMPLETE`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**. Okey görünümü: taslak onaylandı, uygulaması bölüm 10iu.
 - **Tavla:** zar satırı, düğmeler ve iki satırlık ipucu gelip gittikçe 3D sahnenin boyu değişiyordu. Yerel ölçüm (412 x 915): 55 saniyede 5 değişim, 664 ile 714 arası; düzeltmeden sonra 35 saniyede 0. Bilardo 1'den 0'a indi (`MatchTop` başlığın altında iki satırlık yer tutar).
 - **101 Okey, 2D:** eylem sütunu yalnız sıra bendeyken yer kapladığı için bütün masa her turda 404 ile 352 arasında daralıp genişliyordu. Sütun artık maç boyunca yerinde, sıra başkasındayken soluk (10bs'deki "sıra bende değilken geniş fanila" kararının yerine geçti).
 - **Android, bütün 3D masa oyunları ve Okey 3D:** görüntü boyutu ya da keskinliği değişince ilk kareler eski çizim yüzeyine düşer, sahne durunca kaymış kare ekranda kalabilir. Boyut değişince 320 ms çizmeye devam edilir (`kit/stage/settle.ts`). Bu neden koddan çıkarıldı, Android telefonda görülmedi: **Doğrulanması gerekiyor.**
 - **Test:** `tsc` çıkış kodu 0; `node --test` (src, dört parça) 3819 geçti, 0 kaldı; ESLint 0 hata (dokunulan klasörler).
 - **Ölçülen ve kaymayan oyunlar:** satranç, dama, mangala, domino, kızma birader, dörtle, king, blöf, 51, mini golf, Şehrin Sahibi (her biri yaklaşık 30 saniye). Batak ve Pişti ölçülemedi.
-- **101 taslağı, sahibin kararı (aynı gün, gönderdiği örnek ekranla):** masa iki yarı, her yarı **soldan sağa 13 sütun, yukarıdan aşağı 13 satır**, her satırda bir per (`client/meldGrid.ts`'deki bugünkü düzen); **çiftler en sağda, 13 satırlık üç sıralı kendi yerinde**. Satır paylaşma ve az satır denemeleri reddedildi. Taslak 2D ve 3D'de bu düzenle yenilendi: masa ekranın üstüne kadar uzar, gösterge ve deste ortadaki dar sütunda, taş yeri yaklaşık 20 x 21 (bugün yaklaşık 14 x 15). Oyunun motoru ve bilgisayar oyuncularıyla 10.000 el: en çok 22 per (yer 26) ve 29 çift (yer 39). Uygulamada hâlâ **yok**, sahibin onayı bekleniyor. Bulunan eksik: "Seri Diz" hiçbir pere girmeyen taşları sıralamıyor (`engine/assist.ts`, `arrangeStraight`).
+- **101 taslağı, sahibin kararı (aynı gün, gönderdiği örnek ekranla):** masa iki yarı, her yarı **soldan sağa 13 sütun, yukarıdan aşağı 13 satır**, her satırda bir per (`client/meldGrid.ts`'deki bugünkü düzen); **çiftler en sağda, 13 satırlık üç sıralı kendi yerinde**. Satır paylaşma ve az satır denemeleri reddedildi. Taslak 2D ve 3D'de bu düzenle yenilendi: masa ekranın üstüne kadar uzar, gösterge ve deste ortadaki dar sütunda, taş yeri yaklaşık 20 x 21 (bugün yaklaşık 14 x 15). Oyunun motoru ve bilgisayar oyuncularıyla 10.000 el: en çok 22 per (yer 26) ve 29 çift (yer 39). Sahibi taslağı onayladı ("Tamam güzel"); uygulaması bölüm 10iu. Bulunan eksik (10iu'da düzeltildi): "Seri Diz" hiçbir pere girmeyen taşları sıralamıyor (`engine/assist.ts`, `arrangeStraight`).
+
+## 10iu. Okey'in yeni masası, 2D ve 3D (2026-12-31, dal `claude/tender-lovelace-fu7614`, sahibin onayı: "Tamam uygula bu şekilde merge et")
+**Durum: REVIEW** — `CODE_COMPLETE`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**. Kurallar, botlar, sunucu ve veritabanı değişmedi (hakem paketi yeniden derlendi, fark yok).
+- **Tek yerleşim:** 2D ve 3D aynı dikdörtgenlerden çizilir (`client/tableLayout.ts`); kişiler, yazılar ve tuşlar iki görünümde aynı parçalardır. Sıra değişince hiçbir şey yer değiştirmez.
+- **101 çuhası:** iki yarı, her yarı 13 sütun x 13 satır, her satırda bir per; çiftler en sağda üç sıralı kendi yerinde. Taş yeri 915 x 412 ekranda 20 x 21 (eskiden yaklaşık 14 x 15).
+- **3D:** masa, ıstaka ve taşlar kodla çizilir. Klasikte oturduğum yerden, 101'de neredeyse tam yukarıdan bakılır ve taşlar 2D'dekiyle aynı hücrelere konur. Meshy masası (`table.glb`, `table.jpg`), ıstaka dokusu ve "rakibin perlerine yakından bakma" **kaldırıldı** (git geçmişinde duruyor).
+- **Ne yapacağım belli:** sıra bendeyken sağda altın not (taş çek, aldığını kullan, n taş işle, taş at), uygun tuş altın olur; seçili taşın gidebileceği hücre yeşil yanar.
+- **"Seri Diz" düzeltildi:** hiçbir pere girmeyen taşlar artık renk ve sayıya göre sıralanıyor.
+- **Mağaza:** taş, ıstaka ve çuha görünümleri yeni masada çalışıyor; 15 mağaza fotoğrafı yeni sahnede yeniden çekildi, deneme odasında masa ekranın ortasında durur.
+- **Diller:** yeni yazılar on bir dilde; Rusça, Fransızca, Endonezce, Portekizce, Hintçe, Vietnamca ve Arapça ekranlara bakıldı, tuşlarda bölünen uzun sözcükler düzeltildi.
+- **Test:** `tsc` temiz; `npm test` (dört parça) 3819 geçti, 0 kaldı; `i18n:check` 94/94; ESLint 0 hata; göç denetimi temiz. Web'de 640x360'tan 1133x744'e beş ekranda, klasik ve 101'de, 2D ve 3D'de bakıldı; 101 iki görünümde de oynandı (çekme, taşıma, işleme, dokunarak ve sürükleyerek atma).
+- **Sayılan (web derlemesi, 844 x 390):** klasik 23 çizim ve 29 bin üçgen, 101 dolu masa 11 çizim ve 26 bin üçgen.
+- **DOĞRULANMADI:** hiçbir telefon (iPhone, Android), gerçek çentik payları, Safari, gerçek kişilerle bir masa. Batak ve Pişti'de ekran kayması hâlâ ölçülmedi.
+- **Belgeler:** `docs/OKEY-3D.md` (yeniden yazıldı), `docs/OKEY.md`, `assets/okey/THIRD_PARTY.md`.
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-31 (yüz yetmiş dokuzuncu kayıt)
+- **Görev:** Okey'in yeni masası, 2D ve 3D (bölüm 10iu).
+- **Önemli dosyalar:** `src/features/games/games/okey/{client/tableLayout.ts,client/board.ts,components/TableView.tsx,render3d/scene.ts,render3d/tableScene.ts}`, `docs/OKEY-3D.md`
+- **Son durum:** Sahibin birleştirme onayı var, GitHub denetimleri yeşil olunca birleştirilir. Telefonda deneme bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz yetmiş sekizinci kayıt)
 - **Görev:** Masa oyunlarında ekran kayması, Okey görünüm taslağı (bölüm 10it).
 - **Önemli dosyalar:** `src/features/games/kit/{MatchTop.tsx,stage/settle.ts,stage/Stage3D.tsx}`, `games/backgammon/TavlaView.tsx`, `games/okey/components/{TableView,Table3D}.tsx`
-- **Son durum:** Dal gönderildi, PR açılmadı. Sahibin taslak seçimi ve Android telefonda deneme bekleniyor.
+- **Son durum:** PR #290 birleşti. Android telefonda deneme bekleniyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz yetmiş yedinci kayıt)

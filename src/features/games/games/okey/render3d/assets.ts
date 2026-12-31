@@ -1,20 +1,16 @@
 import { Platform } from 'react-native';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import { bundledFile } from '@/core/packs';
 
 import type { SceneAssets } from './scene.ts';
 
-/**
- * The bundled files of the 3D table (assets/okey/, built by tools/okey/build_okey3d_assets.py): the Meshy table as geometry plus a
- * separate JPEG (React Native has no decoder for pictures inside a GLB), the tile atlas and the rack wood. Same technique as the
- * avatar creator: Asset -> bytes -> GLTFLoader.parse; on phones expo-gl uploads a picture from the Expo asset itself.
- */
-const TABLE_GLB = require('../../../../../../assets/okey/table.glb') as number;
-const TABLE_JPG = require('../../../../../../assets/okey/table.jpg') as number;
+/** The pictures of the 3D table: the tile atlas, the ornament and the room of `assets/okey/` (tools/okey/build_okey3d_assets.py), and the wood and the cloth every game shares (`assets/games/textures/`). The table, the racks and the tiles are made in code. */
 const ATLAS_PNG = require('../../../../../../assets/okey/tiles_atlas.png') as number;
-const WOOD_PNG = require('../../../../../../assets/okey/rack_wood.png') as number;
+const ORNAMENT_PNG = require('../../../../../../assets/okey/ornament.png') as number;
+const ROOM_JPG = require('../../../../../../assets/okey/room.jpg') as number;
+const OAK_JPG = require('../../../../../../assets/games/textures/oak.jpg') as number;
+const FELT_JPG = require('../../../../../../assets/games/textures/felt.jpg') as number;
 
 async function texture(module: number, mipmaps: boolean): Promise<THREE.Texture> {
   const asset = await bundledFile(module);
@@ -36,23 +32,14 @@ async function texture(module: number, mipmaps: boolean): Promise<THREE.Texture>
   return tex;
 }
 
-async function table(): Promise<THREE.Object3D> {
-  const res = await fetch((await bundledFile(TABLE_GLB)).localUri);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const bytes = await res.arrayBuffer();
-  const nav = (globalThis as { navigator?: { userAgent?: string } }).navigator;
-  if (nav && typeof nav.userAgent !== 'string') nav.userAgent = 'ReactNative'; // i18n-ignore: user-agent string GLTFLoader reads, never shown
-  const gltf = await new Promise<{ scene: THREE.Object3D }>((resolve, reject) => new GLTFLoader().parse(bytes, '', resolve, reject));
-  return gltf.scene;
-}
-
-/** Loads everything; the table and its picture may fail (a plain table is drawn then), the atlas and the wood may not. */
+/** Loads everything; the ornament and the room may fail (the table is drawn without them), the rest may not. */
 export async function loadTableAssets(): Promise<SceneAssets> {
-  const [atlas, wood, model, map] = await Promise.all([
+  const [atlas, wood, felt, ornament, room] = await Promise.all([
     texture(ATLAS_PNG, true),
-    texture(WOOD_PNG, true),
-    table().catch(() => null),
-    texture(TABLE_JPG, true).catch(() => null),
+    texture(OAK_JPG, true),
+    texture(FELT_JPG, true),
+    texture(ORNAMENT_PNG, true).catch(() => null),
+    texture(ROOM_JPG, false).catch(() => null),
   ]);
-  return { atlas, wood, table: model, tableMap: map };
+  return { atlas, wood, felt, ornament, room };
 }

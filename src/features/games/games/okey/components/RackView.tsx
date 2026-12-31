@@ -5,19 +5,19 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
 import type { Rack } from '../engine/assist.ts';
 import type { Okey, TileId } from '../engine/tiles.ts';
-import { RACK_COLS, RACK_SLOTS, moveTile, slotAt } from '../client/rackModel.ts';
+import { RACK_SLOTS, moveTile, slotAt, slotSpot } from '../client/rackModel.ts';
 import type { TileMetrics } from '../client/rackModel.ts';
 import { RACK_ART } from './art.ts';
 import { OkeyTile } from './OkeyTile.tsx';
-import { useOkeySkin } from './skin.ts';
+import { RackWood } from './TableCloth.tsx';
 
 interface Props {
   rack: Rack;
   okey: Okey;
   metrics: TileMetrics;
   selected: TileId | null;
-  /** Tiles to draw with a highlight (assistant: groups found). */
-  marks?: Record<number, string>;
+  /** How far the wood goes on below the rack, to the edge of the screen. */
+  below?: number;
   /** Tiles that can be added to a meld on the table ("işlek"): drawn with a red bullseye. */
   islek?: ReadonlySet<number>;
   canThrow: boolean;
@@ -28,41 +28,42 @@ interface Props {
   onBlocked: () => void;
 }
 
-/** The wooden tile holder: two rows of 15 slots. Tap lifts a tile, drag re-orders (drop on a slot swaps), drag up and out throws it. */
-export function RackView({ rack, okey, metrics, selected, marks, islek, canThrow, onSelect, onRack, onThrow, onBlocked }: Props) {
-  const { rack: skin } = useOkeySkin();
-  const { tileW, tileH, gap, rackW, rackH } = metrics;
-  const pos = (slot: number) => ({ x: gap + (slot % RACK_COLS) * (tileW + gap), y: gap + Math.floor(slot / RACK_COLS) * (tileH + gap) });
+/** The rack: two shelves of dark oak with 15 places each, brass lips and caps. Tap lifts a tile, drag re-orders (drop on a place swaps), drag up and out throws it. */
+export function RackView({ rack, okey, metrics, selected, below = 0, islek, canThrow, onSelect, onRack, onThrow, onBlocked }: Props) {
+  const { tileW, tileH, stepY, cap, lip, rackW, rackH } = metrics;
+  const pos = (slot: number) => slotSpot(metrics, slot);
+  const shelf = stepY - lip;
   return (
-    <View style={{ width: rackW + 28, height: rackH + 12, alignItems: 'center' }}>
-      <LinearGradient colors={[skin.woodTop, skin.woodMid, skin.woodBottom]} style={[styles.wood, { borderRadius: 10 }]} />
-      <View style={[styles.cap, { left: 0, borderTopLeftRadius: 10, borderBottomLeftRadius: 10 }]} />
-      <View style={[styles.cap, { right: 0, borderTopRightRadius: 10, borderBottomRightRadius: 10 }]} />
-      <View style={{ position: 'absolute', left: 14, top: 4, width: rackW, height: rackH }}>
-        {Array.from({ length: RACK_SLOTS }, (_, i) => (
-          <View key={`w${i}`} style={[styles.well, { backgroundColor: skin.well, left: pos(i).x, top: pos(i).y, width: tileW, height: tileH }]} />
-        ))}
-        {rack.map((id, slot) => (id === null ? null : (
-          <RackTile key={id} id={id} slot={slot} okey={okey} metrics={metrics} x={pos(slot).x} y={pos(slot).y} selected={selected === id} mark={marks?.[id] ?? null} islek={islek?.has(id) ?? false}
-            canThrow={canThrow} onSelect={onSelect} rack={rack} onRack={onRack} onThrow={onThrow} onBlocked={onBlocked} />
-        )))}
-        {/* tapping an empty slot moves the selected tile there */}
-        {rack.map((id, slot) => (id !== null || selected === null ? null : (
-          <Pressable key={`e${slot}`} accessibilityRole="button" style={{ position: 'absolute', left: pos(slot).x, top: pos(slot).y, width: tileW, height: tileH }}
-            onPress={() => { const from = rack.indexOf(selected); if (from >= 0) onRack(moveTile(rack, from, slot)); onSelect(null); }} />
-        )))}
-      </View>
+    <View style={{ width: rackW, height: rackH }}>
+      <RackWood rect={{ x: cap / 2, y: 0, w: rackW - cap, h: rackH + below }} />
+      {[0, 1].map((row) => (
+        <View key={row}>
+          <LinearGradient colors={[...RACK_ART.shelf]} locations={[0, 0.4, 0.8, 1]} style={{ position: 'absolute', left: cap / 2, top: row * stepY, width: rackW - cap, height: shelf }} />
+          <LinearGradient colors={[...RACK_ART.brass]} style={{ position: 'absolute', left: cap / 2, top: row * stepY + shelf, width: rackW - cap, height: lip }} />
+        </View>
+      ))}
+      {Array.from({ length: RACK_SLOTS }, (_, i) => <View key={`w${i}`} style={[styles.place, { left: pos(i).x + 1, top: pos(i).y + 1, width: tileW - 2, height: tileH }]} />)}
+      {[0, rackW - cap].map((left) => <LinearGradient key={left} colors={[...RACK_ART.cap]} locations={[0, 0.4, 0.7, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={[styles.cap, { left, width: cap, height: rackH + below + 4 }]} />)}
+      {rack.map((id, slot) => (id === null ? null : (
+        <RackTile key={id} id={id} slot={slot} okey={okey} metrics={metrics} x={pos(slot).x} y={pos(slot).y} selected={selected === id} islek={islek?.has(id) ?? false}
+          canThrow={canThrow} onSelect={onSelect} rack={rack} onRack={onRack} onThrow={onThrow} onBlocked={onBlocked} />
+      )))}
+      {/* tapping an empty place moves the selected tile there */}
+      {rack.map((id, slot) => (id !== null || selected === null ? null : (
+        <Pressable key={`e${slot}`} accessibilityRole="button" style={{ position: 'absolute', left: pos(slot).x, top: pos(slot).y, width: tileW, height: tileH }}
+          onPress={() => { const from = rack.indexOf(selected); if (from >= 0) onRack(moveTile(rack, from, slot)); onSelect(null); }} />
+      )))}
     </View>
   );
 }
 
 interface TileProps {
-  id: TileId; slot: number; okey: Okey; metrics: TileMetrics; x: number; y: number; selected: boolean; mark: string | null; islek: boolean; canThrow: boolean;
+  id: TileId; slot: number; okey: Okey; metrics: TileMetrics; x: number; y: number; selected: boolean; islek: boolean; canThrow: boolean;
   rack: Rack; onSelect: (id: TileId | null) => void; onRack: (next: Rack) => void; onThrow: (id: TileId) => void; onBlocked: () => void;
 }
 
-function RackTile({ id, slot, okey, metrics, x, y, selected, mark, islek, canThrow, rack, onSelect, onRack, onThrow, onBlocked }: TileProps) {
-  const { tileW, tileH, gap } = metrics;
+function RackTile({ id, slot, okey, metrics, x, y, selected, islek, canThrow, rack, onSelect, onRack, onThrow, onBlocked }: TileProps) {
+  const { tileW, tileH } = metrics;
   const drag = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const [lifted, setLifted] = useState(false);
   const live = useRef({ rack, slot, id, selected, canThrow, onSelect, onRack, onThrow, onBlocked, metrics });
@@ -85,30 +86,30 @@ function RackTile({ id, slot, okey, metrics, x, y, selected, mark, islek, canThr
         return;
       }
       const m = c.metrics;
-      const cx = gap + (c.slot % RACK_COLS) * (m.tileW + m.gap) + m.tileW / 2 + last.current.x;
-      const cy = gap + Math.floor(c.slot / RACK_COLS) * (m.tileH + m.gap) + m.tileH / 2 + last.current.y;
+      const from = slotSpot(m, c.slot);
+      const cx = from.x + m.tileW / 2 + last.current.x;
+      const cy = from.y + m.tileH / 2 + last.current.y;
       if (cy < -m.tileH * 0.35) {
         drag.setValue({ x: 0, y: 0 });
         if (c.canThrow) c.onThrow(c.id); else c.onBlocked();
         return;
       }
-      const to = slotAt(cx, cy, m.tileW + m.gap, m.tileH + m.gap, m.gap / 2, m.gap / 2);
+      const to = slotAt(cx, cy, m.stepX, m.stepY, m.cap + 2, 0);
       drag.setValue({ x: 0, y: 0 });
       if (to >= 0 && to !== c.slot) { c.onRack(moveTile(c.rack, c.slot, to)); c.onSelect(null); }
     },
   });
-  const style = useMemo(() => ({ position: 'absolute' as const, left: x, top: y, width: tileW, height: tileH, zIndex: lifted ? 50 : selected ? 5 : 1, transform: [{ translateX: drag.x }, { translateY: drag.y }, { scale: lifted ? 1.08 : 1 }] }), [x, y, tileW, tileH, lifted, selected, drag]);
+  const style = useMemo(() => ({ position: 'absolute' as const, left: x, top: y, width: tileW, height: tileH, zIndex: lifted ? 50 : selected ? 5 : 1, transform: [{ translateX: drag.x }, { translateY: drag.y }, { translateY: selected && !lifted ? -Math.round(tileH * 0.2) : 0 }, { scale: lifted ? 1.08 : 1 }] }), [x, y, tileW, tileH, lifted, selected, drag]);
   return (
     <GestureDetector gesture={pan}>
       <Animated.View style={style} accessibilityRole="button" accessible>
-        <OkeyTile id={id} okey={okey} box={{ w: tileW, h: tileH }} selected={selected} glow={mark} islek={islek} />
+        <OkeyTile id={id} okey={okey} box={{ w: tileW, h: tileH }} selected={selected} islek={islek} />
       </Animated.View>
     </GestureDetector>
   );
 }
 
 const styles = StyleSheet.create({
-  wood: { ...StyleSheet.absoluteFill },
-  cap: { position: 'absolute', top: 0, bottom: 0, width: 12, backgroundColor: RACK_ART.cap, borderWidth: 1, borderColor: RACK_ART.capDark },
-  well: { position: 'absolute', borderRadius: 4, backgroundColor: RACK_ART.well, opacity: 0.55 },
+  cap: { position: 'absolute', top: -4, borderRadius: 5 },
+  place: { position: 'absolute', borderRadius: 6, backgroundColor: RACK_ART.place },
 });

@@ -25,9 +25,9 @@ export function introTime(elapsedMs: number): number {
   return Math.max(0, Math.min(1, (elapsedMs - INTRO_FADE_MS) / INTRO_MOVE_MS));
 }
 
-/** The main camera's pitch in degrees. */
-export function introPitch(t: number): number {
-  return INTRO_START_PITCH + (CAMERA_PITCH - INTRO_START_PITCH) * ease(t);
+/** The main camera's pitch in degrees, on the way to the pitch it plays at. */
+export function introPitch(t: number, play: number = CAMERA_PITCH): number {
+  return INTRO_START_PITCH + (play - INTRO_START_PITCH) * ease(t);
 }
 
 /** How far my rack still is below its place, as a fraction (1 = a rack height plus a margin lower, 0 = in place). */

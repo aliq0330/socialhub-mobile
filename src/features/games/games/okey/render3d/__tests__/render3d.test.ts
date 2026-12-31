@@ -1,36 +1,35 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
-import type { OnTable } from '../../engine/types.ts';
-import type { Slot } from '../../engine/melds.ts';
 import { makeTile, okeyFor } from '../../engine/tiles.ts';
-import { BACK_CELL, CELL_UV, FACES, SIDE_CELL, STAR_FACE, cellOrigin, faceIndex, tileCell } from '../atlas.ts';
+import { ATLAS_H, ATLAS_W, BACK_CELL, CELL_H, CELL_UV, CELL_W, FACES, LAID_CELL, SIDE_CELL, STAR_FACE, cellOrigin, faceIndex, laidCell, tileCell } from '../atlas.ts';
 import { INTRO_FADE_MS, INTRO_MOVE_MS, INTRO_START_PITCH, ease, introPitch, introTime, rackSlide, tileRise } from '../intro.ts';
 import { PROFILE, SLOT_STEP, TILE_W, liftedPose, slotPose } from '../rackShape.ts';
 import {
-  CELL_W, DISCARD_SHOWN, MELD_D0, MELD_ROWS, PILE_SPOT, ROW_GAP, discardSpot, discardTiles, growthEnd, hiddenSlots, pileTiles, placeMelds3d,
-  CAMERA_PITCH, FAR_POINTS, NEAR_POINTS, planCamera, rackSpot, relOf, screenRow, seatAngle, tangentOf, toTable,
+  BOARD_FOV, BOARD_PITCH, CAMERA_PITCH, DISCARD_SHOWN, FAR_POINTS, NEAR_POINTS, TABLE_L, TABLE_W, boardCamera, discardSpot, discardTiles, hiddenSlots, onCloth, pileTiles, planCamera, rackSpot,
+  relOf, screenRow, seatAngle, tangentOf,
 } from '../tableScene.ts';
 
-const slot = (color: 0 | 1 | 2 | 3, value: number, copy: 0 | 1 = 0, wild = false): Slot => ({ id: makeTile(color, value, copy), color, value, wild });
-const run = (id: number, owner: 0 | 1 | 2 | 3, color: 0 | 1 | 2 | 3, from: number, n: number): OnTable => ({
-  id, owner, meld: { kind: 'run', color, start: from, tiles: Array.from({ length: n }, (_, k) => slot(color, from + k)) },
-});
-
-test('atlas: every face has its own cell in each ring style; side and back cells come after them and fit the picture', () => {
+test('atlas: every face has its own cell in each style; side, back and the faces of laid tiles come after them and fit the picture', () => {
   const okey = okeyFor(makeTile(3, 6)); // okey = yellow 7
   const seen = new Set<number>();
   for (let id = 0; id < 106; id++) for (const islek of [false, true]) seen.add(tileCell(id, okey, { islek }));
   assert.equal(faceIndex(104), STAR_FACE);
   assert.equal(faceIndex(makeTile(0, 1)), 0);
   assert.equal(faceIndex(makeTile(3, 13, 1)), 51);
-  assert.equal(tileCell(makeTile(3, 7), okey), FACES + faceIndex(makeTile(3, 7)), 'the real okey has the filled red ring');
-  assert.equal(tileCell(makeTile(3, 7), okey, { stands: { color: 0, value: 4 } }), FACES + 3, 'a wildcard in a meld shows what it stands for, still with the red ring');
+  assert.equal(tileCell(makeTile(3, 7), okey), FACES + faceIndex(makeTile(3, 7)), 'the real okey is golden');
   assert.equal(tileCell(makeTile(1, 9), okey, { islek: true }), 2 * FACES + 13 + 8);
   assert.ok(Math.max(...seen) < SIDE_CELL);
   assert.equal(BACK_CELL, SIDE_CELL + 1);
-  const last = cellOrigin(BACK_CELL);
-  assert.ok(last.u + CELL_UV.w <= 1 && last.v + CELL_UV.h <= 1, 'the last cell lies inside the 2048 x 2048 picture');
+  assert.equal(laidCell({ color: 3, value: 13 }), LAID_CELL + 51);
+  assert.equal(laidCell(null), LAID_CELL + STAR_FACE, 'an okey standing in is the golden star');
+  assert.deepEqual([laidCell({ color: 1, value: 4 }, true), laidCell(null, true)], [16, FACES + STAR_FACE], 'tall cells take the faces of the rack');
+  const last = cellOrigin(laidCell(null));
+  assert.ok(last.u + CELL_UV.w <= 1 && last.v + CELL_UV.h <= 1, 'the last cell lies inside the picture');
+  assert.deepEqual([CELL_UV.w * ATLAS_W, CELL_UV.h * ATLAS_H], [CELL_W, CELL_H]);
+  const png = readFileSync(new URL('../../../../../../../assets/okey/tiles_atlas.png', import.meta.url));
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [ATLAS_W, ATLAS_H], 'the picture has the size the code counts with');
   assert.deepEqual(cellOrigin(17), { u: CELL_UV.w, v: CELL_UV.h });
 });
 
@@ -48,81 +47,48 @@ test('rack: the profile is a closed wedge (flat bottom, vertical back); the top 
   assert.ok(up.y > slotPose(3).y && up.z < slotPose(3).z, 'a selected tile slides up the slope');
 });
 
-test('seats: angles turn my frame into the other seats; the right seat is on +x, the left on -x, the one across on -z', () => {
+test('the classic table: racks and discards lie on it around the middle, the right player on +x, the one across on -z, everybody looks at the centre', () => {
   assert.equal(relOf(2, 3), 3);
-  assert.equal(seatAngle(0), 0);
-  const right = toTable(1, 0, 1);
-  const across = toTable(2, 0, 1);
-  const left = toTable(3, 0, 1);
-  assert.ok(right.x > 0.99 && Math.abs(right.z) < 1e-9);
-  assert.ok(across.z < -0.99 && Math.abs(across.x) < 1e-9);
-  assert.ok(left.x < -0.99);
-  assert.deepEqual(rackSpot(0), { x: 0, z: 0.63, yaw: 0 });
-});
-
-test('melds: each owner lays one meld per row in front of their own rack, the next row closer to the centre, aligned left', () => {
-  const melds = [run(1, 0, 0, 3, 4), run(2, 1, 2, 5, 3), run(3, 0, 1, 9, 5), run(4, 2, 3, 1, 3)];
-  const placed = placeMelds3d(melds, 0);
-  const a = placed.find((p) => p.id === 1)!;
-  const b = placed.find((p) => p.id === 3)!;
-  assert.equal(a.rel, 0);
-  assert.ok(Math.abs((a.tiles[0] as { z: number }).z - MELD_D0) < 1e-9, 'my first meld lies next to my rack');
-  assert.ok(Math.abs((b.tiles[0] as { z: number }).z - (MELD_D0 - ROW_GAP)) < 1e-9, 'my second meld is one row closer to the centre');
-  assert.ok(Math.abs((a.tiles[0] as { x: number }).x - (b.tiles[0] as { x: number }).x) < 1e-9, 'both start at my left');
-  const right = placed.find((p) => p.id === 2)!;
-  assert.ok(right.tiles.every((t) => t.x > 0.3), 'the right player lays in front of the right rack');
-  assert.ok(right.tiles.every((t) => Math.abs(t.yaw - Math.PI / 2) < 1e-9), 'tiles face their owner');
-  const across = placed.find((p) => p.id === 4)!;
-  assert.ok(across.tiles.every((t) => t.z < -0.3));
-  // tiles of a meld are one cell apart along the owner's rack
-  assert.ok(Math.abs((a.tiles[1] as { x: number }).x - (a.tiles[0] as { x: number }).x - CELL_W) < 1e-9);
-  // the end cells are just outside the meld
-  assert.ok(a.ends.left.x < (a.tiles[0] as { x: number }).x && a.ends.right.x > (a.tiles[3] as { x: number }).x);
-  // nothing lies on the draw pile
-  for (const p of placed) for (const t of p.tiles) assert.ok(Math.hypot(t.x - PILE_SPOT.x, t.z - PILE_SPOT.z) > 0.12);
-});
-
-test('melds: after five rows a new column starts to the right; no two tiles of one owner overlap', () => {
-  const melds = Array.from({ length: MELD_ROWS + 2 }, (_, i) => run(i + 1, 0, (i % 4) as 0 | 1 | 2 | 3, 1 + i, 3));
-  const placed = placeMelds3d(melds, 0);
-  const sixth = placed.find((p) => p.id === MELD_ROWS + 1)!;
-  const first = placed.find((p) => p.id === 1)!;
-  assert.ok(Math.abs((sixth.tiles[0] as { z: number }).z - MELD_D0) < 1e-9, 'the new column starts at the rack again');
-  assert.ok((sixth.tiles[0] as { x: number }).x > (first.tiles[2] as { x: number }).x);
-  const all = placed.flatMap((p) => p.tiles);
-  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-    const s = all[i] as { x: number; z: number };
-    const t = all[j] as { x: number; z: number };
-    assert.ok(Math.abs(s.x - t.x) >= CELL_W - 1e-9 || Math.abs(s.z - t.z) >= ROW_GAP - 1e-9);
+  assert.deepEqual([seatAngle(0), seatAngle(2)], [0, Math.PI]);
+  assert.ok(rackSpot(1).x > 0.5 && rackSpot(3).x < -0.5 && rackSpot(2).z < -0.3);
+  for (const rel of [1, 2, 3] as const) assert.ok(Math.abs(rackSpot(rel).x) < TABLE_W / 2 && Math.abs(rackSpot(rel).z) < TABLE_L / 2, `rack ${rel} on the table`);
+  for (const rel of [0, 1, 2, 3] as const) {
+    const d = discardSpot(rel);
+    assert.ok(Math.abs(d.x) < TABLE_W / 2 - 0.1 && Math.abs(d.z) < TABLE_L / 2 - 0.1, `discards ${rel} on the cloth`);
   }
 });
 
-test('melds: an added tile goes to the end it extends; a wildcard shows its stand-in', () => {
-  const old = run(1, 0, 0, 4, 3).meld;
-  assert.equal(growthEnd(old, run(1, 0, 0, 3, 4).meld), 'left');
-  assert.equal(growthEnd(old, run(1, 0, 0, 4, 4).meld), 'right');
-  const withWild: OnTable = { id: 9, owner: 1, meld: { kind: 'set', value: 5, tiles: [slot(0, 5), slot(1, 5), { id: makeTile(3, 7), color: 2, value: 5, wild: true }] } };
-  const p = placeMelds3d([withWild], 0)[0]!;
-  assert.deepEqual(p.tiles[2]!.stands, { color: 2, value: 5 });
-  assert.equal(p.tiles[0]!.stands, null);
-});
-
-test('discards and pile: corners follow the 2D table, at most four discards are drawn with the newest on top; the pile shrinks', () => {
+test('discards and pile: a corner lies in front of the next player, three discards are drawn with the newest on top; the pile shrinks', () => {
   assert.ok(discardSpot(0).x > 0 && discardSpot(0).z > 0);
   assert.ok(discardSpot(3).x < 0 && discardSpot(3).z > 0, 'the left player\'s discards lie in front of me (bottom left)');
   const d = discardTiles([1, 2, 3, 4, 5, 6], 3);
   assert.equal(d.length, DISCARD_SHOWN);
   assert.equal(d[d.length - 1]!.id, 6);
   assert.ok(d[d.length - 1]!.y > d[0]!.y);
+  assert.deepEqual([d[d.length - 1]!.x, d[d.length - 1]!.yaw + 0], [discardSpot(3).x, 0], 'the newest lies straight in its place');
   assert.equal(pileTiles(0).length, 0);
   assert.equal(pileTiles(1).length, 1);
   assert.ok(pileTiles(48).length > pileTiles(10).length);
-  assert.ok(pileTiles(100).length <= 12);
+  assert.ok(pileTiles(100).length <= 10);
   assert.deepEqual(hiddenSlots(3), [0, 15, 1]);
   assert.equal(hiddenSlots(40).length, 30);
 });
 
-test('camera: my melds and near corners stay above my seat plate, the far melds and corners below the top bar, the width fits', () => {
+test('the 101 camera: every point of the screen finds its point of the cloth, and that point is drawn where it was asked for', () => {
+  for (const [w, h] of [[844, 390], [667, 375], [1133, 744]] as const) for (const [x, y] of [[0, 0], [w, 0], [w / 2, h / 2], [120, 260], [w - 40, h * 0.7]] as const) {
+    const p = onCloth(w, h, x, y);
+    const cam = boardCamera();
+    const rad = (BOARD_PITCH * Math.PI) / 180;
+    const dy = -cam.position[1];
+    const dz = p.z - cam.position[2];
+    const fwd = -Math.sin(rad) * dy - Math.cos(rad) * dz;
+    const half = Math.tan((BOARD_FOV * Math.PI) / 360);
+    assert.ok(Math.abs((p.x / fwd / (half * (w / h)) + 1) * (w / 2) - x) < 0.01, `x ${x} on ${w}x${h}`);
+    assert.ok(Math.abs((1 - (Math.cos(rad) * dy - Math.sin(rad) * dz) / fwd / half) * (h / 2) - y) < 0.01, `y ${y} on ${w}x${h}`);
+  }
+});
+
+test('camera: the near corners stay above my rack, the far rack on the screen, the width fits', () => {
   for (const [w, h, top, near] of [[844, 390, 38, 238], [667, 375, 38, 228], [1920, 1080, 40, 760], [932, 430, 50, 270]] as const) {
     for (const pitch of [36, CAMERA_PITCH, 55]) {
       const c = planCamera(w, h, { top, near }, pitch);
@@ -136,12 +102,13 @@ test('camera: my melds and near corners stay above my seat plate, the far melds 
   }
 });
 
-test('camera: the table is drawn larger than with the old whole-table framing (near meld row spans more of the screen)', () => {
-  const c = planCamera(844, 390, { top: 38, near: 238 });
-  const rad = (CAMERA_PITCH * Math.PI) / 180;
-  const half = Math.tan((c.fov * Math.PI) / 360) * c.aspect;
-  const span = tangentOf(rad, [0.58, 0, 0.46]).x / half;
-  assert.ok(span > 0.45, `the near meld row spans ${span.toFixed(2)} of the half width`);
+test('camera: the corner I take from stays clear of my own picture, on narrow phones too', () => {
+  for (const [w, h, near, side] of [[640, 360, 250, 62], [667, 375, 262, 62], [844, 390, 262, 55], [932, 430, 290, 116]] as const) {
+    const c = planCamera(w, h, { top: 4, near, side });
+    const rad = (CAMERA_PITCH * Math.PI) / 180;
+    const half = Math.tan((c.fov * Math.PI) / 360) * c.aspect;
+    for (const p of NEAR_POINTS) assert.ok((1 - Math.abs(tangentOf(rad, p).x) / half) * (w / 2) >= side - 0.5, `${w}x${h}`);
+  }
 });
 
 test('switch animation: starts from above with the rack below and the tiles lying down, ends exactly in the playing view', () => {
@@ -151,6 +118,8 @@ test('switch animation: starts from above with the rack below and the tiles lyin
   assert.equal(introTime(1e9), 1);
   assert.equal(introPitch(0), INTRO_START_PITCH);
   assert.equal(introPitch(1), CAMERA_PITCH);
+  assert.equal(introPitch(1, BOARD_PITCH), BOARD_PITCH);
+  assert.ok(INTRO_START_PITCH > BOARD_PITCH);
   assert.equal(rackSlide(0), 1);
   assert.equal(rackSlide(1), 0);
   for (let col = 0; col < 15; col++) {

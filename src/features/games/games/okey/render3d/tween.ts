@@ -5,11 +5,15 @@
  * its slot). The scene asks for the pose to draw at a time and whether anything is still moving.
  */
 
-/** Position, rotation (unit quaternion x, y, z, w) and uniform scale. */
+/** One size for all sides, or one for each (a tile that fills a cell of the 101 cloth is wider than a tile in the rack). */
+export type Scale = number | readonly [number, number, number];
+export const sides = (s: Scale): readonly [number, number, number] => (typeof s === 'number' ? [s, s, s] : s);
+
+/** Position, rotation (unit quaternion x, y, z, w) and scale. */
 export interface Pose {
   p: readonly [number, number, number];
   q: readonly [number, number, number, number];
-  s: number;
+  s: Scale;
 }
 
 export interface Flight {
@@ -52,6 +56,13 @@ export function blendQuat(a: Pose['q'], b: Pose['q'], u: number): [number, numbe
   return out;
 }
 
+function blendScale(a: Scale, b: Scale, u: number): Scale {
+  if (typeof a === 'number' && typeof b === 'number') return a + (b - a) * u;
+  const p = sides(a);
+  const q = sides(b);
+  return [p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, p[2] + (q[2] - p[2]) * u];
+}
+
 /** Where a flying tile is at `now`. */
 export function flightPose(f: Flight, now: number): Pose {
   const u = easeOut((now - f.start) / Math.max(1, f.dur));
@@ -65,7 +76,7 @@ export function flightPose(f: Flight, now: number): Pose {
       f.from.p[2] + (f.to.p[2] - f.from.p[2]) * u,
     ],
     q: blendQuat(f.from.q, f.to.q, u),
-    s: f.from.s + (f.to.s - f.from.s) * u,
+    s: blendScale(f.from.s, f.to.s, u),
   };
 }
 
@@ -73,7 +84,7 @@ export function flightPose(f: Flight, now: number): Pose {
 export function samePose(a: Pose, b: Pose): boolean {
   const d = Math.abs(a.p[0] - b.p[0]) + Math.abs(a.p[1] - b.p[1]) + Math.abs(a.p[2] - b.p[2]);
   const dot = Math.abs(a.q[0] * b.q[0] + a.q[1] * b.q[1] + a.q[2] * b.q[2] + a.q[3] * b.q[3]);
-  return d < 1e-4 && dot > 0.99999 && Math.abs(a.s - b.s) < 1e-4;
+  return d < 1e-4 && dot > 0.99999 && sides(a.s).every((v, i) => Math.abs(v - (sides(b.s)[i] as number)) < 1e-4);
 }
 
 /** How a tile gets to a new target. `snap` = no animation. */

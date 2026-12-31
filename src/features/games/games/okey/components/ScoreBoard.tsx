@@ -8,6 +8,7 @@ import { Icon, Text } from '@/shared/components';
 import type { TableState } from '../client/table.ts';
 import type { Seat } from '../engine/types.ts';
 import { MELD_OWNER, SCORE_ART } from './art.ts';
+import { tableRules } from './labels.ts';
 
 const NAME_W = 118;
 const CELL_W = 52;
@@ -95,6 +96,7 @@ export function ScoreBoard({ visible, onClose, state }: { visible: boolean; onCl
               </View>
             </ScrollView>
             <Text variant="caption" style={styles.note}>{classic ? t('okey.score.ruleClassic') : t('okey.score.rule101')}</Text>
+            <Text variant="caption" style={styles.rules}>{[...tableRules(t, v.config), ...(state.code === null ? [] : [state.code])].join(' · ')}</Text>
           </View>
         </Animated.View>
       </View>
@@ -132,4 +134,5 @@ const styles = StyleSheet.create({
   ink: { color: SCORE_ART.ink, flexShrink: 1 },
   inkDim: { color: SCORE_ART.inkDim },
   note: { color: SCORE_ART.inkDim, marginTop: 6 },
+  rules: { color: SCORE_ART.inkDim },
 });
