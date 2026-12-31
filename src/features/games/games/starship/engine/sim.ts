@@ -427,20 +427,21 @@ export function view(s: State, seat: number): View {
   const me = s.men[seat];
   const over = s.ph === 'over' || s.ph === 'end';
   const round = s.ph !== 'play';
-  const flies = !me || me.out !== 0;
+  // a spectator can whisper to a player: they are told what everybody knows, and nobody's way through the ship
+  const flies = me !== undefined && me.out !== 0;
   const seen = (i: number): SeenMan | null => {
     const p = s.men[i]!;
     const mine = i === seat;
     if (!mine && !over) {
       if (p.out !== 0 && !flies && !(s.ph === 'eject' && s.leaves === i)) return null;
       if (p.vent >= 0 && !(me && me.role === 1)) return null;
-      if (!round && !flies && !canSee(s, me!, p.x, p.z)) return null;
+      if (!round && !flies && (!me || !canSee(s, me, p.x, p.z))) return null;
     }
     // a lamp over who is scanned: the crew's only proof
     const scan = p.at >= 0 && JOBS[p.at]?.kind === 'scan' && p.game !== null;
     return { x: p.x, z: p.z, r: p.r, m: p.m, f: (p.ghost ? FLAG.ghost : 0) + (p.at >= 0 ? FLAG.busy : 0) + (scan ? FLAG.scan : 0) + (p.vent >= 0 ? FLAG.vent : 0) };
   };
-  const ice = s.men.flatMap((p, i) => (p.ice && (flies || canSee(s, me!, p.ice.x, p.ice.z)) ? [{ seat: i, ...p.ice }] : []));
+  const ice = s.men.flatMap((p, i) => (p.ice && (over || flies || (me && canSee(s, me, p.ice.x, p.ice.z))) ? [{ seat: i, ...p.ice }] : []));
   const knows = (p: Person, i: number): number => (p.out === 0 ? 0 : flies || p.out === 2 || i === seat || over ? p.out : p.ice ? 0 : 1);
   const mate = me?.role === 1;
   const votes = s.ph === 'count' || s.ph === 'eject' ? s.men.map((p) => p.vote) : null;
@@ -466,7 +467,7 @@ export function view(s: State, seat: number): View {
       const [k, kind, , , , m] = e;
       if (kind === 'sabotage') return [[k, kind, -1, 0, 0, m] as const];
       if (kind === 'eject') return [[k, kind, e[2], 0, 0, s.reveal ? m : -1] as const];
-      return over || !me || by === -1 || by & (1 << seat) ? [e] : [];
+      return over || by === -1 || (me && by & (1 << seat)) ? [e] : [];
     }),
   };
 }

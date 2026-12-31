@@ -2737,7 +2737,7 @@ export default {
     hintBlind: 'Ande até os anéis e aperte Pegar quando estiver perto',
     hintSafe: 'Por um instante você não pode ser pego',
     hintTouch: 'Bem atrás! Toque e corra',
-    watch: 'Você assiste com alguns segundos de atraso',
+    watch: 'Você vê as reuniões; quem assiste não vê onde cada um está',
     others: 'Os outros jogadores',
     run: 'Correr',
     running: 'Correndo',

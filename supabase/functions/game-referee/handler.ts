@@ -15,8 +15,6 @@ export interface Env {
   serviceKey: string;
   /** `https://host/arena` of the arena server (docs/ARENA.md): it plays the games of reflexes and says how a match ended. */
   arena?: string;
-  /** The server before it, asked when the first one knows no result. */
-  arenaBefore?: string;
   /** `https://host/table` of the table server (docs/TABLE-SERVER.md) and the secret both sides know: to ask for a match it holds. */
   table?: string;
   tableSecret?: string;
@@ -78,24 +76,18 @@ export function secureRandom(): number {
 
 /** How a match of reflexes ended, from the arena server; null while it is still played, or when the server does not answer in time. */
 async function report(env: Env, http: typeof fetch, room: string, session: string, game: string): Promise<unknown> {
-  const ask = async (arena: string | undefined, ms: number): Promise<unknown> => {
-    if (!arena) return null;
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), ms);
-    try {
-      const res = await http(`${arena}/result?room=${encodeURIComponent(room)}&session=${encodeURIComponent(session)}&game=${encodeURIComponent(game)}`, { signal: ctrl.signal });
-      return res.ok ? await res.json() : null;
-    } catch {
-      return null;
-    } finally {
-      clearTimeout(timer);
-    }
-  };
-  const over = (r: unknown) => (r as { over?: unknown } | null)?.over === true;
-  const said = await ask(env.arena, 6000);
-  if (over(said)) return said;
-  const before = await ask(env.arenaBefore, 2500);
-  return over(before) ? before : said;
+  // One server only: on a second one a cheat could wait alone in the same room and be told a walkover (docs/ANTI-CHEAT.md).
+  if (!env.arena) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const res = await http(`${env.arena}/result?room=${encodeURIComponent(room)}&session=${encodeURIComponent(session)}&game=${encodeURIComponent(game)}`, { signal: ctrl.signal });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Is the result needed now: someone reports the end, the time is up, or a player has left? */

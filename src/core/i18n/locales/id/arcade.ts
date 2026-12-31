@@ -2737,7 +2737,7 @@ export default {
     hintBlind: 'Jalan ke lingkaran, tekan Tangkap saat dekat',
     hintSafe: 'Sesaat kamu tidak bisa ditangkap',
     hintTouch: 'Tepat di belakang! Sentuh dan lari',
-    watch: 'Kamu menonton dengan jeda beberapa detik',
+    watch: 'Kamu melihat rapat; posisi tiap orang tidak ditampilkan ke penonton',
     others: 'Pemain lain',
     run: 'Lari',
     running: 'Berlari',

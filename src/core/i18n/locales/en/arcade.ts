@@ -2737,7 +2737,7 @@ export default {
     hintBlind: 'Walk to the rings, press Catch when close',
     hintSafe: 'You cannot be caught for a moment',
     hintTouch: 'Right behind! Touch and run',
-    watch: 'You are watching a few seconds late',
+    watch: 'You see the meetings; where everybody is stays hidden from spectators',
     others: 'The other players',
     run: 'Run',
     running: 'Running',

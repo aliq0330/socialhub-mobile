@@ -151,6 +151,7 @@ export default {
     restricted_attempt: 'Restricted account tried an action',
     account_takeover_suspected: 'Possible account takeover',
     abnormal_api_usage: 'Unusual use of the service',
+    game_cheating: 'Possible cheating in a game',
   },
   action: {
     post_remove: 'Post removed',

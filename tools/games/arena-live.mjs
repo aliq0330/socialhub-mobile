@@ -59,7 +59,7 @@ const pretend = createServer((req, res) => {
     const n = Number(JSON.parse(body).room.slice(-12));
     const players = [...gameOf(n).people].map((c) => `p${n}${c}`);
     if (!players.includes(user)) { res.statusCode = 400; res.end('{"message":"room_not_found"}'); return; }
-    res.end(JSON.stringify({ room: { game_id: gameOf(n).id, settings: { length: LENGTH, goals: gameOf(n).id === 'hockey' ? 10 : 0, minutes: Math.max(1, Math.round(LENGTH / 60)), hide: 15, ...(gameOf(n).id === 'balloons' ? { rounds: 1, time: 60 } : {}), ...(process.env.PLAN ? { plan: process.env.PLAN } : {}), company: 8, traitors: 2, cold: 'fast', talk: 15, size: 4, wins: 1, seconds: 60 } }, session: { id: `s${n}`, status: 'in_progress', players: players.map((id) => ({ id })) } }));
+    res.end(JSON.stringify({ me: { role: 'player', status: 'joined' }, room: { game_id: gameOf(n).id, settings: { length: LENGTH, goals: gameOf(n).id === 'hockey' ? 10 : 0, minutes: Math.max(1, Math.round(LENGTH / 60)), hide: 15, ...(gameOf(n).id === 'balloons' ? { rounds: 1, time: 60 } : {}), ...(process.env.PLAN ? { plan: process.env.PLAN } : {}), company: 8, traitors: 2, cold: 'fast', talk: 15, size: 4, wins: 1, seconds: 60 } }, session: { id: `s${n}`, status: 'in_progress', players: players.map((id) => ({ id })) } }));
   });
 }).listen(DB);
 const worker = process.env.CLOUDFLARE ? await startWorker(PORT, { SUPABASE_URL: `http://127.0.0.1:${DB}`, SUPABASE_ANON_KEY: 'anon' }) : null;
@@ -154,7 +154,8 @@ const pretendToBe = (p) => {
   if (!me) return [0, 0, 0];
   if (me.side === 1 && (v.ph === 'hide' || v.ph === 'seek')) {
     // a disguised person must look like any other thing: nothing but the list, whose numbers may not repeat from one disguise to the next
-    if (v.ph === 'hide' && v.things.length > 0) p.leak = true;
+    // while people hide: only the tour through real rooms, with numbers that mean nothing later
+    if (v.ph === 'hide' && v.things.some((x) => x[0] >= 0)) p.leak = true;
     if (JSON.stringify(v.men).includes('"form":') && v.men.some((x, i) => x && v.side[i] === 0 && x.form >= 0)) p.leak = true;
     p.hidden = (p.hidden ?? 0) + v.men.filter((x, i) => !x && v.dead[i] === 0).length;
   }

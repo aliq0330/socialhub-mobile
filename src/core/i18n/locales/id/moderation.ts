@@ -151,6 +151,7 @@ export default {
     restricted_attempt: 'Akun yang dibatasi mencoba tindakan',
     account_takeover_suspected: 'Kemungkinan akun diambil alih',
     abnormal_api_usage: 'Pemakaian layanan tidak biasa',
+    game_cheating: 'Kemungkinan curang di game',
   },
   action: {
     post_remove: 'Postingan dihapus',

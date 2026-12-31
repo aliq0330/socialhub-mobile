@@ -25,7 +25,7 @@ talks and votes; who gets the most votes leaves in an escape pod. Added 2026-12-
 | Screen | `StarshipView.tsx`; `view/{Jobs,Meeting,ShipMap}.tsx`, words of the screen `view/hud.ts` |
 
 **Nobody can cheat with the phone.** `view(state, seat)` holds only people the player can see (distance, walls, closed doors, darkness), who is frozen only after it was found, and the side of others only
-for a traitor (the other traitor) and at the end. Which touches a job needs is checked by the server. Spectators see everything, five seconds late.
+for a traitor (the other traitor) and at the end. Which touches a job needs is checked by the server. A job done faster than a hand can (1.5 to 2 seconds) counts only when that time is up. Spectators see the meetings and what everybody knows, five seconds late; during play they are told nobody's place (`docs/ANTI-CHEAT.md`).
 
 ## Look and speed
 - The ship is one mesh with one picture of light worked out beforehand in Blender (29,000 triangles, 2.7 MB with everything). No shadow maps; people get a soft disc and the light of their room from a formula.

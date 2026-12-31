@@ -10,7 +10,7 @@ import { dragonSim } from '../../../src/features/games/games/dragon/engine/sim.t
 import { starshipSim } from '../../../src/features/games/games/starship/engine/sim.ts';
 import { ArenaMatch, type Send } from '../../../src/features/games/kit/arena/match.ts';
 import { PartyMatch, type PartySim } from '../../../src/features/games/kit/arena/party.ts';
-import type { ArenaMatchLike, ArenaResult, ArenaSettings, ArenaSim } from '../../../src/features/games/kit/arena/types.ts';
+import type { ArenaMatchLike, ArenaResult, ArenaSign, ArenaSettings, ArenaSim } from '../../../src/features/games/kit/arena/types.ts';
 import type { Talk } from '../../../src/features/voice/public.ts';
 
 /**
@@ -23,6 +23,7 @@ const PARTIES: Readonly<Record<string, { sim: PartySim; most: number }>> = { bal
 
 /** What the database says about a person in a room. */
 export interface Ticket { user: string; session: string; game: string; players: string[]; /** Their names, in the same order. */ names?: string[]; settings: ArenaSettings; live: boolean }
+export interface PlayerSign { user: string; kind: ArenaSign['kind']; n: number }
 export type Admit = (token: string, room: string) => Promise<Ticket | null>;
 
 export const MAX_ARENA_MESSAGE = 8192;
@@ -37,6 +38,8 @@ const MAX_LIST = 60;
 const KEEP_OVER_MS = 15 * 60_000;
 const KEEP_EMPTY_MS = 90_000;
 
+const chance = (): number => crypto.getRandomValues(new Uint32Array(1))[0]!;
+
 export interface Wire { send(text: string): void; close(code: number, reason: string): void; buffered(): number }
 interface Conn { wire: Wire; send: Send; match: ArenaMatchLike | null; seat: number; joining: boolean; tokens: number; seen: number; since: number }
 
@@ -46,6 +49,8 @@ export class ArenaHub {
   private readonly admit: Admit;
   private readonly now: () => number;
   private swept = 0;
+  /** Messages of players that no app of ours sends, by match and seat. */
+  private readonly odd = new WeakMap<ArenaMatchLike, Map<string, ArenaSign>>();
 
   constructor(admit: Admit, now: () => number = Date.now) {
     this.admit = admit;
@@ -102,8 +107,8 @@ export class ArenaHub {
     if (!match) {
       if (!ticket.live) return this.refuse(c, 'not_in_progress');
       if (this.stats().matches >= MAX_MATCHES) return this.refuse(c, 'server_busy');
-      const seed = Math.floor(Math.random() * 2 ** 32);
-      match = party ? new PartyMatch(party.sim, { ...ticket.settings, match: ticket.session }, ticket.players, seed, this.now()) : new ArenaMatch(sim!, ticket.settings, [ticket.players[0]!, ticket.players[1]!], seed, this.now());
+      const seed = chance();
+      match = party ? new PartyMatch(party.sim, { ...ticket.settings, match: ticket.session }, ticket.players, seed, this.now(), Math.random, chance) : new ArenaMatch(sim!, ticket.settings, [ticket.players[0]!, ticket.players[1]!], seed, this.now());
       this.matches.set(ticket.session, match);
     }
     if (!ticket.players.includes(ticket.user) && [...this.conns].filter((x) => x.match === match && x.seat === -1).length >= MAX_WATCHERS) return this.refuse(c, 'server_busy');
@@ -115,6 +120,11 @@ export class ArenaHub {
   }
 
   private refuse(c: Conn, code: string): void {
+    if (c.match && c.seat !== -1 && c.match.phase !== 'over') {
+      const kind = code === 'rate_limited' ? 'flooding' : 'refused';
+      const list = this.odd.get(c.match) ?? new Map<string, ArenaSign>();
+      this.odd.set(c.match, list.set(`${c.seat}${kind}`, { seat: c.seat, kind, n: (list.get(`${c.seat}${kind}`)?.n ?? 0) + 1 }));
+    }
     c.wire.send(JSON.stringify({ t: 'error', code }));
     c.wire.close(4000, code);
   }
@@ -133,6 +143,11 @@ export class ArenaHub {
   }
 
   result(session: string): ArenaResult | { over: false } { return this.matches.get(session)?.result ?? { over: false }; }
+  /** What was odd about the players of a match, for the staff (docs/ANTI-CHEAT.md). */
+  signs(session: string): PlayerSign[] {
+    const m = this.matches.get(session);
+    return m ? [...m.signs(), ...(this.odd.get(m)?.values() ?? [])].map(({ seat, kind, n }) => ({ user: m.players[seat]!, kind, n })) : [];
+  }
   talk(session: string): Talk | null | undefined { return this.matches.get(session)?.talk?.(); }
   get busy(): boolean { return this.matches.size > 0 || this.conns.size > 0; }
   stats(): { matches: number; connections: number } { return { matches: [...this.matches.values()].filter((m) => m.phase !== 'over').length, connections: this.conns.size }; }
@@ -150,8 +165,10 @@ export function supabaseAdmit(url: string, anon: string, http: typeof fetch = fe
     ]);
     if (!who.ok || !state.ok) return null;
     const user = ((await who.json()) as { id?: unknown }).id;
-    const s = (await state.json()) as { room?: { game_id?: unknown; settings?: ArenaSettings }; session?: { id?: unknown; status?: unknown; players?: { id?: unknown; display_name?: unknown; username?: unknown }[]; active?: unknown[] } | null };
+    const s = (await state.json()) as { room?: { game_id?: unknown; settings?: ArenaSettings }; session?: { id?: unknown; status?: unknown; players?: { id?: unknown; display_name?: unknown; username?: unknown }[]; active?: unknown[] } | null; me?: { role?: unknown; status?: unknown } | null };
     if (typeof user !== 'string' || typeof s.session?.id !== 'string' || typeof s.room?.game_id !== 'string') return null;
+    // Anybody may read a public room; only who is in it now sits down or looks on, and a look on is for those who joined as spectators.
+    if (s.me?.status !== 'joined' || (s.me.role !== 'spectator' && !s.session.players?.some((p) => String(p.id) === user))) return null;
     return { user, session: s.session.id, game: s.room.game_id, players: (s.session.players ?? []).map((p) => String(p.id)), names: (s.session.players ?? []).map((p) => String(p.display_name || p.username || 'Player').slice(0, 40)), settings: s.room.settings ?? {}, live: s.session.status === 'in_progress' };
   };
 }

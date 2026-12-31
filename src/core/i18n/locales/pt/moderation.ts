@@ -151,6 +151,7 @@ export default {
     restricted_attempt: 'Conta restrita tentou uma ação',
     account_takeover_suspected: 'Possível roubo de conta',
     abnormal_api_usage: 'Uso incomum do serviço',
+    game_cheating: 'Possível trapaça em um jogo',
   },
   action: {
     post_remove: 'Publicação removida',

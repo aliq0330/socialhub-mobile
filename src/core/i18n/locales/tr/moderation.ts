@@ -151,6 +151,7 @@ export default {
     restricted_attempt: 'Kısıtlı hesap bir işlem denedi',
     account_takeover_suspected: 'Olası hesap ele geçirme',
     abnormal_api_usage: 'Hizmetin olağandışı kullanımı',
+    game_cheating: 'Oyunda olası hile',
   },
   action: {
     post_remove: 'Gönderi kaldırıldı',

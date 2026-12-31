@@ -2737,7 +2737,7 @@ export default {
     hintBlind: 'Camina a los aros y pulsa Atrapar cuando estés cerca',
     hintSafe: 'Por un momento no te pueden atrapar',
     hintTouch: '¡Justo detrás! Toca y corre',
-    watch: 'Lo ves con unos segundos de retraso',
+    watch: 'Ves las reuniones; a quien mira no se le muestra dónde está cada uno',
     others: 'Los demás jugadores',
     run: 'Correr',
     running: 'Corriendo',
