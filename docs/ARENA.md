@@ -1,7 +1,7 @@
 # Arena: games of reflexes (Hava Hokeyi, Kafa Topu for two; Körebe for two to seven; Gemideki Hain, Dev Top, Yakan Top, Hırsız Polis and Balon Savaşı for two to eight)
 
 These games need a simulation that never stops, so they do not run in the Edge Function. They run on the **arena**, their own
-server process (`server/arena/src/arena.ts`; WebSocket `/arena`). Lobby, invitations, quick match, results and rewards stay with the platform.
+server process (`server/arena/src/arena.ts`; WebSocket `/arena`). Lobby, invitations, quick match (`docs/GAME-HALLS.md`), results and rewards stay with the platform.
 
 | Step | Who |
 | --- | --- |

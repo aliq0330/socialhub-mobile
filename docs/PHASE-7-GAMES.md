@@ -16,7 +16,7 @@ history and leaderboard. Teams, tournaments, more games, Virtual Venue and chat 
 | Word chain (2–8) | `REALTIME_CONNECTED` (Node only) | Live: 2 real users; turn, dictionary, wrong letter, used word, points per letter, timeout → out → winner with bonus. Not played in the browser UI. |
 | Memory (1–4) | `REALTIME_CONNECTED` (Node only, solo) | Live: hidden board, flips, mismatch phase, board cleared, score = pairs + solo bonus. Multiplayer memory only in the local SQL tests. Not played in the browser UI. |
 | Invitations (friends only) + `game_invite` notification | `BACKEND_CONNECTED` | Live: non-friend refused, friend invited, notification row with params, accept joins. **No push** (no sender exists). |
-| Quick match | `BACKEND_CONNECTED` | Live: two real users matched into one ready room; leaving the queue cancels. Not tried with many simultaneous users. |
+| Quick match | `BACKEND_CONNECTED` | Live: two real users matched into one ready room; leaving the queue cancels. Not tried with many simultaneous users. The arena games have a hall since 2026-12-31: `docs/GAME-HALLS.md`. |
 | Results, history, leaderboard (week/month/all, global/friends) | `BACKEND_CONNECTED` | Live: results immutable for clients; leaderboard and history from verified results only. |
 | Realtime room topic | `REALTIME_CONNECTED` | Live: members get hints; a stranger subscribing to a private room's topic got none (channel refused). |
 | Teams, tournaments, dice, card, reflex, team challenge, achievements | `NOT_STARTED` | The home page says tournaments are not available yet. |

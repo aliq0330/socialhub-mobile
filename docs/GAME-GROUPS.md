@@ -37,7 +37,7 @@ for; any other game the group plays among itself. In code a group is called **cr
   searching) by the page in front; asking is also what looks for a rival, so there is no job in the background.
 - **Search** (`_crew_match`, one at a time per game under the lock quick match uses): another group first, the same size before others; a missing place waits 15
   seconds for a person; after 20 seconds without a group, people who came alone become the rival side (at least two, the computer fills up; a whole side when the
-  group does not want the computer). People alone wait at most 30 seconds for a group, then quick match goes on as always. Blocked people never meet. A search ends
+  group does not want the computer). People alone wait at most 30 seconds for a group, then quick match goes on as always (`docs/GAME-HALLS.md`). Blocked people never meet. A search ends
   after 15 minutes, or when nobody of the group has looked for 40 seconds.
 - **Sides**: `game_rooms.sides` (seats of each side) and `game_room_participants.team`. When a match starts, a trigger on `game_sessions` writes `settings.plan`: one
   digit for each seat, people first, computers after them. "0001111" is three against four with seven seats. "Play again" writes it anew, so the sides stay.

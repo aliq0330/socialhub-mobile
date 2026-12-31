@@ -1,9 +1,10 @@
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { useCurrentUserId } from '@/features/account/public';
 import { VoiceDock } from '@/features/voice';
+import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { GameLookProvider, useStyles, type Theme } from '@/core/theme';
 import { Button, EmptyState, IconButton, NavBar, Notice, Screen, Spinner, Text } from '@/shared/components';
@@ -14,7 +15,7 @@ import { ConnectionBadge } from '../components/ConnectionBadge';
 import { ComputerPlaysFor } from '../components/StageNotice';
 import { LobbyView } from '../components/LobbyView';
 import { ResultsView } from '../components/ResultsView';
-import { isDealt, roomScreen } from '../engine/lifecycle';
+import { isDealt, isQuickHall, roomScreen } from '../engine/lifecycle';
 import { leaveGame, leaveLabel } from '../exit';
 import { gameLook } from '../games/looks';
 import { sayBye } from '../kit/arena/link';
@@ -97,7 +98,7 @@ function RoomStage({ room, me }: { room: ReturnType<typeof useGameRoom>; me: str
   const leave = () =>
     confirmAction({
       title: screen === 'playing' ? t('games.play.leave') : t('games.lobby.leave'),
-      message: screen === 'playing' && playing ? (snap.room.stake > 0 ? t('chips.play.leave', { n: formatNumber(snap.room.stake) }) : t('games.play.leaveConfirm')) : t('games.lobby.leaveConfirm'),
+      message: screen === 'playing' && playing ? (snap.room.stake > 0 ? t('chips.play.leave', { n: formatNumber(snap.room.stake) }) : t('games.play.leaveConfirm')) : t(isQuickHall(snap) ? 'games.quickHall.leaveConfirm' : 'games.lobby.leaveConfirm'),
       confirmLabel: screen === 'playing' ? t('games.play.leave') : t('games.lobby.leave'),
       cancelLabel: t('common.shared.cancel'),
       destructive: true,
@@ -162,7 +163,15 @@ function RoomStage({ room, me }: { room: ReturnType<typeof useGameRoom>; me: str
   }
 
   let body;
-  if (!joined && screen !== 'closed') {
+  if (!joined && screen !== 'closed' && snap.me?.status === 'left' && isQuickHall(snap)) {
+    // the line was gone for twenty seconds, or the match began without them
+    body = (
+      <View style={styles.gap}>
+        <Notice tone="info" message={t('games.quickHall.out')} />
+        <Button label={t('games.quickHall.searchAgain')} icon="refresh" onPress={() => router.replace(ROUTES.gameMatch(snap.room.gameId, snap.room.stake))} />
+      </View>
+    );
+  } else if (!joined && screen !== 'closed') {
     body = (
       <View style={styles.gap}>
         <Notice tone={snap.me?.status === 'kicked' ? 'error' : 'info'} message={snap.me?.status === 'kicked' ? t('games.errors.kicked') : t('games.lobby.notJoined')} />
@@ -180,7 +189,7 @@ function RoomStage({ room, me }: { room: ReturnType<typeof useGameRoom>; me: str
       <>
         <Stack.Screen options={{ headerShown: false }} />
         <GameLookProvider look={look}>
-          <LobbyView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} onLeave={leave} offset={room.offset} Extra={module?.Lobby} hall={module?.Hall} PlayerTag={module?.PlayerTag} error={cmd.error} connection={room.realtime} />
+          <LobbyView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} onLeave={leave} refresh={() => void room.refresh()} offset={room.offset} Extra={module?.Lobby} hall={module?.Hall} PlayerTag={module?.PlayerTag} error={cmd.error} connection={room.realtime} />
         </GameLookProvider>
       </>
     );
