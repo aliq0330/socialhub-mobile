@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Image, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { ROUTES } from '@/core/config';
 import { formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
 import { GameLookProvider, displayText, useStyles, useTheme, type Theme } from '@/core/theme';
+import { useCurrentUserId } from '@/features/account/public';
 import { useOwnedRewardItems } from '@/features/rewards';
 import { paintUnlocked, usableVehicle, vehicleUnlocked } from '@/features/rewards/public';
 import { ShopEntry } from '../../../shop/ShopEntry';
@@ -29,6 +30,10 @@ import { VEHICLES, getVehicle, statBars } from '../engine/vehicles';
 import { RIVAL_LEVELS, rivalName } from '../engine/rivals';
 import { TRACK_PICTURES } from '../pictures';
 import { FpsMeter } from '../../../kit/settings/FpsMeter';
+import { DeskButtons } from '../../../kit/talk/DeskButtons';
+import { createLocalTalk } from '../../../kit/talk/local';
+import { MatchDesk } from '../../../kit/talk/MatchDesk';
+import type { FeedPlaces } from '../../../kit/talk/place';
 import { RacingSettings } from '../components/RacingSettings';
 import { CarPicture } from '../components/CarPicture';
 import { PaintPicker } from '../components/PaintPicker';
@@ -85,6 +90,8 @@ const createStyles = (t: Theme) => ({
 });
 
 const TRACK_ORDER = ['coastal_highway', 'city_night', 'mountain_pass', 'neo_city', 'canyon_rise', 'desert_mirage'] as const;
+/** The lines of the chat begin under the clock and the places. */
+const FEED: FeedPlaces = { tall: { left: 0, top: 176 } };
 const clock = (ms: number) => formatClock(ms / 1000).padStart(5, '0');
 
 /**
@@ -127,6 +134,11 @@ export function RacingScreen() {
   const held = useRef<HeldControls>({ ...NO_CONTROLS });
   const sensitivity = useRef<SteerSensitivity>(prefs.sensitivity);
   sensitivity.current = prefs.sensitivity;
+
+  // Against the computer's drivers one can write as in every match; it stays on this phone.
+  const userId = useCurrentUserId();
+  const [talk] = useState(() => createLocalTalk());
+  const local = useMemo(() => ({ talk, me: { id: userId ?? 'me', username: 'me', displayName: t('games.results.you'), avatarUrl: null } }), [talk, userId, t]);
 
   const setPaused = useCallback((p: boolean) => {
     setPausedState(p);
@@ -316,6 +328,7 @@ export function RacingScreen() {
   const best = table[bestKey(setup.settings.trackId, setup.settings.laps, setup.settings.mode)];
   const mine = results?.find((r) => r.id === 'me') ?? null;
   return (
+    <MatchDesk gameId="racing" roomId={null} me={local.me.id} session={null} people={[]} playing={status === 'ready' && !paused && !results} chat={setup.rivals !== 'off'} local={local} feed={FEED}>
     <GestureHandlerRootView style={styles.root}>
       {orientReady ? (
         <RacingStage ref={stage} setup={setup} quality={prefs.picture} resolution={prefs.resolution} held={held} sensitivity={sensitivity} onHud={setRacingHud} onFinish={onFinish} onStatus={onStatus} onProgress={setLoaded} attempt={attempt} sound={prefs.sound} music={prefs.music} haptics={prefs.haptics} fps={Number(prefs.fps)} camera={prefs.camera} />
@@ -333,6 +346,7 @@ export function RacingScreen() {
             <Pressable style={styles.round} onPress={() => setPaused(true)} accessibilityRole="button" accessibilityLabel={t('games.racing.pause.button')}>
               <Icon name="pause" size={20} color={colors.onAccent} />
             </Pressable>
+            <DeskButtons />
           </View>
           {status === 'ready' ? <HudMap trackId={setup.settings.trackId} size={mapSize} /> : null}
         </View>
@@ -449,5 +463,6 @@ export function RacingScreen() {
       {prefs.showFps && status === 'ready' ? <FpsMeter /> : null}
       <GameLookProvider over look={racingLook}><RacingSettings visible={settings} inline onClose={() => setSettings(false)} prefs={prefs} onChange={setPrefs} /></GameLookProvider>
     </GestureHandlerRootView>
+    </MatchDesk>
   );
 }

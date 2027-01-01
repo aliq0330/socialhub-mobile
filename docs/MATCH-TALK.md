@@ -2,7 +2,7 @@
 
 Added 2026-12-30 at the owner's request. Rule: RULES.md J.23. Everything here is one layer over a game's own view, the **desk**
 (`src/features/games/kit/talk/MatchDesk.tsx`), put around the room (`GameRoomScreen`), a practice (`PracticeScreen`) and a board in a chat (`ChatGameScreen`).
-In the last two only the scoreboard is there: nobody reads along and nobody can be given anything.
+In a practice there are the scoreboard and a chat that stays on the phone (§3a), in a chat only the scoreboard; nobody can be given anything there.
 
 ## 1. The buttons
 `DeskButtons` stands beside the gear in every match: scoreboard and chat, with a dot while something is unread. `MatchTop` draws it for the games of the kit; a game with a header of its own
@@ -35,6 +35,13 @@ puts it there itself. Without a desk it draws nothing, so a view may always cont
 - **Database** (`20270311000000_match_talk.sql`): the judge or the games server says who hears whom through `game_talk_set` (service role only). `game_room_say` writes the readers beside the line, or answers `chat_closed`;
   `game_room_chat` gives everybody only their own lines; `game_room_talk` tells a phone whether it may write and to whom. In a game with such rules nobody writes before the server has spoken.
 - Okey, Vampir Köylü and Gemideki Hain have an entry to the chat of their own (`talk: 'own'`).
+
+## 3a. Against the computer (2027-01-01, owner's request)
+- The same chat button, the same two lines on the picture, the same panel. What is written **never leaves the phone**: it is not sent, not stored and not on the disk, and it is gone when the practice screen is left.
+  The panel says so (`games.talk.onlyHere`). The computer does not answer.
+- `kit/talk/local.ts` keeps the lines in memory, `MatchDesk` takes them as `local`, and every chat of a game reads and writes through **`useMatchChat`** (`kit/talk/useMatchChat.ts`): with `local` the phone's memory,
+  otherwise the server. Never call `gamesService.say` or `useRoomChat` from a game: a test fails.
+- Okey, Vampir Köylü and Gemideki Hain open their own chat as in a room; Racing alone has it when there are computer drivers (not in a race against the clock). Rüzgâr Kuryeleri alone has no rivals and no chat.
 
 ## 4. The card of a person
 A tap on a name or a face in the chat, on the scoreboard, in the list of the lobby or in a waiting room opens `PersonCard`: photo, name, level, bond, "Mesaj yaz" (a real private message, by the other one's own settings), "Profil" and the gifts.

@@ -1564,6 +1564,7 @@ export default {
     watchers: 'WATCHERS',
     readTeam: 'Only your team reads this',
     readAll: 'Everybody in the room reads this',
+    onlyHere: 'Only you see this; it is kept nowhere',
     readSome: 'Only {{who}} read this',
     noSilent: 'No talking right now.',
     noDescribing: 'You can\'t write while you describe the word.',

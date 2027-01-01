@@ -1564,6 +1564,7 @@ export default {
     watchers: 'KHÁN GIẢ',
     readTeam: 'Chỉ đội bạn đọc được',
     readAll: 'Mọi người trong phòng đọc được',
+    onlyHere: 'Chỉ bạn thấy; không lưu ở đâu cả',
     readSome: 'Chỉ {{who}} đọc được',
     noSilent: 'Lúc này không được nói.',
     noDescribing: 'Bạn không viết được khi đang mô tả từ.',

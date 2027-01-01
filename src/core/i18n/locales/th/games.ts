@@ -1564,6 +1564,7 @@ export default {
     watchers: 'ผู้ชม',
     readTeam: 'เฉพาะทีมคุณอ่านได้',
     readAll: 'ทุกคนในห้องอ่านได้',
+    onlyHere: 'คุณเห็นคนเดียว ไม่ถูกบันทึกที่ไหน',
     readSome: 'เฉพาะ {{who}} อ่านได้',
     noSilent: 'ตอนนี้ห้ามคุย',
     noDescribing: 'เขียนไม่ได้ขณะอธิบายคำ',

@@ -13,6 +13,7 @@ import { useTryingSlot } from '@/features/rewards';
 import { Icon, Sheet, Text, type IconName } from '@/shared/components';
 
 import { RoomChat } from '../../components/RoomChat';
+import { useLocalTalk } from '../../kit/talk/useMatchChat';
 import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
 import { ArenaClock, ArenaWait } from '../../kit/arena/ArenaCards';
@@ -161,6 +162,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
   // the match turns the phone on its side; the picture is built once it has turned
   const held = useHeld('starship', options.hold, fitting);
   const local = session.id === 'local';
+  const talks = useLocalTalk() !== null || !local;
   // against the computer one may choose the side; the server has no such rule
   const [wish] = useState(String(options.side));
   const snapshot = useMemo<RoomSnapshot>(() => (local && wish !== 'any' ? { ...given, room: { ...given.room, settings: { ...given.room.settings, wish } } } : given), [given, local, wish]);
@@ -338,7 +340,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
       ) : null}
       {table && g ? (
         <View style={wide ? { position: 'absolute', right: insets.right, top: insets.top + 6, bottom: 0, width: talkW } : { position: 'absolute', left: 0, right: 0, bottom: 0, height: talkH }}>
-          <Meeting g={g} name={name} bottom={Math.max(insets.bottom, 8) + 4} big={options.bigText} onSay={(w) => press(w)} onChat={local ? undefined : () => setChat(true)} />
+          <Meeting g={g} name={name} bottom={Math.max(insets.bottom, 8) + 4} big={options.bigText} onSay={(w) => press(w)} onChat={talks ? () => setChat(true) : undefined} />
         </View>
       ) : null}
       {ph === 'eject' && g ? <Ejected g={g} name={name} motion={motion} bottom={bottom + 20} /> : null}
