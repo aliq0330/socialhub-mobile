@@ -39,6 +39,7 @@ export default {
     done: 'Listo',
     countdown: 'Tictac en los últimos cinco segundos',
     flair: 'Efectos de la mesa (estela, llamas, piezas que vuelan)',
+    tableView: 'Vista de la mesa', tableView_flat: 'Plana (2D)', tableView_deep: '3D',
     keyBreath: 'Aliento',
     turnTitle: 'Gira tu teléfono de lado',
     turnText: 'Esta mesa está hecha para el teléfono de lado: las piezas se agrandan y los botones encuentran su sitio.',

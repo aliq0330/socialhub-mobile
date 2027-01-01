@@ -1,6 +1,6 @@
 # The Okey table
 
-The table is **flat only**: the owner had the 3D table taken away on 2026-12-31 (section 7). Do not bring it back unasked.
+The table is **flat by default**; who wants it chooses the **3D table** in the settings of the game, page Görüntü, "Masa görünümü" (section 8). The first 3D table was taken away on 2026-12-31 (section 7); this one is a new one, asked for by the owner on 2027-01-01.
 
 Status (2027-01-01): **rebuilt**, with themes, a chat panel, tiles carried in every direction and effects (sections 4a to 5a), `WEB_TESTED` on this machine (desktop Chromium). **Not tried on a phone** (`DEVICE_TESTED` is not claimed). The owner found the
 old table ugly in 2D and 3D, was shown drafts, corrected the 101 cloth with a picture of the real game and approved ("Tamam uygula bu şekilde merge et").
@@ -8,7 +8,7 @@ Rules, bots, servers and database are not touched by any of this: `docs/OKEY.md`
 
 ## 1. The layout
 `client/tableLayout.ts` is pure: from the size of the screen, its safe edges, the mode (classic or 101), the helper and "only watching" it gives every rectangle: my rack and
-its thirty places, the buttons beside it, the four people, the piles, the indicator, the turn note, the 101 cloth with its cells. People, words, buttons and tiles read these rectangles (`components/TableView.tsx`, `Person.tsx`).
+its 32 places, the buttons beside it, the four people, the piles, the indicator, the turn note, the 101 cloth with its cells. People, words, buttons and tiles read these rectangles (`components/TableView.tsx`, `Person.tsx`).
 The classic table does not depend on whose turn it is; 101 has two states (section 2a).
 Tests: nothing overlaps and nothing leaves the screen on five phone sizes and a tablet, in both modes, with and without helper, playing and watching, on my turn and on another's.
 
@@ -31,8 +31,8 @@ Tests: nothing overlaps and nothing leaves the screen on five phone sizes and a 
 - After opening, small tiles beside the bar say **what somebody opened with** ("102", for pairs "5×2"; `engine/openings.ts`, kept by the referee, so who comes back late sees it too; a match begun before this shows a tick).
 - The balloon over the rack: blue = worth of the groups on my rack, green = enough to open, red = points I still hold after opening. With folding above 101 it shows "96/113".
 - The rules in the middle column: four plates. Folding, extra penalties and records take the place of "no folding" and then of the helper's plate; the score card lists all of them.
-- A tile looks the same on the cloth as on the rack: the okey golden with its own number, the false okey a star (2026-12-31, the owner: "hiçbir taş şekil değiştirmez"). Laying by hand and the green cells: `docs/OKEY.md`.
-- Çift Diz left and Seri Diz right of the rack, only on assisted tables. The rack keeps 15 places a shelf (the owner's pictures have 16).
+- A tile looks the same on the cloth as on the rack, the false okey a star (2026-12-31, the owner: "hiçbir taş şekil değiştirmez"). **The okey lies on the cloth face down and white**, a thin frame and a paw on it (2027-01-01, the owner: "okey yere açınca yine istakadaki gibi ters dursun beyaz olsun"). Laying by hand and the green cells: `docs/OKEY.md`.
+- Çift Diz left and Seri Diz right of the rack, only on assisted tables. **The rack has 16 places a shelf** (2027-01-01, the owner), a small gap between the tiles, and is no longer than before; a rack kept on the phone from before gets its new places at the end of the shelves (`keptRack`).
 - Not shown any more: how many tiles the others hold, the words under indicator and pile (screen readers still get the pile).
 
 ## 3. The classic table
@@ -68,12 +68,14 @@ Where a tile can be carried (`client/zones.ts`, `client/board.ts`, `DrawTile.tsx
 | rack | near a group it fits (36 pt around the cell, the nearest wins) | laid there; with the helper the area is green and the tile shows as a shadow |
 | rack | empty cloth | **it goes home** (until 2027-01-01 it was thrown) |
 
+**Before I have drawn** (2027-01-01, the owner): the pile and the tile on my left glow strongly (`Blink strong`: thick line, light around it, quick pulse). Who tries to throw all the same gets their tile back and reads "Önce taş çekmelisin"; the words go as soon as a tile is drawn.
+
 ## 5a. Effects (the owner chose them on a drawing; switch "Masa efektleri" on the page Görüntü of the settings)
 - **Trail** of the finger: a ribbon, paws and small bolts in the colours of the theme (`Trail.tsx`, a fixed number of pieces that are used again, moved on the native side).
 - **Flames**, very light, over groups that are ready on the rack; only on tables with the helper, because they tell that a group is right.
 - **A throw that costs** burns where it lies, an angry flame beside it says what it cost.
 - **Opening:** the tiles fly group by group from the rack (or from the name of who opens) to their cells, then "Açtın!" and the points (`client/opening.ts`).
-- **The okey stands face down** on my rack, a golden back with a paw; drawn or dealt it shows its face first and turns over. On the cloth it lies face up.
+- **The okey stands face down** on my rack, a golden back with a paw; drawn or dealt it shows its face first and turns over. On the cloth it lies face down too, white.
 - Off with Reduce Motion, and fewer pieces at a low quality.
 
 **Store:** the goods (theme, rack, tiles) are drawn from their palettes (`shop/previewsArena.tsx`); the fitting room shows the real parts of the table (`components/OkeyDisplay.tsx`).
@@ -86,9 +88,23 @@ Where a tile can be carried (`client/zones.ts`, `client/board.ts`, `DrawTile.tsx
 - 2027-01-01, the same way: all drags of section 5, opening, a burning throw, the clock of computers, chat, menu, score card, settings, four themes, the store, 640x360, 844x390 and 1180x820, Arabic, Russian, Vietnamese.
 - **Not checked:** any phone, notches on a real screen, Safari, a table with real people after this change.
 
+- 2027-01-01, the 3D table: 640x360, 667x375, 844x390 and 1180x820, classic and 101, my turn and another's, a full cloth; drawing, throwing by drag, the refusal before drawing, adding, opening with its flight, the score card, switching in the settings during a hand, one other set of goods, Arabic. `client/__tests__/view3d.test.ts` asks on six screens that nothing covers another thing. Weight: `tools/perf/games.json`.
+
 ## 7. History
 - 2026-12-21: first 3D table (PR #125 to #127): a table model generated with Meshy, everybody's groups in front of their own rack, a camera that went close to another player's groups, a room painted in
   code. 2026-12-31: replaced by the above. The model (`table.glb`, `table.jpg`), the rack wood and the close look are gone; with the cells of 101 the same in both pictures nobody has to go close.
   Chairs and seated avatars stay out (the owner, 2026-12-21; RULES.md M). The old plan and the Meshy task ids are in the git history of this file.
 - 2026-12-31, later the same day: **the 3D table is removed** (the owner: "3d ile 2d birebir aynı olmuş 3d yi kaldır ozaman", then "1 ve 2 evet yap"). With it went `render3d/`, `Table3D`, `Rack3DTouch`, the 2D/3D
   switch in the table menu and in the settings, the coffeehouse picture and the store's photographs of that scene. They are in the git history before that change. The atlas of tile faces left the app for `tools/okey/tiles_atlas.png`: the okey tables of the venues are made with it (`tools/venues/game_tables.py`).
+
+## 8. The 3D table (2027-01-01, the owner: "önerilerin gibi olsun 3d ayarlar görünüm kısmından geçilsin, mevcut alev vs diğer animasyonları da buna ekle")
+Seen from my own chair: the same cloth, lying on a table with a rim, real tiles with a thickness, the racks of the three others with as many blank tiles as they hold.
+- **Chosen in the settings** (`kit.ts`: option `tableView`, `flat` or `deep`; `deep` in `KitSpec` brings resolution and frame rate into the settings while it is on). It is kept on the phone, and changes at once, during a hand too.
+- **The camera moves by itself, no button:** near on my turn (the whole cloth as large as on the flat table), farther while another plays (the others' racks are seen). 650 ms; with Reduce Motion it is simply there. The racks slide away on my turn, because my buttons stand there.
+- **One layout for both tables.** `client/view3d.ts` (pure, tested) puts the flat table of my turn on a plane, finds the two cameras and says where every place is then seen. `seenLayout` gives `TableView` the moved rectangles, and
+  `GridPlan.seen` those of the cells. So taps, drops, green cells, flames, the burning throw, flying tiles, the trail and "Açtın!" are the same code on both tables. A change of the flat layout moves the 3D one along.
+- **What is drawn in 3D:** `client/model3d.ts` (pure) lists the tiles, `render3d/scene.ts` draws them: all tiles are one drawing call, their shadows another one. A tile that is new on the table flies there from the rack of who laid it. Pictures: `assets/okey/faces.png` (`tools/okey/build_faces.py`).
+  Colours come from the theme, rack and tiles one wears. The lower half of a laid tile has the colour of who laid the group, as the line on the flat table.
+- **What stays flat:** my own rack (in front of the table, so that dragging stays immediate), names, buttons, rules, clock.
+- **If the phone cannot draw it** the flat table stays (`Stage3D` `onFail`), and until the picture is ready as well.
+- No model, no chair, no character (RULES.md M); no bright line round the table.

@@ -39,6 +39,7 @@ export default {
     done: 'Selesai',
     countdown: 'Detak di lima detik terakhir',
     flair: 'Efek meja (jejak, api, ubin terbang)',
+    tableView: 'Tampilan meja', tableView_flat: 'Datar (2D)', tableView_deep: '3D',
     keyBreath: 'Napas',
     turnTitle: 'Miringkan ponselmu',
     turnText: 'Meja ini dibuat untuk ponsel posisi miring: ubin jadi lebih besar dan tombol tertata rapi.',

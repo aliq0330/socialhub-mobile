@@ -2,7 +2,7 @@
 
 `src/features/games/kit/` gives a game its settings page, sound, vibration and (for table games) the 3D stage, so a game only describes itself.
 
-- **`games/<id>/kit.ts`** (`KitSpec`): own options, music, effects, `is3d`. Texts: `arcade.<id>.options.<key>` and `..._<value>`.
+- **`games/<id>/kit.ts`** (`KitSpec`): own options, music, effects, `is3d`, `deep` (a game with a flat and a 3D picture: the option and the value that mean 3D; while it is on, the settings of a 3D picture are shown). `Stage3D` takes `onFail` for a game that can go on without its 3D picture. Texts: `arcade.<id>.options.<key>` and `..._<value>`.
 - **`useMatchKit(spec)`** -> `options`, `audio.play(name)`, `feel(kind)`, `motion` (false with "less movement" or the phone's reduced motion),
   `ms(n)` (animation length at the player's speed), `openSettings`, `sheet`.
 - **Shared settings**: music, effects, vibration, animation speed, hints, ask before a move, large text, less movement; in 3D also quality, resolution, frame rate limit, frame rate display.

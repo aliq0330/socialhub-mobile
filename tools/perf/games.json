@@ -24,6 +24,7 @@
   "korebe": {"auto":{"draws":48,"triangles":179,"pictures":67},"low":{"draws":33,"triangles":84,"pictures":51}},
   "ludo": {"auto":{"draws":19,"triangles":65,"pictures":13},"low":{"draws":19,"triangles":29,"pictures":11}},
   "mangala": {"auto":{"draws":13,"triangles":51,"pictures":25},"low":{"draws":13,"triangles":25,"pictures":22}},
+  "okey": {"low":{"draws":4,"triangles":3,"pictures":7},"auto":{"draws":4,"triangles":4,"pictures":7}},
   "pool": {"auto":{"draws":37,"triangles":63,"pictures":28},"low":{"draws":37,"triangles":49,"pictures":24}},
   "rummy51": {"auto":{"draws":5,"triangles":26,"pictures":36},"low":{"draws":5,"triangles":11,"pictures":34}},
   "starship": {"auto":{"draws":62,"triangles":290,"pictures":192},"low":{"draws":62,"triangles":130,"pictures":60}}

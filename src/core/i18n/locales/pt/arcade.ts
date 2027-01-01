@@ -39,6 +39,7 @@ export default {
     done: 'Pronto',
     countdown: 'Tique-taque nos últimos cinco segundos',
     flair: 'Efeitos da mesa (rastro, chamas, peças voando)',
+    tableView: 'Visão da mesa', tableView_flat: 'Plana (2D)', tableView_deep: '3D',
     keyBreath: 'Fôlego',
     turnTitle: 'Vire o celular de lado',
     turnText: 'Esta mesa foi feita para o celular de lado: as peças ficam maiores e os botões acham seu lugar.',

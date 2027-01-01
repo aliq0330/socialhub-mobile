@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { RACK_SLOTS, arrangeAuto, arrangePairs, arrangeStraight, countPairs, countStraight, isRackOf, type Rack } from '../engine/assist.ts';
+import { arrangeAuto, arrangePairs, arrangeStraight, countPairs, countStraight, isRackOf, keptRack, type Rack } from '../engine/assist.ts';
 import type { PlayerView } from '../engine/view.ts';
 import type { AssistKind } from '../room/protocol.ts';
 import { rackWith } from './rackModel.ts';
@@ -26,7 +26,8 @@ export function useRack(matchKey: string, view: PlayerView): { rack: Rack; setRa
     let here = true;
     void AsyncStorage.getItem(KEY).then((raw) => {
       const x = raw ? (JSON.parse(raw) as { key?: unknown; rack?: unknown }) : null;
-      if (here && x?.key === key && Array.isArray(x.rack) && x.rack.length === RACK_SLOTS) setOwn((now) => (now?.key === key ? now : { key, rack: x.rack as Rack }));
+      const rack = x?.key === key ? keptRack(x.rack) : null;
+      if (here && rack) setOwn((now) => (now?.key === key ? now : { key, rack }));
     }).catch(() => { /* the rack starts sorted */ });
     return () => { here = false; };
   }, [key]);

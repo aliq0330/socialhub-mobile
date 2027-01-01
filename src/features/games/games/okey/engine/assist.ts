@@ -9,8 +9,8 @@ import type { Mode } from './types.ts';
  * The helper of "yardımlı" tables. Every function takes ONLY the player's own tiles and the round's okey, and uses the same solver
  * as the rules, so it never suggests a group the game would refuse. It never draws, throws or opens for the player.
  */
-export const RACK_COLS = 15;
-export const RACK_SLOTS = 30; // two rows of 15
+export const RACK_COLS = 16;
+export const RACK_SLOTS = RACK_COLS * 2;
 
 export type Rack = (TileId | null)[];
 
@@ -27,7 +27,7 @@ export interface StraightCount {
 
 export interface PairCount { pairs: number; groups: TileId[][]; leftover: TileId[]; limit: number; reachesLimit: boolean; finishWith: TileId[] }
 
-/** Lays tiles into the 30 slots: each group together, one empty slot between groups, then the loose tiles. Rows are kept intact. */
+/** Lays tiles into the places of the rack: each group together, one empty slot between groups, then the loose tiles. Rows are kept intact. */
 export function layout(groups: readonly (readonly TileId[])[], leftover: readonly TileId[]): Rack {
   const rack: Rack = new Array(RACK_SLOTS).fill(null);
   let row = 0; let col = 0;
@@ -43,8 +43,14 @@ export function layout(groups: readonly (readonly TileId[])[], leftover: readonl
     for (const id of g) if (!place(id)) return fallback(groups, leftover);
     col += 1; // gap between groups
   }
-  for (const id of leftover) {
-    if (col >= RACK_COLS) { row += 1; col = 0; }
+  // two loose tiles alone on a shelf would look like a pair: the shelves share them in another way then, if there is one
+  const n = leftover.length;
+  const most = Math.min(room(), n);
+  let here = most;
+  while (row === 0 && here >= 0 && (here === 2 || n - here === 2 || n - here > RACK_COLS)) here -= 1;
+  if (here < 0) here = most;
+  for (const [i, id] of leftover.entries()) {
+    if (col >= RACK_COLS || (row === 0 && i === here)) { row += 1; col = 0; }
     if (!place(id)) return fallback(groups, leftover);
   }
   return rack;
@@ -110,6 +116,13 @@ export function countPairs(hand: readonly TileId[], okey: Okey, mode: Mode, limi
   return { pairs: r.pairs.length, groups: r.pairs.map((p) => [p[0], p[1]]), leftover: r.singles, limit, reachesLimit: mode === 'e101' && r.pairs.length >= limit, finishWith };
 }
 
+/** A rack that was kept: as it is, or from before 2027-01-01, when a shelf had 15 places, with the new place at the end of each shelf. Anything else is none. */
+export function keptRack(slots: unknown): Rack | null {
+  if (!Array.isArray(slots)) return null;
+  const all = slots as Rack;
+  return all.length === RACK_SLOTS ? all : all.length === 30 ? [...all.slice(0, 15), null, ...all.slice(15), null] : null;
+}
+
 /** Rack helpers (the arrangement itself is the player's own business; the server only keeps it so a reconnect restores it). */
 export function rackOf(hand: readonly TileId[], previous: Rack | null): Rack {
   const rack: Rack = new Array(RACK_SLOTS).fill(null);
@@ -129,7 +142,7 @@ export function rackOf(hand: readonly TileId[], previous: Rack | null): Rack {
   return rack;
 }
 
-/** True when `rack` holds exactly the tiles of `hand`, each once, in slots 0..29. */
+/** True when `rack` holds exactly the tiles of `hand`, each once, in the places of the rack. */
 export function isRackOf(rack: readonly (TileId | null)[], hand: readonly TileId[]): boolean {
   if (rack.length !== RACK_SLOTS) return false;
   const tiles = rack.filter((x): x is TileId => x !== null);

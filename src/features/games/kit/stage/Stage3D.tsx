@@ -56,6 +56,8 @@ interface Props {
   /** Called once the first picture can be drawn. */
   onReady?: (scene: StageScene) => void;
   ref?: Ref<StageHandle>;
+  /** The picture cannot be drawn: the game goes on without it (else the stage says so and offers to try again). */
+  onFail?: () => void;
   /**
    * The scene never stands still (Körebe): no fourfold smoothing (RULES.md J.14).
    */
@@ -77,15 +79,18 @@ const UNSEEN = 4;
  * much the picture costs follows the quality, or with `auto` the phone (`plan.ts`); every shader is made ready and the phone measured behind the
  * loading screen, and a phone that still falls behind takes small steps that cost nothing (`relief.ts`). docs/GAME-PERFORMANCE.md.
  */
-export function Stage3D({ onReady, ...rest }: Props) {
+export function Stage3D({ onReady, onFail, ...rest }: Props) {
   // A callback written in place is a new one each time the view around the stage is drawn: that must not draw the stage again.
   const now = useRef(onReady);
   now.current = onReady;
   const ready = useCallback((s: StageScene) => now.current?.(s), []);
-  return <Stage {...rest} onReady={ready} />;
+  const fail = useRef(onFail);
+  fail.current = onFail;
+  const failed = useCallback(() => fail.current?.(), []);
+  return <Stage {...rest} onReady={ready} onFail={failed} />;
 }
 
-const Stage = memo(function Stage({ build, options, onReady, ref, label, lively = false, part }: Props) {
+const Stage = memo(function Stage({ build, options, onReady, onFail, ref, label, lively = false, part }: Props) {
   const t = useT();
   const game = useGameLook()?.id ?? 'kit'; // i18n-ignore: a word for the analytics
   const area = part ? `${game}:${part}` : game;
@@ -93,6 +98,7 @@ const Stage = memo(function Stage({ build, options, onReady, ref, label, lively 
   const saving = useLowPower((s) => s.on) && options.quality === 'auto';
   const { colors } = useTheme();
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => { if (error !== null) onFail?.(); }, [error, onFail]);
   const [ready, setReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);

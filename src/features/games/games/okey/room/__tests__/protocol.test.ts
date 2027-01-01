@@ -1,3 +1,4 @@
+import { RACK_SLOTS } from '../../engine/assist.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -56,13 +57,13 @@ test('protocol: moves carry an id and a well-formed action; tiles are 0..105', (
   assert.equal(p({ t: 'move', aid: 'a', action: { t: 'steal', tile: 1 } }), null);
 });
 
-test('protocol: a rack message is exactly 30 slots of tiles or empty', () => {
-  const slots = new Array(30).fill(null);
+test('protocol: a rack message is exactly the places of a rack of tiles or empty', () => {
+  const slots = new Array(RACK_SLOTS).fill(null);
   slots[0] = 3;
   assert.ok(p({ t: 'rack', slots }));
-  assert.equal(p({ t: 'rack', slots: slots.slice(0, 29) }), null);
-  assert.equal(p({ t: 'rack', slots: [...slots.slice(0, 29), 'x'] }), null);
-  assert.equal(p({ t: 'rack', slots: [...slots.slice(0, 29), 200] }), null);
+  assert.equal(p({ t: 'rack', slots: slots.slice(0, -1) }), null);
+  assert.equal(p({ t: 'rack', slots: [...slots.slice(0, -1), 'x'] }), null);
+  assert.equal(p({ t: 'rack', slots: [...slots.slice(0, -1), 200] }), null);
 });
 
 test('protocol: chat is trimmed, never empty, and limited in length; only known emotes and presence values pass', () => {

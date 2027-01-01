@@ -163,6 +163,7 @@ export function OkeyView({ snapshot, session, me, playing, offset, act, onLeave,
         pause={v.phase === 'break' ? { ready: me !== null && v.ready.includes(me), waiting: there.filter((id) => !v.ready.includes(id)).length, endsAt: session.deadline === null ? null : Date.parse(session.deadline) + offset } : null}
         onNext={() => send('next')} onBack={me !== null && v.asleep.includes(me) ? () => send('back') : null}
         onLeave={() => onLeave?.()} onSettings={kit.openSettings} talk={talk} effects={kit.options.flair === true && kit.motion}
+        deep={kit.options.tableView === 'deep' ? kit.options : null} motion={kit.motion}
       />
       {fitting ? null : <TurnHint />}
       {report ? <ReportSheet visible onClose={() => setReport(null)} targetKind="user" targetId={report} /> : null}

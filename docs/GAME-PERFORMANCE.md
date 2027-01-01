@@ -12,7 +12,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 ## How it works now
 - **Phone class** (`src/core/gl/phone.ts`, `phoneMemory.ts`): `weak` / `middle` / `strong` from the name of the graphics chip (iPhone: A12 and older / A13-A15 / newer).
   A game that finds the phone slower than its name keeps that for 14 days. An unknown chip is `middle`, a browser is `strong`.
-- **Quality**: Auto, Very low, Low, Medium, High. **Resolution**: Auto, 35, 50, 70, 100 %. Both on the "Görüntü" tab of the settings screen every game shares (`docs/GAME-KIT.md`), in Racing and Rüzgâr Kuryeleri too. A game without a 3D scene (Okey since 2026-12-31) has Auto, Low, Medium and High only: Low stills decoration and sparks (`kit/fine.ts`).
+- **Quality**: Auto, Very low, Low, Medium, High. **Resolution**: Auto, 35, 50, 70, 100 %. Both on the "Görüntü" tab of the settings screen every game shares (`docs/GAME-KIT.md`), in Racing and Rüzgâr Kuryeleri too. A game without a 3D scene (Okey while its flat table is chosen, `deep` in `KitSpec`) has Auto, Low, Medium and High only: Low stills decoration and sparks (`kit/fine.ts`).
   Auto resolution measures the phone behind the loading screen and steps down while playing (`stage/relief.ts`); a number the player chose is never changed.
 - **What a level means** (`kit/stage/plan.ts`; Auto = Low / Medium / full picture for the three classes):
 
@@ -60,6 +60,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 | Gemideki Hain | 55 / 294 / 815 | 57 / 315 / 828 | 40 / 97 / 554 |
 | Yakan Top (new, 2026-12-24) | - | 67 / 145 / - | 70 / 95 / - |
 | Hırsız Polis (new, 2026-12-26; running through the streets, then the most: all of a gang close together, rain) | - | 28-42 / 68-140 / -, most 84 / 175 | 28-31 / 51-67 / -, most 78 / 130 (Very low, the dance at the end) |
+| Okey, 3D table (new, 2027-01-01; classic, as `games.cjs` plays it) | - | 4 / 4 / - | 4 / 3 / - |
 | Balon Savaşı (Gökyüzü Adaları) | - | 88 / 233 / - | 86 / 133 / - |
 | Balon Savaşı, Şeker Dünyası | - | 84 / 278 / - | 83 / 148 / - |
 | Balon Savaşı, Korsan Filosu | - | 85 / 258 / - | 85 / 143 / - |

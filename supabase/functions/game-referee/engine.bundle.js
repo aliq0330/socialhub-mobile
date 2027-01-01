@@ -2985,118 +2985,6 @@ function swapOkey(m, id, okey) {
   return { next: { ...m, tiles: m.tiles.map((t, i) => i === at ? slotOf(id, f, okey) : t) }, okey: out2 };
 }
 
-// src/features/games/games/okey/engine/e101.ts
-var WINNER_BONUS = 101;
-function newLimits() {
-  return { points: OPEN_POINTS, pairs: OPEN_PAIRS };
-}
-var limitFor = (hs, seat) => hs.teamLimits?.[teamOf(seat)] ?? hs.limit;
-function uniqueInHand(hs, seat, ids) {
-  const hand = hs.hands[seat];
-  const seen = /* @__PURE__ */ new Set();
-  for (const id of ids) {
-    if (seen.has(id)) return "duplicate_tile";
-    seen.add(id);
-    if (!hand.includes(id)) return "tile_not_in_hand";
-  }
-  return null;
-}
-function planOpen(hs, config, seat, groups) {
-  if (hs.openedByPairs[seat]) return "already_opened_by_pairs";
-  if (groups.length === 0) return "bad_action";
-  const all = groups.flat();
-  const bad = uniqueInHand(hs, seat, all);
-  if (bad) return bad;
-  const melds = [];
-  for (const g of groups) {
-    const m = readMeld(g, hs.okey);
-    if (!m) return "invalid_group";
-    melds.push(m);
-  }
-  const total = melds.reduce((s, m) => s + meldPoints(m), 0);
-  const first = !hs.opened[seat];
-  if (first) {
-    if (total < limitFor(hs, seat).points) return "below_limit";
-    if (hs.fromGround !== null && !all.includes(hs.fromGround)) return "must_open_with_taken_tile";
-  }
-  if (hs.hands[seat].length - all.length < 1) return "keep_one_tile";
-  void config;
-  return { melds, total, pairs: false, first };
-}
-function planOpenPairs(hs, config, seat, pairs) {
-  if (hs.opened[seat] && !hs.openedByPairs[seat] && !hs.melds.some((m) => m.meld.kind === "pair")) return "bad_action";
-  if (pairs.length === 0) return "bad_action";
-  const all = pairs.flat();
-  const bad = uniqueInHand(hs, seat, all);
-  if (bad) return bad;
-  const melds = [];
-  for (const p of pairs) {
-    const m = readPair(p, hs.okey);
-    if (!m) return "invalid_group";
-    melds.push(m);
-  }
-  const first = !hs.opened[seat];
-  if (first) {
-    if (melds.length < limitFor(hs, seat).pairs) return "pairs_below_limit";
-    if (hs.fromGround !== null && !all.includes(hs.fromGround)) return "must_open_with_taken_tile";
-  }
-  if (hs.hands[seat].length - all.length < 1) return "keep_one_tile";
-  void config;
-  return { melds, total: melds.length, pairs: true, first };
-}
-function applyOpen(hs, config, seat, plan3, ids) {
-  const hand = hs.hands[seat];
-  for (const id of ids) hand.splice(hand.indexOf(id), 1);
-  const placed = plan3.melds.map((meld) => ({ id: hs.nextMeldId++, owner: seat, meld }));
-  hs.melds.push(...placed);
-  if (plan3.first) {
-    hs.opened[seat] = true;
-    hs.openedByPairs[seat] = plan3.pairs;
-    if (config.fold) {
-      if (config.team) hs.teamLimits ??= [{ ...hs.limit }, { ...hs.limit }];
-      const rise = config.team ? limitFor(hs, seat + 1) : hs.limit;
-      if (plan3.pairs) rise.pairs = Math.max(rise.pairs, plan3.total + 1);
-      else rise.points = Math.max(rise.points, plan3.total + 1);
-    }
-  }
-  return placed;
-}
-var endKey = (meld, end) => `${meld}:${end}`;
-function growMeld(m, tile, okey, ends = {}) {
-  const isFull = (e) => (ends[endKey(m.id, e)] ?? 0) >= ADDS_PER_END;
-  const next6 = extendMeld(m.meld, tile, okey, { low: isFull("low"), high: isFull("high") });
-  if (!next6) return null;
-  return { next: next6, end: next6.kind !== "run" || m.meld.kind !== "run" ? null : next6.start < m.meld.start ? "low" : "high" };
-}
-var isIslek = (melds, tile, okey, ends = {}) => !isWild(tile, okey) && melds.some((m) => growMeld(m, tile, okey, ends) !== null);
-function planAdd(hs, seat, tile, meldId) {
-  if (!hs.opened[seat]) return "not_opened";
-  const hand = hs.hands[seat];
-  if (!hand.includes(tile)) return "tile_not_in_hand";
-  const index2 = hs.melds.findIndex((m2) => m2.id === meldId);
-  if (index2 < 0) return "cannot_add";
-  const m = hs.melds[index2];
-  const grown = growMeld(m, tile, hs.okey, hs.ends);
-  if (grown) return hand.length < 2 ? "keep_one_tile" : { index: index2, ...grown, okey: null };
-  const swap = swapOkey(m.meld, tile, hs.okey);
-  if (swap) return { index: index2, next: swap.next, end: null, okey: swap.okey };
-  return extendMeld(m.meld, tile, hs.okey) ? "two_per_end" : "cannot_add";
-}
-function penalties101(config, hs, finisher, thrown, elden = false) {
-  const pairs = finisher !== null && hs.openedByPairs[finisher];
-  const okeyThrow = thrown !== null && isWild(thrown, hs.okey);
-  const multiplier = finisher === null ? 1 : Math.min(MAX_MULTIPLIER, (okeyThrow ? 2 : 1) * (pairs ? 2 : 1) * (elden ? 2 : 1));
-  const deltas = [0, 1, 2, 3].map((s) => {
-    const extra = hs.extra[s] ?? 0;
-    if (finisher !== null && (s === finisher || config.team && s === partnerOf(finisher))) return extra - WINNER_BONUS * multiplier;
-    if (!hs.opened[s]) return extra + UNOPENED_PENALTY * multiplier;
-    const hand = hs.hands[s];
-    const okeys = hand.filter((id) => isWild(id, hs.okey)).length;
-    return extra + hand.reduce((sum, id) => sum + leftoverPoints(id, hs.okey), 0) * multiplier * (hs.openedByPairs[s] ? 2 : 1) + okeys * WRONG_MOVE_PENALTY;
-  });
-  return { multiplier, deltas };
-}
-
 // src/features/games/games/okey/engine/solver.ts
 var RUN_CAP = 5;
 function combos(items, size) {
@@ -3265,6 +3153,122 @@ function findFinish(hand15, okey) {
     if (rest2.length === 14 && pr.pairs.length === 7) out2.push({ discard: d, groups: pr.pairs.map((p) => [p[0], p[1]]), byPairs: true });
   });
   return out2;
+}
+
+// src/features/games/games/okey/engine/assist.ts
+var RACK_COLS = 16;
+var RACK_SLOTS = RACK_COLS * 2;
+
+// src/features/games/games/okey/engine/e101.ts
+var WINNER_BONUS = 101;
+function newLimits() {
+  return { points: OPEN_POINTS, pairs: OPEN_PAIRS };
+}
+var limitFor = (hs, seat) => hs.teamLimits?.[teamOf(seat)] ?? hs.limit;
+function uniqueInHand(hs, seat, ids) {
+  const hand = hs.hands[seat];
+  const seen = /* @__PURE__ */ new Set();
+  for (const id of ids) {
+    if (seen.has(id)) return "duplicate_tile";
+    seen.add(id);
+    if (!hand.includes(id)) return "tile_not_in_hand";
+  }
+  return null;
+}
+function planOpen(hs, config, seat, groups) {
+  if (hs.openedByPairs[seat]) return "already_opened_by_pairs";
+  if (groups.length === 0) return "bad_action";
+  const all = groups.flat();
+  const bad = uniqueInHand(hs, seat, all);
+  if (bad) return bad;
+  const melds = [];
+  for (const g of groups) {
+    const m = readMeld(g, hs.okey);
+    if (!m) return "invalid_group";
+    melds.push(m);
+  }
+  const total = melds.reduce((s, m) => s + meldPoints(m), 0);
+  const first = !hs.opened[seat];
+  if (first) {
+    if (total < limitFor(hs, seat).points) return "below_limit";
+    if (hs.fromGround !== null && !all.includes(hs.fromGround)) return "must_open_with_taken_tile";
+  }
+  if (hs.hands[seat].length - all.length < 1) return "keep_one_tile";
+  void config;
+  return { melds, total, pairs: false, first };
+}
+function planOpenPairs(hs, config, seat, pairs) {
+  if (hs.opened[seat] && !hs.openedByPairs[seat] && !hs.melds.some((m) => m.meld.kind === "pair")) return "bad_action";
+  if (pairs.length === 0) return "bad_action";
+  const all = pairs.flat();
+  const bad = uniqueInHand(hs, seat, all);
+  if (bad) return bad;
+  const melds = [];
+  for (const p of pairs) {
+    const m = readPair(p, hs.okey);
+    if (!m) return "invalid_group";
+    melds.push(m);
+  }
+  const first = !hs.opened[seat];
+  if (first) {
+    if (melds.length < limitFor(hs, seat).pairs) return "pairs_below_limit";
+    if (hs.fromGround !== null && !all.includes(hs.fromGround)) return "must_open_with_taken_tile";
+  }
+  if (hs.hands[seat].length - all.length < 1) return "keep_one_tile";
+  void config;
+  return { melds, total: melds.length, pairs: true, first };
+}
+function applyOpen(hs, config, seat, plan3, ids) {
+  const hand = hs.hands[seat];
+  for (const id of ids) hand.splice(hand.indexOf(id), 1);
+  const placed = plan3.melds.map((meld) => ({ id: hs.nextMeldId++, owner: seat, meld }));
+  hs.melds.push(...placed);
+  if (plan3.first) {
+    hs.opened[seat] = true;
+    hs.openedByPairs[seat] = plan3.pairs;
+    if (config.fold) {
+      if (config.team) hs.teamLimits ??= [{ ...hs.limit }, { ...hs.limit }];
+      const rise = config.team ? limitFor(hs, seat + 1) : hs.limit;
+      if (plan3.pairs) rise.pairs = Math.max(rise.pairs, plan3.total + 1);
+      else rise.points = Math.max(rise.points, plan3.total + 1);
+    }
+  }
+  return placed;
+}
+var endKey = (meld, end) => `${meld}:${end}`;
+function growMeld(m, tile, okey, ends = {}) {
+  const isFull = (e) => (ends[endKey(m.id, e)] ?? 0) >= ADDS_PER_END;
+  const next6 = extendMeld(m.meld, tile, okey, { low: isFull("low"), high: isFull("high") });
+  if (!next6) return null;
+  return { next: next6, end: next6.kind !== "run" || m.meld.kind !== "run" ? null : next6.start < m.meld.start ? "low" : "high" };
+}
+var isIslek = (melds, tile, okey, ends = {}) => !isWild(tile, okey) && melds.some((m) => growMeld(m, tile, okey, ends) !== null);
+function planAdd(hs, seat, tile, meldId) {
+  if (!hs.opened[seat]) return "not_opened";
+  const hand = hs.hands[seat];
+  if (!hand.includes(tile)) return "tile_not_in_hand";
+  const index2 = hs.melds.findIndex((m2) => m2.id === meldId);
+  if (index2 < 0) return "cannot_add";
+  const m = hs.melds[index2];
+  const grown = growMeld(m, tile, hs.okey, hs.ends);
+  if (grown) return hand.length < 2 ? "keep_one_tile" : { index: index2, ...grown, okey: null };
+  const swap = swapOkey(m.meld, tile, hs.okey);
+  if (swap) return { index: index2, next: swap.next, end: null, okey: swap.okey };
+  return extendMeld(m.meld, tile, hs.okey) ? "two_per_end" : "cannot_add";
+}
+function penalties101(config, hs, finisher, thrown, elden = false) {
+  const pairs = finisher !== null && hs.openedByPairs[finisher];
+  const okeyThrow = thrown !== null && isWild(thrown, hs.okey);
+  const multiplier = finisher === null ? 1 : Math.min(MAX_MULTIPLIER, (okeyThrow ? 2 : 1) * (pairs ? 2 : 1) * (elden ? 2 : 1));
+  const deltas = [0, 1, 2, 3].map((s) => {
+    const extra = hs.extra[s] ?? 0;
+    if (finisher !== null && (s === finisher || config.team && s === partnerOf(finisher))) return extra - WINNER_BONUS * multiplier;
+    if (!hs.opened[s]) return extra + UNOPENED_PENALTY * multiplier;
+    const hand = hs.hands[s];
+    const okeys = hand.filter((id) => isWild(id, hs.okey)).length;
+    return extra + hand.reduce((sum, id) => sum + leftoverPoints(id, hs.okey), 0) * multiplier * (hs.openedByPairs[s] ? 2 : 1) + okeys * WRONG_MOVE_PENALTY;
+  });
+  return { multiplier, deltas };
 }
 
 // src/features/games/games/okey/engine/view.ts

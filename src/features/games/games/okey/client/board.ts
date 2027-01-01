@@ -6,7 +6,7 @@ import { GRID_COLS, GRID_ROWS, growthCol, placeMelds, placePairs } from './meldG
 import type { GridPlan, Rect } from './tableLayout.ts';
 
 /** One tile laid on the 101 cloth and the place it fills, in screen points. `face` is what is printed on it, whatever it stands for: a tile never
- * changes its look on the cloth. null = a false okey (the star); `okey` = the real okey (golden). */
+ * changes its look on the cloth. null = a false okey (the star); `okey` = the real okey (face down). */
 export interface BoardTile { id: TileId; meld: number; owner: number; rect: Rect; face: { color: number; value: number } | null; okey: boolean }
 /** One group: its place (for a tap) and the line in its owner's colour under it. */
 export interface BoardMeld { id: number; owner: number; rect: Rect }
@@ -41,6 +41,7 @@ export function boardOf(melds: readonly OnTable[], g: GridPlan, aims: readonly A
     const m = byId.get(p.id);
     if (m) put(m, g.pairX[p.lane as 0 | 1 | 2], g.y + p.row * g.cellH);
   }
+  if (g.seen) for (const x of [...out.tiles, ...out.melds, ...out.aims]) x.rect = g.seen(x.rect);
   return out;
 }
 

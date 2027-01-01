@@ -53,7 +53,7 @@ export function ScoreBoard({ visible, onClose, state }: { visible: boolean; onCl
   const scale = pop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] });
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+    <View collapsable={false} style={[StyleSheet.absoluteFill, styles.over]} pointerEvents="box-none">
       <Pressable accessibilityRole="button" accessibilityLabel={t('okey.score.close')} onPress={onClose} style={[StyleSheet.absoluteFill, styles.dim]} />
       <View style={styles.centre} pointerEvents="box-none">
         <Animated.View style={[styles.frame, { width: cardW, maxHeight: height - 56, opacity: pop, transform: [{ scale }] }]}>
@@ -113,6 +113,7 @@ export function ScoreBoard({ visible, onClose, state }: { visible: boolean; onCl
 }
 
 const createStyles = (a: OkeyTheme) => StyleSheet.create({
+  over: { zIndex: 10 },
   dim: { backgroundColor: SIGN.shade },
   centre: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   frame: {

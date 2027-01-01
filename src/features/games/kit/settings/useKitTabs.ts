@@ -17,7 +17,7 @@ export type CommonOption = 'speed' | 'hints' | 'confirm' | 'bigText' | 'calmMoti
 /** Own settings that several games share: one name everywhere (`arcade.kit.<key>`) and one page. Everything else is "This game". */
 export const SHARED: Readonly<Record<string, { keys: TabId; other: TabId }>> = {
   hold: { keys: 'keys', other: 'picture' }, stick: { keys: 'keys', other: 'play' }, buttons: { keys: 'keys', other: 'play' }, swap: { keys: 'keys', other: 'play' }, labels: { keys: 'keys', other: 'play' },
-  countdown: { keys: 'sound', other: 'sound' }, flair: { keys: 'picture', other: 'picture' }, names: { keys: 'picture', other: 'picture' }, shake: { keys: 'picture', other: 'picture' }, turn: { keys: 'play', other: 'play' },
+  countdown: { keys: 'sound', other: 'sound' }, flair: { keys: 'picture', other: 'picture' }, tableView: { keys: 'picture', other: 'picture' }, names: { keys: 'picture', other: 'picture' }, shake: { keys: 'picture', other: 'picture' }, turn: { keys: 'play', other: 'play' },
 };
 
 /** Text of a game's own option; the tests check that every one exists in every language. */

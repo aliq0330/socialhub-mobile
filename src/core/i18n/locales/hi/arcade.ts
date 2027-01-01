@@ -39,6 +39,7 @@ export default {
     done: 'हो गया',
     countdown: 'आख़िरी पाँच सेकंड में टिक-टिक',
     flair: 'टेबल के प्रभाव (निशान, लपटें, उड़ती गोटियाँ)',
+    tableView: 'टेबल का दृश्य', tableView_flat: 'सपाट (2D)', tableView_deep: '3D',
     keyBreath: 'साँस',
     turnTitle: 'फ़ोन को आड़ा करें',
     turnText: 'यह टेबल आड़े फ़ोन के लिए बनी है: टाइलें बड़ी और बटन अपनी जगह पर।',
