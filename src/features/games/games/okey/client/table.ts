@@ -37,7 +37,7 @@ export interface TableState {
   /** Code of the room, null in a practice match. */
   code: string | null;
   rack: Rack;
-  /** When the person to move runs out of time, in this phone's clock (ms). 0 = no clock. */
+  /** When whoever is to move runs out of time, in this phone's clock (ms); for a computer a full turn from when it began. 0 = no clock. */
   turnEndsAt: number;
   /** What happened since the last picture, with a counter so that it is told once. */
   events: readonly PublicEvent[];
@@ -54,6 +54,8 @@ export interface TableState {
 export interface TableHand {
   move(action: Action): void;
   setRack(slots: Rack): void;
+  /** I draw now: the new tile goes to this place of the rack (I dragged it there), or to the first empty one. */
+  wish(slot: number | null): void;
   assist(kind: AssistKind): void;
 }
 

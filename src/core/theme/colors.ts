@@ -208,7 +208,7 @@ export interface ColorPalette {
 const ACCENTS = ['#7A4DFF', '#0B7BB8', '#D42E7E', '#A86200', '#0D8450', '#D03E1C'] as const;
 const COVERS = { trivia: '#7A4DFF', words: '#D42E7E', memory: '#0B7BB8', coin: '#A86200', daily: '#0D8450', locked: '#4A3A86' };
 const GAME_CARDS: Readonly<Record<string, CardTone>> = {
-  okey: { top: '#22B573', bottom: '#0B6B43', edge: '#064A2D' },
+  okey: { top: '#9B4DEB', bottom: '#4D1F8C', edge: '#2A1050' },
   trivia: { top: '#A855FF', bottom: '#6420CC', edge: '#43108F' },
   word_chain: { top: '#FF6FB5', bottom: '#B8246F', edge: '#82124B' },
   memory: { top: '#2BB8DE', bottom: '#0A6A88', edge: '#06485D' },

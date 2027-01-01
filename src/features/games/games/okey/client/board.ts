@@ -53,20 +53,31 @@ export function boardFields(g: GridPlan): { rect: Rect; cols: number }[] {
   ];
 }
 
-/** How far beside a place a finger may let go: the cells are smaller than a fingertip. */
-const REACH = 26;
-/** Where a tile let go at a point of the screen goes: the nearest place where it fits, else the group right under it (which does not take it), else nowhere. */
-export function dropTarget(board: Board, at: { x: number; y: number }): { id: number; rect: Rect; fits: boolean } | null {
-  let best: { id: number; rect: Rect; fits: boolean } | null = null;
+/** How far round a group a finger may let go, in points: about a tile and a half, the cells are smaller than a fingertip. */
+const REACH = 36;
+export interface Drop { id: number; /** The place the tile would take (or the group that does not take it). */ rect: Rect; fits: boolean; /** The group with that place: the wide area that counts. */ around: Rect }
+const union = (a: Rect, b: Rect): Rect => { const x = Math.min(a.x, b.x); const y = Math.min(a.y, b.y); return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y }; };
+const gap = (v: number, from: number, to: number): number => Math.max(from - v, 0, v - to);
+/** The groups that take the tile in question with the places beside them, once each: shown as wide green areas. */
+export function aroundAims(board: Board): Rect[] {
+  const out = new Map<number, Rect>();
+  for (const a of board.aims) { const meld = out.get(a.id) ?? board.melds.find((m) => m.id === a.id)?.rect; out.set(a.id, meld ? union(meld, a.rect) : a.rect); }
+  return [...out.values()];
+}
+/** Where a tile let go at a point of the screen goes: of the groups it fits and that are near enough the one whose place is nearest, else the group right under it (which does not take it), else nowhere. */
+export function dropTarget(board: Board, at: { x: number; y: number }): Drop | null {
+  let best: Drop | null = null;
   let near = Infinity;
   for (const a of board.aims) {
-    const dx = Math.abs(at.x - a.rect.x - a.rect.w / 2);
-    const dy = Math.abs(at.y - a.rect.y - a.rect.h / 2);
-    if (dx > Math.max(REACH, a.rect.w) || dy > Math.max(REACH, a.rect.h) || Math.hypot(dx, dy) >= near) continue;
-    near = Math.hypot(dx, dy);
-    best = { id: a.id, rect: a.rect, fits: true };
+    const meld = board.melds.find((m) => m.id === a.id);
+    const around = meld ? union(meld.rect, a.rect) : a.rect;
+    if (Math.hypot(gap(at.x, around.x, around.x + around.w), gap(at.y, around.y, around.y + around.h)) > REACH) continue;
+    const d = Math.hypot(at.x - a.rect.x - a.rect.w / 2, at.y - a.rect.y - a.rect.h / 2);
+    if (d >= near) continue;
+    near = d;
+    best = { id: a.id, rect: a.rect, fits: true, around };
   }
   if (best) return best;
   const under = board.melds.find(({ rect: r }) => at.x >= r.x && at.x < r.x + r.w && at.y >= r.y && at.y < r.y + r.h);
-  return under ? { id: under.id, rect: under.rect, fits: false } : null;
+  return under ? { id: under.id, rect: under.rect, fits: false, around: under.rect } : null;
 }

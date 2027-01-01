@@ -12,7 +12,7 @@ colours in `colors.gameCards`, picture and name size in `components/coverArt.ts`
 | Word chain | School blackboard, every player writes in their own chalk | Patrick Hand | `chalkboard` |
 | Rüzgâr Kuryeleri | The sky after sunset: indigo, a turquoise wind, coral light | Exo 2 Black Italic | `wind` |
 | Racing | Asphalt, signal red, chequered flag | Barlow Condensed ExtraBold Italic | `checkers` |
-| Okey | Coffeehouse: walnut, brass, ivory tiles, blue felt | Yeseva One | `felt` |
+| Okey | Catpa purple, lime, ivory tiles with a paw; the worn table theme recolours the whole look (`okey/themes.ts`) | Yeseva One | `felt` |
 | Bowling | Neon hall at night: turquoise and pink on violet black | Lobster | `lane` |
 | Renk Fırtınası (Color Storm) | Night sky over a round table, a pinwheel of four elements | Bungee | `storm` |
 | Şehrin Sahibi (City Tycoon) | Seaside at sunset: turquoise header, golden sun, deep blue ground, coral roofs | DynaPuff Bold | `skyline` |

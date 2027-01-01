@@ -156,11 +156,15 @@ test('a black 9 that fits two places: both glow without a tap, and the finger de
   assert.equal(boardOf(melds, g, all).aims.length, 2);
   for (const a of board.aims) {
     const mid = { x: a.rect.x + a.rect.w / 2, y: a.rect.y + a.rect.h / 2 };
-    assert.deepEqual(dropTarget(board, mid), { id: a.id, rect: a.rect, fits: true });
+    const hit = dropTarget(board, mid);
+    assert.deepEqual([hit?.id, hit?.rect, hit?.fits], [a.id, a.rect, true]);
     assert.equal(dropTarget(board, { x: mid.x + 6, y: mid.y - 6 })?.fits, true, 'a finger need not be exact');
   }
+  // the whole neighbourhood of a group counts, the nearest place wins
+  const run = board.aims.find((a) => a.id === 1)?.rect as { x: number; y: number; w: number; h: number };
+  assert.deepEqual([dropTarget(board, { x: run.x - g.cellW * 2, y: run.y - 30 })?.id, dropTarget(board, { x: run.x - g.cellW * 2, y: run.y - 40 })], [1, null], 'about a tile and a half round it');
   const red = board.melds.find((x) => x.id === 3)?.rect as { x: number; y: number };
   const far = dropTarget(boardOf(melds, g, []), { x: red.x + 2, y: red.y + 2 });
   assert.deepEqual([far?.id, far?.fits], [3, false], 'a group that does not take it');
-  assert.equal(dropTarget(board, { x: g.laneX[1] + g.cellW * 6, y: g.y + g.cellH * 12 }), null, 'an empty place of the cloth: the tile is thrown');
+  assert.equal(dropTarget(board, { x: g.laneX[1] + g.cellW * 6, y: g.y + g.cellH * 12 }), null, 'an empty place of the cloth: the tile goes home');
 });

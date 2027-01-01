@@ -2867,7 +2867,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **DOĞRULANMADI:** telefon.
 
 ## 10iz. 101 Okey gerçek kurallarıyla, işlek yerler ve taşı elle yerine bırakma (2026-12-31, dal `claude/tender-lovelace-fu7614`, sahibin isteği: "gerçek 101 okeyin bütün kurallarını araştır … a dan z ye", onayı: "Tamam çoğu dogru … Bu şekilde yap"; eki: "elimde islek varsa direk tiklamadanda islek yerler gözüksün")
-**Durum: REVIEW** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**. Kuralların tamamı: `docs/OKEY.md`.
+**Durum: MERGED (PR #294, `86318ec4`)** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**. Kuralların tamamı: `docs/OKEY.md`.
 - **Taşlar şekil değiştirmez:** okey masada kendi sayısıyla (altın), sahte okey hep yıldız.
 - **Yeni kurallar:** çiftle açan da işler; bir uca turda en fazla iki taş; masadaki okey gerçek taşıyla alınır (sahibine 101, eşe ceza yok); işlek taş ya da okey atmak 101; Geri Bırak; bitiş çarpanı en fazla 4; çiftle açanın eli iki kat; eşlide ortak da aynı eksiyi yazar; katlamalı eşlide yalnız rakibin açışı geçilir.
 - **Odaya iki seçenek:** Ekstra cezalı, Rekorlu (ikisi de kapalı başlar). Hızlı eşleşme 1 el (`20270326000000_okey_rules.sql`).
@@ -2875,10 +2875,29 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Test:** `tsc` temiz; `npm test` (dört parça) 4008 geçti, 0 kaldı; `i18n:check` 94 geçti; ESLint (Okey) 0 hata; yerel Postgres: `okey_rules` 11, `okey_rooms` 44, `quick_halls` 96 geçti.
 - **Ekranda bakıldı (web, bilgisayar):** siyah 9'u iki yerden birine ayrı ayrı bırakma, okeyi alma, boşa bırakma, yanlış pere bırakma (yardımlı ve yardımsız); eşli, ekstra cezalı; Arapça.
 - **Bilinenler:** ekstra cezalıda atılan işlek taşı sıradaki kullanırsa iki ceza üst üste gelir (101 + sayı x 10). Bir ellik maçın coin'i süreye bağlı olduğundan az olabilir.
-- **Görülen, düzeltilmeyen (eski hata):** salonu olmayan oyunlarda (Okey, Batak, Ludo...) hızlı eşleşme 4 kişi toplanmadan oda açmıyor: `_game_try_match` içinde `least(null, 4)` 4 veriyor, niyet 2 idi (`20270316000000_quick_halls.sql`). Sahibin kararı gerekir.
+- **Görülen, düzeltilmeyen (eski hata):** salonu olmayan oyunlarda (Okey, Batak, Ludo...) hızlı eşleşme 4 kişi toplanmadan oda açmıyor: `_game_try_match` içinde `least(null, 4)` 4 veriyor, niyet 2 idi (`20270316000000_quick_halls.sql`). **Sahibin kararı (2027-01-01): "Hayır 4 kişi ile açılsın yine sorun yok", olduğu gibi kalır.**
 - **DOĞRULANMADI:** telefon, gerçek kişilerle masa, canlı veritabanı.
 
+## 10ja. Okey'in yeni yüzü: temalar, sohbet paneli, her yöne sürükleme, efektler (2027-01-01, dal `claude/tender-lovelace-fu7614`, sahibin onayı: "Tamam buraya kadar hepsi çok güzel uygulamaya geçir hepsini mağazalarıda tekrat düzenle", "Bitirince merge et"; son düzeltmesi: "en dışta çizgi yok")
+**Durum: REVIEW** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, `WEB_TESTED` (yerel, bilgisayar); **`DEVICE_TESTED` değil**. Anlatım: `docs/OKEY-TABLE.md` §4 - 5a.
+- **Tema:** varsayılan ve ücretsiz "Catpa moru"; kahverengi yok. Tema masayı, ıstakayı, düğmeleri, ikonları, skor kartını, menüyü, sohbeti, ayarları, taşların arkasını ve efektleri birlikte boyar. Renk köşelere kadar gider, en dışta çizgi yok.
+- **Mağaza:** "Masa temaları" ilk rafta; yeni: Turkuaz 240, Gece Mavisi 520, Zümrüt 520 (`20270328000000_okey_themes.sql`). Eski çuhalar tam temaya dönüştü, **kimseden satın aldığı alınmadı** (denetleniyor). Bütün Okey resimleri, oyunun kapağı ve kart rengi yenilendi.
+- **Masa:** yeni patili taşlar, altı kapalı ıstaka, kendi ikonlarımız, menüde iki satır, botlarda da süre (isimliğin çerçevesinde), okey temsil ettiği yere dizilir.
+- **Sohbet paneli** sağda (çıkartma, hazır söz, yazışma); söylenen, söyleyenin yanında görünür; bilgisayara karşı da çalışır.
+- **Sürükleme:** desteden ve soldan ıstakaya; sağ sütuna bırakınca atar, soldan alınanı sol sütuna bırakınca geri verir; işlek yerde geniş tolerans; boş çuhaya bırakılan taş artık atılmaz, yerine döner.
+- **Efektler:** parmak izi, hazır perlerde hafif alev (yalnız yardımlı), cezalı atışta yanan taş, açılışta uçan perler ve "Açtın!", ters duran okey. Ayarlar > Görüntü'den kapanır.
+- **Bulunup düzeltilen:** web'de ikonlar düğme zemininin altında kalıyordu; Arapçada izin bekleyen parçaları sayfayı genişletiyordu.
+- **Test:** `tsc` temiz; `npm test` (dört parça) 4055 geçti, 0 kaldı; `i18n:check` 94 geçti; ESLint 0 hata; yerel Postgres: `okey_rules` 11, `okey_rooms` 44, `game_stores` 213, `store_offers` 51 geçti.
+- **Bilinenler:** botların süresi yalnız görüntüdür (telefonda sayılır), kuralları etkilemez.
+- **DOĞRULANMADI:** telefon (efektlerin akıcılığı dahil), gerçek kişilerle masa ve sohbet, canlı veritabanı.
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-01 (yüz seksen beşinci kayıt)
+- **Görev:** Okey'in yeni yüzü (bölüm 10ja); PR #294 birleştirildi.
+- **Önemli dosyalar:** `src/features/games/games/okey/{themes.ts,client/{zones,heard,opening}.ts,components/{TableView,TalkPanel,Effects,Trail,OkeyIcon}.tsx}`, `src/features/games/shop/{catalog.ts,previewsArena.tsx}`, `supabase/migrations/20270328000000_okey_themes.sql`, `docs/OKEY-TABLE.md`
+- **Son durum:** PR açıldı; sahibin sözü: "Bitirince merge et".
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz seksen dördüncü kayıt)
 - **Görev:** 101 Okey gerçek kurallarıyla, işlek yerler ve elle bırakma (bölüm 10iz); PR #293 birleştirildi.
 - **Önemli dosyalar:** `src/features/games/games/okey/engine/{e101,melds,game,view}.ts`, `client/{board,rackModel}.ts`, `components/TableView.tsx`, `supabase/migrations/20270326000000_okey_rules.sql`, `docs/OKEY.md`

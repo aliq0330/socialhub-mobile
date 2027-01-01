@@ -38,6 +38,7 @@ export default {
     keyBigger: 'Make the key larger',
     done: 'Done',
     countdown: 'Ticking in the last five seconds',
+    flair: 'Table effects (trail, flames, flying tiles)',
     keyBreath: 'Breath',
     turnTitle: 'Turn your phone on its side',
     turnText: 'This table is made for a phone on its side: the tiles get bigger and the buttons find their place.',

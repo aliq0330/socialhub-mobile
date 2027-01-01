@@ -2,7 +2,7 @@
 
 The table is **flat only**: the owner had the 3D table taken away on 2026-12-31 (section 7). Do not bring it back unasked.
 
-Status (2026-12-31): **rebuilt**, `WEB_TESTED` on this machine (desktop Chromium). **Not tried on a phone** (`DEVICE_TESTED` is not claimed). The owner found the
+Status (2027-01-01): **rebuilt**, with themes, a chat panel, tiles carried in every direction and effects (sections 4a to 5a), `WEB_TESTED` on this machine (desktop Chromium). **Not tried on a phone** (`DEVICE_TESTED` is not claimed). The owner found the
 old table ugly in 2D and 3D, was shown drafts, corrected the 101 cloth with a picture of the real game and approved ("Tamam uygula bu şekilde merge et").
 Rules, bots, servers and database are not touched by any of this: `docs/OKEY.md`.
 
@@ -15,7 +15,7 @@ Tests: nothing overlaps and nothing leaves the screen on five phone sizes and a 
 ## 2. The 101 cloth (the owner's reference picture)
 - The cloth has **two halves, each 13 columns from left to right and 13 rows from top to bottom**; one group in a row, column = number (`client/meldGrid.ts`).
 - **Pairs have their own place at the far right**: three lanes of 13 rows, one pair in a row.
-- A brass line parts the two halves and the three places for pairs; there is no gap between them. The rules of the table, indicator, draw pile and my points stand in a narrow column between the numbers and the pairs.
+- A bright line of the theme parts the two halves and the three places for pairs; there is no gap between them. The rules of the table, indicator, draw pile and my points stand in a narrow column between the numbers and the pairs.
 - Sharing a row between groups, fewer rows and headings over the columns were tried and **refused by the owner**: do not bring them back.
 - A coloured line under a group tells whose it is (`MELD_OWNER`), the same colour as the frame of that person's picture.
 - 10,000 hands of the computer players: at most 22 groups (room for 26) and 29 pairs (room for 39).
@@ -23,7 +23,7 @@ Tests: nothing overlaps and nothing leaves the screen on five phone sizes and a 
 ## 2a. The 101 table around the cloth (2026-12-31, after three more pictures of the owner: "sen bizimkinin burdaki gibi yap", draft approved with "Tamam bu şekilde uygulamaya geçir")
 `layout101` in `client/tableLayout.ts`, the parts in `components/PlusParts.tsx`.
 - **Another's turn:** everybody has a long **name bar** (picture with corners, name, score): the two at the sides stand upright at the edge between the two thrown tiles of that side, the person across lies at the
-  top, mine over my rack. Whoever plays has their bar **filled with their time**, which runs out of it (green, yellow, red: `turnColor.ts`).
+  top, mine over my rack. Whoever plays, **a computer player too**, has their time running round the **frame of their bar** (green, yellow, red: `turnColor.ts`). A computer's clock is only a picture of its turn: it is counted on the phone from the moment the turn came to it.
 - **My turn:** the bars go. The clock runs along the top with what to do now ("Sıra sende: bir taş at"; a tap opens the helper on assisted tables), Seri Aç, Çift Aç, Geri Topla and Taşları İşle stand where the
   next player's bar was, and **the cloth grows** to the left and down to the rack, the pairs to the right (`GrowingCloth`: the cells get their new size at once, a scale of 200 ms on the native side lets the picture grow into it; none with Reduce Motion).
 - **What never moves:** rack, indicator, pile, the four thrown tiles, rules, points, arranging buttons, and the edge from which the cloth grows (tested).
@@ -39,22 +39,51 @@ Tests: nothing overlaps and nothing leaves the screen on five phone sizes and a 
 A wide table: draw pile and indicator in the middle, a small fan of the last thrown tiles in each corner, the okey named in words under the indicator.
 
 ## 4. The parts
-`TableCloth.tsx` (wooden rim, brass line, blue cloth, stitched flower, cells of 101), `RackView.tsx` (walnut, brass ends), `OkeyTile.tsx` (ivory tile on the rack; `LaidTile` small on the
-cloth), `MeldsView.tsx`, for 101 `PlusParts.tsx`. Colours only in `components/art.ts`; worn looks of the store (tile, rack, cloth) in `skins.ts`.
+`TableCloth.tsx` (cloth of the theme **to all four corners**: no rim and no line at the very outside, the owner, 2027-01-01), `RackView.tsx` (a rack closed on all sides, with a well and a lip for each shelf), `OkeyTile.tsx` (ivory tile with
+a paw under the number; `TileBack`; `LaidTile` small on the cloth), `MeldsView.tsx`, for 101 `PlusParts.tsx`, `OkeyIcon.tsx` (our own two-coloured icons: cat on the podium, bubble with ears, gear with a paw, cat door ...),
+`MenuCard.tsx`, `TalkPanel.tsx`, `Said.tsx`, `DrawTile.tsx`, `Trail.tsx`, `Effects.tsx`. What is the same in every theme (ink of the tiles, signs, colours of the owners) is in `components/art.ts`, everything else in `themes.ts`.
 
-The stitched flower of the classic cloth is `assets/okey/ornament.png` (`python3 tools/okey/build_ornament.py`); oak and felt are the shared pictures of `assets/games/textures/`.
+The stitched flower of the classic cloth is `assets/okey/ornament.png` (`python3 tools/okey/build_ornament.py`), the flames `flame-out.webp` and `flame-in.webp` (`python3 tools/okey/build_flame.py assets/okey`); the felt is the shared picture of `assets/games/textures/`.
+
+## 4a. Themes (the owner, 2027-01-01: "okey oyununun teması kahverengi olmasın", "Varsayılan catpa moru olsun")
+- One theme colours **everything**: cloth, field, rack, buttons, icons, score card, menu, chat, settings, back of the tiles, effects (`themes.ts`, `useOkeyTheme`, `useThemed`, `lookOf` for sheets and settings).
+- **Catpa moru** is everybody's and free. Sold as `cloth`: Turkuaz, Gece Mavisi, Zümrüt, and the cloths from before (green, burgundy, violet, black, gold), each grown into a whole theme. Nobody lost a thing they had bought.
+- A rack or tiles worn on their own go over those of the theme. **No brown** (`__tests__/themes.test.ts` refuses it, and asks 4.5:1 for every word in every theme).
+
+## 4b. Menu and chat
+- The three dots hold two things: game settings and leave the table. The score card has its own button (on my turn in 101: the plate with the hand).
+- **The chat is a panel at the right**, the table stays visible: three tabs at the far right (stickers, ready words, the conversation), close above them, text field and send always below. What somebody says stands **beside their
+  name** for a moment, a sticker as a picture. Against computers it works too (only on one's own table; there is nobody to report there). Stickers are those of the chat module (`chat/public`).
 
 ## 5. A tile under the finger
 **A tile that is let go moves from the finger straight to where it belongs** (`components/useCarry.ts`): its place on the rack, or the place for thrown tiles, where it waits for the server's answer
 (2.5 s, then back to the rack). It is never put back first: until 2026-12-31 it was, and the owner saw it jump to its old place and back on the phone. Reduce Motion jumps to the end of every movement.
 
-**Store:** the goods (tile, rack, cloth) are drawn from their palettes (`shop/previewsArena.tsx`); the fitting room shows the real parts of the table (`components/OkeyDisplay.tsx`).
+Where a tile can be carried (`client/zones.ts`, `client/board.ts`, `DrawTile.tsx`; a tap still does all of it):
+| From | To | What happens |
+| --- | --- | --- |
+| draw pile, or the tile of the neighbour | a place on my rack | it is drawn and stands in the nearest free place (`nearestEmpty`) |
+| rack | the whole right column ("Taşı at", yellow) | thrown |
+| rack, the tile I took from the left | the whole left column ("Geri bırak", green) | given back; the strict table asks first |
+| rack | near a group it fits (36 pt around the cell, the nearest wins) | laid there; with the helper the area is green and the tile shows as a shadow |
+| rack | empty cloth | **it goes home** (until 2027-01-01 it was thrown) |
+
+## 5a. Effects (the owner chose them on a drawing; switch "Masa efektleri" on the page Görüntü of the settings)
+- **Trail** of the finger: a ribbon, paws and small bolts in the colours of the theme (`Trail.tsx`, a fixed number of pieces that are used again, moved on the native side).
+- **Flames**, very light, over groups that are ready on the rack; only on tables with the helper, because they tell that a group is right.
+- **A throw that costs** burns where it lies, an angry flame beside it says what it cost.
+- **Opening:** the tiles fly group by group from the rack (or from the name of who opens) to their cells, then "Açtın!" and the points (`client/opening.ts`).
+- **The okey stands face down** on my rack, a golden back with a paw; drawn or dealt it shows its face first and turns over. On the cloth it lies face up.
+- Off with Reduce Motion, and fewer pieces at a low quality.
+
+**Store:** the goods (theme, rack, tiles) are drawn from their palettes (`shop/previewsArena.tsx`); the fitting room shows the real parts of the table (`components/OkeyDisplay.tsx`).
 
 ## 6. What was checked
-- Unit tests: `client/__tests__/{layout,meldGrid,turnColor}.test.ts`, `engine/__tests__/openings.test.ts`.
+- Unit tests: `client/__tests__/{layout,meldGrid,turnColor,hands}.test.ts`, `__tests__/themes.test.ts`, `engine/__tests__/openings.test.ts`.
 - Desktop Chromium on the web build: 640x360, 667x375, 844x390, 915x412 and 1133x744, classic and 101 with an empty, half full and full cloth; whole turns of 101 played (draw,
   move a tile, add to a group, throw by tap and by drag, the computer's turns); worn looks; Arabic, Russian, French, Indonesian, Portuguese, Hindi and
   Vietnamese beside Turkish.
+- 2027-01-01, the same way: all drags of section 5, opening, a burning throw, the clock of computers, chat, menu, score card, settings, four themes, the store, 640x360, 844x390 and 1180x820, Arabic, Russian, Vietnamese.
 - **Not checked:** any phone, notches on a real screen, Safari, a table with real people after this change.
 
 ## 7. History

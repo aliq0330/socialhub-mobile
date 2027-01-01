@@ -1,21 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useT } from '@/core/i18n';
-import { Sheet } from '@/shared/components';
-
-import { RoomChat } from '../../components/RoomChat';
+import { ReportSheet } from '@/features/moderation';
 import { useRoomChat } from '../../hooks/gameQueries';
 import { TurnHint } from '../../kit/TurnHint';
 import { useMatchKit } from '../../kit/useMatchKit';
 import { useTicking } from '../../kit/useTicking';
+import { useOpenPerson } from '../../kit/talk/desk';
 import { useTurned } from '../../kit/orientation';
 import { personName } from '../../labels';
+import { gamesService, newActionId } from '../../services';
 import type { GameViewProps } from '../types';
 
+import { heardBetween } from './client/heard.ts';
 import type { TableHand, TableState } from './client/table.ts';
 import { useRack } from './client/useRack.ts';
 import { OkeyTable } from './components/OkeyTable';
+import { OkeySkinProvider } from './components/skin.ts';
+import type { Talk, TalkLine } from './components/TalkPanel';
 import { isCpu, type View as Match } from './engine/engine';
+import { TURN_MS } from './engine/types.ts';
 import { shownScores } from './engine/view.ts';
 import { okeyKit } from './kit';
 import type { OkeyAction } from './rules.ts';
@@ -29,11 +33,10 @@ export function OkeyView({ snapshot, session, me, playing, offset, act, onLeave,
   const { audio, feel } = kit;
   const v = session.view as unknown as Match;
   const watching = v.seat === null || !playing;
-  // a practice match has no code, no chat and nobody to report
-  const online = snapshot.room.code !== '';
-  const [chatting, setChatting] = useState(false);
+  // a practice match is played on this phone: nobody reads along and nobody can be reported
+  const online = session.id !== 'local';
   const chat = useRoomChat(snapshot.room.id, online, false);
-  const { rack, setRack, assist, result } = useRack(session.id, v.table);
+  const { rack, setRack, wish, assist, result } = useRack(session.id, v.table);
   const [refused, setRefused] = useState<{ code: string; seq: number } | null>(null);
 
   // One tap can be several moves (adding every tile that fits): they go one after another, and what is left is dropped with the first refusal.
@@ -57,7 +60,7 @@ export function OkeyView({ snapshot, session, me, playing, offset, act, onLeave,
     })();
   }, [tell]);
   const send = useCallback((type: 'next' | 'back') => { void latest.current({ type }).then(tell); }, [tell]);
-  const hand = useMemo<TableHand>(() => ({ move, setRack, assist }), [move, setRack, assist]);
+  const hand = useMemo<TableHand>(() => ({ move, setRack, wish, assist }), [move, setRack, wish, assist]);
 
   const seats = useMemo(() => tableSeats(v, session.cpu ?? [], (id) => {
     if (isCpu(id)) return { name: t('arcade.kit.computer', { n: Number(id.slice(4)) }), avatar: null };
@@ -75,15 +78,22 @@ export function OkeyView({ snapshot, session, me, playing, offset, act, onLeave,
     const fresh = v.log.filter((x) => x.seq > heard.current).map((x) => x.e);
     heard.current = last;
     for (const e of fresh) {
-      if (e.e === 'draw') audio.play('draw', { volume: 0.8 });
-      else if (e.e === 'discard') audio.play('drop', { rate: 0.95 + (e.tile % 5) * 0.025 });
-      else if (e.e === 'open' || e.e === 'add') { audio.play('lay'); if (e.seat === v.table.seat) feel('hit'); }
-      else if (e.e === 'penalty') { audio.play('bad'); if (e.seat === v.table.seat) feel('bad'); }
+      if (e.e === 'penalty') { audio.play('bad'); if (e.seat === v.table.seat) feel('bad'); }
       else if (e.e === 'record') audio.play('good');
-      else if (e.e === 'handStart') audio.play('shuffle', { volume: 0.7 });
-      else if (e.e === 'handOver') audio.play('good');
     }
   }, [last, v.log, v.table.seat, audio, feel]);
+  // Tiles drawn, thrown and laid are no events of the server: they are heard from what changed on the table.
+  const pictured = useRef(v.table);
+  useEffect(() => {
+    const was = pictured.current;
+    pictured.current = v.table;
+    for (const h of heardBetween(was, v.table)) {
+      if (h === 'deal') audio.play('shuffle', { volume: 0.7 });
+      else if (h === 'draw') audio.play('draw', { volume: 0.8 });
+      else if (h === 'drop') audio.play('drop', { rate: 0.95 + (v.table.version % 5) * 0.025 });
+      else { audio.play('lay'); if (was.turn === v.table.seat) feel('hit'); }
+    }
+  }, [v.table, audio, feel]);
   const over = v.table.status !== 'playing' && v.phase !== 'break';
   const wasOver = useRef(over);
   useEffect(() => {
@@ -104,32 +114,64 @@ export function OkeyView({ snapshot, session, me, playing, offset, act, onLeave,
     return () => clearTimeout(id);
   }, [last, told]);
 
-  const said = useMemo(() => (chat.data ?? []).slice(-12).flatMap((m) => {
+  // ---- talk at the table ----
+  const [own, setOwn] = useState<{ id: string; body: string; at: number }[]>([]);
+  const [report, setReport] = useState<string | null>(null);
+  const person = useOpenPerson();
+  const { refetch, data: written } = chat;
+  const roomId = snapshot.room.id;
+  const writing = useRef<{ body: string; id: string } | null>(null);
+  const say = useCallback(async (body: string): Promise<string | null> => {
+    if (!online) { setOwn((x) => [...x, { id: newActionId(), body, at: Date.now() }].slice(-50)); return null; }
+    // pressing send again after a lost answer never posts a line twice
+    if (writing.current?.body !== body) writing.current = { body, id: newActionId() };
+    const r = await gamesService.say(roomId, body, writing.current.id);
+    if (!r.ok) return r.error.message;
+    writing.current = null;
+    void refetch();
+    return null;
+  }, [online, roomId, refetch]);
+  const lines = useMemo<TalkLine[]>(() => {
+    const mine = { mine: true, name: t('games.results.you'), userId: null, avatar: null };
+    return online
+      ? (written ?? []).map((m) => (m.mine ? { ...mine, id: String(m.id), body: m.body } : { id: String(m.id), mine: false, name: personName(m.user), userId: m.userId, avatar: m.user?.avatarUrl ?? null, body: m.body }))
+      : own.map((m) => ({ ...mine, id: m.id, body: m.body }));
+  }, [online, written, own, t]);
+  const talk: Talk = {
+    lines, say, phrases: sentence(t),
+    onPerson: online && person ? (line) => person(written?.find((m) => m.userId === line.userId)?.user ?? line.userId) : null,
+    onReport: online ? (line) => setReport(line.userId) : null,
+  };
+  const said = useMemo(() => (online ? (written ?? []).slice(-12).flatMap((m) => {
     const seat = v.seats.indexOf(m.userId);
     return seat < 0 ? [] : [{ seat: seat as 0 | 1 | 2 | 3, text: m.body, at: Date.parse(m.createdAt) + offset }];
-  }), [chat.data, v.seats, offset]);
+  }) : own.slice(-3).map((m) => ({ seat: v.table.seat, text: m.body, at: m.at }))), [online, written, own, v.seats, v.table.seat, offset]);
+
+  // A computer has no clock of its own: it is shown a full turn from the moment its turn began on this phone. Nobody has one where I have none (practice without a clock).
+  const endsAt = session.deadline !== null && v.turnEndsAt !== null ? v.turnEndsAt + offset : 0;
+  const turnKey = `${v.table.handNo}:${v.table.turn}:${v.table.status}`;
+  const [began, setBegan] = useState(() => ({ key: turnKey, at: Date.now(), none: false }));
+  const none = myTurn ? endsAt === 0 : began.none;
+  if (began.key !== turnKey || began.none !== none) setBegan({ key: turnKey, at: began.key === turnKey ? began.at : Date.now(), none });
+  const cpuTurn = v.table.status === 'playing' && !myTurn && endsAt === 0 && !none && (seats[v.table.turn]?.computer ?? false);
 
   const state: TableState = {
     view: v.table, watching, seats, code: online ? snapshot.room.code : null, rack,
-    turnEndsAt: session.deadline !== null && v.turnEndsAt !== null ? v.turnEndsAt + offset : 0,
+    turnEndsAt: cpuTurn ? began.at + TURN_MS : endsAt,
     events, openings: v.openings ?? [], eventSeq: last, connected: connection !== 'reconnecting' && connection !== 'closed', said, assist: result,
   };
   const there = v.seats.filter((id) => !isCpu(id) && !v.gone.includes(id) && !v.asleep.includes(id));
   return (
-    <>
+    <OkeySkinProvider>
       <OkeyTable
         state={state} hand={hand} settled={settled} refused={refused}
         pause={v.phase === 'break' ? { ready: me !== null && v.ready.includes(me), waiting: there.filter((id) => !v.ready.includes(id)).length, endsAt: session.deadline === null ? null : Date.parse(session.deadline) + offset } : null}
         onNext={() => send('next')} onBack={me !== null && v.asleep.includes(me) ? () => send('back') : null}
-        onLeave={() => onLeave?.()} onChat={() => setChatting(true)} onSettings={kit.openSettings}
+        onLeave={() => onLeave?.()} onSettings={kit.openSettings} talk={talk} effects={kit.options.flair === true && kit.motion}
       />
       {fitting ? null : <TurnHint />}
-      {online ? (
-        <Sheet visible={chatting} title={t('okey.chat.title')} onClose={() => setChatting(false)} dim={false}>
-          <RoomChat roomId={snapshot.room.id} quick={sentence(t)} />
-        </Sheet>
-      ) : null}
+      {report ? <ReportSheet visible onClose={() => setReport(null)} targetKind="user" targetId={report} /> : null}
       {kit.sheet}
-    </>
+    </OkeySkinProvider>
   );
 }

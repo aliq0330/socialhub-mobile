@@ -1,3 +1,4 @@
+import { readMeld } from './melds.ts';
 import { bestPacking, bestPairs, candidates, findFinish } from './solver.ts';
 import { faceOf, isWild } from './tiles.ts';
 import type { Okey, TileId } from './tiles.ts';
@@ -59,7 +60,8 @@ function fallback(groups: readonly (readonly TileId[])[], leftover: readonly Til
 export function straightGroups(hand: readonly TileId[], okey: Okey): { groups: TileId[][]; leftover: TileId[]; points: number } {
   const pack = bestPacking(hand.length, candidates(hand, okey), 'points');
   const used = new Set<number>();
-  const groups = pack.melds.map((c) => c.ids.slice());
+  // the okey stands where it stands for (9, okey, 11), not behind the group
+  const groups = pack.melds.map((c) => readMeld(c.ids, okey)?.tiles.map((t) => t.id) ?? c.ids.slice());
   for (const c of pack.melds) for (let i = 0; i < hand.length; i++) if (c.mask & (1 << i)) used.add(i);
   const leftover = hand.filter((_, i) => !used.has(i));
   return { groups, leftover, points: pack.points };

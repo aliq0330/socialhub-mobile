@@ -38,6 +38,7 @@ export default {
     keyBigger: 'Aumentar a tecla',
     done: 'Pronto',
     countdown: 'Tique-taque nos últimos cinco segundos',
+    flair: 'Efeitos da mesa (rastro, chamas, peças voando)',
     keyBreath: 'Fôlego',
     turnTitle: 'Vire o celular de lado',
     turnText: 'Esta mesa foi feita para o celular de lado: as peças ficam maiores e os botões acham seu lugar.',
