@@ -2888,7 +2888,17 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Ekranda denendi (web derlemesi, telefon boyu):** Batak (Türkçe, Arapça), Okey, Vampir Köylü, Yakan Top, Gemideki Hain'in toplantısı, Racing dik ve yan. Yazılan metin hiçbir istekte ve tarayıcının kayıtlarında (localStorage) görülmedi.
 - **DOĞRULANMADI:** gerçek telefon ve klavyesi; öbür oyunların her biri ayrı ayrı (aynı ortak parçayı kullanıyorlar).
 
+## 10jb. Hata bildir düğmesi: tuval taslağı (2027-01-01, dal `claude/kind-thompson-jm8wbs`, sahibin isteği: "her ekrana hata bildir düğmesi … taşınabilen … ekran görüntüsü … not … hazır hata mesajları … yönetim ekranından hata bildirimi diye bir sayfaya düşer … önce bi tuvalde göster")
+- **Durum:** `REVIEW`, yalnız taslak: https://claude.ai/artifact/V8dLVLXjEykiHUj1XrMs5m (sahibine özel). **Uygulamada kod, tablo ya da çeviri yok**; sahibin onayı bekleniyor.
+- **Taslakta:** kenara yapışan taşınır küçük düğme; basınca görüntü, sekiz hazır mesaj, isteğe bağlı not (görüntü çıkarılabilir); yönetimde liste (Yeni, Bakılıyor, Düzeltildi) ve tek bildirim sayfası.
+- **Uygularken bakılacaklar:** `react-native-view-shot` pakette var ama telefonda hiç denenmedi; 3D sahneler (expo-gl) görüntüde siyah çıkabilir, sahnenin kendi görüntüsü ayrıca alınmalı; açık bir alt sayfa ya da yerel pencere düğmenin üstünde kalabilir; görüntüler küçültülüp özel kovada süreli tutulmalı (ücretsiz paket).
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-01
+- **Görev:** Hata bildir düğmesi, tuval taslağı (bölüm 10jb).
+- **Son durum:** Taslak hazır, kod yazılmadı; sahibin onayı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-01 (yüz seksen beşinci kayıt)
 - **Görev:** Botlarla oynarken yazılı sohbet (bölüm 10ja).
 - **Önemli dosyalar:** `src/features/games/kit/talk/{local,useMatchChat}.ts`, `kit/talk/{MatchDesk,MatchChat}.tsx`, `components/RoomChat.tsx`, `solo/PracticeScreen.tsx`, `games/racing/screens/RacingScreen.tsx`, `docs/MATCH-TALK.md`
