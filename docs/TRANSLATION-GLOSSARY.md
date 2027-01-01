@@ -18,6 +18,7 @@ Tutarlılık için her yeni metin bu sözlüğe uyar. Yeni terim eklenirse buray
 | ban | Odadan yasakla | Geçmiş: "Bu odadan yasaklandınız." |
 | mute | Sustur | Kişisel susturma (bildirim gelmez): "Sessize al" / "Sesi aç" |
 | report (verb / noun) | Bildir / şikayet | Düğme "Bildir"; kayıt "şikayet" ("Şikayetlerim"). "bildirim" = notification, karıştırma |
+| report a problem (button) | Hata bildir | Ekibe giden kayıt: "bildirim"; ekip sayfası "Hata bildirimi". Kişi ya da içerik şikayeti değildir |
 | suspend / restrict / appeal | askıya al / kısıtla / itiraz | Faz 9 |
 | invite | davet | |
 | capacity | kapasite | |

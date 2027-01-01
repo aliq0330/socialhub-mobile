@@ -35,6 +35,10 @@ export default {
       title: 'Usage data',
       text: 'If switched on, which screens are used and how fast the app is are sent with a random install number, never your name or messages. You can switch it off in Settings. If you turn on phone notifications, the notification address of your phone is kept and the short texts travel through Expo, Apple and Google; signing out deletes the address.',
     },
+    bugs: {
+      title: 'Problem reports',
+      text: 'If you press the report button and send, a picture of the screen, your marks, your note and details of your phone and the page (model, battery, kind of connection, speed, the last pages opened) go to the team. You see the picture before sending and can remove it. The picture is deleted after 30 days, the report after 180 days. You can switch the button off in Settings.',
+    },
     where: {
       title: 'Where it is kept',
       text: 'Data is kept on Supabase, on servers in Frankfurt. Your data is not sold.',

@@ -31,6 +31,10 @@ export default {
     description: 'Trò chơi nhiều người nhẹ nhàng cùng bạn bè và cộng đồng.',
     name: 'Trò chơi',
   },
+  bugs: {
+    description: 'Nút trên mọi màn hình để gửi ảnh lỗi cho đội ngũ.',
+    name: 'Báo cáo lỗi',
+  },
   moderation: {
     description: 'Báo cáo, tắt tiếng, chặn, hạn chế và công cụ của ban quản lý.',
     name: 'Kiểm duyệt',

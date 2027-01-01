@@ -2,6 +2,7 @@ import arcade from './arcade.ts';
 import auth from './auth.ts';
 import avatar from './avatar.ts';
 import avatarCreator from './avatarCreator.ts';
+import bugs from './bugs.ts';
 import chips from './chips.ts';
 import common from './common.ts';
 import communities from './communities.ts';
@@ -30,4 +31,4 @@ import settings from './settings.ts';
 import venues from './venues.ts';
 import voice from './voice.ts';
 
-export const es = { arcade, auth, avatar, avatarCreator, chips, common, communities, create, events, explore, friends, games, gameShop, home, homeParts, homes, legal, map, messages, moderation, modules, multiplayer, navigation, okey, places, posts, profile, rewards, settings, venues, voice } as const;
+export const es = { arcade, auth, avatar, avatarCreator, bugs, chips, common, communities, create, events, explore, friends, games, gameShop, home, homeParts, homes, legal, map, messages, moderation, modules, multiplayer, navigation, okey, places, posts, profile, rewards, settings, venues, voice } as const;

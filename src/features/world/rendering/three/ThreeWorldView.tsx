@@ -1,4 +1,4 @@
-import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
+import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import * as THREE from 'three';
@@ -27,7 +27,7 @@ import { basicMaterial, contactShadowMaterial, disposeShared, geo, sceneClock } 
 import { createVenueLayer, type VenueState } from './venue/venueLayer';
 import { disposeStandIns, standInGeometry, standInMaterial, toneOf, toneRig } from './standIn';
 import { useT, translate } from '@/core/i18n';
-import { assertWebGL2, memoryWarnings, memoryWasShort, phoneClass, watchView, withWebGL2Context } from '@/core/gl';
+import { SceneView, assertWebGL2, memoryWarnings, memoryWasShort, phoneClass, watchView, withWebGL2Context } from '@/core/gl';
 import { halveLarge } from '@/core/gl/halve';
 import { track } from '@/core/analytics';
 import { useSettingsStore } from '@/store/settingsStore';
@@ -813,7 +813,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
 
   return (
     <View style={{ width: props.width, height: props.height, overflow: 'hidden' }} accessibilityLabel={t('multiplayer.threeWorldViewBase.virtualWorld3DView')}>
-      <GLView key={attempt} style={[styles.surface, { width: surfaceW, height: surfaceH, transform: [{ translateX: (props.width - surfaceW) / 2 }, { translateY: (props.height - surfaceH) / 2 }, { scaleX: props.width / surfaceW }, { scaleY: props.height / surfaceH }] }]} onContextCreate={onContextCreate} msaaSamples={0} />
+      <SceneView key={attempt} style={[styles.surface, { width: surfaceW, height: surfaceH, transform: [{ translateX: (props.width - surfaceW) / 2 }, { translateY: (props.height - surfaceH) / 2 }, { scaleX: props.width / surfaceW }, { scaleY: props.height / surfaceH }] }]} onContextCreate={onContextCreate} msaaSamples={0} />
       {venueState.kind === 'loading' ? (
         <View style={[StyleSheet.absoluteFill, styles.loading, { backgroundColor: colors.background }]} pointerEvents="none" accessibilityLiveRegion="polite">
           <Text variant="bodyStrong">{t('multiplayer.threeWorldViewBase.preparingVenue')}</Text>

@@ -35,6 +35,10 @@ export default {
       title: 'Kullanım verileri',
       text: 'Açıksa, hangi ekranların kullanıldığı ve uygulamanın hızı rastgele bir kurulum numarasıyla gönderilir; adın ve mesajların gönderilmez. Ayarlardan kapatabilirsin. Telefon bildirimlerini açarsan telefonunun bildirim adresi tutulur ve kısa bildirim metinleri Expo, Apple ve Google üzerinden iletilir; çıkış yapınca adres silinir.',
     },
+    bugs: {
+      title: 'Hata bildirimleri',
+      text: 'Hata bildir düğmesine basıp gönderirsen ekranın görüntüsü, işaretlerin, notun ve telefonunla sayfaya ait bilgiler (model, pil, bağlantı türü, hız, son açılan sayfalar) ekibe gider. Göndermeden önce görüntüyü görürsün, çıkarabilirsin. Görüntü 30 gün, bildirim 180 gün sonra silinir. Düğmeyi Ayarlar’dan kapatabilirsin.',
+    },
     where: {
       title: 'Nerede tutulur',
       text: 'Veriler Supabase altyapısında, Frankfurt’taki sunucularda tutulur. Verilerin satılmaz.',

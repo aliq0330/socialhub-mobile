@@ -4,6 +4,7 @@ import { create } from 'zustand';
 
 import { track } from '@/core/analytics';
 import { supabaseConfig } from '@/core/config';
+import { noteStep } from '@/core/diagnostics/trail';
 
 import {
   initialConnectivity,
@@ -29,6 +30,7 @@ function update(next: ConnectivityState): void {
   const before = useNetworkStore.getState().state;
   if (next === before) return;
   useNetworkStore.setState({ state: next });
+  if (next.status !== before.status && (next.status === 'offline' || before.status === 'offline')) noteStep(next.status === 'offline' ? 'offline' : 'online');
   const seconds = offlineSeconds(before, next, Date.now());
   if (seconds !== null) track('offline', { duration_s: seconds });
   schedule(next);

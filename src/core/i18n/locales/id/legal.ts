@@ -35,6 +35,10 @@ export default {
       title: 'Data penggunaan',
       text: 'Jika dinyalakan, layar yang dipakai dan kecepatan aplikasi dikirim dengan nomor instalasi acak, tidak pernah nama atau pesanmu. Kamu bisa mematikannya di Pengaturan. Jika kamu menyalakan notifikasi ponsel, alamat notifikasi ponselmu disimpan dan teks singkatnya melewati Expo, Apple, dan Google; keluar dari akun menghapus alamat itu.',
     },
+    bugs: {
+      title: 'Laporan masalah',
+      text: 'Jika kamu menekan tombol lapor dan mengirim, tim menerima gambar layar, tandamu, catatanmu, serta info ponsel dan halaman (model, baterai, jenis koneksi, kecepatan, halaman terakhir yang dibuka). Kamu melihat gambarnya sebelum dikirim dan bisa menghapusnya. Gambar dihapus setelah 30 hari, laporan setelah 180 hari. Tombol bisa dimatikan di Pengaturan.',
+    },
     where: {
       title: 'Tempat penyimpanan',
       text: 'Data disimpan di Supabase, di server di Frankfurt. Datamu tidak dijual.',

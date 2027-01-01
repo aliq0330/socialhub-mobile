@@ -2901,23 +2901,46 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Bilinenler:** botların süresi yalnız görüntüdür (telefonda sayılır), kuralları etkilemez.
 - **DOĞRULANMADI:** telefon (efektlerin akıcılığı dahil), gerçek kişilerle masa ve sohbet, canlı veritabanı.
 
-## 10jc. Okey'in 3D masası ve düzeltmeler (2027-01-01, dal `claude/tender-lovelace-fu7614`, sahibin isteği: "önerilerin gibi olsun 3d ayarlar görünüm kismindan geçilsin, ancak mevcut alev vs diğer animasyonlarıda buna ekle ... bunları yap ve merge et", ek: "önce taş cekmelisin uyarısı çıksın")
-**Durum: REVIEW** — `CODE_COMPLETE`, `WEB_TESTED` (yerel, bilgisayar); **`DEVICE_TESTED` değil**. Anlatım: `docs/OKEY-TABLE.md` §8.
+## 10jc. Hata bildir düğmesi: tuval taslağı (2027-01-01, dal `claude/kind-thompson-jm8wbs`, sahibin isteği: "her ekrana hata bildir düğmesi … taşınabilen … ekran görüntüsü … not … hazır hata mesajları … yönetim ekranından hata bildirimi diye bir sayfaya düşer … önce bi tuvalde göster")
+- **Durum:** `REVIEW`, yalnız taslak: https://claude.ai/artifact/V8dLVLXjEykiHUj1XrMs5m (sahibine özel). Sahip onayladı ("Ekle ve merge et"); uygulamadaki hâli bölüm 10jd.
+- **Taslakta:** kenara yapışan taşınır küçük düğme; basınca görüntü, sekiz hazır mesaj, isteğe bağlı not (görüntü çıkarılabilir); yönetimde liste (Yeni, Bakılıyor, Düzeltildi) ve tek bildirim sayfası.
+- **Ek istek (aynı gün), taslağa eklendi:** görüntü üstünde işaretleme: kalem, dikdörtgen, yuvarlak, ok, çizgi; çizilen şekil taşınır ve büyütülür, geri alınır; yedi renk, ilki "Oto": ekranın baskın renginin zıddı (taslakta mor ekranlarda limon, kafede mavi; uygulamada görüntüden hesaplanacak). İşaretler yönetimdeki görüntüde de durur.
+- **İkinci ek istek (aynı gün), taslağa eklendi:** bildirimle giden bilgiler: tarih ve saat, sayfa/oda/önceki sayfa, FPS (ortalama, en düşük, donma), 3D kalitesi, telefon modeli, sistem, işlemci, bellek, boş yer, pil ve şarj, bağlantı ve gecikme, sürüm, dil, tema, son adımlar; kişi "Gör" ile ne gittiğine bakabilir. İşlemcinin yüzde kaç çalıştığı ve sıcaklığı Expo Go içinden okunamaz, taslakta yok. Pil için `expo-battery` var; telefon modeli ve bağlantı türü için paket gerekebilir (Doğrulanması gerekiyor). Gizlilik metni ve mağaza yanıtları (`docs/STORE.md`) birlikte güncellenmeli.
+- **Uygularken bakılacaklar:** `react-native-view-shot` pakette var ama telefonda hiç denenmedi; 3D sahneler (expo-gl) görüntüde siyah çıkabilir, sahnenin kendi görüntüsü ayrıca alınmalı; açık bir alt sayfa ya da yerel pencere düğmenin üstünde kalabilir; görüntüler küçültülüp özel kovada süreli tutulmalı (ücretsiz paket).
+
+## 10jd. Hata bildir düğmesi uygulamada (2027-01-01, dal `claude/kind-thompson-jm8wbs`, sahibin sözü: "Ekle ve merge et")
+- **Durum:** `MERGED (PR #297, d8cd4ba3)` — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, tarayıcıda denendi. **Telefonda denenmedi.** Anlatım: `docs/BUG-REPORTS.md`.
+- **Kişi için:** her ekranda (açık alt sayfaların üstünde de) taşınan düğme; basınca görüntü, sekiz hazır mesaj, not, işaretleme (kalem, dikdörtgen, yuvarlak, ok, çizgi; "Oto" renk ekranın baskın renginin zıddı), giden bilgilerin hepsini görme, görüntüyü çıkarma. Oyunda ve mekânda yarı saydam. Ayarlar'dan kapatılır.
+- **Ekip için:** Yönetim paneli → Hata bildirimi: liste (Yeni, Bakılıyor, Düzeltildi, Tümü), bildirim sayfası (işaretli görüntü, telefon, pil, şarj, FPS, donma, gecikme, bağlantı, sürüm, son adımlar). Modül Özellikler'den bütün uygulamada kapatılabilir.
+- **Nasıl:** yeni modül `src/features/bugs/`; her 3D görünüm artık `SceneView` (kare, görüntü anında sahnenin üstüne konur; yalnız değişince çizen sahneler `core/gl/asked.ts` ile bir kez daha çizer); `core/diagnostics/trail.ts` son adımlar; pencerelerin üstü için `shared/components/windowOverlay.tsx`; ekip paneline satır ekleme `moderation.staffRows`.
+- **Sunucu:** `20270329000000_bug_reports.sql` (geri alma + `local_bug_reports.py`): tablo istemciye kapalı, özel kova, saatte 10 bildirim, görüntü 30 gün, bildirim 180 gün; okuma ve durum değişikliği denetim kaydında. `server-jobs` süresi dolan görüntüleri siler.
+- **Paketler:** `expo-device`, `expo-network` (ikisi de Expo Go'da var), `fflate`, `html2canvas-pro` (yalnız web). 11 dil, gizlilik metni ve mağaza yanıtları güncellendi.
+- **Denemeler:** `node tools/live/bugs.mjs` 26/26 (düğme, sürükleme, işaretleme, gönderme, 3D satranç ve harita görüntüsü, ekip sayfaları, Arapça, küçük telefonda İngilizce); SQL 47/47.
+- **Doğrulanmadı:** iPhone ve Android'de görüntü alma (özellikle 3D sahneler), Android'de açık alt sayfanın görüntüye girmesi, sürükleme hissi, `expo-device`/`expo-network` değerleri. Tamamen donmuş uygulama bildirim açamaz; işlemci yüzdesi ve sıcaklığı okunamaz.
+
+## 10je. Okey'in 3D masası ve düzeltmeler (2027-01-01, dal `claude/tender-lovelace-fu7614`, sahibin isteği: "önerilerin gibi olsun 3d ayarlar görünüm kismindan geçilsin, ancak mevcut alev vs diğer animasyonlarıda buna ekle ... bunları yap ve merge et", ek: "önce taş cekmelisin uyarısı çıksın")
+**Durum: REVIEW (PR #298; #297 main'den alındı, yalnız bu dosya çakıştı)** — `CODE_COMPLETE`, `WEB_TESTED` (yerel, bilgisayar); **`DEVICE_TESTED` değil**. Anlatım: `docs/OKEY-TABLE.md` §8.
 - **3D masa:** Ayarlar > Görüntü > "Masa görünümü" (Düz / 3D), varsayılan düz. Kamera kendiliğinden: sıra bendeyken yakın, başkasındayken uzak ve rakip ıstakaları görünür. Alev, iz, yanan taş, uçan perler, "Açtın!", yeşil yerler ve sürükleme iki masada aynı kodla. Kendi ıstakam önde, düz kalır. Telefon çizemezse düz masaya döner.
 - **Okey yere ters ve beyaz** açılır (2D ve 3D).
 - **Skor tablosu** ıstakadaki taşların üstünde kalır (telefonda taşlar üstüne taşıyordu; sebep: ıstakanın kendi katmanı yoktu).
 - **Istaka sırada 16 yer**, taş arası daraldı, ıstaka uzamadı; telefonda kayıtlı eski 15'lik dizilişler korunur.
 - **Taş çekmeden önce:** deste ve soldaki taş belirgin yeşil yanar; atmaya kalkana "Önce taş çekmelisin", taş ıstakaya döner. On bir dilde.
 - **Çift Diz** artık boştaki iki taşı bir sırada yalnız bırakmaz (çift sanılıyordu).
-- **Test:** `tsc` temiz; `npm test` (dört parça) 4032 geçti, 0 kaldı; `i18n:check` 94 geçti; ESLint 0 hata; göç denetimi temiz. Yerel web derlemesinde 640x360, 667x375, 844x390, 1180x820: çekme, sürükleyip atma, çekmeden atma uyarısı, işleme, açma, skor tablosu, maç içinde 2D-3D geçişi, başka tema, Arapça.
+- **Test:** `tsc` temiz; `npm test` (dört parça) 4060 geçti, 0 kaldı (main alındıktan sonra); `i18n:check` 94 geçti; ESLint 0 hata; göç denetimi temiz. Yerel web derlemesinde 640x360, 667x375, 844x390, 1180x820: çekme, sürükleyip atma, çekmeden atma uyarısı, işleme, açma, skor tablosu, maç içinde 2D-3D geçişi, başka tema, Arapça.
 - **Bilinenler:** migration yok; hakemin paketi (`game-referee`) yeni ıstaka boyuyla yeniden derlendi.
 - **DOĞRULANMADI:** telefon (3D akıcılığı, skor tablosu düzeltmesi dahil: o hata bilgisayarda görünmüyordu), gerçek kişilerle masa.
 
 ## 11. Son güncelleme
-- **Tarih:** 2027-01-01 (yüz seksen yedinci kayıt)
-- **Görev:** Okey'in 3D masası ve düzeltmeler (bölüm 10jc); PR #296 birleştirildi.
+- **Tarih:** 2027-01-01 (yüz seksen sekizinci kayıt)
+- **Görev:** Okey'in 3D masası ve düzeltmeler (bölüm 10je); PR #296 birleştirildi.
 - **Önemli dosyalar:** `src/features/games/games/okey/{client/{view3d,model3d}.ts,render3d/scene.ts,components/{Table3D,TableView}.tsx,engine/assist.ts,kit.ts}`, `tools/okey/build_faces.py`, `docs/OKEY-TABLE.md`
 - **Son durum:** PR açıldı; sahibin sözü: "bunları yap ve merge et kral".
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2027-01-01 (yüz seksen yedinci kayıt)
+- **Görev:** Hata bildir düğmesi ve ekibin Hata bildirimi sayfası (bölüm 10jc, 10jd).
+- **Önemli dosyalar:** `src/features/bugs/`, `src/core/gl/{SceneView.tsx,asked.ts,liveViews.ts}`, `src/core/diagnostics/trail.ts`, `supabase/migrations/20270329000000_bug_reports.sql`, `tools/live/bugs.mjs`, `docs/BUG-REPORTS.md`
+- **Son durum:** PR açıldı; sahibin sözü: "Ekle ve merge et".
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-01 (yüz seksen altıncı kayıt)

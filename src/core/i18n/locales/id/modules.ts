@@ -31,6 +31,10 @@ export default {
     description: 'Game multipemain santai untuk dimainkan bersama teman dan komunitas.',
     name: 'Game',
   },
+  bugs: {
+    description: 'Tombol di setiap layar yang mengirim gambar masalah ke tim.',
+    name: 'Laporan masalah',
+  },
   moderation: {
     description: 'Pelaporan, bisukan, blokir, dan pembatasan, serta alat untuk staf komunitas.',
     name: 'Moderasi',

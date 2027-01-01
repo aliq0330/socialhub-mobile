@@ -1,9 +1,9 @@
-import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
+import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import * as THREE from 'three';
 
-import { assertWebGL2, withWebGL2Context } from '@/core/gl';
+import { SceneView, assertWebGL2, pictureAsked, withWebGL2Context } from '@/core/gl';
 import { shareOf } from '@/core/gl/governor';
 import { useGraphicsNow } from '@/core/gl/memory';
 import { Pacer } from '@/core/gl/pacer';
@@ -196,6 +196,7 @@ function HomeSurfaceBase(props: SurfaceProps) {
             progress(1);
             return;
           }
+          if (pictureAsked()) home.touch();
           const waited = pacer.queue.wait();
           if (!home.render(frame)) return;
           // before the frame is handed over: afterwards a browser has forgotten it
@@ -236,7 +237,7 @@ function HomeSurfaceBase(props: SurfaceProps) {
   size.current = s;
   return (
     <View style={[styles.root, { width: props.width, height: props.height }]} accessibilityLabel={t('homes.surface.label')}>
-      <GLView
+      <SceneView
         key={run}
         msaaSamples={0}
         style={[styles.surface, { width: s.w, height: s.h, transform: [{ translateX: (props.width - s.w) / 2 }, { translateY: (props.height - s.h) / 2 }, { scaleX: props.width / s.w }, { scaleY: props.height / s.h }] }]}

@@ -1,9 +1,9 @@
-import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
+import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PixelRatio, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import * as THREE from 'three';
 
-import { SAVING, assertWebGL2, classBelow, knownPhoneClass, lowPowerNow, phoneClass, phoneWasSlow, useLowPower, watchView, withWebGL2Context, type PhoneClass, type ViewWatch } from '@/core/gl';
+import { SceneView, SAVING, assertWebGL2, classBelow, knownPhoneClass, lowPowerNow, phoneClass, phoneWasSlow, useLowPower, watchView, withWebGL2Context, type PhoneClass, type ViewWatch } from '@/core/gl';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { useWorn } from '@/features/rewards';
@@ -244,7 +244,7 @@ export function SubwaySurface(props: Props) {
   return (
     <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none">
       {size && small && read ? (
-        <GLView
+        <SceneView
           // Another quality is a new picture; it can only be chosen on the home page.
           key={`${attempt}-${options.quality}`}
           style={{ position: 'absolute', left: 0, top: 0, width: small.w, height: small.h, transformOrigin: 'top left', transform: [{ scaleX: size.w / small.w }, { scaleY: size.h / small.h }] }}

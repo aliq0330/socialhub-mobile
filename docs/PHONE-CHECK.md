@@ -40,6 +40,13 @@ Bu listedekilerin hiçbiri telefonda denenmedi. Yarış oyununun ayrıntılı li
 2. [ ] Yönetim paneli → Özellikler: bir bölümü notla kapat. İkinci telefonda uygulamayı bir dakika sonra arka plandan geri aç: bölüm kapandı mı, notun görünüyor mu? Sonra geri aç.
 3. [ ] Özellikler → Oyunlar: bir oyunu "Yalnız ekip" yap. Sende duruyor, ikinci telefonda listeden, mağazadan ve mekândaki masalardan kalkıyor mu? Sonra "Açık" yap.
 
+## Hata bildir düğmesi (2027-01-01)
+- [ ] Düğmeyi sürükle: parmağı rahat izliyor mu, kenara yapışıyor mu? Uygulamayı kapatıp açınca yerinde mi?
+- [ ] Bir sayfada bas: görüntü o ekranın aynısı mı? Açık bir alt sayfanın üstündeyken de dene.
+- [ ] **Bir 3D oyunda, kafede, haritada ve evde bas:** sahne görüntüde var mı, siyah mı? Düğmeler ve yazılar üstünde mi?
+- [ ] "İşaretle": kalem, dikdörtgen, ok; son şekli taşı, ucundan büyüt. "Oto" rengi ekranda belli oluyor mu?
+- [ ] Gönder; Yönetim paneli → Hata bildirimi: görüntü, işaretler, telefon modeli, pil, şarj, FPS doğru mu?
+
 ## On oyun (2026-12-30)
 - [ ] Racing: dişli → "Direksiyon" → telefonu çevir. İki yana çevirince araba doğru yöne dönüyor mu, düz tutunca düz gidiyor mu?
 - [ ] Racing: titreşim (çarpma, nitro), müzik ile motor sesi birbirini boğuyor mu? Beş rakiple akıcı mı?

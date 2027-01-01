@@ -8,7 +8,7 @@ Migration `20270303000000_server_jobs.sql`, check `supabase/verification/local_s
 | `register` | after a deploy (`deploy.yml`) | the function tells the database its address; the database makes the secret |
 | push | right after a notification is written | sends it to the person's phones (`docs/PUSH-NOTIFICATIONS.md`) |
 | receipts | every few minutes | asks Expo what became of what was sent; addresses of phones that are gone are forgotten |
-| lost files | once a day | deletes files of posts that belong to nothing any more: uploads never posted, posts and comments deleted more than 30 days ago |
+| lost files | once a day | deletes files of posts that belong to nothing any more: uploads never posted, posts and comments deleted more than 30 days ago, and pictures of problem reports that are older than 30 days or belong to no report |
 
 - If the deploy cannot register the function, the workflow warns and the app works as before: no notifications on phones, no cleaning.
 - **Never proven yet:** a run on the live project. It goes live with the merge; look at the job `functions` of `deploy.yml` afterwards.

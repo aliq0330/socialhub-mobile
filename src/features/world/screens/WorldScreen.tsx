@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
+import { useWhereabouts } from '@/core/diagnostics';
 import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Button, Icon, Text } from '@/shared/components';
@@ -141,6 +142,7 @@ function WorldView({ roomId, stage, onExit }: { roomId: string; stage?: StageVie
   const password = useWorldSessionStore((s) => s.password);
   const active = joined?.room.id === roomId ? joined : null;
   const standing = active !== null;
+  useWhereabouts({ kind: 'venue', id: active?.room.venueId ?? '', room: roomId, people: active?.room.members });
   useEffect(() => {
     if (!standing) return undefined;
     useWorldSessionStore.setState({ open: roomId });

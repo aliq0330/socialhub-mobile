@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 
 import { ROUTES } from '@/core/config';
 import { formatRelative, useT } from '@/core/i18n';
+import { moduleRegistry } from '@/core/modules';
 import { Badge, Button, ErrorState, ListGroup, ListRow, LoadingState, Notice, Screen, Text } from '@/shared/components';
 
 import { AdminGate, StatGrid } from '../../components/AdminGate';
@@ -9,6 +10,7 @@ import { AdminTabs } from '../../components/AdminTabs';
 import { useModerationLabels } from '../../components/labels';
 import { staffRank } from '../../domain/policy';
 import { useAdminDashboard, useRunSecurityScan } from '../../hooks/useAdmin';
+import { STAFF_ROWS_EXTENSION, type StaffRow } from '../../public';
 import type { StaffRole } from '../../types';
 
 function Dashboard({ role }: { role: StaffRole }) {
@@ -16,6 +18,7 @@ function Dashboard({ role }: { role: StaffRole }) {
   const labels = useModerationLabels();
   const q = useAdminDashboard();
   const scan = useRunSecurityScan();
+  const rows = moduleRegistry.getExtensions<StaffRow>(STAFF_ROWS_EXTENSION);
   const acts = staffRank(role) >= staffRank('moderator');
   if (q.isPending) return <Screen><LoadingState layout="list" count={4} /></Screen>;
   if (q.isError) return <Screen><ErrorState message={q.error.message} onRetry={() => void q.refetch()} /></Screen>;
@@ -36,6 +39,7 @@ function Dashboard({ role }: { role: StaffRole }) {
         <ListRow icon="people" title={t('moderation.admin.nav.users')} onPress={() => router.push(ROUTES.adminUsers)} />
         <ListRow icon="flag" title={t('moderation.admin.nav.reports')} subtitle={t('moderation.admin.home.openCount', { count: openReports })}
           trailing={openReports > 0 ? <Badge label={String(openReports)} tone="primary" /> : undefined} onPress={() => router.push(ROUTES.adminReports)} />
+        {rows.filter((r) => staffRank(role) >= staffRank(r.min)).map(({ id, component: Row }) => <Row key={id} />)}
         {acts ? <ListRow icon="cube-outline" title={t('moderation.admin.nav.rooms')} subtitle={t('moderation.admin.home.openCount', { count: d.roomsActive })} onPress={() => router.push(ROUTES.adminRooms)} /> : null}
         {acts ? <ListRow icon="globe" title={t('moderation.admin.nav.communities')} onPress={() => router.push(ROUTES.adminCommunities)} /> : null}
         {acts ? <ListRow icon="mail" title={t('moderation.admin.nav.appeals')} subtitle={t('moderation.admin.home.waitingCount', { count: d.appealsPending })} onPress={() => router.push(ROUTES.adminAppeals)} /> : null}

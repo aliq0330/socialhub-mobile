@@ -14,6 +14,7 @@ import { IconButton } from './IconButton';
 import { NativeSheet } from './NativeSheet';
 import { closesSheet } from './sheetDrag';
 import { Text } from './Text';
+import { WindowOverlay } from './windowOverlay';
 
 /** iOS gives a Modal only portrait by default, which turns a landscape screen (the 3D games) while a sheet is open. */
 const SUPPORTED_ORIENTATIONS = ['portrait', 'portrait-upside-down', 'landscape', 'landscape-left', 'landscape-right'] as const;
@@ -147,6 +148,7 @@ function DrawnSheet({ visible, title, onClose, children, dim = true, minHeight }
           </Animated.View>
         </KeyboardAvoidingView>
         </ReadingSide>
+        {visible ? <WindowOverlay /> : null}
       </GestureHandlerRootView>
     </Modal>
   );

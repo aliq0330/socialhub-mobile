@@ -35,6 +35,10 @@ export default {
       title: 'Données d’usage',
       text: 'Si activé, les écrans utilisés et la vitesse de l’app sont envoyés avec un numéro d’installation aléatoire, jamais ton nom ni tes messages. Tu peux couper cela dans les réglages. Si tu actives les notifications, l’adresse de notification du téléphone est gardée et les textes courts passent par Expo, Apple et Google ; se déconnecter efface l’adresse.',
     },
+    bugs: {
+      title: 'Problèmes signalés',
+      text: 'Si tu appuies sur le bouton de signalement et envoies, l’équipe reçoit une image de l’écran, tes repères, ta note et des infos sur le téléphone et la page (modèle, batterie, type de connexion, vitesse, dernières pages ouvertes). Tu vois l’image avant l’envoi et peux la retirer. L’image est supprimée après 30 jours, le signalement après 180 jours. Le bouton se désactive dans les Réglages.',
+    },
     where: {
       title: 'Où c’est gardé',
       text: 'Les données sont chez Supabase, sur des serveurs à Francfort. Elles ne sont pas vendues.',

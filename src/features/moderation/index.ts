@@ -65,6 +65,7 @@ export const AdminPerfScreen = withModuleGate(manifest.id, AdminPerfBase);
 export const AdminDemoScreen = withModuleGate(manifest.id, AdminDemoBase);
 export const AdminStaffScreen = withModuleGate(manifest.id, AdminStaffBase);
 
+export { AdminGate } from './components/AdminGate';
 // For other modules: the one report form and button, and the person's own standing.
 export { ReportButton, ReportSheet, type ReportSheetProps } from './components/ReportSheet';
 export { useAccountStatus, useModerationUser, useStaffRole } from './hooks/useModeration';
