@@ -62,6 +62,7 @@ export default {
     scores: 'Skor tablosu',
     handOver: 'El bitti',
     asleep: 'İki tur kaçırdın, yerine bilgisayar oynuyor.',
+    lowMemory: 'Telefonun belleği azaldı: oyun kapanmasın diye masa düz görünüme geçti.',
     wake: 'Geri döndüm',
   },
   confirm: {

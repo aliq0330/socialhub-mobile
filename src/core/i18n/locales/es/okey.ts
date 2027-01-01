@@ -62,6 +62,7 @@ export default {
     scores: 'Marcador',
     handOver: 'Fin de la mano',
     asleep: 'Perdiste dos turnos, la computadora juega por ti.',
+    lowMemory: 'Queda poca memoria en el teléfono: la mesa pasa a la vista plana para que la partida no se cierre.',
     wake: 'Ya volví',
   },
   confirm: {

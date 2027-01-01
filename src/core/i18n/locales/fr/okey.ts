@@ -62,6 +62,7 @@ export default {
     scores: 'Scores',
     handOver: 'Main finie',
     asleep: 'Deux tours manqués, l’ordinateur joue pour toi.',
+    lowMemory: 'Le téléphone manque de mémoire : la table passe en vue plate pour que la partie ne se ferme pas.',
     wake: 'Je suis là',
   },
   confirm: {
