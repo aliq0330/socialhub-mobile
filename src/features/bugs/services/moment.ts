@@ -114,7 +114,7 @@ export interface PageNow { route: string; before: string | null; since: number; 
 /** What is known at once, at the very moment of the tap. */
 export function momentNow(page: PageNow) {
   const where = whereNow();
-  return { at: Date.now(), page, where, view: liveView(), steps: [...lastSteps()], online: useNetworkStore.getState().state.status !== 'offline' };
+  return { at: Date.now(), page, where, view: liveView(Date.now(), where !== null), steps: [...lastSteps()], online: useNetworkStore.getState().state.status !== 'offline' };
 }
 
 /** Everything the report says about the phone and the moment. */

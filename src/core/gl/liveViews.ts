@@ -56,19 +56,24 @@ const rate = (list: readonly Second[]): number => {
   return ms > 0 ? Math.round((list.reduce((n, s) => n + s.frames, 0) * 1000) / ms) : 0;
 };
 
-/** The view that drew last, or null when none has drawn within the last seconds (an ordinary page, or a picture that stands still). */
-export function liveView(now: number = Date.now()): LiveView | null {
+/**
+ * The view that drew last, or null when none has drawn within the last seconds (an ordinary page). `resting`: also one that stands still since less than
+ * a minute (a board between two moves), with the pace of its last drawings.
+ */
+export function liveView(now: number = Date.now(), resting = false): LiveView | null {
+  const since = resting ? KEPT * 1000 : NOW * 1000;
   let entry: Entry | null = null;
-  for (const e of open) if (now - e.last < NOW * 1000 && (!entry || e.last >= entry.last)) entry = e;
+  for (const e of open) if (now - e.last < since && (!entry || e.last >= entry.last)) entry = e;
   if (!entry) return null;
   const second = Math.floor(now / 1000);
+  const drew = Math.floor(entry.last / 1000);
   const minute = entry.seconds.filter((s) => second - s.at < KEPT);
   // a second of which only a sliver was drawn says nothing about its pace
   const whole = minute.filter((s) => s.ms >= 500);
   return {
     area: entry.area,
     level: entry.level(),
-    fps: rate(minute.filter((s) => second - s.at <= NOW)),
+    fps: rate(minute.filter((s) => drew - s.at <= NOW)),
     average: rate(minute),
     lowest: whole.length > 0 ? Math.min(...whole.map((s) => rate([s]))) : rate(minute),
     stops: minute.reduce((n, s) => n + s.stops, 0),

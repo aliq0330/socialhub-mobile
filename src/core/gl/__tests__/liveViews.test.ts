@@ -19,6 +19,8 @@ describe('how the 3D view in front runs', () => {
     view.frame(9000); // the app was away
     assert.equal(liveView(t)!.average, 50);
     assert.equal(liveView(t + 5000), null);
+    assert.equal(liveView(t + 5000, true)?.fps, 50, 'a board between two moves');
+    assert.equal(liveView(t + 61_000, true), null);
     view.close();
     assert.equal(liveView(t), null);
   });
