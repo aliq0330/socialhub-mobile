@@ -2,8 +2,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import { create } from 'zustand';
 
+import { liveView } from '../gl/liveViews';
+import { memoryWarnings } from '../gl/shortMemory';
+
 import { reportError } from './errorReporter';
+import { BEAT_MS, closedByItself, parseLastRun } from './lastRun';
 import { STABLE_AFTER_MS, addStage, diedDuringLaunch, newTrail, parseTrail, serializeTrail, withError, type BootTrail } from './bootTrail';
+import { lastSteps, whereNow } from './trail';
 
 const KEY = 'boot-trail';
 
@@ -74,6 +79,37 @@ function installErrorHandler(): void {
   });
 }
 
+const RUN_KEY = 'last-run';
+
+/**
+ * Says what ended the last run, if it was not the person: an error that could not be sent any more, or the app closed while it was in front
+ * (`lastRun.ts`). Then this run begins to write down where it is.
+ */
+async function watchRun(previous: BootTrail | null): Promise<void> {
+  const last = parseLastRun(await AsyncStorage.getItem(RUN_KEY));
+  const closed = closedByItself(last, Date.now());
+  const broke = previous?.error?.fatal ? previous.error : null;
+  if (closed || broke) {
+    const error = new Error(broke ? broke.message : 'The app closed while it was in front'); // i18n-ignore: a technical report, never shown
+    error.name = broke ? 'LastRunError' : 'ClosedByItself'; // i18n-ignore: technical names
+    error.stack = broke?.stack || undefined;
+    reportError(error, { source: 'last-run', fatal: true, tags: closed?.tags });
+  }
+  const startedAt = current?.startedAt ?? Date.now();
+  let front = AppState.currentState === 'active';
+  const write = () => {
+    const view = liveView(Date.now(), true);
+    const page = [...lastSteps()].reverse().find((s) => s.kind === 'page')?.text ?? null;
+    const run = { startedAt, at: Date.now(), front, page, place: whereNow()?.where.id ?? null, view: view?.area ?? null, level: view?.level ?? null, fps: view?.fps ?? null, warnings: memoryWarnings() };
+    void AsyncStorage.setItem(RUN_KEY, JSON.stringify(run)).catch(() => {});
+  };
+  write();
+  AppState.addEventListener('change', (state) => { front = state === 'active'; write(); });
+  // a warning about memory may be the last thing that is heard
+  AppState.addEventListener('memoryWarning', () => setTimeout(write, 0));
+  setInterval(() => { if (front) write(); }, BEAT_MS);
+}
+
 let started = false;
 
 /**
@@ -90,7 +126,11 @@ export function startBootDiagnostics(): void {
   current = addStage(newTrail(Platform.OS, Date.now()), 'js');
   const first = serializeTrail(current);
   writes = AsyncStorage.getItem(KEY)
-    .then((raw) => useBootStore.setState({ previous: parseTrail(raw), loaded: true }))
+    .then((raw) => {
+      const previous = parseTrail(raw);
+      useBootStore.setState({ previous, loaded: true });
+      watchRun(previous).catch(() => {});
+    })
     .catch(() => useBootStore.setState({ loaded: true }))
     .then(() => AsyncStorage.setItem(KEY, first))
     .catch(() => {});

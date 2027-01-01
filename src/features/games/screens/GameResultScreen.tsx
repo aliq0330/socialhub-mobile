@@ -9,6 +9,7 @@ import { Avatar, Badge, Button, EmptyState, ListGroup, ListRow, LoadingState, No
 
 import { ResultStage, RewardSummary, type PodiumEntry } from '../components/ResultSummary';
 import { GAME_MANIFESTS } from '../engine/catalog';
+import { shownScore } from '../engine/shownScore';
 import { useGameReward, useHistoryEntry } from '../hooks/gameQueries';
 import { useIsGameOpen } from '../hooks/offered';
 import { gameName, personName } from '../labels';
@@ -25,10 +26,10 @@ export function GameResultScreen({ sessionId }: { sessionId: string }) {
   if (isPending) return <Screen><LoadingState layout="list" /></Screen>;
   if (!entry) return <Screen>{error ? <Notice tone="error" message={error.message} /> : <EmptyState icon="gamepad" title={t('games.history.notFound')} />}</Screen>;
 
-  const mine: PodiumEntry = { userId: me?.id ?? '', name: me?.displayName || t('games.results.you'), avatarUrl: me?.avatarUrl ?? null, score: entry.score, rank: entry.rank, isMe: true };
+  const mine: PodiumEntry = { userId: me?.id ?? '', name: me?.displayName || t('games.results.you'), avatarUrl: me?.avatarUrl ?? null, score: shownScore(entry.gameId, entry.score), rank: entry.rank, isMe: true };
   const everyone: PodiumEntry[] = [
     mine,
-    ...entry.opponents.map((o, i) => ({ userId: o.user?.id ?? `opponent-${i}`, name: personName(o.user), avatarUrl: o.user?.avatarUrl ?? null, score: o.score, rank: o.rank, isMe: false })),
+    ...entry.opponents.map((o, i) => ({ userId: o.user?.id ?? `opponent-${i}`, name: personName(o.user), avatarUrl: o.user?.avatarUrl ?? null, score: shownScore(entry.gameId, o.score), rank: o.rank, isMe: false })),
   ].sort((a, b) => a.rank - b.rank);
   const headline = entry.outcome === 'win'
     ? t('games.results.youWon')
@@ -51,7 +52,7 @@ export function GameResultScreen({ sessionId }: { sessionId: string }) {
       {everyone.length > 3 ? (
         <ListGroup>
           {everyone.slice(3).map((e) => (
-            <ListRow key={e.userId} leading={<Avatar name={e.name} uri={e.avatarUrl} userId={e.userId} size={36} ring={e.isMe} />} title={`${e.rank}. ${e.name}`} trailing={<Badge label={String(e.score)} />} />
+            <ListRow key={e.userId} leading={<Avatar name={e.name} uri={e.avatarUrl} userId={e.userId} size={36} ring={e.isMe} />} title={`${e.rank}. ${e.name}`} trailing={e.score === null ? undefined : <Badge label={String(e.score)} />} />
           ))}
         </ListGroup>
       ) : null}

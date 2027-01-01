@@ -61,7 +61,7 @@ function fitted(h: number, z1: number, z2: number, y1: number, y2: number, wide:
   return between(hi, h, z1, z2, y1 + all, y2 - all);
 }
 
-/** The racks of the three others: middle, how long, and the direction they look (radians about y). */
+/** The racks of the three others: middle, how long, and where the tiles on them look (radians about y, 0 = towards me): at their owner, so away from the table. */
 export interface FarRack { x: number; z: number; long: number; yaw: number }
 export interface Table3 { plane: Plane; width: number; height: number; /** Upper edge of my rack, on the screen. */ rackY: number; /** Where the camera is on my turn, and while another plays. */ near: Cam; far: Cam; racks: Record<1 | 2 | 3, FarRack> | null; /** The table: half its width, its upper and lower edge. */ edge: { x: number; z1: number; z2: number } }
 
@@ -90,7 +90,7 @@ export function table3(flat: TableLayout, wait: TableLayout): Table3 {
   const cloth = { from: onPlane(plane, flat.grid.laneX[0], 0).x, to: onPlane(plane, flat.grid.pairX[0], 0).x + PAIR_LANES * 2 };
   return {
     ...base, near, far, edge: { x: out + 1, z1: -4.6, z2: end + 9 },
-    racks: { 1: { x: right.x, z: mid, long, yaw: -Math.PI / 2 }, 2: { x: (cloth.from + cloth.to) / 2, z: -2.3, long: 15, yaw: 0 }, 3: { x: left.x, z: mid, long, yaw: Math.PI / 2 } },
+    racks: { 1: { x: right.x, z: mid, long, yaw: Math.PI / 2 }, 2: { x: (cloth.from + cloth.to) / 2, z: -2.3, long: 15, yaw: Math.PI }, 3: { x: left.x, z: mid, long, yaw: -Math.PI / 2 } },
   };
 }
 

@@ -49,6 +49,11 @@ crashes arrive, capped at 20 per install and 2,000 in total per hour. Retention 
 `admin_client_errors(days, lim)` (admins). Native crashes (outside JavaScript) are not captured: that needs a native SDK in a
 development build (`docs/KNOWN_LIMITATIONS.md`).
 
+**The app closed by itself** (`src/core/diagnostics/lastRun.ts`, `watchRun` in `bootStore.ts`): while the app is in front it notes on the phone,
+every 10 s and at each change, where it is (page, 3D view, quality, frame rate, memory warnings). If the next start finds that the last run ended
+in front, it reports `ClosedByItself` (or `LastRunError` with a fatal error that could not be sent in time), source `last-run`, the facts as tags.
+It tells where, not why. A reload of the app while in front looks the same and is reported as well.
+
 ## Store privacy answers this supports
 "Data not linked to you": product interaction, performance data, crash data. "Data linked to you": account (e-mail, username, profile)
 and user content (messages, photos) as before; see `docs/RELEASE_CHECKLIST.md`. Tracking (ATT): **no**, nothing is shared with other

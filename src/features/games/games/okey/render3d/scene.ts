@@ -117,8 +117,8 @@ export async function createOkeyScene(renderer: THREE.WebGLRenderer, quality: { 
   function rackMesh(r: FarRack): THREE.Group {
     const g = new THREE.Group();
     const p = new THREE.Shape();
-    // seen from the side: the front leans back, the tiles stand behind a low lip
-    for (const [i, [x, y]] of ([[1.0, 0], [0.9, 0.34], [0.42, 0.62], [0.3, 0.62], [0.1, 1.5], [-0.35, 1.5], [-0.95, 0.3], [-1, 0]] as const).entries()) { if (i === 0) p.moveTo(x, y); else p.lineTo(x, y); }
+    // seen from the side: the front, towards its owner, leans back and the tiles stand behind a low lip; the back is low, so that the table sees the backs of the tiles
+    for (const [i, [x, y]] of ([[1.0, 0], [0.9, 0.34], [0.42, 0.62], [0.3, 0.62], [0.1, 1.02], [-0.35, 1.02], [-0.95, 0.3], [-1, 0]] as const).entries()) { if (i === 0) p.moveTo(x, y); else p.lineTo(x, y); }
     const body = new THREE.ExtrudeGeometry(p, { depth: r.long, bevelEnabled: true, bevelSize: 0.07, bevelThickness: 0.07, bevelSegments: 2 });
     body.translate(0, 0.05, -r.long / 2).rotateY(-Math.PI / 2);
     const lip = new THREE.BoxGeometry(r.long - 0.3, 0.09, 0.14).translate(0, 0.72, 0.42);
@@ -153,7 +153,7 @@ export async function createOkeyScene(renderer: THREE.WebGLRenderer, quality: { 
   const aimTile = (g: Tile3, at: THREE.Vector3, turn: THREE.Quaternion) => {
     const half = (TILE_T * g.size) / 2;
     if (g.yaw === undefined) { at.set(g.x, g.y + half, g.z); turn.identity(); return; }
-    // on a far rack: leaning against it, its back to me
+    // on a far rack: leaning against it, its face to its owner
     e.set(LEAN, g.yaw, 0, 'YXZ');
     turn.setFromEuler(e);
     at.set(0.0, RACK_Y + (TILE_L * RACK_TILE) / 2, 0.16).applyAxisAngle(THREE.Object3D.DEFAULT_UP, g.yaw);

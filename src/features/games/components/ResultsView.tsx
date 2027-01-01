@@ -15,6 +15,7 @@ import { useGameReward } from '../hooks/gameQueries';
 import { formatClock } from '../engine/sync';
 import type { RoomSnapshot } from '../engine/types';
 import { headline } from '../engine/headline';
+import { shownScore } from '../engine/shownScore';
 import { isQuickHall } from '../engine/lifecycle';
 import { gameName, headlineText, personName } from '../labels';
 import { gamesService } from '../services';
@@ -62,7 +63,7 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
 
   const podium: PodiumEntry[] = results.slice(0, 3).map((r) => {
     const p = byId.get(r.userId);
-    return { userId: r.userId, name: personName(p), avatarUrl: p?.avatarUrl ?? null, score: r.score, rank: r.rank, isMe: r.userId === me };
+    return { userId: r.userId, name: personName(p), avatarUrl: p?.avatarUrl ?? null, score: shownScore(room.gameId, r.score, room.settings), rank: r.rank, isMe: r.userId === me };
   });
   const title = headlineText(headline(results, me), (id) => personName(byId.get(id)));
   const rounds = room.gameId === 'trivia' ? Number(room.settings.rounds ?? 0) : 0;
@@ -90,7 +91,7 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
                   leading={<Avatar name={personName(p)} uri={p?.avatarUrl ?? null} userId={r.userId} size={36} ring={r.userId === me} />}
                   title={`${r.rank}. ${personName(p)}`}
                   subtitle={r.left ? t('games.results.leftGame') : undefined}
-                  trailing={<Badge label={String(r.score)} />}
+                  trailing={<Badge label={String(shownScore(room.gameId, r.score, room.settings))} />}
                 />
               );
             })}
@@ -101,7 +102,7 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
         {isHost ? null : <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>{t('games.results.waitRematch')}</Text>}
       </ScrollView>
 
-      {mine ? <ResultShareSheet visible={sharing} onClose={() => setSharing(false)} gameId={room.gameId} rank={mine.rank} players={results.length} score={mine.score} /> : null}
+      {mine ? <ResultShareSheet visible={sharing} onClose={() => setSharing(false)} gameId={room.gameId} rank={mine.rank} players={results.length} score={shownScore(room.gameId, mine.score, room.settings) ?? mine.score} /> : null}
 
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
         {away

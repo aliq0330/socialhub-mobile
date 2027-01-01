@@ -105,6 +105,7 @@ Seen from my own chair: the same cloth, lying on a table with a rim, real tiles 
   `GridPlan.seen` those of the cells. So taps, drops, green cells, flames, the burning throw, flying tiles, the trail and "Açtın!" are the same code on both tables. A change of the flat layout moves the 3D one along.
 - **What is drawn in 3D:** `client/model3d.ts` (pure) lists the tiles, `render3d/scene.ts` draws them: all tiles are one drawing call, their shadows another one. A tile that is new on the table flies there from the rack of who laid it. Pictures: `assets/okey/faces.png` (`tools/okey/build_faces.py`).
   Colours come from the theme, rack and tiles one wears. The lower half of a laid tile has the colour of who laid the group, as the line on the flat table.
+- **The racks face their owners** (`racks` in `client/view3d.ts`, tested): the front with the tiles looks away from the table, so from my chair one sees the back of a low rack and the backs of the tiles above it. Until 2027-01-01 all three were turned the other way.
 - **What stays flat:** my own rack (in front of the table, so that dragging stays immediate), names, buttons, rules, clock.
 - **If the phone cannot draw it** the flat table stays (`Stage3D` `onFail`), and until the picture is ready as well.
 - No model, no chair, no character (RULES.md M); no bright line round the table.

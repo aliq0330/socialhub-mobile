@@ -21,6 +21,7 @@ import { createLocalTalk } from '../kit/talk/local';
 import { MatchDesk } from '../kit/talk/MatchDesk';
 import { gameRegistry } from '../games/registry';
 import { headline } from '../engine/headline';
+import { shownScore } from '../engine/shownScore';
 import { gameTexts, headlineText, personName } from '../labels';
 import type { BotLevel } from '../referee/types';
 
@@ -121,12 +122,12 @@ function Practice({ gameId, min, max, turns, atOnce }: { gameId: string; min: nu
           <ResultStage
             title={title}
             subtitle={`${texts.name} · ${formatClock(mine?.durationSeconds ?? 0)}`}
-            entries={snapshot.results.slice(0, 3).map((r) => ({ userId: r.userId, name: personName(byId.get(r.userId)), avatarUrl: null, score: r.score, rank: r.rank, isMe: r.userId === me.id }))}
+            entries={snapshot.results.slice(0, 3).map((r) => ({ userId: r.userId, name: personName(byId.get(r.userId)), avatarUrl: null, score: shownScore(gameId, r.score, snapshot.room.settings), rank: r.rank, isMe: r.userId === me.id }))}
           />
           {snapshot.results.length > 3 ? (
             <ListGroup>
               {snapshot.results.slice(3).map((r) => (
-                <ListRow key={r.userId} leading={<Avatar name={personName(byId.get(r.userId))} userId={r.userId} size={36} />} title={`${r.rank}. ${personName(byId.get(r.userId))}`} trailing={<Badge label={String(r.score)} />} />
+                <ListRow key={r.userId} leading={<Avatar name={personName(byId.get(r.userId))} userId={r.userId} size={36} />} title={`${r.rank}. ${personName(byId.get(r.userId))}`} trailing={<Badge label={String(shownScore(gameId, r.score, snapshot.room.settings))} />} />
               ))}
             </ListGroup>
           ) : null}

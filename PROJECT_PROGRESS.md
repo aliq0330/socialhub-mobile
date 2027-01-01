@@ -2919,7 +2919,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Doğrulanmadı:** iPhone ve Android'de görüntü alma (özellikle 3D sahneler), Android'de açık alt sayfanın görüntüye girmesi, sürükleme hissi, `expo-device`/`expo-network` değerleri. Tamamen donmuş uygulama bildirim açamaz; işlemci yüzdesi ve sıcaklığı okunamaz.
 
 ## 10je. Okey'in 3D masası ve düzeltmeler (2027-01-01, dal `claude/tender-lovelace-fu7614`, sahibin isteği: "önerilerin gibi olsun 3d ayarlar görünüm kismindan geçilsin, ancak mevcut alev vs diğer animasyonlarıda buna ekle ... bunları yap ve merge et", ek: "önce taş cekmelisin uyarısı çıksın")
-**Durum: REVIEW (PR #298; #297 main'den alındı, yalnız bu dosya çakıştı)** — `CODE_COMPLETE`, `WEB_TESTED` (yerel, bilgisayar); **`DEVICE_TESTED` değil**. Anlatım: `docs/OKEY-TABLE.md` §8.
+**Durum: `MERGED (PR #298, d21ad795)`** — `CODE_COMPLETE`, `WEB_TESTED` (yerel, bilgisayar); **`DEVICE_TESTED` değil**. Anlatım: `docs/OKEY-TABLE.md` §8.
 - **3D masa:** Ayarlar > Görüntü > "Masa görünümü" (Düz / 3D), varsayılan düz. Kamera kendiliğinden: sıra bendeyken yakın, başkasındayken uzak ve rakip ıstakaları görünür. Alev, iz, yanan taş, uçan perler, "Açtın!", yeşil yerler ve sürükleme iki masada aynı kodla. Kendi ıstakam önde, düz kalır. Telefon çizemezse düz masaya döner.
 - **Okey yere ters ve beyaz** açılır (2D ve 3D).
 - **Skor tablosu** ıstakadaki taşların üstünde kalır (telefonda taşlar üstüne taşıyordu; sebep: ıstakanın kendi katmanı yoktu).
@@ -2930,7 +2930,22 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Bilinenler:** migration yok; hakemin paketi (`game-referee`) yeni ıstaka boyuyla yeniden derlendi.
 - **DOĞRULANMADI:** telefon (3D akıcılığı, skor tablosu düzeltmesi dahil: o hata bilgisayarda görünmüyordu), gerçek kişilerle masa.
 
+## 10jf. Okey: 101 sonucu, ters ıstakalar, kendiliğinden kapanma (2027-01-01, dal `claude/dreamy-maxwell-jjy7gy`, sahibin sözü: "teklide 101 yedim normalde -101 olması gerekiyor … uygulama kendiliğinden kapandı … 3d masada rakibin ıstakasi ters duruyor")
+**Durum: REVIEW (PR açılmadı)** — `CODE_COMPLETE`, tarayıcıda denendi; **`DEVICE_TESTED` değil**.
+- **-101 yerine 101 (bulundu, düzeltildi):** puan doğru hesaplanıyordu; hakem sıralama için 101'in işaretini çevirir, sonuç sayfası bu sayıyı olduğu gibi yazıyordu. Artık `games/engine/shownScore.ts` geri çevirir: sonuç sayfası, bilgisayara karşı sonuç, paylaşılan kart, birlikte oynananlar. Aynı hata "51" kâğıt oyununda da vardı, o da düzeldi. Geçmiş sayfası maçın klasik mi 101 mi olduğunu bilmediği için Okey'de sayı göstermez. Elde yenen ceza puana eklenir (bir ceza: -101 + 101 = 0), bu kuraldır.
+- **Ters ıstakalar (bulundu, düzeltildi):** üç rakibin ıstakası da taşlarının yüzünü masaya dönüyordu. Şimdi sahibine bakar; arkası alçaldı, taşların sırtı görünür.
+- **Kendiliğinden kapanma (sebep BULUNAMADI):** kayıtlara göre kapanma 14.00.49 ile 14.01.18 arasında, 3D Okey'de, kalite elle "yüksek" iken; 60 kare, donma yok, hata kaydı gelmemiş. Bilgisayardaki zorlama denemesinde hata, donma, bellek artışı çıkmadı. Uygulama artık açık kaldığı yeri telefonda not eder (`core/diagnostics/lastRun.ts`), kendiliğinden kapanırsa sonraki açılışta yönetim panelindeki hatalara yazar (sayfa, kalite, FPS, bellek uyarısı).
+- **Test:** `tsc` temiz; `npm test` 4098 geçti, 0 kaldı; `i18n:check` temiz; ESLint 0 hata; web derlemesinde baştan sona bir 101 maçı (masa ve sonuç toplamları aynı) ve ıstakaların önce/sonra görüntüsü.
+- **Bilinenler:** migration yok. Uygulama öndeyken yeniden yüklenirse o da "kapandı" diye bildirilir.
+- **DOĞRULANMADI:** telefon, kapanma bildiriminin gerçek cihazda gelmesi. Açık iş: kapanmanın sebebi (iPhone'un analiz kaydı ya da yeni bildirim gerekir).
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-01 (yüz seksen dokuzuncu kayıt)
+- **Görev:** Okey'de 101 sonucunun işareti, 3D masada ters ıstakalar, kendiliğinden kapanmanın izi (bölüm 10jf).
+- **Önemli dosyalar:** `src/features/games/engine/shownScore.ts`, `src/features/games/games/okey/{client/view3d.ts,render3d/scene.ts}`, `src/core/diagnostics/{lastRun,bootStore}.ts`
+- **Son durum:** dala gönderildi, PR açılmadı; kapanmanın sebebi bilinmiyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-01 (yüz seksen sekizinci kayıt)
 - **Görev:** Okey'in 3D masası ve düzeltmeler (bölüm 10je); PR #296 birleştirildi.
 - **Önemli dosyalar:** `src/features/games/games/okey/{client/{view3d,model3d}.ts,render3d/scene.ts,components/{Table3D,TableView}.tsx,engine/assist.ts,kit.ts}`, `tools/okey/build_faces.py`, `docs/OKEY-TABLE.md`
