@@ -4,7 +4,7 @@ import { useT } from '@/core/i18n';
 import { Sheet } from '@/shared/components';
 
 import { RoomChat } from '../../components/RoomChat';
-import { useRoomChat } from '../../hooks/gameQueries';
+import { useMatchChat } from '../../kit/talk/useMatchChat';
 import { TurnHint } from '../../kit/TurnHint';
 import { useMatchKit } from '../../kit/useMatchKit';
 import { useTicking } from '../../kit/useTicking';
@@ -29,10 +29,10 @@ export function OkeyView({ snapshot, session, me, playing, offset, act, onLeave,
   const { audio, feel } = kit;
   const v = session.view as unknown as Match;
   const watching = v.seat === null || !playing;
-  // a practice match has no code, no chat and nobody to report
-  const online = snapshot.room.code !== '';
+  // the store's fitting room has nobody to write to; against the computer the chat stays on the phone
+  const talks = !fitting;
   const [chatting, setChatting] = useState(false);
-  const chat = useRoomChat(snapshot.room.id, online, false);
+  const chat = useMatchChat(snapshot.room.id, talks, false);
   const { rack, setRack, assist, result } = useRack(session.id, v.table);
   const [refused, setRefused] = useState<{ code: string; seq: number } | null>(null);
 
@@ -104,13 +104,13 @@ export function OkeyView({ snapshot, session, me, playing, offset, act, onLeave,
     return () => clearTimeout(id);
   }, [last, told]);
 
-  const said = useMemo(() => (chat.data ?? []).slice(-12).flatMap((m) => {
+  const said = useMemo(() => (chat.lines ?? []).slice(-12).flatMap((m) => {
     const seat = v.seats.indexOf(m.userId);
-    return seat < 0 ? [] : [{ seat: seat as 0 | 1 | 2 | 3, text: m.body, at: Date.parse(m.createdAt) + offset }];
-  }), [chat.data, v.seats, offset]);
+    return seat < 0 ? [] : [{ seat: seat as 0 | 1 | 2 | 3, text: m.body, at: Date.parse(m.createdAt) + (chat.local ? 0 : offset) }];
+  }), [chat.lines, chat.local, v.seats, offset]);
 
   const state: TableState = {
-    view: v.table, watching, seats, code: online ? snapshot.room.code : null, rack,
+    view: v.table, watching, seats, code: snapshot.room.code || null, rack,
     turnEndsAt: session.deadline !== null && v.turnEndsAt !== null ? v.turnEndsAt + offset : 0,
     events, openings: v.openings ?? [], eventSeq: last, connected: connection !== 'reconnecting' && connection !== 'closed', said, assist: result,
   };
@@ -124,7 +124,7 @@ export function OkeyView({ snapshot, session, me, playing, offset, act, onLeave,
         onLeave={() => onLeave?.()} onChat={() => setChatting(true)} onSettings={kit.openSettings}
       />
       {fitting ? null : <TurnHint />}
-      {online ? (
+      {talks ? (
         <Sheet visible={chatting} title={t('okey.chat.title')} onClose={() => setChatting(false)} dim={false}>
           <RoomChat roomId={snapshot.room.id} quick={sentence(t)} />
         </Sheet>

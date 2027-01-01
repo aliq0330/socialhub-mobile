@@ -7,10 +7,10 @@ import { ReportSheet } from '@/features/moderation';
 import { Avatar, Chip, IconButton, Notice, Text, TextField } from '@/shared/components';
 
 import type { RoomMessage } from '../engine/types';
-import { useRoomChat } from '../hooks/gameQueries';
 import { useOpenPerson } from '../kit/talk/desk';
+import { useMatchChat } from '../kit/talk/useMatchChat';
 import { personName } from '../labels';
-import { gamesService, newActionId } from '../services';
+import { newActionId } from '../services';
 
 const createStyles = (t: Theme) => ({
   list: { maxHeight: 360, flexGrow: 0 },
@@ -24,11 +24,11 @@ const createStyles = (t: Theme) => ({
   quick: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
 });
 
-/** The chat of one game room (lobby and match): text lines, only between the people in the room (server: game_room_chat). */
+/** The chat of one game room (lobby and match): text lines, only between the people in the room (server: game_room_chat), or only on this phone against the computer. */
 export function RoomChat({ roomId, onSaid, quick }: { roomId: string; /** A line was written and kept. */ onSaid?: () => void; /** Lines that one tap sends. */ quick?: readonly string[] }) {
   const t = useT();
   const styles = useStyles(createStyles);
-  const chat = useRoomChat(roomId, true);
+  const chat = useMatchChat(roomId, true);
   const open = useOpenPerson();
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,20 +45,19 @@ export function RoomChat({ roomId, onSaid, quick }: { roomId: string; /** A line
     clientId.current ??= newActionId();
     setBusy(true);
     setError(null);
-    const r = await gamesService.say(roomId, body, clientId.current);
+    const no = await chat.say(body, clientId.current);
     setBusy(false);
-    if (!r.ok) return setError(r.error.message);
+    if (no) return setError(no.message);
     clientId.current = null;
     if (line === undefined) setDraft('');
-    void chat.refetch();
     onSaid?.();
   };
 
   return (
     <View style={{ gap: 12 }}>
       <ScrollView ref={list} style={styles.list} contentContainerStyle={styles.items} onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled">
-        {chat.isSuccess && chat.data.length === 0 ? <Text variant="body" tone="secondary">{t('games.chat.empty')}</Text> : null}
-        {(chat.data ?? []).map((m) => {
+        {chat.lines?.length === 0 ? <Text variant="body" tone="secondary">{t('games.chat.empty')}</Text> : null}
+        {(chat.lines ?? []).map((m) => {
           const name = personName(m.user);
           return (
             <View key={m.id} style={[styles.row, m.mine && styles.mine]}>
@@ -71,7 +70,8 @@ export function RoomChat({ roomId, onSaid, quick }: { roomId: string; /** A line
           );
         })}
       </ScrollView>
-      {chat.isError ? <Notice tone="error" message={chat.error.message} /> : null}
+      {chat.error ? <Notice tone="error" message={chat.error} /> : null}
+      {chat.local ? <Text variant="caption" tone="secondary">{t('games.talk.onlyHere')}</Text> : null}
       {error ? <Notice tone="error" message={error} /> : null}
       {quick ? <View style={styles.quick}>{quick.map((x) => <Chip key={x} label={x} onPress={busy ? undefined : () => void send(x)} />)}</View> : null}
       <View style={styles.composer}>

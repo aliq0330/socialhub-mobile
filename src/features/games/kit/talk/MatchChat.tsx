@@ -14,12 +14,13 @@ import { hudLayout } from '@/shared/venue/hudLayout';
 import { useRoomWriter } from '@/shared/venue/RoomHud';
 
 import type { RoomMessage, RoomTalk } from '../../engine/types';
-import { gameKeys, useRoomChat, useRoomTalk } from '../../hooks/gameQueries';
+import { gameKeys, useRoomTalk } from '../../hooks/gameQueries';
 import { personName } from '../../labels';
-import { gamesService, newActionId } from '../../services';
+import { newActionId } from '../../services';
 
 import type { Desk } from './desk';
 import { feedAt, type FeedPlaces } from './place';
+import { useMatchChat } from './useMatchChat';
 
 const createStyles = (t: Theme) => ({
   feed: { position: 'absolute' as const },
@@ -45,7 +46,7 @@ function noticeOf(t: TFunction, talk: RoomTalk | undefined): string | undefined 
   return who ? t('games.talk.readSome', { who }) : t('games.talk.readAll');
 }
 
-/** The written chat of a running match: two lines on the picture that go by themselves, and the whole chat when one opens it. */
+/** The written chat of a running match: two lines on the picture that go by themselves, and the whole chat when one opens it. `roomId` is empty against the computer. */
 export function MatchChat({ roomId, me, desk, place, version }: { roomId: string; me: string | null; desk: Desk; place?: FeedPlaces; version: number }) {
   const t = useT();
   const styles = useStyles(createStyles);
@@ -54,9 +55,9 @@ export function MatchChat({ roomId, me, desk, place, version }: { roomId: string
   const client = useQueryClient();
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const open = useStore(desk.store, (s) => s.chat);
-  const chat = useRoomChat(roomId, true, 20_000);
+  const chat = useMatchChat(roomId, true, 20_000);
   const talk = useRoomTalk(roomId, open).data;
-  const lines = chat.data;
+  const lines = chat.lines;
 
   // New lines since the match was opened; what was written before it is in the chat, not on the picture.
   const newest = useRef<number | null>(null);
@@ -79,13 +80,12 @@ export function MatchChat({ roomId, me, desk, place, version }: { roomId: string
   const writing = useRef<{ body: string; id: string } | null>(null);
   const say = async (body: string): Promise<string | null> => {
     if (writing.current?.body !== body) writing.current = { body, id: newActionId() };
-    const r = await gamesService.say(roomId, body, writing.current.id);
-    if (!r.ok) {
-      if (r.error.code === 'chat_closed') void client.invalidateQueries({ queryKey: gameKeys.talk(roomId) });
-      return r.error.message;
+    const no = await chat.say(body, writing.current.id);
+    if (no) {
+      if (no.code === 'chat_closed') void client.invalidateQueries({ queryKey: gameKeys.talk(roomId) });
+      return no.message;
     }
     writing.current = null;
-    void chat.refetch();
     return null;
   };
   const writer = useRoomWriter(say, { max: 300, muted: talk ? !talk.open : false });
@@ -116,9 +116,9 @@ export function MatchChat({ roomId, me, desk, place, version }: { roomId: string
       {box ? (
         <PadInLook>
           <ChatPanel
-            inline visible={open} onClose={close} title={t('games.talk.title')} meId={me ?? ''} canModerate={false} writer={writer} notice={noticeOf(t, talk)}
+            inline visible={open} onClose={close} title={t('games.talk.title')} meId={me ?? ''} canModerate={false} writer={writer} notice={chat.local ? t('games.talk.onlyHere') : noticeOf(t, talk)}
             messages={(lines ?? []).map((m) => ({ id: String(m.id), userId: m.userId, body: m.body, createdAt: m.createdAt }))} players={people}
-            layout={hudLayout(box.w, box.h, insets)} onDelete={() => {}} onPerson={(id) => { if (id !== me) desk.person((lines ?? []).find((m) => m.userId === id)?.user ?? id); }}
+            layout={hudLayout(box.w, box.h, insets)} onDelete={() => {}} onPerson={chat.local ? undefined : (id) => { if (id !== me) desk.person((lines ?? []).find((m) => m.userId === id)?.user ?? id); }}
             onReport={(id) => { close(); setReport(id); }}
           />
         </PadInLook>

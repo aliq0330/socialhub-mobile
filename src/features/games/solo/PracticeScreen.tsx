@@ -16,6 +16,7 @@ import { GAME_MANIFESTS, openingSettings } from '../engine/catalog';
 import { formatClock } from '../engine/sync';
 import type { Person } from '../engine/types';
 import { gameLook } from '../games/looks';
+import { createLocalTalk } from '../kit/talk/local';
 import { MatchDesk } from '../kit/talk/MatchDesk';
 import { gameRegistry } from '../games/registry';
 import { headline } from '../engine/headline';
@@ -60,6 +61,9 @@ function Practice({ gameId, min, max, turns, atOnce }: { gameId: string; min: nu
   const insets = useSafeAreaInsets();
   const userId = useCurrentUserId();
   const me = useMemo<Person>(() => ({ id: userId ?? 'me', username: 'me', displayName: t('games.results.you'), avatarUrl: null }), [userId, t]);
+  // What I write during these matches: in the phone's memory, gone with this screen.
+  const [talk] = useState(() => createLocalTalk());
+  const local = useMemo(() => ({ talk, me }), [talk, me]);
   const module = gameRegistry.get(gameId)?.module;
   const own = module?.practice;
   const [bots, setBots] = useState(own?.opponents ?? Math.min(max, Math.max(min, 4)) - 1);
@@ -98,7 +102,7 @@ function Practice({ gameId, min, max, turns, atOnce }: { gameId: string; min: nu
 
   if (setup && snapshot?.session && module && (running || finale)) {
     return (
-      <MatchDesk gameId={gameId} roomId={null} me={me.id} session={snapshot.session} people={[]} playing scores={module.scores} chat={false}>
+      <MatchDesk gameId={gameId} roomId={null} me={me.id} session={snapshot.session} people={[]} playing scores={module.scores} chat={module.fullScreen === true && module.talk !== 'own'} local={local} feed={module.feed}>
         <module.View snapshot={snapshot} session={snapshot.session} me={me.id} playing={running} offset={offset} act={act} pending={false} onLeave={leave} />
       </MatchDesk>
     );

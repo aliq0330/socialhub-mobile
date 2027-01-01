@@ -2878,7 +2878,23 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Görülen, düzeltilmeyen (eski hata):** salonu olmayan oyunlarda (Okey, Batak, Ludo...) hızlı eşleşme 4 kişi toplanmadan oda açmıyor: `_game_try_match` içinde `least(null, 4)` 4 veriyor, niyet 2 idi (`20270316000000_quick_halls.sql`). Sahibin kararı gerekir.
 - **DOĞRULANMADI:** telefon, gerçek kişilerle masa, canlı veritabanı.
 
+## 10ja. Botlarla oynarken yazılı sohbet (2027-01-01, dal `claude/upbeat-maxwell-z0w07z`, sahibin isteği: "botlu oyunada ekle gözüksün yazılı sohbet sisteme islenmesin tabi ama", birleştirme onayı: "Merge et bitince")
+**Durum: REVIEW** — `CODE_COMPLETE`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**. Ayrıntı: `docs/MATCH-TALK.md` §3a.
+- **Ne yapıldı:** bilgisayara karşı maçlarda da sohbet düğmesi, oyunun üstünde iki satır ve sohbet penceresi var. Yazılan yalnız telefonun belleğinde durur: gönderilmez, kaydedilmez, ekrandan çıkınca silinir; pencere bunu söyler (on bir dilde). Botlar cevap yazmaz.
+- **Kendi sohbeti olanlar:** Okey, Vampir Köylü, Gemideki Hain. Tek başına Racing'de yalnız bilgisayar rakip varken. Tek başına Rüzgâr Kuryeleri'nde rakip olmadığı için yok.
+- **Giderilen eski hata:** botlu Okey'de sohbet düğmesi vardı ama sunucuda olmayan bir odaya yazmaya çalışıyordu.
+- **Nasıl:** oyunların bütün sohbetleri `kit/talk/useMatchChat.ts` üzerinden; botlu maçta `kit/talk/local.ts`. Migration yok.
+- **Test:** `tsc` temiz; `npm test` (dört parça) 4011 geçti, 0 kaldı; `i18n:check` 94 geçti; ESLint (değişen dosyalar) 0 hata.
+- **Ekranda denendi (web derlemesi, telefon boyu):** Batak (Türkçe, Arapça), Okey, Vampir Köylü, Yakan Top, Gemideki Hain'in toplantısı, Racing dik ve yan. Yazılan metin hiçbir istekte ve tarayıcının kayıtlarında (localStorage) görülmedi.
+- **DOĞRULANMADI:** gerçek telefon ve klavyesi; öbür oyunların her biri ayrı ayrı (aynı ortak parçayı kullanıyorlar).
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-01 (yüz seksen beşinci kayıt)
+- **Görev:** Botlarla oynarken yazılı sohbet (bölüm 10ja).
+- **Önemli dosyalar:** `src/features/games/kit/talk/{local,useMatchChat}.ts`, `kit/talk/{MatchDesk,MatchChat}.tsx`, `components/RoomChat.tsx`, `solo/PracticeScreen.tsx`, `games/racing/screens/RacingScreen.tsx`, `docs/MATCH-TALK.md`
+- **Son durum:** PR açıldı; sahip birleştirmeyi onayladı.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz seksen dördüncü kayıt)
 - **Görev:** 101 Okey gerçek kurallarıyla, işlek yerler ve elle bırakma (bölüm 10iz); PR #293 birleştirildi.
 - **Önemli dosyalar:** `src/features/games/games/okey/engine/{e101,melds,game,view}.ts`, `client/{board,rackModel}.ts`, `components/TableView.tsx`, `supabase/migrations/20270326000000_okey_rules.sql`, `docs/OKEY.md`

@@ -1564,6 +1564,7 @@ export default {
     watchers: 'İZLEYENLER',
     readTeam: 'Yalnız takımın okur',
     readAll: 'Odadaki herkes okur',
+    onlyHere: 'Yalnız sen görürsün, hiçbir yere kaydedilmez',
     readSome: 'Yalnız {{who}} okur',
     noSilent: 'Şu an konuşmak yok.',
     noDescribing: 'Kelimeyi anlatırken yazamazsın.',

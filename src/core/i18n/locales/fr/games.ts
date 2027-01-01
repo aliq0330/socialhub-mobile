@@ -1564,6 +1564,7 @@ export default {
     watchers: 'SPECTATEURS',
     readTeam: 'Seule ton équipe lit ceci',
     readAll: 'Tout le salon lit ceci',
+    onlyHere: 'Visible par toi seulement ; rien n’est enregistré',
     readSome: 'Seuls {{who}} lisent ceci',
     noSilent: 'On ne parle pas maintenant.',
     noDescribing: 'Impossible d’écrire pendant que tu décris le mot.',
