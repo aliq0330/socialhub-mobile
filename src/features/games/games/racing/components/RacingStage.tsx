@@ -1,4 +1,4 @@
-import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
+import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef, useState, type MutableRefObject } from 'react';
 import { PixelRatio, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import * as THREE from 'three';
@@ -30,7 +30,7 @@ import { bufferOf, pictureCost, screenQueueOf } from '../../../kit/stage/frameCo
 import { fitScale, LEAST_FIT, tooEarly } from '../../../kit/stage/pace';
 import { createRelief, easedShare, type Relief } from '../../../kit/stage/relief';
 import type { RacingHudFrame } from '../hudStore';
-import { SAVING, assertWebGL2, knownPhoneClass, lowPowerNow, phoneClass, phoneWasSlow, shareFor, watchView, withWebGL2Context, type PhoneClass } from '@/core/gl';
+import { SceneView, SAVING, assertWebGL2, knownPhoneClass, lowPowerNow, phoneClass, phoneWasSlow, shareFor, watchView, withWebGL2Context, type PhoneClass } from '@/core/gl';
 
 /** HUD numbers go to React at most this often (the 3D view itself draws every frame). */
 const HUD_INTERVAL_MS = 100;
@@ -581,7 +581,7 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
   return (
     <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none">
       {size ? (
-        <GLView
+        <SceneView
           key={attempt}
           style={{ position: 'absolute', left: (w - glW) / 2, top: (h - glH) / 2, width: glW, height: glH, transform: [{ scale: 1 / scale }] }}
           onContextCreate={onContextCreate}

@@ -6,7 +6,7 @@ import { Session, errCode, lit } from '../../supabase/verification/psql.mjs';
 
 export const token = (u) => `aaaa.${Buffer.from(JSON.stringify({ sub: u })).toString('base64url')}.${'x'.repeat(20)}`;
 export const userOf = (auth) => { try { return JSON.parse(Buffer.from((auth ?? '').split('.')[1], 'base64url').toString()).sub; } catch { return undefined; } };
-const list = (args) => Object.entries(args).map(([k, v]) => `${k} => ${['value', 'p_waiting', 'attachments', 'p_signals', 'numbers'].includes(k) && v !== null && typeof v === 'object' ? `${lit(JSON.stringify(v))}::jsonb` : Array.isArray(v) ? `array[${v.map((x) => lit(x)).join(',')}]::uuid[]` : lit(v)}`).join(', ');
+const list = (args) => Object.entries(args).map(([k, v]) => `${k} => ${['value', 'p_waiting', 'attachments', 'p_signals', 'numbers', 'p_marks', 'p_info'].includes(k) && v !== null && typeof v === 'object' ? `${lit(JSON.stringify(v))}::jsonb` : Array.isArray(v) ? `array[${v.map((x) => lit(x)).join(',')}]::uuid[]` : lit(v)}`).join(', ');
 const rows = (out) => { try { return JSON.parse(out || 'null'); } catch { return out === 't' ? true : out === 'f' ? false : out; } };
 
 /** `functions`: handlers for `/functions/v1/<name>`. */
@@ -41,10 +41,26 @@ export async function liveDb(database, port, functions = {}) {
     const list = errCode(err) ? [] : rows(out);
     return req.headers.accept?.includes('object') ? (list[0] ? Response.json(list[0]) : Response.json({ code: 'PGRST116', message: 'none' }, { status: 406 })) : Response.json(list);
   };
+  /** Just enough of the file store: a file comes in and is signed for only if the policies of `storage.objects` let this person. */
+  const files = new Map();
+  const store = async (uid, req, bytes) => {
+    const as = async (sql) => { const { out, err } = await db().sql(`begin; set local role authenticated; do $c$ begin perform set_config('request.jwt.claim.sub', '${uid ?? ''}', true); end $c$; ${sql}; commit;`); return errCode(err) ? null : out; };
+    const what = decodeURIComponent(req.url.split('/storage/v1/')[1].split('?')[0]).split('/').slice(1); // without `object`
+    if (req.method === 'GET') return files.get(what.slice(1).join('/')) ?? new Response('{}', { status: 404 });
+    if (what[0] === 'sign') {
+      const seen = JSON.parse((await as(`select coalesce(jsonb_agg(name), '[]') from storage.objects where bucket_id = ${lit(what[1])}`)) || '[]');
+      return Response.json(JSON.parse(bytes.toString()).paths.map((path) => (seen.includes(path) ? { path, signedURL: `/object/sign/${what[1]}/${path}?token=x`, error: null } : { path, signedURL: null, error: 'none' })));
+    }
+    if ((await as(`insert into storage.objects (bucket_id, name) values (${lit(what[0])}, ${lit(what.slice(1).join('/'))})`)) === null) return Response.json({ error: 'Unauthorized' }, { status: 403 });
+    files.set(what.join('/'), { type: req.headers['content-type'] ?? 'image/jpeg', bytes });
+    return Response.json({ Key: what.join('/') });
+  };
   const api = createServer((req, res) => {
-    let body = '';
-    req.on('data', (d) => { body += d; });
+    const parts = [];
+    req.on('data', (d) => { parts.push(d); });
     req.on('end', () => void (async () => {
+      const raw = Buffer.concat(parts);
+      const body = raw.toString();
       const uid = userOf(req.headers.authorization);
       const [, fn] = req.url.split('/functions/v1/');
       if (req.url.startsWith('/auth/v1/') && req.url !== '/auth/v1/user') { res.statusCode = 404; return res.end('{}'); }
@@ -52,6 +68,11 @@ export async function liveDb(database, port, functions = {}) {
       if (req.method === 'OPTIONS') r = new Response('');
       else if (req.url === '/auth/v1/user') r = uid ? Response.json({ id: uid, aud: 'authenticated', email: 'l@x.co', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: {}, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' }) : new Response('{}', { status: 401 });
       else if (fn) r = functions[fn] ? await functions[fn](new Request(`http://x${req.url}`, { method: req.method, headers: req.headers, body })) : new Response('{}', { status: 404 });
+      else if (req.url.startsWith('/storage/v1/')) {
+        const f = await store(uid, req, raw);
+        if (f instanceof Response) r = f;
+        else { res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Content-Type', f.type); return res.end(f.bytes); }
+      }
       else if (req.url.startsWith('/rest/v1/') && !req.url.includes('/rpc/')) r = await rest(uid, req);
       else {
         const name = req.url.split('/rpc/')[1];

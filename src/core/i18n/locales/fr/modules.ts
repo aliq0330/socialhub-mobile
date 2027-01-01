@@ -31,6 +31,10 @@ export default {
     description: 'Jeux multijoueurs à partager avec tes amis et communautés.',
     name: 'Jeux',
   },
+  bugs: {
+    description: 'Un bouton sur chaque écran qui envoie à l’équipe une image du problème.',
+    name: 'Problèmes signalés',
+  },
   moderation: {
     description: 'Signalement, sourdine, blocage et restrictions, et les outils de l’équipe.',
     name: 'Modération',

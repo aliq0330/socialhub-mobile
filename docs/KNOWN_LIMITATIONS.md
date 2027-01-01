@@ -16,6 +16,8 @@ Honest list of what is not done, not verified, or deliberately limited. Keep it 
 - Balon Savaşı (`docs/BALLOONS.md`): seen only in desktop Chromium, never on a phone; how heavy the arenas of candy, ships and space are on an old phone is not known.
 - Voice chat: the server is live and connected (`https://socialhub-voice.aliq0330.workers.dev/status`), but sound through the real Cloudflare SFU was never heard on a phone (`docs/VOICE.md` §8).
 
+- **Problem reports (2027-01-01):** the button, the picture of the screen (above all of 3D scenes) and the phone's facts were tried in a browser only (`docs/BUG-REPORTS.md`, Limits).
+
 ## Not built
 - Native crash reporting (crashes outside JavaScript) and certificate pinning: need a development build with native modules.
 - Most analytics call sites (`sign_in`, `room_join`, `message_send`, ...) are declared in the schema but not yet sent.

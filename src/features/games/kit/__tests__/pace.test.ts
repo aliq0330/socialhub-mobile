@@ -35,7 +35,7 @@ describe('the two games that draw all the time', () => {
     const text = readFileSync(file, 'utf8');
     it(`${file.split('/').pop()} sets its own multisampling and rate`, () => {
       // Without `msaaSamples` expo-gl draws every picture with four samples on iOS, on the lowest setting too.
-      assert.match(text, /<GLView[\s\S]*?msaaSamples=/);
+      assert.match(text, /<SceneView[\s\S]*?msaaSamples=/);
       assert.match(text, /tooEarly\(/);
       assert.match(text, /bufferOf\(/);
     });

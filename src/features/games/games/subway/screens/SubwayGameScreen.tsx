@@ -7,6 +7,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
+import { useWhereabouts } from '@/core/diagnostics';
 import { formatNumber, useT } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
 import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
@@ -67,6 +68,7 @@ type Verify = { state: 'idle' } | { state: 'sending' } | { state: 'recorded'; ti
  * player is signed in, a finished run is sent as an input tape to the server, which rides it again and puts the time it finds on the leaderboards.
  */
 export function SubwayGameScreen() {
+  useWhereabouts({ kind: 'game', id: 'subway' });
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();

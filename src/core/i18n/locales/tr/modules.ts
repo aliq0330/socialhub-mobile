@@ -31,6 +31,10 @@ export default {
     description: 'Arkadaşlarınız ve topluluklarınızla oynayabileceğiniz rahat çok oyunculu oyunlar.',
     name: 'Oyunlar',
   },
+  bugs: {
+    description: 'Her ekranda duran, hatanın görüntüsünü ekibe gönderen düğme.',
+    name: 'Hata bildirimi',
+  },
   moderation: {
     description: 'Bildirme, sessize alma, engelleme ve kısıtlamalar; topluluk yöneticilerinin araçları.',
     name: 'Moderasyon',

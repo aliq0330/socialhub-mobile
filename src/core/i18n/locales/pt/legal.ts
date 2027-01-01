@@ -35,6 +35,10 @@ export default {
       title: 'Dados de uso',
       text: 'Se ativado, quais telas são usadas e a velocidade do app são enviados com um número de instalação aleatório, nunca seu nome ou suas mensagens. Você pode desativar em Configurações. Se você ativar as notificações do celular, o endereço de notificação do aparelho é guardado e os textos curtos passam por Expo, Apple e Google; sair da conta apaga o endereço.',
     },
+    bugs: {
+      title: 'Relatos de problemas',
+      text: 'Se você tocar no botão de relato e enviar, a equipe recebe uma imagem da tela, suas marcações, sua observação e dados do celular e da página (modelo, bateria, tipo de conexão, velocidade, últimas páginas abertas). Você vê a imagem antes de enviar e pode removê-la. A imagem é apagada depois de 30 dias e o relato depois de 180 dias. Você pode desligar o botão nas Configurações.',
+    },
     where: {
       title: 'Onde fica guardado',
       text: 'Os dados ficam no Supabase, em servidores em Frankfurt. Seus dados não são vendidos.',

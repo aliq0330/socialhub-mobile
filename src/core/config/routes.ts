@@ -138,6 +138,8 @@ export const ROUTES = {
   adminMatch: '/admin/match',
   adminFeatures: '/admin/features',
   adminGames: '/admin/games',
+  adminBugs: '/admin/bugs',
+  adminBug: (bugId: string) => `/admin/bug/${encodeURIComponent(bugId)}`,
   adminDemo: '/admin/demo',
   // Realtime virtual world (Phase 4)
   world: '/world',

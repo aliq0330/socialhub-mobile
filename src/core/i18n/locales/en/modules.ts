@@ -31,6 +31,10 @@ export default {
     description: 'Casual multiplayer games to play with friends and communities.',
     name: 'Games',
   },
+  bugs: {
+    description: 'A button on every screen that sends a picture of a problem to the team.',
+    name: 'Problem reports',
+  },
   moderation: {
     description: 'Reporting, muting, blocking and restrictions, and the tools of community staff.',
     name: 'Moderation',

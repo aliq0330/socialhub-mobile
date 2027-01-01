@@ -59,6 +59,7 @@ No advertising, no tracking across apps, nothing sold, everything encrypted on t
 | Game results, coins, goods | yes | yes | what the app does |
 | Notification address of the phone | if turned on | yes | notifications |
 | Use of the app, speed, errors | can be turned off | no | making it better (`docs/ANALYTICS_SPECIFICATION.md`) |
+| Picture of the screen, note, model of the phone, battery, connection | only when the person sends a problem report; picture 30 days, report 180 days | yes | making it better (`docs/BUG-REPORTS.md`) |
 | Contacts of the phone, health, money, browsing | no | | |
 
 Live voice is passed on, never recorded. Processors: Supabase, Cloudflare, Expo; Apple and Google for notifications; YouTube's player in private cinemas.

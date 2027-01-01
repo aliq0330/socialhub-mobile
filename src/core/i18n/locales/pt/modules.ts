@@ -31,6 +31,10 @@ export default {
     description: 'Jogos multijogador casuais para jogar com amigos e comunidades.',
     name: 'Jogos',
   },
+  bugs: {
+    description: 'Um botão em todas as telas que envia à equipe uma imagem do problema.',
+    name: 'Relatos de problemas',
+  },
   moderation: {
     description: 'Denúncias, silenciamentos, bloqueios e restrições, e as ferramentas da equipe da comunidade.',
     name: 'Moderação',

@@ -1,10 +1,10 @@
-import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
+import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture, useSimultaneousGestures, useRotationGesture, useTapGesture } from 'react-native-gesture-handler';
 import * as THREE from 'three';
 
-import { assertWebGL2, withWebGL2Context } from '@/core/gl';
+import { SceneView, assertWebGL2, pictureAsked, withWebGL2Context } from '@/core/gl';
 import { shareOf } from '@/core/gl/governor';
 import { useGraphicsNow } from '@/core/gl/memory';
 import { Pacer } from '@/core/gl/pacer';
@@ -193,7 +193,7 @@ export function MapSurface(props: MapSurfaceProps) {
           });
           // one more picture after the last movement: sharp again, with its shadows where they belong
           const settle = moved && !moving;
-          if (!(moving || changed || fading || building || settle || world.unsettled || (ambient && now - drawnAt >= world.beat - 4))) return;
+          if (!(moving || changed || pictureAsked() || fading || building || settle || world.unsettled || (ambient && now - drawnAt >= world.beat - 4))) return;
           moved = moving;
           drawnAt = now;
           const { ease } = pacer.governor;
@@ -334,7 +334,7 @@ export function MapSurface(props: MapSurfaceProps) {
     <GestureHandlerRootView style={styles.root}>
       <GestureDetector gesture={gesture}>
         <View ref={root} style={styles.root} accessible accessibilityRole="image" accessibilityLabel={t('map.surface.label')} collapsable={false}>
-          <GLView
+          <SceneView
             key={run}
             msaaSamples={0}
             style={{ position: 'absolute', left: 0, top: 0, width: s.w, height: s.h, transform: [{ translateX: (width - s.w) / 2 }, { translateY: (height - s.h) / 2 }, { scaleX: width / s.w }, { scaleY: height / s.h }] }}

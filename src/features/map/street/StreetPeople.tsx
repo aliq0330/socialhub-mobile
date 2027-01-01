@@ -1,9 +1,9 @@
-import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
+import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { useCallback, useEffect, useRef } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import * as THREE from 'three';
 
-import { assertWebGL2, knownPhoneClass, lowPowerNow, withWebGL2Context } from '@/core/gl';
+import { SceneView, assertWebGL2, knownPhoneClass, lowPowerNow, withWebGL2Context } from '@/core/gl';
 import { halveLarge } from '@/core/gl/halve';
 import { createRigFor, rigKeyOf, type CreatorAvatarRig } from '@/features/avatar';
 import { avatarClip, clipPace, type AvatarCreatorConfig } from '@/features/avatar/public';
@@ -239,5 +239,5 @@ export function StreetPeople({ scene, scroll, seen, style, onDrawn, onFailed }: 
     };
   }, [scroll, seen]);
 
-  return <GLView pointerEvents="none" style={style} onContextCreate={start} msaaSamples={4} />;
+  return <SceneView pointerEvents="none" style={style} onContextCreate={start} msaaSamples={4} />;
 }

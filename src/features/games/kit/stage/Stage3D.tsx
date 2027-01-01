@@ -1,10 +1,10 @@
-import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
+import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { memo, useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { PixelRatio, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 import * as THREE from 'three';
 
-import { SAVING, assertWebGL2, classBelow, knownPhoneClass, lowPowerNow, memoryWasShort, phoneClass, phoneWasSlow, useLowPower, watchView, withWebGL2Context, type PhoneClass, type ViewWatch } from '@/core/gl';
+import { SceneView, SAVING, assertWebGL2, classBelow, knownPhoneClass, lowPowerNow, memoryWasShort, onPictureAsked, phoneClass, phoneWasSlow, pictureAsked, useLowPower, watchView, withWebGL2Context, type PhoneClass, type ViewWatch } from '@/core/gl';
 import { halveLarge } from '@/core/gl/halve';
 import { useT } from '@/core/i18n';
 import { useGameLook, useTheme } from '@/core/theme';
@@ -184,7 +184,7 @@ const Stage = memo(function Stage({ build, options, onReady, ref, label, lively 
       if (step.work >= LIGHTER) h.stage.lighten?.();
       calm.current = step.work >= CALM;
     } else if (h.relief.spent && live.current.options.quality === 'auto') phoneWasSlow(h.phone);
-    if (more || performance.now() < settling.current) frame.current = requestAnimationFrame(loop);
+    if (more || performance.now() < settling.current || pictureAsked()) frame.current = requestAnimationFrame(loop);
     else {
       last.current = 0;
       meter.current = { since: 0, frames: 0 };
@@ -195,6 +195,7 @@ const Stage = memo(function Stage({ build, options, onReady, ref, label, lively 
     if (frame.current === null && held.current) frame.current = requestAnimationFrame(loop);
   }, [loop]);
   useImperativeHandle(ref, () => ({ wake }), [wake]);
+  useEffect(() => onPictureAsked(wake), [wake]);
   useEffect(() => {
     // The drawing buffer follows a size change a moment later.
     settling.current = performance.now() + SETTLE_MS;
@@ -386,7 +387,7 @@ const Stage = memo(function Stage({ build, options, onReady, ref, label, lively 
     <GestureHandlerRootView style={styles.fill}>
     <GestureDetector gesture={gesture}>
       <View style={[styles.fill, styles.clip]} onLayout={onLayout} accessible accessibilityRole="image" accessibilityLabel={label} collapsable={false}>
-        {inner ? <GLView key={attempt} style={inner} onContextCreate={onContextCreate} msaaSamples={smooth.current.samples} /> : null}
+        {inner ? <SceneView key={attempt} style={inner} onContextCreate={onContextCreate} msaaSamples={smooth.current.samples} /> : null}
         {ready ? null : (
           <View style={[styles.fill, styles.center, { backgroundColor: colors.background }]} pointerEvents="none">
             <Spinner />

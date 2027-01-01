@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { useCurrentUserId } from '@/features/account/public';
 import { VoiceDock } from '@/features/voice';
 import { ROUTES } from '@/core/config';
+import { useWhereabouts } from '@/core/diagnostics';
 import { formatNumber, useT } from '@/core/i18n';
 import { GameLookProvider, useStyles, type Theme } from '@/core/theme';
 import { Button, EmptyState, IconButton, NavBar, Notice, Screen, Spinner, Text } from '@/shared/components';
@@ -34,6 +35,7 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
   const room = useGameRoom(roomId, me);
   const snap = room.snapshot;
   const people = snap?.participants;
+  useWhereabouts({ kind: 'game', id: snap?.room.gameId ?? '', room: roomId, people: people?.length, state: snap?.session?.status ?? snap?.room.status });
   const faces = useMemo(() => (people ?? []).map((p) => ({ id: p.userId, name: personName(p.user), avatarUrl: p.user?.avatarUrl })), [people]);
   const known = useMemo(() => (people ?? []).flatMap((p) => p.user ?? []), [people]);
   const module = gameRegistry.get(snap?.room.gameId ?? '')?.module;

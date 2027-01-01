@@ -103,7 +103,10 @@ function made<T>(gl: GlLike, create: () => T): T {
 }
 
 export { PIXEL_BUDGET, classBelow, classOfChip, shareFor, type PhoneClass } from './phone';
-export { knownPhoneClass, phoneClass, phoneWasSlow } from './phoneMemory';
+export { knownChip, knownPhoneClass, phoneClass, phoneWasSlow } from './phoneMemory';
 export { SAVING, lowPowerNow, useLowPower } from './lowPower';
 export { memoryWarnings, memoryWasShort, onShortMemory } from './shortMemory';
 export { watchView, type ViewWatch } from './watch';
+export { liveView, type LiveView } from './liveViews';
+export { SceneView, holdScenes } from './SceneView';
+export { onPictureAsked, pictureAsked } from './asked';

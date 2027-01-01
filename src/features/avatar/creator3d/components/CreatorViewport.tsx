@@ -1,4 +1,4 @@
-import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
+import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { PanResponder, StyleSheet, View } from 'react-native';
 import * as THREE from 'three';
@@ -8,7 +8,7 @@ import { PAIR_BELOW_EYES_M, PAIR_FRAME_M, clipAt, type Stand } from '../../pair/
 import type { AvatarCreatorConfig } from '../engine/types';
 import { createRigFor, rigKeyOf, type AvatarRig, type CreatorStats } from '../runtime/avatarRig';
 import { reportStage } from '../runtime/stage';
-import { assertWebGL2, knownPhoneClass, lowPowerNow, withWebGL2Context } from '@/core/gl';
+import { SceneView, assertWebGL2, knownPhoneClass, lowPowerNow, withWebGL2Context } from '@/core/gl';
 
 export type ViewportStatus = 'loading' | 'ready' | 'error';
 
@@ -242,7 +242,7 @@ export function CreatorViewport({ figures, background, onStatus, frame = 'full' 
 
   return (
     <View style={StyleSheet.absoluteFill} {...pan.panHandlers}>
-      <GLView style={StyleSheet.absoluteFill} onContextCreate={onContextCreate} msaaSamples={4} />
+      <SceneView style={StyleSheet.absoluteFill} onContextCreate={onContextCreate} msaaSamples={4} />
     </View>
   );
 }
