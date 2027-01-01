@@ -8,6 +8,7 @@ export const okeyKit: KitSpec<OkeySound> = {
   without: ['speed', 'hints', 'confirm', 'bigText', 'zoom'],
   options: [
     { key: 'countdown', kind: 'toggle', default: true },
+    { key: 'flair', kind: 'toggle', default: true },
   ],
   sounds: {
     music: require('../../../../../assets/games/audio/okey.m4a') as number,

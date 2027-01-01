@@ -38,6 +38,7 @@ export default {
     keyBigger: 'Tuşu büyüt',
     done: 'Tamam',
     countdown: 'Son beş saniyede tik tak',
+    flair: 'Masa efektleri (iz, alev, uçan taşlar)',
     keyBreath: 'Nefes',
     turnTitle: 'Telefonunu yan çevir',
     turnText: 'Bu masa yan tutulan telefon için: taşlar büyür, düğmeler yerine oturur.',

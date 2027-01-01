@@ -1,31 +1,25 @@
-/** Tiles, racks and cloth of the okey table (docs/GAME-STORE.md). Pure data: the table and the store's pictures read it. */
+/** Tiles, racks and themes of the okey table (docs/GAME-STORE.md). Pure data: the table and the store's pictures read it. */
+import { CLOTHS, themeOf, type OkeyTheme, type RackLook } from './themes.ts';
 
-/** Tile bodies. The faces stay light: all four inks must be read at a glance. */
-export const TILE_LOOKS: Readonly<Record<string, { face: string; faceLow: string; back: string; backLine: string; edgeDark: string }>> = {
-  ivory: { face: '#FDF9F0', faceLow: '#EFE6D0', back: '#1F6A78', backLine: '#D6AC60', edgeDark: '#BCAA80' },
-  snow: { face: '#FFFFFF', faceLow: '#EDF1F7', back: '#5C7FB8', backLine: '#3E5E92', edgeDark: '#A9B6CC' },
-  mint: { face: '#F0FBF4', faceLow: '#D6F0E0', back: '#2E8F6A', backLine: '#1D6A4C', edgeDark: '#8CC4A8' },
-  rose: { face: '#FFF5F6', faceLow: '#FBDDE3', back: '#C04A70', backLine: '#8E2C4E', edgeDark: '#DDA0B0' },
-  night: { face: '#F1EEFA', faceLow: '#D9D2EE', back: '#2A2350', backLine: '#6A5CC0', edgeDark: '#8F84BC' },
-  gold: { face: '#FFF8E0', faceLow: '#F7E3A4', back: '#D9A02B', backLine: '#8E6210', edgeDark: '#CFA146' },
+export { CLOTHS, themeOf };
+export type { OkeyTheme, RackLook };
+
+/** Tile bodies. The faces stay light: all four inks must be read at a glance. `back` null = the colour of the theme. */
+export interface TileLook { face: string; faceMid: string; faceLow: string; back: readonly [string, string] | null; backLine: string; edgeDark: string }
+export const TILE_LOOKS: Readonly<Record<string, TileLook>> = {
+  ivory: { face: '#FFFFFF', faceMid: '#FBF7EC', faceLow: '#EFE7D4', back: null, backLine: '#D9B36C', edgeDark: '#C9B88F' },
+  snow: { face: '#FFFFFF', faceMid: '#F6F9FF', faceLow: '#DFE8F6', back: ['#8FB3E8', '#3E5E92'], backLine: '#E6EFFF', edgeDark: '#A9B6CC' },
+  mint: { face: '#F8FFFB', faceMid: '#E8F9EF', faceLow: '#CDEBD9', back: ['#3FAE84', '#1D6A4C'], backLine: '#CFF5E2', edgeDark: '#8CC4A8' },
+  rose: { face: '#FFFAFB', faceMid: '#FFEDF0', faceLow: '#F9D2DA', back: ['#DB6189', '#8E2C4E'], backLine: '#FFD6E2', edgeDark: '#DDA0B0' },
+  night: { face: '#F7F5FD', faceMid: '#E9E4F7', faceLow: '#D0C7EA', back: ['#3D3470', '#1B1638'], backLine: '#9C8FE0', edgeDark: '#8F84BC' },
+  gold: { face: '#FFFCEF', faceMid: '#FFF3CC', faceLow: '#F2DA90', back: ['#F0BE4A', '#9C6C12'], backLine: '#FFF0C0', edgeDark: '#CFA146' },
 };
-/** Colours of the rack: laid over the grain of its wood. */
-export const RACKS: Readonly<Record<string, { woodTop: string; woodMid: string; woodBottom: string; well: string }>> = {
-  oak: { woodTop: '#7A4420', woodMid: '#5A3016', woodBottom: '#3A1D0C', well: '#2A1407' },
-  cherry: { woodTop: '#B4503C', woodMid: '#93382A', woodBottom: '#6A231A', well: '#4A150E' },
-  ebony: { woodTop: '#5A4A42', woodMid: '#3E322C', woodBottom: '#261D19', well: '#17100D' },
-  turquoise: { woodTop: '#2FB0A8', woodMid: '#1C8A86', woodBottom: '#0F6060', well: '#0A4444' },
-  violet: { woodTop: '#8C5AD0', woodMid: '#6A3CAE', woodBottom: '#47237E', well: '#2E1458' },
-  gold: { woodTop: '#FFDF7A', woodMid: '#E8B62C', woodBottom: '#A87A14', well: '#7A560A' },
+const rack = (body: RackLook['body'], ring: string, well: RackLook['well'], lip: RackLook['lip']): RackLook => ({ body, ring, shine: 'rgba(255,255,255,0.4)', well, lip });
+/** Racks worn instead of the one that comes with the theme. */
+export const RACKS: Readonly<Record<string, RackLook>> = {
+  cherry: rack(['#E0485C', '#A92340', '#6B1027'], '#FFC2C8', ['#2C0610', '#54101F'], ['#FFE3E4', '#F08C98', '#A83A4A']),
+  ebony: rack(['#4A4C55', '#24262C', '#0C0D10'], '#B9BECB', ['#050506', '#1A1B20'], ['#FFFFFF', '#B9BECB', '#6B7080']),
+  turquoise: rack(['#5FE0D6', '#1FA39C', '#0B6460'], '#D8FFF9', ['#053532', '#0E5A55'], ['#F0FFFD', '#8EEBE2', '#2E9C94']),
+  violet: rack(['#C9A3FF', '#8A55DE', '#5427A0'], '#F0E2FF', ['#200A44', '#3E1A78'], ['#FFFFFF', '#D9C0FF', '#9468D8']),
+  gold: rack(['#FFF0B0', '#F0BE3A', '#A87A14'], '#FFF8DC', ['#4A3406', '#7A560A'], ['#FFFFFF', '#FFE48C', '#C79320']),
 };
-/** The cloth. `blue` is the table as it comes, a deep petrol; `b` is the colour of the cloth, `a` its dark edge, `tint` the lamp's light on the others, and what the store shows of them. */
-export const CLOTHS: Readonly<Record<string, { a: string; b: string; tint: string | null }>> = {
-  blue: { a: '#0A2E3C', b: '#17607A', tint: null },
-  green: { a: '#0C3A24', b: '#145C38', tint: '#1C7A4A' },
-  burgundy: { a: '#3E0C1C', b: '#661630', tint: '#8E2242' },
-  violet: { a: '#28124A', b: '#432074', tint: '#5E30A0' },
-  black: { a: '#15161B', b: '#24262E', tint: '#33363F' },
-  gold: { a: '#5A3E0A', b: '#8A6216', tint: '#B8861F' },
-};
-export type TileLook = (typeof TILE_LOOKS)[string];
-export type RackLook = (typeof RACKS)[string];

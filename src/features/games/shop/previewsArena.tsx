@@ -182,20 +182,40 @@ const jet: Draw = (v) => {
 };
 
 // ---- Okey -----------------------------------------------------------------------------------------------------------------------
-const okeyTile = (look: okey.TileLook, x: number, y: number, n: string, ink: string, back = false, turn = 0) => (
+const PAW = 'M2.5 11.2a2.5 3.2 0 1 0 5 0a2.5 3.2 0 1 0 -5 0zM7.1 6.6a2.6 3.4 0 1 0 5.2 0a2.6 3.4 0 1 0 -5.2 0zM12.3 6.6a2.6 3.4 0 1 0 5.2 0a2.6 3.4 0 1 0 -5.2 0zM16.9 11.2a2.5 3.2 0 1 0 5 0a2.5 3.2 0 1 0 -5 0zM12.2 11.5c-3.4 0-6.4 4-6.4 6.8 0 2.3 2 3 3.7 2.6 1.8-.4 3.6-.4 5.4 0 1.7.4 3.7-.3 3.7-2.6 0-2.8-3-6.8-6.4-6.8z';
+/** A tile as it stands on the table: a number and a paw, or its back (`back`: the two colours of the back). */
+const okeyTile = (look: okey.TileLook, x: number, y: number, n: string, ink: string, back: readonly [string, string] | null = null, turn = 0) => (
   <G transform={`translate(${x} ${y}) rotate(${turn})`}>
-    <Rect x={-14} y={-20} width={28} height={44} rx={5} fill={look.edgeDark} /><Rect x={-14} y={-22} width={28} height={43} rx={5} fill={back ? look.back : look.face} />
-    {back ? <><Rect x={-10} y={-18} width={20} height={35} rx={3} fill="none" stroke={look.backLine} strokeWidth={1.6} /><Path d="M0 -12L7 0L0 12L-7 0Z" fill="none" stroke={look.backLine} strokeWidth={1.8} /></> : <><Rect x={-14} y={8} width={28} height={13} rx={5} fill={look.faceLow} /><Path d={n} stroke={ink} strokeWidth={3.6} fill="none" strokeLinecap="round" strokeLinejoin="round" transform="translate(0 -9)" /><Circle cy={9} r={4} fill="none" stroke={ink} strokeWidth={2.2} /></>}
-    <Path d="M-10 -19H6" stroke={LIGHT} strokeWidth={1.6} strokeLinecap="round" opacity={0.8} />
+    <Rect x={-14} y={-20} width={28} height={42} rx={5} fill={look.edgeDark} /><Rect x={-14} y={-22} width={28} height={41} rx={5} fill={look.face} />
+    {back ? <><Rect x={-11.5} y={-19.5} width={23} height={36} rx={3.5} fill={back[1]} /><Rect x={-11.5} y={-19.5} width={23} height={18} rx={3.5} fill={back[0]} /><Rect x={-11.5} y={-19.5} width={23} height={36} rx={3.5} fill="none" stroke={look.backLine} strokeWidth={1.2} /><Path d={PAW} fill={look.backLine} transform="translate(-8 -10) scale(0.66)" /></>
+      : <><Rect x={-14} y={6} width={28} height={13} rx={5} fill={look.faceLow} /><Path d={n} stroke={ink} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" transform="translate(0 -8)" /><Path d={PAW} fill={ink} transform="translate(-5 4.5) scale(0.42)" /></>}
   </G>
 );
 const SEVEN = 'M-5 -7H5L-1 7';
 const THREE_ = 'M-4 -6C2 -10 7 -2 0 0C7 1 4 10 -4 6';
 const ONE = 'M-3 -4L1 -7V7';
-const rack = (r: okey.RackLook, tile: okey.TileLook) => <><Path d="M4 40H116V76C116 80 114 82 110 82H10C6 82 4 80 4 76Z" fill={r.woodBottom} />{[[-1, SEVEN, '#C62F2A'], [0, SEVEN, '#1B5FB4'], [1, SEVEN, '#202026']].map(([k, d, c]) => <G key={String(k)}>{okeyTile(tile, 60 + Number(k) * 31, 36, String(d), String(c))}</G>)}<Rect x={4} y={56} width={112} height={8} fill={r.well} /><Rect x={2} y={60} width={116} height={10} rx={3} fill={r.woodTop} /><Rect x={2} y={68} width={116} height={10} rx={3} fill={r.woodMid} /><Path d="M6 62H114" stroke={LIGHT} strokeWidth={1.4} opacity={0.5} /></>;
+/** The closed rack with its well and lip, tiles standing in it. */
+const rack = (r: okey.RackLook, tile: okey.TileLook) => (
+  <>
+    <Rect x={3} y={25} width={114} height={61} rx={13} fill={SHADE} opacity={0.35} /><Rect x={3} y={22} width={114} height={61} rx={13} fill={r.body[2]} /><Rect x={3} y={22} width={114} height={34} rx={13} fill={r.body[1]} /><Rect x={3} y={22} width={114} height={12} rx={8} fill={r.body[0]} /><Rect x={3} y={22} width={114} height={61} rx={13} fill="none" stroke={r.ring} strokeWidth={1.8} />
+    <Rect x={10} y={30} width={100} height={42} rx={5} fill={r.well[1]} /><Rect x={10} y={30} width={100} height={12} rx={5} fill={r.well[0]} />
+    {([[-1, SEVEN, '#CE2B26'], [0, THREE_, '#1A62BE'], [1, ONE, '#1E1E26']] as const).map(([k, d, c]) => <G key={k}>{okeyTile(tile, 60 + k * 31, 49, d, c)}</G>)}
+    <Rect x={9} y={71} width={102} height={6} rx={3} fill={r.lip[1]} /><Rect x={10} y={71} width={100} height={2.2} rx={1.1} fill={r.lip[0]} />
+  </>
+);
+/** A theme as a small table: the cloth to every edge, the field with two groups, the pile, the button to press and the rack. */
+const okeyTheme = (a: okey.OkeyTheme, tile: okey.TileLook) => (
+  <>
+    <Sky top={a.cloth[1]} low={a.cloth[2]} /><Ellipse cx={60} cy={28} rx={62} ry={38} fill={a.cloth[0]} opacity={0.5} /><Ellipse cx={60} cy={26} rx={38} ry={24} fill={a.cloth[0]} opacity={0.55} />
+    <Rect x={8} y={9} width={66} height={38} rx={4} fill={a.field} stroke={a.line} strokeWidth={1.4} /><Path d="M41 9V47" stroke={a.line} strokeWidth={1.2} /><Path d="M8 18.5H74M8 28H74M8 37.5H74" stroke={a.grid} strokeWidth={0.8} />
+    {([[12, 11, '#CE2B26'], [20, 11, '#CE2B26'], [28, 11, '#CE2B26'], [45, 20.5, '#1A62BE'], [53, 20.5, '#1A62BE'], [61, 20.5, '#1A62BE']] as const).map(([x, y, c]) => <G key={`${x}`}><Rect x={x} y={y} width={7} height={6.6} rx={1.2} fill={tile.face} /><Rect x={x + 2} y={y + 1.6} width={3} height={3.4} rx={0.8} fill={c} /></G>)}
+    <G transform="translate(89 28) scale(0.62)">{okeyTile(tile, 0, 0, '', SHADE, tile.back ?? a.back, -6)}</G>
+    <Rect x={100} y={10} width={14} height={9} rx={3} fill={a.button[0]} stroke={a.plateEdge} strokeWidth={0.8} /><Rect x={100} y={23} width={14} height={9} rx={3} fill={a.go[1]} /><Circle cx={107} cy={14.5} r={2.4} fill={a.icon.b} /><Rect x={100} y={36} width={14} height={9} rx={3} fill={a.button[1]} stroke={a.plateEdge} strokeWidth={0.8} />
+    <G transform="translate(15 44) scale(0.75 0.56)">{rack(a.rack, tile)}</G>
+  </>
+);
 
 const T0 = okey.TILE_LOOKS.ivory!;
-const CLOTH_TILE = okey.TILE_LOOKS.ivory!;
 export const ARENA_DRAWS: Readonly<Record<string, Draw>> = {
   hockey_table: rink, hockey_color: (v) => mallet('classic', hockey.PAINT[v] ?? hockey.PAINT.red!), hockey_mallet: (v) => mallet(v, hockey.PAINT.red!),
   headball_head: headgear, headball_shirt: shirt, headball_stadium: stadium,
@@ -206,7 +226,7 @@ export const ARENA_DRAWS: Readonly<Record<string, Draw>> = {
   racing_wheels: (v) => <G transform="translate(60 45)"><Circle r={41} fill="#14161C" /><Circle r={30} fill={lin(racing.WHEELS[v] ?? [0.4, 0.42, 0.46])} />{range(5).map((i) => <Path key={i} d="M-5 -6L-9 -29A30 30 0 0 1 9 -29L5 -6Z" fill="#14161C" opacity={0.88} transform={`rotate(${i * 72 + 36})`} />)}<Circle r={30} fill="none" stroke={LIGHT} strokeWidth={1.6} opacity={0.6} /><Circle r={7} fill={lin(racing.WHEELS[v] ?? [0.4, 0.42, 0.46])} stroke="#14161C" strokeWidth={2} /><Path d="M-24 -18A30 30 0 0 1 -4 -29" stroke={LIGHT} strokeWidth={3.4} strokeLinecap="round" fill="none" opacity={0.7} /></G>,
   racing_livery: livery, racing_neon: (v) => <><Sky top="#0A0E1C" low="#1C2236" />{car('#2A3040', null, null, racing.NEONS[v] ? lin(racing.NEONS[v]!) : null)}</>,
   subway_suit: (v) => rider(subway.SUITS[v] ?? subway.SUITS.lark!, subway.JETS.aqua!), subway_jet: jet,
-  okey_tile: (v) => { const l = okey.TILE_LOOKS[v] ?? T0; return <><Shadow y={78} w={48} /><G transform="translate(0 4) scale(1 1)">{okeyTile(l, 32, 42, SEVEN, '#C62F2A', false, -8)}{okeyTile(l, 62, 38, THREE_, '#1B5FB4')}{okeyTile(l, 93, 43, ONE, '#202026', true, 8)}</G></>; },
-  okey_rack: (v) => rack(okey.RACKS[v] ?? okey.RACKS.oak!, T0),
-  okey_cloth: (v) => { const c = okey.CLOTHS[v] ?? okey.CLOTHS.blue!; return <><Sky top={c.tint ?? c.b} low={c.a} /><Gloss power={0.22} /><Path d="M60 6L114 45L60 84L6 45Z" fill="none" stroke={LIGHT} strokeWidth={1} opacity={0.22} />{okeyTile(CLOTH_TILE, 60, 45, THREE_, '#C62F2A')}<G transform="translate(18 16) scale(0.62)">{okeyTile(CLOTH_TILE, 0, 12, '', SHADE, true, -20)}</G><G transform="translate(102 62) scale(0.62)">{okeyTile(CLOTH_TILE, 0, 0, '', SHADE, true, 24)}</G></>; },
+  okey_tile: (v) => { const l = okey.TILE_LOOKS[v] ?? T0; return <><Shadow y={78} w={48} /><G transform="translate(0 4)">{okeyTile(l, 32, 42, SEVEN, '#CE2B26', null, -8)}{okeyTile(l, 62, 38, THREE_, '#1A62BE')}{okeyTile(l, 93, 43, ONE, SHADE, l.back ?? okey.themeOf(undefined).back, 8)}</G></>; },
+  okey_rack: (v) => rack(okey.RACKS[v] ?? okey.themeOf(undefined).rack, T0),
+  okey_cloth: (v) => okeyTheme(okey.themeOf(v), T0),
 };

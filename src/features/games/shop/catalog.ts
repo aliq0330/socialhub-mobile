@@ -391,9 +391,10 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
   },
   okey: {
     slots: [
-      { slot: 'tile', icon: 'grid', items: { snow: 'rare', mint: 'rare', rose: 'rare', night: 'epic', gold: 'legendary' } },
+      // `cloth` is a whole table theme (games/okey/themes.ts); the purple one of Catpa is everybody's
+      { slot: 'cloth', icon: 'palette', items: { green: 'common', turquoise: 'rare', burgundy: 'rare', violet: 'rare', midnight: 'epic', emerald: 'epic', black: 'epic', gold: 'legendary' } },
       { slot: 'rack', icon: 'cube-outline', items: { cherry: 'common', ebony: 'rare', turquoise: 'rare', violet: 'epic', gold: 'legendary' } },
-      { slot: 'cloth', icon: 'palette', items: { green: 'common', burgundy: 'rare', violet: 'rare', black: 'epic', gold: 'legendary' } },
+      { slot: 'tile', icon: 'grid', items: { snow: 'rare', mint: 'rare', rose: 'rare', night: 'epic', gold: 'legendary' } },
     ],
     set: ['tile_gold', 'rack_gold', 'cloth_black'],
     earned: { cloth_gold: 'set' },

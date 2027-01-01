@@ -20,9 +20,7 @@ export interface TableLayout {
   mode: Mode;
   width: number;
   height: number;
-  /** The cloth inside its wooden frame: it runs on under the rack. */
-  cloth: Rect;
-  /** My rack with its caps; the wood goes on below it to the edge of the screen. */
+  /** My rack: closed below too, it never touches the edge of the screen. */
   rack: Rect;
   metrics: TileMetrics;
   /** Classic: the round pictures. In 101 the picture stands in the name bar (`names`); `x`, `y` is its middle. */
@@ -61,6 +59,8 @@ export interface TableLayout {
 
 export interface LayoutOptions { mode?: Mode; assisted?: boolean; watching?: boolean; /** 101: it is my turn. */ turn?: boolean }
 
+/** Cloth between the rack and the edge of the screen on a phone without a home indicator. */
+const AIR = 7;
 const R = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 /** Half points are sharp on every phone (2 or 3 pixels a point). */
@@ -80,14 +80,14 @@ export function tableLayout(width: number, height: number, insets: Insets, optio
   const right = width - insets.right - 5;
   const usable = right - left;
   const top = insets.top;
-  const bottom = height - insets.bottom;
+  const bottom = height - Math.max(insets.bottom, AIR);
   const tall = bottom - top;
 
   // ---- the rack and the buttons beside it ----
   const sortW = clamp(usable * 0.085, 54, 104);
   const sideL = !watching && assisted ? sortW + 6 : 0;
   const sideR = watching ? 0 : sortW + 6;
-  const metrics = rackMetrics(usable - sideL - sideR, tall * 0.365);
+  const metrics = rackMetrics(usable - sideL - sideR, tall * 0.375);
   const rack = R(half(left + sideL + (usable - sideL - sideR - metrics.rackW) / 2), half(bottom - metrics.rackH), metrics.rackW, metrics.rackH);
   const btnH = half((metrics.rackH - 10) / 2);
   const col = (x: number, w: number): [Rect, Rect] => [R(half(x), rack.y + 3, half(w), btnH), R(half(x), rack.y + 7 + btnH, half(w), btnH)];
@@ -100,7 +100,6 @@ export function tableLayout(width: number, height: number, insets: Insets, optio
   const s = clamp(Math.min(zone / f, usable / 860), 0.72, 1.55);
   const y = (v: number): number => at(v, f);
   const cx = (left + right) / 2;
-  const cloth = R(14, Math.max(8, top + 6), width - 28, height);
   const btn = clamp(40 * s, 34, 48);
   const tw = 41 * s;
   const th = 57 * s;
@@ -128,7 +127,7 @@ export function tableLayout(width: number, height: number, insets: Insets, optio
   const labelH = 14;
   const barY = Math.max(top + 6, y(10));
   return {
-    mode, width, height, cloth, rack, metrics, people, discard,
+    mode, width, height, rack, metrics, people, discard,
     drop: R(discard[0].x - 7, discard[0].y - 7, discard[0].w + 14, discard[0].h + 14),
     indicator, pile,
     indicatorLabel: R(half(cx + 40 * s - 42), half(indicator.y + ph + 9 * s), 84, labelH),
@@ -154,19 +153,19 @@ export function tableLayout(width: number, height: number, insets: Insets, optio
 function layout101(width: number, height: number, insets: Insets, options: LayoutOptions): TableLayout {
   const { assisted = true, watching = false, turn: asked = false } = options;
   const turn = asked && !watching;
-  // clear of the brass line around the cloth on a phone without a notch
+  // some cloth beside everything on a phone without a notch
   const left = Math.max(insets.left + 5, 14);
   const right = width - Math.max(insets.right + 5, 14);
   const usable = right - left;
   const top = insets.top;
-  const bottom = height - insets.bottom;
+  const bottom = height - Math.max(insets.bottom, AIR);
   const tall = bottom - top;
   const k = clamp(usable / 740, 0.84, 1.6);
 
   // ---- the rack between its two buttons ----
   const keyW = half(44 * k);
   const side = watching || assisted ? keyW + 5 : 0;
-  const metrics = rackMetrics(usable - side * 2, tall * 0.305);
+  const metrics = rackMetrics(usable - side * 2, tall * 0.308);
   const rack = R(half(left + (usable - metrics.rackW) / 2), half(bottom - metrics.rackH), metrics.rackW, metrics.rackH);
   const key = (x: number): Rect => R(half(x), rack.y + 2, keyW, metrics.rackH - 6);
   const sort: [Rect, Rect] | null = !watching && assisted ? [key(left), key(right - keyW)] : null;
@@ -247,7 +246,6 @@ function layout101(width: number, height: number, insets: Insets, options: Layou
   })) as Record<Rel, Person>;
   return {
     mode: 'e101', width, height, rack, metrics, people, names, chips, turn, discard, indicator, pile, grid, sum, sort, actions,
-    cloth: R(8, 4, width - 16, height),
     drop: R(discard[0].x - 3, discard[0].y - 3, tw + 6, th + 7),
     indicatorLabel: null, pileLabel: null,
     menu: top3(0), chat: top3(1), scores: top3(2),

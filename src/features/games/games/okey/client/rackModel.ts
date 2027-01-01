@@ -1,5 +1,5 @@
 import type { Rack } from '../engine/assist.ts';
-import { RACK_COLS, RACK_SLOTS } from '../engine/assist.ts';
+import { RACK_COLS, RACK_SLOTS, rackOf } from '../engine/assist.ts';
 import { endKey, growMeld, isIslek } from '../engine/e101.ts';
 import { meldPoints, readMeld, readPair, swapOkey } from '../engine/melds.ts';
 import type { TableMeld } from '../engine/melds.ts';
@@ -32,6 +32,27 @@ export function slotAt(x: number, y: number, cellW: number, cellH: number, padX 
   return row * RACK_COLS + col;
 }
 
+/** The empty place nearest to a point inside the rack (from its corner), or -1 when it is full. */
+export function nearestEmpty(rack: Rack, m: TileMetrics, x: number, y: number): number {
+  let best = -1;
+  let near = Infinity;
+  for (let i = 0; i < RACK_SLOTS; i++) {
+    if (rack[i] !== null && rack[i] !== undefined) continue;
+    const p = slotSpot(m, i);
+    const d = Math.hypot(p.x + m.tileW / 2 - x, p.y + m.tileH / 2 - y);
+    if (d < near) { near = d; best = i; }
+  }
+  return best;
+}
+
+/** My rack for the tiles I hold now: everything stays where it was, and a tile just drawn goes to the place I dragged it to (`wish`) if that is still empty. */
+export function rackWith(hand: readonly TileId[], previous: Rack | null, wish: number | null): Rack {
+  const rack = rackOf(hand, previous);
+  if (wish === null || !previous || rack[wish] !== null) return rack;
+  const fresh = hand.filter((id) => !previous.includes(id));
+  return fresh.length === 1 ? moveTile(rack, rack.indexOf(fresh[0] as TileId), wish) : rack;
+}
+
 export type SortKey = 'color' | 'number';
 
 /** Sorts the tiles in place of their positions: by colour then number, or by number then colour; wildcards go to the far end. */
@@ -49,7 +70,7 @@ export function sortRack(rack: Rack, okey: Okey, by: SortKey): Rack {
   return out;
 }
 
-/** Sizes of the flat rack: two shelves of 15 places in dark wood, a brass lip under each, brass caps at both ends. */
+/** Sizes of the rack: a closed body (`cap` wide at both ends, `top` above and below), in it two wells of 15 places with a lip under each. */
 export interface TileMetrics {
   tileW: number;
   tileH: number;
@@ -60,22 +81,24 @@ export interface TileMetrics {
   x0: number;
   y0: number;
   cap: number;
+  top: number;
   lip: number;
   rackW: number;
   rackH: number;
 }
 export const RACK_ROWS = RACK_SLOTS / RACK_COLS;
 /** Height of a tile for one of width; the tiles of a real set. */
-export const TILE_SHAPE = 1.32;
+export const TILE_SHAPE = 1.28;
 
 /** The largest rack that fits a room of this width and height. */
 export function rackMetrics(roomW: number, roomH: number): TileMetrics {
-  const cap = Math.round(Math.max(7, Math.min(13, roomW / 55)));
-  const lip = Math.round(Math.max(4, Math.min(8, roomH / 18)));
-  const airTop = 4;
-  const airLow = 2;
+  const cap = Math.round(Math.max(7, Math.min(14, roomW / 50)));
+  const lip = Math.round(Math.max(3, Math.min(7, roomH / 24)));
+  const top = 5;
+  const airTop = 3;
+  const airLow = 3;
   const air = airTop + airLow + lip;
-  const byHeight = Math.floor((roomH - air * RACK_ROWS) / RACK_ROWS / TILE_SHAPE);
+  const byHeight = Math.floor((roomH - top * 2 - air * RACK_ROWS) / RACK_ROWS / TILE_SHAPE);
   const inner = roomW - cap * 2 - 4;
   const gapOf = (w: number): number => Math.max(2, Math.round(w * 0.09));
   let tileW = Math.max(16, Math.min(58, byHeight, Math.floor(inner / RACK_COLS)));
@@ -84,7 +107,7 @@ export function rackMetrics(roomW: number, roomH: number): TileMetrics {
   const stepX = Math.floor(Math.min(inner / RACK_COLS, tileW * 1.22) * 2) / 2;
   const tileH = Math.round(tileW * TILE_SHAPE);
   const stepY = tileH + air;
-  return { tileW, tileH, stepX, stepY, cap, lip, rackW: Math.ceil(stepX * RACK_COLS + cap * 2 + 4), rackH: stepY * RACK_ROWS, x0: cap + 2 + (stepX - tileW) / 2, y0: airTop };
+  return { tileW, tileH, stepX, stepY, cap, top, lip, rackW: Math.ceil(stepX * RACK_COLS + cap * 2 + 4), rackH: stepY * RACK_ROWS + top * 2, x0: cap + 2 + (stepX - tileW) / 2, y0: top + airTop };
 }
 
 /** Upper left corner of a place inside the rack. */

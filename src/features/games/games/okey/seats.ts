@@ -14,5 +14,6 @@ export function tableSeats(v: View, away: readonly string[], who: (id: string) =
 
 /** What people say at an okey table with one tap. */
 export const sentence = (t: ReturnType<typeof useT>): string[] => [
-  t('okey.emote.clap'), t('okey.emote.laugh'), t('okey.emote.wow'), t('okey.emote.sad'), t('okey.emote.angry'), t('okey.emote.thumb'), t('okey.emote.fire'), t('okey.emote.gg'),
+  t('okey.say.hello'), t('okey.say.luck'), t('okey.say.well'), t('okey.say.tea'), t('okey.say.rack'), t('okey.say.needed'),
+  t('okey.say.okey'), t('okey.say.lucky'), t('okey.say.congrats'), t('okey.say.thanks'), t('okey.say.haha'), t('okey.say.game'),
 ];
