@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useT } from '@/core/i18n';
 import { ReportSheet } from '@/features/moderation';
-import { useRoomChat } from '../../hooks/gameQueries';
+import { useMatchChat } from '../../kit/talk/useMatchChat';
 import { TurnHint } from '../../kit/TurnHint';
 import { useMatchKit } from '../../kit/useMatchKit';
 import { useTicking } from '../../kit/useTicking';
 import { useOpenPerson } from '../../kit/talk/desk';
 import { useTurned } from '../../kit/orientation';
 import { personName } from '../../labels';
-import { gamesService, newActionId } from '../../services';
+import { newActionId } from '../../services';
 import type { GameViewProps } from '../types';
 
 import { heardBetween } from './client/heard.ts';
@@ -33,9 +33,9 @@ export function OkeyView({ snapshot, session, me, playing, offset, act, onLeave,
   const { audio, feel } = kit;
   const v = session.view as unknown as Match;
   const watching = v.seat === null || !playing;
-  // a practice match is played on this phone: nobody reads along and nobody can be reported
-  const online = session.id !== 'local';
-  const chat = useRoomChat(snapshot.room.id, online, false);
+  // the store's fitting room has nobody to write to; against the computer the chat stays on the phone and nobody can be reported
+  const chat = useMatchChat(snapshot.room.id, !fitting, false);
+  const online = !chat.local && !fitting;
   const { rack, setRack, wish, assist, result } = useRack(session.id, v.table);
   const [refused, setRefused] = useState<{ code: string; seq: number } | null>(null);
 
@@ -115,37 +115,32 @@ export function OkeyView({ snapshot, session, me, playing, offset, act, onLeave,
   }, [last, told]);
 
   // ---- talk at the table ----
-  const [own, setOwn] = useState<{ id: string; body: string; at: number }[]>([]);
   const [report, setReport] = useState<string | null>(null);
   const person = useOpenPerson();
-  const { refetch, data: written } = chat;
-  const roomId = snapshot.room.id;
+  const { lines: written, say: write, local } = chat;
+  const writer = useRef(write);
+  useEffect(() => { writer.current = write; }, [write]);
   const writing = useRef<{ body: string; id: string } | null>(null);
   const say = useCallback(async (body: string): Promise<string | null> => {
-    if (!online) { setOwn((x) => [...x, { id: newActionId(), body, at: Date.now() }].slice(-50)); return null; }
     // pressing send again after a lost answer never posts a line twice
     if (writing.current?.body !== body) writing.current = { body, id: newActionId() };
-    const r = await gamesService.say(roomId, body, writing.current.id);
-    if (!r.ok) return r.error.message;
+    const no = await writer.current(body, writing.current.id);
+    if (no) return no.message;
     writing.current = null;
-    void refetch();
     return null;
-  }, [online, roomId, refetch]);
-  const lines = useMemo<TalkLine[]>(() => {
-    const mine = { mine: true, name: t('games.results.you'), userId: null, avatar: null };
-    return online
-      ? (written ?? []).map((m) => (m.mine ? { ...mine, id: String(m.id), body: m.body } : { id: String(m.id), mine: false, name: personName(m.user), userId: m.userId, avatar: m.user?.avatarUrl ?? null, body: m.body }))
-      : own.map((m) => ({ ...mine, id: m.id, body: m.body }));
-  }, [online, written, own, t]);
+  }, []);
+  const lines = useMemo<TalkLine[]>(() => (written ?? []).map((m) => (m.mine
+    ? { id: String(m.id), mine: true, name: t('games.results.you'), userId: null, avatar: null, body: m.body }
+    : { id: String(m.id), mine: false, name: personName(m.user), userId: m.userId, avatar: m.user?.avatarUrl ?? null, body: m.body })), [written, t]);
   const talk: Talk = {
-    lines, say, phrases: sentence(t),
+    lines, say, phrases: sentence(t), note: local ? t('games.talk.onlyHere') : null, error: chat.error,
     onPerson: online && person ? (line) => person(written?.find((m) => m.userId === line.userId)?.user ?? line.userId) : null,
     onReport: online ? (line) => setReport(line.userId) : null,
   };
-  const said = useMemo(() => (online ? (written ?? []).slice(-12).flatMap((m) => {
+  const said = useMemo(() => (written ?? []).slice(-12).flatMap((m) => {
     const seat = v.seats.indexOf(m.userId);
-    return seat < 0 ? [] : [{ seat: seat as 0 | 1 | 2 | 3, text: m.body, at: Date.parse(m.createdAt) + offset }];
-  }) : own.slice(-3).map((m) => ({ seat: v.table.seat, text: m.body, at: m.at }))), [online, written, own, v.seats, v.table.seat, offset]);
+    return seat < 0 ? [] : [{ seat: seat as 0 | 1 | 2 | 3, text: m.body, at: Date.parse(m.createdAt) + (local ? 0 : offset) }];
+  }), [written, local, v.seats, offset]);
 
   // A computer has no clock of its own: it is shown a full turn from the moment its turn began on this phone. Nobody has one where I have none (practice without a clock).
   const endsAt = session.deadline !== null && v.turnEndsAt !== null ? v.turnEndsAt + offset : 0;
@@ -156,7 +151,7 @@ export function OkeyView({ snapshot, session, me, playing, offset, act, onLeave,
   const cpuTurn = v.table.status === 'playing' && !myTurn && endsAt === 0 && !none && (seats[v.table.turn]?.computer ?? false);
 
   const state: TableState = {
-    view: v.table, watching, seats, code: online ? snapshot.room.code : null, rack,
+    view: v.table, watching, seats, code: snapshot.room.code || null, rack,
     turnEndsAt: cpuTurn ? began.at + TURN_MS : endsAt,
     events, openings: v.openings ?? [], eventSeq: last, connected: connection !== 'reconnecting' && connection !== 'closed', said, assist: result,
   };

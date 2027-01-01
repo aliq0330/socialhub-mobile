@@ -53,7 +53,7 @@ The stitched flower of the classic cloth is `assets/okey/ornament.png` (`python3
 ## 4b. Menu and chat
 - The three dots hold two things: game settings and leave the table. The score card has its own button (on my turn in 101: the plate with the hand).
 - **The chat is a panel at the right**, the table stays visible: three tabs at the far right (stickers, ready words, the conversation), close above them, text field and send always below. What somebody says stands **beside their
-  name** for a moment, a sticker as a picture. Against computers it works too (only on one's own table; there is nobody to report there). Stickers are those of the chat module (`chat/public`).
+  name** for a moment, a sticker as a picture. Against computers what one writes stays on the phone and the panel says so (`useMatchChat`, `docs/MATCH-TALK.md` §3a); there is nobody to report. Stickers are those of the chat module (`chat/public`).
 
 ## 5. A tile under the finger
 **A tile that is let go moves from the finger straight to where it belongs** (`components/useCarry.ts`): its place on the rack, or the place for thrown tiles, where it waits for the server's answer

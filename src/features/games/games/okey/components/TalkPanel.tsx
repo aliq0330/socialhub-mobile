@@ -23,6 +23,10 @@ export interface Talk {
   /** A name was tapped; a line was held. Null where there is nobody (practice). */
   onPerson: ((line: TalkLine) => void) | null;
   onReport: ((line: TalkLine) => void) | null;
+  /** Who reads it, when that is not plain: against the computer nobody does. */
+  note: string | null;
+  /** Why the lines could not be read. */
+  error: string | null;
   /** One-tap sentences. */
   phrases: readonly string[];
 }
@@ -95,7 +99,8 @@ export function TalkPanel({ width, talk, onClose }: { width: number; talk: Talk;
               })}
             </ScrollView>
           )}
-          {error ? <Text variant="caption" accessibilityLiveRegion="polite" style={{ color: a.danger }}>{error}</Text> : null}
+          {tab === 'lines' && talk.note ? <Text variant="caption" style={{ color: a.dim }}>{talk.note}</Text> : null}
+          {error ?? talk.error ? <Text variant="caption" accessibilityLiveRegion="polite" style={{ color: a.danger }}>{error ?? talk.error}</Text> : null}
           <View style={styles.composer}>
             <TextInput value={draft} onChangeText={setDraft} maxLength={MOST} placeholder={t('games.chat.field')} placeholderTextColor={a.dim} accessibilityLabel={t('games.chat.field')} returnKeyType="send" submitBehavior="submit"
               onSubmitEditing={() => void send(draft, true)} selectionColor={a.accent} style={styles.input} />

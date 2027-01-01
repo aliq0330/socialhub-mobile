@@ -2878,24 +2878,40 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Görülen, düzeltilmeyen (eski hata):** salonu olmayan oyunlarda (Okey, Batak, Ludo...) hızlı eşleşme 4 kişi toplanmadan oda açmıyor: `_game_try_match` içinde `least(null, 4)` 4 veriyor, niyet 2 idi (`20270316000000_quick_halls.sql`). **Sahibin kararı (2027-01-01): "Hayır 4 kişi ile açılsın yine sorun yok", olduğu gibi kalır.**
 - **DOĞRULANMADI:** telefon, gerçek kişilerle masa, canlı veritabanı.
 
-## 10ja. Okey'in yeni yüzü: temalar, sohbet paneli, her yöne sürükleme, efektler (2027-01-01, dal `claude/tender-lovelace-fu7614`, sahibin onayı: "Tamam buraya kadar hepsi çok güzel uygulamaya geçir hepsini mağazalarıda tekrat düzenle", "Bitirince merge et"; son düzeltmesi: "en dışta çizgi yok")
+## 10ja. Botlarla oynarken yazılı sohbet (2027-01-01, dal `claude/upbeat-maxwell-z0w07z`, sahibin isteği: "botlu oyunada ekle gözüksün yazılı sohbet sisteme islenmesin tabi ama", birleştirme onayı: "Merge et bitince")
+**Durum: MERGED (PR #295, `05157364`)** — `CODE_COMPLETE`, `WEB_TESTED` (yerel); **`DEVICE_TESTED` değil**. Ayrıntı: `docs/MATCH-TALK.md` §3a.
+- **Ne yapıldı:** bilgisayara karşı maçlarda da sohbet düğmesi, oyunun üstünde iki satır ve sohbet penceresi var. Yazılan yalnız telefonun belleğinde durur: gönderilmez, kaydedilmez, ekrandan çıkınca silinir; pencere bunu söyler (on bir dilde). Botlar cevap yazmaz.
+- **Kendi sohbeti olanlar:** Okey, Vampir Köylü, Gemideki Hain. Tek başına Racing'de yalnız bilgisayar rakip varken. Tek başına Rüzgâr Kuryeleri'nde rakip olmadığı için yok.
+- **Giderilen eski hata:** botlu Okey'de sohbet düğmesi vardı ama sunucuda olmayan bir odaya yazmaya çalışıyordu.
+- **Nasıl:** oyunların bütün sohbetleri `kit/talk/useMatchChat.ts` üzerinden; botlu maçta `kit/talk/local.ts`. Migration yok.
+- **Test:** `tsc` temiz; `npm test` (dört parça) 4011 geçti, 0 kaldı; `i18n:check` 94 geçti; ESLint (değişen dosyalar) 0 hata.
+- **Ekranda denendi (web derlemesi, telefon boyu):** Batak (Türkçe, Arapça), Okey, Vampir Köylü, Yakan Top, Gemideki Hain'in toplantısı, Racing dik ve yan. Yazılan metin hiçbir istekte ve tarayıcının kayıtlarında (localStorage) görülmedi.
+- **DOĞRULANMADI:** gerçek telefon ve klavyesi; öbür oyunların her biri ayrı ayrı (aynı ortak parçayı kullanıyorlar).
+
+## 10jb. Okey'in yeni yüzü: temalar, sohbet paneli, her yöne sürükleme, efektler (2027-01-01, dal `claude/tender-lovelace-fu7614`, sahibin onayı: "Tamam buraya kadar hepsi çok güzel uygulamaya geçir hepsini mağazalarıda tekrat düzenle", "Bitirince merge et"; son düzeltmesi: "en dışta çizgi yok")
 **Durum: REVIEW** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, `WEB_TESTED` (yerel, bilgisayar); **`DEVICE_TESTED` değil**. Anlatım: `docs/OKEY-TABLE.md` §4 - 5a.
 - **Tema:** varsayılan ve ücretsiz "Catpa moru"; kahverengi yok. Tema masayı, ıstakayı, düğmeleri, ikonları, skor kartını, menüyü, sohbeti, ayarları, taşların arkasını ve efektleri birlikte boyar. Renk köşelere kadar gider, en dışta çizgi yok.
 - **Mağaza:** "Masa temaları" ilk rafta; yeni: Turkuaz 240, Gece Mavisi 520, Zümrüt 520 (`20270328000000_okey_themes.sql`). Eski çuhalar tam temaya dönüştü, **kimseden satın aldığı alınmadı** (denetleniyor). Bütün Okey resimleri, oyunun kapağı ve kart rengi yenilendi.
 - **Masa:** yeni patili taşlar, altı kapalı ıstaka, kendi ikonlarımız, menüde iki satır, botlarda da süre (isimliğin çerçevesinde), okey temsil ettiği yere dizilir.
-- **Sohbet paneli** sağda (çıkartma, hazır söz, yazışma); söylenen, söyleyenin yanında görünür; bilgisayara karşı da çalışır.
+- **Sohbet paneli** sağda (çıkartma, hazır söz, yazışma); söylenen, söyleyenin yanında görünür; bilgisayara karşı yazılan telefonda kalır (#295'in ortak parçası `useMatchChat`).
 - **Sürükleme:** desteden ve soldan ıstakaya; sağ sütuna bırakınca atar, soldan alınanı sol sütuna bırakınca geri verir; işlek yerde geniş tolerans; boş çuhaya bırakılan taş artık atılmaz, yerine döner.
 - **Efektler:** parmak izi, hazır perlerde hafif alev (yalnız yardımlı), cezalı atışta yanan taş, açılışta uçan perler ve "Açtın!", ters duran okey. Ayarlar > Görüntü'den kapanır.
 - **Bulunup düzeltilen:** web'de ikonlar düğme zemininin altında kalıyordu; Arapçada izin bekleyen parçaları sayfayı genişletiyordu.
-- **Test:** `tsc` temiz; `npm test` (dört parça) 4055 geçti, 0 kaldı; `i18n:check` 94 geçti; ESLint 0 hata; yerel Postgres: `okey_rules` 11, `okey_rooms` 44, `game_stores` 213, `store_offers` 51 geçti.
+- **Test:** `tsc` temiz; `npm test` (dört parça) 4058 geçti, 0 kaldı; `i18n:check` 94 geçti; ESLint 0 hata; yerel Postgres: `okey_rules` 11, `okey_rooms` 44, `game_stores` 213, `store_offers` 51 geçti.
 - **Bilinenler:** botların süresi yalnız görüntüdür (telefonda sayılır), kuralları etkilemez.
 - **DOĞRULANMADI:** telefon (efektlerin akıcılığı dahil), gerçek kişilerle masa ve sohbet, canlı veritabanı.
 
 ## 11. Son güncelleme
-- **Tarih:** 2027-01-01 (yüz seksen beşinci kayıt)
-- **Görev:** Okey'in yeni yüzü (bölüm 10ja); PR #294 birleştirildi.
+- **Tarih:** 2027-01-01 (yüz seksen altıncı kayıt)
+- **Görev:** Okey'in yeni yüzü (bölüm 10jb); PR #294 ve #295 birleştirildi.
 - **Önemli dosyalar:** `src/features/games/games/okey/{themes.ts,client/{zones,heard,opening}.ts,components/{TableView,TalkPanel,Effects,Trail,OkeyIcon}.tsx}`, `src/features/games/shop/{catalog.ts,previewsArena.tsx}`, `supabase/migrations/20270328000000_okey_themes.sql`, `docs/OKEY-TABLE.md`
 - **Son durum:** PR açıldı; sahibin sözü: "Bitirince merge et".
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2027-01-01 (yüz seksen beşinci kayıt)
+- **Görev:** Botlarla oynarken yazılı sohbet (bölüm 10ja).
+- **Önemli dosyalar:** `src/features/games/kit/talk/{local,useMatchChat}.ts`, `kit/talk/{MatchDesk,MatchChat}.tsx`, `components/RoomChat.tsx`, `solo/PracticeScreen.tsx`, `games/racing/screens/RacingScreen.tsx`, `docs/MATCH-TALK.md`
+- **Son durum:** PR açıldı; sahip birleştirmeyi onayladı.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz seksen dördüncü kayıt)

@@ -8,6 +8,7 @@ import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { Button, Icon, Sheet, Text } from '@/shared/components';
 
 import { RoomChat } from '../../components/RoomChat';
+import { useLocalTalk } from '../../kit/talk/useMatchChat';
 import { StageNotice } from '../../components/StageNotice';
 import { MatchTop } from '../../kit/MatchTop';
 import { Pop } from '../../kit/Pop';
@@ -184,7 +185,8 @@ export function VampireView({ snapshot, session, me, playing, offset, act, pendi
   const text = news ? (news.kind === 'dawn' ? (news.target ? t('arcade.vampire.bitten', { name: name(news.target) }) : t('arcade.vampire.quietNight')) : news.target ? t('arcade.vampire.votedOut', { name: name(news.target) }) : t('arcade.vampire.tie')) : '';
   const roles = (Object.entries(v.counts) as [Role, number][]).filter(([, c]) => c > 0);
   const online = session.id !== 'local';
-  const maySpeak = online && playing && v.phase !== 'night' && v.phase !== 'deal' && (alive || over);
+  const talks = useLocalTalk() !== null || online;
+  const maySpeak = talks && playing && v.phase !== 'night' && v.phase !== 'deal' && (alive || over);
   const wantsButton = v.phase === 'night' || v.phase === 'vote' || v.phase === 'shot';
   const verb = v.phase === 'night' ? t(`arcade.vampire.do_${v.role ?? 'villager'}`) : v.phase === 'vote' ? t('arcade.vampire.vote') : t('arcade.vampire.shoot');
 

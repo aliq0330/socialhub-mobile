@@ -1564,6 +1564,7 @@ export default {
     watchers: 'ESPECTADORES',
     readTeam: 'Só seu time lê isto',
     readAll: 'Todos na sala leem isto',
+    onlyHere: 'Só você vê; não fica salvo em lugar nenhum',
     readSome: 'Só leem isto: {{who}}',
     noSilent: 'Agora não dá para falar.',
     noDescribing: 'Você não pode escrever enquanto descreve a palavra.',

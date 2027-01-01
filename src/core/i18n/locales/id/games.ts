@@ -1564,6 +1564,7 @@ export default {
     watchers: 'PENONTON',
     readTeam: 'Hanya timmu yang membaca ini',
     readAll: 'Semua di ruangan membaca ini',
+    onlyHere: 'Hanya kamu yang melihat ini; tidak disimpan di mana pun',
     readSome: 'Hanya dibaca: {{who}}',
     noSilent: 'Tidak bisa bicara sekarang.',
     noDescribing: 'Kamu tidak bisa menulis saat menjelaskan kata.',

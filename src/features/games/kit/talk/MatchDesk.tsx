@@ -16,13 +16,15 @@ import { DeskContext, createDeskStore, type Desk } from './desk';
 import { GiftBanners } from './GiftBanners';
 import { MatchChat } from './MatchChat';
 import { PersonCard } from './PersonCard';
+import type { LocalTalk } from './local';
 import type { FeedPlaces } from './place';
+import { LocalTalkContext } from './useMatchChat';
 
 /**
  * What every match has besides the game itself (docs/MATCH-TALK.md): the scoreboard, the written chat and the card of a person with gifts. It lies around the
  * game's screens as a plain layer, never as a window of its own (a second window turns a phone upright again).
  */
-export function MatchDesk({ gameId, roomId, me, session, people, scores, chat, feed, playing, gift, children }: {
+export function MatchDesk({ gameId, roomId, me, session, people, scores, chat, local, feed, playing, gift, children }: {
   gameId: string;
   /** The room on the server; null in a match against the computer. */
   roomId: string | null;
@@ -32,6 +34,8 @@ export function MatchDesk({ gameId, roomId, me, session, people, scores, chat, f
   scores?: ScoreSource;
   /** The desk's own chat is shown (not in a game that has one of its own, nor in the lobby). */
   chat: boolean;
+  /** Against the computer: the chat that stays on this phone, and who writes in it. */
+  local?: { talk: LocalTalk; me: Person };
   feed?: FeedPlaces;
   playing: boolean;
   gift?: RefObject<((g: RoomGift) => void) | null>;
@@ -46,7 +50,7 @@ export function MatchDesk({ gameId, roomId, me, session, people, scores, chat, f
 
   const online = roomId !== null;
   const hasScores = playing && scores !== undefined;
-  const hasChat = online && playing && chat;
+  const hasChat = (online || local !== undefined) && playing && chat;
   const desk = useMemo<Desk>(() => ({
     store, live, scores: hasScores, chat: hasChat,
     person: (who) => {
@@ -61,16 +65,18 @@ export function MatchDesk({ gameId, roomId, me, session, people, scores, chat, f
   useEffect(() => { store.setState({ score: false, chat: false }); }, [store, playing, session?.id]);
 
   return (
+    <LocalTalkContext.Provider value={local ?? null}>
     <DeskContext.Provider value={desk}>
       {children}
       <GameLookProvider over look={gameLook(gameId)}>
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          {hasChat ? <MatchChat roomId={roomId!} me={me} desk={desk} place={feed} version={session?.version ?? 0} /> : null}
+          {hasChat ? <MatchChat roomId={roomId ?? ''} me={me} desk={desk} place={feed} version={session?.version ?? 0} /> : null}
           {hasScores && session ? <MatchScores gameId={gameId} desk={desk} source={scores} session={session} me={me} holds={holds} released={released} /> : null}
           {online ? <Gifts roomId={roomId} me={me} desk={desk} known={known} gift={gift} /> : null}
         </View>
       </GameLookProvider>
     </DeskContext.Provider>
+    </LocalTalkContext.Provider>
   );
 }
 
