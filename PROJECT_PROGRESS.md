@@ -2891,6 +2891,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 ## 10jb. Hata bildir düğmesi: tuval taslağı (2027-01-01, dal `claude/kind-thompson-jm8wbs`, sahibin isteği: "her ekrana hata bildir düğmesi … taşınabilen … ekran görüntüsü … not … hazır hata mesajları … yönetim ekranından hata bildirimi diye bir sayfaya düşer … önce bi tuvalde göster")
 - **Durum:** `REVIEW`, yalnız taslak: https://claude.ai/artifact/V8dLVLXjEykiHUj1XrMs5m (sahibine özel). **Uygulamada kod, tablo ya da çeviri yok**; sahibin onayı bekleniyor.
 - **Taslakta:** kenara yapışan taşınır küçük düğme; basınca görüntü, sekiz hazır mesaj, isteğe bağlı not (görüntü çıkarılabilir); yönetimde liste (Yeni, Bakılıyor, Düzeltildi) ve tek bildirim sayfası.
+- **Ek istek (aynı gün), taslağa eklendi:** görüntü üstünde işaretleme: kalem, dikdörtgen, yuvarlak, ok, çizgi; çizilen şekil taşınır ve büyütülür, geri alınır; yedi renk, ilki "Oto": ekranın baskın renginin zıddı (taslakta mor ekranlarda limon, kafede mavi; uygulamada görüntüden hesaplanacak). İşaretler yönetimdeki görüntüde de durur.
 - **Uygularken bakılacaklar:** `react-native-view-shot` pakette var ama telefonda hiç denenmedi; 3D sahneler (expo-gl) görüntüde siyah çıkabilir, sahnenin kendi görüntüsü ayrıca alınmalı; açık bir alt sayfa ya da yerel pencere düğmenin üstünde kalabilir; görüntüler küçültülüp özel kovada süreli tutulmalı (ücretsiz paket).
 
 ## 11. Son güncelleme
