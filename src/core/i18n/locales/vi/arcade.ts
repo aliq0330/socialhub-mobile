@@ -39,6 +39,7 @@ export default {
     done: 'Xong',
     countdown: 'Tích tắc trong năm giây cuối',
     flair: 'Hiệu ứng bàn (vệt sáng, lửa, quân bay)',
+    tableView: 'Góc nhìn bàn', tableView_flat: 'Phẳng (2D)', tableView_deep: '3D',
     keyBreath: 'Hơi thở',
     turnTitle: 'Xoay ngang điện thoại',
     turnText: 'Bàn này dành cho điện thoại xoay ngang: quân to hơn và nút vào đúng chỗ.',

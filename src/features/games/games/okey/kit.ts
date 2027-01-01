@@ -6,7 +6,9 @@ export const okeyKit: KitSpec<OkeySound> = {
   id: 'okey',
   is3d: false,
   without: ['speed', 'hints', 'confirm', 'bigText', 'zoom'],
+  deep: { key: 'tableView', value: 'deep' },
   options: [
+    { key: 'tableView', kind: 'choice', options: ['flat', 'deep'], default: 'flat' },
     { key: 'countdown', kind: 'toggle', default: true },
     { key: 'flair', kind: 'toggle', default: true },
   ],

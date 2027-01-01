@@ -14,7 +14,7 @@ export const relOf = (seat: number, me: number): Rel => ((seat - me + 4) % 4) as
 export interface Person { x: number; y: number; r: number; plate: Rect | null }
 
 /** The 101 cloth: two halves of 13 columns x 13 rows, then three narrow fields for pairs (screen points). */
-export interface GridPlan { cellW: number; cellH: number; y: number; laneX: [number, number]; pairX: [number, number, number] }
+export interface GridPlan { cellW: number; cellH: number; y: number; laneX: [number, number]; pairX: [number, number, number]; /** The 3D table: where a place of the flat cloth is seen. */ seen?: (r: Rect) => Rect }
 
 export interface TableLayout {
   mode: Mode;

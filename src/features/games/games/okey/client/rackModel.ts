@@ -9,7 +9,7 @@ import type { Action } from '../engine/types.ts';
 import type { PlayerView } from '../engine/view.ts';
 
 /**
- * Pure rack logic (the two-row tile holder), tested without a screen. Slots 0..14 are the upper row, 15..29 the lower row.
+ * Pure rack logic (the two-row tile holder), tested without a screen. The upper shelf first, then the lower one.
  */
 export { RACK_COLS, RACK_SLOTS };
 
@@ -70,7 +70,7 @@ export function sortRack(rack: Rack, okey: Okey, by: SortKey): Rack {
   return out;
 }
 
-/** Sizes of the rack: a closed body (`cap` wide at both ends, `top` above and below), in it two wells of 15 places with a lip under each. */
+/** Sizes of the rack: a closed body (`cap` wide at both ends, `top` above and below), in it two wells of 16 places with a lip under each. */
 export interface TileMetrics {
   tileW: number;
   tileH: number;
@@ -100,11 +100,11 @@ export function rackMetrics(roomW: number, roomH: number): TileMetrics {
   const air = airTop + airLow + lip;
   const byHeight = Math.floor((roomH - top * 2 - air * RACK_ROWS) / RACK_ROWS / TILE_SHAPE);
   const inner = roomW - cap * 2 - 4;
-  const gapOf = (w: number): number => Math.max(2, Math.round(w * 0.09));
+  const gapOf = (w: number): number => Math.max(1.5, w * 0.07);
   let tileW = Math.max(16, Math.min(58, byHeight, Math.floor(inner / RACK_COLS)));
   while (tileW > 16 && (tileW + gapOf(tileW)) * RACK_COLS > inner) tileW -= 1;
-  // a little more air between the tiles when the height decides, never so much that groups fall apart
-  const stepX = Math.floor(Math.min(inner / RACK_COLS, tileW * 1.22) * 2) / 2;
+  // tiles stand close together, so that only an empty place parts two groups (the owner, 2027-01-01)
+  const stepX = Math.floor(Math.min(inner / RACK_COLS, tileW + gapOf(tileW) + 0.5) * 2) / 2;
   const tileH = Math.round(tileW * TILE_SHAPE);
   const stepY = tileH + air;
   return { tileW, tileH, stepX, stepY, cap, top, lip, rackW: Math.ceil(stepX * RACK_COLS + cap * 2 + 4), rackH: stepY * RACK_ROWS + top * 2, x0: cap + 2 + (stepX - tileW) / 2, y0: top + airTop };

@@ -20,6 +20,8 @@ export interface KitSpec<K extends string> {
   options: readonly GameOption[];
   sounds: GameSounds<K>;
   is3d: boolean;
+  /** A game drawn with views that has a 3D picture as well: its own switch for it. While it is on, the settings of the 3D picture are there too. */
+  deep?: { key: string; value: string };
   /** The game moves its camera by the distance in the settings itself (`arena/zoom.ts`); for every other 3D game the stage changes the lens. */
   zoom?: boolean;
   /** The stick and the keys of a real-time game: the settings get a page for them, and they can be arranged (`arena/keys.ts`). */
@@ -55,7 +57,9 @@ export interface MatchKit<K extends string> {
 export function useMatchKit<K extends string>(spec: KitSpec<K>, { inline = false, extra }: { inline?: boolean; /** Rows the game keeps somewhere else; the same object while nothing changes. */ extra?: SettingTabs } = {}): MatchKit<K> {
   const handle = useGameOptions(spec.id, spec.options);
   const [open, setOpen] = useState<Open>(null);
-  const { is3d, decor, zoom: walks } = spec;
+  const { is3d, decor, zoom: walks, deep } = spec;
+  const deepOn = deep !== undefined && handle.options[deep.key] === deep.value;
+  const shown = useMemo(() => (deepOn ? { ...spec, is3d: true } : spec), [spec, deepOn]);
   const fine = is3d ? 2 : fineOf(handle.options.quality, knownPhoneClass());
   // decorations that never stand still are left out by the quality, whatever their own switch says
   const options = useMemo(() => (fine === 2 || !decor ? handle.options : { ...handle.options, ...Object.fromEntries(decor.map((k) => [k, false])) }) as GameOptions, [handle.options, fine, decor]);
@@ -74,8 +78,8 @@ export function useMatchKit<K extends string>(spec: KitSpec<K>, { inline = false
       openSettings: () => setOpen('settings'),
       arranging: open === 'keys',
       arrange: () => setOpen('keys'),
-      sheet: <KitSheet spec={spec} handle={handle} open={open} inline={inline} extra={extra} onOpen={setOpen} />,
+      sheet: <KitSheet spec={shown} handle={handle} open={open} inline={inline} extra={extra} onOpen={setOpen} />,
     }),
-    [options, audio, reduced, factor, fine, spec, handle, open, inline, extra],
+    [options, audio, reduced, factor, fine, shown, handle, open, inline, extra],
   );
 }

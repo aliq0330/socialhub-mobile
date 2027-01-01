@@ -39,6 +39,7 @@ export default {
     done: 'Tamam',
     countdown: 'Son beş saniyede tik tak',
     flair: 'Masa efektleri (iz, alev, uçan taşlar)',
+    tableView: 'Masa görünümü', tableView_flat: 'Düz (2D)', tableView_deep: '3D',
     keyBreath: 'Nefes',
     turnTitle: 'Telefonunu yan çevir',
     turnText: 'Bu masa yan tutulan telefon için: taşlar büyür, düğmeler yerine oturur.',

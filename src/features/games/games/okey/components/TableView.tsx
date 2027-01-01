@@ -13,6 +13,9 @@ import type { OkeyTheme } from '../themes.ts';
 import { laidBetween } from '../client/heard.ts';
 import { planOpening, type OpeningPlan } from '../client/opening.ts';
 import { zoneAt, zoneRect, type Zone } from '../client/zones.ts';
+import type { GameOptions } from '../../../kit/options';
+import { tiles3 } from '../client/model3d.ts';
+import { camOf, fieldOf, seenLayout, table3 } from '../client/view3d.ts';
 import type { TableHand, TableState } from '../client/table.ts';
 import { addPlans, allPlans, groupsOfRack, islekTiles, nearestEmpty, openableGroups, planAutoAdd, readyGroups, slotSpot, throwCosts } from '../client/rackModel.ts';
 import { boardOf, dropTarget, type Drop } from '../client/board.ts';
@@ -34,6 +37,7 @@ import { GrowingCloth, NameBar, NameBubble, PointsBalloon, RuleChip, TileKey, Tu
 import { RackView, type Over } from './RackView.tsx';
 import { ScoreBoard } from './ScoreBoard.tsx';
 import { useOkeyTheme, useThemed } from './skin.ts';
+import { Table3D } from './Table3D.tsx';
 import { TableCloth } from './TableCloth.tsx';
 import { Trail, type TrailHandle } from './Trail.tsx';
 import { useNow } from './useNow.ts';
@@ -48,6 +52,9 @@ interface Props {
   onSeat: (seat: Seat) => void;
   /** The trail of the finger, the flames and the flying tiles are wanted (settings, quality, reduced motion). */
   effects: boolean;
+  /** The 3D table is chosen: the settings of its picture. */
+  deep: GameOptions | null;
+  motion: boolean;
   /** Somebody wrote something I have not seen. */
   unread: boolean;
 }
@@ -74,7 +81,7 @@ interface Confirm { title: string; body: string; go: string; run: () => void }
  * turn changes only light and colour change. In 101 the name bars make room on my turn for the clock, the four buttons and a larger cloth;
  * the rack, the piles and the thrown tiles stay where they are.
  */
-export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSeat, effects, unread }: Props) {
+export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSeat, effects, deep, motion, unread }: Props) {
   const t = useT();
   const styles = useThemed(createStyles);
   const a = useOkeyTheme();
@@ -92,15 +99,35 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
 
   const mine = !watching && view.turn === view.seat && view.status === 'playing';
   const { left, right, top, bottom } = insets;
-  const L = useMemo(() => tableLayout(width, height, { left, right, top, bottom }, { mode: rules, assisted, watching, turn: mine }), [width, height, left, right, top, bottom, rules, assisted, watching, mine]);
+  const flat = useMemo(() => tableLayout(width, height, { left, right, top, bottom }, { mode: rules, assisted, watching, turn: mine }), [width, height, left, right, top, bottom, rules, assisted, watching, mine]);
+  // The 3D table: the same layout, seen from my chair. Until its picture is there, and where it cannot be drawn, the table is flat.
+  const [picture, setPicture] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const wants3 = deep !== null && picture !== 'failed';
+  const world = useMemo(() => {
+    if (!wants3) return null;
+    const of = (turn: boolean) => tableLayout(width, height, { left, right, top, bottom }, { mode: rules, assisted: assisted || watching, watching: false, turn });
+    const cloth = of(true);
+    const table = table3(cloth, of(false));
+    return { cloth, table, field: fieldOf(table, cloth) };
+  }, [wants3, width, height, left, right, top, bottom, rules, assisted, watching]);
+  const solid = world !== null && picture === 'ready';
+  const L = useMemo(() => (world && solid ? seenLayout(world.table, world.cloth, flat) : flat), [world, solid, flat]);
+  const cam = world ? camOf(world.table, flat) : null;
+  // while the camera moves, what is written on the table waits
+  const [still, setStill] = useState(cam);
+  useEffect(() => {
+    const h = setTimeout(() => setStill(cam), motion ? 620 : 0);
+    return () => clearTimeout(h);
+  }, [cam, motion]);
+  const steady = !solid || still === cam;
   // Groups that are laid fly to the cloth, mine from their places on the rack (as it was a moment ago), the others' from their bars.
-  const [past, setPast] = useState<{ view: typeof view; rack: Rack; opening: Opened | null }>({ view, rack, opening: null });
+  const [past, setPast] = useState<{ view: typeof view; rack: Rack; opening: Opened | null; flown: ReadonlySet<number> }>({ view, rack, opening: null, flown: new Set() });
   if (past.view !== view || past.rack !== rack) {
     const fresh = effects ? laidBetween(past.view, view) : [];
     const by = fresh[0]?.owner;
     const plan = by === undefined ? null : planOpening(L, view.melds, fresh, past.rack, ((by - view.seat + 4) % 4) as Rel, FLY_MS);
     const first = plan && !watching && by === view.seat && past.view.opened[view.seat] !== true ? state.openings[view.seat] ?? null : null;
-    setPast({ view, rack, opening: plan ? { plan, grid: L.grid, id: view.version, shout: first && (first.pairs ? `${first.total}×2` : String(first.total)) } : past.opening });
+    setPast({ view, rack, opening: plan ? { plan, grid: L.grid, id: view.version, shout: first && (first.pairs ? `${first.total}×2` : String(first.total)) } : past.opening, flown: plan ? new Set([...past.flown, ...plan.flights.map((f) => f.id)]) : past.flown });
   }
   const opening = past.opening && past.opening.grid === L.grid ? past.opening : null;
   const flying = useMemo(() => new Set(opening?.plan.flights.map((f) => f.id)), [opening]);
@@ -162,6 +189,9 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   const scores = shownScores(view);
   const drawing = mine && view.phase === 'draw';
   const acting = mine && view.phase === 'act';
+  const [lifted, setLifted] = useState(false);
+  // told to draw first, and did
+  useEffect(() => { if (!drawing) setBanner((b) => (b === t('okey.toast.drawFirst') ? null : b)); }, [drawing, t]);
   const ground = groundTile(view);
   const is101 = view.config.mode === 'e101';
   const opened = view.opened[me] === true;
@@ -189,7 +219,9 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   };
   // a table with the helper says so before a throw that costs 101 (not while the tile from the ground still has to be used: that is refused anyway)
   const warned = (id: TileId) => (assisted && !takenInHand ? throwCosts(view, id) : null);
+  const say = (text: string) => { setBanner(text); setTimeout(() => setBanner((b) => (b === text ? null : b)), 3200); };
   const throwTile = (id: TileId) => {
+    if (drawing) say(t('okey.toast.drawFirst'));
     if (!acting) return;
     setSelected(null);
     const run = () => session.move({ t: 'discard', tile: id });
@@ -197,7 +229,6 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
     if (cost) setConfirm({ title: t(cost === 'okey' ? 'okey.confirm.okeyTitle' : 'okey.confirm.islekTitle'), body: t(cost === 'okey' ? 'okey.confirm.okeyBody' : 'okey.confirm.islekBody'), go: t('okey.confirm.throwGo'), run });
     else run();
   };
-  const say = (text: string) => { setBanner(text); setTimeout(() => setBanner((b) => (b === text ? null : b)), 3200); };
   // ---- 101 actions ----
   const attemptSeries = () => {
     if (!acting || !open || byPairs) return;
@@ -267,6 +298,8 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   };
   const middleOf = (r: Rect) => ({ x: r.x + r.w / 2 - L.rack.x, y: r.y + r.h / 2 - L.rack.y });
   const overTable = (tile: TileId, p: { x: number; y: number }): Over => {
+    // over the table before a tile was drawn: it goes home and the two places to draw from are named
+    if (drawing) { say(t('okey.toast.drawFirst')); return 'home'; }
     const { zone, to } = under(tile, p);
     if (zone === 'back') {
       if (view.config.strict) { attemptTakeBack(); return 'home'; }
@@ -311,37 +344,41 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
     : { onTouchStart: follow, onTouchMove: follow, onTouchEnd: gone, onTouchCancel: gone };
   const throwZone = acting && carried ? zoneRect(L, 'throw') : null;
   const backZone = carried && mayReturn(carried.tile) ? zoneRect(L, 'back') : null;
-  const [lifted, setLifted] = useState(false);
+  const things = useMemo(() => (world ? tiles3(world.table, world.cloth, view, { hidden: flying, landed: past.flown, lifted: lifted && drawing ? ground : null }) : []), [world, view, flying, past.flown, lifted, drawing, ground]);
   return (
-    <View style={styles.table} {...watch}>
-      <TableCloth layout={L} />
-      {L.grid ? <GrowingCloth melds={view.melds} grid={L.grid} aims={aims} hidden={flying} /> : null}
+    <View collapsable={false} style={styles.table} {...watch}>
+      {world && cam && deep ? (
+        <Table3D table={world.table} field={world.field} tiles={things} cam={cam} racks={!L.turn} hand={view.handNo} options={deep} motion={motion} label={t('okey.table.picture')}
+          onReady={() => setPicture('ready')} onFail={() => setPicture('failed')} />
+      ) : null}
+      {solid ? null : <TableCloth layout={L} />}
+      {L.grid && !solid ? <GrowingCloth melds={view.melds} grid={L.grid} aims={aims} hidden={flying} /> : null}
       {throwZone ? <ZonePlace rect={throwZone} over={carried?.zone === 'throw'} tint={[SIGN.drop, SIGN.dropFill, SIGN.dropOver]} /> : null}
       {backZone ? <ZonePlace rect={backZone} over={carried?.zone === 'back'} tint={[SIGN.back, SIGN.backFill, SIGN.backOver]} /> : null}
-      {([0, 1, 2, 3] as Rel[]).map((rel) => <Discards key={rel} pile={rel === 3 && lifted && drawing ? (view.discards[seatOf(rel)] ?? []).slice(0, -1) : view.discards[seatOf(rel)] ?? []} rel={rel} rect={L.discard[rel]} fan={is101 ? 1 : 3} okey={view.okey} />)}
-      <View style={abs(L.indicator)} pointerEvents="none">
+      {solid ? null : ([0, 1, 2, 3] as Rel[]).map((rel) => <Discards key={rel} pile={rel === 3 && lifted && drawing ? (view.discards[seatOf(rel)] ?? []).slice(0, -1) : view.discards[seatOf(rel)] ?? []} rel={rel} rect={L.discard[rel]} fan={is101 ? 1 : 3} okey={view.okey} />)}
+      {solid ? null : <View style={abs(L.indicator)} pointerEvents="none">
         {is101 ? null : <LinearGradient colors={[...a.rack.body]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.frame}><View style={styles.frameIn} /></LinearGradient>}
         <OkeyTile id={view.indicator} okey={view.okey} box={L.indicator} />
-      </View>
-      <View style={abs(L.pile)} pointerEvents="none">
+      </View>}
+      {solid ? null : <View style={abs(L.pile)} pointerEvents="none">
         {Array.from({ length: Math.min(4, Math.ceil(view.pileCount / 5)) }, (_, i, all = Math.min(4, Math.ceil(view.pileCount / 5))) => (
           <View key={i} style={{ position: 'absolute', left: (all - 1 - i) * 1.5, top: (all - 1 - i) * 2.5 }}><TileBack box={L.pile} /></View>
         ))}
-      </View>
+      </View>}
 
       {/* words under the tiles beside the cloth */}
       {L.indicatorLabel ? <Label rect={L.indicatorLabel} text={t('okey.table.indicator')} /> : null}
       {L.pileLabel ? <Label rect={L.pileLabel} text={t('okey.table.deck')} /> : null}
 
       {/* how many are left in the pile; the tiles I may take lie over the rack (`DrawTile`) */}
-      <View pointerEvents="none" accessible accessibilityLabel={t('okey.table.pile', { count: view.pileCount })} style={[abs(L.pile), styles.centre]}>
-        {drawing ? <Blink /> : null}
+      <View pointerEvents="none" accessible accessibilityLabel={t('okey.table.pile', { count: view.pileCount })} style={[abs(L.pile), styles.centre, steady ? null : styles.waits]}>
+        {drawing ? <Blink strong /> : null}
         <View style={[styles.pileCount, is101 && styles.pileCountLow]}><Text variant="caption" maxFontSizeMultiplier={1} style={styles.pileText}>{view.pileCount}</Text></View>
       </View>
-      {drawing && ground !== null ? <View pointerEvents="none" style={abs(L.discard[3])}><Blink /></View> : null}
+      {drawing && ground !== null && steady ? <View pointerEvents="none" style={abs(L.discard[3])}><Blink strong /></View> : null}
 
       {/* where I throw: drag a tile up, or choose one and tap here */}
-      {watching ? null : <DropPlace rect={L.drop} on={acting} chosen={acting && selected !== null} empty={(view.discards[me]?.length ?? 0) === 0} label={is101 ? null : t('okey.table.throwHere')}
+      {watching ? null : <DropPlace rect={L.drop} on={acting && steady} chosen={mine && selected !== null} empty={(view.discards[me]?.length ?? 0) === 0} label={is101 ? null : t('okey.table.throwHere')}
         action={t('okey.action.throw')} onPress={() => { if (selected !== null) throwTile(selected); }} />}
 
       {/* everybody at the table; in 101 their bars make room for my turn */}
@@ -365,7 +402,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
       })}
 
       <Round rect={L.menu} icon="menu" label={t('okey.table.menu')} onPress={() => onMenu({ right: width - L.menu.x - L.menu.w, top: L.menu.y + L.menu.h + 6 })} />
-      {L.chips ? ruleTexts.map((x, i) => <RuleChip key={x.key} rect={(L.chips as Rect[])[i] as Rect} text={x.text} on={x.key === 'assist' && assisted} onPress={() => setScoreOpen(true)} />) : (
+      {L.chips ? !steady ? null : ruleTexts.map((x, i) => <RuleChip key={x.key} rect={(L.chips as Rect[])[i] as Rect} text={x.text} on={x.key === 'assist' && assisted} onPress={() => setScoreOpen(true)} />) : (
         <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.scores')} onPress={() => setScoreOpen(true)} hitSlop={8} style={[abs(L.hand), styles.chip, styles.chipWide]}>
           <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.chipText}>
             {[t(view.config.team ? 'okey.badge.team' : 'okey.badge.single'), t('okey.badge.hand', { no: view.handNo, total: view.config.hands })].join(' · ')}
@@ -421,12 +458,13 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
       )}
 
       {/* the rack last: a tile under the finger goes over everything but what is opened over the table */}
-      <View style={abs(L.rack)}>
+      {/* `zIndex`: the order of the tiles stays inside the rack; without it iOS lays them over the score card */}
+      <View collapsable={false} style={[abs(L.rack), { zIndex: carried ? 1 : 0 }]}>
         <RackView rack={rack} okey={view.okey} metrics={L.metrics} selected={selected} islek={islek} moving={effects} onSelect={setSelected} onRack={session.setRack} over={overTable} onCarry={onCarry} />
       </View>
       {ready.map((g) => <ReadyLine key={g.slot} {...readyEnds(L, g.slot, g.len)} />)}
       {effects && ready.length > 0 ? <Flames tops={ready.map((g) => { const { from, to } = readyEnds(L, g.slot, g.len); return { x: from.x, y: from.y, w: to.x + to.w - from.x, tiles: g.len }; })} /> : null}
-      {mayAdd && L.grid ? <MeldTargets melds={view.melds} grid={L.grid} aims={aims} any={canAdd} held={carried && assisted ? { tile: carried.tile, okey: view.okey, over: carried.over } : null} onAdd={onPlace} /> : null}
+      {mayAdd && L.grid && steady ? <MeldTargets melds={view.melds} grid={L.grid} aims={aims} any={canAdd} held={carried && assisted ? { tile: carried.tile, okey: view.okey, over: carried.over } : null} onAdd={onPlace} /> : null}
       {throwZone ? <ZonePill rect={throwZone} text={t('okey.table.zoneThrow')} tint={SIGN.drop} /> : null}
       {backZone ? <ZonePill rect={backZone} text={t('okey.action.putBack')} tint={SIGN.back} /> : null}
       {drawing ? <DrawTile key={`pile${view.pileCount}`} rect={L.pile} size={L.metrics} tile={null} okey={view.okey} label={t('okey.table.pile', { count: view.pileCount })} onTap={() => draw('pile')} land={(p) => drawTo('pile', p)} /> : null}
@@ -549,8 +587,9 @@ function tableBubbles(state: TableState, seat: Seat, now: number): string | null
 
 const createStyles = (a: OkeyTheme) => StyleSheet.create({
   centre: { alignItems: 'center', justifyContent: 'center' },
+  waits: { opacity: 0 },
   /** `userSelect`: on the web a drag over the cloth must not mark the numbers. */
-  table: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, userSelect: 'none' },
+  table: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 0, userSelect: 'none' },
   empty: { borderRadius: 7, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(0,0,0,0.16)' },
   frame: { position: 'absolute', left: -7, right: -7, top: -7, bottom: -8, borderRadius: 12, padding: 3 },
   frameIn: { flex: 1, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.5)' },

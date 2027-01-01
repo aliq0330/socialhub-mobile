@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { RACK_SLOTS, arrangeAuto, arrangePairs, arrangeStraight, countPairs, countStraight, isRackOf, rackOf, straightGroups } from '../assist.ts';
+import { RACK_COLS, RACK_SLOTS, arrangeAuto, arrangePairs, arrangeStraight, countPairs, countStraight, isRackOf, keptRack, layout, rackOf, straightGroups } from '../assist.ts';
 import type { Rack } from '../assist.ts';
 import { readMeld, readPair } from '../melds.ts';
 import { F1 } from './support.ts';
@@ -14,8 +14,8 @@ const groupsIn = (rack: Rack): TileId[][] => {
   const out: TileId[][] = [];
   for (let row = 0; row < 2; row++) {
     let cur: TileId[] = [];
-    for (let c = 0; c < 15; c++) {
-      const id = rack[row * 15 + c];
+    for (let c = 0; c < RACK_COLS; c++) {
+      const id = rack[row * RACK_COLS + c];
       if (id === null || id === undefined) { if (cur.length) out.push(cur); cur = []; } else cur.push(id);
     }
     if (cur.length) out.push(cur);
@@ -102,7 +102,7 @@ test('the helper never suggests an illegal group: random hands, both modes, grou
 test('rackOf keeps the player\'s own order across draws and throws, and a new tile goes to the first free slot', () => {
   const start = rackOf(hand, null);
   assert.ok(isRackOf(start, hand));
-  assert.ok(start.slice(0, 15).some((x) => x !== null) && start.slice(15).some((x) => x !== null), 'a fresh deal uses both rows');
+  assert.ok(start.slice(0, RACK_COLS).some((x) => x !== null) && start.slice(RACK_COLS).some((x) => x !== null), 'a fresh deal uses both rows');
   const arranged = start.slice();
   const tmp = arranged[0] ?? null; arranged[0] = arranged[16] ?? null; arranged[16] = tmp; // the player swapped two tiles
   const afterThrow = hand.slice(1);
@@ -120,4 +120,26 @@ test('Seri Diz: the tiles that belong to nothing lie sorted by colour and number
   const okey = okeyFor(T(3, 6));
   const rack = arrangeStraight([T(3, 13), T(1, 9), T(0, 11), T(1, 2), T(0, 2), T(2, 6)], okey).filter((x): x is number => x !== null);
   assert.deepEqual(rack, [T(0, 2), T(0, 11), T(1, 2), T(1, 9), T(2, 6), T(3, 13)]);
+});
+
+test('a rack kept before the sixteenth place keeps its groups where they were; anything else is no rack', () => {
+  const old = new Array(30).fill(null);
+  old[0] = 1; old[14] = 2; old[15] = 3; old[29] = 4;
+  const now = keptRack(old);
+  assert.equal(now?.length, RACK_SLOTS);
+  assert.deepEqual([now?.[0], now?.[14], now?.[15], now?.[RACK_COLS], now?.[RACK_COLS + 14], now?.[RACK_SLOTS - 1]], [1, 2, null, 3, 4, null]);
+  assert.equal(keptRack(now)?.length, RACK_SLOTS);
+  for (const bad of [null, {}, [], new Array(31).fill(null)]) assert.equal(keptRack(bad), null);
+});
+
+test('loose tiles are never left alone as two on a shelf: they would look like a pair', () => {
+  for (let pairs = 0; pairs <= 5; pairs++) {
+    for (let loose = 3; loose <= 22 - pairs * 2; loose++) {
+      const groups = Array.from({ length: pairs }, (_, i) => [T(0, i + 1), T(0, i + 1, 1)]);
+      const rest = Array.from({ length: loose }, (_, i) => T(1 + ((i / 13) | 0), 1 + (i % 13)));
+      const rack = layout(groups, rest);
+      assert.ok(isRackOf(rack, [...groups.flat(), ...rest]));
+      assert.equal(groupsIn(rack).filter((g) => g.length === 2).length, pairs, `${pairs} pairs and ${loose} loose`);
+    }
+  }
 });

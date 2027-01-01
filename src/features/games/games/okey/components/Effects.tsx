@@ -11,7 +11,7 @@ import type { Okey, TileId } from '../engine/tiles.ts';
 import { isWild, printedFace } from '../engine/tiles.ts';
 import { SIGN } from './art.ts';
 import { Paw } from './OkeyIcon.tsx';
-import { LaidTile, OkeyTile, type TileBox } from './OkeyTile.tsx';
+import { LaidTile, OkeyTile, TileBack, type TileBox } from './OkeyTile.tsx';
 import { useOkeyTheme } from './skin.ts';
 
 /** What moves for joy or anger on the table (docs/OKEY-TABLE.md): the flame over finished groups, a wrong throw on fire, a hand flying to the cloth. Everything ignores touches. */
@@ -114,7 +114,7 @@ function FlyingTile({ f, okey, box }: { f: Flight; okey: Okey; box: TileBox }) {
   return (
     <>
       <Animated.View style={[{ position: 'absolute', left: f.to.x, top: f.to.y }, there]}><LaidTile face={printedFace(f.id)} okey={isWild(f.id, okey)} w={f.to.w - 0.8} h={f.to.h - 1.6} /></Animated.View>
-      <Animated.View style={[styles.flying, fly]}><OkeyTile id={f.id} okey={okey} box={box} /></Animated.View>
+      <Animated.View style={[styles.flying, fly]}>{isWild(f.id, okey) ? <TileBack box={box} gold /> : <OkeyTile id={f.id} okey={okey} box={box} />}</Animated.View>
     </>
   );
 }

@@ -31,7 +31,7 @@ interface Props {
   onCarry?: (id: TileId, middle: Point | null) => void;
 }
 
-/** The rack: a closed body with two wells of 15 places. Tap lifts a tile, drag re-orders (drop on a place swaps), drag up and out throws, lays or gives it back. */
+/** The rack: a closed body with two wells of 16 places. Tap lifts a tile, drag re-orders (drop on a place swaps), drag up and out throws, lays or gives it back. */
 export function RackView({ rack, okey, metrics, selected, islek, moving = true, onSelect, onRack, over, onCarry }: Props) {
   const { tileW, tileH, rackW, rackH } = metrics;
   const pos = (slot: number) => slotSpot(metrics, slot);

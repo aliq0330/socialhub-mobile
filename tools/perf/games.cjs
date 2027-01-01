@@ -43,7 +43,7 @@ function count([game, quality, paint]) {
   Math.random = () => (a = (a * 1664525 + 1013904223) % 4294967296) / 4294967296;
   // "short": automatic, on a phone whose memory ran short lately (src/core/gl/shortMemory.ts)
   if (quality === 'short') localStorage.setItem('gl-short-memory.v1', String(Date.now()));
-  localStorage.setItem(`games.${game}.options.v1`, JSON.stringify({ quality: quality === 'short' ? 'auto' : quality }));
+  localStorage.setItem(`games.${game}.options.v1`, JSON.stringify({ quality: quality === 'short' ? 'auto' : quality, /* okey is flat by default */ ...(game === 'okey' ? { tableView: 'deep' } : {}) }));
   const m = (globalThis.__m = { draws: 0, triangles: 0, frames: [], pictures: new Map() });
   const gl = WebGL2RenderingContext.prototype;
   for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {

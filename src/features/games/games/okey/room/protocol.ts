@@ -1,4 +1,4 @@
-import type { Rack } from '../engine/assist.ts';
+import { RACK_SLOTS, type Rack } from '../engine/assist.ts';
 import type { BotLevel } from '../engine/bots.ts';
 import { BOT_LEVELS } from '../engine/bots.ts';
 import { configError } from '../engine/config.ts';
@@ -211,7 +211,7 @@ export function parseClientMsg(raw: string): ClientMsg | null {
       return typeof m.aid === 'string' && m.aid.length > 0 && m.aid.length <= 40 && action ? { t: 'move', aid: m.aid, action } : null;
     }
     case 'rack': {
-      if (!Array.isArray(m.slots) || m.slots.length !== 30) return null;
+      if (!Array.isArray(m.slots) || m.slots.length !== RACK_SLOTS) return null;
       for (const s of m.slots) if (s !== null && !isTile(s)) return null;
       return { t: 'rack', slots: m.slots as Rack };
     }

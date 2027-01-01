@@ -39,6 +39,7 @@ export default {
     done: 'Terminé',
     countdown: 'Tic-tac dans les cinq dernières secondes',
     flair: 'Effets de table (traînée, flammes, tuiles volantes)',
+    tableView: 'Vue de la table', tableView_flat: 'À plat (2D)', tableView_deep: '3D',
     keyBreath: 'Souffle',
     turnTitle: 'Tourne ton téléphone à l’horizontale',
     turnText: 'Cette table est pensée pour un téléphone à l’horizontale : tuiles plus grandes, boutons à leur place.',

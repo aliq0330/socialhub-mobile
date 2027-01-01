@@ -39,6 +39,7 @@ export default {
     done: 'Done',
     countdown: 'Ticking in the last five seconds',
     flair: 'Table effects (trail, flames, flying tiles)',
+    tableView: 'Table view', tableView_flat: 'Flat (2D)', tableView_deep: '3D',
     keyBreath: 'Breath',
     turnTitle: 'Turn your phone on its side',
     turnText: 'This table is made for a phone on its side: the tiles get bigger and the buttons find their place.',

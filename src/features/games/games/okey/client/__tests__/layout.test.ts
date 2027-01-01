@@ -81,7 +81,7 @@ test('my turn in 101: the cloth grows from its fixed edge, bars make room for cl
   assert.deepEqual(tableLayout(844, 390, i, { mode: 'e101', watching: true, turn: true }), tableLayout(844, 390, i, { mode: 'e101', watching: true }), 'somebody who watches has no turn');
 });
 
-test('tiles stay readable and pickable: at least 24 points wide on the smallest phone, larger on bigger screens, all thirty places inside the rack', () => {
+test('tiles stay readable and pickable: at least 24 points wide on the smallest phone, larger on bigger screens, every place inside the rack', () => {
   for (const mode of ['classic', 'e101'] as const) {
     const sizes = PHONES.map((p) => tableLayout(p.w, p.h, p.insets, { mode }).metrics);
     assert.ok(Math.min(...sizes.map((m) => m.tileW)) >= 24, `${mode}: smallest ${Math.min(...sizes.map((m) => m.tileW))}`);
@@ -102,9 +102,9 @@ test('the green line: finished sets and runs of at least three, never across the
   [T(0, 3), T(0, 4), T(0, 5)].forEach((id, i) => { rack[i] = id; });
   [T(1, 8), T(1, 8, 1)].forEach((id, i) => { rack[4 + i] = id; });
   [T(1, 2), T(2, 5), T(0, 9)].forEach((id, i) => { rack[7 + i] = id; });
-  [T(2, 10), T(2, 11), T(2, 12)].forEach((id, i) => { rack[13 + i] = id; });
-  [T(0, 7), T(1, 7), T(2, 7)].forEach((id, i) => { rack[27 + i] = id; });
-  assert.deepEqual(readyGroups(rack, okey), [{ slot: 0, len: 3 }, { slot: 27, len: 3 }]);
+  [T(2, 10), T(2, 11), T(2, 12)].forEach((id, i) => { rack[14 + i] = id; });
+  [T(0, 7), T(1, 7), T(2, 7)].forEach((id, i) => { rack[29 + i] = id; });
+  assert.deepEqual(readyGroups(rack, okey), [{ slot: 0, len: 3 }, { slot: 29, len: 3 }]);
 });
 
 test('seats are drawn relative to me: next seat on my right, previous on my left, partner across', () => {
@@ -115,7 +115,7 @@ test('seats are drawn relative to me: next seat on my right, previous on my left
 });
 
 test('rack: drop on an empty slot moves, on an occupied slot swaps, off the rack changes nothing', () => {
-  const rack = new Array(30).fill(null) as (number | null)[];
+  const rack = new Array(RACK_SLOTS).fill(null) as (number | null)[];
   rack[0] = 5; rack[1] = 6;
   const moved = moveTile(rack, 0, 20);
   assert.equal(moved[20], 5); assert.equal(moved[0], null);
@@ -126,18 +126,18 @@ test('rack: drop on an empty slot moves, on an occupied slot swaps, off the rack
   assert.equal(rack.filter((x) => x !== null).length, moved.filter((x) => x !== null).length, 'no tile lost');
 });
 
-test('slotAt maps a touch to a slot in the 15 x 2 grid', () => {
+test('slotAt maps a touch to a slot in the 16 x 2 grid', () => {
   assert.equal(slotAt(5, 5, 30, 40), 0);
-  assert.equal(slotAt(30 * 14 + 3, 5, 30, 40), 14);
-  assert.equal(slotAt(3, 45, 30, 40), 15);
-  assert.equal(slotAt(30 * 14 + 3, 45, 30, 40), 29);
+  assert.equal(slotAt(30 * 15 + 3, 5, 30, 40), 15);
+  assert.equal(slotAt(3, 45, 30, 40), 16);
+  assert.equal(slotAt(30 * 15 + 3, 45, 30, 40), 31);
   assert.equal(slotAt(-3, 5, 30, 40), -1);
   assert.equal(slotAt(5, 95, 30, 40), -1);
-  assert.equal(slotAt(30 * 15 + 1, 5, 30, 40), -1);
+  assert.equal(slotAt(30 * 16 + 1, 5, 30, 40), -1);
 });
 
 test('sorting: by colour then number, by number then colour; wildcards last; manual order is untouched by sorting a copy', () => {
-  const rack = new Array(30).fill(null) as (number | null)[];
+  const rack = new Array(RACK_SLOTS).fill(null) as (number | null)[];
   [T(1, 3), T(0, 9), T(0, 2), T(3, 9), T(2, 1)].forEach((id, i) => { rack[i * 2] = id; });
   const byColor = sortRack(rack, okey, 'color').filter((x) => x !== null);
   assert.deepEqual(byColor, [T(0, 2), T(0, 9), T(1, 3), T(2, 1), T(3, 9)], 'the real okey (yellow 9) goes last');
@@ -150,7 +150,7 @@ test('sorting: by colour then number, by number then colour; wildcards last; man
 test('the assistant layout puts every tile in the rack once and keeps groups together', () => {
   const hand = [T(0, 1), T(0, 2), T(0, 3), T(1, 7), T(2, 7), T(3, 7), T(1, 12), T(2, 4)];
   const rack = arrangeStraight(hand, okey);
-  assert.equal(rack.length, 30);
+  assert.equal(rack.length, RACK_SLOTS);
   assert.deepEqual(rack.filter((x) => x !== null).sort(), hand.slice().sort());
   const firstGap = rack.indexOf(null);
   assert.ok(firstGap === 3, `first group of three then a gap (gap at ${firstGap})`);
@@ -158,11 +158,11 @@ test('the assistant layout puts every tile in the rack once and keeps groups tog
 
 test('groupsOfRack: tiles side by side form a group, an empty slot or the row end splits it', async () => {
   const { groupsOfRack } = await import('../rackModel.ts');
-  const rack = new Array(30).fill(null) as (number | null)[];
+  const rack = new Array(RACK_SLOTS).fill(null) as (number | null)[];
   rack[0] = 1; rack[1] = 2; rack[2] = 3; rack[4] = 7; rack[5] = 8;
-  rack[14] = 20; rack[15] = 21; // end of row 1 and start of row 2 are different groups
+  rack[15] = 20; rack[16] = 21; // end of row 1 and start of row 2 are different groups
   assert.deepEqual(groupsOfRack(rack), [[1, 2, 3], [7, 8], [20], [21]]);
-  assert.deepEqual(groupsOfRack(new Array(30).fill(null)), []);
+  assert.deepEqual(groupsOfRack(new Array(RACK_SLOTS).fill(null)), []);
 });
 
 test('Taşları İşle plans every fitting tile (not the okey, never the last tile) on a copy, so later tiles see earlier ones', async () => {

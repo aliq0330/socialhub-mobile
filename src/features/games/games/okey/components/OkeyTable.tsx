@@ -4,6 +4,7 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useT } from '@/core/i18n';
 import { Button, Text } from '@/shared/components';
 
+import type { GameOptions } from '../../../kit/options';
 import type { TableHand, TableState } from '../client/table.ts';
 import type { Seat } from '../engine/types.ts';
 import { SIGN } from './art.ts';
@@ -34,10 +35,14 @@ export interface OkeyTableProps {
   talk: Talk;
   /** Trail, flames and flying tiles. */
   effects: boolean;
+  /** The 3D table is chosen: the settings of its picture. */
+  deep: GameOptions | null;
+  /** The camera moves and tiles fly. */
+  motion: boolean;
 }
 
 /** The Okey table with everything that opens over it: menu, talk, helper, a player's card, the result of a hand. Who plays and by what clock comes from outside, the theme from `OkeySkinProvider`. */
-export function OkeyTable({ state, hand, settled, refused, pause, onNext, onBack, onLeave, onSettings, talk, effects }: OkeyTableProps) {
+export function OkeyTable({ state, hand, settled, refused, pause, onNext, onBack, onLeave, onSettings, talk, effects, deep, motion }: OkeyTableProps) {
   const t = useT();
   const a = useOkeyTheme();
   const { width } = useWindowDimensions();
@@ -65,7 +70,7 @@ export function OkeyTable({ state, hand, settled, refused, pause, onNext, onBack
   const line = toast ?? (state.connected ? (state.watching ? t('games.play.spectating') : null) : t('okey.status.reconnecting'));
   return (
     <View style={styles.fill}>
-      <TableView hand={hand} state={state} effects={effects} unread={unread} onMenu={setMenu} onChat={() => setTalking((x) => !x)} onAssist={() => setAssist(true)} onSeat={setSeat} />
+      <TableView hand={hand} state={state} effects={effects} deep={deep} motion={motion} unread={unread} onMenu={setMenu} onChat={() => setTalking((x) => !x)} onAssist={() => setAssist(true)} onSeat={setSeat} />
       {line ? <View pointerEvents="none" style={styles.wrap}><View style={styles.toast}><Text variant="caption" style={styles.toastText}>{line}</Text></View></View> : null}
       {onBack && state.view.status === 'playing' ? (
         <View style={[styles.wrap, styles.back]} pointerEvents="box-none">

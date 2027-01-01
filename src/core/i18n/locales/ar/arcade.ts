@@ -39,6 +39,7 @@ export default {
     done: 'تم',
     countdown: 'تكتكة في آخر خمس ثوانٍ',
     flair: 'مؤثرات الطاولة (أثر ولهب وقطع طائرة)',
+    tableView: 'عرض الطاولة', tableView_flat: 'مسطّح (2D)', tableView_deep: 'ثلاثي الأبعاد (3D)',
     keyBreath: 'النفس',
     turnTitle: 'أدر هاتفك أفقيًا',
     turnText: 'هذه الطاولة مصممة للهاتف الأفقي: تكبر الحجارة وتجد الأزرار مكانها.',

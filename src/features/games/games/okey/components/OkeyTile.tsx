@@ -63,18 +63,18 @@ function Star({ size, top }: { size: number; top: number }) {
   return <RNText style={{ fontSize: Math.round(size), color: TILE_INK[1], lineHeight: Math.round(size * 1.12), marginTop: Math.round(top) }} allowFontScaling={false}>★</RNText>;
 }
 
-/** A tile laid on the 101 cloth: it fills its cell, only the number counts. It looks as on the rack: the real okey golden with its own number, the false okey a star. */
+/** A tile laid on the 101 cloth: it fills its cell, only the number counts. The real okey lies face down and white with a paw (the owner, 2027-01-01), the false okey shows its star. */
 function LaidTileBase({ face, okey, w, h }: { face: { color: number; value: number } | null; okey: boolean; w: number; h: number }) {
   const { tile: look } = useOkeySkin();
   const size = Math.round(Math.min(h * 0.82, w * 0.92));
   // two digits are as tall as one, only closer together
   const narrow = face !== null && face.value >= 10 ? 0.8 : 1;
   return (
-    <View style={[styles.laid, { width: w, height: h, borderBottomColor: okey ? TILE.goldEdge : look.edgeDark }]}>
-      <LinearGradient colors={okey ? [...TILE.gold] : [look.face, look.faceMid, look.faceLow]} locations={[...STOPS]} style={StyleSheet.absoluteFill} />
-      <RNText numberOfLines={1} style={[digits(face?.value ?? 1, size), { lineHeight: Math.round(h * 0.98), color: face ? TILE_INK[face.color as 0 | 1 | 2 | 3] : TILE_INK[1], width: w * 1.5, textAlign: 'center', transform: [{ scaleX: narrow }] }]} allowFontScaling={false}>
+    <View style={[styles.laid, { width: w, height: h, borderBottomColor: look.edgeDark }]}>
+      <LinearGradient colors={[look.face, look.faceMid, look.faceLow]} locations={[...STOPS]} style={StyleSheet.absoluteFill} />
+      {okey ? <View style={[styles.turned, { borderColor: look.edgeDark }]}><Paw size={Math.round(Math.min(w, h) * 0.62)} color={look.edgeDark} /></View> : <RNText numberOfLines={1} style={[digits(face?.value ?? 1, size), { lineHeight: Math.round(h * 0.98), color: face ? TILE_INK[face.color as 0 | 1 | 2 | 3] : TILE_INK[1], width: w * 1.5, textAlign: 'center', transform: [{ scaleX: narrow }] }]} allowFontScaling={false}>
         {face ? face.value : '★'}
-      </RNText>
+      </RNText>}
     </View>
   );
 }
@@ -111,5 +111,6 @@ const styles = StyleSheet.create({
   dot: { position: 'absolute', bottom: '5%' },
   bull: { borderWidth: 1.5, borderColor: TILE.islek, backgroundColor: TILE.white, alignItems: 'center', justifyContent: 'center' },
   picked: { position: 'absolute', left: -2.5, right: -2.5, top: -2.5, bottom: -2.5, borderWidth: 2.5, borderColor: TILE.select },
+  turned: { position: 'absolute', left: 1.2, right: 1.2, top: 1.2, bottom: 1, borderWidth: 0.8, borderRadius: 2, alignItems: 'center', justifyContent: 'center' },
   laid: { borderRadius: 2.5, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderBottomWidth: 1 },
 });

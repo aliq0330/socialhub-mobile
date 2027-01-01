@@ -2889,7 +2889,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **DOĞRULANMADI:** gerçek telefon ve klavyesi; öbür oyunların her biri ayrı ayrı (aynı ortak parçayı kullanıyorlar).
 
 ## 10jb. Okey'in yeni yüzü: temalar, sohbet paneli, her yöne sürükleme, efektler (2027-01-01, dal `claude/tender-lovelace-fu7614`, sahibin onayı: "Tamam buraya kadar hepsi çok güzel uygulamaya geçir hepsini mağazalarıda tekrat düzenle", "Bitirince merge et"; son düzeltmesi: "en dışta çizgi yok")
-**Durum: REVIEW** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, `WEB_TESTED` (yerel, bilgisayar); **`DEVICE_TESTED` değil**. Anlatım: `docs/OKEY-TABLE.md` §4 - 5a.
+**Durum: MERGED (PR #296, `925933ea`)** — `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED`, `WEB_TESTED` (yerel, bilgisayar); **`DEVICE_TESTED` değil**. Anlatım: `docs/OKEY-TABLE.md` §4 - 5a.
 - **Tema:** varsayılan ve ücretsiz "Catpa moru"; kahverengi yok. Tema masayı, ıstakayı, düğmeleri, ikonları, skor kartını, menüyü, sohbeti, ayarları, taşların arkasını ve efektleri birlikte boyar. Renk köşelere kadar gider, en dışta çizgi yok.
 - **Mağaza:** "Masa temaları" ilk rafta; yeni: Turkuaz 240, Gece Mavisi 520, Zümrüt 520 (`20270328000000_okey_themes.sql`). Eski çuhalar tam temaya dönüştü, **kimseden satın aldığı alınmadı** (denetleniyor). Bütün Okey resimleri, oyunun kapağı ve kart rengi yenilendi.
 - **Masa:** yeni patili taşlar, altı kapalı ıstaka, kendi ikonlarımız, menüde iki satır, botlarda da süre (isimliğin çerçevesinde), okey temsil ettiği yere dizilir.
@@ -2901,7 +2901,25 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Bilinenler:** botların süresi yalnız görüntüdür (telefonda sayılır), kuralları etkilemez.
 - **DOĞRULANMADI:** telefon (efektlerin akıcılığı dahil), gerçek kişilerle masa ve sohbet, canlı veritabanı.
 
+## 10jc. Okey'in 3D masası ve düzeltmeler (2027-01-01, dal `claude/tender-lovelace-fu7614`, sahibin isteği: "önerilerin gibi olsun 3d ayarlar görünüm kismindan geçilsin, ancak mevcut alev vs diğer animasyonlarıda buna ekle ... bunları yap ve merge et", ek: "önce taş cekmelisin uyarısı çıksın")
+**Durum: REVIEW** — `CODE_COMPLETE`, `WEB_TESTED` (yerel, bilgisayar); **`DEVICE_TESTED` değil**. Anlatım: `docs/OKEY-TABLE.md` §8.
+- **3D masa:** Ayarlar > Görüntü > "Masa görünümü" (Düz / 3D), varsayılan düz. Kamera kendiliğinden: sıra bendeyken yakın, başkasındayken uzak ve rakip ıstakaları görünür. Alev, iz, yanan taş, uçan perler, "Açtın!", yeşil yerler ve sürükleme iki masada aynı kodla. Kendi ıstakam önde, düz kalır. Telefon çizemezse düz masaya döner.
+- **Okey yere ters ve beyaz** açılır (2D ve 3D).
+- **Skor tablosu** ıstakadaki taşların üstünde kalır (telefonda taşlar üstüne taşıyordu; sebep: ıstakanın kendi katmanı yoktu).
+- **Istaka sırada 16 yer**, taş arası daraldı, ıstaka uzamadı; telefonda kayıtlı eski 15'lik dizilişler korunur.
+- **Taş çekmeden önce:** deste ve soldaki taş belirgin yeşil yanar; atmaya kalkana "Önce taş çekmelisin", taş ıstakaya döner. On bir dilde.
+- **Çift Diz** artık boştaki iki taşı bir sırada yalnız bırakmaz (çift sanılıyordu).
+- **Test:** `tsc` temiz; `npm test` (dört parça) 4032 geçti, 0 kaldı; `i18n:check` 94 geçti; ESLint 0 hata; göç denetimi temiz. Yerel web derlemesinde 640x360, 667x375, 844x390, 1180x820: çekme, sürükleyip atma, çekmeden atma uyarısı, işleme, açma, skor tablosu, maç içinde 2D-3D geçişi, başka tema, Arapça.
+- **Bilinenler:** migration yok; hakemin paketi (`game-referee`) yeni ıstaka boyuyla yeniden derlendi.
+- **DOĞRULANMADI:** telefon (3D akıcılığı, skor tablosu düzeltmesi dahil: o hata bilgisayarda görünmüyordu), gerçek kişilerle masa.
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-01 (yüz seksen yedinci kayıt)
+- **Görev:** Okey'in 3D masası ve düzeltmeler (bölüm 10jc); PR #296 birleştirildi.
+- **Önemli dosyalar:** `src/features/games/games/okey/{client/{view3d,model3d}.ts,render3d/scene.ts,components/{Table3D,TableView}.tsx,engine/assist.ts,kit.ts}`, `tools/okey/build_faces.py`, `docs/OKEY-TABLE.md`
+- **Son durum:** PR açıldı; sahibin sözü: "bunları yap ve merge et kral".
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-01 (yüz seksen altıncı kayıt)
 - **Görev:** Okey'in yeni yüzü (bölüm 10jb); PR #294 ve #295 birleştirildi.
 - **Önemli dosyalar:** `src/features/games/games/okey/{themes.ts,client/{zones,heard,opening}.ts,components/{TableView,TalkPanel,Effects,Trail,OkeyIcon}.tsx}`, `src/features/games/shop/{catalog.ts,previewsArena.tsx}`, `supabase/migrations/20270328000000_okey_themes.sql`, `docs/OKEY-TABLE.md`
