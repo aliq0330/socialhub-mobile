@@ -9,6 +9,7 @@ import { Avatar, Badge, Button, Card, EmptyState, ErrorState, IconButton, ListGr
 import { BondRulesSheet, BondView } from '../components/BondCard';
 import { GameThumb } from '../components/Covers';
 import type { TogetherGame, TogetherMatch } from '../engine/bond';
+import { shownScore } from '../engine/shownScore';
 import { useKeepHistoryEntry, useTogether, useTogetherMatches } from '../hooks/gameQueries';
 import { gameName, personName } from '../labels';
 
@@ -32,6 +33,10 @@ export function TogetherScreen({ userId }: { userId: string }) {
   const tally = (g: TogetherGame) => {
     const draws = g.count - g.aheadMe - g.aheadOther - g.together;
     return [t('games.together.tally', { me: formatNumber(g.aheadMe), other: formatNumber(g.aheadOther), name }), g.together > 0 ? t('games.together.wonTogether', { count: g.together }) : null, draws > 0 ? t('games.together.draws', { count: draws }) : null].filter(Boolean).join(' · ');
+  };
+  const scores = (m: TogetherMatch): string | null => {
+    const [mine, theirs] = [shownScore(m.entry.gameId, m.entry.score), shownScore(m.entry.gameId, m.theirScore)];
+    return mine === null || theirs === null ? null : t('games.together.score', { me: formatNumber(mine), other: formatNumber(theirs) });
   };
   const outcome = (m: TogetherMatch) => ({
     me: <Badge label={t('games.together.youWon')} tone="live" />,
@@ -78,7 +83,7 @@ export function TogetherScreen({ userId }: { userId: string }) {
                   key={m.entry.sessionId}
                   leading={<GameThumb gameId={m.entry.gameId} size={48} />}
                   title={gameName(m.entry.gameId)}
-                  subtitle={[formatDate(m.entry.playedAt, 'medium'), t('games.together.score', { me: formatNumber(m.entry.score), other: formatNumber(m.theirScore) })].join(' · ')}
+                  subtitle={[formatDate(m.entry.playedAt, 'medium'), scores(m)].filter((x) => x !== null).join(' · ')}
                   trailing={
                     <View style={{ alignItems: 'flex-end', gap: 4 }}>
                       {outcome(m)}

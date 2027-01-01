@@ -32,7 +32,8 @@ export interface PodiumEntry {
   userId: string;
   name: string;
   avatarUrl: string | null;
-  score: number;
+  /** Null: not known, and not shown. */
+  score: number | null;
   rank: number;
   isMe: boolean;
 }
@@ -98,7 +99,7 @@ export function Podium({ entries }: { entries: readonly PodiumEntry[] }) {
         const ink = !inLook ? colors.onMedal : first ? gold.ink : colors.onLobby;
         return (
           // Third, second, then the winner.
-          <Animated.View key={e.userId} entering={reduce ? undefined : FadeInDown.delay((entries.length - 1 - i) * 220).duration(420)} style={styles.place} accessibilityLabel={`${e.rank}. ${e.name}: ${t('games.results.points', { count: e.score })}`}>
+          <Animated.View key={e.userId} entering={reduce ? undefined : FadeInDown.delay((entries.length - 1 - i) * 220).duration(420)} style={styles.place} accessibilityLabel={`${e.rank}. ${e.name}${e.score === null ? '' : `: ${t('games.results.points', { count: e.score })}`}`}>
             {e.rank === 1 ? <Image source={ART.crown} accessibilityIgnoresInvertColors style={styles.crown} /> : null}
             {/* A circle in the stage's own colour would vanish: everybody gets an edge there. */}
             <View style={{ borderRadius: 40, borderWidth: 3, borderColor: inLook ? withAlpha(colors.onLobby, e.isMe ? 1 : 0.5) : medal.bottom }}>
@@ -111,7 +112,7 @@ export function Podium({ entries }: { entries: readonly PodiumEntry[] }) {
                 {inLook ? null : <LinearGradient colors={[medal.top, medal.bottom]} style={styles.fill} />}
                 <LinearGradient pointerEvents="none" colors={[colors.shine, withAlpha(colors.onAccent, 0)]} style={[styles.fill, { bottom: undefined, height: 26 }]} />
                 <Text variant="title" style={[styles.rank, { color: ink }]}>{e.rank}</Text>
-                <Text variant="captionStrong" style={{ fontSize: 12, color: ink }}>{formatNumber(e.score)}</Text>
+                {e.score === null ? null : <Text variant="captionStrong" style={{ fontSize: 12, color: ink }}>{formatNumber(e.score)}</Text>}
               </View>
             </View>
           </Animated.View>

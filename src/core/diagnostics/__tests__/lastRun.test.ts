@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { closedByItself, parseLastRun, type LastRun } from '../lastRun.ts';
+
+const run: LastRun = { startedAt: 1_000, at: 121_000, front: true, page: '/games/solo/[gameId]', place: 'okey', view: 'okey', level: 'high', fps: 60, warnings: 2 };
+
+test('a run that ended in front is reported with where it was, how long it ran and the memory warnings', () => {
+  assert.deepEqual(closedByItself(parseLastRun(JSON.stringify(run)), 131_000), {
+    tags: { page: '/games/solo/[gameId]', place: 'okey', view: 'okey', level: 'high', fps: '60', warnings: '2', ran: '120', quiet: '10' },
+  });
+});
+
+test('a run that was sent away first ended as it should; on a plain page nothing is said about 3D', () => {
+  assert.equal(closedByItself({ ...run, front: false }, 131_000), null);
+  assert.equal(closedByItself(null, 131_000), null);
+  assert.deepEqual(closedByItself({ ...run, place: null, view: null, level: null, fps: null, warnings: 0 }, 121_000)?.tags, { page: '/games/solo/[gameId]', warnings: '0', ran: '120', quiet: '0' });
+});
+
+test('what cannot be read is no report', () => {
+  for (const raw of [null, '', 'x', 'null', '[]', '{"front":true}', '{"startedAt":"1","at":2,"front":true}']) assert.equal(parseLastRun(raw), null);
+});

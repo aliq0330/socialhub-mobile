@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 import { GRID_ROWS } from '../meldGrid.ts';
 import { tableLayout, type Rect, type Rel, type TableLayout } from '../tableLayout.ts';
-import { seenLayout, seenRect, table3, tileOn, type Table3 } from '../view3d.ts';
+import { TILE_L, seenLayout, seenRect, table3, tileOn, type Table3 } from '../view3d.ts';
 
 const SIZES: [string, number, number, { left: number; right: number; top: number; bottom: number }][] = [
   ['small', 640, 360, { left: 0, right: 0, top: 0, bottom: 0 }],
@@ -70,4 +70,17 @@ test('3D table: a tile beside the cloth keeps the shape of a tile', () => {
   const { flat, t } = at(844, 390, SIZES[2]![3], 'e101');
   const p = tileOn(t, flat.discard[1]);
   assert.ok(p.size > 1 && p.size < 3.5, String(p.size));
+});
+
+test('3D table: the racks of the others stand the right way round: their tiles look at who holds them, never at the table', () => {
+  for (const [name, w, h, i] of SIZES) {
+    const { t } = at(w, h, i, 'e101');
+    const middle = { x: 0, z: (GRID_ROWS * TILE_L) / 2 };
+    for (const rel of [1, 2, 3] as const) {
+      const r = t.racks![rel];
+      // yaw 0 looks along +z, towards me
+      const out = Math.sin(r.yaw) * (r.x - middle.x) + Math.cos(r.yaw) * (r.z - middle.z);
+      assert.ok(out > 1, `${name}: rack ${rel}`);
+    }
+  }
 });
