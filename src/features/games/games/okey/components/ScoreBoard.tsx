@@ -23,7 +23,7 @@ const AROUND = 42;
 
 /**
  * The scoreboard as part of the table (not a full-screen sheet): a score card in the colours of the theme, laid over the felt.
- * Every seat, every hand of the game (also before the first hand is over) and the total.
+ * Every seat, every hand of the game (also before the first hand is over) and the total; the leader's total is circled.
  * Lowest wins in 101, highest in classic. Tapping outside the card or the close button puts it away.
  */
 export function ScoreBoard({ visible, onClose, state }: { visible: boolean; onClose: () => void; state: TableState }) {
