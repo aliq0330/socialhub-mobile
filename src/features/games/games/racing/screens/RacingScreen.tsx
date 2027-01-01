@@ -5,6 +5,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
+import { useWhereabouts } from '@/core/diagnostics';
 import { formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
 import { GameLookProvider, displayText, useStyles, useTheme, type Theme } from '@/core/theme';
@@ -100,6 +101,7 @@ const clock = (ms: number) => formatClock(ms / 1000).padStart(5, '0');
  * (sideways swipes would steer, RULES.md C.5). Personal bests stay on this phone.
  */
 export function RacingScreen() {
+  useWhereabouts({ kind: 'game', id: 'racing' });
   const t = useT();
   const td = useTDynamic();
   const styles = useStyles(createStyles);

@@ -1,5 +1,6 @@
 import { track } from '../analytics';
 
+import { openLiveView } from './liveViews';
 import { chipWord } from './phone';
 import { knownChip, knownPhoneClass } from './phoneMemory';
 import { createSmoothness, type Smoothness } from './smoothness';
@@ -23,6 +24,7 @@ export interface ViewState {
 export function watchView(area: string, state: () => ViewState) {
   const count = createSmoothness();
   const begun = Date.now();
+  const live = openLiveView(area, () => state().level);
   let load = 0;
   const send = (s: Smoothness | null) => {
     if (!s) return;
@@ -35,9 +37,11 @@ export function watchView(area: string, state: () => ViewState) {
       load ||= Date.now() - begun;
     },
     frame(ms: number) {
+      live.frame(ms);
       send(count.frame(ms));
     },
     close() {
+      live.close();
       send(count.rest());
     },
   };

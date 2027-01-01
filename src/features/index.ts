@@ -2,6 +2,7 @@ import type { FeatureModule } from '@/core/modules';
 
 import { accountModule } from './account';
 import { avatarModule } from './avatar';
+import { bugsModule } from './bugs';
 import { chatModule } from './chat';
 import { communitiesModule } from './communities';
 import { discoveryModule } from './discovery';
@@ -45,6 +46,7 @@ export const featureModules: readonly FeatureModule[] = [
   homesModule,
   placesModule,
   mapModule,
+  bugsModule,
 ];
 
 // Account / authentication. Route files import these, never deep paths.
@@ -98,6 +100,9 @@ export {
   SafetyScreen,
   MyReportsScreen,
 } from './moderation';
+
+// The button for a bug report and its pages in the staff panel.
+export { AdminBugScreen, AdminBugsScreen, BugRuntime } from './bugs';
 
 // Screens that route files re-export. Routes import from here, never from deep paths.
 export { ChannelScreen, CommunitiesScreen, CommunityCreateScreen, CommunityManageScreen, CommunityMembersScreen, CommunityScreen, JoinCommunityScreen } from './communities';

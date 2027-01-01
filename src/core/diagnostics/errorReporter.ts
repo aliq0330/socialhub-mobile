@@ -10,6 +10,8 @@
  * Pure: no React Native imports, relative imports only, so `node --test` can load it.
  */
 
+import { noteStep } from './trail.ts';
+
 export interface ErrorReport {
   name: string;
   message: string;
@@ -97,8 +99,10 @@ export function resetErrorReporter(): void {
  */
 export function reportError(error: unknown, context: ErrorContext = {}, now: number = Date.now()): boolean {
   try {
-    if (!sink) return false;
     const report = toReport(error, context);
+    // kept on the phone for a bug report the person may send (trail.ts)
+    noteStep('error', `${report.source}: ${report.message || report.name}`, undefined, now);
+    if (!sink) return false;
     const fingerprint = `${report.source}|${report.name}|${report.message}`;
     const last = recent.get(fingerprint);
     if (last !== undefined && now - last < DEDUPE_WINDOW_MS) return false;

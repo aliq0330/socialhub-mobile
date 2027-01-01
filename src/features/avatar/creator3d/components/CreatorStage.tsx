@@ -1,11 +1,11 @@
-import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
+import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type ComponentRef } from 'react';
 import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import * as THREE from 'three';
 
-import { assertWebGL2, withWebGL2Context } from '@/core/gl';
+import { SceneView, assertWebGL2, withWebGL2Context } from '@/core/gl';
 
 import { approach } from '../engine/camera';
 import { PART_TURN, REST_PITCH, STUDIO_FOV, clampPitch, clampZoom, shortestTurn, studioCamera, studioShot, type StudioFrame, type StudioLayout } from '../engine/studioShot';
@@ -253,7 +253,7 @@ export const CreatorStage = forwardRef<CreatorStageHandle, Props>(function Creat
   return (
     <>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { opacity: shown ? 1 : 0, transitionProperty: 'opacity', transitionDuration: calm ? 0 : 350 }]}>
-        <GLView style={glSize} onContextCreate={onContextCreate} msaaSamples={4} />
+        <SceneView style={glSize} onContextCreate={onContextCreate} msaaSamples={4} />
       </Animated.View>
       <GestureDetector gesture={gesture}>
         <View ref={touch} collapsable={false} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: touchHeight }} />

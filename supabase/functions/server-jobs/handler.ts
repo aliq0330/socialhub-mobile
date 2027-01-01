@@ -21,7 +21,7 @@ const EXPO = 'https://exp.host/--/api/v2/push';
 export const PUSH_BATCH = 100;
 /** Storage removes at most this many paths per request. */
 export const FILE_BATCH = 100;
-const BUCKETS = new Set(['post-images', 'post-videos']);
+const BUCKETS = new Set(['post-images', 'post-videos', 'bug-reports']);
 
 type Http = typeof fetch;
 type Json = Record<string, unknown>;

@@ -31,6 +31,10 @@ export default {
     description: 'Juegos multijugador casuales para jugar con amigos y comunidades.',
     name: 'Juegos',
   },
+  bugs: {
+    description: 'Un botón en cada pantalla que envía al equipo una imagen del problema.',
+    name: 'Informes de problemas',
+  },
   moderation: {
     description: 'Denuncias, silencios, bloqueos y restricciones, y las herramientas del equipo de la comunidad.',
     name: 'Moderación',

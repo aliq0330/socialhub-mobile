@@ -35,6 +35,10 @@ export default {
       title: 'Datos de uso',
       text: 'Si está activado, se envía qué pantallas se usan y qué tan rápida va la app con un número de instalación aleatorio, nunca tu nombre ni tus mensajes. Puedes desactivarlo en Ajustes. Si activas las notificaciones del teléfono, se guarda la dirección de notificaciones de tu teléfono y los textos breves pasan por Expo, Apple y Google; al cerrar sesión se borra la dirección.',
     },
+    bugs: {
+      title: 'Informes de problemas',
+      text: 'Si pulsas el botón de informar y envías, llegan al equipo una imagen de la pantalla, tus marcas, tu nota y datos del teléfono y de la página (modelo, batería, tipo de conexión, velocidad, últimas páginas abiertas). Ves la imagen antes de enviarla y puedes quitarla. La imagen se borra a los 30 días y el informe a los 180 días. Puedes desactivar el botón en Ajustes.',
+    },
     where: {
       title: 'Dónde se guarda',
       text: 'Los datos se guardan en Supabase, en servidores de Fráncfort. Tus datos no se venden.',

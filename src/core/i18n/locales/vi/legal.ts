@@ -35,6 +35,10 @@ export default {
       title: 'Dữ liệu sử dụng',
       text: 'Nếu bật, màn hình đã dùng và tốc độ ứng dụng được gửi kèm số cài đặt ngẫu nhiên, không bao giờ có tên hay tin nhắn. Bạn tắt được trong Cài đặt. Nếu bật thông báo, địa chỉ thông báo của điện thoại được lưu và nội dung ngắn đi qua Expo, Apple và Google; đăng xuất sẽ xóa địa chỉ.',
     },
+    bugs: {
+      title: 'Báo cáo lỗi',
+      text: 'Nếu bạn nhấn nút báo lỗi và gửi, đội ngũ sẽ nhận ảnh màn hình, dấu của bạn, ghi chú và thông tin về điện thoại, trang (kiểu máy, pin, loại kết nối, tốc độ, các trang mở gần đây). Bạn thấy ảnh trước khi gửi và có thể bỏ ra. Ảnh bị xóa sau 30 ngày, báo cáo sau 180 ngày. Bạn có thể tắt nút trong Cài đặt.',
+    },
     where: {
       title: 'Lưu ở đâu',
       text: 'Dữ liệu được lưu trên Supabase, máy chủ ở Frankfurt. Dữ liệu của bạn không bị bán.',

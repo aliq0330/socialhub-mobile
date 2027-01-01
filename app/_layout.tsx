@@ -11,7 +11,7 @@ import { useNativeUiAppearance, useStackScreenOptions } from '@/core/navigation'
 import { OfflineBanner, startNetworkMonitor } from '@/core/network';
 import { AppProviders } from '@/core/providers/AppProviders';
 import { useAppFonts, useTheme } from '@/core/theme';
-import { AuthErrorScreen, AuthLoadingScreen, CrewRuntime, InboxRuntime, useAccountRuntime, useAuthState, usePresenceHeartbeat } from '@/features';
+import { AuthErrorScreen, AuthLoadingScreen, BugRuntime, CrewRuntime, InboxRuntime, useAccountRuntime, useAuthState, usePresenceHeartbeat } from '@/features';
 import { GuestGate } from '@/features/account/public';
 import { useT } from '@/core/i18n';
 import { startTelemetry } from '@/services';
@@ -119,6 +119,8 @@ function RootStack() {
           <Stack.Screen name="admin/match" options={{ title: t('moderation.titles.adminMatch') }} />
           <Stack.Screen name="admin/usage" options={{ title: t('moderation.titles.adminUsage') }} />
           <Stack.Screen name="admin/performance" options={{ title: t('moderation.titles.adminPerf') }} />
+          <Stack.Screen name="admin/bugs" options={{ title: t('bugs.staff.title') }} />
+          <Stack.Screen name="admin/bug/[id]" options={{ title: t('bugs.staff.one') }} />
           <Stack.Screen name="admin/demo" options={{ title: t('moderation.titles.adminDemo') }} />
           <Stack.Screen name="games/[gameId]/index" options={{ title: '' }} />
           <Stack.Screen name="games/[gameId]/new" options={{ title: t('games.create.title') }} />
@@ -191,6 +193,8 @@ function RootStack() {
       {/* The voice of my group goes on while I look at other pages. */}
       {status === 'signedIn' ? <CrewRuntime /> : null}
       <OfflineBanner />
+      {/* A small movable button over every page: a picture of the moment and what went wrong. */}
+      {status === 'signedIn' ? <BugRuntime /> : null}
     </>
   );
 }

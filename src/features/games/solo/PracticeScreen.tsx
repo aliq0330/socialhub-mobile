@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCurrentUserId } from '@/features/account/public';
 import { ROUTES } from '@/core/config';
+import { useWhereabouts } from '@/core/diagnostics';
 import { getActiveLanguage, useT } from '@/core/i18n';
 import { GameLookProvider, useStyles, type Theme } from '@/core/theme';
 import { Avatar, Badge, Button, Card, EmptyState, ListGroup, ListRow, LookBanner, NavBar, Screen, SectionHeader, Segmented, Text, Toggle } from '@/shared/components';
@@ -56,6 +57,7 @@ export function PracticeScreen({ gameId, atOnce = false }: { gameId: string; atO
 }
 
 function Practice({ gameId, min, max, turns, atOnce }: { gameId: string; min: number; max: number; turns: boolean; atOnce: boolean }) {
+  useWhereabouts({ kind: 'game', id: gameId });
   const t = useT();
   const styles = useStyles(createStyles);
   const insets = useSafeAreaInsets();
