@@ -62,6 +62,7 @@ export default {
     scores: 'Scoreboard',
     handOver: 'Hand over',
     asleep: 'You missed two turns, the computer plays for you.',
+    lowMemory: 'Your phone is low on memory: the table is now flat so that the game stays open.',
     wake: 'I am back',
   },
   confirm: {

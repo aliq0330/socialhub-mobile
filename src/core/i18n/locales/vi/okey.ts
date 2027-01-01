@@ -62,6 +62,7 @@ export default {
     scores: 'Bảng điểm',
     handOver: 'Hết ván',
     asleep: 'Bạn lỡ hai lượt, máy chơi thay bạn.',
+    lowMemory: 'Điện thoại sắp hết bộ nhớ: bàn chuyển sang dạng phẳng để ván chơi không bị đóng.',
     wake: 'Tôi đã quay lại',
   },
   confirm: {

@@ -12,6 +12,7 @@ const FORGET_MS = 14 * 24 * 3600 * 1000;
 let short = false;
 let warnings = 0;
 const letGo = new Set<() => void>();
+const watchers = new Set<() => void>();
 
 void AsyncStorage.getItem(KEY)
   .then((v) => {
@@ -31,12 +32,18 @@ export function onShortMemory(free: () => void): void {
   letGo.add(free);
 }
 
+/** Tells each warning to a view that is open; answers how to stop. */
+export function onMemoryWarning(tell: () => void): () => void {
+  watchers.add(tell);
+  return () => void watchers.delete(tell);
+}
+
 if (Platform.OS !== 'web') {
   AppState.addEventListener('memoryWarning', () => {
     short = true;
     warnings += 1;
     void AsyncStorage.setItem(KEY, String(Date.now())).catch(() => {});
-    for (const free of letGo) {
+    for (const free of [...letGo, ...watchers]) {
       try {
         free();
       } catch {

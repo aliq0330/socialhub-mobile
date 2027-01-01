@@ -18,6 +18,10 @@ export interface LastRun {
   fps: number | null;
   /** How often the phone said that its memory runs short, in this run. */
   warnings: number;
+  /** Seconds into the run when it said so first, and what JavaScript held at the last word (`scriptMemory.ts`), MB. */
+  firstWarning: number | null;
+  heap: number | null;
+  outside: number | null;
 }
 
 /** So often the running app writes down where it is, ms. */
@@ -35,7 +39,7 @@ export function parseLastRun(raw: string | null | undefined): LastRun | null {
     const startedAt = num(v.startedAt);
     const at = num(v.at);
     if (startedAt === null || at === null) return null;
-    return { startedAt, at, front: v.front === true, page: word(v.page), place: word(v.place), view: word(v.view), level: word(v.level), fps: num(v.fps), warnings: num(v.warnings) ?? 0 };
+    return { startedAt, at, front: v.front === true, page: word(v.page), place: word(v.place), view: word(v.view), level: word(v.level), fps: num(v.fps), warnings: num(v.warnings) ?? 0, firstWarning: num(v.firstWarning), heap: num(v.heap), outside: num(v.outside) };
   } catch {
     return null;
   }
@@ -45,6 +49,6 @@ export function parseLastRun(raw: string | null | undefined): LastRun | null {
 export function closedByItself(last: LastRun | null, now: number): { tags: Record<string, string> } | null {
   if (!last?.front) return null;
   const s = (ms: number): string => String(Math.max(0, Math.round(ms / 1000)));
-  const known = Object.entries({ page: last.page, place: last.place, view: last.view, level: last.level, fps: last.fps }).filter(([, v]) => v !== null);
+  const known = Object.entries({ page: last.page, place: last.place, view: last.view, level: last.level, fps: last.fps, firstWarning: last.firstWarning, heap: last.heap, outside: last.outside }).filter(([, v]) => v !== null);
   return { tags: { ...Object.fromEntries(known.map(([k, v]) => [k, String(v)])), warnings: String(last.warnings), ran: s(last.at - last.startedAt), quiet: s(now - last.at) } };
 }

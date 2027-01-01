@@ -62,6 +62,7 @@ export default {
     scores: 'Papan skor',
     handOver: 'Ronde selesai',
     asleep: 'Kamu melewatkan dua giliran, komputer bermain untukmu.',
+    lowMemory: 'Memori ponsel menipis: meja kini tampil datar agar permainan tidak tertutup.',
     wake: 'Aku kembali',
   },
   confirm: {

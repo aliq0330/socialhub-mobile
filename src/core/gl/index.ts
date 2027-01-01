@@ -106,6 +106,7 @@ export { PIXEL_BUDGET, classBelow, classOfChip, shareFor, type PhoneClass } from
 export { knownChip, knownPhoneClass, phoneClass, phoneWasSlow } from './phoneMemory';
 export { SAVING, lowPowerNow, useLowPower } from './lowPower';
 export { memoryWarnings, memoryWasShort, onShortMemory } from './shortMemory';
+export { useMemoryRelief } from './useMemoryRelief';
 export { watchView, type ViewWatch } from './watch';
 export { liveView, type LiveView } from './liveViews';
 export { SceneView, holdScenes } from './SceneView';

@@ -108,4 +108,6 @@ Seen from my own chair: the same cloth, lying on a table with a rim, real tiles 
 - **The racks face their owners** (`racks` in `client/view3d.ts`, tested): the front with the tiles looks away from the table, so from my chair one sees the back of a low rack and the backs of the tiles above it. Until 2027-01-01 all three were turned the other way.
 - **What stays flat:** my own rack (in front of the table, so that dragging stays immediate), names, buttons, rules, clock.
 - **If the phone cannot draw it** the flat table stays (`Stage3D` `onFail`), and until the picture is ready as well.
+- **When the phone's memory runs short** (`useMemoryRelief`, `core/gl/memoryRelief.ts`): after two warnings in a match the table becomes flat (the match goes on, a line says why), after two more the effects stop. Each step is reported (`MemoryShort`, source `memory`), so that one sees which of the two held the memory. On 2027-01-01 the app was closed after 14 minutes at the 3D table with 19 warnings; the cause is not proven (our own GL objects and the JavaScript heap stay level in a browser).
+- **The flames run on the phone's own animation driver** (`Animated`, `useNativeDriver`), not on Reanimated: they burn for the whole match.
 - No model, no chair, no character (RULES.md M); no bright line round the table.

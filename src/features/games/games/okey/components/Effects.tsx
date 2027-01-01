@@ -1,5 +1,5 @@
-import { memo, useEffect } from 'react';
-import { Image, StyleSheet, Text as RNText, View } from 'react-native';
+import { memo, useEffect, useMemo, useState } from 'react';
+import { Animated as Plain, Easing as PlainEasing, Image, StyleSheet, Text as RNText, View } from 'react-native';
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
@@ -21,19 +21,36 @@ const PICTURES = 24;
 const LOOP_MS = 1500;
 const HIGH = 20;
 
-/** One strip of fire, `w` wide; `clock` counts the pictures of the loop, one for all strips. */
-function Strip({ w, clock, from, colors }: { w: number; clock: SharedValue<number>; from: number; colors: readonly [string, string] }) {
-  const style = useAnimatedStyle(() => ({ transform: [{ translateY: -((Math.floor(clock.value) + from) % PICTURES) * HIGH }] }));
+/**
+ * One strip of fire, `w` wide; `loop` runs 0 to 1, one for all strips. It burns for a whole match, so it runs on the phone's own animation driver:
+ * Reanimated would lay a new tree of the page for every picture (docs/OKEY-TABLE.md §8).
+ */
+function Strip({ w, loop, from, colors }: { w: number; loop: Plain.Value; from: number; colors: readonly [string, string] }) {
+  const style = useMemo(() => {
+    // steps, not a slide: each picture stands still until the next one
+    const steps = Array.from({ length: PICTURES }, (_, i) => ({ a: i / PICTURES, b: (i + 0.999) / PICTURES, y: -((i + from) % PICTURES) * HIGH }));
+    return { transform: [{ translateY: loop.interpolate({ inputRange: steps.flatMap((s) => [s.a, s.b]), outputRange: steps.flatMap((s) => [s.y, s.y]), extrapolate: 'clamp' }) }] };
+  }, [loop, from]);
   const whole = { width: w, height: HIGH * PICTURES };
   return (
     <View style={{ width: w, height: HIGH, overflow: 'hidden' }}>
-      <Animated.View style={[whole, style]}>
+      <Plain.View style={[whole, style]}>
         <Image source={OUT} tintColor={colors[0]} style={[StyleSheet.absoluteFill, whole]} resizeMode="stretch" fadeDuration={0} />
         <Image source={IN} tintColor={colors[1]} style={[StyleSheet.absoluteFill, whole, { opacity: 0.85 }]} resizeMode="stretch" fadeDuration={0} />
-      </Animated.View>
+      </Plain.View>
     </View>
   );
 }
+function useFlameLoop(): Plain.Value {
+  const [loop] = useState(() => new Plain.Value(0));
+  useEffect(() => {
+    const run = Plain.loop(Plain.timing(loop, { toValue: 1, duration: LOOP_MS, easing: PlainEasing.linear, useNativeDriver: true }));
+    run.start();
+    return () => run.stop();
+  }, [loop]);
+  return loop;
+}
+/** The shaking of a burning tile, for two seconds only. */
 function useFlameClock(): SharedValue<number> {
   const clock = useSharedValue(0);
   useEffect(() => {
@@ -45,12 +62,12 @@ function useFlameClock(): SharedValue<number> {
 /** A very light flame along the upper edge of every finished group on my rack. */
 function FlamesBase({ tops }: { tops: readonly { x: number; y: number; w: number; tiles: number }[] }) {
   const { fx } = useOkeyTheme();
-  const clock = useFlameClock();
+  const loop = useFlameLoop();
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {tops.map((t, k) => {
         const parts = Math.ceil(t.tiles / 5);
-        return <View key={`${t.x}:${t.y}`} style={{ position: 'absolute', left: t.x, top: t.y - HIGH + 2, flexDirection: 'row', opacity: 0.8 }}>{Array.from({ length: parts }, (_, i) => <Strip key={i} w={t.w / parts} clock={clock} from={(k * 7 + i * 11) % PICTURES} colors={fx.flame} />)}</View>;
+        return <View key={`${t.x}:${t.y}`} style={{ position: 'absolute', left: t.x, top: t.y - HIGH + 2, flexDirection: 'row', opacity: 0.8 }}>{Array.from({ length: parts }, (_, i) => <Strip key={i} w={t.w / parts} loop={loop} from={(k * 7 + i * 11) % PICTURES} colors={fx.flame} />)}</View>;
       })}
     </View>
   );
@@ -64,6 +81,7 @@ export const FIRE_MS = 2500;
 /** The tile burns where it lies; what it cost stands beside it, towards the middle (`left`: the tile lies on the left side), so that no name is covered. */
 export function Fire({ rect, points, left }: { rect: Rect; points: string; left: boolean }) {
   const clock = useFlameClock();
+  const loop = useFlameLoop();
   const u = useSharedValue(0);
   useEffect(() => { u.value = withSequence(withTiming(1, { duration: 320, easing: Easing.out(Easing.back(2)) }), withDelay(FIRE_MS - 820, withTiming(0, { duration: 420 }))); }, [u]);
   const all = useAnimatedStyle(() => ({ opacity: Math.min(1, u.value * 1.4) }));
@@ -81,7 +99,7 @@ export function Fire({ rect, points, left }: { rect: Rect; points: string; left:
       </Animated.View>
       <RNText allowFontScaling={false} numberOfLines={1} style={[text(15, SIGN.fire[0]), styles.cost]}>{points}</RNText>
       </View>
-      <View style={[styles.low, { left: rect.x - 6, top: rect.y, width: rect.w + 12, height: rect.h }]}><Strip w={rect.w + 12} clock={clock} from={0} colors={[SIGN.fire[2], SIGN.fire[0]]} /></View>
+      <View style={[styles.low, { left: rect.x - 6, top: rect.y, width: rect.w + 12, height: rect.h }]}><Strip w={rect.w + 12} loop={loop} from={0} colors={[SIGN.fire[2], SIGN.fire[0]]} /></View>
     </Animated.View>
   );
 }
