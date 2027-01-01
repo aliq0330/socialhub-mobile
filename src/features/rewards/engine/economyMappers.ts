@@ -1,6 +1,6 @@
 /** Server JSON (snake_case, untrusted shape) -> typed economy views. Defensive: a missing or unknown field gets a safe default, an older app on a newer server keeps working. */
 import type {
-  AchievementEntry, BoardEntry, BoardKind, BoardPeriod, CareerSummary, ChatGift, ClaimResult, DailyLogin, EconomyItem, EconomyMe, GameCareer, GiftDef, GiftEntry,
+  AchievementEntry, Bag, BoardEntry, BoardKind, BoardPeriod, CareerSummary, ChatGift, ClaimResult, DailyLogin, EconomyItem, EconomyMe, GameCareer, GiftDef, GiftEntry,
   GiftPage, ItemContext, Leaderboard, LedgerEntry, LedgerType, LoginClaim, MissionBoard, MissionPeriod, MissionsWaiting, PersonCardLite, PublicEconomy, PurchaseResult, Rarity,
   RecentGameReward, RewardFeedbackData, RuleKind, ScopeItems, SeasonInfo, StoreOffers, UnlockRule, UsageScope, WalletPage,
 } from '../types/economy.ts';
@@ -151,6 +151,23 @@ export function mapScopeItems(raw: unknown): ScopeItems {
     coins: Math.max(0, int(r.coins)),
     equipped: Object.fromEntries(Object.entries(obj(r.equipped)).filter(([, v]) => typeof v === 'string')) as Record<string, string>,
     items: arr(r.items).map(mapItem).filter((x): x is EconomyItem => x !== null),
+  };
+}
+
+export function mapBag(raw: unknown): Bag {
+  const r = obj(raw);
+  return {
+    items: arr(r.items).map(obj).filter((i) => typeof i.id === 'string').map((i) => ({
+      id: i.id as string,
+      gameId: str(i.game_id),
+      slot: str(i.slot),
+      globalSlot: nstr(i.global_slot),
+      rarity: rarity(i.rarity),
+      acquiredAt: str(i.acquired_at),
+      worn: i.worn === true,
+      onProfile: i.on_profile === true,
+    })),
+    totals: Object.fromEntries(Object.entries(obj(r.totals)).map(([game, n]) => [game, Math.max(0, int(n))])),
   };
 }
 

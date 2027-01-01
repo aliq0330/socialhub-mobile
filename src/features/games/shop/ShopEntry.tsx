@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
+import { useMemo } from 'react';
 import { Image, View } from 'react-native';
 
 import { ART } from '@/core/art';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
+import { useTheme } from '@/core/theme';
 import { readyMissions } from '@/features/rewards/public';
 import { useEconomyLabels, useMissionList, useMissionsWaiting, useSyncWorn } from '@/features/rewards';
 import { Badge, ListGroup, ListRow } from '@/shared/components';
@@ -11,17 +13,20 @@ import { Badge, ListGroup, ListRow } from '@/shared/components';
 import { GameThumb } from '../components/Covers';
 import { useOffered } from '../hooks/offered';
 import { SHOPS } from './catalog';
+import { MyLook, wearables } from './MyLook';
 
 const NONE: readonly { gameId: string; count: number }[] = [];
 
 /**
- * The row into a game's store, for pages before a match (game page, lobby, menus). It also reads what I wear in that game, so the skins
+ * The row into a game's store and, once I own something, the one to change my look; for pages before a match (game page, lobby, menus). It also reads what I wear in that game, so the skins
  * are ready when the match begins; it must never stand on a page that is drawn during a match (`useSyncWorn`).
  */
 export function ShopEntry({ gameId, bare = false }: { gameId: string; bare?: boolean }) {
   const t = useT();
+  const { colors } = useTheme();
   const q = useSyncWorn(gameId);
   const missions = useMissionList(gameId);
+  const mine = useMemo(() => wearables(q.data?.items), [q.data]);
   if (!SHOPS[gameId]) return null;
   const ready = missions.data ? readyMissions(missions.data).length : 0;
   const owned = (q.data?.items ?? []).filter((i) => i.owned).length;
@@ -34,7 +39,10 @@ export function ShopEntry({ gameId, bare = false }: { gameId: string; bare?: boo
       onPress={() => router.push(ready > 0 ? ROUTES.gameShop(gameId, 'missions') : ROUTES.gameShop(gameId))}
     />
   );
-  return bare ? row : <ListGroup>{row}</ListGroup>;
+  const look = mine.length > 0 ? <MyLook gameId={gameId} mine={mine} /> : null;
+  if (!bare) return <ListGroup>{row}{look}</ListGroup>;
+  // One child of somebody else's group: the hairline between the two rows is drawn here.
+  return look ? <><View style={{ borderBottomWidth: 1, borderBottomColor: colors.border }}>{row}</View>{look}</> : row;
 }
 
 /** The games in which finished missions wait to be taken; nothing when there are none. */

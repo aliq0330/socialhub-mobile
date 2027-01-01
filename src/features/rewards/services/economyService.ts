@@ -10,11 +10,11 @@ import { SeenAnswers } from '@/shared/utils/seen';
 import { readyMissions, waitingOf } from '../engine/economy';
 import { mapRewardError } from '../engine/errors';
 import {
-  mapAchievements, mapChatGift, mapClaim, mapDailyLogin, mapEconomyMe, mapGameCareer, mapGiftCatalog, mapGiftPage, mapLeaderboard, mapLoginClaim, mapMissions, mapMissionsWaiting, mapPublicEconomy,
+  mapAchievements, mapBag, mapChatGift, mapClaim, mapDailyLogin, mapEconomyMe, mapGameCareer, mapGiftCatalog, mapGiftPage, mapLeaderboard, mapLoginClaim, mapMissions, mapMissionsWaiting, mapPublicEconomy,
   mapPurchase, mapRewardFeedback, mapScopeItems, mapSeasonInfo, mapStoreOffers, mapWalletPage,
 } from '../engine/economyMappers';
 import type {
-  AchievementEntry, BoardKind, BoardPeriod, ChatGift, ClaimResult, DailyLogin, EconomyMe, GameCareer, GiftDef, GiftPage, Leaderboard, LoginClaim, MissionBoard, MissionsWaiting, PublicEconomy,
+  AchievementEntry, Bag, BoardKind, BoardPeriod, ChatGift, ClaimResult, DailyLogin, EconomyMe, GameCareer, GiftDef, GiftPage, Leaderboard, LoginClaim, MissionBoard, MissionsWaiting, PublicEconomy,
   PurchaseResult, RewardFeedbackData, ScopeItems, SeasonInfo, StoreOffers, WalletPage,
 } from '../types/economy';
 
@@ -27,6 +27,8 @@ export interface EconomyService {
   me(): Promise<EconomyMe>;
   career(gameId: string): Promise<GameCareer>;
   items(scope: string): Promise<ScopeItems>;
+  /** What I own in all games together. */
+  bag(): Promise<Bag>;
   missions(scope: string | null): Promise<MissionBoard>;
   /** In which games finished missions wait to be taken, and how many. */
   missionsWaiting(): Promise<MissionsWaiting>;
@@ -108,6 +110,7 @@ export class SupabaseEconomyService implements EconomyService {
   me = () => this.read('economy_me', undefined, mapEconomyMe);
   career = (gameId: string) => this.read('game_career', { gid: gameId }, mapGameCareer);
   items = (scope: string) => this.changed('items', 'economy_items', scope, mapScopeItems);
+  bag = () => this.read('my_bag', undefined, mapBag);
   missions = (scope: string | null) => this.changed('missions', 'mission_list', scope, mapMissions);
   achievements = (scope: string | null) => this.changed('achievements', 'achievement_list', scope, mapAchievements);
   missionsWaiting = async (): Promise<MissionsWaiting> => {

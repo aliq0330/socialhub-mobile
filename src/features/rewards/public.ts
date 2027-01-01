@@ -50,6 +50,6 @@ export {
   type RewardConfig,
   type ResultStatus,
 } from './engine/economy.ts';
-export { mapRewardFeedback } from './engine/economyMappers.ts';
-export type { EconomyItem, Rarity, RewardFeedbackData, StoreOffers, UnlockRule } from './types/economy.ts';
+export { mapBag, mapRewardFeedback } from './engine/economyMappers.ts';
+export type { Bag, BagItem, EconomyItem, Rarity, RewardFeedbackData, StoreOffers, UnlockRule } from './types/economy.ts';
 export { sameWorn, skinItemId, skinValue, wornOf, type Worn } from './engine/worn.ts';

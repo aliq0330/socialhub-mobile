@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, router } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 
 import { ROUTES } from '@/core/config';
@@ -15,7 +15,9 @@ import { gameLook } from '../games/looks';
 import { SHOPS } from './catalog';
 import { ItemSheet, useCounter } from './ItemSheet';
 import { Coins } from './Coins';
-import { EndsIn, OffSeal, PriceTag } from './PriceTag';
+import { Caption, Deal } from './Deal';
+import { GameBag } from './GameBag';
+import { OffSeal, PriceTag } from './PriceTag';
 import { Reveal } from './Reveal';
 import { RewardRoad } from './RewardRoad';
 import { RARITY_INK, SkinArt } from './SkinArt';
@@ -23,29 +25,30 @@ import { byRarity, countersOf, featuredOf, guestShelf, priceOf, setOf, triedOn, 
 import { ShopTile, useItemState } from './ShopTile';
 import { Studio } from './Studio';
 
-type Tab = 'shop' | 'missions' | 'road';
+const TABS = ['shop', 'bag', 'missions', 'road'] as const;
+type Tab = (typeof TABS)[number];
 
 /**
- * The store of one game, in the game's own look (docs/GAME-STORE.md): today's showcase, its set, one counter per slot, its missions and
- * the road of level and achievement prizes. Everything is the server's state; a guest sees the same shelf and is asked to sign in.
+ * The store of one game, in the game's own look (docs/GAME-STORE.md): today's showcase, its set, one counter per slot, my bag of this game,
+ * its missions and the road of level and achievement prizes. Everything is the server's state; a guest sees the same shelf and is asked to sign in.
  */
-export function GameShopScreen({ gameId, tab }: { gameId: string; tab?: string }) {
+export function GameShopScreen({ gameId, tab, itemId }: { gameId: string; tab?: string; /** Opened at once. */ itemId?: string }) {
   return (
     <GameLookProvider look={gameLook(gameId)}>
       <Stack.Screen options={{ headerShown: false }} />
-      <Shop gameId={gameId} first={tab === 'missions' || tab === 'road' ? tab : 'shop'} />
+      <Shop gameId={gameId} first={TABS.find((x) => x === tab) ?? 'shop'} item={itemId ?? null} />
     </GameLookProvider>
   );
 }
 
-function Shop({ gameId, first }: { gameId: string; first: Tab }) {
+function Shop({ gameId, first, item }: { gameId: string; first: Tab; item: string | null }) {
   const t = useT();
   const { colors } = useTheme();
   const { live } = useEconomyUser();
   const me = useEconomyMe();
   const q = useSyncWorn(gameId);
   const [tab, setTab] = useState<Tab>(first);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(item);
   const shop = SHOPS[gameId];
   const items = useMemo(() => (live ? (q.data?.items ?? []) : guestShelf(gameId)), [live, q.data, gameId]);
   const level = live ? (q.data?.level ?? 1) : 99;
@@ -62,22 +65,25 @@ function Shop({ gameId, first }: { gameId: string; first: Tab }) {
     <Screen safeTop gap={14} refreshing={q.isRefetching} onRefresh={() => void Promise.all([q.refetch(), me.refetch()])}>
       <NavBar title={t('gameShop.title')} right={pill} />
       <Hero gameId={gameId} items={items} />
-      <Segmented options={(['shop', 'missions', 'road'] as const).map((v) => ({ value: v, label: t(`gameShop.tabs.${v}`) }))} value={tab} onChange={setTab} accessibilityLabel={t('gameShop.title')} />
+      <Segmented options={TABS.map((v) => ({ value: v, label: t(`gameShop.tabs.${v}`) }))} value={tab} onChange={setTab} accessibilityLabel={t('gameShop.title')} />
       {live && q.isPending ? <LoadingState layout="list" count={4} /> : null}
       {live && q.isError ? <ErrorState message={q.error.message} onRetry={() => void q.refetch()} /> : null}
       {items.length > 0 && tab === 'shop' ? <Shelves gameId={gameId} items={items} level={level} coins={coins} onOpen={setOpenId} /> : null}
       {tab !== 'shop' && !live ? <EmptyState icon="login" title={t('rewards.economy.signInTitle')} description={t('rewards.economy.signInHint')} /> : null}
+      {tab === 'bag' && live && items.length > 0 ? <GameBag gameId={gameId} items={items} level={level} coins={coins} onOpen={setOpenId} onTab={setTab} /> : null}
       {tab === 'missions' && live ? <MissionList scope={gameId} /> : null}
       {tab === 'road' && live ? <RewardRoad gameId={gameId} items={items} level={level} onOpen={setOpenId} /> : null}
-      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
-        <Icon name="coin" size={24} color={colors.primaryInk} />
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <Text variant="bodyStrong">{t('gameShop.howTitle')}</Text>
-          <Text variant="caption" tone="secondary">{t('gameShop.howLine')}</Text>
-        </View>
-      </Card>
+      {tab === 'bag' ? null : (
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
+          <Icon name="coin" size={24} color={colors.primaryInk} />
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <Text variant="bodyStrong">{t('gameShop.howTitle')}</Text>
+            <Text variant="caption" tone="secondary">{t('gameShop.howLine')}</Text>
+          </View>
+        </Card>
+      )}
       <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>{t('gameShop.onlyLooks')}</Text>
-      <ItemSheet item={open} level={level} coins={coins} onClose={() => setOpenId(null)} />
+      <ItemSheet item={open} level={level} coins={coins} onBag={() => { setOpenId(null); setTab('bag'); }} onClose={() => setOpenId(null)} />
       <Button label={t('gameShop.hubTitle')} variant="ghost" compact onPress={() => router.push(ROUTES.gameShops)} />
     </Screen>
   );
@@ -138,46 +144,6 @@ function Shelves({ gameId, items, level, coins, onOpen }: { gameId: string; item
         {goods.map((i) => <ShopTile key={i.id} item={i} level={level} coins={coins} offers={offers.data} width={tile} onPress={onOpen} />)}
       </View>
     </>
-  );
-}
-
-/** Words over the lower edge of a picture. */
-function Caption({ children }: { children: ReactNode }) {
-  const corner = Math.max(0, useTheme().radius.xl - 2);
-  return <LinearGradient pointerEvents="none" colors={[withAlpha('#000000', 0), withAlpha('#000000', 0.88)]} style={{ position: 'absolute', left: 2, right: 2, bottom: 2, borderBottomLeftRadius: corner, borderBottomRightRadius: corner, paddingHorizontal: 16, paddingTop: 44, paddingBottom: 13 }}>{children}</LinearGradient>;
-}
-
-/** The one thing that costs less today, the same for everybody, with the time it still stands. */
-function Deal({ item, offers, level, width, onPress, onOver }: { item: EconomyItem; offers: StoreOffers; level: number; width: number; onPress: () => void; onOver: () => void }) {
-  const t = useT();
-  const { colors, radius } = useTheme();
-  const labels = useEconomyLabels();
-  const price = priceOf(item, offers);
-  if (!price) return null;
-  const name = labels.item(item.id);
-  const locked = level < price.minLevel;
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${t('gameShop.deal')}. ${name}. ${t('gameShop.nowLabel', { full: formatNumber(price.full), coins: formatNumber(price.now) })}`} onPress={onPress}>
-      <Studio rarity={item.rarity} width={width} height={width * 0.7} radius={radius.xl} sheen>
-        <SkinArt gameId={item.gameId} slot={item.slot} value={valueOf(item)} rarity={item.rarity} width={width - 4} />
-      </Studio>
-      <View style={{ position: 'absolute', left: 14, right: 14, top: 14, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ height: 26, borderRadius: 13, paddingHorizontal: 11, justifyContent: 'center', backgroundColor: colors.primary }}><Text variant="captionStrong" style={{ color: colors.onPrimary }}>{t('gameShop.deal')}</Text></View>
-        <OffSeal full={price.full} now={price.now} />
-        <View style={{ flex: 1 }} />
-        <View style={{ height: 26, borderRadius: 13, paddingHorizontal: 10, justifyContent: 'center', backgroundColor: withAlpha('#000000', 0.6) }}><EndsIn endsAt={offers.endsAt} color={colors.onAccent} onOver={onOver} /></View>
-      </View>
-      <Caption>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text variant="captionStrong" style={{ color: RARITY_INK[item.rarity][0] }}>{labels.rarity(item.rarity)}</Text>
-            <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.onAccent }}>{name}</Text>
-            <Text variant="caption" numberOfLines={2} style={{ color: withAlpha(colors.onAccent, 0.75) }}>{locked ? t('gameShop.needsLevelLong', { level: price.minLevel }) : t('gameShop.dealLine')}</Text>
-          </View>
-          <PriceTag price={price} size={22} color={colors.onAccent} faint={withAlpha(colors.onAccent, 0.65)} />
-        </View>
-      </Caption>
-    </Pressable>
   );
 }
 

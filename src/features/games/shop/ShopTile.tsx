@@ -30,7 +30,7 @@ export function useItemState(): (item: EconomyItem, level: number) => string {
 }
 
 /** One thing on the shelf: on its lit stage, its name, and its price or how to earn it. */
-export const ShopTile = memo(function ShopTile({ item, level, coins, offers, width, onPress }: { item: EconomyItem; level: number; coins: number; offers?: StoreOffers | null; width: number; onPress: (id: string) => void }) {
+export const ShopTile = memo(function ShopTile({ item, game, level, coins, offers, width, onPress }: { /** Named in place of the rarity, on a page of all games. */ game?: string; item: EconomyItem; level: number; coins: number; offers?: StoreOffers | null; width: number; onPress: (id: string) => void }) {
   const t = useT();
   const { colors, radius } = useTheme();
   const labels = useEconomyLabels();
@@ -57,7 +57,7 @@ export const ShopTile = memo(function ShopTile({ item, level, coins, offers, wid
       <View style={{ paddingHorizontal: 11, paddingTop: 9, paddingBottom: 9, gap: 2 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
           <View style={{ width: 7, height: 7, borderRadius: 2, backgroundColor: ink, transform: [{ rotate: '45deg' }] }} />
-          <Text variant="captionStrong" tone="secondary" numberOfLines={1} style={{ fontSize: 11, lineHeight: 15 }}>{labels.rarity(item.rarity)}</Text>
+          <Text variant="captionStrong" tone="secondary" numberOfLines={1} style={{ flexShrink: 1, fontSize: 11, lineHeight: 15 }}>{game ?? labels.rarity(item.rarity)}</Text>
         </View>
         <Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: 14, lineHeight: 19 }}>{name}</Text>
         <View style={{ height: 26, flexDirection: 'row', alignItems: 'center', gap: 5 }}>

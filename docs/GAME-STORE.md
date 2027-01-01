@@ -55,6 +55,17 @@ The app never computes a price: `store_offers(scope)` tells it, `store_buy` / `s
 - `useSyncWorn(gameId)` reads the server and belongs on pages **before** a match only (`ShopEntry` does it). During a match a changed answer would rebuild the 3D scene (RULES.md J.13, J.14).
 - In the games of the kit a worn look lies over the free setting of the same name (`useGameOptions`). Choosing a free one in the settings takes the look off; owned looks stand in the same list.
 
+## The bag (added 2027-01-01, migration `20270330000000_bag.sql`)
+Owner's request: one's goods were seen only in the stores. Goods stay with their game (RULES.md L.2); the bag only shows them together. The name is **Çantam**.
+- **The page `/games/bag`** is the other side of the page of all stores (`ShopHubScreen`, Mağaza | Çantam): how much I own, what came last ("new" for three days, until it is worn), my profile's things, and one row per game with something of mine, games in which something came last first. Ways in: the Games page, my profile, the stores. `BagList.tsx`, sorted by the pure `bag.ts`.
+- **The tab "Çanta" of a game's store** (`?tab=bag`, `GameBag.tsx`) in the game's look: what I wear now with the way into the fitting room, then one shelf per place. A tap puts a thing on, "Standart" takes it off (`WearShelf.tsx`). Racing's cars and paints are still chosen in its garage, titles and badges on the profile. An empty bag shows what my coins reach today.
+- **Profilim** (`/games/bag/profile`): frame, title and badge, the only things seen everywhere.
+- **Görünümüm** (`MyLook.tsx`): a row under every `ShopEntry` (waiting room, game page, Racing), once I own something to wear there; its sheet changes the look without leaving the room; in the 3D waiting rooms it is in the menu. Like `ShopEntry` it stands only on pages before a match.
+- After buying, the thing says that it is in the bag and leads there; the page of a thing I own says how and when it came.
+- **The store side** opens with the deal of my most played game, a few goods from my games that I do not own (`forMe`), my games with how much is mine, then every store on the shelves of the Games page.
+- **Server:** `my_bag()` reads only the caller's things in one answer: id, game, slot, rarity, when, worn, on the profile, and how many things each game has. Starters and collections are left out. Until the migration is there the bag shows its error state and the stores work as before.
+- **Not built:** combinations saved by name (planned as the next step), a mark of "seen" kept per thing.
+
 ## Adding a good
 1. The palette in `games/<id>/skins.ts` (the scene and the picture then know it). 2. The row in `shop/catalog.ts`. 3. Name in `gameStores.ts`, both languages.
 4. For a 3D good its photograph (above). 5. A new migration: item `<game>_<slot>_<value>` in category `<game>_<slot>`, its rule and its `game_store_products` row, with rollback and verification.
@@ -62,6 +73,7 @@ The app never computes a price: `store_offers(scope)` tells it, `store_buy` / `s
 (`felt` in `kit/stage/table.ts`): a green tint on red velvet is black.
 
 ## What is verified (and what is not)
+- **The bag:** `supabase/verification/local_bag.py` (local Postgres), `shop/__tests__/bag.test.ts`, and the real app in Chromium by `tools/live/bag.mjs` (wearing, taking off, a frame, buying, the waiting room; Turkish, English and Arabic, both themes). Not tried on a phone.
 - `supabase/verification/local_game_stores.py`, 91 checks on a local Postgres 16, also in CI: every game has a full store, buying, levels, coins, the set, missions, achievements, concurrency, refusals,
   older goods and prices untouched, second apply, rollback. `LOCAL_SQL_VERIFIED`.
 - Desktop Chromium with the real SQL behind it (one local user): buying, wearing, mission list, reward road, settings list, and legendary looks inside all 22 games (3D on a software renderer), a won Word chain match

@@ -12,6 +12,7 @@ import { NO_ROWS, useOffered } from '../hooks/offered';
 import { GameCard } from '../components/Covers';
 import { CrewBar } from '../components/CrewBar';
 import { GameShelves, ShelfChips } from '../components/GameShelves';
+import { BagRow } from '../shop/ShopHubScreen';
 import { StoreBanner } from '../shop/StoreBanner';
 import { PlayerBar, QuickMatchCard, RewardShortcuts } from '../components/GamesHeader';
 import { RoomRow } from '../components/RoomRow';
@@ -210,6 +211,7 @@ export function GamesHomeScreen() {
           </View>
 
           <ListGroup>
+            <BagRow />
             <ListRow icon="chart" iconColor={colors.covers.trivia} title={t('games.home.historyLabel')} onPress={() => router.push(ROUTES.gameHistory)} />
           </ListGroup>
         </>

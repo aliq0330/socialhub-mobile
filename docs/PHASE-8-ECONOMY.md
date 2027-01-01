@@ -53,3 +53,6 @@ Boards: `xp`, `wins`, `coins` (coins = `earned_play` ledger entries only, so spe
 
 ## Offers of the game stores (2026-12-22, `20270105000000_store_offers.sql`)
 Each game store has one deal a day (25 % off) and its set in one purchase (20 % off). Both are priced and booked by the server (`store_offers`, `store_buy`, `store_buy_set`; ledger lines like every other purchase). Details: `docs/GAME-STORE.md`.
+
+## The bag (2027-01-01, `20270330000000_bag.sql`)
+`my_bag()` gives everything the caller owns over all games in one answer (read only, limit `economy_read`). Details: `docs/GAME-STORE.md`, "The bag".

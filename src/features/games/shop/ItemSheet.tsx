@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { useT } from '@/core/i18n';
+import { formatDate, useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
-import { useEconomyLabels, useEconomyUser, useRuleText } from '@/features/rewards';
+import { useEconomyLabels, useEconomyUser, useMyBag, useRuleText } from '@/features/rewards';
 import { bestRule, type EconomyItem } from '@/features/rewards/public';
-import { Badge, Button, Notice, ProgressBar, Sheet, Text } from '@/shared/components';
+import { Badge, Button, Icon, Notice, ProgressBar, Sheet, Text } from '@/shared/components';
 
 import { SHOPS } from './catalog';
 import { OffSeal, PriceTag } from './PriceTag';
@@ -36,16 +36,34 @@ export function useCounter(): (gameId: string, slot: string) => { title: string;
 }
 
 /** One item large: what it is, how to get it, the way to try it on in the game, and the one thing to do with it now. After buying it is unveiled here. */
-export function ItemSheet({ item, level, coins, onClose }: { item: EconomyItem | null; level: number; coins: number; onClose: () => void }) {
+export function ItemSheet({ item, level, coins, onBag, onClose }: { item: EconomyItem | null; level: number; coins: number; /** Shows the thing in the bag after buying it. */ onBag?: () => void; onClose: () => void }) {
   const labels = useEconomyLabels();
   return (
     <Sheet scroll visible={item !== null} title={item ? labels.item(item.id) : ''} onClose={onClose}>
-      {item ? <Body key={item.id} item={item} level={level} coins={coins} onClose={onClose} /> : null}
+      {item ? <Body key={item.id} item={item} level={level} coins={coins} onBag={onBag} onClose={onClose} /> : null}
     </Sheet>
   );
 }
 
-function Body({ item, level, coins, onClose }: { item: EconomyItem; level: number; coins: number; onClose: () => void }) {
+const CAME = ['purchase', 'level', 'wins', 'achievement', 'mission', 'event', 'collection', 'gift'] as const;
+
+/** How a thing of mine came to me, and when. Things everybody starts with have no story. */
+function Came({ item }: { item: EconomyItem }) {
+  const t = useT();
+  const { colors, radius } = useTheme();
+  const at = useMyBag().data?.items.find((i) => i.id === item.id)?.acquiredAt;
+  const how = CAME.find((c) => c === item.source);
+  if (!how) return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: radius.lg, backgroundColor: colors.surface }}>
+      <Icon name={how === 'purchase' ? 'coin' : 'gift'} size={20} tone="secondary" />
+      <Text variant="bodyStrong" style={{ flex: 1 }}>{t(`gameShop.bag.came.${how}`)}</Text>
+      {at ? <Text variant="caption" tone="secondary">{formatDate(at, 'medium')}</Text> : null}
+    </View>
+  );
+}
+
+function Body({ item, level, coins, onBag, onClose }: { item: EconomyItem; level: number; coins: number; onBag?: () => void; onClose: () => void }) {
   const t = useT();
   const { colors, radius } = useTheme();
   const { width: page } = useWindowDimensions();
@@ -67,7 +85,7 @@ function Body({ item, level, coins, onClose }: { item: EconomyItem; level: numbe
     return (
       <View style={{ paddingBottom: 16 }}>
         <Reveal
-          items={[item]} width={width} title={t('gameShop.bought', { item: name })} busy={shop.busy} onTry={tryOn} onClose={shop.settle}
+          items={[item]} width={width} title={t('gameShop.bought', { item: name })} busy={shop.busy} onTry={tryOn} onBag={onBag} onClose={shop.settle}
           onWear={shop.canWear ? () => void shop.wear().then(shop.settle) : undefined}
         />
       </View>
@@ -86,6 +104,7 @@ function Body({ item, level, coins, onClose }: { item: EconomyItem; level: numbe
         {price ? <><View style={{ flex: 1 }} />{price.deal ? <OffSeal full={price.full} now={price.now} /> : null}<PriceTag price={price} size={19} color={colors.text} faint={colors.textSecondary} /></> : null}
       </View>
       {counter.hint ? <Text variant="body" tone="secondary">{counter.hint}</Text> : null}
+      {item.owned ? <Came item={item} /> : null}
       {!item.owned && rule && rule.kind !== 'coin' ? (
         <View style={{ gap: 6 }}>
           <Text variant="bodyStrong">{ruleText(rule, labels.scope(item.gameId))}</Text>

@@ -11,6 +11,7 @@ import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { crewCreatorConfig, useCreatorAvatarOf } from '@/features/avatar';
 import { ReportSheet } from '@/features/moderation';
+import { useSyncWorn } from '@/features/rewards';
 import { Icon, Text, type IconName } from '@/shared/components';
 import { useScreenArea } from '@/shared/hooks';
 import { ChatPanel } from '@/shared/venue/ChatPanel';
@@ -26,6 +27,7 @@ import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
 import { useRoomChat } from '../../hooks/gameQueries';
 import { personName } from '../../labels';
+import { LookSheet, wearables } from '../../shop/MyLook';
 import { gamesService, newActionId, type RealtimeStatus } from '../../services';
 import { useOpenPerson } from '../talk/desk';
 import { Stage3D, type StageHandle, type StageScene } from '../stage/Stage3D';
@@ -296,6 +298,9 @@ function Hall({ hall, snapshot, me, quick, board, line, error, connection, actio
   useEffect(() => { if (writer.writing) { w.stick.x = 0; w.stick.z = 0; setPanel('none'); setUnread(0); } }, [w, writer.writing]);
   useEffect(() => { if (writer.writing || panel !== 'none') closeWheel(); }, [writer.writing, panel, closeWheel]);
   const [report, setReport] = useState<string | null>(null);
+  const [dressing, setDressing] = useState(false);
+  const goods = useSyncWorn(room.gameId).data?.items;
+  const mineToWear = useMemo(() => wearables(goods), [goods]);
   useEffect(() => {
     if (Platform.OS !== 'web' || !mine) return;
     const typing = (e: KeyboardEvent) => /^(INPUT|TEXTAREA)$/.test((e.target as HTMLElement | null)?.tagName ?? '');
@@ -311,6 +316,7 @@ function Hall({ hall, snapshot, me, quick, board, line, error, connection, actio
   const code = quick ? null : room.code;
   const items: HudAction[] = [
     { key: 'invite', icon: 'person-add', label: t('games.lobby.invite'), onPress: onInvite },
+    ...(mineToWear.length > 0 ? [{ key: 'look', icon: 'shirt' as const, label: t('gameShop.bag.look'), onPress: () => setDressing(true) }] : []),
     { key: 'list', icon: 'list', label: t('games.hall.list'), onPress: onList },
     ...(turn.available ? [{ key: 'turn', icon: wide ? ('turn-portrait' as const) : ('turn-landscape' as const), label: wide ? t('multiplayer.worldScreen.turnPortrait') : t('multiplayer.worldScreen.turnLandscape'), onPress: turn.toggle }] : []),
     { key: 'camera', icon: 'target', label: t('multiplayer.worldScreen.resetCamera'), onPress: () => { scene.current?.reset(); stage.current?.wake(); } },
@@ -369,6 +375,7 @@ function Hall({ hall, snapshot, me, quick, board, line, error, connection, actio
         onPerson={(id) => { if (id !== me) openPerson?.((chat.data ?? []).find((m) => m.userId === id)?.user ?? id); }} onDelete={() => {}} onReport={(id) => { setChatting(false); setReport(id); }}
       />
       {report ? <ReportSheet visible onClose={() => setReport(null)} targetKind="user" targetId={report} /> : null}
+      <LookSheet gameId={room.gameId} mine={mineToWear} visible={dressing} onClose={() => setDressing(false)} />
       {sheet}
     </GestureHandlerRootView>
   );

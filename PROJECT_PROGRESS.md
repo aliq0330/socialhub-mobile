@@ -2940,13 +2940,26 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **DOĞRULANMADI:** telefon, kapanma bildiriminin gerçek cihazda gelmesi. Açık iş: kapanmanın sebebi (iPhone'un analiz kaydı ya da yeni bildirim gerekir).
 
 ## 10jg. Çanta (oyun eşyaları envanteri): tuval taslağı (2027-01-01, dal `claude/pensive-galileo-yd5ivw`, sahibin isteği: "Oyunlarda sahip olduğumuz eşyalar … çanta gibi bişey olmalı mı … öneride bulun … tuvale çiz")
-- **Durum:** yalnız öneri ve çizim; uygulamada kod değişmedi, sahibin onayı bekleniyor.
+- **Durum:** öneri ve çizim; sahip onayladı, birinci adım bölüm 10jh'de yapıldı.
 - **Tuval:** https://claude.ai/artifact/EtDzTmXAEovz5HUNu8KBf2 (özel): on ekran; mağaza ürün resimleri gerçek, kişinin eşyaları ve sayıları örnek.
 - **Öneri:** tek "Çantam" sayfası (Mağaza ile yan yana, eşyası olan oyunlar), her oyunun mağazasında kendi görünümünde "Çanta" sekmesi, eşya sayfası, alınca "çantana eklendi", lobide "Görünümüm" ile değiştirme (maçta değişmez, `useSyncWorn`), ikinci adımda kombinler. Eşyalar oyuna özel kalır (RULES.md L.2); her yerde geçenler çerçeve, ünvan, rozet.
 - **Bulgu:** sahiplik ve takma sunucuda hazır (`game_item_ownership`, `game_equipped_items`, `inventory_equip`/`inventory_unequip`). Eksik: bütün oyunların eşyasını tek istekte veren okuma işlevi, ekranlar, "yeni" işareti, kombin tablosu.
 - **Bakılan:** ekranlar bilgisayarda Chromium'da tek tek görüldü; telefonda denenmedi.
 
+## 10jh. Çantam: bütün oyunlardaki eşyalar (2027-01-01, dal `claude/pensive-galileo-yd5ivw`, sahibin sözü: "Çantam olsun ismi önerilerinle yap ve merge et")
+- **Ne var:** `/games/bag` (Mağaza | Çantam): kaç eşyam var, son gelenler ("Yeni"), Profilim, eşyası olan oyunlar; her oyunun mağazasında "Çanta" sekmesi (dokununca takar, "Standart" çıkarır); `/games/bag/profile` (çerçeve, ünvan, rozet); maçtan önce "Görünümüm" (bekleme odasında satır, 3B salonda menüde, oyun sayfasında); alınca "Çantana eklendi" ve "Çantada gör"; eşya sayfasında nasıl ve ne zaman geldiği. Mağaza yüzü sadeleşti: günün fırsatı, "Sana göre", oynadığım oyunlar, raflara göre bütün mağazalar. Girişler: Oyunlar, profilim, mağaza.
+- **Sunucu:** `20270330000000_bag.sql`, `my_bag()` (yalnız okur, yalnız kendi eşyam; başlangıç eşyaları ve koleksiyonlar dışarıda). Sahiplik ve takma değişmedi.
+- **Durum:** `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED` (`local_bag.py`, 17 kontrol), `WEB_TESTED` (`tools/live/bag.mjs`: takma, çıkarma, çerçeve, satın alma, bekleme odası, 3B salon; Türkçe, İngilizce, Arapça, Rusça; koyu ve açık; iPhone 13 ve SE boyu). Telefonda denenmedi.
+- **Yapılmadı:** kombinler (sonraki adım). "Yeni" işareti üç gün ya da takılana kadar durur, görüldü bilgisi tutulmaz.
+- **Görülen:** ana sayfadaki küçük oyun kartlarında uzun adlar iPhone SE boyunda tarayıcıda "…" ile kesiliyor; yazı telefonda kendini küçültür, telefonda bakılmadı.
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-01 (yüz doksanıncı kayıt)
+- **Görev:** Çantam, oyun eşyalarının çantası (bölüm 10jg, 10jh).
+- **Önemli dosyalar:** `src/features/games/shop/{bag.ts,BagList,GameBag,WearShelf,MyLook,BagProfileScreen,StoreFront,ShopHubScreen}.tsx`, `supabase/migrations/20270330000000_bag.sql`, `tools/live/bag.mjs`, `docs/GAME-STORE.md`
+- **Son durum:** PR açıldı; sahibin sözü: "yap ve merge et".
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-01 (yüz seksen dokuzuncu kayıt)
 - **Görev:** Okey'de 101 sonucunun işareti, 3D masada ters ıstakalar, kendiliğinden kapanmanın izi (bölüm 10jf).
 - **Önemli dosyalar:** `src/features/games/engine/shownScore.ts`, `src/features/games/games/okey/{client/view3d.ts,render3d/scene.ts}`, `src/core/diagnostics/{lastRun,bootStore}.ts`

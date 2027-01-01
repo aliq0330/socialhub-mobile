@@ -47,7 +47,12 @@ export const ROUTES = {
   gameSolo: (soloId: string) => `/games/solo/${encodeURIComponent(soloId)}`,
   /** The stores of all games, and the store, missions and reward road of one. */
   gameShops: '/games/shop',
-  gameShop: (gameId: string, tab?: 'missions' | 'road') => `/games/shop/${encodeURIComponent(gameId)}${tab ? `?tab=${tab}` : ''}`,
+  gameShop: (gameId: string, tab?: 'bag' | 'missions' | 'road') => `/games/shop/${encodeURIComponent(gameId)}${tab ? `?tab=${tab}` : ''}`,
+  /** A game's store with one of its goods opened. */
+  gameShopItem: (gameId: string, itemId: string, tab?: 'bag') => `/games/shop/${encodeURIComponent(gameId)}?item=${encodeURIComponent(itemId)}${tab ? `&tab=${tab}` : ''}`,
+  /** Everything I own in every game, and what of it is seen on my profile. */
+  gameBag: '/games/bag',
+  gameBagProfile: '/games/bag/profile',
   /** The fitting room of a store, with one item put on. */
   gameShopTry: (gameId: string, itemId?: string) => `/games/shop/${encodeURIComponent(gameId)}/try${itemId ? `?item=${encodeURIComponent(itemId)}` : ''}`,
   gameLeaderboard: '/games/leaderboard',
