@@ -2939,6 +2939,13 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Bilinenler:** migration yok. Uygulama öndeyken yeniden yüklenirse o da "kapandı" diye bildirilir.
 - **DOĞRULANMADI:** telefon, kapanma bildiriminin gerçek cihazda gelmesi. Açık iş: kapanmanın sebebi (iPhone'un analiz kaydı ya da yeni bildirim gerekir).
 
+## 10jg. Çanta (oyun eşyaları envanteri): tuval taslağı (2027-01-01, dal `claude/pensive-galileo-yd5ivw`, sahibin isteği: "Oyunlarda sahip olduğumuz eşyalar … çanta gibi bişey olmalı mı … öneride bulun … tuvale çiz")
+- **Durum:** yalnız öneri ve çizim; uygulamada kod değişmedi, sahibin onayı bekleniyor.
+- **Tuval:** https://claude.ai/artifact/EtDzTmXAEovz5HUNu8KBf2 (özel): on ekran; mağaza ürün resimleri gerçek, kişinin eşyaları ve sayıları örnek.
+- **Öneri:** tek "Çantam" sayfası (Mağaza ile yan yana, eşyası olan oyunlar), her oyunun mağazasında kendi görünümünde "Çanta" sekmesi, eşya sayfası, alınca "çantana eklendi", lobide "Görünümüm" ile değiştirme (maçta değişmez, `useSyncWorn`), ikinci adımda kombinler. Eşyalar oyuna özel kalır (RULES.md L.2); her yerde geçenler çerçeve, ünvan, rozet.
+- **Bulgu:** sahiplik ve takma sunucuda hazır (`game_item_ownership`, `game_equipped_items`, `inventory_equip`/`inventory_unequip`). Eksik: bütün oyunların eşyasını tek istekte veren okuma işlevi, ekranlar, "yeni" işareti, kombin tablosu.
+- **Bakılan:** ekranlar bilgisayarda Chromium'da tek tek görüldü; telefonda denenmedi.
+
 ## 11. Son güncelleme
 - **Tarih:** 2027-01-01 (yüz seksen dokuzuncu kayıt)
 - **Görev:** Okey'de 101 sonucunun işareti, 3D masada ters ıstakalar, kendiliğinden kapanmanın izi (bölüm 10jf).
