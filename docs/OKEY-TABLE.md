@@ -63,3 +63,5 @@ The stitched flower of the classic cloth is `assets/okey/ornament.png` (`python3
   Chairs and seated avatars stay out (the owner, 2026-12-21; RULES.md M). The old plan and the Meshy task ids are in the git history of this file.
 - 2026-12-31, later the same day: **the 3D table is removed** (the owner: "3d ile 2d birebir aynı olmuş 3d yi kaldır ozaman", then "1 ve 2 evet yap"). With it went `render3d/`, `Table3D`, `Rack3DTouch`, the 2D/3D
   switch in the table menu and in the settings, the coffeehouse picture and the store's photographs of that scene. They are in the git history before that change. The atlas of tile faces left the app for `tools/okey/tiles_atlas.png`: the okey tables of the venues are made with it (`tools/venues/game_tables.py`).
+- 2027-01-01: the owner asked for a **new drawing** of a 3D table, on a canvas only (tiles laid as in 2D, "Büyüt" brings the camera to the cloth and the other racks leave the picture). Nothing in the app changed;
+  it waits for the owner's word. Cameras and sizes: `PROJECT_PROGRESS.md` §10ja.

@@ -2878,7 +2878,21 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Görülen, düzeltilmeyen (eski hata):** salonu olmayan oyunlarda (Okey, Batak, Ludo...) hızlı eşleşme 4 kişi toplanmadan oda açmıyor: `_game_try_match` içinde `least(null, 4)` 4 veriyor, niyet 2 idi (`20270316000000_quick_halls.sql`). Sahibin kararı gerekir.
 - **DOĞRULANMADI:** telefon, gerçek kişilerle masa, canlı veritabanı.
 
+## 10ja. Yeni 3D Okey ekranı: tuval taslağı (2027-01-01, dal `claude/clever-johnson-gbhidf`, sahibin isteği: "yeni bir 3d okey ekranı çiz yeni bir tuvale … taşlar küçük görünebilir ama isteyen büyütmeye basar … diğer ıstakalar gözükmez")
+- **Yalnız çizim, `UI_ONLY`. Uygulamada hiçbir şey değişmedi;** 3D masa uygulamada hâlâ yok (bölüm 10iy). Uygulamaya geçmesi sahibin onayını bekler.
+- **Tuval:** "3D Okey masası: uzaktan ve büyütünce" (https://claude.ai/artifact/Nsm6rCgUm4amFpwQxXEtxy, yalnız sahibine açık), 10 ekran. Görünüm bir önceki tuvalden: Catpa moru ve lime, patili taşlar, kedi ikonları (https://claude.ai/artifact/NCnimxhgSBVhk5aCTDqD4X).
+- **Fikir:** üç uzaklık. (1) Masa: bütün masa, üç rakibin ıstakası, taşlar yaklaşık 13 nokta. (2) Büyüt: yalnız fanila, rakip ıstakaları yok, 13 satır ve çiftler sığar, taşlar 18-20 nokta. (3) Bir daha Büyüt: taşlar yaklaşık 37 nokta, parmakla gezilir, küçük harita. Kendi ıstakam, soldan alınan taş ve atma yeri üçünde de aynı yerde (ayrı kamera).
+- **Masadaki diziliş 2D'nin aynısı:** iki yarı 13 x 13, ortada kurallar, gösterge ve deste, sağda üç çift şeridi; perin altındaki renk açanı söyler.
+- **Kamera (three.js, taş eni 1 birim; fov / eğim / yarım yükseklik):** masa 27 / 43 / 15,1; büyük 10 / 40,4 / 10,16; en yakın 13 / 48 / 5,5.
+- **Bakılan:** dokunulan ekran masaüstü Chromium'da denendi (Seri Aç, Büyüt iki kez, gezme, Küçült, Geri Topla). **Telefonda denenmedi.**
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-01 (yüz seksen beşinci kayıt)
+- **Görev:** Yeni 3D Okey ekranının tuval taslağı: uzak masa, Büyüt, en yakın (bölüm 10ja). Uygulama kodu değişmedi.
+- **Önemli dosyalar:** tuval https://claude.ai/artifact/Nsm6rCgUm4amFpwQxXEtxy, `docs/OKEY-TABLE.md` §7
+- **Son durum:** `UI_ONLY`; sahibin kararı bekleniyor (uygulamaya konsun mu).
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-31 (yüz seksen dördüncü kayıt)
 - **Görev:** 101 Okey gerçek kurallarıyla, işlek yerler ve elle bırakma (bölüm 10iz); PR #293 birleştirildi.
 - **Önemli dosyalar:** `src/features/games/games/okey/engine/{e101,melds,game,view}.ts`, `client/{board,rackModel}.ts`, `components/TableView.tsx`, `supabase/migrations/20270326000000_okey_rules.sql`, `docs/OKEY.md`
