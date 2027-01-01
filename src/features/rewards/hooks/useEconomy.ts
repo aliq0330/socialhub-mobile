@@ -12,6 +12,7 @@ export const economyKeys = {
   me: (u: string | null) => [...economyKeys.all, 'me', u ?? 'none'] as const,
   career: (u: string | null, g: string) => [...economyKeys.all, 'career', u ?? 'none', g] as const,
   items: (u: string | null, s: string) => [...economyKeys.all, 'items', u ?? 'none', s] as const,
+  bag: (u: string | null) => [...economyKeys.all, 'bag', u ?? 'none'] as const,
   offers: (u: string | null, s: string) => [...economyKeys.all, 'offers', u ?? 'none', s] as const,
   missions: (u: string | null, s: string | null) => [...economyKeys.all, 'missions', u ?? 'none', s ?? 'all'] as const,
   achievements: (u: string | null, s: string | null) => [...economyKeys.all, 'achievements', u ?? 'none', s ?? 'all'] as const,
@@ -50,6 +51,12 @@ export function useGameCareer(gameId: string) {
 export function useScopeItems(scope: string) {
   const { user, live } = useEconomyUser();
   return useQuery({ queryKey: economyKeys.items(user, scope), queryFn: () => need().items(scope), enabled: live, staleTime: STALE });
+}
+
+/** What I own in all games together. */
+export function useMyBag() {
+  const { user, live } = useEconomyUser();
+  return useQuery({ queryKey: economyKeys.bag(user), queryFn: () => need().bag(), enabled: live, staleTime: STALE });
 }
 
 /** Today's offers of a game's store: the deal of the day and the set in one purchase. */

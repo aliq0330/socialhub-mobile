@@ -107,6 +107,27 @@ export interface EconomyItem {
   featured: boolean;
 }
 
+/** One thing of mine, whatever game it is from (`my_bag`, docs/GAME-STORE.md "The bag"). */
+export interface BagItem {
+  id: string;
+  gameId: string;
+  slot: string;
+  globalSlot: string | null;
+  rarity: Rarity;
+  /** When it became mine, ISO. */
+  acquiredAt: string;
+  /** Worn in its own game. */
+  worn: boolean;
+  /** Shown on my profile (frame, title, badge). */
+  onProfile: boolean;
+}
+
+export interface Bag {
+  items: BagItem[];
+  /** How many things a game has in all, without what everybody starts with and collections. */
+  totals: Record<string, number>;
+}
+
 export interface ScopeItems {
   scope: string;
   level: number;

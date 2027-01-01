@@ -35,7 +35,7 @@ function Card({ item, width, index }: { item: EconomyItem; width: number; index:
  * The moment after buying: turning rays, the thing itself in the light of its rarity, and the way straight into it. `items` are one purchase,
  * or the pieces of a set. The background is the caller's; it fills its parent's width.
  */
-export function Reveal({ items, width, title, busy, onWear, onTry, onClose }: { items: readonly EconomyItem[]; width: number; title: string; busy?: boolean; onWear?: () => void; onTry?: () => void; onClose: () => void }) {
+export function Reveal({ items, width, title, busy, onWear, onTry, onBag, onClose }: { items: readonly EconomyItem[]; width: number; title: string; busy?: boolean; onWear?: () => void; onTry?: () => void; /** Goes to the bag, where the thing now lies. */ onBag?: () => void; onClose: () => void }) {
   const t = useT();
   const theme = useTheme();
   const { colors } = theme;
@@ -72,12 +72,13 @@ export function Reveal({ items, width, title, busy, onWear, onTry, onClose }: { 
       <Animated.View entering={reduce ? undefined : FadeInUp.delay(420).duration(320)} style={{ alignItems: 'center', gap: 2, paddingHorizontal: 12 }}>
         <Text variant="captionStrong" style={{ color: a }}>{many ? t('gameShop.newSet') : labels.rarity(best.rarity)}</Text>
         <Text variant="title" accessibilityRole="header" accessibilityLiveRegion="polite" style={{ ...displayText(theme), textAlign: 'center', color: colors.text }}>{title}</Text>
+        <Text variant="body" tone="secondary" style={{ textAlign: 'center' }}>{t('gameShop.bag.added')}</Text>
       </Animated.View>
       <Animated.View entering={reduce ? undefined : FadeIn.delay(620)} style={{ alignSelf: 'stretch', gap: 10 }}>
         {onWear ? <Button label={many ? t('gameShop.wearAll') : t('gameShop.wearNow')} icon="check" loading={busy} onPress={onWear} /> : null}
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {onTry ? <Button label={t('gameShop.try')} icon="play" variant="secondary" flex onPress={onTry} /> : null}
-          <Button label={t('gameShop.done')} variant="secondary" flex onPress={onClose} />
+          {onBag ? <Button label={t('gameShop.bag.open')} icon="bag-handle-outline" variant="secondary" flex onPress={onBag} /> : <Button label={t('gameShop.done')} variant="secondary" flex onPress={onClose} />}
         </View>
       </Animated.View>
     </View>

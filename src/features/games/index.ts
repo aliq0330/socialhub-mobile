@@ -41,7 +41,8 @@ import { TogetherScreen as TogetherScreenBase } from './screens/TogetherScreen';
 import { QuickMatchScreen as QuickMatchScreenBase } from './screens/QuickMatchScreen';
 import { FittingRoomScreen as FittingRoomScreenBase } from './shop/fitting/FittingRoomScreen';
 import { GameShopScreen as GameShopScreenBase } from './shop/GameShopScreen';
-import { ShopHubScreen as ShopHubScreenBase } from './shop/ShopHubScreen';
+import { BagProfileScreen as BagProfileScreenBase } from './shop/BagProfileScreen';
+import { BagHubScreen as BagHubScreenBase, BagRow, ShopHubScreen as ShopHubScreenBase } from './shop/ShopHubScreen';
 import { PracticeScreen as PracticeScreenBase } from './solo/PracticeScreen';
 import { SoloGamesScreen as SoloGamesScreenBase } from './solo/SoloGamesScreen';
 
@@ -69,7 +70,7 @@ export const gamesModule: FeatureModule = {
   manifest,
   contributions: {
     homeSections: [{ id: 'games.invite', order: 3, component: withSectionGate(manifest.id, InviteBanner) }, { id: 'games.popular', order: 9, component: PopularGamesSection }],
-    profileLinks: [{ id: 'games.stats', order: 15, component: withSectionGate(manifest.id, StatsRow) }],
+    profileLinks: [{ id: 'games.stats', order: 15, component: withSectionGate(manifest.id, StatsRow) }, { id: 'games.bag', order: 12, component: withSectionGate(manifest.id, BagRow) }],
   },
   // A game room shared in a chat is drawn by this module inside chat's message bubble (chat never imports games).
   extensions: { [FIRST_STEPS_EXTENSION]: [firstGame], [FEATURE_PARTS_EXTENSION]: [switches], [CHAT_MESSAGE_CARD_EXTENSION]: [inviteCard], [CHAT_PANEL_EXTENSION]: [chatPanel], [CHAT_ATTACHED_CARD_EXTENSION]: [chatGameCard], [CHAT_PERSON_EXTENSION]: [chatBond], [CHAT_SHARE_CARD_EXTENSION]: [sharedResult], [PUBLIC_PROFILE_EXTENSION]: [profileBond, profileStats] },
@@ -90,6 +91,8 @@ export const GameStatsScreen = withModuleGate(manifest.id, GameStatsScreenBase);
 export const GameStatsOfScreen = withModuleGate(manifest.id, GameStatsOfScreenBase);
 export const FittingRoomScreen = withModuleGate(manifest.id, withGameGate(FittingRoomScreenBase));
 export const GameShopScreen = withModuleGate(manifest.id, withGameGate(GameShopScreenBase));
+export const BagHubScreen = withModuleGate(manifest.id, BagHubScreenBase);
+export const BagProfileScreen = withModuleGate(manifest.id, BagProfileScreenBase);
 export const ShopHubScreen = withModuleGate(manifest.id, ShopHubScreenBase);
 export const TogetherScreen = withModuleGate(manifest.id, TogetherScreenBase);
 export const GameResultScreen = withModuleGate(manifest.id, GameResultScreenBase);

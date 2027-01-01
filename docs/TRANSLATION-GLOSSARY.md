@@ -21,6 +21,7 @@ Tutarlılık için her yeni metin bu sözlüğe uyar. Yeni terim eklenirse buray
 | report a problem (button) | Hata bildir | Ekibe giden kayıt: "bildirim"; ekip sayfası "Hata bildirimi". Kişi ya da içerik şikayeti değildir |
 | suspend / restrict / appeal | askıya al / kısıtla / itiraz | Faz 9 |
 | invite | davet | |
+| bag (what one owns in the games) | çanta; sayfanın adı **Çantam** | es bolsa, pt bolsa, fr sac, ru сумка, ar الحقيبة, hi बैग, id tas, vi túi đồ, th กระเป๋า. "Envanter" yazılmaz |
 | capacity | kapasite | |
 | password | şifre | "parola" kullanılmaz (uygulamada 16 yerde "şifre") |
 | sign in / log in | Giriş yap | |

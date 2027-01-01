@@ -53,7 +53,7 @@ export const ShowcaseScreen = withModuleGate(manifest.id, ShowcaseScreenBase);
 export { useAchievements, useOwnedRewardItems, useRefreshRewards, useRewardsSummary, useUnlockReward } from './hooks/useRewards';
 export { RewardPaintShop } from './components/RewardShop';
 export type { Achievement, RecentReward, RewardItem, RewardsSummary } from './types';
-export { useGiftCatalog, usePublicEconomy, useRoomGifts, useAchievementProgress, useEconomyMe, useEconomyUser, useEquip, useGameCareer, useMissionList, useMissionsWaiting, useOwnedScopeItemIds, usePurchase, usePurchaseSet, useRefreshEconomy, useScopeItems, useSessionReward, useStoreOffers } from './hooks/useEconomy';
+export { useGiftCatalog, usePublicEconomy, useRoomGifts, useAchievementProgress, useEconomyMe, useEconomyUser, useEquip, useGameCareer, useMissionList, useMissionsWaiting, useMyBag, useOwnedScopeItemIds, usePurchase, usePurchaseSet, useRefreshEconomy, useScopeItems, useSessionReward, useStoreOffers, useUnequip } from './hooks/useEconomy';
 export { giftArt } from './components/giftArt';
 export { useEconomyLabels } from './components/economyLabels';
 export { useRuleText } from './components/ItemCard';
