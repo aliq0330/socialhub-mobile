@@ -8,6 +8,7 @@ import { memoryWarnings } from '../gl/shortMemory';
 import { reportError } from './errorReporter';
 import { BEAT_MS, closedByItself, parseLastRun } from './lastRun';
 import { STABLE_AFTER_MS, addStage, diedDuringLaunch, newTrail, parseTrail, serializeTrail, withError, type BootTrail } from './bootTrail';
+import { scriptMemory } from './scriptMemory';
 import { lastSteps, whereNow } from './trail';
 
 const KEY = 'boot-trail';
@@ -97,10 +98,13 @@ async function watchRun(previous: BootTrail | null): Promise<void> {
   }
   const startedAt = current?.startedAt ?? Date.now();
   let front = AppState.currentState === 'active';
+  let firstWarning: number | null = null;
   const write = () => {
     const view = liveView(Date.now(), true);
     const page = [...lastSteps()].reverse().find((s) => s.kind === 'page')?.text ?? null;
-    const run = { startedAt, at: Date.now(), front, page, place: whereNow()?.where.id ?? null, view: view?.area ?? null, level: view?.level ?? null, fps: view?.fps ?? null, warnings: memoryWarnings() };
+    const { heap, outside } = scriptMemory();
+    if (firstWarning === null && memoryWarnings() > 0) firstWarning = Math.round((Date.now() - startedAt) / 1000);
+    const run = { startedAt, at: Date.now(), front, page, place: whereNow()?.where.id ?? null, view: view?.area ?? null, level: view?.level ?? null, fps: view?.fps ?? null, warnings: memoryWarnings(), firstWarning, heap: heap ? Number(heap) : null, outside: outside ? Number(outside) : null };
     void AsyncStorage.setItem(RUN_KEY, JSON.stringify(run)).catch(() => {});
   };
   write();

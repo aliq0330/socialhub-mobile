@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
+import { useMemoryRelief } from '@/core/gl';
 import { useT } from '@/core/i18n';
 import { Button, Text } from '@/shared/components';
 
@@ -57,6 +58,15 @@ export function OkeyTable({ state, hand, settled, refused, pause, onNext, onBack
   const [seat, setSeat] = useState<Seat | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const now = useNow(pause !== null, 500);
+  // The phone's memory runs short: the 3D table goes, then the effects; the match goes on (core/gl/memoryRelief.ts).
+  const relief = useMemoryRelief('okey');
+  const lost3d = relief > 0 && deep !== null;
+  useEffect(() => {
+    if (!lost3d) return undefined;
+    setToast(t('okey.table.lowMemory'));
+    const h = setTimeout(() => setToast(null), ERROR_MS * 2);
+    return () => clearTimeout(h);
+  }, [lost3d, t]);
 
   useEffect(() => {
     if (!refused) return undefined;
@@ -70,7 +80,7 @@ export function OkeyTable({ state, hand, settled, refused, pause, onNext, onBack
   const line = toast ?? (state.connected ? (state.watching ? t('games.play.spectating') : null) : t('okey.status.reconnecting'));
   return (
     <View style={styles.fill}>
-      <TableView hand={hand} state={state} effects={effects} deep={deep} motion={motion} unread={unread} onMenu={setMenu} onChat={() => setTalking((x) => !x)} onAssist={() => setAssist(true)} onSeat={setSeat} />
+      <TableView hand={hand} state={state} effects={effects && relief < 2} deep={relief > 0 ? null : deep} motion={motion} unread={unread} onMenu={setMenu} onChat={() => setTalking((x) => !x)} onAssist={() => setAssist(true)} onSeat={setSeat} />
       {line ? <View pointerEvents="none" style={styles.wrap}><View style={styles.toast}><Text variant="caption" style={styles.toastText}>{line}</Text></View></View> : null}
       {onBack && state.view.status === 'playing' ? (
         <View style={[styles.wrap, styles.back]} pointerEvents="box-none">

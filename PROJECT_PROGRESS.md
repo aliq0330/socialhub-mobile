@@ -2931,7 +2931,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **DOĞRULANMADI:** telefon (3D akıcılığı, skor tablosu düzeltmesi dahil: o hata bilgisayarda görünmüyordu), gerçek kişilerle masa.
 
 ## 10jf. Okey: 101 sonucu, ters ıstakalar, kendiliğinden kapanma (2027-01-01, dal `claude/dreamy-maxwell-jjy7gy`, sahibin sözü: "teklide 101 yedim normalde -101 olması gerekiyor … uygulama kendiliğinden kapandı … 3d masada rakibin ıstakasi ters duruyor")
-**Durum: REVIEW (PR açılmadı)** — `CODE_COMPLETE`, tarayıcıda denendi; **`DEVICE_TESTED` değil**.
+**Durum: `MERGED (PR #299, 189a9d8c)`** — `CODE_COMPLETE`, tarayıcıda denendi; **`DEVICE_TESTED` değil**.
 - **-101 yerine 101 (bulundu, düzeltildi):** puan doğru hesaplanıyordu; hakem sıralama için 101'in işaretini çevirir, sonuç sayfası bu sayıyı olduğu gibi yazıyordu. Artık `games/engine/shownScore.ts` geri çevirir: sonuç sayfası, bilgisayara karşı sonuç, paylaşılan kart, birlikte oynananlar. Aynı hata "51" kâğıt oyununda da vardı, o da düzeldi. Geçmiş sayfası maçın klasik mi 101 mi olduğunu bilmediği için Okey'de sayı göstermez. Elde yenen ceza puana eklenir (bir ceza: -101 + 101 = 0), bu kuraldır.
 - **Ters ıstakalar (bulundu, düzeltildi):** üç rakibin ıstakası da taşlarının yüzünü masaya dönüyordu. Şimdi sahibine bakar; arkası alçaldı, taşların sırtı görünür.
 - **Kendiliğinden kapanma (sebep BULUNAMADI):** kayıtlara göre kapanma 14.00.49 ile 14.01.18 arasında, 3D Okey'de, kalite elle "yüksek" iken; 60 kare, donma yok, hata kaydı gelmemiş. Bilgisayardaki zorlama denemesinde hata, donma, bellek artışı çıkmadı. Uygulama artık açık kaldığı yeri telefonda not eder (`core/diagnostics/lastRun.ts`), kendiliğinden kapanırsa sonraki açılışta yönetim panelindeki hatalara yazar (sayfa, kalite, FPS, bellek uyarısı).
@@ -2939,14 +2939,22 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Bilinenler:** migration yok. Uygulama öndeyken yeniden yüklenirse o da "kapandı" diye bildirilir.
 - **DOĞRULANMADI:** telefon, kapanma bildiriminin gerçek cihazda gelmesi. Açık iş: kapanmanın sebebi (iPhone'un analiz kaydı ya da yeni bildirim gerekir).
 
-## 10jg. Çanta (oyun eşyaları envanteri): tuval taslağı (2027-01-01, dal `claude/pensive-galileo-yd5ivw`, sahibin isteği: "Oyunlarda sahip olduğumuz eşyalar … çanta gibi bişey olmalı mı … öneride bulun … tuvale çiz")
-- **Durum:** öneri ve çizim; sahip onayladı, birinci adım bölüm 10jh'de yapıldı.
+## 10jg. 3D Okey'de bellek tükenmesi (2027-01-01, dal `claude/dreamy-maxwell-jjy7gy`, sahibin sözü: "suanda 3d masada oynarken uygulama yine kapandı")
+**Durum: REVIEW** — `CODE_COMPLETE`, tarayıcıda denendi; **`DEVICE_TESTED` değil**.
+- **Kayıt geldi (10jf'nin bildirimi işe yaradı):** iPhone 14 Pro, 3D Okey, kalite yüksek; 871 saniyede 19 bellek uyarısı, sonra kapanma. Kapanmanın türü: bellek. **Neyin biriktirdiği kanıtlanmadı:** tarayıcıda grafik nesneleri ve JavaScript belleği maç boyunca sabit; birikme yerel tarafta.
+- **Şüpheliler:** maç boyunca duran alev animasyonu (Reanimated) ve 3D görünümün kendisi (expo-gl).
+- **Yapılan:** alevler telefonun kendi animasyon sürücüsüne geçti; iki bellek uyarısında masa düze geçer ve maç sürer, iki uyarı daha gelirse efektler de durur (`core/gl/memoryRelief.ts`); her adım yönetim panelindeki hatalara yazılır, kapanma kaydına ilk uyarının saniyesi ve JavaScript belleği eklendi.
+- **Test:** `tsc` temiz, `npm test` tamamı geçti, ESLint 0 hata; web derlemesinde uyarılar elle verilerek denendi (1: değişmez, 2: düz masa ve yazı, 4: alevler durur).
+- **DOĞRULANMADI:** telefon; sorunun bittiği. Açık iş: sonraki uzun 3D maçtan sonra kayıtlara bakmak.
+
+## 10jh. Çanta (oyun eşyaları envanteri): tuval taslağı (2027-01-01, dal `claude/pensive-galileo-yd5ivw`, sahibin isteği: "Oyunlarda sahip olduğumuz eşyalar … çanta gibi bişey olmalı mı … öneride bulun … tuvale çiz")
+- **Durum:** öneri ve çizim; sahip onayladı, birinci adım bölüm 10ji'de yapıldı.
 - **Tuval:** https://claude.ai/artifact/EtDzTmXAEovz5HUNu8KBf2 (özel): on ekran; mağaza ürün resimleri gerçek, kişinin eşyaları ve sayıları örnek.
 - **Öneri:** tek "Çantam" sayfası (Mağaza ile yan yana, eşyası olan oyunlar), her oyunun mağazasında kendi görünümünde "Çanta" sekmesi, eşya sayfası, alınca "çantana eklendi", lobide "Görünümüm" ile değiştirme (maçta değişmez, `useSyncWorn`), ikinci adımda kombinler. Eşyalar oyuna özel kalır (RULES.md L.2); her yerde geçenler çerçeve, ünvan, rozet.
 - **Bulgu:** sahiplik ve takma sunucuda hazır (`game_item_ownership`, `game_equipped_items`, `inventory_equip`/`inventory_unequip`). Eksik: bütün oyunların eşyasını tek istekte veren okuma işlevi, ekranlar, "yeni" işareti, kombin tablosu.
 - **Bakılan:** ekranlar bilgisayarda Chromium'da tek tek görüldü; telefonda denenmedi.
 
-## 10jh. Çantam: bütün oyunlardaki eşyalar (2027-01-01, dal `claude/pensive-galileo-yd5ivw`, sahibin sözü: "Çantam olsun ismi önerilerinle yap ve merge et")
+## 10ji. Çantam: bütün oyunlardaki eşyalar (2027-01-01, dal `claude/pensive-galileo-yd5ivw`, sahibin sözü: "Çantam olsun ismi önerilerinle yap ve merge et")
 - **Ne var:** `/games/bag` (Mağaza | Çantam): kaç eşyam var, son gelenler ("Yeni"), Profilim, eşyası olan oyunlar; her oyunun mağazasında "Çanta" sekmesi (dokununca takar, "Standart" çıkarır); `/games/bag/profile` (çerçeve, ünvan, rozet); maçtan önce "Görünümüm" (bekleme odasında satır, 3B salonda menüde, oyun sayfasında); alınca "Çantana eklendi" ve "Çantada gör"; eşya sayfasında nasıl ve ne zaman geldiği. Mağaza yüzü sadeleşti: günün fırsatı, "Sana göre", oynadığım oyunlar, raflara göre bütün mağazalar. Girişler: Oyunlar, profilim, mağaza.
 - **Sunucu:** `20270330000000_bag.sql`, `my_bag()` (yalnız okur, yalnız kendi eşyam; başlangıç eşyaları ve koleksiyonlar dışarıda). Sahiplik ve takma değişmedi.
 - **Durum:** `CODE_COMPLETE`, `LOCAL_SQL_VERIFIED` (`local_bag.py`, 17 kontrol), `WEB_TESTED` (`tools/live/bag.mjs`: takma, çıkarma, çerçeve, satın alma, bekleme odası, 3B salon; Türkçe, İngilizce, Arapça, Rusça; koyu ve açık; iPhone 13 ve SE boyu). Telefonda denenmedi.
@@ -2954,10 +2962,16 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Görülen:** ana sayfadaki küçük oyun kartlarında uzun adlar iPhone SE boyunda tarayıcıda "…" ile kesiliyor; yazı telefonda kendini küçültür, telefonda bakılmadı.
 
 ## 11. Son güncelleme
-- **Tarih:** 2027-01-01 (yüz doksanıncı kayıt)
-- **Görev:** Çantam, oyun eşyalarının çantası (bölüm 10jg, 10jh).
+- **Tarih:** 2027-01-01 (yüz doksan birinci kayıt)
+- **Görev:** Çantam, oyun eşyalarının çantası (bölüm 10jh, 10ji).
 - **Önemli dosyalar:** `src/features/games/shop/{bag.ts,BagList,GameBag,WearShelf,MyLook,BagProfileScreen,StoreFront,ShopHubScreen}.tsx`, `supabase/migrations/20270330000000_bag.sql`, `tools/live/bag.mjs`, `docs/GAME-STORE.md`
 - **Son durum:** PR açıldı; sahibin sözü: "yap ve merge et".
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2027-01-01 (yüz doksanıncı kayıt)
+- **Görev:** 3D Okey'de bellek tükenince kapanma (bölüm 10jg).
+- **Önemli dosyalar:** `src/core/gl/{memoryRelief,useMemoryRelief,shortMemory}.ts`, `src/core/diagnostics/{scriptMemory,lastRun,bootStore}.ts`, `src/features/games/games/okey/components/{Effects,OkeyTable}.tsx`
+- **Son durum:** dala gönderildi; neyin biriktirdiği telefondan gelecek kayıtla kesinleşecek.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-01 (yüz seksen dokuzuncu kayıt)

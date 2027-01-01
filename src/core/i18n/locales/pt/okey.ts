@@ -62,6 +62,7 @@ export default {
     scores: 'Placar',
     handOver: 'Fim da mão',
     asleep: 'Você perdeu duas vezes, o computador joga por você.',
+    lowMemory: 'O celular está com pouca memória: a mesa ficou plana para o jogo não fechar.',
     wake: 'Voltei',
   },
   confirm: {
