@@ -38,6 +38,7 @@ export default {
     keyBigger: 'Agrandir la touche',
     done: 'Terminé',
     countdown: 'Tic-tac dans les cinq dernières secondes',
+    flair: 'Effets de table (traînée, flammes, tuiles volantes)',
     keyBreath: 'Souffle',
     turnTitle: 'Tourne ton téléphone à l’horizontale',
     turnText: 'Cette table est pensée pour un téléphone à l’horizontale : tuiles plus grandes, boutons à leur place.',

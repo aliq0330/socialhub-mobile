@@ -6,6 +6,7 @@ import { useGameLook, type GameLook, type LookArtId } from '@/core/theme';
 /** Drawn on a 390 x 200 field and cropped to fill, so one drawing serves a lobby header, a results header and a cover card. */
 const W = 390;
 const H = 200;
+const PAW = 'M2.5 11.2a2.5 3.2 0 1 0 5 0a2.5 3.2 0 1 0 -5 0zM7.1 6.6a2.6 3.4 0 1 0 5.2 0a2.6 3.4 0 1 0 -5.2 0zM12.3 6.6a2.6 3.4 0 1 0 5.2 0a2.6 3.4 0 1 0 -5.2 0zM16.9 11.2a2.5 3.2 0 1 0 5 0a2.5 3.2 0 1 0 -5 0zM12.2 11.5c-3.4 0-6.4 4-6.4 6.8 0 2.3 2 3 3.7 2.6 1.8-.4 3.6-.4 5.4 0 1.7.4 3.7-.3 3.7-2.6 0-2.8-3-6.8-6.4-6.8z';
 
 const TILE = 48;
 const tileRings: string[] = [];
@@ -169,7 +170,7 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
               <G key={ink} transform={`translate(${i * 38} 0)`}>
                 <Rect x={1} y={3} width={35} height={52} rx={5} fill="#B3A47C" />
                 <Rect x={0} y={0} width={35} height={52} rx={5} fill="#F6F0E1" />
-                <Circle cx={17.5} cy={36} r={6} stroke={ink} strokeWidth={2.6} fill="none" />
+                <Path d={PAW} fill={ink} transform="translate(9 28) scale(0.7)" />
                 <Rect x={11} y={10} width={13} height={14} rx={3} fill={ink} />
               </G>
             ))}

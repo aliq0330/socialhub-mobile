@@ -20,7 +20,7 @@ the others since then; its goods still cost coins only, without a level. Each st
 see (head football's head and shirt, air hockey's mallet), which travel as a short checked string; an app that does not know one draws the classic.
 
 ## Where things are
-- `games/<id>/skins.ts` (Okey: `okey/skins.ts`): the palettes, pure data. The game's scene, the store's pictures and the tests read the same table. Shared: `kit/stage/tables.ts` (table tops),
+- `games/<id>/skins.ts` (Okey: `okey/skins.ts` and `okey/themes.ts`: its `cloth` is a whole table theme, `docs/OKEY-TABLE.md` §4a): the palettes, pure data. The game's scene, the store's pictures and the tests read the same table. Shared: `kit/stage/tables.ts` (table tops),
   `kit/stage/diceLooks.ts`, `kit/cards/styles.ts`.
 - `src/features/games/shop/`: `catalog.ts` (slots, goods, rarity, set, what is earned), `shelf.ts` (pure: counters, today's three, the guest's shelf, the set), `SkinArt.tsx` (a photograph from the game's own
   3D scene, `pictures.ts`; flat games: drawn as SVG from the palette, `previews*.tsx`), `Studio.tsx` (the lit stage every picture stands on), `fitting/` (the fitting room), `Reveal.tsx` (the show after buying), `GameShopScreen` (Mağaza / Görevler / Ödül yolu), `ShopHubScreen`, `ItemSheet` (buy, use, take off, watch), `ShopEntry` (the row in menus).
@@ -30,7 +30,7 @@ see (head football's head and shirt, air hockey's mallet), which travel as a sho
 ## Fitting room (added 2026-12-22)
 `/games/shop/<game>/try?item=<id>` (`FittingRoomScreen`): any look can be tried before it is bought, in the real view of the game, for everybody, guests too. `stages.tsx` chooses the stage: games of the
 referee and the arena open a real practice match on the phone (`useLocalMatch`, `solo/bots.ts`); trivia, memory and word chain a sample round (`samples.ts`); Racing a car on a turning stand,
- Rüzgâr Kuryeleri a running ride, Okey its tiles, rack and cloth (flat); victory shows play over the podium. The tried look lives in the `TryOn` context of `useWorn`: it reaches the scene the way a worn one does and
+ Rüzgâr Kuryeleri a running ride, Okey its tiles, rack and theme (flat); victory shows play over the podium. The tried look lives in the `TryOn` context of `useWorn`: it reaches the scene the way a worn one does and
 is never sent to the server. Buying, wearing and "not enough coins" are the same code as on the item sheet (`useShopAction.ts`).
 
 ## Offers (added 2026-12-22, migration `20270105000000_store_offers.sql`)

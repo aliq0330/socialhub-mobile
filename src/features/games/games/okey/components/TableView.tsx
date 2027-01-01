@@ -1,39 +1,55 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Platform, Pressable, StyleSheet, View, useWindowDimensions, type GestureResponderEvent, type PointerEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
 import { Button, Icon, Sheet, Text, type IconName } from '@/shared/components';
 
+import type { Rack } from '../engine/assist.ts';
+
 import { groundTile, shownScores } from '../engine/view.ts';
+import type { OkeyTheme } from '../themes.ts';
+import { laidBetween } from '../client/heard.ts';
+import { planOpening, type OpeningPlan } from '../client/opening.ts';
+import { zoneAt, zoneRect, type Zone } from '../client/zones.ts';
 import type { TableHand, TableState } from '../client/table.ts';
-import { addPlans, allPlans, groupsOfRack, islekTiles, openableGroups, planAutoAdd, readyGroups, slotSpot, throwCosts } from '../client/rackModel.ts';
-import { boardOf, dropTarget } from '../client/board.ts';
+import { addPlans, allPlans, groupsOfRack, islekTiles, nearestEmpty, openableGroups, planAutoAdd, readyGroups, slotSpot, throwCosts } from '../client/rackModel.ts';
+import { boardOf, dropTarget, type Drop } from '../client/board.ts';
 import { tableLayout } from '../client/tableLayout.ts';
 import type { Rect, Rel, TableLayout } from '../client/tableLayout.ts';
 import type { TileId } from '../engine/tiles.ts';
 import { leftoverPoints } from '../engine/tiles.ts';
 import type { Seat } from '../engine/types.ts';
 import { TURN_MS } from '../engine/types.ts';
-import { MELD_OWNER, RACK_ART, TABLE_ART, TILE_INK } from './art.ts';
+import { MELD_OWNER, SIGN, TILE_INK } from './art.ts';
 import { Blink } from './Blink.tsx';
+import { DrawTile } from './DrawTile.tsx';
+import { FIRE_MS, FLY_MS, Fire, Flames, Opening, SHOUT_MS, Shout } from './Effects.tsx';
 import { MeldTargets } from './MeldsView.tsx';
 import { OkeyTile, TileBack } from './OkeyTile.tsx';
+import { OkeyIcon, type OkeyIconName } from './OkeyIcon.tsx';
 import { Person } from './Person.tsx';
 import { GrowingCloth, NameBar, NameBubble, PointsBalloon, RuleChip, TileKey, TurnBar } from './PlusParts.tsx';
-import { RackView } from './RackView.tsx';
+import { RackView, type Over } from './RackView.tsx';
 import { ScoreBoard } from './ScoreBoard.tsx';
+import { useOkeyTheme, useThemed } from './skin.ts';
 import { TableCloth } from './TableCloth.tsx';
+import { Trail, type TrailHandle } from './Trail.tsx';
 import { useNow } from './useNow.ts';
 
 interface Props {
   hand: TableHand;
   state: TableState;
-  onMenu: () => void;
+  /** The menu opens under its button. */
+  onMenu: (at: { right: number; top: number }) => void;
   onChat: () => void;
   onAssist: () => void;
   onSeat: (seat: Seat) => void;
+  /** The trail of the finger, the flames and the flying tiles are wanted (settings, quality, reduced motion). */
+  effects: boolean;
+  /** Somebody wrote something I have not seen. */
+  unread: boolean;
 }
 
 const abs = (r: Rect) => ({ position: 'absolute' as const, left: r.x, top: r.y, width: r.w, height: r.h });
@@ -50,6 +66,7 @@ function Pop({ tileKey, children }: { tileKey: number | string; children: React.
   return <Animated.View style={{ transform: [{ scale: v }] }}>{children}</Animated.View>;
 }
 
+interface Opened { plan: OpeningPlan; grid: TableLayout['grid']; id: number; /** What I opened with, the first time. */ shout: string | null }
 interface Confirm { title: string; body: string; go: string; run: () => void }
 
 /**
@@ -57,8 +74,10 @@ interface Confirm { title: string; body: string; go: string; run: () => void }
  * turn changes only light and colour change. In 101 the name bars make room on my turn for the clock, the four buttons and a larger cloth;
  * the rack, the piles and the thrown tiles stay where they are.
  */
-export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSeat }: Props) {
+export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSeat, effects, unread }: Props) {
   const t = useT();
+  const styles = useThemed(createStyles);
+  const a = useOkeyTheme();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { view, seats, rack } = state;
@@ -74,6 +93,35 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   const mine = !watching && view.turn === view.seat && view.status === 'playing';
   const { left, right, top, bottom } = insets;
   const L = useMemo(() => tableLayout(width, height, { left, right, top, bottom }, { mode: rules, assisted, watching, turn: mine }), [width, height, left, right, top, bottom, rules, assisted, watching, mine]);
+  // Groups that are laid fly to the cloth, mine from their places on the rack (as it was a moment ago), the others' from their bars.
+  const [past, setPast] = useState<{ view: typeof view; rack: Rack; opening: Opened | null }>({ view, rack, opening: null });
+  if (past.view !== view || past.rack !== rack) {
+    const fresh = effects ? laidBetween(past.view, view) : [];
+    const by = fresh[0]?.owner;
+    const plan = by === undefined ? null : planOpening(L, view.melds, fresh, past.rack, ((by - view.seat + 4) % 4) as Rel, FLY_MS);
+    const first = plan && !watching && by === view.seat && past.view.opened[view.seat] !== true ? state.openings[view.seat] ?? null : null;
+    setPast({ view, rack, opening: plan ? { plan, grid: L.grid, id: view.version, shout: first && (first.pairs ? `${first.total}×2` : String(first.total)) } : past.opening });
+  }
+  const opening = past.opening && past.opening.grid === L.grid ? past.opening : null;
+  const flying = useMemo(() => new Set(opening?.plan.flights.map((f) => f.id)), [opening]);
+  const [shouted, setShouted] = useState<string | null>(null);
+  const openedId = opening?.id;
+  useEffect(() => {
+    if (!opening) return undefined;
+    const { shout } = opening;
+    const timers = [setTimeout(() => setPast((x) => (x.opening?.id === opening.id ? { ...x, opening: null } : x)), opening.plan.ends + 900)];
+    if (shout) timers.push(setTimeout(() => setShouted(shout), opening.plan.ends + 120));
+    return () => { for (const h of timers) clearTimeout(h); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
+  }, [openedId]);
+  useEffect(() => {
+    if (shouted === null) return undefined;
+    const h = setTimeout(() => setShouted(null), SHOUT_MS);
+    return () => clearTimeout(h);
+  }, [shouted]);
+  // A throw that cost: its tile burns where it lies.
+  const [fire, setFire] = useState<{ rel: Rel; points: number; id: number } | null>(null);
+  const trail = useRef<TrailHandle>(null);
   // A tile that left the hand (thrown, laid down) cannot stay selected.
   useEffect(() => { if (selected !== null && !view.hand.includes(selected)) setSelected(null); }, [view, selected]);
 
@@ -81,6 +129,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   useEffect(() => {
     let text: string | null = null;
     for (const e of state.events) {
+      if (effects && e.e === 'penalty' && (e.reason === 'islek' || e.reason === 'okey_throw')) setFire({ rel: ((e.seat - view.seat + 4) % 4) as Rel, points: e.points, id: state.eventSeq });
       if (e.e === 'penalty') text = t(`okey.toast.penalty.${e.reason}` as 'okey.toast.penalty.fed', { name: seats[e.seat]?.name ?? '', points: e.points });
       else if (e.e === 'okeyTaken') text = t('okey.toast.okeyTaken', { name: seats[e.seat]?.name ?? '' });
       else if (e.e === 'record') text = t('okey.toast.record', { name: seats[e.seat]?.name ?? '' });
@@ -92,6 +141,12 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
     return () => clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.eventSeq]);
+
+  useEffect(() => {
+    if (!fire) return undefined;
+    const h = setTimeout(() => setFire(null), FIRE_MS);
+    return () => clearTimeout(h);
+  }, [fire]);
 
   // the tile I took from the ground must be used: said once in full, the short words stay beside the cloth
   const took = view.config.mode === 'e101' && !watching && view.turn === view.seat && view.fromGround !== null && view.hand.includes(view.fromGround);
@@ -117,10 +172,20 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   // opened with runs/sets: more pairs may be laid once somebody has opened with pairs; a pair opener may always lay more
   const tablePairs = view.melds.some((m) => m.meld.kind === 'pair');
   const takenInHand = view.fromGround !== null && view.hand.includes(view.fromGround);
-  const draw = (from: 'pile' | 'discard') => {
+  const draw = (from: 'pile' | 'discard', slot: number | null = null) => {
     if (!drawing) return;
     if (from === 'discard' && ground === null) return;
+    session.wish(slot);
     session.move({ t: 'draw', from });
+  };
+  /** A tile dragged from the pile or from the left: over my rack it is drawn into the nearest free place, anywhere else it goes back. */
+  const drawTo = (from: 'pile' | 'discard', p: { x: number; y: number }) => {
+    const r = L.rack;
+    if (p.x < r.x - 12 || p.x > r.x + r.w + 12 || p.y < r.y - 14) return null;
+    const slot = nearestEmpty(rack, L.metrics, p.x - r.x, p.y - r.y);
+    if (slot < 0) return null;
+    const to = slotSpot(L.metrics, slot);
+    return { at: { x: r.x + to.x, y: r.y + to.y }, put: () => draw(from, slot) };
   };
   // a table with the helper says so before a throw that costs 101 (not while the tile from the ground still has to be used: that is refused anyway)
   const warned = (id: TileId) => (assisted && !takenInHand ? throwCosts(view, id) : null);
@@ -173,7 +238,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   const islek = acting ? islekTiles(view) : undefined;
   const canAdd = acting && selected !== null && opened && is101;
   // Where tiles fit glows on assisted tables: of the one under the finger or the chosen one, else of all of mine.
-  const [carried, setCarried] = useState<{ tile: TileId; over: number | null } | null>(null);
+  const [carried, setCarried] = useState<{ tile: TileId; over: Drop | null; zone: Zone | null } | null>(null);
   const mayAdd = acting && opened && is101;
   const inHand = carried?.tile ?? selected;
   const aims = useMemo(() => (!mayAdd || !view.config.assisted ? [] : inHand === null ? allPlans(view) : addPlans(view, inHand)), [mayAdd, view, inHand]);
@@ -182,21 +247,42 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   const plansOf = (tile: TileId) => boardOf(view.melds, L.grid as NonNullable<typeof L.grid>, addPlans(view, tile));
   /** The place on the cloth under a carried tile, for whoever may add. `p` from the rack's corner. */
   const target = (tile: TileId, p: { x: number; y: number }) => (mayAdd && L.grid ? dropTarget(plansOf(tile), { x: L.rack.x + p.x, y: L.rack.y + p.y }) : null);
-  const onCarry = (tile: TileId, p: { x: number; y: number } | null) => {
-    const to = p && assisted ? target(tile, p) : null;
-    const over = to?.fits ? to.id : null;
-    setCarried((was) => (p === null ? null : was?.tile === tile && was.over === over ? was : { tile, over }));
+  /** The tile I took from the left may go back there as long as nothing was laid with it. */
+  const mayReturn = (tile: TileId) => acting && is101 && !view.laid && tile === view.fromGround;
+  /** Where a tile let go here (from the rack's corner) would end: at the sides of the table, or on a group. */
+  const under = (tile: TileId, p: { x: number; y: number }): { zone: Zone | null; to: Drop | null } => {
+    if (!acting) return { zone: null, to: null };
+    const at = { x: L.rack.x + p.x, y: L.rack.y + p.y };
+    const back = mayReturn(tile);
+    const inside = zoneAt(L, at, back, 0);
+    const to = inside ? null : target(tile, p);
+    return { zone: inside ?? (to?.fits ? null : zoneAt(L, at, back)), to };
   };
-  const overTable = (tile: TileId, p: { x: number; y: number }) => {
-    const to = target(tile, p);
-    // on a group: it is laid there. A tile that fits nowhere is simply thrown; the helper does not let a wrong try happen by accident.
-    const nowhere = addPlans(view, tile).length === 0;
-    // a wrong try on a table without the helper is judged as one, and the tile goes home at once
-    if (to && !nowhere && !to.fits && !assisted) { addTo(to.id, tile); return 'home' as const; }
-    if (to?.fits) return { middle: { x: to.rect.x + to.rect.w / 2 - L.rack.x, y: to.rect.y + to.rect.h / 2 - L.rack.y }, put: () => addTo(to.id, tile) };
-    if (to && !nowhere) { say(t('okey.err.cannot_add')); return 'home' as const; }
-    if (warned(tile)) { throwTile(tile); return 'home' as const; }
-    return null;
+  const onCarry = (tile: TileId, p: { x: number; y: number } | null) => {
+    if (effects) { if (p) trail.current?.move(L.rack.x + p.x, L.rack.y + p.y, L.metrics.tileH * 0.6); else trail.current?.up(); }
+    if (p === null) { setCarried(null); return; }
+    const { zone, to } = under(tile, p);
+    const over = assisted && to?.fits ? to : null;
+    setCarried((was) => (was?.tile === tile && was.zone === zone && was.over?.id === over?.id && was.over?.rect.x === over?.rect.x ? was : { tile, over, zone }));
+  };
+  const middleOf = (r: Rect) => ({ x: r.x + r.w / 2 - L.rack.x, y: r.y + r.h / 2 - L.rack.y });
+  const overTable = (tile: TileId, p: { x: number; y: number }): Over => {
+    const { zone, to } = under(tile, p);
+    if (zone === 'back') {
+      if (view.config.strict) { attemptTakeBack(); return 'home'; }
+      return { middle: middleOf(L.discard[3]), put: attemptTakeBack };
+    }
+    if (zone === 'throw') {
+      if (warned(tile)) { throwTile(tile); return 'home'; }
+      return { middle: middleOf(L.discard[0]), put: () => throwTile(tile) };
+    }
+    // nothing is thrown by accident: over the empty cloth a tile goes home
+    if (!to) return 'home';
+    if (to.fits) return { middle: middleOf(to.rect), put: () => addTo(to.id, tile) };
+    // a wrong try on a table without the helper is judged as one, and the tile goes home at once; what fits nowhere is no try
+    if (!assisted && addPlans(view, tile).length > 0) addTo(to.id, tile);
+    else say(t('okey.err.cannot_add'));
+    return 'home';
   };
   const playing = view.status === 'playing';
   const fitting = acting && opened && assisted ? planAutoAdd(view).length : 0;
@@ -217,14 +303,24 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
     { key: 'hand', text: t('okey.badge.hand', { no: view.handNo, total: view.config.hands }) },
   ];
   const ready = !watching && assisted ? readyGroups(rack, view.okey) : [];
+  // the finger leaves its trail wherever it goes; touches are only watched, never taken
+  const follow = useCallback((e: GestureResponderEvent) => { trail.current?.move(e.nativeEvent.pageX, e.nativeEvent.pageY); }, []);
+  const gone = useCallback(() => { trail.current?.up(); }, []);
+  const watch = !effects ? null : Platform.OS === 'web'
+    ? { onPointerMove: (e: PointerEvent) => { if (e.nativeEvent.buttons > 0) { if (!carried) trail.current?.move(e.nativeEvent.pageX, e.nativeEvent.pageY); } else gone(); } }
+    : { onTouchStart: follow, onTouchMove: follow, onTouchEnd: gone, onTouchCancel: gone };
+  const throwZone = acting && carried ? zoneRect(L, 'throw') : null;
+  const backZone = carried && mayReturn(carried.tile) ? zoneRect(L, 'back') : null;
+  const [lifted, setLifted] = useState(false);
   return (
-    <View style={StyleSheet.absoluteFill}>
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: TABLE_ART.bgB }]} />
+    <View style={styles.table} {...watch}>
       <TableCloth layout={L} />
-      {L.grid ? <GrowingCloth melds={view.melds} grid={L.grid} aims={aims} /> : null}
-      {([0, 1, 2, 3] as Rel[]).map((rel) => <Discards key={rel} pile={view.discards[seatOf(rel)] ?? []} rel={rel} rect={L.discard[rel]} fan={is101 ? 1 : 3} okey={view.okey} />)}
+      {L.grid ? <GrowingCloth melds={view.melds} grid={L.grid} aims={aims} hidden={flying} /> : null}
+      {throwZone ? <ZonePlace rect={throwZone} over={carried?.zone === 'throw'} tint={[SIGN.drop, SIGN.dropFill, SIGN.dropOver]} /> : null}
+      {backZone ? <ZonePlace rect={backZone} over={carried?.zone === 'back'} tint={[SIGN.back, SIGN.backFill, SIGN.backOver]} /> : null}
+      {([0, 1, 2, 3] as Rel[]).map((rel) => <Discards key={rel} pile={rel === 3 && lifted && drawing ? (view.discards[seatOf(rel)] ?? []).slice(0, -1) : view.discards[seatOf(rel)] ?? []} rel={rel} rect={L.discard[rel]} fan={is101 ? 1 : 3} okey={view.okey} />)}
       <View style={abs(L.indicator)} pointerEvents="none">
-        {is101 ? null : <LinearGradient colors={[...RACK_ART.cap]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.frame}><View style={styles.frameIn} /></LinearGradient>}
+        {is101 ? null : <LinearGradient colors={[...a.rack.body]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.frame}><View style={styles.frameIn} /></LinearGradient>}
         <OkeyTile id={view.indicator} okey={view.okey} box={L.indicator} />
       </View>
       <View style={abs(L.pile)} pointerEvents="none">
@@ -237,14 +333,12 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
       {L.indicatorLabel ? <Label rect={L.indicatorLabel} text={t('okey.table.indicator')} /> : null}
       {L.pileLabel ? <Label rect={L.pileLabel} text={t('okey.table.deck')} /> : null}
 
-      {/* the pile and the tile I may take */}
-      <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.pile', { count: view.pileCount })} disabled={!drawing} onPress={() => draw('pile')} hitSlop={4} style={[abs(L.pile), styles.centre]}>
+      {/* how many are left in the pile; the tiles I may take lie over the rack (`DrawTile`) */}
+      <View pointerEvents="none" accessible accessibilityLabel={t('okey.table.pile', { count: view.pileCount })} style={[abs(L.pile), styles.centre]}>
         {drawing ? <Blink /> : null}
         <View style={[styles.pileCount, is101 && styles.pileCountLow]}><Text variant="caption" maxFontSizeMultiplier={1} style={styles.pileText}>{view.pileCount}</Text></View>
-      </Pressable>
-      {drawing && ground !== null ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.ground')} onPress={() => draw('discard')} hitSlop={6} style={abs(L.discard[3])}><Blink /></Pressable>
-      ) : null}
+      </View>
+      {drawing && ground !== null ? <View pointerEvents="none" style={abs(L.discard[3])}><Blink /></View> : null}
 
       {/* where I throw: drag a tile up, or choose one and tap here */}
       {watching ? null : <DropPlace rect={L.drop} on={acting} chosen={acting && selected !== null} empty={(view.discards[me]?.length ?? 0) === 0} label={is101 ? null : t('okey.table.throwHere')}
@@ -270,7 +364,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
         );
       })}
 
-      <Round rect={L.menu} icon="menu" label={t('okey.table.menu')} onPress={onMenu} />
+      <Round rect={L.menu} icon="menu" label={t('okey.table.menu')} onPress={() => onMenu({ right: width - L.menu.x - L.menu.w, top: L.menu.y + L.menu.h + 6 })} />
       {L.chips ? ruleTexts.map((x, i) => <RuleChip key={x.key} rect={(L.chips as Rect[])[i] as Rect} text={x.text} on={x.key === 'assist' && assisted} onPress={() => setScoreOpen(true)} />) : (
         <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.scores')} onPress={() => setScoreOpen(true)} hitSlop={8} style={[abs(L.hand), styles.chip, styles.chipWide]}>
           <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.chipText}>
@@ -278,8 +372,8 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
           </Text>
         </Pressable>
       )}
-      {L.turn ? null : <Round rect={L.scores} icon="podium-outline" label={t('okey.table.scores')} onPress={() => setScoreOpen(true)} />}
-      <Round rect={L.chat} icon="chatbubble-ellipses-outline" label={t('okey.table.chat')} onPress={onChat} />
+      {L.turn ? null : <Round rect={L.scores} icon="score" label={t('okey.table.scores')} onPress={() => setScoreOpen(true)} />}
+      <Round rect={L.chat} icon="talk" dot={unread} label={t('okey.table.chat')} onPress={onChat} />
 
       {/* 101: my points and what opening asks for. Classic: which tile is the okey */}
       {is101 ? (watching ? null : (
@@ -296,7 +390,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
       {/* what to do next; on tables with the helper a tap opens it */}
       {is101 ? (L.turn ? <TurnBar rect={L.hint} title={t('okey.table.yourTurn')} hint={hint} clock={clockFrac} onPress={helper ? onAssist : null} /> : null) : (
         <Pressable accessibilityRole={helper ? 'button' : 'text'} disabled={!helper} onPress={onAssist} style={[abs(L.hint), styles.hint]}>
-          {mine ? <LinearGradient colors={[TABLE_ART.goldHi, TABLE_ART.goldLow]} style={StyleSheet.absoluteFill} /> : null}
+          {mine ? <LinearGradient colors={[...a.go]} style={StyleSheet.absoluteFill} /> : null}
           <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.hintText, mine && styles.hintOn]}>{hint}</Text>
         </Pressable>
       )}
@@ -326,16 +420,24 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
         </>
       )}
 
-      {/* the rack last: a tile under the finger goes over everything */}
+      {/* the rack last: a tile under the finger goes over everything but what is opened over the table */}
       <View style={abs(L.rack)}>
-        <RackView rack={rack} okey={view.okey} metrics={L.metrics} below={height - L.rack.y - L.rack.h} selected={selected} islek={islek} canThrow={acting}
-          throwAt={{ x: L.discard[0].x + L.discard[0].w / 2 - L.rack.x - L.metrics.tileW / 2, y: L.discard[0].y + L.discard[0].h / 2 - L.rack.y - L.metrics.tileH / 2 }}
-          onSelect={setSelected} onRack={(next) => session.setRack(next)} onThrow={throwTile} over={overTable} onCarry={mayAdd ? onCarry : undefined} onBlocked={() => undefined} />
+        <RackView rack={rack} okey={view.okey} metrics={L.metrics} selected={selected} islek={islek} moving={effects} onSelect={setSelected} onRack={session.setRack} over={overTable} onCarry={onCarry} />
       </View>
       {ready.map((g) => <ReadyLine key={g.slot} {...readyEnds(L, g.slot, g.len)} />)}
-      {mayAdd && L.grid ? <MeldTargets melds={view.melds} grid={L.grid} aims={aims} any={canAdd} over={carried?.over ?? null} onAdd={onPlace} /> : null}
+      {effects && ready.length > 0 ? <Flames tops={ready.map((g) => { const { from, to } = readyEnds(L, g.slot, g.len); return { x: from.x, y: from.y, w: to.x + to.w - from.x, tiles: g.len }; })} /> : null}
+      {mayAdd && L.grid ? <MeldTargets melds={view.melds} grid={L.grid} aims={aims} any={canAdd} held={carried && assisted ? { tile: carried.tile, okey: view.okey, over: carried.over } : null} onAdd={onPlace} /> : null}
+      {throwZone ? <ZonePill rect={throwZone} text={t('okey.table.zoneThrow')} tint={SIGN.drop} /> : null}
+      {backZone ? <ZonePill rect={backZone} text={t('okey.action.putBack')} tint={SIGN.back} /> : null}
+      {drawing ? <DrawTile key={`pile${view.pileCount}`} rect={L.pile} size={L.metrics} tile={null} okey={view.okey} label={t('okey.table.pile', { count: view.pileCount })} onTap={() => draw('pile')} land={(p) => drawTo('pile', p)} /> : null}
+      {drawing && ground !== null ? <DrawTile key={`ground${ground}`} rect={L.discard[3]} size={L.metrics} tile={ground} okey={view.okey} label={t('okey.table.ground')} onTap={() => draw('discard')} land={(p) => drawTo('discard', p)} onLift={setLifted} /> : null}
 
-      {!state.connected ? <View pointerEvents="none" style={[styles.offline, { left: L.menu.x + L.menu.w - 12, top: L.menu.y + L.menu.h - 12 }]}><Icon name="cloud-offline-outline" size={13} color={TABLE_ART.hurry} /></View> : null}
+      {opening ? <Opening key={opening.id} flights={opening.plan.flights} melds={opening.plan.melds} okey={view.okey} box={{ w: L.metrics.tileW, h: L.metrics.tileH }} /> : null}
+      {fire ? <Fire key={fire.id} rect={L.discard[fire.rel]} points={`+${fire.points}`} left={fire.rel === 2 || fire.rel === 3} /> : null}
+      {shouted !== null && L.grid ? <Shout rect={{ x: L.grid.laneX[0], y: L.grid.y, w: L.chat.x - L.grid.laneX[0], h: L.rack.y - L.grid.y }} title={t('okey.fx.opened')} points={shouted} /> : null}
+      {effects ? <Trail ref={trail} /> : null}
+
+      {!state.connected ? <View pointerEvents="none" style={[styles.offline, { left: L.menu.x + L.menu.w - 12, top: L.menu.y + L.menu.h - 12 }]}><Icon name="cloud-offline-outline" size={13} color={SIGN.hurry} /></View> : null}
 
       <ScoreBoard visible={scoreOpen} onClose={() => setScoreOpen(false)} state={state} />
       {banner ? (
@@ -354,6 +456,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
 
 /** What a seat has thrown: the newest tile, in classic with the two before it peeping out from under it. */
 function Discards({ pile, rel, rect, fan, okey }: { pile: readonly TileId[]; rel: Rel; rect: Rect; fan: number; okey: TableState['view']['okey'] }) {
+  const styles = useThemed(createStyles);
   const shown = pile.slice(-fan);
   const out = rel === 2 || rel === 3 ? -1 : 1;
   if (shown.length === 0) return rel === 0 ? null : <View pointerEvents="none" style={[abs(rect), styles.empty]} />;
@@ -370,35 +473,59 @@ function Discards({ pile, rel, rect, fan, okey }: { pile: readonly TileId[]; rel
 
 /** The place on my right where I throw, bright while I may. Classic says so in words over it; in 101 the bar at the top does, and an arrow stands in the empty place. */
 function DropPlace({ rect, on, chosen, empty, label, action, onPress }: { rect: Rect; on: boolean; chosen: boolean; empty: boolean; label: string | null; action: string; onPress: () => void }) {
+  const styles = useThemed(createStyles);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={action} accessibilityState={{ disabled: !chosen }} disabled={!chosen} onPress={onPress} hitSlop={6} style={[abs(rect), styles.drop, on ? styles.dropOn : null, empty && on && styles.dropFill]}>
       {chosen ? <Blink radius={10} /> : null}
       {on && label ? <View style={styles.dropPill} pointerEvents="none"><Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} style={styles.dropText}>{label}</Text></View> : null}
-      {on && !label && empty ? <Icon name="arrow-down" size={18} color={TABLE_ART.drop} /> : null}
+      {on && !label && empty ? <Icon name="arrow-down" size={18} color={SIGN.drop} /> : null}
     </Pressable>
   );
 }
 
+/** One of the two wide places at the sides of the table while a tile is in the hand, and its name over everything. */
+function ZonePlace({ rect, over, tint: [edge, fill, lit] }: { rect: Rect; over: boolean; tint: readonly [string, string, string] }) {
+  return <View pointerEvents="none" style={[abs(rect), { borderRadius: 11, borderWidth: 2, borderStyle: over ? 'solid' : 'dashed', borderColor: edge, backgroundColor: over ? lit : fill }]} />;
+}
+function ZonePill({ rect, text, tint }: { rect: Rect; text: string; tint: string }) {
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: rect.x - 20, width: rect.w + 40, top: rect.y + rect.h / 2 - 12, alignItems: 'center' }}>
+      <View style={{ borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: tint }}><Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} style={{ color: SIGN.onSign, fontSize: 11.5, lineHeight: 15, fontWeight: '800' }}>{text}</Text></View>
+    </View>
+  );
+}
+
 function Label({ rect, text }: { rect: Rect; text: string }) {
+  const styles = useThemed(createStyles);
   return <View pointerEvents="none" style={abs(rect)}><Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.label}>{text}</Text></View>;
 }
 
-function Round({ rect, icon, label, onPress }: { rect: Rect; icon: IconName; label: string; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} style={[abs(rect), styles.round, { borderRadius: Math.min(rect.w / 2, rect.h * 0.42) }]}><Icon name={icon} size={Math.round(Math.min(rect.w * 0.52, rect.h * 0.72))} color={TABLE_ART.text} /></Pressable>;
+function Round({ rect, icon, label, dot = false, onPress }: { rect: Rect; icon: OkeyIconName; label: string; dot?: boolean; onPress: () => void }) {
+  const styles = useThemed(createStyles);
+  const a = useOkeyTheme();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} style={[abs(rect), styles.round, { borderRadius: Math.min(rect.w / 2, rect.h * 0.42) }]}>
+      <LinearGradient colors={[...a.button]} style={[StyleSheet.absoluteFill, { borderRadius: Math.min(rect.w / 2, rect.h * 0.42) }]} />
+      <OkeyIcon name={icon} size={Math.round(Math.min(rect.w * 0.62, rect.h * 0.82))} />
+      {dot ? <View style={styles.dot} /> : null}
+    </Pressable>
+  );
 }
 
-/** A wooden button beside the rack: dimmed while it cannot be used, golden when it is the thing to do (only on tables with the helper). */
+/** A button beside the rack: dimmed while it cannot be used, bright when it is the thing to do (only on tables with the helper). */
 function Key({ rect, icon, label, off, go, onPress }: { rect: Rect; icon: IconName; label: string; off?: boolean; go?: boolean; onPress: () => void }) {
+  const styles = useThemed(createStyles);
+  const a = useOkeyTheme();
   const gold = go === true && off !== true;
-  const ink = gold ? TABLE_ART.onGold : TABLE_ART.text;
+  const ink = gold ? a.goText : a.text;
   // a long word is written smaller, never broken in two
   const words = label.split(' ');
   const longest = Math.max(...words.map((w) => w.length));
   const size = Math.max(8, Math.min(12.5, rect.w * 0.163, (rect.w - 6) / (longest * 0.74)));
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: off === true }} disabled={off} onPress={onPress} style={[abs(rect), styles.key, gold && styles.keyGold, off && styles.keyOff]}>
-      <LinearGradient colors={gold ? [TABLE_ART.goldHi, TABLE_ART.goldLow] : [...TABLE_ART.button]} style={StyleSheet.absoluteFill} />
-      <View><Icon name={icon} size={Math.round(Math.min(20, rect.h * 0.32))} color={gold ? TABLE_ART.onGold : TABLE_ART.accent} /></View>
+      <LinearGradient colors={gold ? [...a.go] : [...a.button]} style={StyleSheet.absoluteFill} />
+      <View><Icon name={icon} size={Math.round(Math.min(20, rect.h * 0.32))} color={gold ? a.goText : a.accent} /></View>
       <Text variant="caption" numberOfLines={Math.min(2, words.length)} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.keyText, { color: ink, fontSize: size, lineHeight: Math.round(size * 1.22) }]}>{label}</Text>
     </Pressable>
   );
@@ -406,6 +533,7 @@ function Key({ rect, icon, label, off, go, onPress }: { rect: Rect; icon: IconNa
 
 /** The green line under a finished set or run on the rack (tables with the helper). */
 function ReadyLine({ from, to }: { from: Rect; to: Rect }) {
+  const styles = useThemed(createStyles);
   return <View pointerEvents="none" style={[styles.ready, { left: from.x + 3, width: to.x + to.w - from.x - 6, top: from.y + from.h }]} />;
 }
 function readyEnds(L: TableLayout, slot: number, len: number): { from: Rect; to: Rect } {
@@ -419,36 +547,39 @@ function tableBubbles(state: TableState, seat: Seat, now: number): string | null
   return state.said.findLast((x) => x.seat === seat && nowMs - x.at < 6000)?.text ?? null;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (a: OkeyTheme) => StyleSheet.create({
   centre: { alignItems: 'center', justifyContent: 'center' },
-  empty: { borderRadius: 7, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(3,22,32,0.2)' },
+  /** `userSelect`: on the web a drag over the cloth must not mark the numbers. */
+  table: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, userSelect: 'none' },
+  empty: { borderRadius: 7, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(0,0,0,0.16)' },
   frame: { position: 'absolute', left: -7, right: -7, top: -7, bottom: -8, borderRadius: 12, padding: 3 },
-  frameIn: { flex: 1, borderRadius: 9, backgroundColor: 'rgba(10,30,40,0.92)' },
-  pileCount: { minWidth: 26, height: 21, paddingHorizontal: 6, borderRadius: 11, backgroundColor: TABLE_ART.pile, alignItems: 'center', justifyContent: 'center' },
-  pileCountLow: { position: 'absolute', bottom: '12%', height: 17 },
-  pileText: { color: TABLE_ART.text, fontSize: 12, lineHeight: 16, fontWeight: '800' },
-  label: { color: TABLE_ART.label, fontSize: 9.5, lineHeight: 12.5, textAlign: 'center' },
-  round: { alignItems: 'center', justifyContent: 'center', backgroundColor: TABLE_ART.plate, borderWidth: 1, borderColor: TABLE_ART.plateEdge },
-  chip: { alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: TABLE_ART.plate, borderWidth: 1, borderColor: TABLE_ART.plateEdge, paddingHorizontal: 3 },
+  frameIn: { flex: 1, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.5)' },
+  pileCount: { minWidth: 26, height: 21, paddingHorizontal: 6, borderRadius: 11, backgroundColor: a.plate, alignItems: 'center', justifyContent: 'center' },
+  pileCountLow: { position: 'absolute', bottom: -4, height: 16, paddingHorizontal: 5 },
+  pileText: { color: a.text, fontSize: 12, lineHeight: 16, fontWeight: '800' },
+  label: { color: a.label, fontSize: 9.5, lineHeight: 12.5, textAlign: 'center' },
+  dot: { position: 'absolute', right: -3, top: -3, width: 10, height: 10, borderRadius: 5, backgroundColor: SIGN.hurry, borderWidth: 1.5, borderColor: a.text },
+  round: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: a.plateEdge },
+  chip: { alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: a.plate, borderWidth: 1, borderColor: a.plateEdge, paddingHorizontal: 3 },
   chipWide: { paddingHorizontal: 10 },
-  chipText: { color: TABLE_ART.accent, fontSize: 11, lineHeight: 15, fontWeight: '700' },
+  chipText: { color: a.accent, fontSize: 11, lineHeight: 15, fontWeight: '700' },
   okeyIs: { flexDirection: 'row', gap: 6, paddingHorizontal: 10 },
   okeyDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 1, borderColor: 'rgba(255,255,255,0.75)' },
-  hint: { borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, backgroundColor: TABLE_ART.plate, borderWidth: 1, borderColor: TABLE_ART.plateEdge },
-  hintText: { color: TABLE_ART.text, fontSize: 10.5, lineHeight: 14, fontWeight: '600', textAlign: 'center' },
-  hintOn: { color: TABLE_ART.onGold, fontWeight: '700' },
+  hint: { borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12, backgroundColor: a.plate, borderWidth: 1, borderColor: a.plateEdge },
+  hintText: { color: a.text, fontSize: 10.5, lineHeight: 14, fontWeight: '600', textAlign: 'center' },
+  hintOn: { color: a.goText, fontWeight: '700' },
   drop: { borderRadius: 10, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
-  dropOn: { borderWidth: 2, borderColor: TABLE_ART.drop },
-  dropFill: { backgroundColor: TABLE_ART.dropFill },
-  dropText: { color: TABLE_ART.onGold, fontSize: 9.5, lineHeight: 13, fontWeight: '700', textAlign: 'center' },
-  dropPill: { position: 'absolute', top: -19, left: -14, right: -14, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 1, backgroundColor: TABLE_ART.goldHi },
-  key: { borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 3, borderWidth: 1, borderColor: TABLE_ART.buttonEdge },
-  keyGold: { borderColor: TABLE_ART.goldEdge },
+  dropOn: { borderWidth: 2, borderColor: SIGN.drop },
+  dropFill: { backgroundColor: SIGN.dropFill },
+  dropText: { color: a.goText, fontSize: 9.5, lineHeight: 13, fontWeight: '700', textAlign: 'center' },
+  dropPill: { position: 'absolute', top: -19, left: -14, right: -14, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 1, backgroundColor: a.go[0] },
+  key: { borderRadius: 12, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 3, borderWidth: 1, borderColor: a.plateEdge },
+  keyGold: { borderColor: a.goEdge },
   keyOff: { opacity: 0.55 },
   keyText: { fontWeight: '700', textAlign: 'center' },
-  ready: { position: 'absolute', height: 3, borderRadius: 2, backgroundColor: RACK_ART.ready },
-  offline: { position: 'absolute', width: 20, height: 20, borderRadius: 10, backgroundColor: TABLE_ART.bgB, alignItems: 'center', justifyContent: 'center' },
+  ready: { position: 'absolute', height: 3, borderRadius: 2, backgroundColor: SIGN.ready },
+  offline: { position: 'absolute', width: 20, height: 20, borderRadius: 10, backgroundColor: a.cloth[2], alignItems: 'center', justifyContent: 'center' },
   bannerWrap: { position: 'absolute', left: 0, right: 0, top: 64, alignItems: 'center' },
-  banner: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 14, backgroundColor: TABLE_ART.text, maxWidth: 460 },
-  bannerText: { color: TABLE_ART.bg, fontWeight: '700', textAlign: 'center' },
+  banner: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 14, backgroundColor: SIGN.bubble, maxWidth: 460 },
+  bannerText: { color: SIGN.bubbleText, fontWeight: '700', textAlign: 'center' },
 });

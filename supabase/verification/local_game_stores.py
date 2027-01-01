@@ -204,6 +204,23 @@ for i in ("okey_tile_gold", "okey_rack_gold", "okey_cloth_black"):
 check("the set gives the golden cloth", owned(C, "okey_cloth_gold"))
 r, e = js("select public.inventory_equip('okey_cloth_gold', 'okey')", C)
 check("worn", r and r["slot"] == "cloth", (r, e))
+THEMES, THEMES_DOWN = "20270328000000_okey_themes.sql", "20270328000000_okey_themes.down.sql"
+e = apply(THEMES)
+n = counts()
+check("the new table themes apply on top", "ERROR" not in e, e)
+e = apply(THEMES)
+check("a second time adds nothing", "ERROR" not in e and counts() == n, (e, n, counts()))
+check("a theme bought before is still mine and still worn", owned(C, "okey_cloth_gold") and owned(C, "okey_cloth_black") and "okey_cloth_gold" in json.dumps((js("select public.economy_items('okey')", C)[0] or {}).get("equipped", {})))
+for i, price in (("okey_cloth_turquoise", 240), ("okey_cloth_midnight", 520), ("okey_cloth_emerald", 520)):
+    run(f"select public._wallet_apply('{C}', {price}, 'admin_adjustment', null, 'seed:{i}')")
+    c = coins(C)
+    r, e = buy(C, i)
+    check(f"{i}: costs {price}", r and r["ok"] and coins(C) == c - price, (r, e))
+r, e = js("select public.inventory_equip('okey_cloth_emerald', 'okey')", C)
+check("and is worn in the place of the old one", r and r["slot"] == "cloth", (r, e))
+e = apply(THEMES_DOWN, "rollback")
+r, e2 = buy(A, "okey_cloth_emerald")
+check("rolled back: no longer sold, the buyer keeps it", "ERROR" not in e and not owned(A, "okey_cloth_emerald") and owned(C, "okey_cloth_emerald"), (e, r, e2))
 check("no mission and no achievement promised", run("select (select count(*) from public.missions where game_id = 'okey') + (select count(*) from public.achievements where game_id = 'okey')")[0] == "0")
 
 print("== the later games: play, earn, buy, wear, roll back")

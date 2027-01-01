@@ -37,18 +37,18 @@ function Display() {
 function Table({ w, h, view, rack, large }: { w: number; h: number; view: ReturnType<typeof viewFor>; rack: ReturnType<typeof arrangeAuto>; large: readonly number[] }) {
   const m = rackMetrics(Math.min(w - 16, h * 1.7), h * 0.34);
   const tw = Math.min(w * 0.145, h * 0.2);
-  const tile = { w: Math.round(tw), h: Math.round(tw * 1.36) };
+  const tile = { w: Math.round(tw), h: Math.round(tw * 1.28) };
   const free = h - m.rackH;
   const y = Math.round(free * 0.52 - tile.h / 2);
   return (
     <>
-      <TableCloth layout={{ width: w, height: h, cloth: { x: 12, y: 12, w: w - 24, h }, grid: null, pile: { x: w / 2, y, w: 0, h: tile.h } }} />
+      <TableCloth layout={{ width: w, height: h, grid: null, pile: { x: w / 2, y, w: 0, h: tile.h } }} />
       <View style={[styles.row, { top: y, gap: Math.round(tw * 0.18) }]}>
         {large.map((id) => <OkeyTile key={id} id={id} okey={view.okey} box={tile} />)}
         <TileBack box={tile} />
       </View>
       <View style={{ position: 'absolute', left: (w - m.rackW) / 2, top: free - 10 }}>
-        <RackView rack={rack} okey={view.okey} metrics={m} below={12} selected={null} canThrow={false} throwAt={{ x: 0, y: 0 }} onSelect={nothing} onRack={nothing} onThrow={nothing} onBlocked={nothing} />
+        <RackView rack={rack} okey={view.okey} metrics={m} selected={null} onSelect={nothing} onRack={nothing} />
       </View>
     </>
   );

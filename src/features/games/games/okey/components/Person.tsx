@@ -6,7 +6,9 @@ import { Avatar, Icon, Text } from '@/shared/components';
 
 import type { TableSeat } from '../client/table.ts';
 import type { Person as Place } from '../client/tableLayout.ts';
-import { TABLE_ART } from './art.ts';
+import type { OkeyTheme } from '../themes.ts';
+import { Said } from './Said.tsx';
+import { useOkeyTheme, useThemed } from './skin.ts';
 import { TurnRing } from './TurnRing.tsx';
 
 interface Props {
@@ -27,6 +29,8 @@ interface Props {
 /** One player at the classic table, always there: the round picture with the turn clock around it, how many tiles they hold, and the plate with name and score. */
 function PersonBase({ seat, place, score, tiles, active, clock, bubble, side, onPress }: Props) {
   const t = useT();
+  const styles = useThemed(createStyles);
+  const a = useOkeyTheme();
   const name = seat?.name ?? t('okey.table.emptySeat');
   const bot = seat?.computer === true;
   const { x, y, r, plate } = place;
@@ -43,7 +47,7 @@ function PersonBase({ seat, place, score, tiles, active, clock, bubble, side, on
         </View>
         {clock !== null && active ? <TurnRing width={box} height={box} radius={box / 2} left={clock} stroke={3.5} inset={0} /> : null}
         {tiles !== null ? <View style={[styles.count, side === 'left' ? styles.countLeft : styles.countRight]}><Text variant="caption" maxFontSizeMultiplier={1} style={styles.countText}>{tiles}</Text></View> : null}
-        {bot ? <View style={[styles.mark, side === 'left' ? styles.markRight : styles.markLeft, styles.markBot]}><Icon name="hardware-chip-outline" size={9} color={TABLE_ART.text} /></View> : null}
+        {bot ? <View style={[styles.mark, side === 'left' ? styles.markRight : styles.markLeft, styles.markBot]}><Icon name="hardware-chip-outline" size={9} color={a.text} /></View> : null}
       </Pressable>
       {plate ? (
         <Pressable accessible={false} onPress={onPress} style={[styles.plate, { left: plate.x, top: plate.y, width: plate.w, height: plate.h }]}>
@@ -51,31 +55,25 @@ function PersonBase({ seat, place, score, tiles, active, clock, bubble, side, on
           <Text variant="caption" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1} style={[styles.score, { fontSize: text - 1, lineHeight: Math.round(text * 1.25) }]}>{points}</Text>
         </Pressable>
       ) : null}
-      {bubble ? (
-        <View pointerEvents="none" style={[styles.bubble, side === 'below' ? { left: x - 80, width: 160, top: y + r + 8 } : side === 'right' ? { left: x + r + 8, top: y - 16 } : { left: x - r - 168, width: 160, top: y - 16 }]}>
-          <Text variant="caption" numberOfLines={2} style={styles.bubbleText}>{bubble}</Text>
-        </View>
-      ) : null}
+      {bubble ? <Said text={bubble} at={side === 'below' ? { left: x - 80, width: 160, top: y + r + 8, alignItems: 'center' } : side === 'right' ? { left: x + r + 8, top: y - 16 } : { left: x - r - 168, width: 160, top: y - 16, alignItems: 'flex-end' }} /> : null}
     </>
   );
 }
 export const Person = memo(PersonBase);
 
-const styles = StyleSheet.create({
+const createStyles = (a: OkeyTheme) => StyleSheet.create({
   face: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  active: { backgroundColor: TABLE_ART.turn },
-  rim: { alignItems: 'center', justifyContent: 'center', backgroundColor: TABLE_ART.bgB, borderWidth: 1.5, borderColor: TABLE_ART.gold, overflow: 'hidden' },
+  active: { backgroundColor: a.lineSoft },
+  rim: { alignItems: 'center', justifyContent: 'center', backgroundColor: a.cloth[2], borderWidth: 1.5, borderColor: a.accent, overflow: 'hidden' },
   countLeft: { left: -3 },
   countRight: { right: -3 },
-  count: { position: 'absolute', bottom: 2, minWidth: 18, height: 17, paddingHorizontal: 4, borderRadius: 9, backgroundColor: TABLE_ART.gold, alignItems: 'center', justifyContent: 'center' },
-  countText: { color: TABLE_ART.onGold, fontSize: 10.5, lineHeight: 14, fontWeight: '800' },
+  count: { position: 'absolute', bottom: 2, minWidth: 18, height: 17, paddingHorizontal: 4, borderRadius: 9, backgroundColor: a.accent, alignItems: 'center', justifyContent: 'center' },
+  countText: { color: a.goText, fontSize: 10.5, lineHeight: 14, fontWeight: '800' },
   markLeft: { left: -1 },
   markRight: { right: -1 },
-  mark: { position: 'absolute', bottom: 0, width: 15, height: 15, borderRadius: 8, backgroundColor: TABLE_ART.gold, borderWidth: 1, borderColor: TABLE_ART.bgB, alignItems: 'center', justifyContent: 'center' },
-  markBot: { backgroundColor: TABLE_ART.bgB, borderColor: TABLE_ART.gold },
-  plate: { position: 'absolute', borderRadius: 10, borderWidth: 1, borderColor: TABLE_ART.plateEdge, backgroundColor: TABLE_ART.plate, justifyContent: 'center', paddingHorizontal: 4, overflow: 'hidden' },
-  name: { color: TABLE_ART.text, fontWeight: '700', textAlign: 'center' },
-  score: { color: TABLE_ART.textDim, textAlign: 'center' },
-  bubble: { position: 'absolute', maxWidth: 160, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10, backgroundColor: TABLE_ART.text, zIndex: 20 },
-  bubbleText: { color: TABLE_ART.bg, fontWeight: '600' },
+  mark: { position: 'absolute', bottom: 0, width: 15, height: 15, borderRadius: 8, backgroundColor: a.accent, borderWidth: 1, borderColor: a.cloth[2], alignItems: 'center', justifyContent: 'center' },
+  markBot: { backgroundColor: a.cloth[2], borderColor: a.accent },
+  plate: { position: 'absolute', borderRadius: 10, borderWidth: 1, borderColor: a.plateEdge, backgroundColor: a.plate, justifyContent: 'center', paddingHorizontal: 4, overflow: 'hidden' },
+  name: { color: a.text, fontWeight: '700', textAlign: 'center' },
+  score: { color: a.dim, textAlign: 'center' },
 });

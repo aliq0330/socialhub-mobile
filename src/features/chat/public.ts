@@ -17,3 +17,6 @@ export { isLookingAt, isQuietPlace, newestIncoming, staleAfter } from './domain/
 export { refreshInbox, useInboxCounts, useNotifications } from './hooks/chatQueries';
 export { catchUpConversations, knownConversation, syncConversations } from './hooks/conversationSync';
 export { ConversationFace, useMessageWords, usePreview } from './components/ConversationRow';
+// Catpa's moving stickers, for the talk at a game's table.
+export { StickerView } from './components/StickerView';
+export { STICKERS, stickerForEmoji, type StickerId } from './domain/stickers';

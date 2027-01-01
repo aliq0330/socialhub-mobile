@@ -66,7 +66,7 @@ test('my turn in 101: the cloth grows from its fixed edge, bars make room for cl
   for (const p of PHONES) for (const assisted of [true, false]) {
     const wait = tableLayout(p.w, p.h, p.insets, { mode: 'e101', assisted });
     const mine = tableLayout(p.w, p.h, p.insets, { mode: 'e101', assisted, turn: true });
-    for (const k of ['rack', 'metrics', 'indicator', 'pile', 'discard', 'drop', 'chips', 'sum', 'sort', 'menu', 'chat', 'cloth'] as const) assert.deepEqual(mine[k], wait[k], `${p.name}: ${k} does not move`);
+    for (const k of ['rack', 'metrics', 'indicator', 'pile', 'discard', 'drop', 'chips', 'sum', 'sort', 'menu', 'chat'] as const) assert.deepEqual(mine[k], wait[k], `${p.name}: ${k} does not move`);
     const [a, b] = [wait.grid, mine.grid];
     assert.ok(a && b);
     assert.ok(b.cellW > a.cellW && b.cellH > a.cellH, `${p.name}: larger cells on my turn (${a.cellW}x${a.cellH} -> ${b.cellW}x${b.cellH})`);

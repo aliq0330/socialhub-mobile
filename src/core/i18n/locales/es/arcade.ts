@@ -38,6 +38,7 @@ export default {
     keyBigger: 'Hacer la tecla más grande',
     done: 'Listo',
     countdown: 'Tictac en los últimos cinco segundos',
+    flair: 'Efectos de la mesa (estela, llamas, piezas que vuelan)',
     keyBreath: 'Aliento',
     turnTitle: 'Gira tu teléfono de lado',
     turnText: 'Esta mesa está hecha para el teléfono de lado: las piezas se agrandan y los botones encuentran su sitio.',

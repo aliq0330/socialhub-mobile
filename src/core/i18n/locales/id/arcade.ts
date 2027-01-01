@@ -38,6 +38,7 @@ export default {
     keyBigger: 'Perbesar tombol',
     done: 'Selesai',
     countdown: 'Detak di lima detik terakhir',
+    flair: 'Efek meja (jejak, api, ubin terbang)',
     keyBreath: 'Napas',
     turnTitle: 'Miringkan ponselmu',
     turnText: 'Meja ini dibuat untuk ponsel posisi miring: ubin jadi lebih besar dan tombol tertata rapi.',
