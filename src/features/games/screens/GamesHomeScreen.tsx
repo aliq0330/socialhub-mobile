@@ -6,10 +6,11 @@ import { DEMO_USER_ID, useCurrentUserId } from '@/features/account/public';
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Avatar, Button, Chip, ListGroup, ListRow, Notice, Screen, SearchField, SectionHeader, Sheet, Text, TextField } from '@/shared/components';
+import { Avatar, Button, Chip, ListGroup, ListRow, Notice, Screen, SearchField, SectionHeader, Sheet, Text } from '@/shared/components';
 
 import { NO_ROWS, useOffered } from '../hooks/offered';
 import { GameCard } from '../components/Covers';
+import { JoinByCode } from '../components/JoinByCode';
 import { CrewBar } from '../components/CrewBar';
 import { GameShelves, ShelfChips } from '../components/GameShelves';
 import { BagRow } from '../shop/ShopHubScreen';
@@ -29,7 +30,6 @@ import { SOLO_GAMES } from '../solo/catalog';
 
 const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, gap: 12 },
-  code: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 8 },
   grow: { flex: 1, minWidth: 0 },
   block: { gap: 14 },
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
@@ -61,7 +61,8 @@ export function GamesHomeScreen() {
   const wait = useMatchWait();
   const action = useGameAction();
   const { stars, all } = useSubwayBest();
-  const [code, setCode] = useState('');
+  const [joining, setJoining] = useState(false);
+  const [codeError, setCodeError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   const [filter, setFilter] = useState<GameFilter>(EMPTY_FILTER);
@@ -89,6 +90,18 @@ export function GamesHomeScreen() {
   // The two races have their own row, unless their cards are on the screen already.
   const [shelf, setShelf] = useState<Shelf | 'all' | null>(null);
 
+  const join = async (code: string) => {
+    setCodeError(null);
+    setJoining(true);
+    try {
+      const roomId = await action.run(() => gamesService.joinByCode(code, false));
+      if (roomId) router.push(ROUTES.gameRoom(roomId));
+    } catch (e) {
+      setCodeError(e instanceof Error ? e.message : t('games.errors.unknown'));
+    } finally {
+      setJoining(false);
+    }
+  };
   const run = async (call: () => ReturnType<typeof gamesService.joinRoom>) => {
     setError(null);
     try {
@@ -203,12 +216,7 @@ export function GamesHomeScreen() {
             {(openRooms.data ?? []).map((r) => <RoomRow key={r.id} room={r} actionLabel={t('games.home.join')} onPress={() => void run(() => gamesService.joinRoom(r.id, false))} />)}
           </View>
 
-          <View style={styles.code}>
-            <View style={styles.grow}>
-              <TextField label={t('games.home.joinByCode')} placeholder={t('games.home.codePlaceholder')} value={code} onChangeText={(v) => setCode(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))} autoCapitalize="characters" autoCorrect={false} />
-            </View>
-            <Button label={t('games.home.join')} variant="secondary" disabled={code.length !== 6} loading={action.isPending} onPress={() => void run(() => gamesService.joinByCode(code, false))} />
-          </View>
+          <JoinByCode label={t('games.home.joinByCode')} busy={joining && action.isPending} error={codeError} onJoin={(code) => void join(code)} />
 
           <ListGroup>
             <BagRow />

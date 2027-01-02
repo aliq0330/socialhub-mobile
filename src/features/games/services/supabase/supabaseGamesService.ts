@@ -1,6 +1,8 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 
 import { normalizeCreatorConfig, portraitOf } from '../../../avatar/public.ts';
+import type { TKey } from '../../../../core/i18n/resources.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 import { supabaseLive, type OpenLive } from '../../../../core/relay/live.ts';
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import {
@@ -83,6 +85,12 @@ export class SupabaseGamesService implements GamesService {
     }
   }
 
+  /** "Not there any more" says nothing to somebody who typed a wrong letter. */
+  private async byCode<T>(asked: Promise<ServiceResult<T>>, none: TKey): Promise<ServiceResult<T>> {
+    const r = await asked;
+    return !r.ok && r.error.code === 'not_found' ? fail<T>('not_found', translate(none)) : r;
+  }
+
   private done(name: string, args: Record<string, unknown>) {
     return this.rpc<true>(name, args, () => true as const);
   }
@@ -126,7 +134,7 @@ export class SupabaseGamesService implements GamesService {
     return this.rpc('game_join_room', { room: roomId, as_spectator: asSpectator }, String);
   }
   joinByCode(code: string, asSpectator = false) {
-    return this.rpc('game_join_by_code', { room_code: code.trim().toUpperCase(), as_spectator: asSpectator }, String);
+    return this.byCode(this.rpc('game_join_by_code', { room_code: code.trim().toUpperCase(), as_spectator: asSpectator }, String), 'games.errors.codeNoRoom');
   }
   leaveRoom(roomId: string) {
     return this.done('game_leave_room', { room: roomId });
@@ -206,7 +214,8 @@ export class SupabaseGamesService implements GamesService {
     return !r.ok && r.error.code === 'missing' ? ok(NO_CREWS) : r;
   }
   crewDo(action: CrewAction) {
-    return this.rpc(...crewCall(action), mapCrewState);
+    const asked = this.rpc(...crewCall(action), mapCrewState);
+    return action.type === 'join' ? this.byCode(asked, 'games.errors.codeNoCrew') : asked;
   }
   crewGlance() {
     return this.rpc('game_crew_glance', {}, mapCrewState);

@@ -1050,6 +1050,8 @@ export default {
     notFound: 'Không tìm thấy trò này.',
   },
   errors: {
+    codeNoRoom: 'Không có phòng nào đang mở với mã này. Hãy kiểm tra lại các chữ rồi thử lại.',
+    codeNoCrew: 'Không có nhóm nào dùng mã này. Hãy kiểm tra lại các chữ rồi thử lại.',
     crewNone: 'Bạn không còn trong nhóm nào.',
     crewFull: 'Nhóm đã đủ: tối đa 4 người.',
     crewBusy: 'Nhóm đang tìm đối thủ. Lát nữa thử lại nhé.',

@@ -348,3 +348,20 @@ describe('live pictures of the games', () => {
     assert.deepEqual(opened, ['game:r1:ghost', 'game:r1:ghost', 'game:r1:draw:u1']);
   });
 });
+
+describe('a code that leads nowhere', () => {
+  it('says so for a room and for a group, and leaves every other answer as it is', async () => {
+    const said = async (message: string, type: 'room' | 'crew') => {
+      const { service } = fake(() => ({ error: { message, code: 'P0001' } }));
+      const r = type === 'room' ? await service.joinByCode('ZZZZZZ') : await service.crewDo({ type: 'join', code: 'ZZZZZZ' });
+      assert.ok(!r.ok);
+      return r.error.message;
+    };
+    assert.match(await said('not_found', 'room'), /No open room has this code/);
+    assert.match(await said('not_found', 'crew'), /No group has this code/);
+    assert.equal(await said('room_full', 'room'), mapGameError({ message: 'room_full', code: 'P0001' }).message);
+    const { service } = fake(() => ({ error: { message: 'not_found', code: 'P0001' } }));
+    const other = await service.joinRoom('r1');
+    assert.ok(!other.ok && other.error.message === mapGameError({ message: 'not_found', code: 'P0001' }).message);
+  });
+});

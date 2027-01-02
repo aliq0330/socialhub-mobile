@@ -10,7 +10,8 @@ Every game has the same page for it (owner's rule, 2027-01-02, RULES.md J.29); e
 - **While writing** the faces become a small strip; on a phone lying on its side they stand at the left and the chat at the right.
 - **Only the colours are the game's** (`GameLookProvider plain`). Making a room, quick match and "getting ready" look the same.
 - **Sides** of the team games: `docs/GAME-GROUPS.md`, "Sides in a room".
-- Tried by `node tools/live/room.mjs <database> <dist> <folder> [sides,kinds,before] [language] [device]`.
+- **Coming in with a code** (games page, and the group's page for a group): one box, `components/JoinByCode.tsx`. What went wrong stands right over it (the keyboard cannot hide it there) and goes with the next letter; a code nobody has is said as such, not as "no longer available".
+- Tried by `node tools/live/room.mjs <database> <dist> <folder> [sides,kinds,code,before] [language] [device]`.
 
 # The 3D rooms people wait in
 

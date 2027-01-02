@@ -1,12 +1,12 @@
 /**
  * The room before a match, which is one page for every game (RULES.md J.29): faces, sides and how one changes them, the chat on the page, the menu, a phone
  * lying on its side, and the pages before it. One or two real phones, the others are lines.
- *   node tools/live/room.mjs <database> <dist> <folder for pictures> [parts: sides,kinds,before] [tr-TR|ar-EG|…] ["iPhone SE"]      (backend.mjs says how both are made)
+ *   node tools/live/room.mjs <database> <dist> <folder for pictures> [parts: sides,kinds,code,before] [tr-TR|ar-EG|…] ["iPhone SE"]      (backend.mjs says how both are made)
  * The checks by words are for Turkish; in other languages only the pictures are made.
  */
 import { LOOKS, sleep, startApp, until } from './backend.mjs';
 
-const [database, dist, out, parts = 'sides,kinds,before', language = 'tr-TR', device = 'iPhone 14'] = process.argv.slice(2);
+const [database, dist, out, parts = 'sides,kinds,code,before', language = 'tr-TR', device = 'iPhone 14'] = process.argv.slice(2);
 const app = await startApp({ database, dist, out });
 const { db, check } = app;
 const turkish = language === 'tr-TR';
@@ -89,6 +89,34 @@ const SCENES = {
       await tidy(p, game);
       await p.context().close();
     }));
+  },
+  /** A wrong code: the words stand over the box, on the games page and on the page of the group. */
+  async code() {
+    for (const [name, path, words] of [['room', '/games', 'Bu kodla açık bir oda yok'], ['group', '/games/group', 'Bu kodla bir grup yok']]) {
+      const p = await phone(all[0], path);
+      const box = p.getByPlaceholder(turkish ? '6 karakter' : /^6 /);
+      await box.waitFor({ state: 'visible', timeout: 25_000 });
+      // as a person does it: first the box clear of the floating bar
+      await box.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      await box.fill('ZZZZZZ');
+      await box.press('Enter');
+      const alert = p.getByRole('alert');
+      const there = await until(async () => alert.first().isVisible());
+      await sleep(400);
+      const [b, e] = [await box.boundingBox(), there ? await alert.first().boundingBox() : null];
+      check(`code of a ${name}: what is wrong stands right over the box, on the screen`, !!e && e.y + e.height <= b.y && b.y - e.y - e.height < 50 && e.y >= 0 && b.y < p.viewportSize().height, { b, e });
+      if (turkish) check(`code of a ${name}: it says what is wrong`, await p.getByText(words).count() === 1);
+      await shot(p, `code-${name}`);
+      await box.fill('ZZZZZ');
+      check(`code of a ${name}: gone with the next letter`, await until(async () => await alert.count() === 0, 3000));
+      if (name === 'room') {
+        const id = await room([all[1]], 'chess', 2);
+        await box.fill(ok(await db.client(all[1], 'game_state', { room: id })).room.code.toLowerCase());
+        await box.press('Enter');
+        check('code of a room: the right one leads in', await until(async () => p.url().includes(id), 10_000), p.url());
+      }
+      await p.context().close();
+    }
   },
   async before() {
     const u = all[7];

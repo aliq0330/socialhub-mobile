@@ -1050,6 +1050,8 @@ export default {
     notFound: 'Bu oyun bulunamadı.',
   },
   errors: {
+    codeNoRoom: 'Bu kodla açık bir oda yok. Harflere bakıp yeniden dene.',
+    codeNoCrew: 'Bu kodla bir grup yok. Harflere bakıp yeniden dene.',
     crewNone: 'Artık bir grupta değilsin.',
     crewFull: 'Grup dolu: en fazla 4 kişi.',
     crewBusy: 'Grup şu an rakip arıyor. Biraz sonra dene.',

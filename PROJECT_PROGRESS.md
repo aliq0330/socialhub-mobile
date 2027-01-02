@@ -3039,7 +3039,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Veritabanı:** `20270331000000_room_sides.sql` (geri alma ve `local_room_sides.mjs`, 39 denetim). Maçın `settings.plan` biçimi aynı kaldığı için hakem ve sunucular değişmedi.
 - **Denendi (bu makinede, gerçek uygulamanın web sürümü, yerel veritabanı):** `tools/live/room.mjs` ile iki telefon aynı odada (taraf değiştirme, kurucunun geçirmesi, mesajlaşma, başlatma), sekiz oyunun odası, Arapça ve küçük telefon; `tools/live/quick-halls.mjs`.
 - **Denenmedi:** telefon (klavye açılınca yerleşim, dokunma), üçten çok gerçek kişi.
-- **Açık iş:** yanlış oda kodunun uyarısı oyun sayfasının en üstünde, kutudan uzakta çıkıyor.
+- **Yanlış kod (sahibin sözü: "Bunuda düzelt o zaman sonra merge et"):** uyarı artık kod kutusunun hemen üstünde (altında klavye ya da alt çubuk örterdi) ve ne olduğunu söylüyor ("Bu kodla açık bir oda yok…"), sonraki harfle gidiyor. Grup kodunda da aynı (`components/JoinByCode.tsx`); `tools/live/room.mjs` `code` bölümü.
 
 ## 11. Son güncelleme
 - **Tarih:** 2027-01-02 (yüz doksan beşinci kayıt)

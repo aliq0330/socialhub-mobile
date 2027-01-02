@@ -1050,6 +1050,8 @@ export default {
     notFound: 'Esta partida não foi encontrada.',
   },
   errors: {
+    codeNoRoom: 'Nenhuma sala aberta tem este código. Confira as letras e tente de novo.',
+    codeNoCrew: 'Nenhum grupo tem este código. Confira as letras e tente de novo.',
     crewNone: 'Você não está mais em um grupo.',
     crewFull: 'O grupo está cheio: no máximo 4 pessoas.',
     crewBusy: 'O grupo está procurando um rival. Tente de novo em instantes.',

@@ -1050,6 +1050,8 @@ export default {
     notFound: 'Jeu introuvable.',
   },
   errors: {
+    codeNoRoom: 'Aucun salon ouvert n’a ce code. Vérifie les lettres et réessaie.',
+    codeNoCrew: 'Aucun groupe n’a ce code. Vérifie les lettres et réessaie.',
     crewNone: 'Tu n’es plus dans un groupe.',
     crewFull: 'Le groupe est complet : 4 personnes au plus.',
     crewBusy: 'Le groupe cherche un rival. Réessaie dans un instant.',

@@ -1050,6 +1050,8 @@ export default {
     notFound: 'Game ini tidak ditemukan.',
   },
   errors: {
+    codeNoRoom: 'Tidak ada ruangan terbuka dengan kode ini. Periksa hurufnya lalu coba lagi.',
+    codeNoCrew: 'Tidak ada grup dengan kode ini. Periksa hurufnya lalu coba lagi.',
     crewNone: 'Kamu sudah tidak ada di grup.',
     crewFull: 'Grup penuh: maksimal 4 orang.',
     crewBusy: 'Grup sedang mencari lawan. Coba lagi sebentar.',

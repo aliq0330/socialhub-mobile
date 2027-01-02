@@ -1050,6 +1050,8 @@ export default {
     notFound: 'This game was not found.',
   },
   errors: {
+    codeNoRoom: 'No open room has this code. Check the letters and try again.',
+    codeNoCrew: 'No group has this code. Check the letters and try again.',
     crewNone: 'You are not in a group any more.',
     crewFull: 'The group is full: 4 people at most.',
     crewBusy: 'The group is looking for a rival. Try again in a moment.',

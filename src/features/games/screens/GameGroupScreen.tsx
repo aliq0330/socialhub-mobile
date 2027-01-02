@@ -9,7 +9,7 @@ import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { VOICE_ME, VoiceSheet, type Voice } from '@/features/voice';
-import { ActionMenu, Avatar, Button, Card, Icon, IconButton, ListGroup, ListRow, Notice, Sheet, Spinner, Text, TextField, Toggle } from '@/shared/components';
+import { ActionMenu, Avatar, Button, Card, Icon, IconButton, ListGroup, ListRow, Notice, Sheet, Spinner, Text, Toggle } from '@/shared/components';
 import { useScreenArea } from '@/shared/hooks/useScreenArea';
 import { confirmAction } from '@/shared/utils/dialog';
 import { ChatPanel } from '@/shared/venue/ChatPanel';
@@ -21,6 +21,7 @@ import { wheelGeometry } from '@/shared/venue/wheelShape';
 
 import { useOffered } from '../hooks/offered';
 import { GameThumb } from '../components/Covers';
+import { JoinByCode } from '../components/JoinByCode';
 import { CrewGamePicker } from '../components/CrewGamePicker';
 import { InvitePanel } from '../components/InvitePanel';
 import { CrewStage } from '../crew/CrewStage';
@@ -38,7 +39,6 @@ import { gamesService } from '../services';
 const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, gap: 8 },
   code: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
-  join: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 8 },
   grow: { flex: 1, minWidth: 0 },
   shrink: { flexShrink: 1 },
   root: { flex: 1, backgroundColor: t.colors.background },
@@ -72,7 +72,7 @@ export function GameGroupScreen() {
   const win = useScreenArea();
   const wide = win.width > win.height;
   const turn = useRoomOrientation(wide, useIsFocused());
-  const { state, me, act, busy, error, loading } = useCrew(turn.release);
+  const { state, me, act, busy, error, failed, loading } = useCrew(turn.release);
   const { crew, invites } = state;
 
   /* ---- where things stand: the stage above and the rest below it, or the stage at the left */
@@ -118,7 +118,7 @@ export function GameGroupScreen() {
   const body = (
     <>
       {crew && !wide ? <View style={styles.talk}>{talkRow}</View> : null}
-      {error ? <Notice tone="error" message={error} /> : null}
+      {error && (crew || failed !== 'join') ? <Notice tone="error" message={error} /> : null}
       {invites.length > 0 ? (
         <ListGroup title={t('games.home.invites')}>
           {invites.map((i) => (
@@ -132,7 +132,7 @@ export function GameGroupScreen() {
           ))}
         </ListGroup>
       ) : null}
-      {crew ? <Gathered crew={crew} me={me} now={state.now} act={act} busy={busy} upright={turn.release} /> : loading ? <Spinner /> : state.available ? <Start act={act} busy={busy} /> : <Notice tone="info" message={t('games.group.unavailable')} />}
+      {crew ? <Gathered crew={crew} me={me} now={state.now} act={act} busy={busy} upright={turn.release} /> : loading ? <Spinner /> : state.available ? <Start act={act} busy={busy} error={failed === 'join' ? error : null} /> : <Notice tone="info" message={t('games.group.unavailable')} />}
     </>
   );
   const pad = { paddingBottom: Math.max(insets.bottom, 12) + 12 };
@@ -211,20 +211,14 @@ type Act = ReturnType<typeof useCrew>['act'];
 type Busy = ReturnType<typeof useCrew>['busy'];
 
 /** No group yet: make one, or come in with a code. */
-function Start({ act, busy }: { act: Act; busy: Busy }) {
+function Start({ act, busy, error }: { act: Act; busy: Busy; /** Why the code did not lead into a group. */ error: string | null }) {
   const t = useT();
   const styles = useStyles(createStyles);
-  const [code, setCode] = useState('');
   return (
     <>
       <Text variant="body" tone="secondary" style={styles.center}>{t('games.group.intro')}</Text>
       <Button label={t('games.group.create')} loading={busy === 'create'} onPress={() => void act({ type: 'create' })} />
-      <View style={styles.join}>
-        <View style={styles.grow}>
-          <TextField label={t('games.group.joinByCode')} placeholder={t('games.home.codePlaceholder')} value={code} onChangeText={(v) => setCode(v.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))} autoCapitalize="characters" autoCorrect={false} />
-        </View>
-        <Button label={t('games.home.join')} variant="secondary" disabled={code.length !== 6} loading={busy === 'join'} onPress={() => void act({ type: 'join', code })} />
-      </View>
+      <JoinByCode label={t('games.group.joinByCode')} busy={busy === 'join'} error={error} onJoin={(code) => void act({ type: 'join', code })} />
     </>
   );
 }
