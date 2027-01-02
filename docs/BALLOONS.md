@@ -52,7 +52,7 @@ When the time is over in a mode with an aim, who is further wins; if both are eq
 It runs on the arena server (`docs/ARENA.md`, `docs/GAMES-SERVER.md`); the server decides everything, the phone only guesses its own movement.
 
 ## Start of a round (2026-12-30)
-For two seconds after the start nobody loses a balloon (before, the first one was gone after three seconds). The camera distance is a slider.
+For two seconds after the start nobody loses a balloon (before, the first one was gone after three seconds). The camera distance is a slider. Since 2027-01-02 the camera stands closer (5.35 m, upright 6.35) and figures far away carry an edge of light in the colour of their side.
 
 ## Look and speed
 - **Light without lamps.** Sun and sky on the isles are worked out in Blender: a picture for the ground, two numbers a corner for everything else. No shadow maps; the round shadow under everybody comes from a formula and shows where one will land.

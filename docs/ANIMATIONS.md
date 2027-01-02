@@ -14,7 +14,7 @@ people of Körebe.
 | Balon Savaşı, both avatars (walking, running, flying, the start when a balloon bursts, dances and more) | `tools/games/balloons/build_clips.py` | `assets/games/balloons/clips.glb` |
 | Körebe, girl and boy (21 clips each) | `tools/games/korebe/build_clips.py` | `assets/games/korebe/{girl,boy}_clips.glb` |
 | Hangisi Sahte?, woman and man | `tools/games/hideseek/build_clips.py` | `assets/games/hideseek/{girl,boy}_clips.glb` |
-| Ejderha Geçidi, both avatars (12 clips) | `tools/games/dragon/build_clips.py` | `assets/games/dragon/clips.glb` |
+| Efsane Geçitler, both avatars (12 clips) | `tools/games/dragon/build_clips.py` | `assets/games/dragon/clips.glb` |
 
 ## Movements for two (`build_pairs.py`, 2026-12-28)
 Two people were recorded together, so both halves have the same length and are played at the same second. Kiss, handshake and writing come from the repository above; the salsa (subjects 60 and 61, take 08) and
@@ -52,7 +52,7 @@ The owner's wish: characters move "like water". One design for every game, in `s
 
 | Uses | Where |
 | --- | --- |
-| mover + `Turner` | Ejderha Geçidi, Hangisi Sahte? |
+| mover + `Turner` | Efsane Geçitler, Hangisi Sahte? |
 | eased layers of its own + `Turner` | Yakan Top, Körebe |
 | `Softener` + `Turner` | Dev Top (hook, swing, glide, tumble are poses in code) |
 | avatar rig (`avatarRig.ts`, eased shares) | rooms of the world, homes, Gemideki Hain (+ `Turner`), Dev Top on the ground |

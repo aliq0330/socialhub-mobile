@@ -28,6 +28,9 @@ It runs on the arena server like Körebe (`docs/ARENA.md`); the server decides e
 are smoothed like people (`Place`, `things` in `kit/arena/party.ts`).
 
 ## Camera (2026-12-30)
+**Closer since 2027-01-02** (the owner: the figure is too small): 5.15 m behind the player instead of 6.7, lens 53 degrees long and 64 upright, so the player fills about a third of the height; feet stay in the picture. A
+coloured edge of light (own side, other side; `docs/GAME-KIT.md`, "Edge of light") tells friend from rival without rings.
+
 Nearer than before and with less widening at speed (`view/scene.ts`), the slider of the kit moves it. The wet ground has no stripes any more (`view/street.ts`).
 
 ## Look and speed

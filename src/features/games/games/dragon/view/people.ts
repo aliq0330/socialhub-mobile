@@ -41,7 +41,7 @@ const swung = new THREE.Vector3();
  * Everybody on the bridge: the players' own avatars, moved by the clips of `tools/games/dragon/build_clips.py` (`kit/stage/mover.ts`): a leap that opens
  * into a glide, arms that push while the legs run on, a throw backwards, a long fall on the back. Standing and dancing are the avatars' own clips.
  */
-export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreatorConfig[], mine: number, quality: { detail: number }) {
+export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreatorConfig[], mine: number, quality: { detail: number }, /** Two sides: their colours run along everybody's outline. */ sides: readonly [string, string] | null = null) {
   let closed = false;
   // the movements are here before the first avatar is
   const moves = Promise.all([loadClips(CLIPS), loadModel(CLIPS)]).then(([list, bones]) => {
@@ -83,6 +83,7 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
     rig.root.updateMatrixWorld(true);
     // the player's own back is always the closest thing on the picture
     m.thin = createFigure(rig, figureOf(quality.detail, i === mine));
+    if (sides && i !== mine) m.thin.edge.set(sides[i % 2 === 1 ? 1 : 0]).multiplyScalar(0.8);
     if (m.thin.material) m.paint.set(m.thin.material, new THREE.Color(1, 1, 1));
     const book = books.get(rig.sex) ?? clipsFor(list, from, m.hips, rig.sex === 'female');
     books.set(rig.sex, book);

@@ -33,7 +33,7 @@
   dice and confetti.
 
 **Landscape** (option `hold`: `wide` / `upright`). Every 3D game for more than four people has it. Games played with one's own avatar or the game's character begin on their side
-(`default: 'wide'`: Gemideki Hain, Körebe, Ejderha Geçidi, Hangisi Sahte?, Dev Top, Yakan Top, Hırsız Polis, Balon Savaşı, Rüzgâr Kuryeleri; Racing is always so); Mini Golf, Bowling,
+(`default: 'wide'`: Gemideki Hain, Körebe, Efsane Geçitler, Hangisi Sahte?, Dev Top, Yakan Top, Hırsız Polis, Balon Savaşı, Rüzgâr Kuryeleri; Racing is always so); Mini Golf, Bowling,
 Basket Atışı, Şehrin Sahibi and Blöf begin upright and are turned in their settings.
 - `useHeld(id, options.hold, fitting)` (`kit/orientation.ts`) turns the phone and says when the 3D view may be built; `useWide(fitting)` says what the window is now. The layout follows the window, so a refused lock or a browser works too.
 - `MatchFrame`: a match whose picture lies below its bars. On its side the bars and players become a column on the left, the game's panel (`right`) one on the right; the picture keeps its place in the tree and is not built again.
@@ -79,3 +79,7 @@ a view with a frame of its own `usePicture(left, top)`. All of it: `docs/MATCH-T
 
 ## Looks from the store
 A setting's value can come from the game's store (`docs/GAME-STORE.md`): `useGameOptions` lays the worn looks over the free choices, the settings screen lists the owned ones. Views read `options.<slot>` as before.
+
+## Edge of light (2027-01-02)
+The rings under people are gone for good (RULES.md J). Where one must tell sides apart, the figure itself gets a thin edge of light: `edgeOf(out, team, metres, far)` in `kit/stage/figure.ts` sets the uniform `uEdge` of
+the one-draw figure (`oneFigure.ts`): nothing near the camera, full strength far away, no extra draw. Used by Dev Top, Balon Savaşı and the temple of Efsane Geçitler.

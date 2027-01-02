@@ -5,12 +5,11 @@ import { large } from '@/core/gl/halve';
 import { NEST, nestEdge } from '../engine/course';
 import type { Lava } from '../skins';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const NEAR = packed('dragon', 'near.glb');
 const FAR = packed('dragon', 'far.glb');
 const NEAR_PICTURE = packed('dragon', 'near.jpg');
 const FAR_PICTURE = packed('dragon', 'far.jpg');
-const HEAT = packed('dragon', 'heat.jpg');
 /** The brightest light the pictures hold (`tools/games/dragon/volcano.py`). */
 const RANGE = 1.6;
 export const LAKE = -13;
@@ -23,8 +22,8 @@ const RUN = [[8.0, 14.1], [4.6, 13.5], [3.5, 12.9], [3.1, 11.0], [2.9, 7.0], [2.
 
 export interface Volcano {
   group: THREE.Group;
-  /** The picture of crust, clouds and cracks: also for glass and fire. */
-  heat: THREE.Texture;
+  /** What a weak phone may leave away. */
+  spare: THREE.Object3D[];
   /** `flash` 0..1: fire lights the crater. */
   update(time: number, flash: number): void;
   dispose(): void;
@@ -38,8 +37,8 @@ const OUT = /* i18n-ignore: shader code */ `
 const STONE = /* i18n-ignore: shader code */ `varying vec2 u; varying float far; void main() { u = uv; vec4 w = modelMatrix * vec4(position, 1.0); if (w.y < ${KNEE.toFixed(1)}) w.y = ${KNEE.toFixed(1)} + (w.y - ${KNEE.toFixed(1)}) * ${DEEPER.toFixed(4)}; vec4 p = viewMatrix * w; far = -p.z; gl_Position = projectionMatrix * p; }`;
 
 /** The crater: everything that stands was lit in Blender and is drawn with one look into a picture; only lava, haze and flashes live. */
-export async function loadVolcano(rows: number, style: Lava, quality: { detail: number }): Promise<Volcano> {
-  const [near, far, nearPicture, farPicture, heat] = await Promise.all([loadModel(NEAR), loadModel(FAR), loadPicture(NEAR_PICTURE), loadPicture(FAR_PICTURE), loadPicture(HEAT, { color: false, repeat: 1 })]);
+export async function loadVolcano(rows: number, style: Lava, quality: { detail: number }, heat: THREE.Texture): Promise<Volcano> {
+  const [near, far, nearPicture, farPicture] = await Promise.all([loadModel(NEAR), loadModel(FAR), loadPicture(NEAR_PICTURE), loadPicture(FAR_PICTURE)]);
   large(farPicture);
   const group = new THREE.Group();
   const shared = {
@@ -75,21 +74,34 @@ export async function loadVolcano(rows: number, style: Lava, quality: { detail: 
     group.add(model);
   }
 
-  /* ------------------------------------------------ the lake: dark crust that drifts, light in its cracks, brighter below the bridge */
+  /* ------------------------------------------------ the lake: plates of crust that drift, tear open and close again; bubbles that swell and burst; bright pools where the falls come down */
+  const pools = FALLS.map(([a]) => `vec2(${(Math.sin(a) * 23).toFixed(2)}, ${(-22 - Math.cos(a) * 43).toFixed(2)})`); // i18n-ignore: shader code
   const lava = new THREE.ShaderMaterial({
     uniforms: shared,
     vertexShader: /* i18n-ignore: shader code */ 'varying vec2 w; varying float far; void main() { vec4 q = modelMatrix * vec4(position, 1.0); w = q.xz; vec4 p = viewMatrix * q; far = -p.z; gl_Position = projectionMatrix * p; }',
     fragmentShader: /* i18n-ignore: shader code */ `
       uniform sampler2D heat; uniform float time; uniform float flash; uniform vec3 crust; uniform vec3 glow; uniform vec3 core; uniform vec3 air; varying vec2 w; varying float far;
+      vec3 rnd(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
       void main() {
-        vec2 q = w * 0.052 + vec2(0.0, time * 0.007);
         float cloud = texture2D(heat, w * 0.021 - vec2(time * 0.006, 0.0)).g;
-        vec4 a = texture2D(heat, q + (cloud - 0.5) * 0.12);
-        float open = 1.0 - smoothstep(0.04, 0.62 - cloud * 0.36, a.r);
+        // the crust flows along the clouds: two pictures take turns, so that it never stretches
+        vec2 flow = (texture2D(heat, w * 0.013 + 0.37).gr - 0.5) * 2.6 + vec2(0.0, 0.55); float pa = fract(time * 0.045); float pb = fract(pa + 0.5);
+        vec2 q = w * 0.052 + (cloud - 0.5) * 0.12; vec4 a = texture2D(heat, q + flow * 0.16 * (pa - 0.5)); vec4 b = texture2D(heat, q + 0.43 + flow * 0.16 * (pb - 0.5)); a = mix(a, b, abs(pa * 2.0 - 1.0));
+        float fine = texture2D(heat, w * 0.19 + flow * 0.05).r;
+        float pool = 0.0; ${pools.map((p) => `pool = max(pool, exp(-length(w - ${p}) * 0.20));`).join(' ')}
         float beat = 0.82 + 0.18 * sin(time * 0.9 + cloud * 14.0);
-        vec3 c = crust * (0.35 + a.r * 0.9) + glow * (0.10 + pow(cloud, 2.0) * 0.6) * beat;
-        c = mix(c, glow * 1.25, smoothstep(0.05, 0.75, open) * beat);
-        c = mix(c, core * 1.7, smoothstep(0.62, 1.0, open) * beat);
+        float open = 1.0 - smoothstep(0.03, 0.60 - cloud * 0.36 + pool * 0.45, a.r + (fine - 0.5) * 0.10);
+        // plates: dark skin with a little relief, red where it is still thin
+        vec3 c = crust * (0.25 + a.r * 0.8 + fine * 0.45) + glow * (0.06 + pow(cloud, 2.0) * 0.42) * beat;
+        c = mix(c, glow * 1.30, smoothstep(0.04, 0.62, open) * beat);
+        c = mix(c, mix(glow, core, 0.62) * 1.75, smoothstep(0.42, 0.86, open) * beat);
+        c = mix(c, core * 2.0, smoothstep(0.80, 1.0, open));
+        c += (glow * 0.9 + core * 0.5) * pool * (0.5 + 0.5 * fine);
+        // bubbles: one in every few squares of the lake, each in its own time
+        vec2 sq = w * 0.21; vec2 id = floor(sq); vec3 h = rnd(id); float life = fract(time * (0.10 + h.x * 0.07) + h.y); float d = length(fract(sq) - 0.5 - (h.yz - 0.5) * 0.42) / 0.21;
+        float live = step(0.52, h.z) * step(far, 46.0); float r = 0.25 + 0.95 * smoothstep(0.0, 0.70, life) * (0.5 + 0.5 * h.x);
+        float dome = live * step(life, 0.72) * smoothstep(r, r * 0.82, d); c = mix(c, mix(crust * 1.6 + glow * 0.35, core * 1.6, smoothstep(0.35, 1.0, d / r) * smoothstep(0.30, 0.72, life)), dome * smoothstep(0.0, 0.2, life));
+        float gone = max(0.0, life - 0.72) / 0.28; float ring = live * step(0.72, life) * exp(-abs(d - r - gone * 1.6) * 7.0) * (1.0 - gone); c += core * ring * 1.5 + core * live * step(0.72, life) * smoothstep(r, 0.0, d) * (1.0 - gone) * (1.0 - gone) * 1.4;
         c *= 1.0 + flash * 0.4;
         c = mix(c, glow * 0.42 + air * 0.3, smoothstep(14.0, 62.0, far) * 0.6);
         gl_FragColor = vec4(c, 1.0); ${OUT}
@@ -177,7 +189,7 @@ export async function loadVolcano(rows: number, style: Lava, quality: { detail: 
   embers.onBeforeRender = (r) => { (embers.material.uniforms.tall as { value: number }).value = r.getContext().drawingBufferHeight; };
 
   group.traverse((o) => { if (o === group) return; o.updateMatrix(); o.matrixAutoUpdate = false; (o as THREE.Mesh).frustumCulled = o.name === 'nest' || o.name.startsWith('head') || o.name === 'start'; });
-  return { group, heat, update(time, flash) { shared.time.value = time; shared.flash.value = flash; }, dispose() { /* the scene's own clean-up frees it all */ } };
+  return { group, spare: [embers], update(time, flash) { shared.time.value = time; shared.flash.value = flash; }, dispose() { /* the scene's own clean-up frees it all */ } };
 }
 /** The egg's middle on the ground. */
 export const eggAt = (rows: number): number => nestEdge(rows) - NEST.eggZ;

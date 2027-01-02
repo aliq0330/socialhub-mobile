@@ -30,6 +30,8 @@ export interface OneFigure {
   readonly mesh: THREE.SkinnedMesh;
   /** Its colour is laid over everything: the light of the place. */
   readonly material: THREE.MeshStandardMaterial;
+  /** Light along its outline, black = none: the colour of a team on who is far away (no ring, no sign; docs/GAME-KIT.md). */
+  readonly edge: THREE.Color;
   /** The meshes it stands for. */
   readonly parts: readonly THREE.SkinnedMesh[];
   /** Its picture is made (with the first picture that shows it). */
@@ -153,14 +155,15 @@ function canvas(size: number, depth: boolean): THREE.WebGLRenderTarget {
 }
 
 /** Light on the whole figure: what `studioShade.ts` does for skin and cloth, in one shader for both. `aMade`: metal, roughness, skin (1) or not (0). */
-function light(material: THREE.MeshStandardMaterial, studio: { value: number }, env: string): void {
+function light(material: THREE.MeshStandardMaterial, studio: { value: number }, env: string, edge: THREE.Color): void {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uStudio = studio;
+    shader.uniforms.uEdge = { value: edge };
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMade;\nvarying vec3 vMade;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvMade = aMade;');
     const wrap = `vec3 wrap = mix( vec3( 0.2 ), vec3( 0.23, 0.17, 0.14 ), vMade.z );
 	reflectedLight.directDiffuse += clamp( ( vec3( dot( geometryNormal, directLight.direction ) ) + wrap ) / ( 1.0 + wrap ), 0.0, 1.0 ) * directLight.color * BRDF_Lambert( material.diffuseColor );`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', /* i18n-ignore: shader code */ `#include <common>\nvarying vec3 vMade;\n${env}`)
+      .replace('#include <common>', /* i18n-ignore: shader code */ `#include <common>\nvarying vec3 vMade;\nuniform vec3 uEdge;\n${env}`)
       // the picture holds the root of the colours: dark cloth keeps its steps in eight bits
       .replace('#include <map_fragment>', 'vec4 dots = texture2D( map, vMapUv );\n\tdiffuseColor *= vec4( dots.rgb * dots.rgb, dots.a );')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMade.y;')
@@ -172,7 +175,8 @@ function light(material: THREE.MeshStandardMaterial, studio: { value: number }, 
 	#include <lights_fragment_end>
 	float edgeLight = 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ); edgeLight *= edgeLight * mix( 1.0, edgeLight, vMade.z );
 	reflectedLight.indirectDiffuse += uStudio * edgeLight * ( 0.35 + 0.65 * smoothstep( -0.6, 0.6, geometryNormal.y ) ) * ( 1.0 - metalnessFactor ) * mix( material.diffuseColor * 0.45 + vec3( 0.006 ), material.diffuseColor * vec3( 0.34, 0.24, 0.20 ), vMade.z );
-	reflectedLight.indirectDiffuse += uStudio * vMade.z * material.diffuseColor * vec3( 0.36, 0.25, 0.21 ) * smoothstep( 0.25, -0.75, geometryNormal.y );`);
+	reflectedLight.indirectDiffuse += uStudio * vMade.z * material.diffuseColor * vec3( 0.36, 0.25, 0.21 ) * smoothstep( 0.25, -0.75, geometryNormal.y );
+	reflectedLight.indirectDiffuse += uEdge * smoothstep( 0.16, 0.72, edgeLight );`);
   };
   material.customProgramCacheKey = () => 'avatar-one';
 }
@@ -291,7 +295,8 @@ export function oneFigure(root: THREE.Object3D, studio: { strength: { value: num
   const holes = pieces.some((p) => p.corner === 'strands' || p.corner === 'beard');
   const cutHat = pieces.some((p) => p.corner === 'hat' && !!(p.mesh.material as THREE.MeshStandardMaterial).alphaMap);
   const material = new THREE.MeshStandardMaterial({ map: picture.texture, vertexColors: true, side: THREE.DoubleSide, roughness: 0.8, alphaTest: holes || cutHat ? 0.42 : 0, normalMap: folds?.texture ?? null });
-  light(material, studio.strength, studio.env);
+  const edge = new THREE.Color(0, 0, 0);
+  light(material, studio.strength, studio.env, edge);
   const mesh = new THREE.SkinnedMesh(geometry, material);
   mesh.name = `${root.name || 'figure'}:one`;
   mesh.frustumCulled = false;
@@ -357,7 +362,7 @@ export function oneFigure(root: THREE.Object3D, studio: { strength: { value: num
   // with the picture that shows it first, behind the loading screen: only then is it certain which renderer draws it
   mesh.onBeforeRender = (renderer) => { if (!fresh && (!ever || performance.now() - lastPaint > 45)) paint(renderer); };
   return {
-    mesh, material, parts: pieces.map((p) => p.mesh),
+    mesh, material, edge, parts: pieces.map((p) => p.mesh),
     painted: () => fresh,
     repaint() { fresh = false; },
     dispose() { mesh.removeFromParent(); geometry.dispose(); material.dispose(); picture.dispose(); folds?.dispose(); },

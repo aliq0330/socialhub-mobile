@@ -1,6 +1,6 @@
 # Gerçek zamanlı oyunların sunucusu (Cloudflare)
 
-`server/games/`: adı `socialhub-games` olan Worker. On arena oyunu (Hava Hokeyi, Kafa Topu, Körebe, Gemideki Hain, Yakan Top, Dev Top, Ejderha Geçidi, Hangisi Sahte?, Hırsız Polis, Balon Savaşı),
+`server/games/`: adı `socialhub-games` olan Worker. On arena oyunu (Hava Hokeyi, Kafa Topu, Körebe, Gemideki Hain, Yakan Top, Dev Top, Efsane Geçitler, Hangisi Sahte?, Hırsız Polis, Balon Savaşı),
 Okey ve hakemli 26 oyun (kart, tahta, kelime, bilgi, fizik: `docs/TABLE-SERVER.md`) burada oynanır; Racing ve Rüzgâr Kuryeleri'nin sonuçlarını da burası kontrol eder. Mekanların sunucusundan (`socialhub-rooms`, `docs/ROOMS-SERVER.md`) ayrıdır: bir oyunun değişmesi mekanlardaki bağlantıları kesmez.
 
 Oyun kuralları burada yazılı değildir. Aynı ortak kod çalışır: `src/features/**/engine`, `server/arena/src/arena.ts`, `server/okey/src/connect.ts`,

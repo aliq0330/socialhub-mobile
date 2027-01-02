@@ -18,7 +18,7 @@ const { chromium } = require('playwright');
 const LIMITS = path.join(__dirname, 'games.json');
 const limits = JSON.parse(fs.readFileSync(LIMITS, 'utf8'));
 /** Games with several arenas are measured in each of them: the setting that is tapped before the match (`balloons` alone = its first arena). */
-const ARENAS = { balloons: 'Gökyüzü Adaları', 'balloons+candy': 'Şeker Dünyası', 'balloons+pirate': 'Korsan Filosu', 'balloons+space': 'Uzay İstasyonu' };
+const ARENAS = { dragon: 'Ejderha Geçidi', 'dragon+kraken': 'Kraken Koyu', 'dragon+clock': 'Saat Kulesi', 'dragon+temple': 'Yılan Tapınağı', balloons: 'Gökyüzü Adaları', 'balloons+candy': 'Şeker Dünyası', 'balloons+pirate': 'Korsan Filosu', 'balloons+space': 'Uzay İstasyonu' };
 /** So much more than what was written down is still the same game (another street, other people in the picture). */
 const SLACK = 1.25;
 const ROOM = { draws: 12, triangles: 15, pictures: 6 };

@@ -4,30 +4,32 @@ import { length } from '../../../kit/physics/num.ts';
 import { COLS, EYRIE, LEDGE, NEST, NOTHING, TILES, groundAt, nestEdge, nestMid, rowZ, tileX, tileZ } from './course.ts';
 import { EYE, FLY, LANE, REST, TAIL, aims, frontZ, lasts, type Drake } from './drakes.ts';
 import { BTN, GLASS, type Man, type State } from './sim.ts';
+import { walk } from './walkers.ts';
 
 /**
  * The computer's players. They know what a person sees: broken glass, glass that has held, where a dragon will strike. Never which glass is false
  * (`State.fake` is not read here; a test plays the same match with other false glasses and expects the same choices).
  */
-interface Skill { /** Steps until a danger is noticed. */ notice: number; /** Longest wait before unknown glass, in steps. */ doubt: number; /** Chance to jump the tail in time. */ hop: number; /** Chance a second to push somebody in reach. */ push: number; /** Remembers which glass has held. */ recall: number; pace: number }
+export interface Skill { /** Steps until a danger is noticed. */ notice: number; /** Longest wait before unknown glass, in steps. */ doubt: number; /** Chance to jump the tail in time. */ hop: number; /** Chance a second to push somebody in reach. */ push: number; /** Remembers which glass has held. */ recall: number; pace: number }
 const SKILL: Readonly<Record<BotLevel, Skill>> = {
   easy: { notice: 34, doubt: 260, hop: 0.45, push: 0.14, recall: 0.45, pace: 0.7 },
   medium: { notice: 20, doubt: 170, hop: 0.7, push: 0.16, recall: 0.74, pace: 0.84 },
   hard: { notice: 10, doubt: 90, hop: 0.9, push: 0.4, recall: 0.95, pace: 1 },
 };
-type Memory = Record<string, number>;
+export type Memory = Record<string, number>;
 
 /** Still dangerous here? Fire along a column is over behind its tail. */
-function danger(d: Drake, x: number, z: number, rows: number, notice: number): boolean {
+export function danger(d: Drake, x: number, z: number, rows: number, notice: number): boolean {
   if (d.kind === REST || d.kind === TAIL || d.t < notice || !aims(d, x, z, rows)) return false;
   return !(d.kind === LANE && d.t > d.warn && frontZ(LANE, d.t - d.warn, rows) - FLY.lane > z);
 }
-const go = (dx: number, dz: number, push: number, buttons: number): Input => { const l = length(dx, dz); return l < 1e-6 ? [0, 0, buttons] : [Math.round((dx / l) * push * 100), Math.round((dz / l) * push * 100), buttons]; };
+export const go = (dx: number, dz: number, push: number, buttons: number): Input => { const l = length(dx, dz); return l < 1e-6 ? [0, 0, buttons] : [Math.round((dx / l) * push * 100), Math.round((dz / l) * push * 100), buttons]; };
 
 export function botInput(s: State, seat: number, level: BotLevel, m: Memory, rand: () => number): Input {
   const k = SKILL[level];
   const p = s.men[seat]!;
   if (s.ph !== 'play' || p.out > 0 || p.stun > 0) { m.to = -1; return [0, 0, 0]; }
+  if (s.map !== 'dragon') return walk(s, seat, k, m, rand);
   if (p.g === EYRIE || (p.g === NOTHING && m.to === 999)) return nest(s, p, seat, k, m, rand);
 
   // the tail: stand still, then jump over it
@@ -110,10 +112,10 @@ function choose(s: State, row: number, col: number, k: Skill, m: Memory, burning
   return best;
 }
 
-function victim(s: State, p: Man, seat: number, reach: number): Man | null {
+export function victim(s: State, p: Man, seat: number, reach: number): Man | null {
   let best: Man | null = null;
   let near = reach;
-  s.men.forEach((q, i) => { const d = length(q.x - p.x, q.z - p.z); if (i !== seat && q.out === 0 && q.safe === 0 && Math.abs(q.y - p.y) < 0.6 && d < near) { near = d; best = q; } });
+  s.men.forEach((q, i) => { const d = length(q.x - p.x, q.z - p.z); if (i !== seat && q.out === 0 && q.safe === 0 && (s.map !== 'temple' || q.side !== s.men[seat]!.side) && Math.abs(q.y - p.y) < 0.6 && d < near) { near = d; best = q; } });
   return best;
 }
 

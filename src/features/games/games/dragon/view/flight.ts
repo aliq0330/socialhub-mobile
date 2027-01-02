@@ -3,9 +3,11 @@ import * as THREE from 'three';
 import { BURN, EYE, FLY, HZ, LANE, REST, TAIL, WALL, frontZ, lasts, type Drake } from '../engine/drakes';
 import { TILE, nestEdge, nestMid, rowZ, tileX } from '../engine/course';
 
+import type { Way } from './way';
 import { REST_POSE, type Dragon, type Pose } from './dragon';
 import type { Blaze, Fire } from './fire';
 
+const STRAIGHT: Way = { point: (v) => v, turn: () => 0, lift: () => 0, glsl: '' };
 /** How large a dragon is against its model. */
 export const SIZE = 1.3;
 
@@ -13,8 +15,10 @@ export const SIZE = 1.3;
  * Where a dragon flies and what its fire does, from the few numbers the server tells of an attack: it dives while the glass reddens, strikes exactly along
  * the line the rules use, and circles under the crater's mouth in between.
  */
-export function createFlight(dragon: Dragon, fire: Fire, index: number, rows: number) {
-  const at = new THREE.Vector3(index ? -12 : 12, 12, nestMid(rows) - 8);
+export function createFlight(dragon: Dragon, fire: Fire, index: number, rows: number, way: Way = STRAIGHT, own_: { size: number; tail: boolean } = { size: SIZE, tail: true }) {
+  /** In the tower there is less room towards the wall. */
+  const room = way === STRAIGHT ? 99 : 6.4;
+  const at = new THREE.Vector3(index ? -12 : Math.min(room, 12), 12, nestMid(rows) - 8);
   const want = new THREE.Vector3();
   const speed = new THREE.Vector3();
   const to = new THREE.Vector3();
@@ -29,7 +33,7 @@ export function createFlight(dragon: Dragon, fire: Fire, index: number, rows: nu
   let own = 0;
   let kind: number = REST;
   let known = -1;
-  dragon.root.scale.setScalar(SIZE);
+  dragon.root.scale.setScalar(own_.size);
   return {
     at,
     /** Returns how much its fire lights the crater, 0..1. `wide` = 0 on an upright screen, 1 on a long one: there it circles lower, or nobody would see it. */
@@ -51,6 +55,8 @@ export function createFlight(dragon: Dragon, fire: Fire, index: number, rows: nu
         // a large eight behind and above the nest, always somewhere in the picture
         want.set(Math.sin(round) * (13 + wide * 3), 10.5 - wide * 4.6 + Math.sin(round * 1.7 + index) * (2.0 - wide * 0.7) + index * 1.5, middle - 9 + Math.sin(round * 2) * 4.5);
         face = Math.atan2(Math.cos(round) * 13, Math.cos(round * 2) * 9);
+        // in the tower it flies through the open middle, over the heads of those who climb
+        if (!own_.tail) { const k = 0.5 + Math.sin(round * 0.55 + index * 1.7) * 0.42; want.set(-7.4 + Math.sin(round * 1.3) * 1.6, 5.2 + Math.sin(round * 1.7 + index) * 1.2 + wide * 0.4, edge * k); face = Math.cos(round * 0.55 + index * 1.7) > 0 ? Math.PI : 0; }
         // it looks at the people
         pose.turn = THREE.MathUtils.clamp(wrap(Math.atan2(-at.x, -at.z - 8) - yaw), -1.1, 1.1);
         pose.nod = 0.25;
@@ -85,7 +91,8 @@ export function createFlight(dragon: Dragon, fire: Fire, index: number, rows: nu
         want.set(d.a * 10.4, 5.2, middle + 0.8);
         face = -d.a * (Math.PI / 2);
         breath.to.set(x, 0.1, middle);
-        if (hit >= 0 && hit < BURN.nest) {
+        if (!own_.tail && hit >= 0) flash = Math.max(0, 1 - hit / 20);
+        if (own_.tail && hit >= 0 && hit < BURN.nest) {
           Object.assign(blaze, { x, z: middle + 0.3, hx: 2.1, hz: 4.0, head: 0, run: 0, power: Math.min(1, hit / 4, (BURN.nest - hit) / 6) });
           breath.power = blaze.power; flash = blaze.power;
         }
@@ -97,7 +104,10 @@ export function createFlight(dragon: Dragon, fire: Fire, index: number, rows: nu
         quick = hit < 0 ? 3.4 : 12;
         pose.beat = 1.25; pose.reach = 0.5; pose.curl = d.side * 1.62 * (hit < 0 ? soon * soon : z > 1 ? Math.max(0, 1 - (z - 1) * 0.6) : 1); pose.long = 1 + 0.42 * soon; pose.hang = -0.05;
         pose.turn = d.side * -0.35; pose.jaw = hit < 0 ? soon * 0.5 : 0.35;
+        // the owl has no tail to draw over the gears: it comes itself, low, with both wings spread
+        if (!own_.tail) { want.set(0, hit < 0 ? 4.5 - soon * 2.6 : 0.95 + Math.max(0, z + 1) * 1.6, z - 0.4); pose.turn = 0; pose.nod = 0.2; if (hit < 0) pose.curl = soon * 0.4; }
       }
+      want.x = Math.min(want.x, room);
       // it follows its line without lagging behind it
       if (quick > 8) speed.copy(want).sub(to).divideScalar(Math.max(dt, 1e-3)); else speed.set(0, 0, 0);
       if (speed.lengthSq() > 900) speed.set(0, 0, 0);
@@ -112,8 +122,9 @@ export function createFlight(dragon: Dragon, fire: Fire, index: number, rows: nu
       const turn = wrap(aim - yaw);
       yaw += THREE.MathUtils.clamp(turn, -1, 1) * Math.min(1, dt * 3.4);
       bank += (THREE.MathUtils.clamp(-turn * 0.55, -0.6, 0.6) - bank) * Math.min(1, dt * 3);
-      dragon.root.position.copy(at);
-      dragon.root.rotation.set(d.kind === LANE && hit >= 0 ? 0.1 : -0.04, yaw, -bank, 'YXZ'); // i18n-ignore: order of the axes
+      dragon.root.position.copy(at); dragon.root.position.y += way.lift(at.z); way.point(dragon.root.position);
+      breath.to.y += way.lift(breath.to.z); way.point(breath.to);
+      dragon.root.rotation.set(d.kind === LANE && hit >= 0 ? 0.1 : -0.04, yaw + way.turn(at.z), -bank, 'YXZ'); // i18n-ignore: order of the axes
       dragon.update(dt, pose);
       dragon.heat(d.kind === REST || d.kind === TAIL ? 0 : hit < 0 ? soon : breath.power);
       fire.update(time, blaze, breath);

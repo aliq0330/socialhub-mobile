@@ -126,6 +126,7 @@ Hitap: İspanyolca **tú** (çoğulda *ustedes*; Latin Amerika'da ve İspanya'da
 | Air Hockey / Head Ball / Hoops | Hockey de Aire / Fútbol de Cabezas / Tiros a la Canasta | Hóquei de Ar / Futebol de Cabeça / Arremessos | Hoki Udara / Bola Kepala / Lempar Basket |
 | Blind Man's Buff / Dodgeball | Gallina Ciega / Balón Prisionero | Cabra-Cega / Queimada | Tutup Mata / Bola Lempar |
 | Traitor on Board / Dragon Pass | Traidor a Bordo / Paso del Dragón | Traidor a Bordo / Passo do Dragão | Pengkhianat di Kapal / Celah Naga |
+| Legendary Passes | Pasos de Leyenda | Passagens Lendárias | Celah Legenda |
 | Spot the Fake / Giant Ball | Encuentra al Falso / Pelota Gigante | Ache o Falso / Bola Gigante | Temukan yang Palsu / Bola Raksasa |
 | Balloon Battle / Cops and Robbers | Batalla de Globos / Policías y Ladrones | Batalha de Balões / Polícia e Ladrão | Perang Balon / Polisi dan Pencuri |
 | Wind Couriers / Word Chain | Mensajeros del Viento / Palabras Encadenadas | Entregadores do Vento / Corrente de Palavras | Kurir Angin / Sambung Kata |
@@ -191,6 +192,7 @@ Bu altı dili ana dili olarak konuşan biri metinleri henüz okumadı.
 | Balloon Battle | Bataille de Ballons | Битва Шаров | معركة البالونات | गुब्बारा युद्ध | Đại Chiến Bóng Bay | ศึกลูกโป่ง |
 | Giant Ball | Ballon Géant | Гигантский Мяч | الكرة العملاقة | विशाल गेंद | Bóng Khổng Lồ | บอลยักษ์ |
 | Dragon Pass | Col du Dragon | Драконий Перевал | ممر التنين | ड्रैगन पास | Đèo Rồng | ช่องเขามังกร |
+| Legendary Passes (the game, since 2027-01-02; Dragon Pass is its first map) | Passages de Légende | Легендарные Перевалы | ممرات الأساطير | लेजेंड पास | Đèo Huyền Thoại | ช่องเขาตำนาน |
 | Traitor on Board | Traître à Bord | Предатель на Борту | خائن على السفينة | जहाज़ पर गद्दार | Kẻ Phản Bội | คนทรยศบนยาน |
 | Dodgeball | Balle aux Prisonniers | Вышибалы | كرة التصويب | डॉजबॉल | Bóng Ném | ดอดจ์บอล |
 | Color Storm | Tempête de Couleurs | Цветной Шторм | عاصفة الألوان | कलर स्टॉर्म | Bão Màu | พายุสี |

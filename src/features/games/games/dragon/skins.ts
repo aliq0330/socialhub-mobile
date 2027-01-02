@@ -1,4 +1,5 @@
 /** Colours of the bridge, the dragon, the lava, the egg and the ring (docs/GAME-STORE.md). Pure data; how it looks on MY phone, the others keep theirs. */
+export interface Hide { tone: string; dye: number; rim: string; eye: string }
 export interface Glass { deep: string; body: string; hot: string }
 export const GLASSES: Readonly<Record<string, Glass>> = {
   ember: { deep: '#4A0E06', body: '#D2490F', hot: '#FFC24A' },
@@ -23,5 +24,21 @@ export const EGGS: Readonly<Record<string, { shell: string; mark: string; glow: 
   gold: { shell: '#E8A21C', mark: '#FFE9A0', glow: '#FFB84A' },
   ruby: { shell: '#C2183A', mark: '#FFB0A0', glow: '#FF5A5A' }, turquoise: { shell: '#0E9C9C', mark: '#C8FFF0', glow: '#5AF0E0' }, galaxy: { shell: '#2A1C6E', mark: '#F0A6FF', glow: '#9A7AFF' }, silver: { shell: '#A8B2C2', mark: '#FFFFFF', glow: '#D6E6FF' },
 };
+/** The guardians of the other passages: `dye` 0 = as painted, 1 = only this tone over light and dark (`view/beast.ts`). */
+export const KRAKENS: Readonly<Record<string, Hide>> = {
+  coral: { tone: '#C4486E', dye: 0, rim: '#8FD8FF', eye: '#FFC22E' },
+  abyss: { tone: '#2468C8', dye: 1, rim: '#7AF0FF', eye: '#8CFFEA' }, moss: { tone: '#3E9A4A', dye: 1, rim: '#D2FF8C', eye: '#FFE24A' }, ghost: { tone: '#C8D2E6', dye: 1, rim: '#FFFFFF', eye: '#FF5A6A' }, ember: { tone: '#E0461E', dye: 1, rim: '#FFC07A', eye: '#FFF08C' },
+};
+export const OWLS: Readonly<Record<string, Hide>> = {
+  brass: { tone: '#E0A030', dye: 0, rim: '#FFE0A0', eye: '#FFB23A' },
+  silver: { tone: '#B8C6DC', dye: 1, rim: '#F0F8FF', eye: '#6AD8FF' }, copper: { tone: '#E0683C', dye: 1, rim: '#FFC4A0', eye: '#9CFF7A' }, verdigris: { tone: '#3CB496', dye: 1, rim: '#B4FFE6', eye: '#FFD24A' }, obsidian: { tone: '#4A4666', dye: 1, rim: '#B08CFF', eye: '#FF5ACB' },
+};
+export const SNAKES: Readonly<Record<string, Hide>> = {
+  jade: { tone: '#4E9A62', dye: 0, rim: '#C8FFB4', eye: '#FFD02E' },
+  lapis: { tone: '#2C6CE0', dye: 1, rim: '#A0D8FF', eye: '#FFC84A' }, sunstone: { tone: '#F0A024', dye: 1, rim: '#FFF0B0', eye: '#FF5A3C' }, marble: { tone: '#DCD6CC', dye: 1, rim: '#FFFFFF', eye: '#4AE0FF' }, garnet: { tone: '#C42844', dye: 1, rim: '#FFA8B4', eye: '#FFE46A' },
+};
+export const SNAKE_ELSE: Hide = SNAKES.garnet!;
+/** The two sides of the temple. */
+export const SIDE_COLORS = ['#FFA63D', '#52D6F0'] as const;
 export const SEAT_COLORS = ['#FFD23F', '#3FC8FF', '#7CF05A', '#FF7AD0', '#B08CFF', '#FF9A3C', '#4CF0C8', '#F4F0E8'] as const;
 export const pick = <T>(of: Readonly<Record<string, T>>, id: unknown): T => of[String(id)] ?? Object.values(of)[0]!;

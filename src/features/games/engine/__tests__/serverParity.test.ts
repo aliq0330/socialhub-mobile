@@ -33,6 +33,9 @@ const MIGRATIONS = new URL('../../../../../supabase/migrations/', import.meta.ur
 const GONE = readdirSync(MIGRATIONS).filter((f) => /_remove_\w+\.sql$/.test(f)).map((f) => /gid\s+constant text := '(\w+)'/.exec(readFileSync(new URL(f, MIGRATIONS), 'utf8'))![1]!);
 const REFEREE = readdirSync(MIGRATIONS).filter((f) => /_(games_wave\d+|rooms)\.sql$/.test(f)).map((f) => readFileSync(new URL(f, MIGRATIONS), 'utf8')).join('\n');
 
+/** A game that became another one later (new settings): the last migration that gives it a version says which. */
+const RENEWED = new Map(readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort().flatMap((f) => [...readFileSync(new URL(f, MIGRATIONS), 'utf8').matchAll(/update public\.games set version = '(\d+\.\d+\.\d+)'[^;]*?where id = '(\w+)'/g)].map((x): [string, string] => [x[2]!, x[1]!])));
+
 describe('client mirrors match the migration', () => {
   it('seeds the same games (id, category, version, seats, minutes, icon) as GAME_MANIFESTS', () => {
     const seeds = [...(SQL + SUBWAY + RACING + REFEREE).matchAll(/\('([a-z0-9_]+)', '([a-z]+)', '(\d+\.\d+\.\d+)', (\d+), (\d+), (true|false), (true|false), (\d+), '([a-z-]+)', \d+,/g)].filter((x) => !GONE.includes(x[1]!));
@@ -41,7 +44,7 @@ describe('client mirrors match the migration', () => {
     for (const m of GAME_MANIFESTS) {
       const s = seeds.find((x) => x[1] === m.id);
       assert.ok(s, `${m.id} is not seeded`);
-      assert.deepEqual([s[2], s[3], Number(s[4]), Number(s[5]), s[6] === 'true', s[7] === 'true', Number(s[8]), s[9]], [m.category, m.version, m.minPlayers, m.maxPlayers, m.teams, m.spectators, m.estimatedMinutes, m.icon], m.id);
+      assert.deepEqual([s[2], RENEWED.get(m.id) ?? s[3], Number(s[4]), Number(s[5]), s[6] === 'true', s[7] === 'true', Number(s[8]), s[9]], [m.category, m.version, m.minPlayers, m.maxPlayers, m.teams, m.spectators, m.estimatedMinutes, m.icon], m.id);
     }
   });
 
