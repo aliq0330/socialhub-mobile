@@ -2985,9 +2985,16 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Kodla oda (yerelde web'de denendi, Yakan Top ve Okey):** kurma ve kodla girme çalışıyor, kodsuz giren reddediliyor. Açık iş: yanlış kodun uyarısı sayfanın en üstünde, kutu altta kaldığı için görünmüyor ve metni yanıltıcı; kod kutusu bütün açık odaların altında.
 - **Bakılan:** taslaklar Chromium'da görüldü; tuvalin kendisinde ve telefonda bakılmadı.
 
+## 10jm. Her oyunun kendi odası: 36 oyun için ayrı oda akışı (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "Her takımlı oyun için ayrı yapsak daha iyi olmaz mı oyunun kendisine göre, ve diğer oyunlar içinde … sıfırdan yeni bir tuvale")
+- **Durum:** yalnız çizim; uygulama kodu değişmedi. Yeni özel tuval "Her oyunun kendi odası": https://claude.ai/artifact/WthArAnrw5EeQtUYeS9Dx1 (170 ekran, 6 sayfa: Ortak, Arena, Kart, Masa, Spor ve yarış, Parti).
+- **Düşünce:** düğmelerin yeri her oyunda aynı, koltuklar oyunun kendi dünyasında (balonların altı, polis kartı ve aranıyor afişi, tavla tahtası, yarış gridi, köy evleri). Renk, yazı tipi, köşe `looks.ts`'ten, ayarlar gerçek oda ayarlarından.
+- **Ekranlar:** her oyunda Oda kur, Kurulu oda, Hızlı eşleşme, Maç başlıyor; takımlı altı oyunda ayrıca yer değiştirme isteği ve kurucunun düzeni; salonlu sekiz oyunda ayrıca oylama. Ortak: açık odalar, oyun seçme, kodla katılma, yanlış kod, kodla bulunan oda, davet. Yalnız sohbette oynanan üç oyunun (Basket Atışı, Mini Golf, Hava Hokeyi) odası olmadığı için ekranı yok.
+- **Yeni olan (bugün kodda yok):** taraf seçme, yer değiştirme isteği, Karıştır / Eşitle / Kilitle, yanlış kodun uyarısının kutunun altında görünmesi.
+- **Bakılan:** taslaklar Chromium'da görüldü, 170 ekranda sığmayan yazı arandı; tuvalin kendisinde ve telefonda bakılmadı.
+
 ## 11. Son güncelleme
 - **Tarih:** 2027-01-02
-- **Görev:** Oda kurmadan maça kadar ekranlar ve dört tasarım; taraf seçme için üç tasarım; yalnız tuval (bölüm 10jk, 10jl).
+- **Görev:** Oda kurmadan maça kadar ekranlar ve dört tasarım; taraf seçme için üç tasarım; her oyunun kendi oda akışı; yalnız tuval (bölüm 10jk, 10jl, 10jm).
 - **Son durum:** sahibin seçimi bekleniyor.
 
 **Önceki güncelleme (korunuyor):**
