@@ -85,3 +85,7 @@ Owner's request: one's goods were seen only in the stores. Goods stay with their
 - Fitting room opened in desktop Chromium for all 25 games, each drew its game with the tried look.
 - **Not verified:** a phone; a live run with real users on the real project.
 - A good that a match shows only at certain moments (the ice, the pod and the sky of Gemideki Hain; the rope, the wings and the goal of Dev Top) is shown at once in the fitting room: `useTryingSlot(gameId)` tells the game which counter one stands at (2026-12-23).
+
+## Rings taken out (2027-01-02, owner's request)
+Nobody has a ring under their feet any more, in no game and no waiting room, so the rings (and the marks of Hangisi Sahte?) are no longer sold. `20270331000000_no_rings.sql` gives everybody back
+exactly what they paid, gives the new prize to who had won one, and takes them off; the names stay in the word lists because the wallet's history shows them. Check: `supabase/verification/local_no_rings.py`.

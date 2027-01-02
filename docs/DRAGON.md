@@ -59,7 +59,7 @@ node tools/packs.mjs                            # the files travel in one pack (
 ```
 
 ## Store
-Glass, dragon, lava, egg and ring (22 goods), victory show with the egg, missions, achievements, three titles: `skins.ts`, `games/shop/catalog.ts`, migration `20270128000000_games_wave12.sql`.
+Glass, dragon, lava and egg (the rings went on 2027-01-02), victory show with the egg, missions, achievements, three titles: `skins.ts`, `games/shop/catalog.ts`, migration `20270128000000_games_wave12.sql`.
 
 ## What is proven
 Rules, computer players and result: `__tests__/dragon.test.ts`. Real server process with five connections a match: `node tools/games/arena-live.mjs 5 60`. Look: browser, upright and long, both languages.

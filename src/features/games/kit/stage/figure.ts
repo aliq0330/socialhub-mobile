@@ -25,7 +25,7 @@ export interface FigureOptions { cell: number; fine: number; size: number; relie
 export function figureOf(detail: number, own: boolean): FigureOptions {
   if (detail < 0.7) return own ? { cell: 0.026, fine: 0.011, size: 1024, relief: false, whole: false } : { cell: 0.036, fine: 0.016, size: 512, relief: false, whole: false };
   if (detail < 1) return own ? { cell: 0.018, fine: 0.009, size: 1024, relief: true, whole: true } : { cell: 0.026, fine: 0.012, size: 512, relief: true, whole: false };
-  return own ? { cell: 0.018, fine: 0.009, size: 1024, relief: true, whole: true } : { cell: 0.02, fine: 0.009, size: 1024, relief: true, whole: false };
+  return own ? { cell: 0.018, fine: 0.009, size: 1024, relief: true, whole: true } : { cell: 0.028, fine: 0.0125, size: 1024, relief: true, whole: false };
 }
 
 /** Pictures of parts that are not drawn any more. Several people wear the same shirt: they go when everybody has been painted, not after each one. */

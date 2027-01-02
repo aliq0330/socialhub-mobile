@@ -63,3 +63,6 @@ Whole matches against the real Worker: `tools/games/table-live.mjs` (docs/TABLE-
 
 ## Chat and gifts of a match (20270311000000)
 `local_match_talk.py`: who may read a line in a game with teams or secrets, closed writing, rows of gifts, coins taken once, rights, rollback. On screens: `tools/live/match-talk.mjs`.
+
+## Rings out of the stores (20270331000000)
+`local_no_rings.py`: everybody gets back exactly what they paid, once; winners get the new prize; nothing worn or sold any more; second apply, rollback.

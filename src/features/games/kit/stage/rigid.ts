@@ -62,7 +62,7 @@ export function rigidFigure() {
       material.onBeforeCompile = (s) => {
         Object.assign(s.uniforms, own);
         s.vertexShader = s.vertexShader
-          .replace('#include <common>', `#include <common>\nattribute vec4 aLook; attribute float aPart; uniform mat4 uPart[${pieces.length}]; varying vec4 vLook;`)
+          .replace('#include <common>', /* i18n-ignore: shader code */ `#include <common>\nattribute vec4 aLook; attribute float aPart; uniform mat4 uPart[${pieces.length}]; varying vec4 vLook;`)
           .replace('#include <beginnormal_vertex>', 'mat4 own = uPart[int(aPart + 0.5)]; vLook = aLook;\nvec3 objectNormal = mat3(own) * normal;')
           .replace('#include <begin_vertex>', 'vec3 transformed = (own * vec4(position, 1.0)).xyz;');
         s.fragmentShader = s.fragmentShader
