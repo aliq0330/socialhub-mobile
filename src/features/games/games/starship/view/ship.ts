@@ -3,15 +3,34 @@ import * as THREE from 'three';
 import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
 import { large } from '@/core/gl/halve';
 import { spotTexture } from '../../../kit/stage/studio';
-import { CORE, DISH, DOORS, GENERATOR, PODS, SHIP, TABLE, VALVES } from '../engine/ship';
+import { PLACE_IDS, worldAt } from '../engine/places';
 
-import { SHINE } from './shine';
+import { SHINE as SHIP_SHINE } from './shine';
+import { SHINE as POLAR_SHINE } from './shinePolar';
+import { SHINE as SUBMARINE_SHINE } from './shineSubmarine';
 import type { Sight } from './sight';
 
-const MODEL = packed('starship', 'ship.glb');
-const TILES = packed('starship', 'tiles.jpg');
-const LIGHT = packed('starship', 'light.jpg');
+const PICTURES = [
+  { model: packed('starship', 'ship.glb'), tiles: packed('starship', 'tiles.jpg'), light: packed('starship', 'light.jpg'), shine: SHIP_SHINE },
+  { model: packed('starshippolar', 'place.glb'), tiles: packed('starshippolar', 'tiles.jpg'), light: packed('starshippolar', 'light.jpg'), shine: POLAR_SHINE },
+  { model: packed('starshipsubmarine', 'place.glb'), tiles: packed('starshipsubmarine', 'tiles.jpg'), light: packed('starshipsubmarine', 'light.jpg'), shine: SUBMARINE_SHINE },
+] as const;
+/** The same screens everywhere. */
 const SCREENS = packed('starship', 'screens.jpg');
+/** What lives in each place: columns of fire or plasma (x, z, radius, height, from, two colours), an orb with rings, a wire globe, soft lights, the warm lights over the valves come from the plan. */
+interface Live {
+  core: { x: number; z: number; r: number; h: number; y: number; low: string; high: string } | null;
+  orb: readonly [number, number] | null; globe: readonly [number, number, number] | null;
+  lamps: readonly (readonly [x: number, y: number, z: number, size: number, tone: string])[];
+  /** A pool people leave by. */
+  pool: readonly [number, number, number] | null;
+  engines: boolean;
+}
+const LIVE: readonly Live[] = [
+  { core: { x: 4, z: 12, r: 0.62, h: 1.3, y: 1.13, low: '#0A6CFF', high: '#C8FFFF' }, orb: [29, 4.3], globe: [29.6, 1.45, 20.1], lamps: [[29, 1.1, 4.3, 2.0, '#6A1C54']], pool: null, engines: true },
+  { core: { x: 4, z: 13, r: 0.5, h: 0.62, y: 0.72, low: '#FF3A08', high: '#FFD98A' }, orb: null, globe: null, lamps: [[31.5, 1.6, 20.3, 1.6, '#1C3E6E'], [12.4, 2.5, 12.6, 1.3, '#8A1208']], pool: null, engines: false },
+  { core: { x: 32, z: 5, r: 0.05, h: 1.2, y: 1.2, low: '#1CFFB0', high: '#C8FFE8' }, orb: null, globe: [27, 1.45, 1.5], lamps: [[33, 0.5, 18.6, 3.2, '#0E5E6E']], pool: [33, 18.6, 1.28], engines: false },
+];
 /** The brightest value of the light picture, and how much brighter than its picture a colour may make a surface (`tools/games/starship/finish.py`). */
 const RANGE = 3;
 const TINT = 3;
@@ -50,8 +69,13 @@ const FOG = /* i18n-ignore: shader code */ `
   float beat() { return 0.5 + 0.5 * sin(time * 5.2 + 1.2); }`;
 
 /** The ship: one mesh for the floor, one for everything built, one for what glows. Its light was worked out in Blender; only the player's sight is new in every picture. */
-export async function loadShip(quality: { reflections: boolean; detail: number }, style: ShipStyle): Promise<Ship> {
-  const [model, tiles, light, screens] = await Promise.all([loadModel(MODEL), loadPicture(TILES), loadPicture(LIGHT), loadPicture(SCREENS)]);
+export async function loadShip(quality: { reflections: boolean; detail: number }, place: number, style: ShipStyle): Promise<Ship> {
+  const files = PICTURES[place] ?? PICTURES[0]!;
+  const live = LIVE[place] ?? LIVE[0]!;
+  const world = worldAt(place);
+  const { table: TABLE, valves: VALVES, doors: DOORS } = world;
+  const cold = PLACE_IDS[place] === 'polar';
+  const [model, tiles, light, screens] = await Promise.all([loadModel(files.model), loadPicture(files.tiles), loadPicture(files.light), loadPicture(SCREENS)]);
   large(tiles);
   large(light);
   light.anisotropy = 1;
@@ -137,7 +161,8 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
 
   // polished floors: walls and lights once more, upside down, seen faintly through the plates
   const mirror = new THREE.Group();
-  if (quality.reflections) {
+  // snow and planks are no mirror
+  if (quality.reflections && !cold) {
     mirror.scale.y = -1;
     const under = solid({ side: THREE.BackSide });
     const shine = glow.clone();
@@ -188,10 +213,9 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
         #include <colorspace_fragment>
       }`,
   });
-  const core = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 1.3, 28, 1, true), plasma);
-  core.position.set(CORE.x, 1.13, CORE.z);
-  const heart = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.3, 16, 1, true), plasma);
-  heart.position.copy(core.position);
+  const moving: THREE.Mesh[] = [];
+  const fuel = live.core;
+  if (fuel) for (const [r, sides] of [[fuel.r, 28], [fuel.r * 0.48, 16]] as const) { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, fuel.h, sides, 1, true), plasma); m.position.set(fuel.x, fuel.y, fuel.z); moving.push(m); }
   const holo = (color: string, wire: boolean) => new THREE.ShaderMaterial({
     uniforms: { ...shared, tone: { value: new THREE.Color(color) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, wireframe: wire,
     vertexShader: 'varying vec3 w; varying float rim; void main() { vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; vec3 e = normalize(cameraPosition - w); rim = 1.0 - abs(dot(e, normalize(mat3(modelMatrix) * normal))); gl_Position = projectionMatrix * viewMatrix * p; }',
@@ -199,19 +223,34 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
       #include <colorspace_fragment>
     }`,
   });
+  const orbAt = live.orb;
   const orb = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 16), holo('#FF5AC8', false));
-  orb.position.set(GENERATOR.x, 1.12, GENERATOR.z);
+  orb.position.set(orbAt?.[0] ?? 0, 1.12, orbAt?.[1] ?? 0);
   const halo = [0, 1].map((i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.52 + i * 0.12, 0.018, 6, 40), holo(i ? '#8A6CFF' : '#FF8ADA', false)); m.position.copy(orb.position); return m; });
   const globe = new THREE.Mesh(new THREE.IcosahedronGeometry(0.44, 2), holo('#FFD04A', true));
-  globe.position.set(DISH.x, 1.45, DISH.z);
+  globe.position.set(...(live.globe ?? [0, 0, 0]));
   const sweep = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.5, 32, 1, true), holo('#4CFFD8', false));
-  sweep.position.set(12, 0.4, 13.2);
+  const scan = world.jobs.find((j) => j.kind === 'scan');
+  sweep.position.set(scan?.x ?? 0, 0.4, (scan?.z ?? 0) + (place === 0 ? 0.3 : 0));
   sweep.visible = false;
-  for (const m of [core, heart, orb, ...halo, globe, sweep]) { m.renderOrder = 4; m.matrixAutoUpdate = true; group.add(m); }
+  // the pool the divers leave by: it moves and shines
+  const pool = live.pool ? new THREE.Mesh(new THREE.CircleGeometry(live.pool[2], 40).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+    uniforms: { ...shared }, vertexShader: 'varying vec3 w; void main() { vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
+    fragmentShader: /* i18n-ignore: shader code */ `varying vec3 w; ${FOG} ${noise} void main() { vec2 q = w.xz * 2.6; float a = n2(q + time * 0.5); float b = n2(q * 1.6 - time * 0.4); float line = smoothstep(0.09, 0.0, abs(a - b)); vec3 c = mix(vec3(0.005, 0.09, 0.14), vec3(0.03, 0.42, 0.5), a) + vec3(0.45, 0.95, 1.0) * line * 0.6; gl_FragColor = vec4(c * mix(0.22, 1.0, seen(w)) * (1.0 - dark * 0.7), 1.0);
+      #include <colorspace_fragment>
+    }`,
+  })) : null;
+  if (pool && live.pool) { pool.position.set(live.pool[0], 0.2, live.pool[1]); pool.matrixAutoUpdate = true; group.add(pool); }
+  if (orbAt) moving.push(orb, ...halo);
+  if (live.globe) moving.push(globe);
+  for (const m of [...moving, sweep]) { m.renderOrder = 4; m.matrixAutoUpdate = true; group.add(m); }
 
   const spot = spotTexture(64, 1.7);
   const lamp = (x: number, y: number, z: number, size: number, tone: string) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: spot, color: tone, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.set(x, y, z); m.scale.setScalar(size); m.renderOrder = 5; m.rotation.x = -1; group.add(m); return m; };
-  const lamps = [lamp(CORE.x, 1.2, CORE.z, 4.4, '#1C6E9C'), lamp(TABLE.x, 1.0, TABLE.z, 0.9, '#8A1710'), lamp(GENERATOR.x, 1.1, GENERATOR.z, 2.0, '#6A1C54')];
+  const big = place === 0 ? '#1C6E9C' : place === 1 ? '#9C3E10' : '#0E6E56';
+  const main = fuel ? lamp(fuel.x, 1.2, fuel.z, place === 2 ? 1.6 : 4.4, big) : null;
+  lamp(TABLE.x, 1.0, TABLE.z, 0.9, '#8A1710');
+  const rest = live.lamps.map((l) => ({ m: lamp(...l), tone: l[4] }));
   const hot = VALVES.map((v) => lamp(v.x + 0.5, 0.8, v.z, 1.9, '#FF3A1C'));
   // each engine: a cone of fire behind the hull
   const fire = new THREE.ShaderMaterial({
@@ -221,10 +260,11 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
       #include <colorspace_fragment>
     }`,
   });
-  const flames = [9, 12, 15].map((z) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.08, 4.2, 18, 6, true), fire); m.rotation.z = -Math.PI / 2; m.position.set(-3.7, 0.55, z); m.renderOrder = 5; m.frustumCulled = false; group.add(m); return m; });
+  const flames = (live.engines ? [9, 12, 15] : []).map((z) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.08, 4.2, 18, 6, true), fire); m.rotation.z = -Math.PI / 2; m.position.set(-3.7, 0.55, z); m.renderOrder = 5; m.frustumCulled = false; group.add(m); return m; });
 
+  const tone = new THREE.Color();
   const num = (s: string): number => (SIGNS.indexOf(s) / 61) * RANGE;
-  const cell = (x: number, z: number, k: number): number => { const [i, j] = [Math.max(0, Math.min(SHIP.w - 1, x)), Math.max(0, Math.min(SHIP.h - 1, z))]; return num(SHINE[j]![i * 3 + k]!); };
+  const cell = (x: number, z: number, k: number): number => { const [i, j] = [Math.max(0, Math.min(world.w - 1, x)), Math.max(0, Math.min(world.h - 1, z))]; return num(files.shine[j]![i * 3 + k]!); };
   return {
     group,
     material: wall,
@@ -264,8 +304,8 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
       sweep.position.y = 0.3 + (0.5 - 0.5 * Math.cos(t * 3)) * 1.5;
       const [red, dim] = [shared.alarm.value, 1 - shared.dark.value * 0.8];
       const flick = 1 + Math.sin(t * 13) * 0.04;
-      (lamps[0]!.material as THREE.MeshBasicMaterial).color.setRGB(0.1 + red * 0.9, 0.35 * (1 - red * 0.6), 0.6 * (1 - red)).multiplyScalar(flick * 0.75);
-      (lamps[2]!.material as THREE.MeshBasicMaterial).color.set('#6A1C54').multiplyScalar(dim);
+      if (main) (main.material as THREE.MeshBasicMaterial).color.set(big).lerp(tone.set('#FF2208'), red).multiplyScalar(flick * 0.75);
+      for (const l of rest) (l.m.material as THREE.MeshBasicMaterial).color.set(l.tone).multiplyScalar(dim * (cold && l.tone === '#8A1208' ? Math.max(0, Math.sin(t * 2.4)) ** 6 * 2 : 1));
       hot.forEach((m, i) => { m.visible = red > 0.05; (m.material as THREE.MeshBasicMaterial).color.set(s.valves & (1 << i) ? '#2AD0FF' : '#FF3A1C').multiplyScalar(red * (0.55 + 0.45 * Math.sin(t * 8))); });
       fire.uniforms.power!.value = 1 - s.drift * 0.85;
       flames.forEach((m, i) => { m.scale.y = 1 + Math.sin(t * 17 + i * 2) * 0.05; });
@@ -274,5 +314,3 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
     dispose() { for (const t of [tiles, light, screens, spot]) t.dispose(); },
   };
 }
-/** Where the escape pods stand. */
-export const POD_AT = PODS;

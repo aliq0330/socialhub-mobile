@@ -19,9 +19,17 @@ mkdirSync(OUT, { recursive: true });
 const WAY = { pos: [5.2, 6.4, 7.5], at: [0, 1.2, -13], fov: 44 };
 const ISLES = { pos: [0, 15, 30], at: [0, 1.5, 0], fov: 44 };
 const PITCH = { pos: [0, 3.2, 17], at: [0, 3.0, -3], fov: 30 };
+const COURT = { pos: [-4.6, 3.1, 12.6], at: [1.4, 1.0, -3.5], fov: 50 };
+const TABLE = { pos: [0.0, 1.95, 2.15], at: [0, 0.95, -0.4], fov: 52 };
+const SQUARE = { pos: [-9, 5, -8], at: [7, 11, 62], fov: 62 };
 const PLACES = {
   dragon_dragon: ['Ejderha Geçidi', WAY], dragon_kraken: ['Kraken Koyu', WAY], dragon_clock: ['Saat Kulesi', { pos: [1.6, 4.6, 8.5], at: [-1.6, 2.6, -12], fov: 48 }], dragon_temple: ['Yılan Tapınağı', WAY],
   balloons_isles: ['Gökyüzü Adaları', ISLES], balloons_candy: ['Şeker Dünyası', ISLES], balloons_pirate: ['Korsan Filosu', ISLES], balloons_space: ['Uzay İstasyonu', ISLES],
+  hideseek_school: ['Eski Okul', { pos: [1.2, 2.5, 9.6], at: [9, 1.0, 9], fov: 60 }], hideseek_museum: ['Gece Müzesi', { pos: [12.2, 2.3, 15.6], at: [18.5, 1.7, 10.8], fov: 60 }], hideseek_toyshop: ['Oyuncakçı', { pos: [12.4, 2.5, 15.3], at: [18.4, 1.5, 10.6], fov: 60 }],
+  dodgeball_gym: ['Spor Salonu', COURT], dodgeball_beach: ['Kumsal', COURT], dodgeball_roof: ['Çatı', COURT], dodgeball_ice: ['Buz Pisti', COURT],
+  starship_ship: ['Uzay Gemisi', { pos: [25, 13, 31], at: [25, 0, 22], fov: 46 }], starship_polar: ['Kutup İstasyonu', { pos: [25, 13, 31], at: [25, 0, 22], fov: 46 }], starship_submarine: ['Denizaltı', { pos: [25, 13, 31], at: [25, 0, 22], fov: 46 }],
+  hockey_arcade: ['Neon Salon', TABLE], hockey_lake: ['Donmuş Göl', TABLE], hockey_orbit: ['Yörünge', TABLE], hockey_deep: ['Deniz Dibi', TABLE],
+  giantball_street: ['Neon Sokak', SQUARE], giantball_winter: ['Kış Meydanı', SQUARE], giantball_harbor: ['Liman', SQUARE], giantball_moon: ['Ay Üssü', SQUARE],
   headball_street: ['Mahalle Sahası', PITCH], headball_roof: ['Çatı Katı', PITCH], headball_winter: ['Kar Gecesi', PITCH], headball_stadium: ['Stadyum', PITCH],
 };
 

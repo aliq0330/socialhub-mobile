@@ -165,11 +165,13 @@ export default {
     hockey: {
       name: 'Hockey de Aire',
       tagline: 'Duelo en la mesa de neón',
-      description: 'Un duelo en tiempo real en una mesa 3D. Arrastra tu mazo, manda el disco a la portería rival y atrapa los poderes que aparecen en el centro.',
+      description: 'Un duelo en tiempo real en una mesa 3D: en un salón de neón, en un lago helado, en órbita o en el fondo del mar. Arrastra tu mazo, manda el disco a la otra portería y atrapa los poderes que aparecen en el centro.',
       rule1: 'El mazo sigue tu dedo; cuanto más rápido, más fuerte vuela el disco. No puedes cruzar la línea central.',
       rule2: 'Gana quien llegue primero a los goles acordados. Al acabar el tiempo gana el que va delante; con empate decide el siguiente gol.',
       rule3: 'Golpea una burbuja con el disco: mazo gigante, segundo disco, escudo o tiros cohete para quien lo tocó por última vez.',
       rule4: 'Un disco que se queda más de siete segundos en una mitad pasa a la otra.',
+      rule5: 'Cada lugar tiene su carácter: en el lago el disco se desliza lejos y se frena donde el hielo está rayado, en órbita el planeta del centro lo atrae, y en el fondo del mar dos medusas lo devuelven.',
+      rule6: 'Elige tu mazo antes del partido: equilibrado, pesado, ligero o ancho. Tres paradas seguidas sin encajar convierten tu siguiente tiro en un relámpago.',
     },
     checkers: {
       name: 'Damas',
@@ -267,11 +269,12 @@ export default {
     giantball: {
       name: 'Pelota Gigante',
       tagline: 'Cuatro contra cuatro, una pelota como una casa',
-      description: 'Un partido de cuatro contra cuatro en una calle de neón. La pelota mide diez metros: lanza tu gancho, tira de ella, colúmpiate entre las casas y pégale con todo.',
+      description: 'Cuatro contra cuatro con un balón gigante: en una calle, en una plaza de invierno, en un puerto o en la luna. Engánchate a los muros y vuela, tira del balón y mándalo a la portería.',
       rule1: 'El equipo que mete la pelota en la portería rival marca. Gana quien vaya delante al acabar el tiempo; un empate lleva a gol de oro con la pelota en llamas.',
       rule2: 'Tu gancho se agarra a las casas y a la pelota: colúmpiate o atráela hacia ti. Si dos tiran juntos, va rapidísima.',
       rule3: 'Embiste la pelota para disparar. Cuanto más rápido vayas, más fuerte el tiro; el rival al que embistes se cae.',
       rule4: 'Nadie queda fuera. Si la pelota te aplasta, te levantas en dos segundos. Una esfera de fuego hace arder tus tiros un rato.',
+      rule5: 'Hay cuatro arenas: en la nieve el balón crece al rodar, en el puerto una grúa lo agarra y lo lleva al centro, en la luna todos saltan lejos. Elige tu gancho antes de empezar; si tres compañeros tiran juntos del balón, es un tirón gigante.',
     },
     dragon: {
       name: 'Pasos de Leyenda',
@@ -285,20 +288,22 @@ export default {
     starship: {
       name: 'Traidor a Bordo',
       tagline: 'Uno de ustedes es un traidor',
-      description: 'Una nave espacial, ocho personas y un traidor secreto. Termina tus tareas, avisa si alguien está congelado, habla en la reunión y vota bien.',
+      description: 'De cinco a ocho personas en una nave espacial, una estación polar o un submarino. La tripulación hace tareas y un traidor oculto congela a quien está solo. Hablad en la reunión y encontrad al traidor.',
       rule1: 'La tripulación gana si termina todas las tareas o si encuentra a todos los traidores y los echa de la nave.',
       rule2: 'El traidor congela a quien esté a solas con él, se mueve por los conductos y rompe la nave.',
       rule3: 'Quien encuentra a alguien congelado lo avisa, y el botón de alarma llama a todos a la mesa. Allí hablan y votan.',
       rule4: 'Los congelados se vuelven hologramas: no pueden hablar, pero terminan sus tareas y ayudan a su equipo.',
+      rule5: 'Hay tres lugares: en el patio nevado de la estación pasas frío y dejas huellas, y en el submarino los pasos se inundan uno tras otro. La tripulación tiene mecánica, enfermería y vigilancia; el traidor tiene una alarma falsa, un grito falso y un apagón.',
     },
     hideseek: {
       name: 'Encuentra al Falso',
       tagline: 'Conviértete en un objeto, escóndete, que no te pillen',
-      description: 'Escondite de cuatro contra cuatro en una vieja escuela de noche. Un equipo se convierte en pupitres, casilleros y esqueletos; el otro busca a los falsos con linternas.',
+      description: 'Escondite cuatro contra cuatro en un edificio vacío de noche. Un equipo se convierte en pupitres, momias u ositos; el otro busca a los falsos con linternas.',
       rule1: 'Quienes se esconden se convierten en el objeto de al lado y pueden caminar así. La primera transformación es inmediata; luego, tras 3, 6 y 9 segundos.',
       rule2: 'Cuando un buscador toca a un falso, la persona aparece y corre. Quien es atrapado queda fuera y mira al resto del equipo.',
       rule3: 'El contraataque aturde a un buscador cercano: la primera vez al instante; luego, tras 10, 20 y 30 segundos. Una vez por minuto el radar muestra al otro equipo en rojo, incluso tras las paredes.',
       rule4: 'Si queda alguien escondido al acabar el tiempo, ganan los que se esconden. Si todos son atrapados, ganan los buscadores.',
+      rule5: 'Hay tres lugares: la Escuela vieja, el Museo de noche y la Juguetería. Antes de buscar cada uno elige un truco: Copia, Piedra o Despistar para esconderse; Polvos, Campana o Cámara para buscar.',
     },
     korebe: {
       name: 'Gallina Ciega',
@@ -312,11 +317,12 @@ export default {
     dodgeball: {
       name: 'Balón Prisionero',
       tagline: 'Esquiva, atrapa, lanza',
-      description: 'Cuatro contra cuatro en un gran pabellón. Toma una pelota, dale a un rival, atrapa lo que te lancen o deslízate por debajo.',
+      description: 'Balón prisionero cuatro contra cuatro en un gimnasio, una playa, una azotea o una pista de hielo. Toma el balón, dale a tu rival, atrapa lo que llega o deslízate por debajo.',
       rule1: 'Los equipos esperan en su mitad. Con el silbato todos corren por las pelotas del centro.',
       rule2: 'Quien recibe un golpe queda fuera. Si atrapas la pelota a tiempo te quedas, y sale quien la lanzó.',
       rule3: 'Salta, deslízate o hazte a un lado para escapar. También puedes pasar la pelota a un compañero.',
       rule4: 'La ronda termina cuando todo un equipo queda fuera. El primero con dos rondas gana la partida.',
+      rule5: 'Hay cuatro pistas: en la playa una ola arrastra los balones, en la azotea los ventiladores te elevan y en el hielo todos resbalan. Algunos balones del centro son especiales: bumerán, gemelo, pesado y de muelle.',
     },
     bowling: {
       name: 'Bolos',

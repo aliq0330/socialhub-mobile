@@ -4,14 +4,16 @@ import { describe, it } from 'node:test';
 import { PartyLine, PartyMatch } from '../../../kit/arena/party.ts';
 import { readResult } from '../../../kit/arena/referee.ts';
 import type { Input } from '../../../kit/arena/types.ts';
-import { JOBS, LIGHT_PANEL, MONITOR, ROOMS, SHIP, TABLE, VALVES, VENTS, clearLine, doorsOf, roomAt, settle, ROOM_IDS } from '../engine/ship.ts';
-import { standable, wayLength } from '../engine/paths.ts';
-import { JOB_KINDS } from '../engine/ship.ts';
+import { PLACE_IDS, worldAt } from '../engine/places.ts';
+import { JOB_KINDS } from '../engine/world.ts';
 import { newGame, nextTouch, run, touch } from '../engine/jobs.ts';
 import { starshipEngine } from '../engine/engine.ts';
 import { BTN, REACH, SAY, TIME, starshipSim as sim, talkWord, wordOf, type State } from '../engine/sim.ts';
 
 import { rng } from './help.ts';
+
+const ship = worldAt(0);
+const { jobs: JOBS, light: LIGHT_PANEL, table: TABLE, vents: VENTS, ids: ROOM_IDS } = ship;
 
 const still: Input = [0, 0, 0, 0];
 let turn = 0;
@@ -30,27 +32,39 @@ function begun(settings: Record<string, string | number> = {}, seats = 6): State
 const put = (s: State, n: number, x: number, z: number): void => { Object.assign(s.men[n]!, { x, z, vx: 0, vz: 0 }); };
 
 describe('starship: the ship', () => {
-  it('every place that matters can be walked to', () => {
-    for (const a of [...JOBS, ...VALVES, ...VENTS, LIGHT_PANEL, MONITOR]) {
-      let best = 99;
-      for (let x = 0.25; x < SHIP.w; x += 0.5) for (let z = 0.25; z < SHIP.h; z += 0.5) if (standable(x, z)) best = Math.min(best, Math.hypot(x - a.x, z - a.z));
-      assert.ok(best < REACH.vent, `${a.x} ${a.z}: ${best}`);
-      assert.ok(wayLength(TABLE.x, TABLE.z + 2.2, a.x, a.z) < 60, `${a.x} ${a.z}`);
-    }
-    for (const j of [...JOBS, ...VALVES, LIGHT_PANEL, MONITOR]) assert.equal(ROOM_IDS[roomAt(j.x + Math.sin(j.r) * 0.2, j.z + Math.cos(j.r) * 0.2)], j.room, JSON.stringify(j));
+  it('every place that matters can be walked to, in every place and with any crossing under water', () => {
+    PLACE_IDS.forEach((id, n) => {
+      const w = worldAt(n);
+      const ways = w.ways();
+      const [x0, z0] = [w.table.x, w.table.z + 2.2];
+      const open: [number, number][] = [];
+      for (let x = 0.25; x < w.w; x += 0.5) for (let z = 0.25; z < w.h; z += 0.5) if (w.standable(x, z)) open.push([x, z]);
+      for (const a of [...w.jobs, ...w.valves, ...w.vents, w.light, w.monitor]) {
+        const best = Math.min(...open.map(([x, z]) => Math.hypot(x - a.x, z - a.z)));
+        assert.ok(best < REACH.vent, `${id} ${a.x} ${a.z}: ${best}`);
+        assert.ok(ways.length(x0, z0, a.x, a.z) < 70, `${id} ${a.x} ${a.z}`);
+        for (let f = 1; f <= (w.floods?.length ?? 0); f += 1) assert.ok(w.ways(f).length(x0, z0, a.x, a.z) < 90, `${id} ${f} ${a.x} ${a.z}`);
+      }
+      for (const [x, z] of open) assert.ok(ways.length(x, z, x0, z0) < 90, `${id}: nobody gets out of ${x} ${z}`);
+      for (const j of [...w.jobs, ...w.valves, w.light, w.monitor]) assert.equal(w.ids[w.roomAt(j.x + Math.sin(j.r) * 0.2, j.z + Math.cos(j.r) * 0.2)], j.room, `${id} ${JSON.stringify(j)}`);
+      assert.ok(w.ids.length <= 16 && w.doors.length < 31 && w.vents.length <= 20, 'numbers that fit into the words');
+      assert.ok(new Set(w.jobs.map((j) => j.kind)).size >= 11, id);
+      for (const r of w.rooms) assert.ok(w.ids.includes(r.id));
+      for (const room of w.ids) if (!w.halls.includes(room)) assert.ok(w.doorsOf(w.ids.indexOf(room)) !== 0, `${id} ${room} has a door`);
+    });
   });
   it('walls stop bodies and eyes, and a locked door does both', () => {
     const p = { x: 6.9, z: 12 };
-    settle(p, 0);
+    ship.settle(p, 0);
     assert.ok(p.x < 6.6);
-    assert.equal(clearLine(6, 12, 8, 12, 0), false);
-    assert.equal(clearLine(6, 8, 8, 8, 0), true);
-    const shut = doorsOf(ROOM_IDS.indexOf('reactor'));
-    assert.equal(clearLine(6, 8, 8, 8, shut), false);
+    assert.equal(ship.clearLine(6, 12, 8, 12, 0), false);
+    assert.equal(ship.clearLine(6, 8, 8, 8, 0), true);
+    const shut = ship.doorsOf(ROOM_IDS.indexOf('reactor'));
+    assert.equal(ship.clearLine(6, 8, 8, 8, shut), false);
     const q = { x: 7.05, z: 8 };
-    settle(q, shut);
+    ship.settle(q, shut);
     assert.ok(Math.abs(q.x - 7) > 0.3);
-    assert.equal(ROOMS.length, 17);
+    assert.equal(ship.rooms.length, 17);
   });
 });
 
@@ -140,7 +154,7 @@ describe('starship: playing', () => {
     one(s, 1, tell(SAY.freeze));
     one(s, 3, tell(SAY.report));
     assert.equal(s.ph, 'talk');
-    assert.deepEqual(s.meet, { by: 3, found: 2, room: ROOM_IDS.indexOf('hall') });
+    assert.deepEqual(s.meet, { by: 3, found: 2, room: ROOM_IDS.indexOf('hall'), ago: 0 });
     assert.equal(sim.view(s, 0).out[2], 1);
     one(s, 3, tell(talkWord('suspect', 1)));
     one(s, 2, tell(talkWord('suspect', 1)));
@@ -218,6 +232,99 @@ describe('starship: playing', () => {
     assert.equal(s.men[1]!.vent, -1);
     assert.ok(Math.abs(s.men[1]!.x - VENTS[2]!.x) < 0.3);
   });
+  it('trades: a locked shaft, a watched door, the time of the ice', () => {
+    const s = begun();
+    const [mechanic, nurse, watcher] = [0, 2, 3];
+    s.men.forEach((p, i) => { p.skill = i === mechanic ? 1 : i === nurse ? 2 : i === watcher ? 3 : 0; });
+    put(s, mechanic, VENTS[0]!.x - 0.6, VENTS[0]!.z); put(s, 1, VENTS[0]!.x, VENTS[0]!.z - 0.2);
+    one(s, mechanic, tell(SAY.seal));
+    assert.ok(s.sealed[0]! > s.k && s.men[mechanic]!.tool > 0);
+    one(s, 1, tell(SAY.vent));
+    assert.equal(s.men[1]!.vent, -1, 'the shaft is locked');
+    assert.equal(sim.view(s, 4).sealed, 1);
+    put(s, 4, VENTS[3]!.x - 0.5, VENTS[3]!.z);
+    one(s, 4, tell(SAY.seal));
+    assert.equal(s.sealed[3], 0, 'without the trade nothing happens');
+    // the watcher stands at the door of the garden and is told who walks through
+    put(s, watcher, 9, 8.2);
+    one(s, watcher, tell(SAY.eye));
+    assert.equal(ship.doors[s.men[watcher]!.eye]!.room, 'garden');
+    put(s, watcher, 30, 12);
+    put(s, 4, 9, 7.6);
+    for (let i = 0; i < 20; i += 1) one(s, 4, [0, -100, 0, s.men[4]!.word]);
+    assert.deepEqual(s.men[watcher]!.passed.map((q) => q[1]), [4]);
+    assert.deepEqual(sim.view(s, watcher).own!.passed.length, 1);
+    // ice that is ten seconds old
+    put(s, 5, 20, 8); put(s, 1, 20.8, 8);
+    s.men[1]!.cold = 0;
+    one(s, 1, tell(SAY.freeze));
+    wait(s, 300);
+    put(s, nurse, 19, 8);
+    one(s, nurse, tell(SAY.report));
+    assert.equal(sim.view(s, nurse).meet!.ago, 10);
+    assert.equal(sim.view(s, 4).meet!.ago, -1, 'only the nurse can tell');
+    assert.ok(sim.view(s, nurse).saw!.length === s.men.length);
+  });
+  it('tricks of the traitor: an alarm that is none, a dark moment, a cry', () => {
+    const s = begun();
+    s.men[1]!.sab = 0;
+    one(s, 1, tell(SAY.fake));
+    assert.ok(s.melt > 0 && s.fake === 1);
+    assert.equal(sim.view(s, 0).fake, 0);
+    assert.ok(sim.view(s, 0).melt > TIME.fake, 'its clock does not give it away');
+    assert.equal(sim.view(s, 1).fake, 1);
+    wait(s, TIME.fake + 2);
+    assert.equal(s.ph, 'play');
+    assert.equal(s.melt, 0);
+    s.men[1]!.sab = 0;
+    one(s, 1, tell(SAY.blink));
+    assert.ok(sim.view(s, 0).sight < 3);
+    wait(s, TIME.blink + 1);
+    assert.ok(sim.view(s, 0).sight > 5);
+    s.men[1]!.sab = 0;
+    one(s, 1, tell(SAY.mimic + 2));
+    assert.ok(sim.view(s, 0).ev.some((e) => e[1] === 'cry' && e[2] === -1 && e[5] === 2));
+    assert.ok(s.men[1]!.sab > 0);
+    one(s, 0, tell(SAY.blink));
+    assert.equal(s.blink, 0, 'the crew knows no such trick');
+  });
+  it('the yard of the station: cold, footprints, less to be seen', () => {
+    const s = begun({ map: 'polar' });
+    put(s, 0, 10.5, 18);
+    const inside = sim.view(s, 2).sight;
+    assert.ok(sim.view(s, 0).sight < inside);
+    const way = (): number => { const x = s.men[0]!.x; one(s, 0, [s.men[0]!.x > 11 ? -100 : 100, 0, 0, s.men[0]!.word]); return Math.abs(s.men[0]!.x - x); };
+    for (let i = 0; i < 30; i += 1) way();
+    const warm = Math.max(...Array.from({ length: 12 }, way));
+    assert.ok(s.prints.length >= 3 && sim.view(s, 0).prints.length > 0);
+    assert.equal(sim.view(s, 2).prints.length, 0, 'whoever is inside does not know of them');
+    for (let i = 0; i < TIME.chill; i += 1) way();
+    const cold = Math.max(...Array.from({ length: 12 }, way));
+    assert.ok(cold < warm * 0.75, `${warm} ${cold}`);
+    put(s, 0, 18.5, 6.2);
+    wait(s, TIME.chill);
+    assert.equal(s.men[0]!.chill, 0);
+  });
+  it('the submarine: a crossing is announced, shut and flooded, then dry again', () => {
+    const s = begun({ map: 'submarine' });
+    const w = worldAt(2);
+    for (const p of s.men) p.cold = 1e6;
+    wait(s, TIME.dry);
+    assert.ok(s.flood > 0 && s.wet === 0);
+    const f = w.floods![s.flood - 1]!;
+    put(s, 0, f.x0 + 1, 11.5); put(s, 2, f.x0 + 1, 8.4);
+    wait(s, TIME.warn);
+    assert.equal(s.wet, 1);
+    for (const d of f.doors) assert.ok(sim.view(s, 0).shut & (1 << d));
+    for (let i = 0; i < 60; i += 1) one(s, 2, [0, 100, 0, s.men[2]!.word]);
+    assert.ok(s.men[2]!.z < 9, 'nobody gets in');
+    const z = s.men[0]!.z;
+    for (let i = 0; i < 30; i += 1) one(s, 0, [0, 100, 0, s.men[0]!.word]);
+    assert.ok(s.men[0]!.z - z < 2 && s.men[0]!.z > z, 'through water one wades');
+    wait(s, TIME.flood);
+    assert.equal(s.flood, 0);
+    assert.equal(sim.view(s, 0).shut, 0);
+  });
   it('refuses what is no input', () => {
     for (const bad of [null, [0, 0, 0], [101, 0, 0, 0], [0, 0, 2, 0], [0, 0, 0, -1], [0, 0, 0, 1e6], [0.5, 0, 0, 0], ['0', 0, 0, 0]]) assert.equal(sim.clean(bad), null);
     assert.ok(sim.clean([-100, 100, 1, wordOf(talkWord('saw', 7, 11), 3)]));
@@ -227,7 +334,7 @@ describe('starship: playing', () => {
     for (let g = 0; g < 12; g += 1) {
       const r = rng(g + 1);
       const seats = 5 + (g % 4);
-      const settings = { minutes: 6, traitors: 1 + (g % 2) };
+      const settings = { minutes: 6, traitors: 1 + (g % 2), map: PLACE_IDS[g % 3]! };
       const s = sim.create(settings, seats, g * 13);
       assert.equal(s.men.filter((p) => p.role === 1).length, seats >= 7 ? settings.traitors : 1);
       const memory = s.men.map(() => ({}));
@@ -280,11 +387,11 @@ describe('starship: on the arena', () => {
 });
 
 describe('the traitor and the crew both have a chance', () => {
-  it('seven players of the computer, medium: neither side wins nearly always', () => {
-    const matches = 24;
+  for (const map of PLACE_IDS) it(`seven players of the computer, medium, ${map}: neither side wins nearly always`, () => {
+    const matches = 18;
     let traitor = 0;
     for (let g = 1; g <= matches; g += 1) {
-      const settings = {};
+      const settings = { map };
       const s = sim.create(settings, 7, g * 77, 1);
       const rand = rng(g);
       const minds = s.men.map(() => ({}));

@@ -14,7 +14,7 @@ import { hockeySim } from '../../../games/hockey/engine/sim.ts';
 import { korebeSim } from '../../../games/korebe/engine/sim.ts';
 import { serverGame } from '../../../games/serverGames.ts';
 import { newGame, nextTouch, run, touch } from '../../../games/starship/engine/jobs.ts';
-import { JOB_KINDS } from '../../../games/starship/engine/ship.ts';
+import { JOB_KINDS } from '../../../games/starship/engine/world.ts';
 import { starshipSim, type State as ShipState } from '../../../games/starship/engine/sim.ts';
 import { seeded } from '../../../referee/__tests__/support.ts';
 import { AWAY_BUDGET_MS, ArenaMatch, GONE_MS } from '../match.ts';

@@ -8,7 +8,10 @@ import { Turner } from '../../../kit/stage/soft';
 import { createFigure, edgeOf, figureOf, type Figure } from '../../../kit/stage/figure';
 import { MID } from '../engine/body';
 import { FLAG } from '../engine/sim';
-import { TEAMS } from '../skins';
+import { TEAMS, type ClawLook, type GliderLook } from '../skins';
+
+import { clawMaterial, clawShape } from './claws';
+import { wingPicture } from './wings';
 
 import type { Fx } from '../../../kit/stage/fx';
 import { CASTS } from '../../../kit/stage/castShadow';
@@ -24,7 +27,7 @@ export interface Shown {
   clip?: string;
   light: THREE.Color;
 }
-export interface PlayerStyle { rope: string | null; glider: readonly [string | null, string]; trails: boolean }
+export interface PlayerStyle { rope: string | null; glider: GliderLook; claw: ClawLook; trails: boolean }
 interface Man {
   rig: CreatorAvatarRig | null; thin: Figure | null; config: AvatarCreatorConfig; paint: Map<THREE.MeshStandardMaterial, THREE.Color>; bones: Partial<Record<Part, THREE.Object3D>>;
   mark: THREE.Mesh; wing: THREE.Group; rope: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; claw: THREE.Mesh; doll: THREE.Mesh; clip: string; up: THREE.Vector3; roll: number; far: number; shoot: number; tone: THREE.Color;
@@ -39,21 +42,26 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
   const team = TEAMS.map((c) => new THREE.Color(c));
   const markGeo = new THREE.ConeGeometry(0.24, 0.4, 4).rotateX(Math.PI);
   const ropeGeo = new THREE.CylinderGeometry(1, 1, 1, 6, 14, true).translate(0, 0.5, 0).rotateX(Math.PI / 2);
-  const clawGeo = new THREE.OctahedronGeometry(0.28).scale(1, 1, 0.6);
+  const clawGeo = clawShape('claw');
+  const ownClaw = style.claw === 'claw' ? clawGeo : clawShape(style.claw);
   const dollGeo = new THREE.CapsuleGeometry(0.3, 1.05, 3, 10).translate(0, 0.85, 0);
   /** Cloth of the wings: two swept triangles with a little belly, stripes along the edge. */
-  const wingOf = (cloth: THREE.Color, stripe: string): THREE.Group => {
+  const wingOf = (cloth: THREE.Color, stripe: string, drawn?: GliderLook[2]): THREE.Group => {
     const g = new THREE.Group();
-    const v: number[] = []; const c: number[] = []; const [a, b] = [cloth, new THREE.Color(stripe)];
+    const v: number[] = []; const c: number[] = []; const [a, b, white] = [cloth, new THREE.Color(stripe), new THREE.Color(1, 1, 1)];
     const at = (s: number, u: number, w: number): [number, number, number] => [s * u * 1.75, Math.sin(u * Math.PI) * 0.16 + Math.sin(w * Math.PI) * 0.1, 0.62 - w * (1.35 - u * 0.95) - u * 0.55];
-    const N = 7;
-    for (const s of [-1, 1]) for (let i = 0; i < N; i += 1) for (let j = 0; j < 4; j += 1) {
-      const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([x, y]) => at(s, x! / N, y! / 4));
-      const t = j === 3 || i === N - 1 || i === 3 ? b : a;
-      for (const k of s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) { v.push(...q[k]!); c.push(t.r, t.g, t.b); }
+    const [N, M] = drawn ? [12, 7] : [7, 4];
+    const inked = (i: number, j: number): boolean => !drawn && (j === 3 || i === N - 1 || i === 3);
+    const uv: number[] = [];
+    for (const s of [-1, 1]) for (let i = 0; i < N; i += 1) for (let j = 0; j < M; j += 1) {
+      const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([x, y]) => at(s, x! / N, y! / M));
+      const t = drawn ? white : inked(i, j) ? b : a;
+      const u = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([x, y]) => [x! / N, y! / M] as const);
+      for (const k of s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) { v.push(...q[k]!); uv.push(...u[k]!); c.push(t.r, t.g, t.b); }
     }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); geo.computeVertexNormals();
-    g.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: a.clone().multiplyScalar(0.3) })));
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
+    const map = drawn ? wingPicture(a, b, drawn) : null;
+    g.add(new THREE.Mesh(geo, map ? new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, emissive: '#FFFFFF', emissiveMap: map, emissiveIntensity: 0.3 }) : new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: a.clone().multiplyScalar(0.3) })));
     return g;
   };
   const men: Man[] = configs.map((config, i) => {
@@ -64,7 +72,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
       vertexShader: 'uniform float len; uniform float k; uniform float time; varying float v; void main() { v = position.z; vec3 p = position; float loose = (1.0 - k) * sin(v * 3.14159); p.x += (sin(v * 24.0 + time * 30.0) * loose * 1.4) / 0.05; p.y += (cos(v * 19.0 + time * 26.0) * loose * 1.1) / 0.05; vec4 q = modelMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * viewMatrix * q; }',
       fragmentShader: 'uniform vec3 tone; uniform float len; uniform float time; varying float v; void main() { float dash = 0.75 + 0.55 * smoothstep(0.6, 1.0, sin(v * len * 2.2 - time * 26.0)); gl_FragColor = vec4(mix(tone, vec3(1.0), 0.35) * dash * 1.5, 1.0);\n#include <colorspace_fragment>\n}',
     }));
-    const claw = new THREE.Mesh(clawGeo, new THREE.MeshBasicMaterial({ toneMapped: false }));
+    const claw = new THREE.Mesh(i === mine ? ownClaw : clawGeo, clawMaterial());
     const doll = new THREE.Mesh(dollGeo, new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.75 }));
     wing.name = `wing${i}`; rope.name = `rope${i}`; // i18n-ignore: names for the store's photographs
     for (const o of [mark, wing, rope, claw, doll]) { o.visible = false; o.frustumCulled = false; scene.add(o); }
@@ -76,10 +84,10 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
     const color = team[t]!;
     const rope = own && style.rope ? new THREE.Color(style.rope) : color;
     (m.mark.material as THREE.MeshBasicMaterial).color.copy(color).lerp(new THREE.Color('#FFFFFF'), 0.25);
-    m.rope.material.uniforms.tone!.value.copy(rope); (m.claw.material as THREE.MeshBasicMaterial).color.copy(rope).lerp(new THREE.Color('#FFFFFF'), 0.4);
+    m.rope.material.uniforms.tone!.value.copy(rope); (m.claw.material as THREE.ShaderMaterial).uniforms.tone!.value.copy(rope);
     (m.doll.material as THREE.MeshLambertMaterial).color.copy(color);
     const old = m.wing;
-    m.wing = wingOf(own && style.glider[0] ? new THREE.Color(style.glider[0]) : color, own ? style.glider[1] : '#FFFFFF');
+    m.wing = wingOf(own && style.glider[0] ? new THREE.Color(style.glider[0]) : color, own ? style.glider[1] : '#FFFFFF', own ? style.glider[2] : undefined);
     m.wing.name = old.name; m.wing.visible = false; m.wing.traverse((o) => { o.frustumCulled = false; o.layers.enable(MIRRORED); o.layers.enable(CASTS); });
     scene.remove(old); old.traverse((o) => { (o as THREE.Mesh).geometry?.dispose(); ((o as THREE.Mesh).material as THREE.Material | undefined)?.dispose(); });
     scene.add(m.wing);
@@ -267,9 +275,12 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
           goal.set(s.hook[0], s.hook[1], s.hook[2]);
           const len = chest.distanceTo(goal) * Math.min(1, m.shoot * 1.6);
           m.rope.visible = m.claw.visible = true;
-          m.rope.position.copy(chest); m.rope.lookAt(goal); m.rope.scale.set(0.075, 0.075, Math.max(0.1, len));
+          m.rope.position.copy(chest); m.rope.lookAt(goal); // the fast hook has a thin rope, the double one a thick rope and a big head
+          const thick = has(FLAG.double) ? 0.12 : has(FLAG.fast) ? 0.05 : 0.075;
+          m.rope.scale.set(thick, thick, Math.max(0.1, len));
           m.rope.material.uniforms.len!.value = len; m.rope.material.uniforms.k!.value = m.shoot; m.rope.material.uniforms.time!.value = time % 100;
-          m.claw.position.copy(chest).add(vc.copy(goal).sub(chest).normalize().multiplyScalar(len)); m.claw.rotation.set(time * 3, time * 2, 0);
+          m.claw.position.copy(chest).add(vc.copy(goal).sub(chest).normalize().multiplyScalar(len)); m.claw.lookAt(vc.copy(m.claw.position).multiplyScalar(2).sub(chest)); // on the way it flies, also when it has arrived
+           m.claw.scale.setScalar(has(FLAG.double) ? 1.45 : has(FLAG.fast) ? 0.8 : 1);
         }
         /* what they leave behind */
         if (fx && style.trails && !s.clip) {

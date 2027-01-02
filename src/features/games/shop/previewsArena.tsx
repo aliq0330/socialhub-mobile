@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
 import { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 
+import * as dodgeball from '../games/dodgeball/skins';
 import * as golf from '../games/golf/skins';
 import * as headball from '../games/headball/skins';
 import * as hideseek from '../games/hideseek/skins';
 import * as hockey from '../games/hockey/skins';
 import * as hoops from '../games/hoops/skins';
 import * as korebe from '../games/korebe/skins';
+import * as starship from '../games/starship/skins';
 import * as okey from '../games/okey/skins';
 import * as racing from '../games/racing/skins';
 import * as subway from '../games/subway/skins';
@@ -36,6 +38,41 @@ const rink: Draw = (v) => {
 const mallet = (shape: string, color: string) => {
   const d = turned((hockey.MALLETS[shape] ?? hockey.MALLETS.classic!).map(([r, y]) => [r * 0.09, y] as const), 420);
   return <><Shadow y={76} w={42} /><Ellipse cx={60} cy={74} rx={39} ry={8} fill={color} opacity={0.3} /><G transform="translate(60 74)"><Path d={d} fill={color} stroke={color} strokeWidth={2} strokeLinejoin="round" /><Path d="M-37 -7H37" stroke={LIGHT} strokeWidth={2} opacity={0.9} /><Path d={d} fill={LIGHT} opacity={0.34} transform="translate(-9 -2) scale(0.42 0.93)" />{shape === 'star' ? range(5).map((i) => <Circle key={i} cx={-26 + i * 13} cy={-17} r={3.4} fill={LIGHT} />) : null}</G></>;
+};
+
+const ICE = hockey.MOODS.lake!;
+const puckTop: Draw = (v) => {
+  const [base, ring, kind] = hockey.PUCKS[v] ?? hockey.PUCKS.table!;
+  return (
+    <>
+      <Sky top={ICE.ice} low={ICE.ice2} /><Ellipse cx={63} cy={62} rx={38} ry={22} fill={SHADE} opacity={0.22} /><Ellipse cx={60} cy={56} rx={38} ry={24} fill={ring} /><Ellipse cx={60} cy={47} rx={38} ry={24} fill={base || ICE.puck} />
+      {kind === 1 ? range(4).map((i) => <Ellipse key={i} cx={60} cy={47} rx={34 - i * 5} ry={21.5 - i * 3.2} fill="none" stroke={LIGHT} strokeWidth={0.8} opacity={0.22} />) : null}
+      {kind === 2 ? <><Ellipse cx={60} cy={47} rx={11} ry={7} fill={ICE.ice2} stroke={ring} strokeWidth={4} />{range(12).map((i) => <Path key={i} d={`M${60 + Math.cos(i * 2.4) * (19 + (i % 3) * 5)} ${47 + Math.sin(i * 2.4) * (11 + (i % 3) * 3)}l4 1.6`} stroke={[LIGHT, '#5CE8FF', '#FFE25A'][i % 3]} strokeWidth={2.4} strokeLinecap="round" />)}</> : <Ellipse cx={60} cy={47} rx={kind === 4 ? 35 : 13} ry={kind === 4 ? 22 : 8.4} fill={kind === 4 ? 'none' : ring} stroke={kind === 4 ? '#E1F8CD' : ring} strokeWidth={2.4} />}
+      {kind === 4 ? range(7).map((i) => <Ellipse key={i} cx={60 + Math.cos(i * 0.9) * 19} cy={47 + Math.sin(i * 0.9) * 11.5} rx={2.4} ry={1.6} fill="#28120F" />) : null}
+      <Path d="M32 38A38 24 0 0 1 58 24" stroke={LIGHT} strokeWidth={3} strokeLinecap="round" fill="none" opacity={0.7} />
+    </>
+  );
+};
+const puckTail: Draw = (v) => {
+  const tones = hockey.TAILS[v]?.length ? hockey.TAILS[v]! : [ICE.puck];
+  return (
+    <>
+      <Sky top={hockey.MOODS.orbit!.ice} low={hockey.MOODS.orbit!.low} />
+      {range(22).map((i) => { const k = i / 21; const x = 12 + k * 74; return <Circle key={i} cx={x} cy={70 - Math.sin(k * 2.2) * 42 + (i % 2 ? 2 : -2)} r={2 + k * 9} fill={tones[(21 - i) % tones.length]} opacity={0.15 + k * 0.6} />; })}
+      <Ellipse cx={94} cy={37} rx={15} ry={11} fill={ICE.puck} /><Ellipse cx={94} cy={33.5} rx={15} ry={11} fill={ICE.puck} stroke={LIGHT} strokeWidth={1.6} />
+    </>
+  );
+};
+const goalLight: Draw = (v) => {
+  const tones = hockey.FLASHES[v]?.length ? hockey.FLASHES[v]! : [hockey.PAINT.red!];
+  const edge: [number, number][] = [...range(7).map((i) => [34 - i * 3.9, 20 + i * 9.6] as [number, number]), ...range(8).map((i) => [18 + i * 12, 82] as [number, number]), ...range(7).map((i) => [86 + i * 3.9, 20 + i * 9.6] as [number, number]), ...range(5).map((i) => [43 + i * 8.6, 15] as [number, number])];
+  return (
+    <>
+      <Sky top={hockey.MOODS.orbit!.top} low={hockey.MOODS.orbit!.low} /><Path d="M36 16H84L110 82H10Z" fill={hockey.MOODS.orbit!.ice} stroke={hockey.MOODS.orbit!.rail} strokeWidth={3} />
+      {edge.map(([x, y], i) => <G key={i}><Circle cx={x} cy={y} r={6} fill={tones[i % tones.length]} opacity={0.3} /><Circle cx={x} cy={y} r={2.8} fill={tones[i % tones.length]} /></G>)}
+      <Path d="M48 17H72L68 40H52Z" fill={tones[0]} opacity={0.4} /><Ellipse cx={60} cy={50} rx={9} ry={5.5} fill={ICE.puck} stroke={LIGHT} strokeWidth={1.2} />
+    </>
+  );
 };
 
 // ---- Head ball ------------------------------------------------------------------------------------------------------------------
@@ -150,6 +187,30 @@ const lantern: Draw = (v) => {
 const puff: Draw = (v) => { const [a, b] = hideseek.PUFFS[v] ?? hideseek.PUFFS.white!; return <><Sky top="#2C62B8" low="#58C6A4" /><Shadow y={80} w={34} /><Path d="M48 78L42 44H78L72 78Z" fill="#E2744B" /><Path d="M39 38H81V46H39Z" fill="#F08F63" />{[[30, 60, 15], [90, 58, 16], [44, 70, 13], [76, 72, 14], [60, 30, 15], [36, 38, 11], [86, 36, 12]].map(([x, y, r], i) => <Circle key={i} cx={x} cy={y} r={r} fill={i % 2 ? b : a} opacity={0.92} />)}</>; };
 const wave: Draw = (v) => { const c = hideseek.WAVES[v] ?? hideseek.WAVES.sun!; return <><Sky top="#17306A" low="#2A5FA8" />{[46, 34, 22].map((r, i) => <Ellipse key={r} cx={60} cy={56} rx={r} ry={r * 0.52} fill="none" stroke={c} strokeWidth={6 - i} opacity={0.5 + i * 0.25} />)}<Path d="M66 12L42 54H57L52 80L80 38H64Z" fill={c} stroke={LIGHT} strokeWidth={2.4} strokeLinejoin="round" /></>; };
 const schoolNight: Draw = (v) => { const s = hideseek.SKIES[v] ?? hideseek.SKIES.noon!; return <><Rect width={120} height={90} fill="#141B26" /><Rect x={14} y={8} width={92} height={62} rx={3} fill={s.sky} />{range(14).map((i) => <Circle key={i} cx={18 + ((i * 37) % 84)} cy={12 + ((i * 17) % 30)} r={0.7 + (i % 3) * 0.3} fill={LIGHT} opacity={0.85} />)}<Circle cx={78} cy={26} r={15} fill={s.light} opacity={0.22} /><Circle cx={78} cy={26} r={9} fill={s.light} /><Path d="M14 58L24 44L32 56L42 40L54 58L66 46L78 60L90 48L106 60V70H14Z" fill="#070D15" /><Path d="M12 6H108V10H12ZM12 68H108V73H12ZM12 6H16V72H12ZM104 6H108V72H104ZM58 8H62V70H58ZM14 28H106V31H14Z" fill="#8A95A0" /><Path d="M30 90L52 73H100L84 90Z" fill={s.light} opacity={0.2} /></>; };
+const torchLight: Draw = (v) => { const c = hideseek.LAMPS[v] ?? hideseek.LAMPS.white!; return <><Sky top="#0B1324" low="#16233C" h={90} /><Path d="M34 62L112 4V86Z" fill={c} opacity={0.28} /><Path d="M34 62L112 20V74Z" fill={c} opacity={0.4} /><Ellipse cx={106} cy={46} rx={9} ry={27} fill={c} opacity={0.75} /><G transform="translate(28 66) rotate(-24)"><Rect x={-22} y={-7} width={30} height={14} rx={4} fill="#3A4766" /><Path d="M8 -7L18 -11V11L8 7Z" fill="#5C6C94" /><Rect x={17} y={-11} width={4} height={22} rx={2} fill={c} /><Rect x={-10} y={-9} width={8} height={4} rx={2} fill="#FF6A5A" /></G></>; };
+const radarRings: Draw = (v) => { const c = hideseek.RADARS[v] ?? hideseek.RADARS.red!; return <><Sky top="#101B36" low="#1D2F57" h={90} />{[40, 28, 16].map((r, i) => <Ellipse key={r} cx={60} cy={62} rx={r * 1.25} ry={r * 0.5} fill="none" stroke={c} strokeWidth={3.4} opacity={0.4 + i * 0.25} />)}<Path d="M54 4H66L72 62H48Z" fill={c} opacity={0.3} /><Circle cx={60} cy={30} r={6.5} fill={c} /><Path d="M50 60C50 46 53 39 60 39S70 46 70 60Z" fill={c} /><Path d="M20 76L30 64L40 76L30 72ZM80 76L90 64L100 76L90 72Z" fill={c} opacity={0.85} /></>; };
+const stampMark: Draw = (v) => { const [a, b] = hideseek.STAMPS[v] ?? hideseek.STAMPS.star!; const d = (r: number) => `M${(hideseek.MARKS[v] ?? hideseek.MARKS.star!).map(([x, y]) => `${(60 + x * r).toFixed(1)} ${(44 - y * r).toFixed(1)}`).join('L')}Z`; return <><Sky top="#3A2468" low="#7A4BA8" h={90} />{range(10).map((i) => <Path key={i} d={`M${60 + Math.sin(i * 0.628) * 36} ${44 - Math.cos(i * 0.628) * 36}L${60 + Math.sin(i * 0.628) * 43} ${44 - Math.cos(i * 0.628) * 43}`} stroke={b} strokeWidth={3} strokeLinecap="round" opacity={0.8} />)}<Path d={d(30)} fill={b} stroke={b} strokeWidth={5} strokeLinejoin="round" /><Path d={d(25)} fill={a} /></>; };
+const podTrail: Draw = (v) => { const [hot, cool] = starship.TRAILS[v] ?? starship.TRAILS.fire!; return <><Sky top="#070B1C" low="#141B3C" h={90} />{[[16, 14], [98, 20], [84, 70], [30, 74], [108, 52]].map(([x, y]) => <Circle key={x} cx={x} cy={y} r={1.2} fill="#C9D8FF" />)}<Path d="M62 34Q20 44 8 78Q40 66 70 50Z" fill={cool} opacity={0.55} /><Path d="M64 37Q34 46 22 68Q46 58 68 47Z" fill={hot} /><G transform="translate(78 34) rotate(-28)"><Ellipse cx={0} cy={0} rx={22} ry={13} fill="#E7ECF5" /><Ellipse cx={0} cy={5} rx={20} ry={7} fill="#A9B4CC" opacity={0.7} /><Circle cx={7} cy={-2} r={6.5} fill="#1B3E6E" stroke="#8FA0BE" strokeWidth={2} /><Path d="M-12 -10L-22 -20L-18 -4ZM-12 10L-22 20L-18 4Z" fill="#FF6A4A" /></G></>; };
+const holoPerson: Draw = (v) => { const c = starship.HOLOS[v] ?? '#3D8BFF'; return <><Sky top="#0B1226" low="#172346" h={90} /><Ellipse cx={60} cy={80} rx={26} ry={6} fill={c} opacity={0.35} /><Path d="M40 80L48 30H72L80 80Z" fill={c} opacity={0.12} /><G fill={c} opacity={0.85}><Circle cx={60} cy={22} r={10} /><Path d="M44 40Q60 30 76 40L72 62H67V76H53V62H48Z" /></G>{[16, 26, 36, 46, 56, 66].map((y) => <Path key={y} d={`M40 ${y}H80`} stroke="#0B1226" strokeWidth={1.6} opacity={0.5} />)}</>; };
+const SIGNS: Readonly<Record<string, string>> = { hand: 'M-9 12Q-16 4 -14 0Q-11 -2 -8 3V-12Q-6 -15 -4 -12V-2V-16Q-2 -19 0 -16V-2V-14Q2 -17 4 -14V-1V-10Q6 -13 8 -10V6Q7 14 0 15Q-5 15 -9 12Z', bolt: 'M4 -17L-11 3H-2L-5 17L11 -4H2Z', skull: 'M0 -15C10 -15 14 -8 14 -2C14 4 10 6 9 8V14H-9V8C-10 6 -14 4 -14 -2C-14 -8 -10 -15 0 -15Z', crown: 'M-14 12L-16 -8L-7 0L0 -14L7 0L16 -8L14 12Z' };
+const voteStamp: Draw = (v) => { const c = starship.STAMPS[v]?.tone ?? '#FF5A66'; return <><Sky top="#131B33" low="#22305A" h={90} /><Rect x={14} y={22} width={92} height={46} rx={12} fill="#2C3C6B" /><Circle cx={36} cy={45} r={13} fill="#6C7FB8" /><Path d="M25 51Q36 40 47 51" stroke="#2C3C6B" strokeWidth={3} fill="none" /><G transform="translate(78 45) rotate(-9)"><Circle cx={0} cy={0} r={23} fill="none" stroke={c} strokeWidth={3} /><Path d={SIGNS[v] ?? SIGNS.hand!} fill={c} />{v === 'skull' ? <><Circle cx={-5} cy={-3} r={3.4} fill="#2C3C6B" /><Circle cx={5} cy={-3} r={3.4} fill="#2C3C6B" /></> : null}</G></>; };
+const tableHolo: Draw = (v) => { const t = starship.TABLES[v] ?? starship.TABLES.plain!; const [a, b] = t.tones; const ring = [0, 1, 2, 3, 4, 5, 6, 7]; return <><Sky top="#0C1326" low="#1B2745" h={90} /><Path d="M44 74L26 26H94L76 74Z" fill={a} opacity={0.12} /><Ellipse cx={60} cy={76} rx={42} ry={10} fill="#39466B" /><Ellipse cx={60} cy={73} rx={42} ry={10} fill="#55658F" /><Ellipse cx={60} cy={73} rx={17} ry={4} fill={a} opacity={0.8} />
+  {v === 'flower' ? ring.map((i) => <Ellipse key={i} cx={60} cy={26} rx={5} ry={12} fill={i % 2 ? a : b} opacity={0.85} transform={`rotate(${i * 45} 60 40)`} />) : null}
+  {v === 'galaxy' ? ring.map((i) => <Path key={i} d="M60 40Q72 30 84 42" stroke={i % 2 ? a : b} strokeWidth={4} strokeLinecap="round" fill="none" transform={`rotate(${i * 45} 60 40)`} />) : null}
+  {v === 'sun' ? ring.map((i) => <Path key={i} d="M56 20L60 8L64 20Z" fill={b} transform={`rotate(${i * 45} 60 40)`} />) : null}
+  {v === 'radar' ? <>{[24, 16, 8].map((r) => <Circle key={r} cx={60} cy={40} r={r} fill="none" stroke={a} strokeWidth={2} />)}<Path d="M60 40L60 16A24 24 0 0 1 81 28Z" fill={a} opacity={0.5} /><Circle cx={70} cy={48} r={3} fill={a} /></> : <Circle cx={60} cy={40} r={v === 'sun' ? 14 : 8} fill={a} />}</>; };
+
+// ---- Dodgeball ------------------------------------------------------------------------------------------------------------------
+const dodgeBall: Draw = (v) => {
+  const [a, b, kind] = dodgeball.BALLS[v] ?? dodgeball.BALLS.classic!;
+  const lines = kind === 4 ? [-24, -14, 0, 14, 24].map((x) => <Path key={x} d={`M0 -33Q${x * 1.9} 0 0 33`} stroke={b} strokeWidth={4.5} strokeLinecap="round" fill="none" />)
+    : kind === 5 ? [-17, 0, 17].map((y) => <Path key={y} d={`M-34 ${y}Q0 ${y + 9} 34 ${y}`} stroke={b} strokeWidth={8} fill="none" />)
+      : kind === 6 ? [0, 60, 120].map((r) => <Path key={r} d="M0 -24V24M-6 -20L0 -14L6 -20M-6 20L0 14L6 20" stroke={b} strokeWidth={3.4} strokeLinecap="round" fill="none" transform={`rotate(${r})`} />)
+        : [[-20, 7], [-7, 4], [6, 8], [20, 5]].map(([y, w]) => <Path key={y} d={`M-34 ${y}Q-10 ${y! + 7} 8 ${y! + 1}T34 ${y}`} stroke={b} strokeWidth={w} fill="none" opacity={0.75} />);
+  return <><Shadow y={84} w={28} /><G transform="translate(60 44)"><Circle r={34} fill={a} /><Clipped d="M-34 0A34 34 0 1 1 34 0A34 34 0 1 1 -34 0Z">{lines}{kind === 7 ? <Ellipse cx={12} cy={11} rx={8} ry={5} fill={b} /> : null}</Clipped><Gloss x={-34} y={-34} w={68} h={68} r={34} /></G></>;
+};
+const catchLight: Draw = (v) => { const [a, b] = dodgeball.GLOVES[v] ?? dodgeball.GLOVES.sun!; return <><Sky top="#1B1030" low="#3A1E4E" h={90} /><Circle cx={60} cy={44} r={38} fill={a} opacity={0.2} /><Circle cx={60} cy={44} r={29} fill="none" stroke={a} strokeWidth={5} /><Circle cx={60} cy={44} r={21} fill={b} opacity={0.3} />{[0, 45, 90, 135, 180, 225, 270, 315].map((r) => <Path key={r} d="M58 6L60 -1L62 6L60 11Z" fill={b} transform={`rotate(${r} 60 44)`} />)}<Circle cx={60} cy={44} r={14} fill="#FF4A1C" /><Path d="M47 40Q60 48 73 40" stroke="#FFF1D6" strokeWidth={3} fill="none" /></>; };
+const shirtNumber: Draw = (v) => { const c = dodgeball.NUMBERS[v] ?? '#FFFFFF'; return <><Shadow y={84} w={28} /><Path d="M42 12L22 22L14 42L29 47L32 38V80H88V38L91 47L106 42L98 22L78 12Q60 24 42 12Z" fill={dodgeball.TEAMS[0]} /><Path d="M42 12Q60 26 78 12L74 11Q60 20 46 11Z" fill={c} /><Path d="M32 73H88V78H32Z" fill={c} /><Path d="M50 33H71L59 65H50L60 41H50Z" fill={c} /></>; };
 
 // ---- Vampire village ------------------------------------------------------------------------------------------------------------
 const moon: Draw = (v) => {
@@ -235,11 +296,13 @@ const okeyTheme = (a: okey.OkeyTheme, tile: okey.TileLook) => (
 
 const T0 = okey.TILE_LOOKS.ivory!;
 export const ARENA_DRAWS: Readonly<Record<string, Draw>> = {
-  hockey_table: rink, hockey_color: (v) => mallet('classic', hockey.PAINT[v] ?? hockey.PAINT.red!), hockey_mallet: (v) => mallet(v, hockey.PAINT.red!),
+  hockey_table: rink, hockey_color: (v) => mallet('classic', hockey.PAINT[v] ?? hockey.PAINT.red!), hockey_mallet: (v) => mallet(v, hockey.PAINT.red!), hockey_puck: puckTop, hockey_tail: puckTail, hockey_flash: goalLight,
   headball_head: headgear, headball_shirt: shirt, headball_stadium: stadium, headball_goal: goalmouth, headball_trace: trace,
   hoops_court: court, hoops_ball: (v) => { const [a, b] = hoops.SKINS[v] ?? hoops.SKINS.classic!; return <><Shadow y={82} w={26} />{hoops.BALL_GLOW[v] ? <Circle cx={60} cy={44} r={41} fill={b} opacity={0.22} /> : null}{ball(a, b, 60, 45, 34)}</>; }, hoops_net: (v) => hoop(hoops.NETS[v] ?? hoops.NETS.white!, hoops.METAL_NETS.includes(v)),
   golf_time: (v) => course(golf.TIMES[v] ?? golf.TIMES.day!, golf.BOARDS.wood!, <Circle cx={44} cy={78} r={4} fill={LIGHT} />), golf_wall: (v) => course(golf.TIMES.day!, golf.BOARDS[v] ?? golf.BOARDS.wood!, <Circle cx={44} cy={78} r={4} fill={LIGHT} />), golf_ball: golfBall,
-  hideseek_puff: puff, hideseek_wave: wave, hideseek_sky: schoolNight,
+  dodgeball_ball: dodgeBall, dodgeball_glove: catchLight, dodgeball_number: shirtNumber,
+  starship_trail: podTrail, starship_holo: holoPerson, starship_stamp: voteStamp, starship_table: tableHolo,
+  hideseek_puff: puff, hideseek_wave: wave, hideseek_sky: schoolNight, hideseek_lamp: torchLight, hideseek_radar: radarRings, hideseek_stamp: stampMark,
   korebe_band: band, korebe_lantern: lantern, vampire_moon: moon,
   racing_wheels: (v) => <G transform="translate(60 45)"><Circle r={41} fill="#14161C" /><Circle r={30} fill={lin(racing.WHEELS[v] ?? [0.4, 0.42, 0.46])} />{range(5).map((i) => <Path key={i} d="M-5 -6L-9 -29A30 30 0 0 1 9 -29L5 -6Z" fill="#14161C" opacity={0.88} transform={`rotate(${i * 72 + 36})`} />)}<Circle r={30} fill="none" stroke={LIGHT} strokeWidth={1.6} opacity={0.6} /><Circle r={7} fill={lin(racing.WHEELS[v] ?? [0.4, 0.42, 0.46])} stroke="#14161C" strokeWidth={2} /><Path d="M-24 -18A30 30 0 0 1 -4 -29" stroke={LIGHT} strokeWidth={3.4} strokeLinecap="round" fill="none" opacity={0.7} /></G>,
   racing_livery: livery, racing_neon: (v) => <><Sky top="#0A0E1C" low="#1C2236" />{car('#2A3040', null, null, racing.NEONS[v] ? lin(racing.NEONS[v]!) : null)}</>,

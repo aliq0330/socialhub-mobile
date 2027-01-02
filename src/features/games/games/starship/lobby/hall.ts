@@ -4,7 +4,7 @@ import type { LobbyHall, LobbyRoom } from '../../../kit/lobby/types';
 import type { GameOptions } from '../../../kit/options';
 import { loadRoom, readyLamp } from '../../../kit/lobby/room';
 import { packed } from '../../../kit/stage/assets';
-import { WALLS, SHIP } from '../engine/ship';
+import { worldAt } from '../engine/places';
 import { starshipKit } from '../kit';
 import { LAMPS, PODS as POD_PAINT, SCREENS, SEAT_COLORS, SPACES, pick } from '../skins';
 import { createPod, createSpace } from '../view/space';
@@ -19,10 +19,11 @@ async function buildHall(quality: { reflections: boolean; detail: number }, opti
   const group = new THREE.Group();
 
   /* ---- the ship everybody is about to board, in light above the table: the walls of its real plan */
-  const K = 1.5 / SHIP.w;
+  const plan = worldAt(0);
+  const K = 1.5 / plan.w;
   const line: number[] = [];
-  for (const w of WALLS) {
-    const q = [[w.x0, w.z0], [w.x1, w.z0], [w.x1, w.z1], [w.x0, w.z1]].map(([x, z]) => [(x! - SHIP.w / 2) * K, (z! - SHIP.h / 2) * K] as const);
+  for (const w of plan.walls) {
+    const q = [[w.x0, w.z0], [w.x1, w.z0], [w.x1, w.z1], [w.x0, w.z1]].map(([x, z]) => [(x! - plan.w / 2) * K, (z! - plan.h / 2) * K] as const);
     for (let i = 0; i < 4; i += 1) { const [a, b] = [q[i]!, q[(i + 1) % 4]!]; line.push(a[0], 0, a[1], b[0], 0, b[1], a[0], 0.075, a[1], b[0], 0.075, b[1], a[0], 0, a[1], a[0], 0.075, a[1]); }
   }
   const print = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(line, 3)), new THREE.LineBasicMaterial({ color: '#59D8FF', transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));

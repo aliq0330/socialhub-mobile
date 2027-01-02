@@ -36,6 +36,8 @@ export interface Player {
   /** Close to the camera: the whole figure. */
   whole(on: boolean): void;
   fade(on: number): void;
+  /** Colour of number and stripes of the shirt. */
+  ink(tone: string): void;
 }
 
 /** The kit of the teams: garments of the avatar's own wardrobe, coloured below. Hair and face stay the player's. */
@@ -92,6 +94,7 @@ function kitCloth(old: THREE.MeshStandardMaterial, what: 'top' | 'bottom' | 'sho
         } else dye = mix( dye, uTrim * ( 0.5 + 0.5 * fold ), smoothstep( 0.06, 0.045, vRest.y ) );
         diffuseColor.rgb = dye;`);
   };
+  m.userData.trim = what === 'shoes' ? null : u.uTrim.value;
   m.customProgramCacheKey = () => 'avatar-dodgeball-kit';
   return m;
 }
@@ -153,6 +156,7 @@ export async function loadPlayers(quality: { detail: number }): Promise<Players>
       let thin: Figure | null = null;
       let hands: [THREE.Object3D, THREE.Object3D] | null = null;
       const extra: THREE.Material[] = [];
+      let inked = '#FFFFFF';
       jobs.push({ mine, run: async () => {
         const r = await createRigFor(inKit(config));
         if (closed) { r.dispose(); return; }
@@ -221,6 +225,7 @@ export async function loadPlayers(quality: { detail: number }): Promise<Players>
         caught() { closing = 0.5; },
         thrown(pass) { if (pass) passing = Math.max(passing, 0.42); else throwing = Math.max(throwing, 0.44); },
         whole(on) { thin?.show(!on); },
+        ink(tone) { if (tone !== inked && rig) { inked = tone; for (const m of extra) (m.userData.trim as THREE.Color | null | undefined)?.set(tone); } },
         fade(on) { if (rig) rig.root.visible = on > 0.02; },
         update(d, dt, time, loop) {
           if (!rig || !mixer) return;

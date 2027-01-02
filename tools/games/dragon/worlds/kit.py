@@ -315,7 +315,7 @@ def smooth_light(a, r=2, near_=1.4, alike=.22):
     return out / wsum
 
 
-def run(scene_name, surfaces, groups, lights, sky=(.03, .03, .04), sizes=None, only=None, shaped=(), moved=None, hidden=(), folder='dragon'):
+def run(scene_name, surfaces, groups, lights, sky=(.03, .03, .04), sizes=None, only=None, shaped=(), moved=None, hidden=(), folder='dragon', pad=3):
     """groups: {group: {part: Mesh}}; `shaped`: groups written with normals; `moved`: {part: offset taken away when written, or what brings its points home}; `hidden`: parts that cast nothing on the others."""
     args = sys.argv[1:]; work = Path(args[0]); mode = args[1]; work.mkdir(parents=True, exist_ok=True); out = ROOT / f'assets/games/{folder}{scene_name}'; out.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True); scene = bpy.context.scene; scene.render.engine = 'CYCLES'; scene.cycles.device = 'CPU'; scene.cycles.max_bounces = 4; scene.cycles.diffuse_bounces = 3; scene.render.threads_mode = 'FIXED'; scene.render.threads = 4
@@ -337,7 +337,7 @@ def run(scene_name, surfaces, groups, lights, sky=(.03, .03, .04), sizes=None, o
     P = [groups[mode][n].arrays() for n in mine]; S = [soup(v, f, k, s, g) for v, f, k, s, g in P]
     area = sum(float((np.linalg.norm(np.cross((v * s[:, None])[f[:, 1]] - (v * s[:, None])[f[:, 0]], (v * s[:, None])[f[:, 2]] - (v * s[:, None])[f[:, 0]]), axis=1) / 2).sum()) for v, f, s in S); texel = math.sqrt(SIZE * SIZE * 0.76 / area)
     while True:
-        atlas = xatlas.Atlas(); [atlas.add_mesh((v * s[:, None]).astype(F), f.astype(np.uint32)) for v, f, s in S]; c = xatlas.ChartOptions(); c.max_iterations = 1; o = xatlas.PackOptions(); o.resolution = SIZE; o.padding = 3; o.texels_per_unit = texel; o.bilinear = True; atlas.generate(c, o); print('picture', atlas.width, atlas.height, atlas.atlas_count, 'texels a metre', round(texel, 1), round(time.time() - T0), 's', flush=True)
+        atlas = xatlas.Atlas(); [atlas.add_mesh((v * s[:, None]).astype(F), f.astype(np.uint32)) for v, f, s in S]; c = xatlas.ChartOptions(); c.max_iterations = 1; o = xatlas.PackOptions(); o.resolution = SIZE; o.padding = pad; o.texels_per_unit = texel; o.bilinear = True; atlas.generate(c, o); print('picture', atlas.width, atlas.height, atlas.atlas_count, 'texels a metre', round(texel, 1), round(time.time() - T0), 's', flush=True)
         if atlas.atlas_count == 1 and max(atlas.width, atlas.height) <= SIZE: break
         texel *= 0.94
     final = []

@@ -29,6 +29,9 @@ export function botInput(s: State, seat: number, level: BotLevel, m: Memory, ran
   const danger = threat(s, seat, k, m, rand);
   if (danger) return danger;
 
+  // on ice one is where one will have slid to
+  const slip = s.map === 3 ? 0.42 : 0;
+  const [px, pz] = [p.x + p.vx * slip, p.z + p.vz * slip];
   // ---- a ball in the hands: back from the line if it is a fresh one, forward for the throw, then let go
   if (p.h >= 0) {
     const b = s.balls[p.h]!;
@@ -41,8 +44,8 @@ export function botInput(s: State, seat: number, level: BotLevel, m: Memory, ran
       m.gx = clamp(p.x + (rand() - 0.5) * 4, -4.6, 4.6);
       m.pass = rand() < k.pass ? 1 : 0;
     }
-    if (b.c) return stick(m.gx! * 0.3 - p.x * 0.3, h * (ATTACK + 0.6) - p.z, k.dash, 0);
-    const go = stick(m.gx! - p.x, h * m.depth! - p.z, k.dash, 0);
+    if (b.c) return stick(m.gx! * 0.3 - px * 0.3, h * (ATTACK + 0.6) - pz, k.dash, 0);
+    const go = stick(m.gx! - px, h * m.depth! - pz, k.dash, 0);
     if (p.wi > 0) return go;
     const calls = s.men.some((q, i) => i !== seat && q.team === p.team && standing(q) && q.call > 0 && q.h < 0);
     const alone = !s.men.some((q, i) => i !== seat && q.team === p.team && standing(q) && q.h < 0);
@@ -77,7 +80,7 @@ export function botInput(s: State, seat: number, level: BotLevel, m: Memory, ran
   m.fetch = goal;
   if (goal >= 0) {
     const b = s.balls[goal]!;
-    return stick(b.x + b.vx * 0.35 - p.x, b.z + b.vz * 0.35 - p.z, k.dash, 0);
+    return stick(b.x + b.vx * 0.35 - px, b.z + b.vz * 0.35 - pz, k.dash, 0);
   }
 
   // ---- nothing to do: keep moving, not too near to the line, each in a lane of their own
@@ -90,7 +93,7 @@ export function botInput(s: State, seat: number, level: BotLevel, m: Memory, ran
   }
   const friend = s.men.some((q, i) => i !== seat && q.team === p.team && standing(q) && q.h >= 0);
   const call = friend && p.call === 0 && rand() < 0.003 ? BTN.pass : 0;
-  return stick(m.gx - p.x, h * m.depth! - p.z, 0.72 * k.dash, call);
+  return stick(m.gx - px, h * m.depth! - pz, 0.72 * k.dash, call);
 }
 
 /** A ball that will hit me, once I have noticed it: step aside, jump, slide, or stand and catch. */

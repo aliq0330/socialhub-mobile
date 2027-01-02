@@ -3,8 +3,9 @@ import { test } from 'node:test';
 
 import { PartyLine, PartySolo } from '../../../kit/arena/party.ts';
 import type { ArenaSettings, BotLevel, Input } from '../../../kit/arena/types.ts';
+import { BALL_KINDS, GROUNDS, PLACE_IDS, VENTS, WAVE, blows, placeIn, ventAt, water, waveSoon } from '../engine/places.ts';
 import { ATTACK, BOARDS, COURT, LINE, half } from '../engine/court.ts';
-import { BTN, REACH, TIME, WINDOW, dodgeballSim as G, standing, target, type State } from '../engine/sim.ts';
+import { BTN, FLAG, REACH, SPEED, TIME, TRICK, WINDOW, dodgeballSim as G, standing, target, type State } from '../engine/sim.ts';
 
 const seeded = (seed: number) => { let r = seed; return () => { r = (r * 1103515245 + 12345) % 2147483648; return r / 2147483648; }; };
 const REST: Input = [0, 0, 0, 0, 0];
@@ -254,4 +255,188 @@ test('against the computer on the phone', () => {
   assert.ok(G.over(s));
   assert.equal(solo.shown().at.length, 8);
   assert.ok(REACH.catch > REACH.pick && WINDOW.easy! > WINDOW.hard!);
+});
+
+/** Seat 0 holds a ball with this trick and throws it straight ahead, as hard as it goes. */
+function trick(a: number, settings: ArenaSettings = {}, ahead: (s: State) => void = () => {}): State {
+  const s = start(settings);
+  s.men.forEach((q, i) => { if (i) Object.assign(q, { x: i % 4 < 2 ? 4.8 : -4.8, z: half(q.team) * 8 }); });
+  Object.assign(s.men[0]!, { x: 0, z: 4, h: 0 });
+  s.balls.forEach((b, i) => { if (i) Object.assign(b, { x: -5, z: i % 2 ? 8 : -8 }); });
+  Object.assign(s.balls[0]!, { s: 1, by: 0, c: 0, a });
+  ahead(s);
+  idle(s, TIME.charge, [0, 0, BTN.main, 0, 0]);
+  idle(s, TIME.wind + 1, [0, 0, 0, 0, -100]);
+  return s;
+}
+
+test('places: the room chooses, a surprise is the same for everybody, old rooms are in the hall', () => {
+  assert.equal(placeIn({}), 0);
+  PLACE_IDS.forEach((map, i) => { assert.equal(placeIn({ map }), i); assert.equal(G.view(G.create({ map }, 8, 1), 2).map, i); });
+  const all = new Set(Array.from({ length: 60 }, (_, i) => placeIn({ map: 'surprise', match: `m${i}` })));
+  assert.equal(all.size, PLACE_IDS.length);
+  assert.equal(GROUNDS.length, PLACE_IDS.length);
+});
+
+test('the beach: a wave comes, is announced, slows who stands in it and brings the balls back', () => {
+  assert.equal(water(0), 0);
+  assert.ok(waveSoon(WAVE.first - 10) && !waveSoon(WAVE.first - WAVE.warn - 10));
+  const top = Math.max(...Array.from({ length: WAVE.lasts }, (_, i) => water(WAVE.first + i)));
+  assert.ok(top > WAVE.reach * 0.98 && top <= WAVE.reach);
+  const s = start({ map: 'beach' });
+  s.k = WAVE.first + 30 - (WAVE.first + 30) % 1;
+  Object.assign(s.balls[0]!, { x: 4.6, z: 3, y: 0.15, vx: 0, vz: 0, s: 0 });
+  const [wet, dry] = [s.men[0]!, s.men[2]!];
+  Object.assign(wet, { x: 4.9, z: 8, vx: 0, vz: 0 }); Object.assign(dry, { x: -3, z: 8, vx: 0, vz: 0 });
+  for (let i = 0; i < 12; i += 1) G.step(s, s.men.map((_, n) => (n === 0 || n === 2 ? [0, -100, 0, 0, 0] : REST)));
+  assert.ok(8 - wet.z < (8 - dry.z) * 0.8, `${8 - wet.z} ${8 - dry.z}`);
+  idle(s, 50);
+  assert.ok(s.balls[0]!.x < 4.2, `back in the field: ${s.balls[0]!.x}`);
+});
+
+test('the roof: blowers take turns, lift a ball that flies over them and throw a jumper higher', () => {
+  for (let k = 0; k < VENTS.every; k += 1) { assert.equal(blows(k, 0), blows(k, 1)); assert.ok(!(blows(k, 0) && blows(k, 2)), 'never all at once'); }
+  const [x, z] = VENTS.at[0];
+  const k = Array.from({ length: VENTS.every }, (_, i) => i).find((i) => ventAt(i, x, z) === 0 && ventAt(i + 30, x, z) === 0)!;
+  const high = (map: string): number => {
+    const s = start({ map });
+    s.k = k;
+    Object.assign(s.men[0]!, { x, z });
+    let top = 0;
+    for (let i = 0; i < 24; i += 1) { idle(s, 1, [0, 0, BTN.jump, 0, 0]); top = Math.max(top, s.men[0]!.y); }
+    return top;
+  };
+  assert.ok(high('roof') > high('gym') * 1.5);
+  const s = start({ map: 'roof' });
+  s.k = k;
+  s.men.forEach((p) => { p.x = -p.x; });
+  Object.assign(s.balls[0]!, { x, z, y: 1, vx: 0, vy: 0, vz: 0, s: 0 });
+  idle(s, 12);
+  assert.ok(s.balls[0]!.y > 1.5, String(s.balls[0]!.y));
+});
+
+test('the ice: slow to start and slow to stop, but faster than anywhere', () => {
+  const run = (map: string): [number, number, number] => {
+    const s = start({ map });
+    Object.assign(s.men[0]!, { x: -5, z: 6 });
+    idle(s, 5, [100, 0, 0, 0, 0]);
+    const first = s.men[0]!.vx;
+    idle(s, 45, [100, 0, 0, 0, 0]);
+    const top = s.men[0]!.vx;
+    idle(s, 8);
+    return [first, top, s.men[0]!.vx];
+  };
+  const [hall, ice] = [run('gym'), run('ice')];
+  assert.ok(ice[0] < hall[0] * 0.6 && ice[1] > hall[1] * 1.1 && ice[2] > 1.5 && hall[2] < 0.5, `${hall} ${ice}`);
+  assert.ok(ice[1] > SPEED.run);
+});
+
+test('balls with a trick: one a round when the room wants them, never the same one twice in a row', () => {
+  const none = start();
+  assert.ok(none.balls.every((b) => b.a === 0));
+  const s = start({ special: 'on' });
+  const seen: number[] = [];
+  for (let r = 0; r < 40; r += 1) {
+    const list = s.balls.map((b) => b.a).filter((a) => a > 0);
+    assert.equal(list.length, 1);
+    seen.push(list[0]!);
+    Object.assign(s, { ph: 'point', t: 1, wins: [0, 0], round: 1 });
+    idle(s);
+  }
+  assert.ok(seen.every((a, i) => i === 0 || a !== seen[i - 1]));
+  assert.equal(new Set(seen).size, BALL_KINDS.length - 1);
+});
+
+test('the boomerang comes back to its thrower', () => {
+  const s = trick(TRICK.boomerang);
+  idle(s, 120);
+  assert.equal(s.men[0]!.h, 0);
+  assert.ok(said(s, 'got') || s.men[0]!.h === 0);
+});
+
+test('the twin flies as two, and only one of them stays', () => {
+  const s = trick(TRICK.twin);
+  assert.equal(s.balls.length, 6);
+  const [a, b] = [s.balls[0]!, s.balls[5]!];
+  assert.ok(a.s === 2 && b.s === 2 && a.vx * b.vx < 0, `${a.vx} ${b.vx}`);
+  idle(s, 120);
+  assert.equal(s.balls.length, 5);
+});
+
+test('the twin can be caught, and the ball that is left over is nobody\'s', () => {
+  const s = trick(TRICK.twin);
+  Object.assign(s.men[1]!, { x: s.balls[5]!.x + s.balls[5]!.vx * 0.3, z: s.balls[5]!.z + s.balls[5]!.vz * 0.3, cc: 20 });
+  s.men[3]!.x = -4.8;
+  idle(s, 12);
+  assert.equal(s.men[1]!.catches, 1);
+  assert.equal(s.men[1]!.h, -1);
+  assert.equal(standing(s.men[0]!), false);
+  assert.ok(s.balls.length === 5);
+});
+
+test('the heavy ball is slow, and shakes whoever stands beside the one it hits', () => {
+  const plain = trick(0);
+  const s = trick(TRICK.heavy, {}, (q) => { Object.assign(q.men[1]!, { x: 0, z: -3 }); Object.assign(q.men[3]!, { x: 1, z: -3.2 }); });
+  const fast = (q: State): number => Math.hypot(q.balls[0]!.vx, q.balls[0]!.vz);
+  assert.ok(fast(s) < fast(plain) * 0.85);
+  idle(s, 20);
+  assert.equal(standing(s.men[1]!), false);
+  assert.ok(said(s, 'tumble'));
+  assert.equal(s.men[3]!.m, 3);
+});
+
+test('the bouncer is still dangerous after the boards, twice and no more', () => {
+  const s = trick(TRICK.bouncer);
+  let springs = 0;
+  for (let i = 0; i < 90 && s.balls[0]!.s === 2; i += 1) { idle(s); if (s.ev.some((e) => e[0] === s.k && e[1] === 'spring')) springs += 1; }
+  assert.equal(springs, TRICK.touches);
+  assert.equal(s.balls[0]!.s, 0);
+});
+
+test('the last one of a team gets a second wind, once', () => {
+  const s = start({ special: 'on', size: 2 });
+  s.men[2]!.m = 5;
+  idle(s, 1);
+  assert.ok(said(s, 'breath'));
+  assert.ok(G.view(s, 1).men[0]!.f & FLAG.breath);
+  idle(s, TIME.breath + 2);
+  assert.equal(s.men[0]!.br, 0);
+});
+
+test('every place with every trick: computers play whole matches, and no side is favoured', () => {
+  for (const map of PLACE_IDS) {
+    const wins = [0, 0];
+    let long = 0;
+    for (let g = 0; g < 16; g += 1) {
+      const rand = seeded(g * 104729 + 7);
+      const s = G.create({ map, special: 'on', wins: 2, size: 2 + (g % 3) }, 4 + (g % 3) * 2, g + 50);
+      const memory = s.men.map(() => ({}));
+      while (!G.over(s)) {
+        G.step(s, s.men.map((_, i) => G.bot(s, i, 'medium', memory[i]!, rand)));
+        for (const b of s.balls) assert.ok(Number.isFinite(b.x + b.y + b.z) && Math.abs(b.x) <= BOARDS.x && Math.abs(b.z) <= BOARDS.z && b.y < 9, `${map} ${b.y}`);
+        for (const [i, b] of s.balls.entries()) if (b.s === 1) assert.equal(s.men[b.by]!.h, i);
+        for (const p of s.men) if (standing(p)) assert.ok(p.z * half(p.team) >= LINE - 1e-9 && Math.abs(p.x) <= COURT.x);
+        assert.ok(s.k < 30 * 60 * 14);
+      }
+      long += s.k / 30;
+      const r = G.result(s);
+      if (r.side!.length) wins[s.men[r.side![0]!]!.team]! += 1;
+    }
+    assert.ok(Math.min(...wins) >= 3, `${map} ${wins}`);
+    assert.ok(long / 16 > 45 && long / 16 < 330, `${map} ${long / 16}`);
+  }
+});
+
+test('on a slow line every place looks the same ahead: body and balls stand where the server has them', () => {
+  for (const map of PLACE_IDS) {
+    const s = start({ map });
+    s.k = WAVE.first + 20;
+    Object.assign(s.men[0]!, { x: 4, z: 5 });
+    Object.assign(s.balls[0]!, { s: 0, x: 4.4, y: 0.6, z: 2, vx: 1, vy: 1, vz: 1, c: 0 });
+    const v = JSON.parse(JSON.stringify(G.view(s, 0))) as ReturnType<typeof G.view>;
+    for (let i = 0; i < 12; i += 1) { G.predict(v, [60, -40, 0, 0, 0]); idle(s, 1, [60, -40, 0, 0, 0]); }
+    const real = G.view(s, 0);
+    assert.ok(Math.abs(v.own!.x - real.own!.x) < 1e-6 && Math.abs(v.own!.z - real.own!.z) < 1e-6, map);
+    assert.ok(Math.abs(v.balls[0]!.x - real.balls[0]!.x) < 1e-6, map);
+  }
 });

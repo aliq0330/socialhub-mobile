@@ -165,11 +165,13 @@ export default {
     hockey: {
       name: 'Air Hockey',
       tagline: 'Duel néon sur table',
-      description: 'Un duel en temps réel sur une table 3D. Déplace ta raquette, envoie le palet dans le but adverse et attrape les pouvoirs du milieu.',
+      description: 'Un duel en temps réel sur une table en 3D : dans une salle au néon, sur un lac gelé, en orbite ou au fond de la mer. Faites glisser votre poussoir, envoyez le palet dans le but adverse et attrapez les pouvoirs qui apparaissent au milieu.',
       rule1: 'La raquette suit ton doigt ; plus tu vas vite, plus le palet file. La ligne centrale est infranchissable.',
       rule2: 'Le premier au nombre de buts convenu gagne. À la fin du temps, qui mène gagne ; à égalité, le but suivant décide.',
       rule3: 'Touche une bulle avec le palet : raquette géante, deuxième palet, bouclier ou tir fusée vont au dernier qui l’a frappé.',
       rule4: 'Un palet resté plus de sept secondes dans un camp passe de l’autre côté.',
+      rule5: 'Chaque lieu a son caractère : sur le lac, le palet glisse loin et ralentit là où la glace est rayée ; en orbite, la planète du milieu l’attire ; au fond de la mer, deux méduses le renvoient.',
+      rule6: 'Choisissez votre poussoir avant le match : équilibré, lourd, léger ou large. Trois arrêts de suite sans encaisser font de votre prochain tir un tir éclair.',
     },
     checkers: {
       name: 'Dames',
@@ -267,11 +269,12 @@ export default {
     giantball: {
       name: 'Ballon Géant',
       tagline: 'Quatre contre quatre, un ballon gros comme une maison',
-      description: 'Un match quatre contre quatre dans une rue néon. Le ballon fait dix mètres de haut : lance ton grappin, tire le ballon, balance-toi aux maisons et frappe de toutes tes forces.',
+      description: 'Quatre contre quatre avec un ballon géant : dans une rue, sur une place d’hiver, dans un port ou sur la lune. Accrochez-vous aux murs et volez, tirez le ballon et envoyez-le dans le but.',
       rule1: 'L’équipe qui met le ballon dans l’autre but marque. À la fin du temps, qui mène gagne ; à égalité, but en or et ballon en feu.',
       rule2: 'Ton grappin s’accroche aux maisons et au ballon : balance-toi, ou tire le ballon vers toi. À deux, il file très vite.',
       rule3: 'Fonce dans le ballon pour tirer. Plus tu vas vite, plus le tir est fort ; un rival percuté tombe.',
       rule4: 'Personne n’est jamais éliminé. Si le ballon te roule dessus, tu te relèves en deux secondes. Une sphère de feu enflamme tes tirs un moment.',
+      rule5: 'Il y a quatre arènes : dans la neige le ballon grossit en roulant, dans le port une grue le saisit et le porte au centre, sur la lune tout le monde saute loin. Choisissez votre grappin avant le début ; quand trois coéquipiers tirent le ballon ensemble, c’est une traction géante.',
     },
     dragon: {
       name: 'Passages de Légende',
@@ -285,20 +288,22 @@ export default {
     starship: {
       name: 'Traître à Bord',
       tagline: 'L’un de vous est un traître',
-      description: 'Un vaisseau spatial, huit personnes et un traître secret. Finis tes tâches, signale les gelés, parle à la réunion et vote pour la bonne personne.',
+      description: 'Cinq à huit personnes dans un vaisseau spatial, une station polaire ou un sous-marin. L’équipage fait des tâches, un traître caché gèle ceux qui sont seuls. Parlez à la réunion et trouvez le traître.',
       rule1: 'L’équipage gagne en finissant toutes les tâches ou en expulsant tous les traîtres.',
       rule2: 'Le traître gèle qui est seul avec lui, passe par les conduits et sabote le vaisseau.',
       rule3: 'Qui trouve un joueur gelé le signale, et le bouton d’alarme réunit tout le monde. Là, on parle et on vote.',
       rule4: 'Les gelés deviennent des hologrammes : ils ne parlent pas, mais finissent leurs tâches et aident l’équipe.',
+      rule5: 'Il y a trois lieux : dans la cour enneigée de la station, tu as froid et tu laisses des traces ; dans le sous-marin, les passages sont inondés l’un après l’autre. L’équipage a mécanique, soins et guet ; le traître a une fausse alerte, un faux cri et une coupure.',
     },
     hideseek: {
       name: 'Trouve le Faux',
       tagline: 'Deviens un objet, cache-toi, reste discret',
-      description: 'Cache-cache quatre contre quatre dans une vieille école, la nuit. Une équipe devient bureaux, casiers et squelettes ; l’autre cherche les faux à la lampe.',
+      description: 'Cache-cache à quatre contre quatre dans un bâtiment vide, la nuit. Une équipe se change en pupitres, momies ou oursons ; l\'autre cherche les faux avec des lampes.',
       rule1: 'Les cachés deviennent l’objet voisin et peuvent marcher sous cette forme. La première fois, c’est immédiat, puis après 3, 6, 9 secondes.',
       rule2: 'Quand un chercheur touche un faux, la personne apparaît et court. Qui est pris est éliminé et regarde son équipe.',
       rule3: 'La contre-attaque étourdit un chercheur proche : tout de suite, puis après 10, 20, 30 secondes. Une fois par minute, le radar montre l’autre équipe en rouge, même derrière les murs.',
       rule4: 'S’il reste un caché à la fin du temps, les cachés gagnent. Si tous sont pris, les chercheurs gagnent.',
+      rule5: 'Il y a trois lieux : la Vieille école, le Musée de nuit et le Magasin de jouets. Avant la recherche, chacun choisit une ruse : Copie, Pierre ou Leurre pour se cacher ; Poudre, Cloche ou Caméra pour chercher.',
     },
     korebe: {
       name: 'Colin-maillard',
@@ -312,11 +317,12 @@ export default {
     dodgeball: {
       name: 'Balle aux Prisonniers',
       tagline: 'Esquive, attrape, lance',
-      description: 'Quatre contre quatre dans une grande salle de sport. Prends un ballon, touche un rival, attrape ce qui arrive ou glisse dessous.',
+      description: 'Balle aux prisonniers à quatre contre quatre dans un gymnase, sur une plage, sur un toit ou sur une patinoire. Prenez le ballon, touchez votre rival, attrapez celui qui arrive ou glissez dessous.',
       rule1: 'Chaque équipe attend dans son camp. Au sifflet, tous courent vers les ballons du milieu.',
       rule2: 'Qui est touché sort. Attrape le ballon à temps : tu restes, et le lanceur sort.',
       rule3: 'Saute, glisse ou fais un pas de côté. Tu peux aussi passer le ballon à un coéquipier.',
       rule4: 'Une manche finit quand toute une équipe est sortie. La première à deux manches gagne.',
+      rule5: 'Il y a quatre terrains : sur la plage une vague emporte les ballons, sur le toit des souffleries vous soulèvent, sur la glace tout le monde glisse. Certains ballons du milieu sont spéciaux : boomerang, jumeau, lourd et ressort.',
     },
     bowling: {
       name: 'Bowling',

@@ -4,11 +4,13 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
-import { Button, Icon, Text } from '@/shared/components';
+import { Avatar, Button, Icon, Text, type IconName } from '@/shared/components';
 
-import { ROOM_IDS } from '../engine/ship';
-import { SAY, TALK, talkWord, type Said, type Talk } from '../engine/sim';
-import { SEAT_COLORS } from '../skins';
+import { Pop } from '../../../kit/Pop';
+
+import { worldAt } from '../engine/places';
+import { COLD_STEP, SAY, TALK, talkWord, type Said, type Talk } from '../engine/sim';
+import { SEAT_COLORS, STAMPS, pick } from '../skins';
 
 import type { MEETING, StarshipHud } from './hud';
 
@@ -17,7 +19,9 @@ const createStyles = (t: Theme) => ({
   head: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
   grid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6 },
   who: { flexBasis: '47%' as const, flexGrow: 1, minHeight: 44, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 10, borderWidth: 2, backgroundColor: t.colors.surfaceRaised },
-  dot: { width: 20, height: 20, borderRadius: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
+  dot: { width: 36, height: 36, borderRadius: 18, alignItems: 'center' as const, justifyContent: 'center' as const },
+  lost: { position: 'absolute' as const, left: 0, top: 0, right: 0, bottom: 0, borderRadius: 18, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.68) },
+  nurse: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7, paddingHorizontal: 11, paddingVertical: 6, borderRadius: 10, backgroundColor: withAlpha(t.colors.info, 0.22) },
   small: { width: 11, height: 11, borderRadius: 6 },
   said: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 7, alignSelf: 'flex-start' as const, maxWidth: '100%' as const, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 12, borderBottomLeftRadius: 3, backgroundColor: t.colors.surfaceRaised },
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6 },
@@ -26,16 +30,18 @@ const createStyles = (t: Theme) => ({
 });
 
 /** What each sentence needs besides who says it. */
-const NEEDS: Readonly<Record<Talk, readonly ('seat' | 'room')[]>> = { suspect: ['seat'], trust: ['seat'], was: ['room'], saw: ['seat', 'room'], together: ['seat'], unsure: [], skip: [], traitorSeen: ['seat'] };
-const ORDER: readonly Talk[] = ['suspect', 'traitorSeen', 'saw', 'was', 'together', 'trust', 'unsure', 'skip'];
+const NEEDS: Readonly<Record<Talk, readonly ('seat' | 'room')[]>> = { suspect: ['seat'], trust: ['seat'], was: ['room'], saw: ['seat', 'room'], together: ['seat'], unsure: [], skip: [], traitorSeen: ['seat'], cold: [] };
+const ORDER: readonly Talk[] = ['cold', 'suspect', 'traitorSeen', 'saw', 'was', 'together', 'trust', 'unsure', 'skip'];
 
-export function useSentence() {
+export function useSentence(map: number) {
   const t = useT();
+  const { ids } = worldAt(map);
   return (s: Said, name: (n: number) => string, me: number): string => {
     const kind = TALK[s[2]] ?? 'unsure';
+    if (kind === 'cold') return t('arcade.starship.said.cold', { n: s[4] * COLD_STEP });
     const need = NEEDS[kind];
     const you = need.includes('seat') && s[3] === me;
-    return t(you ? `arcade.starship.saidYou.${kind as 'suspect'}` : `arcade.starship.said.${kind}`, { name: need.includes('seat') ? name(s[3]) : '', room: need.includes('room') ? t(`arcade.starship.in.${ROOM_IDS[s[4]] ?? 'hall'}`) : '' });
+    return t(you ? `arcade.starship.saidYou.${kind as 'suspect'}` : `arcade.starship.said.${kind}`, { name: need.includes('seat') ? name(s[3]) : '', room: need.includes('room') ? t(`arcade.starship.in.${ids[s[4]] ?? 'hall'}`) : '' });
   };
 }
 
@@ -54,11 +60,13 @@ function Seconds({ left }: { left: number }) {
 }
 
 /** Around the table: who called and why, what everybody says, and the vote. Those who were caught watch and stay silent. */
-export function Meeting({ g, name, bottom, big, onSay, onChat }: { g: Pick<StarshipHud, (typeof MEETING)[number]>; name(n: number): string; bottom: number; big: boolean; onSay(word: number): void; onChat?: () => void }) {
+export function Meeting({ g, name, people, stamp, motion, bottom, big, onSay, onChat }: { /** Whose face stands at a seat; null = the computer's. */ people: readonly ({ id: string; avatarUrl?: string | null } | null)[]; /** The mark a vote leaves (store). */ stamp: unknown; motion: boolean; g: Pick<StarshipHud, (typeof MEETING)[number]>; name(n: number): string; bottom: number; big: boolean; onSay(word: number): void; onChat?: () => void }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
-  const sentence = useSentence();
+  const sentence = useSentence(g.map);
+  const { ids } = worldAt(g.map);
+  const mark = pick(STAMPS, stamp);
   const [talk, setTalk] = useState<Talk | null>(null);
   const [seat, setSeat] = useState<number | null>(null);
   const [choice, setChoice] = useState<number | null>(null);
@@ -70,7 +78,7 @@ export function Meeting({ g, name, bottom, big, onSay, onChat }: { g: Pick<Stars
   const open = alive && voting && g.vote === -2;
   const counted = g.ph === 'count' && g.votes !== null;
   const say = (kind: Talk, who = 0, room = 0) => { onSay(talkWord(kind, who, room)); setTalk(null); setSeat(null); };
-  const start = (kind: Talk) => { if (NEEDS[kind].length === 0) say(kind); else { setTalk(kind); setSeat(null); } };
+  const start = (kind: Talk) => { if (kind === 'cold') say(kind, 0, Math.min(15, Math.round((g.meet?.ago ?? 0) / COLD_STEP))); else if (NEEDS[kind].length === 0) say(kind); else { setTalk(kind); setSeat(null); } };
   const wantsSeat = talk !== null && NEEDS[talk].includes('seat') && seat === null;
   const wantsRoom = talk !== null && !wantsSeat && NEEDS[talk].includes('room');
   const touch = (i: number) => {
@@ -79,7 +87,7 @@ export function Meeting({ g, name, bottom, big, onSay, onChat }: { g: Pick<Stars
   };
   const m = g.meet;
   const why = !m ? '' : m.found >= 0
-    ? m.by === g.me ? t('arcade.starship.foundYou', { name: name(m.found), room: m.room >= 0 ? t(`arcade.starship.in.${ROOM_IDS[m.room]!}`) : '' }) : t(m.found === g.me ? 'arcade.starship.foundMe' : 'arcade.starship.foundLine', { by: name(m.by), name: name(m.found), room: m.room >= 0 ? t(`arcade.starship.in.${ROOM_IDS[m.room]!}`) : '' })
+    ? m.by === g.me ? t('arcade.starship.foundYou', { name: name(m.found), room: m.room >= 0 ? t(`arcade.starship.in.${ids[m.room]!}`) : '' }) : t(m.found === g.me ? 'arcade.starship.foundMe' : 'arcade.starship.foundLine', { by: name(m.by), name: name(m.found), room: m.room >= 0 ? t(`arcade.starship.in.${ids[m.room]!}`) : '' })
     : m.by === g.me ? t('arcade.starship.alarmYou') : t('arcade.starship.alarmLine', { by: name(m.by) });
   const out = g.leaves;
   const top = counted ? (out >= 0 ? (out === g.me ? t('arcade.starship.leavesYou') : t('arcade.starship.leaves', { name: name(out) })) : t('arcade.starship.nobody')) : t(voting ? 'arcade.starship.voting' : 'arcade.starship.talking');
@@ -95,21 +103,30 @@ export function Meeting({ g, name, bottom, big, onSay, onChat }: { g: Pick<Stars
         {counted ? null : <Seconds key={g.ph} left={g.t} />}
       </View>
 
+      {m && m.ago >= 0 && !counted ? <View style={styles.nurse}><Icon name="medkit" size={17} color={colors.info} /><Text variant="captionStrong" style={{ flex: 1 }}>{t('arcade.starship.iceAge', { n: m.ago })}</Text></View> : null}
+
       <View style={styles.grid}>
         {g.outs.map((o, i) => {
           const on = o === 0;
           const pick = (wantsSeat && on && i !== g.me) || (open && on);
-          const mark = choice === i && open;
+          const chosen = choice === i && open;
+          const seen = !counted && on && i !== g.me ? g.saw?.[i] ?? null : null;
+          const where = seen ? t('arcade.starship.lastSeen', { room: t(`arcade.starship.place.${ids[seen[1]]!}`), n: seen[0] }) : null;
+          const who = people[i] ?? null;
           const voted = (g.voted & (1 << i)) !== 0;
           const mate = g.mates.includes(i) || (g.role === 1 && i === g.me);
           const by = counted ? g.votes!.flatMap((v, j) => (v === i ? [j] : [])) : [];
           return (
-            <Pressable key={i} disabled={!pick} accessibilityRole="button" accessibilityState={{ disabled: !pick, selected: mark }} accessibilityLabel={`${name(i)}${on ? '' : `, ${t(o === 1 ? 'arcade.starship.frozen' : 'arcade.starship.gone')}`}${voted && !counted ? `, ${t('arcade.starship.voted')}` : ''}${counted ? `, ${t('arcade.starship.votes', { count: by.length })}` : ''}`} onPress={() => touch(i)}
-              style={({ pressed }) => [styles.who, { opacity: on ? 1 : 0.5, borderColor: mark ? colors.danger : counted && out === i ? colors.warning : pick ? withAlpha(SEAT_COLORS[i % 8]!, 0.8) : 'transparent', backgroundColor: mark ? withAlpha(colors.danger, 0.3) : pressed ? colors.surface : colors.surfaceRaised }]}>
-              <View style={[styles.dot, { backgroundColor: SEAT_COLORS[i % 8] }]}>{on ? null : <Icon name={o === 1 ? 'snow' : 'rocket'} size={12} color={colors.background} />}</View>
+            <Pressable key={i} disabled={!pick} accessibilityRole="button" accessibilityState={{ disabled: !pick, selected: chosen }} accessibilityLabel={`${name(i)}${on ? '' : `, ${t(o === 1 ? 'arcade.starship.frozen' : 'arcade.starship.gone')}`}${where ? `, ${where}` : ''}${voted && !counted ? `, ${t('arcade.starship.voted')}` : ''}${counted ? `, ${t('arcade.starship.votes', { count: by.length })}` : ''}`} onPress={() => touch(i)}
+              style={({ pressed }) => [styles.who, { opacity: on ? 1 : 0.5, borderColor: chosen ? colors.danger : counted && out === i ? colors.warning : pick ? withAlpha(SEAT_COLORS[i % 8]!, 0.8) : 'transparent', backgroundColor: chosen ? withAlpha(colors.danger, 0.3) : pressed ? colors.surface : colors.surfaceRaised }]}>
+              <View style={[styles.dot, { backgroundColor: SEAT_COLORS[i % 8] }]}>
+                {who ? <Avatar name={name(i)} userId={who.id} uri={who.avatarUrl ?? null} size={30} snug /> : <Text variant="bodyStrong" style={{ color: colors.background, fontSize: 15, lineHeight: 19 }}>{name(i).slice(0, 1)}</Text>}
+                {on ? null : <View style={styles.lost}><Icon name={o === 1 ? 'snow' : 'rocket'} size={18} color={colors.text} /></View>}
+              </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text variant="bodyStrong" numberOfLines={1} style={[{ fontSize: big ? 16 : 14, lineHeight: 18 }]}>{name(i)}</Text>
-                {by.length > 0 ? <View style={[styles.row, { gap: 3, marginTop: 1 }]}>{by.map((j) => <View key={j} style={[styles.small, { backgroundColor: SEAT_COLORS[j % 8] }]} />)}</View> : null}
+                {by.length > 0 ? <View style={[styles.row, { gap: 2, marginTop: 1 }]}>{by.map((j, k) => <Pop key={j} delay={200 + k * 260} still={!motion}><Icon name={mark.icon as IconName} size={17} color={mark.tone ?? SEAT_COLORS[j % 8]!} /></Pop>)}</View>
+                  : where ? <Text variant="caption" tone="secondary" numberOfLines={1} style={{ fontSize: big ? 13 : 11.5, lineHeight: 15 }}>{where}</Text> : null}
               </View>
               {mate ? <Icon name="snow" size={15} color={colors.danger} /> : null}
               {voted && !counted ? <Icon name="checkmark-circle" size={18} color={colors.success} /> : null}
@@ -143,11 +160,11 @@ export function Meeting({ g, name, bottom, big, onSay, onChat }: { g: Pick<Stars
               <Text variant="captionStrong" style={{ flex: 1, color: colors.primaryInk }}>{t(wantsSeat ? 'arcade.starship.askWho' : 'arcade.starship.askWhere')}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.starship.back')} onPress={() => { setTalk(null); setSeat(null); }} style={styles.chip}><Text variant="captionStrong">{t('arcade.starship.back')}</Text></Pressable>
             </View>
-            {wantsRoom ? <View style={styles.chips}>{ROOM_IDS.map((r, i) => <Pressable key={r} accessibilityRole="button" onPress={() => say(talk, seat ?? 0, i)} style={({ pressed }) => [styles.chip, pressed && { backgroundColor: colors.primary }]}><Text variant="captionStrong">{t(`arcade.starship.place.${r}`)}</Text></Pressable>)}</View> : null}
+            {wantsRoom ? <View style={styles.chips}>{ids.map((r, i) => <Pressable key={r} accessibilityRole="button" onPress={() => say(talk, seat ?? 0, i)} style={({ pressed }) => [styles.chip, pressed && { backgroundColor: colors.primary }]}><Text variant="captionStrong">{t(`arcade.starship.place.${r}`)}</Text></Pressable>)}</View> : null}
           </View>
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 6 }}>
-            {ORDER.map((k) => <Pressable key={k} accessibilityRole="button" onPress={() => start(k)} style={({ pressed }) => [styles.chip, pressed && { backgroundColor: withAlpha(colors.primary, 0.4) }]}><Text variant="captionStrong">{t(`arcade.starship.talk.${k}`)}</Text></Pressable>)}
+            {ORDER.filter((k) => k !== 'cold' || (m?.ago ?? -1) >= 0).map((k) => <Pressable key={k} accessibilityRole="button" onPress={() => start(k)} style={({ pressed }) => [styles.chip, pressed && { backgroundColor: withAlpha(colors.primary, 0.4) }]}><Text variant="captionStrong">{t(`arcade.starship.talk.${k}`)}</Text></Pressable>)}
           </ScrollView>
         )
       ) : null}

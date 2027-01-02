@@ -37,10 +37,12 @@ import type { GameViewProps } from '../types';
 
 import { BTN } from './engine/body';
 import { SEATS, giantballSim } from './engine/sim';
+import { HOOK_IDS, PLACE_IDS, placeIn } from './engine/places';
 import { giantballKit } from './kit';
 import { giantballKeys } from './keys';
-import { BALLS, BOOMS, GLIDERS, ROPES, SKIES, TEAMS, TEAM_INK, pick } from './skins';
+import { BALLS, BOOMS, CLAWS, GLIDERS, ROPES, SKIES, TEAMS, TEAM_INK, pick } from './skins';
 import { clockText, digest, type GiantballHud } from './view/hud';
+import { HookPick } from './view/HookPick';
 import { buildGiantball, type Moment } from './view/scene';
 import { useControls } from './view/useControls';
 
@@ -117,7 +119,7 @@ function useCrew(ids: readonly (string | null)[], seats: number): AvatarCreatorC
 const QUIET = ['ph', 'gold', 'score', 'team'] as const;
 const coarse = quiet<GiantballHud>(QUIET);
 
-export function GiantballView({ snapshot, session, me, playing, act, onLeave, connection, fitting = false }: GameViewProps) {
+export function GiantballView({ snapshot: given, session, me, playing, act, onLeave, connection, fitting = false }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -132,6 +134,11 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
   // The match begins on its side; the picture is built once the phone has turned.
   const read = useOptionsRead('giantball');
   const turned = useTurned(!read ? null : options.hold === 'wide' && !fitting);
+  // the place of this match: what the room chose, or drawn from the number of the match (against the computer: from a number of our own)
+  const solo = useRef(`solo-${Date.now()}`);
+  const local = session.id === 'local';
+  const place = useMemo(() => (fitting ? 0 : placeIn({ ...given.room.settings, match: local ? solo.current : session.id })), [fitting, session.id]); // eslint-disable-line react-hooks/exhaustive-deps -- a match never changes its place
+  const snapshot = useMemo<RoomSnapshot>(() => (local ? { ...given, room: { ...given.room, settings: { ...given.room.settings, map: PLACE_IDS[place]! } } } : given), [given, local, place]);
   const { hud, frame, store } = useParty(giantballSim, { snapshot, session, playing, act }, '', digest, coarse);
   // what is tried on in the store is shown from near: wings open, the rope out, a goal every few seconds
   const trying = useTryingSlot('giantball');
@@ -139,7 +146,7 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
   const name = useCallback((n: number): string => { const p = session.players[n]; return p ? (p.id === me ? t('games.results.you') : personName(p)) : t(`arcade.giantball.${BOTS[n % 8]!}`); }, [session.players, me, t]);
   const g: Quiet<GiantballHud, typeof QUIET> | null = hud.game;
   const over = hud.result;
-  const controls = useControls(seat !== -1 && hud.status === 'play', options.follow !== 'free', options.turn === 'slow' ? 0.65 : options.turn === 'fast' ? 1.5 : 1);
+  const controls = useControls(seat !== -1 && hud.status === 'play', options.follow !== 'free', options.turn === 'slow' ? 0.65 : options.turn === 'fast' ? 1.5 : 1, HOOK_IDS.indexOf(options.hook as (typeof HOOK_IDS)[number]));
   const crew = useCrew(useMemo(() => Array.from({ length: SEATS }, (_, i) => session.players[i]?.id ?? null), [session.players]), SEATS);
 
   const coach = useCoach('giantball', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + 130);
@@ -178,6 +185,10 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
       else if (kind === 'orb') { audio.play('power', { volume: loud }); if (mine) { feel('good'); setCall({ k: `o${k}`, text: t('arcade.giantball.fire'), line: t('arcade.giantball.fireLine'), color: colors.warning, hold: 1500 }); } }
       else if (kind === 'go') { audio.play('whistle', { volume: 0.7 }); setCall({ k: `g${k}`, text: t('arcade.giantball.go'), color: colors.primary, hold: 700 }); }
       else if (kind === 'golden') { audio.play('horn'); setCall({ k: `n${k}`, text: t('arcade.arena.goldenTitle'), line: t('arcade.giantball.goldenLine'), color: colors.warning, hold: 2400 }); }
+      else if (kind === 'puff') audio.play('crash', { volume: 0.5 * Math.max(0.3, near(x, y, z, 75)), rate: 0.7 });
+      else if (kind === 'giant') { audio.play('power', { volume: Math.max(0.35, near(x, y, z, 75)), rate: 0.8 }); if (v.me === -1 || v.team[v.me] === n) { if (o?.rope === 2) feel('good'); setCall({ k: `p${k}`, text: t('arcade.giantball.giant'), color: TEAMS[n]!, hold: 1100 }); } }
+      else if (kind === 'crane') { audio.play('tick', { volume: 0.9, rate: 0.7 }); audio.play('horn', { volume: 0.25, rate: 0.8 }); setCall({ k: `c${k}`, text: t('arcade.giantball.crane'), line: t('arcade.giantball.craneLine'), color: colors.warning, hold: 1900 }); }
+      else if (kind === 'grab') audio.play('bar', { volume: 0.7, rate: 0.6 });
       else if (kind === 'goal') {
         const good = v.me === -1 || v.team[v.me] === n;
         audio.play('boom'); audio.play(good ? 'roar' : 'cheer', { volume: good ? 1 : 0.45 }); audio.play('horn', { volume: 0.6 });
@@ -200,11 +211,11 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
     feel(good ? 'good' : 'hit');
   }, [ended]); // eslint-disable-line react-hooks/exhaustive-deps -- once at the end
 
-  const shape = [options.guide, options.trails, options.shake, options.ball ?? 'classic', options.rope ?? 'team', options.glider ?? 'team', options.sky ?? 'night', options.boom ?? 'team', motion, crew !== null, trying ?? ''].map(String).join('|');
+  const shape = [options.guide, options.trails, options.shake, options.ball ?? 'classic', options.rope ?? 'team', options.glider ?? 'team', options.sky ?? 'night', options.boom ?? 'team', options.claw ?? 'claw', place, motion, crew !== null, trying ?? ''].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number; ultra?: boolean }): Promise<StageScene> => {
-    const [guide, trails, shake, skin, rope, glider, sky, boom, , , tried] = shape.split('|');
+    const [guide, trails, shake, skin, rope, glider, sky, boom, claw, at, , , tried] = shape.split('|');
     return buildGiantball(renderer, quality, {
-      ball: pick(BALLS, skin), rope: pick(ROPES, rope), glider: pick(GLIDERS, glider), sky: pick(SKIES, sky), boom: pick(BOOMS, boom),
+      ball: pick(BALLS, skin), rope: pick(ROPES, rope), glider: pick(GLIDERS, glider), sky: pick(SKIES, sky), boom: pick(BOOMS, boom), claw: pick(CLAWS, claw), place: Number(at),
       guide: guide === 'true', trails: trails === 'true', shake: shake === 'true', motion, crew: crew ?? [], mine: seat, show: tried ? (tried as 'ball') : null,
     }, controls.look, { frame: (dt, input) => now.current.frame(dt, input), input: () => now.current.read(), moment: (m) => now.current.moment(m) });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the avatars are fixed once they are known (`shape`)
@@ -225,6 +236,8 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
   const top = wide ? (fitting ? Math.max(insets.top, 6) : 8) : insets.top + 6;
   const press = (bit: number) => (down: boolean) => controls.press(bit, down);
   const plays = own && !over && !ended && !trying;
+  /** Before the whistle one chooses a hook: the keys and the names come with the kick-off. */
+  const choosing = (ph === 'intro' || ph === 'count') && own && !trying;
   const title = won === -1 ? t('games.results.draw') : seat === -1 ? t(won === 0 ? 'arcade.giantball.redWon' : 'arcade.giantball.blueWon') : t(team === won ? 'games.results.youWon' : 'arcade.giantball.lost');
   const hint = (g: GiantballHud): string | null => !options.hints || !plays || g.ph !== 'play' ? null : g.pow > 0 ? t('arcade.giantball.hintFire', { count: g.pow }) : g.near ? t('arcade.giantball.hintShoot') : g.way === 2 ? t('arcade.giantball.hintSwing') : g.way === 1 ? t('arcade.giantball.hintAir') : g.way === 3 ? t('arcade.giantball.hintPull') : t('arcade.giantball.hint');
   const speedLines = useAnimatedStyle(() => ({ opacity: rush.value }));
@@ -246,10 +259,10 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
       </View>
       <Animated.View style={[styles.fill, speedLines]} pointerEvents="none"><Svg width="100%" height="100%" viewBox="-100 -100 200 200" preserveAspectRatio="none"><Path d={RUSH} fill={withAlpha(colors.text, 0.3)} /></Svg></Animated.View>
       {plays ? <GestureDetector gesture={gaze}><View style={styles.fill} collapsable={false} accessibilityLabel={t('arcade.giantball.lookName')} /></GestureDetector> : null}
-      {options.names && g && !trying ? <NameTags tags={tags} places={names.places} w={win.width} h={win.height} /> : null}
+      {options.names && g && !trying && !choosing ? <NameTags tags={tags} places={names.places} w={win.width} h={win.height} /> : null}
       {plays ? <Finder ball={ball} w={win.width} h={win.height} top={top + 78} /> : null}
 
-      {plays ? (
+      {plays && !choosing ? (
         <View style={styles.fill} pointerEvents="box-none">
           <StickSpot desk={desk} fixed={options.stick === 'fixed'} label={t('arcade.giantball.walk')} onChange={controls.stick} />
           {buttons}
@@ -281,11 +294,16 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
       <Beat store={store} of={(h) => (h.ph === 'play' && !h.gold && h.left <= 10 ? h.left : 0)} tell={() => audio.play('tick', { volume: 0.5, rate: 1.3 })} />
 
       {ph === 'intro' && own && !trying ? (
-        <View style={[styles.over, wide ? { bottom: bottom + 12 } : { top: '52%' }]} pointerEvents="none">
+        <View style={[styles.over, wide ? { top: top + 62 } : { top: '30%' }]} pointerEvents="none">
           <View style={[styles.sign, { borderColor: TEAMS[team] }]}>
             <Text variant="heading" style={{ color: TEAM_INK[team] }}>{t(team === 0 ? 'arcade.giantball.youRed' : 'arcade.giantball.youBlue')}</Text>
             <Text variant="caption" style={styles.center}>{g.team.flatMap((x, i) => (x === team && i !== seat ? [name(i)] : [])).join(' · ')}</Text>
           </View>
+        </View>
+      ) : null}
+      {choosing ? (
+        <View style={[styles.over, { bottom: bottom + (wide ? 4 : 60) }]} pointerEvents="box-none">
+          <HookPick chosen={String(options.hook ?? 'long')} width={Math.min(win.width - side * 2, wide ? 620 : 460)} tint={TEAM_INK[team]!} onPick={(id) => { feel('tap'); audio.play('grapple', { volume: 0.5 }); kit.set({ hook: id }); }} />
         </View>
       ) : null}
       {call && !ended ? (

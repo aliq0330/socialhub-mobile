@@ -62,5 +62,5 @@ async function take({ game, slot, id }) {
   } finally { await context.close(); }
 }
 const queue = [...list];
-await Promise.all(Array.from({ length: 4 }, async () => { for (let x = queue.shift(); x; x = queue.shift()) await take(x); }));
+await Promise.all(Array.from({ length: Number(process.env.PAGES ?? 4) }, async () => { for (let x = queue.shift(); x; x = queue.shift()) await take(x); }));
 await browser.close();

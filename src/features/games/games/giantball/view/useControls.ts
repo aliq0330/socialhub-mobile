@@ -7,7 +7,10 @@ import { BTN } from '../engine/body';
 import { createLook, type Look } from './look';
 
 /** Stick, buttons and the look. A very short tap still counts for a few steps, so that no jump is lost between two pictures. */
-export function useControls(on: boolean, follow: boolean, speed: number) {
+export function useControls(on: boolean, follow: boolean, speed: number, hook: number) {
+  // which hook one wants travels with the buttons; the match listens to it before a kick-off only
+  const wanted = useRef(hook);
+  wanted.current = hook;
   const followed = useRef(follow);
   followed.current = follow;
   const look = useRef<Look | null>(null);
@@ -36,7 +39,7 @@ export function useControls(on: boolean, follow: boolean, speed: number) {
     const now = Date.now();
     for (const [bit, until] of k.until) if (until > now) b |= bit; else k.until.delete(bit);
     const [mx, mz] = l.stick(x, y);
-    return [Math.round(mx * 100), Math.round(mz * 100), Math.round(l.yaw * 100), Math.round(l.pitch * 100), b];
+    return [Math.round(mx * 100), Math.round(mz * 100), Math.round(l.yaw * 100), Math.round(l.pitch * 100), b | (Math.max(0, wanted.current) << 4)];
   }, []);
   // with a keyboard: WASD walks, arrows or the mouse look, space jumps and glides, E or shift swings, Q pulls the ball, F or X shoots
   useEffect(() => {

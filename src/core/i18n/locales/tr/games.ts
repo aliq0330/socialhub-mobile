@@ -165,11 +165,13 @@ export default {
     hockey: {
       name: 'Hava Hokeyi',
       tagline: 'Neon masada düello',
-      description: 'Üç boyutlu masada, aynı anda ve gerçek zamanlı bir düello. Tokmağını parmağınla sür, diski rakibin kalesine gönder, ortada beliren güçleri kap.',
+      description: 'Üç boyutlu masada gerçek zamanlı bir düello: neon salonda, donmuş gölde, yörüngede ya da deniz dibinde. Tokmağını parmağınla sür, diski rakibin kalesine gönder, ortada beliren güçleri kap.',
       rule1: 'Tokmağın parmağını izler; ne kadar hızlı çekersen disk o kadar sert gider. Orta çizgiyi geçemezsin.',
       rule2: 'Belirlenen gole ilk ulaşan kazanır. Süre biterse önde olan, eşitlikte sıradaki golü atan alır.',
       rule3: 'Diski baloncuğa çarptır: dev tokmak, ikinci disk, kalkan ya da roket vuruş son vuranın olur.',
       rule4: 'Disk bir yarıda yedi saniyeden uzun kalırsa öbür tarafa geçer.',
+      rule5: 'Her mekânın bir huyu var: gölde disk uzun kayar ve çizilen yerlerde yavaşlar, yörüngede ortadaki gezegen diski kendine çeker, deniz dibinde iki denizanası diski geri iter.',
+      rule6: 'Maçtan önce tokmağını seç: dengeli, ağır, hafif ya da geniş. Gol yemeden art arda üç kurtarış yaparsan sıradaki vuruşun yıldırım olur.',
     },
     checkers: {
       name: 'Dama',
@@ -267,11 +269,12 @@ export default {
     giantball: {
       name: 'Dev Top',
       tagline: 'Dörde dört, ev kadar bir top',
-      description: 'Neon ışıklı bir sokakta dörde dört maç. Top on metre: kancanı at, topu çek, binalardan savrul ve bütün gücünle vur.',
+      description: 'Dev bir topla dörde dört maç: sokakta, kış meydanında, limanda ya da ayda. Kancanla duvarlara tutunup uç, topu çek ve kaleye yolla.',
       rule1: 'Topu rakip kaleye sokan takım gol atar. Süre bitince önde olan kazanır; eşitlikte altın gol oynanır ve top alev alır.',
       rule2: 'Kancan evlere de topa da takılır: evden savrulursun, topu kendine çekersin. İki kişi birlikte çekerse top çok hızlanır.',
       rule3: 'Topa doğru atılıp vur. Hızın ne kadar yüksekse şut o kadar sert olur; atıldığın rakip yere düşer.',
       rule4: 'Kimse elenmez. Top üstünden geçerse iki saniyede ayaktasın. Ateş kürelerini alan bir süre alevli vurur.',
+      rule5: 'Dört alan var: karda top yuvarlandıkça büyür, limanda vinç topu kapıp ortaya taşır, ayda herkes uzun uzun zıplar. Başlamadan kancanı seç; üç arkadaş topu birlikte çekerse dev çekiş olur.',
     },
     dragon: {
       name: 'Efsane Geçitler',
@@ -285,20 +288,22 @@ export default {
     starship: {
       name: 'Gemideki Hain',
       tagline: 'Aranızdan biri hain',
-      description: 'Bir uzay gemisi, sekiz kişi ve gizli bir hain. Görevleri bitir, donanları haber ver, toplantıda konuş ve doğru kişiye oy ver.',
+      description: 'Beş ila sekiz kişi bir uzay gemisinde, bir kutup istasyonunda ya da bir denizaltıda. Mürettebat görev yapar, gizli hain yalnız kalanları dondurur. Toplantıda konuşun ve haini bulun.',
       rule1: 'Mürettebat görevlerini bitirir ya da bütün hainleri bulup gemiden atarsa kazanır.',
       rule2: 'Hain, yanında yalnız kaldığı kişiyi dondurur, havalandırmadan geçer ve gemiyi bozar.',
       rule3: 'Donmuş birini bulan haber verir, alarm düğmesine basan herkesi masaya çağırır. Orada konuşulur ve oy verilir.',
       rule4: 'Donanlar hologram olur: konuşamazlar ama görevlerini bitirip takımlarına yardım ederler.',
+      rule5: 'Üç mekân var: avlusu karlı istasyonda üşür ve ayak izi bırakırsın, denizaltıda geçitler sırayla su alır. Mürettebatta bir tamirci, bir hemşire ve bir gözcü bulunur; hainin de sahte alarmı, taklit çığlığı ve kesintisi vardır.',
     },
     hideseek: {
       name: 'Hangisi Sahte?',
       tagline: 'Eşyaya dönüş, saklan, yakalanma',
-      description: 'Gece vakti eski bir okulda dörde dört saklambaç. Bir takım sıra, dolap ya da iskelet maketi olur; öbür takım el fenerleriyle hangisinin sahte olduğunu arar.',
+      description: 'Gece vakti boş bir binada dörde dört saklambaç. Bir takım sıra, mumya ya da oyuncak ayı olur; öbür takım el fenerleriyle hangisinin sahte olduğunu arar.',
       rule1: 'Saklanan, yanındaki eşyaya dönüşür ve eşyayken de yürüyebilir. Dönüş ilk seferde hemen, sonra 3, 6, 9 saniye bekleyerek kullanılır.',
       rule2: 'Arayan bir sahteye dokununca o kişi ortaya çıkıp koşar. Yakalanan oyundan çıkar ve takım arkadaşlarını izler.',
       rule3: 'Karşı saldırı yakındaki arayanı sersemletir: ilk seferde hemen, sonra 10, 20, 30 saniye bekleyerek. Radar dakikada bir kez rakip takımı duvarın arkasında da kırmızı gösterir.',
       rule4: 'Süre bitince ayakta bir saklanan bile varsa saklananlar kazanır. Hepsi yakalanırsa arayanlar kazanır.',
+      rule5: 'Üç mekân var: Eski Okul, Gece Müzesi ve Oyuncakçı. Aramadan önce herkes bir numara seçer: saklanan Kopya, Taş Kesil ya da Yanılt, arayan Pudra, Zil ya da Kamera.',
     },
     korebe: {
       name: 'Körebe',
@@ -312,11 +317,12 @@ export default {
     dodgeball: {
       name: 'Yakan Top',
       tagline: 'Kaç, tut, vur',
-      description: 'Büyük bir spor salonunda dörde dört yakan top. Topu kap, rakibini vur, gelen topu yakala ya da altından kay.',
+      description: 'Spor salonunda, kumsalda, çatıda ya da buz pistinde dörde dört yakan top. Topu kap, rakibini vur, gelen topu yakala ya da altından kay.',
       rule1: 'Takımlar kendi yarısında bekler. Düdükle birlikte herkes ortadaki toplara koşar.',
       rule2: 'Topla vurulan oyundan çıkar. Gelen topu tam zamanında tutarsan sen kalırsın, atan çıkar.',
       rule3: 'Zıplayarak, kayarak ya da yana kaçarak kurtul. Topu takım arkadaşına pas da verebilirsin.',
       rule4: 'Bir takımın hepsi çıkınca raunt biter. İki raunt alan takım maçı kazanır.',
+      rule5: 'Dört saha var: kumsalda dalga topları sürükler, çatıda üfleyiciler seni havaya kaldırır, buzda herkes kayar. Ortadaki topların bazıları özeldir: bumerang, ikiz, ağır ve yaylı.',
     },
     bowling: {
       name: 'Bowling',

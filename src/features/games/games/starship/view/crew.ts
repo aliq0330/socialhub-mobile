@@ -23,7 +23,7 @@ interface Man {
   /** Materials of the figure with their own colours (skin, lips): the light of the place is laid over them. */ paint: Map<THREE.MeshStandardMaterial, THREE.Color>; ghost: THREE.Group; ice: THREE.Mesh; clip: string; still: boolean; tone: THREE.Color; age: number; rest: number; turn: Turner;
 }
 
-export interface CrewStyle { ice: string }
+export interface CrewStyle { ice: string; /** Colour of the holograms; null = the colour of the seat. */ holo?: string | null }
 
 /** Everybody on board: the players' own avatars; who has left is a hologram, who was caught stands in ice. */
 export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorConfig[], mine: number, quality: { detail: number }, style: CrewStyle) {
@@ -55,7 +55,7 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
 
   const men: Man[] = configs.map((config, i) => {
     const color = SEAT_COLORS[i % 8]!;
-    const mat = holo(color);
+    const mat = holo(style.holo ?? color);
     const ghost = new THREE.Group();
     for (const g of [body, head]) { const m = new THREE.Mesh(g, mat); m.renderOrder = 7; ghost.add(m); }
     const ice = new THREE.Mesh(crystal, iceMat);

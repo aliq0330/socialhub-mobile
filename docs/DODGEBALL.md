@@ -1,6 +1,6 @@
 # Yakan Top (Dodgeball)
 
-Two teams of four in a big colourful sports hall, up to eight people; empty places are played by the computer. Added 2026-12-24 at the owner's request.
+Two teams of four in a sports hall, on a beach, on a rooftop or on an ice rink, up to eight people; empty places are played by the computer. Added 2026-12-24 at the owner's request, four courts and special balls since 2027-01-02 (version 2).
 Game id `dodgeball`, on the arena server (`docs/ARENA.md`).
 
 ## Rules in short
@@ -13,13 +13,30 @@ Game id `dodgeball`, on the arena server (`docs/ARENA.md`).
 - A round ends when a team has nobody left, or with the time: more people standing win; if equal, up to 35 seconds of extra time with faster balls and a shorter court. First to two rounds wins the match; the winners dance, the others watch.
 - Room settings: people a team (2-4), sides (mixed, or people against the computer), rounds, time, balls, how easy catching is, whether a catch brings a team mate back, how good the computers are.
 
+## Four courts (`map`: surprise, gym, beach, roof, ice)
+The court, its lines and the rules are the same everywhere; each place changes one thing, and everybody feels it the same way. `surprise` draws one from the number of the match.
+
+| Court | What is different |
+| --- | --- |
+| **Spor Salonu** (gym) | nothing: the classic |
+| **Kumsal** (beach) | sand: one runs a little slower and slides shorter, balls roll out soon. Every 20 seconds a **wave** runs up the sea side of the court, pulls lying balls along and makes wet feet slow; the water draws back first and the match calls it out |
+| **Çatı** (roof) | four **blowers** in the floor, two and two by turns: whoever jumps on one that blows flies high over the balls, and a ball over it is carried up |
+| **Buz Pisti** (ice) | whoever keeps going gets faster than elsewhere, but everybody **glides**: starting, stopping and turning take longer, sliding goes far; whoever slides into a rival knocks them over for a moment. The boards throw balls back harder |
+
+## Special balls (`special`: on, off)
+Every round one of the balls in the middle has a trick, and looks it from afar (own colours, a rim of light while they lie there): the **boomerang** misses, turns and comes back to the thrower; the **twin** splits in two in flight;
+the **heavy** ball is slow, and shakes whoever stands near where it lands; the **spring** ball still counts after two bounces. With it goes the **last breath**: the last one standing of a team runs faster for seven seconds, once a round.
+All of it is free for everybody and decided by the server; the computer plays with it too.
+
 ## Where things are (`src/features/games/games/dodgeball/`)
 | Part | File |
 | --- | --- |
 | Rules, 30 steps a second, pure | `engine/sim.ts`; sizes of the court `engine/court.ts` |
+| The four courts: ground under the feet, the wave, the blowers | `engine/places.ts` |
 | Computer players | `engine/bot.ts` |
 | Booking the result | `engine/engine.ts` (`partyReferee`, `docs/GAME-REFEREE.md`) |
 | Scene, camera, what happens at a hit, catch, near miss | `view/scene.ts` |
+| The other three courts: sky, sea, nets, air, snow | `view/place.ts`; dots of the throw and marks on the ground `view/marks.ts` |
 | Hall with baked light | `view/hall.ts`; players `view/players.ts`; ball and tail `view/ball.ts`; rings, sparks, glow `view/effects.ts` |
 | Screen and controls | `DodgeballView.tsx`, `view/hud.ts`; the throwing button `kit/arena/AimButton.tsx` |
 | Colours and goods | `skins.ts`, `look.ts` |
@@ -38,6 +55,20 @@ The camera stands nearer and follows the player more. The computer catches more 
 - Roof trusses between the camera and the court are left out while the camera is above them (`hall.roof`).
 - "Reduce motion" of the phone: no shaking, flashes, tails or rings.
 - In a GLSL shader `long` is a reserved word; an exported build does not report shaders that fail (`checkShaderErrors` is off): look for `useProgram: program not valid` in the console.
+
+## The three courts outside
+`tools/games/dodgeball/places.py` builds them in Blender with the same kit as the islands of Efsane Geçitler (`tools/games/dragon/worlds/kit.py`) and bakes colour times light into one picture a part: the court (72 dots a
+metre), what stands near it, and what is far away. The two ends are meshes of their own: the game leaves out the one the camera stands in. Paint and lines are not in the picture, they come from the mask of the hall
+(`dodgeball/court.jpg`) in the colours of the own floor, in the light of the place.
+```bash
+python3 tools/games/dodgeball/places.py <work>/beach beach look 0 6.5 15.5 0 .6 -2 24   # a quick look from a point
+python3 tools/games/dodgeball/places.py <work>/beach beach court   # then near, far: the files in assets/games/dodgeballbeach
+```
+What moves is made by the graphics chip: sea, wave, gulls, clouds, stars, northern lights, air over the blowers, snow. Old phones draw the largest pieces only (`FEW` in `view/place.ts`; the pieces lie sorted by size,
+`worlds/order.py`), one curtain of light instead of three, no mirror in the ice.
+Each court has a pack of its own, so a phone loads only the one it plays on.
+
+**Feeling of a throw (2027-01-02):** the way of the ball is shown in dots while one aims (shorter when the room makes catching hard), a ball is pressed flat where it bounces, a hit holds everything for a blink, sliding leaves marks.
 
 ## Making the hall, movements and sounds
 ```bash

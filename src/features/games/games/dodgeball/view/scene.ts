@@ -12,15 +12,18 @@ import { Turner } from '../../../kit/stage/soft';
 import { createShadows, disposeScene, spotTexture } from '../../../kit/stage/studio';
 import { together } from '../../../kit/stage/together';
 import { BALL, half } from '../engine/court';
-import { FLAG, THROW, TIME, standing, target, type Ball, type Happened, type View } from '../engine/sim';
+import { PLACE_IDS } from '../engine/places';
+import { FLAG, THROW, TIME, flight, roll, standing, target, type Ball, type Happened, type View } from '../engine/sim';
 import { FLOORS, LIGHTS, TEAMS, pick, readLook } from '../skins';
 
 import { createBalls, createTrails } from './ball';
 import { createEffects } from './effects';
 import { loadHall } from './hall';
+import { createDots, createSkids } from './marks';
+import { FAR, loadPlace, type Place } from './place';
 import { loadPlayers, type Doing, type Loop, type Player } from './players';
 
-export interface DodgeballStyle { camera: string; timing: boolean; shake: boolean; flash: boolean; motion: boolean; ball: string; floor: string; light: string; mine: number; crew: readonly AvatarCreatorConfig[]; numbers: readonly number[]; team: readonly number[] }
+export interface DodgeballStyle { camera: string; timing: boolean; shake: boolean; flash: boolean; motion: boolean; ball: string; floor: string; light: string; /** Number of the place (`PLACE_IDS`). */ place: number; mine: number; crew: readonly AvatarCreatorConfig[]; numbers: readonly number[]; team: readonly number[] }
 export interface Moment { v: View; seat: number; running: boolean; fresh: Happened[] }
 export interface DodgeballScene extends StageScene {
   /** The end: the winning seats dance in the middle, the others watch. */
@@ -28,6 +31,10 @@ export interface DodgeballScene extends StageScene {
 }
 export interface Hooks { frame(dt: number, mine: Input): PartyScene<View> | null; input(): Input; moment(m: Moment): void; tags(at: number[]): void; looks(): readonly string[] }
 
+/** Balls on the court at most: six, and the second ones of twins. */
+const MOST = 8;
+/** The rim of a ball that lies there, by its trick. */
+const WAITS = ['#FFFFFF', '#39F0FF', '#C070FF', '#FFB030', '#A8FF3C'];
 const DANCES: readonly Loop[] = ['Dance1', 'Dance2', 'Dance3', 'Dance4']; // i18n-ignore: clip names
 
 export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }, style: DodgeballStyle, on: Hooks): Promise<DodgeballScene> {
@@ -39,23 +46,27 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
   const light = pick(LIGHTS, style.light);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0A0E1E');
-  const camera = new THREE.PerspectiveCamera(46, 1, 0.25, 60);
-  const [hall, players] = await Promise.all([loadHall(quality, pick(FLOORS, style.floor), light), loadPlayers(quality)]);
+  const camera = new THREE.PerspectiveCamera(46, 1, 0.25, style.place > 0 ? FAR : 60);
+  const id = PLACE_IDS[style.place] ?? 'gym';
+  const [hall, players] = await Promise.all([id === 'gym' ? loadHall(quality, pick(FLOORS, style.floor), light) : loadPlace(id, quality, pick(FLOORS, style.floor), light, style.motion), loadPlayers(quality)]);
+  const place = id === 'gym' ? null : (hall as Place);
   scene.add(hall.group);
   // Only the people and the balls are lit by lamps; the hall brings its own light.
-  const sky = new THREE.HemisphereLight(light.hall, '#8A7A92', 1.75);
-  const key = new THREE.DirectionalLight('#FFFFFF', 2.1);
-  key.position.set(-2.5, 7, 3.5 * (style.mine >= 0 && style.team[style.mine] === 1 ? -1 : 1));
-  const rims = [0, 1].map((i) => { const l = new THREE.DirectionalLight(i === 0 ? light.blue : light.red, 0.9); l.position.set(i === 0 ? -5 : 5, 2.5, half(i) * 6); return l; });
+  const own = place?.look;
+  const sky = new THREE.HemisphereLight(own?.sky ?? light.hall, own?.earth ?? '#8A7A92', own?.soft ?? 1.75);
+  const key = new THREE.DirectionalLight(own?.key ?? '#FFFFFF', own?.hard ?? 2.1);
+  if (id === 'beach') key.position.set(...own!.from);
+  else key.position.set(-2.5, 7, 3.5 * (style.mine >= 0 && style.team[style.mine] === 1 ? -1 : 1));
+  const rims = [0, 1].map((i) => { const l = new THREE.DirectionalLight(i === 0 ? light.blue : light.red, own?.rim ?? 0.9); l.position.set(i === 0 ? -5 : 5, 2.5, half(i) * 6); return l; });
   scene.add(sky, key, ...rims);
 
   const n = style.crew.length;
   const men: Player[] = style.crew.map((c, i) => { const p = players.make(i, c, style.team[i]!, style.numbers[i]!, i === style.mine); scene.add(p.root); return p; });
   const spot = spotTexture(64, 1.5);
-  const shadows = createShadows(n + 6, 0.6);
+  const shadows = createShadows(n + MOST, id === 'ice' ? 0.42 : 0.6);
   scene.add(shadows.mesh);
-  const balls = createBalls(6, style.ball, weak);
-  const trails = createTrails(6);
+  const balls = createBalls(MOST, style.ball, weak);
+  const trails = createTrails(MOST);
   scene.add(balls.mesh, trails.mesh);
   const fx = createEffects(scene, camera, spot, quality);
   const paper = createConfetti([TEAMS[0], TEAMS[1], '#FFD21F', '#FFFFFF', '#37E0A0']);
@@ -67,20 +78,11 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
   // the timing of a catch: a ring that closes around my feet, and is there when the ball is
   const closing = mark(flat(new THREE.RingGeometry(0.93, 1, 56)), '#FFFFFF');
   const reticle = mark(flat(new THREE.RingGeometry(0.5, 0.6, 4, 1)), '#FFFFFF');
-  const arrow = new THREE.Mesh(flat(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0)), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, power: { value: 0 }, reach: { value: 6 }, tone: { value: new THREE.Color() } },
-    vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform float t; uniform float power; uniform float reach; uniform vec3 tone; varying vec2 u;
-      void main() { float x = abs(u.x - 0.5) * 2.0; float s = fract(u.y * reach * 1.5 - t * 2.4 + x * 0.5); float chevron = smoothstep(0.35, 0.42, s) * smoothstep(0.8, 0.72, s);
-        float a = (chevron * 0.75 + 0.14) * smoothstep(1.0, 0.75, x) * smoothstep(0.0, 0.08, u.y) * smoothstep(1.0, 0.6, u.y);
-        gl_FragColor = vec4(mix(tone, vec3(1.0), 0.25 + power * 0.6), a * (0.45 + power * 0.5));
-        #include <colorspace_fragment>
-      }`,
-  }));
-  arrow.renderOrder = 3; arrow.position.y = 0.022; arrow.visible = false;
-  scene.add(arrow);
+  const dots = createDots(weak ? 12 : 18);
+  const skids = createSkids(weak ? 24 : 60, id);
+  scene.add(dots.mesh, skids.mesh);
   // the light a flying ball throws on the floor, and the halo of a ball that waits to be picked up
-  const pools = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(flat(new THREE.PlaneGeometry(2, 2)), new THREE.MeshBasicMaterial({ map: spot, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); m.renderOrder = 2; m.position.y = 0.018; m.visible = false; scene.add(m); return m; });
+  const pools = Array.from({ length: MOST }, () => { const m = new THREE.Mesh(flat(new THREE.PlaneGeometry(2, 2)), new THREE.MeshBasicMaterial({ map: spot, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); m.renderOrder = 2; m.position.y = 0.018; m.visible = false; scene.add(m); return m; });
   // calling for a ball: a bubble over the head
   const bubbles = men.map((_, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { tone: { value: new THREE.Color(TEAMS[style.team[i]!]) }, k: { value: 0 } },
@@ -100,7 +102,7 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
 
   /* ------------------------------------------------ play */
   const seen = men.map(() => ({ x: 0, z: 0, y: 0, vx: 0, vz: 0, known: false, cheer: 0, sad: 0 }));
-  const flying = Array.from({ length: 6 }, () => ({ at: new THREE.Vector3(0, -5, 0), turn: new THREE.Quaternion(), axis: new THREE.Vector3(1, 0, 0), known: false, last: new THREE.Vector3(), since: 0, n: -1, s: -1 }));
+  const flying = Array.from({ length: MOST }, () => ({ at: new THREE.Vector3(0, -5, 0), turn: new THREE.Quaternion(), axis: new THREE.Vector3(1, 0, 0), known: false, last: new THREE.Vector3(), since: 0, n: -1, s: -1, vy: 0, press: 0 }));
   const rest: number[] = men.map(() => 0);
   const turns = men.map(() => new Turner());
   let told = -1;
@@ -110,6 +112,7 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
   let jolt = 0;
   let punch = 0;
   let burst = 0;
+  let pause = 0;
   let cut = true;
   let round = 0;
   let winners: readonly number[] | null = null;
@@ -124,12 +127,12 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
   const tagAt: number[] = Array.from({ length: n * 3 }, () => 0);
   /** Whose balls look how: from the words the phones told each other. */
   const looks = new Map<string, ReturnType<typeof readLook>>();
-  const lookAt = (seat: number): { trail: readonly [string, string]; burst: readonly [string, string] } => {
+  const lookAt = (seat: number): { trail: readonly [string, string]; burst: readonly [string, string]; glove: readonly [string, string] | null; number: string } => {
     const word = on.looks()[seat] ?? '';
     let l = looks.get(word);
     if (!l) { l = readLook(word); looks.set(word, l); }
     const own = TEAMS[style.team[seat] === 1 ? 1 : 0]!;
-    return { trail: l.trail ?? [own, '#FFFFFF'], burst: l.burst ?? [own, '#FFFFFF'] };
+    return { trail: l.trail ?? [own, '#FFFFFF'], burst: l.burst ?? [own, '#FFFFFF'], glove: l.glove, number: l.number };
   };
   const big = (k: number, tone: string) => { if (!style.flash || !style.motion) return; burst = Math.max(burst, k); (flash.material.uniforms.tone!.value as THREE.Color).set(tone); };
 
@@ -159,9 +162,10 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
       jolt = Math.max(jolt, style.shake ? (about ? 1 : 0.55) : 0);
       punch = Math.max(punch, about ? 1 : 0.4);
       big(about ? 0.5 : 0.2, l.burst[0]);
+      pause = about ? 0.085 : 0.035;
     } else if (kind === 'catch' || kind === 'perfect') {
       const own = TEAMS[style.team[seat] === 1 ? 1 : 0]!;
-      const l: readonly [string, string] = [kind === 'perfect' ? '#FFD84A' : own, '#FFFFFF'];
+      const l: readonly [string, string] = lookAt(seat).glove ?? [kind === 'perfect' ? '#FFD84A' : own, '#FFFFFF'];
       men[seat]?.caught();
       hall.flare(style.team[seat]!, 1);
       hall.cheer(2.4);
@@ -186,8 +190,11 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
       if (mine) { punch = Math.max(punch, 0.65); jolt = Math.max(jolt, style.shake ? 0.18 : 0); }
     } else if (kind === 'dead') { if (style.motion) { const l = lookAt(seat).trail; fx.fan(7 + power * 8, x, Math.max(0.12, y), z, 1.8 + power * 1.6, 0.14, 0.4, l); fx.wave(x, 0.03, z, 0.7 + power * 0.5, 0.35, true, l); } }
     else if (kind === 'bounce') { if (style.motion && power > 1.4) fx.fan(4, x, 0.1, z, 0.9, 0.1, 0.25, ['#FFE9C8', '#FFFFFF']); }
-    else if (kind === 'slide' || kind === 'jump') { if (style.motion) fx.fan(6, x, 0.08, z, 1.2, 0.16, 0.35, ['#BFD0FF', '#FFFFFF'], 1); }
-    else if (kind === 'return') { if (style.motion) { fx.wave(x, 0.04, z, 1.6, 0.6, true, ['#5CFFA8', '#FFFFFF']); fx.fan(16, x, 0.6, z, 2, 0.16, 0.6, ['#5CFFA8', '#FFFFFF'], 1); } }
+    else if (kind === 'slide' || kind === 'jump' || kind === 'tumble') { if (style.motion) fx.fan(id === 'beach' || id === 'ice' ? 12 : 6, x, 0.08, z, id === 'beach' ? 1.9 : 1.2, 0.16, 0.45, id === 'beach' ? ['#E8B878', '#FFE9C8'] : ['#BFD0FF', '#FFFFFF'], 1); }
+    else if (kind === 'return') { if (style.motion && seat >= 0) { fx.wave(x, 0.04, z, 1.6, 0.6, true, ['#5CFFA8', '#FFFFFF']); fx.fan(16, x, 0.6, z, 2, 0.16, 0.6, ['#5CFFA8', '#FFFFFF'], 1); } }
+    else if (kind === 'shake') { if (style.motion) { fx.wave(x, 0.04, z, 3.2, 0.7, true, ['#FFC24A', '#FFFFFF'], 1); fx.wave(x, 0.05, z, 1.9, 0.5, true, ['#FF7A2A', '#FFE2B0']); fx.fan(weak ? 12 : 30, x, 0.1, z, 3.6, 0.22, 0.7, ['#E8B070', '#FFF0D0']); } jolt = Math.max(jolt, style.shake ? 0.9 : 0); }
+    else if (kind === 'spring') { if (style.motion) { fx.wave(x, y, z, 1.1, 0.35, false, ['#9CFF2E', '#FFFFFF']); fx.fan(10, x, y, z, 2.4, 0.14, 0.4, ['#9CFF2E', '#FFFFFF']); } }
+    else if (kind === 'breath') { hall.flare(style.team[seat]!, 0.9); hall.cheer(2.5); if (style.motion) { fx.wave(x, 0.05, z, 2.2, 0.8, true, ['#FFE14A', '#FFFFFF'], 1); fx.fan(26, x, 0.5, z, 2.4, 0.16, 0.9, ['#FFE14A', '#FFFFFF'], -2); } }
     else if (kind === 'go') { hall.cheer(2); hall.flare(-1, 0.8); }
     else if (kind === 'point') { hall.cheer(4); if (power >= 0) { hall.flare(power, 1); if (style.motion) paper.burst(0, 3.2, half(power) * 4.5, 0.07, 6); } }
   };
@@ -217,7 +224,7 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
       if (!f) {
         for (const p of men) p.root.visible = false;
         balls.mesh.visible = trails.mesh.visible = false;
-        for (const m of [...pools, closing, reticle, arrow]) m.visible = false;
+        for (const m of [...pools, closing, reticle, dots.mesh]) m.visible = false;
         camera.position.set(Math.sin(time * 0.1) * 6, 5.4, 12.5); camera.lookAt(0, 1, 0);
         hall.update(dt, time, style.motion);
         return true;
@@ -236,6 +243,10 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
       const me = v.me;
       const myTeam = me >= 0 ? v.team[me]! : 0;
       const h = half(myTeam);
+      place?.tick(v.k);
+      // a hit: for a blink everything stands still
+      pause = Math.max(0, pause - dt);
+      const pace = pause > 0 ? 0.06 : 1;
       const losers = over ? men.map((_, i) => i).filter((i) => !winners!.includes(i) && !isGone(v, i)) : [];
       const there = over ? winners!.filter((i) => !isGone(v, i)) : [];
       const tones = v.balls.map((b) => (b.by >= 0 ? lookAt(b.by).trail : null));
@@ -280,7 +291,10 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
         p.fade(safe && style.motion && Math.sin(time * 30) > 0.45 ? 0 : 1);
         // on a weak phone the others' bones move with every second picture
         rest[i] = rest[i]! + dt;
-        if (!weak || i === me || (picture + i) % 2 === 0) { p.update(doing, rest[i]!, time, loop); rest[i] = 0; }
+        if (!weak || i === me || (picture + i) % 2 === 0) { p.update(doing, rest[i]! * pace, time, loop); p.ink(lookAt(i).number); rest[i] = 0; }
+        if (!over && m.m === 3) skids.add(i, x, z);
+        else skids.lift(i);
+        if (!over && (m.f & FLAG.breath) !== 0 && style.motion && Math.random() < dt * 30) fx.speck(x + (Math.random() - 0.5) * 0.5, 0.2 + Math.random() * 1.4, z + (Math.random() - 0.5) * 0.5, 0, 1.6, 0, 0, 0.5, 0.12, '#FFE14A');
         shadows.set(i, x, 0.012, z, m.m === 4 && !over ? 0.75 : 0.46, over ? 0 : Math.min(1, s.y * 0.6));
         const b = bubbles[i]!;
         b.visible = !over && (m.f & FLAG.call) !== 0;
@@ -289,7 +303,7 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
 
       /* ---- balls */
       let threat: { t: number; b: Ball } | null = null;
-      for (let i = 0; i < 6; i += 1) {
+      for (let i = 0; i < MOST; i += 1) {
         const q = flying[i]!;
         const b = v.balls[i];
         const pool = pools[i]!;
@@ -315,10 +329,15 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
         const far = Math.hypot(mx, mz);
         if (far > 1e-4 && far < 1.5) q.turn.premultiply(spin.setFromAxisAngle(q.axis.set(mz / far, 0, -mx / far), (far / BALL) * (b.s === 2 ? 0.55 : 1)));
         const speed = Math.hypot(b.vx, b.vz);
+        // pressed flat for a moment where it bounces
+        q.press = Math.max(0, q.press - dt * 9);
+        if (q.vy < -2.2 && b.vy > 0.5 && b.s !== 1) q.press = Math.min(1, -q.vy * 0.14);
+        q.vy = b.s === 1 ? 0 : b.vy;
+        const flat_ = style.motion ? q.press : 0;
         const hot = b.s === 2 ? 0.45 + 0.55 * Math.min(1, Math.max(0, (speed - THROW.slow) / (THROW.fast - THROW.slow))) : b.s === 3 ? 0.22 : 0;
         const tone = tones[i] ?? ['#FFFFFF', '#FFFFFF'];
         const charging = m ? ((m.f & FLAG.charge) !== 0 ? (b.by === me && v.own ? Math.min(1, v.own.ch / TIME.charge) : 0.5) : 0) : 0;
-        balls.set(i, q.at, q.turn, b.s === 0 ? '#FFFFFF' : tone[0], b.s === 0 ? (v.ph === 'play' && v.own && v.own.h < 0 && standing(v.own) ? 0.35 + (style.motion ? Math.sin(time * 5) * 0.15 : 0) : 0.05) : hot * 1.1 + charging * 1.2);
+        balls.set(i, q.at, q.turn, b.s === 0 ? WAITS[b.a] ?? '#FFFFFF' : tone[0], b.s === 0 ? (b.a > 0 ? 0.45 : 0) + (v.ph === 'play' && v.own && v.own.h < 0 && standing(v.own) ? 0.35 + (style.motion ? Math.sin(time * 5) * 0.15 : 0) : 0.05) : hot * 1.1 + charging * 1.2, b.a, flat_);
         trails.follow(i, q.at, style.motion ? hot : 0, tone[0], tone[1], dt);
         if (style.motion && b.s === 2 && Math.random() < dt * (weak ? 22 : 34 + hot * 50)) fx.speck(q.at.x + (Math.random() - 0.5) * 0.18, q.at.y + (Math.random() - 0.5) * 0.18, q.at.z + (Math.random() - 0.5) * 0.18, b.vx * 0.12 + (Math.random() - 0.5), (Math.random() - 0.3) * 1.2, b.vz * 0.12 + (Math.random() - 0.5), 1.5, 0.42, 0.09 + hot * 0.1, tone[Math.random() < 0.3 ? 1 : 0]);
         if (style.motion && charging > 0.05 && Math.random() < dt * 40 * charging) { const a = Math.random() * 6.28; fx.speck(q.at.x + Math.cos(a) * 0.4, q.at.y + (Math.random() - 0.5) * 0.5, q.at.z + Math.sin(a) * 0.4, -Math.cos(a) * 1.5, 0, -Math.sin(a) * 1.5, 0, 0.24, 0.1, tone[0]); }
@@ -350,20 +369,19 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
       const last = on.input();
       const [ax, az] = own && own.wi > 0 ? [own.ax, own.az] : [last[3]!, last[4]!];
       const armed = !over && !!mineAt && !!own && charge >= 0 && v.ph === 'play';
-      arrow.visible = armed;
+      dots.mesh.visible = armed;
       const prey = !over && own && own.h >= 0 && v.ph === 'play' && standing(own) ? target(v.men, v.team, me, ax, az) : -1;
       reticle.visible = prey >= 0;
       if (prey >= 0) { const at = f.at[prey] ?? [0, 0, 0]; reticle.position.x = at[0]; reticle.position.z = at[1]; reticle.rotation.y = style.motion ? time * 1.6 : 0; reticle.scale.setScalar(1 + (armed ? 0.14 * Math.sin(time * 10) : 0)); reticle.material.color.set(armed ? '#FFE14A' : '#FFFFFF'); reticle.material.opacity = armed ? 1 : 0.55; }
-      if (armed && mineAt) {
-        const to = prey >= 0 ? f.at[prey] : null;
-        const [dx, dz] = ax !== 0 || az !== 0 ? [ax, az] : to ? [to[0] - mineAt[0], to[1] - mineAt[1]] : [0, -h];
-        const l = Math.hypot(dx, dz) || 1;
-        const long = to && ax === 0 && az === 0 ? Math.max(1, l - 0.7) : 6.5;
-        arrow.position.x = mineAt[0] + (dx / l) * 0.6; arrow.position.z = mineAt[1] + (dz / l) * 0.6;
-        arrow.rotation.y = Math.atan2(-dx, -dz);
-        arrow.scale.set(0.55 + charge * 0.25, 1, long);
-        const u = arrow.material.uniforms;
-        u.t!.value = style.motion ? time : 0; u.power!.value = charge; u.reach!.value = long; (u.tone!.value as THREE.Color).set(lookAt(me).trail[0]);
+      if (armed && own) {
+        // the way the ball would take, dot after dot; the harder the room makes catching, the less of it is shown
+        const b = flight(v, me, THROW.tap + (1 - THROW.tap) * charge, ax, az);
+        if (b) {
+          const steps = v.window <= 8 ? 10 : v.window <= 11 ? 18 : 30;
+          dots.begin(lookAt(me).trail[0], charge, style.motion ? time : 0);
+          for (let i = 0, open = 2; i < steps && open > 0; i += 1) { dots.add(b.x, b.y, b.z, i / steps); for (let j = 0; j < 3; j += 1) { const hit = roll(b, 1 / 90, v.map, v.k + i); if (hit) open = hit & 4 ? open - 1 : 0; } }
+          dots.end();
+        }
       }
 
       fx.update(dt);
@@ -404,6 +422,8 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
       eye.lerp(wantEye, k); aim.lerp(wantAim, k);
       cut = false;
       hall.roof(eye.y < 4.8);
+      place?.seen(eye);
+      skids.draw(dt);
       jolt = Math.max(0, jolt - dt * 2.9);
       punch = Math.max(0, punch - dt * 3.6);
       const j = style.motion && style.shake ? jolt * jolt * 0.2 : 0;

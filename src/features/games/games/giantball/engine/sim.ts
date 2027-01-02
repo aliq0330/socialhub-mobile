@@ -3,9 +3,10 @@ import type { PartySim } from '../../../kit/arena/party.ts';
 import type { ArenaSettings, BotLevel, Input } from '../../../kit/arena/types.ts';
 import { length } from '../../../kit/physics/num.ts';
 
-import { DT, HZ, MID, T, TIME, inside, knock, meet, move, newBody, roll, type Ball, type Body, type Car, type World } from './body.ts';
+import { DT, HZ, MID, T, TIME, inside, knock, meet, move, newBody, roll, sizeOf, type Ball, type Body, type Car, type Rope, type World } from './body.ts';
 import { botInput } from './bot.ts';
-import { BALL_R, CARS, GOAL, ORBS, Z, keep } from './field.ts';
+import { CARS, GOAL, ORBS, Z, keep } from './field.ts';
+import { CRANE, HOOKS, craneIn, placeIn } from './places.ts';
 import { inTeams, openTalk } from '../../../../voice/public.ts';
 import { crewPlan } from '../../../kit/crew.ts';
 
@@ -37,6 +38,8 @@ export interface State extends Quits {
   /** This many goals end the match. */
   most: number;
   ease: number;
+  /** Number of the place. */
+  map: number;
   orbsOn: boolean;
   ball: Ball;
   cars: Car[];
@@ -46,17 +49,19 @@ export interface State extends Quits {
   /** Who touched the ball: seat, step. The latest is the last. */
   touch: [number, number][];
   ev: Happened[];
+  /** All three of a side pull the ball right now. */
+  giant: [boolean, boolean];
 }
 
 /** FLAG bits of a body that is seen. */
-export const FLAG = { ground: 1, glide: 2, swing: 4, pull: 8, charge: 16, down: 32, power: 64, safe: 128 } as const;
+export const FLAG = { ground: 1, glide: 2, swing: 4, pull: 8, charge: 16, down: 32, power: 64, safe: 128, fast: 256, double: 512 } as const;
 /** x, y, z, direction, speed (3), FLAG bits, end of the rope on a house (3). */
 export type Seen = [number, number, number, number, number, number, number, number, number, number, number];
 export interface View {
   k: number; me: number;
   ph: Phase; t: number; left: number; gold: number;
   score: [number, number];
-  most: number; ease: number;
+  most: number; ease: number; map: number;
   ball: Ball;
   cars: Car[];
   /** 1 = the burning sphere is there. */
@@ -82,9 +87,9 @@ function place(s: State): void {
     n[p.team]! += 1;
     const h = homeOf(p.team);
     const fresh = newBody(x * -h, 0, z * h, h < 0 ? 0 : 3.141592653589793);
-    Object.assign(p, fresh, { b: p.b, pow: p.pow });
+    Object.assign(p, fresh, { b: p.b, pow: p.pow, hk: p.hk });
   }
-  Object.assign(s.ball, { x: 0, y: 13, z: 0, vx: 0, vy: 0, vz: 0, hot: 0 });
+  Object.assign(s.ball, { x: 0, y: 13, z: 0, vx: 0, vy: 0, vz: 0, hot: 0, big: 0, held: 0, to: 0 });
   s.cars = CARS.map(([x, z, r]) => [x, 0, z, r, 0, 0, 0, 0]);
   s.touch = [];
 }
@@ -108,16 +113,18 @@ function create(settings: ArenaSettings, seats: number, _seed: number, people = 
   const teams = teamsFor(settings, people);
   const s: State = {
     people, k: 0, ph: 'intro', t: TIME.intro, left: T((Number(settings.minutes) || 4) * 60), gold: 0, score: [0, 0],
-    most: Number(settings.goals) || 99, ease: settings.ball === 'light' ? 1.25 : settings.ball === 'heavy' ? 0.8 : 1, orbsOn: settings.orbs !== 'off',
-    ball: { x: 0, y: 13, z: 0, vx: 0, vy: 0, vz: 0, hot: 0 }, cars: [], orbs: ORBS.map(() => 0),
+    most: Number(settings.goals) || 99, ease: settings.ball === 'light' ? 1.25 : settings.ball === 'heavy' ? 0.8 : 1, map: Math.max(0, placeIn(settings)), orbsOn: settings.orbs !== 'off',
+    ball: { x: 0, y: 13, z: 0, vx: 0, vy: 0, vz: 0, hot: 0, big: 0, held: 0, to: 0 }, cars: [], orbs: ORBS.map(() => 0),
     men: Array.from({ length: seats }, (_, i) => ({ ...newBody(0, 0, 0, 0), team: teams[i % SEATS]!, points: 0, goals: 0, assists: 0, saves: 0, tackles: 0, mantackles: 0, wait: 0 })),
-    touch: [], ev: [],
+    touch: [], ev: [], giant: [false, false],
   };
   place(s);
   return s;
 }
 
-const world = (s: Pick<State, 'ball' | 'cars' | 'ease' | 'gold' | 'ph'>): World => ({ ball: s.ball, cars: s.cars, ease: s.ease, heat: heatOf(s.gold), wait: s.ph === 'intro' || s.ph === 'count' });
+const world = (s: Pick<State, 'ball' | 'cars' | 'ease' | 'gold' | 'ph' | 'map'>): World => ({ ball: s.ball, cars: s.cars, ease: s.ease, heat: heatOf(s.gold), wait: s.ph === 'intro' || s.ph === 'count', map: s.map });
+/** The hook somebody picked comes with their buttons; it is taken while nobody plays. */
+const pickHook = (p: Body, buttons: number): void => { const n = buttons >> 4; if (n < HOOKS.length) p.hk = n; };
 const rope = (p: Body): readonly [number, number, number] => [p.x, p.y + 1.5, p.z];
 
 function touched(s: State, seat: number): void {
@@ -132,7 +139,7 @@ function cars(s: State): void {
     const o = { x: c[0], y: c[1] + 0.8, z: c[2] };
     const [dx, dy, dz] = [o.x - b.x, o.y - b.y, o.z - b.z];
     const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
-    const near = BALL_R + 1.3;
+    const near = sizeOf(b) + 1.3;
     if (d < near && s.ph !== 'goal') {
       const [nx, ny, nz] = [dx / d, Math.max(-0.2, dy / d), dz / d];
       const rel = (b.vx - c[4]) * nx + (b.vy - c[5]) * ny + (b.vz - c[6]) * nz;
@@ -225,7 +232,18 @@ function play(s: State, inputs: readonly Input[], w: World): void {
 
   /* ---- the ball */
   const b = s.ball;
-  const ropes = live ? s.men.flatMap((p) => (p.rope === 2 && p.down === 0 ? [[...rope(p), p.team] as const] : [])) : [];
+  const ropes: Rope[] = live ? s.men.flatMap((p) => (p.rope === 2 && p.down === 0 ? [[...rope(p), p.team, p.hk] as const] : [])) : [];
+  for (const t of [0, 1] as const) {
+    // three hands of a side on the ball: the giant pull is told once
+    const all = ropes.filter((r) => r[3] === t).length > 2;
+    if (all && !s.giant[t]) tell(s, 'giant', -1, b.x, b.y, b.z, t);
+    s.giant[t] = all;
+  }
+  if (s.map === 2 && live) {
+    const soon = craneIn(s.k);
+    if (soon === CRANE.warn) tell(s, 'crane', -1, b.x, b.y, b.z, 0);
+    if (soon === 0 && Math.abs(b.z) < CRANE.edge && b.held === 0) { b.held = CRANE.lasts; b.to = (s.k / CRANE.every) % 2 < 1 ? 11 : -11; b.hot = 0; tell(s, 'grab', -1, b.x, b.y, b.z, 0); }
+  }
   s.men.forEach((p, i) => { if (p.rope === 2 && (s.k + i) % 8 === 0) touched(s, i); });
   roll(w, ropes, (kind, x, y, z, n) => tell(s, kind, -1, x, y, z, n));
   if (live) s.men.forEach((p, i) => {
@@ -263,7 +281,7 @@ function step(s: State, inputs: readonly Input[]): void {
   if (s.ph === 'over') return;
   if (s.ph === 'intro' || s.ph === 'count') {
     // everybody stands and may look around
-    s.men.forEach((p, i) => { p.b = inputs[i]![4]! & 15; });
+    s.men.forEach((p, i) => { p.b = inputs[i]![4]! & 15; pickHook(p, inputs[i]![4]!); });
     s.t -= 1;
     if (s.t > 0) return;
     if (s.ph === 'intro') { s.ph = 'count'; s.t = TIME.count; } else { s.ph = 'play'; tell(s, 'go', -1, 0, 13, 0, 0); }
@@ -288,27 +306,29 @@ const c1 = (v: number): number => Math.round(v * 10) / 10;
 function view(s: State, seat: number): View {
   const me = s.men[seat];
   let own: Body | null = null;
-  if (me) { const { x, y, z, vx, vy, vz, r, g, rope: line, hx, hy, hz, len, b, glide, air, w, wx, wz, ch, cx, cy, cz, cd, down, safe, pow } = me; own = { x, y, z, vx, vy, vz, r, g, rope: line, hx, hy, hz, len, b, glide, air, w, wx, wz, ch, cx, cy, cz, cd, down, safe, pow }; }
+  if (me) { const { x, y, z, vx, vy, vz, r, g, rope: line, hx, hy, hz, len, b, glide, air, w, wx, wz, ch, cx, cy, cz, cd, down, safe, pow, hk } = me; own = { x, y, z, vx, vy, vz, r, g, rope: line, hx, hy, hz, len, b, glide, air, w, wx, wz, ch, cx, cy, cz, cd, down, safe, pow, hk }; }
   return {
-    k: s.k, me: me ? seat : -1, ph: s.ph, t: s.t, left: s.left, gold: s.gold, score: [...s.score], most: s.most, ease: s.ease,
+    k: s.k, me: me ? seat : -1, ph: s.ph, t: s.t, left: s.left, gold: s.gold, score: [...s.score], most: s.most, ease: s.ease, map: s.map,
     ball: { ...s.ball }, cars: s.cars.map((c) => c.map(c2) as Car), orbs: s.orbs.map((t) => (s.orbsOn && t === 0 ? 1 : 0)),
     men: s.men.map((p) => [c2(p.x), c2(p.y), c2(p.z), c2(p.r), c1(p.vx), c1(p.vy), c1(p.vz),
-      (p.g ? FLAG.ground : 0) | (p.glide ? FLAG.glide : 0) | (p.rope === 1 ? FLAG.swing : 0) | (p.rope === 2 ? FLAG.pull : 0) | (p.ch > 0 ? FLAG.charge : 0) | (p.down > 0 ? FLAG.down : 0) | (p.pow > 0 ? FLAG.power : 0) | (p.safe > 0 ? FLAG.safe : 0),
+      (p.g ? FLAG.ground : 0) | (p.glide ? FLAG.glide : 0) | (p.rope === 1 ? FLAG.swing : 0) | (p.rope === 2 ? FLAG.pull : 0) | (p.ch > 0 ? FLAG.charge : 0) | (p.down > 0 ? FLAG.down : 0) | (p.pow > 0 ? FLAG.power : 0) | (p.safe > 0 ? FLAG.safe : 0) | (p.hk === 1 ? FLAG.fast : p.hk === 2 ? FLAG.double : 0),
       p.rope === 1 ? c1(p.hx) : 0, p.rope === 1 ? c1(p.hy) : 0, p.rope === 1 ? c1(p.hz) : 0]),
     team: s.men.map((p) => p.team), points: s.men.map((p) => p.points), goals: s.men.map((p) => p.goals), own, ev: s.ev.map((e) => e),
   };
 }
 
+/** The hook of a body that is seen. */
+export const hookOf = (flags: number): number => (flags & FLAG.fast ? 1 : flags & FLAG.double ? 2 : 0);
 const quiet = (): void => undefined;
 /** The own body and the ball, one step ahead of the server. */
 function predict(v: View, input: Input): void {
   const p = v.own;
   if (!p || v.ph === 'over') return;
-  if (v.ph === 'intro' || v.ph === 'count') { p.b = input[4]! & 15; return; }
+  if (v.ph === 'intro' || v.ph === 'count') { p.b = input[4]! & 15; pickHook(p, input[4]!); return; }
   const w = world(v);
   move(p, input, w, quiet);
   if (v.ph !== 'play') return;
-  const ropes = v.men.flatMap((m, i) => (i === v.me ? (p.rope === 2 && p.down === 0 ? [[...rope(p), v.team[i]!] as const] : []) : m[7] & FLAG.pull ? [[m[0], m[1] + 1.5, m[2], v.team[i]!] as const] : []));
+  const ropes: Rope[] = v.men.flatMap((m, i): Rope[] => (i === v.me ? (p.rope === 2 && p.down === 0 ? [[...rope(p), v.team[i]!, p.hk]] : []) : m[7] & FLAG.pull ? [[m[0], m[1] + 1.5, m[2], v.team[i]!, hookOf(m[7])]] : []));
   roll(w, ropes, quiet);
   meet(p, input, w, goalOf(v.team[v.me]!), quiet);
   inside(p);
@@ -321,7 +341,7 @@ export const giantballSim: PartySim<State, View> = {
   clean(raw) {
     if (!Array.isArray(raw) || raw.length !== 5 || !raw.every((x) => Number.isInteger(x))) return null;
     const [x, z, r, up, b] = raw as [number, number, number, number, number];
-    if (Math.abs(x) > 100 || Math.abs(z) > 100 || Math.abs(r) > 700 || Math.abs(up) > 157 || b < 0 || b > 15) return null;
+    if (Math.abs(x) > 100 || Math.abs(z) > 100 || Math.abs(r) > 700 || Math.abs(up) > 157 || b < 0 || b > 63) return null;
     return [x, z, r, up, b];
   },
   rest: [0, 0, 0, 0, 0],

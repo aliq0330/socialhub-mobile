@@ -122,13 +122,13 @@ export function aim(o: Spot, dx: number, dy: number, dz: number, most: number): 
 const FAN = [0, 0.35, -0.35, 0.75, -0.75, 1.15, -1.15].map((a) => [cos(a), sin(a)] as const);
 const RISE = [0.62, 0.9, 0.38, 1.15].map((a) => [cos(a), sin(a)] as const);
 /** The best place for a hook when somebody wants to fly towards (sx, sz): high, ahead, not too close. */
-export function anchor(o: Spot, sx: number, sz: number): { x: number; y: number; z: number } | null {
+export function anchor(o: Spot, sx: number, sz: number, most: number = REACH.swing): { x: number; y: number; z: number } | null {
   let best: { x: number; y: number; z: number } | null = null;
   let top = 0;
   for (const [c, s] of FAN) {
     const [fx, fz] = [sx * c + sz * s, sz * c - sx * s];
     for (const [flat, up] of RISE) {
-      const h = aim(o, fx * flat, up, fz * flat, REACH.swing);
+      const h = aim(o, fx * flat, up, fz * flat, most);
       if (!h || h.y < o.y + 5 || h.t < 7) continue;
       const ahead = ((h.x - o.x) * sx + (h.z - o.z) * sz) / h.t;
       const good = 1 + ahead * 1.5 + Math.min(1, (h.y - o.y) / 16) * 0.7 - Math.abs(h.t - 24) * 0.014;
@@ -137,4 +137,5 @@ export function anchor(o: Spot, sx: number, sz: number): { x: number; y: number;
   }
   return best;
 }
-export const REACH = { swing: 62, ball: 46 } as const;
+/** The longest hook there is; each kind has its own reach (`places.ts`). */
+export const REACH = { swing: 68, ball: 56 } as const;

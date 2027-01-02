@@ -18,6 +18,9 @@ export const hideseekKit: KitSpec<HideSound> = {
     { key: 'buttons', kind: 'choice', options: ['normal', 'large'], default: 'normal' },
     { key: 'swap', kind: 'toggle', default: false },
     { key: 'marks', kind: 'toggle', default: true },
+    // chosen in the match itself (`view/TrickPick.tsx`); kept so that the next match begins with them
+    { key: 'hideTrick', kind: 'choice', options: ['copy', 'still', 'voice'], default: 'copy', quiet: true },
+    { key: 'seekTrick', kind: 'choice', options: ['dust', 'bell', 'camera'], default: 'dust', quiet: true },
     { key: 'shake', kind: 'toggle', default: true },
   ],
   sounds: {

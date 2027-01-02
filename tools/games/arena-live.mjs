@@ -22,14 +22,13 @@ import { botInput } from '../../src/features/games/games/dragon/engine/bot.ts';
 import { groundAt } from '../../src/features/games/games/dragon/engine/course.ts';
 import { dragonSim } from '../../src/features/games/games/dragon/engine/sim.ts';
 import { headballSim } from '../../src/features/games/games/headball/engine/sim.ts';
-import { ways } from '../../src/features/games/games/hideseek/engine/bot.ts';
+import { waysAt } from '../../src/features/games/games/hideseek/engine/bot.ts';
 import { hideseekSim } from '../../src/features/games/games/hideseek/engine/sim.ts';
-import { SPOTS } from '../../src/features/games/games/hideseek/engine/school.ts';
+import { worldAt } from '../../src/features/games/games/hideseek/engine/places.ts';
 import { hockeySim } from '../../src/features/games/games/hockey/engine/sim.ts';
 import { korebeSim } from '../../src/features/games/games/korebe/engine/sim.ts';
 import { giantballSim } from '../../src/features/games/games/giantball/engine/sim.ts';
-import { wayTo } from '../../src/features/games/games/starship/engine/paths.ts';
-import { JOBS, TABLE } from '../../src/features/games/games/starship/engine/ship.ts';
+import { worldAt as shipAt } from '../../src/features/games/games/starship/engine/places.ts';
 import { SAY, starshipSim, wordOf } from '../../src/features/games/games/starship/engine/sim.ts';
 import { ArenaLink } from '../../src/features/games/kit/arena/link.ts';
 import { PartyLine } from '../../src/features/games/kit/arena/party.ts';
@@ -94,6 +93,8 @@ const sail = (p) => {
   const v = p.l.runner.sure;
   const me = v.own;
   const m = p.memory;
+  const ship = shipAt(v.at);
+  const { jobs: JOBS, table: TABLE } = ship;
   if (!me || v.ph === 'over') return [0, 0, 0, 0];
   const say = (word) => { m.turn = (m.turn ?? 0) + 1; m.word = wordOf(word, m.turn); m.at = v.k; };
   if (me.role === 0 && v.mates.length > 0 && v.ph !== 'end') p.leak = true;
@@ -106,7 +107,7 @@ const sail = (p) => {
     }
   } else if (v.ph === 'vote' && me.vote < 0 && v.k - (m.at ?? 0) > 60) say(SAY.vote + ((v.meet?.by ?? 0) + 1 + p.seat) % v.men.length);
   if (!m.until || v.k > m.until) Object.assign(m, { until: v.k + 200 + Math.random() * 200, to: Math.random() < 0.25 ? [TABLE.x, TABLE.z + 2] : [JOBS[Math.floor(Math.random() * JOBS.length)]].map((j) => [j.x + Math.sin(j.r) * 0.5, j.z + Math.cos(j.r) * 0.5])[0] });
-  const to = wayTo(me.x, me.z, m.to[0], m.to[1]) ?? [me.x, me.z];
+  const to = ship.ways(v.flood).to(me.x, me.z, m.to[0], m.to[1]) ?? [me.x, me.z];
   const [dx, dz] = [to[0] - me.x, to[1] - me.z];
   const d = Math.hypot(dx, dz);
   return d < 0.1 ? [0, 0, 0, m.word ?? 0] : [Math.round((dx / d) * 100), Math.round((dz / d) * 100), 0, m.word ?? 0];
@@ -160,10 +161,10 @@ const pretendToBe = (p) => {
     p.hidden = (p.hidden ?? 0) + v.men.filter((x, i) => !x && v.dead[i] === 0).length;
   }
   p.most = Math.max(p.most ?? 0, v.things.length);
-  if (!m.until || v.k > m.until) Object.assign(m, { until: v.k + 90 + Math.random() * 90, to: SPOTS[Math.floor(Math.random() * SPOTS.length)] });
+  if (!m.until || v.k > m.until) Object.assign(m, { until: v.k + 90 + Math.random() * 90, to: worldAt(v.at).spots[Math.floor(Math.random() * worldAt(v.at).spots.length)] });
   const near = v.things.length ? v.things.reduce((a, b) => (Math.hypot(b[2] - me.x, b[3] - me.z) < Math.hypot(a[2] - me.x, a[3] - me.z) ? b : a)) : null;
   const goal = me.side === 1 && near && Math.random() < 0.9 ? { x: near[2], z: near[3] } : m.to;
-  const to = ways.to(me.x, me.z, goal.x, goal.z) ?? [0, 0];
+  const to = waysAt(v.at).to(me.x, me.z, goal.x, goal.z) ?? [0, 0];
   const still = me.side === 0 && me.form >= 0 && v.k % 300 > 60;
   const b = v.k % 24 < 3 ? 1 : v.k % 24 > 12 && v.k % 24 < 15 ? 6 : 0;
   return [still ? 0 : Math.round(to[0] * 100), still ? 0 : Math.round(to[1] * 100), b];

@@ -2,17 +2,19 @@ import * as THREE from 'three';
 
 import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
 import { large } from '@/core/gl/halve';
-import { LINES, PLACE, ROOMS } from '../engine/school';
+import { PLACE_IDS, worldAt } from '../engine/places';
 
 import { inView, roomsInView, type InView } from './rooms';
 import { SHINE } from './shine';
+import { SHINE as MUSEUM } from './shineMuseum';
+import { SHINE as TOYSHOP } from './shineToyshop';
 
-/** The game's files travel in one pack (tools/packs.mjs). */
-const MODEL = packed('hideseek', 'school.glb');
-const TILES = packed('hideseek', 'tiles.jpg');
-const LIGHT = packed('hideseek', 'light.jpg');
-const FLICKER = packed('hideseek', 'flicker.jpg');
-const STILL = packed('hideseek', 'still.jpg');
+/** Every place has a pack of its own (tools/packs.mjs); the school lies with the people. */
+const FILES = [
+  { model: packed('hideseek', 'school.glb'), tiles: packed('hideseek', 'tiles.jpg'), light: packed('hideseek', 'light.jpg'), flicker: packed('hideseek', 'flicker.jpg'), still: packed('hideseek', 'still.jpg'), shine: SHINE },
+  { model: packed('hideseekmuseum', 'place.glb'), tiles: packed('hideseekmuseum', 'tiles.jpg'), light: packed('hideseekmuseum', 'light.jpg'), flicker: packed('hideseekmuseum', 'flicker.jpg'), still: packed('hideseekmuseum', 'still.jpg'), shine: MUSEUM },
+  { model: packed('hideseektoyshop', 'place.glb'), tiles: packed('hideseektoyshop', 'tiles.jpg'), light: packed('hideseektoyshop', 'light.jpg'), flicker: packed('hideseektoyshop', 'flicker.jpg'), still: packed('hideseektoyshop', 'still.jpg'), shine: TOYSHOP },
+] as const satisfies readonly Record<'model' | 'tiles' | 'light' | 'flicker' | 'still' | 'shine', unknown>[];
 /** The brightest value of the light pictures, and how much brighter than its picture a colour may make a surface (`tools/games/hideseek/finish.py`). */
 const RANGE = 2;
 const TINT = 2;
@@ -20,7 +22,7 @@ const SIGNS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 /** Torches that shine at the same time. */
 export const BEAMS = 4;
 /** The way of the moonlight (`moon` in tools/games/hideseek/school.py). */
-const MOON = new THREE.Vector3(0.4, -0.7, 1).normalize();
+const MOONS = { school: new THREE.Vector3(0.4, -0.7, 1).normalize(), museum: new THREE.Vector3(0.25, -0.9, 1).normalize(), toyshop: new THREE.Vector3(-0.3, -0.8, 1).normalize() } as const;
 
 /** What every material of the scene shares: the torches, the tubes that flicker, the colour of the night. */
 export interface Shared {
@@ -72,10 +74,14 @@ export interface School {
   dispose(): void;
 }
 
-export async function loadSchool(quality: { reflections: boolean; detail: number }, shared: Shared, sky: string): Promise<School> {
-  const [model, tiles, light, flicker, still] = await Promise.all([loadModel(MODEL), loadPicture(TILES), loadPicture(LIGHT), loadPicture(FLICKER), loadPicture(STILL)]);
+export async function loadSchool(quality: { reflections: boolean; detail: number }, shared: Shared, sky: string, place: number): Promise<School> {
+  const w = worldAt(place);
+  const files = FILES[place] ?? FILES[0]!;
+  const MOON = MOONS[PLACE_IDS[place] ?? 'school'];
+  const [model, tiles, light, flicker, still] = await Promise.all([loadModel(files.model), loadPicture(files.tiles), loadPicture(files.light), loadPicture(files.flicker), loadPicture(files.still)]);
   large(light);
   large(flicker);
+  large(still);
   // every surface has its own rectangle in the light: smaller versions of the picture would mix them
   for (const t of [light, flicker]) { t.anisotropy = 1; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
   const weak = quality.detail < 1;
@@ -149,7 +155,7 @@ export async function loadSchool(quality: { reflections: boolean; detail: number
     m.matrixAutoUpdate = false;
     // the loader writes "+" out of names
     const raw = String(m.userData.name ?? m.name);
-    const id = ROOMS.find((r) => raw.startsWith(r.id))?.id;
+    const id = w.rooms.find((r) => raw.startsWith(r.id))?.id;
     m.material = raw === 'glass' ? glass : raw === 'glow' ? glow : raw === id ? shell : props;
     if (id) { const list = rooms.get(id) ?? []; list.push(m); rooms.set(id, list); } else m.frustumCulled = false;
   });
@@ -159,7 +165,7 @@ export async function loadSchool(quality: { reflections: boolean; detail: number
   if (!weak) {
     const v: number[] = [];
     const k: number[] = [];
-    for (const l of LINES) if (l.across && l.at === 0) for (const [a, b, low, high] of l.glass ?? []) for (let i = 0; i < 3; i += 1) {
+    for (const l of w.lines) if (l.across && l.at === 0) for (const [a, b, low, high] of l.glass ?? []) for (let i = 0; i < 3; i += 1) {
       const x = a + ((b - a) * (i + 0.5)) / 3;
       const far = low / -MOON.y;
       const p = [[x - 0.32, high], [x + 0.32, high], [x + 0.32, low], [x - 0.32, low]] as const;
@@ -181,7 +187,8 @@ export async function loadSchool(quality: { reflections: boolean; detail: number
     group.add(rays);
   }
 
-  const cell = (x: number, z: number, k: number): number => { const row = SHINE[Math.max(0, Math.min(SHINE.length - 1, z))] ?? ''; const v = SIGNS.indexOf(row[Math.max(0, Math.min(PLACE.w * 2 - 1, x)) * 4 + k] ?? '0') / 61; return v * v; };
+  const rows = files.shine;
+  const cell = (x: number, z: number, k: number): number => { const row = rows[Math.max(0, Math.min(rows.length - 1, z))] ?? ''; const v = SIGNS.indexOf(row[Math.max(0, Math.min(w.w * 2 - 1, x)) * 4 + k] ?? '0') / 61; return v * v; };
   const v3 = new THREE.Vector3();
   const v4 = new THREE.Vector4();
   const glowAt = (x: number, z: number, out: THREE.Vector4): THREE.Vector4 => {
@@ -205,7 +212,7 @@ export async function loadSchool(quality: { reflections: boolean; detail: number
       camera.getWorldDirection(v3);
       const half = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
       // looking steeply up or down the picture reaches further round
-      shown = roomsInView(camera.position.x, camera.position.z, Math.atan2(v3.x, v3.z), Math.min(Math.PI, half / Math.max(0.35, Math.hypot(v3.x, v3.z)) + 0.06));
+      shown = roomsInView(w, camera.position.x, camera.position.z, Math.atan2(v3.x, v3.z), Math.min(Math.PI, half / Math.max(0.35, Math.hypot(v3.x, v3.z)) + 0.06));
       for (const [id, list] of rooms) for (const m of list) m.visible = shown.parts.has(id);
       return wanted;
     },

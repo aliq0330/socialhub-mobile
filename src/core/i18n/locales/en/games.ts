@@ -165,11 +165,13 @@ export default {
     hockey: {
       name: 'Air Hockey',
       tagline: 'Neon table duel',
-      description: 'A real-time duel on a 3D table. Drag your mallet, send the puck into the other goal and grab the powers that appear in the middle.',
+      description: 'A real-time duel on a 3D table: in a neon hall, on a frozen lake, in orbit or on the sea floor. Drag your mallet, send the puck into the other goal and grab the powers that appear in the middle.',
       rule1: 'The mallet follows your finger; the faster you move, the harder the puck flies. You cannot cross the middle line.',
       rule2: 'The first to the agreed goals wins. When time is up the leader wins; at a draw the next goal decides.',
       rule3: 'Hit a bubble with the puck: giant mallet, second puck, shield or rocket shots go to whoever hit it last.',
       rule4: 'A puck that stays in one half for more than seven seconds goes to the other side.',
+      rule5: 'Every place has its own way: on the lake the puck glides far and slows down where the ice is scratched, in orbit the planet in the middle pulls it in, on the sea floor two jellyfish push it back.',
+      rule6: 'Choose your mallet before the match: even, heavy, light or wide. Three saves in a row without letting one in make your next shot a lightning shot.',
     },
     checkers: {
       name: 'Checkers',
@@ -267,11 +269,12 @@ export default {
     giantball: {
       name: 'Giant Ball',
       tagline: 'Four against four, a ball as big as a house',
-      description: 'A four against four match in a neon street. The ball is ten metres high: throw your hook, pull the ball, swing from the houses and hit it with all you have.',
+      description: 'Four against four with a giant ball: in a street, on a winter square, in a harbour or on the moon. Hook onto the walls and fly, pull the ball and send it into the goal.',
       rule1: 'The team that gets the ball into the other goal scores. Whoever leads when time is up wins; a draw means a golden goal and a burning ball.',
       rule2: 'Your hook holds on to houses and to the ball: swing from a house, or pull the ball to you. Two who pull together make it very fast.',
       rule3: 'Dash into the ball to shoot. The faster you are, the harder the shot; a rival you dash into falls over.',
       rule4: 'Nobody is ever out. If the ball rolls over you, you are up again in two seconds. A sphere of fire makes your shots burn for a while.',
+      rule5: 'There are four arenas: in the snow the ball grows as it rolls, in the harbour a crane grabs it and carries it to the middle, on the moon everybody jumps far. Choose your hook before the start; when three teammates pull the ball together, it is a giant pull.',
     },
     dragon: {
       name: 'Legendary Passes',
@@ -285,20 +288,22 @@ export default {
     starship: {
       name: 'Traitor on Board',
       tagline: 'One of you is a traitor',
-      description: 'A space ship, eight people and one secret traitor. Finish your jobs, report the frozen, talk at the meeting and vote for the right person.',
+      description: 'Five to eight people on a spaceship, in a polar station or in a submarine. The crew does jobs, a hidden traitor freezes whoever is alone. Talk at the meeting and find the traitor.',
       rule1: 'The crew wins by finishing every job or by finding every traitor and sending them off the ship.',
       rule2: 'The traitor freezes anyone they are alone with, moves through the shafts and breaks the ship.',
       rule3: 'Whoever finds a frozen player reports it, and the alarm button calls everybody to the table. There you talk and vote.',
       rule4: 'The frozen become holograms: they cannot speak, but they finish their jobs and help their team.',
+      rule5: 'There are three places: in the snowy yard of the station you get cold and leave footprints, in the submarine one crossing after another is flooded. The crew has a mechanic, a nurse and a lookout; the traitor has a fake alarm, a false scream and a blink.',
     },
     hideseek: {
       name: 'Spot the Fake',
       tagline: 'Turn into a thing, hide, do not get caught',
-      description: 'Four against four hide and seek in an old school at night. One team turns into desks, lockers and model skeletons; the other looks for the fakes with torches.',
+      description: 'Four against four hide and seek in an empty building at night. One team turns into desks, mummies or teddy bears; the other looks for the fakes with torches.',
       rule1: 'Hiders turn into the thing next to them and can walk about as that thing. Turning works at once the first time, then after 3, 6, 9 seconds.',
       rule2: 'When a seeker touches a fake, that person appears and runs. Whoever is caught is out and watches the rest of the team.',
       rule3: 'The counter-attack dazes a seeker nearby: at once the first time, then after 10, 20, 30 seconds. Once a minute the radar shows the other team in red, even behind walls.',
       rule4: 'If one hider is still in when the time is up, the hiders win. If all are caught, the seekers win.',
+      rule5: 'There are three places: the Old School, the Night Museum and the Toy Shop. Before the search everybody picks a trick: hiders Copy, Freeze or Mislead, seekers Powder, Bell or Camera.',
     },
     korebe: {
       name: 'Blind Man\'s Buff',
@@ -312,11 +317,12 @@ export default {
     dodgeball: {
       name: 'Dodgeball',
       tagline: 'Dodge, catch, throw',
-      description: 'Four against four in a big sports hall. Grab a ball, hit a rival, catch what comes at you or slide under it.',
+      description: 'Dodgeball four against four in a sports hall, on a beach, on a rooftop or on an ice rink. Grab the ball, hit your rival, catch what comes or slide under it.',
       rule1: 'The teams wait on their own halves. At the whistle everybody runs for the balls in the middle.',
       rule2: 'Whoever is hit is out. Catch the ball in time and you stay, while the thrower goes out.',
       rule3: 'Jump, slide or step aside to get away. You may also pass the ball to a teammate.',
       rule4: 'A round is over when a whole team is out. The first team with two rounds wins the match.',
+      rule5: 'There are four courts: on the beach a wave carries the balls away, on the rooftop blowers lift you up, on the ice everybody slides. Some balls in the middle are special: boomerang, twin, heavy and spring.',
     },
     bowling: {
       name: 'Bowling',

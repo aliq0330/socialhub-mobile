@@ -5,9 +5,10 @@ import { PartyLine, PartyMatch, PARTY_DT } from '../../../kit/arena/party.ts';
 import { readResult } from '../../../kit/arena/referee.ts';
 import type { BotLevel, Input } from '../../../kit/arena/types.ts';
 import { seeded } from '../../../referee/__tests__/support.ts';
-import { BTN, HZ, T, TIME } from '../engine/body.ts';
+import { BTN, HZ, T, TIME, sizeOf } from '../engine/body.ts';
 import { giantballEngine } from '../engine/engine.ts';
 import { BALL_R, BARS, GOAL, ORBS, TOP, X, Z, aim, anchor, keep } from '../engine/field.ts';
+import { CRANE, HOOKS, PLACE_IDS, craneIn } from '../engine/places.ts';
 import { FLAG, POINTS, giantballSim as sim, goalOf, homeOf, teamsFor, type State } from '../engine/sim.ts';
 
 const RULES = { minutes: 3, goals: 99, ball: 'normal', orbs: 'on' };
@@ -197,7 +198,7 @@ describe('giant ball: the rules', () => {
     assert.deepEqual(sim.result(s).side, [1, 3, 5, 7]);
   });
   it('refuses what no phone sends', () => {
-    for (const bad of [null, [], [0, 0, 0, 0], [101, 0, 0, 0, 0], [0, 0, 0, 0, 16], [0, 0, 0, 0, -1], [0.5, 0, 0, 0, 0], [0, 0, 9999, 0, 0], ['1', 0, 0, 0, 0]]) assert.equal(sim.clean(bad), null);
+    for (const bad of [null, [], [0, 0, 0, 0], [101, 0, 0, 0, 0], [0, 0, 0, 0, 64], [0, 0, 0, 0, -1], [0.5, 0, 0, 0, 0], [0, 0, 9999, 0, 0], ['1', 0, 0, 0, 0]]) assert.equal(sim.clean(bad), null);
     assert.deepEqual(sim.clean([1, -2, 300, -20, 15]), [1, -2, 300, -20, 15]);
   });
 });
@@ -259,5 +260,76 @@ describe('giant ball: on the line', () => {
     const draw = book([40, 90, 10, 0, 0, 0, 0, 0], [], -1, ['c']);
     assert.equal(draw.winners, undefined);
     assert.deepEqual(draw.scores, { a: 90, b: 90, c: 0 });
+  });
+});
+
+describe('giant ball: four places and three hooks', () => {
+  const at = (map: string): State => ready({ ...RULES, map });
+  it('a room names its place, a surprise is the same on every phone, an old room stays in the street', () => {
+    assert.deepEqual(PLACE_IDS.map((map) => at(map).map), [0, 1, 2, 3]);
+    assert.equal(ready().map, 0);
+    const drawn = new Set(Array.from({ length: 40 }, (_, i) => sim.create({ ...RULES, map: 'surprise', match: `m${i}` }, 8, 1, 2).map));
+    assert.equal(drawn.size, 4);
+  });
+  it('the ball grows in the snow, moves heavier, loses snow at a shot, and never gets stuck in the goal', () => {
+    const s = at('winter');
+    Object.assign(s.ball, { x: 0, y: BALL_R, z: -40, vx: 0, vy: 0, vz: 30 });
+    Object.assign(s.men[0]!, { x: 24, z: 60 });
+    run(s, 60);
+    assert.ok(s.ball.big > 0.25 && sizeOf(s.ball) > BALL_R + 0.3, String(s.ball.big));
+    const was = s.ball.big;
+    Object.assign(s.ball, { x: 0, y: sizeOf(s.ball), z: 0, vx: 0, vy: 0, vz: 0 });
+    Object.assign(s.men[0]!, { x: 0, y: 0, z: -9, vx: 0, vy: 0, vz: 0, r: 0, cd: 0, rope: 0 });
+    run(s, 12, [0, 100, 0, 0, BTN.kick]);
+    assert.ok(s.ball.big < was * 0.7 && s.ball.vz > 5);
+    assert.equal(at('street').ball.big, 0);
+    Object.assign(s.ball, { x: 0, y: 7, z: 60, vx: 0, vy: 0, vz: 30, big: 1 });
+    run(s, 40);
+    assert.equal(s.score[0] + s.score[1], 1);
+  });
+  it('the crane takes the ball to the middle and lets it go; a shot frees it', () => {
+    const s = at('harbor');
+    while (craneIn(s.k + 1) !== 0) { sim.step(s, all(s)); Object.assign(s.ball, { x: -12, y: BALL_R, z: 40, vx: 0, vy: 0, vz: 0 }); }
+    sim.step(s, all(s));
+    assert.ok(s.ball.held > 0);
+    run(s, CRANE.lasts);
+    assert.ok(s.ball.held === 0 && Math.abs(s.ball.z) < 4 && s.ball.y > 12, JSON.stringify(s.ball));
+    s.ball.held = 50; Object.assign(s.ball, { x: 0, y: BALL_R, z: 0 });
+    Object.assign(s.men[0]!, { x: 0, y: 0, z: -7, vx: 0, vy: 0, vz: 0, r: 0, cd: 0 });
+    run(s, 10, [0, 100, 0, 0, BTN.kick]);
+    assert.ok(s.ball.held === 0 && s.ball.vz > 5);
+  });
+  it('on the moon one jumps higher and the ball hangs longer', () => {
+    const top = (map: string): number => { const s = at(map); Object.assign(s.men[0]!, { x: 20, z: 20 }); let h = 0; run(s, 50, [0, 0, 0, 0, BTN.jump], () => { h = Math.max(h, s.men[0]!.y); }); return h; };
+    assert.ok(top('moon') > top('street') * 1.7);
+    const fall = (map: string): number => { const s = at(map); Object.assign(s.ball, { x: 0, y: 20, z: 0, vx: 0, vy: 0, vz: 0 }); let n = 0; while (s.ball.y > BALL_R + 0.1 && n < 200) { sim.step(s, all(s)); n += 1; } return n; };
+    assert.ok(fall('moon') > fall('street') * 1.4);
+  });
+  it('the hook one picks is taken before the kick-off and not in the match; each is better at something', () => {
+    const s = sim.create(RULES, 8, 1, 2);
+    sim.step(s, all(s, [0, 0, 0, 0, 1 << 4]));
+    assert.equal(s.men[0]!.hk, 1);
+    while (s.ph !== 'play') sim.step(s, all(s, [0, 0, 0, 0, 2 << 4]));
+    run(s, 3, [0, 0, 0, 0, 1 << 4]);
+    assert.equal(s.men[0]!.hk, 2);
+    for (const k of ['swing', 'force', 'reel'] as const) assert.ok(new Set(HOOKS.map((h) => h[k])).size > 1, k);
+    assert.ok(HOOKS[0]!.swing > HOOKS[1]!.swing && HOOKS[1]!.reel > HOOKS[0]!.reel && HOOKS[2]!.force > HOOKS[1]!.force);
+  });
+  it('three who pull together are the giant pull, told once', () => {
+    const pull = (n: number): { v: number; told: number } => {
+      const s = at('street');
+      Object.assign(s.ball, { x: 0, y: BALL_R, z: 0, vx: 0, vy: 0, vz: 0 });
+      const own = s.men.flatMap((p, i) => (p.team === 0 ? [i] : [])).slice(0, n);
+      own.forEach((i, j) => Object.assign(s.men[i]!, { x: -3 + j * 3, y: 0, z: 24, vx: 0, vy: 0, vz: 0 }));
+      let told = 0;
+      for (let k = 0; k < 24; k += 1) { sim.step(s, s.men.map((_, i) => (own.includes(i) ? [0, 0, 0, 0, BTN.pull] as Input : REST))); told += s.ev.filter((e) => e[0] === s.k && e[1] === 'giant').length; }
+      return { v: s.ball.vz, told };
+    };
+    const [two, three] = [pull(2), pull(3)];
+    assert.ok(three.v > two.v * 1.15, `${two.v} ${three.v}`);
+    assert.deepEqual([two.told, three.told], [0, 1]);
+  });
+  it('whole matches of computers end everywhere, with goals', () => {
+    for (const map of PLACE_IDS) { const s = play(5, 'medium', (x) => { assert.ok(Math.abs(x.ball.x) <= X && x.ball.y > 0); }, { ...RULES, map }); assert.ok(sim.over(s) && s.score[0] + s.score[1] > 0, `${map} ${s.score.join()}`); }
   });
 });

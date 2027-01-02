@@ -2,7 +2,7 @@
 
 Koddan çıkarılmış envanter; o günün fotoğrafıdır, kendiliğinden güncellenmez. "Var" = kodu yazılı ve sunucuya bağlı demektir; planlı bir telefon testi hiçbir bölümde yapılmadı (`docs/KNOWN_LIMITATIONS.md`).
 
-Özet: 39 oyun, 39 mağaza, 604 mağaza görünümü ve 114 zafer şovu, 197 kıyafet ve saç (renkleriyle), 258 ev eşyası, 5 mekân.
+Özet: 39 oyun, 39 mağaza, 616 mağaza görünümü ve 114 zafer şovu, 197 kıyafet ve saç (renkleriyle), 258 ev eşyası, 5 mekân.
 
 ## Bölümler
 
@@ -147,10 +147,10 @@ Hazır evler: Modern villa · Minimal ev · Şehir dairesi · Taş ev · Gelece�
 | --- | --- | --- | --- | --- |
 | Balon Savaşı (`balloons`) | 2–8 | 5 | Balonlarını koru, gökyüzünde kal | 3D bekleme salonu, takımlı |
 | Hırsız Polis (`copsrobbers`) | 2–8 | 7 | Dörde dört, çocukluğunun mahallesinde | 3D bekleme salonu, takımlı |
-| Dev Top (`giantball`) | 2–8 | 6 | Dörde dört, ev kadar bir top | 3D bekleme salonu, takımlı |
-| Yakan Top (`dodgeball`) | 2–8 | 4 | Kaç, tut, vur | 3D bekleme salonu, takımlı |
-| Hangisi Sahte? (`hideseek`) | 2–8 | 4 | Eşyaya dönüş, saklan, yakalanma | 3D bekleme salonu, takımlı |
-| Gemideki Hain (`starship`) | 2–8 | 12 | Aranızdan biri hain | 3D bekleme salonu |
+| Dev Top (`giantball`) | 2–8 | 6 | Dörde dört, ev kadar bir top; dört alan (neon sokak, kış meydanı, liman, ay üssü), üç kanca | 3D bekleme salonu, takımlı |
+| Yakan Top (`dodgeball`) | 2–8 | 4 | Kaç, tut, vur; dört saha (spor salonu, kumsal, çatı, buz pisti), dört özel top | 3D bekleme salonu, takımlı |
+| Hangisi Sahte? (`hideseek`) | 2–8 | 4 | Eşyaya dönüş, saklan, yakalanma; üç mekân (eski okul, gece müzesi, oyuncakçı) | 3D bekleme salonu, takımlı |
+| Gemideki Hain (`starship`) | 2–8 | 12 | Aranızdan biri hain; üç mekân (uzay gemisi, kutup istasyonu, denizaltı) | 3D bekleme salonu |
 | Efsane Geçitler (`dragon`) | 2–8 | 5 | Dört geçit: cam köprü ve ejderha, batık gemi ve kraken, saat kulesi ve baykuş, tapınak ve yılanlar | 3D bekleme salonu |
 | Körebe (`korebe`) | 2–7 | 5 | Gözler bağlı, kulaklar açık | 3D bekleme salonu |
 
@@ -242,11 +242,13 @@ Fiyat: yaygın 100, nadir 240, destansı 520, efsanevi 1200 jeton. Harf: Y, N, D
 - **Halkalar:** Ay Halkası (Y) · Limon Halka (N) · Kristal Halka (N) · Altın Halka (D)
 - **Zafer şovları:** Top Yağmuru · Kuyruklu Yıldızlar · Kupa Töreni
 
-### Hangisi Sahte? (20 görünüm)
+### Hangisi Sahte? (27 görünüm)
 - **Dönüşüm Bulutları:** Nane Bulutu (Y) · Pamuk Şeker (N) · Ateş Bulutu (N) · Sihirli Toz (D) · Altın Duman (E)
 - **Dalgalar:** Buz Dalgası (Y) · Gül Dalgası (Y) · Limon Dalgası (N) · Mor Şimşek (N) · Yakut Patlama (D)
-- **Halkalar:** Ay Halkası (Y) · Limon Halka (Y) · Kristal Halka (N) · Neon Halka (D) · Altın Halka (D)
 - **Geceler:** Şafak Sökerken (Y) · Kızıl Ay (N) · Pembe Sis (N) · Mor Gece (D) · Buz Mavisi Gece (E)
+- **Fener ışıkları:** Nane Fener (Y) · Gül Fener (N) · Menekşe Fener (D) · Altın Fener (E)
+- **Radar renkleri:** Turkuaz Radar (Y) · Limon Radar (N) · Mor Radar (D) · Altın Radar (E)
+- **Yakalama damgaları:** Yıldız Damga (Y) · Kalp Damga (N) · Şimşek Damga (D) · Taç Damga (E)
 - **Zafer şovları:** Soru Yağmuru · Balon Şöleni · Arayan Gözler
 
 ### Gemideki Hain (21 görünüm)
@@ -404,10 +406,13 @@ Fiyat: yaygın 100, nadir 240, destansı 520, efsanevi 1200 jeton. Harf: Y, N, D
 - **Fileler:** Okyanus Filesi (Y) · Ateş Filesi (Y) · Neon File (N) · Altın Zincir (D)
 - **Zafer şovları:** Top Şöleni · Alev Aldı · All-Star Gecesi
 
-### Hava Hokeyi (11 görünüm)
+### Hava Hokeyi (26 görünüm)
 - **Masalar:** Pamuk Şeker (N) · Toksik Laboratuvar (D) · Lav Kıyısı (D) · Kraliyet Arenası (E)
 - **Renkler:** Elektrik Camgöbeği (Y) · Ultraviyole (Y) · Mercan (Y) · Kutup Beyazı (N) · Asit Limon (N)
-- **Tokmaklar:** Kubbe Tokmak (N) · Yıldız Tokmak (D)
+- **Tokmaklar:** Kubbe Tokmak (N) · Yıldız Tokmak (D) · Dişli Tokmak (N) · Uçan Daire (D) · Kristal Tokmak (E)
+- **Diskler:** Plak (Y) · Çörek (N) · Altın Para (D) · Karpuz Dilimi (E)
+- **Disk izleri:** Nane (Y) · Ateş (N) · Gökkuşağı (D) · Yıldız Tozu (E)
+- **Gol ışıkları:** Buz Işığı (Y) · Gün Işığı (N) · Disko (D) · Kutup Işığı (E)
 - **Zafer şovları:** Kar Fırtınası · Kıvılcım Çemberi · Süpernova
 
 ### Kafa Topu (21 görünüm)

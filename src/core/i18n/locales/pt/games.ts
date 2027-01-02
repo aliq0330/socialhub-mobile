@@ -165,11 +165,13 @@ export default {
     hockey: {
       name: 'Hóquei de Ar',
       tagline: 'Duelo na mesa neon',
-      description: 'Um duelo em tempo real em uma mesa 3D. Arraste seu rebatedor, mande o disco para o gol rival e pegue os poderes que aparecem no meio.',
+      description: 'Um duelo em tempo real em uma mesa 3D: em um salão de neon, em um lago congelado, em órbita ou no fundo do mar. Arraste seu batedor, mande o disco para o outro gol e pegue os poderes que aparecem no meio.',
       rule1: 'O rebatedor segue seu dedo; quanto mais rápido, mais forte o disco voa. Você não pode cruzar a linha do meio.',
       rule2: 'Vence quem chegar primeiro aos gols combinados. Quando o tempo acaba, vence quem está na frente; no empate, o próximo gol decide.',
       rule3: 'Acerte uma bolha com o disco: rebatedor gigante, segundo disco, escudo ou tiros foguete para quem tocou nele por último.',
       rule4: 'Um disco que fica mais de sete segundos em uma metade vai para o outro lado.',
+      rule5: 'Cada lugar tem seu jeito: no lago o disco desliza longe e perde força onde o gelo está riscado, em órbita o planeta do meio o puxa, no fundo do mar duas águas-vivas o empurram de volta.',
+      rule6: 'Escolha seu batedor antes da partida: equilibrado, pesado, leve ou largo. Três defesas seguidas sem levar gol transformam seu próximo tiro em um relâmpago.',
     },
     checkers: {
       name: 'Damas',
@@ -267,11 +269,12 @@ export default {
     giantball: {
       name: 'Bola Gigante',
       tagline: 'Quatro contra quatro, uma bola gigante',
-      description: 'Uma partida quatro contra quatro em uma rua neon. A bola tem dez metros de altura: jogue seu gancho, puxe a bola, balance entre as casas e bata com tudo.',
+      description: 'Quatro contra quatro com uma bola gigante: em uma rua, em uma praça de inverno, em um porto ou na lua. Prenda-se aos muros e voe, puxe a bola e mande-a para o gol.',
       rule1: 'O time que põe a bola no gol rival marca. Vence quem estiver na frente quando o tempo acabar; empate leva ao gol de ouro com bola em chamas.',
       rule2: 'Seu gancho prende nas casas e na bola: balance de uma casa ou puxe a bola. Dois puxando juntos a deixam muito rápida.',
       rule3: 'Dê uma arrancada na bola para chutar. Quanto mais rápido, mais forte o chute; um rival atingido cai.',
       rule4: 'Ninguém sai do jogo. Se a bola passar por cima, você levanta em dois segundos. Uma esfera de fogo faz seus chutes queimarem por um tempo.',
+      rule5: 'Há quatro arenas: na neve a bola cresce ao rolar, no porto um guindaste a agarra e leva para o meio, na lua todos saltam longe. Escolha seu gancho antes de começar; quando três colegas puxam a bola juntos, é um puxão gigante.',
     },
     dragon: {
       name: 'Passagens Lendárias',
@@ -285,20 +288,22 @@ export default {
     starship: {
       name: 'Traidor a Bordo',
       tagline: 'Um de vocês é um traidor',
-      description: 'Uma nave espacial, oito pessoas e um traidor secreto. Termine suas tarefas, denuncie os congelados, fale na reunião e vote na pessoa certa.',
+      description: 'De cinco a oito pessoas em uma nave espacial, uma estação polar ou um submarino. A tripulação faz tarefas e um traidor escondido congela quem está sozinho. Conversem na reunião e achem o traidor.',
       rule1: 'A tripulação vence ao terminar todas as tarefas ou ao achar todos os traidores e expulsá-los da nave.',
       rule2: 'O traidor congela quem estiver sozinho com ele, anda pelos dutos e quebra a nave.',
       rule3: 'Quem acha um jogador congelado denuncia, e o botão de alarme chama todos à mesa. Lá vocês conversam e votam.',
       rule4: 'Os congelados viram hologramas: não podem falar, mas terminam as tarefas e ajudam o time.',
+      rule5: 'Há três lugares: no pátio nevado da estação você sente frio e deixa pegadas, e no submarino as passagens alagam uma após a outra. A tripulação tem mecânica, enfermagem e vigia; o traidor tem alarme falso, grito falso e apagão.',
     },
     hideseek: {
       name: 'Ache o Falso',
       tagline: 'Vire um objeto, esconda-se, não seja pego',
-      description: 'Esconde-esconde de quatro contra quatro em uma velha escola à noite. Um time vira carteiras, armários e esqueletos; o outro procura os falsos com lanternas.',
+      description: 'Esconde-esconde de quatro contra quatro em um prédio vazio à noite. Um time vira carteiras, múmias ou ursinhos; o outro procura os falsos com lanternas.',
       rule1: 'Quem se esconde vira o objeto ao lado e pode andar assim. A primeira transformação é na hora; depois, após 3, 6 e 9 segundos.',
       rule2: 'Quando um buscador toca um falso, a pessoa aparece e corre. Quem é pego sai e assiste ao resto do time.',
       rule3: 'O contra-ataque atordoa um buscador próximo: na primeira vez na hora; depois, após 10, 20 e 30 segundos. Uma vez por minuto o radar mostra o outro time em vermelho, mesmo atrás das paredes.',
       rule4: 'Se ainda houver alguém escondido no fim do tempo, vencem os escondidos. Se todos forem pegos, vencem os buscadores.',
+      rule5: 'São três lugares: a Escola Velha, o Museu à Noite e a Loja de Brinquedos. Antes da busca cada um escolhe um truque: Cópia, Pedra ou Despistar para se esconder; Pó, Sino ou Câmera para procurar.',
     },
     korebe: {
       name: 'Cabra-Cega',
@@ -312,11 +317,12 @@ export default {
     dodgeball: {
       name: 'Queimada',
       tagline: 'Desvie, agarre, jogue',
-      description: 'Quatro contra quatro em um grande ginásio. Pegue uma bola, acerte um rival, agarre o que vier ou deslize por baixo.',
+      description: 'Queimada quatro contra quatro em um ginásio, na praia, em um terraço ou em um rinque de gelo. Pegue a bola, acerte o rival, agarre a que vem ou deslize por baixo.',
       rule1: 'Os times esperam na própria metade. No apito, todos correm para as bolas no meio.',
       rule2: 'Quem é atingido sai. Agarre a bola a tempo e você fica, enquanto quem jogou sai.',
       rule3: 'Pule, deslize ou dê um passo para o lado para escapar. Você também pode passar a bola a um colega.',
       rule4: 'A rodada acaba quando um time inteiro sai. O primeiro com duas rodadas vence a partida.',
+      rule5: 'Há quatro quadras: na praia uma onda leva as bolas, no terraço os ventiladores levantam você e no gelo todos deslizam. Algumas bolas do meio são especiais: bumerangue, gêmea, pesada e de mola.',
     },
     bowling: {
       name: 'Boliche',

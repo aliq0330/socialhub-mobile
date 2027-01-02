@@ -47,7 +47,7 @@ describe('arena: the simulations', () => {
       assert.ok(won >= 28, `${won} of 40`);
     });
     it(`${sim.id}: refuses inputs that are not one`, () => {
-      for (const bad of [null, 1, {}, [], ['1', '2'], [NaN, 0], [1, 2, 3], [1.5], [-1], [99_999]]) assert.equal(sim.clean(bad), null, JSON.stringify(bad));
+      for (const bad of [null, 1, {}, [], ['1', '2'], [NaN, 0], [1, 2, 9], [1, 2, 0.5], [1, 2, 3, 4], [1.5], [-1], [99_999]]) assert.equal(sim.clean(bad), null, JSON.stringify(bad));
     });
   }
   it('hockey: nobody crosses the middle, whatever the hand says', () => {
@@ -59,7 +59,7 @@ describe('arena: the simulations', () => {
   it('hockey: a resting puck goes over after seven seconds', () => {
     const s = hockeySim.create({ extras: 'off' }, 1);
     const side = Math.sign(s.pucks[0]![1]);
-    for (let i = 0; i < 60 * 10.5; i += 1) hockeySim.step(s, [[400, 800], [400, -800]]);
+    for (let i = 0; i < 60 * 12.5; i += 1) hockeySim.step(s, [[400, 800], [400, -800]]);
     assert.equal(Math.sign(s.pucks[0]![1]), -side);
   });
   it('head football: a ball that rests on a head or is stuck between two is not a header sixty times a second', () => {

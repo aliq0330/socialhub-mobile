@@ -18,7 +18,7 @@ export function botInput(s: State, seat: number, level: BotLevel, m: Memory, ran
   const p = s.men[seat]!;
   const skill = SKILL[level];
   const b = s.ball;
-  if (s.ph !== 'play' && s.ph !== 'goal') { m.next = 0; m.fly = 0; return [0, 0, Math.round(p.r * 100), 0, 0]; }
+  if (s.ph !== 'play' && s.ph !== 'goal') { m.next = 0; m.fly = 0; return [0, 0, Math.round(p.r * 100), 0, (seat % 3) << 4]; }
   const home = homeOf(p.team);
   const mates = s.men.flatMap((q, i) => (q.team === p.team ? [i] : []));
   const reach = (i: number): number => { const q = s.men[i]!; return length(q.x - b.x, q.z - b.z) + q.y * 0.5 + (q.down > 0 ? 30 : 0) + (q.z * home < b.z * home ? 7 : 0); };

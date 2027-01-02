@@ -5,7 +5,7 @@
  * Packed: the 3D venues, the clothes, the racing game, the homes and the players of head football. The files themselves stay where they are; assets/packs/ is made here and is not in git.
  *   venue-<venue>.bin                      the building, its light and mirror picture, and the furniture only this venue has
  *   homes-pictures.bin                     the small pictures of the home builder's lists
- *   game-<game>.bin                        everything of one arcade game (balloons, its other arenas balloonscandy, balloonspirate and balloonsspace, chess, copsrobbers, dodgeball, dragon and its other passages dragonclock, dragonkraken and dragontemple, giantball, hideseek, korebe, starship), and the places around the tables (rooms), the surfaces every game shares (textures) the sheets of the 3D cards (cards) and the games with only a file or two (small)
+ *   game-<game>.bin                        everything of one arcade game (balloons, its other arenas balloonscandy, balloonspirate and balloonsspace, chess, copsrobbers, dodgeball, dragon and its other passages dragonclock, dragonkraken and dragontemple, giantball, hideseek and its other places hideseekmuseum and hideseektoyshop, korebe, starship and its other places starshippolar and starshipsubmarine), and the places around the tables (rooms), the surfaces every game shares (textures) the sheets of the 3D cards (cards) and the games with only a file or two (small)
  *   store-<n>.bin                          the photographs of the game stores (assets/art/store)
  *   headball.bin                           the sculpted players of head football
  *   racing-<world>.bin, racing-worlds.bin   a world of SocialHub Racing; what several of its worlds use
@@ -129,7 +129,7 @@ write('homes-pictures', 'homes', files('homes', 'thumbs'));
 const store = spread('store', 'art', fs.readdirSync(path.join(ASSETS, 'art/store')).filter((f) => f.endsWith('.webp')).sort().map((f) => `store/${f}`), 6);
 write('headball', 'games/headball', ['body.glb', ...files('games/headball', 'heads')]);
 // games whose scene always needs its files: one pack each
-const games = ['balloons', 'balloonscandy', 'balloonspirate', 'balloonsspace', 'cards', 'chess', 'copsrobbers', 'dodgeball', 'dragon', 'dragonclock', 'dragonkraken', 'dragontemple', 'giantball', 'headballroof', 'headballsnow', 'headballstreet', 'hideseek', 'korebe', 'rooms', 'starship', 'textures'];
+const games = ['balloons', 'balloonscandy', 'balloonspirate', 'balloonsspace', 'cards', 'chess', 'copsrobbers', 'dodgeball', 'dodgeballbeach', 'dodgeballice', 'dodgeballroof', 'dragon', 'dragonclock', 'dragonkraken', 'dragontemple', 'giantball', 'giantballharbor', 'giantballmoon', 'hockeylake', 'hockeyorbit', 'hockeydeep', 'giantballwinter', 'headballroof', 'headballsnow', 'headballstreet', 'hideseek', 'hideseekmuseum', 'hideseektoyshop', 'korebe', 'rooms', 'starship', 'starshippolar', 'starshipsubmarine', 'textures'];
 for (const g of games) write(`game-${g}`, `games/${g}`, files(`games/${g}`, '.').map((f) => f.slice(2)));
 // games with only a file or two share a pack; there a name begins with its folder
 write('game-small', 'games', ['crowd', 'estate', 'golf', 'hockey', 'ornaments', 'pool'].flatMap((d) => files('games', d)));

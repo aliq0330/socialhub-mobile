@@ -12,10 +12,11 @@ import type { FinishLook } from '../../../kit/stage/ultra';
 import type { StageScene } from '../../../kit/stage/Stage3D';
 import { disposeScene, spotTexture } from '../../../kit/stage/studio';
 import { together } from '../../../kit/stage/together';
-import { TIME } from '../engine/body';
+import { TIME, sizeOf } from '../engine/body';
 import { BALL_R, ORBS, Z, anchor, keep } from '../engine/field';
+import { HOOKS, PLACE_IDS, TOGETHER } from '../engine/places';
 import { FLAG, heatOf, type Happened, type View } from '../engine/sim';
-import { TEAMS, type BallLook } from '../skins';
+import { TEAMS, type BallLook, type ClawLook, type GliderLook } from '../skins';
 
 import { createBall } from './ball';
 import { loadCars } from './cars';
@@ -23,15 +24,18 @@ import { createFx } from '../../../kit/stage/fx';
 import type { Look } from './look';
 import { createPlayers, type Shown } from './players';
 import { MIRRORED, SUN, loadStreet } from './street';
+import { loadPlace, type Square } from './place';
 
 export interface GiantballStyle {
   /** From the game's store. */
-  ball: BallLook; rope: string | null; glider: readonly [string | null, string]; sky: readonly [string, string, string, string]; boom: readonly string[];
+  ball: BallLook; rope: string | null; glider: GliderLook; claw: ClawLook; sky: readonly [string, string, string, string]; boom: readonly string[];
   /** The ring where the hook would catch now. */
   guide: boolean; trails: boolean; shake: boolean; motion: boolean;
   crew: readonly AvatarCreatorConfig[]; mine: number;
+  /** Where it is played: a number of `PLACE_IDS`. */
+  place: number;
   /** The store's fitting room: this good is shown from near, nobody plays. */
-  show?: 'ball' | 'rope' | 'glider' | 'sky' | 'boom' | null;
+  show?: 'ball' | 'rope' | 'claw' | 'glider' | 'sky' | 'boom' | null;
 }
 export interface Moment {
   v: View; seat: number; running: boolean; fresh: Happened[];
@@ -52,18 +56,20 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 700);
-  const street = await loadStreet(quality, { sky: style.sky, seam: style.ball.seam });
+  const where = PLACE_IDS[style.place] ?? 'street';
+  const square: Square | null = where === 'street' ? null : await loadPlace(where, quality, { sky: style.sky, seam: style.ball.seam, motion: style.motion });
+  const street = square ?? await loadStreet(quality, { sky: style.sky, seam: style.ball.seam });
   scene.add(street.group);
   // only people, cars and wings are lit by lamps; the street brings its own light
-  const hemi = new THREE.HemisphereLight('#E8ECFF', '#5A4C78', 1.9);
-  const key = new THREE.DirectionalLight('#FFF1DC', 1.9);
+  const hemi = new THREE.HemisphereLight(square?.lamps.over ?? '#E8ECFF', square?.lamps.under ?? '#5A4C78', square?.lamps.soft ?? 1.9);
+  const key = new THREE.DirectionalLight(square?.lamps.key ?? '#FFF1DC', square?.lamps.hard ?? 1.9);
   key.position.copy(SUN);
   hemi.layers.enable(MIRRORED); key.layers.enable(MIRRORED);
   scene.add(hemi, key);
   const ball = createBall(style.ball, quality.detail, street.shine, street.haze);
   scene.add(ball.group);
-  const cars = await loadCars(scene, street.lightAt);
-  const players = createPlayers(scene, crewLooks(style.crew, quality.detail), style.mine, quality, { rope: style.rope, glider: style.glider, trails: style.trails });
+  const cars = await loadCars(scene, street.lightAt, square?.thing);
+  const players = createPlayers(scene, crewLooks(style.crew, quality.detail), style.mine, quality, { rope: style.rope, glider: style.glider, claw: style.claw, trails: style.trails });
   await together(players.first, players.all);
   const fx = createFx(quality.detail < 1 ? 150 : 340);
   scene.add(fx.group);
@@ -117,6 +123,10 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
   let turn = 0;
   let party = false;
   let spray = 0;
+  /** The ball as it is drawn: in the snow it grows. */
+  let wide = BALL_R;
+  /** How strongly each team holds the ball together, 0..1. */
+  const grips = [0, 0];
 
   /** Where shadows are drawn: a little in front of the camera, on the ground. */
   const spotOn = { x: 0, z: 0 };
@@ -154,6 +164,9 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
     else if (kind === 'flat' || kind === 'tackle' || kind === 'down') { fx.burst(x, y + 1, z, '#FFE08A', 14, 8, 0.5, 0.7, { fall: 8, bright: 1.5 }); if (mine || n === v.me) jolt = Math.max(jolt, 0.8); }
     else if (kind === 'save') { fx.wave(x, y, z, '#7CFFC4', 7, 0.6); fx.burst(x, y, z, '#7CFFC4', 24, 11, 0.6, 0.7, { bright: 1.3 }); }
     else if (kind === 'orb') { fx.wave(x, y, z, '#FF8A2B', 6, 0.6); fx.burst(x, y, z, '#FF8A2B', 34, 12, 0.8, 0.7, { bright: 1.4 }); }
+    else if (kind === 'puff') { fx.burst(x, y, z, '#EAF2FF', quality.detail < 1 ? 40 : 90, 15, 1.9, 1.1, { solid: 0.5, grow: 1.4, fall: 7, bright: 0.9 }); fx.wave(x, y, z, '#FFFFFF', 9, 0.5); jolt = Math.max(jolt, 0.35); }
+    else if (kind === 'giant') { const c = TEAMS[n]!; ball.hit(0.9); fx.wave(x, y, z, c, 13, 0.6); fx.wave(x, y, z, '#FFFFFF', 8, 0.45); fx.burst(x, y, z, c, 44, 17, 1.0, 0.7, { bright: 1.5, grow: -0.6 }); jolt = Math.max(jolt, 0.4); }
+    else if (kind === 'grab') { ball.hit(0.6); fx.burst(x, y + 4.5, z, '#FFC23F', 20, 9, 0.6, 0.6, { fall: 9, bright: 1.4 }); jolt = Math.max(jolt, 0.3); }
     else if (kind === 'go') fx.wave(0, 13, 0, style.ball.seam, 16, 0.8);
     else if (kind === 'golden') fx.wave(b.x, b.y, b.z, '#FFB13B', 26, 1.1);
     else if (kind === 'goal') {
@@ -174,7 +187,11 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
     const at = { x: 0, y: BALL_R + 0.1, z: 0 };
     const stands = { r: 0, vx: 0, vy: 0, vz: 0, hook: null, team: 0, light: lights[me]!.setRGB(1.15, 1.12, 1.15) };
     let [ex, ey, ez, lx, ly, lz, angle] = [Math.sin(a) * 19, 6.5, Math.cos(a) * 19, 0, 5.2, 0, 44];
-    if (what === 'rope') {
+    if (what === 'claw') {
+      Object.assign(at, { x: 0, y: -40, z: 0 });
+      men[me] = { ...stands, x: 0, y: 0, z: 0, r: Math.PI, flags: FLAG.ground | FLAG.pull, hook: [1.0, 2.1, -3.0] };
+      [ex, ey, ez, lx, ly, lz, angle] = [1.5 + a * 1.2, 2.6, -6.4, 0.7, 1.9, -2.4, 40];
+    } else if (what === 'rope') {
       Object.assign(at, { x: 0, y: BALL_R + 4.2, z: -13 });
       const [dy, dz] = [at.y - 1.5, at.z]; const l = Math.hypot(dy, dz);
       men[me] = { ...stands, x: 0, y: 0, z: 0, r: Math.PI, flags: FLAG.ground | FLAG.pull, hook: [0, at.y - (dy / l) * BALL_R, at.z - (dz / l) * BALL_R] };
@@ -252,7 +269,10 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
       if (!away) size += (1 - size) * Math.min(1, dt * 6);
       const heat = Math.max(v.ball.hot > 0 ? 0.9 : 0, v.left <= 0 && !away ? 0.35 + heatOf(v.gold) * 0.65 : 0);
       if (over) { Object.assign(b, { x: 0, y: BALL_R + 0.2, z: -13, vx: 2 * slow, vy: 0, vz: 0 }); size = 1; }
-      ball.update(dt, { ...b, hot: heat, size: BALL_R * size, light: street.lightAt(b.x, b.z, glow) });
+      wide += ((over ? BALL_R : sizeOf(v.ball)) - wide) * Math.min(1, dt * 10);
+      ball.update(dt, { ...b, hot: heat, size: wide * size, light: street.lightAt(b.x, b.z, glow) });
+      grips.forEach((g, n) => { const hands = v.men.reduce((k, m, i) => k + (v.team[i] === n && (i === v.me && v.own ? v.own.rope === 2 && v.own.down === 0 : (m?.[7] ?? 0) & FLAG.pull) ? 1 : 0), 0); grips[n] = g + ((TOGETHER[Math.min(4, hands)]! - 1) / 0.75 - g) * Math.min(1, dt * 6); });
+      ball.grip(grips[0]! >= grips[1]! ? TEAMS[0] : TEAMS[1], over ? 0 : Math.max(grips[0]!, grips[1]!));
       if (heat > 0.2 && size > 0.5 && !over) { spray += dt * 60 * heat; while (spray > 1) { spray -= 1; const a = Math.random() * 6.28; const h = Math.random() * 2 - 1; const r = Math.sqrt(1 - h * h) * 4.9; fx.bit(b.x + Math.cos(a) * r, b.y + h * 4.9, b.z + Math.sin(a) * r, b.vx * 0.25, 3, b.vz * 0.25, Math.random() < 0.4 ? '#FFC23F' : '#FF5A12', 2.1, 0.6, { grow: -1.8, bright: 0.8 }); } }
 
       /* ---- everybody */
@@ -276,10 +296,10 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
         if (!at || !m) { men[i] = null; continue; }
         const o = i === v.me ? v.own : null;
         const [x, z, r, y = 0] = at;
-        const flags = o ? (o.g ? FLAG.ground : 0) | (o.glide ? FLAG.glide : 0) | (o.rope === 1 ? FLAG.swing : 0) | (o.rope === 2 ? FLAG.pull : 0) | (o.ch > 0 ? FLAG.charge : 0) | (o.down > 0 ? FLAG.down : 0) | (o.pow > 0 ? FLAG.power : 0) | (o.safe > 0 && o.down === 0 ? FLAG.safe : 0) : m[7];
+        const flags = o ? (o.g ? FLAG.ground : 0) | (o.glide ? FLAG.glide : 0) | (o.rope === 1 ? FLAG.swing : 0) | (o.rope === 2 ? FLAG.pull : 0) | (o.ch > 0 ? FLAG.charge : 0) | (o.down > 0 ? FLAG.down : 0) | (o.pow > 0 ? FLAG.power : 0) | (o.safe > 0 && o.down === 0 ? FLAG.safe : 0) | (o.hk === 1 ? FLAG.fast : o.hk === 2 ? FLAG.double : 0) : m[7];
         let hook: [number, number, number] | null = null;
         if (flags & FLAG.swing) hook = o ? [o.hx, o.hy, o.hz] : [m[8], m[9], m[10]];
-        else if (flags & FLAG.pull) { const [dx, dy, dz] = [x - b.x, y + 1.5 - b.y, z - b.z]; const l = Math.hypot(dx, dy, dz) || 1; hook = [b.x + (dx / l) * BALL_R, b.y + (dy / l) * BALL_R, b.z + (dz / l) * BALL_R]; }
+        else if (flags & FLAG.pull) { const [dx, dy, dz] = [x - b.x, y + 1.5 - b.y, z - b.z]; const l = Math.hypot(dx, dy, dz) || 1; hook = [b.x + (dx / l) * wide, b.y + (dy / l) * wide, b.z + (dz / l) * wide]; }
         street.lightAt(x, z, light).multiplyScalar(0.5).addScalar((i === v.me ? 0.85 : 0.62) + Math.min(0.25, y * 0.012));
         men[i] = { x, y, z, r, vx: o ? o.vx : m[4], vy: o ? o.vy : m[5], vz: o ? o.vz : m[6], flags, hook, team, light, ...(waits ? { clip: i === v.me ? 'Idle' : (['Idle', 'Relaxed', 'Hands_on_hips'] as const)[i % 3] } : {}) }; // i18n-ignore: clip names
         feet[i] = [x, z, y];
@@ -329,22 +349,22 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
         const s = Math.sign(goalAt[2]) || 1; const k = since - 0.55;
         wantEye.set(goalAt[0] * 0.2 + Math.sin(k * 0.5) * 14, 11 + k * 1.2, s * (Z - 40 + k * 2.5)); wantAim.set(goalAt[0] * 0.5, 14, s * (Z + 2)); ease = 1 - Math.exp(-dt * 5);
       } else if (me) {
-        // beside the ball the camera steps back, so that the ball does not fill the picture
-        const beside = size > 0.5 ? Math.max(0, 1 - Math.max(0, Math.hypot(b.x - me.x, b.y - me.y, b.z - me.z) - BALL_R) / 13) : 0;
+        // beside the ball the camera rises and looks down on both, so that the ball does not fill the picture
+        const beside = size > 0.5 ? Math.max(0, 1 - Math.max(0, Math.hypot(b.x - me.x, b.y - me.y, b.z - me.z) - wide) / 13) : 0;
         close += (beside * beside * (3 - 2 * beside) - close) * Math.min(1, dt * 2.6);
         // the own figure fills a third of the height of a phone on its side, a quarter of an upright one (docs/GIANTBALL.md)
-        const d = close * 1.8 + (5.15 * zoom() + (portrait ? 0.5 : 0)) * (1 + Math.min(0.08, speed * 0.002 * slow));
+        const d = close * 1.1 + (5.15 * zoom() + (portrait ? 0.5 : 0)) * (1 + Math.min(0.08, speed * 0.002 * slow));
         head.set(me.x, me.y + 2.1, me.z);
         const cp = Math.cos(look.pitch);
         const [fx_, fy, fz] = [Math.sin(look.yaw) * cp, Math.sin(look.pitch), Math.cos(look.yaw) * cp];
-        const o = { x: head.x - fx_ * d, y: Math.max(1.1, head.y - fy * d + 0.75 + close * 1.2), z: head.z - fz * d };
+        const o = { x: head.x - fx_ * d, y: Math.max(1.1, head.y - fy * d + 0.75 + close * 3.1), z: head.z - fz * d };
         keep(o, 0.9, () => undefined);
         // never inside the ball
         const [dx, dy, dz] = [o.x - b.x, o.y - b.y, o.z - b.z]; const l = Math.hypot(dx, dy, dz) || 1;
-        if (size > 0.5 && l < BALL_R + 1) { const k = (BALL_R + 1) / l; o.x = b.x + dx * k; o.y = Math.max(1, b.y + dy * k); o.z = b.z + dz * k; }
+        if (size > 0.5 && l < wide + 1) { const k = (wide + 1) / l; o.x = b.x + dx * k; o.y = Math.max(1, b.y + dy * k); o.z = b.z + dz * k; }
         wantEye.set(o.x, o.y, o.z);
         // looks a little down, so that the own feet are in the picture
-        wantAim.set(head.x + fx_ * 14, head.y + fy * 14 - (portrait ? 0.2 : 1.1), head.z + fz * 14);
+        wantAim.set(head.x + fx_ * 14, head.y + fy * 14 - (portrait ? 0.2 : 1.1) - close * 1.6, head.z + fz * 14);
         wantFov += Math.min(6, speed * 0.15) * slow + close * 5;
         ease = 1 - Math.exp(-dt * 22);
       } else {
@@ -366,13 +386,13 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
       players.update(dt, time, men, camera, fx);
       paper.step(dt, over ? 5 : 9);
       fx.update(dt);
-      street.update(dt, { ball: ball.group.position, radius: BALL_R * size, hot: heat, score: v.score, cheer, scorer, feet });
+      street.update(dt, { ball: ball.group.position, radius: wide * size, hot: heat, score: v.score, cheer, scorer, feet, step: v.ph === 'play' ? v.k : undefined, held: v.ball.held });
 
       /* ---- where the hook would catch */
       turn += 1;
       const own = v.own;
       const flying = !!me && !!own && style.guide && v.ph === 'play' && own.rope !== 1 && own.down === 0;
-      if (flying && turn % 3 === 0) { const [sx, sz] = look.way(); const h = anchor({ x: own.x, y: own.y + 1.5, z: own.z }, sx, sz); mark.visible = !!h; if (h) mark.position.set(h.x, h.y, h.z); } else if (!flying) mark.visible = false;
+      if (flying && turn % 3 === 0) { const [sx, sz] = look.way(); const h = anchor({ x: own.x, y: own.y + 1.5, z: own.z }, sx, sz, HOOKS[own.hk]!.swing); mark.visible = !!h; if (h) mark.position.set(h.x, h.y, h.z); } else if (!flying) mark.visible = false;
       if (mark.visible) { mark.quaternion.copy(camera.quaternion); mark.scale.setScalar((0.8 + camera.position.distanceTo(mark.position) * 0.018) * (1 + Math.sin(time * 6) * 0.06)); }
 
       const tags: number[] = [];
@@ -386,7 +406,7 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
       const behind = shot.z > 0; const turnTo = Math.atan2(shot.x, shot.y);
       shot.applyMatrix4(camera.projectionMatrix);
       const inSight = !behind && Math.abs(shot.x) < 1 && Math.abs(shot.y) < 1;
-      on.moment({ v, seat: f.seat, running: f.running, fresh, tags, ball: [(shot.x + 1) / 2, (1 - shot.y) / 2, inSight || !me || v.ph !== 'play' ? 1 : 0, turnTo, me ? Math.max(0, Math.hypot(b.x - me.x, b.y - me.y, b.z - me.z) - BALL_R) : 0], speed });
+      on.moment({ v, seat: f.seat, running: f.running, fresh, tags, ball: [(shot.x + 1) / 2, (1 - shot.y) / 2, inSight || !me || v.ph !== 'play' ? 1 : 0, turnTo, me ? Math.max(0, Math.hypot(b.x - me.x, b.y - me.y, b.z - me.z) - wide) : 0], speed });
       look.ball(me ? [b.x - me.x, b.y - me.y - 2, b.z - me.z] : null);
       street.reflect(renderer, scene, camera, focus());
       return true;

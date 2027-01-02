@@ -8,13 +8,13 @@ import { MIRRORED } from './street';
 export function createBall(look: BallLook, detail: number, shine: THREE.Texture, haze: THREE.Color) {
   const group = new THREE.Group();
   const u = {
-    base: { value: new THREE.Color(look.base) }, panel: { value: new THREE.Color(look.panel) }, seam: { value: new THREE.Color(look.seam) }, light: { value: new THREE.Color(1, 1, 1) }, hot: { value: 0 }, time: { value: 0 }, spin: { value: new THREE.Matrix3() }, hit: { value: 0 }, shine: { value: shine }, haze: { value: haze },
+    base: { value: new THREE.Color(look.base) }, panel: { value: new THREE.Color(look.panel) }, seam: { value: new THREE.Color(look.seam) }, pull: { value: new THREE.Vector4(0, 0, 0, 0) }, light: { value: new THREE.Color(1, 1, 1) }, hot: { value: 0 }, time: { value: 0 }, spin: { value: new THREE.Matrix3() }, hit: { value: 0 }, shine: { value: shine }, haze: { value: haze },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: u, defines: { KIND: look.kind },
     vertexShader: 'varying vec3 o; varying vec3 n; varying vec3 w; void main() { o = normalize(position); n = normalize(mat3(modelMatrix) * normal); vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
     fragmentShader: /* i18n-ignore: shader code */ `
-      uniform vec3 base; uniform vec3 panel; uniform vec3 seam; uniform vec3 light; uniform float hot; uniform float time; uniform float hit; uniform sampler2D shine; uniform vec3 haze; varying vec3 o; varying vec3 n; varying vec3 w;
+      uniform vec3 base; uniform vec3 panel; uniform vec3 seam; uniform vec4 pull; uniform vec3 light; uniform float hot; uniform float time; uniform float hit; uniform sampler2D shine; uniform vec3 haze; varying vec3 o; varying vec3 n; varying vec3 w;
       float h(vec3 p) { return fract(sin(dot(p, vec3(12.98, 78.23, 37.7))) * 43758.5); }
       float noise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y), mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
@@ -47,6 +47,21 @@ export function createBall(look: BallLook, detail: number, shine: THREE.Texture,
         vec2 e = abs(vec2(fract(c_), fract((lat / 3.14159 + 0.5) * rows)) - 0.5); line = smoothstep(0.42, 0.47, max(e.x, e.y)); float r = h(vec3(row, floor(c_), 3.0));
         vec3 facing = normalize(m + (vec3(r, h(vec3(row, floor(c_), 7.0)), h(vec3(row, floor(c_), 9.0))) - 0.5) * 0.55); float flash = pow(max(0.0, dot(reflect(-eye, facing), normalize(vec3(0.3, 0.8, 0.4)))), 9.0) + 0.5 * pow(max(0.0, dot(reflect(-eye, facing), normalize(vec3(-0.8, 0.4, -0.5)))), 9.0);
         col = mix(panel, base, r) * 1.35 + base * flash * 2.8 + seam * flash * 0.5; line *= 0.35; gloss = 1.0;
+        #elif KIND == 4
+        // snow: pressed by hands, blue in its dents, a few grains that shine
+        float k = noise(p * 4.0) * 0.45 + noise(p * 11.0) * 0.33 + noise(p * 31.0) * 0.22; col = mix(panel, base, smoothstep(0.20, 0.50, k)) * (1.25 + 0.25 * noise(p * 47.0)); vec3 cell = floor(p * 64.0); float r = h(cell);
+        line = step(0.986, r) * pow(0.5 + 0.5 * sin(r * 800.0 + dot(eye, vec3(31.0, 17.0, 23.0))), 10.0) * 1.1; gloss = 0.04;
+        #elif KIND == 5
+        // the moon: dark seas, craters with a bright edge
+        float k = noise(p * 2.1) * 0.6 + noise(p * 5.3) * 0.28 + noise(p * 17.0) * 0.12; col = mix(panel, base, smoothstep(0.38, 0.62, k)); line = 0.0; gloss = 0.03;
+        for (int i = 0; i < 24; i++) { float f = float(i); vec3 c = normalize(vec3(h(vec3(f, 1.0, 2.0)), h(vec3(f, 5.0, 3.0)), h(vec3(f, 2.0, 9.0))) - 0.5); float s = 0.09 + 0.20 * h(vec3(f, 7.0, 7.0)); float e = distance(p, c) / s; col *= 1.0 - 0.42 * smoothstep(0.95, 0.55, e); col += seam * 0.30 * smoothstep(0.80, 1.0, e) * smoothstep(1.28, 1.0, e); }
+        #elif KIND == 6
+        // neon: a dark shell with a net of light that runs
+        float lat = asin(clamp(p.y, -1.0, 1.0)) / 3.14159 * 12.0; float lon = atan(p.z, p.x) / 6.283185 * 20.0; vec2 f = abs(fract(vec2(lon, lat)) - 0.5); float edge = 0.5 - max(f.x * 1.0, f.y); float fade = smoothstep(0.999, 0.93, abs(p.y));
+        line = (smoothstep(0.075, 0.02, edge) * 0.85 + smoothstep(0.22, 0.0, edge) * 0.22) * fade * (0.6 + 0.5 * sin(lat * 1.6 - time * 3.0)); float on = step(0.82, h(vec3(floor(lon), floor(lat), floor(time * 0.7)))); col = base + panel * (0.25 + on * 0.9 * fade); gloss = 0.7;
+        #elif KIND == 7
+        // the coat of a tiger
+        float k = p.y * 9.0 + (noise(p * 2.6) - 0.5) * 7.5 + sin(atan(p.z, p.x) * 3.0) * 0.9; float s = smoothstep(0.30, 0.52, abs(sin(k * 1.35)) - 0.26 * noise(p * 7.0)); col = mix(panel, mix(base, seam, smoothstep(0.45, 0.95, -p.y)), s) * (0.86 + 0.14 * noise(p * vec3(60.0, 18.0, 60.0))); line = 0.0; gloss = 0.12;
         #else
         float land = noise(p * 2.6) * 0.6 + noise(p * 6.1) * 0.28 + noise(p * 14.0) * 0.12; float cloud = noise(p * 3.4 + vec3(time * 0.03, 0.0, 0.0)) * 0.6 + noise(p * 8.0) * 0.4;
         col = mix(base * (0.6 + land * 0.7), panel * (0.55 + land * 0.8), smoothstep(0.50, 0.55, land)); line = smoothstep(0.51, 0.53, land) * (1.0 - smoothstep(0.53, 0.56, land)) * 0.55; col = mix(col, seam, smoothstep(0.58, 0.78, cloud) * 0.75);
@@ -54,9 +69,14 @@ export function createBall(look: BallLook, detail: number, shine: THREE.Texture,
         float crust = noise(p * 5.0 + time * 0.15) * 0.65 + noise(p * 13.0 - time * 0.3) * 0.35;
         float rim = pow(1.0 - max(dot(m, eye), 0.0), 2.6);
         float low = smoothstep(-1.0, 0.35, m.y);
-        vec3 lit = light * (0.13 + 0.60 * low) * (0.55 + 0.62 * max(dot(m, normalize(vec3(-0.34, 0.78, -0.52))), 0.0)) + haze * 0.28 * (0.5 + 0.5 * m.y); vec3 r2 = reflect(-eye, m); float spec = pow(max(0.0, dot(r2, normalize(vec3(-0.34, 0.78, -0.52)))), 60.0);
+        vec3 seen = light;
+        #if KIND == 4 || KIND == 5
+        // white things keep more of their own white under coloured lamps
+        seen = mix(light, vec3(dot(light, vec3(0.34)) * 1.15), 0.65);
+        #endif
+        vec3 lit = seen * (0.13 + 0.60 * low) * (0.55 + 0.62 * max(dot(m, normalize(vec3(-0.34, 0.78, -0.52))), 0.0)) + haze * 0.28 * (0.5 + 0.5 * m.y); vec3 r2 = reflect(-eye, m); float spec = pow(max(0.0, dot(r2, normalize(vec3(-0.34, 0.78, -0.52)))), 60.0);
         vec3 around = street(w, r2); float fresnel = 0.05 + 0.95 * pow(1.0 - max(dot(m, eye), 0.0), 4.0);
-        vec3 shown = col * lit + around * (fresnel * 0.9 + gloss * 0.34) + vec3(1.0, 0.95, 0.9) * spec * (0.5 + gloss) + seam * line * (1.5 + hit * 2.5) + seam * rim * 0.22;
+        vec3 shown = col * lit + around * (fresnel * 0.9 + gloss * 0.34) + vec3(1.0, 0.95, 0.9) * spec * (0.5 + gloss) + seam * line * (1.5 + hit * 2.5) + seam * rim * 0.22 + pull.rgb * pull.a * (pow(rim, 0.7) * 1.5 + 0.10 + 0.10 * sin(time * 22.0 + p.y * 14.0));
         vec3 fire = mix(vec3(0.95, 0.16, 0.02), vec3(1.0, 0.82, 0.28), smoothstep(0.42, 0.72, crust)) * smoothstep(0.30, 0.62, crust) * 2.4; shown = mix(shown, shown * 0.35 + fire + vec3(1.0, 0.45, 0.1) * rim * 1.6, hot);
         gl_FragColor = vec4(shown, 1.0);
         #include <tonemapping_fragment>
@@ -83,19 +103,25 @@ export function createBall(look: BallLook, detail: number, shine: THREE.Texture,
   const axis = new THREE.Vector3();
   const spin = new THREE.Quaternion();
   const wind = new THREE.Vector3(0, 1, 0);
+  const held = new THREE.Color();
   let kick = 0;
+  let age = 9;
   let time = 0;
   return {
     group, flame,
     /** It was hit: it gives way for a moment. */
-    hit(power: number) { kick = Math.min(1, power); },
+    hit(power: number) { kick = Math.min(1, power); age = 0; },
+    /** Several hooks of one team hold it: it glows in their colour. */
+    grip(color: string, k: number) { held.set(color); u.pull.value.set(held.r, held.g, held.b, k); },
     update(dt: number, s: { x: number; y: number; z: number; vx: number; vy: number; vz: number; hot: number; size: number; light: THREE.Color }) {
       time += dt;
       kick *= Math.exp(-dt * 5);
+      age += dt;
       group.position.set(s.x, s.y, s.z);
       const flat = Math.hypot(s.vx, s.vz);
-      if (flat > 0.05) { axis.set(s.vz / flat, 0, -s.vx / flat); spin.setFromAxisAngle(axis, (flat * dt) / 5); ball.quaternion.premultiply(spin); }
-      const wobble = Math.sin(time * 30) * kick * 0.07;
+      if (flat > 0.05) { axis.set(s.vz / flat, 0, -s.vx / flat); spin.setFromAxisAngle(axis, (flat * dt) / Math.max(4, s.size)); ball.quaternion.premultiply(spin); }
+      // pressed flat first, then it swings back
+      const wobble = Math.cos(age * 27) * kick * 0.13;
       group.scale.set(s.size * (1 + wobble), s.size * (1 - wobble), s.size * (1 + wobble));
       group.visible = s.size > 0.05;
       u.time.value = time % 1000; u.hot.value += (s.hot - u.hot.value) * Math.min(1, dt * 5); u.hit.value = kick; u.light.value.copy(s.light);

@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 
+import { large } from '@/core/gl/halve';
 import { loadModel, loadPicture, meshGeometry, packed } from '../../../kit/stage/assets';
 import { putMatrix } from '../../../kit/stage/instances';
 import type { Seen } from '../engine/sim';
-import { SPOTS, THINGS } from '../engine/school';
+import { worldAt } from '../engine/places';
+import { THINGS } from '../engine/things';
 
 import { BEAMS, torchCode, type School, type Shared } from './school';
 
-/** The game's files travel in one pack (tools/packs.mjs). */
-const MODEL = packed('hideseek', 'things.glb');
-const SKIN = packed('hideseek', 'things.jpg');
+/** The things of every place, in its own pack (tools/packs.mjs). */
+const FILES = [[packed('hideseek', 'things.glb'), packed('hideseek', 'things.jpg')], [packed('hideseekmuseum', 'things.glb'), packed('hideseekmuseum', 'things.jpg')], [packed('hideseektoyshop', 'things.glb'), packed('hideseektoyshop', 'things.jpg')]] as const;
 
 /** One thing as it is drawn: it glides, jumps up when it appears, shakes when somebody touches it. */
 interface Shown { kind: number; x: number; z: number; r: number; age: number; shake: number; /** Seconds without a word about it. */ silent: number }
@@ -31,23 +32,29 @@ export interface Things {
 const bounce = (age: number): number => { if (age >= 0.42) return 1; const t = age / 0.42; return 1 + Math.sin(t * 9.4) * (1 - t) * (1 - t) * 0.42 - (1 - t) ** 4 * 0.55; };
 
 /** Everything that can be copied: one mesh a kind, drawn as often as it stands about. The place gives the light, the torches the rest. */
-export async function loadThings(school: Pick<School, 'glowAt'>, shared: Shared, weak: boolean): Promise<Things> {
-  const [model, skin] = await Promise.all([loadModel(MODEL), loadPicture(SKIN)]);
+export async function loadThings(school: Pick<School, 'glowAt'>, shared: Shared, weak: boolean, place: number): Promise<Things> {
+  const files = FILES[place] ?? FILES[0];
+  const w = worldAt(place);
+  const [model, skin] = await Promise.all([loadModel(files[0]), loadPicture(files[1])]);
+  large(skin);
   const group = new THREE.Group();
   /** The one that the button would take: where it stands, and how much it shines. */
   const hot = { value: new THREE.Vector3() };
   const mat = new THREE.ShaderMaterial({
     uniforms: { ...shared, map: { value: skin }, hot },
     vertexShader: /* i18n-ignore: shader code */ `
-      attribute vec4 tone; varying vec2 u; varying vec3 n; varying vec3 w; varying vec4 k; uniform vec3 mood; uniform float flick; uniform vec3 hot;
-      void main() { u = uv; vec2 off = abs(instanceMatrix[3].xz - hot.xy); k = vec4(tone.rgb * mood + tone.a * vec3(0.84, 0.97, 1.04) * flick, off.x + off.y < 0.02 ? hot.z : 0.0); vec4 p = instanceMatrix * vec4(position, 1.0); n = mat3(instanceMatrix) * normal; w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
+      #ifndef USE_COLOR
+      attribute vec3 color;
+      #endif
+      attribute vec4 tone; varying vec2 u; varying float ao; varying vec3 n; varying vec3 w; varying vec4 k; uniform vec3 mood; uniform float flick; uniform vec3 hot;
+      void main() { u = uv; ao = color.r; vec2 off = abs(instanceMatrix[3].xz - hot.xy); k = vec4(tone.rgb * mood + tone.a * vec3(0.84, 0.97, 1.04) * flick, off.x + off.y < 0.02 ? hot.z : 0.0); vec4 p = instanceMatrix * vec4(position, 1.0); n = mat3(instanceMatrix) * normal; w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: /* i18n-ignore: shader code */ `
-      uniform sampler2D map; varying vec2 u; varying vec3 n; varying vec3 w; varying vec4 k; ${torchCode(weak ? 2 : BEAMS)}
+      uniform sampler2D map; varying vec2 u; varying float ao; varying vec3 n; varying vec3 w; varying vec4 k; ${torchCode(weak ? 2 : BEAMS)}
       void main() {
         vec3 d = normalize(n); vec3 base = texture2D(map, u).rgb;
-        // light comes from above and from the windows; near the ground a thing stands in its own shade
+        // light comes from above and from the windows; near the ground a thing stands in its own shade, and every point has the shade of its own folds (tools/games/hideseek/props.py)
         float side = (0.62 + 0.38 * d.y + 0.12 * d.x) * mix(0.55, 1.0, smoothstep(0.0, 0.35, w.y));
-        vec3 col = base * (k.rgb * side + fill * (1.0 + 0.4 * d.y) + torches(w, d));
+        vec3 col = base * (k.rgb * side * ao + fill * (1.0 + 0.4 * d.y) * ao + torches(w, d) * (0.45 + 0.55 * ao));
         // the one that the button would take shines along its edges
         float rim = pow(1.0 - abs(dot(d, normalize(cameraPosition - w))), 2.0);
         col += vec3(1.0, 0.86, 0.4) * k.a * (0.05 + rim * 0.75);
@@ -55,8 +62,9 @@ export async function loadThings(school: Pick<School, 'glowAt'>, shared: Shared,
         #include <colorspace_fragment>
       }`,
   });
-  const kinds = THINGS.map((t) => {
-    const most = SPOTS.filter((s) => s.k.includes(t.id)).length + 9;
+  const kinds = THINGS.map((t, kind) => {
+    if (!w.kinds.includes(kind)) return null;
+    const most = w.spots.filter((s) => s.k.includes(t.id)).length + 13; // the people, and copies of them
     const geo = meshGeometry(model, t.id);
     const tone = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4);
     tone.setUsage(THREE.DynamicDrawUsage);
@@ -108,7 +116,7 @@ export async function loadThings(school: Pick<School, 'glowAt'>, shared: Shared,
     shake(id) { const s = shown.get(id); if (s) s.shake = 0.45; },
     clear() { shown.clear(); people.clear(); },
     draw(time, glow, motion, followed, wanted, shadow) {
-      for (const q of kinds) q.n = 0;
+      for (const q of kinds) if (q) q.n = 0;
       hot.value.z = 0;
       const put = (s: Shown, bright: number, own = false) => {
         const q = kinds[s.kind];
@@ -134,7 +142,7 @@ export async function loadThings(school: Pick<School, 'glowAt'>, shared: Shared,
       const pulse = motion ? 0.75 + Math.sin(time * 6) * 0.25 : 0.8;
       for (const [id, s] of shown) put(s, id === glow ? pulse : 0);
       for (const [seat, s] of people) put(s, 0, seat === followed);
-      for (const q of kinds) { q.mesh.count = q.n; q.mesh.visible = q.n > 0; }
+      for (const q of kinds) if (q) { q.mesh.count = q.n; q.mesh.visible = q.n > 0; }
     },
     dispose() { skin.dispose(); },
   };

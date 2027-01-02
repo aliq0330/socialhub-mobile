@@ -1,5 +1,5 @@
 """Hangisi Sahte (hideseek): everything that is a model, made light for a phone: the things one can turn into, and the pieces that stand still.
-Usage: python props.py <work folder> [sheet]   (Blender as a module: bpy; first `fetch.py`)  ->  <work folder>/props/{things,decor}/<id>.npz (v x y z, n, uv, f) and {things,decor}.png
+Usage: python props.py <work folder> [--place museum|toyshop] [sheet]   (Blender as a module: bpy; first `fetch.py`)  ->  <work folder>/[<place>/]props/{things,decor}/<id>.npz (v x y z, n, uv, f) and {things,decor}.png
 Models: Poly Haven (CC0 1.0), and what is built here. Metres, x right, y up, the front towards +z, standing on the ground with the middle in 0/0.
 Every kind keeps the picture its maker painted for it, only smaller: one field of the common picture a material."""
 import json, math, sys
@@ -7,7 +7,7 @@ from pathlib import Path
 import bpy, numpy as np
 from mathutils import Matrix, Vector
 from PIL import Image, ImageDraw, ImageFilter
-W = Path(sys.argv[1]); PH = W / 'ph/models'; OUT = W / 'props'; [(OUT / k).mkdir(parents=True, exist_ok=True) for k in ('things', 'decor')]
+W = Path(sys.argv[1]); PH = W / 'ph/models'; AT = sys.argv[sys.argv.index('--place') + 1] if '--place' in sys.argv else 'school'; OUT = (W if AT == 'school' else W / AT) / 'props'; [(OUT / k).mkdir(parents=True, exist_ok=True) for k in ('things', 'decor')]
 # id: Poly Haven model, scale, turn in degrees, most triangles, field in the picture (256 or 512), which parts of the file
 TH = dict(chair=('SchoolChair_01', 1, 0, 1100, 512), desk=('SchoolDesk_01', 1, 180, 900, 512), trashcan=('metal_trash_can', .92, 0, 900, 512, ['metal_trash_can', 'metal_trash_can_handle_left', 'metal_trash_can_handle_right']), labstool=('metal_stool_01', 1, 0, 900, 256), stool=('metal_stool_02', 1.25, 0, 900, 256),
           woodstool=('wooden_stool_01', 1.25, 0, 800, 256), chalkboard=('standing_chalkboard_01', 1, 0, 600, 256), carton=('cardboard_box_01', 1.3, 0, 500, 512), greenchair=('GreenChair_01', 1, 0, 1300, 512), wetfloor=('WetFloorSign_01', 1.15, 0, 228, 256), extinguisher=('korean_fire_extinguisher_01', 1.2, 0, 1100, 256),
@@ -48,6 +48,7 @@ def read(ob, fields):
     t = np.empty(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get('loops', t); return rows[first], inv.ravel()[t]
 def fewer(ob, most):
     n = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+    if ob.data.shape_keys: ob.shape_key_clear()
     if n > most: m = ob.modifiers.new('d', 'DECIMATE'); m.ratio = most / n; bpy.context.view_layer.objects.active = ob; bpy.ops.object.modifier_apply(modifier='d')
 def model(name, scale, turn, most, size, parts=None, atlas=None):
     clean(); folder = PH / name; doc = json.loads((folder / f'{name}.gltf').read_text()); bpy.ops.import_scene.gltf(filepath=str(folder / f'{name}.gltf')); obs = [o for o in bpy.context.selected_objects if o.type == 'MESH' and (not parts or o.name.split('.')[0] in parts)]
@@ -145,6 +146,7 @@ def locker_front():
         for k in range(5): g.rectangle((150, y0 + k * 11, 362, y0 + k * 11 + 4), fill='#1f2d31')
     g.rectangle((404, 236, 438, 296), fill='#aab4b8'); g.rectangle((412, 246, 430, 286), fill='#3c464a'); g.rectangle((196, 140, 316, 176), fill='#d8d2c0'); a = np.asarray(im, np.float32) * (.72 + .6 * steel / 255 * (1 if steel.mean() < 1 else 60 / steel.mean()))[..., None] ; return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 def own(kind, atlas):
+    if AT != 'school' and kind in OWN: return OWN[kind]()
     if kind == 'skeleton': return skeleton()
     if kind == 'globe': return globe(atlas)
     if kind == 'locker': pic = locker_front(); pic.save(W / 'locker.png'); f = atlas.put(pic, 512); side = (f[0] + f[2] * .06, f[1] + f[2] * .46, f[2] * .2); return [*block(-.24, .06, -.23, .24, 1.85, .23, side, front=f), *block(-.22, 0, -.21, .22, .07, .2, 'black')]
@@ -160,10 +162,25 @@ def own(kind, atlas):
         P = [shape([(.3, .16), (.305, .17), (.305, .62), (.3, .63)], 24, 'red'), shape([(.29, .655), (0, .66)], 24, 'cream'), *[shape([(.303, y), (.32, y + .004), (.32, y + .034), (.29, y + .04)], 24, 'chrome') for y in (.14, .62)]]
         for i in range(6): a = i / 6 * math.tau; s, c = math.sin(a) * .325, math.cos(a) * .325; P.append(rod((s, .17, c), (s, .64, c), .008, 'chrome', 4))
         return P + [rod((math.sin(a) * .325, 0, math.cos(a) * .325), (math.sin(a) * .325, .34, math.cos(a) * .325), .012, 'chrome', 5) for a in (.5, 2.6, 4.7)]
+def shaded(v, f):
+    """Corners and folds lie in the shade: for every point, how much of the open it sees (a few rays upwards and sideways, the ground below counts)."""
+    from mathutils.bvhtree import BVHTree
+    P = [Vector(p) for p in v[:, :3]]; tree = BVHTree.FromPolygons(P, f.reshape(-1, 3).tolist()); rg = np.random.default_rng(2); D = rg.normal(size=(40, 3)); D /= np.linalg.norm(D, axis=1)[:, None]; out = np.ones(len(v)); far = .45 * max(np.ptp(v[:, :3], 0))
+    for i, p in enumerate(P):
+        n_ = Vector(v[i, 3:6]); hit = all_ = 0
+        for d in D:
+            d = Vector(d); k = d.dot(n_)
+            if k < .12: continue
+            all_ += k; q = tree.ray_cast(p + n_ * .006, d, far)
+            if q[0] is not None: hit += k * (1 - q[3] / far)
+        out[i] = 1 - .82 * hit / max(all_, 1e-6)
+    # equal places alike, so that no seam shows
+    key = np.round(v[:, :3] * 1500).astype(int); _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); return (np.bincount(inv, out) / np.bincount(inv))[inv]
 def shifted(m, dy=0., s=1., t=(0, 0)): v, f = m; v = v.copy(); v[:, :3] *= s; v[:, 1] += dy; v[:, 0] += t[0]; v[:, 2] += t[1]; return v, f
 def both(*ms): V, F, o = [], [], 0; [(V.append(v), F.append(f + sum(len(x) for x in V[:-1]))) for v, f in ms]; return np.concatenate(V), np.concatenate(F)
 
 ORDER = ['chair', 'desk', 'trashcan', 'labstool', 'stool', 'woodstool', 'chalkboard', 'carton', 'greenchair', 'wetfloor', 'extinguisher', 'crates', 'trashbag', 'bust', 'bigclock', 'tvset', 'barrel', 'suitcase', 'armchair', 'plasticchair', 'shelf', 'plant', 'bucket', 'locker', 'skeleton', 'globe', 'gymball', 'cone', 'vault', 'cooler', 'drum']
+if AT != 'school': exec(compile((Path(__file__).parent / f'things_{AT}.py').read_text(), f'things_{AT}.py', 'exec'), globals())
 if 'sheet' in sys.argv:
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; n = 0; made = {g: {p.stem: (np.load(p)['v'], np.load(p)['f']) for p in sorted((OUT / g).glob('*.npz'))} for g in ('things', 'decor')}
     def mat(p): m = bpy.data.materials.new('m'); m.use_nodes = True; t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(str(p)); m.node_tree.links.new(t.outputs[0], m.node_tree.nodes['Principled BSDF'].inputs[0]); return m
@@ -171,9 +188,9 @@ if 'sheet' in sys.argv:
         if not all_: continue
         m = mat(OUT / f'{g}.png')
         for k in (ORDER if g == 'things' else all_):
-            v, f = all_[k]; me = bpy.data.meshes.new(k); me.from_pydata(np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1).tolist(), [], f.reshape(-1, 3).tolist()); me.materials.append(m); me.uv_layers.new().data.foreach_set('uv', np.stack([v[f, 6], 1 - v[f, 7]], 1).ravel()); ob = bpy.data.objects.new(k, me); sc.collection.objects.link(ob); c, r = n % 11, n // 11; ob.location = (c * 1.5, r * 2.6, 0); ob.rotation_euler[2] = -.5; n += 1
+            v, f = all_[k]; me = bpy.data.meshes.new(k); me.from_pydata(np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1).tolist(), [], f.reshape(-1, 3).tolist()); me.materials.append(m); me.uv_layers.new().data.foreach_set('uv', np.stack([v[f, 6], 1 - v[f, 7]], 1).ravel()); ob = bpy.data.objects.new(k, me); sc.collection.objects.link(ob); c, r = n % 11, n // 11; ob.location = (c * 1.5, r * 2.6, 0) if AT == 'school' or g == 'things' else (c * 8 - 20, r * 8 + 14, 0); ob.rotation_euler[2] = -.5; n += 1
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.6, .65, .7, 1); d = bpy.data.lights.new('s', 'SUN'); d.energy = 2.4; o = bpy.data.objects.new('s', d); sc.collection.objects.link(o); o.rotation_euler = (.7, .4, .2)
-    c = bpy.data.cameras.new('c'); c.type = 'ORTHO'; c.ortho_scale = 17; o = bpy.data.objects.new('c', c); sc.collection.objects.link(o); sc.camera = o; e = math.radians(58); o.location = (7.5, 5 - 30 * math.sin(e), 30 * math.cos(e) + .3); o.rotation_euler = (e, 0, 0); sc.render.engine = 'CYCLES'; sc.cycles.samples = 10; sc.cycles.use_denoising = True; sc.render.resolution_x, sc.render.resolution_y = 2000, 1100; sc.render.filepath = str(W / 'props.png'); bpy.ops.render.render(write_still=True); sys.exit()
+    c = bpy.data.cameras.new('c'); c.type = 'ORTHO'; c.ortho_scale = 17; o = bpy.data.objects.new('c', c); sc.collection.objects.link(o); sc.camera = o; e = math.radians(58); o.location = (7.5, 5 - 30 * math.sin(e), 30 * math.cos(e) + .3); o.rotation_euler = (e, 0, 0); sc.render.engine = 'CYCLES'; sc.cycles.samples = 10; sc.cycles.use_denoising = True; sc.render.resolution_x, sc.render.resolution_y = 2000, 1100; sc.render.filepath = str(OUT.parent / 'props.png'); bpy.ops.render.render(write_still=True); sys.exit()
 
 bpy.ops.wm.read_factory_settings(use_empty=True); made = {'things': {}, 'decor': {}}; T, D = Atlas(2048), Atlas(2048); swatches(T)
 def small(name, *a, atlas=T): return model(name, *a, atlas=atlas)
@@ -181,12 +198,16 @@ big = sorted(ORDER, key=lambda k: -(TH[k][4] if k in TH else 512 if k in ('globe
 for k in big:
     if k in TH: q = TH[k]; made['things'][k] = small(*q)
     elif k == 'crates': c = small('plastic_crate_02', 1, 0, 700, 256); made['things'][k] = both(shifted(c), shifted(c, .245, .99, (.012, -.01)))
+    elif AT != 'school' and k in MADE: made['things'][k] = MADE[k]()
     elif k == 'bust': made['things'][k] = both(shifted(small('marble_bust_01', 1.15, 0, 1100, 256), .88), built([*block(-.2, 0, -.2, .2, .1, .2, 'WOOD'), *block(-.165, .1, -.165, .165, .82, .165, 'WOOD'), *block(-.2, .82, -.2, .2, .88, .2, 'WOOD', .012)]))
     elif k == 'tvset': made['things'][k] = both(shifted(small('side_table_01', 1, 0, 400, 256)), shifted(small('Television_01', 1, 0, 600, 256), .552))
     else: made['things'][k] = built(own(k, T))
 for k, q in sorted(DE.items(), key=lambda q: -q[1][4]): made['decor'][k] = small(*q, atlas=D)
-q = made['decor']['old-drawers']; lo = shifted(q, 0, .87); made['decor']['drawers'] = both(lo, shifted(lo, lo[0][:, 1].max()))  # a cabinet with many drawers
+if 'old-drawers' in DE: q = made['decor']['old-drawers']; lo = shifted(q, 0, .87); made['decor']['drawers'] = both(lo, shifted(lo, lo[0][:, 1].max()))  # a cabinet with many drawers
+if AT != 'school':
+    swatches(D)
+    for k in STILL: made['decor'][k] = built(own(k, D))
 for g, all_ in made.items():
-    for k, (v, f) in all_.items(): lo, hi = v[:, :3].min(0), v[:, :3].max(0); np.savez(OUT / g / f'{k}.npz', v=v, f=f); print(f'{g}/{k}: {len(f) // 3} triangles, {len(v)} points, size', (hi - lo).round(2), 'r %.2f' % (max(hi[0] - lo[0], hi[2] - lo[2]) / 2))
+    for k, (v, f) in all_.items(): lo, hi = v[:, :3].min(0), v[:, :3].max(0); np.savez(OUT / g / f'{k}.npz', v=v, f=f, ao=shaded(v, f) if g == 'things' else np.ones(len(v))); print(f'{g}/{k}: {len(f) // 3} triangles, {len(v)} points, size', (hi - lo).round(2), 'r %.2f' % (max(hi[0] - lo[0], hi[2] - lo[2]) / 2))
 T.im.save(OUT / 'things.png'); D.im.save(OUT / 'decor.png')
 

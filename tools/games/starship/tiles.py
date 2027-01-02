@@ -1,13 +1,17 @@
 """
-Gemideki Hain, step 1: the surfaces of the ship as one picture of 4 x 4 fields (docs/STARSHIP.md). Every field is a small model with real edges, seen
+Gemideki Hain, step 1: the surfaces of a place as one picture of 4 x 4 fields (docs/STARSHIP.md). Every field is a small model with real edges, seen
 straight from the front, so that seams, screws and slots have their own light.
-  python tools/games/starship/tiles.py <work folder> [names of fields to draw again]   ->  <work folder>/tiles.png
+  python tools/games/starship/tiles.py <work folder> ship|polar|submarine [names of fields to draw again]   ->  <work folder>/tiles.png
 """
 import bpy, math, random, sys
 from mathutils import Vector
-OUT, ONLY = sys.argv[1], sys.argv[2:]
+OUT, PLACE, ONLY = sys.argv[1], sys.argv[2], sys.argv[3:]
 N, PX = 4, 512
-NAMES = ['plate', 'light', 'grate', 'soft', 'wall', 'slots', 'ribs', 'skirt', 'white', 'dark', 'steel', 'hazard', 'crate', 'door', 'keys', 'roof']
+NAMES = dict(
+    ship=['plate', 'light', 'grate', 'soft', 'wall', 'slots', 'ribs', 'skirt', 'white', 'dark', 'steel', 'hazard', 'crate', 'door', 'keys', 'roof'],
+    polar=['plank', 'lino', 'grate', 'snow', 'hut', 'corru', 'boards', 'skirt', 'white', 'dark', 'steel', 'hazard', 'chest', 'door', 'keys', 'cloth'],
+    submarine=['deck', 'lino', 'grate', 'rubber', 'rivet', 'frames', 'veneer', 'skirt', 'white', 'dark', 'steel', 'hazard', 'crate', 'hatch', 'keys', 'hull'],
+)[PLACE]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -37,6 +41,8 @@ def mat(name, color, rough=.5, metal=0.0, wear=.0, grain=.08, brushed=False):
 M = dict(
     graphite=mat('graphite', (.115, .13, .165), .45, 0, .25), seam=mat('seam', (.018, .021, .03), .6), pale=mat('pale', (.5, .53, .58), .5, 0, .15), white=mat('white', (.74, .76, .78), .45, 0, .2, .04), shell=mat('shell', (.66, .69, .73), .5, 0, .25, .05),
     dark=mat('dark', (.055, .062, .08), .5, 0, .3), steel=mat('steel', (.42, .45, .5), .35, .0, .2, .16, True), yellow=mat('yellow', (.86, .5, .035), .5, 0, .2), hull=mat('hull', (.2, .225, .28), .5, 0, .3, .1), rubber=mat('rubber', (.04, .043, .05), .8), crate=mat('crate', (.72, .74, .76), .5, 0, .45, .08),
+    wood=mat('wood', (.42, .27, .15), .6, 0, .0, .3, True), wood2=mat('wood2', (.5, .33, .19), .6, 0, .0, .3, True), wood3=mat('wood3', (.34, .215, .12), .6, 0, .0, .3, True), paint=mat('paint', (.7, .7, .68), .6, 0, .12, .06), lino=mat('lino', (.5, .51, .52), .5, 0, 0, .07), snow=mat('snow', (.86, .89, .94), .9, 0, 0, .03),
+    fleck=mat('fleck', (.3, .31, .33), .6), iron=mat('iron', (.42, .44, .46), .5, 0, .3, .12), cloth=mat('cloth', (.66, .66, .66), .95, 0, 0, .1), mahog=mat('mahog', (.36, .16, .075), .35, 0, 0, .3, True), brass=mat('brass', (.72, .47, .16), .3, 0, .2, .08),
 )
 made = []
 def slab(x0, y0, x1, y1, z0, z1, m, bevel=.008, seg=3):
@@ -112,6 +118,83 @@ def roof():
     base(); slab(S, S, 1 - S, .62 - S, -.02, .03, 'hull', .012); slab(S, .62 + S, .55 - S, 1 - S, -.02, .03, 'hull', .012); slab(.55 + S, .62 + S, 1 - S, 1 - S, -.02, .045, 'hull', .012)
     for i in range(4): slab(.62 + i * .085, .7, .66 + i * .085, .92, .04, .05, 'seam', .004)
     slab(.12, .16, .5, .44, .02, .05, 'hull', .02); disc(.75, .3, .1, .02, .05, 'hull'); disc(.75, .3, .05, .04, .06, 'seam')
+
+# ---- the polar station: planks, painted wood, corrugated steel, trodden snow
+def logs(names, n, upright=False, z=.03):
+    for i in range(n):
+        a, b = i / n + .004, (i + 1) / n - .004; cut = random.uniform(.2, .8)
+        for c, d in ((-.1, cut - .003), (cut + .003, 1.1)):
+            m, h = random.choice(names), z + random.uniform(-.004, .004)
+            slab(a, c, b, d, -.02, h, m, .006) if upright else slab(c, a, d, b, -.02, h, m, .006)
+def plank(): random.seed(7); base(); logs(['wood', 'wood2', 'wood3'], 6)
+def boards(): random.seed(3); base(); logs(['wood2', 'wood', 'wood2'], 7, True)
+def lino():
+    base('lino'); random.seed(9); slab(-.1, -.1, 1.1, 1.1, -.05, .02, 'lino', 0)
+    for i in range(110): x, y, k = random.random(), random.random(), random.uniform(.004, .011); o = slab(x - k, y - k, x + k, y + k * .6, .018, .0206, random.choice(['fleck', 'pale', 'fleck']), 0); o.rotation_euler.z = random.uniform(0, 3)
+    slab(.0, 0, 1, .006, .018, .0215, 'fleck', 0); slab(0, 0, .006, 1, .018, .0215, 'fleck', 0)
+def snow():
+    """Trodden snow; its left and right, upper and lower edges meet."""
+    bpy.ops.mesh.primitive_grid_add(x_subdivisions=200, y_subdivisions=200, size=1.4, location=(.5, .5, 0)); o = bpy.context.object; random.seed(5); pits = [(random.random(), random.random(), random.uniform(.03, .09), random.uniform(-.014, .018)) for _ in range(60)]
+    for v in o.data.vertices:
+        x, y = v.co.x + .5, v.co.y + .5; z = .008 * math.sin(x * math.tau) * math.cos(y * math.tau) + .005 * math.sin(math.tau * (x + y) + 1)
+        for a, b, k, h in pits: dx, dy = abs((x - a + .5) % 1 - .5), abs((y - b + .5) % 1 - .5); z += h * math.exp(-(dx * dx + dy * dy) / (k * k))
+        v.co.z = z
+    bpy.ops.object.shade_smooth(); o.data.materials.append(M['snow']); made.append(o)
+def hut():
+    random.seed(8); base(); slab(-.1, .4, 1.1, 1.1, -.02, .03, 'paint', 0)
+    for i in range(8): slab(i / 8 + .004, -.1, (i + 1) / 8 - .004, .4, -.02, .034, random.choice(['wood2', 'wood', 'wood3']), .006)
+    slab(-.1, .385, 1.1, .44, .02, .06, 'wood2', .008); slab(.03, .5, .97, .94, .02, .036, 'paint', .012); slab(-.1, .96, 1.1, 1.1, .02, .05, 'wood2', .008)
+def corru():
+    base('paint')
+    for i in range(-1, 9): disc((i + .5) / 8, .5, .046, -.6, .6, 'paint', 20, 0).rotation_euler.x = math.pi / 2
+    for o in made[-10:]: o.location.z = 0
+    for y in (.12, .88):
+        for i in range(0, 8, 2): disc((i + .5) / 8, y, .012, .03, .055, 'steel', 12)
+    slab(-.1, .485, 1.1, .515, .02, .056, 'paint', .006)
+def chest():
+    random.seed(2); base('dark'); logs(['wood2', 'wood', 'wood2'], 5, False, .02)
+    for a in ((0, 0, 1, .11), (0, .89, 1, 1), (0, 0, .11, 1), (.89, 0, 1, 1)): slab(*a, .01, .055, 'wood', .008)
+    o = slab(-.05, .45, 1.05, .55, .015, .048, 'wood3', .006); o.rotation_euler.z = math.radians(45)
+    for x in (.055, .945):
+        for y in (.055, .945): disc(x, y, .014, .05, .062, 'steel')
+def cloth():
+    base('cloth')
+    for i in range(24): slab(-.1, i / 24 + .004, 1.1, (i + 1) / 24 - .004, -.02, .02, 'cloth', .012)
+
+# ---- the submarine: studded decks, riveted plates, frames, wood, brass
+def deck():
+    base('iron'); slab(S, S, 1 - S, 1 - S, -.02, .02, 'iron', .006)
+    for i in range(9):
+        for j in range(9): o = slab(-.032, -.007, .032, .007, .015, .03, 'iron', .006); o.location.x = (i + .5) / 9; o.location.y = (j + .5) / 9; o.rotation_euler.z = math.radians(45 if (i + j) % 2 else -45)
+def rubber():
+    base('rubber'); slab(S, S, 1 - S, 1 - S, -.02, .02, 'dark', .006)
+    for i in range(9):
+        for j in range(9): disc((i + .5) / 9, (j + .5) / 9, .03, .01, .034, 'graphite', 20, .008)
+def rows_of(y, z, m='iron', n=9):
+    for i in range(n): disc((i + .5) / n, y, .016, z - .01, z + .012, m, 14, .006)
+def rivet():
+    base('iron'); slab(-.1, .1, 1.1, .96, -.02, .03, 'paint', .0); slab(-.1, .44, 1.1, .5, .02, .045, 'paint', .006)
+    for y in (.14, .41, .53, .92): rows_of(y, .03, 'paint')
+    slab(.97, -.1, 1.03, 1.1, .02, .05, 'paint', .006); slab(-.03, -.1, .03, 1.1, .02, .05, 'paint', .006); slab(-.1, .0, 1.1, .1, .02, .05, 'graphite', .01)
+def frames():
+    base('iron'); slab(-.1, .0, 1.1, 1, -.02, .02, 'paint', 0)
+    for x in (.0, 1.0): slab(x - .07, -.1, x + .07, 1.1, .01, .08, 'paint', .016)
+    for y, m in ((.78, 'brass'), (.68, 'steel'), (.6, 'iron')): o = disc(.5, y, .026, -.7, .7, m, 18, 0); o.rotation_euler.y = math.pi / 2; o.location.z = .05
+    slab(.2, .16, .8, .5, .01, .06, 'paint', .02); slab(.24, .2, .76, .46, .05, .068, 'paint', .012); [slab(.3, .24 + i * .05, .7, .262 + i * .05, .06, .073, 'seam', .002) for i in range(4)]
+def veneer():
+    base('seam'); slab(S, S, 1 - S, 1 - S, -.02, .03, 'mahog', .01); slab(.1, .14, .9, .88, .02, .035, 'seam', .003); slab(.11, .15, .89, .87, .02, .045, 'mahog', .018); slab(-.1, .05, 1.1, .075, .02, .05, 'brass', .006)
+def hatch():
+    """The two leaves of a watertight door, painted, each with its wheel."""
+    base('iron')
+    for x0, x1 in ((S, .497), (.503, 1 - S)): slab(x0, S, x1, 1 - S, -.02, .03, 'paint', .014)
+    for x in (.25, .75):
+        slab(x - .2, .06, x + .2, .94, .02, .045, 'paint', .03, 4); [disc(x + sx * .17, y, .014, .035, .058, 'steel', 12) for sx in (-1, 1) for y in (.12, .3, .5, .7, .88)]
+        bpy.ops.mesh.primitive_torus_add(major_radius=.11, minor_radius=.016, location=(x, .56, .09)); o = bpy.context.object; bpy.ops.object.shade_smooth(); o.data.materials.append(M['yellow']); made.append(o); disc(x, .56, .03, .04, .1, 'steel', 18)
+        for a in range(3): o = slab(-.105, -.011, .105, .011, .08, .1, 'yellow', .004); o.location.x = x; o.location.y = .56; o.rotation_euler.z = a * math.pi / 3
+def hull():
+    base('seam')
+    for a in ((S, S, 1 - S, .5 - S), (S - .5, .5 + S, .5 - S, 1 - S), (.5 + S, .5 + S, 1.5, 1 - S)): slab(*a, -.02, .03, 'hull', .008)
+    for y in (.05, .45, .55, .95): rows_of(y, .03, 'hull', 12)
 
 import numpy as np
 sheet = np.zeros((N * PX, N * PX, 4), np.float32)

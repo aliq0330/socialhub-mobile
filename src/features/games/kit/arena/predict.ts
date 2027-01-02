@@ -52,7 +52,7 @@ const MOST_AHEAD = 50;
 /** Seconds after which a correction is about two thirds gone. */
 const FADE = 0.07;
 /** These are only told once the server has said so; hits and bounces sound at once. */
-const CERTAIN: ReadonlySet<string> = new Set(['go', 'goal', 'golden', 'late', 'token', 'power', 'x1', 'x2', 'x3', 'x4']);
+const CERTAIN: ReadonlySet<string> = new Set(['go', 'goal', 'golden', 'late', 'token', 'power', 'load', 'x1', 'x2', 'x3', 'x4']);
 
 /**
  * Online: my input counts at once; when the server's state arrives (a little old), the phone starts from it and plays my inputs since then again.

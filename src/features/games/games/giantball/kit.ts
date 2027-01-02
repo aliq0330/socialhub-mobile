@@ -1,4 +1,5 @@
 import type { KitSpec } from '../../kit/useMatchKit';
+import { HOOK_IDS } from './engine/places';
 import { giantballKeys } from './keys';
 
 export type GiantballSound = 'tap' | 'tick' | 'win' | 'lose' | 'cheer' | 'roar' | 'whistle' | 'horn' | 'boom' | 'bounce' | 'bar' | 'jump' | 'fire' | 'whoosh' | 'power' | 'footstep' | 'grapple' | 'thump' | 'crash' | 'glove' | 'tackle' | 'bigkick';
@@ -20,6 +21,7 @@ export const giantballKit: KitSpec<GiantballSound> = {
     { key: 'buttons', kind: 'choice', options: ['normal', 'large'], default: 'normal' },
     { key: 'swap', kind: 'toggle', default: false },
     { key: 'shake', kind: 'toggle', default: true },
+    { key: 'hook', kind: 'choice', options: [...HOOK_IDS], default: 'long', quiet: true },
   ],
   sounds: {
     music: require('../../../../../assets/games/audio/giantball.m4a') as number,

@@ -9,16 +9,19 @@ import type { StageScene } from '../../../kit/stage/Stage3D';
 import { createShadows, disposeScene, spotTexture } from '../../../kit/stage/studio';
 import { inSteps } from '../../../kit/stage/together';
 import { warmBots } from '../engine/bot';
-import { HIGH, ROOMS, THINGS, WALLS, ceiling, clear, reach, roomAt } from '../engine/school';
+import { worldAt } from '../engine/places';
+import { THINGS } from '../engine/things';
+import { reach } from '../engine/world';
 import { REACH, TIME, copyable, reachable, type Happened, type View } from '../engine/sim';
-import { PUFFS, SKIES, WAVES } from '../skins';
+import { LAMPS, MARKS, PUFFS, RADARS, SKIES, STAMPS, WAVES } from '../skins';
 
 import { SIDE_COLORS, seenPeople, watched } from './hud';
 import { loadPeople, type Figure, type Loop } from './people';
 import { BEAMS, loadSchool, sharedOf } from './school';
 import { loadThings } from './things';
+import { createTricks } from './tricks';
 
-export interface HideStyle { /** The match runs on this phone, with the computer's players. */ alone?: boolean; shake: boolean; marks: boolean; motion: boolean; /** How fast the picture turns under the finger. */ turn: string; puff: string; wave: string; sky: string; /** The counter of the store one stands at in the fitting room: its goods show themselves again and again. */ trying: string }
+export interface HideStyle { /** Goods of the store (`skins.ts`); none = ''. */ lamp: string; radar: string; stamp: string; /** The place (`engine/places.ts`). */ place: number; /** The match runs on this phone, with the computer's players. */ alone?: boolean; shake: boolean; marks: boolean; motion: boolean; /** How fast the picture turns under the finger. */ turn: string; puff: string; wave: string; sky: string; /** The counter of the store one stands at in the fitting room: its goods show themselves again and again. */ trying: string }
 export interface Moment { v: View; seat: number; running: boolean; fresh: Happened[]; /** Where I look from. */ at: readonly [number, number] }
 export interface HideScene extends StageScene {
   /** The end: the winners dance in the gym, the others stand behind them. */
@@ -29,19 +32,20 @@ export interface HideScene extends StageScene {
 
 const DANCES: readonly Loop[] = ['Dance1', 'Dance2', 'Dance3']; // i18n-ignore: clip names
 const SEATS = 8;
-/** Where the winners dance. */
-const STAGE = { x: 7.2, z: 16.4 };
 
 export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }, style: HideStyle, on: { frame(dt: number, mine: Input): PartyScene<View> | null; input(): Input; moment(m: Moment): void }): Promise<HideScene> {
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const w = worldAt(style.place);
+  const { high, walls } = w;
+  const STAGE = w.stage;
   const sky = SKIES[style.sky] ?? SKIES.noon!;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(sky.sky);
   const camera = new THREE.PerspectiveCamera(58, 1, 0.07, 60);
   const shared = sharedOf(sky.light);
-  const school = await loadSchool(quality, shared, sky.sky);
-  const [people, things] = await Promise.all([loadPeople(quality.detail < 1, shared), loadThings(school, shared, quality.detail < 1), style.alone ? inSteps(warmBots()) : null]);
+  const school = await loadSchool(quality, shared, sky.sky, style.place);
+  const [people, things] = await Promise.all([loadPeople(quality.detail < 1, shared), loadThings(school, shared, quality.detail < 1, style.place), style.alone ? inSteps(warmBots(style.place)) : null]);
   scene.add(school.group, things.group);
 
   let weak = quality.detail < 1;
@@ -66,9 +70,10 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
   // Whom the radar shows outside the picture: an arrow on the ground around the player points there.
   const arrow = new THREE.Shape([new THREE.Vector2(-0.34, 0), new THREE.Vector2(0, 0.62), new THREE.Vector2(0.34, 0), new THREE.Vector2(0, 0.16)]);
   const arrowGeo = new THREE.ShapeGeometry(arrow).rotateX(-Math.PI / 2);
-  const arrows = Array.from({ length: SEATS }, (_, n) => { const m = new THREE.Mesh(arrowGeo, paint('#FF4B4B', 0, false)); m.renderOrder = 39; m.visible = false; m.name = `arrow${n}`; scene.add(m); return m; });
+  const ping = RADARS[style.radar] ?? RADARS.red!;
+  const arrows = Array.from({ length: SEATS }, (_, n) => { const m = new THREE.Mesh(arrowGeo, paint(ping, 0, false)); m.renderOrder = 39; m.visible = false; m.name = `arrow${n}`; scene.add(m); return m; });
   const onScreen = new THREE.Vector3();
-  const beams = Array.from({ length: SEATS }, () => { const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: '#FF2A2A', transparent: true, opacity: 0.24, depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending })); m.renderOrder = 39; m.visible = false; scene.add(m); return m; });
+  const beams = Array.from({ length: SEATS }, () => { const m = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: style.radar in RADARS && style.radar !== 'red' ? ping : '#FF2A2A', transparent: true, opacity: 0.24, depthTest: false, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending })); m.renderOrder = 39; m.visible = false; scene.add(m); return m; });
   const target = new THREE.Mesh(flat(new THREE.RingGeometry(0.86, 1, 40)), paint('#FFE27A', 0.9));
   target.position.y = 0.032; target.renderOrder = 2; target.visible = false;
   scene.add(target);
@@ -77,19 +82,19 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
   const waves = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(waveGeo, paint('#FFFFFF', 0, false)); m.renderOrder = 38; m.visible = false; m.name = 'wave'; scene.add(m); return { m, age: 9, span: 1, size: 1, power: 0.9 }; });
   let nextWave = 0;
   const wave = (x: number, z: number, size: number, span: number, color: string, power = 0.9) => {
-    const w = waves[nextWave % waves.length]!;
+    const q = waves[nextWave % waves.length]!;
     nextWave += 1;
-    w.age = 0; w.span = span; w.size = size; w.power = power;
-    w.m.position.set(x, 0.06, z); w.m.material.color.set(color);
+    q.age = 0; q.span = span; q.size = size; q.power = power;
+    q.m.position.set(x, 0.06, z); q.m.material.color.set(color);
   };
 
   /* ------------------------------------------------ torches: the cone in the dusty air, the lamp itself */
   const rayGeo = new THREE.ConeGeometry(1, 1, 20, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2);
   const rays = Array.from({ length: BEAMS }, () => {
     const m = new THREE.Mesh(rayGeo, new THREE.ShaderMaterial({
-      uniforms: { power: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      uniforms: { power: { value: 0 }, tone: { value: new THREE.Color(1, 0.92, 0.74) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       vertexShader: /* i18n-ignore: shader code */ `varying float l; varying vec3 n; varying vec3 v; void main() { l = position.z; vec4 p = modelViewMatrix * vec4(position, 1.0); v = p.xyz; n = normalMatrix * normal; gl_Position = projectionMatrix * p; }`,
-      fragmentShader: /* i18n-ignore: shader code */ `uniform float power; varying float l; varying vec3 n; varying vec3 v; void main() { float e = abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(vec3(1.0, 0.92, 0.74) * power * (1.0 - l) * (1.0 - l) * e * smoothstep(0.15, 0.7, length(v)), 1.0); }`,
+      fragmentShader: /* i18n-ignore: shader code */ `uniform float power; uniform vec3 tone; varying float l; varying vec3 n; varying vec3 v; void main() { float e = abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(tone * power * (1.0 - l) * (1.0 - l) * e * smoothstep(0.15, 0.7, length(v)), 1.0); }`,
     }));
     m.renderOrder = 5; m.visible = false; scene.add(m);
     const lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: spot, color: '#FFE9BE', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
@@ -161,6 +166,27 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
   const waveTone = WAVES[style.wave] ?? WAVES.sun!;
   const cloud = (x: number, z: number, mine: boolean) => { const tones = mine ? puff : PUFFS.white!; clouds.burst(weak ? 9 : 16, x, 0.45, z, 2.6, 0.75, tones, 0.62, -0.6); sparks.burst(8, x, 0.6, z, 2.6, 0.13, tones, 0.7, 3); };
 
+  /* ---- the light of my torch: the colour of the shop, as bright as everybody else's */
+  const usual = shared.beamTone.value[0]!.clone();
+  const RAY = new THREE.Color(1, 0.92, 0.74);
+  const bright = (c: THREE.Color) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
+  const myLight = usual.clone();
+  const myRay = RAY.clone();
+  if (style.lamp !== 'white' && LAMPS[style.lamp]) { const c = new THREE.Color(LAMPS[style.lamp]!); myLight.copy(c).multiplyScalar(bright(usual) / bright(c)); myRay.copy(c).multiplyScalar(bright(RAY) / bright(c)); }
+
+  /* ---- the mark that rises where I caught somebody */
+  const stampTones = STAMPS[style.stamp];
+  const stamp = new THREE.Group();
+  stamp.visible = false;
+  let stampAge = 9;
+  if (stampTones) {
+    const shape = new THREE.ShapeGeometry(new THREE.Shape(MARKS[style.stamp]!.map(([x, y]) => new THREE.Vector2(x, y))));
+    stampTones.forEach((tone, i) => { const m = new THREE.Mesh(shape, paint(tone, 1, false)); m.scale.setScalar(i ? 1.2 : 1); m.position.z = i ? -0.01 : 0; m.renderOrder = 43 - i; stamp.add(m); });
+    scene.add(stamp);
+  }
+  const tricks = createTricks(scene, spot, style.motion);
+  const copied = (x: number, z: number) => { clouds.burst(weak ? 6 : 12, x, 0.45, z, 2.2, 0.6, PUFFS.white!, 0.5, -0.6); };
+
   /* ------------------------------------------------ play */
   const before = Array.from({ length: SEATS }, () => ({ x: 0, z: 0, v: 0, rest: 0, hid: true }));
   const fallen: { x: number; z: number; r: number; age: number }[] = [];
@@ -198,10 +224,10 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
   } as unknown as NonNullable<StageScene['orbit']>;
   /** The stick walks where the picture looks; the look goes along in whole degrees. */
   const steer = (raw: Input): Input => {
-    const [x = 0, z = 0, b = 0] = raw;
+    const [x = 0, z = 0, b = 0, trick = 0] = raw;
     const [s, k] = [Math.sin(look.a), Math.cos(look.a)];
     const keep = (v: number) => Math.max(-100, Math.min(100, Math.round(v)));
-    return [keep(-x * k - z * s), keep(x * s - z * k), b, ((Math.round((look.a * 180) / Math.PI) % 360) + 360) % 360];
+    return [keep(-x * k - z * s), keep(x * s - z * k), b, ((Math.round((look.a * 180) / Math.PI) % 360) + 360) % 360, trick];
   };
   /** How far behind the shoulder the camera hangs, how much of the figure is shown. */
   let away = 2;
@@ -212,14 +238,14 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
     const thing = tall > 0;
     const [s, k] = [Math.sin(look.a), Math.cos(look.a)];
     height += ((thing ? Math.max(1.05, Math.min(1.5, tall * 0.7 + 0.6)) : 1.42) - height) * (cut ? 1 : Math.min(1, dt * 7));
-    const out = Math.max(0, reach(x, z, -k, s, thing ? 0.16 : 0.36, HIGH, 0.13));
+    const out = Math.max(0, reach(x, z, -k, s, thing ? 0.16 : 0.36, high, 0.13));
     const [px, pz] = [x - k * out, z + s * out];
     const p = Math.min(0.95, look.p + (thing ? 0.3 : 0) + down); // `down`: a watcher has buttons in the lower middle, the friend belongs above them
     const cp = Math.cos(p);
     let want = (1.95 * zoom()) * (thing ? 1.16 + Math.min(0.3, tall * 0.15) + (aspect < 1 ? 0.2 + tall * 0.25 : 0) : 1);
     if (p > 0.05) want = Math.min(want, (2.12 - height) / Math.sin(p)); // under the frame of a door
     if (p < -0.05) want = Math.min(want, (height - 0.16) / -Math.sin(p));
-    const free = Math.max(0.05, reach(px, pz, -s, -k, want * cp, HIGH, 0.14) / cp);
+    const free = Math.max(0.05, reach(px, pz, -s, -k, want * cp, high, 0.14) / cp);
     want = Math.min(want, free);
     away += (want - away) * (cut || want < away ? 1 : Math.min(1, dt * 5));
     near = away;
@@ -235,7 +261,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
   const roomiest = (x: number, z: number, from: number): number => {
     let most = 0;
     let best = from;
-    for (let n = 0; n < 8; n += 1) { const a = from + n * 0.7854; const room = reach(x, z, -Math.sin(a), -Math.cos(a), 2.6, HIGH, 0.2); if (room > most + 0.35) { most = room; best = a; } }
+    for (let n = 0; n < 8; n += 1) { const a = from + n * 0.7854; const room = reach(x, z, -Math.sin(a), -Math.cos(a), 2.6, high, 0.2); if (room > most + 0.35) { most = room; best = a; } }
     return best;
   };
   /** Turning into a thing beside a wall: the camera goes round to where the thing and whoever comes can be seen. */
@@ -277,13 +303,21 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
       f?.shot('Caught'); // i18n-ignore: clip names
       fallen[seat] = { x, z, r: f?.root.rotation.y ?? 0, age: 0 };
       p.x = x; p.z = z;
-      sparks.burst(24, x, 1, z, 3.2, 0.2, ['#FF6A6A', '#FFD23F', '#FFFFFF']);
+      sparks.burst(24, x, 1, z, 3.2, 0.2, n === v.me && stampTones ? [...stampTones, '#FFFFFF'] : ['#FF6A6A', '#FFD23F', '#FFFFFF']);
+      if (n === v.me && stampTones) { stamp.position.set(x, 1.5, z); stampAge = 0; wave(x, z, 1.8, 0.6, stampTones[0], 0.8); }
       if (style.shake && (mine || n === v.me)) jolt = 0.9;
       if (n >= 0) figures[n]?.shot('Touch'); // i18n-ignore: clip names
     } else if (kind === 'tap') { f?.shot('Touch'); things.shake(n); sparks.burst(6, x, 0.6, z, 1.6, 0.12, ['#FFFFFF']); } // i18n-ignore: clip names
-    else if (kind === 'rattle') things.shake(n);
+    else if (kind === 'rattle' || kind === 'shiver') { things.shake(n); tricks.heard(x, z, kind === 'rattle' ? '#FFC93C' : '#B9F3FF'); }
+    else if (kind === 'copy' || kind === 'gone') copied(x, z);
+    else if (kind === 'fooled') { copied(x, z); f?.shot('Touch'); sparks.burst(10, x, 0.7, z, 2, 0.14, ['#B07CFF', '#FFFFFF']); if (style.shake && mine) jolt = 0.3; } // i18n-ignore: clip names
+    else if (kind === 'stiff') { wave(x, z, 1.1, 0.5, '#8FE6FF'); sparks.burst(12, x, 0.7, z, 1.6, 0.14, ['#8FE6FF', '#FFFFFF'], 0.8, 2); }
+    else if (kind === 'dust') clouds.burst(weak ? 10 : 20, x, 0.35, z, 4.2, 0.9, ['#FFD9EC', '#D8C8FF'], 0.8, -0.3);
+    else if (kind === 'bell') { for (let i = 0; i < 3; i += 1) wave(x, z, REACH.bell * (1 - i * 0.22), 0.7 + i * 0.16, '#FFD23F', 0.7); tricks.heard(x, z, '#FFD23F'); }
+    else if (kind === 'print') tricks.print(x, z, n);
+    else if (kind === 'alarm') { tricks.alarm(x, z, n); tricks.heard(x, z, '#FF5A5A'); }
     else if (kind === 'swing') f?.shot('Touch'); // i18n-ignore: clip names
-    else if (kind === 'radar') { sweep = 1; const tone = '#FF5A5A'; for (let i = 0; i < 3; i += 1) { wave(x, z, 9 + i * 4, 1.1 + i * 0.25, tone, 0.75); } }
+    else if (kind === 'radar') { sweep = 1; const tone = seat === v.me ? ping : RADARS.red!; for (let i = 0; i < 3; i += 1) { wave(x, z, 9 + i * 4, 1.1 + i * 0.25, tone, 0.75); } }
     if (kind === 'found' && n >= 0) figures[n]?.shot('Touch'); // i18n-ignore: clip names
   };
   const lit = (f: Figure, x: number, z: number) => { school.lightAt(x, z, light); f.light(light); };
@@ -305,7 +339,8 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
         for (const p of [...figures, ...ghosts]) p.root.visible = false;
         for (const m of [...tips, ...beams]) m.visible = false;
         camera.fov = 58; camera.aspect = aspect; camera.updateProjectionMatrix();
-        eye.set(2.2 + Math.sin(time * 0.1) * 0.8, 1.55, 9.1); aim.set(16, 1.2, 9 + Math.sin(time * 0.17) * 0.8);
+        // before the match: a walk of the eye through the room everybody starts in
+        eye.set(w.hideFrom.x - 1.6 + Math.sin(time * 0.1) * 0.6, 1.6, w.hideFrom.z + 0.5); aim.set(w.hideFrom.x + Math.sin(time * 0.17 + 1.2) * 6, 1.3, w.hideFrom.z + 4.5 + Math.cos(time * 0.17) * 2);
         camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
         school.show(camera);
         things.draw(time, null, style.motion, -1, () => false, () => {});
@@ -334,7 +369,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
       let lens = 59 + tall * 12;
       near = 9;
       /** Around a place, as far as the walls let it. */
-      const round = (x: number, z: number, a: number, d: number, up: number, y: number) => { const l = Math.max(0.5, reach(x, z, Math.sin(a), Math.cos(a), d, HIGH, 0.2)); wantAim.set(x, y, z); wantEye.set(x + Math.sin(a) * l, y + up * (l / d), z + Math.cos(a) * l); };
+      const round = (x: number, z: number, a: number, d: number, up: number, y: number) => { const l = Math.max(0.5, reach(x, z, Math.sin(a), Math.cos(a), d, high, 0.2)); wantAim.set(x, y, z); wantEye.set(x + Math.sin(a) * l, y + up * (l / d), z + Math.cos(a) * l); };
       if (over) { const a = Math.sin(since * 0.3) * 0.4; const d = 4.6 + tall * 3; wantAim.set(STAGE.x, 0.95 - tall * 0.2, STAGE.z + 0.4); wantEye.set(STAGE.x + Math.sin(a) * d, 1.7 + tall * 0.9, STAGE.z + 0.4 + Math.cos(a) * d); speed = 3; lens = 48 + tall * 8; }
       else if (v.ph === 'meet' && v.t > TIME.meet * 0.5) { const k = 1 - (v.t / TIME.meet - 0.5) / 0.5; wantAim.set(20, 1.15, 9); wantEye.set(2.4 + k * 5, 1.75 - k * 0.2, 9.1); lens = 56 + tall * 8; }
       else if (v.ph === 'end' || v.ph === 'swap') {
@@ -346,14 +381,14 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
         round(show[0], show[1], 0.5 + n * 1.9 + since * 0.22, 2.3 + tall * 0.6, 0.75, 0.75); lens = 56 + tall * 8;
       } else if (blind && v.tour >= 0) {
         // the rooms as they really are, from under the ceiling: whoever looks well finds the false things later
-        const q = ROOMS[v.tour]!;
+        const q = w.rooms[v.tour]!;
         const [mx, mz] = [(q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2];
-        const [w, d] = [(q.x1 - q.x0) / 2 - 0.45, (q.z1 - q.z0) / 2 - 0.45];
+        const [wide, d] = [(q.x1 - q.x0) / 2 - 0.45, (q.z1 - q.z0) / 2 - 0.45];
         if (v.tour !== toured) { toured = v.tour; cut = true; things.clear(); tourAt = time; }
         const a = (style.motion ? (time - tourAt) * 0.16 : 0) + v.tour * 1.3 + 0.7;
-        const long = w > d * 3;
-        const [ex, ez] = long ? [mx + Math.cos(a) * w * 0.92, mz] : [mx + Math.max(-1, Math.min(1, Math.sin(a) * 1.4)) * w, mz + Math.max(-1, Math.min(1, Math.cos(a) * 1.4)) * d];
-        wantEye.set(ex, Math.min(ceiling(q.id) - 0.35, 3.4), ez); wantAim.set(long ? mx - Math.cos(a) * w * 0.4 : mx, 0.55, mz); speed = 9; lens = 66 + tall * 10;
+        const long = wide > d * 3;
+        const [ex, ez] = long ? [mx + Math.cos(a) * wide * 0.92, mz] : [mx + Math.max(-1, Math.min(1, Math.sin(a) * 1.4)) * wide, mz + Math.max(-1, Math.min(1, Math.cos(a) * 1.4)) * d];
+        wantEye.set(ex, Math.min(w.ceiling(q.id) - 0.35, 3.4), ez); wantAim.set(long ? mx - Math.cos(a) * wide * 0.4 : mx, 0.55, mz); speed = 9; lens = 66 + tall * 10;
       } else if (blind) { round(lx, lz, Math.PI + Math.sin(time * 0.4) * 0.3, 2.6 + tall * 0.6, 0.35, 1.25); speed = 4; lens = 52 + tall * 8; }
       else {
         const form = own ? own.form : (v.men[who]?.form ?? -1);
@@ -366,7 +401,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
             let most = 0;
             for (let n = 0; n < 8; n += 1) {
               const a = a0 + n * 0.7854;
-              const room = reach(lx, lz, -Math.sin(a), -Math.cos(a), 2, HIGH, 0.2);
+              const room = reach(lx, lz, -Math.sin(a), -Math.cos(a), 2, high, 0.2);
               if (room > most + 0.05) { most = room; look.a = a; }
             }
           }
@@ -385,8 +420,8 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
       cut = false;
       jolt = Math.max(0, jolt - dt * 2.4);
       const j = jolt * jolt * 0.12;
-      const room = roomAt(eye.x, eye.z);
-      eye.y = Math.max(0.14, Math.min(room ? ceiling(room) - 0.14 : 2.1, eye.y));
+      const room = w.roomAt(eye.x, eye.z);
+      eye.y = Math.max(0.14, Math.min(room ? w.ceiling(room) - 0.14 : 2.1, eye.y));
       camera.position.copy(eye).add(shot.set((Math.random() - 0.5) * j, (Math.random() - 0.5) * j, 0));
       camera.lookAt(aim);
       camera.updateProjectionMatrix();
@@ -474,7 +509,19 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
         else { display = 0.3; wave(lx, lz, REACH.strike, 1.1, waveTone); sparks.burst(6, lx, 0.8, lz, 4, 0.2, [waveTone, '#FFFFFF'], 0.6, 2); }
       }
 
-      /* ---- the radar: red through everything */
+      if (stampTones) {
+        stampAge += dt;
+        stamp.visible = stampAge < 1.9;
+        if (stamp.visible) {
+          const pop = Math.min(1, stampAge * 5);
+          stamp.position.y = 1.5 + (style.motion ? Math.min(0.7, stampAge * 0.5) : 0.3);
+          stamp.quaternion.copy(camera.quaternion);
+          stamp.scale.setScalar(0.42 * (pop + Math.sin(pop * Math.PI) * 0.35));
+          for (const m of stamp.children) ((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = Math.min(1, (1.9 - stampAge) * 2.5);
+        }
+      }
+
+      /* ---- the radar: through everything */
       sweep = Math.max(0, sweep - dt * 0.5);
       for (let i = 0; i < SEATS; i += 1) {
         const g = ghostAt[i]!;
@@ -499,7 +546,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
       }
 
       /* ---- things */
-      const looks = at ? (x: number, z: number) => Math.hypot(x - lx, z - lz) < 1.2 || (clear(lx, lz, x, z) && clear(lx, lz, x + 0.2, z) && clear(lx, lz, x, z + 0.2)) : null;
+      const looks = at ? (x: number, z: number) => Math.hypot(x - lx, z - lz) < 1.2 || (w.clear(lx, lz, x, z) && w.clear(lx, lz, x + 0.2, z) && w.clear(lx, lz, x, z + 0.2)) : null;
       if (!blind && toured >= 0) { toured = -1; things.clear(); }
       if (blind && v.tour < 0) things.clear(); else things.told(v.things, dt, blind ? null : looks);
       const thing = own && playing && !blind && own.cm === 0 && own.stun === 0 ? (hidesMe ? copyable(own, v.things) : (() => { const r = reachable(own, v.things, seenPeople(v)); return r?.at ?? null; })()) : null;
@@ -517,11 +564,13 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
         if (lamps >= BEAMS) return;
         const [dx, dz] = [Math.sin(a), Math.cos(a)];
         let far = 0;
-        for (const t of [-0.3, 0, 0.3]) far = Math.max(far, reach(x, z, Math.sin(a + t), Math.cos(a + t), 13, WALLS, 0));
+        for (const t of [-0.3, 0, 0.3]) far = Math.max(far, reach(x, z, Math.sin(a + t), Math.cos(a + t), 13, walls, 0));
         const b = rays[lamps]!;
         b.far += (far + 0.5 - b.far) * Math.min(1, dt * 14);
         shared.beamAt.value[lamps]!.set(x, y, z, far + 0.7);
         shared.beamTo.value[lamps]!.set(dx * Math.cos(p), -Math.sin(p), dz * Math.cos(p));
+        shared.beamTone.value[lamps]!.copy(mine ? myLight : usual);
+        ((b.m.material as THREE.ShaderMaterial).uniforms.tone!.value as THREE.Color).copy(mine ? myRay : RAY);
         const long = Math.min(5.5, b.far);
         b.m.visible = b.lamp.visible = wanted(x, z, 0.3) || wanted(x + dx * 2.5, z + dz * 2.5, 1);
         b.lamp.visible = b.m.visible && !mine;
@@ -551,13 +600,14 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
       (edge.material as THREE.ShaderMaterial).uniforms.red!.value = red * (style.motion ? 0.8 + Math.sin(time * 7) * 0.2 : 0.9);
 
       /* ---- rings that run outwards, sparks, paper */
-      for (const w of waves) {
-        w.age += dt;
-        const k = w.age / w.span;
-        w.m.visible = k < 1;
+      for (const q of waves) {
+        q.age += dt;
+        const k = q.age / q.span;
+        q.m.visible = k < 1;
         if (k >= 1) continue;
-        w.m.scale.setScalar(Math.max(0.05, (1 - (1 - k) ** 2) * w.size)); w.m.material.opacity = (1 - k) * w.power;
+        q.m.scale.setScalar(Math.max(0.05, (1 - (1 - k) ** 2) * q.size)); q.m.material.opacity = (1 - k) * q.power;
       }
+      tricks.step(dt, time, v, lx, lz, at !== null && !over);
       sparks.step(dt, false);
       clouds.step(dt, true);
       paper.step(dt, 3.4);

@@ -165,11 +165,13 @@ export default {
     hockey: {
       name: 'Air Hockey',
       tagline: 'Đấu tay đôi bàn neon',
-      description: 'Đấu thời gian thực trên bàn 3D. Kéo vợt, đẩy đĩa vào khung thành đối thủ và nhặt sức mạnh ở giữa.',
+      description: 'Trận đấu tay đôi trực tiếp trên bàn 3D: trong sảnh neon, trên hồ đóng băng, ngoài quỹ đạo hoặc dưới đáy biển. Kéo tay đẩy, đưa đĩa vào khung thành đối phương và chộp lấy sức mạnh hiện ra ở giữa.',
       rule1: 'Vợt đi theo ngón tay; bạn càng nhanh, đĩa bay càng mạnh. Không được qua vạch giữa.',
       rule2: 'Ai đủ số bàn đã định trước thì thắng. Hết giờ người dẫn trước thắng; hòa thì bàn tiếp theo quyết định.',
       rule3: 'Đẩy đĩa trúng bong bóng: vợt khổng lồ, đĩa thứ hai, khiên hoặc cú bắn tên lửa thuộc về người chạm cuối.',
       rule4: 'Đĩa ở một nửa sân quá bảy giây sẽ sang bên kia.',
+      rule5: 'Mỗi nơi có một nét riêng: trên hồ đĩa trượt xa và chậm lại ở chỗ băng bị xước, ngoài quỹ đạo hành tinh ở giữa hút đĩa, dưới đáy biển hai con sứa đẩy đĩa trở lại.',
+      rule6: 'Chọn tay đẩy trước trận: cân bằng, nặng, nhẹ hoặc rộng. Ba lần cứu thua liên tiếp mà không để thủng lưới sẽ biến cú đánh tiếp theo thành cú sấm sét.',
     },
     checkers: {
       name: 'Cờ Đam',
@@ -267,11 +269,12 @@ export default {
     giantball: {
       name: 'Bóng Khổng Lồ',
       tagline: 'Bốn đấu bốn, quả bóng to như ngôi nhà',
-      description: 'Trận bốn đấu bốn trên phố neon. Quả bóng cao mười mét: ném móc, kéo bóng, đu từ các ngôi nhà và đánh hết sức.',
+      description: 'Bốn đấu bốn với quả bóng khổng lồ: trên phố, ở quảng trường mùa đông, trong bến cảng hoặc trên mặt trăng. Móc vào tường và bay, kéo bóng và đưa vào khung thành.',
       rule1: 'Đội đưa bóng vào khung thành đối phương được điểm. Hết giờ đội dẫn trước thắng; hòa thì có bàn thắng vàng và bóng lửa.',
       rule2: 'Móc của bạn bám vào nhà và bóng: đu từ nhà, hoặc kéo bóng về phía bạn. Hai người cùng kéo thì bóng rất nhanh.',
       rule3: 'Lao vào bóng để sút. Bạn càng nhanh, cú sút càng mạnh; đối thủ bị bạn lao trúng sẽ ngã.',
       rule4: 'Không ai bị loại. Bóng lăn qua người thì hai giây sau bạn đứng dậy. Quả cầu lửa làm cú sút bốc cháy một lúc.',
+      rule5: 'Có bốn đấu trường: trong tuyết bóng lớn dần khi lăn, ở bến cảng cần cẩu gắp bóng mang vào giữa, trên mặt trăng ai cũng nhảy xa. Chọn móc trước khi bắt đầu; khi ba đồng đội cùng kéo bóng, đó là cú kéo khổng lồ.',
     },
     dragon: {
       name: 'Đèo Huyền Thoại',
@@ -285,20 +288,22 @@ export default {
     starship: {
       name: 'Kẻ Phản Bội',
       tagline: 'Một trong các bạn là kẻ phản bội',
-      description: 'Một con tàu vũ trụ, tám người và một kẻ phản bội bí mật. Làm xong việc, báo người bị đóng băng, bàn bạc ở cuộc họp và bỏ phiếu đúng người.',
+      description: 'Năm đến tám người trên tàu vũ trụ, trạm vùng cực hoặc tàu ngầm. Thủy thủ đoàn làm việc, kẻ phản bội ẩn mình đóng băng ai ở một mình. Hãy nói chuyện khi họp và tìm ra kẻ phản bội.',
       rule1: 'Phi hành đoàn thắng khi xong mọi việc hoặc tìm ra và đuổi hết kẻ phản bội khỏi tàu.',
       rule2: 'Kẻ phản bội đóng băng ai ở một mình với hắn, đi qua ống thông gió và phá tàu.',
       rule3: 'Ai thấy người bị đóng băng thì báo, còn nút báo động gọi mọi người đến bàn. Ở đó các bạn bàn và bỏ phiếu.',
       rule4: 'Người bị đóng băng thành ảnh ba chiều: không nói được nhưng vẫn làm việc và giúp đội.',
+      rule5: 'Có ba địa điểm: ở sân tuyết của trạm bạn bị lạnh và để lại dấu chân, trong tàu ngầm các lối đi lần lượt bị ngập. Đoàn có thợ máy, y tá và người canh; kẻ phản bội có báo động giả, tiếng hét giả và chớp tối.',
     },
     hideseek: {
       name: 'Tìm Đồ Giả',
       tagline: 'Biến thành đồ vật, trốn, đừng để bị bắt',
-      description: 'Trốn tìm bốn đấu bốn trong trường cũ ban đêm. Một đội biến thành bàn, tủ và bộ xương mô hình; đội kia cầm đèn pin tìm đồ giả.',
+      description: 'Trốn tìm bốn đấu bốn trong tòa nhà trống ban đêm. Một đội hóa thành bàn học, xác ướp hay gấu bông; đội kia cầm đèn pin tìm đồ giả.',
       rule1: 'Người trốn biến thành đồ vật bên cạnh và vẫn đi lại được. Lần đầu biến ngay, sau đó phải đợi 3, 6, 9 giây.',
       rule2: 'Khi người tìm chạm đồ giả, người đó hiện ra và chạy. Ai bị bắt thì bị loại và xem đồng đội chơi tiếp.',
       rule3: 'Phản công làm choáng người tìm ở gần: lần đầu ngay, sau đó 10, 20, 30 giây. Mỗi phút một lần radar hiện đội kia màu đỏ, kể cả sau tường.',
       rule4: 'Hết giờ mà còn một người trốn thì đội trốn thắng. Bắt hết thì đội tìm thắng.',
+      rule5: 'Có ba địa điểm: Trường cũ, Bảo tàng đêm và Cửa hàng đồ chơi. Trước khi tìm, mỗi người chọn một mẹo: người trốn có Bản sao, Hóa đá, Đánh lạc; người tìm có Bột phấn, Chuông, Máy quay.',
     },
     korebe: {
       name: 'Bịt Mắt Bắt Dê',
@@ -312,11 +317,12 @@ export default {
     dodgeball: {
       name: 'Bóng Ném',
       tagline: 'Né, bắt, ném',
-      description: 'Bốn đấu bốn trong nhà thi đấu lớn. Lấy bóng, ném trúng đối thủ, bắt bóng bay tới hoặc trượt dưới nó.',
+      description: 'Bóng né bốn đấu bốn trong nhà thi đấu, trên bãi biển, sân thượng hoặc sân băng. Giành bóng, ném trúng đối thủ, bắt bóng bay tới hoặc trượt qua bên dưới.',
       rule1: 'Hai đội chờ ở sân mình. Tiếng còi vang, mọi người chạy đến lấy bóng ở giữa.',
       rule2: 'Ai bị trúng thì bị loại. Bắt bóng kịp thì bạn ở lại, người ném bị loại.',
       rule3: 'Nhảy, trượt hoặc bước sang bên để né. Bạn cũng có thể chuyền bóng cho đồng đội.',
       rule4: 'Vòng kết thúc khi cả một đội bị loại. Đội đầu tiên thắng hai vòng thắng trận.',
+      rule5: 'Có bốn sân: ở bãi biển sóng cuốn bóng đi, trên sân thượng quạt gió nâng bạn lên, trên băng ai cũng trượt. Một số bóng ở giữa là bóng đặc biệt: bumerang, sinh đôi, nặng và lò xo.',
     },
     bowling: {
       name: 'Bowling',

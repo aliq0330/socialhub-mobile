@@ -3,11 +3,12 @@ import type { GameDefinition } from '../../engine/definition.ts';
 /** Manifest and room settings (docs/GAME-ENGINE.md §5). Must match the server's catalogue row; the parity test compares them. */
 export const starshipDefinition: GameDefinition = {
   manifest: {
-    id: 'starship', version: '1.0.0', category: 'social', icon: 'rocket-outline', minPlayers: 2, maxPlayers: 8, estimatedMinutes: 12,
+    id: 'starship', version: '2.0.0', category: 'social', icon: 'rocket-outline', minPlayers: 2, maxPlayers: 8, estimatedMinutes: 12,
     multiplayer: true, teams: false, spectators: true, requiresRealtime: true, requiresVenue: false, hiddenInformation: true, turnBased: false,
     referee: true, voice: 'judged', platforms: ['ios', 'android', 'web'],
   },
   settings: [
+    { key: 'map', kind: 'choice', options: ['surprise', 'ship', 'polar', 'submarine'], default: 'surprise' },
     { key: 'company', kind: 'choice', options: [5, 6, 7, 8], default: 7 },
     { key: 'traitors', kind: 'choice', options: [1, 2], default: 1 },
     { key: 'jobs', kind: 'choice', options: [4, 6, 8], default: 6 },

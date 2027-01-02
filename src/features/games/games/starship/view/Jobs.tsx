@@ -4,20 +4,22 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Polygon, Rect, Stop } from 'react-native-svg';
 
-import { useT } from '@/core/i18n';
+import { useT, type TKey } from '@/core/i18n';
 import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { Icon, Text, type IconName } from '@/shared/components';
 
 import { CELLS, DIGITS, METEORS, NEEDLE, SAMPLES, SCAN_STEPS, TANK, WIRES, meteors, needleAt, share, type Game } from '../engine/jobs';
+import { PLACE_IDS, worldAt, type PlaceId } from '../engine/places';
 import { PANEL, SAY, type View as SimView } from '../engine/sim';
 
 import { SIGN_TONES as TONES } from '../skins';
 
 import { kindOf } from './hud';
+import { Balance, Count, Leaks, Pairs, Pipes, Wipe } from './JobsMore';
 
 const W = 292;
 const H = 196;
-export const JOB_ICONS: Readonly<Record<string, IconName>> = { wires: 'flash', code: 'keypad', needle: 'speedometer', order: 'grid', scan: 'body', fuel: 'water', aim: 'locate', sort: 'flask', lights: 'bulb', valve: 'sync-circle', monitor: 'videocam' };
+export const JOB_ICONS: Readonly<Record<string, IconName>> = { wires: 'flash', code: 'keypad', needle: 'speedometer', order: 'grid', scan: 'body', fuel: 'water', aim: 'locate', sort: 'flask', pairs: 'hardware-chip', pipes: 'git-merge', balance: 'pulse', wipe: 'hand-left', count: 'eye', leaks: 'build', lights: 'bulb', valve: 'sync-circle', monitor: 'videocam' };
 
 const createStyles = (t: Theme) => ({
   card: { width: W + 28, borderRadius: 14, borderWidth: 2, borderColor: t.colors.borderStrong, backgroundColor: withAlpha(t.colors.background, 0.96), overflow: 'hidden' as const },
@@ -36,6 +38,15 @@ const createStyles = (t: Theme) => ({
   tray: { width: 66, height: 70, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 2, backgroundColor: t.colors.surfaceRaised },
   row: { flexDirection: 'row' as const, gap: 8, alignItems: 'center' as const, justifyContent: 'center' as const },
 });
+
+/** What a job is called, and how it is done; a few have another name in another place. */
+export function jobText(place: PlaceId, kind: string, what: 'job' | 'how'): TKey {
+  if (kind === 'valve') return what === 'job' ? `arcade.starship.at.${place}.valveJob` : 'arcade.starship.how.valve';
+  if (kind === 'aim' && place === 'submarine') return `arcade.starship.${what}.mines`;
+  if (place === 'submarine' && (kind === 'count' || kind === 'wipe')) return `arcade.starship.${what}.${kind}Sea`;
+  if (kind === 'leaks' && place === 'ship') return `arcade.starship.${what}.sparks`;
+  return `arcade.starship.${what}.${kind as 'wires'}`;
+}
 
 /** The newest picture of the match, read when it is needed: a job is drawn more often than the words around it. */
 export type Live = { current: SimView | null };
@@ -218,7 +229,7 @@ function Fuel({ g, k, hold }: { g: Game; k: number; hold(down: boolean): void })
   );
 }
 
-function Aim({ g, k, say }: { g: Game; k: number; say(n: number): void }) {
+function Aim({ g, k, place, say }: { g: Game; k: number; place: PlaceId; say(n: number): void }) {
   const styles = useStyles(createStyles);
   const t = useT();
   const { colors } = useTheme();
@@ -230,11 +241,11 @@ function Aim({ g, k, say }: { g: Game; k: number; say(n: number): void }) {
     <View style={styles.screen}>
       <Svg width={W} height={H} pointerEvents="none">
         {stars.map((s, i) => <Circle key={i} cx={s.x} cy={s.y} r={s.r} fill={colors.textSecondary} opacity={0.7} />)}
-        {list.map((m) => { const [x, y, r] = [m.x * W, m.y * H, 15 * m.size]; return <G key={m.n} transform={`translate(${x} ${y}) rotate(${k * 3 + m.n * 60})`}><Path d={`M${-r} ${-r * 0.3} L${-r * 0.4} ${-r} L${r * 0.5} ${-r * 0.9} L${r} ${-r * 0.1} L${r * 0.7} ${r * 0.8} L${-r * 0.2} ${r} L${-r * 0.9} ${r * 0.5} Z`} fill={colors.textMuted} stroke={colors.text} strokeWidth={1.5} /><Circle cx={-r * 0.25} cy={-r * 0.2} r={r * 0.24} fill={colors.borderStrong} /><Circle cx={r * 0.35} cy={r * 0.25} r={r * 0.16} fill={colors.borderStrong} /></G>; })}
+        {list.map((m) => { const [x, y, r] = [m.x * W, m.y * H, 15 * m.size]; if (place === 'submarine') return <G key={m.n} transform={`translate(${x} ${y}) rotate(${Math.sin(k * 0.06 + m.n) * 14})`}>{[0, 45, 90, 135].map((a) => <Line key={a} x1={0} y1={-r * 1.28} x2={0} y2={r * 1.28} stroke={colors.textMuted} strokeWidth={5} strokeLinecap="round" transform={`rotate(${a})`} />)}<Circle r={r * 0.92} fill={colors.borderStrong} stroke={colors.text} strokeWidth={1.5} /><Circle cx={-r * 0.3} cy={-r * 0.3} r={r * 0.25} fill={colors.textMuted} /></G>; return <G key={m.n} transform={`translate(${x} ${y}) rotate(${k * 3 + m.n * 60})`}><Path d={`M${-r} ${-r * 0.3} L${-r * 0.4} ${-r} L${r * 0.5} ${-r * 0.9} L${r} ${-r * 0.1} L${r * 0.7} ${r * 0.8} L${-r * 0.2} ${r} L${-r * 0.9} ${r * 0.5} Z`} fill={colors.textMuted} stroke={colors.text} strokeWidth={1.5} /><Circle cx={-r * 0.25} cy={-r * 0.2} r={r * 0.24} fill={colors.borderStrong} /><Circle cx={r * 0.35} cy={r * 0.25} r={r * 0.16} fill={colors.borderStrong} /></G>; })}
         {boom ? <G><Line x1={W / 2} y1={H} x2={boom.x} y2={boom.y} stroke={colors.primary} strokeWidth={4} opacity={1 - (k - boom.k) / 9} /><Circle cx={boom.x} cy={boom.y} r={8 + (k - boom.k) * 3.5} stroke={colors.warning} strokeWidth={4} fill="none" opacity={1 - (k - boom.k) / 9} /></G> : null}
         <Line x1={W / 2} y1={0} x2={W / 2} y2={H} stroke={withAlpha(colors.primary, 0.25)} strokeWidth={1} /><Line x1={0} y1={H / 2} x2={W} y2={H / 2} stroke={withAlpha(colors.primary, 0.25)} strokeWidth={1} />
       </Svg>
-      {list.map((m) => { const s = 58; return <Pressable key={m.n} accessibilityRole="button" accessibilityLabel={t('arcade.starship.meteor')} onPressIn={() => { flash.current = { x: m.x * W, y: m.y * H, k }; say(m.n); }} style={{ position: 'absolute', left: m.x * W - s / 2, top: m.y * H - s / 2, width: s, height: s }} />; })}
+      {list.map((m) => { const s = 58; return <Pressable key={m.n} accessibilityRole="button" accessibilityLabel={t(place === 'submarine' ? 'arcade.starship.mine' : 'arcade.starship.meteor')} onPressIn={() => { flash.current = { x: m.x * W, y: m.y * H, k }; say(m.n); }} style={{ position: 'absolute', left: m.x * W - s / 2, top: m.y * H - s / 2, width: s, height: s }} />; })}
       <View style={{ position: 'absolute', right: 10, top: 6 }} pointerEvents="none"><Text variant="heading" style={{ color: colors.warning }}>{`${g.p}/${METEORS.need}`}</Text></View>
     </View>
   );
@@ -303,8 +314,10 @@ export function JobPanel({ at, live, say, hold, onClose, children }: { at: numbe
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
-  const kind = kindOf(at);
-  useBeat(kind === 'needle' || kind === 'aim' || kind === 'fuel' || kind === 'scan' || kind === 'valve' ? 30 : 12);
+  const n = live.current?.at ?? 0;
+  const place = PLACE_IDS[n] ?? 'ship';
+  const kind = kindOf(worldAt(n), at);
+  useBeat(kind === 'needle' || kind === 'balance' || kind === 'pipes' || kind === 'count' || kind === 'leaks' || kind === 'aim' || kind === 'fuel' || kind === 'scan' || kind === 'valve' ? 30 : 12);
   const v = live.current;
   const g = v?.game ?? null;
   const k = v?.k ?? 0;
@@ -321,18 +334,19 @@ export function JobPanel({ at, live, say, hold, onClose, children }: { at: numbe
     <Animated.View style={[styles.card, wrong && { borderColor: colors.danger }, move]} accessibilityViewIsModal>
       <View style={styles.head}>
         <Icon name={JOB_ICONS[kind] ?? 'construct'} size={20} color={colors.primaryInk} />
-        <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1 }}>{t(`arcade.starship.job.${kind as 'wires'}`)}</Text>
+        <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1 }}>{t(jobText(place, kind, 'job'))}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.starship.closePanel')} onPress={onClose} style={styles.close}><Icon name="close" size={22} color={colors.text} /></Pressable>
       </View>
       <View style={styles.body}>
-        <Text variant="caption" tone="secondary" style={styles.line}>{t(act ? 'arcade.starship.pretend' : `arcade.starship.how.${kind as 'wires'}`)}</Text>
+        <Text variant="caption" tone="secondary" style={styles.line}>{t(act ? 'arcade.starship.pretend' : jobText(place, kind, 'how'))}</Text>
         {children}
         {act ? <View style={[styles.screen, styles.row, { height: 120 }]}><Icon name={JOB_ICONS[kind] ?? 'construct'} size={54} color={colors.textMuted} /></View> : null}
         {g ? (kind === 'wires' ? <View style={[styles.screen, { borderWidth: 0 }]}><Wires g={g} say={touch} /></View> : kind === 'code' ? <Code g={g} say={touch} /> : kind === 'needle' ? <Needle g={g} k={k} say={touch} /> : kind === 'order' ? <Order g={g} say={touch} />
-          : kind === 'scan' ? <Scan g={g} k={k} /> : kind === 'fuel' ? <Fuel g={g} k={k} hold={hold} /> : kind === 'aim' ? <Aim g={g} k={k} say={touch} /> : kind === 'sort' ? <Sort g={g} say={touch} /> : null) : null}
+          : kind === 'scan' ? <Scan g={g} k={k} /> : kind === 'fuel' ? <Fuel g={g} k={k} hold={hold} /> : kind === 'aim' ? <Aim g={g} k={k} place={place} say={touch} /> : kind === 'sort' ? <Sort g={g} say={touch} />
+            : kind === 'pairs' ? <Pairs g={g} say={touch} /> : kind === 'pipes' ? <Pipes g={g} k={k} say={touch} /> : kind === 'balance' ? <Balance g={g} k={k} hold={hold} /> : kind === 'wipe' ? <Wipe g={g} place={place} say={touch} /> : kind === 'count' ? <Count g={g} place={place} k={k} say={touch} /> : kind === 'leaks' ? <Leaks g={g} place={place} k={k} say={touch} /> : null) : null}
         {kind === 'lights' && v ? <Lights dark={v.dark} say={touch} /> : null}
         {kind === 'valve' && v ? <Valve mine={at - PANEL.valve} valves={v.valves} melt={v.melt} k={k} hold={hold} /> : null}
-        {g && kind !== 'scan' && kind !== 'fuel' ? <View style={styles.bar}><View style={{ width: `${Math.round(share(g) * 100)}%`, height: '100%', backgroundColor: colors.success }} /></View> : null}
+        {g && kind !== 'scan' && kind !== 'fuel' && kind !== 'balance' ? <View style={styles.bar}><View style={{ width: `${Math.round(share(g) * 100)}%`, height: '100%', backgroundColor: colors.success }} /></View> : null}
       </View>
     </Animated.View>
   );

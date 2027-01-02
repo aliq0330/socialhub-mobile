@@ -165,11 +165,13 @@ export default {
     hockey: {
       name: 'Hoki Udara',
       tagline: 'Duel meja neon',
-      description: 'Duel langsung di meja 3D. Geser pemukulmu, kirim cakram ke gawang lawan, dan ambil kekuatan yang muncul di tengah.',
+      description: 'Duel langsung di meja 3D: di aula neon, di danau beku, di orbit, atau di dasar laut. Geser pemukulmu, kirim keping ke gawang lawan, dan ambil kekuatan yang muncul di tengah.',
       rule1: 'Pemukul mengikuti jarimu; makin cepat bergerak, makin kencang cakram melaju. Kamu tidak bisa melewati garis tengah.',
       rule2: 'Yang pertama mencapai jumlah gol yang disepakati menang. Saat waktu habis, yang unggul menang; jika seri, gol berikutnya menentukan.',
       rule3: 'Kenai gelembung dengan cakram: pemukul raksasa, cakram kedua, perisai, atau tembakan roket untuk pemukul terakhirnya.',
       rule4: 'Cakram yang diam di satu sisi lebih dari tujuh detik pindah ke sisi lain.',
+      rule5: 'Setiap tempat punya sifatnya: di danau keping meluncur jauh dan melambat di es yang tergores, di orbit planet di tengah menariknya, di dasar laut dua ubur-ubur mendorongnya kembali.',
+      rule6: 'Pilih pemukulmu sebelum pertandingan: seimbang, berat, ringan, atau lebar. Tiga penyelamatan berturut-turut tanpa kebobolan menjadikan pukulan berikutnya pukulan kilat.',
     },
     checkers: {
       name: 'Dam',
@@ -267,11 +269,12 @@ export default {
     giantball: {
       name: 'Bola Raksasa',
       tagline: 'Empat lawan empat, bola sebesar rumah',
-      description: 'Pertandingan empat lawan empat di jalan neon. Bolanya setinggi sepuluh meter: lempar kaitmu, tarik bola, berayun dari rumah ke rumah, dan hantam sekuat tenaga.',
+      description: 'Empat lawan empat dengan bola raksasa: di jalan, di alun-alun musim dingin, di pelabuhan, atau di bulan. Kaitkan diri ke dinding dan terbang, tarik bola dan kirim ke gawang.',
       rule1: 'Tim yang memasukkan bola ke gawang lawan mencetak gol. Yang unggul saat waktu habis menang; jika seri, ada gol emas dan bola berapi.',
       rule2: 'Kaitmu bisa menempel di rumah dan bola: berayun dari rumah, atau tarik bola ke arahmu. Dua orang menarik bersama membuatnya sangat cepat.',
       rule3: 'Terjang bola untuk menembak. Makin cepat kamu, makin keras tembakannya; lawan yang kamu terjang akan jatuh.',
       rule4: 'Tidak ada yang keluar. Jika bola menggilasmu, kamu bangkit dalam dua detik. Bola api membuat tembakanmu membara sebentar.',
+      rule5: 'Ada empat arena: di salju bola membesar saat menggelinding, di pelabuhan derek mengambilnya dan membawanya ke tengah, di bulan semua orang melompat jauh. Pilih kaitmu sebelum mulai; kalau tiga rekan menarik bola bersama, itulah tarikan raksasa.',
     },
     dragon: {
       name: 'Celah Legenda',
@@ -285,20 +288,22 @@ export default {
     starship: {
       name: 'Pengkhianat di Kapal',
       tagline: 'Salah satu dari kalian pengkhianat',
-      description: 'Kapal luar angkasa, delapan orang, dan satu pengkhianat rahasia. Selesaikan tugasmu, laporkan yang membeku, bicara di rapat, dan pilih orang yang tepat.',
+      description: 'Lima sampai delapan orang di kapal antariksa, stasiun kutub, atau kapal selam. Awak mengerjakan tugas, pengkhianat tersembunyi membekukan siapa pun yang sendirian. Bicaralah di rapat dan temukan pengkhianatnya.',
       rule1: 'Kru menang dengan menyelesaikan semua tugas atau menemukan semua pengkhianat dan mengeluarkannya dari kapal.',
       rule2: 'Pengkhianat membekukan siapa pun yang berduaan dengannya, bergerak lewat lorong udara, dan merusak kapal.',
       rule3: 'Yang menemukan pemain beku melaporkannya, dan tombol alarm memanggil semua ke meja. Di sana kalian bicara dan memilih.',
       rule4: 'Yang beku menjadi hologram: tidak bisa bicara, tetapi menyelesaikan tugas dan membantu timnya.',
+      rule5: 'Ada tiga tempat: di halaman bersalju stasiun kamu kedinginan dan meninggalkan jejak kaki, di kapal selam lorong kebanjiran bergantian. Awak punya mekanik, perawat, dan pengintai; pengkhianat punya alarm palsu, jeritan palsu, dan kedip gelap.',
     },
     hideseek: {
       name: 'Temukan yang Palsu',
       tagline: 'Jadi benda, bersembunyi, jangan tertangkap',
-      description: 'Petak umpet empat lawan empat di sekolah tua malam hari. Satu tim berubah jadi meja, loker, dan model kerangka; tim lain mencari yang palsu dengan senter.',
+      description: 'Petak umpet empat lawan empat di gedung kosong malam hari. Satu tim menjadi meja, mumi, atau boneka beruang; tim lain mencari yang palsu dengan senter.',
       rule1: 'Yang bersembunyi berubah jadi benda di sebelahnya dan bisa berjalan sebagai benda itu. Perubahan pertama langsung, lalu setelah 3, 6, 9 detik.',
       rule2: 'Saat pencari menyentuh yang palsu, orangnya muncul dan lari. Yang tertangkap keluar dan menonton sisa timnya.',
       rule3: 'Serangan balik membuat pencari di dekatmu pusing: pertama kali langsung, lalu setelah 10, 20, 30 detik. Sekali semenit radar menampilkan tim lain dalam warna merah, bahkan di balik dinding.',
       rule4: 'Jika masih ada yang bersembunyi saat waktu habis, tim sembunyi menang. Jika semua tertangkap, pencari menang.',
+      rule5: 'Ada tiga tempat: Sekolah Tua, Museum Malam, dan Toko Mainan. Sebelum mencari, semua memilih trik: pengumpet Salinan, Membatu, atau Kecoh; pencari Bedak, Bel, atau Kamera.',
     },
     korebe: {
       name: 'Tutup Mata',
@@ -312,11 +317,12 @@ export default {
     dodgeball: {
       name: 'Bola Lempar',
       tagline: 'Hindari, tangkap, lempar',
-      description: 'Empat lawan empat di gedung olahraga besar. Ambil bola, kenai lawan, tangkap yang datang, atau meluncur di bawahnya.',
+      description: 'Dodgeball empat lawan empat di gedung olahraga, pantai, atap, atau gelanggang es. Rebut bola, kenai lawan, tangkap bola yang datang atau meluncur di bawahnya.',
       rule1: 'Kedua tim menunggu di sisinya. Saat peluit berbunyi, semua berlari ke bola di tengah.',
       rule2: 'Yang terkena keluar. Tangkap bola tepat waktu dan kamu bertahan, sementara pelemparnya keluar.',
       rule3: 'Lompat, meluncur, atau menyamping untuk menghindar. Kamu juga bisa mengoper bola ke rekan tim.',
       rule4: 'Ronde berakhir saat satu tim habis. Tim pertama dengan dua ronde memenangkan pertandingan.',
+      rule5: 'Ada empat lapangan: di pantai ombak menyeret bola, di atap peniup angin mengangkatmu, di es semua orang meluncur. Sebagian bola di tengah khusus: bumerang, kembar, berat, dan pegas.',
     },
     bowling: {
       name: 'Boling',

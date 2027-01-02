@@ -38,6 +38,7 @@ import type { GameViewProps } from '../types';
 import { BTN, dodgeballSim, teamsFor, type View as SimView } from './engine/sim';
 import { dodgeballKit } from './kit';
 import { dodgeballKeys } from './keys';
+import { PLACE_IDS, placeIn, waveSoon } from './engine/places';
 import { TEAMS, TEAM_INK, lookOf } from './skins';
 import { digest, ranking, type DodgeballHud } from './view/hud';
 import { buildDodgeball, type DodgeballScene, type Moment } from './view/scene';
@@ -63,6 +64,8 @@ const createStyles = (t: Theme) => ({
 });
 
 /** What the first match teaches. */
+/** The balls with a trick by their number (`TRICK`). */
+const TRICKS = ['boomerang', 'twin', 'heavy', 'bouncer'] as const;
 const COACH: readonly CoachStep[] = [{ key: 'walk', done: pushed, hold: 1200 }, { key: 'throw', done: (i, b) => ((b?.[2] ?? 0) & BTN.main) !== 0 && (i[2]! & BTN.main) === 0 }, told('catch'), { key: 'dodge', done: (i, b) => pressed(2, BTN.jump)(i, b) || pressed(2, BTN.slide)(i, b) }];
 
 /** Names of the players the computer plays. */
@@ -149,18 +152,19 @@ export function DodgeballView(props: GameViewProps) {
 
 /** In the store's fitting room: trail and hit are seen at once, again and again, instead of when somebody throws. Changes only the picture. */
 function showing(f: PartyScene<SimView> | null, slot: string): PartyScene<SimView> | null {
-  if (!f || (slot !== 'trail' && slot !== 'burst' && slot !== 'ball')) return f;
+  if (!f || (slot !== 'trail' && slot !== 'burst' && slot !== 'ball' && slot !== 'glove')) return f;
   const { v } = f;
   const me = Math.max(0, v.me);
   const s = (Date.now() / 1000) % 1.6;
   const z = 7.5 - s * 12;
-  const ball = { x: 1.1 - s * 0.9, y: Math.max(0.2, 1.5 + s * 1.4 - s * s * 2), z, vx: -0.9, vy: 0, vz: -12, s: 2 as const, by: me, to: -1, p: 1, c: 0 as const, n: 1 };
+  const ball = { x: 1.1 - s * 0.9, y: Math.max(0.2, 1.5 + s * 1.4 - s * s * 2), z, vx: -0.9, vy: 0, vz: -12, s: 2 as const, by: me, to: -1, p: 1, c: 0 as const, n: 1, a: 0, q: 0 };
   if (slot === 'ball') return { ...f, v: { ...v, balls: [{ ...ball, x: 0.5, y: 1.35, z: 6.4, vx: 0, vz: 0, s: 0 as const, p: 0 }, ...v.balls.slice(1)] } };
   const k = Math.floor(Date.now() / 1600);
+  if (slot === 'glove') return { ...f, v: { ...v, ph: 'play', ev: s > 0.5 ? [[v.k + 1e6 + k, 'catch', me, 0.5, 1.35, 5.6, 1, -1]] : v.ev.map((e) => e) } };
   return { ...f, v: { ...v, ph: 'play', balls: [ball, ...v.balls.slice(1)], ev: slot === 'burst' && s > 1 ? [[v.k + 1e6 + k, 'hit', -1, 0.2, 1.2, -4.5, 0.8, me]] : v.ev.map((e) => e) } };
 }
 
-function Match({ snapshot, session, me, playing, act, onLeave, connection, fitting = false }: GameViewProps) {
+function Match({ snapshot: given, session, me, playing, act, onLeave, connection, fitting = false }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -176,7 +180,12 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
   const { options, audio, feel, motion } = kit;
   // the match turns the phone on its side; the picture is built once it has turned
   const settled = useTurned(options.hold === 'wide' && !fitting);
-  const mineLook = lookOf(options.trail ?? 'team', options.burst ?? 'team');
+  const mineLook = lookOf(options.trail ?? 'team', options.burst ?? 'team', options.glove ?? 'team', options.number ?? 'white');
+  // the court of this match: what the room chose, or drawn from the number of the match (against the computer: from a number of our own)
+  const own_ = useRef(`solo-${Date.now()}`);
+  const local = session.id === 'local';
+  const place = useMemo(() => (fitting ? 0 : placeIn({ ...given.room.settings, match: local ? own_.current : session.id })), [fitting, session.id]); // eslint-disable-line react-hooks/exhaustive-deps -- a match never changes its court
+  const snapshot = useMemo<RoomSnapshot>(() => (local ? { ...given, room: { ...given.room, settings: { ...given.room.settings, map: PLACE_IDS[place]! } } } : given), [given, local, place]);
   const { hud, frame, store, seats } = useParty(dodgeballSim, { snapshot, session, playing, act }, mineLook, digest, coarse);
   const seat = me ? session.players.findIndex((p) => p.id === me) : -1;
   const name = useCallback((n: number): string => { const p = session.players[n]; return p ? (p.id === me ? t('games.results.you') : personName(p)) : t(`arcade.dodgeball.${BOTS[n % 8]!}`); }, [session.players, me, t]);
@@ -197,6 +206,7 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
   const [plus, setPlus] = useState<{ k: string; n: number } | null>(null);
   const steps = useRef(0);
   const alone = useRef(0);
+  const swell = useRef(false);
 
   const moment = ({ v, fresh }: Moment) => {
     const o = v.own;
@@ -207,7 +217,7 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
       const id = `${kind}${k}-${who}`;
       if (kind === 'throw') { audio.play(n > 0.6 ? 'throwhigh' : 'throwlow', { volume: mine ? 0.9 : near(x, z) * 0.6, rate: 0.85 + n * 0.35 }); if (mine) feel(n > 0.6 ? 'hit' : 'tap'); }
       else if (kind === 'pass') { audio.play('throwlow', { volume: mine ? 0.6 : near(x, z) * 0.3, rate: 1.25 }); if (mine) feel('tap'); }
-      else if (kind === 'got' || kind === 'pick') { if (mine) { audio.play('grab', { volume: 0.5, rate: 1.2 }); feel('pick'); } }
+      else if (kind === 'got' || kind === 'pick') { if (mine) { audio.play('grab', { volume: 0.5, rate: 1.2 }); feel('pick'); const a = v.balls[o?.h ?? -1]?.a ?? 0; if (a > 0) { const trick = TRICKS[a - 1]!; setCall({ k: id, text: t(`arcade.dodgeball.trick.${trick}`), line: t(`arcade.dodgeball.trick.${trick}Line`), color: colors.info, hold: 1500 }); } } }
       else if (kind === 'hit') {
         audio.play('smack', { volume: mine || byMe ? 1 : near(x, z) * 0.8, rate: 0.92 + (1 - n) * 0.2 });
         audio.play('cheer', { volume: byMe ? 0.75 : 0.35 });
@@ -220,6 +230,11 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
         if (mine) { feel('good'); setCall({ k: id, text: t(top ? 'arcade.dodgeball.perfect' : 'arcade.dodgeball.caught'), line: other >= 0 ? t('arcade.dodgeball.caughtLine', { name: name(other) }) : undefined, color: colors.warning, hold: 1500 }); setPlus({ k: id, n: top ? 200 : 150 }); }
         else if (byMe) { feel('heavy'); setCall({ k: id, text: t('arcade.dodgeball.caughtYou'), line: t('arcade.dodgeball.caughtYouLine', { name: name(who) }), color: colors.danger, hold: 1700 }); }
       } else if (kind === 'near') { if (mine) { audio.play('nearby', { volume: 0.9 }); feel('tap'); setPlus({ k: id, n: 10 }); } }
+      else if (kind === 'return' && who < 0) audio.play('throwlow', { volume: near(x, z) * 0.6, rate: 1.3 });
+      else if (kind === 'shake') { audio.play('thud', { volume: near(x, z), rate: 0.62 }); if (near(x, z) > 0.6) feel('heavy'); }
+      else if (kind === 'spring') audio.play('bounce', { volume: near(x, z) * 0.8, rate: 1.5 });
+      else if (kind === 'tumble') { audio.play('skid', { volume: near(x, z) * 0.7, rate: 0.8 }); if (mine) { feel('heavy'); setCall({ k: id, text: t('arcade.dodgeball.tumble'), line: t('arcade.dodgeball.tumbleLine'), color: colors.warning, hold: 1000 }); } }
+      else if (kind === 'breath') { audio.play('good', { volume: mine ? 0.9 : 0.4, rate: 0.9 }); if (mine) { feel('good'); setCall({ k: id, text: t('arcade.dodgeball.breath'), line: t('arcade.dodgeball.breathLine'), color: colors.warning, hold: 1900 }); } }
       else if (kind === 'return') { audio.play('good', { volume: mine ? 0.9 : 0.3 }); if (mine) { feel('good'); setCall({ k: id, text: t('arcade.dodgeball.backIn'), color: colors.success, hold: 1300 }); } }
       else if (kind === 'dead') audio.play('thud', { volume: near(x, z) * (0.35 + n * 0.4), rate: 1.05 });
       else if (kind === 'bounce') audio.play('bounce', { volume: Math.min(0.5, n * 0.1) * near(x, z) });
@@ -237,6 +252,10 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
         setCall({ k: id, text: n < 0 ? t('arcade.dodgeball.roundDraw') : t(n === 0 ? 'arcade.dodgeball.roundBlue' : 'arcade.dodgeball.roundRed'), line: t('arcade.dodgeball.roundScore', { blue: v.wins[0], red: v.wins[1] }), color: n < 0 ? colors.text : TEAM_INK[n === 0 ? 0 : 1], hold: 2600 });
       }
     }
+    // the sea draws back: one warning a wave
+    const soon = v.ph === 'play' && PLACE_IDS[place] === 'beach' && waveSoon(v.k);
+    if (soon && !swell.current) { audio.play('throwlow', { volume: 0.7, rate: 0.55 }); setCall({ k: `wave${v.k}`, text: t('arcade.dodgeball.wave'), color: colors.info, hold: 1100 }); }
+    swell.current = soon;
     if (!o || v.ph !== 'play') return;
     // the last one standing of my team
     if (o.m < 4 && alone.current !== v.round && v.men.filter((m, i) => v.team[i] === o.team && m.m < 4).length === 1 && v.team.filter((x) => x === o.team).length > 1) { alone.current = v.round; feel('heavy'); setCall({ k: `alone${v.round}`, text: t('arcade.dodgeball.alone'), line: t('arcade.dodgeball.aloneLine'), color: colors.warning, hold: 1700 }); }
@@ -260,10 +279,10 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
   const shown = useRef(winners);
   shown.current = winners;
   const onReady = useCallback((s: StageScene) => { scene.current = s as DodgeballScene; if (shown.current) scene.current.finale(shown.current); stage.current?.wake(); }, []);
-  const shape = [options.camera, options.timing, options.shake, options.flash, options.ball ?? 'classic', options.floor ?? 'maple', options.light ?? 'arena', motion, crew !== null].map(String).join('|');
+  const shape = [options.camera, options.timing, options.shake, options.flash, options.ball ?? 'classic', options.floor ?? 'maple', options.light ?? 'arena', place, motion, crew !== null].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [camera, timing, shake, flash, ball, floor, light] = shape.split('|') as [string, string, string, string, string, string, string];
-    return buildDodgeball(renderer, quality, { camera, timing: timing === 'true', shake: shake === 'true', flash: flash === 'true', motion, ball, floor, light, mine: seat, crew: crew ?? [], numbers: NUMBERS, team }, {
+    const [camera, timing, shake, flash, ball, floor, light, at] = shape.split('|') as [string, string, string, string, string, string, string, string];
+    return buildDodgeball(renderer, quality, { camera, timing: timing === 'true', shake: shake === 'true', flash: flash === 'true', motion, ball, floor, light, place: Number(at), mine: seat, crew: crew ?? [], numbers: NUMBERS, team }, {
       frame: (dt, input) => live.current.frame(dt, input), input: () => live.current.read(), moment: (m) => live.current.moment(m), tags: (at) => live.current.put(at), looks: () => live.current.looks,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the players are fixed once they are known (`shape`)

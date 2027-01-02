@@ -3,13 +3,12 @@ The rooms people wait in before a match (docs/GAME-LOBBY.md), one a game, with t
   python tools/games/lobby/build.py <work folder> <repository> <game> preview [x y z  tx ty tz  name] | bake [size]
   python tools/games/lobby/finish.py <work folder> <repository> <game>
 Every hall is one file in `halls/`; its plan (sizes, places) is the game's own `lobby/plan.ts`. The building kit (box, lathe, screen, plants, materials,
-baking) is that of the ship, `tools/games/starship/ship.py`: its marked parts run here. Coordinates: x right, y up, z towards the viewer, metres.
+baking) is that of the ship, `tools/games/starship/{kit,place}.py`: their marked parts run here. Coordinates: x right, y up, z towards the viewer, metres.
 """
 import bpy, json, math, os, pathlib, random, subprocess, sys, time
 import numpy as np
 W, REPO, GAME, MODE = sys.argv[1:5]; W = f'{W}/{GAME}'; os.makedirs(W, exist_ok=True)
-del sys.argv[3]  # the parts of the ship read what follows: <work> <repository> <mode> ...
-t0 = time.time(); HERE = pathlib.Path(__file__).parent; SHIP = (HERE.parent / 'starship/ship.py').read_text(); ASSETS = f'{REPO}/assets/games'
+t0 = time.time(); HERE = pathlib.Path(__file__).parent; SHIP = (HERE.parent / 'starship/kit.py').read_text() + (HERE.parent / 'starship/place.py').read_text(); ASSETS = f'{REPO}/assets/games'
 def part(a, b): i = SHIP.index(a); return SHIP[i:SHIP.index(b, i)] if b else SHIP[i:]
 L = json.loads(subprocess.run(['node', '--no-warnings', '-e', f"import('{REPO}/src/features/games/games/{GAME}/lobby/plan.ts').then(s=>console.log(JSON.stringify(s)))"], capture_output=True, text=True, check=True).stdout)
 XW, ZW, H = L['HALL']['w'], L['HALL']['h'], L['HALL']['high']; TX, TZ = L['PLAN']['heart']['x'], L['PLAN']['heart']['z']
@@ -20,7 +19,7 @@ def sheet(names, n=4):
     """A sheet of n x n equal fields, names from left to right, line by line."""
     return {k: ((i % n) / n, (i // n) / n, (i % n + 1) / n, (i // n + 1) / n) for i, k in enumerate(names) if k}
 SCREENS = GLOWS
-exec(part('R = random.Random(5)', '# ------------------------------------------------------------------ floors').replace("def room(x, z)", "def _room(x, z)"))
+exec(part('R = random.Random(5)', 'def mark(').replace("def room(x, z)", "def _room(x, z)"))
 exec(part('def plant(', 'B = {}'))
 def at(name, u, v, inset=.006):
     x0, y0, x1, y1 = GLOWS[name] if name in GLOWS else TILES[name]; u = inset + u * (1 - 2 * inset); v = inset + v * (1 - 2 * inset)
@@ -71,13 +70,13 @@ exec(compile((HERE / f'halls/{GAME}.py').read_text(), f'{GAME}.py', 'exec'))
 for k in ('floor', 'solid', 'plants', 'glow'):
     if k not in groups: add(k, [(0, -.5, 0), (.01, -.5, 0), (0, -.5, .01)], [(0, 1, 2)], [at(next(iter(GLOWS if k == 'glow' else TILES)), .5, .5)] * 3)
 
-exec(part('# ------------------------------------------------------------------ to Blender', 'WHITE = dict(').replace("f'{W}/tiles.png'", 'TILE_PIC').replace("f'{REPO}/assets/games/starship/screens.jpg', 5.0", 'GLOW_PIC, GLOW'))
+exec(part('# ------------------------------------------------------------------ to Blender', "for r in PLAN['rooms']:").replace("f'{W}/tiles.png'", 'TILE_PIC').replace('SCREEN_FILE, 5.0', 'GLOW_PIC, GLOW').replace('P.SKY', 'AIR'))
 bg.inputs[0].default_value = (*AIR[0], 1); bg.inputs[1].default_value = AIR[1]
 for kind, energy, color, to, k in LAMPS:
     turn = k.pop('turn', None); o = lamp(kind, energy, color, to, **k)
     if turn: o.rotation_euler = turn
 exec(part("scene.render.engine = 'CYCLES'", '# ------------------------------------------------------------------ bake').replace('math.radians(50)', 'math.radians(74)').replace('= 1100, 760', '= 840, 580').replace('samples = 20', 'samples = 10'))
-if len(sys.argv) < 5: sys.argv.append('1280')
+if len(sys.argv) < 6: sys.argv.append('1280')
 json.dump(dict(w=XW, h=ZW), open(f'{W}/size.json', 'w'))
 bake = part('# ------------------------------------------------------------------ bake', None); cut = bake.index('# the hull is large')  # there is no hull here
 exec(bake[:cut] + bake[bake.index("bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in obs]", cut):].replace('ship.npz', 'hall.npz').replace('samples = 128', 'samples = 80').replace('samples = 80', 'sample_clamp_indirect = 4; scene.cycles.samples = 80'))

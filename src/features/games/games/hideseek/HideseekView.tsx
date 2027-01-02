@@ -19,6 +19,7 @@ import { KeySpot, StickSpot } from '../../kit/arena/KeySpot';
 import { Beat, Live, LiveHint } from '../../kit/arena/Live';
 import { useKeyPlaces } from '../../kit/arena/useKeyPlaces';
 import type { ArenaView } from '../../kit/arena/referee';
+import type { Input } from '../../kit/arena/types';
 import { useParty } from '../../kit/arena/useParty';
 import { MatchTop } from '../../kit/MatchTop';
 import { useTurned } from '../../kit/orientation';
@@ -31,11 +32,13 @@ import { useMatchKit } from '../../kit/useMatchKit';
 import { personName } from '../../labels';
 import type { GameViewProps } from '../types';
 
-import { THINGS } from './engine/school';
-import { BTN, hideseekSim } from './engine/sim';
+import { PLACE_IDS, placeIn } from './engine/places';
+import { BTN, TRICKS, hideseekSim } from './engine/sim';
+import { THINGS } from './engine/things';
 import { hideseekKit } from './kit';
 import { hideseekKeys } from './keys';
 import { SIDE_COLORS, digest, ranking, type HideHud } from './view/hud';
+import { TRICK_ICONS, TrickPick } from './view/TrickPick';
 import { buildHideseek, type HideScene, type Moment } from './view/scene';
 
 const createStyles = (t: Theme) => ({
@@ -59,6 +62,7 @@ const createStyles = (t: Theme) => ({
   loading: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.background },
   table: { alignSelf: 'stretch' as const, borderRadius: t.radius.xl, borderWidth: 1.5, borderColor: t.colors.border, backgroundColor: t.colors.surface, paddingHorizontal: 14, paddingVertical: 6 },
   line: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingVertical: 8 },
+  pick: { position: 'absolute' as const, left: 0, right: 0, alignItems: 'center' as const },
   cell: { width: 62, textAlign: 'right' as const, fontVariant: ['tabular-nums' as const] },
 });
 
@@ -90,10 +94,10 @@ function useControls(on: boolean) {
     }
     return [Math.round(x * 100), Math.round(z * 100), b];
   }, []);
-  // With a keyboard: arrows or WASD, space becomes a thing or touches, E strikes back, Q radar, Z and X turn the thing.
+  // With a keyboard: arrows or WASD, space becomes a thing or touches, E strikes back, Q radar, F the trick, Z and X turn the thing.
   useEffect(() => {
     if (Platform.OS !== 'web' || !on) return;
-    const map: Record<string, number> = { Space: BTN.main, KeyE: BTN.strike, KeyQ: BTN.radar, KeyZ: BTN.left, KeyX: BTN.right };
+    const map: Record<string, number> = { Space: BTN.main, KeyE: BTN.strike, KeyQ: BTN.radar, KeyZ: BTN.left, KeyX: BTN.right, KeyF: BTN.trick };
     const move = /^(Arrow|Key[WASD]$)/;
     const key = (down: boolean) => (e: KeyboardEvent) => {
       const k = ref.current;
@@ -143,7 +147,10 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
   const local = session.id === 'local';
   const [wish] = useState(fitting ? 'hide' : String(options.side));
   const trying = useTryingSlot('hideseek') ?? '';
-  const snapshot = useMemo<RoomSnapshot>(() => (local && wish !== 'any' ? { ...given, room: { ...given.room, settings: { ...given.room.settings, wish } } } : given), [given, local, wish]);
+  const alone = useRef(`solo-${Date.now()}`);
+  // a match keeps its place; the store's fitting room is the school
+  const place = useMemo(() => (fitting ? 0 : placeIn({ ...given.room.settings, match: local ? alone.current : session.id })), [fitting, session.id]); // eslint-disable-line react-hooks/exhaustive-deps -- a match keeps its place
+  const snapshot = useMemo<RoomSnapshot>(() => (local ? { ...given, room: { ...given.room, settings: { ...given.room.settings, map: PLACE_IDS[place]!, ...(wish !== 'any' ? { wish } : null) } } } : given), [given, local, wish, place]);
   const { hud, frame, store } = useParty(hideseekSim, { snapshot, session, playing, act }, options.figure === 'girl' || options.figure === 'boy' ? options.figure : sex, digest, coarse);
   const seat = me ? session.players.findIndex((p) => p.id === me) : -1;
   const name = useCallback((n: number): string => { const p = session.players[n]; return p ? (p.id === me ? t('games.results.you') : personName(p)) : t(`arcade.hideseek.${BOTS[n % 8]!}`); }, [session.players, me, t]);
@@ -180,9 +187,19 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
       else if (kind === 'stun') { audio.play('dazed', { volume: mine ? 1 : near(x, z) * 0.6 }); if (mine) { feel('heavy'); setCall({ k: `s${k}`, text: t('arcade.hideseek.dazed'), color: colors.warning, hold: 1500 }); } }
       else if (kind === 'tap') { audio.play('bump', { volume: mine ? 0.7 : near(x, z) * 0.4, rate: 1.25 }); if (mine) feel('tap'); }
       else if (kind === 'rattle') { audio.play('bump', { volume: mine ? 0.8 : near(x, z), rate: 0.9 }); if (mine) { feel('good'); setCall({ k: `r${k}`, text: t('arcade.hideseek.rattled'), color: SIDE_COLORS[0], hold: 1100 }); } }
+      else if (kind === 'copy') { audio.play('poof', { volume: mine ? 0.8 : near(x, z) * 0.4, rate: 1.25 }); if (mine) { feel('good'); setCall({ k: `o${k}`, text: t('arcade.hideseek.trick.copyGo'), color: SIDE_COLORS[0], hold: 1000 }); } }
+      else if (kind === 'gone') audio.play('poof', { volume: near(x, z) * 0.4, rate: 1.4 });
+      else if (kind === 'fooled') { audio.play('poof', { volume: mine ? 1 : near(x, z) * 0.6, rate: 1.1 }); if (mine) { feel('heavy'); setCall({ k: `l${k}`, text: t('arcade.hideseek.trick.fooled'), color: '#B07CFF', hold: 1400 }); } }
+      else if (kind === 'stiff') { audio.play('good', { volume: mine ? 0.7 : 0.25, rate: 0.8 }); if (mine) { feel('good'); setCall({ k: `i${k}`, text: t('arcade.hideseek.trick.stillGo'), color: '#8FE6FF', hold: 1100 }); } }
+      else if (kind === 'dust') audio.play('gust', { volume: mine ? 0.9 : near(x, z) * 0.7, rate: 1.5 });
+      else if (kind === 'bell') { audio.play('schoolbell', { volume: mine ? 0.9 : near(x, z) * 0.9, rate: 1.5 }); if (mine) setCall({ k: `b${k}`, text: t('arcade.hideseek.trick.bellGo'), color: '#FFD23F', hold: 1300 }); }
+      else if (kind === 'shiver') audio.play('bump', { volume: near(x, z) * 0.5, rate: 1.5 });
+      else if (kind === 'camera') audio.play('tick', { volume: mine ? 0.9 : near(x, z) * 0.5, rate: 0.7 });
+      else if (kind === 'print') audio.play('footstep', { volume: near(x, z) * 0.35, rate: 0.8 });
+      else if (kind === 'alarm') { audio.play('sonar', { volume: 0.5, rate: 1.4 }); setCall({ k: `a${k}`, text: t('arcade.hideseek.trick.cameraSaw'), color: colors.danger, hold: 1000 }); }
       else if (kind === 'swing') audio.play('whoosh', { volume: mine ? 0.5 : near(x, z) * 0.3, rate: 1.2 });
       else if (kind === 'radar') { audio.play('sonar'); feel('pick'); }
-      else if (kind === 'hide') { audio.play('schoolbell', { volume: 0.55, rate: 0.9 }); const h = v.me >= 0 && v.side[v.me] === 0; if (v.me >= 0) setCall({ k: `h${k}`, text: t(h ? 'arcade.hideseek.hideNow' : 'arcade.hideseek.count'), line: t(h ? 'arcade.hideseek.hideNowLine' : 'arcade.hideseek.countLine'), color: h ? SIDE_COLORS[0] : SIDE_COLORS[1], hold: 2200 }); }
+      else if (kind === 'hide') { audio.play('schoolbell', { volume: 0.55, rate: 0.9 }); const h = v.me >= 0 && v.side[v.me] === 0; if (v.me >= 0) setCall({ k: `h${k}`, text: t(h ? 'arcade.hideseek.hideNow' : 'arcade.hideseek.count'), line: h ? t('arcade.hideseek.hideNowLine') : undefined, color: h ? SIDE_COLORS[0] : SIDE_COLORS[1], hold: 2200 }); }
       else if (kind === 'seek') { audio.play('schoolbell', { volume: 0.7 }); feel('hit'); const h = v.me >= 0 && v.side[v.me] === 0; setCall({ k: `g${k}`, text: t('arcade.hideseek.seekNow'), line: v.me < 0 ? undefined : t(h ? 'arcade.hideseek.seekNowHide' : 'arcade.hideseek.seekNowSeek'), color: SIDE_COLORS[1], hold: 1900 }); }
       else if (kind === 'end') { audio.play('gong'); setCall({ k: `e${k}`, text: t(n === 1 ? 'arcade.hideseek.seekersWin' : 'arcade.hideseek.hidersWin'), line: t(n === 1 ? 'arcade.hideseek.seekersWinLine' : 'arcade.hideseek.hidersWinLine'), color: SIDE_COLORS[n === 1 ? 1 : 0], hold: 3400 }); }
     }
@@ -200,8 +217,10 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
     }
     if (own.m === 1 && v.k - steps.current >= (own.form >= 0 ? 13 : 9)) { steps.current = v.k; audio.play('footstep', { volume: own.form >= 0 ? 0.12 : 0.25, rate: 0.95 + Math.random() * 0.15 }); }
   };
-  const live = useRef({ frame, moment, read: controls.read });
-  live.current = { frame, moment, read: () => coach.see(controls.read()) };
+  // The trick of the side I am on: what was chosen last time stands there again.
+  const wanted = hider ? Math.max(0, (TRICKS.hide as readonly string[]).indexOf(String(options.hideTrick))) : Math.max(0, (TRICKS.seek as readonly string[]).indexOf(String(options.seekTrick)));
+  const live = useRef({ frame, moment, read: (): Input => controls.read() });
+  live.current = { frame, moment, read: () => [...coach.see(controls.read()).slice(0, 3), wanted] };
 
   // Which side I play on this time.
   const half = g?.half ?? 0;
@@ -225,10 +244,10 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
   const shown = useRef({ order, winners });
   shown.current = { order, winners };
   const onReady = useCallback((s: StageScene) => { scene.current = s as HideScene; if (shown.current.order) scene.current.finale(shown.current.order, shown.current.winners); stage.current?.wake(); }, []);
-  const shape = [options.shake, options.marks, options.puff ?? 'white', options.wave ?? 'sun', options.sky ?? 'noon', options.turn, motion, trying].map(String).join('|');
+  const shape = [options.shake, options.marks, options.puff ?? 'white', options.wave ?? 'sun', options.sky ?? 'noon', options.turn, motion, trying, place, options.lamp ?? 'white', options.radar ?? 'red', options.stamp ?? ''].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [shake, marks, puff, wave, sky, turn, , trying] = shape.split('|') as [string, string, string, string, string, string, string, string, string];
-    return buildHideseek(renderer, quality, { shake: shake === 'true', marks: marks === 'true', puff, wave, sky, turn, motion, trying, alone: local },
+    const [shake, marks, puff, wave, sky, turn, , trying, at, lamp, radar, stamp] = shape.split('|') as [string, string, string, string, string, string, string, string, string, string, string, string];
+    return buildHideseek(renderer, quality, { shake: shake === 'true', marks: marks === 'true', puff, wave, sky, lamp, radar, stamp, turn, motion, trying, alone: local, place: Number(at) },
       { frame: (dt, input) => live.current.frame(dt, input), input: () => live.current.read(), moment: (m) => live.current.moment(m) });
   }, [shape, motion, local]);
 
@@ -250,13 +269,15 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
   const desk = useKeyPlaces('hideseek', hideseekKeys, win, insets, options);
   const busy = g?.ph === 'seek' || (g?.ph === 'hide' && hider);
   const pads = own && !over && busy;
+  // before the search: one of three tricks for the side I am on
+  const picking = !!own && !over && !fitting && g?.ph === 'meet';
   const bottom = Math.max(insets.bottom, 12) + 6;
   const side = Math.max(insets.left, insets.right, 14);
   const clock = over || !g || g.ph === 'end' || g.ph === 'swap' ? undefined : <Live store={store} keys={['left']}>{(h) => <ArenaClock hud={{ left: Math.max(1, h.left) }} />}</Live>;
   /** A button with its waiting time: the seconds stand on it, and it is bright when it can be used. */
-  const pad = (icon: IconName, key: 'turn' | 'touch' | 'strike' | 'radar' | 'rattle', bit: number, wait: number, ready: boolean, tone: string, ink: string, size: number, fill?: number) => (
+  const pad = (icon: IconName, key: 'turn' | 'touch' | 'strike' | 'radar' | 'rattle', bit: number, wait: number, ready: boolean, tone: string, ink: string, size: number, fill?: number, own?: string) => (
     <HoldButton
-      icon={icon} label={wait > 0 ? t('arcade.hideseek.wait', { n: wait }) : t(`arcade.hideseek.${key}`)} name={wait > 0 ? `${t(`arcade.hideseek.${key}Name`)}, ${t('arcade.hideseek.wait', { n: wait })}` : t(`arcade.hideseek.${key}Name`)}
+      icon={icon} label={wait > 0 ? t('arcade.hideseek.wait', { n: wait }) : own ?? t(`arcade.hideseek.${key}`)} name={wait > 0 ? `${own ?? t(`arcade.hideseek.${key}Name`)}, ${t('arcade.hideseek.wait', { n: wait })}` : own ?? t(`arcade.hideseek.${key}Name`)}
       size={{ w: size, h: size }} color={ready ? tone : colors.surfaceRaised} ink={ready ? ink : colors.text} fill={fill} dim={!ready} onChange={(d) => controls.press(bit, d)}
     />
   );
@@ -273,6 +294,7 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
           <StickSpot desk={desk} fixed={options.stick === 'fixed'} half={false} label={t('arcade.hideseek.stick')} onChange={controls.stick} />
           <Live store={store} keys={['own']}>{({ own }) => (own ? <>
           {g?.ph === 'seek' && own.radar >= 0 && snapshot.room.settings.radar !== 'off' ? <KeySpot at={desk.at.radar}>{pad('radio', 'radar', BTN.radar, own.radar, own.radar === 0, colors.danger, colors.background, desk.at.radar!.w, own.radar > 0 ? own.radarFill : undefined)}</KeySpot> : null}
+          {g?.ph === 'seek' || hider ? <KeySpot at={desk.at.trick}>{pad(TRICK_ICONS[hider ? 'hide' : 'seek'][own.trick]!, 'turn', BTN.trick, own.trickWait, own.trickOn, '#B07CFF', '#1A1030', desk.at.trick!.w, own.trickWait > 0 ? own.trickFill : undefined, t(`arcade.hideseek.trick.${(hider ? TRICKS.hide : TRICKS.seek)[own.trick]!}`))}</KeySpot> : null}
           {hider && g?.ph === 'seek' ? <KeySpot at={desk.at.strike}>{pad('flash', 'strike', BTN.strike, own.strike, own.strike === 0 && own.strikes, colors.warning, colors.background, desk.at.strike!.w)}</KeySpot> : null}
           <KeySpot at={desk.at.main}>
             {hider
@@ -344,8 +366,15 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
           </View>
         </View>
       ) : null}
+      {picking ? (
+        <View style={[styles.pick, { paddingHorizontal: side, bottom: bottom + (wide ? 0 : 20) }]} pointerEvents="box-none">
+          <View style={{ width: '100%', maxWidth: 680 }}>
+            <TrickPick side={hider ? 0 : 1} chosen={wanted} onPick={(n) => { feel('tap'); audio.play('tap'); kit.set(hider ? { hideTrick: TRICKS.hide[n] } : { seekTrick: TRICKS.seek[n] }); }} />
+          </View>
+        </View>
+      ) : null}
       {call && !over ? (
-        <View style={[styles.over, { top: wide ? '27%' : '20%' }]} pointerEvents="none">
+        <View style={[styles.over, { top: picking ? (wide ? '16%' : '18%') : wide ? '27%' : '20%' }]} pointerEvents="none">
           <Pop k={call.k} hold={call.hold} still={!motion}>
             <View style={[styles.sign, { borderColor: call.color }]} accessibilityLiveRegion="polite">
               <Text variant="title" style={styles.center} numberOfLines={2} adjustsFontSizeToFit>{call.text}</Text>

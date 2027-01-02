@@ -12,19 +12,22 @@ import type { StageScene } from '../../../kit/stage/Stage3D';
 import { zoom } from '../../../kit/arena/zoom';
 import { createShadows, disposeScene, spotTexture } from '../../../kit/stage/studio';
 import { inSteps, together } from '../../../kit/stage/together';
-import { trail, warmWays } from '../engine/paths';
-import { LIGHT_PANEL, TABLE, VALVES, VENTS } from '../engine/ship';
-import { FLAG, TIME, spotOf, usable, ventNear, type Happened, type View } from '../engine/sim';
+import { worldAt } from '../engine/places';
+import { trail, warmWays } from '../engine/world';
+import { FLAG, REACH, TIME, spotOf, usable, ventNear, type Happened, type View } from '../engine/sim';
 
 import { createCrew, type Shown } from './crew';
 import { goalOf } from './hud';
+import { createFloods, createPrints, createSeals, createTableHolo } from './props';
 import { loadShip } from './ship';
-import { SHIP_LINES, createSight } from './sight';
-import { createPod, createSpace } from './space';
+import { linesOf, createSight } from './sight';
+import { createBackdrop, createPod, createWeather } from './space';
 
 export interface StarshipStyle {
   /** Light and screens of the ship, ice, ring, colours of space: from the game's store. */
-  light: string; screens: string; ice: string; space: readonly [string, string]; pod: readonly [string, string];
+  light: string; screens: string; ice: string; space: readonly [string, string]; pod: readonly [string, string]; trail: readonly [string, string]; holo: string | null; table: { kind: number; tones: readonly [string, string] };
+  /** Number of the place (`engine/places.ts`). */
+  place: number;
   /** The row of lights on the floor to the next job. */
   guide: boolean; shake: boolean; motion: boolean;
   crew: readonly AvatarCreatorConfig[]; mine: number;
@@ -48,13 +51,15 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const world = worldAt(style.place);
+  const { table: TABLE, vents: VENTS, valves: VALVES } = world;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#02040A');
   const camera = new THREE.PerspectiveCamera(42, 1, 0.3, 160);
-  const ship = await loadShip(quality, { light: style.light, screens: style.screens });
+  const ship = await loadShip(quality, style.place, { light: style.light, screens: style.screens });
   scene.add(ship.group);
-  const sight = createSight(renderer, SHIP_LINES);
-  const space = createSpace(style.space, quality.detail);
+  const sight = createSight(renderer, linesOf(world));
+  const space = createBackdrop(style.place, style.space, quality.detail);
   scene.add(space.mesh);
   // only people and the pod are lit by lamps; the ship brings its own light
   scene.add(new THREE.HemisphereLight('#F2F6FF', '#6A7488', 1.75));
@@ -63,11 +68,17 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
   scene.add(key);
 
   const seats = style.crew.length;
-  const crew = createCrew(scene, crewLooks(style.crew, quality.detail), style.mine, quality, { ice: style.ice });
-  await together(crew.first, Promise.all([crew.all, inSteps(warmWays())]));
+  const crew = createCrew(scene, crewLooks(style.crew, quality.detail), style.mine, quality, { ice: style.ice, holo: style.holo });
+  await together(crew.first, Promise.all([crew.all, inSteps(warmWays(world))]));
   const shadows = createShadows(seats, 0.6);
   scene.add(shadows.mesh);
   const spot = spotTexture(64, 1.5);
+  const weather = createWeather(style.place, world, quality.detail);
+  const prints = world.open ? createPrints() : null;
+  const floods = world.floods ? createFloods(world) : null;
+  const seals = createSeals(VENTS);
+  const emblem = createTableHolo(style.table, TABLE);
+  for (const m of [weather?.mesh, prints?.mesh, floods?.group, seals.mesh, emblem.mesh]) if (m) scene.add(m);
   const o = new THREE.Object3D();
   const c = new THREE.Color();
 
@@ -101,7 +112,7 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
   };
   const paper = createConfetti(['#3D8BFF', '#FFC93C', '#38D66B', '#FFFFFF', '#FF7AC6']);
   scene.add(paper.mesh);
-  const pod = createPod(style.pod);
+  const pod = createPod(style.pod, style.trail, style.place === 2);
   pod.group.visible = false;
   scene.add(pod.group);
   const stand = new THREE.Group();
@@ -127,6 +138,7 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
   let phase = '';
   let since = 0;
   let party = false;
+  let blinked = 0;
   const eye = new THREE.Vector3(18, 24, 34);
   const aim = new THREE.Vector3(18, 0, 11);
   const wantEye = new THREE.Vector3();
@@ -137,6 +149,9 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
   const happened = (e: Happened, v: View) => {
     const [, kind, seat, x, z, n] = e;
     if (kind === 'freeze') { burst(34, x, 1.1, z, 3.2, 0.26, style.ice, 2.4); if (style.shake && (seat === v.me || n === v.me)) jolt = 0.8; }
+    else if (kind === 'blink') blinked = 0.5;
+    else if (kind === 'seal') burst(24, x, 0.2, z, 2.4, 0.2, '#FFD27A', 3);
+    else if (kind === 'flood') for (const f of world.floods?.[n - 1] ? [world.floods[n - 1]!] : []) for (let i = 0; i < 3; i += 1) burst(14, (f.x0 + f.x1) / 2, 0.3, f.z0 + 0.8 + i * 1.7, 2.6, 0.45, '#9FE4FF', 5);
     else if (kind === 'vent') burst(16, x, 0.1, z, 1.5, 0.42, '#7F93AD', -0.4);
     else if (kind === 'job') burst(20, x, 1.2, z, 2, 0.16, '#7DFFB0', 1.5);
     else if (kind === 'cooled') for (const q of VALVES) burst(26, q.x + 0.3, 0.8, q.z, 2.2, 0.5, '#BFE9FF', -0.6);
@@ -165,6 +180,7 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
         eye.copy(camera.position); aim.set(18, 0, 11.5);
         sight.update(18, 11, 1, 0);
         ship.update(dt, time, { shut: 0, dark: 0, alarm: 0, drift: 0, valves: 0, scan: false, all: true }, sight, style.motion);
+        prints?.update([], 0); floods?.update(dt, still, 0, 0, sight); seals.update(0); emblem.update(still, 1, sight, 1); weather?.update(still, 18, 11.5, false);
         space.update(still, aspect, eye.x, eye.z, 1, [0.62, 0.62, 0.42]);
         return true;
       }
@@ -224,7 +240,7 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
         q.v += (real - q.v) * Math.min(1, dt * 12);
         q.x = x; q.z = z;
         const far = me && !mine && !flies && play ? Math.hypot(x - me[0], z - me[1]) : 0;
-        const lift = v.drift > 0 && play && !ghost ? 0.22 + Math.sin(still * 1.7 + i) * 0.12 : 0;
+        const lift = v.drift > 0 && style.place === 0 && play && !ghost ? 0.22 + Math.sin(still * 1.7 + i) * 0.12 : 0;
         const talks = table && v.said.some((k) => k[1] === i && v.k - k[0] < 50);
         const clip = table ? (wave[i]!.until > time ? wave[i]!.clip : talks ? 'Salute' : WAITS[i % 8]) // i18n-ignore: clip names
           : v.ph === 'intro' ? (mine ? 'Relaxed' : WAITS[i % 8]) // i18n-ignore: clip name
@@ -254,7 +270,7 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
 
       /* ---- what is where */
       const busy = play && !!own;
-      const broken = v.melt > 0 ? VALVES : v.dark > 0 ? [LIGHT_PANEL] : [];
+      const broken = v.melt > 0 ? VALVES : v.dark > 0 ? [world.light] : [];
       const alive = own?.out === 0;
       let n = 0;
       if (busy) {
@@ -264,13 +280,13 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
           o.position.y = 0.03; o.rotation.set(0, 0, 0); o.scale.setScalar(0.9 + Math.sin(still * quick) * 0.08); o.updateMatrix(); putMatrix(pool, n, o.matrix); putColor(pool, n, c.multiplyScalar(0.55)); n += 1;
         };
         if (alive) for (const b of broken) put(b.x + Math.sin(b.r) * 0.45, b.z + Math.cos(b.r) * 0.45, '#FF4D4D', 7);
-        for (const j of v.jobs) if (!j.done) { const s = spotOf(j.at)!; put(s.x + Math.sin(s.r) * 0.35, s.z + Math.cos(s.r) * 0.35, own!.role === 1 ? '#9FB4CC' : '#FFD84A', 2.4); }
+        for (const j of v.jobs) if (!j.done) { const s = spotOf(world, j.at)!; put(s.x + Math.sin(s.r) * 0.35, s.z + Math.cos(s.r) * 0.35, own!.role === 1 ? '#9FB4CC' : '#FFD84A', 2.4); }
       }
       for (let i = n; i < MARKS; i += 1) { putMatrix(gem, i, none); putMatrix(pool, i, none); }
       gem.visible = pool.visible = n > 0;
       const goal = busy && style.guide && me && own!.at < 0 ? goalOf(v, me[0], me[1]) : null;
       wayIn -= dt;
-      if (!goal || !me) way = []; else if (wayIn <= 0) { wayIn = 0.18; way = trail(me[0], me[1], goal.x, goal.z, DOTS); }
+      if (!goal || !me) way = []; else if (wayIn <= 0) { wayIn = 0.18; way = trail(world.ways(v.flood), me[0], me[1], goal.x, goal.z, DOTS); }
       dots.visible = way.length > 1;
       if (dots.visible) {
         for (let i = 0; i < DOTS; i += 1) {
@@ -280,12 +296,13 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
           o.position.set(p[0], 0.03, p[1]); o.rotation.set(0, 0, 0); o.scale.setScalar(k * (1 - i / DOTS) + 0.1); o.updateMatrix(); putMatrix(dots, i, o.matrix); putColor(dots, i, c.set(goal!.red ? '#FF6A5A' : '#FFD84A'));
         }
       }
-      const at = busy && own!.vent < 0 && own!.at < 0 ? usable(own!, v.jobs, v, own!.role, own!.out) : -1;
-      const spotNow = at >= 0 ? spotOf(at) : null;
+      const at = busy && own!.vent < 0 && own!.at < 0 ? usable(world, own!, v.jobs, v, own!.role, own!.out) : -1;
+      const spotNow = at >= 0 ? spotOf(world, at) : null;
       use.visible = !!spotNow;
       if (spotNow) { use.position.set(spotNow.x + Math.sin(spotNow.r) * 0.35, 0.04, spotNow.z + Math.cos(spotNow.r) * 0.35); use.scale.setScalar(1 + Math.sin(still * 6) * 0.06); }
-      const close = busy && own!.role === 1 && alive ? ventNear(own!) : -1;
-      shaft.forEach((m, i) => { m.visible = busy && own!.role === 1 && alive && (own!.vent >= 0 ? VENTS[i]!.net === VENTS[own!.vent]!.net : true); m.material.opacity = i === own?.vent || i === close ? 0.65 + Math.sin(still * 7) * 0.3 : 0.4; });
+      const knows = busy && alive && (own!.role === 1 || own!.skill === 1);
+      const close = knows ? ventNear(world, own!, own!.role === 1 ? undefined : REACH.seal) : -1;
+      shaft.forEach((m, i) => { m.visible = knows && !(v.sealed & (1 << i)) && (own!.vent >= 0 ? VENTS[i]!.net === VENTS[own!.vent]!.net : true); m.material.opacity = i === own?.vent || i === close ? 0.65 + Math.sin(still * 7) * 0.3 : 0.4; });
 
       /* ---- sparks and paper */
       for (let i = 0; i < MANY; i += 1) {
@@ -329,7 +346,9 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
       aside += ((table || over || v.ph === 'intro' ? beside : 0) - aside) * (cut ? 1 : Math.min(1, dt * 5));
       cut = false;
       jolt = Math.max(0, jolt - dt * 2.4);
-      const j = jolt * jolt * 0.22;
+      // under the ice and under water the floor itself trembles
+      const quake = v.drift > 0 && play && style.place === 2 && style.shake && style.motion ? 0.022 + 0.02 * Math.sin(time * 7) : 0;
+      const j = jolt * jolt * 0.22 + quake;
       camera.position.copy(eye).add(shot.set((Math.random() - 0.5) * j, (Math.random() - 0.5) * j, 0));
       camera.lookAt(aim);
       camera.fov = lens.want;
@@ -345,8 +364,12 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
       if (!deep) {
         sight.update(looks[0], looks[1], Math.min(reach, 20), v.shut);
         ship.clear(play && me && !flies ? shot.set(me[0], 1.1, me[1]) : null, eye);
-        ship.update(dt, time, { shut: v.shut, dark: v.dark > 0 ? 1 : 0, alarm: v.melt > 0 ? 1 : 0, drift: v.drift > 0 ? 1 : 0, valves: v.valves, scan: v.men.some((m) => m && m.f & FLAG.scan), all: flies || !play }, sight, style.motion);
+        blinked = Math.max(0, blinked - dt);
+        prints?.update(v.prints, v.k); floods?.update(dt, still, v.flood, v.wet, sight); seals.update(v.sealed); emblem.update(still, table ? 1 : 0.45, sight, flies || !play ? 1 : 0);
+        ship.update(dt, time, { shut: v.shut, dark: v.dark > 0 || v.blink > 0 || blinked > 0 ? 1 : 0, alarm: v.melt > 0 ? 1 : 0, drift: v.drift > 0 ? 1 : 0, valves: v.valves, scan: v.men.some((m) => m && m.f & FLAG.scan), all: flies || !play }, sight, style.motion);
       }
+      for (const m of [prints?.mesh, floods?.group, seals.mesh, emblem.mesh]) if (m) m.visible = !deep;
+      if (weather) { weather.mesh.visible = !deep; weather.update(still, aim.x, aim.z, v.blink > 0); }
       space.update(still, aspect, eye.x, eye.z, v.ph === 'eject' ? 1 + since * 0.4 : 1, deep ? [-0.35, 0.3 + (over ? 0.25 : 0), 0.5] : [2.2, 0.6, 0.5]);
 
       const tags: number[] = [];
@@ -360,6 +383,6 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
       return true;
     },
     lighten() { ship.lighten(); },
-    dispose() { crew.dispose(); ship.dispose(); sight.dispose(); shadows.dispose(); spot.dispose(); disposeScene(scene); },
+    dispose() { crew.dispose(); ship.dispose(); sight.dispose(); shadows.dispose(); spot.dispose(); weather?.dispose(); disposeScene(scene); },
   };
 }
