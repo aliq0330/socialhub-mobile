@@ -72,4 +72,4 @@ server process (`server/arena/src/arena.ts`; WebSocket `/arena`). Lobby, invitat
 ## Looks since 2027-01-02
 - **Hava Hokeyi** stands in a real arcade: a room with machines, lamps and a floor, worked out in Blender (`tools/games/hockey/hall.py <work>`) and drawn as one picture behind the table (`hockey/view/hall.ts`); the neon takes the mood of the table. Sideways the picture fills the whole screen.
 - **Kafa Topu**: players of stiff pieces in one drawing (`kit/stage/rigid.ts`), flags in one drawing, and the app's own two avatars in the stands (`kit/stage/crowd.ts`, pictures by `tools/games/crowd/`). Yakan Top and Basket Atışı have the same people.
-- No rings under the feet of anybody (RULES.md J.29).
+- No rings under the feet of anybody (RULES.md J.30).

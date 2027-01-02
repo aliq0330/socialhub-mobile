@@ -14,5 +14,7 @@ export { CLOTH_COLOURS } from './creator3d/engine/clothColours.ts';
 export { coveredBy, wornHairColor } from './creator3d/engine/clothes.ts';
 export { HAIR_COLORS } from './creator3d/engine/hairColor.ts';
 export { SKIN_TONES } from './creator3d/engine/skin.ts';
+/** The round picture of somebody from what their avatar wears. */
+export { portraitOf } from './creator3d/engine/portrait.ts';
 /** Where the eyes and the head joint of a face are in the rest pose (a game draws a mask there). */
 export { landmarksFor } from './creator3d/engine/faceModels.ts';

@@ -1,24 +1,29 @@
 import * as Clipboard from 'expo-clipboard';
-import { useEffect, useRef, useState, type ComponentProps, type ComponentType } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentProps, type ComponentType, type ReactNode } from 'react';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatNumber, useT } from '@/core/i18n';
-import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
+import { ReadingSide, useStyles, useTheme, type Theme } from '@/core/theme';
 import { useIsModuleAvailable } from '@/core/modules';
 import { ReportSheet, useModerationUser } from '@/features/moderation';
-import { ActionMenu, Avatar, Button, Icon, IconButton, ListGroup, ListRow, LookArt, NavBar, Notice, Sheet, Text } from '@/shared/components';
+import { useVoiceKnob } from '@/features/voice';
+import { ActionMenu, Button, Icon, IconButton, KeyboardScreen, ListGroup, ListRow, Notice, Sheet, Text, useKeyboardOpen } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { StakeBanner, useShortOfChips } from '../chips/StakeBanner';
 import { GAME_MANIFESTS, sanitizeSettings, shownSettings } from '../engine/catalog';
 import { isQuickHall, lobbyState } from '../engine/lifecycle';
+import { sideOf } from '../engine/roomFaces';
 import type { Participant, RoomSnapshot } from '../engine/types';
+import type { GameClientModule } from '../games/types';
 import { autoStartTexts, gameName, gameTexts, personName, settingLabel, settingNote, settingValueLabel } from '../labels';
 import { LobbyHallView } from '../kit/lobby/LobbyHallView';
 import type { LobbyHall } from '../kit/lobby/types';
 import { useLobbyView } from '../kit/lobby/useLobbyView';
+import { useOpenPerson } from '../kit/talk/desk';
 import { useCountdown } from '../hooks/useGameRoom';
+import { useRoomNotes } from '../hooks/useRoomNotes';
 import { gamesService } from '../services';
 
 import { ConnectionBadge } from './ConnectionBadge';
@@ -26,37 +31,47 @@ import { HallBoard } from './HallBoard';
 import { InvitePanel } from './InvitePanel';
 import { ShopEntry } from '../shop/ShopEntry';
 import { PlayerList } from './PlayerList';
-import { RoomChat } from './RoomChat';
+import { RoomField, RoomLines, useRoomWriter } from './RoomChat';
+import { RoomFaces } from './RoomFaces';
 import { SettingsForm } from './SettingsForm';
 import { ShareToChatPanel } from './ShareToChatPanel';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
-  top: { paddingHorizontal: t.layout.screenPadding, paddingBottom: 10 },
-  body: { paddingHorizontal: t.layout.screenPadding, gap: 12, paddingBottom: 20 },
-  /** The room's sign: the game's artwork (kept quiet under the code), a plain card outside a look. */
-  sign: { borderRadius: t.radius.xl, overflow: 'hidden' as const, backgroundColor: t.colors.lobby },
-  codeRow: { padding: t.spacing.lg, paddingBottom: 22, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
+  header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingHorizontal: t.layout.screenPadding, paddingBottom: 10 },
+  title: { fontSize: 19, lineHeight: 24, fontWeight: '800' as const },
   grow: { flex: 1, minWidth: 0 },
-  code: { color: t.colors.onLobby, fontSize: 30, lineHeight: 38, ...displayText(t), letterSpacing: 6, fontVariant: ['tabular-nums' as const] },
-  row: { flexDirection: 'row' as const, gap: 10 },
-  seat: { minHeight: 120, borderRadius: t.radius.xl, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6, padding: 10, backgroundColor: t.colors.surface },
-  seatName: { fontSize: 13, lineHeight: 17, fontWeight: '700' as const },
-  seatState: { fontSize: 11, lineHeight: 15 },
-  empty: { borderWidth: 1.5, borderStyle: 'dashed' as const, borderColor: t.colors.borderStrong, backgroundColor: 'transparent', gap: 8 },
+  wide: { flex: 1, flexDirection: 'row' as const },
+  /** Everything over the chat: as high as it is, and it gives way (scrolls) before the chat does. */
+  upper: { flexGrow: 0, flexShrink: 1 },
+  upperWide: { width: '46%' as const, flexGrow: 0, flexShrink: 0 },
+  body: { paddingHorizontal: t.layout.screenPadding, gap: 12, paddingBottom: 10 },
+  talk: { flexGrow: 1, flexShrink: 0, flexBasis: 112, minWidth: 0 },
+  row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
+  pill: { height: 48, borderRadius: 24, paddingHorizontal: 16, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, backgroundColor: t.colors.surface },
+  code: { fontSize: 16, lineHeight: 22, fontWeight: '800' as const, letterSpacing: 1.5, fontVariant: ['tabular-nums' as const], flexShrink: 0 },
+  line: { textAlign: 'center' as const, fontSize: 12.5, lineHeight: 17 },
+  foot: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingTop: 8, paddingHorizontal: t.layout.screenPadding },
+  act: { maxWidth: '52%' as const, flexShrink: 0 },
   inner: { gap: t.spacing.md, paddingBottom: 8 },
-  bar: { flexDirection: 'row' as const, gap: 10, paddingTop: 10, paddingHorizontal: t.layout.screenPadding, borderTopWidth: 1, borderTopColor: t.colors.border, backgroundColor: t.colors.background },
 });
+
+/** From here on a phone lying on its side, or a tablet, has the chat beside the faces. */
+const WIDE = 640;
+/** So often the chat is asked for new lines: while one writes, and while one only waits. */
+const CHAT_MS = [3000, 6000] as const;
 
 type Run = <T>(call: () => Promise<{ ok: true; value: T } | { ok: false; error: { code: string; message: string } }>) => Promise<T | undefined>;
 
 type GamePart<P> = ComponentType<P> | undefined;
 
 /**
- * Waiting room: code, people, ready state, host controls (start, kick, hand over, settings), invitations, and the game's own part
- * (racing: car and paint). A quick-match room of a race game counts down to its own start (server: game_rooms.auto_start_at).
+ * Waiting room, the same page for every game (RULES.md J.29): name, microphone and menu, code and invitation, the faces of the people, and the chat in all the
+ * room that is left. Only the colours are the game's. In a team game the two rows are the two sides, and everybody chooses theirs. The game's own part
+ * (racing: car and paint) stands under the faces; a game with a 3D room has it one tap away. A quick-match room of a race game counts down to its own
+ * start (server: game_rooms.auto_start_at).
  */
-export function LobbyView({ snapshot, me, run, busy, onLeave, refresh, offset = 0, Extra, hall, PlayerTag, error, connection }: {
+export function LobbyView({ snapshot, me, run, busy, onLeave, refresh, offset = 0, Extra, hall, PlayerTag, sides: sideLook, error, connection }: {
   snapshot: RoomSnapshot;
   me: string | null;
   run: Run;
@@ -67,7 +82,9 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, refresh, offset = 
   offset?: number;
   Extra?: GamePart<{ snapshot: RoomSnapshot; me: string | null }>;
   PlayerTag?: GamePart<{ snapshot: RoomSnapshot; userId: string }>;
-  /** The game's 3D room to wait in; the list is one tap away. */
+  /** Names and colours of the two sides in a team game. */
+  sides?: GameClientModule['sides'];
+  /** The game's 3D room to walk about in, one tap away. */
   hall?: LobbyHall;
   /** Last command error, shown above the seats. */
   error?: string | null;
@@ -77,6 +94,11 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, refresh, offset = 
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const win = useWindowDimensions();
+  const wide = win.width >= WIDE && win.width > win.height;
+  const openPerson = useOpenPerson();
+  const [typing, setTyping] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [seatMenu, setSeatMenu] = useState<Participant | null>(null);
   const { room } = snapshot;
   const lobby = lobbyState(snapshot, me);
@@ -87,9 +109,10 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, refresh, offset = 
   const [copied, setCopied] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
   const [showShare, setShowShare] = useState(false);
-  const [showChat, setShowChat] = useState(false);
   const [view, setView] = useLobbyView();
   const inHall = hall !== undefined && view === 'hall';
+  const knob = useVoiceKnob(!inHall);
+  const writer = useRoomWriter(room.id, undefined, CHAT_MS[typing ? 0 : 1]);
   const saidRef = useRef<(() => void) | null>(null);
   const [showPeople, setShowPeople] = useState(false);
   const [showHow, setShowHow] = useState(false);
@@ -98,10 +121,13 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, refresh, offset = 
   const canReport = useIsModuleAvailable('moderation') && live && !quick && room.hostId !== me;
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Record<string, string | number>>(() => sanitizeSettings(room.gameId, room.settings));
-  const [saved, setSaved] = useState(false);
   const players = snapshot.participants.filter((p) => p.role === 'player');
   const spectators = snapshot.participants.filter((p) => p.role === 'spectator');
   const myRole = snapshot.me?.role;
+  const sides = snapshot.lobby.sides ?? null;
+  const teams = sides ? sideOf(players.map((p) => p.userId), sides) : null;
+  const [notes, addNote] = useRoomNotes(players, me, offset);
+  const go = (team: 0 | 1, userId?: string) => void run(() => gamesService.roomSide(room.id, team, userId));
 
   useEffect(() => {
     if (!editing) setDraft(sanitizeSettings(room.gameId, room.settings));
@@ -133,7 +159,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, refresh, offset = 
     const r = await run(() => gamesService.updateRoom(room.id, { settings: sanitizeSettings(room.gameId, draft) }));
     if (r) {
       setEditing(false);
-      setSaved(true);
+      addNote(t('games.lobby.settingsSaved'));
     }
   };
 
@@ -163,39 +189,17 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, refresh, offset = 
     .map(([k, v]) => (k === 'rounds' ? t(room.gameId === 'trivia' ? 'games.lobby.questions' : 'games.lobby.rounds', { count: Number(v) }) : k === 'seconds' ? settingValueLabel(k, v) : `${settingLabel(k, room.gameId)}: ${settingValueLabel(k, v, room.gameId)}`))
     .join(' · ');
   // what the chosen way to play and the chosen place mean, where the game says it
-  const notes = shownSettings(room.gameId, settings).flatMap((f) => settingNote(f.key, settings[f.key]!, room.gameId) ?? []).join(' ');
+  const notesLine = shownSettings(room.gameId, settings).flatMap((f) => settingNote(f.key, settings[f.key]!, room.gameId) ?? []).join(' ');
   const topicLine = settings.category === undefined ? t('games.lobby.settings') : t('games.lobby.topicLine', { topic: settingValueLabel('category', settings.category) });
 
-  const emptySeats = Math.max(0, Math.min(room.maxPlayers - players.length, 6));
-  const seats: (Participant | null)[] = [...players, ...Array.from({ length: emptySeats }, () => null)];
-  const seatRows = Array.from({ length: Math.ceil(seats.length / 2) }, (_, i) => seats.slice(i * 2, i * 2 + 2));
   const texts = gameTexts(room.gameId);
-  const seatState = (p: Participant): { label: string; ok: boolean } => {
-    if (!p.online) return { label: t('games.lobby.offline'), ok: false };
-    if (p.userId === hostId) return { label: `${t('games.lobby.host')} · ${t('games.lobby.ready').toLowerCase()}`, ok: true };
-    return p.isReady ? { label: t('games.lobby.ready'), ok: true } : { label: t('games.lobby.notReady'), ok: false };
-  };
-
-  const seat = (p: Participant | null, key: string) => {
-    if (!p) {
-      return (
-        <Pressable key={key} accessibilityRole="button" accessibilityLabel={t('games.lobby.inviteShort')} onPress={() => setShowInvite(true)} style={[styles.seat, styles.empty, styles.grow]}>
-          <Icon name="plus" size={24} color={colors.textSecondary} />
-          <Text variant="caption" tone="secondary">{t('games.lobby.inviteShort')}</Text>
-        </Pressable>
-      );
-    }
-    const st = seatState(p);
-    const canManage = lobby.isHost && p.userId !== me;
-    return (
-      <Pressable key={p.userId} accessibilityRole={canManage ? 'button' : undefined} accessibilityLabel={canManage ? t('games.lobby.seatActions') : undefined} disabled={!canManage} onPress={() => setSeatMenu(p)} style={[styles.seat, styles.grow]}>
-        <Avatar name={personName(p.user)} uri={p.user?.avatarUrl ?? null} userId={p.userId} size={48} ring={st.ok} />
-        <Text variant="bodyStrong" numberOfLines={1} style={styles.seatName}>{personName(p.user)}</Text>
-        <Text variant="caption" numberOfLines={1} style={[styles.seatState, { color: st.ok ? colors.success : colors.textSecondary }]}>{st.label}</Text>
-        {short.has(p.userId) ? <Text variant="caption" tone="danger" numberOfLines={1} style={styles.seatState}>{t('chips.lobby.shortSeat')}</Text> : null}
-        {PlayerTag ? <PlayerTag snapshot={snapshot} userId={p.userId} /> : null}
-      </Pressable>
-    );
+  // everybody on one side: said before the start, not after it
+  const lopsided = teams !== null && sides?.choose === true && players.length > 1 && new Set(Object.values(teams)).size === 1;
+  const line = short.size > 0 ? t('chips.lobby.shortSeat') : lopsided ? t('games.room.oneSide') : waiting;
+  const touch = (p: Participant) => {
+    const mine = p.userId === me;
+    if (lobby.isHost ? !mine || teams !== null : mine && sides?.choose === true) setSeatMenu(p);
+    else if (!mine) openPerson?.(p.user);
   };
 
   // the same step as a button of the 3D room
@@ -206,27 +210,24 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, refresh, offset = 
     : myRole === 'player' && !(quick && ready)
       ? { label: ready ? t('games.lobby.setNotReady') : room.stake > 0 ? t('chips.lobby.ready', { n: formatNumber(room.stake) }) : t('games.lobby.setReady'), icon: ready ? ('close' as const) : ('check' as const), main: !ready, disabled: busy || (!ready && me !== null && short.has(me)), onPress: () => void run(() => gamesService.setReady(room.id, !ready)) }
       : null;
-  const actions = (
-    <>
-      {myRole === 'player' && !lobby.isHost && !(quick && ready) ? (
-        <Button
-          label={snapshot.me?.isReady ? t('games.lobby.setNotReady') : room.stake > 0 ? t('chips.lobby.ready', { n: formatNumber(room.stake) }) : t('games.lobby.setReady')}
-          variant={snapshot.me?.isReady ? 'secondary' : 'primary'}
-          flex
-          loading={busy}
-          disabled={!snapshot.me?.isReady && me !== null && short.has(me)}
-          onPress={() => void run(() => gamesService.setReady(room.id, !snapshot.me?.isReady))}
-        />
-      ) : null}
-      {lobby.isHost && !asking ? (
-        <Button label={room.stake > 0 ? t('chips.lobby.start', { n: formatNumber(room.stake) }) : t('games.lobby.startShort')} flex loading={busy} disabled={!lobby.canStart || short.size > 0} onPress={() => void run(() => gamesService.start(room.id))} />
-      ) : null}
-    </>
-  );
   const sheets = (
     <>
       <Sheet scroll visible={showInvite} title={t('games.lobby.invite')} onClose={() => setShowInvite(false)}>
+        {room.code ? <Button label={t('games.lobby.shareToChat')} icon="send" variant="secondary" onPress={() => { setShowInvite(false); setShowShare(true); }} /> : null}
         <InvitePanel send={(userId) => gamesService.invite(room.id, userId)} inRoom={new Set(snapshot.participants.map((p) => p.userId))} />
+      </Sheet>
+      <Sheet scroll visible={menu} title={t('games.room.menu')} onClose={() => setMenu(false)}>
+        <ListGroup>
+          <ListRow icon="gear" title={summary || t('games.lobby.settings')} subtitle={notesLine || topicLine} onPress={lobby.isHost ? () => { setMenu(false); setEditing(true); } : undefined} />
+          <ListRow icon="people" title={t('common.shared.people')} subtitle={spectators.length > 0 ? `${t('games.lobby.spectators')}: ${formatNumber(spectators.length)}` : undefined} onPress={() => { setMenu(false); setShowPeople(true); }} />
+          {knob ? <ListRow icon="mic" title={t('games.room.voice')} onPress={() => { setMenu(false); knob.people(); }} /> : null}
+          <ListRow icon="smile" title={t('games.lobby.howTo')} onPress={() => { setMenu(false); setShowHow(true); }} />
+          <ShopEntry gameId={room.gameId} bare />
+        </ListGroup>
+        <ListGroup>
+          {canReport ? <ListRow icon="flag-outline" title={t('games.lobby.report')} onPress={() => { setMenu(false); setReporting(true); }} /> : null}
+          <ListRow icon="log-out" danger title={t('games.lobby.leave')} onPress={() => { setMenu(false); onLeave(); }} />
+        </ListGroup>
       </Sheet>
       <Sheet visible={showPeople} title={t('common.shared.people')} onClose={() => setShowPeople(false)} scroll>
         <View style={styles.inner}>
@@ -239,9 +240,6 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, refresh, offset = 
       </Sheet>
       <Sheet scroll visible={showShare} title={t('games.lobby.shareToChat')} onClose={() => setShowShare(false)}>
         <ShareToChatPanel roomId={room.id} />
-      </Sheet>
-      <Sheet visible={showChat} title={t('games.lobby.chat')} onClose={() => setShowChat(false)}>
-        {showChat ? <RoomChat roomId={room.id} onSaid={() => saidRef.current?.()} /> : null}
       </Sheet>
       {canReport ? <ReportSheet visible={reporting} onClose={() => setReporting(false)} targetKind="game_room" targetId={room.id} /> : null}
       <Sheet scroll visible={showHow} title={t('games.lobby.howTo')} onClose={() => setShowHow(false)}>
@@ -261,8 +259,12 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, refresh, offset = 
         title={seatMenu ? personName(seatMenu.user) : undefined}
         onClose={() => setSeatMenu(null)}
         actions={seatMenu ? [
-          ...(seatMenu.role === 'player' ? [{ key: 'host', label: t('games.lobby.makeHost'), icon: 'star' as const, onPress: () => makeHost(seatMenu) }] : []),
-          { key: 'kick', label: t('games.lobby.kick'), icon: 'close' as const, danger: true, onPress: () => kick(seatMenu) },
+          ...(seatMenu.userId !== me && openPerson ? [{ key: 'person', label: t('games.room.card'), icon: 'person-outline' as const, onPress: () => openPerson(seatMenu.user) }] : []),
+          ...(teams && sides?.choose && teams[seatMenu.userId] !== undefined ? [{ key: 'side', label: seatMenu.userId === me ? t('games.room.goThere') : t('games.room.sendThere'), icon: 'swap-horizontal' as const, onPress: () => go(teams[seatMenu.userId] === 0 ? 1 : 0, seatMenu.userId === me ? undefined : seatMenu.userId) }] : []),
+          ...(seatMenu.userId === me ? [] : [
+            ...(seatMenu.role === 'player' ? [{ key: 'host', label: t('games.lobby.makeHost'), icon: 'star' as const, onPress: () => makeHost(seatMenu) }] : []),
+            { key: 'kick', label: t('games.lobby.kick'), icon: 'close' as const, danger: true, onPress: () => kick(seatMenu) },
+          ]),
         ] : []}
       />
     </>
@@ -293,73 +295,81 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, refresh, offset = 
     );
   }
 
-  return (
-    <View style={styles.root}>
-      <View style={[styles.top, { paddingTop: insets.top }]}>
-        <NavBar title={gameName(room.gameId)} onBack={onLeave} right={<View style={styles.row}>{hall ? <IconButton icon="cube-outline" label={t('games.hall.open')} onPress={() => setView('hall')} /> : null}<IconButton icon="messages" label={t('games.lobby.chat')} onPress={() => setShowChat(true)} /></View>} />
-      </View>
-
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        {error ? <Notice tone="error" message={error} /> : null}
-        {connection === 'reconnecting' || connection === 'closed' ? <ConnectionBadge status={connection} /> : null}
-        <HallBoard snapshot={snapshot} me={me} offset={offset} refresh={refresh} />
-
-        {room.code ? (
-          <View style={styles.sign}>
-            <LookArt quiet />
-            <View style={styles.codeRow}>
-              <View style={styles.grow}>
-                <Text variant="caption" style={{ fontSize: 11, color: colors.onLobbyDim }}>{t('games.lobby.code')}</Text>
-                <Text variant="heading" selectable numberOfLines={1} adjustsFontSizeToFit style={styles.code}>{room.code}</Text>
-              </View>
-              <IconButton icon={copied ? 'check' : 'copy'} label={copied ? t('games.lobby.copied') : t('games.lobby.copyCode')} onPress={() => void copy()} />
-              <IconButton icon="send" variant={colors.primary === colors.lobby ? 'outline' : 'solid'} label={t('games.lobby.shareToChat')} onPress={() => setShowShare(true)} />
+  const writing = typing || writer.draft.trim() !== '';
+  const mic = knob ? { off: 'mic-off-outline' as const, opening: 'mic-off-outline' as const, on: 'mic' as const, held: 'mic' as const }[knob.mic] : 'mic';
+  const faces = { people: players, places: room.maxPlayers, sides, look: sideLook, hostId, me } as const;
+  const upper = (
+    <ScrollView style={wide ? styles.upperWide : styles.upper} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+      {error ? <Notice tone="error" message={error} /> : null}
+      {connection === 'reconnecting' || connection === 'closed' ? <ConnectionBadge status={connection} /> : null}
+      <HallBoard snapshot={snapshot} me={me} offset={offset} refresh={refresh} />
+      {typing && !wide ? <RoomFaces {...faces} strip /> : (
+        <>
+          {room.code ? (
+            <View style={styles.row}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`${t('games.lobby.code')} ${room.code}. ${t('games.lobby.copyCode')}`} onPress={() => void copy()} style={[styles.pill, styles.grow]}>
+                {hall || (win.width < 350 && seatsLeft > 0) ? null : <Text variant="caption" tone="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>{t('games.lobby.code')}</Text>}
+                <Text variant="bodyStrong" numberOfLines={1} style={styles.code}>{room.code}</Text>
+                <View style={styles.grow} />
+                <Icon name={copied ? 'check' : 'copy'} size={18} color={colors.textSecondary} />
+              </Pressable>
+              {hall ? <IconButton icon="cube-outline" size={48} label={t('games.hall.open')} onPress={() => setView('hall')} /> : null}
+              {seatsLeft > 0 ? (win.width < 350 && hall ? <IconButton icon="person-add-outline" size={48} label={t('games.lobby.inviteShort')} onPress={() => setShowInvite(true)} /> : (
+                <Pressable accessibilityRole="button" onPress={() => setShowInvite(true)} style={styles.pill}>
+                  <Icon name="person-add-outline" size={18} color={colors.primaryInk} />
+                  <Text variant="bodyStrong" numberOfLines={1}>{t('games.lobby.inviteShort')}</Text>
+                </Pressable>
+              )) : null}
             </View>
-          </View>
-        ) : null}
-
-        <StakeBanner snapshot={snapshot} me={me} />
-
-        <View style={{ gap: 10 }}>
-          {seatRows.map((pair, i) => (
-            <View key={i} style={styles.row}>
-              {pair.map((p, j) => seat(p, `e${i}-${j}`))}
-              {pair.length === 1 ? <View style={styles.grow} /> : null}
-            </View>
-          ))}
-        </View>
-
-        {Extra ? <Extra snapshot={snapshot} me={me} /> : null}
-
-        <ListGroup>
-          <ShopEntry gameId={room.gameId} bare />
-          <ListRow icon="smile" title={t('games.lobby.howTo')} onPress={() => setShowHow(true)} />
-          <ListRow
-            icon="gear"
-            title={summary || t('games.lobby.settings')}
-            subtitle={notes || topicLine}
-            onPress={lobby.isHost ? () => { setSaved(false); setEditing(true); } : undefined}
-          />
-        </ListGroup>
-
-        {canReport ? <Button compact variant="ghost" icon="flag-outline" label={t('games.lobby.report')} onPress={() => setReporting(true)} /> : null}
-        {saved ? <Notice tone="success" message={t('games.lobby.settingsSaved')} /> : null}
-        {waiting && (autoStart || !lobby.canStart) ? <Text variant="caption" tone="secondary">{waiting}</Text> : null}
-
-        {spectators.length > 0 ? (
-          <>
-            <Text variant="captionStrong" tone="secondary">{t('games.lobby.spectators')}</Text>
-            <PlayerList people={spectators} hostId={hostId} me={me} canKick={lobby.isHost} onKick={kick} />
-          </>
-        ) : null}
-      </ScrollView>
-
-      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
-        <Button label={t('games.lobby.leaveShort')} variant="secondary" onPress={onLeave} />
-        {actions}
-      </View>
-
-      {sheets}
+          ) : null}
+          <StakeBanner snapshot={snapshot} me={me} />
+          <RoomFaces {...faces} speaking={knob?.speaking} short={short} snapshot={snapshot} Tag={PlayerTag} onPerson={touch} onFree={(team) => (team === null ? setShowInvite(true) : go(team))} />
+          {Extra ? <Extra snapshot={snapshot} me={me} /> : null}
+          {line ? <Text variant="caption" tone="secondary" accessibilityLiveRegion="polite" style={styles.line}>{line}</Text> : null}
+        </>
+      )}
+    </ScrollView>
+  );
+  const talk = (
+    <View style={wide ? styles.grow : styles.talk}>
+      <RoomLines writer={writer} page notes={notes} />
+      {writer.error ?? writer.chat.error ? <View style={{ paddingHorizontal: 16 }}><Notice tone="error" message={writer.error ?? writer.chat.error ?? ''} /></View> : null}
     </View>
   );
+
+  return (
+    <KeyboardScreen style={styles.root}>
+      <ReadingSide>
+        <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
+          <IconButton icon="chevron-left" label={t('common.shared.back')} onPress={onLeave} />
+          <View style={styles.grow}>
+            <Text variant="heading" numberOfLines={1} accessibilityRole="header" style={styles.title}>{gameName(room.gameId)}</Text>
+            <Text variant="caption" tone="secondary" numberOfLines={1}>{t('games.quickHall.people', { count: players.length, max: room.maxPlayers })}</Text>
+          </View>
+          {knob ? <IconButton icon={mic} variant={knob.mic === 'on' ? 'solid' : 'outline'} busy={knob.mic === 'opening'} color={knob.mic === 'held' ? colors.warning : undefined} count={knob.open} label={t('voice.chat.mic')} checked={knob.mic !== 'off'} onPress={knob.tap} /> : null}
+          <IconButton icon="gear" label={t('games.room.menu')} onPress={() => setMenu(true)} />
+        </View>
+
+        {wide ? <View style={styles.wide}>{upper}{talk}</View> : <>{upper}{talk}</>}
+
+        <Foot>
+          <RoomField writer={writer} onFocus={setTyping} />
+          {writing ? (
+            <IconButton icon="send" variant="solid" size={48} label={t('games.chat.send')} busy={writer.busy} disabled={writer.draft.trim() === ''} onPress={() => void writer.send()} />
+          ) : act ? (
+            <View style={styles.act}><Button height={48} label={act.main ? act.label : t('games.lobby.ready')} icon={act.main ? undefined : 'check'} variant={act.main ? 'primary' : 'secondary'} loading={busy} disabled={act.disabled} onPress={act.onPress} /></View>
+          ) : null}
+        </Foot>
+      </ReadingSide>
+
+      {sheets}
+    </KeyboardScreen>
+  );
+}
+
+/** The row at the foot: over the home bar, or right over the keyboard. */
+function Foot({ children }: { children: ReactNode }) {
+  const styles = useStyles(createStyles);
+  const insets = useSafeAreaInsets();
+  return <View style={[styles.foot, { paddingBottom: useKeyboardOpen() ? 8 : Math.max(insets.bottom, 12) + 4 }]}>{children}</View>;
 }

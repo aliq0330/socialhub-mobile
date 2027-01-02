@@ -5,6 +5,7 @@ import type {
   ActResult, CatalogEntry, ChatInvite, FriendPlaying, GameAction, GameReward, HallChoice, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
   LeaderboardScope, QueueEntry, RoomGift, RoomMessage, RoomTalk, RoomSnapshot, Visibility,
 } from '../engine/types.ts';
+import type { Portrait } from '@/core/faces';
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
 import type { CrewAction, CrewEmote, CrewLine, CrewState } from '../engine/crews.ts';
 import type { ChipMatch, ChipRoom, ChipsMe } from '../chips/engine.ts';
@@ -63,6 +64,8 @@ export interface GamesService {
   rematch(roomId: string): Promise<ServiceResult<true>>;
   /** The host hands the room to another joined player (lobby or results; server: game_transfer_host). */
   transferHost(roomId: string, userId: string): Promise<ServiceResult<true>>;
+  /** I go to this side; the host may send somebody else there, and changes two people over when it is full. */
+  roomSide(roomId: string, side: 0 | 1, userId?: string): Promise<ServiceResult<true>>;
 
   /** The room as I may see it (also: heartbeat, lazy timers on the server). */
   state(roomId: string): Promise<ServiceResult<RoomSnapshot>>;
@@ -88,6 +91,8 @@ export interface GamesService {
   /** Which group I am in, without saying that I look at its page: for the group's voice, everywhere in the app. */
   crewGlance(): Promise<ServiceResult<CrewState>>;
   /** What everybody of my group looks like, by person: seen by the whole group, friends or not. */
+  /** The round pictures of everybody in my room, strangers too (docs/GAME-LOBBY.md). */
+  roomFaces(roomId: string): Promise<ServiceResult<Record<string, Portrait>>>;
   crewAvatars(): Promise<ServiceResult<Record<string, AvatarCreatorConfig>>>;
   /** Lines of the group's chat after the one with this number. */
   crewChat(after: number): Promise<ServiceResult<CrewLine[]>>;

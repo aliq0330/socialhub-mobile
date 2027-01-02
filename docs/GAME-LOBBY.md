@@ -1,6 +1,21 @@
+# The room before a match
+
+Every game has the same page for it (owner's rule, 2027-01-02, RULES.md J.29); eight games also have a 3D room, one tap away.
+
+## The page every game shares (`components/LobbyView.tsx`)
+- **From top to bottom:** name, number of people, microphone and gear · room code, the button to the 3D room (cube), invite · the faces · one row of the game's own (`Extra`, e.g. the car in Racing) · the chat · the box for a message beside Start / Ready.
+- **Faces** (`components/RoomFaces.tsx`, sizes and rows in the pure `engine/roomFaces.ts`): a tick or a clock says who is ready, a star who made the room, an empty ring invites. Up to twelve fit a small phone.
+- **Everybody in the room is seen**, friend or not: `game_room_faces` gives only what the round picture is drawn from (`hooks/useRoomFaces.ts`); whoever blocked me keeps their initial. A new part of the round picture goes into `PARTS` of `faceService.ts` **and** into that function (`services/__tests__/roomFaces.test.ts` fails otherwise).
+- **The chat stands on the page** (`RoomLines`, `RoomField` in `components/RoomChat.tsx`). Who came, who left and changed settings are small lines in it, made on the phone and stored nowhere (`hooks/useRoomNotes.ts`).
+- **While writing** the faces become a small strip; on a phone lying on its side they stand at the left and the chat at the right.
+- **Only the colours are the game's** (`GameLookProvider plain`). Making a room, quick match and "getting ready" look the same.
+- **Sides** of the team games: `docs/GAME-GROUPS.md`, "Sides in a room".
+- **Coming in with a code** (games page, and the group's page for a group): one box, `components/JoinByCode.tsx`. What went wrong stands right over it (the keyboard cannot hide it there) and goes with the next letter; a code nobody has is said as such, not as "no longer available".
+- Tried by `node tools/live/room.mjs <database> <dist> <folder> [sides,kinds,code,before] [language] [device]`.
+
 # The 3D rooms people wait in
 
-In a game for more than two, the lobby is a place: everybody walks about as their own avatar, waves, dances and writes while waiting. Seven games have one:
+In a game for more than two, the lobby is a place: everybody walks about as their own avatar, waves, dances and writes while waiting. Eight games have one:
 
 | Game | Room | What lives in it |
 | --- | --- | --- |
@@ -15,7 +30,7 @@ In a game for more than two, the lobby is a place: everybody walks about as thei
 
 In a quick match the room belongs to nobody: a clock and a question stand where the owner's start button would be (`docs/GAME-HALLS.md`).
 
-The list view stays. One tap changes between the two; the choice is kept on the phone for every game (`useLobbyView.ts`). Ready, start, invite, chat, stakes and
+The page above is what opens first (since 2027-01-02; whoever had chosen the 3D room keeps it). One tap changes between the two; the choice is kept on the phone for every game (`useLobbyView.ts`). Ready, start, invite, chat, stakes and
 the host's menu are the same code in both (`components/LobbyView.tsx`).
 
 **Same as in the venue rooms (owner, 2026-12-25):** round wheel with emoji, moves and dances, a picture above the head, chat bar and panel, joystick, walking speed,

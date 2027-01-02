@@ -20,8 +20,9 @@ const LookContext = createContext<GameLook | null>(null);
 const DISPLAY: readonly TypographyVariant[] = ['display', 'title', 'heading', 'subheading'];
 
 /** `family` is null until the typeface is loaded (or if it cannot be): titles use the app font meanwhile, nothing waits for it. */
-export function buildLookTheme(look: GameLook, family: string | null): Theme {
+export function buildLookTheme(look: GameLook, family: string | null, plain = false): Theme {
   const base = look.isDark ? themes.dark : themes.light;
+  if (plain) return { ...base, colors: lookPalette(look) };
   const typography = { ...base.typography };
   if (family) {
     for (const v of DISPLAY) {
@@ -37,19 +38,20 @@ export function buildLookTheme(look: GameLook, family: string | null): Theme {
 /**
  * Draws everything below it in a game's own look (docs/GAME-LOOKS.md): palette, corners, display typeface, solid (not glass) controls and
  * light status-bar icons (every look has a dark header). Boards, scores and thumb controls stay left to right in Arabic (`LeftToRight`). Without a look the app theme stays.
+ * `plain`: only the colours; typeface and corners stay the app's. The room before a match is the same page for every game (RULES.md J.29).
  * `over`: what is inside lies over the match beside it; without this its own left-to-right layer takes a share of the screen in Arabic.
  */
-export function GameLookProvider({ look, over = false, children }: { look: GameLook | null | undefined; over?: boolean; children: ReactNode }) {
+export function GameLookProvider({ look, over = false, plain = false, children }: { look: GameLook | null | undefined; over?: boolean; plain?: boolean; children: ReactNode }) {
   if (!look) return <>{children}</>;
-  return <LookScope look={look} over={over}>{children}</LookScope>;
+  return <LookScope look={look} over={over} plain={plain}>{children}</LookScope>;
 }
 
-function LookScope({ look, over, children }: { look: GameLook; over: boolean; children: ReactNode }) {
+function LookScope({ look, over, plain, children }: { look: GameLook; over: boolean; plain: boolean; children: ReactNode }) {
   const language = useLanguage();
   // a typeface without the letters of the language is not used: titles are in the heavy app font then
-  const has = fontHasLanguage(look.font, language);
+  const has = !plain && fontHasLanguage(look.font, language);
   const [loaded] = useFonts(has ? { [look.font]: GAME_FONTS[look.font] } : {});
-  const theme = useMemo(() => buildLookTheme(look, loaded && has ? look.font : null), [look, loaded, has]);
+  const theme = useMemo(() => buildLookTheme(look, loaded && has ? look.font : null, plain), [look, loaded, has, plain]);
   return (
     <LookContext.Provider value={look}>
       <ThemeContext.Provider value={theme}>

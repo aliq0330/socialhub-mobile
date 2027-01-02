@@ -1,10 +1,10 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { Stack, router } from 'expo-router';
+import { useState, type ComponentProps } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { formatNumber, getActiveLanguage, useT } from '@/core/i18n';
-import { useStyles, type Theme } from '@/core/theme';
+import { GameLookProvider, ReadingSide, useStyles, type Theme } from '@/core/theme';
 import { ActionMenu, Badge, Button, Chip, EmptyState, IconButton, ListGroup, ListRow, Notice, Screen, SectionHeader, Segmented, Text, TextField, Toggle } from '@/shared/components';
 
 import { TablePicker } from '../chips/TablePicker';
@@ -12,6 +12,7 @@ import { useChips } from '../chips/useChips';
 import { chosenTable, playsInPairs } from '../chips/engine';
 import { GAME_MANIFESTS, openingSettings, quickField, sanitizeSettings, shownSettings, type SettingField } from '../engine/catalog';
 import type { Visibility } from '../engine/types';
+import { gameLook } from '../games/looks';
 import { useGameAction } from '../hooks/gameQueries';
 import { autoStartTexts, gameTexts, settingLabel, settingValueLabel } from '../labels';
 import { gamesService } from '../services';
@@ -37,11 +38,16 @@ function options(f: SettingField): (string | number)[] {
   return out;
 }
 
+/** In the colours of the game, as the room that follows it (RULES.md J.29). */
+export function CreateGameRoomScreen(props: ComponentProps<typeof CreateGameRoom>) {
+  return <GameLookProvider plain look={gameLook(props.gameId)}><ReadingSide><CreateGameRoom {...props} /></ReadingSide></GameLookProvider>;
+}
+
 /**
  * New room for one game. The server validates every field again (name length, seat range, settings).
  * With `venueRoomId` it is a table in that virtual venue room: the server also checks that I am in the venue right now.
  */
-export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, venueRoomId, stake: initialStake, choice }: { /** The kind of game chosen on its page (`quickBy`). */ choice?: string; gameId: string; visibility?: string; venueRoomId?: string; stake?: string }) {
+function CreateGameRoom({ gameId, visibility: initialVisibility, venueRoomId, stake: initialStake, choice }: { /** The kind of game chosen on its page (`quickBy`). */ choice?: string; gameId: string; visibility?: string; venueRoomId?: string; stake?: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const manifest = GAME_MANIFESTS.find((m) => m.id === gameId);
@@ -97,7 +103,8 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
   const range = manifest.minPlayers === manifest.maxPlayers ? String(manifest.minPlayers) : `${manifest.minPlayers}–${manifest.maxPlayers}`;
 
   return (
-    <Screen footer={<Button label={t('games.create.submit')} loading={action.isPending} disabled={name.trim().length === 0} onPress={() => void submit()} />}>
+    <Screen safeTop back title={t('games.create.title')} subtitle={gameTexts(gameId).name} footer={<Button label={t('games.create.submit')} loading={action.isPending} disabled={name.trim().length === 0} onPress={() => void submit()} />}>
+      <Stack.Screen options={{ headerShown: false }} />
       {atVenue ? <Notice tone="info" message={t('games.venue.createHint')} /> : null}
       <SectionHeader flush title={t('games.create.visibility')} />
       <Segmented<Visibility>

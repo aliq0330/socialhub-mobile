@@ -28,6 +28,8 @@ export function useCrew(before?: () => void) {
   const live = useCrewLine((s) => s.live);
   const [busy, setBusy] = useState<CrewAction['type'] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** What was tried when `error` came. */
+  const [failed, setFailed] = useState<CrewAction['type'] | null>(null);
   const query = useQuery({
     queryKey: gameKeys.crew(), queryFn: async () => unwrap(await gamesService.crew()), enabled: enabled && focused, staleTime: 2_000,
     refetchInterval: (q) => pace(q.state.data, live),
@@ -56,10 +58,11 @@ export function useCrew(before?: () => void) {
     if (r.ok) client.setQueryData(gameKeys.crew(), r.value);
     else {
       setError(r.error.message);
+      setFailed(action.type);
       void client.invalidateQueries({ queryKey: gameKeys.crew() });
     }
     return r.ok;
   }, [client]);
 
-  return { state, me, act, busy, error, loading: enabled && query.isLoading };
+  return { state, me, act, busy, error, failed, loading: enabled && query.isLoading };
 }

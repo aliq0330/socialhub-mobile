@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react';
 
+import type { TKey } from '@/core/i18n';
+
 import type { GameAction, RoomSnapshot, SessionSnapshot } from '../engine/types';
 import type { LobbyHall } from '../kit/lobby/types';
 import type { ScoreSource } from '../kit/score/types';
@@ -47,6 +49,8 @@ export interface GameClientModule {
   Results?: ComponentType<{ snapshot: RoomSnapshot; me: string | null }>;
   /** The game's own part of the lobby, e.g. the racing car and paint picker. */
   Lobby?: ComponentType<{ snapshot: RoomSnapshot; me: string | null }>;
+  /** The two sides of a team game in the waiting room: what they are called there and their colours in the match. */
+  sides?: { names: readonly [TKey, TKey]; colors: readonly [string, string] };
   /** The 3D room people wait in (docs/GAME-LOBBY.md); without it the lobby is the list. */
   Hall?: LobbyHall;
   /** The game's own part of its page, above the rules (Okey: my numbers by kinds of tables). */

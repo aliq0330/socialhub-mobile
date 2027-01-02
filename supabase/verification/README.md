@@ -38,6 +38,7 @@ These are **test tools**, not app code. Nothing here ships in the app and nothin
 | `local_chat_together.py` | Migration `20270127000000_chat_together.sql` (+ rollback) on a throwaway **local** Postgres 16 after every earlier migration (45 checks): the personal look of a chat (shape, only mine, outsiders refused), what was shared (kinds, pages, deleted messages, outsiders, limits), numbers and games of two people, nothing after a block, grants. | local Postgres (port 5544) |
 | **`run_all.mjs`** | **All local checks side by side, each in its own database** (`node supabase/verification/run_all.mjs [names]`, `JOBS=4`); CI runs it. A new local script is added to its list. Whole matches (`local_referee.sh`) are not in it |
 | `local_bag.py` | Migration `20270330000000_bag.sql` (+ rollback, 17 checks): only one's own things, newest first, worn and on the profile, totals per game, anon refused |
+| `local_room_sides.mjs` | Migration `20270402000000_room_sides.sql` (39 checks): sides on joining, choosing, the owner's swap, levelled at the start, quick match, faces of the room only for those in it |
 | `local_server_jobs.py` | Migration `20270303000000_server_jobs.sql` (48 checks): who may call what, notifications to phones, receipts, lost files, usage |
 | `local_more_languages.py` | Migration `20270313000000_more_languages.sql` (+ rollback) on a throwaway **local** Postgres 16 (16 checks): phones in Spanish, Portuguese and Indonesian, the language chosen in the app wins, strange ones refused, rollback and re-apply |
 | `local_six_languages.py` | Migration `20270320000000_six_languages.sql` (+ rollback) on a throwaway **local** Postgres 16 (25 checks): the same for French, Russian, Arabic, Hindi, Vietnamese and Thai; the rollback goes back to the five languages |
@@ -64,5 +65,5 @@ Whole matches against the real Worker: `tools/games/table-live.mjs` (docs/TABLE-
 ## Chat and gifts of a match (20270311000000)
 `local_match_talk.py`: who may read a line in a game with teams or secrets, closed writing, rows of gifts, coins taken once, rights, rollback. On screens: `tools/live/match-talk.mjs`.
 
-## Rings out of the stores (20270402000000)
+## Rings out of the stores (20270403000000)
 `local_no_rings.py`: everybody gets back exactly what they paid, once; winners get the new prize; nothing worn or sold any more; second apply, rollback.

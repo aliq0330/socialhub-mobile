@@ -1,4 +1,4 @@
--- Rollback of 20270402000000_no_rings.sql: the rings are for sale again, the prizes and sets are the old ones. Coins that were given back and
+-- Rollback of 20270403000000_no_rings.sql: the rings are for sale again, the prizes and sets are the old ones. Coins that were given back and
 -- prizes that were given stay with their people.
 do $$
 declare

@@ -21,6 +21,14 @@ for; any other game the group plays among itself. In code a group is called **cr
 | Yasak Kelime | 2–4, one side of up to four | no computer players: a missing place stays empty when nobody is found |
 | every other game for more than one | what the game takes, 4 at most | a private room for the group; the leader changes the settings there and starts |
 
+## Sides in a room (2027-01-02, `20270402000000_room_sides.sql`)
+In a room made with friends of Balon Savaşı, Hırsız Polis, Dev Top, Yakan Top, Hangisi Sahte? and Yasak Kelime everybody sees and chooses their side.
+- Whoever comes in stands on the emptier side. Touching a free place over there goes there; being ready stays as it was.
+- The owner may send somebody over from their card. Is that side full, the one who came last there comes back in exchange.
+- Without the computer a side is never left empty at the start (Yasak Kelime: at least two each); the last to arrive go over.
+- The setting "together against the computer" has no sides. In a quick match the sides are shown, not chosen, and levelled at the start.
+- Code: `game_room_side(room, side, target)`, `lobby.sides` in `game_state`, `game_room_participants.team`; names and colours of the two sides are `sides` in the game's `client.ts`. Checked by `supabase/verification/local_room_sides.mjs`.
+
 ## The stage, the chat and the voice (2026-12-28)
 
 - Everybody stands with their **own avatar** on a small stage: on the Games page as a still picture (`src/core/gl/snapshot.ts`), on `/games/group` in 3D (`crew/CrewStage.tsx`, places and camera in `crew/podium.ts`). The page opens upright;

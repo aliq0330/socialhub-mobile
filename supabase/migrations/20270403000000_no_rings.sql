@@ -3,7 +3,7 @@
 -- * Whoever bought one gets back exactly what they paid (one entry per ring in the coin ledger, never twice).
 -- * A ring that was a prize (ten wins, level 5) or a piece of a set gives its place to another look; whoever had won it gets the new prize.
 -- * The rows of the rings stay, switched off: purchases and ledgers point to them.
--- No table, no function and no grant changes. Safe to run twice. Rollback: supabase/rollback/20270402000000_no_rings.down.sql.
+-- No table, no function and no grant changes. Safe to run twice. Rollback: supabase/rollback/20270403000000_no_rings.down.sql.
 
 do $$
 declare
