@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
-import { PHONE_CLASSES, classBelow, classOfChip, readFinding, type PhoneClass } from './phone';
+import { PHONE_CLASSES, classBelow, classOfChip, foundClass, readFinding, type PhoneClass } from './phone';
 
 /** Kept on this phone: the class its chip promises, or the one a game found it to have (`phone.ts`, `readFinding`). */
 const KEY = 'gl-phone-class.v1';
@@ -40,10 +40,11 @@ export async function phoneClass(gl: NamedGl): Promise<PhoneClass> {
   }
   await reading;
   chip ||= chipName(gl);
+  const promised = classOfChip(chip) ?? 'middle';
   if (known === null || !found) {
-    known = classOfChip(chip) ?? 'middle';
+    known = promised;
     void AsyncStorage.setItem(KEY, `chip:${known}`).catch(() => {});
-  }
+  } else known = foundClass(promised, known);
   return known;
 }
 
@@ -53,10 +54,10 @@ export const knownPhoneClass = (): PhoneClass | null => (Platform.OS === 'web' ?
 /** What the phone calls its graphics chip, once a 3D view has asked for it. */
 export const knownChip = (): string => chip;
 
-/** A game used up everything it could give away and was still slow: from now on every 3D game starts one class lower. */
+/** A game used up everything it could give away and was still slow: from now on every 3D game starts one class lower (one in all, `foundClass`). */
 export function phoneWasSlow(as: PhoneClass): void {
   if (Platform.OS === 'web') return;
-  const next = classBelow(as);
+  const next = foundClass(classOfChip(chip) ?? 'middle', classBelow(as));
   if (found && known !== null && PHONE_CLASSES.indexOf(known) <= PHONE_CLASSES.indexOf(next)) return;
   known = next;
   found = true;

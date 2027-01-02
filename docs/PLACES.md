@@ -99,6 +99,7 @@ film, stars. Films: the Blender Foundation's open films (CC BY), streamed from t
 **What one hears** (`hooks/useCafeSound.ts`, `engine/cafeMusic.ts`): soft jazz, the same second of the same song on every phone from the clock alone; the murmur of a coffee house under it; the cup, the machine's steam, the bell of the door. Quiet while a game lies over the room; "Müziği kapat" in the menu. Sources: `ASSET_CREDITS.md`.
 **Light of the hour:** day, sunset (about an hour and a half around it, by month) and evening, with the same canal outside: `docs/VENUE-SCENES.md`.
 **Getting up and coming back:** one stands up on open floor beside the chair at every seat (`standUp`, tested), and every way out of a game that began at a table leads back into the room (`games/exit.ts`): leaving half-way, the back button, the result, watching, a table that was closed, the app opened again in the middle.
+**Camera of who comes in** (2027-01-02): 6.7 m behind, and at a door with a wall right behind it higher up with a wider lens (`ROOM_ZOOM`, `CLIMB_TO`, `lensFor`).
 **Camera of who sits** (`seatYaw`, `src/shared/venue/camera.ts`): lower and nearer, turned by itself to where there is room, so that one sees oneself and the table also from a chair at the wall; lamps and beams between the camera and the head fade. No rings on the floor.
 **For the next venue the same list:** somebody behind the counter who does the venue's work, sounds, corners to sit in, light of the hour where there are windows, camera at every chair, every way back.
 

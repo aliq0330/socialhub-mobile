@@ -1,22 +1,22 @@
 /**
  * 3D quality profiles for the room view (docs/MOBILE-3D-PERFORMANCE.md, docs/PERFORMANCE_REPORT.md).
  *
- * The knobs are the ones the renderer really has: the frame cap, how many nearby avatars get the full rigged model, how far that
- * reaches, how far a chair can be tapped, how many pixels the view has and how richly the venue is drawn (mirrors, fine bumps, where the light meshes begin:
- * `VENUE_HIGH` ... `VENUE_VERY_LOW` in venue/venueScene.ts). MEDIUM is the default; VERY LOW is for old phones.
+ * The knobs are the ones the renderer really has: how many nearby avatars get the full rigged model, how far that reaches, how far a chair can be tapped, how many
+ * pixels the view has and how richly the venue is drawn (mirrors, fine bumps, where the light meshes begin: `VENUE_HIGH` ... `VENUE_VERY_LOW` in venue/venueScene.ts).
  *
- * `auto` starts at MEDIUM and steps DOWN when frames drop for a few seconds in a row; it steps back up only after a long smooth
- * stretch and never above MEDIUM on its own (HIGH is the person's explicit choice). A level chosen by hand is protected the same way: it is where
- * the room starts and the most it gets, and it goes down while the phone cannot carry it (`createPilot`). Pure: no imports, unit-tested.
+ * How many pictures a second come is NOT a matter of the level (2027-01-02; until then every level but HIGH was held at 30, and a good phone on "automatic" looked
+ * jerky): `core/gl/governor.ts` gives every phone 60, then a softer picture, then an even 30. Only when that is not enough does the level go down (`createPilot`).
+ * `auto` starts by the class of the phone; it climbs after a long smooth stretch. A level chosen by hand is where the room starts and the most it gets.
+ * Pure: only the steps of the governor are imported; unit-tested.
  */
+import { SHARES, shareOf, type Ease } from '../../../../core/gl/governor.ts';
+import type { PhoneClass } from '../../../../core/gl/phone.ts';
 
 export type QualityLevel = 'verylow' | 'low' | 'medium' | 'high';
 export type QualitySetting = 'auto' | QualityLevel;
 
 export interface QualityProfile {
   level: QualityLevel;
-  /** Minimum time between drawn frames (ms). */
-  frameMs: number;
   /** Nearest avatars drawn as the full rigged model; the rest use the light figure. */
   fullDetailCount: number;
   /** Beyond this distance (m) an avatar is always the light figure. */
@@ -40,49 +40,56 @@ export function surfaceScale(p: QualityProfile, screenRatio: number): number {
   return screenRatio > 0 ? Math.min(1, p.pixelRatio / screenRatio) : 1;
 }
 
-/** The drawing surface for a view of this size: its size in points (whole ones, so rounding never resizes it) and in pixels. `capped`: `maxPixels` counts (phones and tablets). */
-export function surfaceSize(p: QualityProfile, width: number, height: number, screenRatio: number, capped = true): { w: number; h: number; pixelW: number; pixelH: number } {
+/** The drawing surface for a view of this size: its size in points (whole ones, so rounding never resizes it) and in pixels. `capped`: `maxPixels` counts (phones and tablets). `share`: how much of that sharpness (each side) a late phone gets now. */
+export function surfaceSize(p: QualityProfile, width: number, height: number, screenRatio: number, capped = true, share = 1): { w: number; h: number; pixelW: number; pixelH: number } {
   const all = width * height * screenRatio * screenRatio;
-  const k = Math.min(surfaceScale(p, screenRatio), capped && all > 0 ? Math.sqrt(p.maxPixels / all) : 1);
+  const k = Math.min(surfaceScale(p, screenRatio), capped && all > 0 ? Math.sqrt(p.maxPixels / all) : 1) * share;
   const w = Math.max(1, Math.round(width * k));
   const h = Math.max(1, Math.round(height * k));
   return { w, h, pixelW: Math.round(w * screenRatio), pixelH: Math.round(h * screenRatio) };
 }
 
 export const QUALITY_PROFILES: Record<QualityLevel, QualityProfile> = {
-  verylow: { level: 'verylow', frameMs: 33, fullDetailCount: 2, fullDetailRange: 6, seatTapRange: 8, pixelRatio: 1.15, maxPixels: 480_000, labelMs: 200, staffRange: 9, spare: true },
-  low: { level: 'low', frameMs: 33, fullDetailCount: 3, fullDetailRange: 9, seatTapRange: 12, pixelRatio: 1.5, maxPixels: 900_000, labelMs: 120, staffRange: 11, spare: true },
-  medium: { level: 'medium', frameMs: 33, fullDetailCount: 8, fullDetailRange: 14, seatTapRange: 22, pixelRatio: 2, maxPixels: 1_500_000, labelMs: 120, staffRange: 16, spare: false },
-  high: { level: 'high', frameMs: 16, fullDetailCount: 12, fullDetailRange: 18, seatTapRange: 26, pixelRatio: 3, maxPixels: 2_000_000, labelMs: 120, staffRange: 40, spare: false },
+  verylow: { level: 'verylow', fullDetailCount: 2, fullDetailRange: 6, seatTapRange: 8, pixelRatio: 1.15, maxPixels: 480_000, labelMs: 200, staffRange: 9, spare: true },
+  low: { level: 'low', fullDetailCount: 3, fullDetailRange: 9, seatTapRange: 12, pixelRatio: 1.5, maxPixels: 900_000, labelMs: 120, staffRange: 11, spare: true },
+  medium: { level: 'medium', fullDetailCount: 8, fullDetailRange: 14, seatTapRange: 22, pixelRatio: 2, maxPixels: 1_500_000, labelMs: 120, staffRange: 16, spare: false },
+  high: { level: 'high', fullDetailCount: 12, fullDetailRange: 18, seatTapRange: 26, pixelRatio: 3, maxPixels: 2_000_000, labelMs: 120, staffRange: 40, spare: false },
 };
 
 const ORDER: QualityLevel[] = ['verylow', 'low', 'medium', 'high'];
+
+/** The easing a room goes on with at another level: the sharpest picture that has no more pixels than the last one had. The pace stays. */
+export function easeAfter(ease: Readonly<Ease>, from: QualityLevel, to: QualityLevel, width: number, height: number, screenRatio: number): Ease {
+  const pixels = (level: QualityLevel, share: number) => surfaceSize(QUALITY_PROFILES[level], width, height, screenRatio, true, share).pixelW;
+  const had = pixels(from, shareOf(ease));
+  const fits = SHARES.findIndex((share) => pixels(to, share) <= had);
+  return { picture: fits < 0 ? SHARES.length - 1 : fits, half: ease.half, work: 0 };
+}
 
 export function profileFor(setting: QualitySetting, autoLevel: QualityLevel): QualityProfile {
   return QUALITY_PROFILES[setting === 'auto' ? autoLevel : setting];
 }
 
-/** Frames per second the profile aims for. */
-export function targetFps(p: QualityProfile): number {
-  return 1000 / p.frameMs;
-}
-
-/** A screen's tick never comes on the millisecond: without this a picture due after 33 ms waits for the next tick and 30 a second become 20. */
-const EARLY_MS = 4;
-
-/** Is it time for the next picture? */
-export function pictureDue(p: QualityProfile, sinceLast: number): boolean {
-  return sinceLast >= p.frameMs - EARLY_MS;
-}
+/** The least a room may show: an even 30 pictures a second. */
+export const LEAST_FPS = 30;
+/** From here on a room counts as running at the full 60. */
+const FULL_FPS = 56;
+const HALF_FPS = 28.5;
+/** JavaScript may take this long for a picture (ms) for the next level to be worth a try. */
+const SPARE_MS = 8;
 
 export interface FrameSample {
   fps: number;
   drawMs: number;
+  /** The governor had to give up pixels or work: there is nothing left for a higher level. */
+  eased?: boolean;
+  /** It shows an even 30 a second: that is smooth too, but reason enough not to go above LOW. */
+  half?: boolean;
 }
 
-/** Windows (≈1 s each) below 80 % of the target before stepping down. */
+/** Windows (≈1 s each) below 80 % of `LEAST_FPS` before stepping down. */
 export const SLOW_WINDOWS = 4;
-/** Windows at ≥ 95 % of the target with spare draw time before stepping back up. */
+/** Windows at the full pace with time to spare before stepping back up. */
 export const SMOOTH_WINDOWS = 30;
 /** Windows to wait after any change before judging again (the new level needs time to show its real speed). */
 export const SETTLE_WINDOWS = 5;
@@ -121,11 +128,10 @@ export function createAutoQuality(start: QualityLevel = 'medium', ceiling: Quali
         settle--;
         return null;
       }
-      const target = targetFps(QUALITY_PROFILES[level]);
-      if (s.fps < target * 0.8) {
+      if (s.fps < LEAST_FPS * 0.8) {
         slow++;
         smooth = 0;
-      } else if (s.fps >= target * 0.95 && s.drawMs < QUALITY_PROFILES[level].frameMs * 0.5) {
+      } else if (s.fps >= (s.half ? HALF_FPS : FULL_FPS) && !s.eased && s.drawMs < (s.half ? 2 : 1) * SPARE_MS) {
         smooth++;
         slow = 0;
       } else {
@@ -134,7 +140,7 @@ export function createAutoQuality(start: QualityLevel = 'medium', ceiling: Quali
       }
       const i = ORDER.indexOf(level);
       if (slow >= SLOW_WINDOWS) return down();
-      if (smooth < SMOOTH_WINDOWS || i >= ORDER.indexOf(top)) return null;
+      if (smooth < SMOOTH_WINDOWS || i >= ORDER.indexOf(top) || (s.half && level !== 'verylow')) return null;
       level = ORDER[i + 1]!;
       rose = true;
       slow = 0;
@@ -145,11 +151,18 @@ export function createAutoQuality(start: QualityLevel = 'medium', ceiling: Quali
   };
 }
 
-/** The level of one visit: what the person chose is where it starts and the most it gets, `auto` begins at LOW, so that a venue never loads heavier than the phone turns out to carry, and rises to MEDIUM when it runs smoothly (VERY LOW on a weak phone). A new choice begins again. */
-export function createPilot(first: QualitySetting) {
+/** Where `auto` begins and how high it may climb. `short`: the phone ran short of memory lately, so a venue is not loaded at its heaviest. */
+function autoFor(phone: PhoneClass | null, short: boolean): [start: QualityLevel, most: QualityLevel] {
+  if (phone === 'weak') return ['verylow', 'medium'];
+  if (short || phone === null) return ['low', 'medium'];
+  return ['medium', phone === 'strong' ? 'high' : 'medium'];
+}
+
+/** The level of one visit: what the person chose is where it starts and the most it gets; `auto` goes by the phone (`autoFor`). A new choice begins again. */
+export function createPilot(first: QualitySetting, known: PhoneClass | null = null, short = false) {
   let chosen = first;
-  let weak = false;
-  const begin = () => (chosen === 'auto' ? createAutoQuality(weak ? 'verylow' : 'low') : createAutoQuality(chosen, chosen));
+  let phone = known;
+  const begin = () => (chosen === 'auto' ? createAutoQuality(...autoFor(phone, short)) : createAutoQuality(chosen, chosen));
   let auto = begin();
   return {
     profile: (): QualityProfile => QUALITY_PROFILES[auto.level()],
@@ -159,9 +172,10 @@ export function createPilot(first: QualitySetting) {
       chosen = setting;
       auto = begin();
     },
-    /** The phone's chip is a weak one: `auto` starts at the lowest level instead of finding out while somebody walks about. */
-    weakPhone(): void {
-      weak = true;
+    /** The class of the phone's chip is known now: `auto` starts by it instead of finding out while somebody walks about. */
+    phoneIs(is: PhoneClass): void {
+      if (is === phone) return;
+      phone = is;
       if (chosen === 'auto') auto = begin();
     },
     sample: (s: FrameSample): QualityLevel | null => auto.sample(s),

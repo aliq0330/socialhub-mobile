@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { PIXEL_BUDGET, chipWord, classBelow, classOfChip, readFinding, shareFor } from '../phone.ts';
+import { PIXEL_BUDGET, chipWord, classBelow, classOfChip, foundClass, readFinding, shareFor } from '../phone.ts';
 
 test('the name of the chip gives the class of the phone', () => {
   const chips: [string, ReturnType<typeof classOfChip>][] = [
@@ -16,6 +16,13 @@ test('the name of the chip gives the class of the phone', () => {
 
 test('one class down, and weak stays weak', () => {
   assert.deepEqual([classBelow('strong'), classBelow('middle'), classBelow('weak')], ['middle', 'weak', 'weak']);
+});
+
+test('slow matches never take a phone more than one class under its chip', () => {
+  assert.equal(foundClass('strong', 'weak'), 'middle', 'an iPhone 14 Pro is no weak phone');
+  assert.equal(foundClass('strong', 'middle'), 'middle');
+  assert.equal(foundClass('middle', 'weak'), 'weak');
+  assert.equal(foundClass('weak', 'strong'), 'weak', 'nor above it');
 });
 
 test('the picture is drawn with no more pixels than the class allows, and never as a blur', () => {
