@@ -122,12 +122,16 @@ export function planAdd(hs: HandState, seat: Seat, tile: TileId, meldId: number)
   return extendMeld(m.meld, tile, hs.okey) ? 'two_per_end' : 'cannot_add';
 }
 
+/** Elden: the whole hand laid in the turn of its own opening, without adding a tile to a group, while nobody else, a partner neither, has opened. */
+export const isElden = (hs: HandState, seat: Seat): boolean =>
+  hs.undo !== null && !hs.undo.opened && hs.undo.added !== true && hs.opened.every((o, s) => o === (s === seat));
+
 export interface Penalties { multiplier: number; deltas: number[] }
 
 /**
  * Penalty points per seat (lower is better). A player who never opened takes 202; an opened player the value of the tiles left, doubled for who
- * opened with pairs, and every real okey left in the hand adds 101 on top. The finisher gets -101, in teams the partner the same.
- * Finishing by throwing the real okey, with pairs, or in the very turn of the first opening (elden) doubles all of it; two or three of them
+ * opened with pairs, and every real okey left in the hand adds 101 on top. The finisher gets -101, in teams the partner 0.
+ * Finishing by throwing the real okey, with pairs, or elden (`isElden`) doubles all of it; two or three of them
  * together count x4. The 101 for an okey in the hand is not multiplied. A hand nobody finishes (pile empty) has no winner and no multiplier.
  * What the hand itself brought (`hs.extra`: wrong moves, a record) stays with the player, also when the partner finishes.
  */
@@ -137,7 +141,8 @@ export function penalties101(config: GameConfig, hs: HandState, finisher: Seat |
   const multiplier = finisher === null ? 1 : Math.min(MAX_MULTIPLIER, (okeyThrow ? 2 : 1) * (pairs ? 2 : 1) * (elden ? 2 : 1));
   const deltas = [0, 1, 2, 3].map((s) => {
     const extra = hs.extra[s] ?? 0;
-    if (finisher !== null && (s === finisher || (config.team && s === partnerOf(finisher)))) return extra - WINNER_BONUS * multiplier;
+    if (s === finisher) return extra - WINNER_BONUS * multiplier;
+    if (config.team && finisher !== null && s === partnerOf(finisher)) return extra;
     if (!hs.opened[s]) return extra + UNOPENED_PENALTY * multiplier;
     const hand = hs.hands[s] as TileId[];
     const okeys = hand.filter((id) => isWild(id, hs.okey)).length;

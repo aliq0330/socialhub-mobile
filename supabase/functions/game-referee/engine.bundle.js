@@ -3256,13 +3256,15 @@ function planAdd(hs, seat, tile, meldId) {
   if (swap) return { index: index2, next: swap.next, end: null, okey: swap.okey };
   return extendMeld(m.meld, tile, hs.okey) ? "two_per_end" : "cannot_add";
 }
+var isElden = (hs, seat) => hs.undo !== null && !hs.undo.opened && hs.undo.added !== true && hs.opened.every((o, s) => o === (s === seat));
 function penalties101(config, hs, finisher, thrown, elden = false) {
   const pairs = finisher !== null && hs.openedByPairs[finisher];
   const okeyThrow = thrown !== null && isWild(thrown, hs.okey);
   const multiplier = finisher === null ? 1 : Math.min(MAX_MULTIPLIER, (okeyThrow ? 2 : 1) * (pairs ? 2 : 1) * (elden ? 2 : 1));
   const deltas = [0, 1, 2, 3].map((s) => {
     const extra = hs.extra[s] ?? 0;
-    if (finisher !== null && (s === finisher || config.team && s === partnerOf(finisher))) return extra - WINNER_BONUS * multiplier;
+    if (s === finisher) return extra - WINNER_BONUS * multiplier;
+    if (config.team && finisher !== null && s === partnerOf(finisher)) return extra;
     if (!hs.opened[s]) return extra + UNOPENED_PENALTY * multiplier;
     const hand = hs.hands[s];
     const okeys = hand.filter((id) => isWild(id, hs.okey)).length;
@@ -3753,7 +3755,7 @@ function applyAction(g, seat, action) {
       if (mode === "e101" && hs.fromGround !== null && hand.includes(hs.fromGround)) {
         return fail(hs.opened[seat] ? "must_use_taken_tile" : "must_open_with_taken_tile");
       }
-      const elden = mode === "e101" && hs.undo !== null && !hs.undo.opened && hs.opened[seat];
+      const elden = mode === "e101" && isElden(hs, seat);
       hand.splice(hand.indexOf(action.tile), 1);
       hs.discards[seat].push(action.tile);
       events.push({ e: "discard", seat, tile: action.tile });
@@ -3821,6 +3823,7 @@ function applyAction(g, seat, action) {
         return fail(plan3);
       }
       markUndo(hs, seat);
+      if (hs.undo) hs.undo.added = true;
       hand.splice(hand.indexOf(action.tile), 1);
       const target = hs.melds[plan3.index];
       if (target) target.meld = plan3.next;
