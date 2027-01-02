@@ -2978,9 +2978,16 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Bir kez görülen, nedeni aranmadı:** "Eşleşme bulundu"dan sonra oda açılmadan neredeyse boş bir ekran; Okey yerel kurulumda 12 saniyeden uzun "Maç hazırlanıyor"da kaldı (yerel kurulumdan olabilir).
 - **Bakılan:** taslaklar bilgisayarda Chromium'da görüldü; tuvalin kendisinde ve telefonda bakılmadı. Uygulama testleri çalıştırılmadı (kod değişmedi).
 
+## 10jl. Takım oyunlarında taraf seçme: üç tasarım (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "Mesela 4 v 4 odada taraf seçme yok mu … bu takımlı oyunlar içinde yap göster 3 tasarım")
+- **Durum:** yalnız çizim (bölüm 10jk'deki tuvalde üç yeni sayfa, 18 ekran); uygulama kodu değişmedi. Sahibin seçmesi bekleniyor.
+- **Bugün (koddan):** arkadaş odasında taraf seçilemez, koltuk sırası giriş sırasıdır ve takımlar bir o yana bir bu yana dağılır; yalnız `sides` ayarı ve gruplar var. `game_room_participants.team`, `game_rooms.sides` ve `settings.plan` taraf seçmeye temel olabilir.
+- **Tasarımlar:** **Kadro** (iki sütun, boş yere dokun), **Saha** (kuşbakışı, yerine sürükle), **Salon** (3D bekleme odasında durduğun yarı takımındır). Hepsinde: yer değiştirme isteği, kurucunun taşıması, Karıştır, Eşitle, Kilitle. Hızlı eşleşmede seçim yok. Kapsam: Yakan Top, Dev Top, Balon Savaşı, Hırsız Polis, Hangisi Sahte?, Yasak Kelime; eşli Okey ve Batak ikinci adım.
+- **Kodla oda (yerelde web'de denendi, Yakan Top ve Okey):** kurma ve kodla girme çalışıyor, kodsuz giren reddediliyor. Açık iş: yanlış kodun uyarısı sayfanın en üstünde, kutu altta kaldığı için görünmüyor ve metni yanıltıcı; kod kutusu bütün açık odaların altında.
+- **Bakılan:** taslaklar Chromium'da görüldü; tuvalin kendisinde ve telefonda bakılmadı.
+
 ## 11. Son güncelleme
 - **Tarih:** 2027-01-02
-- **Görev:** Oda kurmadan maça kadar ekranlar ve dört tasarım, yalnız tuval (bölüm 10jk).
+- **Görev:** Oda kurmadan maça kadar ekranlar ve dört tasarım; taraf seçme için üç tasarım; yalnız tuval (bölüm 10jk, 10jl).
 - **Son durum:** sahibin seçimi bekleniyor.
 
 **Önceki güncelleme (korunuyor):**
