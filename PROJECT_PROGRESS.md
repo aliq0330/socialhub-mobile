@@ -3041,7 +3041,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Tarih:** 2027-01-02
 - **Görev:** Arena oyunlarının akıcılığı ve görünümü, karakter altı halkaların kaldırılması (bölüm 10jq).
 - **Önemli dosyalar:** `src/features/games/kit/stage/{figure,oneFigure,rigid,crowd,relief}.ts`, `games/hockey/view/`, `supabase/migrations/20270402000000_no_rings.sql`, `docs/GAME-PERFORMANCE.md`
-- **Son durum:** PR açık, birleştirme onayı bekliyor.
+- **Son durum:** PR #307 açık, birleştirme onayı bekliyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (yüz doksan dördüncü kayıt)
