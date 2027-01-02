@@ -3017,7 +3017,21 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Denenmeyen:** gerçek telefon (ısınma, parmak hissi, gerçek ses, bildirim, kamera), canlı sunucu. Hiçbir şey `DEVICE_TESTED` değil.
 - **Açık öneriler (sahibe soruldu):** Türkçe metinlerde "sen" ve "siz" karışık; sıralama sayfasında yalnız dört oyun var; Körebe'de yedi kişiyle adlar kesiliyor; Okey dik tutulunca bazı düğmeler 26-33 pt.
 
+## 10jp. Denetimin önerileri yapıldı (2027-01-02, dal `claude/ecstatic-davinci-llk536`, sahibin sözü: "Tmm önerileri yap merge et")
+- **Sıralama:** `/games/leaderboard` bütün oyunları gösteriyor (önce dörttü; yalnız sohbette olan üç oyun yok, iki yarış kendi süre tablosunu açar). Puanı olmayan oyunlar galibiyete göre: `game_wins_leaderboard`, göç `20270401000000_wins_leaderboard.sql` + geri alma + `local_wins_leaderboard.mjs` (10/10). `docs/GAME-STATS.md`.
+- **Okey dik:** klasik masanın bütün düğmeleri en az 44 pt (test + 390 ve 375 genişlikte resim).
+- **Körebe:** üst şeritte ilk ad yazılır ve sığmazsa küçülür; tam ad puanlarda. Uzun adlı yedi kişiyle resim çekilmedi.
+- **Türkçe hitap "sen":** yaklaşık 750 metin çevrildi; iki kişiye, takıma ya da gruba seslenenler "siz" kaldı (sözlük ve RULES.md C.17).
+- **Yeni kural:** RULES.md C.16: yeni ekran dik ve yan, menüleri açılarak denenir.
+- **Sonuçlar:** tsc 0, lint 0 hata, `npm test` 4142 test, göç denetimi 117/116, `run_all.mjs` geçti. Telefonda denenmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (yüz doksan dördüncü kayıt)
+- **Görev:** Denetimin önerileri (bölüm 10jp).
+- **Önemli dosyalar:** `src/core/i18n/locales/tr/`, `src/features/games/screens/LeaderboardScreen.tsx`, `supabase/migrations/20270401000000_wins_leaderboard.sql`
+- **Son durum:** PR açılıyor; sahibi birleştirmeyi onayladı.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (yüz doksan üçüncü kayıt)
 - **Görev:** Baştan sona denetim ve düzeltmeler (bölüm 10jo).
 - **Önemli dosyalar:** `src/features/games/games/okey/client/tableLayout.ts`, `src/features/account/screens/PublicProfileScreen.tsx`, `tools/live/social.mjs`, `tools/games/live-db.mjs`

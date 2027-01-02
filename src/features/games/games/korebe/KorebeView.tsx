@@ -300,6 +300,9 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
   );
 }
 
+/** Up to seven share the width of a phone: the strip says first names, the full one stands in the points and for a screen reader. */
+const firstName = (name: string): string => name.trim().split(/\s+/)[0] || name;
+
 /** Everybody's colour and points; the band marks who cannot see. */
 function People({ g, seats, me, name, slim }: { g: KorebeHud; seats: number; me: number; name(n: number): string; slim: boolean }) {
   const t = useT();
@@ -313,7 +316,7 @@ function People({ g, seats, me, name, slim }: { g: KorebeHud; seats: number; me:
           <View key={i} style={[slim ? styles.slim : styles.person, { borderColor: ebe ? colors.primary : i === me ? colors.text : 'transparent' }]} accessible accessibilityLabel={`${name(i)}, ${t('arcade.korebe.pointsOf', { count: g.score[i] ?? 0 })}${ebe ? `, ${t('arcade.korebe.ebe')}` : ''}`}>
             <View style={[styles.dot, { backgroundColor: SEAT_COLORS[i % 7] }]}>{ebe ? <Icon name="eye-off" size={13} color={colors.text} /> : null}</View>
             <Text variant="captionStrong" style={{ fontSize: 13, lineHeight: 16, fontVariant: ['tabular-nums'] }}>{g.score[i] ?? 0}</Text>
-            {slim ? null : <Text variant="caption" numberOfLines={1} style={{ fontSize: 10, lineHeight: 13 }}>{name(i)}</Text>}
+            {slim ? null : <Text variant="caption" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: 10, lineHeight: 13 }}>{firstName(name(i))}</Text>}
           </View>
         );
       })}

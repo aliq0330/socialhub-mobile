@@ -113,4 +113,4 @@ Seen from my own chair: the same cloth, lying on a table with a rim, real tiles 
 - **The time that is left is drawn by the small part that shows it** (`useTurnLeft` in `TurnRing` and `TurnTrack`), on both tables. Never read a clock in `TableView`: until 2027-01-02 it drew the whole table four times a second, and every tile of the rack told the phone its gesture again (50 to 70 times a second, measured). `useCarry` therefore keeps one gesture object for the life of a tile.
 - No model, no chair, no character (RULES.md M); no bright line round the table.
 
-**Held upright** (2027-01-02) the line of the turn is 72 % of the width of the classic table, or its words could not be read (`client/__tests__/layout.test.ts`).
+**Held upright** (2027-01-02) the line of the turn is 72 % of the width of the classic table, or its words could not be read (`client/__tests__/layout.test.ts`). The buttons of the classic table are at least 44 points there; the two beside the rack reach above it.

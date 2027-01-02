@@ -28,3 +28,10 @@ export function onShelf<T extends { id: string }>(games: readonly T[], shelf: Sh
 export function shelved<T extends { id: string }>(games: readonly T[]): { shelf: Shelf; games: T[] }[] {
   return SHELF_IDS.map((shelf) => ({ shelf, games: onShelf(games, shelf) })).filter((s) => s.games.length > 0);
 }
+
+/** Games whose matches are ranked by points. The others are ranked by wins; the two races have boards of their own, by time. */
+const BY_SCORE: readonly string[] = ['trivia', 'word_chain', 'memory'];
+export const isScoreBoard = (gameId: string): boolean => BY_SCORE.includes(gameId);
+
+/** Every game with a ranking, shelf after shelf. */
+export const RANKED_GAMES: readonly { id: string }[] = SHELF_IDS.flatMap((s) => SHELVES[s].map((id) => ({ id })));

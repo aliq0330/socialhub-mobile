@@ -43,7 +43,7 @@ try {
   await drag(a, [box.x + box.width * 0.3, box.y + box.height * 0.8], [box.x + box.width * 0.5, box.y + box.height * 0.55]);
   await shot(a, 'bug-03-marks');
   await button(a, 'Bitti').tap();
-  check('the marks are on the picture', await seen(a.getByText('Görüntü ve işaretiniz eklendi.')));
+  check('the marks are on the picture', await seen(a.getByText('Görüntü ve işaretin eklendi.')));
   await a.getByText('Düğme çalışmıyor', { exact: true }).tap();
   await a.getByPlaceholder('Ne yaparken oldu?').fill('Ludo kartına basıyorum, açılmıyor.');
   await shot(a, 'bug-04-filled');
@@ -53,7 +53,7 @@ try {
   await shot(a, 'bug-05-facts');
   await button(a, 'Geri').tap();
   await button(a, 'Gönder').tap();
-  check('sent', await seen(a.getByText('Teşekkürler, bildiriminiz ulaştı'), 20_000), await a.locator('body').innerText());
+  check('sent', await seen(a.getByText('Teşekkürler, bildirimin ulaştı'), 20_000), await a.locator('body').innerText());
   await sleep(500);
   await shot(a, 'bug-06-thanks');
   await button(a, 'Tamam').tap();
@@ -86,7 +86,7 @@ try {
   await sleep(1000);
   await shot(s, 'bug-09-match-sheet');
   await button(s, 'Gönder').tap();
-  check('sent from the match', await seen(s.getByText('Teşekkürler, bildiriminiz ulaştı'), 30_000));
+  check('sent from the match', await seen(s.getByText('Teşekkürler, bildirimin ulaştı'), 30_000));
   const slow = JSON.parse(await db.admin("select info from public.bug_reports where reason = 'slow';"));
   check('with the game and its pace', slow.page.id === 'chess' && slow.picture.fps !== null && slow.picture.average !== null, slow);
 

@@ -2,8 +2,8 @@ export default {
   blockedTab: {
     couldLoadBlockedPeople: 'Engellenen kişiler yüklenemedi',
     nobodyBlocked: 'Engellenen kimse yok',
-    peopleBlockTFindSend: 'Engellediğiniz kişiler sizi bulamaz ve size istek gönderemez.',
-    theyAbleFindSendRequest: 'Sizi tekrar bulabilir ve size istek gönderebilir.',
+    peopleBlockTFindSend: 'Engellediğin kişiler seni bulamaz ve sana istek gönderemez.',
+    theyAbleFindSendRequest: 'Seni tekrar bulabilir ve sana istek gönderebilir.',
     unblock: '{{name}} kişisinin engeli kaldırılsın mı?',
     title: 'Engellenenler',
     remove: 'Kaldır',
@@ -11,15 +11,15 @@ export default {
   },
   errors: {
     alreadyFriends: 'Zaten arkadaşsınız.',
-    cannotDoYourself: 'Bunu kendinize yapamazsınız.',
-    cannotSendFriendRequestPerson: 'Bu kişiye arkadaşlık isteği gönderemezsiniz.',
+    cannotDoYourself: 'Bunu kendine yapamazsın.',
+    cannotSendFriendRequestPerson: 'Bu kişiye arkadaşlık isteği gönderemezsin.',
     friendRequestAlreadyPending: 'Bir arkadaşlık isteği zaten beklemede.',
     requestLongerAvailable: 'Bu istek artık mevcut değil.',
-    tooManyPendingRequestsWait: 'Çok fazla bekleyen isteğiniz var. Bazılarının yanıtlanmasını bekleyin.',
+    tooManyPendingRequestsWait: 'Çok fazla bekleyen isteğin var. Bazılarının yanıtlanmasını bekle.',
   },
   findFriendsScreen: {
     demoPeopleSearchFindsSample: 'Demo kişileri. Arama yalnızca örnek isimleri bulur.',
-    nobodyMatchesCheckSpelling: '“{{term}}” ile eşleşen kimse yok. Yazımı kontrol edin.',
+    nobodyMatchesCheckSpelling: '“{{term}}” ile eşleşen kimse yok. Yazımı kontrol et.',
     oneFound: 'Kimse bulunamadı',
     searchFailed: 'Arama başarısız oldu',
     usernameName: 'Kullanıcı adı ara',
@@ -34,7 +34,7 @@ export default {
     title: 'Arkadaş bul',
   },
   friendsScreen: {
-    demoPeopleSignRealAccount: 'Demo kişileri. Kendi arkadaşlarınızı görmek için gerçek bir hesapla giriş yapın.',
+    demoPeopleSignRealAccount: 'Demo kişileri. Kendi arkadaşlarını görmek için gerçek bir hesapla giriş yap.',
     friendsCount: 'Arkadaşlar · {{count}}',
     requestsCount: 'İstekler · {{count}}',
   },
@@ -43,17 +43,17 @@ export default {
     onlineCount_other: '{{count}} çevrimiçi',
   },
   friendsTab: {
-    couldLoadFriends: 'Arkadaşlarınız yüklenemedi',
-    friendsYet: 'Henüz arkadaşınız yok',
+    couldLoadFriends: 'Arkadaşların yüklenemedi',
+    friendsYet: 'Henüz arkadaşın yok',
     onlineNow: 'Çevrimiçi',
-    searchPeopleKnowSendRequest: 'Tanıdığınız kişileri arayın ve istek gönderin.',
+    searchPeopleKnowSendRequest: 'Tanıdığın kişileri ara ve istek gönder.',
     yourFriends: 'Arkadaşların',
     message: '{{name}} kişisine mesaj yaz',
   },
   friendshipSection: {
   },
   mockSocialGraph: {
-    tooManyPendingRequestsWait: 'Çok fazla bekleyen isteğiniz var. Bazılarının yanıtlanmasını bekleyin.',
+    tooManyPendingRequestsWait: 'Çok fazla bekleyen isteğin var. Bazılarının yanıtlanmasını bekle.',
   },
   relationActions: {
     addFriend: 'Arkadaş ekle',
@@ -61,14 +61,14 @@ export default {
     block2: 'Engelle',
     cancelRequest: 'İsteği iptal et',
     loading: 'Yükleniyor…',
-    longerFriendsSendNewRequest: 'Artık arkadaş olmayacaksınız. Daha sonra yeni bir istek gönderebilirsiniz.',
+    longerFriendsSendNewRequest: 'Artık arkadaş olmayacaksınız. Daha sonra yeni bir istek gönderebilirsin.',
     remove: '{{name}} arkadaşlıktan çıkarılsın mı?',
-    theyAbleFindContactAny: 'Sizi bulamaz ve size ulaşamaz; arkadaşlık veya istek de sona erer.',
+    theyAbleFindContactAny: 'Seni bulamaz ve sana ulaşamaz; arkadaşlık veya istek de sona erer.',
     youAreFriends: 'Arkadaşsınız',
   },
   requestsTab: {
     pendingRequests: 'Bekleyen istek yok',
-    requestsSendReceiveShowUp: 'Gönderdiğiniz veya aldığınız istekler burada görünür.',
+    requestsSendReceiveShowUp: 'Gönderdiğin veya aldığın istekler burada görünür.',
     sent: 'Gönderilen',
     title: 'İstekler',
     handleMutual_one: '@{{username}} · {{count}} ortak arkadaş',
@@ -77,6 +77,6 @@ export default {
   resultAction: {
     add: 'Ekle',
     requested: 'İstek gönderildi',
-    wantsAdd: 'Sizi eklemek istiyor',
+    wantsAdd: 'Seni eklemek istiyor',
   },
 } as const;

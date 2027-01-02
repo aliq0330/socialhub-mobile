@@ -1,25 +1,25 @@
 export default {
   authCallbackScreen: {
-    alreadyConfirmedEmailSignNow: '{{problem}} E-postanızı zaten doğruladıysanız şimdi giriş yapabilirsiniz.',
+    alreadyConfirmedEmailSignNow: '{{problem}} E-postanı zaten doğruladıysan şimdi giriş yapabilirsin.',
     backSign: 'Girişe dön',
     couldCompleteLink: 'Bağlantı tamamlanamadı',
     goHome: 'Ana sayfaya git',
-    linkNothingDoOpenLink: 'Bu bağlantıyla yapılacak bir şey yok. E-postanızdaki bağlantıyı tekrar açın.',
+    linkNothingDoOpenLink: 'Bu bağlantıyla yapılacak bir şey yok. E-postandaki bağlantıyı tekrar aç.',
   },
   authController: {
     demoModeOnlyAvailableWhen: 'Demo modu yalnızca Supabase yapılandırılmadığında kullanılabilir.',
-    openResetLinkEmailFirst: 'Önce e-postanızdaki sıfırlama bağlantısını açın.',
+    openResetLinkEmailFirst: 'Önce e-postandaki sıfırlama bağlantısını aç.',
   },
   authErrorScreen: {
-    couldCheckSession: 'Oturumunuz kontrol edilemedi',
-    somethingWentWrongCheckConnection: 'Bir şeyler ters gitti. Bağlantınızı kontrol edip tekrar deneyin.',
+    couldCheckSession: 'Oturumun kontrol edilemedi',
+    somethingWentWrongCheckConnection: 'Bir şeyler ters gitti. Bağlantını kontrol edip tekrar dene.',
   },
   authLoadingScreen: {
-    checkingSession: 'Oturumunuz kontrol ediliyor',
+    checkingSession: 'Oturumun kontrol ediliyor',
     checkingSession2: 'Oturum açılıyor…',
   },
   forgotPasswordScreen: {
-    accountExistsAddressResetLink: 'Bu adrese ait bir hesap varsa sıfırlama bağlantısı yolda. Yeni şifre seçmek için bağlantıyı bu cihazda açın.',
+    accountExistsAddressResetLink: 'Bu adrese ait bir hesap varsa sıfırlama bağlantısı yolda. Yeni şifre seçmek için bağlantıyı bu cihazda aç.',
     enterEmailWeSendLink: 'E-postana bir sıfırlama bağlantısı gönderelim.',
     resetPassword: 'Şifreni sıfırla',
     sendAgainS: '{{remaining}} sn. sonra tekrar gönder',
@@ -27,7 +27,7 @@ export default {
     sendResetLink: 'Bağlantı gönder',
   },
   loginScreen: {
-    enterPassword: 'Şifrenizi girin.',
+    enterPassword: 'Şifreni gir.',
     forgotPassword: 'Şifremi unuttum',
     newHere: 'Hesabın yok mu? Kayıt ol',
     resendVerificationEmail: 'Doğrulama e-postasını tekrar gönder',
@@ -36,7 +36,7 @@ export default {
     subtitle: 'Kaldığın yerden devam et.',
   },
   mockAuthService: {
-    supabaseConfiguredSoAccountsUnavailabl: 'Supabase yapılandırılmadığı için hesaplar kullanılamıyor. Demo modunda devam edebilirsiniz.',
+    supabaseConfiguredSoAccountsUnavailabl: 'Supabase yapılandırılmadığı için hesaplar kullanılamıyor. Demo modunda devam edebilirsin.',
   },
   resetPasswordScreen: {
     chooseNewPassword: 'Yeni şifre belirle',
@@ -57,9 +57,9 @@ export default {
     submit: 'Kayıt ol',
   },
   supabaseAuthService: {
-    accountEmailAlreadyExistsTry: 'Bu e-postayla zaten bir hesap var. Giriş yapmayı deneyin.',
+    accountEmailAlreadyExistsTry: 'Bu e-postayla zaten bir hesap var. Giriş yapmayı dene.',
     googleAppleSignSetUp: 'Google ve Apple ile giriş henüz kurulmadı. Bkz. docs/SUPABASE-SETUP.md.',
-    linkInvalidWasAlreadyUsed: 'Bu bağlantı geçersiz veya daha önce kullanılmış. Yeni bir tane isteyin.',
+    linkInvalidWasAlreadyUsed: 'Bu bağlantı geçersiz veya daha önce kullanılmış. Yeni bir tane iste.',
   },
   verifyEmailScreen: {
     iAlreadyVerifiedSign: 'Doğruladım, devam et',

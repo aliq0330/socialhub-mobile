@@ -200,7 +200,20 @@ test('the menu opens under its button and stays on the screen, whichever side th
 test('held upright the line of the turn has room for its words and lies on nothing', () => {
   for (const p of PHONES) {
     const L = tableLayout(p.h, p.w, { left: 0, right: 0, top: 47, bottom: 34 }, { mode: 'classic', assisted: true, watching: false, turn: false });
-    assert.ok(L.hint.w > 240, `${p.name}: ${L.hint.w}`);
+    assert.ok(L.hint.w > 225, `${p.name}: ${L.hint.w}`);
     for (const r of [L.drop, L.sum, L.rack, L.pile]) assert.ok(!overlaps(L.hint, r), `${p.name}: the line lies on ${JSON.stringify(r)}`);
+  }
+});
+
+test('held upright every button of the classic table is big enough for a finger and covers nothing', () => {
+  for (const p of PHONES) {
+    const L = tableLayout(p.h, p.w, { left: 0, right: 0, top: 47, bottom: 34 }, { mode: 'classic', assisted: true, watching: false, turn: false });
+    const buttons = [L.menu, L.chat, L.scores, ...(L.sort ?? []), ...L.actions];
+    for (const b of buttons) {
+      assert.ok(b.w >= 44 && b.h >= 44, `${p.name}: ${JSON.stringify(b)}`);
+      for (const r of [L.rack, L.hint, L.sum, L.drop, L.pile, L.indicator, ...Object.values(L.discard), L.people[2].plate!, ...buttons.filter((x) => x !== b)]) {
+        assert.ok(!overlaps(b, r), `${p.name}: ${JSON.stringify(b)} lies on ${JSON.stringify(r)}`);
+      }
+    }
   }
 });

@@ -907,7 +907,7 @@ export default {
     month: 'Bulan',
     empty: 'Belum ada hasil untuk pilihan ini.',
     friendsOnly: 'Hanya teman',
-    okeyNote: 'Peringkat Okey menghitung kemenangan di meja yang selesai dengan pemain asli saja.',
+    winsNote: 'Peringkat ini menghitung kemenangan di pertandingan yang selesai dengan pemain asli saja.',
     wordShort: 'Kata',
   },
   together: {

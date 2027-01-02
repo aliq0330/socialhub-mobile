@@ -907,7 +907,7 @@ export default {
     month: 'Mois',
     empty: 'Aucun résultat pour ce choix.',
     friendsOnly: 'Amis seulement',
-    okeyNote: 'Le classement Okey ne compte que les tables finies entre vrais joueurs.',
+    winsNote: 'Ce classement ne compte que les victoires des parties finies entre vrais joueurs.',
     wordShort: 'Mots',
   },
   together: {

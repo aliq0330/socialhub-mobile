@@ -4,7 +4,7 @@ export default {
     name: 'Hesaplar ve profiller',
   },
   avatar: {
-    description: 'Yüzünüzü, kıyafetlerinizi ve hareketlerinizi seçtiğiniz 3D avatarınız.',
+    description: 'Yüzünü, kıyafetlerini ve hareketlerini seçtiğin 3D avatarın.',
     name: 'Avatarlar',
   },
   chat: {
@@ -12,7 +12,7 @@ export default {
     name: 'Sohbet',
   },
   communities: {
-    description: 'Topluluk oluşturun ve katılın; her birinin kendi sohbet kanalları vardır.',
+    description: 'Topluluk oluştur ve katıl; her birinin kendi sohbet kanalları vardır.',
     name: 'Topluluklar',
   },
   discovery: {
@@ -20,15 +20,15 @@ export default {
     name: 'Keşfet',
   },
   events: {
-    description: 'Topluluk etkinliklerini keşfedin ve planlayın. Canlı çok oyunculu deneyim sanal mekânlarda gerçekleşir.',
+    description: 'Topluluk etkinliklerini keşfet ve planla. Canlı çok oyunculu deneyim sanal mekânlarda gerçekleşir.',
     name: 'Etkinlikler',
   },
   friends: {
-    description: 'İnsanları bulun; arkadaşlık istekleri, engelleme, arkadaş listesi ve çevrimiçi durumu.',
+    description: 'İnsanları bul; arkadaşlık istekleri, engelleme, arkadaş listesi ve çevrimiçi durumu.',
     name: 'Arkadaşlar',
   },
   games: {
-    description: 'Arkadaşlarınız ve topluluklarınızla oynayabileceğiniz rahat çok oyunculu oyunlar.',
+    description: 'Arkadaşların ve topluluklarınla oynayabileceğin rahat çok oyunculu oyunlar.',
     name: 'Oyunlar',
   },
   bugs: {
@@ -52,7 +52,7 @@ export default {
     name: 'Sosyal akış',
   },
   venues: {
-    description: 'Avatarınızla girdiğiniz ortak sanal mekânlar (nikah dairesi, mahkeme salonu, konser arenası, sinema, kulüp, kafe...).',
+    description: 'Avatarınla girdiğin ortak sanal mekânlar (nikah dairesi, mahkeme salonu, konser arenası, sinema, kulüp, kafe...).',
     name: 'Sanal mekânlar',
   },
   video: {
@@ -64,7 +64,7 @@ export default {
     name: 'Sesli sohbet',
   },
   world: {
-    description: 'Gerçek zamanlı 3D mekânlar: başkalarıyla dolaşın, sohbet edin, tepki verin, etkinliklere katılın.',
+    description: 'Gerçek zamanlı 3D mekânlar: başkalarıyla dolaş, sohbet et, tepki ver, etkinliklere katıl.',
     name: 'Sanal dünya',
   },
   places: {
