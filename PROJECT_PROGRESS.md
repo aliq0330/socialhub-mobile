@@ -2961,6 +2961,13 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Yapılmadı:** kombinler (sonraki adım). "Yeni" işareti üç gün ya da takılana kadar durur, görüldü bilgisi tutulmaz.
 - **Görülen:** ana sayfadaki küçük oyun kartlarında uzun adlar iPhone SE boyunda tarayıcıda "…" ile kesiliyor; yazı telefonda kendini küçültür, telefonda bakılmadı.
 
+## 10jj. 101 Okey: kural karşılaştırması ve elden bitme (2027-01-02, dal `claude/elegant-cori-u1xiyf`, sahibin sözü: "Elden bitme yalniz kimse acmamissa -202 verir eger biri açtıktan sonraysa -101 … işlek yapıp bitince elden bitme olmaz … Bunu bi konuşalım önce")
+**Durum: kod değişmedi, sahibin kararı bekleniyor.** 41 kural Catpa / internet / Zynga 101 Okey Plus yan yana, PDF olarak sahibine verildi (repoda yok).
+- **Bulgu 1 (motor çalıştırılarak):** `applyAction` içinde `elden` yalnız "aynı turda açıp bitirdi" diye bakıyor; rakip açmış ya da işleme yapılmışken de x2 (-202 / 404) yazıyor. Zynga ve pagat: elden bitme ancak kimse açmamışken, tek seferde. okey101cetele ve 101buddy rakip açmışken de sayıyor.
+- **Bulgu 2 (koddan, çalıştırılarak denenmedi):** `TableView.tsx` içinde `hintUseTaken` yazısı takılı kalıyor: taş 4,2 saniye dolmadan kullanılınca etkinin temizliği kapanma sayacını siliyor, yazıyı silmiyor. Ceza yazılarının etkisinde (`state.eventSeq`) aynı hata var.
+- **Sahibe sorulanlar:** elden sayılmayan bitişte rakipler (öneri: normal, 202 / kalan x1); eşlide eş açmışsa elden olur mu (öneri: hayır); bitenin eşi aynı eksi mi 0 mı (öneri: Zynga gibi 0; bugünkü kural 2026-12-31 kararı).
+- **Doğrulanması gerekiyor:** Zynga destek sayfaları doğrudan açılmadı (403), metinleri arama sonuçlarından alındı; oyunun güncel sürümü denenmedi.
+
 ## 11. Son güncelleme
 - **Tarih:** 2027-01-01 (yüz doksan birinci kayıt)
 - **Görev:** Çantam, oyun eşyalarının çantası (bölüm 10jh, 10ji).
