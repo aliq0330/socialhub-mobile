@@ -3075,6 +3075,12 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Denenmedi:** telefon (hız, ısınma, bellek); Auto seviyesinde bütün oyunlara tek tek gözle bakma.
 - **Kalan fikirler:** `crew/stage.ts` (grup sayfası) hâlâ çok parçalı karakter kullanıyor; Hangisi Sahte? koridorları sade.
 
+## 10jw. Motor denemesi: aynı sahne üç yolla (2027-01-02, dal `claude/hopeful-einstein-p71grg`, sahibin sözü: "Şimdiki oyunlarımızdan biri, WebView içinde … Küçük bir Godot sahnesi … Ancak aynı olsun godotdaki de webview de")
+- **Yapılan:** Dev Top'un sokağı, topu ve maçtan alınmış sekiz giyinik karakter üç yolla çiziliyor: bugünkü yol (expo-gl), WebView içinde Three.js, WebView içinde Godot 4.5.1. Aynı dosyalar, aynı hareket kuralları, aynı renk hesabı, aynı piksel sayısı. Yönetim paneli → Motor denemesi (yalnız yönetici); "Ölç" 8, 16 ve 32 kişiyle ölçer, sonuçlar listede yan yana durur. Oyunlara dokunulmadı, veritabanı değişmedi.
+- **Sınanan (bu makinede):** birim testleri, tip denetimi, çeviri denetimi (11 dil), iki web sayfasının açılıp ölçmesi, uygulama içi yolun gerçek uygulamada açılıp ölçmesi (`tools/live/engines.mjs`, 5/5), Arapça görünüm.
+- **Doğrulanmayan:** hiçbir yol telefonda çalışmadı; WebView sayfaları uygulamanın içinde hiç açılmadı (tarayıcıda WebView yok), yalnız tarayıcıda ayrı sayfa olarak. Bu makinenin ekran kartı yok, FPS sayıları telefon için bir şey söylemez. Etiket: `UI_ONLY`.
+- **Açık iş:** birleşmeden sonra sahibin telefonda üç yolu da ölçmesi; karara göre kaybeden yolların depodan çıkarılması (sayfalar 29 MB). Belge: `docs/ENGINE-TRIAL.md`.
+
 ## 11. Son güncelleme
 - **Tarih:** 2027-01-02 (yüz doksan yedinci kayıt)
 - **Görev:** Arena oyunlarının akıcılığı ve görünümü, karakter altı halkaların kaldırılması (bölüm 10jv).

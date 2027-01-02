@@ -119,6 +119,8 @@ function RootStack() {
           <Stack.Screen name="admin/match" options={{ title: t('moderation.titles.adminMatch') }} />
           <Stack.Screen name="admin/usage" options={{ title: t('moderation.titles.adminUsage') }} />
           <Stack.Screen name="admin/performance" options={{ title: t('moderation.titles.adminPerf') }} />
+          <Stack.Screen name="admin/engines" options={{ title: t('moderation.titles.adminEngines') }} />
+          <Stack.Screen name="admin/engine/[way]" options={{ headerShown: false }} />
           <Stack.Screen name="admin/bugs" options={{ title: t('bugs.staff.title') }} />
           <Stack.Screen name="admin/bug/[id]" options={{ title: t('bugs.staff.one') }} />
           <Stack.Screen name="admin/demo" options={{ title: t('moderation.titles.adminDemo') }} />
