@@ -50,6 +50,7 @@ function Dashboard({ role }: { role: StaffRole }) {
         {acts ? <ListRow icon="timer-outline" title={t('moderation.titles.adminMatch')} subtitle={t('moderation.admin.match.hint')} onPress={() => router.push(ROUTES.adminMatch)} /> : null}
         {role === 'admin' ? <ListRow icon="server-outline" title={t('moderation.titles.adminUsage')} subtitle={t('moderation.admin.usage.hint')} onPress={() => router.push(ROUTES.adminUsage)} /> : null}
         {role === 'admin' ? <ListRow icon="speedometer-outline" title={t('moderation.admin.nav.perf')} subtitle={t('moderation.admin.perf.hint')} onPress={() => router.push(ROUTES.adminPerf)} /> : null}
+        {role === 'admin' ? <ListRow icon="speedometer-outline" title={t('moderation.titles.adminEngines')} subtitle={t('moderation.admin.engines.hint')} onPress={() => router.push(ROUTES.adminEngines)} /> : null}
         {role === 'admin' ? <ListRow icon="flask-outline" title={t('moderation.admin.nav.demo')} subtitle={t('moderation.admin.demo.hint')} onPress={() => router.push(ROUTES.adminDemo)} /> : null}
       </ListGroup>
 

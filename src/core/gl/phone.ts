@@ -50,6 +50,15 @@ export const chipWord = (name: string): string =>
 /** One class down (weak stays weak). */
 export const classBelow = (c: PhoneClass): PhoneClass => (c === 'strong' ? 'middle' : 'weak');
 
+/**
+ * The class a phone is taken for: what a game found out, but never more than one class under what its chip promises. Two slow matches on a hot phone made an
+ * iPhone 14 Pro a "weak" phone for two weeks, and every 3D view soft and slow (2027-01-02).
+ */
+export function foundClass(promised: PhoneClass, found: PhoneClass): PhoneClass {
+  const least = PHONE_CLASSES.indexOf(classBelow(promised));
+  return PHONE_CLASSES[Math.min(PHONE_CLASSES.indexOf(promised), Math.max(least, PHONE_CLASSES.indexOf(found)))]!;
+}
+
 /** Real pixels a 3D picture may have on such a phone when it has to stay fluent. A phone screen of today has about 2.5 to 3.5 million. */
 export const PIXEL_BUDGET: Readonly<Record<PhoneClass, number>> = { weak: 480_000, middle: 1_050_000, strong: 2_300_000 };
 

@@ -3075,13 +3075,28 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Denenmedi:** telefon (hız, ısınma, bellek); Auto seviyesinde bütün oyunlara tek tek gözle bakma.
 - **Kalan fikirler:** `crew/stage.ts` (grup sayfası) hâlâ çok parçalı karakter kullanıyor; Hangisi Sahte? koridorları sade.
 
-## 10jw. Arena oyunları için geliştirme planı (2027-01-02, dal `claude/epic-gates-7306j5`, sahibin sözü: "detaylı bir geliştirme ui ux tasarım plano cikar … oyunlar 9.5 seviyedi üzerine kesinlikle çıkmalı")
+## 10jw. Mekânlar: kamera uzaklığı ve akıcılık (2027-01-02, dal `claude/relaxed-bell-9vyue6`, sahibin sözü: "Mekanlar cok yakın duruyor karektere ve çok kötü bir his var hiç akıcı değil kasma donma hat safada")
+**Durum: REVIEW** — `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED`; **`DEVICE_TESTED` değil**.
+- **Telefonun kendi ölçümleri (canlı veritabanı, yalnız okundu):** iPhone 14 Pro'da elle "Yüksek" 58-59 kare; "Otomatik" 28-29 kare ve dakikada 10 takılma.
+- **Bulunan nedenler:** yavaş geçen maçlar telefonu iki sınıf birden düşürüp iki hafta "zayıf" saydırmış; "Yüksek" dışındaki her seviye 30 kareye kilitliydi; düşük seviyede çalışanlar uzaklaşınca silinip yeniden kuruluyordu (takılmanın nedeni olması olası, kanıtlı değil); isimler saniyede en çok 8 kez yer değiştiriyordu; kafe kapısında kamera 2,2 m, sinemada 2,6 m'ye sıkışıyordu.
+- **Yapılan:** sınıf en çok bir kademe iner (`foundClass`, bütün 3D görünümler); odalar 60 kare ister, yetişmezse önce nokta azaltır sonra düzgün 30'a iner; Otomatik telefonun sınıfından başlar; modeller saklanır, yenilerin resimleri tek tek gönderilir; isimler her karede karakterle gider (`Pins.tsx`); kamera yumuşak izler, daha geriden başlar, duvarda biraz yükselip açısını genişletir.
+- **Son denemede bulunup düzeltilen:** çözünürlük değişirken görüntü bir an ekranın yalnız bir köşesini kaplıyordu; artık yüzey yeni boyutuna gelene kadar son kare durur (en çok 250 ms). Seviye düşünce nokta sayısı yeniden artıyordu; artık artmaz (`easeAfter`).
+- **Doğrulama:** `tsc` temiz; `npm test` 4173/4173; çeviri taraması geçti; ESLint 0 hata. Demo kipinde web derlemesi: kafe (dikey, yatay), sinema, kulüp, oyun salonu, nikâh salonu açıldı (sinema, kulüp, oyun salonu ve yatay kafe son düzeltmeden önce); kafede yürüme, kamera çevirme, oturma denendi.
+- **Denenmedi:** telefon (hız, ısınma, bellek); gerçek kullanıcılı oda; `tools/live` denemeleri. 60 kare telefonu 30 kareden çok ısıtır.
+
+## 10jx. Motor denemesi: aynı sahne üç yolla (2027-01-02, dal `claude/hopeful-einstein-p71grg`, sahibin sözü: "Şimdiki oyunlarımızdan biri, WebView içinde … Küçük bir Godot sahnesi … Ancak aynı olsun godotdaki de webview de")
+- **Yapılan:** Dev Top'un sokağı, topu ve maçtan alınmış sekiz giyinik karakter üç yolla çiziliyor: bugünkü yol (expo-gl), WebView içinde Three.js, WebView içinde Godot 4.5.1. Aynı dosyalar, aynı hareket kuralları, aynı renk hesabı, aynı piksel sayısı. Yönetim paneli → Motor denemesi (yalnız yönetici); "Ölç" 8, 16 ve 32 kişiyle ölçer, sonuçlar listede yan yana durur. Oyunlara dokunulmadı, veritabanı değişmedi.
+- **Sınanan (bu makinede):** birim testleri, tip denetimi, çeviri denetimi (11 dil), iki web sayfasının açılıp ölçmesi, uygulama içi yolun gerçek uygulamada açılıp ölçmesi (`tools/live/engines.mjs`, 5/5), Arapça görünüm.
+- **Doğrulanmayan:** hiçbir yol telefonda çalışmadı; WebView sayfaları uygulamanın içinde hiç açılmadı (tarayıcıda WebView yok), yalnız tarayıcıda ayrı sayfa olarak. Bu makinenin ekran kartı yok, FPS sayıları telefon için bir şey söylemez. Etiket: `UI_ONLY`.
+- **Açık iş:** birleşmeden sonra sahibin telefonda üç yolu da ölçmesi; karara göre kaybeden yolların depodan çıkarılması (sayfalar 29 MB). Belge: `docs/ENGINE-TRIAL.md`.
+
+## 10jy. Arena oyunları için geliştirme planı (2027-01-02, dal `claude/epic-gates-7306j5`, sahibin sözü: "detaylı bir geliştirme ui ux tasarım plano cikar … oyunlar 9.5 seviyedi üzerine kesinlikle çıkmalı")
 - **Durum:** yalnız plan, uygulama kodu değişmedi; sahibin onayı bekleniyor. Bütünü: `docs/ARENA-PLAN.md`, sayfası https://claude.ai/artifact/Jymz4MZJ3H97bDSUYKMmux (özel).
 - **İçerik:** on oyuna 25 yeni harita, dört haritanın yenilenmesi, yetenekler ve roller, ortak ekran akışı, mağaza, ağırlık sınırları, sekiz adım.
 - **Dev Top (kamera ayarından hesap):** karakter yatayda ekranın yaklaşık %26'sı, dikeyde %17'si; topun yanında daha da küçük. Hedef %33 ve %24.
 - **Karar bekleyen:** Ejderha Geçidi'nin yeni adı, haritalar ve yetenekler ücretsiz mi, Kafa Topu oyuncusunun yüzü.
 
-## 10jx. Efsane Geçitler: dört geçit; Dev Top ve Balon Savaşı kamerası (2027-01-02, dal `claude/epic-gates-7306j5`, sahibin sözü: "Tamam yap ve bitirince merge et AAA seviyesinde bir iş yapmanı istiyorum")
+## 10jz. Efsane Geçitler: dört geçit; Dev Top ve Balon Savaşı kamerası (2027-01-02, dal `claude/epic-gates-7306j5`, sahibin sözü: "Tamam yap ve bitirince merge et AAA seviyesinde bir iş yapmanı istiyorum")
 - **Kapsam:** `docs/ARENA-PLAN.md` adım 1 ve 2. Oyunun görünen adı Efsane Geçitler (kimliği `dragon`), Ejderha Geçidi ilk haritasının adı. Haritalar herkese ücretsiz; mağaza yalnız görünüm satar.
 - **Yeni:** Kraken Koyu (altın taşıma), Saat Kulesi (çan), Yılan Tapınağı (iki takım, güneş taşı); üç yeni bekçi; yeni lav; hikâye kartı; 12 mağaza görünümü fotoğraflarıyla; oda sayfasında ve ayarlarda harita resimleri; haritaya göre skor tabelası; 11 dilde metin.
 - **Kamera:** Dev Top ve Balon Savaşı'nda karakter daha büyük; takımlar uzakta renkli kenar ışığıyla ayrılıyor.
@@ -3090,16 +3105,22 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Yapılmadı:** hızlı eşleşmede harita oylaması (sürpriz geliyor), yükleme ekranında harita resmi, planın 3-8. adımları. **Telefonda denenmedi.**
 
 ## 11. Son güncelleme
-- **Tarih:** 2027-01-02 (yüz doksan dokuzuncu kayıt)
-- **Görev:** Efsane Geçitler, dört geçit; iki oyunda yakın kamera (bölüm 10jx).
+- **Tarih:** 2027-01-02 (iki yüzüncü kayıt)
+- **Görev:** Efsane Geçitler, dört geçit; iki oyunda yakın kamera (bölüm 10jz).
 - **Önemli dosyalar:** `src/features/games/games/dragon/`, `tools/games/dragon/worlds/`, `src/features/games/mapPictures.ts`, `docs/DRAGON.md`
 - **Son durum:** sahibi birleştirmeyi görevle birlikte onayladı; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (yüz doksan sekizinci kayıt)
-- **Görev:** Arena oyunları için geliştirme planı (bölüm 10jw).
+- **Görev:** Arena oyunları için geliştirme planı (bölüm 10jy).
 - **Önemli dosyalar:** `docs/ARENA-PLAN.md`
 - **Son durum:** plan hazır, sahibin onayı bekleniyor; kod değişmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2027-01-02 (yüz doksan sekizinci kayıt)
+- **Görev:** Mekânlarda kamera uzaklığı ve akıcılık (bölüm 10jw).
+- **Önemli dosyalar:** `src/features/world/rendering/three/{ThreeWorldView,Pins}.tsx`, `quality.ts`, `src/shared/venue/camera.ts`, `src/core/gl/{phone,phoneMemory}.ts`, `docs/MOBILE-3D-PERFORMANCE.md`
+- **Son durum:** PR açık, birleştirilmedi; sahibin onayı bekleniyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (yüz doksan yedinci kayıt)

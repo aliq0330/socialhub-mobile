@@ -1,0 +1,25 @@
+; The Godot half of the engine trial (docs/ENGINE-TRIAL.md). Built by tools/engines/build.mjs.
+config_version=5
+
+[application]
+
+config/name="Catpa engine trial"
+run/main_scene="res://main.tscn"
+config/features=PackedStringArray("4.5", "GL Compatibility")
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.03, 0.02, 0.07, 1)
+
+[display]
+
+window/size/viewport_width=844
+window/size/viewport_height=390
+window/stretch/mode="disabled"
+window/dpi/allow_hidpi=true
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=false
+anti_aliasing/quality/msaa_3d=0
+driver/depth_prepass/enable=false

@@ -139,6 +139,8 @@ export const ROUTES = {
   adminEconomy: '/admin/economy',
   adminStaff: '/admin/staff',
   adminPerf: '/admin/performance',
+  adminEngines: '/admin/engines',
+  adminEngine: (way: string) => `/admin/engine/${way}` as const,
   adminUsage: '/admin/usage',
   adminMatch: '/admin/match',
   adminFeatures: '/admin/features',

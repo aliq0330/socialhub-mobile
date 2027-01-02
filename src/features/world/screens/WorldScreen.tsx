@@ -48,7 +48,7 @@ import { countdown, phaseOf, roomTitle } from '../engine/roomClock';
 import { placeFor } from '../place';
 import { getActiveWorldRenderer } from '../rendering';
 import type { QualityLevel } from '../rendering/three/quality';
-import { pinchZoom, tiltPitch, turnYaw } from '@/shared/venue/camera';
+import { pinchZoom, ROOM_ZOOM, tiltPitch, turnYaw } from '@/shared/venue/camera';
 import { stageFor, type StageView } from '../stage';
 import { useWorldSessionStore } from '../store/worldSessionStore';
 import { useT, translate } from '@/core/i18n';
@@ -164,7 +164,8 @@ function WorldView({ roomId, stage, onExit }: { roomId: string; stage?: StageVie
   const venueName = stage?.subtitle ?? typeName;
 
   /** Read by the 3D view for every picture and changed in place: turning the camera must not work out the whole screen again. */
-  const [camera] = useState(() => ({ yaw: 0, pitch: 0, zoom: 1 }));
+  const startZoom = stage ? 1 : ROOM_ZOOM;
+  const [camera] = useState(() => ({ yaw: 0, pitch: 0, zoom: startZoom }));
   const [cameraHint, setCameraHint] = useState(true);
   const [showPerf, setShowPerf] = useState(false);
   const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'settings' | 'games' | 'time' | 'graphics' | 'leave'>('none');
@@ -237,9 +238,9 @@ function WorldView({ roomId, stage, onExit }: { roomId: string; stage?: StageVie
   }, [inRoom, setYaw]);
   const resetCamera = useCallback(() => {
     camera.pitch = 0;
-    camera.zoom = 1;
+    camera.zoom = startZoom;
     setYaw(facing.current);
-  }, [camera, setYaw]);
+  }, [camera, setYaw, startZoom]);
 
   const chat = useRoomChat(active?.room.id ?? null, sheet === 'chat' || !!active);
   const [chatMuted, setChatMuted] = useState(false);

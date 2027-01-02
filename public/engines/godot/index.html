@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Catpa: Godot</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#080512}canvas{display:block;outline:0;touch-action:none}</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<script src="page.js"></script>
+<script src="index.js"></script>
+<script>
+const config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7567288,"index.wasm":38034280},"focusCanvas":false,"gdextensionLibs":[],"godotPoolSize":4};
+config.args = (config.args || []).concat(['--audio-driver', 'Dummy']); // nothing is heard here
+// The engine lies here packed (a quarter of its size); iOS can unpack it since 16.4.
+const own = window.fetch;
+window.fetch = async (at, more) => {
+  const url = String(at && at.url || at);
+  if (!url.endsWith('.wasm')) return own(at, more);
+  const r = await own(url + '.gz', more);
+  if (!r.ok) return r;
+  return new Response(r.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'content-type': 'application/wasm' } });
+};
+new Engine(config).startGame().catch((e) => window.bench.failed(e));
+</script>
+</body>
+</html>
+

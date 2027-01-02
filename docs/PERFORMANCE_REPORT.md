@@ -31,7 +31,7 @@ job `export`), so growth is visible in review.
 - Cache times are unchanged (`staleTime` 60 s, `gcTime` 5 min): there is no measurement that justifies different values.
 
 ### 3D quality profiles (`src/features/world/rendering/three/quality.ts`)
-The renderer's real knobs are now a profile:
+The renderer's real knobs are now a profile (**since 2027-01-02 no level has a frame cap and automatic starts by the phone's class: `docs/MOBILE-3D-PERFORMANCE.md`**; the table is history):
 
 | Profile | Frame cap | Full-detail avatars | Full-detail range | Seat targets |
 | --- | --- | --- | --- | --- |
