@@ -42,6 +42,8 @@ try {
     ok(await db.client(people[0], 'game_start', { room }));
     const errors = [];
     const page = await app.phone(people[0], `/games/room/${room}`, { before: async (p) => { p.on('pageerror', (e) => errors.push(String(e).slice(0, 300))); p.on('console', (m) => { if (m.type() === 'error' && /TypeError|undefined|null/.test(m.text())) errors.push(m.text().slice(0, 300)); }); await p.addInitScript((g) => localStorage.setItem(`games.${g}.options.v1`, JSON.stringify({ quality: 'verylow', hints: false })), game); } });
+    // the owner's start asks everybody how to begin first: the match is there when the vote is over
+    await until(async () => (await db.admin(`select count(*) from public.game_sessions where room_id = '${room}' and status = 'in_progress';`)) === '1', 40_000);
     const others = people.slice(1).map((u) => line(u, room, game));
     await until(() => page.locator('canvas').first().isVisible(), 40_000);
     // the phone joins when its scene is drawn, and the match begins when everybody is there: a slow machine needs its time
