@@ -19,8 +19,8 @@ import { camOf, fieldOf, seenLayout, table3 } from '../client/view3d.ts';
 import type { TableHand, TableState } from '../client/table.ts';
 import { addPlans, allPlans, groupsOfRack, islekTiles, nearestEmpty, openableGroups, planAutoAdd, readyGroups, slotSpot, throwCosts } from '../client/rackModel.ts';
 import { boardOf, dropTarget, type Drop } from '../client/board.ts';
-import { tableLayout } from '../client/tableLayout.ts';
-import type { Rect, Rel, TableLayout } from '../client/tableLayout.ts';
+import { menuAt, tableLayout } from '../client/tableLayout.ts';
+import type { MenuAt, Rect, Rel, TableLayout } from '../client/tableLayout.ts';
 import type { TileId } from '../engine/tiles.ts';
 import { leftoverPoints } from '../engine/tiles.ts';
 import type { Seat } from '../engine/types.ts';
@@ -46,12 +46,14 @@ interface Props {
   hand: TableHand;
   state: TableState;
   /** The menu opens under its button. */
-  onMenu: (at: { right: number; top: number }) => void;
+  onMenu: (at: MenuAt) => void;
   onChat: () => void;
   onAssist: () => void;
   onSeat: (seat: Seat) => void;
-  /** The trail of the finger, the flames and the flying tiles are wanted (settings, quality, reduced motion). */
+  /** The trail of the finger and the flying tiles are wanted (settings, quality, reduced motion). */
   effects: boolean;
+  /** The flames over finished groups: never for who chose the 3D table, also not after it became flat because the memory ran short. */
+  flames: boolean;
   /** The 3D table is chosen: the settings of its picture. */
   deep: GameOptions | null;
   motion: boolean;
@@ -81,7 +83,7 @@ interface Confirm { title: string; body: string; go: string; run: () => void }
  * turn changes only light and colour change. In 101 the name bars make room on my turn for the clock, the four buttons and a larger cloth;
  * the rack, the piles and the thrown tiles stay where they are.
  */
-export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSeat, effects, deep, motion, unread }: Props) {
+export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSeat, effects, flames, deep, motion, unread }: Props) {
   const t = useT();
   const styles = useThemed(createStyles);
   const a = useOkeyTheme();
@@ -401,7 +403,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
         );
       })}
 
-      <Round rect={L.menu} icon="menu" label={t('okey.table.menu')} onPress={() => onMenu({ right: width - L.menu.x - L.menu.w, top: L.menu.y + L.menu.h + 6 })} />
+      <Round rect={L.menu} icon="menu" label={t('okey.table.menu')} onPress={() => onMenu(menuAt(L.menu, width))} />
       {L.chips ? !steady ? null : ruleTexts.map((x, i) => <RuleChip key={x.key} rect={(L.chips as Rect[])[i] as Rect} text={x.text} on={x.key === 'assist' && assisted} onPress={() => setScoreOpen(true)} />) : (
         <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.scores')} onPress={() => setScoreOpen(true)} hitSlop={8} style={[abs(L.hand), styles.chip, styles.chipWide]}>
           <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.chipText}>
@@ -463,7 +465,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
         <RackView rack={rack} okey={view.okey} metrics={L.metrics} selected={selected} islek={islek} moving={effects} onSelect={setSelected} onRack={session.setRack} over={overTable} onCarry={onCarry} />
       </View>
       {ready.map((g) => <ReadyLine key={g.slot} {...readyEnds(L, g.slot, g.len)} />)}
-      {effects && ready.length > 0 ? <Flames tops={ready.map((g) => { const { from, to } = readyEnds(L, g.slot, g.len); return { x: from.x, y: from.y, w: to.x + to.w - from.x, tiles: g.len }; })} /> : null}
+      {flames && ready.length > 0 ? <Flames tops={ready.map((g) => { const { from, to } = readyEnds(L, g.slot, g.len); return { x: from.x, y: from.y, w: to.x + to.w - from.x, tiles: g.len }; })} /> : null}
       {mayAdd && L.grid && steady ? <MeldTargets melds={view.melds} grid={L.grid} aims={aims} any={canAdd} held={carried && assisted ? { tile: carried.tile, okey: view.okey, over: carried.over } : null} onAdd={onPlace} /> : null}
       {throwZone ? <ZonePill rect={throwZone} text={t('okey.table.zoneThrow')} tint={SIGN.drop} /> : null}
       {backZone ? <ZonePill rect={backZone} text={t('okey.action.putBack')} tint={SIGN.back} /> : null}
