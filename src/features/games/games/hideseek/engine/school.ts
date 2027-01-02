@@ -182,10 +182,19 @@ export function away(p: { x: number; z: number }, x: number, z: number, r: numbe
   p.z = z + (dz / d) * r;
   return true;
 }
+/** The solid boxes near every square metre: a step of the computer's players asks dozens of times whether one can stand somewhere. */
+const NEAR = 0.5;
+const COLS = Math.ceil(PLACE.w);
+const AROUND: readonly (readonly Box[])[] = Array.from({ length: COLS * Math.ceil(PLACE.h) }, (_, i) => {
+  const [x, z] = [i % COLS, Math.floor(i / COLS)];
+  return SOLID.filter((b) => b.x0 < x + 1 + NEAR && b.x1 > x - NEAR && b.z0 < z + 1 + NEAR && b.z1 > z - NEAR);
+});
 /** Could a body stand here (furniture and walls only)? */
 export function free(x: number, z: number, r: number): boolean {
   if (x < r + EDGE || z < r + EDGE || x > PLACE.w - r - EDGE || z > PLACE.h - r - EDGE) return false;
-  for (const b of SOLID) {
+  const list = r < NEAR ? AROUND[Math.floor(z) * COLS + Math.floor(x)]! : SOLID;
+  for (let i = 0; i < list.length; i += 1) {
+    const b = list[i]!;
     const dx = x < b.x0 ? b.x0 - x : x > b.x1 ? x - b.x1 : 0;
     const dz = z < b.z0 ? b.z0 - z : z > b.z1 ? z - b.z1 : 0;
     if (dx * dx + dz * dz < r * r) return false;
@@ -193,17 +202,24 @@ export function free(x: number, z: number, r: number): boolean {
   return true;
 }
 
-/** Nothing between two places that stops the eye. Low furniture does not count: one looks over it. */
-export function clear(ax: number, az: number, bx: number, bz: number): boolean {
+/** Does this box lie between the two places? */
+function between(b: Box, ax: number, az: number, bx: number, bz: number): boolean {
+  // most boxes lie wholly beside the line: that is seen without a division
+  if ((ax < b.x0 && bx < b.x0) || (ax > b.x1 && bx > b.x1) || (az < b.z0 && bz < b.z0) || (az > b.z1 && bz > b.z1)) return false;
   const dx = bx - ax;
   const dz = bz - az;
-  for (const b of SCREENS) {
-    let t0 = 0;
-    let t1 = 1;
-    if (Math.abs(dx) < 1e-9) { if (ax < b.x0 || ax > b.x1) continue; } else { const p = (b.x0 - ax) / dx; const q = (b.x1 - ax) / dx; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }
-    if (Math.abs(dz) < 1e-9) { if (az < b.z0 || az > b.z1) continue; } else { const p = (b.z0 - az) / dz; const q = (b.z1 - az) / dz; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }
-    if (t0 < t1) return false;
-  }
+  let t0 = 0;
+  let t1 = 1;
+  if (Math.abs(dx) < 1e-9) { if (ax < b.x0 || ax > b.x1) return false; } else { const p = (b.x0 - ax) / dx; const q = (b.x1 - ax) / dx; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }
+  if (Math.abs(dz) < 1e-9) { if (az < b.z0 || az > b.z1) return false; } else { const p = (b.z0 - az) / dz; const q = (b.z1 - az) / dz; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }
+  return t0 < t1;
+}
+/** What stopped the eye last stops it mostly again: asked first. It changes how long the answer takes, never the answer. */
+let stopped = 0;
+/** Nothing between two places that stops the eye. Low furniture does not count: one looks over it. */
+export function clear(ax: number, az: number, bx: number, bz: number): boolean {
+  if (between(SCREENS[stopped]!, ax, az, bx, bz)) return false;
+  for (let i = 0; i < SCREENS.length; i += 1) if (between(SCREENS[i]!, ax, az, bx, bz)) { stopped = i; return false; }
   return true;
 }
 

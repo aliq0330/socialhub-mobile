@@ -325,6 +325,19 @@ describe('ways worked out beforehand', () => {
       assert.deepEqual(ready.to(x, z, g.x, g.z), late.to(x, z, g.x, g.z));
     }
   });
+  it('are the same when they are worked out only as far as somebody asked', () => {
+    const whole = createWays(plan);
+    for (const _ of whole.warm(goals)) { /* every place */ }
+    // near ones first, then farther ones from the same goal, then over again when many others were asked for in between
+    const bit = createWays(plan);
+    const places: [number, number][] = [];
+    for (let x = 0.7; x < 11.5; x += 0.5) for (let z = 0.7; z < 8.5; z += 0.5) places.push([x, z]);
+    for (const g of goals) for (const [x, z] of [...places].sort((a, b) => Math.hypot(a[0] - g.x, a[1] - g.z) - Math.hypot(b[0] - g.x, b[1] - g.z))) {
+      assert.deepEqual(bit.to(x, z, g.x, g.z), whole.to(x, z, g.x, g.z));
+      assert.equal(bit.length(x, z, g.x, g.z), whole.length(x, z, g.x, g.z));
+      assert.equal(bit.length(g.x, g.z, x, z), whole.length(x, z, g.x, g.z), 'as far there as back');
+    }
+  });
   it('may be asked for a way before they are done', () => {
     const [half, late] = [createWays(plan), createWays(plan)];
     const work = half.warm(goals);

@@ -11,8 +11,10 @@ export interface Ways {
 }
 
 const FAR = 65535;
-/** Distance fields are kept: goals come back again and again. */
+/** Distance fields are kept: goals come back again and again. What nobody asked for the longest goes first. */
 const KEPT = 240;
+/** How far every place is from a goal. It is worked out only as far as somebody asked (`left` = what is still to do): whoever runs after somebody two steps away needs no map of the whole school. */
+interface Field { d: Uint16Array; left: number[][] | null; c: number }
 
 export function createWays(plan: { w: number; h: number; cell: number; standable(x: number, z: number): boolean; /** Only what can be reached from here counts: pockets behind furniture are left out. */ from?: readonly [number, number] }): Ways {
   const { cell, standable } = plan;
@@ -29,10 +31,10 @@ export function createWays(plan: { w: number; h: number; cell: number; standable
     if (open) return open;
     while (rows < H) row();
     open = drawn;
-    if (plan.from) { const start = cellOf(plan.from[0], plan.from[1]); const reached = field(start); fields.delete(start); for (let i = 0; i < open.length; i += 1) if (reached[i] === FAR) open[i] = 0; }
+    if (plan.from) { const start = cellOf(plan.from[0], plan.from[1]); const reached = field(start, -1); fields.delete(start); for (let i = 0; i < open.length; i += 1) if (reached[i] === FAR) open[i] = 0; }
     return open;
   };
-  const fields = new Map<number, Uint16Array>();
+  const fields = new Map<number, Field>();
   const cellOf = (x: number, z: number): number => {
     const f = floor();
     const [cx, cz] = [Math.floor(x / cell), Math.floor(z / cell)];
@@ -46,50 +48,73 @@ export function createWays(plan: { w: number; h: number; cell: number; standable
     }
     return best;
   };
-  const field = (goal: number): Uint16Array => {
-    let d = fields.get(goal);
-    if (d) return d;
-    const f = floor();
-    d = new Uint16Array(W * H).fill(FAR);
-    d[goal] = 0;
-    // cost 5 straight, 7 aslant: buckets instead of a sorted queue
-    const buckets: number[][] = [[goal]];
-    for (let c = 0; c < buckets.length; c += 1) for (const i of buckets[c] ?? []) {
-      if (d[i] !== c) continue;
-      const x = i % W;
-      const z = (i - x) / W;
-      for (let dz = -1; dz <= 1; dz += 1) for (let dx = -1; dx <= 1; dx += 1) {
-        const [nx, nz] = [x + dx, z + dz];
-        if ((dx === 0 && dz === 0) || nx < 0 || nz < 0 || nx >= W || nz >= H || !f[at(nx, nz)]) continue;
-        if (dx !== 0 && dz !== 0 && (!f[at(nx, z)] || !f[at(x, nz)])) continue;
-        const n = c + (dx !== 0 && dz !== 0 ? 7 : 5);
-        if (n < d[at(nx, nz)]!) { d[at(nx, nz)] = n; (buckets[n] ??= []).push(at(nx, nz)); }
-      }
+  /** The distances from a goal, right for `upTo` and everything nearer (-1 = for every place). */
+  const field = (goal: number, upTo: number): Uint16Array => {
+    let q = fields.get(goal);
+    if (q) { fields.delete(goal); } else {
+      q = { d: new Uint16Array(W * H).fill(FAR), left: [[goal]], c: 0 };
+      q.d[goal] = 0;
+      if (fields.size >= KEPT) fields.delete(fields.keys().next().value!);
     }
-    if (fields.size >= KEPT) fields.delete(fields.keys().next().value!);
-    fields.set(goal, d);
-    return d;
+    fields.set(goal, q);
+    if (q.left) spread(q, upTo);
+    return q.d;
+  };
+  const spread = (q: Field, upTo: number): void => {
+    const f = floor();
+    const d = q.d;
+    const buckets = q.left!;
+    // cost 5 straight, 7 aslant: buckets instead of a sorted queue
+    for (; q.c < buckets.length; q.c += 1) {
+      const c = q.c;
+      if (upTo >= 0 && d[upTo]! <= c) return;
+      const list = buckets[c];
+      if (!list) continue;
+      for (let k = 0; k < list.length; k += 1) {
+        const i = list[k]!;
+        if (d[i] !== c) continue;
+        const x = i % W;
+        const z = (i - x) / W;
+        for (let dz = -1; dz <= 1; dz += 1) {
+          const nz = z + dz;
+          if (nz < 0 || nz >= H) continue;
+          for (let dx = -1; dx <= 1; dx += 1) {
+            const nx = x + dx;
+            if (nx < 0 || nx >= W) continue;
+            const j = nz * W + nx;
+            const aslant = dx !== 0 && dz !== 0;
+            const n = c + (aslant ? 7 : 5);
+            if (n >= d[j]! || !f[j]) continue;
+            if (aslant && (!f[z * W + nx] || !f[nz * W + x])) continue;
+            d[j] = n;
+            (buckets[n] ??= []).push(j);
+          }
+        }
+      }
+      buckets[c] = [];
+    }
+    q.left = null;
   };
   return {
     length(ax, az, bx, bz) {
       const goal = cellOf(bx, bz);
       const from = cellOf(ax, az);
       if (goal < 0 || from < 0) return 1e6;
-      const d = field(goal)[from]!;
+      const d = field(goal, from)[from]!;
       return d === FAR ? 1e6 : (d / 5) * cell;
     },
     * warm(goals) {
       while (rows < H) { row(); yield; }
       floor();
       yield;
-      for (const g of goals.slice(0, KEPT)) { const i = cellOf(g.x, g.z); if (i >= 0 && !fields.has(i)) { field(i); yield; } }
+      for (const g of goals.slice(0, KEPT)) { const i = cellOf(g.x, g.z); if (i >= 0 && !fields.has(i)) { field(i, -1); yield; } }
     },
     near(x, z) { const i = cellOf(x, z); return i < 0 ? null : [middle(i % W), middle(Math.floor(i / W))]; },
     to(x, z, gx, gz) {
       const goal = cellOf(gx, gz);
       let i = cellOf(x, z);
       if (goal < 0 || i < 0) return null;
-      const d = field(goal);
+      const d = field(goal, i);
       if (i === goal || d[i] === FAR) return null;
       const f = floor();
       let seen = i;

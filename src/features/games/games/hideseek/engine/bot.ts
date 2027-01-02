@@ -17,7 +17,14 @@ const SKILL: Readonly<Record<BotLevel, { think: number; doubt: number; eye: numb
 };
 /** One grid for every half: wherever something may stand counts as taken. */
 const SPOT_R = SPOTS.map((p) => Math.max(...p.k.map((k) => THINGS[thing(k)]!.r)));
-export const ways = createWays({ w: PLACE.w, h: PLACE.h, cell: 0.4, from: [HIDE_FROM.x, HIDE_FROM.z], standable: (x, z) => free(x, z, BODY) && SPOTS.every((p, i) => length(p.x - x, p.z - z) > SPOT_R[i]! + BODY * 0.75) });
+/** The spots near every square metre: nobody asks the other side of the school. */
+const COLS = Math.ceil(PLACE.w);
+const SPOTS_BY = Array.from({ length: COLS * Math.ceil(PLACE.h) }, (_, i) => {
+  const [x, z] = [(i % COLS) + 0.5, Math.floor(i / COLS) + 0.5];
+  return SPOTS.flatMap((p, n) => { const wide = SPOT_R[n]! + BODY * 0.75; return Math.abs(p.x - x) <= 0.5 + wide && Math.abs(p.z - z) <= 0.5 + wide ? [{ x: p.x, z: p.z, wide }] : []; });
+});
+const standable = (x: number, z: number): boolean => free(x, z, BODY) && SPOTS_BY[Math.floor(z) * COLS + Math.floor(x)]!.every((p) => length(p.x - x, p.z - z) > p.wide);
+export const ways = createWays({ w: PLACE.w, h: PLACE.h, cell: 0.4, from: [HIDE_FROM.x, HIDE_FROM.z], standable });
 /** The ways to every place where something may stand (a step at a time, behind the loading screen). */
 export const warmBots = (): Generator<void> => ways.warm(SPOTS);
 
@@ -144,7 +151,8 @@ function seeker(s: State, seat: number, level: BotLevel, m: Memory, rand: () => 
   // the radar shows them for a moment: the nearest one is remembered
   if (p.look > 0) {
     let d0 = 1e9;
-    for (const q of s.men) if (q.side === 0 && !q.dead) { const d = ways.length(p.x, p.z, q.x, q.z); if (d < d0) { d0 = d; m.rx = q.x; m.rz = q.z; } }
+    // from them to me, which is as far: one field for all of them instead of one each
+    for (const q of s.men) if (q.side === 0 && !q.dead) { const d = ways.length(q.x, q.z, p.x, p.z); if (d < d0) { d0 = d; m.rx = q.x; m.rz = q.z; } }
     m.rt = s.k + 500;
     delete m.goal;
   }
