@@ -2971,7 +2971,19 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Sahibe sorulan, hepsine evet dediği:** elden sayılmayan bitişte rakipler (öneri: normal, 202 / kalan x1); eşlide eş açmışsa elden olur mu (öneri: hayır); bitenin eşi aynı eksi mi 0 mı (öneri: Zynga gibi 0; bugünkü kural 2026-12-31 kararı).
 - **Doğrulanması gerekiyor:** Zynga destek sayfaları doğrudan açılmadı (403), metinleri arama sonuçlarından alındı; oyunun güncel sürümü denenmedi.
 
+## 10jk. Oda kurmadan maça kadar: bugünkü ekranlar ve dört tasarım (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin isteği: "Oda kurma, kurulu oda, açık odalar, hızlı eslesmedeki görüntü … her aşama ekranını bana çıkart ve alternatif 4 tasarım ekranı göster")
+- **Durum:** yalnız çizim; uygulama kodu değişmedi. Sahibin bir tasarım seçmesi bekleniyor.
+- **Tuval:** https://claude.ai/artifact/Frm7PQNsCVoQn7zmYnK24f (özel): bugünkü 36 ekran (yerelde çalışan uygulamadan, çoğu Yakan Top, altısı Okey) ve dört tasarım, her biri altı ekran: **A Sahne** (boydan avatarlar), **B Bilet** (oda bir bilet), **C Masa** (herkes bir halkada), **D Maç kartı** (mavi kırmızı kadro). Tasarımlardaki oda ve sayılar örnek.
+- **Görülen:** oda kurma tek uzun ayar listesi; liste görünümü sekiz kişide ayarları ekranın altına itiyor; hızlı eşleşmede sekiz kişilik oyunda da tek "Rakip" çiziliyor; Başlat'tan sonra arka arkaya iki sade bekleme ekranı var.
+- **Bir kez görülen, nedeni aranmadı:** "Eşleşme bulundu"dan sonra oda açılmadan neredeyse boş bir ekran; Okey yerel kurulumda 12 saniyeden uzun "Maç hazırlanıyor"da kaldı (yerel kurulumdan olabilir).
+- **Bakılan:** taslaklar bilgisayarda Chromium'da görüldü; tuvalin kendisinde ve telefonda bakılmadı. Uygulama testleri çalıştırılmadı (kod değişmedi).
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02
+- **Görev:** Oda kurmadan maça kadar ekranlar ve dört tasarım, yalnız tuval (bölüm 10jk).
+- **Son durum:** sahibin seçimi bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-01 (yüz doksan birinci kayıt)
 - **Görev:** Çantam, oyun eşyalarının çantası (bölüm 10jh, 10ji).
 - **Önemli dosyalar:** `src/features/games/shop/{bag.ts,BagList,GameBag,WearShelf,MyLook,BagProfileScreen,StoreFront,ShopHubScreen}.tsx`, `supabase/migrations/20270330000000_bag.sql`, `tools/live/bag.mjs`, `docs/GAME-STORE.md`
