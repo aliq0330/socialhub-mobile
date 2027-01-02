@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { createGovernor } from '../../../../../core/gl/governor.ts';
+import { SHARES, createGovernor } from '../../../../../core/gl/governor.ts';
 import { FULL_DETAIL_COUNT, FULL_DETAIL_RANGE, chooseDetail } from '../../../../../shared/venue/camera.ts';
-import { QUALITY_PROFILES, SETTLE_WINDOWS, SLOW_WINDOWS, SMOOTH_WINDOWS, createAutoQuality, createPilot, profileFor, surfaceScale, surfaceSize } from '../quality.ts';
+import { QUALITY_PROFILES, SETTLE_WINDOWS, SLOW_WINDOWS, SMOOTH_WINDOWS, createAutoQuality, createPilot, easeAfter, profileFor, surfaceScale, surfaceSize } from '../quality.ts';
 
 describe('quality profiles', () => {
   it('MEDIUM: 8 avatars within 14 m, seats within 22 m, two pixels per point', () => {
@@ -187,5 +187,28 @@ describe('the level of a visit', () => {
     assert.equal(m.profile().level, 'medium');
     m.choose('auto');
     assert.equal(m.profile().level, 'verylow');
+  });
+});
+
+describe('going on at a lower level', () => {
+  it('never gives a late phone more pixels than were too many a moment ago, and keeps its pace', () => {
+    const order = ['verylow', 'low', 'medium', 'high'] as const;
+    for (const ratio of [2, 2.6, 3]) {
+      for (let i = 1; i < order.length; i++) {
+        for (const picture of [0, 1, 2, 3]) {
+          const [from, to] = [order[i]!, order[i - 1]!];
+          const ease = { picture, half: picture > 1, work: 1 };
+          const next = easeAfter(ease, from, to, 390, 844, ratio);
+          const pixels = (level: typeof from, step: number) => surfaceSize(QUALITY_PROFILES[level], 390, 844, ratio, true, SHARES[step]!).pixelW;
+          assert.ok(pixels(to, next.picture) <= pixels(from, picture) || next.picture === SHARES.length - 1, `${from} ${picture} -> ${to} ${next.picture}`);
+          assert.equal(next.half, ease.half);
+        }
+      }
+    }
+  });
+
+  it('gives sharpness back as far as it fits', () => {
+    assert.equal(easeAfter({ picture: 0, half: true, work: 1 }, 'medium', 'low', 390, 844, 3).picture, 0);
+    assert.equal(easeAfter({ picture: 3, half: true, work: 1 }, 'medium', 'low', 390, 844, 3).picture, 2);
   });
 });

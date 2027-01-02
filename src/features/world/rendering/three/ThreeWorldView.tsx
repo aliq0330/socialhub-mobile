@@ -35,7 +35,7 @@ import { pictureCost, screenQueueOf } from '@/core/gl/pictures';
 import { track } from '@/core/analytics';
 import { useSettingsStore } from '@/store/settingsStore';
 import { Pin, type PinSpots } from './Pins';
-import { createPilot, profileFor, surfaceSize, QUALITY_PROFILES, type QualityLevel } from './quality';
+import { createPilot, easeAfter, profileFor, surfaceSize, QUALITY_PROFILES, type QualityLevel } from './quality';
 import { sendPictures } from './sendPictures';
 
 const EMOTE_ICON: Record<string, string> = { wave: '👋', dance: '💃', clap: '👏', laugh: '😂', cry: '😢', celebrate: '🎉', handOnHip: '💁' };
@@ -47,6 +47,8 @@ const KEEP_MS = 90_000;
 /** So many unseen ones are kept; more of them, or a phone short of memory, and they go after `KEEP_SHORT_MS`. Who works here is always kept. */
 const KEEP_MOST = 4;
 const KEEP_SHORT_MS = 5000;
+/** The longest the last picture is held while the surface changes its size, ms. */
+const RESIZE_MS = 250;
 /** People farther off than this (metres) move with every second picture at the light levels; they are this long behind at most (seconds). */
 const FAR_MOVES = 6;
 const FAR_OWED = 0.045;
@@ -210,6 +212,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
   const labelsRef = useRef<Label[]>([]);
   /** The drawing surface as it is laid out now. */
   const surfaceRef = useRef<ReturnType<typeof surfaceSize> | null>(null);
+  /** The size (points) the phone has really given the surface: it comes a moment after the size asked for. */
+  const laidRef = useRef<{ w: number; h: number } | null>(null);
   const seatSpotsRef = useRef<SeatSpot[]>([]);
   /** The place on my floor under a point of the phone, in the world's own coordinates. */
   const groundRef = useRef<((x: number, y: number) => { x: number; z: number } | null) | null>(null);
@@ -795,6 +799,21 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         return waited;
       };
 
+      /**
+       * The surface is on its way to another size: a picture drawn now would cover only a part of the screen, so the last one stays (the phone stretches it).
+       * Never for long: a size that is not reported must not stop the room.
+       */
+      let waitsSince = 0;
+      const resizing = (now: number): boolean => {
+        const want = surfaceRef.current;
+        const laid = laidRef.current;
+        const there = !want || (Platform.OS === 'web' ? Math.abs(gl.drawingBufferWidth - want.pixelW) <= 2 && Math.abs(gl.drawingBufferHeight - want.pixelH) <= 2 : !laid || (Math.abs(laid.w - want.w) < 1 && Math.abs(laid.h - want.h) < 1));
+        if (there) waitsSince = 0;
+        else waitsSince ||= now;
+        return !there && now - waitsSince < RESIZE_MS;
+      };
+      let held = false;
+
       const loop = (now: number) => {
         if (!alive) return;
         raf = requestAnimationFrame(loop);
@@ -804,6 +823,10 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         }
         pilot.choose(qualityRef.current);
         const running = pilot.profile();
+        if (resizing(now)) {
+          held = true;
+          return;
+        }
         if (!pace.due(now)) return;
         const dt = lastDraw ? Math.min(0.1, (now - lastDraw) / 1000) : 1 / 60;
         if (lastDraw && inside) watch.frame(now - lastDraw);
@@ -822,7 +845,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               return;
             }
           }
-          const turned = shownShare !== shareOf(pace.ease);
+          const turned = held || shownShare !== shareOf(pace.ease);
+          held = false;
           const waited = draw(now, dt);
           const sums = performance.now() - drawStart - waited;
           pace.frame(now, sums, waited, inside && !began && !turned);
@@ -842,8 +866,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               const { ease } = pace;
               changed = pilot.sample({ ...snap, eased: ease.picture > 0 || ease.work > 0 || saving(), half: ease.half }); // the seconds behind the loading screen say nothing
             }
-            // a level down is easier to draw: the full picture is tried again, at the pace it has
-            if (changed) pace = paceFrom({ ...NO_EASE, half: pace.ease.half });
+            // a level down is easier to draw: some of the sharpness may come back, but never more pixels than were too many a moment ago
+            if (changed) pace = paceFrom(easeAfter(pace.ease, before, changed, propsRef.current.width, propsRef.current.height, PixelRatio.get()));
             if (changed) track('quality_change', { from: before, to: changed, auto: qualityRef.current === 'auto' });
             if (snap && propsRef.current.showPerf) {
               let full = 0;
@@ -908,7 +932,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
 
   return (
     <View style={{ width: props.width, height: props.height, overflow: 'hidden' }} accessibilityLabel={t('multiplayer.threeWorldViewBase.virtualWorld3DView')}>
-      <SceneView key={attempt} style={[styles.surface, { width: surfaceW, height: surfaceH, transform: [{ translateX: (props.width - surfaceW) / 2 }, { translateY: (props.height - surfaceH) / 2 }, { scaleX: props.width / surfaceW }, { scaleY: props.height / surfaceH }] }]} onContextCreate={onContextCreate} msaaSamples={0} />
+      <SceneView key={attempt} style={[styles.surface, { width: surfaceW, height: surfaceH, transform: [{ translateX: (props.width - surfaceW) / 2 }, { translateY: (props.height - surfaceH) / 2 }, { scaleX: props.width / surfaceW }, { scaleY: props.height / surfaceH }] }]} onContextCreate={onContextCreate} onLayout={(e) => void (laidRef.current = { w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} msaaSamples={0} />
       {venueState.kind === 'loading' ? (
         <View style={[StyleSheet.absoluteFill, styles.loading, { backgroundColor: colors.background }]} pointerEvents="none" accessibilityLiveRegion="polite">
           <Text variant="bodyStrong">{t('multiplayer.threeWorldViewBase.preparingVenue')}</Text>

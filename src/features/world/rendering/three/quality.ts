@@ -7,8 +7,9 @@
  * How many pictures a second come is NOT a matter of the level (2027-01-02; until then every level but HIGH was held at 30, and a good phone on "automatic" looked
  * jerky): `core/gl/governor.ts` gives every phone 60, then a softer picture, then an even 30. Only when that is not enough does the level go down (`createPilot`).
  * `auto` starts by the class of the phone; it climbs after a long smooth stretch. A level chosen by hand is where the room starts and the most it gets.
- * Pure: no imports but types, unit-tested.
+ * Pure: only the steps of the governor are imported; unit-tested.
  */
+import { SHARES, shareOf, type Ease } from '../../../../core/gl/governor.ts';
 import type { PhoneClass } from '../../../../core/gl/phone.ts';
 
 export type QualityLevel = 'verylow' | 'low' | 'medium' | 'high';
@@ -56,6 +57,14 @@ export const QUALITY_PROFILES: Record<QualityLevel, QualityProfile> = {
 };
 
 const ORDER: QualityLevel[] = ['verylow', 'low', 'medium', 'high'];
+
+/** The easing a room goes on with at another level: the sharpest picture that has no more pixels than the last one had. The pace stays. */
+export function easeAfter(ease: Readonly<Ease>, from: QualityLevel, to: QualityLevel, width: number, height: number, screenRatio: number): Ease {
+  const pixels = (level: QualityLevel, share: number) => surfaceSize(QUALITY_PROFILES[level], width, height, screenRatio, true, share).pixelW;
+  const had = pixels(from, shareOf(ease));
+  const fits = SHARES.findIndex((share) => pixels(to, share) <= had);
+  return { picture: fits < 0 ? SHARES.length - 1 : fits, half: ease.half, work: 0 };
+}
 
 export function profileFor(setting: QualitySetting, autoLevel: QualityLevel): QualityProfile {
   return QUALITY_PROFILES[setting === 'auto' ? autoLevel : setting];
