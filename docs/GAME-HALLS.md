@@ -27,7 +27,7 @@ other games keep the quick match they had (`docs/PHASE-7-GAMES.md`), only their 
 ends when everybody has answered. How many chose what is seen, not who. New people may come during the vote.
 
 **Seats.** With the computer: 8 figures (Körebe 5, Gemideki Hain 7). Without: only the people. "Without" is offered from 4 people in Körebe and 5 in Gemideki Hain,
-otherwise from 2. In the team games the people go one here, one there, so five are three against two and nobody has only computers on a side. The start writes this
+otherwise from 2. In the team games whoever comes goes to the emptier side and the sides are levelled at the start, so five are three against two and nobody has only computers on a side. The start writes this
 into the settings of the room (`plan`, `company`); `game_halls.base` keeps what was there for the next match.
 
 **Again.** Anybody may ask for another match after a quick one. The others say "ready" themselves; who does not is not taken along. In the games of two it begins
@@ -41,7 +41,7 @@ everybody is asked with or without the computer, without "more time". Somebody n
   `game_hall_log` (starts, votes and leaving, without names). `game_hall_vote(room, choice)` is the only new call of a phone. No timer runs in the database:
   `game_state`, asked by everybody in the hall every five seconds, carries it on (`_hall_tick`), and so does everybody who searches. The match waits until
   everybody who was found has opened the room.
-- Phone: `hooks/useQuickMatch.ts`, `screens/QuickMatchScreen.tsx`, `components/HallBoard.tsx` (clock and question, in the 3D hall and in the list), `HallInfo` in
+- Phone: `hooks/useQuickMatch.ts`, `screens/QuickMatchScreen.tsx`, `components/HallBoard.tsx` (clock and question, in the 3D hall and on the room's page; `docs/GAME-LOBBY.md`), `HallInfo` in
   `engine/types.ts`.
 - A new arena game needs a row in `game_hall_conf` and a line in `kit/arena/__tests__/hall.test.ts`.
 

@@ -60,6 +60,7 @@ Fiyat: çıkan verinin GB'ı 0,05 $, ayda ilk 1.000 GB ücretsiz; telefondan gid
 
 ## 6. Ekran
 Kenarda duran küçük bir tutamaç: üstte mikrofon, altta kişiler. Kenar boyunca istenen yere sürüklenir ve orada kalır. Yanında konuşanların adı, oyun kuralı değişince de kısa bir cümle çıkar.
+Oyun odasının sayfasında tutamaç yerine başlıktaki mikrofon düğmesi durur; kişiler çark menüsünde (`live/knob.ts`).
 Ses sunucusu hazır değilse, Expo Go'da veya odada yalnızken düğme hiç görünmez.
 
 ## 7. Kurulum

@@ -20,6 +20,7 @@ export const gameKeys = {
   crew: () => [...gameKeys.all, 'crew'] as const,
   crewGlance: () => [...gameKeys.all, 'crew-glance'] as const,
   crewAvatars: (crewId: string) => [...gameKeys.all, 'crew-avatars', crewId] as const,
+  roomFaces: (roomId: string, people: string) => [...gameKeys.all, 'room-faces', roomId, people] as const,
   crewChat: (crewId: string) => [...gameKeys.all, 'crew-chat', crewId] as const,
   friends: () => [...gameKeys.all, 'friends-playing'] as const,
   leaderboard: (gameId: string | null, period: LeaderboardPeriod, scope: LeaderboardScope) => [...gameKeys.all, 'leaderboard', gameId, period, scope] as const,

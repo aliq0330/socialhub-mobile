@@ -12,6 +12,7 @@ import { Icon, Spinner, Text } from '@/shared/components';
 import { ME } from './call';
 import { useVoice, type Voice } from './useVoice';
 import { useStandsAside } from './aside';
+import { giveKnob, useHasHome } from './knob';
 import { VoiceSheet } from './VoiceSheet';
 
 export interface VoiceFace { id: string; name: string; avatarUrl?: string | null }
@@ -51,17 +52,18 @@ const createStyles = (t: Theme) => ({
 export function VoiceDock({ roomId, me, here, faces, stamp, low = false }: { roomId: string; /** Begins lower (a waiting room); a place chosen by hand stays. */ low?: boolean; me: string; /** I belong to the room and it is open. */ here: boolean; faces: readonly VoiceFace[]; stamp: string }) {
   const available = useIsModuleAvailable('voice');
   const voice = useVoice({ kind: 'game', id: roomId, here: available && here, others: faces.some((f) => f.id !== me), stamp });
-  return <VoiceDockView voice={voice} me={me} faces={faces} low={low} />;
+  return <VoiceDockView voice={voice} me={me} faces={faces} low={low} lend />;
 }
 
 /** The handle over a voice chat somebody else holds (the group's, for the whole app). `title` and `action` go into its sheet. */
-export function VoiceDockView({ voice, me, faces, title, action, low = false }: { voice: Voice; me: string; faces: readonly VoiceFace[]; title?: string; action?: { label: string; onPress(): void }; low?: boolean }) {
+export function VoiceDockView({ voice, me, faces, title, action, low = false, lend = false }: { /** A page may show the microphone in its own header instead (`useVoiceKnob`). */ lend?: boolean; voice: Voice; me: string; faces: readonly VoiceFace[]; title?: string; action?: { label: string; onPress(): void }; low?: boolean }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const { state } = voice;
   const [sheet, setSheet] = useState(false);
   const aside = useStandsAside();
+  const housed = useHasHome() && lend;
 
   // ---- where it lies
   const { width, height } = useWindowDimensions();
@@ -107,6 +109,17 @@ export function VoiceDockView({ voice, me, faces, title, action, low = false }: 
     return () => clearTimeout(id);
   }, [news]);
 
+  const press = useRef({ tap: () => {}, people: () => setSheet(true) });
+  const there = lend && state !== null && state.line !== 'elsewhere';
+  const mic = !state || state.mic === 'off' ? 'off' : state.mic === 'opening' ? 'opening' : state.say ? 'on' : 'held';
+  const opened = state?.people.filter((p) => p.mic).length ?? 0;
+  const loud = (state?.speaking ?? []).map((u) => (u === ME ? me : u)).join();
+  useEffect(() => {
+    if (!there) return undefined;
+    giveKnob({ mic, open: opened, speaking: loud ? loud.split(',') : [], tap: () => press.current.tap(), people: () => press.current.people() });
+    return () => giveKnob(null);
+  }, [there, mic, opened, loud]);
+
   if (!state || state.line === 'elsewhere') return null;
   const nameOf = (id: string) => faces.find((f) => f.id === id)?.name;
   const speaking = state.speaking.filter((u) => u !== ME).flatMap((u) => nameOf(u) ?? []);
@@ -122,8 +135,10 @@ export function VoiceDockView({ voice, me, faces, title, action, low = false }: 
     if (Platform.OS !== 'web') void Haptics.selectionAsync().catch(() => undefined);
     voice.setMic(!on);
   };
+  press.current.tap = tap;
   return (
     <View style={[styles.layer, aside ? { opacity: 0 } : null]} pointerEvents={aside ? 'none' : 'box-none'}>
+      {housed ? (words ? <View pointerEvents="none" accessibilityLiveRegion="polite" style={{ position: 'absolute', top: inset.top + 56, alignSelf: 'center' }}><View style={styles.word}><Text variant="caption">{words}</Text></View></View> : null) : (
       <Animated.View style={[styles.dock, { transform: at.getTranslateTransform() }]} {...pan.panHandlers}>
         <Pressable accessibilityRole="switch" aria-checked={on} aria-busy={state.mic === 'opening'} accessibilityLabel={t('voice.chat.mic')} accessibilityHint={on ? t('voice.chat.closeMic') : t('voice.chat.openMic')} onPress={tap} style={[styles.half, state.mic === 'on' && styles.on, held && styles.held, state.speaking.includes(ME) && styles.talking]}>
           {state.mic === 'opening' || state.line === 'connecting' ? <Spinner size={20} /> : <Icon name={on ? 'mic' : 'mic-off-outline'} size={21} color={ink} />}
@@ -141,6 +156,7 @@ export function VoiceDockView({ voice, me, faces, title, action, low = false }: 
           </View>
         ) : null}
       </Animated.View>
+      )}
       <VoiceSheet visible={sheet} onClose={() => setSheet(false)} voice={voice} state={state} faces={faces} me={me} title={title} action={action && { label: action.label, onPress: () => { setSheet(false); action.onPress(); } }} />
     </View>
   );

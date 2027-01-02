@@ -3025,7 +3025,51 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Yeni kural:** RULES.md C.16: yeni ekran dik ve yan, menüleri açılarak denenir.
 - **Sonuçlar:** tsc 0, lint 0 hata, `npm test` 4142 test, göç denetimi 117/116, `run_all.mjs` geçti. Telefonda denenmedi.
 
+## 10jq. Oda kurmadan maça kadar: bugünkü ekranlar ve dört tasarım (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin isteği: "Oda kurma, kurulu oda, açık odalar, hızlı eslesmedeki görüntü … her aşama ekranını bana çıkart ve alternatif 4 tasarım ekranı göster")
+- **Durum:** yalnız çizim; uygulama kodu değişmedi. Sahibin bir tasarım seçmesi bekleniyor.
+- **Tuval:** https://claude.ai/artifact/Frm7PQNsCVoQn7zmYnK24f (özel): bugünkü 36 ekran (yerelde çalışan uygulamadan, çoğu Yakan Top, altısı Okey) ve dört tasarım, her biri altı ekran: **A Sahne** (boydan avatarlar), **B Bilet** (oda bir bilet), **C Masa** (herkes bir halkada), **D Maç kartı** (mavi kırmızı kadro). Tasarımlardaki oda ve sayılar örnek.
+- **Görülen:** oda kurma tek uzun ayar listesi; liste görünümü sekiz kişide ayarları ekranın altına itiyor; hızlı eşleşmede sekiz kişilik oyunda da tek "Rakip" çiziliyor; Başlat'tan sonra arka arkaya iki sade bekleme ekranı var.
+- **Bir kez görülen, nedeni aranmadı:** "Eşleşme bulundu"dan sonra oda açılmadan neredeyse boş bir ekran; Okey yerel kurulumda 12 saniyeden uzun "Maç hazırlanıyor"da kaldı (yerel kurulumdan olabilir).
+- **Bakılan:** taslaklar bilgisayarda Chromium'da görüldü; tuvalin kendisinde ve telefonda bakılmadı. Uygulama testleri çalıştırılmadı (kod değişmedi).
+
+## 10jr. Takım oyunlarında taraf seçme: üç tasarım (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "Mesela 4 v 4 odada taraf seçme yok mu … bu takımlı oyunlar içinde yap göster 3 tasarım")
+- **Durum:** yalnız çizim (bölüm 10jq'deki tuvalde üç yeni sayfa, 18 ekran); uygulama kodu değişmedi. Sahibin seçmesi bekleniyor.
+- **Bugün (koddan):** arkadaş odasında taraf seçilemez, koltuk sırası giriş sırasıdır ve takımlar bir o yana bir bu yana dağılır; yalnız `sides` ayarı ve gruplar var. `game_room_participants.team`, `game_rooms.sides` ve `settings.plan` taraf seçmeye temel olabilir.
+- **Tasarımlar:** **Kadro** (iki sütun, boş yere dokun), **Saha** (kuşbakışı, yerine sürükle), **Salon** (3D bekleme odasında durduğun yarı takımındır). Hepsinde: yer değiştirme isteği, kurucunun taşıması, Karıştır, Eşitle, Kilitle. Hızlı eşleşmede seçim yok. Kapsam: Yakan Top, Dev Top, Balon Savaşı, Hırsız Polis, Hangisi Sahte?, Yasak Kelime; eşli Okey ve Batak ikinci adım.
+- **Kodla oda (yerelde web'de denendi, Yakan Top ve Okey):** kurma ve kodla girme çalışıyor, kodsuz giren reddediliyor. Açık iş: yanlış kodun uyarısı sayfanın en üstünde, kutu altta kaldığı için görünmüyor ve metni yanıltıcı; kod kutusu bütün açık odaların altında.
+- **Bakılan:** taslaklar Chromium'da görüldü; tuvalin kendisinde ve telefonda bakılmadı.
+
+## 10js. Her oyunun kendi odası: 36 oyun için ayrı oda akışı (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "Her takımlı oyun için ayrı yapsak daha iyi olmaz mı oyunun kendisine göre, ve diğer oyunlar içinde … sıfırdan yeni bir tuvale")
+- **Durum:** yalnız çizim; uygulama kodu değişmedi. Yeni özel tuval "Her oyunun kendi odası": https://claude.ai/artifact/WthArAnrw5EeQtUYeS9Dx1 (170 ekran, 6 sayfa: Ortak, Arena, Kart, Masa, Spor ve yarış, Parti).
+- **Düşünce:** düğmelerin yeri her oyunda aynı, koltuklar oyunun kendi dünyasında (balonların altı, polis kartı ve aranıyor afişi, tavla tahtası, yarış gridi, köy evleri). Renk, yazı tipi, köşe `looks.ts`'ten, ayarlar gerçek oda ayarlarından.
+- **Ekranlar:** her oyunda Oda kur, Kurulu oda, Hızlı eşleşme, Maç başlıyor; takımlı altı oyunda ayrıca yer değiştirme isteği ve kurucunun düzeni; salonlu sekiz oyunda ayrıca oylama. Ortak: açık odalar, oyun seçme, kodla katılma, yanlış kod, kodla bulunan oda, davet. Yalnız sohbette oynanan üç oyunun (Basket Atışı, Mini Golf, Hava Hokeyi) odası olmadığı için ekranı yok.
+- **Yeni olan (bugün kodda yok):** taraf seçme, yer değiştirme isteği, Karıştır / Eşitle / Kilitle, yanlış kodun uyarısının kutunun altında görünmesi.
+- **Bakılan:** taslaklar Chromium'da görüldü, 170 ekranda sığmayan yazı arandı; tuvalin kendisinde ve telefonda bakılmadı.
+
+## 10jt. Ortak oda düzeni: dört örnek (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "hepsi tek tip ama sadece o oyuna özgü renkler olsun ve sadece avatarn yuzu görünsun … sohbet akışı … o da ekranda gözükmeli … ortak bi örnek göster 4 tane")
+- **Karar (sahip):** bölüm 10js'deki oyuna özgü sahneler beğenilmedi. Bütün odalar tek düzende olacak; oyundan oyuna yalnız renk değişecek, odada yalnız avatarın yüzü duracak, sohbet odanın içinde açık görünecek.
+- **Çizilen:** aynı tuvalin ilk sayfası "4 ortak örnek", 20 ekran (Yakan Top, mesaj yazarken, Okey, Satranç, Çiz ve Tahmin Et): 1 yüzler üstte sohbet altta, 2 karşılıklı sütunlar ve sohbet paneli, 3 odanın kendisi sohbet, 4 yüzler solda sohbet sağda.
+- **Durum:** yalnız çizim; sahibin seçmesi bekleniyor, seçilen düzen öbür oyunlara ve ekranlara uygulanacak. Chromium'da bakıldı, telefonda bakılmadı.
+
+## 10ju. Bütün oyunlarda tek oda sayfası ve taraf seçme (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "1 numara iyi evet uygula ve merge et")
+**Durum: birleştirme onaylı** — `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED`; **`DEVICE_TESTED` değil**.
+- **Oda sayfası (`components/LobbyView.tsx`):** üstte yalnız yüzler, altında odanın sohbeti (ayrı pencere yok), en altta mesaj kutusu ve Başlat / Hazırım. Oyundan oyuna yalnız renk değişir (`GameLookProvider plain`); yazı tipi ve köşeler uygulamanın. Gelen, ayrılan ve değişen ayarlar sohbette küçük satır olarak geçer.
+  Oda ayarları, kişiler, ses, nasıl oynanır ve mağaza çark menüsünde; mikrofon başlıkta. Yazarken yüzler küçük bir şerite iner; yan tutulan telefonda yüzler solda, sohbet sağda. Oda kurma, hızlı eşleşme ve "maç hazırlanıyor" ekranları da aynı görünümde.
+- **3D bekleme salonu** duruyor, kod satırındaki küp düğmesinden açılır; yeni açılış sayfası liste. Daha önce salonu seçmiş telefonda seçim korunur.
+- **Taraf seçme (Yakan Top, Dev Top, Balon Savaşı, Hırsız Polis, Hangisi Sahte?, Yasak Kelime):** herkes boş yere dokunup geçer; kurucu başkasını geçirebilir, taraf doluysa son gelen karşıya geçer. Giren kişi az kişili tarafa yazılır. Hızlı eşleşmede taraf görünür, seçilmez, başlarken eşitlenir.
+- **Odadaki yabancıların yüzü:** profili arkadaşlara açık olanların yerinde harf duruyordu; aynı odadakiler artık birbirini görür (`game_room_faces`, yalnız yuvarlak resmin parçaları; engellenen görünmez).
+- **Veritabanı:** `20270402000000_room_sides.sql` (geri alma ve `local_room_sides.mjs`, 39 denetim). Maçın `settings.plan` biçimi aynı kaldığı için hakem ve sunucular değişmedi.
+- **Denendi (bu makinede, gerçek uygulamanın web sürümü, yerel veritabanı):** `tools/live/room.mjs` ile iki telefon aynı odada (taraf değiştirme, kurucunun geçirmesi, mesajlaşma, başlatma), sekiz oyunun odası, Arapça ve küçük telefon; `tools/live/quick-halls.mjs`.
+- **Denenmedi:** telefon (klavye açılınca yerleşim, dokunma), üçten çok gerçek kişi.
+- **Yanlış kod (sahibin sözü: "Bunuda düzelt o zaman sonra merge et"):** uyarı artık kod kutusunun hemen üstünde (altında klavye ya da alt çubuk örterdi) ve ne olduğunu söylüyor ("Bu kodla açık bir oda yok…"), sonraki harfle gidiyor. Grup kodunda da aynı (`components/JoinByCode.tsx`); `tools/live/room.mjs` `code` bölümü.
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (yüz doksan altıncı kayıt)
+- **Görev:** Oda ekranlarının tasarımları ve seçilen düzenin bütün oyunlara uygulanması, takım oyunlarında taraf seçme (bölüm 10jq, 10jr, 10js, 10jt, 10ju).
+- **Önemli dosyalar:** `src/features/games/components/{LobbyView,RoomFaces,RoomChat}.tsx`, `src/features/games/engine/roomFaces.ts`, `supabase/migrations/20270402000000_room_sides.sql`, `tools/live/room.mjs`, `docs/GAME-LOBBY.md`
+- **Son durum:** sahibin sözü: "1 numara iyi evet uygula ve merge et".
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (yüz doksan dördüncü kayıt)
 - **Görev:** Denetimin önerileri (bölüm 10jp).
 - **Önemli dosyalar:** `src/core/i18n/locales/tr/`, `src/features/games/screens/LeaderboardScreen.tsx`, `supabase/migrations/20270401000000_wins_leaderboard.sql`

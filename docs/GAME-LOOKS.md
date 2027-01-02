@@ -42,6 +42,7 @@ The scoreboard of a match is drawn from the look too; its frame (paper, wood, LE
 - `GameLookProvider` turns the look into a normal `Theme`, so every shared component inside a game takes the game's colours, corners and title font
   without knowing about it. Screens keep using `useTheme().colors` and `useStyles`. Glass is flat inside a look; the status bar is light.
 - A look is the same in the app's light and dark theme.
+- `plain` on the provider takes only the colours and leaves the app's typeface and corners: the room before a match, making a room and quick match (RULES.md J.29).
 - `withGameLook(look, Screen)` wraps a game's own routes (Rüzgâr Kuryeleri, Racing, Okey). `GameRoomScreen` wraps lobby, play and results.
 - `LookArt` draws the artwork (SVG, no picture files). `quiet` is the version for blocks full of words (the lobby's room sign, the results stage): the motif stays
   faint or at the bottom edge so nothing crosses the text. `LookBanner` is the sign over a game's menu, `GameLookHeader` draws the stack header in the look.

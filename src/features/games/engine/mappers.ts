@@ -1,4 +1,5 @@
 import type {
+  RoomSides,
   RoomMessage,
   RoomGift,
   RoomTalk,
@@ -161,7 +162,13 @@ export function mapSnapshot(v: unknown): RoomSnapshot {
 
 function mapLobby(v: unknown): LobbyInfo {
   const l = obj(v);
-  return { autoStartAt: strOrNull(l.auto_start_at), hall: l.hall ? mapHall(obj(l.hall)) : null, raw: l };
+  return { autoStartAt: strOrNull(l.auto_start_at), hall: l.hall ? mapHall(obj(l.hall)) : null, sides: l.sides ? mapSides(obj(l.sides)) : null, raw: l };
+}
+
+function mapSides(s: Record<string, unknown>): RoomSides {
+  const places = arr(s.places).map((n) => num(n));
+  const teams = Object.entries(obj(s.teams)).flatMap(([id, n]) => (n === 0 || n === 1 ? [[id, n] as const] : []));
+  return { places: [places[0] ?? 0, places[1] ?? 0], choose: bool(s.choose), teams: Object.fromEntries(teams) };
 }
 
 const HALL_CHOICES = ['bots', 'plain', 'more'] as const;
