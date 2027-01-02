@@ -76,9 +76,9 @@ try {
     check('its tag is found', await seen(a.getByText('#deneme').last()));
     await a.goto(`${BASE}/post/${post}`);
     await button(a, 'Daha fazla').tap();
+    // on the web the question is the browser's own window
+    a.once('dialog', (d) => void d.accept());
     await text(a, 'Gönderiyi sil').tap();
-    await sleep(900);
-    await button(a, 'Sil').tap();
     check('the post is gone', await until(async () => (await one(`select count(*) from public.posts where id = '${post}' and deleted_at is null;`)) === '0'));
   });
 
@@ -91,8 +91,10 @@ try {
     check('a message is sent', await seen(a.getByText('Selam Ece').last()));
     check('it reaches the list of the other one', await seen(e.getByText(/Selam Ece/).last(), 30_000));
     await e.getByText(/Selam Ece/).last().tap();
+    // three dots, the words only for a screen reader
+    const dots = seen(a.getByLabel('Ece yazıyor…').last(), 9000);
     await box(e).pressSequentially('Merhaba ', { delay: 700 });
-    check('one sees that the other writes', await seen(a.getByText('Ece yazıyor…').last(), 8000));
+    check('one sees that the other writes', await dots);
     await box(e).fill('Merhaba Ali');
     await button(e, 'Gönder').tap();
     check('the answer arrives', await seen(a.getByText('Merhaba Ali').last()));
@@ -104,6 +106,8 @@ try {
     await long('Selam Ece');
     await shot(a, 'social-chat-menu');
     await text(a, 'Düzenle').tap();
+    await sleep(900);
+    await shot(a, 'social-chat-edit');
     await box(a).fill('Selam Ece, nasılsın');
     await button(a, /Gönder|Kaydet/).tap();
     check('an edited message changes on both', await seen(e.getByText('Selam Ece, nasılsın').last()));
