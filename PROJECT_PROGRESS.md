@@ -2992,9 +2992,14 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Yeni olan (bugün kodda yok):** taraf seçme, yer değiştirme isteği, Karıştır / Eşitle / Kilitle, yanlış kodun uyarısının kutunun altında görünmesi.
 - **Bakılan:** taslaklar Chromium'da görüldü, 170 ekranda sığmayan yazı arandı; tuvalin kendisinde ve telefonda bakılmadı.
 
+## 10jn. Ortak oda düzeni: dört örnek (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "hepsi tek tip ama sadece o oyuna özgü renkler olsun ve sadece avatarn yuzu görünsun … sohbet akışı … o da ekranda gözükmeli … ortak bi örnek göster 4 tane")
+- **Karar (sahip):** bölüm 10jm'deki oyuna özgü sahneler beğenilmedi. Bütün odalar tek düzende olacak; oyundan oyuna yalnız renk değişecek, odada yalnız avatarın yüzü duracak, sohbet odanın içinde açık görünecek.
+- **Çizilen:** aynı tuvalin ilk sayfası "4 ortak örnek", 20 ekran (Yakan Top, mesaj yazarken, Okey, Satranç, Çiz ve Tahmin Et): 1 yüzler üstte sohbet altta, 2 karşılıklı sütunlar ve sohbet paneli, 3 odanın kendisi sohbet, 4 yüzler solda sohbet sağda.
+- **Durum:** yalnız çizim; sahibin seçmesi bekleniyor, seçilen düzen öbür oyunlara ve ekranlara uygulanacak. Chromium'da bakıldı, telefonda bakılmadı.
+
 ## 11. Son güncelleme
 - **Tarih:** 2027-01-02
-- **Görev:** Oda kurmadan maça kadar ekranlar ve dört tasarım; taraf seçme için üç tasarım; her oyunun kendi oda akışı; yalnız tuval (bölüm 10jk, 10jl, 10jm).
+- **Görev:** Oda kurmadan maça kadar ekranlar ve dört tasarım; taraf seçme için üç tasarım; her oyunun kendi oda akışı; yalnız tuval (bölüm 10jk, 10jl, 10jm); ortak düzen için dört örnek (10jn).
 - **Son durum:** sahibin seçimi bekleniyor.
 
 **Önceki güncelleme (korunuyor):**
