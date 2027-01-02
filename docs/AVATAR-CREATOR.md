@@ -58,14 +58,14 @@ after saving, a "hazır" moment with "Profilimde gör". It closes only with its 
 - Colours are the theme role `creator` (`src/core/theme/colors.ts`), the text is the phone's own typeface: this screen deliberately differs from "Canlı" (RULES.md C.10).
 - **The first avatar** (2026-12-27): plain t-shirt, matching trousers, shoes, hair and eye colour drawn from the account's id (`engine/starterLook.ts`), so every account starts differently.
   The draft on the device belongs to one account (`lookFor`, `store/creatorLocal.ts`).
-- **Pictures of the cards** (`assets/avatars/pictures/`, 305 webp, 4 MB, those of the garments in one pack, `components/ClothPicture.tsx`; the others listed in the generated `creator3d/pictures.ts`): tops and bottoms alone, hair and headwear on a face, shoes on feet, the wings, both
+- **Pictures of the cards** (`assets/avatars/pictures/`, 375 webp, 4.4 MB, those of the garments in one pack, `components/ClothPicture.tsx`; the others listed in the generated `creator3d/pictures.ts`): tops and bottoms alone, hair and headwear on a face, shoes on feet, the wings, both
   busts, every face, every clip of both bodies. Made from the app's own models and lights by `node tools/avatars/pictures/make.mjs [name filter]` (about 40 s for all). **Run it after
   adding or changing a garment, wing, face or clip**; the test fails when one is missing or left over.
 - **Checked:** the web build in desktop Chromium (software WebGL, demo mode) beside the canvas, board by board, dark and light; 375x667, 440x956; English; the required
   and the load-error states. **Not checked:** a phone (see-through GL view over the name, frame rate, keyboard, gestures).
 
 ## What a person chooses
-The avatar document is `{ schemaVersion: 7, sex, animation?, top?, bottom?, shoes?, hair?, wings?, faceId?, face?, eyeColor?, browColor?, lipColor?, updatedAt }` in
+The avatar document is `{ schemaVersion: 7, sex, animation?, top?, bottom?, shoes?, hair?, wings?, faceId?, face?, eyeColor?, browColor?, lipColor?, <what is worn on the face>, updatedAt }` in
 `avatars.creator_config` (+ the character name); documents of the old creators read as their sex, so no database migration is needed
 (`creator3d/engine/config.ts`, RULES.md M.4). The profile page plays the chosen animation (default `Idle`; two who stand together have their own poses, `docs/PROFILE-PAIRS.md`); the 3D rooms play
 walk/run/sit/emote clips (`world/rendering/three/roomAvatars.ts`, `clipFor`).
@@ -194,7 +194,7 @@ Ten hairs, tops, bottoms and pairs of shoes for each body, adapted from the Make
 README says how; sources and licences: `assets/avatars/THIRD_PARTY.md`). 20.2 MB together (at most 436 KB each); `assets/avatars` is now 28.2 MB and
 its limit went from 8.5 to **30 MB**: the first app update after this downloads about 20 MB more. A dressed avatar draws typically 29,000-34,000 triangles (worst
 combination 44,600), a bare one 20,000. New in the runtime: a cut-out picture for hair cards (`ClothFiles.alpha`, `garmentLook.alphaTest`, no blending); shoes
-under long trousers are drawn only below the hem (`garmentLook.hem`, `indexBelow`); pictures nobody wears are freed from the GPU (`runtime/textureUse.ts`).
+under long trousers are drawn only below the hem (`garmentLook.hem`, `indexBelow`); pictures nobody wears are freed from the GPU (`runtime/textureUse.ts`; since 2027-01-02 the skin and the wings too: forgotten there, they kept every closed 3D view in memory).
 The CC BY credit line stands under the clothes list. **Checked:** renders of every piece and of ten outfits per body (Idle, Running, Walking, Sit_and_Drink,
 Cheer), and the app's own creator screen (web export, desktop Chromium, software WebGL) with new pieces together with the older sweaters and the coat. **Not checked:** a phone
 (expo-gl: the quantized meshes and the cut-out pictures above all), frame rate of a room full of dressed players. Known limits: no cloth simulation (a skirt follows the
@@ -208,7 +208,11 @@ four slots and keeps the face, the wings and the clip; `isWearing` marks the car
 - **43 new garments**, built by `tools/free-clothes/costumes.py`. Armour, robes, long dresses and the ninja suit are one piece: a `top` with `covers`
   (`bottom`, also `shoes` for armour, also `hair` for the ninja suit). `putOn` takes the covered garments off and takes the one-piece garment off when a covered slot is chosen;
   `normalizeCreatorConfig` and `wornClothes` drop covered slots of any stored look, so an odd stored look can never draw trousers through a robe.
-- **Headwear is hair-slot** (one garment per slot): a helmet or crown carries its own hair, beard or mail hood.
+- **Headwear is hair-slot** (one garment per slot): a helmet or hood carries its own mail or cloth.
+- **Hair under crowns, circlets and hats** (2027-01-02, `tools/avatars/hair/headgear.py`): nine pieces (king, both Vikings, wizard, witch, queen, princess, goddess, elf) lie over one of the strand
+  hairstyles, a second mesh (`under` in `CLOTH_FILES`, `Under:<id>` in the rig) that takes the hair colour and swings; `underHair` in `clothes.ts` is the colour its card shows. Before, they carried old painted
+  hair, and the men's a beard made for another head, which hung beside the chin. The king, the Viking and the wizard get their beard from the costume now (`COSTUME_BEARDS` in `engine/costumes.ts`):
+  put on with the costume by whoever has none, taken off with it, and free to change under Yüz.
 - **Our own models** (no licence of others): capes, king's crown, knight's, horned and Spartan helmets, wizard's and witch's hats. The rest is CC0 / CC BY.
 - **Size:** 13.5 MiB and 0.8 MiB of card pictures; `assets/avatars` is 44.3 MiB, limit 30 -> **46 MB** (52 MB since the new heads and smooth clothes, 49.6 MB used) (the first update after this downloads about 15 MB more). A costumed avatar has about
   28,000-48,000 triangles before the covered body is left out (princess the most).
@@ -240,6 +244,29 @@ a close-up that follows the head bone. Sixteen sliders in four groups (`engine/f
 - face shape: face width, jaw width, chin length, nose width, nose size, cheeks.
 How it is drawn: see "Heads, clothes and capes as drawn" above.
 
+## Worn on the face: beard, make-up, marks, glasses (2027-01-02)
+The owner asked for all four, with variety and colours. Three new words under **Yüz**: **Sakal** (man) or **Makyaj** (woman), **Gözlük**, **İzler**; every style is a card with its own picture, its colours lie below (`components/ExtrasPanel.tsx`).
+
+| What | Styles | Colours |
+| --- | --- | --- |
+| `beard` (man) | stubble, short, full, long, goatee, circle, chinstrap, sideburns | `beardColor`: the 15 hair colours; none = as the hair |
+| `mustache` (man) | natural, pencil, thick, handlebar, horseshoe, walrus | the same |
+| `liner` (woman) | thin, classic, wing, cat, smudged | `linerColor`: 6 |
+| `eyeshadow` (woman) | soft, smoky, crease, halo, glitter | `eyeshadowColor`: 10 |
+| `blush` (woman) | apples, lifted, sun, contour | `blushColor`: 5 |
+| `freckles`, `mole`, `scar` (both) | 3, 5, 5 | the skin's own |
+| `glasses` (both) | round, square, rectangle, browline, rimless, catEye, aviator, oversized | `frameColor`: 10, `lensColor`: 8 (clear to mirror) |
+
+- **No model and no picture was taken from anywhere:** all of it is made by the code for the head it sits on, so it fits all ten faces and follows the sliders, a smile, speech and the jaw.
+- **Beard** (`engine/beard.ts`, `runtime/beard.ts`): strips of hair grow out of the head's own triangles, at most 13,000 triangles; the skin under them is darkened by the head's shader, stubble is only that. A beard that has a moustache brings it along unless another one is chosen. In games a small figure draws every third strip (`fewerStrips` in `games/kit/stage/thin.ts`; `thinGeometry` would tear it).
+- **Make-up and marks** (`engine/facePaint.ts`, the head's shader in `runtime/faceLook.ts`): drawn from the landmarks of the face, no texture.
+- **Glasses** (`engine/glasses.ts`, `runtime/glasses.ts`): built for the face (distance of the eyes, bridge, temples, ears), hung on the head bone.
+- **Under a helmet or a mask** (`COVERED` in `engine/extras.ts`): the ninja's hood hides both, the knight's, the Spartan's and the dark helmet hide the glasses. The choice stays stored and the panel says why it is not seen. A new garment that covers the face gets a row there.
+- **A change of body** keeps glasses and marks; the beard or the make-up comes back with its own body. The reset button of the face takes all of it off.
+- **Round portraits** show beard, moustache and glasses in their colours, not make-up and marks.
+- **A new style:** its id in `engine/extras.ts`, its shape in the engine file, its name in all eleven languages, its view in `EXTRA_VIEW` of `tools/avatars/pictures/make.mjs`, then `make.mjs`, `portraits.mjs` and `node tools/packs.mjs`. Tests: `extras.test.ts`, `portrait.test.ts`.
+- **Seen** in desktop Chromium (software WebGL). **Not seen on a phone:** the soft edge of the beard uses smoothing by samples (`alphaToCoverage`); without it the hairs have a hard edge.
+
 ## Files and how they are built
 `python3 tools/avatars/build_avatars.py --male <source.glb> --female <source.glb> --out assets/avatars` (numpy + pillow). The source GLBs
 are not in the repository. Output: `male.glb`/`female.glb` (one skinned mesh + skeleton, no pictures), `<sex>_base.jpg` (1024 px),
@@ -264,6 +291,6 @@ shader would show as a missing avatar), the knit texture on a phone (mipmaps of 
 
 ## Round portraits (2026-12-30)
 Everybody without a photo is shown by their own avatar in lists, rooms and games. The phone does not draw 3D for it: `engine/portrait.ts` names the flat layers (face model in its skin tone, top, hair
-tinted in the hair's two colours) and `src/shared/components/Portrait.tsx` lays them over each other. The layers (`assets/avatars/portraits/`, about 1 MB together, one online pack) are drawn from the same
-models by `tools/avatars/pictures/portraits.mjs`. Not in them: the fine face settings (eye colour, brows, lips) and wings. `core/faces` asks for the avatars of the people on a page together.
+tinted in the hair's two colours) and `src/shared/components/Portrait.tsx` lays them over each other. The layers (`assets/avatars/portraits/`, about 1.3 MB together, one online pack) are drawn from the same
+models by `tools/avatars/pictures/portraits.mjs`. Since 2027-01-02 beards, moustaches and glasses are layers too, one per face, tinted. Not in them: the fine face settings (eye colour, brows, lips), make-up, marks and wings. `core/faces` asks for the avatars of the people on a page together.
 After a new face, top, hairstyle or helmet: `node tools/avatars/pictures/portraits.mjs <id>`, then `node tools/packs.mjs`; `portrait.test.ts` fails when a layer is missing.

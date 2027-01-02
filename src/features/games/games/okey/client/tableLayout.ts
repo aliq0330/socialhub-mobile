@@ -4,6 +4,13 @@ import { rackMetrics } from './rackModel.ts';
 import type { TileMetrics } from './rackModel.ts';
 
 export interface Rect { x: number; y: number; w: number; h: number }
+/** Where the menu opens under its button: to the side with room, because the button stands on the left in classic and on the right in 101. */
+export type MenuAt = { top: number } & ({ left: number } | { right: number });
+export const menuAt = (button: Rect, width: number): MenuAt => {
+  const top = button.y + button.h + 6;
+  return button.x + button.w / 2 < width / 2 ? { top, left: button.x } : { top, right: width - button.x - button.w };
+};
+
 export interface Insets { left: number; right: number; top: number; bottom: number }
 
 /** Seats are drawn relative to the viewer: 0 = me (bottom), 1 = right (plays after me), 2 = across (top), 3 = left (plays before me). */
@@ -258,10 +265,3 @@ function layout101(width: number, height: number, insets: Insets, options: Layou
 /** True when a rectangle lies inside the screen (tests use it for every phone size). */
 export function inside(r: Rect, w: number, h: number): boolean { return r.x >= -0.5 && r.y >= -0.5 && r.x + r.w <= w + 0.5 && r.y + r.h <= h + 0.5; }
 export function overlaps(a: Rect, b: Rect): boolean { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
-
-/** Where the small menu opens: under its button, from the button's side of the screen inwards (the classic table has the button on the left, 101 on the right). */
-export type MenuSpot = { left: number; top: number } | { right: number; top: number };
-export const menuSpot = (button: Rect, width: number): MenuSpot => {
-  const top = button.y + button.h + 6;
-  return button.x + button.w / 2 < width / 2 ? { left: button.x, top } : { right: width - button.x - button.w, top };
-};

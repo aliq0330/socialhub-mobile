@@ -9,6 +9,7 @@
  * Every slider is -1..1 with 0 = the model as made.
  */
 import { FACE_LANDMARKS, type FaceLandmarks, type FaceSpot } from './faceLandmarks.ts';
+import { extrasKey, type FaceExtras } from './extras.ts';
 import { HAIR_BROWS, type HairColorId } from './hairColor.ts';
 import type { SkinToneId } from './skin.ts';
 import type { Sex } from './types.ts';
@@ -94,7 +95,7 @@ export const LIP_COLOR_IDS = Object.keys(LIP_COLORS) as LipColorId[];
 export type FaceValues = Partial<Record<FaceSliderId, number>>;
 
 /** The look of the face, as stored in the avatar config. */
-export interface FaceLook {
+export interface FaceLook extends FaceExtras {
   face?: FaceValues;
   eyeColor?: EyeColorId;
   browColor?: BrowColorId;
@@ -143,13 +144,13 @@ export function faceValue(look: FaceLook, id: FaceSliderId): number {
 
 /** Same face (values and colours). */
 export function faceLooksEqual(a: FaceLook, b: FaceLook): boolean {
-  if (a.eyeColor !== b.eyeColor || a.browColor !== b.browColor || a.lipColor !== b.lipColor || a.hairColor !== b.hairColor || a.skinTone !== b.skinTone) return false;
+  if (a.eyeColor !== b.eyeColor || a.browColor !== b.browColor || a.lipColor !== b.lipColor || a.hairColor !== b.hairColor || a.skinTone !== b.skinTone || extrasKey(a) !== extrasKey(b)) return false;
   return FACE_SLIDERS.every((id) => faceValue(a, id) === faceValue(b, id));
 }
 
 /** A short text that changes whenever the face changes (the runtime skips work while it stays the same). */
 export function faceLookKey(look: FaceLook): string {
-  return `${FACE_SLIDERS.map((id) => faceValue(look, id)).join(',')}|${look.eyeColor ?? ''}|${look.browColor ?? ''}|${look.lipColor ?? ''}|${look.hairColor ?? ''}|${look.skinTone ?? ''}`;
+  return `${FACE_SLIDERS.map((id) => faceValue(look, id)).join(',')}|${look.eyeColor ?? ''}|${look.browColor ?? ''}|${look.lipColor ?? ''}|${look.hairColor ?? ''}|${look.skinTone ?? ''}|${extrasKey(look)}`;
 }
 
 // ---------------------------------------------------------------- painted features: what the shader does

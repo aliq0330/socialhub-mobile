@@ -62,11 +62,12 @@ describe('players drawn with their 3D avatars', () => {
     const c = standInColors(man);
     assert.deepEqual([c.sleeves, c.trousers], [1, 2]);
     assert.equal(new Set([c.skin, c.body, c.legs, c.shoes, c.hair]).size, 5);
-    // chosen colours of hair and skin show from afar as well; a hat keeps its own
+    // chosen colours of hair and skin show from afar as well; a helmet keeps its own, a crown shows the hair under it
     const other = standInColors({ ...man, skinTone: 'espresso', hairColor: 'blue' });
     assert.notEqual(other.skin, c.skin);
     assert.notEqual(other.hair, c.hair);
-    assert.equal(standInColors({ ...man, hair: 'male_hair_king_crown', hairColor: 'blue' }).hair, standInColors({ ...man, hair: 'male_hair_king_crown' }).hair);
+    assert.equal(standInColors({ ...man, hair: 'male_hair_knight_helmet', hairColor: 'blue' }).hair, standInColors({ ...man, hair: 'male_hair_knight_helmet' }).hair);
+    assert.notEqual(standInColors({ ...man, hair: 'male_hair_king_crown', hairColor: 'blue' }).hair, standInColors({ ...man, hair: 'male_hair_king_crown' }).hair);
     const gown = standInColors({ ...defaultAvatarFor('f'), sex: 'female', top: 'female_top_champagne_gown', bottom: undefined, shoes: undefined, hair: undefined });
     assert.deepEqual([gown.legs, gown.trousers], [gown.body, 2]);
     assert.notEqual(standInGeometry(1.8, false, c), standInGeometry(1.8, false, gown));

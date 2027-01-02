@@ -1,6 +1,6 @@
 /**
  * Photographs of Rüzgâr Kuryeleri from its own scenes: the cards of the courses and the couriers (assets/art/subway) and the
- * goods of its store (tools/store-pictures/out, put together by tools/store-pictures/sheets.mjs).
+ * goods of its store (tools/store-pictures/out, brought into the app by tools/store-pictures/photos.mjs).
  *
  *   node tools/subway/pictures/take.mjs [name ...]        needs Playwright with Chromium; nothing of this is part of the app
  */

@@ -6,9 +6,9 @@ import { describe, it } from 'node:test';
 
 import { rawMessage } from '../../../../core/i18n/translate.ts';
 import { FORMER_CLIPS, IDLE_CLIP, avatarClip, clipPace, isAvatarClip, readClip } from '../engine/animations.ts';
-import { CLOTHES, clothesFor, coveredBy, isClothFor, putOn, slotOf, withoutClothes, wornClothes, type ClothDef } from '../engine/clothes.ts';
+import { wornHairColor, CLOTHES, clothesFor, coveredBy, isClothFor, putOn, slotOf, withoutClothes, wornClothes, type ClothDef } from '../engine/clothes.ts';
 import { AVATAR_HEIGHT_CM, CREATOR_CONFIG_MAX_BYTES, createDefaultCreatorConfig, creatorConfigBytes, creatorConfigsEqual, normalizeCreatorConfig, serializeCreatorConfig } from '../engine/config.ts';
-import { COSTUMES, costumesFor, isWearing, wearCostume } from '../engine/costumes.ts';
+import { COSTUMES, COSTUME_BEARDS, withoutCostumeBeard, costumesFor, isWearing, wearCostume } from '../engine/costumes.ts';
 import { AVATAR_CLIPS, CLOTH_IDS, CLOTH_SLOTS, CREATOR_SCHEMA_VERSION, FACE_IDS, SEXES, WING_IDS, type ClothSlot } from '../engine/types.ts';
 import { DEFAULT_GARMENT_LOOK, decodeBase64, encodeBase64, indexBelow, maskBodyIndex, maskBodyIndexAll, readBodyMask, readGarmentLook } from '../runtime/bodyMask.ts';
 import { holdTextures } from '../runtime/textureUse.ts';
@@ -181,6 +181,41 @@ describe('one-piece garments and costumes', () => {
       assert.ok(creatorConfigBytes(on) < 400);
       for (const lang of ['en', 'tr'] as const) assert.ok(rawMessage(lang, `avatarCreator.costume.${c.id}`), `${lang} missing: ${c.id}`);
     }
+  });
+});
+
+describe('headgear over hair (tools/avatars/hair/headgear.py)', () => {
+  const files = readFileSync(join(ROOT, 'src', 'features', 'avatar', 'creator3d', 'runtime', 'avatarAssets.ts'), 'utf8');
+  const triangles = (file: string) => {
+    const doc = glb(join(AVATARS, file)).doc as unknown as { accessors: Array<{ count: number }>; meshes: Array<{ primitives: Array<{ indices: number; attributes: Record<string, number> }> }> };
+    const p = doc.meshes[0]!.primitives[0]!;
+    return { n: doc.accessors[p.indices]!.count / 3, strands: p.attributes._HAIR !== undefined };
+  };
+  it('a crown, circlet or hat has a mesh of strands under it, takes a hair colour, and both together stay as light as one garment', () => {
+    const over = CLOTHES.filter((c) => c.underHair);
+    assert.equal(over.length, 9);
+    for (const c of CLOTHES) {
+      const under = new RegExp(`\\n  ${c.id}: \\{[^}]*under: '([^']+)'`).exec(files)?.[1];
+      assert.equal(under !== undefined, c.underHair !== undefined, c.id);
+      if (!under) continue;
+      assert.equal(wornHairColor({ hair: c.id }), c.underHair);
+      assert.equal(wornHairColor({ hair: c.id, hairColor: 'rose' }), 'rose');
+      const [hat, hair] = [triangles(`clothes/${c.id}.glb`), triangles(under)];
+      assert.ok(hair.strands && !hat.strands && hat.n + hair.n <= 15000, `${c.id}: ${hat.n} + ${hair.n}`);
+    }
+  });
+  it('a costume with a beard gives it to whoever has none and takes it along again; a beard of one\'s own stays', () => {
+    const king = COSTUMES.find((c) => c.id === 'male_king')!;
+    const knight = COSTUMES.find((c) => c.id === 'male_knight')!;
+    const shaved = createDefaultCreatorConfig('male', 'a');
+    const on = wearCostume(shaved, king);
+    assert.deepEqual([on.beard, on.mustache], ['full', 'natural']);
+    assert.equal(wearCostume(on, knight).beard, undefined);
+    assert.equal(withoutCostumeBeard(on).mustache, undefined);
+    const own = wearCostume({ ...shaved, beard: 'goatee' }, king);
+    assert.deepEqual([own.beard, own.mustache], ['goatee', undefined]);
+    assert.equal(wearCostume(own, knight).beard, 'goatee');
+    for (const id of Object.keys(COSTUME_BEARDS)) assert.ok(COSTUMES.some((c) => c.id === id && c.sex === 'male'), id);
   });
 });
 
@@ -515,6 +550,11 @@ describe('shoes under trousers and pictures nobody wears', () => {
     assert.equal(freed, 1);
     holdTextures([picture])();
     assert.equal(freed, 2, 'worn again later');
+  });
+  // the skin and the wings were forgotten until 2027-01-02: every 3D view that had shown an avatar stayed in memory
+  it('a figure gives back every picture it has loaded: skin, head, garments and wings', () => {
+    const held = /const pictures: THREE\.Texture\[\] = (.+);/.exec(readFileSync(join(ROOT, 'src/features/avatar/creator3d/runtime/avatarRig.ts'), 'utf8'))?.[1] ?? '';
+    for (const p of ['base', 'normal', 'mr', '...headFiles.own', 'wingFiles.base', 'wingFiles.normal', 'wingFiles.mr']) assert.ok(held.includes(p), p);
   });
 });
 

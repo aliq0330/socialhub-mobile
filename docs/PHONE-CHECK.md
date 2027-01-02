@@ -17,6 +17,7 @@ veritabanından okur: `results` koleksiyonu, belge adı maddenin kimliği, `s` =
 8. [ ] Bir topluluğunda ayarları aç: kanalın adını ve sırasını değiştir. Bir kanalda "Kim yazabilir"i "Yalnız yöneticiler" yap: sıradan üye yazamıyor mu? Sonra "Herkes"e geri al.
 9. [ ] Bir gönderi paylaş, fotoğraf ekle, beğen, sil.
 10. [ ] Zil: bildirime dokununca doğru sayfa açılıyor mu?
+11. [ ] **Avatar → Yüz → Sakal (kadında Makyaj), Gözlük, İzler:** sakalın kenarı yumuşak mı yoksa sert, kırık mı? Gözlük yüze oturuyor mu, kaydedince profilde ve listedeki yuvarlak resimde de görünüyor mu?
 
 ## 2. İki telefon, iki hesap (15 dakika)
 1. [ ] **Aynı odada birbirinizi görüyor, yürüyüşü takılmadan izliyor musunuz?**

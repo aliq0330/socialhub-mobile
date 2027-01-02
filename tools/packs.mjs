@@ -125,7 +125,7 @@ for (const id of [...racingWorlds, 'worlds']) {
 const homes = spread('homes', 'homes', [...files('homes', 'models'), ...files('homes', 'surfaces')], 12);
 write('homes-pictures', 'homes', files('homes', 'thumbs'));
 
-// the photographs of the game stores, one sheet per counter (tools/store-pictures)
+// the photographs of the game stores, one file per good (tools/store-pictures)
 const store = spread('store', 'art', fs.readdirSync(path.join(ASSETS, 'art/store')).filter((f) => f.endsWith('.webp')).sort().map((f) => `store/${f}`), 6);
 write('headball', 'games/headball', ['body.glb', ...files('games/headball', 'heads')]);
 // games whose scene always needs its files: one pack each
@@ -170,7 +170,7 @@ export const HOMES_PACKS: readonly PackRef[] = ${list(homes)};
 /** The small pictures of the furniture, surfaces and designs, for the lists. */
 export const HOMES_PICTURES: readonly PackRef[] = ${list(['homes-pictures'])};
 
-/** assets/art/store: the photographs of the game stores, one sheet per counter. */
+/** assets/art/store: the photographs of the game stores, one file per good. */
 export const STORE_PACKS: readonly PackRef[] = ${list(store)};
 
 /** assets/games/headball: the body and the heads (the ball is an ordinary file) */

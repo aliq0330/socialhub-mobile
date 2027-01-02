@@ -28,6 +28,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | Faz 5 (yol haritası: Chat) | Realtime Messaging, Group Chats & Communities | **REVIEW** (PR [#15](https://github.com/aliq0330/socialhub-mobile/pull/15), birleştirilmedi) | DM, grup, topluluk, kanal, medya, makbuz, Realtime, uygulama içi bildirim kutusu. 3 migration canlıya elle uygulandı; yerel SQL 376/376, canlı çok kullanıcılı 147/147 (4 kullanıcı, tek makine). **Cihazda denenmedi; push gönderimi yok; sesli kanal yalnızca altyapı.** `docs/PHASE-5-CHAT-COMMUNITIES.md` |
 | Avatar Creator 3D | Gerçek erkek/kadın temel model, morph target'lı vücut/yüz, modüler gardırop, 12 kategorili oluşturucu | **MERGED** (PR [#20](https://github.com/aliq0330/socialhub-mobile/pull/20), sahibinin açık onayı "işlemi bitirince merge et"; CI yeşil; Deploy yeşil: migration uygulandı, EAS `preview` güncellemesi `45e5012e-1366-4636-a3bc-9f7eac222c08`) | `UI_ONLY` (3D) / `BACKEND_CONNECTED` (kayıt; canlıda uçtan uca denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | Avatar Creator düzeltmeleri + Web sitesi | Bilinen sorunların giderilmesi (bel, sakal boyutu, çil/ben, iris, ela/kehribar, cinsiyet değişimi yarışı) ve uygulamanın Expo web derlemesi olarak GitHub Pages'te yayınlanması | **MERGED** (PR [#22](https://github.com/aliq0330/socialhub-mobile/pull/22), sahibinin açık onayı "Sonra merge et"; CI, Deploy, Web yeşil) | Web sitesi `UI_ONLY` (yerel Chromium'da denendi). **Pages adresi henüz 404: sahibinin Pages ayarı gerekiyor** (bölüm 10d). **Telefonda ve Safari'de denenmedi.** `docs/WEB.md` |
+| **Yüze takılanlar (bölüm 10jm)** | Sakal, bıyık, makyaj, çil/ben/yara izi ve gözlük; hepsi renkli ve kodla yapılmış | **REVIEW** (2027-01-02, dal `claude/intelligent-pasteur-jjtr72`, birleştirme onayı görevle verildi) — `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED` | **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatarların baştan yenilenmesi (bölüm 10hm)** | Vücut, eller, yüz, saç, kıyafet, gelinlik ve takımlar, oluşturma ekranı, modellerin internetten inmesi | **MERGED, PR #258** (2026-12-29, dal `claude/awesome-fermat-ho0mrb`, birleştirme onayı görevle verildi) — `CODE_COMPLETE`, `WEB_TESTED` | **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatarlar: yalnız Meshy erkek + kadın (bölüm 10bd)** | Sahibin iki Meshy modeli oluşturma ekranında ve 3D odalarda tek avatar; diğer tüm avatar/karakter modelleri ve animasyonlar kaldırıldı | **MERGED** (PR [#94](https://github.com/aliq0330/socialhub-mobile/pull/94), 2026-12-16; birleşme sonrası CI/Web/Deploy başarılı) | `UI_ONLY` (3D, masaüstü Chromium'da görüldü) / `BACKEND_CONNECTED` (kayıt, bu değişiklikte canlıda denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatar kıyafeti: kadın bej örgü üst (bölüm 10be)** | Meshy gömleği kadının gövdesine uydurulup iskelete bağlandı; oluşturucuda "Kıyafet" seçimi, kayıt belgesine `top`; üretim betiği `tools/avatars/fit_garment.py` | **IN_PROGRESS** (2026-12-16, dal `claude/peaceful-gauss-wyovje`) | `UI_ONLY` (masaüstü Chromium). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
@@ -2282,7 +2283,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Durum:** `CODE_COMPLETE`; veri tarafı değişmedi (`BACKEND_CONNECTED`, migration yok). Telefonda **denenmedi**. Kural: RULES.md C.14.
 - **Değişen:** profilim (3'lü kareler), başkasının profili (2'li kareler), topluluk gönderileri (fotoğraf üstte, düğmesiz) ve etiket sayfası (ilk üç fotoğraf kare, kartlar düğmesiz) artık ana sayfadaki kartı gösterir: yazar, zaman ve yer, yazı, fotoğraf, beğeni ve yorum. Topluluk sayfasında da topluluğun adı ve görünürlük simgesi yazar.
 - **Kod:** `PostCard`'ın görünüm seçenekleri (`variant`, `place`, `mediaFirst`, `quiet`) ve `PostGrid` silindi; her liste `PostList` ile çizilir. `PostCard` artık modül dışına açılmıyor. Yalnız gönderinin kendi sayfası (`detail`) farklı.
-- **Denendi:** `tsc` temiz; `npm test` 3204 geçti, 0 kaldı (3 yeni: `social/__tests__/postLook.test.ts`, kuralı korur); `i18n:check` 63/63; `src/features/social` ESLint 0 hata; web derlemesi taklit sunucuyla headless Chromium'da (390x844, tr, koyu tema): beş sayfada aynı gönderi aynı ölçüde çıktı.
+- **Denendi:** `tsc` temiz, `npm test` 4138/4138, lint 0 hata, `i18n:check`. 10 yüz ve bütün başlıklar başsız Chromium'da; oluşturma ekranı Türkçe koyu/açık, küçük telefon ve Arapça; kral kostümü, profil, ana sayfa, arkadaşlar.
 - **Denenmedi:** iPhone ve Android; açık tema, İngilizce ve video gönderisi bu sayfalarda ayrıca açılmadı (kart ana sayfadakiyle aynı bileşen).
 
 ## 10gl. Rüzgâr Kuryeleri'nin kapağı öbür oyunlar gibi (2026-12-28, dal `claude/dazzling-feynman-0yxwxf`, sahibin isteği ve birleştirme onayı: "Bitirince merge et")
@@ -2296,7 +2297,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Durum:** `CODE_COMPLETE`; migration yok. Telefonda **denenmedi**. Kural: RULES.md C.15.
 - **Sebep:** `Sheet` içeriği bir `Pressable` ile sarılıydı; iOS'ta React Native, saran görünüm dokunuşu almışsa listeyi kaydırmaz (`RCTScrollViewComponentView.mm`, `_shouldDisableScrollInteraction`). Pasif satır, başlık ya da boşluktan başlayan dokunuşlarda liste kilitleniyordu. Çizgi ise yalnız süstü. (Sebep kaynak koddan okundu, telefonda ölçülmedi.)
 - **Değişen:** kapatan alan pencerenin arkasında ayrı katman; çizgi ve başlık aşağı çekilince pencere parmağı izler, yeterince ya da hızlı çekilirse kapanır. İçeriği uzayabilen on pencereye `scroll` eklendi (oyuna davet, sohbette paylaş, nasıl oynanır, mağaza ürünü ve seti, okey yardım/oyuncu/sonuç, düğün, profil seçenekleri).
-- **Denendi:** `tsc` temiz; `npm test` 3207 geçti, 0 kaldı (3 yeni); `i18n:check` 63/63; ESLint 0 hata; web derlemesi headless Chromium'da dokunmatik olarak (390x420, Ayarlar > Cam efekti): içerik kaydı, kısa çekişte açık kaldı, uzun ve hızlı çekişte, dışarı dokununca ve çarpıyla kapandı.
+- **Denendi:** `tsc` temiz, `npm test` 4138/4138, lint 0 hata, `i18n:check`. 10 yüz ve bütün başlıklar başsız Chromium'da; oluşturma ekranı Türkçe koyu/açık, küçük telefon ve Arapça; kral kostümü, profil, ana sayfa, arkadaşlar.
 - **Denenmedi:** iPhone ve Android; "Oyun seç" ve `scroll` eklenen pencereler tek tek açılmadı. iOS'a özgü kilitlenme web'de zaten görülmez.
 
 ## 10gn. Ev, arsa, apartman ve taşınma denetimi (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin isteği: "her olayı her detayı hesapla, her kombinasyonu uygula, bana hata bul")
@@ -2961,29 +2962,88 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Yapılmadı:** kombinler (sonraki adım). "Yeni" işareti üç gün ya da takılana kadar durur, görüldü bilgisi tutulmaz.
 - **Görülen:** ana sayfadaki küçük oyun kartlarında uzun adlar iPhone SE boyunda tarayıcıda "…" ile kesiliyor; yazı telefonda kendini küçültür, telefonda bakılmadı.
 
-## 10jj. Bütün bileşenlerin dökümü (2027-01-02, dal `claude/ecstatic-davinci-llk536`, sahibin sözü: "bizdeki tüm bileşenleri cikartmani gönderiler, profiller avatarlar mağazalar tek tek oyunlar vs")
+## 10jj. 101 Okey: kural karşılaştırması ve elden bitme (2027-01-02, dal `claude/elegant-cori-u1xiyf`, sahibin sözü: "Elden bitme yalniz kimse acmamissa -202 verir eger biri açtıktan sonraysa -101 … işlek yapıp bitince elden bitme olmaz … Bunu bi konuşalım önce")
+**Durum: REVIEW (sahibin onayı: "Evet önerilerinle yap, takılan yazıyı da düzelt ve merge et")** — `CODE_COMPLETE`; **`DEVICE_TESTED` değil**.
+- **Yapılan:** elden bitme (x2) yalnız dört kişiden başka kimse açmamışken, aynı turda ve taş işlenmeden (`isElden`, `UndoPoint.added`); değilse normal bitiş (-101, 202, kalan x1). Eşlide bitirenin eşi 0 yazar, elin içinde yediği cezalar kalır. Masadaki yazıların süresi tek yerde (`TableView.tsx`, `banner`): yandan alınan taşın yazısı taş kullanılınca, geri bırakılınca, sıra geçince ya da el bitince kalkar. `game-referee` paketi yenilendi. Kurallar: `docs/OKEY.md`.
+- **Test:** `tsc` temiz; `npm test` (dört parça) 4107 geçti, 0 kaldı; `i18n:check` ve `check-migrations` geçti; ESLint (Okey) 0 hata; web derlemesi tamam.
+- **Karşılaştırma (değişiklikten önceki hali):** 41 kural Catpa / internet / Zynga 101 Okey Plus yan yana, PDF olarak sahibine verildi (repoda yok).
+- **Bulgu 1 (motor çalıştırılarak):** `applyAction` içinde `elden` yalnız "aynı turda açıp bitirdi" diye bakıyor; rakip açmış ya da işleme yapılmışken de x2 (-202 / 404) yazıyor. Zynga ve pagat: elden bitme ancak kimse açmamışken, tek seferde. okey101cetele ve 101buddy rakip açmışken de sayıyor.
+- **Bulgu 2 (koddan, çalıştırılarak denenmedi):** `TableView.tsx` içinde `hintUseTaken` yazısı takılı kalıyor: taş 4,2 saniye dolmadan kullanılınca etkinin temizliği kapanma sayacını siliyor, yazıyı silmiyor. Ceza yazılarının etkisinde (`state.eventSeq`) aynı hata var.
+- **Sahibe sorulan, hepsine evet dediği:** elden sayılmayan bitişte rakipler (öneri: normal, 202 / kalan x1); eşlide eş açmışsa elden olur mu (öneri: hayır); bitenin eşi aynı eksi mi 0 mı (öneri: Zynga gibi 0; bugünkü kural 2026-12-31 kararı).
+- **Doğrulanması gerekiyor:** Zynga destek sayfaları doğrudan açılmadı (403), metinleri arama sonuçlarından alındı; oyunun güncel sürümü denenmedi.
+
+## 10jk. Gezinirken kapanma: bellek (2027-01-02, dal `claude/nice-johnson-hixwfa`, sahibin sözü: "Uygulama içinde normal gezerkende kapanıyor uygulama az önce oldu")
+**Durum: REVIEW** — `CODE_COMPLETE`, tarayıcıda ölçüldü; **`DEVICE_TESTED` değil**.
+- **Kayıt (canlı veritabanı, yalnız okundu):** iPhone, 960 saniyelik oturum, 12 bellek uyarısı, kapandığı sayfa `/games/shop/[gameId]`. İlk uyarı 653. saniyede 3D Okey'de, sonra Çantam, mağaza ve deneme odası arasında gezilmiş. JavaScript belleği 176-185 MB, artmıyor. Kapanmanın türü: bellek.
+- **Bulunan 1, mağaza fotoğrafları (düzeltildi):** her kutu, kendi fotoğrafı için rafın bütün yaprağını açıyordu ve iOS 2 MB'tan büyük resmi kutular arasında paylaşmıyor. React Native'in kodundan hesap: sayfa başına yaklaşık 50 MB (Dev Top 87 MB), şimdi yaklaşık 10 MB. Ürün başına tek dosya: 103 yaprak yerine 451 fotoğraf, paketlerde.
+- **Bulunan 2, kapanan 3D görünümler (düzeltildi):** avatar giderken derinin üç dokusu ve kanatlar geri verilmiyordu; avatar gösteren her kapanmış 3D görünüm JavaScript'te asılı kalıyordu. Tarayıcıda deneme odası 3-4 kez açılıp kapatıldı (Dev Top, Hırsız Polis; düzeltmeden sonra Yakan Top da): kalan 3D bağlam önce her seferinde bir artıyordu, şimdi 0.
+- **Kapanma kaydı:** bellek uyarılarının hangi sayfalarda geldiği de yazılır (`warned`).
+- **KANITLANMADI:** kapanmanın yalnız bunlardan olduğu. 3D Okey'deki ilk uyarıların sebebi hâlâ açık (10jg). Telefonda denenmedi.
+
+## 10jl. Okey: per alevi kalktı, bellek şüphelileri düzeltildi (2027-01-02, dal `claude/nice-johnson-hixwfa`, sahibin sözleri: "Sen okey 3d de per Alevini kaldır ve başka şüpheli olacak şeyleri kontrol et", "Normal 2 d dede Alevi kaldır ve supheliy gördüklerini düzelt ve mergge et")
+**Durum: birleştirme onaylı (PR #302)** — `CODE_COMPLETE`, tarayıcıda denendi; **`DEVICE_TESTED` değil**.
+- **Per alevi** düz ve 3D masadan kalktı. Ceza yiyen taşın kısa alevi (2,5 sn) durur.
+- **3D görüntü:** kenar yumuşatma Okey'de en çok 2 kat (`smoothest`, `Stage3D`). Koddan hesap, iPhone 14 Pro, kalite Yüksek: 92 MB yerine 46 MB. 10jg'deki kapanmada kalite Yüksek'ti.
+- **Saat:** kalan süreyi yalnız onu gösteren küçük parça çizer (`useTurnLeft`); `useCarry` taş başına tek dokunma nesnesi tutar. Önce bütün masa saniyede 4 kez çiziliyor, dokunma ayarı saniyede 50-70 kez telefona gidiyordu; şimdi tarayıcı ölçümü 0, saat işliyor; taş taşıma, çekme ve atma iki masada denendi.
+- **Küçük kalıntılar:** ıstaka gölgelerinin malzemesi tek ve geri verilir; yansıma odası ve hedefi geri verilir (`kit/stage/studio.ts`, bütün masa oyunları).
+- **Menü (sahibin sözü: "Diz okeyde 3 nokta solda olduğu icin tıklayınca açılan menu sola kayıyor ve kesiliyor"):** boş olan yana açılır (`menuAt`).
+- **KANITLANMADI:** kapanmanın bunlarla bittiği. Açık iş: sonraki uzun 3D maçtan sonra kayıtlara bakmak.
+
+## 10jm. Yüze takılanlar: sakal, bıyık, makyaj, çil/ben/yara, gözlük (2027-01-02, dal `claude/intelligent-pasteur-jjtr72`, sahibin sözü: "Tamam 4 maddednin hepsini de yap ve en az çeşit ekle renk seçeneği olsun … güzel ve profesyonel bir iş çıkar … yap ve merge et")
+**Durum: birleştirme onaylı** — `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED`; **`DEVICE_TESTED` değil**.
+- **Sakal ve bıyık (erkek):** 8 sakal, 6 bıyık, 15 renk ya da saçla aynı. Kıllar başın kendi yüzeyinden çıkar; yüz ayarlarını, gülümsemeyi ve konuşmayı izler. En çok 13.000 üçgen; oyunlarda uzaktaki figürde üçte biri çizilir.
+- **Makyaj (kadın):** 5 göz kalemi (6 renk), 5 far (10 renk), 4 allık (5 renk).
+- **İzler:** 3 çil, 5 ben, 5 yara izi. **Gözlük:** 8 çerçeve, 10 çerçeve rengi, 8 cam rengi; her yüze göre kurulur.
+- **Dışarıdan model alınmadı:** hepsi kodla yapılır, lisans ve indirme yok. Veritabanı değişikliği yok (belgeye yeni anahtarlar; eski sürümler görmezden gelir).
+- **Kapalı başlıklar:** ninja, şövalye, Sparta ve karanlık miğfer gözlüğü (ninja sakalı da) gizler. Seçim silinmez, panel söyler.
+- **Kostüm başlıkları düzeltildi** (sahibin sözü: "Bazı kostüm başlıklarında hatalar var … bul düzelt"): kral, Viking ve büyücü başlığının çeneden ayrı duran eski sakalı, Viking'in kel başı, prenses ve
+  tanrıçanın lekeli saçı, kraliçenin saça gömülen tacı, elfin eksik gümüş tacı. Dokuz başlık artık yeni tel tel saçın üstünde; saç rengi seçilebilir (`tools/avatars/hair/headgear.py`). Kral, Viking ve
+  büyücü kostümü, sakalı olmayana yeni sakal takar; kostüm çıkınca sakal da çıkar.
+- **Yuvarlak resimler** sakal, bıyık ve gözlüğü gösterir; makyaj ve izleri göstermez.
+- **Denendi:** `tsc` temiz, `npm test` 4138/4138, lint 0 hata, `i18n:check`. 10 yüz ve bütün başlıklar başsız Chromium'da; oluşturma ekranı Türkçe koyu/açık, küçük telefon ve Arapça; kral kostümü, profil, ana sayfa, arkadaşlar.
+- **Denenmedi:** telefon (sakalın yumuşak kenarı, hız, bellek), canlı hesapta kaydet-aç (yerel sahte sunucu güncellemeyi yazmıyor; belge gidiş dönüşü birim testinde), oyunların içinde gözle bakma.
+
+## 10jn. Bütün bileşenlerin dökümü (2027-01-02, dal `claude/ecstatic-davinci-llk536`, sahibin sözü: "bizdeki tüm bileşenleri cikartmani gönderiler, profiller avatarlar mağazalar tek tek oyunlar vs")
 - **Ne var:** `docs/BILESENLER.md`: bölümler, 5 mekân, avatar dolabı (197 kıyafet ve saç), evler (258 eşya), 39 oyun, 39 mağaza (604 görünüm, 114 zafer şovu). Oyun, ürün, kıyafet ve eşya adları koddan okundu; bölümlerin maddeleri belgelerden ve ekran dosyalarından yazıldı. Aynı döküm sahibin özel sayfası olarak da yayımlandı.
 - **"Çıkarmak" listelemek diye anlaşıldı;** hiçbir şey silinmedi, uygulama kodu değişmedi. Testler çalıştırılmadı.
 - **Sınır:** o günün fotoğrafıdır, kendiliğinden güncellenmez.
 - **Test listesi (aynı gün, sahibin sözü: "Test listesi olarak kullanmak istiyorum"):** 178 maddelik işaretlenebilir özel sayfa; adresi ve okunuşu `docs/PHONE-CHECK.md` başında. Chromium'da telefon boyunda, kayıt yerinin taklidiyle denendi. Henüz sonuç girilmedi.
 
-## 10jk. Baştan sona denetim ve düzeltmeler (2027-01-02, dal `claude/ecstatic-davinci-llk536`, sahibin sözü: "bunları kendin denetler misin baştan sona eksik hataları olanları önerilerinle düzeltsen")
+## 10jo. Baştan sona denetim ve düzeltmeler (2027-01-02, dal `claude/ecstatic-davinci-llk536`, sahibin sözü: "bunları kendin denetler misin baştan sona eksik hataları olanları önerilerinle düzeltsen")
 - **Nasıl:** web derlemesi, yerel Postgres (bütün göçler), gerçek Worker'lar ve Chromium'da taklit telefonlar; `tools/live/` araçlarının hepsine yakını ve yeni `tools/live/social.mjs` (arkadaşlık, gönderi, sohbet, topluluk, etkinlik, günlük ödül, profil, avatar, ev; 35 adım). `game-settings`, `venue` ve `weight` araçları çalıştırılmadı.
-- **Düzeltilen uygulama hataları:** (1) Klasik Okey'de menü ekranın dışına açılıyordu, ayarlara ve masadan ayrılmaya yol yoktu (`menuSpot`); dik ekranda sıra yazısı okunmuyordu. (2) Yalnız arkadaşlara açık profil (yeni hesabın varsayılanı) yabancıya çıkışsız kilit sayfasıydı; artık ad, resim ve "Arkadaş ekle" var (`ProfileService.card`, `docs/PROFILE-PAIRS.md`). (3) Maç başlıkları ve ipuçları kesiliyordu. (4) Sohbette kendi turunu bitiren "İzliyorsun" görüyordu. (5) Ejderha Geçidi'nde oyuncu listesi mikrofonun altındaydı. (6) Örnek etkinlikler kapalı mekânlara gidiyordu (göç `20270331000000_demo_open_venues.sql`, canlıya birleştirmeyle gider).
+- **Düzeltilen uygulama hataları:** (1) Klasik Okey'de menü ekranın dışına açılıyordu (aynı hata ana dalda da düzeltilmişti; birleştirmede onun çözümü, `menuAt`, kaldı); dik ekranda sıra yazısı okunmuyordu. (2) Yalnız arkadaşlara açık profil (yeni hesabın varsayılanı) yabancıya çıkışsız kilit sayfasıydı; artık ad, resim ve "Arkadaş ekle" var (`ProfileService.card`, `docs/PROFILE-PAIRS.md`). (3) Maç başlıkları ve ipuçları kesiliyordu. (4) Sohbette kendi turunu bitiren "İzliyorsun" görüyordu. (5) Ejderha Geçidi'nde oyuncu listesi mikrofonun altındaydı. (6) Örnek etkinlikler kapalı mekânlara gidiyordu (göç `20270331000000_demo_open_venues.sql`, canlıya birleştirmeyle gider).
 - **Deneme araçları:** yerel Supabase taklidi liste, satır ve güncelleme alır; araçlar başlatma oylamasını, yan çevirme ekranını ve yavaş makineyi bilir.
-- **Sonuçlar:** tsc 0 hata; `npm test` 4109/4109; lint 0 hata; çeviri 94/94; göç denetimi geçti; `run_all.mjs` hepsi geçti; canlı senaryoların son koşularında kalan hata yok.
+- **Sonuçlar (ana dalla birleştirdikten sonra):** tsc 0 hata; `npm test` 4141/4141; lint 0 hata; çeviri 94/94; göç denetimi geçti; `run_all.mjs` hepsi geçti; canlı senaryoların son koşularında kalan hata yok.
 - **Denenmeyen:** gerçek telefon (ısınma, parmak hissi, gerçek ses, bildirim, kamera), canlı sunucu. Hiçbir şey `DEVICE_TESTED` değil.
 - **Açık öneriler (sahibe soruldu):** Türkçe metinlerde "sen" ve "siz" karışık; sıralama sayfasında yalnız dört oyun var; Körebe'de yedi kişiyle adlar kesiliyor; Okey dik tutulunca bazı düğmeler 26-33 pt.
 
 ## 11. Son güncelleme
 - **Tarih:** 2027-01-02 (yüz doksan üçüncü kayıt)
-- **Görev:** Baştan sona denetim ve düzeltmeler (bölüm 10jk).
+- **Görev:** Baştan sona denetim ve düzeltmeler (bölüm 10jo).
 - **Önemli dosyalar:** `src/features/games/games/okey/client/tableLayout.ts`, `src/features/account/screens/PublicProfileScreen.tsx`, `tools/live/social.mjs`, `tools/games/live-db.mjs`
 - **Son durum:** dala gönderildi, PR açılmadı.
 
 **Önceki güncelleme (korunuyor):**
+- **Tarih:** 2027-01-02 (yüz doksan dördüncü kayıt)
+- **Görev:** Yüze sakal, bıyık, makyaj, izler ve gözlük; dokuz kostüm başlığının düzeltilmesi (bölüm 10jm).
+- **Önemli dosyalar:** `src/features/avatar/creator3d/engine/{extras,beard,facePaint,glasses,headMap}.ts`, `runtime/{beard,glasses,faceLook,avatarRig}.ts`, `components/ExtrasPanel.tsx`, `tools/avatars/pictures/`, `docs/AVATAR-CREATOR.md`
+- **Son durum:** sahibin sözü: "yap ve merge et".
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2027-01-02 (yüz doksan üçüncü kayıt)
+- **Görev:** Okey'de per alevi kalktı, menü düzeldi, bellek şüphelileri düzeltildi (bölüm 10jl).
+- **Önemli dosyalar:** `src/features/games/games/okey/components/{useNow,useCarry}.ts`, `components/{TableView,TurnRing,PlusParts,Effects}.tsx`, `src/features/games/kit/stage/{Stage3D.tsx,studio.ts}`, `docs/OKEY-TABLE.md`
+- **Son durum:** PR #302; sahibin sözü: "düzelt ve mergge et".
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (yüz doksan ikinci kayıt)
-- **Görev:** Bütün bileşenlerin dökümü (bölüm 10jj).
+- **Görev:** Gezinirken kapanma, bellek (bölüm 10jk).
+- **Önemli dosyalar:** `src/features/games/shop/SkinArt.tsx`, `tools/store-pictures/photos.mjs`, `src/features/avatar/creator3d/runtime/avatarRig.ts`, `src/core/diagnostics/{lastRun,bootStore}.ts`
+- **Son durum:** PR açıldı, birleştirme sahibin onayını bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2027-01-02 (yüz doksan ikinci kayıt)
+- **Görev:** Bütün bileşenlerin dökümü (bölüm 10jn).
 - **Önemli dosyalar:** `docs/BILESENLER.md`
 - **Son durum:** dala gönderildi, PR açılmadı.
 

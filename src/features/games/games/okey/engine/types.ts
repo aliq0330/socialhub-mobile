@@ -72,7 +72,7 @@ export interface HandSummary {
   finisher: Seat | null;
   kind: FinishKind;
   multiplier: number;
-  /** True when the finisher opened and finished in the same turn (elden bitiş, 101): doubles. */
+  /** True when the finisher laid the whole hand in one turn, adding nothing, before anybody else had opened (elden bitiş, 101): doubles. */
   elden?: boolean;
   /** Classic: points won (+) or lost (-). 101: penalty points (lower is better). Per seat. */
   deltas: number[];
@@ -89,6 +89,8 @@ export interface UndoPoint {
   openedByPairs: boolean;
   limit: { points: number; pairs: number };
   teamLimits?: { points: number; pairs: number }[];
+  /** A tile was added to a group this turn (işleme): a finish in this turn is not elden. */
+  added?: boolean;
   /** Points this turn's laying gave to somebody (an okey taken from their meld, a record): taken off again with it. */
   owed?: number[];
 }

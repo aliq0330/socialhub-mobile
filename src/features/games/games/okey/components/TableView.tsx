@@ -19,16 +19,15 @@ import { camOf, fieldOf, seenLayout, table3 } from '../client/view3d.ts';
 import type { TableHand, TableState } from '../client/table.ts';
 import { addPlans, allPlans, groupsOfRack, islekTiles, nearestEmpty, openableGroups, planAutoAdd, readyGroups, slotSpot, throwCosts } from '../client/rackModel.ts';
 import { boardOf, dropTarget, type Drop } from '../client/board.ts';
-import { menuSpot, tableLayout } from '../client/tableLayout.ts';
-import type { MenuSpot, Rect, Rel, TableLayout } from '../client/tableLayout.ts';
+import { menuAt, tableLayout } from '../client/tableLayout.ts';
+import type { MenuAt, Rect, Rel, TableLayout } from '../client/tableLayout.ts';
 import type { TileId } from '../engine/tiles.ts';
 import { leftoverPoints } from '../engine/tiles.ts';
 import type { Seat } from '../engine/types.ts';
-import { TURN_MS } from '../engine/types.ts';
 import { MELD_OWNER, SIGN, TILE_INK } from './art.ts';
 import { Blink } from './Blink.tsx';
 import { DrawTile } from './DrawTile.tsx';
-import { FIRE_MS, FLY_MS, Fire, Flames, Opening, SHOUT_MS, Shout } from './Effects.tsx';
+import { FIRE_MS, FLY_MS, Fire, Opening, SHOUT_MS, Shout } from './Effects.tsx';
 import { MeldTargets } from './MeldsView.tsx';
 import { OkeyTile, TileBack } from './OkeyTile.tsx';
 import { OkeyIcon, type OkeyIconName } from './OkeyIcon.tsx';
@@ -40,17 +39,17 @@ import { useOkeyTheme, useThemed } from './skin.ts';
 import { Table3D } from './Table3D.tsx';
 import { TableCloth } from './TableCloth.tsx';
 import { Trail, type TrailHandle } from './Trail.tsx';
-import { useNow } from './useNow.ts';
+import { useWhile } from './useNow.ts';
 
 interface Props {
   hand: TableHand;
   state: TableState;
   /** The menu opens under its button. */
-  onMenu: (at: MenuSpot) => void;
+  onMenu: (at: MenuAt) => void;
   onChat: () => void;
   onAssist: () => void;
   onSeat: (seat: Seat) => void;
-  /** The trail of the finger, the flames and the flying tiles are wanted (settings, quality, reduced motion). */
+  /** The trail of the finger and the flying tiles are wanted (settings, quality, reduced motion). */
   effects: boolean;
   /** The 3D table is chosen: the settings of its picture. */
   deep: GameOptions | null;
@@ -74,6 +73,8 @@ function Pop({ tileKey, children }: { tileKey: number | string; children: React.
 }
 
 interface Opened { plan: OpeningPlan; grid: TableLayout['grid']; id: number; /** What I opened with, the first time. */ shout: string | null }
+/** A line over the cloth. Every new one brings its own time, kept in one place: nothing else that happens at the table may keep it standing. */
+interface Banner { text: string; ms: number; /** About the tile taken from the left: gone as soon as that is settled. */ taken?: boolean }
 interface Confirm { title: string; body: string; go: string; run: () => void }
 
 /**
@@ -91,11 +92,12 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   const [selected, setSelected] = useState<TileId | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [scoreOpen, setScoreOpen] = useState(false);
-  const [banner, setBanner] = useState<string | null>(null);
+  const [banner, setBanner] = useState<Banner | null>(null);
   const { mode: rules, assisted } = view.config;
   const watching = state.watching;
-  const clockOn = state.turnEndsAt > 0;
-  const now = useNow(true, clockOn ? 250 : 1000);
+  // the time that is left is counted by the small part that shows it, never by the whole table
+  const endsAt = state.turnEndsAt > 0 ? state.turnEndsAt : null;
+  useWhile(state.said, SAID_MS);
 
   const mine = !watching && view.turn === view.seat && view.status === 'playing';
   const { left, right, top, bottom } = insets;
@@ -152,6 +154,12 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   // A tile that left the hand (thrown, laid down) cannot stay selected.
   useEffect(() => { if (selected !== null && !view.hand.includes(selected)) setSelected(null); }, [view, selected]);
 
+  useEffect(() => {
+    if (!banner) return undefined;
+    const h = setTimeout(() => setBanner(null), banner.ms);
+    return () => clearTimeout(h);
+  }, [banner]);
+
   // A short banner for penalties and a tile put back (everyone at the table sees what happened).
   useEffect(() => {
     let text: string | null = null;
@@ -162,10 +170,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
       else if (e.e === 'record') text = t('okey.toast.record', { name: seats[e.seat]?.name ?? '' });
       else if (e.e === 'takeBack' && e.ground && e.seat === view.seat) text = t('okey.toast.groundBack');
     }
-    if (!text) return undefined;
-    setBanner(text);
-    const h = setTimeout(() => setBanner(null), 3200);
-    return () => clearTimeout(h);
+    if (text) setBanner({ text, ms: 3200 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.eventSeq]);
 
@@ -178,10 +183,8 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   // the tile I took from the ground must be used: said once in full, the short words stay beside the cloth
   const took = view.config.mode === 'e101' && !watching && view.turn === view.seat && view.fromGround !== null && view.hand.includes(view.fromGround);
   useEffect(() => {
-    if (!took) return undefined;
-    setBanner(t('okey.table.hintUseTaken'));
-    const h = setTimeout(() => setBanner(null), 4200);
-    return () => clearTimeout(h);
+    if (took) setBanner({ text: t('okey.table.hintUseTaken'), ms: 4200, taken: true });
+    else setBanner((b) => (b?.taken ? null : b));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [took]);
 
@@ -191,13 +194,12 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   const acting = mine && view.phase === 'act';
   const [lifted, setLifted] = useState(false);
   // told to draw first, and did
-  useEffect(() => { if (!drawing) setBanner((b) => (b === t('okey.toast.drawFirst') ? null : b)); }, [drawing, t]);
+  useEffect(() => { if (!drawing) setBanner((b) => (b?.text === t('okey.toast.drawFirst') ? null : b)); }, [drawing, t]);
   const ground = groundTile(view);
   const is101 = view.config.mode === 'e101';
   const opened = view.opened[me] === true;
   const byPairs = view.openedByPairs[me] === true;
   const open = is101 ? openableGroups(rack, view.okey) : null;
-  const clockFrac = clockOn ? Math.max(0, Math.min(1, (state.turnEndsAt - now) / TURN_MS)) : null;
   const seatOf = (rel: Rel): Seat => (((me + rel) % 4) as Seat);
   // opened with runs/sets: more pairs may be laid once somebody has opened with pairs; a pair opener may always lay more
   const tablePairs = view.melds.some((m) => m.meld.kind === 'pair');
@@ -219,7 +221,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   };
   // a table with the helper says so before a throw that costs 101 (not while the tile from the ground still has to be used: that is refused anyway)
   const warned = (id: TileId) => (assisted && !takenInHand ? throwCosts(view, id) : null);
-  const say = (text: string) => { setBanner(text); setTimeout(() => setBanner((b) => (b === text ? null : b)), 3200); };
+  const say = (text: string) => setBanner({ text, ms: 3200 });
   const throwTile = (id: TileId) => {
     if (drawing) say(t('okey.toast.drawFirst'));
     if (!acting) return;
@@ -384,24 +386,24 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
       {/* everybody at the table; in 101 their bars make room for my turn */}
       {([0, 1, 2, 3] as Rel[]).map((rel) => {
         const seat = seatOf(rel);
-        const bubble = tableBubbles(state, seat, now);
+        const bubble = tableBubbles(state, seat);
         const active = view.turn === seat && playing;
         const tint = MELD_OWNER[seat] ?? MELD_OWNER[0] as string;
         if (!L.names) return (
           <Person key={`p${rel}`} seat={seats[seat]} place={L.people[rel]} score={scores[seat] ?? 0} tiles={rel === 0 && !watching ? null : (view.counts[seat] ?? 0)}
-            active={active} clock={view.turn === seat ? clockFrac : null} bubble={bubble}
+            active={active} endsAt={view.turn === seat ? endsAt : null} bubble={bubble}
             side={rel === 2 ? 'below' : rel === 1 ? 'left' : 'right'} onPress={() => onSeat(seat)} />
         );
         return (
           <Fragment key={`p${rel}`}>
-            {L.turn ? null : <NameBar seat={seats[seat]} rel={rel} rect={L.names[rel]} score={scores[seat] ?? 0} active={active} clock={active ? clockFrac : null}
+            {L.turn ? null : <NameBar seat={seats[seat]} rel={rel} rect={L.names[rel]} score={scores[seat] ?? 0} active={active} endsAt={active ? endsAt : null}
               opened={view.opened[seat] === true} with={state.openings[seat] ?? null} tint={tint} onPress={() => onSeat(seat)} />}
             {bubble ? <NameBubble rect={L.names[rel]} rel={rel} text={bubble} /> : null}
           </Fragment>
         );
       })}
 
-      <Round rect={L.menu} icon="menu" label={t('okey.table.menu')} onPress={() => onMenu(menuSpot(L.menu, width))} />
+      <Round rect={L.menu} icon="menu" label={t('okey.table.menu')} onPress={() => onMenu(menuAt(L.menu, width))} />
       {L.chips ? !steady ? null : ruleTexts.map((x, i) => <RuleChip key={x.key} rect={(L.chips as Rect[])[i] as Rect} text={x.text} on={x.key === 'assist' && assisted} onPress={() => setScoreOpen(true)} />) : (
         <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.scores')} onPress={() => setScoreOpen(true)} hitSlop={8} style={[abs(L.hand), styles.chip, styles.chipWide]}>
           <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.chipText}>
@@ -425,7 +427,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
       )}
 
       {/* what to do next; on tables with the helper a tap opens it */}
-      {is101 ? (L.turn ? <TurnBar rect={L.hint} title={t('okey.table.yourTurn')} hint={hint} clock={clockFrac} onPress={helper ? onAssist : null} /> : null) : (
+      {is101 ? (L.turn ? <TurnBar rect={L.hint} title={t('okey.table.yourTurn')} hint={hint} endsAt={endsAt} onPress={helper ? onAssist : null} /> : null) : (
         <Pressable accessibilityRole={helper ? 'button' : 'text'} disabled={!helper} onPress={onAssist} style={[abs(L.hint), styles.hint]}>
           {mine ? <LinearGradient colors={[...a.go]} style={StyleSheet.absoluteFill} /> : null}
           <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.hintText, mine && styles.hintOn]}>{hint}</Text>
@@ -463,7 +465,6 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
         <RackView rack={rack} okey={view.okey} metrics={L.metrics} selected={selected} islek={islek} moving={effects} onSelect={setSelected} onRack={session.setRack} over={overTable} onCarry={onCarry} />
       </View>
       {ready.map((g) => <ReadyLine key={g.slot} {...readyEnds(L, g.slot, g.len)} />)}
-      {effects && ready.length > 0 ? <Flames tops={ready.map((g) => { const { from, to } = readyEnds(L, g.slot, g.len); return { x: from.x, y: from.y, w: to.x + to.w - from.x, tiles: g.len }; })} /> : null}
       {mayAdd && L.grid && steady ? <MeldTargets melds={view.melds} grid={L.grid} aims={aims} any={canAdd} held={carried && assisted ? { tile: carried.tile, okey: view.okey, over: carried.over } : null} onAdd={onPlace} /> : null}
       {throwZone ? <ZonePill rect={throwZone} text={t('okey.table.zoneThrow')} tint={SIGN.drop} /> : null}
       {backZone ? <ZonePill rect={backZone} text={t('okey.action.putBack')} tint={SIGN.back} /> : null}
@@ -479,7 +480,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
 
       <ScoreBoard visible={scoreOpen} onClose={() => setScoreOpen(false)} state={state} />
       {banner ? (
-        <View pointerEvents="none" style={styles.bannerWrap}><View style={styles.banner}><Text variant="caption" style={styles.bannerText}>{banner}</Text></View></View>
+        <View pointerEvents="none" style={styles.bannerWrap}><View style={styles.banner}><Text variant="caption" style={styles.bannerText}>{banner.text}</Text></View></View>
       ) : null}
       <Sheet visible={confirm !== null} title={confirm?.title ?? ''} onClose={() => setConfirm(null)}>
         <View style={{ gap: 12 }}>
@@ -580,9 +581,10 @@ function readyEnds(L: TableLayout, slot: number, len: number): { from: Rect; to:
 }
 
 /** What somebody has just written in the room's chat, beside their picture. */
-function tableBubbles(state: TableState, seat: Seat, now: number): string | null {
-  const nowMs = Math.max(now, Date.now());
-  return state.said.findLast((x) => x.seat === seat && nowMs - x.at < 6000)?.text ?? null;
+const SAID_MS = 6000;
+function tableBubbles(state: TableState, seat: Seat): string | null {
+  const now = Date.now();
+  return state.said.findLast((x) => x.seat === seat && now - x.at < SAID_MS)?.text ?? null;
 }
 
 const createStyles = (a: OkeyTheme) => StyleSheet.create({

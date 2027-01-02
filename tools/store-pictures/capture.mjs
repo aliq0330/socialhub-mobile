@@ -1,7 +1,7 @@
 /**
  * Photographs the goods of the game stores in the games' own 3D scenes (docs/GAME-STORE.md): every item is put on in the fitting room and the
  * scene is drawn once more by a camera of its own (shots.mjs). Writes tools/store-pictures/out/<item>.webp
- * (640 x 480, not in the repository); sheets.mjs then puts them together.
+ * (640 x 480, not in the repository); photos.mjs then brings them into the app.
  *
  *   EXPO_PUBLIC_STORE_PICTURES=1 npx expo export -p web --output-dir <dir outside the repo>     then serve <dir> (every unknown path -> index.html)
  *   node tools/store-pictures/capture.mjs http://127.0.0.1:8099 [--force] [chess chess_board chess_board_royal ...]

@@ -44,7 +44,12 @@ export interface ClothFiles {
   base: string;
   normal: string;
   alpha?: string;
+  /** The hair worn under a crown, a hat or a helmet: a mesh of strands that takes a colour (`tools/avatars/hair/headgear.py`). */
+  under?: string;
 }
+
+/** The two pictures of strands that all hair shares. */
+export const STRANDS = { base: 'clothes/hair_strands_base.jpg', normal: 'clothes/hair_strands_normal.jpg' } as const;
 
 /** The bundled garments (`assets/avatars/clothes/`, built by `tools/avatars/fit_garment.py`, the garment studio or `tools/free-clothes/`). */
 export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
@@ -525,7 +530,7 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     mesh: 'clothes/male_hair_king_crown.glb',
     base: 'clothes/male_hair_king_crown_base.jpg',
     normal: 'clothes/male_hair_king_crown_normal.jpg',
-    alpha: 'clothes/male_hair_king_crown_alpha.png',
+    under: 'clothes/male_hair_king_crown_under.glb',
   },
   male_top_royal_guard: {
     mesh: 'clothes/male_top_royal_guard.glb',
@@ -556,7 +561,7 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     mesh: 'clothes/male_hair_viking_helmet.glb',
     base: 'clothes/male_hair_viking_helmet_base.jpg',
     normal: 'clothes/male_hair_viking_helmet_normal.jpg',
-    alpha: 'clothes/male_hair_viking_helmet_alpha.png',
+    under: 'clothes/male_hair_viking_helmet_under.glb',
   },
   male_top_wizard: {
     mesh: 'clothes/male_top_wizard.glb',
@@ -567,7 +572,7 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     mesh: 'clothes/male_hair_wizard_hat.glb',
     base: 'clothes/male_hair_wizard_hat_base.jpg',
     normal: 'clothes/male_hair_wizard_hat_normal.jpg',
-    alpha: 'clothes/male_hair_wizard_hat_alpha.png',
+    under: 'clothes/male_hair_wizard_hat_under.glb',
   },
   male_top_monk: {
     mesh: 'clothes/male_top_monk.glb',
@@ -588,7 +593,7 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     mesh: 'clothes/female_hair_queen_crown.glb',
     base: 'clothes/female_hair_queen_crown_base.jpg',
     normal: 'clothes/female_hair_queen_crown_normal.jpg',
-    alpha: 'clothes/female_hair_queen_crown_alpha.png',
+    under: 'clothes/female_hair_auburn_bob_bangs.glb',
   },
   female_top_princess: {
     mesh: 'clothes/female_top_princess.glb',
@@ -600,6 +605,7 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     mesh: 'clothes/female_hair_princess_braid.glb',
     base: 'clothes/female_hair_princess_braid_base.jpg',
     normal: 'clothes/female_hair_princess_braid_normal.jpg',
+    under: 'clothes/female_hair_side_braid.glb',
   },
   female_top_viking_tunic: {
     mesh: 'clothes/female_top_viking_tunic.glb',
@@ -620,7 +626,7 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     mesh: 'clothes/female_hair_viking_helmet.glb',
     base: 'clothes/female_hair_viking_helmet_base.jpg',
     normal: 'clothes/female_hair_viking_helmet_normal.jpg',
-    alpha: 'clothes/female_hair_viking_helmet_alpha.png',
+    under: 'clothes/female_hair_viking_helmet_under.glb',
   },
   female_top_witch: {
     mesh: 'clothes/female_top_witch.glb',
@@ -631,7 +637,7 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     mesh: 'clothes/female_hair_witch_hat.glb',
     base: 'clothes/female_hair_witch_hat_base.jpg',
     normal: 'clothes/female_hair_witch_hat_normal.jpg',
-    alpha: 'clothes/female_hair_witch_hat_alpha.png',
+    under: 'clothes/female_hair_witch_hat_under.glb',
   },
   female_top_goddess: {
     mesh: 'clothes/female_top_goddess.glb',
@@ -642,6 +648,7 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     mesh: 'clothes/female_hair_goddess_bun.glb',
     base: 'clothes/female_hair_goddess_bun_base.jpg',
     normal: 'clothes/female_hair_goddess_bun_normal.jpg',
+    under: 'clothes/female_hair_braided_updo.glb',
   },
   female_shoes_gold_sandals: {
     mesh: 'clothes/female_shoes_gold_sandals.glb',
@@ -723,7 +730,12 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     base: 'clothes/female_top_elf_base.jpg',
     normal: 'clothes/female_top_elf_normal.jpg',
   },
-  female_hair_elf_hair: { mesh: 'clothes/female_hair_half_up.glb', base: 'clothes/hair_strands_base.jpg', normal: 'clothes/hair_strands_normal.jpg' },
+  female_hair_elf_hair: {
+    mesh: 'clothes/female_hair_elf_hair.glb',
+    base: 'clothes/female_hair_elf_hair_base.jpg',
+    normal: 'clothes/female_hair_elf_hair_normal.jpg',
+    under: 'clothes/female_hair_half_up.glb',
+  },
   male_top_black_tee: {
     mesh: 'clothes/male_top_white_tee.glb',
     base: 'clothes/male_top_black_tee_base.jpg',

@@ -5,7 +5,8 @@ import { large } from '@/core/gl/halve';
 import { quickPose } from '@/core/gl/quickPose';
 
 import { AVATAR_HEIGHT_CM } from '../engine/config';
-import type { FaceLook } from '../engine/face';
+import { beardColorOf, seenExtras } from '../engine/extras';
+import { faceDeform, faceLookKey, type FaceLook } from '../engine/face';
 import { FACE_LANDMARKS } from '../engine/faceLandmarks';
 import { hairColorOf, slotOf, wornClothes } from '../engine/clothes';
 import { landmarksFor } from '../engine/faceModels';
@@ -13,12 +14,14 @@ import type { HairColorId } from '../engine/hairColor';
 import { isPairClip } from '../engine/pairs';
 import type { AvatarCreatorConfig, ClothId, ClothSlot, FaceId, Sex, WingId } from '../engine/types';
 import { wingMotionFor } from '../engine/wings';
-import { AVATAR_FILES, CLIPS_FILE, CLOTH_FILES, HEAD_FILES, PAIRS_FILE, WING_FILES } from './avatarAssets';
+import { AVATAR_FILES, CLIPS_FILE, CLOTH_FILES, HEAD_FILES, PAIRS_FILE, STRANDS, WING_FILES } from './avatarAssets';
 import { DEFAULT_GARMENT_LOOK, HEM_OVERLAP, indexBelow, maskBodyIndexAll, readBodyMask, readGarmentLook, readTriangleSource, type BodyMask } from './bodyMask';
 import { createBlinker } from '../engine/blink';
 import { createFaceMover, expressionOf } from '../engine/expression';
+import { createBeard, type BeardHandle } from './beard';
 import { createCapeMotion, newCapeUniforms, type CapeMotion } from './capeMotion';
 import { createFaceController, createHeadMaterial, type FacePictures } from './faceLook';
+import { createGlasses, type GlassesHandle } from './glasses';
 import { loadTexture, parseGlb, readBytes, type FileRef } from './files';
 import { standIns } from '../engine/standIn';
 import { reportStage } from './stage';
@@ -168,17 +171,20 @@ interface LoadedGarment {
   normal: THREE.Texture;
   /** What is cut out of the garment (hair cards); null for a garment without holes. */
   alpha: THREE.Texture | null;
+  /** The hair under a crown, a hat or a helmet, and its two pictures of strands. */
+  under: { gltf: Awaited<ReturnType<typeof parseGlb>>; base: THREE.Texture; normal: THREE.Texture } | null;
 }
 
 async function loadGarment(id: ClothId): Promise<LoadedGarment> {
   const files = CLOTH_FILES[id];
-  const [gltf, base, normal, alpha] = await Promise.all([
+  const [gltf, base, normal, alpha, under] = await Promise.all([
     bytesOnce(files.mesh).then(parseGlb),
     loadTexture(files.base, true),
     loadTexture(files.normal, false),
     files.alpha === undefined ? null : loadTexture(files.alpha, false),
+    files.under === undefined ? null : Promise.all([bytesOnce(files.under).then(parseGlb), loadTexture(STRANDS.base, true), loadTexture(STRANDS.normal, false)]),
   ]);
-  return { gltf, base: large(base), normal: large(normal), alpha };
+  return { gltf, base: large(base), normal: large(normal), alpha, under: under && { gltf: under[0], base: large(under[1]), normal: large(under[2]) } };
 }
 
 interface LoadedWings {
@@ -296,7 +302,38 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
   (bodyMesh.parent ?? model).add(headMesh);
   headMesh.bind(bodyMesh.skeleton, bodyMesh.bindMatrix);
   const face = createFaceController(sex, headMesh, headMaterial, headFiles, skinTone);
-  face.apply(look);
+  const hairWorn = asked.find((id) => slotOf(id) === 'hair');
+  const ownHair = hairWorn ? hairColorOf(hairWorn) : undefined;
+  let beard: BeardHandle | null = null;
+  let glasses: GlassesHandle | null = null;
+  const seen = { look: '', beard: '', glasses: '', shape: '' };
+  /** Everything of the look: the face itself, the hair on it and the glasses; each part is built again only when it changed. */
+  const wear = (asIs: FaceLook) => {
+    const next = seenExtras(asIs, asked);
+    const key = faceLookKey(next);
+    if (key === seen.look) return;
+    seen.look = key;
+    const beardColor = beardColorOf(next, ownHair);
+    face.apply({ ...next, beardColor });
+    const shape = faceDeform(next).join(',');
+    const style = `${next.beard ?? ''}|${next.mustache ?? ''}`;
+    if (style !== seen.beard) {
+      beard?.dispose();
+      beard = sex === 'male' ? createBeard(headMesh, face.skin, headFiles.lm, next) : null;
+      if (beard) {
+        headMesh.parent!.add(beard.mesh);
+        beard.mesh.bind(headMesh.skeleton, headMesh.bindMatrix);
+      }
+    } else if (shape !== seen.shape) beard?.follow();
+    if (beard) setHairColor(beard.uniforms, beardColor);
+    const frames = `${next.glasses ?? ''}|${next.frameColor ?? ''}|${next.lensColor ?? ''}`;
+    if (frames !== seen.glasses || (glasses && shape !== seen.shape)) {
+      glasses?.dispose();
+      glasses = createGlasses(headMesh, face.skin, headFiles.lm, next);
+    }
+    Object.assign(seen, { beard: style, glasses: frames, shape });
+  };
+  wear(look);
   const blinker = createBlinker();
   const moveFace = createFaceMover();
   let talking = false;
@@ -309,7 +346,8 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
   const colourHair = (look: FaceLook) => {
     if (hair) setHairColor(hair.uniforms, look.hairColor ?? hair.own);
   };
-  const pictures: THREE.Texture[] = [...headFiles.own];
+  // every picture of this figure, the skin and the wings too: one that is forgotten here keeps each closed 3D view in memory (three.js listens on it)
+  const pictures: THREE.Texture[] = [base, normal, mr, ...headFiles.own, ...(wingFiles ? [wingFiles.base, wingFiles.normal, wingFiles.mr] : [])];
   // the hem of the trousers worn (the slots come in order: the bottom before the shoes)
   let hem: number | null = null;
   // the inside of the garment worn above: a top for the trousers, trousers for the shoes (`tuck.ts`)
@@ -391,6 +429,32 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
     }
     const mask = readBodyMask(src.userData) ?? readBodyMask(src.parent?.userData);
     if (mask) masks.push(mask);
+    const below = files.under && skinnedMeshOf(files.under.gltf.scene);
+    if (files.under && below) {
+      const { base: map, normal: normalMap } = files.under;
+      for (const t of [map, normalMap]) {
+        pictures.push(t);
+        if (t.wrapS === THREE.RepeatWrapping && t.wrapT === THREE.RepeatWrapping) continue;
+        t.wrapS = THREE.RepeatWrapping;
+        t.wrapT = THREE.RepeatWrapping;
+        t.needsUpdate = true;
+      }
+      const lookBelow = readGarmentLook(below.userData) ?? readGarmentLook(below.parent?.userData) ?? DEFAULT_GARMENT_LOOK;
+      const uniforms = newHairUniforms();
+      const hairMaterial = new THREE.MeshStandardMaterial({ map, normalMap, normalScale: new THREE.Vector2(0.7, 0.7), roughness: lookBelow.roughness, metalness: lookBelow.metalness, side: THREE.DoubleSide });
+      shadeHair(hairMaterial, uniforms);
+      (below.material as THREE.Material).dispose();
+      const locks = new THREE.SkinnedMesh(below.geometry, hairMaterial);
+      locks.name = `Under:${worn[i]}`;
+      locks.frustumCulled = false;
+      locks.renderOrder = i + 1;
+      (bodyMesh.parent ?? model).add(locks);
+      locks.bind(bodyMesh.skeleton, bodyMesh.bindMatrix);
+      garments.push(locks);
+      hair = { uniforms, motion: createHairMotion(locks, root, uniforms), own: hairColorOf(worn[i]!) };
+      const hides = readBodyMask(below.userData) ?? readBodyMask(below.parent?.userData);
+      if (hides) masks.push(hides);
+    }
   });
   colourHair(look);
   const releasePictures = holdTextures(pictures);
@@ -515,7 +579,7 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
       if (action) action.timeScale = rate;
     },
     applyLook(next) {
-      face.apply(next);
+      wear(next);
       colourHair(next);
     },
     talk(on) {
@@ -594,6 +658,8 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
       wings?.dispose();
       bodyMesh.geometry.dispose();
       bodyMaterial.dispose();
+      beard?.dispose();
+      glasses?.dispose();
       headMesh.geometry.dispose();
       headMaterial.dispose();
       for (const g of garments) {
@@ -624,6 +690,6 @@ export function rigKeyOfRig(rig: AvatarRig): string {
 }
 
 /** Builds the rig that draws this config (its face included; later face changes go through `applyLook`, without a rebuild). */
-export function createRigFor(config: Pick<AvatarCreatorConfig, 'sex' | ClothSlot | 'wings' | 'faceId' | 'face' | 'eyeColor' | 'browColor' | 'lipColor' | 'hairColor' | 'skinTone'>): Promise<AvatarRig> {
+export function createRigFor(config: Pick<AvatarCreatorConfig, 'sex' | ClothSlot | 'wings' | 'faceId'> & FaceLook): Promise<AvatarRig> {
   return createAvatarRig(config.sex, wornClothes(config), config, config.wings, config.faceId);
 }
