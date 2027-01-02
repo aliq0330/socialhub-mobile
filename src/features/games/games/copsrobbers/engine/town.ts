@@ -233,14 +233,14 @@ export const inDen = (x: number, z: number): boolean => length(x - DEN.x, z - DE
 export function clear(ax: number, az: number, ay: number, bx: number, bz: number, by: number): boolean {
   const low = Math.min(ay, by) + 1.5;
   const [dx, dz] = [bx - ax, bz - az];
-  for (const h of HOUSES) {
-    if ((h.top ?? NEVER) < low) continue;
-    let [t0, t1] = [0, 1];
-    for (const [o, d, lo, hi] of [[ax, dx, h.x0, h.x1], [az, dz, h.z0, h.z1]] as const) {
-      if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) { t0 = 2; break; } continue; }
-      const [a, b] = [(lo - o) / d, (hi - o) / d];
-      t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b));
-    }
+  for (let i = 0; i < HOUSES.length; i += 1) {
+    const h = HOUSES[i]!;
+    // most houses stand wholly beside the line: that is seen without a division
+    if ((h.top ?? NEVER) < low || (ax < h.x0 && bx < h.x0) || (ax > h.x1 && bx > h.x1) || (az < h.z0 && bz < h.z0) || (az > h.z1 && bz > h.z1)) continue;
+    let t0 = 0;
+    let t1 = 1;
+    if (Math.abs(dx) >= 1e-9) { const a = (h.x0 - ax) / dx; const b = (h.x1 - ax) / dx; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); } else if (ax < h.x0 || ax > h.x1) continue;
+    if (Math.abs(dz) >= 1e-9) { const a = (h.z0 - az) / dz; const b = (h.z1 - az) / dz; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); } else if (az < h.z0 || az > h.z1) continue;
     if (t0 < t1) return false;
   }
   return true;
