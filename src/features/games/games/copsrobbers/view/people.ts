@@ -7,13 +7,13 @@ import { loadClips, loadModel, packed } from '../../../kit/stage/assets';
 import { CASTS } from '../../../kit/stage/castShadow';
 import { clipsFor, createMover, type Mover } from '../../../kit/stage/mover';
 import { Turner, ease, gait, soft } from '../../../kit/stage/soft';
-import { thinFigure } from '../../../kit/stage/thin';
+import { createFigure, figureOf, type Figure } from '../../../kit/stage/figure';
 import { M, TIME, type Move } from '../engine/sim';
 import { SIDES, type Worn } from '../skins';
 
 import type { Fine } from './fine';
 import { PACE } from './pace';
-import { beanieShape, capShape, dye, hang, inUniform, masked, policeWord, pressed, sackShape, type Cloth } from './wear';
+import { beanieShape, capShape, dye, hang, inUniform, masked, policeWord, pressed, pressedPoint, sackShape, type Cloth } from './wear';
 
 const CLIPS = packed('copsrobbers', 'clips.glb');
 /** How far a body sinks into the drain. */
@@ -38,7 +38,7 @@ export interface Shown {
   clip?: string;
 }
 interface Man {
-  rig: CreatorAvatarRig | null; mover: Mover | null; thin: ReturnType<typeof thinFigure> | null; config: AvatarCreatorConfig; worn: Worn;
+  rig: CreatorAvatarRig | null; mover: Mover | null; thin: Figure | null; config: AvatarCreatorConfig; worn: Worn;
   paint: Map<THREE.MeshStandardMaterial, THREE.Color>; cloths: Cloth[]; mask: ((on: boolean) => void) | null;
   cap: THREE.Object3D | null; beanie: THREE.Object3D | null; sack: THREE.Group | null; load: number;
   stand: THREE.Mesh; rest: number; turn: Turner; pace: Record<string, number>; hips: number; cop: boolean | null; hung: string;
@@ -91,7 +91,6 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
       const what = /^Garment:\w+?_(top|bottom|shoes)_/.exec(mesh.name)?.[1] as 'top' | 'bottom' | 'shoes' | undefined;
       if (what) { const c = dye(old, what, m.worn, girl, word, simple && i !== mine); mesh.material = c.material; m.cloths.push(c); extra.push(c.material); }
       else if (mesh.name.startsWith('Head')) m.mask = masked(old, eye);
-      else if (simple && i !== mine && old.map) { const plain = new THREE.MeshLambertMaterial({ map: old.map, alphaMap: old.alphaMap, alphaTest: old.alphaTest, side: old.side, vertexColors: old.vertexColors }); mesh.material = plain; extra.push(plain); }
       if (/^(Garment|Under):\w+?_hair_/.test(mesh.name)) pressed(mesh.material as THREE.Material);
       const mat = mesh.material as THREE.MeshStandardMaterial;
       if (mat.color && !m.paint.has(mat)) m.paint.set(mat, mat.color.clone());
@@ -107,7 +106,8 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
     scene.add(rig.root);
     rig.root.updateMatrixWorld(true);
     // the player's own back is always the closest thing on the picture
-    m.thin = i === mine ? thinFigure(rig.root, 0.018, 0.009) : quality.detail < 0.7 ? thinFigure(rig.root, 0.032, 0.015) : thinFigure(rig.root, 0.024, 0.011);
+    m.thin = createFigure(rig, { ...figureOf(quality.detail, i === mine), shape: pressedPoint });
+    if (m.thin.material) { m.paint.set(m.thin.material, new THREE.Color(1, 1, 1)); fine?.body(m.thin.material, m.tone); }
     // the light one throws the shadow for both
     if (fine) rig.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.layers.enable(CASTS); });
     const book = books.get(rig.sex) ?? clipsFor(list, from, m.hips, girl);
@@ -129,6 +129,7 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
     if (!m.rig || now === m.hung) return;
     m.hung = now;
     for (const c of m.cloths) c.wear(m.worn);
+    m.thin?.repaint();
     for (const [group, g] of [[m.cap, () => capShape(m.worn.cap, n)], [m.beanie, () => beanieShape(m.worn.jersey[0], n)], [m.sack, () => sackShape(m.worn.sack, n - 2)]] as const) {
       const x = group?.children[0] as THREE.Mesh | undefined;
       if (x) { x.geometry.dispose(); x.geometry = g(); extra.push(x.geometry); }
@@ -145,6 +146,7 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
     m.cop = cop;
     for (const c of m.cloths) c.side(cop);
     m.mask?.(!cop);
+    m.thin?.repaint();
     if (m.cap) m.cap.visible = cop;
     if (m.beanie) m.beanie.visible = !cop;
   };

@@ -5,8 +5,7 @@ import { clipPace, type AvatarCreatorConfig } from '@/features/avatar/public';
 
 import { Softener } from '../../../kit/stage/mover';
 import { Turner } from '../../../kit/stage/soft';
-import { thinOf } from '../../../kit/stage/crewLooks';
-import { thinFigure } from '../../../kit/stage/thin';
+import { createFigure, figureOf, type Figure } from '../../../kit/stage/figure';
 import { MID } from '../engine/body';
 import { FLAG } from '../engine/sim';
 import { TEAMS } from '../skins';
@@ -27,7 +26,7 @@ export interface Shown {
 }
 export interface PlayerStyle { rope: string | null; glider: readonly [string | null, string]; trails: boolean }
 interface Man {
-  rig: CreatorAvatarRig | null; thin: ReturnType<typeof thinFigure> | null; config: AvatarCreatorConfig; paint: Map<THREE.MeshStandardMaterial, THREE.Color>; bones: Partial<Record<Part, THREE.Object3D>>;
+  rig: CreatorAvatarRig | null; thin: Figure | null; config: AvatarCreatorConfig; paint: Map<THREE.MeshStandardMaterial, THREE.Color>; bones: Partial<Record<Part, THREE.Object3D>>;
   ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; mark: THREE.Mesh; wing: THREE.Group; rope: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; claw: THREE.Mesh; doll: THREE.Mesh; clip: string; up: THREE.Vector3; roll: number; far: number; shoot: number; tone: THREE.Color;
   /** Takes the edge off every change between running, flying, swinging and falling. */ ease: Softener | null; pose: string; /** Time its bones have waited. */ rest: number; turn: Turner;
 }
@@ -106,7 +105,8 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
     });
     scene.add(rig.root);
     rig.root.updateMatrixWorld(true);
-    m.thin = thinFigure(rig.root, ...thinOf(quality.detail));
+    m.thin = createFigure(rig, figureOf(quality.detail, i === mine));
+    if (m.thin.material) m.paint.set(m.thin.material, new THREE.Color(1, 1, 1));
     rig.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.layers.enable(CASTS); }); // the thin ones too
     m.ease = new Softener(PARTS.map((n) => m.bones[n]).filter((o): o is THREE.Object3D => !!o));
     rig.play('Idle'); // i18n-ignore: clip name

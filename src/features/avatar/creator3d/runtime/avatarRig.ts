@@ -75,6 +75,8 @@ export interface AvatarRig {
   /** Per frame: the animation. */
   /** Somebody is heard: the mouth moves. */
   talk(on: boolean): void;
+  /** Seen from afar, as one mesh (`games/kit/stage/oneFigure.ts`): blinking, smiling and swinging hair are not worked out. */
+  afar(on: boolean): void;
   update(dt: number, time: number): void;
   /** Standing height in metres. */
   height(): number;
@@ -337,6 +339,7 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
   const blinker = createBlinker();
   const moveFace = createFaceMover();
   let talking = false;
+  let distant = false;
 
   // ---- the garments: each its own geometry (joint indexes are those of the body's skin: same 52 joints, same order), bound to the
   // BODY's skeleton, so the animation that moves the body moves them (checked by `__tests__/avatars.test.ts`).
@@ -585,6 +588,11 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
     talk(on) {
       talking = on;
     },
+    afar(on) {
+      // its picture is painted now: with open eyes, not in the middle of a blink
+      if (on && !distant) face.blink(0);
+      distant = on;
+    },
     async learn(file) {
       const gltf = await parseGlb(await bytesOnce(file));
       clips = new Map([...clips, ...clipsFor(sex, gltf, hips?.position.y ?? 0)]);
@@ -620,7 +628,7 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
         }
       }
       mixer.update(dt);
-      face.express(moveFace(expressionOf(currentClip, sex, time, talking), dt));
+      if (!distant) face.express(moveFace(expressionOf(currentClip, sex, time, talking), dt));
       lookYaw += (looksTo - lookYaw) * (1 - Math.exp(-5 * dt));
       if (Math.abs(lookYaw) > 0.002) {
         // the clips have just written both bones, so the turn is added afresh every picture
@@ -628,10 +636,10 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
         hands.neck?.rotateY(lookYaw * 0.4);
         head?.rotateY(lookYaw * (hands.neck ? 0.6 : 1));
       }
-      face.blink(blinker(dt));
+      if (!distant) face.blink(blinker(dt));
       wings?.update(time);
       for (const cape of capes) cape.update(dt, time);
-      hair?.motion?.update(dt);
+      if (!distant) hair?.motion?.update(dt);
     },
     height: () => AVATAR_HEIGHT_CM[sex] / 100,
     eyeHeight() {

@@ -5,7 +5,7 @@ import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
 import { loadClips, loadModel, packed } from '../../../kit/stage/assets';
 import { over, soft } from '../../../kit/stage/soft';
-import { thinFigure } from '../../../kit/stage/thin';
+import { createFigure, figureOf, type Figure } from '../../../kit/stage/figure';
 import { FLAG, wrap, type Move } from '../engine/sim';
 import { TEAMS } from '../skins';
 
@@ -150,7 +150,7 @@ export async function loadPlayers(quality: { detail: number }): Promise<Players>
       let rig: CreatorAvatarRig | null = null;
       let mixer: THREE.AnimationMixer | null = null;
       let set: Map<string, THREE.AnimationClip> | null = null;
-      let thin: ReturnType<typeof thinFigure> | null = null;
+      let thin: Figure | null = null;
       let hands: [THREE.Object3D, THREE.Object3D] | null = null;
       const extra: THREE.Material[] = [];
       jobs.push({ mine, run: async () => {
@@ -167,10 +167,9 @@ export async function loadPlayers(quality: { detail: number }): Promise<Players>
           const what = /^Garment:\w+?_(top|bottom|shoes)_/.exec(mesh.name)?.[1] as 'top' | 'bottom' | 'shoes' | undefined;
           const old = mesh.material as THREE.MeshStandardMaterial;
           if (what) { mesh.material = kitCloth(old, what, team, config.sex === 'female', number, font, weak); extra.push(mesh.material as THREE.Material); }
-          else if (weak && !mine && !mesh.name.startsWith('Head') && old.map) { const m = new THREE.MeshLambertMaterial({ map: old.map, alphaMap: old.alphaMap, alphaTest: old.alphaTest, side: old.side }); mesh.material = m; extra.push(m); }
         });
         r.root.updateMatrixWorld(true);
-        thin = thinFigure(r.root, quality.detail < 0.7 ? 0.034 : weak ? 0.026 : 0.018, quality.detail < 0.7 ? 0.015 : weak ? 0.012 : 0.009);
+        thin = createFigure(r, figureOf(quality.detail, mine));
         thin.show(!mine || weak);
         set = clipsOf((hips as THREE.Object3D | null)?.position.y ?? from);
         mixer = new THREE.AnimationMixer(r.root);

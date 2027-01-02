@@ -45,6 +45,7 @@ export { AvatarHomeRedirect } from './components/AvatarHomeRedirect';
 export { STAFF_FILE } from './creator3d/runtime/avatarAssets';
 export { createAvatarRig, createRigFor, rigKeyOf, rigKeyOfRig, type AvatarRig as CreatorAvatarRig } from './creator3d/runtime/avatarRig';
 export { demoCreatorConfig } from './creator3d/demo';
+export { avatarStudio } from './creator3d/runtime/studioShade';
 export { posePicture } from './creator3d/poses';
 export { clipLabel } from './creator3d/labels';
 export { crewCreatorConfig } from './creator3d/crew';

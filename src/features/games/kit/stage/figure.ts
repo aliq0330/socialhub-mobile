@@ -1,0 +1,76 @@
+import * as THREE from 'three';
+
+import { avatarStudio, type CreatorAvatarRig } from '@/features/avatar';
+
+import { oneFigure, putEaselAway, sincePainting, type OneFigure } from './oneFigure';
+import { thinFigure } from './thin';
+
+/**
+ * How a game draws a player's avatar: as one mesh with one picture (`oneFigure.ts`) whenever it is not right in front of the camera.
+ * `whole: false` (everybody on a weak phone, the others on every phone unless the game brings them close): the parts are taken away for good once the picture is
+ * painted, and their pictures leave the chip's memory. `whole: true`: `show(false)` still draws every part, with the blinking eyes and the swinging hair.
+ */
+export interface Figure {
+  /** True: the light figure. False: every part, if it has kept them. */
+  show(thin: boolean): void;
+  readonly triangles: number;
+  /** Its colour is laid over the whole light figure: the light of the place (the parts keep their own materials). Null: nothing could be joined. */
+  readonly material: THREE.MeshStandardMaterial | null;
+  repaint(): void;
+  dispose(): void;
+}
+export interface FigureOptions { cell: number; fine: number; size: number; relief: boolean; whole: boolean; shape?: (name: string, place: THREE.Vector3) => void }
+
+/** Measures for a figure by how close it comes: `own` = the player's own back, the largest thing on the picture. */
+export function figureOf(detail: number, own: boolean): FigureOptions {
+  if (detail < 0.7) return own ? { cell: 0.026, fine: 0.011, size: 1024, relief: false, whole: false } : { cell: 0.036, fine: 0.016, size: 512, relief: false, whole: false };
+  if (detail < 1) return own ? { cell: 0.018, fine: 0.009, size: 1024, relief: true, whole: true } : { cell: 0.026, fine: 0.012, size: 512, relief: true, whole: false };
+  return own ? { cell: 0.018, fine: 0.009, size: 1024, relief: true, whole: true } : { cell: 0.02, fine: 0.009, size: 1024, relief: true, whole: false };
+}
+
+/** Pictures of parts that are not drawn any more. Several people wear the same shirt: they go when everybody has been painted, not after each one. */
+const spare = new Set<THREE.Texture>();
+const TIDY_MS = 1500;
+/** With a picture that is being drawn, never by a clock: a view that has been closed has no memory to give back to. */
+function tidy(renderer: THREE.WebGLRenderer): void {
+  if (sincePainting() < TIDY_MS) return;
+  for (const t of spare) t.dispose();
+  spare.clear();
+  putEaselAway(renderer);
+}
+
+export function createFigure(rig: CreatorAvatarRig, options: FigureOptions): Figure {
+  const { root } = rig;
+  const one: OneFigure | null = oneFigure(root, avatarStudio, options);
+  const parts = one?.parts ?? [];
+  const thin = thinFigure(root, options.cell, options.fine, new Set<THREE.Object3D>(one ? [one.mesh, ...parts] : []));
+  const layers = parts[0]?.layers.mask;
+  if (one && layers !== undefined) one.mesh.layers.mask = layers;
+  const gone = !!one && !options.whole;
+  const pictures = parts.flatMap((p) => { const m = p.material as THREE.MeshStandardMaterial; return [m.map, m.alphaMap, m.normalMap].filter((t): t is THREE.Texture => !!t); });
+  if (one && gone) {
+    for (const p of parts) p.removeFromParent();
+  }
+  if (one) {
+    const paint = one.mesh.onBeforeRender;
+    one.mesh.onBeforeRender = (...a) => {
+      if (one.painted()) { tidy(a[0] as THREE.WebGLRenderer); return; }
+      paint.apply(one.mesh, a);
+      if (gone && one.painted()) for (const t of pictures) spare.add(t);
+    };
+  }
+  const show = (light: boolean) => {
+    const on = light || gone;
+    if (one) { one.mesh.visible = on; if (!gone) for (const p of parts) p.visible = !on; }
+    thin.show(on);
+    rig.afar(on && !!one);
+  };
+  show(gone);
+  return {
+    show,
+    triangles: thin.triangles + (one ? one.mesh.geometry.index!.count / 3 : 0),
+    material: one?.material ?? null,
+    repaint() { one?.repaint(); },
+    dispose() { for (const t of pictures) spare.delete(t); one?.dispose(); thin.dispose(); },
+  };
+}

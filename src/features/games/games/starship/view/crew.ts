@@ -4,8 +4,7 @@ import { createRigFor, type CreatorAvatarRig } from '@/features/avatar';
 import { clipPace, type AvatarCreatorConfig } from '@/features/avatar/public';
 
 import { Turner } from '../../../kit/stage/soft';
-import { thinOf } from '../../../kit/stage/crewLooks';
-import { thinFigure } from '../../../kit/stage/thin';
+import { createFigure, figureOf, type Figure } from '../../../kit/stage/figure';
 import { spotTexture } from '../../../kit/stage/studio';
 import { SEAT_COLORS } from '../skins';
 
@@ -22,7 +21,7 @@ export interface Shown {
   ring?: 'mine' | 'other';
 }
 interface Man {
-  rig: CreatorAvatarRig | null; thin: ReturnType<typeof thinFigure> | null; config: AvatarCreatorConfig;
+  rig: CreatorAvatarRig | null; thin: Figure | null; config: AvatarCreatorConfig;
   /** Materials of the figure with their own colours (skin, lips): the light of the place is laid over them. */ paint: Map<THREE.MeshStandardMaterial, THREE.Color>; ghost: THREE.Group; ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; ice: THREE.Mesh; clip: string; still: boolean; tone: THREE.Color; age: number; turn: Turner;
 }
 
@@ -82,7 +81,8 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
     rig.root.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const mat = mesh.material as THREE.MeshStandardMaterial; if (mat.color && !m.paint.has(mat)) m.paint.set(mat, mat.color.clone()); });
     scene.add(rig.root);
     rig.root.updateMatrixWorld(true);
-    m.thin = thinFigure(rig.root, ...thinOf(quality.detail));
+    m.thin = createFigure(rig, figureOf(quality.detail, i === mine));
+    if (m.thin.material) m.paint.set(m.thin.material, new THREE.Color(1, 1, 1));
     rig.play('Idle'); // i18n-ignore: clip name
     rig.update(0.01 + i * 0.37, 0);
     m.rig = rig;

@@ -85,6 +85,14 @@ export function pressed(m: THREE.Material): void {
   m.needsUpdate = true;
 }
 
+/** The same for a figure that is one mesh (`kit/stage/oneFigure.ts`): there the points themselves are moved, once. */
+export function pressedPoint(name: string, p: THREE.Vector3): void {
+  if (!/^(Garment|Under):\w+?_hair_/.test(name)) return;
+  const under = THREE.MathUtils.smoothstep(p.y, 1.762, 1.806);
+  p.x *= 1 - under * 0.2; p.z += (-0.012 - p.z) * under * 0.2;
+  p.y -= under * Math.max(0, p.y - 1.8) * 0.22;
+}
+
 /** The burglar's mask, drawn over the skin of the head by its place in the rest pose. */
 export function masked(m: THREE.Material, eyeY: number): (on: boolean) => void {
   const u = { uMask: { value: 0 }, uEye: { value: eyeY } };

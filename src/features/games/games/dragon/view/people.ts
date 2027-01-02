@@ -6,8 +6,7 @@ import type { AvatarCreatorConfig } from '@/features/avatar/public';
 import { loadClips, loadModel, packed } from '../../../kit/stage/assets';
 import { clipsFor, createMover, type Mover } from '../../../kit/stage/mover';
 import { Turner, ease, gait } from '../../../kit/stage/soft';
-import { thinOf } from '../../../kit/stage/crewLooks';
-import { thinFigure } from '../../../kit/stage/thin';
+import { createFigure, figureOf, type Figure } from '../../../kit/stage/figure';
 import { SEAT_COLORS } from '../skins';
 
 import { PACE } from './pace';
@@ -27,7 +26,7 @@ export interface Shown {
   clip?: string;
 }
 interface Man {
-  rig: CreatorAvatarRig | null; mover: Mover | null; thin: ReturnType<typeof thinFigure> | null; config: AvatarCreatorConfig;
+  rig: CreatorAvatarRig | null; mover: Mover | null; thin: Figure | null; config: AvatarCreatorConfig;
   /** Materials of the figure with their own colours: the light of the place is laid over them. */ paint: Map<THREE.MeshStandardMaterial, THREE.Color>;
   stand: THREE.Mesh; ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; rest: number; tone: THREE.Color;
   turn: Turner; pace: Record<string, number>; hips: number;
@@ -87,7 +86,8 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
     scene.add(rig.root);
     rig.root.updateMatrixWorld(true);
     // the player's own back is always the closest thing on the picture
-    m.thin = i === mine ? thinFigure(rig.root, 0.018, 0.009) : thinFigure(rig.root, ...thinOf(quality.detail));
+    m.thin = createFigure(rig, figureOf(quality.detail, i === mine));
+    if (m.thin.material) m.paint.set(m.thin.material, new THREE.Color(1, 1, 1));
     const book = books.get(rig.sex) ?? clipsFor(list, from, m.hips, rig.sex === 'female');
     books.set(rig.sex, book);
     const tall = rig.height() / 1.9;

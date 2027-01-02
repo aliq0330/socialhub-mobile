@@ -8,7 +8,7 @@ import { loadClips, loadModel, packed } from '../../../kit/stage/assets';
 import type { Fx } from '../../../kit/stage/fx';
 import { clipsFor, createMover, type Mover } from '../../../kit/stage/mover';
 import { Turner, ease } from '../../../kit/stage/soft';
-import { thinFigure } from '../../../kit/stage/thin';
+import { createFigure, figureOf, type Figure } from '../../../kit/stage/figure';
 import { FLAG } from '../engine/sim';
 import { TEAMS, type BalloonLook } from '../skins';
 
@@ -31,7 +31,7 @@ export interface Shown {
 }
 export interface PlayerStyle { mine: BalloonLook; gun: readonly [string, string, string]; trail: readonly string[] | null; trails: boolean; motion: boolean }
 interface Man {
-  rig: CreatorAvatarRig | null; mover: Mover | null; thin: ReturnType<typeof thinFigure> | null; config: AvatarCreatorConfig; paint: Map<THREE.MeshStandardMaterial, THREE.Color>;
+  rig: CreatorAvatarRig | null; mover: Mover | null; thin: Figure | null; config: AvatarCreatorConfig; paint: Map<THREE.MeshStandardMaterial, THREE.Color>;
   back: THREE.Object3D | null; hand: THREE.Object3D | null; elbow: THREE.Object3D | null;
   pack: THREE.Group; gun: THREE.Group; doll: THREE.Mesh; turn: Turner; tilt: THREE.Vector3; far: number; rest: number; was: number; flash: number; kick: number; start: number; tone: THREE.Color; dressed: number;
 }
@@ -112,7 +112,8 @@ export async function createPlayers(scene: THREE.Scene, configs: readonly Avatar
     });
     scene.add(rig.root);
     rig.root.updateMatrixWorld(true);
-    m.thin = thinFigure(rig.root, quality.detail >= 0.7 ? 0.026 : i === mine ? 0.034 : 0.048, quality.detail >= 0.7 ? 0.012 : i === mine ? 0.015 : 0.02);
+    m.thin = createFigure(rig, figureOf(quality.detail, i === mine));
+    if (m.thin.material) m.paint.set(m.thin.material, new THREE.Color(1, 1, 1));
     const set = clipsFor(list, from, hips, m.config.sex === 'female');
     m.mover = createMover(rig.root, (n) => set.get(n) ?? null, PACE, i);
     m.mover.feet({ Idle: 1 }, 0); // i18n-ignore: clip name
