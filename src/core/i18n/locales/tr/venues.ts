@@ -2,8 +2,8 @@ export default {
   checkRoleAssignment: {
     alreadyItsLimit: '{{label}} zaten sınırına ulaştı.',
     cannotAssignRoles: '{{label}} rol atayamaz.',
-    cannotChangeOwnRole: 'Kendi rolünüzü değiştiremezsiniz.',
-    cannotGrantRoleAboveOwn: 'Kendi rolünüzden üst bir rol veremezsiniz.',
+    cannotChangeOwnRole: 'Kendi rolünü değiştiremezsin.',
+    cannotGrantRoleAboveOwn: 'Kendi rolünden üst bir rol veremezsin.',
     doesOutrank: '{{label}} rolü {{label2}} rolünden üst düzeyde değil.',
     hostRoleOnlyTransferred: 'Oda sahibi rolü yalnızca devredilebilir.',
     participantUnknownRole: 'Katılımcının bilinmeyen bir rolü var.',
@@ -36,10 +36,10 @@ export default {
     },
   },
   evaluatePermission: {
-    beenMuted: 'Susturuldunuz.',
+    beenMuted: 'Susturuldun.',
     onlyDoDuringPhase: 'Bu aşamada bunu yalnızca {{roles}} yapabilir.',
     roleCannotDo: '{{role}} rolü bunu yapamaz.',
-    yourRoleCannotDo: 'Rolünüz bunu yapamaz.',
+    yourRoleCannotDo: 'Rolün bunu yapamaz.',
   },
   inMemoryVenueBackend: {
     roomLongerExists: 'Bu oda artık mevcut değil.',
@@ -61,22 +61,22 @@ export default {
   },
   room: {
     alreadyItsLimit: '{{label}} zaten sınırına ulaştı.',
-    alreadyRoom: 'Bu odadasınız zaten.',
+    alreadyRoom: 'Bu odadasın zaten.',
     assignedSomeoneRoom: '{{label}} rolü odadaki biri tarafından atanmalı.',
     cannotGo: '"{{phaseValue}}" aşamasından "{{phaseId}}" aşamasına geçilemez.',
-    cannotModerateYourself: 'Kendinize moderasyon uygulayamazsınız.',
-    chooseSomeoneElseRoom: 'Odadaki başka birini seçin.',
+    cannotModerateYourself: 'Kendine moderasyon uygulayamazsın.',
+    chooseSomeoneElseRoom: 'Odadaki başka birini seç.',
     full: '{{label}} dolu.',
     hostRole: '{{name}} için "{{hostRole}}" adlı bir oda sahibi rolü yok.',
     needsLeast: '{{label}} için en az {{min}} {{label2}} gerekli.',
     onlyHostCloseRoom: 'Odayı yalnızca oda sahibi kapatabilir.',
     onlyHostTransferHostRole: 'Oda sahibi rolünü yalnızca oda sahibi devredebilir.',
-    onlyModeratePeopleRankedBelow: 'Yalnızca sizden düşük rütbeli kişilere moderasyon uygulayabilirsiniz.',
+    onlyModeratePeopleRankedBelow: 'Yalnızca senden düşük rütbeli kişilere moderasyon uygulayabilirsin.',
     personBanned: 'Bu kişi yasaklı değil.',
     personRoom: 'Bu kişi bu odada değil.',
     phases: '{{name}} için aşama yok.',
     role: '{{name}} için "{{roleId}}" adlı bir rol yok.',
-    roleCannotEnter: 'Rolünüz {{label}} alanına giremez.',
+    roleCannotEnter: 'Rolün {{label}} alanına giremez.',
     roomAlreadyClosed: 'Bu oda zaten kapalı.',
     roomFull: 'Bu oda dolu.',
     roomLocked: 'Bu oda kilitli.',
@@ -131,7 +131,7 @@ export default {
         ambience: 'Ortam',
         topic: 'Masa konusu',
       },
-      tagline: 'Bir yer bulun, biraz oyalanın',
+      tagline: 'Bir yer bul, biraz oyalan',
       zones: {
         counter: 'Tezgâh',
         tables: 'Masalar',
@@ -141,7 +141,7 @@ export default {
       spot: 'masada',
     },
     'cinema-hall': {
-      description: 'Birlikte izleyin: koltuklar, bir perde, bir projeksiyon kabini ve grup sohbeti.',
+      description: 'Birlikte izle: koltuklar, bir perde, bir projeksiyon kabini ve grup sohbeti.',
       interactions: {
         clap: 'Alkışla',
         laugh: 'Gül',
@@ -216,7 +216,7 @@ export default {
         genre: 'Tür',
         vipAreaOpen: 'VIP alanı açık',
       },
-      tagline: 'Binlerce kişiyle birlikte baslarını hissedin',
+      tagline: 'Binlerce kişiyle birlikte baslarını hisset',
       zones: {
         'dance-floor': 'Dans pisti',
         stage: 'Sahne',
@@ -326,7 +326,7 @@ export default {
       spot: 'oyun makinelerinde',
     },
     home: {
-      description: 'Kendi yaşam alanınız: bir salon, bir mutfak ve bir balkon.',
+      description: 'Kendi yaşam alanın: bir salon, bir mutfak ve bir balkon.',
       interactions: {
         cheer: 'Tezahürat yap',
         wave: 'El salla',
@@ -342,7 +342,7 @@ export default {
           label: 'Ev sahibi',
         },
       },
-      tagline: 'İnsanları evinize davet edin',
+      tagline: 'İnsanları evine davet et',
       zones: {
         balcony: 'Balkon',
         kitchen: 'Mutfak',
@@ -368,7 +368,7 @@ export default {
           label: 'Konuk',
         },
       },
-      tagline: 'Arkadaşlarla check-in yapın',
+      tagline: 'Arkadaşlarla check-in yap',
       zones: {
         lobby: 'Lobi',
         lounge: 'Dinlenme salonu',
@@ -452,7 +452,7 @@ export default {
       spot: 'çimlerde',
     },
     restaurant: {
-      description: 'Birlikte yemek yiyin: bir yemek salonu, bir bar ve özel bir oda.',
+      description: 'Birlikte yemek ye: bir yemek salonu, bir bar ve özel bir oda.',
       interactions: {
         'raise-glass': 'Kadeh kaldır',
         wave: 'El salla',
@@ -501,7 +501,7 @@ export default {
           label: 'Alışverişçi',
         },
       },
-      tagline: 'Dolaşın, vitrinlere bakın, buluşun',
+      tagline: 'Dolaş, vitrinlere bak, buluş',
       zones: {
         atrium: 'Atriyum',
         benches: 'Banklar',
@@ -547,7 +547,7 @@ export default {
         awayTeam: 'Deplasman takımı',
         homeTeam: 'Ev sahibi takım',
       },
-      tagline: 'Kalabalıkla birlikte haykırın',
+      tagline: 'Kalabalıkla birlikte haykır',
       zones: {
         'pitch-side': 'Saha kenarı',
         stands: 'Tribünler',
@@ -596,7 +596,7 @@ export default {
         ceremonyStyle: 'Tören tarzı',
         coupleNames: 'Çiftin isimleri',
       },
-      tagline: 'Herkesin önünde “Evet” deyin',
+      tagline: 'Herkesin önünde “Evet” de',
       zones: {
         'ceremony-table': 'Tören masası',
         'guest-seating': 'Misafir oturma alanı',
@@ -606,7 +606,7 @@ export default {
     },
   },
   validateInteraction: {
-    cannotTargetYourself: 'Kendinizi hedefleyemezsiniz.',
+    cannotTargetYourself: 'Kendini hedefleyemezsin.',
     cooldown: '{{label}} bekleme süresinde.',
     interaction: '{{name}} için "{{interactionId}}" adlı bir etkileşim yok.',
     needsTarget: '{{label}} için bir hedef gerekli.',

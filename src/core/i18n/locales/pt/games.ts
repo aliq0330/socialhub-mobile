@@ -918,7 +918,7 @@ export default {
     month: 'Mês',
     empty: 'Nenhum resultado para esta seleção ainda.',
     friendsOnly: 'Só amigos',
-    okeyNote: 'O ranking de Okey conta só vitórias em mesas terminadas com jogadores reais.',
+    winsNote: 'Este ranking conta só vitórias em partidas terminadas com jogadores reais.',
     wordShort: 'Palavras',
   },
   together: {

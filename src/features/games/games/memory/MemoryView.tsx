@@ -143,7 +143,7 @@ export function MemoryView({ session, me, playing, offset, act, pending, onLeave
         </View>
       </View>
 
-      <View style={styles.notice}><StageNotice error={error} connection={connection} watching={!playing} /></View>
+      <View style={styles.notice}><StageNotice error={error} connection={connection} watching={!playing && !over} /></View>
 
       <View style={styles.board} onLayout={onLayout}>
         {side > 0 ? (

@@ -1,4 +1,4 @@
-// 20270331000000_room_sides.sql against a LOCAL throwaway Postgres 16 with every migration applied: who comes in gets a side, one changes it, the owner
+// 20270402000000_room_sides.sql against a LOCAL throwaway Postgres 16 with every migration applied: who comes in gets a side, one changes it, the owner
 // changes two people over, the match begins with the sides everybody saw, and what nobody may do. Every person is their own login.
 //   createdb -h /tmp -p 5544 -U postgres -T <migrated db> sides && node supabase/verification/local_room_sides.mjs sides
 import { execFileSync } from 'node:child_process';
@@ -10,7 +10,7 @@ import { liveDb } from '../../tools/games/live-db.mjs';
 
 const DB = process.argv[2] ?? 'sides';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-const NAME = '20270331000000_room_sides';
+const NAME = '20270402000000_room_sides';
 let failed = 0;
 let passed = 0;
 const check = (name, ok, info = '') => { if (ok) passed += 1; else failed += 1; console.log(ok ? '  PASS' : '  FAIL', name, ok ? '' : JSON.stringify(info).slice(0, 900)); };

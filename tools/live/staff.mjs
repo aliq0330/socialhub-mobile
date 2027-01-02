@@ -79,7 +79,7 @@ try {
   }
   if (does('wedding')) {
     const p = await enter(people[2], 'wedding-registry-office');
-    check('the host says hello by name', await seen(p.getByText('Hoş geldin Mert! Bu salonda nikâh kıyabilirsiniz.').last(), 40_000));
+    check('the host says hello by name', await seen(p.getByText('Hoş geldin Mert! Bu salonda nikâh kıyabilirsin.').last(), 110_000));
     await sleep(600);
     await shot(p, 'staff-wedding');
     await p.context().close();

@@ -222,7 +222,7 @@ export interface LobbyInfo {
   autoStartAt: string | null;
   /** What the room waits for (docs/GAME-HALLS.md); missing where nobody counts. */
   hall?: HallInfo | null;
-  /** The two sides of a team game, as they will play (migration 20270331000000_room_sides.sql); missing where there are none. */
+  /** The two sides of a team game, as they will play (migration 20270402000000_room_sides.sql); missing where there are none. */
   sides?: RoomSides | null;
   /** Game-specific lobby data as the server sent it (racing: `cars`), read by the game's own mapper. */
   raw: Record<string, unknown>;

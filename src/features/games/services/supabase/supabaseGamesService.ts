@@ -8,6 +8,7 @@ import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts
 import {
   list, mapActResult, mapCatalogEntry, mapChatInvite, mapFriendPlaying, mapGameReward, mapHistoryEntry, mapInvitation, mapLeaderboardRow, mapMatchWait, mapQueue, mapRoom, mapRoomMessage, mapRoomTalk, readRoomHint, mapSnapshot,
 } from '../../engine/mappers.ts';
+import { isScoreBoard } from '../../engine/shelves.ts';
 import { mapGameStats, mapGameStatsOf } from '../../stats/engine.ts';
 import { mapRacingBoard, mapRacingHistory, mapRacingSubmit, type RacingBoardKey, type RacingPeriod, type RacingSubmitResult } from '../../games/racing/room.ts';
 import type { LobbyPacket } from '../../kit/lobby/walk.ts';
@@ -301,6 +302,8 @@ export class SupabaseGamesService implements GamesService {
   leaderboard(gameId: string | null, period: string, scope: string) {
     // Okey runs on its own server and keeps its own results: ranked by games won.
     if (gameId === 'okey') return this.rpc('okey_leaderboard', { period, scope, lim: 50 }, (raw) => list(raw).map(mapLeaderboardRow));
+    // The result of most games says who won, not how many points a match is worth: they are ranked by wins too.
+    if (gameId && !isScoreBoard(gameId)) return this.rpc('game_wins_leaderboard', { game: gameId, period, scope, lim: 50 }, (raw) => list(raw).map(mapLeaderboardRow));
     return this.rpc('game_leaderboard', { game: gameId, period, scope, lim: 50 }, (raw) => list(raw).map(mapLeaderboardRow));
   }
   myReward(sessionId: string) {

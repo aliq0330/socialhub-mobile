@@ -55,6 +55,7 @@ export default {
     goBack: 'رجوع',
     profileDoesExistItsOwner: 'هذا الملف غير موجود أو جعله صاحبه خاصًا.',
     profileUnavailable: 'الملف غير متاح',
+    friendsOnly: 'لا يرى هذا الملف إلا الأصدقاء.',
     options: 'الخيارات',
   },
   supabaseStorageService: {

@@ -39,6 +39,11 @@ others. The tables of the first Okey server were copied in; they have no result 
 ## Pages
 `/games/stats` (mine; `?user=` somebody else's) and `/games/stats/<game>`. Ways in: my profile, somebody's profile (only when they show it). `/games/history` is the one list of everything.
 
+## The ranking page
+`/games/leaderboard` has every game of the shelves (not the three that live only in a chat; the races open their own boards, by time). Trivia, Word Chain and Memory are ranked by points (`game_leaderboard`), all others by
+wins (`game_wins_leaderboard`, migration `20270401000000_wins_leaderboard.sql`; with equal wins the one with fewer matches first, nobody without a win), week, month or ever, everybody or friends. Which is which: `isScoreBoard`
+in `engine/shelves.ts`. Checked by `supabase/verification/local_wins_leaderboard.mjs`.
+
 ## Who may see it
 `user_privacy_settings.show_game_stats`: everybody, friends (the default), only me. One setting, shown on the privacy page and on one's own statistics (`GameStatsVisibility` of the account module). The server decides
 (`can_view_game_stats`): never more open than the profile, nothing to a blocked person. It also hides games and achievements on the profile (`economy_public_profile`). The name stays in the rankings, and whoever played

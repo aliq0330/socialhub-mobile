@@ -94,10 +94,12 @@ try {
 
   // A game of two teams: the judge's word on who hears whom is written as the games server does it.
   const town = await match('copsrobbers', [ali, ece, mert], {});
+  const wide = await app.phone(ali, `/games/room/${town}`, { device: 'iPhone 14 landscape', before: light('copsrobbers') });
+  // the owner's start asks everybody how to begin first: the match is there when the vote is over
+  check('the match has begun', await until(async () => (await db.admin(`select count(*) from public.game_sessions where room_id = '${town}';`)) === '1', 40_000));
   const session = await db.admin(`select id from public.game_sessions where room_id = '${town}';`);
   const team = (t, m) => ({ say: t, hear: [t], note: 'team', ...m });
   await db.service('http://db/rest/v1/rpc/game_talk_set', { body: JSON.stringify({ p_room: town, p_session: session, p_talk: { [ali]: team('0'), [ece]: team('1'), [mert]: team('0') } }) });
-  const wide = await app.phone(ali, `/games/room/${town}`, { device: 'iPhone 14 landscape', before: light('copsrobbers') });
   check('the arena game has them too', await until(() => button(wide, 'Sohbeti aç').isVisible(), 30_000));
   await sleep(2500);
   await say(ece, town, 'Kuyumcudan kaçıyorlar, kapatın');
@@ -120,11 +122,12 @@ try {
   // The arena games written with a frame of their own, and the two races.
   for (const [game, device] of !wants('others') ? [] : [['balloons', 'iPhone 14'], ['racing', 'iPhone 14 landscape'], ['subway', 'iPhone 14']]) {
     const room = await match(game, [ali, mert], RACES[game] ?? {});
+    const p = await app.phone(ali, `/games/room/${room}`, { device, before: light(game) });
     if (game === 'balloons') {
+      await until(async () => (await db.admin(`select count(*) from public.game_sessions where room_id = '${room}';`)) === '1', 40_000);
       const one = { say: '0', hear: ['0'], note: 'team' };
       await db.service('http://db/rest/v1/rpc/game_talk_set', { body: JSON.stringify({ p_room: room, p_session: await db.admin(`select id from public.game_sessions where room_id = '${room}';`), p_talk: { [ali]: one, [mert]: one } }) });
     }
-    const p = await app.phone(ali, `/games/room/${room}`, { device, before: light(game) });
     check(`${game}: the chat button is there`, await until(() => button(p, 'Sohbeti aç').isVisible(), 40_000));
     await sleep(4000);
     await say(mert, room, 'Bu kez geçemezsin!');

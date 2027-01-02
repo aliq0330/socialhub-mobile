@@ -20,6 +20,7 @@ export const accountKeys = {
   all: ['account'] as const,
   profile: (userId: string) => ['account', 'profile', userId] as const,
   profileByUsername: (username: string) => ['account', 'profile-by-username', username] as const,
+  card: (username: string) => ['account', 'card', username] as const,
   settings: (userId: string) => ['account', 'settings', userId] as const,
   privacy: (userId: string) => ['account', 'privacy', userId] as const,
   stats: (userId: string) => ['account', 'stats', userId] as const,

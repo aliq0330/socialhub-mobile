@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-import { useCurrentUserId } from '@/features/account/public';
+import { accountKeys, useCurrentUserId } from '@/features/account/public';
 import { usePaged } from '@/shared/paging';
 import type { ServiceError, ServiceResult } from '@/shared/utils';
 
@@ -145,7 +145,11 @@ export function useMutualFriends(userIds: string[]) {
 
 function useInvalidateSocial() {
   const queryClient = useQueryClient();
-  return () => void queryClient.invalidateQueries({ queryKey: friendKeys.all });
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: friendKeys.all });
+    // most pages are for friends only: a new friend's opens, a former one's closes
+    void queryClient.invalidateQueries({ queryKey: accountKeys.profileByUsername('').slice(0, 2) });
+  };
 }
 
 export function useSendFriendRequest() {

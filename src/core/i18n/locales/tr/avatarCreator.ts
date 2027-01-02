@@ -59,7 +59,7 @@ export default {
     extraHidden: "Giydiğin parça bunu gizliyor",
   },
   profile: {
-    interrupted: "3D oluşturucu yüklenirken uygulama kapandı (son aşama: {{stage}}). Bu sefer kendiliğinden açılmadı; buradan açabilirsiniz. Lütfen bu aşama adını geliştiriciye iletin.",
+    interrupted: "3D oluşturucu yüklenirken uygulama kapandı (son aşama: {{stage}}). Bu sefer kendiliğinden açılmadı; buradan açabilirsin. Lütfen bu aşama adını geliştiriciye ilet.",
     none: "Henüz 3D avatar yok",
     noneHint: "Profilinde görünecek ve 3D odalarda dolaşacak karakterini seç.",
     create: "3D avatarını seç",

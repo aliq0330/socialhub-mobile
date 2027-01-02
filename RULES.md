@@ -71,6 +71,9 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
     buttons. Profiles (mine and others'), communities, tag pages and every future list draw posts through `PostList` (`src/features/social/components/`): no tiles, no compact or "quiet"
     variant, no option on `PostCard` that changes its look. A change to the card changes it everywhere at once. Only the post's own page (`detail`) differs. Kept by `social/__tests__/postLook.test.ts`.
 15. **Bottom sheets scroll and are pulled shut (2026-12-28).** Nothing pressable stands around the content of `Sheet`: on iOS a list inside a `Pressable` that took the touch (a switched-off row, a title, a gap) does not scroll; the area that closes it lies behind the sheet. The grabber and the title pull the sheet down (`sheetDrag.ts`). Content that can grow gets `scroll`, unless it brings its own list. Test: `src/shared/components/__tests__/sheet.test.ts`.
+16. **A new screen is tried upright and sideways with its menus open (2027-01-02, the owner said yes).** Before its PR, every new or rebuilt screen is opened on this machine held both ways it can be held
+    (`tools/live/screens.mjs` or a script of its own), and each menu, sheet and panel on it is opened and closed again. Why: the menu of the classic Okey table opened off the screen and nobody could leave the table.
+17. **Turkish speaks to a person as "sen" (2027-01-02, owner's decision, replaces "siz").** "Siz" stays only where several people are really meant: a couple, a team, a group (`docs/TRANSLATION-GLOSSARY.md`).
 
 ## D. Database
 1. One Supabase project exists and it is production; there is no staging. Every migration is additive and idempotent where possible and ships with a rollback file

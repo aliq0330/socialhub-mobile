@@ -17,7 +17,7 @@ describe('translate()', () => {
     setActiveLanguage('en');
     assert.equal(translate('profile.validation.useLeastCharacters', { min: 8 }), 'Use at least 8 characters.');
     setActiveLanguage('tr');
-    assert.equal(translate('profile.validation.useLeastCharacters', { min: 8 }), 'En az 8 karakter kullanın.');
+    assert.equal(translate('profile.validation.useLeastCharacters', { min: 8 }), 'En az 8 karakter kullan.');
   });
 
   it('keeps an unknown placeholder visible instead of printing "undefined"', () => {

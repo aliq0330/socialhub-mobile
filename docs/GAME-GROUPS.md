@@ -21,7 +21,7 @@ for; any other game the group plays among itself. In code a group is called **cr
 | Yasak Kelime | 2–4, one side of up to four | no computer players: a missing place stays empty when nobody is found |
 | every other game for more than one | what the game takes, 4 at most | a private room for the group; the leader changes the settings there and starts |
 
-## Sides in a room (2027-01-02, `20270331000000_room_sides.sql`)
+## Sides in a room (2027-01-02, `20270402000000_room_sides.sql`)
 In a room made with friends of Balon Savaşı, Hırsız Polis, Dev Top, Yakan Top, Hangisi Sahte? and Yasak Kelime everybody sees and chooses their side.
 - Whoever comes in stands on the emptier side. Touching a free place over there goes there; being ready stays as it was.
 - The owner may send somebody over from their card. Is that side full, the one who came last there comes back in exchange.

@@ -918,7 +918,7 @@ export default {
     month: 'Tháng',
     empty: 'Chưa có kết quả cho lựa chọn này.',
     friendsOnly: 'Chỉ bạn bè',
-    okeyNote: 'Xếp hạng Okey chỉ tính trận thắng ở bàn kết thúc với toàn người thật.',
+    winsNote: 'Bảng xếp hạng này chỉ tính trận thắng kết thúc với toàn người thật.',
     wordShort: 'Từ',
   },
   together: {

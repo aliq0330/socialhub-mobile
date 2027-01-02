@@ -13,6 +13,8 @@ const app = await startApp({ database, dist, out });
 const { db, check, shot } = app;
 const worker = await startWorker(18757, { SUPABASE_URL: db.url, SUPABASE_ANON_KEY: 'anon' });
 await db.admin("update public.chat_limits set max_count = 100000 where action = 'game_queue';");
+// searches and numbers an earlier tool left behind (match-panel.mjs) would fill the hall and change the words of the search
+await db.admin('delete from public.game_matchmaking_queue; delete from public.game_hall_log;');
 const ok = (r) => { if (r.error) throw new Error(r.error); return r.value; };
 const has = (page, text, ms = 12_000) => until(() => page.getByText(text).first().isVisible(), ms);
 const errors = [];

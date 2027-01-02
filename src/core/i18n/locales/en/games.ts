@@ -918,7 +918,7 @@ export default {
     month: 'Month',
     empty: 'No results for this selection yet.',
     friendsOnly: 'Friends only',
-    okeyNote: 'The Okey ranking counts wins at tables that finished with real players only.',
+    winsNote: 'This ranking counts wins in matches that finished with real players only.',
     wordShort: 'Words',
   },
   together: {

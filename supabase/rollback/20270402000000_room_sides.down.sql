@@ -1,4 +1,4 @@
--- Takes 20270331000000_room_sides.sql back: only matches between groups have sides before the start. `team` of ordinary rooms is emptied.
+-- Takes 20270402000000_room_sides.sql back: only matches between groups have sides before the start. `team` of ordinary rooms is emptied.
 drop trigger if exists game_participants_side_in on public.game_room_participants;
 drop function if exists public._room_side_in();
 drop function if exists public.game_room_side(uuid, int, uuid);
