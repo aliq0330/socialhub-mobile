@@ -117,11 +117,15 @@ Drawing calls / memory of the pictures (MB), before and after, in one computer's
 | Kafa Topu | 67 → 22 | 3 → 11 | 57 → 22 | 3 → 11 |
 | Körebe | 48 → 41 | 67 → 67 | 33 → 27 | 51 → 51 |
 | Hırsız Polis | 71 → 45 | 130 → 113 | 71 → 36 | 70 → 64 |
-| Ejderha Geçidi | 64 → 29 | 204 → 113 | 67 → 24 | 79 → 56 |
+| Efsane Geçitler | 64 → 29 | 204 → 113 | 67 → 24 | 79 → 56 |
 | Balon Savaşı | 88 → 40 | 185 → 68 | 86 → 38 | 87 → 55 |
 | Hangisi Sahte? | 19 → 17 | 107 → 107 | 17 → 16 | 83 → 83 |
 | Dev Top | 80 → 54 | 225 → 108 | 80 → 42 | 84 → 61 |
 | Yakan Top | 69 → 26 | 118 → 90 | 65 → 17 | 58 → 51 |
 | Gemideki Hain | 62 → 31 | 192 → 104 | 62 → 25 | 60 → 37 |
+
+**The four passages of Efsane Geçitler and the closer cameras (2027-01-02, browser, draws / triangles / pictures):** glass 29 / 225k / 113 MB, old phone 23 / 121k / 56; kraken 27 / 252k / 112, 21 / 133k / 39; tower 28 / 269k / 112,
+22 / 138k / 39; temple 29 / 265k / 112, 23 / 140k / 39; Dev Top 49 / 277k / 108, 40 / 119k / 61; Balon Savaşı 40 / 250k / 68, 38 / 132k / 55. On an old phone the three new passages leave out their smallest pieces: the
+triangles lie from the largest piece to the smallest (`tools/games/dragon/worlds/order.py`), `FEW` in `view/bake.ts` says how many are drawn. No second file, no work while loading.
 
 Where the time of a picture goes: `node tools/perf/games.cjs <build made with --no-minify> <game> low --profile 20` (by function, and the WebGL calls by name).

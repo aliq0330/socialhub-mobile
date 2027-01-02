@@ -2364,7 +2364,6 @@ export default {
     teamScore: 'Nós {{a}}, eles {{b}}',
     throw: 'Jogar',
     throwName: 'Jogue a pedra para alguém da equipe',
-    change: 'Trocar',
     inNest: 'Você é o número {{n}}',
     watch: 'Você está assistindo',
     hintStart: 'Em cada fila duas placas aguentam e uma é falsa',

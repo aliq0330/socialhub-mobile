@@ -36,6 +36,8 @@ function table(sim: PartySim, people = PEOPLE, seed = 4) {
   };
   return { m, said, lines, silent, step, run: (n: number, each?: () => void) => { for (let i = 0; i < n && !m.result; i += 1) { step(); each?.(); } }, now: () => now, renew: (n: number) => { q[n] = 0; } };
 }
+/** A game may have sides only in some of its places (Efsane Geçitler): -1 = everybody for themselves. */
+const sided = (sim: PartySim, m: PartyMatch): boolean => sim.sideOf !== undefined && sim.sideOf(m.state, 0) >= 0;
 const sidesOf = (sim: PartySim, m: PartyMatch, n = PEOPLE.length): number[] => Array.from({ length: n }, (_, i) => sim.sideOf!(m.state, i));
 const body = (m: PartyMatch, n: number): { x: number; y?: number; z: number } => { const p = (m.state as { men: { x: number; y?: number; z: number }[] }).men[n]!; return { x: p.x, y: p.y, z: p.z }; };
 function referee(id: string, m: PartyMatch, people = PEOPLE) {
@@ -51,7 +53,7 @@ for (const sim of SIMS) {
       const t = table(sim);
       t.run(200);
       // somebody whose side does not become empty
-      const side = sim.sideOf ? sidesOf(sim, t.m) : null;
+      const side = sided(sim, t.m) ? sidesOf(sim, t.m) : null;
       const who = side ? side.findIndex((x, i) => side.some((y, j) => j !== i && y === x)) : 1;
       t.silent.add(who);
       t.m.leave(who);
@@ -80,7 +82,7 @@ for (const sim of SIMS) {
     it('the pictures say who is gone, to every seat', () => {
       const t = table(sim);
       t.run(60);
-      const side = sim.sideOf ? sidesOf(sim, t.m) : null;
+      const side = sided(sim, t.m) ? sidesOf(sim, t.m) : null;
       const who = side ? side.findIndex((x, i) => side.some((y, j) => j !== i && y === x)) : 1;
       t.m.leave(who);
       t.run(4);
@@ -94,7 +96,7 @@ for (const sim of SIMS) {
       const t = table(sim);
       t.run(200);
       const quit: number[] = [];
-      if (sim.sideOf) {
+      if (sided(sim, t.m)) {
         const side = sidesOf(sim, t.m);
         const few = [0, 1].map((x) => side.filter((y) => y === x).length);
         const loser = few[0]! <= few[1]! ? 0 : 1;

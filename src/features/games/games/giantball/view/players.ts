@@ -5,7 +5,7 @@ import { clipPace, type AvatarCreatorConfig } from '@/features/avatar/public';
 
 import { Softener } from '../../../kit/stage/mover';
 import { Turner } from '../../../kit/stage/soft';
-import { createFigure, figureOf, type Figure } from '../../../kit/stage/figure';
+import { createFigure, edgeOf, figureOf, type Figure } from '../../../kit/stage/figure';
 import { MID } from '../engine/body';
 import { FLAG } from '../engine/sim';
 import { TEAMS } from '../skins';
@@ -248,6 +248,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
           if (has(FLAG.power)) m.tone.lerp(burning, 0.55);
           // up again: nothing can happen to them for a moment, and they shine
           if (has(FLAG.safe)) m.tone.addScalar(0.45 + 0.4 * Math.sin(time * 14));
+          if (i !== mine && m.thin) edgeOf(m.thin.edge, team[s.team === 1 ? 1 : 0]!, m.far, 34);
           for (const [mat, own] of m.paint) mat.color.copy(own).multiply(m.tone);
         }
 

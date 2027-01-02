@@ -16,9 +16,13 @@ export interface Figure {
   readonly triangles: number;
   /** Its colour is laid over the whole light figure: the light of the place (the parts keep their own materials). Null: nothing could be joined. */
   readonly material: THREE.MeshStandardMaterial | null;
+  /** Light along the outline of the light figure, black = none. */
+  readonly edge: THREE.Color;
   repaint(): void;
   dispose(): void;
 }
+/** The colour of a team as a thin line of light round who is far away: nothing close by, all of it from `far` metres on. */
+export function edgeOf(out: THREE.Color, team: THREE.Color, metres: number, far = 26): void { out.copy(team).multiplyScalar(0.9 * Math.max(0, Math.min(1, (metres - 5) / (far - 5)))); }
 export interface FigureOptions { cell: number; fine: number; size: number; relief: boolean; whole: boolean; shape?: (name: string, place: THREE.Vector3) => void }
 
 /** Measures for a figure by how close it comes: `own` = the player's own back, the largest thing on the picture. */
@@ -70,6 +74,7 @@ export function createFigure(rig: CreatorAvatarRig, options: FigureOptions): Fig
     show,
     triangles: thin.triangles + (one ? one.mesh.geometry.index!.count / 3 : 0),
     material: one?.material ?? null,
+    edge: one?.edge ?? new THREE.Color(),
     repaint() { one?.repaint(); },
     dispose() { for (const t of pictures) spare.delete(t); one?.dispose(); thin.dispose(); },
   };

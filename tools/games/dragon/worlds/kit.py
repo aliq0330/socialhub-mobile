@@ -349,9 +349,13 @@ def run(scene_name, surfaces, groups, lights, sky=(.03, .03, .04), sizes=None, o
     def bake(size, kind, samples):
         img = bpy.data.images.new('b', size, size, float_buffer=True)
         for k in NAMES: nt = SHADE[k].node_tree; t = nt.nodes.get('to') or nt.nodes.new('ShaderNodeTexImage'); t.name = 'to'; t.image = img; nt.nodes.active = t
-        scene.cycles.samples = samples; t = time.time(); bpy.ops.object.bake(type='DIFFUSE', pass_filter=kind, margin=4, margin_type='EXTEND', use_clear=True); px = np.empty(size * size * 4, F); img.pixels.foreach_get(px); print(kind, size, round(time.time() - t), 's', flush=True); return px.reshape(size, size, 4)[..., :3].copy()
+        scene.cycles.samples = samples; t = time.time(); bpy.ops.object.bake(type='EMIT' if kind is None else 'DIFFUSE', pass_filter=kind or set(), margin=4, margin_type='EXTEND', use_clear=True); px = np.empty(size * size * 4, F); img.pixels.foreach_get(px); print(kind, size, round(time.time() - t), 's', flush=True); return px.reshape(size, size, 4)[..., :3].copy()
     from scipy import ndimage
-    col = bake(SIZE, {'COLOR'}, 6); lit = smooth_light(bake(SIZE // 2, {'DIRECT', 'INDIRECT'}, int(args[2]) if len(args) > 2 else 64)); lit = np.stack([ndimage.zoom(lit[..., q], 2, order=1) for q in range(3)], -1); glow = None
-    pic = col * lit; print('light', np.percentile(pic[pic.sum(-1) > 0], (50, 90, 99)).round(3)); x = np.clip(pic / RANGE, 0, 1); srgb = np.where(x <= .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055)
+    if 'shine' in args:  # only what shines by itself, written over the picture that is there (the same model gives the same picture plan)
+        shine = bake(SIZE, None, 4); old = np.asarray(Image.open(out / f'{mode}.jpg').convert('RGB')) / 255.0; x = 1 - np.exp(-.35 * shine); x = np.where(x <= .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055)
+        x = np.where(shine.max(-1, keepdims=True) > .05, x, old); Image.fromarray((x * 255 + .5).astype(np.uint8)).save(out / f'{mode}.jpg', quality=88, optimize=True); print(mode, 'shines'); return
+    col = bake(SIZE, {'COLOR'}, 6); lit = smooth_light(bake(SIZE // 2, {'DIRECT', 'INDIRECT'}, int(args[2]) if len(args) > 2 else 64)); lit = np.stack([ndimage.zoom(lit[..., q], 2, order=1) for q in range(3)], -1)
+    # what shines by itself has no diffuse light: flames, dials and windows are written over it, bright ones towards white
+    shine = bake(SIZE, None, 4); pic = np.where(shine.max(-1, keepdims=True) > .05, RANGE * (1 - np.exp(-.35 * shine)), col * lit); print('light', np.percentile(pic[pic.sum(-1) > 0], (50, 90, 99)).round(3)); x = np.clip(pic / RANGE, 0, 1); srgb = np.where(x <= .0031308, x * 12.92, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055)
     Image.fromarray((srgb * 255 + .5).astype(np.uint8)).save(out / f'{mode}.jpg', quality=84, optimize=True)
     back = lambda n, v: (moved or {})[n](v) if callable((moved or {}).get(n)) else v - np.array((moved or {}).get(n, (0, 0, 0))); write(out / f'{mode}.glb', [(n, back(n, v), f, uv, normals(back(n, v), f) if mode in shaped else None) for n, v, f, uv in final]); print(mode, 'done in', round(time.time() - T0), 's', {p.name: p.stat().st_size // 1024 for p in out.iterdir()})

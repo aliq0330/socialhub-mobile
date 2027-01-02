@@ -24,12 +24,14 @@ import { useLobbyView } from '../kit/lobby/useLobbyView';
 import { useOpenPerson } from '../kit/talk/desk';
 import { useCountdown } from '../hooks/useGameRoom';
 import { useRoomNotes } from '../hooks/useRoomNotes';
+import { PLACES } from '../mapPictures';
 import { gamesService } from '../services';
 
 import { ConnectionBadge } from './ConnectionBadge';
 import { HallBoard } from './HallBoard';
 import { InvitePanel } from './InvitePanel';
 import { ShopEntry } from '../shop/ShopEntry';
+import { PlacePicture } from './PlacePicture';
 import { PlayerList } from './PlayerList';
 import { RoomField, RoomLines, useRoomWriter } from './RoomChat';
 import { RoomFaces } from './RoomFaces';
@@ -49,6 +51,7 @@ const createStyles = (t: Theme) => ({
   talk: { flexGrow: 1, flexShrink: 0, flexBasis: 112, minWidth: 0 },
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   pill: { height: 48, borderRadius: 24, paddingHorizontal: 16, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, backgroundColor: t.colors.surface },
+  place: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, padding: 6, paddingEnd: 14, borderRadius: 18, backgroundColor: t.colors.surface },
   code: { fontSize: 16, lineHeight: 22, fontWeight: '800' as const, letterSpacing: 1.5, fontVariant: ['tabular-nums' as const], flexShrink: 0 },
   line: { textAlign: 'center' as const, fontSize: 12.5, lineHeight: 17 },
   foot: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingTop: 8, paddingHorizontal: t.layout.screenPadding },
@@ -324,6 +327,22 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, refresh, offset = 
           ) : null}
           <StakeBanner snapshot={snapshot} me={me} />
           <RoomFaces {...faces} speaking={knob?.speaking} short={short} snapshot={snapshot} Tag={PlayerTag} onPerson={touch} onFree={(team) => (team === null ? setShowInvite(true) : go(team))} />
+          {PLACES[room.gameId] && settings.map !== undefined ? (
+            <Pressable
+              accessibilityRole={lobby.isHost ? 'button' : 'text'}
+              accessibilityLabel={`${settingLabel('map', room.gameId)}: ${settingValueLabel('map', settings.map, room.gameId)}. ${settingNote('map', settings.map, room.gameId) ?? ''}`}
+              disabled={!lobby.isHost}
+              onPress={() => setEditing(true)}
+              style={styles.place}
+            >
+              <PlacePicture gameId={room.gameId} place={String(settings.map)} width={92} height={52} radius={13} />
+              <View style={styles.grow}>
+                <Text variant="bodyStrong" numberOfLines={1}>{settingValueLabel('map', settings.map, room.gameId)}</Text>
+                <Text variant="caption" tone="secondary" numberOfLines={2}>{settingNote('map', settings.map, room.gameId)}</Text>
+              </View>
+              {lobby.isHost ? <Icon name="swap-horizontal" size={18} color={colors.textSecondary} /> : null}
+            </Pressable>
+          ) : null}
           {Extra ? <Extra snapshot={snapshot} me={me} /> : null}
           {line ? <Text variant="caption" tone="secondary" accessibilityLiveRegion="polite" style={styles.line}>{line}</Text> : null}
         </>

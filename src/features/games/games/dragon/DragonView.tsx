@@ -72,7 +72,7 @@ const createStyles = (t: Theme) => ({
   team: { minWidth: 34, height: 30, borderRadius: 15, paddingHorizontal: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
   ingot: { width: 12, height: 8, borderRadius: 2 },
   story: { position: 'absolute' as const, left: 18, right: 18, alignItems: 'center' as const, gap: 6 },
-  tale: { maxWidth: 520, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 22, gap: 5, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.84), borderWidth: 1.5, borderColor: t.colors.borderStrong },
+  tale: { maxWidth: 400, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 22, gap: 5, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.84), borderWidth: 1.5, borderColor: t.colors.borderStrong },
   center: { textAlign: 'center' as const },
   table: { alignSelf: 'stretch' as const, borderRadius: t.radius.xl, borderWidth: 1.5, borderColor: t.colors.border, backgroundColor: t.colors.surface, paddingHorizontal: 14, paddingVertical: 6 },
   line: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingVertical: 8 },
@@ -337,7 +337,7 @@ export function DragonView({ snapshot: given, session, me, playing, act, onLeave
             <View style={styles.end} pointerEvents="box-none"><StageClose onLeave={onLeave} color={colors.text} background={withAlpha(colors.background, 0.72)} />{chips}</View>
             <View style={styles.middle} pointerEvents="none">
               {clock}
-              {over || g?.place || (line && g?.ph === 'intro') ? <View style={styles.word} accessibilityLiveRegion="polite"><Text variant="bodyStrong" numberOfLines={1} adjustsFontSizeToFit style={[styles.center, options.bigText ? { fontSize: 18, lineHeight: 23 } : null]}>{over || g?.place ? title : line}</Text></View> : null}
+              {over || g?.place ? <View style={styles.word} accessibilityLiveRegion="polite"><Text variant="bodyStrong" numberOfLines={1} adjustsFontSizeToFit style={[styles.center, options.bigText ? { fontSize: 18, lineHeight: 23 } : null]}>{title}</Text></View> : null}
             </View>
             <View style={[styles.end, { justifyContent: 'flex-end' }]} pointerEvents="box-none"><DeskButtons size={42} background={withAlpha(colors.background, 0.72)} /><IconButton icon="gear" variant="hud" size={42} label={t('arcade.kit.settings')} onPress={kit.openSettings} /></View>
           </View>
@@ -365,7 +365,7 @@ export function DragonView({ snapshot: given, session, me, playing, act, onLeave
       {coach.show(over ? null : line, options.bigText)}
       <PartyWait store={store} hud={hud} count={(h) => (h.ph === 'intro' && h.t <= 3 ? h.t : 0)} other={t('arcade.dragon.others')} motion={motion} />
       <Beat store={store} of={beat} tell={() => audio.play('tick', { volume: 0.7 })} />
-      {g?.ph === 'intro' && !over && !fitting ? (
+      {g?.ph === 'intro' && !over && !fitting ? <Live store={store} keys={['t']}>{(h) => (h.t <= 3 ? null : (
         <View style={[styles.story, wide ? { bottom: bottom + 6 } : { top: '21%' }]} pointerEvents="none">
           <Pop k="story" still={!motion}>
             <View style={styles.tale} accessibilityLiveRegion="polite">
@@ -375,7 +375,7 @@ export function DragonView({ snapshot: given, session, me, playing, act, onLeave
             </View>
           </Pop>
         </View>
-      ) : null}
+      ))}</Live> : null}
       {warning ? (
         <View style={[styles.over, { top: wide ? '25%' : '20%' }]} pointerEvents="none">
           <Pop k={`${alarm}`} still={!motion}>

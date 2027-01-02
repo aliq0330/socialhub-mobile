@@ -2364,7 +2364,6 @@ export default {
     teamScore: 'Nosotros {{a}}, ellos {{b}}',
     throw: 'Lanzar',
     throwName: 'Lanza la piedra a alguien de tu equipo',
-    change: 'Cambiar',
     inNest: 'Eres el número {{n}}',
     watch: 'Estás mirando',
     hintStart: 'En cada fila dos losas aguantan y una es falsa',

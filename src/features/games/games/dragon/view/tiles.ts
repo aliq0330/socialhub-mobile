@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-import { COLS, TILE, floorOf, isLanding, rowZ, tileX, tileZ, TILES, nestEdge } from '../engine/course';
+import { COLS, floorOf, isLanding, rowZ, tileX, tileZ, TILES, nestEdge } from '../engine/course';
 import type { MapId } from '../engine/maps';
 import { GLASS, SPIN } from '../engine/sim';
 import type { Glass } from '../skins';

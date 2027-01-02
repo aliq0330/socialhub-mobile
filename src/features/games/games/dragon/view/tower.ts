@@ -23,7 +23,7 @@ const WINDOWS = [-17, 28, 73, 118, 163, 208, 253, 298];
 /** Saat Kulesi: round a shaft of brick, gears climb to the bell. The tower was lit in Blender; gears, pendulums, bell and owl move. */
 export async function buildTower(rows: number, style: PlaceStyle, heat: THREE.Texture, quality: { detail: number }): Promise<Place> {
   const few = quality.detail < 1;
-  const [near, far, guard] = await Promise.all([loadPart('dragonclock', 'near'), loadPart('dragonclock', 'far'), loadPart('dragonclock', 'guard')]);
+  const [near, far, guard] = await Promise.all([loadPart('dragonclock', 'near', few), loadPart('dragonclock', 'far', few), loadPart('dragonclock', 'guard')]);
   const group = new THREE.Group();
   const way = wayOf('clock', rows);
   const time = { value: 0 };
@@ -31,7 +31,7 @@ export async function buildTower(rows: number, style: PlaceStyle, heat: THREE.Te
   const flash = { value: new THREE.Color(0, 0, 0) };
   const edge = nestEdge(rows);
   const high = floorOf(EYRIE, rows, 'clock');
-  const mat = bakedMaterial(near.picture, { color: air, from: 24, to: 80, most: 0.3 }, flash, 1.3);
+  const mat = bakedMaterial(near.picture, { color: air, from: 14, to: 80, most: 0.3 }, flash, 1.5);
   const start = new THREE.Mesh(near.shape('start'), mat);
   const top = new THREE.Group();
   top.add(new THREE.Mesh(near.shape('nest'), mat));
@@ -40,7 +40,7 @@ export async function buildTower(rows: number, style: PlaceStyle, heat: THREE.Te
   top.add(bell);
   way.point(top.position.set(0, high, edge));
   top.rotation.y = way.turn(edge);
-  const tower = new THREE.Mesh(far.shape('tower'), bakedMaterial(far.picture, { color: air, from: 16, to: 58, most: 0.5 }, flash, 1.25));
+  const tower = new THREE.Mesh(far.shape('tower'), bakedMaterial(far.picture, { color: air, from: 6, to: 60, most: 0.5 }, flash, 1.65));
   group.add(start, top, tower);
 
   const hung = PENDULUM.rows.filter((r) => r < rows);
@@ -76,7 +76,7 @@ export async function buildTower(rows: number, style: PlaceStyle, heat: THREE.Te
   let known = -1;
   for (const m of [start, top, tower, shafts, dust]) { m.updateMatrix(); m.matrixAutoUpdate = false; }
   return {
-    way, sky: '#120E18', exposure: 1.1,
+    way, sky: '#120E18', exposure: 1.2,
     lamps: { above: '#FFE2BE', below: '#4A3A5A', soft: 2.1, key: '#FFE6C0', bright: 2.0, from: [-6, 9, 5], rim: '#86A8FF', edge: 1.3 },
     group, bridge, guards, deep: -9, splash: '#FFC46A', line: '#9AD8FF',
     update(dt, t, f, v) {

@@ -20,8 +20,8 @@ SURFACES = {
     'oldx': dict(tex='rough_wood', size=1.5, tint=(.62, .50, .42), turn=(0, 90, 90)),
     'hull': dict(tex='dark_wooden_planks', size=2.6, tint=(.9, .76, .66)),
     'green': dict(tex='moss_wood', size=2.2, tint=(.34, .42, .30), flat=((.20, .17, .13), .35)),
-    'cliff': dict(tex='rock_face_03', size=11.0, tint=(.42, .50, .60), bump=1.0, moss=((.05, .09, .06), .36)),
-    'stack': dict(tex='rock_face_03', size=5.0, tint=(.40, .47, .55), bump=1.0, moss=((.05, .09, .06), .40)),
+    'cliff': dict(tex='rock_face_03', size=11.0, tint=(.42, .50, .60), bump=1.0, moss=((.055, .065, .045), .14)),
+    'stack': dict(tex='rock_face_03', size=5.0, tint=(.40, .47, .55), bump=1.0, moss=((.055, .065, .045), .16)),
     'sail': dict(tex='denim_fabric', size=3.0, tint=(1.0, .92, .80), flat=((.62, .56, .46), .8)),
     'rope': dict(tint=(.42, .31, .19)), 'iron': dict(tint=(.10, .10, .115)), 'brass': dict(tint=(.70, .45, .13)), 'gold': dict(tint=(.86, .50, .08)), 'ruby': dict(tint=(.75, .03, .07)), 'jade': dict(tint=(.03, .55, .34)),
     'red': dict(tint=(.42, .05, .045)), 'cream': dict(tint=(.80, .70, .52)),
@@ -223,7 +223,7 @@ def arm():
 
 def lights():
     light('SUN', (-7, 17, -26), (0, 0, -8), 7.0, (.50, .70, 1.0), .05)                       # the moon stands behind the ship
-    light('SUN', (9, 16, 18), (0, 0, -10), 2.6, (.42, .58, .92), .4)                         # and the clouds give some of it back
+    light('SUN', (9, 16, 18), (0, 0, -10), 3.6, (.50, .62, .92), .4)                         # and the clouds give some of it back
     for at in ((-3.82, 2.35, .3), (3.82, 2.35, .3)): light('POINT', at, (0, 0, 0), 330, (1, .60, .25), .12)
     for x in (-4.05, 4.05): light('POINT', (x, 4.75, EDGE - NEST['deep'] - .1), (0, 0, 0), 520, (1, .58, .24), .15)
     for x in (-2.8, 2.8): light('AREA', (x, 1.3, EDGE - NEST['deep'] - .2), (x, 0, EDGE - 3), 120, (1, .55, .2), .9)

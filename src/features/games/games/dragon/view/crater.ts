@@ -15,7 +15,7 @@ import type { Place, PlaceStyle } from './place';
 import { LAKE, loadVolcano } from './volcano';
 import { wayOf } from './way';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const DRAGON = packed('dragon', 'dragon.glb');
 const HIDE = packed('dragon', 'dragon.jpg');
 const DYE = packed('dragon', 'dragon_dye.jpg');

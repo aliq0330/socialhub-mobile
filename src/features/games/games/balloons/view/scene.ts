@@ -313,9 +313,10 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
       const me = v.me >= 0 && !over ? men[v.me] ?? null : null;
       const portrait = aspect < 0.95;
       const speed = me ? Math.hypot(me.vx, me.vy, me.vz) : 0;
-      let wantFov = portrait ? 72 : 58;
+      let wantFov = portrait ? 67 : 56;
       let soft = 1;
-      const reach = 6.6 * zoom() + (portrait ? 1.6 : 0);
+      // the own figure fills a third of the height of a phone on its side, a quarter of an upright one (docs/BALLOONS.md)
+      const reach = 5.35 * zoom() + (portrait ? 1.0 : 0);
       const behind = (s: Shown, yaw: number, pitch: number, d: number) => {
         head.set(s.x, s.y + 2.05, s.z);
         const cp = Math.cos(pitch); const [fx_, fy, fz] = [Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp];
@@ -339,8 +340,8 @@ export async function buildBalloons(renderer: THREE.WebGLRenderer, quality: { re
         wantAim.set(0, 1 + s * 1.5, 0); wantFov = portrait ? 76 : 62;
         soft = 1 - Math.exp(-dt * 9);
       } else if (me) {
-        behind(me, look.yaw, look.pitch, reach * (1 + Math.min(0.22, speed * 0.008 * slow)));
-        wantFov += Math.min(12, speed * 0.42) * slow;
+        behind(me, look.yaw, look.pitch, reach * (1 + Math.min(0.10, speed * 0.004 * slow)));
+        wantFov += Math.min(6, speed * 0.2) * slow;
         soft = 1 - Math.exp(-dt * 20);
       } else {
         // out, or watching: with somebody who still flies, a friend first

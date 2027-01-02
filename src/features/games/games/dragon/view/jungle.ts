@@ -17,7 +17,7 @@ const BUILT = 11;
 /** Yılan Tapınağı: two terraces that look at each other over a gorge in the jungle; late sun through the leaves, falling water, a river far below. */
 export async function buildJungle(rows: number, style: PlaceStyle, heat: THREE.Texture, quality: { detail: number }): Promise<Place> {
   const few = quality.detail < 1;
-  const [near, far, guard] = await Promise.all([loadPart('dragontemple', 'near'), loadPart('dragontemple', 'far'), loadPart('dragontemple', 'guard')]);
+  const [near, far, guard] = await Promise.all([loadPart('dragontemple', 'near', few), loadPart('dragontemple', 'far', few), loadPart('dragontemple', 'guard')]);
   const group = new THREE.Group();
   const way = wayOf('temple', rows);
   const time = { value: 0 };
@@ -29,7 +29,7 @@ export async function buildJungle(rows: number, style: PlaceStyle, heat: THREE.T
   const shape = near.shape('start');
   const [home, away] = [new THREE.Mesh(shape, mat), new THREE.Mesh(shape, mat)];
   away.position.z = edge; away.rotation.y = Math.PI;
-  const city = new THREE.Mesh(far.shape('city'), bakedMaterial(far.picture, { color: air, from: 16, to: 85, most: 0.72 }, flash, 1.5, { both: true }));
+  const city = new THREE.Mesh(far.shape('city'), bakedMaterial(far.picture, { color: air, from: 5, to: 85, most: 0.72 }, flash, 1.55, { both: true }));
   const grow = edge / nestEdge(BUILT);
   // what stands beside the way keeps its size; only its place along the gorge follows the length
   if (Math.abs(grow - 1) > 0.01) { const p = city.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i += 1) { const z = p.getZ(i); const m = nestEdge(BUILT) / 2; const side = Math.min(1, Math.max(-1, (z - m) / 12)); p.setZ(i, mid + (z - m) + side * (edge - nestEdge(BUILT)) * -0.5); } }

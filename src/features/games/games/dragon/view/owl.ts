@@ -10,6 +10,7 @@ import { REST_POSE, type Dragon, type Pose } from './dragon';
  */
 export function createOwl(part: Part, hide: Hide, air: THREE.Color): Dragon {
   const root = new THREE.Group();
+  root.name = 'owl'; // i18n-ignore: name for the store's photographs
   const mat = hideOf(part.picture, hide, air, { gain: 1.5, key: '#FFF0D8', both: true, hot: '#FFB45A' });
   const body = new THREE.Mesh(part.shape('body'), mat);
   const top = new THREE.Group();

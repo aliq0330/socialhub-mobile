@@ -31,7 +31,7 @@ const BUTTONS = 3;
 export const SPEED = { run: 4.3, float: 3.9, air: 0.26, jump: 4.75, fall: 14, hang: 0.72, glide: 1.7, sink: 1.5, drop: 9.5 } as const;
 export const TIME = {
   /** After a push nobody can be pushed again for this long: two in a row left no chance at all. */
-  spare: T(1.4), intro: T(4), quiet: T(12), brawl: T(12), two: T(60), warnGlass: T(3), crack: T(0.24), pushAgain: T(1.15), pushAt: T(0.1), stun: T(0.36), safe: T(1.6), arrive: T(1.8), back: T(1.8), late: T(0.12), early: T(0.13), blame: T(2.6),
+  spare: T(1.4), /** Four seconds for the story of the passage, then 3-2-1. */ intro: T(7), quiet: T(12), brawl: T(12), two: T(60), warnGlass: T(3), crack: T(0.24), pushAgain: T(1.15), pushAt: T(0.1), stun: T(0.36), safe: T(1.6), arrive: T(1.8), back: T(1.8), late: T(0.12), early: T(0.13), blame: T(2.6),
 } as const;
 /** Who is pushed turns towards the one who pushed and shoots backwards, on the ground, so that the next edge is the end of it (the scene shows a throw). */
 export const PUSH = { reach: 1.35, power: 8.2, air: 6.2, wide: 0.25 } as const;

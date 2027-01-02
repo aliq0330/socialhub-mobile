@@ -1,4 +1,4 @@
-# Arena oyunları geliştirme planı (2027-01-02, onay bekliyor)
+# Arena oyunları geliştirme planı (2027-01-02, sahibi onayladı)
 
 Sayfa: https://claude.ai/artifact/Jymz4MZJ3H97bDSUYKMmux (özel)
 
@@ -140,6 +140,10 @@ Eksik: Çok iyi durumda. Tek salon, az sürpriz.
 7. **Hırsız Polis ve Körebe:** Roller, numaralar, 4 yeni harita.
 8. **Son tur:** Denge, 11 dil, bütün haritaların yeniden ölçümü, telefonda puanlama.
 
-## Sahibin kararı beklenenler
+## Durum
+- Adım 1 ve 2: kodda. Eksik kalan: hızlı eşleşmede harita oylaması (şimdilik sürpriz), yükleme ekranında harita resmi, zafer çanı, fener ışığı ve süzülme izi ürünleri, golde/düşüşte tekrar.
+- Adım 3 ve sonrası: başlamadı.
+
+## Sahibin onayladıkları (2027-01-02)
 - Oyunun yeni adı (öneri: Efsane Geçitler). Haritalar ve yetenekler ücretsiz (öneri: evet). Kafa Topu oyuncusu kendi avatarının yüzü (öneri: evet).
 - Kafa Topu yetenekleri koda geçmeden Masomo'nun listesiyle karşılaştırılır.

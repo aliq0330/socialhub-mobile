@@ -151,7 +151,7 @@ Hazır evler: Modern villa · Minimal ev · Şehir dairesi · Taş ev · Gelece�
 | Yakan Top (`dodgeball`) | 2–8 | 4 | Kaç, tut, vur | 3D bekleme salonu, takımlı |
 | Hangisi Sahte? (`hideseek`) | 2–8 | 4 | Eşyaya dönüş, saklan, yakalanma | 3D bekleme salonu, takımlı |
 | Gemideki Hain (`starship`) | 2–8 | 12 | Aranızdan biri hain | 3D bekleme salonu |
-| Ejderha Geçidi (`dragon`) | 2–8 | 5 | Cam köprü, lav ve altın yumurta | 3D bekleme salonu |
+| Efsane Geçitler (`dragon`) | 2–8 | 5 | Dört geçit: cam köprü ve ejderha, batık gemi ve kraken, saat kulesi ve baykuş, tapınak ve yılanlar | 3D bekleme salonu |
 | Körebe (`korebe`) | 2–7 | 5 | Gözler bağlı, kulaklar açık | 3D bekleme salonu |
 
 ### Kart ve okey
@@ -258,9 +258,12 @@ Fiyat: yaygın 100, nadir 240, destansı 520, efsanevi 1200 jeton. Harf: Y, N, D
 - **Kapsüller:** Gece Kapsülü (Y) · Kiraz Kapsülü (N) · Şeker Kapsülü (D) · Altın Kapsül (E)
 - **Zafer şovları:** Buz Yağmuru · Fırlatma · Galaksi Geçidi
 
-### Ejderha Geçidi (22 görünüm)
+### Efsane Geçitler (34 görünüm)
 - **Camlar:** Gül Camı (Y) · Yeşim Camı (Y) · Ametist Cam (N) · Buz Camı (N) · Obsidyen Cam (D) · Güneş Camı (E)
 - **Ejderhalar:** Zümrüt Ejderha (Y) · Safir Ejderha (N) · Gece Ejderhası (D) · İnci Ejderha (D) · Altın Ejderha (E)
+- **Krakenler:** Yosun (Y) · Dipsiz (N) · Hayalet (D) · Kor (E)
+- **Baykuşlar:** Bakır (Y) · Gümüş (N) · Patinalı (D) · Obsidyen (E)
+- **Yılanlar:** Lapis (Y) · Güneş Taşı (N) · Mermer (D) · Lâl (E)
 - **Lavlar:** Gül Lavı (N) · Zehir Lavı (N) · Mavi Alev Lavı (D) · Plazma Lavı (E)
 - **Yumurtalar:** Gümüş Yumurta (Y) · Yakut Yumurta (N) · Turkuaz Yumurta (N) · Galaksi Yumurtası (D)
 - **Halkalar:** İnci Halka (Y) · Buz Halkası (N) · Altın Halka (D)

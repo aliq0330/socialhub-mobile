@@ -21,7 +21,7 @@ colours in `colors.gameCards`, picture and name size in `components/coverArt.ts`
 | Hırsız Polis (Cops & Robbers) | An old Istanbul neighbourhood in the evening: lamp amber and police blue on night ink | Grandstander | `neighbourhood` |
 | Balon Savaşı (Balloon Battle) | A clear morning above the clouds: sky blue, white clouds, sun yellow against grape purple | Cherry Bomb One | `balloons` |
 | Dev Top (Giant Ball) | Street at night before kick-off: neon turquoise and warm red on violet blue | Kanit Black Italic | `giantball` |
-| Ejderha Geçidi (Dragon Pass) | Inside a volcano: ember orange on plum black, violet rock | Metamorphous | `flames` |
+| Efsane Geçitler (Legendary Passes) | Inside a volcano: ember orange on plum black, violet rock | Metamorphous | `flames` |
 | Hangisi Sahte? (Spot the Fake) | An old school at night: ink blue, blackboard green, the warm yellow of a torch | Coiny | `disguise` |
 | Dama (Checkers) | Old inn: walnut, brass, tulip inlay | Philosopher Bold | `tulip` |
 | Dörtle (Four Up) | Seaside at night: royal blue, red and yellow discs | Alfa Slab One | `discs` |

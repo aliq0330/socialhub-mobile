@@ -30,7 +30,7 @@ The ball flies by gravity and bounces off floor and boards; the server decides e
 The camera stands nearer and follows the player more. The computer catches more often (`grab`), so that catching is worth trying: 1.3 catches a match instead of 0.9.
 
 ## Look and speed
-- **On its side.** The match turns the phone itself (`useTurned`, setting `hold`, default `wide`), like Kafa Topu and Ejderha Geçidi; the settings then open as a view over the match. Upright works as well.
+- **On its side.** The match turns the phone itself (`useTurned`, setting `hold`, default `wide`), like Kafa Topu and Efsane Geçitler; the settings then open as a view over the match. Upright works as well.
 - **Light without lamps.** `light_hall.jpg` and `light_court.jpg` hold three baked lights in their three colours: the lamps, the neon of the blue half, the neon of the red half. The shader adds them up, so the
   hall lights up in a team's colour at a hit and changes its mood (goods "Işık") for the price of one picture. No shadow maps.
 - The players are the app's two avatars in the registered clothes, coloured per team in the shader, with a number. Far players use the light model (`kit/stage/thin.ts`); one's own player and, when the camera comes close at the end, everybody is the full one (on Low only the winners).

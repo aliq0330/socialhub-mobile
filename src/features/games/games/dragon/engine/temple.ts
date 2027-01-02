@@ -3,7 +3,7 @@ import { heading, length, sin, cos } from '../../../kit/physics/num.ts';
 import { BODY, COLS, NEST, NOTHING, TILES, floorOf, groundAt, nestMid, rowZ } from './course.ts';
 import { HZ } from './drakes.ts';
 import { RULES } from './maps.ts';
-import { GLASS, between, say, type State } from './sim.ts';
+import { GLASS, TIME, between, say, type State } from './sim.ts';
 
 /**
  * Yılan Tapınağı: two homes, one sun stone in the middle. In every row one stone is false; for a moment it shows, then one has to remember. The stone is
@@ -36,7 +36,8 @@ export function beginTemple(s: State, busy: ReadonlySet<number>): void {
   }
   s.fake[mid] = -1;
   s.shown = [...s.fake];
-  s.flash = SUN.show;
+  // at the beginning until everybody may walk
+  s.flash = s.k === 0 ? TIME.intro : SUN.show;
   if (s.k === 0) home(s);
 }
 

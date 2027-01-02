@@ -2364,7 +2364,6 @@ export default {
     teamScore: 'نحن {{a}}، هم {{b}}',
     throw: 'ارمِ',
     throwName: 'ارمِ الحجر إلى زميلك',
-    change: 'تغيير',
     inNest: 'رقمك {{n}}',
     watch: 'أنت تشاهد',
     hintStart: 'في كل صف بلاطتان ثابتتان وواحدة مزيفة',

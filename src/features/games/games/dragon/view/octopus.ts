@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 import { nestEdge, nestMid, rowZ, tileX } from '../engine/course';
-import { BURN, EYE, HZ, LANE, REST, TAIL, WALL, frontZ, lasts, type Drake } from '../engine/drakes';
+import { BURN, EYE, HZ, LANE, REST, TAIL, WALL, frontZ, lasts } from '../engine/drakes';
 
 import type { Part } from './bake';
 import { createEyes, createLimbs, hideOf, limb, near, wrap, type Guard, type Hide, type Limb } from './beast';
@@ -19,6 +19,7 @@ export function createKraken(part: Part, hide: Hide, rows: number, air: THREE.Co
   const edge = nestEdge(rows);
   const middle = nestMid(rows);
   const head = new THREE.Group();
+  head.name = 'kraken'; // i18n-ignore: name for the store's photographs
   const face = new THREE.Mesh(part.shape('head'), hideOf(part.picture, hide, air, { gain: 1.25, key: '#C8D8FF' }));
   const eyes = createEyes([[-1.16, 0.34, 2.12, 0.56], [1.16, 0.34, 2.12, 0.56]], hide.eye, [0.52, 0.17]);
   head.add(face, eyes.mesh);

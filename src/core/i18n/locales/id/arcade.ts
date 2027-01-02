@@ -2364,7 +2364,6 @@ export default {
     teamScore: 'Kita {{a}}, mereka {{b}}',
     throw: 'Lempar',
     throwName: 'Lempar batu ke teman satu tim',
-    change: 'Ganti',
     inNest: 'Kamu nomor {{n}}',
     watch: 'Kamu sedang menonton',
     hintStart: 'Di setiap baris dua ubin kuat, satu palsu',

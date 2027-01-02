@@ -2364,7 +2364,6 @@ export default {
     teamScore: 'Ta {{a}}, địch {{b}}',
     throw: 'Ném',
     throwName: 'Ném đá cho đồng đội',
-    change: 'Đổi',
     inNest: 'Bạn là số {{n}}',
     watch: 'Bạn đang xem',
     hintStart: 'Mỗi hàng có hai tấm chắc, một tấm giả',

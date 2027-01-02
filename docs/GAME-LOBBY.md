@@ -20,7 +20,7 @@ In a game for more than two, the lobby is a place: everybody walks about as thei
 | Game | Room | What lives in it |
 | --- | --- | --- |
 | Gemideki Hain | departure hall of the ship | space and planet behind the window, the ship as a hologram, a pod flying by |
-| Ejderha Geçidi | the dragon keepers' hall in the volcano | the egg that stirs in its nest, lava under glass, fire, the dragon circling behind the window |
+| Efsane Geçitler | the dragon keepers' hall in the volcano | the egg that stirs in its nest, lava under glass, fire, the dragon circling behind the window |
 | Hangisi Sahte? | a classroom at night | the thing on the carpet that turns into another every nine seconds, moonlight |
 | Dev Top | a neon arcade beside the street | one's own giant ball turning over its stand, an old sign that flickers |
 | Yakan Top | the changing room beside the court | one's own ball jumping on the rack, changing sides with every bounce |
@@ -65,7 +65,7 @@ only what belongs there.
 
 ## Making a hall (`tools/games/lobby/`)
 Python with `bpy`, `numpy`, `pillow`. A hall is one file in `halls/`; sizes and places come from the game's `lobby/plan.ts`, so a thing is moved there.
-1. Pictures, only if they change: `surfaces.py <work>/dragon` (Ejderha Geçidi, saved as `lobby_tiles.jpg`), `changing_room.py .` (Yakan Top), `glows.py . <game>`
+1. Pictures, only if they change: `surfaces.py <work>/dragon` (Efsane Geçitler, saved as `lobby_tiles.jpg`), `changing_room.py .` (Yakan Top), `glows.py . <game>`
    (what shines: dragon, hideseek, dodgeball). The ship needs `tiles.py` first (`docs/STARSHIP.md`).
 2. `python tools/games/lobby/build.py <work> . <game> preview <eye x y z> <target x y z> <name>` draws a picture in seconds.
 3. `python tools/games/lobby/build.py <work> . <game> bake` (six to nine minutes), `python tools/games/lobby/finish.py <work> . <game>`, `node tools/packs.mjs`.
@@ -80,3 +80,8 @@ that returns `loadRoom(...)` with what lives in it, `Hall` in the game's `client
 `node --test src/features/games/kit/__tests__/lobby.test.ts` · `node tools/rooms/relay-check.mjs` (the real Worker, three people in a lobby).
 
 **Orientation:** the hall opens the way its game is held (option `hold`, by default on its side) and hands the phone over to the match without turning it back. The turn button in the hall still works; the list view stands upright.
+
+## The place of the match (2027-01-02)
+Games that can be played in several places (`src/features/games/mapPictures.ts`: Efsane Geçitler, Balon Savaşı) show a picture, the name and one sentence of the chosen place under the faces; the host taps it to choose
+another. The settings offer the places as pictures, a surprise as all of them together (`components/PlacePicture.tsx`). New pictures: `tools/store-pictures/places.mjs`, taken from the scenes themselves.
+In quick matches the place is a surprise; people do not vote on it yet.

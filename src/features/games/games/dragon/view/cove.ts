@@ -14,7 +14,7 @@ const LOW = -4;
 /** Kraken Koyu: a night cove under the moon; the boat, the ribs of a broken ship and its stern with the chest were lit in Blender, water and sky live. */
 export async function buildCove(rows: number, style: PlaceStyle, heat: THREE.Texture, quality: { detail: number }): Promise<Place> {
   const few = quality.detail < 1;
-  const [near, far, guard] = await Promise.all([loadPart('dragonkraken', 'near'), loadPart('dragonkraken', 'far'), loadPart('dragonkraken', 'guard')]);
+  const [near, far, guard] = await Promise.all([loadPart('dragonkraken', 'near', few), loadPart('dragonkraken', 'far', few), loadPart('dragonkraken', 'guard')]);
   const group = new THREE.Group();
   const way = wayOf('kraken', rows);
   const time = { value: 0 };
@@ -31,7 +31,7 @@ export async function buildCove(rows: number, style: PlaceStyle, heat: THREE.Tex
   // mirrored every second time: both sides are drawn
   (ribs.material as THREE.ShaderMaterial).side = THREE.DoubleSide;
   ribs.frustumCulled = false;
-  const cove = new THREE.Mesh(far.shape('cove'), bakedMaterial(far.picture, { color: air, from: 18, to: 95, most: 0.72 }, flash, 1.75));
+  const cove = new THREE.Mesh(far.shape('cove'), bakedMaterial(far.picture, { color: air, from: 2, to: 95, most: 0.72 }, flash, 1.9));
   group.add(start, ship, ribs, cove);
 
   /* ------------------------------------------------ the sky: moon, stars, clouds that drift */

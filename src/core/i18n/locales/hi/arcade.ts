@@ -2364,7 +2364,6 @@ export default {
     teamScore: 'हम {{a}}, वे {{b}}',
     throw: 'फेंकें',
     throwName: 'पत्थर साथी को फेंकें',
-    change: 'बदलें',
     inNest: 'आप नंबर {{n}} हैं',
     watch: 'आप देख रहे हैं',
     hintStart: 'हर पंक्ति में दो टाइलें टिकती हैं, एक नक़ली',

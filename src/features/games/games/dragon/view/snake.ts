@@ -23,6 +23,7 @@ export function createSnakes(part: Part, looks: readonly [Hide, Hide], fires: re
   const [top, chin, long] = [part.shape('head'), part.shape('jaw'), part.shape('body')];
   const snakes: Snake[] = looks.map((hide, i) => {
     const head = new THREE.Group();
+    head.name = `snake${i}`; // i18n-ignore: name for the store's photographs
     const skin = hideOf(part.picture, hide, air, { gain: 1.35, key: '#FFF0D4', hot: '#7CFF5A' });
     const jaw = new THREE.Mesh(chin, skin);
     jaw.position.set(0, -0.08, 0.12);

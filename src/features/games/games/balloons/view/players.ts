@@ -9,7 +9,7 @@ import type { Fx } from '../../../kit/stage/fx';
 import { putColor, putMatrix } from '../../../kit/stage/instances';
 import { clipsFor, createMover, type Mover } from '../../../kit/stage/mover';
 import { Turner, ease } from '../../../kit/stage/soft';
-import { createFigure, figureOf, type Figure } from '../../../kit/stage/figure';
+import { createFigure, edgeOf, figureOf, type Figure } from '../../../kit/stage/figure';
 import { FLAG } from '../engine/sim';
 import { TEAMS, type BalloonLook } from '../skins';
 
@@ -225,6 +225,7 @@ export async function createPlayers(scene: THREE.Scene, configs: readonly Avatar
           if (m.flash > 0) m.tone.lerp(WHITE, m.flash * 0.8);
           // a balloon just burst: nothing can happen to them for a moment, and they blink
           else if (has(FLAG.safe) && style.motion) m.tone.multiplyScalar(1.12 + 0.28 * Math.sin(time * 22));
+          if (i !== mine && m.thin) edgeOf(m.thin.edge, teams[s.team === 1 ? 1 : 0]!, m.far, 30);
           for (const [mat, base] of m.paint) mat.color.copy(base).multiply(m.tone);
         }
 

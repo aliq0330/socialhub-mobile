@@ -2364,7 +2364,6 @@ export default {
     teamScore: 'Us {{a}}, them {{b}}',
     throw: 'Throw',
     throwName: 'Throw the stone to a teammate',
-    change: 'Change',
     inNest: 'You are number {{n}}',
     watch: 'You are watching',
     hintStart: 'In every row two tiles hold, one is false',

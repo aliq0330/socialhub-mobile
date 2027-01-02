@@ -2364,7 +2364,6 @@ export default {
     teamScore: 'Biz {{a}}, onlar {{b}}',
     throw: 'At',
     throwName: 'Taşı takım arkadaşına at',
-    change: 'Değiştir',
     inNest: '{{n}}. sıradasın',
     watch: 'Maçı izliyorsun',
     hintStart: 'Her sırada iki cam sağlam, biri sahte',

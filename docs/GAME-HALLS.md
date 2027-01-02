@@ -1,6 +1,6 @@
 # The hall of a quick match
 
-For the ten games of the arena server (Hava Hokeyi, Kafa Topu, Körebe, Gemideki Hain, Ejderha Geçidi, Hangisi Sahte?, Dev Top, Yakan Top, Hırsız Polis, Balon
+For the ten games of the arena server (Hava Hokeyi, Kafa Topu, Körebe, Gemideki Hain, Efsane Geçitler, Hangisi Sahte?, Dev Top, Yakan Top, Hırsız Polis, Balon
 Savaşı). Added 2026-12-31 at the owner's request. A quick match belongs to nobody: nobody starts it, changes it or sends anybody away; the server begins it. The
 other games keep the quick match they had (`docs/PHASE-7-GAMES.md`), only their search changed as below.
 

@@ -3081,7 +3081,21 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Dev Top (kamera ayarından hesap):** karakter yatayda ekranın yaklaşık %26'sı, dikeyde %17'si; topun yanında daha da küçük. Hedef %33 ve %24.
 - **Karar bekleyen:** Ejderha Geçidi'nin yeni adı, haritalar ve yetenekler ücretsiz mi, Kafa Topu oyuncusunun yüzü.
 
+## 10jx. Efsane Geçitler: dört geçit; Dev Top ve Balon Savaşı kamerası (2027-01-02, dal `claude/epic-gates-7306j5`, sahibin sözü: "Tamam yap ve bitirince merge et AAA seviyesinde bir iş yapmanı istiyorum")
+- **Kapsam:** `docs/ARENA-PLAN.md` adım 1 ve 2. Oyunun görünen adı Efsane Geçitler (kimliği `dragon`), Ejderha Geçidi ilk haritasının adı. Haritalar herkese ücretsiz; mağaza yalnız görünüm satar.
+- **Yeni:** Kraken Koyu (altın taşıma), Saat Kulesi (çan), Yılan Tapınağı (iki takım, güneş taşı); üç yeni bekçi; yeni lav; hikâye kartı; 12 mağaza görünümü fotoğraflarıyla; oda sayfasında ve ayarlarda harita resimleri; haritaya göre skor tabelası; 11 dilde metin.
+- **Kamera:** Dev Top ve Balon Savaşı'nda karakter daha büyük; takımlar uzakta renkli kenar ışığıyla ayrılıyor.
+- **Veritabanı:** `20270404000000_legendary_passes.sql` (yalnız veri), geri alma ve `local_legendary_passes.py` (16 kontrol).
+- **Durum:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. `npm test` 4146 geçti, 0 kaldı; oda sayfası gerçek Postgres ile iki telefonda (Türkçe 6/6, Arapça görünüm); ağırlık dört haritada da iki kalitede sınırın altında (`docs/GAME-PERFORMANCE.md`).
+- **Yapılmadı:** hızlı eşleşmede harita oylaması (sürpriz geliyor), yükleme ekranında harita resmi, planın 3-8. adımları. **Telefonda denenmedi.**
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (yüz doksan dokuzuncu kayıt)
+- **Görev:** Efsane Geçitler, dört geçit; iki oyunda yakın kamera (bölüm 10jx).
+- **Önemli dosyalar:** `src/features/games/games/dragon/`, `tools/games/dragon/worlds/`, `src/features/games/mapPictures.ts`, `docs/DRAGON.md`
+- **Son durum:** sahibi birleştirmeyi görevle birlikte onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (yüz doksan sekizinci kayıt)
 - **Görev:** Arena oyunları için geliştirme planı (bölüm 10jw).
 - **Önemli dosyalar:** `docs/ARENA-PLAN.md`

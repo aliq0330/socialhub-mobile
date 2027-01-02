@@ -1,12 +1,12 @@
 /**
  * The room before a match, which is one page for every game (RULES.md J.29): faces, sides and how one changes them, the chat on the page, the menu, a phone
  * lying on its side, and the pages before it. One or two real phones, the others are lines.
- *   node tools/live/room.mjs <database> <dist> <folder for pictures> [parts: sides,kinds,code,before] [tr-TR|ar-EG|…] ["iPhone SE"]      (backend.mjs says how both are made)
+ *   node tools/live/room.mjs <database> <dist> <folder for pictures> [parts: sides,kinds,code,before,places] [tr-TR|ar-EG|…] ["iPhone SE"]      (backend.mjs says how both are made)
  * The checks by words are for Turkish; in other languages only the pictures are made.
  */
 import { LOOKS, sleep, startApp, until } from './backend.mjs';
 
-const [database, dist, out, parts = 'sides,kinds,code,before', language = 'tr-TR', device = 'iPhone 14'] = process.argv.slice(2);
+const [database, dist, out, parts = 'sides,kinds,code,before,places', language = 'tr-TR', device = 'iPhone 14'] = process.argv.slice(2);
 const app = await startApp({ database, dist, out });
 const { db, check } = app;
 const turkish = language === 'tr-TR';
@@ -117,6 +117,26 @@ const SCENES = {
       }
       await p.context().close();
     }
+  },
+  /** Games with several places: the picture on the page, the host chooses another, everybody sees it. */
+  async places() {
+    const [a, b] = all;
+    const id = await room([a, b], 'dragon', 8);
+    const [p, q] = await Promise.all([phone(a, `/games/room/${id}`), phone(b, `/games/room/${id}`)]);
+    if (!turkish) { await sleep(5000); await shot(p, 'place'); await tidy(p, 'place'); await p.context().close(); await q.context().close(); return; }
+    check('place: a new room is a surprise', await until(() => q.getByText('Sürpriz').isVisible(), 25_000));
+    await shot(p, 'place'); await tidy(p, 'place');
+    check('place: a guest cannot change it', await q.getByRole('button', { name: /Sürpriz/ }).count() === 0);
+    await p.getByRole('button', { name: /Sürpriz/ }).click();
+    const card = p.getByRole('radio', { name: 'Kraken Koyu' });
+    await card.waitFor({ state: 'visible', timeout: 10_000 });
+    await sleep(700); await shot(p, 'place-choose'); await tidy(p, 'place-choose');
+    await card.click();
+    await p.getByRole('button', { name: 'Ayarları kaydet' }).click();
+    check('place: both phones show the new one', await until(async () => await p.getByText('Kraken Koyu').first().isVisible() && q.getByText('Kraken Koyu').first().isVisible(), 15_000));
+    check('place: the database has it', ok(await db.client(a, 'game_state', { room: id })).room.settings.map === 'kraken');
+    await sleep(700); await shot(q, 'place-guest');
+    await p.context().close(); await q.context().close();
   },
   async before() {
     const u = all[7];

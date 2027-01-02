@@ -17,7 +17,7 @@ import { NEST, NOTHING, TILES, floorOf, groundAt, nestEdge, nestMid, tileX, tile
 import { REST, TAIL, frontZ, marks, type Drake } from '../engine/drakes';
 import type { MapId } from '../engine/maps';
 import { FLAG, TIME, type Happened, type View } from '../engine/sim';
-import { GLASSES, LAVAS, pick } from '../skins';
+import { GLASSES, LAVAS, SIDE_COLORS, pick } from '../skins';
 
 import { createCarried } from './carried';
 import { buildCove } from './cove';
@@ -76,7 +76,7 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
   const twin = map === 'temple';
   const carried = createCarried(map, quality);
   if (carried) scene.add(carried.group);
-  const people = createPeople(scene, crewLooks(style.crew, quality.detail), style.mine, quality);
+  const people = createPeople(scene, crewLooks(style.crew, quality.detail), style.mine, quality, map === 'temple' ? SIDE_COLORS : null);
   const shadows = createShadows(TAGS + 2, 0.6);
   shadows.mesh.renderOrder = 2;
   scene.add(shadows.mesh);

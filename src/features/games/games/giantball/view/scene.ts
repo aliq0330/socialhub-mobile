@@ -307,7 +307,7 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
       const me = v.me >= 0 && !over ? men[v.me] : null;
       const portrait = aspect < 0.95;
       const speed = me ? Math.hypot(me.vx, me.vy, me.vz) : 0;
-      let wantFov = portrait ? 70 : 55;
+      let wantFov = portrait ? 64 : 53;
       let ease = 1;
       if (over) {
         const d = portrait ? 11.5 : 8.6; const a = Math.sin(time * 0.25 * slow) * 0.28;
@@ -332,18 +332,20 @@ export async function buildGiantball(renderer: THREE.WebGLRenderer, quality: { r
         // beside the ball the camera steps back, so that the ball does not fill the picture
         const beside = size > 0.5 ? Math.max(0, 1 - Math.max(0, Math.hypot(b.x - me.x, b.y - me.y, b.z - me.z) - BALL_R) / 13) : 0;
         close += (beside * beside * (3 - 2 * beside) - close) * Math.min(1, dt * 2.6);
-        const d = close * 4 + (6.6 * zoom() + (portrait ? 1 : 0)) * (1 + Math.min(0.16, speed * 0.004 * slow));
+        // the own figure fills a third of the height of a phone on its side, a quarter of an upright one (docs/GIANTBALL.md)
+        const d = close * 1.8 + (5.15 * zoom() + (portrait ? 0.5 : 0)) * (1 + Math.min(0.08, speed * 0.002 * slow));
         head.set(me.x, me.y + 2.1, me.z);
         const cp = Math.cos(look.pitch);
         const [fx_, fy, fz] = [Math.sin(look.yaw) * cp, Math.sin(look.pitch), Math.cos(look.yaw) * cp];
-        const o = { x: head.x - fx_ * d, y: Math.max(1.1, head.y - fy * d + 1.1 + close * 1.6), z: head.z - fz * d };
+        const o = { x: head.x - fx_ * d, y: Math.max(1.1, head.y - fy * d + 0.75 + close * 1.2), z: head.z - fz * d };
         keep(o, 0.9, () => undefined);
         // never inside the ball
         const [dx, dy, dz] = [o.x - b.x, o.y - b.y, o.z - b.z]; const l = Math.hypot(dx, dy, dz) || 1;
         if (size > 0.5 && l < BALL_R + 1) { const k = (BALL_R + 1) / l; o.x = b.x + dx * k; o.y = Math.max(1, b.y + dy * k); o.z = b.z + dz * k; }
         wantEye.set(o.x, o.y, o.z);
-        wantAim.set(head.x + fx_ * 14, head.y + fy * 14 + 0.6, head.z + fz * 14);
-        wantFov += Math.min(11, speed * 0.26) * slow;
+        // looks a little down, so that the own feet are in the picture
+        wantAim.set(head.x + fx_ * 14, head.y + fy * 14 - (portrait ? 0.2 : 1.1), head.z + fz * 14);
+        wantFov += Math.min(6, speed * 0.15) * slow + close * 5;
         ease = 1 - Math.exp(-dt * 22);
       } else {
         // watching: from the side, along with the ball

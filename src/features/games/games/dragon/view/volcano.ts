@@ -5,7 +5,7 @@ import { large } from '@/core/gl/halve';
 import { NEST, nestEdge } from '../engine/course';
 import type { Lava } from '../skins';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const NEAR = packed('dragon', 'near.glb');
 const FAR = packed('dragon', 'far.glb');
 const NEAR_PICTURE = packed('dragon', 'near.jpg');

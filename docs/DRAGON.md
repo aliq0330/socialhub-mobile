@@ -1,6 +1,29 @@
-# Ejderha Geçidi (Dragon Pass)
+# Efsane Geçitler (Legendary Passes; until 2027-01-02 "Ejderha Geçidi")
 
-Game id `dragon`. Two to eight people cross a glass bridge over boiling lava, inside a volcano; a dragon does its best to stop them. Empty places are played by the computer. Added
+Game id `dragon` (never changes). Two to eight people cross a dangerous way that a guardian defends, in one of four passages (setting `map`, default a surprise, drawn from the
+match's id so that every phone and the server agree; free for everybody). One engine, one screen: what differs stands in the files of the passage.
+
+| Passage | The way | What counts | Guardian | Rules in `engine/` |
+| --- | --- | --- | --- | --- |
+| Ejderha Geçidi (`dragon`) | glass over lava; one glass in three is false | who stands in the nest at the end, in the order of arrival | dragon | `sim.ts` |
+| Kraken Koyu (`kraken`) | planks to a sinking ship; a plank holds the first step, cracks under the second, floats up again after 5 s | gold brought to the boat; up to three pieces, each makes legs and jumps heavier; a push takes one | kraken | `kraken.ts` |
+| Saat Kulesi (`clock`) | gears up a tower (0.42 m a row); the gap of every row moves on by the beat and is announced; pendulums; the owl turns the clockwork back | how often one rang the bell; landings are kept after a fall | mechanical owl | `clock.ts` |
+| Yılan Tapınağı (`temple`) | stones between two homes; the false ones show for a moment, then one has to remember | two sides, four against four: suns on the own altar; the sun stone is carried or thrown | two stone serpents | `temple.ts` |
+
+`maps.ts` holds the list, `course.ts` where things lie, `walkers.ts` how the computer walks. A match begins with 7 seconds: four with the passage's story, then 3-2-1. Looks of the guardians
+(four each) are in the store: `dragon_kraken_*`, `dragon_owl_*`, `dragon_snake_*` (migration `20270404000000_legendary_passes.sql`).
+
+**The view.** `view/scene.ts` builds a `Place` by the passage (`crater`, `cove`, `tower`, `jungle`); way, tiles, people, fire and camera are shared. A new passage needs: an entry in `MAPS`, a place, a
+guardian, its texts (`arcade.dragon.room.map_*`, story, scenes, calls), a pack, a picture (`tools/store-pictures/places.mjs`) and a line in `tools/perf/games.cjs`.
+**Lava** (2027-01-02): a crust that cracks, drifts and lets bubbles burst, glowing falls, its light on glass and people; one shader, one draw.
+**Assets** of the new passages: `tools/games/dragon/worlds/{kraken,clock,temple}.py <work folder> near|far|guard` -> `assets/games/dragon{kraken,clock,temple}/`, one pack each, so a phone loads only the
+passage it plays. Afterwards `worlds/order.py` on `near.glb` and `far.glb` (pieces from large to small, for old phones). What shines by itself (lamps, windows, dials) is written into the picture by the
+same run; `... near 64 shine` writes only that, in half a minute. Models are our own; surfaces are CC0 pictures of Poly Haven (`ASSET_CREDITS.md`).
+**Cheating**: as with the glass, which stone of the temple is false is never sent after it was shown (tested).
+
+## Ejderha Geçidi
+
+Two to eight people cross a glass bridge over boiling lava, inside a volcano; a dragon does its best to stop them. Empty places are played by the computer. Added
 2026-12-24 at the owner's request; the rules were agreed with the owner, look, names and everything on the picture are our own.
 
 ## Rules in short
@@ -62,7 +85,7 @@ node tools/packs.mjs                            # the files travel in one pack (
 Glass, dragon, lava and egg (the rings went on 2027-01-02), victory show with the egg, missions, achievements, three titles: `skins.ts`, `games/shop/catalog.ts`, migration `20270128000000_games_wave12.sql`.
 
 ## What is proven
-Rules, computer players and result: `__tests__/dragon.test.ts`. Real server process with five connections a match: `node tools/games/arena-live.mjs 5 60`. Look: browser, upright and long, both languages.
+Rules, computer players and result: `__tests__/dragon.test.ts` (glass) and `__tests__/maps.test.ts` (the other three). Real server process with five connections a match: `node tools/games/arena-live.mjs 5 60`. Look: browser, upright and long, both languages.
 **Not on a phone yet**: speed, the feel of stick and buttons, sound.
 
 ## The room people wait in
