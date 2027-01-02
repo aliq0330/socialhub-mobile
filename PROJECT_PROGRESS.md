@@ -3131,14 +3131,24 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Ölçüm** (4 maç, 18 980 adım, derleyicisiz `node --jitless`; telefon değil, iki sürümün karşılaştırması): adım başına ortalama 4,2 -> 1,0 ms, %99 23,3 -> 5,3 ms, en uzun 60,6 -> 16,7 ms; açılıştaki hazırlık 1248 -> 394 ms. Bütün hareketler öncekiyle aynı (aynı tohum, aynı özet sayısı).
 - **Nasıl:** `kit/arena/ways.ts` bir hedefe uzaklıkları yalnız sorulan yere kadar hesaplar, gerisini gerekince; en uzun süre sorulmayan atılır (Gemideki Hain de kullanır). `engine/school.ts`: `clear` son engeli önce sorar ve yandaki kutuları bölmeden geçer, `free` yalnız yakındaki kutulara bakar. `engine/bot.ts`: yakındaki eşya yerleri; radarda dört kişi için tek hesap.
 - **Öncesi, telefonda** (22:33, bu değişiklik yokken): 58,6 kare/sn, yavaş %2, en uzun kare 59 ms, 56,2 ms'si kurallar ve botlar.
-- **Durum:** `UNIT_TESTED` + `WEB_TESTED`. **Telefonda denenmedi:** "Bu telefon" ile yeniden ölçülmeli.
+- **Sonrası, telefonda** (23:13, sahibin iPhone'u): 59,4 kare/sn, yavaş %1, takılma 0, en uzun kare 38 ms (36,5 ms'si kurallar ve botlar), açılış 1,6 -> 0,9 sn.
+- **Durum:** `UNIT_TESTED` + `WEB_TESTED` + sahibin telefonunda ölçüldü; PR #314 yayında.
 - **Açık iş:** Hırsız Polis, Yakan Top ve Balon Savaşı'nın parça ölçümleri.
 
+## 10ke. Bütün arena oyunlarının hesabı ölçüldü; Hırsız Polis hafifledi (2027-01-02, dal `claude/hopeful-einstein-p71grg`, sahibin sorusu: "diğer oyunlar ne olacak, arena oyunları?")
+- **Yeni araç:** `node tools/perf/arena-rules.mjs [oyunlar] [--profile]` on arena oyununun kural ve bot hesabını derleyicisiz ölçer (hepsi yaklaşık 10 sn) ve maçın özet sayısını verir: sayı aynıysa botlar aynı oynuyor.
+- **Sonuç** (adım başına ortalama / en uzun, ms; telefon değil): Hangisi Sahte? 1,0 / 12,7, Hırsız Polis 1,0 / 7,0, Balon Savaşı 0,5 / 3,8, Gemideki Hain 0,2 / 2,0, Dev Top, Yakan Top, Körebe, Efsane Geçitler 0,1 / en çok 3,4, Hava Hokeyi ve Kafa Topu 0,1'in altında.
+- **Hırsız Polis:** yön bulma hazır komşu listesini kullanıyor (`engine/nav.ts`), görüş yandaki evleri bölmeden geçiyor (`engine/town.ts`): ortalama 1,0 -> 0,7 ms, hareketler aynı.
+- **Kare başına bütün JavaScript** (`games.cjs --time`, bu bilgisayar): Efsane Geçitler 8,3, Dev Top 7,9, Gemideki Hain 6,1, Körebe 5,7, Balon Savaşı 5,2, Hırsız Polis 5,0, Yakan Top 4,4, Hangisi Sahte? 3,1 ms. Dev Top sahibin telefonunda 59,9 kare/sn: ötekiler aynı düzeyde ya da daha hafif.
+- **Karakterin tek parça çizilmesi** (aynı günün önceki işi): avatarlı altı arena oyununda ve 3D bekleme odalarında var. Körebe ve Hangisi Sahte? baştan hazır, tek parça karakter kullanıyor. **3D mekânlarda, evlerde ve sokakta yok.**
+- **Durum:** `UNIT_TESTED`. Telefonda denenmedi.
+- **Açık iş:** mekânlardaki kişileri de tek parça çizmek (sahibin listesinde 3D mekânlar 26,6 kare/sn).
+
 ## 11. Son güncelleme
-- **Tarih:** 2027-01-02 (iki yüz dördüncü kayıt)
-- **Görev:** Hangisi Sahte?: görünmeyen eşyalar (10kc, yayında) ve botların hesabı (10kd).
-- **Önemli dosyalar:** `src/features/games/kit/arena/ways.ts`, `src/features/games/games/hideseek/engine/{school,bot}.ts`
-- **Son durum:** sahibi 10kd'nin birleşmesini onayladı ("merge et"); 10kd telefonda denenmedi.
+- **Tarih:** 2027-01-02 (iki yüz beşinci kayıt)
+- **Görev:** Arena oyunlarının hesabı: Hangisi Sahte? (10kd) ve Hırsız Polis (10ke) hafifledi, hepsi ölçüldü.
+- **Önemli dosyalar:** `tools/perf/arena-rules.mjs`, `src/features/games/games/copsrobbers/engine/{nav,town}.ts`, `src/features/games/kit/arena/ways.ts`
+- **Son durum:** 10kd yayında ve telefonda ölçüldü; sahibi 10ke'nin birleşmesini onayladı ("Evet merge et, sonra mekanlara geç"), 10ke telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (iki yüz ikinci kayıt)

@@ -116,6 +116,8 @@ const near = (h: Float32Array, p: number, y: number): boolean => Math.abs(h[p]! 
 let number_: Int16Array | null = null;
 let cells: number[] = [];
 let first = new Int32Array(0);
+/** Where the links of a square begin: what stands before it are its neighbours on foot. */
+let feet = new Int32Array(0);
 let next_ = new Int16Array(0);
 let price = new Uint8Array(0);
 /** The distances to a goal, worked out from the goal outwards and only as far as somebody has asked. `rows`: squares that wait, by what they cost. */
@@ -128,6 +130,7 @@ function knit(): void {
   for (let i = 0; i < N * 2; i += 1) if (!Number.isNaN(h[i]!)) { number_[i] = cells.length; cells.push(i); }
   const [to, cost]: [number[], number[]] = [[], []];
   first = new Int32Array(cells.length + 1);
+  feet = new Int32Array(cells.length);
   const via = links();
   cells.forEach((i, n) => {
     first[n] = to.length;
@@ -144,6 +147,7 @@ function knit(): void {
         to.push(number_![q]!); cost.push(dx !== 0 && dz !== 0 ? 7 : 5);
       }
     }
+    feet[n] = to.length;
     for (const l of via.get(i) ?? []) if (number_![l.at]! >= 0) { to.push(number_![l.at]!); cost.push(Math.min(255, l.cost)); }
   });
   first[cells.length] = to.length;
@@ -212,20 +216,10 @@ export function toward(a: At, b: At): { x: number; z: number; link: number } | n
   if (i === goal || costOf(d, i) === FAR) return null;
   let seen = i;
   for (let n = 0; n < 6 && i !== goal; n += 1) {
-    const p = i % N;
-    const x = p % W;
-    const z = (p - x) / W;
+    const at = number_![i]!;
     let next = i;
-    for (let dz = -1; dz <= 1; dz += 1) for (let dx = -1; dx <= 1; dx += 1) {
-      const [nx, nz] = [x + dx, z + dz];
-      if ((dx === 0 && dz === 0) || nx < 0 || nz < 0 || nx >= W || nz >= H) continue;
-      for (const l of [0, N]) {
-        const q = nz * W + nx + l;
-        if (!(Math.abs(h[q]! - h[i]!) < 0.72) || costOf(d, q) >= costOf(d, next)) continue;
-        if (dx !== 0 && dz !== 0 && !(near(h, nz * W + x, h[i]!) && near(h, z * W + nx, h[i]!))) continue;
-        next = q;
-      }
-    }
+    let least = d[at]!;
+    for (let k = first[at]!; k < feet[at]!; k += 1) { const q = next_[k]!; if (d[q]! < least) { least = d[q]!; next = cells[q]!; } }
     const l = starts!.get(i);
     if (l !== undefined) {
       const to = LINKS[l]!.to;
