@@ -44,6 +44,7 @@ export { AvatarHomeRedirect } from './components/AvatarHomeRedirect';
 // The 3D avatar for other modules (the 3D rooms draw every player with it).
 export { STAFF_FILE } from './creator3d/runtime/avatarAssets';
 export { createAvatarRig, createRigFor, rigKeyOf, rigKeyOfRig, type AvatarRig as CreatorAvatarRig } from './creator3d/runtime/avatarRig';
+export { createBust, type AvatarBust } from './creator3d/runtime/bust';
 export { demoCreatorConfig } from './creator3d/demo';
 export { avatarStudio } from './creator3d/runtime/studioShade';
 export { posePicture } from './creator3d/poses';

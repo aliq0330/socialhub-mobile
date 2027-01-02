@@ -17,7 +17,7 @@ import { wingMotionFor } from '../engine/wings';
 import { AVATAR_FILES, CLIPS_FILE, CLOTH_FILES, HEAD_FILES, PAIRS_FILE, STRANDS, WING_FILES } from './avatarAssets';
 import { DEFAULT_GARMENT_LOOK, HEM_OVERLAP, indexBelow, maskBodyIndexAll, readBodyMask, readGarmentLook, readTriangleSource, type BodyMask } from './bodyMask';
 import { createBlinker } from '../engine/blink';
-import { createFaceMover, expressionOf } from '../engine/expression';
+import { createFaceMover, expressionOf, type Expression } from '../engine/expression';
 import { createBeard, type BeardHandle } from './beard';
 import { createCapeMotion, newCapeUniforms, type CapeMotion } from './capeMotion';
 import { createFaceController, createHeadMaterial, type FacePictures } from './faceLook';
@@ -73,6 +73,8 @@ export interface AvatarRig {
   /** The face settings (eyes, brows, mouth, shape, colours); cheap when they did not change, so it can be called every frame. */
   applyLook(look: FaceLook): void;
   /** Per frame: the animation. */
+  /** A game says what the face does (null: what goes with the clip again). */
+  mood(e: Expression | null): void;
   /** Somebody is heard: the mouth moves. */
   talk(on: boolean): void;
   /** Seen from afar, as one mesh (`games/kit/stage/oneFigure.ts`): blinking, smiling and swinging hair are not worked out. */
@@ -339,6 +341,7 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
   const blinker = createBlinker();
   const moveFace = createFaceMover();
   let talking = false;
+  let wanted: Expression | null = null;
   let distant = false;
 
   // ---- the garments: each its own geometry (joint indexes are those of the body's skin: same 52 joints, same order), bound to the
@@ -585,6 +588,9 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
       wear(next);
       colourHair(next);
     },
+    mood(e) {
+      wanted = e;
+    },
     talk(on) {
       talking = on;
     },
@@ -628,7 +634,7 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
         }
       }
       mixer.update(dt);
-      if (!distant) face.express(moveFace(expressionOf(currentClip, sex, time, talking), dt));
+      if (!distant) face.express(moveFace(wanted ?? expressionOf(currentClip, sex, time, talking), dt));
       lookYaw += (looksTo - lookYaw) * (1 - Math.exp(-5 * dt));
       if (Math.abs(lookYaw) > 0.002) {
         // the clips have just written both bones, so the turn is added afresh every picture

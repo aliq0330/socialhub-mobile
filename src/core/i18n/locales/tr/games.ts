@@ -348,11 +348,12 @@ export default {
     headball: {
       name: 'Kafa Topu',
       tagline: 'Koca kafalar, tek top',
-      description: 'Dolu tribünler önünde bire bir futbol. Koş, zıpla, kafayı koy, şutu çek; güç barın dolunca topu alevlendir.',
+      description: 'Bire bir futbol: kendi avatarın, koca kafanla sahada. Koş, zıpla, kafayı koy, şutu çek; iki yeteneğinle maçı çevir.',
       rule1: 'Oklarla koş, zıpla ve vur. Alttan sert ve yerden vurur, Üstten topu rakibin üstünden aşırır.',
       rule2: 'Süre bitince çok gol atan kazanır. Eşitlikte altın gol oynanır.',
-      rule3: 'Topa her dokunuş güç barını doldurur. Doluyken Süper vuruşa bas, sonra Alttan ya da Üstten vur: alevli top rakibi devirir.',
+      rule3: 'Maçtan önce dokuz yetenekten ikisini seç; hepsi herkese açık. Topa her dokunuş güç barını doldurur. Süper vuruş dolu bar ister, ötekiler daha azını.',
       rule4: 'Havadaki baloncuklar rakibi dondurur, kafanı büyütür, seni hızlandırır ya da rakip kaleyi yükseltir.',
+      rule5: 'Dört saha var. Mahallede tel topu yavaşlatır, çatıda rüzgâr eser, karda ayaklar kayar. Stadyumda ek kural yoktur.',
     },
     unknown: {
       name: 'Oyun',

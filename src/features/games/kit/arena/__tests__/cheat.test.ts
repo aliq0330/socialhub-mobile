@@ -180,7 +180,8 @@ describe('cheats at the arena: what a phone is told', () => {
       const m = new ArenaMatch(sim, {}, ['a', 'b'], 77, 0);
       const got: { s?: { rng: number; next: number; token: unknown } }[] = [];
       m.join('a', '', (x) => { got.push(JSON.parse(x)); }, 0); m.join('b', '', () => {}, 0);
-      for (let i = 0; i < 900; i += 1) m.tick(i * 16);
+      // long enough for the seconds in which the skills are chosen, and for the first extra after them
+      for (let i = 0; i < 1900; i += 1) m.tick(i * 16);
       const told = got.flatMap((x) => (x.s ? [x.s] : []));
       assert.ok(told.length > 300 && told.every((s) => s.rng === UNKNOWN && s.next === 0));
       assert.ok(told.some((s) => s.token), 'the extra itself is seen when it is there');

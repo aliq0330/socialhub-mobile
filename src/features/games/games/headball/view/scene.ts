@@ -2,6 +2,9 @@ import * as THREE from 'three';
 
 import { HEADBALL_PACKS, packedBytes } from '@/core/packs';
 
+import { createBust, type AvatarBust } from '@/features/avatar';
+import type { AvatarCreatorConfig } from '@/features/avatar/public';
+
 import type { Frame } from '../../../kit/arena/useArena';
 import type { Input } from '../../../kit/arena/types';
 import { loadModel, loadPicture, meshGeometry, packed, parseModel } from '../../../kit/stage/assets';
@@ -16,8 +19,11 @@ import { createShadows, disposeScene, lightStudio, spotTexture } from '../../../
 import { BALL, BAR, HALF, MOUTH, barOf, headSize, type HeadState } from '../engine/sim';
 
 import { buildFigure, type Outfit } from './figure';
+import { createFence, createSock, isPlace, loadPlace } from './place';
+import { createProps } from './props';
 
-import { DAYS, HAIR, SHIRT } from '../skins';
+import { windOf } from '../engine/places';
+import { DAYS, GOAL, HAIR, SHIRT, TRACE } from '../skins';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const BALL_MODEL = require('../../../../../../assets/games/headball/ball.glb') as number;
@@ -34,7 +40,7 @@ const DUSK = new THREE.Color('#4A5A78');
 export const EXTRA_COLORS = ['#7FDBFF', '#FF6AC1', '#FFD21F', '#FF7A3D'] as const;
 const FANS = ['#E3262F', '#FFD21F', '#FFFFFF', '#1F6BFF', '#17A85B', '#F28C28', '#7A3FE0'];
 
-export interface HeadballStyle { stadium: string; outfits: readonly [Outfit, Outfit]; camera: string; trail: boolean; shake: boolean; motion: boolean; own: -1 | 0 | 1 }
+export interface HeadballStyle { /** A pitch of `engine/places.ts`, or how the stadium looks. */ stadium: string; /** From the store: frame and net, and what the ball leaves behind. */ goal: string; trace: string; outfits: readonly [Outfit, Outfit]; /** The avatars of the two, for who plays as themselves. */ people: readonly [AvatarCreatorConfig, AvatarCreatorConfig]; camera: string; trail: boolean; shake: boolean; motion: boolean; own: -1 | 0 | 1 }
 export interface HeadballScene extends StageScene { goal(side: 0 | 1): void }
 
 export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }, style: HeadballStyle, on: { frame(dt: number, mine: Input): Frame<HeadState>; events(f: Frame<HeadState>): void; keys(): number }): Promise<HeadballScene> {
@@ -46,15 +52,23 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
   scene.background = heaven;
   scene.fog = new THREE.Fog(new THREE.Color(day.fog), 26, 60);
   const [body, headA, headB, model, skin, turf, sheet] = await Promise.all([player('body.glb'), headOf(style.outfits[0].head), headOf(style.outfits[1].head), loadModel(BALL_MODEL), loadPicture(BALL_SKIN), loadPicture(TURF, { repeat: 7 }), loadCrowd()]);
+  // somebody whose avatar cannot be fetched plays with a sculpted head
+  const busts = await Promise.all(style.outfits.map((x, i): Promise<AvatarBust | null> => (x.head === 'me' ? createBust(style.people[i]!).catch(() => null) : Promise.resolve(null))));
+  let seed = 5;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const place = isPlace(style.stadium) ? await loadPlace(style.stadium, quality.detail, style.motion, rand) : null;
+  if (place) scene.add(place.group);
+  const fence = style.stadium === 'street' ? createFence() : null;
+  const sock = style.stadium === 'roof' ? createSock() : null;
+  if (fence) scene.add(fence);
+  if (sock) scene.add(sock.group);
   const o = new THREE.Object3D();
   const c = new THREE.Color();
   const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, to: THREE.Object3D = scene): THREE.Mesh => { const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y, z); to.add(mesh); return mesh; };
-  let seed = 5;
-  const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
   /* ------------------------------------------------ the pitch */
   const bands = [day.grass, day.grass2].map((x) => new THREE.MeshStandardMaterial({ map: turf, color: x, roughness: 0.95, envMapIntensity: 0.2 }));
-  for (let i = -7; i < 7; i += 1) add(new THREE.PlaneGeometry(1.8, 9).rotateX(-Math.PI / 2), bands[Math.abs(i) % 2]!, i * 1.8 + 0.9, 0, 0.7);
+  if (!place) for (let i = -7; i < 7; i += 1) add(new THREE.PlaneGeometry(1.8, 9).rotateX(-Math.PI / 2), bands[Math.abs(i) % 2]!, i * 1.8 + 0.9, 0, 0.7);
   const chalk = new THREE.MeshBasicMaterial({ color: day.falls ? '#D8433A' : '#FFFFFF', transparent: true, opacity: 0.88 });
   const flat = (w: number, d: number, x: number, z: number) => add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), chalk, x, 0.012, z);
   flat(13, 0.07, 0, -1.9);
@@ -75,31 +89,34 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
     return [q[0]!, q[1]!, q[2]!, 255];
   });
   boards.repeat.set(4, 1);
-  add(new THREE.BoxGeometry(17, 0.72, 0.12), new THREE.MeshBasicMaterial({ map: boards, color: day.lamps > 0.8 ? '#D8D8D8' : '#FFFFFF' }), 0, 0.36, -2.75);
+  if (!place) add(new THREE.BoxGeometry(17, 0.72, 0.12), new THREE.MeshBasicMaterial({ map: boards, color: day.lamps > 0.8 ? '#D8D8D8' : '#FFFFFF' }), 0, 0.36, -2.75);
   const step = plain(day.stand);
   const rows = quality.detail < 1 ? 6 : 9;
   const seats: { x: number; y: number; z: number; s: number; phase: number }[] = [];
-  for (let r = 0; r < rows; r += 1) {
+  if (place) seats.push(...place.seats);
+  else for (let r = 0; r < rows; r += 1) {
     const [y, z] = [0.9 + r * 0.62, -4.2 - r * 0.85];
     add(new THREE.BoxGeometry(24, y, 0.85), step, 0, y / 2, z);
     const n = quality.detail < 1 ? 22 : 30;
     for (let i = 0; i < n; i += 1) if (rand() < 0.9) seats.push({ x: ((i + 0.5) / n - 0.5) * 20 + (r % 2) * 0.3 + (rand() - 0.5) * 0.2, y, z: z + 0.1, s: 0.86 + rand() * 0.3, phase: rand() * 6.3 });
   }
-  const roofY = 1.4 + rows * 0.62 + 1.7;
-  const roofZ = -4.2 - rows * 0.85;
-  add(new THREE.BoxGeometry(26, 0.22, 4.4), plain(day.stand, 0.5), 0, roofY, roofZ + 1.2).rotation.x = 0.13;
-  for (const x of [-10, -5, 0, 5, 10]) add(new THREE.CylinderGeometry(0.08, 0.08, roofY, 8), plain('#D8DEE8', 0.4), x, roofY / 2, roofZ + 0.2);
+  if (!place) {
+    const roofY = 1.4 + rows * 0.62 + 1.7;
+    const roofZ = -4.2 - rows * 0.85;
+    add(new THREE.BoxGeometry(26, 0.22, 4.4), plain(day.stand, 0.5), 0, roofY, roofZ + 1.2).rotation.x = 0.13;
+    for (const x of [-10, -5, 0, 5, 10]) add(new THREE.CylinderGeometry(0.08, 0.08, roofY, 8), plain('#D8DEE8', 0.4), x, roofY / 2, roofZ + 0.2);
+  }
   const shirts = style.outfits.map((x) => SHIRT[x.shirt] ?? '#FFFFFF');
   // The left half of the stand wears one side's colour, the right half the other's.
   const tops = seats.map((q) => new THREE.Color(rand() < 0.55 ? shirts[q.x < 0 ? 0 : 1]! : FANS[Math.floor(rand() * FANS.length)]!));
-  const crowd = createCrowd(sheet, seats, tops, { dim: 0.3 + day.crowd * 0.5, size: 0.72, haze: DUSK, hazy: 0.14 });
+  const crowd = createCrowd(sheet, seats, tops, { dim: 0.3 + day.crowd * 0.5, size: place ? 0.82 : 0.72, haze: DUSK, hazy: place ? 0.04 : 0.14 });
   scene.add(crowd.mesh);
-  const flagged = quality.detail < 1 ? 4 : 8;
+  const flagged = place ? 0 : quality.detail < 1 ? 4 : 8;
   const flags = createFlags(Array.from({ length: flagged }, (_, i) => { const x = -8 + i * (16 / (flagged - 1)); return { x, y: 1.9 + (i % 3) * 1.24, z: -5 - (i % 3) * 1.7, phase: i * 1.7, color: shirts[x < 0 ? 0 : 1]! }; }), 0.3 + day.crowd * 0.5);
   scene.add(flags.mesh);
   const lamp = spotTexture(64, 1.2);
   const halos: THREE.Mesh[] = [];
-  for (const x of [-7.6, 7.6]) {
+  if (!place) for (const x of [-7.6, 7.6]) {
     add(new THREE.CylinderGeometry(0.12, 0.2, 11, 10), plain('#9FAABC', 0.5), x, 5.5, -9.5);
     add(new THREE.BoxGeometry(2.5, 1.5, 0.2), plain('#3A4358', 0.5), x, 11.3, -9.4);
     for (let i = 0; i < 6; i += 1) add(new THREE.CircleGeometry(0.3, 16), new THREE.MeshBasicMaterial({ color: day.lamps > 0 ? '#FFFFFF' : '#C9D6E6', fog: false }), x + ((i % 3) - 1) * 0.75, 11.65 - Math.floor(i / 3) * 0.7, -9.28);
@@ -109,8 +126,9 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
   /* ------------------------------------------------ goals */
   const cords = drawn(32, 32, (x, y) => { const a = Math.min((x + y) % 16, 16 - ((x + y) % 16)); const b = Math.min((x - y + 32) % 16, 16 - ((x - y + 32) % 16)); return [255, 255, 255, Math.min(a, b) < 1.5 ? 235 : 0]; });
   const net = (w: number, h: number) => { const g = new THREE.PlaneGeometry(w, h); const uv = g.attributes.uv!; for (let i = 0; i < uv.count; i += 1) uv.setXY(i, uv.getX(i) * w * 2.6, uv.getY(i) * h * 2.6); return g; };
-  const mesh = new THREE.MeshBasicMaterial({ map: cords, color: '#FFFFFF', transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide });
-  const post = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.25, envMapIntensity: 0.9 });
+  const mesh = new THREE.MeshBasicMaterial({ map: cords, color: GOAL[style.goal]?.net ?? '#FFFFFF', transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide });
+  const frame = GOAL[style.goal];
+  const post = new THREE.MeshStandardMaterial({ color: frame?.post ?? '#FFFFFF', emissive: frame?.glow ?? '#000000', emissiveIntensity: 0.9, metalness: frame?.metal ?? 0, roughness: 0.25, envMapIntensity: frame?.metal ? 1.6 : 0.9 });
   const goals = [-1, 1].map((s) => {
     const g = new THREE.Group();
     g.position.x = s * MOUTH;
@@ -126,7 +144,7 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
   });
 
   /* ------------------------------------------------ players, ball, tokens */
-  const men = style.outfits.map((x, i) => { const f = buildFigure(x, i === 0 ? 1 : -1, quality.detail, { head: i === 0 ? headA : headB, body }); scene.add(f.root, f.mesh); return f; });
+  const men = style.outfits.map((x, i) => { const f = buildFigure(x, i === 0 ? 1 : -1, quality.detail, { head: i === 0 ? headA : headB, body, bust: busts[i] }); scene.add(f.root, f.mesh); return f; });
   const shape = meshGeometry(model, 'ball').center();
   shape.computeBoundingSphere();
   shape.scale(BALL / shape.boundingSphere!.radius, BALL / shape.boundingSphere!.radius, BALL / shape.boundingSphere!.radius);
@@ -156,6 +174,7 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
     token.add(g);
     return g;
   });
+  const props = createProps(scene, [SHIRT[style.outfits[0].shirt] ?? '#E3262F', SHIRT[style.outfits[1].shirt] ?? '#1F6BFF'], style.motion);
   const shadows = createShadows(4, day.falls ? 0.35 : 0.55);
   scene.add(shadows.mesh);
 
@@ -176,7 +195,7 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
   // Everything that stands still becomes a few shapes; the players and the goals each a few of their own.
   for (const g of goals) joinStill(g);
   for (const g of inside) joinStill(g);
-  joinStill(scene, [ball, token, ...goals, ...men.map((m) => m.root)]);
+  joinStill(scene, [...(place ? [place.group] : []), ...(sock ? [sock.group] : []), ball, token, ...goals, ...men.map((m) => m.root)]);
 
   /* ------------------------------------------------ play */
   let aspect = 1;
@@ -188,6 +207,8 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
   let tall = 4.1;
   let fresh = true;
   let before = { x: 0, y: 3 };
+  const trace = TRACE[style.trace];
+  const streak = () => (!trace ? '#5F6B78' : trace.length === 1 ? trace[0]! : trace[Math.floor(time * 14) % trace.length]!);
   const roll = new THREE.Quaternion();
   const axis = new THREE.Vector3(0, 0, 1);
 
@@ -197,13 +218,15 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
     goal(side) { excited = 3.4; men[side]!.mood(true); men[side === 0 ? 1 : 0]!.mood(false); if (style.motion) { confetti.burst(side === 0 ? 3.4 : -3.4, 1.5, 0.6, 0.1, 6.5); if (style.shake) jolt = 1; } },
     update(dt) {
       time += dt;
+      place?.update(style.motion ? dt : 0);
       const f = on.frame(dt, [on.keys()]);
       const s = f.s;
       on.events(f);
       const [x0, y0, x1, y1, bx, by] = f.at as [number, number, number, number, number, number];
       [[x0, y0], [x1, y1]].forEach(([x, y], i) => {
         const m = s.men[i]!;
-        men[i]!.update(m, x!, y!, m.vx, { x: bx, y: by }, dt, time, style.own === i, style.motion);
+        men[i]!.update(m, x!, y!, m.vx, { x: bx, y: by }, dt, time, style.own === i, style.motion, props.holds(i as 0 | 1));
+        props.update(s, i as 0 | 1, x!, y!, { x: bx, y: by }, goals[i]!, dt, time);
         shadows.set(i, x!, 0.02, 0.1, 0.62 * (headSize(m) / 0.56), Math.min(1.4, y! * 0.4));
         goals[i]!.scale.y += (barOf(m) / BAR - goals[i]!.scale.y) * Math.min(1, dt * 7);
         if (!style.motion) return;
@@ -217,9 +240,15 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
       if (style.trail && moved > 0.02 && moved < 1.5) {
         const hot = s.fire > 0;
         const quick = Math.hypot(s.ball[2], s.ball[3]) > 6;
-        if (hot || quick) { const n = hot ? 3 : 1; for (let i = 0; i < n; i += 1) speck(before.x + ((bx - before.x) * i) / n, before.y + ((by - before.y) * i) / n, -0.05, 0, hot ? 0.7 : 0, 0, hot ? 0.45 : 0.22, hot ? 0.85 : 0.5, hot ? '#FF5A10' : '#5F6B78'); }
+        if (hot || quick) { const n = hot ? 3 : 1; for (let i = 0; i < n; i += 1) speck(before.x + ((bx - before.x) * i) / n, before.y + ((by - before.y) * i) / n, -0.05, 0, hot ? 0.7 : 0, 0, hot ? 0.45 : 0.22, hot ? 0.85 : 0.5, hot ? '#FF5A10' : streak()); if (trace && !hot && trace.length > 2 && Math.random() < 0.5) speck(bx, by, -0.05, (Math.random() - 0.5) * 1.4, 0.8 + Math.random(), 3, 0.5, 0.2, streak()); }
       }
       before = { x: bx, y: by };
+      if (sock) {
+        const wind = windOf(s);
+        sock.update(wind.flag, style.motion ? time : 0);
+        // what the wind carries along, so that one sees it without looking up
+        if (style.motion && wind.push !== 0 && Math.random() < dt * 26) speck(-Math.sign(wind.push) * 7 + Math.random() * 5 * Math.sign(wind.push), 0.4 + Math.random() * 4.6, -0.6 - Math.random(), wind.push * 3.2, (Math.random() - 0.5) * 0.6, 0, 1.1, 0.13, '#E9D9FF');
+      }
       shadows.set(2, bx, 0.021, 0.1, BALL * 1.35, Math.min(1.7, by * 0.3));
       token.visible = s.token !== null;
       if (s.token) {
@@ -233,6 +262,8 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
       for (const e of f.events) {
         const [, kind, x, y, power] = e;
         if (style.motion && (kind === 'kick' || kind === 'head' || kind === 'fire' || kind === 'bar')) { const n = kind === 'fire' ? 22 : 7; for (let i = 0; i < n; i += 1) { const a = Math.random() * 6.3; const v = 1 + Math.random() * (kind === 'fire' ? 5 : 2.6); speck(x, y, 0.3, Math.cos(a) * v, Math.sin(a) * v, 5, 0.35, kind === 'fire' ? 0.3 : 0.14, kind === 'fire' ? '#FF7A1E' : '#FFF3B0'); } }
+        if (style.motion && (kind === 'echo' || kind === 'pull' || kind === 'soft' || kind === 'sheet')) for (let i = 0; i < 16; i += 1) { const a = (i / 16) * 6.3; speck(x, y, 0.2, Math.cos(a) * 3, Math.sin(a) * 3, 0, 0.4, 0.26, kind === 'echo' ? '#B98BFF' : kind === 'pull' ? '#7FF0E0' : '#FFF2C9'); }
+        if (style.motion && kind === 'hop') for (let i = 0; i < 10; i += 1) { const a = (i / 10) * 6.3; speck(x + Math.cos(a) * 0.25, y + 0.05, 0.1 + Math.sin(a) * 0.25, Math.cos(a) * 2, -0.6, 0, 0.35, 0.22, '#FFB13D'); }
         if (kind === 'bounce' && style.motion && power > 4) for (let i = 0; i < 5; i += 1) speck(x, 0.08, 0.3, (Math.random() - 0.5) * 3, 1 + Math.random(), 5, 0.3, 0.12, day.falls ? '#FFFFFF' : '#7FCB66');
         if (kind === 'jump' && style.motion) for (let i = 0; i < 4; i += 1) speck(x, 0.08, 0.3, (Math.random() - 0.5) * 2.4, 0.6, 3, 0.3, 0.16, '#C9E8C0');
         if ((kind === 'fire' || kind === 'knock' || kind === 'bar') && style.shake && style.motion) jolt = Math.max(jolt, 0.45);
@@ -295,6 +326,6 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
       fresh = false;
       return true;
     },
-    dispose() { freeLight(); shadows.dispose(); heaven.dispose(); lamp.dispose(); sheet.dispose(); cords.dispose(); disposeScene(scene); },
+    dispose() { for (const b of busts) b?.dispose(); place?.dispose(); freeLight(); shadows.dispose(); heaven.dispose(); lamp.dispose(); sheet.dispose(); cords.dispose(); disposeScene(scene); },
   };
 }

@@ -4,10 +4,11 @@
  */
 export type OptionValue = string | number | boolean;
 
+/** `quiet`: kept with the others but chosen in the match itself (the skills of Kafa Topu), so the settings page leaves it out and it needs no texts there. */
 export type GameOption =
-  | { key: string; kind: 'toggle'; default: boolean }
+  | { key: string; kind: 'toggle'; default: boolean; quiet?: true }
   /** The first value is not special; `default` is. Texts: `arcade.<game>.options.<key>` and `arcade.<game>.options.<key>_<value>`. */
-  | { key: string; kind: 'choice'; options: readonly string[]; default: string };
+  | { key: string; kind: 'choice'; options: readonly string[]; default: string; quiet?: true };
 
 /** `ultra` is offered only by the games in `ULTRA_GAMES`, and never chosen by the game itself. */
 export const QUALITIES = ['auto', 'verylow', 'low', 'medium', 'high', 'ultra'] as const;

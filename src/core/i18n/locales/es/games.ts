@@ -348,11 +348,12 @@ export default {
     headball: {
       name: 'Fútbol de Cabezas',
       tagline: 'Cabezas grandes, una pelota',
-      description: 'Fútbol uno contra uno con el estadio lleno. Corre, salta, cabecea, patea y prende fuego a la pelota cuando tu barra de poder esté llena.',
+      description: 'Fútbol uno contra uno con tu propio avatar y una cabeza enorme. Corre, salta, cabecea, patea y cambia el partido con tus dos habilidades.',
       rule1: 'Corre con las flechas, salta y patea. Bajo es un tiro fuerte a ras de suelo; Alto levanta la pelota sobre el rival.',
       rule2: 'Gana quien tenga más goles al acabar el tiempo. Un empate va a gol de oro.',
-      rule3: 'Cada toque llena tu barra de poder. Cuando esté llena, pulsa Supertiro y luego Bajo o Alto: la pelota en llamas derriba al rival.',
+      rule3: 'Antes del partido elige dos de nueve habilidades; todas están abiertas para todos. Cada toque llena tu barra de poder. El supertiro pide la barra llena, las demás menos.',
       rule4: 'Las burbujas en el aire congelan al rival, agrandan tu cabeza, te aceleran o suben la portería rival.',
+      rule5: 'Hay cuatro canchas. En el barrio la valla frena el balón, en la azotea sopla el viento, en la nieve los pies resbalan. El estadio no tiene regla extra.',
     },
     unknown: {
       name: 'Juego',

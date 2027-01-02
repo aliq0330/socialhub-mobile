@@ -76,6 +76,29 @@ const stadium: Draw = (v) => {
   );
 };
 
+const goalmouth: Draw = (v) => {
+  const g = headball.GOAL[v] ?? { post: LIGHT, net: LIGHT };
+  return (
+    <>
+      <Sky top="#16245A" low="#3E6FA8" h={66} /><Rect y={66} width={120} height={24} fill="#3E9A45" /><Path d="M0 74H120" stroke={LIGHT} strokeWidth={1.4} opacity={0.7} />
+      {range(13).map((i) => <Path key={i} d={`M${20 + i * 7} 20L${6 + i * 7} 72M${20 + i * 7} 20L${34 + i * 7} 72`} stroke={g.net} strokeWidth={0.9} opacity={0.6} />)}
+      <Path d="M0 74V90H14V74ZM106 74V90H120V74Z" fill="#3E9A45" />{g.glow ? <Path d="M18 76V20H102V76" stroke={g.glow} strokeWidth={11} opacity={0.35} fill="none" strokeLinejoin="round" /> : null}
+      <Path d="M18 76V20H102V76" stroke={g.post} strokeWidth={6} fill="none" strokeLinejoin="round" strokeLinecap="round" /><Path d="M16.6 74V19" stroke={LIGHT} strokeWidth={1.4} opacity={0.6} />
+      <Circle cx={60} cy={74} r={9} fill={LIGHT} /><Path d="M60 69.5l4.4 3.2l-1.7 5.1h-5.4l-1.7 -5.1Z" fill="#14161C" />
+    </>
+  );
+};
+const trace: Draw = (v) => {
+  const t = headball.TRACE[v] ?? ['#5F6B78'];
+  return (
+    <>
+      <Sky top="#141A3C" low="#31406F" h={90} />
+      {range(11).map((i) => { const k = i / 10; return <Circle key={i} cx={10 + k * 78} cy={76 - Math.sin(k * 1.5) * 50} r={3 + k * 9} fill={t[i % t.length]!} opacity={0.25 + k * 0.6} />; })}
+      <Circle cx={94} cy={25} r={15} fill={LIGHT} /><Path d="M94 17l7.6 5.5l-2.9 8.9h-9.4l-2.9 -8.9Z" fill="#14161C" />
+    </>
+  );
+};
+
 // ---- Hoops ----------------------------------------------------------------------------------------------------------------------
 const ball = (base: string, line: string, x: number, y: number, r: number) => <G transform={`translate(${x} ${y}) scale(${r / 30})`}><Circle r={30} fill={base} /><Path d="M-30 0H30M0 -30V30M-21 -21C-8 -10 -8 10 -21 21M21 -21C8 -10 8 10 21 21" stroke={line} strokeWidth={3} fill="none" /><Path d="M-20 -14C-14 -24 -4 -26 4 -26" stroke={LIGHT} strokeWidth={4} strokeLinecap="round" fill="none" opacity={0.6} /><Path d="M-28 10C-16 32 18 32 28 10C24 24 12 30 0 30S-24 24 -28 10Z" fill={SHADE} opacity={0.24} /></G>;
 const hoop = (net: string, metal: boolean) => <><Rect x={30} y={8} width={60} height={38} rx={3} fill={LIGHT} opacity={0.92} /><Rect x={30} y={8} width={60} height={38} rx={3} fill="none" stroke="#C8D2DE" strokeWidth={2} /><Rect x={48} y={20} width={24} height={18} fill="none" stroke="#E0561E" strokeWidth={2.4} /><Path d="M43 48L49 80H71L77 48M49 48L64 80M55 48L58 80M66 48L56 80M71 48L51 74M44 57H76M47 67H73" stroke={net} strokeWidth={metal ? 2.6 : 2} strokeDasharray={metal ? '3 1.4' : undefined} fill="none" /><Path d="M40 47H80" stroke="#FF5A1E" strokeWidth={5} strokeLinecap="round" /></>;
@@ -213,7 +236,7 @@ const okeyTheme = (a: okey.OkeyTheme, tile: okey.TileLook) => (
 const T0 = okey.TILE_LOOKS.ivory!;
 export const ARENA_DRAWS: Readonly<Record<string, Draw>> = {
   hockey_table: rink, hockey_color: (v) => mallet('classic', hockey.PAINT[v] ?? hockey.PAINT.red!), hockey_mallet: (v) => mallet(v, hockey.PAINT.red!),
-  headball_head: headgear, headball_shirt: shirt, headball_stadium: stadium,
+  headball_head: headgear, headball_shirt: shirt, headball_stadium: stadium, headball_goal: goalmouth, headball_trace: trace,
   hoops_court: court, hoops_ball: (v) => { const [a, b] = hoops.SKINS[v] ?? hoops.SKINS.classic!; return <><Shadow y={82} w={26} />{hoops.BALL_GLOW[v] ? <Circle cx={60} cy={44} r={41} fill={b} opacity={0.22} /> : null}{ball(a, b, 60, 45, 34)}</>; }, hoops_net: (v) => hoop(hoops.NETS[v] ?? hoops.NETS.white!, hoops.METAL_NETS.includes(v)),
   golf_time: (v) => course(golf.TIMES[v] ?? golf.TIMES.day!, golf.BOARDS.wood!, <Circle cx={44} cy={78} r={4} fill={LIGHT} />), golf_wall: (v) => course(golf.TIMES.day!, golf.BOARDS[v] ?? golf.BOARDS.wood!, <Circle cx={44} cy={78} r={4} fill={LIGHT} />), golf_ball: golfBall,
   hideseek_puff: puff, hideseek_wave: wave, hideseek_sky: schoolNight,

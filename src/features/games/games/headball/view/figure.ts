@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+import type { AvatarBust } from '@/features/avatar';
+
 import { BOOTS, EYES, HAIR, FLESH, HAT, SHIRT, SHORTS } from '../skins';
 import { HEAD, KICK, NECK, headSize, type Man } from '../engine/sim';
 
@@ -11,7 +13,13 @@ import { mouthAt, mouthPlace, type MouthPlace } from './face';
 export const RIVAL_SHIRT = 'blue';
 export interface Outfit { head: string; skin: string; shirt: string }
 /** The sculpted pieces (assets/games/headball, made by tools/games/headball/sculpt.py). */
-export interface FigureModels { head: THREE.Object3D; body: THREE.Object3D }
+export interface FigureModels { head: THREE.Object3D; body: THREE.Object3D; /** The head of the player's own avatar; the sculpted one is then left out. */ bust?: AvatarBust | null }
+/** How high an avatar's head (chin to crown) is beside the sculpted ones, and where its joint lies over the collar. */
+const BUST = { size: 1.1, x: 0, y: -0.38, /** Turned a little more to the camera than a sculpted face: painted eyes look where the head looks. */ turn: 0.22 } as const;
+const FACE = {
+  glad: { smile: 1, open: 0.8, brows: 0.6, worry: 0, lids: 0.1 }, sad: { smile: -0.9, open: 0.1, brows: -0.1, worry: 1, lids: 0.3 }, cold: { smile: -0.5, open: 0.5, brows: 0.8, worry: 0.8, lids: 0 },
+  angry: { smile: -0.25, open: 0.55, brows: -0.7, worry: -1, lids: 0.12 }, air: { smile: 0.3, open: 0.4, brows: 0.5, worry: 0, lids: 0 }, calm: { smile: 0.6, open: 0, brows: 0.1, worry: -0.1, lids: 0 },
+} as const;
 interface HeadMarks { eye: [number, number, number]; eyeR: number; brow: [number, number, number]; angry: number; lash: number; mouth: number }
 
 const HIP = 0.3;
@@ -72,8 +80,9 @@ function eyeball(r: number, iris: THREE.Color, detail: number): THREE.BufferGeom
 export function buildFigure(look: Outfit, side: 1 | -1, detail: number, models: FigureModels) {
   const root = new THREE.Group();
   const gold = look.shirt === 'gold';
+  const { bust = null } = models;
   const tone = {
-    skin: new THREE.Color(FLESH[look.skin] ?? FLESH.tan!), hair: new THREE.Color(HAIR[look.head] ?? HAIR.short!), shirt: new THREE.Color(SHIRT[look.shirt] ?? SHIRT.red!),
+    skin: bust ? bust.skin.clone().multiplyScalar(1.4) : new THREE.Color(FLESH[look.skin] ?? FLESH.tan!), hair: new THREE.Color(HAIR[look.head] ?? HAIR.short!), shirt: new THREE.Color(SHIRT[look.shirt] ?? SHIRT.red!),
     shorts: new THREE.Color(SHORTS[look.shirt] ?? SHORTS.other!), boots: new THREE.Color(BOOTS[look.shirt] ?? BOOTS.other!),
   };
   // All pieces are one drawing (`rigid.ts`).
@@ -108,11 +117,12 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number, models: 
   const marks = models.head.userData as HeadMarks;
   const of = (name: string) => painted(models.head, name, [tone.skin, tone.hair, tone.shirt]);
   const skinShape = of('skin')!;
-  const skinAtFirst = whole.add(skinShape, skin, face).from;
-  add(of('hair'), hair, face);
-  add(of('cloth'), look.head === 'crown' ? { rough: 0.2, shine: 1.2 } : cloth, face);
-  add(of('metal'), { rough: look.head === 'crown' ? 0.2 : 0.34, metal: 0.92, shine: look.head === 'crown' ? 1.5 : 1.25 }, face);
-  add(of('glow'), { rough: 1, glow: 3 }, face);
+  const add2 = bust ? () => null : add;
+  const skinAtFirst = bust ? 0 : whole.add(skinShape, skin, face).from;
+  add2(of('hair'), hair, face);
+  add2(of('cloth'), look.head === 'crown' ? { rough: 0.2, shine: 1.2 } : cloth, face);
+  add2(of('metal'), { rough: look.head === 'crown' ? 0.2 : 0.34, metal: 0.92, shine: look.head === 'crown' ? 1.5 : 1.25 }, face);
+  add2(of('glow'), { rough: 1, glow: 3 }, face);
 
   const iris = new THREE.Color(EYES[look.head] ?? EYES.short!);
   const ballShape = eyeball(marks.eyeR, iris, detail);
@@ -126,7 +136,7 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number, models: 
   const lids: THREE.Object3D[] = [];
   const sparks: THREE.Object3D[] = [];
   const brows: THREE.Object3D[] = [];
-  for (const s of [1, -1]) {
+  for (const s of bust ? [] : [1, -1]) {
     // Everything of the other side is the same thing in a mirror.
     const half = new THREE.Group();
     half.scale.z = s;
@@ -151,13 +161,13 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number, models: 
   // The mouth: only its own corners move.
   const lips: { i: number; p: MouthPlace }[] = [];
   const skinAt = skinShape.attributes.position!;
-  for (let i = 0; i < skinAt.count; i += 1) { const p = mouthPlace(skinAt.getX(i), skinAt.getY(i), skinAt.getZ(i), marks.mouth); if (p) lips.push({ i: i + skinAtFirst, p }); }
+  for (let i = 0; i < (bust ? 0 : skinAt.count); i += 1) { const p = mouthPlace(skinAt.getX(i), skinAt.getY(i), skinAt.getZ(i), marks.mouth); if (p) lips.push({ i: i + skinAtFirst, p }); }
   let corners: THREE.BufferAttribute | null = null;
   const [lipA, lipB] = [lips[0]?.i ?? 0, (lips[lips.length - 1]?.i ?? 0) + 1];
   let mouthNow = { open: 1, smile: 0 };
   const mouth = (open: number, smile: number) => {
     if (Math.abs(open - mouthNow.open) < 0.015 && Math.abs(smile - mouthNow.smile) < 0.015) return;
-    if (!corners) return;
+    if (!corners || bust) return;
     mouthNow = { open, smile };
     for (const { i, p } of lips) mouthAt(p, open, smile, corners.array as Float32Array, i * 3);
     // only the mouth's part of the figure is sent
@@ -178,9 +188,12 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number, models: 
   let [stride, joy, grim, blink, grown, land, was] = [0, 0, 0, 2, 1, 0, 0];
   // What the body is doing, as shares that grow and fade: in the air, kicking, glad; and its own speed. Nothing jumps from one pose to another.
   let [fly, shot, low, glad, drift] = [0, 0, 0, 0, 0];
+  /** The arm nearer to the camera holds something up. */
+  let up = 0;
   let feel = { open: 0, smile: 0.2, angry: marks.angry, lift: 0 };
   trunk.rotation.y = side === 1 ? -0.18 : Math.PI + 0.18;
 
+  if (bust) { bust.root.scale.setScalar(BUST.size); bust.root.position.set(BUST.x, BUST.y, 0); bust.root.rotation.order = 'YXZ'; bust.root.rotation.y = Math.PI / 2 - BUST.turn * side; face.add(bust.root); }
   const mesh = whole.build(root);
   corners = mesh.geometry.attributes.position as THREE.BufferAttribute;
 
@@ -188,7 +201,7 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number, models: 
     /** Where the figure stands, and everything of it that is drawn. */
     root, mesh,
     mood(happy: boolean) { if (happy) joy = 2.4; else grim = 2.4; },
-    update(m: Man, x: number, y: number, vx: number, ball: { x: number; y: number }, dt: number, time: number, own: boolean, motion: boolean) {
+    update(m: Man, x: number, y: number, vx: number, ball: { x: number; y: number }, dt: number, time: number, own: boolean, motion: boolean, holds = false) {
       root.position.set(x, y, 0);
       const air = y > 0.02;
       if (!air && was > 0.12) land = 1;
@@ -223,7 +236,8 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number, models: 
       arms.forEach((a, i) => {
         const s = i ? -1 : 1;
         a.rotation.z = s * -swing * 0.8 - kick * 0.5 * s;
-        a.rotation.x = -s * (glad * (2.5 + (motion ? Math.sin(time * 14) * 0.25 : 0)) + (1 - glad) * (0.42 + fly * 0.75 + kick * 0.5));
+        up = i === 0 ? ease(up, holds ? 1 : 0, 12, dt) : up;
+        a.rotation.x = -s * (glad * (2.5 + (motion ? Math.sin(time * 14) * 0.25 : 0)) + (i === 0 ? up * 2.1 : 0) + (1 - glad) * (0.42 + fly * 0.75 + kick * 0.5));
       });
 
       // The eyes follow the ball.
@@ -237,6 +251,13 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number, models: 
       const angry = m.hot > 0 || m.kick > 0;
       const want = joy > 0 ? { open: 1.45, smile: 1, angry: -0.08, lift: 0.035 } : grim > 0 ? { open: 0.12, smile: -1, angry: -0.32, lift: 0.01 } : m.ice > 0 ? { open: 0.8, smile: -0.6, angry: -0.3, lift: 0.03 }
         : angry ? { open: 0.9, smile: -0.2, angry: marks.angry + 0.22, lift: -0.02 } : air ? { open: 0.55, smile: 0.1, angry: marks.angry * 0.5, lift: 0.015 } : { open: 0, smile: 0.75, angry: marks.angry, lift: 0 };
+      if (bust) {
+        // painted eyes do not turn: the head itself follows the ball
+        bust.root.rotation.x = ease(bust.root.rotation.x, -pitch * 0.55, 10, dt);
+        bust.root.rotation.y = ease(bust.root.rotation.y, Math.PI / 2 + (yaw * 0.35 - BUST.turn) * side, 10, dt);
+        bust.mood(joy > 0 ? FACE.glad : grim > 0 ? FACE.sad : m.ice > 0 ? FACE.cold : angry ? FACE.angry : air ? FACE.air : FACE.calm);
+        bust.update(dt, time);
+      }
       const k = Math.min(1, dt * 14);
       feel = { open: feel.open + (want.open - feel.open) * k, smile: feel.smile + (want.smile - feel.smile) * k, angry: feel.angry + (want.angry - feel.angry) * k, lift: feel.lift + (want.lift - feel.lift) * k };
       mouth(feel.open, feel.smile);
@@ -250,6 +271,7 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number, models: 
       ice.visible = m.ice > 0;
       if (ice.visible) ice.rotation.z = m.ice < 40 && motion ? Math.sin(time * 60) * 0.02 : 0;
       whole.hot[0].copy(warm).multiplyScalar(m.hot > 0 ? 0.2 + 0.12 * Math.sin(time * 12) : 0);
+      bust?.glow(whole.hot[0]);
       whole.hot[1].copy(warm).multiplyScalar(m.hot > 0 ? 0.55 + 0.25 * Math.sin(time * 12) : 0);
       arrow.scale.setScalar(own ? 1 : 1e-4);
       arrow.position.y = top + (grown - 1) * 1.1 + (motion ? Math.sin(time * 4) * 0.05 : 0);

@@ -294,3 +294,7 @@ Everybody without a photo is shown by their own avatar in lists, rooms and games
 tinted in the hair's two colours) and `src/shared/components/Portrait.tsx` lays them over each other. The layers (`assets/avatars/portraits/`, about 1.3 MB together, one online pack) are drawn from the same
 models by `tools/avatars/pictures/portraits.mjs`. Since 2027-01-02 beards, moustaches and glasses are layers too, one per face, tinted. Not in them: the fine face settings (eye colour, brows, lips), make-up, marks and wings. `core/faces` asks for the avatars of the people on a page together.
 After a new face, top, hairstyle or helmet: `node tools/avatars/pictures/portraits.mjs <id>`, then `node tools/packs.mjs`; `portrait.test.ts` fails when a layer is missing.
+
+## Only head and hair: `createBust`
+`createBust(config)` (module entry `avatar`) gives the head, hair and everything worn on the face of an avatar as one small figure, without body and skeleton work: `root`, the skin colour, `mood`
+(happy, sad, angry ...), `glow`, `update`, `dispose`. Kafa Topu puts it on its football bodies (`docs/HEADBALL.md`).

@@ -315,9 +315,9 @@ def smooth_light(a, r=2, near_=1.4, alike=.22):
     return out / wsum
 
 
-def run(scene_name, surfaces, groups, lights, sky=(.03, .03, .04), sizes=None, only=None, shaped=(), moved=None, hidden=()):
+def run(scene_name, surfaces, groups, lights, sky=(.03, .03, .04), sizes=None, only=None, shaped=(), moved=None, hidden=(), folder='dragon'):
     """groups: {group: {part: Mesh}}; `shaped`: groups written with normals; `moved`: {part: offset taken away when written, or what brings its points home}; `hidden`: parts that cast nothing on the others."""
-    args = sys.argv[1:]; work = Path(args[0]); mode = args[1]; work.mkdir(parents=True, exist_ok=True); out = ROOT / f'assets/games/dragon{scene_name}'; out.mkdir(parents=True, exist_ok=True)
+    args = sys.argv[1:]; work = Path(args[0]); mode = args[1]; work.mkdir(parents=True, exist_ok=True); out = ROOT / f'assets/games/{folder}{scene_name}'; out.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True); scene = bpy.context.scene; scene.render.engine = 'CYCLES'; scene.cycles.device = 'CPU'; scene.cycles.max_bounces = 4; scene.cycles.diffuse_bounces = 3; scene.render.threads_mode = 'FIXED'; scene.render.threads = 4
     w = bpy.data.worlds.new('w'); scene.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (*sky, 1)
     for k, spec in surfaces.items(): NAMES.append(k); SHADE[k] = surface(work, k, spec)

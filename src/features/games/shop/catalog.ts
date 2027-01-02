@@ -68,6 +68,8 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
       { slot: 'head', icon: 'happy', items: { party: 'common', bunny: 'rare', viking: 'epic', robot: 'epic', crown: 'legendary' } },
       { slot: 'shirt', icon: 'shirt', items: { orange: 'common', pink: 'common', turquoise: 'common', black: 'rare', gold: 'epic' } },
       { slot: 'stadium', icon: 'globe', items: { beach: 'rare', neon: 'epic', volcano: 'legendary' } },
+      { slot: 'goal', icon: 'grid', items: { sea: 'common', candy: 'rare', neon: 'epic', gold: 'legendary' } },
+      { slot: 'trace', icon: 'flame', items: { berry: 'common', ice: 'rare', rainbow: 'epic', comet: 'legendary' } },
     ],
     set: ['head_crown', 'stadium_volcano', 'shirt_gold'],
     earned: { head_viking: 'achievement', stadium_beach: 'level' },

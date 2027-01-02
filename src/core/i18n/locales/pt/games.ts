@@ -348,11 +348,12 @@ export default {
     headball: {
       name: 'Futebol de Cabeça',
       tagline: 'Cabeções, uma bola',
-      description: 'Futebol um contra um com estádio cheio. Corra, pule, cabeceie, chute e ponha fogo na bola quando sua barra de poder encher.',
+      description: 'Futebol um contra um com o seu próprio avatar e uma cabeça enorme. Corra, pule, cabeceie, chute e vire a partida com suas duas habilidades.',
       rule1: 'Corra com as setas, pule e chute. Baixo é um chute forte rasteiro; Alto levanta a bola sobre o rival.',
       rule2: 'Vence quem tiver mais gols no fim do tempo. Empate vai para o gol de ouro.',
-      rule3: 'Cada toque enche sua barra de poder. Quando encher, aperte Superchute e depois Baixo ou Alto: a bola em chamas derruba o rival.',
+      rule3: 'Antes da partida escolha duas de nove habilidades; todas são livres para todos. Cada toque na bola enche sua barra de poder. O superchute pede a barra cheia, as outras menos.',
       rule4: 'As bolhas no ar congelam o rival, aumentam sua cabeça, aceleram você ou levantam o gol rival.',
+      rule5: 'Há quatro campos. No bairro a grade freia a bola, na cobertura o vento sopra, na neve os pés escorregam. O estádio não tem regra extra.',
     },
     unknown: {
       name: 'Jogo',

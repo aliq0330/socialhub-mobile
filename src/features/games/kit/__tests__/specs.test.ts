@@ -28,7 +28,7 @@ describe('arcade games: settings, music and texts', () => {
     });
     const src = read(id);
     it(`${id}: every own setting and value has a text in every language, a shared one only that of the kit`, () => {
-      const options = [...src.matchAll(/\{ key: '(\w+)', kind: '(toggle|choice)'(?:, options: \[([^\]]*)\])?/g)];
+      const options = [...src.matchAll(/\{ key: '(\w+)', kind: '(toggle|choice)'(?:, options: \[([^\]]*)\])?[^}]*\}/g)].filter((m) => !m[0].includes('quiet: true')); // those are chosen in the match, with texts of their own
       assert.ok(options.length >= (FEW.includes(id) ? 1 : 5), 'a wide settings page');
       for (const [, key, , values] of options) {
         const shared = SHARED.includes(key!);

@@ -2,19 +2,31 @@ import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
+import type { Skill } from '../engine/skills';
 import type { PadKey } from '../keys';
 
+import { SkillMark } from './skillArt';
+
 /** Artwork of the buttons and of the strip they stand on. Drawn once per size; a press only moves the finished picture. */
-interface Tone { top: string; low: string; edge: string; ink: string; mark: string }
-const TONES: Record<'orange' | 'blue' | 'green' | 'red' | 'dark', Tone> = {
+export interface Tone { top: string; low: string; edge: string; ink: string; mark: string }
+const TONES: Record<'orange' | 'blue' | 'green' | 'red' | 'dark' | 'violet' | 'sea' | 'rose' | 'sun', Tone> = {
   orange: { top: '#FFC94D', low: '#F58A1B', edge: '#A9500A', ink: '#4A1F06', mark: '#FFFFFF' },
   blue: { top: '#7FD6FF', low: '#2B8FEA', edge: '#125396', ink: '#0A2B52', mark: '#FFFFFF' },
   green: { top: '#C4F266', low: '#5DB92C', edge: '#2F6C12', ink: '#173C08', mark: '#FFFFFF' },
   red: { top: '#FFB13D', low: '#F0301C', edge: '#8E140C', ink: '#4A0A05', mark: '#FFF3C4' },
+  violet: { top: '#D7A6FF', low: '#8A3FF0', edge: '#4A1696', ink: '#2A0A5C', mark: '#FFFFFF' },
+  sea: { top: '#8CF0E0', low: '#14A89A', edge: '#07625A', ink: '#053A36', mark: '#FFFFFF' },
+  rose: { top: '#FF9DBB', low: '#E0346E', edge: '#8A1440', ink: '#4F0722', mark: '#FFFFFF' },
+  sun: { top: '#FFF08A', low: '#E9A90C', edge: '#8F6203', ink: '#4A3200', mark: '#FFFFFF' },
   dark: { top: '#54606E', low: '#333D49', edge: '#161C23', ink: '#12181F', mark: '#F2F6FA' },
 };
-const TONE_OF: Record<PadKey, keyof typeof TONES> = { left: 'orange', right: 'orange', jump: 'blue', low: 'green', high: 'orange', super: 'red' };
-export const toneOf = (key: PadKey, dim = false): Tone => TONES[dim ? 'dark' : TONE_OF[key]];
+/** What a key shows: one of the moves everybody has, or the skill that was chosen for it. */
+export type Mark = Exclude<PadKey, 'super' | 'second'> | Skill;
+const TONE_OF: Record<Mark, keyof typeof TONES> = {
+  left: 'orange', right: 'orange', jump: 'blue', low: 'green', high: 'orange',
+  super: 'red', echo: 'violet', kite: 'sea', rug: 'rose', cushion: 'sun', umbrella: 'blue', line: 'green', hop: 'orange', spring: 'violet',
+};
+export const toneOf = (key: Mark, dim = false): Tone => TONES[dim ? 'dark' : TONE_OF[key]];
 
 export const SOIL = ['#3B2A1E', '#241812'] as const;
 export const TURF_EDGE = ['#7ED957', '#2F8F2F'] as const;
@@ -55,7 +67,7 @@ function Boot({ tone, transform }: { tone: Tone; transform: string }) {
   );
 }
 
-function Football({ x, y, r, ink }: { x: number; y: number; r: number; ink: string }) {
+export function Football({ x, y, r, ink }: { x: number; y: number; r: number; ink: string }) {
   const at = (a: number, d: number) => `${(x + Math.sin(a) * r * d).toFixed(2)} ${(y - Math.cos(a) * r * d).toFixed(2)}`;
   const five = [0, 1, 2, 3, 4].map((i) => (i * Math.PI * 2) / 5);
   return (
@@ -74,7 +86,7 @@ const line = { fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'r
 export const ICON_SHAPE = 84 / 54;
 
 /** What a button does, as a picture on 84 x 54. */
-export const PadIcon = memo(function PadIcon({ name, height, dim }: { name: PadKey; height: number; dim?: boolean }) {
+export const PadIcon = memo(function PadIcon({ name, height, dim }: { name: Mark; height: number; dim?: boolean }) {
   const tone = toneOf(name, dim);
   const arrow = (d: string) => <><Path d={d} stroke={tone.ink} strokeWidth={12} {...line} /><Path d={d} stroke={tone.mark} strokeWidth={6.2} {...line} /></>;
   const speed = (d: string) => <Path d={d} stroke={tone.mark} strokeWidth={3.6} {...line} />;
@@ -108,6 +120,7 @@ export const PadIcon = memo(function PadIcon({ name, height, dim }: { name: PadK
           {arrow('M66 45 V11 M55.5 20.5 L66 9 L76.5 20.5')}
         </>
       ) : null}
+      <SkillMark name={name} tone={tone} ball={<Football x={42} y={22} r={12} ink={tone.ink} />} />
       {name === 'super' ? (
         <G transform="translate(14.5 0) scale(0.855)">
           <Path d="M33 2 C36 12 48 16 52 28 C55 25 55.5 21 55 18 C61 26 62 35 59 43 C55 55 45 62 32 62 C18 62 6 53 5 39 C4.4 30 9 24 13 18 C13.4 23 15 26 18 28 C18 17 25 10 33 2 Z" fill={dim ? tone.ink : '#7A0F06'} />

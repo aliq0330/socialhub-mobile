@@ -20,6 +20,7 @@ export const PICTURES: Readonly<Record<string, readonly string[]>> = {
   headball_head: ['party', 'bunny', 'viking', 'robot', 'crown'],
   headball_shirt: ['orange', 'pink', 'turquoise', 'black', 'gold'],
   headball_stadium: ['beach', 'neon', 'volcano'],
+  headball_goal: ['sea', 'candy', 'neon', 'gold'],
   hoops_court: ['beach', 'galaxy', 'royal'],
   hoops_ball: ['ice', 'watermelon', 'lava', 'galaxy', 'gold'],
   hoops_net: ['ocean', 'fire', 'neon', 'gold'],

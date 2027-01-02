@@ -79,6 +79,7 @@ export function useKitTabs(handle: OptionsHandle, { own, is3d, without = NONE, e
       keys: [],
     };
     for (const x of own) {
+      if (x.quiet) continue;
       const page = SHARED[x.key]?.[onArrange ? 'keys' : 'other'] ?? 'game';
       pages[page].push(x.kind === 'toggle'
         ? { key: x.key, kind: 'toggle', title: optionText(gameId, x.key), value: o[x.key] === true, onChange: (v) => set({ [x.key]: v }) }

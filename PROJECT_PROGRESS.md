@@ -3104,7 +3104,21 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Durum:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. `npm test` 4146 geçti, 0 kaldı; oda sayfası gerçek Postgres ile iki telefonda (Türkçe 6/6, Arapça görünüm); ağırlık dört haritada da iki kalitede sınırın altında (`docs/GAME-PERFORMANCE.md`).
 - **Yapılmadı:** hızlı eşleşmede harita oylaması (sürpriz geliyor), yükleme ekranında harita resmi, planın 3-8. adımları. **Telefonda denenmedi.**
 
+## 10ka. Kafa Topu: kendi avatarın, dokuz yetenek, dört saha (2027-01-02, dal `claude/epic-gates-7306j5`, sahibin sözü: "Tamam yap ve bitirince merge et AAA seviyesinde bir iş yapmanı istiyorum")
+- **Kapsam:** `docs/ARENA-PLAN.md` adım 3; anlatım `docs/HEADBALL.md`.
+- **Yeni:** oyuncu kendi avatarının yüzü ve saçıyla oynar; maçtan önce dokuz yetenekten ikisi seçilir (herkese ücretsiz); Mahalle Sahası (tel topu yavaşlatır), Çatı Katı (rüzgâr, önce bayrak haber verir), Kar Gecesi (ayak kayar, top alçak zıplar) ve Stadyum; oda ayarı `map` (sohbetteki maçta da sürpriz); mağazada kaleler ve top izleri (8 ürün); 11 dilde metin.
+- **Altyapı:** pişmiş sahnelerin parçaları `kit/stage/baked.ts`, haritayı maçtan çeken `kit/arena/place.ts`, ayar sayfasında görünmeyen seçenek `quiet`, yalnız baş ve saç `createBust`.
+- **Veritabanı:** `20270405000000_headball_pitches.sql` (yalnız veri), geri alma ve `local_headball_pitches.py` (17 kontrol).
+- **Durum:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. `npm test` @@ geçti, 0 kaldı. Yetenekler en güçlü bilgisayarla karşılıklı ölçüldü: her biri maçların %40 ile %59'unu kazanıyor. Hiçbir sahada sol ya da sağ taraf üstün değil (test).
+- **Yapılmadı:** golde yavaş tekrar, çimde iz, yetenek kartlarında hareketli gösterim, yeni forma deseni ve gol sevinci ürünleri. **Telefonda denenmedi.**
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (iki yüz birinci kayıt)
+- **Görev:** Kafa Topu: avatar yüzlü oyuncular, dokuz yetenek, dört saha (bölüm 10ka).
+- **Önemli dosyalar:** `src/features/games/games/headball/`, `tools/games/headball/pitches.py`, `docs/HEADBALL.md`
+- **Son durum:** sahibi birleştirmeyi görevle birlikte onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (iki yüzüncü kayıt)
 - **Görev:** Efsane Geçitler, dört geçit; iki oyunda yakın kamera (bölüm 10jz).
 - **Önemli dosyalar:** `src/features/games/games/dragon/`, `tools/games/dragon/worlds/`, `src/features/games/mapPictures.ts`, `docs/DRAGON.md`

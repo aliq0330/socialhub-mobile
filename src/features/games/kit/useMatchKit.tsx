@@ -42,6 +42,8 @@ export interface MatchKit<K extends string> {
   motion: boolean;
   /** Length of an animation (ms) at the player's speed. */
   ms(normal: number): number;
+  /** Keeps a setting the player changed on the match's own screen. */
+  set(patch: Record<string, string | number | boolean>): void;
   openSettings(): void;
   /** The player is moving the keys just now. */
   arranging: boolean;
@@ -75,6 +77,7 @@ export function useMatchKit<K extends string>(spec: KitSpec<K>, { inline = false
       feel: (kind) => feel(kind, options.haptics),
       motion: !reduced && !options.calmMotion && fine > 0,
       ms: (normal) => normal * factor,
+      set: handle.set,
       openSettings: () => setOpen('settings'),
       arranging: open === 'keys',
       arrange: () => setOpen('keys'),

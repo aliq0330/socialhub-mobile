@@ -348,11 +348,12 @@ export default {
     headball: {
       name: 'Bola Kepala',
       tagline: 'Kepala besar, satu bola',
-      description: 'Sepak bola satu lawan satu di depan tribun penuh. Lari, lompat, sundul, tendang, dan bakar bolanya saat bar kekuatanmu penuh.',
+      description: 'Sepak bola satu lawan satu dengan avatarmu sendiri dan kepala yang besar sekali. Lari, lompat, sundul, tendang, dan balikkan keadaan dengan dua keahlianmu.',
       rule1: 'Lari dengan panah, lompat, dan tendang. Rendah adalah tembakan keras di rumput, Tinggi mengangkat bola melewati lawan.',
       rule2: 'Yang lebih banyak gol saat waktu habis menang. Jika seri, dilanjutkan gol emas.',
-      rule3: 'Setiap sentuhan mengisi bar kekuatanmu. Saat penuh, tekan Tembakan super, lalu Rendah atau Tinggi: bola berapi menjatuhkan lawan.',
+      rule3: 'Sebelum bertanding pilih dua dari sembilan keahlian; semuanya terbuka untuk semua. Setiap sentuhan bola mengisi bar kekuatan. Tembakan super butuh bar penuh, yang lain lebih sedikit.',
       rule4: 'Gelembung di udara membekukan lawan, membesarkan kepalamu, mempercepatmu, atau meninggikan gawang lawan.',
+      rule5: 'Ada empat lapangan. Di kampung pagar memperlambat bola, di atap angin bertiup, di salju kaki tergelincir. Stadion tanpa aturan tambahan.',
     },
     unknown: {
       name: 'Game',

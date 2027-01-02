@@ -18,9 +18,11 @@ mkdirSync(OUT, { recursive: true });
 /** Name of the setting in Turkish (the page is opened in Turkish) and where the camera stands. */
 const WAY = { pos: [5.2, 6.4, 7.5], at: [0, 1.2, -13], fov: 44 };
 const ISLES = { pos: [0, 15, 30], at: [0, 1.5, 0], fov: 44 };
+const PITCH = { pos: [0, 3.2, 17], at: [0, 3.0, -3], fov: 30 };
 const PLACES = {
   dragon_dragon: ['Ejderha Geçidi', WAY], dragon_kraken: ['Kraken Koyu', WAY], dragon_clock: ['Saat Kulesi', { pos: [1.6, 4.6, 8.5], at: [-1.6, 2.6, -12], fov: 48 }], dragon_temple: ['Yılan Tapınağı', WAY],
   balloons_isles: ['Gökyüzü Adaları', ISLES], balloons_candy: ['Şeker Dünyası', ISLES], balloons_pirate: ['Korsan Filosu', ISLES], balloons_space: ['Uzay İstasyonu', ISLES],
+  headball_street: ['Mahalle Sahası', PITCH], headball_roof: ['Çatı Katı', PITCH], headball_winter: ['Kar Gecesi', PITCH], headball_stadium: ['Stadyum', PITCH],
 };
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

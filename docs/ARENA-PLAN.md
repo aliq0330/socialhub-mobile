@@ -142,7 +142,8 @@ Eksik: Çok iyi durumda. Tek salon, az sürpriz.
 
 ## Durum
 - Adım 1 ve 2: kodda. Eksik kalan: hızlı eşleşmede harita oylaması (şimdilik sürpriz), yükleme ekranında harita resmi, zafer çanı, fener ışığı ve süzülme izi ürünleri, golde/düşüşte tekrar.
-- Adım 3 ve sonrası: başlamadı.
+- Adım 3 (Kafa Topu): kodda (`docs/HEADBALL.md`). Eksik kalan: golde yavaş tekrar, çimde iz, yetenek kartlarında canlı gösterim (yerine resim ve tek satır), yeni forma deseni ve gol sevinci ürünleri.
+- Adım 4 ve sonrası: sırada.
 
 ## Sahibin onayladıkları (2027-01-02)
 - Oyunun yeni adı (öneri: Efsane Geçitler). Haritalar ve yetenekler ücretsiz (öneri: evet). Kafa Topu oyuncusu kendi avatarının yüzü (öneri: evet).
