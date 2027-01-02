@@ -24,8 +24,6 @@ export const LIGHTS: Readonly<Record<string, Light>> = {
   midnight: { hall: '#B9CCFF', power: 0.72, blue: '#1FB8FF', red: '#FF2FA8' },
   aurora: { hall: '#D8FFF0', power: 0.88, blue: '#22E0B8', red: '#B04CFF' },
 };
-/** The ring under my own figure; null = the colour of my team. */
-export const RINGS: Readonly<Record<string, string | null>> = { team: null, white: '#FFFFFF', lime: '#B9FF3C', cyan: '#35F0FF', gold: '#FFD23F' };
 
 /** Team colours: shirts, names, sparks. */
 export const TEAMS = ['#2F7BFF', '#FF3350'] as const;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { putColor, putMatrix } from '../../../kit/stage/instances';
 import { spotTexture } from '../../../kit/stage/studio';
 import { ROOF } from '../engine/town';
 
@@ -69,7 +70,7 @@ export function createLife(look: { night: number; glow: number; sun: number; haz
   feather.customProgramCacheKey = () => 'copsrobbers-pigeon';
   const flock = new THREE.InstancedMesh(birdGeo, feather, FLOCK.length);
   flock.frustumCulled = false; flock.count = many;
-  for (let i = 0; i < FLOCK.length; i += 1) flock.setColorAt(i, lit(FLOCK[i]![0], FLOCK[i]![2], FLOCK[i]![1]));
+  for (let i = 0; i < FLOCK.length; i += 1) putColor(flock, i, lit(FLOCK[i]![0], FLOCK[i]![2], FLOCK[i]![1]));
   group.add(flock);
 
   /* ------------------------------------------------ the cat on the wall of the roof, and its place in the light */
@@ -150,9 +151,9 @@ export function createLife(look: { night: number; glow: number; sun: number; haz
           if (b.away <= 0) { b.x = hx; b.z = hz; b.y = hy; b.t = i; }
           o.position.set(b.x, b.y, b.z); o.rotation.set(b.t < 1.2 ? -0.5 : -0.05, back > 0 ? Math.atan2(hx - b.x, hz - b.z) : b.a, back > 0 ? 0 : -0.25);
         }
-        o.scale.setScalar(1.12); o.updateMatrix(); flock.setMatrixAt(i, o.matrix); flight.setX(i, b.away > 0 || b.up > 0 ? Math.max(0.02, b.up) : 0);
+        o.scale.setScalar(1.12); o.updateMatrix(); putMatrix(flock, i, o.matrix); flight.setX(i, b.away > 0 || b.up > 0 ? Math.max(0.02, b.up) : 0);
       }
-      if (many) { flock.instanceMatrix.needsUpdate = true; flight.needsUpdate = true; }
+      if (many) { flight.needsUpdate = true; }
       return flew;
     },
     dispose() { for (const x of extra) x.dispose(); },

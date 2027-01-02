@@ -47,14 +47,10 @@ interface Figure {
   turn: Turner;
   paint: Map<THREE.MeshStandardMaterial, THREE.Color>;
   ghost: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-  halo: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-  shine: number;
   pale: number;
   gone: boolean;
 }
 
-const READY = '#58F09A';
 /** Clip of an emote (a name inside `clips.glb`). */
 const clipOf = (e: string | null): AvatarClipId => { const d = e ? getEmote(e) : undefined; return (d && EMOTE_CLIP[d.animation]) ?? 'Idle'; }; // i18n-ignore: clip name
 
@@ -78,8 +74,6 @@ export async function buildLobby(
   const shadows = createShadows(MOST, 0.6);
   scene.add(shadows.mesh);
 
-  const ringGeo = new THREE.RingGeometry(0.36, 0.45, 44).rotateX(-Math.PI / 2);
-  const haloGeo = new THREE.RingGeometry(0.52, 0.6, 52).rotateX(-Math.PI / 2);
   // somebody whose avatar is not loaded yet: a figure of light
   const body = new THREE.LatheGeometry([[0.02, 0.12], [0.16, 0.3], [0.25, 0.62], [0.3, 1.0], [0.27, 1.24], [0.12, 1.36], [0.1, 1.46], [0.17, 1.56], [0.17, 1.66], [0.1, 1.76], [0, 1.78]].map(([x, y]) => new THREE.Vector2(x, y)), 18);
   const light = (tone: string) => new THREE.ShaderMaterial({
@@ -87,7 +81,6 @@ export async function buildLobby(
     vertexShader: 'varying float rim; varying float y; void main() { vec4 p = modelMatrix * vec4(position, 1.0); y = position.y; rim = 1.0 - abs(dot(normalize(cameraPosition - p.xyz), normalize(mat3(modelMatrix) * normal))); gl_Position = projectionMatrix * viewMatrix * p; }',
     fragmentShader: 'uniform float t; uniform vec3 tone; varying float rim; varying float y; void main() { float k = (pow(rim, 1.6) * 1.1 + 0.14) * (0.8 + 0.2 * sin(y * 70.0 - t * 8.0)) * smoothstep(0.0, 0.5, y); gl_FragColor = vec4(tone * k, 1.0); }',
   });
-  const plain = (tone: string) => new THREE.MeshBasicMaterial({ color: tone, transparent: true, depthWrite: false, toneMapped: false });
 
   const people = new Map<string, Figure>();
   let list: readonly LobbyGuest[] = [];
@@ -142,13 +135,13 @@ export async function buildLobby(
       list = next.slice(0, MOST);
       allReady = ready;
       const here = new Set(list.map((g) => g.id));
-      for (const [id, f] of people) if (!here.has(id)) { f.gone = true; undress(f); scene.remove(f.ghost, f.ring, f.halo); f.ghost.material.dispose(); f.ring.material.dispose(); f.halo.material.dispose(); people.delete(id); }
+      for (const [id, f] of people) if (!here.has(id)) { f.gone = true; undress(f); scene.remove(f.ghost); f.ghost.material.dispose(); people.delete(id); }
       for (const g of list) {
         const f = people.get(g.id);
-        if (f) { f.guest = g; f.ring.material.color.set(g.color); f.ghost.material.uniforms.tone!.value.set(g.color); continue; }
-        const made: Figure = { guest: g, rig: null, asked: null, clip: '', turn: new Turner(), paint: new Map(), ghost: new THREE.Mesh(body, light(g.color)), ring: new THREE.Mesh(ringGeo, plain(g.color)), halo: new THREE.Mesh(haloGeo, plain(READY)), shine: g.ready ? 1 : 0, pale: 0, gone: false };
-        made.ghost.renderOrder = 7; made.ring.renderOrder = made.halo.renderOrder = 2;
-        scene.add(made.ghost, made.ring, made.halo);
+        if (f) { f.guest = g; f.ghost.material.uniforms.tone!.value.set(g.color); continue; }
+        const made: Figure = { guest: g, rig: null, asked: null, clip: '', turn: new Turner(), paint: new Map(), ghost: new THREE.Mesh(body, light(g.color)), pale: 0, gone: false };
+        made.ghost.renderOrder = 7;
+        scene.add(made.ghost);
         people.set(g.id, made);
       }
       if (!busy) dressing = dress();
@@ -177,17 +170,9 @@ export async function buildLobby(
         const f = people.get(g.id)!;
         const p = poses.get(g.id);
         f.ghost.visible = !!p && !f.rig;
-        f.ring.visible = f.halo.visible = !!p;
         if (f.rig) f.rig.root.visible = !!p;
         if (!p) { shadows.hide(i); return; }
-        f.shine = ease(f.shine, g.ready ? 1 : 0, 6, dt);
         f.pale = ease(f.pale, g.away ? 1 : 0, 4, dt);
-        f.ring.position.set(p.x, 0.022, p.z);
-        f.ring.scale.setScalar(g.id === style.mine ? 1.15 : 1);
-        f.ring.material.opacity = (g.id === style.mine ? 1 : 0.7) * (1 - f.pale * 0.6);
-        f.halo.position.set(p.x, 0.02, p.z);
-        f.halo.scale.setScalar(0.7 + f.shine * 0.45 + Math.sin(still * 3 + i) * 0.03);
-        f.halo.material.opacity = f.shine * 0.9;
         shadows.set(i, p.x, 0.018, p.z, 0.46);
         f.turn.step(p.r, p.v, dt, 11);
         f.ghost.position.set(p.x, 0, p.z); f.ghost.rotation.y = f.turn.yaw; f.ghost.material.uniforms.t!.value = still;

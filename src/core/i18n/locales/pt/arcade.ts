@@ -3025,7 +3025,7 @@ export default {
       camera_near: 'Perto',
       camera_wide: 'Ampla',
       camera_far: 'Muito ampla',
-      marks: 'Mostrar os anéis do time',
+      marks: 'Mostrar setas sobre amigos que viraram objetos',
     },
     rattle: 'Enganar',
     rattleName: 'Sacuda um objeto perto de um buscador',

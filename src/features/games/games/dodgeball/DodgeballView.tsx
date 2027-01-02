@@ -260,10 +260,10 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
   const shown = useRef(winners);
   shown.current = winners;
   const onReady = useCallback((s: StageScene) => { scene.current = s as DodgeballScene; if (shown.current) scene.current.finale(shown.current); stage.current?.wake(); }, []);
-  const shape = [options.camera, options.timing, options.shake, options.flash, options.ball ?? 'classic', options.floor ?? 'maple', options.light ?? 'arena', options.ring ?? 'team', motion, crew !== null].map(String).join('|');
+  const shape = [options.camera, options.timing, options.shake, options.flash, options.ball ?? 'classic', options.floor ?? 'maple', options.light ?? 'arena', motion, crew !== null].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [camera, timing, shake, flash, ball, floor, light, ring] = shape.split('|') as [string, string, string, string, string, string, string, string];
-    return buildDodgeball(renderer, quality, { camera, timing: timing === 'true', shake: shake === 'true', flash: flash === 'true', motion, ball, floor, light, ring, mine: seat, crew: crew ?? [], numbers: NUMBERS, team }, {
+    const [camera, timing, shake, flash, ball, floor, light] = shape.split('|') as [string, string, string, string, string, string, string];
+    return buildDodgeball(renderer, quality, { camera, timing: timing === 'true', shake: shake === 'true', flash: flash === 'true', motion, ball, floor, light, mine: seat, crew: crew ?? [], numbers: NUMBERS, team }, {
       frame: (dt, input) => live.current.frame(dt, input), input: () => live.current.read(), moment: (m) => live.current.moment(m), tags: (at) => live.current.put(at), looks: () => live.current.looks,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the players are fixed once they are known (`shape`)

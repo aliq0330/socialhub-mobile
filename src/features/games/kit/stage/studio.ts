@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
+import { putMatrix } from './instances.ts';
+
 /**
  * Light of the table games: reflections from a small room (made in code, blurred once at the start), one warm key light, one cool rim. No
  * shadow maps and no point lights (docs/MOBILE-3D-PERFORMANCE.md): soft contact shadows are painted discs (`createShadows`).
@@ -90,12 +92,10 @@ export function createShadows(count: number, strength = 0.55): Shadows {
       // One material for all: a weaker shadow is drawn as a smaller core by sinking the disc's scale with the height.
       const s = r * Math.max(0.35, 1 - lift * 0.35);
       m.makeScale(s * stretch, 1, s).setPosition(x + lift * 0.25, y, z - lift * 0.2);
-      mesh.setMatrixAt(i, m);
-      mesh.instanceMatrix.needsUpdate = true;
+      putMatrix(mesh, i, m);
     },
     hide(i) {
-      mesh.setMatrixAt(i, zero);
-      mesh.instanceMatrix.needsUpdate = true;
+      putMatrix(mesh, i, zero);
     },
     dispose() {
       tex.dispose();

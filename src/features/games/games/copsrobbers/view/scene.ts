@@ -29,10 +29,9 @@ import { loadTown } from './town';
 import { createTruck } from './truck';
 import { createWeather } from './weather';
 
-export type Fitting = 'jersey' | 'cap' | 'sack' | 'smoke' | 'wave' | 'ring';
+export type Fitting = 'jersey' | 'cap' | 'sack' | 'smoke' | 'wave';
 export interface CopsStyle {
   crew: readonly AvatarCreatorConfig[]; mine: number;
-  ring: string | null;
   /** The arrow on the ground, small arrows at wires and drains; shaking; movement of the picture; prints and rings on the ground. */
   guide: boolean; shake: boolean; motion: boolean; prints: boolean;
   day: Day; air: Air;
@@ -97,13 +96,12 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
   // the ways of the computer's players, a few milliseconds at a time
   await together(people.first, style.alone ? Promise.all([people.all, inSteps(warmBots())]) : people.all, style.alone ? ALONE_WAIT_MS : MOST_WAIT_MS);
 
-  /* ------------------------------------------------ my ring, the arrow, rings that run over the ground */
+  /* ------------------------------------------------ the arrow, rings that run over the ground */
   const flat = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2);
   const paint = (color: string, opacity: number, test = true) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, depthTest: test, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
-  const ring = new THREE.Mesh(flat(new THREE.RingGeometry(0.42, 0.5, 40)), paint('#FFFFFF', 0.95)); ring.renderOrder = 3; ring.visible = false;
   const arrowShape = new THREE.Shape([new THREE.Vector2(-0.26, 0), new THREE.Vector2(0, 0.46), new THREE.Vector2(0.26, 0), new THREE.Vector2(0, 0.13)]);
   const arrow = new THREE.Mesh(flat(new THREE.ShapeGeometry(arrowShape)), paint('#FFC533', 0.95, false)); arrow.renderOrder = 39; arrow.visible = false;
-  scene.add(ring, arrow);
+  scene.add(arrow);
   const waveGeo = flat(new THREE.RingGeometry(0.93, 1, 72));
   const waves = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(waveGeo, paint('#FFFFFF', 0, false)); m.renderOrder = 38; m.visible = false; scene.add(m); return { m, age: 9, span: 1, size: 1, power: 1 }; });
   let nextWave = 0;
@@ -236,9 +234,8 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
     const w = worn[me]!;
     if (what === 'wave' && beat !== blast) { blast = beat; people.hand(me, 'Whistle'); wave(at.x, 0, at.z, 7, 1, w.wave[0]); wave(at.x, 0, at.z, 5.4, 1.15, w.wave[1]); wave(at.x, 0, at.z, 3.6, 1.3, w.wave[0], 0.7); } // i18n-ignore: clip name
     if (what === 'smoke') smoke(dt, [[at.x, at.z - 1.6, 0, 9]], () => w.smoke);
-    const [far, up, to] = what === 'cap' ? [2.3, 1.75, 1.62] : what === 'jersey' ? [3.0, 1.55, 1.2] : what === 'sack' ? [3.2, 1.7, 1.15] : what === 'ring' ? [4.2, 2.6, 0.7] : [6.4, 2.7, 0.9];
+    const [far, up, to] = what === 'cap' ? [2.3, 1.75, 1.62] : what === 'jersey' ? [3.0, 1.55, 1.2] : what === 'sack' ? [3.2, 1.7, 1.15] : [6.4, 2.7, 0.9];
     draw(dt);
-    ring.visible = what === 'ring'; if (what === 'ring') { ring.position.set(at.x, 0.03, at.z); ring.scale.setScalar(1.5); ring.material.color.set(style.ring ?? SIDES[0]); }
     things.update(dt, { ...nothing, playing: false });
     town.update(style.motion ? dt : 0); life.update(dt, feet, style.motion); fx.update(dt); lay(dt); paper.step(dt, 9);
     camera.position.set(at.x + 0.35, up, at.z + far * (aspect < 0.95 ? 1.3 : 1)); camera.lookAt(at.x, to, at.z); camera.fov = 42; camera.aspect = aspect; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
@@ -279,7 +276,7 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
       if (!f) {
         // not here yet: over the roofs of the neighbourhood
         const a = 0.6 + (style.motion ? time * 0.05 : 0);
-        men.fill(null); draw(dt); ring.visible = arrow.visible = false;
+        men.fill(null); draw(dt); arrow.visible = false;
         things.update(dt, nothing); drive(dt, null); town.update(dt); life.update(dt, feet, style.motion); fx.update(dt);
         camera.position.set(Math.sin(a) * 25, 13, Math.cos(a) * 17); camera.lookAt(0, 1, 0); camera.fov = 56; camera.aspect = aspect; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
         eye.copy(camera.position); aim.set(0, 1, 0);
@@ -390,8 +387,6 @@ export async function buildCopsrobbers(renderer: THREE.WebGLRenderer, quality: {
       const flew = life.update(dt, feet, style.motion);
 
       const free = me && !me.jail && me.m !== M.hole && own;
-      ring.visible = !!free;
-      if (free) { ring.position.set(me.x, floorAt(me.x, me.z, me.y) + 0.03, me.z); ring.scale.setScalar(1 + (style.motion ? Math.sin(time * 4) * 0.04 : 0)); ring.material.color.set(style.ring ?? SIDES[mineCop ? 1 : 0]); }
       const to = style.guide && free ? lead(v, truck.now) : null;
       arrow.visible = !!to && Math.hypot(to.x - me!.x, to.z - me!.z) > 3.2;
       if (arrow.visible) { const a = Math.atan2(to!.x - me!.x, to!.z - me!.z); const d = 1.05 + (style.motion ? Math.sin(time * 6) * 0.07 : 0); arrow.position.set(me!.x + Math.sin(a) * d, me!.y + 0.08, me!.z + Math.cos(a) * d); arrow.rotation.y = a + Math.PI; arrow.material.color.set({ home: '#8CFF6A', gold: '#FFC533', jail: '#8CFF6A', thief: '#FF3B4E', bell: '#FF3B3B', gem: '#39D7FF' }[to!.kind]); }

@@ -41,7 +41,7 @@ import { ROOM_IDS, VENTS, roomAt } from './engine/ship';
 import { BTN, MOST, PANEL, SAY, starshipSim, ventsFrom, wordOf, type View as SimView } from './engine/sim';
 import { starshipKit } from './kit';
 import { starshipKeys } from './keys';
-import { ICES, LAMPS, PODS, RINGS, SCREENS, SEAT_COLORS, SPACES, pick } from './skins';
+import { ICES, LAMPS, PODS, SCREENS, SEAT_COLORS, SPACES, pick } from './skins';
 import { digest, kindOf, MEETING, roomOf, SHIP_MAP, type StarshipHud } from './view/hud';
 import { JOB_ICONS, JobPanel } from './view/Jobs';
 import { Meeting } from './view/Meeting';
@@ -244,11 +244,11 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
   useEffect(() => { scene.current?.cover(covers[0]!, covers[1]!); }, [covers[0], covers[1]]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onReady = useCallback((s: StageScene) => { scene.current = s as StarshipScene; scene.current.cover(cover.current[0]!, cover.current[1]!); stage.current?.wake(); }, []);
-  const shape = [options.guide, options.shake, options.light ?? 'white', options.screen ?? 'classic', options.ice ?? 'frost', options.ring ?? 'seat', options.space ?? 'deep', options.pod ?? 'classic', motion, crew !== null].map(String).join('|');
+  const shape = [options.guide, options.shake, options.light ?? 'white', options.screen ?? 'classic', options.ice ?? 'frost', options.space ?? 'deep', options.pod ?? 'classic', motion, crew !== null].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [guide, shake, light, screen, ice, ring, space, pod] = shape.split('|');
+    const [guide, shake, light, screen, ice, space, pod] = shape.split('|');
     return buildStarship(renderer, quality, {
-      guide: guide === 'true', shake: shake === 'true', motion, light: pick(LAMPS, light), screens: pick(SCREENS, screen), ice: pick(ICES, ice), ring: pick(RINGS, ring), space: pick(SPACES, space), pod: pick(PODS, pod),
+      guide: guide === 'true', shake: shake === 'true', motion, light: pick(LAMPS, light), screens: pick(SCREENS, screen), ice: pick(ICES, ice), space: pick(SPACES, space), pod: pick(PODS, pod),
       crew: crew ?? [], mine: seat,
     }, { frame: (dt, input) => now.current.frame(dt, input), input: () => now.current.read(), moment: (m) => now.current.moment(m) });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the crew is fixed once it is known (`shape`)

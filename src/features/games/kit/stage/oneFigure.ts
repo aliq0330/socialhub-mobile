@@ -160,7 +160,7 @@ function light(material: THREE.MeshStandardMaterial, studio: { value: number }, 
     const wrap = `vec3 wrap = mix( vec3( 0.2 ), vec3( 0.23, 0.17, 0.14 ), vMade.z );
 	reflectedLight.directDiffuse += clamp( ( vec3( dot( geometryNormal, directLight.direction ) ) + wrap ) / ( 1.0 + wrap ), 0.0, 1.0 ) * directLight.color * BRDF_Lambert( material.diffuseColor );`;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vMade;\n${env}`)
+      .replace('#include <common>', /* i18n-ignore: shader code */ `#include <common>\nvarying vec3 vMade;\n${env}`)
       // the picture holds the root of the colours: dark cloth keeps its steps in eight bits
       .replace('#include <map_fragment>', 'vec4 dots = texture2D( map, vMapUv );\n\tdiffuseColor *= vec4( dots.rgb * dots.rgb, dots.a );')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMade.y;')
@@ -308,7 +308,7 @@ export function oneFigure(root: THREE.Object3D, studio: { strength: { value: num
     const before = { target: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), auto: renderer.autoClear, shadows: renderer.shadowMap.autoUpdate };
     const gone: { dispose(): void }[] = [];
     const sheet = (fragment: string, uniforms: Record<string, THREE.IUniform>, rect?: Rect) => {
-      const m = new THREE.ShaderMaterial({ uniforms: { ...uniforms, corner: { value: new THREE.Vector4(...(rect ?? [0, 0, 1, 1])) } }, vertexShader: FLAT_VERTEX, fragmentShader: fragment.includes('void main') ? fragment : `varying vec2 at; uniform sampler2D map; uniform float scale; void main() {${fragment}}`, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false });
+      const m = new THREE.ShaderMaterial({ uniforms: { ...uniforms, corner: { value: new THREE.Vector4(...(rect ?? [0, 0, 1, 1])) } }, vertexShader: FLAT_VERTEX, fragmentShader: fragment.includes('void main') ? fragment : /* i18n-ignore: shader code */ `varying vec2 at; uniform sampler2D map; uniform float scale; void main() {${fragment}}`, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false });
       gone.push(m);
       const q = new THREE.Mesh(quad, m); q.frustumCulled = false; q.matrixAutoUpdate = false;
       return q;

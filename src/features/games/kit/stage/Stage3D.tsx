@@ -171,7 +171,11 @@ const Stage = memo(function Stage({ build, options, onReady, onFail, ref, label,
     }
     if (unseen.current > 0) {
       unseen.current = more ? unseen.current - 1 : 0;
-      if (unseen.current === 0) { last.current = 0; h.watch.ready(); setReady(true); }
+      if (unseen.current === 0) {
+        // What the building left behind is swept up now, and not as a stop while somebody plays (Hermes has `gc` for everybody).
+        (globalThis as { gc?: () => void }).gc?.();
+        last.current = 0; h.watch.ready(); setReady(true);
+      }
       frame.current = requestAnimationFrame(loop);
       return;
     }

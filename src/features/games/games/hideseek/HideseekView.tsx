@@ -225,10 +225,10 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
   const shown = useRef({ order, winners });
   shown.current = { order, winners };
   const onReady = useCallback((s: StageScene) => { scene.current = s as HideScene; if (shown.current.order) scene.current.finale(shown.current.order, shown.current.winners); stage.current?.wake(); }, []);
-  const shape = [options.shake, options.marks, options.puff ?? 'white', options.wave ?? 'sun', options.mark ?? 'side', options.sky ?? 'noon', options.turn, motion, trying].map(String).join('|');
+  const shape = [options.shake, options.marks, options.puff ?? 'white', options.wave ?? 'sun', options.sky ?? 'noon', options.turn, motion, trying].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [shake, marks, puff, wave, mark, sky, turn, , trying] = shape.split('|') as [string, string, string, string, string, string, string, string, string, string];
-    return buildHideseek(renderer, quality, { shake: shake === 'true', marks: marks === 'true', puff, wave, mark, sky, turn, motion, trying, alone: local },
+    const [shake, marks, puff, wave, sky, turn, , trying] = shape.split('|') as [string, string, string, string, string, string, string, string, string];
+    return buildHideseek(renderer, quality, { shake: shake === 'true', marks: marks === 'true', puff, wave, sky, turn, motion, trying, alone: local },
       { frame: (dt, input) => live.current.frame(dt, input), input: () => live.current.read(), moment: (m) => live.current.moment(m) });
   }, [shape, motion, local]);
 

@@ -65,6 +65,8 @@ export interface School {
   group: THREE.Group;
   /** The light on the ground at a place, with the tubes as they shine now. */
   lightAt(x: number, z: number, out: THREE.Color): THREE.Color;
+  /** The same as it is stored: the night's light, and that of the tubes (`w`), which the shader multiplies by `mood` and `flick`. */
+  glowAt(x: number, z: number, out: THREE.Vector4): THREE.Vector4;
   /** Draws only the rooms in the picture; the answer says of every place (and how wide something is there) whether it can be in it. */
   show(camera: THREE.PerspectiveCamera): (x: number, z: number, wide: number) => boolean;
   dispose(): void;
@@ -181,18 +183,24 @@ export async function loadSchool(quality: { reflections: boolean; detail: number
 
   const cell = (x: number, z: number, k: number): number => { const row = SHINE[Math.max(0, Math.min(SHINE.length - 1, z))] ?? ''; const v = SIGNS.indexOf(row[Math.max(0, Math.min(PLACE.w * 2 - 1, x)) * 4 + k] ?? '0') / 61; return v * v; };
   const v3 = new THREE.Vector3();
+  const v4 = new THREE.Vector4();
+  const glowAt = (x: number, z: number, out: THREE.Vector4): THREE.Vector4 => {
+    const [fx, fz] = [x * 2 - 0.5, z * 2 - 0.5];
+    const [x0, z0] = [Math.floor(fx), Math.floor(fz)];
+    const [a, b] = [fx - x0, fz - z0];
+    const at = (k: number): number => ((cell(x0, z0, k) * (1 - a) + cell(x0 + 1, z0, k) * a) * (1 - b) + (cell(x0, z0 + 1, k) * (1 - a) + cell(x0 + 1, z0 + 1, k) * a) * b) * RANGE;
+    return out.set(at(0), at(1), at(2), at(3));
+  };
   let shown: InView | null = null;
   const wanted = (x: number, z: number, wide: number): boolean => shown !== null && inView(shown, x, z, wide);
   return {
     group,
     lightAt(x, z, out) {
-      const [fx, fz] = [x * 2 - 0.5, z * 2 - 0.5];
-      const [x0, z0] = [Math.floor(fx), Math.floor(fz)];
-      const [a, b] = [fx - x0, fz - z0];
-      const v = [0, 1, 2, 3].map((k) => ((cell(x0, z0, k) * (1 - a) + cell(x0 + 1, z0, k) * a) * (1 - b) + (cell(x0, z0 + 1, k) * (1 - a) + cell(x0 + 1, z0 + 1, k) * a) * b) * RANGE);
-      const [m, f] = [shared.mood.value, v[3]! * shared.flick.value];
-      return out.setRGB(v[0]! * m.r + f * 0.84, v[1]! * m.g + f * 0.97, v[2]! * m.b + f * 1.04);
+      const v = glowAt(x, z, v4);
+      const [m, f] = [shared.mood.value, v.w * shared.flick.value];
+      return out.setRGB(v.x * m.r + f * 0.84, v.y * m.g + f * 0.97, v.z * m.b + f * 1.04);
     },
+    glowAt,
     show(camera) {
       camera.getWorldDirection(v3);
       const half = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);

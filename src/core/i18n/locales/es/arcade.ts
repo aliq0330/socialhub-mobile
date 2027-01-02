@@ -3025,7 +3025,7 @@ export default {
       camera_near: 'Cerca',
       camera_wide: 'Amplia',
       camera_far: 'Muy amplia',
-      marks: 'Mostrar los aros de equipo',
+      marks: 'Mostrar flechas sobre los amigos convertidos en objetos',
     },
     rattle: 'Despistar',
     rattleName: 'Sacude un objeto cerca de un buscador',

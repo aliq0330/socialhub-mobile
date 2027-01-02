@@ -38,7 +38,7 @@ import { PLACES } from './engine/town';
 import { TRUCK } from './engine/truck';
 import { copsrobbersKit } from './kit';
 import { copsrobbersKeys } from './keys';
-import { RINGS, SIDES, SIDE_INK, lookOf, pick } from './skins';
+import { SIDES, SIDE_INK, lookOf, pick } from './skins';
 import { Bag, Board, Buttons, Hint, Notes, Signs, Ticks, Wait, createSigns, type DisplayLook } from './view/Display';
 import { coarse, digest } from './view/hud';
 import { buildCopsrobbers, type Fitting, type Moment } from './view/scene';
@@ -211,11 +211,11 @@ export function CopsrobbersView({ snapshot, session, me, playing, act, onLeave, 
 
   const day: Day = DAYS[sky.day] ?? 'noon';
   const air: Air = AIRS[sky.air] ?? 'clear';
-  const shape = [options.guide, options.prints, options.shake, options.ring ?? 'side', day, air, motion, crew !== null, trying ?? ''].map(String).join('|');
+  const shape = [options.guide, options.prints, options.shake, day, air, motion, crew !== null, trying ?? ''].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number; ultra?: boolean }): Promise<StageScene> => {
-    const [guide, prints, shake, ring] = shape.split('|');
+    const [guide, prints, shake] = shape.split('|');
     return buildCopsrobbers(renderer, quality, {
-      crew: crew ?? [], mine: seat, ring: pick(RINGS, ring), alone: local, guide: guide === 'true', prints: prints === 'true', shake: shake === 'true', motion, day, air, show: trying ?? null,
+      crew: crew ?? [], mine: seat, alone: local, guide: guide === 'true', prints: prints === 'true', shake: shake === 'true', motion, day, air, show: trying ?? null,
     }, controls.look, { frame: (dt, input) => now.current.frame(dt, input), input: () => now.current.read(), moment: (m) => now.current.moment(m), looks: () => now.current.looks });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the avatars are fixed once they are known (`shape`)
   }, [shape, motion]);

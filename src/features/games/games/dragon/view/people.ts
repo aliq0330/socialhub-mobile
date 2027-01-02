@@ -28,7 +28,7 @@ export interface Shown {
 interface Man {
   rig: CreatorAvatarRig | null; mover: Mover | null; thin: Figure | null; config: AvatarCreatorConfig;
   /** Materials of the figure with their own colours: the light of the place is laid over them. */ paint: Map<THREE.MeshStandardMaterial, THREE.Color>;
-  stand: THREE.Mesh; ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; rest: number; tone: THREE.Color;
+  stand: THREE.Mesh; rest: number; tone: THREE.Color;
   turn: Turner; pace: Record<string, number>; hips: number;
   /** Seconds in the air, of the landing that is left; height of a throw; seconds lost; how far it lies on its back (0..1); how far it leans into a push. */
   up: number; land: number; hop: number; down: number; back: number; shove: number; pushed: boolean; thrown: boolean;
@@ -41,7 +41,7 @@ const swung = new THREE.Vector3();
  * Everybody on the bridge: the players' own avatars, moved by the clips of `tools/games/dragon/build_clips.py` (`kit/stage/mover.ts`): a leap that opens
  * into a glide, arms that push while the legs run on, a throw backwards, a long fall on the back. Standing and dancing are the avatars' own clips.
  */
-export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreatorConfig[], mine: number, quality: { detail: number }, ringColor: string | null) {
+export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreatorConfig[], mine: number, quality: { detail: number }) {
   let closed = false;
   // the movements are here before the first avatar is
   const moves = Promise.all([loadClips(CLIPS), loadModel(CLIPS)]).then(([list, bones]) => {
@@ -50,7 +50,6 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
     return { list, from };
   });
   const books = new Map<string, Map<string, THREE.AnimationClip>>();
-  const ringGeo = new THREE.RingGeometry(0.37, 0.46, 44).rotateX(-Math.PI / 2);
   // stands in until the avatar is here: a spirit of glowing coal in the colour of the seat
   const body = new THREE.LatheGeometry([[0.02, 0.06], [0.2, 0.12], [0.28, 0.42], [0.31, 0.82], [0.25, 1.12], [0.12, 1.24], [0.2, 1.34], [0.24, 1.5], [0.19, 1.68], [0.02, 1.8]].map(([x, y]) => new THREE.Vector2(x, y)), 18);
   const spirit = (tone: string) => new THREE.ShaderMaterial({
@@ -61,11 +60,8 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
   const men: Man[] = configs.map((config, i) => {
     const color = SEAT_COLORS[i % 8]!;
     const stand = new THREE.Mesh(body, spirit(color));
-    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: (i === mine ? ringColor : null) ?? color, transparent: true, depthWrite: false, toneMapped: false }));
-    ring.renderOrder = 3;
-    ring.name = `ring${i}`; // i18n-ignore: name for the store's photographs
-    for (const o of [stand, ring]) { o.visible = false; scene.add(o); }
-    return { rig: null, mover: null, thin: null, config, paint: new Map(), stand, ring, rest: 0, tone: new THREE.Color(), turn: new Turner(), pace: {}, hips: 1, up: 0, land: 0, hop: 0, down: 0, back: 0, shove: 0, pushed: false, thrown: false };
+    for (const o of [stand]) { o.visible = false; scene.add(o); }
+    return { rig: null, mover: null, thin: null, config, paint: new Map(), stand, rest: 0, tone: new THREE.Color(), turn: new Turner(), pace: {}, hips: 1, up: 0, land: 0, hop: 0, down: 0, back: 0, shove: 0, pushed: false, thrown: false };
   });
 
   /** One avatar after the other, one's own first. Everybody comes as themselves, on a weak phone with fewer triangles. */
@@ -146,12 +142,10 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
       men.forEach((m, i) => {
         const s = list[i] ?? null;
         const { rig } = m;
-        m.ring.visible = !!s && !s.lost && !s.air && s.clip === undefined;
         m.stand.visible = !!s && !rig;
         if (!s) { m.turn.reset(); m.up = m.down = m.land = 0; m.thrown = false; m.mover?.body(null); }
         if (rig) rig.root.visible = !!s;
         if (!s) return;
-        if (m.ring.visible) { m.ring.position.set(s.x, 0.03, s.z); m.ring.scale.setScalar(i === mine ? 1.2 + Math.sin(time * 4) * 0.04 : 1); m.ring.material.opacity = i === mine ? 1 : 0.72; }
         if (!rig) {
           m.stand.position.set(s.x, s.y + (s.speed > 0.5 && !s.air ? Math.abs(Math.sin(time * 9 + i)) * 0.09 : 0), s.z);
           m.stand.rotation.set(Math.min(0.28, s.speed * 0.05) + (s.lost ? time * 5 : 0), s.r, 0, 'YXZ'); // i18n-ignore: order of the axes

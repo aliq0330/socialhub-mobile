@@ -237,10 +237,10 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
   const shown = useRef(order);
   shown.current = order;
   const onReady = useCallback((s: StageScene) => { scene.current = s as DragonScene; if (shown.current) scene.current.finale(shown.current); stage.current?.wake(); }, []);
-  const shape = [options.shake, options.glass ?? 'ember', options.dragon ?? 'ruby', options.lava ?? 'fire', options.egg ?? 'gold', options.ring ?? 'seat', motion, rows, crew !== null].map(String).join('|');
+  const shape = [options.shake, options.glass ?? 'ember', options.dragon ?? 'ruby', options.lava ?? 'fire', options.egg ?? 'gold', motion, rows, crew !== null].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [shake, glass, dragon, lava, egg, ring] = shape.split('|') as [string, string, string, string, string, string, string];
-    return buildDragon(renderer, quality, { shake: shake === 'true', motion, glass, dragon, lava, egg, ring, crew: crew ?? [], mine: seat, rows },
+    const [shake, glass, dragon, lava, egg] = shape.split('|') as [string, string, string, string, string, string];
+    return buildDragon(renderer, quality, { shake: shake === 'true', motion, glass, dragon, lava, egg, crew: crew ?? [], mine: seat, rows },
       { frame: (dt, input) => live.current.frame(dt, input), input: () => live.current.read(), moment: (m) => live.current.moment(m) });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the crew is fixed once it is known (`shape`)
   }, [shape, motion]);

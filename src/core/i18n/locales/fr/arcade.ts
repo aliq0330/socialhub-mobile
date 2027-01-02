@@ -3025,7 +3025,7 @@ export default {
       camera_near: 'Près',
       camera_wide: 'Large',
       camera_far: 'Très large',
-      marks: 'Montrer les anneaux d’équipe',
+      marks: 'Montrer une flèche sur les amis changés en objets',
     },
     rattle: 'Tromper',
     rattleName: 'Faire vibrer un objet près d’un chercheur',

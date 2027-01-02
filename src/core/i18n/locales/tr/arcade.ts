@@ -3025,7 +3025,7 @@ export default {
       camera_near: 'Yakın',
       camera_wide: 'Geniş',
       camera_far: 'Çok geniş',
-      marks: 'Takım halkalarını göster',
+      marks: 'Eşya olan arkadaşları okla göster',
     },
     rattle: 'Şaşırt',
     rattleName: 'Bir arayanın yakınındaki eşyayı tıkırdat',

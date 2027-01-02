@@ -3025,7 +3025,7 @@ export default {
       camera_near: 'قريب',
       camera_wide: 'واسعة',
       camera_far: 'واسعة جدًا',
-      marks: 'عرض حلقات الفريق',
+      marks: 'أظهر أسهمًا فوق الأصدقاء المتنكرين كأغراض',
     },
     rattle: 'ضلّل',
     rattleName: 'هزّ شيئًا قرب باحث',

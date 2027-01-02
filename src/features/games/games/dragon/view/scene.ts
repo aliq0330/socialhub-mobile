@@ -6,6 +6,7 @@ import type { AvatarCreatorConfig } from '@/features/avatar/public';
 import { zoom as farther } from '../../../kit/arena/zoom';
 import type { Input } from '../../../kit/arena/types';
 import type { PartyScene } from '../../../kit/arena/useParty';
+import { putColor, putMatrix } from '../../../kit/stage/instances';
 import { crewLooks } from '../../../kit/stage/crewLooks';
 import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
@@ -15,7 +16,7 @@ import { together } from '../../../kit/stage/together';
 import { NEST, NOTHING, groundAt, nestEdge, nestMid, tileX, tileZ } from '../engine/course';
 import { REST, TAIL, frontZ, marks, type Drake } from '../engine/drakes';
 import { FLAG, TIME, type Happened, type View } from '../engine/sim';
-import { DRAGONS, EGGS, GLASSES, LAVAS, RINGS, SECOND, SECOND_ELSE, pick } from '../skins';
+import { DRAGONS, EGGS, GLASSES, LAVAS, SECOND, SECOND_ELSE, pick } from '../skins';
 
 import { createEgg } from './egg';
 import { createDragon, type Dragon } from './dragon';
@@ -31,7 +32,7 @@ const HIDE = packed('dragon', 'dragon.jpg');
 const DYE = packed('dragon', 'dragon_dye.jpg');
 
 export interface DragonStyle {
-  shake: boolean; motion: boolean; glass: string; dragon: string; lava: string; egg: string; ring: string;
+  shake: boolean; motion: boolean; glass: string; dragon: string; lava: string; egg: string;
   crew: readonly AvatarCreatorConfig[]; mine: number; rows: number;
 }
 /** Told to the words around the picture in every picture: what happened, and where the heads are (x, y in shares of the picture, 1 = to be seen). */
@@ -67,7 +68,7 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
 
   const bridge = createBridge(rows, pick(GLASSES, style.glass), volcano.heat, quality, style.motion);
   scene.add(bridge.group);
-  const people = createPeople(scene, crewLooks(style.crew, quality.detail), style.mine, quality, pick(RINGS, style.ring));
+  const people = createPeople(scene, crewLooks(style.crew, quality.detail), style.mine, quality);
   const shadows = createShadows(TAGS + 2, 0.6);
   shadows.mesh.renderOrder = 2;
   scene.add(shadows.mesh);
@@ -103,15 +104,14 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
   sparks.frustumCulled = false;
   sparks.renderOrder = 7;
   const c = new THREE.Color();
-  for (let i = 0; i < MANY; i += 1) sparks.setColorAt(i, c.set('#FFFFFF'));
+  for (let i = 0; i < MANY; i += 1) putColor(sparks, i, c.set('#FFFFFF'));
   scene.add(sparks);
   const spark = Array.from({ length: MANY }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, span: 1, size: 0.1 }));
   let next = 0;
   let flying = 0;
   const burst = (n: number, x: number, y: number, z: number, power: number, size: number, tone: string) => {
     if (!style.motion) return;
-    for (let i = 0; i < n; i += 1) { const a = Math.random() * 6.283; const h = Math.random(); Object.assign(spark[next]!, { x, y, z, vx: Math.cos(a) * h * power, vz: Math.sin(a) * h * power, vy: power * (0.35 + Math.random() * 0.8), life: 0.75, span: 0.75, size }); sparks.setColorAt(next, c.set(tone)); next = (next + 1) % MANY; }
-    sparks.instanceColor!.needsUpdate = true;
+    for (let i = 0; i < n; i += 1) { const a = Math.random() * 6.283; const h = Math.random(); Object.assign(spark[next]!, { x, y, z, vx: Math.cos(a) * h * power, vz: Math.sin(a) * h * power, vy: power * (0.35 + Math.random() * 0.8), life: 0.75, span: 0.75, size }); putColor(sparks, next, c.set(tone)); next = (next + 1) % MANY; }
     flying = 1;
   };
   const paper = createConfetti(['#FFD23F', '#FF7A2C', '#FF4D6A', '#FFF1D6', '#4CF0C8'], quality.detail < 1 ? 80 : 140);
@@ -319,11 +319,10 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
       if (flying > 0) {
         let left = 0;
         spark.forEach((q, i) => {
-          if (q.life <= 0) { sparks.setMatrixAt(i, none); return; }
+          if (q.life <= 0) { putMatrix(sparks, i, none); return; }
           left += 1; q.life -= dt; q.vy -= 6 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
-          o.position.set(q.x, q.y, q.z); o.quaternion.copy(camera.quaternion); o.scale.setScalar(Math.max(0, q.life / q.span) * q.size * 1.6); o.updateMatrix(); sparks.setMatrixAt(i, o.matrix);
+          o.position.set(q.x, q.y, q.z); o.quaternion.copy(camera.quaternion); o.scale.setScalar(Math.max(0, q.life / q.span) * q.size * 1.6); o.updateMatrix(); putMatrix(sparks, i, o.matrix);
         });
-        sparks.instanceMatrix.needsUpdate = true;
         flying = left;
       }
       sparks.visible = flying > 0;

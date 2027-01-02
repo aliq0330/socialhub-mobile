@@ -17,21 +17,18 @@ export interface Shown {
   light: THREE.Color;
   /** 0..1: how much of the light of the place reaches the figure (at the edge of the sight). */
   seen: number;
-  /** A ring under the feet; brighter for one's own. */
-  ring?: 'mine' | 'other';
 }
 interface Man {
   rig: CreatorAvatarRig | null; thin: Figure | null; config: AvatarCreatorConfig;
-  /** Materials of the figure with their own colours (skin, lips): the light of the place is laid over them. */ paint: Map<THREE.MeshStandardMaterial, THREE.Color>; ghost: THREE.Group; ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; ice: THREE.Mesh; clip: string; still: boolean; tone: THREE.Color; age: number; turn: Turner;
+  /** Materials of the figure with their own colours (skin, lips): the light of the place is laid over them. */ paint: Map<THREE.MeshStandardMaterial, THREE.Color>; ghost: THREE.Group; ice: THREE.Mesh; clip: string; still: boolean; tone: THREE.Color; age: number; turn: Turner;
 }
 
-export interface CrewStyle { ice: string; ring: string | null }
+export interface CrewStyle { ice: string }
 
 /** Everybody on board: the players' own avatars; who has left is a hologram, who was caught stands in ice. */
 export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorConfig[], mine: number, quality: { detail: number }, style: CrewStyle) {
   let closed = false;
   const spot = spotTexture(64, 1.5);
-  const ringGeo = new THREE.RingGeometry(0.36, 0.45, 44).rotateX(-Math.PI / 2);
   // a hologram: a head over a body that ends in light
   const body = new THREE.LatheGeometry([[0.02, 0.12], [0.16, 0.3], [0.25, 0.62], [0.3, 1.0], [0.27, 1.24], [0.12, 1.36], [0.09, 1.42]].map(([x, y]) => new THREE.Vector2(x, y)), 18);
   const head = new THREE.SphereGeometry(0.17, 18, 14).translate(0, 1.6, 0);
@@ -61,13 +58,11 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
     const mat = holo(color);
     const ghost = new THREE.Group();
     for (const g of [body, head]) { const m = new THREE.Mesh(g, mat); m.renderOrder = 7; ghost.add(m); }
-    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: (i === mine ? style.ring : null) ?? color, transparent: true, depthWrite: false, toneMapped: false }));
-    ring.renderOrder = 2; ring.position.y = 0.025;
     const ice = new THREE.Mesh(crystal, iceMat);
     ice.renderOrder = 6;
-    ring.name = `ring${i}`; ice.name = `ice${i}`; // i18n-ignore: names for the store's photographs
-    for (const o of [ghost, ring, ice]) { o.visible = false; scene.add(o); }
-    return { rig: null, thin: null, config, paint: new Map(), ghost, ring, ice, clip: '', still: false, tone: new THREE.Color(1, 1, 1), age: 0, turn: new Turner() };
+    ice.name = `ice${i}`; // i18n-ignore: names for the store's photographs
+    for (const o of [ghost, ice]) { o.visible = false; scene.add(o); }
+    return { rig: null, thin: null, config, paint: new Map(), ghost, ice, clip: '', still: false, tone: new THREE.Color(1, 1, 1), age: 0, turn: new Turner() };
   });
 
   /** One avatar after the other, one's own first; on a weak phone only some, the others stay holograms. */
@@ -112,15 +107,12 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
         (m.ghost.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>).material.uniforms.t!.value = time;
         const g = ghosts[i] ?? (rig ? null : s);
         m.ghost.visible = !!g;
-        const ring = g?.ring ? g : s?.ring ? s : null;
-        m.ring.visible = !!ring;
         m.ice.visible = frost[i]!.visible = s?.as === 'ice';
         if (rig) rig.root.visible = !!s;
         if (!s && !g) { m.age = 0; m.turn.reset(); return; }
         m.age += dt;
         // somebody who steps out of the dark does not jump into the picture
         const k = Math.min(1, m.age * 5) * (s ?? g)!.seen;
-        if (ring) { m.ring.position.set(ring.x, (ring.y ?? 0) + 0.025, ring.z); m.ring.scale.setScalar(ring.ring === 'mine' ? 1.18 : 1); m.ring.material.opacity = (ring.ring === 'mine' ? 1 : 0.75) * k; }
         if (g) {
           m.ghost.position.set(g.x, (g.y ?? 0) + 0.12 + Math.sin(time * 2.2 + i) * 0.05, g.z);
           m.ghost.rotation.set(Math.min(0.3, g.speed * 0.06), g.r, 0, 'YXZ');

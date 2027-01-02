@@ -3025,7 +3025,7 @@ export default {
       camera_near: 'Gần',
       camera_wide: 'Rộng',
       camera_far: 'Rất rộng',
-      marks: 'Hiện vòng màu đội',
+      marks: 'Hiện mũi tên trên bạn đang hóa thành đồ vật',
     },
     rattle: 'Đánh lừa',
     rattleName: 'Làm rung đồ vật gần người tìm',

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { putMatrix } from '../../../kit/stage/instances';
 import { CASTS } from '../../../kit/stage/castShadow';
 import { floorAt } from '../engine/town';
 import { LAP, TRUCK, placeOf, stands, type Truck } from '../engine/truck';
@@ -65,7 +66,7 @@ export function createTruck(night: boolean, fine: Fine | null = null) {
   if (fine) for (const m of [car, wheels, gold]) m.layers.enable(CASTS);
 
   const o = new THREE.Object3D();
-  for (let i = 0; i < PILE; i += 1) { const row = Math.floor(i / 9); const n = i % 9; o.position.set(-0.45 + (n % 3) * 0.45, 0.9 + row * 0.13, -0.3 - Math.floor(n / 3) * 0.55); o.rotation.set(0, Math.sin(i * 5) * 0.35, 0); o.scale.setScalar(1.75); o.updateMatrix(); gold.setMatrixAt(i, o.matrix); }
+  for (let i = 0; i < PILE; i += 1) { const row = Math.floor(i / 9); const n = i % 9; o.position.set(-0.45 + (n % 3) * 0.45, 0.9 + row * 0.13, -0.3 - Math.floor(n / 3) * 0.55); o.rotation.set(0, Math.sin(i * 5) * 0.35, 0); o.scale.setScalar(1.75); o.updateMatrix(); putMatrix(gold, i, o.matrix); }
   let at = -1;
   let turn = 0;
   let shake = 0;
@@ -90,8 +91,7 @@ export function createTruck(night: boolean, fine: Fine | null = null) {
       const hum = motion ? Math.sin(time * 34) * 0.012 * shake : 0;
       car.position.y = lamps.position.y = gold.position.y = hum; car.rotation.z = lamps.rotation.z = gold.rotation.z = motion ? Math.sin(time * 27) * 0.008 * shake : 0;
       if (fine) sky.copy(light); else paint.color.copy(light);
-      for (let i = 0; i < 4; i += 1) { o.position.set(i % 2 ? 0.72 : -0.72, 0.37, i < 2 ? 1.4 : -1.3); o.rotation.set(turn, 0, 0); o.scale.setScalar(1); o.updateMatrix(); wheels.setMatrixAt(i, o.matrix); }
-      wheels.instanceMatrix.needsUpdate = true;
+      for (let i = 0; i < 4; i += 1) { o.position.set(i % 2 ? 0.72 : -0.72, 0.37, i < 2 ? 1.4 : -1.3); o.rotation.set(turn, 0, 0); o.scale.setScalar(1); o.updateMatrix(); putMatrix(wheels, i, o.matrix); }
       gold.count = Math.min(PILE, loot);
     },
   };
