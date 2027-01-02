@@ -339,9 +339,11 @@ export interface PerfArea extends Omit<PerfChip, 'chip' | 'level'> {
   /** The longest picture (ms) in nine of ten samples, and how long the view took to open (ms). */
   longestMs: number;
   loadMs: number;
+  /** When the last sample was taken. */
+  lastAt: string | null;
   chips: PerfChip[];
 }
-export interface PerfSummary { days: number; samples: number; installs: number; areas: PerfArea[] }
+export interface PerfSummary { samples: number; installs: number; areas: PerfArea[] }
 
 /** What the free plan holds and how much of it is used (sums only). */
 export type GameSwitchState = 'on' | 'staff' | 'off';

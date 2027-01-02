@@ -108,6 +108,8 @@ export { SAVING, lowPowerNow, useLowPower } from './lowPower';
 export { memoryWarnings, memoryWasShort, onShortMemory } from './shortMemory';
 export { useMemoryRelief } from './useMemoryRelief';
 export { watchView, type ViewWatch } from './watch';
+export { readRecords } from './records';
+export { PARTS, asRules, mostOf, takeRules, type Part, type Parts, type ViewRecord } from './spent';
 export { liveView, type LiveView } from './liveViews';
 export { SceneView, holdScenes } from './SceneView';
 export { onPictureAsked, pictureAsked } from './asked';

@@ -1,5 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { flushAnalytics } from '@/core/analytics';
+import { readRecords } from '@/core/gl';
 import { newId } from '@/shared/utils/id';
 
 import type { MatchNumbers, ReportQueueFilter, ReportStatus, RestrictInput, SecurityStatus, StaffRole, UserStatus } from '../types';
@@ -106,9 +108,15 @@ export function useAdminCommunity(communityId: string) {
   return useQuery({ queryKey: key, queryFn: () => need().communityDetail(communityId), enabled: live && !!communityId, staleTime: STALE });
 }
 
-export function usePerfSummary(days: number) {
-  const { key, live } = useAdminKey('perf', days);
-  return useQuery({ queryKey: key, queryFn: () => need().perf(days), enabled: live, staleTime: STALE });
+export function usePerfSummary(hours: number) {
+  const { key, live } = useAdminKey('perf', hours);
+  // what this phone has just measured goes first, so that the match before is already counted
+  return useQuery({ queryKey: key, queryFn: async () => { await flushAnalytics(); return need().perf(hours); }, enabled: live, staleTime: STALE });
+}
+
+/** The last 3D views of this phone, kept on it. */
+export function usePhoneRecords() {
+  return useQuery({ queryKey: ['phone', 'gl-records'], queryFn: readRecords, staleTime: 0, gcTime: 0 });
 }
 
 export function usePlanUsage() {

@@ -62,7 +62,7 @@ export interface ModerationService {
   closeCommunity(communityId: string, reason: string): Promise<ServiceResult<void>>;
   economy(): Promise<EconomyOverview>;
   /** How smoothly the 3D games ran on which phones, over the last days. */
-  perf(days: number): Promise<PerfSummary>;
+  perf(hours: number): Promise<PerfSummary>;
   usage(): Promise<PlanUsage>;
   match(days: number): Promise<MatchGame[]>;
   /** `null`: back to the numbers the game began with. */
@@ -197,7 +197,7 @@ export class SupabaseModerationService implements ModerationService {
   switches = () => this.read('admin_features', undefined, mapSwitches);
   setFeature = (id: string, on: boolean, note: string) => this.act('admin_set_feature', { feature: id, enabled: on, note: note.trim() || null }, mapSwitches);
   setGame = (id: string, state: GameSwitchState, note: string) => this.act('admin_set_game', { game: id, state, note: note.trim() || null }, mapSwitches);
-  perf = (days: number) => this.read('admin_perf_summary', { days }, mapPerf);
+  perf = (hours: number) => this.read('admin_perf_since', { hours }, mapPerf);
   rewardConfigs = () => this.read('admin_list_reward_configs', undefined, mapRewardConfigs);
   walletTxs = (userId: string | null, limit: number, before: number | null) =>
     this.read('admin_list_wallet_transactions', { uid: userId, type_filter: null, lim: limit, before_id: before }, mapWalletTxs);

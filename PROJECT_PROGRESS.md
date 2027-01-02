@@ -3112,7 +3112,21 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Durum:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. `npm test` 4218 geçti, 0 kaldı. Yetenekler en güçlü bilgisayarla karşılıklı ölçüldü: her biri maçların %40 ile %59'unu kazanıyor. Hiçbir sahada sol ya da sağ taraf üstün değil (test).
 - **Yapılmadı:** golde yavaş tekrar, çimde iz, yetenek kartlarında hareketli gösterim, yeni forma deseni ve gol sevinci ürünleri. **Telefonda denenmedi.**
 
+## 10kb. Motor denemesinin sonucu; 3D performansı sayfasında zaman filtresi ve "Bu telefon" (2027-01-02, dal `claude/hopeful-einstein-p71grg`, sahibin sözü: "her mac eklenmiyor olabilir zaman filtresi de ekle merge et")
+- **Motor denemesi (10jx) telefonda ölçüldü:** sahibin iPhone'unda üç yol da 8, 16 ve 32 kişiyle 60 FPS. Takılmanın nedeni motor ya da çizim değil; Godot'a geçmenin kazancı yok. Tablo: `docs/ENGINE-TRIAL.md`.
+- **Sahibin listesi (7 gün, 5 telefon, 312 ölçüm):** Hangisi Sahte? 15,9 kare/sn (yavaş %100), Hırsız Polis 34,8 (%57), Yakan Top 36 (%50), Balon Savaşı 41,4 (%48), 3D mekânlar 26,6 (%44), Dev Top 47,5 (%43), Dünya haritası 40,8 (%50).
+- **Yeni:** zaman filtresi (1 saat, 24 saat, 7, 30, 90 gün), her oyunun son ölçüm zamanı, sayfa açılırken bekleyen kayıtların hemen gönderilmesi. "Bu telefon": 5 saniye ve üstü son 40 3D görüntü, gönderilmese de; yavaş karelerde sürenin nereye gittiği (kurallar, sahne, çizim, ekran kartı, geri kalan).
+- **Veritabanı:** `20270406000000_perf_since.sql` (yeni işlev `admin_perf_since`; eskisi duruyor), geri alma ve `local_perf_since.mjs` (11/11).
+- **Durum:** `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` (`tools/live/perf.mjs` 6/6). **Parça ölçümü telefonda denenmedi.**
+- **Açık iş:** sahibin telefonundaki "Bu telefon" sayılarına göre en çok süre yiyen parçanın hafifletilmesi; önce Hangisi Sahte?.
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (iki yüz ikinci kayıt)
+- **Görev:** 3D performansı: zaman filtresi, "Bu telefon", sürenin parçaları (bölüm 10kb).
+- **Önemli dosyalar:** `src/core/gl/{spent,records,watch}.ts`, `src/features/moderation/screens/admin/AdminPerfScreen.tsx`, `supabase/migrations/20270406000000_perf_since.sql`
+- **Son durum:** sahibi birleştirmeyi görevle birlikte onayladı; parça ölçümü telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (iki yüz birinci kayıt)
 - **Görev:** Kafa Topu: avatar yüzlü oyuncular, dokuz yetenek, dört saha (bölüm 10ka).
 - **Önemli dosyalar:** `src/features/games/games/headball/`, `tools/games/headball/pitches.py`, `docs/HEADBALL.md`

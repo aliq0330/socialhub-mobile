@@ -4,7 +4,7 @@ import { PixelRatio, Platform, StyleSheet, View, type LayoutChangeEvent } from '
 import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 import * as THREE from 'three';
 
-import { SceneView, SAVING, assertWebGL2, classBelow, knownPhoneClass, lowPowerNow, memoryWasShort, onPictureAsked, phoneClass, phoneWasSlow, pictureAsked, useLowPower, watchView, withWebGL2Context, type PhoneClass, type ViewWatch } from '@/core/gl';
+import { SceneView, SAVING, assertWebGL2, classBelow, knownPhoneClass, lowPowerNow, memoryWasShort, onPictureAsked, phoneClass, phoneWasSlow, pictureAsked, useLowPower, takeRules, watchView, withWebGL2Context, type Parts, type PhoneClass, type ViewWatch } from '@/core/gl';
 import { halveLarge } from '@/core/gl/halve';
 import { useT } from '@/core/i18n';
 import { useGameLook, useTheme } from '@/core/theme';
@@ -119,6 +119,8 @@ const Stage = memo(function Stage({ build, options, onReady, onFail, ref, label,
   const last = useRef(0);
   const meter = useRef({ since: 0, frames: 0 });
   const calm = useRef(false);
+  /** What the picture before was spent on: the time between two pictures is the earlier one's. */
+  const before = useRef<Omit<Parts, 'rest'>>({ rules: 0, scene: 0, draw: 0, chip: 0 });
   const live = useRef({ options, size, onReady, scale, lively, fit, area, saving, part });
   live.current = { options, size, onReady, scale, lively, fit, area, saving, part };
   const buffer = useRef('');
@@ -149,6 +151,8 @@ const Stage = memo(function Stage({ build, options, onReady, onFail, ref, label,
     let more = false;
     let waited = 0;
     const from = performance.now();
+    const spent = before.current;
+    takeRules();
     try {
       const { gl, renderer, stage, finish } = h;
       const s = live.current.size;
@@ -168,10 +172,13 @@ const Stage = memo(function Stage({ build, options, onReady, onFail, ref, label,
       if (stage.camera.zoom !== near) { stage.camera.zoom = near; stage.camera.updateProjectionMatrix(); more = true; }
       more = (stage.orbit?.step(dt) ?? false) || more;
       more = stage.update(dt) || more;
+      const moved = performance.now();
+      const rules = takeRules();
       waited = h.queue.wait();
       if (finish) finish.draw(stage.scene, stage.camera);
       else renderer.render(stage.scene, stage.camera);
       gl.endFrameEXP();
+      before.current = { rules, scene: moved - from - rules, draw: performance.now() - moved - waited, chip: waited };
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       return;
@@ -193,7 +200,7 @@ const Stage = memo(function Stage({ build, options, onReady, onFail, ref, label,
       frame.current = requestAnimationFrame(loop);
       return;
     }
-    h.watch.frame(ms);
+    h.watch.frame(ms, calm.current || live.current.saving || live.current.options.fps === '30' ? 30 : 60, spent);
     const m = meter.current;
     m.frames += 1;
     if (m.since === 0) m.since = now;

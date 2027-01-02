@@ -58,7 +58,11 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
   phone's class; a memory warning empties the caches of pictures and starts Auto with smaller ones for 14 days. What the player chose by hand stays.
 - **The class a game found** is never more than one under what the chip promises (`foundClass`, 2027-01-02): an iPhone 14 Pro had become "weak" for two weeks.
 - **Numbers from real phones** (`core/gl/watch.ts`): every 3D view sends `perf_sample` (pictures a second, longest picture, stops a minute, loading time, chip, level) when the person shares usage
-  data; staff see it in Yönetim paneli → Performans (`admin_perf_summary`).
+  data; staff see it in Yönetim paneli → 3D performansı, by the last hour, day, 7, 30 or 90 days (`admin_perf_since`; `admin_perf_summary` serves older apps). A sample needs 20 seconds of drawing.
+- **What a slow picture was spent on** (`core/gl/{spent,records}.ts`; the same page, "Bu telefon"): the phone keeps its last 40 looks at a 3D view of five seconds or more, sent or not, a running one every 30 seconds.
+  Games on `Stage3D` also keep the parts of their slow pictures (half as long again as wanted) and of the longest one: `rules` (the game's sums, computer players, what the server sent: `asRules` in `useParty` / `useArena`; in
+  other games this is a part of `scene`), `scene` (`stage.update`), `draw` (the drawing calls), `chip` (waiting for the graphics chip, every second picture), `rest` (everything outside the picture: React, sounds, the phone, and idle time up to the next refresh of the screen).
+  Nothing of this leaves the phone. Tried by `tools/live/perf.mjs`; in a browser `chip` is always 0 and lies in `rest`.
 - **`sendOnlyTheChange(gl)`** (`core/gl/webgl2.ts`): hands expo-gl only the changed part of an array.
 - **Racing** `engine/quality.ts` (Very low added, pixel limit per level, Auto by class).
 
