@@ -17,4 +17,10 @@ export const PLACES: Readonly<Record<string, Readonly<Record<string, ImageSource
     pirate: require('../../../assets/games/places/balloons_pirate.webp'),
     space: require('../../../assets/games/places/balloons_space.webp'),
   },
+  headball: {
+    street: require('../../../assets/games/places/headball_street.webp'),
+    roof: require('../../../assets/games/places/headball_roof.webp'),
+    winter: require('../../../assets/games/places/headball_winter.webp'),
+    stadium: require('../../../assets/games/places/headball_stadium.webp'),
+  },
 };

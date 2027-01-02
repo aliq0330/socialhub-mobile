@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { BAR, BTN, MOUTH, headballSim, type HeadState } from '../engine/sim.ts';
+import { MOST_INPUT } from '../engine/skills.ts';
 import { dropped, fromSaved, groundOf, mirrored, rectsOf, standard, toSaved } from '../../../kit/arena/keys.ts';
 import { headballKeys, PAD_KEYS, steerAt } from '../keys.ts';
 import { EYES, FLESH, HAIR, SHIRT, SKIN } from '../skins.ts';
@@ -51,7 +52,8 @@ describe('head football: two kinds of shot', () => {
   });
   it('the server takes the new button and nothing above it', () => {
     assert.deepEqual(headballSim.clean([BTN.low | BTN.right]), [34]);
-    assert.equal(headballSim.clean([64]), null);
+    assert.deepEqual(headballSim.clean([BTN.second]), [64]);
+    assert.equal(headballSim.clean([MOST_INPUT]), null);
     assert.equal(headballSim.clean([-1]), null);
   });
   it('the computer uses both shots', () => {

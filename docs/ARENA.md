@@ -35,6 +35,7 @@ server process (`server/arena/src/arena.ts`; WebSocket `/arena`). Lobby, invitat
 - **`partyReferee`** (`referee.ts`) books the result; who left early gets no points.
 
 ## Kafa Topu: strip, two shots and players (2026-12-23)
+Skills, pitches, own avatars and the store since 2027-01-02: **`docs/HEADBALL.md`**.
 - **On its side.** The match turns the phone itself (`useTurned`, setting `hold`, default `wide`); it says when the turn has settled and only then the 3D view is built.
   The settings open as a view over the match (`kit/OverSheet.tsx`), never as a window of their own. The fitting room (`fitting`) leaves the phone as it is.
 - **Two shots.** `BTN.low` (32) is hard and along the grass, `BTN.kick` (8) goes over the rival; `Man.flat` tells which one is under way. The computer uses both.

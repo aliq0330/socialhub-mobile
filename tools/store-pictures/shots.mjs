@@ -54,6 +54,7 @@ export const SHOTS = {
   hockey_mallet: { pos: [0.24, 1.06, 1.2], at: [0, 0.83, 0.66], fov: 26 },
   headball_head: { pos: [-1.9, 1.35, 4.2], at: [-2.5, 1.0, 0.2], fov: 26 },
   headball_shirt: { pos: [-1.35, 0.2, 1.75], at: [-2.42, 0.38, 0.2], fov: 27, wait: 8 },
+  headball_goal: { pos: [-1.2, 2.0, 6.2], at: [-4.5, 1.05, 0], fov: 32 },
   headball_stadium: { pos: [-3.5, 2.8, 11], at: [0, 2.2, -3], fov: 44 },
   hoops_court: { pos: [2.6, 2.1, 7.4], at: [0, 1.9, 0], fov: 46 },
   hoops_ball: { near: 'my-ball', pos: [0.32, 0.18, 0.62], at: [0, 0, 0], fov: 38 },

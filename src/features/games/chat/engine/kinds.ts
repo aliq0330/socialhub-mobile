@@ -30,7 +30,7 @@ export const CHAT_GAMES: readonly ChatGameDef[] = [
   { id: 'checkers', kind: 'turn', maxSeats: 2, settings: { rules: 'turkish', seconds: 90 } },
   { id: 'mangala', kind: 'turn', maxSeats: 2, settings: { sets: 1, seconds: 90 } },
   { id: 'hockey', kind: 'live', maxSeats: 2, settings: { goals: 5, length: 90, speed: 'normal', extras: 'on' } },
-  { id: 'headball', kind: 'live', maxSeats: 2, settings: { length: 60, goals: 5, extras: 'on' } },
+  { id: 'headball', kind: 'live', maxSeats: 2, settings: { map: 'surprise', length: 60, goals: 5, extras: 'on' } },
 ];
 
 /** What to say when this game is started: the app's language, and the topic somebody chose. */

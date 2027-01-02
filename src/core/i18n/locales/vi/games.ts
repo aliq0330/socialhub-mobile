@@ -348,11 +348,12 @@ export default {
     headball: {
       name: 'Bóng Đầu',
       tagline: 'Đầu to, một quả bóng',
-      description: 'Bóng đá một đấu một trước khán đài đầy ắp. Chạy, nhảy, đánh đầu, sút, và đốt cháy bóng khi thanh sức mạnh đầy.',
+      description: 'Bóng đá một đấu một với chính avatar của bạn và cái đầu thật to. Chạy, nhảy, đánh đầu, sút, và lật ngược trận đấu bằng hai kỹ năng.',
       rule1: 'Chạy bằng mũi tên, nhảy và sút. Thấp là cú sút mạnh sát cỏ, Cao đưa bóng qua đầu đối thủ.',
       rule2: 'Hết giờ ai nhiều bàn hơn thắng. Hòa thì có bàn thắng vàng.',
-      rule3: 'Mỗi lần chạm bóng làm đầy thanh sức mạnh. Khi đầy, bấm Siêu cú sút rồi Thấp hoặc Cao: bóng lửa húc ngã đối thủ.',
+      rule3: 'Trước trận hãy chọn hai trong chín kỹ năng; tất cả đều mở cho mọi người. Mỗi lần chạm bóng làm đầy thanh sức mạnh. Cú siêu sút cần thanh đầy, các kỹ năng khác cần ít hơn.',
       rule4: 'Bong bóng trên không đóng băng đối thủ, làm đầu bạn to ra, tăng tốc hoặc nâng cao khung thành đối thủ.',
+      rule5: 'Có bốn sân. Ở khu phố lưới rào làm bóng chậm lại, trên sân thượng có gió, trên tuyết chân bị trượt. Sân vận động không có luật riêng.',
     },
     unknown: {
       name: 'Trò chơi',

@@ -410,10 +410,12 @@ Fiyat: yaygın 100, nadir 240, destansı 520, efsanevi 1200 jeton. Harf: Y, N, D
 - **Tokmaklar:** Kubbe Tokmak (N) · Yıldız Tokmak (D)
 - **Zafer şovları:** Kar Fırtınası · Kıvılcım Çemberi · Süpernova
 
-### Kafa Topu (13 görünüm)
+### Kafa Topu (21 görünüm)
 - **Başlıklar:** Parti Şapkası (Y) · Tavşan Kulakları (N) · Viking Miğferi (D) · Robot Kaskı (D) · Kral Tacı (E)
 - **Formalar:** Turuncu Forma (Y) · Pembe Forma (Y) · Turkuaz Forma (Y) · Gece Forması (N) · Altın Forma (D)
 - **Stadyumlar:** Plaj Sahası (N) · Neon Stadyum (D) · Volkan Stadı (E)
+- **Kaleler:** Deniz Kalesi (Y) · Şeker Kale (N) · Neon Kale (D) · Altın Kale (E)
+- **Top izleri:** Böğürtlen İz (Y) · Buz İzi (N) · Gökkuşağı İz (D) · Kuyruklu Yıldız (E)
 - **Zafer şovları:** Top Yağmuru · Tribün Meşaleleri · Kupa Töreni
 
 ### Bil Bakalım (15 görünüm)

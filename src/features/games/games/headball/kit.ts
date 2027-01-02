@@ -1,4 +1,5 @@
 import type { KitSpec } from '../../kit/useMatchKit';
+import { SKILLS } from './engine/skills';
 import { headballKeys } from './keys';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -10,7 +11,9 @@ export const headballKit: KitSpec<HeadballSound> = {
   keys: headballKeys,
   without: ['speed', 'confirm', 'zoom'],
   options: [
-    { key: 'head', kind: 'choice', options: ['short', 'mohawk', 'curly', 'beard', 'cap', 'ponytail'], default: 'short' },
+    { key: 'skillA', kind: 'choice', options: [...SKILLS], default: 'super', quiet: true },
+    { key: 'skillB', kind: 'choice', options: [...SKILLS], default: 'echo', quiet: true },
+    { key: 'head', kind: 'choice', options: ['me', 'short', 'mohawk', 'curly', 'beard', 'cap', 'ponytail'], default: 'me' },
     { key: 'skin', kind: 'choice', options: ['light', 'tan', 'brown', 'dark'], default: 'tan' },
     { key: 'shirt', kind: 'choice', options: ['red', 'yellow', 'green', 'purple', 'stripes'], default: 'red' },
     { key: 'stadium', kind: 'choice', options: ['night', 'day', 'sunset', 'snow'], default: 'night' },

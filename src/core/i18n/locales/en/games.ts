@@ -348,11 +348,12 @@ export default {
     headball: {
       name: 'Head Football',
       tagline: 'Big heads, one ball',
-      description: 'One-on-one football in front of full stands. Run, jump, head it, kick it, and set the ball on fire when your power bar is full.',
+      description: 'One-on-one football with your own avatar and a very big head. Run, jump, head it, kick it, and turn the match with your two skills.',
       rule1: 'Run with the arrows, jump and kick. Low is a hard shot along the grass, High lifts the ball over the rival.',
       rule2: 'The one with more goals when time is up wins. A draw goes to a golden goal.',
-      rule3: 'Every touch fills your power bar. When it is full, press Super shot, then Low or High: the burning ball knocks the rival over.',
+      rule3: 'Before the match choose two of nine skills; all are open to everybody. Every touch of the ball fills your power bar. The super shot needs a full bar, the others less.',
       rule4: 'The bubbles in the air freeze the rival, grow your head, speed you up or raise the rival goal.',
+      rule5: 'There are four pitches. In the neighbourhood the wire slows the ball, on the roof the wind blows, in the snow feet slide. The stadium has no extra rule.',
     },
     unknown: {
       name: 'Game',

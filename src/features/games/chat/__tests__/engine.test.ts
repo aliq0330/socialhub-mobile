@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { handle } from '../../../../../supabase/functions/game-referee/handler.ts';
@@ -50,12 +50,17 @@ function round(id: string, seed: string, level: 'easy' | 'hard' = 'hard') {
   return { first, last: last!, tape: { gameId: id, seed, settings: def.settings, moves } satisfies Tape };
 }
 
+/** What later migrations added to the settings of a game in a chat (a new setting of the game itself). */
+const MIGRATIONS = new URL('../../../../../supabase/migrations/', import.meta.url);
+const ADDED = readdirSync(MIGRATIONS).filter((f) => f > '20270312').sort().flatMap((f) => [...readFileSync(new URL(f, MIGRATIONS), 'utf8').matchAll(/update public\.chat_game_kinds set settings = settings \|\| '(\{.*?\})'::jsonb where game_id = '(\w+)'/g)]);
+const later = (id: string): object => Object.assign({}, ...ADDED.filter((m) => m[2] === id).map((m) => JSON.parse(m[1]!) as object)) as object;
+
 describe('games of a chat', () => {
   it('the server has the same list', () => {
     const rows = [...SQL.slice(SQL.indexOf('insert into public.chat_game_kinds')).matchAll(/^ {2}\('(\w+)', '(\w+)', (\d), '(\{.*?\})', '(\{.*?\})', (true|false), (true|false), (\d+)\)/gm)];
     const picks = (m: RegExpMatchArray) => JSON.parse(m[5]!) as Record<string, unknown[]>;
     assert.deepEqual(
-      rows.map((m) => ({ id: m[1], kind: m[2], maxSeats: Number(m[3]), settings: JSON.parse(m[4]!) as unknown, picks: Object.keys(picks(m)), secret: m[6] === 'false' })),
+      rows.map((m) => ({ id: m[1], kind: m[2], maxSeats: Number(m[3]), settings: { ...(JSON.parse(m[4]!) as object), ...later(m[1]!) } as unknown, picks: Object.keys(picks(m)), secret: m[6] === 'false' })),
       CHAT_GAMES.map((g) => ({ id: g.id, kind: g.kind, maxSeats: g.maxSeats, settings: g.settings, picks: g.picks ?? [], secret: g.secret ?? false })),
     );
     assert.deepEqual(rows.map((m) => Number(m[8])), CHAT_GAMES.map((_, i) => i + 1));

@@ -129,7 +129,7 @@ write('homes-pictures', 'homes', files('homes', 'thumbs'));
 const store = spread('store', 'art', fs.readdirSync(path.join(ASSETS, 'art/store')).filter((f) => f.endsWith('.webp')).sort().map((f) => `store/${f}`), 6);
 write('headball', 'games/headball', ['body.glb', ...files('games/headball', 'heads')]);
 // games whose scene always needs its files: one pack each
-const games = ['balloons', 'balloonscandy', 'balloonspirate', 'balloonsspace', 'cards', 'chess', 'copsrobbers', 'dodgeball', 'dragon', 'dragonclock', 'dragonkraken', 'dragontemple', 'giantball', 'hideseek', 'korebe', 'rooms', 'starship', 'textures'];
+const games = ['balloons', 'balloonscandy', 'balloonspirate', 'balloonsspace', 'cards', 'chess', 'copsrobbers', 'dodgeball', 'dragon', 'dragonclock', 'dragonkraken', 'dragontemple', 'giantball', 'headballroof', 'headballsnow', 'headballstreet', 'hideseek', 'korebe', 'rooms', 'starship', 'textures'];
 for (const g of games) write(`game-${g}`, `games/${g}`, files(`games/${g}`, '.').map((f) => f.slice(2)));
 // games with only a file or two share a pack; there a name begins with its folder
 write('game-small', 'games', ['crowd', 'estate', 'golf', 'hockey', 'ornaments', 'pool'].flatMap((d) => files('games', d)));

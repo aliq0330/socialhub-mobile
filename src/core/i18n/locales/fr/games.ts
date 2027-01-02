@@ -348,11 +348,12 @@ export default {
     headball: {
       name: 'Foot de Tête',
       tagline: 'Grosses têtes, un ballon',
-      description: 'Du foot en un contre un devant des tribunes pleines. Cours, saute, joue de la tête, tire, et enflamme le ballon quand ta barre est pleine.',
+      description: 'Du foot en un contre un avec ton propre avatar et une très grosse tête. Cours, saute, tire et renverse le match avec tes deux talents.',
       rule1: 'Cours avec les flèches, saute et tire. Bas est un tir dur au ras de l’herbe, Haut lobe l’adversaire.',
       rule2: 'Le plus de buts à la fin du temps gagne. À égalité, but en or.',
-      rule3: 'Chaque touche remplit ta barre. Pleine, appuie sur Super tir, puis Bas ou Haut : le ballon en feu renverse l’adversaire.',
+      rule3: 'Avant le match, choisis deux talents sur neuf ; tous sont ouverts à tous. Chaque touche remplit ta barre. Le super tir demande une barre pleine, les autres moins.',
       rule4: 'Les bulles en l’air gèlent l’adversaire, grossissent ta tête, t’accélèrent ou agrandissent le but adverse.',
+      rule5: 'Il y a quatre terrains. Dans le quartier le grillage freine le ballon, sur les toits le vent souffle, dans la neige les pieds glissent. Le stade n’a pas de règle en plus.',
     },
     unknown: {
       name: 'Jeu',
