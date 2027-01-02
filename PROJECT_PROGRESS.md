@@ -3075,7 +3075,19 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Denenmedi:** telefon (hız, ısınma, bellek); Auto seviyesinde bütün oyunlara tek tek gözle bakma.
 - **Kalan fikirler:** `crew/stage.ts` (grup sayfası) hâlâ çok parçalı karakter kullanıyor; Hangisi Sahte? koridorları sade.
 
+## 10jw. Arena oyunları için geliştirme planı (2027-01-02, dal `claude/epic-gates-7306j5`, sahibin sözü: "detaylı bir geliştirme ui ux tasarım plano cikar … oyunlar 9.5 seviyedi üzerine kesinlikle çıkmalı")
+- **Durum:** yalnız plan, uygulama kodu değişmedi; sahibin onayı bekleniyor. Bütünü: `docs/ARENA-PLAN.md`, sayfası https://claude.ai/artifact/Jymz4MZJ3H97bDSUYKMmux (özel).
+- **İçerik:** on oyuna 25 yeni harita, dört haritanın yenilenmesi, yetenekler ve roller, ortak ekran akışı, mağaza, ağırlık sınırları, sekiz adım.
+- **Dev Top (kamera ayarından hesap):** karakter yatayda ekranın yaklaşık %26'sı, dikeyde %17'si; topun yanında daha da küçük. Hedef %33 ve %24.
+- **Karar bekleyen:** Ejderha Geçidi'nin yeni adı, haritalar ve yetenekler ücretsiz mi, Kafa Topu oyuncusunun yüzü.
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (yüz doksan sekizinci kayıt)
+- **Görev:** Arena oyunları için geliştirme planı (bölüm 10jw).
+- **Önemli dosyalar:** `docs/ARENA-PLAN.md`
+- **Son durum:** plan hazır, sahibin onayı bekleniyor; kod değişmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (yüz doksan yedinci kayıt)
 - **Görev:** Arena oyunlarının akıcılığı ve görünümü, karakter altı halkaların kaldırılması (bölüm 10jv).
 - **Önemli dosyalar:** `src/features/games/kit/stage/{figure,oneFigure,rigid,crowd,relief}.ts`, `games/hockey/view/`, `supabase/migrations/20270403000000_no_rings.sql`, `docs/GAME-PERFORMANCE.md`
