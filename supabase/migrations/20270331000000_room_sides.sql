@@ -162,7 +162,7 @@ language plpgsql stable security definer set search_path = '' as $$
 declare me uuid := public._game_me();
 begin
   return (select coalesce(jsonb_object_agg(a.user_id::text, (select jsonb_object_agg(k, a.creator_config->k)
-      from unnest(array['sex', 'faceId', 'skinTone', 'top', 'bottom', 'hair', 'hairColor']) k where a.creator_config ? k)), '{}'::jsonb)
+      from unnest(array['sex', 'faceId', 'skinTone', 'top', 'bottom', 'hair', 'hairColor', 'beard', 'mustache', 'beardColor', 'glasses', 'frameColor', 'lensColor']) k where a.creator_config ? k)), '{}'::jsonb)
     from public.game_room_participants mine
     join public.game_room_participants p on p.room_id = mine.room_id and p.status = 'joined'
     join public.avatars a on a.user_id = p.user_id

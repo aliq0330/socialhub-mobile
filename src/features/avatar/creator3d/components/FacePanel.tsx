@@ -7,11 +7,13 @@ import { useT } from '@/core/i18n';
 
 import { CREATOR_EYE_COLORS, RULER_TICKS, rulerTick, rulerValue, signedPercent } from '../engine/creatorPanels';
 import { BROW_COLORS, BROW_COLOR_IDS, EYE_COLORS, FACE_GROUPS, LIP_COLORS, LIP_COLOR_IDS, cleanFaceValue, faceValue, type FaceSliderId } from '../engine/face';
+import { EXTRA_KEYS } from '../engine/extras';
 import { facesFor } from '../engine/faceModels';
 import type { AvatarCreatorConfig, FaceId } from '../engine/types';
 import { browColorLabel, eyeColorLabel, faceGroupLabel, faceModelLabel, faceShortLabel, faceSliderLabel, lipColorLabel } from '../labels';
 import { FACE_PICTURES } from '../pictures';
 
+import { ExtrasPanel, extraTabsFor, type ExtraTab } from './ExtrasPanel';
 import { CardRail, CardRing, CreatorText, HEAVY, ICONS, LineIcon, MEDIUM, Press, SwatchRow, WordTab, useCreatorColors } from './creatorUi';
 
 interface Props {
@@ -24,13 +26,15 @@ interface Props {
 type ColorKey = 'eyeColor' | 'browColor' | 'lipColor';
 
 /**
- * "Yüz": first which face (the one the body was made with or another model), then one setting at a time. The rings show the value of every setting of the chosen part of the face and pick the one the ruler
+ * "Yüz": first which face (the one the body was made with or another model), what is worn on it (`ExtrasPanel`), then one setting at a time. The rings show the value of every setting of the chosen part of the face and pick the one the ruler
  * below sets; under it the colours of that part (eyes, brows, lips).
  */
 export function FacePanel({ config, width, onChange }: Props) {
   const t = useT();
   const c = useCreatorColors();
-  const [groupId, setGroupId] = useState<'model' | (typeof FACE_GROUPS)[number]['id']>('model');
+  const [groupId, setGroupId] = useState<'model' | ExtraTab | (typeof FACE_GROUPS)[number]['id']>('model');
+  const tabs = extraTabsFor(config.sex);
+  const extra = tabs.find((id) => id === groupId);
   const group = FACE_GROUPS.find((g) => g.id === groupId) ?? FACE_GROUPS[0]!;
   const [picked, setPicked] = useState<FaceSliderId>('eyeSize');
   const slider = group.sliders.includes(picked) ? picked : group.sliders[0]!;
@@ -51,9 +55,10 @@ export function FacePanel({ config, width, onChange }: Props) {
     const { faceId: _old, ...rest } = config;
     onChange(id ? { ...rest, faceId: id } : rest, '');
   };
-  // the settings; the chosen face stays
+  // the settings and everything worn on the face; the chosen face stays
   const reset = () => {
     const { face: _f, eyeColor: _e, browColor: _b, lipColor: _l, ...rest } = config;
+    for (const key of EXTRA_KEYS) delete rest[key];
     onChange(rest, '');
   };
 
@@ -70,7 +75,7 @@ export function FacePanel({ config, width, onChange }: Props) {
     <View>
       <View style={{ height: 44, paddingRight: 12, flexDirection: 'row', alignItems: 'center' }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 20, paddingHorizontal: 20 }}>
-          {(['model', ...FACE_GROUPS.map((g) => g.id)] as const).map((id) => (
+          {(['model', ...tabs, ...FACE_GROUPS.map((g) => g.id)] as const).map((id) => (
             <WordTab key={id} label={faceGroupLabel(id)} on={id === groupId} onPress={() => setGroupId(id)} />
           ))}
         </ScrollView>
@@ -81,6 +86,8 @@ export function FacePanel({ config, width, onChange }: Props) {
 
       {groupId === 'model' ? (
         <FaceModels config={config} width={width} onPick={pickModel} />
+      ) : extra ? (
+        <ExtrasPanel key={`${config.sex}:${extra}`} tab={extra} config={config} width={width} onChange={(next) => onChange(next, '')} />
       ) : (
         <>
           <ScrollView key={group.id} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, gap: 6, paddingHorizontal: 16, paddingTop: 2 }}>

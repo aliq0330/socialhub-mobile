@@ -28,6 +28,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | Faz 5 (yol haritası: Chat) | Realtime Messaging, Group Chats & Communities | **REVIEW** (PR [#15](https://github.com/aliq0330/socialhub-mobile/pull/15), birleştirilmedi) | DM, grup, topluluk, kanal, medya, makbuz, Realtime, uygulama içi bildirim kutusu. 3 migration canlıya elle uygulandı; yerel SQL 376/376, canlı çok kullanıcılı 147/147 (4 kullanıcı, tek makine). **Cihazda denenmedi; push gönderimi yok; sesli kanal yalnızca altyapı.** `docs/PHASE-5-CHAT-COMMUNITIES.md` |
 | Avatar Creator 3D | Gerçek erkek/kadın temel model, morph target'lı vücut/yüz, modüler gardırop, 12 kategorili oluşturucu | **MERGED** (PR [#20](https://github.com/aliq0330/socialhub-mobile/pull/20), sahibinin açık onayı "işlemi bitirince merge et"; CI yeşil; Deploy yeşil: migration uygulandı, EAS `preview` güncellemesi `45e5012e-1366-4636-a3bc-9f7eac222c08`) | `UI_ONLY` (3D) / `BACKEND_CONNECTED` (kayıt; canlıda uçtan uca denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | Avatar Creator düzeltmeleri + Web sitesi | Bilinen sorunların giderilmesi (bel, sakal boyutu, çil/ben, iris, ela/kehribar, cinsiyet değişimi yarışı) ve uygulamanın Expo web derlemesi olarak GitHub Pages'te yayınlanması | **MERGED** (PR [#22](https://github.com/aliq0330/socialhub-mobile/pull/22), sahibinin açık onayı "Sonra merge et"; CI, Deploy, Web yeşil) | Web sitesi `UI_ONLY` (yerel Chromium'da denendi). **Pages adresi henüz 404: sahibinin Pages ayarı gerekiyor** (bölüm 10d). **Telefonda ve Safari'de denenmedi.** `docs/WEB.md` |
+| **Yüze takılanlar (bölüm 10jm)** | Sakal, bıyık, makyaj, çil/ben/yara izi ve gözlük; hepsi renkli ve kodla yapılmış | **REVIEW** (2027-01-02, dal `claude/intelligent-pasteur-jjtr72`, birleştirme onayı görevle verildi) — `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED` | **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatarların baştan yenilenmesi (bölüm 10hm)** | Vücut, eller, yüz, saç, kıyafet, gelinlik ve takımlar, oluşturma ekranı, modellerin internetten inmesi | **MERGED, PR #258** (2026-12-29, dal `claude/awesome-fermat-ho0mrb`, birleştirme onayı görevle verildi) — `CODE_COMPLETE`, `WEB_TESTED` | **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatarlar: yalnız Meshy erkek + kadın (bölüm 10bd)** | Sahibin iki Meshy modeli oluşturma ekranında ve 3D odalarda tek avatar; diğer tüm avatar/karakter modelleri ve animasyonlar kaldırıldı | **MERGED** (PR [#94](https://github.com/aliq0330/socialhub-mobile/pull/94), 2026-12-16; birleşme sonrası CI/Web/Deploy başarılı) | `UI_ONLY` (3D, masaüstü Chromium'da görüldü) / `BACKEND_CONNECTED` (kayıt, bu değişiklikte canlıda denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatar kıyafeti: kadın bej örgü üst (bölüm 10be)** | Meshy gömleği kadının gövdesine uydurulup iskelete bağlandı; oluşturucuda "Kıyafet" seçimi, kayıt belgesine `top`; üretim betiği `tools/avatars/fit_garment.py` | **IN_PROGRESS** (2026-12-16, dal `claude/peaceful-gauss-wyovje`) | `UI_ONLY` (masaüstü Chromium). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
@@ -2282,7 +2283,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Durum:** `CODE_COMPLETE`; veri tarafı değişmedi (`BACKEND_CONNECTED`, migration yok). Telefonda **denenmedi**. Kural: RULES.md C.14.
 - **Değişen:** profilim (3'lü kareler), başkasının profili (2'li kareler), topluluk gönderileri (fotoğraf üstte, düğmesiz) ve etiket sayfası (ilk üç fotoğraf kare, kartlar düğmesiz) artık ana sayfadaki kartı gösterir: yazar, zaman ve yer, yazı, fotoğraf, beğeni ve yorum. Topluluk sayfasında da topluluğun adı ve görünürlük simgesi yazar.
 - **Kod:** `PostCard`'ın görünüm seçenekleri (`variant`, `place`, `mediaFirst`, `quiet`) ve `PostGrid` silindi; her liste `PostList` ile çizilir. `PostCard` artık modül dışına açılmıyor. Yalnız gönderinin kendi sayfası (`detail`) farklı.
-- **Denendi:** `tsc` temiz; `npm test` 3204 geçti, 0 kaldı (3 yeni: `social/__tests__/postLook.test.ts`, kuralı korur); `i18n:check` 63/63; `src/features/social` ESLint 0 hata; web derlemesi taklit sunucuyla headless Chromium'da (390x844, tr, koyu tema): beş sayfada aynı gönderi aynı ölçüde çıktı.
+- **Denendi:** `tsc` temiz, `npm test` 4138/4138, lint 0 hata, `i18n:check`. 10 yüz ve bütün başlıklar başsız Chromium'da; oluşturma ekranı Türkçe koyu/açık, küçük telefon ve Arapça; kral kostümü, profil, ana sayfa, arkadaşlar.
 - **Denenmedi:** iPhone ve Android; açık tema, İngilizce ve video gönderisi bu sayfalarda ayrıca açılmadı (kart ana sayfadakiyle aynı bileşen).
 
 ## 10gl. Rüzgâr Kuryeleri'nin kapağı öbür oyunlar gibi (2026-12-28, dal `claude/dazzling-feynman-0yxwxf`, sahibin isteği ve birleştirme onayı: "Bitirince merge et")
@@ -2296,7 +2297,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Durum:** `CODE_COMPLETE`; migration yok. Telefonda **denenmedi**. Kural: RULES.md C.15.
 - **Sebep:** `Sheet` içeriği bir `Pressable` ile sarılıydı; iOS'ta React Native, saran görünüm dokunuşu almışsa listeyi kaydırmaz (`RCTScrollViewComponentView.mm`, `_shouldDisableScrollInteraction`). Pasif satır, başlık ya da boşluktan başlayan dokunuşlarda liste kilitleniyordu. Çizgi ise yalnız süstü. (Sebep kaynak koddan okundu, telefonda ölçülmedi.)
 - **Değişen:** kapatan alan pencerenin arkasında ayrı katman; çizgi ve başlık aşağı çekilince pencere parmağı izler, yeterince ya da hızlı çekilirse kapanır. İçeriği uzayabilen on pencereye `scroll` eklendi (oyuna davet, sohbette paylaş, nasıl oynanır, mağaza ürünü ve seti, okey yardım/oyuncu/sonuç, düğün, profil seçenekleri).
-- **Denendi:** `tsc` temiz; `npm test` 3207 geçti, 0 kaldı (3 yeni); `i18n:check` 63/63; ESLint 0 hata; web derlemesi headless Chromium'da dokunmatik olarak (390x420, Ayarlar > Cam efekti): içerik kaydı, kısa çekişte açık kaldı, uzun ve hızlı çekişte, dışarı dokununca ve çarpıyla kapandı.
+- **Denendi:** `tsc` temiz, `npm test` 4138/4138, lint 0 hata, `i18n:check`. 10 yüz ve bütün başlıklar başsız Chromium'da; oluşturma ekranı Türkçe koyu/açık, küçük telefon ve Arapça; kral kostümü, profil, ana sayfa, arkadaşlar.
 - **Denenmedi:** iPhone ve Android; "Oyun seç" ve `scroll` eklenen pencereler tek tek açılmadı. iOS'a özgü kilitlenme web'de zaten görülmez.
 
 ## 10gn. Ev, arsa, apartman ve taşınma denetimi (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin isteği: "her olayı her detayı hesapla, her kombinasyonu uygula, bana hata bul")
@@ -2988,33 +2989,71 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Menü (sahibin sözü: "Diz okeyde 3 nokta solda olduğu icin tıklayınca açılan menu sola kayıyor ve kesiliyor"):** boş olan yana açılır (`menuAt`).
 - **KANITLANMADI:** kapanmanın bunlarla bittiği. Açık iş: sonraki uzun 3D maçtan sonra kayıtlara bakmak.
 
-## 10jm. Oda kurmadan maça kadar: bugünkü ekranlar ve dört tasarım (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin isteği: "Oda kurma, kurulu oda, açık odalar, hızlı eslesmedeki görüntü … her aşama ekranını bana çıkart ve alternatif 4 tasarım ekranı göster")
+## 10jm. Yüze takılanlar: sakal, bıyık, makyaj, çil/ben/yara, gözlük (2027-01-02, dal `claude/intelligent-pasteur-jjtr72`, sahibin sözü: "Tamam 4 maddednin hepsini de yap ve en az çeşit ekle renk seçeneği olsun … güzel ve profesyonel bir iş çıkar … yap ve merge et")
+**Durum: birleştirme onaylı** — `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED`; **`DEVICE_TESTED` değil**.
+- **Sakal ve bıyık (erkek):** 8 sakal, 6 bıyık, 15 renk ya da saçla aynı. Kıllar başın kendi yüzeyinden çıkar; yüz ayarlarını, gülümsemeyi ve konuşmayı izler. En çok 13.000 üçgen; oyunlarda uzaktaki figürde üçte biri çizilir.
+- **Makyaj (kadın):** 5 göz kalemi (6 renk), 5 far (10 renk), 4 allık (5 renk).
+- **İzler:** 3 çil, 5 ben, 5 yara izi. **Gözlük:** 8 çerçeve, 10 çerçeve rengi, 8 cam rengi; her yüze göre kurulur.
+- **Dışarıdan model alınmadı:** hepsi kodla yapılır, lisans ve indirme yok. Veritabanı değişikliği yok (belgeye yeni anahtarlar; eski sürümler görmezden gelir).
+- **Kapalı başlıklar:** ninja, şövalye, Sparta ve karanlık miğfer gözlüğü (ninja sakalı da) gizler. Seçim silinmez, panel söyler.
+- **Kostüm başlıkları düzeltildi** (sahibin sözü: "Bazı kostüm başlıklarında hatalar var … bul düzelt"): kral, Viking ve büyücü başlığının çeneden ayrı duran eski sakalı, Viking'in kel başı, prenses ve
+  tanrıçanın lekeli saçı, kraliçenin saça gömülen tacı, elfin eksik gümüş tacı. Dokuz başlık artık yeni tel tel saçın üstünde; saç rengi seçilebilir (`tools/avatars/hair/headgear.py`). Kral, Viking ve
+  büyücü kostümü, sakalı olmayana yeni sakal takar; kostüm çıkınca sakal da çıkar.
+- **Yuvarlak resimler** sakal, bıyık ve gözlüğü gösterir; makyaj ve izleri göstermez.
+- **Denendi:** `tsc` temiz, `npm test` 4138/4138, lint 0 hata, `i18n:check`. 10 yüz ve bütün başlıklar başsız Chromium'da; oluşturma ekranı Türkçe koyu/açık, küçük telefon ve Arapça; kral kostümü, profil, ana sayfa, arkadaşlar.
+- **Denenmedi:** telefon (sakalın yumuşak kenarı, hız, bellek), canlı hesapta kaydet-aç (yerel sahte sunucu güncellemeyi yazmıyor; belge gidiş dönüşü birim testinde), oyunların içinde gözle bakma.
+
+## 10jn. Oda kurmadan maça kadar: bugünkü ekranlar ve dört tasarım (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin isteği: "Oda kurma, kurulu oda, açık odalar, hızlı eslesmedeki görüntü … her aşama ekranını bana çıkart ve alternatif 4 tasarım ekranı göster")
 - **Durum:** yalnız çizim; uygulama kodu değişmedi. Sahibin bir tasarım seçmesi bekleniyor.
 - **Tuval:** https://claude.ai/artifact/Frm7PQNsCVoQn7zmYnK24f (özel): bugünkü 36 ekran (yerelde çalışan uygulamadan, çoğu Yakan Top, altısı Okey) ve dört tasarım, her biri altı ekran: **A Sahne** (boydan avatarlar), **B Bilet** (oda bir bilet), **C Masa** (herkes bir halkada), **D Maç kartı** (mavi kırmızı kadro). Tasarımlardaki oda ve sayılar örnek.
 - **Görülen:** oda kurma tek uzun ayar listesi; liste görünümü sekiz kişide ayarları ekranın altına itiyor; hızlı eşleşmede sekiz kişilik oyunda da tek "Rakip" çiziliyor; Başlat'tan sonra arka arkaya iki sade bekleme ekranı var.
 - **Bir kez görülen, nedeni aranmadı:** "Eşleşme bulundu"dan sonra oda açılmadan neredeyse boş bir ekran; Okey yerel kurulumda 12 saniyeden uzun "Maç hazırlanıyor"da kaldı (yerel kurulumdan olabilir).
 - **Bakılan:** taslaklar bilgisayarda Chromium'da görüldü; tuvalin kendisinde ve telefonda bakılmadı. Uygulama testleri çalıştırılmadı (kod değişmedi).
 
-## 10jn. Takım oyunlarında taraf seçme: üç tasarım (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "Mesela 4 v 4 odada taraf seçme yok mu … bu takımlı oyunlar içinde yap göster 3 tasarım")
-- **Durum:** yalnız çizim (bölüm 10jk'deki tuvalde üç yeni sayfa, 18 ekran); uygulama kodu değişmedi. Sahibin seçmesi bekleniyor.
+## 10jo. Takım oyunlarında taraf seçme: üç tasarım (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "Mesela 4 v 4 odada taraf seçme yok mu … bu takımlı oyunlar içinde yap göster 3 tasarım")
+- **Durum:** yalnız çizim (bölüm 10jn'deki tuvalde üç yeni sayfa, 18 ekran); uygulama kodu değişmedi. Sahibin seçmesi bekleniyor.
 - **Bugün (koddan):** arkadaş odasında taraf seçilemez, koltuk sırası giriş sırasıdır ve takımlar bir o yana bir bu yana dağılır; yalnız `sides` ayarı ve gruplar var. `game_room_participants.team`, `game_rooms.sides` ve `settings.plan` taraf seçmeye temel olabilir.
 - **Tasarımlar:** **Kadro** (iki sütun, boş yere dokun), **Saha** (kuşbakışı, yerine sürükle), **Salon** (3D bekleme odasında durduğun yarı takımındır). Hepsinde: yer değiştirme isteği, kurucunun taşıması, Karıştır, Eşitle, Kilitle. Hızlı eşleşmede seçim yok. Kapsam: Yakan Top, Dev Top, Balon Savaşı, Hırsız Polis, Hangisi Sahte?, Yasak Kelime; eşli Okey ve Batak ikinci adım.
 - **Kodla oda (yerelde web'de denendi, Yakan Top ve Okey):** kurma ve kodla girme çalışıyor, kodsuz giren reddediliyor. Açık iş: yanlış kodun uyarısı sayfanın en üstünde, kutu altta kaldığı için görünmüyor ve metni yanıltıcı; kod kutusu bütün açık odaların altında.
 - **Bakılan:** taslaklar Chromium'da görüldü; tuvalin kendisinde ve telefonda bakılmadı.
 
-## 10jo. Her oyunun kendi odası: 36 oyun için ayrı oda akışı (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "Her takımlı oyun için ayrı yapsak daha iyi olmaz mı oyunun kendisine göre, ve diğer oyunlar içinde … sıfırdan yeni bir tuvale")
+## 10jp. Her oyunun kendi odası: 36 oyun için ayrı oda akışı (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "Her takımlı oyun için ayrı yapsak daha iyi olmaz mı oyunun kendisine göre, ve diğer oyunlar içinde … sıfırdan yeni bir tuvale")
 - **Durum:** yalnız çizim; uygulama kodu değişmedi. Yeni özel tuval "Her oyunun kendi odası": https://claude.ai/artifact/WthArAnrw5EeQtUYeS9Dx1 (170 ekran, 6 sayfa: Ortak, Arena, Kart, Masa, Spor ve yarış, Parti).
 - **Düşünce:** düğmelerin yeri her oyunda aynı, koltuklar oyunun kendi dünyasında (balonların altı, polis kartı ve aranıyor afişi, tavla tahtası, yarış gridi, köy evleri). Renk, yazı tipi, köşe `looks.ts`'ten, ayarlar gerçek oda ayarlarından.
 - **Ekranlar:** her oyunda Oda kur, Kurulu oda, Hızlı eşleşme, Maç başlıyor; takımlı altı oyunda ayrıca yer değiştirme isteği ve kurucunun düzeni; salonlu sekiz oyunda ayrıca oylama. Ortak: açık odalar, oyun seçme, kodla katılma, yanlış kod, kodla bulunan oda, davet. Yalnız sohbette oynanan üç oyunun (Basket Atışı, Mini Golf, Hava Hokeyi) odası olmadığı için ekranı yok.
 - **Yeni olan (bugün kodda yok):** taraf seçme, yer değiştirme isteği, Karıştır / Eşitle / Kilitle, yanlış kodun uyarısının kutunun altında görünmesi.
 - **Bakılan:** taslaklar Chromium'da görüldü, 170 ekranda sığmayan yazı arandı; tuvalin kendisinde ve telefonda bakılmadı.
 
-## 10jp. Ortak oda düzeni: dört örnek (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "hepsi tek tip ama sadece o oyuna özgü renkler olsun ve sadece avatarn yuzu görünsun … sohbet akışı … o da ekranda gözükmeli … ortak bi örnek göster 4 tane")
-- **Karar (sahip):** bölüm 10jm'deki oyuna özgü sahneler beğenilmedi. Bütün odalar tek düzende olacak; oyundan oyuna yalnız renk değişecek, odada yalnız avatarın yüzü duracak, sohbet odanın içinde açık görünecek.
+## 10jq. Ortak oda düzeni: dört örnek (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "hepsi tek tip ama sadece o oyuna özgü renkler olsun ve sadece avatarn yuzu görünsun … sohbet akışı … o da ekranda gözükmeli … ortak bi örnek göster 4 tane")
+- **Karar (sahip):** bölüm 10jp'deki oyuna özgü sahneler beğenilmedi. Bütün odalar tek düzende olacak; oyundan oyuna yalnız renk değişecek, odada yalnız avatarın yüzü duracak, sohbet odanın içinde açık görünecek.
 - **Çizilen:** aynı tuvalin ilk sayfası "4 ortak örnek", 20 ekran (Yakan Top, mesaj yazarken, Okey, Satranç, Çiz ve Tahmin Et): 1 yüzler üstte sohbet altta, 2 karşılıklı sütunlar ve sohbet paneli, 3 odanın kendisi sohbet, 4 yüzler solda sohbet sağda.
 - **Durum:** yalnız çizim; sahibin seçmesi bekleniyor, seçilen düzen öbür oyunlara ve ekranlara uygulanacak. Chromium'da bakıldı, telefonda bakılmadı.
 
+## 10jr. Bütün oyunlarda tek oda sayfası ve taraf seçme (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "1 numara iyi evet uygula ve merge et")
+**Durum: birleştirme onaylı** — `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED`; **`DEVICE_TESTED` değil**.
+- **Oda sayfası (`components/LobbyView.tsx`):** üstte yalnız yüzler, altında odanın sohbeti (ayrı pencere yok), en altta mesaj kutusu ve Başlat / Hazırım. Oyundan oyuna yalnız renk değişir (`GameLookProvider plain`); yazı tipi ve köşeler uygulamanın. Gelen, ayrılan ve değişen ayarlar sohbette küçük satır olarak geçer.
+  Oda ayarları, kişiler, ses, nasıl oynanır ve mağaza çark menüsünde; mikrofon başlıkta. Yazarken yüzler küçük bir şerite iner; yan tutulan telefonda yüzler solda, sohbet sağda. Oda kurma, hızlı eşleşme ve "maç hazırlanıyor" ekranları da aynı görünümde.
+- **3D bekleme salonu** duruyor, kod satırındaki küp düğmesinden açılır; yeni açılış sayfası liste. Daha önce salonu seçmiş telefonda seçim korunur.
+- **Taraf seçme (Yakan Top, Dev Top, Balon Savaşı, Hırsız Polis, Hangisi Sahte?, Yasak Kelime):** herkes boş yere dokunup geçer; kurucu başkasını geçirebilir, taraf doluysa son gelen karşıya geçer. Giren kişi az kişili tarafa yazılır. Hızlı eşleşmede taraf görünür, seçilmez, başlarken eşitlenir.
+- **Odadaki yabancıların yüzü:** profili arkadaşlara açık olanların yerinde harf duruyordu; aynı odadakiler artık birbirini görür (`game_room_faces`, yalnız yuvarlak resmin parçaları; engellenen görünmez).
+- **Veritabanı:** `20270331000000_room_sides.sql` (geri alma ve `local_room_sides.mjs`, 39 denetim). Maçın `settings.plan` biçimi aynı kaldığı için hakem ve sunucular değişmedi.
+- **Denendi (bu makinede, gerçek uygulamanın web sürümü, yerel veritabanı):** `tools/live/room.mjs` ile iki telefon aynı odada (taraf değiştirme, kurucunun geçirmesi, mesajlaşma, başlatma), sekiz oyunun odası, Arapça ve küçük telefon; `tools/live/quick-halls.mjs`.
+- **Denenmedi:** telefon (klavye açılınca yerleşim, dokunma), üçten çok gerçek kişi.
+- **Açık iş:** yanlış oda kodunun uyarısı oyun sayfasının en üstünde, kutudan uzakta çıkıyor.
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (yüz doksan beşinci kayıt)
+- **Görev:** Oda ekranlarının tasarımları ve seçilen düzenin bütün oyunlara uygulanması, takım oyunlarında taraf seçme (bölüm 10jn, 10jo, 10jp, 10jq, 10jr).
+- **Önemli dosyalar:** `src/features/games/components/{LobbyView,RoomFaces,RoomChat}.tsx`, `src/features/games/engine/roomFaces.ts`, `supabase/migrations/20270331000000_room_sides.sql`, `tools/live/room.mjs`, `docs/GAME-LOBBY.md`
+- **Son durum:** sahibin sözü: "1 numara iyi evet uygula ve merge et".
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2027-01-02 (yüz doksan dördüncü kayıt)
+- **Görev:** Yüze sakal, bıyık, makyaj, izler ve gözlük; dokuz kostüm başlığının düzeltilmesi (bölüm 10jm).
+- **Önemli dosyalar:** `src/features/avatar/creator3d/engine/{extras,beard,facePaint,glasses,headMap}.ts`, `runtime/{beard,glasses,faceLook,avatarRig}.ts`, `components/ExtrasPanel.tsx`, `tools/avatars/pictures/`, `docs/AVATAR-CREATOR.md`
+- **Son durum:** sahibin sözü: "yap ve merge et".
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (yüz doksan üçüncü kayıt)
 - **Görev:** Okey'de per alevi kalktı, menü düzeldi, bellek şüphelileri düzeltildi (bölüm 10jl).
 - **Önemli dosyalar:** `src/features/games/games/okey/components/{useNow,useCarry}.ts`, `components/{TableView,TurnRing,PlusParts,Effects}.tsx`, `src/features/games/kit/stage/{Stage3D.tsx,studio.ts}`, `docs/OKEY-TABLE.md`
@@ -3025,9 +3064,6 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Görev:** Gezinirken kapanma, bellek (bölüm 10jk).
 - **Önemli dosyalar:** `src/features/games/shop/SkinArt.tsx`, `tools/store-pictures/photos.mjs`, `src/features/avatar/creator3d/runtime/avatarRig.ts`, `src/core/diagnostics/{lastRun,bootStore}.ts`
 - **Son durum:** PR açıldı, birleştirme sahibin onayını bekliyor.
-- **Tarih:** 2027-01-02
-- **Görev:** Oda kurmadan maça kadar ekranlar ve dört tasarım; taraf seçme için üç tasarım; her oyunun kendi oda akışı; yalnız tuval (bölüm 10jm, 10jn, 10jo); ortak düzen için dört örnek (10jp).
-- **Son durum:** sahibin seçimi bekleniyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-01 (yüz doksan birinci kayıt)

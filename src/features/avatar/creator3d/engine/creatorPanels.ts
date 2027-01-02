@@ -1,6 +1,7 @@
 import { isClothFor, withoutClothes } from './clothes.ts';
 import { creatorConfigsEqual } from './config.ts';
 import type { EyeColorId } from './face.ts';
+import { BODY_EXTRAS, EXTRA_KEYS, readExtras, type FaceExtras } from './extras.ts';
 import { isFaceFor } from './faceModels.ts';
 import { starterOutfit } from './starterLook.ts';
 import { CLOTH_SLOTS, type AvatarClipId, type AvatarCreatorConfig, type ClothId, type ClothSlot, type FaceId, type Sex } from './types.ts';
@@ -58,23 +59,26 @@ export const CREATOR_EYE_COLORS: readonly EyeColorId[] = ['brown', 'hazel', 'amb
 
 // ---- the clothes of the body that is not on the stage
 
-/** What belongs to one body: its clothes and its face model. */
-export type Outfit = Partial<Record<ClothSlot, ClothId>> & { faceId?: FaceId };
+/** What belongs to one body: its clothes, its face model, and its beard or make-up. */
+export type Outfit = Partial<Record<ClothSlot, ClothId>> & { faceId?: FaceId } & FaceExtras;
 export type Wardrobe = Partial<Record<Sex, Outfit>>;
 
 export function outfitOf(config: AvatarCreatorConfig): Outfit {
   const out: Outfit = {};
   for (const slot of CLOTH_SLOTS) if (config[slot]) out[slot] = config[slot];
   if (config.faceId) out.faceId = config.faceId;
-  return out;
+  const own = Object.entries(config).filter(([k]) => (BODY_EXTRAS as readonly string[]).includes(k));
+  return { ...out, ...Object.fromEntries(own) };
 }
 
 /** The other body, in what it wore last here and with the face it had, or in what this account starts with (`seed`), so nobody starts undressed (a garment or a face model is made for one body, so it cannot come along). */
 export function changeBody(config: AvatarCreatorConfig, sex: Sex, wardrobe: Wardrobe, seed: string): AvatarCreatorConfig {
   if (sex === config.sex) return config;
   const { faceId: _face, ...rest } = withoutClothes(config);
-  const next: AvatarCreatorConfig = { ...rest, sex };
   const outfit: Outfit = wardrobe[sex] ?? starterOutfit(sex, seed);
+  // glasses, freckles and scars come along, a beard and make-up stay with their body
+  const bare = Object.fromEntries(Object.entries(rest).filter(([k]) => !(EXTRA_KEYS as readonly string[]).includes(k))) as typeof rest;
+  const next: AvatarCreatorConfig = { ...bare, sex, ...readExtras({ ...rest, ...outfit }, sex) };
   for (const slot of CLOTH_SLOTS) {
     const id = outfit[slot];
     if (isClothFor(id, sex, slot)) next[slot] = id;

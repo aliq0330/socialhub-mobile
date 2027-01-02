@@ -8,6 +8,7 @@
  * garment studio `tools/garment-studio/`) and the wings (`assets/avatars/wings/`, `tools/avatars/build_wings.py`). Body and height stay as made.
  */
 import type { BrowColorId, EyeColorId, FaceValues, LipColorId } from './face.ts';
+import type { FaceExtras } from './extras.ts';
 import type { HairColorId } from './hairColor.ts';
 import type { SkinToneId } from './skin.ts';
 
@@ -285,7 +286,8 @@ export type WingId = (typeof WING_IDS)[number];
 export const FACE_IDS = ['male_soft', 'male_sharp', 'male_stubble', 'male_slim', 'female_mature', 'female_sweet', 'female_fierce', 'female_round'] as const;
 export type FaceId = (typeof FACE_IDS)[number];
 
-export interface AvatarCreatorConfig {
+/** Beard, make-up, freckles and glasses are described in `extras.ts`. */
+export interface AvatarCreatorConfig extends FaceExtras {
   schemaVersion: number;
   sex: Sex;
   /** The clip played on the profile page; absent = the idle clip. */

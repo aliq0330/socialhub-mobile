@@ -145,7 +145,7 @@ console.log('== the faces of the room');
   for (const u of p) await db.admin(`insert into public.avatars (user_id, character_type, body_model_id, creator_config) values ('${u}', 'male', 'male_base', '${JSON.stringify(stored)}') on conflict (user_id) do update set creator_config = excluded.creator_config;`);
   const faces = ok(await db.client(p[0], 'game_room_faces', { room }));
   check('strangers in one room see each other', p.slice(0, 3).every((u) => faces[u]?.sex === 'male' && faces[u].top === stored.top) && !faces[p[3]], faces);
-  check('only what the picture is drawn from', Object.keys(faces[p[1]]).every((k) => ['sex', 'faceId', 'skinTone', 'top', 'bottom', 'hair', 'hairColor'].includes(k)) && stored.schemaVersion !== undefined, faces[p[1]]);
+  check('only what the picture is drawn from', Object.keys(faces[p[1]]).every((k) => ['sex', 'faceId', 'skinTone', 'top', 'bottom', 'hair', 'hairColor', 'beard', 'mustache', 'beardColor', 'glasses', 'frameColor', 'lensColor'].includes(k)) && stored.schemaVersion !== undefined, faces[p[1]]);
   check('nobody from outside sees them', Object.keys(ok(await db.client(p[3], 'game_room_faces', { room }))).length === 0);
   await db.admin(`insert into public.user_blocks (blocker_id, blocked_id) values ('${p[1]}', '${p[0]}');`);
   check('whoever blocked me stays without a face', ok(await db.client(p[0], 'game_room_faces', { room }))[p[1]] === undefined);

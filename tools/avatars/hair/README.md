@@ -21,4 +21,6 @@ What `build.py` does: lays the pack's head on ours, bends the hair with it, keep
 shader needs per corner: `_hair` = across the strand, root to tip, depth in the hair, how freely it swings (`w`). The skull is painted under the hair (`scalp` in `styles.py`), so no skin shines
 through a parting. Ids of the earlier hair are kept: stored looks got the better hair without a change.
 
+`headgear.py` lays the costumes' crowns, circlets and hats over these hairstyles: run it again after `tools/free-clothes/cmake.py` rebuilt one of them, or after the hairstyle under it changed.
+
 **Look at each** from the front, both sides, behind and above, in Idle, Run and a dance, with the smallest and widest face (`faceWidth` -1 and 1), in black and in blonde.

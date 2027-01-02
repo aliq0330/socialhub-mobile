@@ -5,7 +5,7 @@ import { normalizeCreatorConfig } from '../engine/config';
 import { portraitOf } from '../engine/portrait';
 
 /** Only what the round picture shows is read, not the whole avatar. */
-const PARTS = ['sex', 'faceId', 'skinTone', 'top', 'bottom', 'hair', 'hairColor'] as const;
+const PARTS = ['sex', 'faceId', 'skinTone', 'top', 'bottom', 'hair', 'hairColor', 'beard', 'mustache', 'beardColor', 'glasses', 'frameColor', 'lensColor'] as const;
 const COLUMNS = `user_id, ${PARTS.map((p) => `${p.toLowerCase()}:creator_config->>${p}`).join(', ')}`;
 
 /**

@@ -7,7 +7,8 @@ import path from 'node:path';
 
 import { CLOTHES } from '../../../src/features/avatar/creator3d/engine/clothes.ts';
 import { createDefaultCreatorConfig } from '../../../src/features/avatar/creator3d/engine/config.ts';
-import { COSTUMES } from '../../../src/features/avatar/creator3d/engine/costumes.ts';
+import { COSTUMES, COSTUME_BEARDS } from '../../../src/features/avatar/creator3d/engine/costumes.ts';
+import { EXTRAS, EXTRA_STYLES, extraFits, extraPicture } from '../../../src/features/avatar/creator3d/engine/extras.ts';
 import { AVATAR_CLIPS, FACE_IDS, SEXES, WING_IDS } from '../../../src/features/avatar/creator3d/engine/types.ts';
 import { drawPictures } from './draw.mjs';
 
@@ -85,7 +86,7 @@ for (const c of CLOTHES) {
 // a costume is worn on the card: from the top of its headwear to the hips
 for (const c of COSTUMES) {
   const top = HEIGHT[c.sex] + (TALL[c.id] ?? 0.07);
-  jobs.push({ name: `costume_${c.id}`, config: { ...createDefaultCreatorConfig(c.sex), ...c.wear }, clip: 'Idle', at: 0.05, turn: c.sex === 'female' ? -20 : 20, pitch: 0.05, width: 480, height: 352, span: [top, HEIGHT[c.sex] * 0.52] });
+  jobs.push({ name: `costume_${c.id}`, config: { ...createDefaultCreatorConfig(c.sex), ...c.wear, ...COSTUME_BEARDS[c.id] }, clip: 'Idle', at: 0.05, turn: c.sex === 'female' ? -20 : 20, pitch: 0.05, width: 480, height: 352, span: [top, HEIGHT[c.sex] * 0.52] });
 }
 for (const id of WING_IDS) jobs.push({ name: `wings_${id}`, config: { ...base('female'), wings: id }, clip: 'Idle', at: 0.05, turn: 180, pitch: 0.05, width: 440, height: 520, span: wingSpan() });
 for (const sex of SEXES) {
@@ -99,6 +100,35 @@ for (const sex of SEXES) {
     if (!POSE[clip]) throw new Error(`no moment chosen for the clip ${clip}: add it to POSE`);
     const [at, turn] = POSE[clip];
     jobs.push({ name: `pose_${sex}_${clip}`, config: base(sex), clip, at, turn, pitch: 0.05, width: 300, height: 420, span: [h * 1.14, -0.04], shadow: true });
+  }
+}
+// what is worn on a face (beards, make-up, freckles, glasses): [top, bottom] of the picture in metres, the turn, and how far the picture's middle lies beside the face's
+const EXTRA_VIEW = {
+  male: {
+    beard: [1.665, 1.475, 26, 0],
+    mustache: [1.637, 1.533, 14, 0],
+    glasses: [1.702, 1.56, 16, 0.002],
+    freckles: [1.645, 1.555, 10, 0],
+    mole: { lip: [1.615, 1.535, 14, 0.005], cheek: [1.625, 1.545, -14, -0.018], eye: [1.67, 1.59, 14, 0.015], chin: [1.59, 1.51, 14, 0], nose: [1.645, 1.565, -14, 0.022] },
+    scar: { brow: [1.7, 1.6, -14, -0.02], cheek: [1.655, 1.555, 26, 0.03], cross: [1.645, 1.545, -26, -0.025], lip: [1.615, 1.525, 14, 0.005], nose: [1.67, 1.57, 0, 0] },
+  },
+  female: {
+    liner: [1.545, 1.478, 24, 0.014],
+    eyeshadow: [1.55, 1.483, 24, 0.014],
+    blush: [1.545, 1.425, 20, 0],
+    glasses: [1.58, 1.45, 16, -0.018],
+    freckles: [1.525, 1.435, 10, -0.005],
+    mole: { lip: [1.5, 1.42, 14, -0.005], cheek: [1.51, 1.43, -14, -0.018], eye: [1.545, 1.465, 14, 0.015], chin: [1.49, 1.41, 14, -0.01], nose: [1.525, 1.445, -14, 0] },
+    scar: { brow: [1.57, 1.47, -14, -0.02], cheek: [1.53, 1.43, 26, 0.02], cross: [1.525, 1.425, -26, -0.025], lip: [1.5, 1.42, 14, -0.005], nose: [1.54, 1.44, 0, 0] },
+  },
+};
+for (const sex of SEXES) {
+  for (const key of EXTRA_STYLES.filter((k) => extraFits(k, sex))) {
+    for (const id of EXTRAS[key]) {
+      const view = EXTRA_VIEW[sex][key];
+      const [top, bottom, turn, beside] = Array.isArray(view) ? view : view[id];
+      jobs.push({ name: extraPicture(sex, key, id), config: { ...createDefaultCreatorConfig(sex), ...(sex === 'female' ? { eyeColor: 'brown' } : null), [key]: id }, clip: 'Idle', at: 0.05, turn, pitch: 0, width: 312, height: 210, span: [top, bottom], aside: -beside });
+    }
   }
 }
 /** The wings' card is a cut of the creator's own head-to-hips shot from behind: head at 158/844, hips at 520/844 of the picture. */

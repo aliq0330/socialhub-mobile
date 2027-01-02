@@ -29,7 +29,7 @@ export function setHairColor(uniforms: HairUniforms, id: HairColorId): void {
 const DIRECT_SPECULAR = 'reflectedLight.directSpecular += irradiance * BRDF_GGX( directLight.direction, geometryViewDir, geometryNormal, material );';
 const DIRECT_DIFFUSE = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );';
 
-const HAIR_LIGHT = /* glsl */ `
+export const HAIR_LIGHT = /* glsl */ `
 	{
 		vec3 halfway = normalize( directLight.direction + geometryViewDir );
 		vec2 along = vec2( dot( normalize( hairAlong + geometryNormal * ( hairShift + 0.10 ) ), halfway ), dot( normalize( hairAlong + geometryNormal * ( hairShift - 0.16 ) ), halfway ) );
@@ -39,7 +39,7 @@ const HAIR_LIGHT = /* glsl */ `
 	}
 `;
 
-const HAIR_DIFFUSE = /* glsl */ `
+export const HAIR_DIFFUSE = /* glsl */ `
 	reflectedLight.directDiffuse += clamp( ( dot( geometryNormal, directLight.direction ) + 0.35 ) / 1.35, 0.0, 1.0 ) * mix( 0.45, 1.0, hairLight ) * directLight.color * BRDF_Lambert( material.diffuseColor );
 `;
 
