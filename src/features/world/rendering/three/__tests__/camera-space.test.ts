@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { BUILT_IN_LAYOUTS } from '../../../engine/layouts/index.ts';
-import { CAMERA_NEAR, LANDSCAPE_FOV, MAX_PITCH, MAX_ZOOM, MIN_PITCH, MIN_ZOOM, PORTRAIT_FOV, computeCamera, easeReach, fitCamera, hiddenBehind, nearPlane, plainSpace, seatYaw, type CameraBox, type CameraSpace } from '../../../../../shared/venue/camera.ts';
+import { CAMERA_NEAR, LANDSCAPE_FOV, MAX_PITCH, MAX_ZOOM, MIN_PITCH, MIN_ZOOM, PORTRAIT_FOV, ROOM_ZOOM, FollowEase, computeCamera, easeReach, fitCamera, lensFor, hiddenBehind, nearPlane, plainSpace, seatYaw, type CameraBox, type CameraSpace } from '../../../../../shared/venue/camera.ts';
 import { decorFor, groundHeight } from '../decor/index.ts';
 import { readScene, walkableFromSpawn } from './support.ts';
 
@@ -41,6 +41,44 @@ describe('the camera stays inside the venue', () => {
   }
 });
 
+describe('coming in', () => {
+  for (const layout of BUILT_IN_LAYOUTS) {
+    it(`${layout.venueId}: whoever comes in sees the venue, not the back of their own head`, () => {
+      const { data } = readScene(layout.venueId);
+      const decor = decorFor(layout);
+      const space: CameraSpace = { room: data.room, solids: data.occ, ground: (x, z) => groundHeight(decor, x, z) };
+      for (const s of layout.spawnPoints) {
+        const ground = groundHeight(decor, s.x, s.z);
+        const f = fitCamera(s, computeCamera(s, s.rot, ROOM_ZOOM, 0, { ground }), space, ground);
+        // metres of the venue seen from top to bottom where the player stands; until 2027-01-02 it was 2.6 in the café
+        const seen = 2 * f.distance * Math.tan((lensFor(PORTRAIT_FOV, f.squeezed) / 2) * (Math.PI / 180));
+        assert.ok(seen > 3.2, `${f.distance.toFixed(2)} m, ${seen.toFixed(2)} m seen`);
+      }
+    });
+  }
+});
+
+describe('the camera follows softly', () => {
+  const look = { yaw: 0, pitch: 0, zoom: 1 };
+  it('stays close behind somebody walking, and is there at once after a jump', () => {
+    const v = new FollowEase();
+    let x = 0;
+    for (let i = 0; i < 120; i += 1) v.step({ x: (x += 1.5 / 60), z: 0 }, 0, look, 1 / 60);
+    assert.ok(x - v.x > 0.02 && x - v.x < 0.15, String(x - v.x));
+    v.step({ x: 9, z: 9 }, 0, look, 1 / 60);
+    assert.deepEqual([v.x, v.z], [9, 9]);
+  });
+  it('comes to the same place at 30 and at 60 pictures a second', () => {
+    const run = (fps: number) => { const v = new FollowEase().step({ x: 0, z: 0 }, 0, look, 0); for (let i = 0; i < fps / 5; i += 1) v.step({ x: 1, z: 0 }, 0, { yaw: 1, pitch: 0.3, zoom: 2 }, 1 / fps); return [v.x, v.yaw, v.pitch, v.zoom]; };
+    run(30).forEach((n, i) => assert.ok(Math.abs(n - run(60)[i]!) < 1e-9));
+  });
+  it('a reset after several turns goes the short way', () => {
+    const v = new FollowEase().step({ x: 0, z: 0 }, 0, { ...look, yaw: 19 }, 0);
+    v.step({ x: 0, z: 0 }, 0, look, 1 / 60);
+    assert.ok(Math.abs(v.yaw) < Math.PI);
+  });
+});
+
 describe('the camera of somebody seated', () => {
   for (const id of ['cafe', 'game-arcade', 'nightclub', 'wedding-registry-office']) {
     it(`${id}: every chair is seen from far enough to see oneself, and the table lies before the camera`, () => {
@@ -75,7 +113,8 @@ describe('camera and walls', () => {
     const open = fitCamera({ x: 0, z: 0 }, computeCamera({ x: 0, z: 0 }, 0, 1), room);
     assert.ok(open.distance > 5);
     const wall = fitCamera({ x: 0, z: -5 }, computeCamera({ x: 0, z: -5 }, 0, 1), room);
-    assert.ok(wall.distance < 1 && wall.position.z < 5.51);
+    assert.ok(wall.distance < open.distance && wall.position.z < 5.51);
+    assert.ok(wall.distance > 1.2 && wall.position.y > 2.5, 'no room to step back: it climbs');
   });
 
   it('under a low ceiling it comes nearer and keeps looking down', () => {

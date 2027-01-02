@@ -9,8 +9,10 @@ export interface CameraRig {
   fov: number;
 }
 
-export const MIN_ZOOM = 0.6;
+export const MIN_ZOOM = 0.5;
 export const MAX_ZOOM = 2.2;
+/** The zoom a venue room opens with: far enough back that the venue fills the picture, not one's own back (2027-01-02). */
+export const ROOM_ZOOM = 0.8;
 /** Camera tilt (radians): positive lifts the camera and looks down at the player, negative lowers it. 0 is the default view. */
 export const MIN_PITCH = -0.2;
 export const MAX_PITCH = 0.7;
@@ -140,11 +142,26 @@ export interface FittedCamera {
   position: { x: number; y: number; z: number };
   /** Metres from the player's head. */
   distance: number;
+  /** How much of the wished distance a wall took away: 0 none, towards 1 nearly all of it. */
+  squeezed: number;
+}
+
+/** A camera squeezed against a wall climbs until it is this far from the head (metres), but only so much over it: from higher up people look like dwarfs and the venue is all floor. */
+const CLIMB_TO = 2.3;
+const CLIMB_MOST = 1.15;
+/** How much wider the lens may open (degrees) when there is no room to step back. */
+const WIDER = 18;
+
+/** The angle of view for a camera this much squeezed: what the wall takes away in distance a wider lens gives back. */
+export function lensFor(fov: number, squeezed: number): number {
+  const k = Math.min(1, Math.max(0, squeezed) / 0.65);
+  return fov + WIDER * k * k * (3 - 2 * k);
 }
 
 /**
  * Keeps the camera inside the venue: never behind a wall, above a ceiling, under a raised floor or inside a big solid piece, and always with a free line to the
  * player's head. A wall in the way brings the camera nearer. Under a low ceiling the camera keeps its tilt and comes nearer instead of going flat.
+ * With a wall right behind the player the camera climbs towards the ceiling (`CLIMB_TO`), so nobody looks at the back of their own head.
  * `reach` (metres) is the longest distance allowed now: the renderer lets it grow slowly, so the camera glides back after a wall.
  */
 export function fitCamera(self: { x: number; z: number }, rig: CameraRig, space: CameraSpace, groundAtSelf = 0, reach = Infinity, sit = 0): FittedCamera {
@@ -175,12 +192,26 @@ export function fitCamera(self: { x: number; z: number }, rig: CameraRig, space:
   }
   for (const b of space.solids) t = Math.min(t, meets(head, want, b, g));
   const full = Math.hypot(want[0]! - head[0]!, want[1]! - head[1]!, want[2]! - head[2]!);
-  if (full * t > reach) t = reach / full;
-  const at = head.map((v, a) => v + (want[a]! - v) * t);
+  let at = head.map((v, a) => v + (want[a]! - v) * t);
+  let distance = full * t;
+  // no room to step back: up instead, looking over the head into the room
+  const goal = Math.min(full, CLIMB_TO);
+  if (distance < goal && Math.min(top, head[1]! + CLIMB_MOST) > at[1]!) {
+    const flat = Math.hypot(at[0]! - head[0]!, at[2]! - head[2]!);
+    const up = [at[0]!, Math.min(top, head[1]! + Math.min(CLIMB_MOST, Math.sqrt(Math.max(0, goal * goal - flat * flat)))), at[2]!];
+    let free = 1;
+    for (const b of space.solids) free = Math.min(free, meets(head, up, b, g));
+    const far = Math.hypot(up[0]! - head[0]!, up[1]! - head[1]!, up[2]! - head[2]!) * free;
+    if (far > distance) [at, distance] = [head.map((v, a) => v + (up[a]! - v) * free), far];
+  }
+  if (distance > reach) {
+    const k = reach / distance;
+    [at, distance] = [head.map((v, a) => v + (at[a]! - v) * k), reach];
+  }
   // steps and stands: not into the floor behind the player
   const floor = space.ground ? space.ground(at[0]!, -at[2]!) + 0.4 : 0;
   if (at[1]! < floor) at[1] = Math.min(floor, top);
-  return { position: { x: at[0]!, y: at[1]!, z: at[2]! }, distance: full * t };
+  return { position: { x: at[0]!, y: at[1]!, z: at[2]! }, distance, squeezed: full > 0 ? 1 - distance / full : 0 };
 }
 
 /** What a camera of somebody seated is worth having: this far away the player, the table and the room behind it are in the picture. */
@@ -212,6 +243,43 @@ export const nearPlane = (distance: number): number => Math.min(CAMERA_NEAR, Mat
 /** Next allowed distance: at once shorter, gently longer (`dt` seconds since the last picture). */
 export function easeReach(reach: number, free: number, dt: number): number {
   return free <= reach ? free : reach + (free - reach) * (1 - Math.exp(-dt * 4.5));
+}
+
+/** A jump longer than this (metres) is another place, not a step: the camera is there at once. */
+const SNAP = 1.5;
+
+/**
+ * What takes the trembling out of a follow camera: the place it follows and the finger's turn, tilt and zoom are each reached within a few pictures, by time and not by
+ * picture. Steps of a stair, a phone that answers a finger unevenly and a clock in whole milliseconds are no longer seen.
+ */
+export class FollowEase {
+  x = 0;
+  z = 0;
+  ground = 0;
+  yaw = 0;
+  pitch = 0;
+  zoom = 1;
+  private fresh = true;
+
+  step(at: { x: number; z: number }, ground: number, view: { yaw: number; pitch: number; zoom: number }, dt: number): this {
+    const walk = this.fresh || Math.hypot(at.x - this.x, at.z - this.z) > SNAP ? 1 : 1 - Math.exp(-dt * 14);
+    this.x += (at.x - this.x) * walk;
+    this.z += (at.z - this.z) * walk;
+    this.ground += (ground - this.ground) * (walk === 1 ? 1 : 1 - Math.exp(-dt * 9));
+    const turn = this.fresh ? 1 : 1 - Math.exp(-dt * 26);
+    // the short way round, or a reset after three turns would spin three times
+    this.yaw += Math.round((view.yaw - this.yaw) / (Math.PI * 2)) * Math.PI * 2;
+    this.yaw += (view.yaw - this.yaw) * turn;
+    this.pitch += (view.pitch - this.pitch) * turn;
+    this.zoom += (view.zoom - this.zoom) * turn;
+    this.fresh = false;
+    return this;
+  }
+
+  /** Somewhere else altogether (another venue): begin there. */
+  reset(): void {
+    this.fresh = true;
+  }
 }
 
 /** Is something solid between the camera and a point? Words on the walls are not shown through other walls. Three.js axes. */
