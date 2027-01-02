@@ -8,6 +8,7 @@ import { CLOTHES } from '../engine/clothes.ts';
 import { createDefaultCreatorConfig, creatorConfigsEqual } from '../engine/config.ts';
 import { COSTUMES } from '../engine/costumes.ts';
 import { CREATOR_CLIPS, CREATOR_EYE_COLORS, MAX_UNDO, change, changeBody, outfitOf, rulerTick, rulerValue, signedPercent, startHistory, undo } from '../engine/creatorPanels.ts';
+import { EXTRAS, EXTRA_STYLES, extraFits, extraPicture } from '../engine/extras.ts';
 import { EYE_COLOR_IDS, FACE_GROUPS, FACE_SLIDERS } from '../engine/face.ts';
 import { DESIGN_HEIGHT, clampPitch, clampZoom, layoutFor, lettering, mapY, shortestTurn, studioCamera, studioShot, STUDIO_FOV, upperCase, wrapDegrees } from '../engine/studioShot.ts';
 import { STARTER_RACKS, starterConfig, starterOutfit } from '../engine/starterLook.ts';
@@ -150,14 +151,15 @@ describe('undo', () => {
 
 describe('the pictures on the cards (assets/avatars/pictures)', () => {
   it('every garment, every costume, the wings, both busts, every face and every clip of both bodies have one, and no picture is left over', () => {
-    const names = [...CLOTHES.map((c) => c.id), ...COSTUMES.map((c) => `costume_${c.id}`), ...WING_IDS.map((id) => `wings_${id}`), ...FACE_IDS.map((id) => `face_${id}`), ...SEXES.flatMap((s) => [`bust_${s}`, `face_${s}`, ...AVATAR_CLIPS.map((c) => `pose_${s}_${c}`)])];
+    const extras = SEXES.flatMap((sex) => EXTRA_STYLES.filter((k) => extraFits(k, sex)).flatMap((k) => EXTRAS[k].map((id) => extraPicture(sex, k, id))));
+    const names = [...CLOTHES.map((c) => c.id), ...extras, ...COSTUMES.map((c) => `costume_${c.id}`), ...WING_IDS.map((id) => `wings_${id}`), ...FACE_IDS.map((id) => `face_${id}`), ...SEXES.flatMap((s) => [`bust_${s}`, `face_${s}`, ...AVATAR_CLIPS.map((c) => `pose_${s}_${c}`)])];
     const dir = join(ROOT, 'assets', 'avatars', 'pictures');
     assert.deepEqual(readdirSync(dir).sort(), names.map((n) => `${n}.webp`).sort(), 'run: node tools/avatars/pictures/make.mjs');
     const list = readFileSync(join(import.meta.dirname, '..', 'pictures.ts'), 'utf8');
     // the garments' pictures travel in one pack (an app update holds at most 1000 files), the others are ordinary files
     const pack = readFileSync(join(ROOT, 'assets', 'packs', 'avatar-pictures.bin'));
     const packed = JSON.parse(pack.toString('utf8', 8, 8 + pack.readUInt32LE(4))) as Record<string, unknown>;
-    assert.deepEqual(Object.keys(packed).sort(), CLOTHES.map((c) => `pictures/${c.id}.webp`).sort(), 'run: node tools/packs.mjs');
+    assert.deepEqual(Object.keys(packed).sort(), [...CLOTHES.map((c) => c.id), ...extras].map((id) => `pictures/${id}.webp`).sort(), 'run: node tools/packs.mjs');
     for (const n of names) assert.ok(list.includes(`pictures/${n}.webp'`) !== `pictures/${n}.webp` in packed, n);
     for (const n of names) {
       const file = readFileSync(join(dir, `${n}.webp`));

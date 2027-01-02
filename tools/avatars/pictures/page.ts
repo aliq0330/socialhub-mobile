@@ -40,8 +40,9 @@ export interface Picture {
   /**
    * One layer of a round portrait (`portraits.mjs`): the body alone, or only the garment worn, cut where the body stands before it. Hair that takes a colour is
    * three shapes (only their alpha counts) the phone lays over each other: the whole of it, its light parts, its shadows.
+   * A beard (drawn in black, with its shadow on the skin: what it darkens), the frame and the lenses of glasses are one shape each.
    */
-  layer?: 'body' | 'garment' | 'whole' | 'light' | 'shade';
+  layer?: 'body' | 'garment' | 'whole' | 'light' | 'shade' | 'beard' | 'frame' | 'lens';
 }
 
 const canvas = document.createElement('canvas');
@@ -60,11 +61,15 @@ async function draw(p: Picture): Promise<string> {
   rig.play(p.clip);
   rig.applyLook(p.config);
   rig.update(p.at, 1);
-  if (p.layer === 'garment' || shape) {
+  // a crown or a hat has the hair in a mesh of its own
+  let rigHasUnder = false;
+  rig.root.traverse((n) => (rigHasUnder ||= n.name.startsWith('Under:')));
+  const worn = p.layer === 'frame' ? 'GlassesFrame' : p.layer === 'lens' ? 'GlassesLens' : shape && rigHasUnder ? 'Under:' : 'Garment:';
+  if (p.layer === 'garment' || p.layer === 'frame' || p.layer === 'lens' || shape) {
     rig.root.traverse((n) => {
       const m = n as THREE.Mesh;
       // the body hides what is behind it and is not seen itself
-      if (m.isMesh && !m.name.startsWith('Garment:')) for (const x of [m.material].flat()) x.colorWrite = false;
+      if (m.isMesh && !m.name.startsWith(worn)) for (const x of [m.material].flat()) x.colorWrite = false;
     });
   }
   // a cape needs time to swing: the clip runs on for `flow` seconds before the picture
@@ -105,11 +110,11 @@ async function draw(p: Picture): Promise<string> {
     rig.root.traverse((n) => {
       const m = n as THREE.SkinnedMesh;
       if (!m.isSkinnedMesh) return;
-      if (!m.name.startsWith('Garment:')) {
+      if (!/^(Garment|Under):/.test(m.name)) {
         if (alone) m.visible = false;
         return;
       }
-      if (p.close && m.name !== `Garment:${p.close.garment}`) return;
+      if (p.close && m.name.replace('Under:', 'Garment:') !== `Garment:${p.close.garment}`) return;
       // the app's skeleton no longer keeps its bones' world places (core/gl/quickPose): they are worked out here, then three.js can measure
       for (const bone of m.skeleton.bones) bone.updateWorldMatrix(true, false);
       const back = m.bindMatrixInverse.clone();
@@ -130,6 +135,30 @@ async function draw(p: Picture): Promise<string> {
   camera.position.set(target.x + Math.sin(yaw) * Math.cos(p.pitch) * distance, target.y + Math.sin(p.pitch) * distance, target.z + Math.cos(yaw) * Math.cos(p.pitch) * distance);
   camera.lookAt(target);
   renderer.render(scene, camera);
+  // the same face without the beard, to see what the beard darkens
+  let bare: HTMLCanvasElement | null = null;
+  if (p.layer === 'beard') {
+    bare = document.createElement('canvas');
+    [bare.width, bare.height] = [w, h];
+    const { beard: _b, mustache: _m, ...rest } = p.config;
+    const withBeard = document.createElement('canvas');
+    [withBeard.width, withBeard.height] = [w, h];
+    withBeard.getContext('2d')!.drawImage(canvas, 0, 0);
+    rig.applyLook(rest);
+    renderer.render(scene, camera);
+    bare.getContext('2d')!.drawImage(canvas, 0, 0);
+    renderer.clear();
+    const g = bare.getContext('2d')!;
+    const [a, b] = [g.getImageData(0, 0, w, h), withBeard.getContext('2d')!.getImageData(0, 0, w, h)];
+    for (let i = 0; i < a.data.length; i += 4) {
+      const [skin, hair] = [a.data[i]! + a.data[i + 1]!, b.data[i]! + b.data[i + 1]!];
+      // hair beside the face stands before nothing
+      const much = a.data[i + 3]! < 128 ? b.data[i + 3]! / 255 : Math.min(1, Math.max(0, ((skin - hair) / Math.max(1, skin)) * 1.15 - 0.03));
+      a.data[i] = a.data[i + 1] = a.data[i + 2] = 255;
+      a.data[i + 3] = much * 255;
+    }
+    g.putImageData(a, 0, 0);
+  }
   rig.dispose();
   studio.dispose();
 
@@ -151,7 +180,7 @@ async function draw(p: Picture): Promise<string> {
       px.data[i] = px.data[i + 1] = px.data[i + 2] = p.layer === 'shade' ? 0 : 255;
     }
     g.putImageData(px, 0, 0);
-  } else if (!alone) g.drawImage(canvas, 0, 0);
+  } else if (!alone) g.drawImage(bare ?? canvas, 0, 0);
   else {
     // cut to the garment, then fit it into the box in the middle of the picture
     const copy = document.createElement('canvas');

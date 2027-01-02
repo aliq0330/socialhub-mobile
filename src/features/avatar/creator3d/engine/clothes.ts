@@ -20,6 +20,8 @@ export interface ClothDef {
   dyeOf?: ClothId;
   /** Hair that takes a colour (`tools/avatars/hair/`): the one its card shows. */
   hairColor?: HairColorId;
+  /** A crown, hat or helmet worn over hair that takes a colour (`tools/avatars/hair/headgear.py`): the one its card shows. */
+  underHair?: HairColorId;
 }
 
 export const CLOTHES: readonly ClothDef[] = [
@@ -142,32 +144,32 @@ export const CLOTHES: readonly ClothDef[] = [
   { id: 'male_hair_dark_helmet', slot: 'hair', sex: 'male' },
   { id: 'female_hair_dragon_helmet', slot: 'hair', sex: 'female' },
   { id: 'male_top_king', slot: 'top', sex: 'male', covers: ['bottom'] },
-  { id: 'male_hair_king_crown', slot: 'hair', sex: 'male' },
+  { id: 'male_hair_king_crown', slot: 'hair', sex: 'male', underHair: 'espresso' },
   { id: 'male_top_royal_guard', slot: 'top', sex: 'male', covers: ['bottom', 'shoes'] },
   { id: 'male_hair_chainmail_hood', slot: 'hair', sex: 'male' },
   { id: 'male_top_viking_tunic', slot: 'top', sex: 'male' },
   { id: 'male_bottom_viking_trousers', slot: 'bottom', sex: 'male' },
   { id: 'male_shoes_viking_boots', slot: 'shoes', sex: 'male' },
-  { id: 'male_hair_viking_helmet', slot: 'hair', sex: 'male' },
+  { id: 'male_hair_viking_helmet', slot: 'hair', sex: 'male', underHair: 'copper' },
   { id: 'male_top_wizard', slot: 'top', sex: 'male', covers: ['bottom'] },
-  { id: 'male_hair_wizard_hat', slot: 'hair', sex: 'male' },
+  { id: 'male_hair_wizard_hat', slot: 'hair', sex: 'male', underHair: 'silver' },
   { id: 'male_top_monk', slot: 'top', sex: 'male', covers: ['bottom'] },
   { id: 'male_hair_monk_hood', slot: 'hair', sex: 'male' },
   { id: 'female_top_queen', slot: 'top', sex: 'female', covers: ['bottom'] },
-  { id: 'female_hair_queen_crown', slot: 'hair', sex: 'female' },
+  { id: 'female_hair_queen_crown', slot: 'hair', sex: 'female', underHair: 'chestnut' },
   { id: 'female_top_princess', slot: 'top', sex: 'female', covers: ['bottom'] },
-  { id: 'female_hair_princess_braid', slot: 'hair', sex: 'female' },
+  { id: 'female_hair_princess_braid', slot: 'hair', sex: 'female', underHair: 'honey' },
   { id: 'female_top_viking_tunic', slot: 'top', sex: 'female' },
   { id: 'female_bottom_viking_trousers', slot: 'bottom', sex: 'female' },
   { id: 'female_shoes_fur_boots', slot: 'shoes', sex: 'female' },
-  { id: 'female_hair_viking_helmet', slot: 'hair', sex: 'female' },
+  { id: 'female_hair_viking_helmet', slot: 'hair', sex: 'female', underHair: 'blonde' },
   { id: 'female_top_witch', slot: 'top', sex: 'female', covers: ['bottom'] },
-  { id: 'female_hair_witch_hat', slot: 'hair', sex: 'female' },
+  { id: 'female_hair_witch_hat', slot: 'hair', sex: 'female', underHair: 'lilac' },
   { id: 'female_top_goddess', slot: 'top', sex: 'female', covers: ['bottom'] },
-  { id: 'female_hair_goddess_bun', slot: 'hair', sex: 'female' },
+  { id: 'female_hair_goddess_bun', slot: 'hair', sex: 'female', underHair: 'espresso' },
   { id: 'female_shoes_gold_sandals', slot: 'shoes', sex: 'female' },
   { id: 'female_top_elf', slot: 'top', sex: 'female', covers: ['bottom'] },
-  { id: 'female_hair_elf_hair', slot: 'hair', sex: 'female', hairColor: 'platinum' },
+  { id: 'female_hair_elf_hair', slot: 'hair', sex: 'female', underHair: 'platinum' },
   { id: 'male_top_black_tee', slot: 'top', sex: 'male', dyeOf: 'male_top_white_tee' },
   { id: 'male_top_catpa_tee', slot: 'top', sex: 'male', dyeOf: 'male_top_white_tee' },
   { id: 'male_top_varsity_jacket', slot: 'top', sex: 'male' },
@@ -292,11 +294,16 @@ export function isClothFor(id: unknown, sex: Sex, slot: ClothSlot = 'top'): id i
 
 /** The colour a hairstyle is shown in until somebody chooses one. */
 export function hairColorOf(id: ClothId): HairColorId {
-  return CLOTHES.find((c) => c.id === id)?.hairColor ?? 'brown';
+  const def = CLOTHES.find((c) => c.id === id);
+  return def?.hairColor ?? def?.underHair ?? 'brown';
 }
 
-/** The colour of the hair somebody wears: the chosen one or the style's own; null without hair and for a hat or a helmet, which keeps its picture. */
+/** True for what lies over a hairstyle of its own: a crown, a hat, a helmet with hair below it. */
+export const overHair = (id: ClothId | undefined): boolean => CLOTHES.some((c) => c.id === id && c.underHair !== undefined);
+
+/** The colour of the hair somebody wears: the chosen one or the style's own; null without hair and for a hood or a helmet without hair under it. */
 export function wornHairColor(config: Pick<AvatarCreatorConfig, 'hair' | 'hairColor'>): HairColorId | null {
-  const own = CLOTHES.find((c) => c.id === config.hair)?.hairColor;
+  const def = CLOTHES.find((c) => c.id === config.hair);
+  const own = def?.hairColor ?? def?.underHair;
   return own ? (config.hairColor ?? own) : null;
 }

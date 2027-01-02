@@ -1,5 +1,6 @@
 import { avatarClip, readClip } from './animations.ts';
 import { isClothFor, withoutCovered } from './clothes.ts';
+import { readExtras } from './extras.ts';
 import { faceLooksEqual, isBrowColor, isEyeColor, isLipColor, normalizeFaceValues } from './face.ts';
 import { isFaceFor } from './faceModels.ts';
 import { isHairColor } from './hairColor.ts';
@@ -42,7 +43,7 @@ export function normalizeCreatorConfig(input: unknown): AvatarCreatorConfig {
   if (isLipColor(raw.lipColor)) config.lipColor = raw.lipColor;
   if (isHairColor(raw.hairColor)) config.hairColor = raw.hairColor;
   if (isSkinTone(raw.skinTone)) config.skinTone = raw.skinTone;
-  return config;
+  return { ...config, ...readExtras(raw, sex) };
 }
 
 /** What is stored in `avatars.creator_config` (the same shape, plain JSON). */
@@ -59,7 +60,7 @@ export function serializeCreatorConfig(config: AvatarCreatorConfig): Record<stri
   if (config.lipColor) out.lipColor = config.lipColor;
   if (config.hairColor) out.hairColor = config.hairColor;
   if (config.skinTone) out.skinTone = config.skinTone;
-  return out;
+  return { ...out, ...readExtras(config, config.sex) };
 }
 
 /** The database allows 20000 bytes (`avatars_creator_config_valid`). */

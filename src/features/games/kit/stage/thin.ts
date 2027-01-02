@@ -181,23 +181,32 @@ function keyOf(g: THREE.BufferGeometry, name: string, cell: number): string {
   return `${name}#${index.length}#${pos.count}#${h}#${cell}`;
 }
 
+/** The same points with one strip in `of` (strips share no points, so a strip ends where the next one begins with points not seen yet). */
+export function fewerStrips(g: THREE.BufferGeometry, of: number): THREE.BufferGeometry {
+  const index = g.index!.array;
+  const out: number[] = [];
+  let [strip, last] = [-1, -1];
+  for (let i = 0; i + 5 < index.length; i += 6) {
+    if (index[i]! > last) strip += 1;
+    for (let k = 0; k < 6; k += 1) last = Math.max(last, index[i + k]!);
+    if (strip % of === 0) for (let k = 0; k < 6; k += 1) out.push(index[i + k]!);
+  }
+  const made = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(g.attributes)) made.setAttribute(name, a);
+  made.setIndex(out);
+  return made;
+}
+
 /** Puts a thin twin next to every skinned mesh of a figure; `show(true)` draws the twins, `show(false)` the figure itself. `cell`, `fine` (head and hair): metres. */
 export function thinFigure(root: THREE.Object3D, cell: number, fine: number): { show(thin: boolean): void; triangles: number; dispose(): void } {
   const pairs: { full: THREE.SkinnedMesh; thin: THREE.SkinnedMesh; key: string }[] = [];
   const all: THREE.SkinnedMesh[] = [];
   root.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) all.push(o as THREE.SkinnedMesh); });
   let triangles = 0;
-  for (const full of all) {
-    if (!full.geometry.index) continue;
-    // the model may be in other units than metres
-    const size = full.getWorldScale(new THREE.Vector3()).x || 1;
-    const step = (/^Head|_hair_/.test(full.name) ? fine : cell) / size;
-    const key = keyOf(full.geometry, full.name, step);
-    let made = shared.get(key);
-    if (!made) { made = { geometry: thinGeometry(full.geometry, step, full.name.startsWith('Garment') ? 1 : -1), users: 0 }; shared.set(key, made); }
-    made.users += 1;
-    triangles += made.geometry.index!.count / 3;
-    const thin = new THREE.SkinnedMesh(made.geometry, full.material);
+  /** A twin that draws `geometry` in the place of `full` when the figure is small. */
+  const twin = (full: THREE.SkinnedMesh, geometry: THREE.BufferGeometry, key: string) => {
+    triangles += geometry.index!.count / 3;
+    const thin = new THREE.SkinnedMesh(geometry, full.material);
     thin.name = `${full.name}:thin`;
     thin.frustumCulled = false;
     // three.js would move every point by its bones to find out where the mesh is
@@ -207,6 +216,22 @@ export function thinFigure(root: THREE.Object3D, cell: number, fine: number): { 
     full.parent!.add(thin);
     thin.bind(full.skeleton, full.bindMatrix);
     pairs.push({ full, thin, key });
+  };
+  for (const full of all) {
+    if (!full.geometry.index) continue;
+    // a beard is loose strips: joined points would tear it, every third strip is enough from afar
+    if (full.name === 'Beard') {
+      twin(full, fewerStrips(full.geometry, 3), '');
+      continue;
+    }
+    // the model may be in other units than metres
+    const size = full.getWorldScale(new THREE.Vector3()).x || 1;
+    const step = (/^Head|_hair_/.test(full.name) ? fine : cell) / size;
+    const key = keyOf(full.geometry, full.name, step);
+    let made = shared.get(key);
+    if (!made) { made = { geometry: thinGeometry(full.geometry, step, full.name.startsWith('Garment') ? 1 : -1), users: 0 }; shared.set(key, made); }
+    made.users += 1;
+    twin(full, made.geometry, key);
   }
   return {
     triangles,
@@ -214,6 +239,7 @@ export function thinFigure(root: THREE.Object3D, cell: number, fine: number): { 
     dispose() {
       for (const p of pairs.splice(0)) {
         p.thin.removeFromParent();
+        if (!p.key) p.thin.geometry.dispose();
         const made = shared.get(p.key);
         if (made && (made.users -= 1) <= 0) { shared.delete(p.key); made.geometry.dispose(); }
       }

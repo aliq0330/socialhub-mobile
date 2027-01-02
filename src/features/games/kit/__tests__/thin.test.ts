@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import * as THREE from 'three';
 
-import { thinFigure, thinGeometry } from '../stage/thin.ts';
+import { fewerStrips, thinFigure, thinGeometry } from '../stage/thin.ts';
 import { together } from '../stage/together.ts';
 
 /** Sides of triangles that only one triangle has, points compared by their place: an open side in a closed body is a tear. */
@@ -21,6 +21,36 @@ function openSides(g: THREE.BufferGeometry): number {
 const reach = (g: THREE.BufferGeometry): number[] => { const p = g.attributes.position!; return Array.from({ length: p.count }, (_, i) => Math.hypot(p.getX(i), p.getY(i), p.getZ(i))); };
 
 describe('thin figures', () => {
+  it('draws every third strip of a beard whole, with the points of the full one', () => {
+    // nine loose strips of two to six rows
+    const index: number[] = [];
+    let at = 0;
+    const rows = [2, 6, 3, 4, 2, 2, 5, 3, 6];
+    for (const n of rows) {
+      for (let r = 0; r < n - 1; r += 1) { const q = at + r * 2; index.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+      at += n * 2;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(at * 3).map(() => Math.random()), 3));
+    g.setIndex(index);
+    const few = fewerStrips(g, 3);
+    assert.equal(few.index!.count, ([0, 3, 6] as const).reduce((n, i) => n + (rows[i]! - 1) * 6, 0));
+    assert.equal(few.attributes.position, g.attributes.position);
+
+    const root = new THREE.Group();
+    const bone = new THREE.Bone();
+    const beard = new THREE.SkinnedMesh(g, new THREE.MeshBasicMaterial());
+    beard.name = 'Beard';
+    root.add(bone, beard);
+    beard.bind(new THREE.Skeleton([bone]));
+    const thin = thinFigure(root, 0.02, 0.01);
+    thin.show(true);
+    assert.equal(beard.visible, false);
+    assert.equal(thin.triangles, few.index!.count / 3);
+    thin.dispose();
+    assert.equal(root.children.length, 2);
+  });
+
   // a ball has a seam in its picture from pole to pole, like an arm
   const ball = new THREE.SphereGeometry(0.1, 48, 32);
 
