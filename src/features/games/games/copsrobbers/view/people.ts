@@ -92,7 +92,7 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
       if (what) { const c = dye(old, what, m.worn, girl, word, simple && i !== mine); mesh.material = c.material; m.cloths.push(c); extra.push(c.material); }
       else if (mesh.name.startsWith('Head')) m.mask = masked(old, eye);
       else if (simple && i !== mine && old.map) { const plain = new THREE.MeshLambertMaterial({ map: old.map, alphaMap: old.alphaMap, alphaTest: old.alphaTest, side: old.side, vertexColors: old.vertexColors }); mesh.material = plain; extra.push(plain); }
-      if (/^Garment:\w+?_hair_/.test(mesh.name)) pressed(mesh.material as THREE.Material);
+      if (/^(Garment|Under):\w+?_hair_/.test(mesh.name)) pressed(mesh.material as THREE.Material);
       const mat = mesh.material as THREE.MeshStandardMaterial;
       if (mat.color && !m.paint.has(mat)) m.paint.set(mat, mat.color.clone());
     });

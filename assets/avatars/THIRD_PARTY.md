@@ -20,6 +20,9 @@ licence notices) was removed on 2026-12-16 together with the models; the old not
 | (since 2026-12-22 in `tools/avatars/faces/pictures/`) `male_face.jpg`, `male_face_skin.jpg`, `male_face_mask.png`, `female_face.jpg`, `female_face_skin.jpg`, `female_face_mask.png` | Front view of each face, the same with the features painted out, and the feature mask, used by the face settings | Baked by `tools/avatars/face_map.py` from the two bodies' own textures above (derived from the owner's Meshy models; same licence status) |
 | the hands in `bodies/*.glb` (`tools/avatars/body/hand.npz`) | The left hand of the **MakeHuman base mesh** (hm08, young man and young woman, with its joints and skin weights), laid straight, scaled and grown onto the wrists of our bodies by `tools/avatars/body/hands.py` (2026-12-29) | MakeHuman community, **CC0 1.0** (the assets of MakeHuman, not its program) |
 
+## Beards, make-up, marks and glasses (2027-01-02)
+Made by the project's own code when the avatar is built (`src/features/avatar/creator3d/engine/{beard,facePaint,glasses}.ts`): no file, nothing taken from a third party. Their card pictures (`pictures/*_{beard,mustache,liner,eyeshadow,blush,freckles,mole,scar,glasses}_*.webp`) and portrait layers (`portraits/{beard,mustache,glasses,lens}_*.webp`) are drawn from them.
+
 ## Heads and bodies as drawn (2026-12-22, `tools/avatars/heads/`)
 `heads/*.glb`, `bodies/*.glb` and `faces/*_face.jpg` / `_mask.png` are made from the owner's **own two Meshy models** above in full resolution (the files
 themselves are not in the repository). Meshy tasks: man `01a2798c-699d-7256-91aa-66d6a19be7f8` (textured `01a2798c-ba46-72b0-9742-9a3a9b5fb728`),
@@ -114,29 +117,29 @@ project's own scripts (`tools/free-clothes/costume.py`, `headwear.py`): no third
 | `clothes/male_hair_dark_helmet.*` | Dark horned helmet | `culturalibre_warrior_helmet_02` (hats04_cc-by) | culturalibre | CC BY 4.0 |
 | `clothes/female_hair_dragon_helmet.*` | Dragon scale helmet | `culturalibre_warrior_helmet` (hats02_cc0) | culturalibre | CC0 1.0 |
 | `clothes/male_top_king.*` | King's robe | `donitz_monk_robe` (suits02_cc0); own cape (`tools/free-clothes/costume.py`) | Donitz; this project | CC0 1.0 |
-| `clothes/male_hair_king_crown.*` | King's crown | `short04` (makehuman_system_assets_cc0); `beardviking` (single_cc0); `moustacheviking` (single_cc0); own model (`tools/free-clothes/headwear.py`) | MakeHuman team; Rehman Polanski; this project | CC0 1.0 |
+| `clothes/male_hair_king_crown.*`, `clothes/male_hair_king_crown_under.glb` | King's crown | own model (`tools/free-clothes/headwear.py`); under it `male_hair_long_waves` (its row below), cut and pressed in under the rim | this project; VincentFreelance | CC0 1.0; CC BY 4.0 |
 | `clothes/male_top_royal_guard.*` | Royal guard | `matcreator_mc-skinsuit_2022` (suits02_cc0); `matcreator_mc-scifi-armor_jupiter7` (suits02_cc0); `toigo_shift_dress` (dress01_cc0); own cape (`tools/free-clothes/costume.py`) | MatCreator; MRT (toigo); this project | CC0 1.0 |
 | `clothes/male_hair_chainmail_hood.*` | Chain mail hood | `wesnoth_chainmail_hood` (single_ccby) | jaldmic | CC BY 4.0 |
 | `clothes/male_top_viking_tunic.*` | Viking tunic | `rehmanpolanski_viking_tunic` (suits02_cc0) | Rehman Polanski | CC0 1.0 |
 | `clothes/male_bottom_viking_trousers.*` | Viking trousers | `rehmanpolanski_viking_pants` (suits02_cc0) | Rehman Polanski | CC0 1.0 |
 | `clothes/male_shoes_viking_boots.*` | Viking boots | `rehmanpolanski_viking_boots` (suits02_cc0) | Rehman Polanski | CC0 1.0 |
-| `clothes/male_hair_viking_helmet.*` | Horned helmet | `scalpviking` (single_cc0); `beardviking` (single_cc0); `moustacheviking` (single_cc0); own model (`tools/free-clothes/headwear.py`) | Rehman Polanski; this project | CC0 1.0 |
+| `clothes/male_hair_viking_helmet.*`, `clothes/male_hair_viking_helmet_under.glb` | Horned helmet | own model (`tools/free-clothes/headwear.py`); under it `male_hair_long_waves` (its row below), cut and pressed in under the rim | this project; VincentFreelance | CC0 1.0; CC BY 4.0 |
 | `clothes/male_top_wizard.*` | Wizard's robe | `donitz_monk_robe` (suits02_cc0) | Donitz | CC0 1.0 |
-| `clothes/male_hair_wizard_hat.*` | Wizard's hat | `short04` (makehuman_system_assets_cc0); `beardviking` (single_cc0); `moustacheviking` (single_cc0); own model (`tools/free-clothes/headwear.py`) | MakeHuman team; Rehman Polanski; this project | CC0 1.0 |
+| `clothes/male_hair_wizard_hat.*`, `clothes/male_hair_wizard_hat_under.glb` | Wizard's hat | own model (`tools/free-clothes/headwear.py`); under it `male_hair_long_waves` (its row below), cut and pressed in under the rim | this project; VincentFreelance | CC0 1.0; CC BY 4.0 |
 | `clothes/male_top_monk.*` | Monk's robe | `donitz_monk_robe` (suits02_cc0) | Donitz | CC0 1.0 |
 | `clothes/male_hair_monk_hood.*` | Monk's hood | `donitz_monk_robe_hood` (suits02_cc0) | Donitz | CC0 1.0 |
 | `clothes/female_top_queen.*` | Queen's dress | `punkduck_medieval_dress` (dress03_cc-by); own cape (`tools/free-clothes/costume.py`) | punkduck; this project | CC BY 4.0 |
-| `clothes/female_hair_queen_crown.*` | Queen's crown | `toigo_blunt_bob_with_bangs` (hair01_cc0); `brass_circlet_crown` (single_ccby) | MRT (toigo); punkduck | CC0 1.0; CC BY 4.0 |
+| `clothes/female_hair_queen_crown.*` | Queen's crown | `brass_circlet_crown` (single_ccby), bent to lie on `female_hair_auburn_bob_bangs` (its row below) | punkduck; VincentFreelance | CC BY 4.0 |
 | `clothes/female_top_princess.*` | Princess gown | `mindfront_f_dress_05` (dress03_cc-by); own cape (`tools/free-clothes/costume.py`) | Mindfront; this project | CC BY 4.0 |
-| `clothes/female_hair_princess_braid.*` | Side braid with circlet | `braid01` (makehuman_system_assets_cc0); `brass_circlet_crown` (single_ccby) | MakeHuman team; punkduck | CC0 1.0; CC BY 4.0 |
+| `clothes/female_hair_princess_braid.*` | Side braid with circlet | `brass_circlet_crown` (single_ccby), bent to lie on `female_hair_side_braid` (its row below) | punkduck; VincentFreelance | CC BY 4.0 |
 | `clothes/female_top_viking_tunic.*` | Viking tunic | `rehmanpolanski_viking_tunic` (suits02_cc0) | Rehman Polanski | CC0 1.0 |
 | `clothes/female_bottom_viking_trousers.*` | Viking trousers | `rehmanpolanski_viking_pants` (suits02_cc0) | Rehman Polanski | CC0 1.0 |
 | `clothes/female_shoes_fur_boots.*` | Fur-lined boots | `punkduck_winter_boots` (shoes03_ccby) | punkduck | CC BY 3.0 |
-| `clothes/female_hair_viking_helmet.*` | Horned helmet | `long01` (makehuman_system_assets_cc0); own model (`tools/free-clothes/headwear.py`) | MakeHuman team; this project | CC0 1.0 |
+| `clothes/female_hair_viking_helmet.*`, `clothes/female_hair_viking_helmet_under.glb` | Horned helmet | own model (`tools/free-clothes/headwear.py`); under it `female_hair_long_brown` (its row below), cut and pressed in under the rim | this project; VincentFreelance | CC0 1.0; CC BY 4.0 |
 | `clothes/female_top_witch.*` | Witch's dress | `mindfront_f_dress_09` (dress03_cc-by); own cape (`tools/free-clothes/costume.py`) | Mindfront; this project | CC BY 4.0 |
-| `clothes/female_hair_witch_hat.*` | Witch's hat | `long01` (makehuman_system_assets_cc0); own model (`tools/free-clothes/headwear.py`) | MakeHuman team; this project | CC0 1.0 |
+| `clothes/female_hair_witch_hat.*`, `clothes/female_hair_witch_hat_under.glb` | Witch's hat | own model (`tools/free-clothes/headwear.py`); under it `female_hair_long_brown` (its row below), cut and pressed in under the rim | this project; VincentFreelance | CC0 1.0; CC BY 4.0 |
 | `clothes/female_top_goddess.*` | Goddess dress | `elvs_goddess_dress1` (dress02_cc-by) | elvaerwyn | CC BY 4.0 |
-| `clothes/female_hair_goddess_bun.*` | Updo with gold circlet | `elvs_reverse_french_braid_bun` (hair01_cc0); `brass_circlet_crown` (single_ccby) | Elvaerwyn; punkduck | CC BY 4.0 |
+| `clothes/female_hair_goddess_bun.*` | Updo with gold circlet | `brass_circlet_crown` (single_ccby), bent to lie on `female_hair_braided_updo` (its row below) | punkduck; VincentFreelance | CC BY 4.0 |
 | `clothes/female_shoes_gold_sandals.*` | Golden sandals | `elvs_caesar_sandals1` (shoes02_ccby) | Elvaerwyn | CC BY 4.0 |
 | `clothes/female_top_elf.*` | Elven dress | `elvs_goddess_dress5` (dress02_cc-by); own cape (`tools/free-clothes/costume.py`) | Elvaerwyn; this project | CC BY 4.0 |
 <!-- free-clothes:end -->
@@ -178,7 +181,7 @@ one shared picture of strands (`clothes/hair_strands_base.jpg`, `_normal.jpg`: o
 | `clothes/male_hair_long_waves.glb` | Shoulder waves | no. 4 of [Male Fashion Hair collection 08 lowpoly haircard](https://sketchfab.com/3d-models/male-fashion-hair-collection-08-lowpoly-haircard-a60076ccce524d30867ac88fe994870c) | VincentFreelance | CC BY 4.0 |
 | `clothes/male_hair_half_up.glb` | Long half-up | no. 3 of [Male Fashion Hair collection 08 lowpoly haircard](https://sketchfab.com/3d-models/male-fashion-hair-collection-08-lowpoly-haircard-a60076ccce524d30867ac88fe994870c) | VincentFreelance | CC BY 4.0 |
 | `clothes/male_hair_bun.glb` | Man bun | no. 14 of [FREE Male Fashion Hair collection 02 lowpoly](https://sketchfab.com/3d-models/free-male-fashion-hair-collection-02-lowpoly-bd74c3f6166c41778474cbe0485dda1d) | VincentFreelance | CC BY 4.0 |
-| `clothes/female_hair_elf_hair.*` | Elven braid | `female_hair_half_up` in another colour | VincentFreelance | CC BY 4.0 |
+| `clothes/female_hair_elf_hair.*` | Long blonde hair with silver circlet | `brass_circlet_crown` (single_ccby), in silver, bent to lie on `female_hair_half_up` (its row below) | punkduck; VincentFreelance | CC BY 4.0 |
 <!-- hair:end -->
 
 <!-- modern:start -->

@@ -29,7 +29,7 @@ import { withoutTried } from '../engine/boutique';
 import { putOn, withoutClothes, wornClothes } from '../engine/clothes';
 import { normalizeCreatorConfig } from '../engine/config';
 import { portraitOf } from '../engine/portrait';
-import { wearCostume, type CostumeDef } from '../engine/costumes';
+import { wearCostume, withoutCostumeBeard, type CostumeDef } from '../engine/costumes';
 import { POSING_CLIP, SAVED_CLIP, change, changeBody, outfitOf, startHistory, undo, type Look, type Wardrobe } from '../engine/creatorPanels';
 import { DESIGN_HEIGHT, PART_TURN, layoutFor, lettering, mapY, upperCase, wrapDegrees, type StudioFrame } from '../engine/studioShot';
 import { starterConfig, starterOutfit } from '../engine/starterLook';
@@ -178,7 +178,7 @@ export function AvatarCreatorScreen() {
   const pickCloth = (slot: ClothSlot, id: ClothId | null) => {
     edit({ config: putOn(config, slot, id) });
   };
-  const pickCostume = (costume: CostumeDef | null) => edit({ config: costume ? wearCostume(config, costume) : withoutClothes(config) });
+  const pickCostume = (costume: CostumeDef | null) => edit({ config: costume ? wearCostume(config, costume) : withoutClothes(withoutCostumeBeard(config)) });
   const pickWings = (id: WingId | null) => {
     const { wings: _old, ...rest } = config;
     edit({ config: id ? { ...rest, wings: id } : rest });

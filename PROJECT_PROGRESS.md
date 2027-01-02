@@ -28,6 +28,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | Faz 5 (yol haritası: Chat) | Realtime Messaging, Group Chats & Communities | **REVIEW** (PR [#15](https://github.com/aliq0330/socialhub-mobile/pull/15), birleştirilmedi) | DM, grup, topluluk, kanal, medya, makbuz, Realtime, uygulama içi bildirim kutusu. 3 migration canlıya elle uygulandı; yerel SQL 376/376, canlı çok kullanıcılı 147/147 (4 kullanıcı, tek makine). **Cihazda denenmedi; push gönderimi yok; sesli kanal yalnızca altyapı.** `docs/PHASE-5-CHAT-COMMUNITIES.md` |
 | Avatar Creator 3D | Gerçek erkek/kadın temel model, morph target'lı vücut/yüz, modüler gardırop, 12 kategorili oluşturucu | **MERGED** (PR [#20](https://github.com/aliq0330/socialhub-mobile/pull/20), sahibinin açık onayı "işlemi bitirince merge et"; CI yeşil; Deploy yeşil: migration uygulandı, EAS `preview` güncellemesi `45e5012e-1366-4636-a3bc-9f7eac222c08`) | `UI_ONLY` (3D) / `BACKEND_CONNECTED` (kayıt; canlıda uçtan uca denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | Avatar Creator düzeltmeleri + Web sitesi | Bilinen sorunların giderilmesi (bel, sakal boyutu, çil/ben, iris, ela/kehribar, cinsiyet değişimi yarışı) ve uygulamanın Expo web derlemesi olarak GitHub Pages'te yayınlanması | **MERGED** (PR [#22](https://github.com/aliq0330/socialhub-mobile/pull/22), sahibinin açık onayı "Sonra merge et"; CI, Deploy, Web yeşil) | Web sitesi `UI_ONLY` (yerel Chromium'da denendi). **Pages adresi henüz 404: sahibinin Pages ayarı gerekiyor** (bölüm 10d). **Telefonda ve Safari'de denenmedi.** `docs/WEB.md` |
+| **Yüze takılanlar (bölüm 10jm)** | Sakal, bıyık, makyaj, çil/ben/yara izi ve gözlük; hepsi renkli ve kodla yapılmış | **REVIEW** (2027-01-02, dal `claude/intelligent-pasteur-jjtr72`, birleştirme onayı görevle verildi) — `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED` | **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatarların baştan yenilenmesi (bölüm 10hm)** | Vücut, eller, yüz, saç, kıyafet, gelinlik ve takımlar, oluşturma ekranı, modellerin internetten inmesi | **MERGED, PR #258** (2026-12-29, dal `claude/awesome-fermat-ho0mrb`, birleştirme onayı görevle verildi) — `CODE_COMPLETE`, `WEB_TESTED` | **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatarlar: yalnız Meshy erkek + kadın (bölüm 10bd)** | Sahibin iki Meshy modeli oluşturma ekranında ve 3D odalarda tek avatar; diğer tüm avatar/karakter modelleri ve animasyonlar kaldırıldı | **MERGED** (PR [#94](https://github.com/aliq0330/socialhub-mobile/pull/94), 2026-12-16; birleşme sonrası CI/Web/Deploy başarılı) | `UI_ONLY` (3D, masaüstü Chromium'da görüldü) / `BACKEND_CONNECTED` (kayıt, bu değişiklikte canlıda denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatar kıyafeti: kadın bej örgü üst (bölüm 10be)** | Meshy gömleği kadının gövdesine uydurulup iskelete bağlandı; oluşturucuda "Kıyafet" seçimi, kayıt belgesine `top`; üretim betiği `tools/avatars/fit_garment.py` | **IN_PROGRESS** (2026-12-16, dal `claude/peaceful-gauss-wyovje`) | `UI_ONLY` (masaüstü Chromium). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
@@ -2282,7 +2283,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Durum:** `CODE_COMPLETE`; veri tarafı değişmedi (`BACKEND_CONNECTED`, migration yok). Telefonda **denenmedi**. Kural: RULES.md C.14.
 - **Değişen:** profilim (3'lü kareler), başkasının profili (2'li kareler), topluluk gönderileri (fotoğraf üstte, düğmesiz) ve etiket sayfası (ilk üç fotoğraf kare, kartlar düğmesiz) artık ana sayfadaki kartı gösterir: yazar, zaman ve yer, yazı, fotoğraf, beğeni ve yorum. Topluluk sayfasında da topluluğun adı ve görünürlük simgesi yazar.
 - **Kod:** `PostCard`'ın görünüm seçenekleri (`variant`, `place`, `mediaFirst`, `quiet`) ve `PostGrid` silindi; her liste `PostList` ile çizilir. `PostCard` artık modül dışına açılmıyor. Yalnız gönderinin kendi sayfası (`detail`) farklı.
-- **Denendi:** `tsc` temiz; `npm test` 3204 geçti, 0 kaldı (3 yeni: `social/__tests__/postLook.test.ts`, kuralı korur); `i18n:check` 63/63; `src/features/social` ESLint 0 hata; web derlemesi taklit sunucuyla headless Chromium'da (390x844, tr, koyu tema): beş sayfada aynı gönderi aynı ölçüde çıktı.
+- **Denendi:** `tsc` temiz, `npm test` 4138/4138, lint 0 hata, `i18n:check`. 10 yüz ve bütün başlıklar başsız Chromium'da; oluşturma ekranı Türkçe koyu/açık, küçük telefon ve Arapça; kral kostümü, profil, ana sayfa, arkadaşlar.
 - **Denenmedi:** iPhone ve Android; açık tema, İngilizce ve video gönderisi bu sayfalarda ayrıca açılmadı (kart ana sayfadakiyle aynı bileşen).
 
 ## 10gl. Rüzgâr Kuryeleri'nin kapağı öbür oyunlar gibi (2026-12-28, dal `claude/dazzling-feynman-0yxwxf`, sahibin isteği ve birleştirme onayı: "Bitirince merge et")
@@ -2296,7 +2297,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Durum:** `CODE_COMPLETE`; migration yok. Telefonda **denenmedi**. Kural: RULES.md C.15.
 - **Sebep:** `Sheet` içeriği bir `Pressable` ile sarılıydı; iOS'ta React Native, saran görünüm dokunuşu almışsa listeyi kaydırmaz (`RCTScrollViewComponentView.mm`, `_shouldDisableScrollInteraction`). Pasif satır, başlık ya da boşluktan başlayan dokunuşlarda liste kilitleniyordu. Çizgi ise yalnız süstü. (Sebep kaynak koddan okundu, telefonda ölçülmedi.)
 - **Değişen:** kapatan alan pencerenin arkasında ayrı katman; çizgi ve başlık aşağı çekilince pencere parmağı izler, yeterince ya da hızlı çekilirse kapanır. İçeriği uzayabilen on pencereye `scroll` eklendi (oyuna davet, sohbette paylaş, nasıl oynanır, mağaza ürünü ve seti, okey yardım/oyuncu/sonuç, düğün, profil seçenekleri).
-- **Denendi:** `tsc` temiz; `npm test` 3207 geçti, 0 kaldı (3 yeni); `i18n:check` 63/63; ESLint 0 hata; web derlemesi headless Chromium'da dokunmatik olarak (390x420, Ayarlar > Cam efekti): içerik kaydı, kısa çekişte açık kaldı, uzun ve hızlı çekişte, dışarı dokununca ve çarpıyla kapandı.
+- **Denendi:** `tsc` temiz, `npm test` 4138/4138, lint 0 hata, `i18n:check`. 10 yüz ve bütün başlıklar başsız Chromium'da; oluşturma ekranı Türkçe koyu/açık, küçük telefon ve Arapça; kral kostümü, profil, ana sayfa, arkadaşlar.
 - **Denenmedi:** iPhone ve Android; "Oyun seç" ve `scroll` eklenen pencereler tek tek açılmadı. iOS'a özgü kilitlenme web'de zaten görülmez.
 
 ## 10gn. Ev, arsa, apartman ve taşınma denetimi (2026-12-28, dal `claude/nice-pasteur-hfsiio`, sahibin isteği: "her olayı her detayı hesapla, her kombinasyonu uygula, bana hata bul")
@@ -2988,7 +2989,27 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Menü (sahibin sözü: "Diz okeyde 3 nokta solda olduğu icin tıklayınca açılan menu sola kayıyor ve kesiliyor"):** boş olan yana açılır (`menuAt`).
 - **KANITLANMADI:** kapanmanın bunlarla bittiği. Açık iş: sonraki uzun 3D maçtan sonra kayıtlara bakmak.
 
+## 10jm. Yüze takılanlar: sakal, bıyık, makyaj, çil/ben/yara, gözlük (2027-01-02, dal `claude/intelligent-pasteur-jjtr72`, sahibin sözü: "Tamam 4 maddednin hepsini de yap ve en az çeşit ekle renk seçeneği olsun … güzel ve profesyonel bir iş çıkar … yap ve merge et")
+**Durum: birleştirme onaylı** — `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED`; **`DEVICE_TESTED` değil**.
+- **Sakal ve bıyık (erkek):** 8 sakal, 6 bıyık, 15 renk ya da saçla aynı. Kıllar başın kendi yüzeyinden çıkar; yüz ayarlarını, gülümsemeyi ve konuşmayı izler. En çok 13.000 üçgen; oyunlarda uzaktaki figürde üçte biri çizilir.
+- **Makyaj (kadın):** 5 göz kalemi (6 renk), 5 far (10 renk), 4 allık (5 renk).
+- **İzler:** 3 çil, 5 ben, 5 yara izi. **Gözlük:** 8 çerçeve, 10 çerçeve rengi, 8 cam rengi; her yüze göre kurulur.
+- **Dışarıdan model alınmadı:** hepsi kodla yapılır, lisans ve indirme yok. Veritabanı değişikliği yok (belgeye yeni anahtarlar; eski sürümler görmezden gelir).
+- **Kapalı başlıklar:** ninja, şövalye, Sparta ve karanlık miğfer gözlüğü (ninja sakalı da) gizler. Seçim silinmez, panel söyler.
+- **Kostüm başlıkları düzeltildi** (sahibin sözü: "Bazı kostüm başlıklarında hatalar var … bul düzelt"): kral, Viking ve büyücü başlığının çeneden ayrı duran eski sakalı, Viking'in kel başı, prenses ve
+  tanrıçanın lekeli saçı, kraliçenin saça gömülen tacı, elfin eksik gümüş tacı. Dokuz başlık artık yeni tel tel saçın üstünde; saç rengi seçilebilir (`tools/avatars/hair/headgear.py`). Kral, Viking ve
+  büyücü kostümü, sakalı olmayana yeni sakal takar; kostüm çıkınca sakal da çıkar.
+- **Yuvarlak resimler** sakal, bıyık ve gözlüğü gösterir; makyaj ve izleri göstermez.
+- **Denendi:** `tsc` temiz, `npm test` 4138/4138, lint 0 hata, `i18n:check`. 10 yüz ve bütün başlıklar başsız Chromium'da; oluşturma ekranı Türkçe koyu/açık, küçük telefon ve Arapça; kral kostümü, profil, ana sayfa, arkadaşlar.
+- **Denenmedi:** telefon (sakalın yumuşak kenarı, hız, bellek), canlı hesapta kaydet-aç (yerel sahte sunucu güncellemeyi yazmıyor; belge gidiş dönüşü birim testinde), oyunların içinde gözle bakma.
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (yüz doksan dördüncü kayıt)
+- **Görev:** Yüze sakal, bıyık, makyaj, izler ve gözlük; dokuz kostüm başlığının düzeltilmesi (bölüm 10jm).
+- **Önemli dosyalar:** `src/features/avatar/creator3d/engine/{extras,beard,facePaint,glasses,headMap}.ts`, `runtime/{beard,glasses,faceLook,avatarRig}.ts`, `components/ExtrasPanel.tsx`, `tools/avatars/pictures/`, `docs/AVATAR-CREATOR.md`
+- **Son durum:** sahibin sözü: "yap ve merge et".
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (yüz doksan üçüncü kayıt)
 - **Görev:** Okey'de per alevi kalktı, menü düzeldi, bellek şüphelileri düzeltildi (bölüm 10jl).
 - **Önemli dosyalar:** `src/features/games/games/okey/components/{useNow,useCarry}.ts`, `components/{TableView,TurnRing,PlusParts,Effects}.tsx`, `src/features/games/kit/stage/{Stage3D.tsx,studio.ts}`, `docs/OKEY-TABLE.md`

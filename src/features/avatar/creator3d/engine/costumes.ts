@@ -3,6 +3,7 @@
  * the garments, so each of them can be changed afterwards. The list between the marks is written by `tools/free-clothes/register.py`.
  */
 import { putOn } from './clothes.ts';
+import type { FaceExtras } from './extras.ts';
 import { CLOTH_SLOTS, type AvatarCreatorConfig, type ClothId, type ClothSlot, type Sex } from './types.ts';
 
 export interface CostumeDef {
@@ -10,6 +11,22 @@ export interface CostumeDef {
   id: string;
   sex: Sex;
   wear: Readonly<Partial<Record<ClothSlot, ClothId>>>;
+}
+
+/** The beard that belongs to a costume: put on with it by whoever has none, and taken off with it again. */
+export const COSTUME_BEARDS: Readonly<Record<string, Readonly<Pick<FaceExtras, 'beard' | 'mustache'>>>> = {
+  male_king: { beard: 'full', mustache: 'natural' },
+  male_viking: { beard: 'long', mustache: 'thick' },
+  male_wizard: { beard: 'long', mustache: 'walrus' },
+};
+
+/** Without the beard of the costume that is worn now, if it is still that one. */
+export function withoutCostumeBeard(config: AvatarCreatorConfig): AvatarCreatorConfig {
+  const worn = COSTUMES.find((c) => isWearing(config, c));
+  const own = worn && COSTUME_BEARDS[worn.id];
+  if (!own || config.beard !== own.beard || config.mustache !== own.mustache) return config;
+  const { beard: _beard, mustache: _mustache, ...rest } = config;
+  return rest;
 }
 
 export const COSTUMES: readonly CostumeDef[] = [
@@ -38,15 +55,16 @@ export function costumesFor(sex: Sex): readonly CostumeDef[] {
   return COSTUMES.filter((c) => c.sex === sex);
 }
 
-/** The whole outfit changes: a slot the costume leaves out is taken off (wings and face stay). */
+/** The whole outfit changes: a slot the costume leaves out is taken off (wings and face stay; a clean-shaven king gets a king's beard). */
 export function wearCostume(config: AvatarCreatorConfig, costume: CostumeDef): AvatarCreatorConfig {
-  let next = config;
+  let next = withoutCostumeBeard(config);
   for (const slot of CLOTH_SLOTS) next = putOn(next, slot, null);
   for (const slot of CLOTH_SLOTS) {
     const id = costume.wear[slot];
     if (id) next = putOn(next, slot, id);
   }
-  return next;
+  const beard = COSTUME_BEARDS[costume.id];
+  return beard && !next.beard && !next.mustache ? { ...next, ...beard } : next;
 }
 
 /** True while exactly this costume is worn. */

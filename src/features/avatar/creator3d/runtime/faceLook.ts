@@ -2,8 +2,12 @@ import * as THREE from 'three';
 
 import { lidHeight } from '../engine/blink';
 import type { Expression } from '../engine/expression';
+import { beardShade } from '../engine/beard';
+import { beardColorOf } from '../engine/extras';
+import { facePaint } from '../engine/facePaint';
 import { expressionTargets, faceDeform, faceLookKey, faceShaderParams, faceTargets, type FaceLook } from '../engine/face';
 import type { EyeSpot, FaceLandmarks } from '../engine/faceLandmarks';
+import { HAIR_COLORS } from '../engine/hairColor';
 import { skinFactor } from '../engine/skin';
 import type { Sex } from '../engine/types';
 import { shadeSkin, SKIN_GRADE } from './studioShade';
@@ -20,11 +24,25 @@ import { shadeSkin, SKIN_GRADE } from './studioShade';
  * STATUS: rendered in a desktop browser (headless Chromium, software WebGL); never run on a phone (Expo Go / expo-gl).
  */
 export interface FaceController {
+  /** What grows out of this head or sits on it takes its places from here. */
+  readonly skin: HeadSkin;
   apply(look: FaceLook): void;
   /** 0 = open, 1 = closed. */
   blink(amount: number): void;
   /** What the face does now. */
   express(e: Expression): void;
+}
+
+/** The points of a head: as made, as the sliders have moved them, and how a smile and an opening mouth move them (`mood`: the uniform that says how much). */
+export interface HeadSkin {
+  rest: Float32Array;
+  restNormal: Float32Array;
+  /** All of its triangles, also those a garment hides. */
+  index: ArrayLike<number>;
+  smile: Float32Array;
+  jaw: Float32Array;
+  mood: THREE.IUniform;
+  moved(): Float32Array;
 }
 
 /** sRGB 0..1 to linear (what the shader works in: the pictures are decoded to linear when sampled). */
@@ -38,7 +56,9 @@ attribute vec3 aRest;
 attribute vec4 aSkin;
 attribute vec3 aSmile;
 attribute vec3 aJaw;
+attribute float aBeard;
 uniform vec4 uMood;
+varying float vBeard;
 varying vec3 vRest;
 varying float vRestNz;
 varying vec4 vSkin;
@@ -62,6 +82,7 @@ const VERTEX_MOVE = /* glsl */ `
 	vRest = aRest;
 	vRestNz = normalize( normal ).z;
 	vSkin = aSkin;
+	vBeard = aBeard;
 `;
 
 const FRAGMENT_HEAD = /* glsl */ `
@@ -70,6 +91,21 @@ varying float vRestNz;
 varying vec4 vSkin;
 varying vec3 vAcross;
 varying vec3 vUpward;
+varying float vBeard;
+uniform vec4 uBeardTint;
+uniform float uStubble;
+uniform vec4 uLiner;
+uniform vec4 uLinerForm;
+uniform vec4 uWing[2];
+uniform vec4 uShadow;
+uniform vec4 uShadowForm;
+uniform vec4 uBlush;
+uniform vec4 uBlushAt;
+uniform vec2 uBlushForm;
+uniform vec4 uFreckles;
+uniform vec4 uMole;
+uniform vec4 uScar[2];
+uniform float uScarWide;
 uniform float uFrontZ;
 uniform vec3 uView;
 uniform vec4 uBrowA[2];
@@ -119,6 +155,28 @@ float grain( vec3 p ) {
 	vec4 m = mix( a, b, f.z );
 	return mix( mix( m.x, m.y, f.x ), mix( m.z, m.w, f.x ), f.y );
 }
+vec2 spot( vec2 c ) { return fract( sin( vec2( dot( c, vec2( 127.1, 311.7 ) ), dot( c, vec2( 269.5, 183.3 ) ) ) ) * 43758.5453 ); }
+// one sheet of freckles: a soft round dot in some of the squares, never two alike
+float freckles( vec2 p, float size, float many ) {
+	vec2 q = p / size;
+	vec2 c = floor( q );
+	vec2 a = spot( c );
+	vec2 b = spot( c + 41.3 );
+	vec2 d = ( fract( q ) - 0.5 - ( a - 0.5 ) * 0.60 ) * vec2( 1.0, 0.8 + 0.5 * b.y );
+	float r = 0.09 + 0.12 * b.x;
+	return step( fract( a.x * 7.13 + b.y ), many ) * ( 1.0 - smoothstep( r * 0.45, r, length( d ) ) ) * ( 0.45 + 0.55 * b.y );
+}
+// how deep inside a line one is: 1 in its middle, 0 at its edge; thinner at both ends
+float scarAt( vec2 p, vec4 l, float wide ) {
+	vec2 d = l.zw - l.xy;
+	float n = dot( d, d );
+	if ( n < 1e-9 ) return 0.0;
+	float t = clamp( dot( p - l.xy, d ) / n, 0.0, 1.0 );
+	vec2 side = vec2( - d.y, d.x ) / sqrt( n );
+	vec2 on = l.xy + d * t + side * ( sin( t * 3.1 ) * 0.0012 + sin( t * 21.0 ) * 0.00016 );
+	return 1.0 - smoothstep( 0.35, 1.0, length( p - on ) / ( wide * ( 0.35 + 0.65 * sin( 3.14159 * clamp( t, 0.06, 0.94 ) ) ) + 1e-5 ) );
+}
+float edgeOf( vec2 p, vec2 a, vec2 b ) { vec2 d = b - a; return ( d.x * ( p.y - a.y ) - d.y * ( p.x - a.x ) ) / max( length( d ), 1e-5 ); }
 `;
 
 // uLum: mean linear brightness of the painted iris, brows, lips and skin
@@ -129,6 +187,42 @@ const FRAGMENT_PAINT = /* glsl */ `
 		float cut = 0.35 + 0.65 * grain( vRest * vec3( 1500.0, 800.0, 1500.0 ) );
 		skin *= mix( vec3( 1.0 ), mix( vec3( 0.52, 0.44, 0.40 ), vec3( 0.16, 0.115, 0.09 ), cut * cut ), hairs * 0.80 );
 	#endif
+	if ( uBeardTint.a > 0.0 && vBeard > 0.02 ) {
+		// the roots: short dots for a shadow of a beard, a dark even ground under longer hair
+		float cover = smoothstep( 0.30, 0.95, vBeard );
+		float dots = 0.35 + 0.65 * grain( vRest * vec3( 1500.0, 800.0, 1500.0 ) );
+		skin = mix( skin, mix( uBeardTint.rgb * mix( 0.42, 0.85, smoothstep( 0.02, 0.30, lumOf( uBeardTint.rgb ) ) ), skin * 0.25 + uBeardTint.rgb * 0.75, uStubble ), cover * uBeardTint.a * mix( 0.90 + 0.10 * dots, 0.22 + 0.78 * dots * dots, uStubble ) );
+	}
+	float scar = 0.0;
+	if ( vRestNz > 0.0 && vRest.z > uFrontZ ) {
+		vec2 p = vRest.xy;
+		float front = smoothstep( 0.0, 0.25, vRestNz );
+		if ( uBlush.a > 0.0 ) {
+			vec2 d = vec2( abs( p.x ), p.y ) - uBlushAt.xy;
+			float cs = cos( uBlushForm.x );
+			float sn = sin( uBlushForm.x );
+			d = vec2( cs * d.x + sn * d.y, cs * d.y - sn * d.x ) / uBlushAt.zw;
+			if ( d.x < 0.0 ) d.x *= mix( 1.0, 0.35, uBlushForm.y );
+			float a = exp( - dot( d, d ) * 1.5 ) * uBlush.a * smoothstep( -0.1, 0.1, vRestNz );
+			skin = mix( skin, skin * 0.35 + uBlush.rgb * ( 0.14 + 0.62 * lumOf( skin ) ), a );
+		}
+		if ( uFreckles.x > 0.0 ) {
+			vec2 d = vec2( p.x / uFreckles.y, ( p.y - uFreckles.z ) / uFreckles.w );
+			float many = uFreckles.x * ( 1.0 - smoothstep( 0.25, 1.15, length( d ) ) );
+			float f = max( freckles( mat2( 0.843, 0.537, -0.537, 0.843 ) * p, 0.0042, many ), max( 0.8 * freckles( mat2( 0.951, -0.309, 0.309, 0.951 ) * p + 0.317, 0.0031, many * 0.85 ), 0.6 * freckles( mat2( 0.454, 0.891, -0.891, 0.454 ) * p + 0.713, 0.0024, many * 0.7 ) ) );
+			skin *= mix( vec3( 1.0 ), vec3( 0.58, 0.39, 0.29 ), f * front );
+		}
+		if ( uMole.a > 0.0 ) {
+			float far = length( p - uMole.xy ) / uMole.z;
+			skin *= mix( vec3( 1.0 ), vec3( 0.20, 0.115, 0.085 ), ( 1.0 - smoothstep( 0.62, 1.08, far ) ) * uMole.a );
+		}
+		if ( uScarWide > 0.0 ) {
+			scar = max( scarAt( p, uScar[ 0 ], uScarWide ), scarAt( p, uScar[ 1 ], uScarWide ) ) * front;
+			float rim = max( scarAt( p, uScar[ 0 ], uScarWide * 2.1 ), scarAt( p, uScar[ 1 ], uScarWide * 2.1 ) ) * front;
+			skin *= mix( vec3( 1.0 ), vec3( 0.84, 0.62, 0.58 ), rim * 0.7 );
+			skin = mix( skin, skin * vec3( 1.06, 1.02, 1.02 ) + vec3( 0.035, 0.014, 0.012 ), scar * 0.85 );
+		}
+	}
 	vec3 face = skin;
 	if ( vRestNz > 0.05 && vRest.z > uFrontZ ) {
 		vec2 p = vRest.xy;
@@ -149,7 +243,7 @@ const FRAGMENT_PAINT = /* glsl */ `
 				float painted = lumOf( hair );
 				hair *= clamp( lumOf( uSkinTone ) * 1.25, 0.12, 1.0 ); // the hair of a dark skin is black, unless a colour was chosen
 				hair = mix( hair, clamp( uBrowTint.rgb * mix( 1.0, min( painted / uLum.y, 1.5 ), 0.35 ), 0.0, 1.0 ), uBrowTint.a );
-				face = mix( face, hair, texture2D( uFaceMask, faceUv( src ) ).g * own * seen * smoothstep( 0.03, 0.75, dark ) );
+				face = mix( face, hair, texture2D( uFaceMask, faceUv( src ) ).g * own * seen * smoothstep( 0.03, 0.75, dark ) * ( 1.0 - scar ) );
 			}
 		}
 		vec4 mask = texture2D( uFaceMask, faceUv( p ) );
@@ -189,6 +283,7 @@ const FRAGMENT_PAINT = /* glsl */ `
 			float upY = chord + dot( upper, powers );
 			float lowY = chord + dot( lower, powers );
 			float high = p.y - upY;
+			float over = high;
 			float ball = smoothstep( - 0.0004, 0.0004, - high ) * smoothstep( - 0.0004, 0.0004, p.y - lowY ) * step( 0.0001, arch );
 			// the upper lid is smooth skin: its small creases are painted, the triangles are too few to shade them
 			float lid = smoothstep( 0.0, 0.12, arch ) * smoothstep( - 0.0035, 0.0005, p.y - lowY );
@@ -201,7 +296,7 @@ const FRAGMENT_PAINT = /* glsl */ `
 				float rise = mix( lowY, meet, uBlink );
 				float begun = min( uBlink * 6.0, 1.0 );
 				float fine = fwidth( p.y ) * 0.75 + 0.00012;
-				float over = p.y - edge;
+				over = p.y - edge;
 				// what was painted round the open eye: the lashes leave their place (their soft rim too), the crease grows softer as the lid unfolds
 				float above = smoothstep( - 0.0004, 0.0004, p.y - lowY );
 				vec4 beside = besideLash( p + vec2( 0.0011, 0.0 ) ) + besideLash( p - vec2( 0.0011, 0.0 ) ) + besideLash( p + vec2( 0.0, 0.0011 ) ) + besideLash( p - vec2( 0.0, 0.0011 ) );
@@ -237,7 +332,51 @@ const FRAGMENT_PAINT = /* glsl */ `
 				lidOver = max( lidOver, closed );
 				ball *= 1.0 - cover * begun;
 			}
+			// make-up: it lies on the lid and goes down with it; o: 0 at the corner by the nose, 1 at the outer one
+			float o = ( p.x - ends.x ) * ends.y;
+			if ( p.x < 0.0 ) o = 1.0 - o;
+			if ( uShadow.a > 0.0 ) {
+				float h = max( over, 0.0 ) / 0.0165;
+				float wide = smoothstep( -0.16, 0.10, o ) * ( 1.0 - smoothstep( 0.98, 1.30 + 0.12 * uShadowForm.x, o + 0.25 * max( 0.0, - over ) / 0.0165 ) );
+				float deep = smoothstep( 0.35, 1.0, o );
+				float a = ( 1.0 - smoothstep( 0.30, 1.0, h - 0.28 * deep * ( 0.4 + uShadowForm.x ) ) ) * smoothstep( -0.0006, 0.0004, over );
+				float under = smoothstep( 0.0042, 0.0006, lowY - p.y ) * smoothstep( -0.0004, 0.0003, lowY - p.y ) * smoothstep( 0.1, 0.6, o ) * smoothstep( 0.0, 0.05, arch );
+				vec3 tone = uShadow.rgb;
+				float line = exp( - pow( ( h - 0.66 - 0.10 * deep ) / 0.15, 2.0 ) );
+				float middle = exp( - pow( ( o - 0.5 ) / 0.17, 2.0 ) ) * ( 1.0 - smoothstep( 0.35, 0.75, h ) );
+				tone *= mix( 1.0, mix( 1.0, 0.42, max( deep, 1.0 - smoothstep( 0.0, 0.5, h ) ) ), uShadowForm.x );
+				tone = mix( tone, mix( tone * 0.3 + vec3( 0.62, 0.50, 0.42 ), tone * 0.55, line ), uShadowForm.y );
+				tone = mix( mix( tone, tone * 0.5, uShadowForm.z * deep ), tone * 0.35 + vec3( 0.66, 0.56, 0.46 ), middle * uShadowForm.z );
+				float spark = 0.0;
+				if ( uShadowForm.w > 0.0 ) {
+					vec2 cell = floor( p / 0.00055 );
+					spark = step( 0.80, spot( cell ).x ) * ( 0.4 + 0.6 * spot( cell + 9.0 ).y );
+				}
+				tone = tone * ( 1.0 + 0.5 * uShadowForm.w ) + spark * ( uShadow.rgb * 0.8 + 0.35 );
+				a = max( a * wide, under * ( 0.35 + 0.5 * uShadowForm.x ) * ( 1.0 - open ) ) * uShadow.a * seen;
+				skin = mix( skin, tone * mix( 0.45, 1.0, clamp( lumOf( skin ) * 2.2, 0.0, 1.0 ) ), a );
+				face = mix( face, skin, a );
+			}
 			face = mix( face, mix( skin * shade, eyePaint, open ), drawn * seen );
+			if ( uLiner.a > 0.0 ) {
+				float fine = fwidth( p.y ) * 0.75 + 0.00010;
+				float soft = mix( fine, 0.0016, uLinerForm.z );
+				float tall = uLinerForm.x * mix( 0.42, 1.0, smoothstep( 0.05, 0.85, o ) ) * smoothstep( 0.0, 0.10, arch );
+				float a = smoothstep( -0.0005 - fine, -0.0005 + fine, over ) * ( 1.0 - smoothstep( tall - soft, tall + soft, over ) ) * smoothstep( 0.0, 0.04, arch );
+				if ( uLinerForm.w > 0.0 ) {
+					vec4 w = p.x < 0.0 ? uWing[ 0 ] : uWing[ 1 ];
+					float side = p.x < 0.0 ? -1.0 : 1.0;
+					vec2 corner = vec2( ends.x + ( side < 0.0 ? 0.0 : 1.0 / ends.y ), ( side < 0.0 ? ends.z : ends.z + ends.w ) - 0.0004 );
+					vec2 leaves = vec2( w.z, w.w - uBlink * ( w.w - corner.y ) * 0.75 );
+					// inside the three edges corner -> tip -> lid
+					float in3 = min( min( edgeOf( p, corner, w.xy ), edgeOf( p, w.xy, leaves ) ), edgeOf( p, leaves, corner ) * 1.0 + 0.0006 );
+					if ( side < 0.0 ) in3 = min( min( - edgeOf( p, corner, w.xy ), - edgeOf( p, w.xy, leaves ) ), - edgeOf( p, leaves, corner ) + 0.0006 );
+					a = max( a, smoothstep( - fine, fine, in3 ) * ( 1.0 - open * step( over, 0.0 ) ) );
+				}
+				float low = lowY - p.y;
+				a = max( a, uLinerForm.y * smoothstep( -0.0003, 0.0003, low ) * ( 1.0 - smoothstep( 0.0007, 0.0012 + soft, low ) ) * smoothstep( 0.35, 0.9, o ) * step( 0.001, arch ) );
+				face = mix( face, uLiner.rgb, a * uLiner.a * seen );
+			}
 			eyeWet = ball * seen;
 			skinDry = eyeWet;
 			eyeTilt = d * ( 1.0 - smoothstep( 1.0, 2.2, ring ) );
@@ -334,7 +473,25 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
   geometry.setAttribute('aSmile', new THREE.BufferAttribute(smile, 3));
   geometry.setAttribute('aJaw', new THREE.BufferAttribute(jaw, 3));
   let lidsDown = 0;
+  const indexAll = geometry.index!.array;
+  const shadow = new THREE.BufferAttribute(new Float32Array(position.count), 1);
+  geometry.setAttribute('aBeard', shadow);
+  let bearded = '|';
   const uniforms = {
+    uBeardTint: { value: new THREE.Vector4() },
+    uStubble: { value: 0 },
+    uLiner: { value: new THREE.Vector4() },
+    uLinerForm: { value: new THREE.Vector4() },
+    uWing: pair(() => new THREE.Vector4()),
+    uShadow: { value: new THREE.Vector4() },
+    uShadowForm: { value: new THREE.Vector4() },
+    uBlush: { value: new THREE.Vector4() },
+    uBlushAt: { value: new THREE.Vector4(1, 0, 1, 1) },
+    uBlushForm: { value: new THREE.Vector2() },
+    uFreckles: { value: new THREE.Vector4(0, 1, 0, 1) },
+    uMole: { value: new THREE.Vector4() },
+    uScar: pair(() => new THREE.Vector4()),
+    uScarWide: { value: 0 },
     uMood: { value: new THREE.Vector4() },
     uLipLine: { value: new THREE.Vector4(lm.lipLine.at, lm.lipLine.two, lm.lipLine.four, lm.lipLine.half) },
     uBlink: { value: 0 },
@@ -388,7 +545,7 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
       const w = amounts[k]!;
       if (w !== 0) for (let i = 0; i < p.length; i += 1) p[i]! += w * t[i]!;
     });
-    const index = geometry.index!.array;
+    const index = indexAll;
     const before = areaNormals(rest, index);
     const after = areaNormals(p, index);
     const n = new Float32Array(p.length);
@@ -406,7 +563,40 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
     geometry.setAttribute('normal', new THREE.BufferAttribute(n, 3));
   };
 
+  /** Make-up, freckles and the like, and the ground of a beard (its hair is a mesh of its own, `beard.ts`). */
+  const paint = (look: FaceLook) => {
+    const p = facePaint(look, lm);
+    const tint = (to: THREE.Vector4, c: readonly [number, number, number, number]) => to.set(toLinear(c[0]), toLinear(c[1]), toLinear(c[2]), c[3]);
+    tint(uniforms.uLiner.value, p.liner);
+    tint(uniforms.uShadow.value, p.eyeshadow);
+    tint(uniforms.uBlush.value, p.blush);
+    uniforms.uLinerForm.value.set(...p.linerForm);
+    uniforms.uShadowForm.value.set(...p.eyeshadowForm);
+    uniforms.uBlushAt.value.set(...p.blushAt);
+    uniforms.uBlushForm.value.set(...p.blushForm);
+    uniforms.uFreckles.value.set(...p.freckles);
+    uniforms.uMole.value.set(...p.mole);
+    uniforms.uScarWide.value = p.scarWide;
+    for (const i of [0, 1] as const) {
+      uniforms.uWing.value[i]!.set(...p.wings[i]);
+      uniforms.uScar.value[i]!.set(...p.scar[i]);
+    }
+    const style = `${look.beard ?? ''}|${look.mustache ?? ''}`;
+    if (style !== bearded) {
+      bearded = style;
+      (shadow.array as Float32Array).set(beardShade(rest, lm, look.beard, look.mustache));
+      shadow.needsUpdate = true;
+    }
+    const [dark, light] = HAIR_COLORS[beardColorOf(look)];
+    const tip = new THREE.Color(light);
+    const pale = Math.min(1, Math.max(0, (0.2126 * tip.r + 0.7152 * tip.g + 0.0722 * tip.b - 0.12) / 0.43));
+    const root = new THREE.Color(dark).lerp(tip, 0.22 + 0.4 * pale);
+    uniforms.uBeardTint.value.set(root.r, root.g, root.b, style === '|' ? 0 : look.beard === 'stubble' && !look.mustache ? 0.95 : 1);
+    uniforms.uStubble.value = look.beard === 'stubble' ? 1 : 0;
+  };
+
   return {
+    skin: { rest, restNormal, index: indexAll, smile, jaw, mood: uniforms.uMood, moved: () => geometry.getAttribute('position').array as Float32Array },
     blink(amount) {
       uniforms.uBlink.value = Math.max(amount, lidsDown);
     },
@@ -433,6 +623,7 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
       const lum = (v: number) => Math.max(0.02, toLinear(v));
       uniforms.uLum.value.set(lum(p.irisLuminance), lum(p.browLuminance), lum(p.lipLuminance), lum(p.skinLuminance));
       move(look);
+      paint(look);
     },
   };
 }

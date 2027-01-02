@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 
 import { CLOTHES } from '../engine/clothes.ts';
 import { createDefaultCreatorConfig } from '../engine/config.ts';
+import { BEARD_IDS, GLASSES_IDS, MUSTACHE_IDS } from '../engine/extras.ts';
 import { portraitOf } from '../engine/portrait.ts';
 import { SKIN_TONE_IDS } from '../engine/skin.ts';
 import { FACE_IDS, SEXES } from '../engine/types.ts';
@@ -24,6 +25,18 @@ describe('round portraits', () => {
       const { sex } = createDefaultCreatorConfig(c.sex);
       assert.deepEqual(missing({ sex, [c.slot]: c.id }), [], c.id);
     }
+  });
+  it('has a picture of every beard, moustache and pair of glasses on every face, in their colours, and none under a mask', () => {
+    for (const sex of SEXES) {
+      for (const faceId of [undefined, ...FACE_IDS.filter((f) => f.startsWith(`${sex}_`))]) {
+        for (const glasses of GLASSES_IDS) assert.deepEqual(missing({ sex, faceId, glasses, lensColor: 'smoke' }), []);
+        if (sex === 'male') for (const beard of BEARD_IDS) for (const mustache of MUSTACHE_IDS) assert.deepEqual(missing({ sex, faceId, beard, mustache }), []);
+      }
+    }
+    const look = { sex: 'male', beard: 'full', glasses: 'round', frameColor: 'red', lensColor: 'clear' } as const;
+    assert.equal(portraitOf(look).length, 3);
+    assert.notEqual(portraitOf({ ...look, beardColor: 'blonde' })[1]!.tint, portraitOf({ ...look, beardColor: 'black' })[1]!.tint);
+    assert.equal(portraitOf({ ...look, top: 'male_top_ninja' }).length, 2);
   });
   it('tints hair in the colour of the person and never a helmet', () => {
     const hair = CLOTHES.find((c) => c.slot === 'hair' && c.hairColor)!;
