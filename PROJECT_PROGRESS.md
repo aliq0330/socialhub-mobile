@@ -3131,7 +3131,8 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Ölçüm** (4 maç, 18 980 adım, derleyicisiz `node --jitless`; telefon değil, iki sürümün karşılaştırması): adım başına ortalama 4,2 -> 1,0 ms, %99 23,3 -> 5,3 ms, en uzun 60,6 -> 16,7 ms; açılıştaki hazırlık 1248 -> 394 ms. Bütün hareketler öncekiyle aynı (aynı tohum, aynı özet sayısı).
 - **Nasıl:** `kit/arena/ways.ts` bir hedefe uzaklıkları yalnız sorulan yere kadar hesaplar, gerisini gerekince; en uzun süre sorulmayan atılır (Gemideki Hain de kullanır). `engine/school.ts`: `clear` son engeli önce sorar ve yandaki kutuları bölmeden geçer, `free` yalnız yakındaki kutulara bakar. `engine/bot.ts`: yakındaki eşya yerleri; radarda dört kişi için tek hesap.
 - **Öncesi, telefonda** (22:33, bu değişiklik yokken): 58,6 kare/sn, yavaş %2, en uzun kare 59 ms, 56,2 ms'si kurallar ve botlar.
-- **Durum:** `UNIT_TESTED` + `WEB_TESTED`. **Telefonda denenmedi:** "Bu telefon" ile yeniden ölçülmeli.
+- **Sonrası, telefonda** (23:13, sahibin iPhone'u): 59,4 kare/sn, yavaş %1, takılma 0, en uzun kare 38 ms (36,5 ms'si kurallar ve botlar), açılış 1,6 -> 0,9 sn.
+- **Durum:** `UNIT_TESTED` + `WEB_TESTED` + sahibin telefonunda ölçüldü; PR #314 yayında.
 - **Açık iş:** Hırsız Polis, Yakan Top ve Balon Savaşı'nın parça ölçümleri.
 
 ## 10ke. Bütün arena oyunlarının hesabı ölçüldü; Hırsız Polis hafifledi (2027-01-02, dal `claude/hopeful-einstein-p71grg`, sahibin sorusu: "diğer oyunlar ne olacak, arena oyunları?")
@@ -3147,7 +3148,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Tarih:** 2027-01-02 (iki yüz beşinci kayıt)
 - **Görev:** Arena oyunlarının hesabı: Hangisi Sahte? (10kd) ve Hırsız Polis (10ke) hafifledi, hepsi ölçüldü.
 - **Önemli dosyalar:** `tools/perf/arena-rules.mjs`, `src/features/games/games/copsrobbers/engine/{nav,town}.ts`, `src/features/games/kit/arena/ways.ts`
-- **Son durum:** sahibi 10kd'nin birleşmesini onayladı; 10ke onay bekliyor; ikisi de telefonda denenmedi.
+- **Son durum:** 10kd yayında ve telefonda ölçüldü; sahibi 10ke'nin birleşmesini onayladı ("Evet merge et, sonra mekanlara geç"), 10ke telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (iki yüz ikinci kayıt)
