@@ -3073,7 +3073,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Tarih:** 2027-01-02 (yüz doksan dördüncü kayıt)
 - **Görev:** Denetimin önerileri (bölüm 10jp).
 - **Önemli dosyalar:** `src/core/i18n/locales/tr/`, `src/features/games/screens/LeaderboardScreen.tsx`, `supabase/migrations/20270401000000_wins_leaderboard.sql`
-- **Son durum:** PR açılıyor; sahibi birleştirmeyi onayladı.
+- **Son durum:** PR #306 sahibin onayıyla birleştirildi (2027-01-02); dağıtım (göçler, sunucular, Expo `preview`, web) başarıyla bitti. Telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (yüz doksan üçüncü kayıt)
