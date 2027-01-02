@@ -309,7 +309,8 @@ export async function createAvatarRig(sex: Sex, asked: readonly ClothId[] = [], 
   const colourHair = (look: FaceLook) => {
     if (hair) setHairColor(hair.uniforms, look.hairColor ?? hair.own);
   };
-  const pictures: THREE.Texture[] = [...headFiles.own];
+  // every picture of this figure, the skin and the wings too: one that is forgotten here keeps each closed 3D view in memory (three.js listens on it)
+  const pictures: THREE.Texture[] = [base, normal, mr, ...headFiles.own, ...(wingFiles ? [wingFiles.base, wingFiles.normal, wingFiles.mr] : [])];
   // the hem of the trousers worn (the slots come in order: the bottom before the shoes)
   let hem: number | null = null;
   // the inside of the garment worn above: a top for the trousers, trousers for the shoes (`tuck.ts`)

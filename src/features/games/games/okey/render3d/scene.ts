@@ -114,6 +114,8 @@ export async function createOkeyScene(renderer: THREE.WebGLRenderer, quality: { 
   clothMat.onBeforeCompile = (x) => { x.fragmentShader = x.fragmentShader.replace('#include <map_fragment>', `diffuseColor.rgb *= 1.0 + (texture2D(map, vMapUv).g - 0.45) * ${(0.5 + s.theme.felt * 2).toFixed(2)};`); }; // i18n-ignore: shader
   const markMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, toneMapped: false });
 
+  const blobMat = new THREE.MeshBasicMaterial({ map: softCard(0.5), color: '#000000', transparent: true, opacity: 0.45, depthWrite: false });
+
   function rackMesh(r: FarRack): THREE.Group {
     const g = new THREE.Group();
     const p = new THREE.Shape();
@@ -122,7 +124,7 @@ export async function createOkeyScene(renderer: THREE.WebGLRenderer, quality: { 
     const body = new THREE.ExtrudeGeometry(p, { depth: r.long, bevelEnabled: true, bevelSize: 0.07, bevelThickness: 0.07, bevelSegments: 2 });
     body.translate(0, 0.05, -r.long / 2).rotateY(-Math.PI / 2);
     const lip = new THREE.BoxGeometry(r.long - 0.3, 0.09, 0.14).translate(0, 0.72, 0.42);
-    const blob = new THREE.Mesh(new THREE.PlaneGeometry(r.long + 1.6, 3.6).rotateX(-Math.PI / 2).translate(0.15, 0.015, 0.25), new THREE.MeshBasicMaterial({ map: softCard(0.5), color: '#000000', transparent: true, opacity: 0.45, depthWrite: false }));
+    const blob = new THREE.Mesh(new THREE.PlaneGeometry(r.long + 1.6, 3.6).rotateX(-Math.PI / 2).translate(0.15, 0.015, 0.25), blobMat);
     blob.renderOrder = 1;
     g.add(new THREE.Mesh(body, bodyMat), new THREE.Mesh(lip, lipMat), blob);
     g.position.set(r.x, 0, r.z);
@@ -324,7 +326,8 @@ export async function createOkeyScene(renderer: THREE.WebGLRenderer, quality: { 
       return more;
     },
     dispose() {
-      for (const m of [bodyMat, rimMat, lipMat, clothMat, markMat]) m.dispose();
+      for (const m of [bodyMat, rimMat, lipMat, clothMat, markMat, blobMat]) m.dispose();
+      blobMat.map?.dispose();
       unlight();
       disposeScene(scene);
       faces.dispose();

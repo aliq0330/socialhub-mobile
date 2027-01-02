@@ -4,6 +4,13 @@ import { rackMetrics } from './rackModel.ts';
 import type { TileMetrics } from './rackModel.ts';
 
 export interface Rect { x: number; y: number; w: number; h: number }
+/** Where the menu opens under its button: to the side with room, because the button stands on the left in classic and on the right in 101. */
+export type MenuAt = { top: number } & ({ left: number } | { right: number });
+export const menuAt = (button: Rect, width: number): MenuAt => {
+  const top = button.y + button.h + 6;
+  return button.x + button.w / 2 < width / 2 ? { top, left: button.x } : { top, right: width - button.x - button.w };
+};
+
 export interface Insets { left: number; right: number; top: number; bottom: number }
 
 /** Seats are drawn relative to the viewer: 0 = me (bottom), 1 = right (plays after me), 2 = across (top), 3 = left (plays before me). */

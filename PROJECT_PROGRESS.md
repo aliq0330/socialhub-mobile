@@ -2971,35 +2971,62 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Sahibe sorulan, hepsine evet dediği:** elden sayılmayan bitişte rakipler (öneri: normal, 202 / kalan x1); eşlide eş açmışsa elden olur mu (öneri: hayır); bitenin eşi aynı eksi mi 0 mı (öneri: Zynga gibi 0; bugünkü kural 2026-12-31 kararı).
 - **Doğrulanması gerekiyor:** Zynga destek sayfaları doğrudan açılmadı (403), metinleri arama sonuçlarından alındı; oyunun güncel sürümü denenmedi.
 
-## 10jk. Oda kurmadan maça kadar: bugünkü ekranlar ve dört tasarım (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin isteği: "Oda kurma, kurulu oda, açık odalar, hızlı eslesmedeki görüntü … her aşama ekranını bana çıkart ve alternatif 4 tasarım ekranı göster")
+## 10jk. Gezinirken kapanma: bellek (2027-01-02, dal `claude/nice-johnson-hixwfa`, sahibin sözü: "Uygulama içinde normal gezerkende kapanıyor uygulama az önce oldu")
+**Durum: REVIEW** — `CODE_COMPLETE`, tarayıcıda ölçüldü; **`DEVICE_TESTED` değil**.
+- **Kayıt (canlı veritabanı, yalnız okundu):** iPhone, 960 saniyelik oturum, 12 bellek uyarısı, kapandığı sayfa `/games/shop/[gameId]`. İlk uyarı 653. saniyede 3D Okey'de, sonra Çantam, mağaza ve deneme odası arasında gezilmiş. JavaScript belleği 176-185 MB, artmıyor. Kapanmanın türü: bellek.
+- **Bulunan 1, mağaza fotoğrafları (düzeltildi):** her kutu, kendi fotoğrafı için rafın bütün yaprağını açıyordu ve iOS 2 MB'tan büyük resmi kutular arasında paylaşmıyor. React Native'in kodundan hesap: sayfa başına yaklaşık 50 MB (Dev Top 87 MB), şimdi yaklaşık 10 MB. Ürün başına tek dosya: 103 yaprak yerine 451 fotoğraf, paketlerde.
+- **Bulunan 2, kapanan 3D görünümler (düzeltildi):** avatar giderken derinin üç dokusu ve kanatlar geri verilmiyordu; avatar gösteren her kapanmış 3D görünüm JavaScript'te asılı kalıyordu. Tarayıcıda deneme odası 3-4 kez açılıp kapatıldı (Dev Top, Hırsız Polis; düzeltmeden sonra Yakan Top da): kalan 3D bağlam önce her seferinde bir artıyordu, şimdi 0.
+- **Kapanma kaydı:** bellek uyarılarının hangi sayfalarda geldiği de yazılır (`warned`).
+- **KANITLANMADI:** kapanmanın yalnız bunlardan olduğu. 3D Okey'deki ilk uyarıların sebebi hâlâ açık (10jg). Telefonda denenmedi.
+
+## 10jl. Okey: per alevi kalktı, bellek şüphelileri düzeltildi (2027-01-02, dal `claude/nice-johnson-hixwfa`, sahibin sözleri: "Sen okey 3d de per Alevini kaldır ve başka şüpheli olacak şeyleri kontrol et", "Normal 2 d dede Alevi kaldır ve supheliy gördüklerini düzelt ve mergge et")
+**Durum: birleştirme onaylı (PR #302)** — `CODE_COMPLETE`, tarayıcıda denendi; **`DEVICE_TESTED` değil**.
+- **Per alevi** düz ve 3D masadan kalktı. Ceza yiyen taşın kısa alevi (2,5 sn) durur.
+- **3D görüntü:** kenar yumuşatma Okey'de en çok 2 kat (`smoothest`, `Stage3D`). Koddan hesap, iPhone 14 Pro, kalite Yüksek: 92 MB yerine 46 MB. 10jg'deki kapanmada kalite Yüksek'ti.
+- **Saat:** kalan süreyi yalnız onu gösteren küçük parça çizer (`useTurnLeft`); `useCarry` taş başına tek dokunma nesnesi tutar. Önce bütün masa saniyede 4 kez çiziliyor, dokunma ayarı saniyede 50-70 kez telefona gidiyordu; şimdi tarayıcı ölçümü 0, saat işliyor; taş taşıma, çekme ve atma iki masada denendi.
+- **Küçük kalıntılar:** ıstaka gölgelerinin malzemesi tek ve geri verilir; yansıma odası ve hedefi geri verilir (`kit/stage/studio.ts`, bütün masa oyunları).
+- **Menü (sahibin sözü: "Diz okeyde 3 nokta solda olduğu icin tıklayınca açılan menu sola kayıyor ve kesiliyor"):** boş olan yana açılır (`menuAt`).
+- **KANITLANMADI:** kapanmanın bunlarla bittiği. Açık iş: sonraki uzun 3D maçtan sonra kayıtlara bakmak.
+
+## 10jm. Oda kurmadan maça kadar: bugünkü ekranlar ve dört tasarım (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin isteği: "Oda kurma, kurulu oda, açık odalar, hızlı eslesmedeki görüntü … her aşama ekranını bana çıkart ve alternatif 4 tasarım ekranı göster")
 - **Durum:** yalnız çizim; uygulama kodu değişmedi. Sahibin bir tasarım seçmesi bekleniyor.
 - **Tuval:** https://claude.ai/artifact/Frm7PQNsCVoQn7zmYnK24f (özel): bugünkü 36 ekran (yerelde çalışan uygulamadan, çoğu Yakan Top, altısı Okey) ve dört tasarım, her biri altı ekran: **A Sahne** (boydan avatarlar), **B Bilet** (oda bir bilet), **C Masa** (herkes bir halkada), **D Maç kartı** (mavi kırmızı kadro). Tasarımlardaki oda ve sayılar örnek.
 - **Görülen:** oda kurma tek uzun ayar listesi; liste görünümü sekiz kişide ayarları ekranın altına itiyor; hızlı eşleşmede sekiz kişilik oyunda da tek "Rakip" çiziliyor; Başlat'tan sonra arka arkaya iki sade bekleme ekranı var.
 - **Bir kez görülen, nedeni aranmadı:** "Eşleşme bulundu"dan sonra oda açılmadan neredeyse boş bir ekran; Okey yerel kurulumda 12 saniyeden uzun "Maç hazırlanıyor"da kaldı (yerel kurulumdan olabilir).
 - **Bakılan:** taslaklar bilgisayarda Chromium'da görüldü; tuvalin kendisinde ve telefonda bakılmadı. Uygulama testleri çalıştırılmadı (kod değişmedi).
 
-## 10jl. Takım oyunlarında taraf seçme: üç tasarım (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "Mesela 4 v 4 odada taraf seçme yok mu … bu takımlı oyunlar içinde yap göster 3 tasarım")
+## 10jn. Takım oyunlarında taraf seçme: üç tasarım (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "Mesela 4 v 4 odada taraf seçme yok mu … bu takımlı oyunlar içinde yap göster 3 tasarım")
 - **Durum:** yalnız çizim (bölüm 10jk'deki tuvalde üç yeni sayfa, 18 ekran); uygulama kodu değişmedi. Sahibin seçmesi bekleniyor.
 - **Bugün (koddan):** arkadaş odasında taraf seçilemez, koltuk sırası giriş sırasıdır ve takımlar bir o yana bir bu yana dağılır; yalnız `sides` ayarı ve gruplar var. `game_room_participants.team`, `game_rooms.sides` ve `settings.plan` taraf seçmeye temel olabilir.
 - **Tasarımlar:** **Kadro** (iki sütun, boş yere dokun), **Saha** (kuşbakışı, yerine sürükle), **Salon** (3D bekleme odasında durduğun yarı takımındır). Hepsinde: yer değiştirme isteği, kurucunun taşıması, Karıştır, Eşitle, Kilitle. Hızlı eşleşmede seçim yok. Kapsam: Yakan Top, Dev Top, Balon Savaşı, Hırsız Polis, Hangisi Sahte?, Yasak Kelime; eşli Okey ve Batak ikinci adım.
 - **Kodla oda (yerelde web'de denendi, Yakan Top ve Okey):** kurma ve kodla girme çalışıyor, kodsuz giren reddediliyor. Açık iş: yanlış kodun uyarısı sayfanın en üstünde, kutu altta kaldığı için görünmüyor ve metni yanıltıcı; kod kutusu bütün açık odaların altında.
 - **Bakılan:** taslaklar Chromium'da görüldü; tuvalin kendisinde ve telefonda bakılmadı.
 
-## 10jm. Her oyunun kendi odası: 36 oyun için ayrı oda akışı (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "Her takımlı oyun için ayrı yapsak daha iyi olmaz mı oyunun kendisine göre, ve diğer oyunlar içinde … sıfırdan yeni bir tuvale")
+## 10jo. Her oyunun kendi odası: 36 oyun için ayrı oda akışı (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "Her takımlı oyun için ayrı yapsak daha iyi olmaz mı oyunun kendisine göre, ve diğer oyunlar içinde … sıfırdan yeni bir tuvale")
 - **Durum:** yalnız çizim; uygulama kodu değişmedi. Yeni özel tuval "Her oyunun kendi odası": https://claude.ai/artifact/WthArAnrw5EeQtUYeS9Dx1 (170 ekran, 6 sayfa: Ortak, Arena, Kart, Masa, Spor ve yarış, Parti).
 - **Düşünce:** düğmelerin yeri her oyunda aynı, koltuklar oyunun kendi dünyasında (balonların altı, polis kartı ve aranıyor afişi, tavla tahtası, yarış gridi, köy evleri). Renk, yazı tipi, köşe `looks.ts`'ten, ayarlar gerçek oda ayarlarından.
 - **Ekranlar:** her oyunda Oda kur, Kurulu oda, Hızlı eşleşme, Maç başlıyor; takımlı altı oyunda ayrıca yer değiştirme isteği ve kurucunun düzeni; salonlu sekiz oyunda ayrıca oylama. Ortak: açık odalar, oyun seçme, kodla katılma, yanlış kod, kodla bulunan oda, davet. Yalnız sohbette oynanan üç oyunun (Basket Atışı, Mini Golf, Hava Hokeyi) odası olmadığı için ekranı yok.
 - **Yeni olan (bugün kodda yok):** taraf seçme, yer değiştirme isteği, Karıştır / Eşitle / Kilitle, yanlış kodun uyarısının kutunun altında görünmesi.
 - **Bakılan:** taslaklar Chromium'da görüldü, 170 ekranda sığmayan yazı arandı; tuvalin kendisinde ve telefonda bakılmadı.
 
-## 10jn. Ortak oda düzeni: dört örnek (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "hepsi tek tip ama sadece o oyuna özgü renkler olsun ve sadece avatarn yuzu görünsun … sohbet akışı … o da ekranda gözükmeli … ortak bi örnek göster 4 tane")
+## 10jp. Ortak oda düzeni: dört örnek (2027-01-02, dal `claude/modest-albattani-kg6tul`, sahibin sözü: "hepsi tek tip ama sadece o oyuna özgü renkler olsun ve sadece avatarn yuzu görünsun … sohbet akışı … o da ekranda gözükmeli … ortak bi örnek göster 4 tane")
 - **Karar (sahip):** bölüm 10jm'deki oyuna özgü sahneler beğenilmedi. Bütün odalar tek düzende olacak; oyundan oyuna yalnız renk değişecek, odada yalnız avatarın yüzü duracak, sohbet odanın içinde açık görünecek.
 - **Çizilen:** aynı tuvalin ilk sayfası "4 ortak örnek", 20 ekran (Yakan Top, mesaj yazarken, Okey, Satranç, Çiz ve Tahmin Et): 1 yüzler üstte sohbet altta, 2 karşılıklı sütunlar ve sohbet paneli, 3 odanın kendisi sohbet, 4 yüzler solda sohbet sağda.
 - **Durum:** yalnız çizim; sahibin seçmesi bekleniyor, seçilen düzen öbür oyunlara ve ekranlara uygulanacak. Chromium'da bakıldı, telefonda bakılmadı.
 
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (yüz doksan üçüncü kayıt)
+- **Görev:** Okey'de per alevi kalktı, menü düzeldi, bellek şüphelileri düzeltildi (bölüm 10jl).
+- **Önemli dosyalar:** `src/features/games/games/okey/components/{useNow,useCarry}.ts`, `components/{TableView,TurnRing,PlusParts,Effects}.tsx`, `src/features/games/kit/stage/{Stage3D.tsx,studio.ts}`, `docs/OKEY-TABLE.md`
+- **Son durum:** PR #302; sahibin sözü: "düzelt ve mergge et".
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2027-01-02 (yüz doksan ikinci kayıt)
+- **Görev:** Gezinirken kapanma, bellek (bölüm 10jk).
+- **Önemli dosyalar:** `src/features/games/shop/SkinArt.tsx`, `tools/store-pictures/photos.mjs`, `src/features/avatar/creator3d/runtime/avatarRig.ts`, `src/core/diagnostics/{lastRun,bootStore}.ts`
+- **Son durum:** PR açıldı, birleştirme sahibin onayını bekliyor.
 - **Tarih:** 2027-01-02
-- **Görev:** Oda kurmadan maça kadar ekranlar ve dört tasarım; taraf seçme için üç tasarım; her oyunun kendi oda akışı; yalnız tuval (bölüm 10jk, 10jl, 10jm); ortak düzen için dört örnek (10jn).
+- **Görev:** Oda kurmadan maça kadar ekranlar ve dört tasarım; taraf seçme için üç tasarım; her oyunun kendi oda akışı; yalnız tuval (bölüm 10jm, 10jn, 10jo); ortak düzen için dört örnek (10jp).
 - **Son durum:** sahibin seçimi bekleniyor.
 
 **Önceki güncelleme (korunuyor):**

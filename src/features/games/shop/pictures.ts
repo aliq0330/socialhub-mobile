@@ -1,6 +1,6 @@
 /**
- * What stands on the sheets of photographs, by counter (`<game>_<slot>` = assets/art/store/<game>_<slot>.webp): two columns, 4:3 each, in this order. The sheets
- * travel in packs (tools/packs.mjs). Written by tools/store-pictures/sheets.mjs: do not edit.
+ * Which goods have a photograph, by counter (`<game>_<slot>`): assets/art/store/<game>_<slot>_<value>.webp, 640 x 480. They travel in packs
+ * (tools/packs.mjs). Written by tools/store-pictures/photos.mjs: do not edit.
  */
 export const PICTURES: Readonly<Record<string, readonly string[]>> = {
   chess_board: ['sapphire', 'rose', 'emerald', 'onyx', 'royal'],

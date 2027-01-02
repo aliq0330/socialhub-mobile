@@ -38,14 +38,27 @@ describe('the prices of today', () => {
 describe('the photographs of the goods', () => {
   const dir = new URL('../../../../../assets/art/store/', import.meta.url);
   const list = readFileSync(new URL('../pictures.ts', import.meta.url), 'utf8');
-  const sheets = new Map<string, string[]>();
-  for (const g of GOODS) sheets.set(`${g.game}_${g.slot}`, [...(sheets.get(`${g.game}_${g.slot}`) ?? []), g.value]);
-  it('are there for every counter with a place for the camera, good by good', () => {
-    assert.ok(sheets.size > 30);
-    for (const [name, values] of sheets) {
-      assert.ok(existsSync(new URL(`${name}.webp`, dir)), `${name}: run tools/store-pictures/capture.mjs and sheets.mjs`);
-      assert.ok(list.includes(`  ${name}: [${values.map((v) => `'${v}'`).join(', ')}],`), `${name}: run tools/store-pictures/sheets.mjs`);
+  const counters = new Map<string, string[]>();
+  for (const g of GOODS) counters.set(`${g.game}_${g.slot}`, [...(counters.get(`${g.game}_${g.slot}`) ?? []), g.value]);
+  const files = new Set(GOODS.map((g) => `${g.game}_${g.slot}_${g.value}.webp`));
+  it('are there for every good of a counter with a place for the camera', () => {
+    assert.ok(counters.size > 30);
+    for (const f of files) assert.ok(existsSync(new URL(f, dir)), `${f}: run tools/store-pictures/capture.mjs and photos.mjs`);
+    for (const [name, values] of counters) assert.ok(list.includes(`  ${name}: [${values.map((v) => `'${v}'`).join(', ')}],`), `${name}: run tools/store-pictures/photos.mjs`);
+  });
+  it('have no leftovers', () => assert.deepEqual(readdirSync(dir).filter((f) => !files.has(f)), []));
+  // An iPhone shares an opened picture between tiles only up to 2 MB (RCTImageCache), and opens a larger one again for every tile: that closed the app on 2027-01-02.
+  it('are small enough to be opened once for all tiles', () => {
+    for (const f of files) {
+      const { w, h } = webpSize(readFileSync(new URL(f, dir)));
+      assert.ok(w * h * 4 <= 2 * 1024 * 1024, `${f}: ${w} x ${h}`);
     }
   });
-  it('have no leftovers', () => assert.deepEqual(readdirSync(dir).filter((f) => !sheets.has(f.replace('.webp', ''))), []));
 });
+
+/** Width and height of a lossy WebP. */
+function webpSize(b: Buffer): { w: number; h: number } {
+  const at = b.indexOf('VP8 ', 8, 'latin1');
+  assert.ok(at > 0, 'not a lossy webp');
+  return { w: b.readUInt16LE(at + 14) & 0x3fff, h: b.readUInt16LE(at + 16) & 0x3fff };
+}

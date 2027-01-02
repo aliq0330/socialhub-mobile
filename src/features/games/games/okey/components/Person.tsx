@@ -18,8 +18,8 @@ interface Props {
   /** Tiles in hand; null for me. */
   tiles: number | null;
   active: boolean;
-  /** 0..1 of the turn clock left (null = no clock). */
-  clock: number | null;
+  /** When their turn ends, by this phone's clock (null = no clock). */
+  endsAt: number | null;
   bubble: string | null;
   /** Which way the speech bubble opens. */
   side: 'left' | 'right' | 'below';
@@ -27,7 +27,7 @@ interface Props {
 }
 
 /** One player at the classic table, always there: the round picture with the turn clock around it, how many tiles they hold, and the plate with name and score. */
-function PersonBase({ seat, place, score, tiles, active, clock, bubble, side, onPress }: Props) {
+function PersonBase({ seat, place, score, tiles, active, endsAt, bubble, side, onPress }: Props) {
   const t = useT();
   const styles = useThemed(createStyles);
   const a = useOkeyTheme();
@@ -41,11 +41,11 @@ function PersonBase({ seat, place, score, tiles, active, clock, bubble, side, on
   const text = Math.max(7.5, Math.min(11.5, ((plate?.h ?? 24) - 4) / 2.5));
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} style={[styles.face, { left: x - r - 4, top: y - r - 4, width: box, height: box, borderRadius: box }, active && clock === null && styles.active]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} style={[styles.face, { left: x - r - 4, top: y - r - 4, width: box, height: box, borderRadius: box }, active && endsAt === null && styles.active]}>
         <View style={[styles.rim, { width: r * 2 + 4, height: r * 2 + 4, borderRadius: r + 2 }]}>
           <Avatar name={name} size={Math.round(r * 2 - 1)} uri={seat?.avatar ?? null} userId={seat?.userId ?? undefined} />
         </View>
-        {clock !== null && active ? <TurnRing width={box} height={box} radius={box / 2} left={clock} stroke={3.5} inset={0} /> : null}
+        {endsAt !== null && active ? <TurnRing width={box} height={box} radius={box / 2} endsAt={endsAt} stroke={3.5} inset={0} /> : null}
         {tiles !== null ? <View style={[styles.count, side === 'left' ? styles.countLeft : styles.countRight]}><Text variant="caption" maxFontSizeMultiplier={1} style={styles.countText}>{tiles}</Text></View> : null}
         {bot ? <View style={[styles.mark, side === 'left' ? styles.markRight : styles.markLeft, styles.markBot]}><Icon name="hardware-chip-outline" size={9} color={a.text} /></View> : null}
       </Pressable>

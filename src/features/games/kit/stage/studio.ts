@@ -21,13 +21,14 @@ export function lightStudio(renderer: THREE.WebGLRenderer, scene: THREE.Scene, m
   renderer.toneMappingExposure = 1.06;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   scene.background = new THREE.Color(mood.background);
-  let env: THREE.Texture | null = null;
+  let env: THREE.WebGLRenderTarget | null = null;
   if (reflections) {
     try {
       const pmrem = new THREE.PMREMGenerator(renderer);
       const room = new RoomEnvironment();
-      env = pmrem.fromScene(room, 0.05).texture;
-      scene.environment = env;
+      env = pmrem.fromScene(room, 0.05);
+      scene.environment = env.texture;
+      room.dispose();
       scene.environmentIntensity = mood.glow;
       pmrem.dispose();
     } catch {

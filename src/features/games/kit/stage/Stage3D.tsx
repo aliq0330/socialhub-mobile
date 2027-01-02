@@ -62,6 +62,8 @@ interface Props {
    * The scene never stands still (Körebe): no fourfold smoothing (RULES.md J.14).
    */
   lively?: boolean;
+  /** Most edge smoothing this scene needs (iOS): every step holds the whole picture once more in memory. */
+  smoothest?: number;
   /** For screen readers: what is to be seen. */
   label: string;
   /** Which view of the game this is, when it is not the game itself (the waiting room): counted on its own. */
@@ -90,7 +92,7 @@ export function Stage3D({ onReady, onFail, ...rest }: Props) {
   return <Stage {...rest} onReady={ready} onFail={failed} />;
 }
 
-const Stage = memo(function Stage({ build, options, onReady, onFail, ref, label, lively = false, part }: Props) {
+const Stage = memo(function Stage({ build, options, onReady, onFail, ref, label, lively = false, smoothest = Infinity, part }: Props) {
   const t = useT();
   const game = useGameLook()?.id ?? 'kit'; // i18n-ignore: a word for the analytics
   const area = part ? `${game}:${part}` : game;
@@ -385,7 +387,7 @@ const Stage = memo(function Stage({ build, options, onReady, onFail, ref, label,
       </View>
     );
   }
-  if (smooth.current.attempt !== attempt) smooth.current = { attempt, samples: Platform.OS !== 'ios' ? 0 : lively ? plan.smoothLively : plan.smooth };
+  if (smooth.current.attempt !== attempt) smooth.current = { attempt, samples: Platform.OS !== 'ios' ? 0 : Math.min(smoothest, lively ? plan.smoothLively : plan.smooth) };
   // A smaller drawing buffer, stretched to the full size: the view itself is laid out small and scaled up.
   const small = size ? surfaceOf(size, scale, 1) : null;
   const inner = size && small ? { position: 'absolute' as const, left: 0, top: 0, width: small.w, height: small.h, transformOrigin: 'top left' as const, transform: [{ scaleX: size.w / small.w }, { scaleY: size.h / small.h }] } : null;

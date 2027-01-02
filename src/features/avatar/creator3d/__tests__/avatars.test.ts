@@ -516,6 +516,11 @@ describe('shoes under trousers and pictures nobody wears', () => {
     holdTextures([picture])();
     assert.equal(freed, 2, 'worn again later');
   });
+  // the skin and the wings were forgotten until 2027-01-02: every 3D view that had shown an avatar stayed in memory
+  it('a figure gives back every picture it has loaded: skin, head, garments and wings', () => {
+    const held = /const pictures: THREE\.Texture\[\] = (.+);/.exec(readFileSync(join(ROOT, 'src/features/avatar/creator3d/runtime/avatarRig.ts'), 'utf8'))?.[1] ?? '';
+    for (const p of ['base', 'normal', 'mr', '...headFiles.own', 'wingFiles.base', 'wingFiles.normal', 'wingFiles.mr']) assert.ok(held.includes(p), p);
+  });
 });
 
 describe('the old models and animations are gone', () => {

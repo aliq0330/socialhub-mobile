@@ -21,6 +21,7 @@ import { OkeyIcon } from './OkeyIcon.tsx';
 import { Said } from './Said.tsx';
 import { useOkeySkin, useOkeyTheme, useThemed } from './skin.ts';
 import { TurnRing } from './TurnRing.tsx';
+import { useTurnLeft } from './useNow.ts';
 
 /** The parts only the 101 table has (`layout101`): the long name bars, the clock along the top, the buttons with little tiles, the cloth that grows. */
 
@@ -53,8 +54,8 @@ interface NameProps {
   rect: Rect;
   score: number;
   active: boolean;
-  /** 0..1 of the turn clock left (null = no clock). */
-  clock: number | null;
+  /** When their turn ends, by this phone's clock (null = no clock). */
+  endsAt: number | null;
   opened: boolean;
   /** What they opened with, when the server says it. */
   with: Opening;
@@ -64,7 +65,7 @@ interface NameProps {
 }
 
 /** A player: a long bar with the picture, the name and the score. While they play their time runs round its edge, from green to red. */
-function NameBarBase({ seat, rel, rect, score, active, clock, opened, with: total, tint, onPress }: NameProps) {
+function NameBarBase({ seat, rel, rect, score, active, endsAt, opened, with: total, tint, onPress }: NameProps) {
   const t = useT();
   const styles = useThemed(createStyles);
   const a = useOkeyTheme();
@@ -89,7 +90,7 @@ function NameBarBase({ seat, rel, rect, score, active, clock, opened, with: tota
   );
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} style={[abs(rect), styles.bar, active && clock === null && styles.barOn]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={6} style={[abs(rect), styles.bar, active && endsAt === null && styles.barOn]}>
         <View style={[styles.face, { width: face + 2, height: face + 2, borderColor: tint }]}>
           <Avatar name={name} size={face} uri={seat?.avatar ?? null} userId={seat?.userId ?? undefined} corners={5} />
         </View>
@@ -97,7 +98,7 @@ function NameBarBase({ seat, rel, rect, score, active, clock, opened, with: tota
           <View style={{ position: 'absolute', left: thick / 2 - words / 2 - 1, top: face + 9 + words / 2 - thick / 2, width: words, height: thick, transform: [{ rotate: '90deg' }] }}><View style={styles.words}>{line}</View></View>
         ) : <View style={[styles.words, { position: 'absolute', left: face + 9, top: -1, width: words, height: thick }]}>{line}</View>}
       </Pressable>
-      {active && clock !== null ? <View pointerEvents="none" style={[abs(rect), styles.over]}><TurnRing width={rect.w + 3} height={rect.h + 3} radius={9} left={clock} stroke={3} /></View> : null}
+      {active && endsAt !== null ? <View pointerEvents="none" style={[abs(rect), styles.over]}><TurnRing width={rect.w + 3} height={rect.h + 3} radius={9} endsAt={endsAt} stroke={3} /></View> : null}
       {opened ? (
         <View pointerEvents="none" style={[styles.mark, rel === 3 ? { left: rect.x + rect.w + 4, top: rect.y + rect.h / 2 - mark / 2 }
           : rel === 1 ? { right: undefined, left: rect.x - 4 - 44, width: 44, alignItems: 'flex-end', top: rect.y + rect.h / 2 - mark / 2 }
@@ -118,23 +119,27 @@ export function NameBubble({ rect, rel, text }: { rect: Rect; rel: Rel; text: st
 }
 
 /** My turn: what to do now and how much time is left, along the top of the table. A tap opens the helper where there is one. */
-export function TurnBar({ rect, title, hint, clock, onPress }: { rect: Rect; title: string; hint: string; clock: number | null; onPress: (() => void) | null }) {
+export function TurnBar({ rect, title, hint, endsAt, onPress }: { rect: Rect; title: string; hint: string; endsAt: number | null; onPress: (() => void) | null }) {
   const styles = useThemed(createStyles);
-  const left = Math.max(0, Math.min(1, clock ?? 0));
-  const ink = clockInk(left, 1);
   const size = Math.min(12, rect.h * 0.42);
   return (
     <Pressable accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={`${title}: ${hint}`} disabled={!onPress} onPress={onPress ?? undefined} hitSlop={4} style={[abs(rect), styles.turn]}>
       <OkeyIcon name="clock" size={Math.round(rect.h * 0.7)} />
       <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.turnTitle, { fontSize: size, lineHeight: Math.round(size * 1.4) }]}>{title}</Text>
       <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} style={[styles.turnHint, { fontSize: size, lineHeight: Math.round(size * 1.4) }]}>{hint}</Text>
-      {clock === null ? null : (
-        <View style={styles.track}>
-          <View style={{ width: `${left * 100}%`, height: 4, borderRadius: 2, backgroundColor: ink }} />
-          <View style={[styles.knob, { left: `${left * 100}%`, backgroundColor: ink }]} />
-        </View>
-      )}
+      {endsAt === null ? null : <TurnTrack endsAt={endsAt} />}
     </Pressable>
+  );
+}
+function TurnTrack({ endsAt }: { endsAt: number }) {
+  const styles = useThemed(createStyles);
+  const left = useTurnLeft(endsAt);
+  const ink = clockInk(left, 1);
+  return (
+    <View style={styles.track}>
+      <View style={{ width: `${left * 100}%`, height: 4, borderRadius: 2, backgroundColor: ink }} />
+      <View style={[styles.knob, { left: `${left * 100}%`, backgroundColor: ink }]} />
+    </View>
   );
 }
 

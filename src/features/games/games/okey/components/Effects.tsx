@@ -14,7 +14,7 @@ import { Paw } from './OkeyIcon.tsx';
 import { LaidTile, OkeyTile, TileBack, type TileBox } from './OkeyTile.tsx';
 import { useOkeyTheme } from './skin.ts';
 
-/** What moves for joy or anger on the table (docs/OKEY-TABLE.md): the flame over finished groups, a wrong throw on fire, a hand flying to the cloth. Everything ignores touches. */
+/** What moves for joy or anger on the table (docs/OKEY-TABLE.md): a wrong throw on fire, a hand flying to the cloth. Everything ignores touches. */
 const OUT = require('../../../../../../assets/okey/flame-out.webp') as number;
 const IN = require('../../../../../../assets/okey/flame-in.webp') as number;
 const PICTURES = 24;
@@ -22,8 +22,7 @@ const LOOP_MS = 1500;
 const HIGH = 20;
 
 /**
- * One strip of fire, `w` wide; `loop` runs 0 to 1, one for all strips. It burns for a whole match, so it runs on the phone's own animation driver:
- * Reanimated would lay a new tree of the page for every picture (docs/OKEY-TABLE.md §8).
+ * One strip of fire, `w` wide; `loop` runs 0 to 1. On the phone's own animation driver: Reanimated would lay a new tree of the page for every picture.
  */
 function Strip({ w, loop, from, colors }: { w: number; loop: Plain.Value; from: number; colors: readonly [string, string] }) {
   const style = useMemo(() => {
@@ -59,21 +58,6 @@ function useFlameClock(): SharedValue<number> {
   }, [clock]);
   return clock;
 }
-/** A very light flame along the upper edge of every finished group on my rack. */
-function FlamesBase({ tops }: { tops: readonly { x: number; y: number; w: number; tiles: number }[] }) {
-  const { fx } = useOkeyTheme();
-  const loop = useFlameLoop();
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {tops.map((t, k) => {
-        const parts = Math.ceil(t.tiles / 5);
-        return <View key={`${t.x}:${t.y}`} style={{ position: 'absolute', left: t.x, top: t.y - HIGH + 2, flexDirection: 'row', opacity: 0.8 }}>{Array.from({ length: parts }, (_, i) => <Strip key={i} w={t.w / parts} loop={loop} from={(k * 7 + i * 11) % PICTURES} colors={fx.flame} />)}</View>;
-      })}
-    </View>
-  );
-}
-export const Flames = memo(FlamesBase);
-
 const text = (size: number, color: string) => ({ fontFamily: FONT_EXTRABOLD, fontSize: size, lineHeight: Math.round(size * 1.3), color, textAlign: 'center' as const, textShadowColor: SIGN.shout, textShadowRadius: 5, textShadowOffset: { width: 0, height: 1 } });
 
 /** How long a wrong throw burns, ms. */
