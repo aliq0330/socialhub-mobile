@@ -28,6 +28,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 - **Simple materials** (`stage/plain.ts`): the scene's materials are changed in place to a cheap light model. Avatars keep theirs (their shader is written into the full material).
 - **Fewer draws** (`stage/still.ts`): `joinStill(root, moving)` joins what never moves; `swarm` draws only living sparks.
   `instances.ts` (`putMatrix`, `putColor`) sends a list of many equal things only when one of them changed.
+  Never write the same place with `setMatrixAt` first: then nothing has changed and the thing stays invisible (Hangisi Sahte?, 2027-01-02; `kit/__tests__/instances.test.ts` looks for it).
 - **One drawing for a person** (`stage/oneFigure.ts`, `stage/figure.ts`, 2027-01-02): an avatar was face, hair, top, bottom and shoes, each a drawing with its own pictures. `createFigure` joins them
   into one mesh with one picture, painted once on the phone; the parts and their pictures leave the memory. Used in all arena games with avatars and in the 3D waiting rooms. Only one's own
   figure on a middle or strong phone keeps its parts for close views.
