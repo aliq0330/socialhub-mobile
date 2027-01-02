@@ -1,0 +1,71 @@
+<!doctype html>
+<!-- YouTube's own player for the private cinemas of Catpa (docs/PLACES.md, section 6). The app opens this page in the room and talks to it: it never changes
+     the player, never hides anything of it and never touches an advertisement. Decisions are made in src/features/places/engine/follow.ts. -->
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Catpa</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#p,iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style>
+</head>
+<body>
+<div id="p"></div>
+<script>
+(function () {
+  var lang = (/[?&]lang=(tr|en|es|pt|fr|ru|ar|hi|id|vi|th)\b/.exec(location.search) || [])[1] || 'tr';
+  // the app draws its own buttons under the player; an older app does not ask for that and keeps YouTube's
+  var own = /[?&]controls=0/.test(location.search), muted = false;
+  var player = null, ready = false, wanted = null;
+  function say(m) {
+    var s = JSON.stringify(m);
+    if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(s);
+    else if (window.parent !== window) window.parent.postMessage(s, '*');
+  }
+  function load(c) {
+    wanted = c;
+    if (!ready) return;
+    var o = { videoId: c.video, startSeconds: c.at };
+    if (c.playing) player.loadVideoById(o); else player.cueVideoById(o);
+  }
+  function act(c) {
+    if (c.cmd === 'load') return load(c);
+    if (c.cmd === 'mute') { muted = c.on === true; if (ready) { if (muted) player.mute(); else player.unMute(); } return; }
+    if (!ready) {
+      if (wanted && c.cmd === 'seek') wanted.at = c.at;
+      if (wanted && c.cmd === 'play') wanted.playing = true;
+      if (wanted && c.cmd === 'pause') wanted.playing = false;
+      return;
+    }
+    if (c.cmd === 'play') player.playVideo();
+    else if (c.cmd === 'pause') player.pauseVideo();
+    else if (c.cmd === 'seek') player.seekTo(c.at, true);
+  }
+  window.catpa = act;
+  window.addEventListener('message', function (e) {
+    if (e.source !== window.parent || e.source === window) return;
+    try { var c = JSON.parse(e.data); if (c && typeof c.cmd === 'string') act(c); } catch (x) { /* not ours */ }
+  });
+  window.onYouTubeIframeAPIReady = function () {
+    player = new YT.Player('p', {
+      width: '100%', height: '100%',
+      playerVars: { playsinline: 1, controls: own ? 0 : 1, fs: own ? 0 : 1, disablekb: own ? 1 : 0, rel: 0, hl: lang, origin: location.origin },
+      events: {
+        onReady: function () { ready = true; if (muted) player.mute(); say({ type: 'ready' }); if (wanted) load(wanted); },
+        onError: function (e) { say({ type: 'error', code: e.data, video: wanted && wanted.video }); }
+      }
+    });
+  };
+  var s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  s.onerror = function () { say({ type: 'error', code: -1 }); };
+  document.head.appendChild(s);
+  setInterval(function () {
+    if (!ready || !wanted) return;
+    say({ type: 'at', video: wanted.video, t: player.getCurrentTime() || 0, state: player.getPlayerState(), duration: player.getDuration() || 0 });
+  }, 500);
+  say({ type: 'page' });
+})();
+</script>
+</body>
+</html>
