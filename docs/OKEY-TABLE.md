@@ -43,7 +43,7 @@ A wide table: draw pile and indicator in the middle, a small fan of the last thr
 a paw under the number; `TileBack`; `LaidTile` small on the cloth), `MeldsView.tsx`, for 101 `PlusParts.tsx`, `OkeyIcon.tsx` (our own two-coloured icons: cat on the podium, bubble with ears, gear with a paw, cat door ...),
 `MenuCard.tsx`, `TalkPanel.tsx`, `Said.tsx`, `DrawTile.tsx`, `Trail.tsx`, `Effects.tsx`. What is the same in every theme (ink of the tiles, signs, colours of the owners) is in `components/art.ts`, everything else in `themes.ts`.
 
-The stitched flower of the classic cloth is `assets/okey/ornament.png` (`python3 tools/okey/build_ornament.py`), the flames `flame-out.webp` and `flame-in.webp` (`python3 tools/okey/build_flame.py assets/okey`); the felt is the shared picture of `assets/games/textures/`.
+The stitched flower of the classic cloth is `assets/okey/ornament.png` (`python3 tools/okey/build_ornament.py`), the flame of a throw that costs `flame-out.webp` and `flame-in.webp` (`python3 tools/okey/build_flame.py assets/okey`); the felt is the shared picture of `assets/games/textures/`.
 
 ## 4a. Themes (the owner, 2027-01-01: "okey oyununun teması kahverengi olmasın", "Varsayılan catpa moru olsun")
 - One theme colours **everything**: cloth, field, rack, buttons, icons, score card, menu, chat, settings, back of the tiles, effects (`themes.ts`, `useOkeyTheme`, `useThemed`, `lookOf` for sheets and settings).
@@ -72,7 +72,7 @@ Where a tile can be carried (`client/zones.ts`, `client/board.ts`, `DrawTile.tsx
 
 ## 5a. Effects (the owner chose them on a drawing; switch "Masa efektleri" on the page Görüntü of the settings)
 - **Trail** of the finger: a ribbon, paws and small bolts in the colours of the theme (`Trail.tsx`, a fixed number of pieces that are used again, moved on the native side).
-- **Flames**, very light, over groups that are ready on the rack; only on tables with the helper, because they tell that a group is right. **Not with the 3D table** (the owner, 2027-01-02: one suspect less for the memory), also not when it has become flat because the memory ran short.
+- No flames over groups that are ready, on neither table (the owner, 2027-01-02); the green line under them says it on tables with the helper.
 - **A throw that costs** burns where it lies, an angry flame beside it says what it cost.
 - **Opening:** the tiles fly group by group from the rack (or from the name of who opens) to their cells, then "Açtın!" and the points (`client/opening.ts`).
 - **The okey stands face down** on my rack, a golden back with a paw; drawn or dealt it shows its face first and turns over. On the cloth it lies face down too, white.
@@ -109,5 +109,6 @@ Seen from my own chair: the same cloth, lying on a table with a rim, real tiles 
 - **What stays flat:** my own rack (in front of the table, so that dragging stays immediate), names, buttons, rules, clock.
 - **If the phone cannot draw it** the flat table stays (`Stage3D` `onFail`), and until the picture is ready as well.
 - **When the phone's memory runs short** (`useMemoryRelief`, `core/gl/memoryRelief.ts`): after two warnings in a match the table becomes flat (the match goes on, a line says why), after two more the effects stop. Each step is reported (`MemoryShort`, source `memory`), so that one sees which of the two held the memory. On 2027-01-01 the app was closed after 14 minutes at the 3D table with 19 warnings; the cause is not proven (our own GL objects and the JavaScript heap stay level in a browser).
-- **The flames run on the phone's own animation driver** (`Animated`, `useNativeDriver`), not on Reanimated: they burn for the whole match. Since 2027-01-02 on the flat table only.
+- **Edges are smoothed twice at most** (`smoothest` of `Stage3D`), at High too: each step holds the whole picture once more in colour and once in depth. At full sharpness on an iPhone 14 Pro four steps are about 92 MB (reckoned), two are 46.
+- **The time that is left is drawn by the small part that shows it** (`useTurnLeft` in `TurnRing` and `TurnTrack`), on both tables. Never read a clock in `TableView`: until 2027-01-02 it drew the whole table four times a second, and every tile of the rack told the phone its gesture again (50 to 70 times a second, measured). `useCarry` therefore keeps one gesture object for the life of a tile.
 - No model, no chair, no character (RULES.md M); no bright line round the table.

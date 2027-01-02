@@ -35,7 +35,7 @@ export interface OkeyTableProps {
   onLeave(): void;
   onSettings(): void;
   talk: Talk;
-  /** Trail, flames and flying tiles. */
+  /** Trail and flying tiles. */
   effects: boolean;
   /** The 3D table is chosen: the settings of its picture. */
   deep: GameOptions | null;
@@ -81,7 +81,7 @@ export function OkeyTable({ state, hand, settled, refused, pause, onNext, onBack
   const line = toast ?? (state.connected ? (state.watching ? t('games.play.spectating') : null) : t('okey.status.reconnecting'));
   return (
     <View style={styles.fill}>
-      <TableView hand={hand} state={state} effects={effects && relief < 2} flames={effects && relief < 2 && deep === null} deep={relief > 0 ? null : deep} motion={motion} unread={unread} onMenu={setMenu} onChat={() => setTalking((x) => !x)} onAssist={() => setAssist(true)} onSeat={setSeat} />
+      <TableView hand={hand} state={state} effects={effects && relief < 2} deep={relief > 0 ? null : deep} motion={motion} unread={unread} onMenu={setMenu} onChat={() => setTalking((x) => !x)} onAssist={() => setAssist(true)} onSeat={setSeat} />
       {line ? <View pointerEvents="none" style={styles.wrap}><View style={styles.toast}><Text variant="caption" style={styles.toastText}>{line}</Text></View></View> : null}
       {onBack && state.view.status === 'playing' ? (
         <View style={[styles.wrap, styles.back]} pointerEvents="box-none">

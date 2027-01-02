@@ -46,5 +46,5 @@ export function Table3D({ table, field, tiles, cam, racks, hand, options, motion
     stage.current?.wake();
   }, [live, table, field, tiles, cam, racks, hand]);
   const key = useMemo(() => `${skin.theme.cloth.join()}|${skin.rack.body.join()}|${skin.tile.face}|${skin.back.join()}|${motion}`, [skin, motion]);
-  return <Stage3D key={key} ref={stage} build={build} options={options} label={label} onFail={onFail} onReady={(s) => { scene.current = s as OkeyScene; setLive((n) => n + 1); onReady(); }} />;
+  return <Stage3D key={key} ref={stage} build={build} options={options} smoothest={2} label={label} onFail={onFail} onReady={(s) => { scene.current = s as OkeyScene; setLive((n) => n + 1); onReady(); }} />;
 }

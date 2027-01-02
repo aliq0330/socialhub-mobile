@@ -2969,19 +2969,20 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Kapanma kaydı:** bellek uyarılarının hangi sayfalarda geldiği de yazılır (`warned`).
 - **KANITLANMADI:** kapanmanın yalnız bunlardan olduğu. 3D Okey'deki ilk uyarıların sebebi hâlâ açık (10jg). Telefonda denenmedi.
 
-## 10jk. 3D Okey: per alevi kalktı, bellek için şüpheliler (2027-01-02, dal `claude/nice-johnson-hixwfa`, sahibin sözü: "Sen okey 3d de per Alevini kaldır ve başka şüpheli olacak şeyleri kontrol et sadece bulguları yaz")
-**Durum: REVIEW** — alev `CODE_COMPLETE`, tarayıcıda bakıldı; **`DEVICE_TESTED` değil**. Aşağıdaki bulgular yalnız yazıldı, hiçbiri değiştirilmedi.
-- **Yapılan:** 3D masayı seçende hazır perin alevi yok, bellek azalıp masa düze geçince de gelmez (`flames`, `OkeyTable.tsx`). Düz masada durur. Ceza yiyen taşın kısa alevi (2,5 sn) iki masada da durur.
-- **Yapılan 2 (sahibin sözü: "Diz okeyde 3 nokta solda olduğu icin tıklayınca açılan menu sola kayıyor ve kesiliyor"):** üç nokta menüsü boş olan yana açılır (`menuAt`, `tableLayout.ts`).
-- **Bulgu 1, 3D görüntünün kendisi:** kalite Yüksek'te tam ekran çözünürlük ve 4 kat kenar yumuşatma. Koddan hesap (iPhone 14 Pro, tam ekran): yumuşatma 46 MB + derinlik 46 MB + ekrana verilen her resim 11,5 MB. Sabit yük; birikmez, ama en büyük tek kalem. 10jg'deki kapanmada kalite Yüksek'ti.
-- **Bulgu 2, saat bütün masayı çizdiriyor:** `useNow` saniyede 4 kez `TableView`'i baştan çizer; `useCarry` her çizimde `usePanGesture`'a yeni nesne verdiğinden ıstakadaki her taşın dokunma ayarı telefona yeniden gönderilir. Tarayıcıda ölçüm: saniyede yaklaşık 50-70, kimse dokunmazken, iki masada da. Gereksiz iş kesin; bellek biriktirdiği kanıtlanmadı.
-- **Bulgu 3, küçük kaçaklar (`render3d/scene.ts`):** masa yeniden kurulunca eski ıstaka gölgelerinin malzemesi ve dokusu geri verilmez (birkaç KB, seyrek); yansıma odası ve hedefi (`kit/stage/studio.ts`, bütün masa oyunları) görünüm kapanana dek durur.
+## 10jk. Okey: per alevi kalktı, bellek şüphelileri düzeltildi (2027-01-02, dal `claude/nice-johnson-hixwfa`, sahibin sözleri: "Sen okey 3d de per Alevini kaldır ve başka şüpheli olacak şeyleri kontrol et", "Normal 2 d dede Alevi kaldır ve supheliy gördüklerini düzelt ve mergge et")
+**Durum: birleştirme onaylı (PR #302)** — `CODE_COMPLETE`, tarayıcıda denendi; **`DEVICE_TESTED` değil**.
+- **Per alevi** düz ve 3D masadan kalktı. Ceza yiyen taşın kısa alevi (2,5 sn) durur.
+- **3D görüntü:** kenar yumuşatma Okey'de en çok 2 kat (`smoothest`, `Stage3D`). Koddan hesap, iPhone 14 Pro, kalite Yüksek: 92 MB yerine 46 MB. 10jg'deki kapanmada kalite Yüksek'ti.
+- **Saat:** kalan süreyi yalnız onu gösteren küçük parça çizer (`useTurnLeft`); `useCarry` taş başına tek dokunma nesnesi tutar. Önce bütün masa saniyede 4 kez çiziliyor, dokunma ayarı saniyede 50-70 kez telefona gidiyordu; şimdi tarayıcı ölçümü 0, saat işliyor; taş taşıma, çekme ve atma iki masada denendi.
+- **Küçük kalıntılar:** ıstaka gölgelerinin malzemesi tek ve geri verilir; yansıma odası ve hedefi geri verilir (`kit/stage/studio.ts`, bütün masa oyunları).
+- **Menü (sahibin sözü: "Diz okeyde 3 nokta solda olduğu icin tıklayınca açılan menu sola kayıyor ve kesiliyor"):** boş olan yana açılır (`menuAt`).
+- **KANITLANMADI:** kapanmanın bunlarla bittiği. Açık iş: sonraki uzun 3D maçtan sonra kayıtlara bakmak.
 
 ## 11. Son güncelleme
 - **Tarih:** 2027-01-02 (yüz doksan üçüncü kayıt)
-- **Görev:** 3D Okey'de per alevi kalktı, bellek şüphelileri yazıldı (bölüm 10jk).
-- **Önemli dosyalar:** `src/features/games/games/okey/components/{OkeyTable,TableView}.tsx`, `docs/OKEY-TABLE.md`
-- **Son durum:** PR #302'ye eklendi, birleştirme sahibin onayını bekliyor.
+- **Görev:** Okey'de per alevi kalktı, menü düzeldi, bellek şüphelileri düzeltildi (bölüm 10jk).
+- **Önemli dosyalar:** `src/features/games/games/okey/components/{useNow,useCarry}.ts`, `components/{TableView,TurnRing,PlusParts,Effects}.tsx`, `src/features/games/kit/stage/{Stage3D.tsx,studio.ts}`, `docs/OKEY-TABLE.md`
+- **Son durum:** PR #302; sahibin sözü: "düzelt ve mergge et".
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (yüz doksan ikinci kayıt)
