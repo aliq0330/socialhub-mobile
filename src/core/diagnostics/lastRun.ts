@@ -20,8 +20,17 @@ export interface LastRun {
   warnings: number;
   /** Seconds into the run when it said so first, and what JavaScript held at the last word (`scriptMemory.ts`), MB. */
   firstWarning: number | null;
+  /** The pages on which it said so and how often (`warnedOn`). */
+  warned?: string | null;
   heap: number | null;
   outside: number | null;
+}
+
+/** Pages with their number of warnings, the last one first: what stood there tells what was too heavy. Short enough for one tag. */
+export function warnedOn(pages: readonly string[]): string | null {
+  const counts = new Map<string, number>();
+  for (const p of [...pages].reverse()) counts.set(p, (counts.get(p) ?? 0) + 1);
+  return counts.size > 0 ? [...counts].map(([p, n]) => `${p} ${n}`).join(', ').slice(0, 80) : null;
 }
 
 /** So often the running app writes down where it is, ms. */
@@ -39,7 +48,7 @@ export function parseLastRun(raw: string | null | undefined): LastRun | null {
     const startedAt = num(v.startedAt);
     const at = num(v.at);
     if (startedAt === null || at === null) return null;
-    return { startedAt, at, front: v.front === true, page: word(v.page), place: word(v.place), view: word(v.view), level: word(v.level), fps: num(v.fps), warnings: num(v.warnings) ?? 0, firstWarning: num(v.firstWarning), heap: num(v.heap), outside: num(v.outside) };
+    return { startedAt, at, front: v.front === true, page: word(v.page), place: word(v.place), view: word(v.view), level: word(v.level), fps: num(v.fps), warnings: num(v.warnings) ?? 0, firstWarning: num(v.firstWarning), warned: word(v.warned), heap: num(v.heap), outside: num(v.outside) };
   } catch {
     return null;
   }
@@ -49,6 +58,6 @@ export function parseLastRun(raw: string | null | undefined): LastRun | null {
 export function closedByItself(last: LastRun | null, now: number): { tags: Record<string, string> } | null {
   if (!last?.front) return null;
   const s = (ms: number): string => String(Math.max(0, Math.round(ms / 1000)));
-  const known = Object.entries({ page: last.page, place: last.place, view: last.view, level: last.level, fps: last.fps, firstWarning: last.firstWarning, heap: last.heap, outside: last.outside }).filter(([, v]) => v !== null);
+  const known = Object.entries({ page: last.page, place: last.place, view: last.view, level: last.level, fps: last.fps, firstWarning: last.firstWarning, warned: last.warned ?? null, heap: last.heap, outside: last.outside }).filter(([, v]) => v !== null);
   return { tags: { ...Object.fromEntries(known.map(([k, v]) => [k, String(v)])), warnings: String(last.warnings), ran: s(last.at - last.startedAt), quiet: s(now - last.at) } };
 }

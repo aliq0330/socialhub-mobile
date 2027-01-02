@@ -2961,7 +2961,21 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Yapılmadı:** kombinler (sonraki adım). "Yeni" işareti üç gün ya da takılana kadar durur, görüldü bilgisi tutulmaz.
 - **Görülen:** ana sayfadaki küçük oyun kartlarında uzun adlar iPhone SE boyunda tarayıcıda "…" ile kesiliyor; yazı telefonda kendini küçültür, telefonda bakılmadı.
 
+## 10jj. Gezinirken kapanma: bellek (2027-01-02, dal `claude/nice-johnson-hixwfa`, sahibin sözü: "Uygulama içinde normal gezerkende kapanıyor uygulama az önce oldu")
+**Durum: REVIEW** — `CODE_COMPLETE`, tarayıcıda ölçüldü; **`DEVICE_TESTED` değil**.
+- **Kayıt (canlı veritabanı, yalnız okundu):** iPhone, 960 saniyelik oturum, 12 bellek uyarısı, kapandığı sayfa `/games/shop/[gameId]`. İlk uyarı 653. saniyede 3D Okey'de, sonra Çantam, mağaza ve deneme odası arasında gezilmiş. JavaScript belleği 176-185 MB, artmıyor. Kapanmanın türü: bellek.
+- **Bulunan 1, mağaza fotoğrafları (düzeltildi):** her kutu, kendi fotoğrafı için rafın bütün yaprağını açıyordu ve iOS 2 MB'tan büyük resmi kutular arasında paylaşmıyor. React Native'in kodundan hesap: sayfa başına yaklaşık 50 MB (Dev Top 87 MB), şimdi yaklaşık 10 MB. Ürün başına tek dosya: 103 yaprak yerine 451 fotoğraf, paketlerde.
+- **Bulunan 2, kapanan 3D görünümler (düzeltildi):** avatar giderken derinin üç dokusu ve kanatlar geri verilmiyordu; avatar gösteren her kapanmış 3D görünüm JavaScript'te asılı kalıyordu. Tarayıcıda deneme odası 3-4 kez açılıp kapatıldı (Dev Top, Hırsız Polis; düzeltmeden sonra Yakan Top da): kalan 3D bağlam önce her seferinde bir artıyordu, şimdi 0.
+- **Kapanma kaydı:** bellek uyarılarının hangi sayfalarda geldiği de yazılır (`warned`).
+- **KANITLANMADI:** kapanmanın yalnız bunlardan olduğu. 3D Okey'deki ilk uyarıların sebebi hâlâ açık (10jg). Telefonda denenmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (yüz doksan ikinci kayıt)
+- **Görev:** Gezinirken kapanma, bellek (bölüm 10jj).
+- **Önemli dosyalar:** `src/features/games/shop/SkinArt.tsx`, `tools/store-pictures/photos.mjs`, `src/features/avatar/creator3d/runtime/avatarRig.ts`, `src/core/diagnostics/{lastRun,bootStore}.ts`
+- **Son durum:** PR açıldı, birleştirme sahibin onayını bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-01 (yüz doksan birinci kayıt)
 - **Görev:** Çantam, oyun eşyalarının çantası (bölüm 10jh, 10ji).
 - **Önemli dosyalar:** `src/features/games/shop/{bag.ts,BagList,GameBag,WearShelf,MyLook,BagProfileScreen,StoreFront,ShopHubScreen}.tsx`, `supabase/migrations/20270330000000_bag.sql`, `tools/live/bag.mjs`, `docs/GAME-STORE.md`
