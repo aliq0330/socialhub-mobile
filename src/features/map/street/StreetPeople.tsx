@@ -4,7 +4,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import * as THREE from 'three';
 
 import { SceneView, assertWebGL2, knownPhoneClass, lowPowerNow, withWebGL2Context } from '@/core/gl';
-import { halveLarge } from '@/core/gl/halve';
+import { sendPictures } from '@/core/gl/sendPictures';
 import { createRigFor, rigKeyOf, type CreatorAvatarRig } from '@/features/avatar';
 import { avatarClip, clipPace, type AvatarCreatorConfig } from '@/features/avatar/public';
 
@@ -141,7 +141,8 @@ export function StreetPeople({ scene, scroll, seen, style, onDrawn, onFailed }: 
       try {
         const rig = await createRigFor(config);
         if (!alive) { rig.dispose(); return null; }
-        if (small) halveLarge(renderer, rig.root);
+        await sendPictures(renderer, rig.root, { go: () => alive, small: () => small });
+        if (!alive) { rig.dispose(); return null; }
         const shadow = new THREE.Mesh(disc, dark);
         shadow.scale.y = 0.16;
         shadow.renderOrder = -1;

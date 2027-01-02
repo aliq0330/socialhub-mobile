@@ -55,7 +55,7 @@ our skeleton, pictures resized and many recoloured. Licences: [CC0 1.0](https://
 project's own scripts (`tools/free-clothes/costume.py`, `headwear.py`): no third-party licence.
 
 <!-- free-clothes:start (written by tools/free-clothes/register.py) -->
-| Files (`.glb`, `_base.jpg`, `_normal.jpg`, some `_alpha.png`) | Piece | Source asset (pack) | Author | Licence |
+| Files (`.glb`, `_base.jpg`, `_normal.jpg`) | Piece | Source asset (pack) | Author | Licence |
 | --- | --- | --- | --- | --- |
 | `clothes/female_top_striped_shirt.*` | Blue striped shirt | `female_elegantsuit01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
 | `clothes/female_top_patterned_cardigan.*` | Patterned navy cardigan | `mindfront_lusekofta` (shirts02_ccby) | Mindfront | CC BY 4.0 |

@@ -515,6 +515,7 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
     uFaceMap: { value: map },
     uFaceMask: { value: mask },
   };
+  material.userData.pictures = [map, mask]; // for who sends the pictures ahead (`core/gl/sendPictures.ts`)
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${VERTEX_HEAD}`).replace('#include <skinnormal_vertex>', VERTEX_AXES).replace('#include <begin_vertex>', VERTEX_MOVE);

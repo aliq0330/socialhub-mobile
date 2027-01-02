@@ -463,7 +463,6 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     mesh: 'clothes/male_hair_spartan_helmet.glb',
     base: 'clothes/male_hair_spartan_helmet_base.jpg',
     normal: 'clothes/male_hair_spartan_helmet_normal.jpg',
-    alpha: 'clothes/male_hair_spartan_helmet_alpha.png',
   },
   male_top_ninja: {
     mesh: 'clothes/male_top_ninja.glb',
@@ -499,7 +498,6 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     mesh: 'clothes/female_hair_spartan_helmet.glb',
     base: 'clothes/female_hair_spartan_helmet_base.jpg',
     normal: 'clothes/female_hair_spartan_helmet_normal.jpg',
-    alpha: 'clothes/female_hair_spartan_helmet_alpha.png',
   },
   female_top_ninja: {
     mesh: 'clothes/female_top_ninja.glb',
@@ -599,7 +597,6 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     mesh: 'clothes/female_top_princess.glb',
     base: 'clothes/female_top_princess_base.jpg',
     normal: 'clothes/female_top_princess_normal.jpg',
-    alpha: 'clothes/female_top_princess_alpha.png',
   },
   female_hair_princess_braid: {
     mesh: 'clothes/female_hair_princess_braid.glb',

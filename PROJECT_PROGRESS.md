@@ -3141,10 +3141,26 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Hırsız Polis:** yön bulma hazır komşu listesini kullanıyor (`engine/nav.ts`), görüş yandaki evleri bölmeden geçiyor (`engine/town.ts`): ortalama 1,0 -> 0,7 ms, hareketler aynı.
 - **Kare başına bütün JavaScript** (`games.cjs --time`, bu bilgisayar): Efsane Geçitler 8,3, Dev Top 7,9, Gemideki Hain 6,1, Körebe 5,7, Balon Savaşı 5,2, Hırsız Polis 5,0, Yakan Top 4,4, Hangisi Sahte? 3,1 ms. Dev Top sahibin telefonunda 59,9 kare/sn: ötekiler aynı düzeyde ya da daha hafif.
 - **Karakterin tek parça çizilmesi** (aynı günün önceki işi): avatarlı altı arena oyununda ve 3D bekleme odalarında var. Körebe ve Hangisi Sahte? baştan hazır, tek parça karakter kullanıyor. **3D mekânlarda, evlerde ve sokakta yok.**
-- **Durum:** `UNIT_TESTED`. Telefonda denenmedi.
+- **Durum:** `UNIT_TESTED`; PR #315 birleşti ve yayında. Telefonda denenmedi.
 - **Açık iş:** mekânlardaki kişileri de tek parça çizmek (sahibin listesinde 3D mekânlar 26,6 kare/sn).
 
+## 10kf. Mekânlardaki takılmalar ve görünmeyen Spartalı miğferi (2027-01-02, dal `claude/hopeful-einstein-p71grg`, sahibin sözü: "sonra mekanlara geç")
+- **Başlangıç, telefonda** (23:16, sahibin iPhone'u, kafe, tek başına): 58,5 kare/sn, yavaş %2, 2 takılma, en uzun kare 210 ms, açılış 1,9 sn.
+- **Yeni gelenin resimleri:** tek tek gönderen parça telefonda hepsini atlıyordu (expo-gl resimleri `isDataTexture` işaretli), çalışanların resimleri de tek karede küçültülüyordu. Artık `src/core/gl/sendPictures.ts`: her karede bir resim, sonra gölgelendiriciler teker teker; mekânlarda, evlerde ve sokakta. Baristada bir karede 6 resim -> 1.
+- **Kalite seviyesi değişince** mekânın bütün gölgelendiricileri tek karede yeniden kuruluyordu (kafede 12): artık her karede bir tür (`VenueScene.dress`). Yüklenen mekân baştan doğru seviyede kuruluyor.
+- **Yavaş karenin parçaları** mekânlarda da sayılıyor ("Bu telefon").
+- **Miğfer:** sahibin ekran resminde başının üstü yoktu: Spartalı miğferi çizilmiyordu, altındaki baş da miğfer için kesik. Deliklerini ayrı bir saydamlık resmi açan üç parçadan biriydi (iki Spartalı miğferi, prenses elbisesi). Delikler artık modelin içinde kesili (`tools/avatars/cut_holes.py`), resimler silindi, test yenisine izin vermiyor. Telefonda neden çizilmediği kesin bulunamadı; saydamlık resmi elemeyle kalan tek fark.
+- **Yeni araç:** `tools/live/stops.mjs` (bir karede kaç resim ve gölgelendirici gidiyor).
+- **Durum:** `UNIT_TESTED` + `WEB_TESTED` (kafe, gece kulübü, ev, sokak). Telefonda denenmedi; birleştirme onayı bekliyor.
+- **Açık iş:** mekânlardaki kişileri tek parça çizmek (önce telefon ölçümü: ortalama zaten iyi).
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (iki yüz altıncı kayıt)
+- **Görev:** Mekânlardaki takılmalar ve görünmeyen Spartalı miğferi (10kf).
+- **Önemli dosyalar:** `src/core/gl/sendPictures.ts`, `src/features/world/rendering/three/{ThreeWorldView.tsx,venue/venueScene.ts}`, `tools/avatars/cut_holes.py`, `tools/live/stops.mjs`
+- **Son durum:** testler yeşil, tarayıcıda denendi; telefonda denenmedi, birleştirme onayı bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (iki yüz beşinci kayıt)
 - **Görev:** Arena oyunlarının hesabı: Hangisi Sahte? (10kd) ve Hırsız Polis (10ke) hafifledi, hepsi ölçüldü.
 - **Önemli dosyalar:** `tools/perf/arena-rules.mjs`, `src/features/games/games/copsrobbers/engine/{nav,town}.ts`, `src/features/games/kit/arena/ways.ts`

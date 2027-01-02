@@ -3,6 +3,14 @@
 The games have their own plan for old phones: `docs/GAME-PERFORMANCE.md`.
 
 
+## Venue rooms: the stops (2027-01-02, second)
+Measured by the owner (iPhone, café, alone): 58.5 pictures a second, but 2 stops and one picture of 210 ms.
+
+* **The pictures of somebody new were not sent one at a time on a phone.** `sendPictures` left out every texture marked `isDataTexture`, and on a phone every picture that expo-gl reads from a file carries that mark; the pictures of people at work were halved all in one go besides. Now `core/gl/sendPictures.ts` (venues, homes, the street): one picture with every picture of the view, halved there if it has to be, then the shaders, one at a time. Counted in a browser: at the barista's coming 6 pictures in one before, 1 now.
+* **Another quality level made all shaders of the venue anew in one picture** (12 in the café), at the very moment a phone is late. Now one sort with every picture (`VenueScene.dress`), and a venue that is still loading is built for the level it will be drawn at. Medium and High share their shaders: nothing to do between them.
+* **The venue view counts the parts of a slow picture** (people and camera, drawing, the chip, the rest), as the games do: staff panel, 3D performansı, "Bu telefon".
+* **Try it here:** `node tools/live/stops.mjs`. **Not measured on a phone after the change**; that these two made the 210 ms is likely, not proven: the parts will say.
+
 ## Venue rooms: 60 pictures a second and room to see (2027-01-02)
 The owner: the venues stand too close to the character and nothing is fluent. What `perf_sample` of the owner's iPhone 14 Pro (A16) said that day, before this change:
 
@@ -14,7 +22,7 @@ The owner: the venues stand too close to the character and nothing is fluent. Wh
 * **A strong phone was taken for a weak one.** Slow matches had lowered its class twice, for two weeks, in every 3D view. Now never more than one class under the chip (`foundClass`, `core/gl/phone.ts`); what is stored on a phone is corrected when it is read.
 * **The pace was tied to the level:** all but High were held at 30. Now the governor of the map and the homes paces the rooms too: 60, then fewer pixels, then an even 30; at most two pictures on their way to the graphics chip (`screenQueue`); the first picture is measured when the venue stands. Only old phones begin at an even 30.
 * **Another number of pixels means another surface:** it gets its size a moment after it was asked for, and a picture drawn in between covers only a part of the screen. So the last picture stays until the size is there (`resizing` in `ThreeWorldView.tsx`, 250 ms at most). A level down never brings more pixels than the level above had last (`easeAfter` in `quality.ts`).
-* **Avatars were built again and again:** at the light levels staff farther than 9 to 11 m were freed after 5 s and built anew on coming back. That this made the stops is likely (none at High, where nobody is freed), not proven. Now they are kept (staff always, others 90 s, at most four unseen; not after a memory warning), and the pictures of somebody new are sent one at a time (`sendPictures.ts`).
+* **Avatars were built again and again:** at the light levels staff farther than 9 to 11 m were freed after 5 s and built anew on coming back. That this made the stops is likely (none at High, where nobody is freed), not proven. Now they are kept (staff always, others 90 s, at most four unseen; not after a memory warning), and the pictures of somebody new are sent one at a time (`sendPictures.ts`; on a phone only since the change above).
 * **Names and signs** were placed by React up to 8 times a second and hopped after the people; now with every picture on the phone's own thread (`Pins.tsx`).
 * **The camera** follows softly and by time (`FollowEase`), opens at zoom 0.8 (6.7 m behind instead of 5.4 m), and where a wall leaves no room (café door 2.2 m, cinema 2.6 m) climbs a little and opens its lens.
 * **Measured here only for comparing** (Chromium, software graphics, café, Very low, walking and turning): labels moved in 10.2 of 11.3 pictures a second, before in 4.0 of 7.7.

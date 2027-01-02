@@ -1,6 +1,6 @@
 """Copies the built pieces (catalog.py: single garments; costumes.py: themed costumes) into assets/avatars/clothes/ and registers them (ids, slots, files, both languages, licences), and writes the costume list.
 Usage: python3 register.py <folder with the built pieces>   (idempotent: it rewrites the same rows)"""
-import glob, os, re, shutil, sys
+import glob, os, re, shutil, subprocess, sys
 from catalog import C as SINGLE
 from costumes import K, SETS
 from common import REPO
@@ -17,8 +17,9 @@ for i in IDS:
     for e in ('.glb', '_base.jpg', '_normal.jpg'):
         shutil.copyfile(f'{SRC}/{i}{e}', f'{CL}/{i}{e}')
     a = f'{SRC}/{i}_alpha.png'
-    if os.path.exists(a): shutil.copyfile(a, f'{CL}/{i}_alpha.png')
-    elif os.path.exists(f'{CL}/{i}_alpha.png'): os.remove(f'{CL}/{i}_alpha.png')
+    if os.path.exists(a):
+        shutil.copyfile(a, f'{CL}/{i}_alpha.png')
+        subprocess.run([sys.executable, f'{REPO}/tools/avatars/cut_holes.py', i], check=True)  # holes belong in the mesh: a garment with a picture of them was not drawn on the phone
 
 def edit(path, rx, fn):
     t = open(path, encoding='utf8').read(); m = re.search(rx, t, re.S); assert m, path
@@ -33,8 +34,7 @@ def files(b):
     old = [m.group(0) for m in re.finditer(r'  (\w+): \{\n.*?\n  \},', b, re.S) if m.group(1) not in IDS]; new = []
     for i in IDS:
         req = lambda f: f"'clothes/{f}'"
-        al = f"    alpha: {req(i + '_alpha.png')},\n" if os.path.exists(f'{CL}/{i}_alpha.png') else ''
-        new.append(f"  {i}: {{\n    mesh: {req(i + '.glb')},\n    base: {req(i + '_base.jpg')},\n    normal: {req(i + '_normal.jpg')},\n{al}  }},")
+        new.append(f"  {i}: {{\n    mesh: {req(i + '.glb')},\n    base: {req(i + '_base.jpg')},\n    normal: {req(i + '_normal.jpg')},\n  }},")
     return '\n'.join(old + new)
 edit(f'{A}/runtime/avatarAssets.ts', r'export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = \{\n(.*?)\n\};', files)
 for k, lang in ((4, 'tr'), (5, 'en')):
@@ -70,7 +70,7 @@ for s, l, n, i, _, en, o in C:
     src = [source(n)] if n else [source(d['src']) for d in o if d.get('src')]; own = [] if n else ['own ' + ('cape (`tools/free-clothes/costume.py`)' if d.get('cape') else 'model (`tools/free-clothes/headwear.py`)') for d in o if not d.get('src')]
     rows.append(f"| `clothes/{i}.*` | {en} | {uniq([f'`{a}` ({b})' for a, b, _, _ in src] + own)} | {uniq([x[2] for x in src] + ['this project'] * bool(own))} | {uniq([x[3] for x in src]) or 'own work'} |")
 txt = '\n'.join(['<!-- free-clothes:start (written by tools/free-clothes/register.py) -->',
-    '| Files (`.glb`, `_base.jpg`, `_normal.jpg`, some `_alpha.png`) | Piece | Source asset (pack) | Author | Licence |', '| --- | --- | --- | --- | --- |', *rows, '<!-- free-clothes:end -->'])
+    '| Files (`.glb`, `_base.jpg`, `_normal.jpg`) | Piece | Source asset (pack) | Author | Licence |', '| --- | --- | --- | --- | --- |', *rows, '<!-- free-clothes:end -->'])
 f = f'{REPO}/assets/avatars/THIRD_PARTY.md'; t = open(f, encoding='utf8').read()
 t = re.sub(r'<!-- free-clothes:start.*?free-clothes:end -->', lambda _: txt, t, flags=re.S) if 'free-clothes:start' in t else t.replace('**What the build changed:**', 'FREE_CLOTHES_INTRO\n\n' + txt + '\n\n**What the build changed:**', 1)
 open(f, 'w', encoding='utf8').write(t)

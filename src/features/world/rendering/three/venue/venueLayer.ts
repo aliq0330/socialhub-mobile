@@ -163,13 +163,17 @@ export function createVenueLayer(scene: THREE.Scene, renderer: THREE.WebGLRender
       });
     },
     update(camera, next, head = null) {
-      if (!venue) return;
+      if (!venue) {
+        level = next; // the venue that is being loaded is built for the level it will be drawn at
+        return;
+      }
       venue.look(head);
       if (next !== level) {
         level = next;
         venue.setQuality(QUALITY[level]);
         since = SORT_EVERY;
       }
+      venue.dress();
       since += 1;
       camera.updateMatrixWorld();
       camera.getWorldDirection(dir);

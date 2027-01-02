@@ -193,7 +193,7 @@ Choice: Character screen > Clothes tab > "Wings" (None / Göksel kanatlar). Cost
 Ten hairs, tops, bottoms and pairs of shoes for each body, adapted from the MakeHuman community's CC0 / CC BY packs by `tools/free-clothes/` (its
 README says how; sources and licences: `assets/avatars/THIRD_PARTY.md`). 20.2 MB together (at most 436 KB each); `assets/avatars` is now 28.2 MB and
 its limit went from 8.5 to **30 MB**: the first app update after this downloads about 20 MB more. A dressed avatar draws typically 29,000-34,000 triangles (worst
-combination 44,600), a bare one 20,000. New in the runtime: a cut-out picture for hair cards (`ClothFiles.alpha`, `garmentLook.alphaTest`, no blending); shoes
+combination 44,600), a bare one 20,000. New in the runtime: a cut-out picture for hair cards (`ClothFiles.alpha`, `garmentLook.alphaTest`, no blending; **no garment uses it any more since 2027-01-02:** the Spartan helmet was not drawn on the owner's phone, and only the three garments with such a picture had never been seen on one. Holes are cut into the mesh by `tools/avatars/cut_holes.py`, tested in `avatars.test.ts`); shoes
 under long trousers are drawn only below the hem (`garmentLook.hem`, `indexBelow`); pictures nobody wears are freed from the GPU (`runtime/textureUse.ts`; since 2027-01-02 the skin and the wings too: forgotten there, they kept every closed 3D view in memory).
 The CC BY credit line stands under the clothes list. **Checked:** renders of every piece and of ten outfits per body (Idle, Running, Walking, Sit_and_Drink,
 Cheer), and the app's own creator screen (web export, desktop Chromium, software WebGL) with new pieces together with the older sweaters and the coat. **Not checked:** a phone

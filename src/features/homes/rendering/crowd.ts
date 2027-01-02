@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { sendPictures } from '@/core/gl/sendPictures';
 import { createRigFor, rigKeyOf, rigKeyOfRig, type CreatorAvatarRig } from '@/features/avatar';
 import { worldKit, type RenderPlayer } from '@/features/world';
 
@@ -79,8 +80,11 @@ export class Crowd {
     this.building = true;
     p.busy = true;
     void createRigFor(config)
-      .then((rig) => {
-        if (!this.alive || p.gone) return rig.dispose();
+      .then(async (rig) => {
+        const go = () => this.alive && !p.gone;
+        // the light figure stands there until its pictures are on the chip: one with every picture, not a stop
+        await sendPictures(this.home.renderer, rig.root, { go });
+        if (!go()) return rig.dispose();
         this.free(p);
         p.rigLight = lightPerson(rig.root, this.home.uniforms, this.home.eightBit, this.home.quality);
         p.rig = rig;
