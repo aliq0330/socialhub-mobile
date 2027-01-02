@@ -5,7 +5,7 @@ import { PARTY_HZ, PartyLine, PartyMatch, thin, whole } from '../../../kit/arena
 import type { Input } from '../../../kit/arena/types.ts';
 import { hideseekDefinition } from '../definition.ts';
 import { BTN, HZ, POINTS, SEATS, TIME, create, hideseekSim as sim, listed, sees, step, view, type State } from '../engine/sim.ts';
-import { BODY, HIDE_FROM, HIGH, PLACE, ROOMS, SEEK_FROM, SPOTS, THINGS, clear, free, reach, roomAt, settle, thing } from '../engine/school.ts';
+import { BLOCKS, BODY, HIDE_FROM, HIGH, PLACE, ROOMS, SCREENS, SEEK_FROM, SPOTS, THINGS, WALLS, clear, free, reach, roomAt, settle, thing } from '../engine/school.ts';
 import { digest, watched } from '../view/hud.ts';
 import { inView, roomsInView } from '../view/rooms.ts';
 import { SHINE } from '../view/shine.ts';
@@ -48,6 +48,20 @@ describe('Hangisi Sahte: the school', () => {
       assert.ok([...lit].some((c) => c > '4'), `${r.id} is not black`);
       // the camera hangs behind the shoulder: from everywhere, in every direction, it ends in front of the wall
       for (let a = 0; a < 32; a += 1) { const [dx, dz] = [Math.sin((a * Math.PI) / 16), Math.cos((a * Math.PI) / 16)]; const l = reach(x, z, dx, dz, 2.3, HIGH, 0.14); assert.ok(l >= 0 && l <= 2.3); const [ex, ez] = [x + dx * l, z + dz * l]; assert.ok(ex > 0 && ex < PLACE.w && ez > 0 && ez < PLACE.h); }
+    }
+  });
+  it('sees and stands the same as when every wall is asked', () => {
+    const near = (q: { x0: number; z0: number; x1: number; z1: number }, x: number, z: number) => Math.hypot(Math.max(q.x0 - x, 0, x - q.x1), Math.max(q.z0 - z, 0, z - q.z1));
+    for (let n = 0; n < 6000; n += 1) {
+      const [x, z] = [rand() * PLACE.w, rand() * PLACE.h];
+      const wide = rand() < 0.5 ? BODY : rand() * 0.7;
+      const edge = wide + 0.15;
+      const inside = x >= edge && z >= edge && x <= PLACE.w - edge && z <= PLACE.h - edge;
+      assert.equal(free(x, z, wide), inside && [...WALLS, ...BLOCKS].every((q) => near(q, x, z) >= wide), `${x}/${z}/${wide}`);
+      const [a, l] = [rand() * 6.283, rand() * 12];
+      const [dx, dz] = [Math.sin(a), Math.cos(a)];
+      // `reach` goes through all boxes
+      assert.equal(clear(x, z, x + dx * l, z + dz * l), reach(x, z, dx, dz, l, SCREENS, 0) >= l, `${x}/${z} ${a} ${l}`);
     }
   });
   it('draws the rooms in sight and never leaves out something that can be seen', () => {

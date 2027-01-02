@@ -66,6 +66,10 @@ Only rows of the list that changed travel (`rows` of a `PartySim`, `thin`/`whole
 - **Only rooms in sight are drawn**: `roomsInView` walks from the camera's room through the doors that lie in the view; walls, furniture, things and people of the other rooms are left out, and in a room seen through a door also the things beside the opening (`view/rooms.ts`).
 - Things are instanced, one draw per kind. On Low: light models of the people, two torches, no moonbeams, no dark edges. The game's files travel in one pack (`assets/packs/hideseek.bin`): after a change `node tools/packs.mjs`.
 
+**What the rules cost** (2027-01-02): on the owner's iPhone the longest picture was 119 ms, 87 of them rules and bots. Distances are now worked out only as far as somebody asks
+(`kit/arena/ways.ts`), and `clear` / `free` ask the likely walls first (`engine/school.ts`). Four matches with the same seed play exactly as before, a step takes 1.0 instead of 4.2 ms on
+average and 17 instead of 60 at most (`node --jitless`, no phone).
+
 ## Making the files again
 ```bash
 python tools/games/hideseek/fetch.py <work folder>              # Poly Haven models and surfaces, shapes of the land for the globe
