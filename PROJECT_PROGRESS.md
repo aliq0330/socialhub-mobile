@@ -3120,7 +3120,20 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Durum:** `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` (`tools/live/perf.mjs` 6/6). **Parça ölçümü telefonda denenmedi.**
 - **Açık iş:** sahibin telefonundaki "Bu telefon" sayılarına göre en çok süre yiyen parçanın hafifletilmesi; önce Hangisi Sahte?.
 
+## 10kc. Hangisi Sahte?: görünmeyen eşyalar (2027-01-02, dal `claude/hopeful-einstein-p71grg`, sahibin sözü: "dönüştüğün eşyalar gözükmüyor", "arayan taraftaydım hiç eşya da yoktu ortalıkta")
+- **Sebep:** aynı gün birleşen "yalnız değişen liste ekran kartına gider" işinde (`4d43202c`) `view/things.ts` içinde eski `setMatrixAt` satırı kalmıştı: yer önce yazılıyor, `putMatrix` "değişmedi" diyor, liste hiç gönderilmiyordu. Yerde yalnız gölgeler kaldı.
+- **Düzeltme:** o satır silindi. `kit/__tests__/instances.test.ts`: `putMatrix`/`putColor` davranışı ve hiçbir dosyada aynı yerin önce `setMatrixAt` ile yazılmadığı; düzeltme olmadan test kalıyor. Öteki oyunlarda aynı hata yok.
+- **Durum:** `UNIT_TESTED` + `WEB_TESTED` (bilgisayara karşı, saklanan taraf: eşyalar ve dönüşen oyuncu görünüyor). Telefonda denenmedi.
+- **Telefon ölçümü (sahibin iPhone'u, "Bu telefon"):** Dev Top 59,9 kare/sn, hiç takılma yok. Hangisi Sahte? 57,5 kare/sn, en uzun kare 119 ms, bunun 86,8 ms'si kurallar ve botlar (bu ölçüm eşyalar görünmezken yapıldı).
+- **Açık iş:** Hangisi Sahte? botlarının hesabını hafifletmek (derleyicisiz ölçümde adım başına ortalama 4,2 ms, en uzun 60 ms; çoğu yol bulma ve görüş hesabı).
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (iki yüz üçüncü kayıt)
+- **Görev:** Hangisi Sahte?: görünmeyen eşyalar (bölüm 10kc).
+- **Önemli dosyalar:** `src/features/games/games/hideseek/view/things.ts`, `src/features/games/kit/__tests__/instances.test.ts`
+- **Son durum:** dal gönderildi, sahibin PR ve birleştirme onayı bekleniyor; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (iki yüz ikinci kayıt)
 - **Görev:** 3D performansı: zaman filtresi, "Bu telefon", sürenin parçaları (bölüm 10kb).
 - **Önemli dosyalar:** `src/core/gl/{spent,records,watch}.ts`, `src/features/moderation/screens/admin/AdminPerfScreen.tsx`, `supabase/migrations/20270406000000_perf_since.sql`

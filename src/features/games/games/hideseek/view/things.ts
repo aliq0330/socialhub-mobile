@@ -120,7 +120,6 @@ export async function loadThings(school: Pick<School, 'glowAt'>, shared: Shared,
         o.rotation.set(0, s.r, w);
         o.scale.set(2 - b > 0.4 ? 1 + (1 - b) * 0.5 : 0.4, Math.max(0.05, b), 1 + (1 - b) * 0.5);
         o.updateMatrix();
-        q.mesh.setMatrixAt(q.n, o.matrix);
         // most things stand still: only what changed goes to the graphics chip, which on an old phone waits for every list that is sent again
         if (putMatrix(q.mesh, q.n, o.matrix)) {
           school.glowAt(s.x, s.z, tone);
