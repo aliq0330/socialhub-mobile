@@ -25,19 +25,23 @@ interface IconButtonProps {
   shape?: 'round' | 'square';
   /** Shows a spinner instead of the icon (and ignores presses). */
   busy?: boolean;
+  /** It switches something on and off: said so to a screen reader. */
+  checked?: boolean;
   /** Icon colour override (a delete button: danger). */
   color?: string;
 }
 
 /** A round 44 pt button (48 on the 3D view). Every icon-only control in the app uses this. */
-export function IconButton({ icon, label, onPress, variant = 'outline', size, dot, count, disabled, busy, color }: IconButtonProps) {
+export function IconButton({ icon, label, onPress, variant = 'outline', size, dot, count, disabled, busy, checked, color }: IconButtonProps) {
   const { colors } = useTheme();
   const s = size ?? (variant === 'hud' ? 48 : 44);
   const bg = { outline: colors.surfaceSecondary, ghost: 'transparent', solid: colors.primary, hud: colors.hud, glass: colors.glassBar, onPhoto: withAlpha(colors.onPhoto, 0.14) }[variant];
   const fg = color ?? (variant === 'solid' ? colors.onPrimary : variant === 'hud' ? colors.onHud : variant === 'onPhoto' ? colors.onPhoto : colors.text);
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={checked === undefined ? 'button' : 'switch'}
+      aria-checked={checked}
+      aria-busy={busy}
       accessibilityLabel={label}
       disabled={disabled || busy || !onPress}
       onPress={onPress}

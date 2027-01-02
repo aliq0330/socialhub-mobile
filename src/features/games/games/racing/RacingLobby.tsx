@@ -5,7 +5,7 @@ import { useT, useTDynamic } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { useOwnedRewardItems } from '@/features/rewards';
 import { paintUnlocked, usableVehicle, vehicleUnlocked } from '@/features/rewards/public';
-import { Card, Chip, Notice, Text } from '@/shared/components';
+import { Chip, ListGroup, ListRow, Notice, Sheet, Text } from '@/shared/components';
 
 import { racingCars, type RacingCarChoice } from './room';
 import type { RoomSnapshot } from '../../engine/types';
@@ -46,6 +46,7 @@ export function RacingLobby({ snapshot, me }: { snapshot: RoomSnapshot; me: stri
   const { owned, ready: rewardsKnown } = useOwnedRewardItems();
   const [choice, setChoice] = useState<RacingCarChoice | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
   const [lockedCar, setLockedCar] = useState<string | null>(null);
   const wanted = useRef<RacingCarChoice | null>(null);
   const sending = useRef(false);
@@ -104,9 +105,12 @@ export function RacingLobby({ snapshot, me }: { snapshot: RoomSnapshot; me: stri
   const spec = getVehicle(shown.vehicleId);
 
   return (
-    <Card>
+    <>
+      <ListGroup>
+        <ListRow leading={<CarPicture vehicleId={spec.id} width={72} />} title={td(`games.racing.cars.${spec.id}.name`)} subtitle={error ?? t('games.racingRoom.lobby.yourCar')} onPress={() => setOpen(true)} />
+      </ListGroup>
+      <Sheet scroll visible={open} title={t('games.racingRoom.lobby.yourCar')} onClose={() => setOpen(false)}>
       <View style={styles.inner}>
-        <Text variant="subheading">{t('games.racingRoom.lobby.yourCar')}</Text>
         <CarPicture vehicleId={spec.id} width={260} style={styles.picture} />
         <View style={styles.chips}>
           {VEHICLES.map((v) => (
@@ -131,18 +135,18 @@ export function RacingLobby({ snapshot, me }: { snapshot: RoomSnapshot; me: stri
         <Text variant="caption" tone="muted">{t('games.racingRoom.lobby.carHint')}</Text>
         {error ? <Notice tone="error" message={error} /> : null}
       </View>
-    </Card>
+      </Sheet>
+    </>
   );
 }
 
 /** Under a driver's name in the lobby: the car and paint the server has for them. */
 export function RacingPlayerCar({ snapshot, userId }: { snapshot: RoomSnapshot; userId: string }) {
-  const t = useT();
   const td = useTDynamic();
   const styles = useStyles(createStyles);
   if (snapshot.room.status !== 'waiting') return null;
   const car = racingCars(snapshot.lobby.raw.cars)[userId];
-  if (!car) return <Text variant="caption" tone="muted" numberOfLines={1}>{t('games.racingRoom.lobby.noCar')}</Text>;
+  if (!car) return null;
   const spec = getVehicle(car.vehicleId);
   return (
     <View style={styles.tag}>

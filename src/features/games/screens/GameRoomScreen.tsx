@@ -15,6 +15,7 @@ import { StakeIntro } from '../chips/StakeIntro';
 import { ConnectionBadge } from '../components/ConnectionBadge';
 import { ComputerPlaysFor } from '../components/StageNotice';
 import { LobbyView } from '../components/LobbyView';
+import { RoomFaces } from '../components/RoomFaces';
 import { ResultsView } from '../components/ResultsView';
 import { isDealt, isQuickHall, roomScreen } from '../engine/lifecycle';
 import { leaveGame, leaveLabel } from '../exit';
@@ -23,11 +24,12 @@ import { sayBye } from '../kit/arena/link';
 import { MatchDesk } from '../kit/talk/MatchDesk';
 import { gameRegistry } from '../games/registry';
 import { useGameRoom } from '../hooks/useGameRoom';
+import { useRoomFaces } from '../hooks/useRoomFaces';
 import { useRoomCommand } from '../hooks/useRoomCommand';
 import { gameName, personName } from '../labels';
 import { gamesService } from '../services';
 
-const createStyles = (t: Theme) => ({ dealing: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.lg }, gap: { gap: t.spacing.lg }, row: { flexDirection: 'row' as const, gap: t.spacing.sm, flexWrap: 'wrap' as const } });
+const createStyles = (t: Theme) => ({ dealing: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.lg }, people: { alignSelf: 'stretch' as const }, gap: { gap: t.spacing.lg }, row: { flexDirection: 'row' as const, gap: t.spacing.sm, flexWrap: 'wrap' as const } });
 
 /** One game room through its whole life, with the voice chat over all of it: a conversation goes on from the lobby through the match to the results. */
 export function GameRoomScreen({ roomId }: { roomId: string }) {
@@ -37,6 +39,7 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
   const people = snap?.participants;
   useWhereabouts({ kind: 'game', id: snap?.room.gameId ?? '', room: roomId, people: people?.length, state: snap?.session?.status ?? snap?.room.status });
   const faces = useMemo(() => (people ?? []).map((p) => ({ id: p.userId, name: personName(p.user), avatarUrl: p.user?.avatarUrl })), [people]);
+  useRoomFaces(snap?.me?.status === 'joined' ? roomId : '', people);
   const known = useMemo(() => (people ?? []).flatMap((p) => p.user ?? []), [people]);
   const module = gameRegistry.get(snap?.room.gameId ?? '')?.module;
   const open = snap?.room.status === 'waiting' || snap?.room.status === 'in_progress' || snap?.room.status === 'completed';
@@ -136,9 +139,11 @@ function RoomStage({ room, me }: { room: ReturnType<typeof useGameRoom>; me: str
     return (
       <>
         <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
-        <GameLookProvider look={look}>
-          <Screen scroll={false}>
+        <GameLookProvider plain look={look}>
+          <Screen scroll={false} safeTop>
             <View style={styles.dealing}>
+              <Text variant="heading">{gameName(snap.room.gameId)}</Text>
+              <View style={styles.people}><RoomFaces quiet people={snap.participants.filter((p) => p.role === 'player')} places={0} sides={null} hostId={null} me={me} /></View>
               <Spinner size={36} />
               <Text variant="heading">{t('games.play.preparing')}</Text>
               <Button label={t('games.play.leave')} variant="secondary" loading={cmd.busy} onPress={leave} />
@@ -190,8 +195,8 @@ function RoomStage({ room, me }: { room: ReturnType<typeof useGameRoom>; me: str
     return (
       <>
         <Stack.Screen options={{ headerShown: false }} />
-        <GameLookProvider look={look}>
-          <LobbyView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} onLeave={leave} refresh={() => void room.refresh()} offset={room.offset} Extra={module?.Lobby} hall={module?.Hall} PlayerTag={module?.PlayerTag} error={cmd.error} connection={room.realtime} />
+        <GameLookProvider plain look={look}>
+          <LobbyView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} onLeave={leave} refresh={() => void room.refresh()} offset={room.offset} Extra={module?.Lobby} hall={module?.Hall} PlayerTag={module?.PlayerTag} sides={module?.sides} error={cmd.error} connection={room.realtime} />
         </GameLookProvider>
       </>
     );

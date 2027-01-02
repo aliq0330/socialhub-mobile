@@ -28,6 +28,8 @@ const vote = (u, room, choice) => db.client(u, 'game_hall_vote', { room, choice 
 /** The time of the hall is up. */
 const due = (room) => db.admin(`update public.game_halls set until = now() - interval '1 second' where room_id = '${room}';`);
 const away = (room, u, s = 21) => db.admin(`update public.game_room_participants set last_seen_at = now() - interval '${s} seconds', joined_at = now() - interval '5 minutes' where room_id = '${room}' and user_id = '${u}';`);
+/** As many figures as there should be, and the sides level (which of two people comes first is open: they come in at the same moment). */
+const level = (plan, n) => plan?.length === n && Math.abs([...plan].filter((x) => x === '1').length * 2 - n) <= 1;
 const seconds = (s) => Math.round((Date.parse(s.lobby.hall.until) - Date.parse(s.server_now)) / 1000);
 const clear = () => db.admin("update public.game_rooms set status = 'cancelled' where status in ('waiting','in_progress','completed'); update public.game_sessions set status = 'cancelled' where status = 'in_progress'; update public.game_matchmaking_queue set status = 'cancelled' where status = 'waiting';");
 /** A quick hall with these people in it. */
@@ -71,7 +73,7 @@ console.log('== two people open a hall');
   check('the third time only with or without', s.lobby.hall.options.join() === 'bots,plain', s.lobby);
   await vote(a, room, 'plain'); await vote(b, room, 'plain'); await vote(c, room, 'bots');
   s = await look(a, room);
-  check('without the computer: two against one', s.room.status === 'in_progress' && s.room.settings.plan === '010' && s.session.players.length === 3, [s.room, s.lobby]);
+  check('without the computer: two against one', s.room.status === 'in_progress' && level(s.room.settings.plan, 3) && s.session.players.length === 3, [s.room, s.lobby]);
   check('the log knows it without names', await sql(`select data->>'people' = '3' and data->>'figures' = '3' and data->>'round' = '3' from public.game_hall_log where room_id = '${room}' and kind = 'start'`) === 't');
   await clear();
 }
@@ -88,7 +90,7 @@ for (const [name, votes, end] of [
   for (const [i, v] of votes.entries()) ok(await vote(list[i], room, v));
   if (!votes.length) { await due(room); await Promise.all(list.map((u) => look(u, room))); }
   const s = await look(list[0], room);
-  check(name, end === 'more' ? s.lobby.hall?.phase === 'wait' : s.room.status === 'in_progress' && s.room.settings.plan === (end === 'plain' ? '0101' : '01010101'), [s.room.status, s.room.settings, s.lobby]);
+  check(name, end === 'more' ? s.lobby.hall?.phase === 'wait' : s.room.status === 'in_progress' && level(s.room.settings.plan, end === 'plain' ? 4 : 8), [s.room.status, s.room.settings, s.lobby]);
   check('one match only', await sql(`select count(*) from public.game_sessions where room_id = '${room}'`) === (end === 'more' ? 0 : 1));
   await clear();
 }

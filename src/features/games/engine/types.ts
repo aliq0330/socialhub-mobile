@@ -207,12 +207,23 @@ export interface HallInfo {
   mine: HallChoice | null;
 }
 
+/** Who stands on which side before the match. */
+export interface RoomSides {
+  /** Places on each side. */
+  places: [number, number];
+  /** One may change sides (not in a quick match, not in a match between groups). */
+  choose: boolean;
+  teams: Readonly<Record<string, 0 | 1>>;
+}
+
 /** What game_state adds for the lobby (migration 20261214000000_racing_lobby.sql); empty from an older server. */
 export interface LobbyInfo {
   /** Quick match of a race game: when the room starts by itself (server time), null otherwise. */
   autoStartAt: string | null;
   /** What the room waits for (docs/GAME-HALLS.md); missing where nobody counts. */
   hall?: HallInfo | null;
+  /** The two sides of a team game, as they will play (migration 20270331000000_room_sides.sql); missing where there are none. */
+  sides?: RoomSides | null;
   /** Game-specific lobby data as the server sent it (racing: `cars`), read by the game's own mapper. */
   raw: Record<string, unknown>;
 }

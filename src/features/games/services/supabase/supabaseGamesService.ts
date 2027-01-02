@@ -1,6 +1,6 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 
-import { normalizeCreatorConfig } from '../../../avatar/public.ts';
+import { normalizeCreatorConfig, portraitOf } from '../../../avatar/public.ts';
 import { supabaseLive, type OpenLive } from '../../../../core/relay/live.ts';
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import {
@@ -159,6 +159,9 @@ export class SupabaseGamesService implements GamesService {
   transferHost(roomId: string, userId: string) {
     return this.done('game_transfer_host', { room: roomId, target: userId });
   }
+  roomSide(roomId: string, side: 0 | 1, userId?: string) {
+    return this.done('game_room_side', { room: roomId, side, target: userId ?? null });
+  }
 
   state(roomId: string) {
     return this.rpc('game_state', { room: roomId }, mapSnapshot);
@@ -207,6 +210,9 @@ export class SupabaseGamesService implements GamesService {
   }
   crewGlance() {
     return this.rpc('game_crew_glance', {}, mapCrewState);
+  }
+  roomFaces(roomId: string) {
+    return this.rpc('game_room_faces', { room: roomId }, (v) => Object.fromEntries(Object.entries((v ?? {}) as Record<string, unknown>).map(([id, c]) => [id, portraitOf(normalizeCreatorConfig(c))])));
   }
   crewAvatars() {
     return this.rpc('game_crew_avatars', {}, (v) => Object.fromEntries(Object.entries((v ?? {}) as Record<string, unknown>).map(([id, c]) => [id, normalizeCreatorConfig(c)])));

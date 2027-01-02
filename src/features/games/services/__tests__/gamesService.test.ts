@@ -310,6 +310,18 @@ describe('racing calls', () => {
     assert.ok(!(await unavailableGamesService.transferHost('r1', 'u2')).ok);
   });
 
+  it('changes sides with the parameter names of the migration', async () => {
+    const { rpcCalls, service } = withFunctions({});
+    await service.roomSide('r1', 1);
+    await service.roomSide('r1', 0, 'u2');
+    const sql = readFileSync(new URL('../../../../../supabase/migrations/20270331000000_room_sides.sql', import.meta.url), 'utf8');
+    const params = sql.match(/function public\.game_room_side\(([^)]*)\)/)![1]!.split(',').map((p) => p.trim().split(/\s+/)[0]);
+    assert.equal(rpcCalls[0]!.name, 'game_room_side');
+    assert.deepEqual(Object.keys(rpcCalls[0]!.args!), params);
+    assert.deepEqual(rpcCalls.map((c) => c.args), [{ room: 'r1', side: 1, target: null }, { room: 'r1', side: 0, target: 'u2' }]);
+    assert.ok(!(await unavailableGamesService.roomSide('r1', 0)).ok);
+  });
+
   it('turns the slow-motion refusal (behind_clock) into its own message', async () => {
     const context = new Response(JSON.stringify({ error: 'behind_clock' }), { status: 409 });
     const { service } = withFunctions({ error: { name: 'FunctionsHttpError', message: 'Edge Function returned a non-2xx status code', context } });
