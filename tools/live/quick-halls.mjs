@@ -35,6 +35,7 @@ const SCENES = {
     const [a] = await people(1);
     const page = await phone(a, '/games/dodgeball/match');
     check('search: it says how it goes on', await has(page, /Bu ekran açık kaldıkça arama sürer\.|Eşleşme genelde/));
+    await until(async () => await db.admin(`select count(*) from public.game_matchmaking_queue where user_id = '${a}' and status = 'waiting';`) === '1');
     await db.admin(`update public.game_matchmaking_queue set queued_at = now() - interval '121 seconds' where user_id = '${a}' and status = 'waiting';`);
     check('search: after two minutes it asks', await has(page, 'Beklemeye devam et') && await has(page, 'Bilgisayara karşı oyna (ödülsüz)'));
     await shot(page, 'search-asks');
