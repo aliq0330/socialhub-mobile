@@ -483,6 +483,8 @@ export class PartySolo<S, V extends PartyView> implements PartyRunner<V> {
   private before: Place[];
   private were: Things;
   private left = 0;
+  /** What the computer's players do in the next step, as far as they have thought. */
+  private next: Input[] = [];
 
   constructor(sim: PartySim<S, V>, state: S, levels: readonly BotLevel[], rand: () => number) {
     this.sim = sim;
@@ -502,9 +504,17 @@ export class PartySolo<S, V extends PartyView> implements PartyRunner<V> {
       this.before = this.sim.places(this.sure);
       this.were = this.sim.things?.(this.sure) ?? [];
       if (this.sim.over(this.state)) continue;
-      this.sim.step(this.state, [mine, ...this.levels.map((l, i) => this.sim.bot(this.state, i + 1, l, this.memory[i]!, this.rand))]);
+      this.think(this.levels.length);
+      this.sim.step(this.state, [mine, ...this.next]);
+      this.next = [];
       this.sure = this.sim.view(this.state, 0);
     }
+    // nothing changes until the next step: who thinks now thinks the same as then, and the pictures in between share the work
+    if (dt > 0 && !this.sim.over(this.state)) this.think(Math.ceil((this.levels.length - this.next.length) / Math.max(1, Math.ceil((PARTY_DT - this.left) / dt - 1e-3))));
+  }
+  private think(more: number): void {
+    const until = Math.min(this.levels.length, this.next.length + more);
+    for (let i = this.next.length; i < until; i += 1) this.next.push(this.sim.bot(this.state, i + 1, this.levels[i]!, this.memory[i]!, this.rand));
   }
 
   shown(): PartyFrame<V> {

@@ -49,6 +49,9 @@ export function botInput(s: State, seat: number, level: BotLevel, m: Memory, ran
 /** Metres on foot, guessed where nothing stands in between: working a way out costs a thousand times more. */
 const far = (a: At, b: At): number => (Math.abs(a.y - b.y) < 1 && clear(a.x, a.z, a.y, b.x, b.z, b.y) ? length(a.x - b.x, a.z - b.z) * 1.12 : way(a, b));
 
+/** Metres that `far` has at least (a wire is the cheapest way, `nav.ts`; goals lie on squares of 1.5 m): where this is too much already, nobody works the way out. */
+const least = (a: At, b: At): number => Math.max(0, length(a.x - b.x, a.z - b.z) * 0.55 - 4);
+
 /** Over a gap, along a wire or simply on foot to a place. */
 function go(s: State, seat: number, to: At, push: number, b: number): Input {
   const p = s.men[seat]!;
@@ -191,7 +194,7 @@ function cop(s: State, seat: number, level: BotLevel, m: Memory, rand: Rand): In
       const seen = q.mark > 0 || q.gem === 1 || bell || flat < 5 || (flat < k.far && clear(p.x, p.z, p.y, q.x, q.z, q.y));
       if (!seen) return;
       const w = far(p, q);
-      const mates = s.men.reduce((n, o, j) => n + (j !== seat && o.side === 1 && o.down === 0 && far(o, q) < w ? 1 : 0), 0);
+      const mates = s.men.reduce((n, o, j) => n + (j !== seat && o.side === 1 && o.down === 0 && least(o, q) < w && far(o, q) < w ? 1 : 0), 0);
       const v = 24 - w + q.bag * 3 + q.gem * 9 - mates * 6 + (m.prey === i ? 3 : 0);
       if (v > best && w < 200) { best = v; prey = i; }
     });

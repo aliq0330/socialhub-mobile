@@ -31,7 +31,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
   Never write the same place with `setMatrixAt` first: then nothing has changed and the thing stays invisible (Hangisi Sahte?, 2027-01-02; `kit/__tests__/instances.test.ts` looks for it).
 - **What rules and the computer's players cost**: `node tools/perf/arena-rules.mjs [games, or all] [--profile]` (ten arena games, about ten seconds). Its last number is a sum of all moves:
   the same before and after a change means they play exactly as before. Ways (`kit/arena/ways.ts`, `copsrobbers/engine/nav.ts`) are worked out only as far as somebody asks.
-- **One drawing for a person** (`stage/oneFigure.ts`, `stage/figure.ts`, 2027-01-02): an avatar was face, hair, top, bottom and shoes, each a drawing with its own pictures. `createFigure` joins them
+- **One drawing for a person** (`src/features/avatar/creator3d/figure/{oneFigure,figure}.ts`, 2027-01-02; `stage/figure.ts` passes it on): an avatar was face, hair, top, bottom and shoes, each a drawing with its own pictures. `createFigure` joins them
   into one mesh with one picture, painted once on the phone; the parts and their pictures leave the memory. Used in all arena games with avatars and in the 3D waiting rooms. Only one's own
   figure on a middle or strong phone keeps its parts for close views.
 - **Figures of stiff pieces** (`stage/rigid.ts`): pieces that move against each other (Kafa Topu: 20 a player) in one drawing; each corner knows its piece, each piece is moved as before.
@@ -42,7 +42,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 - **Slow phones start calm** (`startsCalm` in `stage/relief.ts`): when the pictures behind the loading screen take longer than 21 ms of JavaScript, Auto begins with 30 even pictures a second and
   the lighter scene, instead of stuttering until it finds out.
 - **Swept before the start:** the memory the building left behind is cleared before the loading screen goes, not as a stop during play.
-- **Light figures** (`stage/thin.ts`, `thinFigure`): an avatar that is small on the screen is drawn with a third of its triangles. Points at one place always move together (no tears at the
+- **Light figures** (`src/features/avatar/creator3d/figure/thin.ts`, `thinFigure`): an avatar that is small on the screen is drawn with a third of its triangles. Points at one place always move together (no tears at the
   seams of the picture), cloth keeps its outermost points and skin its innermost (skin never comes through), open hems stay straight, the two sides of a finger stay apart. Equal pieces are worked
   out once. Until 2026-12-25 the points were joined by place and picture alone: arms, shoes and coats were torn. When the camera comes close, show the full figure.
 - **Everybody is there before the opening starts** (`stage/together.ts`): a scene awaits `together(first, all)` in its `build`, at most 9 seconds, and `Stage3D` draws four pictures behind the
@@ -56,7 +56,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 - **Large pictures in half size on weak phones** (`core/gl/halve.ts`): `large(texture)` marks a picture without writing or faces; on simple materials, or after the phone reported short memory,
   `halveLarge` makes it half as wide and high on the graphics chip. Never cards, signs, written surfaces or faces.
 - **Ways of the computer's players** (`kit/arena/ways.ts`): `warm(goals)` works them out in small steps behind the loading screen (`inSteps`). Found while playing they stopped the picture.
-- **Bones** of people who are outside the picture do not move; far ones move with every second picture (Hırsız Polis, Dev Top, Balon Savaşı; on Low everybody but oneself in Gemideki Hain and the waiting rooms).
+- **Bones** of people who are outside the picture do not move, in any arena game (`src/core/gl/sight.ts`; a figure takes part in the picture only if it is seen, on Low also in Efsane Geçitler and Gemideki Hain); far ones move with every second picture (Hırsız Polis, Dev Top, Balon Savaşı; on Low everybody but oneself in Gemideki Hain and the waiting rooms).
 - **Power saving and short memory** (`core/gl/lowPower.ts`, `shortMemory.ts`): with the phone's Low Power Mode, Auto draws 30 pictures a second and 85 % of the sharpness and says nothing about the
   phone's class; a memory warning empties the caches of pictures and starts Auto with smaller ones for 14 days. What the player chose by hand stays.
 - **The class a game found** is never more than one under what the chip promises (`foundClass`, 2027-01-02): an iPhone 14 Pro had become "weak" for two weeks.
@@ -140,3 +140,16 @@ triangles lie from the largest piece to the smallest (`tools/games/dragon/worlds
 stadium 26 / 89k / 59, 26 / 88k / 39. Two baked pictures of 2048 hold the light of a place; two avatar heads are about 50k triangles of it.
 
 Where the time of a picture goes: `node tools/perf/games.cjs <build made with --no-minify> <game> low --profile 20` (by function, and the WebGL calls by name).
+
+### Second round on the same day
+- **The computer's players think between the steps** (`PartySolo` in `kit/arena/party.ts`): a step of the rules comes 20 times a second. All of them thought in that one picture and the next two
+  had nothing to do. Now they think for the next step one after the other, shared over the pictures in between; order and chance are the same, so they play the same match (`party.test.ts`).
+- Ways worked out behind the loading screen are never thrown away again (`ways.ts`); Hangisi Sahte? spreads a look around over three steps (`glance`), Hırsız Polis asks for a long way only when the
+  straight distance could still be the best.
+- One picture of 60, no compiler, one computer, average / 99 % / longest ms: Hangisi Sahte? 0.3 / 2.8 / 6.9 -> 0.3 / 2.0 / 4.5; Hırsız Polis 0.2 / 1.4 / 3.0 -> 0.2 / 1.0 / 1.9. The sums of all moves are unchanged.
+- Dev Top works out the back and the shoulders once for a pose, not once for every limb.
+- JavaScript of a whole picture on Low, before -> after: Dev Top 3.8 -> 3.6 ms (longest 8.9 -> 7.5), Efsane Geçitler 3.1 -> 2.9. No measurable difference in Gemideki Hain, Yakan Top, Körebe, Hırsız Polis,
+  Hangisi Sahte?. What is left is spread evenly (about two thirds is the drawing itself): no single part stands out any more.
+- Moving far people only every third picture was considered and left out: bones are a tenth of a picture, and a walk in steps looks like stutter.
+- **Pale hands** of the one-mesh figure: the islands of the hands in the picture had the white of the shoes beside them. The ground there is now the colour of the neck (`FILL` in `oneFigure.ts`).
+STATUS: measured in a desktop browser; not tried on a phone.

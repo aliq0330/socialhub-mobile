@@ -191,7 +191,7 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
       if (Math.abs(goal - base) < 1e-3 && Math.abs(turn - base) < 2e-3) turn = base;
       const high = THREE.MathUtils.clamp((aspect - 0.6) / 1.1, 0, 1);
       if (!f) {
-        people.update(dt, time, [], light);
+        people.update(dt, time, [], light, camera);
         guards.forEach((b, i) => b.update(dt, time, i === 0 ? IDLE : null, high, NOBODY));
         place.update(dt, time, 0, null); bridge.update(dt, time, '', () => 0);
         camera.position.set(Math.sin(time * 0.1) * 4, 6.0, 11); camera.lookAt(way.point(aim.set(0, 0.8 + way.lift(-12), -12))); eye.set(0, 6, 13); aim.set(0, 0.5, -14);
@@ -269,7 +269,7 @@ export async function buildDragon(renderer: THREE.WebGLRenderer, quality: { refl
         const under = show && !lost ? groundAt(x, z, rows, undefined, map) : NOTHING;
         if (under !== NOTHING && (under < TILES || v.glass[under - TILES] !== '3')) { const g = floorOf(under, rows, map); shadows.set(i, body.x, g + 0.024, body.z, 0.4 * Math.max(0.5, 1 - Math.max(0, p.y - g) * 0.35)); } else shadows.hide(i);
       }
-      people.update(dt, time, list, light);
+      people.update(dt, time, list, light, camera);
       carried?.update(dt, time, v, list, seen, over);
 
       /* ---- the camera */

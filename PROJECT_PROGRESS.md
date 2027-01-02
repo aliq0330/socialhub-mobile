@@ -3151,10 +3151,25 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Yavaş karenin parçaları** mekânlarda da sayılıyor ("Bu telefon").
 - **Miğfer:** sahibin ekran resminde başının üstü yoktu: Spartalı miğferi çizilmiyordu, altındaki baş da miğfer için kesik. Deliklerini ayrı bir saydamlık resmi açan üç parçadan biriydi (iki Spartalı miğferi, prenses elbisesi). Delikler artık modelin içinde kesili (`tools/avatars/cut_holes.py`), resimler silindi, test yenisine izin vermiyor. Telefonda neden çizilmediği kesin bulunamadı; saydamlık resmi elemeyle kalan tek fark.
 - **Yeni araç:** `tools/live/stops.mjs` (bir karede kaç resim ve gölgelendirici gidiyor).
-- **Durum:** `UNIT_TESTED` + `WEB_TESTED` (kafe, gece kulübü, ev, sokak). Telefonda denenmedi; birleştirme onayı bekliyor.
-- **Açık iş:** mekânlardaki kişileri tek parça çizmek (önce telefon ölçümü: ortalama zaten iyi).
+- **Durum:** `UNIT_TESTED` + `WEB_TESTED` (kafe, gece kulübü, ev, sokak). Telefonda denenmedi. PR #316 sahibin onayıyla birleşti, yayında.
+- **Açık iş (10kg'de yapıldı):** mekânlardaki kişileri tek parça çizmek (önce telefon ölçümü: ortalama zaten iyi).
+
+## 10kg. Performans, ikinci tur: dört iş (2027-01-02, dal `claude/hopeful-einstein-p71grg`, sahibin sözü: "4 ünü de yap merge et")
+- **Kısa donmalar:** bilgisayar oyuncuları artık adımlar arasındaki karelere bölünerek düşünüyor; aynı maçı oynuyorlar (hamle toplamları aynı). Bu bilgisayarda en uzun kare: Hangisi Sahte? 6,9 -> 4,5 ms, Hırsız Polis 3,0 -> 1,9 ms.
+- **Kalabalık mekânlar:** kişiler tek parça çiziliyor (`avatar/creator3d/figure/`). Kafe, dört kişi, Düşük: 89 -> 74 çizim, 196 bin -> 104 bin üçgen; resim belleği 99 -> 107 MB.
+- **Efsane Geçitler ve Dev Top:** kare başına iş 3,1 -> 2,9 ms ve 3,8 -> 3,6 ms. Küçük kazanç; iş artık düz dağılmış, göze çarpan parça kalmadı.
+- **Zayıf telefonlar:** görüntüde olmayan kişinin kemikleri hiçbir arena oyununda oynamıyor (`src/core/gl/sight.ts`). Diğer oyunlarda kare başına ölçülebilir fark yok.
+- **Bulunan hata:** tek parça karakterin elleri soluktu (yandaki ayakkabının beyazı karışıyordu); oyunlarda da düzeldi.
+- **Durum:** `UNIT_TESTED` + `WEB_TESTED` (kafe, gece kulübü, üç oyunun görüntüsü). Telefonda denenmedi.
+- **Açık iş:** evlerde ve sokakta tek parça kişi; telefonda Hırsız Polis, Balon Savaşı ve kafe ölçümü.
 
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (iki yüz yedinci kayıt)
+- **Görev:** Performans, ikinci tur: dört iş (10kg).
+- **Önemli dosyalar:** `src/features/avatar/creator3d/figure/`, `src/core/gl/sight.ts`, `src/features/games/kit/arena/{party,ways}.ts`, `src/features/world/rendering/three/ThreeWorldView.tsx`
+- **Son durum:** testler yeşil, tarayıcıda denendi; sahibi birleştirmeyi görevle birlikte onayladı; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (iki yüz altıncı kayıt)
 - **Görev:** Mekânlardaki takılmalar ve görünmeyen Spartalı miğferi (10kf).
 - **Önemli dosyalar:** `src/core/gl/sendPictures.ts`, `src/features/world/rendering/three/{ThreeWorldView.tsx,venue/venueScene.ts}`, `tools/avatars/cut_holes.py`, `tools/live/stops.mjs`

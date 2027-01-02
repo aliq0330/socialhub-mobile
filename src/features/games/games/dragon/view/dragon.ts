@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-import { thinIndex } from '../../../kit/stage/thin';
+import { thinIndex } from '@/features/avatar';
 
 import type { Coat } from '../skins';
 

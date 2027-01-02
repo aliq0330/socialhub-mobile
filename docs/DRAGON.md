@@ -65,7 +65,7 @@ After a push nobody can be pushed again for 1.4 s (`TIME.spare`), one comes back
 - Movement: the players' own twelve clips (`clips.glb`) through `kit/stage/mover.ts` (`docs/ANIMATIONS.md`, "Yumuşak hareket"): leap, hop, glide, landing, push with the arms only, a throw, a fall on the back.
 - Lava, glass, fire and falls are small shaders over one noise picture (`heat.jpg`). They are compiled before the match, none while playing.
 - Measured in the browser (not on a phone), eight avatars: 57 to 70 draw calls, 145,000 to 175,000 triangles at full quality; 43 to 50 calls and 82,000 to 105,000 at low quality. Only the player's own avatar
-  and the winners' dance use every triangle of a figure; the others wear a thinned twin (`kit/stage/thin.ts`). At low quality the others' bones move with every second picture.
+  and the winners' dance use every triangle of a figure; the others wear a thinned twin (`avatar/creator3d/figure/thin.ts`). At low quality the others' bones move with every second picture.
 - Avatars come one after the other; until one is there a coloured pawn stands in its place, so the match never waits for them.
 - **On its side.** The match turns the phone itself (`useTurned`, setting `hold`, default `wide`), like Kafa Topu; the settings then open as a view over the match. Upright works as well.
 - On an upright screen the dragon circles high, on a long one low, otherwise nobody would see it.

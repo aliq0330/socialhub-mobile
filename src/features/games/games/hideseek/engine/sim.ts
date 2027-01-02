@@ -243,6 +243,8 @@ function seesSpot(s: State, seat: number, i: number): boolean {
     return e.spots[i] === 2;
   });
 }
+/** Looks a part of the things up before `listed` is asked: the answers are kept, and the steps share the work. */
+export function glance(s: State, seat: number, part: number, of: number): void { for (let i = part; i < s.things.length; i += of) seesSpot(s, seat, s.spots[i]!); }
 /** Somebody's own eyes, without the camera: the computer's players use nothing else. */
 export const looksAt = (p: { x: number; z: number }, x: number, z: number): boolean => length(x - p.x, z - p.z) < REACH.near || clear(p.x, p.z, x, z);
 /** Every thing that stands about, false ones too, in no order that says anything. */

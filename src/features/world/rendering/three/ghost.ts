@@ -25,6 +25,8 @@ export function setSeeThrough(root: THREE.Object3D, on: boolean): void {
     for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
       m.transparent = on;
       m.opacity = on ? SEEN_THROUGH : 1;
+      // a hole is where the picture is fainter than this, and now all of it is fainter
+      if (m.alphaTest > 0) m.alphaTest *= on ? SEEN_THROUGH : 1 / SEEN_THROUGH;
       m.needsUpdate = true;
     }
   });

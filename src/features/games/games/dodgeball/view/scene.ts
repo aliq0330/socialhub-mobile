@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+import { createSight } from '@/core/gl/sight';
+
 import { isGone } from '../../../kit/arena/party';
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
@@ -106,6 +108,7 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
   let told = -1;
   let time = 0;
   let picture = 0;
+  const sight = createSight();
   let aspect = 1;
   let jolt = 0;
   let punch = 0;
@@ -212,6 +215,7 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
       time += dt;
       since += dt;
       picture += 1;
+      sight.look(camera);
       const f = on.frame(dt, on.input());
       const tall = Math.max(0, Math.min(1, (1.3 - aspect) / 0.8));
       if (!f) {
@@ -278,9 +282,9 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
         p.whole(over ? !old || winners!.includes(i) : i === me && !old);
         const safe = !over && (m.f & FLAG.safe) !== 0;
         p.fade(safe && style.motion && Math.sin(time * 30) > 0.45 ? 0 : 1);
-        // on a weak phone the others' bones move with every second picture
-        rest[i] = rest[i]! + dt;
-        if (!weak || i === me || (picture + i) % 2 === 0) { p.update(doing, rest[i]!, time, loop); rest[i] = 0; }
+        // on a weak phone the others' bones move with every second picture; nobody's move whom the camera does not see
+        rest[i] = Math.min(0.2, rest[i]! + dt);
+        if (i === me || (sight.sees(x, 0, z) && (!weak || (picture + i) % 2 === 0))) { p.update(doing, rest[i]!, time, loop); rest[i] = 0; }
         shadows.set(i, x, 0.012, z, m.m === 4 && !over ? 0.75 : 0.46, over ? 0 : Math.min(1, s.y * 0.6));
         const b = bubbles[i]!;
         b.visible = !over && (m.f & FLAG.call) !== 0;

@@ -82,4 +82,4 @@ A setting's value can come from the game's store (`docs/GAME-STORE.md`): `useGam
 
 ## Edge of light (2027-01-02)
 The rings under people are gone for good (RULES.md J). Where one must tell sides apart, the figure itself gets a thin edge of light: `edgeOf(out, team, metres, far)` in `kit/stage/figure.ts` sets the uniform `uEdge` of
-the one-draw figure (`oneFigure.ts`): nothing near the camera, full strength far away, no extra draw. Used by Dev Top, Balon Savaşı and the temple of Efsane Geçitler.
+the one-draw figure (`src/features/avatar/creator3d/figure/oneFigure.ts`): nothing near the camera, full strength far away, no extra draw. Used by Dev Top, Balon Savaşı and the temple of Efsane Geçitler.

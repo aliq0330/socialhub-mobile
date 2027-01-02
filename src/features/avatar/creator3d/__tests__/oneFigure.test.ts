@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import * as THREE from 'three';
 
-import { CORNERS, cornerOf, inCorner, oneFigure, rollOut } from '../stage/oneFigure.ts';
+import { CORNERS, cornerOf, inCorner, oneFigure, rollOut } from '../figure/oneFigure.ts';
 
 const studio = { strength: { value: 1 }, env: '' };
 /** A figure of two bones: skin, a head without a picture of its own, a shirt whose picture lies one tile further, hair in strands, and a cape. */

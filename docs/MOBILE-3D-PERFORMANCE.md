@@ -3,6 +3,15 @@
 The games have their own plan for old phones: `docs/GAME-PERFORMANCE.md`.
 
 
+## Venue rooms: people as one mesh (2027-01-02, third)
+- Everybody further than 4.5 m from the camera (with the usual lens) is one drawing instead of five to eight; on a light level everybody always, and the parts leave the memory (`figureFor` in `ThreeWorldView.tsx`,
+  `avatar/creator3d/figure/`). It is joined and painted in parts of 2.5 ms a picture before the person appears, and again when they change their clothes.
+- Who is not on the picture is not drawn and moves no bone (`src/core/gl/sight.ts`); staff are left out of that, things are carried in their hands.
+- Café with four people, Low: 89 -> 74 drawings, 196k -> 104k triangles; pictures 99 -> 107 MB (the one picture of each person). Where people stood was not the same in both runs, so read it as an order of size.
+  Alone at Medium 75 -> 73 drawings. Count: `tools/live/weight.mjs <database> <dist> <folder> cafe low 3`.
+- Not in homes and the street: the light there is the room's own, which the one mesh does not know yet.
+- STATUS: seen in a desktop browser (café, night club); not tried on a phone.
+
 ## Venue rooms: the stops (2027-01-02, second)
 Measured by the owner (iPhone, café, alone): 58.5 pictures a second, but 2 stops and one picture of 210 ms.
 

@@ -1,6 +1,6 @@
 /**
  * What the rules and the computer's players of the arena games cost, a step at a time, without the compiler (about how Hermes runs it):
- *   node tools/perf/arena-rules.mjs [games, or all] [--profile]     about a minute for all; --profile = where the time goes, by function
+ *   node tools/perf/arena-rules.mjs [games, or all] [--profile]     about half a minute for all; --profile = where the time goes, by function
  * `plays` is a sum of every move of the match: the same number before and after a change = the computer's players play exactly as before.
  * Times compare two versions on one computer; they are no phone's (docs/GAME-PERFORMANCE.md).
  */
@@ -32,11 +32,12 @@ const code = (game, set) => `
 import { ${game}Sim as sim } from '${SRC}${game}/engine/sim.ts';
 import { ${game}Definition as about } from '${SRC}${game}/definition.ts';
 ${READY[game] ? `import { ${READY[game][1]} as ready } from '${SRC}${game}/engine/${READY[game][0]}.ts';` : 'const ready = null;'}
+import { PartySolo } from '${SRC}../kit/arena/party.ts';
 let a = 7; const rand = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
 const settings = { ...Object.fromEntries(about.settings.map((q) => [q.key, q.default])), ...${JSON.stringify(set)} };
 let t = performance.now(); if (ready) for (const _ of ready()); const prepared = performance.now() - t;
 const two = ${TWO.includes(game)}; const seats = two ? 2 : sim.seats(settings, 1); const levels = ['medium', 'hard', 'easy'];
-const all = [[], [], [], []]; let sum = 0; const add = (v) => { if (typeof v === 'number') sum = (sum * 31 + Math.round(v * 1e4)) | 0; else if (Array.isArray(v)) v.forEach(add); };
+const all = [[], [], [], [], []]; let sum = 0; const add = (v) => { if (typeof v === 'number') sum = (sum * 31 + Math.round(v * 1e4)) | 0; else if (Array.isArray(v)) v.forEach(add); };
 let s; let memory; let seed = 0;
 const fresh = () => { seed += 1; s = two ? sim.create(settings, seed) : sim.create(settings, seats, seed, 0); memory = Array.from({ length: seats }, () => ({})); };
 fresh();
@@ -47,6 +48,8 @@ for (let k = 0; k < ${STEPS}; k += 1) {
   const t2 = performance.now(); if (!two) sim.view(s, 0);
   const t3 = performance.now(); all[0].push(t3 - t0); all[1].push(t1 - t0); all[2].push(t2 - t1); all[3].push(t3 - t2); add(inputs);
 }
+// a match on a phone with 60 pictures a second: what one picture has to work out
+if (!two) { fresh(); const solo = new PartySolo(sim, s, Array.from({ length: seats - 1 }, (_, i) => levels[i % 3]), rand); for (let k = 0; k < ${STEPS}; k += 1) { const t0 = performance.now(); solo.advance(1 / 60, sim.rest); all[4].push(performance.now() - t0); } } else all[4].push(0);
 const of = (l) => { const o = [...l].sort((x, y) => x - y); return [o.reduce((x, y) => x + y, 0) / o.length, o[Math.floor(o.length * 0.99)], o[o.length - 1]]; };
 console.log(JSON.stringify({ prepared, sum, parts: all.map(of) }));`;
 
@@ -71,7 +74,7 @@ const run = async ([game, set], n) => {
   return line;
 };
 try {
-  console.log(`ms a step: average, 99 of 100, longest\n${''.padEnd(18)}   everything        | players           | rules             | what I see        | prepared  plays`);
+  console.log(`ms a step: average, 99 of 100, longest\n${''.padEnd(18)}   everything        | players           | rules             | what I see        | one picture of 60 | prepared  plays`);
   // two at a time: more of them would measure each other
   const lines = [];
   let next = 0;

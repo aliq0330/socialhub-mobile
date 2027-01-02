@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { createSight } from '@/core/gl/sight';
 import { createRigFor, type CreatorAvatarRig } from '@/features/avatar';
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
@@ -132,14 +133,16 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
     } else if (was) { m.land -= dt; if (m.land <= 0 || (was === 'Drop' && m.land < 0.42 && s.speed > 1.6)) mover.body(null, { fade: 0.24 }); } // i18n-ignore: clip name
   };
   let picture = 0;
+  const sight = createSight();
   return {
     /** The player's own avatar can be drawn. */
     first,
     /** Everybody this phone draws as a person is there (or could not be loaded). */
     all,
     ready: () => men.filter((m) => m.rig).length,
-    update(dt: number, time: number, list: readonly (Shown | null)[], light: THREE.Color) {
+    update(dt: number, time: number, list: readonly (Shown | null)[], light: THREE.Color, camera: THREE.Camera) {
       picture += 1;
+      sight.look(camera);
       men.forEach((m, i) => {
         const s = list[i] ?? null;
         const { rig } = m;
@@ -152,13 +155,15 @@ export function createPeople(scene: THREE.Scene, configs: readonly AvatarCreator
           m.stand.rotation.set(Math.min(0.28, s.speed * 0.05) + (s.lost ? time * 5 : 0), s.r, 0, 'YXZ'); // i18n-ignore: order of the axes
           return;
         }
-        // the bones first: on a weak phone the others' move with every second picture
+        // the bones first: on a weak phone the others' move with every second picture, and nobody's whom the camera does not see
+        const seen = i === mine || sight.sees(s.x, s.y, s.z);
+        rig.root.visible = seen || quality.detail >= 1;
         m.thin?.show(quality.detail < 0.7 ? !(s.full && i === mine) : !s.full && i !== mine);
-        m.rest += dt;
+        m.rest = Math.min(0.2, m.rest + dt);
         if (s.push && !m.pushed) { m.mover!.arms('Push', { rate: 1.75, last: 0.52 }); m.shove = 1; } // i18n-ignore: clip name
         m.pushed = s.push;
         act(m, s, dt);
-        if (quality.detail >= 1 || i === mine || (picture + i) % 2 === 0) {
+        if (seen && (quality.detail >= 1 || i === mine || (picture + i) % 2 === 0)) {
           if (s.clip !== undefined) m.mover!.feet({ [s.clip]: 1 }, 0);
           else { const g = gait(s.speed, m.pace.Walk!, m.pace.Run!); m.mover!.feet({ Idle: g.idle, Walk: g.walk, Run: g.run }, s.speed); }
           m.mover!.update(m.rest);

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+import { createSight } from '@/core/gl/sight';
+
 import { zoom } from '../../../kit/arena/zoom';
 import { isGone } from '../../../kit/arena/party';
 import type { PartyScene } from '../../../kit/arena/useParty';
@@ -44,6 +46,7 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
   const look: number[] = [];
   let weak = quality.detail < 1;
   let picture = 0;
+  const sight = createSight();
   const rest: number[] = [];
   const shadows = createShadows(8, 0.62);
   scene.add(shadows.mesh);
@@ -182,6 +185,7 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
       time += dt;
       since += dt;
       picture += 1;
+      sight.look(camera);
       const f = on.frame(dt, on.input());
       if (!f) { for (const p of figures) p.root.visible = false; camera.position.set(Math.sin(time * 0.12) * 3, 5.2, 8.4); camera.lookAt(0, 0.8, -0.6); eye.copy(camera.position); hall.update(dt, time, eye, { x: 0, z: 0 }, style.motion); veil.visible = false; return true; }
       const v = f.v;
@@ -234,9 +238,9 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
         const safe = !over && ((i === v.me ? (v.own?.safe ?? 0) > 0 : ((m?.f ?? 0) & FLAG.safe) !== 0));
         p.fade(safe && style.motion ? 0.66 + Math.sin(time * 14) * 0.2 : 1);
         p.root.visible = true;
-        // on a weak phone the others' bones move with every second picture
-        rest[i] = (rest[i] ?? 0) + dt;
-        if (!weak || i === v.me || (picture + i) % 2 === 0) { p.update(state, spin > 0 && isEbe ? 0.9 : over ? 0 : q.v, isEbe, rest[i]!, loop); rest[i] = 0; }
+        // on a weak phone the others' bones move with every second picture; nobody's move whom the camera does not see
+        rest[i] = Math.min(0.2, (rest[i] ?? 0) + dt);
+        if (i === v.me || (sight.sees(x, 0, z) && (!weak || (picture + i) % 2 === 0))) { p.update(state, spin > 0 && isEbe ? 0.9 : over ? 0 : q.v, isEbe, rest[i]!, loop); rest[i] = 0; }
         shadows.set(i, x, 0.02, z, 0.42 * p.root.scale.x);
       });
 

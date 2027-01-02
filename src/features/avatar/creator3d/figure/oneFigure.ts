@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 import { roughSphere } from '../../../../core/gl/quickPose.ts';
 
-import { fewerStrips, thinGeometry } from './thin.ts';
+import { atOnce, fewerStrips, thinning } from './thin.ts';
 
 /**
  * A dressed avatar as ONE mesh with ONE picture (an "atlas"). The full figure is five to eight meshes, each with up to three pictures and a shader of its
@@ -36,6 +36,8 @@ export interface OneFigure {
   readonly parts: readonly THREE.SkinnedMesh[];
   /** Its picture is made (with the first picture that shows it). */
   painted(): boolean;
+  /** Paints it now, a part at a time; otherwise it is painted whole with the first picture that shows it. */
+  painting(renderer: THREE.WebGLRenderer): Generator<void>;
   /** A garment or the face has other colours now. */
   repaint(): void;
   dispose(): void;
@@ -122,7 +124,10 @@ const FILL = /* glsl */ `
   void main() {
     vec4 c = texture2D( map, at ); float a = c.a;
     bool cut = at.y > 0.75 && at.x > 0.5 && ( at.x > 0.75 || cutHat > 0.5 );
-    for ( int i = 1; i < 9; i ++ ) { if ( c.a > 0.3 ) break; c = textureLod( map, at, float( i ) ); }
+    // of the body only hands, neck and ankles are left, small islands: round them lies the skin of the neck, not the shoes and the hair of the neighbours
+    bool skin = at.x > 0.75 && at.y > 0.5 && at.y < 0.75;
+    vec4 neck = textureLod( map, vec2( 0.25, 0.53 ), 2.0 );
+    for ( int i = 1; i < 9; i ++ ) { if ( c.a > 0.3 ) break; if ( skin && i > 2 && neck.a > 0.3 ) { c = neck; break; } c = textureLod( map, at, float( i ) ); }
     gl_FragColor = vec4( c.a > 0.001 ? c.rgb / c.a : vec3( 0.5 ), cut ? a : 1.0 );
   }`;
 const FLAT_BUMP = /* glsl */ `
@@ -183,14 +188,15 @@ function light(material: THREE.MeshStandardMaterial, studio: { value: number }, 
 
 /** Thin meshes are worked out once for everybody who wears them (`thin.ts` counts its own in the same way). */
 const made = new Map<string, { geometry: THREE.BufferGeometry; users: number }>();
-function thinOnce(mesh: THREE.SkinnedMesh, step: number, out: 1 | -1): { geometry: THREE.BufferGeometry; done(): void } {
+function* thinOnce(mesh: THREE.SkinnedMesh, step: number, out: 1 | -1): Generator<void, { geometry: THREE.BufferGeometry; done(): void }> {
   const g = mesh.geometry; const index = g.index!.array; const pos = g.attributes.position as Attribute;
   let h = 7;
   for (let i = 0; i < index.length; i += 3) h = (Math.imul(h, 31) + index[i]!) | 0;
   for (let v = 0; v < pos.count; v += 5) h = (Math.imul(h, 31) + Math.round((pos.getX(v) + pos.getY(v) * 3 + pos.getZ(v) * 7) * 1e5)) | 0;
   const key = `${mesh.name}#${index.length}#${h}#${step}`;
+  yield;
   let e = made.get(key);
-  if (!e) { e = { geometry: thinGeometry(g, step, out), users: 0 }; made.set(key, e); }
+  if (!e) { const geometry = yield* thinning(g, step, out); e = made.get(key) ?? { geometry, users: 0 }; made.set(key, e); }
   e.users += 1;
   const mine = e;
   return { geometry: e.geometry, done() { if ((mine.users -= 1) <= 0) { made.delete(key); mine.geometry.dispose(); } } };
@@ -200,7 +206,9 @@ const soft = (a: number, b: number, x: number): number => { const t = Math.min(1
 interface HairTones { uHairRoot: { value: THREE.Color }; uHairTip: { value: THREE.Color } }
 
 /** One mesh for everything of `root` that can be in it; null when there is nothing. */
-export function oneFigure(root: THREE.Object3D, studio: { strength: { value: number }; env: string }, { cell, fine, size, relief = false, shape }: OneOptions): OneFigure | null {
+export const oneFigure = (root: THREE.Object3D, studio: { strength: { value: number }; env: string }, options: OneOptions): OneFigure | null => atOnce(joining(root, studio, options));
+/** The same a part at a time. Until the end nothing of `root` has changed. */
+export function* joining(root: THREE.Object3D, studio: { strength: { value: number }; env: string }, { cell, fine, size, relief = false, shape }: OneOptions): Generator<void, OneFigure | null> {
   const pieces: Piece[] = [];
   let body: THREE.SkinnedMesh | null = null;
   root.traverse((o) => {
@@ -216,7 +224,8 @@ export function oneFigure(root: THREE.Object3D, studio: { strength: { value: num
   const scale = first.mesh.getWorldScale(new THREE.Vector3()).x || 1;
 
   /* ---- the triangles of all parts in one list */
-  const thin = pieces.map(({ mesh, corner }) => (corner === 'beard' ? { geometry: fewerStrips(mesh.geometry, 3), done() {} } : thinOnce(mesh, (corner === 'head' || corner === 'strands' || corner === 'hat' ? fine : cell) / scale, mesh.name.startsWith('Garment') ? 1 : -1)));
+  const thin: { geometry: THREE.BufferGeometry; done(): void }[] = [];
+  for (const { mesh, corner } of pieces) thin.push(corner === 'beard' ? { geometry: fewerStrips(mesh.geometry, 3), done() {} } : yield* thinOnce(mesh, (corner === 'head' || corner === 'strands' || corner === 'hat' ? fine : cell) / scale, mesh.name.startsWith('Garment') ? 1 : -1));
   let points = 0;
   let corners = 0;
   for (const { geometry } of thin) { points += geometry.getAttribute('position').count * 2; corners += geometry.index!.count; }
@@ -237,6 +246,7 @@ export function oneFigure(root: THREE.Object3D, studio: { strength: { value: num
     const known = new Map<number, number>();
     const index = g.index!.array;
     for (let c = 0; c < index.length; c += 3) {
+      if (c % 1500 === 1497) yield;
       // a lock's triangle is moved as a whole to where the picture begins; a triangle over the back seam of the head keeps to one side
       const us = [0, 1, 2].map((q) => { const v = index[c + q]!; return corner === 'head' ? rollOut((rest ?? p!).getX(v), (rest ?? p!).getY(v), (rest ?? p!).getZ(v), low, high)[0] : t ? t.getX(v) : 0; });
       const turn = corner === 'strands' ? Math.floor(Math.min(...us)) : 0;
@@ -278,6 +288,7 @@ export function oneFigure(root: THREE.Object3D, studio: { strength: { value: num
       }
     }
   }
+  yield;
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(position.slice(0, at * 3), 3));
   geometry.setAttribute('normal', new THREE.BufferAttribute(normal.slice(0, at * 4), 4, true));
@@ -306,64 +317,81 @@ export function oneFigure(root: THREE.Object3D, studio: { strength: { value: num
 
   let fresh = false;
   let ever = false;
-  const paint = (renderer: THREE.WebGLRenderer) => {
+  const painting = function* (renderer: THREE.WebGLRenderer): Generator<void> {
     fresh = ever = true;
     lastPaint = performance.now();
-    const { raw, scene, eye, quad } = easelOf(renderer, size);
-    const before = { target: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), auto: renderer.autoClear, shadows: renderer.shadowMap.autoUpdate };
     const gone: { dispose(): void }[] = [];
     const sheet = (fragment: string, uniforms: Record<string, THREE.IUniform>, rect?: Rect) => {
       const m = new THREE.ShaderMaterial({ uniforms: { ...uniforms, corner: { value: new THREE.Vector4(...(rect ?? [0, 0, 1, 1])) } }, vertexShader: FLAT_VERTEX, fragmentShader: fragment.includes('void main') ? fragment : /* i18n-ignore: shader code */ `varying vec2 at; uniform sampler2D map; uniform float scale; void main() {${fragment}}`, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false });
       gone.push(m);
-      const q = new THREE.Mesh(quad, m); q.frustumCulled = false; q.matrixAutoUpdate = false;
+      const q = new THREE.Mesh(easelOf(renderer, size).quad, m); q.frustumCulled = false; q.matrixAutoUpdate = false;
       return q;
     };
-    const draw = (target: THREE.WebGLRenderTarget, things: THREE.Object3D[], clear: number | null) => {
-      scene.children = things;
-      if (clear !== null) renderer.setClearColor(clear, 0);
-      renderer.autoClear = clear !== null;
-      renderer.setRenderTarget(target);
-      renderer.render(scene, eye);
-      scene.children = [];
+    /** One after the other onto the same canvas, each leaves the renderer as it was: the picture of the game may be drawn in between. */
+    const draw = (target: THREE.WebGLRenderTarget, thing: THREE.Object3D | null, clear: number | null) => {
+      const { scene, eye } = easelOf(renderer, size);
+      const before = { target: renderer.getRenderTarget(), color: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), auto: renderer.autoClear, shadows: renderer.shadowMap.autoUpdate };
+      try {
+        renderer.shadowMap.autoUpdate = false;
+        scene.children = thing ? [thing] : [];
+        if (clear !== null) renderer.setClearColor(clear, 0);
+        renderer.autoClear = clear !== null;
+        renderer.setRenderTarget(target);
+        renderer.render(scene, eye);
+      } finally {
+        scene.children = [];
+        renderer.setRenderTarget(before.target);
+        renderer.setClearColor(before.color, before.alpha);
+        renderer.autoClear = before.auto;
+        renderer.shadowMap.autoUpdate = before.shadows;
+        lastPaint = performance.now();
+      }
     };
     const within = (c: Corner): Rect => { const [x, y, w, h] = CORNERS[c]; return [x + MARGIN, y + MARGIN, w - MARGIN * 2, h - MARGIN * 2]; };
     const own = (p: Piece) => p.mesh.material as THREE.MeshStandardMaterial;
     try {
-      renderer.shadowMap.autoUpdate = false;
+      const { raw } = easelOf(renderer, size);
       const seen = new Set<Corner>();
-      draw(raw, pieces.flatMap((p) => {
-        if (seen.has(p.corner)) return [];
+      for (const p of pieces) {
+        if (seen.has(p.corner)) continue;
+        const clear = seen.size === 0 ? 0 : null;
         seen.add(p.corner);
-        if (p.corner === 'strands') return [sheet(STRANDS, { map: { value: own(p).map } }, within('strands'))];
-        if (p.corner === 'beard') return [sheet(LOCK, {}, within('beard'))];
-        p.flat ??= flatten(p.mesh.geometry, p.corner);
-        const m = flatMaterial(p); gone.push(m);
-        // a thin triangle may reach over a gap between two pieces of the cloth: FILL gives it the colour beside it (the garment's own picture is often white there)
-        const x = new THREE.Mesh(p.flat, m); x.frustumCulled = false; x.matrixAutoUpdate = false; return [x];
-      }), 0);
-      draw(picture, [sheet(FILL, { map: { value: raw.texture }, cutHat: { value: cutHat ? 1 : 0 } })], 0);
+        if (p.corner === 'strands') draw(raw, sheet(STRANDS, { map: { value: own(p).map } }, within('strands')), clear);
+        else if (p.corner === 'beard') draw(raw, sheet(LOCK, {}, within('beard')), clear);
+        else {
+          p.flat ??= flatten(p.mesh.geometry, p.corner);
+          yield;
+          const m = flatMaterial(p); gone.push(m);
+          // a thin triangle may reach over a gap between two pieces of the cloth: FILL gives it the colour beside it (the garment's own picture is often white there)
+          const x = new THREE.Mesh(p.flat, m); x.frustumCulled = false; x.matrixAutoUpdate = false;
+          draw(raw, x, clear);
+        }
+        yield;
+      }
+      draw(picture, sheet(FILL, { map: { value: raw.texture }, cutHat: { value: cutHat ? 1 : 0 } }), 0);
       if (folds) {
+        yield;
         const bumps = pieces.filter((p, i) => own(p).normalMap && p.corner !== 'beard' && p.corner !== 'head' && pieces.findIndex((q) => q.corner === p.corner) === i);
-        draw(folds, bumps.map((p) => {
+        draw(folds, null, 0x8080ff);
+        for (const p of bumps) {
           const tiles = p.corner === 'strands' ? `vec2( fract( at.x * ${TILES}.0 ), at.y )` : 'at';
-          return sheet(FLAT_BUMP.replace('map, at', `map, ${tiles}`), { map: { value: own(p).normalMap }, scale: { value: own(p).normalScale.x } }, within(p.corner));
-        }), 0x8080ff);
+          draw(folds, sheet(FLAT_BUMP.replace('map, at', `map, ${tiles}`), { map: { value: own(p).normalMap }, scale: { value: own(p).normalScale.x } }, within(p.corner)), null);
+          yield;
+        }
       }
     } finally {
-      renderer.setRenderTarget(before.target);
-      renderer.setClearColor(before.color, before.alpha);
-      renderer.autoClear = before.auto;
-      renderer.shadowMap.autoUpdate = before.shadows;
       for (const g of gone) g.dispose();
       for (const p of pieces) { p.flat?.dispose(); p.flat = null; }
     }
   };
+  const paint = (renderer: THREE.WebGLRenderer) => { atOnce(painting(renderer)); };
   // when eight people change their clothes at once they do it one after the other, never in one picture
   // with the picture that shows it first, behind the loading screen: only then is it certain which renderer draws it
   mesh.onBeforeRender = (renderer) => { if (!fresh && (!ever || performance.now() - lastPaint > 45)) paint(renderer); };
   return {
     mesh, material, edge, parts: pieces.map((p) => p.mesh),
     painted: () => fresh,
+    painting,
     repaint() { fresh = false; },
     dispose() { mesh.removeFromParent(); geometry.dispose(); material.dispose(); picture.dispose(); folds?.dispose(); },
   };
