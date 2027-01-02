@@ -6,7 +6,7 @@ import { liveView } from '../gl/liveViews';
 import { memoryWarnings } from '../gl/shortMemory';
 
 import { reportError } from './errorReporter';
-import { BEAT_MS, closedByItself, parseLastRun } from './lastRun';
+import { BEAT_MS, closedByItself, parseLastRun, warnedOn } from './lastRun';
 import { STABLE_AFTER_MS, addStage, diedDuringLaunch, newTrail, parseTrail, serializeTrail, withError, type BootTrail } from './bootTrail';
 import { scriptMemory } from './scriptMemory';
 import { lastSteps, whereNow } from './trail';
@@ -99,18 +99,23 @@ async function watchRun(previous: BootTrail | null): Promise<void> {
   const startedAt = current?.startedAt ?? Date.now();
   let front = AppState.currentState === 'active';
   let firstWarning: number | null = null;
+  const warned: string[] = [];
+  const pageNow = () => [...lastSteps()].reverse().find((s) => s.kind === 'page')?.text ?? null;
   const write = () => {
     const view = liveView(Date.now(), true);
-    const page = [...lastSteps()].reverse().find((s) => s.kind === 'page')?.text ?? null;
+    const page = pageNow();
     const { heap, outside } = scriptMemory();
     if (firstWarning === null && memoryWarnings() > 0) firstWarning = Math.round((Date.now() - startedAt) / 1000);
-    const run = { startedAt, at: Date.now(), front, page, place: whereNow()?.where.id ?? null, view: view?.area ?? null, level: view?.level ?? null, fps: view?.fps ?? null, warnings: memoryWarnings(), firstWarning, heap: heap ? Number(heap) : null, outside: outside ? Number(outside) : null };
+    const run = { startedAt, at: Date.now(), front, page, place: whereNow()?.where.id ?? null, view: view?.area ?? null, level: view?.level ?? null, fps: view?.fps ?? null, warnings: memoryWarnings(), firstWarning, warned: warnedOn(warned), heap: heap ? Number(heap) : null, outside: outside ? Number(outside) : null };
     void AsyncStorage.setItem(RUN_KEY, JSON.stringify(run)).catch(() => {});
   };
   write();
   AppState.addEventListener('change', (state) => { front = state === 'active'; write(); });
   // a warning about memory may be the last thing that is heard
-  AppState.addEventListener('memoryWarning', () => setTimeout(write, 0));
+  AppState.addEventListener('memoryWarning', () => {
+    if (warned.length < 200) warned.push(pageNow() ?? '?');
+    setTimeout(write, 0);
+  });
   setInterval(() => { if (front) write(); }, BEAT_MS);
 }
 

@@ -7,6 +7,7 @@ import { Button, Text } from '@/shared/components';
 
 import type { GameOptions } from '../../../kit/options';
 import type { TableHand, TableState } from '../client/table.ts';
+import type { MenuAt } from '../client/tableLayout.ts';
 import type { Seat } from '../engine/types.ts';
 import { SIGN } from './art.ts';
 import { errorText } from './labels.ts';
@@ -34,7 +35,7 @@ export interface OkeyTableProps {
   onLeave(): void;
   onSettings(): void;
   talk: Talk;
-  /** Trail, flames and flying tiles. */
+  /** Trail and flying tiles. */
   effects: boolean;
   /** The 3D table is chosen: the settings of its picture. */
   deep: GameOptions | null;
@@ -47,7 +48,7 @@ export function OkeyTable({ state, hand, settled, refused, pause, onNext, onBack
   const t = useT();
   const a = useOkeyTheme();
   const { width } = useWindowDimensions();
-  const [menu, setMenu] = useState<{ right: number; top: number } | null>(null);
+  const [menu, setMenu] = useState<MenuAt | null>(null);
   const [talking, setTalking] = useState(false);
   // the newest line I have had before me; what comes after it lights the button
   const newest = talk.lines.at(-1)?.id ?? null;
@@ -89,7 +90,7 @@ export function OkeyTable({ state, hand, settled, refused, pause, onNext, onBack
         </View>
       ) : null}
       {talking ? <TalkPanel width={width} talk={talk} onClose={() => setTalking(false)} /> : null}
-      {menu ? <MenuCard {...menu} onClose={() => setMenu(null)} onSettings={onSettings} onLeave={onLeave} /> : null}
+      {menu ? <MenuCard at={menu} onClose={() => setMenu(null)} onSettings={onSettings} onLeave={onLeave} /> : null}
       <AssistSheet visible={assist} onClose={() => setAssist(false)} hand={hand} state={state} />
       <SeatSheet seat={seat} onClose={() => setSeat(null)} state={state} />
       <ResultSheet state={state} pause={pause && { ready: pause.ready, waiting: pause.waiting, seconds: pause.endsAt === null ? 0 : Math.max(0, Math.ceil((pause.endsAt - Math.max(now, Date.now())) / 1000)) }} onNext={onNext} />

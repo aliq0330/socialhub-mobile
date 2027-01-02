@@ -73,7 +73,7 @@ export const HOMES_PICTURES: readonly PackRef[] = [
   require('../../../assets/packs/homes-pictures.bin'),
 ];
 
-/** assets/art/store: the photographs of the game stores, one sheet per counter. */
+/** assets/art/store: the photographs of the game stores, one file per good. */
 export const STORE_PACKS: readonly PackRef[] = [
   require('../../../assets/packs/store-1.bin'),
   require('../../../assets/packs/store-2.bin'),

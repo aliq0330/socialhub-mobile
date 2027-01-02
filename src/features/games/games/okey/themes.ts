@@ -27,8 +27,8 @@ export interface OkeyTheme {
   /** Backs of the tiles in the pile, for whoever wears no tiles of their own. */
   back: readonly [string, string];
   score: { frame: readonly [string, string]; edge: string; paper: string; now: string; line: string; ink: string; dim: string };
-  /** The trail of the finger (young, old), its paws, the flame over a finished group (outside, inside), sparks. */
-  fx: { trail: readonly [string, string]; paws: readonly [string, string]; flame: readonly [string, string]; spark: string; glow: string };
+  /** The trail of the finger (young, old), its paws, sparks. */
+  fx: { trail: readonly [string, string]; paws: readonly [string, string]; spark: string; glow: string };
   look: Omit<GameLook, 'id' | 'font' | 'fontScale' | 'corners' | 'art'>;
 }
 
@@ -47,7 +47,7 @@ const catpa: OkeyTheme = {
   rack: { body: ['#A765F0', '#6F31B8', '#471A80'], ring: '#C6F135', shine: 'rgba(255,255,255,0.4)', well: ['#1C0838', '#34125F'], lip: ['#ECFFA0', '#B8E62B', '#7CA30F'] },
   back: ['#8A45D6', '#431A7D'],
   score: { frame: ['#8A45D6', '#4D1F8C'], edge: '#C6F135', paper: '#F8F3FF', now: '#E9F8B4', line: '#DDD0EE', ink: '#2A1050', dim: '#6B5A86' },
-  fx: { trail: ['#DDA8FF', '#A9F03A'], paws: ['#C6F135', '#F1E4FF'], flame: ['#D66EFF', '#CDFA3C'], spark: '#FFE27A', glow: '#C6F135' },
+  fx: { trail: ['#DDA8FF', '#A9F03A'], paws: ['#C6F135', '#F1E4FF'], spark: '#FFE27A', glow: '#C6F135' },
   look: look({ ground: '#240D45', surface: '#331560', well: '#2A104F', raised: '#4A2183', line: '#4B2880', lineStrong: '#7149AE', ink: '#FBF7FF', inkSoft: '#DCC8F5', inkDim: '#BFA6E0', accent: '#C6F135', onAccent: '#1F0B38', accentInk: '#DDFB6B', header: '#4D1F8C', onHeader: '#FBF7FF', onHeaderDim: '#DCC8F5' }),
 };
 
@@ -62,7 +62,7 @@ const emerald: OkeyTheme = {
   rack: { body: ['#2A3431', '#0D1312', '#050808'], ring: '#E9C46A', shine: 'rgba(255,255,255,0.3)', well: ['#030605', '#16201D'], lip: ['#FFEBAF', '#D9AB47', '#8D6A1F'] },
   back: ['#1C8A63', '#07301F'],
   score: { frame: ['#1D4A3A', '#0A1F18'], edge: '#E9C46A', paper: '#F6FAF4', now: '#FBEDBE', line: '#CFE0D4', ink: '#12291F', dim: '#56705F' },
-  fx: { trail: ['#FFF0B8', '#E0A93A'], paws: ['#FFD978', '#F4F7F2'], flame: ['#FF9D3C', '#FFE27A'], spark: '#FFF3C4', glow: '#E9C46A' },
+  fx: { trail: ['#FFF0B8', '#E0A93A'], paws: ['#FFD978', '#F4F7F2'], spark: '#FFF3C4', glow: '#E9C46A' },
   look: look({ ground: '#0A1713', surface: '#13261F', well: '#0E1E18', raised: '#1E3A30', line: '#23443A', lineStrong: '#3C6656', ink: '#F4F7F2', inkSoft: '#CFE3D5', inkDim: '#9FBBAA', accent: '#E9C46A', onAccent: '#1A1603', accentInk: '#FFE08F', header: '#0E5A41', onHeader: '#F4F7F2', onHeaderDim: '#CFE3D5' }),
 };
 
@@ -77,7 +77,7 @@ const midnight: OkeyTheme = {
   rack: { body: ['#DFE9FB', '#A9BBDD', '#7F93BD'], ring: '#F5F9FF', shine: 'rgba(255,255,255,0.9)', well: ['#1B2656', '#2D3D7D'], lip: ['#FFFFFF', '#C4D2EC', '#8496BD'] },
   back: ['#3A5BD0', '#16235C'],
   score: { frame: ['#3A5BD0', '#1A2864'], edge: '#8FD3FF', paper: '#F3F7FF', now: '#CDEFFF', line: '#CBD6F0', ink: '#111C48', dim: '#56638F' },
-  fx: { trail: ['#E8F7FF', '#4CC9F0'], paws: ['#8BE6FF', '#FFFFFF'], flame: ['#5B8CFF', '#A8F0FF'], spark: '#E8F7FF', glow: '#8BE6FF' },
+  fx: { trail: ['#E8F7FF', '#4CC9F0'], paws: ['#8BE6FF', '#FFFFFF'], spark: '#E8F7FF', glow: '#8BE6FF' },
   look: look({ ground: '#0E1638', surface: '#18234F', well: '#131C43', raised: '#26366F', line: '#2C3D7A', lineStrong: '#4A61AC', ink: '#F3F7FF', inkSoft: '#C3D2F5', inkDim: '#9DB0DD', accent: '#4CC9F0', onAccent: '#06122B', accentInk: '#8BE6FF', header: '#22367F', onHeader: '#F3F7FF', onHeaderDim: '#C3D2F5' }),
 };
 
@@ -92,7 +92,7 @@ const turquoise: OkeyTheme = {
   rack: { body: ['#FFFFFF', '#E4EDED', '#BFD0D2'], ring: '#FFFFFF', shine: 'rgba(255,255,255,1)', well: ['#1D6F78', '#2F919A'], lip: ['#FFFFFF', '#DCE8E9', '#A9BDC0'] },
   back: ['#4FB9B8', '#1D6F78'],
   score: { frame: ['#4FB9B8', '#23747C'], edge: '#FFFFFF', paper: '#FFFFFF', now: '#FFE3DA', line: '#CFE3E4', ink: '#12343B', dim: '#4A6B72' },
-  fx: { trail: ['#FFFFFF', '#FF9A7C'], paws: ['#FF7A59', '#FFFFFF'], flame: ['#FF8A5C', '#FFF3D0'], spark: '#FFF6DC', glow: '#FFFFFF' },
+  fx: { trail: ['#FFFFFF', '#FF9A7C'], paws: ['#FF7A59', '#FFFFFF'], spark: '#FFF6DC', glow: '#FFFFFF' },
   look: { isDark: false, colors: { ground: '#EEF6F6', surface: '#FFFFFF', well: '#E2EFEF', raised: '#F7FBFB', line: '#C6DCDD', lineStrong: '#8FB4B7', ink: '#12343B', inkSoft: '#37585F', inkDim: '#4A666C', accent: '#FF7A59', onAccent: '#2B0C04', accentInk: '#A83415', success: '#1B6B3C', warning: '#7A5200', danger: '#B3261E', info: '#1A5C94', header: '#1D6F78', onHeader: '#FFFFFF', onHeaderDim: '#E2F3F3' } },
 };
 
@@ -107,7 +107,7 @@ function older(x: { cloth: OkeyTheme['cloth']; plate: string; line: string; acce
     icon: { a: '#FBF8F2', b: x.accent, d: dark }, iconOn: onGo('#16110A'),
     rack: { body: x.rack, ring: x.line, shine: 'rgba(255,255,255,0.35)', well: x.well, lip: ['#FFFFFF', x.accent, x.line] }, back: [hi, lo],
     score: { frame: [x.cloth[1], lo], edge: x.line, paper: '#FBFAF6', now: '#FBEDBE', line: '#DDD9CE', ink: '#221E1A', dim: '#66604F' },
-    fx: { trail: ['#FFFFFF', x.accent], paws: [x.accent, '#FFFFFF'], flame: [x.line, x.accent], spark: '#FFF3C4', glow: x.accent }, look: x.look,
+    fx: { trail: ['#FFFFFF', x.accent], paws: [x.accent, '#FFFFFF'], spark: '#FFF3C4', glow: x.accent }, look: x.look,
   };
 }
 const green = older({

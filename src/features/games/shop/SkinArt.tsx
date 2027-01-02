@@ -54,25 +54,25 @@ export interface SkinArtProps {
   width: number;
 }
 
-/** Sheets that were already taken out of their pack: a list that scrolls back shows its pictures at once. */
-const sheets = new Map<string, string>();
+/** Photographs that were already taken out of their pack: a list that scrolls back shows its pictures at once. */
+const taken = new Map<string, string>();
 
-/** One photograph out of the sheet of its counter. A hair larger than its frame, so no neighbour shines through at the edge. */
-function Photo({ name, of, at, width, height }: { name: string; of: readonly string[]; at: number; width: number; height: number }) {
-  const w = width * 1.02;
-  const h = height * 1.02;
-  const rows = Math.ceil(of.length / 2);
-  const [uri, setUri] = useState(sheets.get(name));
+/**
+ * The photograph of one good, in a file of its own. Never a piece of a larger sheet: an iPhone opens the whole sheet again for every tile (up to 10 MB each, and
+ * what is larger than 2 MB it does not share between tiles). A hair larger than its frame, so that no edge shines through.
+ */
+function Photo({ name, width, height }: { name: string; width: number; height: number }) {
+  const [uri, setUri] = useState(taken.get(name));
   useEffect(() => {
     let alive = true;
-    const had = sheets.get(name);
+    const had = taken.get(name);
     setUri(had);
-    if (!had) packedPicture(STORE_PACKS, `store/${name}.webp`).then((p) => { sheets.set(name, p.uri); if (alive) setUri(p.uri); }, () => undefined); // without its photograph a good still has its name
+    if (!had) packedPicture(STORE_PACKS, `store/${name}.webp`).then((p) => { taken.set(name, p.uri); if (alive) setUri(p.uri); }, () => undefined); // without its photograph a good still has its name
     return () => { alive = false; };
   }, [name]);
   return (
     <View style={{ width, height, overflow: 'hidden' }}>
-      {uri ? <Image source={{ uri }} fadeDuration={0} resizeMode="stretch" accessibilityIgnoresInvertColors style={{ position: 'absolute', width: w * 2, height: h * rows, left: -(at % 2) * w - (w - width) / 2, top: -Math.floor(at / 2) * h - (h - height) / 2 }} /> : null}
+      {uri ? <Image source={{ uri }} fadeDuration={0} resizeMode="stretch" accessibilityIgnoresInvertColors style={{ position: 'absolute', width: width * 1.02, height: height * 1.02, left: -width * 0.01, top: -height * 0.01 }} /> : null}
     </View>
   );
 }
@@ -84,9 +84,7 @@ function Photo({ name, of, at, width, height }: { name: string; of: readonly str
 export const SkinArt = memo(function SkinArt({ gameId, slot, value, rarity, width }: SkinArtProps) {
   const height = width * 0.75;
   const key = `${gameId}_${slot}`;
-  const photos = PICTURES[`${gameId}_${slot}`];
-  const at = photos?.indexOf(value) ?? -1;
-  if (photos && at >= 0) return <Photo name={key} of={photos} at={at} width={width} height={height} />;
+  if (PICTURES[key]?.includes(value)) return <Photo name={`${key}_${value}`} width={width} height={height} />;
   const box = { width, height, alignItems: 'center' as const, justifyContent: 'center' as const, overflow: 'hidden' as const };
   if (slot === 'back' && ['pisti', 'batak', 'king', 'rummy51', 'bluff'].includes(gameId)) {
     const w = width * 0.36;

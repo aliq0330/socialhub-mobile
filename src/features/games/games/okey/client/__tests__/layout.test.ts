@@ -5,7 +5,7 @@ import { arrangeStraight } from '../../engine/assist.ts';
 import { makeTile as T } from '../../engine/tiles.ts';
 import type { Okey } from '../../engine/tiles.ts';
 import { RACK_SLOTS, moveTile, readyGroups, slotAt, slotSpot, sortRack } from '../rackModel.ts';
-import { inside, overlaps, relOf, tableLayout } from '../tableLayout.ts';
+import { inside, menuAt, overlaps, relOf, tableLayout } from '../tableLayout.ts';
 import type { Rect, TableLayout } from '../tableLayout.ts';
 
 const okey: Okey = { color: 3, value: 9 };
@@ -184,4 +184,15 @@ test('Taşları İşle plans every fitting tile (not the okey, never the last ti
   assert.deepEqual(plan, [{ t: 'add', tile: T(0, 10), meld: 1 }, { t: 'add', tile: T(0, 9), meld: 1 }], '10 first, then the 9 that only fits after the 10; okey kept; 4 and 5 do not fit');
   hs.hands[0] = [T(0, 10)];
   assert.deepEqual(planAutoAdd(viewFor(g, 0)), [], 'the last tile stays in the hand');
+});
+
+test('the menu opens under its button and stays on the screen, whichever side the button stands on', () => {
+  const widest = 320; // `MenuCard` maxWidth
+  for (const p of PHONES) for (const mode of ['classic', 'e101'] as const) {
+    const L = tableLayout(p.w, p.h, p.insets, { mode, assisted: true, watching: false, turn: true });
+    const at = menuAt(L.menu, p.w);
+    const from = 'left' in at ? at.left : p.w - at.right - widest;
+    assert.ok(from >= p.insets.left && from + widest <= p.w - p.insets.right, `${p.name} ${mode}: ${from}`);
+    assert.ok(at.top >= L.menu.y + L.menu.h && at.top + 110 <= p.h, `${p.name} ${mode}: under the button`);
+  }
 });

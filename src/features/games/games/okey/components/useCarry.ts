@@ -50,11 +50,12 @@ export function useCarry(home: Point, { onTap, land, track }: { onTap: () => voi
   }, [home.x, home.y]);
   useEffect(() => () => { for (const id of timers.current) clearTimeout(id); }, []);
 
-  const pan = usePanGesture({
+  // One object for as long as the tile lives: with a new one at every drawing the phone is told the whole gesture again, for every tile of the rack.
+  const [config] = useState(() => ({
     runOnJS: true,
     minDistance: 3,
     onBegin: () => { moved.current = false; last.current = { x: 0, y: 0 }; },
-    onUpdate: (e) => {
+    onUpdate: (e: { translationX: number; translationY: number }) => {
       if (!moved.current) {
         moved.current = true;
         busy.current = true;
@@ -82,6 +83,7 @@ export function useCarry(home: Point, { onTap, land, track }: { onTap: () => voi
       homeAfter(thrown ? THROWN_MS : PLACED_MS);
       landed(thrown ? THROWN_MS + SLIDE_MS : SLIDE_MS);
     },
-  });
+  }));
+  const pan = usePanGesture(config);
   return { pan, x, y, held, lifted };
 }

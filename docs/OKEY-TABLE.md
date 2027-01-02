@@ -43,7 +43,7 @@ A wide table: draw pile and indicator in the middle, a small fan of the last thr
 a paw under the number; `TileBack`; `LaidTile` small on the cloth), `MeldsView.tsx`, for 101 `PlusParts.tsx`, `OkeyIcon.tsx` (our own two-coloured icons: cat on the podium, bubble with ears, gear with a paw, cat door ...),
 `MenuCard.tsx`, `TalkPanel.tsx`, `Said.tsx`, `DrawTile.tsx`, `Trail.tsx`, `Effects.tsx`. What is the same in every theme (ink of the tiles, signs, colours of the owners) is in `components/art.ts`, everything else in `themes.ts`.
 
-The stitched flower of the classic cloth is `assets/okey/ornament.png` (`python3 tools/okey/build_ornament.py`), the flames `flame-out.webp` and `flame-in.webp` (`python3 tools/okey/build_flame.py assets/okey`); the felt is the shared picture of `assets/games/textures/`.
+The stitched flower of the classic cloth is `assets/okey/ornament.png` (`python3 tools/okey/build_ornament.py`), the flame of a throw that costs `flame-out.webp` and `flame-in.webp` (`python3 tools/okey/build_flame.py assets/okey`); the felt is the shared picture of `assets/games/textures/`.
 
 ## 4a. Themes (the owner, 2027-01-01: "okey oyununun teması kahverengi olmasın", "Varsayılan catpa moru olsun")
 - One theme colours **everything**: cloth, field, rack, buttons, icons, score card, menu, chat, settings, back of the tiles, effects (`themes.ts`, `useOkeyTheme`, `useThemed`, `lookOf` for sheets and settings).
@@ -51,7 +51,7 @@ The stitched flower of the classic cloth is `assets/okey/ornament.png` (`python3
 - A rack or tiles worn on their own go over those of the theme. **No brown** (`__tests__/themes.test.ts` refuses it, and asks 4.5:1 for every word in every theme).
 
 ## 4b. Menu and chat
-- The three dots hold two things: game settings and leave the table. The score card has its own button (on my turn in 101: the plate with the hand).
+- The three dots hold two things: game settings and leave the table. The card opens to the side that has room (`menuAt`): to the right in classic, where the button stands at the left edge, to the left in 101 (until 2027-01-02 it was cut off in classic). The score card has its own button (on my turn in 101: the plate with the hand).
 - **The chat is a panel at the right**, the table stays visible: three tabs at the far right (stickers, ready words, the conversation), close above them, text field and send always below. What somebody says stands **beside their
   name** for a moment, a sticker as a picture. Against computers what one writes stays on the phone and the panel says so (`useMatchChat`, `docs/MATCH-TALK.md` §3a); there is nobody to report. Stickers are those of the chat module (`chat/public`).
 
@@ -72,7 +72,7 @@ Where a tile can be carried (`client/zones.ts`, `client/board.ts`, `DrawTile.tsx
 
 ## 5a. Effects (the owner chose them on a drawing; switch "Masa efektleri" on the page Görüntü of the settings)
 - **Trail** of the finger: a ribbon, paws and small bolts in the colours of the theme (`Trail.tsx`, a fixed number of pieces that are used again, moved on the native side).
-- **Flames**, very light, over groups that are ready on the rack; only on tables with the helper, because they tell that a group is right.
+- No flames over groups that are ready, on neither table (the owner, 2027-01-02); the green line under them says it on tables with the helper.
 - **A throw that costs** burns where it lies, an angry flame beside it says what it cost.
 - **Opening:** the tiles fly group by group from the rack (or from the name of who opens) to their cells, then "Açtın!" and the points (`client/opening.ts`).
 - **The okey stands face down** on my rack, a golden back with a paw; drawn or dealt it shows its face first and turns over. On the cloth it lies face down too, white.
@@ -102,12 +102,13 @@ Seen from my own chair: the same cloth, lying on a table with a rim, real tiles 
 - **Chosen in the settings** (`kit.ts`: option `tableView`, `flat` or `deep`; `deep` in `KitSpec` brings resolution and frame rate into the settings while it is on). It is kept on the phone, and changes at once, during a hand too.
 - **The camera moves by itself, no button:** near on my turn (the whole cloth as large as on the flat table), farther while another plays (the others' racks are seen). 650 ms; with Reduce Motion it is simply there. The racks slide away on my turn, because my buttons stand there.
 - **One layout for both tables.** `client/view3d.ts` (pure, tested) puts the flat table of my turn on a plane, finds the two cameras and says where every place is then seen. `seenLayout` gives `TableView` the moved rectangles, and
-  `GridPlan.seen` those of the cells. So taps, drops, green cells, flames, the burning throw, flying tiles, the trail and "Açtın!" are the same code on both tables. A change of the flat layout moves the 3D one along.
+  `GridPlan.seen` those of the cells. So taps, drops, green cells, the burning throw, flying tiles, the trail and "Açtın!" are the same code on both tables. A change of the flat layout moves the 3D one along.
 - **What is drawn in 3D:** `client/model3d.ts` (pure) lists the tiles, `render3d/scene.ts` draws them: all tiles are one drawing call, their shadows another one. A tile that is new on the table flies there from the rack of who laid it. Pictures: `assets/okey/faces.png` (`tools/okey/build_faces.py`).
   Colours come from the theme, rack and tiles one wears. The lower half of a laid tile has the colour of who laid the group, as the line on the flat table.
 - **The racks face their owners** (`racks` in `client/view3d.ts`, tested): the front with the tiles looks away from the table, so from my chair one sees the back of a low rack and the backs of the tiles above it. Until 2027-01-01 all three were turned the other way.
 - **What stays flat:** my own rack (in front of the table, so that dragging stays immediate), names, buttons, rules, clock.
 - **If the phone cannot draw it** the flat table stays (`Stage3D` `onFail`), and until the picture is ready as well.
 - **When the phone's memory runs short** (`useMemoryRelief`, `core/gl/memoryRelief.ts`): after two warnings in a match the table becomes flat (the match goes on, a line says why), after two more the effects stop. Each step is reported (`MemoryShort`, source `memory`), so that one sees which of the two held the memory. On 2027-01-01 the app was closed after 14 minutes at the 3D table with 19 warnings; the cause is not proven (our own GL objects and the JavaScript heap stay level in a browser).
-- **The flames run on the phone's own animation driver** (`Animated`, `useNativeDriver`), not on Reanimated: they burn for the whole match.
+- **Edges are smoothed twice at most** (`smoothest` of `Stage3D`), at High too: each step holds the whole picture once more in colour and once in depth. At full sharpness on an iPhone 14 Pro four steps are about 92 MB (reckoned), two are 46.
+- **The time that is left is drawn by the small part that shows it** (`useTurnLeft` in `TurnRing` and `TurnTrack`), on both tables. Never read a clock in `TableView`: until 2027-01-02 it drew the whole table four times a second, and every tile of the rack told the phone its gesture again (50 to 70 times a second, measured). `useCarry` therefore keeps one gesture object for the life of a tile.
 - No model, no chair, no character (RULES.md M); no bright line round the table.

@@ -2971,7 +2971,36 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Sahibe sorulan, hepsine evet dediği:** elden sayılmayan bitişte rakipler (öneri: normal, 202 / kalan x1); eşlide eş açmışsa elden olur mu (öneri: hayır); bitenin eşi aynı eksi mi 0 mı (öneri: Zynga gibi 0; bugünkü kural 2026-12-31 kararı).
 - **Doğrulanması gerekiyor:** Zynga destek sayfaları doğrudan açılmadı (403), metinleri arama sonuçlarından alındı; oyunun güncel sürümü denenmedi.
 
+## 10jk. Gezinirken kapanma: bellek (2027-01-02, dal `claude/nice-johnson-hixwfa`, sahibin sözü: "Uygulama içinde normal gezerkende kapanıyor uygulama az önce oldu")
+**Durum: REVIEW** — `CODE_COMPLETE`, tarayıcıda ölçüldü; **`DEVICE_TESTED` değil**.
+- **Kayıt (canlı veritabanı, yalnız okundu):** iPhone, 960 saniyelik oturum, 12 bellek uyarısı, kapandığı sayfa `/games/shop/[gameId]`. İlk uyarı 653. saniyede 3D Okey'de, sonra Çantam, mağaza ve deneme odası arasında gezilmiş. JavaScript belleği 176-185 MB, artmıyor. Kapanmanın türü: bellek.
+- **Bulunan 1, mağaza fotoğrafları (düzeltildi):** her kutu, kendi fotoğrafı için rafın bütün yaprağını açıyordu ve iOS 2 MB'tan büyük resmi kutular arasında paylaşmıyor. React Native'in kodundan hesap: sayfa başına yaklaşık 50 MB (Dev Top 87 MB), şimdi yaklaşık 10 MB. Ürün başına tek dosya: 103 yaprak yerine 451 fotoğraf, paketlerde.
+- **Bulunan 2, kapanan 3D görünümler (düzeltildi):** avatar giderken derinin üç dokusu ve kanatlar geri verilmiyordu; avatar gösteren her kapanmış 3D görünüm JavaScript'te asılı kalıyordu. Tarayıcıda deneme odası 3-4 kez açılıp kapatıldı (Dev Top, Hırsız Polis; düzeltmeden sonra Yakan Top da): kalan 3D bağlam önce her seferinde bir artıyordu, şimdi 0.
+- **Kapanma kaydı:** bellek uyarılarının hangi sayfalarda geldiği de yazılır (`warned`).
+- **KANITLANMADI:** kapanmanın yalnız bunlardan olduğu. 3D Okey'deki ilk uyarıların sebebi hâlâ açık (10jg). Telefonda denenmedi.
+
+## 10jl. Okey: per alevi kalktı, bellek şüphelileri düzeltildi (2027-01-02, dal `claude/nice-johnson-hixwfa`, sahibin sözleri: "Sen okey 3d de per Alevini kaldır ve başka şüpheli olacak şeyleri kontrol et", "Normal 2 d dede Alevi kaldır ve supheliy gördüklerini düzelt ve mergge et")
+**Durum: birleştirme onaylı (PR #302)** — `CODE_COMPLETE`, tarayıcıda denendi; **`DEVICE_TESTED` değil**.
+- **Per alevi** düz ve 3D masadan kalktı. Ceza yiyen taşın kısa alevi (2,5 sn) durur.
+- **3D görüntü:** kenar yumuşatma Okey'de en çok 2 kat (`smoothest`, `Stage3D`). Koddan hesap, iPhone 14 Pro, kalite Yüksek: 92 MB yerine 46 MB. 10jg'deki kapanmada kalite Yüksek'ti.
+- **Saat:** kalan süreyi yalnız onu gösteren küçük parça çizer (`useTurnLeft`); `useCarry` taş başına tek dokunma nesnesi tutar. Önce bütün masa saniyede 4 kez çiziliyor, dokunma ayarı saniyede 50-70 kez telefona gidiyordu; şimdi tarayıcı ölçümü 0, saat işliyor; taş taşıma, çekme ve atma iki masada denendi.
+- **Küçük kalıntılar:** ıstaka gölgelerinin malzemesi tek ve geri verilir; yansıma odası ve hedefi geri verilir (`kit/stage/studio.ts`, bütün masa oyunları).
+- **Menü (sahibin sözü: "Diz okeyde 3 nokta solda olduğu icin tıklayınca açılan menu sola kayıyor ve kesiliyor"):** boş olan yana açılır (`menuAt`).
+- **KANITLANMADI:** kapanmanın bunlarla bittiği. Açık iş: sonraki uzun 3D maçtan sonra kayıtlara bakmak.
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (yüz doksan üçüncü kayıt)
+- **Görev:** Okey'de per alevi kalktı, menü düzeldi, bellek şüphelileri düzeltildi (bölüm 10jl).
+- **Önemli dosyalar:** `src/features/games/games/okey/components/{useNow,useCarry}.ts`, `components/{TableView,TurnRing,PlusParts,Effects}.tsx`, `src/features/games/kit/stage/{Stage3D.tsx,studio.ts}`, `docs/OKEY-TABLE.md`
+- **Son durum:** PR #302; sahibin sözü: "düzelt ve mergge et".
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2027-01-02 (yüz doksan ikinci kayıt)
+- **Görev:** Gezinirken kapanma, bellek (bölüm 10jk).
+- **Önemli dosyalar:** `src/features/games/shop/SkinArt.tsx`, `tools/store-pictures/photos.mjs`, `src/features/avatar/creator3d/runtime/avatarRig.ts`, `src/core/diagnostics/{lastRun,bootStore}.ts`
+- **Son durum:** PR açıldı, birleştirme sahibin onayını bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-01 (yüz doksan birinci kayıt)
 - **Görev:** Çantam, oyun eşyalarının çantası (bölüm 10jh, 10ji).
 - **Önemli dosyalar:** `src/features/games/shop/{bag.ts,BagList,GameBag,WearShelf,MyLook,BagProfileScreen,StoreFront,ShopHubScreen}.tsx`, `supabase/migrations/20270330000000_bag.sql`, `tools/live/bag.mjs`, `docs/GAME-STORE.md`

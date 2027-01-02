@@ -50,7 +50,7 @@ crashes arrive, capped at 20 per install and 2,000 in total per hour. Retention 
 development build (`docs/KNOWN_LIMITATIONS.md`).
 
 **The app closed by itself** (`src/core/diagnostics/lastRun.ts`, `watchRun` in `bootStore.ts`): while the app is in front it notes on the phone,
-every 10 s and at each change, where it is (page, 3D view, quality, frame rate, memory warnings, the second of the first one, and the memory JavaScript holds). If the next start finds that the last run ended
+every 10 s and at each change, where it is (page, 3D view, quality, frame rate, memory warnings, the second of the first one, the pages they came on, and the memory JavaScript holds). If the next start finds that the last run ended
 in front, it reports `ClosedByItself` (or `LastRunError` with a fatal error that could not be sent in time), source `last-run`, the facts as tags.
 It tells where, not why. A reload of the app while in front looks the same and is reported as well.
 
