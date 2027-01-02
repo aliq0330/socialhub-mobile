@@ -73,6 +73,8 @@ function Pop({ tileKey, children }: { tileKey: number | string; children: React.
 }
 
 interface Opened { plan: OpeningPlan; grid: TableLayout['grid']; id: number; /** What I opened with, the first time. */ shout: string | null }
+/** A line over the cloth. Every new one brings its own time, kept in one place: nothing else that happens at the table may keep it standing. */
+interface Banner { text: string; ms: number; /** About the tile taken from the left: gone as soon as that is settled. */ taken?: boolean }
 interface Confirm { title: string; body: string; go: string; run: () => void }
 
 /**
@@ -90,7 +92,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   const [selected, setSelected] = useState<TileId | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [scoreOpen, setScoreOpen] = useState(false);
-  const [banner, setBanner] = useState<string | null>(null);
+  const [banner, setBanner] = useState<Banner | null>(null);
   const { mode: rules, assisted } = view.config;
   const watching = state.watching;
   // the time that is left is counted by the small part that shows it, never by the whole table
@@ -152,6 +154,12 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   // A tile that left the hand (thrown, laid down) cannot stay selected.
   useEffect(() => { if (selected !== null && !view.hand.includes(selected)) setSelected(null); }, [view, selected]);
 
+  useEffect(() => {
+    if (!banner) return undefined;
+    const h = setTimeout(() => setBanner(null), banner.ms);
+    return () => clearTimeout(h);
+  }, [banner]);
+
   // A short banner for penalties and a tile put back (everyone at the table sees what happened).
   useEffect(() => {
     let text: string | null = null;
@@ -162,10 +170,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
       else if (e.e === 'record') text = t('okey.toast.record', { name: seats[e.seat]?.name ?? '' });
       else if (e.e === 'takeBack' && e.ground && e.seat === view.seat) text = t('okey.toast.groundBack');
     }
-    if (!text) return undefined;
-    setBanner(text);
-    const h = setTimeout(() => setBanner(null), 3200);
-    return () => clearTimeout(h);
+    if (text) setBanner({ text, ms: 3200 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.eventSeq]);
 
@@ -178,10 +183,8 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   // the tile I took from the ground must be used: said once in full, the short words stay beside the cloth
   const took = view.config.mode === 'e101' && !watching && view.turn === view.seat && view.fromGround !== null && view.hand.includes(view.fromGround);
   useEffect(() => {
-    if (!took) return undefined;
-    setBanner(t('okey.table.hintUseTaken'));
-    const h = setTimeout(() => setBanner(null), 4200);
-    return () => clearTimeout(h);
+    if (took) setBanner({ text: t('okey.table.hintUseTaken'), ms: 4200, taken: true });
+    else setBanner((b) => (b?.taken ? null : b));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [took]);
 
@@ -191,7 +194,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   const acting = mine && view.phase === 'act';
   const [lifted, setLifted] = useState(false);
   // told to draw first, and did
-  useEffect(() => { if (!drawing) setBanner((b) => (b === t('okey.toast.drawFirst') ? null : b)); }, [drawing, t]);
+  useEffect(() => { if (!drawing) setBanner((b) => (b?.text === t('okey.toast.drawFirst') ? null : b)); }, [drawing, t]);
   const ground = groundTile(view);
   const is101 = view.config.mode === 'e101';
   const opened = view.opened[me] === true;
@@ -218,7 +221,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
   };
   // a table with the helper says so before a throw that costs 101 (not while the tile from the ground still has to be used: that is refused anyway)
   const warned = (id: TileId) => (assisted && !takenInHand ? throwCosts(view, id) : null);
-  const say = (text: string) => { setBanner(text); setTimeout(() => setBanner((b) => (b === text ? null : b)), 3200); };
+  const say = (text: string) => setBanner({ text, ms: 3200 });
   const throwTile = (id: TileId) => {
     if (drawing) say(t('okey.toast.drawFirst'));
     if (!acting) return;
@@ -477,7 +480,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
 
       <ScoreBoard visible={scoreOpen} onClose={() => setScoreOpen(false)} state={state} />
       {banner ? (
-        <View pointerEvents="none" style={styles.bannerWrap}><View style={styles.banner}><Text variant="caption" style={styles.bannerText}>{banner}</Text></View></View>
+        <View pointerEvents="none" style={styles.bannerWrap}><View style={styles.banner}><Text variant="caption" style={styles.bannerText}>{banner.text}</Text></View></View>
       ) : null}
       <Sheet visible={confirm !== null} title={confirm?.title ?? ''} onClose={() => setConfirm(null)}>
         <View style={{ gap: 12 }}>

@@ -139,7 +139,7 @@ test('101: finishing with pairs is x2, pairs + okey throw x4, never more; an oke
   assert.equal(applyAction(g, 0, { t: 'openPairs', pairs }).ok, true);
   assert.equal(applyAction(g, 0, { t: 'discard', tile: T(3, 9) }).ok, true);
   assert.equal(g.hand.over?.kind, 'okey_pairs');
-  assert.equal(g.hand.over?.multiplier, 4, 'pairs, okey and elden together: x4 at most');
+  assert.equal(g.hand.over?.multiplier, 4, 'pairs and okey together: x4');
   assert.deepEqual(g.hand.over?.deltas, [-404, 12, 808, 808]);
 });
 

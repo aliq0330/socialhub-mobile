@@ -2961,7 +2961,17 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Yapılmadı:** kombinler (sonraki adım). "Yeni" işareti üç gün ya da takılana kadar durur, görüldü bilgisi tutulmaz.
 - **Görülen:** ana sayfadaki küçük oyun kartlarında uzun adlar iPhone SE boyunda tarayıcıda "…" ile kesiliyor; yazı telefonda kendini küçültür, telefonda bakılmadı.
 
-## 10jj. Gezinirken kapanma: bellek (2027-01-02, dal `claude/nice-johnson-hixwfa`, sahibin sözü: "Uygulama içinde normal gezerkende kapanıyor uygulama az önce oldu")
+## 10jj. 101 Okey: kural karşılaştırması ve elden bitme (2027-01-02, dal `claude/elegant-cori-u1xiyf`, sahibin sözü: "Elden bitme yalniz kimse acmamissa -202 verir eger biri açtıktan sonraysa -101 … işlek yapıp bitince elden bitme olmaz … Bunu bi konuşalım önce")
+**Durum: REVIEW (sahibin onayı: "Evet önerilerinle yap, takılan yazıyı da düzelt ve merge et")** — `CODE_COMPLETE`; **`DEVICE_TESTED` değil**.
+- **Yapılan:** elden bitme (x2) yalnız dört kişiden başka kimse açmamışken, aynı turda ve taş işlenmeden (`isElden`, `UndoPoint.added`); değilse normal bitiş (-101, 202, kalan x1). Eşlide bitirenin eşi 0 yazar, elin içinde yediği cezalar kalır. Masadaki yazıların süresi tek yerde (`TableView.tsx`, `banner`): yandan alınan taşın yazısı taş kullanılınca, geri bırakılınca, sıra geçince ya da el bitince kalkar. `game-referee` paketi yenilendi. Kurallar: `docs/OKEY.md`.
+- **Test:** `tsc` temiz; `npm test` (dört parça) 4107 geçti, 0 kaldı; `i18n:check` ve `check-migrations` geçti; ESLint (Okey) 0 hata; web derlemesi tamam.
+- **Karşılaştırma (değişiklikten önceki hali):** 41 kural Catpa / internet / Zynga 101 Okey Plus yan yana, PDF olarak sahibine verildi (repoda yok).
+- **Bulgu 1 (motor çalıştırılarak):** `applyAction` içinde `elden` yalnız "aynı turda açıp bitirdi" diye bakıyor; rakip açmış ya da işleme yapılmışken de x2 (-202 / 404) yazıyor. Zynga ve pagat: elden bitme ancak kimse açmamışken, tek seferde. okey101cetele ve 101buddy rakip açmışken de sayıyor.
+- **Bulgu 2 (koddan, çalıştırılarak denenmedi):** `TableView.tsx` içinde `hintUseTaken` yazısı takılı kalıyor: taş 4,2 saniye dolmadan kullanılınca etkinin temizliği kapanma sayacını siliyor, yazıyı silmiyor. Ceza yazılarının etkisinde (`state.eventSeq`) aynı hata var.
+- **Sahibe sorulan, hepsine evet dediği:** elden sayılmayan bitişte rakipler (öneri: normal, 202 / kalan x1); eşlide eş açmışsa elden olur mu (öneri: hayır); bitenin eşi aynı eksi mi 0 mı (öneri: Zynga gibi 0; bugünkü kural 2026-12-31 kararı).
+- **Doğrulanması gerekiyor:** Zynga destek sayfaları doğrudan açılmadı (403), metinleri arama sonuçlarından alındı; oyunun güncel sürümü denenmedi.
+
+## 10jk. Gezinirken kapanma: bellek (2027-01-02, dal `claude/nice-johnson-hixwfa`, sahibin sözü: "Uygulama içinde normal gezerkende kapanıyor uygulama az önce oldu")
 **Durum: REVIEW** — `CODE_COMPLETE`, tarayıcıda ölçüldü; **`DEVICE_TESTED` değil**.
 - **Kayıt (canlı veritabanı, yalnız okundu):** iPhone, 960 saniyelik oturum, 12 bellek uyarısı, kapandığı sayfa `/games/shop/[gameId]`. İlk uyarı 653. saniyede 3D Okey'de, sonra Çantam, mağaza ve deneme odası arasında gezilmiş. JavaScript belleği 176-185 MB, artmıyor. Kapanmanın türü: bellek.
 - **Bulunan 1, mağaza fotoğrafları (düzeltildi):** her kutu, kendi fotoğrafı için rafın bütün yaprağını açıyordu ve iOS 2 MB'tan büyük resmi kutular arasında paylaşmıyor. React Native'in kodundan hesap: sayfa başına yaklaşık 50 MB (Dev Top 87 MB), şimdi yaklaşık 10 MB. Ürün başına tek dosya: 103 yaprak yerine 451 fotoğraf, paketlerde.
@@ -2969,7 +2979,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Kapanma kaydı:** bellek uyarılarının hangi sayfalarda geldiği de yazılır (`warned`).
 - **KANITLANMADI:** kapanmanın yalnız bunlardan olduğu. 3D Okey'deki ilk uyarıların sebebi hâlâ açık (10jg). Telefonda denenmedi.
 
-## 10jk. Okey: per alevi kalktı, bellek şüphelileri düzeltildi (2027-01-02, dal `claude/nice-johnson-hixwfa`, sahibin sözleri: "Sen okey 3d de per Alevini kaldır ve başka şüpheli olacak şeyleri kontrol et", "Normal 2 d dede Alevi kaldır ve supheliy gördüklerini düzelt ve mergge et")
+## 10jl. Okey: per alevi kalktı, bellek şüphelileri düzeltildi (2027-01-02, dal `claude/nice-johnson-hixwfa`, sahibin sözleri: "Sen okey 3d de per Alevini kaldır ve başka şüpheli olacak şeyleri kontrol et", "Normal 2 d dede Alevi kaldır ve supheliy gördüklerini düzelt ve mergge et")
 **Durum: birleştirme onaylı (PR #302)** — `CODE_COMPLETE`, tarayıcıda denendi; **`DEVICE_TESTED` değil**.
 - **Per alevi** düz ve 3D masadan kalktı. Ceza yiyen taşın kısa alevi (2,5 sn) durur.
 - **3D görüntü:** kenar yumuşatma Okey'de en çok 2 kat (`smoothest`, `Stage3D`). Koddan hesap, iPhone 14 Pro, kalite Yüksek: 92 MB yerine 46 MB. 10jg'deki kapanmada kalite Yüksek'ti.
@@ -2980,13 +2990,13 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 
 ## 11. Son güncelleme
 - **Tarih:** 2027-01-02 (yüz doksan üçüncü kayıt)
-- **Görev:** Okey'de per alevi kalktı, menü düzeldi, bellek şüphelileri düzeltildi (bölüm 10jk).
+- **Görev:** Okey'de per alevi kalktı, menü düzeldi, bellek şüphelileri düzeltildi (bölüm 10jl).
 - **Önemli dosyalar:** `src/features/games/games/okey/components/{useNow,useCarry}.ts`, `components/{TableView,TurnRing,PlusParts,Effects}.tsx`, `src/features/games/kit/stage/{Stage3D.tsx,studio.ts}`, `docs/OKEY-TABLE.md`
 - **Son durum:** PR #302; sahibin sözü: "düzelt ve mergge et".
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (yüz doksan ikinci kayıt)
-- **Görev:** Gezinirken kapanma, bellek (bölüm 10jj).
+- **Görev:** Gezinirken kapanma, bellek (bölüm 10jk).
 - **Önemli dosyalar:** `src/features/games/shop/SkinArt.tsx`, `tools/store-pictures/photos.mjs`, `src/features/avatar/creator3d/runtime/avatarRig.ts`, `src/core/diagnostics/{lastRun,bootStore}.ts`
 - **Son durum:** PR açıldı, birleştirme sahibin onayını bekliyor.
 

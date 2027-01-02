@@ -10,7 +10,7 @@ import type { GameConfig, GameState, OnTable, PublicEvent, Seat } from '../types
 import { shownScores, viewFor } from '../view.ts';
 import { simulate } from './support.ts';
 
-/** The rules the owner settled on 2026-12-31 (docs/OKEY.md). The okey of every table here: yellow 9. */
+/** The rules the owner settled on 2026-12-31 and 2027-01-02 (docs/OKEY.md). The okey of every table here: yellow 9. */
 const okey: Okey = { color: 3, value: 9, runWrap: false };
 const OKEY = T(3, 9);
 const OKEY2 = T(3, 9, 1);
@@ -178,18 +178,37 @@ test('the points of a hand, everybody alone: x1, x2, x4; a pair opener pays twic
   assert.deepEqual(finish({ hands: [[OKEY2, T(1, 10)], thirty, twenty], opened: [1, 2, 3] }).scores[1], 9 + 10 + 101, 'an okey left in the hand');
 });
 
-test('the points of a hand in teams, as the owner wrote them down', () => {
+test('the points of a hand in teams: the partner of whoever finishes writes 0 and keeps the penalties of the hand', () => {
   const totals = (o: Omit<Parameters<typeof finish>[0], 'team'>) => teamTotals(finish({ ...o, team: true }));
   const none = [thirty, thirty, twenty];
-  assert.deepEqual(totals({ hands: none }), [-202, 404]);
-  assert.deepEqual(totals({ okeyThrow: true, hands: none }), [-404, 808]);
-  assert.deepEqual(totals({ okeyThrow: true, pairs: true, hands: none }), [-808, 1616]);
-  assert.deepEqual(totals({ hands: none, opened: [1] }), [-202, 232]);
-  assert.deepEqual(totals({ okeyThrow: true, hands: none, opened: [1] }), [-404, 464]);
-  assert.deepEqual(totals({ okeyThrow: true, pairs: true, hands: none, opened: [1, 3] }), [-808, 200]);
-  assert.deepEqual(totals({ hands: none, extra: [0, 0, 101, 0] }), [-101, 404], 'a penalty of the partner stays');
+  assert.deepEqual(totals({ hands: none }), [-101, 404]);
+  assert.deepEqual(totals({ okeyThrow: true, hands: none }), [-202, 808]);
+  assert.deepEqual(totals({ okeyThrow: true, pairs: true, hands: none }), [-404, 1616]);
+  assert.deepEqual(totals({ hands: none, opened: [1] }), [-101, 232]);
+  assert.deepEqual(totals({ okeyThrow: true, hands: none, opened: [1] }), [-202, 464]);
+  assert.deepEqual(totals({ okeyThrow: true, pairs: true, hands: none, opened: [1, 3] }), [-404, 200]);
+  assert.deepEqual(totals({ hands: none, extra: [0, 0, 101, 0] }), [0, 404], 'a penalty of the partner stays');
   const g = finish({ team: true, hands: none });
-  assert.deepEqual(shownScores(viewFor(g, 0)), [-202, 404, -202, 404], 'both partners show what the team has');
+  assert.deepEqual(shownScores(viewFor(g, 0)), [-101, 404, -101, 404], 'both partners show what the team has');
+});
+
+test('elden (x2) only while nobody else has opened, a partner neither, and without adding a tile', () => {
+  const play = (o: { opened?: Seat[]; team?: boolean; add?: boolean; undo?: boolean }) => {
+    const own = [S.a, S.b, S.c];
+    const g = table({ hand: [...own.flat(), T(0, 10), T(1, 1)], config: { team: o.team }, opened: o.opened, hands: [twenty, twenty, twenty] });
+    const ten = [T(0, 10), ...S.a];
+    if (o.undo) { act(g, { t: 'open', groups: own }); act(g, { t: 'add', tile: T(0, 10), meld: 1 }); act(g, { t: 'takeBack' }); }
+    act(g, { t: 'open', groups: o.add ? own : [ten, S.b, S.c] });
+    if (o.add) act(g, { t: 'add', tile: T(0, 10), meld: g.hand.melds[0]!.id });
+    act(g, { t: 'discard', tile: T(1, 1) });
+    return { elden: g.hand.over?.elden === true, deltas: g.hand.over?.deltas };
+  };
+  assert.deepEqual(play({}), { elden: true, deltas: [-202, 404, 404, 404] });
+  assert.deepEqual(play({ opened: [1] }), { elden: false, deltas: [-101, 20, 202, 202] }, 'a rival had opened');
+  assert.deepEqual(play({ add: true }), { elden: false, deltas: [-101, 202, 202, 202] }, 'a tile was added');
+  assert.deepEqual(play({ team: true }), { elden: true, deltas: [-202, 404, 0, 404] });
+  assert.deepEqual(play({ team: true, opened: [2] }), { elden: false, deltas: [-101, 202, 0, 202] }, 'the partner had opened');
+  assert.deepEqual(play({ undo: true }), { elden: true, deltas: [-101, 404, 404, 404] }, 'what was taken back (101) no longer counts as added');
 });
 
 test('the move made for somebody who sleeps does not throw the okey or a tile that fits when there is another', () => {
