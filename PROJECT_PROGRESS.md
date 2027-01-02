@@ -2965,6 +2965,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Ne var:** `docs/BILESENLER.md`: bölümler, 5 mekân, avatar dolabı (197 kıyafet ve saç), evler (258 eşya), 39 oyun, 39 mağaza (604 görünüm, 114 zafer şovu). Oyun, ürün, kıyafet ve eşya adları koddan okundu; bölümlerin maddeleri belgelerden ve ekran dosyalarından yazıldı. Aynı döküm sahibin özel sayfası olarak da yayımlandı.
 - **"Çıkarmak" listelemek diye anlaşıldı;** hiçbir şey silinmedi, uygulama kodu değişmedi. Testler çalıştırılmadı.
 - **Sınır:** o günün fotoğrafıdır, kendiliğinden güncellenmez.
+- **Test listesi (aynı gün, sahibin sözü: "Test listesi olarak kullanmak istiyorum"):** 178 maddelik işaretlenebilir özel sayfa; adresi ve okunuşu `docs/PHONE-CHECK.md` başında. Chromium'da telefon boyunda, kayıt yerinin taklidiyle denendi. Henüz sonuç girilmedi.
 
 ## 11. Son güncelleme
 - **Tarih:** 2027-01-02 (yüz doksan ikinci kayıt)
