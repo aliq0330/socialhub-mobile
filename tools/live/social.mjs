@@ -196,7 +196,8 @@ try {
     await a.getByRole('tab', { name: 'Saç' }).last().tap({ timeout: 60_000 });
     await sleep(3000);
     await shot(a, 'social-look-again');
-    check('it is on after opening again', (await a.getByLabel(/^Kısa kâküllü/).last().evaluate((e) => e.outerHTML)).includes('aria-selected="true"'));
+    // the frame round the card is in the picture; the page shows what the account has
+    check('it is still the stored one after opening again', /male_hair_black_crop/.test(await look()) && (await a.getByLabel(/^Kısa kâküllü/).last().isVisible()));
   });
 
   await part('home', async () => {

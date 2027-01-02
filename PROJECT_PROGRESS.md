@@ -2967,7 +2967,21 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Sınır:** o günün fotoğrafıdır, kendiliğinden güncellenmez.
 - **Test listesi (aynı gün, sahibin sözü: "Test listesi olarak kullanmak istiyorum"):** 178 maddelik işaretlenebilir özel sayfa; adresi ve okunuşu `docs/PHONE-CHECK.md` başında. Chromium'da telefon boyunda, kayıt yerinin taklidiyle denendi. Henüz sonuç girilmedi.
 
+## 10jk. Baştan sona denetim ve düzeltmeler (2027-01-02, dal `claude/ecstatic-davinci-llk536`, sahibin sözü: "bunları kendin denetler misin baştan sona eksik hataları olanları önerilerinle düzeltsen")
+- **Nasıl:** web derlemesi, yerel Postgres (bütün göçler), gerçek Worker'lar ve Chromium'da taklit telefonlar; `tools/live/` araçlarının hepsine yakını ve yeni `tools/live/social.mjs` (arkadaşlık, gönderi, sohbet, topluluk, etkinlik, günlük ödül, profil, avatar, ev; 35 adım). `game-settings`, `venue` ve `weight` araçları çalıştırılmadı.
+- **Düzeltilen uygulama hataları:** (1) Klasik Okey'de menü ekranın dışına açılıyordu, ayarlara ve masadan ayrılmaya yol yoktu (`menuSpot`); dik ekranda sıra yazısı okunmuyordu. (2) Yalnız arkadaşlara açık profil (yeni hesabın varsayılanı) yabancıya çıkışsız kilit sayfasıydı; artık ad, resim ve "Arkadaş ekle" var (`ProfileService.card`, `docs/PROFILE-PAIRS.md`). (3) Maç başlıkları ve ipuçları kesiliyordu. (4) Sohbette kendi turunu bitiren "İzliyorsun" görüyordu. (5) Ejderha Geçidi'nde oyuncu listesi mikrofonun altındaydı. (6) Örnek etkinlikler kapalı mekânlara gidiyordu (göç `20270331000000_demo_open_venues.sql`, canlıya birleştirmeyle gider).
+- **Deneme araçları:** yerel Supabase taklidi liste, satır ve güncelleme alır; araçlar başlatma oylamasını, yan çevirme ekranını ve yavaş makineyi bilir.
+- **Sonuçlar:** tsc 0 hata; `npm test` 4109/4109; lint 0 hata; çeviri 94/94; göç denetimi geçti; `run_all.mjs` hepsi geçti; canlı senaryoların son koşularında kalan hata yok.
+- **Denenmeyen:** gerçek telefon (ısınma, parmak hissi, gerçek ses, bildirim, kamera), canlı sunucu. Hiçbir şey `DEVICE_TESTED` değil.
+- **Açık öneriler (sahibe soruldu):** Türkçe metinlerde "sen" ve "siz" karışık; sıralama sayfasında yalnız dört oyun var; Körebe'de yedi kişiyle adlar kesiliyor; Okey dik tutulunca bazı düğmeler 26-33 pt.
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (yüz doksan üçüncü kayıt)
+- **Görev:** Baştan sona denetim ve düzeltmeler (bölüm 10jk).
+- **Önemli dosyalar:** `src/features/games/games/okey/client/tableLayout.ts`, `src/features/account/screens/PublicProfileScreen.tsx`, `tools/live/social.mjs`, `tools/games/live-db.mjs`
+- **Son durum:** dala gönderildi, PR açılmadı.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (yüz doksan ikinci kayıt)
 - **Görev:** Bütün bileşenlerin dökümü (bölüm 10jj).
 - **Önemli dosyalar:** `docs/BILESENLER.md`

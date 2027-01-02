@@ -10,7 +10,8 @@ export const userOf = (auth) => { try { return JSON.parse(Buffer.from((auth ?? '
 const list = (args, types) => Object.entries(args).map(([k, v]) => {
   const type = types[k];
   if (v === null) return `${k} => null`;
-  if (type === 'jsonb' || type === 'json') return `${k} => ${lit(JSON.stringify(v))}::${type}`;
+  // a string is JSON already written out (the verification scripts)
+  if ((type === 'jsonb' || type === 'json') && typeof v !== 'string') return `${k} => ${lit(JSON.stringify(v))}::${type}`;
   if (Array.isArray(v)) return `${k} => array[${v.map((x) => lit(x)).join(',')}]::${type ?? 'uuid[]'}`;
   return `${k} => ${typeof v === 'object' ? `${lit(JSON.stringify(v))}::jsonb` : lit(v)}`;
 }).join(', ');
