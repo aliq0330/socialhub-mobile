@@ -55,6 +55,7 @@ export default {
     goBack: 'Quay lại',
     profileDoesExistItsOwner: 'Hồ sơ này không tồn tại hoặc chủ của nó để riêng tư.',
     profileUnavailable: 'Hồ sơ không khả dụng',
+    friendsOnly: 'Chỉ bạn bè mới xem được hồ sơ này.',
     options: 'Tùy chọn',
   },
   supabaseStorageService: {

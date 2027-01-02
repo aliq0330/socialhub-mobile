@@ -55,6 +55,7 @@ export default {
     goBack: 'Назад',
     profileDoesExistItsOwner: 'Профиля нет, или владелец его закрыл.',
     profileUnavailable: 'Профиль недоступен',
+    friendsOnly: 'Этот профиль видят только друзья.',
     options: 'Параметры',
   },
   supabaseStorageService: {

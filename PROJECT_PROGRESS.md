@@ -3003,7 +3003,41 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Denendi:** `tsc` temiz, `npm test` 4138/4138, lint 0 hata, `i18n:check`. 10 yüz ve bütün başlıklar başsız Chromium'da; oluşturma ekranı Türkçe koyu/açık, küçük telefon ve Arapça; kral kostümü, profil, ana sayfa, arkadaşlar.
 - **Denenmedi:** telefon (sakalın yumuşak kenarı, hız, bellek), canlı hesapta kaydet-aç (yerel sahte sunucu güncellemeyi yazmıyor; belge gidiş dönüşü birim testinde), oyunların içinde gözle bakma.
 
+## 10jn. Bütün bileşenlerin dökümü (2027-01-02, dal `claude/ecstatic-davinci-llk536`, sahibin sözü: "bizdeki tüm bileşenleri cikartmani gönderiler, profiller avatarlar mağazalar tek tek oyunlar vs")
+- **Ne var:** `docs/BILESENLER.md`: bölümler, 5 mekân, avatar dolabı (197 kıyafet ve saç), evler (258 eşya), 39 oyun, 39 mağaza (604 görünüm, 114 zafer şovu). Oyun, ürün, kıyafet ve eşya adları koddan okundu; bölümlerin maddeleri belgelerden ve ekran dosyalarından yazıldı. Aynı döküm sahibin özel sayfası olarak da yayımlandı.
+- **"Çıkarmak" listelemek diye anlaşıldı;** hiçbir şey silinmedi, uygulama kodu değişmedi. Testler çalıştırılmadı.
+- **Sınır:** o günün fotoğrafıdır, kendiliğinden güncellenmez.
+- **Test listesi (aynı gün, sahibin sözü: "Test listesi olarak kullanmak istiyorum"):** 178 maddelik işaretlenebilir özel sayfa; adresi ve okunuşu `docs/PHONE-CHECK.md` başında. Chromium'da telefon boyunda, kayıt yerinin taklidiyle denendi. Henüz sonuç girilmedi.
+
+## 10jo. Baştan sona denetim ve düzeltmeler (2027-01-02, dal `claude/ecstatic-davinci-llk536`, sahibin sözü: "bunları kendin denetler misin baştan sona eksik hataları olanları önerilerinle düzeltsen")
+- **Nasıl:** web derlemesi, yerel Postgres (bütün göçler), gerçek Worker'lar ve Chromium'da taklit telefonlar; `tools/live/` araçlarının hepsine yakını ve yeni `tools/live/social.mjs` (arkadaşlık, gönderi, sohbet, topluluk, etkinlik, günlük ödül, profil, avatar, ev; 35 adım). `game-settings`, `venue` ve `weight` araçları çalıştırılmadı.
+- **Düzeltilen uygulama hataları:** (1) Klasik Okey'de menü ekranın dışına açılıyordu (aynı hata ana dalda da düzeltilmişti; birleştirmede onun çözümü, `menuAt`, kaldı); dik ekranda sıra yazısı okunmuyordu. (2) Yalnız arkadaşlara açık profil (yeni hesabın varsayılanı) yabancıya çıkışsız kilit sayfasıydı; artık ad, resim ve "Arkadaş ekle" var (`ProfileService.card`, `docs/PROFILE-PAIRS.md`). (3) Maç başlıkları ve ipuçları kesiliyordu. (4) Sohbette kendi turunu bitiren "İzliyorsun" görüyordu. (5) Ejderha Geçidi'nde oyuncu listesi mikrofonun altındaydı. (6) Örnek etkinlikler kapalı mekânlara gidiyordu (göç `20270331000000_demo_open_venues.sql`, canlıya birleştirmeyle gider).
+- **Deneme araçları:** yerel Supabase taklidi liste, satır ve güncelleme alır; araçlar başlatma oylamasını, yan çevirme ekranını ve yavaş makineyi bilir.
+- **Sonuçlar (ana dalla birleştirdikten sonra):** tsc 0 hata; `npm test` 4141/4141; lint 0 hata; çeviri 94/94; göç denetimi geçti; `run_all.mjs` hepsi geçti; canlı senaryoların son koşularında kalan hata yok.
+- **Denenmeyen:** gerçek telefon (ısınma, parmak hissi, gerçek ses, bildirim, kamera), canlı sunucu. Hiçbir şey `DEVICE_TESTED` değil.
+- **Açık öneriler (sahibe soruldu):** Türkçe metinlerde "sen" ve "siz" karışık; sıralama sayfasında yalnız dört oyun var; Körebe'de yedi kişiyle adlar kesiliyor; Okey dik tutulunca bazı düğmeler 26-33 pt.
+
+## 10jp. Denetimin önerileri yapıldı (2027-01-02, dal `claude/ecstatic-davinci-llk536`, sahibin sözü: "Tmm önerileri yap merge et")
+- **Sıralama:** `/games/leaderboard` bütün oyunları gösteriyor (önce dörttü; yalnız sohbette olan üç oyun yok, iki yarış kendi süre tablosunu açar). Puanı olmayan oyunlar galibiyete göre: `game_wins_leaderboard`, göç `20270401000000_wins_leaderboard.sql` + geri alma + `local_wins_leaderboard.mjs` (10/10). `docs/GAME-STATS.md`.
+- **Okey dik:** klasik masanın bütün düğmeleri en az 44 pt (test + 390 ve 375 genişlikte resim).
+- **Körebe:** üst şeritte ilk ad yazılır ve sığmazsa küçülür; tam ad puanlarda. Uzun adlı yedi kişiyle resim çekilmedi.
+- **Türkçe hitap "sen":** yaklaşık 750 metin çevrildi; iki kişiye, takıma ya da gruba seslenenler "siz" kaldı (sözlük ve RULES.md C.17).
+- **Yeni kural:** RULES.md C.16: yeni ekran dik ve yan, menüleri açılarak denenir.
+- **Sonuçlar:** tsc 0, lint 0 hata, `npm test` 4142 test, göç denetimi 117/116, `run_all.mjs` geçti. Telefonda denenmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (yüz doksan dördüncü kayıt)
+- **Görev:** Denetimin önerileri (bölüm 10jp).
+- **Önemli dosyalar:** `src/core/i18n/locales/tr/`, `src/features/games/screens/LeaderboardScreen.tsx`, `supabase/migrations/20270401000000_wins_leaderboard.sql`
+- **Son durum:** PR açılıyor; sahibi birleştirmeyi onayladı.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2027-01-02 (yüz doksan üçüncü kayıt)
+- **Görev:** Baştan sona denetim ve düzeltmeler (bölüm 10jo).
+- **Önemli dosyalar:** `src/features/games/games/okey/client/tableLayout.ts`, `src/features/account/screens/PublicProfileScreen.tsx`, `tools/live/social.mjs`, `tools/games/live-db.mjs`
+- **Son durum:** dala gönderildi, PR açılmadı.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (yüz doksan dördüncü kayıt)
 - **Görev:** Yüze sakal, bıyık, makyaj, izler ve gözlük; dokuz kostüm başlığının düzeltilmesi (bölüm 10jm).
 - **Önemli dosyalar:** `src/features/avatar/creator3d/engine/{extras,beard,facePaint,glasses,headMap}.ts`, `runtime/{beard,glasses,faceLook,avatarRig}.ts`, `components/ExtrasPanel.tsx`, `tools/avatars/pictures/`, `docs/AVATAR-CREATOR.md`
@@ -3020,6 +3054,12 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Görev:** Gezinirken kapanma, bellek (bölüm 10jk).
 - **Önemli dosyalar:** `src/features/games/shop/SkinArt.tsx`, `tools/store-pictures/photos.mjs`, `src/features/avatar/creator3d/runtime/avatarRig.ts`, `src/core/diagnostics/{lastRun,bootStore}.ts`
 - **Son durum:** PR açıldı, birleştirme sahibin onayını bekliyor.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2027-01-02 (yüz doksan ikinci kayıt)
+- **Görev:** Bütün bileşenlerin dökümü (bölüm 10jn).
+- **Önemli dosyalar:** `docs/BILESENLER.md`
+- **Son durum:** dala gönderildi, PR açılmadı.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-01 (yüz doksan birinci kayıt)

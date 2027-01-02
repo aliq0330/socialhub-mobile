@@ -15,6 +15,7 @@ Settings → **Yönetim paneli** (only staff see the row) → **Örnek içerik**
 - **It says what it is** (RULES.md C.4): profiles, posts, comments and search show "Örnek hesap"; communities and events show "Örnek".
 - **Nobody can sign in as one:** the accounts have no e-mail, password or identity. They take no friend requests or messages and are never shown as online.
 - **Real people hear nothing from it:** loading makes no notification for a real account.
+- **Open venues only (2027-01-02):** events move to an open venue that fits, posts lose a venue that was taken away (`_demo_venue`, migration `20270331000000_demo_open_venues.sql`, checked by `supabase/verification/local_demo_open_venues.mjs`).
 - **Fixed ids:** everything hangs on ids that start with `de300000-0000-4000-8000-` (`_is_demo` in SQL, `isDemoId` in `src/core/demo`). Removal deletes by that prefix, never by name.
 - **Admins only, checked in SQL:** `admin_demo_status`, `admin_demo_load`, `admin_demo_remove` go through `_staff_gate('admin')`; load and remove are written to the audit log.
 - The migration also makes the owner's account (`aliq03`) the first admin (RULES.md N.1, asked for by the owner). A database without that account gets neither the role nor the content.

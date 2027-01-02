@@ -55,6 +55,7 @@ export default {
     goBack: 'Kembali',
     profileDoesExistItsOwner: 'Profil ini tidak ada atau pemiliknya merahasiakannya.',
     profileUnavailable: 'Profil tidak tersedia',
+    friendsOnly: 'Hanya teman yang bisa melihat profil ini.',
     options: 'Opsi',
   },
   supabaseStorageService: {

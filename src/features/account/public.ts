@@ -1,5 +1,6 @@
 // Small, dependency-light surface other modules may import (no screens, no module wiring).
 export { useAuthState, useCurrentUserId, useIsGuest } from './hooks/useAuth';
+export { accountKeys } from './hooks/query';
 export { useMyProfile, useProfileByUsername, useProfileStats, useUserSettings } from './hooks/useAccountData';
 import { authController } from './services';
 export { DEMO_USER_ID } from './services';

@@ -106,7 +106,7 @@ export default {
   host: {
     title: 'Karşılama görevlisi',
     hello: 'Hoş geldin {{name}}! {{a}} ile {{b}} evleniyor.',
-    free: 'Hoş geldin {{name}}! Bu salonda nikâh kıyabilirsiniz.',
+    free: 'Hoş geldin {{name}}! Bu salonda nikâh kıyabilirsin.',
   },
   bartender: {
     title: 'Barmen',

@@ -99,7 +99,7 @@ export async function startApp({ database, dist, out }) {
       await page.goto(`http://localhost:${P + 4}${where}`);
       return page;
     },
-    shot: (page, name) => page.screenshot({ path: path.join(out, `${name}.png`) }),
+    shot: (page, name) => page.screenshot({ path: path.join(out, `${name}.png`), timeout: 60_000 }),
     async stop() {
       carrying = false;
       await browser.close();

@@ -1,6 +1,6 @@
 # Çeviri sözlüğü (Türkçe ↔ English)
 
-Tutarlılık için her yeni metin bu sözlüğe uyar. Yeni terim eklenirse buraya yazılır. Hitap: **siz** (saygılı ve kısa; mevcut metinler "siz" biçimindedir: "girebilirsiniz", "yasaklandınız". Yeni metinde "sen" kullanma). Cümleler kısa ve doğal; birebir çeviri yok.
+Tutarlılık için her yeni metin bu sözlüğe uyar. Yeni terim eklenirse buraya yazılır. Hitap: **sen** (sahibin kararı, 2027-01-02; yakın ve kısa: "girebilirsin", "yasaklandın"). "Siz" yalnız gerçekten birden çok kişiye seslenirken kalır: iki kişi ("ikiniz", "Nişanlandınız"), takım ya da grup ("Balonunuz geri döndü"). Cümleler kısa ve doğal; birebir çeviri yok.
 
 | English | Türkçe | Not |
 | --- | --- | --- |

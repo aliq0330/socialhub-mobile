@@ -88,7 +88,8 @@ try {
     };
     await room('chess', 'lobby');
     await p.getByRole('radiogroup').last().waitFor();
-    await p.getByRole('radiogroup').first().getByRole('radio').nth(1).click();
+    // the board may be worn already (bought above): a tap would take it off
+    if ((await worn('chess', 'board')) === '') await p.getByRole('radiogroup').first().getByRole('radio').nth(1).click();
     await until(async () => (await worn('chess', 'board')) !== '');
     await sleep(600);
     const before = await worn('chess', 'board');
