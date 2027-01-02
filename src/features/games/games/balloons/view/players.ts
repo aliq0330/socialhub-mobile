@@ -6,6 +6,7 @@ import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
 import { loadClips, loadModel, packed } from '../../../kit/stage/assets';
 import type { Fx } from '../../../kit/stage/fx';
+import { putColor, putMatrix } from '../../../kit/stage/instances';
 import { clipsFor, createMover, type Mover } from '../../../kit/stage/mover';
 import { Turner, ease } from '../../../kit/stage/soft';
 import { createFigure, figureOf, type Figure } from '../../../kit/stage/figure';
@@ -33,7 +34,7 @@ export interface PlayerStyle { mine: BalloonLook; gun: readonly [string, string,
 interface Man {
   rig: CreatorAvatarRig | null; mover: Mover | null; thin: Figure | null; config: AvatarCreatorConfig; paint: Map<THREE.MeshStandardMaterial, THREE.Color>;
   back: THREE.Object3D | null; hand: THREE.Object3D | null; elbow: THREE.Object3D | null;
-  pack: THREE.Group; gun: THREE.Group; doll: THREE.Mesh; turn: Turner; tilt: THREE.Vector3; far: number; rest: number; was: number; flash: number; kick: number; start: number; tone: THREE.Color; dressed: number;
+  pack: THREE.Object3D; gun: THREE.Object3D; doll: THREE.Mesh; turn: Turner; tilt: THREE.Vector3; far: number; rest: number; was: number; flash: number; kick: number; start: number; tone: THREE.Color; dressed: number;
 }
 
 /** The balloon gun, drawn from a few round shapes: a fat barrel, a tank with a balloon in it, a grip. It points along +z. */
@@ -66,14 +67,12 @@ export function gunModel(colors: readonly [string, string, string], fine = true)
   g.add(new THREE.Mesh(mergeGeometries(parts), new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: '#8A8A92' })));
   return g;
 }
-/** The straps' knot on the back, where the strings begin. */
-function packModel(fine: boolean): THREE.Group {
-  const g = new THREE.Group();
-  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.135, fine ? 18 : 10, fine ? 14 : 7).scale(1.05, 1.15, 0.62), new THREE.MeshLambertMaterial()); shell.name = 'shell'; // i18n-ignore: name of a part
+/** The straps' knot on the back, where the strings begin: the cushion in the colour of the team and its trimmings, each one drawing for everybody. */
+function createPacks(many: number, fine: boolean) {
   const painted = (geo: THREE.BufferGeometry, color: string) => { const c = new THREE.Color(color); geo.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: geo.getAttribute('position').count * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]!), 3)); return geo; };
   const trim = mergeGeometries([painted(new THREE.TorusGeometry(0.13, 0.024, fine ? 8 : 4, fine ? 22 : 12).scale(1.05, 1.15, 1), '#FFFFFF'), painted(new THREE.CylinderGeometry(0.032, 0.045, 0.08, fine ? 12 : 6).translate(0, 0.16, -0.02), '#E9B23C')]);
-  g.add(shell, new THREE.Mesh(trim, new THREE.MeshLambertMaterial({ vertexColors: true })));
-  return g;
+  const shells = new THREE.InstancedMesh(new THREE.SphereGeometry(0.135, fine ? 18 : 10, fine ? 14 : 7).scale(1.05, 1.15, 0.62), new THREE.MeshLambertMaterial(), many);
+  return { shells, trims: new THREE.InstancedMesh(trim, new THREE.MeshLambertMaterial({ vertexColors: true }), many) };
 }
 
 /** Everybody in the sky: the players' own avatars in their own clothes, with balloons, a pack in the colour of the team and the balloon gun. */
@@ -84,12 +83,28 @@ export async function createPlayers(scene: THREE.Scene, configs: readonly Avatar
   let closed = false;
   const dollGeo = new THREE.CapsuleGeometry(0.3, 1.05, 3, 10).translate(0, 0.85, 0);
   const men: Man[] = configs.map((config, i) => {
-    const fine = i === mine && quality.detail >= 0.7;
-    const pack = packModel(fine); const gun = gunModel(i === mine ? style.gun : ['#F6EFE2', '#8C93A8', '#CFE9F5'], fine);
+    // everybody's pack and the guns of the others are only places: the lists below draw them
+    const pack = new THREE.Object3D(); const gun = i === mine ? gunModel(style.gun, quality.detail >= 0.7) : new THREE.Object3D();
     const doll = new THREE.Mesh(dollGeo, new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.8 }));
     gun.name = `gun${i}`; // i18n-ignore: name for the store's photographs
-    for (const o of [pack, gun, doll]) { o.visible = false; o.traverse((q) => { q.frustumCulled = false; }); scene.add(o); }
+    pack.visible = false;
+    for (const o of i === mine ? [gun, doll] : [doll]) { o.visible = false; o.traverse((q) => { q.frustumCulled = false; }); scene.add(o); }
     return { rig: null, mover: null, thin: null, config, paint: new Map(), back: null, hand: null, elbow: null, pack, gun, doll, turn: new Turner(), tilt: new THREE.Vector3(0, 1, 0), far: 0, rest: 0, was: 0, flash: 0, kick: 0, start: 0, tone: new THREE.Color(1, 1, 1), dressed: -1 };
+  });
+  const packs = createPacks(men.length, quality.detail >= 0.7);
+  const gunPart = gunModel(['#F6EFE2', '#8C93A8', '#CFE9F5'], false).children[0] as THREE.Mesh;
+  const guns = new THREE.InstancedMesh(gunPart.geometry, gunPart.material, men.length);
+  const nowhere = new THREE.Matrix4().makeScale(0, 0, 0);
+  for (const o of [packs.shells, packs.trims, guns]) { o.frustumCulled = false; for (let i = 0; i < men.length; i += 1) o.setMatrixAt(i, nowhere); scene.add(o); }
+  const teams = TEAMS.map((c) => new THREE.Color(c));
+  for (let i = 0; i < men.length; i += 1) packs.shells.setColorAt(i, teams[0]!);
+  /** The packs and guns go where their people are; only what moved is sent. */
+  const lay = () => men.forEach((m, i) => {
+    if (m.pack.visible) m.pack.updateMatrix();
+    for (const o of [packs.shells, packs.trims]) putMatrix(o, i, m.pack.visible ? m.pack.matrix : nowhere);
+    if (i === mine) return;
+    if (m.gun.visible) m.gun.updateMatrix();
+    putMatrix(guns, i, m.gun.visible ? m.gun.matrix : nowhere);
   });
   const build = async (i: number): Promise<void> => {
     const m = men[i]!;
@@ -159,7 +174,7 @@ export async function createPlayers(scene: THREE.Scene, configs: readonly Avatar
         if (!s) { m.turn.reset(); m.was = -1; balloons.hang(i, null, 0, dt, wind, time, false); return; }
         if (m.dressed !== s.team) {
           m.dressed = s.team; balloons.dress(i, s.team, i === mine ? style.mine : { pattern: 0, second: '#FFFFFF', skin: 0 });
-          const c = new THREE.Color(TEAMS[s.team === 1 ? 1 : 0]); ((m.pack.getObjectByName('shell') as THREE.Mesh).material as THREE.MeshLambertMaterial).color.copy(c); (m.doll.material as THREE.MeshLambertMaterial).color.copy(c);
+          const c = teams[s.team === 1 ? 1 : 0]!; putColor(packs.shells, i, c); (m.doll.material as THREE.MeshLambertMaterial).color.copy(c);
         }
         const has = (f: number) => (s.flags & f) !== 0;
         const speed = Math.hypot(s.vx, s.vz);
@@ -204,7 +219,7 @@ export async function createPlayers(scene: THREE.Scene, configs: readonly Avatar
             m.mover.feet(speed < 0.35 ? { Idle: 1 } : { Idle: 1 - go, ...(f > -0.25 ? { Walk: ahead * (1 - fast), Run: ahead * fast } : { Back: ahead }), [q > 0 ? 'Left' : 'Right']: Math.max(0, Math.abs(q) - 0.4) * go }, speed); // i18n-ignore: clip names
           }
           m.was = air ? 1 : 0;
-          if (i !== mine && !near && !s.clip && (!seen || (m.far > 34 && (picture + i) % 2 === 0))) { /* its bones wait */ } else { m.mover.update(m.rest); m.rest = 0; }
+          if (i !== mine && !near && !s.clip && (!seen || (m.far > (quality.detail < 0.7 ? 11 : 34) && (picture + i) % 2 === 0))) { /* its bones wait */ } else { m.mover.update(m.rest); m.rest = 0; }
           m.flash = Math.max(0, m.flash - dt * 4);
           m.tone.copy(s.light);
           if (m.flash > 0) m.tone.lerp(WHITE, m.flash * 0.8);
@@ -233,6 +248,7 @@ export async function createPlayers(scene: THREE.Scene, configs: readonly Avatar
           if (i === mine && style.trail && flight > 3 && Math.random() < dt * 30) fx.bit(s.x + (Math.random() - 0.5) * 0.4, s.y + 0.5 + Math.random() * 0.6, s.z + (Math.random() - 0.5) * 0.4, 0, -0.3, 0, style.trail[Math.floor(time * 9) % style.trail.length]!, 0.34, 0.9, { grow: -0.2, bright: 1.1, solid: 0.35 });
         }
       });
+      lay();
       balloons.send();
     },
     dispose() { closed = true; for (const m of men) { m.mover?.dispose(); m.thin?.dispose(); m.rig?.dispose(); } },

@@ -210,7 +210,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
           if (clip !== m.clip) { rig.play(clip); m.clip = clip; }
           rig.pace(s.clip ? 1 : clipPace(clip, rig.sex, speed, rig.height()));
           m.rest = Math.min(0.2, m.rest + dt);
-          if (i !== mine && !near && !s.clip && (!seen(s) || (m.far > 40 && (picture + i) % 2 === 0))) { /* its bones wait */ } else {
+          if (i !== mine && !near && !s.clip && (!seen(s) || (m.far > (quality.detail < 0.7 ? 11 : 40) && (picture + i) % 2 === 0))) { /* its bones wait */ } else {
           const dt = m.rest;
           m.rest = 0;
           rig.update(dt, time);

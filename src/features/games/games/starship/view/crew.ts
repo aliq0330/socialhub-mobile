@@ -20,7 +20,7 @@ export interface Shown {
 }
 interface Man {
   rig: CreatorAvatarRig | null; thin: Figure | null; config: AvatarCreatorConfig;
-  /** Materials of the figure with their own colours (skin, lips): the light of the place is laid over them. */ paint: Map<THREE.MeshStandardMaterial, THREE.Color>; ghost: THREE.Group; ice: THREE.Mesh; clip: string; still: boolean; tone: THREE.Color; age: number; turn: Turner;
+  /** Materials of the figure with their own colours (skin, lips): the light of the place is laid over them. */ paint: Map<THREE.MeshStandardMaterial, THREE.Color>; ghost: THREE.Group; ice: THREE.Mesh; clip: string; still: boolean; tone: THREE.Color; age: number; rest: number; turn: Turner;
 }
 
 export interface CrewStyle { ice: string }
@@ -62,7 +62,7 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
     ice.renderOrder = 6;
     ice.name = `ice${i}`; // i18n-ignore: names for the store's photographs
     for (const o of [ghost, ice]) { o.visible = false; scene.add(o); }
-    return { rig: null, thin: null, config, paint: new Map(), ghost, ice, clip: '', still: false, tone: new THREE.Color(1, 1, 1), age: 0, turn: new Turner() };
+    return { rig: null, thin: null, config, paint: new Map(), ghost, ice, clip: '', still: false, tone: new THREE.Color(1, 1, 1), age: 0, rest: 0, turn: new Turner() };
   });
 
   /** One avatar after the other, one's own first; on a weak phone only some, the others stay holograms. */
@@ -91,6 +91,7 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
 
   const cold = new THREE.Color(0.55, 1.0, 1.55);
   let near = false;
+  let picture = 0;
   return {
     /** The player's own avatar can be drawn. */
     first,
@@ -101,6 +102,7 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
     ready: () => men.filter((m) => m.rig).length,
     /** `ghosts`: who flies as a hologram, also while the own body still stands in ice. */
     update(dt: number, time: number, list: readonly (Shown | null)[], ghosts: readonly (Shown | null)[]) {
+      picture += 1;
       men.forEach((m, i) => {
         const s = list[i] ?? null;
         const rig = m.rig;
@@ -135,7 +137,9 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
           const clip = s.clip ?? (s.speed > 2 ? 'Run' : s.speed > 0.25 ? 'Walk' : 'Idle'); // i18n-ignore: clip names
           if (clip !== m.clip) { rig.play(clip); m.clip = clip; }
           rig.pace(s.clip ? 1 : clipPace(clip, rig.sex, s.speed, rig.height()));
-          rig.update(dt, time);
+          // on an old phone the bones of the others move on every second picture (they still walk on every one)
+          m.rest += dt;
+          if (quality.detail >= 0.7 || i === mine || near || (picture + i) % 2 === 0) { rig.update(m.rest, time); m.rest = 0; }
         }
         // the lamps of the scene are white; the light of the place colours the figure itself
         m.tone.copy(s.light).multiplyScalar(0.22 + 0.78 * k);

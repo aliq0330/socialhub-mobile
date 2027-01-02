@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { BOOTS, EYES, HAIR, FLESH, HAT, SHIRT, SHORTS } from '../skins';
 import { HEAD, KICK, NECK, headSize, type Man } from '../engine/sim';
 
+import { rigidFigure, type Finish } from '../../../kit/stage/rigid';
 import { ease } from '../../../kit/stage/soft';
 
 import { mouthAt, mouthPlace, type MouthPlace } from './face';
@@ -75,21 +76,15 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number, models: 
     skin: new THREE.Color(FLESH[look.skin] ?? FLESH.tan!), hair: new THREE.Color(HAIR[look.head] ?? HAIR.short!), shirt: new THREE.Color(SHIRT[look.shirt] ?? SHIRT.red!),
     shorts: new THREE.Color(SHORTS[look.shirt] ?? SHORTS.other!), boots: new THREE.Color(BOOTS[look.shirt] ?? BOOTS.other!),
   };
-  const paint = (rough: number, metal = 0, shine = 0.5) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: rough, metalness: metal, envMapIntensity: shine });
-  const skin = paint(0.52, 0, 0.55);
-  const hair = paint(0.58, 0, 0.6);
-  const cloth = gold ? paint(0.32, 0.6, 1.1) : paint(0.72, 0, 0.4);
+  // All pieces are one drawing (`rigid.ts`).
+  const whole = rigidFigure();
+  const skin: Finish = { rough: 0.52, shine: 0.55, glow: 1 };
+  const hair: Finish = { rough: 0.58, shine: 0.6 };
+  const cloth: Finish = gold ? { rough: 0.32, metal: 0.6, shine: 1.1 } : { rough: 0.72, shine: 0.4 };
   // Never golden: the hands hang on it.
-  const sleeve = paint(0.66, 0, 0.45);
-  const boot = paint(0.34, 0, 0.8);
-  const parts: THREE.Mesh[] = [];
-  const add = (g: THREE.BufferGeometry | null, m: THREE.Material, to: THREE.Object3D): THREE.Mesh | null => {
-    if (!g) return null;
-    const mesh = new THREE.Mesh(g, m);
-    to.add(mesh);
-    parts.push(mesh);
-    return mesh;
-  };
+  const sleeve: Finish = { rough: 0.66, shine: 0.45 };
+  const boot: Finish = { rough: 0.34, shine: 0.8, glow: 2 };
+  const add = (g: THREE.BufferGeometry | null, f: Finish, to: THREE.Object3D) => (g ? whole.add(g, f, to) : null);
 
   /* ------------------------------------------------ body */
   const dark = new THREE.Color('#15151F');
@@ -112,19 +107,20 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number, models: 
   head.add(face);
   const marks = models.head.userData as HeadMarks;
   const of = (name: string) => painted(models.head, name, [tone.skin, tone.hair, tone.shirt]);
-  const skinMesh = add(of('skin'), skin, face)!;
+  const skinShape = of('skin')!;
+  const skinAtFirst = whole.add(skinShape, skin, face).from;
   add(of('hair'), hair, face);
-  add(of('cloth'), look.head === 'crown' ? paint(0.2, 0, 1.2) : cloth, face);
-  add(of('metal'), paint(look.head === 'crown' ? 0.2 : 0.34, 0.92, look.head === 'crown' ? 1.5 : 1.25), face);
-  add(of('glow'), new THREE.MeshBasicMaterial({ vertexColors: true }), face);
+  add(of('cloth'), look.head === 'crown' ? { rough: 0.2, shine: 1.2 } : cloth, face);
+  add(of('metal'), { rough: look.head === 'crown' ? 0.2 : 0.34, metal: 0.92, shine: look.head === 'crown' ? 1.5 : 1.25 }, face);
+  add(of('glow'), { rough: 1, glow: 3 }, face);
 
   const iris = new THREE.Color(EYES[look.head] ?? EYES.short!);
   const ballShape = eyeball(marks.eyeR, iris, detail);
-  const wet = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, envMapIntensity: 0.9 });
+  const wet: Finish = { rough: 0.12, shine: 0.9 };
   const lidShape = new THREE.SphereGeometry(marks.eyeR * 1.075, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2);
-  const lidSkin = new THREE.MeshStandardMaterial({ color: tone.skin.clone().multiplyScalar(marks.lash ? 0.62 : 0.74), roughness: 0.55, envMapIntensity: 0.4, side: THREE.DoubleSide });
-  const lashes = new THREE.MeshStandardMaterial({ color: '#120C10', roughness: 0.6 });
-  const spark = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
+  const lidSkin: Finish = { rough: 0.55, shine: 0.4, color: tone.skin.clone().multiplyScalar(marks.lash ? 0.62 : 0.74), both: true };
+  const lashes: Finish = { rough: 0.6, color: new THREE.Color('#120C10') };
+  const spark: Finish = { rough: 1, glow: 3 };
   const browShape = of('brow')!;
   const eyes: THREE.Object3D[] = [];
   const lids: THREE.Object3D[] = [];
@@ -154,14 +150,20 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number, models: 
 
   // The mouth: only its own corners move.
   const lips: { i: number; p: MouthPlace }[] = [];
-  const skinAt = skinMesh.geometry.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < skinAt.count; i += 1) { const p = mouthPlace(skinAt.getX(i), skinAt.getY(i), skinAt.getZ(i), marks.mouth); if (p) lips.push({ i, p }); }
+  const skinAt = skinShape.attributes.position!;
+  for (let i = 0; i < skinAt.count; i += 1) { const p = mouthPlace(skinAt.getX(i), skinAt.getY(i), skinAt.getZ(i), marks.mouth); if (p) lips.push({ i: i + skinAtFirst, p }); }
+  let corners: THREE.BufferAttribute | null = null;
+  const [lipA, lipB] = [lips[0]?.i ?? 0, (lips[lips.length - 1]?.i ?? 0) + 1];
   let mouthNow = { open: 1, smile: 0 };
   const mouth = (open: number, smile: number) => {
     if (Math.abs(open - mouthNow.open) < 0.015 && Math.abs(smile - mouthNow.smile) < 0.015) return;
+    if (!corners) return;
     mouthNow = { open, smile };
-    for (const { i, p } of lips) mouthAt(p, open, smile, skinAt.array as Float32Array, i * 3);
-    skinAt.needsUpdate = true;
+    for (const { i, p } of lips) mouthAt(p, open, smile, corners.array as Float32Array, i * 3);
+    // only the mouth's part of the figure is sent
+    corners.clearUpdateRanges();
+    corners.addUpdateRange(lipA * 3, (lipB - lipA) * 3);
+    corners.needsUpdate = true;
   };
 
   /* ------------------------------------------------ ice, fire, the arrow of my own figure */
@@ -169,9 +171,8 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number, models: 
   ice.position.y = 0.84;
   ice.visible = false;
   root.add(ice);
-  const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.22, 4), new THREE.MeshBasicMaterial({ color: SHIRT[look.shirt] ?? '#FFFFFF' }));
+  const arrow = whole.add(new THREE.ConeGeometry(0.13, 0.22, 4), { rough: 1, glow: 3, color: new THREE.Color(SHIRT[look.shirt] ?? '#FFFFFF') }, root);
   arrow.rotation.x = Math.PI;
-  root.add(arrow);
   const top = (HAT[look.head] ?? 0) + 1.86;
   const warm = new THREE.Color('#FF5A10');
   let [stride, joy, grim, blink, grown, land, was] = [0, 0, 0, 2, 1, 0, 0];
@@ -180,8 +181,12 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number, models: 
   let feel = { open: 0, smile: 0.2, angry: marks.angry, lift: 0 };
   trunk.rotation.y = side === 1 ? -0.18 : Math.PI + 0.18;
 
+  const mesh = whole.build(root);
+  corners = mesh.geometry.attributes.position as THREE.BufferAttribute;
+
   return {
-    root,
+    /** Where the figure stands, and everything of it that is drawn. */
+    root, mesh,
     mood(happy: boolean) { if (happy) joy = 2.4; else grim = 2.4; },
     update(m: Man, x: number, y: number, vx: number, ball: { x: number; y: number }, dt: number, time: number, own: boolean, motion: boolean) {
       root.position.set(x, y, 0);
@@ -238,15 +243,15 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number, models: 
       // 0 = the lid covers the upper half of the eye.
       const openLid = blink < 0.11 ? -0.55 : 0.5 + pitch * 0.45 + feel.lift * 5 - Math.max(0, feel.angry) * 0.8;
       for (const l of lids) l.rotation.set(feel.angry * -0.7, 0, openLid);
-      for (const q of sparks) q.visible = openLid > 0.36;
+      for (const q of sparks) q.scale.setScalar(openLid > 0.36 ? 1 : 1e-4);
       for (const b of brows) { b.rotation.x = -feel.angry * 1.3; b.position.y = marks.brow[1] + feel.lift - Math.max(0, feel.angry) * 0.05; }
       joy = Math.max(0, joy - dt);
       grim = Math.max(0, grim - dt);
       ice.visible = m.ice > 0;
       if (ice.visible) ice.rotation.z = m.ice < 40 && motion ? Math.sin(time * 60) * 0.02 : 0;
-      skin.emissive.copy(warm).multiplyScalar(m.hot > 0 ? 0.2 + 0.12 * Math.sin(time * 12) : 0);
-      boot.emissive.copy(warm).multiplyScalar(m.hot > 0 ? 0.55 + 0.25 * Math.sin(time * 12) : 0);
-      arrow.visible = own;
+      whole.hot[0].copy(warm).multiplyScalar(m.hot > 0 ? 0.2 + 0.12 * Math.sin(time * 12) : 0);
+      whole.hot[1].copy(warm).multiplyScalar(m.hot > 0 ? 0.55 + 0.25 * Math.sin(time * 12) : 0);
+      arrow.scale.setScalar(own ? 1 : 1e-4);
       arrow.position.y = top + (grown - 1) * 1.1 + (motion ? Math.sin(time * 4) * 0.05 : 0);
       arrow.rotation.y = time * 2;
     },

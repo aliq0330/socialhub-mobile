@@ -4,6 +4,7 @@ import * as THREE from 'three';
 
 import { createCrowd } from '../stage/crowd.ts';
 import { plainMaterial } from '../stage/plain.ts';
+import { rigidFigure } from '../stage/rigid.ts';
 import { joinStill, swarm } from '../stage/still.ts';
 
 const box = () => new THREE.BoxGeometry(1, 1, 1);
@@ -79,17 +80,43 @@ describe('swarms and crowds send only what changed', () => {
     s.begin(); for (let i = 0; i < 80; i += 1) s.add(0, 0, 0, 1, 1, 1, 1); s.end();
     assert.equal(mesh.count, 50);
   });
-  it('a crowd keeps its places and only goes up and down; quiet, it is worked out 20 times a second', () => {
-    const [bodies, heads] = [0, 1].map(() => new THREE.InstancedMesh(box(), new THREE.MeshBasicMaterial(), 1)) as [THREE.InstancedMesh, THREE.InstancedMesh];
-    const crowd = createCrowd(bodies, heads, [{ x: 3, y: 1, z: 4, s: 2, phase: 0 }], 0.5, 0.4);
-    const place = (m: THREE.InstancedMesh) => [...m.instanceMatrix.array.slice(12, 15)].map((v) => Math.round(v * 100) / 100);
-    assert.deepEqual([place(bodies), place(heads)], [[3, 2, 4], [3, 2.8, 4]]);
-    crowd.step(0.016, Math.PI / 2, 1, 1, true);
-    assert.deepEqual([place(bodies), place(heads)], [[3, 3, 4], [3, 3.8, 4]]);
-    crowd.step(0.016, 0, 1, 1, false);
-    const version = bodies.instanceMatrix.version;
-    crowd.step(0.016, 1, 1, 1, false);
-    assert.equal(bodies.instanceMatrix.version, version);
+  it('a crowd is one drawing; after the start only the time and the cheering are sent', () => {
+    const [people, mask] = [new THREE.Texture(), new THREE.Texture()];
+    const crowd = createCrowd({ people, mask }, [{ x: 3, y: 1, z: 4, s: 2, phase: 0 }, { x: 4, y: 1, z: 4, s: 1, phase: 1 }], [new THREE.Color(1, 0, 0), new THREE.Color(0, 1, 0)], { dim: 0.5, size: 0.5 });
+    const g = crowd.mesh.geometry as THREE.InstancedBufferGeometry;
+    assert.equal(g.instanceCount, 2);
+    assert.deepEqual([...g.attributes.place!.array], [3, 1, 4, 1, 4, 1, 4, 0.5]);
+    assert.notEqual(g.attributes.who!.getX(0), g.attributes.who!.getX(1));
+    const before = Object.values(g.attributes).map((a) => (a as THREE.BufferAttribute).version);
+    crowd.step(2, 1);
+    assert.deepEqual(Object.values(g.attributes).map((a) => (a as THREE.BufferAttribute).version), before);
+    assert.deepEqual([crowd.mesh.material.uniforms.time!.value, crowd.mesh.material.uniforms.wild!.value], [2, 1]);
+  });
+});
+
+describe('a figure of stiff pieces in one drawing', () => {
+  it('every corner knows its piece, pieces in a mirror are turned round, and the pieces go on moving by themselves', () => {
+    const root = new THREE.Group();
+    const mirror = new THREE.Group();
+    mirror.scale.z = -1;
+    root.add(mirror);
+    const whole = rigidFigure();
+    const a = whole.add(box(), { rough: 0.2 }, root);
+    const b = whole.add(box(), { rough: 0.6, glow: 3, color: new THREE.Color(1, 0, 0) }, mirror);
+    const mesh = whole.build(root);
+    const g = mesh.geometry;
+    const n = box().attributes.position!.count;
+    assert.deepEqual([a.from, b.from, g.attributes.position!.count], [0, n, n * 2]);
+    assert.deepEqual([g.attributes.aPart!.getX(0), g.attributes.aPart!.getX(n), g.attributes.color!.getY(0), g.attributes.color!.getY(n)], [0, 1, 1, 0]);
+    const order = [...g.index!.array];
+    const first = [...box().index!.array].slice(0, 3);
+    assert.deepEqual(order.slice(0, 3), first);
+    assert.deepEqual(order.slice(order.length / 2, order.length / 2 + 3), [first[0]! + n, first[2]! + n, first[1]! + n]);
+    const shader = { uniforms: {} as Record<string, { value: THREE.Matrix4[] }>, vertexShader: '', fragmentShader: '' };
+    (mesh.material as THREE.Material).onBeforeCompile(shader as never, null as never);
+    a.position.x = 5;
+    root.updateMatrixWorld(true);
+    assert.equal(shader.uniforms.uPart!.value[0]!.elements[12], 5);
   });
 });
 

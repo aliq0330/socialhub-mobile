@@ -33,6 +33,8 @@ export interface Picture {
   aside?: number;
   box?: [number, number];
   /** The garment worn, seen close: the picture reaches from `top` to `bottom` (metres), and further where the garment does (never below `floor`). */
+  /** With `layer: 'garment'`: only the garment of this id is seen. */
+  only?: string;
   close?: { garment: string; top: number; bottom: number; floor: number };
   shadow?: boolean;
   /** Looks at this bone (a hand) wherever the clip has it; `span` then only says how much is seen. For checks. */
@@ -64,7 +66,7 @@ async function draw(p: Picture): Promise<string> {
   // a crown or a hat has the hair in a mesh of its own
   let rigHasUnder = false;
   rig.root.traverse((n) => (rigHasUnder ||= n.name.startsWith('Under:')));
-  const worn = p.layer === 'frame' ? 'GlassesFrame' : p.layer === 'lens' ? 'GlassesLens' : shape && rigHasUnder ? 'Under:' : 'Garment:';
+  const worn = p.layer === 'frame' ? 'GlassesFrame' : p.layer === 'lens' ? 'GlassesLens' : shape && rigHasUnder ? 'Under:' : `Garment:${p.only ?? ''}`;
   if (p.layer === 'garment' || p.layer === 'frame' || p.layer === 'lens' || shape) {
     rig.root.traverse((n) => {
       const m = n as THREE.Mesh;

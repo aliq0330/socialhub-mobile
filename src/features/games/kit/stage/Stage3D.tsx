@@ -19,7 +19,7 @@ import type { OrbitCamera } from './orbit';
 import { fitScale, LEAST_FIT } from './pace';
 import { plainScene, uncoated } from './plain';
 import { planName, planOf, shareOf } from './plan';
-import { createRelief, easedShare, type ReliefWatch } from './relief';
+import { createRelief, easedShare, startsCalm, type ReliefWatch } from './relief';
 import type { ScreenQueue } from './screenQueue';
 import { SETTLE_MS } from './settle';
 import { showingAll } from './warm';
@@ -126,6 +126,12 @@ const Stage = memo(function Stage({ build, options, onReady, onFail, ref, label,
   const settling = useRef(0);
   /** Pictures still to be drawn behind the loading screen. */
   const unseen = useRef(UNSEEN);
+  /** How long each of them took to work out, without waiting for the chip. */
+  const took = useRef<number[]>([]);
+
+  const reliefOf = useCallback((queue: ScreenQueue, work: number) => createRelief({
+    fps: () => (calm.current || lowPowerNow() /* the phone may hold back by itself */ ? 30 : live.current.options.fps === '30' ? 30 : 60), workSteps: CALM, measures: queue.measures, work,
+  }), []);
 
   const loop = useCallback((now: number) => {
     frame.current = null;
@@ -142,6 +148,7 @@ const Stage = memo(function Stage({ build, options, onReady, onFail, ref, label,
     last.current = now;
     let more = false;
     let waited = 0;
+    const from = performance.now();
     try {
       const { gl, renderer, stage, finish } = h;
       const s = live.current.size;
@@ -170,8 +177,15 @@ const Stage = memo(function Stage({ build, options, onReady, onFail, ref, label,
       return;
     }
     if (unseen.current > 0) {
+      took.current.push(performance.now() - from - waited);
       unseen.current = more ? unseen.current - 1 : 0;
       if (unseen.current === 0) {
+        if (live.current.lively && live.current.options.quality === 'auto' && live.current.options.fps !== '30' && startsCalm(took.current)) {
+          h.stage.lighten?.();
+          calm.current = true;
+          h.relief = reliefOf(h.queue, CALM);
+        }
+        took.current = [];
         // What the building left behind is swept up now, and not as a stop while somebody plays (Hermes has `gc` for everybody).
         (globalThis as { gc?: () => void }).gc?.();
         last.current = 0; h.watch.ready(); setReady(true);
@@ -319,12 +333,13 @@ const Stage = memo(function Stage({ build, options, onReady, onFail, ref, label,
         setEased(1);
         calm.current = false;
         const queue = screenQueueOf(gl);
-        const relief = createRelief({ fps: () => (calm.current || lowPowerNow() /* the phone may hold back by itself */ ? 30 : live.current.options.fps === '30' ? 30 : 60), workSteps: CALM, measures: queue.measures });
+        const relief = reliefOf(queue, 0);
         // The view takes its new size while the loading screen still covers it.
         if (share !== 1) await new Promise((r) => setTimeout(r, 80));
         if (gone()) { stage.dispose(); renderer.dispose(); return; }
         held.current = { gl, renderer, stage, finish, queue, relief, phone: is, watch };
         unseen.current = UNSEEN;
+        took.current = [];
         live.current.onReady?.(stage);
         wake();
       } catch (e) {

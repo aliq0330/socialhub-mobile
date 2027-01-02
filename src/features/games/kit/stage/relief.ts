@@ -17,6 +17,13 @@ export const pictureShare = (step: number): number => PICTURE_STEPS[Math.min(PIC
 /** The same on a phone whose picture was already made softer before the game (`fit`): never less than half the chosen sharpness in all. */
 export const easedShare = (step: number, fit: number): number => Math.max(pictureShare(step), Math.min(1, 0.5 / Math.max(0.1, fit)));
 
+/**
+ * Working out and sending one picture takes so many ms (the quickest of the few behind the loading screen): this phone will not come near 60 a second.
+ * Thirty even pictures from the first moment look calmer than forty uneven ones and a minute of small steps on the way down.
+ */
+export const HEAVY_MS = 21;
+export const startsCalm = (times: readonly number[]): boolean => times.length > 1 && Math.min(...times) > HEAVY_MS;
+
 /** Frames are judged this many ms at a time. */
 export const WINDOW_MS = 1500;
 /** So much slower than wanted (average of a window) counts as slow, so close to it as smooth. */
@@ -38,9 +45,9 @@ export interface ReliefWatch {
   frame(ms: number, waited: number): Readonly<Relief> | null;
 }
 
-export function createRelief(o: { fps: () => number; workSteps: number; measures: boolean; pictureSteps?: number }): ReliefWatch {
+export function createRelief(o: { fps: () => number; workSteps: number; measures: boolean; pictureSteps?: number; /** Steps of work taken before the first picture is seen. */ work?: number }): ReliefWatch {
   const most: Relief = { picture: o.pictureSteps ?? PICTURE_STEPS.length - 1, work: o.workSteps };
-  let now: Relief = { picture: 0, work: 0 };
+  let now: Relief = { picture: 0, work: Math.min(o.work ?? 0, o.workSteps) };
   let time = 0;
   let frames = 0;
   let waits = 0;

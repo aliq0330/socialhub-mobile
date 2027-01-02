@@ -319,7 +319,7 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
       ) : null}
       <View style={[styles.top, wide ? { paddingHorizontal: Math.max(insets.left, insets.right) } : null]} pointerEvents="box-none">
         <View><MatchTop float title={over ? (wide ? t('arcade.arena.finished') : title) : g ? t('arcade.dodgeball.roundShort', { n: g.round }) : title} line={wide || !over ? null : t('arcade.arena.finished')} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over || !g || g.ph !== 'play' ? undefined : <Live store={store} keys={['left']}>{(h) => (h.left > 0 ? <ArenaClock hud={{ left: h.left }} /> : <Text variant="captionStrong" style={{ color: colors.warning }}>{t('arcade.dodgeball.extraShort')}</Text>)}</Live>} /></View>
-        {g ? <View style={wide ? { position: 'absolute', left: side + 146, right: side + 132, top: insets.top + 12 } : null} pointerEvents="none"><Sides g={g} small={wide && win.width - side * 2 < 700} name={teamName} own={seat === -1 ? -1 : myTeam} /></View> : null}
+        {g ? <View style={wide ? { position: 'absolute', left: side + 146, right: side + 212, top: insets.top + 12 } : null} pointerEvents="none"><Sides g={g} small={wide && win.width - side * 2 < 780} name={teamName} own={seat === -1 ? -1 : myTeam} /></View> : null}
         {wide && over ? <View style={styles.strip} pointerEvents="none"><Text variant={over ? 'heading' : 'caption'} style={styles.hint} numberOfLines={1}>{title}</Text></View> : null}
         <View pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over && seat === -1} /></View>
       </View>

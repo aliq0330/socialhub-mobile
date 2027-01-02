@@ -5,6 +5,7 @@ import { loadPicture, packed } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { drawn, skyPicture } from '../../../kit/stage/pictures';
 import { createCrowd, type Seat } from '../../../kit/stage/crowd';
+import { loadCrowd } from '../../../kit/stage/crowdPictures';
 import type { StageScene } from '../../../kit/stage/Stage3D';
 import { joinStill, swarm } from '../../../kit/stage/still';
 import { createShadows, disposeScene, lightStudio, spotTexture } from '../../../kit/stage/studio';
@@ -94,8 +95,8 @@ export async function buildHoops(renderer: THREE.WebGLRenderer, quality: { refle
   let shake = 0;
 
   /* ------------------------------------------------ around it */
-  let fans: THREE.InstancedMesh | null = null;
-  let heads: THREE.InstancedMesh | null = null;
+  const sheet = court.place === 'hall' ? await loadCrowd() : null;
+  let crowd: ReturnType<typeof createCrowd> | null = null;
   const seats: Seat[] = [];
   let seed = 11;
   const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -110,10 +111,8 @@ export async function buildHoops(renderer: THREE.WebGLRenderer, quality: { refle
       for (let i = 0; i < 26; i += 1) if (rand() < 0.86) seats.push({ x: -12.5 + i + rand() * 0.3, y: 0.6 + r * 0.6, z: -5 - r * 1.2, s: 0.85 + rand() * 0.3, phase: rand() * 6.3 });
       for (const k of [-1, 1]) for (let i = 0; i < 13; i += 1) if (rand() < 0.8) seats.push({ x: k * (10.5 + r * 1.2), y: 0.6 + r * 0.6, z: -4 + i + rand() * 0.3, s: 0.85 + rand() * 0.3, phase: rand() * 6.3 });
     }
-    fans = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.26, 0.4, 3, 8), new THREE.MeshStandardMaterial({ roughness: 0.85, envMapIntensity: 0.3 }), seats.length);
-    heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 9, 7), new THREE.MeshStandardMaterial({ roughness: 0.8, envMapIntensity: 0.3 }), seats.length);
-    seats.forEach((_, i) => { fans!.setColorAt(i, c.set(FANS[Math.floor(rand() * FANS.length)]!).multiplyScalar(0.42)); heads!.setColorAt(i, c.set(['#F0C8A0', '#C98D62', '#8D5A3B', '#E8B58A'][Math.floor(rand() * 4)]!).multiplyScalar(0.5)); });
-    scene.add(fans, heads);
+    crowd = createCrowd(sheet!, seats, seats.map(() => new THREE.Color(FANS[Math.floor(rand() * FANS.length)]!)), { dim: 0.45, size: 0.95 });
+    scene.add(crowd.mesh);
     // The board along the end line and the lamps under the roof.
     add(new THREE.BoxGeometry(14, 0.7, 0.12), new THREE.MeshBasicMaterial({ color: '#E8431F' }), 0, 0.42, -3.7);
     for (let i = 0; i < 9; i += 1) add(new THREE.BoxGeometry(0.9, 0.34, 0.02), new THREE.MeshBasicMaterial({ color: i % 2 ? '#FFD23F' : '#FFFFFF' }), -6 + i * 1.5, 0.42, -3.63);
@@ -187,7 +186,6 @@ export async function buildHoops(renderer: THREE.WebGLRenderer, quality: { refle
   const confetti = createConfetti(['#FF5B22', '#FFD23F', '#FFFFFF', '#33C6FF', '#FF3DD0']);
   scene.add(confetti.mesh);
 
-  const crowdOf = fans && heads ? createCrowd(fans, heads, seats, 0.42, 0.62) : null;
   const sparkle = swarm(sparks, camera);
   joinStill(hoop, [rim, net]);
   joinStill(cart, waiting);
@@ -338,11 +336,11 @@ export async function buildHoops(renderer: THREE.WebGLRenderer, quality: { refle
       void net;
 
       // Fans.
-      if (crowdOf && (excited > 0 || fresh || style.motion)) {
+      if (crowd && (excited > 0 || fresh || style.motion)) {
         if (style.motion) more = true;
         excited = Math.max(0, excited - dt);
         const wild = Math.min(1, excited);
-        crowdOf.step(dt, time, wild > 0 ? 8 : 1.6, style.motion ? 0.03 + wild * 0.32 : 0, wild > 0);
+        crowd.step(time, style.motion ? wild : 0);
       }
       sparkle.begin();
       for (let i = 0; i < MANY; i += 1) {
@@ -380,6 +378,6 @@ export async function buildHoops(renderer: THREE.WebGLRenderer, quality: { refle
       fresh = false;
       return more;
     },
-    dispose() { freeLight(); shadows.dispose(); heaven.dispose(); lamp.dispose(); cords.dispose(); shape.dispose(); disposeScene(scene); },
+    dispose() { freeLight(); shadows.dispose(); heaven.dispose(); lamp.dispose(); sheet?.dispose(); cords.dispose(); shape.dispose(); disposeScene(scene); },
   };
 }
