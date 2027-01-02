@@ -67,6 +67,8 @@ export interface TableLayout {
 export interface LayoutOptions { mode?: Mode; assisted?: boolean; watching?: boolean; /** 101: it is my turn. */ turn?: boolean }
 
 /** Cloth between the rack and the edge of the screen on a phone without a home indicator. */
+/** The smallest button a finger finds without looking. */
+const FINGER = 44;
 const AIR = 7;
 const R = (x: number, y: number, w: number, h: number): Rect => ({ x, y, w, h });
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
@@ -96,8 +98,11 @@ export function tableLayout(width: number, height: number, insets: Insets, optio
   const sideR = watching ? 0 : sortW + 6;
   const metrics = rackMetrics(usable - sideL - sideR, tall * 0.375);
   const rack = R(half(left + sideL + (usable - sideL - sideR - metrics.rackW) / 2), half(bottom - metrics.rackH), metrics.rackW, metrics.rackH);
-  const btnH = half((metrics.rackH - 10) / 2);
-  const col = (x: number, w: number): [Rect, Rect] => [R(half(x), rack.y + 3, half(w), btnH), R(half(x), rack.y + 7 + btnH, half(w), btnH)];
+  // held upright the rack is low, and two buttons beside it would be too small for a finger: they reach above it
+  const upright = height > width;
+  const btnH = Math.max(half((metrics.rackH - 10) / 2), upright ? FINGER : 0);
+  const low = rack.y + metrics.rackH - 3 - btnH;
+  const col = (x: number, w: number): [Rect, Rect] => [R(half(x), low - 4 - btnH, half(w), btnH), R(half(x), low, half(w), btnH)];
   const sort = !watching && assisted ? col(left, sortW) : null;
   const actions = watching ? [] : col(right - sortW, sortW);
   const zone = rack.y - top;
@@ -107,7 +112,7 @@ export function tableLayout(width: number, height: number, insets: Insets, optio
   const s = clamp(Math.min(zone / f, usable / 860), 0.72, 1.55);
   const y = (v: number): number => at(v, f);
   const cx = (left + right) / 2;
-  const btn = clamp(40 * s, 34, 48);
+  const btn = upright ? FINGER : clamp(40 * s, 34, 48);
   const tw = 41 * s;
   const th = 57 * s;
   const sideX = 118 * Math.max(s, usable / 905);
@@ -144,7 +149,8 @@ export function tableLayout(width: number, height: number, insets: Insets, optio
     scores: R(half(right - 5 - btn * 2 - 6), half(barY), btn, btn),
     chat: R(half(right - 5 - btn), half(barY), btn, btn),
     sum: box(cx, y(217), Math.min(150, 124 * Math.max(1, s)), clamp(24 * s, 22, 30)),
-    hint: box(cx, y(247), Math.min(300, usable * 0.34), clamp(24 * s, 22, 30)),
+    // held upright there is nothing beside it: the words need the room
+    hint: box(cx, y(247), Math.min(300, upright ? Math.min(usable * 0.72, usable - 2 * (sortW + 7)) : usable * 0.34), clamp(24 * s, 22, 30)),
     sort, actions, grid: null, names: null, chips: null, turn: false,
   };
 }

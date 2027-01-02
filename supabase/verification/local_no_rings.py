@@ -1,11 +1,11 @@
-# The rings leave the stores: migration 20270331000000_no_rings.sql (+ rollback) against a LOCAL throwaway Postgres 16 with every earlier migration. Not for production.
+# The rings leave the stores: migration 20270402000000_no_rings.sql (+ rollback) against a LOCAL throwaway Postgres 16 with every earlier migration. Not for production.
 # Setup: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 rings && python3 local_no_rings.py rings
 import json, pathlib, subprocess, sys, uuid
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = sys.argv[1] if len(sys.argv) > 1 else "rings"
 PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
-NEW, DOWN = "20270331000000_no_rings.sql", "20270331000000_no_rings.down.sql"
+NEW, DOWN = "20270402000000_no_rings.sql", "20270402000000_no_rings.down.sql"
 passed = failed = 0
 
 

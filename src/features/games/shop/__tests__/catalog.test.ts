@@ -55,7 +55,7 @@ import { VICTORY_SHAPES } from '../victoryShapes.ts';
 
 /** The store of every game (docs/GAME-STORE.md): the goods, their looks, their names and the database rows must say the same. */
 
-const SQL = ['20270104000000_game_stores', '20270106000000_games_wave7', '20270109000000_games_wave8', '20270111000000_games_wave9', '20270120000000_games_wave10', '20270121000000_games_wave11', '20270128000000_games_wave12', '20270129000000_games_wave13', '20270130000000_games_wave14', '20270131000000_games_wave15', '20270211000000_games_wave16', '20270302000000_games_wave17', '20270328000000_okey_themes', '20270331000000_no_rings'].map((f) => readFileSync(new URL(`../../../../../supabase/migrations/${f}.sql`, import.meta.url), 'utf8')).join('\n');
+const SQL = ['20270104000000_game_stores', '20270106000000_games_wave7', '20270109000000_games_wave8', '20270111000000_games_wave9', '20270120000000_games_wave10', '20270121000000_games_wave11', '20270128000000_games_wave12', '20270129000000_games_wave13', '20270130000000_games_wave14', '20270131000000_games_wave15', '20270211000000_games_wave16', '20270302000000_games_wave17', '20270328000000_okey_themes', '20270402000000_no_rings'].map((f) => readFileSync(new URL(`../../../../../supabase/migrations/${f}.sql`, import.meta.url), 'utf8')).join('\n');
 const SKINS: Record<string, Record<string, unknown>> = {
   backgammon, balloons, batak, battleship, bowling, categories, colorstorm, checkers, fourup, mangala, domino, estate, forbidden, chess, copsrobbers, giantball, golf, headball, hideseek, hockey, hoops, korebe, ludo, memory, pisti, pool, racing, sketch, starship, dragon, dodgeball, subway, trivia, vampire, word_chain: wordChain,
   okey: { CLOTHS, RACKS, TILE_LOOKS },

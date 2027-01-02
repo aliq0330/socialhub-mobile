@@ -19,6 +19,7 @@ import { gameRegistry } from '../games/registry';
 import { useGameAction, useGameCatalog, useLeaderboard, useOpenRooms } from '../hooks/gameQueries';
 import { CHAT_ONLY } from '../chat/engine/kinds';
 import { GAME_MANIFESTS, quickField } from '../engine/catalog';
+import { isScoreBoard } from '../engine/shelves';
 import { gameTexts, personName, settingLabel, settingValueLabel } from '../labels';
 import { gamesService } from '../services';
 import { ShopEntry } from '../shop/ShopEntry';
@@ -157,7 +158,7 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
           <SectionHeader flush title={t('games.detail.topPlayers')} />
           <ListGroup>
             {(top.data ?? []).slice(0, 3).map((r) => (
-              <ListRow key={r.userId} leading={<Avatar name={personName(r.user)} uri={r.user?.avatarUrl ?? null} userId={r.userId} size={40} />} title={personName(r.user)} subtitle={gameId === 'okey' ? t('games.detail.winsCount', { count: r.wins }) : t('games.results.points', { count: r.totalScore })} />
+              <ListRow key={r.userId} leading={<Avatar name={personName(r.user)} uri={r.user?.avatarUrl ?? null} userId={r.userId} size={40} />} title={personName(r.user)} subtitle={!isScoreBoard(gameId) ? t('games.detail.winsCount', { count: r.wins }) : t('games.results.points', { count: r.totalScore })} />
             ))}
           </ListGroup>
         </>

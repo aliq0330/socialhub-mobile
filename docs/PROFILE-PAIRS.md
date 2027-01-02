@@ -29,3 +29,11 @@ Two people can stand side by side on **both** their profiles. One asks, the othe
 ## Not there yet
 Holding hands, an arm around the shoulder: the owner's motion repository has no such movements. Since the same day the weddings have movements for two from another source
 (kiss, handshake, salsa, walking arm in arm: `docs/ANIMATIONS.md`); the profile does not use them yet. Two avatars were never measured on a phone.
+
+## Somebody else's page that is for friends only
+
+A new account shows its page to friends only. Whoever is not one (from the search, a request, a copied profile link) used to get a lock and no way on.
+Now the page shows what the search shows of this person anyway: name, picture, friends in common, the buttons (message, add friend, accept) and the block button
+behind "more", with the line "only friends can see this profile". `ProfileService.card` asks `search_users` for exactly this name, so the same rules hold:
+a private profile, a blocked pair and somebody who must not be found still look like a page that does not exist. When the request is accepted the page opens by itself on the phone that accepted, on the other one the next time it is opened.
+Tried by `tools/live/social.mjs` (part `friends`).

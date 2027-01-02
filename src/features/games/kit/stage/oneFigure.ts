@@ -333,10 +333,8 @@ export function oneFigure(root: THREE.Object3D, studio: { strength: { value: num
         if (p.corner === 'beard') return [sheet(LOCK, {}, within('beard'))];
         p.flat ??= flatten(p.mesh.geometry, p.corner);
         const m = flatMaterial(p); gone.push(m);
-        // the whole picture under it: a thin triangle may reach over a gap between two pieces of the cloth, where no triangle of the part lies
-        const under = (m as THREE.MeshStandardMaterial).map ? [underlay(p.corner)] : [];
-        gone.push(...under);
-        return [...under, p.flat].map((g) => { const x = new THREE.Mesh(g, m); x.frustumCulled = false; x.matrixAutoUpdate = false; return x; });
+        // a thin triangle may reach over a gap between two pieces of the cloth: FILL gives it the colour beside it (the garment's own picture is often white there)
+        const x = new THREE.Mesh(p.flat, m); x.frustumCulled = false; x.matrixAutoUpdate = false; return [x];
       }), 0);
       draw(picture, [sheet(FILL, { map: { value: raw.texture }, cutHat: { value: cutHat ? 1 : 0 } })], 0);
       if (folds) {
@@ -379,19 +377,6 @@ function headSpan(p: Attribute): [number, number] {
   let [low, high] = [Infinity, -Infinity];
   for (let i = 0; i < p.count; i += 1) { const y = p.getY(i); low = Math.min(low, y); high = Math.max(high, y); }
   return [low, high];
-}
-
-/** A sheet with the whole picture of a part, behind everything. */
-function underlay(corner: Corner): THREE.BufferGeometry {
-  const g = new THREE.BufferGeometry();
-  const at = [[0, 0], [1, 0], [0, 1], [1, 1]] as const;
-  g.setAttribute('position', new THREE.Float32BufferAttribute(at.flatMap(() => [0, 0, 0]), 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(at.flatMap(() => [0, 0, 1]), 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(at.flatMap(() => [1, 1, 1]), 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(at.flat(), 2));
-  g.setAttribute('aFlat', new THREE.Float32BufferAttribute(at.flatMap(([u, v]) => [...inCorner(corner, u, v), 0.95]), 3));
-  g.setIndex([0, 1, 2, 2, 1, 3]);
-  return g;
 }
 
 /** The whole part (every triangle) with its place in the atlas: what is drawn to paint it. */

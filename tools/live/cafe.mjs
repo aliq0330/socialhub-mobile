@@ -181,6 +181,8 @@ try {
     check('okey against the computer opens and is dealt', await until(async () => /\/games\/solo\/okey/.test(a.url()), 10_000) && await seen(a.getByRole('button', { name: 'Menü', exact: true }).last(), 40_000));
     await sleep(3000);
     await shot(a, 'cafe-practice');
+    // held upright, the table first asks to be turned
+    await a.getByRole('button', { name: 'Böyle devam et' }).last().tap({ timeout: 4000 }).catch(() => undefined);
     await a.getByRole('button', { name: 'Menü', exact: true }).last().tap();
     await a.getByText('Masadan ayrıl', { exact: true }).last().tap();
     await inCafe(a, 'left the game against the computer');

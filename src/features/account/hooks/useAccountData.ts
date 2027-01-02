@@ -39,6 +39,16 @@ export function useProfileByUsername(username: string) {
   });
 }
 
+/** Name and picture of somebody whose page is closed to me; asked only once that is known. */
+export function useProfileCard(username: string, closed: boolean) {
+  const normalized = normalizeUsername(username);
+  return useQuery({
+    queryKey: accountKeys.card(normalized),
+    queryFn: () => unwrap(accountServices.profiles.card(normalized)),
+    enabled: closed && normalized.length > 0,
+  });
+}
+
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
   const userId = useCurrentUserId();

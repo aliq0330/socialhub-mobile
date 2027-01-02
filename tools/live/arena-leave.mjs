@@ -21,12 +21,12 @@ const ok = (r) => { if (r.error) throw new Error(r.error); return r.value; };
 /** A player without a picture: joins, stands still, and goes when told to. */
 function line(user, room, game) {
   const ws = new WebSocket(`ws://127.0.0.1:${PORT}/arena?room=${room}`, ['sh1', token(user)]);
-  const p = { seat: -1, over: null, last: null };
+  const p = { seat: -1, over: null, last: null, go: false };
   let q = 1;
   let play = null;
   ws.onerror = () => {};
   ws.onopen = () => { ws.send(JSON.stringify({ t: 'join', room, token: token(user), look: '' })); play = setInterval(() => { if (ws.readyState === 1) { ws.send(JSON.stringify({ t: 'i', q, l: [REST[game] ?? [0, 0, 0]] })); q += 1; if (q % 60 === 0) ws.send('{"t":"ping","at":1}'); } }, 33); };
-  ws.onmessage = (e) => { const m = JSON.parse(String(e.data)); if (m.t === 'hello') p.seat = m.seat; if (m.t === 'over') p.over = m.result; };
+  ws.onmessage = (e) => { const m = JSON.parse(String(e.data)); if (m.t === 'hello') p.seat = m.seat; if (m.t === 'go') p.go = true; if (m.t === 'over') p.over = m.result; };
   ws.onclose = () => clearInterval(play);
   p.leave = async () => { ws.send('{"t":"bye"}'); ok(await db.client(user, 'game_leave_room', { room })); await sleep(100); ws.close(); };
   p.close = () => ws.close();
@@ -42,9 +42,13 @@ try {
     ok(await db.client(people[0], 'game_start', { room }));
     const errors = [];
     const page = await app.phone(people[0], `/games/room/${room}`, { before: async (p) => { p.on('pageerror', (e) => errors.push(String(e).slice(0, 300))); p.on('console', (m) => { if (m.type() === 'error' && /TypeError|undefined|null/.test(m.text())) errors.push(m.text().slice(0, 300)); }); await p.addInitScript((g) => localStorage.setItem(`games.${g}.options.v1`, JSON.stringify({ quality: 'verylow', hints: false })), game); } });
+    // the owner's start asks everybody how to begin first: the match is there when the vote is over
+    await until(async () => (await db.admin(`select count(*) from public.game_sessions where room_id = '${room}' and status = 'in_progress';`)) === '1', 40_000);
     const others = people.slice(1).map((u) => line(u, room, game));
     await until(() => page.locator('canvas').first().isVisible(), 40_000);
-    await sleep(9000);
+    // the phone joins when its scene is drawn, and the match begins when everybody is there: a slow machine needs its time
+    check(`${game}: the match begins`, await until(async () => others.every((o) => o.go), 60_000));
+    await sleep(4000);
     await others[0].leave();
     check(`${game}: the line says who has left`, await until(() => page.getByText('Ece oyundan çıktı').first().isVisible(), 9000));
     await shot(page, `${game}-1-left`);

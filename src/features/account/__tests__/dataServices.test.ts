@@ -46,6 +46,20 @@ describe('profile creation and reading', () => {
   });
 });
 
+describe('a page that is for friends only', () => {
+  const found = (username: string) => [{ user_id: 'u', username, display_name: 'Sam', avatar_url: null, relation: 'none', mutual: 2 }];
+  it('still has a name, a picture and the friends we share', async () => {
+    const { db, service } = profileSetup();
+    db.rpcResults.search_users = found('sam');
+    assert.deepEqual(await service.card(' @SAM '), { ok: true, value: { id: 'u', username: 'sam', displayName: 'Sam', avatarUrl: null, mutual: 2 } });
+  });
+  it('is never taken from somebody whose name only begins like it', async () => {
+    const { db, service } = profileSetup();
+    db.rpcResults.search_users = found('samantha');
+    assert.deepEqual(await service.card('sam'), { ok: true, value: null });
+  });
+});
+
 describe('profile update', () => {
   it('updates the own profile and trims input', async () => {
     const { service, db } = profileSetup();

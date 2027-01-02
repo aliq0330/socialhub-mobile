@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import { mapDbError } from '../../errors.ts';
-import type { Profile, ProfileStats, ProfileUpdate } from '../../types/index.ts';
+import type { Profile, ProfileCard, ProfileStats, ProfileUpdate } from '../../types/index.ts';
 import { normalizeUsername, validateBio, validateDisplayName, validateUsername } from '../../validation.ts';
 import type { ProfileService } from '../profileService.ts';
 import { translate } from '../../../../core/i18n/translate.ts';
@@ -83,6 +83,23 @@ export class SupabaseProfileService implements ProfileService {
         return fail(mapped.code, mapped.message);
       }
       return ok(data ? toProfile(data as ProfileRow) : null);
+    } catch (error) {
+      const mapped = mapDbError(error);
+      return fail(mapped.code, mapped.message);
+    }
+  }
+
+  async card(username: string): Promise<ServiceResult<ProfileCard | null>> {
+    const wanted = normalizeUsername(username);
+    try {
+      // the search puts an exact name first and leaves out who must not be found
+      const { data, error } = await this.client.rpc('search_users', { term: wanted, max_results: 1 });
+      if (error) {
+        const mapped = mapDbError(error);
+        return fail(mapped.code, mapped.message);
+      }
+      const row = (Array.isArray(data) ? data : []).find((r: { username?: string }) => r.username === wanted) as { user_id: string; username: string; display_name: string | null; avatar_url: string | null; mutual?: number } | undefined;
+      return ok(row ? { id: row.user_id, username: row.username, displayName: row.display_name, avatarUrl: row.avatar_url, mutual: row.mutual ?? 0 } : null);
     } catch (error) {
       const mapped = mapDbError(error);
       return fail(mapped.code, mapped.message);

@@ -55,6 +55,7 @@ export default {
     goBack: 'Go back',
     profileDoesExistItsOwner: 'This profile does not exist, or its owner keeps it private.',
     profileUnavailable: 'Profile unavailable',
+    friendsOnly: 'Only friends can see this profile.',
     options: 'Options',
   },
   supabaseStorageService: {

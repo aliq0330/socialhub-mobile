@@ -23,7 +23,7 @@ export interface FigureOptions { cell: number; fine: number; size: number; relie
 
 /** Measures for a figure by how close it comes: `own` = the player's own back, the largest thing on the picture. */
 export function figureOf(detail: number, own: boolean): FigureOptions {
-  if (detail < 0.7) return own ? { cell: 0.026, fine: 0.011, size: 1024, relief: false, whole: false } : { cell: 0.036, fine: 0.016, size: 512, relief: false, whole: false };
+  if (detail < 0.7) return own ? { cell: 0.032, fine: 0.014, size: 1024, relief: false, whole: false } : { cell: 0.055, fine: 0.027, size: 512, relief: false, whole: false };
   if (detail < 1) return own ? { cell: 0.018, fine: 0.009, size: 1024, relief: true, whole: true } : { cell: 0.026, fine: 0.012, size: 512, relief: true, whole: false };
   return own ? { cell: 0.018, fine: 0.009, size: 1024, relief: true, whole: true } : { cell: 0.028, fine: 0.0125, size: 1024, relief: true, whole: false };
 }

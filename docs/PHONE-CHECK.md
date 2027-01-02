@@ -3,6 +3,9 @@
 Her madde bir iki dakika sürer. Yanına yazman yeter: ✅ oldu, ❌ olmadı (ekran görüntüsüyle), ⏭ denemedim. Sırayla gitmek zorunda değilsin; kalın olanlar önce.
 Bu listedekilerin hiçbiri telefonda denenmedi. Yarış oyununun ayrıntılı listesi: `docs/RACING-DEVICE-TEST.md`.
 
+**İşaretlenebilir liste (2027-01-02):** bütün uygulama için 178 madde, sahibin özel sayfasında: https://claude.ai/artifact/KuYXJNzJLy9tCSwmDiWV3c (Çalışıyor / Bozuk / Atla ve not). Claude sonuçları sayfanın
+veritabanından okur: `results` koleksiyonu, belge adı maddenin kimliği, `s` = `ok`, `bad`, `skip`, `n` = not. Sahip "bozukları düzelt" deyince oradan başla. Aşağıdaki ayrıntılı maddeler geçerliliğini korur.
+
 ## 1. Tek telefon, Expo Go (15 dakika)
 1. [ ] **Uygulama açılıyor, girişin duruyor.**
 2. [ ] **Ana sayfa: sokağım görünüyor, avatarım yürüyor.**

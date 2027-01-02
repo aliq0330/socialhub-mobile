@@ -18,13 +18,15 @@ const same = (a: unknown, b: unknown): boolean => Object.is(a, b) || (typeof a =
 /** These fields, as the same object until one of them changes. */
 export function usePartyKeys<H, K extends keyof H>(store: PartyStore<H>, keys: readonly K[]): Pick<H, K> | null {
   const kept = useRef<Pick<H, K> | null>(null);
+  /** The names of the fields: the list itself is a new one with every drawing. */
+  const names = keys.join();
   const pick = useCallback(({ game }: { game: H | null }) => {
     const last = kept.current;
     if (!game) kept.current = null;
     else if (!last || keys.some((k) => !same(last[k], game[k]))) kept.current = game;
     return kept.current;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the names of the fields, not the list
-  }, [keys.join()]);
+  }, [names]);
   return useStore(store, pick);
 }
 

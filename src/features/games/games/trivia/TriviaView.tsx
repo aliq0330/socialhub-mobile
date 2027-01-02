@@ -181,7 +181,7 @@ export function TriviaView({ session, me, playing, offset, act, pending, onLeave
         </View>
 
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-          <StageNotice error={error} connection={connection} watching={!playing} />
+          <StageNotice error={error} connection={connection} watching={!playing && !session.players.some((x) => x.id === me)} />
           <Marquee question={v.question[lang]} session={session} seconds={v.seconds} offset={offset} open={!reveal} won={reveal && v.myChoice !== null && v.myChoice === v.correct} short={short} bulbs={options.bulbs === true} big={options.bigText} styles={styles} />
           <View style={styles.answers}>
             {v.choices.map((c, i) => {
