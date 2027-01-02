@@ -1,10 +1,11 @@
 /**
- * The social side of the app on two phones: a post with its like, comment, edit and removal; a friend request; a chat; a community; an event; the daily reward; the profile.
- *   node tools/live/social.mjs <database> <dist> <folder for pictures> [post,friends,chat,community,event,reward,profile]      (backend.mjs says how both are made)
+ * The social side of the app on two phones: a post with its like, comment, edit and removal; a friend request; a chat; a community; an event; the daily reward;
+ * the profile; and on one phone the own look and the own home, changed and stored.
+ *   node tools/live/social.mjs <database> <dist> <folder for pictures> [post,friends,chat,community,event,reward,profile,look,home]      (backend.mjs says how both are made)
  */
 import { LOOKS, sleep, startApp, until } from './backend.mjs';
 
-const [database, dist, out, parts = 'post,friends,chat,community,event,reward,profile'] = process.argv.slice(2);
+const [database, dist, out, parts = 'post,friends,chat,community,event,reward,profile,look,home'] = process.argv.slice(2);
 const does = (part) => parts.split(',').includes(part);
 const app = await startApp({ database, dist, out });
 const { db, check, shot } = app;
@@ -175,6 +176,43 @@ try {
     await sleep(2500);
     await shot(e, 'social-profile');
     check('nobody is left behind on the page', await gone(e.getByText('Yükleniyor…').last()));
+  });
+
+  await part('look', async () => {
+    const a = await app.phone(ali, '/avatar/creator');
+    const look = () => one(`select creator_config::text from public.avatars where user_id = '${ali}';`);
+    const before = await look();
+    await a.getByRole('tab', { name: 'Saç' }).last().tap({ timeout: 60_000 });
+    await sleep(6000);
+    await shot(a, 'social-look-before');
+    await button(a, /^Kısa kâküllü/).tap();
+    await sleep(6000);
+    await shot(a, 'social-look');
+    await button(a, 'Kaydet').tap();
+    check('a new hair is stored', await until(async () => (await look()) !== before && /male_hair_black_crop/.test(await look()), 20_000));
+    await sleep(2500);
+    await shot(a, 'social-look-saved');
+    await a.goto(`${BASE}/avatar/creator`);
+    await a.getByRole('tab', { name: 'Saç' }).last().tap({ timeout: 60_000 });
+    await sleep(3000);
+    check('it is on after opening again', (await button(a, /^Kısa kâküllü/).getAttribute('aria-selected')) === 'true');
+  });
+
+  await part('home', async () => {
+    const a = await app.phone(ali, '/homes');
+    const doc = () => one(`select coalesce((select version || ' ' || md5(doc::text) from public.homes where owner_id = '${ali}'), '');`);
+    await button(a, 'Hazır evle başla').tap({ timeout: 40_000 });
+    check('the ready home is stored', await until(async () => (await doc()) !== '', 30_000));
+    await sleep(20_000);
+    await shot(a, 'social-home-inside');
+    await a.goto(`${BASE}/homes/edit`);
+    await button(a, 'Işık').tap({ timeout: 60_000 });
+    await sleep(8000);
+    const before = await doc();
+    await button(a, 'Gece').tap();
+    await sleep(6000);
+    await shot(a, 'social-home-edit');
+    check('a change in the editor is stored by itself', await until(async () => (await doc()) !== before, 30_000));
   });
 } finally {
   await app.stop();

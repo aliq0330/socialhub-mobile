@@ -122,11 +122,12 @@ try {
   // The arena games written with a frame of their own, and the two races.
   for (const [game, device] of !wants('others') ? [] : [['balloons', 'iPhone 14'], ['racing', 'iPhone 14 landscape'], ['subway', 'iPhone 14']]) {
     const room = await match(game, [ali, mert], RACES[game] ?? {});
+    const p = await app.phone(ali, `/games/room/${room}`, { device, before: light(game) });
     if (game === 'balloons') {
+      await until(async () => (await db.admin(`select count(*) from public.game_sessions where room_id = '${room}';`)) === '1', 40_000);
       const one = { say: '0', hear: ['0'], note: 'team' };
       await db.service('http://db/rest/v1/rpc/game_talk_set', { body: JSON.stringify({ p_room: room, p_session: await db.admin(`select id from public.game_sessions where room_id = '${room}';`), p_talk: { [ali]: one, [mert]: one } }) });
     }
-    const p = await app.phone(ali, `/games/room/${room}`, { device, before: light(game) });
     check(`${game}: the chat button is there`, await until(() => button(p, 'Sohbeti aç').isVisible(), 40_000));
     await sleep(4000);
     await say(mert, room, 'Bu kez geçemezsin!');
