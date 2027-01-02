@@ -4,13 +4,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useT } from '@/core/i18n';
 import { Text } from '@/shared/components';
 
+import type { MenuSpot } from '../client/tableLayout.ts';
 import type { OkeyTheme } from '../themes.ts';
 import { SIGN } from './art.ts';
 import { OkeyIcon, type OkeyIconName } from './OkeyIcon.tsx';
 import { useOkeyTheme, useThemed } from './skin.ts';
 
 /** The small menu of the table, under its button: settings and the way out. A tap beside it puts it away. */
-export function MenuCard({ right, top, onClose, onSettings, onLeave }: { right: number; top: number; onClose: () => void; onSettings: () => void; onLeave: () => void }) {
+export function MenuCard({ spot, onClose, onSettings, onLeave }: { spot: MenuSpot; onClose: () => void; onSettings: () => void; onLeave: () => void }) {
   const t = useT();
   const a = useOkeyTheme();
   const styles = useThemed(createStyles);
@@ -23,7 +24,7 @@ export function MenuCard({ right, top, onClose, onSettings, onLeave }: { right: 
   return (
     <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
       <Pressable accessibilityRole="button" accessibilityLabel={t('games.talk.close')} onPress={onClose} style={StyleSheet.absoluteFill} />
-      <View style={[styles.card, { right, top }]}>
+      <View style={[styles.card, spot]}>
         <LinearGradient colors={[...a.panel]} style={StyleSheet.absoluteFill} />
         {row('gear', t('arcade.kit.settings'), a.text, onSettings)}
         <View style={styles.line} />

@@ -137,7 +137,8 @@ export function tableLayout(width: number, height: number, insets: Insets, optio
     scores: R(half(right - 5 - btn * 2 - 6), half(barY), btn, btn),
     chat: R(half(right - 5 - btn), half(barY), btn, btn),
     sum: box(cx, y(217), Math.min(150, 124 * Math.max(1, s)), clamp(24 * s, 22, 30)),
-    hint: box(cx, y(247), Math.min(300, usable * 0.34), clamp(24 * s, 22, 30)),
+    // held upright there is nothing beside it: the words need the room
+    hint: box(cx, y(247), Math.min(300, usable * (height > width ? 0.72 : 0.34)), clamp(24 * s, 22, 30)),
     sort, actions, grid: null, names: null, chips: null, turn: false,
   };
 }
@@ -257,3 +258,10 @@ function layout101(width: number, height: number, insets: Insets, options: Layou
 /** True when a rectangle lies inside the screen (tests use it for every phone size). */
 export function inside(r: Rect, w: number, h: number): boolean { return r.x >= -0.5 && r.y >= -0.5 && r.x + r.w <= w + 0.5 && r.y + r.h <= h + 0.5; }
 export function overlaps(a: Rect, b: Rect): boolean { return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }
+
+/** Where the small menu opens: under its button, from the button's side of the screen inwards (the classic table has the button on the left, 101 on the right). */
+export type MenuSpot = { left: number; top: number } | { right: number; top: number };
+export const menuSpot = (button: Rect, width: number): MenuSpot => {
+  const top = button.y + button.h + 6;
+  return button.x + button.w / 2 < width / 2 ? { left: button.x, top } : { right: width - button.x - button.w, top };
+};

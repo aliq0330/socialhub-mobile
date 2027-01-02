@@ -19,8 +19,8 @@ import { camOf, fieldOf, seenLayout, table3 } from '../client/view3d.ts';
 import type { TableHand, TableState } from '../client/table.ts';
 import { addPlans, allPlans, groupsOfRack, islekTiles, nearestEmpty, openableGroups, planAutoAdd, readyGroups, slotSpot, throwCosts } from '../client/rackModel.ts';
 import { boardOf, dropTarget, type Drop } from '../client/board.ts';
-import { tableLayout } from '../client/tableLayout.ts';
-import type { Rect, Rel, TableLayout } from '../client/tableLayout.ts';
+import { menuSpot, tableLayout } from '../client/tableLayout.ts';
+import type { MenuSpot, Rect, Rel, TableLayout } from '../client/tableLayout.ts';
 import type { TileId } from '../engine/tiles.ts';
 import { leftoverPoints } from '../engine/tiles.ts';
 import type { Seat } from '../engine/types.ts';
@@ -46,7 +46,7 @@ interface Props {
   hand: TableHand;
   state: TableState;
   /** The menu opens under its button. */
-  onMenu: (at: { right: number; top: number }) => void;
+  onMenu: (at: MenuSpot) => void;
   onChat: () => void;
   onAssist: () => void;
   onSeat: (seat: Seat) => void;
@@ -401,7 +401,7 @@ export function TableView({ hand: session, state, onMenu, onChat, onAssist, onSe
         );
       })}
 
-      <Round rect={L.menu} icon="menu" label={t('okey.table.menu')} onPress={() => onMenu({ right: width - L.menu.x - L.menu.w, top: L.menu.y + L.menu.h + 6 })} />
+      <Round rect={L.menu} icon="menu" label={t('okey.table.menu')} onPress={() => onMenu(menuSpot(L.menu, width))} />
       {L.chips ? !steady ? null : ruleTexts.map((x, i) => <RuleChip key={x.key} rect={(L.chips as Rect[])[i] as Rect} text={x.text} on={x.key === 'assist' && assisted} onPress={() => setScoreOpen(true)} />) : (
         <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.scores')} onPress={() => setScoreOpen(true)} hitSlop={8} style={[abs(L.hand), styles.chip, styles.chipWide]}>
           <Text variant="caption" numberOfLines={1} maxFontSizeMultiplier={1} adjustsFontSizeToFit minimumFontScale={0.7} style={styles.chipText}>

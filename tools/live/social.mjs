@@ -195,7 +195,8 @@ try {
     await a.goto(`${BASE}/avatar/creator`);
     await a.getByRole('tab', { name: 'Saç' }).last().tap({ timeout: 60_000 });
     await sleep(3000);
-    check('it is on after opening again', (await button(a, /^Kısa kâküllü/).getAttribute('aria-selected')) === 'true');
+    await shot(a, 'social-look-again');
+    check('it is on after opening again', (await a.getByLabel(/^Kısa kâküllü/).last().evaluate((e) => e.outerHTML)).includes('aria-selected="true"'));
   });
 
   await part('home', async () => {

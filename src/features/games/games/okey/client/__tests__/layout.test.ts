@@ -5,7 +5,7 @@ import { arrangeStraight } from '../../engine/assist.ts';
 import { makeTile as T } from '../../engine/tiles.ts';
 import type { Okey } from '../../engine/tiles.ts';
 import { RACK_SLOTS, moveTile, readyGroups, slotAt, slotSpot, sortRack } from '../rackModel.ts';
-import { inside, overlaps, relOf, tableLayout } from '../tableLayout.ts';
+import { inside, menuSpot, overlaps, relOf, tableLayout } from '../tableLayout.ts';
 import type { Rect, TableLayout } from '../tableLayout.ts';
 
 const okey: Okey = { color: 3, value: 9 };
@@ -184,4 +184,19 @@ test('Taşları İşle plans every fitting tile (not the okey, never the last ti
   assert.deepEqual(plan, [{ t: 'add', tile: T(0, 10), meld: 1 }, { t: 'add', tile: T(0, 9), meld: 1 }], '10 first, then the 9 that only fits after the 10; okey kept; 4 and 5 do not fit');
   hs.hands[0] = [T(0, 10)];
   assert.deepEqual(planAutoAdd(viewFor(g, 0)), [], 'the last tile stays in the hand');
+});
+
+test('the menu opens on the screen on every table, held sideways and upright, and the line of the turn has room', () => {
+  const CARD = 320; // the widest it gets; on a narrow phone it ends at its own words
+  const upright = PHONES.map((p) => ({ ...p, name: `${p.name}, upright`, w: p.h, h: p.w, insets: { left: 0, right: 0, top: 47, bottom: 34 } }));
+  for (const p of [...PHONES, ...upright]) for (const mode of ['classic', 'e101'] as const) {
+    const L = tableLayout(p.w, p.h, p.insets, { mode, assisted: true, watching: false, turn: false });
+    const spot = menuSpot(L.menu, p.w);
+    const x = 'left' in spot ? spot.left : p.w - spot.right - Math.min(CARD, p.w - 60);
+    assert.ok(x >= 0 && x + Math.min(CARD, p.w - 60) <= p.w, `${p.name}, ${mode}: ${JSON.stringify(spot)}`);
+    if (mode === 'classic' && p.h > p.w) {
+      assert.ok(L.hint.w > 240, `${p.name}: ${L.hint.w}`);
+      for (const r of [L.drop, L.sum, L.rack, L.pile]) assert.ok(!overlaps(L.hint, r), `${p.name}: the line lies on ${JSON.stringify(r)}`);
+    }
+  }
 });
