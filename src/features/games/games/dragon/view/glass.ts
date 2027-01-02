@@ -5,10 +5,10 @@ import { COLS, TILE, nestEdge, rowZ, tileX, tileZ } from '../engine/course';
 import { GLASS } from '../engine/sim';
 import type { Glass } from '../skins';
 
+import { createShards } from './shards';
 import { LAKE } from './volcano';
 
 const THICK = 0.2;
-const SHARDS = 9;
 
 export interface Bridge {
   group: THREE.Group;
@@ -107,33 +107,8 @@ export function createBridge(rows: number, look: Glass, heat: THREE.Texture, qua
   iron.frustumCulled = false;
   group.add(iron);
 
-  /* ------------------------------------------------ splinters: thrown by the graphics chip, a handful for each broken tile */
-  const wedge = new THREE.BufferGeometry();
-  { const v: number[] = []; const [a, b, c] = [[-0.5, 0, 0.35], [0.5, 0, 0.2], [0.05, 0, -0.55]] as const; for (const [p, q, r] of [[a, b, c], [a, c, b]] as const) for (const k of [p, q, r]) v.push(k[0], v.length < 9 ? 0.06 : -0.06, k[2]); wedge.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); }
-  const POOL = 6;
-  const flying = new THREE.InstancedBufferGeometry();
-  flying.setAttribute('position', wedge.attributes.position!);
-  flying.instanceCount = POOL * SHARDS;
-  const from = new THREE.InstancedBufferAttribute(new Float32Array(POOL * SHARDS * 4).fill(-99), 4).setUsage(THREE.DynamicDrawUsage);
-  const own = new Float32Array(POOL * SHARDS * 4).map(() => Math.random());
-  flying.setAttribute('from', from);
-  flying.setAttribute('own', new THREE.InstancedBufferAttribute(own, 4));
-  const shards = new THREE.Mesh(flying, new THREE.ShaderMaterial({
-    uniforms: u, side: THREE.DoubleSide,
-    vertexShader: /* i18n-ignore: shader code */ `
-      attribute vec4 from; attribute vec4 own; uniform float time; varying float k; varying float g;
-      void main() {
-        float t = time - from.w; float on = step(0.0, t) * step(t, 1.5); float a = own.w * 6.283 + t * (3.0 + own.x * 6.0); float b = own.y * 6.283 + t * (2.0 + own.z * 7.0);
-        vec3 q = position * (0.32 + own.x * 0.42);
-        q.xz = mat2(cos(a), sin(a), -sin(a), cos(a)) * q.xz; float tip = min(1.0, t * 3.0); q.yz = mix(q.yz, mat2(cos(b), sin(b), -sin(b), cos(b)) * q.yz, tip);
-        vec3 c = from.xyz + vec3((own.y - 0.5) * 1.9 * (1.0 + t * 0.9), -0.05 + (own.z - 0.35) * 2.2 * t - 7.5 * t * t, (own.w - 0.5) * 1.6 * (1.0 + t * 0.9));
-        k = own.x; g = t; gl_Position = projectionMatrix * viewMatrix * vec4(c + q * on, 1.0); if (on < 0.5) gl_Position = vec4(0.0, 0.0, 9.0, 1.0);
-      }`,
-    fragmentShader: 'uniform vec3 body; uniform vec3 hot; varying float k; varying float g; void main() { gl_FragColor = vec4(mix(body * 1.1, hot * 1.5, k * k) * (1.1 - g * 0.3), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
-  }));
-  shards.frustumCulled = false;
-  group.add(shards);
-  let slot = 0;
+  const shards = createShards(u);
+  group.add(shards.mesh);
   let last = '';
   let waving = false;
   return {
@@ -150,7 +125,7 @@ export function createBridge(rows: number, look: Glass, heat: THREE.Texture, qua
           live.setX(i, now);
           // glass that was there is not poured anew
           live.setY(i, now === GLASS.whole && old !== GLASS.gone ? -9 : last === '' ? -9 : time);
-          if (now === GLASS.gone && last !== '') { for (let k = 0; k < SHARDS; k += 1) from.setXYZW(slot * SHARDS + k, tileX(i), 0, tileZ(i), time); slot = (slot + 1) % POOL; from.needsUpdate = true; }
+          if (now === GLASS.gone && last !== '') { shards.fly(tileX(i), 0, tileZ(i), time); }
           dirty = true;
         }
         const w = warn(i);
@@ -159,6 +134,6 @@ export function createBridge(rows: number, look: Glass, heat: THREE.Texture, qua
       last = glass;
       if (dirty) live.needsUpdate = true;
     },
-    dispose() { wedge.dispose(); },
+    dispose() { shards.dispose(); },
   };
 }

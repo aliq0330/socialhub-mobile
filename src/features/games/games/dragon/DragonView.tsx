@@ -36,13 +36,15 @@ import { personName } from '../../labels';
 import type { GameViewProps } from '../types';
 
 import { nestMid, tileX, tileZ } from './engine/course';
-import { EYE, LANE, TAIL, WALL } from './engine/drakes';
+import { TAIL } from './engine/drakes';
+import { mapOf, rowsOf, type MapId } from './engine/maps';
 import { BTN, MOST, dragonSim, type View as SimView } from './engine/sim';
 import { dragonKit } from './kit';
 import { dragonKeys } from './keys';
-import { SEAT_COLORS } from './skins';
+import { SEAT_COLORS, SIDE_COLORS } from './skins';
 import { digest, ranking, type DragonHud } from './view/hud';
 import { buildDragon, type DragonScene, type Moment } from './view/scene';
+import { ALARMS, BURNT, PRIZE, SCENES, SECOND, SWEPT, VOICES, hint } from './words';
 
 /** In a room the microphone hangs on the left edge (`VoiceDock`): the list of players begins beside it. */
 const MIC = 46;
@@ -65,6 +67,12 @@ const createStyles = (t: Theme) => ({
   sign: { paddingHorizontal: 22, paddingVertical: 9, borderRadius: 20, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.88), borderWidth: 2.5 },
   alarm: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 9, paddingHorizontal: 18, minHeight: 44, borderRadius: 22, backgroundColor: t.colors.danger },
   view: { borderRadius: 40, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1.5, borderColor: t.colors.borderStrong, backgroundColor: withAlpha(t.colors.background, 0.78) },
+  pack: { flexDirection: 'row' as const, gap: 2, marginStart: 3 },
+  sum: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 3, minWidth: 28 },
+  team: { minWidth: 34, height: 30, borderRadius: 15, paddingHorizontal: 10, alignItems: 'center' as const, justifyContent: 'center' as const },
+  ingot: { width: 12, height: 8, borderRadius: 2 },
+  story: { position: 'absolute' as const, left: 18, right: 18, alignItems: 'center' as const, gap: 6 },
+  tale: { maxWidth: 520, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 22, gap: 5, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.84), borderWidth: 1.5, borderColor: t.colors.borderStrong },
   center: { textAlign: 'center' as const },
   table: { alignSelf: 'stretch' as const, borderRadius: t.radius.xl, borderWidth: 1.5, borderColor: t.colors.border, backgroundColor: t.colors.surface, paddingHorizontal: 14, paddingVertical: 6 },
   line: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, paddingVertical: 8 },
@@ -75,9 +83,14 @@ const createStyles = (t: Theme) => ({
 /** What the first match teaches. */
 const COACH: readonly CoachStep[] = [{ key: 'walk', done: pushed, hold: 1000 }, { key: 'jump', done: (i) => (i[2]! & BTN.jump) !== 0, hold: 500 }, told('fake'), { key: 'push', done: pressed(2, BTN.push) }];
 
+const COACH_ELSE: readonly CoachStep[] = COACH.filter((s) => s.key !== 'fake');
+
 /** Names of the players the computer plays. */
 const BOTS = ['bot1', 'bot2', 'bot3', 'bot4', 'bot5', 'bot6', 'bot7', 'bot8'] as const;
-const ALARMS: Readonly<Record<number, { icon: IconName; text: 'lane' | 'wall' | 'tail' | 'nest' }>> = { [LANE]: { icon: 'flame', text: 'lane' }, [WALL]: { icon: 'flame', text: 'wall' }, [TAIL]: { icon: 'arrow-up', text: 'tail' }, [EYE]: { icon: 'flame', text: 'nest' } };
+/** The three goods of the other passages are shown there. */
+const FITTED: Readonly<Record<string, MapId>> = { kraken: 'kraken', owl: 'clock', snake: 'temple' };
+/** The sides of the temple, by seat. */
+const sideColor = (map: MapId, seat: number): string => (map === 'temple' ? SIDE_COLORS[seat % 2]! : SEAT_COLORS[seat % 8]!);
 
 /** Stick and two buttons. A short tap still counts for a few steps, so that nothing is lost between two pictures. */
 function useControls(on: boolean) {
@@ -147,10 +160,13 @@ function showing(f: PartyScene<SimView> | null, slot: string): PartyScene<SimVie
 }
 
 /** What the view itself follows; everything else has a part of its own (`kit/arena/Live.tsx`). */
-const QUIET = ['ph', 'order', 'me', 'place', 'out', 'alarm'] as const;
+const QUIET = ['ph', 'order', 'me', 'place', 'out', 'alarm', 'map', 'load'] as const;
 const coarse = quiet<DragonHud>(QUIET);
 
-export function DragonView({ snapshot, session, me, playing, act, onLeave, connection, fitting = false }: GameViewProps) {
+/** One of the two sides: me -1 watches. */
+const mySide = (seat: number): 0 | 1 => (seat >= 0 && seat % 2 === 1 ? 1 : 0);
+
+export function DragonView({ snapshot: given, session, me, playing, act, onLeave, connection, fitting = false }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -167,6 +183,10 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
   // the match turns the phone on its side; the picture is built once it has turned
   const read = useOptionsRead('dragon');
   const settled = useTurned(!read ? null : options.hold === 'wide' && !fitting);
+  // alone on this phone a surprise is drawn once for the match; in a room the server draws the same one from the match
+  const alone = useRef(`${Date.now()}`);
+  const map = useMemo((): MapId => (trying ? (FITTED[trying] ?? 'dragon') : mapOf({ ...given.room.settings, match: session.id === 'local' ? alone.current : session.id })), [trying, session.id]); // eslint-disable-line react-hooks/exhaustive-deps -- the rules of one match
+  const snapshot = useMemo(() => (session.id === 'local' ? { ...given, room: { ...given.room, settings: { ...given.room.settings, map } } } : given), [given, session.id, map]);
   const { hud, frame, store, seats } = useParty(dragonSim, { snapshot, session, playing, act }, '', digest, coarse);
   const seat = me ? session.players.findIndex((p) => p.id === me) : -1;
   const name = useCallback((n: number): string => { const p = session.players[n]; return p ? (p.id === me ? t('games.results.you') : personName(p)) : t(`arcade.dragon.${BOTS[n % 8]!}`); }, [session.players, me, t]);
@@ -175,12 +195,13 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
   const own = seat !== -1 && !!g;
   const controls = useControls(seat !== -1 && hud.status === 'play');
   const crew = useCrew(useMemo(() => Array.from({ length: MOST }, (_, i) => session.players[i]?.id ?? null), [session.players]), seats);
-  const rows = Number(snapshot.room.settings.rows) || 12;
+  const rows = rowsOf(snapshot.room.settings, map);
+  const voice = VOICES[map];
 
-  const coach = useCoach('dragon', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + 104);
+  const coach = useCoach('dragon', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, map === 'dragon' ? COACH : COACH_ELSE, insets.top + 104);
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<DragonScene | null>(null);
-  const tags = useMemo(() => Array.from({ length: seats }, (_, i) => ({ text: name(i), color: i === seat ? colors.text : SEAT_COLORS[i % 8]! })), [seats, name, seat, colors]);
+  const tags = useMemo(() => Array.from({ length: seats }, (_, i) => ({ text: name(i), color: i === seat ? colors.text : sideColor(map, i) })), [seats, name, seat, colors, map]);
   const names = useNameTags(tags, { w: win.width, h: win.height, top: insets.top + 50, first: seat });
   const [aside, setAside] = useState(false);
   const [call, setCall] = useState<{ k: string; text: string; line?: string; color: string; hold: number } | null>(null);
@@ -197,23 +218,39 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
       const mine = who === v.me && who !== -1;
       const p = who >= 0 ? v.men[who] : undefined;
       const at = p ? near(p.x, p.z) : 0.5;
-      if (kind === 'crack') { audio.play('crack', { volume: mine ? 1 : at * 0.6 }); if (mine) feel('hit'); }
-      else if (kind === 'break') audio.play('shatter', { volume: near(tileX(x), tileZ(x)) * 0.8, rate: 0.94 + Math.random() * 0.12 });
-      else if (kind === 'proven') { audio.play('chime', { volume: mine ? 0.7 : at * 0.25, rate: 0.9 + Math.random() * 0.25 }); if (mine) feel('tap'); }
-      else if (kind === 'fell') { audio.play('sizzle', { volume: mine ? 0.9 : near(x, z) * 0.5 }); if (mine) feel('heavy'); }
-      else if (kind === 'burnt') { audio.play('sizzle', { volume: mine ? 1 : near(x, z) * 0.6, rate: 1.25 }); if (mine) { feel('heavy'); setCall({ k: `b${k}`, text: t('arcade.dragon.burnt'), color: colors.danger, hold: 1300 }); } }
+      const say = (key: string, text: string, color: string, hold: number, line?: string) => setCall({ k: `${key}${k}`, text, color, hold, line });
+      const hear = ([sound, volume, rate]: (typeof voice)['crack'], loud: number, wild = 0.06) => audio.play(sound, { volume: volume * loud, rate: rate * (1 - wild + Math.random() * wild * 2) });
+      if (kind === 'crack') { hear(voice.crack, mine ? 1 : at * 0.6, 0); if (mine) feel('hit'); }
+      else if (kind === 'break') hear(voice.gone, near(tileX(x), tileZ(x)));
+      else if (kind === 'proven') { hear(voice.holds, mine ? 0.7 : at * 0.25, 0.12); if (mine) feel('tap'); }
+      else if (kind === 'fell') { hear(voice.fell, mine ? 1 : near(x, z) * 0.55); if (mine) feel('heavy'); }
+      else if (kind === 'burnt') { hear(voice.burnt, mine ? 1 : near(x, z) * 0.6, 0); if (mine) { feel('heavy'); say('b', t(BURNT[map]), colors.danger, 1300); } }
+      else if (kind === 'gold') { audio.play('coins', { volume: mine ? 0.8 : at * 0.3, rate: 1 + n * 0.08 }); if (mine) { feel('tap'); if (n >= 3) say('f', t('arcade.dragon.calls.full'), colors.warning, 1500, t('arcade.dragon.calls.fullLine')); } }
+      else if (kind === 'bank') { audio.play('coins', { volume: mine ? 1 : at * 0.5 }); if (mine) { audio.play('good'); feel('good'); say('c', t('arcade.dragon.calls.bank', { n }), colors.success, 1500); } }
+      else if (kind === 'steal') { if (mine) { audio.play('grab'); say('t', t('arcade.dragon.calls.steal', { name: name(n) }), colors.success, 1300); } else if (n === v.me) { audio.play('bad', { volume: 0.7 }); say('t', t('arcade.dragon.calls.stolen', { name: name(who) }), colors.danger, 1400); } }
+      else if (kind === 'beat') audio.play('tick', { volume: 0.16, rate: x ? 0.72 : 0.62 });
+      else if (kind === 'ring') { audio.play('bell', { volume: mine ? 0.9 : Math.max(0.25, at * 0.5), rate: 0.5 }); if (mine) { audio.play('cheer', { volume: 0.6 }); feel('good'); say('g', t('arcade.dragon.calls.ring', { n }), colors.success, 1700, t('arcade.dragon.calls.ringLine')); } }
+      else if (kind === 'landing') { if (mine) { audio.play('good'); feel('good'); say('l', t('arcade.dragon.calls.landing'), colors.info, 1400, t('arcade.dragon.calls.landingLine')); } }
+      else if (kind === 'clang') { audio.play('bonk', { volume: mine ? 1 : at * 0.6, rate: 0.7 }); if (mine) { feel('heavy'); say('p', t('arcade.dragon.calls.clang'), colors.danger, 1200); } }
+      else if (kind === 'down') { if (mine) audio.play('whoosh', { volume: 0.5, rate: 0.8 }); }
+      else if (kind === 'sun') { audio.play('chime', { volume: 0.9, rate: 0.7 }); say('o', t('arcade.dragon.calls.sun'), colors.warning, 1300); }
+      else if (kind === 'take') { audio.play('grab', { volume: mine ? 0.9 : at * 0.4 }); if (mine) { feel('good'); say('h', t('arcade.dragon.calls.take'), colors.success, 1300, t('arcade.dragon.calls.takeLine')); } }
+      else if (kind === 'pass') audio.play('throw', { volume: mine ? 0.9 : at * 0.5 });
+      else if (kind === 'loose') audio.play('pebble', { volume: 0.4 + at * 0.4 });
+      else if (kind === 'sunLost') { audio.play('bad', { volume: 0.5 }); say('q', t('arcade.dragon.calls.sunLost'), colors.info, 1200); }
+      else if (kind === 'goal') { const good = v.me < 0 || mySide(v.me) === n; audio.play(good ? 'cheer' : 'lose', { volume: 0.7 }); audio.play('bell', { volume: 0.4, rate: 0.6 }); if (good) feel('good'); say('z', v.me < 0 ? t('arcade.dragon.teamScore', { a: v.team[0], b: v.team[1] }) : t(good ? 'arcade.dragon.calls.goalUs' : 'arcade.dragon.calls.goalThem'), good ? colors.success : colors.danger, 2000, v.me < 0 ? undefined : t('arcade.dragon.teamScore', { a: v.team[mySide(v.me)], b: v.team[mySide(v.me) === 0 ? 1 : 0] })); }
       else if (kind === 'push') audio.play('whoosh', { volume: mine ? 0.7 : at * 0.4, rate: 1.15 });
       else if (kind === 'hit') { audio.play('bump', { volume: mine || n === v.me ? 1 : near(x, z) * 0.6 }); if (mine) feel('heavy'); else if (n === v.me) feel('hit'); }
-      else if (kind === 'swept') { audio.play('bump', { volume: mine ? 1 : near(x, z) * 0.6, rate: 0.75 }); if (mine) { feel('heavy'); setCall({ k: `w${k}`, text: t('arcade.dragon.swept'), color: colors.danger, hold: 1200 }); } }
+      else if (kind === 'swept') { audio.play('bump', { volume: mine ? 1 : near(x, z) * 0.6, rate: 0.75 }); if (mine) { feel('heavy'); setCall({ k: `w${k}`, text: t(SWEPT[map]), color: colors.danger, hold: 1200 }); } }
       else if (kind === 'drop') { if (mine) { audio.play('good', { rate: 1.2 }); feel('good'); setCall({ k: `d${k}`, text: t('arcade.dragon.dropped', { name: name(n) }), color: colors.warning, hold: 1300 }); } else if (n === v.me) setCall({ k: `d${k}`, text: t('arcade.dragon.droppedYou', { name: name(who) }), color: colors.danger, hold: 1600 }); }
       else if (kind === 'arrive') {
         audio.play(mine ? 'cheer' : 'good', { volume: mine ? 0.9 : 0.35 });
         if (mine) { feel('good'); setCall({ k: `a${k}`, text: t('arcade.dragon.arrived', { n }), line: t('arcade.dragon.arrivedLine'), color: colors.success, hold: 2000 }); }
         else if (n === 1) setCall({ k: `a${k}`, text: t('arcade.dragon.firstThere', { name: name(who) }), color: colors.warning, hold: 1500 });
-      } else if (kind === 'renew') { audio.play('chime', { volume: 0.9, rate: 0.6 }); audio.play('good', { volume: 0.4 }); setCall({ k: `n${k}`, text: t('arcade.dragon.renewed'), line: t('arcade.dragon.renewedLine'), color: colors.info, hold: 1500 }); }
-      else if (kind === 'roar') audio.play('roar', { volume: 0.85, rate: x === 1 ? 1.18 : 0.95 + Math.random() * 0.1 });
-      else if (kind === 'blow') audio.play('fire', { volume: 0.8 });
-      else if (kind === 'second') { audio.play('roar', { rate: 1.18 }); audio.play('horn', { volume: 0.6 }); setCall({ k: `s${k}`, text: t('arcade.dragon.second'), line: t('arcade.dragon.secondLine'), color: colors.danger, hold: 2200 }); }
+      } else if (kind === 'renew') { if (map === 'temple') { audio.play('pebble', { rate: 0.7 }); say('n', t('arcade.dragon.calls.shown'), colors.info, 1500, t('arcade.dragon.tip.templeOut')); continue; } if (map !== 'dragon') continue; audio.play('chime', { volume: 0.9, rate: 0.6 }); audio.play('good', { volume: 0.4 }); setCall({ k: `n${k}`, text: t('arcade.dragon.renewed'), line: t('arcade.dragon.renewedLine'), color: colors.info, hold: 1500 }); }
+      else if (kind === 'roar') hear([voice.roar[0], voice.roar[1], voice.roar[2] * (x === 1 ? 1.18 : 1)], 1, 0.05);
+      else if (kind === 'blow') audio.play(...((): Parameters<typeof audio.play> => (map === 'clock' && z === TAIL ? ['gust', { volume: 0.9 }] : [voice.blow[0], { volume: voice.blow[1], rate: voice.blow[2] }]))());
+      else if (kind === 'second') { hear(voice.roar, 1.1); audio.play('horn', { volume: 0.6 }); setCall({ k: `s${k}`, text: t(SECOND[map][0]), line: t(SECOND[map][1]), color: colors.danger, hold: 2200 }); }
       else if (kind === 'brawl') { audio.play('horn', { volume: 0.7 }); setCall({ k: `r${k}`, text: t('arcade.dragon.brawl'), line: t('arcade.dragon.brawlLine'), color: colors.warning, hold: 2200 }); }
       else if (kind === 'go') { audio.play('horn', { volume: 0.6, rate: 1.1 }); setCall({ k: `g${k}`, text: t('arcade.dragon.go'), color: colors.success, hold: 900 }); }
     }
@@ -228,42 +265,51 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
   live.current = { frame: trying ? (dt, input) => showing(frame(dt, input), trying) : frame, moment, read: () => coach.see(controls.read()) };
 
   // the seconds before the start, before the glass comes back and at the end
-  const beat = (h: DragonHud): number => (over || h.ph === 'intro' ? 0 : h.left <= 10 ? h.left : h.brawl > 0 && h.brawl <= 5 ? h.brawl : h.renew <= 3 ? h.renew : 0);
+  const beat = (h: DragonHud): number => (over || h.ph === 'intro' ? 0 : h.left <= 10 ? h.left : h.brawl > 0 && h.brawl <= 5 ? h.brawl : map === 'dragon' && h.renew <= 3 ? h.renew : 0);
 
   const order = useMemo(() => (over?.score ? ranking(over.score) : null), [over]);
   useEffect(() => {
     if (!order || !over) return;
-    audio.play(seat === -1 || order.indexOf(seat) < 3 ? 'win' : 'lose');
+    audio.play(seat === -1 || (over.side ? over.side.length === 0 || over.side.includes(seat) : order.indexOf(seat) < 3) ? 'win' : 'lose');
     scene.current?.finale(order);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once at the end
   }, [order]);
   const shown = useRef(order);
   shown.current = order;
   const onReady = useCallback((s: StageScene) => { scene.current = s as DragonScene; if (shown.current) scene.current.finale(shown.current); stage.current?.wake(); }, []);
-  const shape = [options.shake, options.glass ?? 'ember', options.dragon ?? 'ruby', options.lava ?? 'fire', options.egg ?? 'gold', motion, rows, crew !== null].map(String).join('|');
+  const shape = [options.shake, options.glass ?? 'ember', options.dragon ?? 'ruby', options.lava ?? 'fire', options.egg ?? 'gold', options.kraken ?? 'coral', options.owl ?? 'brass', options.snake ?? 'jade', map, motion, rows, crew !== null].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [shake, glass, dragon, lava, egg] = shape.split('|') as [string, string, string, string, string, string];
-    return buildDragon(renderer, quality, { shake: shake === 'true', motion, glass, dragon, lava, egg, crew: crew ?? [], mine: seat, rows },
+    const [shake, glass, dragon, lava, egg, kraken, owl, snake, place] = shape.split('|') as [string, string, string, string, string, string, string, string, MapId];
+    return buildDragon(renderer, quality, { map: place, shake: shake === 'true', motion, glass, dragon, lava, egg, kraken, owl, snake, crew: crew ?? [], mine: seat, rows },
       { frame: (dt, input) => live.current.frame(dt, input), input: () => live.current.read(), moment: (m) => live.current.moment(m) });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the crew is fixed once it is known (`shape`)
   }, [shape, motion]);
 
-  const title = over && order ? (over.won === -1 ? t('games.results.draw') : over.won === seat ? t('games.results.youWon') : t('games.results.won', { name: name(over.won) }))
-    : !g ? t('arcade.dragon.title') : g.place > 0 ? t('arcade.dragon.inNest', { n: g.place }) : t('arcade.dragon.title');
+  const title = over && order ? (over.won === -1 ? t('games.results.draw') : over.won === seat || over.side?.includes(seat) ? t('games.results.youWon') : t('games.results.won', { name: name(over.won) }))
+    : g && g.place > 0 ? t('arcade.dragon.inNest', { n: g.place }) : t(`arcade.dragon.maps.${map}`);
   const line = over ? t('arcade.arena.finished')
     : !g || !options.hints ? null
-    : g.ph === 'intro' ? t('arcade.dragon.hintStart') : seat === -1 ? t('arcade.dragon.watch') : g.place > 0 ? t('arcade.dragon.hintNest') : g.out ? t('arcade.dragon.hintOut') : t('arcade.dragon.hint');
+    : seat === -1 && g.ph !== 'intro' ? t('arcade.dragon.watch') : t(hint(g));
 
   const desk = useKeyPlaces('dragon', dragonKeys, win, insets, options);
+  const holds = map === 'temple' && (g?.load ?? 0) > 0;
   const buttons = own && !over && hud.status === 'play';
   const bottom = Math.max(insets.bottom, 12) + 6;
   const side = Math.max(insets.left, insets.right, 14);
   const mic = session.id === 'local' ? 0 : MIC;
   const alarm = !over && g?.ph === 'play' ? g.alarm[g.alarm.length - 1] : undefined;
-  const warning = alarm === undefined ? undefined : ALARMS[alarm];
+  const warning = alarm === undefined ? undefined : ALARMS[map][alarm];
 
   const clock = over || !g ? undefined : <Live store={store} keys={['left']}>{(h) => <ArenaClock hud={{ left: Math.max(1, h.left) }} />}</Live>;
-  const chips = g && !over ? (
+  const chips = !g || over ? null : map === 'temple' ? <Live store={store} keys={['team', 'sun']}>{(h) => <Sides team={h.team} sun={h.sun} me={seat} />}</Live> : map !== 'dragon' ? (
+    <Live store={store} keys={['won', 'load']}>{(h) => (
+      <View style={[styles.chip, { borderColor: colors.warning }]} pointerEvents="none" accessible accessibilityLabel={`${t(PRIZE[map].col)}: ${h.won[seat] ?? Math.max(0, ...h.won)}`}>
+        <Icon name={PRIZE[map].icon} size={16} color={colors.warning} />
+        <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>{h.won[seat] ?? Math.max(0, ...h.won)}</Text>
+        {h.load > 0 ? <View style={styles.pack}>{[0, 1, 2].map((i) => <View key={i} style={[styles.ingot, { backgroundColor: i < h.load ? colors.warning : withAlpha(colors.text, 0.2) }]} />)}</View> : null}
+      </View>
+    )}</Live>
+  ) : (
     <>
       <Live store={store} keys={['renew', 'brawl']}>{(g) => { const low = g.renew <= 3 || g.brawl > 0; return (
       <View style={[styles.chip, low ? { borderColor: colors.warning, backgroundColor: withAlpha(colors.background, 0.92) } : null]} pointerEvents="none" accessible accessibilityLabel={g.brawl > 0 ? t('arcade.dragon.brawlLeft', { count: g.brawl }) : t('arcade.dragon.renewIn', { count: g.renew })}>
@@ -276,12 +322,12 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
         <Text variant="captionStrong" style={{ fontVariant: ['tabular-nums'] }}>{`${g.order.length}/${seats}`}</Text>
       </View>
     </>
-  ) : null;
+  );
 
   return (
     <View style={styles.root} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; if (Math.abs(width - screen.width) > 2 || Math.abs(height - screen.height) > 2) setSpace((s) => (s && Math.abs(s.width - width) < 1 && Math.abs(s.height - height) < 1 ? s : { width, height })); else setSpace(null); }}>
       <View style={styles.fill}>
-        {crew && read && settled ? <Stage3D key={shape} ref={stage} build={build} options={options} label={t('arcade.dragon.sceneLabel')} onReady={onReady} lively /> : null}
+        {crew && read && settled ? <Stage3D key={shape} ref={stage} build={build} options={options} label={t(SCENES[map])} onReady={onReady} lively /> : null}
       </View>
       {options.names && !over ? <NameTags tags={tags} places={names.places} w={win.width} h={win.height} /> : null}
       {fitting ? null : <StatusBar hidden={wide} />}
@@ -303,11 +349,11 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
         )}
         <View pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over} /></View>
       </View>
-      {g && options.ladder && !over ? <Live store={store} keys={['way', 'order', 'ladder']}>{(h) => <Ladder g={h} me={seat} name={name} few={wide || win.height < 700} style={wide ? { left: side + mic, top: 62 } : { left: 10 + mic, top: '19%' }} />}</Live> : null}
+      {g && options.ladder && !over && map !== 'temple' ? <Live store={store} keys={['way', 'order', 'ladder', 'won']}>{(h) => <Ladder g={h} map={map} me={seat} name={name} few={wide || win.height < 700} style={wide ? { left: side + mic, top: 62 } : { left: 10 + mic, top: '19%' }} />}</Live> : null}
       {buttons ? (
         <View style={styles.fill} pointerEvents="box-none">
           <StickSpot desk={desk} fixed={options.stick === 'fixed'} label={t('arcade.dragon.stick')} onChange={controls.stick} />
-          <KeySpot at={desk.at.push}><Live store={store} keys={['push']}>{(g) => <HoldButton icon="hand-left" label={t('arcade.dragon.push')} name={t('arcade.dragon.pushName')} size={desk.at.push!} color={colors.surfaceRaised} ink={colors.text} fill={g.push < 1 ? g.push : undefined} dim={g.push < 1} onChange={(d) => controls.press(BTN.push, d)} />}</Live></KeySpot>
+          <KeySpot at={desk.at.push}><Live store={store} keys={['push']}>{(g) => <HoldButton icon={holds ? 'sunny' : 'hand-left'} label={t(holds ? 'arcade.dragon.throw' : 'arcade.dragon.push')} name={t(holds ? 'arcade.dragon.throwName' : 'arcade.dragon.pushName')} size={desk.at.push!} color={holds ? colors.warning : colors.surfaceRaised} ink={holds ? colors.background : colors.text} fill={g.push < 1 ? g.push : undefined} dim={g.push < 1} onChange={(d) => controls.press(BTN.push, d)} />}</Live></KeySpot>
           <KeySpot at={desk.at.jump}><HoldButton icon="arrow-up" label={t('arcade.dragon.jump')} name={t('arcade.dragon.jumpName')} size={desk.at.jump!} color={alarm === TAIL ? colors.warning : colors.primary} ink={alarm === TAIL ? colors.background : colors.onPrimary} onChange={(d) => controls.press(BTN.jump, d)} /></KeySpot>
         </View>
       ) : null}
@@ -319,10 +365,21 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
       {coach.show(over ? null : line, options.bigText)}
       <PartyWait store={store} hud={hud} count={(h) => (h.ph === 'intro' && h.t <= 3 ? h.t : 0)} other={t('arcade.dragon.others')} motion={motion} />
       <Beat store={store} of={beat} tell={() => audio.play('tick', { volume: 0.7 })} />
+      {g?.ph === 'intro' && !over && !fitting ? (
+        <View style={[styles.story, wide ? { bottom: bottom + 6 } : { top: '21%' }]} pointerEvents="none">
+          <Pop k="story" still={!motion}>
+            <View style={styles.tale} accessibilityLiveRegion="polite">
+              <Text variant="title" style={[styles.center, { color: colors.warning }]} numberOfLines={1} adjustsFontSizeToFit>{t(`arcade.dragon.maps.${map}`)}</Text>
+              <Text variant="body" style={styles.center}>{t(`arcade.dragon.story.${map}`)}</Text>
+              <Text variant="bodyStrong" style={[styles.center, { color: colors.primaryInk }]}>{t(`arcade.dragon.room.map_${map}_note`)}</Text>
+            </View>
+          </Pop>
+        </View>
+      ) : null}
       {warning ? (
         <View style={[styles.over, { top: wide ? '25%' : '20%' }]} pointerEvents="none">
           <Pop k={`${alarm}`} still={!motion}>
-            <View style={styles.alarm} accessibilityLiveRegion="assertive"><Icon name={warning.icon} size={22} color={colors.background} /><Text variant="bodyStrong" numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.background }}>{t(`arcade.dragon.alarm.${warning.text}`)}</Text></View>
+            <View style={styles.alarm} accessibilityLiveRegion="assertive"><Icon name={warning.icon} size={22} color={colors.background} /><Text variant="bodyStrong" numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.background }}>{t(warning.text)}</Text></View>
           </Pop>
         </View>
       ) : null}
@@ -342,7 +399,7 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
 }
 
 /** Who leads: in the nest by arrival, the others by the way they have come. The first and I are always on it. */
-function Ladder({ g, me, name, few, style }: { g: Pick<DragonHud, 'way' | 'order' | 'ladder'>; me: number; name(n: number): string; few: boolean; style: { left: number; top: number | '19%' } }) {
+function Ladder({ g, map, me, name, few, style }: { g: Pick<DragonHud, 'way' | 'order' | 'ladder' | 'won'>; map: MapId; me: number; name(n: number): string; few: boolean; style: { left: number; top: number | '19%' } }) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const most = few ? 4 : 5;
@@ -355,11 +412,32 @@ function Ladder({ g, me, name, few, style }: { g: Pick<DragonHud, 'way' | 'order
         return (
           <View key={s} style={[styles.rung, s === me ? { borderColor: colors.primary } : null]}>
             <View style={[styles.number, { backgroundColor: SEAT_COLORS[s % 8] }]}><Text variant="captionStrong" style={{ fontSize: 11, lineHeight: 14, color: colors.background }}>{g.ladder.indexOf(s) + 1}</Text></View>
-            {there ? <Icon name="trophy" size={13} color={colors.warning} /> : <View style={styles.track}><View style={{ width: `${(g.way[s] ?? 0) * 5}%`, height: '100%', backgroundColor: SEAT_COLORS[s % 8] }} /></View>}
+            {map !== 'dragon' ? <View style={styles.sum}><Icon name={PRIZE[map].icon} size={12} color={colors.warning} /><Text variant="captionStrong" style={{ fontSize: 12, lineHeight: 15, fontVariant: ['tabular-nums'] }}>{g.won[s] ?? 0}</Text></View> : there ? <Icon name="trophy" size={13} color={colors.warning} /> : <View style={styles.track}><View style={{ width: `${(g.way[s] ?? 0) * 5}%`, height: '100%', backgroundColor: SEAT_COLORS[s % 8] }} /></View>}
             <Text variant="captionStrong" numberOfLines={1} style={{ maxWidth: 76, fontSize: 12, lineHeight: 15 }}>{name(s)}</Text>
           </View>
         );
       })}
+    </View>
+  );
+}
+
+/** Suns of the two sides; the sun between them takes the colour of the side that has it. */
+function Sides({ team, sun, me }: { team: readonly [number, number]; sun: number; me: number }) {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const { colors } = useTheme();
+  const mine = mySide(me);
+  const score = (s: 0 | 1) => (
+    <View style={[styles.team, { backgroundColor: SIDE_COLORS[s] }]}><Text variant="bodyStrong" style={{ color: colors.background, fontVariant: ['tabular-nums'] }}>{team[s]}</Text></View>
+  );
+  const other = mine === 0 ? 1 : 0;
+  return (
+    <View style={[styles.chip, { paddingHorizontal: 4, gap: 7 }]} pointerEvents="none" accessible accessibilityLabel={t('arcade.dragon.teamScore', { a: team[mine], b: team[other] })}>
+      {score(mine)}
+      {me >= 0 ? <Text variant="captionStrong">{t('arcade.dragon.us')}</Text> : null}
+      <Icon name="sunny" size={19} color={sun >= 0 ? SIDE_COLORS[sun % 2 === 1 ? 1 : 0] : sun === -2 ? colors.warning : colors.textMuted} />
+      {me >= 0 ? <Text variant="captionStrong">{t('arcade.dragon.them')}</Text> : null}
+      {score(other)}
     </View>
   );
 }
@@ -373,7 +451,11 @@ export function DragonResults({ snapshot, me }: { snapshot: RoomSnapshot; me: st
   if (!session || !v?.how) return null;
   if (v.how === 'lost') return <Text variant="body" tone="secondary" style={styles.center}>{t('arcade.arena.lost')}</Text>;
   const r = v.result;
-  if (!r?.stats.nest) return null;
+  if (!r || (!r.stats.nest && !r.stats.won)) return null;
+  // the passage of this match: two sides only in the temple; a count only where something is brought home
+  const sides = r.sides;
+  const map: MapId = r.stats.nest ? 'dragon' : sides ? 'temple' : mapOf({ ...snapshot.room.settings, match: session.id });
+  const prize = r.stats.won;
   const name = (n: number) => { const p = session.players[n]; return p ? (p.id === me ? t('games.results.you') : personName(p)) : t(`arcade.dragon.${BOTS[n % 8]!}`); };
   const cols = [['falls', 'colFalls'], ['drops', 'colDrops']] as const;
   return (
@@ -381,15 +463,15 @@ export function DragonResults({ snapshot, me }: { snapshot: RoomSnapshot; me: st
       <View style={styles.line}>
         <Text variant="caption" tone="secondary" style={{ flex: 1 }}>{t('arcade.dragon.colPlayer')}</Text>
         {cols.map(([k, label]) => <Text key={k} variant="caption" tone="secondary" numberOfLines={1} adjustsFontSizeToFit style={styles.cell}>{t(`arcade.dragon.${label}`)}</Text>)}
-        <Text variant="caption" tone="secondary" style={styles.cell}>{t('arcade.dragon.colPoints')}</Text>
+        <Text variant="caption" tone="secondary" numberOfLines={1} adjustsFontSizeToFit style={styles.cell}>{t(PRIZE[map].col)}</Text>
       </View>
       {ranking(r.score).map((s, i) => (
-        <View key={s} style={[styles.line, { borderTopWidth: 1, borderTopColor: colors.border }]} accessible accessibilityLabel={`${i + 1}. ${name(s)}, ${t('arcade.dragon.colPoints')} ${r.score[s]}, ${cols.map(([k, label]) => `${t(`arcade.dragon.${label}`)} ${r.stats[k]?.[s] ?? 0}`).join(', ')}`}>
-          <View style={[styles.dot, { backgroundColor: SEAT_COLORS[s % 8] }]} />
+        <View key={s} style={[styles.line, { borderTopWidth: 1, borderTopColor: colors.border }]} accessible accessibilityLabel={`${i + 1}. ${name(s)}, ${t(PRIZE[map].col)} ${prize ? prize[s] : r.score[s]}, ${cols.map(([k, label]) => `${t(`arcade.dragon.${label}`)} ${r.stats[k]?.[s] ?? 0}`).join(', ')}`}>
+          <View style={[styles.dot, { backgroundColor: sides ? SIDE_COLORS[sides[s] === 1 ? 1 : 0] : SEAT_COLORS[s % 8] }]} />
           <Text variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>{name(s)}</Text>
           {(r.stats.nest?.[s] ?? 0) > 0 ? <Icon name="trophy" size={14} color={colors.warning} /> : null}
           {cols.map(([k]) => <Text key={k} variant="body" style={styles.cell}>{r.stats[k]?.[s] ?? 0}</Text>)}
-          <Text variant="bodyStrong" style={styles.cell}>{r.score[s]}</Text>
+          <Text variant="bodyStrong" style={styles.cell}>{prize ? prize[s] : r.score[s]}</Text>
         </View>
       ))}
     </View>

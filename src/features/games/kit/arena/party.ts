@@ -36,7 +36,7 @@ export interface PartySim<S = unknown, V extends PartyView = PartyView> {
   over(s: S): boolean;
   /** This seat is out for the rest of the match: its body goes, what it carried stays behind, and nobody waits for it. */
   quit(s: S, seat: number): void;
-  /** The side a seat plays for now; without it everybody plays for themselves. */
+  /** The side a seat plays for now; without it, or with -1 for every seat, everybody plays for themselves. */
   sideOf?(s: S, seat: number): number;
   /** Every person of the other side has gone: this side has won, and the match is over. */
   award?(s: S, side: number): void;
@@ -155,6 +155,12 @@ export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements
     return this.sim.talk && (this.phase === 'over' ? null : this.sim.talk(this.state, this.players));
   }
 
+  /** Which side a seat plays for, in a game of sides; a game that has sides only on some of its maps answers -1 on the others. */
+  private sides(): ((state: S, seat: number) => number) | undefined {
+    const side = this.sim.sideOf?.bind(this.sim);
+    return side && side(this.state, 0) >= 0 ? side : undefined;
+  }
+
   /** People who are still in the match. */
   private get people(): Chair[] { return this.chairs.filter((c) => c.id !== null && !c.out); }
 
@@ -211,7 +217,7 @@ export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements
     const left = this.chairs.flatMap((x, i) => (x.id !== null && !x.out ? [i] : []));
     if (left.length === 0) { this.close('walkover'); return; }
     if (this.sim.over(this.state)) { this.close('played'); return; }
-    const side = this.sim.sideOf?.bind(this.sim);
+    const side = this.sides();
     if (!side) { if (left.length === 1) this.close('walkover', left[0]); return; }
     const all = new Set(this.chairs.flatMap((x, i) => (x.id !== null ? [side(this.state, i)] : [])));
     const still = new Set(left.map((i) => side(this.state, i)));
@@ -301,7 +307,7 @@ export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements
     const first = won === undefined ? {} : { won, score: said.score.map((x, i) => (i === won ? Math.max(x, ...said.score.map((y, j) => (j === won ? 0 : y + 1))) : x)) };
     const idle = this.chairs.flatMap((c, i) => (c.id !== null && c.out ? [i] : []));
     // who played for which side: the database asks whether a real person stood on the other one
-    const side = this.sim.sideOf?.bind(this.sim);
+    const side = this.sides();
     const sides = side ? { sides: this.chairs.map((_, i) => side(this.state, i)) } : {};
     this.result = { over: true, how, ...said, ...first, ...sides, ...(idle.length > 0 ? { idle } : {}) };
     for (let i = 0; i < this.chairs.length; i += 1) this.chairs[i]!.send?.(JSON.stringify({ t: 'over', result: this.result, s: this.view(i) }, short));

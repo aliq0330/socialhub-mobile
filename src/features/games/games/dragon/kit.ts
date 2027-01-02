@@ -1,7 +1,8 @@
 import type { KitSpec } from '../../kit/useMatchKit';
 import { dragonKeys } from './keys';
 
-export type DragonSound = 'tap' | 'tick' | 'good' | 'win' | 'lose' | 'cheer' | 'bump' | 'whoosh' | 'footstep' | 'jump' | 'roar' | 'fire' | 'crack' | 'shatter' | 'chime' | 'sizzle' | 'horn';
+export type DragonSound = 'tap' | 'tick' | 'good' | 'win' | 'lose' | 'cheer' | 'bump' | 'whoosh' | 'footstep' | 'jump' | 'roar' | 'fire' | 'crack' | 'shatter' | 'chime' | 'sizzle' | 'horn'
+  | 'splash' | 'coins' | 'bell' | 'clack' | 'boards' | 'gust' | 'steam' | 'pebble' | 'bonk' | 'grab' | 'throw' | 'howl' | 'bad';
 
 export const dragonKit: KitSpec<DragonSound> = {
   id: 'dragon',
@@ -38,6 +39,19 @@ export const dragonKit: KitSpec<DragonSound> = {
       chime: require('../../../../../assets/games/audio/fx_glasschime.m4a') as number,
       sizzle: require('../../../../../assets/games/audio/fx_sizzle.m4a') as number,
       horn: require('../../../../../assets/games/audio/fx_horn.m4a') as number,
+      splash: require('../../../../../assets/games/audio/fx_splash.m4a') as number,
+      coins: require('../../../../../assets/games/audio/fx_coins.m4a') as number,
+      bell: require('../../../../../assets/games/audio/fx_schoolbell.m4a') as number,
+      clack: require('../../../../../assets/games/audio/fx_clack.m4a') as number,
+      boards: require('../../../../../assets/games/audio/fx_boards.m4a') as number,
+      gust: require('../../../../../assets/games/audio/fx_gust.m4a') as number,
+      steam: require('../../../../../assets/games/audio/fx_steam.m4a') as number,
+      pebble: require('../../../../../assets/games/audio/fx_pebble.m4a') as number,
+      bonk: require('../../../../../assets/games/audio/fx_bonk.m4a') as number,
+      grab: require('../../../../../assets/games/audio/fx_grab.m4a') as number,
+      throw: require('../../../../../assets/games/audio/fx_throw.m4a') as number,
+      howl: require('../../../../../assets/games/audio/fx_howl.m4a') as number,
+      bad: require('../../../../../assets/games/audio/fx_bad.m4a') as number,
     },
   },
 };
