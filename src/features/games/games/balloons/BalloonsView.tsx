@@ -18,9 +18,9 @@ import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { StageClose } from '../../components/StageClose';
 import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
-import { ArenaWait } from '../../kit/arena/ArenaCards';
 import { HoldButton } from '../../kit/arena/HoldButton';
 import { KeySpot, StickSpot } from '../../kit/arena/KeySpot';
+import { Beat, Live, LiveHint, PartyWait, quiet, type Quiet } from '../../kit/arena/Live';
 import { useKeyPlaces } from '../../kit/arena/useKeyPlaces';
 import type { ArenaView } from '../../kit/arena/referee';
 import { useParty } from '../../kit/arena/useParty';
@@ -132,7 +132,7 @@ function hintFor(g: BalloonsHud, team: number, t: ReturnType<typeof useT>): stri
 }
 
 /** What is played for, under the board: how long each team held the king's balloon, what it brought home, where the giant one hangs. */
-function Goal({ g, wide }: { g: BalloonsHud; wide: boolean }) {
+function Goal({ g, wide }: { g: Pick<BalloonsHud, 'goal' | 'mode'>; wide: boolean }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -190,6 +190,10 @@ function useCrew(ids: readonly (string | null)[], seats: number): AvatarCreatorC
   return fixed.current;
 }
 
+/** What the view itself follows; everything else has a part of its own (`kit/arena/Live.tsx`). */
+const QUIET = ['ph', 'mode', 'map', 'storm', 'wins', 'need', 'team', 'men', 'out'] as const;
+const coarse = quiet<BalloonsHud>(QUIET);
+
 export function BalloonsView({ snapshot, session, me, playing, act, onLeave, connection, fitting = false }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
@@ -210,17 +214,17 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
   const own_ = useRef(`${Date.now()}`);
   const [map, mode] = useMemo((): [MapId, ModeId] => (trying ? ['isles', 'team'] : [mapOf({ ...snapshot.room.settings, match: session.id === 'local' ? own_.current : session.id }), modeOf(snapshot.room.settings)]), [trying, session.id]); // eslint-disable-line react-hooks/exhaustive-deps -- the rules of one match
   const played = useMemo(() => (session.id === 'local' ? { ...snapshot, room: { ...snapshot.room, settings: { ...snapshot.room.settings, map } } } : snapshot), [snapshot, session.id, map]);
-  const { hud, frame } = useParty(balloonsSim, { snapshot: played, session, playing, act }, '', digest);
+  const { hud, frame, store } = useParty(balloonsSim, { snapshot: played, session, playing, act }, '', digest, coarse);
   const seat = me ? session.players.findIndex((p) => p.id === me) : -1;
   const name = useCallback((n: number): string => { const p = session.players[n]; return p ? (p.id === me ? t('games.results.you') : personName(p)) : t(`arcade.balloons.${BOTS[n % 8]!}`); }, [session.players, me, t]);
-  const g = hud.game;
+  const g: Quiet<BalloonsHud, typeof QUIET> | null = hud.game;
   const over = hud.result;
   const controls = useControls(seat !== -1 && hud.status === 'play', options.follow !== 'free', options.turn === 'slow' ? 0.65 : options.turn === 'fast' ? 1.5 : 1);
   const crew = useCrew(useMemo(() => Array.from({ length: SEATS }, (_, i) => session.players[i]?.id ?? null), [session.players]), SEATS);
 
   const coach = useCoach('balloons', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + 130);
   const stage = useRef<StageHandle | null>(null);
-  const tags = useMemo(() => Array.from({ length: SEATS }, (_, i) => (hud.game === null ? null : { text: name(i), color: i === seat ? colors.text : TEAM_INK[hud.game.team[i] ?? 0]! })), [name, seat, colors, hud.game]);
+  const tags = useMemo(() => Array.from({ length: SEATS }, (_, i) => (!g ? null : { text: name(i), color: i === seat ? colors.text : TEAM_INK[g.team[i] ?? 0]! })), [name, seat, colors, g?.team]);
   const names = useNameTags(tags, { w: win.width, h: win.height, top: insets.top + 50, first: seat });
   const sos = useSharedValue<number[]>([0, 0, 2, 0]);
   const [call, setCall] = useState<{ k: string; text: string; line?: string; color: string; hold: number } | null>(null);
@@ -289,12 +293,7 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
   const now = useRef({ frame, moment, read: controls.read });
   now.current = { frame, moment, read: () => coach.see(controls.read()) };
 
-  const count = ph === 'count' ? g!.t : 0;
-  useEffect(() => { if (count > 0) audio.play('tick', { volume: 0.8 }); }, [count, audio]);
-  const last = ph === 'play' && !g!.storm && g!.left <= 10 ? g!.left : 0;
-  useEffect(() => { if (last > 0) audio.play('tick', { volume: 0.5, rate: 1.3 }); }, [last, audio]);
-  const gust = g?.gust ?? -1;
-  useEffect(() => { if (gust === 0) audio.play('gust', { volume: 0.8 }); }, [gust, audio]);
+  const count = (h: BalloonsHud): number => (h.ph === 'count' ? h.t : 0);
   const ended = ph === 'end' || ph === 'over';
   const won = !g || g.wins[0] === g.wins[1] ? -1 : g.wins[0] > g.wins[1] ? 0 : 1;
   useEffect(() => {
@@ -332,11 +331,10 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
   const plays = own && !over && !ended && !trying;
   const acts = plays && !g.out;
   const title = won === -1 ? t('games.results.draw') : seat === -1 ? t(won === 0 ? 'arcade.balloons.yellowWon' : 'arcade.balloons.purpleWon') : t(team === won ? 'games.results.youWon' : 'arcade.balloons.lost');
-  const pops = g && ph === 'play' ? g : null;
-  const hint = !plays || !pops ? null
+  const hint = (pops: BalloonsHud): string | null => call || !plays || pops.ph !== 'play' ? null
     : pops.back > 0 ? null : pops.out ? t('arcade.balloons.watching')
       : pops.held ? t('arcade.balloons.hintHeld') : pops.holds ? t('arcade.balloons.hintHolds') : pops.help ? t('arcade.balloons.hintHelp')
-        : pops.outside ? t('arcade.balloons.ringLeft') : gust === 0 ? t('arcade.balloons.wind') : pops.ride ? t('arcade.balloons.ride') : pops.load ? t('arcade.balloons.hintCarry') : !options.hints ? null
+        : pops.outside ? t('arcade.balloons.ringLeft') : pops.gust === 0 ? t('arcade.balloons.wind') : pops.ride ? t('arcade.balloons.ride') : pops.load ? t('arcade.balloons.hintCarry') : !options.hints ? null
           : pops.n === 0 ? t('arcade.balloons.hintNone') : !pops.ground ? t('arcade.balloons.hintAir') : hintFor(pops, team, t);
 
   const flat = colors.surfaceRaised;
@@ -345,14 +343,15 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
   );
   const buttons = acts ? (
     <>
-      {pad(BTN.super, 'chevron-up-circle', t('arcade.balloons.super'), t('arcade.balloons.superName'), 'super', g.super === 8, colors.info, colors.background, g.super)}
-      {pad(BTN.bomb, 'balloon', t('arcade.balloons.bomb'), t('arcade.balloons.bombName'), 'bomb', g.bomb === 8, TEAM_INK[team]!, colors.background, g.bomb)}
-      {pad(BTN.push, 'hand-left', t(g.help || g.holds ? 'arcade.balloons.save' : 'arcade.balloons.push'), t(g.help || g.holds ? 'arcade.balloons.saveName' : 'arcade.balloons.pushName'), 'push', g.help || g.holds || g.push === 8, g.help || g.holds ? colors.success : colors.warning, colors.background, g.help || g.holds ? undefined : g.push)}
-      {pad(BTN.jump, 'arrow-up', t(g.ground ? 'arcade.balloons.jump' : g.air > 0 ? 'arcade.balloons.flap' : 'arcade.balloons.glide'), t('arcade.balloons.jumpName'), 'jump', false, flat, colors.text)}
-      {pad(BTN.fire, 'locate', t('arcade.balloons.fire'), t('arcade.balloons.fireName'), 'fire', g.ammo > 0, colors.primary, colors.onPrimary, g.ammo * 2)}
+      <Live store={store} keys={['super']}>{(g) => pad(BTN.super, 'chevron-up-circle', t('arcade.balloons.super'), t('arcade.balloons.superName'), 'super', g.super === 8, colors.info, colors.background, g.super)}</Live>
+      <Live store={store} keys={['bomb']}>{(g) => pad(BTN.bomb, 'balloon', t('arcade.balloons.bomb'), t('arcade.balloons.bombName'), 'bomb', g.bomb === 8, TEAM_INK[team]!, colors.background, g.bomb)}</Live>
+      <Live store={store} keys={['push', 'help', 'holds']}>{(g) => pad(BTN.push, 'hand-left', t(g.help || g.holds ? 'arcade.balloons.save' : 'arcade.balloons.push'), t(g.help || g.holds ? 'arcade.balloons.saveName' : 'arcade.balloons.pushName'), 'push', g.help || g.holds || g.push === 8, g.help || g.holds ? colors.success : colors.warning, colors.background, g.help || g.holds ? undefined : g.push)}</Live>
+      <Live store={store} keys={['ground', 'air']}>{(g) => pad(BTN.jump, 'arrow-up', t(g.ground ? 'arcade.balloons.jump' : g.air > 0 ? 'arcade.balloons.flap' : 'arcade.balloons.glide'), t('arcade.balloons.jumpName'), 'jump', false, flat, colors.text)}</Live>
+      <Live store={store} keys={['ammo']}>{(g) => pad(BTN.fire, 'locate', t('arcade.balloons.fire'), t('arcade.balloons.fireName'), 'fire', g.ammo > 0, colors.primary, colors.onPrimary, g.ammo * 2)}</Live>
     </>
   ) : null;
   const drops = wide ? 17 : 13;
+  const goal = g?.mode === 'king' || g?.mode === 'steal' || g?.mode === 'giant';
   const seatsOf = (n: number) => (g ? g.team.flatMap((x, i) => (x === n ? [i] : [])) : []);
   const standing = (n: number) => seatsOf(n).filter((i) => g!.men[i]! >= 0).length;
 
@@ -374,27 +373,29 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
       ) : null}
       {acts && ph === 'play' ? (
         <View style={[styles.over, { bottom: wide ? bottom : bottom + u * 2.95 }]} pointerEvents="none">
+          <Live store={store} keys={['n', 'ammo']}>{(g) => (
           <View style={[styles.pill, styles.mineRow]} accessible accessibilityLabel={`${t('arcade.balloons.left', { count: g.n })}, ${t('arcade.balloons.darts', { count: g.ammo })}`}>
             <Drops n={g.n} color={TEAMS[team]!} size={20} />
             <View style={{ flexDirection: 'row', gap: 4 }}>{[0, 1, 2, 3].map((i) => <View key={i} style={{ width: 7, height: 17, borderRadius: 4, backgroundColor: i < g.ammo ? colors.primary : withAlpha(colors.text, 0.18) }} />)}</View>
           </View>
+          )}</Live>
         </View>
       ) : null}
 
       <View style={[styles.bar, { paddingTop: top, paddingHorizontal: side }]} pointerEvents="box-none">
         <StageClose onLeave={onLeave} color={colors.text} background={withAlpha(colors.background, 0.7)} />
         {g && !trying ? (
-          <View style={styles.board} pointerEvents="none" accessible accessibilityLabel={`${t('arcade.balloons.yellow')} ${g.wins[0]}, ${t('arcade.balloons.standing', { count: standing(0) })}. ${t('arcade.balloons.purple')} ${g.wins[1]}, ${t('arcade.balloons.standing', { count: standing(1) })}. ${g.storm ? t(g.goal ? 'arcade.balloons.overtime' : 'arcade.balloons.storm') : t('games.play.timeLeft', { count: g.left })}`}>
+          <View style={styles.board} pointerEvents="none">
             {[0, 1].flatMap((n) => {
               const box = (
-                <View key={n} style={[styles.side, { backgroundColor: withAlpha(TEAMS[n]!, n === 0 ? 0.12 : 0.26) }]}>
+                <View key={n} accessible accessibilityLabel={`${t(n === 0 ? 'arcade.balloons.yellow' : 'arcade.balloons.purple')} ${g.wins[n]}, ${t('arcade.balloons.standing', { count: standing(n) })}`} style={[styles.side, { backgroundColor: withAlpha(TEAMS[n]!, n === 0 ? 0.12 : 0.26) }]}>
                   <View style={wide ? styles.seatRow : [styles.seatRow, { width: drops * 4.8, flexWrap: 'wrap', gap: 0, justifyContent: 'center' }]}>{seatsOf(n).map((i) => <Drops key={i} n={g.men[i]!} color={DROPS[n]!} size={wide ? drops : drops * 0.82} />)}</View>
                   {own && team === n ? <View style={styles.mine} /> : null}
                 </View>
               );
               const mid = (
                 <View key="t" style={[styles.time, wide ? null : { minWidth: 66, paddingHorizontal: 4 }]}>
-                  <Text variant={g.storm ? 'captionStrong' : 'heading'} numberOfLines={1} adjustsFontSizeToFit style={{ color: g.storm ? colors.warning : g.left <= 10 ? colors.danger : colors.text, fontVariant: ['tabular-nums'], lineHeight: 24 }}>{g.storm ? t(g.goal ? 'arcade.balloons.overtime' : 'arcade.balloons.stormShort') : clockText(g.left)}</Text>
+                  <Live store={store} keys={['left', 'storm']}>{(h) => <Text accessibilityLabel={h.storm ? undefined : t('games.play.timeLeft', { count: h.left })} variant={h.storm ? 'captionStrong' : 'heading'} numberOfLines={1} adjustsFontSizeToFit style={{ color: h.storm ? colors.warning : h.left <= 10 ? colors.danger : colors.text, fontVariant: ['tabular-nums'], lineHeight: 24 }}>{h.storm ? t(goal ? 'arcade.balloons.overtime' : 'arcade.balloons.stormShort') : clockText(h.left)}</Text>}</Live>
                   <View style={styles.wins}>{[0, 1].flatMap((q) => Array.from({ length: g.need }, (_, i) => <View key={`${q}${i}`} style={[styles.win, { borderColor: TEAM_INK[q], backgroundColor: (q === 0 ? i >= g.need - g.wins[0] : i < g.wins[1]) ? TEAMS[q] : 'transparent' }, q === 1 && i === 0 ? { marginLeft: 6 } : null]} />))}</View>
                 </View>
               );
@@ -410,10 +411,13 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
 
       <View style={{ position: 'absolute', left: 0, right: 0, top: top + 54, alignItems: 'center', gap: 6 }} pointerEvents="none">
         <StageNotice error={null} connection={connection} watching={!playing && !over} />
-        {g?.goal && !trying && !ended && ph !== 'intro' ? <Goal g={g} wide={wide} /> : null}
+        {g && !trying && !ended && ph !== 'intro' ? <Live store={store} keys={['goal', 'mode']}>{(h) => (h.goal ? <Goal g={h} wide={wide} /> : null)}</Live> : null}
       </View>
-      {coach.show(call ? null : hint, options.bigText)}
-      {trying ? null : <ArenaWait hud={{ status: hud.status, count, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.balloons.others')} motion={motion} />}
+      <LiveHint store={store} text={hint} show={coach.show} big={options.bigText} />
+      {trying ? null : <PartyWait store={store} hud={hud} count={count} other={t('arcade.balloons.others')} motion={motion} />}
+      <Beat store={store} of={count} tell={() => audio.play('tick', { volume: 0.8 })} />
+      <Beat store={store} of={(h) => (h.ph === 'play' && !h.storm && h.left <= 10 ? h.left : 0)} tell={() => audio.play('tick', { volume: 0.5, rate: 1.3 })} />
+      <Beat store={store} of={(h) => (h.gust === 0 ? 1 : 0)} tell={() => audio.play('gust', { volume: 0.8 })} />
 
       {ph === 'intro' && own && !trying ? (
         <View style={[styles.over, wide ? { bottom: bottom + 12 } : { top: '50%' }]} pointerEvents="none">
@@ -425,11 +429,11 @@ export function BalloonsView({ snapshot, session, me, playing, act, onLeave, con
           </View>
         </View>
       ) : null}
-      {plays && g.out && g.back > 0 && ph === 'play' ? (
+      {plays && ph === 'play' ? <Live store={store} keys={['out', 'back']}>{(g) => (g.out && g.back > 0 ? (
         <View style={[styles.over, { bottom: bottom + 24 }]} pointerEvents="none">
           <View style={[styles.pill, { minHeight: 44, paddingHorizontal: 20 }]} accessibilityLiveRegion="polite"><Drops n={3} color={TEAMS[team]!} size={20} /><Text variant="heading">{t('arcade.balloons.backIn', { count: g.back })}</Text></View>
         </View>
-      ) : null}
+      ) : null)}</Live> : null}
       {call && !ended ? (
         <View style={[styles.over, { top: wide ? '24%' : '22%' }]} pointerEvents="none">
           <Pop k={call.k} hold={call.hold} still={!motion}>

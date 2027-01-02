@@ -17,8 +17,10 @@ import { useLocalTalk } from '../../kit/talk/useMatchChat';
 import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
 import { ArenaClock, ArenaWait } from '../../kit/arena/ArenaCards';
+import type { Rect } from '../../kit/arena/keys';
 import { HoldButton } from '../../kit/arena/HoldButton';
 import { KeySpot, StickSpot } from '../../kit/arena/KeySpot';
+import { Beat, Live, LiveHint, quiet, type Quiet } from '../../kit/arena/Live';
 import { useKeyPlaces } from '../../kit/arena/useKeyPlaces';
 import type { ArenaView } from '../../kit/arena/referee';
 import { useParty, type PartyScene } from '../../kit/arena/useParty';
@@ -40,7 +42,7 @@ import { BTN, MOST, PANEL, SAY, starshipSim, ventsFrom, wordOf, type View as Sim
 import { starshipKit } from './kit';
 import { starshipKeys } from './keys';
 import { ICES, LAMPS, PODS, RINGS, SCREENS, SEAT_COLORS, SPACES, pick } from './skins';
-import { digest, kindOf, roomOf, type StarshipHud } from './view/hud';
+import { digest, kindOf, MEETING, roomOf, SHIP_MAP, type StarshipHud } from './view/hud';
 import { JOB_ICONS, JobPanel } from './view/Jobs';
 import { Meeting } from './view/Meeting';
 import { buildStarship, type Moment, type StarshipScene } from './view/scene';
@@ -128,6 +130,10 @@ function useCrew(ids: readonly (string | null)[], seats: number): AvatarCreatorC
 }
 
 /** The side one wants to play is a setting, and the match begins with it: first the settings, then the ship. */
+/** What the view itself follows; everything else has a part of its own (`kit/arena/Live.tsx`). */
+const QUIET = ['ph', 'me', 'role', 'out', 'mates', 'won', 'why', 'room', 'at', 'bar', 'inVent', 'leaves', 'reveal'] as const;
+const coarse = quiet<StarshipHud>(QUIET);
+
 export function StarshipView(props: GameViewProps) {
   const ready = useOptionsRead('starship');
   const styles = useStyles(createStyles);
@@ -166,15 +172,16 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
   // against the computer one may choose the side; the server has no such rule
   const [wish] = useState(String(options.side));
   const snapshot = useMemo<RoomSnapshot>(() => (local && wish !== 'any' ? { ...given, room: { ...given.room, settings: { ...given.room.settings, wish } } } : given), [given, local, wish]);
-  const { hud, frame, seats } = useParty(starshipSim, { snapshot, session, playing, act }, '', digest);
+  const { hud, frame, store, seats } = useParty(starshipSim, { snapshot, session, playing, act }, '', digest, coarse);
   const seat = me ? session.players.findIndex((p) => p.id === me) : -1;
   const name = useCallback((n: number): string => { const p = session.players[n]; return p ? (p.id === me ? t('games.results.you') : personName(p)) : t(`arcade.starship.${BOTS[n % 8]!}`); }, [session.players, me, t]);
-  const g = hud.game;
+  const g: Quiet<StarshipHud, typeof QUIET> | null = hud.game;
   const over = hud.result;
   const controls = useControls(seat !== -1 && hud.status === 'play');
   const crew = useCrew(useMemo(() => Array.from({ length: MOST }, (_, i) => session.players[i]?.id ?? null), [session.players]), seats);
 
-  const tags = useMemo(() => Array.from({ length: seats }, (_, i) => { const bad = hud.game !== null && (hud.game.mates.includes(i) || (hud.game.role === 1 && i === seat)); return { text: name(i), color: bad ? colors.background : i === seat ? colors.text : SEAT_COLORS[i % 8]!, ground: bad ? colors.danger : undefined }; }), [seats, name, seat, colors, hud.game]);
+  const [mates, role] = [g?.mates, g?.role];
+  const tags = useMemo(() => Array.from({ length: seats }, (_, i) => { const bad = (mates?.includes(i) ?? false) || (role === 1 && i === seat); return { text: name(i), color: bad ? colors.background : i === seat ? colors.text : SEAT_COLORS[i % 8]!, ground: bad ? colors.danger : undefined }; }), [seats, name, seat, colors, mates, role]);
   const names = useNameTags(tags, { w: win.width, h: win.height, top: insets.top + 52, first: seat });
   const coach = useCoach('starship', local && !fitting && hud.game?.ph === 'play' && options.hints, hud.game?.role === 1 ? TRAITOR : COACH, insets.top + 176, 10, hud.game?.role === 1 ? '.traitor' : '');
   const stage = useRef<StageHandle | null>(null);
@@ -225,8 +232,6 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
 
   // who am I, the seconds of a vote, and how it ended
   useEffect(() => { if (ph === 'intro') audio.play('reveal', { volume: 0.7 }); }, [ph === 'intro', audio]); // eslint-disable-line react-hooks/exhaustive-deps
-  const last = ph === 'vote' && g!.t <= 5 ? g!.t : 0;
-  useEffect(() => { if (last > 0) audio.play('tick', { volume: 0.7 }); }, [last, audio]);
   const won = g ? g.won : -1;
   useEffect(() => { if (won === -1 || !g) return; const good = seat === -1 || g.role === won; audio.play(good ? 'win' : 'lose'); feel(good ? 'good' : 'heavy'); }, [won]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -251,7 +256,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
 
   const say = controls.say;
   const press = useCallback((word: number, sound = true) => { say(word); if (sound) { audio.play('tap'); feel('pick'); } }, [say, audio, feel]);
-  const doIt = () => { if (!own || !g) return; if (g.use === 200) press(SAY.alarm); else if (g.use >= 0) press(SAY.open); };
+  const doIt = () => { const use = store.getState().game?.use ?? -1; if (!own) return; if (use === 200) press(SAY.alarm); else if (use >= 0) press(SAY.open); };
   controls.keys.current = { KeyE: doIt, Space: doIt, KeyR: () => press(SAY.report), KeyF: () => press(SAY.freeze), KeyV: () => press(SAY.vent), KeyM: () => setMap((m) => !m), Escape: () => { press(SAY.close); setMap(false); } };
 
   const traitor = !!own && g.role === 1;
@@ -260,32 +265,38 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
     : g.won >= 0 ? (seat === -1 ? t(g.won === 1 ? 'arcade.starship.traitorWon' : 'arcade.starship.crewWon') : t(g.role === g.won ? 'games.results.youWon' : 'arcade.starship.youLost'))
     : table ? t('arcade.starship.meeting') : g.room >= 0 && play ? t(`arcade.starship.place.${ROOM_IDS[g.room]!}`) : t('arcade.starship.title');
   const why = g && g.won >= 0 && (g.why === 'found' || g.why === 'frozen' || g.why === 'jobs' || g.why === 'time' || g.why === 'melt' || g.why === 'left') ? t(`arcade.starship.why.${g.why}`) : null;
-  const hint = (!g || !options.hints || !play ? null : seat === -1 ? t('arcade.starship.watch') : dead ? t('arcade.starship.hintGhost') : g.inVent >= 0 ? t('arcade.starship.hintVent') : traitor ? t('arcade.starship.hintTraitor') : t('arcade.starship.hint'));
+  const hint = (g: StarshipHud): string | null => (why || !options.hints || g.ph !== 'play' ? null : seat === -1 ? t('arcade.starship.watch') : dead ? t('arcade.starship.hintGhost') : g.inVent >= 0 ? t('arcade.starship.hintVent') : traitor ? t('arcade.starship.hintTraitor') : t('arcade.starship.hint'));
 
   const desk = useKeyPlaces('starship', starshipKeys, win, insets, options);
   const u = desk.ground.u;
   const bottom = Math.max(insets.bottom, 12) + 6;
   const side = Math.max(insets.left, insets.right, 14);
   const panel = !!own && play && g.at >= 0 && g.at !== PANEL.monitor;
-  const useIcon: IconName = g ? (g.use === 200 ? 'megaphone' : g.use >= 0 ? JOB_ICONS[kindOf(g.use)] ?? 'construct' : 'hand-left') : 'hand-left';
-  /** The table cannot be called again at once: the button counts. */
-  const calling = !!g && g.use === 200 && g.callIn > 0;
-  const useText = g ? (g.use === 200 ? (calling ? t('arcade.starship.alarmIn', { n: g.callIn }) : t('arcade.starship.alarm')) : g.use >= 0 ? t(g.use >= PANEL.lights && g.use < PANEL.monitor ? 'arcade.starship.repair' : g.use === PANEL.monitor ? 'arcade.starship.look' : 'arcade.starship.work') : t('arcade.starship.use')) : '';
+  /** The round button: what it does now. The table cannot be called again at once: the button counts. */
+  const work = (g: Pick<StarshipHud, 'use' | 'callIn'>, at: Rect, loud: boolean) => {
+    const icon: IconName = g.use === 200 ? 'megaphone' : g.use >= 0 ? JOB_ICONS[kindOf(g.use)] ?? 'construct' : 'hand-left';
+    const calling = g.use === 200 && g.callIn > 0;
+    const text = g.use === 200 ? (calling ? t('arcade.starship.alarmIn', { n: g.callIn }) : t('arcade.starship.alarm')) : g.use >= 0 ? t(g.use >= PANEL.lights && g.use < PANEL.monitor ? 'arcade.starship.repair' : g.use === PANEL.monitor ? 'arcade.starship.look' : 'arcade.starship.work') : t('arcade.starship.use');
+    const change = (d: boolean) => { if (d) doIt(); };
+    return loud
+      ? <HoldButton icon={icon} label={text} name={text} size={at} color={g.use >= 0 && !calling ? (g.use === 200 ? colors.danger : colors.primary) : colors.surfaceRaised} ink={g.use >= 0 && !calling ? (g.use === 200 ? colors.background : colors.onPrimary) : colors.textMuted} dim={g.use < 0 || calling} onChange={change} />
+      : <HoldButton icon={icon} label={text} name={text} size={at} color={colors.surfaceRaised} ink={colors.text} onChange={change} />;
+  };
   const tap = (word: number) => (down: boolean) => { if (down) press(word); };
   const away = trying === 'pod' || trying === 'space';
   const buttons = !!own && play && !over && !away ? (
     <>
       {traitor && !dead ? (
         <>
-          <KeySpot at={desk.at.sabotage}><HoldButton icon="skull" label={g.sabLeft > 0 ? String(g.sabLeft) : t('arcade.starship.sabotageShort')} name={t('arcade.starship.sabotage')} size={desk.at.sabotage!} color={colors.surfaceRaised} ink={colors.danger} fill={g.sab < 8 ? g.sab / 8 : undefined} dim={g.sab < 8} onChange={(d) => { if (d) { setMap(true); audio.play('tap'); } }} /></KeySpot>
-          <KeySpot at={desk.at.vent}><HoldButton icon={g.inVent >= 0 ? 'exit' : 'enter'} label={t('arcade.starship.vent')} name={t(g.inVent >= 0 ? 'arcade.starship.ventOut' : 'arcade.starship.ventIn')} size={desk.at.vent!} color={g.vent >= 0 || g.inVent >= 0 ? colors.danger : colors.surfaceRaised} ink={g.vent >= 0 || g.inVent >= 0 ? colors.background : colors.textMuted} dim={g.vent < 0 && g.inVent < 0} onChange={tap(SAY.vent)} /></KeySpot>
+          <KeySpot at={desk.at.sabotage}><Live store={store} keys={['sab', 'sabLeft']}>{(g) => <HoldButton icon="skull" label={g.sabLeft > 0 ? String(g.sabLeft) : t('arcade.starship.sabotageShort')} name={t('arcade.starship.sabotage')} size={desk.at.sabotage!} color={colors.surfaceRaised} ink={colors.danger} fill={g.sab < 8 ? g.sab / 8 : undefined} dim={g.sab < 8} onChange={(d) => { if (d) { setMap(true); audio.play('tap'); } }} />}</Live></KeySpot>
+          <KeySpot at={desk.at.vent}><Live store={store} keys={['vent', 'inVent']}>{(g) => <HoldButton icon={g.inVent >= 0 ? 'exit' : 'enter'} label={t('arcade.starship.vent')} name={t(g.inVent >= 0 ? 'arcade.starship.ventOut' : 'arcade.starship.ventIn')} size={desk.at.vent!} color={g.vent >= 0 || g.inVent >= 0 ? colors.danger : colors.surfaceRaised} ink={g.vent >= 0 || g.inVent >= 0 ? colors.background : colors.textMuted} dim={g.vent < 0 && g.inVent < 0} onChange={tap(SAY.vent)} />}</Live></KeySpot>
         </>
       ) : null}
-        {!dead ? <KeySpot at={desk.at.report}><HoldButton icon="notifications" label={t('arcade.starship.report')} name={t('arcade.starship.reportName')} size={desk.at.report!} color={g.report ? colors.warning : colors.surfaceRaised} ink={g.report ? colors.background : colors.textMuted} dim={!g.report} onChange={tap(SAY.report)} /></KeySpot> : null}
+        {!dead ? <KeySpot at={desk.at.report}><Live store={store} keys={['report']}>{(g) => <HoldButton icon="notifications" label={t('arcade.starship.report')} name={t('arcade.starship.reportName')} size={desk.at.report!} color={g.report ? colors.warning : colors.surfaceRaised} ink={g.report ? colors.background : colors.textMuted} dim={!g.report} onChange={tap(SAY.report)} />}</Live></KeySpot> : null}
         {traitor && !dead
-          ? <KeySpot at={desk.at.main}><HoldButton icon="snow" label={g.coldLeft > 0 ? String(g.coldLeft) : t('arcade.starship.freeze')} name={t('arcade.starship.freezeName')} size={desk.at.main!} color={g.prey && g.coldLeft === 0 ? colors.info : colors.surfaceRaised} ink={g.prey && g.coldLeft === 0 ? colors.background : colors.info} fill={g.coldLeft > 0 ? g.cold / 8 : undefined} dim={!g.prey || g.coldLeft > 0} onChange={tap(SAY.freeze)} /></KeySpot>
-          : <KeySpot at={desk.at.main}><HoldButton icon={useIcon} label={useText} name={useText} size={desk.at.main!} color={g.use >= 0 && !calling ? (g.use === 200 ? colors.danger : colors.primary) : colors.surfaceRaised} ink={g.use >= 0 && !calling ? (g.use === 200 ? colors.background : colors.onPrimary) : colors.textMuted} dim={g.use < 0 || calling} onChange={(d) => { if (d) doIt(); }} /></KeySpot>}
-      {traitor && !dead && g.use >= 0 ? <KeySpot at={desk.at.work}><HoldButton icon={useIcon} label={useText} name={useText} size={desk.at.work!} color={colors.surfaceRaised} ink={colors.text} onChange={(d) => { if (d) doIt(); }} /></KeySpot> : null}
+          ? <KeySpot at={desk.at.main}><Live store={store} keys={['prey', 'cold', 'coldLeft']}>{(g) => <HoldButton icon="snow" label={g.coldLeft > 0 ? String(g.coldLeft) : t('arcade.starship.freeze')} name={t('arcade.starship.freezeName')} size={desk.at.main!} color={g.prey && g.coldLeft === 0 ? colors.info : colors.surfaceRaised} ink={g.prey && g.coldLeft === 0 ? colors.background : colors.info} fill={g.coldLeft > 0 ? g.cold / 8 : undefined} dim={!g.prey || g.coldLeft > 0} onChange={tap(SAY.freeze)} />}</Live></KeySpot>
+          : <KeySpot at={desk.at.main}><Live store={store} keys={['use', 'callIn']}>{(h) => work(h, desk.at.main!, true)}</Live></KeySpot>}
+      {traitor && !dead ? <Live store={store} keys={['use', 'callIn']}>{(h) => (h.use >= 0 ? <KeySpot at={desk.at.work}>{work(h, desk.at.work!, false)}</KeySpot> : null)}</Live> : null}
     </>
   ) : null;
 
@@ -298,9 +309,11 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.starship.map')} onPress={() => { setMap((m) => !m); audio.play('tap'); }} style={[styles.square, map && { borderColor: colors.primary }]}><Icon name="map" size={22} color={colors.text} /></Pressable>
       </View>
+      <Live store={store} keys={['melt', 'dark', 'next', 'jobs']}>{(g) => <>
       {g.melt > 0 ? <Alert icon="nuclear" text={t('arcade.starship.melting', { count: g.melt })} motion={motion} /> : g.dark > 0 ? <Alert icon="flash-off" text={t('arcade.starship.darkNow')} motion={motion} /> : null}
       {g.next && !dead && g.melt === 0 && g.dark === 0 ? <View style={styles.pill} pointerEvents="none"><Icon name={JOB_ICONS[kindOf(g.next.at)] ?? 'construct'} size={16} color={colors.warning} /><Text variant="captionStrong" numberOfLines={1}>{t('arcade.starship.nextJob', { room: t(`arcade.starship.place.${ROOM_IDS[Math.max(0, roomOf(g.next.at))]!}`), job: t(`arcade.starship.job.${kindOf(g.next.at) as 'wires'}`), n: g.next.far })}</Text></View>
         : own && !traitor && g.jobs.length > 0 && g.jobs.every((j) => j.done) ? <View style={styles.pill} pointerEvents="none"><Icon name="checkmark-circle" size={16} color={colors.success} /><Text variant="captionStrong">{t('arcade.starship.ownDone')}</Text></View> : null}
+      </>}</Live>
     </>
   ) : null;
 
@@ -321,7 +334,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
         </View>
       ) : null}
       <View style={[styles.top, wide ? { paddingHorizontal: Math.max(insets.left, insets.right), right: table ? talkW : 0 } : null]} pointerEvents="box-none">
-        <MatchTop float title={title} line={why} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over || !g || g.won >= 0 || table ? undefined : <ArenaClock hud={{ left: g.left }} />} />
+        <MatchTop float title={title} line={why} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over || !g || g.won >= 0 || table ? undefined : <Live store={store} keys={['left']}>{(h) => <ArenaClock hud={{ left: h.left }} />}</Live>} />
         {bars}
         <View pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over && seat === -1} /></View>
       </View>
@@ -335,12 +348,12 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
       {panel ? <View style={[styles.middle, { paddingBottom: wide ? 0 : u * 1.4, paddingTop: insets.top + (wide ? 40 : 60) }]} pointerEvents="box-none"><Pop still={!motion}><JobPanel key={g.at} at={g.at} live={live} say={(w) => { say(w); audio.play('tap', { volume: 0.7 }); }} hold={controls.hold} onClose={() => press(SAY.close)} /></Pop></View> : null}
       {own && play && !panel && (map || g.at === PANEL.monitor) ? (
         <View style={styles.middle} pointerEvents="box-none">
-          <Pop still={!motion}><ShipMap g={g} live={live} width={mapW} crowd={g.at === PANEL.monitor ? g.crowd ?? [] : null} onSay={(w) => { press(w); setMap(false); }} onClose={() => { if (g.at === PANEL.monitor) press(SAY.close); setMap(false); }} /></Pop>
+          <Pop still={!motion}><Live store={store} keys={SHIP_MAP}>{(h) => <ShipMap g={h} live={live} width={mapW} crowd={g.at === PANEL.monitor ? h.crowd ?? [] : null} onSay={(w) => { press(w); setMap(false); }} onClose={() => { if (g.at === PANEL.monitor) press(SAY.close); setMap(false); }} />}</Live></Pop>
         </View>
       ) : null}
       {table && g ? (
         <View style={wide ? { position: 'absolute', right: insets.right, top: insets.top + 6, bottom: 0, width: talkW } : { position: 'absolute', left: 0, right: 0, bottom: 0, height: talkH }}>
-          <Meeting g={g} name={name} bottom={Math.max(insets.bottom, 8) + 4} big={options.bigText} onSay={(w) => press(w)} onChat={talks ? () => setChat(true) : undefined} />
+          <Live store={store} keys={MEETING}>{(h) => <Meeting g={h} name={name} bottom={Math.max(insets.bottom, 8) + 4} big={options.bigText} onSay={(w) => press(w)} onChat={talks ? () => setChat(true) : undefined} />}</Live>
         </View>
       ) : null}
       {ph === 'eject' && g ? <Ejected g={g} name={name} motion={motion} bottom={bottom + 20} /> : null}
@@ -354,7 +367,8 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection,
           </Pop>
         </View>
       ) : null}
-      {coach.show(why ? null : hint, options.bigText)}
+      <LiveHint store={store} text={hint} show={coach.show} big={options.bigText} />
+      <Beat store={store} of={(h) => (h.ph === 'vote' && h.t <= 5 ? h.t : 0)} tell={() => audio.play('tick', { volume: 0.7 })} />
       <ArenaWait hud={{ status: hud.status, count: 0, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.starship.others')} motion={motion} />
       <ChatFrame visible={chat && table} title={t('arcade.starship.chat')} onClose={() => setChat(false)}><RoomChat roomId={snapshot.room.id} /></ChatFrame>
       {kit.sheet}
@@ -373,7 +387,7 @@ function Alert({ icon, text, motion }: { icon: IconName; text: string; motion: b
 }
 
 /** Crew or traitor: seen only on this phone. */
-function Role({ g, name, bottom, motion, watching, seats, aside }: { /** On its side: the width of the right part the card fills, so that it does not cover the player. */ aside: number; g: StarshipHud; name(n: number): string; bottom: number; motion: boolean; watching: boolean; seats: number }) {
+function Role({ g, name, bottom, motion, watching, seats, aside }: { /** On its side: the width of the right part the card fills, so that it does not cover the player. */ aside: number; g: Pick<StarshipHud, 'role' | 'mates'>; name(n: number): string; bottom: number; motion: boolean; watching: boolean; seats: number }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -394,7 +408,7 @@ function Role({ g, name, bottom, motion, watching, seats, aside }: { /** On its 
 }
 
 /** Who has just left, and what they were, if the room wants to know it. */
-function Ejected({ g, name, motion, bottom }: { g: StarshipHud; name(n: number): string; motion: boolean; bottom: number }) {
+function Ejected({ g, name, motion, bottom }: { g: Pick<StarshipHud, 'leaves' | 'me' | 'reveal'>; name(n: number): string; motion: boolean; bottom: number }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();

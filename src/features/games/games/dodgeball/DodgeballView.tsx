@@ -15,9 +15,10 @@ import { Icon, Text } from '@/shared/components';
 import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
 import { AimButton } from '../../kit/arena/AimButton';
-import { ArenaClock, ArenaWait } from '../../kit/arena/ArenaCards';
+import { ArenaClock } from '../../kit/arena/ArenaCards';
 import { HoldButton } from '../../kit/arena/HoldButton';
 import { KeySpot, StickSpot } from '../../kit/arena/KeySpot';
+import { Beat, Live, LiveHint, PartyWait } from '../../kit/arena/Live';
 import { useKeyPlaces } from '../../kit/arena/useKeyPlaces';
 import type { ArenaView } from '../../kit/arena/referee';
 import type { ArenaSettings, Input } from '../../kit/arena/types';
@@ -136,6 +137,10 @@ function useCrew(ids: readonly (string | null)[], seats: number): AvatarCreatorC
 }
 
 /** The own trail travels to the other phones with the first word to the server: first the settings, then the hall. */
+/** What the view itself follows; everything else has a part of its own (`kit/arena/Live.tsx`). */
+type Calm = Pick<DodgeballHud, 'ph' | 'round' | 'wins' | 'need' | 'up' | 'team' | 'count'> & { own: { out: boolean } | null };
+const coarse = (h: DodgeballHud): unknown => [h.ph, h.round, h.wins, h.need, h.up, h.team, h.count, h.own?.out];
+
 export function DodgeballView(props: GameViewProps) {
   const ready = useOptionsRead('dodgeball');
   const styles = useStyles(createStyles);
@@ -172,10 +177,10 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
   // the match turns the phone on its side; the picture is built once it has turned
   const settled = useTurned(options.hold === 'wide' && !fitting);
   const mineLook = lookOf(options.trail ?? 'team', options.burst ?? 'team');
-  const { hud, frame, seats } = useParty(dodgeballSim, { snapshot, session, playing, act }, mineLook, digest);
+  const { hud, frame, store, seats } = useParty(dodgeballSim, { snapshot, session, playing, act }, mineLook, digest, coarse);
   const seat = me ? session.players.findIndex((p) => p.id === me) : -1;
   const name = useCallback((n: number): string => { const p = session.players[n]; return p ? (p.id === me ? t('games.results.you') : personName(p)) : t(`arcade.dodgeball.${BOTS[n % 8]!}`); }, [session.players, me, t]);
-  const g = hud.game;
+  const g: Calm | null = hud.game;
   const over = hud.result;
   const team = useMemo(() => teamsFor(snapshot.room.settings as ArenaSettings, seats, session.players.length), [snapshot.room.settings, seats, session.players.length]);
   const myTeam = seat === -1 ? 0 : team[seat]!;
@@ -185,7 +190,8 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
   const coach = useCoach('dodgeball', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + 130);
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<DodgeballScene | null>(null);
-  const tags = useMemo(() => Array.from({ length: seats }, (_, i) => (hud.game === null ? null : { text: name(i), color: i === seat ? colors.text : i === seat ? colors.text : TEAM_INK[team[i] === 1 ? 1 : 0] })), [seats, name, seat, colors, hud.game, team]);
+  const on = g !== null;
+  const tags = useMemo(() => Array.from({ length: seats }, (_, i) => (!on ? null : { text: name(i), color: i === seat ? colors.text : TEAM_INK[team[i] === 1 ? 1 : 0] })), [seats, name, seat, colors, on, team]);
   const names = useNameTags(tags, { w: win.width, h: win.height, top: insets.top + 50, first: seat });
   const [call, setCall] = useState<{ k: string; text: string; line?: string; color: string; hold: number } | null>(null);
   const [plus, setPlus] = useState<{ k: string; n: number } | null>(null);
@@ -241,11 +247,6 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
   const live = useRef({ frame, moment, read: controls.read, looks, put: names.put });
   live.current = { frame: trying ? (dt, input) => showing(frame(dt, input), trying) : frame, moment, read: () => coach.see(controls.read()), looks, put: names.put };
 
-  const count = g?.count ?? 0;
-  useEffect(() => { if (count > 0) { audio.play('tick', { rate: 1 + (3 - count) * 0.12 }); feel('tap'); } }, [count]); // eslint-disable-line react-hooks/exhaustive-deps
-  const last = !over && g?.ph === 'play' && g.left <= 10 ? g.left : 0;
-  useEffect(() => { if (last > 0) audio.play('tick', { volume: 0.6 }); }, [last, audio]);
-
   const winners = useMemo(() => (over ? over.side ?? [] : null), [over]);
   useEffect(() => {
     if (!winners) return;
@@ -272,13 +273,12 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
   const teamName = (n: number) => t(n === 0 ? 'arcade.dodgeball.blue' : 'arcade.dodgeball.red');
   const title = over ? (!winners?.length ? t('games.results.draw') : winners.includes(seat) ? t('arcade.dodgeball.youWon') : t(team[winners[0]!] === 0 ? 'arcade.dodgeball.blueWon' : 'arcade.dodgeball.redWon'))
     : !g ? t('arcade.dodgeball.title') : t('arcade.dodgeball.roundOf', { n: g.round, most: g.need * 2 - 1 });
-  const line = over ? t('arcade.arena.finished')
-    : !g || !options.hints ? null
+  const line = (g: DodgeballHud): string | null => over || !options.hints ? null
     : seat === -1 ? t('arcade.dodgeball.watch')
     : g.ph === 'count' ? t(myTeam === 0 ? 'arcade.dodgeball.youBlue' : 'arcade.dodgeball.youRed')
-    : g.ph !== 'play' || !own ? null
-    : own.out ? t('arcade.dodgeball.hintOut')
-    : own.ball ? (own.hurry > 0 ? t('arcade.dodgeball.hintHurry', { count: own.hurry }) : own.cold ? t('arcade.dodgeball.hintCold') : t('arcade.dodgeball.hintBall'))
+    : g.ph !== 'play' || !g.own ? null
+    : g.own.out ? t('arcade.dodgeball.hintOut')
+    : g.own.ball ? (g.own.hurry > 0 ? t('arcade.dodgeball.hintHurry', { count: g.own.hurry }) : g.own.cold ? t('arcade.dodgeball.hintCold') : t('arcade.dodgeball.hintBall'))
     : t('arcade.dodgeball.hint');
 
   const desk = useKeyPlaces('dodgeball', dodgeballKeys, win, insets, options);
@@ -286,8 +286,8 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
   const side = Math.max(insets.left, insets.right, 14);
   const bottom = Math.max(insets.bottom, 12) + 8;
   const buttons = !!own && !over && g?.ph !== 'over' && !own.out;
-  const charging = own?.charging === true;
   const pads = own && buttons ? (
+    <Live store={store} keys={['own']}>{({ own }) => { const charging = own?.charging === true; return own ? (
     <>
       <KeySpot at={desk.at.pass}>
         {charging
@@ -301,6 +301,7 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
           fill={own.ball ? (charging ? own.charge : undefined) : own.guard < 1 ? own.guard : undefined} dim={!own.ball && own.guard < 1} onChange={controls.main} />
       </KeySpot>
     </>
+    ) : null; }}</Live>
   ) : null;
 
   return (
@@ -317,14 +318,16 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
         </View>
       ) : null}
       <View style={[styles.top, wide ? { paddingHorizontal: Math.max(insets.left, insets.right) } : null]} pointerEvents="box-none">
-        <View><MatchTop float title={over ? (wide ? t('arcade.arena.finished') : title) : g ? t('arcade.dodgeball.roundShort', { n: g.round }) : title} line={wide || !over ? null : line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over || !g || g.ph !== 'play' ? undefined : g.left > 0 ? <ArenaClock hud={{ left: g.left }} /> : <Text variant="captionStrong" style={{ color: colors.warning }}>{t('arcade.dodgeball.extraShort')}</Text>} /></View>
+        <View><MatchTop float title={over ? (wide ? t('arcade.arena.finished') : title) : g ? t('arcade.dodgeball.roundShort', { n: g.round }) : title} line={wide || !over ? null : t('arcade.arena.finished')} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over || !g || g.ph !== 'play' ? undefined : <Live store={store} keys={['left']}>{(h) => (h.left > 0 ? <ArenaClock hud={{ left: h.left }} /> : <Text variant="captionStrong" style={{ color: colors.warning }}>{t('arcade.dodgeball.extraShort')}</Text>)}</Live>} /></View>
         {g ? <View style={wide ? { position: 'absolute', left: side + 146, right: side + 132, top: insets.top + 12 } : null} pointerEvents="none"><Sides g={g} small={wide && win.width - side * 2 < 700} name={teamName} own={seat === -1 ? -1 : myTeam} /></View> : null}
         {wide && over ? <View style={styles.strip} pointerEvents="none"><Text variant={over ? 'heading' : 'caption'} style={styles.hint} numberOfLines={1}>{title}</Text></View> : null}
         <View pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over && seat === -1} /></View>
       </View>
-      {coach.show(over ? null : line, options.bigText)}
-      <ArenaWait hud={{ status: hud.status, count, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.dodgeball.others')} motion={motion} />
-      {call && !over && count === 0 ? (
+      <LiveHint store={store} text={line} show={coach.show} big={options.bigText} />
+      <PartyWait store={store} hud={hud} count={(h) => h.count} other={t('arcade.dodgeball.others')} motion={motion} />
+      <Beat store={store} of={(h) => h.count} tell={(n) => { audio.play('tick', { rate: 1 + (3 - n) * 0.12 }); feel('tap'); }} />
+      <Beat store={store} of={(h) => (!over && h.ph === 'play' && h.left <= 10 ? h.left : 0)} tell={() => audio.play('tick', { volume: 0.6 })} />
+      {call && !over && !g?.count ? (
         <View style={[styles.over, { top: wide ? '27%' : '23%' }]} pointerEvents="none">
           <Pop k={call.k} hold={call.hold} still={!motion}>
             <View style={[styles.sign, { borderColor: call.color }]} accessibilityLiveRegion="polite">
@@ -345,7 +348,7 @@ function Match({ snapshot, session, me, playing, act, onLeave, connection, fitti
 }
 
 /** Both teams: who still stands, and the rounds won. */
-function Sides({ g, name, own, small }: { g: DodgeballHud; name(n: number): string; own: number; small: boolean }) {
+function Sides({ g, name, own, small }: { g: Calm; name(n: number): string; own: number; small: boolean }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();

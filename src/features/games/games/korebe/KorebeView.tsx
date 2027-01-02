@@ -13,6 +13,7 @@ import type { RoomSnapshot } from '../../engine/types';
 import { ArenaClock, ArenaWait } from '../../kit/arena/ArenaCards';
 import { HoldButton } from '../../kit/arena/HoldButton';
 import { KeySpot, StickSpot } from '../../kit/arena/KeySpot';
+import { Beat, Live, LiveHint } from '../../kit/arena/Live';
 import { useKeyPlaces } from '../../kit/arena/useKeyPlaces';
 import type { ArenaView } from '../../kit/arena/referee';
 import { useParty } from '../../kit/arena/useParty';
@@ -118,6 +119,11 @@ function useControls(on: boolean, toggle: boolean) {
   }), [press, read, running]);
 }
 
+/** What the view itself follows; everything else has a part of its own (`kit/arena/Live.tsx`). */
+type Own = NonNullable<KorebeHud['own']>;
+type Calm = Pick<KorebeHud, 'ph' | 'ebe' | 'score' | 'grab'> & { own: object | null };
+const coarse = (h: KorebeHud): unknown => [h.ph, h.ebe, h.score, h.grab, h.own !== null];
+
 export function KorebeView({ snapshot, session, me, playing, act, onLeave, connection, fitting = false }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
@@ -130,10 +136,10 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
   const { options, audio, feel, motion } = kit;
   // the match turns the phone on its side; the picture is built once it has turned
   const held = useHeld('korebe', options.hold, fitting);
-  const { hud, frame, seats } = useParty(korebeSim, { snapshot, session, playing, act }, String(options.figure), digest);
+  const { hud, frame, store, seats } = useParty(korebeSim, { snapshot, session, playing, act }, String(options.figure), digest, coarse);
   const seat = me ? session.players.findIndex((p) => p.id === me) : -1;
   const name = useCallback((n: number): string => { const p = session.players[n]; return p ? (p.id === me ? t('games.results.you') : personName(p)) : t(`arcade.korebe.${BOTS[n % 7]!}`); }, [session.players, me, t]);
-  const g = hud.game;
+  const g: Calm | null = hud.game;
   const over = hud.result;
   const blind = !!g && seat !== -1 && g.ebe === seat;
   const controls = useControls(seat !== -1 && hud.status === 'play', options.run === 'toggle');
@@ -200,8 +206,6 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
     feel(mine ? 'heavy' : 'tap');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per turn
   }, [ebe, intro]);
-  const last = !over && g && g.left <= 10 && g.ph !== 'intro' ? g.left : 0;
-  useEffect(() => { if (last > 0) audio.play('tick', { volume: 0.7 }); }, [last, audio]);
 
   const order = useMemo(() => (over?.score ? ranking(over.score) : null), [over]);
   useEffect(() => {
@@ -229,8 +233,7 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
     : g.ph === 'guess' ? (blind ? t('arcade.korebe.who') : t('arcade.korebe.guessing', { name: name(g.ebe) }))
     : g.ph === 'reveal' && grab ? (grab.right ? t('arcade.korebe.rightTitle') : t('arcade.korebe.wrongTitle'))
     : blind ? t('arcade.korebe.youEbe') : t('arcade.korebe.isEbe', { name: name(g.ebe) });
-  const line = over ? t('arcade.arena.finished')
-    : !g || !options.hints ? null
+  const line = (g: KorebeHud): string | null => over || !options.hints ? null
     : g.ph === 'reveal' && grab && grab.seat >= 0 ? (grab.seat === seat ? t(grab.right ? 'arcade.korebe.rightYou' : 'arcade.korebe.wrongYou') : t(grab.right ? 'arcade.korebe.rightLine' : 'arcade.korebe.wrongLine', { name: name(grab.seat) }))
     : g.ph === 'guess' ? (grab && grab.seat >= 0 ? (grab.seat === seat ? t('arcade.korebe.heldYou') : t('arcade.korebe.heldLine', { name: name(grab.seat) })) : null)
     : seat === -1 ? t('arcade.korebe.watch')
@@ -238,18 +241,17 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
 
   const desk = useKeyPlaces('korebe', korebeKeys, win, insets, options);
   const u = desk.ground.u;
-  const own = g?.own ?? null;
-  const buttons = seat !== -1 && !over && !!own && !mustGuess && g?.ph !== 'reveal';
+  const buttons = seat !== -1 && !over && !!g?.own && !mustGuess && g?.ph !== 'reveal';
   const bottom = Math.max(insets.bottom, 12) + 6;
   const running = options.run === 'toggle' && controls.running;
-  const breath = own ? (
+  const breath = (own: Own) => (
     <View style={[styles.breath, { width: desk.at.breath!.w, height: desk.at.breath!.h }]} accessible accessibilityRole="progressbar" accessibilityLabel={t('arcade.korebe.breath')} accessibilityValue={{ min: 0, max: 100, now: Math.round(own.breath * 100) }}>
       <View style={{ width: `${Math.round(own.breath * 100)}%`, height: '100%', backgroundColor: own.puff ? colors.danger : own.breath < 0.3 ? colors.warning : colors.success }} />
     </View>
-  ) : null;
-  const pads = own ? (
+  );
+  const pads = (own: Own) => (
     <>
-      <KeySpot at={desk.at.breath}>{breath}</KeySpot>
+      <KeySpot at={desk.at.breath}>{breath(own)}</KeySpot>
       <KeySpot at={desk.at.dash}>
         {blind
           ? <HoldButton icon="ear" label={t('arcade.korebe.listen')} name={t('arcade.korebe.listenName')} size={desk.at.dash!} color={own.listening ? colors.info : colors.surfaceRaised} ink={own.listening ? colors.background : colors.text} fill={own.listen < 1 ? own.listen : undefined} dim={own.listen < 1} onChange={(d) => controls.press(BTN.listen, d)} />
@@ -258,7 +260,7 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
       <KeySpot at={desk.at.main}><HoldButton icon={blind ? 'hand-left' : own.close ? 'hand-left' : 'megaphone'} label={t(blind ? 'arcade.korebe.catch' : own.close ? 'arcade.korebe.touch' : 'arcade.korebe.clap')} name={t(blind ? 'arcade.korebe.catchName' : own.close ? 'arcade.korebe.touchName' : 'arcade.korebe.clapName')} size={desk.at.main!} color={own.close ? colors.warning : colors.primary} ink={own.close ? colors.background : colors.onPrimary} fill={own.main < 1 && !own.close ? own.main : undefined} dim={own.main < 1 && !own.close} onChange={(d) => controls.press(BTN.main, d)} /></KeySpot>
       <KeySpot at={desk.at.run}><HoldButton icon="walk" label={t(running ? 'arcade.korebe.running' : 'arcade.korebe.run')} name={t('arcade.korebe.runName')} size={desk.at.run!} color={own.puff ? colors.surface : running ? colors.success : colors.info} ink={own.puff ? colors.text : colors.background} dim={own.puff} onChange={(d) => controls.press(BTN.run, d)} /></KeySpot>
     </>
-  ) : null;
+  );
 
   return (
     <View style={styles.root}>
@@ -269,15 +271,16 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
       {buttons ? (
         <View style={styles.fill} pointerEvents="box-none">
           <StickSpot desk={desk} fixed={options.stick === 'fixed'} half={!blind} label={t('arcade.korebe.stick')} onChange={controls.stick} />
-          {pads}
+          <Live store={store} keys={['own']}>{(h) => (h.own ? pads(h.own) : null)}</Live>
         </View>
       ) : null}
       <View style={[styles.top, wide ? { paddingHorizontal: Math.max(insets.left, insets.right) } : null]} pointerEvents="box-none">
-        <View><MatchTop float title={title} line={over ? line : null} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over || !g ? undefined : <ArenaClock hud={{ left: Math.max(1, g.left) }} />} /></View>
+        <View><MatchTop float title={title} line={over ? t('arcade.arena.finished') : null} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over || !g ? undefined : <Live store={store} keys={['left']}>{(h) => <ArenaClock hud={{ left: Math.max(1, h.left) }} />}</Live>} /></View>
         {g ? <View style={wide ? { marginTop: -52 } : null} pointerEvents="none"><People g={g} seats={seats} me={seat} name={name} slim={wide} /></View> : null}
         <View pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over} /></View>
       </View>
-      {coach.show(over ? null : line, options.bigText)}
+      <LiveHint store={store} text={line} show={coach.show} big={options.bigText} />
+      <Beat store={store} of={(h) => (!over && h.left <= 10 && h.ph !== 'intro' ? h.left : 0)} tell={() => audio.play('tick', { volume: 0.7 })} />
       <ArenaWait hud={{ status: hud.status, count: 0, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.korebe.others')} motion={motion} />
       {call && !mustGuess && !over ? (
         <View style={[styles.over, { top: wide ? '26%' : '18.5%' }]} pointerEvents="none">
@@ -294,14 +297,14 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
           <Pop k={plus.k} hold={700} still={!motion}><View style={styles.points}><Text variant="title" style={{ color: colors.warning }}>{t('arcade.korebe.plus', { n: plus.n })}</Text></View></Pop>
         </View>
       ) : null}
-      {mustGuess && g && grab ? <Guess g={g} grab={grab} name={name} bottom={bottom} wide={wide} onPick={(n) => { controls.pick(n); feel('pick'); audio.play('tap'); }} /> : null}
+      {mustGuess && grab ? <Live store={store} keys={['t', 'who']}>{(h) => <Guess g={h} grab={grab} name={name} bottom={bottom} wide={wide} onPick={(n) => { controls.pick(n); feel('pick'); audio.play('tap'); }} />}</Live> : null}
       {kit.sheet}
     </View>
   );
 }
 
 /** Everybody's colour and points; the band marks who cannot see. */
-function People({ g, seats, me, name, slim }: { g: KorebeHud; seats: number; me: number; name(n: number): string; slim: boolean }) {
+function People({ g, seats, me, name, slim }: { g: Calm; seats: number; me: number; name(n: number): string; slim: boolean }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -322,7 +325,7 @@ function People({ g, seats, me, name, slim }: { g: KorebeHud; seats: number; me:
 }
 
 /** Three names and what the hands can feel. */
-function Guess({ g, grab, name, bottom, wide, onPick }: { g: KorebeHud; grab: NonNullable<KorebeHud['grab']>; name(n: number): string; bottom: number; wide: boolean; onPick(n: number): void }) {
+function Guess({ g, grab, name, bottom, wide, onPick }: { g: Pick<KorebeHud, 't' | 'who'>; grab: NonNullable<KorebeHud['grab']>; name(n: number): string; bottom: number; wide: boolean; onPick(n: number): void }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();

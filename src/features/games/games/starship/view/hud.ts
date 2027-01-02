@@ -40,6 +40,10 @@ export interface StarshipHud {
   meet: View['meet']; said: View['said']; voted: number; votes: number[] | null; vote: number; leaves: number; tally: number[]; reveal: number;
   won: View['won']; why: string; sides: number[] | null;
 }
+/** What the map follows, and what the table does. */
+export const SHIP_MAP = ['role', 'out', 'jobs', 'sab', 'sabLeft', 'melt', 'dark', 'drift', 'shut', 'crowd', 'room'] as const satisfies readonly (keyof StarshipHud)[];
+export const MEETING = ['ph', 't', 'me', 'role', 'out', 'outs', 'mates', 'meet', 'said', 'voted', 'votes', 'vote', 'leaves', 'tally'] as const satisfies readonly (keyof StarshipHud)[];
+
 const part = (left: number, whole: number): number => Math.round((1 - Math.min(1, left / whole)) * 8);
 
 export function digest(v: View): StarshipHud {

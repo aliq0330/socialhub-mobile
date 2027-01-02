@@ -16,6 +16,7 @@ import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { ArenaClock, ArenaWait } from '../../kit/arena/ArenaCards';
 import { HoldButton } from '../../kit/arena/HoldButton';
 import { KeySpot, StickSpot } from '../../kit/arena/KeySpot';
+import { Beat, Live, LiveHint } from '../../kit/arena/Live';
 import { useKeyPlaces } from '../../kit/arena/useKeyPlaces';
 import type { ArenaView } from '../../kit/arena/referee';
 import { useParty } from '../../kit/arena/useParty';
@@ -121,6 +122,10 @@ export function HideseekView(props: GameViewProps) {
   return <Match {...props} mine={avatar.data?.config?.sex === 'male' ? 'boy' : 'girl'} />;
 }
 
+/** What the view itself follows; everything else has a part of its own (`kit/arena/Live.tsx`). */
+type Calm = Pick<HideHud, 'ph' | 'half' | 'side' | 'dead' | 'girl' | 'alive' | 'won'> & { own: { side: 0 | 1; flee: boolean } | null };
+const coarse = (h: HideHud): unknown => [h.ph, h.half, h.side, h.dead, h.girl, h.won, h.own?.side, h.own?.flee];
+
 function Match({ snapshot: given, session, me, playing, act, onLeave, connection, fitting = false, mine: sex }: GameViewProps & { mine: 'girl' | 'boy' }) {
   const t = useT();
   const styles = useStyles(createStyles);
@@ -139,10 +144,10 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
   const [wish] = useState(fitting ? 'hide' : String(options.side));
   const trying = useTryingSlot('hideseek') ?? '';
   const snapshot = useMemo<RoomSnapshot>(() => (local && wish !== 'any' ? { ...given, room: { ...given.room, settings: { ...given.room.settings, wish } } } : given), [given, local, wish]);
-  const { hud, frame } = useParty(hideseekSim, { snapshot, session, playing, act }, options.figure === 'girl' || options.figure === 'boy' ? options.figure : sex, digest);
+  const { hud, frame, store } = useParty(hideseekSim, { snapshot, session, playing, act }, options.figure === 'girl' || options.figure === 'boy' ? options.figure : sex, digest, coarse);
   const seat = me ? session.players.findIndex((p) => p.id === me) : -1;
   const name = useCallback((n: number): string => { const p = session.players[n]; return p ? (p.id === me ? t('games.results.you') : personName(p)) : t(`arcade.hideseek.${BOTS[n % 8]!}`); }, [session.players, me, t]);
-  const g = hud.game;
+  const g: Calm | null = hud.game;
   const over = hud.result;
   const mySide = g && seat >= 0 ? g.side[seat]! : -1;
   const hider = mySide === 0;
@@ -207,8 +212,6 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
     feel('hit');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per half
   }, [half, meet]);
-  const last = !over && g && ((g.ph === 'seek' && g.left <= 10) || (g.ph === 'hide' && g.left <= 5)) ? g.left : 0;
-  useEffect(() => { if (last > 0) audio.play('tick', { volume: 0.7 }); }, [last, audio]);
 
   const order = useMemo(() => (over?.score ? ranking(over.score) : null), [over]);
   const winners = useMemo(() => over?.side ?? [], [over]);
@@ -230,28 +233,26 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
   }, [shape, motion, local]);
 
   const own = g?.own ?? null;
-  const form = own && own.form >= 0 ? t(`arcade.hideseek.thing.${THINGS[own.form]!.id}` as never) : '';
   const title = over ? (winners.length === 0 ? t('games.results.draw') : t(seat === -1 ? 'arcade.hideseek.over' : winners.includes(seat) ? 'arcade.hideseek.sideWon' : 'arcade.hideseek.sideLost'))
     : !g ? t('arcade.hideseek.title')
     : g.ph === 'hide' ? t(hider ? 'arcade.hideseek.hideTitle' : 'arcade.hideseek.countTitle')
     : g.ph === 'end' || g.ph === 'swap' ? t(g.won === 1 ? 'arcade.hideseek.seekersWin' : 'arcade.hideseek.hidersWin')
     : seat === -1 ? t('arcade.hideseek.title') : t(hider ? 'arcade.hideseek.hiding' : 'arcade.hideseek.seeking');
-  const line = over ? t('arcade.arena.finished')
-    : !g || !options.hints ? null
+  const line = (g: HideHud): string | null => over || !options.hints ? null
     : g.ph === 'swap' ? t('arcade.hideseek.swapLine')
     : g.ph === 'meet' || g.ph === 'end' ? null
     : out ? t('arcade.hideseek.outHint')
     : seat === -1 ? t('arcade.hideseek.watchHint')
-    : !own ? null
-    : hider ? (own.form >= 0 ? t('arcade.hideseek.asThing', { thing: form }) : own.flee ? t('arcade.hideseek.runLine') : t(own.can ? 'arcade.hideseek.hintCopy' : 'arcade.hideseek.hintNear'))
-    : g.ph === 'hide' ? null : t(own.can ? 'arcade.hideseek.hintTouch' : 'arcade.hideseek.hintSeek');
+    : !g.own ? null
+    : hider ? (g.own.form >= 0 ? t('arcade.hideseek.asThing', { thing: t(`arcade.hideseek.thing.${THINGS[g.own.form]!.id}` as never) }) : g.own.flee ? t('arcade.hideseek.runLine') : t(g.own.can ? 'arcade.hideseek.hintCopy' : 'arcade.hideseek.hintNear'))
+    : g.ph === 'hide' ? null : t(g.own.can ? 'arcade.hideseek.hintTouch' : 'arcade.hideseek.hintSeek');
 
   const desk = useKeyPlaces('hideseek', hideseekKeys, win, insets, options);
   const busy = g?.ph === 'seek' || (g?.ph === 'hide' && hider);
   const pads = own && !over && busy;
   const bottom = Math.max(insets.bottom, 12) + 6;
   const side = Math.max(insets.left, insets.right, 14);
-  const clock = over || !g || g.ph === 'end' || g.ph === 'swap' ? undefined : <ArenaClock hud={{ left: Math.max(1, g.left) }} />;
+  const clock = over || !g || g.ph === 'end' || g.ph === 'swap' ? undefined : <Live store={store} keys={['left']}>{(h) => <ArenaClock hud={{ left: Math.max(1, h.left) }} />}</Live>;
   /** A button with its waiting time: the seconds stand on it, and it is bright when it can be used. */
   const pad = (icon: IconName, key: 'turn' | 'touch' | 'strike' | 'radar' | 'rattle', bit: number, wait: number, ready: boolean, tone: string, ink: string, size: number, fill?: number) => (
     <HoldButton
@@ -270,6 +271,7 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
       {pads && own ? (
         <View style={styles.fill} pointerEvents="box-none">
           <StickSpot desk={desk} fixed={options.stick === 'fixed'} half={false} label={t('arcade.hideseek.stick')} onChange={controls.stick} />
+          <Live store={store} keys={['own']}>{({ own }) => (own ? <>
           {g?.ph === 'seek' && own.radar >= 0 && snapshot.room.settings.radar !== 'off' ? <KeySpot at={desk.at.radar}>{pad('radio', 'radar', BTN.radar, own.radar, own.radar === 0, colors.danger, colors.background, desk.at.radar!.w, own.radar > 0 ? own.radarFill : undefined)}</KeySpot> : null}
           {hider && g?.ph === 'seek' ? <KeySpot at={desk.at.strike}>{pad('flash', 'strike', BTN.strike, own.strike, own.strike === 0 && own.strikes, colors.warning, colors.background, desk.at.strike!.w)}</KeySpot> : null}
           <KeySpot at={desk.at.main}>
@@ -285,11 +287,12 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
               </KeySpot>
             );
           }) : null}
+          </> : null)}</Live>
         </View>
       ) : null}
       {g && !over && (out || seat === -1) && (g.ph === 'seek' || g.ph === 'hide') ? (
         <View style={[styles.watch, { bottom: bottom + 8, flexDirection: 'row', justifyContent: 'center', gap: 12 }]} pointerEvents="box-none">
-          {out && hider && g.ph === 'seek' ? pad('volume-high', 'rattle', BTN.main, g.prank, g.prank === 0, SIDE_COLORS[0], colors.background, 64) : null}
+          {out && hider && g.ph === 'seek' ? <Live store={store} keys={['prank']}>{(h) => pad('volume-high', 'rattle', BTN.main, h.prank, h.prank === 0, SIDE_COLORS[0], colors.background, 64)}</Live> : null}
           <View style={styles.watchCard}>
             <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.hideseek.previous')} style={styles.arrow} onPress={() => { scene.current?.next(-1); audio.play('tap'); }}><Icon name="chevron-back" size={24} color={colors.text} /></Pressable>
             <View style={{ alignItems: 'center', paddingHorizontal: 6 }}>
@@ -317,25 +320,26 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
           {g ? (
             <View style={styles.hint} pointerEvents="none" accessibilityLiveRegion="polite">
               <Text variant="bodyStrong" numberOfLines={1} style={options.bigText ? { fontSize: 19, lineHeight: 25 } : null}>{title}</Text>
-              {over && line ? <Text variant="caption" tone="secondary" numberOfLines={1} style={[{ flexShrink: 1 }, options.bigText ? { fontSize: 15, lineHeight: 20 } : null]}>{line}</Text> : null}
+              {over ? <Text variant="caption" tone="secondary" numberOfLines={1} style={[{ flexShrink: 1 }, options.bigText ? { fontSize: 15, lineHeight: 20 } : null]}>{t('arcade.arena.finished')}</Text> : null}
             </View>
           ) : null}
           <View pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over} /></View>
         </View>
       ) : (
         <View style={styles.top} pointerEvents="box-none">
-          <View><MatchTop float title={title} line={over ? line : null} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={clock} /></View>
+          <View><MatchTop float title={title} line={over ? t('arcade.arena.finished') : null} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={clock} /></View>
           {g ? <View style={styles.sides} pointerEvents="none"><Side g={g} me={seat} name={name} side={0} small={win.width < 360} /><Side g={g} me={seat} name={name} side={1} small={win.width < 360} /></View> : null}
           <View pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over} /></View>
         </View>
       )}
-      {coach.show(over ? null : line, options.bigText)}
+      <LiveHint store={store} text={line} show={coach.show} big={options.bigText} />
+      <Beat store={store} of={(h) => (!over && ((h.ph === 'seek' && h.left <= 10) || (h.ph === 'hide' && h.left <= 5)) ? h.left : 0)} tell={() => audio.play('tick', { volume: 0.7 })} />
       <ArenaWait hud={{ status: hud.status, count: 0, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.hideseek.others')} motion={motion} />
       {g?.ph === 'hide' && mySide === 1 && !over ? (
         <View style={[styles.blind, { bottom: wide ? 16 : '14%' }]} pointerEvents="none">
-          {g.left <= 5 ? <Text variant="display" style={{ fontSize: wide ? 64 : 112, lineHeight: wide ? 76 : 130, color: SIDE_COLORS[1], fontVariant: ['tabular-nums'] }}>{g.left}</Text> : null}
+          <Live store={store} keys={['left']}>{(h) => (h.left <= 5 ? <Text variant="display" style={{ fontSize: wide ? 64 : 112, lineHeight: wide ? 76 : 130, color: SIDE_COLORS[1], fontVariant: ['tabular-nums'] }}>{h.left}</Text> : null)}</Live>
           <View style={[styles.sign, wide ? { paddingVertical: 6 } : null, { borderColor: SIDE_COLORS[1] }]} accessibilityLiveRegion="polite">
-            {g.tour ? <Text variant="bodyStrong" style={styles.center}>{translateDynamic(`arcade.hideseek.tourRoom.${g.tour}`)}</Text> : null}
+            <Live store={store} keys={['tour']}>{(h) => (h.tour ? <Text variant="bodyStrong" style={styles.center}>{translateDynamic(`arcade.hideseek.tourRoom.${h.tour}`)}</Text> : null)}</Live>
             <Text variant="caption" style={styles.center}>{t('arcade.hideseek.countLine')}</Text>
           </View>
         </View>
@@ -356,7 +360,7 @@ function Match({ snapshot: given, session, me, playing, act, onLeave, connection
 }
 
 /** One side: who of it is still in the game. */
-function Side({ g, me, name, side: s, small }: { g: HideHud; me: number; name(n: number): string; side: 0 | 1; /** A narrow phone held upright. */ small?: boolean }) {
+function Side({ g, me, name, side: s, small }: { g: Calm; me: number; name(n: number): string; side: 0 | 1; /** A narrow phone held upright. */ small?: boolean }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();

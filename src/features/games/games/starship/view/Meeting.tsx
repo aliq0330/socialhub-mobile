@@ -10,7 +10,7 @@ import { ROOM_IDS } from '../engine/ship';
 import { SAY, TALK, talkWord, type Said, type Talk } from '../engine/sim';
 import { SEAT_COLORS } from '../skins';
 
-import type { StarshipHud } from './hud';
+import type { MEETING, StarshipHud } from './hud';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, gap: 8, padding: 10, borderTopLeftRadius: 18, borderTopRightRadius: 18, borderWidth: 2, borderBottomWidth: 0, borderColor: t.colors.borderStrong, backgroundColor: withAlpha(t.colors.background, 0.95) },
@@ -54,7 +54,7 @@ function Seconds({ left }: { left: number }) {
 }
 
 /** Around the table: who called and why, what everybody says, and the vote. Those who were caught watch and stay silent. */
-export function Meeting({ g, name, bottom, big, onSay, onChat }: { g: StarshipHud; name(n: number): string; bottom: number; big: boolean; onSay(word: number): void; onChat?: () => void }) {
+export function Meeting({ g, name, bottom, big, onSay, onChat }: { g: Pick<StarshipHud, (typeof MEETING)[number]>; name(n: number): string; bottom: number; big: boolean; onSay(word: number): void; onChat?: () => void }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
