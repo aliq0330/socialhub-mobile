@@ -44,6 +44,9 @@ export function track<N extends AnalyticsEventName>(name: N, props?: AnalyticsPr
   }
 }
 
+/** Sends what still waits, now: for a page that shows the numbers. */
+export const flushAnalytics = (): Promise<number> => analytics.tick(true).catch(() => 0);
+
 /** Installed once by the telemetry service (`src/services/telemetry.ts`); null = keep events queued on the device. */
 export function setAnalyticsTransport(transport: AnalyticsTransport | null): void {
   analytics.setTransport(transport);

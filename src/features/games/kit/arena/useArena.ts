@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { asRules } from '@/core/gl';
 import { getSupabase } from '@/services/supabase/client';
 
 import type { GameViewProps } from '../../games/types';
@@ -87,7 +88,7 @@ export function useArena<S extends ArenaState>(sim: ArenaSim<S>, { snapshot, ses
 
   const frame = useCallback((dt: number, mine: Input): Frame<S> => {
     const r: Runner<S> | null = solo.current ?? link.current?.runner ?? null;
-    if (solo.current) solo.current.advance(dt, mine); else link.current?.advance(dt, mine);
+    asRules(() => { if (solo.current) solo.current.advance(dt, mine); else link.current?.advance(dt, mine); });
     now.current();
     if (!r) return { s: start, sure: start, at: sim.points(start), events: [], seat: 0, running: false };
     return { s: r.state, sure: r.sure, at: r.shown(), events: r.heard(), seat: r.seat, running: r.sure.won === null && (solo.current !== null || link.current?.status === 'play') };

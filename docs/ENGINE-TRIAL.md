@@ -37,5 +37,14 @@ After a change of the files raise `FOLDER` in `engines/files.ts`. Downloads: thr
 Godot is under the MIT licence (`public/engines/godot/LICENSE.txt`).
 
 ## State
-Tried in Chromium on a computer without a graphics card: it opens, plays and measures. Those numbers say nothing about a phone. **Not yet run on a phone.**
+Measured by the owner on their iPhone on 2027-01-02 (model not noted): all three ways hold 60 pictures a second with 8, 16 and 32 people.
+
+| 32 people | FPS | Longest picture | Work per picture |
+| --- | --- | --- | --- |
+| `app` | 60 | 17.2 ms | 4.3 ms |
+| `web` | 60 | 19 ms | 0.5 ms |
+| `godot` | 60 | 18 ms | 1.1 ms |
+
+So neither three.js nor the drawing of street and figures alone makes the games stutter, and Godot is not smoother than three.js. The same code runs about eight times slower in the app's own JavaScript than in a web page.
+What takes the time in a real match is measured by the page 3D performansı, "Bu telefon" (`docs/GAME-PERFORMANCE.md`).
 When the owner has decided, take the losing ways out again (the pages are 29 MB in the repository).

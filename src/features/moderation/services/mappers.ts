@@ -263,9 +263,9 @@ export function mapPerf(raw: unknown): PerfSummary {
   const r = obj(raw);
   const pace = (x: J) => ({ samples: int(x.samples), fps: num(x.fps), slow: int(x.slow), stops: num(x.stops) });
   return {
-    days: int(r.days), samples: int(r.samples), installs: int(r.installs),
+    samples: int(r.samples), installs: int(r.installs),
     areas: arr(r.areas).map(obj).filter((a) => typeof a.area === 'string').map((a) => ({
-      area: a.area as string, installs: int(a.installs), ...pace(a), longestMs: int(a.ms), loadMs: int(a.load),
+      area: a.area as string, installs: int(a.installs), ...pace(a), longestMs: int(a.ms), loadMs: int(a.load), lastAt: nstr(a.last),
       chips: arr(a.chips).map(obj).map((c) => ({ chip: str(c.chip, 'unknown'), ...pace(c), level: nstr(c.level) })),
     })),
   };

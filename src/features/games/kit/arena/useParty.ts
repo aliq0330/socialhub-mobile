@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { asRules } from '@/core/gl';
 import { useCurrentUserId } from '@/features/account/public';
 import { getSupabase } from '@/services/supabase/client';
 
@@ -99,9 +100,9 @@ export function useParty<S, V extends PartyView, H>(sim: PartySim<S, V>, { snaps
 
   const pause = useRef(0);
   const frame = useCallback((dt: number, mine: Input): PartyScene<V> | null => {
-    arrive.current?.();
+    asRules(() => arrive.current?.());
     const r: PartyRunner<V> | null = solo.current ?? link.current?.runner ?? null;
-    if (solo.current) solo.current.advance(dt, mine); else link.current?.advance(dt, mine);
+    asRules(() => { if (solo.current) solo.current.advance(dt, mine); else link.current?.advance(dt, mine); });
     // the words need no sixty looks a second
     pause.current += dt;
     if (pause.current > 0.08) { pause.current = 0; now.current(); }
