@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { putColor, putMatrix } from '../../../kit/stage/instances';
 import { FIZZ, HOLES, JAIL, JAIL_DOOR, PLACES, PLACE_R, WIRES, floorAt } from '../engine/town';
 import { JEWEL, type Drop } from '../engine/sim';
 
@@ -78,12 +79,12 @@ export function createThings(side: { fill: string; bell: string }, deep = false)
     fragmentShader: 'varying float y; varying vec3 c; varying vec2 n; varying vec2 e; void main() { float far = length(e); float side = abs(dot(normalize(n), e / max(far, 0.01))); gl_FragColor = vec4(c * pow(1.0 - y, 1.7) * side * side * 1.3 * smoothstep(1.6, 5.5, far), 1.0); }', // i18n-ignore: shader code
   }), N);
   beams.frustumCulled = false; beams.renderOrder = 6; group.add(beams);
-  for (let i = 0; i < N; i += 1) beams.setColorAt(i, new THREE.Color(0, 0, 0));
+  for (let i = 0; i < N; i += 1) putColor(beams, i, new THREE.Color(0, 0, 0));
 
   // where a wire begins and where a drain is: a small arrow that hops
   const tip = new THREE.InstancedMesh(new THREE.ConeGeometry(0.17, 0.26, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ toneMapped: false }), WIRES.length + HOLES.length);
   tip.frustumCulled = false; group.add(tip);
-  WIRES.forEach((_, i) => tip.setColorAt(i, new THREE.Color('#59E1FF'))); HOLES.forEach((_, i) => tip.setColorAt(WIRES.length + i, new THREE.Color('#A8FF5A')));
+  WIRES.forEach((_, i) => putColor(tip, i, new THREE.Color('#59E1FF'))); HOLES.forEach((_, i) => putColor(tip, WIRES.length + i, new THREE.Color('#A8FF5A')));
 
   // the gate of the cage slides open when nobody sits in it
   const bars = new Lump();
@@ -97,8 +98,8 @@ export function createThings(side: { fill: string; bell: string }, deep = false)
   const tint = new THREE.Color();
   const [fill, bell, blue, green] = [new THREE.Color(side.fill), new THREE.Color(side.bell), new THREE.Color('#39D7FF'), new THREE.Color('#8CFF6A')];
   const size = PLACES.map(() => 0);
-  const hide = (m: THREE.InstancedMesh, i: number) => { o.position.set(0, -50, 0); o.scale.setScalar(0); o.rotation.set(0, 0, 0); o.updateMatrix(); m.setMatrixAt(i, o.matrix); };
-  const beam = (i: number, x: number, y: number, z: number, w: number, h: number, c: THREE.Color, k: number) => { if (k <= 0) { hide(beams, i); return; } o.position.set(x, y, z); o.rotation.set(0, 0, 0); o.scale.set(w, h, w); o.updateMatrix(); beams.setMatrixAt(i, o.matrix); beams.setColorAt(i, tint.copy(c).multiplyScalar(k)); };
+  const hide = (m: THREE.InstancedMesh, i: number) => { o.position.set(0, -50, 0); o.scale.setScalar(0); o.rotation.set(0, 0, 0); o.updateMatrix(); putMatrix(m, i, o.matrix); };
+  const beam = (i: number, x: number, y: number, z: number, w: number, h: number, c: THREE.Color, k: number) => { if (k <= 0) { hide(beams, i); return; } o.position.set(x, y, z); o.rotation.set(0, 0, 0); o.scale.set(w, h, w); o.updateMatrix(); putMatrix(beams, i, o.matrix); putColor(beams, i, tint.copy(c).multiplyScalar(k)); };
   return {
     group,
     /** Only for the light of the place: gold lies in the shade or in the sun. */
@@ -111,7 +112,7 @@ export function createThings(side: { fill: string; bell: string }, deep = false)
         size[i] = size[i]! + ((full ? 1 : 0) - size[i]!) * Math.min(1, dt * 7);
         const s = size[i]! * (p.worth > 1 ? 1.7 : 1.25);
         const y = floorAt(p.x, p.z, 0);
-        if (s < 0.02) hide(gold, i); else { o.position.set(p.x, y + 0.62 + Math.sin(t * 2.2 + i) * 0.07, p.z); o.rotation.set(0, t * 1.1 + i, 0); o.scale.setScalar(s); o.updateMatrix(); gold.setMatrixAt(i, o.matrix); }
+        if (s < 0.02) hide(gold, i); else { o.position.set(p.x, y + 0.62 + Math.sin(t * 2.2 + i) * 0.07, p.z); o.rotation.set(0, t * 1.1 + i, 0); o.scale.setScalar(s); o.updateMatrix(); putMatrix(gold, i, o.matrix); }
         at.setXYZW(i, p.x, y + 0.03, p.z, PLACE_R); const c = rings_ ? bell : fill; tone.setXYZW(i, c.r, c.g, c.b, full || rings_ ? 1 : 0); done.setXY(i, v.busy?.at === i ? v.busy.share : 0, rings_ ? 1 : 0);
         beam(i, p.x, y, p.z, PLACE_R * 1.7, rings_ ? 9 : 3.4, c, rings_ ? 0.42 + 0.22 * Math.sin(t * 9) : full ? 0.17 : 0);
       });
@@ -121,9 +122,9 @@ export function createThings(side: { fill: string; bell: string }, deep = false)
         if (d[4] === JEWEL) { lies = d; continue; }
         if (used >= PLACES.length + DROPS) break;
         const blink = d[5] < 3 && Math.sin(time.value * 14) > 0.2 ? 0.55 : 1;
-        o.position.set(d[1], d[3] + 0.16 + Math.abs(Math.sin(t * 3 + d[0])) * 0.09, d[2]); o.rotation.set(0, d[0] * 2.3 + t, 0); o.scale.setScalar(1.05 * blink); o.updateMatrix(); gold.setMatrixAt(used, o.matrix); used += 1;
+        o.position.set(d[1], d[3] + 0.16 + Math.abs(Math.sin(t * 3 + d[0])) * 0.09, d[2]); o.rotation.set(0, d[0] * 2.3 + t, 0); o.scale.setScalar(1.05 * blink); o.updateMatrix(); putMatrix(gold, used, o.matrix); used += 1;
       }
-      gold.count = used; gold.instanceMatrix.needsUpdate = true;
+      gold.count = used;
       const g = PLACES.length;
       jewel.visible = lies !== null;
       if (lies) {
@@ -136,13 +137,11 @@ export function createThings(side: { fill: string; bell: string }, deep = false)
       at.setXYZW(g + 1, JAIL_DOOR.x, floorAt(JAIL_DOOR.x, JAIL_DOOR.z, 0) + 0.03, JAIL_DOOR.z, JAIL_DOOR.r); tone.setXYZW(g + 1, green.r, green.g, green.b, v.playing && v.jailed && v.thief && !v.inside ? 1 : 0); done.setXY(g + 1, v.save, 0.5);
       beam(g + 1, JAIL_DOOR.x, 0.1, JAIL_DOOR.z, 2.2, 5, green, v.playing && v.jailed && v.thief && !v.inside ? 0.22 : 0);
       tone.setW(g + 2, 0); beam(g + 2, v.truck?.x ?? 0, v.truck?.y ?? 0, v.truck?.z ?? 0, 3.4, 8, fill, v.playing && v.thief && v.truck ? 0.13 + 0.05 * Math.sin(t * 3) : 0);
-      at.needsUpdate = tone.needsUpdate = done.needsUpdate = true; beams.instanceMatrix.needsUpdate = true; if (beams.instanceColor) beams.instanceColor.needsUpdate = true;
-      FIZZ.forEach(([x, z, y], i) => { if (!v.playing || !v.fizz[i]) { hide(fizz, i); return; } o.position.set(x, floorAt(x, z, y) + 0.3 + Math.sin(t * 2.6 + i) * 0.08, z); o.rotation.set(0.22, t * 1.8, 0); o.scale.setScalar(1.45); o.updateMatrix(); fizz.setMatrixAt(i, o.matrix); });
-      fizz.instanceMatrix.needsUpdate = true;
+      at.needsUpdate = tone.needsUpdate = done.needsUpdate = true;
+      FIZZ.forEach(([x, z, y], i) => { if (!v.playing || !v.fizz[i]) { hide(fizz, i); return; } o.position.set(x, floorAt(x, z, y) + 0.3 + Math.sin(t * 2.6 + i) * 0.08, z); o.rotation.set(0.22, t * 1.8, 0); o.scale.setScalar(1.45); o.updateMatrix(); putMatrix(fizz, i, o.matrix); });
       const hop = Math.abs(Math.sin(t * 3)) * 0.16;
-      WIRES.forEach((w, i) => { if (!v.tips) { hide(tip, i); return; } o.position.set(w.a[0], w.a[2] + 2.75 + hop, w.a[1]); o.rotation.set(0, t, 0); o.scale.setScalar(1); o.updateMatrix(); tip.setMatrixAt(i, o.matrix); });
-      HOLES.forEach(([x, z], i) => { const k = WIRES.length + i; if (!v.tips || !v.thief) { hide(tip, k); return; } o.position.set(x, 1.5 + hop, z); o.rotation.set(0, t, 0); o.scale.setScalar(1); o.updateMatrix(); tip.setMatrixAt(k, o.matrix); });
-      tip.instanceMatrix.needsUpdate = true;
+      WIRES.forEach((w, i) => { if (!v.tips) { hide(tip, i); return; } o.position.set(w.a[0], w.a[2] + 2.75 + hop, w.a[1]); o.rotation.set(0, t, 0); o.scale.setScalar(1); o.updateMatrix(); putMatrix(tip, i, o.matrix); });
+      HOLES.forEach(([x, z], i) => { const k = WIRES.length + i; if (!v.tips || !v.thief) { hide(tip, k); return; } o.position.set(x, 1.5 + hop, z); o.rotation.set(0, t, 0); o.scale.setScalar(1); o.updateMatrix(); putMatrix(tip, k, o.matrix); });
     },
     dispose() { /* everything here is thrown away with the scene */ },
   };

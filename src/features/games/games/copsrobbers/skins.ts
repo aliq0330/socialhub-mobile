@@ -19,8 +19,6 @@ export const SMOKES: Readonly<Record<string, readonly [string, string]>> = {
 export const WAVES: Readonly<Record<string, readonly [string, string]>> = {
   siren: ['#3D7BFF', '#FF3B4E'], gold: ['#FFC533', '#FFF3C8'], lime: ['#9CFF2E', '#F2FFD0'], violet: ['#A64CFF', '#FFD0FF'], ice: ['#37D3FF', '#FFFFFF'], sunset: ['#FF7A2A', '#FF3FA0'],
 };
-/** The ring under my own figure; null = the colour of my side. */
-export const RINGS: Readonly<Record<string, string | null>> = { side: null, white: '#FFFFFF', lime: '#B9FF3C', cyan: '#35F0FF', gold: '#FFD23F', rose: '#FF6FB0' };
 
 /** Thieves, police: names, maps, rings, sparks. */
 export const SIDES = ['#FF9A2E', '#3D86FF'] as const;

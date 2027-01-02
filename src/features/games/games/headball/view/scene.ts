@@ -8,6 +8,8 @@ import { loadModel, loadPicture, meshGeometry, packed, parseModel } from '../../
 import { createConfetti } from '../../../kit/stage/confetti';
 import { drawn, skyPicture } from '../../../kit/stage/pictures';
 import { createCrowd } from '../../../kit/stage/crowd';
+import { loadCrowd } from '../../../kit/stage/crowdPictures';
+import { createFlags } from './flags';
 import type { StageScene } from '../../../kit/stage/Stage3D';
 import { joinStill, swarm } from '../../../kit/stage/still';
 import { createShadows, disposeScene, lightStudio, spotTexture } from '../../../kit/stage/studio';
@@ -31,7 +33,6 @@ const DUSK = new THREE.Color('#4A5A78');
 
 export const EXTRA_COLORS = ['#7FDBFF', '#FF6AC1', '#FFD21F', '#FF7A3D'] as const;
 const FANS = ['#E3262F', '#FFD21F', '#FFFFFF', '#1F6BFF', '#17A85B', '#F28C28', '#7A3FE0'];
-const FACES = ['#F6CBA6', '#E0A273', '#A9693F', '#6E4128'];
 
 export interface HeadballStyle { stadium: string; outfits: readonly [Outfit, Outfit]; camera: string; trail: boolean; shake: boolean; motion: boolean; own: -1 | 0 | 1 }
 export interface HeadballScene extends StageScene { goal(side: 0 | 1): void }
@@ -44,7 +45,7 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
   const heaven = skyPicture(day.top, day.low);
   scene.background = heaven;
   scene.fog = new THREE.Fog(new THREE.Color(day.fog), 26, 60);
-  const [body, headA, headB, model, skin, turf] = await Promise.all([player('body.glb'), headOf(style.outfits[0].head), headOf(style.outfits[1].head), loadModel(BALL_MODEL), loadPicture(BALL_SKIN), loadPicture(TURF, { repeat: 7 })]);
+  const [body, headA, headB, model, skin, turf, sheet] = await Promise.all([player('body.glb'), headOf(style.outfits[0].head), headOf(style.outfits[1].head), loadModel(BALL_MODEL), loadPicture(BALL_SKIN), loadPicture(TURF, { repeat: 7 }), loadCrowd()]);
   const o = new THREE.Object3D();
   const c = new THREE.Color();
   const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, to: THREE.Object3D = scene): THREE.Mesh => { const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y, z); to.add(mesh); return mesh; };
@@ -88,22 +89,14 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
   const roofZ = -4.2 - rows * 0.85;
   add(new THREE.BoxGeometry(26, 0.22, 4.4), plain(day.stand, 0.5), 0, roofY, roofZ + 1.2).rotation.x = 0.13;
   for (const x of [-10, -5, 0, 5, 10]) add(new THREE.CylinderGeometry(0.08, 0.08, roofY, 8), plain('#D8DEE8', 0.4), x, roofY / 2, roofZ + 0.2);
-  const crowd = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.21, 0.26, 3, 8), new THREE.MeshStandardMaterial({ roughness: 0.9, envMapIntensity: 0.25 }), seats.length);
-  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 9, 7), new THREE.MeshStandardMaterial({ roughness: 0.85, envMapIntensity: 0.25 }), seats.length);
   const shirts = style.outfits.map((x) => SHIRT[x.shirt] ?? '#FFFFFF');
   // The left half of the stand wears one side's colour, the right half the other's.
-  seats.forEach((q, i) => { crowd.setColorAt(i, c.set(rand() < 0.55 ? shirts[q.x < 0 ? 0 : 1]! : FANS[Math.floor(rand() * FANS.length)]!).lerp(DUSK, 0.24).multiplyScalar(day.crowd * 0.74)); heads.setColorAt(i, c.set(FACES[Math.floor(rand() * 4)]!).lerp(DUSK, 0.18).multiplyScalar(day.crowd * 0.8)); });
-  scene.add(crowd, heads);
-  const flags = Array.from({ length: quality.detail < 1 ? 4 : 8 }, (_, i) => {
-    const g = new THREE.Group();
-    const x = -8 + i * (16 / (quality.detail < 1 ? 3 : 7));
-    g.position.set(x, 1.9 + (i % 3) * 1.24, -5 - (i % 3) * 1.7);
-    add(new THREE.CylinderGeometry(0.025, 0.025, 1.7, 6), plain('#EEEEEE'), 0, 0.7, 0, g);
-    const shape = new THREE.PlaneGeometry(1.15, 0.7, 8, 1).translate(0.58, 1.2, 0);
-    const cloth = add(shape, new THREE.MeshStandardMaterial({ color: shirts[x < 0 ? 0 : 1]!, side: THREE.DoubleSide, roughness: 0.8 }), 0, 0, 0, g);
-    scene.add(g);
-    return { g, cloth, rest: Float32Array.from(shape.attributes.position!.array), phase: i * 1.7 };
-  });
+  const tops = seats.map((q) => new THREE.Color(rand() < 0.55 ? shirts[q.x < 0 ? 0 : 1]! : FANS[Math.floor(rand() * FANS.length)]!));
+  const crowd = createCrowd(sheet, seats, tops, { dim: 0.3 + day.crowd * 0.5, size: 0.72, haze: DUSK, hazy: 0.14 });
+  scene.add(crowd.mesh);
+  const flagged = quality.detail < 1 ? 4 : 8;
+  const flags = createFlags(Array.from({ length: flagged }, (_, i) => { const x = -8 + i * (16 / (flagged - 1)); return { x, y: 1.9 + (i % 3) * 1.24, z: -5 - (i % 3) * 1.7, phase: i * 1.7, color: shirts[x < 0 ? 0 : 1]! }; }), 0.3 + day.crowd * 0.5);
+  scene.add(flags.mesh);
   const lamp = spotTexture(64, 1.2);
   const halos: THREE.Mesh[] = [];
   for (const x of [-7.6, 7.6]) {
@@ -133,7 +126,7 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
   });
 
   /* ------------------------------------------------ players, ball, tokens */
-  const men = style.outfits.map((x, i) => { const f = buildFigure(x, i === 0 ? 1 : -1, quality.detail, { head: i === 0 ? headA : headB, body }); scene.add(f.root); return f; });
+  const men = style.outfits.map((x, i) => { const f = buildFigure(x, i === 0 ? 1 : -1, quality.detail, { head: i === 0 ? headA : headB, body }); scene.add(f.root, f.mesh); return f; });
   const shape = meshGeometry(model, 'ball').center();
   shape.computeBoundingSphere();
   shape.scale(BALL / shape.boundingSphere!.radius, BALL / shape.boundingSphere!.radius, BALL / shape.boundingSphere!.radius);
@@ -179,12 +172,11 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
   const confetti = createConfetti(FANS);
   scene.add(confetti.mesh);
 
-  const crowdOf = createCrowd(crowd, heads, seats, 0.34, 0.47);
   const sparkle = swarm(fire, camera);
   // Everything that stands still becomes a few shapes; the players and the goals each a few of their own.
   for (const g of goals) joinStill(g);
   for (const g of inside) joinStill(g);
-  joinStill(scene, [ball, token, ...goals, ...halos, ...men.map((m) => m.root), ...flags.map((q) => q.g)]);
+  joinStill(scene, [ball, token, ...goals, ...men.map((m) => m.root)]);
 
   /* ------------------------------------------------ play */
   let aspect = 1;
@@ -251,13 +243,8 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
       excited = Math.max(0, excited - dt);
       const wild = Math.min(1, excited);
       if (fresh || style.motion) {
-        crowdOf.step(dt, time, wild > 0 ? 8.5 : 1.7, style.motion ? 0.03 + wild * 0.36 : 0, wild > 0);
-        for (const q of flags) {
-          const a = q.cloth.geometry.attributes.position!;
-          for (let i = 0; i < a.count; i += 1) { const x = q.rest[i * 3]!; a.setZ(i, Math.sin(x * 4 - time * 6 + q.phase) * 0.12 * x); }
-          a.needsUpdate = true;
-          q.g.rotation.z = Math.sin(time * (wild > 0 ? 5 : 1.6) + q.phase) * (0.12 + wild * 0.25);
-        }
+        crowd.step(time, style.motion ? wild : 0);
+        flags.step(time, wild);
       }
       if (flakes) {
         flake.forEach((q, i) => { if (style.motion) { q.y -= q.v * dt; if (q.y < 0) q.y = 9; } o.position.set(q.x + Math.sin(time + i) * 0.3, q.y, q.z); o.quaternion.identity(); o.scale.setScalar(1); o.updateMatrix(); flakes.setMatrixAt(i, o.matrix); });
@@ -305,10 +292,9 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
       const j = jolt * jolt * 0.16;
       camera.position.set(cx + (Math.random() - 0.5) * j, look + 0.75 + (Math.random() - 0.5) * j, d);
       camera.lookAt(cx, look - 0.05, 0);
-      for (const h of halos) h.quaternion.copy(camera.quaternion);
       fresh = false;
       return true;
     },
-    dispose() { freeLight(); shadows.dispose(); heaven.dispose(); lamp.dispose(); cords.dispose(); disposeScene(scene); },
+    dispose() { freeLight(); shadows.dispose(); heaven.dispose(); lamp.dispose(); sheet.dispose(); cords.dispose(); disposeScene(scene); },
   };
 }

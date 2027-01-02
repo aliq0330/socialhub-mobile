@@ -29,7 +29,7 @@ for a traitor (the other traitor) and at the end. Which touches a job needs is c
 
 ## Look and speed
 - The ship is one mesh with one picture of light worked out beforehand in Blender (29,000 triangles, 2.7 MB with everything). No shadow maps; people get a soft disc and the light of their room from a formula.
-- The crew are the app's two avatars in the registered clothes; no new character model (RULES.md M.6). Each one has a colour, a ring on the floor and a name, so the colour is never the only sign.
+- The crew are the app's two avatars in the registered clothes; no new character model (RULES.md M.6). Each one has a colour and a name, so the colour is never the only sign (no ring on the floor since 2027-01-02).
 - What one cannot see is darkened with the real line of sight, and nobody is drawn there.
 
 ## Balance and first match (2026-12-30)

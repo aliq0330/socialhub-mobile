@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
 import { createCrowd, type Seat } from '../../../kit/stage/crowd';
+import { loadCrowd } from '../../../kit/stage/crowdPictures';
 import { TEAMS, type Floor, type Light } from '../skins';
 
 const MODEL = packed('dodgeball', 'hall.glb');
@@ -29,7 +30,7 @@ export interface Hall {
 
 /** The sports hall. Its light is baked: the lamps and the neon of each half are three pictures in one, added up here in any colour. */
 export async function loadHall(quality: { reflections: boolean; detail: number }, floor: Floor, light: Light): Promise<Hall> {
-  const [model, picture, paint, hallLight, courtLight] = await Promise.all([loadModel(MODEL), loadPicture(PICTURE), loadPicture(COURT, { color: false }), loadPicture(LIGHT.hall), loadPicture(LIGHT.court)]);
+  const [model, picture, paint, hallLight, courtLight, sheet] = await Promise.all([loadModel(MODEL), loadPicture(PICTURE), loadPicture(COURT, { color: false }), loadPicture(LIGHT.hall), loadPicture(LIGHT.court), loadCrowd()]);
   for (const t of [hallLight, courtLight]) { t.channel = 1; t.anisotropy = 1; }
   paint.anisotropy = 8;
   const group = new THREE.Group();
@@ -123,7 +124,7 @@ export async function loadHall(quality: { reflections: boolean; detail: number }
   const seats: Seat[] = [];
   const fans: number[] = [];
   const weak = quality.detail < 1;
-  const full = weak ? 0.34 : 0.74;
+  const full = weak ? 0.56 : 0.78;
   const sit = (u: number, r: number, x: (d: number) => number, z: (d: number) => number, team: number) => {
     if (rand() > full) return;
     const d = (r + 0.5) * STAND.deep;
@@ -134,18 +135,9 @@ export async function loadHall(quality: { reflections: boolean; detail: number }
     for (let u = -7; u <= 7; u += 0.56) sit(u, r, () => u, (d) => s * (11.6 + d), s > 0 ? 0 : 1);
     for (let u = -9; u <= 9; u += 0.58) sit(u, r, (d) => s * (8.1 + d), () => u, u > 0 ? 0 : 1);
   }
-  const c = new THREE.Color();
-  const body = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.2, 0.26, 2, 6), new THREE.MeshLambertMaterial(), seats.length);
-  const head = new THREE.InstancedMesh(new THREE.SphereGeometry(0.155, 7, 5), new THREE.MeshLambertMaterial(), seats.length);
   const SHIRTS = [TEAMS[0], TEAMS[1], '#F2F4FF', '#FFD21F', '#25C08A', '#8A5CFF', '#FF8A2B'];
-  const FACES = ['#F6CBA6', '#E0A273', '#A9693F', '#6E4128'];
-  const HAIR = 0.35;
-  seats.forEach((q, i) => {
-    body.setColorAt(i, c.set(SHIRTS[fans[i]!]!).multiplyScalar(0.5 + rand() * 0.18));
-    head.setColorAt(i, c.set(FACES[Math.floor(rand() * 4)]!).multiplyScalar(rand() < HAIR ? 0.36 : 0.56));
-  });
-  group.add(body, head);
-  const crowd = createCrowd(body, head, seats, 0.33, 0.44);
+  const crowd = createCrowd(sheet, seats, fans.map((k) => new THREE.Color(SHIRTS[k]!)), { dim: 0.5, size: 0.72 });
+  group.add(crowd.mesh);
 
   const flares = [0, 0];
   let wild = 0;
@@ -159,7 +151,7 @@ export async function loadHall(quality: { reflections: boolean; detail: number }
       screen.uniforms.t!.value = motion ? time : 0;
       wild = Math.max(0, wild - dt);
       const wake = Math.min(1, wild);
-      crowd.step(dt, time, wild > 0 ? 8.2 : 1.6, motion ? 0.03 + wake * 0.3 : 0, motion && wild > 0);
+      crowd.step(motion ? time : 0, motion ? wake : 0);
       for (const i of [0, 1]) {
         flares[i] = Math.max(0, flares[i]! - dt * 2.6);
         const k = 1 + flares[i]! * flares[i]! * 3.2 + (motion ? Math.sin(time * 1.7 + i * 2) * 0.06 : 0);
@@ -167,7 +159,7 @@ export async function loadHall(quality: { reflections: boolean; detail: number }
         neon[i]!.color.copy(base[i]!).multiplyScalar(0.5 + k * 0.5);
       }
     },
-    lighten() { mirror.visible = false; court.opacity = 1; body.count = head.count = Math.min(body.count, 240); },
-    dispose() { for (const t of [picture, paint, hallLight, courtLight]) t.dispose(); },
+    lighten() { mirror.visible = false; court.opacity = 1; },
+    dispose() { for (const t of [picture, paint, hallLight, courtLight, sheet]) t.dispose(); },
   };
 }

@@ -85,6 +85,7 @@ function shade(material: THREE.MeshStandardMaterial, uniforms: HairUniforms, moo
     shader.fragmentShader = f;
   };
   material.customProgramCacheKey = () => 'avatar-beard';
+  material.userData.hair = uniforms;
 }
 
 /** Thin hair lets the light through: what hangs free from the chin is never black from behind. */

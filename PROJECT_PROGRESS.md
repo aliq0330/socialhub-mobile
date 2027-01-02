@@ -3063,7 +3063,25 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Denenmedi:** telefon (klavye açılınca yerleşim, dokunma), üçten çok gerçek kişi.
 - **Yanlış kod (sahibin sözü: "Bunuda düzelt o zaman sonra merge et"):** uyarı artık kod kutusunun hemen üstünde (altında klavye ya da alt çubuk örterdi) ve ne olduğunu söylüyor ("Bu kodla açık bir oda yok…"), sonraki harfle gidiyor. Grup kodunda da aynı (`components/JoinByCode.tsx`); `tools/live/room.mjs` `code` bölümü.
 
+## 10jv. Arena oyunları: akıcılık, görünüm, halkalar (2027-01-02, dal `claude/epic-gates-7306j5`, sahibin sözü: "arena oyunlarının hiçbirinde kasma donma olmayacak … görüntü kalitesinden cok fazla ödün veremeyiz"; "Karekterlerin altındaki halkalarida kaldır")
+**Durum: birleştirme onaylı (sahibin sözü: "Tamam merge et")** — `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED` + `LOCAL_SQL_VERIFIED`; **`DEVICE_TESTED` değil**.
+- **Karakterler tek parça:** beş-altı parçalı avatar tek çizim, tek resim (`kit/stage/{oneFigure,figure}.ts`); maçlarda ve 3D bekleme odalarında. Kafa Topu oyuncuları da (`rigid.ts`).
+- **Daha az iş:** ekran yazıları ayrı yenilenir (`kit/arena/Live.tsx`), yalnız değişen şey gönderilir (`instances.ts`), uzaktakilerin kemikleri iki resimde bir, balon takımları ve skor rakamları tek çizim.
+- **Yavaş telefon sakin başlar:** yükleme sırasında ölçülür, Otomatik gerekirse baştan düzgün 30 kare ve hafif sahneyle açılır (`startsCalm`).
+- **Ölçü (bu makinede):** on oyunda çizim sayısı düştü, çoğunda resim belleği yarıya yakın indi (Ejderha 204 → 113 MB, Dev Top 225 → 108, Balon 185 → 68). Tablo: `docs/GAME-PERFORMANCE.md`. Hava Hokeyi ve Kafa Topu salon/seyirci resimleriyle 7-8 MB arttı.
+- **Görünüm:** Hava Hokeyi gerçek makineli bir salonda, yatay ekranda da tam ekran; Kafa Topu, Yakan Top ve Basket Atışı tribününde uygulamanın kendi karakterleri; Gemideki Hain duvarlarında gölge ve sıcak ışık; Yakan Top'ta yatayda saat artık çubuğun arkasında kalmıyor.
+- **Halkalar kalktı:** oyunlarda, bekleme odalarında ve mağazalarda. `20270403000000_no_rings.sql` ödenen coini aynen geri verir, kazanılmış ödülün yerine yenisini koyar. Birleşince kendiliğinden uygulanır; canlıda halka kaç kişide var, sayılmadı.
+- **Kural yardımcıları kaldı:** Yakan Top'ta tutma zamanı halkası, Balon Savaşı nişanı, Körebe ses dalgaları.
+- **Denenmedi:** telefon (hız, ısınma, bellek); Auto seviyesinde bütün oyunlara tek tek gözle bakma.
+- **Kalan fikirler:** `crew/stage.ts` (grup sayfası) hâlâ çok parçalı karakter kullanıyor; Hangisi Sahte? koridorları sade.
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (yüz doksan yedinci kayıt)
+- **Görev:** Arena oyunlarının akıcılığı ve görünümü, karakter altı halkaların kaldırılması (bölüm 10jv).
+- **Önemli dosyalar:** `src/features/games/kit/stage/{figure,oneFigure,rigid,crowd,relief}.ts`, `games/hockey/view/`, `supabase/migrations/20270403000000_no_rings.sql`, `docs/GAME-PERFORMANCE.md`
+- **Son durum:** PR #307; sahibin sözü: "Tamam merge et".
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (yüz doksan altıncı kayıt)
 - **Görev:** Oda ekranlarının tasarımları ve seçilen düzenin bütün oyunlara uygulanması, takım oyunlarında taraf seçme (bölüm 10jq, 10jr, 10js, 10jt, 10ju).
 - **Önemli dosyalar:** `src/features/games/components/{LobbyView,RoomFaces,RoomChat}.tsx`, `src/features/games/engine/roomFaces.ts`, `supabase/migrations/20270402000000_room_sides.sql`, `tools/live/room.mjs`, `docs/GAME-LOBBY.md`

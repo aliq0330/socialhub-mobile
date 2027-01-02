@@ -4,8 +4,7 @@ import { createRigFor, type CreatorAvatarRig } from '@/features/avatar';
 import { clipPace, type AvatarCreatorConfig } from '@/features/avatar/public';
 
 import { Turner } from '../../../kit/stage/soft';
-import { thinOf } from '../../../kit/stage/crewLooks';
-import { thinFigure } from '../../../kit/stage/thin';
+import { createFigure, figureOf, type Figure } from '../../../kit/stage/figure';
 import { spotTexture } from '../../../kit/stage/studio';
 import { SEAT_COLORS } from '../skins';
 
@@ -18,21 +17,18 @@ export interface Shown {
   light: THREE.Color;
   /** 0..1: how much of the light of the place reaches the figure (at the edge of the sight). */
   seen: number;
-  /** A ring under the feet; brighter for one's own. */
-  ring?: 'mine' | 'other';
 }
 interface Man {
-  rig: CreatorAvatarRig | null; thin: ReturnType<typeof thinFigure> | null; config: AvatarCreatorConfig;
-  /** Materials of the figure with their own colours (skin, lips): the light of the place is laid over them. */ paint: Map<THREE.MeshStandardMaterial, THREE.Color>; ghost: THREE.Group; ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; ice: THREE.Mesh; clip: string; still: boolean; tone: THREE.Color; age: number; turn: Turner;
+  rig: CreatorAvatarRig | null; thin: Figure | null; config: AvatarCreatorConfig;
+  /** Materials of the figure with their own colours (skin, lips): the light of the place is laid over them. */ paint: Map<THREE.MeshStandardMaterial, THREE.Color>; ghost: THREE.Group; ice: THREE.Mesh; clip: string; still: boolean; tone: THREE.Color; age: number; rest: number; turn: Turner;
 }
 
-export interface CrewStyle { ice: string; ring: string | null }
+export interface CrewStyle { ice: string }
 
 /** Everybody on board: the players' own avatars; who has left is a hologram, who was caught stands in ice. */
 export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorConfig[], mine: number, quality: { detail: number }, style: CrewStyle) {
   let closed = false;
   const spot = spotTexture(64, 1.5);
-  const ringGeo = new THREE.RingGeometry(0.36, 0.45, 44).rotateX(-Math.PI / 2);
   // a hologram: a head over a body that ends in light
   const body = new THREE.LatheGeometry([[0.02, 0.12], [0.16, 0.3], [0.25, 0.62], [0.3, 1.0], [0.27, 1.24], [0.12, 1.36], [0.09, 1.42]].map(([x, y]) => new THREE.Vector2(x, y)), 18);
   const head = new THREE.SphereGeometry(0.17, 18, 14).translate(0, 1.6, 0);
@@ -62,13 +58,11 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
     const mat = holo(color);
     const ghost = new THREE.Group();
     for (const g of [body, head]) { const m = new THREE.Mesh(g, mat); m.renderOrder = 7; ghost.add(m); }
-    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: (i === mine ? style.ring : null) ?? color, transparent: true, depthWrite: false, toneMapped: false }));
-    ring.renderOrder = 2; ring.position.y = 0.025;
     const ice = new THREE.Mesh(crystal, iceMat);
     ice.renderOrder = 6;
-    ring.name = `ring${i}`; ice.name = `ice${i}`; // i18n-ignore: names for the store's photographs
-    for (const o of [ghost, ring, ice]) { o.visible = false; scene.add(o); }
-    return { rig: null, thin: null, config, paint: new Map(), ghost, ring, ice, clip: '', still: false, tone: new THREE.Color(1, 1, 1), age: 0, turn: new Turner() };
+    ice.name = `ice${i}`; // i18n-ignore: names for the store's photographs
+    for (const o of [ghost, ice]) { o.visible = false; scene.add(o); }
+    return { rig: null, thin: null, config, paint: new Map(), ghost, ice, clip: '', still: false, tone: new THREE.Color(1, 1, 1), age: 0, rest: 0, turn: new Turner() };
   });
 
   /** One avatar after the other, one's own first; on a weak phone only some, the others stay holograms. */
@@ -82,7 +76,8 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
     rig.root.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const mat = mesh.material as THREE.MeshStandardMaterial; if (mat.color && !m.paint.has(mat)) m.paint.set(mat, mat.color.clone()); });
     scene.add(rig.root);
     rig.root.updateMatrixWorld(true);
-    m.thin = thinFigure(rig.root, ...thinOf(quality.detail));
+    m.thin = createFigure(rig, figureOf(quality.detail, i === mine));
+    if (m.thin.material) m.paint.set(m.thin.material, new THREE.Color(1, 1, 1));
     rig.play('Idle'); // i18n-ignore: clip name
     rig.update(0.01 + i * 0.37, 0);
     m.rig = rig;
@@ -96,6 +91,7 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
 
   const cold = new THREE.Color(0.55, 1.0, 1.55);
   let near = false;
+  let picture = 0;
   return {
     /** The player's own avatar can be drawn. */
     first,
@@ -106,21 +102,19 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
     ready: () => men.filter((m) => m.rig).length,
     /** `ghosts`: who flies as a hologram, also while the own body still stands in ice. */
     update(dt: number, time: number, list: readonly (Shown | null)[], ghosts: readonly (Shown | null)[]) {
+      picture += 1;
       men.forEach((m, i) => {
         const s = list[i] ?? null;
         const rig = m.rig;
         (m.ghost.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>).material.uniforms.t!.value = time;
         const g = ghosts[i] ?? (rig ? null : s);
         m.ghost.visible = !!g;
-        const ring = g?.ring ? g : s?.ring ? s : null;
-        m.ring.visible = !!ring;
         m.ice.visible = frost[i]!.visible = s?.as === 'ice';
         if (rig) rig.root.visible = !!s;
         if (!s && !g) { m.age = 0; m.turn.reset(); return; }
         m.age += dt;
         // somebody who steps out of the dark does not jump into the picture
         const k = Math.min(1, m.age * 5) * (s ?? g)!.seen;
-        if (ring) { m.ring.position.set(ring.x, (ring.y ?? 0) + 0.025, ring.z); m.ring.scale.setScalar(ring.ring === 'mine' ? 1.18 : 1); m.ring.material.opacity = (ring.ring === 'mine' ? 1 : 0.75) * k; }
         if (g) {
           m.ghost.position.set(g.x, (g.y ?? 0) + 0.12 + Math.sin(time * 2.2 + i) * 0.05, g.z);
           m.ghost.rotation.set(Math.min(0.3, g.speed * 0.06), g.r, 0, 'YXZ');
@@ -143,7 +137,9 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
           const clip = s.clip ?? (s.speed > 2 ? 'Run' : s.speed > 0.25 ? 'Walk' : 'Idle'); // i18n-ignore: clip names
           if (clip !== m.clip) { rig.play(clip); m.clip = clip; }
           rig.pace(s.clip ? 1 : clipPace(clip, rig.sex, s.speed, rig.height()));
-          rig.update(dt, time);
+          // on an old phone the bones of the others move on every second picture (they still walk on every one)
+          m.rest += dt;
+          if (quality.detail >= 0.7 || i === mine || near || (picture + i) % 2 === 0) { rig.update(m.rest, time); m.rest = 0; }
         }
         // the lamps of the scene are white; the light of the place colours the figure itself
         m.tone.copy(s.light).multiplyScalar(0.22 + 0.78 * k);

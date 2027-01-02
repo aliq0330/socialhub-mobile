@@ -3025,7 +3025,7 @@ export default {
       camera_near: 'Dekat',
       camera_wide: 'Lebar',
       camera_far: 'Sangat lebar',
-      marks: 'Tampilkan lingkaran tim',
+      marks: 'Tampilkan panah di atas teman yang menjadi benda',
     },
     rattle: 'Kecoh',
     rattleName: 'Goyangkan benda di dekat pencari',

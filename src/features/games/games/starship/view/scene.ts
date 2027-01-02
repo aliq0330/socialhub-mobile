@@ -5,6 +5,7 @@ import type { AvatarCreatorConfig } from '@/features/avatar/public';
 
 import type { PartyScene } from '../../../kit/arena/useParty';
 import type { Input } from '../../../kit/arena/types';
+import { putColor, putMatrix } from '../../../kit/stage/instances';
 import { crewLooks } from '../../../kit/stage/crewLooks';
 import { createConfetti } from '../../../kit/stage/confetti';
 import type { StageScene } from '../../../kit/stage/Stage3D';
@@ -23,7 +24,7 @@ import { createPod, createSpace } from './space';
 
 export interface StarshipStyle {
   /** Light and screens of the ship, ice, ring, colours of space: from the game's store. */
-  light: string; screens: string; ice: string; ring: string | null; space: readonly [string, string]; pod: readonly [string, string];
+  light: string; screens: string; ice: string; space: readonly [string, string]; pod: readonly [string, string];
   /** The row of lights on the floor to the next job. */
   guide: boolean; shake: boolean; motion: boolean;
   crew: readonly AvatarCreatorConfig[]; mine: number;
@@ -62,7 +63,7 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
   scene.add(key);
 
   const seats = style.crew.length;
-  const crew = createCrew(scene, crewLooks(style.crew, quality.detail), style.mine, quality, { ice: style.ice, ring: style.ring });
+  const crew = createCrew(scene, crewLooks(style.crew, quality.detail), style.mine, quality, { ice: style.ice });
   await together(crew.first, Promise.all([crew.all, inSteps(warmWays())]));
   const shadows = createShadows(seats, 0.6);
   scene.add(shadows.mesh);
@@ -198,7 +199,7 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
             const row = winners.length > 4 && w >= Math.ceil(winners.length / 2) ? 1 : 0;
             const many = winners.length > 4 ? (row ? Math.floor(winners.length / 2) : Math.ceil(winners.length / 2)) : winners.length;
             const j = row ? w - Math.ceil(winners.length / 2) : w;
-            men[i] = { x: (j - (many - 1) / 2) * 1.12 + (row ? 0.16 : -0.16), y: DEEP, z: row ? -0.95 : 0.8, r: 0, speed: 0, as: 'man', clip: v.won === 1 ? (w % 2 ? 'Laugh' : 'Victory') : DANCES[w % DANCES.length], light: light.setRGB(1.05, 1.06, 1.12), seen: 1, ring: i === v.me ? 'mine' : 'other' }; // i18n-ignore: clip names
+            men[i] = { x: (j - (many - 1) / 2) * 1.12 + (row ? 0.16 : -0.16), y: DEEP, z: row ? -0.95 : 0.8, r: 0, speed: 0, as: 'man', clip: v.won === 1 ? (w % 2 ? 'Laugh' : 'Victory') : DANCES[w % DANCES.length], light: light.setRGB(1.05, 1.06, 1.12), seen: 1 }; // i18n-ignore: clip names
           } else if (v.won === 1) {
             // the traitors laugh among those they caught
             const j = others.indexOf(i);
@@ -228,7 +229,7 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
         const clip = table ? (wave[i]!.until > time ? wave[i]!.clip : talks ? 'Salute' : WAITS[i % 8]) // i18n-ignore: clip names
           : v.ph === 'intro' ? (mine ? 'Relaxed' : WAITS[i % 8]) // i18n-ignore: clip name
           : play && q.v < 0.25 && (bits & FLAG.busy || (mine && (own?.at ?? -1) >= 0)) ? 'Think' : undefined; // i18n-ignore: clip name
-        const shown: Shown = { x, y: lift, z, r, speed: q.v, as: 'man', clip, light: ghost ? light : ship.lightAt(x, z, light), seen: far > 0 ? Math.max(0.1, Math.min(1, (reach + 0.2 - far) / 1.1)) : 1, ring: mine ? 'mine' : 'other' };
+        const shown: Shown = { x, y: lift, z, r, speed: q.v, as: 'man', clip, light: ghost ? light : ship.lightAt(x, z, light), seen: far > 0 ? Math.max(0.1, Math.min(1, (reach + 0.2 - far) / 1.1)) : 1 };
         if (ghost) { shown.y = 0; ghosts[i] = shown; } else men[i] = shown;
       }
       if (v.ph === 'eject') {
@@ -259,15 +260,14 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
       if (busy) {
         const put = (x: number, z: number, tone: string, quick: number) => {
           if (n >= MARKS) return;
-          o.position.set(x, 1.95 + Math.sin(still * quick + x) * 0.09, z); o.rotation.set(0, still * 2, 0); o.scale.setScalar(1); o.updateMatrix(); gem.setMatrixAt(n, o.matrix); gem.setColorAt(n, c.set(tone));
-          o.position.y = 0.03; o.rotation.set(0, 0, 0); o.scale.setScalar(0.9 + Math.sin(still * quick) * 0.08); o.updateMatrix(); pool.setMatrixAt(n, o.matrix); pool.setColorAt(n, c.multiplyScalar(0.55)); n += 1;
+          o.position.set(x, 1.95 + Math.sin(still * quick + x) * 0.09, z); o.rotation.set(0, still * 2, 0); o.scale.setScalar(1); o.updateMatrix(); putMatrix(gem, n, o.matrix); putColor(gem, n, c.set(tone));
+          o.position.y = 0.03; o.rotation.set(0, 0, 0); o.scale.setScalar(0.9 + Math.sin(still * quick) * 0.08); o.updateMatrix(); putMatrix(pool, n, o.matrix); putColor(pool, n, c.multiplyScalar(0.55)); n += 1;
         };
         if (alive) for (const b of broken) put(b.x + Math.sin(b.r) * 0.45, b.z + Math.cos(b.r) * 0.45, '#FF4D4D', 7);
         for (const j of v.jobs) if (!j.done) { const s = spotOf(j.at)!; put(s.x + Math.sin(s.r) * 0.35, s.z + Math.cos(s.r) * 0.35, own!.role === 1 ? '#9FB4CC' : '#FFD84A', 2.4); }
       }
-      for (let i = n; i < MARKS; i += 1) { gem.setMatrixAt(i, none); pool.setMatrixAt(i, none); }
+      for (let i = n; i < MARKS; i += 1) { putMatrix(gem, i, none); putMatrix(pool, i, none); }
       gem.visible = pool.visible = n > 0;
-      for (const m of [gem, pool]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
       const goal = busy && style.guide && me && own!.at < 0 ? goalOf(v, me[0], me[1]) : null;
       wayIn -= dt;
       if (!goal || !me) way = []; else if (wayIn <= 0) { wayIn = 0.18; way = trail(me[0], me[1], goal.x, goal.z, DOTS); }
@@ -275,12 +275,10 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
       if (dots.visible) {
         for (let i = 0; i < DOTS; i += 1) {
           const p = way[i];
-          if (!p) { dots.setMatrixAt(i, none); continue; }
+          if (!p) { putMatrix(dots, i, none); continue; }
           const k = 0.75 + 0.45 * Math.max(0, Math.sin(still * 5 - i * 0.8));
-          o.position.set(p[0], 0.03, p[1]); o.rotation.set(0, 0, 0); o.scale.setScalar(k * (1 - i / DOTS) + 0.1); o.updateMatrix(); dots.setMatrixAt(i, o.matrix); dots.setColorAt(i, c.set(goal!.red ? '#FF6A5A' : '#FFD84A'));
+          o.position.set(p[0], 0.03, p[1]); o.rotation.set(0, 0, 0); o.scale.setScalar(k * (1 - i / DOTS) + 0.1); o.updateMatrix(); putMatrix(dots, i, o.matrix); putColor(dots, i, c.set(goal!.red ? '#FF6A5A' : '#FFD84A'));
         }
-        dots.instanceMatrix.needsUpdate = true;
-        if (dots.instanceColor) dots.instanceColor.needsUpdate = true;
       }
       const at = busy && own!.vent < 0 && own!.at < 0 ? usable(own!, v.jobs, v, own!.role, own!.out) : -1;
       const spotNow = at >= 0 ? spotOf(at) : null;
@@ -292,13 +290,11 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
       /* ---- sparks and paper */
       for (let i = 0; i < MANY; i += 1) {
         const q = spark[i]!;
-        if (q.life <= 0) { sparks.setMatrixAt(i, none); continue; }
+        if (q.life <= 0) { putMatrix(sparks, i, none); continue; }
         q.life -= dt; q.vy -= q.fall * dt; q.x += q.vx * dt; q.y = Math.max(0.03, q.y + q.vy * dt); q.z += q.vz * dt;
         const k = Math.max(0, q.life / q.span);
-        o.position.set(q.x, q.y, q.z); o.quaternion.copy(camera.quaternion); o.scale.setScalar(Math.max(1e-4, q.size * (0.4 + k * 0.6))); o.updateMatrix(); sparks.setMatrixAt(i, o.matrix); sparks.setColorAt(i, c.set(q.tone).multiplyScalar(k));
+        o.position.set(q.x, q.y, q.z); o.quaternion.copy(camera.quaternion); o.scale.setScalar(Math.max(1e-4, q.size * (0.4 + k * 0.6))); o.updateMatrix(); putMatrix(sparks, i, o.matrix); putColor(sparks, i, c.set(q.tone).multiplyScalar(k));
       }
-      sparks.instanceMatrix.needsUpdate = true;
-      if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true;
       paper.step(dt, 3.4);
 
       /* ---- camera */

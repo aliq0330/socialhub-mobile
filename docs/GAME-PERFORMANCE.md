@@ -26,7 +26,19 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 | Ultra (only games in `ULTRA_GAMES`: Dev Top, Hırsız Polis) | the screen's own | all | 1 | 0 (the finishing pass smooths) |
 
 - **Simple materials** (`stage/plain.ts`): the scene's materials are changed in place to a cheap light model. Avatars keep theirs (their shader is written into the full material).
-- **Fewer draws** (`stage/still.ts`): `joinStill(root, moving)` joins what never moves; `swarm` draws only living sparks; `crowd.ts` writes only the height of the spectators.
+- **Fewer draws** (`stage/still.ts`): `joinStill(root, moving)` joins what never moves; `swarm` draws only living sparks.
+  `instances.ts` (`putMatrix`, `putColor`) sends a list of many equal things only when one of them changed.
+- **One drawing for a person** (`stage/oneFigure.ts`, `stage/figure.ts`, 2027-01-02): an avatar was face, hair, top, bottom and shoes, each a drawing with its own pictures. `createFigure` joins them
+  into one mesh with one picture, painted once on the phone; the parts and their pictures leave the memory. Used in all arena games with avatars and in the 3D waiting rooms. Only one's own
+  figure on a middle or strong phone keeps its parts for close views.
+- **Figures of stiff pieces** (`stage/rigid.ts`): pieces that move against each other (Kafa Topu: 20 a player) in one drawing; each corner knows its piece, each piece is moved as before.
+- **People in the stands** (`stage/crowd.ts`, `crowdPictures.ts`): pictures of the app's own two avatars in eight looks and three poses (`tools/games/crowd/`), all in one drawing. They clap and
+  jump in the shader; after the start only the time and the cheering are sent. Kafa Topu, Yakan Top, Basket Atışı.
+- **A room as a picture** (`hockey/view/hall.ts`, `tools/games/hockey/hall.py`): the arcade around the air hockey table is one drawing of a room whose light was worked out in Blender.
+- **The display apart from the picture** (`kit/arena/Live.tsx`): a clock or a bar that changes draws only itself again, not the whole screen over the match.
+- **Slow phones start calm** (`startsCalm` in `stage/relief.ts`): when the pictures behind the loading screen take longer than 21 ms of JavaScript, Auto begins with 30 even pictures a second and
+  the lighter scene, instead of stuttering until it finds out.
+- **Swept before the start:** the memory the building left behind is cleared before the loading screen goes, not as a stop during play.
 - **Light figures** (`stage/thin.ts`, `thinFigure`): an avatar that is small on the screen is drawn with a third of its triangles. Points at one place always move together (no tears at the
   seams of the picture), cloth keeps its outermost points and skin its innermost (skin never comes through), open hems stay straight, the two sides of a finger stay apart. Equal pieces are worked
   out once. Until 2026-12-25 the points were joined by place and picture alone: arms, shoes and coats were torn. When the camera comes close, show the full figure.
@@ -41,7 +53,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 - **Large pictures in half size on weak phones** (`core/gl/halve.ts`): `large(texture)` marks a picture without writing or faces; on simple materials, or after the phone reported short memory,
   `halveLarge` makes it half as wide and high on the graphics chip. Never cards, signs, written surfaces or faces.
 - **Ways of the computer's players** (`kit/arena/ways.ts`): `warm(goals)` works them out in small steps behind the loading screen (`inSteps`). Found while playing they stopped the picture.
-- **Bones** of people who are outside the picture do not move; far ones move with every second picture (Hırsız Polis, Dev Top).
+- **Bones** of people who are outside the picture do not move; far ones move with every second picture (Hırsız Polis, Dev Top, Balon Savaşı; on Low everybody but oneself in Gemideki Hain and the waiting rooms).
 - **Power saving and short memory** (`core/gl/lowPower.ts`, `shortMemory.ts`): with the phone's Low Power Mode, Auto draws 30 pictures a second and 85 % of the sharpness and says nothing about the
   phone's class; a memory warning empties the caches of pictures and starts Auto with smaller ones for 14 days. What the player chose by hand stays.
 - **Numbers from real phones** (`core/gl/watch.ts`): every 3D view sends `perf_sample` (pictures a second, longest picture, stops a minute, loading time, chip, level) when the person shares usage
@@ -95,3 +107,21 @@ JavaScript per picture in a browser without its compiler, one computer, Auto, a 
 
 Memory of the pictures on Low (MB): Hırsız Polis 103 → 70, Dev Top 137 → 77, Yakan Top 102 → 58, Hangisi Sahte? 107 → 83. Auto on a strong phone is unchanged.
 Occlusion (not drawing what walls hide) was checked and not built: Hangisi Sahte? already draws only the rooms in sight (19 calls), Gemideki Hain looks from above, where nothing is hidden.
+
+## 2027-01-02: all ten arena games
+Drawing calls / memory of the pictures (MB), before and after, in one computer's browser. **No phone's numbers**; the figures staff see under Performans are what counts.
+
+| Game | Auto: draws | Auto: MB | Low: draws | Low: MB |
+| --- | --- | --- | --- | --- |
+| Hava Hokeyi | 63 → 16 | 3 → 10 | 63 → 16 | 1 → 8 |
+| Kafa Topu | 67 → 22 | 3 → 11 | 57 → 22 | 3 → 11 |
+| Körebe | 48 → 41 | 67 → 67 | 33 → 27 | 51 → 51 |
+| Hırsız Polis | 71 → 45 | 130 → 113 | 71 → 36 | 70 → 64 |
+| Ejderha Geçidi | 64 → 29 | 204 → 113 | 67 → 24 | 79 → 56 |
+| Balon Savaşı | 88 → 40 | 185 → 68 | 86 → 38 | 87 → 55 |
+| Hangisi Sahte? | 19 → 17 | 107 → 107 | 17 → 16 | 83 → 83 |
+| Dev Top | 80 → 54 | 225 → 108 | 80 → 42 | 84 → 61 |
+| Yakan Top | 69 → 26 | 118 → 90 | 65 → 17 | 58 → 51 |
+| Gemideki Hain | 62 → 31 | 192 → 104 | 62 → 25 | 60 → 37 |
+
+Where the time of a picture goes: `node tools/perf/games.cjs <build made with --no-minify> <game> low --profile 20` (by function, and the WebGL calls by name).

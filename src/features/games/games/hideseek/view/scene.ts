@@ -11,14 +11,14 @@ import { inSteps } from '../../../kit/stage/together';
 import { warmBots } from '../engine/bot';
 import { HIGH, ROOMS, THINGS, WALLS, ceiling, clear, reach, roomAt } from '../engine/school';
 import { REACH, TIME, copyable, reachable, type Happened, type View } from '../engine/sim';
-import { MARKS, PUFFS, SKIES, WAVES } from '../skins';
+import { PUFFS, SKIES, WAVES } from '../skins';
 
 import { SIDE_COLORS, seenPeople, watched } from './hud';
 import { loadPeople, type Figure, type Loop } from './people';
 import { BEAMS, loadSchool, sharedOf } from './school';
 import { loadThings } from './things';
 
-export interface HideStyle { /** The match runs on this phone, with the computer's players. */ alone?: boolean; shake: boolean; marks: boolean; motion: boolean; /** How fast the picture turns under the finger. */ turn: string; puff: string; wave: string; mark: string; sky: string; /** The counter of the store one stands at in the fitting room: its goods show themselves again and again. */ trying: string }
+export interface HideStyle { /** The match runs on this phone, with the computer's players. */ alone?: boolean; shake: boolean; marks: boolean; motion: boolean; /** How fast the picture turns under the finger. */ turn: string; puff: string; wave: string; sky: string; /** The counter of the store one stands at in the fitting room: its goods show themselves again and again. */ trying: string }
 export interface Moment { v: View; seat: number; running: boolean; fresh: Happened[]; /** Where I look from. */ at: readonly [number, number] }
 export interface HideScene extends StageScene {
   /** The end: the winners dance in the gym, the others stand behind them. */
@@ -59,8 +59,6 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
   /* ------------------------------------------------ marks on the floor and in the air */
   const flat = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2);
   const paint = (color: string, opacity: number, test = true) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, depthTest: test, toneMapped: false });
-  const ringGeo = flat(new THREE.RingGeometry(0.35, 0.43, 40));
-  const rings = Array.from({ length: SEATS }, (_, i) => { const m = new THREE.Mesh(ringGeo, paint(SIDE_COLORS[0], 0.9)); m.position.y = 0.03; m.renderOrder = 2; m.visible = false; m.name = `ring${i}`; scene.add(m); return m; });
   // an arrow over a friend who is a thing, and over myself: one always knows which one it is
   const tipGeo = new THREE.ConeGeometry(0.13, 0.2, 4).rotateX(Math.PI);
   const tips = Array.from({ length: SEATS }, () => { const m = new THREE.Mesh(tipGeo, paint(SIDE_COLORS[0], 0.95, false)); m.renderOrder = 41; m.visible = false; scene.add(m); return m; });
@@ -305,7 +303,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
       const f = on.frame(dt, steer(on.input()));
       if (!f) {
         for (const p of [...figures, ...ghosts]) p.root.visible = false;
-        for (const m of [...rings, ...tips, ...beams]) m.visible = false;
+        for (const m of [...tips, ...beams]) m.visible = false;
         camera.fov = 58; camera.aspect = aspect; camera.updateProjectionMatrix();
         eye.set(2.2 + Math.sin(time * 0.1) * 0.8, 1.55, 9.1); aim.set(16, 1.2, 9 + Math.sin(time * 0.17) * 0.8);
         camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
@@ -411,7 +409,6 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
       for (let i = 0; i < SEATS; i += 1) {
         const p = figures[i];
         if (!p) continue; // a match with a closed place has fewer seats
-        const ring = rings[i]!;
         const tip = tips[i]!;
         const q = before[i]!;
         const m = v.men[i] ?? null;
@@ -434,7 +431,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
         } else if (!m || (v.dead[i] && !over)) place = null;
         if ((style.trying && i !== v.me) || isGone(v, i)) place = null; // the fitting room is for one
         const form = over || !place || fallen[i] ? -1 : i === v.me && own ? own.form : (m?.form ?? -1);
-        if (!place || fade <= 0) { p.root.visible = false; ring.visible = tip.visible = false; things.noPerson(i); q.v = 0; q.hid = true; continue; }
+        if (!place || fade <= 0) { p.root.visible = false; tip.visible = false; things.noPerson(i); q.v = 0; q.hid = true; continue; }
         const [x, z, r] = place;
         if (form >= 0) things.person(i, form, x, z, r, dt); else things.noPerson(i);
         const moved = Math.hypot(x - q.x, z - q.z) / Math.max(dt, 1e-3);
@@ -463,16 +460,11 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
           }
         } else { q.rest = 0; q.hid = true; }
         const mine = i === v.me;
-        ring.visible = !over && fade === 1 && (style.marks || mine) && friend;
-        ring.position.x = x; ring.position.z = z;
-        ring.scale.setScalar((form >= 0 ? 1.15 : 1) * (mine ? 1.12 + (style.motion ? Math.sin(time * 4) * 0.05 : 0) : 0.92));
-        ring.material.opacity = mine ? 1 : 0.6;
-        ring.material.color.set((mine ? MARKS[style.mark] : null) ?? SIDE_COLORS[side]);
-        tip.visible = ring.visible && form >= 0 && !blind;
+        tip.visible = !over && fade === 1 && (style.marks || mine) && friend && form >= 0 && !blind;
         tip.position.set(x, (form >= 0 ? THINGS[form]!.h + 0.34 : 1.7) + (style.motion ? Math.sin(time * 3.4 + i) * 0.08 : 0), z);
         tip.rotation.y = time * 1.6;
         tip.scale.setScalar(mine ? 1 : 0.7);
-        tip.material.color.copy(ring.material.color);
+        tip.material.color.set(SIDE_COLORS[side]);
       }
       stars.count = dizzy; stars.visible = dizzy > 0;
       if (dizzy) stars.instanceMatrix.needsUpdate = true;
@@ -555,6 +547,7 @@ export async function buildHideseek(renderer: THREE.WebGLRenderer, quality: { re
       let danger = 0;
       if (own && hidesMe && v.ph === 'seek') v.men.forEach((m, i) => { if (m && v.side[i] === 1) danger = Math.max(danger, 1 - Math.hypot(m.x - lx, m.z - lz) / 4.5); });
       red += (danger - red) * Math.min(1, dt * 4);
+      edge.visible = red > 0.01;
       (edge.material as THREE.ShaderMaterial).uniforms.red!.value = red * (style.motion ? 0.8 + Math.sin(time * 7) * 0.2 : 0.9);
 
       /* ---- rings that run outwards, sparks, paper */

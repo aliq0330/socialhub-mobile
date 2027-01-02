@@ -9,7 +9,7 @@ import { Icon, Text, type IconName } from '@/shared/components';
 import { DOORS, LIGHT_PANEL, ROOMS, ROOM_IDS, SHIP, VALVES, VENTS, doorsOf, type RoomId } from '../engine/ship';
 import { SAY, spotOf } from '../engine/sim';
 
-import type { StarshipHud } from './hud';
+import type { SHIP_MAP, StarshipHud } from './hud';
 import type { Live } from './Jobs';
 
 const createStyles = (t: Theme) => ({
@@ -23,7 +23,7 @@ const createStyles = (t: Theme) => ({
 });
 
 /** The plan of the ship. Everybody sees where they are and what is left to do; a traitor breaks things from here; at the monitor it shows how many people are where. */
-export function ShipMap({ g, live, width, crowd, onSay, onClose }: { g: StarshipHud; live: Live; width: number; /** People by room: the monitor of the watch room. */ crowd?: number[] | null; onSay(word: number): void; onClose(): void }) {
+export function ShipMap({ g, live, width, crowd, onSay, onClose }: { g: Pick<StarshipHud, (typeof SHIP_MAP)[number]>; live: Live; width: number; /** People by room: the monitor of the watch room. */ crowd?: number[] | null; onSay(word: number): void; onClose(): void }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();

@@ -18,9 +18,9 @@ import { DeskButtons } from '../../kit/talk/DeskButtons';
 import { StageClose } from '../../components/StageClose';
 import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
-import { ArenaWait } from '../../kit/arena/ArenaCards';
 import { HoldButton } from '../../kit/arena/HoldButton';
 import { KeySpot, StickSpot } from '../../kit/arena/KeySpot';
+import { Beat, Live, LiveHint, PartyWait, quiet, type Quiet } from '../../kit/arena/Live';
 import { useKeyPlaces } from '../../kit/arena/useKeyPlaces';
 import type { ArenaView } from '../../kit/arena/referee';
 import { useParty } from '../../kit/arena/useParty';
@@ -40,7 +40,7 @@ import { SEATS, giantballSim } from './engine/sim';
 import { giantballKit } from './kit';
 import { giantballKeys } from './keys';
 import { BALLS, BOOMS, GLIDERS, ROPES, SKIES, TEAMS, TEAM_INK, pick } from './skins';
-import { clockText, digest } from './view/hud';
+import { clockText, digest, type GiantballHud } from './view/hud';
 import { buildGiantball, type Moment } from './view/scene';
 import { useControls } from './view/useControls';
 
@@ -113,6 +113,10 @@ function useCrew(ids: readonly (string | null)[], seats: number): AvatarCreatorC
   return fixed.current;
 }
 
+/** What the view itself follows; everything else has a part of its own (`kit/arena/Live.tsx`). */
+const QUIET = ['ph', 'gold', 'score', 'team'] as const;
+const coarse = quiet<GiantballHud>(QUIET);
+
 export function GiantballView({ snapshot, session, me, playing, act, onLeave, connection, fitting = false }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
@@ -128,19 +132,19 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
   // The match begins on its side; the picture is built once the phone has turned.
   const read = useOptionsRead('giantball');
   const turned = useTurned(!read ? null : options.hold === 'wide' && !fitting);
-  const { hud, frame } = useParty(giantballSim, { snapshot, session, playing, act }, '', digest);
+  const { hud, frame, store } = useParty(giantballSim, { snapshot, session, playing, act }, '', digest, coarse);
   // what is tried on in the store is shown from near: wings open, the rope out, a goal every few seconds
   const trying = useTryingSlot('giantball');
   const seat = me ? session.players.findIndex((p) => p.id === me) : -1;
   const name = useCallback((n: number): string => { const p = session.players[n]; return p ? (p.id === me ? t('games.results.you') : personName(p)) : t(`arcade.giantball.${BOTS[n % 8]!}`); }, [session.players, me, t]);
-  const g = hud.game;
+  const g: Quiet<GiantballHud, typeof QUIET> | null = hud.game;
   const over = hud.result;
   const controls = useControls(seat !== -1 && hud.status === 'play', options.follow !== 'free', options.turn === 'slow' ? 0.65 : options.turn === 'fast' ? 1.5 : 1);
   const crew = useCrew(useMemo(() => Array.from({ length: SEATS }, (_, i) => session.players[i]?.id ?? null), [session.players]), SEATS);
 
   const coach = useCoach('giantball', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + 130);
   const stage = useRef<StageHandle | null>(null);
-  const tags = useMemo(() => Array.from({ length: SEATS }, (_, i) => (hud.game === null ? null : { text: name(i), color: i === seat ? colors.text : TEAM_INK[hud.game.team[i] ?? 0]! })), [name, seat, colors, hud.game]);
+  const tags = useMemo(() => Array.from({ length: SEATS }, (_, i) => (!g ? null : { text: name(i), color: i === seat ? colors.text : TEAM_INK[g.team[i] ?? 0]! })), [name, seat, colors, g?.team]);
   const names = useNameTags(tags, { w: win.width, h: win.height, top: insets.top + 50, first: seat });
   const ball = useSharedValue<number[]>([0, 0, 1, 0, 0]);
   const rush = useSharedValue(0);
@@ -186,10 +190,7 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
   const now = useRef({ frame, moment, read: controls.read });
   now.current = { frame, moment, read: () => coach.see(controls.read()) };
 
-  const count = ph === 'count' ? g!.t : 0;
-  useEffect(() => { if (count > 0) audio.play('tick', { volume: 0.8 }); }, [count, audio]);
-  const last = ph === 'play' && !g!.gold && g!.left <= 10 ? g!.left : 0;
-  useEffect(() => { if (last > 0) audio.play('tick', { volume: 0.5, rate: 1.3 }); }, [last, audio]);
+  const count = (h: GiantballHud): number => (h.ph === 'count' ? h.t : 0);
   const ended = ph === 'end' || ph === 'over';
   const won = !g || g.score[0] === g.score[1] ? -1 : g.score[0] > g.score[1] ? 0 : 1;
   useEffect(() => {
@@ -225,15 +226,15 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
   const press = (bit: number) => (down: boolean) => controls.press(bit, down);
   const plays = own && !over && !ended && !trying;
   const title = won === -1 ? t('games.results.draw') : seat === -1 ? t(won === 0 ? 'arcade.giantball.redWon' : 'arcade.giantball.blueWon') : t(team === won ? 'games.results.youWon' : 'arcade.giantball.lost');
-  const hint = !options.hints || !plays || !g || ph !== 'play' ? null : g.pow > 0 ? t('arcade.giantball.hintFire', { count: g.pow }) : g.near ? t('arcade.giantball.hintShoot') : g.way === 2 ? t('arcade.giantball.hintSwing') : g.way === 1 ? t('arcade.giantball.hintAir') : g.way === 3 ? t('arcade.giantball.hintPull') : t('arcade.giantball.hint');
+  const hint = (g: GiantballHud): string | null => !options.hints || !plays || g.ph !== 'play' ? null : g.pow > 0 ? t('arcade.giantball.hintFire', { count: g.pow }) : g.near ? t('arcade.giantball.hintShoot') : g.way === 2 ? t('arcade.giantball.hintSwing') : g.way === 1 ? t('arcade.giantball.hintAir') : g.way === 3 ? t('arcade.giantball.hintPull') : t('arcade.giantball.hint');
   const speedLines = useAnimatedStyle(() => ({ opacity: rush.value }));
 
   const buttons = plays ? (
     <>
-      <KeySpot at={desk.at.pull}><HoldButton icon="magnet" label={t('arcade.giantball.pull')} name={t('arcade.giantball.pullName')} size={desk.at.pull!} color={g.way === 3 ? colors.primary : colors.surfaceRaised} ink={g.way === 3 ? colors.onPrimary : colors.text} onChange={press(BTN.pull)} /></KeySpot>
-      <KeySpot at={desk.at.shoot}><HoldButton icon="flash" label={t('arcade.giantball.shoot')} name={t('arcade.giantball.shootName')} size={desk.at.shoot!} color={g.near && g.cd === 8 ? (g.pow > 0 ? colors.warning : TEAM_INK[team]) : colors.surfaceRaised} ink={g.near && g.cd === 8 ? colors.background : colors.text} fill={g.cd < 8 ? g.cd / 8 : undefined} dim={g.cd < 8} onChange={press(BTN.kick)} /></KeySpot>
-      <KeySpot at={desk.at.swing}><HoldButton icon="git-commit" label={t('arcade.giantball.swing')} name={t('arcade.giantball.swingName')} size={desk.at.swing!} color={g.way === 2 ? colors.primary : colors.surfaceRaised} ink={g.way === 2 ? colors.onPrimary : colors.text} onChange={press(BTN.swing)} /></KeySpot>
-      <KeySpot at={desk.at.jump}><HoldButton icon="arrow-up" label={t(g.way === 1 ? 'arcade.giantball.glide' : 'arcade.giantball.jump')} name={t('arcade.giantball.jumpName')} size={desk.at.jump!} color={colors.surfaceRaised} ink={colors.text} onChange={press(BTN.jump)} /></KeySpot>
+      <KeySpot at={desk.at.pull}><Live store={store} keys={['way']}>{(g) => <HoldButton icon="magnet" label={t('arcade.giantball.pull')} name={t('arcade.giantball.pullName')} size={desk.at.pull!} color={g.way === 3 ? colors.primary : colors.surfaceRaised} ink={g.way === 3 ? colors.onPrimary : colors.text} onChange={press(BTN.pull)} />}</Live></KeySpot>
+      <KeySpot at={desk.at.shoot}><Live store={store} keys={['near', 'cd', 'pow']}>{(g) => <HoldButton icon="flash" label={t('arcade.giantball.shoot')} name={t('arcade.giantball.shootName')} size={desk.at.shoot!} color={g.near && g.cd === 8 ? (g.pow > 0 ? colors.warning : TEAM_INK[team]) : colors.surfaceRaised} ink={g.near && g.cd === 8 ? colors.background : colors.text} fill={g.cd < 8 ? g.cd / 8 : undefined} dim={g.cd < 8} onChange={press(BTN.kick)} />}</Live></KeySpot>
+      <KeySpot at={desk.at.swing}><Live store={store} keys={['way']}>{(g) => <HoldButton icon="git-commit" label={t('arcade.giantball.swing')} name={t('arcade.giantball.swingName')} size={desk.at.swing!} color={g.way === 2 ? colors.primary : colors.surfaceRaised} ink={g.way === 2 ? colors.onPrimary : colors.text} onChange={press(BTN.swing)} />}</Live></KeySpot>
+      <KeySpot at={desk.at.jump}><Live store={store} keys={['way']}>{(g) => <HoldButton icon="arrow-up" label={t(g.way === 1 ? 'arcade.giantball.glide' : 'arcade.giantball.jump')} name={t('arcade.giantball.jumpName')} size={desk.at.jump!} color={colors.surfaceRaised} ink={colors.text} onChange={press(BTN.jump)} />}</Live></KeySpot>
     </>
   ) : null;
 
@@ -258,10 +259,10 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
       <View style={[styles.bar, { paddingTop: top, paddingHorizontal: side }]} pointerEvents="box-none">
         <StageClose onLeave={onLeave} color={colors.text} background={withAlpha(colors.background, 0.7)} />
         {g && !trying ? (
-          <View style={styles.board} pointerEvents="none" accessible accessibilityLabel={`${t('arcade.giantball.red')} ${g.score[0]}, ${t('arcade.giantball.blue')} ${g.score[1]}, ${g.gold ? t('arcade.arena.golden') : t('games.play.timeLeft', { count: g.left })}`}>
+          <View style={styles.board} pointerEvents="none">
             {[0, 1].flatMap((n) => {
-              const box = <View key={n} style={[styles.side, { backgroundColor: withAlpha(TEAMS[n]!, 0.42) }]}><Text variant="title" style={styles.figure}>{g.score[n]}</Text>{own && team === n ? <View style={styles.mine} /> : null}</View>;
-              return n === 0 ? [box, <View key="t" style={styles.time}><Text variant={g.gold ? 'captionStrong' : 'heading'} style={{ color: g.gold ? colors.warning : g.left <= 10 ? colors.danger : colors.text, fontVariant: ['tabular-nums'] }}>{g.gold ? t('arcade.arena.golden') : clockText(g.left)}</Text></View>] : [box];
+              const box = <View key={n} accessible accessibilityLabel={`${t(n === 0 ? 'arcade.giantball.red' : 'arcade.giantball.blue')} ${g.score[n]}`} style={[styles.side, { backgroundColor: withAlpha(TEAMS[n]!, 0.42) }]}><Text variant="title" style={styles.figure}>{g.score[n]}</Text>{own && team === n ? <View style={styles.mine} /> : null}</View>;
+              return n === 0 ? [box, <View key="t" style={styles.time}><Live store={store} keys={['left', 'gold']}>{(g) => <Text accessibilityLabel={g.gold ? undefined : t('games.play.timeLeft', { count: g.left })} variant={g.gold ? 'captionStrong' : 'heading'} style={{ color: g.gold ? colors.warning : g.left <= 10 ? colors.danger : colors.text, fontVariant: ['tabular-nums'] }}>{g.gold ? t('arcade.arena.golden') : clockText(g.left)}</Text>}</Live></View>] : [box];
             })}
           </View>
         ) : <View />}
@@ -274,8 +275,10 @@ export function GiantballView({ snapshot, session, me, playing, act, onLeave, co
       <View style={{ position: 'absolute', left: 0, right: 0, top: top + 54, alignItems: 'center', gap: 6 }} pointerEvents="none">
         <StageNotice error={null} connection={connection} watching={!playing && !over} />
       </View>
-      {coach.show(hint, options.bigText)}
-      {trying ? null : <ArenaWait hud={{ status: hud.status, count, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.giantball.others')} motion={motion} />}
+      <LiveHint store={store} text={hint} show={coach.show} big={options.bigText} />
+      {trying ? null : <PartyWait store={store} hud={hud} count={count} other={t('arcade.giantball.others')} motion={motion} />}
+      <Beat store={store} of={count} tell={() => audio.play('tick', { volume: 0.8 })} />
+      <Beat store={store} of={(h) => (h.ph === 'play' && !h.gold && h.left <= 10 ? h.left : 0)} tell={() => audio.play('tick', { volume: 0.5, rate: 1.3 })} />
 
       {ph === 'intro' && own && !trying ? (
         <View style={[styles.over, wide ? { bottom: bottom + 12 } : { top: '52%' }]} pointerEvents="none">

@@ -82,4 +82,5 @@ export function shadeHair(material: THREE.MeshStandardMaterial, uniforms: HairUn
     shader.fragmentShader = f;
   };
   material.customProgramCacheKey = () => 'avatar-hair';
+  material.userData.hair = uniforms; // who paints the whole figure into one picture (`games/kit/stage/oneFigure.ts`) asks for the colours
 }

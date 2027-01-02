@@ -16,9 +16,10 @@ import { StageClose } from '../../components/StageClose';
 import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
 import { DeskButtons } from '../../kit/talk/DeskButtons';
-import { ArenaClock, ArenaWait } from '../../kit/arena/ArenaCards';
+import { ArenaClock } from '../../kit/arena/ArenaCards';
 import { HoldButton } from '../../kit/arena/HoldButton';
 import { KeySpot, StickSpot } from '../../kit/arena/KeySpot';
+import { Beat, Live, PartyWait, quiet, type Quiet } from '../../kit/arena/Live';
 import { useKeyPlaces } from '../../kit/arena/useKeyPlaces';
 import type { ArenaView } from '../../kit/arena/referee';
 import { useParty, type PartyScene } from '../../kit/arena/useParty';
@@ -145,6 +146,10 @@ function showing(f: PartyScene<SimView> | null, slot: string): PartyScene<SimVie
   return { ...f, v: { ...v, own: { ...v.own!, x: at[0], z: at[1], y: 0, m: 0, vx: 0, vz: 0, out: 0 } }, at: f.at.map((a, i) => (i === v.me ? at : a)) };
 }
 
+/** What the view itself follows; everything else has a part of its own (`kit/arena/Live.tsx`). */
+const QUIET = ['ph', 'order', 'me', 'place', 'out', 'alarm'] as const;
+const coarse = quiet<DragonHud>(QUIET);
+
 export function DragonView({ snapshot, session, me, playing, act, onLeave, connection, fitting = false }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
@@ -162,10 +167,10 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
   // the match turns the phone on its side; the picture is built once it has turned
   const read = useOptionsRead('dragon');
   const settled = useTurned(!read ? null : options.hold === 'wide' && !fitting);
-  const { hud, frame, seats } = useParty(dragonSim, { snapshot, session, playing, act }, '', digest);
+  const { hud, frame, store, seats } = useParty(dragonSim, { snapshot, session, playing, act }, '', digest, coarse);
   const seat = me ? session.players.findIndex((p) => p.id === me) : -1;
   const name = useCallback((n: number): string => { const p = session.players[n]; return p ? (p.id === me ? t('games.results.you') : personName(p)) : t(`arcade.dragon.${BOTS[n % 8]!}`); }, [session.players, me, t]);
-  const g = hud.game;
+  const g: Quiet<DragonHud, typeof QUIET> | null = hud.game;
   const over = hud.result;
   const own = seat !== -1 && !!g;
   const controls = useControls(seat !== -1 && hud.status === 'play');
@@ -175,7 +180,7 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
   const coach = useCoach('dragon', session.id === 'local' && !fitting && hud.game?.ph === 'play' && options.hints, COACH, insets.top + 104);
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<DragonScene | null>(null);
-  const tags = useMemo(() => Array.from({ length: seats }, (_, i) => ({ text: name(i), color: i === seat ? colors.text : SEAT_COLORS[i % 8]! })), [seats, name, seat, colors, hud.game]);
+  const tags = useMemo(() => Array.from({ length: seats }, (_, i) => ({ text: name(i), color: i === seat ? colors.text : SEAT_COLORS[i % 8]! })), [seats, name, seat, colors]);
   const names = useNameTags(tags, { w: win.width, h: win.height, top: insets.top + 50, first: seat });
   const [aside, setAside] = useState(false);
   const [call, setCall] = useState<{ k: string; text: string; line?: string; color: string; hold: number } | null>(null);
@@ -223,8 +228,7 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
   live.current = { frame: trying ? (dt, input) => showing(frame(dt, input), trying) : frame, moment, read: () => coach.see(controls.read()) };
 
   // the seconds before the start, before the glass comes back and at the end
-  const beat = !g || over ? 0 : g.ph === 'intro' ? 0 : g.left <= 10 ? g.left : g.brawl > 0 && g.brawl <= 5 ? g.brawl : g.renew <= 3 ? g.renew : 0;
-  useEffect(() => { if (beat > 0) audio.play('tick', { volume: 0.7 }); }, [beat, audio]);
+  const beat = (h: DragonHud): number => (over || h.ph === 'intro' ? 0 : h.left <= 10 ? h.left : h.brawl > 0 && h.brawl <= 5 ? h.brawl : h.renew <= 3 ? h.renew : 0);
 
   const order = useMemo(() => (over?.score ? ranking(over.score) : null), [over]);
   useEffect(() => {
@@ -236,10 +240,10 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
   const shown = useRef(order);
   shown.current = order;
   const onReady = useCallback((s: StageScene) => { scene.current = s as DragonScene; if (shown.current) scene.current.finale(shown.current); stage.current?.wake(); }, []);
-  const shape = [options.shake, options.glass ?? 'ember', options.dragon ?? 'ruby', options.lava ?? 'fire', options.egg ?? 'gold', options.ring ?? 'seat', motion, rows, crew !== null].map(String).join('|');
+  const shape = [options.shake, options.glass ?? 'ember', options.dragon ?? 'ruby', options.lava ?? 'fire', options.egg ?? 'gold', motion, rows, crew !== null].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [shake, glass, dragon, lava, egg, ring] = shape.split('|') as [string, string, string, string, string, string, string];
-    return buildDragon(renderer, quality, { shake: shake === 'true', motion, glass, dragon, lava, egg, ring, crew: crew ?? [], mine: seat, rows },
+    const [shake, glass, dragon, lava, egg] = shape.split('|') as [string, string, string, string, string, string];
+    return buildDragon(renderer, quality, { shake: shake === 'true', motion, glass, dragon, lava, egg, crew: crew ?? [], mine: seat, rows },
       { frame: (dt, input) => live.current.frame(dt, input), input: () => live.current.read(), moment: (m) => live.current.moment(m) });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the crew is fixed once it is known (`shape`)
   }, [shape, motion]);
@@ -257,16 +261,16 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
   const mic = session.id === 'local' ? 0 : MIC;
   const alarm = !over && g?.ph === 'play' ? g.alarm[g.alarm.length - 1] : undefined;
   const warning = alarm === undefined ? undefined : ALARMS[alarm];
-  const count = g?.ph === 'intro' && g.t <= 3 ? g.t : 0;
-  const low = !!g && (g.renew <= 3 || g.brawl > 0);
 
-  const clock = over || !g ? undefined : <ArenaClock hud={{ left: Math.max(1, g.left) }} />;
+  const clock = over || !g ? undefined : <Live store={store} keys={['left']}>{(h) => <ArenaClock hud={{ left: Math.max(1, h.left) }} />}</Live>;
   const chips = g && !over ? (
     <>
+      <Live store={store} keys={['renew', 'brawl']}>{(g) => { const low = g.renew <= 3 || g.brawl > 0; return (
       <View style={[styles.chip, low ? { borderColor: colors.warning, backgroundColor: withAlpha(colors.background, 0.92) } : null]} pointerEvents="none" accessible accessibilityLabel={g.brawl > 0 ? t('arcade.dragon.brawlLeft', { count: g.brawl }) : t('arcade.dragon.renewIn', { count: g.renew })}>
         <Icon name={g.brawl > 0 ? 'hourglass' : 'refresh'} size={16} color={low ? colors.warning : colors.textSecondary} />
         <Text variant="captionStrong" style={{ color: low ? colors.warning : colors.text, fontVariant: ['tabular-nums'] }}>{g.brawl > 0 ? t('arcade.dragon.brawlShort', { n: g.brawl }) : t('arcade.dragon.renewShort', { n: g.renew })}</Text>
       </View>
+      ); }}</Live>
       <View style={styles.chip} pointerEvents="none" accessible accessibilityLabel={t('arcade.dragon.inNestCount', { count: g.order.length })}>
         <Icon name="trophy" size={15} color={colors.warning} />
         <Text variant="captionStrong" style={{ fontVariant: ['tabular-nums'] }}>{`${g.order.length}/${seats}`}</Text>
@@ -299,11 +303,11 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
         )}
         <View pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over} /></View>
       </View>
-      {g && options.ladder && !over ? <Ladder g={g} me={seat} name={name} few={wide || win.height < 700} style={wide ? { left: side + mic, top: 62 } : { left: 10 + mic, top: '19%' }} /> : null}
+      {g && options.ladder && !over ? <Live store={store} keys={['way', 'order', 'ladder']}>{(h) => <Ladder g={h} me={seat} name={name} few={wide || win.height < 700} style={wide ? { left: side + mic, top: 62 } : { left: 10 + mic, top: '19%' }} />}</Live> : null}
       {buttons ? (
         <View style={styles.fill} pointerEvents="box-none">
           <StickSpot desk={desk} fixed={options.stick === 'fixed'} label={t('arcade.dragon.stick')} onChange={controls.stick} />
-          <KeySpot at={desk.at.push}><HoldButton icon="hand-left" label={t('arcade.dragon.push')} name={t('arcade.dragon.pushName')} size={desk.at.push!} color={colors.surfaceRaised} ink={colors.text} fill={g.push < 1 ? g.push : undefined} dim={g.push < 1} onChange={(d) => controls.press(BTN.push, d)} /></KeySpot>
+          <KeySpot at={desk.at.push}><Live store={store} keys={['push']}>{(g) => <HoldButton icon="hand-left" label={t('arcade.dragon.push')} name={t('arcade.dragon.pushName')} size={desk.at.push!} color={colors.surfaceRaised} ink={colors.text} fill={g.push < 1 ? g.push : undefined} dim={g.push < 1} onChange={(d) => controls.press(BTN.push, d)} />}</Live></KeySpot>
           <KeySpot at={desk.at.jump}><HoldButton icon="arrow-up" label={t('arcade.dragon.jump')} name={t('arcade.dragon.jumpName')} size={desk.at.jump!} color={alarm === TAIL ? colors.warning : colors.primary} ink={alarm === TAIL ? colors.background : colors.onPrimary} onChange={(d) => controls.press(BTN.jump, d)} /></KeySpot>
         </View>
       ) : null}
@@ -313,7 +317,8 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
         </Pressable></KeySpot>
       ) : null}
       {coach.show(over ? null : line, options.bigText)}
-      <ArenaWait hud={{ status: hud.status, count, error: hud.error, waitUntil: hud.waitUntil, tries: hud.tries }} other={t('arcade.dragon.others')} motion={motion} />
+      <PartyWait store={store} hud={hud} count={(h) => (h.ph === 'intro' && h.t <= 3 ? h.t : 0)} other={t('arcade.dragon.others')} motion={motion} />
+      <Beat store={store} of={beat} tell={() => audio.play('tick', { volume: 0.7 })} />
       {warning ? (
         <View style={[styles.over, { top: wide ? '25%' : '20%' }]} pointerEvents="none">
           <Pop k={`${alarm}`} still={!motion}>
@@ -337,7 +342,7 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
 }
 
 /** Who leads: in the nest by arrival, the others by the way they have come. The first and I are always on it. */
-function Ladder({ g, me, name, few, style }: { g: DragonHud; me: number; name(n: number): string; few: boolean; style: { left: number; top: number | '19%' } }) {
+function Ladder({ g, me, name, few, style }: { g: Pick<DragonHud, 'way' | 'order' | 'ladder'>; me: number; name(n: number): string; few: boolean; style: { left: number; top: number | '19%' } }) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const most = few ? 4 : 5;

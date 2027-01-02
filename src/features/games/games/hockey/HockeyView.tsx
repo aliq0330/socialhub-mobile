@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type * as THREE from 'three';
 
@@ -28,6 +28,9 @@ import { EXTRA_COLORS, RIVAL, buildHockey, type HockeyScene } from './view/scene
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   stage: { flex: 1, minHeight: 0, marginTop: 6 },
+  /** A phone on its side: the picture takes the whole screen, the two players stand beside the table. */
+  whole: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0 },
+  beside: { position: 'absolute' as const, width: 176 },
   over: { position: 'absolute' as const, left: 14, right: 14, top: '34%' as const, alignItems: 'center' as const },
   sign: { paddingHorizontal: 24, paddingVertical: 8, borderRadius: 6, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.88), borderWidth: 2 },
 });
@@ -40,6 +43,8 @@ export function HockeyView({ snapshot, session, me, playing, act, onLeave, conne
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const win = useWindowDimensions();
+  const wide = win.width > win.height * 1.2;
   const kit = useMatchKit(hockeyKit);
   const { options, audio, feel, motion } = kit;
   const look = `${String(options.color)},${String(options.mallet)}`;
@@ -100,12 +105,13 @@ export function HockeyView({ snapshot, session, me, playing, act, onLeave, conne
   const goals = Number(snapshot.room.settings.goals) || 7;
   const title = over ? (over.won === -1 ? t('games.results.draw') : over.won === near && seat >= 0 ? t('games.results.youWon') : t('games.results.won', { name: name(over.won) })) : t('arcade.hockey.title', { n: goals });
   const line = over ? (over.how === 'walkover' ? t('arcade.arena.walkover') : t('arcade.arena.finished')) : options.hints && seat >= 0 ? t('arcade.hockey.hint') : null;
+  const seatOf = (n: number, i: number) => ({ person: person(n), color: PAINT[i === 0 ? mineColor : hisColor]!, line: i === 0 && hud.ping > 0 && seat >= 0 ? t('arcade.arena.ping', { n: hud.ping }) : t(i === 0 ? 'arcade.hockey.near' : 'arcade.hockey.far'), score: String(hud.score[n]), active: over?.won === n });
   return (
     <View style={styles.root}>
-      <MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over ? undefined : <ArenaClock hud={hud} />} />
-      <Seats me={me} motion={motion} seats={[near, far].map((n, i) => ({ person: person(n), color: PAINT[i === 0 ? mineColor : hisColor]!, line: i === 0 && hud.ping > 0 && seat >= 0 ? t('arcade.arena.ping', { n: hud.ping }) : t(i === 0 ? 'arcade.hockey.near' : 'arcade.hockey.far'), score: String(hud.score[n]), active: over?.won === n }))} />
+      {wide ? null : <MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over ? undefined : <ArenaClock hud={hud} />} />}
+      {wide ? null : <Seats me={me} motion={motion} seats={[near, far].map(seatOf)} />}
       <View style={{ paddingTop: 4 }}><StageNotice error={null} connection={connection} watching={!playing && !over} /></View>
-      <View style={styles.stage}>
+      <View style={wide ? styles.whole : styles.stage}>
         <Stage3D key={shape} ref={stage} build={build} options={options} label={t('arcade.hockey.sceneLabel', { a: hud.score[near], b: hud.score[far] })} onReady={(s) => { scene.current = s as HockeyScene; stage.current?.wake(); }} />
         <ArenaWait hud={hud} other={name(far)} motion={motion} />
         {call ? (
@@ -119,7 +125,14 @@ export function HockeyView({ snapshot, session, me, playing, act, onLeave, conne
           </View>
         ) : null}
       </View>
-      <View style={{ height: insets.bottom, backgroundColor: colors.background }}>{kit.sheet}</View>
+      {wide ? (
+        <>
+          <MatchTop float title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over ? undefined : <ArenaClock hud={hud} />} />
+          <View style={[styles.beside, { start: Math.max(insets.left, 12), bottom: Math.max(insets.bottom, 14) }]} pointerEvents="none"><Seats side me={me} motion={motion} seats={[seatOf(near, 0)]} /></View>
+          <View style={[styles.beside, { end: Math.max(insets.right, 12), top: insets.top + 70 }]} pointerEvents="none"><Seats side me={me} motion={motion} seats={[seatOf(far, 1)]} /></View>
+        </>
+      ) : null}
+      <View style={{ height: wide ? 0 : insets.bottom, backgroundColor: colors.background }}>{kit.sheet}</View>
     </View>
   );
 }

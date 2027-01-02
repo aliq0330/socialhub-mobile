@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { loadModel, loadPicture, meshGeometry, packed } from '../../../kit/stage/assets';
+import { putMatrix } from '../../../kit/stage/instances';
 import type { Seen } from '../engine/sim';
 import { SPOTS, THINGS } from '../engine/school';
 
@@ -30,14 +31,16 @@ export interface Things {
 const bounce = (age: number): number => { if (age >= 0.42) return 1; const t = age / 0.42; return 1 + Math.sin(t * 9.4) * (1 - t) * (1 - t) * 0.42 - (1 - t) ** 4 * 0.55; };
 
 /** Everything that can be copied: one mesh a kind, drawn as often as it stands about. The place gives the light, the torches the rest. */
-export async function loadThings(school: Pick<School, 'lightAt'>, shared: Shared, weak: boolean): Promise<Things> {
+export async function loadThings(school: Pick<School, 'glowAt'>, shared: Shared, weak: boolean): Promise<Things> {
   const [model, skin] = await Promise.all([loadModel(MODEL), loadPicture(SKIN)]);
   const group = new THREE.Group();
+  /** The one that the button would take: where it stands, and how much it shines. */
+  const hot = { value: new THREE.Vector3() };
   const mat = new THREE.ShaderMaterial({
-    uniforms: { ...shared, map: { value: skin } },
+    uniforms: { ...shared, map: { value: skin }, hot },
     vertexShader: /* i18n-ignore: shader code */ `
-      attribute vec4 tone; varying vec2 u; varying vec3 n; varying vec3 w; varying vec4 k;
-      void main() { u = uv; k = tone; vec4 p = instanceMatrix * vec4(position, 1.0); n = mat3(instanceMatrix) * normal; w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
+      attribute vec4 tone; varying vec2 u; varying vec3 n; varying vec3 w; varying vec4 k; uniform vec3 mood; uniform float flick; uniform vec3 hot;
+      void main() { u = uv; vec2 off = abs(instanceMatrix[3].xz - hot.xy); k = vec4(tone.rgb * mood + tone.a * vec3(0.84, 0.97, 1.04) * flick, off.x + off.y < 0.02 ? hot.z : 0.0); vec4 p = instanceMatrix * vec4(position, 1.0); n = mat3(instanceMatrix) * normal; w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: /* i18n-ignore: shader code */ `
       uniform sampler2D map; varying vec2 u; varying vec3 n; varying vec3 w; varying vec4 k; ${torchCode(weak ? 2 : BEAMS)}
       void main() {
@@ -67,7 +70,7 @@ export async function loadThings(school: Pick<School, 'lightAt'>, shared: Shared
   });
   const shown = new Map<number, Shown>();
   const people = new Map<number, Shown>();
-  const light = new THREE.Color();
+  const tone = new THREE.Vector4();
   const o = new THREE.Object3D();
   const glide = (s: Shown, x: number, z: number, r: number, k: number) => {
     if (Math.abs(x - s.x) + Math.abs(z - s.z) > 1.6) { s.x = x; s.z = z; s.r = r; return; }
@@ -106,6 +109,7 @@ export async function loadThings(school: Pick<School, 'lightAt'>, shared: Shared
     clear() { shown.clear(); people.clear(); },
     draw(time, glow, motion, followed, wanted, shadow) {
       for (const q of kinds) q.n = 0;
+      hot.value.z = 0;
       const put = (s: Shown, bright: number, own = false) => {
         const q = kinds[s.kind];
         const t = THINGS[s.kind];
@@ -117,15 +121,20 @@ export async function loadThings(school: Pick<School, 'lightAt'>, shared: Shared
         o.scale.set(2 - b > 0.4 ? 1 + (1 - b) * 0.5 : 0.4, Math.max(0.05, b), 1 + (1 - b) * 0.5);
         o.updateMatrix();
         q.mesh.setMatrixAt(q.n, o.matrix);
-        school.lightAt(s.x, s.z, light);
-        q.tone.setXYZW(q.n, light.r, light.g, light.b, bright);
+        // most things stand still: only what changed goes to the graphics chip, which on an old phone waits for every list that is sent again
+        if (putMatrix(q.mesh, q.n, o.matrix)) {
+          school.glowAt(s.x, s.z, tone);
+          q.tone.setXYZW(q.n, tone.x, tone.y, tone.z, tone.w);
+          q.tone.needsUpdate = true;
+        }
+        if (bright > 0) hot.value.set(s.x, s.z, bright);
         q.n += 1;
         shadow(s.x, s.z, t.r * 1.45);
       };
       const pulse = motion ? 0.75 + Math.sin(time * 6) * 0.25 : 0.8;
       for (const [id, s] of shown) put(s, id === glow ? pulse : 0);
       for (const [seat, s] of people) put(s, 0, seat === followed);
-      for (const q of kinds) { q.mesh.count = q.n; q.mesh.visible = q.n > 0; if (q.n > 0) { q.mesh.instanceMatrix.needsUpdate = true; q.tone.needsUpdate = true; } }
+      for (const q of kinds) { q.mesh.count = q.n; q.mesh.visible = q.n > 0; }
     },
     dispose() { skin.dispose(); },
   };

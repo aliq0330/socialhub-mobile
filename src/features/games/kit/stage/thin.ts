@@ -197,11 +197,11 @@ export function fewerStrips(g: THREE.BufferGeometry, of: number): THREE.BufferGe
   return made;
 }
 
-/** Puts a thin twin next to every skinned mesh of a figure; `show(true)` draws the twins, `show(false)` the figure itself. `cell`, `fine` (head and hair): metres. */
-export function thinFigure(root: THREE.Object3D, cell: number, fine: number): { show(thin: boolean): void; triangles: number; dispose(): void } {
+/** Puts a thin twin next to every skinned mesh of a figure; `show(true)` draws the twins, `show(false)` the figure itself. `cell`, `fine` (head and hair): metres; `leave`: meshes that get no twin. */
+export function thinFigure(root: THREE.Object3D, cell: number, fine: number, leave?: ReadonlySet<THREE.Object3D>): { show(thin: boolean): void; triangles: number; dispose(): void } {
   const pairs: { full: THREE.SkinnedMesh; thin: THREE.SkinnedMesh; key: string }[] = [];
   const all: THREE.SkinnedMesh[] = [];
-  root.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) all.push(o as THREE.SkinnedMesh); });
+  root.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh && !leave?.has(o)) all.push(o as THREE.SkinnedMesh); });
   let triangles = 0;
   /** A twin that draws `geometry` in the place of `full` when the figure is small. */
   const twin = (full: THREE.SkinnedMesh, geometry: THREE.BufferGeometry, key: string) => {

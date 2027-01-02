@@ -4,16 +4,17 @@ import { zoom } from '../../../kit/arena/zoom';
 import { isGone } from '../../../kit/arena/party';
 import type { PartyScene } from '../../../kit/arena/useParty';
 import type { Input } from '../../../kit/arena/types';
+import { putColor, putMatrix } from '../../../kit/stage/instances';
 import { createConfetti } from '../../../kit/stage/confetti';
 import type { StageScene } from '../../../kit/stage/Stage3D';
 import { createShadows, disposeScene, spotTexture } from '../../../kit/stage/studio';
 import { FLAG, REACH, TIME, WHO, noise, type Happened, type Kind, type View } from '../engine/sim';
 
 import { loadHall, type Hour } from './hall';
-import { BANDS, LANTERNS, RINGS } from '../skins';
+import { BANDS, LANTERNS } from '../skins';
 import { SEAT_COLORS, loadPeople, type Figure, type Loop } from './people';
 
-export interface KorebeStyle { hour: Hour; rings: boolean; blindfold: string; shake: boolean; motion: boolean; band: string; ring: string; lantern: string }
+export interface KorebeStyle { hour: Hour; rings: boolean; blindfold: string; shake: boolean; motion: boolean; band: string; lantern: string }
 export interface Moment { v: View; seat: number; running: boolean; fresh: Happened[]; heard: View['heard'] }
 export interface KorebeScene extends StageScene {
   /** The end: the three best on the fountain's steps, the rest around them. */
@@ -53,13 +54,10 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
 
   /* ------------------------------------------------ rings on the floor */
   const flat = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2);
-  const ringGeo = flat(new THREE.RingGeometry(0.34, 0.41, 40));
-  const seatRings: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = [];
   const noiseRing = new THREE.Mesh(flat(new THREE.RingGeometry(0.972, 1, 72)), new THREE.MeshBasicMaterial({ color: '#FFE3A8', transparent: true, opacity: 0, depthWrite: false }));
-  const danger = new THREE.Mesh(flat(new THREE.RingGeometry(0.93, 1, 56)), new THREE.MeshBasicMaterial({ color: '#FF4D4D', transparent: true, opacity: 0, depthWrite: false }));
   // Where the hands of the blindfolded reach when they lunge.
   const cone = new THREE.Mesh(flat(new THREE.CircleGeometry(REACH.catch + 0.35, 24, -Math.PI / 2 - 0.95, 1.9)), new THREE.MeshBasicMaterial({ color: '#FF6A5A', transparent: true, opacity: 0, depthWrite: false }));
-  for (const m of [noiseRing, danger, cone]) { m.renderOrder = 2; m.position.y = 0.03; scene.add(m); }
+  for (const m of [noiseRing, cone]) { m.renderOrder = 2; m.position.y = 0.03; scene.add(m); }
 
   /* ------------------------------------------------ what the blindfolded hears: rings where it seems to be, a mark around the own feet towards it */
   interface Wave { ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; dot: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; mark: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; age: number; span: number; x: number; z: number; err: number; power: number }
@@ -106,7 +104,7 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
   /* ------------------------------------------------ lokum, sparks, paper */
   const cube = new THREE.BoxGeometry(0.17, 0.17, 0.17);
   const lokum = new THREE.InstancedMesh(cube, new THREE.MeshLambertMaterial({ color: '#FFFFFF', emissive: '#7A2A4A', emissiveIntensity: 0.6 }), 9);
-  for (let i = 0; i < 9; i += 1) lokum.setColorAt(i, c.set(['#FF8FB8', '#FFD0E0', '#B8E68A'][i % 3]!));
+  for (let i = 0; i < 9; i += 1) putColor(lokum, i, c.set(['#FF8FB8', '#FFD0E0', '#B8E68A'][i % 3]!));
   lokum.frustumCulled = false;
   scene.add(lokum);
   const halo = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ map: spot, color: '#FF9AC0', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.y = 0.035; m.renderOrder = 2; m.visible = false; scene.add(m); return m; });
@@ -153,7 +151,6 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
       scene.add(f.root);
       figures[i] = f;
       look[i] = bits;
-      if (!seatRings[i]) { const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: SEAT_COLORS[i % 7]!, transparent: true, opacity: 0.85, depthWrite: false })); m.position.y = 0.028; m.renderOrder = 2; m.name = `seat${i}`; scene.add(m); seatRings[i] = m; }
       before[i] = { x: 0, z: 0, v: 0 };
       mode[i] = { until: 0 };
     });
@@ -217,8 +214,7 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
           loop = rank === 0 ? DANCES[i % 3] : rank < 3 ? (rank === 1 ? 'Cheer' : DANCES[(i + 1) % 3]) : 'Idle'; // i18n-ignore: clip names
           if (rank >= 3 && Math.floor(time * 0.7 + i) % 3 === 0 && Math.random() < dt * 2) p.shot('Clap'); // i18n-ignore: clip names
         }
-        const ring = seatRings[i]!;
-        if (!at || isGone(v, i)) { p.root.visible = false; ring.visible = false; shadows.hide(i); before[i]!.v = 0; return; }
+        if (!at || isGone(v, i)) { p.root.visible = false; shadows.hide(i); before[i]!.v = 0; return; }
         const [x, z, r] = at;
         const q = before[i]!;
         const moved = Math.hypot(x - q.x, z - q.z) / Math.max(dt, 1e-3);
@@ -242,11 +238,6 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
         rest[i] = (rest[i] ?? 0) + dt;
         if (!weak || i === v.me || (picture + i) % 2 === 0) { p.update(state, spin > 0 && isEbe ? 0.9 : over ? 0 : q.v, isEbe, rest[i]!, loop); rest[i] = 0; }
         shadows.set(i, x, 0.02, z, 0.42 * p.root.scale.x);
-        ring.visible = !over && !isEbe && !blind;
-        ring.position.x = x; ring.position.z = z;
-        ring.scale.setScalar(i === v.me ? 1.25 + (style.motion ? Math.sin(time * 4) * 0.05 : 0) : 1);
-        ring.material.opacity = i === v.me ? 1 : 0.7;
-        ring.material.color.set((i === v.me ? RINGS[style.ring] : null) ?? SEAT_COLORS[i % 7]!);
       });
 
       /* ---- help on the floor for who can see */
@@ -259,14 +250,14 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
       noiseRing.visible = soft.opacity > 0.02;
       if (loud > 0 && me) { noiseRing.position.x = me[0]; noiseRing.position.z = me[1]; noiseRing.scale.setScalar(noiseRing.scale.x + (loud - noiseRing.scale.x) * Math.min(1, dt * 9)); const close = e ? Math.hypot(e[0] - me[0], e[1] - me[1]) < loud : false; soft.color.set(close ? '#FF6A4D' : '#FFE3A8'); }
       const far = e && me ? Math.hypot(e[0] - me[0], e[1] - me[1]) : 9;
-      danger.visible = cone.visible = play && !!e && !blind;
-      if (e && danger.visible) {
-        danger.position.x = cone.position.x = e[0]; danger.position.z = cone.position.z = e[1];
+      cone.visible = play && !!e && !blind;
+      if (e && cone.visible) {
+        cone.position.x = e[0]; cone.position.z = e[1];
         cone.rotation.y = e[2];
-        danger.scale.setScalar(REACH.touch + (style.motion ? Math.sin(time * 5) * 0.03 : 0));
-        danger.material.opacity = far < REACH.touch && (v.own?.ct ?? 1) === 0 ? 0.95 : 0.4;
-        danger.material.color.set(far < REACH.touch && (v.own?.ct ?? 1) === 0 ? '#FFD45A' : '#FF4D4D');
-        cone.material.opacity = 0.2;
+        // near enough to touch: the light of the lantern turns yellow
+        const near = far < REACH.touch && (v.own?.ct ?? 1) === 0;
+        cone.material.opacity = near ? 0.34 : 0.2;
+        cone.material.color.set(near ? '#FFD45A' : '#FF4D4D');
       }
 
       /* ---- sounds as the blindfolded hears them */
@@ -290,23 +281,20 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
         halo[i]!.visible = !!w;
         if (w) { halo[i]!.position.x = w[0]; halo[i]!.position.z = w[1]; halo[i]!.scale.setScalar(1.05 + Math.sin(time * 3 + i) * 0.1); }
         for (let k = 0; k < 3; k += 1) {
-          if (!w) { lokum.setMatrixAt(i * 3 + k, none); continue; }
+          if (!w) { putMatrix(lokum, i * 3 + k, none); continue; }
           const y = 0.12 + (style.motion ? Math.sin(time * 2.4 + i) * 0.03 + 0.03 : 0);
-          o.position.set(w[0] + [-0.1, 0.1, 0][k]!, y + (k === 2 ? 0.17 : 0), w[1] + [0.03, -0.03, 0][k]!); o.rotation.set(0, time * 0.8 + k, 0); o.scale.setScalar(1); o.updateMatrix(); lokum.setMatrixAt(i * 3 + k, o.matrix);
+          o.position.set(w[0] + [-0.1, 0.1, 0][k]!, y + (k === 2 ? 0.17 : 0), w[1] + [0.03, -0.03, 0][k]!); o.rotation.set(0, time * 0.8 + k, 0); o.scale.setScalar(1); o.updateMatrix(); putMatrix(lokum, i * 3 + k, o.matrix);
         }
       }
-      lokum.instanceMatrix.needsUpdate = true;
 
       /* ---- sparks and paper */
       for (let i = 0; i < MANY; i += 1) {
         const q = spark[i]!;
-        if (q.life <= 0) { sparks.setMatrixAt(i, none); continue; }
+        if (q.life <= 0) { putMatrix(sparks, i, none); continue; }
         q.life -= dt; q.vy -= 5 * dt; q.x += q.vx * dt; q.y = Math.max(0.03, q.y + q.vy * dt); q.z += q.vz * dt;
         const k = Math.max(0, q.life / q.span);
-        o.position.set(q.x, q.y, q.z); o.quaternion.copy(camera.quaternion); o.scale.setScalar(Math.max(1e-4, q.size * k)); o.updateMatrix(); sparks.setMatrixAt(i, o.matrix); sparks.setColorAt(i, c.set(q.tone).multiplyScalar(k));
+        o.position.set(q.x, q.y, q.z); o.quaternion.copy(camera.quaternion); o.scale.setScalar(Math.max(1e-4, q.size * k)); o.updateMatrix(); putMatrix(sparks, i, o.matrix); putColor(sparks, i, c.set(q.tone).multiplyScalar(k));
       }
-      sparks.instanceMatrix.needsUpdate = true;
-      if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true;
       paper.step(dt, 3.4);
 
       /* ---- camera: a steady look over the hall from its open side; closer under the blindfold, close when somebody is caught */

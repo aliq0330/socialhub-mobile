@@ -6,6 +6,8 @@
  *                                                                                 qualities also: verylow, medium, high, ultra, short (automatic after a memory warning)
  *   node tools/perf/games.cjs <folder> <game> <quality> --time [seconds]          JavaScript per picture, without the compiler (about how Hermes runs it)
  *   node tools/perf/games.cjs <folder> <game> <quality> --look <picture.png>      a picture of the game
+ *   node tools/perf/games.cjs <folder> <game> <quality> --profile [seconds]       where the JavaScript of a picture goes, by function, and the WebGL calls by name
+ *                                                                                 (build the folder with `npx expo export -p web --no-minify`, else the names are lost)
  * The first two never draw (counted, not painted). Times compare two versions on one computer; they are no phone's.
  */
 const fs = require('fs');
@@ -26,8 +28,9 @@ const has = (f) => more.includes(f) || levels === f;
 const after = (f) => more[more.indexOf(f) + 1];
 const games = which === 'all' ? Object.keys(limits) : which.split(',');
 const qualities = levels.startsWith('--') ? ['auto', 'low'] : levels.split(',');
-const [time, look, save] = [has('--time'), has('--look'), has('--save')];
-const seconds = Number((time && after('--time')) || (look ? 1 : 3)) || 20;
+const [profile, look, save] = [has('--profile'), has('--look'), has('--save')];
+const time = has('--time') || profile;
+const seconds = Number((time && after(profile ? '--profile' : '--time')) || (look ? 1 : 3)) || 20;
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.wasm': 'application/wasm' };
 const serve = () => http.createServer((q, s) => {
@@ -93,12 +96,42 @@ function likePhone(missing) {
   for (const n of missing) if (n in gl) gl[n] = () => { throw new Error(`expo-gl has no ${n}`); };
 }
 
+/** Counts every WebGL call by its name: each one crosses from JavaScript to the phone's own code. */
+function calls() {
+  const gl = WebGL2RenderingContext.prototype;
+  const c = (globalThis.__calls = {});
+  for (const n of Object.getOwnPropertyNames(gl)) {
+    const own = Object.getOwnPropertyDescriptor(gl, n).value;
+    if (typeof own === 'function') gl[n] = function (...x) { c[n] = (c[n] ?? 0) + 1; return own.apply(this, x); };
+  }
+}
+
+/** Own time by function, and time with everything it calls, in ms per picture. */
+function report(p, frames) {
+  const node = new Map(p.nodes.map((n) => [n.id, n]));
+  const own = new Map();
+  p.samples.forEach((id, i) => own.set(id, (own.get(id) ?? 0) + p.timeDeltas[i] / 1000));
+  const up = new Map();
+  for (const n of p.nodes) for (const c of n.children ?? []) up.set(c, n.id);
+  const nameOf = (n) => `${n.callFrame.functionName || '(anonymous)'}:${n.callFrame.lineNumber + 1}`;
+  const self = new Map();
+  const whole = new Map();
+  for (const [id, ms] of own) {
+    self.set(nameOf(node.get(id)), (self.get(nameOf(node.get(id))) ?? 0) + ms);
+    const seen = new Set();
+    for (let k = id; k !== undefined; k = up.get(k)) { const n = nameOf(node.get(k)); if (!seen.has(n)) { seen.add(n); whole.set(n, (whole.get(n) ?? 0) + ms); } }
+  }
+  const top = (m, k) => [...m].filter(([n]) => !/^\((idle|program|root)\)/.test(n)).sort((a, b) => b[1] - a[1]).slice(0, k).map(([n, ms]) => `  ${(ms / frames).toFixed(2).padStart(6)}  ${n}`).join('\n');
+  console.log(`own time, ms a picture\n${top(self, 28)}\nwith what it calls\n${top(whole, 60)}`);
+}
+
 async function measure(browser, base, entry, quality) {
   const game = entry.split('+')[0];
   const context = await browser.newContext({ viewport: { width: 844, height: 390 }, locale: 'tr-TR', deviceScaleFactor: look ? 2 : 1 });
   try {
     await context.addInitScript(count, [game, quality, look]);
     await context.addInitScript(likePhone, MISSING);
+    if (profile) await context.addInitScript(calls);
     const page = await context.newPage();
     await page.goto(base, { timeout: 60_000 });
     await page.getByText('Hesapsız gez').click({ timeout: 60_000 });
@@ -115,9 +148,24 @@ async function measure(browser, base, entry, quality) {
     }, null, { timeout: 75_000, polling: 250 }).then((h) => h.jsonValue());
     if (seen !== 'ok') throw new Error(`the game says: ${seen.split('\n').slice(0, seen.split('\n').indexOf('Yeniden dene')).slice(-2).join(' ')}`);
     const load = Date.now() - from;
-    await page.waitForTimeout(look ? 7000 : 2000);
+    await page.waitForTimeout(look ? 7000 : profile ? 9000 : 2000);
+    const cdp = profile ? await context.newCDPSession(page) : null;
+    if (cdp) {
+      await page.keyboard.down('KeyW');
+      await cdp.send('Profiler.enable');
+      await cdp.send('Profiler.setSamplingInterval', { interval: 400 });
+      await page.evaluate(() => { for (const k of Object.keys(globalThis.__calls)) globalThis.__calls[k] = 0; });
+      await cdp.send('Profiler.start');
+    }
     await page.evaluate(() => { const m = globalThis.__m; m.draws = m.triangles = 0; m.frames.length = 0; });
     await page.waitForTimeout(seconds * 1000);
+    if (cdp) {
+      const { profile: p } = await cdp.send('Profiler.stop');
+      const [n, by] = await page.evaluate(() => [globalThis.__m.frames.length, globalThis.__calls]);
+      report(p, n);
+      const list = Object.entries(by).map(([k, v]) => [k, v / n]).filter(([, v]) => v >= 0.5).sort((a, b) => b[1] - a[1]);
+      console.log(`WebGL calls a picture: ${Math.round(list.reduce((x, [, v]) => x + v, 0))}\n  ${list.slice(0, 16).map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}`);
+    }
     if (look) await page.screenshot({ path: after('--look') });
     const broken = await page.evaluate(() => globalThis.__m.programs.filter(([gl, p]) => gl.isProgram(p) && !gl.getProgramParameter(p, gl.LINK_STATUS)).map(([gl, p]) => gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s)).join(' ').trim() || gl.getProgramInfoLog(p)));
     if (broken.length) throw new Error(`a shader does not work: ${broken[0].slice(0, 300)}`);

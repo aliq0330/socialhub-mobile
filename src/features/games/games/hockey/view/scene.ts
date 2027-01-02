@@ -3,18 +3,18 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 import type { Frame } from '../../../kit/arena/useArena';
 import type { Input } from '../../../kit/arena/types';
-import { loadModel, meshGeometry, packed } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { eyeAt, fitDistance } from '../../../kit/stage/frame';
-import { drawn, skyPicture } from '../../../kit/stage/pictures';
+import { drawn } from '../../../kit/stage/pictures';
 import type { StageScene } from '../../../kit/stage/Stage3D';
+import { putColor } from '../../../kit/stage/instances';
 import { joinStill, swarm } from '../../../kit/stage/still';
 import { createShadows, disposeScene, lightStudio, spotTexture } from '../../../kit/stage/studio';
 import { GOAL, HALF, MALLET, PUCK, goalHalf, malletSize, type HockeyState } from '../engine/sim';
 
 import { MALLETS, MOODS, PAINT } from '../skins';
 
-const ARCADE = packed('small', 'hockey/arcade.glb');
+import { createHall } from './hall';
 
 /** What the other one plays with when nobody chose, or both chose the same. */
 export const RIVAL = 'blue';
@@ -30,56 +30,14 @@ export async function buildHockey(renderer: THREE.WebGLRenderer, quality: { refl
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 40);
   const freeLight = lightStudio(renderer, scene, { background: mood.low, key: mood.key, rim: mood.rim, sky: mood.key, ground: mood.carpet[0], glow: mood.glow, keyPower: mood.power }, quality.reflections);
-  const heaven = skyPicture(mood.top, mood.low);
-  scene.background = heaven;
-  scene.fog = new THREE.Fog(new THREE.Color(mood.carpet[0]), 5, 15);
-  const model = await loadModel(ARCADE);
   const c = new THREE.Color();
   const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, to: THREE.Object3D = scene): THREE.Mesh => { const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y, z); to.add(mesh); return mesh; };
   const rgb = (hex: string): [number, number, number] => { const q = new THREE.Color(hex).convertLinearToSRGB(); return [q.r * 255, q.g * 255, q.b * 255]; };
 
-  /* ------------------------------------------------ the arcade around it */
-  const [k0, k1, k2] = mood.carpet.map(rgb) as unknown as [number[], number[], number[]];
-  const carpet = drawn(256, 256, (px, py) => {
-    // Rings, triangles and bolts of an old arcade carpet, dimmed.
-    const [x, y] = [px / 2, py / 2];
-    const [u, v] = [x % 64, y % 64];
-    const ring = Math.abs(Math.hypot(u - 18, v - 20) - 10) < 1.8;
-    const bolt = Math.abs(((u - 40) * 1.5 + (v - 44)) % 24) < 2.2 && u > 36 && v > 30 && v < 58;
-    const dot = Math.hypot(u - 52, v - 12) < 3.2;
-    const q = ring ? k1 : bolt ? k2 : dot ? k1 : k0;
-    const dim = ring || bolt || dot ? 0.34 : 1;
-    return [q[0]! * dim, q[1]! * dim, q[2]! * dim, 255];
-  });
-  carpet.repeat.set(15, 15);
-  add(new THREE.PlaneGeometry(16, 16).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: carpet, roughness: 0.95, envMapIntensity: 0.15 }), 0, 0, 0);
-  const paint = new THREE.MeshStandardMaterial({ vertexColors: true, color: '#8C8FA0', roughness: 0.55, envMapIntensity: 0.6 });
+  const hall = await createHall(mood);
+  scene.add(hall.mesh);
   const glowMap = spotTexture(64, 1.3);
   const halo = (color: string, size: number, x: number, y: number, z: number, power = 1) => { const m = add(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: glowMap, color: c.set(color).multiplyScalar(power).clone(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), x, y, z); return m; };
-  const halos: THREE.Mesh[] = [];
-  const many = 5;
-  const kinds = ['machine', 'pinball', 'machine', 'claw', 'machine', 'dance', 'vending'] as const;
-  const shapes = new Map(['machine', 'pinball', 'claw', 'dance', 'vending', 'tickets', 'prizes'].map((n) => [n, meshGeometry(model, n)]));
-  const place = (name: string, x: number, z: number, turn: number, size = 1.9) => { const m = add(shapes.get(name)!, paint, x, 0, z); m.rotation.y = turn; m.scale.setScalar(size); return m; };
-  for (let i = 0; i < many; i += 1) {
-    const x = (i - (many - 1) / 2) * 0.98;
-    const name = kinds[i % kinds.length]!;
-    place(name, x, -2.05 - Math.abs(x) * 0.08, -x * 0.12);
-    halos.push(halo(i % 2 ? mood.tube : mood.far, 1.9, x, 1, -1.65, 0.14));
-  }
-  for (const side of [-1, 1]) for (let i = 0; i < 3; i += 1) {
-    place(kinds[(i * 2 + (side > 0 ? 1 : 0)) % kinds.length]!, side * 2.5, -0.7 + i * 1.2, -side * Math.PI / 2);
-    halos.push(halo(side > 0 ? mood.far : mood.tube, 2.2, side * 2, 1.1, -0.7 + i * 1.2, 0.14));
-  }
-  place('prizes', 2.55, -1.75, -0.7, 1.5);
-  if (mood.stars) {
-    const n = 260;
-    const p = new Float32Array(n * 3);
-    for (let i = 0; i < n; i += 1) { const a = i * 2.39996; p[i * 3] = Math.cos(a) * (3 + (i % 17) * 0.5); p[i * 3 + 1] = 2.4 + (i % 29) * 0.17; p[i * 3 + 2] = -5.2 - (i % 7) * 0.3; }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: '#FFFFFF', size: 0.035, fog: false })));
-  }
 
   /* ------------------------------------------------ the table */
   const [W, L, R] = [HALF.x, HALF.z, 0.085];
@@ -168,14 +126,20 @@ export async function buildHockey(renderer: THREE.WebGLRenderer, quality: { refl
   for (const y of [-0.05, 0.05]) add(new THREE.BoxGeometry(0.024, 0.024, 0.01), lit('#FFFFFF'), 0, y, 0.054, board);
   const SEGMENTS: readonly (readonly [number, number, boolean])[] = [[0, 1, true], [1, 0.5, false], [1, -0.5, false], [0, -1, true], [-1, -0.5, false], [-1, 0.5, false], [0, 0, true]];
   const DIGITS = ['1111110', '0110000', '1101101', '1111001', '0110011', '1011011', '1011111', '1110000', '1111111', '1111011'];
-  const digit = (x: number, color: string) => {
-    const [m, off] = [lit(color), lit('#0E1530')];
-    const parts = SEGMENTS.map(([sx, sy, flat]) => add(new THREE.BoxGeometry(flat ? 0.085 : 0.02, flat ? 0.02 : 0.095, 0.01), off, x + sx * 0.052, sy * 0.11, 0.054, board));
-    return { parts, show: (n: number | null) => parts.forEach((p, i) => { p.material = n !== null && DIGITS[n]![i] === '1' ? m : off; }) };
+  // the bars of the four digits are one drawing: what changes is their colour
+  const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.01), new THREE.MeshBasicMaterial(), 28);
+  bars.frustumCulled = false;
+  board.add(bars);
+  const OFF = new THREE.Color('#0E1530');
+  const spot = new THREE.Matrix4();
+  const digit = (k: number, x: number, color: string) => {
+    const on = new THREE.Color(color);
+    SEGMENTS.forEach(([sx, sy, flat], i) => { bars.setMatrixAt(k * 7 + i, spot.makeScale(flat ? 0.085 : 0.02, flat ? 0.02 : 0.095, 1).setPosition(x + sx * 0.052, sy * 0.11, 0.054)); bars.setColorAt(k * 7 + i, OFF); });
+    return { show: (n: number | null) => SEGMENTS.forEach((_, i) => putColor(bars, k * 7 + i, n !== null && DIGITS[n]![i] === '1' ? on : OFF)) };
   };
   const mine = PAINT[style.colors[0]] ?? PAINT.red!;
   const other = PAINT[style.colors[1]] ?? PAINT.blue!;
-  const digits = [digit(-0.34, mine), digit(-0.18, mine), digit(0.18, other), digit(0.34, other)];
+  const digits = [digit(0, -0.34, mine), digit(1, -0.18, mine), digit(2, 0.18, other), digit(3, 0.34, other)];
   let shownScore = '';
 
   /* ------------------------------------------------ mallets, pucks, tokens */
@@ -230,7 +194,7 @@ export async function buildHockey(renderer: THREE.WebGLRenderer, quality: { refl
 
   const sparkle = swarm(sparks, camera);
   for (const g of [...mallets, ...pucks, ...inside]) joinStill(g);
-  joinStill(scene, [neon, token, ...halos, ...flashes, ...guards, ...mallets, ...pucks, ...digits.flatMap((d) => d.parts)]);
+  joinStill(scene, [neon, token, hall.mesh, ...flashes, ...guards, ...mallets, ...pucks, bars]);
 
   /* ------------------------------------------------ play */
   const view = style.camera === 'top' ? { pitch: 1.42, fov: 34 } : { pitch: 0.84, fov: 40 };
@@ -261,8 +225,12 @@ export async function buildHockey(renderer: THREE.WebGLRenderer, quality: { refl
       const aspect = w / Math.max(1, hh);
       camera.fov = view.fov;
       target.z = style.camera === 'top' ? 0 : 0.03;
-      const d = fitDistance(corners, target, 0, view.pitch, view.fov, aspect, 0.015);
-      const e = eyeAt(target, 0, view.pitch, d);
+      // on a screen that lies on its side the eye comes down a little: the whole hall behind the table and its scoreboard are seen
+      const low = aspect > 1.3 && style.camera !== 'top';
+      const pitch = low ? 0.66 : view.pitch;
+      target.y = low ? Y + 0.06 : Y;
+      const d = fitDistance(low ? [...corners, { x: 0, y: 1.43, z: -L - 0.34 }] : corners, target, 0, pitch, view.fov, aspect, low ? 0.03 : 0.015);
+      const e = eyeAt(target, 0, pitch, d);
       eye.set(e.x, e.y, e.z);
       // A tall screen has room: the table moves down and the hall behind it comes into view.
       lift = style.camera === 'top' ? 0 : Math.max(0, Math.min(0.26, (0.72 - aspect) * 1.4));
@@ -358,10 +326,10 @@ export async function buildHockey(renderer: THREE.WebGLRenderer, quality: { refl
       const x = fresh ? eye.x : camera.position.x + lean;
       camera.position.set(x + (Math.random() - 0.5) * jolt * jolt * 0.03, eye.y + (Math.random() - 0.5) * jolt * jolt * 0.03, eye.z);
       camera.lookAt(target.x, target.y, target.z - lift);
-      for (const m of [...halos, ...flashes]) m.quaternion.copy(camera.quaternion);
+      for (const m of flashes) m.quaternion.copy(camera.quaternion);
       fresh = false;
       return true;
     },
-    dispose() { freeLight(); shadows.dispose(); heaven.dispose(); glowMap.dispose(); for (const g of shapes.values()) g.dispose(); disposeScene(scene); },
+    dispose() { freeLight(); shadows.dispose(); hall.dispose(); glowMap.dispose(); disposeScene(scene); },
   };
 }

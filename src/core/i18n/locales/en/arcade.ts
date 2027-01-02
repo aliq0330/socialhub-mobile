@@ -3025,7 +3025,7 @@ export default {
       camera_near: 'Close',
       camera_wide: 'Wide',
       camera_far: 'Very wide',
-      marks: 'Show the team rings',
+      marks: 'Show arrows over friends who hide as things',
     },
     rattle: 'Mislead',
     rattleName: 'Rattle a thing near a seeker',

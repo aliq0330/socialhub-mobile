@@ -3025,7 +3025,7 @@ export default {
       camera_near: 'पास',
       camera_wide: 'चौड़ा',
       camera_far: 'बहुत चौड़ा',
-      marks: 'टीम के छल्ले दिखाएँ',
+      marks: 'चीज़ बने दोस्तों पर तीर दिखाएँ',
     },
     rattle: 'बहकाएँ',
     rattleName: 'खोजी के पास कोई चीज़ खड़खड़ाएँ',

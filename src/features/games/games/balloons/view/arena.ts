@@ -48,10 +48,9 @@ export async function loadArena(quality: { detail: number }, map: MapId, mode: M
   const sky = world.below === 'space' ? createSpace(air, detail, quality.detail) : createSky(air, world.below, clouds!, detail, quality.detail);
   group.add(sky.group);
   const feet = Array.from({ length: SEATS }, () => new THREE.Vector4(0, -99, 0, 0));
-  const tones = Array.from({ length: SEATS }, () => new THREE.Vector4(1, 1, 1, 0));
   const [ring, pulse] = [{ value: new THREE.Vector4(NONE, 1, 1, 1) }, { value: new THREE.Vector2() }];
   const shots = [0, 1].map(() => new THREE.Vector4(0, 0, 0, -1));
-  const shared = { ...air, uDetail: { value: detail }, uLight: { value: light }, uFeet: { value: feet }, uTones: { value: tones }, uRing: ring, uPulse: pulse, uShots: { value: shots }, uWay: { value: SUN }, uGrain: { value: new THREE.Vector3(...world.grain) }, uGloss: { value: world.gloss } };
+  const shared = { ...air, uDetail: { value: detail }, uLight: { value: light }, uFeet: { value: feet }, uRing: ring, uPulse: pulse, uShots: { value: shots }, uWay: { value: SUN }, uGrain: { value: new THREE.Vector3(...world.grain) }, uGloss: { value: world.gloss } };
   // the files of the newer arenas are packed in whole numbers (`tools/games/balloons/kit.py`, write)
   let whole = false;
   model.traverse((o) => { const g = (o as THREE.Mesh).geometry; if (g?.attributes.position && !(((g.attributes.position as THREE.InterleavedBufferAttribute).array) instanceof Float32Array)) whole = true; });
@@ -68,7 +67,7 @@ export async function loadArena(quality: { detail: number }, map: MapId, mode: M
       vN = mat3(modelMatrix) * normal;
       #endif
       vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`;
-  const fragmentShader = /* i18n-ignore: shader code */ `uniform sampler2D uDetail; uniform sampler2D uLight; uniform vec3 uSun, uSky, uShade, uLit, uHaze, uGrain, uTop, uFoot, uWay; uniform float uTime, uWarn, uFog, uGloss; uniform vec4 uFeet[${SEATS}]; uniform vec4 uTones[${SEATS}]; uniform vec4 uRing; uniform vec2 uPulse; uniform vec4 uShots[2];
+  const fragmentShader = /* i18n-ignore: shader code */ `uniform sampler2D uDetail; uniform sampler2D uLight; uniform vec3 uSun, uSky, uShade, uLit, uHaze, uGrain, uTop, uFoot, uWay; uniform float uTime, uWarn, uFog, uGloss; uniform vec4 uFeet[${SEATS}]; uniform vec4 uRing; uniform vec2 uPulse; uniform vec4 uShots[2];
     varying vec2 vUv; varying vec2 vL; varying vec4 vC; varying vec3 w;
     #ifdef GLOSS
     varying vec3 vN;
@@ -89,13 +88,12 @@ export async function loadArena(quality: { detail: number }, map: MapId, mode: M
       #endif
       vec3 col = vC.rgb * max(d, 0.2);
       vec3 lamp = uSun * l.r + uSky * l.g + vec3(0.05, 0.07, 0.03);
-      float shade = 1.0; vec3 mark = vec3(0.0); float marked = 0.0;
+      float shade = 1.0;
       #ifdef FEET
       for (int i = 0; i < ${SEATS}; i++) {
         vec4 f = uFeet[i]; float up = f.y - w.y; if (up < -0.35 || up > 14.0) continue;
         float r = distance(w.xz, f.xz); float size = 0.5 + up * 0.06;
         shade *= 1.0 - (0.62 - up * 0.034) * smoothstep(size, size * 0.25, r);
-        vec4 t = uTones[i]; float band = smoothstep(0.07 + up * 0.006, 0.0, abs(r - 0.72 - up * 0.03)); if (band * t.a > marked) { marked = band * t.a; mark = t.rgb; }
       }
       #endif
       col *= lamp * shade;
@@ -105,7 +103,6 @@ export async function loadArena(quality: { detail: number }, map: MapId, mode: M
       col += (uSun * (pow(max(dot(q, uWay), 0.0), 38.0) * 0.42 * l.r) + mix(uFoot, uTop, smoothstep(-0.2, 0.8, q.y)) * (0.05 + rim * 0.5) * min(l.g, 1.0)) * shine * shade;
       #endif
       col = mix(col, vC.rgb * (0.4 + glow), step(0.001, glow));
-      col = mix(col, mark * 1.3, marked);
       #ifdef FEET
       float mid = length(w.xz);
       #ifdef AIM
@@ -261,7 +258,6 @@ export async function loadArena(quality: { detail: number }, map: MapId, mode: M
       for (let i = 0; i < SEATS; i += 1) {
         const f = s.feet[i];
         feet[i]!.set(f?.x ?? 0, f ? f.y : -99, f?.z ?? 0, 0);
-        if (f) { const c = f.mine ? WHITE : TONES[f.team === 1 ? 1 : 0]!; tones[i]!.set(c.r, c.g, c.b, f.mine ? 0.95 : 0.8); }
       }
       /* ---- the ring of light on the ground */
       if (mode === 'survival') ring.value.set(ringAt(s.field, c), 1, 0.36, 0.86);

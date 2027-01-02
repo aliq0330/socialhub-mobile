@@ -5,8 +5,6 @@ export const LAMPS: Readonly<Record<string, string>> = { white: '#FFFFFF', sunse
 export const SCREENS: Readonly<Record<string, string>> = { classic: '#FFFFFF', amber: '#FFC46A', matrix: '#7DFF9A', candy: '#FF9CE0' };
 /** The ice around who was caught. */
 export const ICES: Readonly<Record<string, string>> = { frost: '#7CD8FF', emerald: '#5CF0A8', rose: '#FF9CC8', amber: '#FFB454', gold: '#FFE07A' };
-/** The ring under my own figure; null = the colour of my seat. */
-export const RINGS: Readonly<Record<string, string | null>> = { seat: null, white: '#FFFFFF', cyan: '#35F0FF', gold: '#FFD23F' };
 /** Two clouds among the stars. */
 export const SPACES: Readonly<Record<string, readonly [string, string]>> = { deep: ['#12306E', '#4A2A8C'], nebula: ['#7A1F6E', '#2A5CC8'], ember: ['#7A2A12', '#C87A2A'], royal: ['#3A1A7A', '#C8A02A'] };
 /** Shell and stripes of the escape pod. */

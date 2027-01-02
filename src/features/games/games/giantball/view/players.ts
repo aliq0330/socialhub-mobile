@@ -5,8 +5,7 @@ import { clipPace, type AvatarCreatorConfig } from '@/features/avatar/public';
 
 import { Softener } from '../../../kit/stage/mover';
 import { Turner } from '../../../kit/stage/soft';
-import { thinOf } from '../../../kit/stage/crewLooks';
-import { thinFigure } from '../../../kit/stage/thin';
+import { createFigure, figureOf, type Figure } from '../../../kit/stage/figure';
 import { MID } from '../engine/body';
 import { FLAG } from '../engine/sim';
 import { TEAMS } from '../skins';
@@ -27,18 +26,17 @@ export interface Shown {
 }
 export interface PlayerStyle { rope: string | null; glider: readonly [string | null, string]; trails: boolean }
 interface Man {
-  rig: CreatorAvatarRig | null; thin: ReturnType<typeof thinFigure> | null; config: AvatarCreatorConfig; paint: Map<THREE.MeshStandardMaterial, THREE.Color>; bones: Partial<Record<Part, THREE.Object3D>>;
-  ring: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; mark: THREE.Mesh; wing: THREE.Group; rope: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; claw: THREE.Mesh; doll: THREE.Mesh; clip: string; up: THREE.Vector3; roll: number; far: number; shoot: number; tone: THREE.Color;
+  rig: CreatorAvatarRig | null; thin: Figure | null; config: AvatarCreatorConfig; paint: Map<THREE.MeshStandardMaterial, THREE.Color>; bones: Partial<Record<Part, THREE.Object3D>>;
+  mark: THREE.Mesh; wing: THREE.Group; rope: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; claw: THREE.Mesh; doll: THREE.Mesh; clip: string; up: THREE.Vector3; roll: number; far: number; shoot: number; tone: THREE.Color;
   /** Takes the edge off every change between running, flying, swinging and falling. */ ease: Softener | null; pose: string; /** Time its bones have waited. */ rest: number; turn: Turner;
 }
 const PARTS = ['RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightUpLeg', 'RightLeg', 'RightFoot', 'LeftUpLeg', 'LeftLeg', 'LeftFoot'] as const; // i18n-ignore: names of bones
 type Part = typeof PARTS[number];
 
-/** Everybody in the street: the players' own avatars, with a hook, wings and the ring of their team. No clip shows flying, so those poses are worked out here. */
+/** Everybody in the street: the players' own avatars, with a hook and wings. No clip shows flying, so those poses are worked out here. */
 export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreatorConfig[], mine: number, quality: { detail: number }, style: PlayerStyle) {
   let closed = false;
   const team = TEAMS.map((c) => new THREE.Color(c));
-  const ringGeo = new THREE.RingGeometry(0.55, 0.72, 40).rotateX(-Math.PI / 2);
   const markGeo = new THREE.ConeGeometry(0.24, 0.4, 4).rotateX(Math.PI);
   const ropeGeo = new THREE.CylinderGeometry(1, 1, 1, 6, 14, true).translate(0, 0.5, 0).rotateX(Math.PI / 2);
   const clawGeo = new THREE.OctahedronGeometry(0.28).scale(1, 1, 0.6);
@@ -59,7 +57,6 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
     return g;
   };
   const men: Man[] = configs.map((config, i) => {
-    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false })); ring.renderOrder = 2;
     const mark = new THREE.Mesh(markGeo, new THREE.MeshBasicMaterial({ color: '#FFFFFF', toneMapped: false }));
     const wing = wingOf(new THREE.Color('#FFFFFF'), '#FFFFFF');
     const rope = new THREE.Mesh(ropeGeo, new THREE.ShaderMaterial({
@@ -69,16 +66,15 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
     }));
     const claw = new THREE.Mesh(clawGeo, new THREE.MeshBasicMaterial({ toneMapped: false }));
     const doll = new THREE.Mesh(dollGeo, new THREE.MeshLambertMaterial({ transparent: true, opacity: 0.75 }));
-    ring.name = `ring${i}`; wing.name = `wing${i}`; rope.name = `rope${i}`; // i18n-ignore: names for the store's photographs
-    for (const o of [ring, mark, wing, rope, claw, doll]) { o.visible = false; o.frustumCulled = false; scene.add(o); }
+    wing.name = `wing${i}`; rope.name = `rope${i}`; // i18n-ignore: names for the store's photographs
+    for (const o of [mark, wing, rope, claw, doll]) { o.visible = false; o.frustumCulled = false; scene.add(o); }
     rope.layers.enable(MIRRORED); doll.layers.enable(MIRRORED); doll.layers.enable(CASTS);
-    return { rig: null, thin: null, config, paint: new Map(), bones: {}, ring, mark, wing, rope, claw, doll, clip: '', up: new THREE.Vector3(0, 1, 0), roll: 0, far: 0, shoot: 0, tone: new THREE.Color(1, 1, 1), ease: null, pose: '', rest: 0, turn: new Turner() };
+    return { rig: null, thin: null, config, paint: new Map(), bones: {}, mark, wing, rope, claw, doll, clip: '', up: new THREE.Vector3(0, 1, 0), roll: 0, far: 0, shoot: 0, tone: new THREE.Color(1, 1, 1), ease: null, pose: '', rest: 0, turn: new Turner() };
   });
   const dress = (m: Man, i: number, t: number) => {
     const own = i === mine;
     const color = team[t]!;
     const rope = own && style.rope ? new THREE.Color(style.rope) : color;
-    m.ring.material.color.copy(own ? new THREE.Color('#FFFFFF') : color);
     (m.mark.material as THREE.MeshBasicMaterial).color.copy(color).lerp(new THREE.Color('#FFFFFF'), 0.25);
     m.rope.material.uniforms.tone!.value.copy(rope); (m.claw.material as THREE.MeshBasicMaterial).color.copy(rope).lerp(new THREE.Color('#FFFFFF'), 0.4);
     (m.doll.material as THREE.MeshLambertMaterial).color.copy(color);
@@ -106,7 +102,8 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
     });
     scene.add(rig.root);
     rig.root.updateMatrixWorld(true);
-    m.thin = thinFigure(rig.root, ...thinOf(quality.detail));
+    m.thin = createFigure(rig, figureOf(quality.detail, i === mine));
+    if (m.thin.material) m.paint.set(m.thin.material, new THREE.Color(1, 1, 1));
     rig.root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.layers.enable(CASTS); }); // the thin ones too
     m.ease = new Softener(PARTS.map((n) => m.bones[n]).filter((o): o is THREE.Object3D => !!o));
     rig.play('Idle'); // i18n-ignore: clip name
@@ -171,7 +168,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
         const rig = m.rig;
         if (rig) rig.root.visible = !!s;
         m.doll.visible = !!s && !rig;
-        for (const o of [m.ring, m.mark, m.wing, m.rope, m.claw]) o.visible = false;
+        for (const o of [m.mark, m.wing, m.rope, m.claw]) o.visible = false;
         if (!s) { m.turn.reset(); return; }
         if (dressed[i] !== s.team) { dressed[i] = s.team; dress(m, i, s.team); }
         const has = (f: number) => (s.flags & f) !== 0;
@@ -213,7 +210,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
           if (clip !== m.clip) { rig.play(clip); m.clip = clip; }
           rig.pace(s.clip ? 1 : clipPace(clip, rig.sex, speed, rig.height()));
           m.rest = Math.min(0.2, m.rest + dt);
-          if (i !== mine && !near && !s.clip && (!seen(s) || (m.far > 40 && (picture + i) % 2 === 0))) { /* its bones wait */ } else {
+          if (i !== mine && !near && !s.clip && (!seen(s) || (m.far > (quality.detail < 0.7 ? 11 : 40) && (picture + i) % 2 === 0))) { /* its bones wait */ } else {
           const dt = m.rest;
           m.rest = 0;
           rig.update(dt, time);
@@ -254,9 +251,8 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
           for (const [mat, own] of m.paint) mat.color.copy(own).multiply(m.tone);
         }
 
-        /* ring, sign over the head */
+        /* sign over the head */
         if (!s.clip) {
-          m.ring.visible = s.y < 9; m.ring.position.set(s.x, 0.05, s.z); m.ring.scale.setScalar((i === mine ? 1.35 : 1) * (1 + s.y * 0.1)); m.ring.material.opacity = Math.max(0, 0.95 - s.y * 0.1);
           if (i !== mine) { m.mark.visible = true; m.mark.position.set(s.x, s.y + 2.75 + Math.sin(time * 3 + i) * 0.08, s.z); m.mark.rotation.y = time * 2; m.mark.scale.setScalar(1 + Math.min(2.4, m.far * 0.022)); }
         }
         /* wings */

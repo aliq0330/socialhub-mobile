@@ -18,7 +18,7 @@ export const korebeKit: KitSpec<KorebeSound> = {
     { key: 'stick', kind: 'choice', options: ['free', 'fixed'], default: 'free' },
     { key: 'buttons', kind: 'choice', options: ['normal', 'large'], default: 'normal' },
     { key: 'swap', kind: 'toggle', default: false },
-    { key: 'rings', kind: 'toggle', default: true },
+    { key: 'rings', kind: 'toggle', default: false },
     { key: 'shake', kind: 'toggle', default: true },
   ],
   sounds: {

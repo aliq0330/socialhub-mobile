@@ -102,11 +102,10 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
   korebe: {
     slots: [
       { slot: 'band', icon: 'eye-off', items: { teal: 'common', violet: 'common', night: 'rare', rose: 'rare', gold: 'legendary' } },
-      { slot: 'ring', icon: 'disc', items: { white: 'common', lime: 'common', cyan: 'rare', pink: 'rare', gold: 'epic' } },
       { slot: 'lantern', icon: 'sun', items: { rose: 'rare', turquoise: 'rare', emerald: 'epic', violet: 'epic', ruby: 'legendary' } },
     ],
-    set: ['band_gold', 'ring_gold', 'lantern_ruby'],
-    earned: { band_rose: 'level', ring_gold: 'achievement' },
+    set: ['band_gold', 'lantern_violet', 'lantern_ruby'],
+    earned: { band_rose: 'level', lantern_emerald: 'achievement' },
   },
   battleship: {
     slots: [
@@ -175,7 +174,6 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
       { slot: 'sack', icon: 'bag', items: { velvet: 'common', night: 'rare', patch: 'rare', pink: 'epic', gold: 'legendary' } },
       { slot: 'smoke', icon: 'cloud', items: { violet: 'common', toxic: 'rare', rose: 'rare', sea: 'epic', fire: 'legendary' } },
       { slot: 'wave', icon: 'megaphone', items: { lime: 'common', ice: 'common', violet: 'rare', sunset: 'epic', gold: 'legendary' } },
-      { slot: 'ring', icon: 'disc', items: { white: 'common', lime: 'rare', cyan: 'rare', rose: 'epic', gold: 'epic' } },
     ],
     set: ['jersey_royal', 'sack_gold', 'wave_gold'],
     earned: { jersey_ocean: 'level', cap_crimson: 'achievement' },
@@ -207,7 +205,6 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
       { slot: 'light', icon: 'bulb', items: { sunset: 'common', aurora: 'rare', violet: 'epic', gold: 'legendary' } },
       { slot: 'screen', icon: 'flash', items: { amber: 'common', matrix: 'rare', candy: 'epic' } },
       { slot: 'ice', icon: 'snow', items: { emerald: 'rare', rose: 'rare', amber: 'epic', gold: 'legendary' } },
-      { slot: 'ring', icon: 'disc', items: { white: 'common', cyan: 'rare', gold: 'epic' } },
       { slot: 'space', icon: 'planet', items: { ember: 'rare', nebula: 'epic', royal: 'legendary' } },
       { slot: 'pod', icon: 'rocket', items: { navy: 'common', cherry: 'rare', candy: 'epic', gold: 'legendary' } },
     ],
@@ -221,20 +218,18 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
       { slot: 'burst', icon: 'flash', items: { aqua: 'common', rose: 'rare', lime: 'rare', sun: 'epic' } },
       { slot: 'floor', icon: 'grid', items: { walnut: 'common', ocean: 'rare', candy: 'epic', night: 'legendary' } },
       { slot: 'light', icon: 'bulb', items: { sunset: 'common', aurora: 'rare', midnight: 'epic' } },
-      { slot: 'ring', icon: 'disc', items: { white: 'common', lime: 'rare', cyan: 'rare', gold: 'epic' } },
     ],
     set: ['trail_gold', 'ball_lava', 'floor_night'],
-    earned: { ring_lime: 'level', ball_lava: 'achievement' },
+    earned: { floor_ocean: 'level', ball_lava: 'achievement' },
   },
   hideseek: {
     slots: [
       { slot: 'puff', icon: 'cloud', items: { mint: 'common', candy: 'rare', fire: 'rare', magic: 'epic', gold: 'legendary' } },
       { slot: 'wave', icon: 'flash', items: { ice: 'common', rose: 'common', lime: 'rare', violet: 'rare', ruby: 'epic' } },
-      { slot: 'mark', icon: 'disc', items: { white: 'common', lime: 'common', cyan: 'rare', pink: 'epic', gold: 'epic' } },
       { slot: 'sky', icon: 'sun', items: { morning: 'common', sunset: 'rare', cherry: 'rare', lilac: 'epic', moon: 'legendary' } },
     ],
-    set: ['puff_gold', 'mark_gold', 'sky_moon'],
-    earned: { wave_violet: 'level', mark_pink: 'achievement' },
+    set: ['puff_gold', 'wave_ruby', 'sky_moon'],
+    earned: { wave_violet: 'level', puff_magic: 'achievement' },
   },
   dragon: {
     slots: [
@@ -242,7 +237,6 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
       { slot: 'dragon', icon: 'flame', items: { emerald: 'common', sapphire: 'rare', night: 'epic', pearl: 'epic', gold: 'legendary' } },
       { slot: 'lava', icon: 'water', items: { rose: 'rare', venom: 'rare', frost: 'epic', plasma: 'legendary' } },
       { slot: 'egg', icon: 'trophy', items: { silver: 'common', ruby: 'rare', turquoise: 'rare', galaxy: 'epic' } },
-      { slot: 'ring', icon: 'disc', items: { white: 'common', cyan: 'rare', gold: 'epic' } },
     ],
     set: ['dragon_gold', 'glass_sun', 'egg_ruby'],
     earned: { glass_jade: 'level', egg_ruby: 'achievement' },

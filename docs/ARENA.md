@@ -68,3 +68,8 @@ server process (`server/arena/src/arena.ts`; WebSocket `/arena`). Lobby, invitat
 - `party.test.ts` (same folder) and `games/{korebe,dragon,hideseek,giantball,dodgeball,copsrobbers,balloons}/__tests__/*.test.ts`: seven seats, who leaves, what each seat is told, late spectators, the referee.
 - `node tools/games/arena-live.mjs 16 60` (a third word = only these games, e.g. `3 30 hideseek,dodgeball`): the built server process, a pretend Supabase, real WebSockets, sixteen matches at once (the nine games in turn, five or six people in the last seven); prints the server's CPU. A match of Gemideki Hain needs up to ten minutes; `3 60` leaves the later games out.
 - `supabase/verification/local_referee.sh hockey headball korebe starship dragon hideseek giantball dodgeball copsrobbers balloons`: result, double reports and rewards in a real Postgres.
+
+## Looks since 2027-01-02
+- **Hava Hokeyi** stands in a real arcade: a room with machines, lamps and a floor, worked out in Blender (`tools/games/hockey/hall.py <work>`) and drawn as one picture behind the table (`hockey/view/hall.ts`); the neon takes the mood of the table. Sideways the picture fills the whole screen.
+- **Kafa Topu**: players of stiff pieces in one drawing (`kit/stage/rigid.ts`), flags in one drawing, and the app's own two avatars in the stands (`kit/stage/crowd.ts`, pictures by `tools/games/crowd/`). Yakan Top and Basket Atışı have the same people.
+- No rings under the feet of anybody (RULES.md J.30).

@@ -3025,7 +3025,7 @@ export default {
       camera_near: 'ใกล้',
       camera_wide: 'กว้าง',
       camera_far: 'กว้างมาก',
-      marks: 'แสดงวงของทีม',
+      marks: 'แสดงลูกศรเหนือเพื่อนที่แปลงเป็นสิ่งของ',
     },
     rattle: 'หลอก',
     rattleName: 'เขย่าของใกล้คนหา',

@@ -5,8 +5,6 @@ export const PUFFS: Readonly<Record<string, readonly [string, string]>> = {
 };
 /** The wave of the counter-attack. */
 export const WAVES: Readonly<Record<string, string>> = { sun: '#FFC93C', ice: '#6FE0FF', rose: '#FF6FA8', lime: '#B9FF3C', violet: '#B07CFF', ruby: '#FF4D4D' };
-/** The mark under my own figure; null = the colour of my side. */
-export const MARKS: Readonly<Record<string, string | null>> = { side: null, white: '#FFFFFF', lime: '#B9FF3C', cyan: '#35F0FF', pink: '#FF5FD0', gold: '#FFD23F' };
 /** The night over the school: what it does to the light in the rooms, the colour of the sky behind the windows. */
 export const SKIES: Readonly<Record<string, { light: string; sky: string }>> = {
   noon: { light: '#FFFFFF', sky: '#3D66B4' }, morning: { light: '#FFE9CC', sky: '#7E7FA8' }, sunset: { light: '#FFC3A2', sky: '#B0503C' }, lilac: { light: '#E2CCFF', sky: '#6A4BB4' }, moon: { light: '#B4CCFF', sky: '#2F7FC4' }, cherry: { light: '#FFCFE0', sky: '#A8507E' },

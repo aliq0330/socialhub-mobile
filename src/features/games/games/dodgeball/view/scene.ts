@@ -13,14 +13,14 @@ import { createShadows, disposeScene, spotTexture } from '../../../kit/stage/stu
 import { together } from '../../../kit/stage/together';
 import { BALL, half } from '../engine/court';
 import { FLAG, THROW, TIME, standing, target, type Ball, type Happened, type View } from '../engine/sim';
-import { FLOORS, LIGHTS, RINGS, TEAMS, pick, readLook } from '../skins';
+import { FLOORS, LIGHTS, TEAMS, pick, readLook } from '../skins';
 
 import { createBalls, createTrails } from './ball';
 import { createEffects } from './effects';
 import { loadHall } from './hall';
 import { loadPlayers, type Doing, type Loop, type Player } from './players';
 
-export interface DodgeballStyle { camera: string; timing: boolean; shake: boolean; flash: boolean; motion: boolean; ball: string; floor: string; light: string; ring: string; mine: number; crew: readonly AvatarCreatorConfig[]; numbers: readonly number[]; team: readonly number[] }
+export interface DodgeballStyle { camera: string; timing: boolean; shake: boolean; flash: boolean; motion: boolean; ball: string; floor: string; light: string; mine: number; crew: readonly AvatarCreatorConfig[]; numbers: readonly number[]; team: readonly number[] }
 export interface Moment { v: View; seat: number; running: boolean; fresh: Happened[] }
 export interface DodgeballScene extends StageScene {
   /** The end: the winning seats dance in the middle, the others watch. */
@@ -64,8 +64,6 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
   /* ------------------------------------------------ marks on the floor */
   const flat = (g: THREE.BufferGeometry) => g.rotateX(-Math.PI / 2);
   const mark = (g: THREE.BufferGeometry, color: string, name = '') => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })); m.renderOrder = 3; m.position.y = 0.02; m.visible = false; m.name = name; scene.add(m); return m; };
-  const ringGeo = flat(new THREE.RingGeometry(0.4, 0.47, 40));
-  const rings = men.map((_, i) => { const m = mark(ringGeo, i === style.mine ? (pick(RINGS, style.ring) ?? TEAMS[style.team[i]!]!) : TEAMS[style.team[i]!]!, `ring${i}`); m.material.opacity = i === style.mine ? 1 : 0.55; if (i === style.mine) m.scale.setScalar(1.2); return m; });
   // the timing of a catch: a ring that closes around my feet, and is there when the ball is
   const closing = mark(flat(new THREE.RingGeometry(0.93, 1, 56)), '#FFFFFF');
   const reticle = mark(flat(new THREE.RingGeometry(0.5, 0.6, 4, 1)), '#FFFFFF');
@@ -219,7 +217,7 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
       if (!f) {
         for (const p of men) p.root.visible = false;
         balls.mesh.visible = trails.mesh.visible = false;
-        for (const m of [...rings, ...pools, closing, reticle, arrow]) m.visible = false;
+        for (const m of [...pools, closing, reticle, arrow]) m.visible = false;
         camera.position.set(Math.sin(time * 0.1) * 6, 5.4, 12.5); camera.lookAt(0, 1, 0);
         hall.update(dt, time, style.motion);
         return true;
@@ -244,7 +242,7 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
       men.forEach((p, i) => {
         const m = v.men[i]!;
         const s = seen[i]!;
-        if (isGone(v, i)) { p.root.visible = rings[i]!.visible = bubbles[i]!.visible = false; shadows.hide(i); return; }
+        if (isGone(v, i)) { p.root.visible = bubbles[i]!.visible = false; shadows.hide(i); return; }
         let [x, z, r] = f.at[i] ?? [m.x, m.z, m.r];
         let loop = pastime(v, i);
         let doing: Doing;
@@ -284,9 +282,6 @@ export async function buildDodgeball(renderer: THREE.WebGLRenderer, quality: { r
         rest[i] = rest[i]! + dt;
         if (!weak || i === me || (picture + i) % 2 === 0) { p.update(doing, rest[i]!, time, loop); rest[i] = 0; }
         shadows.set(i, x, 0.012, z, m.m === 4 && !over ? 0.75 : 0.46, over ? 0 : Math.min(1, s.y * 0.6));
-        const ring = rings[i]!;
-        ring.visible = !over && standing(m);
-        ring.position.x = x; ring.position.z = z;
         const b = bubbles[i]!;
         b.visible = !over && (m.f & FLAG.call) !== 0;
         if (b.visible) { b.position.set(x, 2.25 + (style.motion ? Math.sin(time * 7) * 0.05 : 0), z); b.quaternion.copy(camera.quaternion); b.material.uniforms.k!.value = 1; }

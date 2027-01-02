@@ -132,7 +132,7 @@ write('headball', 'games/headball', ['body.glb', ...files('games/headball', 'hea
 const games = ['balloons', 'balloonscandy', 'balloonspirate', 'balloonsspace', 'cards', 'chess', 'copsrobbers', 'dodgeball', 'dragon', 'giantball', 'hideseek', 'korebe', 'rooms', 'starship', 'textures'];
 for (const g of games) write(`game-${g}`, `games/${g}`, files(`games/${g}`, '.').map((f) => f.slice(2)));
 // games with only a file or two share a pack; there a name begins with its folder
-write('game-small', 'games', ['estate', 'golf', 'hockey', 'ornaments', 'pool'].flatMap((d) => files('games', d)));
+write('game-small', 'games', ['crowd', 'estate', 'golf', 'hockey', 'ornaments', 'pool'].flatMap((d) => files('games', d)));
 games.push('small');
 
 // ---------------------------------------------------------------- the list Metro reads

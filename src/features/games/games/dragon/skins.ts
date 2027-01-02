@@ -23,7 +23,5 @@ export const EGGS: Readonly<Record<string, { shell: string; mark: string; glow: 
   gold: { shell: '#E8A21C', mark: '#FFE9A0', glow: '#FFB84A' },
   ruby: { shell: '#C2183A', mark: '#FFB0A0', glow: '#FF5A5A' }, turquoise: { shell: '#0E9C9C', mark: '#C8FFF0', glow: '#5AF0E0' }, galaxy: { shell: '#2A1C6E', mark: '#F0A6FF', glow: '#9A7AFF' }, silver: { shell: '#A8B2C2', mark: '#FFFFFF', glow: '#D6E6FF' },
 };
-/** The ring under my own figure; null = the colour of my seat. */
-export const RINGS: Readonly<Record<string, string | null>> = { seat: null, white: '#FFFFFF', lime: '#B9FF3C', cyan: '#35F0FF', pink: '#FF5FD0', gold: '#FFD23F' };
 export const SEAT_COLORS = ['#FFD23F', '#3FC8FF', '#7CF05A', '#FF7AD0', '#B08CFF', '#FF9A3C', '#4CF0C8', '#F4F0E8'] as const;
 export const pick = <T>(of: Readonly<Record<string, T>>, id: unknown): T => of[String(id)] ?? Object.values(of)[0]!;

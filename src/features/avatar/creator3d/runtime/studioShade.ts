@@ -14,6 +14,9 @@ import { CAPE_NORMAL, CAPE_VERTEX, type CapeUniforms } from './capeMotion';
 /** How strong the studio's reflections are (one value for every avatar on screen: 1 in the creator, less in a room with lamps of its own). */
 export const studioStrength = { value: 1 };
 
+/** For a shader outside this module that lights a whole figure the way this one lights its parts (`games/kit/stage/oneFigure.ts`). */
+export const avatarStudio = { strength: studioStrength, get env() { return STUDIO_ENV; } };
+
 /** View space: x right, y up, z towards the viewer; the studio goes round with the camera, as the creator's lamps do. */
 export const STUDIO_ENV = /* glsl */ `
 uniform float uStudio;

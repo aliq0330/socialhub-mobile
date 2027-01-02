@@ -46,7 +46,7 @@ only what belongs there.
 | --- | --- |
 | Walking, walls, what travels, how others are drawn from it; pure, tested | `walk.ts` |
 | What keeps the camera inside; pure, tested | `space.ts` |
-| People, rings, camera | `scene.ts` |
+| People (each one drawing, `stage/figure.ts`), camera | `scene.ts` |
 | Screen: stick, wheel, chat, names, speech bubbles | `LobbyHallView.tsx` |
 | Top row, chat lines and bar, people, menu; the buttons and their icons; where each stands | `src/shared/venue/RoomHud.tsx`, `Pad.tsx`, `padIcons.ts`, `hudLayout.ts` |
 | A room with baked light (surfaces, light, what shines), lamps for "everybody is ready" | `room.ts` |

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { createRelief, easedShare, pictureShare, PICTURE_STEPS, type Relief, type ReliefWatch } from '../stage/relief.ts';
+import { createRelief, easedShare, pictureShare, PICTURE_STEPS, startsCalm, type Relief, type ReliefWatch } from '../stage/relief.ts';
 
 const run = (w: ReliefWatch, seconds: number, ms: number, waited = 0): Relief[] => {
   const steps: Relief[] = [];
@@ -46,5 +46,15 @@ describe('what a game gives up when the phone falls behind', () => {
     assert.ok(pictureShare(99) ** 2 > 0.48);
     for (const fit of [1, 0.8, 0.6, 0.45]) for (let s = 0; s < 4; s++) assert.ok(fit * easedShare(s, fit) >= Math.min(fit, 0.5) - 1e-9);
     assert.equal(easedShare(0, 0.6), 1);
+  });
+  it('a phone that cannot come near sixty begins with thirty even pictures, and only then', () => {
+    assert.equal(startsCalm([60, 31, 28, 27]), true);
+    // the first pictures are always slow: the quickest one says what the phone can do
+    assert.equal(startsCalm([60, 31, 15, 24]), false);
+    assert.equal(startsCalm([90]), false);
+    const w = watch({ fps: () => 30, workSteps: 2, work: 2 });
+    assert.deepEqual(w.now, { picture: 0, work: 2 });
+    // what is left to give is the sharpness of the picture
+    assert.ok(run(w, 8, 50).every((s) => s.work === 2 && s.picture > 0));
   });
 });
