@@ -6,6 +6,7 @@ import { clipPace, type AvatarClipId, type AvatarCreatorConfig } from '@/feature
 import { computeCamera, easeReach, fitCamera, HIDE_SELF_WITHIN, nearPlane, pinchZoom, tiltPitch, turnYaw } from '@/shared/venue/camera';
 import { EMOTE_CLIP, getEmote } from '@/shared/venue/emotes';
 
+import { createFigure, figureOf, type Figure as Light } from '../stage/figure';
 import { ease, Turner } from '../stage/soft';
 import type { StageScene } from '../stage/Stage3D';
 import { createShadows, disposeScene } from '../stage/studio';
@@ -42,6 +43,10 @@ export interface LobbyScene extends StageScene {
 interface Figure {
   guest: LobbyGuest;
   rig: CreatorAvatarRig | null;
+  /** The same avatar as one drawing, as in the matches. */
+  light: Light | null;
+  /** Seconds its movement is behind: people further away move in every second picture on a weak phone. */
+  late: number;
   asked: AvatarCreatorConfig | null;
   clip: string;
   turn: Turner;
@@ -89,18 +94,18 @@ export async function buildLobby(
   let busy = false;
   /** Dressing whoever is in the room now. */
   let dressing: Promise<void> = Promise.resolve();
-  const whole = quality.detail < 0.7 ? 5 : MOST;
+  const weak = quality.detail < 0.7;
+  let picture = 0;
 
-  const undress = (f: Figure) => { if (!f.rig) return; scene.remove(f.rig.root); f.rig.dispose(); f.rig = null; f.paint.clear(); f.clip = ''; };
+  const undress = (f: Figure) => { if (!f.rig) return; scene.remove(f.rig.root); f.light?.dispose(); f.light = null; f.rig.dispose(); f.rig = null; f.paint.clear(); f.clip = ''; };
   /** One avatar after the other, one's own first. */
   const dress = async (): Promise<void> => {
     if (busy) return;
     busy = true;
     try {
       for (;;) {
-        const wearing = [...people.values()].filter((f) => f.rig).length;
         const next = [...list].sort((a, b) => Number(b.id === style.mine) - Number(a.id === style.mine)).map((g) => people.get(g.id)!)
-          .find((f) => f.guest.avatar && f.asked !== f.guest.avatar && (f.rig || wearing < whole));
+          .find((f) => f.guest.avatar && f.asked !== f.guest.avatar);
         if (!next || closed) return;
         const config = next.guest.avatar!;
         next.asked = config;
@@ -108,6 +113,11 @@ export async function buildLobby(
         if (!rig) continue;
         if (closed || next.gone) { rig.dispose(); continue; }
         undress(next);
+        const mine = next.guest.id === style.mine;
+        rig.root.updateMatrixWorld(true);
+        const light = createFigure(rig, { ...figureOf(quality.detail, mine), ...(weak ? {} : { size: 1024 }) });
+        light.show(!mine || weak);
+        next.light = light;
         rig.root.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const mat = mesh.material as THREE.MeshStandardMaterial; if (mat.color && !next.paint.has(mat)) next.paint.set(mat, mat.color.clone()); });
         rig.root.visible = false;
         scene.add(rig.root);
@@ -139,7 +149,7 @@ export async function buildLobby(
       for (const g of list) {
         const f = people.get(g.id);
         if (f) { f.guest = g; f.ghost.material.uniforms.tone!.value.set(g.color); continue; }
-        const made: Figure = { guest: g, rig: null, asked: null, clip: '', turn: new Turner(), paint: new Map(), ghost: new THREE.Mesh(body, light(g.color)), pale: 0, gone: false };
+        const made: Figure = { guest: g, rig: null, light: null, late: 0, asked: null, clip: '', turn: new Turner(), paint: new Map(), ghost: new THREE.Mesh(body, light(g.color)), pale: 0, gone: false };
         made.ghost.renderOrder = 7;
         scene.add(made.ghost);
         people.set(g.id, made);
@@ -164,6 +174,7 @@ export async function buildLobby(
     resize(w, h) { width = Math.max(1, w); height = Math.max(1, h); cut = true; },
     update(dt) {
       time += dt;
+      picture += 1;
       const still = style.motion ? time : 0;
       const poses = on.poses(dt);
       list.forEach((g, i) => {
@@ -183,7 +194,8 @@ export async function buildLobby(
         const clip = p.v > WALK + 0.3 ? 'Run' : p.v > 0.2 ? 'Walk' : clipOf(p.e); // i18n-ignore: clip names
         if (clip !== f.clip) { rig.play(clip); f.clip = clip; }
         rig.pace(p.v > 0.2 ? clipPace(clip, rig.sex, p.v, rig.height()) : 1);
-        rig.update(dt, time);
+        f.late += dt;
+        if (!weak || g.id === style.mine || (i + picture) % 2 === 0) { rig.update(f.late, time); f.late = 0; }
         room.lightAt(p.x, p.z, tone).multiplyScalar(1 - f.pale * 0.55);
         for (const [mat, own] of f.paint) mat.color.copy(own).multiply(tone);
       });

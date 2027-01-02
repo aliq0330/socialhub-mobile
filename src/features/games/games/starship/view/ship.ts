@@ -93,6 +93,10 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
         vec3 lit = base * mood * 1.6;
         #else
         vec3 lit = base * texture2D(light, l).rgb * ${RANGE.toFixed(1)} * mood;
+        // what is built stands in cool shade at the floor and in the lamps' warm light above; dark corners stay dark, pale walls do not burn out
+        lit *= mix(vec3(1.0), mix(vec3(0.42, 0.52, 0.78), vec3(0.98, 0.9, 0.8), smoothstep(0.1, 1.7, w.y)), step(0.03, w.y));
+        float glare = dot(lit, vec3(0.3, 0.55, 0.15));
+        lit *= (0.32 + glare) / (0.5 + glare * 1.12) * 1.12;
         #endif
         float v = seen(w);
         lit *= mix(vec3(1.0), vec3(1.9, 0.42, 0.36) * (0.45 + 0.75 * beat()), alarm * 0.8);
