@@ -2961,7 +2961,18 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Yapılmadı:** kombinler (sonraki adım). "Yeni" işareti üç gün ya da takılana kadar durur, görüldü bilgisi tutulmaz.
 - **Görülen:** ana sayfadaki küçük oyun kartlarında uzun adlar iPhone SE boyunda tarayıcıda "…" ile kesiliyor; yazı telefonda kendini küçültür, telefonda bakılmadı.
 
+## 10jj. Bütün bileşenlerin dökümü (2027-01-02, dal `claude/ecstatic-davinci-llk536`, sahibin sözü: "bizdeki tüm bileşenleri cikartmani gönderiler, profiller avatarlar mağazalar tek tek oyunlar vs")
+- **Ne var:** `docs/BILESENLER.md`: bölümler, 5 mekân, avatar dolabı (197 kıyafet ve saç), evler (258 eşya), 39 oyun, 39 mağaza (604 görünüm, 114 zafer şovu). Oyun, ürün, kıyafet ve eşya adları koddan okundu; bölümlerin maddeleri belgelerden ve ekran dosyalarından yazıldı. Aynı döküm sahibin özel sayfası olarak da yayımlandı.
+- **"Çıkarmak" listelemek diye anlaşıldı;** hiçbir şey silinmedi, uygulama kodu değişmedi. Testler çalıştırılmadı.
+- **Sınır:** o günün fotoğrafıdır, kendiliğinden güncellenmez.
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (yüz doksan ikinci kayıt)
+- **Görev:** Bütün bileşenlerin dökümü (bölüm 10jj).
+- **Önemli dosyalar:** `docs/BILESENLER.md`
+- **Son durum:** dala gönderildi, PR açılmadı.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-01 (yüz doksan birinci kayıt)
 - **Görev:** Çantam, oyun eşyalarının çantası (bölüm 10jh, 10ji).
 - **Önemli dosyalar:** `src/features/games/shop/{bag.ts,BagList,GameBag,WearShelf,MyLook,BagProfileScreen,StoreFront,ShopHubScreen}.tsx`, `supabase/migrations/20270330000000_bag.sql`, `tools/live/bag.mjs`, `docs/GAME-STORE.md`
