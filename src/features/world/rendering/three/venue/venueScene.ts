@@ -61,7 +61,10 @@ export interface VenueScene {
   look(head: THREE.Vector3 | null): void;
   /** Its lights in time with the music, or null (`show.ts`). */
   show(mood: WorldMood | null, now: number, dt: number): void;
+  /** New shaders are put on by `dress`, one sort with every call. */
   setQuality(q: VenueQuality): void;
+  /** The next step of a change of quality; call with every picture. True: there is more to come. */
+  dress(): boolean;
   lightAt(x: number, z: number, out: SpotLight): SpotLight;
   /** Triangles drawn right now. */
   triangles(): number;
@@ -192,33 +195,35 @@ export function buildVenue(parts: VenueParts, quality: VenueQuality): VenueScene
   };
   airy(q.effects);
 
-  const dressShell = () => {
-    for (const { mesh, extras } of shell) {
-      const mat = surfaceMaterial(u, {
-        kind: extras.kind ?? 'surface',
-        map: extras.tex ? (parts.surfaces.get(extras.tex) ?? null) : null,
-        repeat: [1, 1],
-        light: parts.light,
-        bump: q.detail && extras.tex ? (parts.bumps?.get(extras.tex) ?? null) : null,
-        dir: parts.dir ?? null,
-        gloss: extras.gloss ?? 0,
-        rough: extras.rough ?? 0,
-        metal: extras.metal ?? 0,
-        mirror: q.mirror,
-        double: extras.double,
-        hangs: extras.hangs,
-      });
-      mesh.material = mat;
-      materials.push(mat);
-    }
+  const shellMat = (extras: (typeof shell)[number]['extras']) => {
+    const mat = surfaceMaterial(u, {
+      kind: extras.kind ?? 'surface',
+      map: extras.tex ? (parts.surfaces.get(extras.tex) ?? null) : null,
+      repeat: [1, 1],
+      light: parts.light,
+      bump: q.detail && extras.tex ? (parts.bumps?.get(extras.tex) ?? null) : null,
+      dir: parts.dir ?? null,
+      gloss: extras.gloss ?? 0,
+      rough: extras.rough ?? 0,
+      metal: extras.metal ?? 0,
+      mirror: q.mirror,
+      double: extras.double,
+      hangs: extras.hangs,
+    });
+    materials.push(mat);
+    return mat;
   };
-  dressShell();
+  for (const { mesh, extras } of shell) mesh.material = shellMat(extras);
 
   const grid = data.grid;
   const cells = bytesOf(grid.l);
   const decoded = new Float32Array(cells.length);
   for (let i = 0; i < cells.length; i++) decoded[i] = (cells[i]! / 255) ** 2 * data.range;
   const six = new Float32Array(18);
+
+  /** A change of quality under way: what still wears the old materials, by the shader it gets; and those materials. */
+  let undressed: (() => void)[][] = [];
+  let worn: THREE.Material[] = [];
 
   const planes = Array.from({ length: 6 }, () => new THREE.Plane());
   const frustum = new THREE.Frustum(...(planes as [THREE.Plane, THREE.Plane, THREE.Plane, THREE.Plane, THREE.Plane, THREE.Plane]));
@@ -248,11 +253,27 @@ export function buildVenue(parts: VenueParts, quality: VenueQuality): VenueScene
       q = next;
       airy(q.effects);
       if (same) return;
-      for (const m of materials) m.dispose();
+      // new shaders for everything: one sort with every picture (`dress`), for this happens when a phone is late already
+      worn.push(...materials);
       materials = [];
       lookup.clear();
-      dressShell();
-      for (const f of fields) for (const o of f.field.objects) o.material = propMat(f.m, o.userData.part as string, f.wind, f.fine, f.hangs);
+      const sorts = new Map<string, (() => void)[]>();
+      const put = (o: THREE.Mesh, mat: THREE.Material) => {
+        const sort = `${(mat as THREE.ShaderMaterial).fragmentShader.length}|${Object.keys(mat.defines ?? {}).join()}|${mat.side}`;
+        sorts.set(sort, [...(sorts.get(sort) ?? []), () => { o.material = mat; }]);
+      };
+      for (const { mesh, extras } of shell) put(mesh, shellMat(extras));
+      for (const f of fields) for (const o of f.field.objects) put(o, propMat(f.m, o.userData.part as string, f.wind, f.fine, f.hangs));
+      undressed = [...sorts.values()];
+    },
+    dress() {
+      const sort = undressed.shift();
+      if (!sort) return false;
+      for (const change of sort) change();
+      if (undressed.length) return true;
+      for (const m of worn) m.dispose();
+      worn = [];
+      return false;
     },
     lightAt(x, z, out) {
       const fx = Math.max(0, Math.min(grid.nx - 1, (x - grid.x) / grid.stepx - 0.5));
@@ -289,7 +310,7 @@ export function buildVenue(parts: VenueParts, quality: VenueQuality): VenueScene
     dispose() {
       for (const { mesh } of shell) mesh.geometry.dispose();
       for (const f of fields) f.field.dispose();
-      for (const m of materials) m.dispose();
+      for (const m of [...materials, ...worn]) m.dispose();
       effects.dispose();
       if (sky) {
         sky.geometry.dispose();

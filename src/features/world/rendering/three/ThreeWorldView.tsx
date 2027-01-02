@@ -32,11 +32,11 @@ import { SceneView, assertWebGL2, knownPhoneClass, lowPowerNow, memoryWarnings, 
 import { createGovernor, easeFor, NO_EASE, shareOf, type Ease } from '@/core/gl/governor';
 import { halveLarge } from '@/core/gl/halve';
 import { pictureCost, screenQueueOf } from '@/core/gl/pictures';
+import { sendPictures } from '@/core/gl/sendPictures';
 import { track } from '@/core/analytics';
 import { useSettingsStore } from '@/store/settingsStore';
 import { Pin, type PinSpots } from './Pins';
 import { createPilot, easeAfter, profileFor, surfaceSize, QUALITY_PROFILES, type QualityLevel } from './quality';
-import { sendPictures } from './sendPictures';
 
 const EMOTE_ICON: Record<string, string> = { wave: '👋', dance: '💃', clap: '👏', laugh: '😂', cry: '😢', celebrate: '🎉', handOnHip: '💁' };
 // Avatar detail and seat range come from the quality profile (quality.ts), the pace from the governor (core/gl/governor.ts).
@@ -387,15 +387,13 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               slot.rig = rig;
               rig.root.visible = false;
               scene.add(rig.root);
-              // who works here is seen from a few steps away: small pictures are enough
-              if (staff || smallPictures()) halveLarge(renderer, rig.root);
               // where there is a register there is a ceremony: the movements for two are there before the couple comes in
               if (propsRef.current.register) void rig.ready('Arm_in_arm_lead');
             }
             slot.learned = staff ? 'yes' : 'no';
             if (staff) await rig.learn(STAFF_FILE).catch(() => undefined); // without them they only stand and walk
-            // one picture after the other while the light figure is still seen: all of them in the first picture of somebody new was a stop
-            await sendPictures(renderer, rig.root, () => alive && !slot.gone && slot.rig === rig);
+            // one after the other while the light figure is still seen; who works here is seen from a few steps away: small pictures are enough
+            await sendPictures(renderer, rig.root, { go: () => alive && !slot.gone && slot.rig === rig, small: () => staff || smallPictures(), place: { scene, camera } });
             if (!alive || slot.gone) return;
             slot.clip = '';
             slot.ready = true;
@@ -423,8 +421,11 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         venueId = p.layout.venueId;
       };
 
+      /** What the picture before was spent on: the time between two pictures is the earlier one's. */
+      let spent = { rules: 0, scene: 0, draw: 0, chip: 0 };
       /** One picture; answers how long it waited for the graphics chip (ms). */
       const draw = (now: number, dt: number): number => {
+        const from = performance.now();
         const given = propsRef.current;
         const fresh = given.live?.();
         const p = fresh ? { ...given, frame: fresh } : given;
@@ -682,9 +683,11 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         dance?.light(hemi, sun);
         layer.show(p.mood ?? null, Date.now(), dt);
         layer.update(camera, profile.level, film || p.shot ? null : tmp.set(me.x, ground + headHeight(sitting), -me.z));
+        const moved = performance.now();
         const waited = queue.wait();
         renderer.render(scene, camera);
         (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
+        spent = { rules: 0, scene: moved - from, draw: performance.now() - moved - waited, chip: waited };
 
         if (now - lastLabels >= profile.labelMs) {
           lastLabels = now;
@@ -829,7 +832,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         }
         if (!pace.due(now)) return;
         const dt = lastDraw ? Math.min(0.1, (now - lastDraw) / 1000) : 1 / 60;
-        if (lastDraw && inside) watch.frame(now - lastDraw);
+        if (lastDraw && inside) watch.frame(now - lastDraw, undefined, spent);
         const began = lastDraw === 0;
         lastDraw = now;
         try {

@@ -380,17 +380,11 @@ describe('the garments (assets/avatars/clothes)', () => {
   it('a hair in a natural or fashion colour is one of the hairs that take a colour: they all share the same two pictures of strands', () => {
     for (const c of CLOTHES) assert.equal(FILES.get(c.id)!.base === 'hair_strands_base.jpg', c.hairColor !== undefined, c.id);
   });
-  it('a garment cut out by a picture (hair cards) has a small square PNG for it, and only such a garment has one', () => {
+  it('no garment needs a picture of its holes: such a helmet was not drawn on the phone (tools/avatars/cut_holes.py cuts them into the mesh)', () => {
     for (const id of CLOTH_IDS) {
       const doc = glb(fileOf(id, 'mesh')).doc as unknown as { meshes: Array<{ extras?: unknown }> };
-      const alpha = FILES.get(id)!.alpha;
-      assert.equal(alpha !== undefined, readGarmentLook(doc.meshes[0]!.extras)?.alphaTest !== undefined, id);
-      if (!alpha) continue;
-      const file = join(AVATARS, 'clothes', alpha);
-      const data = readFileSync(file);
-      assert.equal(data.toString('latin1', 1, 4), 'PNG', id);
-      const [w, h] = [data.readUInt32BE(16), data.readUInt32BE(20)];
-      assert.ok(w === h && (w & (w - 1)) === 0 && w <= 1024 && data.length < 300 * 1024, `${id}: ${w}x${h}, ${data.length} bytes`);
+      assert.equal(FILES.get(id)!.alpha, undefined, id);
+      assert.equal(readGarmentLook(doc.meshes[0]!.extras)?.alphaTest, undefined, id);
     }
   });
   it('each body has at least ten hairs, tops, bottoms and shoes, and every garment is in THIRD_PARTY.md', () => {

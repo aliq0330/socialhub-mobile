@@ -62,6 +62,7 @@ function shot(w: number, h: number, fov: number, eye: number[], at: number[], ra
   r.setPixelRatio(ratio);
   r.setSize(w, h);
   venue.setQuality(quality === 'high' ? VENUE_HIGH : quality === 'medium' ? VENUE_MEDIUM : VENUE_LOW);
+  while (venue.dress());
   sceneClock.value = clock;
   const cam = new THREE.PerspectiveCamera(fov, w / h, 0.2, 200);
   cam.position.set(eye[0]!, eye[1]!, -eye[2]!);
