@@ -3125,11 +3125,12 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Düzeltme:** o satır silindi. `kit/__tests__/instances.test.ts`: `putMatrix`/`putColor` davranışı ve hiçbir dosyada aynı yerin önce `setMatrixAt` ile yazılmadığı; düzeltme olmadan test kalıyor. Öteki oyunlarda aynı hata yok.
 - **Durum:** `UNIT_TESTED` + `WEB_TESTED` (bilgisayara karşı, saklanan taraf: eşyalar ve dönüşen oyuncu görünüyor). Telefonda denenmedi.
 - **Telefon ölçümü (sahibin iPhone'u, "Bu telefon"):** Dev Top 59,9 kare/sn, hiç takılma yok. Hangisi Sahte? 57,5 kare/sn, en uzun kare 119 ms, bunun 86,8 ms'si kurallar ve botlar (bu ölçüm eşyalar görünmezken yapıldı).
-- **Yayın:** PR #313 sahibin onayıyla ("Merge ey") birleşti.
+- **Yayın:** PR #313 sahibin onayıyla ("Merge ey") birleşti. Sahibi telefonda gördü: "Evet eşyalar görünüyor".
 
 ## 10kd. Hangisi Sahte?: botların hesabı hafifledi (2027-01-02, dal `claude/hopeful-einstein-p71grg`, 10kb'nin açık işi)
 - **Ölçüm** (4 maç, 18 980 adım, derleyicisiz `node --jitless`; telefon değil, iki sürümün karşılaştırması): adım başına ortalama 4,2 -> 1,0 ms, %99 23,3 -> 5,3 ms, en uzun 60,6 -> 16,7 ms; açılıştaki hazırlık 1248 -> 394 ms. Bütün hareketler öncekiyle aynı (aynı tohum, aynı özet sayısı).
 - **Nasıl:** `kit/arena/ways.ts` bir hedefe uzaklıkları yalnız sorulan yere kadar hesaplar, gerisini gerekince; en uzun süre sorulmayan atılır (Gemideki Hain de kullanır). `engine/school.ts`: `clear` son engeli önce sorar ve yandaki kutuları bölmeden geçer, `free` yalnız yakındaki kutulara bakar. `engine/bot.ts`: yakındaki eşya yerleri; radarda dört kişi için tek hesap.
+- **Öncesi, telefonda** (22:33, bu değişiklik yokken): 58,6 kare/sn, yavaş %2, en uzun kare 59 ms, 56,2 ms'si kurallar ve botlar.
 - **Durum:** `UNIT_TESTED` + `WEB_TESTED`. **Telefonda denenmedi:** "Bu telefon" ile yeniden ölçülmeli.
 - **Açık iş:** Hırsız Polis, Yakan Top ve Balon Savaşı'nın parça ölçümleri.
 
@@ -3137,7 +3138,7 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Tarih:** 2027-01-02 (iki yüz dördüncü kayıt)
 - **Görev:** Hangisi Sahte?: görünmeyen eşyalar (10kc, yayında) ve botların hesabı (10kd).
 - **Önemli dosyalar:** `src/features/games/kit/arena/ways.ts`, `src/features/games/games/hideseek/engine/{school,bot}.ts`
-- **Son durum:** 10kd sahibin birleştirme onayını bekliyor; telefonda denenmedi.
+- **Son durum:** sahibi 10kd'nin birleşmesini onayladı ("merge et"); 10kd telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (iki yüz ikinci kayıt)
