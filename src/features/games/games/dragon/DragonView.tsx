@@ -43,6 +43,9 @@ import { SEAT_COLORS } from './skins';
 import { digest, ranking, type DragonHud } from './view/hud';
 import { buildDragon, type DragonScene, type Moment } from './view/scene';
 
+/** In a room the microphone hangs on the left edge (`VoiceDock`): the list of players begins beside it. */
+const MIC = 46;
+
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background, overflow: 'hidden' as const },
   fill: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0 },
@@ -251,6 +254,7 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
   const buttons = own && !over && hud.status === 'play';
   const bottom = Math.max(insets.bottom, 12) + 6;
   const side = Math.max(insets.left, insets.right, 14);
+  const mic = session.id === 'local' ? 0 : MIC;
   const alarm = !over && g?.ph === 'play' ? g.alarm[g.alarm.length - 1] : undefined;
   const warning = alarm === undefined ? undefined : ALARMS[alarm];
   const count = g?.ph === 'intro' && g.t <= 3 ? g.t : 0;
@@ -295,7 +299,7 @@ export function DragonView({ snapshot, session, me, playing, act, onLeave, conne
         )}
         <View pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over} /></View>
       </View>
-      {g && options.ladder && !over ? <Ladder g={g} me={seat} name={name} few={wide || win.height < 700} style={wide ? { left: side, top: 62 } : { left: 10, top: '19%' }} /> : null}
+      {g && options.ladder && !over ? <Ladder g={g} me={seat} name={name} few={wide || win.height < 700} style={wide ? { left: side + mic, top: 62 } : { left: 10 + mic, top: '19%' }} /> : null}
       {buttons ? (
         <View style={styles.fill} pointerEvents="box-none">
           <StickSpot desk={desk} fixed={options.stick === 'fixed'} label={t('arcade.dragon.stick')} onChange={controls.stick} />
