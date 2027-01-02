@@ -35,6 +35,8 @@ export function createWays(plan: { w: number; h: number; cell: number; standable
     return open;
   };
   const fields = new Map<number, Field>();
+  /** What the loading screen worked out stays: thrown away, it would be worked out again in the middle of a match. */
+  const warmed = new Map<number, Uint16Array>();
   const cellOf = (x: number, z: number): number => {
     const f = floor();
     const [cx, cz] = [Math.floor(x / cell), Math.floor(z / cell)];
@@ -50,6 +52,8 @@ export function createWays(plan: { w: number; h: number; cell: number; standable
   };
   /** The distances from a goal, right for `upTo` and everything nearer (-1 = for every place). */
   const field = (goal: number, upTo: number): Uint16Array => {
+    const ready = warmed.get(goal);
+    if (ready) return ready;
     let q = fields.get(goal);
     if (q) { fields.delete(goal); } else {
       q = { d: new Uint16Array(W * H).fill(FAR), left: [[goal]], c: 0 };
@@ -107,7 +111,7 @@ export function createWays(plan: { w: number; h: number; cell: number; standable
       while (rows < H) { row(); yield; }
       floor();
       yield;
-      for (const g of goals.slice(0, KEPT)) { const i = cellOf(g.x, g.z); if (i >= 0 && !fields.has(i)) { field(i, -1); yield; } }
+      for (const g of goals.slice(0, KEPT)) { const i = cellOf(g.x, g.z); if (i >= 0 && !warmed.has(i)) { const d = field(i, -1); fields.delete(i); warmed.set(i, d); yield; } }
     },
     near(x, z) { const i = cellOf(x, z); return i < 0 ? null : [middle(i % W), middle(Math.floor(i / W))]; },
     to(x, z, gx, gz) {

@@ -214,12 +214,20 @@ function between(b: Box, ax: number, az: number, bx: number, bz: number): boolea
   if (Math.abs(dz) < 1e-9) { if (az < b.z0 || az > b.z1) return false; } else { const p = (b.z0 - az) / dz; const q = (b.z1 - az) / dz; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }
   return t0 < t1;
 }
+/** The edges of the screens one after another (x0, x1, z0, z1): a phone reads them much faster than as objects, and this is asked thousands of times. */
+const EDGES = Float64Array.from(SCREENS.flatMap((b) => [b.x0, b.x1, b.z0, b.z1]));
 /** What stopped the eye last stops it mostly again: asked first. It changes how long the answer takes, never the answer. */
 let stopped = 0;
 /** Nothing between two places that stops the eye. Low furniture does not count: one looks over it. */
 export function clear(ax: number, az: number, bx: number, bz: number): boolean {
   if (between(SCREENS[stopped]!, ax, az, bx, bz)) return false;
-  for (let i = 0; i < SCREENS.length; i += 1) if (between(SCREENS[i]!, ax, az, bx, bz)) { stopped = i; return false; }
+  const [x0, x1] = ax < bx ? [ax, bx] : [bx, ax];
+  const [z0, z1] = az < bz ? [az, bz] : [bz, az];
+  const e = EDGES;
+  for (let i = 0; i < e.length; i += 4) {
+    if (x1 < e[i]! || x0 > e[i + 1]! || z1 < e[i + 2]! || z0 > e[i + 3]!) continue;
+    if (between(SCREENS[i >> 2]!, ax, az, bx, bz)) { stopped = i >> 2; return false; }
+  }
   return true;
 }
 

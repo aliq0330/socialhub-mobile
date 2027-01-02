@@ -2,7 +2,7 @@ import { createWays } from '../../../kit/arena/ways.ts';
 import type { BotLevel, Input } from '../../../kit/arena/types.ts';
 import { cos, heading, length, sin } from '../../../kit/physics/num.ts';
 
-import { BTN, REACH, copyable, listed, looksAt, type State } from './sim.ts';
+import { BTN, REACH, copyable, glance, listed, looksAt, type State } from './sim.ts';
 import { BODY, HIDE_FROM, PLACE, SPOTS, THINGS, free, thing } from './school.ts';
 
 /**
@@ -156,7 +156,9 @@ function seeker(s: State, seat: number, level: BotLevel, m: Memory, rand: () => 
     m.rt = s.k + 500;
     delete m.goal;
   }
-  if (s.k >= (m.scan ?? 0)) {
+  const early = (m.scan ?? 0) - s.k;
+  if (early > 0 && early <= 3) glance(s, seat, early - 1, 3);
+  if (early <= 0) {
     m.scan = s.k + k.think;
     let best = -1e9;
     let goal = -1;
@@ -176,7 +178,9 @@ function seeker(s: State, seat: number, level: BotLevel, m: Memory, rand: () => 
       if (m[`d${id}`] === undefined) m[`d${id}`] = rand();
       const told = (m.rt ?? 0) > s.k && length(m.rx! - x, m.rz! - z) < 1.6;
       if (!odd && !told && m[`d${id}`]! > k.doubt) continue;
-      const v = (odd ? 12 : 0) + (told ? 9 : 0) - d - (looksAt(p, x, z) ? 0 : 4) + (before === id ? 1.5 : 0) - THINGS[kind]!.r;
+      const most = (odd ? 12 : 0) + (told ? 9 : 0) - d + (before === id ? 1.5 : 0) - THINGS[kind]!.r;
+      // the look costs the most: only for what could still be the best
+      const v = most > best && !looksAt(p, x, z) ? most - 4 : most;
       if (v > best) { best = v; goal = id; m.gx = x; m.gz = z; m.gr = THINGS[kind]!.r; }
     }
     if (goal >= 0) m.goal = goal; else delete m.goal;

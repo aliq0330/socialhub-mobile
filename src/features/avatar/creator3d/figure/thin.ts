@@ -47,7 +47,11 @@ const SAME_PICTURE = 0.1;
  * - of a group the point that lies furthest `out` stays (1: clothes and hair, -1: skin), so that skin does not come through the cloth over it.
  * `cell` is in the mesh's own units. The new geometry holds only the points it needs.
  */
-export function thinGeometry(g: THREE.BufferGeometry, cell: number, out: 1 | -1): THREE.BufferGeometry {
+export const thinGeometry = (g: THREE.BufferGeometry, cell: number, out: 1 | -1): THREE.BufferGeometry => atOnce(thinning(g, cell, out));
+/** Works everything out now. */
+export function atOnce<T>(steps: Generator<void, T>): T { for (;;) { const r = steps.next(); if (r.done) return r.value; } }
+/** The same a part at a time, for somebody who comes in while the picture goes on. */
+export function* thinning(g: THREE.BufferGeometry, cell: number, out: 1 | -1): Generator<void, THREE.BufferGeometry> {
   const index = g.index!.array;
   const pos = g.attributes.position as Attribute;
   const nor = g.attributes.normal as Attribute | undefined;
@@ -73,6 +77,7 @@ export function thinGeometry(g: THREE.BufferGeometry, cell: number, out: 1 | -1)
     if (nor) { nx[p]! += nor.getX(v); ny[p]! += nor.getY(v); nz[p]! += nor.getZ(v); }
   }
 
+  yield;
   // ---- the open edges: a side that only one triangle has
   const edge = new Uint8Array(n);
   const sidesOf = new Map<number, number>();
@@ -83,6 +88,7 @@ export function thinGeometry(g: THREE.BufferGeometry, cell: number, out: 1 | -1)
   }
   for (const [key, many] of sidesOf) if (many === 1) { edge[Math.floor(key / n)] = 1; edge[key % n] = 1; }
 
+  yield;
   // ---- groups of places: the same small cube, looking the same way
   const groupOf = new Int32Array(n);
   const groups: number[][] = [];
@@ -96,6 +102,7 @@ export function thinGeometry(g: THREE.BufferGeometry, cell: number, out: 1 | -1)
     groups[k]!.push(p);
     groupOf[p] = k;
   }
+  yield;
   const stays = groups.map((list) => {
     let [mx, my, mz, dx, dy, dz] = [0, 0, 0, 0, 0, 0];
     for (const p of list) { mx += px[p]!; my += py[p]!; mz += pz[p]!; dx += nx[p]!; dy += ny[p]!; dz += nz[p]!; }
@@ -114,6 +121,7 @@ export function thinGeometry(g: THREE.BufferGeometry, cell: number, out: 1 | -1)
     return best;
   });
 
+  yield;
   // ---- the points of the new mesh: the place of the one that stays, with the picture and the light of the own side
   const sides: number[][] = groups.map(() => []);
   const from: number[] = [];
@@ -139,6 +147,7 @@ export function thinGeometry(g: THREE.BufferGeometry, cell: number, out: 1 | -1)
     to[v] = found;
   }
 
+  yield;
   const list: number[] = [];
   const seen = new Set<string>();
   for (let i = 0; i + 2 < index.length; i += 3) {
@@ -152,6 +161,7 @@ export function thinGeometry(g: THREE.BufferGeometry, cell: number, out: 1 | -1)
     list.push(a, b, c);
   }
 
+  yield;
   const thin = new THREE.BufferGeometry();
   for (const [name, a] of Object.entries(g.attributes) as [string, Attribute][]) {
     const own = /^(uv|normal|tangent|color)/.test(name);

@@ -1,11 +1,11 @@
 /**
- * What a venue asks of the graphics card in the real app, one person alone in it: memory of the pictures (now and at most), draw calls, triangles, shader programs.
- *   node tools/live/weight.mjs <database> <dist> <folder for pictures> <venue,venue> [quality setting]      (backend.mjs says how both are made)
+ * What a venue asks of the graphics card in the real app, one person alone in it or with up to three others: memory of the pictures (now and at most), draw calls, triangles, shader programs.
+ *   node tools/live/weight.mjs <database> <dist> <folder for pictures> <venue,venue> [quality setting] [others]      (backend.mjs says how both are made)
  * Counts are exact; how fast a phone is cannot be measured here.
  */
 import { LOOKS, sleep, startApp, until } from './backend.mjs';
 
-const [database, dist, out, venues = 'cafe,nightclub', quality = 'verylow'] = process.argv.slice(2);
+const [database, dist, out, venues = 'cafe,nightclub', quality = 'verylow', others = '0'] = process.argv.slice(2);
 const app = await startApp({ database, dist, out });
 
 /** Runs in the page before the app: every texture's size, every draw. */
@@ -67,6 +67,11 @@ try {
     await p.getByRole('button', { name: 'Odayı aç' }).last().tap();
     await until(async () => (await p.evaluate(() => window.__w.live)) > 5e6, 60_000);
     console.log('  opened');
+    const guests = [];
+    if (Number(others)) {
+      const rid = JSON.parse(await app.db.admin(`select to_json(room_id) from public.room_participants where user_id = '${me}' and left_at is null;`));
+      for (let i = 0; i < Number(others); i += 1) { const id = await app.person(['Ece', 'Mert', 'Can'][i], LOOKS[(i + 1) % LOOKS.length]); guests.push(await app.phone(id, `/world/join/${rid}?v=${venue}`, { before: (page) => page.addInitScript(() => localStorage.setItem('socialhub.settings.v1', JSON.stringify({ state: { graphicsQuality: 'verylow' }, version: 0 }))) })); }
+    }
     let last = -1;
     // until nothing new has come for a while
     for (let i = 0, same = 0; i < 14 && same < 3; i += 1) { await sleep(2000); const n = await p.evaluate(() => window.__w.live); same = n === last ? same + 1 : 0; last = n; if (process.env.TALK) console.log('  ', Math.round(n / 1048576), 'MB', await p.evaluate(() => window.__w.frames)); }
@@ -79,6 +84,7 @@ try {
     console.log(`${venue} ${quality}: pictures ${mb(b.live)} MB (at most ${mb(b.peak)}), buffers ${mb(b.buffers)} MB, ${Math.round((b.draws - a.draws) / f)} draws, ${Math.round((b.tris - a.tris) / f / 1000)}k triangles, ${b.programs} programs`);
     console.log('   ', Object.entries(a.of).filter(([, n]) => n > 0).sort((x, y) => y[1] - x[1]).map(([k, n]) => `${n}x ${k}`).join(', '));
     await app.shot(p, `weight-${venue}-${quality}`);
+    for (const g of guests) await g.context().close();
     await p.context().close();
   }
 } catch (e) { app.check('no error', false, e.stack); }

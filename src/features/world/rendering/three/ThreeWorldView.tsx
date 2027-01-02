@@ -4,7 +4,7 @@ import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import * as THREE from 'three';
 
-import { createRigFor, STAFF_FILE, rigKeyOf, rigKeyOfRig, type CreatorAvatarRig } from '@/features/avatar';
+import { createRigFor, figureInSteps, type Figure, type FigureOptions, STAFF_FILE, rigKeyOf, rigKeyOfRig, type CreatorAvatarRig } from '@/features/avatar';
 import { useTheme } from '@/core/theme';
 import { Button, Icon, ProgressBar, Text } from '@/shared/components';
 
@@ -28,6 +28,7 @@ import { basicMaterial, contactShadowMaterial, disposeShared, geo, sceneClock } 
 import { createVenueLayer, type VenueState } from './venue/venueLayer';
 import { disposeStandIns, standInGeometry, standInMaterial, toneOf, toneRig } from './standIn';
 import { useT, translate } from '@/core/i18n';
+import { createSight } from '@/core/gl/sight';
 import { SceneView, assertWebGL2, knownPhoneClass, lowPowerNow, memoryWarnings, memoryWasShort, phoneClass, watchView, withWebGL2Context } from '@/core/gl';
 import { createGovernor, easeFor, NO_EASE, shareOf, type Ease } from '@/core/gl/governor';
 import { halveLarge } from '@/core/gl/halve';
@@ -125,6 +126,12 @@ interface Slot {
   owed: number;
   cloth: THREE.MeshLambertMaterial;
   rig: CreatorAvatarRig | null;
+  /** The same person as one mesh, for whoever is not right in front of the camera; null: it could not be made, or not yet. */
+  figure: Figure | null;
+  /** That one is shown now. */
+  light: boolean;
+  /** What their picture was painted from. */
+  painted: AvatarCreatorConfig | null;
   ready: boolean;
   busy: boolean;
   failed: boolean;
@@ -146,6 +153,26 @@ interface Slot {
   learned: 'no' | 'soon' | 'yes';
   /** The player left while their model was loading: the model is freed when it arrives. */
   gone: boolean;
+}
+
+/** From so many metres to the camera on, a person is drawn as one mesh with one picture instead of five to eight. */
+const LIGHT_FROM = 4.5;
+const USUAL_LENS = Math.tan((62 * Math.PI) / 360);
+/** How finely that one mesh is made. On a light level it is the only one: a person's own pictures leave the memory once it is painted. */
+const figureFor = (spare: boolean, self: boolean): FigureOptions =>
+  spare ? { cell: 0.03, fine: 0.013, size: 1024, relief: false, whole: false } : { cell: self ? 0.018 : 0.024, fine: self ? 0.009 : 0.011, size: self ? 1024 : 512, relief: true, whole: true };
+/** What may be worked at with one picture of the room (ms). */
+const SLICE_MS = 2.5;
+/** Somebody's one mesh while the room goes on. Null when it is not wanted any more or cannot be made: then they are drawn with all their parts. */
+async function inSlices(steps: Generator<void, Figure>, go: () => boolean): Promise<Figure | null> {
+  try {
+    for (;;) {
+      await new Promise<void>((done) => requestAnimationFrame(() => done()));
+      if (!go()) { steps.return(undefined as never); return null; }
+      const until = performance.now() + SLICE_MS;
+      do { const r = steps.next(); if (r.done) return r.value; } while (performance.now() < until);
+    }
+  } catch { return null; }
 }
 
 /** Texture-free canvas stand-in, the same shim expo-three uses, so three.js accepts an expo-gl context. */
@@ -313,6 +340,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       /** How far from the player's head the camera may be now (metres): short at once when a wall is in the way, long again gently. */
       let reach = Infinity;
       const slots = new Map<string, Slot>();
+      const sight = createSight();
       const tmp = new THREE.Vector3();
       let sizeW = gl.drawingBufferWidth;
       let sizeH = gl.drawingBufferHeight;
@@ -364,17 +392,19 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       const watch = watchView('world', () => { return { level: pilot.profile().level, auto: qualityRef.current === 'auto', want: pace.ease.half || saving() ? 30 : 60, eased: pace.ease.picture + pace.ease.work }; });
 
       const freeRig = (slot: Slot) => {
+        slot.figure?.dispose();
+        slot.figure = null;
         slot.rig?.dispose();
         slot.rig = null;
         slot.ready = false;
       };
 
       /** Builds (or rebuilds for a sex change) the full avatar of one slot, then applies its look. */
-      const build = (slot: Slot, config: AvatarCreatorConfig, staff: boolean) => {
+      const build = (slot: Slot, config: AvatarCreatorConfig, staff: boolean, self: boolean) => {
         const startedAt = performance.now();
         building = true;
         slot.busy = true;
-        if (slot.rig && rigKeyOfRig(slot.rig) !== rigKeyOf(config)) freeRig(slot);
+        if (slot.rig && (slot.figure || rigKeyOfRig(slot.rig) !== rigKeyOf(config))) freeRig(slot);
         const make = slot.rig ? Promise.resolve(slot.rig) : createRigFor(config);
         void make
           .then(async (rig) => {
@@ -393,8 +423,17 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             slot.learned = staff ? 'yes' : 'no';
             if (staff) await rig.learn(STAFF_FILE).catch(() => undefined); // without them they only stand and walk
             // one after the other while the light figure is still seen; who works here is seen from a few steps away: small pictures are enough
-            await sendPictures(renderer, rig.root, { go: () => alive && !slot.gone && slot.rig === rig, small: () => staff || smallPictures(), place: { scene, camera } });
-            if (!alive || slot.gone) return;
+            const go = () => alive && !slot.gone && slot.rig === rig;
+            const look = figureFor(pilot.profile().spare, self);
+            await sendPictures(renderer, rig.root, { go, small: () => staff || smallPictures(), ...(look.whole ? { place: { scene, camera } } : {}) });
+            if (!go()) return;
+            rig.root.updateMatrixWorld(true);
+            slot.figure = await inSlices(figureInSteps(rig, look, renderer), go);
+            if (!go()) return;
+            slot.painted = config;
+            slot.light = !look.whole;
+            await sendPictures(renderer, rig.root, { go, place: { scene, camera } });
+            if (!go()) return;
             slot.clip = '';
             slot.ready = true;
             loads.add(performance.now() - startedAt);
@@ -470,6 +509,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         let unseen = 0;
         for (const [id, slot] of slots) if (slot.rig && !crew.has(id) && now - slot.wantedAt > SHOW_MS) unseen += 1;
         const keepMs = memoryWarnings() > 0 || unseen > KEEP_MOST ? KEEP_SHORT_MS : KEEP_MS;
+        sight.look(camera);
         const turnStep = 1 - Math.exp(-dt * 13);
 
         const seen = new Set<string>();
@@ -480,7 +520,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           const key = config.sex;
           let slot = slots.get(pl.userId);
           if (!slot) {
-            slot = { standIn: new THREE.Mesh(standInGeometry(avatarHeightM(config), false, standInColors(config)), standInMaterial()), cloth: standInMaterial().clone(), shadow: new THREE.Mesh(geo.plane, contactShadowMaterial()), standInKey: key, owed: 0, rig: null, ready: false, busy: false, failed: false, clip: '', yaw: 0, placed: false, wantedAt: 0, sit: 0, talk: null, x: pl.x, z: pl.z, speed: 0, held: false, aside: { x: 0, z: 0 }, learned: 'no', gone: false };
+            slot = { standIn: new THREE.Mesh(standInGeometry(avatarHeightM(config), false, standInColors(config)), standInMaterial()), cloth: standInMaterial().clone(), shadow: new THREE.Mesh(geo.plane, contactShadowMaterial()), standInKey: key, owed: 0, rig: null, figure: null, light: false, painted: null, ready: false, busy: false, failed: false, clip: '', yaw: 0, placed: false, wantedAt: 0, sit: 0, talk: null, x: pl.x, z: pl.z, speed: 0, held: false, aside: { x: 0, z: 0 }, learned: 'no', gone: false };
             slots.set(pl.userId, slot);
             slot.shadow.rotation.x = -Math.PI / 2;
             slot.shadow.renderOrder = 3;
@@ -496,7 +536,9 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           else if (slot.rig && !slot.busy && now - slot.wantedAt > (crew.has(pl.userId) && memoryWarnings() === 0 ? Infinity : keepMs)) freeRig(slot);
 
           // the nearest wanted player whose model is missing or out of date is built next
-          const stale = !slot.rig || rigKeyOfRig(slot.rig) !== rigKeyOf(config);
+          // other colours, another face: their one picture is painted anew, from the beginning
+          if (slot.figure && slot.painted !== config) { if (JSON.stringify(slot.painted) === JSON.stringify(config)) slot.painted = config; }
+          const stale = !slot.rig || rigKeyOfRig(slot.rig) !== rigKeyOf(config) || (!!slot.figure && slot.painted !== config);
           if (wanted && stale && !slot.busy && !slot.failed) {
             const d = pl.isSelf ? -1 : (distances.get(pl.userId) ?? 99);
             if (!nextBuild || d < nextBuild.d) nextBuild = { slot, config, d, staff: poses.has(pl.userId) };
@@ -552,8 +594,16 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           slot.shadow.scale.setScalar(pl.movement === 'sit' ? 1.15 : 0.95);
           if (slot.rig && showRig) {
             const rig = slot.rig;
-            rig.root.visible = true;
+            // who works here carries things in hands that must be where they are; the others rest while the camera does not see them
+            const inView = pl.isSelf || poses.has(pl.userId) || sight.sees(pl.x, gy, -pl.z);
+            rig.root.visible = inView;
             rig.root.position.set(pl.x, gy, -pl.z);
+            if (slot.figure) {
+              // as large on the picture as somebody this far off is with the usual lens
+              const off = Math.hypot(camera.position.x - pl.x, camera.position.z + pl.z) * (Math.tan((camera.fov * Math.PI) / 360) / USUAL_LENS);
+              const light = off > (slot.light ? LIGHT_FROM - 0.4 : LIGHT_FROM);
+              if (light !== slot.light) slot.figure.show((slot.light = light));
+            }
             rig.root.rotation.y = slot.yaw;
             const pose = poses.get(pl.userId);
             const held = pl.held ?? null;
@@ -582,8 +632,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               rig.look(Math.abs(turn) < 1.9 ? turn : 0);
             }
             rig.applyLook(config); // the face settings (a no-op while they stay the same)
-            slot.owed += dt;
-            if (!light || pl.isSelf || (distances.get(pl.userId) ?? 0) < FAR_MOVES || slot.owed > FAR_OWED) {
+            slot.owed = Math.min(0.3, slot.owed + dt);
+            if (!inView) { /* their bones wait */ } else if (!light || pl.isSelf || (distances.get(pl.userId) ?? 0) < FAR_MOVES || slot.owed > FAR_OWED) {
               rig.update(slot.owed, time);
               slot.owed = 0;
             }
@@ -613,7 +663,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         }
         things.keep(new Set(poses.keys()));
         // the venue first, then one after the other: everything at once is what a phone's memory does not survive
-        if (!building && nextBuild && (inside || nextBuild.d < 0)) build(nextBuild.slot, nextBuild.config, nextBuild.staff);
+        if (!building && nextBuild && (inside || nextBuild.d < 0)) build(nextBuild.slot, nextBuild.config, nextBuild.staff, nextBuild.d < 0);
         for (const [id, slot] of slots) {
           if (seen.has(id)) continue;
           scene.remove(slot.standIn, slot.shadow);

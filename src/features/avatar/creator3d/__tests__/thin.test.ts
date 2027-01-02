@@ -3,8 +3,7 @@ import { describe, it } from 'node:test';
 
 import * as THREE from 'three';
 
-import { fewerStrips, thinFigure, thinGeometry } from '../stage/thin.ts';
-import { together } from '../stage/together.ts';
+import { fewerStrips, thinFigure, thinGeometry, thinning } from '../figure/thin.ts';
 
 /** Sides of triangles that only one triangle has, points compared by their place: an open side in a closed body is a tear. */
 function openSides(g: THREE.BufferGeometry): number {
@@ -60,6 +59,15 @@ describe('thin figures', () => {
     assert.equal(openSides(thin), 0);
   });
 
+  it('makes the same mesh a part at a time', () => {
+    const g = new THREE.SphereGeometry(1, 40, 30);
+    const steps = thinning(g, 0.1, 1);
+    let parts = 0;
+    let r = steps.next();
+    for (; !r.done; r = steps.next()) parts += 1;
+    assert.ok(parts >= 5, `${parts}`);
+    assert.deepEqual(r.value.toJSON().data, thinGeometry(g, 0.1, 1).toJSON().data);
+  });
   it('keeps both sides of a seam in the picture', () => {
     const thin = thinGeometry(ball, 0.03, -1);
     const uv = thin.attributes.uv!;
@@ -117,17 +125,5 @@ describe('thin figures', () => {
     assert.equal(gone, 0);
     b.thin.dispose();
     assert.equal(gone, 1);
-  });
-});
-
-describe('waiting for everybody behind the loading screen', () => {
-  it('waits for all, but not for ever, and not for somebody who cannot be loaded', async () => {
-    let done = false;
-    await together(Promise.resolve(), new Promise<void>((r) => { setTimeout(() => { done = true; r(); }, 15); }), 1000);
-    assert.ok(done);
-    const from = Date.now();
-    await together(Promise.resolve(), new Promise<void>(() => {}), 30);
-    assert.ok(Date.now() - from < 500);
-    await together(Promise.resolve(), Promise.reject(new Error('x')), 1000);
   });
 });

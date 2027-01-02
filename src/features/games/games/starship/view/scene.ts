@@ -156,7 +156,7 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
         // not here yet: around the whole ship
         const a = still * 0.09;
         ship.group.visible = true; pod.group.visible = stand.visible = false;
-        crew.update(dt, time, [], []);
+        crew.update(dt, time, [], [], camera);
         for (const m of [gem, pool, dots, use]) m.visible = false;
         for (let i = 0; i < seats; i += 1) shadows.hide(i);
         const d = 32 * Math.max(1, 1.05 / aspect);
@@ -248,7 +248,7 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
       if (over) for (const m of rims) m.material.color.set(v.won === 1 ? '#FF3B3B' : '#59D8FF');
       ship.group.visible = !deep;
       crew.close(table || deep || v.ph === 'intro');
-      crew.update(dt, time, men, ghosts);
+      crew.update(dt, time, men, ghosts, camera);
       for (let i = 0; i < seats; i += 1) { const s = men[i]; if (s && v.ph !== 'eject') shadows.set(i, s.x, (s.y && s.y < -1 ? s.y : 0) + 0.018, s.z, 0.46, s.y && s.y > 0 ? s.y : 0); else shadows.hide(i); }
       if (over && !party) { party = true; if (style.motion && v.won === 0) paper.burst(0, DEEP + 3.4, 0.8, 0.07, 5); }
 

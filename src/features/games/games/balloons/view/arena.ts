@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GAME_PACKS, packedBytes } from '@/core/packs';
 
 import { loadModel, loadPicture, packed } from '../../../kit/stage/assets';
-import { thinIndex } from '../../../kit/stage/thin';
+import { thinIndex } from '@/features/avatar';
 import { CANNON, HZ, PULSE, WARN, breaks, isleAt, ringAt, sweepAt, type Field, type Place } from '../engine/isles';
 import { ARENAS, type MapId, type ModeId } from '../engine/maps';
 import { REACH } from '../engine/sim';

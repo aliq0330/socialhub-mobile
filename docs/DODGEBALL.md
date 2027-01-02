@@ -33,7 +33,7 @@ The camera stands nearer and follows the player more. The computer catches more 
 - **On its side.** The match turns the phone itself (`useTurned`, setting `hold`, default `wide`), like Kafa Topu and Efsane Geçitler; the settings then open as a view over the match. Upright works as well.
 - **Light without lamps.** `light_hall.jpg` and `light_court.jpg` hold three baked lights in their three colours: the lamps, the neon of the blue half, the neon of the red half. The shader adds them up, so the
   hall lights up in a team's colour at a hit and changes its mood (goods "Işık") for the price of one picture. No shadow maps.
-- The players are the app's two avatars in the registered clothes, coloured per team in the shader, with a number. Far players use the light model (`kit/stage/thin.ts`); one's own player and, when the camera comes close at the end, everybody is the full one (on Low only the winners).
+- The players are the app's two avatars in the registered clothes, coloured per team in the shader, with a number. Far players use the light model (`avatar/creator3d/figure/thin.ts`); one's own player and, when the camera comes close at the end, everybody is the full one (on Low only the winners).
 - Mirror of the floor, sparks and number of particles depend on the quality level; on Low there is no mirror. Resolution goes down before the frame rate does.
 - Roof trusses between the camera and the court are left out while the camera is above them (`hall.roof`).
 - "Reduce motion" of the phone: no shaking, flashes, tails or rings.

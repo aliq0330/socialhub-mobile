@@ -104,6 +104,15 @@ describe('party: what a phone shows', () => {
     assert.ok(moved >= 31 && moved <= 32, `moved at ${moved}`);
     assert.ok(worst < 0.75, `${worst} m`);
   });
+  it('plays the same match however often a phone draws: who thinks between two steps thinks the same', () => {
+    const play = (fps: number) => {
+      const solo = new PartySolo(korebeSim, korebeSim.create(SETTINGS, 7, 5), Array.from({ length: 6 }, () => 'hard' as const), seeded(2));
+      for (let i = 0; solo.sure.k < 300; i += 1) solo.advance(1 / fps, [0, 0, 0]);
+      return solo.state;
+    };
+    const slow = play(30);
+    for (const fps of [20, 45, 60, 120]) { const s = play(fps); if (s.k === slow.k) assert.deepEqual(s, slow); else assert.equal(fps, 20); }
+  });
   it('the others glide: no picture jumps further than a run', () => {
     const solo = new PartySolo(korebeSim, korebeSim.create(SETTINGS, 7, 5), Array.from({ length: 6 }, () => 'hard' as const), seeded(2));
     let before = solo.shown().at;

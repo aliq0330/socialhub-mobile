@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 
+import { createSight } from '@/core/gl/sight';
 import { createRigFor, type CreatorAvatarRig } from '@/features/avatar';
 import { clipPace, type AvatarCreatorConfig } from '@/features/avatar/public';
 
@@ -92,6 +93,7 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
   const cold = new THREE.Color(0.55, 1.0, 1.55);
   let near = false;
   let picture = 0;
+  const sight = createSight();
   return {
     /** The player's own avatar can be drawn. */
     first,
@@ -101,8 +103,9 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
     close(on: boolean) { near = on; },
     ready: () => men.filter((m) => m.rig).length,
     /** `ghosts`: who flies as a hologram, also while the own body still stands in ice. */
-    update(dt: number, time: number, list: readonly (Shown | null)[], ghosts: readonly (Shown | null)[]) {
+    update(dt: number, time: number, list: readonly (Shown | null)[], ghosts: readonly (Shown | null)[], camera: THREE.Camera) {
       picture += 1;
+      sight.look(camera);
       men.forEach((m, i) => {
         const s = list[i] ?? null;
         const rig = m.rig;
@@ -122,6 +125,8 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
         }
         if (!rig || !s) return;
         rig.root.position.set(s.x, s.y ?? 0, s.z);
+        const seen = i === mine || sight.sees(s.x, s.y ?? 0, s.z);
+        rig.root.visible = seen || quality.detail >= 1;
         m.turn.step(s.r, s.speed, dt);
         if (s.as === 'ice') rig.root.rotation.set(0, s.r, 0); else rig.root.rotation.set(m.turn.pitch, m.turn.yaw, m.turn.lean, 'YXZ'); // i18n-ignore: order of the axes
         // when the camera comes close: whole figures; on an old phone only one's own, else four or five
@@ -138,8 +143,8 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
           if (clip !== m.clip) { rig.play(clip); m.clip = clip; }
           rig.pace(s.clip ? 1 : clipPace(clip, rig.sex, s.speed, rig.height()));
           // on an old phone the bones of the others move on every second picture (they still walk on every one)
-          m.rest += dt;
-          if (quality.detail >= 0.7 || i === mine || near || (picture + i) % 2 === 0) { rig.update(m.rest, time); m.rest = 0; }
+          m.rest = Math.min(0.2, m.rest + dt);
+          if (seen && (quality.detail >= 0.7 || i === mine || near || (picture + i) % 2 === 0)) { rig.update(m.rest, time); m.rest = 0; }
         }
         // the lamps of the scene are white; the light of the place colours the figure itself
         m.tone.copy(s.light).multiplyScalar(0.22 + 0.78 * k);

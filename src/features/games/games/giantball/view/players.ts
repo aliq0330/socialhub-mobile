@@ -122,16 +122,27 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
   const [va, vb, vc, side, front, up] = Array.from({ length: 6 }, () => new THREE.Vector3()) as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
   const [qa, qb, qc] = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
   const basis = new THREE.Matrix4();
-  /** Turns a bone so that it points along `dir` (world); `k` how much of the way. */
+  const scale = new THREE.Vector3();
+  /** Bones whose place in the world is known for this pose: the back and the shoulders are shared by all limbs and are worked out once, not with every limb. */
+  const known = new Set<THREE.Object3D>();
+  const world = (o: THREE.Object3D) => {
+    if (known.has(o)) return;
+    if (o.parent) world(o.parent);
+    if (o.matrixAutoUpdate) o.updateMatrix();
+    if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix);
+    known.add(o);
+  };
+  /** Turns a bone so that it points along `dir` (world); `k` how much of the way. From the body outwards: what hangs on the bone is worked out after it. */
   const point = (m: Man, bone: Part, child: Part, dir: THREE.Vector3, k: number) => {
     const [a, b] = [m.bones[bone], m.bones[child]];
     if (!a || !b || k <= 0.01) return;
-    a.updateWorldMatrix(true, false); b.updateWorldMatrix(false, false);
+    world(b);
     va.setFromMatrixPosition(a.matrixWorld); vb.setFromMatrixPosition(b.matrixWorld).sub(va).normalize();
     qa.setFromUnitVectors(vb, vc.copy(dir).normalize());
     if (k < 1) qa.slerp(qb.identity(), 1 - k);
-    a.parent!.getWorldQuaternion(qb); qc.copy(qb).invert();
+    a.parent!.matrixWorld.decompose(vc, qb, scale); qc.copy(qb).invert();
     a.quaternion.premultiply(qa.premultiply(qc).multiply(qb));
+    known.delete(a); known.delete(b);
   };
   const d1 = new THREE.Vector3();
   /** A direction in the body's own frame: to the side, up, forwards. */
@@ -214,6 +225,7 @@ export function createPlayers(scene: THREE.Scene, configs: readonly AvatarCreato
           const dt = m.rest;
           m.rest = 0;
           rig.update(dt, time);
+          known.clear();
           if (!s.clip && m.far < 90) {
             const wave = Math.sin(time * 5 + i * 2);
             const pose = has(FLAG.charge) ? 'charge' : has(FLAG.swing) && s.hook ? 'swing' : has(FLAG.pull) && s.hook ? (air ? 'tug' : 'pull') : down ? 'down' : has(FLAG.glide) ? 'glide' : air ? 'air' : 'feet'; // i18n-ignore: states, never shown
