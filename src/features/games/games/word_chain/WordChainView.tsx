@@ -193,7 +193,7 @@ export function WordChainView({ snapshot, session, me, playing, offset, act, pen
             {area && area.h > 40 ? <Chalkboard lang={v.lang} words={history} before={Math.max(0, v.played - history.length)} width={area.w} height={area.h} open={open} /> : null}
           </View>
           <View style={styles.notice}>
-            {error || !accepted ? <StageNotice error={error} connection={connection} watching={!playing} /> : <Text variant="heading" tone="success" style={styles.waiting}>{t('games.word.accepted', { points: accepted })}</Text>}
+            {error || !accepted ? <StageNotice error={error} connection={connection} watching={!playing && !over} /> : <Text variant="heading" tone="success" style={styles.waiting}>{t('games.word.accepted', { points: accepted })}</Text>}
           </View>
           {options.history ? (
           <ScrollView horizontal style={styles.history} contentContainerStyle={styles.historyInner} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
