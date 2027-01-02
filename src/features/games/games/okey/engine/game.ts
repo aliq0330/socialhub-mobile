@@ -1,6 +1,6 @@
 import { checkClassicFinish, classicDeltas } from './classic.ts';
 import { configError } from './config.ts';
-import { applyOpen, endKey, isIslek, newLimits, penalties101, planAdd, planOpen, planOpenPairs } from './e101.ts';
+import { applyOpen, endKey, isElden, isIslek, newLimits, penalties101, planAdd, planOpen, planOpenPairs } from './e101.ts';
 import type { Rng, TileId } from './tiles.ts';
 import { deal, isWild, leftoverPoints } from './tiles.ts';
 import type { Action, ApplyResult, ErrorCode, FinishKind, GameConfig, GameState, HandState, HandSummary, Mode, PenaltyReason, PublicEvent, Seat } from './types.ts';
@@ -130,7 +130,7 @@ export function applyAction(g: GameState, seat: Seat, action: Action): ApplyResu
         // The tile taken from the ground must be used in this turn: to open (not opened yet) or to add to a meld (already opened).
         return fail(hs.opened[seat] ? 'must_use_taken_tile' : 'must_open_with_taken_tile');
       }
-      const elden = mode === 'e101' && hs.undo !== null && !hs.undo.opened && hs.opened[seat];
+      const elden = mode === 'e101' && isElden(hs, seat);
       hand.splice(hand.indexOf(action.tile), 1);
       (hs.discards[seat] as TileId[]).push(action.tile);
       events.push({ e: 'discard', seat, tile: action.tile });
@@ -196,6 +196,7 @@ export function applyAction(g: GameState, seat: Seat, action: Action): ApplyResu
         return fail(plan);
       }
       markUndo(hs, seat);
+      if (hs.undo) hs.undo.added = true;
       hand.splice(hand.indexOf(action.tile), 1);
       const target = hs.melds[plan.index];
       if (target) target.meld = plan.next;

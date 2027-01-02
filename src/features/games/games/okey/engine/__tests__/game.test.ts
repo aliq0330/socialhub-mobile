@@ -182,21 +182,20 @@ test('101: processing (işleme) adds to table melds only after opening; a tile t
   assert.equal(applyAction(g, 0, { t: 'discard', tile: T(1, 4) }).ok, true);
 });
 
-test('101: a hand ends when the last tile is thrown; 202 unopened, leftovers when opened, winner -101; okey throw x2 and elden x2 multiply', () => {
+test('101: a hand ends when the last tile is thrown; 202 unopened, winner -101; okey throw x2 and elden x2 multiply', () => {
   const run = [T(0, 11), T(0, 12), T(0, 13)];
   const set = [T(0, 13, 1), T(1, 13), T(2, 13)];
   const set2 = [T(0, 12, 1), T(1, 12), T(2, 12)];
   const winner = [...run, ...set, ...set2, T(3, 9)]; // the okey tile is the one thrown last
   const g = rigged(makeConfig('e101'), [winner, [T(0, 3), T(0, 4)], filler(14, 50), filler(14, 70)]);
-  g.hand.opened[1] = true; // seat 1 already opened and holds 3 + 4
   applyAction(g, 0, { t: 'open', groups: [run, set, set2] });
   const r = applyAction(g, 0, { t: 'discard', tile: T(3, 9) });
   assert.equal(r.ok, true);
   assert.equal(g.hand.over?.kind, 'okey');
-  assert.equal(g.hand.over?.elden, true, 'opened and finished in one turn');
+  assert.equal(g.hand.over?.elden, true, 'the whole hand in one turn, nobody else had opened');
   assert.equal(g.hand.over?.multiplier, 4, 'okey throw x2, elden x2');
-  assert.deepEqual(g.hand.over?.deltas, [-404, 28, 808, 808]);
-  assert.deepEqual(g.scores, [-404, 28, 808, 808]);
+  assert.deepEqual(g.hand.over?.deltas, [-404, 808, 808, 808]);
+  assert.deepEqual(g.scores, [-404, 808, 808, 808]);
 });
 
 test('101: finishing by throwing the okey, opened in an earlier turn, is x2 (not elden); the winner takes -202', () => {
@@ -227,7 +226,7 @@ test('101: an okey left in an opened hand counts its value + 101 (the 101 is not
   assert.deepEqual(h.hand.over?.deltas, [-101, 9 + 3 + 101, 202 + 101, 202]);
 });
 
-test('101 team game: the winner\'s partner writes the same minus; draw hand has no multiplier and no exemption', () => {
+test('101 team game: the winner\'s partner writes nothing; draw hand has no multiplier and no exemption', () => {
   const run = [T(0, 11), T(0, 12), T(0, 13)];
   const set = [T(0, 13, 1), T(1, 13), T(2, 13)];
   const set2 = [T(0, 12, 1), T(1, 12), T(2, 12)];
@@ -235,7 +234,7 @@ test('101 team game: the winner\'s partner writes the same minus; draw hand has 
   applyAction(g, 0, { t: 'open', groups: [run, set, set2] });
   applyAction(g, 0, { t: 'discard', tile: T(1, 2) });
   assert.equal(g.hand.over?.multiplier, 2, 'opened and finished in one turn: elden');
-  assert.deepEqual(g.hand.over?.deltas, [-202, 404, -202, 404]);
+  assert.deepEqual(g.hand.over?.deltas, [-202, 404, 0, 404]);
   const d = rigged(makeConfig('e101', { team: true }), [filler(15, 0), filler(14, 30), filler(14, 50), filler(14, 70)], { pile: [] });
   applyAction(d, 0, { t: 'discard', tile: 0 });
   assert.equal(d.hand.over?.kind, 'draw');

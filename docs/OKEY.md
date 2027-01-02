@@ -26,7 +26,7 @@ the okey's face** (the solver of the ZIP the owner sent treated it as a wildcard
 
 Turn order runs to the right; a player takes the top tile of the previous seat's ground pile or the draw pile, then throws. Classic: the starter has 15 tiles, the others 14 (48 in the pile). **101: the starter has 22, the others 21, 20 tiles stay in the pile** (the owner's rule text; pagat.com says the same).
 
-### The rules of 101 (settled with the owner on 2026-12-31, after comparing ours with the rules on the internet; his words: "Bu şekilde yap")
+### The rules of 101 (settled with the owner on 2026-12-31, after comparing ours with the rules on the internet; his words: "Bu şekilde yap"; elden and the partner of whoever finishes changed on 2027-01-02, after comparing with Zynga 101 Okey Plus)
 
 This replaces the list of 2026-12-19. Tests: `engine/__tests__/rules101real.test.ts`.
 
@@ -53,7 +53,7 @@ This replaces the list of 2026-12-19. Tests: `engine/__tests__/rules101real.test
 | Adding a tile where it does not fit | 0, it goes back | 101 |
 | The next player takes and uses the tile I threw | 0 | its number x 10 |
 
-**Points of a hand.** A special finish is one by throwing the okey, with pairs, or elden (opened and finished in one turn). None: x1, one: x2, two or three: x4, never more.
+**Points of a hand.** A special finish is one by throwing the okey, with pairs, or elden. **Elden** (`isElden`): the whole hand laid in the turn of its own opening, **before anybody else has opened, a partner neither, and without adding a tile to a group** (an own one neither). Otherwise opening and finishing in one turn is an ordinary finish, -101. None: x1, one: x2, two or three: x4, never more.
 
 | | x1 | x2 | x4 |
 | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ This replaces the list of 2026-12-19. Tests: `engine/__tests__/rules101real.test
 | Opened with pairs | what is left x2 | x4 | x8 |
 | Each okey left in an opened hand | +101 | +101 | +101 |
 
-**Teams:** the partner of whoever finishes writes the same minus (the team gets -202 / -404 / -808); the two rivals pay what each would pay alone (both unopened: 404 / 808 / 1616). There is no other doubling. The table, the score card and the result show the
+**Teams:** the partner of whoever finishes writes 0 for the hand and keeps the penalties collected in it (the team gets -101 / -202 / -404); the two rivals pay what each would pay alone (both unopened: 404 / 808 / 1616). There is no other doubling. The table, the score card and the result show the
 team's total for both partners (`shownScores` in `engine/view.ts`); the engine keeps them apart.
 
 **Choices of a room** (Ayarlar, 101 only, both off): **Ceza: Ekstra cezalı** = the third column above. **Rekor: Rekorlu** = opening with 150+ points or 7+ pairs gives -101 at once (Geri Topla takes it back).
@@ -86,6 +86,7 @@ Places and looks: `docs/OKEY-TABLE.md`.
 - **Seri Diz** also sorts the tiles that belong to no group: by colour, then by number (`sortLoose` in `engine/assist.ts`, 2026-12-31). In a group the okey stands **where it stands for**: 9, okey, 11 (`readMeld` gives the order, 2027-01-01).
 - **İşlek places (assisted tables, 2026-12-31: "zaten işlek varsa elimde direkt tıklamadan da işlek yerler gözüksün"):** once I have opened, every empty cell where one of my tiles goes pulses green **without touching anything** (`allPlans`; not for an okey, which fits nearly everywhere). Choosing or lifting a tile
   leaves only its own places, also the cell of an okey it can take. A tap on a green cell with nothing chosen lifts the tile that goes there, the next tap lays it.
+- **Lines over the cloth** (penalties, what to do with a taken tile): each has its own time in one place (`banner` in `TableView.tsx`); the one about the taken tile goes as soon as that tile is used or put back, the turn passes or the hand ends.
 - **Laying by hand:** a tile carried over the cloth and let go on a place where it fits is laid **there** (a black 9 that fits 6-7-8 and 9-9-9 goes where the finger lets go; `dropTarget` in `client/board.ts`, 36 pt around a cell). The place it would go to is framed while the finger is over it. On an empty part of the cloth it goes home; it is thrown in the right column and given back in the left one (`docs/OKEY-TABLE.md` section 5).
   On a group that does not take it: assisted tables say so and it goes home; plain tables judge it as a try (101 with extra penalties).
 - **Result page, practice podium, shared card, "Played together":** the referee ranks by "more is better", so a 101 total travels with its sign turned (-101 as 101). Never print that number: `games/engine/shownScore.ts` turns it back (also for the card game 51). The history does not know whether a match was classic or 101, so there no Okey number is shown.
