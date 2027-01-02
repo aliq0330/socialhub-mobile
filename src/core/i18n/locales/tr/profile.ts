@@ -55,6 +55,7 @@ export default {
     goBack: 'Geri dön',
     profileDoesExistItsOwner: 'Bu profil mevcut değil veya sahibi gizli tutuyor.',
     profileUnavailable: 'Profil kullanılamıyor',
+    friendsOnly: 'Bu profili yalnızca arkadaşları görebilir.',
     options: 'Seçenekler',
   },
   supabaseStorageService: {

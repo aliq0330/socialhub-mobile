@@ -1,5 +1,5 @@
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
-import type { Profile, ProfileUpdate } from '../../types/index.ts';
+import type { Profile, ProfileCard, ProfileUpdate } from '../../types/index.ts';
 import { normalizeUsername, validateBio, validateDisplayName, validateUsername } from '../../validation.ts';
 import type { ProfileService } from '../profileService.ts';
 import { translate } from '../../../../core/i18n/translate.ts';
@@ -18,6 +18,11 @@ export class MockProfileService implements ProfileService {
 
   /** Demo mode has no friendships or events of its own to count. */
   stats(): Promise<ServiceResult<null>> {
+    return Promise.resolve(ok(null));
+  }
+
+  /** No page is closed in demo mode. */
+  card(): Promise<ServiceResult<ProfileCard | null>> {
     return Promise.resolve(ok(null));
   }
 

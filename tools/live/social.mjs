@@ -31,6 +31,8 @@ try {
 
   await part('friends', async () => {
     const [a, e] = await Promise.all([app.phone(ali, `/user/${await nameOf(ece)}`), app.phone(ece, '/friends')]);
+    check('a page for friends only still names its owner and can be asked', await seen(text(a, 'Bu profili yalnızca arkadaşları görebilir.')) && (await seen(text(a, 'Ece'))));
+    await shot(a, 'social-stranger');
     await button(a, 'Arkadaş ekle').tap();
     check('a friend request is sent', await until(async () => (await one(`select count(*) from public.friendships where requester_id = '${ali}' and status = 'pending';`)) === '1'));
     check('the sender sees that it waits', await seen(button(a, 'İsteği iptal et')));
@@ -41,6 +43,8 @@ try {
     await e.getByText(/^Arkadaşlar · /).last().tap();
     check('both are in the list', await seen(text(e, 'Ali')));
     await shot(e, 'social-friends');
+    await a.reload();
+    check('the page of the new friend is open', await gone(text(a, 'Bu profili yalnızca arkadaşları görebilir.')) && (await seen(button(a, 'Arkadaşsınız'))));
   });
   await db.admin(`insert into public.friendships (requester_id, addressee_id, status, responded_at) select '${ali}', '${ece}', 'accepted', now() where not exists (select 1 from public.friendships where requester_id = '${ali}' and addressee_id = '${ece}');`);
 
@@ -87,7 +91,7 @@ try {
     check('a message is sent', await seen(a.getByText('Selam Ece').last()));
     check('it reaches the list of the other one', await seen(e.getByText(/Selam Ece/).last(), 30_000));
     await e.getByText(/Selam Ece/).last().tap();
-    await box(e).pressSequentially('Mer', { delay: 120 });
+    await box(e).pressSequentially('Merhaba ', { delay: 700 });
     check('one sees that the other writes', await seen(a.getByText('Ece yazıyor…').last(), 8000));
     await box(e).fill('Merhaba Ali');
     await button(e, 'Gönder').tap();
@@ -161,7 +165,7 @@ try {
     await sleep(2500);
     await field(a, 0).fill('Aliş');
     await button(a, 'Kaydet').tap();
-    check('a new name is stored', await until(async () => (await one(`select display_name || first_name from public.profiles where id = '${ali}';`).catch(() => one(`select display_name from public.profiles where id = '${ali}';`))).includes('Aliş')));
+    check('a new name is stored', await until(async () => (await one(`select display_name from public.profiles where id = '${ali}';`)).includes('Aliş')));
     const e = await app.phone(ece, `/user/${await nameOf(ali)}`);
     check('the friend sees it', await seen(e.getByText(/Aliş/).last(), 30_000));
     await sleep(2500);

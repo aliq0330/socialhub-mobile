@@ -55,6 +55,7 @@ export default {
     goBack: 'ย้อนกลับ',
     profileDoesExistItsOwner: 'ไม่มีโปรไฟล์นี้ หรือเจ้าของตั้งเป็นส่วนตัว',
     profileUnavailable: 'ดูโปรไฟล์ไม่ได้',
+    friendsOnly: 'เฉพาะเพื่อนเท่านั้นที่ดูโปรไฟล์นี้ได้',
     options: 'ตัวเลือก',
   },
   supabaseStorageService: {

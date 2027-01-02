@@ -46,6 +46,16 @@ export interface ProfileUpdate {
   coverUrl?: string | null;
 }
 
+/** What everybody who can search for somebody sees of them, also when the profile itself is for friends only. */
+export interface ProfileCard {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  /** Friends we share. */
+  mutual: number;
+}
+
 /** The numbers on a profile page, and (for a friend who shows it) the place they are in right now. */
 export interface ProfileStats {
   friends: number;
