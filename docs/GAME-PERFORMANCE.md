@@ -56,6 +56,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 - **Bones** of people who are outside the picture do not move; far ones move with every second picture (Hırsız Polis, Dev Top, Balon Savaşı; on Low everybody but oneself in Gemideki Hain and the waiting rooms).
 - **Power saving and short memory** (`core/gl/lowPower.ts`, `shortMemory.ts`): with the phone's Low Power Mode, Auto draws 30 pictures a second and 85 % of the sharpness and says nothing about the
   phone's class; a memory warning empties the caches of pictures and starts Auto with smaller ones for 14 days. What the player chose by hand stays.
+- **The class a game found** is never more than one under what the chip promises (`foundClass`, 2027-01-02): an iPhone 14 Pro had become "weak" for two weeks.
 - **Numbers from real phones** (`core/gl/watch.ts`): every 3D view sends `perf_sample` (pictures a second, longest picture, stops a minute, loading time, chip, level) when the person shares usage
   data; staff see it in Yönetim paneli → Performans (`admin_perf_summary`).
 - **`sendOnlyTheChange(gl)`** (`core/gl/webgl2.ts`): hands expo-gl only the changed part of an array.

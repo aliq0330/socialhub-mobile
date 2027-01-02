@@ -1,6 +1,7 @@
 import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import * as THREE from 'three';
 
 import { createRigFor, STAFF_FILE, rigKeyOf, rigKeyOfRig, type CreatorAvatarRig } from '@/features/avatar';
@@ -12,7 +13,7 @@ import { ReactionArt } from '@/shared/venue/EmoteArt';
 import type { CrewMember, CrewPose, WorldBoard, WorldRendererProps } from '../rendererRegistry';
 import { unknownPlayer, type RenderPlayer } from '../../engine';
 
-import { CAMERA_FAR, CAMERA_NEAR, HIDE_SELF_WITHIN, chooseDetail, computeCamera, easeReach, fitCamera, headHeight, hiddenBehind, nearPlane, seatYaw } from '@/shared/venue/camera';
+import { CAMERA_FAR, CAMERA_NEAR, FollowEase, HIDE_SELF_WITHIN, chooseDetail, computeCamera, easeReach, fitCamera, headHeight, hiddenBehind, lensFor, nearPlane, seatYaw } from '@/shared/venue/camera';
 import { avatarHeightM, clipFor, defaultAvatarFor, sceneYaw, standInColors } from './roomAvatars';
 import { PLAIN_SEAT_HEIGHT, decorFor, groundHeight, signText, type VenueDecor } from './decor/index.ts';
 import { arrangeTags, tagAt } from './labelHit';
@@ -27,16 +28,30 @@ import { basicMaterial, contactShadowMaterial, disposeShared, geo, sceneClock } 
 import { createVenueLayer, type VenueState } from './venue/venueLayer';
 import { disposeStandIns, standInGeometry, standInMaterial, toneOf, toneRig } from './standIn';
 import { useT, translate } from '@/core/i18n';
-import { SceneView, assertWebGL2, memoryWarnings, memoryWasShort, phoneClass, watchView, withWebGL2Context } from '@/core/gl';
+import { SceneView, assertWebGL2, knownPhoneClass, lowPowerNow, memoryWarnings, memoryWasShort, phoneClass, watchView, withWebGL2Context } from '@/core/gl';
+import { createGovernor, easeFor, NO_EASE, shareOf, type Ease } from '@/core/gl/governor';
 import { halveLarge } from '@/core/gl/halve';
+import { pictureCost, screenQueueOf } from '@/core/gl/pictures';
 import { track } from '@/core/analytics';
 import { useSettingsStore } from '@/store/settingsStore';
-import { createPilot, pictureDue, profileFor, surfaceSize, targetFps, QUALITY_PROFILES, type QualityLevel } from './quality';
+import { Pin, type PinSpots } from './Pins';
+import { createPilot, profileFor, surfaceSize, QUALITY_PROFILES, type QualityLevel } from './quality';
+import { sendPictures } from './sendPictures';
 
 const EMOTE_ICON: Record<string, string> = { wave: '👋', dance: '💃', clap: '👏', laugh: '😂', cry: '😢', celebrate: '🎉', handOnHip: '💁' };
-// Frame cap, avatar detail and seat range come from the quality profile (quality.ts); MEDIUM = the former fixed 30 fps / 8 avatars.
-/** A full 3D avatar no longer among the nearest is kept this long before it is freed (no churn at the edge of the range). */
-const KEEP_MS = 5000;
+// Avatar detail and seat range come from the quality profile (quality.ts), the pace from the governor (core/gl/governor.ts).
+/** A full 3D avatar no longer among the nearest is drawn this much longer ... */
+const SHOW_MS = 1500;
+/** ... and kept, unseen, this long: building one again is a visible stop, and whoever walks to and fro did that to everybody at the edge of the range. */
+const KEEP_MS = 90_000;
+/** So many unseen ones are kept; more of them, or a phone short of memory, and they go after `KEEP_SHORT_MS`. Who works here is always kept. */
+const KEEP_MOST = 4;
+const KEEP_SHORT_MS = 5000;
+/** People farther off than this (metres) move with every second picture at the light levels; they are this long behind at most (seconds). */
+const FAR_MOVES = 6;
+const FAR_OWED = 0.045;
+/** Metres between the top of a head and the name over it. */
+const NAME_ABOVE = 0.06;
 /** How high a seated avatar's hips are above the top of the seat cushion, and how far they sit back from the seat's centre (metres). */
 const HIP_ABOVE_SEAT = 0.1;
 const SIT_BACK = 0.03;
@@ -67,8 +82,6 @@ interface PerfView extends PerfSnapshot {
 /** A word on the venue (a sign on a wall or a table) drawn over the 3D view. */
 interface SignLabel {
   id: string;
-  x: number;
-  y: number;
   text: string;
 }
 
@@ -76,6 +89,10 @@ interface BoardLabel extends WorldBoard {
   left: number;
   top: number;
 }
+
+/** What of a label React draws; where it stands is told by `PinSpots` with every picture. */
+type Shown = Omit<Label, 'x' | 'y' | 'far'>;
+const shownOf = ({ x: _x, y: _y, far: _far, ...rest }: Label): Shown => rest;
 
 interface Label {
   id: string;
@@ -179,19 +196,20 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
   qualityRef.current = qualitySetting;
   const [failure, setFailure] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [labels, setLabels] = useState<Label[]>([]);
+  const [labels, setLabels] = useState<Shown[]>([]);
+  const spots = useSharedValue<PinSpots>({});
   const [signs, setSigns] = useState<SignLabel[]>([]);
   const [boards, setBoards] = useState<BoardLabel[]>([]);
   const boardsRef = useRef<BoardLabel[]>([]);
-  boardsRef.current = boards;
   const [perf, setPerf] = useState<PerfView | null>(null);
   const [venueState, setVenueState] = useState<VenueState>({ kind: 'loading', done: 0 });
   const [level, setLevel] = useState<QualityLevel>(() => profileFor(qualitySetting, 'medium').level);
+  /** Share of the level's sharpness (each side) while the phone cannot carry all of it. */
+  const [share, setShare] = useState(1);
   const stop = useRef<(() => void) | null>(null);
   const labelsRef = useRef<Label[]>([]);
   /** The drawing surface as it is laid out now. */
   const surfaceRef = useRef<ReturnType<typeof surfaceSize> | null>(null);
-  labelsRef.current = labels;
   const seatSpotsRef = useRef<SeatSpot[]>([]);
   /** The place on my floor under a point of the phone, in the world's own coordinates. */
   const groundRef = useRef<((x: number, y: number) => { x: number; z: number } | null) | null>(null);
@@ -310,9 +328,26 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       const meter = createPerfMeter();
       const loads = createLoadLog();
       let lastPerf = 0;
-      const pilot = createPilot(qualityRef.current);
-      let weak = false;
-      void phoneClass(gl).then((is) => { weak = is === 'weak'; if (alive && weak) pilot.weakPhone(); });
+      const pilot = createPilot(qualityRef.current, knownPhoneClass(), memoryWasShort());
+      let weak = knownPhoneClass() === 'weak';
+      const queue = screenQueueOf(gl);
+      // the phone saves power: half the pictures, unless the level was chosen by hand
+      const saving = () => qualityRef.current === 'auto' && lowPowerNow();
+      const paceFrom = (start: Readonly<Ease>) => createGovernor({ start, measures: queue.measures, saving });
+      // an old phone is given an even 30 from the first picture
+      let pace = paceFrom(weak ? { ...NO_EASE, half: true } : NO_EASE);
+      let measured = false;
+      void phoneClass(gl).then((is) => {
+        if (!alive) return;
+        if ((is === 'weak') !== weak && !measured) pace = paceFrom(is === 'weak' ? { ...NO_EASE, half: true } : NO_EASE);
+        weak = is === 'weak';
+        pilot.phoneIs(is);
+      });
+      let shownShare = 1;
+      const view = new FollowEase();
+      /** What stands over the picture, and where in the world: names, signs, boards. `up`: how far a name was moved out of the way of another (points). */
+      let pins: { name: string; id?: string; at?: THREE.Vector3; up: number; lift: number }[] = [];
+      const lifts = new Map<string, number>();
       /** A phone that ran short of memory gets smaller pictures whatever was chosen: a softer wall is better than an app that closes. */
       const smallPictures = () => memoryWasShort() || pilot.profile().spare || (weak && qualityRef.current !== 'medium' && qualityRef.current !== 'high');
       let areSmall = smallPictures();
@@ -322,7 +357,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         for (const slot of slots.values()) if (slot.rig && slot.ready) halveLarge(renderer, slot.rig.root);
       };
       let warned = memoryWarnings();
-      const watch = watchView('world', () => { const p = pilot.profile(); return { level: p.level, auto: qualityRef.current === 'auto', want: Math.min(60, targetFps(p)) }; });
+      const watch = watchView('world', () => { return { level: pilot.profile().level, auto: qualityRef.current === 'auto', want: pace.ease.half || saving() ? 30 : 60, eased: pace.ease.picture + pace.ease.work }; });
 
       const freeRig = (slot: Slot) => {
         slot.rig?.dispose();
@@ -355,6 +390,9 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             }
             slot.learned = staff ? 'yes' : 'no';
             if (staff) await rig.learn(STAFF_FILE).catch(() => undefined); // without them they only stand and walk
+            // one picture after the other while the light figure is still seen: all of them in the first picture of somebody new was a stop
+            await sendPictures(renderer, rig.root, () => alive && !slot.gone && slot.rig === rig);
+            if (!alive || slot.gone) return;
             slot.clip = '';
             slot.ready = true;
             loads.add(performance.now() - startedAt);
@@ -377,10 +415,12 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         layer.open(p.layout);
         decor = decorFor(p.layout);
         reach = Infinity;
+        view.reset();
         venueId = p.layout.venueId;
       };
 
-      const draw = (now: number, dt: number) => {
+      /** One picture; answers how long it waited for the graphics chip (ms). */
+      const draw = (now: number, dt: number): number => {
         const given = propsRef.current;
         const fresh = given.live?.();
         const p = fresh ? { ...given, frame: fresh } : given;
@@ -420,6 +460,13 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         layer.tone(p.frame.self.x, p.frame.self.z, here);
         const wantFull = chooseDetail(distances, profile.fullDetailCount, profile.fullDetailRange);
 
+        // less to work out: the level says so, or the phone is late
+        const light = profile.spare || pace.ease.work > 0;
+        let unseen = 0;
+        for (const [id, slot] of slots) if (slot.rig && !crew.has(id) && now - slot.wantedAt > SHOW_MS) unseen += 1;
+        const keepMs = memoryWarnings() > 0 || unseen > KEEP_MOST ? KEEP_SHORT_MS : KEEP_MS;
+        const turnStep = 1 - Math.exp(-dt * 13);
+
         const seen = new Set<string>();
         let nextBuild: { slot: Slot; config: AvatarCreatorConfig; d: number; staff: boolean } | null = null;
         for (const pl of players) {
@@ -441,7 +488,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           // whom everybody watches is complete from everywhere in the hall
           const wanted = pl.isSelf || (crew.has(pl.userId) ? !!p.shot || (distances.get(pl.userId) ?? 0) <= profile.staffRange : wantFull.has(pl.userId)) || (p.star === pl.userId && !profile.spare);
           if (wanted) slot.wantedAt = now;
-          else if (slot.rig && !slot.busy && now - slot.wantedAt > KEEP_MS) freeRig(slot);
+          else if (slot.rig && !slot.busy && now - slot.wantedAt > (crew.has(pl.userId) && memoryWarnings() === 0 ? Infinity : keepMs)) freeRig(slot);
 
           // the nearest wanted player whose model is missing or out of date is built next
           const stale = !slot.rig || rigKeyOfRig(slot.rig) !== rigKeyOf(config);
@@ -462,11 +509,12 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           else {
             let dy = target - slot.yaw;
             dy = ((dy + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
-            slot.yaw += dy * 0.35;
+            slot.yaw += dy * turnStep;
           }
           slot.placed = true;
 
-          const showRig = !!slot.rig && slot.ready;
+          const showRig = !!slot.rig && slot.ready && now - slot.wantedAt < SHOW_MS;
+          if (slot.rig && !showRig) slot.rig.root.visible = false;
           slot.standIn.visible = !showRig;
           const gy = groundHeight(decor, pl.x, pl.z);
           toneOf(slot.cloth.color, layer.tone(pl.x, pl.z, there), here);
@@ -530,7 +578,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             }
             rig.applyLook(config); // the face settings (a no-op while they stay the same)
             slot.owed += dt;
-            if (!profile.spare || pl.isSelf || (distances.get(pl.userId) ?? 0) < 6 || slot.owed > profile.frameMs * 0.0015) {
+            if (!light || pl.isSelf || (distances.get(pl.userId) ?? 0) < FAR_MOVES || slot.owed > FAR_OWED) {
               rig.update(slot.owed, time);
               slot.owed = 0;
             }
@@ -586,11 +634,12 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         }
         yawBefore = p.camera.yaw;
         swing *= Math.exp(-dt * 3.2);
-        const cam = computeCamera(me, p.camera.yaw + swing, p.camera.zoom, p.camera.pitch, { landscape, ground, sit: sitting });
-        const free = fitCamera(me, cam, space, ground, Infinity, sitting);
+        view.step(me, ground, { yaw: p.camera.yaw + swing, pitch: p.camera.pitch, zoom: p.camera.zoom }, dt);
+        const cam = computeCamera(view, view.yaw, view.zoom, view.pitch, { landscape, ground: view.ground, sit: sitting });
+        const free = fitCamera(view, cam, space, view.ground, Infinity, sitting);
         reach = easeReach(reach, free.distance, dt);
-        const fit = reach < free.distance - 0.01 ? fitCamera(me, cam, space, ground, reach, sitting) : free;
-        camera.fov = cam.fov;
+        const fit = reach < free.distance - 0.01 ? fitCamera(view, cam, space, view.ground, reach, sitting) : free;
+        camera.fov = lensFor(cam.fov, fit.squeezed);
         camera.near = nearPlane(fit.distance);
         camera.position.set(fit.position.x, fit.position.y, fit.position.z);
         camera.lookAt(cam.target.x, cam.target.y, cam.target.z);
@@ -629,19 +678,21 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         dance?.light(hemi, sun);
         layer.show(p.mood ?? null, Date.now(), dt);
         layer.update(camera, profile.level, film || p.shot ? null : tmp.set(me.x, ground + headHeight(sitting), -me.z));
+        const waited = queue.wait();
         renderer.render(scene, camera);
         (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
 
         if (now - lastLabels >= profile.labelMs) {
           lastLabels = now;
           const next: Label[] = [];
+          const places = new Map<string, THREE.Vector3>();
           for (const pl of players) {
             const slot = slots.get(pl.userId);
             const pose = poses.get(pl.userId);
             if (!slot || (crew.has(pl.userId) && !pose)) continue;
             const standing = slot.rig && slot.ready ? slot.rig.height() : avatarHeightM(p.avatars?.get(pl.userId) ?? defaultAvatarFor(pl.userId));
             if (!pl.isSelf && (distances.get(pl.userId) ?? 0) > 22) continue;
-            tmp.set(pl.x + slot.aside.x, groundHeight(decor, pl.x, pl.z) + (pl.movement === 'sit' ? standing * 0.75 : standing) + 0.25, -pl.z + slot.aside.z);
+            tmp.set(pl.x + slot.aside.x, groundHeight(decor, pl.x, pl.z) + (pl.movement === 'sit' ? standing * 0.75 : standing) + NAME_ABOVE, -pl.z + slot.aside.z);
             if (!pl.isSelf && hiddenBehind(camera.position, tmp, space.solids)) continue;
             tmp.project(camera);
             if (pl.isSelf && near) continue;
@@ -661,10 +712,12 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           }
           // a ceremony is a picture: no names over the heads, only what people throw in
           const shown = film ? [] : arrangeTags(p.shot ? next.filter((l) => l.reaction) : next, p.topEdge ?? 0);
-          const sig = shown.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.emoji}:${l.name}:${l.reaction ?? ''}:${l.talks ? 1 : 0}:${l.say ?? ''}`).join('|');
+          labelsRef.current = shown;
+          for (const l of shown) lifts.set(l.id, l.y - (next.find((n) => n.id === l.id)?.y ?? l.y));
+          const sig = shown.map((l) => `${l.id}:${l.emoji}:${l.name}:${l.reaction ?? ''}:${l.talks ? 1 : 0}:${l.say ?? ''}`).join('|');
           if (sig !== signature) {
             signature = sig;
-            setLabels(shown);
+            setLabels(shown.map(shownOf));
           }
 
           // where the seats are on the screen (a tap on one walks there and sits) ...
@@ -689,9 +742,10 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             tmp.project(camera);
             if (tmp.z > 1 || tmp.z < -1 || Math.abs(tmp.x) > 1.1 || Math.abs(tmp.y) > 1.1) continue;
             if ((-tmp.y * 0.5 + 0.5) * p.height - 14 < (p.topEdge ?? 0)) continue;
-            nextSigns.push({ id: sign.id, x: (tmp.x * 0.5 + 0.5) * p.width, y: (-tmp.y * 0.5 + 0.5) * p.height, text: signText(sign.id) });
+            nextSigns.push({ id: sign.id, text: signText(sign.id) });
+            places.set(`sign:${sign.id}`, new THREE.Vector3(sign.x, sign.y, -sign.z));
           }
-          const signSig = nextSigns.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.text}`).join('|');
+          const signSig = nextSigns.map((l) => `${l.id}:${l.text}`).join('|');
           const nextBoards: BoardLabel[] = [];
           for (const b of film ? [] : (p.boards ?? [])) {
             if (Math.hypot(b.x - me.x, b.z - me.z) > BOARD_RANGE) continue;
@@ -705,8 +759,13 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           }
           // the nearest one wins where two would cover each other
           nextBoards.sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z));
-          const clear = nextBoards.filter((b, i) => !nextBoards.slice(0, i).some((o) => Math.abs(o.left - b.left) < BOARD_WIDTH && Math.abs(o.top - b.top) < 44));
-          const boardSig = clear.map((b) => `${b.id}:${Math.round(b.left / 2)}:${Math.round(b.top / 2)}:${b.title}:${b.note ?? ''}:${b.tone}`).join('|');
+          const words = (p.topEdge ?? 0) + SAY_BELOW + SAY_LINE;
+          const covered = (b: BoardLabel) => shown.some((l) => l.say && Math.abs(l.x - b.left) < (SAY_WIDTH + BOARD_WIDTH) / 2 && b.top > l.y - 90 && b.top < Math.max(l.y, words) + 30);
+          const clear = nextBoards.filter((b, i) => !nextBoards.slice(0, i).some((o) => Math.abs(o.left - b.left) < BOARD_WIDTH && Math.abs(o.top - b.top) < 44) && !covered(b));
+          boardsRef.current = clear;
+          for (const b of clear) places.set(`board:${b.id}`, new THREE.Vector3(b.x, b.y, -b.z));
+          pins = [...shown.map((l) => ({ name: l.id, id: l.id, up: lifts.get(l.id) ?? 0, lift: pins.find((o) => o.name === l.id)?.lift ?? lifts.get(l.id) ?? 0 })), ...[...places].map(([name, at]) => ({ name, at, up: 0, lift: 0 }))];
+          const boardSig = clear.map((b) => `${b.id}:${b.title}:${b.note ?? ''}:${b.tone}`).join('|');
           if (boardSig !== boardsSignature) {
             boardsSignature = boardSig;
             setBoards(clear);
@@ -716,6 +775,24 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             setSigns(nextSigns);
           }
         }
+        // where they all stand in this very picture
+        const now3d: PinSpots = {};
+        for (const pin of pins) {
+          if (pin.at) tmp.copy(pin.at);
+          else {
+            const pl = players.find((o) => o.userId === pin.id);
+            const slot = pl && slots.get(pl.userId);
+            if (!pl || !slot) continue;
+            const standing = slot.rig && slot.ready ? slot.rig.height() : avatarHeightM(p.avatars?.get(pl.userId) ?? defaultAvatarFor(pl.userId));
+            tmp.set(pl.x + slot.aside.x, groundHeight(decor, pl.x, pl.z) + standing * (1 - 0.25 * (pl.movement === 'sit' ? 1 : 0)) + NAME_ABOVE, -pl.z + slot.aside.z);
+          }
+          tmp.project(camera);
+          if (tmp.z > 1 || tmp.z < -1) continue;
+          pin.lift += (pin.up - pin.lift) * (1 - Math.exp(-dt * 12));
+          now3d[pin.name] = [(tmp.x * 0.5 + 0.5) * p.width, (-tmp.y * 0.5 + 0.5) * p.height + pin.lift];
+        }
+        spots.value = now3d;
+        return waited;
       };
 
       const loop = (now: number) => {
@@ -727,14 +804,30 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         }
         pilot.choose(qualityRef.current);
         const running = pilot.profile();
-        if (!pictureDue(running, now - lastDraw)) return;
-        const dt = lastDraw ? Math.min(0.1, (now - lastDraw) / 1000) : running.frameMs / 1000;
+        if (!pace.due(now)) return;
+        const dt = lastDraw ? Math.min(0.1, (now - lastDraw) / 1000) : 1 / 60;
         if (lastDraw && inside) watch.frame(now - lastDraw);
+        const began = lastDraw === 0;
         lastDraw = now;
         try {
           const drawStart = performance.now();
-          draw(now, dt);
-          meter.frame(now, performance.now() - drawStart);
+          if (inside && !measured) {
+            // the venue stands: how long a whole picture takes this phone decides on the pace it begins with
+            measured = true;
+            const ms = pictureCost(gl, () => void draw(now, 0), 3);
+            if (ms !== null) {
+              const need = easeFor(ms) ?? { picture: 3, half: true, work: 1 };
+              pace = paceFrom({ ...need, half: need.half || weak });
+              lastDraw = 0;
+              return;
+            }
+          }
+          const turned = shownShare !== shareOf(pace.ease);
+          const waited = draw(now, dt);
+          const sums = performance.now() - drawStart - waited;
+          pace.frame(now, sums, waited, inside && !began && !turned);
+          if (shownShare !== shareOf(pace.ease)) setShare((shownShare = shareOf(pace.ease)));
+          meter.frame(now, sums);
           if (now - lastPerf >= 1000) {
             lastPerf = now;
             const snap = meter.take();
@@ -746,8 +839,11 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               changed = pilot.drop();
               makeSmall();
             } else if (snap && inside) {
-              changed = pilot.sample(snap); // the seconds behind the loading screen say nothing
+              const { ease } = pace;
+              changed = pilot.sample({ ...snap, eased: ease.picture > 0 || ease.work > 0 || saving(), half: ease.half }); // the seconds behind the loading screen say nothing
             }
+            // a level down is easier to draw: the full picture is tried again, at the pace it has
+            if (changed) pace = paceFrom({ ...NO_EASE, half: pace.ease.half });
             if (changed) track('quality_change', { from: before, to: changed, auto: qualityRef.current === 'auto' });
             if (snap && propsRef.current.showPerf) {
               let full = 0;
@@ -805,11 +901,10 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
   }
 
   // fewer pixels than the screen has, stretched to it (whole points, so the surface is not resized by a rounding)
-  const surface = surfaceSize(QUALITY_PROFILES[level], props.width, props.height, PixelRatio.get(), Platform.OS !== 'web');
+  const surface = surfaceSize(QUALITY_PROFILES[level], props.width, props.height, PixelRatio.get(), Platform.OS !== 'web', share);
   surfaceRef.current = surface;
   const { w: surfaceW, h: surfaceH } = surface;
   const sayTop = (props.topEdge ?? 0) + SAY_BELOW;
-  const sayBottom = (y: number) => props.height - Math.max(y - 28, sayTop + SAY_LINE);
 
   return (
     <View style={{ width: props.width, height: props.height, overflow: 'hidden' }} accessibilityLabel={t('multiplayer.threeWorldViewBase.virtualWorld3DView')}>
@@ -823,10 +918,13 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         </View>
       ) : null}
       {(venueState.kind === 'loading' ? [] : labels).map((l) => (
-        <View
+        <Pin
           key={l.id}
-          pointerEvents="none"
-          style={[styles.tag, { left: l.x - 60, top: l.y - 22, backgroundColor: props.selectedUserId === l.id ? colors.primary : l.staff ? colors.primary : 'rgba(0,0,0,0.45)' }]}
+          name={l.id}
+          spots={spots}
+          dx={-60}
+          dy={-22}
+          style={[styles.tag, { backgroundColor: props.selectedUserId === l.id ? colors.primary : l.staff ? colors.primary : 'rgba(0,0,0,0.45)' }]}
           accessibilityRole={l.self || !props.onSelectPlayer ? undefined : 'button'}
           accessibilityLabel={l.self ? t('common.shared.you') : t('multiplayer.threeWorldViewBase.open', { name: l.name })}
         >
@@ -835,37 +933,37 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             {l.emoji ? `${l.emoji} ` : ''}
             {l.self ? t('common.shared.you') : l.name.length > 14 ? `${l.name.slice(0, 13)}…` : l.name}
           </Text>
-        </View>
+        </Pin>
       ))}
       {(venueState.kind === 'loading' ? [] : labels).map((l) =>
         l.reaction ? (
-          <View key={`${l.id}-reaction`} pointerEvents="none" style={[styles.reaction, { left: l.x - 23, top: l.y - 72, backgroundColor: colors.onPhoto }]}>
+          <Pin key={`${l.id}-reaction`} name={l.id} spots={spots} dx={-23} dy={-72} style={[styles.reaction, { backgroundColor: colors.onPhoto }]}>
             <ReactionArt id={l.reaction} size={36} />
-          </View>
+          </Pin>
         ) : null,
       )}
       {(venueState.kind === 'loading' ? [] : signs).map((l) => (
-        <View key={l.id} pointerEvents="none" style={[styles.sign, { left: l.x - 70, top: l.y - 12 }]}>
+        <Pin key={l.id} name={`sign:${l.id}`} spots={spots} dx={-70} dy={-12} style={styles.sign}>
           <Text variant="caption" style={styles.signText} numberOfLines={1}>
             {l.text}
           </Text>
-        </View>
+        </Pin>
       ))}
-      {(venueState.kind === 'loading' ? [] : boards.filter((b) => !labels.some((l) => l.say && Math.abs(l.x - b.left) < (SAY_WIDTH + BOARD_WIDTH) / 2 && b.top > l.y - 90 && b.top < Math.max(l.y, sayTop + SAY_LINE) + 30))).map((b) => (
-        <View key={b.id} pointerEvents="none" style={[styles.board, { left: b.left - BOARD_WIDTH / 2, top: b.top - 22 }]} accessibilityRole="button" accessibilityLabel={b.note ? `${b.title}. ${b.note}` : b.title}>
+      {(venueState.kind === 'loading' ? [] : boards).map((b) => (
+        <Pin key={b.id} name={`board:${b.id}`} spots={spots} dx={-BOARD_WIDTH / 2} dy={-22} style={styles.board} accessibilityRole="button" accessibilityLabel={b.note ? `${b.title}. ${b.note}` : b.title}>
           <View style={[styles.boardCard, { backgroundColor: colors.hud, borderColor: b.tone === 'wait' ? colors.primary : b.tone === 'live' ? colors.success : colors.hud }]}>
             <Text variant="captionStrong" style={[styles.boardTitle, { color: colors.onHud }]} numberOfLines={1}>{b.title}</Text>
             {b.note ? <Text variant="caption" style={[styles.boardNote, { color: colors.onHud }]} numberOfLines={1}>{b.note}</Text> : null}
           </View>
-        </View>
+        </Pin>
       ))}
       {(venueState.kind === 'loading' ? [] : labels).map((l) =>
         l.say ? (
-          <View key={`${l.id}-say`} pointerEvents="none" style={[styles.say, { left: Math.max(6, Math.min(props.width - SAY_WIDTH - SAY_ASIDE, l.x - SAY_WIDTH / 2)), bottom: sayBottom(l.y) }]} accessibilityLiveRegion="polite">
+          <Pin key={`${l.id}-say`} name={l.id} spots={spots} dx={-SAY_WIDTH / 2} dy={-28} within={{ left: 6, right: Math.max(6, props.width - SAY_WIDTH - SAY_ASIDE), top: sayTop + SAY_LINE }} hangs={{ height: props.height }} style={styles.say} accessibilityLiveRegion="polite">
             <View style={[styles.sayCard, { backgroundColor: colors.onPhoto }]}>
               <Text variant="bodyStrong" style={[styles.sayText, { color: colors.photoShade }]}>{l.say}</Text>
             </View>
-          </View>
+          </Pin>
         ) : null,
       )}
       {props.showPerf && perf ? (
@@ -891,15 +989,15 @@ const styles = StyleSheet.create({
   surface: { position: 'absolute', left: 0, top: 0 },
   loading: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32 },
   loadingBar: { width: '70%', maxWidth: 260 },
-  tag: { position: 'absolute', width: 120, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', borderRadius: 10, paddingVertical: 2, paddingHorizontal: 6 },
+  tag: { width: 120, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', borderRadius: 10, paddingVertical: 2, paddingHorizontal: 6 },
   tagText: { color: '#FFFFFF', flexShrink: 1 },
-  reaction: { position: 'absolute', width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  say: { position: 'absolute', width: SAY_WIDTH, alignItems: 'center' },
+  reaction: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  say: { width: SAY_WIDTH, alignItems: 'center' },
   sayCard: { maxWidth: SAY_WIDTH, borderRadius: 18, borderBottomLeftRadius: 6, paddingHorizontal: 14, paddingVertical: 8 },
   sayText: { textAlign: 'center', fontSize: 14, lineHeight: 18 },
-  sign: { position: 'absolute', width: 140, alignItems: 'center' },
+  sign: { width: 140, alignItems: 'center' },
   signText: { color: '#5A3D2B', backgroundColor: 'rgba(247,241,230,0.92)', borderColor: '#D9B25F', borderWidth: 1, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
-  board: { position: 'absolute', width: BOARD_WIDTH, alignItems: 'center' },
+  board: { width: BOARD_WIDTH, alignItems: 'center' },
   boardCard: { maxWidth: BOARD_WIDTH, alignItems: 'center', borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 12, paddingVertical: 5 },
   boardTitle: { fontSize: 12, lineHeight: 15 },
   boardNote: { fontSize: 11, lineHeight: 14, opacity: 0.8 },

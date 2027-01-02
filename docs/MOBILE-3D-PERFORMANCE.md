@@ -3,6 +3,22 @@
 The games have their own plan for old phones: `docs/GAME-PERFORMANCE.md`.
 
 
+## Venue rooms: 60 pictures a second and room to see (2027-01-02)
+The owner: the venues stand too close to the character and nothing is fluent. What `perf_sample` of the owner's iPhone 14 Pro (A16) said that day, before this change:
+
+| Setting | Level drawn | Pictures a second | Stops a minute |
+| --- | --- | --- | --- |
+| High, by hand | high | 58.2, 58.8 | 4, 0 |
+| Automatic | low, very low | 29, 28 | 10, 9.8 |
+
+* **A strong phone was taken for a weak one.** Slow matches had lowered its class twice, for two weeks, in every 3D view. Now never more than one class under the chip (`foundClass`, `core/gl/phone.ts`); what is stored on a phone is corrected when it is read.
+* **The pace was tied to the level:** all but High were held at 30. Now the governor of the map and the homes paces the rooms too: 60, then fewer pixels, then an even 30; at most two pictures on their way to the graphics chip (`screenQueue`); the first picture is measured when the venue stands. Only old phones begin at an even 30.
+* **Avatars were built again and again:** at the light levels staff farther than 9 to 11 m were freed after 5 s and built anew on coming back. That this made the stops is likely (none at High, where nobody is freed), not proven. Now they are kept (staff always, others 90 s, at most four unseen; not after a memory warning), and the pictures of somebody new are sent one at a time (`sendPictures.ts`).
+* **Names and signs** were placed by React up to 8 times a second and hopped after the people; now with every picture on the phone's own thread (`Pins.tsx`).
+* **The camera** follows softly and by time (`FollowEase`), opens at zoom 0.8 (6.7 m behind instead of 5.4 m), and where a wall leaves no room (café door 2.2 m, cinema 2.6 m) climbs a little and opens its lens.
+* **Measured here only for comparing** (Chromium, software graphics, café, Very low, walking and turning): labels moved in 10.2 of 11.3 pictures a second, before in 4.0 of 7.7.
+* **Cost:** 60 pictures a second warm a phone more than 30; Low Power Mode gives 30 on automatic. **Not measured on a phone after the change.** Compare `perf_sample`, area `world`, chip `Apple_A16`.
+
 ## Venue rooms after the night club closed on a phone (2026-12-29)
 The owner's phone closed the club at the first visit, alone, and stuttered and warmed up in every venue, even at "Very low". Measured in the real app, one person at rest (`tools/live/weight.mjs`; exact counts, no phone):
 
@@ -18,7 +34,7 @@ The owner's phone closed the club at the first visit, alone, and stuttered and w
 * **The screen rests** (`world/hooks/screenPace.ts`): it was worked out 30 times a second (10 on the low levels) and for every move of the camera; now when something on it changes, four times a second while one walks, once a second at rest. People and camera are read by the 3D view itself; the camera is changed in place, never React state.
 * **"Very low" and "Low" mean small pictures** on every phone, not only on a weak one (`spare`); people farther than 6 m move with every second picture.
 * **Staff** are built after the venue, one by one, with small pictures at every level, and are light figures beyond `staffRange`.
-* **Automatic begins at Low.** The sky behind the windows is a `large` picture too. The club opens its muffled music file only when it is first needed.
+* **Automatic begins at Low** (until 2027-01-02, see above). The sky behind the windows is a `large` picture too. The club opens its muffled music file only when it is first needed.
 
 **Not proven:** there is no crash report, so that memory closed the app is the likely reason, not a certain one. Frame rate and heat on a phone are not measured.
 

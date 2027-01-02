@@ -3075,7 +3075,21 @@ Sahibine önce on tane iki kişilik hareketin filmi gönderildi; önerilen dörd
 - **Denenmedi:** telefon (hız, ısınma, bellek); Auto seviyesinde bütün oyunlara tek tek gözle bakma.
 - **Kalan fikirler:** `crew/stage.ts` (grup sayfası) hâlâ çok parçalı karakter kullanıyor; Hangisi Sahte? koridorları sade.
 
+## 10jw. Mekânlar: kamera uzaklığı ve akıcılık (2027-01-02, dal `claude/relaxed-bell-9vyue6`, sahibin sözü: "Mekanlar cok yakın duruyor karektere ve çok kötü bir his var hiç akıcı değil kasma donma hat safada")
+**Durum: REVIEW** — `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED`; **`DEVICE_TESTED` değil**.
+- **Telefonun kendi ölçümleri (canlı veritabanı, yalnız okundu):** iPhone 14 Pro'da elle "Yüksek" 58-59 kare; "Otomatik" 28-29 kare ve dakikada 10 takılma.
+- **Bulunan nedenler:** yavaş geçen maçlar telefonu iki sınıf birden düşürüp iki hafta "zayıf" saydırmış; "Yüksek" dışındaki her seviye 30 kareye kilitliydi; düşük seviyede çalışanlar uzaklaşınca silinip yeniden kuruluyordu (takılmanın nedeni olması olası, kanıtlı değil); isimler saniyede en çok 8 kez yer değiştiriyordu; kafe kapısında kamera 2,2 m, sinemada 2,6 m'ye sıkışıyordu.
+- **Yapılan:** sınıf en çok bir kademe iner (`foundClass`, bütün 3D görünümler); odalar 60 kare ister, yetişmezse önce nokta azaltır sonra düzgün 30'a iner; Otomatik telefonun sınıfından başlar; modeller saklanır, yenilerin resimleri tek tek gönderilir; isimler her karede karakterle gider (`Pins.tsx`); kamera yumuşak izler, daha geriden başlar, duvarda biraz yükselip açısını genişletir.
+- **Doğrulama:** `tsc` temiz; `npm test` 4171/4171; çeviri taraması geçti; ESLint 0 hata. Demo kipinde web derlemesi: kafe (dikey, yatay), sinema, kulüp açıldı; kafede yürüme, kamera çevirme, oturma denendi.
+- **Denenmedi:** telefon (hız, ısınma, bellek); oyun salonu ve nikâh salonuna gözle bakılmadı (kamera testleri geçti); gerçek kullanıcılı oda; `tools/live` denemeleri. 60 kare telefonu 30 kareden çok ısıtır.
+
 ## 11. Son güncelleme
+- **Tarih:** 2027-01-02 (yüz doksan sekizinci kayıt)
+- **Görev:** Mekânlarda kamera uzaklığı ve akıcılık (bölüm 10jw).
+- **Önemli dosyalar:** `src/features/world/rendering/three/{ThreeWorldView,Pins}.tsx`, `quality.ts`, `src/shared/venue/camera.ts`, `src/core/gl/{phone,phoneMemory}.ts`, `docs/MOBILE-3D-PERFORMANCE.md`
+- **Son durum:** PR açılıyor, sahibin onayı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2027-01-02 (yüz doksan yedinci kayıt)
 - **Görev:** Arena oyunlarının akıcılığı ve görünümü, karakter altı halkaların kaldırılması (bölüm 10jv).
 - **Önemli dosyalar:** `src/features/games/kit/stage/{figure,oneFigure,rigid,crowd,relief}.ts`, `games/hockey/view/`, `supabase/migrations/20270403000000_no_rings.sql`, `docs/GAME-PERFORMANCE.md`
